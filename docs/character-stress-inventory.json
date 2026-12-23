@@ -1,9 +1,8 @@
 {
-  "snapshot": "d1e1e5f2f407ceb59d645a200910d8c19f9bfb94",
+  "snapshot": "d935a4f550c6fc2f02a35fe3e81ecde4c61d84c5",
   "candidate_changes": {
-    "assets/models/stiffles.glb": "bf73762b6950a4863146f9e97e2b4ec930885220",
-    "assets/models/folk/cat_frantic.glb": "dde2c7c346525db018a41f2386a94e7c26003b2e",
-    "assets/models/folk/ram.glb": "bf0c6375bc2d07866ef0a907db1d77f8b66ed870"
+    "assets/models/folk/cheeks.glb": "375af1e7e2c987dbbdceabc86c10f4d1d43b36b1",
+    "assets/models/folk/cheeks_playable_airhorn.glb": "8a9abf3309ce7b213fb06ff0e34c22219af263b7"
   },
   "definition": "Source-space signed \u00b125 degree XYZ axis rotation of each existing joint subtree about inverse-bind pivot; unique original indexed edges >0.8% of largest weighted primitive span; high strain >1.6x. No gameplay, cloth collision or anatomical range certification. Static sculpture exempt; procedural actors rely on separate native role tests. Counts summed over all six poses, not unique persistent defects. Do not compare directly to earlier differently scoped tests.",
   "results": {
@@ -1547,11 +1546,11 @@
       }
     },
     "assets/models/folk/cheeks.glb": {
-      "sha": "cb05ae60fb9bd2e6672235d94b51a7499737b095",
+      "sha": "375af1e7e2c987dbbdceabc86c10f4d1d43b36b1",
       "status": "screened",
       "weighted_source_span_m": 1.1372768878936768,
       "min_edge_m": 0.009098215103149414,
-      "indexed_edges": 14949,
+      "indexed_edges": 14951,
       "joint_probes": 108,
       "summed_high_edges": 422,
       "max_ratio": 2.5070111751556396,
@@ -1699,11 +1698,11 @@
       }
     },
     "assets/models/folk/cheeks_playable_airhorn.glb": {
-      "sha": "81964090340fe8e4dc4bb90f125dd25e0f54b9b1",
+      "sha": "8a9abf3309ce7b213fb06ff0e34c22219af263b7",
       "status": "screened",
       "weighted_source_span_m": 1.1372768878936768,
       "min_edge_m": 0.009098215103149414,
-      "indexed_edges": 15160,
+      "indexed_edges": 15162,
       "joint_probes": 108,
       "summed_high_edges": 422,
       "max_ratio": 2.5070111751556396,

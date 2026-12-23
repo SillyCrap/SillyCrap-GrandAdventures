@@ -1,5 +1,5 @@
 {
-  "main_snapshot": "d1e1e5f2f407ceb59d645a200910d8c19f9bfb94",
+  "main_snapshot": "d935a4f550c6fc2f02a35fe3e81ecde4c61d84c5",
   "mode": "Godot 4.8 headless GLTFDocument.append_from_file directly from raw source; no compiled resource caches used; original model count 32 dynamic, 1 intentionally static guru. Not an actual map/device/animation performance test.",
   "results": {
     "assets/models/stiffles.glb": {
@@ -66,20 +66,20 @@
       "max_weight_error": 7.632235065e-05
     },
     "assets/models/folk/cheeks.glb": {
-      "sha": "cb05ae60fb9bd2e6672235d94b51a7499737b095",
+      "sha": "375af1e7e2c987dbbdceabc86c10f4d1d43b36b1",
       "expected": 18,
       "bones": 18,
-      "weighted_vertices": 10892,
-      "textured_vertices": 10892,
+      "weighted_vertices": 10896,
+      "textured_vertices": 10896,
       "weighted_controls": 17,
       "max_weight_error": 4.581641406e-05
     },
     "assets/models/folk/cheeks_playable_airhorn.glb": {
-      "sha": "81964090340fe8e4dc4bb90f125dd25e0f54b9b1",
+      "sha": "8a9abf3309ce7b213fb06ff0e34c22219af263b7",
       "expected": 18,
       "bones": 18,
-      "weighted_vertices": 10991,
-      "textured_vertices": 10991,
+      "weighted_vertices": 10995,
+      "textured_vertices": 10995,
       "weighted_controls": 17,
       "max_weight_error": 4.581641406e-05
     },
@@ -301,15 +301,14 @@
     }
   },
   "candidate_changes": {
-    "assets/models/stiffles.glb": "bf73762b6950a4863146f9e97e2b4ec930885220",
-    "assets/models/folk/cat_frantic.glb": "dde2c7c346525db018a41f2386a94e7c26003b2e",
-    "assets/models/folk/ram.glb": "bf0c6375bc2d07866ef0a907db1d77f8b66ed870"
+    "assets/models/folk/cheeks.glb": "375af1e7e2c987dbbdceabc86c10f4d1d43b36b1",
+    "assets/models/folk/cheeks_playable_airhorn.glb": "8a9abf3309ce7b213fb06ff0e34c22219af263b7"
   },
   "totals": {
     "models": 33,
     "joint_references": 879,
     "weighted_controls": 859,
-    "weighted_vertices": 760469,
+    "weighted_vertices": 760477,
     "max_weight_error": 0.00010683084838
   },
   "scoped_playable_role_regression": {

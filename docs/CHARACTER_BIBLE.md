@@ -52,3 +52,7 @@ Independently extract actual fused anatomy/props, reconstruct hidden geometry an
 **Concept, 06:05 CST:** owner suggested Jade Valley's dedicated character be the future mayor from the story. Existing `Mayor Ping` generic ram NPC code is not an approved final design. Name/species/appearance/personality/story beats are still open until approved.
 
 For working status of every source entity and procedural role, see [per-model character animation gates](character-animation-gates.md). This is a progress ledger, not a reason to alter identities. Actual repair evidence/failed prototypes recorded in the rig ledger.
+
+
+### Model/texture quality (owner, Dec 23 07:25 CST)
+Double-check all character models during anatomical and animation passes. Clean genuine source damage and baked texture leakage; preserve original character markings, intentionally weathered costumes and highest available matching source detail. Review assembled and articulated renders. See the [texture audit](character-texture-audit.json) and [quality gates](character-animation-gates.md). Never misrepresent a neutral review as complete facial/gait QA.

@@ -1,0 +1,5725 @@
+{
+  "scope": "33 authored source GLBs, pinned to exact main blobs; CPU decode and UV/material binding checks, not visual surface certification",
+  "results": {
+    "assets/models/stiffles.glb": {
+      "sha": "bf73762b6950a4863146f9e97e2b4ec930885220",
+      "images": [
+        {
+          "index": 0,
+          "name": "Meshy_AI_Goofy_Goat_with_Bell_20261214_texture",
+          "format": "JPEG",
+          "width": 2048,
+          "height": 2048,
+          "mode": "RGB",
+          "sha256": "b50e66fd509c193f7928c00d73d75e7313a9fd15978eea726ee5046fa382b011",
+          "mean_rgb": [
+            131.61,
+            103.06,
+            81.58
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "index": 1,
+          "name": "stiffles_0_character_normal",
+          "format": "PNG",
+          "width": 512,
+          "height": 512,
+          "mode": "RGB",
+          "sha256": "17ac4cd23656510e87d4120f25f89df7d3cfb19ffafd58d347408171684367ea",
+          "mean_rgb": [
+            127.5,
+            127.53,
+            254.57
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "index": 2,
+          "name": "stiffles_0_character_roughness",
+          "format": "PNG",
+          "width": 512,
+          "height": 512,
+          "mode": "RGB",
+          "sha256": "5f29521a9012393a35a1a066b9149e76c71c87707b38466a9c5ceef9a4bf0ce9",
+          "mean_rgb": [
+            255.0,
+            201.24,
+            255.0
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "index": 3,
+          "name": "Stiffles - restored oral floor",
+          "format": "PNG",
+          "width": 128,
+          "height": 128,
+          "mode": "RGB",
+          "sha256": "f181ffd41b4e9e34e4050ad66a08c6aaa46edf6e1f3161c587800950c3334647",
+          "mean_rgb": [
+            140.51,
+            61.59,
+            75.51
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "index": 4,
+          "name": "Stiffles - tongue root",
+          "format": "PNG",
+          "width": 128,
+          "height": 128,
+          "mode": "RGB",
+          "sha256": "d4f11a90b0021f498c61053a3ed501d0955958f28c00e3dd14b2323d6640b957",
+          "mean_rgb": [
+            140.99,
+            62.11,
+            76.04
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "index": 5,
+          "name": "Stiffles - tongue tip restoration",
+          "format": "PNG",
+          "width": 128,
+          "height": 128,
+          "mode": "RGB",
+          "sha256": "777fbd682535d9f28eb966f4ad3e5bea152875c558bcefe2bec5f85b9ec89ab7",
+          "mean_rgb": [
+            194.67,
+            125.5,
+            136.71
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "index": 6,
+          "name": "eye_L covered purple socket",
+          "format": "PNG",
+          "width": 96,
+          "height": 96,
+          "mode": "RGB",
+          "sha256": "808518c717e945a3a7b138362b08fb5ef25dcd100a58f5bc99f49ab328e6c63b",
+          "mean_rgb": [
+            94.37,
+            67.09,
+            92.52
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "index": 7,
+          "name": "eye_L fitted sclera back",
+          "format": "PNG",
+          "width": 96,
+          "height": 96,
+          "mode": "RGB",
+          "sha256": "c2df0ca27315fa0999a3cdbfbc3cf701de13bc5aae1a0554fc479a1e08920c37",
+          "mean_rgb": [
+            248.52,
+            233.52,
+            218.52
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "index": 8,
+          "name": "eye_R covered purple socket",
+          "format": "PNG",
+          "width": 96,
+          "height": 96,
+          "mode": "RGB",
+          "sha256": "a8c320357fbea2ff964f84e003fdaa0b9279fb2a9d70ffeb9b42f8f2d9838f61",
+          "mean_rgb": [
+            86.01,
+            59.96,
+            81.65
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "index": 9,
+          "name": "eye_R fitted sclera back",
+          "format": "PNG",
+          "width": 96,
+          "height": 96,
+          "mode": "RGB",
+          "sha256": "e70cc986f1aca70c06a646fb59c6aa3e3fca39fce4bdc2ffe1414c2cda4f35dd",
+          "mean_rgb": [
+            245.52,
+            230.52,
+            216.52
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        }
+      ],
+      "primitives": [
+        {
+          "mesh": 0,
+          "primitive": 0,
+          "material": 0,
+          "name": "Material",
+          "bindings": {
+            "albedo": {
+              "image": 0,
+              "uv_set": 0,
+              "uv_min": [
+                0.00024399999529123306,
+                0.0031739999540150166
+              ],
+              "uv_max": [
+                0.9992679953575134,
+                0.9997299909591675
+              ]
+            },
+            "metallic_roughness": {
+              "image": 2,
+              "uv_set": 0,
+              "uv_min": [
+                0.00024399999529123306,
+                0.0031739999540150166
+              ],
+              "uv_max": [
+                0.9992679953575134,
+                0.9997299909591675
+              ]
+            },
+            "normal": {
+              "image": 1,
+              "uv_set": 0,
+              "uv_min": [
+                0.00024399999529123306,
+                0.0031739999540150166
+              ],
+              "uv_max": [
+                0.9992679953575134,
+                0.9997299909591675
+              ]
+            }
+          },
+          "base_color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallic": 0,
+          "roughness": 1.0,
+          "alpha": "OPAQUE",
+          "double_sided": true
+        },
+        {
+          "mesh": 0,
+          "primitive": 1,
+          "material": 5,
+          "name": "Stiffles - restored oral floor",
+          "bindings": {
+            "albedo": {
+              "image": 3,
+              "uv_set": 0,
+              "uv_min": [
+                0.05000000074505806,
+                0.05000000074505806
+              ],
+              "uv_max": [
+                0.949999988079071,
+                0.949999988079071
+              ]
+            }
+          },
+          "base_color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallic": 0,
+          "roughness": 0.76,
+          "alpha": "OPAQUE",
+          "double_sided": true
+        },
+        {
+          "mesh": 0,
+          "primitive": 2,
+          "material": 8,
+          "name": "eye_L covered purple socket",
+          "bindings": {
+            "albedo": {
+              "image": 6,
+              "uv_set": 0,
+              "uv_min": [
+                0.05000000074505806,
+                0.05000000074505806
+              ],
+              "uv_max": [
+                0.949999988079071,
+                0.949999988079071
+              ]
+            }
+          },
+          "base_color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallic": 0,
+          "roughness": 0.67,
+          "alpha": "OPAQUE",
+          "double_sided": false
+        },
+        {
+          "mesh": 0,
+          "primitive": 3,
+          "material": 10,
+          "name": "eye_R covered purple socket",
+          "bindings": {
+            "albedo": {
+              "image": 8,
+              "uv_set": 0,
+              "uv_min": [
+                0.05000000074505806,
+                0.05000000074505806
+              ],
+              "uv_max": [
+                0.949999988079071,
+                0.949999988079071
+              ]
+            }
+          },
+          "base_color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallic": 0,
+          "roughness": 0.67,
+          "alpha": "OPAQUE",
+          "double_sided": false
+        },
+        {
+          "mesh": 1,
+          "primitive": 0,
+          "material": 0,
+          "name": "Material",
+          "bindings": {
+            "albedo": {
+              "image": 0,
+              "uv_set": 0,
+              "uv_min": [
+                0.45530998706817627,
+                0.16919200122356415
+              ],
+              "uv_max": [
+                0.46730101108551025,
+                0.18035100400447845
+              ]
+            },
+            "metallic_roughness": {
+              "image": 2,
+              "uv_set": 0,
+              "uv_min": [
+                0.45530998706817627,
+                0.16919200122356415
+              ],
+              "uv_max": [
+                0.46730101108551025,
+                0.18035100400447845
+              ]
+            },
+            "normal": {
+              "image": 1,
+              "uv_set": 0,
+              "uv_min": [
+                0.45530998706817627,
+                0.16919200122356415
+              ],
+              "uv_max": [
+                0.46730101108551025,
+                0.18035100400447845
+              ]
+            }
+          },
+          "base_color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallic": 0,
+          "roughness": 1.0,
+          "alpha": "OPAQUE",
+          "double_sided": true
+        },
+        {
+          "mesh": 1,
+          "primitive": 1,
+          "material": 1,
+          "name": "stiffles_lash",
+          "bindings": {},
+          "base_color": [
+            0.05000000074505806,
+            0.03500000014901161,
+            0.029999999329447746,
+            1
+          ],
+          "metallic": 0,
+          "roughness": 0.4000000059604645,
+          "alpha": "OPAQUE",
+          "double_sided": true
+        },
+        {
+          "mesh": 2,
+          "primitive": 0,
+          "material": 2,
+          "name": "stiffles_brow",
+          "bindings": {},
+          "base_color": [
+            0.1599999964237213,
+            0.10000000149011612,
+            0.07000000029802322,
+            1
+          ],
+          "metallic": 0,
+          "roughness": 0.800000011920929,
+          "alpha": "OPAQUE",
+          "double_sided": true
+        },
+        {
+          "mesh": 3,
+          "primitive": 0,
+          "material": 0,
+          "name": "Material",
+          "bindings": {
+            "albedo": {
+              "image": 0,
+              "uv_set": 0,
+              "uv_min": [
+                0.5089210271835327,
+                0.34279999136924744
+              ],
+              "uv_max": [
+                0.5206940174102783,
+                0.3543660044670105
+              ]
+            },
+            "metallic_roughness": {
+              "image": 2,
+              "uv_set": 0,
+              "uv_min": [
+                0.5089210271835327,
+                0.34279999136924744
+              ],
+              "uv_max": [
+                0.5206940174102783,
+                0.3543660044670105
+              ]
+            },
+            "normal": {
+              "image": 1,
+              "uv_set": 0,
+              "uv_min": [
+                0.5089210271835327,
+                0.34279999136924744
+              ],
+              "uv_max": [
+                0.5206940174102783,
+                0.3543660044670105
+              ]
+            }
+          },
+          "base_color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallic": 0,
+          "roughness": 1.0,
+          "alpha": "OPAQUE",
+          "double_sided": true
+        },
+        {
+          "mesh": 3,
+          "primitive": 1,
+          "material": 1,
+          "name": "stiffles_lash",
+          "bindings": {},
+          "base_color": [
+            0.05000000074505806,
+            0.03500000014901161,
+            0.029999999329447746,
+            1
+          ],
+          "metallic": 0,
+          "roughness": 0.4000000059604645,
+          "alpha": "OPAQUE",
+          "double_sided": true
+        },
+        {
+          "mesh": 4,
+          "primitive": 0,
+          "material": 2,
+          "name": "stiffles_brow",
+          "bindings": {},
+          "base_color": [
+            0.1599999964237213,
+            0.10000000149011612,
+            0.07000000029802322,
+            1
+          ],
+          "metallic": 0,
+          "roughness": 0.800000011920929,
+          "alpha": "OPAQUE",
+          "double_sided": true
+        },
+        {
+          "mesh": 5,
+          "primitive": 0,
+          "material": 0,
+          "name": "Material",
+          "bindings": {
+            "albedo": {
+              "image": 0,
+              "uv_set": 0,
+              "uv_min": [
+                0.0015670000575482845,
+                0.036247000098228455
+              ],
+              "uv_max": [
+                0.9989690184593201,
+                0.9982510209083557
+              ]
+            },
+            "metallic_roughness": {
+              "image": 2,
+              "uv_set": 0,
+              "uv_min": [
+                0.0015670000575482845,
+                0.036247000098228455
+              ],
+              "uv_max": [
+                0.9989690184593201,
+                0.9982510209083557
+              ]
+            },
+            "normal": {
+              "image": 1,
+              "uv_set": 0,
+              "uv_min": [
+                0.0015670000575482845,
+                0.036247000098228455
+              ],
+              "uv_max": [
+                0.9989690184593201,
+                0.9982510209083557
+              ]
+            }
+          },
+          "base_color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallic": 0,
+          "roughness": 1.0,
+          "alpha": "OPAQUE",
+          "double_sided": true
+        },
+        {
+          "mesh": 6,
+          "primitive": 0,
+          "material": 0,
+          "name": "Material",
+          "bindings": {
+            "albedo": {
+              "image": 0,
+              "uv_set": 0,
+              "uv_min": [
+                0.04985399916768074,
+                0.2097170054912567
+              ],
+              "uv_max": [
+                0.9454630017280579,
+                0.9959390163421631
+              ]
+            },
+            "metallic_roughness": {
+              "image": 2,
+              "uv_set": 0,
+              "uv_min": [
+                0.04985399916768074,
+                0.2097170054912567
+              ],
+              "uv_max": [
+                0.9454630017280579,
+                0.9959390163421631
+              ]
+            },
+            "normal": {
+              "image": 1,
+              "uv_set": 0,
+              "uv_min": [
+                0.04985399916768074,
+                0.2097170054912567
+              ],
+              "uv_max": [
+                0.9454630017280579,
+                0.9959390163421631
+              ]
+            }
+          },
+          "base_color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallic": 0,
+          "roughness": 1.0,
+          "alpha": "OPAQUE",
+          "double_sided": true
+        },
+        {
+          "mesh": 6,
+          "primitive": 1,
+          "material": 6,
+          "name": "Stiffles - tongue root",
+          "bindings": {
+            "albedo": {
+              "image": 4,
+              "uv_set": 0,
+              "uv_min": [
+                0.05000000074505806,
+                0.05000000074505806
+              ],
+              "uv_max": [
+                0.949999988079071,
+                0.949999988079071
+              ]
+            }
+          },
+          "base_color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallic": 0,
+          "roughness": 0.76,
+          "alpha": "OPAQUE",
+          "double_sided": true
+        },
+        {
+          "mesh": 6,
+          "primitive": 2,
+          "material": 7,
+          "name": "Stiffles - tongue tip restoration",
+          "bindings": {
+            "albedo": {
+              "image": 5,
+              "uv_set": 0,
+              "uv_min": [
+                0.05000000074505806,
+                0.05000000074505806
+              ],
+              "uv_max": [
+                0.949999988079071,
+                0.949999988079071
+              ]
+            }
+          },
+          "base_color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallic": 0,
+          "roughness": 0.76,
+          "alpha": "OPAQUE",
+          "double_sided": true
+        },
+        {
+          "mesh": 7,
+          "primitive": 0,
+          "material": 0,
+          "name": "Material",
+          "bindings": {
+            "albedo": {
+              "image": 0,
+              "uv_set": 0,
+              "uv_min": [
+                0.39373499155044556,
+                0.11584799736738205
+              ],
+              "uv_max": [
+                0.5957959890365601,
+                0.7213799953460693
+              ]
+            },
+            "metallic_roughness": {
+              "image": 2,
+              "uv_set": 0,
+              "uv_min": [
+                0.39373499155044556,
+                0.11584799736738205
+              ],
+              "uv_max": [
+                0.5957959890365601,
+                0.7213799953460693
+              ]
+            },
+            "normal": {
+              "image": 1,
+              "uv_set": 0,
+              "uv_min": [
+                0.39373499155044556,
+                0.11584799736738205
+              ],
+              "uv_max": [
+                0.5957959890365601,
+                0.7213799953460693
+              ]
+            }
+          },
+          "base_color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallic": 0,
+          "roughness": 1.0,
+          "alpha": "OPAQUE",
+          "double_sided": true
+        },
+        {
+          "mesh": 7,
+          "primitive": 1,
+          "material": 9,
+          "name": "eye_L fitted sclera back",
+          "bindings": {
+            "albedo": {
+              "image": 7,
+              "uv_set": 0,
+              "uv_min": [
+                0.05000000074505806,
+                0.05000000074505806
+              ],
+              "uv_max": [
+                0.949999988079071,
+                0.949999988079071
+              ]
+            }
+          },
+          "base_color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallic": 0,
+          "roughness": 0.67,
+          "alpha": "OPAQUE",
+          "double_sided": false
+        },
+        {
+          "mesh": 8,
+          "primitive": 0,
+          "material": 0,
+          "name": "Material",
+          "bindings": {
+            "albedo": {
+              "image": 0,
+              "uv_set": 0,
+              "uv_min": [
+                0.12094999849796295,
+                0.004747000057250261
+              ],
+              "uv_max": [
+                0.9467930197715759,
+                0.3831369876861572
+              ]
+            },
+            "metallic_roughness": {
+              "image": 2,
+              "uv_set": 0,
+              "uv_min": [
+                0.12094999849796295,
+                0.004747000057250261
+              ],
+              "uv_max": [
+                0.9467930197715759,
+                0.3831369876861572
+              ]
+            },
+            "normal": {
+              "image": 1,
+              "uv_set": 0,
+              "uv_min": [
+                0.12094999849796295,
+                0.004747000057250261
+              ],
+              "uv_max": [
+                0.9467930197715759,
+                0.3831369876861572
+              ]
+            }
+          },
+          "base_color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallic": 0,
+          "roughness": 1.0,
+          "alpha": "OPAQUE",
+          "double_sided": true
+        },
+        {
+          "mesh": 8,
+          "primitive": 1,
+          "material": 11,
+          "name": "eye_R fitted sclera back",
+          "bindings": {
+            "albedo": {
+              "image": 9,
+              "uv_set": 0,
+              "uv_min": [
+                0.05000000074505806,
+                0.05000000074505806
+              ],
+              "uv_max": [
+                0.949999988079071,
+                0.949999988079071
+              ]
+            }
+          },
+          "base_color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallic": 0,
+          "roughness": 0.67,
+          "alpha": "OPAQUE",
+          "double_sided": false
+        }
+      ],
+      "errors": [],
+      "notes": [],
+      "visual": "neutral 3-view triage reviewed; close posed inspection pending",
+      "visual_notes": "Separate eyes, lids, bell and tongue retained; inspect teeth boundaries, head skin and lighter eye rim in close expression."
+    },
+    "assets/models/larry.glb": {
+      "sha": "3f47f4a6ef4ed278b9bd70ca152f03330e6b520b",
+      "images": [
+        {
+          "index": 0,
+          "name": "Meshy_AI_Llama_Squad_Adventurer_20261214_texture",
+          "format": "JPEG",
+          "width": 2048,
+          "height": 2048,
+          "mode": "RGB",
+          "sha256": "df886e166da52061cc3d7de98c502a0fa5a71cf32a47bc931c502f36dc758903",
+          "mean_rgb": [
+            154.09,
+            127.45,
+            106.96
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "index": 1,
+          "name": "larry_0_character_normal",
+          "format": "PNG",
+          "width": 512,
+          "height": 512,
+          "mode": "RGB",
+          "sha256": "3df57372213510cd643cca22d4690524ccac3b77e57ca8e99eaf98d9cc3615d9",
+          "mean_rgb": [
+            127.46,
+            127.54,
+            254.68
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "index": 2,
+          "name": "larry_0_character_roughness",
+          "format": "PNG",
+          "width": 512,
+          "height": 512,
+          "mode": "RGB",
+          "sha256": "f0df8da2b9ac48d37f0e9975d0766f7ac508306e1c8b60d137d98fe57393c17f",
+          "mean_rgb": [
+            255.0,
+            202.2,
+            255.0
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "index": 3,
+          "name": "Larry repaired neck fur color",
+          "format": "PNG",
+          "width": 384,
+          "height": 384,
+          "mode": "RGB",
+          "sha256": "900f2f1e6dc3cb14a9da6d688329bef8e0c0ebf93ca0a0318fb9538f0ed06a81",
+          "mean_rgb": [
+            207.19,
+            196.21,
+            179.21
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "index": 4,
+          "name": "Larry repaired neck fur normal",
+          "format": "PNG",
+          "width": 384,
+          "height": 384,
+          "mode": "RGB",
+          "sha256": "cef7a6b1bc4814ab3cb75aab165e426fd135b3a6c726626e955f50e43393e4dd",
+          "mean_rgb": [
+            127.5,
+            127.5,
+            254.45
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        }
+      ],
+      "primitives": [
+        {
+          "mesh": 0,
+          "primitive": 0,
+          "material": 0,
+          "name": "Material",
+          "bindings": {
+            "albedo": {
+              "image": 0,
+              "uv_set": 0,
+              "uv_min": [
+                0.00025499999173916876,
+                0.000893999997060746
+              ],
+              "uv_max": [
+                0.9991099834442139,
+                0.9996960163116455
+              ]
+            },
+            "metallic_roughness": {
+              "image": 2,
+              "uv_set": 0,
+              "uv_min": [
+                0.00025499999173916876,
+                0.000893999997060746
+              ],
+              "uv_max": [
+                0.9991099834442139,
+                0.9996960163116455
+              ]
+            },
+            "normal": {
+              "image": 1,
+              "uv_set": 0,
+              "uv_min": [
+                0.00025499999173916876,
+                0.000893999997060746
+              ],
+              "uv_max": [
+                0.9991099834442139,
+                0.9996960163116455
+              ]
+            }
+          },
+          "base_color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallic": 0,
+          "roughness": 1.0,
+          "alpha": "OPAQUE",
+          "double_sided": true
+        },
+        {
+          "mesh": 0,
+          "primitive": 1,
+          "material": 7,
+          "name": "Larry neck fur repair",
+          "bindings": {
+            "albedo": {
+              "image": 3,
+              "uv_set": 0,
+              "uv_min": [
+                -1.0110540390014648,
+                0.05202300101518631
+              ],
+              "uv_max": [
+                2.0379960536956787,
+                1.04966402053833
+              ]
+            },
+            "normal": {
+              "image": 4,
+              "uv_set": 0,
+              "uv_min": [
+                -1.0110540390014648,
+                0.05202300101518631
+              ],
+              "uv_max": [
+                2.0379960536956787,
+                1.04966402053833
+              ]
+            }
+          },
+          "base_color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallic": 0,
+          "roughness": 0.96,
+          "alpha": "OPAQUE",
+          "double_sided": false
+        },
+        {
+          "mesh": 1,
+          "primitive": 0,
+          "material": 1,
+          "name": "larry_lid",
+          "bindings": {},
+          "base_color": [
+            0.31,
+            0.205,
+            0.44,
+            1
+          ],
+          "metallic": 0,
+          "roughness": 0.84,
+          "alpha": "OPAQUE",
+          "double_sided": true
+        },
+        {
+          "mesh": 1,
+          "primitive": 1,
+          "material": 2,
+          "name": "larry_lash",
+          "bindings": {},
+          "base_color": [
+            0.05000000074505806,
+            0.03500000014901161,
+            0.029999999329447746,
+            1
+          ],
+          "metallic": 0,
+          "roughness": 0.4000000059604645,
+          "alpha": "OPAQUE",
+          "double_sided": true
+        },
+        {
+          "mesh": 2,
+          "primitive": 0,
+          "material": 3,
+          "name": "larry_brow",
+          "bindings": {},
+          "base_color": [
+            0.30000001192092896,
+            0.2199999988079071,
+            0.15000000596046448,
+            1
+          ],
+          "metallic": 0,
+          "roughness": 0.800000011920929,
+          "alpha": "OPAQUE",
+          "double_sided": true
+        },
+        {
+          "mesh": 3,
+          "primitive": 0,
+          "material": 1,
+          "name": "larry_lid",
+          "bindings": {},
+          "base_color": [
+            0.31,
+            0.205,
+            0.44,
+            1
+          ],
+          "metallic": 0,
+          "roughness": 0.84,
+          "alpha": "OPAQUE",
+          "double_sided": true
+        },
+        {
+          "mesh": 3,
+          "primitive": 1,
+          "material": 2,
+          "name": "larry_lash",
+          "bindings": {},
+          "base_color": [
+            0.05000000074505806,
+            0.03500000014901161,
+            0.029999999329447746,
+            1
+          ],
+          "metallic": 0,
+          "roughness": 0.4000000059604645,
+          "alpha": "OPAQUE",
+          "double_sided": true
+        },
+        {
+          "mesh": 4,
+          "primitive": 0,
+          "material": 3,
+          "name": "larry_brow",
+          "bindings": {},
+          "base_color": [
+            0.30000001192092896,
+            0.2199999988079071,
+            0.15000000596046448,
+            1
+          ],
+          "metallic": 0,
+          "roughness": 0.800000011920929,
+          "alpha": "OPAQUE",
+          "double_sided": true
+        },
+        {
+          "mesh": 5,
+          "primitive": 0,
+          "material": 6,
+          "name": "Larry scarf woven red",
+          "bindings": {
+            "albedo": {
+              "image": 0,
+              "uv_set": 0,
+              "uv_min": [
+                0.0011340000201016665,
+                0.0031270000617951155
+              ],
+              "uv_max": [
+                0.995730996131897,
+                0.9986090064048767
+              ]
+            },
+            "metallic_roughness": {
+              "image": 2,
+              "uv_set": 0,
+              "uv_min": [
+                0.0011340000201016665,
+                0.0031270000617951155
+              ],
+              "uv_max": [
+                0.995730996131897,
+                0.9986090064048767
+              ]
+            },
+            "normal": {
+              "image": 1,
+              "uv_set": 0,
+              "uv_min": [
+                0.0011340000201016665,
+                0.0031270000617951155
+              ],
+              "uv_max": [
+                0.995730996131897,
+                0.9986090064048767
+              ]
+            }
+          },
+          "base_color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallic": 0,
+          "roughness": 1.0,
+          "alpha": "OPAQUE",
+          "double_sided": true
+        }
+      ],
+      "errors": [],
+      "notes": [],
+      "visual": "neutral 3-view triage reviewed; close posed inspection pending",
+      "visual_notes": "Scarf and pack intact; prior tongue tooth fragments and mouth expression unresolved."
+    },
+    "assets/models/folk/alf.glb": {
+      "sha": "9b9116d2359e09dccd52c31eb02504a4c2cabd38",
+      "images": [
+        {
+          "index": 0,
+          "name": "alf",
+          "format": "JPEG",
+          "width": 1024,
+          "height": 1024,
+          "mode": "RGB",
+          "sha256": "ccf06ab479605dc3f184b2996b35f74579e85fe66879a69022a4a397f132a2cb",
+          "mean_rgb": [
+            162.77,
+            133.61,
+            106.71
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "index": 1,
+          "name": "alf_0_character_normal",
+          "format": "PNG",
+          "width": 256,
+          "height": 256,
+          "mode": "RGB",
+          "sha256": "c7b3705c51ae41e1757f576ea65d14888d68cd4d5312521b70f92c1e09ad1ca4",
+          "mean_rgb": [
+            127.51,
+            127.49,
+            254.71
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "index": 2,
+          "name": "alf_0_character_roughness",
+          "format": "PNG",
+          "width": 256,
+          "height": 256,
+          "mode": "RGB",
+          "sha256": "836cea4cacb20a44b59724f438d8470d3250d998003ea05a3138e58ae49a4071",
+          "mean_rgb": [
+            255.0,
+            201.9,
+            255.0
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        }
+      ],
+      "primitives": [
+        {
+          "mesh": 0,
+          "primitive": 0,
+          "material": 0,
+          "name": "Material",
+          "bindings": {
+            "albedo": {
+              "image": 0,
+              "uv_set": 0,
+              "uv_min": [
+                0.0005440000095404685,
+                0.0019450000254437327
+              ],
+              "uv_max": [
+                0.9987750053405762,
+                0.9997559785842896
+              ]
+            },
+            "metallic_roughness": {
+              "image": 2,
+              "uv_set": 0,
+              "uv_min": [
+                0.0005440000095404685,
+                0.0019450000254437327
+              ],
+              "uv_max": [
+                0.9987750053405762,
+                0.9997559785842896
+              ]
+            },
+            "normal": {
+              "image": 1,
+              "uv_set": 0,
+              "uv_min": [
+                0.0005440000095404685,
+                0.0019450000254437327
+              ],
+              "uv_max": [
+                0.9987750053405762,
+                0.9997559785842896
+              ]
+            }
+          },
+          "base_color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallic": 0,
+          "roughness": 1.0,
+          "alpha": "OPAQUE",
+          "double_sided": true
+        }
+      ],
+      "errors": [],
+      "notes": [],
+      "visual": "neutral 3-view triage reviewed; close posed inspection pending",
+      "visual_notes": "Guitar, headband and fur visible; inspect jaw, hoof/leg extremes and guitar swap."
+    },
+    "assets/models/folk/carl.glb": {
+      "sha": "7c02d23f1048c0cb62d31c8440a344c548db22ab",
+      "images": [
+        {
+          "index": 0,
+          "name": "carl",
+          "format": "JPEG",
+          "width": 1024,
+          "height": 1024,
+          "mode": "RGB",
+          "sha256": "866dba72584ad197f647ce6e181bc61323a20b8f6570cde9bef885b36d182f98",
+          "mean_rgb": [
+            155.29,
+            130.14,
+            105.13
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "index": 1,
+          "name": "carl_0_character_normal",
+          "format": "PNG",
+          "width": 256,
+          "height": 256,
+          "mode": "RGB",
+          "sha256": "b871011516fbe18bc6c833cc71800c99929518095a102237bac5ae7f2f825c8d",
+          "mean_rgb": [
+            127.52,
+            127.5,
+            254.68
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "index": 2,
+          "name": "carl_0_character_roughness",
+          "format": "PNG",
+          "width": 256,
+          "height": 256,
+          "mode": "RGB",
+          "sha256": "425179119d7b1a7fe1c019122df91bffea79e4dd0d708af378853430a80cb4fe",
+          "mean_rgb": [
+            255.0,
+            203.12,
+            255.0
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        }
+      ],
+      "primitives": [
+        {
+          "mesh": 0,
+          "primitive": 0,
+          "material": 0,
+          "name": "Material",
+          "bindings": {
+            "albedo": {
+              "image": 0,
+              "uv_set": 0,
+              "uv_min": [
+                0.0003330000035930425,
+                0.005615000147372484
+              ],
+              "uv_max": [
+                0.9954519867897034,
+                0.9997559785842896
+              ]
+            },
+            "metallic_roughness": {
+              "image": 2,
+              "uv_set": 0,
+              "uv_min": [
+                0.0003330000035930425,
+                0.005615000147372484
+              ],
+              "uv_max": [
+                0.9954519867897034,
+                0.9997559785842896
+              ]
+            },
+            "normal": {
+              "image": 1,
+              "uv_set": 0,
+              "uv_min": [
+                0.0003330000035930425,
+                0.005615000147372484
+              ],
+              "uv_max": [
+                0.9954519867897034,
+                0.9997559785842896
+              ]
+            }
+          },
+          "base_color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallic": 0,
+          "roughness": 1.0,
+          "alpha": "OPAQUE",
+          "double_sided": true
+        },
+        {
+          "mesh": 1,
+          "primitive": 0,
+          "material": 0,
+          "name": "Material",
+          "bindings": {
+            "albedo": {
+              "image": 0,
+              "uv_set": 0,
+              "uv_min": [
+                0.0005230000242590904,
+                0.006777000147849321
+              ],
+              "uv_max": [
+                0.9952239990234375,
+                0.9985030293464661
+              ]
+            },
+            "metallic_roughness": {
+              "image": 2,
+              "uv_set": 0,
+              "uv_min": [
+                0.0005230000242590904,
+                0.006777000147849321
+              ],
+              "uv_max": [
+                0.9952239990234375,
+                0.9985030293464661
+              ]
+            },
+            "normal": {
+              "image": 1,
+              "uv_set": 0,
+              "uv_min": [
+                0.0005230000242590904,
+                0.006777000147849321
+              ],
+              "uv_max": [
+                0.9952239990234375,
+                0.9985030293464661
+              ]
+            }
+          },
+          "base_color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallic": 0,
+          "roughness": 1.0,
+          "alpha": "OPAQUE",
+          "double_sided": true
+        }
+      ],
+      "errors": [],
+      "notes": [],
+      "visual": "neutral 3-view triage reviewed; close posed inspection pending",
+      "visual_notes": "Ribbon, bell, flowers and cow markings intact; inspect head/flower junction during expressions."
+    },
+    "assets/models/folk/yak.glb": {
+      "sha": "5eb136e1cf3e80b2a9254498c098ff730b66280b",
+      "images": [
+        {
+          "index": 0,
+          "name": "Meshy_AI_Harness_Yak_20261216_image-to-3d-texture",
+          "format": "JPEG",
+          "width": 1024,
+          "height": 1024,
+          "mode": "RGB",
+          "sha256": "31e32ede3730fc28300556b24f579c3610c4261c2f029c8f0811a5ead0dda570",
+          "mean_rgb": [
+            124.53,
+            104.23,
+            81.88
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "index": 1,
+          "name": "yak_0_character_normal",
+          "format": "PNG",
+          "width": 256,
+          "height": 256,
+          "mode": "RGB",
+          "sha256": "933d64060170889f374dbcde096d53c4707585d93b3d6a6f4e5f46f2b77afcef",
+          "mean_rgb": [
+            127.49,
+            127.51,
+            254.6
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "index": 2,
+          "name": "yak_0_character_roughness",
+          "format": "PNG",
+          "width": 256,
+          "height": 256,
+          "mode": "RGB",
+          "sha256": "1c04a879cde14c12499f6c05fa0d933ec5b1d9319bfbc432fabffc88c1b86ccf",
+          "mean_rgb": [
+            255.0,
+            203.77,
+            255.0
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        }
+      ],
+      "primitives": [
+        {
+          "mesh": 0,
+          "primitive": 0,
+          "material": 0,
+          "name": "Material",
+          "bindings": {
+            "albedo": {
+              "image": 0,
+              "uv_set": 0,
+              "uv_min": [
+                0.0002880000101868063,
+                0.00037900000461377203
+              ],
+              "uv_max": [
+                0.9996489882469177,
+                0.9996190071105957
+              ]
+            },
+            "metallic_roughness": {
+              "image": 2,
+              "uv_set": 0,
+              "uv_min": [
+                0.0002880000101868063,
+                0.00037900000461377203
+              ],
+              "uv_max": [
+                0.9996489882469177,
+                0.9996190071105957
+              ]
+            },
+            "normal": {
+              "image": 1,
+              "uv_set": 0,
+              "uv_min": [
+                0.0002880000101868063,
+                0.00037900000461377203
+              ],
+              "uv_max": [
+                0.9996489882469177,
+                0.9996190071105957
+              ]
+            }
+          },
+          "base_color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallic": 0,
+          "roughness": 1.0,
+          "alpha": "OPAQUE",
+          "double_sided": true
+        }
+      ],
+      "errors": [],
+      "notes": [],
+      "visual": "neutral 3-view triage reviewed; close posed inspection pending",
+      "visual_notes": "Harness and exposed cart pulls present; qualify original rear straps and underside during movement."
+    },
+    "assets/models/folk/casey.glb": {
+      "sha": "fc4a2ec8bb92ff78deec2b17346d996369ad2d26",
+      "images": [
+        {
+          "index": 0,
+          "name": "casey",
+          "format": "JPEG",
+          "width": 1024,
+          "height": 1024,
+          "mode": "RGB",
+          "sha256": "3f8512dfbdfecc2cf2659121773a81af6e97bac557b7939dc46521400f859b75",
+          "mean_rgb": [
+            109.96,
+            73.81,
+            51.38
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "index": 1,
+          "name": "casey_0_character_normal",
+          "format": "PNG",
+          "width": 256,
+          "height": 256,
+          "mode": "RGB",
+          "sha256": "172fd7bf4dc1aaad190a1f19a13d2d648449e54bf4e0006ce3c467facc1bbf17",
+          "mean_rgb": [
+            127.52,
+            127.51,
+            254.86
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "index": 2,
+          "name": "casey_0_character_roughness",
+          "format": "PNG",
+          "width": 256,
+          "height": 256,
+          "mode": "RGB",
+          "sha256": "f1186c4911283d4c5d776fa47cf1ebd05df4ebb200beb6a711d8c690d987069e",
+          "mean_rgb": [
+            255.0,
+            192.41,
+            255.0
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        }
+      ],
+      "primitives": [
+        {
+          "mesh": 0,
+          "primitive": 0,
+          "material": 0,
+          "name": "Material",
+          "bindings": {
+            "albedo": {
+              "image": 0,
+              "uv_set": 0,
+              "uv_min": [
+                0.00024399999529123306,
+                0.0033859999384731054
+              ],
+              "uv_max": [
+                0.9976009726524353,
+                0.9996119737625122
+              ]
+            },
+            "metallic_roughness": {
+              "image": 2,
+              "uv_set": 0,
+              "uv_min": [
+                0.00024399999529123306,
+                0.0033859999384731054
+              ],
+              "uv_max": [
+                0.9976009726524353,
+                0.9996119737625122
+              ]
+            },
+            "normal": {
+              "image": 1,
+              "uv_set": 0,
+              "uv_min": [
+                0.00024399999529123306,
+                0.0033859999384731054
+              ],
+              "uv_max": [
+                0.9976009726524353,
+                0.9996119737625122
+              ]
+            }
+          },
+          "base_color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallic": 0,
+          "roughness": 1.0,
+          "alpha": "OPAQUE",
+          "double_sided": true
+        }
+      ],
+      "errors": [],
+      "notes": [],
+      "visual": "neutral 3-view triage reviewed; close posed inspection pending",
+      "visual_notes": "Original hat/head and saddle visible, check foreleg strap and simulated mane during gallop."
+    },
+    "assets/models/folk/casey_overdrive.glb": {
+      "sha": "8f297afd2a04a5c550d6b8550fadaee3ece1e833",
+      "images": [
+        {
+          "index": 0,
+          "name": "casey",
+          "format": "JPEG",
+          "width": 1024,
+          "height": 1024,
+          "mode": "RGB",
+          "sha256": "3f8512dfbdfecc2cf2659121773a81af6e97bac557b7939dc46521400f859b75",
+          "mean_rgb": [
+            109.96,
+            73.81,
+            51.38
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "index": 1,
+          "name": "casey_0_character_normal",
+          "format": "PNG",
+          "width": 256,
+          "height": 256,
+          "mode": "RGB",
+          "sha256": "172fd7bf4dc1aaad190a1f19a13d2d648449e54bf4e0006ce3c467facc1bbf17",
+          "mean_rgb": [
+            127.52,
+            127.51,
+            254.86
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "index": 2,
+          "name": "casey_0_character_roughness",
+          "format": "PNG",
+          "width": 256,
+          "height": 256,
+          "mode": "RGB",
+          "sha256": "f1186c4911283d4c5d776fa47cf1ebd05df4ebb200beb6a711d8c690d987069e",
+          "mean_rgb": [
+            255.0,
+            192.41,
+            255.0
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "index": 3,
+          "name": "casey_crown_mane_match",
+          "format": "PNG",
+          "width": 256,
+          "height": 256,
+          "mode": "RGB",
+          "sha256": "6b2ddbe71ea93b0389e3d81ab057fa834b5d0ba93d11ebcfeae34c1968708834",
+          "mean_rgb": [
+            75.94,
+            51.32,
+            34.32
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "index": 4,
+          "name": "casey right leg projected coat",
+          "format": "PNG",
+          "width": 256,
+          "height": 512,
+          "mode": "RGB",
+          "sha256": "c8456dd0340c480422dc1acde6ed574cceb359ed5313616d35675de7a9f70f7a",
+          "mean_rgb": [
+            100.52,
+            64.48,
+            42.26
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "index": 5,
+          "name": "casey right leg roughness",
+          "format": "PNG",
+          "width": 256,
+          "height": 512,
+          "mode": "RGB",
+          "sha256": "497bb299664c00c65ef12662e7ad0c63fb01cb5b7444a6101587c5ff5064247a",
+          "mean_rgb": [
+            255.0,
+            220.46,
+            0.0
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "index": 6,
+          "name": "casey right leg fine coat and horn normal",
+          "format": "PNG",
+          "width": 256,
+          "height": 512,
+          "mode": "RGB",
+          "sha256": "b6ea9f0b14075a72de9325781c33dd27ebe888149c64c116198331f02589753e",
+          "mean_rgb": [
+            127.5,
+            127.5,
+            254.83
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        }
+      ],
+      "primitives": [
+        {
+          "mesh": 0,
+          "primitive": 0,
+          "material": 0,
+          "name": "Material",
+          "bindings": {
+            "albedo": {
+              "image": 0,
+              "uv_set": 0,
+              "uv_min": [
+                0.00024399999529123306,
+                0.0034489999525249004
+              ],
+              "uv_max": [
+                0.9976009726524353,
+                0.9996020197868347
+              ]
+            },
+            "metallic_roughness": {
+              "image": 2,
+              "uv_set": 0,
+              "uv_min": [
+                0.00024399999529123306,
+                0.0034489999525249004
+              ],
+              "uv_max": [
+                0.9976009726524353,
+                0.9996020197868347
+              ]
+            },
+            "normal": {
+              "image": 1,
+              "uv_set": 0,
+              "uv_min": [
+                0.00024399999529123306,
+                0.0034489999525249004
+              ],
+              "uv_max": [
+                0.9976009726524353,
+                0.9996020197868347
+              ]
+            }
+          },
+          "base_color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallic": 0,
+          "roughness": 1.0,
+          "alpha": "OPAQUE",
+          "double_sided": true
+        },
+        {
+          "mesh": 0,
+          "primitive": 1,
+          "material": 3,
+          "name": "Casey \u00b7 right foreleg and hoof",
+          "bindings": {
+            "albedo": {
+              "image": 4,
+              "uv_set": 0,
+              "uv_min": [
+                0.0,
+                0.0
+              ],
+              "uv_max": [
+                1.0,
+                1.0
+              ]
+            },
+            "metallic_roughness": {
+              "image": 5,
+              "uv_set": 0,
+              "uv_min": [
+                0.0,
+                0.0
+              ],
+              "uv_max": [
+                1.0,
+                1.0
+              ]
+            },
+            "normal": {
+              "image": 6,
+              "uv_set": 0,
+              "uv_min": [
+                0.0,
+                0.0
+              ],
+              "uv_max": [
+                1.0,
+                1.0
+              ]
+            }
+          },
+          "base_color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallic": 0,
+          "roughness": 1,
+          "alpha": "OPAQUE",
+          "double_sided": false
+        },
+        {
+          "mesh": 1,
+          "primitive": 0,
+          "material": 1,
+          "name": "Casey - original felt albedo",
+          "bindings": {
+            "albedo": {
+              "image": 0,
+              "uv_set": 0,
+              "uv_min": [
+                0.5874059796333313,
+                0.2302989959716797
+              ],
+              "uv_max": [
+                0.7093489766120911,
+                0.6751220226287842
+              ]
+            }
+          },
+          "base_color": [
+            0.81,
+            0.78,
+            0.73,
+            1.0
+          ],
+          "metallic": 0.0,
+          "roughness": 0.94,
+          "alpha": "OPAQUE",
+          "double_sided": true
+        },
+        {
+          "mesh": 2,
+          "primitive": 0,
+          "material": 2,
+          "name": "Casey - matched crown strands",
+          "bindings": {
+            "albedo": {
+              "image": 3,
+              "uv_set": 0,
+              "uv_min": [
+                0.05000000074505806,
+                0.05000000074505806
+              ],
+              "uv_max": [
+                0.9234340190887451,
+                0.9382839798927307
+              ]
+            }
+          },
+          "base_color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallic": 0.0,
+          "roughness": 0.89,
+          "alpha": "OPAQUE",
+          "double_sided": true
+        },
+        {
+          "mesh": 3,
+          "primitive": 0,
+          "material": 0,
+          "name": "Material",
+          "bindings": {
+            "albedo": {
+              "image": 0,
+              "uv_set": 0,
+              "uv_min": [
+                0.04125300049781799,
+                0.0034050000831484795
+              ],
+              "uv_max": [
+                0.9964879751205444,
+                0.9976040124893188
+              ]
+            },
+            "metallic_roughness": {
+              "image": 2,
+              "uv_set": 0,
+              "uv_min": [
+                0.04125300049781799,
+                0.0034050000831484795
+              ],
+              "uv_max": [
+                0.9964879751205444,
+                0.9976040124893188
+              ]
+            },
+            "normal": {
+              "image": 1,
+              "uv_set": 0,
+              "uv_min": [
+                0.04125300049781799,
+                0.0034050000831484795
+              ],
+              "uv_max": [
+                0.9964879751205444,
+                0.9976040124893188
+              ]
+            }
+          },
+          "base_color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallic": 0,
+          "roughness": 1.0,
+          "alpha": "OPAQUE",
+          "double_sided": true
+        }
+      ],
+      "errors": [],
+      "notes": [],
+      "visual": "neutral 3-view triage reviewed; close posed inspection pending",
+      "visual_notes": "Rebuilt hat/hair and posture visible; close rope and head intersections still need animated QA."
+    },
+    "assets/models/folk/cheeks.glb": {
+      "sha": "375af1e7e2c987dbbdceabc86c10f4d1d43b36b1",
+      "images": [
+        {
+          "index": 0,
+          "name": "cheeks",
+          "format": "PNG",
+          "width": 1024,
+          "height": 1024,
+          "mode": "RGB",
+          "sha256": "abb4924729343c274fc7ff002d33ccea1669cefa4b481fbc8729476cee50bef4",
+          "mean_rgb": [
+            160.32,
+            118.23,
+            66.14
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "index": 1,
+          "name": "cheeks_0_character_normal",
+          "format": "PNG",
+          "width": 256,
+          "height": 256,
+          "mode": "RGB",
+          "sha256": "8f880f112b3dd47690144d6179c33da613ddd5df2db14afeb9d4e10617f2a3be",
+          "mean_rgb": [
+            127.48,
+            127.5,
+            254.95
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "index": 2,
+          "name": "cheeks_0_character_roughness",
+          "format": "PNG",
+          "width": 256,
+          "height": 256,
+          "mode": "RGB",
+          "sha256": "5d27d9e0c0f3f7922887e8528c2af931b5bcb5ac11175f2b9d7f80c9b54385f6",
+          "mean_rgb": [
+            255.0,
+            175.8,
+            255.0
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        }
+      ],
+      "primitives": [
+        {
+          "mesh": 0,
+          "primitive": 0,
+          "material": 0,
+          "name": "Material",
+          "bindings": {
+            "albedo": {
+              "image": 0,
+              "uv_set": 0,
+              "uv_min": [
+                0.0004600000102072954,
+                0.001294999965466559
+              ],
+              "uv_max": [
+                0.9988139867782593,
+                0.9995589852333069
+              ]
+            },
+            "metallic_roughness": {
+              "image": 2,
+              "uv_set": 0,
+              "uv_min": [
+                0.0004600000102072954,
+                0.001294999965466559
+              ],
+              "uv_max": [
+                0.9988139867782593,
+                0.9995589852333069
+              ]
+            },
+            "normal": {
+              "image": 1,
+              "uv_set": 0,
+              "uv_min": [
+                0.0004600000102072954,
+                0.001294999965466559
+              ],
+              "uv_max": [
+                0.9988139867782593,
+                0.9995589852333069
+              ]
+            }
+          },
+          "base_color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallic": 0,
+          "roughness": 1.0,
+          "alpha": "OPAQUE",
+          "double_sided": true
+        }
+      ],
+      "errors": [],
+      "notes": [],
+      "visual": "neutral 3-view triage reviewed; close posed inspection pending",
+      "visual_notes": "Rear two prominent baked stains cleaned; smaller belly/tail stains and cap intersections remain. Front/side/rear exact native review; original chain, lettering, horns and boots intact.",
+      "localized_remediation": "Two baked rear stains, three UV triangles relocated, three maps copied losslessly; prior original source bytes intact; native Pet/NPC/scoped source regression passed."
+    },
+    "assets/models/folk/cheeks_playable_airhorn.glb": {
+      "sha": "8a9abf3309ce7b213fb06ff0e34c22219af263b7",
+      "images": [
+        {
+          "index": 0,
+          "name": "cheeks",
+          "format": "PNG",
+          "width": 1024,
+          "height": 1024,
+          "mode": "RGB",
+          "sha256": "abb4924729343c274fc7ff002d33ccea1669cefa4b481fbc8729476cee50bef4",
+          "mean_rgb": [
+            160.32,
+            118.23,
+            66.14
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "index": 1,
+          "name": "cheeks_0_character_normal",
+          "format": "PNG",
+          "width": 256,
+          "height": 256,
+          "mode": "RGB",
+          "sha256": "8f880f112b3dd47690144d6179c33da613ddd5df2db14afeb9d4e10617f2a3be",
+          "mean_rgb": [
+            127.48,
+            127.5,
+            254.95
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "index": 2,
+          "name": "cheeks_0_character_roughness",
+          "format": "PNG",
+          "width": 256,
+          "height": 256,
+          "mode": "RGB",
+          "sha256": "5d27d9e0c0f3f7922887e8528c2af931b5bcb5ac11175f2b9d7f80c9b54385f6",
+          "mean_rgb": [
+            255.0,
+            175.8,
+            255.0
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        }
+      ],
+      "primitives": [
+        {
+          "mesh": 0,
+          "primitive": 0,
+          "material": 0,
+          "name": "Material",
+          "bindings": {
+            "albedo": {
+              "image": 0,
+              "uv_set": 0,
+              "uv_min": [
+                0.0004600000102072954,
+                0.001294999965466559
+              ],
+              "uv_max": [
+                0.9988139867782593,
+                0.9995589852333069
+              ]
+            },
+            "metallic_roughness": {
+              "image": 2,
+              "uv_set": 0,
+              "uv_min": [
+                0.0004600000102072954,
+                0.001294999965466559
+              ],
+              "uv_max": [
+                0.9988139867782593,
+                0.9995589852333069
+              ]
+            },
+            "normal": {
+              "image": 1,
+              "uv_set": 0,
+              "uv_min": [
+                0.0004600000102072954,
+                0.001294999965466559
+              ],
+              "uv_max": [
+                0.9988139867782593,
+                0.9995589852333069
+              ]
+            }
+          },
+          "base_color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallic": 0,
+          "roughness": 1.0,
+          "alpha": "OPAQUE",
+          "double_sided": true
+        },
+        {
+          "mesh": 1,
+          "primitive": 0,
+          "material": 0,
+          "name": "Material",
+          "bindings": {
+            "albedo": {
+              "image": 0,
+              "uv_set": 0,
+              "uv_min": [
+                0.0004600000102072954,
+                0.001294999965466559
+              ],
+              "uv_max": [
+                0.9988139867782593,
+                0.9995589852333069
+              ]
+            },
+            "metallic_roughness": {
+              "image": 2,
+              "uv_set": 0,
+              "uv_min": [
+                0.0004600000102072954,
+                0.001294999965466559
+              ],
+              "uv_max": [
+                0.9988139867782593,
+                0.9995589852333069
+              ]
+            },
+            "normal": {
+              "image": 1,
+              "uv_set": 0,
+              "uv_min": [
+                0.0004600000102072954,
+                0.001294999965466559
+              ],
+              "uv_max": [
+                0.9988139867782593,
+                0.9995589852333069
+              ]
+            }
+          },
+          "base_color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallic": 0,
+          "roughness": 1.0,
+          "alpha": "OPAQUE",
+          "double_sided": true
+        }
+      ],
+      "errors": [],
+      "notes": [],
+      "visual": "neutral 3-view triage reviewed; close posed inspection pending",
+      "visual_notes": "Same two rear stains fixed in same original UVs; remaining belly/tail stains and cap intersections open; original airhorn and shape intact.",
+      "localized_remediation": "Two baked rear stains, three UV triangles relocated, three maps copied losslessly; prior original source bytes intact; native Pet/NPC/scoped source regression passed."
+    },
+    "assets/models/folk/chick.glb": {
+      "sha": "68c6718652e4180901fd4eb29845bf5e0b5ad858",
+      "images": [
+        {
+          "index": 0,
+          "name": "chick",
+          "format": "JPEG",
+          "width": 1024,
+          "height": 1024,
+          "mode": "RGB",
+          "sha256": "379b65125dc8b633a211634e94e0d619398be1be8b72fe6bdbb44886e49c070e",
+          "mean_rgb": [
+            229.49,
+            194.8,
+            86.15
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "index": 1,
+          "name": "chick_0_character_normal",
+          "format": "PNG",
+          "width": 256,
+          "height": 256,
+          "mode": "RGB",
+          "sha256": "bc95e0890a8de2e3fe26ad118ad47f54bc1d85ae86296ee6b83f9e886fb5a569",
+          "mean_rgb": [
+            127.5,
+            127.52,
+            254.97
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "index": 2,
+          "name": "chick_0_character_roughness",
+          "format": "PNG",
+          "width": 256,
+          "height": 256,
+          "mode": "RGB",
+          "sha256": "02eaabaa0d767c3cde9fd13bd2f331ec97df2e9108d27e5272213914ffe0f767",
+          "mean_rgb": [
+            255.0,
+            172.29,
+            255.0
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        }
+      ],
+      "primitives": [
+        {
+          "mesh": 0,
+          "primitive": 0,
+          "material": 0,
+          "name": "Material",
+          "bindings": {
+            "albedo": {
+              "image": 0,
+              "uv_set": 0,
+              "uv_min": [
+                0.0004710000066552311,
+                0.004891000222414732
+              ],
+              "uv_max": [
+                0.9972869753837585,
+                0.9995729923248291
+              ]
+            },
+            "metallic_roughness": {
+              "image": 2,
+              "uv_set": 0,
+              "uv_min": [
+                0.0004710000066552311,
+                0.004891000222414732
+              ],
+              "uv_max": [
+                0.9972869753837585,
+                0.9995729923248291
+              ]
+            },
+            "normal": {
+              "image": 1,
+              "uv_set": 0,
+              "uv_min": [
+                0.0004710000066552311,
+                0.004891000222414732
+              ],
+              "uv_max": [
+                0.9972869753837585,
+                0.9995729923248291
+              ]
+            }
+          },
+          "base_color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallic": 0,
+          "roughness": 1.0,
+          "alpha": "OPAQUE",
+          "double_sided": true
+        },
+        {
+          "mesh": 1,
+          "primitive": 0,
+          "material": 0,
+          "name": "Material",
+          "bindings": {
+            "albedo": {
+              "image": 0,
+              "uv_set": 0,
+              "uv_min": [
+                0.0005499999970197678,
+                0.24542100727558136
+              ],
+              "uv_max": [
+                0.7419229745864868,
+                0.9970629811286926
+              ]
+            },
+            "metallic_roughness": {
+              "image": 2,
+              "uv_set": 0,
+              "uv_min": [
+                0.0005499999970197678,
+                0.24542100727558136
+              ],
+              "uv_max": [
+                0.7419229745864868,
+                0.9970629811286926
+              ]
+            },
+            "normal": {
+              "image": 1,
+              "uv_set": 0,
+              "uv_min": [
+                0.0005499999970197678,
+                0.24542100727558136
+              ],
+              "uv_max": [
+                0.7419229745864868,
+                0.9970629811286926
+              ]
+            }
+          },
+          "base_color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallic": 0,
+          "roughness": 1.0,
+          "alpha": "OPAQUE",
+          "double_sided": true
+        }
+      ],
+      "errors": [],
+      "notes": [],
+      "visual": "neutral 3-view triage reviewed; close posed inspection pending",
+      "visual_notes": "Original bright yellow feather art; inspect small dark flecks and mouth/root of separated blower during movement."
+    },
+    "assets/models/folk/belton.glb": {
+      "sha": "35d3c89be0456192376bf32ca0902ee164f07c7a",
+      "images": [
+        {
+          "index": 0,
+          "name": "belton",
+          "format": "JPEG",
+          "width": 1024,
+          "height": 1024,
+          "mode": "RGB",
+          "sha256": "6e96b965e3daabd585c19039643766abe2fc909f67d3970a30790f2a7a166835",
+          "mean_rgb": [
+            113.72,
+            62.47,
+            45.83
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "index": 1,
+          "name": "belton_0_character_normal",
+          "format": "PNG",
+          "width": 256,
+          "height": 256,
+          "mode": "RGB",
+          "sha256": "80d3c5e0ae5e92a7406fc0b3b9e5e23de477bdc700c72db365d5c906370c9dc8",
+          "mean_rgb": [
+            127.5,
+            127.51,
+            254.62
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "index": 2,
+          "name": "belton_0_character_roughness",
+          "format": "PNG",
+          "width": 256,
+          "height": 256,
+          "mode": "RGB",
+          "sha256": "32fd6892fb8c733824d57f5818701c5c056c7cd068655a349b319804d4b24017",
+          "mean_rgb": [
+            255.0,
+            201.23,
+            255.0
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        }
+      ],
+      "primitives": [
+        {
+          "mesh": 0,
+          "primitive": 0,
+          "material": 0,
+          "name": "Material",
+          "bindings": {
+            "albedo": {
+              "image": 0,
+              "uv_set": 0,
+              "uv_min": [
+                0.00027200000477023423,
+                0.0033179998863488436
+              ],
+              "uv_max": [
+                0.9995290040969849,
+                0.9995279908180237
+              ]
+            },
+            "metallic_roughness": {
+              "image": 2,
+              "uv_set": 0,
+              "uv_min": [
+                0.00027200000477023423,
+                0.0033179998863488436
+              ],
+              "uv_max": [
+                0.9995290040969849,
+                0.9995279908180237
+              ]
+            },
+            "normal": {
+              "image": 1,
+              "uv_set": 0,
+              "uv_min": [
+                0.00027200000477023423,
+                0.0033179998863488436
+              ],
+              "uv_max": [
+                0.9995290040969849,
+                0.9995279908180237
+              ]
+            }
+          },
+          "base_color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallic": 0,
+          "roughness": 1.0,
+          "alpha": "OPAQUE",
+          "double_sided": true
+        }
+      ],
+      "errors": [],
+      "notes": [],
+      "visual": "neutral 3-view triage reviewed; close posed inspection pending",
+      "visual_notes": "Red hide, champion belt, wraps intact; check torso/belt extreme and face under movement."
+    },
+    "assets/models/folk/ralph.glb": {
+      "sha": "ea71803e1054d3ff46ffd700fb164cdb3309d14b",
+      "images": [
+        {
+          "index": 0,
+          "name": "ralph",
+          "format": "JPEG",
+          "width": 1024,
+          "height": 1024,
+          "mode": "RGB",
+          "sha256": "7d491c4e774dca96c2ac39cc71e2bce679179983438c6567eff20deed424e320",
+          "mean_rgb": [
+            169.15,
+            147.08,
+            110.57
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "index": 1,
+          "name": "ralph_0_character_normal",
+          "format": "PNG",
+          "width": 256,
+          "height": 256,
+          "mode": "RGB",
+          "sha256": "a01a093ead55add4c6f2ae13d9292f0f84f877569862c2675831febd590d050b",
+          "mean_rgb": [
+            127.51,
+            127.5,
+            254.96
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "index": 2,
+          "name": "ralph_0_character_roughness",
+          "format": "PNG",
+          "width": 256,
+          "height": 256,
+          "mode": "RGB",
+          "sha256": "69078c4bd7a703b8b7187930dcda19eb10161d41f27975ad11a68ffd95ece0f3",
+          "mean_rgb": [
+            255.0,
+            140.91,
+            255.0
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        }
+      ],
+      "primitives": [
+        {
+          "mesh": 0,
+          "primitive": 0,
+          "material": 0,
+          "name": "Material",
+          "bindings": {
+            "albedo": {
+              "image": 0,
+              "uv_set": 0,
+              "uv_min": [
+                0.00024399999529123306,
+                0.0022479998879134655
+              ],
+              "uv_max": [
+                0.9992679953575134,
+                0.9995530247688293
+              ]
+            },
+            "metallic_roughness": {
+              "image": 2,
+              "uv_set": 0,
+              "uv_min": [
+                0.00024399999529123306,
+                0.0022479998879134655
+              ],
+              "uv_max": [
+                0.9992679953575134,
+                0.9995530247688293
+              ]
+            },
+            "normal": {
+              "image": 1,
+              "uv_set": 0,
+              "uv_min": [
+                0.00024399999529123306,
+                0.0022479998879134655
+              ],
+              "uv_max": [
+                0.9992679953575134,
+                0.9995530247688293
+              ]
+            }
+          },
+          "base_color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallic": 0,
+          "roughness": 1.0,
+          "alpha": "OPAQUE",
+          "double_sided": true
+        },
+        {
+          "mesh": 0,
+          "primitive": 1,
+          "material": 0,
+          "name": "Material",
+          "bindings": {
+            "albedo": {
+              "image": 0,
+              "uv_set": 0,
+              "uv_min": [
+                0.5721840262413025,
+                0.2990629971027374
+              ],
+              "uv_max": [
+                0.5782449841499329,
+                0.30273398756980896
+              ]
+            },
+            "metallic_roughness": {
+              "image": 2,
+              "uv_set": 0,
+              "uv_min": [
+                0.5721840262413025,
+                0.2990629971027374
+              ],
+              "uv_max": [
+                0.5782449841499329,
+                0.30273398756980896
+              ]
+            },
+            "normal": {
+              "image": 1,
+              "uv_set": 0,
+              "uv_min": [
+                0.5721840262413025,
+                0.2990629971027374
+              ],
+              "uv_max": [
+                0.5782449841499329,
+                0.30273398756980896
+              ]
+            }
+          },
+          "base_color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallic": 0,
+          "roughness": 1.0,
+          "alpha": "OPAQUE",
+          "double_sided": true
+        },
+        {
+          "mesh": 1,
+          "primitive": 0,
+          "material": 0,
+          "name": "Material",
+          "bindings": {
+            "albedo": {
+              "image": 0,
+              "uv_set": 0,
+              "uv_min": [
+                0.0006419999990612268,
+                0.007884000428020954
+              ],
+              "uv_max": [
+                0.9980660080909729,
+                0.9997270107269287
+              ]
+            },
+            "metallic_roughness": {
+              "image": 2,
+              "uv_set": 0,
+              "uv_min": [
+                0.0006419999990612268,
+                0.007884000428020954
+              ],
+              "uv_max": [
+                0.9980660080909729,
+                0.9997270107269287
+              ]
+            },
+            "normal": {
+              "image": 1,
+              "uv_set": 0,
+              "uv_min": [
+                0.0006419999990612268,
+                0.007884000428020954
+              ],
+              "uv_max": [
+                0.9980660080909729,
+                0.9997270107269287
+              ]
+            }
+          },
+          "base_color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallic": 0,
+          "roughness": 1.0,
+          "alpha": "OPAQUE",
+          "double_sided": true
+        },
+        {
+          "mesh": 1,
+          "primitive": 1,
+          "material": 0,
+          "name": "Material",
+          "bindings": {
+            "albedo": {
+              "image": 0,
+              "uv_set": 0,
+              "uv_min": [
+                0.6195420026779175,
+                0.029208000749349594
+              ],
+              "uv_max": [
+                0.6277980208396912,
+                0.03312800079584122
+              ]
+            },
+            "metallic_roughness": {
+              "image": 2,
+              "uv_set": 0,
+              "uv_min": [
+                0.6195420026779175,
+                0.029208000749349594
+              ],
+              "uv_max": [
+                0.6277980208396912,
+                0.03312800079584122
+              ]
+            },
+            "normal": {
+              "image": 1,
+              "uv_set": 0,
+              "uv_min": [
+                0.6195420026779175,
+                0.029208000749349594
+              ],
+              "uv_max": [
+                0.6277980208396912,
+                0.03312800079584122
+              ]
+            }
+          },
+          "base_color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallic": 0,
+          "roughness": 1.0,
+          "alpha": "OPAQUE",
+          "double_sided": true
+        }
+      ],
+      "errors": [],
+      "notes": [],
+      "visual": "neutral 3-view triage reviewed; close posed inspection pending",
+      "visual_notes": "Roll and intentionally weathered robe intact; inspect mouth and roll joint in gestures; do not clean intentional robe distress."
+    },
+    "assets/models/folk/gomez.glb": {
+      "sha": "232af9fda24c106665932da6a866d77d0f1e6ff1",
+      "images": [
+        {
+          "index": 0,
+          "name": "gomez",
+          "format": "JPEG",
+          "width": 1024,
+          "height": 1024,
+          "mode": "RGB",
+          "sha256": "a0f38eec7f5848dfefaca6875a0c226e53c6ee0e3d9549b3c9b2c1ebdcdd2ca4",
+          "mean_rgb": [
+            125.56,
+            113.86,
+            99.03
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "index": 1,
+          "name": "gomez_0_character_normal",
+          "format": "PNG",
+          "width": 256,
+          "height": 256,
+          "mode": "RGB",
+          "sha256": "2138f4261e573f52abca3041ee9c4a308eb4d8fc74b968d7a0b1ff5781f006e6",
+          "mean_rgb": [
+            127.51,
+            127.51,
+            254.93
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "index": 2,
+          "name": "gomez_0_character_roughness",
+          "format": "PNG",
+          "width": 256,
+          "height": 256,
+          "mode": "RGB",
+          "sha256": "61507a4c58ba2215ea73c1021fbe077d1b6e75367e7bb0643432da5ccc0525e0",
+          "mean_rgb": [
+            255.0,
+            191.62,
+            255.0
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        }
+      ],
+      "primitives": [
+        {
+          "mesh": 0,
+          "primitive": 0,
+          "material": 0,
+          "name": "Material",
+          "bindings": {
+            "albedo": {
+              "image": 0,
+              "uv_set": 0,
+              "uv_min": [
+                0.00032900000223889947,
+                0.001854000031016767
+              ],
+              "uv_max": [
+                0.9981709718704224,
+                0.99965500831604
+              ]
+            },
+            "metallic_roughness": {
+              "image": 2,
+              "uv_set": 0,
+              "uv_min": [
+                0.00032900000223889947,
+                0.001854000031016767
+              ],
+              "uv_max": [
+                0.9981709718704224,
+                0.99965500831604
+              ]
+            },
+            "normal": {
+              "image": 1,
+              "uv_set": 0,
+              "uv_min": [
+                0.00032900000223889947,
+                0.001854000031016767
+              ],
+              "uv_max": [
+                0.9981709718704224,
+                0.99965500831604
+              ]
+            }
+          },
+          "base_color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallic": 0,
+          "roughness": 1.0,
+          "alpha": "OPAQUE",
+          "double_sided": true
+        }
+      ],
+      "errors": [],
+      "notes": [],
+      "visual": "neutral 3-view triage reviewed; close posed inspection pending",
+      "visual_notes": "Intentionally ragged coat and fur preserved; inspect cuffs, tail and muzzle in gesture."
+    },
+    "assets/models/folk/rat.glb": {
+      "sha": "f64609be6c00c79501c5e2b3070ad57c8b6857dd",
+      "images": [
+        {
+          "index": 0,
+          "name": "rat",
+          "format": "JPEG",
+          "width": 1024,
+          "height": 1024,
+          "mode": "RGB",
+          "sha256": "9180a413863b35a0c675601defa292c42cb6b3a7687511b04aadc4057881d737",
+          "mean_rgb": [
+            112.44,
+            94.22,
+            86.28
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "index": 1,
+          "name": "rat_0_character_normal",
+          "format": "PNG",
+          "width": 256,
+          "height": 256,
+          "mode": "RGB",
+          "sha256": "17894e727478ac7496a5b1642d977d52d4f23c07b668d6b4259d379872d8d747",
+          "mean_rgb": [
+            127.49,
+            127.49,
+            254.91
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "index": 2,
+          "name": "rat_0_character_roughness",
+          "format": "PNG",
+          "width": 256,
+          "height": 256,
+          "mode": "RGB",
+          "sha256": "cfc9c74f3f70b589fa7960d0022645f8381bd87d41071a57a9c4b2e1053fc9bc",
+          "mean_rgb": [
+            255.0,
+            193.0,
+            255.0
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        }
+      ],
+      "primitives": [
+        {
+          "mesh": 0,
+          "primitive": 0,
+          "material": 0,
+          "name": "Material",
+          "bindings": {
+            "albedo": {
+              "image": 0,
+              "uv_set": 0,
+              "uv_min": [
+                0.00024399999529123306,
+                0.0009929999941959977
+              ],
+              "uv_max": [
+                0.9985269904136658,
+                0.9995629787445068
+              ]
+            },
+            "metallic_roughness": {
+              "image": 2,
+              "uv_set": 0,
+              "uv_min": [
+                0.00024399999529123306,
+                0.0009929999941959977
+              ],
+              "uv_max": [
+                0.9985269904136658,
+                0.9995629787445068
+              ]
+            },
+            "normal": {
+              "image": 1,
+              "uv_set": 0,
+              "uv_min": [
+                0.00024399999529123306,
+                0.0009929999941959977
+              ],
+              "uv_max": [
+                0.9985269904136658,
+                0.9995629787445068
+              ]
+            }
+          },
+          "base_color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallic": 0,
+          "roughness": 1.0,
+          "alpha": "OPAQUE",
+          "double_sided": true
+        }
+      ],
+      "errors": [],
+      "notes": [],
+      "visual": "neutral 3-view triage reviewed; close posed inspection pending",
+      "visual_notes": "Original weathered coat, pink tail and paws; inspect mouth/teeth, ears and tail during gesture."
+    },
+    "assets/models/folk/ratkid.glb": {
+      "sha": "0f16fb09b3c2b093c670a4bd6e7f59895ed3a0d7",
+      "images": [
+        {
+          "index": 0,
+          "name": "ratkid",
+          "format": "JPEG",
+          "width": 1024,
+          "height": 1024,
+          "mode": "RGB",
+          "sha256": "7f5e0803eb349dcf711c03af50b10c48a8766dc246de304c0196e016e57376ed",
+          "mean_rgb": [
+            140.7,
+            128.32,
+            121.37
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "index": 1,
+          "name": "ratkid_0_character_normal",
+          "format": "PNG",
+          "width": 256,
+          "height": 256,
+          "mode": "RGB",
+          "sha256": "95f34d99022c8f5e0a346a0c5a1d460e07742c7cfed8c618cfd86591536b24dc",
+          "mean_rgb": [
+            127.51,
+            127.51,
+            254.87
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "index": 2,
+          "name": "ratkid_0_character_roughness",
+          "format": "PNG",
+          "width": 256,
+          "height": 256,
+          "mode": "RGB",
+          "sha256": "88ba59f48c25184ec39ffa222218f885751bd5cbe455d853cad165dcfb97d9c8",
+          "mean_rgb": [
+            255.0,
+            191.99,
+            255.0
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        }
+      ],
+      "primitives": [
+        {
+          "mesh": 0,
+          "primitive": 0,
+          "material": 0,
+          "name": "Material",
+          "bindings": {
+            "albedo": {
+              "image": 0,
+              "uv_set": 0,
+              "uv_min": [
+                0.0005230000242590904,
+                0.001661999966017902
+              ],
+              "uv_max": [
+                0.9955040216445923,
+                0.9997000098228455
+              ]
+            },
+            "metallic_roughness": {
+              "image": 2,
+              "uv_set": 0,
+              "uv_min": [
+                0.0005230000242590904,
+                0.001661999966017902
+              ],
+              "uv_max": [
+                0.9955040216445923,
+                0.9997000098228455
+              ]
+            },
+            "normal": {
+              "image": 1,
+              "uv_set": 0,
+              "uv_min": [
+                0.0005230000242590904,
+                0.001661999966017902
+              ],
+              "uv_max": [
+                0.9955040216445923,
+                0.9997000098228455
+              ]
+            }
+          },
+          "base_color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallic": 0,
+          "roughness": 1.0,
+          "alpha": "OPAQUE",
+          "double_sided": true
+        }
+      ],
+      "errors": [],
+      "notes": [],
+      "visual": "neutral 3-view triage reviewed; close posed inspection pending",
+      "visual_notes": "Diaper/propeller cap and tail intact, minor dark speckling on cloth; inspect source coloration before painting and hips/tail movement."
+    },
+    "assets/models/folk/cat_frantic.glb": {
+      "sha": "dde2c7c346525db018a41f2386a94e7c26003b2e",
+      "images": [
+        {
+          "index": 0,
+          "name": "cat_frantic",
+          "format": "JPEG",
+          "width": 1024,
+          "height": 1024,
+          "mode": "RGB",
+          "sha256": "357c507ff97c07d75c98221139fe0513b0c58158b269d47ea718e75c2cd21bff",
+          "mean_rgb": [
+            138.07,
+            113.35,
+            97.06
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "index": 1,
+          "name": "cat_frantic_0_character_normal",
+          "format": "PNG",
+          "width": 256,
+          "height": 256,
+          "mode": "RGB",
+          "sha256": "ff179af7215d188b355dfc0823c2fdd4331a9490ffd91c7748086fcd4b2f8c0c",
+          "mean_rgb": [
+            127.51,
+            127.51,
+            254.93
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "index": 2,
+          "name": "cat_frantic_0_character_roughness",
+          "format": "PNG",
+          "width": 256,
+          "height": 256,
+          "mode": "RGB",
+          "sha256": "b72ca118738498b6deca4aa9bbcb4cfa5fafd76776b828c24f55c0f61bdc18ae",
+          "mean_rgb": [
+            255.0,
+            192.14,
+            255.0
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        }
+      ],
+      "primitives": [
+        {
+          "mesh": 0,
+          "primitive": 0,
+          "material": 0,
+          "name": "Material",
+          "bindings": {
+            "albedo": {
+              "image": 0,
+              "uv_set": 0,
+              "uv_min": [
+                0.00024399999529123306,
+                0.002409999957308173
+              ],
+              "uv_max": [
+                0.9987789988517761,
+                0.9996730089187622
+              ]
+            },
+            "metallic_roughness": {
+              "image": 2,
+              "uv_set": 0,
+              "uv_min": [
+                0.00024399999529123306,
+                0.002409999957308173
+              ],
+              "uv_max": [
+                0.9987789988517761,
+                0.9996730089187622
+              ]
+            },
+            "normal": {
+              "image": 1,
+              "uv_set": 0,
+              "uv_min": [
+                0.00024399999529123306,
+                0.002409999957308173
+              ],
+              "uv_max": [
+                0.9987789988517761,
+                0.9996730089187622
+              ]
+            }
+          },
+          "base_color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallic": 0,
+          "roughness": 1.0,
+          "alpha": "OPAQUE",
+          "double_sided": true
+        },
+        {
+          "mesh": 0,
+          "primitive": 1,
+          "material": 0,
+          "name": "Material",
+          "bindings": {
+            "albedo": {
+              "image": 0,
+              "uv_set": 0,
+              "uv_min": [
+                0.17553800344467163,
+                0.8373450040817261
+              ],
+              "uv_max": [
+                0.17911100387573242,
+                0.8405740261077881
+              ]
+            },
+            "metallic_roughness": {
+              "image": 2,
+              "uv_set": 0,
+              "uv_min": [
+                0.17553800344467163,
+                0.8373450040817261
+              ],
+              "uv_max": [
+                0.17911100387573242,
+                0.8405740261077881
+              ]
+            },
+            "normal": {
+              "image": 1,
+              "uv_set": 0,
+              "uv_min": [
+                0.17553800344467163,
+                0.8373450040817261
+              ],
+              "uv_max": [
+                0.17911100387573242,
+                0.8405740261077881
+              ]
+            }
+          },
+          "base_color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallic": 0,
+          "roughness": 1.0,
+          "alpha": "OPAQUE",
+          "double_sided": true
+        },
+        {
+          "mesh": 1,
+          "primitive": 0,
+          "material": 0,
+          "name": "Material",
+          "bindings": {
+            "albedo": {
+              "image": 0,
+              "uv_set": 0,
+              "uv_min": [
+                0.0006009999779053032,
+                0.1834149956703186
+              ],
+              "uv_max": [
+                0.94718998670578,
+                0.994363009929657
+              ]
+            },
+            "metallic_roughness": {
+              "image": 2,
+              "uv_set": 0,
+              "uv_min": [
+                0.0006009999779053032,
+                0.1834149956703186
+              ],
+              "uv_max": [
+                0.94718998670578,
+                0.994363009929657
+              ]
+            },
+            "normal": {
+              "image": 1,
+              "uv_set": 0,
+              "uv_min": [
+                0.0006009999779053032,
+                0.1834149956703186
+              ],
+              "uv_max": [
+                0.94718998670578,
+                0.994363009929657
+              ]
+            }
+          },
+          "base_color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallic": 0,
+          "roughness": 1.0,
+          "alpha": "OPAQUE",
+          "double_sided": true
+        },
+        {
+          "mesh": 1,
+          "primitive": 1,
+          "material": 0,
+          "name": "Material",
+          "bindings": {
+            "albedo": {
+              "image": 0,
+              "uv_set": 0,
+              "uv_min": [
+                0.17536500096321106,
+                0.8373739719390869
+              ],
+              "uv_max": [
+                0.17899799346923828,
+                0.8406609892845154
+              ]
+            },
+            "metallic_roughness": {
+              "image": 2,
+              "uv_set": 0,
+              "uv_min": [
+                0.17536500096321106,
+                0.8373739719390869
+              ],
+              "uv_max": [
+                0.17899799346923828,
+                0.8406609892845154
+              ]
+            },
+            "normal": {
+              "image": 1,
+              "uv_set": 0,
+              "uv_min": [
+                0.17536500096321106,
+                0.8373739719390869
+              ],
+              "uv_max": [
+                0.17899799346923828,
+                0.8406609892845154
+              ]
+            }
+          },
+          "base_color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallic": 0,
+          "roughness": 1.0,
+          "alpha": "OPAQUE",
+          "double_sided": true
+        }
+      ],
+      "errors": [],
+      "notes": [],
+      "visual": "neutral 3-view triage reviewed; close posed inspection pending",
+      "visual_notes": "Chef crown clean at rest, original striped fur and vest; articulated crown/face/paws need visual closeups."
+    },
+    "assets/models/folk/cat_honey.glb": {
+      "sha": "98d585751d4804c1a336c18ca56c8b1913b558dc",
+      "images": [
+        {
+          "index": 0,
+          "name": "cat_honey",
+          "format": "JPEG",
+          "width": 1024,
+          "height": 1024,
+          "mode": "RGB",
+          "sha256": "16541a7bf22662449d91d4c4f78ce2c7adb6e398d0fd934f835b03d03e8abf7a",
+          "mean_rgb": [
+            146.24,
+            116.35,
+            90.49
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "index": 1,
+          "name": "cat_honey_0_character_normal",
+          "format": "PNG",
+          "width": 256,
+          "height": 256,
+          "mode": "RGB",
+          "sha256": "3b59211023e391a7d0b966863e422947aa00ce987411ee34504e57a37eef72fb",
+          "mean_rgb": [
+            127.51,
+            127.5,
+            254.93
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "index": 2,
+          "name": "cat_honey_0_character_roughness",
+          "format": "PNG",
+          "width": 256,
+          "height": 256,
+          "mode": "RGB",
+          "sha256": "e6e583ab5575a33e6f5ef8d673219355827113998cb5de875f9972734097c5c4",
+          "mean_rgb": [
+            255.0,
+            192.13,
+            255.0
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        }
+      ],
+      "primitives": [
+        {
+          "mesh": 0,
+          "primitive": 0,
+          "material": 0,
+          "name": "Material",
+          "bindings": {
+            "albedo": {
+              "image": 0,
+              "uv_set": 0,
+              "uv_min": [
+                0.00030899999546818435,
+                0.003717999905347824
+              ],
+              "uv_max": [
+                0.9959009885787964,
+                0.9997299909591675
+              ]
+            },
+            "metallic_roughness": {
+              "image": 2,
+              "uv_set": 0,
+              "uv_min": [
+                0.00030899999546818435,
+                0.003717999905347824
+              ],
+              "uv_max": [
+                0.9959009885787964,
+                0.9997299909591675
+              ]
+            },
+            "normal": {
+              "image": 1,
+              "uv_set": 0,
+              "uv_min": [
+                0.00030899999546818435,
+                0.003717999905347824
+              ],
+              "uv_max": [
+                0.9959009885787964,
+                0.9997299909591675
+              ]
+            }
+          },
+          "base_color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallic": 0,
+          "roughness": 1.0,
+          "alpha": "OPAQUE",
+          "double_sided": true
+        }
+      ],
+      "errors": [],
+      "notes": [],
+      "visual": "neutral 3-view triage reviewed; close posed inspection pending",
+      "visual_notes": "Distinct honey-covered cat, intentional honey drips; preserve honey/vest/hat while inspecting grip and mouth."
+    },
+    "assets/models/folk/bear.glb": {
+      "sha": "0c9ae34d08e65c04203573a39799d18c4a70ba79",
+      "images": [
+        {
+          "index": 0,
+          "name": "bear",
+          "format": "JPEG",
+          "width": 1024,
+          "height": 1024,
+          "mode": "RGB",
+          "sha256": "a0eb6cfa7ccec7a20d9b8f414d11c6593e16d581491cfafcb2ebd9d26a36072d",
+          "mean_rgb": [
+            74.24,
+            59.7,
+            55.47
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "index": 1,
+          "name": "bear_0_character_normal",
+          "format": "PNG",
+          "width": 256,
+          "height": 256,
+          "mode": "RGB",
+          "sha256": "49a4a15ff72b9faf9601cdc8911eb50c73728034fc3997cb0503da537d5a4310",
+          "mean_rgb": [
+            127.49,
+            127.51,
+            254.88
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "index": 2,
+          "name": "bear_0_character_roughness",
+          "format": "PNG",
+          "width": 256,
+          "height": 256,
+          "mode": "RGB",
+          "sha256": "51fda7e4c91d67be8fbe8c0353080dde3f87ab63c3cfa81f7e9c701e24cbbc46",
+          "mean_rgb": [
+            255.0,
+            192.26,
+            255.0
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        }
+      ],
+      "primitives": [
+        {
+          "mesh": 0,
+          "primitive": 0,
+          "material": 0,
+          "name": "Material",
+          "bindings": {
+            "albedo": {
+              "image": 0,
+              "uv_set": 0,
+              "uv_min": [
+                0.00024399999529123306,
+                0.0013500000350177288
+              ],
+              "uv_max": [
+                0.9996619820594788,
+                0.9997779726982117
+              ]
+            },
+            "metallic_roughness": {
+              "image": 2,
+              "uv_set": 0,
+              "uv_min": [
+                0.00024399999529123306,
+                0.0013500000350177288
+              ],
+              "uv_max": [
+                0.9996619820594788,
+                0.9997779726982117
+              ]
+            },
+            "normal": {
+              "image": 1,
+              "uv_set": 0,
+              "uv_min": [
+                0.00024399999529123306,
+                0.0013500000350177288
+              ],
+              "uv_max": [
+                0.9996619820594788,
+                0.9997779726982117
+              ]
+            }
+          },
+          "base_color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallic": 0,
+          "roughness": 1.0,
+          "alpha": "OPAQUE",
+          "double_sided": true
+        }
+      ],
+      "errors": [],
+      "notes": [],
+      "visual": "neutral 3-view triage reviewed; close posed inspection pending",
+      "visual_notes": "Boxing gloves, towel, shorts and black fur intact; check shoulder and attack-face ranges."
+    },
+    "assets/models/folk/badger.glb": {
+      "sha": "c92cfe14956c0ddcc758b0f36ad636069a69c878",
+      "images": [
+        {
+          "index": 0,
+          "name": "Meshy_AI_Badger_Police_Officer_20261216_image-to-3d-texture",
+          "format": "JPEG",
+          "width": 1024,
+          "height": 1024,
+          "mode": "RGB",
+          "sha256": "689431406cd731e93696474eba3eee404f06d4df5d2250a0ca87497eeb536e0f",
+          "mean_rgb": [
+            65.28,
+            53.92,
+            52.19
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "index": 1,
+          "name": "badger_0_character_normal",
+          "format": "PNG",
+          "width": 256,
+          "height": 256,
+          "mode": "RGB",
+          "sha256": "6db5f49963b1f6a73bef2b6f8533ca8da837db41a8d2af707816cef8b082ecba",
+          "mean_rgb": [
+            127.5,
+            127.53,
+            254.91
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "index": 2,
+          "name": "badger_0_character_roughness",
+          "format": "PNG",
+          "width": 256,
+          "height": 256,
+          "mode": "RGB",
+          "sha256": "57128612944a3d8d1d89389e8bc7dc87fa14b85ba152dae25cd880ea028b07bf",
+          "mean_rgb": [
+            255.0,
+            188.4,
+            255.0
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        }
+      ],
+      "primitives": [
+        {
+          "mesh": 0,
+          "primitive": 0,
+          "material": 0,
+          "name": "Material",
+          "bindings": {
+            "albedo": {
+              "image": 0,
+              "uv_set": 0,
+              "uv_min": [
+                0.0004400000034365803,
+                0.003200999926775694
+              ],
+              "uv_max": [
+                0.9990649819374084,
+                0.9997119903564453
+              ]
+            },
+            "metallic_roughness": {
+              "image": 2,
+              "uv_set": 0,
+              "uv_min": [
+                0.0004400000034365803,
+                0.003200999926775694
+              ],
+              "uv_max": [
+                0.9990649819374084,
+                0.9997119903564453
+              ]
+            },
+            "normal": {
+              "image": 1,
+              "uv_set": 0,
+              "uv_min": [
+                0.0004400000034365803,
+                0.003200999926775694
+              ],
+              "uv_max": [
+                0.9990649819374084,
+                0.9997119903564453
+              ]
+            }
+          },
+          "base_color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallic": 0,
+          "roughness": 1.0,
+          "alpha": "OPAQUE",
+          "double_sided": true
+        }
+      ],
+      "errors": [],
+      "notes": [],
+      "visual": "neutral 3-view triage reviewed; close posed inspection pending",
+      "visual_notes": "Seated officer uniform, scuffed material intentional; inspect forearm and seated prop clearance."
+    },
+    "assets/models/folk/ram.glb": {
+      "sha": "bf0c6375bc2d07866ef0a907db1d77f8b66ed870",
+      "images": [
+        {
+          "index": 0,
+          "name": "ram",
+          "format": "JPEG",
+          "width": 1024,
+          "height": 1024,
+          "mode": "RGB",
+          "sha256": "620c4a7dd29bfa07af156635328d13f674f666f17fcacc36f5a5d3486dab8771",
+          "mean_rgb": [
+            106.24,
+            82.46,
+            74.86
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "index": 1,
+          "name": "ram_0_character_normal",
+          "format": "PNG",
+          "width": 256,
+          "height": 256,
+          "mode": "RGB",
+          "sha256": "1a6eed45ef78b599c1efdee975d3d6b3a2ec32d25460dedc7f0cbefb1916b19a",
+          "mean_rgb": [
+            127.53,
+            127.47,
+            254.58
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "index": 2,
+          "name": "ram_0_character_roughness",
+          "format": "PNG",
+          "width": 256,
+          "height": 256,
+          "mode": "RGB",
+          "sha256": "d1bbdd900999aca43bd665d3670b7c775c4626f83f4c5345011537330f829208",
+          "mean_rgb": [
+            255.0,
+            203.05,
+            255.0
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        }
+      ],
+      "primitives": [
+        {
+          "mesh": 0,
+          "primitive": 0,
+          "material": 0,
+          "name": "Material",
+          "bindings": {
+            "albedo": {
+              "image": 0,
+              "uv_set": 0,
+              "uv_min": [
+                0.0004689999914262444,
+                0.003323999932035804
+              ],
+              "uv_max": [
+                0.9992679953575134,
+                0.9997559785842896
+              ]
+            },
+            "metallic_roughness": {
+              "image": 2,
+              "uv_set": 0,
+              "uv_min": [
+                0.0004689999914262444,
+                0.003323999932035804
+              ],
+              "uv_max": [
+                0.9992679953575134,
+                0.9997559785842896
+              ]
+            },
+            "normal": {
+              "image": 1,
+              "uv_set": 0,
+              "uv_min": [
+                0.0004689999914262444,
+                0.003323999932035804
+              ],
+              "uv_max": [
+                0.9992679953575134,
+                0.9997559785842896
+              ]
+            }
+          },
+          "base_color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallic": 0,
+          "roughness": 1.0,
+          "alpha": "OPAQUE",
+          "double_sided": true
+        },
+        {
+          "mesh": 1,
+          "primitive": 0,
+          "material": 0,
+          "name": "Material",
+          "bindings": {
+            "albedo": {
+              "image": 0,
+              "uv_set": 0,
+              "uv_min": [
+                0.0004939999780617654,
+                0.004106000065803528
+              ],
+              "uv_max": [
+                0.9986640214920044,
+                0.9994609951972961
+              ]
+            },
+            "metallic_roughness": {
+              "image": 2,
+              "uv_set": 0,
+              "uv_min": [
+                0.0004939999780617654,
+                0.004106000065803528
+              ],
+              "uv_max": [
+                0.9986640214920044,
+                0.9994609951972961
+              ]
+            },
+            "normal": {
+              "image": 1,
+              "uv_set": 0,
+              "uv_min": [
+                0.0004939999780617654,
+                0.004106000065803528
+              ],
+              "uv_max": [
+                0.9986640214920044,
+                0.9994609951972961
+              ]
+            }
+          },
+          "base_color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallic": 0,
+          "roughness": 1.0,
+          "alpha": "OPAQUE",
+          "double_sided": true
+        },
+        {
+          "mesh": 2,
+          "primitive": 0,
+          "material": 0,
+          "name": "Material",
+          "bindings": {
+            "albedo": {
+              "image": 0,
+              "uv_set": 0,
+              "uv_min": [
+                0.0021170000545680523,
+                0.010549000464379787
+              ],
+              "uv_max": [
+                0.9913120269775391,
+                0.846813976764679
+              ]
+            },
+            "metallic_roughness": {
+              "image": 2,
+              "uv_set": 0,
+              "uv_min": [
+                0.0021170000545680523,
+                0.010549000464379787
+              ],
+              "uv_max": [
+                0.9913120269775391,
+                0.846813976764679
+              ]
+            },
+            "normal": {
+              "image": 1,
+              "uv_set": 0,
+              "uv_min": [
+                0.0021170000545680523,
+                0.010549000464379787
+              ],
+              "uv_max": [
+                0.9913120269775391,
+                0.846813976764679
+              ]
+            }
+          },
+          "base_color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallic": 0,
+          "roughness": 1.0,
+          "alpha": "OPAQUE",
+          "double_sided": true
+        }
+      ],
+      "errors": [],
+      "notes": [],
+      "visual": "neutral 3-view triage reviewed; close posed inspection pending",
+      "visual_notes": "Weathered floral coat, chime, cane intact; retain intentional distress; inspect grip/glasses in actual turns."
+    },
+    "assets/models/folk/jui_herder.glb": {
+      "sha": "b4c528f7d2697445d28ba1af9b43173a1c308997",
+      "images": [
+        {
+          "index": 0,
+          "name": "Meshy_AI_Jui_Jui_20261216_texture",
+          "format": "JPEG",
+          "width": 1024,
+          "height": 1024,
+          "mode": "RGB",
+          "sha256": "284990a5743ba726ccab6aa701f2973eaed7634198a373d1ba0922db47d6bdf1",
+          "mean_rgb": [
+            136.57,
+            119.69,
+            101.83
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "index": 1,
+          "name": "jui_herder_0_character_normal",
+          "format": "PNG",
+          "width": 256,
+          "height": 256,
+          "mode": "RGB",
+          "sha256": "1d26e297df7551cc1829166787b49b24644f081b4a48756cd67434ede185b5c1",
+          "mean_rgb": [
+            127.47,
+            127.5,
+            254.86
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "index": 2,
+          "name": "jui_herder_0_character_roughness",
+          "format": "PNG",
+          "width": 256,
+          "height": 256,
+          "mode": "RGB",
+          "sha256": "a8835834657354fabb1e914d638bf9af7126556331522357785196595337045e",
+          "mean_rgb": [
+            255.0,
+            192.51,
+            255.0
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        }
+      ],
+      "primitives": [
+        {
+          "mesh": 0,
+          "primitive": 0,
+          "material": 0,
+          "name": "Material",
+          "bindings": {
+            "albedo": {
+              "image": 0,
+              "uv_set": 0,
+              "uv_min": [
+                0.0003260000084992498,
+                0.0012860000133514404
+              ],
+              "uv_max": [
+                0.9989519715309143,
+                0.9996020197868347
+              ]
+            },
+            "metallic_roughness": {
+              "image": 2,
+              "uv_set": 0,
+              "uv_min": [
+                0.0003260000084992498,
+                0.0012860000133514404
+              ],
+              "uv_max": [
+                0.9989519715309143,
+                0.9996020197868347
+              ]
+            },
+            "normal": {
+              "image": 1,
+              "uv_set": 0,
+              "uv_min": [
+                0.0003260000084992498,
+                0.0012860000133514404
+              ],
+              "uv_max": [
+                0.9989519715309143,
+                0.9996020197868347
+              ]
+            }
+          },
+          "base_color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallic": 0,
+          "roughness": 1.0,
+          "alpha": "OPAQUE",
+          "double_sided": true
+        }
+      ],
+      "errors": [],
+      "notes": [],
+      "visual": "neutral 3-view triage reviewed; close posed inspection pending",
+      "visual_notes": "Original woven hat, garments and weathered fur visible; inspect hat intersections, jaw/pipe and hands."
+    },
+    "assets/models/folk/walter.glb": {
+      "sha": "7746660a892e1e86f5c39560183cff8d8f0d21d2",
+      "images": [
+        {
+          "index": 0,
+          "name": "walter2",
+          "format": "JPEG",
+          "width": 1024,
+          "height": 1024,
+          "mode": "RGB",
+          "sha256": "142de187950733d8379a407cda0f92800f19dac40e133d8946036432fc38ea41",
+          "mean_rgb": [
+            131.64,
+            108.48,
+            99.45
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "index": 1,
+          "name": "walter_0_character_normal",
+          "format": "PNG",
+          "width": 256,
+          "height": 256,
+          "mode": "RGB",
+          "sha256": "1a827055d47afbfa1822e4f43cd8bb5e72ca10a258b655510df35b954dd02cb2",
+          "mean_rgb": [
+            127.51,
+            127.5,
+            254.95
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "index": 2,
+          "name": "walter_0_character_roughness",
+          "format": "PNG",
+          "width": 256,
+          "height": 256,
+          "mode": "RGB",
+          "sha256": "304759b4911ee977b890189bb8083b2f58dfa7c4a544920fe516cfecd5b1e3a5",
+          "mean_rgb": [
+            255.0,
+            176.54,
+            255.0
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        }
+      ],
+      "primitives": [
+        {
+          "mesh": 0,
+          "primitive": 0,
+          "material": 0,
+          "name": "Material",
+          "bindings": {
+            "albedo": {
+              "image": 0,
+              "uv_set": 0,
+              "uv_min": [
+                0.00024399999529123306,
+                0.0033019999973475933
+              ],
+              "uv_max": [
+                0.9997559785842896,
+                0.9997559785842896
+              ]
+            },
+            "metallic_roughness": {
+              "image": 2,
+              "uv_set": 0,
+              "uv_min": [
+                0.00024399999529123306,
+                0.0033019999973475933
+              ],
+              "uv_max": [
+                0.9997559785842896,
+                0.9997559785842896
+              ]
+            },
+            "normal": {
+              "image": 1,
+              "uv_set": 0,
+              "uv_min": [
+                0.00024399999529123306,
+                0.0033019999973475933
+              ],
+              "uv_max": [
+                0.9997559785842896,
+                0.9997559785842896
+              ]
+            }
+          },
+          "base_color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallic": 0,
+          "roughness": 1.0,
+          "alpha": "OPAQUE",
+          "double_sided": true
+        }
+      ],
+      "errors": [],
+      "notes": [],
+      "visual": "neutral 3-view triage reviewed; close posed inspection pending",
+      "visual_notes": "Rear white flecked feather seam/specks visible; diagnose baked versus geometry. Fused beak closure remains real open defect."
+    },
+    "assets/models/folk/walter_playable.glb": {
+      "sha": "d3be006865d8023e72d144a4b00f09d2d9d34559",
+      "images": [
+        {
+          "index": 0,
+          "name": "walter2",
+          "format": "JPEG",
+          "width": 1024,
+          "height": 1024,
+          "mode": "RGB",
+          "sha256": "142de187950733d8379a407cda0f92800f19dac40e133d8946036432fc38ea41",
+          "mean_rgb": [
+            131.64,
+            108.48,
+            99.45
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "index": 1,
+          "name": "walter_0_character_normal",
+          "format": "PNG",
+          "width": 256,
+          "height": 256,
+          "mode": "RGB",
+          "sha256": "1a827055d47afbfa1822e4f43cd8bb5e72ca10a258b655510df35b954dd02cb2",
+          "mean_rgb": [
+            127.51,
+            127.5,
+            254.95
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "index": 2,
+          "name": "walter_0_character_roughness",
+          "format": "PNG",
+          "width": 256,
+          "height": 256,
+          "mode": "RGB",
+          "sha256": "304759b4911ee977b890189bb8083b2f58dfa7c4a544920fe516cfecd5b1e3a5",
+          "mean_rgb": [
+            255.0,
+            176.54,
+            255.0
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        }
+      ],
+      "primitives": [
+        {
+          "mesh": 0,
+          "primitive": 0,
+          "material": 0,
+          "name": "Material",
+          "bindings": {
+            "albedo": {
+              "image": 0,
+              "uv_set": 0,
+              "uv_min": [
+                0.00024399999529123306,
+                0.0033019999973475933
+              ],
+              "uv_max": [
+                0.9997559785842896,
+                0.9997559785842896
+              ]
+            },
+            "metallic_roughness": {
+              "image": 2,
+              "uv_set": 0,
+              "uv_min": [
+                0.00024399999529123306,
+                0.0033019999973475933
+              ],
+              "uv_max": [
+                0.9997559785842896,
+                0.9997559785842896
+              ]
+            },
+            "normal": {
+              "image": 1,
+              "uv_set": 0,
+              "uv_min": [
+                0.00024399999529123306,
+                0.0033019999973475933
+              ],
+              "uv_max": [
+                0.9997559785842896,
+                0.9997559785842896
+              ]
+            }
+          },
+          "base_color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallic": 0,
+          "roughness": 1.0,
+          "alpha": "OPAQUE",
+          "double_sided": true
+        }
+      ],
+      "errors": [],
+      "notes": [],
+      "visual": "neutral 3-view triage reviewed; close posed inspection pending",
+      "visual_notes": "Same rear seam and actual bill closure require close tests, preserve goggles and scarf."
+    },
+    "assets/models/folk/walter_mini_rigged.glb": {
+      "sha": "fca5eb2dda4e6de54e0fa948a2b08f24f3368375",
+      "images": [
+        {
+          "index": 0,
+          "name": "normal",
+          "format": "PNG",
+          "width": 256,
+          "height": 256,
+          "mode": "RGB",
+          "sha256": "536f4b8fbd136d6a72fc83ff233654db15559a6504c4aadaba6eb29cb9dbd005",
+          "mean_rgb": [
+            128.4,
+            126.69,
+            247.29
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "index": 1,
+          "name": "albedo",
+          "format": "PNG",
+          "width": 512,
+          "height": 512,
+          "mode": "RGB",
+          "sha256": "3cd30bc699fc2acaa94681f6018ea58886998fe73e45022d5e954a3a6957eac2",
+          "mean_rgb": [
+            88.29,
+            73.09,
+            66.84
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "index": 2,
+          "name": "roughness",
+          "format": "PNG",
+          "width": 128,
+          "height": 128,
+          "mode": "RGB",
+          "sha256": "70beefa51b894dc2db523af670d5cec4a7d30248a7037ec93ccc2ca0a1d005d6",
+          "mean_rgb": [
+            255.0,
+            160.94,
+            255.0
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        }
+      ],
+      "primitives": [
+        {
+          "mesh": 0,
+          "primitive": 0,
+          "material": 0,
+          "name": "Walter Flight Painted Finish",
+          "bindings": {
+            "albedo": {
+              "image": 1,
+              "uv_set": 0,
+              "uv_min": [
+                0.0,
+                0.0
+              ],
+              "uv_max": [
+                1.0,
+                1.0
+              ]
+            },
+            "metallic_roughness": {
+              "image": 2,
+              "uv_set": 0,
+              "uv_min": [
+                0.0,
+                0.0
+              ],
+              "uv_max": [
+                1.0,
+                1.0
+              ]
+            },
+            "normal": {
+              "image": 0,
+              "uv_set": 0,
+              "uv_min": [
+                0.0,
+                0.0
+              ],
+              "uv_max": [
+                1.0,
+                1.0
+              ]
+            }
+          },
+          "base_color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallic": 0,
+          "roughness": 1,
+          "alpha": "OPAQUE",
+          "double_sided": true
+        }
+      ],
+      "errors": [],
+      "notes": [],
+      "visual": "neutral 3-view triage reviewed; close posed inspection pending",
+      "visual_notes": "Rear black/white feather seam similar, mini albedo 512 square; inspect close view only as role warrants."
+    },
+    "assets/models/sky/dolphin_angelwing.glb": {
+      "sha": "6297686f6d61321e65402d213d878ea30bf36077",
+      "images": [
+        {
+          "index": 0,
+          "name": "dolphin_b",
+          "format": "JPEG",
+          "width": 1024,
+          "height": 1024,
+          "mode": "RGB",
+          "sha256": "57d3f85e68e8d8c9d12247f21e94b917893381a7a8a1d6ca0dfa2b296994abf0",
+          "mean_rgb": [
+            133.3,
+            124.36,
+            112.73
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "index": 1,
+          "name": "dolphin_angelwing_0_character_normal",
+          "format": "PNG",
+          "width": 256,
+          "height": 256,
+          "mode": "RGB",
+          "sha256": "c70e6d6a06f8ce2c27568f4601ded597e2f74be458f0e3ec43851aa6df5e8902",
+          "mean_rgb": [
+            127.51,
+            127.54,
+            254.89
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "index": 2,
+          "name": "dolphin_angelwing_0_character_roughness",
+          "format": "PNG",
+          "width": 256,
+          "height": 256,
+          "mode": "RGB",
+          "sha256": "4373bad2ccaf9dd2e78590885807ce9033bc97514e84fb095de3ff47c9696993",
+          "mean_rgb": [
+            255.0,
+            141.18,
+            255.0
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        }
+      ],
+      "primitives": [
+        {
+          "mesh": 0,
+          "primitive": 0,
+          "material": 0,
+          "name": "Material",
+          "bindings": {
+            "albedo": {
+              "image": 0,
+              "uv_set": 0,
+              "uv_min": [
+                0.00024399999529123306,
+                0.002732000080868602
+              ],
+              "uv_max": [
+                0.9975799918174744,
+                0.9995599985122681
+              ]
+            },
+            "metallic_roughness": {
+              "image": 2,
+              "uv_set": 0,
+              "uv_min": [
+                0.00024399999529123306,
+                0.002732000080868602
+              ],
+              "uv_max": [
+                0.9975799918174744,
+                0.9995599985122681
+              ]
+            },
+            "normal": {
+              "image": 1,
+              "uv_set": 0,
+              "uv_min": [
+                0.00024399999529123306,
+                0.002732000080868602
+              ],
+              "uv_max": [
+                0.9975799918174744,
+                0.9995599985122681
+              ]
+            }
+          },
+          "base_color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallic": 0,
+          "roughness": 1.0,
+          "alpha": "OPAQUE",
+          "double_sided": true
+        }
+      ],
+      "errors": [],
+      "notes": [],
+      "visual": "neutral 3-view triage reviewed; close posed inspection pending",
+      "visual_notes": "White wings, blue dolphin, saddle crates intact; inspect strap and wing hinges in actual flight."
+    },
+    "assets/models/sky/dolphin_seraphic.glb": {
+      "sha": "382738523d03b1f9bffece67bdc54a6a9de6d7de",
+      "images": [
+        {
+          "index": 0,
+          "name": "dolphin_a",
+          "format": "JPEG",
+          "width": 1024,
+          "height": 1024,
+          "mode": "RGB",
+          "sha256": "c4d6d4bba7f73ec9d6ff597f09b6e81be4dcf41a0e02e2915eceb9033a72157d",
+          "mean_rgb": [
+            139.19,
+            130.01,
+            122.01
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "index": 1,
+          "name": "dolphin_seraphic_0_character_normal",
+          "format": "PNG",
+          "width": 256,
+          "height": 256,
+          "mode": "RGB",
+          "sha256": "4dd8a6bd7a209cdcce0411d19104317f28f6729e243e636c53db348d943fcc44",
+          "mean_rgb": [
+            127.53,
+            127.56,
+            254.93
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "index": 2,
+          "name": "dolphin_seraphic_0_character_roughness",
+          "format": "PNG",
+          "width": 256,
+          "height": 256,
+          "mode": "RGB",
+          "sha256": "b2e27f3e5ea7015744c411c4271a13cdaf98c01885c06ce7bd3d6582669eb0f9",
+          "mean_rgb": [
+            255.0,
+            141.56,
+            255.0
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        }
+      ],
+      "primitives": [
+        {
+          "mesh": 0,
+          "primitive": 0,
+          "material": 0,
+          "name": "Material",
+          "bindings": {
+            "albedo": {
+              "image": 0,
+              "uv_set": 0,
+              "uv_min": [
+                0.00027600000612437725,
+                0.0007319999858736992
+              ],
+              "uv_max": [
+                0.9950990080833435,
+                0.9997810125350952
+              ]
+            },
+            "metallic_roughness": {
+              "image": 2,
+              "uv_set": 0,
+              "uv_min": [
+                0.00027600000612437725,
+                0.0007319999858736992
+              ],
+              "uv_max": [
+                0.9950990080833435,
+                0.9997810125350952
+              ]
+            },
+            "normal": {
+              "image": 1,
+              "uv_set": 0,
+              "uv_min": [
+                0.00027600000612437725,
+                0.0007319999858736992
+              ],
+              "uv_max": [
+                0.9950990080833435,
+                0.9997810125350952
+              ]
+            }
+          },
+          "base_color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallic": 0,
+          "roughness": 1.0,
+          "alpha": "OPAQUE",
+          "double_sided": true
+        }
+      ],
+      "errors": [],
+      "notes": [],
+      "visual": "neutral 3-view triage reviewed; close posed inspection pending",
+      "visual_notes": "Distinct freight saddle and wings intact; inspect jaw and wings in actual launch."
+    },
+    "assets/models/props/mine_bee_rigged.glb": {
+      "sha": "0479a5103a16adf656a5e5ee0ffb1ee93626e299",
+      "images": [
+        {
+          "index": 0,
+          "name": "mine_bee_tex",
+          "format": "JPEG",
+          "width": 1024,
+          "height": 1024,
+          "mode": "RGB",
+          "sha256": "c7c18c6e6e8e1ea4afb01a79b9ac562ce4649e34cb5369534e35ad1b88eb3dd1",
+          "mean_rgb": [
+            110.99,
+            89.93,
+            59.87
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "index": 1,
+          "name": "mine_bee_0_character_normal",
+          "format": "PNG",
+          "width": 256,
+          "height": 256,
+          "mode": "RGB",
+          "sha256": "6b9c338ec0e77ed2f138524765007b293b26e5f393f82216c2b6bb6a525ce3b0",
+          "mean_rgb": [
+            127.5,
+            127.5,
+            254.95
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "index": 2,
+          "name": "mine_bee_0_character_roughness",
+          "format": "PNG",
+          "width": 256,
+          "height": 256,
+          "mode": "RGB",
+          "sha256": "481afd25a1d64bc6e2f929530c537831b08f45318f83ec874635c9d02f2ff132",
+          "mean_rgb": [
+            255.0,
+            150.99,
+            255.0
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        }
+      ],
+      "primitives": [
+        {
+          "mesh": 0,
+          "primitive": 0,
+          "material": 0,
+          "name": "Material",
+          "bindings": {
+            "albedo": {
+              "image": 0,
+              "uv_set": 0,
+              "uv_min": [
+                0.00029399999766610563,
+                0.0020230000372976065
+              ],
+              "uv_max": [
+                0.9979280233383179,
+                0.9997519850730896
+              ]
+            },
+            "metallic_roughness": {
+              "image": 2,
+              "uv_set": 0,
+              "uv_min": [
+                0.00029399999766610563,
+                0.0020230000372976065
+              ],
+              "uv_max": [
+                0.9979280233383179,
+                0.9997519850730896
+              ]
+            },
+            "normal": {
+              "image": 1,
+              "uv_set": 0,
+              "uv_min": [
+                0.00029399999766610563,
+                0.0020230000372976065
+              ],
+              "uv_max": [
+                0.9979280233383179,
+                0.9997519850730896
+              ]
+            }
+          },
+          "base_color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallic": 0,
+          "roughness": 1.0,
+          "alpha": "OPAQUE",
+          "double_sided": true
+        },
+        {
+          "mesh": 1,
+          "primitive": 0,
+          "material": 0,
+          "name": "Material",
+          "bindings": {
+            "albedo": {
+              "image": 0,
+              "uv_set": 0,
+              "uv_min": [
+                0.009611000306904316,
+                0.00760400015860796
+              ],
+              "uv_max": [
+                0.99235999584198,
+                0.9922029972076416
+              ]
+            },
+            "metallic_roughness": {
+              "image": 2,
+              "uv_set": 0,
+              "uv_min": [
+                0.009611000306904316,
+                0.00760400015860796
+              ],
+              "uv_max": [
+                0.99235999584198,
+                0.9922029972076416
+              ]
+            },
+            "normal": {
+              "image": 1,
+              "uv_set": 0,
+              "uv_min": [
+                0.009611000306904316,
+                0.00760400015860796
+              ],
+              "uv_max": [
+                0.99235999584198,
+                0.9922029972076416
+              ]
+            }
+          },
+          "base_color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallic": 0,
+          "roughness": 1.0,
+          "alpha": "OPAQUE",
+          "double_sided": true
+        }
+      ],
+      "errors": [],
+      "notes": [],
+      "visual": "neutral 3-view triage reviewed; close posed inspection pending",
+      "visual_notes": "Textured woven brim/basket, crystal and pickaxe intact; inspect shoulder and prop/wing clipping in flight."
+    },
+    "assets/models/props/turtle_rigged.glb": {
+      "sha": "6fb7ab45a9e2c893fdbdc257d9fa0b1aa43974bb",
+      "images": [
+        {
+          "index": 0,
+          "name": "Meshy_AI_Topsy_Turvy_Traveler_20261216_texture",
+          "format": "JPEG",
+          "width": 1024,
+          "height": 1024,
+          "mode": "RGB",
+          "sha256": "a54320bc903685d6a9c943048f0768af1365c4fd78d3e63aaf486e4cf511b0ae",
+          "mean_rgb": [
+            124.14,
+            91.3,
+            57.62
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "index": 1,
+          "name": "turtle_0_character_normal",
+          "format": "PNG",
+          "width": 256,
+          "height": 256,
+          "mode": "RGB",
+          "sha256": "dad15989bbaf172081e0aa0a9eb68a700783971f498029b21f231ed3c7425e0f",
+          "mean_rgb": [
+            127.48,
+            127.51,
+            254.84
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "index": 2,
+          "name": "turtle_0_character_roughness",
+          "format": "PNG",
+          "width": 256,
+          "height": 256,
+          "mode": "RGB",
+          "sha256": "e3e21f50427a38ff680248dc4be48d8af79557c3421965000f426680102338aa",
+          "mean_rgb": [
+            255.0,
+            169.94,
+            255.0
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        }
+      ],
+      "primitives": [
+        {
+          "mesh": 0,
+          "primitive": 0,
+          "material": 0,
+          "name": "Material",
+          "bindings": {
+            "albedo": {
+              "image": 0,
+              "uv_set": 0,
+              "uv_min": [
+                0.0004309999931138009,
+                0.003539999946951866
+              ],
+              "uv_max": [
+                0.9992589950561523,
+                0.9997559785842896
+              ]
+            },
+            "metallic_roughness": {
+              "image": 2,
+              "uv_set": 0,
+              "uv_min": [
+                0.0004309999931138009,
+                0.003539999946951866
+              ],
+              "uv_max": [
+                0.9992589950561523,
+                0.9997559785842896
+              ]
+            },
+            "normal": {
+              "image": 1,
+              "uv_set": 0,
+              "uv_min": [
+                0.0004309999931138009,
+                0.003539999946951866
+              ],
+              "uv_max": [
+                0.9992589950561523,
+                0.9997559785842896
+              ]
+            }
+          },
+          "base_color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallic": 0,
+          "roughness": 1.0,
+          "alpha": "OPAQUE",
+          "double_sided": true
+        }
+      ],
+      "errors": [],
+      "notes": [],
+      "visual": "neutral 3-view triage reviewed; close posed inspection pending",
+      "visual_notes": "Source upside-down/resting orientation as authored; shell/limb materials visible, runtime upright posture and underside to inspect."
+    },
+    "assets/models/folk/medusa.glb": {
+      "sha": "9d8e47eac9c660e55cd676bdff2b991b61c1b454",
+      "images": [
+        {
+          "index": 0,
+          "name": "medusa",
+          "format": "JPEG",
+          "width": 1024,
+          "height": 1024,
+          "mode": "RGB",
+          "sha256": "a275b0c6ee6a6effe8cfcf20d7401edf07512fbf111f0547f080c3006907a59c",
+          "mean_rgb": [
+            102.86,
+            101.91,
+            72.48
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "index": 1,
+          "name": "medusa_0_character_normal",
+          "format": "PNG",
+          "width": 256,
+          "height": 256,
+          "mode": "RGB",
+          "sha256": "656a44a60f4726f90275bd17593e34f640fa35aae99e5ce2cad07fefdfedd2b0",
+          "mean_rgb": [
+            127.49,
+            127.51,
+            254.91
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "index": 2,
+          "name": "medusa_0_character_roughness",
+          "format": "PNG",
+          "width": 256,
+          "height": 256,
+          "mode": "RGB",
+          "sha256": "4439c62d5352ecf5b7abc4d0f15efa387b17d54ccecd72bf74843bad7984ffdb",
+          "mean_rgb": [
+            255.0,
+            170.37,
+            255.0
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        }
+      ],
+      "primitives": [
+        {
+          "mesh": 0,
+          "primitive": 0,
+          "material": 0,
+          "name": "Material",
+          "bindings": {
+            "albedo": {
+              "image": 0,
+              "uv_set": 0,
+              "uv_min": [
+                0.0005489999894052744,
+                0.0036619999445974827
+              ],
+              "uv_max": [
+                0.9995899796485901,
+                0.9997339844703674
+              ]
+            },
+            "metallic_roughness": {
+              "image": 2,
+              "uv_set": 0,
+              "uv_min": [
+                0.0005489999894052744,
+                0.0036619999445974827
+              ],
+              "uv_max": [
+                0.9995899796485901,
+                0.9997339844703674
+              ]
+            },
+            "normal": {
+              "image": 1,
+              "uv_set": 0,
+              "uv_min": [
+                0.0005489999894052744,
+                0.0036619999445974827
+              ],
+              "uv_max": [
+                0.9995899796485901,
+                0.9997339844703674
+              ]
+            }
+          },
+          "base_color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallic": 0,
+          "roughness": 1.0,
+          "alpha": "OPAQUE",
+          "double_sided": true
+        }
+      ],
+      "errors": [],
+      "notes": [],
+      "visual": "neutral 3-view triage reviewed; close posed inspection pending",
+      "visual_notes": "Scale pattern and cloth intact; inspect six actual jaw interiors and snake/body intersections."
+    },
+    "assets/models/folk/queenbee.glb": {
+      "sha": "1ded6db6ddb9b58805047824cb5d0ab95c426a61",
+      "images": [
+        {
+          "index": 0,
+          "name": "queenbee",
+          "format": "JPEG",
+          "width": 1024,
+          "height": 1024,
+          "mode": "RGB",
+          "sha256": "1ffd5d343e0805d99084e6be8821d8ce8afd71d15d19e73c9c721e11ee5866d8",
+          "mean_rgb": [
+            133.27,
+            104.14,
+            78.82
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "index": 1,
+          "name": "queenbee_0_character_normal",
+          "format": "PNG",
+          "width": 256,
+          "height": 256,
+          "mode": "RGB",
+          "sha256": "159325533f9a95d5594b2dde0d1834afc9ce659fec3911027dffa4f195a65a24",
+          "mean_rgb": [
+            127.52,
+            127.53,
+            254.97
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "index": 2,
+          "name": "queenbee_0_character_roughness",
+          "format": "PNG",
+          "width": 256,
+          "height": 256,
+          "mode": "RGB",
+          "sha256": "d53caf442c72e01b6cbda5ec411120ead54f36cc83bcf2921597f2255c3ea0fc",
+          "mean_rgb": [
+            255.0,
+            150.31,
+            255.0
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "index": 3,
+          "name": "Queen reconstructed dorsal fur",
+          "format": "PNG",
+          "width": 384,
+          "height": 384,
+          "mode": "RGB",
+          "sha256": "b04652b3da499c8366920d5355da994ce26b90d46ec04e08931226bc31f8bf69",
+          "mean_rgb": [
+            105.37,
+            83.69,
+            46.67
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        }
+      ],
+      "primitives": [
+        {
+          "mesh": 0,
+          "primitive": 0,
+          "material": 0,
+          "name": "Material",
+          "bindings": {
+            "albedo": {
+              "image": 0,
+              "uv_set": 0,
+              "uv_min": [
+                0.00024399999529123306,
+                0.0017089999746531248
+              ],
+              "uv_max": [
+                0.9987789988517761,
+                0.9997559785842896
+              ]
+            },
+            "metallic_roughness": {
+              "image": 2,
+              "uv_set": 0,
+              "uv_min": [
+                0.00024399999529123306,
+                0.0017089999746531248
+              ],
+              "uv_max": [
+                0.9987789988517761,
+                0.9997559785842896
+              ]
+            },
+            "normal": {
+              "image": 1,
+              "uv_set": 0,
+              "uv_min": [
+                0.00024399999529123306,
+                0.0017089999746531248
+              ],
+              "uv_max": [
+                0.9987789988517761,
+                0.9997559785842896
+              ]
+            }
+          },
+          "base_color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallic": 0,
+          "roughness": 1.0,
+          "alpha": "OPAQUE",
+          "double_sided": true
+        },
+        {
+          "mesh": 0,
+          "primitive": 1,
+          "material": 1,
+          "name": "Rebuilt Queen underside",
+          "bindings": {},
+          "base_color": [
+            0.035,
+            0.019,
+            0.01,
+            1
+          ],
+          "metallic": 0,
+          "roughness": 0.91,
+          "alpha": "OPAQUE",
+          "double_sided": true
+        },
+        {
+          "mesh": 0,
+          "primitive": 2,
+          "material": 0,
+          "name": "Material",
+          "bindings": {
+            "albedo": {
+              "image": 0,
+              "uv_set": 0,
+              "uv_min": [
+                0.0003459999861661345,
+                0.0021180000621825457
+              ],
+              "uv_max": [
+                0.9981499910354614,
+                0.9997559785842896
+              ]
+            },
+            "metallic_roughness": {
+              "image": 2,
+              "uv_set": 0,
+              "uv_min": [
+                0.0003459999861661345,
+                0.0021180000621825457
+              ],
+              "uv_max": [
+                0.9981499910354614,
+                0.9997559785842896
+              ]
+            },
+            "normal": {
+              "image": 1,
+              "uv_set": 0,
+              "uv_min": [
+                0.0003459999861661345,
+                0.0021180000621825457
+              ],
+              "uv_max": [
+                0.9981499910354614,
+                0.9997559785842896
+              ]
+            }
+          },
+          "base_color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallic": 0,
+          "roughness": 1.0,
+          "alpha": "OPAQUE",
+          "double_sided": true
+        },
+        {
+          "mesh": 0,
+          "primitive": 3,
+          "material": 2,
+          "name": "Queen dorsal anatomy | matte striped fur",
+          "bindings": {
+            "albedo": {
+              "image": 3,
+              "uv_set": 0,
+              "uv_min": [
+                0.03887299820780754,
+                0.0
+              ],
+              "uv_max": [
+                0.9434409737586975,
+                0.9498720169067383
+              ]
+            }
+          },
+          "base_color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallic": 0.0,
+          "roughness": 0.94,
+          "alpha": "OPAQUE",
+          "double_sided": false
+        }
+      ],
+      "errors": [],
+      "notes": [],
+      "visual": "neutral 3-view triage reviewed; close posed inspection pending",
+      "visual_notes": "Confirmed raw neutral rear cape has protruding dorsal-fur geometry (also present in untextured clay pass); not paint. Existing runtime contact solver must be verified/rebaked if changing mesh. Crown/wing/cloth and eye motion also need close QA."
+    },
+    "assets/models/folk/mountain_snail.glb": {
+      "sha": "901b087c0e76298110aa8d3544a3fbed45cb4572",
+      "images": [
+        {
+          "index": 0,
+          "name": "Meshy_AI_Mountain_Snail_20261219_image-to-3d-texture",
+          "format": "JPEG",
+          "width": 4096,
+          "height": 4096,
+          "mode": "RGB",
+          "sha256": "e1d8b2e71c96d49b60f0d0e17e27f78daa50a239c751c6897760274b3f403f08",
+          "mean_rgb": [
+            127.42,
+            101.44,
+            57.67
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        }
+      ],
+      "primitives": [
+        {
+          "mesh": 0,
+          "primitive": 0,
+          "material": 0,
+          "name": "Material",
+          "bindings": {
+            "albedo": {
+              "image": 0,
+              "uv_set": 0,
+              "uv_min": [
+                0.00024399999529123306,
+                0.008545000106096268
+              ],
+              "uv_max": [
+                0.9934049844741821,
+                0.9997559785842896
+              ]
+            }
+          },
+          "base_color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallic": 0,
+          "roughness": 0.6600000262260437,
+          "alpha": "OPAQUE",
+          "double_sided": true
+        }
+      ],
+      "errors": [],
+      "notes": [],
+      "visual": "neutral 3-view triage reviewed; close posed inspection pending",
+      "visual_notes": "Authentic 4K albedo, no normal map; inspect shell, stalk, lower foot during creep."
+    },
+    "assets/models/folk/super_slug.glb": {
+      "sha": "4fbaa0e8b628ee629f59f57d7820b9cf52b9cf03",
+      "images": [
+        {
+          "index": 0,
+          "name": "Meshy_AI_Golden_Ring_Slug_20261219_image-to-3d-texture",
+          "format": "JPEG",
+          "width": 4096,
+          "height": 4096,
+          "mode": "RGB",
+          "sha256": "0bb41946df4e996a8be5f66f4b36ebe360d8a5d348a4f0b3315d3763bb654029",
+          "mean_rgb": [
+            137.66,
+            88.79,
+            48.24
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        }
+      ],
+      "primitives": [
+        {
+          "mesh": 0,
+          "primitive": 0,
+          "material": 0,
+          "name": "Material",
+          "bindings": {
+            "albedo": {
+              "image": 0,
+              "uv_set": 0,
+              "uv_min": [
+                0.00024399999529123306,
+                0.002196999965235591
+              ],
+              "uv_max": [
+                0.9997559785842896,
+                0.9997559785842896
+              ]
+            }
+          },
+          "base_color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallic": 0,
+          "roughness": 0.6600000262260437,
+          "alpha": "OPAQUE",
+          "double_sided": true
+        }
+      ],
+      "errors": [],
+      "notes": [],
+      "visual": "neutral 3-view triage reviewed; close posed inspection pending",
+      "visual_notes": "Authentic 4K albedo, no normal map; inspect cape, shell and milk-grip in flight/pose."
+    },
+    "assets/models/props/stiffles_guru.glb": {
+      "sha": "25baaa8be7a80132abaf79b8409678c18c8fe472",
+      "images": [
+        {
+          "index": 0,
+          "name": "Meshy_AI_Stiffles_the_Goat_Guru_20261213_texture",
+          "format": "JPEG",
+          "width": 1024,
+          "height": 1024,
+          "mode": "RGB",
+          "sha256": "fde71adc5cedbb44f84cd63203b94e5ac1ec83a530e409176ae5f521417388c6",
+          "mean_rgb": [
+            129.31,
+            119.33,
+            106.42
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        }
+      ],
+      "primitives": [
+        {
+          "mesh": 0,
+          "primitive": 0,
+          "material": 0,
+          "name": "Material",
+          "bindings": {
+            "albedo": {
+              "image": 0,
+              "uv_set": 0,
+              "uv_min": [
+                0.0004090000002179295,
+                0.0018260000506415963
+              ],
+              "uv_max": [
+                0.9995759725570679,
+                0.9995539784431458
+              ]
+            }
+          },
+          "base_color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallic": 0,
+          "roughness": 0.5,
+          "alpha": "OPAQUE",
+          "double_sided": true
+        }
+      ],
+      "errors": [],
+      "notes": [],
+      "visual": "intentional static, neutral 3-view reviewed",
+      "visual_notes": "Intentional static sculpture; front, side and rear preserved. No character animation needed."
+    }
+  },
+  "snapshot": "d935a4f550c6fc2f02a35fe3e81ecde4c61d84c5",
+  "visual_method": "99 native Godot 4.8 GL Compatibility rendered neutral views, orthographic 3/4 front, side, rear; all 33 source models with 3 views. Two Cheeks variants additionally re-rendered after UV remediation at higher resolution, shaded and unshaded/clay diagnostics. Neutral view triage, NOT articulated/closeup complete."
+}
