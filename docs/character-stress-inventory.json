@@ -18,7 +18,8 @@
     "assets/models/folk/cat_honey.glb": "0fa0d9ddc52fb5082aa28d075e292c0e162ff883",
     "assets/models/folk/badger.glb": "a2926aa7b3fb0a6334e151576b686fbd7d3f8d44",
     "assets/models/folk/queenbee.glb": "99f7db27dc9501689c5ee243a2dd7b241e4882b3",
-    "assets/models/folk/jui_herder.glb": "1fe3f6abef5cbf7aa0d9365afc0b997f765442c0"
+    "assets/models/folk/jui_herder.glb": "1fe3f6abef5cbf7aa0d9365afc0b997f765442c0",
+    "assets/models/folk/bear.glb": "527fafa012b8f15049703521692609c2449e4c03"
   },
   "definition": "Source-space signed ±25 degree XYZ axis rotation of each existing joint subtree about inverse-bind pivot; unique original indexed edges >0.8% of largest weighted primitive span; high strain >1.6x. No gameplay, cloth collision or anatomical range certification. Static sculpture exempt; procedural actors rely on separate native role tests. Counts summed over all six poses, not unique persistent defects. Do not compare directly to earlier differently scoped tests.",
   "results": {
@@ -3690,14 +3691,14 @@
       }
     },
     "assets/models/folk/bear.glb": {
-      "sha": "0c9ae34d08e65c04203573a39799d18c4a70ba79",
+      "sha": "527fafa012b8f15049703521692609c2449e4c03",
       "status": "screened",
       "weighted_source_span_m": 1,
       "min_edge_m": 0.008,
       "indexed_edges": 22198,
       "joint_probes": 132,
-      "summed_high_edges": 125,
-      "max_ratio": 2.102578639984131,
+      "summed_high_edges": 103,
+      "max_ratio": 2.1009769439697266,
       "worst_by_count": [
         {
           "joint": "0:foot.R",
@@ -3712,15 +3713,9 @@
           "worst_pose": "X:-25"
         },
         {
-          "joint": "0:spine",
-          "peak_ratio": 2.047515869140625,
-          "summed_high_edges": 17,
-          "worst_pose": "X:+25"
-        },
-        {
           "joint": "0:chest",
           "peak_ratio": 2.015282392501831,
-          "summed_high_edges": 17,
+          "summed_high_edges": 11,
           "worst_pose": "Z:-25"
         },
         {
@@ -3736,8 +3731,14 @@
           "worst_pose": "Y:+25"
         },
         {
+          "joint": "0:spine",
+          "peak_ratio": 1.7224823236465454,
+          "summed_high_edges": 6,
+          "worst_pose": "X:+25"
+        },
+        {
           "joint": "0:thigh.R",
-          "peak_ratio": 2.102578639984131,
+          "peak_ratio": 1.6955451965332031,
           "summed_high_edges": 6,
           "worst_pose": "Y:-25"
         },
@@ -3760,12 +3761,12 @@
           "worst_pose": "X:-25"
         },
         "0:spine": {
-          "summed_high_edges": 17,
-          "peak_ratio": 2.047516,
+          "summed_high_edges": 6,
+          "peak_ratio": 1.722482,
           "worst_pose": "X:+25"
         },
         "0:chest": {
-          "summed_high_edges": 17,
+          "summed_high_edges": 11,
           "peak_ratio": 2.015282,
           "worst_pose": "Z:-25"
         },
@@ -3775,8 +3776,8 @@
           "worst_pose": "Z:+25"
         },
         "0:upperarm.L": {
-          "summed_high_edges": 5,
-          "peak_ratio": 1.741599,
+          "summed_high_edges": 3,
+          "peak_ratio": 1.6985,
           "worst_pose": "X:+25"
         },
         "0:forearm.L": {
@@ -3785,8 +3786,8 @@
           "worst_pose": "X:+25"
         },
         "0:upperarm.R": {
-          "summed_high_edges": 3,
-          "peak_ratio": 1.747602,
+          "summed_high_edges": 0,
+          "peak_ratio": 1.577113,
           "worst_pose": "X:+25"
         },
         "0:forearm.R": {
@@ -3811,7 +3812,7 @@
         },
         "0:thigh.R": {
           "summed_high_edges": 6,
-          "peak_ratio": 2.102579,
+          "peak_ratio": 1.695545,
           "worst_pose": "Y:-25"
         },
         "0:shin.R": {
