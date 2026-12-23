@@ -93,5 +93,55 @@ func _run() -> void:
 	await create_timer(.30,true).timeout
 	check(a.selected_index==1 and not a.showing_back and a.preview.texture==locked,"cycle from back returns to next locked face")
 	paused=false
+	var point: Vector2=a.primary_card.get_global_rect().get_center()
+	var old_index: int=a.selected_index
+	var wheel:=InputEventMouseButton.new()
+	wheel.position=point
+	wheel.button_index=MOUSE_BUTTON_WHEEL_RIGHT
+	wheel.pressed=true
+	check(a.handle_pointer(wheel) and a.selected_index==posmod(old_index+1,25),"horizontal wheel moves one card")
+	wheel.position=Vector2(-50,-50)
+	check(not a.handle_pointer(wheel),"wheel outside deck unhandled")
+	await create_timer(.30,true).timeout
+	var touch:=InputEventScreenTouch.new()
+	touch.index=2
+	touch.position=point
+	touch.pressed=true
+	check(a.handle_pointer(touch),"touch starts on card")
+	var other_seat_event:=InputEventMouseButton.new()
+	other_seat_event.device=InputEvent.DEVICE_ID_EMULATION
+	other_seat_event.position=point+Vector2(2000,0)
+	other_seat_event.button_index=MOUSE_BUTTON_LEFT
+	other_seat_event.pressed=true
+	check(not a.handle_pointer(other_seat_event),"other seat emulated touch not swallowed")
+	var drag:=InputEventScreenDrag.new()
+	drag.index=2
+	drag.position=point-Vector2(40,0)
+	old_index=a.selected_index
+	check(a.handle_pointer(drag) and a.selected_index==posmod(old_index+1,25),"left drag moves to next card")
+	touch.pressed=false
+	touch.position=drag.position
+	check(a.handle_pointer(touch) and not a.showing_back,"swipe release cannot flip card")
+	var selected: int=a.selected_index
+	a.primary_card.pressed.emit()
+	check(not a.showing_back and a.selected_index==selected,"emulated click suppressed after swipe")
+	await create_timer(.32,true).timeout
+	touch.pressed=true
+	touch.position=a.primary_card.get_global_rect().get_center()
+	check(a.handle_pointer(touch),"touch starts for tap")
+	touch.pressed=false
+	check(a.handle_pointer(touch),"touch tap consumed once")
+	await create_timer(.3,true).timeout
+	check(a.showing_back,"actual tap turns card")
+	touch.pressed=true
+	check(a.handle_pointer(touch) and a.touch_index==2,"tracked touch")
+	a.hide()
+	await process_frame
+	check(a.touch_index==-1,"hidden inventory cancels touch")
+	a.show()
+	touch.index=3
+	check(a.handle_pointer(touch),"next gesture starts after reopening")
+	a.cancel_pointer()
+	check(a.touch_index==-1,"explicit cancel_pointer clears gesture")
 	print("Embedded Tarot carousel: %d/%d checks passed"%[count-failures,count])
 	quit(1 if failures else 0)
