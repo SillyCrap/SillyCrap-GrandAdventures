@@ -1,6 +1,6 @@
 {
   "main_snapshot": "cee757f5dded1317b68143d9f35cc90c7bab87c3",
-  "mode": "Godot 4.8 headless GLTFDocument.append_from_file directly from raw source; no compiled resource caches used; original model count 32 dynamic, 1 intentionally static guru. Not an actual map/device/animation performance test. Current Granny entry independently re-run after cloud reset; other 32 model hashes and prior original metrics unchanged, prior full roster regressions recorded on pre-spectacles sources. No new full roster role run claimed. Ralph tongue and Carl ear tag independently re-run in exact isolated source scopes; other poses and full prior roster role regressions remain historical. Ralph spectacles additionally scoped on the existing tongue rig; prior full live role runs remain historical. Carl mouth bouquet independently re-run; actual FacePose and CarlJump native scoped source/animation verified; live Pet and full Main not re-run. Both full-size Walter goggles weight corrections independently rerun in native raw scope, original form count and all aggregate totals unchanged; earlier complete Pet/NPC role checks remain historical.",
+  "mode": "Godot 4.8 headless GLTFDocument.append_from_file directly from raw source; no compiled resource caches used; original model count 32 dynamic, 1 intentionally static guru. Not an actual map/device/animation performance test. Current Granny entry independently re-run after cloud reset; other 32 model hashes and prior original metrics unchanged, prior full roster regressions recorded on pre-spectacles sources. No new full roster role run claimed. Ralph tongue and Carl ear tag independently re-run in exact isolated source scopes; other poses and full prior roster role regressions remain historical. Ralph spectacles additionally scoped on the existing tongue rig; prior full live role runs remain historical. Carl mouth bouquet independently re-run; actual FacePose and CarlJump native scoped source/animation verified; live Pet and full Main not re-run. Both full-size Walter goggles weight corrections independently rerun in native raw scope, original form count and all aggregate totals unchanged; earlier complete Pet/NPC role checks remain historical. Mini Walter independently rerun exact raw source, localized head/jaw skin and belly texture corrections; original totals unchanged, actual Flock/close rescue verified separately, prior full roster role runs remain historical.",
   "results": {
     "assets/models/stiffles.glb": {
       "sha": "bf73762b6950a4863146f9e97e2b4ec930885220",
@@ -210,7 +210,7 @@
       "max_weight_error": 0.00004581734538
     },
     "assets/models/folk/walter_mini_rigged.glb": {
-      "sha": "fca5eb2dda4e6de54e0fa948a2b08f24f3368375",
+      "sha": "c76094c74dbaccd269635da52616fe1cb222ce15",
       "expected": 13,
       "bones": 13,
       "weighted_vertices": 1275,
@@ -305,7 +305,8 @@
     "assets/models/folk/ralph.glb": "9a41d55eb76d0580077f69d1ef5d8f096fae80e7",
     "assets/models/folk/carl.glb": "ca1a0f1abc14945eabe060b46d1ee571e2794f49",
     "assets/models/folk/walter.glb": "3a41cee16825f032544cc3e8fd0508c5a8c2a49c",
-    "assets/models/folk/walter_playable.glb": "702a105a0ff2c1f411e3eb9b67b7d94618c34ed2"
+    "assets/models/folk/walter_playable.glb": "702a105a0ff2c1f411e3eb9b67b7d94618c34ed2",
+    "assets/models/folk/walter_mini_rigged.glb": "c76094c74dbaccd269635da52616fe1cb222ce15"
   },
   "totals": {
     "models": 33,
@@ -345,5 +346,16 @@
     "test": "tools/rig/character_part_inventory.py",
     "report": "docs/character-part-inventory.json",
     "scope": "Existing authored mesh nodes and per-primitive welded topology components, not automatic semantic/mirror classifier."
+  },
+  "scoped_mini_flock_regression": {
+    "source_sha": "c76094c74dbaccd269635da52616fe1cb222ce15",
+    "skin_native_checks": "19/19",
+    "actual_flock_rescue_checks": "15/15",
+    "flight_trim_checks": "5/5",
+    "actors": 18,
+    "steps": 120,
+    "trajectory_delta": 0,
+    "combined_pose_peak": 1.45430867238529,
+    "scope": "Actual distant airborne Flock and existing close full-resolution rescue. No mini walking, grounded contact, full world or device claim."
   }
 }

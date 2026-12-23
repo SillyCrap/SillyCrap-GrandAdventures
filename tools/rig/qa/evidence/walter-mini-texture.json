@@ -1,0 +1,123 @@
+{
+  "scope": "33 authored source GLBs, pinned to exact main blobs; CPU decode and UV/material binding checks, not visual surface certification",
+  "results": {
+    "assets/models/folk/walter_mini_rigged.glb": {
+      "sha": "c76094c74dbaccd269635da52616fe1cb222ce15",
+      "images": [
+        {
+          "index": 0,
+          "name": "normal",
+          "format": "PNG",
+          "width": 256,
+          "height": 256,
+          "mode": "RGB",
+          "sha256": "536f4b8fbd136d6a72fc83ff233654db15559a6504c4aadaba6eb29cb9dbd005",
+          "mean_rgb": [
+            128.4,
+            126.69,
+            247.29
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "index": 1,
+          "name": "albedo",
+          "format": "PNG",
+          "width": 512,
+          "height": 512,
+          "mode": "RGB",
+          "sha256": "9b45cf02d493654fda56e717220bf0f9199d9bdba5bfa832c941b4131a841e7a",
+          "mean_rgb": [
+            88.3,
+            73.1,
+            66.85
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "index": 2,
+          "name": "roughness",
+          "format": "PNG",
+          "width": 128,
+          "height": 128,
+          "mode": "RGB",
+          "sha256": "70beefa51b894dc2db523af670d5cec4a7d30248a7037ec93ccc2ca0a1d005d6",
+          "mean_rgb": [
+            255.0,
+            160.94,
+            255.0
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        }
+      ],
+      "primitives": [
+        {
+          "mesh": 0,
+          "primitive": 0,
+          "material": 0,
+          "name": "Walter Flight Painted Finish",
+          "bindings": {
+            "albedo": {
+              "image": 1,
+              "uv_set": 0,
+              "uv_min": [
+                0.0,
+                0.0
+              ],
+              "uv_max": [
+                1.0,
+                1.0
+              ]
+            },
+            "metallic_roughness": {
+              "image": 2,
+              "uv_set": 0,
+              "uv_min": [
+                0.0,
+                0.0
+              ],
+              "uv_max": [
+                1.0,
+                1.0
+              ]
+            },
+            "normal": {
+              "image": 0,
+              "uv_set": 0,
+              "uv_min": [
+                0.0,
+                0.0
+              ],
+              "uv_max": [
+                1.0,
+                1.0
+              ]
+            }
+          },
+          "base_color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallic": 0,
+          "roughness": 1,
+          "alpha": "OPAQUE",
+          "double_sided": true
+        }
+      ],
+      "errors": [],
+      "notes": [],
+      "visual": "pending"
+    }
+  }
+}

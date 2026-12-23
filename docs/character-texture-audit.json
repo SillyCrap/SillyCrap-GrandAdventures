@@ -4834,7 +4834,7 @@
       "visual_notes": "Same rear seam and actual bill closure require close tests, preserve goggles and scarf. Upper-face/helmet rigid goggle source weight cleanup: 482 rows only; zero remaining flipper-induced goggle displacement; 27/27 scoped native checks, no new severe edges in 16 signed stress poses. Actual texture bytes, UVs and mouth unchanged."
     },
     "assets/models/folk/walter_mini_rigged.glb": {
-      "sha": "fca5eb2dda4e6de54e0fa948a2b08f24f3368375",
+      "sha": "c76094c74dbaccd269635da52616fe1cb222ce15",
       "images": [
         {
           "index": 0,
@@ -4861,11 +4861,11 @@
           "width": 512,
           "height": 512,
           "mode": "RGB",
-          "sha256": "3cd30bc699fc2acaa94681f6018ea58886998fe73e45022d5e954a3a6957eac2",
+          "sha256": "9b45cf02d493654fda56e717220bf0f9199d9bdba5bfa832c941b4131a841e7a",
           "mean_rgb": [
-            88.29,
-            73.09,
-            66.84
+            88.3,
+            73.1,
+            66.85
           ],
           "alpha_range": [
             255,
@@ -4949,8 +4949,8 @@
       ],
       "errors": [],
       "notes": [],
-      "visual": "neutral 3-view triage reviewed; close posed inspection pending",
-      "visual_notes": "Rear black/white feather seam similar, mini albedo 512 square; inspect close view only as role warrants."
+      "visual": "native neutral and actual airborne Flock posed closeups/skin comparison reviewed; localized 61-texel white belly repair accepted",
+      "visual_notes": "Rear black/white feather seam similar, mini albedo 512 square; inspect close view only as role warrants. Exact 61 source albedo texels in 12 isolated baked white belly specks repaired with adjacent genuine feather samples. Existing gold chest, face, scarf, feet, rear plumage, normal and roughness pixels preserved; actual mini flight visuals reviewed. Rear seam still open and no ground gait claim."
     },
     "assets/models/sky/dolphin_angelwing.glb": {
       "sha": "6297686f6d61321e65402d213d878ea30bf36077",
