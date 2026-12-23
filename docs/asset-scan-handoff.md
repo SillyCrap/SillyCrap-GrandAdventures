@@ -44,3 +44,19 @@ python3 docs/fetch_scan_sources.py --out /tmp/grandadventures-art-masters --qual
 - [Grey Roof Tiles 02](https://polyhaven.com/a/grey_roof_tiles_02) for weathered slate material only. Architectural authenticity comes from existing Chinese eave geometry, carved timber brackets, cylindrical tile rows and physical interiors.
 
 No asset payment, license obligation, or game-scene changes from this pass. All referenced Poly Haven source assets are CC0, commercially usable and redistributable per its [license](https://polyhaven.com/license); credit creators in metadata regardless.
+
+
+## Cave and dolphin harbor expansion (owner follow-up)
+
+[Second source manifest](cave-dock-source-manifest.json): six additional CC0 assets with original 2K/4K/8K provider files and checksums. Two complete 4K sets downloaded and checksum-verified: Modular Wooden Pier (84,780 triangles across seven original meshes, with separate pole and plank materials) and Seaside Rock (diffuse, OpenGL normal, roughness, AO, displacement). This is source verification, not an in-game test.
+
+**Caves:** use [Seaside Rock](https://polyhaven.com/a/seaside_rock) for damp entrances and underground meltwater, [Dark Rock](https://polyhaven.com/a/dark_rock) for deep fractured chambers, and [Rock Face 04](https://polyhaven.com/a/rock_face_04) for eroded walls. Blend with existing Rock Face 01 scan; use real relief at silhouettes, varying wetness, drip streaks and local mineral lights. Avoid uniform glossy walls and repeated pill-shaped cave tubes. [Salt stalagmite, Kraków Salt Works Museum](https://sketchfab.com/3d-models/salt-stalagmite-997b65c1df8d4fc68ddc2cfc50252745) is a downloadable CC0 183,500-triangle mineral specimen from Virtual Museums of Małopolska; promising as a formation reference/hero source, not yet downloaded or imported. Scale it appropriately and use variations of drips, flowstone and columns; create fantasy jadeite materials separately. Distinguish Bee Cave (warm amber drips), mine (fractured rock and jadeite veins), wet mountain tunnels (wet dark stone), and ice caves (ice/depth).
+
+**Docks:** [Modular Wooden Pier](https://polyhaven.com/a/modular_wooden_pier) by Rico Cilliers is the strongest immediate candidate: separate detailed planks, poles, tied ropes and modular jetty sections. [Wooden Barrels 01](https://polyhaven.com/a/wooden_barrels_01) and [Wooden Lantern 01](https://polyhaven.com/a/wooden_lantern_01) by James Ray Cock give full-detail cargo and service lighting. Use barrels as honey cargo/props, and lanterns sparingly at utilitarian landings; retain Chinese roof/joinery silhouette and the unique dock identities (golden honeyfalls, lightning/jadeite mine quay, moving floating island, snowy expedition harbor, and reserved pirate harbor). Scale for the giant dolphins and preserve existing ferry approaches, collision and moving-platform attachment; the model is a source kit, not a full dock layout.
+
+```sh
+python3 docs/fetch_scan_sources.py --manifest docs/cave-dock-source-manifest.json --out /tmp/grandadventures-art-masters --quality 4k modular_wooden_pier seaside_rock
+python3 docs/fetch_scan_sources.py --manifest docs/cave-dock-source-manifest.json --out /tmp/grandadventures-art-masters --quality 8k dark_rock rock_face_04 wooden_barrels_01 wooden_lantern_01
+```
+
+Preserve source geometry and maps. All six Poly Haven assets are [CC0](https://polyhaven.com/license). Claude retains integration ownership; no world builders or release changes.
