@@ -1,5 +1,5 @@
 {
-  "parent_snapshot": "77c393b8aa870e71ed579e882f6969503e3e55c5",
+  "parent_snapshot": "34acec7d947a16f52b186ceb69181555784193cc",
   "definition": "Welded topology per primitive; largest 16 shells by face count with bounds and weight shares. Skin names, mesh and material names only. Not a semantic accessory classifier or mirror approval; inspect all corresponding surfaces and visual/role reference before separating. No source edits.",
   "results": {
     "assets/models/stiffles.glb": {
@@ -3918,7 +3918,7 @@
       ]
     },
     "assets/models/folk/cat_frantic.glb": {
-      "sha": "dde2c7c346525db018a41f2386a94e7c26003b2e",
+      "sha": "9bc453625f877f30099ed202eea0196bfa880440",
       "mesh_node_count": 2,
       "parts": [
         {
@@ -3930,17 +3930,17 @@
               "index": 0,
               "material": "Material",
               "morph_targets": 0,
-              "triangles": 15192,
+              "triangles": 15172,
               "source_rows": 23561,
-              "used_rows": 23561,
+              "used_rows": 23551,
               "weld_grid": 8.949349522590637e-7,
               "shell_count": 1,
               "largest_shells": [
                 {
                   "component_id": 0,
-                  "triangles": 15192,
-                  "used_rows": 23561,
-                  "welded_vertices": 7479,
+                  "triangles": 15172,
+                  "used_rows": 23551,
+                  "welded_vertices": 7474,
                   "bounds_min": [
                     -0.3553299903869629,
                     0,
@@ -3954,11 +3954,11 @@
                   "weight_leads": [
                     {
                       "joint": "chest",
-                      "share": 0.1796
+                      "share": 0.1794
                     },
                     {
                       "joint": "thigh.R",
-                      "share": 0.1465
+                      "share": 0.1466
                     },
                     {
                       "joint": "head",
@@ -3966,7 +3966,7 @@
                     },
                     {
                       "joint": "thigh.L",
-                      "share": 0.1043
+                      "share": 0.1044
                     }
                   ]
                 }
@@ -4001,6 +4001,86 @@
                     {
                       "joint": "head",
                       "share": 1
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "index": 2,
+              "material": "Chef Whiskers · localized source pupil repair",
+              "morph_targets": 0,
+              "triangles": 20,
+              "source_rows": 27,
+              "used_rows": 27,
+              "weld_grid": 2.4757994711399075e-7,
+              "shell_count": 2,
+              "largest_shells": [
+                {
+                  "component_id": 1,
+                  "triangles": 11,
+                  "used_rows": 15,
+                  "welded_vertices": 10,
+                  "bounds_min": [
+                    0.19787000119686127,
+                    0.6380000114440918,
+                    0.24511000514030457
+                  ],
+                  "bounds_max": [
+                    0.23295000195503235,
+                    0.7054700255393982,
+                    0.2752400040626526
+                  ],
+                  "weight_leads": [
+                    {
+                      "joint": "chest",
+                      "share": 0.4557
+                    },
+                    {
+                      "joint": "head",
+                      "share": 0.2861
+                    },
+                    {
+                      "joint": "forearm.R",
+                      "share": 0.1417
+                    },
+                    {
+                      "joint": "thigh.R",
+                      "share": 0.0388
+                    }
+                  ]
+                },
+                {
+                  "component_id": 0,
+                  "triangles": 9,
+                  "used_rows": 12,
+                  "welded_vertices": 9,
+                  "bounds_min": [
+                    -0.014630000106990337,
+                    0.6510900259017944,
+                    0.2684600055217743
+                  ],
+                  "bounds_max": [
+                    0.02735999971628189,
+                    0.7080699801445007,
+                    0.30410000681877136
+                  ],
+                  "weight_leads": [
+                    {
+                      "joint": "chest",
+                      "share": 0.4779
+                    },
+                    {
+                      "joint": "jaw",
+                      "share": 0.2463
+                    },
+                    {
+                      "joint": "head",
+                      "share": 0.1186
+                    },
+                    {
+                      "joint": "tongue",
+                      "share": 0.077
                     }
                   ]
                 }

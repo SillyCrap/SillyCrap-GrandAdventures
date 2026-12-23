@@ -1,5 +1,5 @@
 {
-  "snapshot": "77c393b8aa870e71ed579e882f6969503e3e55c5",
+  "snapshot": "34acec7d947a16f52b186ceb69181555784193cc",
   "candidate_changes": {
     "assets/models/folk/ram.glb": "197f62d77fdd4b29ac93f59a6d731fec4e88a65f",
     "assets/models/folk/ralph.glb": "9a41d55eb76d0580077f69d1ef5d8f096fae80e7",
@@ -12,7 +12,8 @@
       "candidate_sha": "87eba126054ea71b72e7db1a8afdf05fe3278272",
       "note": "Albedo-only patch; exact geometry, skin, UV and clip buffers retained. Prior source topology/stress metrics mathematically unchanged, not a new all-roster rerun."
     },
-    "assets/models/folk/casey_overdrive.glb": "17dec5125a47b3e39b7048b27d417a560d09cc87"
+    "assets/models/folk/casey_overdrive.glb": "17dec5125a47b3e39b7048b27d417a560d09cc87",
+    "assets/models/folk/cat_frantic.glb": "9bc453625f877f30099ed202eea0196bfa880440"
   },
   "definition": "Source-space signed ±25 degree XYZ axis rotation of each existing joint subtree about inverse-bind pivot; unique original indexed edges >0.8% of largest weighted primitive span; high strain >1.6x. No gameplay, cloth collision or anatomical range certification. Static sculpture exempt; procedural actors rely on separate native role tests. Counts summed over all six poses, not unique persistent defects. Do not compare directly to earlier differently scoped tests.",
   "results": {
@@ -3072,11 +3073,11 @@
       }
     },
     "assets/models/folk/cat_frantic.glb": {
-      "sha": "dde2c7c346525db018a41f2386a94e7c26003b2e",
+      "sha": "9bc453625f877f30099ed202eea0196bfa880440",
       "status": "screened",
       "weighted_source_span_m": 0.8949349522590637,
       "min_edge_m": 0.00715947961807251,
-      "indexed_edges": 33023,
+      "indexed_edges": 33035,
       "joint_probes": 174,
       "summed_high_edges": 52,
       "max_ratio": 1.8757154941558838,

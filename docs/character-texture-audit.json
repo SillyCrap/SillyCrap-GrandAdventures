@@ -4065,7 +4065,7 @@
       "visual_notes": "Diaper/propeller cap and tail intact, minor dark speckling on cloth; inspect source coloration before painting and hips/tail movement."
     },
     "assets/models/folk/cat_frantic.glb": {
-      "sha": "dde2c7c346525db018a41f2386a94e7c26003b2e",
+      "sha": "9bc453625f877f30099ed202eea0196bfa880440",
       "images": [
         {
           "index": 0,
@@ -4115,6 +4115,60 @@
             255,
             192.14,
             255
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "index": 3,
+          "name": "Chef authentic pupils albedo",
+          "format": "PNG",
+          "width": 1024,
+          "height": 512,
+          "mode": "RGB",
+          "sha256": "51b8bc8cdb5a29a4248bcc248d8a11c3d41fdb99c4256c19ee45a4a9f7a0773d",
+          "mean_rgb": [
+            209.85,
+            192.09,
+            182.39
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "index": 4,
+          "name": "Chef original pupil normals projected",
+          "format": "PNG",
+          "width": 1024,
+          "height": 512,
+          "mode": "RGB",
+          "sha256": "e90e26d40dc14ab530694d4ec3925833f72f7ce2614c0ea7541464cb1c98af0a",
+          "mean_rgb": [
+            126.45,
+            127.48,
+            254.84
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "index": 5,
+          "name": "Chef original pupil roughness projected",
+          "format": "PNG",
+          "width": 1024,
+          "height": 512,
+          "mode": "RGB",
+          "sha256": "f2c6b6e8ecb6759a866647538cc7b064e5b5c2da5acdd8f72421bb976819f6fd",
+          "mean_rgb": [
+            254.94,
+            191.48,
+            254.94
           ],
           "alpha_range": [
             255,
@@ -4217,6 +4271,60 @@
               "uv_max": [
                 0.17911100387573242,
                 0.8405740261077881
+              ]
+            }
+          },
+          "base_color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallic": 0,
+          "roughness": 1,
+          "alpha": "OPAQUE",
+          "double_sided": true
+        },
+        {
+          "mesh": 0,
+          "primitive": 2,
+          "material": 1,
+          "name": "Chef Whiskers · localized source pupil repair",
+          "bindings": {
+            "albedo": {
+              "image": 3,
+              "uv_set": 0,
+              "uv_min": [
+                0.024924205616116524,
+                0.04082947224378586
+              ],
+              "uv_max": [
+                0.9690627455711365,
+                0.9591705203056335
+              ]
+            },
+            "metallic_roughness": {
+              "image": 5,
+              "uv_set": 0,
+              "uv_min": [
+                0.024924205616116524,
+                0.04082947224378586
+              ],
+              "uv_max": [
+                0.9690627455711365,
+                0.9591705203056335
+              ]
+            },
+            "normal": {
+              "image": 4,
+              "uv_set": 0,
+              "uv_min": [
+                0.024924205616116524,
+                0.04082947224378586
+              ],
+              "uv_max": [
+                0.9690627455711365,
+                0.9591705203056335
               ]
             }
           },
@@ -4342,8 +4450,8 @@
       ],
       "errors": [],
       "notes": [],
-      "visual": "neutral 3-view triage reviewed; close posed inspection pending",
-      "visual_notes": "Chef crown clean at rest, original striped fur and vest; articulated crown/face/paws need visual closeups."
+      "visual": "Actual matched neutral front, both oblique, underside and posed face close-ups reviewed, scoped pupil UV source correction",
+      "visual_notes": "Removed two angular clipped violet pupil areas where existing eye triangles crossed unrelated atlas islands. Original intact source's violet circular pupil is projected into 20 existing eyeball triangles with adjacent actual source sclera, original normal/roughness, and intentional outward gaze unchanged. Original 3 images, existing detached crown, whiskers, tongue, mouth, coat and fur exactly preserved. New 3 local 1024×512 maps. Actual native geometry/clip parity passed; broader physical face, crown and paw clearances remain open."
     },
     "assets/models/folk/cat_honey.glb": {
       "sha": "98d585751d4804c1a336c18ca56c8b1913b558dc",
@@ -6524,6 +6632,6 @@
       "visual_notes": "Intentional static sculpture; front, side and rear preserved. No character animation needed."
     }
   },
-  "snapshot": "77c393b8aa870e71ed579e882f6969503e3e55c5",
-  "visual_method": "99 native Godot 4.8 GL Compatibility rendered neutral views, orthographic 3/4 front, side, rear; all 33 source models with 3 views. Two Cheeks variants additionally re-rendered after UV remediation at higher resolution, shaded and unshaded/clay diagnostics. Neutral view triage, NOT articulated/closeup complete. Carl ear tag candidate additionally rendered three actual native views and paired authored animation samples; image bytes verified against its previous source. Remaining Carl mouth/jaw and outer coat polish not certified. Ralph tongue close-ups also reviewed; original image bytes remain intact. Both Walter goggles reviewed native rest and ±63° flipper; identical image bytes and source geometry, no claim mouth fixed. Mini Walter belly specks individually retouched; actual flight and source visual reviewed. Alf rose-lens localized glare cleanup, both authentic forms posed; only affected original JPEG MCU region changed and extracted mobile/desktop import synced. Casey playable neck-cap visual comparison and isolated motion inspected; existing hat stripe stretch remains open. Casey playable hat/ear UV correction actual neutral and posed matched views; geometry unchanged, original hair/ear intersections remain open."
+  "snapshot": "34acec7d947a16f52b186ceb69181555784193cc",
+  "visual_method": "99 native Godot 4.8 GL Compatibility rendered neutral views, orthographic 3/4 front, side, rear; all 33 source models with 3 views. Two Cheeks variants additionally re-rendered after UV remediation at higher resolution, shaded and unshaded/clay diagnostics. Neutral view triage, NOT articulated/closeup complete. Carl ear tag candidate additionally rendered three actual native views and paired authored animation samples; image bytes verified against its previous source. Remaining Carl mouth/jaw and outer coat polish not certified. Ralph tongue close-ups also reviewed; original image bytes remain intact. Both Walter goggles reviewed native rest and ±63° flipper; identical image bytes and source geometry, no claim mouth fixed. Mini Walter belly specks individually retouched; actual flight and source visual reviewed. Alf rose-lens localized glare cleanup, both authentic forms posed; only affected original JPEG MCU region changed and extracted mobile/desktop import synced. Casey playable neck-cap visual comparison and isolated motion inspected; existing hat stripe stretch remains open. Casey playable hat/ear UV correction actual neutral and posed matched views; geometry unchanged, original hair/ear intersections remain open. Chef Whiskers actual 20-face source pupil UV correction with matched front/oblique/under/posed views; original geometry, 3 source images and authentic markings remain exact."
 }
