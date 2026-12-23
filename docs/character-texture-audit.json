@@ -2733,7 +2733,7 @@
       "visual_notes": "Red hide, champion belt, wraps intact; check torso/belt extreme and face under movement."
     },
     "assets/models/folk/ralph.glb": {
-      "sha": "1da717c3c6dbbb4221587673bf325a392f9e6132",
+      "sha": "165d7f919af3f09151ee0486b2bce894e4c7c03e",
       "images": [
         {
           "index": 0,
@@ -3006,12 +3006,66 @@
           "roughness": 1,
           "alpha": "OPAQUE",
           "double_sided": true
+        },
+        {
+          "mesh": 2,
+          "primitive": 0,
+          "material": 0,
+          "name": "Material",
+          "bindings": {
+            "albedo": {
+              "image": 0,
+              "uv_set": 0,
+              "uv_min": [
+                0.13480199873447418,
+                0.15920400619506836
+              ],
+              "uv_max": [
+                0.9031869769096375,
+                0.998553991317749
+              ]
+            },
+            "metallic_roughness": {
+              "image": 2,
+              "uv_set": 0,
+              "uv_min": [
+                0.13480199873447418,
+                0.15920400619506836
+              ],
+              "uv_max": [
+                0.9031869769096375,
+                0.998553991317749
+              ]
+            },
+            "normal": {
+              "image": 1,
+              "uv_set": 0,
+              "uv_min": [
+                0.13480199873447418,
+                0.15920400619506836
+              ],
+              "uv_max": [
+                0.9031869769096375,
+                0.998553991317749
+              ]
+            }
+          },
+          "base_color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallic": 0,
+          "roughness": 1,
+          "alpha": "OPAQUE",
+          "double_sided": true
         }
       ],
       "errors": [],
       "notes": [],
-      "visual": "Native front/three-quarter neutral and signed ±25 degree articulated tongue reviewed",
-      "visual_notes": "Authentic asymmetric eyes/glasses remain fused; do not blindly cut. Original weathered robe, image payloads, independently fitted honey weed and mouth UVs preserved; scoped tongue geometry moves smoothly with no tears. No full role/device retest."
+      "visual": "Native front/two three-quarter/two side neutral, hidden, isolated and manually lifted reconstructed glasses reviewed",
+      "visual_notes": "Physically damaged source frame isolated: left folded/open ring, absent right ring and bridge. Two source temple contacts closed, original gray-brown metal atlas material/embedded textures and all existing face/robe/roll identity preserved. Preexisting angular right pupil artifact remains and requires separate manual eye-surface repair; no claim of eye rebuild. No full role/device retest."
     },
     "assets/models/folk/gomez.glb": {
       "sha": "232af9fda24c106665932da6a866d77d0f1e6ff1",
@@ -5830,6 +5884,6 @@
       "visual_notes": "Intentional static sculpture; front, side and rear preserved. No character animation needed."
     }
   },
-  "snapshot": "45c02f29f416173f7a6df66426b9f02ed9d2ce47",
+  "snapshot": "181e156a11d9a110b7813cd74341a8436d1a0548",
   "visual_method": "99 native Godot 4.8 GL Compatibility rendered neutral views, orthographic 3/4 front, side, rear; all 33 source models with 3 views. Two Cheeks variants additionally re-rendered after UV remediation at higher resolution, shaded and unshaded/clay diagnostics. Neutral view triage, NOT articulated/closeup complete. Carl ear tag candidate additionally rendered three actual native views and paired authored animation samples; image bytes verified against its previous source. Remaining Carl mouth/jaw and outer coat polish not certified. Ralph tongue close-ups also reviewed; original image bytes remain intact."
 }

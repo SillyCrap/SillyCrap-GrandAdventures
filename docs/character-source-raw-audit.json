@@ -1,5 +1,5 @@
 {
-  "main_snapshot": "45c02f29f416173f7a6df66426b9f02ed9d2ce47",
+  "main_snapshot": "181e156a11d9a110b7813cd74341a8436d1a0548",
   "mode": "Godot 4.8 headless GLTFDocument.append_from_file directly from raw source; no compiled resource caches used; original model count 32 dynamic, 1 intentionally static guru. Not an actual map/device/animation performance test. Current Granny entry independently re-run after cloud reset; other 32 model hashes and prior original metrics unchanged, prior full roster regressions recorded on pre-spectacles sources. No new full roster role run claimed. Ralph tongue and Carl ear tag independently re-run in exact isolated source scopes; other poses and full prior roster role regressions remain historical.",
   "results": {
     "assets/models/stiffles.glb": {
@@ -102,12 +102,12 @@
       "max_weight_error": 0.00006106845103
     },
     "assets/models/folk/ralph.glb": {
-      "sha": "1da717c3c6dbbb4221587673bf325a392f9e6132",
-      "expected": 24,
-      "bones": 24,
-      "weighted_vertices": 9478,
-      "textured_vertices": 9478,
-      "weighted_controls": 24,
+      "sha": "165d7f919af3f09151ee0486b2bce894e4c7c03e",
+      "expected": 25,
+      "bones": 25,
+      "weighted_vertices": 16324,
+      "textured_vertices": 16324,
+      "weighted_controls": 25,
       "max_weight_error": 0.00010683084838
     },
     "assets/models/folk/gomez.glb": {
@@ -302,14 +302,14 @@
   },
   "candidate_changes": {
     "assets/models/folk/ram.glb": "197f62d77fdd4b29ac93f59a6d731fec4e88a65f",
-    "assets/models/folk/ralph.glb": "1da717c3c6dbbb4221587673bf325a392f9e6132",
+    "assets/models/folk/ralph.glb": "165d7f919af3f09151ee0486b2bce894e4c7c03e",
     "assets/models/folk/carl.glb": "08ce0a93ef4c92b13246120aa7645aeaf9b206f7"
   },
   "totals": {
     "models": 33,
-    "joint_references": 882,
-    "weighted_controls": 862,
-    "weighted_vertices": 760582,
+    "joint_references": 883,
+    "weighted_controls": 863,
+    "weighted_vertices": 767428,
     "max_weight_error": 0.00010683084838
   },
   "scoped_playable_role_regression": {

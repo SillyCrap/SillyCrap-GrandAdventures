@@ -1,5 +1,5 @@
 {
-  "parent_snapshot": "45c02f29f416173f7a6df66426b9f02ed9d2ce47",
+  "parent_snapshot": "181e156a11d9a110b7813cd74341a8436d1a0548",
   "definition": "Welded topology per primitive; largest 16 shells by face count with bounds and weight shares. Skin names, mesh and material names only. Not a semantic accessory classifier or mirror approval; inspect all corresponding surfaces and visual/role reference before separating. No source edits.",
   "results": {
     "assets/models/stiffles.glb": {
@@ -2980,8 +2980,8 @@
       ]
     },
     "assets/models/folk/ralph.glb": {
-      "sha": "1da717c3c6dbbb4221587673bf325a392f9e6132",
-      "mesh_node_count": 2,
+      "sha": "165d7f919af3f09151ee0486b2bce894e4c7c03e",
+      "mesh_node_count": 3,
       "parts": [
         {
           "node": "Meshy_AI_The_Unbothered_Frog_20261215_texture",
@@ -2992,17 +2992,17 @@
               "index": 0,
               "material": "Material",
               "morph_targets": 0,
-              "triangles": 7818,
-              "source_rows": 9312,
-              "used_rows": 9312,
+              "triangles": 7664,
+              "source_rows": 9054,
+              "used_rows": 9054,
               "weld_grid": 0.000001,
               "shell_count": 1,
               "largest_shells": [
                 {
                   "component_id": 0,
-                  "triangles": 7818,
-                  "used_rows": 9312,
-                  "welded_vertices": 3868,
+                  "triangles": 7664,
+                  "used_rows": 9054,
+                  "welded_vertices": 3791,
                   "bounds_min": [
                     -0.3777799904346466,
                     0,
@@ -3015,20 +3015,20 @@
                   ],
                   "weight_leads": [
                     {
-                      "joint": "head",
-                      "share": 0.1416
-                    },
-                    {
                       "joint": "thigh.R",
-                      "share": 0.1375
+                      "share": 0.1414
                     },
                     {
                       "joint": "upperarm.L",
-                      "share": 0.119
+                      "share": 0.1223
+                    },
+                    {
+                      "joint": "head",
+                      "share": 0.1188
                     },
                     {
                       "joint": "thigh.L",
-                      "share": 0.1116
+                      "share": 0.1148
                     }
                   ]
                 }
@@ -3149,6 +3149,135 @@
                   "weight_leads": [
                     {
                       "joint": "rolled_honey_weed",
+                      "share": 1
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "node": "Ralph_CompleteSpectacles",
+          "mesh": "Ralph_CompleteSpectacles",
+          "skin": 0,
+          "primitives": [
+            {
+              "index": 0,
+              "material": "Material",
+              "morph_targets": 0,
+              "triangles": 2368,
+              "source_rows": 7104,
+              "used_rows": 7104,
+              "weld_grid": 3.6841648817062375e-7,
+              "shell_count": 5,
+              "largest_shells": [
+                {
+                  "component_id": 1,
+                  "triangles": 640,
+                  "used_rows": 1920,
+                  "welded_vertices": 320,
+                  "bounds_min": [
+                    -0.1169700026512146,
+                    0.8799999952316284,
+                    0.1360899955034256
+                  ],
+                  "bounds_max": [
+                    -0.025030000135302544,
+                    0.9700000286102295,
+                    0.21591000258922577
+                  ],
+                  "weight_leads": [
+                    {
+                      "joint": "spectacles.prop",
+                      "share": 1
+                    }
+                  ]
+                },
+                {
+                  "component_id": 3,
+                  "triangles": 640,
+                  "used_rows": 1920,
+                  "welded_vertices": 320,
+                  "bounds_min": [
+                    0.12400999665260315,
+                    0.8780099749565125,
+                    0.1090100035071373
+                  ],
+                  "bounds_max": [
+                    0.21599000692367554,
+                    0.9699900150299072,
+                    0.18898999691009521
+                  ],
+                  "weight_leads": [
+                    {
+                      "joint": "spectacles.prop",
+                      "share": 1
+                    }
+                  ]
+                },
+                {
+                  "component_id": 0,
+                  "triangles": 384,
+                  "used_rows": 1152,
+                  "welded_vertices": 194,
+                  "bounds_min": [
+                    -0.1445000022649765,
+                    0.9129300117492676,
+                    0.0010999999940395355
+                  ],
+                  "bounds_max": [
+                    -0.11105000227689743,
+                    0.9325900077819824,
+                    0.14135000109672546
+                  ],
+                  "weight_leads": [
+                    {
+                      "joint": "spectacles.prop",
+                      "share": 1
+                    }
+                  ]
+                },
+                {
+                  "component_id": 4,
+                  "triangles": 384,
+                  "used_rows": 1152,
+                  "welded_vertices": 194,
+                  "bounds_min": [
+                    0.2037000060081482,
+                    0.9077200293540955,
+                    -0.03677999973297119
+                  ],
+                  "bounds_max": [
+                    0.22392000257968903,
+                    0.9289299845695496,
+                    0.11378999799489975
+                  ],
+                  "weight_leads": [
+                    {
+                      "joint": "spectacles.prop",
+                      "share": 1
+                    }
+                  ]
+                },
+                {
+                  "component_id": 2,
+                  "triangles": 320,
+                  "used_rows": 960,
+                  "welded_vertices": 162,
+                  "bounds_min": [
+                    -0.029090000316500664,
+                    0.9245399832725525,
+                    0.18147000670433044
+                  ],
+                  "bounds_max": [
+                    0.12758000195026398,
+                    0.9393900036811829,
+                    0.21424999833106995
+                  ],
+                  "weight_leads": [
+                    {
+                      "joint": "spectacles.prop",
                       "share": 1
                     }
                   ]
