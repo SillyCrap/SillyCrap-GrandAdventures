@@ -1,5 +1,5 @@
 extends SceneTree
-const ALBUM := preload("res://scripts/tarot_inventory.gd")
+## Load after the actual Game singleton is registered (SceneTree script entry).
 
 class TestMenu extends Control:
 	func _button(text_: String, into: Control, action: Callable) -> Button:
@@ -19,19 +19,29 @@ func check(condition: bool, description: String) -> void:
 		push_error("FAIL: " + description)
 
 func _run() -> void:
+	var album_script: Script = load("res://scripts/tarot_inventory.gd")
+	if not album_script: quit(1); return
 	var first:=TestMenu.new()
 	root.add_child(first)
 	var second:=TestMenu.new()
 	root.add_child(second)
-	var a:=ALBUM.new()
+	var a=album_script.new()
 	first.add_child(a)
 	a.populate(first)
-	var b:=ALBUM.new()
+	var b=album_script.new()
 	second.add_child(b)
 	b.populate(second)
 	await process_frame
 	await process_frame
 	check(a.cards.size()==25,"25 authentic current faces")
+	# Verify actual displayed source canvases are 3:4, not just equal UI buttons.
+	for entry in a.cards:
+		for side in ["face","thumb"]:
+			var texture:=load(entry[side]) as Texture2D
+			check(texture!=null and texture.get_width()*4==texture.get_height()*3,"uniform authentic %s %s canvas"%[entry.id,side])
+	for path in [a.back_path,"res://assets/ui/tarot/thumb_back.jpg"]:
+		var texture:=load(path) as Texture2D
+		check(texture!=null and texture.get_width()*4==texture.get_height()*3,"uniform shared reverse canvas")
 	check(a.card_buttons.size()==5,"one virtual shelf has five equal slots")
 	check(a.edge_fade!=null and a.edge_fade.material is ShaderMaterial,"single lightweight edge fade shader")
 	check(a.edge_fade.get_parent()==a.shelf_stage and a.shelf_stage.clip_contents,"fade clipped to shelf")
