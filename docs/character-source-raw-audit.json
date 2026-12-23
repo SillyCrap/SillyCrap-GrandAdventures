@@ -1,5 +1,5 @@
 {
-  "main_snapshot": "8769fb9e2c6c2e98fb8964808b40b7c99671222c",
+  "main_snapshot": "b9ab2b06305946915b1a0fd9361f65ea140c5222",
   "mode": "Godot 4.8 headless GLTFDocument.append_from_file directly from raw source; no compiled resource caches used; original model count 32 dynamic, 1 intentionally static guru. Not an actual map/device/animation performance test.",
   "results": {
     "assets/models/stiffles.glb": {
@@ -57,13 +57,13 @@
       "max_weight_error": 0.00004581362009
     },
     "assets/models/folk/casey_overdrive.glb": {
-      "sha": "45787b1fc0afe263e243c8dbffd899d30b694f1c",
+      "sha": "5f23990699858eb06710e55fd38fd1aebe549539",
       "expected": 75,
       "bones": 75,
       "weighted_vertices": 13545,
       "textured_vertices": 13545,
       "weighted_controls": 75,
-      "max_weight_error": 0.00004581548274
+      "max_weight_error": 0.00007632235065
     },
     "assets/models/folk/cheeks.glb": {
       "sha": "cb05ae60fb9bd2e6672235d94b51a7499737b095",
@@ -84,7 +84,7 @@
       "max_weight_error": 0.00004581641406
     },
     "assets/models/folk/chick.glb": {
-      "sha": "d14854405211bc7ffa2ed7eab774db6a670362c0",
+      "sha": "9274ab8b6477b3d494bfd661b0574645d5901be9",
       "expected": 21,
       "bones": 21,
       "weighted_vertices": 11617,
@@ -301,7 +301,8 @@
     }
   },
   "candidate_changes": {
-    "assets/models/stiffles.glb": "9209f1b2a0953eb9b42a0da4e3b9191aada974bc"
+    "assets/models/folk/casey_overdrive.glb": "5f23990699858eb06710e55fd38fd1aebe549539",
+    "assets/models/folk/chick.glb": "9274ab8b6477b3d494bfd661b0574645d5901be9"
   },
   "totals": {
     "models": 33,

@@ -9,7 +9,7 @@ Owner specifically asked for **all characters**, not just the 13 selectable ones
 | Carl | b261dbeb — ear/tag leakage and fitted hoof controls; two-seat flip passed |
 | Belton | 9e8159e7 — prior boxer skin baked into source, extra jaw/hoof/ear/tail; role and strict stress passed |
 | Alf | 29af523d — fetlocks, muzzle/ears/tail, distinct no-guitar variant and performance tested |
-| Casey playable overdrive | Verified original 75-joint rig retained; elbow→belly leakage fixed, neck/mane same-shell seams closed, actual two-seat overdrive/hair/bottle passed; residual extreme stress and one forelock pair remain |
+| Casey playable overdrive | Verified original 75-joint rig retained; elbow→belly leakage fixed, neck/mane same-shell seams closed, actual two-seat overdrive/hair/bottle passed; third pass closes final forelock seam and improves withers/neck strain; 13 withers and 1 head extreme edges remain |
 | Cheeks playable | Verified 18 controls; two fitted toe fans, exact independently skinned horn + original clips and beak morph; source/role and jump QA |
 | Walter playable | Verified first pass — 24 joints, actual jaw/tongue closure, flipper tips/web toes/scarf; 8/8 role and face, ground gait, weighted flight and rescue passed. |
 | Granny Ram | Heritage first source repair — 23 joints; fitted hooves, jaw, wrists, rigid cane and articulated chime; actual NPC/Pet and two-seat Main checks |
@@ -22,7 +22,7 @@ Owner specifically asked for **all characters**, not just the 13 selectable ones
 | Casey NPC base | d306f74a — 25 source joints, hoof/muzzle/tail, legacy 14 binds retained; actual NPC route/rope/drink/fall |
 | Honey cat variant | Verified first source pass — 27 joints, 8 weights, rigid shared pot and separate grips; actual thief swap, den route and four carry clips |
 | Cheeks base NPC | Verified 18 controls, original leader and act with fitted toe fans, separate playable horn unchanged |
-| Chick/Baby Cheeks | Verified 21 controls, independently fitted toe fans/wing tips and party blower; source role + original Baby boost and squad action QA |
+| Chick/Baby Cheeks | Verified 21 controls, independently fitted toe fans/wing tips and party blower; 312 welded-vertex torso correction; source stress 51→1; actual Baby boost and squad action QA |
 | Jui herder | Heritage first source repair — 26 joints; real wrist/pipe grip, jaw/ears, toe pads and curved tail; actual Ja-Wu role checks |
 | Medusa | 70-joint third source pass; 12 independent two-control snake branches, jaw, wrist and curled tail retained; 9 actual sculpted digit branches now measured, 17 base/distal controls; six independent genuinely open snake jaws animate; native isolated/role and previous both hero return walks passed |
 | Mountain Snail | 47341697 — actual 24-joint original, articulated snail foot and feelers, cave grounded |
@@ -58,3 +58,5 @@ All 32 known live authored source forms now have meaningful native-tested first 
 
 - Stiffles fore-knee refinement: all 12 isolated ±25° lower-leg axis bends zero high-strain edges (>8 mm rest edges, >1.6×), 22/22 actual Pet source/independent seat checks; original 31 controls, ear and hind repairs preserved.
 - Fresh uncached raw Godot GLTFDocument import of all 33 exact forms (prior main plus final Stiffles candidate), 875 joint references, 855 visibly weighted controls, 759,268 weighted raw vertices, max weight-sum error 0.00010683. [Native raw audit fixture](../tests/all_character_forms_raw_qa.gd) / [source blob ledger](character-source-raw-audit.json). Raw generation count differs from the prior imported-scene count due to importer settings; no inferred mesh loss. Not a full current-world or platform run.
+
+- Casey third pass and Baby/squad chick torso: [rig ledger](roster-rig-readiness.md#casey-and-baby-chicks--measured-thirdsecond-pass). Both authentic exact sources refined, all legacy/new joints and clip data preserved. Native Casey 18 neck, 8 limb, 9 scoped motion + 6 visual checks; chick 22 skin + 43 actual-role checks. Fresh uncached 33/33 model re-run after Stiffles, Casey and chick, [revised source blob ledger](character-source-raw-audit.json). No full current-world or hardware claim.

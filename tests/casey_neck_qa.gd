@@ -1,7 +1,9 @@
 extends SceneTree
-## Native second-pass Casey neck/manifold seam regression. Broad 25 degree
+## Native refined Casey neck/manifold seam regression. Broad 25 degree
 ## stress probes are intentionally beyond the direct runtime spine gesture;
 ## closure (zero opened same-normal UV pairs) is distinct from residual load.
+## Third pass: genuine connected-surface weight diffusion across up to eight
+## channels; all independent hair tips and old bind/texture data retained.
 const KNEES := {"casey":["casey_withers","casey_upper_neck","casey_mane","casey_mane_back","casey_forelock","head","neck"]}
 var failures:=0
 var count:=0
@@ -54,18 +56,18 @@ func run() -> void:
 						if defo[pair.x].distance_to(defo[pair.y])>.004:
 							totals.y+=1
 				count+=1
-				var seam_limit:=1 if name_=="casey_forelock" else 0
+				var seam_limit:=0
 				if totals.y>seam_limit:failures+=1
 				# These hard bounds record the measured existing load at extreme
 				# isolated rotations, not a claim that all stress is gone.
 				var limits:Dictionary={
-					"casey_withers":Vector2i(10,28),
-					"casey_upper_neck":Vector2i(9,5),
-					"casey_mane":Vector2i(8,3),
+					"casey_withers":Vector2i(1,13),
+					"casey_upper_neck":Vector2i.ZERO,
+					"casey_mane":Vector2i.ZERO,
 					"casey_mane_back":Vector2i.ZERO,
 					"casey_forelock":Vector2i.ZERO,
-					"head":Vector2i(31,15),
-					"neck":Vector2i(28,7),
+					"head":Vector2i(0,1),
+					"neck":Vector2i.ZERO,
 				}
 				var limit:Vector2i=limits[name_]
 				var edge_limit:int=0 if absf(angle)==10. else (limit.x if angle>0. else limit.y)
