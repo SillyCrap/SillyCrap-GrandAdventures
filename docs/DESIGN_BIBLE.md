@@ -48,3 +48,13 @@ Sources: [original game notes](https://docs.google.com/document/d/18TdeoPIeYurbz
 
 ### Dec 22, 23:00–23:04 CST – owner direction
 High-definition, 3D/holographic, unique fun pause menu first; keep the private inventory and physical quest tracking, no new gameplay HUD. Then **all characters**, including every NPC, boss, creature and actual model variant, get anatomically appropriate posing, full useful joints, mesh cleanup and animation readiness. Maintain a high visual/technical standard. This is not merely the 13-selectable roster. Native rendered poses, movement and character-specific behavior count, not raw bone numbers. Coordinate with Claude's world overhaul, push validated source to main progressively, no release unless asked. See [rig audit](roster-rig-readiness.md).
+
+
+### Dec 22–23 – owner direction on the start, the honey and the bog (built and on main unless it says otherwise)
+- **The game starts in Stiffles and Larry's hut**, hidden behind ivy at the corner of the bog. Where it is doesn't matter to the owner, that it's hidden does: no pin, no signpost, no lamps outside. "Just Stiffles and Larry get the scene but have the other characters honey blob in." Changing character: a plop, a drop of honey comes up, the new one pops out.
+- **All the honey comes out of the bee cave.** "The origin should be from the cave." "Almost like the cave sneezed from time to time." So the haze pours from the cave's mouth and thins towards the village, honey runs down the comb into the lake, and every couple of minutes the cave breathes in and sneezes honey over the bog.
+- **The bog belongs to the Ralphs**, a lot of them. They smoke rolled honey weed (never pipes) in a cloud of it, laugh, give you the finger, fall over backwards into the honey. They swim, so there are docks to climb out on; "frogs are their own boats". It's the warm end of the mountain: green, no snow.
+- **The golden pagoda in the middle of the lake will be the way into the first dungeon.** On hold: don't build the dungeon, leave its doors shut.
+- **Honey splashes.** Jump, wade, fall or throw something in and it shows. Ivy, curtains, beds, hay and snow give way to whoever touches them.
+- **Sounds: a Spyro feel** (chunky, bouncy, clean, a bit magical), all of them our own.
+- Rebuilding the world: concept art is a guide, not a plan. "You are free to rearrange everything to make it work … make it make sense."

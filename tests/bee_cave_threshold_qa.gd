@@ -2,7 +2,7 @@ extends "res://tests/terrain_placement_rollout_qa.gd"
 ## Compatibility repro for the reported entrance layer: walk the visible bend
 ## both ways and use the actual rendered triangles along center and shoulder sightlines.
 
-const VISUAL_BRANCHES := ["ContinuousBeeCaveTunnel", "HoneySeamHeadwall"]
+const VISUAL_BRANCHES := ["ContinuousBeeCaveTunnel", "HoneyCaveMouth"]
 const HEIGHT := 1.62
 
 func run()->void:

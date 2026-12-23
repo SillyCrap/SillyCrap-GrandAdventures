@@ -1,7 +1,8 @@
 extends SceneTree
 ## The honey bog in the whole game (docs/WORLD_ROUTE.md, stop 2): every walk, road and swim dock used by a real character, no hole or
-## step along the edge where the new land's set into the old, the lake's sticky, and there's a checkpoint. -- part=ways|edge|rest
-var LAND; var TOWN; var BOG; var CAVE      # (loaded once the game is there: they lean on its autoloads)
+## step along the edge where the new land's set into the old, the lake's sticky, and there's a checkpoint. The cave's mouth, and the
+## cave sneezing: honey all over the place, whoever's in the way goes flying, and not when nobody's there. -- part=ways|edge|cave|rest
+var LIQ; var LAND; var TOWN; var BOG; var CAVE      # (loaded once the game is there: they lean on its autoloads)
 var main; var lv; var space: PhysicsDirectSpaceState3D
 var bad := 0; var done := 0
 
@@ -17,7 +18,7 @@ func floor_at(p: Vector3, up := 1.0, down := 3.0) -> float:
 func run() -> void:
 	var part := "all"
 	for a in OS.get_cmdline_user_args(): if a.begins_with("part="): part = a.trim_prefix("part=")
-	LAND = load("res://scripts/world/bog_land.gd"); TOWN = load("res://scripts/world/bog_town.gd"); BOG = load("res://scripts/honey_bog.gd"); CAVE = load("res://scripts/bee_cave_passage.gd")
+	LIQ = load("res://scripts/liquid/liquid.gd"); LAND = load("res://scripts/world/bog_land.gd"); TOWN = load("res://scripts/world/bog_town.gd"); BOG = load("res://scripts/honey_bog.gd"); CAVE = load("res://scripts/bee_cave_passage.gd")
 	main = load("res://scenes/main.tscn").instantiate(); root.add_child(main); current_scene = main
 	for i in 4000:
 		await process_frame
@@ -25,13 +26,15 @@ func run() -> void:
 	main.start(0)
 	for i in 30: await physics_frame
 	lv = main.level; space = lv.get_world_3d().direct_space_state
+	lv.valley.bog.cold.set_physics_process(false)                          # (it waits till we ask)
 	if part in ["all", "ways"]: await ways()
+	if part in ["all", "cave"]: await cave()
 	if part in ["all", "edge"]: edge()
 	if part in ["all", "rest"]: await rest()
 	print("HONEY BOG %s: %d looked at, %d bad" % ["PASS" if bad == 0 else "FAIL", done, bad]); quit(1 if bad else 0)
 
 ## Walks [who] along [way]. "" if they got there, or where they stuck.
-func walk(who, way: Array) -> String:
+func walk(who, way: Array, dry := true) -> String:
 	who.global_position = way[0] + Vector3.UP * 0.4; who.velocity = Vector3.ZERO; who.controlled = true
 	for i in 12: await physics_frame
 	var stuck := 0; var best := INF; var k := 1
@@ -44,7 +47,7 @@ func walk(who, way: Array) -> String:
 		elif range(who.get_slide_collision_count()).any(func(c): return who.get_slide_collision(c).get_collider() is CharacterBody3D): stuck = mini(stuck, 40)      # (somebody's in the way: they'll move on)
 		else: stuck += 1
 		if stuck > 100: who.forced = {"move": Vector3.ZERO}; return "stuck at %s on the way to %s" % [who.global_position.snappedf(0.1), way[k].snappedf(0.1)]
-		if who.global_position.y < LAND.HONEY - 0.5: return "in the honey at %s" % who.global_position.snappedf(0.1)
+		if dry and who.global_position.y < LAND.HONEY - 0.5: return "in the honey at %s" % who.global_position.snappedf(0.1)
 		who.forced = {"move": Vector3(to.x, 0, to.z).normalized() * 0.8}; await physics_frame
 	return "too slow"
 
@@ -66,6 +69,33 @@ func ways() -> void:
 		var dock: Node3D = lv.valley.bog.made[d[0]]; var so: Dictionary = dock.get_meta("sockets"); var top: Vector3 = dock.to_global(Vector3(0, 0, -0.6)); var slip: Vector3 = dock.to_global(so.slip) if so.has("slip") else dock.global_position
 		slip.y = LAND.HONEY - 0.3; var goal: Vector3 = dock.to_global(so.flop) if so.has("flop") else top; goal.y = LAND.HONEY + 1.2; var out := await swim_up(s, slip, goal); check(out == "", "up out of the honey at %s %s" % [d[0], out])
 
+func cave() -> void:
+	var s = main.stiffles; var cold = lv.valley.bog.cold; var mouth: Array = CAVE.centerline(); var way := []
+	for p in [Vector2(-178.6, -131.0), Vector2(-179.6, -133.0), Vector2(-181, -134.6)]: way.append(Vector3(p.x, floor_at(Vector3(p.x, -29.5, p.y)), p.y))
+	for i in [1, 2, 3]: way.append(mouth[i])
+	for i in way.size() - 1: check(absf(way[i].y - way[i + 1].y) < 0.9 or i >= 3, "no ledge on the doorstep (%s, %s)" % [way[i].snappedf(0.01), way[i + 1].snappedf(0.01)])
+	var got: String = await walk(s, way, false); check(got == "", "off the walk and into the cave %s" % got); way.reverse(); got = await walk(s, way, false); check(got == "", "and out again %s" % got)
+	var into := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(-187, -28, -118), Vector3(-189, -27, -140), 1)); check(not into.is_empty() and into.position.z < -127.5, "you can see right into the mouth (%s)" % into.get("position", Vector3.ZERO))
+	check(not space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(-165, -22, -115), Vector3(-167, -24, -150), 1)).is_empty(), "the cliff's solid"); check(not LIQ.under(Vector3(-188.6, LAND.HONEY - 0.2, -130.5)).is_empty(), "the lake goes into it")
+	# nobody about: nothing
+	for p in main.all_pets(): p.global_position = Vector3(randf_range(-3, 3), 1, 6)
+	cold.set_physics_process(true); cold._wait = 0.2
+	for i in 150: await physics_frame
+	check(cold.t < 0.0, "nobody there to see it: no sneeze")
+	var near: Vector3 = TOWN.way("CaveWalk", 1.0)[-9]; s.global_position = near + Vector3.UP * 0.2; s.velocity = Vector3.ZERO; s.forced = {"move": Vector3.ZERO}; var l = main.larry; var far: Vector3 = TOWN.way("SouthWalk", 1.0)[3]
+	if l: l.global_position = far + Vector3.UP * 0.2; l.velocity = Vector3.ZERO
+	for i in 90: await physics_frame
+	check(cold.t >= 0.0, "somebody's there: it breathes in"); var seen := {"lumps": 0, "splash": 0, "runs": false, "knocked": false}; s.event.connect(func(k): if k == "knocked": seen.knocked = true)
+	while cold.t >= 0.0 and cold.t < 4.0: await physics_frame
+	var tug: Vector3 = s.global_position; check(lv.valley.bog.haze.paint.get_shader_parameter("breath") > 0.8, "the haze is drawn back in"); check(cold._lumps.is_empty() and not seen.knocked, "and nothing's gone off yet")
+	while cold.t < 7.0:
+		await physics_frame; seen.lumps = maxi(seen.lumps, cold._lumps.size()); seen.runs = seen.runs or LIQ.one()._runs.has(s)
+	check(seen.lumps >= 12, "honey flies (%d lumps)" % seen.lumps); check(seen.knocked and seen.runs, "whoever's at the mouth goes flying, covered in it (%.1f m from it, %.1f moved)" % [near.distance_to(cold.LIP), s.global_position.distance_to(tug)])
+	check(lv.valley.bog.haze._since < 10.0 and lv.valley.bog.haze.paint.get_shader_parameter("breath") == 0.0, "the haze goes out with it")
+	while cold.t >= 0.0: await physics_frame
+	check(cold._lumps.is_empty(), "it's all come down"); check(cold._wait > 60.0, "and it's some time till the next (%.0f s)" % cold._wait); check(get_nodes_in_group("honey_puddle").size() > 0, "some of it's still lying about (%d)" % get_nodes_in_group("honey_puddle").size()); cold.set_physics_process(false)
+	var was: Array = cold.state(); cold.follow([was[0] + 1, 1.0]); check(cold.t >= 1.0 and cold.count == was[0] + 1, "a guest's cave does what the host's does"); cold.t = -1.0
+
 func swim_up(who, from: Vector3, to: Vector3) -> String:
 	who.global_position = from + Vector3.UP * 0.3; who.velocity = Vector3.ZERO
 	for i in 60 * 14:
@@ -84,12 +114,13 @@ func edge() -> void:
 			for k in 26:
 				var o := 4.0 - k * 0.15; var t := 0.7 * i; var p := Vector2(b.position.x + o, b.position.y + t) if side == 0 else Vector2(b.end.x - o, b.position.y + t) if side == 1 else Vector2(b.position.x + t, b.position.y + o) if side == 2 else Vector2(b.position.x + t, b.end.y - o)
 				var near: float = lv.terrain.ground_y(p.x, p.y)
-				if near > -29.0 or absf(p.x + 181.0) < 6.0 and p.y < -132.0 or p.x < -196.0 and p.y > -56.0: prev = {}; continue      # (up the cliffs nobody walks; the cave has its own floor; the hidden corner's stump_wood_qa's)
+				if near > -29.0 or p.x > -206.0 and p.x < -168.5 and p.y < -131.0 or p.x < -196.0 and p.y > -56.0: prev = {}; continue      # (up the cliffs nobody walks; the cave and the cliff over it are bog_cave.gd's; the hidden corner's stump_wood_qa's)
 				var skip: Array[RID] = []; var hit := {}
 				for tries in 6:                                                    # (through whatever's standing there, down to the ground)
 					var ray := PhysicsRayQueryParameters3D.create(Vector3(p.x, near + 3.0, p.y), Vector3(p.x, near - 4.0, p.y), 1); ray.exclude = skip; hit = space.intersect_ray(ray)
 					if hit.is_empty() or hit.collider.is_in_group("land") or lv.terrain.is_ancestor_of(hit.collider): break
 					skip.append(hit.rid)
+				if not hit.is_empty() and hit.collider.name == &"Rock": prev = {}; continue      # (the cliff over the cave)
 				if hit.is_empty():
 					holes += 1; print("  hole at ", p.snappedf(0.1))
 				elif not prev.is_empty() and prev.collider != hit.collider:

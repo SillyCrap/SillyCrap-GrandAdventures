@@ -18,6 +18,8 @@ const DRY_TRAILS := [
 
 var land: Node3D
 var haze: Node3D                     # world/honey_haze.gd: breath(0..1), sneeze()
+var cave: Node3D                     # world/bog_cave.gd: the mouth of the bee cave
+var cold: Node3D                     # world/bog_sneeze.gd: sneeze_now()
 var made := {}                       # what bog_town.gd built, by name
 
 
@@ -25,14 +27,16 @@ func build(level) -> HoneyBog:
 	name = "HoneyBog"
 	land = LAND.land().build(); land.name = "BogLand"; add_child(land)
 	made = TOWN.build(self, LAND.ground_y)
+	cave = preload("res://scripts/world/bog_cave.gd").build(); add_child(cave)
 	haze = preload("res://scripts/world/honey_haze.gd").build(); add_child(haze)
+	cold = preload("res://scripts/world/bog_sneeze.gd").on(self)
 	preload("res://scripts/bee_route_signs.gd").install(self, level.terrain, Valley.TRAIL, DRY_TRAILS[1])
 	return self
 
 
 ## Is this where the bog grows its own things? (Nothing old gets planted here: no snowy pines in the warm.)
 static func wetland_planting(x: float, z: float) -> bool:
-	return LAND.covers(x, z) or (x > -216.0 and x < -141.0 and z > -146.0 and z < -30.0)
+	return LAND.covers(x, z) or (x > -216.0 and x < -141.0 and z > -146.0 and z < -30.0) or (x > -214.0 and x < -150.0 and z > -178.0 and z < -140.0)
 
 
 ## How much honey haze there is at [at], 0..1: snowflakes melt in it, and it makes you giggle. Thickest where it comes out of the cave.

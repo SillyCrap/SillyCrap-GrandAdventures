@@ -16,8 +16,8 @@ void fragment() {
 		discard;
 	}
 	vec3 painted = texture(coat, UV).rgb * coat_tint.rgb;
-	float crease = exp(-pow((eye.y-sweep-0.055)*12.0,2.0));
-	float terminal = exp(-pow((eye.y+0.42-0.24*eye.x*eye.x)*15.0,2.0)) * smoothstep(.77,1.0,closure);
+	float fold = (eye.y-sweep-0.055)*12.0; float crease = exp(-fold*fold);       // (pow of something below zero isn't a number on some graphics cards)
+	float rim = (eye.y+0.42-0.24*eye.x*eye.x)*15.0; float terminal = exp(-rim*rim) * smoothstep(.77,1.0,closure);
 	vec3 tone = lid_color * (0.88 + 0.14 * clamp(eye.y+0.45,0.0,1.0));
 	tone *= 1.0 - 0.36*max(crease,terminal*.69);
 	ALBEDO = mix(painted, tone, cover);

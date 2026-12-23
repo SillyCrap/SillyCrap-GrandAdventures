@@ -547,7 +547,6 @@ func _forest(terrain, north_ward_clear := true) -> void:
 # ------------------------------------------------------------------ the bee cave
 
 func _mouth(terrain: Terrain) -> void:
-	BeeCaveFacade.add_to(self, terrain, MOUTH)
 	cave_passage = BeeCavePassage.new().build(terrain, CAVE_LAYER)
 	add_child(cave_passage)
 	var points := BeeCavePassage.centerline()
@@ -557,8 +556,6 @@ func _mouth(terrain: Terrain) -> void:
 	add_to_group(CaveShelter.OWNER_GROUP)
 	BeeCaveDaylight.add_to(cave_passage, cave_passage.skylight_ceiling, cave_passage.skylight_surface,
 		cave_passage.skylight_patch, 1 | CAVE_LAYER, BeeCavePassage.SHAFT_R * 0.89, 0.58)
-	var glow := OmniLight3D.new(); glow.light_color = Color(1.0, 0.7, 0.25); glow.light_energy = 2.05; glow.omni_range = 12.0
-	glow.position = MOUTH + Vector3(0, 2.2, 1.0); add_child(glow)
 	# The approach is signed at the timber landing. Keep the skyline clear.
 	# A discovery trigger only; the character walks through the same collision surface.
 	cave_entry = BeeCavePassage.ROUTE[-2]

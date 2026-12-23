@@ -1,5 +1,5 @@
 shader_type spatial;
-// The ground, painted. What's on it comes with each point: COLOR = road, wet, snow, green; UV2 = mud, loose stones; UV = ash, tilled.
+// The ground, painted. What's on it comes with each point: COLOR = road, wet, snow, green; UV2 = mud, loose stones (less than nothing: how much of the sky is hidden from here); UV = ash, tilled.
 // All the colours in here are as you'd pick them in a paint box (sRGB); they're turned at the end if the renderer wants them linear.
 render_mode diffuse_burley;
 uniform sampler2DArray ground : filter_linear_mipmap_anisotropic, repeat_enable;       // colour, and how high: rock cobbles earth stones grass mud snow ash
@@ -49,7 +49,7 @@ void fragment() {
 	highp vec3 px = dFdx(at), py = dFdy(at); float far = max(length(px), length(py)); float mid = 1.0 - smoothstep(0.15, 1.1, far);
 	vec3 n = normalize(lay); vec3 face = normalize(cross(py, px)); face *= sign(dot(face, n)); float steep = 1.0 - n.y;
 	float big = vn(at.xz * 0.035 + at.y * 0.02), some = vn(at.xz * 0.21 + 3.7), small = vn(at.xz * 1.15 - 8.1), tear = vn(at.xz * 0.33 + 11.3) * 0.7 + small * 0.3;
-	float road = COLOR.r, wet = COLOR.g, snow = COLOR.b, green = COLOR.a, mud = more.x, scree = more.y, ash = UV.x, field = UV.y; vec4 t; vec4 way; vec3 tilt = vec3(0.0);
+	float road = COLOR.r, wet = COLOR.g, snow = COLOR.b, green = COLOR.a, mud = more.x, scree = max(more.y, 0.0), ash = UV.x, field = UV.y; vec4 t; vec4 way; vec3 tilt = vec3(0.0);
 
 	// Footprints.
 	float print = 0.0, rim = 0.0; vec2 dip = vec2(0.0);
@@ -98,5 +98,7 @@ void fragment() {
 
 	vec3 nn = normalize(mix(n, face, 0.22 * smoothstep(0.25, 0.5, steep) * (1.0 - white))); nn = normalize(nn + lean * mix(0.35, 1.0, mid) * (1.0 - 0.7 * print) - vec3(dip.x, 0.0, dip.y)); NORMAL = normalize((VIEW_MATRIX * vec4(nn, 0.0)).xyz);
 	col *= mix(1.0, 0.45 + 0.55 * open_, 0.7 * mid); if (inside > 0.5) col *= mix(0.62, 0.9, clamp(n.y, 0.0, 1.0));
+	float hidden = max(-more.y, 0.0); col *= 1.0 - 0.45 * hidden;
 	ALBEDO = OUTPUT_IS_SRGB ? col : pow(max(col, vec3(0.0)), vec3(2.2)); ROUGHNESS = rough; SPECULAR = shiny; METALLIC = 0.0;
+	AO = 1.0 - 0.75 * hidden; AO_LIGHT_AFFECT = 0.2;
 }

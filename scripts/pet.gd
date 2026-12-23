@@ -1931,6 +1931,20 @@ func swatted(dir: Vector3, fast: float) -> void:
 	event.emit("doored")
 
 
+## Something big has blown at them (the cave's sneeze: scripts/world/bog_sneeze.gd): off their feet, or a few steps back.
+func gusted(dir: Vector3, fast: float) -> void:
+	if frozen or fainted or puppet or has_meta("dolphin_ride"):
+		return
+	winding = false; charging = 0.0; butt = 0.0; dir = (dir * Vector3(1, 0, 1)).normalized()
+	if fast > 5.4:
+		knocked(dir * 1.1)
+	elif is_on_floor():
+		shoved_t = 0.15 + 0.08 * fast; velocity = dir * fast * 1.4 + Vector3.UP * minf(0.5 * fast, 2.4)
+		squash = 0.18
+	else:
+		velocity += dir * fast
+
+
 ## While limp, the body (and so the camera) stays with the hips; when getting up it turns the way they lie.
 func _follow_ragdoll() -> void:
 	velocity = Vector3.ZERO

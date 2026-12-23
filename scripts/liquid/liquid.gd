@@ -147,6 +147,10 @@ func _out(p: Node) -> void:
 	if _runs.has(p) and _runs[p][0] > 1.5: var sfx = _sfx(); if sfx: sfx.play_stream(load("res://assets/audio/bog/honey_squelch.ogg"), p.global_position, -9.0, randf_range(1.0, 1.25))
 
 
+## Somebody's got it all over them without having been in it: it runs off them for [secs].
+static func smeared(p: CharacterBody3D, secs := 4.0) -> void: var me = one(); me._runs[p] = [maxf(me._runs.get(p, [0.0])[0], secs), 0.05, me._tall(p)]
+
+
 ## Out of the honey, but the honey isn't off them: it comes off in long drops, fewer and fewer.
 func _run_off(dt: float) -> void:
 	for p in _runs.keys():
@@ -293,6 +297,52 @@ static func ooze(a: Vector3, b: Vector3, far: float, out: Vector3, ground := INF
 		ends_ = ends_.filter(func(e): return e.y > ground + 0.2)
 		if not ends_.is_empty(): node.add_child(drips(ends_, ground, "honey", seed_))
 	one(); return node
+
+
+## Honey that's really running, down a wall or over a ledge: along [points] (any number of them), [wide] metres of it, lying on whatever's behind (away from [out]).
+## The last point is where it goes in: it spreads there.
+static func run(points: Array, wide: float, out: Vector3, seed_ := 1, thick := 0.16) -> Node3D:
+	var c := Curve3D.new(); for i in points.size(): var slope: Vector3 = (points[mini(i + 1, points.size() - 1)] - points[maxi(i - 1, 0)]) / 6.0; c.add_point(points[i], -slope, slope)
+	var long := c.get_baked_length(); var rows := maxi(int(long / 0.13), 8); const COLS := 16; var lump := FastNoiseLite.new(); lump.seed = seed_; lump.frequency = 0.5; var at := PackedVector3Array(); var bodies := PackedFloat32Array(); var sides := PackedVector3Array(); var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for j in rows + 1:
+		var s := long * j / rows; var p := c.sample_baked(s); var way := (c.sample_baked(minf(s + 0.05, long)) - c.sample_baked(maxf(s - 0.05, 0.0))).normalized(); var side := out.cross(way).normalized(); var up := way.cross(side).normalized(); if up.dot(out) < 0.0: up = -up
+		var w := wide * 0.5 * (1.0 + 0.30 * lump.get_noise_1d(s * 1.6)) * pow(clampf(s / (wide * 1.9), 0.0, 1.0), 0.75) * lerpf(1.0, 0.66, smoothstep(0.2, 0.9, s / long)) * (1.0 + 0.9 * pow(maxf(1.0 - (long - s) / (wide * 0.45), 0.0), 2.0)); var fat := thick * lerpf(1.25, 0.85, s / long) * minf(1.0, s / 0.25 + 0.1)
+		for i in COLS + 1:
+			var k := 2.0 * i / COLS - 1.0; var body := fat * pow(maxf(1.0 - k * k, 0.0), 0.42) * (1.0 + 0.55 * lump.get_noise_2d(k * w * 5.0 + 30.0, s * 0.5)); at.append(p + side * w * k * (1.0 + 0.10 * lump.get_noise_1d(s * 4.0 + signf(k) * 40.0)) + up * (body - 0.03)); bodies.append(body); sides.append(side); st.set_uv(Vector2(k * w, s)); st.set_uv2(Vector2(clampf(s / long, 0.0, 1.0), absf(k))); st.set_color(Color(1, 1, 1, body / 0.09))
+			st.set_normal(up); st.set_tangent(Plane(side, 1.0)); st.add_vertex(at[-1])
+	for j in rows: for i in COLS: var k := j * (COLS + 1) + i; for q in [k, k + 1, k + COLS + 1, k + 1, k + COLS + 2, k + COLS + 1]: st.add_index(q)
+	st.generate_normals(); var mesh := st.commit(); var node := Node3D.new(); node.name = "HoneyRun"; var m := MeshInstance3D.new(); m.mesh = mesh; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.visibility_range_end = 120.0; node.add_child(m)
+	m.material_override = running(); var foot: Vector3 = points[-1]; feet(node, [foot + out * wide * 0.35, foot + out * wide * 0.6])
+	return node
+
+
+## What running honey's painted with. [fat]: how many times thicker it is than COLOR.a says (1 there is 9 cm).
+static func running(fat := 1.0) -> ShaderMaterial:
+	var key := "run %.1f" % fat
+	if not _paints.has(key):
+		var p := ShaderMaterial.new(); p.shader = load("res://shaders/honey_ooze.gdshader"); _paints[key] = p
+		var how := {"speed": 7.0, "fold": 2.0, "drawn": 0.45, "broad": 2.4, "dense": 1.7 * fat, "backlit": 0.07}; for k in how: p.set_shader_parameter(k, how[k])
+	return _paints[key]
+
+
+## Where running honey goes in: rings keep coming off it there (only while somebody's near enough to see).
+static func feet(node: Node3D, at: Array) -> void:
+	one(); var ear := Timer.new(); ear.wait_time = 0.55 / at.size(); ear.autostart = true; node.add_child(ear)
+	ear.timeout.connect(func():
+		var cam := node.get_viewport().get_camera_3d(); var here: Vector3 = node.to_global(at[randi() % at.size()])
+		if cam and cam.global_position.distance_to(here) < 45.0: ring(here + Vector3(randf_range(-0.5, 0.5), 0, randf_range(-0.5, 0.5)), randf_range(0.05, 0.09)))
+
+
+## An icicle of it, hanging: [long] metres down from [at], [fat] at the top, with a bead at the end that's about to go. It never quite does; put drips() under it for that.
+static func hang(at: Vector3, long: float, fat: float, seed_ := 1) -> MeshInstance3D:
+	var lump := FastNoiseLite.new(); lump.seed = seed_; lump.frequency = 0.9; var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); const SIDES := 10; var rows := maxi(int(long / 0.09), 10); var bead := fat * 0.42
+	for j in rows + 1:
+		var t := float(j) / rows; var y := t * long; var thin := fat * (0.16 + 0.84 * pow(1.0 - t, 2.2)) * (1.0 + 0.35 * lump.get_noise_1d(y * 2.2)); var below := (long - y) / bead
+		if below < 2.6: thin = maxf(thin * minf(below, 1.0), bead * sqrt(maxf(1.0 - pow(clampf((below - 0.9) / (0.9 if below < 0.9 else 1.7), -1.0, 1.0), 2.0), 0.0)))
+		var mid := Vector3(lump.get_noise_1d(y * 0.9 + 50.0), 0, lump.get_noise_1d(y * 0.9 + 90.0)) * 0.12 * t + Vector3.DOWN * y
+		for i in SIDES + 1: var a := TAU * i / SIDES; var way := Vector3(cos(a), 0, sin(a)); st.set_normal(way); st.set_tangent(Plane(Vector3(-sin(a), 0, cos(a)), 1.0)); st.set_uv(Vector2(a * fat, y)); st.set_uv2(Vector2(t * 0.8, 0.0)); st.set_color(Color(1, 1, 1, thin / 0.09)); st.add_vertex(mid + way * thin)
+	for j in rows: for i in SIDES: var k := j * (SIDES + 1) + i; for q in [k, k + 1, k + SIDES + 1, k + 1, k + SIDES + 2, k + SIDES + 1]: st.add_index(q)
+	st.generate_normals(); var m := MeshInstance3D.new(); m.name = "HoneyIcicle"; m.mesh = st.commit(); m.material_override = running(); m.position = at; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.visibility_range_end = 70.0; one(); return m
 
 
 ## A lump of it: it wobbles and sags. [size] is its radius.

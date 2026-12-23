@@ -24,10 +24,6 @@ func campaign() -> void:
 	for i in 4:
 		await physics_frame
 	var sections := {
-		"AmberBasin1": "Honey Bog basin",
-		"ThinAmberSeep": "Honey Bog feeder",
-		"HoneyRiverFromCave": "Cave to bog outflow",
-		"Honey in the Fractures": "Cave exterior",
 		"CaveSideHoney_0": "Cave pool",
 		"WaxEdgeDrops_0": "Cave droplets",
 		"AmberSplit": "Honeyvein channel",
@@ -107,30 +103,6 @@ func captures(out: String) -> void:
 	mine.queue_free()
 	await process_frame
 
-	# Actual bog basin builder, with a deliberately plain lighting stage.
-	var bog = load("res://scripts/honey_bog.gd").new()
-	root.add_child(bog)
-	bog.y=bog.SURFACE-.051
-	var shore := PackedFloat32Array()
-	for i in bog.SHORE_SAMPLES:
-		var t := TAU*float(i)/float(bog.SHORE_SAMPLES)
-		shore.append(4.0+.28*sin(t*3.0)+.16*cos(t*5.0))
-	bog._amber_basin(Vector3(0,0,4),0,load("res://scripts/bog_atmosphere.gd").pool_material(),shore)
-	var basin := bog.get_node("AmberBasin1") as MeshInstance3D
-	var ground := MeshInstance3D.new()
-	var plane := PlaneMesh.new()
-	plane.size=Vector2(18,18)
-	ground.mesh=plane
-	ground.position=Vector3(0,-.22,0)
-	ground.material_override=load("res://scripts/mats.gd").stone()
-	root.add_child(ground)
-	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees=Vector3(-35,-31,0)
-	sun.light_color=Color("#fff1d3")
-	sun.light_energy=.92
-	root.add_child(sun)
-	camera.look_at_from_position(Vector3(-5.5,3.2,5.8),Vector3(.0,.03,.0))
-	await check_motion(out,"Honey Bog - Basin Material.jpg",basin)
 
 func check_motion(out: String, file: String, target: MeshInstance3D) -> void:
 	assert(target!=null)

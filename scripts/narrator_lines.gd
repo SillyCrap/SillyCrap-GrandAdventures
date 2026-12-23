@@ -57,6 +57,7 @@ const LINES := {
 	"blob3": ["Player three, in their wisdom, has parked a menu right over player five. Player five has filed a complaint.", "", "Excuse me. EXCUSE me."],
 	"blob4": ["Player four's menu has swallowed player five whole. Player five sends their regards. From underneath.", "", "...is it over yet?"],
 	"honey_bog": ["The honey bog. Warm, golden, sticky, and absolutely full of frogs. Nobody knew why. The frogs weren't telling.", "Larry", "My hooves are stuck. Again."],
+	"cave_sneeze": ["The cave has a cold. It has had it for four hundred years. So far, nobody has been brave enough to hold the tissue.", "Larry", "It's in my hair. It's in my HAIR."],
 	"lantern_pass": ["Lantern Pass, where every lantern is a wish. And every wish, it turned out, was for more lanterns.", "Stiffles", "Can I make a wish?"],
 	"monastery": ["Frostbite Monastery. The monks had taken a vow of silence. The bell, unfortunately, had not.", "Larry", "Don't ring it. Don't you dare."],
 	"goat_shrine": ["At the top of the pillar, the goats had built a shrine. To Stiffles. Nobody, least of all Stiffles, could explain why.", "Stiffles", "Finally. Recognition."],

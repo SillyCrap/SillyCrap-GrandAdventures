@@ -1287,6 +1287,7 @@ func _environment() -> void:
 	sun.light_energy = 1.10
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 80.0
+	sun.directional_shadow_pancake_size = 150.0                     # (a whole mountainside shades what's below it; with less, only half of it counts close by, and there's a line across the ground)
 	add_child(sun)
 
 

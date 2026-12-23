@@ -32,6 +32,11 @@ whoever climbs out has it running off them for a few seconds. The shapes are wor
 each and nothing at all while there isn't one. Put loose things (a `RigidBody3D`) in the group `falls_in`, with the meta `size`, and they go in with a splash and
 get stuck; `Bits` do so by themselves. Something that bursts in mid-air: `Liquid.splash(where, 1.0, "honey", true)`.
 
+**Honey that's running.** `Liquid.run(points, wide, out)` lays a stream of it down a wall along any points you give, `Liquid.hang(at, long, fat)` is an icicle of it with a bead on the end,
+`Liquid.pour(from, to, fat)` a rope of it that folds up where it lands. A mesh of your own (UV: metres across and down; COLOR.a: how thick) looks the same with `Liquid.running(fat)`, and
+`Liquid.feet(node, places)` has rings coming off it where it goes in. The comb it runs out of is `shaders/honeycomb.gdshader`: UV in metres, and every cell has an inside.
+`Liquid.smeared(pet, secs)` covers somebody in it without their having been in.
+
 **Honey or water that's made some other way** (a river, the bog):
 
 - `Liquid.sea(node, func(at): return ["honey", how_high_its_top_is] if it_is_there else [])` makes it notice people.

@@ -31,7 +31,7 @@ vec4 air(highp vec3 p, vec3 dir, float deep, float px) {
 // albedo: what gets lit; light: what's seen through it; mirror: for RADIANCE.
 void honey(highp vec3 from, inout vec3 n, vec3 look, highp vec2 uv, float thick, bool lies, float rise, highp mat4 proj, highp mat4 inv, highp mat4 world, out vec3 albedo, out vec3 light, out vec4 mirror) {
 	n = facing(n, look, 0.22); highp vec3 there; vec4 behind = through(from, n, uv, lies ? 0.45 : 0.55, lies ? 1.5 : 3.0, inv, there); float came = lies ? min(behind.a, 1.2) + thick : thick; came = max(came, 0.004);
-	vec3 left = exp(-HONEY_EATS * came); float own = 1.0 - exp(-came * 9.0); if (!lies) left *= vec3(1.0, 0.82, 0.6); float edge = 0.6 * exp(-pow((came - 0.045) / 0.035, 2.0));                      // (light gathers where it's thin, at the edge)
+	vec3 left = exp(-HONEY_EATS * came); float own = 1.0 - exp(-came * 9.0); if (!lies) left *= vec3(1.0, 0.82, 0.6); float off = (came - 0.045) / 0.035, edge = 0.6 * exp(-off * off);                      // (light gathers where it's thin, at the edge)
 	float graze = 0.04 + 0.96 * pow(1.0 - clamp(dot(n, look), 0.12, 1.0), 5.0); vec3 seen = behind.rgb * left * (1.0 + 0.7 * edge) * (1.0 - graze) * (1.0 - 0.25 * own);
 	vec3 lit = HONEY_OWN * mix(vec3(1.25, 1.35, 1.2), vec3(0.30, 0.20, 0.08), smoothstep(0.04, 0.45, came)) * own * 0.62 ; seen += lit * 0.05;
 	// the air in it; [rise]: how far it's come up by now (or down, if the honey's running)
