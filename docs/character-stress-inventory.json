@@ -1,5 +1,5 @@
 {
-  "snapshot": "7747c586944822ba55504b65f76429d0c8b789ce",
+  "snapshot": "ed4083549c58f13ae81906c323cabe00515f0aa6",
   "candidate_changes": {
     "assets/models/folk/ram.glb": "47159a19650cc963455e954a9df3c7226a11f925",
     "assets/models/folk/ralph.glb": "9a41d55eb76d0580077f69d1ef5d8f096fae80e7",
@@ -18,7 +18,7 @@
     "assets/models/folk/cat_honey.glb": "0fa0d9ddc52fb5082aa28d075e292c0e162ff883",
     "assets/models/folk/badger.glb": "a2926aa7b3fb0a6334e151576b686fbd7d3f8d44",
     "assets/models/folk/queenbee.glb": "99f7db27dc9501689c5ee243a2dd7b241e4882b3",
-    "assets/models/folk/jui_herder.glb": "1fe3f6abef5cbf7aa0d9365afc0b997f765442c0",
+    "assets/models/folk/jui_herder.glb": "93b6033f6e86c13c7df0ddc98879f2c7a2380cae",
     "assets/models/folk/gomez.glb": "078df06011b56dbcce0129ce4eaa53e37e9df506",
     "assets/models/folk/bear.glb": "527fafa012b8f15049703521692609c2449e4c03"
   },
@@ -5559,13 +5559,13 @@
       }
     },
     "assets/models/folk/jui_herder.glb": {
-      "sha": "1fe3f6abef5cbf7aa0d9365afc0b997f765442c0",
+      "sha": "93b6033f6e86c13c7df0ddc98879f2c7a2380cae",
       "status": "screened",
       "weighted_source_span_m": 1,
       "min_edge_m": 0.008,
-      "indexed_edges": 28226,
-      "joint_probes": 156,
-      "summed_high_edges": 79,
+      "indexed_edges": 28301,
+      "joint_probes": 162,
+      "summed_high_edges": 75,
       "max_ratio": 2.0350093841552734,
       "worst_by_count": [
         {
@@ -5593,12 +5593,6 @@
           "worst_pose": "X:+25"
         },
         {
-          "joint": "0:pipe_grip.R",
-          "peak_ratio": 1.6493102312088013,
-          "summed_high_edges": 4,
-          "worst_pose": "Z:-25"
-        },
-        {
           "joint": "0:tail.tip",
           "peak_ratio": 1.6167453527450562,
           "summed_high_edges": 2,
@@ -5615,6 +5609,12 @@
           "peak_ratio": 1.559027075767517,
           "summed_high_edges": 0,
           "worst_pose": "Y:-25"
+        },
+        {
+          "joint": "0:thigh.R",
+          "peak_ratio": 1.542253851890564,
+          "summed_high_edges": 0,
+          "worst_pose": "Z:-25"
         }
       ],
       "all_joints": {
@@ -5724,9 +5724,9 @@
           "worst_pose": "X:-25"
         },
         "0:pipe_grip.R": {
-          "summed_high_edges": 4,
-          "peak_ratio": 1.64931,
-          "worst_pose": "Z:-25"
+          "summed_high_edges": 0,
+          "peak_ratio": 1.375227,
+          "worst_pose": "Z:+25"
         },
         "0:toe_pad.L": {
           "summed_high_edges": 0,
@@ -5747,6 +5747,11 @@
           "summed_high_edges": 2,
           "peak_ratio": 1.616745,
           "worst_pose": "X:-25"
+        },
+        "0:pipe.prop": {
+          "summed_high_edges": 0,
+          "peak_ratio": 1,
+          "worst_pose": "X:+25"
         }
       }
     },

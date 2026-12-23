@@ -1,5 +1,5 @@
 {
-  "parent_snapshot": "7747c586944822ba55504b65f76429d0c8b789ce",
+  "parent_snapshot": "ed4083549c58f13ae81906c323cabe00515f0aa6",
   "definition": "Welded topology per primitive; largest 16 shells by face count with bounds and weight shares. Skin names, mesh and material names only. Not a semantic accessory classifier or mirror approval; inspect all corresponding surfaces and visual/role reference before separating. No source edits.",
   "results": {
     "assets/models/stiffles.glb": {
@@ -4673,8 +4673,8 @@
       ]
     },
     "assets/models/folk/jui_herder.glb": {
-      "sha": "1fe3f6abef5cbf7aa0d9365afc0b997f765442c0",
-      "mesh_node_count": 1,
+      "sha": "93b6033f6e86c13c7df0ddc98879f2c7a2380cae",
+      "mesh_node_count": 2,
       "parts": [
         {
           "node": "Meshy_AI_Jui_Jui_20261216_texture",
@@ -4685,17 +4685,17 @@
               "index": 0,
               "material": "Material",
               "morph_targets": 0,
-              "triangles": 11969,
+              "triangles": 11888,
               "source_rows": 22499,
-              "used_rows": 22492,
+              "used_rows": 22341,
               "weld_grid": 0.000001,
               "shell_count": 1,
               "largest_shells": [
                 {
                   "component_id": 0,
-                  "triangles": 11969,
-                  "used_rows": 22492,
-                  "welded_vertices": 5587,
+                  "triangles": 11888,
+                  "used_rows": 22341,
+                  "welded_vertices": 5555,
                   "bounds_min": [
                     -0.42173999547958374,
                     0,
@@ -4709,19 +4709,19 @@
                   "weight_leads": [
                     {
                       "joint": "head",
-                      "share": 0.4376
+                      "share": 0.4395
                     },
                     {
                       "joint": "upperarm.R",
-                      "share": 0.0747
+                      "share": 0.0749
                     },
                     {
                       "joint": "thigh.L",
-                      "share": 0.0572
+                      "share": 0.0576
                     },
                     {
                       "joint": "upperarm.L",
-                      "share": 0.0519
+                      "share": 0.0523
                     }
                   ]
                 }
@@ -4764,6 +4764,127 @@
                     {
                       "joint": "upperarm.R",
                       "share": 0.0117
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "index": 2,
+              "material": "Material",
+              "morph_targets": 0,
+              "triangles": 13,
+              "source_rows": 39,
+              "used_rows": 39,
+              "weld_grid": 2.118849903345108e-7,
+              "shell_count": 2,
+              "largest_shells": [
+                {
+                  "component_id": 1,
+                  "triangles": 8,
+                  "used_rows": 24,
+                  "welded_vertices": 9,
+                  "bounds_min": [
+                    0.2592700123786926,
+                    0.4995400011539459,
+                    0.14555999636650085
+                  ],
+                  "bounds_max": [
+                    0.3417699933052063,
+                    0.5490700006484985,
+                    0.20927999913692474
+                  ],
+                  "weight_leads": [
+                    {
+                      "joint": "pipe_grip.R",
+                      "share": 0.6685
+                    },
+                    {
+                      "joint": "forearm.R",
+                      "share": 0.2357
+                    },
+                    {
+                      "joint": "head",
+                      "share": 0.0736
+                    },
+                    {
+                      "joint": "upperarm.R",
+                      "share": 0.0222
+                    }
+                  ]
+                },
+                {
+                  "component_id": 0,
+                  "triangles": 5,
+                  "used_rows": 15,
+                  "welded_vertices": 6,
+                  "bounds_min": [
+                    0.12987999618053436,
+                    0.6105899810791016,
+                    0.16006000339984894
+                  ],
+                  "bounds_max": [
+                    0.14778999984264374,
+                    0.6256099939346313,
+                    0.17564000189304352
+                  ],
+                  "weight_leads": [
+                    {
+                      "joint": "head",
+                      "share": 0.5811
+                    },
+                    {
+                      "joint": "upperarm.R",
+                      "share": 0.1557
+                    },
+                    {
+                      "joint": "forearm.R",
+                      "share": 0.1461
+                    },
+                    {
+                      "joint": "chest",
+                      "share": 0.1171
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "node": "JaWu_Pipe",
+          "mesh": "JaWu_Pipe",
+          "skin": 0,
+          "primitives": [
+            {
+              "index": 0,
+              "material": "Material",
+              "morph_targets": 0,
+              "triangles": 80,
+              "source_rows": 240,
+              "used_rows": 240,
+              "weld_grid": 2.707645893096924e-7,
+              "shell_count": 1,
+              "largest_shells": [
+                {
+                  "component_id": 0,
+                  "triangles": 80,
+                  "used_rows": 240,
+                  "welded_vertices": 40,
+                  "bounds_min": [
+                    0.12987999618053436,
+                    0.5079699754714966,
+                    0.14559000730514526
+                  ],
+                  "bounds_max": [
+                    0.4006499946117401,
+                    0.6256099939346313,
+                    0.214369997382164
+                  ],
+                  "weight_leads": [
+                    {
+                      "joint": "pipe.prop",
+                      "share": 1
                     }
                   ]
                 }

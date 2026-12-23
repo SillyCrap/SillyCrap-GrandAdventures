@@ -171,6 +171,8 @@ func setup(def: Dictionary, folk_) -> Npc:
 		_queen_body_motion = preload("res://scripts/queen_body_motion.gd").new().setup(_find_skeleton(model))
 	var model_key := path.get_file().get_basename()
 	face_pose = preload("res://scripts/face_pose.gd").on_model(model, float(String(char_name).hash() % 157) * 0.04, model_key, self)
+	if model_key == "jui_herder":
+		preload("res://scripts/visual/jawu_pipe_contact.gd").attach(model, anim)
 	has_walk_style = TOWN_WALK.STYLES.has(model_key)
 	if has_walk_style:
 		walk_style = TOWN_WALK.STYLES[model_key]
