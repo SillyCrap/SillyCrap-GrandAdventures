@@ -4120,66 +4120,7 @@
       ]
     },
     "assets/models/folk/walter.glb": {
-      "sha": "7746660a892e1e86f5c39560183cff8d8f0d21d2",
-      "mesh_node_count": 1,
-      "parts": [
-        {
-          "node": "Meshy_AI_Penguin_Pilot_20261216_texture",
-          "mesh": "Meshy_AI_Penguin_Pilot_20261216_texture",
-          "skin": 0,
-          "primitives": [
-            {
-              "index": 0,
-              "material": "Material",
-              "morph_targets": 0,
-              "triangles": 18237,
-              "source_rows": 17241,
-              "used_rows": 17241,
-              "weld_grid": 0.000001,
-              "shell_count": 1,
-              "largest_shells": [
-                {
-                  "component_id": 0,
-                  "triangles": 18237,
-                  "used_rows": 17241,
-                  "welded_vertices": 9095,
-                  "bounds_min": [
-                    -0.4724000096321106,
-                    0,
-                    -0.384770005941391
-                  ],
-                  "bounds_max": [
-                    0.4724000096321106,
-                    1,
-                    0.384770005941391
-                  ],
-                  "weight_leads": [
-                    {
-                      "joint": "head",
-                      "share": 0.4
-                    },
-                    {
-                      "joint": "tail",
-                      "share": 0.1499
-                    },
-                    {
-                      "joint": "upperarm.L",
-                      "share": 0.0617
-                    },
-                    {
-                      "joint": "chest",
-                      "share": 0.059
-                    }
-                  ]
-                }
-              ]
-            }
-          ]
-        }
-      ]
-    },
-    "assets/models/folk/walter_playable.glb": {
-      "sha": "d3be006865d8023e72d144a4b00f09d2d9d34559",
+      "sha": "3a41cee16825f032544cc3e8fd0508c5a8c2a49c",
       "mesh_node_count": 1,
       "parts": [
         {
@@ -4219,11 +4160,70 @@
                     },
                     {
                       "joint": "tail",
-                      "share": 0.1412
+                      "share": 0.1499
                     },
                     {
                       "joint": "upperarm.L",
                       "share": 0.0616
+                    },
+                    {
+                      "joint": "chest",
+                      "share": 0.059
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "assets/models/folk/walter_playable.glb": {
+      "sha": "702a105a0ff2c1f411e3eb9b67b7d94618c34ed2",
+      "mesh_node_count": 1,
+      "parts": [
+        {
+          "node": "Meshy_AI_Penguin_Pilot_20261216_texture",
+          "mesh": "Meshy_AI_Penguin_Pilot_20261216_texture",
+          "skin": 0,
+          "primitives": [
+            {
+              "index": 0,
+              "material": "Material",
+              "morph_targets": 0,
+              "triangles": 18237,
+              "source_rows": 17241,
+              "used_rows": 17241,
+              "weld_grid": 0.000001,
+              "shell_count": 1,
+              "largest_shells": [
+                {
+                  "component_id": 0,
+                  "triangles": 18237,
+                  "used_rows": 17241,
+                  "welded_vertices": 9095,
+                  "bounds_min": [
+                    -0.4724000096321106,
+                    0,
+                    -0.384770005941391
+                  ],
+                  "bounds_max": [
+                    0.4724000096321106,
+                    1,
+                    0.384770005941391
+                  ],
+                  "weight_leads": [
+                    {
+                      "joint": "head",
+                      "share": 0.4002
+                    },
+                    {
+                      "joint": "tail",
+                      "share": 0.1412
+                    },
+                    {
+                      "joint": "upperarm.L",
+                      "share": 0.0615
                     },
                     {
                       "joint": "chest",
