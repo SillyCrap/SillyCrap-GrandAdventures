@@ -1,6 +1,6 @@
 {
   "main_snapshot": "34acec7d947a16f52b186ceb69181555784193cc",
-  "mode": "Godot 4.8 headless GLTFDocument.append_from_file directly from raw source; no compiled resource caches used; original model count 32 dynamic, 1 intentionally static guru. Not an actual map/device/animation performance test. Current Granny entry independently re-run after cloud reset; other 32 model hashes and prior original metrics unchanged, prior full roster regressions recorded on pre-spectacles sources. No new full roster role run claimed. Ralph tongue and Carl ear tag independently re-run in exact isolated source scopes; other poses and full prior roster role regressions remain historical. Ralph spectacles additionally scoped on the existing tongue rig; prior full live role runs remain historical. Carl mouth bouquet independently re-run; actual FacePose and CarlJump native scoped source/animation verified; live Pet and full Main not re-run. Both full-size Walter goggles weight corrections independently rerun in native raw scope, original form count and all aggregate totals unchanged; earlier complete Pet/NPC role checks remain historical. Carl bell/clapper independently re-run; actual scoped FacePose and CarlJump and persisted gait parity, no fresh live Pet/NPC or Main route run. Mini Walter source correction independently re-run; actual distant flock and rescue scoped tests separate, original historical full role checks unchanged. Alf lens localized albedo-only repair; source skin and geometry buffers exact, native both original and guitar-free model verified including desktop/mobile editor imports. Casey playable neck-cap source independently re-run; nine original authored clips and isolated signed neck/control movements verified in a raw fixture, not new live world/device tests. Carl collar/neck weight-only repair independently re-imported; actual native FacePose/CarlJump and original source plus installed saved gaits verified in scope; no fresh full world or roster role run. Casey hat/ear UV-only correction independently re-run: source raw totals exactly unchanged; all actual authored clip samples and local signed pose comparisons retain exact geometry; no fresh live role or device test. Carl's authentic bird extraction independently re-imported; native scoped source, FacePose/CarlJump and saved gait parity checked; no fresh full roster or world. Chef Whiskers actual playable source pupil UV repair independently re-run: all 29 controls and native 40 authored samples plus 36 signed local poses retain exact geometry. Material boundary adds 17 weighted/textured rows; no new whole-world role/device claims.",
+  "mode": "Godot 4.8 headless GLTFDocument.append_from_file directly from raw source; no compiled resource caches used; original model count 32 dynamic, 1 intentionally static guru. Not an actual map/device/animation performance test. Current Granny entry independently re-run after cloud reset; other 32 model hashes and prior original metrics unchanged, prior full roster regressions recorded on pre-spectacles sources. No new full roster role run claimed. Ralph tongue and Carl ear tag independently re-run in exact isolated source scopes; other poses and full prior roster role regressions remain historical. Ralph spectacles additionally scoped on the existing tongue rig; prior full live role runs remain historical. Carl mouth bouquet independently re-run; actual FacePose and CarlJump native scoped source/animation verified; live Pet and full Main not re-run. Both full-size Walter goggles weight corrections independently rerun in native raw scope, original form count and all aggregate totals unchanged; earlier complete Pet/NPC role checks remain historical. Carl bell/clapper independently re-run; actual scoped FacePose and CarlJump and persisted gait parity, no fresh live Pet/NPC or Main route run. Mini Walter source correction independently re-run; actual distant flock and rescue scoped tests separate, original historical full role checks unchanged. Alf lens localized albedo-only repair; source skin and geometry buffers exact, native both original and guitar-free model verified including desktop/mobile editor imports. Casey playable neck-cap source independently re-run; nine original authored clips and isolated signed neck/control movements verified in a raw fixture, not new live world/device tests. Carl collar/neck weight-only repair independently re-imported; actual native FacePose/CarlJump and original source plus installed saved gaits verified in scope; no fresh full world or roster role run. Casey hat/ear UV-only correction independently re-run: source raw totals exactly unchanged; all actual authored clip samples and local signed pose comparisons retain exact geometry; no fresh live role or device test. Carl's authentic bird extraction independently re-imported; native scoped source, FacePose/CarlJump and saved gait parity checked; no fresh full roster or world. Chef Whiskers actual playable source pupil UV repair independently re-run: all 29 controls and native 40 authored samples plus 36 signed local poses retain exact geometry. Material boundary adds 17 weighted/textured rows; no new whole-world role/device claims. Carl authentic right eye source UV repair independently raw re-imported, actual native FacePose/CarlJump and original authored motion parity; actual production-config editor import resolves all three extracted map assets. Prior full world/role tests not re-run.",
   "results": {
     "assets/models/stiffles.glb": {
       "sha": "bf73762b6950a4863146f9e97e2b4ec930885220",
@@ -30,11 +30,11 @@
       "max_weight_error": 0.00004580616951
     },
     "assets/models/folk/carl.glb": {
-      "sha": "81dd8e347713410aa0e0960d551d294874039878",
+      "sha": "2204430a777c27e9e2aca271c6096b30a6ab976a",
       "expected": 31,
       "bones": 31,
-      "weighted_vertices": 10808,
-      "textured_vertices": 10808,
+      "weighted_vertices": 10821,
+      "textured_vertices": 10821,
       "weighted_controls": 30,
       "max_weight_error": 0.0000763121061
     },
@@ -303,7 +303,7 @@
   "candidate_changes": {
     "assets/models/folk/ram.glb": "197f62d77fdd4b29ac93f59a6d731fec4e88a65f",
     "assets/models/folk/ralph.glb": "9a41d55eb76d0580077f69d1ef5d8f096fae80e7",
-    "assets/models/folk/carl.glb": "81dd8e347713410aa0e0960d551d294874039878",
+    "assets/models/folk/carl.glb": "2204430a777c27e9e2aca271c6096b30a6ab976a",
     "assets/models/folk/walter.glb": "3a41cee16825f032544cc3e8fd0508c5a8c2a49c",
     "assets/models/folk/walter_playable.glb": "702a105a0ff2c1f411e3eb9b67b7d94618c34ed2",
     "assets/models/folk/walter_mini_rigged.glb": "c76094c74dbaccd269635da52616fe1cb222ce15",
@@ -314,7 +314,7 @@
     "models": 33,
     "joint_references": 897,
     "weighted_controls": 876,
-    "weighted_vertices": 768178,
+    "weighted_vertices": 768191,
     "max_weight_error": 0.00010683084838
   },
   "scoped_playable_role_regression": {
@@ -325,7 +325,7 @@
     "source_input": "Direct GLTFDocument raw exact source; real native Pet actors with temporary flat floor, two independent instances per character. Twelve starter and conditional Super Slug. The test temporarily enables the conditional roster in-process, not actual ring unlock. Actual device/map/selector/old save are separate.",
     "alf_noguitar_blob": "73d723a63c7dea962ff909459c3abfa184576e13",
     "carl_runtime_control_count": 26,
-    "notes": "Current source 18 Carl bones including independent champion ribbon, plus eight real dynamically added carpus/hock and fetlock controls. Native flat-floor walk, run, turn, idle, double jump, landing, independent controller seat; Slug actual 8-weight source, flight, land, sip and hand attachments. Earlier 116/116 predates Granny spectacles; her fresh 23/23 scoped native source+authored-clip checks are tracked separately. Carl tag candidate is expected to have 27 runtime controls (19+8), not yet re-run through actual Pet after cloud recycle; earlier 26 was the actual tested ribbon-era count. Ralph source tongue 23/23 is also scoped, not a new live-role run. Current expected 29 source+runtime Carl controls; scoped CarlJump transforms 39 poses match exactly, not live Pet. Current expected Carl runtime count 34 (26 source + eight runtime); 39 exact scoped CarlJump poses, not live Pet. Current Carl collar repair retained 34 runtime controls, all 31 unaffected prior controls and 39 scoped CarlJump poses, 0m attachment gap; full live Pet not re-run. Current source 31 + eight existing runtime =39 Carl controls. Scoped prior 34 runtime transforms unchanged in 39 actual CarlJump poses; full live Pet not re-run."
+    "notes": "Current source 18 Carl bones including independent champion ribbon, plus eight real dynamically added carpus/hock and fetlock controls. Native flat-floor walk, run, turn, idle, double jump, landing, independent controller seat; Slug actual 8-weight source, flight, land, sip and hand attachments. Earlier 116/116 predates Granny spectacles; her fresh 23/23 scoped native source+authored-clip checks are tracked separately. Carl tag candidate is expected to have 27 runtime controls (19+8), not yet re-run through actual Pet after cloud recycle; earlier 26 was the actual tested ribbon-era count. Ralph source tongue 23/23 is also scoped, not a new live-role run. Current expected 29 source+runtime Carl controls; scoped CarlJump transforms 39 poses match exactly, not live Pet. Current expected Carl runtime count 34 (26 source + eight runtime); 39 exact scoped CarlJump poses, not live Pet. Current Carl collar repair retained 34 runtime controls, all 31 unaffected prior controls and 39 scoped CarlJump poses, 0m attachment gap; full live Pet not re-run. Current source 31 + eight existing runtime =39 Carl controls. Scoped prior 34 runtime transforms unchanged in 39 actual CarlJump poses; full live Pet not re-run. Latest eye repair retains all 39 runtime joint transforms in scoped native validation; not a full current live Pet test."
   },
   "scoped_npc_role_regression": {
     "test": "tests/npc_roster_raw_role_qa.gd",
@@ -336,7 +336,7 @@
     "checks_passed": 234,
     "checks_total": 234,
     "forms": 22,
-    "notes": " Latest Granny, Ralph and Carl source changes postdate the earlier full roster NPC role run. Scoped original FacePose mouth/chewing parity validated, not a full NPC role run. Bell and clapper independently verified native source and actual FacePose, not a full NPC role run. Current scoped actual FacePose and source/independent bell attachment validated; full NPC driver not re-run. Current actual FacePose and bird authored source/saved gait playback verified separately, not a new full NPC driver run."
+    "notes": " Latest Granny, Ralph and Carl source changes postdate the earlier full roster NPC role run. Scoped original FacePose mouth/chewing parity validated, not a full NPC role run. Bell and clapper independently verified native source and actual FacePose, not a full NPC role run. Current scoped actual FacePose and source/independent bell attachment validated; full NPC driver not re-run. Current actual FacePose and bird authored source/saved gait playback verified separately, not a new full NPC driver run. Latest eye material/FacePose checked native assets and original clips; full current live NPC not re-run."
   },
   "source_stress_screen": {
     "test": "tools/rig/character_stress_inventory.py",

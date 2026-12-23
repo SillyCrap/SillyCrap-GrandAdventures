@@ -86,3 +86,5 @@ All 32 known live authored source forms now have meaningful native-tested first 
 - [Carl collar ownership repair](roster-rig-readiness.md#carl--anatomical-collar-ownership-repair): bell direct leg drag 72.67mm→0, 718 bounded body rows and three existing pivots anatomically corrected, 40/40 native visual; original accessory and gait keys retained, signed native severe 3→2, source unchanged. No world/device/release claim.
 
 - [Carl authentic bluebird](roster-rig-readiness.md#carl--authentic-bluebird-and-fixed-nest-articulation): 358 source faces, 46 fixed genuine nest contacts, 31/39 controls, native 39/39 and gait 7/7; unchanged older source poses/FacePose/CarlJump, new controls zero severe. Original nest/scalp and wing not arbitrarily cut. No full-world/device/release claim.
+
+- [Carl authentic right pupil](roster-rig-readiness.md#carl--authentic-right-pupil-uv-repair): 26 original UV faces only, geometry and welded contour exact, native 31/31 plus actual editor import texture paths; all older controls and source stress unchanged. Original dedicated blink still open. No full-world/device/release claim.

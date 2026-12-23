@@ -1263,7 +1263,7 @@
       ]
     },
     "assets/models/folk/carl.glb": {
-      "sha": "81dd8e347713410aa0e0960d551d294874039878",
+      "sha": "2204430a777c27e9e2aca271c6096b30a6ab976a",
       "mesh_node_count": 7,
       "parts": [
         {
@@ -1275,17 +1275,17 @@
               "index": 0,
               "material": "Material",
               "morph_targets": 0,
-              "triangles": 5047,
-              "source_rows": 6514,
-              "used_rows": 6514,
+              "triangles": 5021,
+              "source_rows": 6499,
+              "used_rows": 6499,
               "weld_grid": 0.000001331118106842041,
               "shell_count": 1,
               "largest_shells": [
                 {
                   "component_id": 0,
-                  "triangles": 5047,
-                  "used_rows": 6514,
-                  "welded_vertices": 2537,
+                  "triangles": 5021,
+                  "used_rows": 6499,
+                  "welded_vertices": 2530,
                   "bounds_min": [
                     -0.306769996881485,
                     0,
@@ -1299,19 +1299,61 @@
                   "weight_leads": [
                     {
                       "joint": "head",
-                      "share": 0.3236
+                      "share": 0.323
                     },
                     {
                       "joint": "neck",
-                      "share": 0.2926
+                      "share": 0.2923
                     },
                     {
                       "joint": "chest",
-                      "share": 0.0952
+                      "share": 0.0954
                     },
                     {
                       "joint": "carl_tail_tip",
-                      "share": 0.0514
+                      "share": 0.0515
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "index": 1,
+              "material": "Carl_RightEye_AuthenticSourceRepair",
+              "morph_targets": 0,
+              "triangles": 26,
+              "source_rows": 28,
+              "used_rows": 28,
+              "weld_grid": 1e-7,
+              "shell_count": 1,
+              "largest_shells": [
+                {
+                  "component_id": 0,
+                  "triangles": 26,
+                  "used_rows": 28,
+                  "welded_vertices": 21,
+                  "bounds_min": [
+                    0.09030000120401382,
+                    0.7435600161552429,
+                    0.4727199971675873
+                  ],
+                  "bounds_max": [
+                    0.15330000221729279,
+                    0.8104699850082397,
+                    0.5290300250053406
+                  ],
+                  "weight_leads": [
+                    {
+                      "joint": "head",
+                      "share": 0.5742
+                    },
+                    {
+                      "joint": "neck",
+                      "share": 0.4017
+                    },
+                    {
+                      "joint": "chest",
+                      "share": 0.0241
                     }
                   ]
                 }

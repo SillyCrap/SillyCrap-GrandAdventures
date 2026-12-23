@@ -1321,7 +1321,7 @@
       "visual_notes": "Guitar, headband and fur visible; inspect jaw, hoof/leg extremes and guitar swap."
     },
     "assets/models/folk/carl.glb": {
-      "sha": "81dd8e347713410aa0e0960d551d294874039878",
+      "sha": "2204430a777c27e9e2aca271c6096b30a6ab976a",
       "images": [
         {
           "index": 0,
@@ -1376,6 +1376,60 @@
             255,
             255
           ]
+        },
+        {
+          "index": 3,
+          "name": "Carl_RightEye_AuthenticPupilProjection",
+          "format": "PNG",
+          "width": 256,
+          "height": 256,
+          "mode": "RGB",
+          "sha256": "d1f01e7f0454b5c516eb61352ade9418d3a58b03016b0211d9c6847394656829",
+          "mean_rgb": [
+            179.38,
+            155.55,
+            147.38
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "index": 4,
+          "name": "Carl_RightEye_OriginalRoughnessProjection",
+          "format": "PNG",
+          "width": 256,
+          "height": 256,
+          "mode": "RGB",
+          "sha256": "16d02e99472329fd68b4794989acc329f3591a55b3f96d69e8018660e7f277d1",
+          "mean_rgb": [
+            255,
+            203.6,
+            255
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "index": 5,
+          "name": "Carl_RightEye_OriginalNormalProjection",
+          "format": "PNG",
+          "width": 256,
+          "height": 256,
+          "mode": "RGB",
+          "sha256": "a96789b570cca3d955d8dd903966ef8d4149286a9e48dd70dee93976ac8d29f4",
+          "mean_rgb": [
+            127.33,
+            125.97,
+            254.98
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
         }
       ],
       "primitives": [
@@ -1419,6 +1473,60 @@
               "uv_max": [
                 0.9954525232315063,
                 0.9995459914207458
+              ]
+            }
+          },
+          "base_color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallic": 0,
+          "roughness": 1,
+          "alpha": "OPAQUE",
+          "double_sided": true
+        },
+        {
+          "mesh": 0,
+          "primitive": 1,
+          "material": 1,
+          "name": "Carl_RightEye_AuthenticSourceRepair",
+          "bindings": {
+            "albedo": {
+              "image": 3,
+              "uv_set": 0,
+              "uv_min": [
+                0.03844656050205231,
+                0.04114720970392227
+              ],
+              "uv_max": [
+                0.9615534543991089,
+                0.9588527679443359
+              ]
+            },
+            "metallic_roughness": {
+              "image": 4,
+              "uv_set": 0,
+              "uv_min": [
+                0.03844656050205231,
+                0.04114720970392227
+              ],
+              "uv_max": [
+                0.9615534543991089,
+                0.9588527679443359
+              ]
+            },
+            "normal": {
+              "image": 5,
+              "uv_set": 0,
+              "uv_min": [
+                0.03844656050205231,
+                0.04114720970392227
+              ],
+              "uv_max": [
+                0.9615534543991089,
+                0.9588527679443359
               ]
             }
           },
@@ -1764,10 +1872,11 @@
         "CarlMouthBouquet extracted from authentic fused mesh; exact authored texture bytes, material and triangle UVs preserved. Per-primitive UV extrema are raw accessor values after split.",
         "CarlCollarBell and CarlBellClapper extracted from authentic fused gold geometry; exact authored UV vertices/triangles/textures/materials; each primitive measured UV bounds.",
         "Localized collar weight/parent repair only; all source triangle geometry, original material/UV/texture bytes, including six original parts, unchanged. Original authored source and gait keys unchanged.",
-        "CarlBlueBird extracted from authentic fused geometry; original blue/white plumage, bill and source material texture bytes exact. Nest/scalp/horns stay fixed; per-primitive raw UV extent measured."
+        "CarlBlueBird extracted from authentic fused geometry; original blue/white plumage, bill and source material texture bytes exact. Nest/scalp/horns stay fixed; per-primitive raw UV extent measured.",
+        "Localized 26-face right-eye UV repair from complete authentic same-eye source atlas pigment; all geometry/normals/weights and original 3 image bytes exact. Added 256px source-derived albedo, reprojected roughness and rotated original tangent-normal maps; actual editor importer texture paths resolve. Left eye source intentionally unchanged."
       ],
-      "visual": "Four actual native open/closed front and angled mouth views reviewed; original teeth, flowers, stems, ribbon and tag intact, broader jaw/bell still pending Four direct actual native bell views reviewed, including underside-clapper. Original lip notch and rope faithfully retained. Actual native before/after direct ±25° foreleg, prior saved run, both angled neck views: repaired bell no longer follows leg, rope grip remains intact. Actual native four bird closeups reviewed, preserving complete authentic original tiny bird design, straw nest, horns and cow identity.",
-      "visual_notes": "Ribbon, bell, flowers and cow markings intact; inspect head/flower junction during expressions. Tag text and contact retained in actual native close-up; no claim of complete cow anatomy or new texture detail. Three original embedded image SHA256s unchanged. Bouquet grip contacts remain attached during actual speech, chew and original head clips. No new texture or material art. Bell/clapper seams remain closed and unchanged throughout authored sampled motion; inherited foreleg coupling still requires separate collar weight repair. Foreleg coupling corrected at separate bell/clapper and 718 surrounding collar/body rows. No replacement textures or geometry. Bird original 46 welded nest contacts remain closed during authored motion, independently fitted look and tail; no invented wing/scalp extraction."
+      "visual": "Four actual native open/closed front and angled mouth views reviewed; original teeth, flowers, stems, ribbon and tag intact, broader jaw/bell still pending Four direct actual native bell views reviewed, including underside-clapper. Original lip notch and rope faithfully retained. Actual native before/after direct ±25° foreleg, prior saved run, both angled neck views: repaired bell no longer follows leg, rope grip remains intact. Actual native four bird closeups reviewed, preserving complete authentic original tiny bird design, straw nest, horns and cow identity. Actual native original/repaired quarter, front, acting and original opposite eye reviewed; right pupil tear and sclera discontinuity removed without changing gaze.",
+      "visual_notes": "Ribbon, bell, flowers and cow markings intact; inspect head/flower junction during expressions. Tag text and contact retained in actual native close-up; no claim of complete cow anatomy or new texture detail. Three original embedded image SHA256s unchanged. Bouquet grip contacts remain attached during actual speech, chew and original head clips. No new texture or material art. Bell/clapper seams remain closed and unchanged throughout authored sampled motion; inherited foreleg coupling still requires separate collar weight repair. Foreleg coupling corrected at separate bell/clapper and 718 surrounding collar/body rows. No replacement textures or geometry. Bird original 46 welded nest contacts remain closed during authored motion, independently fitted look and tail; no invented wing/scalp extraction. Original partial right pupil dark pigment recovered from complete source atlas, no symmetry imposition or invented eye art. Original 14 welded contour fixed, original left pupil already intact and not altered."
     },
     "assets/models/folk/yak.glb": {
       "sha": "5eb136e1cf3e80b2a9254498c098ff730b66280b",
