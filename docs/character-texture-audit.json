@@ -1321,7 +1321,7 @@
       "visual_notes": "Guitar, headband and fur visible; inspect jaw, hoof/leg extremes and guitar swap."
     },
     "assets/models/folk/carl.glb": {
-      "sha": "7c02d23f1048c0cb62d31c8440a344c548db22ab",
+      "sha": "08ce0a93ef4c92b13246120aa7645aeaf9b206f7",
       "images": [
         {
           "index": 0,
@@ -1486,12 +1486,68 @@
           "roughness": 1,
           "alpha": "OPAQUE",
           "double_sided": true
+        },
+        {
+          "mesh": 2,
+          "primitive": 0,
+          "material": 0,
+          "name": "Material",
+          "bindings": {
+            "albedo": {
+              "image": 0,
+              "uv_set": 0,
+              "uv_min": [
+                0.26504701375961304,
+                0.0065449997782707214
+              ],
+              "uv_max": [
+                0.9926660060882568,
+                0.9987120032310486
+              ]
+            },
+            "metallic_roughness": {
+              "image": 2,
+              "uv_set": 0,
+              "uv_min": [
+                0.26504701375961304,
+                0.0065449997782707214
+              ],
+              "uv_max": [
+                0.9926660060882568,
+                0.9987120032310486
+              ]
+            },
+            "normal": {
+              "image": 1,
+              "uv_set": 0,
+              "uv_min": [
+                0.26504701375961304,
+                0.0065449997782707214
+              ],
+              "uv_max": [
+                0.9926660060882568,
+                0.9987120032310486
+              ]
+            }
+          },
+          "base_color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallic": 0,
+          "roughness": 1,
+          "alpha": "OPAQUE",
+          "double_sided": true
         }
       ],
       "errors": [],
-      "notes": [],
-      "visual": "neutral 3-view triage reviewed; close posed inspection pending",
-      "visual_notes": "Ribbon, bell, flowers and cow markings intact; inspect head/flower junction during expressions."
+      "notes": [
+        "CarlGoldEarTag now separately articulated from authentic source; original texture bytes and other primitive UV extents identical, added primitive UV bounds measured."
+      ],
+      "visual": "neutral 3-view triage; additional articulated ear-tag closeups at front/right/3-quarter reviewed; mouth/eye/flower still pending",
+      "visual_notes": "Ribbon, bell, flowers and cow markings intact; inspect head/flower junction during expressions. Tag text and contact retained in actual native close-up; no claim of complete cow anatomy or new texture detail. Three original embedded image SHA256s unchanged."
     },
     "assets/models/folk/yak.glb": {
       "sha": "5eb136e1cf3e80b2a9254498c098ff730b66280b",
@@ -5775,5 +5831,5 @@
     }
   },
   "snapshot": "45c02f29f416173f7a6df66426b9f02ed9d2ce47",
-  "visual_method": "99 native Godot 4.8 GL Compatibility rendered neutral views, orthographic 3/4 front, side, rear; all 33 source models with 3 views. Two Cheeks variants additionally re-rendered after UV remediation at higher resolution, shaded and unshaded/clay diagnostics. Neutral view triage, NOT articulated/closeup complete."
+  "visual_method": "99 native Godot 4.8 GL Compatibility rendered neutral views, orthographic 3/4 front, side, rear; all 33 source models with 3 views. Two Cheeks variants additionally re-rendered after UV remediation at higher resolution, shaded and unshaded/clay diagnostics. Neutral view triage, NOT articulated/closeup complete. Carl ear tag candidate additionally rendered three actual native views and paired authored animation samples; image bytes verified against its previous source. Remaining Carl mouth/jaw and outer coat polish not certified. Ralph tongue close-ups also reviewed; original image bytes remain intact."
 }

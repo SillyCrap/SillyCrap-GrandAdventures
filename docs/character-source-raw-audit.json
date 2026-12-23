@@ -1,6 +1,6 @@
 {
   "main_snapshot": "45c02f29f416173f7a6df66426b9f02ed9d2ce47",
-  "mode": "Godot 4.8 headless GLTFDocument.append_from_file directly from raw source; no compiled resource caches used; original model count 32 dynamic, 1 intentionally static guru. Not an actual map/device/animation performance test. Current Granny entry independently re-run after cloud reset; other 32 model hashes and prior original metrics unchanged, prior full roster regressions recorded on pre-spectacles sources. No new full roster role run claimed.",
+  "mode": "Godot 4.8 headless GLTFDocument.append_from_file directly from raw source; no compiled resource caches used; original model count 32 dynamic, 1 intentionally static guru. Not an actual map/device/animation performance test. Current Granny entry independently re-run after cloud reset; other 32 model hashes and prior original metrics unchanged, prior full roster regressions recorded on pre-spectacles sources. No new full roster role run claimed. Ralph tongue and Carl ear tag independently re-run in exact isolated source scopes; other poses and full prior roster role regressions remain historical.",
   "results": {
     "assets/models/stiffles.glb": {
       "sha": "bf73762b6950a4863146f9e97e2b4ec930885220",
@@ -30,12 +30,12 @@
       "max_weight_error": 0.00004580616951
     },
     "assets/models/folk/carl.glb": {
-      "sha": "7c02d23f1048c0cb62d31c8440a344c548db22ab",
-      "expected": 18,
-      "bones": 18,
-      "weighted_vertices": 10723,
-      "textured_vertices": 10723,
-      "weighted_controls": 18,
+      "sha": "08ce0a93ef4c92b13246120aa7645aeaf9b206f7",
+      "expected": 19,
+      "bones": 19,
+      "weighted_vertices": 10730,
+      "textured_vertices": 10730,
+      "weighted_controls": 19,
       "max_weight_error": 0.00004581548274
     },
     "assets/models/folk/yak.glb": {
@@ -302,13 +302,14 @@
   },
   "candidate_changes": {
     "assets/models/folk/ram.glb": "197f62d77fdd4b29ac93f59a6d731fec4e88a65f",
-    "assets/models/folk/ralph.glb": "1da717c3c6dbbb4221587673bf325a392f9e6132"
+    "assets/models/folk/ralph.glb": "1da717c3c6dbbb4221587673bf325a392f9e6132",
+    "assets/models/folk/carl.glb": "08ce0a93ef4c92b13246120aa7645aeaf9b206f7"
   },
   "totals": {
     "models": 33,
-    "joint_references": 881,
-    "weighted_controls": 861,
-    "weighted_vertices": 760575,
+    "joint_references": 882,
+    "weighted_controls": 862,
+    "weighted_vertices": 760582,
     "max_weight_error": 0.00010683084838
   },
   "scoped_playable_role_regression": {
@@ -319,7 +320,7 @@
     "source_input": "Direct GLTFDocument raw exact source; real native Pet actors with temporary flat floor, two independent instances per character. Twelve starter and conditional Super Slug. The test temporarily enables the conditional roster in-process, not actual ring unlock. Actual device/map/selector/old save are separate.",
     "alf_noguitar_blob": "73d723a63c7dea962ff909459c3abfa184576e13",
     "carl_runtime_control_count": 26,
-    "notes": "Current source 18 Carl bones including independent champion ribbon, plus eight real dynamically added carpus/hock and fetlock controls. Native flat-floor walk, run, turn, idle, double jump, landing, independent controller seat; Slug actual 8-weight source, flight, land, sip and hand attachments. Earlier 116/116 predates Granny spectacles; her fresh 23/23 scoped native source+authored-clip checks are tracked separately."
+    "notes": "Current source 18 Carl bones including independent champion ribbon, plus eight real dynamically added carpus/hock and fetlock controls. Native flat-floor walk, run, turn, idle, double jump, landing, independent controller seat; Slug actual 8-weight source, flight, land, sip and hand attachments. Earlier 116/116 predates Granny spectacles; her fresh 23/23 scoped native source+authored-clip checks are tracked separately. Carl tag candidate is expected to have 27 runtime controls (19+8), not yet re-run through actual Pet after cloud recycle; earlier 26 was the actual tested ribbon-era count. Ralph source tongue 23/23 is also scoped, not a new live-role run."
   },
   "scoped_npc_role_regression": {
     "test": "tests/npc_roster_raw_role_qa.gd",
@@ -329,12 +330,13 @@
     "source_input": "Direct raw GLTFDocument scene instances and actual Npc.setup, animation driver and manual native AnimationPlayer advance on 22 forms, two instances each. Named CAST sizes/speeds; actual scoped native pose not route/AI physics. Isolated fixture uses prior Folk loader; latest main changes Jade resident positions/routes, Bog installation and scenic-only wards, not invoked in this fixture. Earlier 234/234 predates Granny spectacles; fresh scope does not re-run live world NPC driver after reset.",
     "checks_passed": 234,
     "checks_total": 234,
-    "forms": 22
+    "forms": 22,
+    "notes": " Latest Granny, Ralph and Carl source changes postdate the earlier full roster NPC role run."
   },
   "source_stress_screen": {
     "test": "tools/rig/character_stress_inventory.py",
     "report": "docs/character-stress-inventory.json",
-    "joint_axis_probes": 5280,
+    "joint_axis_probes": 5292,
     "scope": "32 weighted source models, one sculpture excluded; no gameplay-pose or physical-device certification."
   },
   "part_inventory": {
