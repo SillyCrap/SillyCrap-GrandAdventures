@@ -1,0 +1,443 @@
+{
+  "source_folder": "https://drive.google.com/drive/folders/1aPvnIhO3ar8l_BwjP1ok3vK3gTOPe-o-",
+  "scope": "direct current JPEG files only; Archive excluded; no card 16",
+  "derivatives": "Original JPEG unchanged when long edge <=2048; otherwise Lanczos 2048 JPEG quality95 4:4:4. Thumbnails <=256px, uncropped. Original master in Drive. Four white-background faces (02, 09, 19, 21) precisely trimmed to alpha artwork silhouettes and saved as alpha WebP. No title or artwork removed.",
+  "entries": [
+    {
+      "id": "minus_01",
+      "cardNumber": -1,
+      "source_title": "-1 Feral Stiffles.jpeg",
+      "source_id": "1I7AaRn_fXyZnzRebfopUiNR9-rxJjqLX",
+      "source_url": "https://drive.google.com/file/d/1I7AaRn_fXyZnzRebfopUiNR9-rxJjqLX/view?usp=drivesdk",
+      "md5": "c252ff9c0eb28236acb75980e6226d93",
+      "size": 2844880,
+      "dimensions": [
+        1728,
+        2304
+      ],
+      "sha256": "113a721e140abbbe61f3b760d4830f908ec6f314f8a58146c3644c674b30c22b",
+      "runtime_face_sha256": "1b03cb9f6855a2b24b1fe05a41455624111d0e33c068ede390a71a09aded9486",
+      "runtime_thumb_sha256": "5bfaee745f4e842b583599d093eb8988ab53c53472b14e5d4340cf36a30efb25"
+    },
+    {
+      "id": "00",
+      "cardNumber": 0,
+      "source_title": "0 The Fool.jpeg",
+      "source_id": "1ukhfr-lGBezkSHmOyhQKBUa9t51d9ccR",
+      "source_url": "https://drive.google.com/file/d/1ukhfr-lGBezkSHmOyhQKBUa9t51d9ccR/view?usp=drivesdk",
+      "md5": "9b73c0a250f38575958151699eb8e852",
+      "size": 1186139,
+      "dimensions": [
+        864,
+        1152
+      ],
+      "sha256": "3056686a1f74ae7ec9ec7fee53207dfa498674b2c8b0fc2f34f5d2c1e3f02cc8",
+      "runtime_face_sha256": "3056686a1f74ae7ec9ec7fee53207dfa498674b2c8b0fc2f34f5d2c1e3f02cc8",
+      "runtime_thumb_sha256": "71f98d1010844d0d6bd7af219820f2480a05565df33d8d7e413174fa7d9b5f61"
+    },
+    {
+      "id": "01",
+      "cardNumber": 1,
+      "source_title": "1 Spore Rot Alchemist.jpeg",
+      "source_id": "12lsJstVy1uxKd83rdJm6GrfWJO4qjfLf",
+      "source_url": "https://drive.google.com/file/d/12lsJstVy1uxKd83rdJm6GrfWJO4qjfLf/view?usp=drivesdk",
+      "md5": "dcb8af9129eb1cbaf307d6a7247862e2",
+      "size": 3108431,
+      "dimensions": [
+        1728,
+        2304
+      ],
+      "sha256": "c9ab179760feaaf5751b35afd0af30c3064d12b77b2965b5b8912fb546ff621f",
+      "runtime_face_sha256": "cec81c857135378775e46a087003e8026f33260e92b25299a9ff75c292fbbc25",
+      "runtime_thumb_sha256": "335d183e9ec7f126877d5c1c1aab90e45609271661c632b98cdd886646ab21d0"
+    },
+    {
+      "id": "02",
+      "cardNumber": 2,
+      "source_title": "2 Venom Coil Medusa.jpeg",
+      "source_id": "1IOK5hojisrdR3ZsDC0Mnq0x2S7Z2BnvO",
+      "source_url": "https://drive.google.com/file/d/1IOK5hojisrdR3ZsDC0Mnq0x2S7Z2BnvO/view?usp=drivesdk",
+      "md5": "b7e889eff5319596dae93e7059a0e704",
+      "size": 2569458,
+      "dimensions": [
+        1728,
+        2304
+      ],
+      "sha256": "c6bba755df47122aada4466f91304c8902bb3ba16d118be4f3b467746d9edf37",
+      "runtime_face_sha256": "589c065ad6ddced909a55483f8e42e111f132c69ea266591f9155b4cf3c6f956",
+      "runtime_thumb_sha256": "e35d20b7214e2dac3ca7cc3096c8b96fab132fb296a78603345202b059c327f5",
+      "runtime_crop": "Border-connected near-white removed to alpha; preserve all artwork and border embellishments; original unchanged.",
+      "runtime_face_dimensions": [
+        1302,
+        2048
+      ]
+    },
+    {
+      "id": "03",
+      "cardNumber": 3,
+      "source_title": "3 Swarm Blight Queen.jpeg",
+      "source_id": "18PQmXlJ4iSYW84sX7_FEbQalJQzVSkqv",
+      "source_url": "https://drive.google.com/file/d/18PQmXlJ4iSYW84sX7_FEbQalJQzVSkqv/view?usp=drivesdk",
+      "md5": "c4bb46a9860987664eb761432eb8840e",
+      "size": 3162598,
+      "dimensions": [
+        1728,
+        2304
+      ],
+      "sha256": "e03578c73d7dead2bf657cae45b2b132db8f2b1873a6805b6b2f6dee39a548f2",
+      "runtime_face_sha256": "4b44e7603702b242fe7466356dac633381959e64a71a18fb959a12ba1e01b840",
+      "runtime_thumb_sha256": "2982c02886e4718ff65dc7e55e1dfeb8174ae68cee08d1ff4dadb9b354ef5e6a"
+    },
+    {
+      "id": "04",
+      "cardNumber": 4,
+      "source_title": "4 The Emperor.jpeg",
+      "source_id": "1yT1EfMFcy2bsq-SlkHwvBjNDvDSuVnW5",
+      "source_url": "https://drive.google.com/file/d/1yT1EfMFcy2bsq-SlkHwvBjNDvDSuVnW5/view?usp=drivesdk",
+      "md5": "79064e03a37d746cf6fefac7ebb2085b",
+      "size": 873337,
+      "dimensions": [
+        864,
+        1152
+      ],
+      "sha256": "3951b711135f7586fce1784ec74e7e707e37ebdbc527daa639d081da279e6087",
+      "runtime_face_sha256": "3951b711135f7586fce1784ec74e7e707e37ebdbc527daa639d081da279e6087",
+      "runtime_thumb_sha256": "e854e5222f34a2c3c38fa2aafba4a722c72a6d22eba05af96947df67e3c20c45"
+    },
+    {
+      "id": "05",
+      "cardNumber": 5,
+      "source_title": "5 Larry The Lama.jpeg",
+      "source_id": "14PNJuoIs4shZ3cECQ1a5qLJA9tN3Wlrj",
+      "source_url": "https://drive.google.com/file/d/14PNJuoIs4shZ3cECQ1a5qLJA9tN3Wlrj/view?usp=drivesdk",
+      "md5": "47c6c3dedcb5f09b37b6e712bf1e9255",
+      "size": 3147746,
+      "dimensions": [
+        1728,
+        2304
+      ],
+      "sha256": "256b9ee6d777cc3067db6b63cceac16fcd36113cb0cfc4d9edd049fac5f285c9",
+      "runtime_face_sha256": "5c3d04eefbe8c402962b7cb1e5225f0008653f71be9adba33cea0c66ed764dc5",
+      "runtime_thumb_sha256": "14bcdb08ff655321d441a952f135bd3945ba48fd34518237b5b6364b444647e4"
+    },
+    {
+      "id": "06",
+      "cardNumber": 6,
+      "source_title": "6 The Lover.jpeg",
+      "source_id": "12llRBNVRrpuigvSn3Ztv--PLJqKQAyhD",
+      "source_url": "https://drive.google.com/file/d/12llRBNVRrpuigvSn3Ztv--PLJqKQAyhD/view?usp=drivesdk",
+      "md5": "28d96aca07f40489d161f38448ffb931",
+      "size": 865048,
+      "dimensions": [
+        864,
+        1152
+      ],
+      "sha256": "1d2827aae9a67ea074248668e512689b90762d6d715a6aa2c943a6c9849f9cb5",
+      "runtime_face_sha256": "1d2827aae9a67ea074248668e512689b90762d6d715a6aa2c943a6c9849f9cb5",
+      "runtime_thumb_sha256": "e544a7b6941e7ba9b44fc937cd9b4805cff62ebb534c7653f4d274b8d88e9656"
+    },
+    {
+      "id": "07",
+      "cardNumber": 7,
+      "source_title": "7 Cinder Draught Casey.jpeg",
+      "source_id": "1YvU344w2RgzfsX67uGMoefke_tdT7VAQ",
+      "source_url": "https://drive.google.com/file/d/1YvU344w2RgzfsX67uGMoefke_tdT7VAQ/view?usp=drivesdk",
+      "md5": "b15603a15aa898d2215a08c7afbd5b81",
+      "size": 2913103,
+      "dimensions": [
+        1728,
+        2304
+      ],
+      "sha256": "5b382ba5727f4bdfe51b237e67276c105baa76d9328f71ec5c008d34c5506530",
+      "runtime_face_sha256": "111f7f29a4945cc8f6d694ffb5b764e6ffc03191ee16b0919aa92d08a0e73123",
+      "runtime_thumb_sha256": "4f9173f41e40635f20193e318b199f4c09fc7a778cb098aeec61c2f9cebe2188"
+    },
+    {
+      "id": "08",
+      "cardNumber": 8,
+      "source_title": "8 Strength.jpeg",
+      "source_id": "1U9Hmja1OzX8VaE8KniMfklNBDZNNDsNT",
+      "source_url": "https://drive.google.com/file/d/1U9Hmja1OzX8VaE8KniMfklNBDZNNDsNT/view?usp=drivesdk",
+      "md5": "62bb12b57ec158a8630edc3c82f5d7be",
+      "size": 852351,
+      "dimensions": [
+        864,
+        1152
+      ],
+      "sha256": "14a9acaf2ea7d5fb733ad96f6645aa08583bb392be6abad5c88e503d0700e00e",
+      "runtime_face_sha256": "14a9acaf2ea7d5fb733ad96f6645aa08583bb392be6abad5c88e503d0700e00e",
+      "runtime_thumb_sha256": "8123679218c136e0dd1fdd41d38167e013c7349697e67764aa96bf700c76b7b9"
+    },
+    {
+      "id": "09",
+      "cardNumber": 9,
+      "source_title": "9 Rot Carapace Turtle.jpeg",
+      "source_id": "1chDzdgSPaQVU8UFcDcyqy_gv7nmZsu_Z",
+      "source_url": "https://drive.google.com/file/d/1chDzdgSPaQVU8UFcDcyqy_gv7nmZsu_Z/view?usp=drivesdk",
+      "md5": "b356a2f83066f11fac231ce678248e49",
+      "size": 2962227,
+      "dimensions": [
+        1728,
+        2304
+      ],
+      "sha256": "86d48d4c4edde9f426a9ac93c286401a0fab89f50a453a9204ce839c4a4fcc54",
+      "runtime_face_sha256": "d954fd01e07a00e58d1a9b5094b67359760fc8509895dab4e1ff80f06edc93ff",
+      "runtime_thumb_sha256": "85de8608bf4c6c252540e4d0bcd1762775e3425cf362eac3f4b7806281f9e3ec",
+      "runtime_crop": "Border-connected near-white removed to alpha; preserve all artwork and border embellishments; original unchanged.",
+      "runtime_face_dimensions": [
+        1532,
+        2048
+      ]
+    },
+    {
+      "id": "10",
+      "cardNumber": 10,
+      "source_title": "10 The Beast.jpeg",
+      "source_id": "1E9m8eAjzzxwBmFbcHtgngKo7HaMS6l_6",
+      "source_url": "https://drive.google.com/file/d/1E9m8eAjzzxwBmFbcHtgngKo7HaMS6l_6/view?usp=drivesdk",
+      "md5": "6d09942146e56b72919ccdb51cc7c5c7",
+      "size": 934087,
+      "dimensions": [
+        864,
+        1152
+      ],
+      "sha256": "968e141d352b218c4631e1268030646f883401c913d53e0f6fe90be0dc72935c",
+      "runtime_face_sha256": "968e141d352b218c4631e1268030646f883401c913d53e0f6fe90be0dc72935c",
+      "runtime_thumb_sha256": "b777ec967d3155843c3e81c6e1651dd3e48929be1fddf87e0046ad710d3b41af"
+    },
+    {
+      "id": "11",
+      "cardNumber": 11,
+      "source_title": "11 Leapfrog.jpeg",
+      "source_id": "11VpjVCsFdRkNxkEhFti9hrwESwicjKOi",
+      "source_url": "https://drive.google.com/file/d/11VpjVCsFdRkNxkEhFti9hrwESwicjKOi/view?usp=drivesdk",
+      "md5": "a73876fcb622f079dacd198228a37ace",
+      "size": 869381,
+      "dimensions": [
+        864,
+        1152
+      ],
+      "sha256": "3782ab633eb45878bdba2ee30de991917b691bb78d75b86483042a682f1a3b2e",
+      "runtime_face_sha256": "3782ab633eb45878bdba2ee30de991917b691bb78d75b86483042a682f1a3b2e",
+      "runtime_thumb_sha256": "80da3b49cbb288c42761fc96ae98f272c64249adb1e4dd669f37251b55d80e90"
+    },
+    {
+      "id": "12",
+      "cardNumber": 12,
+      "source_title": "12 Dread Chord Alpaca.jpeg",
+      "source_id": "1tFMbgas3WKEPT4bARvy-ioIccpDAw-0Q",
+      "source_url": "https://drive.google.com/file/d/1tFMbgas3WKEPT4bARvy-ioIccpDAw-0Q/view?usp=drivesdk",
+      "md5": "1884b4ccd0487632488f336e4dc395f3",
+      "size": 2962753,
+      "dimensions": [
+        1728,
+        2304
+      ],
+      "sha256": "8840ace34a8d6a4342e1b44d984763c73e9d178ebcd6292a0e6edcfe793032cf",
+      "runtime_face_sha256": "0f5348a6f5e552fc7a451a0a450bdfb82c0f1667d3a1fd195f9d683dc4b109ee",
+      "runtime_thumb_sha256": "c256b62a92c13c4fa58fab8d90d4b5eb63f389a379af44e929ba5b1e163fd36b"
+    },
+    {
+      "id": "13",
+      "cardNumber": 13,
+      "source_title": "13 Tyrant Belton The Bull.jpeg",
+      "source_id": "1EmkSU1Mdk5t5jsNcfD1M9I6-vuIqkpJC",
+      "source_url": "https://drive.google.com/file/d/1EmkSU1Mdk5t5jsNcfD1M9I6-vuIqkpJC/view?usp=drivesdk",
+      "md5": "ec63e667d36d4ceda2e40c071d339750",
+      "size": 3410165,
+      "dimensions": [
+        1728,
+        2304
+      ],
+      "sha256": "963bddc709c6b15ad708085b4ac231c0b861df77928686b296e4b31fe876f155",
+      "runtime_face_sha256": "4129a2a8cdde08fce77c041ab11b8cc628e3c8297e4ec49a3cf603310596408e",
+      "runtime_thumb_sha256": "9b68f55a7e40476763ea7e2353f94d088d96c5d556bd52cd7bc72fde6ce893d3"
+    },
+    {
+      "id": "14",
+      "cardNumber": 14,
+      "source_title": "14 Iron Horn Crone.jpeg",
+      "source_id": "1RDyi1PFQkLnqkTUCSlWvZvQgy_PGSz-J",
+      "source_url": "https://drive.google.com/file/d/1RDyi1PFQkLnqkTUCSlWvZvQgy_PGSz-J/view?usp=drivesdk",
+      "md5": "414fe3f035949de38aafa3a587eb9998",
+      "size": 2922976,
+      "dimensions": [
+        1728,
+        2304
+      ],
+      "sha256": "0fcb4ffd5b19c4cbf850d5a71944b1920540fc10620390c2c28b2479c1607f37",
+      "runtime_face_sha256": "086af35c1b937297f4a036a0836107ba91cb2ec778f22adc7d7978d01ef49f93",
+      "runtime_thumb_sha256": "0b3f5c69ebd20eb60e53794e6f72b1e1c3c87fd124299a1d66fc26debf2ef038"
+    },
+    {
+      "id": "15",
+      "cardNumber": 15,
+      "source_title": "15 The Devil.jpeg",
+      "source_id": "1ckmI_j-VpRz-Nbfd8NVdZ3FkLHCbDYxf",
+      "source_url": "https://drive.google.com/file/d/1ckmI_j-VpRz-Nbfd8NVdZ3FkLHCbDYxf/view?usp=drivesdk",
+      "md5": "48735ebd070d50fa0a064326de14eb58",
+      "size": 981427,
+      "dimensions": [
+        864,
+        1152
+      ],
+      "sha256": "e5bc90048a2eea5c13f0d73d3aab85b709080d058caabc01e8ccf8fb7ace603d",
+      "runtime_face_sha256": "e5bc90048a2eea5c13f0d73d3aab85b709080d058caabc01e8ccf8fb7ace603d",
+      "runtime_thumb_sha256": "35566f0c07fd18eb50cd4670f4adcd6c8f1d994bce514dc78e95df941d8d1fe3"
+    },
+    {
+      "id": "17",
+      "cardNumber": 17,
+      "source_title": "17 The Star.jpeg",
+      "source_id": "12MpIA6vISlUi6jtPHxwJ67O8FeaLd3jm",
+      "source_url": "https://drive.google.com/file/d/12MpIA6vISlUi6jtPHxwJ67O8FeaLd3jm/view?usp=drivesdk",
+      "md5": "eea30e82242a60bf3e61dd8a905317d3",
+      "size": 3065052,
+      "dimensions": [
+        1728,
+        2304
+      ],
+      "sha256": "3d3928b03e23f09934e3fe7599de648fedb11834ba0c7ec1719a7089a6522d36",
+      "runtime_face_sha256": "0442e59a5b808b709233f1e88a32fabc581bedc36bccf7f303370805b61b928e",
+      "runtime_thumb_sha256": "133cd75e13e1bed60b3228fed3016e1e960037b5b8658ed2072b153aae390ef8"
+    },
+    {
+      "id": "18",
+      "cardNumber": 18,
+      "source_title": "18 Feral Honey Thief Cats.jpeg",
+      "source_id": "1uhBvBm3gpGqwotNJSyyOoDKkH38-aNR_",
+      "source_url": "https://drive.google.com/file/d/1uhBvBm3gpGqwotNJSyyOoDKkH38-aNR_/view?usp=drivesdk",
+      "md5": "65856879859546a8c2fd22d8918f5abe",
+      "size": 3222750,
+      "dimensions": [
+        1728,
+        2304
+      ],
+      "sha256": "cef740023066766338eadda1da1fb4022c745530cf1cdc7651e9e8a3a89cef60",
+      "runtime_face_sha256": "6db04522f76da3f5d4665cd2ea7e5b2320565d4cec353f304c0775a8f7fa78c1",
+      "runtime_thumb_sha256": "6b2a2a210326302b2a27e374208c2257b4f4c9cd1ce75c5124855f7d4fe026ea"
+    },
+    {
+      "id": "19",
+      "cardNumber": 19,
+      "source_title": "19 Plague Swarm Village Rats.jpeg",
+      "source_id": "1dqkcdnmolSQs5w8nTb1jQ3jFRfTUCfTE",
+      "source_url": "https://drive.google.com/file/d/1dqkcdnmolSQs5w8nTb1jQ3jFRfTUCfTE/view?usp=drivesdk",
+      "md5": "8d31fd38825b209f4847d7cb94bab3ab",
+      "size": 3371094,
+      "dimensions": [
+        1728,
+        2304
+      ],
+      "sha256": "4f5f9a0e50b48cfd0f103ade0566999f42213e80d859be7fd4e35cca8b37b96a",
+      "runtime_face_sha256": "9855de7284478ce6d6fc228aeab83e23904590882f543935488dc8efbc2cf412",
+      "runtime_thumb_sha256": "bc6b358f41290cd2c21268a061a6b8ddb3831028a440ebee25ecf5985f1aaab2",
+      "runtime_crop": "Border-connected near-white removed to alpha; preserve all artwork and border embellishments; original unchanged.",
+      "runtime_face_dimensions": [
+        1515,
+        2048
+      ]
+    },
+    {
+      "id": "20",
+      "cardNumber": 20,
+      "source_title": "20 Riot Croak Ralph.jpeg",
+      "source_id": "1dqhTwYccvBJxN1YfHoIs-g8jKSKFPOv5",
+      "source_url": "https://drive.google.com/file/d/1dqhTwYccvBJxN1YfHoIs-g8jKSKFPOv5/view?usp=drivesdk",
+      "md5": "bcfb98bd0b72ffe43575fd40241c0087",
+      "size": 2989143,
+      "dimensions": [
+        1728,
+        2304
+      ],
+      "sha256": "cf3654bb204864cd38c998800c52a3bfa5f35f6bf56795ddbb263415e7974b83",
+      "runtime_face_sha256": "50f93aebaff6775efc4c848b25d04b97d26472b58a48b0effbbb63e6d83127de",
+      "runtime_thumb_sha256": "a34621ea07f78deef3b58ce7bb89baafadd9ac06cb0154e7705f5dead00d6f5c"
+    },
+    {
+      "id": "21",
+      "cardNumber": 21,
+      "source_title": "21 Black Siren Patrol.jpeg",
+      "source_id": "1jC1DYUc9-ScDUXi2YRxctW94lrUO6ghp",
+      "source_url": "https://drive.google.com/file/d/1jC1DYUc9-ScDUXi2YRxctW94lrUO6ghp/view?usp=drivesdk",
+      "md5": "ef87835cd300959430b53f399370651f",
+      "size": 2931399,
+      "dimensions": [
+        1728,
+        2304
+      ],
+      "sha256": "5588d44a365b67d2336965dcf33fdc3e0c4e6efdb6a0d0bb92923d468020b18e",
+      "runtime_face_sha256": "c158311cdbd6ff3a9872bb00037e3cae705c756607163384c9900c178f8c645a",
+      "runtime_thumb_sha256": "e76df68d5d41ac95a37796da6c0bd2fc3bce47468c7a7d24c6c172a3f8cd04a9",
+      "runtime_crop": "Border-connected near-white removed to alpha; preserve all artwork and border embellishments; original unchanged.",
+      "runtime_face_dimensions": [
+        1481,
+        2048
+      ]
+    },
+    {
+      "id": "22",
+      "cardNumber": 22,
+      "source_title": "22 Berry Mad Jui Jui.jpeg",
+      "source_id": "1L-qoSAdltwoqV1n8DWvau0cYRlqqMvZx",
+      "source_url": "https://drive.google.com/file/d/1L-qoSAdltwoqV1n8DWvau0cYRlqqMvZx/view?usp=drivesdk",
+      "md5": "7ca1a7c17ac8db03cd67ace72e80b53b",
+      "size": 4589637,
+      "dimensions": [
+        1728,
+        2304
+      ],
+      "sha256": "6e467c4abe99f082c3873978ce34ca3394252c35352a8a820c6890956f7694cd",
+      "runtime_face_sha256": "7568ca66a93d98c94590881369a49b8284a87e13b8a5302c80b9b103ff470faa",
+      "runtime_thumb_sha256": "9706c131863a1aefaded3c1c3fd5014b7105c1510a00d6b700ad16467411cb84"
+    },
+    {
+      "id": "23",
+      "cardNumber": 23,
+      "source_title": "23 Shadow Ferry Dolphin.jpeg",
+      "source_id": "1SpPmI-YrFAeGF1EymFDasInH1KnLEX5e",
+      "source_url": "https://drive.google.com/file/d/1SpPmI-YrFAeGF1EymFDasInH1KnLEX5e/view?usp=drivesdk",
+      "md5": "5c297c2da35b95b439bc207e96eb105f",
+      "size": 4263013,
+      "dimensions": [
+        1728,
+        2304
+      ],
+      "sha256": "ca430766dc91847d646514ed840d6f2f30b9c6f15d84b87d6e12897260032740",
+      "runtime_face_sha256": "3aed65800f0dfffa3bf9d4640ddb5384b76973fd6ce0dede643edffbba68bcd7",
+      "runtime_thumb_sha256": "763b1cbe7ce4466b4cafade1651f1b87afa77916e4241899c269c28658684489"
+    },
+    {
+      "id": "24",
+      "cardNumber": 24,
+      "source_title": "24 The Ring Tyrant Slug.jpeg",
+      "source_id": "1w_g8WJETWsZuQLZZXtPjY4Edsq3olKAr",
+      "source_url": "https://drive.google.com/file/d/1w_g8WJETWsZuQLZZXtPjY4Edsq3olKAr/view?usp=drivesdk",
+      "md5": "1cb7b2bb77d5d5a988186cc8077f6cc1",
+      "size": 5226687,
+      "dimensions": [
+        1728,
+        2304
+      ],
+      "sha256": "87d3748ca35de5720752ccb2025a641fdb0aa961ec15eeda1f6283f3e2515377",
+      "runtime_face_sha256": "d51188ef088d03b636bba48edf56081e4faa3376c7cfbe2fd7312489a19c2da3",
+      "runtime_thumb_sha256": "a8257ad4e086b5db54c72dd88a60df317472b9035b4fa210820120ab93392a57"
+    },
+    {
+      "id": "back",
+      "cardNumber": null,
+      "source_title": "TarotBack.jpeg",
+      "source_id": "11ogFjQNTPj1uPDFHKP271NxXlJxcTFWy",
+      "source_url": "https://drive.google.com/file/d/11ogFjQNTPj1uPDFHKP271NxXlJxcTFWy/view?usp=drivesdk",
+      "md5": "d5fbe3cfaf9adc305cadab3eed93f029",
+      "size": 1021666,
+      "dimensions": [
+        864,
+        1152
+      ],
+      "sha256": "024d977b6240b21e46eaf2118949308917131598f08fe1b74a22cda1ee359750",
+      "runtime_face_sha256": "024d977b6240b21e46eaf2118949308917131598f08fe1b74a22cda1ee359750",
+      "runtime_thumb_sha256": "c07d4426a6e7cc56f15cdd0888992c2a96d6d5eb5b52639db9580c593190ca2e"
+    }
+  ]
+}

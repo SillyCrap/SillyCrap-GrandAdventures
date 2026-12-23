@@ -5,6 +5,7 @@ extends Node
 const ENABLE_ARG := "--dev-cheats"
 const ROSTER_CODE := "ROSTERALL"
 const GATE_CODE := "BEELANTIS"
+const TAROT_CODE := "TAROTALL"
 const ORIGIN := Vector3(1300, 470, -1300)
 const OVERLOOK_PATH := "res://scenes/grand_bee_latis_overlook.tscn"
 const SESSION_NAME := "DevelopmentSession"
@@ -12,6 +13,7 @@ const MENU_OPT_IN := &"dev_cheats_opted_in"
 
 var main
 var force_roster := false
+var tarot_preview_seats := {}
 var overlook: Node3D
 var visits := {}
 
@@ -53,12 +55,19 @@ static func can_select(owner, slot: int, character_name: String, story_available
 	return session != null and session.force_roster and available(owner, slot)
 
 
+## Preview is tied to the local seat and is never written to campaign saves.
+static func tarot_preview(owner, slot: int) -> bool:
+	if not available(owner,slot): return false
+	var session = owner.get_node_or_null(SESSION_NAME)
+	return session != null and session.tarot_preview_seats.get(slot,null)==owner.player(slot)
+
+
 static func run_code(owner, slot: int, raw: String) -> String:
 	if not available(owner, slot):
 		return "Developer codes require opt-in and offline play."
 	var code := raw.strip_edges().to_upper()
-	if code not in [ROSTER_CODE, GATE_CODE]:
-		return "Unknown code. Try ROSTERALL or BEELANTIS."
+	if code not in [ROSTER_CODE, GATE_CODE, TAROT_CODE]:
+		return "Unknown code. Try ROSTERALL, BEELANTIS or TAROTALL."
 	var session = owner.get_node_or_null(SESSION_NAME)
 	if session == null:
 		session = (load("res://scripts/dev_cheats.gd") as Script).new()
@@ -68,6 +77,12 @@ static func run_code(owner, slot: int, raw: String) -> String:
 	if code == ROSTER_CODE:
 		session.force_roster = true
 		return "Roster override is on. All %d are already selectable in this build." % Characters.ALL.size()
+	if code == TAROT_CODE:
+		if tarot_preview(owner,slot):
+			session.tarot_preview_seats.erase(slot)
+			return "Tarot preview off. Only your obtained cards are visible."
+		session.tarot_preview_seats[slot] = owner.player(slot)
+		return "Tarot preview on for this player. No keys awarded or saved."
 	return session.open_gate()
 
 
@@ -138,3 +153,4 @@ func _move(seat, at: Vector3, facing: Vector3) -> void:
 	pet.facing = facing
 	seat.cam.follow(pet)
 	seat.cam.snap()
+

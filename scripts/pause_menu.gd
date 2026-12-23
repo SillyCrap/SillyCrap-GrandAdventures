@@ -35,6 +35,9 @@ var fieldbook_inventory_left: VBoxContainer
 var fieldbook_inventory_right: VBoxContainer
 var fieldbook_resources: GridContainer
 const DEV_CHEATS := preload("res://scripts/dev_cheats.gd")
+const TAROT_ALBUM := preload("res://scripts/tarot_inventory.gd")
+var tarot_album
+var _inventory_tarot: Button
 var dev_button: Button
 var _dev_settings_button: Button
 var _dev_version_button: Button
@@ -105,7 +108,7 @@ var reset_prompt: Label
 var menu_buttons := {}
 var posters_back: Button
 var remembered_focus: Control
-const PAGE_PARENT := {"track_quest":"inventory","posters": "journal", "confirm": "game", "discard": "game", "graphics": "settings", "graphics_advanced": "graphics", "dev_enable": "settings", "dev_cheats": "game"}
+const PAGE_PARENT := {"tarot":"inventory","track_quest":"inventory","posters": "journal", "confirm": "game", "discard": "game", "graphics": "settings", "graphics_advanced": "graphics", "dev_enable": "settings", "dev_cheats": "game"}
 const GRAPHICS_CHOICES := {
 	"output_resolution": ["Output Resolution"],
 	"render_scale": ["3D Render Scale", [50, 65, 75, 85, 100, 125, 150, 200], ["50%", "65%", "75%", "85%", "100%", "125%", "150%", "200%"]],
@@ -173,6 +176,7 @@ func setup(main_) -> PauseMenu:
 	pages.map = _map_page()
 	pages.journal = _journal_page()
 	pages.inventory = _inventory_page()
+	pages.tarot = _tarot_page()
 	pages.track_quest = _track_quest_page()
 	pages.game = _game_page()
 	pages.confirm = _confirm_page()
@@ -321,6 +325,8 @@ func _show(which: String, from := "") -> void:
 			_refresh_adventure()
 		"inventory","journal":
 			_refresh_adventure()
+		"tarot":
+			_refresh_tarot()
 		"track_quest":
 			_refresh_track_chooser()
 		"graphics", "graphics_advanced":
@@ -374,9 +380,9 @@ func _show(which: String, from := "") -> void:
 			_char(char_i, 0)
 			focus = char_back if pick_button.disabled else pick_button
 	# Visibility is seat-specific; fit after refreshing the page’s options.
-	if visible and which in ["main", "game", "journal", "inventory", "track_quest", "settings", "graphics", "graphics_advanced"]:
+	if visible and which in ["main", "game", "journal", "inventory", "tarot", "track_quest", "settings", "graphics", "graphics_advanced"]:
 		_fit_to_player()
-		if which in ["main","inventory","journal","track_quest"]:
+		if which in ["main","inventory","tarot","journal","track_quest"]:
 			_adventure_refresh=0.0
 			_fit_to_player.call_deferred()
 	if which == "settings" and from in ["dev_cheats","dev_enable"] and _dev_settings_button.is_visible_in_tree():
@@ -594,7 +600,7 @@ func _fit_to_player() -> void:
 		var need := list.get_combined_minimum_size().y + 82.0
 		k = clampf(minf(k, r.size.y / need), 0.42, 1.0)
 		k = minf(k, r.size.x / (list.get_combined_minimum_size().x + safe_x))
-		if page in ["main","inventory","journal","track_quest","chars","settings","graphics","graphics_advanced"]:
+		if page in ["main","inventory","tarot","journal","track_quest","chars","settings","graphics","graphics_advanced"]:
 			# Fit the content itself, not a 1280-wide reference screen. This
 			# recovers useful text size in portrait, split and P5 bubble seats.
 			k = minf(1.0,minf(r.size.y / need,r.size.x / (list.get_combined_minimum_size().x + safe_x)))
@@ -1318,6 +1324,9 @@ func _inventory_page() -> Control:
 	var col: VBoxContainer=p.find_child("List",true,false)
 	col.custom_minimum_size=Vector2(590,0); col.add_theme_constant_override("separation",7)
 	col.add_child(p.get_meta("title"))
+	_inventory_tarot=_page_button("Tarot Cards  •  Medusa’s Deck",col,"tarot")
+	_inventory_tarot.name="InventoryTarot"
+	ADVENTURE.button_style(_inventory_tarot,ADVENTURE.VIOLET)
 	fieldbook_inventory_spread=BoxContainer.new()
 	fieldbook_inventory_spread.vertical=true
 	fieldbook_inventory_spread.add_theme_constant_override("separation",18)
@@ -1351,14 +1360,30 @@ func _inventory_page() -> Control:
 	var planned := GridContainer.new(); planned.columns=2; planned.add_theme_constant_override("h_separation",8); planned.add_theme_constant_override("v_separation",6); col.add_child(planned)
 	ADVENTURE.card(planned,"outfit","Outfits",ADVENTURE.VIOLET)
 	ADVENTURE.card(planned,"pet","Pal pets",ADVENTURE.VIOLET)
-	ADVENTURE.card(planned,"tarot","Tarot cards",ADVENTURE.VIOLET)
 	ADVENTURE.card(planned,"dungeon","Dungeon loot",ADVENTURE.VIOLET)
 	var page_spacer:=Control.new();page_spacer.mouse_filter=Control.MOUSE_FILTER_IGNORE;page_spacer.size_flags_vertical=Control.SIZE_EXPAND_FILL;col.add_child(page_spacer)
 	_inventory_back=_button("Back",col,_back); _inventory_back.name="InventoryBack"; ADVENTURE.button_style(_inventory_back,ADVENTURE.BLUE)
+	_link_vertical(_inventory_tarot,_fragment_use)
 	_link_vertical(_fragment_use,_fragment_stop); _link_vertical(_fragment_stop,_inventory_back)
 	_fragment_use.focus_neighbor_right=_fragment_use.get_path_to(_inventory_back)
 	_inventory_back.focus_neighbor_left=_inventory_back.get_path_to(_fragment_use)
 	return p
+
+func _tarot_page() -> Control:
+	var p := _panel("TAROT CARDS")
+	var col: VBoxContainer = p.find_child("List",true,false)
+	col.add_child(p.get_meta("title"))
+	tarot_album = TAROT_ALBUM.new()
+	col.add_child(tarot_album)
+	tarot_album.populate(self)
+	ADVENTURE.button_style(_button("Back",col,_back),ADVENTURE.BLUE)
+	return p
+
+func _refresh_tarot() -> void:
+	if not is_instance_valid(tarot_album): return
+	# Guest ownership is withheld until an authoritative network sync exists.
+	var owned: Array = [] if main.guest else Game.tarot_for(by_slot)
+	tarot_album.set_access(owned,DEV_CHEATS.tarot_preview(main,by_slot))
 
 func _track_quest_page() -> Control:
 	var p:=_panel("USE MAP FRAGMENT")
@@ -1437,6 +1462,7 @@ func _refresh_adventure() -> void:
 		_fragment_stop.visible=not chosen.is_empty()
 		# Both landscape pages and the compact vertical menu keep Back reachable.
 		var successor: Button=_fragment_stop if _fragment_stop.visible else _inventory_back
+		_link_vertical(_inventory_tarot,_fragment_use if not _fragment_use.disabled else successor)
 		_link_vertical(_fragment_use,successor)
 		if _fragment_stop.visible: _link_vertical(_fragment_stop,_inventory_back)
 		var power_name: String={"honey":"Honey Rush","gloves":"Boxing Gloves","giant":"Giant Mode"}.get(snap.power,"None")
@@ -1552,6 +1578,7 @@ func _dev_cheats_page() -> Control:
 	# text field is optional, so a platform without a keyboard is not blocked.
 	_button("ROSTERALL — Unlock Roster",col,func(): _dev_apply(DEV_CHEATS.ROSTER_CODE)).name = "RosterCode"
 	_button("BEELANTIS — Open Test Gate",col,func(): _dev_apply(DEV_CHEATS.GATE_CODE)).name = "GateCode"
+	_button("TAROTALL — Preview / Hide Deck",col,func(): _dev_apply(DEV_CHEATS.TAROT_CODE)).name = "TarotPreviewCode"
 	dev_code = LineEdit.new()
 	dev_code.name = "DevCodeEntry"
 	dev_code.placeholder_text = "Or type a code"
@@ -2826,11 +2853,12 @@ func _process(dt: float) -> void:
 		if fieldbook_finish_clock <= 0.0:
 			fieldbook_finish_clock = 0.5
 			_update_location_finish()
-	if visible and page in ["main","inventory","journal","track_quest"]:
+	if visible and page in ["main","inventory","tarot","journal","track_quest"]:
 		_adventure_refresh-=dt
 		if _adventure_refresh<=0.0:
 			_adventure_refresh=.35
 			if page=="track_quest": _refresh_track_chooser()
+			elif page=="tarot": _refresh_tarot()
 			else: _refresh_adventure()
 			# Autowrapped rich text reports its tall, unconstrained minimum
 			# until the container has laid out at least once. Refit all live
@@ -2904,4 +2932,5 @@ func _poster(i: int, dir: int) -> void:
 	poster.animate_in(dir, Vector2(-220, -320))
 	if dir != 0:
 		_ui_sound("whoosh", -10.0, 1.4)
+
 

@@ -197,6 +197,7 @@ static func save(main, path := "") -> bool:
 		"honey": g.honey + int(honey_state[HONEY_PICKUPS.POUCH_CREDIT]),
 		"gold": g.gold,
 		"wallets": g.wallet_save(honey_state[HONEY_PICKUPS.POUCH_CREDIT_BY_SEAT]),
+		"tarot_cards": g.tarot_save(),
 		"gold_cooldowns": gold_cooldowns,
 		"weather": main.weather.kind if main.weather else "snow",
 		"honey_left": honey_state[HONEY_PICKUPS.LEGACY_KEY],
@@ -256,6 +257,7 @@ static func load_into(main, path := "") -> bool:
 			main.quests.rocco_job.restore(int(data.get("rocco_bell_quest",0)),data.get("rocco_bell_carrier",1))
 	HONEY_PICKUPS.restore(main,data)
 	g.restore_wallets(data.get("wallets"),int(data.get("gold",0)),int(data.get("honey",0)))
+	g.restore_tarot(data.get("tarot_cards"))
 	var cooldowns = data.get("gold_cooldowns",{})
 	if cooldowns is Dictionary:
 		for node in main.get_tree().get_nodes_in_group("gold"):
@@ -350,3 +352,4 @@ static func _bus(name_: String, v: float) -> void:
 	if i >= 0:
 		AudioServer.set_bus_volume_db(i, linear_to_db(maxf(v, 0.0001)))
 		AudioServer.set_bus_mute(i, v <= 0.001)
+

@@ -15,6 +15,8 @@ const ACTIONS := ["left", "right", "up", "down", "jump", "action", "signature", 
 
 var two_player := true
 # Numbered player wallets; legacy totals remain for campaign counters only.
+const TAROT_DECK := preload("res://assets/ui/tarot/deck.gd")
+var _tarot_by_seat: Dictionary = {}
 var _gold_by_seat: Dictionary = {}
 var _honey_by_seat: Dictionary = {}
 var honey: int:
@@ -46,6 +48,7 @@ func reset() -> void:
 	honey = 0
 	honey_total = 0
 	gold = 0
+	_tarot_by_seat.clear()
 	checkpoint = CHECKPOINT_DEFAULT
 	_seat_checkpoints.clear()
 	_checkpoint_site_pads.clear()
@@ -62,6 +65,40 @@ func gold_for(slot: int) -> int:
 
 func honey_for(slot: int) -> int:
 	return int(_honey_by_seat.get(slot,0))
+
+## Award only from authoritative quest completion. The cheat/album never calls this.
+func tarot_for(slot: int) -> Array:
+	return (_tarot_by_seat.get(slot,[]) as Array).duplicate()
+
+func _valid_tarot(id: int) -> bool:
+	for card in TAROT_DECK.CARDS:
+		if card.id == id: return true
+	return false
+
+func award_tarot(slot: int, id: int) -> bool:
+	if slot < 1 or slot > CHECKPOINT_PADS.size() or not _valid_tarot(id): return false
+	var cards := tarot_for(slot)
+	if id in cards: return false
+	cards.append(id)
+	cards.sort()
+	_tarot_by_seat[slot] = cards
+	return true
+
+func tarot_save() -> Dictionary:
+	var result := {}
+	for slot in range(1,CHECKPOINT_PADS.size()+1):
+		result[str(slot)] = tarot_for(slot)
+	return result
+
+func restore_tarot(data: Variant) -> void:
+	_tarot_by_seat.clear()
+	if not data is Dictionary: return
+	for slot in range(1,CHECKPOINT_PADS.size()+1):
+		var cards: Variant = data.get(str(slot),[])
+		if cards is Array:
+			for id in cards:
+				if (id is int or id is float) and is_finite(float(id)) and float(id)==float(int(id)):
+					award_tarot(slot,int(id))
 
 func wallet_owner(p: Node) -> int:
 	if not is_instance_valid(p) or p.get("controlled") != true or p.get("puppet") == true:
@@ -337,3 +374,4 @@ func _axis(action: String, device: int, axis: JoyAxis, dir: float) -> void:
 	e.axis = axis
 	e.axis_value = dir
 	InputMap.action_add_event(action, e)
+

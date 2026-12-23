@@ -1,0 +1,6 @@
+[application]
+config/name="Tarot isolated state QA"
+[rendering]
+renderer/rendering_method="gl_compatibility"
+[autoload]
+Game="*res://scripts/game.gd"
