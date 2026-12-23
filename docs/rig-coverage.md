@@ -24,7 +24,7 @@ Owner specifically asked for **all characters**, not just the 13 selectable ones
 | Cheeks base NPC | Verified 18 controls, original leader and act with fitted toe fans, separate playable horn unchanged |
 | Chick/Baby Cheeks | Verified 21 controls, independently fitted toe fans/wing tips and party blower; source role + original Baby boost and squad action QA |
 | Jui herder | Heritage first source repair — 26 joints; real wrist/pipe grip, jaw/ears, toe pads and curved tail; actual Ja-Wu role checks |
-| Medusa | 33946884 — 47 joints, 12 separate snake branches, jaw/claws/coil, actual fidget/act + two hero walks |
+| Medusa | 64-joint second source pass; 12 independent two-control snake branches, jaw, wrist and curled tail retained; 9 actual sculpted digit branches now measured, 17 base/distal controls; native isolated/role and both hero return walks passed |
 | Mountain Snail | 47341697 — actual 24-joint original, articulated snail foot and feelers, cave grounded |
 | Queen Bee | 43 weighted joints and original wing/cape/honey shape system; second pass adds actual eyelid closure/reopen with no triangle inversion, native exact Queen live blink + old hover/seat/honey/boss progression passed |
 | Adult rat | 0ff8373f — 27 joints, root-pinned tail repaired, actual crate walking role |

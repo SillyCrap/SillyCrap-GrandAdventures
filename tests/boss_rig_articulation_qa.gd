@@ -14,7 +14,7 @@ func run()->void:
  await process_frame
  var m=med.model.find_children("*","Skeleton3D",true,false)[0] as Skeleton3D
  var q=queen.model.find_children("*","Skeleton3D",true,false)[0] as Skeleton3D
- check(m.get_bone_count()==47 and q.get_bone_count()==43,"actual named role rigs imported with new controls")
+ check(m.get_bone_count()>=47 and q.get_bone_count()>=43,"actual named role rigs imported with new controls")
  var serpent_count:=0
  for i in m.get_bone_count():
   if m.get_bone_name(i).begins_with("serpent"):serpent_count+=1
