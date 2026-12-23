@@ -1,0 +1,3 @@
+# Adventurer portraits
+
+These are static 192×192 PNG portraits rendered from the game’s canonical character meshes, not external character art and not Medusa’s Tarot keys. `tools/branding/render_roster_cards.gd` can refresh them in graphical Godot (set `ROSTER_CARDS_OUT` to destination). Only the selected approved character uses a live viewport. The user rejected the temporary procedural Super Slug art; even when earned, it has only a neutral art-pending record, with no model or portrait and selection disabled pending the authentic asset. The Caveat Bold font is included under SIL OFL 1.1; see OFL.txt for authorship and redistribution license. Normal UI text remains the default font.

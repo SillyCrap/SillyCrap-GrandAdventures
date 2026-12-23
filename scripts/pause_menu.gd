@@ -302,7 +302,7 @@ func _show(which: String, from := "") -> void:
 				if Characters.ALL[k].name == cur:
 					char_i = k
 			_char(char_i, 0)
-			focus = pick_button
+			focus = char_back if pick_button.disabled else pick_button
 	# Visibility is seat-specific; fit after refreshing the page’s options.
 	if visible and which in ["main", "game", "journal", "inventory", "track_quest"]:
 		_fit_to_player()
@@ -354,7 +354,7 @@ func _fit_to_player() -> void:
 		var need := list.get_combined_minimum_size().y + 60.0
 		k = clampf(minf(k, r.size.y / need), 0.42, 1.0)
 		k = minf(k, r.size.x / (list.get_combined_minimum_size().x + 48.0))
-		if page in ["main","inventory","journal","track_quest"]:
+		if page in ["main","inventory","journal","track_quest","chars"]:
 			# Fit the content itself, not a 1280-wide reference screen. This
 			# recovers useful text size in portrait, split and P5 bubble seats.
 			k = minf(1.0,minf(r.size.y / need,r.size.x / (list.get_combined_minimum_size().x + 48.0)))
@@ -596,6 +596,9 @@ func _input(e: InputEvent) -> void:
 		if e.is_pressed() and not e.is_echo():
 			_back_from_event(e)
 		return
+	if page == "chars" and e is InputEventKey and not e.is_echo() and _menu_navigation(e):
+		get_viewport().set_input_as_handled()
+		return
 	if not (e is InputEventJoypadButton or e is InputEventJoypadMotion):
 		return
 	var owner_slot := by_slot if title_settings and main.title_menu_accepts_pad(e) else 0
@@ -616,7 +619,7 @@ func _input(e: InputEvent) -> void:
 		remembered_focus = current
 	elif is_instance_valid(remembered_focus) and remembered_focus.is_visible_in_tree():
 		remembered_focus.grab_focus()
-	if title_settings and e is InputEventJoypadMotion:
+	if (title_settings or page == "chars") and e is InputEventJoypadMotion:
 		# Use edge-triggered stick steps on the title's modal pages too, rather
 		# than relying on the viewport's gamepad repeat and directional focus.
 		get_viewport().set_input_as_handled()
@@ -698,7 +701,7 @@ func _panel(title: String) -> Control:
 	col.add_theme_constant_override("separation", 8)
 	col.custom_minimum_size = Vector2(420, 0)
 	var shell := PanelContainer.new()
-	shell.add_theme_stylebox_override("panel", ADVENTURE.carved_frame() if title in ["PAUSED","INVENTORY","QUEST TRACKER","MAP COMPASS"] else ADVENTURE.box(Color("#121418",.96),Color("#39465A"),20,18))
+	shell.add_theme_stylebox_override("panel", ADVENTURE.carved_frame() if title in ["PAUSED","INVENTORY","QUEST TRACKER","USE MAP FRAGMENT"] else ADVENTURE.box(Color("#121418",.96),Color("#39465A"),20,18))
 	center.add_child(shell)
 	shell.add_child(col)
 	var t := Label.new()
@@ -1057,7 +1060,7 @@ func _inventory_page() -> Control:
 	return p
 
 func _track_quest_page() -> Control:
-	var p:=_panel("MAP COMPASS")
+	var p:=_panel("USE MAP FRAGMENT")
 	var col:VBoxContainer=p.find_child("List",true,false);col.custom_minimum_size=Vector2(590,0)
 	col.add_child(p.get_meta("title"))
 	_track_note=ADVENTURE.note("Choose an active quest. Using it consumes one map fragment.",20,ADVENTURE.TEAL);col.add_child(_track_note)
@@ -1845,22 +1848,27 @@ func _net_refresh() -> void:
 
 const BLURBS := {
 	"Stiffles": "A goat of few words and fewer steps. Naps whenever possible.",
-	"Larry": "A llama in a hurry. Talks fast, runs faster.",
+	"Larry": "A deadpan llama with a gassy sense of direction. Runs fast, jumps low.",
 	"Carl": "Hopelessly devoted to Stiffles and Larry.",
-	"Belton": "Punches first. Asks about chicks later.",
-	"Alf": "Whistles everywhere. His guitar stops the whole town.",
+	"Belton": "A gruff bull who punches first and asks about chicks later.",
+	"Alf": "A laid-back alpaca. Whistles everywhere; his guitar stops the whole town.",
 	"Casey": "Never walks in a straight line. Never puts the bottle down.",
 	"Cheeks": "Leader of the chicks. Commands his squad at Chick Camp.",
-	"Chef Whiskers": "In local split-screen, face a friend and tap Action for a honey slap.",
+	"Chef Whiskers": "A frantic chef cat whose favorite ingredient is trouble.",
 	"Walter": "Can fly. Chooses not to. Leads the penguin line.",
 	"Granny Ram": "Listens to her wind chime. Hits like a truck.",
 	"Ralph": "Flips everybody off. Thinks it's hilarious.",
 	"Gomez": "A hobo dog with the warmest barrel in town. Used to be a sled dog. Don't ask.",
+	"Super Slug": "A very suspicious slug with an extraordinary ring.",
 }
 const KITS := {
 	"goat": "High jump + double jump\nX: headbutt (smashes ice)",
 	"llama": "Fast runner + double jump\nX: fart-glide",
 }
+const ROSTER_CARDS := preload("res://scripts/roster_cards.gd")
+var roster_cards: ROSTER_CARDS
+var char_back: Button
+var roster_refresh := 0.0
 var char_i := 0
 var char_name_label: Label
 var char_info: Label
@@ -1873,25 +1881,25 @@ var preview_vp: SubViewport
 func _chars_page() -> Control:
 	var p := CenterContainer.new()
 	p.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var layout := VBoxContainer.new()
+	layout.name = "List"
+	layout.add_theme_constant_override("separation", 7)
+	p.add_child(layout)
+	var heading := Label.new()
+	heading.text = "Choose your adventurer"
+	heading.add_theme_font_override("font", ROSTER_CARDS.HAND)
+	heading.add_theme_font_size_override("font_size", 42)
+	heading.add_theme_color_override("font_color", Color("#ffd28b"))
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	layout.add_child(heading)
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 30)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	p.add_child(row)
-	var arrows: Array = []
-	for side in [-1, 1]:                                              # big arrows (for the mouse / touch)
-		var b := Button.new()
-		b.text = "<" if side < 0 else ">"
-		b.add_theme_font_size_override("font_size", 56)
-		b.flat = true
-		b.focus_mode = Control.FOCUS_NONE
-		var sd: int = side
-		b.pressed.connect(func(): _char(char_i + sd, sd))
-		arrows.append(b)
-	row.add_child(arrows[0])
+	row.add_theme_constant_override("separation", 16)
+	layout.add_child(row)
 	# the preview: the character turning on a little stage, in its own world
 	var holder := SubViewportContainer.new()
 	holder.stretch = true
-	holder.custom_minimum_size = Vector2(380, 420)
+	holder.custom_minimum_size = Vector2(280, 265)
 	preview_vp = SubViewport.new()
 	preview_vp.own_world_3d = true
 	preview_vp.transparent_bg = true
@@ -1912,42 +1920,62 @@ func _chars_page() -> Control:
 	turntable = Node3D.new()
 	preview_vp.add_child(turntable)
 	row.add_child(holder)
+
 	var col := VBoxContainer.new()
-	col.name = "List"
-	col.custom_minimum_size = Vector2(440, 0)
-	col.add_theme_constant_override("separation", 12)
+	col.custom_minimum_size = Vector2(435, 0)
+	col.add_theme_constant_override("separation", 4)
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
-	var t := Label.new(); t.text = "WHO'S PLAYING?"
-	t.add_theme_font_size_override("font_size", 40)
-	t.add_theme_color_override("font_color", UiTheme.TEXT)
-	t.add_theme_color_override("font_outline_color", Color("#0B1020"))
-	t.add_theme_constant_override("outline_size", 8)
-	col.add_child(t)
+	row.add_child(col)
 	char_name_label = Label.new()
-	char_name_label.add_theme_font_size_override("font_size", 58)
+	char_name_label.add_theme_font_override("font", ROSTER_CARDS.HAND)
+	char_name_label.add_theme_font_size_override("font_size", 52)
 	char_name_label.add_theme_color_override("font_outline_color", Color(0.1, 0.08, 0.15))
-	char_name_label.add_theme_constant_override("outline_size", 10)
+	char_name_label.add_theme_constant_override("outline_size", 5)
 	col.add_child(char_name_label)
 	char_info = Label.new()
 	char_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	char_info.custom_minimum_size = Vector2(440, 0)
-	char_info.add_theme_font_size_override("font_size", 24)
-	char_info.add_theme_color_override("font_color", Color(0.95, 0.93, 1.0))
+	char_info.custom_minimum_size = Vector2(435, 0)
+	char_info.add_theme_font_size_override("font_size", 20)
+	char_info.add_theme_color_override("font_color", Color("#efe5ce"))
 	col.add_child(char_info)
 	char_taken = Label.new()
-	char_taken.add_theme_font_size_override("font_size", 24)
-	char_taken.add_theme_color_override("font_color", Color(1.0, 0.55, 0.45))
+	char_taken.add_theme_font_size_override("font_size", 18)
 	col.add_child(char_taken)
-	pick_button = _button("Play as Stiffles", col, _pick)
+	var selector := HBoxContainer.new()
+	selector.alignment = BoxContainer.ALIGNMENT_CENTER
+	layout.add_child(selector)
+	for side in [-1, 1]:
+		if side == 1:
+			roster_cards = ROSTER_CARDS.new()
+			roster_cards.chosen.connect(func(i: int): _char(i, 1 if i > char_i else -1))
+			selector.add_child(roster_cards)
+		var b := Button.new()
+		b.text = "‹" if side < 0 else "›"
+		b.add_theme_font_size_override("font_size", 28)
+		b.custom_minimum_size = Vector2(38, 64)
+		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		b.focus_mode = Control.FOCUS_NONE
+		var sd: int = side
+		b.pressed.connect(func(): _char(char_i + sd, sd))
+		selector.add_child(b)
+	var actions := HBoxContainer.new()
+	actions.alignment = BoxContainer.ALIGNMENT_CENTER
+	layout.add_child(actions)
+	# Vertical arrangement makes controller focus predictable.
+	var controls := VBoxContainer.new()
+	controls.add_theme_constant_override("separation",3)
+	actions.add_child(controls)
+	pick_button = _button("Play as Stiffles", controls, _pick)
 	pick_button.name = "PickButton"
-	_button("Back", col, _back)
+	char_back = _button("Back", controls, _back)
+	pick_button.custom_minimum_size = Vector2(380,44)
+	char_back.custom_minimum_size = Vector2(380,36)
 	var hint := Label.new()
-	hint.text = "<  Left / Right: browse  >     A: pick     B: back"
-	hint.add_theme_font_size_override("font_size", 20)
-	hint.add_theme_color_override("font_color", Color(1, 0.92, 0.75, 0.8))
-	col.add_child(hint)
-	row.add_child(col)
-	row.add_child(arrows[1])
+	hint.text = "‹ / ›  Browse     A  Play     B  Back"
+	hint.add_theme_font_size_override("font_size", 18)
+	hint.add_theme_color_override("font_color", Color("#e0bb82"))
+	hint.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	layout.add_child(hint)
 	return p
 
 
@@ -1956,10 +1984,13 @@ func _char(i: int, dir: int) -> void:
 	char_i = posmod(i, Characters.ALL.size())
 	var d: Dictionary = Characters.ALL[char_i]
 	char_name_label.text = d.name
-	char_name_label.add_theme_color_override("font_color", d.color)
+	char_name_label.add_theme_color_override("font_color", d.color.lightened(0.32))
 	var moves: String = KITS.get(d.kit, "")
+	if d.name == "Carl": moves = "A: Rear-hoof kick · A again: Flip"
+	elif d.name == "Alf": moves = "X: Guitar (calms a crowd)"
+	elif d.name == "Chef Whiskers" and main.local_split_menu_mode(): moves = "X: Honey slap (local co-op)"
 	if d.name == "Super Slug":
-		moves = "Hold jump to fly\nRelease to descend\nRB or C to drink honey milk"
+		moves = "Final character art pending."
 	elif d.name == "Walter":
 		moves = "A: Belly flop\nA again: Flap and climb"
 	elif d.name == "Casey" and not main.guest and (not main.net or main.net.mode == NetCoop.Mode.OFF):
@@ -1967,23 +1998,17 @@ func _char(i: int, dir: int) -> void:
 	elif d.name == "Cheeks" and not main.guest and (not main.net or main.net.mode == NetCoop.Mode.OFF):
 		moves = "A: Small hop · A again: Baby Cheeks boost\nX in Chick Camp: Rally the squad\nRB: Honk (keyboard: C / Num 7)"
 	char_info.text = "%s\n\n%s" % [BLURBS.get(d.name, ""), moves]
-	var pl = main.player(by_slot)
-	var mine: bool = pl != null and pl.pet.char_name == d.name
-	var who_has := ""
-	for o in main.players:
-		if o != pl and not o.leaving and o.pet.char_name == d.name:
-			who_has = "P%d" % o.slot
-	var can_mirror: bool = main.local_split_menu_mode()
-	var claim := ("Also played by %s" if can_mirror else "Taken by %s") % who_has
-	char_taken.text = "You're playing them" if mine else (claim if who_has != "" else "")
-	char_taken.add_theme_color_override("font_color", Color(0.6, 1.0, 0.6) if mine or can_mirror else Color(1.0, 0.55, 0.45))
-	pick_button.disabled = mine or (who_has != "" and not can_mirror) or not DEV_CHEATS.can_select(main,by_slot,d.name)
-	pick_button.text = "Play as %s" % d.name
+	_refresh_roster_status()
+	if dir != 0:
+		remembered_focus = char_back if pick_button.disabled else pick_button
+		if not main.local_split_menu_mode(): remembered_focus.grab_focus()
+	_fit_to_player.call_deferred()
 	for c in turntable.get_children():
+		turntable.remove_child(c)
 		c.queue_free()
 	var path := "res://assets/models/folk/%s.glb" % d.model if d.get("folk", false) else "res://assets/models/%s.glb" % d.model
-	if d.model=="super_slug" or ResourceLoader.exists(path):
-		var m: Node3D = preload("res://scripts/honey_slug.gd").new().build(true) if d.model=="super_slug" else (load(path) as PackedScene).instantiate()
+	if d.model!="super_slug" and ResourceLoader.exists(path):
+		var m: Node3D = (load(path) as PackedScene).instantiate()
 		Anime.toonify(m)
 		turntable.add_child(m)
 		var acc: Array = [null]
@@ -2002,6 +2027,40 @@ func _char(i: int, dir: int) -> void:
 	turntable.rotation.y = -dir * 0.9
 	if dir != 0:
 		_ui_sound("whoosh", -12.0, 1.5)
+
+
+func _refresh_roster_status() -> void:
+	if char_i >= Characters.ALL.size():
+		_char(0,0)
+		return
+	var d: Dictionary = Characters.ALL[char_i]
+	var pl = main.player(by_slot)
+	var mine: bool = pl != null and pl.pet.char_name == d.name
+	var who_has := ""
+	for o in main.players:
+		if o != pl and not o.leaving and o.pet.char_name == d.name:
+			who_has = "P%d" % o.slot
+	var can_mirror: bool = main.local_split_menu_mode()
+	var claim := ("Also played by %s" if can_mirror else "Taken by %s") % who_has
+	char_taken.text = "Art pending · you can still change to another character." if d.model=="super_slug" else ("You're playing them" if mine else (claim if who_has != "" else ""))
+	char_taken.add_theme_color_override("font_color", Color(0.6, 1.0, 0.6) if mine or can_mirror else Color(1.0, 0.55, 0.45))
+	pick_button.disabled = d.model=="super_slug" or mine or (who_has != "" and not can_mirror) or not DEV_CHEATS.can_select(main,by_slot,d.name)
+	pick_button.text = "Play as %s" % d.name
+	var states: Array[String] = []
+	for entry: Dictionary in Characters.ALL:
+		var label := ""
+		for o in main.players:
+			if not o.leaving and o.pet.char_name == entry.name:
+				label = "YOU" if o == pl else ("P%d"%o.slot if label != "YOU" else label)
+		if entry.model=="super_slug":
+			label = "ART PENDING"
+		elif not DEV_CHEATS.can_select(main,by_slot,entry.name):
+			label = "LOCKED"
+		states.append(label)
+	roster_cards.refresh(Characters.ALL,char_i,states)
+	if pick_button.disabled and remembered_focus == pick_button:
+		remembered_focus=char_back
+		if not main.local_split_menu_mode(): char_back.grab_focus()
 
 
 func _bounds(n: Node, xf: Transform3D, acc: Array, top := false) -> void:
@@ -2024,8 +2083,10 @@ func _anim_in(n: Node) -> AnimationPlayer:
 
 
 func _pick() -> void:
+	_refresh_roster_status()
 	var pl = main.player(by_slot)
 	var d: Dictionary = Characters.ALL[char_i]
+	if pick_button.disabled: return
 	if not DEV_CHEATS.can_select(main,by_slot,d.name):
 		return
 	if main.guest and main.net:                                         # (over the network: the host decides)
@@ -2144,6 +2205,10 @@ func _process(dt: float) -> void:
 			_net_refresh()
 	if visible and page == "chars" and turntable:
 		turntable.rotation.y += dt * 0.9
+		roster_refresh -= dt
+		if roster_refresh <= 0.0:
+			roster_refresh = 0.4
+			_refresh_roster_status()
 
 
 func _remove_outgoing() -> void:
