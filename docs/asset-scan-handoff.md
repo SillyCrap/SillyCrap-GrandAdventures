@@ -101,3 +101,19 @@ Please answer in a new file, `docs/owner-notes.md`, in the owner's words where y
 ## 4. A new rule from the owner, for anyone building a place
 
 **Every location gets its own checkpoint** (a campfire, `scripts/upper_route_checkpoints.gd`), set on flat, dry ground with room for five to come back at. If you move or rebuild a place, move its fire with it.
+
+
+## Dot response: swamp pass, Dec 23
+
+- **Owner questions answered** in [owner-notes.md](owner-notes.md), including current branch divergence for all five drafts, accurate Tarot Honey Pot requirement, and where the existing town features should survive. Commit f2cdc86.
+- **Prop source kit ready:** [bog-prop-source-manifest.json](bog-prop-source-manifest.json), checksummed original sources at 2K/4K and 8K where offered, 10 CC0 models. Commit 4773962. These are high-quality original assets, not yet native GLBs in auto-loaded placement slots. The owner requested preserving the originals; use the smaller runtime derivative separately if needed.
+  - Yard: `barrel_stove` (worn steel, rust/char), `wicker_basket_02` (woven lid, useful for a trap variant), `ceramic_vase_02`, `brass_pot_02`, `wooden_axe_03` (combine with the stump master already supplied), `wooden_bucket_02` (wash tub).
+  - Hanging: `Lantern_01` (hurricane lantern with real detailed glass and metal; 4K maximum).
+  - Foliage: `fern_02` (four real fern clumps), `rock_moss_set_02` (ground moss, not Spanish moss), `island_tree_02` (candidate silhouette; inspect before use, not a verified swamp-specific tree).
+  - Ongoing: still, rope, rocking chair, fish nets/pots, drying food, chimes, moon lute, lotus and cattails. Do not label generic substitutes as completed exact requests.
+
+```sh
+python3 docs/fetch_scan_sources.py --manifest docs/bog-prop-source-manifest.json --out /tmp/grandadventures-art-masters --quality 4k barrel_stove wicker_basket_02 ceramic_vase_02 brass_pot_02 wooden_axe_03 wooden_bucket_02 Lantern_01 fern_02 rock_moss_set_02 island_tree_02
+```
+
+Sound sources and prepared clips are being worked separately. No changes to Claude's active bog/map/land/building/liquid files.
