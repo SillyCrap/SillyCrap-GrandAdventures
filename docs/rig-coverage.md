@@ -4,12 +4,12 @@ Owner specifically asked for **all characters**, not just the 13 selectable ones
 
 | Asset role/form | Verified source or current focus |
 |---|---|
-| Stiffles | Legacy 29 controls; pending measured hind-thigh weight repair, native+full gait tests underway |
-| Larry | Legacy 28; small hind-thigh correction underway, scarf/blink and actual gait tested |
+| Stiffles | Verified 29-joint retained; measured hind-thigh weight repair, both-direction hind stress, full two-seat gait/charge/jump passed |
+| Larry | Verified 28-joint retained; hind-thigh correction, both-direction hind stress, full gait/scoot, five separate blink/scarf and foreleg tests passed |
 | Carl | b261dbeb — ear/tag leakage and fitted hoof controls; two-seat flip passed |
 | Belton | 9e8159e7 — prior boxer skin baked into source, extra jaw/hoof/ear/tail; role and strict stress passed |
 | Alf | 29af523d — fetlocks, muzzle/ears/tail, distinct no-guitar variant and performance tested |
-| Casey playable overdrive | 75-joint source preserved; targeted elbow→belly leakage fix pending, neck/mane open |
+| Casey playable overdrive | Verified original 75-joint source retained; elbow→belly leakage fixed, both-direction limb stress and two-seat overdrive passed; neck/mane overlap remains open |
 | Cheeks playable | Open: airhorn and chick movement, beak/wing/foot, existing signature |
 | Walter playable | Open: regular/playable beak/tongue detailed closure and flipper/toe articulation |
 | Granny Ram | In progress: existing cane/apron fix, proper pose/staff and hoof/face articulation |
