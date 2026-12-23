@@ -1,6 +1,6 @@
 # Offline developer cheats
 
-While playing offline, the primary player can open **Pause → Settings → Cheat
+While playing offline, the primary player can open **Pause → Settings → Extras → Cheat
 Codes** and select **Enable for This Session**. It is a visible button on
 Windows, Linux/Steam Deck and Android, including controller navigation.
 Other local players can use their own Cheat Codes menu once the primary
@@ -15,8 +15,9 @@ Steam Deck, enter `-- --dev-cheats`. From a Linux shell, use
 `GRAND_ADVENTURES_DEV_CHEATS=1` is an alternative for local development.
 Normal launches do not enable cheats until you opt in.
 
-After opting in, open **Pause → Settings → Cheat Codes** while offline.
-The Save & Exit shortcut also works after enabling cheats.
+After opting in, open **Pause → Settings → Extras → Cheat Codes** while offline.
+Extras appears only in gameplay. Save & Exit no longer contains cheat codes;
+Back returns to the Extras card and then Settings.
 You can type a code or use the named code button with a controller. Codes
 aren't case-sensitive.
 
@@ -30,6 +31,10 @@ aren't case-sensitive.
   platform. Choose **Return to Adventure** from the same seat's cheat
   menu to go back. The city skyline is still scenery; the normal
   Bee Cave outlet and walkable city aren't wired through this code.
+
+- **TAROTALL** toggles a local, read-only preview of the available Tarot art
+  in the owning player's Inventory → Tarot Cards. It awards no keys and saves
+  no collection progress.
 
 The test doesn't award the bear ending, reveal an atlas pin, or update
 campfires. Saves and LAN are blocked while any seat is visiting the test
