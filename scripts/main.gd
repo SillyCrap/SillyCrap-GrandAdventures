@@ -95,6 +95,7 @@ var win_label: Label
 var _bear_victory_screen := false
 var _bear_victory_frozen := {}
 var story: Story
+var quest_compass = preload("res://scripts/quest_compass.gd").new()
 var map_label: Label
 var title_cam: Camera3D
 var banter: BanterDirector
@@ -238,6 +239,7 @@ func _ready() -> void:
 	story = Story.new().setup(self)                                  # the map, the cave, the bear
 	add_child(story)
 	story.build()
+	add_child(quest_compass.setup(self))
 	story.map_changed.connect(func(n): if map_label: map_label.text = "Map  %d / %d" % [n, Story.PIECES])
 	dressing = Dressing.new().build(self)                           # the kit packs' furniture, round the mountain
 	add_child(dressing)

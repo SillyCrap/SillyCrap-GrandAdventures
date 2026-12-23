@@ -202,6 +202,7 @@ static func save(main, path := "") -> bool:
 		HONEY_PICKUPS.KEY: honey_state[HONEY_PICKUPS.KEY],
 		"checkpoint": [g.checkpoint.x, g.checkpoint.y, g.checkpoint.z],
 		"seat_checkpoints": g.secondary_checkpoints_to_save(),
+		"quest_compass_inventory": main.quest_compass.to_save() if main.get("quest_compass") else {},
 		"story_map_scraps": main.story.save_map() if main.get("story") else 0,
 		"bear_ending_completed": main.story.beaten if main.get("story") else false,
 		"narrated": main.narrator.to_save() if main.get("narrator") else [],
@@ -246,6 +247,8 @@ static func load_into(main, path := "") -> bool:
 		main.story.restore_map(int(data.get("story_map_scraps",0)))
 		var ending = data.get("bear_ending_completed", false)
 		main.story.restore_bear_ending(ending is bool and ending)
+	if main.get("quest_compass"):
+		main.quest_compass.restore(data.get("quest_compass_inventory"), main.story.save_map() if main.get("story") else 0)
 	if main.quests:
 		main.quests.restore(data.get("side_jobs",{}))
 		if main.quests.rocco_job:
