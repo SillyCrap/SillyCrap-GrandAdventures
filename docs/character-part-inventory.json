@@ -1263,8 +1263,8 @@
       ]
     },
     "assets/models/folk/carl.glb": {
-      "sha": "3351e4c02644c11aa7c5feb6d5498e7d87bac337",
-      "mesh_node_count": 6,
+      "sha": "81dd8e347713410aa0e0960d551d294874039878",
+      "mesh_node_count": 7,
       "parts": [
         {
           "node": "Meshy_AI_Carl_the_Champion_Cow_20261215_texture",
@@ -1275,17 +1275,17 @@
               "index": 0,
               "material": "Material",
               "morph_targets": 0,
-              "triangles": 5405,
-              "source_rows": 6976,
-              "used_rows": 6976,
+              "triangles": 5047,
+              "source_rows": 6514,
+              "used_rows": 6514,
               "weld_grid": 0.000001331118106842041,
               "shell_count": 1,
               "largest_shells": [
                 {
                   "component_id": 0,
-                  "triangles": 5405,
-                  "used_rows": 6976,
-                  "welded_vertices": 2686,
+                  "triangles": 5047,
+                  "used_rows": 6514,
+                  "welded_vertices": 2537,
                   "bounds_min": [
                     -0.306769996881485,
                     0,
@@ -1293,25 +1293,25 @@
                   ],
                   "bounds_max": [
                     0.306769996881485,
-                    1,
+                    0.9375900030136108,
                     0.6655600070953369
                   ],
                   "weight_leads": [
                     {
                       "joint": "head",
-                      "share": 0.3353
+                      "share": 0.3236
                     },
                     {
                       "joint": "neck",
-                      "share": 0.3003
+                      "share": 0.2926
                     },
                     {
                       "joint": "chest",
-                      "share": 0.0948
+                      "share": 0.0952
                     },
                     {
                       "joint": "carl_tail_tip",
-                      "share": 0.048
+                      "share": 0.0514
                     }
                   ]
                 }
@@ -1569,6 +1569,59 @@
                     {
                       "joint": "carl_bell_left_swing",
                       "share": 0.0354
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "node": "CarlBlueBird",
+          "mesh": "CarlBlueBird",
+          "skin": 0,
+          "primitives": [
+            {
+              "index": 0,
+              "material": "Material",
+              "morph_targets": 0,
+              "triangles": 358,
+              "source_rows": 498,
+              "used_rows": 498,
+              "weld_grid": 1.6864937543869017e-7,
+              "shell_count": 1,
+              "largest_shells": [
+                {
+                  "component_id": 0,
+                  "triangles": 358,
+                  "used_rows": 498,
+                  "welded_vertices": 195,
+                  "bounds_min": [
+                    -0.03807999938726425,
+                    0.8912299871444702,
+                    0.29440000653266907
+                  ],
+                  "bounds_max": [
+                    0.1268399953842163,
+                    1,
+                    0.4630500078201294
+                  ],
+                  "weight_leads": [
+                    {
+                      "joint": "head",
+                      "share": 0.324
+                    },
+                    {
+                      "joint": "neck",
+                      "share": 0.2655
+                    },
+                    {
+                      "joint": "carl_bird_neck_bob",
+                      "share": 0.1438
+                    },
+                    {
+                      "joint": "carl_bird_head_bob",
+                      "share": 0.1273
                     }
                   ]
                 }

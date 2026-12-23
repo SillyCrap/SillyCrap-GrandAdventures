@@ -3,7 +3,7 @@
   "candidate_changes": {
     "assets/models/folk/ram.glb": "197f62d77fdd4b29ac93f59a6d731fec4e88a65f",
     "assets/models/folk/ralph.glb": "9a41d55eb76d0580077f69d1ef5d8f096fae80e7",
-    "assets/models/folk/carl.glb": "3351e4c02644c11aa7c5feb6d5498e7d87bac337",
+    "assets/models/folk/carl.glb": "81dd8e347713410aa0e0960d551d294874039878",
     "assets/models/folk/walter.glb": "3a41cee16825f032544cc3e8fd0508c5a8c2a49c",
     "assets/models/folk/walter_playable.glb": "702a105a0ff2c1f411e3eb9b67b7d94618c34ed2",
     "assets/models/folk/walter_mini_rigged.glb": "c76094c74dbaccd269635da52616fe1cb222ce15",
@@ -628,12 +628,12 @@
       }
     },
     "assets/models/folk/carl.glb": {
-      "sha": "3351e4c02644c11aa7c5feb6d5498e7d87bac337",
+      "sha": "81dd8e347713410aa0e0960d551d294874039878",
       "status": "screened",
       "weighted_source_span_m": 1.331118106842041,
       "min_edge_m": 0.010648944854736329,
-      "indexed_edges": 12643,
-      "joint_probes": 156,
+      "indexed_edges": 12654,
+      "joint_probes": 186,
       "summed_high_edges": 846,
       "max_ratio": 2.8895976543426514,
       "worst_by_count": [
@@ -816,6 +816,31 @@
           "summed_high_edges": 0,
           "peak_ratio": 1.064746,
           "worst_pose": "X:-25"
+        },
+        "0:carl_bird_chest_bob": {
+          "summed_high_edges": 0,
+          "peak_ratio": 1.037463,
+          "worst_pose": "Z:-25"
+        },
+        "0:carl_bird_neck_bob": {
+          "summed_high_edges": 0,
+          "peak_ratio": 1.182612,
+          "worst_pose": "X:-25"
+        },
+        "0:carl_bird_head_bob": {
+          "summed_high_edges": 0,
+          "peak_ratio": 1.225017,
+          "worst_pose": "X:-25"
+        },
+        "0:carl_bird_look": {
+          "summed_high_edges": 0,
+          "peak_ratio": 1.105827,
+          "worst_pose": "X:-25"
+        },
+        "0:carl_bird_tail_flick": {
+          "summed_high_edges": 0,
+          "peak_ratio": 1.122117,
+          "worst_pose": "Z:+25"
         }
       }
     },
