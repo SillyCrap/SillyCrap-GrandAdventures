@@ -678,7 +678,7 @@ func _cavern() -> void:
 		WaterFx.splash(cave_chamber, foot + Vector3(0, 0.24, 0), 2.4, "honey", Vector3(-cos(a), 0, -sin(a)), k == 0)
 		CHAMBER_HONEY.install_bounce(cave_chamber,foot,a,k)
 	# the turtle, on its back in the middle of the lake, and the nest on its belly
-	var path := "res://assets/models/props/turtle.glb"
+	var path := "res://assets/models/props/turtle_rigged.glb" if ResourceLoader.exists("res://assets/models/props/turtle_rigged.glb") else "res://assets/models/props/turtle.glb"
 	if ResourceLoader.exists(path):
 		turtle = (load(path) as PackedScene).instantiate()
 		turtle.scale = Vector3(9.0, 7.50, 9.0)

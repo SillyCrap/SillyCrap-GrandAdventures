@@ -18,6 +18,7 @@ static var _shader: Shader
 
 static func apply_to(turtle: Node3D) -> void:
 	_apply_recursive(turtle)
+	preload("res://scripts/visual/sleeping_turtle_motion.gd").attach(turtle)
 
 
 static func _apply_recursive(node: Node) -> void:
