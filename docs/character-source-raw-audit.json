@@ -1,5 +1,5 @@
 {
-  "main_snapshot": "3c2efcfdad11b6e74df7e13fba2b4be02fa7385c",
+  "main_snapshot": "0e60fc6b700b87fd691702c66f6a4b09509d9e42",
   "mode": "Godot 4.8 headless GLTFDocument.append_from_file directly from raw source; no compiled resource caches used; original model count 32 dynamic, 1 intentionally static guru. Not an actual map/device/animation performance test.",
   "results": {
     "assets/models/stiffles.glb": {
@@ -111,13 +111,13 @@
       "max_weight_error": 0.00010683084838
     },
     "assets/models/folk/gomez.glb": {
-      "sha": "a08ad2acb1430e7c7fefac1e278f6e8e2452c431",
+      "sha": "232af9fda24c106665932da6a866d77d0f1e6ff1",
       "expected": 27,
       "bones": 27,
       "weighted_vertices": 13631,
       "textured_vertices": 13631,
       "weighted_controls": 26,
-      "max_weight_error": 0.00004582107067
+      "max_weight_error": 0.00006104260683
     },
     "assets/models/folk/rat.glb": {
       "sha": "f64609be6c00c79501c5e2b3070ad57c8b6857dd",
@@ -192,7 +192,7 @@
       "max_weight_error": 0.00004582107067
     },
     "assets/models/folk/walter.glb": {
-      "sha": "a32ff7b49e245334b5369208ffb65c683cda4bbf",
+      "sha": "7746660a892e1e86f5c39560183cff8d8f0d21d2",
       "expected": 24,
       "bones": 24,
       "weighted_vertices": 17241,
@@ -201,13 +201,13 @@
       "max_weight_error": 0.00004581734538
     },
     "assets/models/folk/walter_playable.glb": {
-      "sha": "ae956898d90fe6d56f9b37798afec9d8bbd2d88e",
+      "sha": "d3be006865d8023e72d144a4b00f09d2d9d34559",
       "expected": 24,
       "bones": 24,
       "weighted_vertices": 17241,
       "textured_vertices": 17241,
       "weighted_controls": 23,
-      "max_weight_error": 0.00004581781104
+      "max_weight_error": 0.00004581734538
     },
     "assets/models/folk/walter_mini_rigged.glb": {
       "sha": "459b7e0810e68140461bb3eef6d532f92a0eddc5",
@@ -301,9 +301,9 @@
     }
   },
   "candidate_changes": {
-    "assets/models/folk/alf.glb": "9b9116d2359e09dccd52c31eb02504a4c2cabd38",
-    "assets/models/folk/ralph.glb": "6b9f639e3de50f1c499bb7c6d6682f4ec5696a75",
-    "assets/models/folk/super_slug.glb": "4fbaa0e8b628ee629f59f57d7820b9cf52b9cf03"
+    "assets/models/folk/gomez.glb": "232af9fda24c106665932da6a866d77d0f1e6ff1",
+    "assets/models/folk/walter.glb": "7746660a892e1e86f5c39560183cff8d8f0d21d2",
+    "assets/models/folk/walter_playable.glb": "d3be006865d8023e72d144a4b00f09d2d9d34559"
   },
   "totals": {
     "models": 33,
@@ -321,5 +321,15 @@
     "alf_noguitar_blob": "73d723a63c7dea962ff909459c3abfa184576e13",
     "carl_runtime_control_count": 25,
     "notes": "Current source 17 Carl bones plus eight real dynamically added carpus/hock and fetlock controls. Native flat-floor walk, run, turn, idle, double jump, landing, independent controller seat; Slug actual 8-weight source, flight, land, sip and hand attachments."
+  },
+  "scoped_npc_role_regression": {
+    "test": "tests/npc_roster_raw_role_qa.gd",
+    "main_npc_script_blob": "9a9e94dadd812483c65da030d131810385e0c393",
+    "main_face_pose_blob": "59c1d917e2359119f5e02e68c232424fe4ae8533",
+    "main_character_walk_blob": "eeb60c95d1b1386f75ead32ae18b811860c82d3b",
+    "source_input": "Direct raw GLTFDocument scene instances and actual Npc.setup, animation driver and manual native AnimationPlayer advance on 22 forms, two instances each. Named CAST sizes/speeds; actual scoped native pose not route/AI physics. Isolated fixture retains prior Folk loader (current main adds only separate Bog-install call, not used here).",
+    "checks_passed": 234,
+    "checks_total": 234,
+    "forms": 22
   }
 }
