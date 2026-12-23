@@ -23,7 +23,7 @@ const FORMS = {
  "assets/models/folk/bear.glb": 22,
  "assets/models/folk/badger.glb": 24,
  "assets/models/folk/ram.glb": 25,
- "assets/models/folk/jui_herder.glb": 26,
+ "assets/models/folk/jui_herder.glb": 27,
  "assets/models/folk/walter.glb": 24,
  "assets/models/folk/walter_playable.glb": 24,
  "assets/models/folk/walter_mini_rigged.glb": 13,

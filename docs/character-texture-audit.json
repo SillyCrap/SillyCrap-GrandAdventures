@@ -5309,7 +5309,7 @@
       "visual_notes": "114 original physical frame faces split from four actual face contacts; 15 contaminated frame patches and four wool ghost spots localized UV cleanup from authentic atlas; 8 actual nose contact vertices restored. Original embedded PBR texture bytes intact. Minor faceted nosebridge crease when hidden, no hole. Other close posed facial/idle work remains. Actual authored idle and walk cane support fit reviewed on nominal plane, preserves all original material and images byte-exact; only forearm rotation clips change. Grounded source stance, recovery lift and rigid hand grip verified; full Pet role/world uneven terrain remain open."
     },
     "assets/models/folk/jui_herder.glb": {
-      "sha": "1fe3f6abef5cbf7aa0d9365afc0b997f765442c0",
+      "sha": "93b6033f6e86c13c7df0ddc98879f2c7a2380cae",
       "images": [
         {
           "index": 0,
@@ -5528,14 +5528,123 @@
           "roughness": 1,
           "alpha": "OPAQUE",
           "double_sided": true
+        },
+        {
+          "mesh": 0,
+          "primitive": 2,
+          "material": 0,
+          "name": "Material",
+          "bindings": {
+            "albedo": {
+              "image": 0,
+              "uv_set": 0,
+              "uv_min": [
+                0.020887969061732292,
+                0.015130043029785156
+              ],
+              "uv_max": [
+                0.7985210418701172,
+                0.897235631942749
+              ]
+            },
+            "metallic_roughness": {
+              "image": 2,
+              "uv_set": 0,
+              "uv_min": [
+                0.020887969061732292,
+                0.015130043029785156
+              ],
+              "uv_max": [
+                0.7985210418701172,
+                0.897235631942749
+              ]
+            },
+            "normal": {
+              "image": 1,
+              "uv_set": 0,
+              "uv_min": [
+                0.020887969061732292,
+                0.015130043029785156
+              ],
+              "uv_max": [
+                0.7985210418701172,
+                0.897235631942749
+              ]
+            }
+          },
+          "base_color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallic": 0,
+          "roughness": 1,
+          "alpha": "OPAQUE",
+          "double_sided": true
+        },
+        {
+          "mesh": 1,
+          "primitive": 0,
+          "material": 0,
+          "name": "Material",
+          "bindings": {
+            "albedo": {
+              "image": 0,
+              "uv_set": 0,
+              "uv_min": [
+                0.030683159828186035,
+                0.10733675956726074
+              ],
+              "uv_max": [
+                0.9673658609390259,
+                0.9637142419815063
+              ]
+            },
+            "metallic_roughness": {
+              "image": 2,
+              "uv_set": 0,
+              "uv_min": [
+                0.030683159828186035,
+                0.10733675956726074
+              ],
+              "uv_max": [
+                0.9673658609390259,
+                0.9637142419815063
+              ]
+            },
+            "normal": {
+              "image": 1,
+              "uv_set": 0,
+              "uv_min": [
+                0.030683159828186035,
+                0.10733675956726074
+              ],
+              "uv_max": [
+                0.9673658609390259,
+                0.9637142419815063
+              ]
+            }
+          },
+          "base_color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallic": 0,
+          "roughness": 1,
+          "alpha": "OPAQUE",
+          "double_sided": true
         }
       ],
       "errors": [],
       "notes": [
-        "Five original eyeball triangles locally projected from intact authentic source pupil motif; all anatomy, normal vectors, weights and original atlas bytes exact."
+        "Five original eyeball triangles locally projected from intact authentic source pupil motif; all anatomy, normal vectors, weights and original atlas bytes exact.",
+        "Physical pipe and both skin caps isolated/closed from source using original six texture bytes; original pupil chart untouched."
       ],
-      "visual": "Native matched front, oblique and authored act/walk comparisons reviewed; clipped left-on-screen pupil restored",
-      "visual_notes": "Preserved asymmetric elderly gaze, original right-on-screen pupil, worn straw hat, weathered fur, robe and pipe; pipe deformation during existing act/walk remains a separate source issue."
+      "visual": "Native matched separated pipe, hidden skin contact, neutral and authored idle/walk/act/fidget plus corrected runtime blend screenshots reviewed.",
+      "visual_notes": "Preserved asymmetric elderly gaze, original right-on-screen pupil, worn straw hat, weathered fur and robe. Original long wooden shaft and hollow bowl recovered into rigid independent articulated prop; existing coarse bowl lip silhouette remains authentic. Hand and mouth caps sampled original neighboring UV; new occluded stem uses authentic original wood atlas. No image modifications."
     },
     "assets/models/folk/walter.glb": {
       "sha": "3a41cee16825f032544cc3e8fd0508c5a8c2a49c",
@@ -6959,6 +7068,6 @@
       "visual_notes": "Intentional static sculpture; front, side and rear preserved. No character animation needed."
     }
   },
-  "snapshot": "7747c586944822ba55504b65f76429d0c8b789ce",
+  "snapshot": "0a6f3350c18b64e6913f44ce8d9f1c4815e07bc3",
   "visual_method": "99 native Godot 4.8 GL Compatibility rendered neutral views, orthographic 3/4 front, side, rear; all 33 source models with 3 views. Two Cheeks variants additionally re-rendered after UV remediation at higher resolution, shaded and unshaded/clay diagnostics. Neutral view triage, NOT articulated/closeup complete. Carl ear tag candidate additionally rendered three actual native views and paired authored animation samples; image bytes verified against its previous source. Remaining Carl mouth/jaw and outer coat polish not certified. Ralph tongue close-ups also reviewed; original image bytes remain intact. Both Walter goggles reviewed native rest and ±63° flipper; identical image bytes and source geometry, no claim mouth fixed. Mini Walter belly specks individually retouched; actual flight and source visual reviewed. Alf rose-lens localized glare cleanup, both authentic forms posed; only affected original JPEG MCU region changed and extracted mobile/desktop import synced. Casey playable neck-cap visual comparison and isolated motion inspected; existing hat stripe stretch remains open. Casey playable hat/ear UV correction actual neutral and posed matched views; geometry unchanged, original hair/ear intersections remain open. Chef Whiskers actual 20-face source pupil UV correction with matched front/oblique/under/posed views; original geometry, 3 source images and authentic markings remain exact. Distinct Honey Chef actual matched front/oblique/under and signed/real act clip pupil repair, all original maps and geometry retained. Granny actual source idle/walk support matched nominal-ground visuals and grip/act preservation; no image or rest surface changes."
 }
