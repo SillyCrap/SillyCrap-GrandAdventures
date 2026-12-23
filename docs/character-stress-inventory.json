@@ -1,19 +1,18 @@
 {
-  "snapshot": "1f50380c9d9a4307085c9b2b69add898e45d73c4",
+  "snapshot": "a80a6e1c1962d3a147f7fa69f2b5d3a113b4f5aa",
   "candidate_changes": {
-    "assets/models/folk/cat_frantic.glb": "3c14bea3bd69ddfa6713d67cac332c90a1ecaa71",
-    "assets/models/folk/belton.glb": "35d3c89be0456192376bf32ca0902ee164f07c7a",
-    "assets/models/folk/walter_mini_rigged.glb": "fca5eb2dda4e6de54e0fa948a2b08f24f3368375",
-    "assets/models/props/mine_bee_rigged.glb": "3b523be40e0b00aa5da8da9ef4a2749cb987051d"
+    "assets/models/stiffles.glb": "e372feb198cfd53718d084f5de3d5e63d6763c4d",
+    "assets/models/folk/casey_overdrive.glb": "8f297afd2a04a5c550d6b8550fadaee3ece1e833",
+    "assets/models/props/mine_bee_rigged.glb": "0479a5103a16adf656a5e5ee0ffb1ee93626e299"
   },
   "definition": "Source-space signed \u00b125 degree XYZ axis rotation of each existing joint subtree about inverse-bind pivot; unique original indexed edges >0.8% of largest weighted primitive span; high strain >1.6x. No gameplay, cloth collision or anatomical range certification. Static sculpture exempt; procedural actors rely on separate native role tests. Counts summed over all six poses, not unique persistent defects. Do not compare directly to earlier differently scoped tests.",
   "results": {
     "assets/models/stiffles.glb": {
-      "sha": "9209f1b2a0953eb9b42a0da4e3b9191aada974bc",
+      "sha": "e372feb198cfd53718d084f5de3d5e63d6763c4d",
       "status": "screened",
       "weighted_source_span_m": 1.9009528160095215,
       "min_edge_m": 0.015207622528076172,
-      "indexed_edges": 24729,
+      "indexed_edges": 24733,
       "joint_probes": 186,
       "summed_high_edges": 3790,
       "max_ratio": 6.0769453048706055,
@@ -1106,7 +1105,7 @@
       }
     },
     "assets/models/folk/casey_overdrive.glb": {
-      "sha": "5f23990699858eb06710e55fd38fd1aebe549539",
+      "sha": "8f297afd2a04a5c550d6b8550fadaee3ece1e833",
       "status": "screened",
       "weighted_source_span_m": 1.2243874073028564,
       "min_edge_m": 0.009795099258422852,
@@ -4866,7 +4865,7 @@
       }
     },
     "assets/models/props/mine_bee_rigged.glb": {
-      "sha": "3b523be40e0b00aa5da8da9ef4a2749cb987051d",
+      "sha": "0479a5103a16adf656a5e5ee0ffb1ee93626e299",
       "status": "screened",
       "weighted_source_span_m": 0.9999999403953552,
       "min_edge_m": 0.007999999523162842,

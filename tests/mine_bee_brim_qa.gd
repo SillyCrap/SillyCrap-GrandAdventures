@@ -22,19 +22,38 @@ func actor(script:Script,scene:PackedScene,at:Vector3,label:String):
  b.process_mode=Node.PROCESS_MODE_DISABLED;root.add_child(b)
  return b
 func skin_data(b)->Dictionary:
- var m:MeshInstance3D=b.model.find_children("*","MeshInstance3D",true,false)[0]
- var a:Array=m.mesh.surface_get_arrays(0)
- var points:PackedVector3Array=a[Mesh.ARRAY_VERTEX]
- var js:PackedInt32Array=a[Mesh.ARRAY_BONES]
- var ws:PackedFloat32Array=a[Mesh.ARRAY_WEIGHTS]
+ var meshes:Array=b.model.find_children("*","MeshInstance3D",true,false)
+ var m:MeshInstance3D=meshes[0]
+ var points:=PackedVector3Array()
+ var keys:Array=[]
+ var js:=PackedInt32Array()
+ var ws:=PackedFloat32Array()
  var edge:Dictionary={}
- var ids:PackedInt32Array=a[Mesh.ARRAY_INDEX]
- for i in range(0,ids.size(),3):
-  for k in 3:
-   var p:=ids[i+k];var q:=ids[i+(k+1)%3]
-   var key:=Vector2i(mini(p,q),maxi(p,q));var l:=points[p].distance_to(points[q])
-   if l>.008:edge[key]=l
- return {"m":m,"p":points,"j":js,"w":ws,"width":int(js.size()/points.size()),"edges":edge,"sk":b.rig}
+ var width:=0
+ for part:MeshInstance3D in meshes:
+  if part.skin==null:continue
+  assert(part.skin.get_bind_count()==m.skin.get_bind_count())
+  for idx in part.skin.get_bind_count():
+   assert(part.skin.get_bind_name(idx)==m.skin.get_bind_name(idx) and part.skin.get_bind_bone(idx)==m.skin.get_bind_bone(idx))
+  for si in part.mesh.get_surface_count():
+   var a:Array=part.mesh.surface_get_arrays(si)
+   var local:PackedVector3Array=a[Mesh.ARRAY_VERTEX]
+   var normal:PackedVector3Array=a[Mesh.ARRAY_NORMAL]
+   var uv:PackedVector2Array=a[Mesh.ARRAY_TEX_UV]
+   var indices:PackedInt32Array=a[Mesh.ARRAY_BONES]
+   var weights:PackedFloat32Array=a[Mesh.ARRAY_WEIGHTS]
+   var offset:=points.size()
+   for idx in local.size():keys.append([local[idx],normal[idx],uv[idx]])
+   points.append_array(local);js.append_array(indices);ws.append_array(weights)
+   if width==0:width=int(indices.size()/local.size())
+   else:assert(width==int(indices.size()/local.size()))
+   var ids:PackedInt32Array=a[Mesh.ARRAY_INDEX]
+   for i in range(0,ids.size(),3):
+    for k in 3:
+     var p:=ids[i+k];var q:=ids[i+(k+1)%3]
+     var key:=Vector2i(mini(p,q)+offset,maxi(p,q)+offset);var l:=local[p].distance_to(local[q])
+     if l>.008:edge[key]=l
+ return {"m":m,"p":points,"keys":keys,"j":js,"w":ws,"width":width,"edges":edge,"sk":b.rig}
 func skin_positions(d:Dictionary)->PackedVector3Array:
  var sk:Skeleton3D=d.sk;var m:MeshInstance3D=d.m
  sk.force_update_all_bone_transforms()
@@ -80,11 +99,17 @@ func run()->void:
  var b=actor(scr,fresh,Vector3(.61,0,0),"Refined")
  var da:=skin_data(a);var db:=skin_data(b)
  check(a.rig.get_bone_count()==30 and b.rig.get_bone_count()==30 and a.rig!=b.rig,"two actual production worker rigs and 30 controls")
- check(da.p==db.p and da.j.size()==db.j.size() and da.w!=db.w,"original positions identical, candidate skin differs")
+ var after_index:Dictionary={}
+ for i in db.keys.size():after_index[db.keys[i]]=i
  var pa:PackedVector3Array=da.p;var count:=0;var brim:=PackedInt32Array()
+ var correspondence:=PackedInt32Array()
+ for key in da.keys:
+  correspondence.append(after_index.get(key,-1))
+ check(not correspondence.has(-1) and da.j.size()==db.j.size() and da.w!=db.w,"original vertex positions/normal/UV identical across parts, candidate skin differs")
+ if correspondence.has(-1):quit(1);return
  for i in pa.size():
   var prior_w:=bone_weight(da,i,"Wing_R")+bone_weight(da,i,"WingTip_R")
-  if prior_w>.0001 and bone_weight(db,i,"Head")>.9999:brim.append(i)
+  if prior_w>.0001 and bone_weight(db,correspondence[i],"Head")>.9999:brim.append(i)
  check(brim.size()>15,"actual prior wing-influenced hat vertices are now rigid head authority: "+str(brim.size()))
  var max_before:=0.;var max_after:=0.;var sum_before:=0;var sum_after:=0;var old_hat:=0.;var new_hat:=0.
  for k in 32:
@@ -97,7 +122,7 @@ func run()->void:
    var ha:int=a.rig.find_bone("Head");var hb:int=b.rig.find_bone("Head")
    var ag:Transform3D=a.rig.get_bone_global_pose(ha)*a.rig.get_bone_global_rest(ha).affine_inverse()
    var bg:Transform3D=b.rig.get_bone_global_pose(hb)*b.rig.get_bone_global_rest(hb).affine_inverse()
-   old_hat=maxf(old_hat,p0[i].distance_to(ag*pa[i]));new_hat=maxf(new_hat,p1[i].distance_to(bg*pa[i]))
+   old_hat=maxf(old_hat,p0[i].distance_to(ag*pa[i]));new_hat=maxf(new_hat,p1[correspondence[i]].distance_to(bg*pa[i]))
  print("actual flight/strike stress high ",sum_before," -> ",sum_after," peaks ",max_before," -> ",max_after," hat max drift ",old_hat," -> ",new_hat)
  check(sum_after<=sum_before and max_after<=max_before+.015,"current 32 actual worker role pose samples no aggregate regression")
  check(old_hat>.002 and new_hat<.0001,"hat brim no longer flexes from flapping wings independently of head")

@@ -1,15 +1,15 @@
 {
-  "main_snapshot": "1f50380c9d9a4307085c9b2b69add898e45d73c4",
+  "main_snapshot": "a80a6e1c1962d3a147f7fa69f2b5d3a113b4f5aa",
   "mode": "Godot 4.8 headless GLTFDocument.append_from_file directly from raw source; no compiled resource caches used; original model count 32 dynamic, 1 intentionally static guru. Not an actual map/device/animation performance test.",
   "results": {
     "assets/models/stiffles.glb": {
-      "sha": "9209f1b2a0953eb9b42a0da4e3b9191aada974bc",
+      "sha": "e372feb198cfd53718d084f5de3d5e63d6763c4d",
       "expected": 31,
       "bones": 31,
-      "weighted_vertices": 18448,
-      "textured_vertices": 19234,
+      "weighted_vertices": 18456,
+      "textured_vertices": 19242,
       "weighted_controls": 26,
-      "max_weight_error": 0.00004580244422
+      "max_weight_error": 4.580244422e-05
     },
     "assets/models/larry.glb": {
       "sha": "3f47f4a6ef4ed278b9bd70ca152f03330e6b520b",
@@ -18,7 +18,7 @@
       "weighted_vertices": 30068,
       "textured_vertices": 31556,
       "weighted_controls": 27,
-      "max_weight_error": 0.00004581408575
+      "max_weight_error": 4.581408575e-05
     },
     "assets/models/folk/alf.glb": {
       "sha": "9b9116d2359e09dccd52c31eb02504a4c2cabd38",
@@ -27,7 +27,7 @@
       "weighted_vertices": 12597,
       "textured_vertices": 12597,
       "weighted_controls": 22,
-      "max_weight_error": 0.00004580616951
+      "max_weight_error": 4.580616951e-05
     },
     "assets/models/folk/carl.glb": {
       "sha": "eceb80ecd96eb4df57497e0fd2ddb76b61c6ac16",
@@ -36,7 +36,7 @@
       "weighted_vertices": 10723,
       "textured_vertices": 10723,
       "weighted_controls": 17,
-      "max_weight_error": 0.00004581548274
+      "max_weight_error": 4.581548274e-05
     },
     "assets/models/folk/yak.glb": {
       "sha": "5eb136e1cf3e80b2a9254498c098ff730b66280b",
@@ -45,7 +45,7 @@
       "weighted_vertices": 15281,
       "textured_vertices": 15281,
       "weighted_controls": 17,
-      "max_weight_error": 0.00004581734538
+      "max_weight_error": 4.581734538e-05
     },
     "assets/models/folk/casey.glb": {
       "sha": "fc4a2ec8bb92ff78deec2b17346d996369ad2d26",
@@ -54,16 +54,16 @@
       "weighted_vertices": 11766,
       "textured_vertices": 11766,
       "weighted_controls": 24,
-      "max_weight_error": 0.00004581362009
+      "max_weight_error": 4.581362009e-05
     },
     "assets/models/folk/casey_overdrive.glb": {
-      "sha": "5f23990699858eb06710e55fd38fd1aebe549539",
+      "sha": "8f297afd2a04a5c550d6b8550fadaee3ece1e833",
       "expected": 75,
       "bones": 75,
       "weighted_vertices": 13545,
       "textured_vertices": 13545,
       "weighted_controls": 75,
-      "max_weight_error": 0.00007632235065
+      "max_weight_error": 7.632235065e-05
     },
     "assets/models/folk/cheeks.glb": {
       "sha": "cb05ae60fb9bd2e6672235d94b51a7499737b095",
@@ -72,7 +72,7 @@
       "weighted_vertices": 10892,
       "textured_vertices": 10892,
       "weighted_controls": 17,
-      "max_weight_error": 0.00004581641406
+      "max_weight_error": 4.581641406e-05
     },
     "assets/models/folk/cheeks_playable_airhorn.glb": {
       "sha": "81964090340fe8e4dc4bb90f125dd25e0f54b9b1",
@@ -81,7 +81,7 @@
       "weighted_vertices": 10991,
       "textured_vertices": 10991,
       "weighted_controls": 17,
-      "max_weight_error": 0.00004581641406
+      "max_weight_error": 4.581641406e-05
     },
     "assets/models/folk/chick.glb": {
       "sha": "9274ab8b6477b3d494bfd661b0574645d5901be9",
@@ -90,7 +90,7 @@
       "weighted_vertices": 11617,
       "textured_vertices": 11617,
       "weighted_controls": 21,
-      "max_weight_error": 0.00004581362009
+      "max_weight_error": 4.581362009e-05
     },
     "assets/models/folk/belton.glb": {
       "sha": "35d3c89be0456192376bf32ca0902ee164f07c7a",
@@ -99,7 +99,7 @@
       "weighted_vertices": 9180,
       "textured_vertices": 9180,
       "weighted_controls": 25,
-      "max_weight_error": 0.00006106845103
+      "max_weight_error": 6.106845103e-05
     },
     "assets/models/folk/ralph.glb": {
       "sha": "6b9f639e3de50f1c499bb7c6d6682f4ec5696a75",
@@ -117,7 +117,7 @@
       "weighted_vertices": 13631,
       "textured_vertices": 13631,
       "weighted_controls": 26,
-      "max_weight_error": 0.00006104260683
+      "max_weight_error": 6.104260683e-05
     },
     "assets/models/folk/rat.glb": {
       "sha": "f64609be6c00c79501c5e2b3070ad57c8b6857dd",
@@ -126,7 +126,7 @@
       "weighted_vertices": 13598,
       "textured_vertices": 13598,
       "weighted_controls": 27,
-      "max_weight_error": 0.00004582107067
+      "max_weight_error": 4.582107067e-05
     },
     "assets/models/folk/ratkid.glb": {
       "sha": "0f16fb09b3c2b093c670a4bd6e7f59895ed3a0d7",
@@ -135,7 +135,7 @@
       "weighted_vertices": 10512,
       "textured_vertices": 10512,
       "weighted_controls": 27,
-      "max_weight_error": 0.00004581362009
+      "max_weight_error": 4.581362009e-05
     },
     "assets/models/folk/cat_frantic.glb": {
       "sha": "3c14bea3bd69ddfa6713d67cac332c90a1ecaa71",
@@ -153,7 +153,7 @@
       "weighted_vertices": 23031,
       "textured_vertices": 23031,
       "weighted_controls": 27,
-      "max_weight_error": 0.00009158463217
+      "max_weight_error": 9.158463217e-05
     },
     "assets/models/folk/bear.glb": {
       "sha": "0c9ae34d08e65c04203573a39799d18c4a70ba79",
@@ -162,7 +162,7 @@
       "weighted_vertices": 15597,
       "textured_vertices": 15597,
       "weighted_controls": 22,
-      "max_weight_error": 0.0000458243303
+      "max_weight_error": 4.58243303e-05
     },
     "assets/models/folk/badger.glb": {
       "sha": "c92cfe14956c0ddcc758b0f36ad636069a69c878",
@@ -171,7 +171,7 @@
       "weighted_vertices": 13341,
       "textured_vertices": 13341,
       "weighted_controls": 24,
-      "max_weight_error": 0.00004581362009
+      "max_weight_error": 4.581362009e-05
     },
     "assets/models/folk/ram.glb": {
       "sha": "009aeb7bf9df2e63acf4d835fcf3c27f63c0fcfb",
@@ -180,7 +180,7 @@
       "weighted_vertices": 11767,
       "textured_vertices": 11767,
       "weighted_controls": 23,
-      "max_weight_error": 0.00004581362009
+      "max_weight_error": 4.581362009e-05
     },
     "assets/models/folk/jui_herder.glb": {
       "sha": "b4c528f7d2697445d28ba1af9b43173a1c308997",
@@ -189,7 +189,7 @@
       "weighted_vertices": 22499,
       "textured_vertices": 22499,
       "weighted_controls": 26,
-      "max_weight_error": 0.00004582107067
+      "max_weight_error": 4.582107067e-05
     },
     "assets/models/folk/walter.glb": {
       "sha": "7746660a892e1e86f5c39560183cff8d8f0d21d2",
@@ -198,7 +198,7 @@
       "weighted_vertices": 17241,
       "textured_vertices": 17241,
       "weighted_controls": 23,
-      "max_weight_error": 0.00004581734538
+      "max_weight_error": 4.581734538e-05
     },
     "assets/models/folk/walter_playable.glb": {
       "sha": "d3be006865d8023e72d144a4b00f09d2d9d34559",
@@ -207,7 +207,7 @@
       "weighted_vertices": 17241,
       "textured_vertices": 17241,
       "weighted_controls": 23,
-      "max_weight_error": 0.00004581734538
+      "max_weight_error": 4.581734538e-05
     },
     "assets/models/folk/walter_mini_rigged.glb": {
       "sha": "fca5eb2dda4e6de54e0fa948a2b08f24f3368375",
@@ -216,7 +216,7 @@
       "weighted_vertices": 1275,
       "textured_vertices": 1275,
       "weighted_controls": 13,
-      "max_weight_error": 0.00003054738045
+      "max_weight_error": 3.054738045e-05
     },
     "assets/models/sky/dolphin_angelwing.glb": {
       "sha": "6297686f6d61321e65402d213d878ea30bf36077",
@@ -225,7 +225,7 @@
       "weighted_vertices": 24097,
       "textured_vertices": 24097,
       "weighted_controls": 17,
-      "max_weight_error": 0.00004581362009
+      "max_weight_error": 4.581362009e-05
     },
     "assets/models/sky/dolphin_seraphic.glb": {
       "sha": "382738523d03b1f9bffece67bdc54a6a9de6d7de",
@@ -234,16 +234,16 @@
       "weighted_vertices": 20396,
       "textured_vertices": 20396,
       "weighted_controls": 15,
-      "max_weight_error": 0.00004582107067
+      "max_weight_error": 4.582107067e-05
     },
     "assets/models/props/mine_bee_rigged.glb": {
-      "sha": "3b523be40e0b00aa5da8da9ef4a2749cb987051d",
+      "sha": "0479a5103a16adf656a5e5ee0ffb1ee93626e299",
       "expected": 30,
       "bones": 30,
       "weighted_vertices": 15017,
       "textured_vertices": 15017,
       "weighted_controls": 30,
-      "max_weight_error": 0.00004579685628
+      "max_weight_error": 4.579685628e-05
     },
     "assets/models/props/turtle_rigged.glb": {
       "sha": "6fb7ab45a9e2c893fdbdc257d9fa0b1aa43974bb",
@@ -252,7 +252,7 @@
       "weighted_vertices": 16006,
       "textured_vertices": 16006,
       "weighted_controls": 17,
-      "max_weight_error": 0.00004579080269
+      "max_weight_error": 4.579080269e-05
     },
     "assets/models/folk/medusa.glb": {
       "sha": "9d8e47eac9c660e55cd676bdff2b991b61c1b454",
@@ -261,7 +261,7 @@
       "weighted_vertices": 16299,
       "textured_vertices": 16299,
       "weighted_controls": 70,
-      "max_weight_error": 0.00004581362009
+      "max_weight_error": 4.581362009e-05
     },
     "assets/models/folk/queenbee.glb": {
       "sha": "1ded6db6ddb9b58805047824cb5d0ab95c426a61",
@@ -270,7 +270,7 @@
       "weighted_vertices": 45323,
       "textured_vertices": 44774,
       "weighted_controls": 43,
-      "max_weight_error": 0.00004581781104
+      "max_weight_error": 4.581781104e-05
     },
     "assets/models/folk/mountain_snail.glb": {
       "sha": "901b087c0e76298110aa8d3544a3fbed45cb4572",
@@ -279,7 +279,7 @@
       "weighted_vertices": 155654,
       "textured_vertices": 155654,
       "weighted_controls": 23,
-      "max_weight_error": 0.00004582293332
+      "max_weight_error": 4.582293332e-05
     },
     "assets/models/folk/super_slug.glb": {
       "sha": "4fbaa0e8b628ee629f59f57d7820b9cf52b9cf03",
@@ -288,7 +288,7 @@
       "weighted_vertices": 118196,
       "textured_vertices": 118196,
       "weighted_controls": 41,
-      "max_weight_error": 0.00009157508612
+      "max_weight_error": 9.157508612e-05
     },
     "assets/models/props/stiffles_guru.glb": {
       "sha": "25baaa8be7a80132abaf79b8409678c18c8fe472",
@@ -297,20 +297,19 @@
       "weighted_vertices": 0,
       "textured_vertices": 11263,
       "weighted_controls": 0,
-      "max_weight_error": 0
+      "max_weight_error": 0.0
     }
   },
   "candidate_changes": {
-    "assets/models/folk/cat_frantic.glb": "3c14bea3bd69ddfa6713d67cac332c90a1ecaa71",
-    "assets/models/folk/belton.glb": "35d3c89be0456192376bf32ca0902ee164f07c7a",
-    "assets/models/folk/walter_mini_rigged.glb": "fca5eb2dda4e6de54e0fa948a2b08f24f3368375",
-    "assets/models/props/mine_bee_rigged.glb": "3b523be40e0b00aa5da8da9ef4a2749cb987051d"
+    "assets/models/stiffles.glb": "e372feb198cfd53718d084f5de3d5e63d6763c4d",
+    "assets/models/folk/casey_overdrive.glb": "8f297afd2a04a5c550d6b8550fadaee3ece1e833",
+    "assets/models/props/mine_bee_rigged.glb": "0479a5103a16adf656a5e5ee0ffb1ee93626e299"
   },
   "totals": {
     "models": 33,
     "joint_references": 875,
     "weighted_controls": 855,
-    "weighted_vertices": 759268,
+    "weighted_vertices": 759276,
     "max_weight_error": 0.00010683084838
   },
   "scoped_playable_role_regression": {
@@ -338,5 +337,10 @@
     "report": "docs/character-stress-inventory.json",
     "joint_axis_probes": 5250,
     "scope": "32 weighted source models, one sculpture excluded; no gameplay-pose or physical-device certification."
+  },
+  "part_inventory": {
+    "test": "tools/rig/character_part_inventory.py",
+    "report": "docs/character-part-inventory.json",
+    "scope": "Existing authored mesh nodes and per-primitive welded topology components, not automatic semantic/mirror classifier."
   }
 }
