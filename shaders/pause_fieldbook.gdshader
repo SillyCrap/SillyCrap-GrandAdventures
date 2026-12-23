@@ -2,6 +2,7 @@ shader_type canvas_item;
 render_mode unshaded;
 uniform float strength=1.0;
 uniform bool hero_mode=false;
+uniform int finish=0;
 // A faint magical projection: relief contours, inked compass rings and honey
 // motes. No screen texture or viewport sampling, safe in any player rectangle.
 float ring(vec2 p,float r,float w){return 1.0-smoothstep(w,w+0.0015,abs(length(p)-r));}
@@ -62,7 +63,21 @@ void fragment(){
   float flake_shape=flake_ray*(1.-smoothstep(.06,.125,flake_radius));
   float flake_twinkle=.58+.42*sin(TIME*.85+snow_seed*17.);
   float flakes=flake_shape*step(.88,snow_seed)*flake_twinkle*smoothstep(.32,.70,edge);
-  color+=vec3(.12,.32,.40)*edge*.16+vec3(.42,.78,1.)*flakes*.62;
+  // Every material keeps the same dark presentation and low density.
+  // The regional tint is confined to the edges, outside the reading area.
+  vec3 rim_color=vec3(.12,.32,.40);
+  vec3 mote_color=vec3(.42,.78,1.);
+  if(finish==1){
+   rim_color=vec3(.46,.21,.045);mote_color=vec3(1.,.62,.17);
+   flakes=(1.-smoothstep(.065,.13,length(flake_point*vec2(1.45,.85))))*step(.89,snow_seed)*flake_twinkle*smoothstep(.32,.70,edge);
+  }else if(finish==2){
+   rim_color=vec3(.075,.35,.20);mote_color=vec3(.31,1.,.61);
+   flakes=(1.-smoothstep(.07,.125,abs(flake_point.x)+abs(flake_point.y)*.75))*step(.89,snow_seed)*flake_twinkle*smoothstep(.32,.70,edge);
+  }else if(finish==3){
+   rim_color=vec3(.29,.12,.40);mote_color=vec3(.76,.47,1.);
+   flakes=(1.-smoothstep(.012,.045,abs(flake_point.x+flake_point.y*.65)))*(1.-smoothstep(.055,.13,abs(flake_point.y)))*step(.88,snow_seed)*flake_twinkle*smoothstep(.32,.70,edge);
+  }
+  color+=rim_color*edge*.20+mote_color*flakes*.62;
   COLOR=vec4(color,clamp(strength*(.24+.27*edge),0.,1.));
  }
 }
