@@ -66,6 +66,7 @@ Asked for by the owner. Claimed by Claude; everything is pushed to `main` in sma
 - Medusa sends you for the first tarot card and wakes it; take it to a named town; the cards open other dimensions with bosses (rewards to be decided).
 - The mansion fell out of another dimension; someone there lets you see its ghosts (yaoguai). It follows Diyu, with Hundun, Qiongqi, Taowu and Taotie.
 - **Dungeons: wanted, but the owner is still working the idea out. Don't build any yet.** Separate from the Tarot fights below and from the mansion, unless the owner says otherwise. Open: how many and where, fighting or puzzles, what you come out with.
+- **DUNGEON-01 · On hold · The first dungeon's way in is the golden pagoda in the middle of the Honey Bog** (owner, Dec 23: "We will put that tower in the center the entrance for the first dungeon. Hold off on the dungeon for the moment."). The tower is `GoldenPagoda` in `scripts/world/bog_town.gd`, on its own island, with walks to it from three sides. Its doors stay shut until the owner says go. Keep the yard in front of them clear, so there's room for a way in.
 - Small tasks unlock playable characters.
 - Money: each character has their own way to gold (rat kids throw snowballs, thief cats steal, bribe the cop). Shops sell goofy things that break (a trampoline, a punching glove). Needs an inventory.
 

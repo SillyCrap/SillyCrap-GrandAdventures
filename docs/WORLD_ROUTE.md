@@ -53,6 +53,11 @@ fun at each stop. `x, z, height` are targets, to be moved if the ground says so.
 | Rider-Waite mansion | the bare shoulder before Frostbite | It fell out of another dimension: broken ground, jade in the cracks, the bubble over it. Nothing grows near |
 | High Lake | east of the mansion | The river starts here, so the lake moves east, over the gorges |
 
+## Dungeons
+
+**On hold: the owner is still working them out.** Decided so far (Dec 23): the golden pagoda in the middle of the Honey Bog is the way into the first one.
+Its doors stay shut until then.
+
 ## Secrets
 
 Owner, Dec 22. Both work today, and **both need improving**.
