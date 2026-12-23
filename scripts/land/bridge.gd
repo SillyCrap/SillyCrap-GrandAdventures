@@ -104,7 +104,7 @@ static func _walls(s, r, pts: PackedVector3Array, half: float, kind: String, p) 
 		for e in [-1.0, 1.0]:
 			var a: Vector3 = pts[i] + _side(pts, i) * e * (half - 0.16); var b: Vector3 = pts[j] + _side(pts, j) * e * (half - 0.16)
 			if kind == "stone":
-				s.beam(a + Vector3.UP * 0.42, b + Vector3.UP * 0.42, 0.30, 0.62, "stone"); s.beam(a + Vector3.UP * 0.80, b + Vector3.UP * 0.80, 0.42, 0.16, "trim_stone"); s.box(Vector3(0.42, 1.15, 0.42), a + Vector3.UP * 0.56, "stone"); s.turned(PackedVector2Array([Vector2(0.20, 0.0), Vector2(0.24, 0.10), Vector2(0.17, 0.26), Vector2(0.0, 0.34)]), a + Vector3.UP * 1.12, "trim_stone", 8)
+				s.beam(a + Vector3.UP * 0.42, b + Vector3.UP * 0.42, 0.30, 0.62, "stone"); s.beam(a + Vector3.UP * 0.80, b + Vector3.UP * 0.80, 0.42, 0.16, "trim_stone"); s.box(Vector3(0.42, 1.15, 0.42), a + Vector3.UP * 0.56, "stone"); s.turned(PackedVector2Array([Vector2(0.15, 0.0), Vector2(0.13, 0.05), Vector2(0.19, 0.10), Vector2(0.215, 0.18), Vector2(0.20, 0.26), Vector2(0.14, 0.35), Vector2(0.05, 0.42), Vector2(0.0, 0.45)]), a + Vector3.UP * 1.12, "trim_stone", 12)
 				if p.snow > 0.2: s.cushion(Vector2(0.34, a.distance_to(b)), (a + b) * 0.5 + Vector3.UP * 0.88, 0.05 + 0.12 * p.snow, Basis.looking_at((b - a).normalized()))
 			else:
 				s.post(a - Vector3.UP * 0.1, 1.25, 0.09, "wood", 7); for h in [0.55, 1.02]: s.beam(a + Vector3.UP * h, b + Vector3.UP * (h + r.randf_range(-0.03, 0.03)), 0.09, 0.11, "wood")

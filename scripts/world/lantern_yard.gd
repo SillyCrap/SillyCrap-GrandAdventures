@@ -13,6 +13,7 @@ const STALLS := {
 	"honey": ["honey", Vector2(-9.4, 5.6), 92.0, "HONEY, HOT"], "noodles": ["noodles", Vector2(10.4, -5.5), 306.0, "NOODLES"], "insult": ["general", Vector2(8.9, 9.2), 232.0, "INSULTS, FRESH DAILY"],
 	"milk": ["tea", Vector2(6.9, 33.4), 268.0, "WARM MILK"], "song": ["general", Vector2(7.0, 43.0), 274.0, "SONGS, SOME GOOD"], "gloves": ["cloth", Vector2(-5.7, 31.0), 88.0, "GLOVES"],
 	"greens": ["greens", Vector2(-6.6, 10.4), 152.0, "COLD GREENS"], "cloth": ["cloth", Vector2(4.8, 12.0), 172.0, "WARM THINGS"], "tea": ["tea", Vector2(6.6, 24.4), 268.0, "ONE FOR THE ROAD"], "bits": ["general", Vector2(6.9, 51.4), 262.0, "BITS"],
+	"round": ["greens", Vector2(-5.5, 40.2), 88.0, "ROUND THINGS"], "soup": ["noodles", Vector2(-5.5, 49.2), 91.0, "SOUP. MOVE ALONG"],
 }
 ## slot, which, where, which way, how big
 const THINGS := [
@@ -21,8 +22,11 @@ const THINGS := [
 	["yard", "barrels", Vector2(-10.6, 13.0), 0.0], ["yard", "crates", Vector2(9.8, 30.0), 12.0], ["yard", "firewood", Vector2(-13.4, 48.9), 90.0], ["yard", "bottle_crates", Vector2(-12.4, 14.6), 30.0], ["yard", "jars", Vector2(8.4, 55.6), 0.0], ["yard", "barrels", Vector2(-13.4, 40.0), 0.0],
 	["street", "incense", Vector2(16.9, -21.8), 90.0], ["street", "drum", Vector2(17.6, -26.2), 40.0], ["backyard", "beehives", Vector2(-24.0, 37.0), 270.0], ["backyard", "hot_tub", Vector2(-24.2, 47.6), 0.0], ["backyard", "scratching_post", Vector2(-24.0, 25.6), 0.0],
 	["yard", "barrels", Vector2(20.9, -8.6), 20.0], ["yard", "bottle_crates", Vector2(19.6, -9.0), 80.0], ["street", "trough", Vector2(-4.6, 11.0), 0.0], ["yard", "firewood", Vector2(37.9, 7.9), 40.0],
+	["street", "pull_cart", Vector2(-5.2, 57.0), 118.0], ["yard", "jars", Vector2(-5.6, 37.4), 80.0], ["yard", "crates", Vector2(-5.7, 42.2), 14.0], ["yard", "barrels", Vector2(-5.9, 26.0), 60.0], ["yard", "bottle_crates", Vector2(-5.8, 51.3), 95.0],
 ]
 const LANTERNS := [Vector2(-3.4, 13.9), Vector2(3.5, 14.0), Vector2(-3.5, 23.0), Vector2(3.8, 23.0), Vector2(16.6, -17.4), Vector2(21.6, -16.8), Vector2(-5.2, 59.6), Vector2(6.6, 59.4)]
+## Post and rail along the water, with ways through to the little bridges.
+const RAILS := [[Vector2(-6.5, 22.6), Vector2(-7.0, 26.4)], [Vector2(-7.5, 29.8), Vector2(-7.4, 33.2)], [Vector2(-7.5, 36.8), Vector2(-7.4, 42.6)], [Vector2(-7.4, 46.2), Vector2(-7.5, 51.7)], [Vector2(-7.6, 55.2), Vector2(-7.4, 58.0)]]
 const EDGE := [Vector2(-7.4, 58.6), Vector2(-5.0, 60.6), Vector2(-1.6, 61.6), Vector2(2.4, 61.6), Vector2(5.8, 60.8), Vector2(8.6, 58.8)]
 
 
@@ -31,6 +35,7 @@ static func bare() -> Array:
 	for t in THINGS: out.append([t[2], 1.7])
 	for l in LANTERNS: out.append([l, 1.2])
 	for e in EDGE: out.append([e, 2.0])
+	for q in RAILS: for i in 6: out.append([q[0].lerp(q[1], i / 5.0), 0.55])
 	return out
 
 
@@ -43,6 +48,7 @@ static func build(parent: Node3D, ground: Callable, made: Dictionary) -> void:
 		var n := MAKER.own("lantern lantern", {"style": "temple", "seed": 1 + j % 3, "place": PLACE}, load("res://scripts/world/bog_banks.gd")._pagoda, 90.0); n.name = "StoneLantern%d" % j; n.position = on.call(LANTERNS[j], -0.05); n.rotation = Vector3(0.015 * sin(j * 2.3), j * 1.1, 0.015 * cos(j * 1.7)); all.add_child(n)
 	for h in THINGS.size():
 		var t: Array = THINGS[h]; var n := MAKER.piece(t[0] if t[1] != "pull_cart" else "street", t[1], t[4] if t.size() > 4 else Vector3(1.4, 1.4, 1.2), {"style": "shop", "seed": h % 6 + 1, "place": PLACE, "trade": "general"}, 60.0); n.name = "%s%d" % [str(t[1]).to_pascal_case(), h]; n.position = on.call(t[2]); n.rotation.y = deg_to_rad(t[3]); all.add_child(n)
+	for q in RAILS: MAKER.fence(all, PackedVector3Array([on.call(q[0], -0.06), on.call(q[1], -0.06)]), "rails", "", 0.95, {"style": "workshop", "place": PLACE, "seed": 6})
 	_court(all, on); _lookout(all, on)
 	var row: Array[Node3D] = []; for k in ["LanternInn", "NoodleHouse", "BoozeShop", "DumplingShop", "MilkBar", "MusicShop", "HatShop", "WeedShop", "GloveShop", "CanalHouse", "LanternMaker", "WestGate"]: if made.has(k): row.append(made[k])
 	JOINS.join(all, row, {"seed": 5, "bridges": 0.0, "strings": 1.0, "reach": 21.0, "what": ["lanterns", "lanterns", "lanterns", "flags"]})

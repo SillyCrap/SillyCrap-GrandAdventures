@@ -55,7 +55,7 @@ static func plots() -> Array:
 	for h in HOUSES + [PAGODA, WEST_GATE]:
 		var box := MAKER.plot(MAKER.roll(h[3])); var turn := deg_to_rad(h[2])
 		for i in 3: for j in 3: out.append([h[1] + (box.position + box.size * Vector2((i + 0.5) / 3.0, (j + 0.5) / 3.0)).rotated(-turn), maxf(box.size.x, box.size.y) / 6.0 + 1.2])
-	var line: PackedVector2Array = PAVING.bend(CANAL_STREET); for i in range(0, line.size(), 2): out.append([line[i], 5.6])
+	var line: PackedVector2Array = PAVING.bend(CANAL_STREET); for i in range(0, line.size(), 2): out.append([line[i] + Vector2(1.7, 0.0), 5.3])      # (up to the paving's edge on the water side: there's a bank to be dressed)
 	for i in 5: for j in 5: out.append([Vector2(-9.0 + i * 4.6, -8.0 + j * 4.8), 3.6])
 	for i in 7: out.append([Vector2(0.0, 13.2 + i * 1.6), 2.9])
 	for l in LITTLE: out.append([l[1], 2.0]); out.append([l[0], 2.0])
@@ -113,7 +113,7 @@ static func _arch(s, r: RandomNumberGenerator, _look, _p) -> void:
 		var x: float = e * (wide * 0.5 - 0.02); var posts := 7
 		for i in posts:
 			var z := lerpf(-half - 0.25, half + 0.25, i / (posts - 1.0)); var y: float = top.call(z); s.another(); s.stand(Vector3(0.30, 1.30, 0.30), Vector3(x, y - 0.35, z), "quoin"); s.stand(Vector3(0.38, 0.08, 0.38), Vector3(x, y + 0.92, z), "quoin")
-			s.turned(PackedVector2Array([Vector2(0.0, 0.0), Vector2(0.11, 0.0), Vector2(0.15, 0.07), Vector2(0.12, 0.15), Vector2(0.15, 0.22), Vector2(0.09, 0.31), Vector2(0.0, 0.34)]), Vector3(x, y + 1.0, z), "quoin", 10)
+			s.turned(PackedVector2Array([Vector2(0.11, 0.0), Vector2(0.10, 0.04), Vector2(0.135, 0.08), Vector2(0.155, 0.14), Vector2(0.15, 0.20), Vector2(0.115, 0.27), Vector2(0.06, 0.32), Vector2(0.0, 0.35)]), Vector3(x, y + 1.0, z), "trim_stone", 16)
 			if i == posts - 1: break
 			var z1 := lerpf(-half - 0.25, half + 0.25, (i + 1) / (posts - 1.0)); var p := Vector3(x, y, z + 0.13); var q := Vector3(x, top.call(z1), z1 - 0.13); s.another()
 			s.beam(p + Vector3.UP * 0.74, q + Vector3.UP * 0.74, 0.20, 0.15, "quoin"); s.beam(p + Vector3.UP * 0.34, q + Vector3.UP * 0.34, 0.12, 0.56, "quoin")
