@@ -1,5 +1,5 @@
 {
-  "parent_snapshot": "90d7dc751cbcb02007fa2fc6e836cf8227e047c9",
+  "parent_snapshot": "77c393b8aa870e71ed579e882f6969503e3e55c5",
   "definition": "Welded topology per primitive; largest 16 shells by face count with bounds and weight shares. Skin names, mesh and material names only. Not a semantic accessory classifier or mirror approval; inspect all corresponding surfaces and visual/role reference before separating. No source edits.",
   "results": {
     "assets/models/stiffles.glb": {
@@ -1697,7 +1697,7 @@
       ]
     },
     "assets/models/folk/casey_overdrive.glb": {
-      "sha": "3d795a8858655614a192e1cb7c232d09fea69be2",
+      "sha": "17dec5125a47b3e39b7048b27d417a560d09cc87",
       "mesh_node_count": 6,
       "parts": [
         {

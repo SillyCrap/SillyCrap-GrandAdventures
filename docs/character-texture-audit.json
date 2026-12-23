@@ -1953,7 +1953,7 @@
       "visual_notes": "Original hat/head and saddle visible, check foreleg strap and simulated mane during gallop."
     },
     "assets/models/folk/casey_overdrive.glb": {
-      "sha": "3d795a8858655614a192e1cb7c232d09fea69be2",
+      "sha": "17dec5125a47b3e39b7048b27d417a560d09cc87",
       "images": [
         {
           "index": 0,
@@ -2188,6 +2188,24 @@
             255,
             255
           ]
+        },
+        {
+          "index": 13,
+          "name": "Casey authentic felt-and-leather hat remap",
+          "format": "PNG",
+          "width": 1024,
+          "height": 1024,
+          "mode": "RGB",
+          "sha256": "1704c768e6191d6f6b8600f12c24569690b55a6ac6992cf801b26447081653d6",
+          "mean_rgb": [
+            101.79,
+            61.39,
+            37.06
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
         }
       ],
       "primitives": [
@@ -2202,11 +2220,11 @@
               "uv_set": 0,
               "uv_min": [
                 0.00024399999529123306,
-                0.0034489999525249004
+                0.0034486055374145508
               ],
               "uv_max": [
-                0.9976009726524353,
-                0.9996020197868347
+                0.9976006150245667,
+                0.9996015429496765
               ]
             },
             "metallic_roughness": {
@@ -2214,11 +2232,11 @@
               "uv_set": 0,
               "uv_min": [
                 0.00024399999529123306,
-                0.0034489999525249004
+                0.0034486055374145508
               ],
               "uv_max": [
-                0.9976009726524353,
-                0.9996020197868347
+                0.9976006150245667,
+                0.9996015429496765
               ]
             },
             "normal": {
@@ -2226,11 +2244,11 @@
               "uv_set": 0,
               "uv_min": [
                 0.00024399999529123306,
-                0.0034489999525249004
+                0.0034486055374145508
               ],
               "uv_max": [
-                0.9976009726524353,
-                0.9996020197868347
+                0.9976006150245667,
+                0.9996015429496765
               ]
             }
           },
@@ -2414,15 +2432,15 @@
           "name": "Casey - original felt albedo",
           "bindings": {
             "albedo": {
-              "image": 0,
+              "image": 13,
               "uv_set": 0,
               "uv_min": [
-                0.5874059796333313,
-                0.2302989959716797
+                0.02367500029504299,
+                0.2586750090122223
               ],
               "uv_max": [
-                0.7093489766120911,
-                0.6751220226287842
+                0.9788950085639954,
+                0.7413250207901001
               ]
             }
           },
@@ -2632,8 +2650,8 @@
       ],
       "errors": [],
       "notes": [],
-      "visual": "Scoped actual Godot 4.8 assembled, hidden and independently posed neck badge close-ups reviewed from both sides",
-      "visual_notes": "Authentic source bottle-cap markings matched to owner standing/seated concept. Two closed cap props and localized 14-face coat texture projection; all seven original image payloads unchanged. Six new local 512² maps only. Existing chest medals and original hat/hair preserved. Hat stripe still visibly stretched and remains separate source defect; no whole-face or whole-actor clearance claim."
+      "visual": "Scoped native matched six-angle hat/ear and badge repair closeups, neutral and posed source/candidate review",
+      "visual_notes": "Authentic source bottle-cap markings matched to owner standing/seated concept. Two closed cap props and localized 14-face coat texture projection; all seven original image payloads unchanged. Six new local 512² maps only. Existing chest medals and original hat/hair preserved. Hat stripe still visibly stretched and remains separate source defect; no whole-face or whole-actor clearance claim. Original cross-island hat crown stripes and triangular ear root stripes corrected with single source-derived felt/leather 1024² albedo and 654 targeted UV changes. 13 prior images byte-exact. Preserved actual original hat, ear, hair intersections and geometry; physical hat fit remains a separate open requirement. Actual source-authored clip and signed local pose parity verified, not full live world."
     },
     "assets/models/folk/cheeks.glb": {
       "sha": "375af1e7e2c987dbbdceabc86c10f4d1d43b36b1",
@@ -6451,6 +6469,6 @@
       "visual_notes": "Intentional static sculpture; front, side and rear preserved. No character animation needed."
     }
   },
-  "snapshot": "90d7dc751cbcb02007fa2fc6e836cf8227e047c9",
-  "visual_method": "99 native Godot 4.8 GL Compatibility rendered neutral views, orthographic 3/4 front, side, rear; all 33 source models with 3 views. Two Cheeks variants additionally re-rendered after UV remediation at higher resolution, shaded and unshaded/clay diagnostics. Neutral view triage, NOT articulated/closeup complete. Carl ear tag candidate additionally rendered three actual native views and paired authored animation samples; image bytes verified against its previous source. Remaining Carl mouth/jaw and outer coat polish not certified. Ralph tongue close-ups also reviewed; original image bytes remain intact. Both Walter goggles reviewed native rest and ±63° flipper; identical image bytes and source geometry, no claim mouth fixed. Mini Walter belly specks individually retouched; actual flight and source visual reviewed. Alf rose-lens localized glare cleanup, both authentic forms posed; only affected original JPEG MCU region changed and extracted mobile/desktop import synced. Casey playable neck-cap visual comparison and isolated motion inspected; existing hat stripe stretch remains open."
+  "snapshot": "77c393b8aa870e71ed579e882f6969503e3e55c5",
+  "visual_method": "99 native Godot 4.8 GL Compatibility rendered neutral views, orthographic 3/4 front, side, rear; all 33 source models with 3 views. Two Cheeks variants additionally re-rendered after UV remediation at higher resolution, shaded and unshaded/clay diagnostics. Neutral view triage, NOT articulated/closeup complete. Carl ear tag candidate additionally rendered three actual native views and paired authored animation samples; image bytes verified against its previous source. Remaining Carl mouth/jaw and outer coat polish not certified. Ralph tongue close-ups also reviewed; original image bytes remain intact. Both Walter goggles reviewed native rest and ±63° flipper; identical image bytes and source geometry, no claim mouth fixed. Mini Walter belly specks individually retouched; actual flight and source visual reviewed. Alf rose-lens localized glare cleanup, both authentic forms posed; only affected original JPEG MCU region changed and extracted mobile/desktop import synced. Casey playable neck-cap visual comparison and isolated motion inspected; existing hat stripe stretch remains open. Casey playable hat/ear UV correction actual neutral and posed matched views; geometry unchanged, original hair/ear intersections remain open."
 }
