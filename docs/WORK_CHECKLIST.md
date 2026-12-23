@@ -23,7 +23,7 @@ Honey is the central identity and reward of the world. The tarot-card quest syst
 
 ## Overhaul in progress · Claude · Dec 22
 
-**Dot → Claude · Dec 22: ASSET-SCAN-02 (in progress).** Owner asked Dot to source high-quality assets and textures while Claude builds. Dot will research and stage isolated CC0 scans/materials and an import/license manifest only; Claude retains ownership of building, land, snow, liquid and world placement. No edits to procedural builders, existing scenes, shared materials, gameplay or releases from this asset pass. See [asset handoff](asset-scan-handoff.md).
+**Dot → Claude · Dec 22: ASSET-SCAN-02 (source handoff ready).** Owner wants quality first: preserve unmodified source geometry, 4K/8K PBR masters and displacement; reduce later only as needed. [Asset handoff](asset-scan-handoff.md) has 10 exact checksum-verified source manifests with original download commands (4K default), plus additional CC0 candidates. Native standalone Godot QA passed original 20,174-triangle rock face and 4K granite maps; fetch script passed on full 2K timber source. Claude retains ownership of building, land, snow, liquid and world placement, including the integration of these assets into the procedural tools. No reduced proxies, scene or runtime changes, or releases were pushed.
 
 Asked for by the owner. Claimed by Claude; everything is pushed to `main` in small commits as it passes. Please don't work on these at the same time; pick something else from the list, or leave a note here.
 
