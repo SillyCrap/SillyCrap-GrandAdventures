@@ -16,6 +16,17 @@ float seal(vec2 p){
  float rose=(1.0-smoothstep(.003,.006,abs(sin(a*4.0))))*(1.0-smoothstep(.10,.15,r))*smoothstep(.012,.02,r);
  return ring(p,.214,.0012)*.8+ring(p,.202,.0011)*.8+ring(p,.169,.0008)*.65+ticks*.9+rose*.5+ring(p,.021,.0013);
 }
+// One low-frequency, open spiral ribbon with soft shoulders. Keeping the
+// centers in the exposed flanks of the fieldbook makes its curl legible
+// even when a wide inventory card covers the middle of the viewport.
+float flank_swirl(vec2 q,float direction,float phase){
+ float r=length(q);
+ float a=atan(q.y,q.x);
+ float wave=.5+.5*cos(2.0*a-direction*r*10.5+phase);
+ float ribbon=smoothstep(.28,.94,wave);
+ float envelope=smoothstep(.035,.16,r)*(1.-smoothstep(.42,.71,r));
+ return ribbon*envelope;
+}
 void fragment(){
  vec2 p=UV;
  float x=p.x-.5;float y=p.y-.5;
@@ -89,20 +100,18 @@ void fragment(){
   float echo=pow(max(0.,cos(atan(b.y,b.x)+TIME*.18)),19.0)*ring(b,.214,.0035);
   color+=rim_color*edge*(.17+.05*breathe)+mote_color*flakes*.62;
   color+=rim_color*(relief*.12+echo*.29);
-  // A nearly transparent, slow curved veil behind the journal. A
-  // radius-dependent UV twist bends one broad feathered band around the
-  // existing seals rather than sweeping a bright circular spotlight.
-  // It is local to this seat's UVs, with no screen sampling or extra layers.
-  vec2 veil_uv=(p-.5)*vec2(1.10,1.);
-  float veil_radius=length(veil_uv);
-  float twist=veil_radius*3.6+TIME*.11;
-  float cs=cos(twist);float sn=sin(twist);
-  vec2 curled=vec2(cs*veil_uv.x-sn*veil_uv.y,sn*veil_uv.x+cs*veil_uv.y);
-  float ribbon=.5+.5*sin(curled.x*7.3+curled.y*2.5+.42*sin(curled.y*4.6-TIME*.09)+TIME*.15);
-  float feather=smoothstep(.24,.94,ribbon);
-  float veil=feather*smoothstep(.08,.38,veil_radius)*(.68+.32*edge);
-  vec3 veil_hue=mix(rim_color,vec3(.20,.31,.36),.12);
-  color+=veil_hue*veil*.125*clamp(swirl_strength,0.,1.);
+  // Soft open swirls live on the exposed flanks of even the widest
+  // journal, not in a broad field hidden under its opaque central paper.
+  // Opposite rotation and a slow phase offset reveal a recognizable
+  // curling ribbon over a few seconds, without a moving spotlight.
+  vec2 left_veil=(p-vec2(.115,.48))*vec2(1.16,1.);
+  vec2 right_veil=(p-vec2(.885,.52))*vec2(1.16,1.);
+  float left_swirl=flank_swirl(left_veil,1.,TIME*.38);
+  float right_swirl=flank_swirl(right_veil,-1.,-TIME*.34+1.7);
+  float flank=smoothstep(.08,.34,abs(p.x-.5));
+  float veil=max(left_swirl,right_swirl)*flank*(.78+.22*edge);
+  vec3 veil_hue=mix(rim_color,vec3(.18,.28,.33),.08);
+  color+=veil_hue*veil*.42*clamp(swirl_strength,0.,1.);
   // Alpha is deliberately identical to the old translucent projection.
   COLOR=vec4(color,clamp(strength*(.24+.27*edge),0.,1.));
  }
