@@ -1,0 +1,61 @@
+{
+  "asset": "Washboard",
+  "kind": "Original Chinese village-style double-sided carved hardwood washboard; not an archaeological scan or an exact museum object",
+  "reference": [
+    {
+      "url": "https://www.museumdermoderne.at/fileadmin/user_upload/Ausstellungen/Stepping_Out_/MdMS_Stepping_Out_Booklet_EN.pdf#page=14",
+      "use": "Historical context of traditional Chinese wooden washboards collected near Beijing; no imagery copied"
+    },
+    {
+      "url": "https://blueoceantraders.com/collections/faire-catalog-092123/products/vintage-chinese-scrub-board",
+      "use": "Historic form reference, hand-cut grooves and proportions; no proprietary photos copied"
+    }
+  ],
+  "texture_source": {
+    "size": 1690269,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/4k/Rockingchair_01/Rockingchair_01_diff_4k.jpg",
+    "md5": "c4c2bc647f7cba14ac683a309777fc80",
+    "asset": "https://polyhaven.com/a/Rockingchair_01",
+    "creator": "Jorge Camacho",
+    "license": "CC0-1.0",
+    "license_url": "https://polyhaven.com/license",
+    "sha256": "c3f468adcc1deea60d4d57c434689268c240a11ab2e0f50ee610ce2585ff2dcf",
+    "crop_px": [
+      1050,
+      2550,
+      2160,
+      3500
+    ],
+    "note": "Reworked CC0 photographed wood grain; authored roughness and derived low-strength relief; no claim of calibrated physical normal scan."
+  },
+  "geometry": {
+    "triangles": 71456,
+    "unique_vertices": 35730,
+    "edge_adjacency_2": 107184,
+    "volume_m3": 0.004041812,
+    "source_relief_cycles": 24,
+    "front_measured_central_crests": 23,
+    "bounds_xyz_m": [
+      0.266501,
+      0.54,
+      0.040078
+    ],
+    "front": "+Z",
+    "foot": "Y=0"
+  },
+  "runtime": {
+    "path": "assets/shared/world_detail/bog_props/washboard.glb",
+    "sha256": "2a45de3db7089c402f4a5fb9e63b8c32f7d36d232d3064e12314050d82e21df2",
+    "albedo_px": [
+      1024,
+      2048
+    ],
+    "qa": "Godot 4.8 clean editor import and fresh direct raw import 9/9; Blender front/back/side visual inspected (source render, not game scene)."
+  },
+  "source_master": {
+    "path": "tools/art/washboard_source/washboard.blend",
+    "sha256": "4ba04f9419d937bdf3a8bef1f27c3ed34b8ca18213c287d25828283902d223a3",
+    "note": "All textures packed, source folder ignored by Godot. Original texture available at exact original 4K link."
+  },
+  "placement": "Staged outside auto slots, as high detail hero prop; lean 10-25 degrees backwards against tub or dock rail, adjust bottom to support; clear walkways; do not fill every yard with this mesh. No scenery or actor placement."
+}
