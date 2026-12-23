@@ -4,6 +4,7 @@ const HAND := preload("res://assets/ui/roster_cards/Caveat_700Bold.ttf")
 const HOLO := preload("res://shaders/pause_fieldbook.gdshader")
 const HERO_OUTLINE := preload("res://shaders/pause_hero_outline.gdshader")
 static var _textures:Dictionary={}
+const BOOK_TEXTURE_KEY:="carved_walnut_region_v6_"
 
 static func backdrop()->ColorRect:
  var overlay:=ColorRect.new()
@@ -94,9 +95,46 @@ static func _region_rime(finish: int)->Image:
 ## drawn into the material, rather than adding a second rendered scene.
 static func book(finish: int=Finish.FROST)->StyleBoxTexture:
  finish=clampi(finish,Finish.FROST,Finish.VIOLET)
- var key:="carved_walnut_region_v5_"+str(finish)
+ var key:=BOOK_TEXTURE_KEY+str(finish)
  if not _textures.has(key):
-  var xml:='<svg xmlns="http://www.w3.org/2000/svg" width="224" height="224" viewBox="0 0 224 224"><defs><linearGradient id="wood" x1="0" y1="0" x2=".82" y2="1"><stop stop-color="#8d6242"/><stop offset=".18" stop-color="#56392b"/><stop offset=".55" stop-color="#2b201b"/><stop offset=".8" stop-color="#674331"/><stop offset="1" stop-color="#2f231d"/></linearGradient><linearGradient id="paper" x2=".2" y2="1"><stop stop-color="#28383d"/><stop offset=".42" stop-color="#19262b"/><stop offset="1" stop-color="#101a1d"/></linearGradient><linearGradient id="gold" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#ffe0a3"/><stop offset=".31" stop-color="#9c6736"/><stop offset=".55" stop-color="#d9b87b"/><stop offset=".8" stop-color="#513920"/><stop offset="1" stop-color="#d6a660"/></linearGradient><linearGradient id="jade" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#99cfaf"/><stop offset=".28" stop-color="#387c65"/><stop offset=".61" stop-color="#163a36"/><stop offset="1" stop-color="#70ab87"/></linearGradient><pattern id="grain" width="32" height="16" patternUnits="userSpaceOnUse"><path d="M-3 2q9 3 17 0t20 2M-2 6q8 4 18 0t18-1M-1 11q9-4 18 0t16-2M0 15q9 1 18-1t16 2" fill="none" stroke="#e4ac6d" stroke-width=".65" stroke-opacity=".22"/></pattern><pattern id="papergrain" width="19" height="17" patternUnits="userSpaceOnUse"><path d="M2 4l4 1m8 8 3 1m-6-5 2-1" stroke="#9aab97" stroke-opacity=".09" stroke-width=".65"/></pattern></defs><rect x="6" y="10" width="212" height="210" rx="23" fill="#080e10" fill-opacity=".27"/><rect x="5" y="8" width="214" height="210" rx="21" fill="#070c0f" fill-opacity=".46"/><rect x="4" y="5" width="215" height="213" rx="19" fill="#080c0e" stroke="#0f1516" stroke-width="3"/><rect x="3" y="2" width="215" height="212" rx="19" fill="url(#wood)" stroke="#c09762" stroke-width="1.7"/><rect x="5" y="4" width="211" height="208" rx="17" fill="url(#grain)"/><rect x="7" y="6" width="207" height="204" rx="16" fill="none" stroke="#f0c995" stroke-opacity=".56" stroke-width="1.5"/><rect x="11" y="10" width="199" height="196" rx="13" fill="none" stroke="#211512" stroke-width="3.5"/><rect x="14" y="13" width="193" height="190" rx="11" fill="none" stroke="url(#gold)" stroke-width="2.4"/><rect x="18" y="17" width="185" height="182" rx="9" fill="none" stroke="#201813" stroke-width="2.5"/><rect x="22" y="21" width="177" height="174" rx="8" fill="none" stroke="#987654" stroke-width="1.3"/><rect x="26" y="25" width="169" height="166" rx="8" fill="#081214" stroke="url(#gold)" stroke-width="2"/><rect x="29" y="28" width="163" height="160" rx="7" fill="url(#paper)" stroke="#42756d" stroke-width="1.2"/><rect x="30" y="29" width="161" height="158" rx="5" fill="url(#papergrain)"/><path d="M31 39v-9h9m150 9v-9h-9m9 146v9h-9m-150-9v9h9" fill="none" stroke="#7dbeaa" stroke-opacity=".75" stroke-width="1.1"/><g fill="none" stroke="#2a1916" stroke-width="3"><path d="M7 51V7h44M170 7h44v44M214 164v44h-44M51 208H7v-44"/></g><g fill="url(#jade)" stroke="url(#gold)" stroke-width="1.7"><path d="M5 38V10q0-5 5-5h28l12 12-13 12-9-1-1 8-12 13z"/><path d="M183 5h28q5 0 5 5v28l-10 11-12-13-1-8-9 1-13-12z"/><path d="M216 177v28q0 5-5 5h-28l-12-12 13-12 9 1 1-8 12-13z"/><path d="M38 210H10q-5 0-5-5v-28l10-11 12 13 1 8 9-1 13 12z"/></g><g fill="url(#gold)" stroke="#304e40" stroke-width="1"><path d="M16 8l9 9-9 9-9-9zM205 8l9 9-9 9-9-9zM205 189l9 9-9 9-9-9zM16 189l9 9-9 9-9-9z"/></g><g fill="#193d33" stroke="#d6bc7b" stroke-width=".8"><path d="M16 12l5 5-5 5-5-5zM205 12l5 5-5 5-5-5zM205 194l5 5-5 5-5-5zM16 194l5 5-5 5-5-5z"/></g><path d="M53 6h115M6 53v109M215 53v109M53 211h115" stroke="#e4b87a" stroke-opacity=".55" stroke-width="1.25"/><path d="M54 20h111M20 54v106M201 54v106M54 196h111" stroke="#779c7a" stroke-opacity=".65" stroke-width="1.2"/></svg>'
+  # Lacquered walnut, recessed gilding and carved jade corner fittings.
+  # Fixed 224px source / 55px nine-patch rail keeps physical thickness
+  # and the content margins exactly as in the previous journal.
+  var xml:='<svg xmlns="http://www.w3.org/2000/svg" width="224" height="224" viewBox="0 0 224 224"><defs>'
+  xml+='<linearGradient id="wood" x1="0" y1="0" x2=".85" y2="1"><stop stop-color="#826047"/><stop offset=".18" stop-color="#4d3022"/><stop offset=".44" stop-color="#33231b"/><stop offset=".72" stop-color="#63432e"/><stop offset="1" stop-color="#251a15"/></linearGradient>'
+  xml+='<linearGradient id="gold" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#f5d9a1"/><stop offset=".15" stop-color="#ae8050"/><stop offset=".28" stop-color="#e5c68c"/><stop offset=".46" stop-color="#79512d"/><stop offset=".67" stop-color="#c4a368"/><stop offset=".88" stop-color="#5c3c23"/><stop offset="1" stop-color="#d4b275"/></linearGradient>'
+  xml+='<linearGradient id="jade" x1="0" y1="0" x2=".85" y2="1"><stop stop-color="#b0d5ad"/><stop offset=".19" stop-color="#6f9f82"/><stop offset=".45" stop-color="#2e6254"/><stop offset=".75" stop-color="#133b36"/><stop offset="1" stop-color="#4d8870"/></linearGradient>'
+  xml+='<radialGradient id="paper" cx=".45" cy=".28" r=".85"><stop stop-color="#28373c"/><stop offset=".61" stop-color="#1b282e"/><stop offset="1" stop-color="#101b20"/></radialGradient>'
+  xml+='<linearGradient id="bevel" x2=".7" y2="1"><stop stop-color="#d3a677"/><stop offset=".25" stop-color="#805435"/><stop offset=".55" stop-color="#332019"/><stop offset="1" stop-color="#130e0d"/></linearGradient></defs>'
+  # Outer shadow, polished raised rim, then deep inner engraved channel.
+  xml+='<rect x="5" y="8" width="214" height="211" rx="19" fill="#060b0f" fill-opacity=".58"/><rect x="3" y="3" width="218" height="213" rx="19" fill="#17110e" stroke="#261b15" stroke-width="2"/>'
+  xml+='<rect x="4" y="3" width="216" height="211" rx="17" fill="url(#wood)" stroke="url(#bevel)" stroke-width="2.4"/>'
+  xml+='<rect x="7" y="6" width="210" height="205" rx="15" fill="none" stroke="#e2b98a" stroke-opacity=".48" stroke-width=".9"/><rect x="10" y="9" width="204" height="199" rx="12" fill="none" stroke="#23150f" stroke-width="2.9"/>'
+  xml+='<rect x="12" y="11" width="200" height="195" rx="11" fill="none" stroke="url(#gold)" stroke-width="2.1"/><rect x="15" y="14" width="194" height="189" rx="10" fill="none" stroke="#160f0c" stroke-width="2.1"/>'
+  xml+='<rect x="17" y="16" width="190" height="185" rx="9" fill="none" stroke="#b08052" stroke-width=".8" stroke-opacity=".74"/><rect x="20" y="19" width="184" height="179" rx="8" fill="#151919" stroke="#402d20" stroke-width="2.4"/>'
+  # The inlay sits recessed between the wood rails, not on a bright
+  # plastic border. Tight shadows and an offset highlight sell its depth.
+  xml+='<rect x="22" y="21" width="180" height="175" rx="7" fill="#182b27" stroke="#0d1817" stroke-width="3"/><rect x="23" y="22" width="178" height="173" rx="6" fill="none" stroke="#77a58b" stroke-opacity=".68" stroke-width="1"/>'
+  xml+='<rect x="26" y="25" width="172" height="167" rx="6" fill="#091216" stroke="url(#gold)" stroke-width="1.5"/><rect x="29" y="28" width="166" height="161" rx="5" fill="url(#paper)" stroke="#435a57" stroke-width=".8"/><rect x="31" y="30" width="162" height="157" rx="4" fill="none" stroke="#738e85" stroke-opacity=".12"/>'
+  # Straight rails stay continuous under nine-patch stretching; ornamental
+  # metalwork is confined to the unstretched corner areas.
+  xml+='<path d="M55 6h114M7 55v108M217 55v108M55 211h114" stroke="#edc896" stroke-opacity=".40" stroke-width=".9"/><path d="M56 17h112M17 56v108M207 56v108M56 199h112" stroke="#664330" stroke-opacity=".74" stroke-width=".9"/>'
+  var corners:Array[String]=["translate(0 0)","translate(224 0) scale(-1 1)","translate(0 219) scale(1 -1)","translate(224 219) scale(-1 -1)"]
+  for transform in corners:
+   xml+='<g transform="%s">'%transform
+   # Carved bronze seat under a raised, faceted jade fitting, leaving
+   # a tiny dark cavity around the gem instead of flat polygon paint.
+   xml+='<path d="M4 42V14Q4 4 14 4H42L53 14 43 24 37 23 36 32 23 44 14 51Z" fill="#20140d" stroke="#a2794e" stroke-width="1.5"/>'
+   xml+='<path d="M7 37V13Q7 7 13 7H38L48 16 40 25 31 24 29 32 17 43 13 46Z" fill="url(#jade)" stroke="url(#gold)" stroke-width="1.9"/>'
+   xml+='<path d="M9 34V14Q9 9 14 9H37L44 16 38 22 29 21 26 30 17 38" fill="none" stroke="#dbedc3" stroke-opacity=".72" stroke-width=".8"/>'
+   # A shallow inlaid cloud motif, fine etched edges and an ivory facet
+   # reflect a hand-carved East Asian joinery character without lettering.
+   xml+='<path d="M29 9h8l6 7-5 5-8-1M9 28v-9l6-6 8 5-2 8-7 5M19 34l7-7 6-1" fill="none" stroke="#0d3d32" stroke-width="1.8" stroke-linecap="round"/>'
+   xml+='<path d="M29 10h7l4 5-3 4-6-1M10 27v-7l5-5 6 4-1 6-6 4M20 33l6-6 5-1" fill="none" stroke="#a5c99a" stroke-opacity=".65" stroke-width=".6"/>'
+   xml+='<path d="M16 6l10 10-10 10L6 16Z" fill="#1b382e" stroke="#392617" stroke-width="1.8"/><path d="M16 7l9 9-9 9-9-9Z" fill="url(#gold)" stroke="#e3c58c" stroke-width=".65"/><path d="M16 10l6 6-6 6-6-6Z" fill="url(#jade)" stroke="#436450" stroke-width=".8"/>'
+   xml+='<path d="M16 10l-6 6 6 1 6-1Z" fill="#e5f3c7" fill-opacity=".25"/><path d="M16 17l6-1-6 6-6-6Z" fill="#123c32" fill-opacity=".30"/><path d="M32 30l5-5 5 5-5 5Z" fill="#223c35" stroke="#b38b56" stroke-width=".8"/>'
+   xml+='<path d="M35 40v-5h6" fill="none" stroke="#c7b285" stroke-opacity=".65" stroke-width=".8"/><circle cx="7.5" cy="8.5" r=".7" fill="#ffdfad" fill-opacity=".66"/></g>'
+  xml+='</svg>'
   var im:=Image.new()
   im.load_svg_from_string(xml,1.0)
   # The fine-grain variation comes from the game's own timber texture, using
@@ -108,12 +146,12 @@ static func book(finish: int=Finish.FROST)->StyleBoxTexture:
    for y in 224:
     for x in 224:
      var edge:=mini(mini(x,223-x),mini(y,223-y))
-     if edge<7 or edge>25:continue
+     if edge<5 or edge>20:continue
      var c:=im.get_pixel(x,y)
-     if c.a<.95 or c.r<c.g*1.13 or c.g<c.b*1.08:continue
+     if c.a<.95 or c.r<c.g*1.13 or c.g<c.b*1.10 or c.r>.67:continue
      var along:int=x if y<28 or y>186 else y
-     var sample:=grain.get_pixel(clampi(int(grain.get_width()*(.016+.070*float(edge%19)/19.)),0,grain.get_width()-1),clampi(int(grain.get_height()*(.16+.08*float(along%61)/61.)),0,grain.get_height()-1))
-     var fleck:=clampf((sample.get_luminance()-.37)*.5,-.15,.13)
+     var sample:=grain.get_pixel(clampi(int(grain.get_width()*(.08+.72*float(along)/223.)),0,grain.get_width()-1),clampi(int(grain.get_height()*(.10+.15*float(edge)/20.)),0,grain.get_height()-1))
+     var fleck:=clampf((sample.get_luminance()-.40)*.40,-.12,.12)
      im.set_pixel(x,y,Color(clampf(c.r+fleck,0,1),clampf(c.g+fleck*.72,0,1),clampf(c.b+fleck*.49,0,1),c.a))
   var frost:=_region_rime(finish)
   if not frost.is_empty():im.blend_rect(frost,Rect2i(Vector2i.ZERO,frost.get_size()),Vector2i.ZERO)
@@ -207,7 +245,7 @@ static func _finish_for_skin(skin:StyleBox)->int:
  var textured:=skin as StyleBoxTexture
  if textured:
   for finish in [Finish.FROST,Finish.HONEY,Finish.JADE,Finish.VIOLET]:
-   if _textures.get("carved_walnut_region_v5_"+str(finish))==textured.texture:
+   if _textures.get(BOOK_TEXTURE_KEY+str(finish))==textured.texture:
     return finish
  return Finish.FROST
 
@@ -265,17 +303,50 @@ static func portrait_outline(tex:Texture2D)->TextureRect:
 
 static func plaque(accent:Color,state:String,pad:=14.,radius:=9)->StyleBoxTexture:
  var color:=accent.to_html(false)
- var key:="frost_v1"+color+state+str(radius)
- var top:=accent.darkened(.68).to_html(false) if state in ["hover","pressed","primary"] else "354952"
- var bottom:=accent.darkened(.88).to_html(false) if state in ["hover","pressed","primary"] else "15242b"
- var edge:=accent.to_html(false) if state in ["hover","pressed","focus","primary"] else accent.darkened(.44).to_html(false)
- if state=="disabled":
-  top="242c2d";bottom="192022";edge="454b4a"
+ var key:="lacquer_plaque_v2_"+color+state+str(radius)
+ var top:="303e48"
+ var mid:="26343d"
+ var bottom:="19252d"
+ var edge:=accent.darkened(.46).to_html(false)
+ var highlight:="a4bcc4"
+ var edge_opacity:=".60"
+ match state:
+  "primary":
+   top=accent.darkened(.58).to_html(false)
+   mid=accent.darkened(.72).to_html(false)
+   bottom=accent.darkened(.84).to_html(false)
+   edge=color
+   highlight=accent.lightened(.55).to_html(false)
+   edge_opacity=".95"
+  "hover","pressed":
+   top=accent.darkened(.68).to_html(false)
+   mid=accent.darkened(.77).to_html(false)
+   bottom=accent.darkened(.86).to_html(false)
+   edge=color
+   highlight=accent.lightened(.48).to_html(false)
+   edge_opacity=".86"
+  "focus":
+   edge=color
+  "disabled":
+   top="242b2e";mid="20282b";bottom="192125";edge="454b4a"
+   highlight="858f91";edge_opacity=".26"
  var xml:String
  if state=="focus":
-  xml='<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect x="2" y="2" width="60" height="60" rx="%d" fill="none" stroke="#%s" stroke-width="3"/><rect x="5" y="5" width="54" height="54" rx="%d" fill="none" stroke="#e5f5ce" stroke-opacity=".55"/></svg>'%[radius,edge,maxi(2,radius-3)]
+  xml='<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect x="2" y="2" width="60" height="60" rx="%d" fill="none" stroke="#%s" stroke-width="3"/><rect x="5" y="5" width="54" height="54" rx="%d" fill="none" stroke="#effaf0" stroke-opacity=".68" stroke-width=".8"/></svg>'%[radius,edge,maxi(2,radius-3)]
  else:
-  xml='<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><defs><linearGradient id="fill" x2="0" y2="1"><stop stop-color="#%s"/><stop offset=".11" stop-color="#%s"/><stop offset="1" stop-color="#%s"/></linearGradient></defs><rect x="2" y="5" width="60" height="58" rx="%d" fill="#071012" fill-opacity=".85"/><rect x="1" y="1" width="62" height="59" rx="%d" fill="url(#fill)" stroke="#%s" stroke-width="1.5"/><path d="M13 3h38" stroke="#d8f5ff" stroke-opacity=".48"/><path d="M8 4l5 1 5-1m28 0 5 1 5-1" fill="none" stroke="#a6e4f8" stroke-opacity=".32" stroke-width=".8"/><path d="M9 57h46" stroke="#0c1717" stroke-opacity=".8"/><path d="M5 22v20m54-20v20" stroke="#%s" stroke-opacity=".5" stroke-width="1.5"/><path d="M3 8l4 4-4 4m58-8-4 4 4 4" fill="none" stroke="#%s" stroke-opacity=".75"/></svg>'%[top,top,bottom,radius,radius,edge,color,color]
+  # A real inset slate face with small chamfer/highlight and an inlaid
+  # accent rail; secondary rows are intentionally quieter than Resume.
+  xml='<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><defs><linearGradient id="fill" x2="0" y2="1"><stop stop-color="#%s"/><stop offset=".34" stop-color="#%s"/><stop offset="1" stop-color="#%s"/></linearGradient></defs>'%[top,mid,bottom]
+  xml+='<rect x="2" y="5" width="60" height="58" rx="%d" fill="#070d10" fill-opacity=".88"/><rect x="1" y="1" width="62" height="59" rx="%d" fill="#111b21" stroke="#%s" stroke-width="1.4"/>'%[radius,radius,edge]
+  xml+='<rect x="3" y="3" width="58" height="55" rx="%d" fill="url(#fill)" stroke="#0d161b" stroke-width=".9"/>'%maxi(2,radius-2)
+  xml+='<path d="M11 4h42" fill="none" stroke="#%s" stroke-opacity=".40" stroke-width=".8"/><path d="M11 56h42" fill="none" stroke="#0b1418" stroke-opacity=".85" stroke-width="1"/>'%highlight
+  xml+='<path d="M5 18v25m54-25v25" fill="none" stroke="#%s" stroke-opacity="%s" stroke-width="1.35"/>'%[color,edge_opacity]
+  # Tiny etched corner keylines reinforce the material without distracting
+  # from the large white labels.
+  xml+='<path d="M6 8l3 2-3 3m52-5-3 2 3 3M6 48l3 3-3 3m52-6-3 3 3 3" fill="none" stroke="#%s" stroke-opacity="%s" stroke-width=".8"/>'%[highlight,edge_opacity]
+  if state=="primary":
+   xml+='<path d="M8 6h48M8 54h48" fill="none" stroke="#%s" stroke-opacity=".66" stroke-width="1.1"/><path d="M4 22v16m56-16v16" stroke="#f3d99c" stroke-opacity=".76" stroke-width="1.35"/>'%color
+  xml+='</svg>'
  var skin:=StyleBoxTexture.new()
  skin.texture=_texture(key,xml)
  for side in [SIDE_LEFT,SIDE_RIGHT,SIDE_TOP,SIDE_BOTTOM]:
@@ -288,9 +359,16 @@ static func game_theme(theme:Theme)->void:
  for s in ["normal","hover","pressed","focus","disabled"]:
   theme.set_stylebox(s,"Button",plaque(accent,s))
  theme.set_stylebox("panel","PanelContainer",book())
+ # UiTheme's dark pressed text was tuned for a bright solid flat button,
+ # not the darker carved plaque. Keep readable lettering in every state.
+ for state in ["font_pressed_color","font_hover_pressed_color","font_focus_color"]:
+  theme.set_color(state,"Button",Color("#F2F7FA"))
 
 static func heading(label:Label,size:int=42)->void:
  label.add_theme_font_override("font",HAND)
  label.add_theme_font_size_override("font_size",size)
  label.add_theme_color_override("font_color",Color("#f6d397"))
+ label.add_theme_color_override("font_shadow_color",Color("#100c09",.75))
+ label.add_theme_constant_override("shadow_offset_x",0)
+ label.add_theme_constant_override("shadow_offset_y",1)
  label.add_theme_constant_override("outline_size",0)
