@@ -27,12 +27,12 @@ static func put_up(high) -> void:
 	if OS.is_debug_build() and not fits(high): push_error("The high mountain's roads or yards have moved since its rock was sculpted: run tools/land/mountain.sh and commit assets/land/high_mountain.res")
 
 
-## Where you walk in Bee-lantis: [from, to, how far out the rock keeps away]. The city's only there once the bear's been fed, so no survey of the mountain ever sees it.
+## The room Bee-lantis needs, as [from, to, how far out the rock keeps away]: a wide bowl with cliffs round it, deep enough for the city to stand over its sea of cloud, and narrow
+## where you come out of the tunnel, whose rock stays. The city's only there once the bear's been fed, so no survey of the mountain ever sees it.
 static func bee_lantis() -> Array:
 	var way = load("res://scripts/bee_latis_path.gd"); var there := Transform3D(Basis(Vector3.UP, way.YAW), way.ORIGIN) * Transform3D(Basis.IDENTITY, way.point(way.CREST + 4.0)); var out := []
-	for k in 2:
-		var court: Vector3 = way.BALCONIES[k]; out.append([there * (way.PLAZA + Vector3([-10, 10][k], 0, 0)), there * (court - Vector3([-4, 4][k], 0, 0)), 4.5]); out.append([there * (court - Vector3(2, 0, 0)), there * (court + Vector3(2, 0, 0)), 7.5])
-	out.append([there * (way.PLAZA - Vector3(10, 0, 0)), there * (way.PLAZA + Vector3(10, 0, 0)), 6.0]); return out
+	for q in [[Vector3(-6, -15, -15), Vector3(6, -15, -15), 9.0], [Vector3(0, -30, -32), Vector3(0, -34, -46), 24.0], [Vector3(-12, -38, -58), Vector3(12, -38, -58), 38.0], [Vector3(-8, -38, -84), Vector3(8, -38, -100), 44.0]]: out.append([there * q[0], there * q[1], q[2]])
+	return out
 
 
 ## Is the bake still about the ground that's written down? (every [skip]th spot of it)
