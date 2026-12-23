@@ -231,6 +231,7 @@ func _who() -> Array:
 	var works: Node3D = made.RollingWorks; var inn := spot("RollingWorks", "in"); var side := works.global_basis.x
 	out.append(["Madame Croak", 1.2, 0.8, [["stand", 9.0, inn + side * 0.9, works.rotation.y + 2.4], ["stand", 7.0, inn + side * 0.9, works.rotation.y]], {"says": ["One for the customer, two for me. That's exactly how scales work, dear.", "No licking the scale! It already needs a bath."]}])
 	out.append(["Wax Auditor Ribbert", 0.80, 1.13, [["stand", 8.0, inn - side * 0.9, works.rotation.y - 2.2], ["stand", 11.0, inn - side * 0.9, works.rotation.y + 0.3]], {"says": ["Certified beeswax. I asked a bee. She stung the paperwork.", "The wax is official. The accounting is... amphibious."]}])
+	var step_ := spot("RollingWorks", "steps"); out.append(["Skim the Rat", 0.89, 1.07, [], {"as": "rat", "walk": [inn.lerp(spot("RollingWorks", "door"), 0.4) - side * 0.2, step_], "says": ["I didn't steal any honey. I just reduced the shipment for tax purposes.", "That was a quality-control lick. Completely professional."]}])      # not a frog. Works here anyway
 	var lane := []; for q: Vector2 in LAND.LANE: lane.append(Vector3(q.x, LAND.ground_y(q.x, q.y), q.y))
 	out.append(["Puddle Inspector", 0.92, 1.05, [], {"walk": lane.slice(1, 4), "says": ["I inspect puddles. This one's not quite sticky enough.", "Do you think frogs can get waterlogged? Asking for my ankles."]}])
 	out.append(["Reed Hat Ralphie", 0.86, 1.12, [], {"walk": lane.slice(3, 6), "says": ["My hat is extremely fashionable, according to me.", "The honey tax is a spoonful for every hop."]}])
@@ -280,12 +281,14 @@ static func swimmer(points: Array) -> Array:
 
 func _make(w: Array) -> void:
 	var o: Dictionary = w[4]; var walk: Array = o.get("walk", []); var at: Vector3 = w[3][0][2] if not w[3].is_empty() else walk[0]
-	var n := Frog.new(); n.bog = self; n.setup({"name": w[0], "role": LOCAL.RESIDENT_ROLE, "model": "ralph", "height": w[1], "at": at, "voice": "ralph", "pitch": w[2], "gait": "hop", "roam": 0.0, "speed": 0.95, "vary": true}, folk)
-	n.name = String(w[0]).validate_node_name().replace(" ", ""); n.remove_from_group("folk"); n.collision_layer = 0; n.bones = n._find_skeleton(n.model); POSES.apply(n.anim, n.bones)
+	var n := Frog.new(); n.bog = self; n.setup({"name": w[0], "role": LOCAL.RESIDENT_ROLE, "model": o.get("as", "ralph"), "height": w[1], "at": at, "voice": o.get("as", "ralph"), "pitch": w[2], "gait": "walk" if o.has("as") else "hop", "roam": 0.0, "speed": 0.95, "vary": true}, folk)
+	n.name = String(w[0]).validate_node_name().replace(" ", ""); n.remove_from_group("folk"); n.collision_layer = 0; n.bones = n._find_skeleton(n.model)
+	if not o.has("as"): POSES.apply(n.anim, n.bones)
 	n.lines.assign(o.get("says", _some_lines(hash(w[0])))); n.goods = o.get("goods", ""); n.day = w[3]; n.began = at; n.t = _dice.randf_range(0.0, 6.0) if n.day.size() < 2 else 0.0; n.next_rude = _dice.randf_range(3.0, 12.0); n.extra["next_puff"] = _dice.randf_range(1.0, 9.0)
 	if not n.day.is_empty() and n.day[0].size() > 3: n.facing = n.day[0][3]
 	for p: Vector3 in walk + walk.slice(1, -1): n.routine.append([p, "view", 2.5])
 	if not walk.is_empty(): n.extra["routine_reach"] = 0.35
+	if o.has("as"): n.smokes = false; n.next_rude = INF                                 # (that's a frog thing)
 	var roll := Node3D.new(); n.model_root.add_child(roll); n.extra["blunt"] = roll      # (it's already in their mouth: this only says there's smoke)
 	add_child(n); n.position = at; frogs.append(n)
 	for m: MeshInstance3D in n.model.find_children("*", "MeshInstance3D", true, false):

@@ -13,7 +13,7 @@ Reviewed 2026-12-19 against the Grand Adventures art checklist. These examples a
 ## First project adaptations on main
 
 - **Wind-Bell:** Snow deposits unevenly along one front gate eave and leaves a little exposed green tile. Uses the existing render batch and texture; no extra draw or collision. [QA](../tests/windbell_gate_drift_qa.gd).
-- **Honey Bog:** One measured apron of the southern honey pool gets a damp sheen, with no new overlay, geometry, or change to the honey. Player 2 can still walk the nearby route. [QA](../tests/bog_wet_apron_qa.gd).
+- **Honey Bog:** made again in December; its honey is the liquid tool's "honey lake" now ([what is where](honey-bog.md)).
 - **Summit Camp:** One small moon-gray plume replaces the old ash emitter on that campfire only, sways with local gusts, and fades at range. Player 2 still lights and saves the original checkpoint; other campfires retain their usual smoke. [QA](../tests/summit_fire_wisp_qa.gd).
 
 Native Godot logic and scoped Compatibility visual checks passed. No physical-device, map-wide or Forward+ performance claim. The untouched upstream text files are still reference copies, and other candidates are not installed.

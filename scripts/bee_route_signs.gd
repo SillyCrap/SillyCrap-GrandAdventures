@@ -47,14 +47,14 @@ static func install(parent: Node3D, terrain: Terrain, descent: Array, forest_rou
 			guide_z = -4.15
 		loam.append(Vector3(p.x,p.z,guide_z))
 		widths.append(2.75)
-	BogAtmosphere.guide_trail(root, terrain, loam, widths)
-	BogAtmosphere.guide_trail(root, terrain, WALKING_ROUTES.lifted(terrain, WALKING_ROUTES.CITY_CROSSING),
+	WornPath.guide_trail(root, terrain, loam, widths)
+	WornPath.guide_trail(root, terrain, WALKING_ROUTES.lifted(terrain, WALKING_ROUTES.CITY_CROSSING),
 		[1.65, 1.58, 1.52, 1.38, 1.42, 1.42, 1.56, 1.45], 0.19)
-	BogAtmosphere.guide_trail(root, terrain, WALKING_ROUTES.lifted(terrain, WALKING_ROUTES.FOREST),
+	WornPath.guide_trail(root, terrain, WALKING_ROUTES.lifted(terrain, WALKING_ROUTES.FOREST),
 		[1.19, 1.22, 1.18, 1.53, 1.42, 0.75], 0.37)
 	var forest: Array = forest_route.duplicate()
 	forest.reverse()
-	BogAtmosphere.guide_trail(root, terrain, forest, [2.0, 2.2, 2.3, 2.2, 1.9], 0.65)
+	WornPath.guide_trail(root, terrain, forest, [2.0, 2.2, 2.3, 2.2, 1.9], 0.65)
 	var slats := StandardMaterial3D.new()
 	slats.albedo_color = Color(0.92,0.65,0.28)
 	slats.emission_enabled = true

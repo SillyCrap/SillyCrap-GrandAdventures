@@ -2936,22 +2936,7 @@ func test_rails_block_walking_but_leave_the_crossings_open() -> void:
 	await frames(16)
 	await run_jump(s,Vector3.RIGHT,false,false,29)
 	check(s.global_position.x > middle.x+1.1,"a jump clears the chasm rope")
-	var bog = lv.valley.bog
-	for deck in bog.walks:
-		check(deck.has_node("RopeLeft") and deck.has_node("RopeRight"),"both rope runs have guards")
-	var ramp = bog.walks[0]
-	var centre: Vector3 = ramp.to_global(Vector3.UP*.16)
-	for side: float in [-1.,1.]:
-		put(s,centre+Vector3.UP*.3)
-		await frames(16)
-		await walk(s,ramp.global_basis.z*side,36)
-		check(absf(ramp.to_local(s.global_position).z) < .69 and s.is_on_floor(),
-			"the bog rope stops a sideways walk on side %d" % int(side))
-	put(s,centre+Vector3.UP*.3)
-	await frames(16)
-	var along: Vector3 = ramp.global_basis.x
-	await walk(s,Vector3(along.x,0,along.z).normalized(),74)
-	check(ramp.to_local(s.global_position).x > 4.5,"walks through the bend onto the next deck")
+	# (The honey bog's boardwalks and docks: tests/honey_bog_qa.gd)
 
 
 func test_the_mountain_path_climbs_to_a_perch() -> void:
@@ -3111,26 +3096,24 @@ func test_the_dolphin_ferry_flies_you_to_west_switchback() -> void:
 	check(lv.town_ext.dolphins.far.size() >= 5, "and more dolphins cruise the far sky (%d)" % lv.town_ext.dolphins.far.size())
 
 
+## In short. All of it: tests/honey_bog_qa.gd and tests/bog_frogs_qa.gd.
 func test_the_honey_bog_its_boardwalks_and_frogs() -> void:
 	var v = lv.valley
-	var t = lv.terrain
-	var HB = load("res://scripts/honey_bog.gd")
-	check(v.bog != null and v.bog.walks.size() == HB.WALKS.size(), "the honey bog's down in Jade Valley, with its boardwalks")
-	var p0: Vector3 = HB.POOLS[0]
-	check(t.ground_y(p0.x, p0.y) < v.Y - 0.6, "its pools sink into the valley floor (%.1f)" % t.ground_y(p0.x, p0.y))
-	check(v.Y < -28.0, "the valley's way down below the town (%.1f)" % v.Y)
-	var crescent: Vector3 = HB.POOLS[-1]
-	check(crescent.x < -196.0 and crescent.z > 10.0 and HB.sticky(Vector3(crescent.x, v.Y - 0.4, crescent.y)),
-		"the new western crescent is a real sticky honey basin")
+	var LAND = load("res://scripts/world/bog_land.gd")
+	var TOWN = load("res://scripts/world/bog_town.gd")
+	check(v.bog != null and v.bog.made.size() > 20, "the honey bog's at the bottom of the river, with its town (%d places)" % v.bog.made.size())
 	var frogs: Array = main.folk.all.filter(func(n): return n.role == "frog")
-	check(frogs.size() >= 5, "frogs live in the bog (%d)" % frogs.size())
+	check(frogs.size() >= 5, "the frogs everybody knows live there (%d)" % frogs.size())
+	check(v.bog.has_node("BogFrogs"), "and a good many more who never get up")
 	park(l)
-	var w: Vector2 = HB.WALKS[0][0].lerp(HB.WALKS[0][1], 0.5)             # the middle of a boardwalk, over a pool
-	put(s, Vector3(w.x, v.Y + 1.0, w.y)); await frames(40)
-	check(s.global_position.y > v.Y - 0.05, "the boardwalk holds you up over the honey (y %.2f)" % s.global_position.y)
-	put(s, Vector3(p0.x + p0.z * 0.6, v.Y + 0.5, p0.y)); await frames(40)
+	var line: Array = TOWN.way("EastWalk", 0.5)
+	var mid: Vector3 = line[line.size() / 2]                                # the middle of a boardwalk, over the lake
+	put(s, mid + Vector3.UP * 0.8); await frames(40)
+	check(absf(s.global_position.y - mid.y) < 0.35 and s.global_position.y > LAND.HONEY + 0.5, "the boardwalk holds you up over the honey (y %.2f)" % s.global_position.y)
+	var deep := Vector3(-189.2, LAND.HONEY + 0.6, -84.6)
+	put(s, deep); await frames(50)
 	var Sp = load("res://scripts/specials.gd")
-	check(HB.sticky(s.global_position) and Sp.effect(s)[0] < 0.5, "wade in and the honey's sticky: slow going (y %.2f)" % s.global_position.y)
+	check(Sp.effect(s)[0] < 0.6, "wade in and the honey's sticky: slow going (y %.2f, %.2f)" % [s.global_position.y, Sp.effect(s)[0]])
 
 
 func test_down_the_west_pass_to_jade_valley_and_the_bee_cave() -> void:

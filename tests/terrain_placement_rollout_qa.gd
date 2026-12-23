@@ -1,9 +1,9 @@
 extends SceneTree
-## Diagnostic: use a fresh XDG_DATA_HOME and set BOG_VIEW_DIR to an existing output folder.
-## godot --rendering-method gl_compatibility --fixed-fps 60 --script tests/bog_return_view_qa.gd
+## Diagnostic: use a fresh XDG_DATA_HOME.
+## godot --rendering-method gl_compatibility --fixed-fps 60 --script tests/terrain_placement_rollout_qa.gd
 ## Check the captured terrain visually; a positive draw count alone does not prove terrain rendered.
 var game:Node
-const BOG := [Vector2(-171,-114),Vector2(-172,-121),Vector2(-176,-127),Vector2(-178.7,-131),Vector2(-181,-134.8)]
+var BOG:Array=load("res://scripts/world/bog_town.gd").WALKS.CaveWalk[0]      # the boardwalk to the bee cave
 func _initialize()->void:
 	call_deferred("run")
 func walk(p:CharacterBody3D,dest:Vector2,label_:String)->bool:

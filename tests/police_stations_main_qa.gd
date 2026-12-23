@@ -17,7 +17,7 @@ func run():
 	assert(not game.exploration_map._seen.has("two_spoons"))
 	var local=station.get_node("LocalHoneyCounterService")
 	var lane=ridge.get_node("RidgeSnowPatrolLoop");var yard=ridge.get_node("RidgeSnowYard")
-	var g=root.get_node("Game");g.gold=3
+	var g=root.get_node("Game");g.gold=3;g.add_gold(3,2)      # (everybody has their own purse)
 	var bog_route:=PackedVector3Array()
 	for xz:Vector2 in [Vector2(-147.7,-35),Vector2(-152,-41.5),Vector2(-154.1,-41.85),Vector2(-156.5,-41.54),Vector2(-158.15,-41.30),Vector2(-159.03,-41.03)]:
 		bog_route.append(Vector3(xz.x,station.terrain.ground_y(xz.x,xz.y),xz.y))
@@ -30,10 +30,10 @@ func run():
 			if not await walk(pet,goal):printerr("BOG STATION WALK ",slot," ",pet.global_position," -> ",goal);quit(2);return
 		# Buy with the real player's input; hold the other seat unchanged.
 		other.frozen=false;other.set("forced",{"move":Vector3.ZERO})
-		var gold_before:int=g.gold
+		var gold_before:int=g.gold_for(slot);var others:int=g.gold_for(3-slot)
 		pet.set("forced",{"move":Vector3.ZERO,"interact":true})
 		for i in 8:await physics_frame
-		if not pet.frozen or other.frozen or g.gold!=gold_before-1:printerr("BOG PAY FAIL ",slot);quit(3);return
+		if not pet.frozen or other.frozen or g.gold_for(slot)!=gold_before-1 or g.gold_for(3-slot)!=others:printerr("BOG PAY FAIL ",slot);quit(3);return
 		for i in 134:await physics_frame
 		if pet.frozen or other.frozen or pet.has_meta(local.META):printerr("BOG RELEASE FAIL ",slot);quit(4);return
 		var back:=bog_route.duplicate();back.reverse()

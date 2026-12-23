@@ -2,8 +2,8 @@ extends SceneTree
 ## Fixed boardwalk view with the shipping mobile budget. Use a real renderer.
 ## godot --rendering-method gl_compatibility --fixed-fps 60 --resolution 800x450 --script tools/qa/honey_bog_view.gd
 ## An optional argument after -- provides a PNG output path.
-const EYE := Vector3(-158.4, -29.1, -49.6)
-const AIM := Vector3(-171.4, -30.1, -66.8)
+const EYE := Vector3(-157.6, -28.6, -95.4)
+const AIM := Vector3(-181.0, -28.4, -97.0)
 
 
 func _initialize() -> void:
@@ -24,7 +24,7 @@ func _run() -> void:
 	RenderingServer.render_loop_enabled = false
 	main.start(false)
 	var player = main.stiffles
-	player.global_position = Vector3(-161.5, -31.15, -53.4)
+	player.global_position = Vector3(-160.4, -31.0, -98.4)
 	player.velocity = Vector3.ZERO
 	player.facing = Vector3(AIM.x - EYE.x, 0, AIM.z - EYE.z).normalized()
 	for i in 14:
