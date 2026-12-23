@@ -50,16 +50,21 @@ func run() -> void:
 	c._process(.016)
 	if not need(not m.visible and c.selected_quest(1)=="story","map hidden while pause owner uses menu"): return
 	p.menu_input_blocked = false
-	p.menu_input_blocked = false
 	if not need(c._pickups.size()>=8,"additional finite fragments spawned at named town homes"): return
-	# Use the actual Area3D body-enter callback with the real local player. All
-	# collected IDs are de-duplicated, even if another player enters same frame.
+	# Use the actual Area3D callback with local actors. IDs remain global
+	# finite pickups, but only the first collecting seat receives stock.
 	var ids: Array = c._pickups.keys()
-	for id in ids:
-		c._collect(p,id)
-		c._collect(p,id)
-	if not need(c.available_fragments()==ids.size() and c._pickups.is_empty(),"extras add stock once per unique world pickup"): return
 	var p2 = game.join(2,101).pet
+	c._collect(p,ids[0])
+	c._collect(p2,ids[0])
+	if not need(c.available_fragments(1)==1 and c.available_fragments(2)==0 and not c.select_quest(2,"story"),"P2 cannot spend P1's pickup or steal its collected ID"): return
+	game.story._take(game.story.pieces[0],p2)
+	bits = game.story.save_map()
+	if not need(game.story.found==2 and c.available_fragments(1)==1 and c.available_fragments(2)==1,"second permanent story discovery is shared; consumable credit belongs only to collecting P2"): return
+	for i in range(1,4):
+		c._collect(p2,ids[i])
+		c._collect(p,ids[i])
+	if not need(c.available_fragments(2)==4 and c.available_fragments(1)==1,"P2's extra stock is independent"): return
 	q._take("delivery",p2,game.folk.by_name.get("Innkeeper Bo"))
 	q._take("hat",p2,game.folk.by_name.get("Old Wen"))
 	r._talk(p2)
@@ -72,9 +77,12 @@ func run() -> void:
 	r._pickup(p2)
 	if not need(direction(c,2,r.referee),"Rocco recovery retargets actual referee"): return
 	for slot in [3,4,5]:
-		game.join(slot,100+slot)
-		if not need(c.select_quest(slot,"story") and direction(c,slot,c._target(slot,"story")),"local seat %d tracks independently" % slot): return
-	if not need(c._markers.size()==5 and c.selected_quest(2)=="rocco","all five local seats have separate world markers"): return
+		var new_pet = game.join(slot,100+slot).pet
+		c._collect(new_pet,ids[slot+1])
+		if not need(c.available_fragments(slot)==1 and c.select_quest(slot,"story") and direction(c,slot,c._target(slot,"story")),"local seat %d tracks independently" % slot): return
+	for i in range(7,ids.size()):
+		c._collect(p,ids[i])
+	if not need(c._pickups.is_empty() and c._markers.size()==5 and c.selected_quest(2)=="rocco","all five local seats have separate world markers"): return
 	c.clear_quest(3)
 	if not need(c.selected_quest(3)=="" and c.selected_quest(1)=="story" and c.selected_quest(4)=="story","put-away only clears owning seat"): return
 	p.fainted = true
@@ -87,20 +95,23 @@ func run() -> void:
 	c._process(.016)
 	if not need(c.selected_quest(5)=="" and not c._markers.has(5),"departing player's marker removed"): return
 	if not need(game.story.save_map()==bits and root.get_node("Game").gold==gold,"tracking does not mutate map bits or rewards"): return
-	var stock: int = c.available_fragments()
-	if not need(stock == ids.size()-6,"six distinct selections spent exactly six extras"): return
+	var stock: int = c.available_fragments(1)
+	var stock2: int = c.available_fragments(2)
+	if not need(stock + stock2 == ids.size()-5 and stock2==1 and c.available_fragments(3)==0 and c.available_fragments(4)==0 and c.available_fragments(5)==0,"each selection spent only its owner’s inventory, no refund"): return
 	var saver: Script = load("res://scripts/save_game.gd")
 	if not need(saver.save(game), "save real campaign inventory"): return
 	var data = JSON.parse_string(FileAccess.get_file_as_string("user://save.json"))
-	if not need(data.quest_compass_inventory.stock==stock and data.quest_compass_inventory.collected.size()==ids.size() and data.quest_compass_inventory.tracked.get("1")=="story","save has paid active guide and pickup IDs"): return
+	if not need(data.quest_compass_inventory.stocks.get("1")==stock and data.quest_compass_inventory.stocks.get("2")==stock2 and data.quest_compass_inventory.collected.size()==ids.size() and data.quest_compass_inventory.tracked.get("1")=="story","save has paid active guide and pickup IDs"): return
 	if not need(saver.load_into(game), "reopen saved campaign"): return
 	c._process(.016)
-	if not need(c.available_fragments()==stock and c.selected_quest(1)=="story" and c._pickups.is_empty(),"reopen no extra fragments or second charge; paid tracker persists"): return
+	if not need(c.available_fragments(1)==stock and c.available_fragments(2)==stock2 and c.selected_quest(1)=="story" and c._pickups.is_empty(),"reopen no extra fragments or second charge; paid tracker persists"): return
+	c.restore({"stock": 1, "credited": 3, "collected": [], "tracked": {}},3)
+	if not need(c.available_fragments(1)==1 and c.available_fragments(2)==0, "previous shared stock migrates only to primary seat"): return
 	c.restore(null,3)
-	if not need(c.available_fragments()==2, "older save migrates discovered pieces exactly once"): return
+	if not need(c.available_fragments(1)==2 and c.available_fragments(2)==0, "older save migrates discovered pieces exactly once"): return
 	var migrated: Dictionary = c.to_save()
 	c.restore(migrated,3)
-	if not need(c.available_fragments()==2, "migrated stock is stable across another reopen"): return
+	if not need(c.available_fragments(1)==2 and c.available_fragments(2)==0, "migrated stock is stable across another reopen"): return
 	game.guest=true
 	c._process(.016)
 	if not need(c._selected.is_empty() and c._markers.is_empty(),"guest cannot reveal markers from host objectives"): return

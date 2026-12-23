@@ -207,7 +207,7 @@ func _take(a: Area3D, who: Pet) -> void:
 	pieces.erase(a)
 	_scraps |= 1 << int(a.get_meta("map_index"))
 	if main.quest_compass:
-		main.quest_compass.credit_story(int(a.get_meta("map_index")))
+		main.quest_compass.credit_story(int(a.get_meta("map_index")), who)
 	found += 1
 	if main.narrator:
 		main.narrator.progress()

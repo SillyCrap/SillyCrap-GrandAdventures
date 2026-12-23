@@ -9,7 +9,7 @@ var _selected := {}
 var _pending := {}
 var _markers := {}
 var _clock := 0.0
-var _stock := 0
+var _stocks := {}
 var _credited := 0
 var _collected := {}
 var _pickups := {}
@@ -23,13 +23,25 @@ const PICKUP_ANCHORS := {
 	"bear-summit": "Ringside Rocco",
 }
 
-func available_fragments() -> int:
-	return _stock
+func available_fragments(slot: int = 1) -> int:
+	return int(_stocks.get(slot, 0))
 
-func credit_story(index: int) -> void:
+func _owner_slot(body) -> int:
+	if not is_instance_valid(main) or not main.is_playing() or main.guest:
+		return 0
+	for pl in main.players:
+		if pl.pet == body and not pl.remote and not pl.leaving:
+			return int(pl.slot)
+	return 0
+
+func _credit(slot: int) -> void:
+	if slot >= 1 and slot <= 5:
+		_stocks[slot] = available_fragments(slot) + 1
+
+func credit_story(index: int, collector) -> void:
 	if index >= 0 and index < 3 and not (_credited & (1 << index)):
 		_credited |= 1 << index
-		_stock += 1
+		_credit(_owner_slot(collector))
 
 func to_save() -> Dictionary:
 	var tracked := {}
@@ -39,7 +51,10 @@ func to_save() -> Dictionary:
 		var id := selected_quest(slot)
 		if not id.is_empty():
 			tracked[str(slot)] = id
-	return {"stock": _stock, "credited": _credited, "collected": _collected.keys(), "tracked": tracked}
+	var stocks := {}
+	for slot in range(1,6):
+		stocks[str(slot)] = available_fragments(slot)
+	return {"stocks": stocks, "credited": _credited, "collected": _collected.keys(), "tracked": tracked}
 
 func restore(data, legacy_mask: int) -> void:
 	for slot in _selected.keys():
@@ -47,8 +62,8 @@ func restore(data, legacy_mask: int) -> void:
 	_pending.clear()
 	_collected.clear()
 	_credited = legacy_mask & 7
-	_stock = 0
-	if data is Dictionary and data.has("stock"):
+	_stocks.clear()
+	if data is Dictionary and (data.has("stock") or data.has("stocks")):
 		_credited |= int(data.get("credited", 0)) & 7
 		var taken = data.get("collected", [])
 		if taken is Array:
@@ -59,7 +74,16 @@ func restore(data, legacy_mask: int) -> void:
 		for i in 3:
 			if _credited & (1 << i):
 				credits += 1
-		_stock = clampi(int(data.get("stock", 0)), 0, credits)
+		var stocks = data.get("stocks", {})
+		if stocks is Dictionary and data.has("stocks"):
+			# Bound total holdings to finite pickups, migrating in seat order.
+			for slot in range(1,6):
+				var amount := clampi(int(stocks.get(str(slot),stocks.get(slot,0))), 0, credits)
+				_stocks[slot] = amount
+				credits -= amount
+		else:
+			# Previous campaign-wide inventory belongs to primary seat only.
+			_stocks[1] = clampi(int(data.get("stock", 0)), 0, credits)
 		var tracked = data.get("tracked", {})
 		if tracked is Dictionary:
 			for key in tracked:
@@ -70,7 +94,7 @@ func restore(data, legacy_mask: int) -> void:
 		# Existing saves already found story scraps, so grant each once.
 		for i in 3:
 			if _credited & (1 << i):
-				_stock += 1
+				_credit(1)
 	_refresh_pickups()
 
 func _refresh_pickups() -> void:
@@ -117,14 +141,11 @@ func _build_pickups() -> void:
 func _collect(body, id: String) -> void:
 	if not body is Pet or not main.is_playing() or main.guest or _collected.has(id) or not _pickups.has(id):
 		return
-	var owner := false
-	for pl in main.players:
-		if pl.pet == body and not pl.remote and not pl.leaving:
-			owner = true
-	if not owner or body.puppet or body.fainted or body.bubble_visit != null:
+	var owner := _owner_slot(body)
+	if owner == 0 or body.puppet or body.fainted or body.bubble_visit != null:
 		return
 	_collected[id] = true
-	_stock += 1
+	_credit(owner)
 	_pickups[id].queue_free()
 	_pickups.erase(id)
 	main._flash("Found a travel map fragment! Use it from your inventory.")
@@ -186,14 +207,14 @@ func _target(slot: int, quest_id: String):
 	return null
 
 func can_track(slot: int, quest_id: String) -> bool:
-	return _stock > 0 and quest_id in IDS and _live(_target(slot, quest_id))
+	return available_fragments(slot) > 0 and quest_id in IDS and _live(_target(slot, quest_id))
 
 func select_quest(slot: int, quest_id: String) -> bool:
 	if selected_quest(slot) == quest_id and quest_id != "":
 		return true
 	if not can_track(slot, quest_id):
 		return false
-	_stock -= 1
+	_stocks[slot] = available_fragments(slot) - 1
 	_pending.erase(slot)
 	_selected[slot] = quest_id
 	if not _markers.has(slot):
