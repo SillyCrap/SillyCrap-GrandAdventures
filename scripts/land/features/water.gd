@@ -5,6 +5,7 @@ extends RefCounted
 ##   {"add": "river", "through": [Vector2(0, -90), Vector2(20, 0), Vector2(-10, 90)]}      by way of these
 ##   {"add": "river", "from": Vector2(30, -70)}                                            from a spring, wherever the ground takes it
 ##       (in the cold both freeze from their banks in, and carry ice: "sheets", see scripts/land/ice_sheets.gd)
+##       levels [[Vector2, height], ...]: how high the water is from there on (it goes over a fall where that's lower), if you'd rather say than leave it to the ground
 ##       wide 7.0   deep 1.3   wander 6.0 (metres it strays from the line)   step 1.3 (how high a fall is, at least)   source 0.45 (how wide it starts)   pool 1.6 (how wide it is under a tall fall)
 ##   {"add": "lake", "at": Vector2(0, 20), "radius": 18.0}      level (as high as its lowest bank)   deep 3.0   ragged 0.25
 ##   {"add": "lake", "shore": [Vector2, ...]}                   any shape you like, going round      level   deep   ragged 1.2 (metres the shore wanders off the line)
@@ -26,6 +27,12 @@ static func river(land, f: Dictionary) -> void:
 	for i in n:
 		var side: Vector2 = line.way(i).orthogonal() * half[i]; var p: Vector2 = line.at[i]; var low := minf(g.height(p.x, p.y), minf(g.height(p.x + side.x, p.y + side.y), g.height(p.x - side.x, p.y - side.y)))
 		most = minf(most - 0.006 * (line.run[i] - line.run[maxi(i - 1, 0)]), low - 0.45); want[i] = most
+	if f.has("levels"):                                                          # (said outright: from each of its points on, till the next one)
+		for q in f.levels:
+			var from := 0
+			for i in n:
+				if line.at[i].distance_squared_to(q[0]) < line.at[from].distance_squared_to(q[0]): from = i
+			for i in range(from, n): want[i] = q[1]
 	if f.has("ends"): for i in n: want[i] = maxf(want[i], f.ends)             # (into a lake that's this high)
 	var step: float = f.get("step", 1.3); var level := want[n - 1]; line.y.resize(n)
 	for i in range(n - 1, -1, -1):

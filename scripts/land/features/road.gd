@@ -74,7 +74,12 @@ static func road(land, f: Dictionary) -> void:
 	var road := {"line": line, "half": half, "how": how, "spans": spans, "kind": kind, "order": f}; land.roads.append(road)
 	for s in spans:
 		var a := maxi(s[1] - 1, 0); var b := mini(s[2] + 1, n - 1)
+		if s[0] == 1:                                                            # (snow blows in on the way onto a bridge: no bare road right up to the edge of it)
+			for e in [a, b]:
+				for k in land.within(PackedVector2Array([line.at[e]]), 4.6):
+					var far: float = g.spot(k).distance_to(line.at[e]) + 2.2 * land.noise.get_noise_2d(g.spot(k).x * 4.0, g.spot(k).y * 4.0); var bare := smoothstep(1.2, 3.6, far); road_[k] *= lerpf(0.40, 1.0, bare); mud[k] *= lerpf(0.10, 1.0, bare)
 		if s[0] == 1: land.bridges.append({"road": road, "from": a, "to": b, "wide": wide, "kind": f.get("bridge", "")})
+		if s[0] == 1: land.floors = land.floors + range(maxi(a - 1, 0), mini(b + 1, n - 1) + 1).map(func(i): return [line.at[i], wide * 0.5 + 0.55])      # (no reeds up through the boards, no stones in the way)
 		else: land.lay({"add": "cave", "through": _part(line, a, b), "both": true, "wide": wide + 0.6, "kind": f.get("tunnel", "")})
 
 

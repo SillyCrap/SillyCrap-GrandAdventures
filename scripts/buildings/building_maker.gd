@@ -140,7 +140,7 @@ static func roll(order := {}) -> Dictionary:
 		"has": {"hanging": maybe.call("hang"), "sign": maybe.call("sign"), "awning": maybe.call("awning"), "chimney": maybe.call("chimney"), "yard": maybe.call("yard"),
 			"plant": r.randf() < 0.75, "vine": r.randf() < 0.4, "street": r.randf() < 0.8, "guard": r.randf() < (0.95 if style in ["temple", "gatehouse"] else 0.35), "charm": r.randf() < 0.7, "bank": true},
 		"colours": {}, "finishes": {}, "pieces": {}, "crops": [], "gaps": {}, "stairs": r.randf() < 0.6,
-		"place": {}, "eaves": 0.95, "cover": "snow", "mud": 0.0, "moss": 0.0, "rocks": "", "dressed": false, "stone": hash("stone %d" % seed_) % 100 < 100.0 * st.get("stone", 0.0), "cliff": st.get("cliff", [0.0])[hash("cliff %d" % seed_) % st.get("cliff", [0.0]).size()],
+		"place": {}, "eaves": 0.95, "cover": "snow", "mud": 0.0, "moss": 0.0, "rocks": "", "tipsy": 0.0, "dressed": false, "stone": hash("stone %d" % seed_) % 100 < 100.0 * st.get("stone", 0.0), "cliff": st.get("cliff", [0.0])[hash("cliff %d" % seed_) % st.get("cliff", [0.0]).size()],
 	}
 	p["shape"] = one.call("shapes", ["plain"]); p["sides"] = one.call("sides", [0]); p["garden"] = one.call("garden", [0.0]); p["hand"] = [-1, 1][r.randi() % 2]
 	p["wing_bays"] = 2 + r.randi() % 2; p["wing_low"] = r.randf() < 0.7
@@ -351,6 +351,9 @@ static func _put_together(p: Dictionary, far: bool, watch = null, chosen := []):
 	s.home = Transform3D.IDENTITY; s.lumps.offset = Vector3.ZERO
 	_grounds(s, p, got, r)
 	s.at = Transform3D.IDENTITY
+	if p.tipsy > 0.0 and p.sides == 0 and p.shape == "plain" and p.cliff <= 0.0:                    # it's had a few too
+		var last: Dictionary = _floors(p, got)[-1]; var side: float = p.get("leans", p.hand)
+		s.lean(Vector2(side * 0.075, 0.03) * p.tipsy, p.base + 2.45, 0.42 * p.tipsy, last.w * 0.5 + 0.7, last.y + last.h)
 	return s
 
 

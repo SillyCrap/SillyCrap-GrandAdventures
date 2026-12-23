@@ -717,6 +717,41 @@ func lamp(place: Vector3) -> void:
 	lamps.append(_now * place)
 
 
+## Everything drawn so far has seen better days: above the height [from] it leans over ([way]: metres across and along for each metre up), and the ridge of the
+## roof sags by [sag] in the middle ([half]: from the middle to its ends; it starts at the [eaves]). Below [from] nothing moves, so doors shut and stairs meet
+## their floors. Walls, windows, lamps and what you bump into all go along. Floors stay level. (building_maker.gd, "tipsy")
+func lean(way: Vector2, from: float, sag: float, half: float, eaves: float) -> void:
+	var to := func(q: Vector3) -> Vector3:
+		if q.y <= from: return q
+		var up := q.y - from; up = up * up / (up + 0.5); var mid := clampf(1.0 - q.x * q.x / (half * half), 0.0, 1.0)      # (it starts gently)
+		return Vector3(q.x + way.x * up, q.y - sag * mid * smoothstep(eaves, eaves + 1.8, q.y), q.z + way.y * up)
+	for f in _v:
+		var v: PackedVector3Array = _v[f]; var n: PackedVector3Array = _n[f]
+		for i in v.size():
+			if v[i].y <= from: continue
+			v[i] = to.call(v[i]); var m := n[i]; n[i] = Vector3(m.x, m.y - way.x * m.x - way.y * m.z, m.z).normalized()
+		_v[f] = v; _n[f] = n
+	var tilt := Basis(Vector3(way.y, 0, -way.x).normalized(), Vector2(way.x, way.y).length()) if way != Vector2.ZERO else Basis.IDENTITY
+	var move := func(t: Transform3D, upright: bool) -> Transform3D:
+		if t.origin.y <= from: return t
+		return Transform3D((tilt * t.basis) if upright else t.basis, to.call(t.origin))
+	for all in [solids, ramps]:
+		for q in all: q[0] = move.call(q[0], q[1].y > 1.0 and all == solids)
+	for q in springs: q[0] = move.call(q[0], false)
+	for q in hulls:
+		var back: Transform3D = q[0].affine_inverse(); var c: PackedVector3Array = q[1]; for i in c.size(): c[i] = back * (to.call(q[0] * c[i]) as Vector3)
+		q[1] = c
+	for q in doors: q.at = move.call(q.at, true)
+	for q in levels: q.at = move.call(q.at, false)
+	for i in lamps.size(): if lamps[i] is Vector3: lamps[i] = to.call(lamps[i])
+	for i in ties.size(): ties[i] = to.call(ties[i])
+	for i in route.size(): route[i] = to.call(route[i])
+	for k in sockets: if sockets[k] is Vector3: sockets[k] = to.call(sockets[k])
+	for q in loose:
+		if q.has("box"): q.box = AABB(to.call(q.box.get_center()) - q.box.size * 0.5, q.box.size)
+		for k in ["at", "eave"]: if q.get(k) is Vector3: q[k] = to.call(q[k])
+
+
 func triangles() -> int:
 	var n := 0
 	for f in _v:
