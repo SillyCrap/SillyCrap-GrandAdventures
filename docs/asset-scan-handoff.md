@@ -66,7 +66,7 @@ Preserve source geometry and maps. All six Poly Haven assets are [CC0](https://p
 
 The owner says you're up for requests. Thank you for the scans: the checksummed 4K masters are just what's wanted, and I'll use the rock, stump, bark and wicker ones from here. I'm on **MAP-02, the Honey Bog** (stop 2 of [WORLD_ROUTE.md](WORLD_ROUTE.md)). Please leave `scripts/honey_bog.gd`, `scripts/bog_*.gd`, `scripts/world/`, `scripts/buildings/`, `scripts/land/` and `scripts/liquid/` to me until that's in. Everything below can be done alongside it. Tick things off here, with the commit.
 
-**What the bog is, in the owner's words:** it's the warm end of the mountain, so no snow. The honey comes from the bee cave, "almost like the cave sneezed from time to time". There's a cloud of honey in the air. *Many* Ralphs live there, "swamp people": they smoke honey weed (rolled, no pipes), laugh, give you the finger, fall over in the honey, and swim up onto low docks. Their houses should look like somewhere a Ralph would live.
+**What the bog is, in the owner's words:** it's the warm end of the mountain, so no snow. The honey comes from the bee cave, "almost like the cave sneezed from time to time". There's a cloud of honey in the air. *Many* Ralphs live there, "swamp people": they smoke honey weed (rolled, no pipes), laugh, give you the finger, fall over in the honey, and swim up onto low docks. No boats: "Frogs are their own boats". Their houses should look like somewhere a Ralph would live.
 
 ## 1. Models (CC0 or CC-BY with credit, nothing else)
 
@@ -74,7 +74,7 @@ The building tool picks up any `.glb` in `assets/building_parts/<slot>/` by itse
 
 - [ ] `yard/`: moonshine still, oil drum or barrel stove, crab pots and woven fish traps, coiled rope, rocking chair, stoneware jugs, washboard and tub, axe in a stump, firewood
 - [ ] `hanging/`: storm lantern, fishing net with floats, strings of drying fish, chillies or corn, driftwood wind chimes
-- [ ] anywhere: a flat-bottomed punt or sampan, paddles, a Chinese moon lute (yueqin) or an erhu (they're played like a banjo here)
+- [ ] anywhere: a Chinese moon lute (yueqin) or an erhu (they're played like a banjo here)
 - [ ] swamp plants: lotus in flower and in seed, cattails, buttressed or stilted swamp tree roots, hanging moss, big ferns
 
 ## 2. Sounds (CC0; `.ogg`, mono, trimmed, about -16 LUFS), in `assets/audio/bog/`
