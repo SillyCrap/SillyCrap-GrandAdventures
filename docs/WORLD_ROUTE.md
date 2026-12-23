@@ -112,3 +112,6 @@ Things that work today (quests, folk, ferries, puzzles, saves) keep working: the
 
 **Every location gets its own checkpoint** (the owner's rule): a honey-weed brazier (Dot's bronze and jade bowl with a rolled one standing in it, [CHECKPOINTS.md](CHECKPOINTS.md); the class is still called `Campfire`, the sites are in `scripts/upper_route_checkpoints.gd`) on flat, dry ground, with room for five to
 come back at, off the narrow part of the road. A place isn't finished until you can fall off it and come back to it.
+
+
+**Owner reaffirmed Dec 23 (06:04 CST):** each town/city should be dedicated to a character or character-led community. Use the known assignments and open questions in [Design Bible](DESIGN_BIBLE.md#owner-direction--character-dedicated-settlements-dec-23-2026-cst) when placing buildings, inhabitants, gags and quests. Do not invent unconfirmed anchors or silently change the route to impose uniformity.
