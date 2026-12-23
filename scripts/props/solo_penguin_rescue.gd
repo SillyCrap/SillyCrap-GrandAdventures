@@ -1,8 +1,9 @@
 extends Node3D
-## A brief, visible recovery flight for Larry. Three low-poly Walter proxies,
+## A brief, visible recovery flight for Larry. Three full-resolution Walter rigs,
 ## each gripping a separate point on the saddle. The craft has no collision.
 
 const PENGUIN := preload("res://assets/models/folk/walter_mini.glb")
+const CLOSE_PENGUIN := preload("res://assets/models/folk/walter_playable.glb")
 const WING_SHADER := """
 shader_type spatial;
 render_mode cull_disabled;
@@ -46,6 +47,8 @@ var _depart := Vector3.ZERO
 var _yaw := 0.0
 var _landing_from := Vector3.ZERO
 var _actors: Array[Node3D] = []
+var _bird_rigs: Array = []
+var _grip_local: Array[Vector3] = []
 var _cargo: CharacterBody3D
 var _wobble := 0.0
 var _foot_points: Array[Vector3] = []
@@ -97,7 +100,16 @@ func _clear_leg(actor: CharacterBody3D, world: PhysicsDirectSpaceState3D,
 
 func deploy() -> void:
 	for i in 3:
-		var penguin := PENGUIN.instantiate() as Node3D
+		var penguin := CLOSE_PENGUIN.instantiate() as Node3D
+		var skeletons := penguin.find_children("*","Skeleton3D",true,false)
+		var sk: Skeleton3D = skeletons[0] if not skeletons.is_empty() else null
+		if sk == null:
+			penguin.free()
+			penguin = PENGUIN.instantiate() as Node3D
+		else:
+			for a: AnimationPlayer in penguin.find_children("*","AnimationPlayer",true,false):
+				a.stop()
+			sk.reset_bone_poses()
 		penguin.name = "RescuePenguin%d" % (i + 1)
 		penguin.scale = Vector3.ONE * [.79, .79, .76][i]
 		add_child(penguin)
@@ -105,10 +117,23 @@ func deploy() -> void:
 		if penguin is MeshInstance3D:
 			meshes.push_back(penguin)
 		for geom: MeshInstance3D in meshes:
-			if geom.mesh and geom.mesh.get_surface_count() > 0:
+			if sk == null and geom.mesh and geom.mesh.get_surface_count() > 0:
 				_set_flipper_material(geom, i)
 			geom.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_actors.append(penguin)
+		var joints := []
+		if sk:
+			for bone in ["upperarm.L","upperarm.R","forearm.L","forearm.R","walter_flipper_tip.L","walter_flipper_tip.R"]:
+				var ix := sk.find_bone(bone)
+				if ix >= 0:
+					var axis := sk.get_bone_global_rest(ix).basis.orthonormalized().transposed()*Vector3.FORWARD
+					joints.append({"ix":ix,"rest":sk.get_bone_pose_rotation(ix),"axis":axis,
+						"side":-1.0 if bone.ends_with(".L") else 1.0,
+						"amp":.37 if bone.begins_with("upperarm") else (.15 if bone.begins_with("forearm") else .08)})
+		_bird_rigs.append({"sk":sk,"joints":joints})
+		# The full playable scan's planted web toes have a measured contact
+		# center, distinct from the original cheap proxy's raised sole.
+		_grip_local.append(Vector3(FOOT_SIDES[i]*.188,.027,.055) if sk else Vector3(FOOT_SIDES[i]*.155,.034,.15))
 	_yaw = atan2(destination.x - origin.x, destination.z - origin.z)
 	_pose(origin + Vector3.UP * minf(6.0, _source.y - origin.y))
 
@@ -218,7 +243,13 @@ func _pose(anchor: Vector3) -> void:
 		bird.rotation = Vector3([-.29, -.27, -.42][i] + wave * .044,
 				wrapf(cargo_yaw - _yaw + [.08, -.68, -.82][i], -PI, PI),
 				[.48, -.51, .06][i] + wave * .059)
-		var foot := Vector3(FOOT_SIDES[i] * .155, .034, .15)
+		var foot := _grip_local[i]
+		var rig: Dictionary = _bird_rigs[i]
+		var sk: Skeleton3D = rig.sk
+		if sk:
+			var flap := sin(_wobble * TAU * 5.2 - i*1.18)
+			for j: Dictionary in rig.joints:
+				sk.set_bone_pose_rotation(j.ix,j.rest*Quaternion(j.axis.normalized(),j.side*j.amp*flap))
 		var approach_offset: Vector3 = (right * [-.13, .13, -.03][i] + forward * [.08, -.04, -.12][i] + Vector3.UP * .19) * (1.0 - grip)
 		bird.position = to_local(point + approach_offset) - bird.transform.basis * foot
 

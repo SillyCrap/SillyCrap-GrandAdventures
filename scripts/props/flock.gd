@@ -40,8 +40,12 @@ func build(at: Vector3, things_to_hit: Array) -> Flock:
 static var _penguin: PackedScene
 func _bird() -> Node3D:
 	var b := Node3D.new()
-	if _penguin == null and ResourceLoader.exists("res://assets/models/folk/walter_mini.glb"):
-		_penguin = load("res://assets/models/folk/walter_mini.glb")
+	if _penguin == null:
+		var path := "res://assets/models/folk/walter_mini_rigged.glb"
+		if not ResourceLoader.exists(path):
+			path = "res://assets/models/folk/walter_mini.glb"
+		if ResourceLoader.exists(path):
+			_penguin = load(path)
 	if _penguin:
 		var body := _penguin.instantiate() as Node3D
 		body.scale = Vector3.ONE * 0.3
@@ -52,6 +56,11 @@ func _bird() -> Node3D:
 			var pivot := Node3D.new(); pivot.name = "L" if side < 0 else "R"
 			b.add_child(pivot)
 		b.set_meta("penguin", body)
+		var rigs := body.find_children("*","Skeleton3D",true,false)
+		if not rigs.is_empty():
+			var sk: Skeleton3D = rigs[0]
+			b.set_meta("penguin_skeleton",sk)
+			b.set_meta("penguin_flippers",[sk.find_bone("Flipper_L"),sk.find_bone("Flipper_R"),sk.find_bone("FlipperTip_L"),sk.find_bone("FlipperTip_R")])
 		return b
 	var body := MeshInstance3D.new(); var bm := CapsuleMesh.new(); bm.radius = 0.035; bm.height = 0.16; bm.material = wing_mat
 	body.mesh = bm; body.rotation.x = PI * 0.5
@@ -129,7 +138,13 @@ func _process(dt: float) -> void:
 			n.look_at(n.position + v, Vector3.UP)
 		var flap := sin(t * 22.0 + e.phase) * 0.9                  # wings
 		if n.has_meta("penguin"):
-			(n.get_meta("penguin") as Node3D).rotation.z = flap * 0.35
+			(n.get_meta("penguin") as Node3D).rotation.z = flap * (0.10 if n.has_meta("penguin_skeleton") else 0.35)
+			if n.has_meta("penguin_skeleton"):
+				var sk: Skeleton3D = n.get_meta("penguin_skeleton")
+				var joints: Array = n.get_meta("penguin_flippers")
+				for k in joints.size():
+					if joints[k] >= 0:
+						sk.set_bone_pose_rotation(joints[k],Quaternion(Vector3.FORWARD,flap*(.43 if k<2 else .14)*(-1.0 if k%2==0 else 1.0)))
 		n.get_node("L").rotation.z = flap
 		n.get_node("R").rotation.z = -flap
 
