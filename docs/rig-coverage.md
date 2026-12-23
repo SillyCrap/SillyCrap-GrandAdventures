@@ -8,15 +8,15 @@ Owner specifically asked for **all characters**, not just the 13 selectable ones
 | Larry | Verified 32 controls (28 original binds + two ear roots/tips), hind-thigh correction and independent ear role; actual gait plus five separate blink/scarf and foreleg tests passed |
 | Carl | b261dbeb — ear/tag leakage and fitted hoof controls; two-seat flip passed |
 | Belton | 9e8159e7 — prior boxer skin baked into source, extra jaw/hoof/ear/tail; role and strict stress passed |
-| Alf | 29af523d — fetlocks, muzzle/ears/tail, distinct no-guitar variant and performance tested |
+| Alf | 29af523d — fetlocks, muzzle/ears/tail, distinct no-guitar variant matched and performance tested; flank high-strain 869→693 |
 | Casey playable overdrive | Verified original 75-joint rig retained; elbow→belly leakage fixed, neck/mane same-shell seams closed, actual two-seat overdrive/hair/bottle passed; third pass closes final forelock seam and improves withers/neck strain; 13 withers and 1 head extreme edges remain |
 | Cheeks playable | Verified 18 controls; two fitted toe fans, exact independently skinned horn + original clips and beak morph; source/role and jump QA |
 | Walter playable | Verified first pass — 24 joints, actual jaw/tongue closure, flipper tips/web toes/scarf; 8/8 role and face, ground gait, weighted flight and rescue passed. |
 | Granny Ram | Heritage first source repair — 23 joints; fitted hooves, jaw, wrists, rigid cane and articulated chime; actual NPC/Pet and two-seat Main checks |
-| Ralph | Verified second-pass 22 joints — actual raised fingertip, rigid head-held cigar, targeted eight-weight cuff/pocket/robe repair; native Pet/Npc and Belton regressions |
+| Ralph | Verified second-pass 22 joints — actual raised fingertip, rigid head-held cigar, targeted eight-weight cuff/pocket/robe repair; third pass shoulder 14→1, thigh and spine/chest zero; current Pet/NPC/17 role clips verified |
 | Gomez | 0e39ab45 — independent jaw, paws, ears/tail; actual frog/dog movement regression |
 | Chef Whiskers | Verified first source pass — 28 joints, fitted elbow pivots, 8-weight skin, real duplicated player gait/jump/Honey Slap and NPC role |
-| Super Slug | Authentic 42-joint source; ring/flight/sip/gloves verified; physically distinct wrist/belt surfaces unpinned, actual 40° flex without waist tearing, native source/pose and live ring passed; actual 40° shoulder flex 95→0 high-strain edges; opposite extreme and cloth/fine digits remain open |
+| Super Slug | Authentic 42-joint source; ring/flight/sip/gloves verified; physically distinct wrist/belt surfaces unpinned, actual 40° flex without waist tearing, native source/pose and live ring passed; actual 40° shoulder flex 95→0 high-strain edges; left waist flight-region cloth leakage 525→7 peak high edges per frame; opposite shoulder extreme and other cloth/fine digits remain open |
 | Badger / Officer Brock | 3de3bcd — real seated control, jaw/ear, wrist and toe-pads; role checks |
 | Bear boss | 3de3bcd — actual paws/foot, jaw and ears; legacy boxing and role checks |
 | Casey NPC base | d306f74a — 25 source joints, hoof/muzzle/tail, legacy 14 binds retained; actual NPC route/rope/drink/fall |
@@ -60,3 +60,5 @@ All 32 known live authored source forms now have meaningful native-tested first 
 - Fresh uncached raw Godot GLTFDocument import of all 33 exact forms (prior main plus final Stiffles candidate), 875 joint references, 855 visibly weighted controls, 759,268 weighted raw vertices, max weight-sum error 0.00010683. [Native raw audit fixture](../tests/all_character_forms_raw_qa.gd) / [source blob ledger](character-source-raw-audit.json). Raw generation count differs from the prior imported-scene count due to importer settings; no inferred mesh loss. Not a full current-world or platform run.
 
 - Casey third pass and Baby/squad chick torso: [rig ledger](roster-rig-readiness.md#casey-and-baby-chicks--measured-thirdsecond-pass). Both authentic exact sources refined, all legacy/new joints and clip data preserved. Native Casey 18 neck, 8 limb, 9 scoped motion + 6 visual checks; chick 22 skin + 43 actual-role checks. Fresh uncached 33/33 model re-run after Stiffles, Casey and chick, [revised source blob ledger](character-source-raw-audit.json). No full current-world or hardware claim.
+
+- Alf flank/alternate body, Ralph upper-body seam and Slug cape-waist source repairs: see [latest rig ledger](roster-rig-readiness.md#alf-ralph-and-super-slug--flank-robe-and-waist-deformation). All-authentic model sources rechecked without caches 33/33; new **116/116 current actual Pet role** regression exercises all 12 starters and conditional Slug in two independent local actors, current Pet source (includes Claude's playground hook). Separate flat test floor, no latest full-world/device certification or title/menu regression claim. [Native role test](../tests/playable_roster_raw_role_qa.gd).

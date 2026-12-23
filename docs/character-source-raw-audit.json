@@ -1,5 +1,5 @@
 {
-  "main_snapshot": "b9ab2b06305946915b1a0fd9361f65ea140c5222",
+  "main_snapshot": "3c2efcfdad11b6e74df7e13fba2b4be02fa7385c",
   "mode": "Godot 4.8 headless GLTFDocument.append_from_file directly from raw source; no compiled resource caches used; original model count 32 dynamic, 1 intentionally static guru. Not an actual map/device/animation performance test.",
   "results": {
     "assets/models/stiffles.glb": {
@@ -21,7 +21,7 @@
       "max_weight_error": 0.00004581408575
     },
     "assets/models/folk/alf.glb": {
-      "sha": "5978122a1dde904447f51b7a5330bfd710273763",
+      "sha": "9b9116d2359e09dccd52c31eb02504a4c2cabd38",
       "expected": 22,
       "bones": 22,
       "weighted_vertices": 12597,
@@ -102,7 +102,7 @@
       "max_weight_error": 0.00004581734538
     },
     "assets/models/folk/ralph.glb": {
-      "sha": "cd1b56c228d35cd92b73e5c559e1fbc654cb6f90",
+      "sha": "6b9f639e3de50f1c499bb7c6d6682f4ec5696a75",
       "expected": 22,
       "bones": 22,
       "weighted_vertices": 9442,
@@ -282,7 +282,7 @@
       "max_weight_error": 0.00004582293332
     },
     "assets/models/folk/super_slug.glb": {
-      "sha": "d7af6f5217af07807a6f83270528eb122a099139",
+      "sha": "4fbaa0e8b628ee629f59f57d7820b9cf52b9cf03",
       "expected": 42,
       "bones": 42,
       "weighted_vertices": 118196,
@@ -301,8 +301,9 @@
     }
   },
   "candidate_changes": {
-    "assets/models/folk/casey_overdrive.glb": "5f23990699858eb06710e55fd38fd1aebe549539",
-    "assets/models/folk/chick.glb": "9274ab8b6477b3d494bfd661b0574645d5901be9"
+    "assets/models/folk/alf.glb": "9b9116d2359e09dccd52c31eb02504a4c2cabd38",
+    "assets/models/folk/ralph.glb": "6b9f639e3de50f1c499bb7c6d6682f4ec5696a75",
+    "assets/models/folk/super_slug.glb": "4fbaa0e8b628ee629f59f57d7820b9cf52b9cf03"
   },
   "totals": {
     "models": 33,
@@ -310,5 +311,15 @@
     "weighted_controls": 855,
     "weighted_vertices": 759268,
     "max_weight_error": 0.00010683084838
+  },
+  "scoped_playable_role_regression": {
+    "test": "tests/playable_roster_raw_role_qa.gd",
+    "main_pet_script_blob": "ba60e76a406eeea7ae5637a8d31680bfefc90c1f",
+    "checks_passed": 116,
+    "checks_total": 116,
+    "source_input": "Direct GLTFDocument raw exact source; real native Pet actors with temporary flat floor, two independent instances per character. Twelve starter and conditional Super Slug. The test temporarily enables the conditional roster in-process, not actual ring unlock. Actual device/map/selector/old save are separate.",
+    "alf_noguitar_blob": "73d723a63c7dea962ff909459c3abfa184576e13",
+    "carl_runtime_control_count": 25,
+    "notes": "Current source 17 Carl bones plus eight real dynamically added carpus/hock and fetlock controls. Native flat-floor walk, run, turn, idle, double jump, landing, independent controller seat; Slug actual 8-weight source, flight, land, sip and hand attachments."
   }
 }
