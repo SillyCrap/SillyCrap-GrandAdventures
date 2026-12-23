@@ -34,7 +34,7 @@ static func order() -> Dictionary:
 			{"add": "river", "through": BROOK, "wide": 2.6, "deep": 0.55, "wander": 1.5, "step": 0.9, "source": 0.6, "ends": -30.7},
 			{"add": "flat", "at": Vector2(-279, -17), "size": Vector2(25, 24), "level": FLOOR, "trodden": 0.35},
 			{"add": "flat", "at": Vector2(PRIVY.x, PRIVY.z), "size": Vector2(5, 5), "level": FLOOR, "trodden": 0.5},
-			{"add": "road", "kind": "track", "through": TRACK, "find": false, "wide": 3.4, "ends": [FLOOR, GATE_Y], "bridge": "wood", "edge": "", "beside": false, "steep": 0.2, "walls": 3.4},
+			{"add": "road", "kind": "track", "through": TRACK, "find": false, "wide": 4.6, "ends": [FLOOR, GATE_Y], "bridge": "wood", "edge": "", "beside": false, "steep": 0.2, "walls": 3.4},
 		]}
 
 

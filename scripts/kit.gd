@@ -11,6 +11,11 @@ const WAGON_ULTRA_NORMAL := "res://assets/textures/quality/honey_wagon_timber_no
 ## [solid]: "" no collision, "box" its bounding box, "mesh" its own shape (walk on it, over it, through it).
 ## [squash] flattens it (heights only); [mat] dresses it in one of the game's own materials (so it matches).
 static func place(parent: Node, name: String, at: Vector3, yaw := 0.0, size := 2.0, solid := "", squash := 1.0, mat: Material = null) -> Node3D:
+	if solid == "" and mat == null and load("res://scripts/terrain.gd").GROVES.has(name):      # (the pines are grown now: scripts/land/plants.gd)
+		var grown: Mesh = load("res://scripts/terrain.gd").kit_mesh(name)[0]; var box := grown.get_aabb(); var by := size / maxf(maxf(box.size.x, box.size.z), 0.001)
+		var clump := Node3D.new(); clump.name = "Kit_" + name; var trees := MeshInstance3D.new(); trees.mesh = grown; trees.scale = Vector3(by, by * squash, by); clump.add_child(trees)
+		parent.add_child(clump); clump.position = at; clump.rotation.y = yaw
+		return clump
 	var path := "res://assets/models/kit/%s.glb" % name
 	if not ResourceLoader.exists(path):
 		return null

@@ -70,7 +70,7 @@ func _drop(share: float) -> void:
 	var much := _white * share; _white -= much; _show_snow(); set_physics_process(true)
 	if not is_inside_tree(): return
 	var bits = load("res://scripts/effects/bits.gd").of(self); var fx := get_tree().get_first_node_in_group("snowfx")
-	for k in int(4 + 16 * much): var big := randf_range(0.10, 0.28); bits.throw(to_global(Vector3(randf_range(-1.2, 1.2), 2.8, randf_range(-0.1, 0.25))), global_basis * Vector3(randf_range(-0.6, 0.6), randf_range(0.2, 1.4), randf_range(-0.4, 1.4)), Vector3(big, big * 0.7, big), Color(0.93, 0.955, 0.99), "snow")
+	for k in int(4 + 16 * much): var big := randf_range(0.10, 0.28); bits.throw(to_global(Vector3(randf_range(-1.2, 1.2), 2.8, [0.30, 0.30, -0.34][k % 3])), global_basis * Vector3(randf_range(-0.6, 0.6), randf_range(0.2, 1.4), randf_range(0.2, 1.4) * [1.0, 1.0, -1.0][k % 3]), Vector3(big, big * 0.7, big), Color(0.93, 0.955, 0.99), "snow")
 	if fx: fx.puff(to_global(Vector3(randf_range(-0.6, 0.6), 2.7, 0.2)), 0.5 + 0.6 * much)
 	load("res://scripts/snow/snow.gd").fall(self, to_global(Vector3(randf_range(-0.7, 0.7), 1.0, 0.65)), 0.16 * much); _say("snow_step", -4.0, 0.7)
 
@@ -101,7 +101,7 @@ func _physics_process(dt: float) -> void:
 		"stands":
 			_speed += (Vector3(-150.0, -60.0, -150.0) * _lean - _speed * Vector3(3.6, 5.0, 3.6)) * dt; _lean += _speed * dt
 	_rattling += (-340.0 * _rattle - _rattling * 4.6) * dt; _rattle += _rattling * dt
-	stem.transform = Transform3D(Basis(Vector3.UP, _lean.y) * Basis(Vector3.RIGHT, _lean.x) * Basis(Vector3.BACK, _lean.z), Vector3.ZERO); board.basis = Basis(Vector3.BACK, clampf(_rattle.x, -0.35, 0.35)) * Basis(Vector3.RIGHT, clampf(_rattle.y, -0.25, 0.25))
+	stem.transform = Transform3D(Basis(Vector3.UP, _lean.y) * Basis(Vector3.RIGHT, _lean.x) * Basis(Vector3.BACK, _lean.z), Vector3.ZERO); board.basis = Basis(Vector3.BACK, clampf(_rattle.x, -0.35, 0.35)) * Basis(Vector3.RIGHT, clampf(_rattle.y, -0.05, 0.07))
 	if state != "stands": return
 	if _white < 1.0 and _since > 25.0: _white = minf(_white + dt / 60.0, 1.0); _show_snow()                             # (and it snows on it again)
 	if hits == 0 and _white >= 1.0 and _lean.length() + _speed.length() * 0.1 + _rattle.length() + _rattling.length() * 0.05 < 0.002: set_physics_process(false)

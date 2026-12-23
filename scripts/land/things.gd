@@ -14,7 +14,7 @@ var bare := []                            # what's lost its snow and is waiting 
 var _t := 0.0
 var fallen := 0                           # (tests)
 var coming := []                          # trees whose snow is on its way down: [which, from, to, how far through, how much there is, who hit it from where]
-const TWIG := preload("res://scripts/land/twig.gd")
+const SHED := preload("res://scripts/land/shed.gd")
 
 
 func _ready() -> void: add_to_group("land"); add_to_group("land_things"); LIFE.wake(get_tree())
@@ -54,7 +54,7 @@ func smash(_charged := false) -> bool: return false
 func smash_at(charged: bool, where: Vector3, normal: Vector3) -> bool:
 	var me := nearest(where, 1.6)
 	if me < 0: return false
-	knock(me, -normal * (1.3 if charged else 0.6)); return true
+	knock(me, -normal * (1.3 if charged else 0.6)); return not (charged and list[me][0].has("trees"))      # (run flat out into a tree and it's you that stops: pet.gd, BONK)
 
 
 func nearest(where: Vector3, reach: float) -> int:
@@ -102,28 +102,15 @@ static func _crown(t: Array) -> Vector3:
 
 
 func _coming(q: Array, dt: float) -> bool:
-	var t: Array = list[q[0]]; var secs := 0.9 if t[0].name == "tall pine" else 0.65; var was: float = q[3]; q[3] = minf(was + dt / secs, 1.0); _white(t, lerpf(q[1], q[2], q[3])); if not is_inside_tree(): return q[3] >= 1.0
-	var c := _crown(t); var at := to_global(t[4].origin); var bits = load("res://scripts/effects/bits.gd").of(self); var fx := get_tree().get_first_node_in_group("snowfx"); var much: float = clampf((q[1] - q[2]) * 1.6, 0.05, 1.0)
-	for k in maxi(1, int(26.0 * much * dt / secs + randf())):
-		var a := randf() * TAU; var h := lerpf(c.y, c.x, clampf(q[3] + randf_range(-0.2, 0.2), 0.0, 1.0)); var far := c.z * randf_range(0.25, 1.0) * lerpf(0.35, 1.0, (c.y - h) / maxf(c.y - c.x, 0.1)); var big := randf_range(0.10, 0.34)
-		bits.throw(at + Vector3(cos(a) * far, h, sin(a) * far), Vector3(cos(a) * 0.5, randf_range(-0.8, 0.0), sin(a) * 0.5), Vector3(big, big * 0.7, big), Color(0.93, 0.955, 0.99), "snow")
-	if fx and int(was * 4.0) != int(q[3] * 4.0): fx.puff(at + Vector3.UP * lerpf(c.y, c.x, q[3]), 0.7 + 0.9 * much)
-	if q[3] < 1.0: return false
-	var way := Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)).normalized(); way = (way - Vector3(q[4].x, 0, q[4].z).normalized() * 0.8).normalized()      # (mostly on whoever it was)
-	load("res://scripts/snow/snow.gd").fall(self, at + way * clampf(c.z * 0.55, 0.9, 1.6) + Vector3.UP * 1.4, 0.30 * much * minf(c.z / 2.4, 1.3))
-	var sfx = get_tree().root.get_node_or_null("Sfx"); if sfx: sfx.play("snow_step", at, -2.0, 0.55)
-	for p in get_tree().get_nodes_in_group("pet"):
-		if p is Node3D and Vector2(p.global_position.x - at.x, p.global_position.z - at.z).length() < c.z * 0.8 and much > 0.35 and absf(p.global_position.y - at.y) < 3.0:
-			if "squash" in p: p.squash = 0.35
-			if fx: fx.puff(p.global_position + Vector3.UP, 0.8)
-	return true
+	var t: Array = list[q[0]]; var was: float = q[3]; q[3] = minf(was + dt / (0.9 if t[0].name == "tall pine" else 0.65), 1.0); _white(t, lerpf(q[1], q[2], q[3])); if not is_inside_tree(): return q[3] >= 1.0
+	var at := to_global(t[4].origin); var much: float = clampf((q[1] - q[2]) * 1.6, 0.05, 1.0); SHED.rain(self, at, _crown(t), was, q[3], much)
+	if q[3] >= 1.0: SHED.land(self, at, _crown(t), much, q[4])
+	return q[3] >= 1.0
 
 
-## And a twig or two, when it's been hit properly.
 func _twigs(i: int, shove: Vector3) -> void:
 	var t: Array = list[i]; if t[0].name in ["blossom", "leafy", "maple", "bamboo", "snag"] or not is_inside_tree(): return
-	var hard := shove.length() > 0.9; var many := randi_range(1, 2) if hard else 1 if randf() < 0.55 else 0; var c := _crown(t); var at := to_global(t[4].origin)
-	for k in many: var a := randf() * TAU; var o := Vector3(cos(a), 0, sin(a)); TWIG.off(self, at + o * c.z * randf_range(0.45, 0.8) + Vector3.UP * minf(lerpf(c.x, c.y, randf_range(0.10, 0.45)), 7.5), o * randf_range(0.5, 1.8) + shove * 0.8 + Vector3.UP * randf_range(0.0, 1.2), clampf(t[4].basis.x.length(), 0.7, 1.2))
+	SHED.twigs(self, to_global(t[4].origin), _crown(t), shove, t[4].basis.x.length())
 
 
 func shed(i: int) -> void:

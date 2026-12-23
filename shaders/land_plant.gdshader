@@ -13,7 +13,7 @@ uniform bool stirred = false;
 uniform sampler2DArray tread_pages : filter_linear, repeat_disable;
 uniform sampler2D tread_where : filter_nearest, repeat_enable;
 uniform bool trodden = false;
-uniform vec4 usual = vec4(0.0);      // INSTANCE_CUSTOM for one that isn't in a multimesh
+uniform vec4 usual = vec4(0.0);      // instead of INSTANCE_CUSTOM, for one that isn't in a multimesh of ours (phones make that up if it isn't given)
 global uniform vec3 wind;
 global uniform float tread_now;
 varying vec4 own;
@@ -22,7 +22,7 @@ varying vec3 out_;
 float h1(highp vec2 p) { highp vec3 f = fract(vec3(p.xyx) * 0.1031); f += dot(f, f.yzx + 33.33); return fract((f.x + f.y) * f.z); }
 float vn(highp vec2 p) { highp vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h1(i), h1(i + vec2(1, 0)), f.x), mix(h1(i + vec2(0, 1)), h1(i + vec2(1, 1)), f.x), f.y); }
 void vertex() {
-	highp vec3 root = MODEL_MATRIX[3].xyz; own = INSTANCE_CUSTOM + usual; float high = max(VERTEX.y - root.y, 0.0); float stiff = own.w; float bend = UV2.x, loose = UV2.y;
+	highp vec3 root = MODEL_MATRIX[3].xyz; own = usual.w > 0.0 ? usual : INSTANCE_CUSTOM; float high = max(VERTEX.y - root.y, 0.0); float stiff = own.w; float bend = UV2.x, loose = UV2.y;
 	if (loose > 1.5) { float deep = smoothstep(COLOR.r, COLOR.r + 0.20, own.y); if (deep < 0.02) VERTEX = root; else VERTEX.y += (loose - 2.0) * (0.25 + 0.75 * deep) * length(MODEL_MATRIX[1].xyz); loose = 0.35; }      // (snow lying on a bough. COLOR.r: how little snow the tree can have on it before this heap's gone; the top ones go first)
 	float blow = length(wind.xz); vec2 way = blow > 0.01 ? wind.xz / blow : vec2(1.0, 0.0);
 	// Gusts cross the land as waves: neighbours lean one after another.
@@ -38,7 +38,7 @@ void vertex() {
 	}
 	if (trodden && stiff < 0.5) {                                                                      // flattened a while, and then up again
 		highp vec2 g = root.xz / 16.0; vec4 p = texelFetch(tread_where, ivec2(mod(floor(g), 64.0)), 0); if (p.r > 0.0) { vec4 t = textureLod(tread_pages, vec3((fract(g) * 254.0 + 1.0) / 256.0, floor(p.r * 255.0 + 0.5) - 1.0), 0.0); float age = mod(tread_now - t.g * 255.0, 256.0); float flat_ = t.r * (1.0 - smoothstep(2.0, 14.0 + 8.0 * own.x, age)); vec2 to = t.ba * 2.0 - 1.0; go += vec3(to.x * 0.8, -0.80, to.y * 0.8) * high * flat_ * bend; } }
-	VERTEX += go; VERTEX.y = max(VERTEX.y, root.y - 0.4 + min(high, 0.4)); at = VERTEX; out_ = NORMAL;
+	VERTEX += go; VERTEX.y = max(VERTEX.y, root.y - 0.4 + min(high, 0.4)); at = VERTEX; out_ = NORMAL / max(length(NORMAL), 0.0001);
 }
 void fragment() {
 	vec3 col; float a = 1.0; float up = out_.y; float small = vn(at.xz * 4.0 + at.y * 3.0);

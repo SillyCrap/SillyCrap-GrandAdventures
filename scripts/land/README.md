@@ -103,6 +103,15 @@ lichen) and `paint_plants.py` (leaves, bark). Free to use: it is all painted by 
 - **Trees** swing when they are hit and lose their snow; it comes back. So do bushes, though they aren't solid: whatever swings at something calls
   `Life.swipe(tree, where, which way)` (gloves, head-butts and Casey's bottle do). Over grass or open snow it flattens the one and throws up the other.
 
+### Trees
+
+`plants.gd` draws them: `pine(seed)`, `tall_pine(seed)`, `leaner(seed)` and so on, each with a plainer self for further off and, for the pines, a photograph
+for far away. The leaves, needles and photographs are one sheet, five rows of four, painted by `tools/land/paint_plants.py`. Changed a pine? Photograph it
+again: `godot --path . --script res://tools/land/bake_trees.gd` (needs a screen), then run `paint_plants.py`, then import.
+
+`plants.gd grove([[seed, foot, height], …], snow, light)` is a few pines on one mesh with its simpler selves as levels of detail, for anything that just wants
+a mesh to plant. `shed.gd` is the snow coming down off one, `twig.gd` the twigs; `things.gd` does both for every tree on a land when it's hit.
+
 ## Looking at it
 
     godot --path . --script res://tools/land/sheet.gd -- 'order={"form":"peaks","seed":5,"place":"snowfield"}' eye=0,60,150 look=0,10,0 out=/tmp/a.png

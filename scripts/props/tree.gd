@@ -11,6 +11,11 @@ var lean_v := Vector2.ZERO
 var stiff := 9.0
 var phase := 0.0
 var drop_t := 0.0
+const SHED := preload("res://scripts/land/shed.gd")
+var coat: ShaderMaterial                 # its own paint, once it's been hit: how much snow's on it
+var white := FULL
+var coming := []                         # its snow, on the way down: [from, to, how far through, which way they hit it]
+const FULL := 0.72
 
 
 func build(at: Vector3, height: float, pine: Material, snow: Material, summit_detail := false) -> PineTree:
@@ -81,6 +86,8 @@ func _process(dt: float) -> void:
 	lean_v += (push * stiff - lean * stiff - lean_v * 2.2) * dt
 	lean += lean_v * dt
 	top.rotation = Vector3(lean.y, 0, -lean.x)
+	if not coming.is_empty(): _come_down(dt)
+	elif coat and white < FULL and t - shaken_at > 60.0: _whiten(minf(white + dt / 40.0, FULL))      # (and it snows on it again)
 	# a strong gust shakes snow off the branches now and then
 	drop_t -= dt
 	if wind and wind.gust > 0.6 and drop_t <= 0.0 and randf() < 0.01:
@@ -90,13 +97,38 @@ func _process(dt: float) -> void:
 			fx.clump(global_position + Vector3(randf_range(-0.8, 0.8), h * randf_range(0.5, 0.85), randf_range(-0.8, 0.8)))
 
 
+## Somebody's run into it.
 func shake() -> void:
 	var now := Time.get_ticks_msec() / 1000.0
 	if now - shaken_at < 1.0:
 		return
-	shaken_at = now
-	var fx := get_tree().get_first_node_in_group("snowfx")
-	if fx:
-		for k in 3:
-			fx.clump(global_position + Vector3(randf_range(-1, 1), h * randf_range(0.45, 0.85), randf_range(-1, 1)))
-	lean_v += Vector2(randf_range(-1, 1), randf_range(-1, 1)).normalized() * 1.4   # a good shove on the spring
+	knock(Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)).normalized() * 0.5)
+
+
+func smash(_charged := false) -> bool: return false
+func smash_at(charged: bool, _where: Vector3, normal: Vector3) -> bool: knock(-normal * (1.3 if charged else 0.6)); return not charged      # (flat out into a tree, it's you that stops)
+func get_hit(dir: Vector3, hard := 1.0, _who: Node = null) -> void: knock(dir * hard)
+
+
+## It swings, its snow comes down (some of it; hit it again, or hard, and the rest does), and a twig or two.
+func knock(shove: Vector3) -> void:
+	shaken_at = Time.get_ticks_msec() / 1000.0; lean_v += Vector2(shove.x, shove.z) * 2.2; var at := global_position; SHED.twigs(self, at, _crown(), shove, h / 6.0)
+	var sfx := get_node_or_null("/root/Sfx"); if sfx: sfx.play("thud", at + Vector3.UP, -8.0, 0.8)
+	load("res://scripts/effects/bits.gd").of(self).burst(at + Vector3.UP * h * 0.45, "needle", Color("3f5f3c"), 9, Vector3.UP, Vector3.ONE * 1.2, 1.5)
+	if white < 0.05: return
+	if coat == null and top.get_child_count() > 0 and top.get_child(0) is MeshInstance3D:
+		var m: MeshInstance3D = top.get_child(0); var paint: Material = m.mesh.surface_get_material(0) if m.mesh else null
+		if paint is ShaderMaterial and paint.get_shader_parameter("usual") != null: coat = paint.duplicate(); m.material_override = coat
+	if coming.is_empty(): coming = [white, 0.02 if shove.length() > 0.9 or white < FULL * 0.6 else white * 0.45, 0.0, shove]
+	else: coming[1] = 0.02
+
+
+func _crown() -> Vector3: return Vector3(0.12, 0.98, 0.27) * h
+
+
+func _whiten(much: float) -> void: white = much; if coat: coat.set_shader_parameter("usual", Vector4(0.5, much, 0.0, 0.92))
+
+
+func _come_down(dt: float) -> void:
+	var was: float = coming[2]; coming[2] = minf(was + dt / 0.65, 1.0); _whiten(lerpf(coming[0], coming[1], coming[2])); var much := clampf((coming[0] - coming[1]) * 1.6, 0.05, 1.0); SHED.rain(self, global_position, _crown(), was, coming[2], much)
+	if coming[2] >= 1.0: SHED.land(self, global_position, _crown(), much, coming[3]); coming = []

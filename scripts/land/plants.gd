@@ -98,6 +98,7 @@ class Pen:
 	## A spray of leaves off the sheet, from [at] along [way], [wide] across; [top] is the side that faces up. It droops ([hang]) as it
 	## goes, and it's folded along the middle ([fold]) so it's never quite flat.
 	func spray(cell: int, at: Vector3, way: Vector3, top: Vector3, long: float, wide: float, hang := 0.0, fold := 0.25, parts := 2, col := Color.WHITE) -> void:
+		if cell == DEAD: col = col * Color(0.62, 0.66, 0.74)      # (grey-brown, not a maple)
 		col.a = 1.0; way = way.normalized(); var side := way.cross(top).normalized(); var up := side.cross(way); var o := Vector2(cell % 4, cell / 4) * 0.25; var first := v.size(); var p := at; var go := way
 		for i in parts + 1:
 			var t := float(i) / parts; var lift := side.cross(go).normalized(); var out := lift if heart == Vector3.INF else ((p - heart).normalized() * 0.75 + lift * 0.4 + Vector3.UP * 0.2)

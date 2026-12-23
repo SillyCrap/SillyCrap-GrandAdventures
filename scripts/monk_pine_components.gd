@@ -13,6 +13,7 @@ static func merge(parent:PackedInt32Array,a:int,b:int)->void:
  if ar!=br:parent[br]=ar
 static func parts(kind:String)->Array:
  if cache.has(kind):return cache[kind]
+ if Terrain.GROVES.has(kind):cache[kind]=grown(kind);return cache[kind]
  var kit:Array=Terrain.kit_mesh(kind)
  if kit.is_empty():return []
  var source:Mesh=kit[0]
@@ -116,6 +117,18 @@ static func parts(kind:String)->Array:
   output.append({"mesh":m,"center":center,"contacts":samples,"radius":radius,"triangles":ix.size()/3,"height":max_y-min_y,"lods":lods})
  output.sort_custom(func(a,b):return a.height>b.height)
  cache[kind]=output
+ return output
+
+## The grown pines (scripts/land/plants.gd): every tree of the clump by itself, standing on its own roots.
+static func grown(kind:String)->Array:
+ var output:Array=[]
+ for tree in Terrain.GROVES[kind][0]:
+  var high:float=tree[2];var m:ArrayMesh=preload("res://scripts/land/plants.gd").grove([[tree[0],Vector3.ZERO,high]],Terrain.GROVES[kind][1],true)
+  var samples:Array[Vector3]=[]
+  for i in 6:samples.append(Vector3(cos(i*TAU/6.),0.,sin(i*TAU/6.))*high*.035)
+  m.resource_name="%s_component_%d"%[kind,output.size()]
+  output.append({"mesh":m,"center":tree[1],"contacts":samples,"radius":high*.27,"triangles":m.surface_get_array_index_len(0)/3,"height":high,"lods":{}})
+ output.sort_custom(func(a,b):return a.height>b.height)
  return output
 
 ## Actual small textured individual needle sprigs grow out of proven green

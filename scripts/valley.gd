@@ -14,12 +14,9 @@ const JADE := preload("res://scripts/world/jade_valley.gd")        # the walled 
 const Y := -32.0                     # well down below the town: you look out over it from the pass
 const TRAIL := [Vector3(-17.0, -5.0, 0.0), Vector3(-30.0, -6.0, -3.0), Vector3(-42.0, -3.5, -7.0), Vector3(-53.0, -8.0, -12.0),
 	Vector3(-61.0, -18.0, -17.6), Vector3(-66.0, -30.0, -23.6), Vector3(-73.0, -40.0, -28.8), Vector3(-86.0, -44.0, -32.0)]
-# The original height profile remains for the hillside, but the actual
-# public entry turns through the clear southern alley rather than the
-# former straight line through the Market Lodge's solid foundation.
-const WEST_ENTRY := [Vector3(-9.5,6.75,0.), Vector3(-13.4,6.75,0.), Vector3(-15.8,5.65,0.),Vector3(-17.6,5.35,0.),
-	Vector3(-19.2,5.55,-.07), Vector3(-21.5,4.5,-.30),
-	Vector3(-23.5,.75,-.80), Vector3(-26.,-3.,-1.8)]
+# Out of the square by the west gate, on Lantern Town's own road (lantern_land.gd), and round to the hillside.
+const WEST_ENTRY := [Vector3(-9.5,.95,0.), Vector3(-13.,1.1,-.11), Vector3(-17.3,1.5,-.44), Vector3(-21.7,2.0,-.61),
+	Vector3(-24.6,1.3,-1.2), Vector3(-27.,-2.2,-2.5)]
 static var _public_trail:Array=[]
 static func public_trail()->Array:
 	if _public_trail.is_empty():

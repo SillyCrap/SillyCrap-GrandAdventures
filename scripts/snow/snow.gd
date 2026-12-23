@@ -48,10 +48,12 @@ static func fall(near: Node3D, where: Vector3, much: float) -> SnowHeap:
 	if not near.is_inside_tree() or much < 0.01: return null
 	for q in near.get_tree().get_nodes_in_group("snow_heap"):
 		if q.inside(where, -0.4) and absf(q.top(where) - where.y) < 6.0: q.pour(where, much, 0.35 + 0.5 * much); return q
-	var hit := near.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(where + Vector3.UP * 0.3, where + Vector3.DOWN * 12.0, 1))
+	var them: Array[RID] = []                                               # (whoever's under it: it lies round them, not up them)
+	for g in ["pet", "folk", "twig", "snowball"]: for p in near.get_tree().get_nodes_in_group(g): if p is CollisionObject3D and p.global_position.distance_to(where) < 14.0: them.append(p.get_rid())
+	var hit := near.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(where + Vector3.UP * 0.3, where + Vector3.DOWN * 12.0, 1, them))
 	if hit.is_empty() or hit.normal.y < 0.6 or hit.collider is Snowball: return null
 	var some := near.get_tree().get_nodes_in_group("fallen_snow"); if some.size() >= 14: some[0].remove_from_group("fallen_snow"); some[0].queue_free()
-	var world: Node = near.get_viewport() if near.get_tree().current_scene == null else near.get_tree().current_scene; var r := clampf(pow(much * 2.2, 0.34) * 1.35, 0.5, 2.2); var it := _new(); it.make(Vector2.ONE * r * 2.4, func(_x, _z): return 0.0, on(near, hit.position)); it.regrow = 0.0; it.melts = 150.0; it.add_to_group("fallen_snow"); world.add_child(it); it.global_position = hit.position; it.pour(hit.position, much, r * 0.5); return it
+	var world: Node = near.get_viewport() if near.get_tree().current_scene == null else near.get_tree().current_scene; var r := clampf(pow(much * 2.2, 0.34) * 1.35, 0.5, 2.2); var it := _new(); it.make(Vector2.ONE * r * 2.4, func(_x, _z): return 0.0, on(near, hit.position, 0.0, them)); it.regrow = 0.0; it.melts = 150.0; it.add_to_group("fallen_snow"); world.add_child(it); it.global_position = hit.position; it.pour(hit.position, much, r * 0.5); return it
 
 
 static func ball(at: Vector3, r := 0.2, going := Vector3.ZERO) -> Snowball: var b: Snowball = load("res://scripts/snow/snowball.gd").new(); b.make(r); b.position = at; b.linear_velocity = going; b.angular_velocity = Vector3.UP.cross(going) / maxf(r, 0.1); return b

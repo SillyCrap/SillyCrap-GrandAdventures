@@ -40,5 +40,7 @@ func _run() -> void:
 	if w:
 		var o := (w.global_position - at) * Vector3(1, 0, 1); var p = load("res://scripts/pet.gd").new(); p.setup("stiffles", "p1_"); world.add_child(p); p.controlled = true; p.global_position = w.global_position + o.normalized() * 2.4 + Vector3.UP * 0.3; p.forced = {"move": Vector3.ZERO}; await wait(0.5)
 		var was := w.global_position; p.forced = {"move": -o.normalized().rotated(Vector3.UP, 0.12)}; await wait(1.6); check(is_instance_valid(w) and w.global_position.distance_to(was) > 0.25, "walk into one and it's kicked along (%.1f m)" % (w.global_position.distance_to(was) if is_instance_valid(w) else -1.0)); p.forced = {"move": Vector3.ZERO}
+	var one = load("res://scripts/props/tree.gd").new().build(Vector3(-30, 0, 0), 5.0, StandardMaterial3D.new(), StandardMaterial3D.new()); world.add_child(one); await wait(0.2); one.smash_at(false, Vector3(-29.5, 1, 0), Vector3.RIGHT); await wait(1.0)
+	check(one.white < one.FULL * 0.6 and one.white > 0.1, "a tree on its own drops some too (%.2f)" % one.white); one.smash_at(true, Vector3(-29.5, 1, 0), Vector3.RIGHT); await wait(1.0); check(one.white < 0.05, "and then the rest (%.2f)" % one.white)
 	t[6] = 0.6; await wait(1.2); check(t[8] > most * 0.85, "and it snows again (%.2f)" % t[8])
 	print("%d looked at, %d bad" % [looked, bad]); quit(1 if bad else 0)

@@ -109,7 +109,7 @@ func _go() -> void:
 	check("the road's been ploughed", made.find_children("*", "", true, false).filter(func(n): return n.is_in_group("snow_heap")).size() > 1)
 	things.shaken(things.to_global(things.list[loose][4].origin), 1.0); await _wait(30); check("a thump brings it down", things.fallen > 0, "%d pieces" % things.fallen); check("and it's gone from the edge", things.list[loose][7] < 0.05)
 	things.list[loose][6] = 0.4; await _wait(70); check("then it builds up again", things.list[loose][7] > 0.3)
-	var q: Array = things.list[tree]; var where: Vector3 = things.to_global(q[4].origin); check("you can hit a tree", things.smash_at(true, where + Vector3(0.5, 1.0, 0), Vector3.RIGHT)); check("and the snow comes off it", q[8] < 0.1); await _wait(6); check("while it swings", life._me.off[0].length() + life._me.speed[0].length() > 0.05)
+	var q: Array = things.list[tree]; var where: Vector3 = things.to_global(q[4].origin); check("run flat out into a tree and it doesn't give", not things.smash_at(true, where + Vector3(0.5, 1.0, 0), Vector3.RIGHT)); await _wait(6); check("while it swings", life._me.off[0].length() + life._me.speed[0].length() > 0.05); await _wait(80); check("and its snow's come down", q[8] < 0.1)
 	# a swing at what isn't solid
 	var bush := -1; for i in things.list.size(): if things.list[i][0].has("bush") and things.list[i][5] > 0.3 and things.list[i][6] <= 0.0: bush = i; break
 	check("there's a snowy bush", bush >= 0)

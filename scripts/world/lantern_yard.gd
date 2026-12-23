@@ -16,7 +16,7 @@ const STALLS := {
 }
 ## slot, which, where, which way, how big
 const THINGS := [
-	["yard", "pull_cart", Vector2(10.6, 6.0), 40.0], ["street", "pull_cart", Vector2(-7.2, 9.6), 210.0], ["street", "umbrella_hats", Vector2(-5.0, -9.6), 30.0], ["street", "bun_steamer", Vector2(2.6, -10.0), 0.0], ["street", "vending", Vector2(10.6, 26.3), 282.0],
+	["yard", "pull_cart", Vector2(10.6, 6.0), 40.0], ["street", "pull_cart", Vector2(-7.2, 9.6), 210.0], ["street", "umbrella_hats", Vector2(-5.0, -9.6), 30.0], ["street", "bun_steamer", Vector2(2.6, -10.0), 0.0], ["street", "vending", Vector2(10.3, 29.5), 270.0],
 	["street", "mahjong", Vector2(7.2, 37.8), 20.0], ["street", "vending", Vector2(8.2, 47.6 - 8.6), 270.0], ["street", "koi_jar", Vector2(-13.0, 31.2), 0.0],
 	["yard", "barrels", Vector2(-10.6, 13.0), 0.0], ["yard", "crates", Vector2(9.8, 30.0), 12.0], ["yard", "firewood", Vector2(-13.4, 48.9), 90.0], ["yard", "bottle_crates", Vector2(-12.4, 14.6), 30.0], ["yard", "jars", Vector2(8.4, 55.6), 0.0], ["yard", "barrels", Vector2(-13.4, 40.0), 0.0],
 	["street", "incense", Vector2(16.9, -21.8), 90.0], ["street", "drum", Vector2(17.6, -26.2), 40.0], ["backyard", "beehives", Vector2(-24.0, 37.0), 270.0], ["backyard", "hot_tub", Vector2(-24.2, 47.6), 0.0], ["backyard", "scratching_post", Vector2(-24.0, 25.6), 0.0],
