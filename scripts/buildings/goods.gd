@@ -14,6 +14,8 @@ const TRADES := {
 	"hay": {"names": ["The Last Straw", "Hay Fever", "Bale Out", "Oats & Hoes"], "sells": ["bale", "bale", "nosebag", "apples"], "sign": "bale"},
 	"weed": {"names": ["The High Goat", "Baa-ked Goods", "Best Buds", "The Grass Is Greener", "Honey, I'm High"], "sells": ["weed_jar", "weed_jar", "weed_jar", "blunts", "weed_plant", "water_pipe", "baked", "honey_jar"], "sign": "weed"},
 	"general": {"names": ["Odds & Sods", "This & That", "Everything Must Go", "Junk, But Nice"], "sells": ["honey_jar", "bottle", "bell", "magazines", "steamer", "polish", "bale", "scarf"], "sign": "hoof"},
+	"greens": {"names": ["Turnip For What", "Root Causes", "Lettuce In", "Leek Expected"], "sells": ["turnips", "turnips", "cabbage", "leeks", "gourd", "apples"], "sign": "hoof"},
+	"cloth": {"names": ["Material Goats", "Sew What", "Loose Threads", "Bolt From The Blue"], "sells": ["cloth_bolt", "cloth_bolt", "cloth_bolt", "scarf", "horn_cosies"], "sign": "hoof"},
 }
 const COVERS := ["red_paint", "blue_paint", "pink_paint", "gold", "green_glass", "cream"]
 
@@ -334,6 +336,37 @@ static func _apples(s, at: Vector3, r) -> void:
 	for k in 6:
 		var a := TAU * k / 5.0; var out := 0.055 if k < 5 else 0.0
 		_lathe(s, at + Vector3(cos(a) * out, 0.05 + (0.045 if k == 5 else 0.0), sin(a) * out), 1.0, [[0, 0], [0.034, 0.018], [0.036, 0.04], [0.018, 0.062], [0, 0.056]], "red_paint" if k % 3 else "leaf2", 7)
+
+
+## Turnips, purple at the shoulder, with their tops on: three and one on top.
+static func _turnips(s, at: Vector3, r) -> void:
+	for k in 4:
+		var a: float = TAU * k / 3.0 + r.randf() * 0.4; var q := at + (Vector3(cos(a) * 0.066, 0.0, sin(a) * 0.066) if k < 3 else Vector3(0, 0.082, 0)); var b: float = r.randf_range(0.85, 1.1)
+		_lathe(s, q, b, [[0.0, 0.0], [0.030, 0.008], [0.056, 0.036], [0.060, 0.058]], "cream", 10); _lathe(s, q, b, [[0.060, 0.058], [0.050, 0.082], [0.022, 0.094], [0, 0.093]], "wine", 10)
+		if not s.low: for j in 4: var c: float = TAU * j / 4.0 + r.randf(); s.leaf(q + Vector3(0, 0.088 * b, 0), q + Vector3(cos(c) * 0.075, 0.175 * b, sin(c) * 0.075), 0.040, "leaf2" if j % 2 else "leaf")
+
+
+static func _cabbage(s, at: Vector3, r) -> void:
+	var b: float = r.randf_range(0.9, 1.15); s.egg(at + Vector3(0, 0.075 * b, 0), Vector3(0.082, 0.078, 0.082) * b, "leaf2", Basis.IDENTITY, 10, 7)
+	if not s.low: for k in 8: var a: float = TAU * k / 8.0 + 0.3 * (k % 2); var out := Vector3(cos(a), 0, sin(a)); s.leaf(at + out * 0.05 + Vector3(0, 0.012, 0), at + out * (0.105 if k % 2 else 0.085) * b + Vector3(0, (0.10 if k % 2 else 0.145) * b, 0), 0.105, "leaf" if k % 2 else "leaf2")
+
+
+static func _leeks(s, at: Vector3, r) -> void:
+	for k in 5:
+		var x: float = (k - 2) * 0.030; var up: float = 0.018 + 0.022 * (k % 2); var a := at + Vector3(x, up, -0.10); var b := at + Vector3(x * 1.1 + r.randf_range(-0.01, 0.01), up + 0.01, 0.05)
+		s.tube(PackedVector3Array([a, b]), 0.016, "cream", 7); for j in 3: s.leaf(b, b + Vector3((j - 1) * 0.028, 0.012 + 0.012 * j, 0.13), 0.030, "leaf" if j else "leaf2")
+	s.tube(PackedVector3Array([at + Vector3(-0.085, 0.02, -0.03), at + Vector3(0, 0.066, -0.03), at + Vector3(0.085, 0.02, -0.03)]), 0.007, "rope", 5)
+
+
+static func _gourd(s, at: Vector3, r) -> void:
+	var b: float = r.randf_range(0.8, 1.1); _lathe(s, at, b, [[0.0, 0], [0.060, 0.010], [0.086, 0.055], [0.066, 0.105], [0.036, 0.130], [0.044, 0.155], [0.046, 0.175], [0.022, 0.200], [0.010, 0.225], [0, 0.226]], ["leaf2", "gold", "bamboo"][r.randi() % 3], 12)
+
+
+## Rolls of cloth, stood on end in a crock.
+static func _cloth_bolt(s, at: Vector3, r) -> void:
+	for k in 3:
+		var a: float = TAU * k / 3.0 + 0.5; var foot := at + Vector3(cos(a), 0, sin(a)) * 0.052; var tall: float = r.randf_range(0.24, 0.36); var top := foot + Vector3(cos(a) * 0.035, tall, sin(a) * 0.035); var c: String = ["cloth", "cloth_blue", "cloth_green", "pink_paint", "cream", "knit_gold", "banner"][r.randi() % 7]
+		s.tube(PackedVector3Array([foot, foot.lerp(top, 0.5), top]), PackedFloat32Array([0.044, 0.047, 0.045]), c, 9); s.turned(PackedVector2Array([Vector2(0.044, 0), Vector2(0.018, 0.004), Vector2(0, 0.004)]), top - Vector3(0, 0.002, 0), "cream", 9)
 
 
 static func _tin(s, at: Vector3, r) -> void:

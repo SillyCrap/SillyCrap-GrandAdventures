@@ -81,6 +81,7 @@ var _recovery_shake_left := 0.0
 var walter_flight := 0.0
 var _walter_from_jump := false
 var butt := 0.0
+var sliding := 0.0                     # on their bottom, going down something (scripts/props/play/honey_slide.gd)
 var shoved_t := 0.0                    # caught by a door: how long till they've got their feet under them
 var squash := 0.0
 var squish_t := 0.0
@@ -1105,10 +1106,11 @@ func _physics_process(dt: float) -> void:
 		target *= get_meta(&"underfoot", 1.0) * get_meta(&"wading", 1.0) * get_meta(&"snowed", 1.0)      # (mud: scripts/land/life.gd; honey and water: scripts/liquid; heaps of snow: scripts/snow)
 	if shoved_t > 0.0:                                       # (sent backwards: not much they can do about it for a moment)
 		shoved_t -= dt; target *= 0.25; accel = 9.0
+	if sliding > 0.0: sliding -= dt; target = velocity; accel = 0.0
 	var flat := Vector2(velocity.x, velocity.z).move_toward(Vector2(target.x, target.z), accel * dt)
 	velocity.x = flat.x
 	velocity.z = flat.y
-	if mv.length() > 0.25 and butt <= 0.0 and glide <= 0.0 and not winding and charging <= 0.0 and not scooting:
+	if mv.length() > 0.25 and butt <= 0.0 and glide <= 0.0 and not winding and charging <= 0.0 and not scooting and sliding <= 0.0:
 		facing = mv.normalized()
 
 	# Walter gets one brief, steerable flutter per launch, never a permanent flight mode.
@@ -2329,6 +2331,8 @@ func _animate(dt: float) -> void:
 		want = "playbow"                                      # head down, rump up, pawing
 	elif charging > 0.0:
 		want = "run"; spd = 2.4
+	elif sliding > 0.0:
+		want = "sit"
 	elif scooting:
 		want = "scoot"; spd = clampf(Vector2(velocity.x, velocity.z).length() / 4.0, 1.0, 3.0)
 	elif walter_flight > 0.0:

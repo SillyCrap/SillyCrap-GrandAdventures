@@ -8,7 +8,7 @@ extends RefCounted
 ## Its origin is where it joins the shore or the porch, at the level of the honey; +Z is out into it.
 ##   up    how high the thing it joins is, over the honey, metres (0.7)     wide 2.8    long 2.6 (the flat part)
 ##   slip  how far under the slip goes, metres (0.85)      side -1, 0, 1   the slip goes off to that side instead of out at the end
-##   lamp   true, false      deep   how far down its posts go (1.4)
+##   sticky false for one that's in water      lamp   true, false      deep   how far down its posts go (1.4)
 ## No boats: frogs are their own boats (the owner). Its sockets: "slip" (where they come out), "flop" (where they lie), "moor" (where one floats, tied up).
 
 const MAKER := preload("res://scripts/buildings/building_maker.gd")
@@ -21,7 +21,8 @@ static func make(o := {}) -> Node3D:
 	var root := MAKER.own("swim dock " + var_to_str(q), {"style": "frog", "seed": o.get("seed", 1), "place": o.get("place", "marsh"), "trade": "honey"}, _draw.bind(q), 80.0); root.name = "SwimDock"
 	var r := RandomNumberGenerator.new(); r.seed = hash(q) + int(o.get("seed", 1)); var back: float = 0.0 if q.up < LOW + 0.1 else (q.up - LOW) * 2.1; var wet := []      # honey they've dragged up with them
 	for k in 5: wet.append([Vector3(r.randf_range(-0.32, 0.32) * q.wide, LOW, back + q.long * r.randf_range(0.2, 0.92)), r.randf_range(0.14, 0.42)])
-	root.add_child(load("res://scripts/liquid/liquid.gd").spill(wet, r.randi() % 1000)); return root
+	if o.get("sticky", true): root.add_child(load("res://scripts/liquid/liquid.gd").spill(wet, r.randi() % 1000))
+	return root
 
 
 static func _draw(s, r: RandomNumberGenerator, _look: Dictionary, _p, q: Dictionary) -> void:

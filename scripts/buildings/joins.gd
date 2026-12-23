@@ -93,9 +93,11 @@ static func _strings(maker, parent: Node3D, a: Node3D, b: Node3D, r: RandomNumbe
 	for p: Vector3 in a.get_meta("ties", []):
 		for q: Vector3 in b.get_meta("ties", []):
 			var u := a.transform * p; var v := b.transform * q; var long := Vector2(u.x - v.x, u.z - v.z).length()
-			if long > 2.6 and long < reach and absf(u.y - v.y) < long * 0.5 and _clear(u, v, made, a, b) and _clear(u, v, [a, b], null, null, -0.6):
+			var low := minf(u.y, v.y) - 0.95 - long * 0.075 - maxf(a.position.y, b.position.y)          # (nobody's to walk into them)
+			if long > 2.6 and long < reach and low > how.get("over", 2.3) and absf(u.y - v.y) < long * 0.5 and _clear(u, v, made, a, b) and _clear(u, v, [a, b], null, null, -0.6):
 				pairs.append([u.distance_to(v), u, v])
 	pairs.sort_custom(func(x, y): return x[0] < y[0])
+	if pairs.is_empty(): return out
 	pairs = pairs.filter(func(q): return q[0] < pairs[0][0] * 1.45)
 	var what: Array = how.get("what", ["lanterns", "lanterns", "flags", "prayer_flags", "cloths", "ropes", "washing"])
 	for k in mini(pairs.size(), 1 + r.randi() % 3):
