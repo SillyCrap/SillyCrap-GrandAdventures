@@ -52,11 +52,13 @@ func run() -> void:
 	var other = q._carl_jump
 	if not check(rig!=null and other!=null and rig!=other and rig._limbs.size()==4,"rig missing or shared"):return
 	var sk: Skeleton3D = rig.get_skeleton()
-	if not check(sk.get_bone_count()==22,"missing eight distal pivots"):return
+	for bone in ["frontcarpus.L","frontcarpus.R","backhock.L","backhock.R","frontfetlock.L","frontfetlock.R","backfetlock.L","backfetlock.R","carl_jaw","carl_tail_mid","carl_tail_tip"]:
+		if not check(sk.find_bone(bone)>=0,"missing named anatomical control: "+bone):return
+	if not check(sk.get_bone_count()==25,"unexpected duplicated or missing pivot"):return
 	var meshes: Array[Node] = p.model.find_children("*","MeshInstance3D",true,false)
 	var bound_hooves := false
 	for mesh in meshes:
-		if mesh.skin and mesh.skin.get_bind_count()>=22:
+		if mesh.skin and mesh.skin.get_bind_count()>=25:
 			bound_hooves = true
 	if not check(bound_hooves,"new joints not in skin"):return
 	# Exercise both new clips through the normal playable entry point, then

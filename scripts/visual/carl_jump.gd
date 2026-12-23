@@ -12,6 +12,16 @@ var _limbs: Array[PackedInt32Array] = []
 # The original upper/lower weights are kept above each new articulation.
 const HOCK_Y := .145
 const FETLOCK_Y := .059
+# Model-space joint centers surveyed from the four actual welded hoof shells.
+# The scanned stance is asymmetric; mirror-copying generic axes puts pivots
+# outside the feet and makes the toes describe oversized arcs.
+const DISTAL_PIVOTS := [
+	[Vector3(-.056,HOCK_Y,.153),Vector3(-.065,FETLOCK_Y,.114)],
+	[Vector3(.147,HOCK_Y,.068),Vector3(.143,FETLOCK_Y,.065)],
+	[Vector3(-.20,HOCK_Y,-.36),Vector3(-.187,FETLOCK_Y,-.348)],
+	[Vector3(.037,HOCK_Y,-.415),Vector3(.032,FETLOCK_Y,-.429)],
+]
+const SOLE_CENTERS := [Vector2(-.056,.146),Vector2(.149,.093),Vector2(-.195,-.325),Vector2(.044,-.408)]
 const PIVOT := Vector3(0,.48,-.055)
 const HIND_PIVOT := Vector3(0,.012,-.296)
 
@@ -41,10 +51,9 @@ func setup(mesh_root: Node3D, sk: Skeleton3D) -> void:
 			var lower := sk.find_bone(prefix+"lower"+side)
 			if upper < 0 or lower < 0:
 				return
-			var at := sk.get_bone_global_rest(lower).origin
-			var distal := _add_joint(sk, lower, prefix+("carpus" if prefix=="front" else "hock")+side,
-					Vector3(at.x, HOCK_Y, at.z+(.015 if prefix=="front" else -.018)))
-			var fetlock := _add_joint(sk, distal, prefix+"fetlock"+side, Vector3(at.x,FETLOCK_Y,at.z+.009))
+			var measured: Array = DISTAL_PIVOTS[_limbs.size()]
+			var distal := _add_joint(sk, lower, prefix+("carpus" if prefix=="front" else "hock")+side,measured[0])
+			var fetlock := _add_joint(sk, distal, prefix+"fetlock"+side,measured[1])
 			_limbs.append(PackedInt32Array([upper,lower,distal,fetlock]))
 	for child in body.find_children("*","MeshInstance3D",true,false):
 		var mesh := child as MeshInstance3D
@@ -114,11 +123,14 @@ func _split_lower_weights(sk: Skeleton3D, part: MeshInstance3D) -> void:
 				# pre-existing skin around the ankle. Rest vertices do not move.
 				var q := pos[i]
 				if planted_binds.size()==4:
-					var side := 0 if q.x<0.0 else 1
-					var fore := q.z>.025
-					var foot := (0 if fore else 2)+side
-					var in_leg := smoothstep(.016,.035,absf(q.x))*maxf(smoothstep(.025,.070,q.z),1.0-smoothstep(-.15,-.11,q.z))
-					var amount := in_leg*(1.0-smoothstep(.024,.097,q.y))
+					var foot := 0
+					var gap := INF
+					for j in SOLE_CENTERS.size():
+						var d: float = Vector2(q.x,q.z).distance_to(SOLE_CENTERS[j])
+						if d<gap:
+							gap=d
+							foot=j
+					var amount := (1.0-smoothstep(.060,.108,gap))*(1.0-smoothstep(.024,.097,q.y))
 					if amount>.0:
 						for key in candidates:
 							candidates[key] *= 1.0-amount

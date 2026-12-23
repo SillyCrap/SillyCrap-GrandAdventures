@@ -8,7 +8,7 @@ Native play uses specialized `casey_overdrive`, `cheeks_playable_airhorn` and `w
 |---|---:|---:|---:|---:|---:|---|
 | Stiffles | 29 | 19594 | 23322 | 18448 | Existing 29-joint specialized rig; check muzzle, blinks, tongue/hooves, shoulder/hip deformation. |
 | Larry | 28 | 34465 | 26960 | 31563 | Existing 28-joint rig; inspect scarf, mug, jaw, tongue, repaired fur/neck, hooves. |
-| Carl | 14 | 10723 | 7943 | 10723 | 14-joint quadruped base lacks separate fetlocks, hooves and jaw; preserve existing custom four-hoof flip. |
+| Carl | 17 source / 25 playable | 10723 | 7943 | 10723 | Native first repair: head-side blue attachment follows skull instead of foreleg, conservative jaw-chew and two curved-tail joints. The eight existing playable carpus/hock/fetlock pivots now match the four asymmetric real hoof shells; preserved walk/run and kick/flip/land. Further ears/horns, neck and base NPC hoof articulation remain open. |
 | Belton | 17 | 9180 | 7795 | 9180 | 17-joint boxer; add wrist, hand/finger where visible, jaw, neck, ears and preserve planted stance. |
 | Alf | 14 | 12597 | 8056 | 12597 | 14-joint quadruped base; hand/hoof control, fetlocks, jaw and signature upside-down guitar pose. |
 | Casey | 75 | 13802 | 11699 | 13802 | 75-joint custom anatomy/hair/ears/hat rig; inspect existing specialized joints and loads rather than regenerate. |
@@ -42,7 +42,7 @@ Owner explicitly clarified **ALL characters**, not just 13. Initial asset survey
 | NPC/variant ratkid | 16 | 10512 | 5995 | 10512 | Portrait and play/repair motion, shorter limbs and real articulation. |
 | NPC/variant walter | 16 | 17241 | 18237 | 17241 | Regular NPC penguin; flipper and foot/beak rig. |
 | NPC/variant walter_mini | 0 | 1275 | 1196 | 0 | 0-joint low-density distant/rescue variant; close-up rescue may need a proper rig, keep intended distance fallback. |
-| NPC/variant yak | 14 | 15281 | 8448 | 15281 | Quadruped hooves, fetlocks/chest/neck, jaw, tail. |
+| NPC/variant yak | 18 | 15281 | 8448 | 15281 | Native first repair: four separately weighted fetlocks centered on real hoof shells; rear wagon shafts/reins bound to the trunk instead of tail. Further jaw/neck, ear and full locomotion visual checks remain open. |
 | Creature/variant mine_bee | 0 | 15017 | 8148 | 0 | Actual mine creature; wing pivots, body/face/legs and existing scripted motion. |
 | Creature/variant stiffles_guru | 0 | 11263 | 8000 | 0 | Check live use first; if static sculpture, preserve as static. |
 | Creature/variant turtle | 0 | 16006 | 10348 | 0 | Cave/giant turtle variations and actual animated use; head/neck, limbs and shell, not sky impostor. |
@@ -50,3 +50,10 @@ Owner explicitly clarified **ALL characters**, not just 13. Initial asset survey
 | Creature/variant dolphin_seraphic | 10 | 20396 | 16063 | 20396 | Same functional anatomy, separate ferry and animation tests. |
 
 Additional named characters and procedural actors: inspect `npc.gd`, `town_ext.gd`, `sky_life.gd`, `props/flock.gd`, `props/mine_bee.gd`, `props/dolphin_ferry.gd`, pirate-cat captains, patrol wagons/police, Ralph frog villagers, Cheeks squads, bee residents, snow children and boos/monks. The same underlying rig can drive multiple local variants, but animation-specific integrity, attachments, ground contact, collisions and clipping need visual verification. Audit new Claude-added character assets on latest main before calling the all-character pass complete.
+
+## Quadruped first repair — Carl and harness yak
+
+- Source-only, original scan geometry and all nine existing animation clips preserved. In each GLB the only rewritten original binary buffer views are the joint and skin-weight tables; every original position/index/normal/UV/material/texture payload and animation key remains byte-identical. New inverse binds are appended. Reproduction: `tools/rig/refine_quadruped_skin.py` validates the exact prior asset Git hash before modifying a separate output.
+- Carl: the 152 welded-vertex / 484 split-vertex detached blue face-tag island was erroneously assigned to the left front leg; its head bind is now 100%. Isolated native +30° foreleg flex moved that region a mean 0.148 units on the old model and 0.000 on repaired model. Conservative 7° lower muzzle movement leaves the upper mask/eyes unchanged; no unsupported open-mouth cavity or fingers were fabricated. Tail mid/tip sit on the actual curved dock and tuft. Existing playable modifier adds eight distal joints as before, now at measured centers (not generic mirrored pivots), and sole ownership uses nearest real hoof center.
+- Yak: 715 rear harness-influenced vertices transferred from tail toward trunk without moving the source mesh. Native +25° tail wag moved the far shafts/reins a mean 0.163 units before repair and 0.000 afterward. Four individual connected hoof shells now have fitted fetlock pivots and localized normalized weights; isolated left forehoof flex leaves the opposite hoof stationary. Tail, gear and animal identity retained.
+- `tests/quadruped_rig_source_qa.gd`: native imported skins 14/14. Source rest max vertex delta 3.4e-7; separate original/repaired native render fixture 17/17 and visual review. `tests/carl_jump_qa.gd`: actual Main two independent Carl seats, 25 named bones, authored walk/run, kick and full backward flip, planted hind hooves, short-tap landing and no collision/seat leakage; apex 2.945m, rotation -6.843rad. Standard Dummy teardown warnings remain. No external release or physical-device retest. These are first scoped repairs, not all-character completion. Next: Alf's asymmetric hooves and guitar-clean mesh compatibility, base Casey's separate anatomy versus specialized playable Casey, then Stiffles/Larry deformation audit of their existing intricate rigs.
