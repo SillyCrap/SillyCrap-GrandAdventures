@@ -1,0 +1,462 @@
+{
+  "source": [
+    {
+      "frame": 0,
+      "phase": "seated",
+      "pixels": 0,
+      "peak": 0.0
+    },
+    {
+      "frame": 15,
+      "phase": "seated",
+      "pixels": 0,
+      "peak": 0.0
+    },
+    {
+      "frame": 30,
+      "phase": "seated",
+      "pixels": 0,
+      "peak": 0.0
+    },
+    {
+      "frame": 45,
+      "phase": "seated",
+      "pixels": 0,
+      "peak": 0.0
+    },
+    {
+      "frame": 60,
+      "phase": "seated",
+      "pixels": 0,
+      "peak": 0.0
+    },
+    {
+      "frame": 75,
+      "phase": "seated",
+      "pixels": 0,
+      "peak": 0.0
+    },
+    {
+      "frame": 89,
+      "phase": "seated",
+      "pixels": 0,
+      "peak": 0.0
+    },
+    {
+      "frame": 90,
+      "phase": "takeoff",
+      "pixels": 0,
+      "peak": 0.0
+    },
+    {
+      "frame": 105,
+      "phase": "takeoff",
+      "pixels": 0,
+      "peak": 0.0
+    },
+    {
+      "frame": 120,
+      "phase": "takeoff",
+      "pixels": 0,
+      "peak": 0.0
+    },
+    {
+      "frame": 135,
+      "phase": "takeoff",
+      "pixels": 0,
+      "peak": 0.0
+    },
+    {
+      "frame": 149,
+      "phase": "takeoff",
+      "pixels": 0,
+      "peak": 0.0
+    },
+    {
+      "frame": 150,
+      "phase": "flight",
+      "pixels": 0,
+      "peak": 0.0
+    },
+    {
+      "frame": 165,
+      "phase": "flight",
+      "pixels": 0,
+      "peak": 0.0
+    },
+    {
+      "frame": 180,
+      "phase": "flight",
+      "pixels": 0,
+      "peak": 0.0
+    },
+    {
+      "frame": 195,
+      "phase": "flight",
+      "pixels": 0,
+      "peak": 0.0
+    },
+    {
+      "frame": 210,
+      "phase": "flight",
+      "pixels": 0,
+      "peak": 0.0
+    },
+    {
+      "frame": 225,
+      "phase": "flight",
+      "pixels": 0,
+      "peak": 0.0
+    },
+    {
+      "frame": 240,
+      "phase": "flight",
+      "pixels": 0,
+      "peak": 0.0
+    },
+    {
+      "frame": 255,
+      "phase": "flight",
+      "pixels": 0,
+      "peak": 0.0
+    },
+    {
+      "frame": 270,
+      "phase": "flight",
+      "pixels": 0,
+      "peak": 0.0
+    },
+    {
+      "frame": 285,
+      "phase": "flight",
+      "pixels": 0,
+      "peak": 0.0
+    },
+    {
+      "frame": 299,
+      "phase": "flight",
+      "pixels": 0,
+      "peak": 0.0
+    },
+    {
+      "frame": 300,
+      "phase": "landing",
+      "pixels": 0,
+      "peak": 0.0
+    },
+    {
+      "frame": 315,
+      "phase": "landing",
+      "pixels": 0,
+      "peak": 0.0
+    },
+    {
+      "frame": 330,
+      "phase": "landing",
+      "pixels": 0,
+      "peak": 0.0
+    },
+    {
+      "frame": 345,
+      "phase": "landing",
+      "pixels": 0,
+      "peak": 0.0
+    },
+    {
+      "frame": 359,
+      "phase": "landing",
+      "pixels": 0,
+      "peak": 0.0
+    },
+    {
+      "frame": 360,
+      "phase": "seated",
+      "pixels": 0,
+      "peak": 0.0
+    },
+    {
+      "frame": 375,
+      "phase": "seated",
+      "pixels": 0,
+      "peak": 0.0
+    },
+    {
+      "frame": 390,
+      "phase": "seated",
+      "pixels": 0,
+      "peak": 0.0
+    },
+    {
+      "frame": 405,
+      "phase": "seated",
+      "pixels": 0,
+      "peak": 0.0
+    },
+    {
+      "frame": 420,
+      "phase": "seated",
+      "pixels": 0,
+      "peak": 0.0
+    },
+    {
+      "frame": 435,
+      "phase": "seated",
+      "pixels": 0,
+      "peak": 0.0
+    },
+    {
+      "frame": 449,
+      "phase": "seated",
+      "pixels": 0,
+      "peak": 0.0
+    },
+    {
+      "frame": 450,
+      "phase": "flight",
+      "pixels": 1683,
+      "peak": 0.041881551310233356
+    },
+    {
+      "frame": 465,
+      "phase": "flight",
+      "pixels": 1660,
+      "peak": 0.04108966190398189
+    },
+    {
+      "frame": 479,
+      "phase": "flight",
+      "pixels": 1547,
+      "peak": 0.03942945232052217
+    }
+  ],
+  "candidate": [
+    {
+      "frame": 0,
+      "phase": "seated",
+      "pixels": 0,
+      "peak": 0.0
+    },
+    {
+      "frame": 15,
+      "phase": "seated",
+      "pixels": 0,
+      "peak": 0.0
+    },
+    {
+      "frame": 30,
+      "phase": "seated",
+      "pixels": 0,
+      "peak": 0.0
+    },
+    {
+      "frame": 45,
+      "phase": "seated",
+      "pixels": 0,
+      "peak": 0.0
+    },
+    {
+      "frame": 60,
+      "phase": "seated",
+      "pixels": 0,
+      "peak": 0.0
+    },
+    {
+      "frame": 75,
+      "phase": "seated",
+      "pixels": 0,
+      "peak": 0.0
+    },
+    {
+      "frame": 89,
+      "phase": "seated",
+      "pixels": 0,
+      "peak": 0.0
+    },
+    {
+      "frame": 90,
+      "phase": "takeoff",
+      "pixels": 0,
+      "peak": 0.0
+    },
+    {
+      "frame": 105,
+      "phase": "takeoff",
+      "pixels": 0,
+      "peak": 0.0
+    },
+    {
+      "frame": 120,
+      "phase": "takeoff",
+      "pixels": 0,
+      "peak": 0.0
+    },
+    {
+      "frame": 135,
+      "phase": "takeoff",
+      "pixels": 0,
+      "peak": 0.0
+    },
+    {
+      "frame": 149,
+      "phase": "takeoff",
+      "pixels": 0,
+      "peak": 0.0
+    },
+    {
+      "frame": 150,
+      "phase": "flight",
+      "pixels": 0,
+      "peak": 0.0
+    },
+    {
+      "frame": 165,
+      "phase": "flight",
+      "pixels": 0,
+      "peak": 0.0
+    },
+    {
+      "frame": 180,
+      "phase": "flight",
+      "pixels": 0,
+      "peak": 0.0
+    },
+    {
+      "frame": 195,
+      "phase": "flight",
+      "pixels": 0,
+      "peak": 0.0
+    },
+    {
+      "frame": 210,
+      "phase": "flight",
+      "pixels": 0,
+      "peak": 0.0
+    },
+    {
+      "frame": 225,
+      "phase": "flight",
+      "pixels": 0,
+      "peak": 0.0
+    },
+    {
+      "frame": 240,
+      "phase": "flight",
+      "pixels": 0,
+      "peak": 0.0
+    },
+    {
+      "frame": 255,
+      "phase": "flight",
+      "pixels": 0,
+      "peak": 0.0
+    },
+    {
+      "frame": 270,
+      "phase": "flight",
+      "pixels": 0,
+      "peak": 0.0
+    },
+    {
+      "frame": 285,
+      "phase": "flight",
+      "pixels": 0,
+      "peak": 0.0
+    },
+    {
+      "frame": 299,
+      "phase": "flight",
+      "pixels": 0,
+      "peak": 0.0
+    },
+    {
+      "frame": 300,
+      "phase": "landing",
+      "pixels": 0,
+      "peak": 0.0
+    },
+    {
+      "frame": 315,
+      "phase": "landing",
+      "pixels": 0,
+      "peak": 0.0
+    },
+    {
+      "frame": 330,
+      "phase": "landing",
+      "pixels": 0,
+      "peak": 0.0
+    },
+    {
+      "frame": 345,
+      "phase": "landing",
+      "pixels": 0,
+      "peak": 0.0
+    },
+    {
+      "frame": 359,
+      "phase": "landing",
+      "pixels": 0,
+      "peak": 0.0
+    },
+    {
+      "frame": 360,
+      "phase": "seated",
+      "pixels": 0,
+      "peak": 0.0
+    },
+    {
+      "frame": 375,
+      "phase": "seated",
+      "pixels": 0,
+      "peak": 0.0
+    },
+    {
+      "frame": 390,
+      "phase": "seated",
+      "pixels": 0,
+      "peak": 0.0
+    },
+    {
+      "frame": 405,
+      "phase": "seated",
+      "pixels": 0,
+      "peak": 0.0
+    },
+    {
+      "frame": 420,
+      "phase": "seated",
+      "pixels": 0,
+      "peak": 0.0
+    },
+    {
+      "frame": 435,
+      "phase": "seated",
+      "pixels": 0,
+      "peak": 0.0
+    },
+    {
+      "frame": 449,
+      "phase": "seated",
+      "pixels": 0,
+      "peak": 0.0
+    },
+    {
+      "frame": 450,
+      "phase": "flight",
+      "pixels": 0,
+      "peak": 0.0
+    },
+    {
+      "frame": 465,
+      "phase": "flight",
+      "pixels": 0,
+      "peak": 0.0
+    },
+    {
+      "frame": 479,
+      "phase": "flight",
+      "pixels": 0,
+      "peak": 0.0
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+source snapshots 38 severe 1409 max 5.628565159779565 edges 15340
+candidate snapshots 38 severe 520 max 5.326500623230051 edges 15349
+common actual edges 15340 new severe 36 corrected 925 worst 5.628565159779565 5.326500623230051
+{'frame': 0, 'phase': 'seated', 'severe': 91, 'peak': 5.628565159779565} -> {'frame': 0, 'phase': 'seated', 'severe': 38, 'peak': 3.475865196757514}
+{'frame': 15, 'phase': 'seated', 'severe': 46, 'peak': 3.31343453798209} -> {'frame': 15, 'phase': 'seated', 'severe': 13, 'peak': 1.8216117587695964}
+{'frame': 30, 'phase': 'seated', 'severe': 49, 'peak': 2.8963338437774846} -> {'frame': 30, 'phase': 'seated', 'severe': 19, 'peak': 2.83316007172609}
+{'frame': 45, 'phase': 'seated', 'severe': 49, 'peak': 2.807229612481119} -> {'frame': 45, 'phase': 'seated', 'severe': 19, 'peak': 2.3366736544594753}
+{'frame': 60, 'phase': 'seated', 'severe': 48, 'peak': 2.8021347462825776} -> {'frame': 60, 'phase': 'seated', 'severe': 19, 'peak': 2.3797867815838307}
+{'frame': 75, 'phase': 'seated', 'severe': 49, 'peak': 2.801397241567056} -> {'frame': 75, 'phase': 'seated', 'severe': 19, 'peak': 2.4149310197455858}
+{'frame': 89, 'phase': 'seated', 'severe': 48, 'peak': 2.801679542180372} -> {'frame': 89, 'phase': 'seated', 'severe': 19, 'peak': 2.3998700158716715}
+{'frame': 90, 'phase': 'takeoff', 'severe': 48, 'peak': 2.8016670398839345} -> {'frame': 90, 'phase': 'takeoff', 'severe': 19, 'peak': 2.3997221804788476}
+{'frame': 105, 'phase': 'takeoff', 'severe': 47, 'peak': 2.78212579186863} -> {'frame': 105, 'phase': 'takeoff', 'severe': 19, 'peak': 2.4738237329112778}
+{'frame': 120, 'phase': 'takeoff', 'severe': 38, 'peak': 2.6461566494613584} -> {'frame': 120, 'phase': 'takeoff', 'severe': 7, 'peak': 2.644683353585864}
+{'frame': 135, 'phase': 'takeoff', 'severe': 31, 'peak': 2.709477789631988} -> {'frame': 135, 'phase': 'takeoff', 'severe': 7, 'peak': 1.76115938930766}
+{'frame': 149, 'phase': 'takeoff', 'severe': 34, 'peak': 2.5223054567698533} -> {'frame': 149, 'phase': 'takeoff', 'severe': 4, 'peak': 1.7220277193094446}
+{'frame': 150, 'phase': 'flight', 'severe': 32, 'peak': 2.5224903752875694} -> {'frame': 150, 'phase': 'flight', 'severe': 9, 'peak': 1.7178746401530434}
+{'frame': 165, 'phase': 'flight', 'severe': 29, 'peak': 3.9760631127104213} -> {'frame': 165, 'phase': 'flight', 'severe': 14, 'peak': 5.067680689709887}
+{'frame': 180, 'phase': 'flight', 'severe': 29, 'peak': 3.957946824537691} -> {'frame': 180, 'phase': 'flight', 'severe': 19, 'peak': 4.994865146729964}
+{'frame': 195, 'phase': 'flight', 'severe': 31, 'peak': 3.8328090791912013} -> {'frame': 195, 'phase': 'flight', 'severe': 11, 'peak': 5.075149627633325}
+{'frame': 210, 'phase': 'flight', 'severe': 34, 'peak': 3.698735499320869} -> {'frame': 210, 'phase': 'flight', 'severe': 23, 'peak': 4.529098702286299}
+{'frame': 225, 'phase': 'flight', 'severe': 32, 'peak': 4.393407496421971} -> {'frame': 225, 'phase': 'flight', 'severe': 29, 'peak': 4.766365825609031}
+{'frame': 240, 'phase': 'flight', 'severe': 31, 'peak': 4.394484327402089} -> {'frame': 240, 'phase': 'flight', 'severe': 13, 'peak': 5.326500623230051}
+{'frame': 255, 'phase': 'flight', 'severe': 33, 'peak': 2.9882033634205736} -> {'frame': 255, 'phase': 'flight', 'severe': 9, 'peak': 3.5719706617377645}
+{'frame': 270, 'phase': 'flight', 'severe': 30, 'peak': 3.7690592259708287} -> {'frame': 270, 'phase': 'flight', 'severe': 12, 'peak': 5.041657976612203}
+{'frame': 285, 'phase': 'flight', 'severe': 30, 'peak': 3.963079052211958} -> {'frame': 285, 'phase': 'flight', 'severe': 10, 'peak': 5.091119584825513}
+{'frame': 299, 'phase': 'flight', 'severe': 31, 'peak': 3.860716987520759} -> {'frame': 299, 'phase': 'flight', 'severe': 8, 'peak': 4.672959170602976}
+{'frame': 300, 'phase': 'landing', 'severe': 29, 'peak': 3.8540235701265946} -> {'frame': 300, 'phase': 'landing', 'severe': 8, 'peak': 4.672031290190323}
+{'frame': 315, 'phase': 'landing', 'severe': 33, 'peak': 3.1332542612679855} -> {'frame': 315, 'phase': 'landing', 'severe': 7, 'peak': 3.447435740218159}
+{'frame': 330, 'phase': 'landing', 'severe': 31, 'peak': 2.552476601045718} -> {'frame': 330, 'phase': 'landing', 'severe': 7, 'peak': 2.458229640248718}
+{'frame': 345, 'phase': 'landing', 'severe': 31, 'peak': 2.7481290275418826} -> {'frame': 345, 'phase': 'landing', 'severe': 7, 'peak': 2.188319283294903}
+{'frame': 359, 'phase': 'landing', 'severe': 34, 'peak': 2.5781921515079134} -> {'frame': 359, 'phase': 'landing', 'severe': 6, 'peak': 1.7313640485691189}
+{'frame': 360, 'phase': 'seated', 'severe': 45, 'peak': 2.797829086704304} -> {'frame': 360, 'phase': 'seated', 'severe': 11, 'peak': 1.7512744131961475}
+{'frame': 375, 'phase': 'seated', 'severe': 44, 'peak': 2.817609391687916} -> {'frame': 375, 'phase': 'seated', 'severe': 24, 'peak': 1.8575777838360483}
+{'frame': 390, 'phase': 'seated', 'severe': 49, 'peak': 2.786007109942183} -> {'frame': 390, 'phase': 'seated', 'severe': 15, 'peak': 3.986832418153566}
+{'frame': 405, 'phase': 'seated', 'severe': 49, 'peak': 2.7869291641359655} -> {'frame': 405, 'phase': 'seated', 'severe': 19, 'peak': 2.2786688389805687}
+{'frame': 420, 'phase': 'seated', 'severe': 48, 'peak': 2.8013961566782215} -> {'frame': 420, 'phase': 'seated', 'severe': 19, 'peak': 2.374875574989539}
+{'frame': 435, 'phase': 'seated', 'severe': 48, 'peak': 2.8015693580599392} -> {'frame': 435, 'phase': 'seated', 'severe': 19, 'peak': 2.4257414410529408}
+{'frame': 449, 'phase': 'seated', 'severe': 48, 'peak': 2.801625515326289} -> {'frame': 449, 'phase': 'seated', 'severe': 19, 'peak': 2.3965335164006816}

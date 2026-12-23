@@ -6434,7 +6434,7 @@
       "visual_notes": "Scale pattern and cloth intact; inspect six actual jaw interiors and snake/body intersections."
     },
     "assets/models/folk/queenbee.glb": {
-      "sha": "1ded6db6ddb9b58805047824cb5d0ab95c426a61",
+      "sha": "99f7db27dc9501689c5ee243a2dd7b241e4882b3",
       "images": [
         {
           "index": 0,
@@ -6668,8 +6668,8 @@
       ],
       "errors": [],
       "notes": [],
-      "visual": "neutral 3-view triage reviewed; close posed inspection pending",
-      "visual_notes": "Confirmed raw neutral rear cape has protruding dorsal-fur geometry (also present in untextured clay pass); not paint. Existing runtime contact solver must be verified/rebaked if changing mesh. Crown/wing/cloth and eye motion also need close QA. Exact current active cape solver 420-frame five-mode diagnostic: sampled mobile contacts zero, pinned collar exact, .199m hem travel, real rear turn/seat visibly remove central raw protrusion; remaining dark cloth marks/wing undersides and inactive rest transitions need review. Both columns active; old-vs-new scorer assertion intentionally not satisfied."
+      "visual": "native authored rest/SoftSag/SeatedSpread and actual local QueenHoneyDrip/cape/body/wing role closeups reviewed; genuine dorsal body clipping through cape removed.",
+      "visual_notes": "Confirmed raw neutral rear cape has protruding dorsal-fur geometry (also present in untextured clay pass); not paint. Existing runtime contact solver must be verified/rebaked if changing mesh. Crown/wing/cloth and eye motion also need close QA. Exact current active cape solver 420-frame five-mode diagnostic: sampled mobile contacts zero, pinned collar exact, .199m hem travel, real rear turn/seat visibly remove central raw protrusion; remaining dark cloth marks/wing undersides and inactive rest transitions need review. Both columns active; old-vs-new scorer assertion intentionally not satisfied. Previous visible dorsal protrusion geometrically cleared without altering body, cape UV or textures: actual raw and distant reset rear patch gone; near role remains clear, source cloth motion and wings/goop retained. Remaining synthetic thorax/neck and isolated cape extremes documented."
     },
     "assets/models/folk/mountain_snail.glb": {
       "sha": "901b087c0e76298110aa8d3544a3fbed45cb4572",

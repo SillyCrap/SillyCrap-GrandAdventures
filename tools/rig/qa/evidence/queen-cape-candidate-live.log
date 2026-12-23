@@ -1,0 +1,11 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+QUEEN_CAPE_PASS 43 original controls, 4 surfaces, 5 shapes
+QUEEN_CAPE_PASS actual production Queen honey/cloth driver bound real skin/shape
+LIVE shapes sag 0.0..0.90734755992889 spread 0.8299999833107 blink 1.0 spoon 0.67884457111359 jar 0.64777934551239 wing wraps 14 leg 0.40532138943672 cloth 0.17268185317516 pins 0.0
+QUEEN_CAPE_PASS actual goop sag and seated spread original dynamics
+QUEEN_CAPE_PASS actual original blink and honey spoon/jar gestures
+QUEEN_CAPE_PASS actual original fast wing cycle
+QUEEN_CAPE_PASS actual original loose leg motion
+QUEEN_CAPE_PASS actual cloak flutters, pins fixed, distant reset
+QUEEN_CAPE_LIVE_SCOPE 7/7
