@@ -1,5 +1,5 @@
 {
-  "snapshot": "7df55538fae6e64e750a67547f60fadef109cd89",
+  "snapshot": "7747c586944822ba55504b65f76429d0c8b789ce",
   "candidate_changes": {
     "assets/models/folk/ram.glb": "47159a19650cc963455e954a9df3c7226a11f925",
     "assets/models/folk/ralph.glb": "9a41d55eb76d0580077f69d1ef5d8f096fae80e7",
@@ -17,7 +17,8 @@
     "assets/models/folk/belton.glb": "e9daf54e9e5c922f4f582191098d6b49952f5322",
     "assets/models/folk/cat_honey.glb": "0fa0d9ddc52fb5082aa28d075e292c0e162ff883",
     "assets/models/folk/badger.glb": "a2926aa7b3fb0a6334e151576b686fbd7d3f8d44",
-    "assets/models/folk/queenbee.glb": "99f7db27dc9501689c5ee243a2dd7b241e4882b3"
+    "assets/models/folk/queenbee.glb": "99f7db27dc9501689c5ee243a2dd7b241e4882b3",
+    "assets/models/folk/jui_herder.glb": "1fe3f6abef5cbf7aa0d9365afc0b997f765442c0"
   },
   "definition": "Source-space signed ±25 degree XYZ axis rotation of each existing joint subtree about inverse-bind pivot; unique original indexed edges >0.8% of largest weighted primitive span; high strain >1.6x. No gameplay, cloth collision or anatomical range certification. Static sculpture exempt; procedural actors rely on separate native role tests. Counts summed over all six poses, not unique persistent defects. Do not compare directly to earlier differently scoped tests.",
   "results": {
@@ -4854,7 +4855,7 @@
       }
     },
     "assets/models/folk/jui_herder.glb": {
-      "sha": "b4c528f7d2697445d28ba1af9b43173a1c308997",
+      "sha": "1fe3f6abef5cbf7aa0d9365afc0b997f765442c0",
       "status": "screened",
       "weighted_source_span_m": 1,
       "min_edge_m": 0.008,

@@ -1,5 +1,5 @@
 {
-  "parent_snapshot": "7df55538fae6e64e750a67547f60fadef109cd89",
+  "parent_snapshot": "7747c586944822ba55504b65f76429d0c8b789ce",
   "definition": "Welded topology per primitive; largest 16 shells by face count with bounds and weight shares. Skin names, mesh and material names only. Not a semantic accessory classifier or mirror approval; inspect all corresponding surfaces and visual/role reference before separating. No source edits.",
   "results": {
     "assets/models/stiffles.glb": {
@@ -4673,7 +4673,7 @@
       ]
     },
     "assets/models/folk/jui_herder.glb": {
-      "sha": "b4c528f7d2697445d28ba1af9b43173a1c308997",
+      "sha": "1fe3f6abef5cbf7aa0d9365afc0b997f765442c0",
       "mesh_node_count": 1,
       "parts": [
         {
@@ -4685,17 +4685,17 @@
               "index": 0,
               "material": "Material",
               "morph_targets": 0,
-              "triangles": 11974,
+              "triangles": 11969,
               "source_rows": 22499,
-              "used_rows": 22499,
+              "used_rows": 22492,
               "weld_grid": 0.000001,
               "shell_count": 1,
               "largest_shells": [
                 {
                   "component_id": 0,
-                  "triangles": 11974,
-                  "used_rows": 22499,
-                  "welded_vertices": 5588,
+                  "triangles": 11969,
+                  "used_rows": 22492,
+                  "welded_vertices": 5587,
                   "bounds_min": [
                     -0.42173999547958374,
                     0,
@@ -4709,7 +4709,7 @@
                   "weight_leads": [
                     {
                       "joint": "head",
-                      "share": 0.4378
+                      "share": 0.4376
                     },
                     {
                       "joint": "upperarm.R",
@@ -4722,6 +4722,48 @@
                     {
                       "joint": "upperarm.L",
                       "share": 0.0519
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "index": 1,
+              "material": "Ja-Wu · localized clipped pupil restoration",
+              "morph_targets": 0,
+              "triangles": 5,
+              "source_rows": 9,
+              "used_rows": 9,
+              "weld_grid": 1e-7,
+              "shell_count": 1,
+              "largest_shells": [
+                {
+                  "component_id": 0,
+                  "triangles": 5,
+                  "used_rows": 9,
+                  "welded_vertices": 6,
+                  "bounds_min": [
+                    -0.012509999796748161,
+                    0.7098299860954285,
+                    0.164450004696846
+                  ],
+                  "bounds_max": [
+                    0.05988999828696251,
+                    0.7771499752998352,
+                    0.19950999319553375
+                  ],
+                  "weight_leads": [
+                    {
+                      "joint": "head",
+                      "share": 0.9736
+                    },
+                    {
+                      "joint": "chest",
+                      "share": 0.0147
+                    },
+                    {
+                      "joint": "upperarm.R",
+                      "share": 0.0117
                     }
                   ]
                 }

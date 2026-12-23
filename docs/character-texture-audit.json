@@ -5309,7 +5309,7 @@
       "visual_notes": "114 original physical frame faces split from four actual face contacts; 15 contaminated frame patches and four wool ghost spots localized UV cleanup from authentic atlas; 8 actual nose contact vertices restored. Original embedded PBR texture bytes intact. Minor faceted nosebridge crease when hidden, no hole. Other close posed facial/idle work remains. Actual authored idle and walk cane support fit reviewed on nominal plane, preserves all original material and images byte-exact; only forearm rotation clips change. Grounded source stance, recovery lift and rigid hand grip verified; full Pet role/world uneven terrain remain open."
     },
     "assets/models/folk/jui_herder.glb": {
-      "sha": "b4c528f7d2697445d28ba1af9b43173a1c308997",
+      "sha": "1fe3f6abef5cbf7aa0d9365afc0b997f765442c0",
       "images": [
         {
           "index": 0,
@@ -5359,6 +5359,60 @@
             255,
             192.51,
             255
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "index": 3,
+          "name": "Ja-Wu authentic pupil albedo",
+          "format": "PNG",
+          "width": 512,
+          "height": 512,
+          "mode": "RGB",
+          "sha256": "2e2997c93b800c7b2326c5396661c55960ab0054bce4e36a9526425a67389b48",
+          "mean_rgb": [
+            199.35,
+            166.6,
+            154.93
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "index": 4,
+          "name": "Ja-Wu original pupil normals projected",
+          "format": "PNG",
+          "width": 512,
+          "height": 512,
+          "mode": "RGB",
+          "sha256": "84f9ea34d1abbdafce5993a6bb0d225a606f18718db23c42167ae3fa7d8e2b0c",
+          "mean_rgb": [
+            127.84,
+            124.85,
+            254.56
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "index": 5,
+          "name": "Ja-Wu original pupil roughness projected",
+          "format": "PNG",
+          "width": 512,
+          "height": 512,
+          "mode": "RGB",
+          "sha256": "f0b67a9cdb5ffd71b8e222c41e40e9cafca590ff906caac981a9e9738b1b208f",
+          "mean_rgb": [
+            254.93,
+            179.22,
+            254.93
           ],
           "alpha_range": [
             255,
@@ -5420,12 +5474,68 @@
           "roughness": 1,
           "alpha": "OPAQUE",
           "double_sided": true
+        },
+        {
+          "mesh": 0,
+          "primitive": 1,
+          "material": 1,
+          "name": "Ja-Wu · localized clipped pupil restoration",
+          "bindings": {
+            "albedo": {
+              "image": 3,
+              "uv_set": 0,
+              "uv_min": [
+                0.038266368210315704,
+                0.04092012718319893
+              ],
+              "uv_max": [
+                0.9617336392402649,
+                0.9590798616409302
+              ]
+            },
+            "metallic_roughness": {
+              "image": 5,
+              "uv_set": 0,
+              "uv_min": [
+                0.038266368210315704,
+                0.04092012718319893
+              ],
+              "uv_max": [
+                0.9617336392402649,
+                0.9590798616409302
+              ]
+            },
+            "normal": {
+              "image": 4,
+              "uv_set": 0,
+              "uv_min": [
+                0.038266368210315704,
+                0.04092012718319893
+              ],
+              "uv_max": [
+                0.9617336392402649,
+                0.9590798616409302
+              ]
+            }
+          },
+          "base_color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallic": 0,
+          "roughness": 1,
+          "alpha": "OPAQUE",
+          "double_sided": true
         }
       ],
       "errors": [],
-      "notes": [],
-      "visual": "neutral 3-view triage reviewed; close posed inspection pending",
-      "visual_notes": "Original woven hat, garments and weathered fur visible; inspect hat intersections, jaw/pipe and hands."
+      "notes": [
+        "Five original eyeball triangles locally projected from intact authentic source pupil motif; all anatomy, normal vectors, weights and original atlas bytes exact."
+      ],
+      "visual": "Native matched front, oblique and authored act/walk comparisons reviewed; clipped left-on-screen pupil restored",
+      "visual_notes": "Preserved asymmetric elderly gaze, original right-on-screen pupil, worn straw hat, weathered fur, robe and pipe; pipe deformation during existing act/walk remains a separate source issue."
     },
     "assets/models/folk/walter.glb": {
       "sha": "3a41cee16825f032544cc3e8fd0508c5a8c2a49c",
@@ -6849,6 +6959,6 @@
       "visual_notes": "Intentional static sculpture; front, side and rear preserved. No character animation needed."
     }
   },
-  "snapshot": "7df55538fae6e64e750a67547f60fadef109cd89",
+  "snapshot": "7747c586944822ba55504b65f76429d0c8b789ce",
   "visual_method": "99 native Godot 4.8 GL Compatibility rendered neutral views, orthographic 3/4 front, side, rear; all 33 source models with 3 views. Two Cheeks variants additionally re-rendered after UV remediation at higher resolution, shaded and unshaded/clay diagnostics. Neutral view triage, NOT articulated/closeup complete. Carl ear tag candidate additionally rendered three actual native views and paired authored animation samples; image bytes verified against its previous source. Remaining Carl mouth/jaw and outer coat polish not certified. Ralph tongue close-ups also reviewed; original image bytes remain intact. Both Walter goggles reviewed native rest and ±63° flipper; identical image bytes and source geometry, no claim mouth fixed. Mini Walter belly specks individually retouched; actual flight and source visual reviewed. Alf rose-lens localized glare cleanup, both authentic forms posed; only affected original JPEG MCU region changed and extracted mobile/desktop import synced. Casey playable neck-cap visual comparison and isolated motion inspected; existing hat stripe stretch remains open. Casey playable hat/ear UV correction actual neutral and posed matched views; geometry unchanged, original hair/ear intersections remain open. Chef Whiskers actual 20-face source pupil UV correction with matched front/oblique/under/posed views; original geometry, 3 source images and authentic markings remain exact. Distinct Honey Chef actual matched front/oblique/under and signed/real act clip pupil repair, all original maps and geometry retained. Granny actual source idle/walk support matched nominal-ground visuals and grip/act preservation; no image or rest surface changes."
 }
