@@ -2,7 +2,7 @@ extends SceneTree
 ## Pictures of the land maker's work.
 ##   godot --path . --script res://tools/land/sheet.gd -- 'order={"form":"peaks","seed":5}' eye=0,60,150 look=0,10,0 out=/tmp/a.png size=900x560
 ##   more views of the same land: view=x,y,z,x,y,z (as often as you like: a_1.png ...); an eye height of "+3" is 3 m over the ground there
-##   walk=x,z,x,z  footprints from there to there        file=res://my_order.gd  (a script with `static func order(): return {...}`)      sun=-35,40      time=evening      only=map (from straight above)
+##   walk=x,z,x,z  footprints from there to there        file=res://my_order.gd  (a script with `static func order(): return {...}`, and `static func things(world, land)` if there's to be anything on it)      sun=-35,40      time=evening      only=map (from straight above)
 
 func _initialize() -> void: _go.call_deferred()
 
@@ -21,6 +21,7 @@ func _go() -> void:
 		if m.visibility_range_begin == 0.0 and m.mesh is ArrayMesh:
 			for s in m.mesh.get_surface_count(): tris += maxi(m.mesh.surface_get_array_index_len(s), 0 if m.mesh.surface_get_array_index_len(s) else m.mesh.surface_get_array_len(s)) / 3
 	print("LAND planned in %d ms, built in %d ms, %d triangles close up; rivers %d, roads %d, bridges %d, mouths %d" % [t1 - t, t2 - t1, tris, land.rivers.size(), land.roads.size(), land.bridges.size(), land.mouths.size()])
+	if a.has("file") and load(a.file).has_method("things"): load(a.file).things(world, land)          # (whatever's to stand on it)
 	var way: String = a.get("sun", "-27,-40"); load("res://tools/game_light.gd").on(world, a.get("time", ""), Vector2(float(way.get_slice(",", 0)), float(way.get_slice(",", 1))))
 	var cam := Camera3D.new(); cam.fov = float(a.get("fov", "55")); cam.far = 1500.0; world.add_child(cam); cam.make_current(); var n := 0
 	if views.is_empty(): views = ["0,%s,%s,0,%s,0" % [float(order.get("high", 60.0)) * 1.25, order.get("size", Vector2(200, 200)).y * 0.72, float(order.get("high", 60.0)) * 0.25]]

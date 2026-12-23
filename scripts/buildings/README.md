@@ -75,6 +75,13 @@ You never have to change the maker itself.
   ```
   `s` is the drawing kit (`shape.gd`): `box`, `beam`, `post`, `turned`, `tube`, `sheet`, and `solid` for what you bump into. Wrap it in
   `s.loosen("clay")` ... `s.fixed()` and it breaks; `s.hang(top)` ... `s.unhang()` and it swings.
+- **Soft things.** `s.cushion_of(size, mid, deep, "knit")`, `s.blanket(size, mid, down, "quilt")` for a made bed, `s.dropped(size, mid, on, "wool")` for
+  one thrown over something ([on] says how high that is), `s.curtain(wide, tall, top, "cloth")`, which stirs in a draught. Between `s.soft(foot, top)` and
+  `s.firm()`, whatever you draw sinks under whoever stands on it and wobbles when they land; `s.springy(size, mid, 0.85, "feather")` throws them
+  back up (hay is about 0.6, `"hay"`).
+- **Finishes for indoors.** `"glass"` (`s.pane(size, mid, "glass")`: see-through, frosty in the corners, lit from inside at night, and it breaks),
+  `"hay"`, `"straw"`, `"wool"`, `"quilt"`, `"knit"`, `"fur"`, `"rope"`. `s.shade(size, mid)` puts the soft dark under a thing that stands on a floor;
+  `s.shade_along(from, to)` does it along a wall. Real light: `Fire.make(wide, high, reach)` (`scripts/props/fire.gd`).
 - **A place.** `PLACES.register("orchard", {"green": 1.0, "wet": 0.2})`. `PLACES.regions["my_site"] = "orchard"` ties it to a site on the game's chart.
 - **A rule.** What a place does to a building: `PLACES.rule("wind", func(plan, k, r): plan.eaves -= 0.2 * k)`.
 - **Something else altogether.** `BuildingMaker.own(key, order, func(s, r, look, plan): ...)` gives you the same drawing kit, near and far
@@ -101,6 +108,7 @@ godot --headless --path . --fixed-fps 60 --script res://tests/buildings_qa.gd --
 godot --headless --path . --fixed-fps 60 --script res://tests/buildings_docks_qa.gd -- seeds=0-3 berths=1        does a dolphin fit?
 godot --headless --path . --fixed-fps 60 --script res://tests/buildings_doors_qa.gd                              doors, bells
 godot --headless --path . --fixed-fps 60 --script res://tests/buildings_knock_qa.gd                              does it break properly?
+godot --headless --path . --fixed-fps 60 --script res://tests/stump_house_qa.gd                                  doors, bouncy beds, panes: a whole house made with `own`
 ```
 
 | File | What's in it |

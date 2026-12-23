@@ -103,7 +103,7 @@ static func make(order := {}) -> Node3D:
 		var near = _put_together(plan, false)
 		var far = _put_together(plan, true, null, near.chosen)
 		var fin := finishes(plan)
-		var built := {"near": near.mesh(fin, kinds(plan), surface(plan)), "far": far.mesh(fin, kinds(plan), surface(plan)), "solids": near.solids, "ramps": near.ramps, "lamps": near.lamps, "hulls": near.hulls, "levels": near.levels, "ties": near.ties, "route": near.route, "loose": _tinted(near.loose, fin),
+		var built := {"near": near.mesh(fin, kinds(plan), surface(plan)), "far": far.mesh(fin, kinds(plan), surface(plan)), "solids": near.solids, "springs": near.springs, "ramps": near.ramps, "lamps": near.lamps, "hulls": near.hulls, "levels": near.levels, "ties": near.ties, "route": near.route, "loose": _tinted(near.loose, fin),
 			"doors": near.doors.map(func(d): return {"mesh": d.leaf.mesh(fin, kinds(plan), surface(plan)), "at": d.at, "size": d.size, "rest": d.rest}),
 			"sockets": near.sockets, "triangles": near.triangles(), "far_triangles": far.triangles()}
 		if key == "":
@@ -1031,7 +1031,7 @@ static func _under_eaves(s, p, got, r, look, w: float, d: float, y: float, rim: 
 # ------------------------------------------------------------------------------------------------- roofs
 
 const OUT := 0.95                        # how far the eaves reach, usually (p.eaves)
-const STRAIGHT := Vector2(-1, -1)         # (as [curl]: a slope that doesn't, and isn't curved either)
+const STRAIGHT := Vector2(-1, 0)         # (as [curl]: a slope that doesn't, and isn't curved either)
 static func _curve(t: float) -> float:
 	return 0.55 * t + 0.45 * t * t       # a hanging curve: shallow at the eaves, steep at the ridge
 
@@ -1089,7 +1089,7 @@ static func _footing(s, a: Vector3, b: Vector3, c: Vector3, d: Vector3, lift: fl
 	for j in ts.size() - 1:
 		var us := [0.0, 0.26, 0.74, 1.0] if j == 0 and wide > 5.0 else [0.0, 1.0]
 		for i in us.size() - 1:
-			var pts := PackedVector3Array(); var bent := curl if us.size() > 2 else Vector2.ZERO
+			var pts := PackedVector3Array(); var bent := curl if us.size() > 2 or curl.x < 0.0 else Vector2.ZERO
 			for q in [[us[i], ts[j]], [us[i + 1], ts[j]], [us[i + 1], ts[j + 1]], [us[i], ts[j + 1]]]:
 				var on := _on_slope(a, b, c, d, lift, bent, q[0], q[1]); pts.append(on); pts.append(on - Vector3(0, 0.24, 0))
 			s.hull(pts)
@@ -1109,9 +1109,10 @@ static func _blanket(s, a: Vector3, b: Vector3, c: Vector3, d: Vector3, lift: fl
 			var u := float(i) / nu; var q := _on_slope(a, b, c, d, lift, curl, u, t)
 			var k: float = s.lumps.get_noise_3dv(q) * 0.5 + 0.5; var small: float = s.lumps.get_noise_3dv(q * 4.0 + Vector3(31, 7, 5))
 			var deep: float = s.snow * (0.02 + 0.46 * smoothstep(0.28, 0.78, k) + 0.07 * small + 0.16 * pow(1.0 - t, 3.0)) - 0.035
-			deep = lerpf(-0.05, deep, clampf(minf(u, 1.0 - u) * wide / 0.3, 0.0, 1.0))
+			deep = lerpf(-0.05, deep, 1.0 if s.joined else clampf(minf(u, 1.0 - u) * wide / 0.3, 0.0, 1.0))
 			if deep < 0.0:
 				deep = -0.10
+			if s.joined: out = Vector3(q.x, 0, q.z).normalized(); face = (out * 0.45 + Vector3.UP).normalized()
 			line.append(q + face * deep + (out * maxf(deep, 0.0) * 0.55 if j == 0 else Vector3.ZERO))
 			if not s.low:                                                 # which patch it's in: when that goes, this sinks out of sight
 				if i == 0: under.append(PackedVector2Array()); ids.append(PackedInt32Array())
@@ -1149,7 +1150,8 @@ static func _blanket(s, a: Vector3, b: Vector3, c: Vector3, d: Vector3, lift: fl
 static func _on_slope(a: Vector3, b: Vector3, c: Vector3, d: Vector3, lift: float, curl: Vector2, u: float, t: float) -> Vector3:
 	var low := a.lerp(b, u); var high := d.lerp(c, u)
 	var p := low.lerp(high, t); p.y = lerpf(low.y, high.y, _curve(t) if curl.x >= 0.0 else t)
-	if curl.x < 0.0: return p
+	if curl.x < 0.0:
+		p.y += (high.y - low.y) * curl.y * t * (1.0 - t); return p               # (straight; or round-shouldered, like a haystack)
 	var k := pow(maxf(0.0, 1.0 - u * 2.6), 2.2) * curl.x + pow(maxf(0.0, 1.0 - (1.0 - u) * 2.6), 2.2) * curl.y
 	k *= (1.0 - t) * (1.0 - t)
 	var out := (b - a).cross(Vector3.UP).normalized()
@@ -1549,8 +1551,8 @@ static func _fence(s, fence: Dictionary, gate: Dictionary, a: Vector3, b: Vector
 ## What sort of stuff each finish is; the numbers are building.gdshader's. A new finish: a name here, and a colour below.
 const KIND := {"post": 0, "trim": 0, "trim2": 0, "door": 1, "wood": 1, "floor": 1, "under": 1, "bark": 1, "wall": 2, "stone": 3, "roof": 4, "ridge": 4, "brick": 5, "gold": 6,
 	"snow": 7, "paper": 8, "lantern": 8, "ice": 9, "trim_stone": 10, "cap": 10, "bronze": 6, "leaf": 11, "leaf_dark": 11, "leaf2": 11, "flower": 11, "cloth": 12, "banner": 12, "paper_dark": 16,
-	"sign": 13, "dark": 13, "jar": 13, "honey": 13, "chilli": 13, "earth": 14, "packed": 15, "gravel": 15, "straw": 12, "rope": 12, "cloth_blue": 12, "cloth_green": 12, "bud": 12, "smoke": 9, "wool": 12, "honey_lit": 8, "red_lantern": 8,
-	"red_paint": 13, "blue_paint": 13, "pink_paint": 12, "green_glass": 13, "brown_glass": 13, "cream": 12, "fur": 12, "bamboo": 12,
+	"sign": 13, "dark": 13, "jar": 13, "honey": 13, "chilli": 13, "earth": 14, "packed": 15, "gravel": 15, "straw": 25, "rope": 25, "cloth_blue": 12, "cloth_green": 12, "bud": 12, "smoke": 9, "wool": 25, "quilt": 24, "knit": 21, "knit_blue": 21, "knit_green": 21, "knit_cream": 21, "knit_gold": 21, "knit_brown": 21, "honey_lit": 8, "red_lantern": 8,
+	"red_paint": 13, "blue_paint": 13, "pink_paint": 12, "green_glass": 13, "brown_glass": 13, "cream": 12, "fur": 25, "bamboo": 25, "hay": 26, "glass": 27,
 	"rubble": 19, "cliff": 22, "flag": 22, "quoin": 22, "hewn": 23, "glow": 8, "glow2": 8, "jade": 13, "water": 13}
 const ROOFS := {"thatch": 17, "slate": 18, "iron": 20}              # what's on the roof, if it isn't tiles
 
@@ -1575,6 +1577,8 @@ static func finishes(p: Dictionary) -> Dictionary:
 		"sign": Color("2f1d15"), "dark": Color("17120f"), "jar": Color("80553a"), "banner": Color("b8261e"), "packed": Color.WHITE, "gravel": Color("9a8a6c"), "straw": Color("d9b45c"), "rope": Color("a98a58"), "cloth_blue": Color("3a6d92"), "cloth_green": Color("5c8a52"), "bud": Color("7fa045"), "smoke": Color("bcd8cf"), "wool": Color("e8ddca"),
 		"honey_lit": Color("f2a01e"), "red_lantern": Color("ff4a30"), "red_paint": Color("b8322a"), "blue_paint": Color("2f6a9a"), "pink_paint": Color("e07a9a"),
 		"green_glass": Color("3f8a55"), "brown_glass": Color("7a4a22"), "cream": Color("f2e6cc"), "fur": Color("cfa57a"), "bamboo": Color("d0b070"), "bronze": Color("7d6a3e"),
+		"quilt": Color("4a6a86"), "knit": Color("a8382c"), "knit_blue": Color("4a6f90"), "knit_green": Color("5f7a48"), "knit_cream": Color("e6d6b8"), "knit_gold": Color("cf9a3c"), "knit_brown": Color("8a6246"),
+		"hay": Color("c79c48"), "glass": glass(), "shade": shade(),
 		"rubble": Color("9a958c"), "cliff": Color("c9c5bb"), "hewn": Color("beb8ab"), "flag": Color("a3a5a8"), "quoin": Color("b9b5ab"), "glow": Color("58ffd0"), "glow2": Color("9a8cff"), "jade": Color("4aa877"), "water": Color("2c4a52"),
 	}
 	out.merge(ROCKS.get(p.rocks, {}), true)
@@ -1584,6 +1588,21 @@ static func finishes(p: Dictionary) -> Dictionary:
 	if p.stone: out.masonry = out.hewn if p.cliff > 0.0 else out.quoin if p.dressed else out.rubble; out.brick = out.masonry
 	out.merge(p.finishes, true)
 	return out
+
+
+static var _glass: ShaderMaterial
+static var _shade: ShaderMaterial
+## Glass you can see through: s.pane(size, mid, "glass").
+static func glass() -> ShaderMaterial:
+	if _glass == null:
+		_glass = ShaderMaterial.new(); _glass.shader = load("res://shaders/building_glass.gdshader"); _glass.set_shader_parameter("weather", load("res://assets/textures/weather/weather.png")); _glass.set_shader_parameter("plain", Mats.handheld_materials_enabled()); _glass.set_meta("coded", true)
+	return _glass
+
+
+## The dark under things: s.shade(size, mid).
+static func shade() -> ShaderMaterial:
+	if _shade == null: _shade = ShaderMaterial.new(); _shade.shader = load("res://shaders/contact_shade.gdshader")
+	return _shade
 
 
 static func surface(p: Dictionary) -> Material:
@@ -1608,7 +1627,7 @@ static func _lights(root: Node3D, lamps: Array) -> void:
 ## (What colour the bits are.)
 static func _tinted(loose: Array, fin: Dictionary) -> Array:
 	for q in loose:
-		var c: Variant = fin.get(q.get("finish", "snow"), Color.WHITE); q["tint"] = c if c is Color else Color("8a7a66")
+		var c: Variant = fin.get(q.get("finish", "snow"), Color.WHITE); q["tint"] = c if c is Color else Color("cfe4ea") if q.get("finish") == "glass" else Color("8a7a66")
 	return loose
 
 
@@ -1616,7 +1635,7 @@ static func _body(root: Node3D, built: Dictionary, near: MeshInstance3D = null) 
 	if built.solids.is_empty() and built.ramps.is_empty():
 		return
 	var body: StaticBody3D = BODY.new(); body.name = "Body"
-	body.near = near; body.loose = built.get("loose", [])
+	body.near = near; body.loose = built.get("loose", []); body.springs = built.get("springs", [])
 	for q in built.solids + built.ramps:
 		var c := CollisionShape3D.new(); var b := BoxShape3D.new(); b.size = q[1]; c.shape = b; c.transform = q[0]
 		body.add_child(c)
@@ -1670,7 +1689,7 @@ static func own(key: String, order: Dictionary, draw: Callable, far_off := 60.0)
 			draw.call(s, r, look, p)
 			built["far" if far else "near"] = s.mesh(finishes(p), kinds(p), surface(p))
 			if not far:
-				built.merge({"solids": s.solids, "ramps": s.ramps, "hulls": s.hulls, "lamps": s.lamps, "triangles": s.triangles(), "sockets": s.sockets, "loose": _tinted(s.loose, finishes(p))})
+				built.merge({"solids": s.solids, "springs": s.springs, "ramps": s.ramps, "hulls": s.hulls, "lamps": s.lamps, "triangles": s.triangles(), "sockets": s.sockets, "loose": _tinted(s.loose, finishes(p)), "doors": s.doors.map(func(d): return {"mesh": d.leaf.mesh(finishes(p), kinds(p), surface(p)), "at": d.at, "size": d.size, "rest": d.rest})})
 		_kept[key] = built
 	var b: Dictionary = _kept[key]; var root := Node3D.new(); var gone := FINE.swap(far_off * 0.4, 14.0)
 	for far in [false, true]:
@@ -1680,7 +1699,9 @@ static func own(key: String, order: Dictionary, draw: Callable, far_off := 60.0)
 		root.add_child(m)
 	var shade := FINE.shade(root.get_node("Near"), b.far)
 	if shade: root.add_child(shade)
-	_body(root, b, root.get_node("Near")); _lights(root, b.lamps); root.set_meta("sockets", b.sockets); root.set_meta("triangles", b.triangles)
+	_body(root, b, root.get_node("Near"))
+	for d in b.doors: DOOR.hang(root, d.mesh, d.at, d.size, d.rest, gone)
+	_lights(root, b.lamps); root.set_meta("sockets", b.sockets); root.set_meta("triangles", b.triangles)
 	return root
 
 

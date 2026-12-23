@@ -20,12 +20,14 @@ var loose: Array = []                     # see shape.gd
 var state := PackedFloat32Array()         # each one's: 0 whole .. 1 gone
 var dents: Array[Vector4] = []
 var blows: Array[Vector4] = []            # where the panes were hit
+var springs := []                         # beds, hay: what throws you back up (shape.gd, springy)
 var panes := {}                           # a window's number -> what stops you going through it, till it's out
 var rung := 0
 var broken := 0                           # (tests)
 var slides := 0
 
 var _mat: ShaderMaterial
+var _glass: ShaderMaterial                   # (the see-through panes, if it's got any)
 var _moving: Array[Dictionary] = []       # on their way: {id, from, to, t, over, wait, then}
 var _mends := {}                          # id -> seconds to go
 var _filling := {}                        # patches with room for more: id -> it
@@ -59,6 +61,8 @@ func _own() -> void:
 		var m := near.mesh.surface_get_material(i) as ShaderMaterial
 		if m and m.shader.resource_path.ends_with("building.gdshader"):
 			_mat = m.duplicate(); _mat.shader = load("res://shaders/building_hurt.gdshader"); near.set_surface_override_material(i, _mat); STIR.materials.append(_mat)
+		elif m and m.shader.resource_path.ends_with("building_glass.gdshader"):
+			_glass = m.duplicate(); _glass.shader = load("res://shaders/building_glass_hurt.gdshader"); near.set_surface_override_material(i, _glass)
 	loose = loose.duplicate(true)                                        # (it was everybody's, the ones like this)
 	state.resize(512); dents.resize(12); blows.resize(12)
 	for i in 12: dents[i] = Vector4.ZERO; blows[i] = Vector4.ZERO
@@ -248,6 +252,26 @@ func trod(where: Vector3, deep := 0.8) -> void:
 			return
 
 
+## Somebody's come down on it at [fast] m/s: how fast do they go up again? 0: it's not that sort of floor.
+func bounced(where: Vector3, fast: float, heavy := 1.0) -> float:
+	for q in springs:
+		var here: Vector3 = (global_transform * (q[0] as Transform3D)).affine_inverse() * where; var half: Vector3 = q[1]
+		if absf(here.x) > half.x or absf(here.y) > half.y or absf(here.z) > half.z: continue
+		STIR.poke(where, Vector3.DOWN * clampf(fast * 0.075 * sqrt(heavy), 0.15, 1.1))
+		if fast < 2.2: return 0.0
+		var bits := Bits.of(self); var many := int(clampf(fast * 1.3, 3.0, 16.0))
+		if q[3] == "hay":
+			for k in many: bits.throw(where + Vector3(randf_range(-0.5, 0.5), 0.05, randf_range(-0.5, 0.5)), Vector3(randf_range(-1.6, 1.6), randf_range(1.0, 1.0 + fast * 0.25), randf_range(-1.6, 1.6)), Vector3(0.012, 0.006, randf_range(0.10, 0.26)), q[4] * Color(1, 1, 1) * randf_range(0.75, 1.15), "leaf")
+		elif q[3] == "feather" and fast > 7.0:
+			for k in many / 4: bits.throw(where + Vector3(randf_range(-0.4, 0.4), 0.1, randf_range(-0.4, 0.4)), Vector3(randf_range(-0.9, 0.9), randf_range(1.2, 2.6), randf_range(-0.9, 0.9)), Vector3(0.025, 0.005, 0.07), q[4], "leaf")
+		var sfx = get_tree().root.get_node_or_null("Sfx")
+		if sfx:
+			if q[3] == "hay": sfx.play("snow_step", where, -9.0, 1.5)
+			else: sfx.play("squish", where, -10.0, 0.62)
+		return fast * float(q[2])
+	return 0.0
+
+
 ## Somebody landing on it. [heavy]: 1 for a goat, 4 for a giant.
 func landed(where: Vector3, fast: float, heavy := 1.0) -> void:
 	if loose.is_empty():
@@ -347,7 +371,8 @@ func _process(dt: float) -> void:
 		_changed = false
 		var four := PackedVector4Array(); four.resize(128)
 		for k in 128: four[k] = Vector4(state[k * 4], state[k * 4 + 1], state[k * 4 + 2], state[k * 4 + 3])
-		_mat.set_shader_parameter("state", four); _mat.set_shader_parameter("dents", PackedVector4Array(dents)); _mat.set_shader_parameter("blows", PackedVector4Array(blows))
+		for m in [_mat, _glass]:
+			if m: m.set_shader_parameter("state", four); m.set_shader_parameter("dents", PackedVector4Array(dents)); m.set_shader_parameter("blows", PackedVector4Array(blows))
 	if _moving.is_empty() and _mends.is_empty() and _filling.is_empty() and not _changed and not _dented:
 		set_process(false)
 

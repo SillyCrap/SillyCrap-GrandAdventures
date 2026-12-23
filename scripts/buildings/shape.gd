@@ -35,6 +35,9 @@ var _was := {}
 var _nest := 0
 var _hung := Vector3.ZERO            # what's being drawn hangs from here: (height, how much it gives there, and more for each metre down)
 var _hangs := false
+var _gives := Vector2.ZERO            # what's being drawn is soft: (height where it starts to give, height where it gives all the way)
+var springs := []                    # what bounces whoever lands on it: [where, its half size, how much, what flies up, its colour]
+var joined := false                  # slopes of roof drawn now run on into each other: no bare tiles along the joins
 var drift := false                   # snow put down now is a drift lying on a deck
 var alive := false                   # what's being drawn grows: its leaves stir in the wind, and give when somebody pushes through
 var root := 0.0                      # (from this height up)
@@ -62,7 +65,10 @@ func another() -> void:
 func _rest(finish: String, points: PackedVector3Array) -> void:
 	var m: PackedVector2Array = _more[finish]; var d: PackedFloat32Array = _dice[finish]
 	var o := (0.5 if open else 0.0) + 32.0 * _id
-	if _hangs:
+	if _gives != Vector2.ZERO:
+		for p in points:
+			m.append(Vector2(o, 20.0 + clampf((p.y - _gives.x) / (_gives.y - _gives.x), 0.0, 1.0))); d.append(_d)
+	elif _hangs:
 		for p in points:
 			m.append(Vector2(o, 10.0 + clampf(_hung.y + _hung.z * (_hung.x - p.y), 0.0, 3.0 if _hung.z >= 0.0 else 0.6))); d.append(_d)
 	else:
@@ -200,6 +206,15 @@ func indoors(room: AABB) -> void:
 		_more[f] = m
 
 
+## The same for a round room, [radius] across from the middle.
+func indoors_round(radius: float) -> void:
+	for f in _v:
+		var v: PackedVector3Array = _v[f]; var m: PackedVector2Array = _more[f]
+		for i in range(_from.get(f, 0), v.size()):
+			if Vector2(v[i].x, v[i].z).length() < radius: m[i] = Vector2(floorf(m[i].x * 2.0 + 0.01) * 0.5 - (0.5 if fposmod(m[i].x, 1.0) > 0.3 else 0.0), m[i].y)
+		_more[f] = m
+
+
 func _outside(q: Vector3, rooms: Array[AABB]) -> Vector3:
 	for b in rooms:
 		if b.has_point(q):
@@ -217,8 +232,9 @@ func turned(outline: PackedVector2Array, foot: Vector3, finish: String, sides :=
 	var first := v.size(); var around := 0.0
 	for q in outline:
 		around = maxf(around, q.x * TAU)
+	var gone := outline[0].y
 	for i in outline.size() - 1:
-		var p := outline[i]; var q := outline[i + 1]
+		var p := outline[i]; var q := outline[i + 1]; var g0 := gone; gone += p.distance_to(q); var g1 := gone
 		var slope := Vector2(q.y - p.y, p.x - q.x).normalized()
 		for k in sides:
 			var a := TAU * k / sides; var b := TAU * (k + 1) / sides
@@ -229,7 +245,7 @@ func turned(outline: PackedVector2Array, foot: Vector3, finish: String, sides :=
 			v.append_array(PackedVector3Array([p0, q1, p1, p0, q0, q1]))
 			n.append_array(PackedVector3Array([na, nb, nb, na, na, nb]))
 			var u0 := around * k / sides; var u1 := around * (k + 1) / sides
-			uv.append_array(PackedVector2Array([Vector2(p.y, u0), Vector2(q.y, u1), Vector2(p.y, u1), Vector2(p.y, u0), Vector2(q.y, u0), Vector2(q.y, u1)]))
+			uv.append_array(PackedVector2Array([Vector2(g0, u0), Vector2(g1, u1), Vector2(g0, u1), Vector2(g0, u0), Vector2(g1, u0), Vector2(g1, u1)]))
 	_v[finish] = v; _n[finish] = n; _uv[finish] = uv
 	_rest(finish, v.slice(first))
 
@@ -316,6 +332,12 @@ func tube(points: PackedVector3Array, radius: Variant, finish: String, sides := 
 			var on := PackedVector2Array(); var its := PackedInt32Array(); var flat := Vector3(side.x, 0, side.z).normalized()
 			for q in ring: on.append(away(q, points[i] - Vector3(0, into, 0), flat)); its.append(ids[i])
 			lay.append(on); whose.append(its)
+	if ids.is_empty() and finish == "bark":                                # (the grain runs along it)
+		var gone := 0.0
+		for i in points.size():
+			gone += points[i].distance_to(points[maxi(i - 1, 0)]); var on := PackedVector2Array(); var r: float = radius[i] if radius is PackedFloat32Array or radius is Array else radius
+			for k in sides + 1: on.append(Vector2(gone, TAU * r * k / sides))
+			lay.append(on)
 	sheet(rows, finish, true, lay, whose)
 
 
@@ -358,6 +380,77 @@ static func _within(n: Node3D, top: Node) -> Transform3D:
 			x = here.transform * x
 		here = here.get_parent()
 	return x
+
+
+## Something soft: a cushion, a mattress, a pillow with a dent in it.
+func cushion_of(size: Vector2, mid: Vector3, deep: float, finish: String, turn := Basis.IDENTITY) -> void:
+	var rows := []; var n := 2 if low else 12
+	for j in n + 1:
+		var line := PackedVector3Array(); var z := sin((float(j) / n - 0.5) * PI)
+		for i in n + 1:
+			var x := sin((float(i) / n - 0.5) * PI); var up := pow(maxf(0.0, (1.0 - pow(absf(x), 4.0)) * (1.0 - pow(absf(z), 4.0))), 0.45); var k := 1.0 - 0.06 * x * x * z * z
+			line.append(mid + turn * Vector3(x * size.x * 0.5 * k, deep * up * (0.90 + 0.22 * lumps.get_noise_3d(x * 4.0 + mid.x * 9.0, mid.y, z * 4.0 + mid.z * 9.0)), -z * size.y * 0.5 * k))
+		rows.append(line)
+	sheet(rows, finish)
+
+
+## A blanket over a bed: [size] is the top of the mattress (x, z), its middle at [mid]; it comes [down] over the two long
+## sides and the foot (+z), in folds, not quite straight. Tucked in at the head.
+func blanket(size: Vector2, mid: Vector3, down: float, finish: String) -> void:
+	var nx := 6 if low else 26; var nz := 4 if low else 22; var rows := []; var lay := []; var wide := size.x * 0.5; var long := size.y
+	for j in nz + 1:
+		var line := PackedVector3Array(); var on := PackedVector2Array(); var v := float(j) / nz * (long + down)
+		for i in nx + 1:
+			var u := (float(i) / nx * 2.0 - 1.0) * (wide + down); var over := maxf(absf(u) - wide, 0.0); var foot := maxf(v - long, 0.0); var x := clampf(u, -wide, wide); var z := minf(v, long) - long * 0.5
+			var fall := minf(over + foot, down * 1.02) * (1.0 + 0.14 * lumps.get_noise_2d(u * 3.0 + v * 5.0, 7.0)); var fold := smoothstep(0.0, 0.16, maxf(over, foot))
+			var rump := 0.055 * lumps.get_noise_3d(u * 3.4, 3.0, v * 3.4) + 0.028 * lumps.get_noise_3d(u * 9.0, 9.0, v * 7.0)
+			x += signf(u) * fold * (0.035 + 0.030 * sin(v * 17.0 + u)) if over > 0.0 else 0.0; z += fold * (0.035 + 0.030 * sin(u * 17.0)) if foot > 0.0 else 0.0
+			line.append(mid + Vector3(x, (0.05 + rump) * (1.0 - fold) - fall + 0.02 * smoothstep(0.0, 0.1, v), z)); on.append(Vector2(u, v))
+		rows.append(line); lay.append(on)
+	rows.reverse(); lay.reverse(); sheet(rows, finish, false, lay)
+
+
+## Cloth dropped on something and left: [size], over [on], func(x, z) -> how high that is there (from [mid]).
+func dropped(size: Vector2, mid: Vector3, on: Callable, finish: String, turn := 0.0) -> void:
+	var n := 4 if low else 18; var rows := []; var lay := []
+	for j in n + 1:
+		var line := PackedVector3Array(); var uv := PackedVector2Array(); var z := -(float(j) / n - 0.5) * size.y
+		for i in n + 1:
+			var x := (float(i) / n - 0.5) * size.x; var p := Vector2(x + 0.10 * lumps.get_noise_2d(z * 5.0, 1.0), z + 0.10 * lumps.get_noise_2d(x * 5.0, 4.0)).rotated(turn); var rump := 0.5 + 0.5 * sin((x * 0.8 + z) * 11.0 + 3.0 * lumps.get_noise_2d(x * 3.0, z * 3.0))
+			var edge := smoothstep(0.0, 0.10, minf(size.x * 0.5 - absf(x), size.y * 0.5 - absf(z))); line.append(mid + Vector3(p.x, float(on.call(p.x, p.y)) + 0.012 + 0.055 * rump * edge, p.y)); uv.append(Vector2(x, z))
+		rows.append(line); lay.append(uv)
+	sheet(rows, finish, false, lay)
+
+
+## A curtain [wide] across and [tall], gathered on a rail along x at [top], its middle there. It stirs in a draught.
+func curtain(wide: float, tall: float, top: Vector3, finish: String) -> void:
+	var nx := 4 if low else 20; var rows := []; var lay := []; var was := _hangs
+	hang(top.y, 0.0, 0.42)
+	for side in ([1.0] if low else [1.0, -1.0]):
+		rows = []; lay = []
+		for j in (2 if low else 6):
+			var line := PackedVector3Array(); var uv := PackedVector2Array(); var t := 1.0 - float(j) / (1 if low else 5)
+			for i in nx + 1:
+				var u := float(i) / nx - 0.5; line.append(top + Vector3(u * wide * (0.86 + 0.14 * t + 0.10 * sin(t * PI)), -tall * t + 0.012 * sin(u * 9.0) * t, sin(u * TAU * 3.5 + t * 0.7) * lerpf(0.018, 0.040, t))); uv.append(Vector2(u * wide * 1.7, t * tall))
+			rows.append(line); lay.append(uv)
+		sheet(rows, finish, side < 0.0, lay)
+	_hangs = was
+
+
+## The soft dark under something standing on a floor (its size, x and z; it fades out a bit beyond).
+func shade(size: Vector2, mid: Vector3, more := 0.30) -> void:
+	if low: return
+	var x := size.x * 0.5 + more; var z := size.y * 0.5 + more; var line := []; var on := []
+	for k in 2: line.append(PackedVector3Array([mid + Vector3(-x, 0.008, z - k * z * 2.0), mid + Vector3(x, 0.008, z - k * z * 2.0)])); on.append(PackedVector2Array([Vector2(-1, 1 - k * 2), Vector2(1, 1 - k * 2)]))
+	sheet(line, "shade", false, on)
+
+
+## The same along an edge: dark at [from], gone by [to] (two lines with as many points, left to right as you face it from the dark side).
+func shade_along(from: PackedVector3Array, to: PackedVector3Array) -> void:
+	if low: return
+	var a := PackedVector2Array(); var b := PackedVector2Array()
+	for i in from.size(): a.append(Vector2.ZERO); b.append(Vector2(0, 1))
+	sheet([from, to], "shade", false, [a, b])
 
 
 ## Snow lying on something flat: a soft cushion [size] (x, z) and [deep], its middle at [mid]. Lumpy, thin at the edges.
@@ -421,17 +514,19 @@ func solid(size: Vector3, mid: Vector3, until := 0) -> void:
 ## frame. (UV says how far across and up it is, -1 to 1; + 4 if it's a round one.) Its number, or 0.
 func pane(size: Vector2, mid: Vector3, finish: String, round_ := false) -> int:
 	if low:
-		box(Vector3(size.x, size.y, 0.02), mid, finish)
+		box(Vector3(size.x, size.y, 0.02), mid, "paper" if finish == "glass" else finish)
 		return 0
 	loosen("glass"); var its := _id; another()
 	var o := Vector2(4, 4) if round_ else Vector2.ZERO; var x := Vector3(size.x * 0.5, 0, 0); var y := Vector3(0, size.y * 0.5, 0)
+	var out := open
 	for side in [1.0, -1.0]:
+		if finish == "glass": open = side > 0.0                              # (its front's the outside: it looks different from in there)
 		quad(mid - x * side - y, mid + x * side - y, mid + x * side + y, mid - x * side + y, finish)
 		var uv: PackedVector2Array = _uv[finish]; var v: PackedVector3Array = _v[finish]; var back := (_now * Transform3D(Basis.IDENTITY, mid)).affine_inverse()
 		for i in range(v.size() - 6, v.size()):
 			var q := back * v[i]; uv[i] = Vector2(signf(q.x), signf(q.y)) + o
 		_uv[finish] = uv
-	fixed()
+	open = out; fixed()
 	return its
 
 
@@ -482,6 +577,17 @@ func over(most := 1.5) -> float:
 ## How thick the roof is, and whether it's proper round tiles in rows.
 func thick() -> float: return 0.34 if roofing == "thatch" else 0.13
 func tiled() -> bool: return not roofing in ["thatch", "slate", "iron"]
+
+
+## What follows is soft (a mattress, hay, a heap of cushions): from [top] down to [foot] it sinks under whoever's on it, and
+## wobbles when they jump. Call firm() after. Then springy() says how it throws them back.
+func soft(foot: float, top: float) -> void: _gives = Vector2((_now * Vector3(0, foot, 0)).y, (_now * Vector3(0, top, 0)).y)
+func firm() -> void: _gives = Vector2.ZERO
+
+
+## Land here and you go up again: [how] of the speed you came down with (hay .55, a good mattress .85). [kind] of bits fly up ("" none).
+func springy(size: Vector3, mid: Vector3, how: float, kind := "", tint := Color.WHITE) -> void:
+	springs.append([_now * Transform3D(Basis.IDENTITY, mid), size * 0.5, how, kind, tint])
 
 
 func unhang() -> void:
@@ -616,17 +722,18 @@ func mesh(finishes: Dictionary, kinds: Dictionary, surface: Material) -> ArrayMe
 		together[mat].append(f)
 	for mat in together:
 		var v := PackedVector3Array(); var n := PackedVector3Array(); var uv := PackedVector2Array(); var uv2 := PackedVector2Array(); var c := PackedColorArray()
+		var coded: bool = mat == surface or (mat != null and mat.has_meta("coded"))          # (it wants to be told what each bit is)
 		for f: String in together[mat]:
 			v.append_array(_v[f]); n.append_array(_n[f]); uv.append_array(_uv[f])
-			if mat == surface:
-				var tint: Color = finishes.get(f, finishes.get("wood")); var kind := Vector2(kinds.get(f, 13), 0)
+			if coded:
+				var tint: Color = finishes[f] if finishes.get(f) is Color else Color.WHITE; var kind := Vector2(kinds.get(f, 13), 0)
 				var from: PackedVector2Array = _more[f]; var dice: PackedFloat32Array = _dice[f]
 				for i in from.size():
 					uv2.append(from[i] + kind); tint.a = dice[i]; c.append(tint)
 		var arrays := []
 		arrays.resize(Mesh.ARRAY_MAX)
 		arrays[Mesh.ARRAY_VERTEX] = v; arrays[Mesh.ARRAY_NORMAL] = n; arrays[Mesh.ARRAY_TEX_UV] = uv
-		if mat == surface:
+		if coded:
 			arrays[Mesh.ARRAY_COLOR] = c; arrays[Mesh.ARRAY_TEX_UV2] = uv2
 		var st := SurfaceTool.new()
 		st.create_from_arrays(arrays)

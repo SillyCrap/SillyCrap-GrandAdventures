@@ -1376,7 +1376,7 @@ static func _street_hay_rack(s, _size: Vector3, r, _look) -> void:
 	s.beam(Vector3(-0.8, 1.2, 0.30), Vector3(0.8, 1.2, 0.30), 0.06, 0.06, "wood"); s.beam(Vector3(-0.8, 0.62, -0.10), Vector3(0.8, 0.62, -0.10), 0.06, 0.06, "wood"); s.beam(Vector3(-0.8, 1.2, -0.3), Vector3(0.8, 1.2, -0.3), 0.06, 0.06, "wood")
 	for k in (3 if s.low else 8):
 		var x := (float(k) + 0.5) / (3 if s.low else 8) * 1.4 - 0.7; s.beam(Vector3(x, 0.62, -0.10), Vector3(x, 1.2, 0.30), 0.03, 0.03, "wood")
-	s.box(Vector3(1.3, 0.34, 0.24), Vector3(0, 0.98, -0.04), "straw", Basis(Vector3.RIGHT, 0.5)); _hay(s, Vector3(0, 1.12, 0.0), 1.3, r, 90)
+	s.box(Vector3(1.3, 0.34, 0.24), Vector3(0, 0.98, -0.04), "hay", Basis(Vector3.RIGHT, 0.5)); _hay(s, Vector3(0, 1.12, 0.0), 1.3, r, 90)
 	s.solid(Vector3(1.6, 1.2, 0.7), Vector3(0, 0.6, 0)); s.cushion(Vector2(1.2, 0.35), Vector3(0, 1.2, -0.05), s.snow * 0.22)
 
 
@@ -1746,10 +1746,10 @@ static func _backyard_scarecrow(s, _size: Vector3, r, _look) -> void:
 static func _backyard_hay_bales(s, _size: Vector3, r, _look) -> void:
 	for q in [[-0.46, 0.0, 0.1], [0.50, 0.0, -0.12], [0.02, 0.46, 0.25]]:
 		var was: Transform3D = s.at; s.at = was * Transform3D(Basis(Vector3.UP, q[2]), Vector3(q[0], q[1], 0))
-		s.stand(Vector3(0.92, 0.46, 0.52), Vector3.ZERO, "straw")
+		s.stand(Vector3(0.92, 0.46, 0.52), Vector3.ZERO, "hay")
 		for x in [-0.22, 0.22]: s.box(Vector3(0.025, 0.475, 0.535), Vector3(x, 0.23, 0), "red_paint")
 		_hay(s, Vector3(0, 0.44, 0.0), 0.85, r, 26); _hay(s, Vector3(0, 0.12, 0.24), 0.85, r, 20)
-		s.cushion(Vector2(0.86, 0.48), Vector3(0, 0.46, 0), s.snow * (0.3 if q[1] > 0.1 else 0.12)); s.at = was
+		s.springy(Vector3(0.98, 0.5, 0.6), Vector3(0, 0.5, 0), 0.55, "hay", Color("c79c48")); s.cushion(Vector2(0.86, 0.48), Vector3(0, 0.46, 0), s.snow * (0.3 if q[1] > 0.1 else 0.12)); s.at = was
 	s.solid(Vector3(1.9, 0.7, 0.6), Vector3(0, 0.35, 0))
 
 
@@ -2016,32 +2016,50 @@ static func _hanging_lantern_stack(s, _size: Vector3, r, look) -> void:
 # ------------------------------------------------------------------ indoors: about [size.x] by [size.z] of floor, back to the wall behind (-Z)
 
 static func _room_low_table(s, _size: Vector3, r, look) -> void:
-	s.box(Vector3(1.05, 0.07, 0.75), Vector3(0, 0.40, 0), "door"); s.solid(Vector3(1.05, 0.44, 0.75), Vector3(0, 0.22, 0))
+	s.shade(Vector2(1.05, 0.75), Vector3.ZERO, 0.22); s.box(Vector3(1.05, 0.07, 0.75), Vector3(0, 0.40, 0), "door"); s.solid(Vector3(1.05, 0.44, 0.75), Vector3(0, 0.22, 0))
 	for x in [-0.44, 0.44]:
 		for z in [-0.29, 0.29]: s.stand(Vector3(0.09, 0.37, 0.09), Vector3(x, 0, z), "wood")
 	if s.low: return
 	var n := 0
 	for q in [[-0.80, 0.0], [0.80, 0.0], [0.0, 0.66]]:
-		s.turned(PackedVector2Array([Vector2(0.27, 0), Vector2(0.33, 0.05), Vector2(0.30, 0.11), Vector2(0.08, 0.13), Vector2(0, 0.11)]), Vector3(q[0], 0, q[1]), ["cloth", "straw", "cloth_blue"][n], 12)
+		s.shade(Vector2(0.45, 0.45), Vector3(q[0], 0.001, q[1]), 0.20); s.cushion_of(Vector2(0.62, 0.62), Vector3(q[0], 0.0, q[1]), 0.17, ["knit", "straw", "knit_blue"][n], Basis(Vector3.UP, n * 0.9))
 		s.socket("seat_%d" % n, Vector3(q[0], 0.1, q[1])); n += 1
 	for k in 3: GOODS.put(s, look.get("trade", "general"), Vector3((k - 1) * 0.32, 0.44, r.randf_range(-0.15, 0.15)), r)
 
 
-## Straw, a blanket, and a dent in the middle.
-static func _room_nest(s, _size: Vector3, r, _look) -> void:
-	s.turned(PackedVector2Array([Vector2(0.86, 0), Vector2(0.92, 0.12), Vector2(0.80, 0.26), Vector2(0.60, 0.20), Vector2(0, 0.12)]), Vector3.ZERO, "straw", 16)
-	for k in (0 if s.low else 70):
-		var a: float = r.randf() * TAU; var b: float = r.randf_range(0.6, 0.9); var at := Vector3(cos(a) * b, 0.18, sin(a) * b); s.leaf(at, at + Vector3(r.randf_range(-0.2, 0.2), r.randf_range(0.0, 0.14), r.randf_range(-0.2, 0.2)), 0.018, "straw")
-	s.box(Vector3(0.9, 0.05, 0.7), Vector3(0.12, 0.22, 0.12), ["cloth", "cloth_blue", "pink_paint"][r.randi() % 3], Basis(Vector3.UP, 0.4)); s.socket("bed", Vector3(0, 0.3, 0))
+## Hay, a blanket, and a dent in the middle.
+static func _nest_high(s, x: float, z: float) -> float:
+	var a := atan2(x, z); var q := Vector2(x, z).length() / (1.0 + 0.08 * sin(a * 3.0 + 1.0) + 0.05 * sin(a * 7.0)); var lump: float = s.lumps.get_noise_3d(x * 6.0, 2.0, z * 6.0)
+	return maxf(0.0, (0.11 + 0.24 * smoothstep(0.34, 0.70, q)) * (1.0 - smoothstep(0.74, 1.06, q)) + lump * 0.07 * smoothstep(1.05, 0.8, q))
+
+
+static func _room_nest(s, _size: Vector3, r, look) -> void:
+	s.soft(0.0, 0.34); s.springy(Vector3(2.0, 0.9, 2.0), Vector3(0, 0.25, 0), 0.62, "hay", Color("c79c48")); s.solid(Vector3(1.15, 0.12, 1.15), Vector3(0, 0.06, 0))
+	var rows := []; var lay := []; var n := 10 if s.low else 34; var m := 4 if s.low else 13
+	for j in m + 1:
+		var line := PackedVector3Array(); var on := PackedVector2Array(); var out := 1.10 * (1.0 - float(j) / m)
+		for i in n + 1: var a := TAU * i / n; var p := Vector3(sin(a) * out, 0, cos(a) * out); p.y = _nest_high(s, p.x, p.z) - (0.02 if j == 0 else 0.0); line.append(p); on.append(Vector2(p.x, p.z))
+		rows.append(line); lay.append(on)
+	s.sheet(rows, "hay", false, lay)
+	if s.low:
+		s.firm(); return
+	for k in 480:                                                          # and it won't stay in it
+		var a: float = r.randf() * TAU; var out: float = 1.02 * pow(r.randf(), 0.45) if k % 6 else r.randf_range(0.95, 1.45); var p := Vector3(sin(a) * out, 0, cos(a) * out); p.y = _nest_high(s, p.x, p.z) + 0.008; var way: float = a + PI * 0.5 + r.randf_range(-0.9, 0.9); var long: float = r.randf_range(0.10, 0.30)
+		var go := Vector3(sin(way), 0, cos(way)) * long; var tip := p + go; tip.y = _nest_high(s, tip.x, tip.z) + 0.010 + (r.randf_range(0.0, 0.11) if out < 1.0 else 0.0); s.leaf(p - go * 0.4 + Vector3(0, 0.0, 0), tip, r.randf_range(0.008, 0.016), "straw")
+	s.firm(); s.shade(Vector2(1.7, 1.7), Vector3.ZERO, 0.45); s.soft(0.0, 0.34)
+	if not look.get("bare", false):
+		var over: String = ["knit", "knit_blue", "quilt"][r.randi() % 3]; s.dropped(Vector2(1.15, 0.95), Vector3(0.14, 0.03, 0.12), func(x: float, z: float) -> float: return _nest_high(s, x + 0.14, z + 0.12), over, 0.4)
+	s.firm(); s.socket("bed", Vector3(0, 0.3, 0))
 
 
 static func _room_stove(s, _size: Vector3, _r, look) -> void:
-	s.stand(Vector3(1.2, 0.66, 0.7), Vector3.ZERO, "brick"); s.stand(Vector3(1.28, 0.07, 0.78), Vector3(0, 0.66, 0), "trim_stone"); s.box(Vector3(0.36, 0.28, 0.03), Vector3(0, 0.28, 0.35), "red_lantern"); s.solid(Vector3(1.28, 0.8, 0.78), Vector3(0, 0.4, 0))
+	s.shade(Vector2(1.28, 0.78), Vector3.ZERO); s.stand(Vector3(1.2, 0.66, 0.7), Vector3.ZERO, "brick"); s.stand(Vector3(1.28, 0.07, 0.78), Vector3(0, 0.66, 0), "trim_stone"); s.box(Vector3(0.36, 0.28, 0.03), Vector3(0, 0.28, 0.35), "red_lantern"); s.solid(Vector3(1.28, 0.8, 0.78), Vector3(0, 0.4, 0))
 	for x in [-0.36, 0.06]: s.turned(PackedVector2Array([Vector2(0.10, 0), Vector2(0.19, 0.10), Vector2(0.21, 0.20), Vector2(0.17, 0.20), Vector2(0.15, 0.14), Vector2(0, 0.14)]), Vector3(x, 0.72, 0), "dark", 12)
 	s.stand(Vector3(0.30, look.get("ceiling", 2.8) - 0.74, 0.30), Vector3(0.44, 0.7, -0.10), "brick"); s.socket("cook", Vector3(0, 0, 0.9))
 
 
 static func _room_casks(s, _size: Vector3, _r, _look) -> void:
+	s.shade(Vector2(1.5, 0.8), Vector3.ZERO)
 	for q in [[-0.42, 0.0], [0.42, 0.0], [0.0, 0.72]]:                    # on their sides, with a tap at nose height
 		var was: Transform3D = s.at; s.at = was * Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(q[0], q[1] + 0.42, -0.4))
 		s.turned(PackedVector2Array([Vector2(0, 0), Vector2(0.32, 0), Vector2(0.39, 0.4), Vector2(0.32, 0.8), Vector2(0, 0.8)]), Vector3.ZERO, "door", 14)
@@ -2051,6 +2069,7 @@ static func _room_casks(s, _size: Vector3, _r, _look) -> void:
 
 
 static func _room_trunks(s, _size: Vector3, r, look) -> void:
+	s.shade(Vector2(1.7, 0.6), Vector3.ZERO)
 	for q in [[-0.36, 0.0, 0.95, 0.5], [0.52, 0.0, 0.62, 0.42], [-0.30, 0.5, 0.7, 0.36]]:
 		var c: String = ["red_paint", "blue_paint", "door"][r.randi() % 3]; s.stand(Vector3(q[2], q[3], 0.52), Vector3(q[0], q[1], 0), c)
 		for x in [-0.36, 0.36]: s.box(Vector3(0.05, q[3] + 0.02, 0.54), Vector3(q[0] + x * q[2], q[1] + q[3] * 0.5, 0), "bronze")

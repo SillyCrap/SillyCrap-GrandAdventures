@@ -5,7 +5,8 @@
 //   COLOR.rgb  its paint          COLOR.a  this piece's own dice (0..1)
 //   UV         metres along and across the piece (along the grain; up the slope for tiles)
 //   UV2.x      what it is (see KIND in building_maker.gd) + 0.5 if it's out in the weather + 32 x its number, if it can come loose
-//   UV2.y      how high up its storey it is: 0 the floor, 1 the eaves. Or, for what hangs: 10 + how much it gives
+//   UV2.y      how high up its storey it is: 0 the floor, 1 the eaves. Or, for what hangs: 10 + how much it gives; for what's
+//              soft: 20 + how far it sinks (0 where it's held .. 1 on top)
 //   (loose snow: UV is where it hides once it's gone, in under the tiles: x metres down, then 4 x which way round, in
 //   24ths, + 2 + how far that way. See away() in shape.gd)
 uniform sampler2D weather : filter_linear_mipmap_anisotropic, repeat_enable;   // clouds, grit, cracks, grain
@@ -26,6 +27,9 @@ uniform bool stirred = false;                               // anybody barging a
 uniform vec3 stirs[8];                                      // where (in the world)
 uniform vec3 shoves[8];                                     // and which way it's swinging, metres
 uniform vec4 bodies[8];                                     // who's pushing through: where, and how wide they are
+#ifdef GLASS                                                 // (you can see through it: building_glass.gdshader)
+global uniform float window_dusk;                           // 0 day .. 1 lamps lit
+#endif
 global uniform vec3 wind;                                   // m/s (scripts/wind.gd)
 uniform bool plain = false;                                 // phones, and far away: no relief
 
@@ -67,16 +71,28 @@ void vertex() {
 			}
 			float across = mod(UV.y, 4.0) - 2.0;
 			sunk = max(press, 0.0); VERTEX += vec3(sin(round_) * across, -UV.x, cos(round_) * across) * press;
-		} else if (harm > 0.9 && !((kind == 8.0 || kind == 16.0) && high < 5.0)) {
+		} else if (harm > 0.9 && !((kind == 8.0 || kind == 16.0 || kind == 27.0) && high < 5.0)) {
 			VERTEX = vec3(0.0);                                                    // gone (but not a pane: some of that's stuck in the frame)
 		}
 	}
 #endif
-	if (high > 5.0 && harm < 0.9) {                                                // it hangs: the wind has it, and so does anybody going by
+	if (high > 15.0) {                                                              // it's soft: it sinks under whoever's on it, swells up round them, and wobbles
+		float give = high - 20.0; high = 0.35;
+		if (stirred && give > 0.001) {
+			vec3 there = (MODEL_MATRIX * vec4(own, 1.0)).xyz; float down = 0.0; vec2 slope = vec2(0.0);
+			for (int i = 0; i < 8; i++) {
+				float wide = bodies[i].w * 1.15 + 0.06; float feet = bodies[i].y - bodies[i].w * 1.389; float far = length(there.xz - bodies[i].xz) / wide; float on = 1.0 - smoothstep(0.05, 0.22, feet - there.y);
+				if (bodies[i].w > 0.01) { slope -= on * 0.338 * exp(-far * far * 1.3) * (there.xz - bodies[i].xz) / (wide * wide); down += on * step(there.y, bodies[i].y) * (0.13 * exp(-far * far * 1.3) - 0.030 * exp(-(far - 1.9) * (far - 1.9) * 3.0)); }
+				vec2 gap = there.xz - stirs[i].xz; float near = exp(-dot(gap, gap) * 1.1) * (1.0 - smoothstep(0.9, 1.8, abs(there.y - stirs[i].y))); down -= shoves[i].y * near * 0.42; slope += shoves[i].y * near * 0.92 * gap;
+			}
+			VERTEX.y -= clamp(down, -0.16, 0.26) * give; NORMAL = normalize(NORMAL + transpose(mat3(MODEL_MATRIX)) * vec3(slope.x, 0.0, slope.y) * give * 1.6 * max(NORMAL.y, 0.0));
+		}
+	} else if (high > 5.0 && harm < 0.9) {                                                // it hangs: the wind has it, and so does anybody going by
 		float give = high - 10.0; high = 0.5;
 		mat3 turn = transpose(mat3(MODEL_MATRIX)); vec3 there = (MODEL_MATRIX * vec4(own, 1.0)).xyz;
-		float blow = length(wind); float when = there.x * 0.37 + there.z * 0.53;
-		vec3 off = wind * 0.022 * (0.55 + 0.45 * sin(TIME * 0.31 + when)) + normalize(wind + vec3(0.001)) * sin(TIME * (1.0 + 0.06 * blow) + when + there.y * 0.4) * (0.035 + 0.016 * blow);
+		vec3 air = wind * mix(0.30, 1.0, open);                                    // (indoors it's only a draught)
+		float blow = length(air); float when = there.x * 0.37 + there.z * 0.53;
+		vec3 off = air * 0.022 * (0.55 + 0.45 * sin(TIME * 0.31 + when)) + normalize(air + vec3(0.001)) * sin(TIME * (1.0 + 0.06 * blow) + when + there.y * 0.4) * (0.035 + 0.016 * blow);
 		if (kind == 12.0) { off += vec3(0.35, 0.0, 0.94) * sin(TIME * (3.2 + 0.25 * blow) + own.x * 2.3 + own.z * 2.3 + own.y * 3.0 + when) * (0.018 + 0.008 * blow); }
 		if (stirred) {
 			for (int i = 0; i < 8; i++) {
@@ -141,6 +157,21 @@ void fragment() {
 	float low = (1.0 - smoothstep(0.0, 0.24, high + (broad.r - 0.5) * 0.22)) * wall;  // splashed from the ground
 	float drips = 0.0; float gem = 0.0;
 
+#ifdef GLASS                                                                   // old window glass: not flat, not clean, and frost grows in from the edges of every pane
+	float see;
+	{
+		bool round_ = UV.x > 2.0; vec2 uv = round_ ? UV - 4.0 : UV; vec2 each = abs(abs(uv) * 2.0 - 1.0); float rim = round_ ? length(uv) : max(each.x, each.y) * 0.62 + 0.38 * min(length(each), 1.3) - 0.10 * uv.y;
+		float ice = texture(weather, p * 0.83 + dice).r; vec2 bent = p + (ice - 0.5) * 0.22; float fern = 1.0 - abs(texture(weather, bent * 3.1 + dice * 3.0).r - 0.5) * 5.0; fern = max(fern, 1.0 - abs(texture(weather, bent.yx * 7.3 + 0.3).r - 0.5) * 6.0) * 0.6 + 0.4 * clamp(fern, 0.0, 1.0); fern = clamp(fern, 0.0, 1.0);
+		float frost = smoothstep(0.70, 1.16, rim + (ice - 0.5) * 0.70 + (fern - 0.5) * 0.34); frost *= 0.55 + 0.45 * fern;
+		float across = pow(1.0 - clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0), 3.0); vec2 slide = p + VIEW.xy * 0.55; float sheen = smoothstep(0.54, 0.62, texture(weather, vec2(dot(slide, vec2(0.33, 0.16)) + dice, 0.31)).r) * (0.6 + 0.4 * fine.r); float smear = smoothstep(0.45, 0.80, fine.r);
+		col = mix(vec3(0.30, 0.38, 0.40), vec3(0.74, 0.83, 0.93), max(frost, sheen * 0.7)); see = clamp(0.08 + 0.10 * smear + 0.55 * across + 0.20 * sheen, 0.0, 1.0); rough = mix(0.05, 0.62, frost); relief = broad.r * 0.05 + ice * 0.012;
+		if (open > 0.5) {                                                          // from outside: whoever's in has the fire going
+			float warm = mix(0.52, 0.66, window_dusk) * (0.80 + 0.30 * broad.r - 0.22 * uv.y); light = mix(vec3(1.0, 0.47, 0.13), vec3(1.0, 0.60, 0.24), clamp(warm, 0.0, 1.0)) * warm; see = max(see, mix(0.52, 0.46, window_dusk)); see = mix(see, 0.88, frost); light += vec3(0.20, 0.24, 0.30) * frost * (1.0 - window_dusk);
+		} else {                                                                   // from in here: the daylight in the frost
+			light = vec3(0.50, 0.62, 0.80) * (frost * 0.62 + sheen * 0.10) * (1.0 - 0.92 * window_dusk); see = mix(see, 0.84, frost);
+		}
+	}
+#else
 	if (kind < 1.5) {                                                              // 0 lacquer, 1 bare timber
 		vec2 uv = UV + dice * vec2(23.0, 7.0);
 		float grain = texture(weather, uv * vec2(0.33, 0.62)).a;
@@ -243,11 +274,34 @@ void fragment() {
 		relief = cloud * 0.010 + crack * 0.004 + grit * 0.0012;
 	} else if (kind < 11.5) {                                                      // 11 leaves
 		col = paint * mix(0.62, 1.35, dice) * (0.8 + 0.4 * fine.r); rough = 0.7; light = col * 0.10;
-	} else if (kind < 12.5) {                                                      // 12 cloth
-		float weave = 0.94 + 0.12 * texture(weather, UV * 2.6).a;
-		col = paint * weave * (0.80 + 0.32 * broad.r); col = mix(col, vec3(dot(col, vec3(0.33))), 0.18 * age); rough = 0.96;
+	} else if (kind < 12.5) {                                                      // 12 woven cloth: over, under, over; and it creases
+		float near = 1.0 - smoothstep(0.0018, 0.0050, px); vec2 t = UV * 105.0; vec2 f = fract(t) - 0.5; float over = mod(floor(t.x) + floor(t.y), 2.0);
+		float thread = 1.0 - 3.2 * (over > 0.5 ? f.y * f.y : f.x * f.x); float slub = h1(over > 0.5 ? floor(t.y) : floor(t.x) + 61.0); float crease = texture(weather, UV * 0.47 + dice * 5.0).r; float worn = smoothstep(0.50, 0.80, broad.g * 0.6 + fine.r * 0.45);
+		col = paint * mix(1.0, (0.60 + 0.52 * thread) * (0.86 + 0.28 * slub), near) * (0.68 + 0.34 * smoothstep(0.25, 0.70, crease) + 0.18 * broad.r) * (0.93 + 0.14 * texture(weather, UV * vec2(0.35, 5.0) + dice).a);
+		col = mix(col, vec3(dot(col, vec3(0.33))) * 1.35 + 0.012, (0.10 + 0.32 * worn) * age); relief = crease * 0.020 + fine.r * 0.007 + thread * 0.0010 * near; rough = 0.97;
 	} else if (kind < 13.5) {                                                      // 13 glaze, iron, dark places
 		col = paint * (0.82 + 0.32 * fine.r); rough = 0.36 + 0.3 * broad.r;
+	} else if (kind > 25.5) {                                                      // 26 hay: stalk over stalk, every which way
+		float near = 1.0 - smoothstep(0.004, 0.012, px); float top = 0.0; vec3 c = paint * 0.4;
+		for (int i = 0; i < 5; i++) {
+			float turn = float(i) * 1.37 + dice * 6.0 + (broad.r - 0.5) * 2.2; vec2 q = vec2(cos(turn) * UV.x + sin(turn) * UV.y, cos(turn) * UV.y - sin(turn) * UV.x); q.y += 0.05 * sin(q.x * 4.0 + float(i) * 2.0);
+			float lane = floor(q.y * 74.0); float one = h1(lane + float(i) * 37.0); float bit = floor(q.x * (1.7 + 2.0 * one) + one * 9.0); float id = h1(bit * 3.1 + lane + float(i) * 11.0); float f = abs(fract(q.y * 74.0) - 0.5) * 2.0;
+			float up = step(0.42, id) * (0.30 + 0.70 * fract(id * 9.7)) * (1.0 - 0.55 * f * f); if (up > top) { top = up; c = mix(paint * 0.62, mix(paint * 1.25, vec3(0.62, 0.50, 0.27), 0.45), fract(id * 23.0)); c = mix(c, vec3(0.20, 0.17, 0.05), step(0.90, fract(id * 41.0)) * 0.6); }
+		}
+		vec3 far_ = paint * (0.55 + 0.55 * texture(weather, UV * vec2(1.1, 4.0)).a); col = mix(far_, c * (0.16 + 0.95 * top), max(near, 0.35)) * (0.78 + 0.36 * broad.r); relief = top * 0.012 * near + fine.r * 0.02; rough = 0.95;
+	} else if (kind > 24.5) {                                                      // 25 strands: rope, straw, fur, cane
+		float strand = texture(weather, UV * vec2(0.55, 5.5) + dice * 3.0).a; col = paint * (0.62 + 0.60 * strand) * (0.84 + 0.30 * broad.r) * (0.74 + 0.52 * dice); col = mix(col, vec3(dot(col, vec3(0.33))), 0.18 * age); relief = strand * 0.004; rough = 0.96;
+	} else if (kind > 23.5) {                                                      // 24 patchwork: whatever was left over, padded, and stitched by hand (or hoof)
+		vec2 t = UV / 0.23 + (vec2(broad.r, fine.r) - 0.5) * 0.10; vec2 cell = floor(t); vec2 f = fract(t); float id = h2(cell + floor(dice * 40.0)); float which = fract(id * 13.7); float pick = fract(id * 5.3);
+		vec3 scrap = pick < 0.30 ? paint : pick < 0.46 ? vec3(0.42, 0.085, 0.065) : pick < 0.60 ? vec3(0.60, 0.47, 0.30) : pick < 0.74 ? vec3(0.055, 0.14, 0.25) : pick < 0.86 ? vec3(0.10, 0.19, 0.085) : vec3(0.58, 0.33, 0.07);
+		vec3 with = pick < 0.46 || pick > 0.60 ? vec3(0.62, 0.52, 0.38) : vec3(0.36, 0.09, 0.07); vec2 g = f * 5.0; float mark = which < 0.28 ? 0.0 : which < 0.48 ? step(0.5, fract(g.x)) : which < 0.68 ? 0.5 * (step(0.5, fract(g.x)) + step(0.5, fract(g.y))) : which < 0.86 ? 1.0 - smoothstep(0.20, 0.30, length(fract(g) - 0.5)) : step(0.6, fract((g.x + g.y) * 0.7));
+		float soft_ = 1.0 - smoothstep(0.012, 0.040, px); mark = mix(0.35 * step(0.28, which), mark, soft_); vec2 e = min(f, 1.0 - f); float edge = min(e.x, e.y); float along = e.x < e.y ? f.y : f.x; float seam = smoothstep(0.0, 0.035, edge);
+		col = mix(scrap, with, mark * 0.72) * (0.74 + 0.36 * fine.r) * (0.90 + 0.16 * texture(weather, UV * 2.6).a); col *= 0.45 + 0.55 * seam; col = mix(col, vec3(0.62, 0.55, 0.42), (1.0 - smoothstep(0.010, 0.022, abs(edge - 0.075))) * step(0.42, fract(along * 7.0)) * 0.75 * soft_);
+		col = mix(col, vec3(dot(col, vec3(0.33))) * 1.15, 0.20 * age); relief = 0.022 * sqrt(clamp(edge * 2.2, 0.0, 1.0)) + fine.r * 0.008; rough = 0.97;
+	} else if (kind > 20.5 && kind < 21.5) {                                       // 21 thick wool, knitted: rows of stitches like little ears of wheat
+		vec2 t = UV / vec2(0.034, 0.027); float side = abs(fract(t.x) - 0.5) * 2.0; t.y += side * 0.95; float v = fract(t.y); float near = 1.0 - smoothstep(0.0050, 0.0150, px);
+		float loop_ = sqrt(max(0.0, 1.0 - pow(abs(side - 0.5) * 2.0, 2.0))) * (0.55 + 0.45 * sin(v * 3.1416)); float fuzz = texture(weather, UV * 3.1).a;
+		col = paint * mix(0.86, 0.42 + 0.72 * loop_, near) * (0.88 + 0.22 * fuzz) * (0.78 + 0.34 * broad.r); col = mix(col, vec3(dot(col, vec3(0.33))) * 1.2, 0.14 * age); relief = loop_ * 0.0065 * near + fine.r * 0.008; rough = 1.0;
 	} else if (kind > 21.5) {                                                      // 22 a block of rock (UV: how far from its edges, how open to the sky), 23 rock cut flat
 		float flat_ = kind < 22.5 ? clamp(UV.x, 0.0, 1.0) : 1.0; float sky = kind < 22.5 ? clamp(UV.y, 0.0, 1.0) : 1.0; float edge = (1.0 - flat_) * (kind < 22.5 ? 1.0 : 0.0);
 		vec4 slow = texture(weather, p * 0.043 + dice * 7.0); float crack = texture(weather, p * 0.115 + dice * 3.0).b; float pit = texture(weather, p * 0.83).r;
@@ -296,9 +350,10 @@ void fragment() {
 	} else {                                                                       // 14 earth, banked against the wall
 		col = paint * (0.55 + 0.75 * fine.r) * (0.8 + 0.4 * grit); relief = fine.r * 0.03 + grit * 0.008; rough = 0.98;
 	}
+#endif
 
 #ifdef HURT
-	if (harm > 0.05 && (kind == 8.0 || kind == 16.0)) {                            // a pane that's been hit
+	if (harm > 0.05 && (kind == 8.0 || kind == 16.0 || kind == 27.0)) {                            // a pane that's been hit
 		vec2 uv = UV.x > 2.0 ? UV - 4.0 : UV; float rim = UV.x > 2.0 ? length(uv) : max(abs(uv.x), abs(uv.y));
 		float line = 0.0; float edge = 9.0; bool gone = false; bool kept = harm > 0.9;
 		for (int i = 0; i < 12; i++) {
@@ -329,6 +384,9 @@ void fragment() {
 		if (harm > 0.9 ? !kept : gone) { discard; }
 		bool lit = kind == 8.0 && harm < 0.9; rough = 0.22;                         // (white on a dark one, dark on a lit one)
 		col = mix(col, lit ? vec3(0.24, 0.13, 0.05) : vec3(0.92, 0.96, 1.0), line * 0.85); light = mix(light, lit ? vec3(0.04, 0.02, 0.0) : vec3(0.46, 0.50, 0.54), line * 0.8);
+#ifdef GLASS
+		see = max(see, line * 0.9); if (harm > 0.9) { see = max(see, 0.35); }
+#endif
 		if (harm > 0.9) { light *= 0.10; col = mix(col, vec3(0.60, 0.72, 0.78), 0.65); }          // (there's no light behind it any more)
 	}
 #endif
@@ -337,8 +395,9 @@ void fragment() {
 		float cloud = texture(weather, p * 0.37 + 0.2).r * 0.6 + fine.r * 0.4; vec3 stone = mix(vec3(0.020, 0.135, 0.070), vec3(0.23, 0.50, 0.33), smoothstep(0.30, 0.75, cloud));
 		col = mix(col, stone * (0.9 + 0.2 * grit), gem); rough = mix(rough, 0.24 + 0.2 * fine.r, gem); light += stone * 0.16 * gem;
 	}
+#ifndef GLASS
 	bool lit_ = kind == 8.0 || kind == 16.0 || kind == 7.0 || kind == 11.0;
-	if (mossy > 0.02 && !lit_ && kind != 6.0 && kind != 12.0 && kind != 15.0) {                     // green with damp: in the joints, along the foot, and all over a roof
+	if (mossy > 0.02 && !lit_ && kind != 6.0 && kind != 12.0 && kind != 15.0 && kind != 21.0 && kind < 23.5) {                     // green with damp: in the joints, along the foot, and all over a roof
 		float up = normalize(MODEL_NORMAL_MATRIX * n).y; bool roof_ = kind == 4.0 || kind > 16.5;
 		float grown = smoothstep(0.50, 0.68, broad.r * 0.55 + fine.r * 0.28 + low * 0.30 + max(up, 0.0) * 0.14 + (roof_ ? 0.10 : 0.0) - (kind < 2.5 ? 0.10 : 0.0) + (mossy - 0.8) * 0.25) * open * mossy;
 		col = mix(col, mix(vec3(0.055, 0.085, 0.022), vec3(0.135, 0.175, 0.045), fine.r) * (0.7 + 0.6 * grit), grown * 0.82); relief += grown * (0.012 + 0.012 * grit); rough = mix(rough, 0.97, grown); metal *= 1.0 - grown;
@@ -365,11 +424,17 @@ void fragment() {
 		vec3 white = mix(vec3(0.66, 0.76, 0.90), vec3(0.90, 0.93, 0.97), 0.35 + 0.65 * fine.r); if (ash > 0.5) { white = mix(vec3(0.075, 0.070, 0.066), vec3(0.20, 0.188, 0.178), fine.r); dust *= 0.86; }
 		col = mix(col, white, dust); rough = mix(rough, 0.92, dust); metal *= 1.0 - dust; relief = mix(relief, fine.r * 0.012, dust);
 	}
+#endif
 	col = max(col, vec3(0.0)); float grey = dot(col, vec3(0.30, 0.55, 0.15)); col = mix(col * mix(0.62, 1.0, smoothstep(0.0, 0.55, grey)), col, smoothstep(0.45, 0.75, grey));      // (deeper, all but the snow and the plaster: the mountain light washes paint out)
 	if (OUTPUT_IS_SRGB) { col = pow(col, vec3(0.4545)); light = pow(max(light, vec3(0.0)), vec3(0.4545)) * 0.72; }      // (all of the above is in linear light; phones want it as it'll be shown)
 	ALBEDO = col;
 	ROUGHNESS = rough; METALLIC = metal; SPECULAR = 0.4;
 	EMISSION = light;
+#ifdef GLASS
+	ALPHA = see;
+#else
+	AO = mix(0.40, 1.0, open);                                                     // (not much of the sky gets in here: what's indoors is lit by its lamps and its windows)
+#endif
 	if (!plain && relief != 0.0) {                                                 // raise it: from the heights alone, nothing baked
 		vec3 dx = dFdx(VERTEX); vec3 dy = dFdy(VERTEX);
 		vec3 r1 = cross(dy, NORMAL); vec3 r2 = cross(NORMAL, dx);

@@ -11,6 +11,7 @@ const SHOVES := 2.6                      # caught by it this fast, metres a seco
 const FLOORS := 5.4                      # and this fast, you're on your back
 const THICK := 0.09
 
+const STIR := preload("res://scripts/buildings/stir.gd")
 var size := Vector2(0.9, 2.1)            # handle to hinge, and how tall
 var rest := 0.0                          # where it hangs when nobody's about
 var angle := 0.0
@@ -73,6 +74,7 @@ func _physics_process(dt: float) -> void:
 		if absf(speed) > 1.2:
 			var loud := clampf((absf(speed) - 1.2) / 9.0, 0.0, 1.0); bangs += 1
 			_say("thud" if loud > 0.35 else "punch", -16.0 + loud * 14.0, randf_range(0.9, 1.1) * (1.25 - loud * 0.35))
+			STIR.poke(to_global(Vector3(size.x * 0.5, size.y * 0.5, 0)), global_transform.basis * Vector3(sin(angle), 0, cos(angle)) * signf(speed) * loud * 0.7)          # (it makes a draught)
 			if loud > 0.5: get_tree().call_group("breakable_building", "rattled", to_global(Vector3(size.x, size.y, 0)), loud)
 		speed *= -BACK if absf(speed) > 1.2 else 0.0
 	($Leaf as Node3D).rotation.y = angle
