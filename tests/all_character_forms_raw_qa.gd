@@ -9,7 +9,7 @@ const FORMS = {
  "assets/models/folk/carl.glb": 26,
  "assets/models/folk/yak.glb": 18,
  "assets/models/folk/casey.glb": 25,
- "assets/models/folk/casey_overdrive.glb": 75,
+ "assets/models/folk/casey_overdrive.glb": 77,
  "assets/models/folk/cheeks.glb": 18,
  "assets/models/folk/cheeks_playable_airhorn.glb": 18,
  "assets/models/folk/chick.glb": 21,

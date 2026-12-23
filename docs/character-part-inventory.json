@@ -1,5 +1,5 @@
 {
-  "parent_snapshot": "cee757f5dded1317b68143d9f35cc90c7bab87c3",
+  "parent_snapshot": "90d7dc751cbcb02007fa2fc6e836cf8227e047c9",
   "definition": "Welded topology per primitive; largest 16 shells by face count with bounds and weight shares. Skin names, mesh and material names only. Not a semantic accessory classifier or mirror approval; inspect all corresponding surfaces and visual/role reference before separating. No source edits.",
   "results": {
     "assets/models/stiffles.glb": {
@@ -1697,8 +1697,8 @@
       ]
     },
     "assets/models/folk/casey_overdrive.glb": {
-      "sha": "8f297afd2a04a5c550d6b8550fadaee3ece1e833",
-      "mesh_node_count": 4,
+      "sha": "3d795a8858655614a192e1cb7c232d09fea69be2",
+      "mesh_node_count": 6,
       "parts": [
         {
           "node": "Meshy_AI_Casey_20261215_texture",
@@ -1709,17 +1709,17 @@
               "index": 0,
               "material": "Material",
               "morph_targets": 0,
-              "triangles": 7515,
-              "source_rows": 11031,
-              "used_rows": 10774,
+              "triangles": 7501,
+              "source_rows": 10764,
+              "used_rows": 10764,
               "weld_grid": 0.0000012243874073028565,
               "shell_count": 14,
               "largest_shells": [
                 {
                   "component_id": 1,
-                  "triangles": 7098,
-                  "used_rows": 10418,
-                  "welded_vertices": 3505,
+                  "triangles": 7084,
+                  "used_rows": 10408,
+                  "welded_vertices": 3503,
                   "bounds_min": [
                     -0.22564999759197235,
                     0.00215000007301569,
@@ -1733,19 +1733,19 @@
                   "weight_leads": [
                     {
                       "joint": "head",
-                      "share": 0.1534
+                      "share": 0.1535
                     },
                     {
                       "joint": "chest",
-                      "share": 0.121
+                      "share": 0.1211
                     },
                     {
                       "joint": "neck",
-                      "share": 0.0905
+                      "share": 0.0902
                     },
                     {
                       "joint": "casey_withers",
-                      "share": 0.0783
+                      "share": 0.0784
                     }
                   ]
                 },
@@ -2178,6 +2178,98 @@
                     {
                       "joint": "forefetlock.R",
                       "share": 0.0992
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "index": 2,
+              "material": "Casey_Neck_Coat_Only_Badge_Repair_R",
+              "morph_targets": 0,
+              "triangles": 8,
+              "source_rows": 12,
+              "used_rows": 12,
+              "weld_grid": 1.7287009954452514e-7,
+              "shell_count": 1,
+              "largest_shells": [
+                {
+                  "component_id": 0,
+                  "triangles": 8,
+                  "used_rows": 12,
+                  "welded_vertices": 10,
+                  "bounds_min": [
+                    0.027729999274015427,
+                    0.5537099838256836,
+                    0.24844999611377716
+                  ],
+                  "bounds_max": [
+                    0.07445000112056732,
+                    0.726580023765564,
+                    0.3047899901866913
+                  ],
+                  "weight_leads": [
+                    {
+                      "joint": "casey_upper_neck",
+                      "share": 0.4081
+                    },
+                    {
+                      "joint": "neck",
+                      "share": 0.3566
+                    },
+                    {
+                      "joint": "chest",
+                      "share": 0.0634
+                    },
+                    {
+                      "joint": "casey_mane",
+                      "share": 0.059
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "index": 3,
+              "material": "Casey_Neck_Coat_Only_Badge_Repair_L",
+              "morph_targets": 0,
+              "triangles": 6,
+              "source_rows": 12,
+              "used_rows": 12,
+              "weld_grid": 2.0042419433593749e-7,
+              "shell_count": 1,
+              "largest_shells": [
+                {
+                  "component_id": 0,
+                  "triangles": 6,
+                  "used_rows": 12,
+                  "welded_vertices": 7,
+                  "bounds_min": [
+                    -0.06638000160455704,
+                    0.5475299954414368,
+                    0.21565000712871552
+                  ],
+                  "bounds_max": [
+                    -0.04636000096797943,
+                    0.74795001745224,
+                    0.30788999795913696
+                  ],
+                  "weight_leads": [
+                    {
+                      "joint": "neck",
+                      "share": 0.4736
+                    },
+                    {
+                      "joint": "casey_upper_neck",
+                      "share": 0.3219
+                    },
+                    {
+                      "joint": "chest",
+                      "share": 0.0857
+                    },
+                    {
+                      "joint": "frontupper.L",
+                      "share": 0.0443
                     }
                   ]
                 }
@@ -2799,6 +2891,112 @@
                     {
                       "joint": "casey_saddle_bottle",
                       "share": 1
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "node": "CaseyNeckBottleCap_R",
+          "mesh": "CaseyNeckBottleCap_R",
+          "skin": 0,
+          "primitives": [
+            {
+              "index": 0,
+              "material": "Material",
+              "morph_targets": 0,
+              "triangles": 576,
+              "source_rows": 290,
+              "used_rows": 290,
+              "weld_grid": 1e-7,
+              "shell_count": 1,
+              "largest_shells": [
+                {
+                  "component_id": 0,
+                  "triangles": 576,
+                  "used_rows": 290,
+                  "welded_vertices": 290,
+                  "bounds_min": [
+                    0.05806000158190727,
+                    0.6843000054359436,
+                    0.25922998785972595
+                  ],
+                  "bounds_max": [
+                    0.0701799988746643,
+                    0.7195000052452087,
+                    0.2941100001335144
+                  ],
+                  "weight_leads": [
+                    {
+                      "joint": "casey_neck_badge.R",
+                      "share": 0.3709
+                    },
+                    {
+                      "joint": "neck",
+                      "share": 0.3415
+                    },
+                    {
+                      "joint": "casey_mane",
+                      "share": 0.0973
+                    },
+                    {
+                      "joint": "chest",
+                      "share": 0.0957
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "node": "CaseyNeckBottleCap_L",
+          "mesh": "CaseyNeckBottleCap_L",
+          "skin": 0,
+          "primitives": [
+            {
+              "index": 0,
+              "material": "Material",
+              "morph_targets": 0,
+              "triangles": 576,
+              "source_rows": 290,
+              "used_rows": 290,
+              "weld_grid": 1e-7,
+              "shell_count": 1,
+              "largest_shells": [
+                {
+                  "component_id": 0,
+                  "triangles": 576,
+                  "used_rows": 290,
+                  "welded_vertices": 290,
+                  "bounds_min": [
+                    -0.06440000236034393,
+                    0.6388700008392334,
+                    0.2609499990940094
+                  ],
+                  "bounds_max": [
+                    -0.048510000109672546,
+                    0.6740599870681763,
+                    0.29506000876426697
+                  ],
+                  "weight_leads": [
+                    {
+                      "joint": "casey_neck_badge.L",
+                      "share": 0.4871
+                    },
+                    {
+                      "joint": "casey_upper_neck",
+                      "share": 0.4027
+                    },
+                    {
+                      "joint": "chest",
+                      "share": 0.0776
+                    },
+                    {
+                      "joint": "forescapula.L",
+                      "share": 0.0168
                     }
                   ]
                 }

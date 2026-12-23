@@ -1,6 +1,6 @@
 {
-  "main_snapshot": "cee757f5dded1317b68143d9f35cc90c7bab87c3",
-  "mode": "Godot 4.8 headless GLTFDocument.append_from_file directly from raw source; no compiled resource caches used; original model count 32 dynamic, 1 intentionally static guru. Not an actual map/device/animation performance test. Current Granny entry independently re-run after cloud reset; other 32 model hashes and prior original metrics unchanged, prior full roster regressions recorded on pre-spectacles sources. No new full roster role run claimed. Ralph tongue and Carl ear tag independently re-run in exact isolated source scopes; other poses and full prior roster role regressions remain historical. Ralph spectacles additionally scoped on the existing tongue rig; prior full live role runs remain historical. Carl mouth bouquet independently re-run; actual FacePose and CarlJump native scoped source/animation verified; live Pet and full Main not re-run. Both full-size Walter goggles weight corrections independently rerun in native raw scope, original form count and all aggregate totals unchanged; earlier complete Pet/NPC role checks remain historical. Carl bell/clapper independently re-run; actual scoped FacePose and CarlJump and persisted gait parity, no fresh live Pet/NPC or Main route run. Mini Walter source correction independently re-run; actual distant flock and rescue scoped tests separate, original historical full role checks unchanged. Alf lens localized albedo-only repair; source skin and geometry buffers exact, native both original and guitar-free model verified including desktop/mobile editor imports.",
+  "main_snapshot": "90d7dc751cbcb02007fa2fc6e836cf8227e047c9",
+  "mode": "Godot 4.8 headless GLTFDocument.append_from_file directly from raw source; no compiled resource caches used; original model count 32 dynamic, 1 intentionally static guru. Not an actual map/device/animation performance test. Current Granny entry independently re-run after cloud reset; other 32 model hashes and prior original metrics unchanged, prior full roster regressions recorded on pre-spectacles sources. No new full roster role run claimed. Ralph tongue and Carl ear tag independently re-run in exact isolated source scopes; other poses and full prior roster role regressions remain historical. Ralph spectacles additionally scoped on the existing tongue rig; prior full live role runs remain historical. Carl mouth bouquet independently re-run; actual FacePose and CarlJump native scoped source/animation verified; live Pet and full Main not re-run. Both full-size Walter goggles weight corrections independently rerun in native raw scope, original form count and all aggregate totals unchanged; earlier complete Pet/NPC role checks remain historical. Carl bell/clapper independently re-run; actual scoped FacePose and CarlJump and persisted gait parity, no fresh live Pet/NPC or Main route run. Mini Walter source correction independently re-run; actual distant flock and rescue scoped tests separate, original historical full role checks unchanged. Alf lens localized albedo-only repair; source skin and geometry buffers exact, native both original and guitar-free model verified including desktop/mobile editor imports. Casey playable neck-cap source independently re-run; nine original authored clips and isolated signed neck/control movements verified in a raw fixture, not new live world/device tests.",
   "results": {
     "assets/models/stiffles.glb": {
       "sha": "bf73762b6950a4863146f9e97e2b4ec930885220",
@@ -57,12 +57,12 @@
       "max_weight_error": 0.00004581362009
     },
     "assets/models/folk/casey_overdrive.glb": {
-      "sha": "8f297afd2a04a5c550d6b8550fadaee3ece1e833",
-      "expected": 75,
-      "bones": 75,
-      "weighted_vertices": 13545,
-      "textured_vertices": 13545,
-      "weighted_controls": 75,
+      "sha": "3d795a8858655614a192e1cb7c232d09fea69be2",
+      "expected": 77,
+      "bones": 77,
+      "weighted_vertices": 14139,
+      "textured_vertices": 14139,
+      "weighted_controls": 77,
       "max_weight_error": 0.00007632235065
     },
     "assets/models/folk/cheeks.glb": {
@@ -306,13 +306,14 @@
     "assets/models/folk/carl.glb": "a49068f5099755dcf841d948603b7fee459d15bb",
     "assets/models/folk/walter.glb": "3a41cee16825f032544cc3e8fd0508c5a8c2a49c",
     "assets/models/folk/walter_playable.glb": "702a105a0ff2c1f411e3eb9b67b7d94618c34ed2",
-    "assets/models/folk/walter_mini_rigged.glb": "c76094c74dbaccd269635da52616fe1cb222ce15"
+    "assets/models/folk/walter_mini_rigged.glb": "c76094c74dbaccd269635da52616fe1cb222ce15",
+    "assets/models/folk/casey_overdrive.glb": "3d795a8858655614a192e1cb7c232d09fea69be2"
   },
   "totals": {
     "models": 33,
-    "joint_references": 890,
-    "weighted_controls": 869,
-    "weighted_vertices": 767531,
+    "joint_references": 892,
+    "weighted_controls": 871,
+    "weighted_vertices": 768125,
     "max_weight_error": 0.00010683084838
   },
   "scoped_playable_role_regression": {

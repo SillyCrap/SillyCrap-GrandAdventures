@@ -1,5 +1,5 @@
 {
-  "snapshot": "cee757f5dded1317b68143d9f35cc90c7bab87c3",
+  "snapshot": "90d7dc751cbcb02007fa2fc6e836cf8227e047c9",
   "candidate_changes": {
     "assets/models/folk/ram.glb": "197f62d77fdd4b29ac93f59a6d731fec4e88a65f",
     "assets/models/folk/ralph.glb": "9a41d55eb76d0580077f69d1ef5d8f096fae80e7",
@@ -11,7 +11,8 @@
       "source_sha": "9b9116d2359e09dccd52c31eb02504a4c2cabd38",
       "candidate_sha": "87eba126054ea71b72e7db1a8afdf05fe3278272",
       "note": "Albedo-only patch; exact geometry, skin, UV and clip buffers retained. Prior source topology/stress metrics mathematically unchanged, not a new all-roster rerun."
-    }
+    },
+    "assets/models/folk/casey_overdrive.glb": "3d795a8858655614a192e1cb7c232d09fea69be2"
   },
   "definition": "Source-space signed ±25 degree XYZ axis rotation of each existing joint subtree about inverse-bind pivot; unique original indexed edges >0.8% of largest weighted primitive span; high strain >1.6x. No gameplay, cloth collision or anatomical range certification. Static sculpture exempt; procedural actors rely on separate native role tests. Counts summed over all six poses, not unique persistent defects. Do not compare directly to earlier differently scoped tests.",
   "results": {
@@ -1158,12 +1159,12 @@
       }
     },
     "assets/models/folk/casey_overdrive.glb": {
-      "sha": "8f297afd2a04a5c550d6b8550fadaee3ece1e833",
+      "sha": "3d795a8858655614a192e1cb7c232d09fea69be2",
       "status": "screened",
       "weighted_source_span_m": 1.2243874073028564,
       "min_edge_m": 0.009795099258422852,
-      "indexed_edges": 18531,
-      "joint_probes": 450,
+      "indexed_edges": 18636,
+      "joint_probes": 462,
       "summed_high_edges": 499,
       "max_ratio": 5.65560245513916,
       "worst_by_count": [
@@ -1590,6 +1591,16 @@
         "0:casey_upper_neck": {
           "summed_high_edges": 0,
           "peak_ratio": 1.505634,
+          "worst_pose": "X:+25"
+        },
+        "0:casey_neck_badge.R": {
+          "summed_high_edges": 0,
+          "peak_ratio": 1,
+          "worst_pose": "X:+25"
+        },
+        "0:casey_neck_badge.L": {
+          "summed_high_edges": 0,
+          "peak_ratio": 1,
           "worst_pose": "X:+25"
         }
       }
