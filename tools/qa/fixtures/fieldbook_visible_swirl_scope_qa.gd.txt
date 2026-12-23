@@ -1,0 +1,108 @@
+extends SceneTree
+const BOOK := preload("res://scripts/pause_fieldbook.gd")
+var passed:=0
+var failed:=0
+func _initialize()->void:run.call_deferred()
+func expect(ok:bool,why:String)->void:
+	if ok:passed+=1;print("PASS ",why)
+	else:failed+=1;push_error(why)
+func frames(n:=5)->void:
+	for i in n:await process_frame
+func probe(finish:int,amount:float,hero:=false)->SubViewport:
+	var v:=SubViewport.new()
+	v.size=Vector2i(192,108);v.transparent_bg=true
+	v.disable_3d=true;v.render_target_update_mode=SubViewport.UPDATE_ALWAYS
+	root.add_child(v)
+	var rect:=BOOK.backdrop()
+	v.add_child(rect)
+	var material:=rect.material as ShaderMaterial
+	material.set_shader_parameter("finish",finish)
+	material.set_shader_parameter("hero_mode",hero)
+	material.set_shader_parameter("swirl_strength",amount)
+	return v
+func rgba(v:Viewport)->PackedByteArray:
+	var im:=v.get_texture().get_image()
+	im.convert(Image.FORMAT_RGBA8)
+	return im.get_data()
+func delta(off:PackedByteArray,on:PackedByteArray)->Dictionary:
+	var mag:=PackedByteArray();mag.resize(off.size()/4)
+	var total:=0.0
+	var max_rgb:=0
+	var max_alpha:=0
+	var flank_total:=0.0
+	var flank_count:=0
+	for i in mag.size():
+		var j:=i*4
+		var d:=maxi(absi(int(on[j])-int(off[j])),maxi(absi(int(on[j+1])-int(off[j+1])),absi(int(on[j+2])-int(off[j+2]))))
+		mag[i]=d;total+=d;max_rgb=maxi(max_rgb,d)
+		var x:=i%192
+		if x<42 or x>=150:flank_total+=d;flank_count+=1
+		max_alpha=maxi(max_alpha,absi(int(on[j+3])-int(off[j+3])))
+	return {"mag":mag,"mean":total/mag.size(),"flank":flank_total/flank_count,"peak":max_rgb,"alpha":max_alpha}
+func temporal(a:PackedByteArray,b:PackedByteArray)->float:
+	var total:=0.0
+	for i in a.size():total+=absi(int(a[i])-int(b[i]))
+	return total/a.size()
+func shot(filename:String,small:=false)->void:
+	await RenderingServer.frame_post_draw
+	var im:=root.get_texture().get_image()
+	if small:im.resize(960,540,Image.INTERPOLATE_LANCZOS)
+	im.save_png("res://swirl-shots/"+filename+".png")
+func run()->void:
+	if DisplayServer.get_name()=="headless":
+		push_error("This native pixel test requires actual GL.")
+		quit(2);return
+	root.content_scale_mode=Window.CONTENT_SCALE_MODE_DISABLED
+	root.size=Vector2i(1280,720)
+	var pairs:Array=[]
+	for finish in [0,1,2,3]:
+		pairs.append([probe(finish,0.),probe(finish,1.)])
+	var hero0:=probe(0,0.,true);var hero1:=probe(0,1.,true)
+	await frames(10)
+	await RenderingServer.frame_post_draw
+	var first:Array=[]
+	for finish in 4:
+		var d:=delta(rgba(pairs[finish][0]),rgba(pairs[finish][1]))
+		first.append(d.mag)
+		print("REGION ",finish," mean=",d.mean," exposed flank=",d.flank," peak=",d.peak," alpha max=",d.alpha)
+		expect(d.alpha==0,"region %d alpha exactly unchanged"%finish)
+		expect(d.flank>4.0 and d.flank<13.0 and d.peak>=15 and d.peak<32,"region %d recognizable but bounded exposed flank glow"%finish)
+	expect(rgba(hero0)==rgba(hero1),"hero halo unchanged by background swirl")
+	await frames(150)
+	await RenderingServer.frame_post_draw
+	for finish in 4:
+		var d:=delta(rgba(pairs[finish][0]),rgba(pairs[finish][1]))
+		var motion:=temporal(first[finish],d.mag)
+		print("REGION ",finish," motion mean=",motion)
+		expect(d.alpha==0 and motion>1.5 and motion<12.0,"region %d actually drifts with modest change"%finish)
+	for pair in pairs:
+		for v in pair:v.queue_free()
+	hero0.queue_free();hero1.queue_free()
+	await frames()
+	var host=load("res://scripts/host_scope.gd").new();root.add_child(host)
+	host.split_mode=false
+	var p1=host.add_player(1,Rect2(0,0,1280,720))
+	var script=load("res://scripts/pause_scope.gd")
+	var one=script.new();root.add_child(one);host.menus[1]=one;one.setup_scope(host,1,p1.area)
+	one._show("inventory");one._scope_cheat=true;one._refresh_tarot()
+	await frames(12);one._fit_to_player();await frames(8)
+	var m1:=one.fieldbook_projection.material as ShaderMaterial
+	var next_shader:=m1.shader
+	m1.shader=load("res://shaders/pause_fieldbook_previous.gdshader")
+	m1.set_shader_parameter("finish",BOOK.Finish.FROST)
+	m1.set_shader_parameter("swirl_strength",1.)
+	await shot("previous-slight")
+	m1.shader=next_shader
+	m1.set_shader_parameter("finish",BOOK.Finish.FROST)
+	m1.set_shader_parameter("swirl_strength",1.)
+	await shot("visible-swirl-a")
+	var old1:Control=one.remembered_focus
+	var size1:Vector2=one.root_box.size
+	# Native sampled actual frames at 12 fps for four seconds.
+	for i in 48:
+		await frames(5)
+		await shot("frame-%03d"%i,true)
+	await shot("visible-swirl-b")
+	expect(one.remembered_focus==old1 and one.root_box.size==size1,"actual full inventory layout and focused row unchanged during visible glow")
+	print("VISIBLE SWIRL NATIVE QA ",passed," passed / ",failed," failed")
+	quit(0 if failed==0 else 1)
