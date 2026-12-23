@@ -438,7 +438,18 @@ func _charge(at: Vector3) -> void:
 func _honey_supply(dt: float) -> void:
 	var g = get_node_or_null("/root/Game")
 	pots_t -= dt
-	if g == null or pots_t > 0.0 or g.honey >= hunger:
+	if g == null or pots_t > 0.0:
+		return
+	# Only active authoritative seats can feed the bear. A wallet persists
+	# after leaving, but it cannot suppress emergency honey for those left.
+	var active := 0
+	var seen := {}
+	for pl in main.players:
+		var slot := int(pl.slot)
+		if not pl.leaving and not seen.has(slot) and g.wallet_owner(pl.pet)==slot:
+			seen[slot] = true
+			active += int(g.honey_for(slot))
+	if active >= hunger:
 		return
 	pots_t = 6.0
 	var at: Vector3 = bear.global_position + Vector3(randf_range(-9, 9), 0, randf_range(4, 12))
