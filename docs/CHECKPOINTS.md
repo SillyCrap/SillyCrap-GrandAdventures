@@ -19,21 +19,21 @@ connected controllers or character names.
 
 ## Appearance
 
-The bronze-and-jade brazier sits on a low dark slate pad, so the bowl and its
-feet stand out on snow. The metal carries small fingerprint ridges,
-tarnish and scratches. The original rolled Horny Weed model keeps its
-painted UVs and matte leaf fibers. Only the amber honey glows when the
-checkpoint lights, with a warm local light and honey-colored 3D smoke from
-the rolled tip. The amber steam rises through pinched necks into uneven, hooked crests. A gust
-carries already-emitted puffs sideways and thins them before more can form.
-Tiny glowing honey droplets rise inside the puffs and clear with them.
-Within five metres of a player camera, up to two of the hottest droplets
-cast short-range amber light. The lights are shadowless and fade as the
-droplets cool.
-Only the low bowl is solid to players. The slate pad, decorative pipe and
-smoke have no collision, and the wide save trigger and all five surveyed
-return pads are unchanged. The internal `Campfire` class and save keys
-retain their names for compatibility.
+An old temple censer in cast bronze ([honey_censer.gd](../scripts/props/honey_censer.gd)): three lion's feet on a low slate pad, comb cast
+into the belly with a jade cell here and there, two ears to carry it by, and honey up to the brim that's run down the outside. Over it, on a
+bronze crook with a vine round it, hangs a honeycomb lantern. It hangs at 2.3 m, over the head of anybody who jumps on the bowl.
+
+**Cold until you've been, lit after.** Before: a dark lantern, a green roll, no glow. The first time anybody gets there the roll catches, the
+lantern lights, the bowl bounces, gold sprays up and a little tune climbs (`checkpoint_lit`). When another player banks one that's already
+lit it's a smaller bounce and a shorter tune (`checkpoint_again`). The tunes are ours, made by
+[checkpoint_jingle.py](../tools/sounds/checkpoint_jingle.py).
+
+The rolled Honey Weed keeps its painted leaves. Lit, it burns at the end: a red rim that breathes, char behind it, and only the honey near it
+glowing. The amber steam rises through pinched necks into uneven, hooked crests; a gust carries it sideways and thins it. Tiny honey droplets
+rise inside the puffs, and within five metres of a camera up to two of them cast light, without shadows.
+
+Only the low bowl is solid to players. The crook, the lantern, the ears and the smoke have no collision, and the save area and the five return
+pads are as they were. The class is still called `Campfire`, and the save keys kept their names, so old saves work.
 
 ## Bubble World
 
