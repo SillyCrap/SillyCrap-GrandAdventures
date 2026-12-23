@@ -10,7 +10,7 @@ Owner specifically asked for **all characters**, not just the 13 selectable ones
 | Belton | 9e8159e7 — prior boxer skin baked into source, extra jaw/hoof/ear/tail; role and strict stress passed |
 | Alf | 29af523d — fetlocks, muzzle/ears/tail, distinct no-guitar variant and performance tested |
 | Casey playable overdrive | Verified original 75-joint source retained; elbow→belly leakage fixed, both-direction limb stress and two-seat overdrive passed; neck/mane overlap remains open |
-| Cheeks playable | Open: airhorn and chick movement, beak/wing/foot, existing signature |
+| Cheeks playable | Verified 18 controls; two fitted toe fans, exact independently skinned horn + original clips and beak morph; source/role and jump QA |
 | Walter playable | Verified first pass — 24 joints, actual jaw/tongue closure, flipper tips/web toes/scarf; 8/8 role and face, ground gait, weighted flight and rescue passed. |
 | Granny Ram | Heritage first source repair — 23 joints; fitted hooves, jaw, wrists, rigid cane and articulated chime; actual NPC/Pet and two-seat Main checks |
 | Ralph | 9e8159e7 — jaw, visible gesture, wrists and webbed toes; native actual gait/role |
@@ -21,8 +21,8 @@ Owner specifically asked for **all characters**, not just the 13 selectable ones
 | Bear boss | 3de3bcd — actual paws/foot, jaw and ears; legacy boxing and role checks |
 | Casey NPC base | d306f74a — 25 source joints, hoof/muzzle/tail, legacy 14 binds retained; actual NPC route/rope/drink/fall |
 | Honey cat variant | Verified first source pass — 27 joints, 8 weights, rigid shared pot and separate grips; actual thief swap, den route and four carry clips |
-| Cheeks base NPC | Open: evaluate shared airhorn/beak/wing/foot art and squad roles |
-| Chick/Baby Cheeks | Open: tiny bird anatomy, beak/wing/feet and squad/boost motion |
+| Cheeks base NPC | Verified 18 controls, original leader and act with fitted toe fans, separate playable horn unchanged |
+| Chick/Baby Cheeks | Verified 21 controls, independently fitted toe fans/wing tips and party blower; source role + original Baby boost and squad action QA |
 | Jui herder | Heritage first source repair — 26 joints; real wrist/pipe grip, jaw/ears, toe pads and curved tail; actual Ja-Wu role checks |
 | Medusa | 33946884 — 47 joints, 12 separate snake branches, jaw/claws/coil, actual fidget/act + two hero walks |
 | Mountain Snail | 47341697 — actual 24-joint original, articulated snail foot and feelers, cave grounded |

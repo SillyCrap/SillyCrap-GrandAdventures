@@ -31,11 +31,14 @@ func run() -> void:
 	if not expect(a.get_animation_list()==b.get_animation_list() and b.get_animation_list().size()==8,"lost an original clip"):return
 	var sk := hero.find_children("*","Skeleton3D",true,false)[0] as Skeleton3D
 	var sk0 := stock.find_children("*","Skeleton3D",true,false)[0] as Skeleton3D
-	if not expect(sk.get_bone_count()==16 and sk0.get_bone_count()==16 and horn.skin.get_bind_count()==16,
+	if not expect(sk.get_bone_count()==18 and sk0.get_bone_count()==18 and horn.skin.get_bind_count()==18,
 		"changed the original skeleton or its skin bindings"):return
-	for i in 16:
+	for i in 18:
 		if not expect(sk.get_bone_name(i)==sk0.get_bone_name(i) and sk.get_bone_rest(i).is_equal_approx(sk0.get_bone_rest(i)),
 			"changed bind pose for bone "+str(i)):return
+	for side in ["L","R"]:
+		var toe:=sk.find_bone("toe_fan."+side)
+		if not expect(toe>=0 and sk.get_bone_parent(toe)==sk.find_bone("foot."+side),"missing isolated toe fan on "+side):return
 	for clip in a.get_animation_list():
 		var original := a.get_animation(clip)
 		var repaired := b.get_animation(clip)
@@ -53,7 +56,7 @@ func run() -> void:
 				if old is Quaternion: same=old.is_equal_approx(new) or old.is_equal_approx(-new)
 				if not expect(same and is_equal_approx(original.track_get_key_time(i,key),repaired.track_get_key_time(j,key)),
 					"changed authored key in "+clip+" at "+str(i)+":"+str(key)):return
-	print("CHEEKS AIRHORN IMPORT PASS: separate skinned assembly, independently hideable, 16 unchanged binds, 8 unchanged clips")
+	print("CHEEKS AIRHORN IMPORT PASS: separate skinned assembly, independently hideable, 16 original binds + two matched toe fan controls, 8 unchanged clips")
 	stock.free()
 	hero.free()
 	quit(0)
