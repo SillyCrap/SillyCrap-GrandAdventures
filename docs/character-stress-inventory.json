@@ -1,10 +1,9 @@
 {
-  "snapshot": "d935a4f550c6fc2f02a35fe3e81ecde4c61d84c5",
+  "snapshot": "e58037afc04f3658a74d446b72febaa11d795f33",
   "candidate_changes": {
-    "assets/models/folk/cheeks.glb": "375af1e7e2c987dbbdceabc86c10f4d1d43b36b1",
-    "assets/models/folk/cheeks_playable_airhorn.glb": "8a9abf3309ce7b213fb06ff0e34c22219af263b7"
+    "assets/models/folk/ram.glb": "197f62d77fdd4b29ac93f59a6d731fec4e88a65f"
   },
-  "definition": "Source-space signed \u00b125 degree XYZ axis rotation of each existing joint subtree about inverse-bind pivot; unique original indexed edges >0.8% of largest weighted primitive span; high strain >1.6x. No gameplay, cloth collision or anatomical range certification. Static sculpture exempt; procedural actors rely on separate native role tests. Counts summed over all six poses, not unique persistent defects. Do not compare directly to earlier differently scoped tests.",
+  "definition": "Source-space signed ±25 degree XYZ axis rotation of each existing joint subtree about inverse-bind pivot; unique original indexed edges >0.8% of largest weighted primitive span; high strain >1.6x. No gameplay, cloth collision or anatomical range certification. Static sculpture exempt; procedural actors rely on separate native role tests. Counts summed over all six poses, not unique persistent defects. Do not compare directly to earlier differently scoped tests.",
   "results": {
     "assets/models/stiffles.glb": {
       "sha": "bf73762b6950a4863146f9e97e2b4ec930885220",
@@ -68,12 +67,12 @@
       "all_joints": {
         "0:root": {
           "summed_high_edges": 0,
-          "peak_ratio": 1.0,
+          "peak_ratio": 1,
           "worst_pose": "X:+25"
         },
         "0:hips": {
           "summed_high_edges": 0,
-          "peak_ratio": 1.0,
+          "peak_ratio": 1,
           "worst_pose": "X:+25"
         },
         "0:chest": {
@@ -118,32 +117,32 @@
         },
         "0:lid_L": {
           "summed_high_edges": 0,
-          "peak_ratio": 1.0,
+          "peak_ratio": 1,
           "worst_pose": "X:+25"
         },
         "0:brow_L": {
           "summed_high_edges": 0,
-          "peak_ratio": 1.0,
+          "peak_ratio": 1,
           "worst_pose": "X:+25"
         },
         "0:eye_L": {
           "summed_high_edges": 0,
-          "peak_ratio": 1.0,
+          "peak_ratio": 1,
           "worst_pose": "X:+25"
         },
         "0:lid_R": {
           "summed_high_edges": 0,
-          "peak_ratio": 1.0,
+          "peak_ratio": 1,
           "worst_pose": "X:+25"
         },
         "0:brow_R": {
           "summed_high_edges": 0,
-          "peak_ratio": 1.0,
+          "peak_ratio": 1,
           "worst_pose": "X:+25"
         },
         "0:eye_R": {
           "summed_high_edges": 0,
-          "peak_ratio": 1.0,
+          "peak_ratio": 1,
           "worst_pose": "X:+25"
         },
         "0:FL_upper": {
@@ -285,12 +284,12 @@
       "all_joints": {
         "0:root": {
           "summed_high_edges": 0,
-          "peak_ratio": 1.0,
+          "peak_ratio": 1,
           "worst_pose": "X:+25"
         },
         "0:hips": {
           "summed_high_edges": 0,
-          "peak_ratio": 1.0,
+          "peak_ratio": 1,
           "worst_pose": "X:+25"
         },
         "0:chest": {
@@ -330,22 +329,22 @@
         },
         "0:lid_L": {
           "summed_high_edges": 0,
-          "peak_ratio": 1.0,
+          "peak_ratio": 1,
           "worst_pose": "X:+25"
         },
         "0:brow_L": {
           "summed_high_edges": 0,
-          "peak_ratio": 1.0,
+          "peak_ratio": 1,
           "worst_pose": "X:+25"
         },
         "0:lid_R": {
           "summed_high_edges": 0,
-          "peak_ratio": 1.0,
+          "peak_ratio": 1,
           "worst_pose": "X:+25"
         },
         "0:brow_R": {
           "summed_high_edges": 0,
-          "peak_ratio": 1.0,
+          "peak_ratio": 1,
           "worst_pose": "X:+25"
         },
         "0:FL_upper": {
@@ -448,7 +447,7 @@
     "assets/models/folk/alf.glb": {
       "sha": "9b9116d2359e09dccd52c31eb02504a4c2cabd38",
       "status": "screened",
-      "weighted_source_span_m": 1.0,
+      "weighted_source_span_m": 1,
       "min_edge_m": 0.008,
       "indexed_edges": 17107,
       "joint_probes": 132,
@@ -507,7 +506,7 @@
       "all_joints": {
         "0:root": {
           "summed_high_edges": 0,
-          "peak_ratio": 1.0,
+          "peak_ratio": 1,
           "worst_pose": "X:+25"
         },
         "0:hips": {
@@ -679,7 +678,7 @@
       "all_joints": {
         "0:root": {
           "summed_high_edges": 0,
-          "peak_ratio": 1.0,
+          "peak_ratio": 1,
           "worst_pose": "X:+25"
         },
         "0:hips": {
@@ -831,12 +830,12 @@
       "all_joints": {
         "0:root": {
           "summed_high_edges": 0,
-          "peak_ratio": 1.0,
+          "peak_ratio": 1,
           "worst_pose": "X:+25"
         },
         "0:hips": {
           "summed_high_edges": 0,
-          "peak_ratio": 1.0,
+          "peak_ratio": 1,
           "worst_pose": "X:+25"
         },
         "0:chest": {
@@ -983,7 +982,7 @@
       "all_joints": {
         "0:root": {
           "summed_high_edges": 0,
-          "peak_ratio": 1.0,
+          "peak_ratio": 1,
           "worst_pose": "X:+25"
         },
         "0:hips": {
@@ -1170,7 +1169,7 @@
       "all_joints": {
         "0:root": {
           "summed_high_edges": 0,
-          "peak_ratio": 1.0,
+          "peak_ratio": 1,
           "worst_pose": "X:+25"
         },
         "0:hips": {
@@ -1325,17 +1324,17 @@
         },
         "0:casey_hat": {
           "summed_high_edges": 0,
-          "peak_ratio": 1.0,
+          "peak_ratio": 1,
           "worst_pose": "X:+25"
         },
         "0:casey_ear.L": {
           "summed_high_edges": 0,
-          "peak_ratio": 1.0,
+          "peak_ratio": 1,
           "worst_pose": "X:+25"
         },
         "0:casey_ear.R": {
           "summed_high_edges": 0,
-          "peak_ratio": 1.0,
+          "peak_ratio": 1,
           "worst_pose": "X:+25"
         },
         "0:casey_crown_fore_tips": {
@@ -1350,7 +1349,7 @@
         },
         "0:casey_lock_0_0": {
           "summed_high_edges": 0,
-          "peak_ratio": 1.0,
+          "peak_ratio": 1,
           "worst_pose": "X:+25"
         },
         "0:casey_lock_0_1": {
@@ -1365,7 +1364,7 @@
         },
         "0:casey_lock_1_0": {
           "summed_high_edges": 0,
-          "peak_ratio": 1.0,
+          "peak_ratio": 1,
           "worst_pose": "X:+25"
         },
         "0:casey_lock_1_1": {
@@ -1380,7 +1379,7 @@
         },
         "0:casey_lock_2_0": {
           "summed_high_edges": 0,
-          "peak_ratio": 1.0,
+          "peak_ratio": 1,
           "worst_pose": "X:+25"
         },
         "0:casey_lock_2_1": {
@@ -1395,7 +1394,7 @@
         },
         "0:casey_lock_3_0": {
           "summed_high_edges": 0,
-          "peak_ratio": 1.0,
+          "peak_ratio": 1,
           "worst_pose": "X:+25"
         },
         "0:casey_lock_3_1": {
@@ -1410,7 +1409,7 @@
         },
         "0:casey_lock_4_0": {
           "summed_high_edges": 0,
-          "peak_ratio": 1.0,
+          "peak_ratio": 1,
           "worst_pose": "X:+25"
         },
         "0:casey_lock_4_1": {
@@ -1425,7 +1424,7 @@
         },
         "0:casey_lock_5_0": {
           "summed_high_edges": 0,
-          "peak_ratio": 1.0,
+          "peak_ratio": 1,
           "worst_pose": "X:+25"
         },
         "0:casey_lock_5_1": {
@@ -1440,7 +1439,7 @@
         },
         "0:casey_lock_6_0": {
           "summed_high_edges": 0,
-          "peak_ratio": 1.0,
+          "peak_ratio": 1,
           "worst_pose": "X:+25"
         },
         "0:casey_lock_6_1": {
@@ -1455,7 +1454,7 @@
         },
         "0:casey_lock_7_0": {
           "summed_high_edges": 0,
-          "peak_ratio": 1.0,
+          "peak_ratio": 1,
           "worst_pose": "X:+25"
         },
         "0:casey_lock_7_1": {
@@ -1470,7 +1469,7 @@
         },
         "0:casey_lock_8_0": {
           "summed_high_edges": 0,
-          "peak_ratio": 1.0,
+          "peak_ratio": 1,
           "worst_pose": "X:+25"
         },
         "0:casey_lock_8_1": {
@@ -1485,7 +1484,7 @@
         },
         "0:casey_saddle_bottle": {
           "summed_high_edges": 0,
-          "peak_ratio": 1.0,
+          "peak_ratio": 1,
           "worst_pose": "X:+25"
         },
         "0:forepastern.L": {
@@ -1607,7 +1606,7 @@
       "all_joints": {
         "0:root": {
           "summed_high_edges": 0,
-          "peak_ratio": 1.0,
+          "peak_ratio": 1,
           "worst_pose": "X:+25"
         },
         "0:hips": {
@@ -1759,7 +1758,7 @@
       "all_joints": {
         "0:root": {
           "summed_high_edges": 0,
-          "peak_ratio": 1.0,
+          "peak_ratio": 1,
           "worst_pose": "X:+25"
         },
         "0:hips": {
@@ -1911,7 +1910,7 @@
       "all_joints": {
         "0:root": {
           "summed_high_edges": 0,
-          "peak_ratio": 1.0,
+          "peak_ratio": 1,
           "worst_pose": "X:+25"
         },
         "0:hips": {
@@ -2001,7 +2000,7 @@
         },
         "0:chick_party_blower": {
           "summed_high_edges": 0,
-          "peak_ratio": 1.0,
+          "peak_ratio": 1,
           "worst_pose": "X:+25"
         },
         "0:wing_tip.L": {
@@ -2078,12 +2077,12 @@
       "all_joints": {
         "0:root": {
           "summed_high_edges": 0,
-          "peak_ratio": 1.0,
+          "peak_ratio": 1,
           "worst_pose": "X:+25"
         },
         "0:hips": {
           "summed_high_edges": 0,
-          "peak_ratio": 1.0,
+          "peak_ratio": 1,
           "worst_pose": "X:+25"
         },
         "0:spine": {
@@ -2211,7 +2210,7 @@
     "assets/models/folk/ralph.glb": {
       "sha": "ea71803e1054d3ff46ffd700fb164cdb3309d14b",
       "status": "screened",
-      "weighted_source_span_m": 1.0,
+      "weighted_source_span_m": 1,
       "min_edge_m": 0.008,
       "indexed_edges": 14830,
       "joint_probes": 138,
@@ -2270,7 +2269,7 @@
       "all_joints": {
         "0:root": {
           "summed_high_edges": 0,
-          "peak_ratio": 1.0,
+          "peak_ratio": 1,
           "worst_pose": "X:+25"
         },
         "0:hips": {
@@ -2380,7 +2379,7 @@
         },
         "0:rolled_honey_weed": {
           "summed_high_edges": 0,
-          "peak_ratio": 1.0,
+          "peak_ratio": 1,
           "worst_pose": "X:+25"
         }
       }
@@ -2388,7 +2387,7 @@
     "assets/models/folk/gomez.glb": {
       "sha": "232af9fda24c106665932da6a866d77d0f1e6ff1",
       "status": "screened",
-      "weighted_source_span_m": 1.0,
+      "weighted_source_span_m": 1,
       "min_edge_m": 0.008,
       "indexed_edges": 18392,
       "joint_probes": 162,
@@ -2447,12 +2446,12 @@
       "all_joints": {
         "0:root": {
           "summed_high_edges": 0,
-          "peak_ratio": 1.0,
+          "peak_ratio": 1,
           "worst_pose": "X:+25"
         },
         "0:hips": {
           "summed_high_edges": 0,
-          "peak_ratio": 1.0,
+          "peak_ratio": 1,
           "worst_pose": "X:+25"
         },
         "0:spine": {
@@ -2585,7 +2584,7 @@
     "assets/models/folk/rat.glb": {
       "sha": "f64609be6c00c79501c5e2b3070ad57c8b6857dd",
       "status": "screened",
-      "weighted_source_span_m": 1.0,
+      "weighted_source_span_m": 1,
       "min_edge_m": 0.008,
       "indexed_edges": 17938,
       "joint_probes": 162,
@@ -2644,7 +2643,7 @@
       "all_joints": {
         "0:root": {
           "summed_high_edges": 0,
-          "peak_ratio": 1.0,
+          "peak_ratio": 1,
           "worst_pose": "X:+25"
         },
         "0:hips": {
@@ -2782,7 +2781,7 @@
     "assets/models/folk/ratkid.glb": {
       "sha": "0f16fb09b3c2b093c670a4bd6e7f59895ed3a0d7",
       "status": "screened",
-      "weighted_source_span_m": 1.0,
+      "weighted_source_span_m": 1,
       "min_edge_m": 0.008,
       "indexed_edges": 13737,
       "joint_probes": 162,
@@ -2841,7 +2840,7 @@
       "all_joints": {
         "0:root": {
           "summed_high_edges": 0,
-          "peak_ratio": 1.0,
+          "peak_ratio": 1,
           "worst_pose": "X:+25"
         },
         "0:hips": {
@@ -3038,7 +3037,7 @@
       "all_joints": {
         "0:root": {
           "summed_high_edges": 0,
-          "peak_ratio": 1.0,
+          "peak_ratio": 1,
           "worst_pose": "X:+25"
         },
         "0:hips": {
@@ -3178,7 +3177,7 @@
         },
         "0:chef_hat_crown": {
           "summed_high_edges": 0,
-          "peak_ratio": 1.0,
+          "peak_ratio": 1,
           "worst_pose": "X:+25"
         }
       }
@@ -3186,7 +3185,7 @@
     "assets/models/folk/cat_honey.glb": {
       "sha": "98d585751d4804c1a336c18ca56c8b1913b558dc",
       "status": "screened",
-      "weighted_source_span_m": 1.0,
+      "weighted_source_span_m": 1,
       "min_edge_m": 0.008,
       "indexed_edges": 30947,
       "joint_probes": 162,
@@ -3245,7 +3244,7 @@
       "all_joints": {
         "0:root": {
           "summed_high_edges": 0,
-          "peak_ratio": 1.0,
+          "peak_ratio": 1,
           "worst_pose": "X:+25"
         },
         "0:hips": {
@@ -3383,7 +3382,7 @@
     "assets/models/folk/bear.glb": {
       "sha": "0c9ae34d08e65c04203573a39799d18c4a70ba79",
       "status": "screened",
-      "weighted_source_span_m": 1.0,
+      "weighted_source_span_m": 1,
       "min_edge_m": 0.008,
       "indexed_edges": 22198,
       "joint_probes": 132,
@@ -3442,7 +3441,7 @@
       "all_joints": {
         "0:root": {
           "summed_high_edges": 0,
-          "peak_ratio": 1.0,
+          "peak_ratio": 1,
           "worst_pose": "X:+25"
         },
         "0:hips": {
@@ -3555,7 +3554,7 @@
     "assets/models/folk/badger.glb": {
       "sha": "c92cfe14956c0ddcc758b0f36ad636069a69c878",
       "status": "screened",
-      "weighted_source_span_m": 1.0,
+      "weighted_source_span_m": 1,
       "min_edge_m": 0.008,
       "indexed_edges": 19426,
       "joint_probes": 144,
@@ -3614,7 +3613,7 @@
       "all_joints": {
         "0:root": {
           "summed_high_edges": 0,
-          "peak_ratio": 1.0,
+          "peak_ratio": 1,
           "worst_pose": "X:+25"
         },
         "0:hips": {
@@ -3735,12 +3734,12 @@
       }
     },
     "assets/models/folk/ram.glb": {
-      "sha": "bf0c6375bc2d07866ef0a907db1d77f8b66ed870",
+      "sha": "197f62d77fdd4b29ac93f59a6d731fec4e88a65f",
       "status": "screened",
       "weighted_source_span_m": 0.9999999403953552,
       "min_edge_m": 0.007999999523162842,
-      "indexed_edges": 17341,
-      "joint_probes": 144,
+      "indexed_edges": 17427,
+      "joint_probes": 150,
       "summed_high_edges": 229,
       "max_ratio": 2.7839696407318115,
       "worst_by_count": [
@@ -3796,7 +3795,7 @@
       "all_joints": {
         "0:root": {
           "summed_high_edges": 0,
-          "peak_ratio": 1.0,
+          "peak_ratio": 1,
           "worst_pose": "X:+25"
         },
         "0:hips": {
@@ -3911,7 +3910,12 @@
         },
         "0:cane.prop": {
           "summed_high_edges": 0,
-          "peak_ratio": 1.0,
+          "peak_ratio": 1,
+          "worst_pose": "X:+25"
+        },
+        "0:spectacles.prop": {
+          "summed_high_edges": 0,
+          "peak_ratio": 1,
           "worst_pose": "X:+25"
         }
       }
@@ -3919,7 +3923,7 @@
     "assets/models/folk/jui_herder.glb": {
       "sha": "b4c528f7d2697445d28ba1af9b43173a1c308997",
       "status": "screened",
-      "weighted_source_span_m": 1.0,
+      "weighted_source_span_m": 1,
       "min_edge_m": 0.008,
       "indexed_edges": 28226,
       "joint_probes": 156,
@@ -3978,7 +3982,7 @@
       "all_joints": {
         "0:root": {
           "summed_high_edges": 0,
-          "peak_ratio": 1.0,
+          "peak_ratio": 1,
           "worst_pose": "X:+25"
         },
         "0:hips": {
@@ -4111,7 +4115,7 @@
     "assets/models/folk/walter.glb": {
       "sha": "7746660a892e1e86f5c39560183cff8d8f0d21d2",
       "status": "screened",
-      "weighted_source_span_m": 1.0,
+      "weighted_source_span_m": 1,
       "min_edge_m": 0.008,
       "indexed_edges": 24532,
       "joint_probes": 144,
@@ -4170,12 +4174,12 @@
       "all_joints": {
         "0:root": {
           "summed_high_edges": 0,
-          "peak_ratio": 1.0,
+          "peak_ratio": 1,
           "worst_pose": "X:+25"
         },
         "0:hips": {
           "summed_high_edges": 0,
-          "peak_ratio": 1.0,
+          "peak_ratio": 1,
           "worst_pose": "X:+25"
         },
         "0:spine": {
@@ -4293,7 +4297,7 @@
     "assets/models/folk/walter_playable.glb": {
       "sha": "d3be006865d8023e72d144a4b00f09d2d9d34559",
       "status": "screened",
-      "weighted_source_span_m": 1.0,
+      "weighted_source_span_m": 1,
       "min_edge_m": 0.008,
       "indexed_edges": 24548,
       "joint_probes": 144,
@@ -4352,12 +4356,12 @@
       "all_joints": {
         "0:root": {
           "summed_high_edges": 0,
-          "peak_ratio": 1.0,
+          "peak_ratio": 1,
           "worst_pose": "X:+25"
         },
         "0:hips": {
           "summed_high_edges": 0,
-          "peak_ratio": 1.0,
+          "peak_ratio": 1,
           "worst_pose": "X:+25"
         },
         "0:spine": {
@@ -4534,7 +4538,7 @@
       "all_joints": {
         "0:Body": {
           "summed_high_edges": 0,
-          "peak_ratio": 1.0,
+          "peak_ratio": 1,
           "worst_pose": "X:+25"
         },
         "0:Head": {
@@ -4661,7 +4665,7 @@
       "all_joints": {
         "0:root": {
           "summed_high_edges": 0,
-          "peak_ratio": 1.0,
+          "peak_ratio": 1,
           "worst_pose": "X:+25"
         },
         "0:chest": {
@@ -4808,7 +4812,7 @@
       "all_joints": {
         "0:root": {
           "summed_high_edges": 0,
-          "peak_ratio": 1.0,
+          "peak_ratio": 1,
           "worst_pose": "X:+25"
         },
         "0:chest": {
@@ -4945,7 +4949,7 @@
       "all_joints": {
         "0:Thorax": {
           "summed_high_edges": 0,
-          "peak_ratio": 1.0,
+          "peak_ratio": 1,
           "worst_pose": "X:+25"
         },
         "0:Abdomen": {
@@ -5157,7 +5161,7 @@
       "all_joints": {
         "0:Shell": {
           "summed_high_edges": 0,
-          "peak_ratio": 1.0,
+          "peak_ratio": 1,
           "worst_pose": "X:+25"
         },
         "0:NeckBase": {
@@ -5245,7 +5249,7 @@
     "assets/models/folk/medusa.glb": {
       "sha": "9d8e47eac9c660e55cd676bdff2b991b61c1b454",
       "status": "screened",
-      "weighted_source_span_m": 1.0,
+      "weighted_source_span_m": 1,
       "min_edge_m": 0.008,
       "indexed_edges": 23859,
       "joint_probes": 420,
@@ -5304,7 +5308,7 @@
       "all_joints": {
         "0:root": {
           "summed_high_edges": 0,
-          "peak_ratio": 1.0,
+          "peak_ratio": 1,
           "worst_pose": "X:+25"
         },
         "0:coil": {
@@ -5657,7 +5661,7 @@
     "assets/models/folk/queenbee.glb": {
       "sha": "1ded6db6ddb9b58805047824cb5d0ab95c426a61",
       "status": "screened",
-      "weighted_source_span_m": 1.0,
+      "weighted_source_span_m": 1,
       "min_edge_m": 0.008,
       "indexed_edges": 58581,
       "joint_probes": 258,
@@ -5716,7 +5720,7 @@
       "all_joints": {
         "0:QueenBody": {
           "summed_high_edges": 0,
-          "peak_ratio": 1.0,
+          "peak_ratio": 1,
           "worst_pose": "X:+25"
         },
         "0:WingOuter.L": {
@@ -5993,7 +5997,7 @@
       "all_joints": {
         "0:root": {
           "summed_high_edges": 0,
-          "peak_ratio": 1.0,
+          "peak_ratio": 1,
           "worst_pose": "X:+25"
         },
         "0:footFront": {
@@ -6175,12 +6179,12 @@
       "all_joints": {
         "0:root": {
           "summed_high_edges": 0,
-          "peak_ratio": 1.0,
+          "peak_ratio": 1,
           "worst_pose": "X:+25"
         },
         "0:pelvis": {
           "summed_high_edges": 0,
-          "peak_ratio": 1.0,
+          "peak_ratio": 1,
           "worst_pose": "X:+25"
         },
         "0:spine": {

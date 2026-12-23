@@ -1,6 +1,6 @@
 {
-  "main_snapshot": "d935a4f550c6fc2f02a35fe3e81ecde4c61d84c5",
-  "mode": "Godot 4.8 headless GLTFDocument.append_from_file directly from raw source; no compiled resource caches used; original model count 32 dynamic, 1 intentionally static guru. Not an actual map/device/animation performance test.",
+  "main_snapshot": "e58037afc04f3658a74d446b72febaa11d795f33",
+  "mode": "Godot 4.8 headless GLTFDocument.append_from_file directly from raw source; no compiled resource caches used; original model count 32 dynamic, 1 intentionally static guru. Not an actual map/device/animation performance test. Current Granny entry independently re-run after cloud reset; other 32 model hashes and prior original metrics unchanged, prior full roster regressions recorded on pre-spectacles sources. No new full roster role run claimed.",
   "results": {
     "assets/models/stiffles.glb": {
       "sha": "bf73762b6950a4863146f9e97e2b4ec930885220",
@@ -9,7 +9,7 @@
       "weighted_vertices": 19249,
       "textured_vertices": 20035,
       "weighted_controls": 26,
-      "max_weight_error": 4.580244422e-05
+      "max_weight_error": 0.00004580244422
     },
     "assets/models/larry.glb": {
       "sha": "3f47f4a6ef4ed278b9bd70ca152f03330e6b520b",
@@ -18,7 +18,7 @@
       "weighted_vertices": 30068,
       "textured_vertices": 31556,
       "weighted_controls": 27,
-      "max_weight_error": 4.581408575e-05
+      "max_weight_error": 0.00004581408575
     },
     "assets/models/folk/alf.glb": {
       "sha": "9b9116d2359e09dccd52c31eb02504a4c2cabd38",
@@ -27,7 +27,7 @@
       "weighted_vertices": 12597,
       "textured_vertices": 12597,
       "weighted_controls": 22,
-      "max_weight_error": 4.580616951e-05
+      "max_weight_error": 0.00004580616951
     },
     "assets/models/folk/carl.glb": {
       "sha": "7c02d23f1048c0cb62d31c8440a344c548db22ab",
@@ -36,7 +36,7 @@
       "weighted_vertices": 10723,
       "textured_vertices": 10723,
       "weighted_controls": 18,
-      "max_weight_error": 4.581548274e-05
+      "max_weight_error": 0.00004581548274
     },
     "assets/models/folk/yak.glb": {
       "sha": "5eb136e1cf3e80b2a9254498c098ff730b66280b",
@@ -45,7 +45,7 @@
       "weighted_vertices": 15281,
       "textured_vertices": 15281,
       "weighted_controls": 17,
-      "max_weight_error": 4.581734538e-05
+      "max_weight_error": 0.00004581734538
     },
     "assets/models/folk/casey.glb": {
       "sha": "fc4a2ec8bb92ff78deec2b17346d996369ad2d26",
@@ -54,7 +54,7 @@
       "weighted_vertices": 11766,
       "textured_vertices": 11766,
       "weighted_controls": 24,
-      "max_weight_error": 4.581362009e-05
+      "max_weight_error": 0.00004581362009
     },
     "assets/models/folk/casey_overdrive.glb": {
       "sha": "8f297afd2a04a5c550d6b8550fadaee3ece1e833",
@@ -63,7 +63,7 @@
       "weighted_vertices": 13545,
       "textured_vertices": 13545,
       "weighted_controls": 75,
-      "max_weight_error": 7.632235065e-05
+      "max_weight_error": 0.00007632235065
     },
     "assets/models/folk/cheeks.glb": {
       "sha": "375af1e7e2c987dbbdceabc86c10f4d1d43b36b1",
@@ -72,7 +72,7 @@
       "weighted_vertices": 10896,
       "textured_vertices": 10896,
       "weighted_controls": 17,
-      "max_weight_error": 4.581641406e-05
+      "max_weight_error": 0.00004581641406
     },
     "assets/models/folk/cheeks_playable_airhorn.glb": {
       "sha": "8a9abf3309ce7b213fb06ff0e34c22219af263b7",
@@ -81,7 +81,7 @@
       "weighted_vertices": 10995,
       "textured_vertices": 10995,
       "weighted_controls": 17,
-      "max_weight_error": 4.581641406e-05
+      "max_weight_error": 0.00004581641406
     },
     "assets/models/folk/chick.glb": {
       "sha": "68c6718652e4180901fd4eb29845bf5e0b5ad858",
@@ -90,7 +90,7 @@
       "weighted_vertices": 11642,
       "textured_vertices": 11642,
       "weighted_controls": 21,
-      "max_weight_error": 4.581362009e-05
+      "max_weight_error": 0.00004581362009
     },
     "assets/models/folk/belton.glb": {
       "sha": "35d3c89be0456192376bf32ca0902ee164f07c7a",
@@ -99,7 +99,7 @@
       "weighted_vertices": 9180,
       "textured_vertices": 9180,
       "weighted_controls": 25,
-      "max_weight_error": 6.106845103e-05
+      "max_weight_error": 0.00006106845103
     },
     "assets/models/folk/ralph.glb": {
       "sha": "ea71803e1054d3ff46ffd700fb164cdb3309d14b",
@@ -117,7 +117,7 @@
       "weighted_vertices": 13631,
       "textured_vertices": 13631,
       "weighted_controls": 26,
-      "max_weight_error": 6.104260683e-05
+      "max_weight_error": 0.00006104260683
     },
     "assets/models/folk/rat.glb": {
       "sha": "f64609be6c00c79501c5e2b3070ad57c8b6857dd",
@@ -126,7 +126,7 @@
       "weighted_vertices": 13598,
       "textured_vertices": 13598,
       "weighted_controls": 27,
-      "max_weight_error": 4.582107067e-05
+      "max_weight_error": 0.00004582107067
     },
     "assets/models/folk/ratkid.glb": {
       "sha": "0f16fb09b3c2b093c670a4bd6e7f59895ed3a0d7",
@@ -135,7 +135,7 @@
       "weighted_vertices": 10512,
       "textured_vertices": 10512,
       "weighted_controls": 27,
-      "max_weight_error": 4.581362009e-05
+      "max_weight_error": 0.00004581362009
     },
     "assets/models/folk/cat_frantic.glb": {
       "sha": "dde2c7c346525db018a41f2386a94e7c26003b2e",
@@ -153,7 +153,7 @@
       "weighted_vertices": 23031,
       "textured_vertices": 23031,
       "weighted_controls": 27,
-      "max_weight_error": 9.158463217e-05
+      "max_weight_error": 0.00009158463217
     },
     "assets/models/folk/bear.glb": {
       "sha": "0c9ae34d08e65c04203573a39799d18c4a70ba79",
@@ -162,7 +162,7 @@
       "weighted_vertices": 15597,
       "textured_vertices": 15597,
       "weighted_controls": 22,
-      "max_weight_error": 4.58243303e-05
+      "max_weight_error": 0.0000458243303
     },
     "assets/models/folk/badger.glb": {
       "sha": "c92cfe14956c0ddcc758b0f36ad636069a69c878",
@@ -171,16 +171,16 @@
       "weighted_vertices": 13341,
       "textured_vertices": 13341,
       "weighted_controls": 24,
-      "max_weight_error": 4.581362009e-05
+      "max_weight_error": 0.00004581362009
     },
     "assets/models/folk/ram.glb": {
-      "sha": "bf0c6375bc2d07866ef0a907db1d77f8b66ed870",
-      "expected": 24,
-      "bones": 24,
-      "weighted_vertices": 11828,
-      "textured_vertices": 11828,
-      "weighted_controls": 24,
-      "max_weight_error": 4.581362009e-05
+      "sha": "197f62d77fdd4b29ac93f59a6d731fec4e88a65f",
+      "expected": 25,
+      "bones": 25,
+      "weighted_vertices": 11926,
+      "textured_vertices": 11926,
+      "weighted_controls": 25,
+      "max_weight_error": 0.00004581362009
     },
     "assets/models/folk/jui_herder.glb": {
       "sha": "b4c528f7d2697445d28ba1af9b43173a1c308997",
@@ -189,7 +189,7 @@
       "weighted_vertices": 22499,
       "textured_vertices": 22499,
       "weighted_controls": 26,
-      "max_weight_error": 4.582107067e-05
+      "max_weight_error": 0.00004582107067
     },
     "assets/models/folk/walter.glb": {
       "sha": "7746660a892e1e86f5c39560183cff8d8f0d21d2",
@@ -198,7 +198,7 @@
       "weighted_vertices": 17241,
       "textured_vertices": 17241,
       "weighted_controls": 23,
-      "max_weight_error": 4.581734538e-05
+      "max_weight_error": 0.00004581734538
     },
     "assets/models/folk/walter_playable.glb": {
       "sha": "d3be006865d8023e72d144a4b00f09d2d9d34559",
@@ -207,7 +207,7 @@
       "weighted_vertices": 17241,
       "textured_vertices": 17241,
       "weighted_controls": 23,
-      "max_weight_error": 4.581734538e-05
+      "max_weight_error": 0.00004581734538
     },
     "assets/models/folk/walter_mini_rigged.glb": {
       "sha": "fca5eb2dda4e6de54e0fa948a2b08f24f3368375",
@@ -216,7 +216,7 @@
       "weighted_vertices": 1275,
       "textured_vertices": 1275,
       "weighted_controls": 13,
-      "max_weight_error": 3.054738045e-05
+      "max_weight_error": 0.00003054738045
     },
     "assets/models/sky/dolphin_angelwing.glb": {
       "sha": "6297686f6d61321e65402d213d878ea30bf36077",
@@ -225,7 +225,7 @@
       "weighted_vertices": 24097,
       "textured_vertices": 24097,
       "weighted_controls": 17,
-      "max_weight_error": 4.581362009e-05
+      "max_weight_error": 0.00004581362009
     },
     "assets/models/sky/dolphin_seraphic.glb": {
       "sha": "382738523d03b1f9bffece67bdc54a6a9de6d7de",
@@ -234,7 +234,7 @@
       "weighted_vertices": 20396,
       "textured_vertices": 20396,
       "weighted_controls": 15,
-      "max_weight_error": 4.582107067e-05
+      "max_weight_error": 0.00004582107067
     },
     "assets/models/props/mine_bee_rigged.glb": {
       "sha": "0479a5103a16adf656a5e5ee0ffb1ee93626e299",
@@ -243,7 +243,7 @@
       "weighted_vertices": 15017,
       "textured_vertices": 15017,
       "weighted_controls": 30,
-      "max_weight_error": 4.579685628e-05
+      "max_weight_error": 0.00004579685628
     },
     "assets/models/props/turtle_rigged.glb": {
       "sha": "6fb7ab45a9e2c893fdbdc257d9fa0b1aa43974bb",
@@ -252,7 +252,7 @@
       "weighted_vertices": 16006,
       "textured_vertices": 16006,
       "weighted_controls": 17,
-      "max_weight_error": 4.579080269e-05
+      "max_weight_error": 0.00004579080269
     },
     "assets/models/folk/medusa.glb": {
       "sha": "9d8e47eac9c660e55cd676bdff2b991b61c1b454",
@@ -261,7 +261,7 @@
       "weighted_vertices": 16299,
       "textured_vertices": 16299,
       "weighted_controls": 70,
-      "max_weight_error": 4.581362009e-05
+      "max_weight_error": 0.00004581362009
     },
     "assets/models/folk/queenbee.glb": {
       "sha": "1ded6db6ddb9b58805047824cb5d0ab95c426a61",
@@ -270,7 +270,7 @@
       "weighted_vertices": 45323,
       "textured_vertices": 44774,
       "weighted_controls": 43,
-      "max_weight_error": 4.581781104e-05
+      "max_weight_error": 0.00004581781104
     },
     "assets/models/folk/mountain_snail.glb": {
       "sha": "901b087c0e76298110aa8d3544a3fbed45cb4572",
@@ -279,7 +279,7 @@
       "weighted_vertices": 155654,
       "textured_vertices": 155654,
       "weighted_controls": 23,
-      "max_weight_error": 4.582293332e-05
+      "max_weight_error": 0.00004582293332
     },
     "assets/models/folk/super_slug.glb": {
       "sha": "4fbaa0e8b628ee629f59f57d7820b9cf52b9cf03",
@@ -288,7 +288,7 @@
       "weighted_vertices": 118196,
       "textured_vertices": 118196,
       "weighted_controls": 41,
-      "max_weight_error": 9.157508612e-05
+      "max_weight_error": 0.00009157508612
     },
     "assets/models/props/stiffles_guru.glb": {
       "sha": "25baaa8be7a80132abaf79b8409678c18c8fe472",
@@ -297,18 +297,17 @@
       "weighted_vertices": 0,
       "textured_vertices": 11263,
       "weighted_controls": 0,
-      "max_weight_error": 0.0
+      "max_weight_error": 0
     }
   },
   "candidate_changes": {
-    "assets/models/folk/cheeks.glb": "375af1e7e2c987dbbdceabc86c10f4d1d43b36b1",
-    "assets/models/folk/cheeks_playable_airhorn.glb": "8a9abf3309ce7b213fb06ff0e34c22219af263b7"
+    "assets/models/folk/ram.glb": "197f62d77fdd4b29ac93f59a6d731fec4e88a65f"
   },
   "totals": {
     "models": 33,
-    "joint_references": 879,
-    "weighted_controls": 859,
-    "weighted_vertices": 760477,
+    "joint_references": 880,
+    "weighted_controls": 860,
+    "weighted_vertices": 760575,
     "max_weight_error": 0.00010683084838
   },
   "scoped_playable_role_regression": {
@@ -319,14 +318,14 @@
     "source_input": "Direct GLTFDocument raw exact source; real native Pet actors with temporary flat floor, two independent instances per character. Twelve starter and conditional Super Slug. The test temporarily enables the conditional roster in-process, not actual ring unlock. Actual device/map/selector/old save are separate.",
     "alf_noguitar_blob": "73d723a63c7dea962ff909459c3abfa184576e13",
     "carl_runtime_control_count": 26,
-    "notes": "Current source 18 Carl bones including independent champion ribbon, plus eight real dynamically added carpus/hock and fetlock controls. Native flat-floor walk, run, turn, idle, double jump, landing, independent controller seat; Slug actual 8-weight source, flight, land, sip and hand attachments."
+    "notes": "Current source 18 Carl bones including independent champion ribbon, plus eight real dynamically added carpus/hock and fetlock controls. Native flat-floor walk, run, turn, idle, double jump, landing, independent controller seat; Slug actual 8-weight source, flight, land, sip and hand attachments. Earlier 116/116 predates Granny spectacles; her fresh 23/23 scoped native source+authored-clip checks are tracked separately."
   },
   "scoped_npc_role_regression": {
     "test": "tests/npc_roster_raw_role_qa.gd",
     "main_npc_script_blob": "9a9e94dadd812483c65da030d131810385e0c393",
     "main_face_pose_blob": "59c1d917e2359119f5e02e68c232424fe4ae8533",
     "main_character_walk_blob": "eeb60c95d1b1386f75ead32ae18b811860c82d3b",
-    "source_input": "Direct raw GLTFDocument scene instances and actual Npc.setup, animation driver and manual native AnimationPlayer advance on 22 forms, two instances each. Named CAST sizes/speeds; actual scoped native pose not route/AI physics. Isolated fixture uses prior Folk loader; latest main changes Jade resident positions/routes, Bog installation and scenic-only wards, not invoked in this fixture.",
+    "source_input": "Direct raw GLTFDocument scene instances and actual Npc.setup, animation driver and manual native AnimationPlayer advance on 22 forms, two instances each. Named CAST sizes/speeds; actual scoped native pose not route/AI physics. Isolated fixture uses prior Folk loader; latest main changes Jade resident positions/routes, Bog installation and scenic-only wards, not invoked in this fixture. Earlier 234/234 predates Granny spectacles; fresh scope does not re-run live world NPC driver after reset.",
     "checks_passed": 234,
     "checks_total": 234,
     "forms": 22
@@ -334,7 +333,7 @@
   "source_stress_screen": {
     "test": "tools/rig/character_stress_inventory.py",
     "report": "docs/character-stress-inventory.json",
-    "joint_axis_probes": 5274,
+    "joint_axis_probes": 5280,
     "scope": "32 weighted source models, one sculpture excluded; no gameplay-pose or physical-device certification."
   },
   "part_inventory": {

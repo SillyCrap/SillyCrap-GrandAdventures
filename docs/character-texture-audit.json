@@ -3953,7 +3953,7 @@
       "visual_notes": "Seated officer uniform, scuffed material intentional; inspect forearm and seated prop clearance."
     },
     "assets/models/folk/ram.glb": {
-      "sha": "bf0c6375bc2d07866ef0a907db1d77f8b66ed870",
+      "sha": "197f62d77fdd4b29ac93f59a6d731fec4e88a65f",
       "images": [
         {
           "index": 0,
@@ -4172,12 +4172,66 @@
           "roughness": 1,
           "alpha": "OPAQUE",
           "double_sided": true
+        },
+        {
+          "mesh": 3,
+          "primitive": 0,
+          "material": 0,
+          "name": "Material",
+          "bindings": {
+            "albedo": {
+              "image": 0,
+              "uv_set": 0,
+              "uv_min": [
+                0.0005600000149570405,
+                0.008922000415623188
+              ],
+              "uv_max": [
+                0.9977579712867737,
+                0.9992049932479858
+              ]
+            },
+            "metallic_roughness": {
+              "image": 2,
+              "uv_set": 0,
+              "uv_min": [
+                0.0005600000149570405,
+                0.008922000415623188
+              ],
+              "uv_max": [
+                0.9977579712867737,
+                0.9992049932479858
+              ]
+            },
+            "normal": {
+              "image": 1,
+              "uv_set": 0,
+              "uv_min": [
+                0.0005600000149570405,
+                0.008922000415623188
+              ],
+              "uv_max": [
+                0.9977579712867737,
+                0.9992049932479858
+              ]
+            }
+          },
+          "base_color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallic": 0,
+          "roughness": 1,
+          "alpha": "OPAQUE",
+          "double_sided": true
         }
       ],
       "errors": [],
       "notes": [],
-      "visual": "neutral 3-view triage reviewed; close posed inspection pending",
-      "visual_notes": "Weathered floral coat, chime, cane intact; retain intentional distress; inspect grip/glasses in actual turns."
+      "visual": "Native actual close front/side, hidden, fitted spectacles lift and isolated eyewear reviewed",
+      "visual_notes": "114 original physical frame faces split from four actual face contacts; 15 contaminated frame patches and four wool ghost spots localized UV cleanup from authentic atlas; 8 actual nose contact vertices restored. Original embedded PBR texture bytes intact. Minor faceted nosebridge crease when hidden, no hole. Other close posed facial/idle work remains."
     },
     "assets/models/folk/jui_herder.glb": {
       "sha": "b4c528f7d2697445d28ba1af9b43173a1c308997",
@@ -5720,6 +5774,6 @@
       "visual_notes": "Intentional static sculpture; front, side and rear preserved. No character animation needed."
     }
   },
-  "snapshot": "d935a4f550c6fc2f02a35fe3e81ecde4c61d84c5",
+  "snapshot": "e58037afc04f3658a74d446b72febaa11d795f33",
   "visual_method": "99 native Godot 4.8 GL Compatibility rendered neutral views, orthographic 3/4 front, side, rear; all 33 source models with 3 views. Two Cheeks variants additionally re-rendered after UV remediation at higher resolution, shaded and unshaded/clay diagnostics. Neutral view triage, NOT articulated/closeup complete."
 }
