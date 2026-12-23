@@ -1,0 +1,96 @@
+{
+  "title": "Historical-form woven bamboo fishing basket (original authored game prop)",
+  "description": "Inspired by historical Chinese horizontal elliptical fish-basket forms with tapered entry funnel; no museum image material or borrowed geometry. Nonfunctional game art, not a real fishing device.",
+  "reference_only": [
+    {
+      "title": "1883 International Fisheries Exhibition, Chinese collection catalogue pp. 18–19",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/7/7c/Special_catalogue_of_the_Chinese_collection_of_exhibits_for_the_International_Fisheries_Exhibition%2C_London%2C_1883_%28IA_b22289379%29.pdf#page=28"
+    },
+    {
+      "title": "The Swallow Comes Home: The Heritage of Yin Kong, fishing tools, pp. 42–43",
+      "url": "https://www.lordwilson-heritagetrust.org.hk/filemanager/archive/project_doc/27-9-179/1.pdf#page=26"
+    },
+    {
+      "title": "Asian Civilisations Museum fish trap",
+      "url": "https://www.roots.gov.sg/collection-landing/listing/1077742"
+    }
+  ],
+  "material": {
+    "title": "Bamboo Veneer",
+    "author": "Jenelle van Heerden",
+    "license": "CC0",
+    "asset_page": "https://polyhaven.com/a/bamboo_veneer",
+    "license_page": "https://polyhaven.com/license",
+    "publisher_file_listing": "https://api.polyhaven.com/files/bamboo_veneer",
+    "original_size": "4096x4096",
+    "raw_originals_preserved_outside_repo": true,
+    "files": [
+      {
+        "local_name": "Diffuse.jpg",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/bamboo_veneer/bamboo_veneer_diff_4k.jpg",
+        "bytes": 8447966,
+        "md5": "e53fe02ffd5ba73885f06f4d0605e165",
+        "sha256": "2d7892f3ff7456b39355159f659dc28a503466ba463239ec37fda888b2d8de54"
+      },
+      {
+        "local_name": "nor_gl.jpg",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/bamboo_veneer/bamboo_veneer_nor_gl_4k.jpg",
+        "bytes": 5565054,
+        "md5": "8429da507e34485ba06406160ae4821c",
+        "sha256": "5a2a229c092095c6e656f87db1ef07d2e08dc445a8c2cb1efff378015c9da96a"
+      },
+      {
+        "local_name": "Rough.jpg",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/bamboo_veneer/bamboo_veneer_rough_4k.jpg",
+        "bytes": 9939482,
+        "md5": "2494983ef428c67156629be33ac40ea0",
+        "sha256": "de7986e4e57e6cc9aca83242ca62ce484a259067adf969c73d263ab6d2404927"
+      }
+    ],
+    "runtime": "2K color/normal/roughness four-tone atlas derived from actual photographed grain, physically swept UV repeat along strip length; original sources unchanged."
+  },
+  "runtime_glb": {
+    "path": "assets/shared/world_detail/bog_props/bamboo_fishing_trap.glb",
+    "git_blob": "009242e3b56810c12b8cabd0527e4dd43d548ac2",
+    "sha256": "a99b8c5ba667a38a8e6d85fa6b3a4239e739fd43e979f98ac80c7a43322e4d35",
+    "bytes": 10856932
+  },
+  "master": {
+    "path": "tools/art/bamboo_trap_source/bamboo_fishing_trap.blend",
+    "git_blob": "1a61554a9921b3bcb2cc36b81cc40d6efb61093a",
+    "sha256": "8b403d15fe9ec036927f87746d737bb2edb52f6d193b9b4d5cee1937baf613c2",
+    "bytes": 7303813,
+    "notes": "Compressed lossless editable authoring file, packed runtime PBR maps, 11 named component groups; actual full 4K maps pinned above."
+  },
+  "geometry": {
+    "triangles": 196464,
+    "component_meshes": 11,
+    "dimensions_xyz_m": [
+      0.552576,
+      0.59958,
+      1.08788
+    ],
+    "bounds_min": [
+      -0.272364,
+      0,
+      -0.5497
+    ],
+    "bounds_max": [
+      0.280212,
+      0.59958,
+      0.53818
+    ],
+    "orientation": "Y up, open entrance +Z, bottom y=0, rear separately named lid warp/weft/edge",
+    "actual_weave": "48 longitudinal strips and 35 alternating over/under outer bands; genuine recessed tapered funnel, 36 inner staves, 10 interwoven funnel bands, open throat, crossed lid strips and wrapped rims/carry loop",
+    "source_qa": "Every component has 0 welded boundary or nonmanifold edges, no degenerate triangles; geometric entrance center clear, side gap clear, neighboring physical rib hit, rear grid hit.",
+    "native_qa": "Godot 4.8 clean editor import and fresh GLTFDocument 12/12, all 11 PBR mesh surfaces, 196464 triangles, grounded bounds, actual entrance/funnel, rear and open cage gap triangle ray checks.",
+    "placement": "High-detail master deliberately staged OUTSIDE auto yard slot; use separate manually placed few hero props until profiling or a lighter derivative warrants auto-registration. No world/builder scripts edited, no gameplay fishing, collision or liquid claimed."
+  },
+  "reproduction": [
+    "download exact 3 original 4K files from pinned publisher URLs with given names in a scratch folder",
+    "python3 tools/art/prepare_bamboo_trap_maps.py SCRATCH_FOLDER",
+    "blender -b -t 2 --python tools/art/build_bamboo_trap.py -- SCRATCH_FOLDER",
+    "python3 tools/art/bamboo_trap_geometry_qa.py SCRATCH_FOLDER/bamboo_fishing_trap.glb",
+    "native editor import then godot --headless --path PROJECT --script tests/bamboo_fishing_trap_prop_qa.gd -- --source=res://assets/shared/world_detail/bog_props/bamboo_fishing_trap.glb"
+  ]
+}
