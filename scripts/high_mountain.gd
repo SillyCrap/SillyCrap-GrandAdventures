@@ -64,7 +64,13 @@ const PADS := {
 const GORGES := [["spire_a", "spire_b"], ["spire_b", "spire_c"]]
 const PEAK := Vector3(0.0, 192.0, -925.0)   # the Bear's Peak: the top of everything
 
+static var bare := false              # true: the ground just as height_at() has it, without the baked rock (tools/land/survey_mountain.gd)
 var heights := PackedFloat32Array()
+const ROCK := preload("res://scripts/world/mountain_rock.gd")
+var rock: Resource                  # the sculpted mountain (land/baked_land.gd), or nothing: the ground as it's written
+var fine := PackedFloat32Array()    # its ground, every 2 m, wider than this land by fine_x and fine_z squares
+var fine_x := 0
+var fine_z := 0
 var w := 0
 var d := 0
 var terrain                         # the town's Terrain (for the seam)
@@ -78,6 +84,38 @@ func build(level) -> HighMountain:
 	terrain = level.terrain
 	w = int((X1 - X0) / STEP) + 1
 	d = int((Z1 - Z0) / STEP) + 1
+	if bare or not ROCK.there():
+		_as_written(level)
+	else:
+		rock = load(ROCK.FILE)
+		ROCK.put_up(self)
+	for g in GORGES:                                                          # rope bridges over the gorges
+		var a: Array = PADS[g[0]]; var b: Array = PADS[g[1]]
+		var pa := Vector3(a[0], a[2], a[1]); var pb := Vector3(b[0], b[2], b[1])
+		var dir := (pb - pa); dir.y = 0; dir = dir.normalized()
+		var rb := RopeBridge.new().build(pa + dir * (a[3] - 1.5) + Vector3(0, 0.05, 0), pb - dir * (b[3] - 1.5) + Vector3(0, 0.05, 0), 1.2)
+		SPIRES_GORGE.thresholds(rb)
+		add_child(rb)
+		bridges.append(rb)
+	_cairns()
+	preload("res://scripts/visual/strata.gd").mountain(self)
+	towns = ClimbTowns.new().build(level,self)                                      # Lantern Pass, the monastery
+	add_child(towns)
+	add_child(FORTRESS.new().build(self))
+	add_child(load("res://scripts/snow_city.gd").new().build(self))
+	add_child(preload("res://scripts/snowy_ridge_outpost.gd").new().build(self))
+	alf_farm = AlfFarm.new().build(self)
+	add_child(alf_farm)
+	level.weed = alf_farm.weed
+	add_child(load("res://scripts/high_lake_adventure.gd").new().build(self))
+	add_child(load("res://scripts/pit_coliseum.gd").new().build(self))
+	return self
+
+
+
+## The ground as it's written down here, and nothing done to it. What the game shows is this with the rock between the places sculpted
+## (ROCK); this way in is for sculpting it, and for when there's no bake.
+func _as_written(_level) -> void:
 	heights.resize(w * d)
 	for j in d:
 		for i in w:
@@ -106,28 +144,7 @@ func build(level) -> HighMountain:
 	body.position = Vector3((X0 + X1) * 0.5, 0, (Z0 + Z1) * 0.5)
 	body.add_child(cs)
 	add_child(body)
-	for g in GORGES:                                                          # rope bridges over the gorges
-		var a: Array = PADS[g[0]]; var b: Array = PADS[g[1]]
-		var pa := Vector3(a[0], a[2], a[1]); var pb := Vector3(b[0], b[2], b[1])
-		var dir := (pb - pa); dir.y = 0; dir = dir.normalized()
-		var rb := RopeBridge.new().build(pa + dir * (a[3] - 1.5) + Vector3(0, 0.05, 0), pb - dir * (b[3] - 1.5) + Vector3(0, 0.05, 0), 1.2)
-		SPIRES_GORGE.thresholds(rb)
-		add_child(rb)
-		bridges.append(rb)
 	_plant()
-	_cairns()
-	preload("res://scripts/visual/strata.gd").mountain(self)
-	towns = ClimbTowns.new().build(level,self)                                      # Lantern Pass, the monastery
-	add_child(towns)
-	add_child(FORTRESS.new().build(self))
-	add_child(load("res://scripts/snow_city.gd").new().build(self))
-	add_child(preload("res://scripts/snowy_ridge_outpost.gd").new().build(self))
-	alf_farm = AlfFarm.new().build(self)
-	add_child(alf_farm)
-	level.weed = alf_farm.weed
-	add_child(load("res://scripts/high_lake_adventure.gd").new().build(self))
-	add_child(load("res://scripts/pit_coliseum.gd").new().build(self))
-	return self
 
 
 ## The town's land and this one are two height grids that meet at z = -240. Each cuts the trail for itself, and the two
@@ -347,6 +364,9 @@ static func clear(x: float, z: float) -> bool:
 
 
 func ground_y(x: float, z: float) -> float:
+	if rock:
+		var gx := clampf((x - X0) * 0.5, 0.0, 259.999) + fine_x; var gz := clampf((z - Z0) * 0.5, 0.0, 379.999) + fine_z; var a: int = int(gz) * rock.w + int(gx); var s := gx - int(gx); var t := gz - int(gz)
+		return lerpf(lerpf(fine[a], fine[a + 1], s), lerpf(fine[a + rock.w], fine[a + rock.w + 1], s), t)
 	var fx := clampf((x - X0) / STEP, 0.0, w - 1.001); var fz := clampf((z - Z0) / STEP, 0.0, d - 1.001)
 	var i := int(fx); var j := int(fz); var u := fx - i; var v := fz - j
 	return lerpf(lerpf(heights[j * w + i], heights[j * w + i + 1], u), lerpf(heights[(j + 1) * w + i], heights[(j + 1) * w + i + 1], u), v)
@@ -355,6 +375,9 @@ func ground_y(x: float, z: float) -> float:
 ## Exact piecewise triangular surface drawn by _mesh, for wide timber decks
 ## and materials laid a few centimeters above the real ground.
 func land_face_y(x:float,z:float)->float:
+	if rock:
+		var gx := clampf((x - X0) * 0.5, 0.0, 259.999) + fine_x; var gz := clampf((z - Z0) * 0.5, 0.0, 379.999) + fine_z; var o: int = int(gz) * rock.w + int(gx); var s := gx - int(gx); var t := gz - int(gz); var n: int = rock.w
+		return fine[o] + (fine[o + 1] - fine[o]) * s + (fine[o + n] - fine[o]) * t if s + t <= 1.0 else fine[o + n + 1] + (fine[o + n] - fine[o + n + 1]) * (1.0 - s) + (fine[o + 1] - fine[o + n + 1]) * (1.0 - t)
 	var fx:=clampf((x-X0)/STEP,0.0,w-1.001)
 	var fz:=clampf((z-Z0)/STEP,0.0,d-1.001)
 	var i:=int(fx); var j:=int(fz); var u:=fx-i; var v:=fz-j

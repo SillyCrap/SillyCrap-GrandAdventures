@@ -25,6 +25,7 @@ extends RefCounted
 
 const FINE := preload("res://scripts/visual/how_fine.gd")
 const CELL := 48.0
+const SPECK := 140.0                       # where a tree turns into its outline
 static var kinds := {}
 
 
@@ -37,15 +38,15 @@ static func _start() -> void:
 	var P = load("res://scripts/land/plants.gd"); var R = load("res://scripts/land/rocks.gd")
 	kinds = {
 		# rock
-		"crag": {"wide": 2.4, "foot": 1.6, "make": func(s, l): return R.crag(s), "plain": func(s, l): return R.crag(s, true), "kinds": 5, "swap": 45.0, "rock": true, "solid": "rock", "likes": {"steep": [0.55, 0.95], "road": [0.15, 0.0], "kept": [0.4, 0.1], "wet": [0.5, 0.2], "clump": [0.36, 0.66]}, "per": 0.0075, "apart": 4.0, "size": [0.7, 3.4], "small": 1.7, "sink": 0.35, "out": true, "far": 420.0},
+		"crag": {"wide": 2.4, "foot": 1.6, "make": func(s, l): return R.crag(s), "plain": func(s, l): return R.crag(s, true), "kinds": 5, "swap": 45.0, "rock": true, "solid": "rock", "likes": {"steep": [0.55, 0.95], "sheer": [2.0, 1.25], "road": [0.15, 0.0], "kept": [0.4, 0.1], "wet": [0.5, 0.2], "clump": [0.36, 0.66]}, "per": 0.0075, "apart": 4.0, "size": [0.7, 3.4], "small": 1.7, "sink": 0.35, "out": true, "far": 420.0},
 		"spire": {"wide": 1.6, "foot": 0.9, "make": func(s, l): return R.spire(s), "plain": func(s, l): return R.spire(s, true), "kinds": 4, "swap": 38.0, "rock": true, "solid": "rock", "likes": {"foot": [0.25, 0.7], "steep": [0.9, 0.5], "road": [0.1, 0.0], "kept": [0.3, 0.0], "wet": [0.5, 0.2], "clump": [0.40, 0.62]}, "per": 0.006, "apart": 6.0, "size": [0.5, 1.5], "lean": 0.15, "far": 260.0},
 		"boulder": {"wide": 1.2, "foot": 0.7, "make": func(s, l): return R.boulder(s), "plain": func(s, l): return R.boulder(s, true), "kinds": 6, "swap": 26.0, "rock": true, "solid": "rock", "likes": {"foot": [0.0, 0.55], "steep": [0.9, 0.55], "road": [0.12, 0.0], "kept": [0.3, 0.0], "clump": [0.3, 0.6]}, "per": 0.020, "apart": 2.6, "size": [0.35, 2.0], "small": 2.2, "lean": 0.85, "sink": 0.04, "far": 170.0},
 		"bank stone": {"wide": 0.9, "foot": 0.5, "make": func(s, l): return R.bank(s), "plain": func(s, l): return R.bank(s, true), "kinds": 4, "swap": 24.0, "rock": true, "solid": "rock", "likes": {"shore": [0.35, 0.8], "steep": [0.75, 0.40], "road": [0.1, 0.0]}, "per": 0.14, "apart": 1.5, "size": [0.3, 1.2], "small": 1.8, "lean": 0.85, "sink": 0.05, "far": 120.0, "wet": 0.6},
 		"slab": {"wide": 1.6, "foot": 1.0, "make": func(s, l): return R.slab(s), "plain": func(s, l): return R.slab(s, true), "kinds": 4, "swap": 26.0, "rock": true, "solid": "rock", "likes": {"steep": [0.75, 0.35], "road": [0.12, 0.0], "kept": [0.3, 0.0], "brink": [0.05, 0.5]}, "per": 0.015, "apart": 3.0, "size": [0.6, 1.5], "lean": 0.9, "far": 140.0},
 		# trees
-		"pine": {"make": func(s, l): return P.pine(s), "plain": func(s, l): return P.pine(s, true), "kinds": 5, "swap": 55.0, "solid": 0.30, "likes": {"steep": [1.0, 0.6], "road": [0.06, 0.0], "kept": [0.15, 0.0], "wet": [0.4, 0.15], "clump": [0.38, 0.60], "high": [1.0, 0.72], "ash": [0.4, 0.1]}, "per": 0.024, "apart": 4.0, "size": [0.45, 1.15], "sink": 0.02, "far": 520.0, "stiff": 0.75, "trees": true},
-		"tall pine": {"make": func(s, l): return P.tall_pine(s), "plain": func(s, l): return P.tall_pine(s, true), "kinds": 5, "swap": 55.0, "solid": 0.42, "likes": {"steep": [0.9, 0.5], "road": [0.05, 0.0], "kept": [0.12, 0.0], "wet": [0.4, 0.15], "clump": [0.16, 0.42], "ash": [0.4, 0.1]}, "per": 0.0, "holds": 0.70, "apart": 5.0, "size": [0.75, 1.1], "sink": 0.01, "far": 520.0, "stiff": 0.9, "trees": true},      # (a wood you can walk about in: ask for it, "per" 0.012 or so)
-		"leaning pine": {"make": func(s, l): return P.leaner(s), "plain": func(s, l): return P.leaner(s, true), "kinds": 5, "swap": 45.0, "solid": 0.22, "likes": {"brink": [0.10, 0.45], "road": [0.1, 0.0], "kept": [0.3, 0.0], "wet": [0.4, 0.15], "ash": [0.4, 0.1]}, "per": 0.020, "apart": 5.0, "size": [0.7, 1.4], "out": true, "yaw": -PI * 0.5, "far": 260.0, "stiff": 0.8, "trees": true},
+		"pine": {"make": func(s, l): return P.pine(s), "plain": func(s, l): return P.pine(s, true), "speck": func(s, l): return P.pine(s, true, true), "kinds": 5, "swap": 55.0, "solid": 0.30, "likes": {"steep": [1.0, 0.6], "road": [0.06, 0.0], "kept": [0.15, 0.0], "wet": [0.4, 0.15], "clump": [0.38, 0.60], "high": [1.0, 0.72], "ash": [0.4, 0.1]}, "per": 0.024, "apart": 4.0, "size": [0.45, 1.15], "sink": 0.02, "far": 520.0, "stiff": 0.75, "trees": true},
+		"tall pine": {"make": func(s, l): return P.tall_pine(s), "plain": func(s, l): return P.tall_pine(s, true), "speck": func(s, l): return P.tall_pine(s, true, true), "kinds": 5, "swap": 55.0, "solid": 0.42, "likes": {"steep": [0.9, 0.5], "road": [0.05, 0.0], "kept": [0.12, 0.0], "wet": [0.4, 0.15], "clump": [0.16, 0.42], "ash": [0.4, 0.1]}, "per": 0.0, "holds": 0.70, "apart": 5.0, "size": [0.75, 1.1], "sink": 0.01, "far": 520.0, "stiff": 0.9, "trees": true},      # (a wood you can walk about in: ask for it, "per" 0.012 or so)
+		"leaning pine": {"make": func(s, l): return P.leaner(s), "plain": func(s, l): return P.leaner(s, true), "speck": func(s, l): return P.leaner(s, true, true), "kinds": 5, "swap": 45.0, "solid": 0.22, "likes": {"brink": [0.10, 0.45], "road": [0.1, 0.0], "kept": [0.3, 0.0], "wet": [0.4, 0.15], "ash": [0.4, 0.1]}, "per": 0.020, "apart": 5.0, "size": [0.7, 1.4], "out": true, "yaw": -PI * 0.5, "far": 260.0, "stiff": 0.8, "trees": true},
 		"blossom": {"make": func(s, l): return P.spreading(s, P.BLOSSOM), "plain": func(s, l): return P.spreading(s, P.BLOSSOM, true), "kinds": 3, "swap": 40.0, "solid": 0.26, "likes": {"green": [0.35, 0.7], "side": [0.1, 0.6], "steep": [0.5, 0.25], "kept": [0.3, 0.0]}, "per": 0.007, "apart": 7.0, "size": [0.75, 1.15], "far": 240.0, "stiff": 0.6, "trees": true},
 		"leafy": {"make": func(s, l): return P.spreading(s, P.LEAFY), "plain": func(s, l): return P.spreading(s, P.LEAFY, true), "kinds": 3, "swap": 40.0, "solid": 0.26, "likes": {"green": [0.45, 0.8], "steep": [0.6, 0.3], "road": [0.06, 0.0], "kept": [0.15, 0.0], "high": [0.6, 0.3], "clump": [0.62, 0.42]}, "per": 0.006, "apart": 6.0, "size": [0.8, 1.4], "far": 300.0, "stiff": 0.6, "trees": true},
 		"willow": {"make": func(s, l): return P.willow(s), "plain": func(s, l): return P.willow(s, true), "kinds": 4, "swap": 40.0, "solid": 0.36, "likes": {"shore": [0.0, 0.35], "green": [0.2, 0.5], "steep": [0.5, 0.25], "road": [0.05, 0.0]}, "per": 0.0, "apart": 7.0, "size": [0.8, 1.2], "sink": 0.02, "far": 300.0, "stiff": 0.15, "trees": true},      # (by still water: ask for some)
@@ -86,10 +87,10 @@ static func chosen(land) -> Array:
 		if own.has(name) and own[name] is bool and not own[name]: continue
 		var k: Dictionary = kinds[name].duplicate(); k["name"] = name
 		if own.get(name) is Dictionary: k.merge(own[name], true)
-		var wants := []; var could := true
-		for l in k.get("likes", {}):
-			if not maps.has(l): maps[l] = land.g.layer(l)
-			wants.append([maps[l], k.likes[l][0], k.likes[l][1]])
+		var wants := []; var likes: Dictionary = k.get("likes", {}).duplicate(); likes.merge(k.get("also", {}), true)
+		for l in likes:
+			if not maps.has(l): maps[l] = woods(land) if l == "wood" else land.g.layer(l)
+			wants.append([maps[l], likes[l][0], likes[l][1]])
 		k["wants"] = wants; k["n"] = hash(name) % 9973; out.append(k)
 	return out
 
@@ -109,7 +110,21 @@ static func look(land) -> Dictionary:
 				var e := clampi(j + q.y * reach, 0, d - 1) * w + clampi(i + q.x * reach, 0, w - 1); var rise := (h[e] - y) / (reach * step); up = maxf(up, rise); down = maxf(down, -rise); sum += rise; var e2 := clampi(j + q.y * (reach - 1), 0, d - 1) * w + clampi(i + q.x * (reach - 1), 0, w - 1); most_wet = maxf(most_wet, maxf(wet[e] * 0.7, wet[e2])); most_road = maxf(most_road, maxf(road[e] * 0.8, road[e2]))
 			foot[k] = clampf(up * 0.9 - 0.2, 0.0, 1.0); brink[k] = clampf(down * 1.1 - 0.45, 0.0, 1.0) * (1.0 - smoothstep(0.6, 1.1, steep[k])); shore[k] = clampf(most_wet * 1.25 - 0.15, 0.0, 1.0) * (1.0 - smoothstep(0.75, 0.95, wet[k])); side[k] = most_road * (1.0 - smoothstep(0.03, 0.2, road[k])); high[k] = (y - lo) / tall; shade[k] = clampf(sum * 0.35, 0.0, 1.0)
 			clump[k] = 0.5 + 0.62 * land.noise.get_noise_2d(x * 1.1 + 311.0, z * 1.1 - 97.0)
+	out["sheer"] = steep                     # (the same again, for things that like it steep, but not a wall: they'd only be stuck on it)
 	land.set_meta("maps", out); return out
+
+
+## Where a wood stands on a big slope: groves of thirty to eighty metres along the ribs, open snow between them and down the gullies, where
+## it slides every winter. An order asks for it with "scatter": {"pine": {"also": {"wood": [0.45, 0.62]}, "share": 2.0}}.
+static func woods(land) -> PackedFloat32Array:
+	var g = land.g; var w: int = g.w; var d: int = g.d; var h: PackedFloat32Array = g.h; var step: float = g.step; var out := PackedFloat32Array(); out.resize(w * d); var reach := maxi(2, roundi(18.0 / step))
+	for j in d:
+		for i in w:
+			var k := j * w + i; var x: float = g.from.x + i * step; var z: float = g.from.y + j * step; var sum := 0.0
+			for q in DIRS: sum += h[clampi(j + q.y * reach, 0, d - 1) * w + clampi(i + q.x * reach, 0, w - 1)] - h[k]
+			out[k] = 0.5 + 0.55 * land.noise.get_noise_2d(x * 0.33 - 71.0, z * 0.33 + 19.0) + 0.22 * land.noise.get_noise_2d(x * 1.9 + 7.0, z * 1.9 - 43.0) - clampf(sum / (8.0 * reach * step) * 1.1, -0.18, 0.35)
+	return out
+
 
 const DIRS: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(-1, 1), Vector2i(1, -1), Vector2i(-1, -1)]
 
@@ -171,9 +186,9 @@ static func placed(land, k: Dictionary, list: Array, box: Rect2, where: Array) -
 	return out
 
 
-static func meshes(land, k: Dictionary, plain := false) -> Array:
-	var kept: Dictionary = land.get_meta("meshes") if land.has_meta("meshes") else {}; var key := "%s %s" % [k.name, plain]
-	if not kept.has(key): var out := []; for i in k.get("kinds", 3): out.append(k["plain" if plain else "make"].call(i + (land.seed_ % 5) * 10, land)); kept[key] = out; land.set_meta("meshes", kept)
+static func meshes(land, k: Dictionary, plain := false, how := "") -> Array:
+	var kept: Dictionary = land.get_meta("meshes") if land.has_meta("meshes") else {}; var key := "%s %s" % [k.name, how if how != "" else str(plain)]
+	if not kept.has(key): var out := []; for i in k.get("kinds", 3): out.append(k[how if how != "" else "plain" if plain else "make"].call(i + (land.seed_ % 5) * 10, land)); kept[key] = out; land.set_meta("meshes", kept)
 	return kept[key]
 
 
@@ -186,29 +201,47 @@ static func material(land, k: Dictionary) -> Material:
 	return load("res://scripts/land/rocks.gd").paint(land.place, land.order.get("stone", Color.WHITE)) if k.get("rock", false) else k.get("material", load("res://scripts/land/plants.gd").paint())
 
 
-## The big things, all over the land, and a keeper for the small ones.
-static func dress(land, root: Node3D) -> void:
-	var all := chosen(land); var box: Rect2 = land.g.box(); var things = load("res://scripts/land/things.gd").new(); things.name = "Things"; things.land = land; root.add_child(things)
-	var mine: Dictionary = land.order.get("put", {})
+## Where all the big things go: {kind: [[which make of it, buffer, [[Transform3D, snow], ...]], ...]}. It's most of the work.
+static func sow(land) -> Dictionary:
+	var out := {}; var box: Rect2 = land.g.box(); var mine: Dictionary = land.order.get("put", {}); var all := chosen(land).filter(func(k): return not k.get("near", false)); var cells := []
+	for cz in ceili(box.size.y / CELL): for cx in ceili(box.size.x / CELL): cells.append(Vector2i(cx, cz))
+	for k in all: out[k.name] = []
+	var made := []; made.resize(cells.size()); var work := func(n: int) -> void:
+		var c: Vector2i = cells[n]; var cell := Rect2(box.position + Vector2(c) * CELL, Vector2.ONE * CELL); var here := []
+		for k in all:
+			var where := []; var buffer := strew(land, k, cell, where); var kinds_: int = k.get("kinds", 3)
+			if mine.has(k.name): buffer.append_array(placed(land, k, mine[k.name], cell, where))
+			if where.is_empty(): continue
+			var sorts := clampi(ceili(where.size() / 2.0), 1, mini(kinds_, 3)); var first := (c.x * 3 + c.y * 5 + int(k.n)) % kinds_
+			for q in sorts:
+				var some := PackedFloat32Array(); var them := []
+				for i in range(q, where.size(), sorts): some.append_array(buffer.slice(i * 20, i * 20 + 20)); them.append(where[i])
+				here.append([k.name, (first + q) % kinds_, some, them])
+		made[n] = here
+	var job := WorkerThreadPool.add_group_task(work, cells.size()); WorkerThreadPool.wait_for_group_task_completion(job)
+	for here in made: for q in here: out[q[0]].append([q[1], q[2], q[3]])
+	return out
+
+
+## The big things, all over the land, and a keeper for the small ones. [sown]: where they go, if that's been worked out already.
+static func dress(land, root: Node3D, sown := {}) -> void:
+	var all := chosen(land); var things = load("res://scripts/land/things.gd").new(); things.name = "Things"; things.land = land; root.add_child(things)
+	if sown.is_empty(): sown = sow(land)
 	for k in all:
-		if k.get("near", false): continue
-		var kinds_: int = k.get("kinds", 3); var paint := material(land, k); var far: float = k.get("far", 120.0); var swap: float = FINE.swap(k.get("swap", 0.0)) if k.has("plain") else 0.0
-		for cz in ceili(box.size.y / CELL):
-			for cx in ceili(box.size.x / CELL):
-				var where := []; var cell := Rect2(box.position + Vector2(cx, cz) * CELL, Vector2.ONE * CELL); var buffer := strew(land, k, cell, where)
-				if mine.has(k.name): buffer.append_array(placed(land, k, mine[k.name], cell, where))
-				if where.is_empty(): continue
-				var sorts := clampi(ceili(where.size() / 2.0), 1, mini(kinds_, 3)); var first := (cx * 3 + cz * 5 + int(k.n)) % kinds_
-				for q in sorts:
-					var some := PackedFloat32Array(); var kind := (first + q) % kinds_; var from: int = things.next()
-					for i in range(q, where.size(), sorts): some.append_array(buffer.slice(i * 20, i * 20 + 20))
-					var mm := many(meshes(land, k)[kind], some); var a := _show(mm, paint, root, k.name); a.visibility_range_end = swap + CELL * 0.7 if swap > 0.0 else far + CELL * 0.7
-					var other: MultiMesh = null
-					if swap > 0.0: other = many(meshes(land, k, true)[kind], some); var b := _show(other, paint, root, k.name); b.visibility_range_begin = swap + CELL * 0.7; b.visibility_range_end = far + CELL * 0.7; if far < 300.0: b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-					var shade := FINE.shade(a, null if k.has("loose") else other) if other else null      # (snow lying about would only darken itself)
-					if shade: root.add_child(shade)
-					var n := 0
-					for i in range(q, where.size(), sorts): things.add(k, mm, other, n, where[i][0], where[i][1], meshes(land, k, k.get("rock", false) and k.has("plain"))[kind]); n += 1
+		if k.get("near", false) or not sown.has(k.name): continue
+		var heap: bool = FINE.lite and k.has("white") and k.has("plain")         # (snow has hardly any edges to lose: a phone gets the plain heap close to as well)
+		var paint := material(land, k); var far: float = k.get("far", 120.0); var swap: float = FINE.swap(k.get("swap", 0.0)) if k.has("plain") and not heap else 0.0
+		for q in sown[k.name]:
+			var kind: int = q[0]; var some: PackedFloat32Array = q[1]; var where: Array = q[2]; var from: int = things.next()
+			var mm := many(meshes(land, k, heap)[kind], some); var a := _show(mm, paint, root, k.name); a.visibility_range_end = swap + CELL * 0.7 if swap > 0.0 else far + CELL * 0.7; if heap: a.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var other: MultiMesh = null
+			if swap > 0.0:
+				other = many(meshes(land, k, true)[kind], some); var b := _show(other, paint, root, k.name); b.visibility_range_begin = swap + CELL * 0.7; b.visibility_range_end = far + CELL * 0.7; if far < 300.0: b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				if k.has("speck") and SPECK < far:                                # (and from further still, one that's no more than its outline)
+					b.visibility_range_end = FINE.swap(SPECK, 70.0) + CELL * 0.7; var c := _show(many(meshes(land, k, true, "speck")[kind], some), paint, root, k.name + " speck"); c.visibility_range_begin = b.visibility_range_end; c.visibility_range_end = far + CELL * 0.7; c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var shade := FINE.shade(a, null if k.has("loose") else other) if other else null      # (snow lying about would only darken itself)
+			if shade: root.add_child(shade)
+			for i in where.size(): things.add(k, mm, other, i, where[i][0], where[i][1], meshes(land, k, k.get("rock", false) and k.has("plain"))[kind])
 	var lawn = load("res://scripts/land/lawn.gd").new(); lawn.name = "Lawn"; lawn.land = land; lawn.kinds = all.filter(func(k): return k.get("near", false)); root.add_child(lawn)
 
 

@@ -1,7 +1,7 @@
 extends SceneTree
 ## What a place costs to draw: triangles, draw calls and time a frame, from where a player would stand.
 ##   xvfb-run -a godot --rendering-method gl_compatibility --path . --script res://tools/how_heavy.gd -- file=order.gd street=1 lite=1 view=x,+1.6,z,x,+1.6,z view=...
-## file= or order= is a land order (tools/land/sheet.gd), street=1 puts a street of buildings at 0,0 instead, lite=1 is what phones and handhelds get.
+## file= or order= is a land order (tools/land/sheet.gd), baked=res://assets/land/high_mountain.res is one out of a file, street=1 puts a street of buildings at 0,0 instead, lite=1 is what phones and handhelds get.
 ## what=1 says which things it goes on, before shadows (each shadow the sun casts draws them again).
 ## out=/tmp/a.png saves the pictures too. The time is only good for comparing: here it's drawn without a graphics card.
 
@@ -17,7 +17,8 @@ func _go() -> void:
 	root.size = Vector2i(int(a.size.get_slice("x", 0)), int(a.size.get_slice("x", 1)))
 	if a.lite != "": load("res://scripts/visual/how_fine.gd").lite = a.lite == "1"
 	var world := Node3D.new(); root.add_child(world); load("res://tools/game_light.gd").on(world); load("res://scripts/game_graphics.gd").sun_settings(world.find_children("*", "DirectionalLight3D", true, false)[0], 1 if load("res://scripts/visual/how_fine.gd").lite else 2); var land = null; var t := Time.get_ticks_msec()
-	if a.has("file") or a.order != "":
+	if a.has("baked"): var baked: Resource = load(a.baked); land = baked.land(); world.add_child(baked.build())
+	elif a.has("file") or a.order != "":
 		land = load("res://scripts/land/land_maker.gd").plan(load(a.file).order() if a.has("file") else str_to_var(a.order)); world.add_child(land.build())
 	if a.has("street"):
 		load("res://scripts/buildings/building_maker.gd").lane(world, PackedVector3Array([Vector3(-26, 0, 0), Vector3(0, 0, -1.5), Vector3(26, 0, 0)]), 1, {"shop": 3, "house": 2, "teahouse": 1, "workshop": 1}, 8.0, {"place": "snowfield"})

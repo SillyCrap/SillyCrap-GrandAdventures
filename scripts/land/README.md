@@ -53,6 +53,22 @@ above the other). `jade_town.gd` `yards()` does both.
 **A new piece set into old ground** (the Honey Bog, `scripts/world/bog_land.gd`, is the one to copy): give it a box, an `at`, a `meets` that hands back the old height along the edge, cut the
 box out of the old terrain (`Terrain.SET_IN`), and check there's no step or gap along it (`tests/honey_bog_qa.gd -- part=edge`). A lake can have any outline: write its bed into `mend`.
 
+## The high mountain
+
+Everything north of z -240 (Great Bridge to Bear's Peak) is sculpted ahead of time and kept in `assets/land/high_mountain.res`. What's *written* in
+`scripts/high_mountain.gd` (the trail, yards, lakes, tunnels, `height_at()`) still says where people walk, and the sculpting never moves that ground, nor
+anything that stands on it. It shapes all the rock in between: ridges, horns, gullies, ledges with snow on them, and enough mountain over every tunnel.
+
+**After you change the trail, a yard, a tunnel, or put up or move something that stands on the mountain, make it again:**
+
+    tools/land/mountain.sh godot          # about two minutes: surveys the game, sculpts, bakes
+    godot --headless --fixed-fps 60 --path . --script res://tests/mountain_rock_qa.gd
+
+The test says when the bake is out of date ("spots differ"). The file's about 24 MB, so collect your changes and bake once, not for every metre.
+How the rock looks is decided in `tools/land/sculpt_mountain.py` (`horns()` for the peaks, `lie()` for the flanks, `layers()` for snow, scree and green);
+which trees and rocks grow on it in `scripts/world/mountain_rock.gd` (`ORDER`). To look at it without starting the game:
+`tools/land/sheet.gd -- baked=res://assets/land/high_mountain.res view=...`. Any other land can be kept the same way (`scripts/land/baked_land.gd`).
+
 ## Adding to it
 
 ```gdscript

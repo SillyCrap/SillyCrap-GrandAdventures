@@ -70,10 +70,10 @@ static func mountain(land) -> void:
 			# Rock ribs on the inside cut, short timber rails on exposed
 			# shoulders. Keep both out of the central travel lane.
 			if rise > .25:
-				_rocks(land,batch,center,dir,side,seed_)
+				if not land.rock: _rocks(land,batch,center,dir,side,seed_)      # (the sculpted mountain has rock of its own there)
 			elif k % 18 == 0 or rise < -1.8:
 				_rail(land,batch,center,dir,side,seed_,guards)
-			if k % 18 == 0:
+			if k % 18 == 0 and not land.rock:
 				_rocks(land,batch,center+dir*2.7,dir,-side,seed_+9)
 			groups += 1
 		if groups >= 12 or (groups > 0 and i == land.TRAIL.size()-2):

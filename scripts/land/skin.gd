@@ -21,31 +21,54 @@ static func material(place: Dictionary, kind: String, inside: bool, order: Dicti
 
 
 static func cover(land, root: Node3D) -> void:
-	var g = land.g; _rock = FastNoiseLite.new(); _rock.seed = land.seed_ + 51; _rock.frequency = 0.11; _rock.fractal_octaves = 3; _split = FastNoiseLite.new(); _split.seed = land.seed_ + 52; _split.noise_type = FastNoiseLite.TYPE_CELLULAR; _split.cellular_return_type = FastNoiseLite.RETURN_DISTANCE2_SUB; _split.frequency = 0.16; _split.fractal_type = FastNoiseLite.FRACTAL_NONE; _column = _split.duplicate(); _column.cellular_return_type = FastNoiseLite.RETURN_CELL_VALUE
-	var me: GDScript = load("res://scripts/land/skin.gd"); var body := StaticBody3D.new(); body.name = "Ground"; body.add_to_group("land"); root.add_child(body); var skin: Material = land.skin(); var n: int = g.w * g.d
-	# Each point: where it is, how it lies, what's on it.
+	var body := StaticBody3D.new(); body.name = "Ground"; body.add_to_group("land"); root.add_child(body); var skin: Material = land.skin(); var all := points(land)
+	for cz in range(0, land.g.d - 1, CELL):
+		for cx in range(0, land.g.w - 1, CELL):
+			var made := cell(land, all, cx, cz)
+			if not made.is_empty(): show(root, body, made, skin, CELL * land.g.step)
+
+
+## A cell's two meshes, put up: the near one, and the plain one beyond [side] times a few.
+static func show(root: Node3D, body: StaticBody3D, made: Array, skin: Material, side: float) -> void:
+	var near := MeshInstance3D.new(); near.mesh = made[0]; near.material_override = skin; root.add_child(near)
+	var shape := CollisionShape3D.new(); var solid := ConcavePolygonShape3D.new(); solid.set_faces(made[0].get_faces()); shape.shape = solid; body.add_child(shape)
+	var far := MeshInstance3D.new(); far.mesh = made[1]; far.material_override = skin; far.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; root.add_child(far); var room := FINE.swap(side * 2.6, side * 1.4); near.visibility_range_end = room; far.visibility_range_begin = room
+
+
+## Every point of the grid: where it is, how it lies, what's on it. Safe on any thread, and so's cell().
+static func points(land) -> Dictionary:
+	_dice(land.seed_); var g = land.g; var n: int = g.w * g.d
 	var at := PackedVector3Array(); at.resize(n); var nor := PackedVector3Array(); nor.resize(n); var a := PackedColorArray(); a.resize(n); var b := PackedVector2Array(); b.resize(n); var c := PackedVector2Array(); c.resize(n)
 	var road: PackedFloat32Array = g.layer("road"); var wet: PackedFloat32Array = g.layer("wet"); var snow: PackedFloat32Array = g.layer("snow"); var green: PackedFloat32Array = g.layer("green"); var mud: PackedFloat32Array = g.layer("mud"); var scree: PackedFloat32Array = g.layer("scree"); var ash: PackedFloat32Array = g.layer("ash"); var field: PackedFloat32Array = g.layer("field"); var kept: PackedFloat32Array = g.layer("kept"); var h: PackedFloat32Array = g.h; var w: int = g.w; var d: int = g.d; var step: float = g.step
 	for j in d:
 		for i in w:
 			var k := j * w + i; var nn := Vector3(h[j * w + maxi(i - 1, 0)] - h[j * w + mini(i + 1, w - 1)], step * 2.0, h[maxi(j - 1, 0) * w + i] - h[mini(j + 1, d - 1) * w + i]).normalized(); var p := Vector3(g.from.x + i * step, h[k], g.from.y + j * step)
 			at[k] = p + push(p, nn, step) * (1.0 - kept[k]) if i > 0 and j > 0 and i < w - 1 and j < d - 1 else p; nor[k] = nn; a[k] = Color(road[k], wet[k], snow[k], green[k]); b[k] = Vector2(mud[k], scree[k]); c[k] = Vector2(ash[k], field[k])
-	for cz in range(0, d - 1, CELL):
-		for cx in range(0, w - 1, CELL):
-			var s := Sheet.new(); s.skin = me; s.fine = minf(FINEST, step * 0.85); var ez := mini(cz + CELL, d - 1); var ex := mini(cx + CELL, w - 1); var mids: Array = land.mouths.filter(func(m): return Rect2(g.from + Vector2(cx, cz) * step, Vector2(ex - cx, ez - cz) * step).grow(6.0 + m.half).has_point(m.at))
-			for j in range(cz, ez + 1):
-				for i in range(cx, ex + 1): var k := j * w + i; s.v.append(at[k]); s.n.append(nor[k]); s.a.append(a[k]); s.b.append(b[k]); s.c.append(c[k]); s.still.append(kept[k])
-			var across := ex - cx + 1
-			for j in ez - cz:
-				for i in ex - cx:
-					var k := j * across + i
-					for t in [[k, k + 1, k + across], [k + 1, k + across + 1, k + across]]:
-						s.cut(t[0], t[1], t[2], 0)
-			for m in mids: s.bore(CAVE.hole(m, step))
-			if s.idx.is_empty(): continue
-			var mesh: ArrayMesh = s.done(); var near := MeshInstance3D.new(); near.mesh = mesh; near.material_override = skin; root.add_child(near)
-			var shape := CollisionShape3D.new(); var solid := ConcavePolygonShape3D.new(); solid.set_faces(mesh.get_faces()); shape.shape = solid; body.add_child(shape)
-			var far := _far(at, nor, a, b, c, w, cx, cz, ex, ez, skin); root.add_child(far); var room := FINE.swap(CELL * step * 2.6, CELL * step * 1.4); near.visibility_range_end = room; far.visibility_range_begin = room
+	return {"at": at, "nor": nor, "a": a, "b": b, "c": c, "kept": kept, "w": w, "d": d}
+
+
+static func _dice(seed_: int) -> void:
+	_rock = FastNoiseLite.new(); _rock.seed = seed_ + 51; _rock.frequency = 0.11; _rock.fractal_octaves = 3; _split = FastNoiseLite.new(); _split.seed = seed_ + 52; _split.noise_type = FastNoiseLite.TYPE_CELLULAR; _split.cellular_return_type = FastNoiseLite.RETURN_DISTANCE2_SUB; _split.frequency = 0.16; _split.fractal_type = FastNoiseLite.FRACTAL_NONE; _column = _split.duplicate(); _column.cellular_return_type = FastNoiseLite.RETURN_CELL_VALUE
+
+
+## The cell from square [cx, cz]: [the near mesh, the plain one], or nothing where the ground's all open. q.grain, if there is one:
+## how many times plainer it may be at each point. The land's meta "open": a byte to a square, 1 and 2 for the triangle of it that isn't there.
+static func cell(land, q: Dictionary, cx: int, cz: int) -> Array:
+	var g = land.g; var step: float = g.step; var w: int = q.w; var d: int = q.d; var at: PackedVector3Array = q.at; var nor: PackedVector3Array = q.nor; var a: PackedColorArray = q.a; var b: PackedVector2Array = q.b; var c: PackedVector2Array = q.c; var kept: PackedFloat32Array = q.kept; var open: PackedByteArray = land.get_meta("open", PackedByteArray())
+	var s := Sheet.new(); s.skin = load("res://scripts/land/skin.gd"); s.fine = minf(FINEST, step * 0.85); var grain: PackedFloat32Array = q.get("grain", PackedFloat32Array()); var ez := mini(cz + CELL, d - 1); var ex := mini(cx + CELL, w - 1); var mids: Array = land.mouths.filter(func(m): return Rect2(g.from + Vector2(cx, cz) * step, Vector2(ex - cx, ez - cz) * step).grow(6.0 + m.half).has_point(m.at))
+	for j in range(cz, ez + 1):
+		for i in range(cx, ex + 1): var k := j * w + i; s.v.append(at[k]); s.n.append(nor[k]); s.a.append(a[k]); s.b.append(b[k]); s.c.append(c[k]); s.still.append(kept[k])
+	if not grain.is_empty(): for j in range(cz, ez + 1): for i in range(cx, ex + 1): s.grain.append(grain[j * w + i])
+	var across := ex - cx + 1
+	for j in ez - cz:
+		for i in ex - cx:
+			var k := j * across + i
+			var gone := 0 if open.is_empty() else open[(cz + j) * w + cx + i]
+			if not gone & 1: s.cut(k, k + 1, k + across, 0)
+			if not gone & 2: s.cut(k + 1, k + across + 1, k + across, 0)
+	for m in mids: s.bore(CAVE.hole(m, step))
+	if s.idx.is_empty(): return []
+	return [s.done(), _far(at, nor, a, b, c, w, cx, cz, ex, ez)]
 
 
 ## Which way, and how far, a bit of steep ground is pushed: into blocks and beds.
@@ -56,7 +79,7 @@ static func push(p: Vector3, n: Vector3, step: float) -> Vector3:
 	var ledge := fposmod((p.y + column * 9.0 + lump * 1.2) / 5.2, 1.0); return Vector3(n.x, 0.1 * lump, n.z).normalized() * (0.55 * column + 0.45 * crack + 0.35 * lump + 0.75 * (0.5 - ledge)) * steep * step * 0.46      # (columns, each broken off at heights of its own)
 
 
-static func _far(at, nor, a, b, c, w: int, cx: int, cz: int, ex: int, ez: int, skin: Material) -> MeshInstance3D:
+static func _far(at, nor, a, b, c, w: int, cx: int, cz: int, ex: int, ez: int) -> ArrayMesh:
 	var s := Sheet.new(); s.fine = INF; var xs := []; var zs := []; var i := cx; var j := cz
 	while i < ex: xs.append(i); i += 2
 	xs.append(ex)
@@ -66,12 +89,12 @@ static func _far(at, nor, a, b, c, w: int, cx: int, cz: int, ex: int, ez: int, s
 		for p in xs.size(): var k: int = zs[q] * w + xs[p]; var rim: bool = p == 0 or q == 0 or p == xs.size() - 1 or q == zs.size() - 1; s.v.append(at[k] - Vector3(0, 4.0 if rim else 0.0, 0)); s.n.append(nor[k]); s.a.append(a[k]); s.b.append(b[k]); s.c.append(c[k])
 	var n := xs.size()
 	for q in zs.size() - 1: for p in n - 1: var k := q * n + p; s.idx.append_array([k, k + 1, k + n, k + 1, k + n + 1, k + n])
-	var m := MeshInstance3D.new(); m.mesh = s.done(false); m.material_override = skin; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; return m
+	return s.done(false)
 
 
 class Sheet:
 	var skin: GDScript                         # (this file: a class in it can't see its functions by itself)
-	var v := PackedVector3Array(); var n := PackedVector3Array(); var a := PackedColorArray(); var b := PackedVector2Array(); var c := PackedVector2Array(); var still := PackedFloat32Array(); var idx := PackedInt32Array(); var fine := 1.7; var _mid := {}
+	var v := PackedVector3Array(); var n := PackedVector3Array(); var a := PackedColorArray(); var b := PackedVector2Array(); var c := PackedVector2Array(); var still := PackedFloat32Array(); var grain := PackedFloat32Array(); var idx := PackedInt32Array(); var fine := 1.7; var _mid := {}
 
 	## A triangle, or the four it's better as. Whether an edge is split depends on the edge alone, so neighbours always agree.
 	func cut(i: int, j: int, k: int, deep: int) -> void:
@@ -89,11 +112,12 @@ class Sheet:
 
 	func _half(i: int, j: int) -> int:
 		var p := v[i]; var q := v[j]; var up := (n[i].y + n[j].y) * 0.5
-		if p.distance_to(q) < fine * minf(lerpf(1.0, 2.6, smoothstep(0.55, 0.85, up)), lerpf(2.6, 0.55, smoothstep(0.04, 0.16, 1.0 - n[i].dot(n[j])))): return -1      # (more where it's steep, and where it folds)
+		if p.distance_to(q) < fine * (1.0 if grain.is_empty() else (grain[i] + grain[j]) * 0.5) * minf(lerpf(1.0, 2.6, smoothstep(0.55, 0.85, up)), lerpf(2.6, 0.55, smoothstep(0.04, 0.16, 1.0 - n[i].dot(n[j])))): return -1      # (more where it's steep, and where it folds)
 		var key := Vector2i(mini(i, j), maxi(i, j))
 		if _mid.has(key): return _mid[key]
-		var m := (p + q) * 0.5; m -= (n[i] * (m - p).dot(n[i]) + n[j] * (m - q).dot(n[j])) * 0.3; var nn := (n[i] + n[j]).normalized(); var held := maxf(still[i], still[j]); var was: Vector3 = (skin.push(p, n[i], fine) + skin.push(q, n[j], fine)) * 0.5
-		m += (skin.push(m, nn, fine) - was) * 0.8 * (1.0 - held); v.append(m); n.append(nn); a.append(a[i].lerp(a[j], 0.5)); b.append((b[i] + b[j]) * 0.5); c.append((c[i] + c[j]) * 0.5); still.append(held); _mid[key] = v.size() - 1; return v.size() - 1
+		var held := maxf(still[i], still[j]); var m := (p + q) * 0.5; m -= (n[i] * (m - p).dot(n[i]) + n[j] * (m - q).dot(n[j])) * 0.3 * (1.0 - held); var nn := (n[i] + n[j]).normalized(); var was: Vector3 = (skin.push(p, n[i], fine) + skin.push(q, n[j], fine)) * 0.5
+		m += (skin.push(m, nn, fine) - was) * 0.8 * (1.0 - held); v.append(m); n.append(nn); a.append(a[i].lerp(a[j], 0.5)); b.append((b[i] + b[j]) * 0.5); c.append((c[i] + c[j]) * 0.5); still.append(held); if not grain.is_empty(): grain.append((grain[i] + grain[j]) * 0.5)
+		_mid[key] = v.size() - 1; return v.size() - 1
 
 	## Cuts out whatever's between these walls, right along them.
 	func bore(walls: Array) -> void:
@@ -114,7 +138,7 @@ class Sheet:
 
 	func _on(i: int, j: int, t: float, wall: int, made: Dictionary) -> int:
 		var key := Vector3i(mini(i, j), maxi(i, j), wall)
-		if not made.has(key): v.append(v[i].lerp(v[j], t)); n.append(n[i].lerp(n[j], t).normalized()); a.append(a[i].lerp(a[j], t)); b.append(b[i].lerp(b[j], t)); c.append(c[i].lerp(c[j], t)); still.append(lerpf(still[i], still[j], t)); made[key] = v.size() - 1
+		if not made.has(key): v.append(v[i].lerp(v[j], t)); n.append(n[i].lerp(n[j], t).normalized()); a.append(a[i].lerp(a[j], t)); b.append(b[i].lerp(b[j], t)); c.append(c[i].lerp(c[j], t)); still.append(lerpf(still[i], still[j], t)); grain.append(1.0); made[key] = v.size() - 1
 		return made[key]
 
 	func done(real := true) -> ArrayMesh:

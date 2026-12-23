@@ -2,6 +2,7 @@ extends SceneTree
 ## Pictures of the land maker's work.
 ##   godot --path . --script res://tools/land/sheet.gd -- 'order={"form":"peaks","seed":5}' eye=0,60,150 look=0,10,0 out=/tmp/a.png size=900x560
 ##   more views of the same land: view=x,y,z,x,y,z (as often as you like: a_1.png ...); an eye height of "+3" is 3 m over the ground there
+##   baked=res://assets/land/high_mountain.res  a land out of a file, instead of an order
 ##   walk=x,z,x,z  footprints from there to there        file=res://my_order.gd  (a script with `static func order(): return {...}`, and `static func things(world, land)` if there's to be anything on it)      sun=-35,40      time=evening      only=map (from straight above)
 
 func _initialize() -> void: _go.call_deferred()
@@ -15,7 +16,7 @@ func _go() -> void:
 		else: a[k] = v
 	var order: Dictionary = load(a.file).order() if a.has("file") else str_to_var(a.get("order", "{}")); var size := Vector2i(int(a.get("size", "900x560").get_slice("x", 0)), int(a.get("size", "900x560").get_slice("x", 1))); root.size = size
 	if a.has("eye"): views.push_front(a.eye + "," + a.get("look", "0,0,0"))
-	var world := Node3D.new(); root.add_child(world); var t := Time.get_ticks_msec(); var maker = load("res://scripts/land/land_maker.gd"); var land = maker.plan(order); var t1 := Time.get_ticks_msec(); var made: Node3D = land.build(); var t2 := Time.get_ticks_msec(); world.add_child(made)
+	var world := Node3D.new(); root.add_child(world); var t := Time.get_ticks_msec(); var maker = load("res://scripts/land/land_maker.gd"); var baked: Resource = load(a.baked) if a.has("baked") else null; var land = baked.land() if baked else maker.plan(order); var t1 := Time.get_ticks_msec(); var made: Node3D = baked.build() if baked else land.build(); var t2 := Time.get_ticks_msec(); world.add_child(made)
 	var tris := 0
 	for m in made.find_children("*", "MeshInstance3D", true, false):
 		if m.visibility_range_begin == 0.0 and m.mesh is ArrayMesh:
