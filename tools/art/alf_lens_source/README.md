@@ -1,0 +1,7 @@
+# Alf rose-lens source repair
+
+Authentic original Alf, GLB preimage Git blob `9b9116d2359e09dccd52c31eb02504a4c2cabd38`. One baked glare on the screen-right rose spectacle, original painted pupil/tint preserved. No skin or geometry changes; no alternate mesh edit. This local source patch processes only the verified original Alf.
+
+1. Copy `assets/models/folk/alf.glb` from that revision into a fresh working folder as `alf.glb`. Copy these two Python tools into the same folder. Install Python 3, NumPy and Pillow.
+2. Run `python retouch_lens.py` from that folder. The generated `alf-lens.glb` matches Git blob `87eba126054ea71b72e7db1a8afdf05fe3278272` with the tested Pillow JPEG encoder. Copy both GLB and Godot-generated external `alf_alf.jpg` in lockstep if integrating. Maintain original JPEG importer settings/UID; update embedded generator checksum only. No external imagery was added.
+3. For data-only verification, run `python verify_lens.py` (the last stage composes PNG/JPEG review frames if the native before/after directories exist). `look.gd` is a standalone Godot 4.8 native harness (`godot --rendering-method gl_compatibility --script look.gd -- <GLB> <exact alf_noguitar.res> <existing output folder>` from a minimal Godot project). It exercises both stock and alternate meshes with the same real material, bind order, and posed ears/jaw. See `qa-metrics.json` for exact hashes and difference metrics. This is a scoped render and import check, not full game/device acceptance.
