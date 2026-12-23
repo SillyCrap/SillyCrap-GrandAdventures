@@ -12,6 +12,10 @@ const VISIBLE_SLOTS := 5
 const CENTER_SLOT := 2
 const CARD_SIZE := Vector2(108,144)
 const ART_SIZE := Vector2(100,128)
+const INNER_STEP := 86.0
+const OUTER_STEP := 50.0
+const DRAW_ORDER := [0,4,1,3,2]
+const HIT_ORDER := [2,3,1,4,0]
 
 var selected_index := 0
 var showing_back := false
@@ -29,10 +33,11 @@ var next_button: Button
 var preview: TextureRect
 var caption: Label
 var status: Label
-var shelf: HBoxContainer
+var shelf: Control
 var shelf_stage: Control
 var primary_card: Button
 var holo: ColorRect
+var edge_fade: ColorRect
 var shuffle_tween: Tween
 var flip_tween: Tween
 var _build_complete := false
@@ -40,6 +45,7 @@ var obtained_ids: Array = []
 var preview_cheat := false
 static var _locked_texture: Texture2D
 static var _holo_shader: Shader
+static var _edge_shader: Shader
 var touch_index := -1
 var touch_origin := Vector2.ZERO
 var touch_anchor := Vector2.ZERO
@@ -48,6 +54,7 @@ var touch_slot := -1
 var touch_dragged := false
 var _ignore_emulated_until := 0
 var _ignore_tap_until := 0
+var _breath_clock := 0.0
 
 func _texture(value: Variant) -> Texture2D:
 	if value is Texture2D:
@@ -78,7 +85,7 @@ func populate(menu: Node, data: Dictionary = {}, owned_ids: Array = [], develope
 	obtained_ids = owned_ids.duplicate()
 	preview_cheat = developer_preview
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	visibility_changed.connect(func(): if not is_visible_in_tree(): cancel_pointer())
+	visibility_changed.connect(_visibility_changed)
 	name = "TarotAlbum"
 	custom_minimum_size.x = 570.0
 	add_theme_constant_override("separation",4)
@@ -107,19 +114,28 @@ func populate(menu: Node, data: Dictionary = {}, owned_ids: Array = [], develope
 	add_child(center)
 	shelf_stage = Control.new()
 	shelf_stage.name = "TarotShelfStage"
-	shelf_stage.custom_minimum_size = Vector2(CARD_SIZE.x*VISIBLE_SLOTS+6.0*(VISIBLE_SLOTS-1)+8.0,CARD_SIZE.y+8.0)
+	var shelf_width:=CARD_SIZE.x+2.0*(INNER_STEP+OUTER_STEP)
+	shelf_stage.custom_minimum_size = Vector2(shelf_width+8.0,CARD_SIZE.y+8.0)
 	shelf_stage.clip_contents = true
 	center.add_child(shelf_stage)
-	shelf = HBoxContainer.new()
+	shelf = Control.new()
 	shelf.name = "TarotShelf"
 	shelf.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	shelf.add_theme_constant_override("separation",6)
 	shelf_stage.add_child(shelf)
 	shelf.position = Vector2(4,4)
-	for i in VISIBLE_SLOTS:
+	shelf.size=Vector2(shelf_width,CARD_SIZE.y)
+	card_buttons.resize(VISIBLE_SLOTS)
+	card_frames.resize(VISIBLE_SLOTS)
+	card_images.resize(VISIBLE_SLOTS)
+	card_labels.resize(VISIBLE_SLOTS)
+	# Draw far cards first. The adjacent cards partially cover them, and
+	# the selected center is added last (foreground, also GUI hit priority).
+	for i: int in DRAW_ORDER:
 		var button: Button = menu.call("_button","",shelf,_choose_slot.bind(i))
 		button.name = "TarotShelfCard%d" % i
 		button.custom_minimum_size = CARD_SIZE
+		button.size=CARD_SIZE
+		button.position=Vector2(_slot_x(i),0.0)
 		button.focus_mode = Control.FOCUS_ALL if i == CENTER_SLOT else Control.FOCUS_NONE
 		button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		# The outer button handles pointer and seat-specific selection, while
@@ -130,7 +146,7 @@ func populate(menu: Node, data: Dictionary = {}, owned_ids: Array = [], develope
 		var focus := ADVENTURE.box(Color.TRANSPARENT,ADVENTURE.BLUE,1,8)
 		focus.set_border_width_all(3)
 		button.add_theme_stylebox_override("focus",focus)
-		card_buttons.append(button)
+		card_buttons[i]=button
 		var frame := Panel.new()
 		frame.name = "PhysicalCard"
 		frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -144,7 +160,7 @@ func populate(menu: Node, data: Dictionary = {}, owned_ids: Array = [], develope
 			skin.shadow_color=Color(0.58,0.33,1.0,0.50)
 			skin.shadow_size=4
 		frame.add_theme_stylebox_override("panel",skin)
-		card_frames.append(frame)
+		card_frames[i]=frame
 		var art := TextureRect.new()
 		art.name = "CardArtwork"
 		art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -156,9 +172,9 @@ func populate(menu: Node, data: Dictionary = {}, owned_ids: Array = [], develope
 		art.offset_right = -4
 		art.offset_top = 4
 		art.offset_bottom = -12
-		card_images.append(art)
+		card_images[i]=art
 		var number := Label.new()
-		number.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		number.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if i==0 else (HORIZONTAL_ALIGNMENT_RIGHT if i==4 else HORIZONTAL_ALIGNMENT_CENTER)
 		number.add_theme_font_size_override("font_size",15)
 		number.add_theme_color_override("font_color",Color("#E8E0F1"))
 		number.mouse_filter=Control.MOUSE_FILTER_IGNORE
@@ -166,12 +182,15 @@ func populate(menu: Node, data: Dictionary = {}, owned_ids: Array = [], develope
 		number.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 		number.offset_top=-18
 		number.offset_bottom=-2
-		card_labels.append(number)
+		number.offset_left=8
+		number.offset_right=-8
+		card_labels[i]=number
 		if i == CENTER_SLOT:
 			primary_card=button
 			preview=art
 			holo=_hologram(frame)
 			primary_card.gui_input.connect(_card_input)
+	edge_fade=_edge_vignette(shelf_stage)
 	var actions := HBoxContainer.new()
 	actions.alignment=BoxContainer.ALIGNMENT_CENTER
 	actions.add_theme_constant_override("separation",5)
@@ -188,6 +207,37 @@ func populate(menu: Node, data: Dictionary = {}, owned_ids: Array = [], develope
 	caption.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	add_child(caption)
 	_update_preview()
+	set_process(is_visible_in_tree())
+
+func _visibility_changed() -> void:
+	var shown:=is_visible_in_tree()
+	set_process(shown)
+	if not shown:
+		cancel_pointer()
+		_breath_clock=0.0
+		if card_frames.size()>CENTER_SLOT and is_instance_valid(card_frames[CENTER_SLOT]):
+			card_frames[CENTER_SLOT].position.y=0.0
+
+func _process(delta: float) -> void:
+	if not is_visible_in_tree() or card_frames.size()<=CENTER_SLOT: return
+	var frame:=card_frames[CENTER_SLOT]
+	if not is_instance_valid(frame): return
+	# The selected visual breathes by just over a pixel. Its Button and
+	# overlap hit targets never move. Yield fully to flip and shuffle.
+	if (flip_tween and flip_tween.is_running()) or (shuffle_tween and shuffle_tween.is_running()):
+		frame.position.y=0.0
+		return
+	_breath_clock=fmod(_breath_clock+delta,TAU/1.8)
+	frame.position.y=sin(_breath_clock*1.8)*1.2
+
+func _slot_x(i: int) -> float:
+	match i:
+		0: return 0.0
+		1: return OUTER_STEP
+		2: return OUTER_STEP+INNER_STEP
+		3: return OUTER_STEP+2.0*INNER_STEP
+		4: return 2.0*(OUTER_STEP+INNER_STEP)
+	return 0.0
 
 func _small_button(menu: Node, parent: Control, label: String, action: Callable, width: float) -> Button:
 	var b: Button=menu.call("_button",label,parent,action)
@@ -196,6 +246,30 @@ func _small_button(menu: Node, parent: Control, label: String, action: Callable,
 	ADVENTURE.button_style(b,ADVENTURE.VIOLET,true)
 	b.alignment=HORIZONTAL_ALIGNMENT_CENTER
 	return b
+
+func _edge_vignette(stage: Control) -> ColorRect:
+	if _edge_shader == null:
+		_edge_shader=Shader.new()
+		_edge_shader.code="""shader_type canvas_item;
+render_mode unshaded;
+void fragment() {
+	float distance_to_edge=min(UV.x,1.0-UV.x);
+	float fade=1.0-smoothstep(0.0,0.19,distance_to_edge);
+	// Leave card numbers brighter than the faded outer illustration.
+	float label_protection=1.0-0.50*smoothstep(0.86,1.0,UV.y);
+	float vertical_feather=smoothstep(0.0,0.055,UV.y)*smoothstep(0.0,0.055,1.0-UV.y);
+	COLOR=vec4(0.035,0.055,0.075,fade*label_protection*vertical_feather*0.68);
+}"""
+	var vignette:=ColorRect.new()
+	vignette.name="TarotEdgeFade"
+	vignette.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	vignette.focus_mode=Control.FOCUS_NONE
+	var material:=ShaderMaterial.new()
+	material.shader=_edge_shader
+	vignette.material=material
+	stage.add_child(vignette)
+	vignette.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	return vignette
 
 func _hologram(frame: Control) -> ColorRect:
 	if _holo_shader == null:
@@ -244,7 +318,9 @@ func _activate_slot(i: int) -> void:
 		cycle(i-CENTER_SLOT)
 
 func _slot_at(point: Vector2) -> int:
-	for i in card_buttons.size():
+	# Same front-to-back priority as GUI drawing, so a covered portion
+	# is never treated as an invisible click target for the card behind.
+	for i: int in HIT_ORDER:
 		if card_buttons[i].get_global_rect().has_point(point):
 			return i
 	return -1
@@ -312,6 +388,7 @@ func _cancel_flip() -> void:
 	if flip_tween and flip_tween.is_valid(): flip_tween.kill()
 	flip_tween=null
 	card_frames[CENTER_SLOT].scale=Vector2.ONE
+	card_frames[CENTER_SLOT].position.y=0.0
 
 func _cancel_shuffle() -> void:
 	if shuffle_tween and shuffle_tween.is_valid(): shuffle_tween.kill()
@@ -322,6 +399,7 @@ func _finish_shuffle() -> void:
 	shelf.position=Vector2(4,4)
 	card_frames[CENTER_SLOT].rotation=0.0
 	card_frames[CENTER_SLOT].scale=Vector2.ONE
+	card_frames[CENTER_SLOT].position.y=0.0
 	shuffle_tween=null
 
 func _select(index: int, direction: int = 0) -> void:
