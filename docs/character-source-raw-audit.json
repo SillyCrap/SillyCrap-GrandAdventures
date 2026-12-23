@@ -496,5 +496,28 @@
     "raw_checks": "37/37 native actual source, 12 signed tail poses, 40 authored samples and 12 prior independent snake-jaw poses",
     "compiled_import": "PASS unchanged UID; 70 controls, five source clips, original six independent snake jaws, three original texture maps",
     "scope": "Native exact source/direct authored poses and synthetic signed range; no full live world/NPC quest/network/device/collision certification"
+  },
+  "scoped_turtle_sleeping_review": {
+    "source": "6fb7ab45a9e2c893fdbdc257d9fa0b1aa43974bb",
+    "role": "9fd62ff11ac18fa2d92dab85d9ba75bbb4fd8cb9",
+    "native_samples": 96,
+    "source_edges": 23156,
+    "max_ratio": 1.09248948097229,
+    "severe": 0,
+    "rigid_court_rows": 2160,
+    "disposition": "reviewed original, no edit"
+  },
+  "scoped_mountain_snail_crawl_review": {
+    "source": "901b087c0e76298110aa8d3544a3fbed45cb4572",
+    "role": "cc04d00a4400208d846710cc7c0596705703c9f8",
+    "native_samples": 96,
+    "idle_samples": 24,
+    "crawl_samples": 72,
+    "source_edges": 181064,
+    "max_ratio": 1.4582451581954956,
+    "severe": 0,
+    "rigid_upper_shell_rows": 22934,
+    "rigid_roof_rows": 10552,
+    "disposition": "reviewed original, no edit"
   }
 }
