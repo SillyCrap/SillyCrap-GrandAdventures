@@ -1,13 +1,13 @@
 extends Node3D
-## Owner-supplied textured Mountain Snail and Golden Ring Slug. There is
-## deliberately no generated substitute or fallback character geometry.
-## The baked honey-milk bottle moves with the original hand.
+## Owner-supplied model meshes with explicit anatomical skeletons. Geometry,
+## UVs and color remain the actual originals. The cave form uses a muscular
+## snail foot and arms; the grown form has its own biped limbs and baked milk.
 const SMALL := preload("res://assets/models/folk/mountain_snail.glb")
 const SUPER := preload("res://assets/models/folk/super_slug.glb")
-const DEFORM := preload("res://shaders/original_slug_motion.gdshader")
 var actual: Node3D
+var rig: Skeleton3D
 var elbows: Array[Node3D] = []
-var finishes: Array[ShaderMaterial] = []
+var bone_ids := {}
 var swig := 0.
 var age := 0.
 var grown := false
@@ -17,52 +17,90 @@ func build(super_form: bool) -> Node3D:
 	actual=(SUPER if grown else SMALL).instantiate()
 	actual.name="OriginalGoldenRingSlug" if grown else "OriginalMountainSnail"
 	add_child(actual)
-	for mesh in actual.find_children("*","MeshInstance3D",true,false):
-		var shape := mesh as MeshInstance3D
-		shape.extra_cull_margin=.25
-		for surface in shape.mesh.get_surface_count():
-			var base := shape.get_active_material(surface) as BaseMaterial3D
-			if base == null or base.albedo_texture == null:
-				continue
-			var finish := ShaderMaterial.new()
-			finish.shader=DEFORM
-			finish.set_shader_parameter("original_color",base.albedo_texture)
-			finish.set_shader_parameter("super_form",grown)
-			shape.set_surface_override_material(surface,finish)
-			finishes.append(finish)
+	for shape: MeshInstance3D in actual.find_children("*","MeshInstance3D",true,false):
+		shape.extra_cull_margin=.27
+		# The imported original color/roughness and UV layout remain intact.
+	var found:=actual.find_children("*","Skeleton3D",true,false)
+	if found.is_empty():
+		push_error("Original slug model is missing its authored skeleton")
+		return self
+	rig=found[0] as Skeleton3D
+	for i in rig.get_bone_count():
+		bone_ids[rig.get_bone_name(i)]=i
 	if grown:
-		for at in [Vector3(-.36,.30,.16),Vector3(.09,.06,.20)]:
-			var mount := Node3D.new()
-			actual.add_child(mount)
-			mount.position=at
+		for hand in ["hand.L","hand.R"]:
+			var attached:=BoneAttachment3D.new()
+			attached.name="RealSlugHand_"+hand
+			rig.add_child(attached)
+			attached.bone_name=hand
+			var mount:=Node3D.new()
+			attached.add_child(mount)
+			# Gloves have an existing 0.337-m local shaft offset in Powers.
+			mount.position=Vector3(0,-.337,0)
 			elbows.append(mount)
 	return self
 
+func _rotate(bone: String, axis: Vector3, angle:float)->void:
+	if bone_ids.has(bone):
+		rig.set_bone_pose_rotation(bone_ids[bone],Quaternion(axis,angle))
+
 func pose(dt: float,speed: float,flex := 0.,flying := false) -> void:
+	if rig==null:return
 	age+=dt
 	swig=maxf(0.,swig-dt)
 	var sip:=smoothstep(0.,.43,minf(swig,2.35-swig))
 	var stride:=clampf(speed,0.,1.)
-	var left: float=-1.05*sip+.28*flex+(.10*sin(age*5.) if flying else 0.)
-	var right: float=-.36*flex-(.15*sin(age*5.) if flying else 0.)
-	actual.rotation.x=lerpf(0.,-.14,1. if flying else 0.)-.045*sip
-	actual.rotation.z=.024*sin(age*2.)*(.5+stride)
-	for material in finishes:
-		material.set_shader_parameter("phase",age)
-		material.set_shader_parameter("stride",stride)
-		material.set_shader_parameter("flex_pose",flex)
-		material.set_shader_parameter("left_angle",left)
-		material.set_shader_parameter("sip_weight",sip)
-		material.set_shader_parameter("right_angle",right)
-		material.set_shader_parameter("flight",1. if flying else 0.)
-	# Fitted glove mounts track the same approximate hand motion. Milk is
-	# part of the original model; do not create a second bottle or fake arms.
-	if grown and elbows.size()==2:
+	var cycle:=age*(7.2 if grown else 4.3)
+	actual.rotation.x=-.12*float(flying)-.025*sip
+	actual.rotation.z=.022*sin(age*2.)*(.5+stride)
+	if grown:
+		_rotate("spine",Vector3.RIGHT,.012*sin(age*3.)-.018*flex)
+		_rotate("chest",Vector3.RIGHT,.015*sin(age*3.)-.025*flex)
+		_rotate("neck",Vector3.RIGHT,.04*sip)
+		_rotate("head",Vector3.UP,-.065*sip+.022*sin(age*1.4))
+		_rotate("jaw",Vector3.RIGHT,.09*sip+.014*sin(age*3.5))
+		_rotate("shoulder.L",Vector3.BACK,.15*flex)
+		_rotate("upperarm.L",Vector3.BACK,.12*sip+.032*sin(cycle)*stride)
+		_rotate("forearm.L",Vector3.BACK,-.87*sip+.25*flex)
+		_rotate("hand.L",Vector3.BACK,-.13*sip)
+		_rotate("shoulder.R",Vector3.BACK,.09*flex-.04*float(flying))
+		_rotate("forearm.R",Vector3.BACK,-.18*flex+.015*sin(cycle)*stride)
+		_rotate("hand.R",Vector3.RIGHT,.05*flex)
 		for i in 2:
-			var hand:=Vector3(-.36,.637,.16) if i==0 else Vector3(.09,.397,.20)
-			var pivot:=Vector3(-.18,.57,.075) if i==0 else Vector3(.15,.56,.10)
-			var angle:=left if i==0 else right
-			var basis_r:=Basis(Vector3.BACK,angle)
-			elbows[i].basis=basis_r
-			elbows[i].position=pivot+basis_r*(hand-pivot)-basis_r*Vector3(0,.337,0)
-			if i==0: elbows[i].position+=Vector3(-.09,-.105,.035)*sip
+			var suffix: String=[".L",".R"][i]
+			var side:=1. if i==0 else -1.
+			var swing:=sin(cycle+PI*i)*stride*(1. if not flying else .24)
+			_rotate("thigh"+suffix,Vector3.RIGHT,.15*swing+.12*float(flying))
+			_rotate("shin"+suffix,Vector3.RIGHT,-.17*maxf(0.,swing)-.19*float(flying))
+			_rotate("foot"+suffix,Vector3.RIGHT,.09*swing)
+			_rotate("toe"+suffix,Vector3.RIGHT,-.045*maxf(0.,swing))
+			_rotate("stalk"+suffix,Vector3.BACK,.035*sin(age*1.9+side))
+			_rotate("stalkMid"+suffix,Vector3.RIGHT,.025*sin(age*2.6+side))
+			_rotate("eye"+suffix,Vector3.UP,.032*sin(age*1.5+side))
+			_rotate("cape"+suffix,Vector3.RIGHT,.035*sin(age*2.6+side)+.07*float(flying))
+			_rotate("capeHem"+suffix,Vector3.RIGHT,.07*sin(age*3.8+side)+.12*float(flying))
+		_rotate("tailBase",Vector3.UP,.065*sin(age*3.0)*(.4+stride))
+		_rotate("tailMid",Vector3.UP,.09*sin(age*3.0-.8)*(.3+stride))
+		_rotate("tailTip",Vector3.UP,.13*sin(age*3.0-1.4)*(.3+stride))
+		_rotate("shell",Vector3.RIGHT,.012*sin(age*2.2))
+	else:
+		# Grounded crawl: undulate the long ventral foot and move the
+		# forelimbs independently; the stone shell stays on the mantle.
+		_rotate("footFront",Vector3.RIGHT,.017*sin(cycle)*stride)
+		_rotate("footRear",Vector3.UP,.07*sin(cycle)*stride)
+		_rotate("footTip",Vector3.UP,-.13*sin(cycle-.65)*stride)
+		_rotate("mantle",Vector3.RIGHT,.025*sin(cycle)*stride)
+		_rotate("head",Vector3.RIGHT,.025*sin(age*2.1)-.017*stride)
+		_rotate("jaw",Vector3.RIGHT,.028*sin(age*1.9))
+		_rotate("shell",Vector3.RIGHT,.011*sin(age*2.6))
+		for i in 2:
+			var suffix: String=[".L",".R"][i]
+			var wave:=sin(cycle+i*PI)*stride
+			_rotate("stalk"+suffix,Vector3.BACK,.045*sin(age*2.3+i))
+			_rotate("stalkMid"+suffix,Vector3.RIGHT,.04*sin(age*2.4+i))
+			_rotate("eye"+suffix,Vector3.UP,.045*sin(age*1.6+i))
+			_rotate("shoulder"+suffix,Vector3.RIGHT,.05*wave)
+			_rotate("forearm"+suffix,Vector3.RIGHT,.13*wave)
+			_rotate("hand"+suffix,Vector3.RIGHT,-.055*wave)
+			_rotate("digits"+suffix,Vector3.RIGHT,.02*wave)
+	rig.force_update_all_bone_transforms()

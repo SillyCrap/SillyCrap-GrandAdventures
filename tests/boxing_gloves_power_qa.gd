@@ -46,6 +46,11 @@ func run() -> void:
 		players.append(game.join(i,i-1))
 	for seat in players:
 		if not require(seat!=null,"five local seats"):return
+	# As in roster_cards_qa, allow the actual arrival animation to finish.
+	for i in 150:
+		if not players[4].pet.dozing:break
+		await process_frame
+	if not require(not players[4].pet.dozing,"seat 5 arrival complete"):return
 	for def: Dictionary in Characters.ALL:
 		var label: String=def.name
 		var a=players[0]
@@ -102,7 +107,9 @@ func run() -> void:
 		if not require(slug_gear[side].get_parent()==slug.elbows[side] and slug_gear[side].get_child(0).mesh.get_surface_count()==2,
 				"Super Slug glove is not on its animated elbow"):return
 	var original: Vector3 = slug_gear[0].get_child(0).global_position
-	slug.pose(.37,3.2,1.,true)
+	slug.swig=2.35
+	slug.pose(.6,3.2,1.,true)
+	await process_frame
 	if not require(original.distance_to(slug_gear[0].get_child(0).global_position)>.07,"Super Slug glove not following its hand"):return
 	powers._gloves_off(slug_root)
 	if not require(slug.elbows[0].get_node_or_null("SlugBoxingGear0")==null,"Super Slug glove didn't unequip"):return
