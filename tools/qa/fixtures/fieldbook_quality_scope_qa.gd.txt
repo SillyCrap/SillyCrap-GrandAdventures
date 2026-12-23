@@ -1,0 +1,58 @@
+extends SceneTree
+const BOOK:=preload("res://scripts/pause_fieldbook.gd")
+var passed:=0
+var failed:=0
+func _initialize()->void:run.call_deferred()
+func expect(ok:bool,why:String)->void:
+	if ok:passed+=1;print("PASS ",why)
+	else:failed+=1;push_error(why)
+func frames(n:=5)->void:
+	for i in n:await process_frame
+func shot()->void:
+	if DisplayServer.get_name()=="headless":return
+	await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_png("res://quality-shots/after-five-seats.png")
+func run()->void:
+	root.content_scale_mode=Window.CONTENT_SCALE_MODE_DISABLED
+	root.size=Vector2i(1280,720)
+	var frost:=BOOK.book(BOOK.Finish.FROST)
+	var normal:=BOOK.plaque(Color("#3DD68C"),"normal")
+	var primary:=BOOK.plaque(Color("#3DD68C"),"primary")
+	var focus:=BOOK.plaque(Color("#3DD68C"),"focus")
+	expect(frost.texture.get_size()==Vector2(224,224) and normal.texture.get_size()==Vector2(64,64),"native raster dimensions preserved")
+	var margins_ok:=true
+	for side in [SIDE_LEFT,SIDE_RIGHT,SIDE_TOP,SIDE_BOTTOM]:
+		var margin:=35.0 if side in [SIDE_LEFT,SIDE_RIGHT] else (44.0 if side==SIDE_BOTTOM else 32.0)
+		var expected:=14.0 if side in [SIDE_LEFT,SIDE_RIGHT] else 14.0*.54
+		margins_ok=margins_ok and is_equal_approx(frost.get_texture_margin(side),55.) and is_equal_approx(frost.get_content_margin(side),margin) and is_equal_approx(normal.get_texture_margin(side),16.) and is_equal_approx(normal.get_content_margin(side),expected) and is_equal_approx(primary.get_content_margin(side),expected) and is_equal_approx(focus.get_content_margin(side),expected)
+	expect(margins_ok,"original physical margins and all control content minimums preserved")
+	expect(normal.get_minimum_size()==primary.get_minimum_size() and primary.get_minimum_size()==focus.get_minimum_size() and normal.texture!=primary.texture,"primary styling has distinct material, no resize")
+	var theme:=UiTheme.make();BOOK.game_theme(theme)
+	expect(theme.get_color("font_pressed_color","Button").get_luminance()>.85 and theme.get_color("font_focus_color","Button").get_luminance()>.85,"pressed/focused text remains near white on dark plaques")
+	var all_distinct:=true
+	var textures:Array=[]
+	for finish in [BOOK.Finish.FROST,BOOK.Finish.HONEY,BOOK.Finish.JADE,BOOK.Finish.VIOLET]:
+		var skin:=BOOK.book(finish)
+		all_distinct=all_distinct and BOOK._finish_for_skin(skin)==finish and not textures.has(skin.texture) and BOOK.book(finish).texture==skin.texture
+		textures.append(skin.texture)
+	expect(all_distinct,"all four regional materials distinct, cached and correctly recognized")
+	var host=load("res://scripts/host_scope.gd").new();root.add_child(host)
+	var script=load("res://scripts/pause_scope.gd")
+	var rects:=[Rect2(0,0,640,360),Rect2(640,0,640,360),Rect2(0,360,640,360),Rect2(640,360,640,360),Rect2(438.4,158.4,403.2,403.2)]
+	var menus:Array=[]
+	for i in 5:
+		var pl=host.add_player(i+1,rects[i]); var menu=script.new();root.add_child(menu);host.menus[i+1]=menu;menu.setup_scope(host,i+1,pl.area);menus.append(menu)
+		menu._show("settings" if i%2==0 else "inventory")
+		menu._apply_location_finish(i%4)
+	await frames(20)
+	for i in 5:
+		var m=menus[i]
+		var list=m.pages[m.page].find_child("List",true,false) as Control
+		var dims:Vector2=list.get_combined_minimum_size()*m.root_box.scale
+		var area:Rect2=rects[i]
+		expect(dims.x<=area.size.x+.5 and dims.y<=area.size.y+.5 and m.root_box.scale.x>0.1,"compact seat %d content fit, including center P5 bubble"%(i+1))
+		var shell=m.pages[m.page].get_meta("flip_card")
+		expect(shell.get_node("FrameLife").finish_provider.call()==i%4,"seat %d retains its independent regional finish"%(i+1))
+	await shot()
+	print("FIELDBOOK QUALITY QA ",passed," passed / ",failed," failed")
+	quit(0 if failed==0 else 1)
