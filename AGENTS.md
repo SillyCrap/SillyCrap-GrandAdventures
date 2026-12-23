@@ -1,5 +1,6 @@
 # Working on Grand Adventures
 
+- Before any creative or gameplay decision, read the owner-directed [design bible](docs/DESIGN_BIBLE.md) and [character bible](docs/CHARACTER_BIBLE.md). These preserve exact character identities, personalities and newest story/UX decisions across AI collaborators. Check live code and the checklist for actual implementation; do not implement drafts as canon. When the owner corrects a trait or major rule, update the appropriate bible with the dated decision instead of relying on chat memory.
 - Start with the [shared running checklist](docs/WORK_CHECKLIST.md) on `main`. Read the latest version even when working on an older feature branch. Check the linked PRs before touching overlapping files.
 - Claim or update the relevant checklist ID before starting. Use that same item to leave your branch, a concise handoff, and test evidence. If another worker is active on it, coordinate before changing the same files.
 - For all agents, `main` is the shared destination for tested, authorized fixes. Push each fix as it is ready. Sync first and use a fast-forward update. If `main` moves, reconcile the changes and recheck affected behavior before pushing. Never force-push over another worker.
