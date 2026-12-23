@@ -16,6 +16,10 @@ const DRY_TRAILS := [
 	[Vector3(-176, 1.92, -130), Vector3(-178.7, 1.95, -132.4), Vector3(-181, 1.97, -134.8), Vector3(-181, 1.97, -135.65)],
 ]
 
+## What there is to hear, all day long: which loop, where, how loud, how near you've got to be to hear it properly, and at all.
+const SOUNDS := [
+	["swamp_bed_loop", Vector3(-181, -31, -92), -13.0, 16.0, 78.0], ["frog_chorus_loop", Vector3(-201, -31.5, -82), -11.0, 7.0, 46.0], ["frog_chorus_loop", Vector3(-158, -31.5, -114), -12.0, 7.0, 46.0], ["honey_pour_loop", Vector3(-186.3, -32, -129.6), -9.0, 4.5, 30.0]]
+
 var land: Node3D
 var haze: Node3D                     # world/honey_haze.gd: breath(0..1), sneeze()
 var cave: Node3D                     # world/bog_cave.gd: the mouth of the bee cave
@@ -25,13 +29,24 @@ var made := {}                       # what bog_town.gd built, by name
 
 func build(level) -> HoneyBog:
 	name = "HoneyBog"
-	land = LAND.land().build(); land.name = "BogLand"; add_child(land)
+	land = LAND.land().build(); land.name = "BogLand"; add_child(land); no_shade(land)
 	made = TOWN.build(self, LAND.ground_y)
 	cave = preload("res://scripts/world/bog_cave.gd").build(); add_child(cave)
 	haze = preload("res://scripts/world/honey_haze.gd").build(); add_child(haze)
 	cold = preload("res://scripts/world/bog_sneeze.gd").on(self)
+	for s in SOUNDS: _hum(s)
 	preload("res://scripts/bee_route_signs.gd").install(self, level.terrain, Valley.TRAIL, DRY_TRAILS[1])
 	return self
+
+
+func _hum(s: Array) -> void:
+	var p := AudioStreamPlayer3D.new(); var clip: AudioStreamOggVorbis = load("res://assets/audio/bog/%s.ogg" % s[0]); clip.loop = true; p.stream = clip; p.bus = &"Ambience"; p.position = s[1]; p.volume_db = s[2]; p.unit_size = s[3]; p.max_distance = s[4]; add_child(p)
+	p.ready.connect(func(): p.play(randf() * clip.get_length()))
+
+
+## The mountain round the bog doesn't shade it (what grows on it does): it's the warm end, and the sun's low half the day.
+static func no_shade(piece: Node3D, east_of := -INF) -> void:
+	for c in piece.get_children(): if c is MeshInstance3D and c.position.x + c.get_aabb().get_center().x > east_of: c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 ## Is this where the bog grows its own things? (Nothing old gets planted here: no snowy pines in the warm.)

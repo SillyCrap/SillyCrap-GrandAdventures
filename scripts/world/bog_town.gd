@@ -34,7 +34,7 @@ const HOUSES := [
 const OVER := ["LilyPagoda", "GigglePavilion", "MirrorPavilion"]      # these stand in the honey, on the walks' level, and there's somebody lying about in every one
 ## The frogs' own: a lot of Ralphs, and no two of them have built the same. Those with a walk named after them stand out in the honey, up against it.
 const HUTS := [
-	["CroakingHall", Vector2(-178.4, -46.2), 180.0, "", {"seed": 4, "kind": "lounge", "name": "THE CROAKING HALL", "roof": "thatch", "still": true}],
+	["CroakingHall", Vector2(-178.4, -46.2), 180.0, "", {"seed": 4, "kind": "lounge", "name": "THE CROAKING HALL", "roof": "thatch", "still": true, "lute": false}],
 	["HoneyPotExchange", Vector2(-167.4, -47.6), 170.0, "", {"seed": 3, "kind": "shop", "size": 3.5, "name": "THE STICKY TONGUE", "roof": "pads"}],
 	["RollingWorks", Vector2(-189.6, -49.6), 168.0, "", {"seed": 11, "kind": "rolling", "size": 3.6, "name": "ROLLED BY HOOF. ALMOST"}],
 	["MudbankHut", Vector2(-184.0, -66.0), 8.0, "", {"seed": 5, "size": 3.1, "roof": "thatch", "still": true, "hand": true}],
@@ -46,9 +46,11 @@ const HUTS := [
 ]
 ## Where they come up out of the honey: from the bank, or off a walk (its name, and how far along it, 0..1): where, which way it runs out.
 const DOCKS := [
-	["VillageDock", Vector2(-169.9, -68.9), 178.0, "", {"side": 0}], ["WillowDock", Vector2(-162.0, -72.2), 215.0, "", {"side": 0}], ["RoadsideDock", Vector2(-156.0, -88.4), 270.0, "", {"side": 1}],
-	["PagodaDock", Vector2(-169.2, -96.9), 0.0, "EastWalk", {"side": -1}], ["CaveDock", Vector2(-181.0, -113.6), 270.0, "CaveWalk", {"side": 0}], ["TeahouseDock", Vector2(-190.4, -106.0), 100.0, "", {"side": 0}],
+	["VillageDock", Vector2(-169.9, -68.9), 178.0, "", {"side": 0}], ["WillowDock", Vector2(-162.0, -72.2), 215.0, "", {"side": 0}], ["RoadsideDock", Vector2(-156.0, -87.6), 270.0, "", {"side": 1, "long": 3.4}],
+	["PagodaDock", Vector2(-170.4, -96.9), 0.0, "EastWalk", {"side": 0}], ["CaveDock", Vector2(-181.0, -113.6), 270.0, "CaveWalk", {"side": 0}], ["TeahouseDock", Vector2(-190.4, -106.0), 100.0, "", {"side": 0}],
 ]
+
+const TEA := Vector2(-193.7, -106.9)               # Auntie Ribbit's, by the steps up to the teahouse
 
 
 static func build(parent: Node3D, ground: Callable) -> Dictionary:
@@ -78,6 +80,7 @@ static func build(parent: Node3D, ground: Callable) -> Dictionary:
 		var o: Dictionary = d[4].duplicate(true); var at: Vector2 = d[1]; o["place"] = PLACE; o["seed"] = hash(d[0]) % 90; o["up"] = snappedf((DECK if d[3] != "" else ground.call(at.x, at.y) + 0.06) - LAND.HONEY, 0.01)
 		if d[3] != "": at = _edge(lines[d[3]], d[3], at)
 		var b: Node3D = SWIM.make(o); b.name = d[0]; b.position = Vector3(at.x, LAND.HONEY, at.y); b.rotation.y = deg_to_rad(d[2]); parent.add_child(b); made[d[0]] = b
+	var t := TEA; var stand := FROG.tea_stand(3, PLACE); stand.name = "TeaStall"; stand.position = Vector3(t.x, ground.call(t.x, t.y) + 0.02, t.y); stand.rotation.y = deg_to_rad(38.0); parent.add_child(stand); made["TeaStall"] = stand
 	var rope = load("res://scripts/props/rope_bridge.gd").new().build(Vector3(-198.0, ROCK - 0.35, -103.0), Vector3(-196.6, DECK, -93.6), 0.7); parent.add_child(rope); made["RopeBridge"] = rope
 	return made
 

@@ -1058,6 +1058,19 @@ func flip(who: Node3D) -> void:
 	play_act()
 	Sfx.play_stream(Folk.voice("chuckle"), global_position + Vector3.UP * height, -4.0, randf_range(0.95, 1.1), "Voice")
 	squash = 0.25
+	_bird()
+	extra["laugh_until"] = clock + 2.6
+	get_tree().create_timer(0.55, false).timeout.connect(func():             # the finger, then the LAUGH
+		if is_instance_valid(self) and anim and anim.has_animation("laugh"):
+			hold("laugh", 2.0))
+	if folk:
+		folk.flipped(who)
+		if who is Pet and folk.main:
+			folk.main.react(who, "...REALLY?!", Color(0.35, 0.75, 0.3))
+
+
+## The sign that goes with it.
+func _bird() -> void:
 	var sign := Sprite3D.new()
 	sign.texture = Folk.bird_texture()
 	sign.pixel_size = 0.006
@@ -1075,14 +1088,6 @@ func flip(who: Node3D) -> void:
 	tw.tween_interval(0.6)
 	tw.tween_property(sign, "scale", Vector3.ZERO, 0.15)
 	tw.tween_callback(sign.queue_free)
-	extra["laugh_until"] = clock + 2.6
-	get_tree().create_timer(0.55, false).timeout.connect(func():             # the finger, then the LAUGH
-		if is_instance_valid(self) and anim and anim.has_animation("laugh"):
-			hold("laugh", 2.0))
-	if folk:
-		folk.flipped(who)
-		if who is Pet and folk.main:
-			folk.main.react(who, "...REALLY?!", Color(0.35, 0.75, 0.3))
 
 
 # ---------------------------------------------------------------- stall keepers: behind the counter, calling out

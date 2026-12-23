@@ -19,7 +19,6 @@ const EAST := [Vector2(-147, -44.5), Vector2(-152.5, -50), Vector2(-152, -60), V
 const LANE := [Vector2(-152.5, -50), Vector2(-160, -53.5), Vector2(-169, -56.5), Vector2(-178, -57), Vector2(-186.5, -59.5), Vector2(-192, -64)]      # the frogs' street
 const WILLOWS := [[Vector2(-168.5, -65.0), 1.0], [Vector2(-178.8, -65.6), 1.1], [Vector2(-196.5, -71.5), 1.1], [Vector2(-155.0, -72.5), 0.95], [Vector2(-155.4, -84.2), 1.1], [Vector2(-155.0, -118.0), 1.0], [Vector2(-201.6, -113.5), 0.85]]
 const THICKETS := [[Vector2(-201.2, -53.0), 3.0, 14], [Vector2(-203.5, -78.0), 3.0, 12], [Vector2(-154.4, -78.6), 1.5, 8], [Vector2(-186.5, -44.0), 3.0, 13], [Vector2(-158.0, -128.5), 3.0, 12], [Vector2(-204.0, -122.0), 3.0, 11]]      # bamboo: where, how far, how many
-const GROTTO := Rect2(-191.5, -138, 19.0, 11.5)  # inside the cave's mouth (bog_cave.gd): bare trodden rock, and nothing grows
 const MOUTH_Y := -30.16                           # how high the cave's doorstep is
 const FIRE := Vector3(-154.3, -31.5, -92.4)       # the checkpoint, on a level bit between the dry way and the lake
 const STATION := Rect2(-167.5, -46, 17.5, 13)     # the two spoons stand here
@@ -44,7 +43,7 @@ static func order() -> Dictionary:
 			{"add": "road", "kind": "track", "through": LANE, "find": false, "wide": 2.6, "edge": "", "steep": 0.2},
 			{"add": "road", "kind": "track", "through": [Vector2(-152, -60), Vector2(-147, -60.3)], "find": false, "wide": 2.6, "edge": "", "beside": false, "steep": 0.2},
 			{"add": "road", "kind": "track", "through": [Vector2(-150.5, -101), Vector2(-147, -102.5)], "find": false, "wide": 2.6, "edge": "", "beside": false, "steep": 0.2},
-			{"add": "flat", "at": Vector2(-179.0, -134.4), "size": Vector2(8.6, 5.0), "level": MOUTH_Y, "trodden": 0.6},
+			{"add": "flat", "at": Vector2(-179.9, -134.6), "size": Vector2(10.8, 5.0), "level": MOUTH_Y, "trodden": 0.6},
 		]}
 
 
@@ -63,7 +62,7 @@ static func land():
 static func ground_y(x: float, z: float) -> float: return land().height(x, z)
 ## Where ours is the ground, and the old land's gone. The corner with the hidden crack in it stays as it was.
 static func covers(x: float, z: float) -> bool:
-	return x > BOX.position.x + 1.6 and x < BOX.end.x - 1.6 and z > BOX.position.y + 1.6 and z < BOX.end.y - 1.6 and not (x < -198.5 and z > -54.0)
+	return x > BOX.position.x + 1.6 and x < BOX.end.x - 1.6 and z > BOX.position.y + 1.6 and z < BOX.end.y - 1.6 and not (x < -202.5 and z > -54.0)
 
 
 ## The bare land: a hollow, soft banks round it, and the mountain standing up behind on the west and the south.
@@ -101,7 +100,7 @@ static func _mend(p: Vector2, h: float) -> float:
 ## Level with the old land all round, and in underneath it at the very edge.
 static func _meets(p: Vector2) -> Vector2:
 	if not old.is_valid(): return Vector2.ZERO
-	var rim := minf(minf(p.x - BOX.position.x, BOX.end.x - p.x), minf(p.y - BOX.position.y, BOX.end.y - p.y)); var crack := maxf(smoothstep(-194.0, -199.0, p.x) * smoothstep(-58.0, -53.0, p.y), 0.0)
+	var rim := minf(minf(p.x - BOX.position.x, BOX.end.x - p.x), minf(p.y - BOX.position.y, BOX.end.y - p.y)); var crack := maxf(smoothstep(-198.0, -203.0, p.x) * smoothstep(-58.0, -53.0, p.y), 0.0)
 	var share := maxf((1.0 - smoothstep(2.2, 7.0, rim)) * (1.0 - _in_cave(p)), crack)
 	if share <= 0.0: return Vector2.ZERO
 	return Vector2(old.call(p.x, p.y) + lerpf(-0.7, 0.04, smoothstep(0.0, 1.8, rim)) - 0.9 * crack, share)

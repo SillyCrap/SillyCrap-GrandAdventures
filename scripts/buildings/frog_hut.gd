@@ -63,6 +63,18 @@ static func make(order := {}) -> Node3D:
 	return root
 
 
+## Somewhere to sell tea from: a counter cut out of a log, pots on it, a lily pad on a stalk to keep the sun off, and a box to stand on.
+## Its sockets: "counter" (whoever's selling, up on the box), "customer". +Z is the customer's side.
+static func tea_stand(seed_ := 0, place: Variant = "marsh") -> Node3D:
+	var root := MAKER.own("tea stand %d" % seed_, {"style": "frog", "seed": seed_, "place": place, "trade": "tea"}, func(s, r, _look, _p):
+		s.stand(Vector3(1.55, 0.72, 0.44), Vector3.ZERO, "bark"); s.box(Vector3(1.75, 0.07, 0.62), Vector3(0, 0.755, 0.02), "door"); s.solid(Vector3(1.7, 0.8, 0.6), Vector3(0, 0.4, 0)); s.shade(Vector2(1.0, 0.45), Vector3.ZERO, 0.2)
+		GOODS._teapot(s, Vector3(-0.50, 0.79, 0.02), r); for k in 3: GOODS.put(s, "tea", Vector3(-0.08 + 0.30 * k, 0.79, r.randf_range(-0.10, 0.08)), r)
+		s.stand(Vector3(1.0, 0.30, 0.5), Vector3(0, 0, -0.80), "wood"); s.solid(Vector3(1.0, 0.30, 0.5), Vector3(0, 0.15, -0.80)); s.socket("counter", Vector3(0, 0.30, -0.80)); s.socket("customer", Vector3(0, 0, 1.2))
+		var line := _smooth(PackedVector3Array([Vector3(-0.98, -0.3, -0.55), Vector3(-1.02, 0.9, -0.60), Vector3(-0.86, 1.85, -0.50), Vector3(-0.30, 2.34, -0.30)]), PackedFloat32Array([0.075, 0.062, 0.050, 0.035]), 6); s.tube(line[0], line[1], "toad_dark", 9); s.solid(Vector3(0.16, 2.0, 0.16), Vector3(-0.98, 0.9, -0.57))
+		_leaf_pad(s, Transform3D(Basis(Vector3.RIGHT, 0.16) * Basis(Vector3.BACK, 0.10), Vector3(-0.26, 2.36, -0.28)), 1.32, 0.9, 0.24, "pad", true)
+		var was: Transform3D = s.at; s.at = was * Transform3D(Basis.IDENTITY, Vector3(0.62, 2.12, 0.30)); _paper_lamp(s, "eye"); s.at = was; s.lamp(Vector3(0.62, 1.72, 0.30)), 80.0); root.name = "TeaStand"; return root
+
+
 ## The lying about without the house: cushions round a tray, for a floor [size] across.
 static func lounge(size := 2.6, seed_ := 0, hammock := false, place: Variant = "marsh") -> Node3D:
 	var root := MAKER.own("frog lounge %s %s" % [size, hammock], {"style": "frog", "seed": seed_, "trade": "weed", "place": place}, func(s, r, look: Dictionary, _p: Dictionary): _cushions(s, r, look, size); if hammock: s.at = Transform3D(Basis.IDENTITY, Vector3(-size * 0.5, 0, 0)); _hammock(s, r, Vector3(0, 0, -size * 0.62), Vector3(0, 0, size * 0.62), 1.75), 45.0)
@@ -354,7 +366,7 @@ static func _deck_things(s, r, look: Dictionary, q: Dictionary) -> void:
 		var a := far.call(-0.72, 0.30) as Vector3; var b := far.call(-1.66, 0.22) as Vector3; s.tube(PackedVector3Array([b - Vector3(0, 0.3, 0), b + Vector3(0, 1.95, 0)]), PackedFloat32Array([0.09, 0.07]), "bark", 8); s.solid(Vector3(0.18, 1.95, 0.18), b + Vector3(0, 0.97, 0)); s.tube(PackedVector3Array([a - Vector3(0, 0.3, 0), a + Vector3(0, 1.95, 0)]), PackedFloat32Array([0.09, 0.07]), "bark", 8); s.solid(Vector3(0.18, 1.95, 0.18), a + Vector3(0, 0.97, 0))
 		_hammock(s, r, a, b, 1.62); s.socket("hammock", (a + b) * 0.5 + Vector3(0, 0.62, 0))
 	if s.low: return
-	var seat: Vector3 = far.call(right - 0.02, 0.85); s.at = Transform3D(Basis(Vector3.UP, 0.6), seat); _bean(s, 0.62, "pad2"); s.socket("seat", seat + Vector3(0, 0.3, 0))
+	var seat: Vector3 = far.call(right - 0.02, 0.85); s.at = Transform3D(Basis(Vector3.UP, 0.6), seat); _bean(s, 0.62, "pad2"); s.socket("seat", Vector3(0, 0.3, 0))
 	s.at = Transform3D(Basis.IDENTITY, far.call(0.38, 0.55)); _stool(s, r)
 	s.at = Transform3D(Basis(Vector3.UP, 0.3), far.call(0.86, 0.35)); _honey(s, 0.34)
 	for a: float in ([-0.44, 0.92] if not q.still else [-0.44]):                                   # honey weed, in whatever would hold earth
@@ -594,7 +606,7 @@ static func _hello(s, foot: float) -> void:
 static func _counter(s, r, look: Dictionary, q: Dictionary) -> void:
 	var a: float = 0.31 * 3.3 / q.size; s.at = Transform3D(Basis(Vector3.UP, a * 0.9), dir(a) * (q.size + 0.05) + Vector3(0, FLOOR, 0)); s.stand(Vector3(1.75, 0.80, 0.42), Vector3.ZERO, "bark"); s.box(Vector3(1.95, 0.08, 0.62), Vector3(0, 0.84, 0.03), "door"); s.solid(Vector3(1.9, 0.9, 0.6), Vector3(0, 0.45, 0))
 	for k in 5: GOODS.put(s, look.trade if k % 2 else "honey", Vector3((k - 2) * 0.36, 0.88, r.randf_range(-0.08, 0.12)), r)
-	s.socket("counter", Vector3(0, 0, -0.85)); s.socket("customer", Vector3(0, 0, 1.1)); s.at = Transform3D.IDENTITY
+	s.stand(Vector3(1.1, 0.36, 0.5), Vector3(0, 0, -0.85), "wood"); s.solid(Vector3(1.1, 0.36, 0.5), Vector3(0, 0.18, -0.85)); s.socket("counter", Vector3(0, 0.36, -0.85)); s.socket("customer", Vector3(0, 0, 1.1)); s.at = Transform3D.IDENTITY
 
 
 static func _cushions(s, r, _look: Dictionary, size: float) -> void:

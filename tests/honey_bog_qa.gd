@@ -134,7 +134,7 @@ func edge() -> void:
 func rest() -> void:
 	var fire = null; for c in lv.campfires: if c.get_meta("checkpoint_site", "") == "honey_bog": fire = c
 	check(fire != null and fire.seat_pads.size() == 5, "a checkpoint, with room for five")
-	check(lv.campfires.any(func(c): return c.get_meta("checkpoint_site", "") == "bee_cave"), "and one at the cave's mouth"); check(lv.campfires.any(func(c): return c.get_meta("checkpoint_site", "") == "two_spoons"), "and by the ice cream")
+	check(lv.campfires.any(func(c): return c.get_meta("checkpoint_site", "") == "bee_cave" and c.global_position.distance_to(Vector3(-180.6, -30.0, -134.6)) < 4.0 and c.seat_pads.size() == 5), "and one at the cave's mouth"); check(lv.campfires.any(func(c): return c.get_meta("checkpoint_site", "") == "two_spoons"), "and by the ice cream")
 	var frogs: Array = main.folk.all.filter(func(n): return n.role == "frog"); check(frogs.size() == 6, "the six frogs everybody knows still live here (%d)" % frogs.size())
 	var s = main.stiffles; s.global_position = Vector3(-170.0, LAND.HONEY + 0.4, -89.0); s.velocity = Vector3.ZERO; s.controlled = true; s.forced = {"move": Vector3.ZERO}
 	for i in 60: await physics_frame

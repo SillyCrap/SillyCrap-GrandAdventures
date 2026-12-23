@@ -28,6 +28,10 @@ const CELL := 48.0
 static var kinds := {}
 
 
+## The colour of a blade of grass, at its foot and at its tip: dark olive up on the mountain, fresher where it's warm and wet.
+static func _blade(land, tip: int) -> Color: var lush := smoothstep(0.75, 1.1, float(land.place.get("green", 0.0)) + 0.4 * float(land.place.get("wet", 0.0))); return [Color(0.105, 0.125, 0.075).lerp(Color(0.20, 0.27, 0.10), lush), Color(0.36, 0.41, 0.22).lerp(Color(0.50, 0.60, 0.24), lush)][tip]
+
+
 static func _start() -> void:
 	if not kinds.is_empty(): return
 	var P = load("res://scripts/land/plants.gd"); var R = load("res://scripts/land/rocks.gd")
@@ -58,7 +62,7 @@ static func _start() -> void:
 		"drift": {"foot": 0.15, "make": func(s, l): return R.heap(s + 5), "plain": func(s, l): return R.heap(s + 5, true), "swap": 26.0, "kinds": 3, "rock": true, "white": 3.0, "likes": {"snow": [0.35, 0.7], "foot": [0.05, 0.4], "road": [0.12, 0.0], "steep": [0.8, 0.45]}, "per": 0.05, "apart": 2.0, "size": [0.8, 2.2], "lean": 1.0, "sink": 0.03, "far": 90.0, "loose": true, "off": 1.3},
 		"icicles": {"make": func(s, l): return load("res://scripts/land/ice.gd").icicles(s), "kinds": 4, "material": load("res://scripts/land/ice.gd").paint(), "bits": "ice", "likes": {"snow": [0.10, 0.4], "brink": [0.30, 0.6], "road": [0.3, 0.0]}, "per": 0.09, "apart": 1.3, "size": [0.6, 1.6], "out": true, "far": 70.0, "loose": true, "off": 1.0, "hang": 0.75, "sink": 0.22},
 		# small stuff, near by
-		"grass": {"make": func(s, l): return P.tuft(s), "plain": func(s, l): return P.tuft(s, 5, 2, 0.42, 0.055), "kinds": 1, "near": true, "swap": 15.0, "likes": {"green": [0.12, 0.5], "road": [0.42, 0.12], "wet": [0.75, 0.45], "steep": [1.0, 0.6]}, "per": 6.0, "size": [0.6, 1.35], "far": 44.0, "stiff": 0.0},
+		"grass": {"make": func(s, l): return P.tuft(s, 9, 3, 0.42, 0.032, _blade(l, 0), _blade(l, 1)), "plain": func(s, l): return P.tuft(s, 5, 2, 0.42, 0.055, _blade(l, 0), _blade(l, 1)), "kinds": 1, "near": true, "swap": 15.0, "likes": {"green": [0.12, 0.5], "road": [0.42, 0.12], "wet": [0.75, 0.45], "steep": [1.0, 0.6]}, "per": 6.0, "size": [0.6, 1.35], "far": 44.0, "stiff": 0.0},
 		"winter grass": {"make": func(s, l): return P.tuft(s + 9, 7, 3, 0.40, 0.026, Color(0.22, 0.18, 0.12), Color(0.62, 0.53, 0.36)), "plain": func(s, l): return P.tuft(s + 9, 4, 2, 0.40, 0.045, Color(0.22, 0.18, 0.12), Color(0.62, 0.53, 0.36)), "kinds": 1, "near": true, "swap": 15.0, "likes": {"snow": [0.02, 0.18], "road": [0.4, 0.1], "wet": [0.6, 0.3], "steep": [0.9, 0.5], "clump": [0.44, 0.60]}, "per": 1.5, "size": [0.7, 1.5], "far": 40.0, "stiff": 0.1},
 		"flowers": {"make": func(s, l): return P.stand(s, P.MEADOW, 0.62), "kinds": 3, "near": true, "likes": {"green": [0.4, 0.75], "road": [0.2, 0.0], "steep": [0.7, 0.3], "clump": [0.55, 0.72]}, "per": 0.35, "size": [0.7, 1.2], "far": 34.0, "stiff": 0.0},
 		"plumes": {"make": func(s, l): return P.stand(s, P.PLUMES, 1.15), "kinds": 3, "near": true, "likes": {"green": [0.1, 0.5], "road": [0.15, 0.0], "steep": [0.9, 0.5], "clump": [0.34, 0.24]}, "per": 0.30, "size": [0.7, 1.3], "far": 42.0, "stiff": 0.0},

@@ -34,7 +34,7 @@ func _honey() -> void:
 		n += 1; var long := r.randf_range(0.7, 2.4); add_child(LIQUID.hang(at, long, r.randf_range(0.10, 0.2) * (0.7 + 0.3 * long), n)); if n % 2 == 0: tips.append(at + Vector3.DOWN * long)
 		if n % 3 != 0: add_child(LIQUID.hang(at + Vector3(r.randf_range(0.25, 0.5), 0.1, r.randf_range(-0.3, 0.0)), long * r.randf_range(0.3, 0.7), 0.11, n + 40))
 	add_child(LIQUID.drips(tips.filter(func(t): return t.x < -183.0), HONEY)); 
-	for q in [[Vector3(-186.35, -23.8, -129.65), 0.15, 2.6], [Vector3(-184.9, -24.2, -133.1), 0.10, 1.7], [Vector3(-188.1, -24.6, -131.6), 0.07, 1.2]]: add_child(LIQUID.pour(q[0], HONEY, q[1])); add_child(LIQUID.hang(q[0] + Vector3.UP * 0.9, q[2], q[1] * 2.3, int(q[1] * 100.0)))
+	for q in [[Vector3(-186.35, -23.8, -129.65), 0.15, 2.6], [Vector3(-188.1, -24.6, -131.6), 0.07, 1.2]]: add_child(LIQUID.pour(q[0], HONEY, q[1])); add_child(LIQUID.hang(q[0] + Vector3.UP * 0.9, q[2], q[1] * 2.3, int(q[1] * 100.0)))
 
 
 func _light() -> void:

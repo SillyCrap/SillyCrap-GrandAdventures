@@ -531,6 +531,7 @@ func _ready() -> void:
 	_cave(CaveShelter.BEAR_GYM)
 	_farm_scene()
 	MountainLocals.build(self)
+	if val and is_instance_valid(val.bog): preload("res://scripts/world/frogs.gd").on(self, val.bog)      # (the rest of the Ralphs: only for show, so they aren't in [all])
 	# Quay workers are cosmetic and separate from the network actor roster.
 	if val and main.level.terrain:
 		preload("res://scripts/jade_quay_porters.gd").build(self, main.level.terrain)
