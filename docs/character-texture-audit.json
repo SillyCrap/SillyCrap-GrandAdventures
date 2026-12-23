@@ -4563,7 +4563,7 @@
       "visual_notes": "Removed two angular clipped violet pupil areas where existing eye triangles crossed unrelated atlas islands. Original intact source's violet circular pupil is projected into 20 existing eyeball triangles with adjacent actual source sclera, original normal/roughness, and intentional outward gaze unchanged. Original 3 images, existing detached crown, whiskers, tongue, mouth, coat and fur exactly preserved. New 3 local 1024×512 maps. Actual native geometry/clip parity passed; broader physical face, crown and paw clearances remain open."
     },
     "assets/models/folk/cat_honey.glb": {
-      "sha": "98d585751d4804c1a336c18ca56c8b1913b558dc",
+      "sha": "0fa0d9ddc52fb5082aa28d075e292c0e162ff883",
       "images": [
         {
           "index": 0,
@@ -4613,6 +4613,60 @@
             255,
             192.13,
             255
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "index": 3,
+          "name": "Honey Chef authentic pupils albedo",
+          "format": "PNG",
+          "width": 1024,
+          "height": 512,
+          "mode": "RGB",
+          "sha256": "943cc3934431992fef94e4b5263b487f76c55f9bb710dd3f703df60d2b35d825",
+          "mean_rgb": [
+            193.92,
+            173.48,
+            164.88
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "index": 4,
+          "name": "Honey Chef original pupil normals projected",
+          "format": "PNG",
+          "width": 1024,
+          "height": 512,
+          "mode": "RGB",
+          "sha256": "e35b99edfbbbfb7a1ae66302c4475ee84d163e9ba5d815da90c78c6e3146a219",
+          "mean_rgb": [
+            127.82,
+            127.41,
+            254.8
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "index": 5,
+          "name": "Honey Chef original pupil roughness projected",
+          "format": "PNG",
+          "width": 1024,
+          "height": 512,
+          "mode": "RGB",
+          "sha256": "3190304b4577a063285f459ad4754d9bda77eced3c3bf3204c540c7b49210bed",
+          "mean_rgb": [
+            254.92,
+            192.63,
+            254.92
           ],
           "alpha_range": [
             255,
@@ -4674,12 +4728,66 @@
           "roughness": 1,
           "alpha": "OPAQUE",
           "double_sided": true
+        },
+        {
+          "mesh": 0,
+          "primitive": 1,
+          "material": 1,
+          "name": "Honey Chef Cat · localized source pupil repair",
+          "bindings": {
+            "albedo": {
+              "image": 3,
+              "uv_set": 0,
+              "uv_min": [
+                0.01822831481695175,
+                0.038753338158130646
+              ],
+              "uv_max": [
+                0.9800775647163391,
+                0.96124666929245
+              ]
+            },
+            "metallic_roughness": {
+              "image": 5,
+              "uv_set": 0,
+              "uv_min": [
+                0.01822831481695175,
+                0.038753338158130646
+              ],
+              "uv_max": [
+                0.9800775647163391,
+                0.96124666929245
+              ]
+            },
+            "normal": {
+              "image": 4,
+              "uv_set": 0,
+              "uv_min": [
+                0.01822831481695175,
+                0.038753338158130646
+              ],
+              "uv_max": [
+                0.9800775647163391,
+                0.96124666929245
+              ]
+            }
+          },
+          "base_color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallic": 0,
+          "roughness": 1,
+          "alpha": "OPAQUE",
+          "double_sided": true
         }
       ],
       "errors": [],
       "notes": [],
-      "visual": "neutral 3-view triage reviewed; close posed inspection pending",
-      "visual_notes": "Distinct honey-covered cat, intentional honey drips; preserve honey/vest/hat while inspecting grip and mouth."
+      "visual": "Actual matched neutral front, both oblique, underside, signed head pose and authored act clip at 40% face views reviewed",
+      "visual_notes": "Distinct honey-covered cat with two angular clipped source pupils repaired in 22 existing eyeball faces. Uses its own original intact violet pupil motif and original source sclera; authentic outward gaze, honey drips/jar/tongue/vest/hat/whiskers and 3 original maps unchanged. New 3 local 1024×512 maps; same actual editor embedded import UID and all 3 pupil maps loaded. Physical fit and full live role still separate."
     },
     "assets/models/folk/bear.glb": {
       "sha": "0c9ae34d08e65c04203573a39799d18c4a70ba79",
@@ -6741,6 +6849,6 @@
       "visual_notes": "Intentional static sculpture; front, side and rear preserved. No character animation needed."
     }
   },
-  "snapshot": "34acec7d947a16f52b186ceb69181555784193cc",
-  "visual_method": "99 native Godot 4.8 GL Compatibility rendered neutral views, orthographic 3/4 front, side, rear; all 33 source models with 3 views. Two Cheeks variants additionally re-rendered after UV remediation at higher resolution, shaded and unshaded/clay diagnostics. Neutral view triage, NOT articulated/closeup complete. Carl ear tag candidate additionally rendered three actual native views and paired authored animation samples; image bytes verified against its previous source. Remaining Carl mouth/jaw and outer coat polish not certified. Ralph tongue close-ups also reviewed; original image bytes remain intact. Both Walter goggles reviewed native rest and ±63° flipper; identical image bytes and source geometry, no claim mouth fixed. Mini Walter belly specks individually retouched; actual flight and source visual reviewed. Alf rose-lens localized glare cleanup, both authentic forms posed; only affected original JPEG MCU region changed and extracted mobile/desktop import synced. Casey playable neck-cap visual comparison and isolated motion inspected; existing hat stripe stretch remains open. Casey playable hat/ear UV correction actual neutral and posed matched views; geometry unchanged, original hair/ear intersections remain open. Chef Whiskers actual 20-face source pupil UV correction with matched front/oblique/under/posed views; original geometry, 3 source images and authentic markings remain exact."
+  "snapshot": "5b31c62da3b3d2aaebbfd54bfb5a68c8a5af8721",
+  "visual_method": "99 native Godot 4.8 GL Compatibility rendered neutral views, orthographic 3/4 front, side, rear; all 33 source models with 3 views. Two Cheeks variants additionally re-rendered after UV remediation at higher resolution, shaded and unshaded/clay diagnostics. Neutral view triage, NOT articulated/closeup complete. Carl ear tag candidate additionally rendered three actual native views and paired authored animation samples; image bytes verified against its previous source. Remaining Carl mouth/jaw and outer coat polish not certified. Ralph tongue close-ups also reviewed; original image bytes remain intact. Both Walter goggles reviewed native rest and ±63° flipper; identical image bytes and source geometry, no claim mouth fixed. Mini Walter belly specks individually retouched; actual flight and source visual reviewed. Alf rose-lens localized glare cleanup, both authentic forms posed; only affected original JPEG MCU region changed and extracted mobile/desktop import synced. Casey playable neck-cap visual comparison and isolated motion inspected; existing hat stripe stretch remains open. Casey playable hat/ear UV correction actual neutral and posed matched views; geometry unchanged, original hair/ear intersections remain open. Chef Whiskers actual 20-face source pupil UV correction with matched front/oblique/under/posed views; original geometry, 3 source images and authentic markings remain exact. Distinct Honey Chef actual matched front/oblique/under and signed/real act clip pupil repair, all original maps and geometry retained."
 }

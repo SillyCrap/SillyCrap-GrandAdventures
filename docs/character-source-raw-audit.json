@@ -1,6 +1,6 @@
 {
-  "main_snapshot": "34acec7d947a16f52b186ceb69181555784193cc",
-  "mode": "Godot 4.8 headless GLTFDocument.append_from_file directly from raw source; no compiled resource caches used; original model count 32 dynamic, 1 intentionally static guru. Not an actual map/device/animation performance test. Current Granny entry independently re-run after cloud reset; other 32 model hashes and prior original metrics unchanged, prior full roster regressions recorded on pre-spectacles sources. No new full roster role run claimed. Ralph tongue and Carl ear tag independently re-run in exact isolated source scopes; other poses and full prior roster role regressions remain historical. Ralph spectacles additionally scoped on the existing tongue rig; prior full live role runs remain historical. Carl mouth bouquet independently re-run; actual FacePose and CarlJump native scoped source/animation verified; live Pet and full Main not re-run. Both full-size Walter goggles weight corrections independently rerun in native raw scope, original form count and all aggregate totals unchanged; earlier complete Pet/NPC role checks remain historical. Carl bell/clapper independently re-run; actual scoped FacePose and CarlJump and persisted gait parity, no fresh live Pet/NPC or Main route run. Mini Walter source correction independently re-run; actual distant flock and rescue scoped tests separate, original historical full role checks unchanged. Alf lens localized albedo-only repair; source skin and geometry buffers exact, native both original and guitar-free model verified including desktop/mobile editor imports. Casey playable neck-cap source independently re-run; nine original authored clips and isolated signed neck/control movements verified in a raw fixture, not new live world/device tests. Carl collar/neck weight-only repair independently re-imported; actual native FacePose/CarlJump and original source plus installed saved gaits verified in scope; no fresh full world or roster role run. Casey hat/ear UV-only correction independently re-run: source raw totals exactly unchanged; all actual authored clip samples and local signed pose comparisons retain exact geometry; no fresh live role or device test. Carl's authentic bird extraction independently re-imported; native scoped source, FacePose/CarlJump and saved gait parity checked; no fresh full roster or world. Chef Whiskers actual playable source pupil UV repair independently re-run: all 29 controls and native 40 authored samples plus 36 signed local poses retain exact geometry. Material boundary adds 17 weighted/textured rows; no new whole-world role/device claims. Carl authentic right eye source UV repair independently raw re-imported, actual native FacePose/CarlJump and original authored motion parity; actual production-config editor import resolves all three extracted map assets. Prior full world/role tests not re-run.",
+  "main_snapshot": "5b31c62da3b3d2aaebbfd54bfb5a68c8a5af8721",
+  "mode": "Godot 4.8 headless GLTFDocument.append_from_file directly from raw source; no compiled resource caches used; original model count 32 dynamic, 1 intentionally static guru. Not an actual map/device/animation performance test. Current Granny entry independently re-run after cloud reset; other 32 model hashes and prior original metrics unchanged, prior full roster regressions recorded on pre-spectacles sources. No new full roster role run claimed. Ralph tongue and Carl ear tag independently re-run in exact isolated source scopes; other poses and full prior roster role regressions remain historical. Ralph spectacles additionally scoped on the existing tongue rig; prior full live role runs remain historical. Carl mouth bouquet independently re-run; actual FacePose and CarlJump native scoped source/animation verified; live Pet and full Main not re-run. Both full-size Walter goggles weight corrections independently rerun in native raw scope, original form count and all aggregate totals unchanged; earlier complete Pet/NPC role checks remain historical. Carl bell/clapper independently re-run; actual scoped FacePose and CarlJump and persisted gait parity, no fresh live Pet/NPC or Main route run. Mini Walter source correction independently re-run; actual distant flock and rescue scoped tests separate, original historical full role checks unchanged. Alf lens localized albedo-only repair; source skin and geometry buffers exact, native both original and guitar-free model verified including desktop/mobile editor imports. Casey playable neck-cap source independently re-run; nine original authored clips and isolated signed neck/control movements verified in a raw fixture, not new live world/device tests. Carl collar/neck weight-only repair independently re-imported; actual native FacePose/CarlJump and original source plus installed saved gaits verified in scope; no fresh full world or roster role run. Casey hat/ear UV-only correction independently re-run: source raw totals exactly unchanged; all actual authored clip samples and local signed pose comparisons retain exact geometry; no fresh live role or device test. Carl's authentic bird extraction independently re-imported; native scoped source, FacePose/CarlJump and saved gait parity checked; no fresh full roster or world. Chef Whiskers actual playable source pupil UV repair independently re-run: all 29 controls and native 40 authored samples plus 36 signed local poses retain exact geometry. Material boundary adds 17 weighted/textured rows; no new whole-world role/device claims. Carl authentic right eye source UV repair independently raw re-imported, actual native FacePose/CarlJump and original authored motion parity; actual production-config editor import resolves all three extracted map assets. Prior full world/role tests not re-run. Distinct Honey Chef NPC source pupil UV correction independently re-run, 27 controls preserved and 40 source clips samples/48 local signed poses exact. Scoped editor import verifies unchanged UID and embedded texture handling. +22 material boundary rows; no new full live role/device claim.",
   "results": {
     "assets/models/stiffles.glb": {
       "sha": "bf73762b6950a4863146f9e97e2b4ec930885220",
@@ -147,11 +147,11 @@
       "max_weight_error": 0.00010681967251
     },
     "assets/models/folk/cat_honey.glb": {
-      "sha": "98d585751d4804c1a336c18ca56c8b1913b558dc",
+      "sha": "0fa0d9ddc52fb5082aa28d075e292c0e162ff883",
       "expected": 27,
       "bones": 27,
-      "weighted_vertices": 23031,
-      "textured_vertices": 23031,
+      "weighted_vertices": 23053,
+      "textured_vertices": 23053,
       "weighted_controls": 27,
       "max_weight_error": 0.00009158463217
     },
@@ -308,13 +308,14 @@
     "assets/models/folk/walter_playable.glb": "702a105a0ff2c1f411e3eb9b67b7d94618c34ed2",
     "assets/models/folk/walter_mini_rigged.glb": "c76094c74dbaccd269635da52616fe1cb222ce15",
     "assets/models/folk/casey_overdrive.glb": "17dec5125a47b3e39b7048b27d417a560d09cc87",
-    "assets/models/folk/cat_frantic.glb": "9bc453625f877f30099ed202eea0196bfa880440"
+    "assets/models/folk/cat_frantic.glb": "9bc453625f877f30099ed202eea0196bfa880440",
+    "assets/models/folk/cat_honey.glb": "0fa0d9ddc52fb5082aa28d075e292c0e162ff883"
   },
   "totals": {
     "models": 33,
     "joint_references": 897,
     "weighted_controls": 876,
-    "weighted_vertices": 768191,
+    "weighted_vertices": 768213,
     "max_weight_error": 0.00010683084838
   },
   "scoped_playable_role_regression": {
