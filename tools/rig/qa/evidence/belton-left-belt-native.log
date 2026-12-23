@@ -1,0 +1,54 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+BELTON_PASS fresh direct original and candidate
+BELTON_PASS 26 original native bind references
+BELTON_PASS eight-weight source imported
+BELTON_PASS normalized native rest bind error 0.0000374 weights 0.00006107
+BELTON_PASS 26 original native bind references
+BELTON_PASS eight-weight source imported
+BELTON_PASS normalized native rest bind error 0.0000374 weights 0.00006107
+BELTON_PASS identical native positions and indices
+BELTON_PASS original normals/UV unchanged
+BELTON_PASS all eight original authored clips
+BELTON_PASS exact original native clip act
+BELTON_PASS exact original native clip air
+BELTON_PASS exact original native clip crouch
+BELTON_PASS exact original native clip fidget
+BELTON_PASS exact original native clip idle
+BELTON_PASS exact original native clip run
+BELTON_PASS exact original native clip special
+BELTON_PASS exact original native clip walk
+BELTON_PROBE spine maxima (4.10377, 4.014324) total severe (669.0, 577.0)
+BELTON_PASS spine 12 signed world/local rotations no regression
+BELTON_PASS spine severe edge count nonincreasing
+BELTON_PROBE chest maxima (3.805366, 3.758531) total severe (625.0, 601.0)
+BELTON_PASS chest 12 signed world/local rotations no regression
+BELTON_PASS chest severe edge count nonincreasing
+BELTON_PROBE thigh.L maxima (5.168955, 4.347315) total severe (445.0, 418.0)
+BELTON_PASS thigh.L 12 signed world/local rotations no regression
+BELTON_PASS thigh.L severe edge count nonincreasing
+BELTON_PROBE thigh.R maxima (3.071284, 3.071284) total severe (111.0, 111.0)
+BELTON_PASS thigh.R 12 signed world/local rotations no regression
+BELTON_PASS thigh.R severe edge count nonincreasing
+BELTON_PROBE jiggle maxima (4.556905, 4.070075) total severe (792.0, 652.0)
+BELTON_PASS jiggle 12 signed world/local rotations no regression
+BELTON_PASS jiggle severe edge count nonincreasing
+BELTON_JIGGLE_TRANSLATION counts (53.0, 30.0) peak (2.174212, 1.94548)
+BELTON_PASS original spring offset envelope: no regressions and smoother pelvis detail
+BELTON_CLIP idle maxima (2.132717, 2.131004) total severe (26.0, 17.0)
+BELTON_PASS idle authored full pose no increased severe stress
+BELTON_CLIP walk maxima (7.736231, 6.503474) total severe (726.0, 648.0)
+BELTON_PASS walk authored full pose no increased severe stress
+BELTON_CLIP run maxima (10.95587, 9.171415) total severe (1653.0, 1512.0)
+BELTON_PASS run authored full pose no increased severe stress
+BELTON_CLIP special maxima (4.145368, 4.145368) total severe (1013.0, 998.0)
+BELTON_PASS special authored full pose no increased severe stress
+BELTON_CLIP act maxima (2.84501, 2.84501) total severe (356.0, 356.0)
+BELTON_PASS act authored full pose no increased severe stress
+BELTON_CLIP air maxima (10.6671, 8.918875) total severe (2762.0, 2720.0)
+BELTON_PASS air authored full pose no increased severe stress
+BELTON_CLIP crouch maxima (6.153973, 5.168303) total severe (589.0, 555.0)
+BELTON_PASS crouch authored full pose no increased severe stress
+BELTON_CLIP fidget maxima (4.812692, 4.812692) total severe (1850.0, 1797.0)
+BELTON_PASS fidget authored full pose no increased severe stress
+BELTON SEAM RAW FINISH 37/37 failures=0

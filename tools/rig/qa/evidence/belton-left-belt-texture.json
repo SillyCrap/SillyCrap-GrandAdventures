@@ -1,0 +1,123 @@
+{
+  "scope": "33 authored source GLBs, pinned to exact main blobs; CPU decode and UV/material binding checks, not visual surface certification",
+  "results": {
+    "assets/models/folk/belton.glb": {
+      "sha": "e9daf54e9e5c922f4f582191098d6b49952f5322",
+      "images": [
+        {
+          "index": 0,
+          "name": "belton",
+          "format": "JPEG",
+          "width": 1024,
+          "height": 1024,
+          "mode": "RGB",
+          "sha256": "6e96b965e3daabd585c19039643766abe2fc909f67d3970a30790f2a7a166835",
+          "mean_rgb": [
+            113.72,
+            62.47,
+            45.83
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "index": 1,
+          "name": "belton_0_character_normal",
+          "format": "PNG",
+          "width": 256,
+          "height": 256,
+          "mode": "RGB",
+          "sha256": "80d3c5e0ae5e92a7406fc0b3b9e5e23de477bdc700c72db365d5c906370c9dc8",
+          "mean_rgb": [
+            127.5,
+            127.51,
+            254.62
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "index": 2,
+          "name": "belton_0_character_roughness",
+          "format": "PNG",
+          "width": 256,
+          "height": 256,
+          "mode": "RGB",
+          "sha256": "32fd6892fb8c733824d57f5818701c5c056c7cd068655a349b319804d4b24017",
+          "mean_rgb": [
+            255.0,
+            201.23,
+            255.0
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        }
+      ],
+      "primitives": [
+        {
+          "mesh": 0,
+          "primitive": 0,
+          "material": 0,
+          "name": "Material",
+          "bindings": {
+            "albedo": {
+              "image": 0,
+              "uv_set": 0,
+              "uv_min": [
+                0.00027200000477023423,
+                0.0033179998863488436
+              ],
+              "uv_max": [
+                0.9995290040969849,
+                0.9995279908180237
+              ]
+            },
+            "metallic_roughness": {
+              "image": 2,
+              "uv_set": 0,
+              "uv_min": [
+                0.00027200000477023423,
+                0.0033179998863488436
+              ],
+              "uv_max": [
+                0.9995290040969849,
+                0.9995279908180237
+              ]
+            },
+            "normal": {
+              "image": 1,
+              "uv_set": 0,
+              "uv_min": [
+                0.00027200000477023423,
+                0.0033179998863488436
+              ],
+              "uv_max": [
+                0.9995290040969849,
+                0.9995279908180237
+              ]
+            }
+          },
+          "base_color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallic": 0,
+          "roughness": 1.0,
+          "alpha": "OPAQUE",
+          "double_sided": true
+        }
+      ],
+      "errors": [],
+      "notes": [],
+      "visual": "pending"
+    }
+  }
+}
