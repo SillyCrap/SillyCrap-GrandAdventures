@@ -1,7 +1,7 @@
 extends Node3D
 ## One shared sky, independent visits. Never substitute the sky position for a save pad.
 const Garden := preload("res://scripts/bubble_garden.gd")
-const DURATION := 300.0
+const DURATION := 120.0
 const CENTER := Vector3(3600,440,3800)
 const LIMIT := 23.0
 const START := Vector3(0,-1.0,7)
@@ -185,7 +185,7 @@ func _hud(s: Dictionary) -> void:
 	s.last = seconds
 	var clock := "%d:%02d" % [seconds/60, seconds%60]
 	var label := "%s   •   %d pops   •   Best ×%d" % [clock,s.pops,s.best]
-	if seconds > 294:
+	if seconds > int(DURATION) - 6:
 		label = "Bubble World   %s   •   Jump to dash" % clock if s.seat.view.size.x>340 else "%s   •   Jump to dash" % clock
 	s.timer.text = label
 

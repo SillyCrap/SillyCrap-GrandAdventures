@@ -1,5 +1,5 @@
 extends SceneTree
-## Run at 60 Hz in an isolated save. Both clocks run the entire five minutes.
+## Run at 60 Hz in an isolated save. Both clocks run the entire two minutes.
 var game
 var world
 var failed := false
@@ -43,6 +43,7 @@ func run() -> void:
 	game.start(1,0)
 	await frames(10)
 	world = game.bubble_world
+	check(is_equal_approx(world.DURATION, 120.0),"duration must be exactly 120 seconds")
 	var first = game.player(1)
 	var second = game.player(2)
 	var a: CharacterBody3D = first.pet
@@ -114,6 +115,7 @@ func run() -> void:
 		quit(1)
 		return
 	var t: Dictionary = world.visits[b]
+	check(t.remaining>119.9 and t.remaining<=120.0 and t.timer.text.contains("2:00") and t.timer.text.contains("Jump to dash"),"fresh 2:00 countdown and first-six-second prompt")
 	check(t.remaining>s.remaining and t.timer.get_parent()==second.view and s.timer.get_parent()==first.view,"local clocks")
 	print("Two visits ",s.remaining," / ",t.remaining)
 	var garden = world.garden
@@ -122,7 +124,7 @@ func run() -> void:
 	check(garden.pop_near(tiny).is_finite() and garden.missing.has(0),"small orbit contact")
 	var ticks := 0
 	var worst := 0.
-	while a.bubble_visit and ticks<18010:
+	while a.bubble_visit and ticks<7210:
 		if ticks%93==0:
 			a.forced = {"move":Vector3(sin(ticks*.07),0,cos(ticks*.07)),"jump":true}
 		if ticks%73==0:
@@ -132,16 +134,16 @@ func run() -> void:
 		ticks += 1
 		await physics_frame
 	check(not garden.missing.has(0),"small bubble did not return")
-	check(worst<23.003 and ticks>17600 and ticks<18000,"bounds or 300 s duration")
+	check(worst<23.003 and ticks>6800 and ticks<7200,"bounds or 120 s duration")
 	check(b.bubble_visit!=null and world.visits.size()==1,"independent exit")
 	check(a.global_position.distance_to(s.origin)<.01 and a.facing.is_equal_approx(direction),"P1 restore")
 	check(saves.checkpoint_for(2).is_equal_approx(other.checkpoint_position()),"P2 save held")
 	a.forced = {"move":Vector3.ZERO}
 	b.forced = {"move":Vector3.ZERO}
-	while b.bubble_visit and ticks<18100:
+	while b.bubble_visit and ticks<7300:
 		ticks += 1
 		await physics_frame
-	check(abs(ticks-18000)<4 and b.global_position.distance_to(b_origin)<.01 and b.facing.is_equal_approx(Vector3.LEFT),"P2 restore")
+	check(abs(ticks-7200)<4 and b.global_position.distance_to(b_origin)<.01 and b.facing.is_equal_approx(Vector3.LEFT),"P2 restore")
 	check(world.visits.is_empty() and world.garden==null and world.armed.is_empty(),"clean release")
 	print("Ticks ",ticks,"  radius ",worst,"  pops ",s.pops,"/",t.pops,"  bounces ",s.bounces,"/",t.bounces)
 	print("BUBBLE WORLD ", "FAILED" if failed else "PASS")
