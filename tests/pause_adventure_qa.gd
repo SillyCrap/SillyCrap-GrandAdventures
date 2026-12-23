@@ -19,11 +19,16 @@ func capture(name_: String) -> void:
 	await RenderingServer.frame_post_draw
 	await RenderingServer.frame_post_draw
 	var image:=root.get_texture().get_image(); print("CAPTURE ",name_," ",image.save_png(shots.path_join(name_+".png")))
+func settle_turn(menu) -> void:
+	var deadline := Time.get_ticks_msec()+1500
+	while is_instance_valid(menu) and menu.page_flipping and Time.get_ticks_msec()<deadline: await process_frame
+	if is_instance_valid(menu): expect(not menu.page_flipping,"card turn settles for seat %d"%menu.by_slot)
+	await frames()
 func select(menu, owner: int, target: Button) -> void:
 	if g.local_split_menu_mode(): menu.remembered_focus=target
 	else: target.grab_focus()
 	pad(owner,JOY_BUTTON_A)
-	await frames()
+	await settle_turn(menu)
 func layout_ok(m) -> bool:
 	var row:=m.pages[m.page] as Control
 	var r: Rect2=m.fit_rect
@@ -77,7 +82,7 @@ func run() -> void:
 	await select(m,0,m._fragment_use)
 	expect(m.page=="track_quest" and m._track_buttons.story.visible and m._track_buttons.delivery.visible and not m._track_buttons.hat.visible,"chooser offers real active objectives, not completed quests")
 	await capture("02b - Map Compass")
-	pad(0,JOY_BUTTON_B); await frames()
+	pad(0,JOY_BUTTON_B); await settle_turn(m)
 	expect(m.page=="inventory" and root.gui_get_focus_owner()==m._fragment_use and g.quest_compass.available_fragments(1)==1,"Back returns focus to fragment use and spends nothing")
 	await select(m,0,m._fragment_use); await select(m,0,m._track_buttons.story)
 	expect(not paused and g.quest_compass.selected_quest(1)=="story" and g.story.save_map()==fragment_mask and g.quest_compass.available_fragments(1)==0,"selecting active quest consumes exactly one stock and preserves permanent clues")
@@ -85,7 +90,7 @@ func run() -> void:
 	expect(m._fragment_stop.visible and m._fragment_use.disabled,"inventory exposes Put Map Away but zero stock disables Use")
 	await select(m,0,m._fragment_stop)
 	expect(g.quest_compass.selected_quest(1).is_empty() and not m._fragment_stop.visible and g.quest_compass.available_fragments(1)==0 and g.story.save_map()==fragment_mask,"Put Map Away clears tracking without refunding stock")
-	pad(0,JOY_BUTTON_B); await frames()
+	pad(0,JOY_BUTTON_B); await settle_turn(m)
 	expect(m.page=="main" and root.gui_get_focus_owner()==m.menu_buttons.inventory,"B returns focus to the Inventory tile")
 	await select(m,0,m.menu_buttons.map)
 	expect(m.page=="map" and not m._plate_open and m.map_location.text.contains("P1") and m.map_location.text.contains("Lantern Town"),"map opens immediately to the correct player's chart")
@@ -109,17 +114,17 @@ func run() -> void:
 	await capture("03 - Mountain Atlas")
 	m._select_illustration("jade_valley"); await frames()
 	expect(m._plate_open and m.map_plate.visible,"discovered art remains available on demand")
-	pad(0,JOY_BUTTON_B); await frames(); expect(not m._plate_open and m.page=="map","B closes art to the map")
-	pad(0,JOY_BUTTON_B); await frames(); expect(m.page=="main" and root.gui_get_focus_owner()==m.menu_buttons.map,"B returns to the map tile")
+	pad(0,JOY_BUTTON_B); await settle_turn(m); expect(not m._plate_open and m.page=="map","B closes art to the map")
+	pad(0,JOY_BUTTON_B); await settle_turn(m); expect(m.page=="main" and root.gui_get_focus_owner()==m.menu_buttons.map,"B returns to the map tile")
 	await select(m,0,m.menu_buttons.journal)
 	expect(m.page=="journal" and m._quest_cards.story.value.text=="2 / 3" and m._quest_cards.delivery.value.text=="Active" and m._quest_cards.hat.value.text=="Completed" and m._quest_cards.rocco.detail.text.contains("Player 3"),"quest tracker displays actual accepted carrier, completion, and main progress")
 	await capture("04 - Quest Tracker")
 	await select(m,0,m.menu_buttons.posters)
 	expect(m.page=="posters","Wanted Posters still accessible through Quest Tracker")
-	pad(0,JOY_BUTTON_B); await frames(); expect(m.page=="journal","B returns from Wanted to quest tracker")
-	pad(0,JOY_BUTTON_B); await frames()
+	pad(0,JOY_BUTTON_B); await settle_turn(m); expect(m.page=="journal","B returns from Wanted to quest tracker")
+	pad(0,JOY_BUTTON_B); await settle_turn(m)
 	await select(m,0,m.menu_buttons.settings); expect(m.page=="settings","Settings still opens from grouped session menu")
-	pad(0,JOY_BUTTON_B); await frames(); m.close(); await frames()
+	pad(0,JOY_BUTTON_B); await settle_turn(m); m.close(); await frames()
 	expect(not paused and g.menu_for(1)==null,"solo Resume unfreezes campaign")
 	var second=g.join(2,1); g._layout(true); await frames()
 	if not shots.is_empty(): second.vp.disable_3d=true
@@ -160,7 +165,7 @@ func run() -> void:
 	await select(fifth,4,fifth.menu_buttons.inventory); await create_timer(.4,true).timeout
 	expect(fifth.page=="inventory" and first.page=="main" and layout_ok(fifth),"P5 inventory fits the special bubble and does not alter P1")
 	await capture("06 - Five independent menus")
-	pad(4,JOY_BUTTON_B); await frames(); await select(fifth,4,fifth.menu_buttons.journal); await create_timer(.4,true).timeout
+	pad(4,JOY_BUTTON_B); await settle_turn(fifth); await select(fifth,4,fifth.menu_buttons.journal); await create_timer(.4,true).timeout
 	expect(fifth.page=="journal" and layout_ok(fifth) and first.page=="main","P5 quest tracker fits and stays isolated")
 	# All read-only panels leave saved values unchanged.
 	expect(game_state.honey_for(1)==7 and game_state.gold_for(1)==32 and game_state.honey_for(2)==3 and game_state.gold_for(2)==11 and g.story.found==2 and g.quests.state.delivery=="on","reading menus never mutates personal wallets or campaign progress")
