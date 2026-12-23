@@ -120,8 +120,8 @@ func run()->void:
  var b=actor(after,"p2_",Vector3(1.15,0,0),true)
  await process_frame
  var sa:=rig(a);var sb:=rig(b)
- var expected_a:=25+int(sa.find_bone("carl_ribbon_flutter")>=0);var expected_b:=25+int(sb.find_bone("carl_ribbon_flutter")>=0)
- check(sa.get_bone_count()==expected_a and sb.get_bone_count()==expected_b and sa!=sb,"both actual Pet rigs retain 25 measured controls and optional ribbon")
+ var expected_a:=25+int(sa.find_bone("carl_ribbon_flutter")>=0)+int(sa.find_bone("carl_ear_tag_swing")>=0);var expected_b:=25+int(sb.find_bone("carl_ribbon_flutter")>=0)+int(sb.find_bone("carl_ear_tag_swing")>=0)
+ check(sa.get_bone_count()==expected_a and sb.get_bone_count()==expected_b and sa!=sb,"both actual Pet rigs retain 25 measured controls and optional ribbon and ear tag")
  check(mesh(a).skin.get_bind_count()==expected_a and mesh(b).skin.get_bind_count()==expected_b,"all runtime articulations bind")
  var da:=skindata(a);var db:=skindata(b)
  if src_path!=candidate_path:check(da.w!=db.w and da.m.mesh!=db.m.mesh,"verified distinct exact runtime meshes after clearing test-local muzzle cache")
@@ -156,8 +156,8 @@ func run()->void:
  npc.setup({"name":"Carl","role":"carl","model":"carl","height":1.35,"at":Vector3.ZERO,"vary":false},null)
  npc.process_mode=Node.PROCESS_MODE_DISABLED;root.add_child(npc)
  var nsk:=rig(npc)
- var npc_expected:=17+int(nsk.find_bone("carl_ribbon_flutter")>=0)
- check(nsk.get_bone_count()==npc_expected and mesh(npc).skin.get_bind_count()==npc_expected,"real Carl NPC keeps exact source rig with optional ribbon")
+ var npc_expected:=17+int(nsk.find_bone("carl_ribbon_flutter")>=0)+int(nsk.find_bone("carl_ear_tag_swing")>=0)
+ check(nsk.get_bone_count()==npc_expected and mesh(npc).skin.get_bind_count()==npc_expected,"real Carl NPC keeps exact source rig with optional ribbon and ear tag")
  for clip in ["idle","walk","run","act"]:
   check(npc.anim.has_animation(clip),"NPC retained "+clip)
   if npc.anim.has_animation(clip):
@@ -191,3 +191,4 @@ func run()->void:
  check(p.col.transform.is_equal_approx(collision) and q.global_position.distance_to(other_at)<.1 and q._carl_jump.phase==0,"independent controller/collision unchanged")
  p.free();q.free();floor.free()
  print("CARL QUALITY ",pass_count,"/",pass_count+failures);quit(int(failures>0))
+

@@ -123,13 +123,14 @@ func run()->void:
  var b=actor(after,"p2_",Vector3(1.15,0,0),true)
  await process_frame
  var sa:=rig(a);var sb:=rig(b)
- check(sa.get_bone_count()==25 and sb.get_bone_count()==26 and sa!=sb,"both actual Pet rigs retain all 25 previous controls plus one new independent ribbon")
- check(mesh(a).skin.get_bind_count()==25 and mesh(b).skin.get_bind_count()==26,"all runtime articulations bind")
+ var expected_b:=26+int(sb.find_bone("carl_ear_tag_swing")>=0)
+ check(sa.get_bone_count()==25 and sb.get_bone_count()==expected_b and sa!=sb,"both actual Pet rigs retain all 25 previous controls plus one new independent ribbon")
+ check(mesh(a).skin.get_bind_count()==25 and mesh(b).skin.get_bind_count()==expected_b,"all runtime articulations bind")
  var da:=skindata(a);var db:=skindata(b)
  check(ribbon(a)==null and ribbon(b)!=null,"actual extracted native Carl award ribbon")
  var ta:=triangles(a);var tb:=triangles(b);print("Native triangle multiset counts ",ta.size()," ",tb.size());check(ta==tb,"exact original native textured triangle/winding multiset (positions and UVs)")
  var r:=ribbon(b)
- check(r.mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX].size()==900 and r.get_node_or_null(r.skeleton)==sb and r.skin.get_bind_count()==26,"300 authentic ribbon triangles, same production skin")
+ check(r.mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX].size()==900 and r.get_node_or_null(r.skeleton)==sb and r.skin.get_bind_count()==expected_b,"300 authentic ribbon triangles, same production skin")
  check(sb.get_bone_parent(sb.find_bone("carl_ribbon_flutter"))==sb.find_bone("head"),"fitted independent child of correct head")
  var dr:=skindata(b,r)
  sb.reset_bone_poses();var rest_r:=poses(dr);var rest_body:=poses(db)
@@ -175,7 +176,8 @@ func run()->void:
  npc.setup({"name":"Carl","role":"carl","model":"carl","height":1.35,"at":Vector3.ZERO,"vary":false},null)
  npc.process_mode=Node.PROCESS_MODE_DISABLED;root.add_child(npc)
  var nsk:=rig(npc)
- check(nsk.get_bone_count()==18 and mesh(npc).skin.get_bind_count()==18,"real Carl NPC retains 17 original controls and one ribbon control")
+ var npc_expected:=18+int(nsk.find_bone("carl_ear_tag_swing")>=0)
+ check(nsk.get_bone_count()==npc_expected and mesh(npc).skin.get_bind_count()==npc_expected,"real Carl NPC retains 17 original controls and one ribbon control")
  for clip in ["idle","walk","run","act"]:
   check(npc.anim.has_animation(clip),"NPC retained "+clip)
   if npc.anim.has_animation(clip):
@@ -226,3 +228,4 @@ func run()->void:
  check(p.col.transform.is_equal_approx(collision) and q.global_position.distance_to(other_at)<.1 and q._carl_jump.phase==0,"independent controller/collision unchanged")
  p.free();q.free();floor.free()
  print("CARL RIBBON QUALITY ",pass_count,"/",pass_count+failures);quit(int(failures>0))
+

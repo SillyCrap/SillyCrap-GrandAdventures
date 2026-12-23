@@ -1,7 +1,7 @@
 {
-  "snapshot": "e58037afc04f3658a74d446b72febaa11d795f33",
+  "snapshot": "45c02f29f416173f7a6df66426b9f02ed9d2ce47",
   "candidate_changes": {
-    "assets/models/folk/ram.glb": "197f62d77fdd4b29ac93f59a6d731fec4e88a65f"
+    "assets/models/folk/carl.glb": "08ce0a93ef4c92b13246120aa7645aeaf9b206f7"
   },
   "definition": "Source-space signed ±25 degree XYZ axis rotation of each existing joint subtree about inverse-bind pivot; unique original indexed edges >0.8% of largest weighted primitive span; high strain >1.6x. No gameplay, cloth collision or anatomical range certification. Static sculpture exempt; procedural actors rely on separate native role tests. Counts summed over all six poses, not unique persistent defects. Do not compare directly to earlier differently scoped tests.",
   "results": {
@@ -617,12 +617,12 @@
       }
     },
     "assets/models/folk/carl.glb": {
-      "sha": "7c02d23f1048c0cb62d31c8440a344c548db22ab",
+      "sha": "08ce0a93ef4c92b13246120aa7645aeaf9b206f7",
       "status": "screened",
       "weighted_source_span_m": 1.331118106842041,
       "min_edge_m": 0.010648944854736329,
-      "indexed_edges": 12624,
-      "joint_probes": 108,
+      "indexed_edges": 12628,
+      "joint_probes": 114,
       "summed_high_edges": 846,
       "max_ratio": 2.8895976543426514,
       "worst_by_count": [
@@ -765,6 +765,11 @@
           "summed_high_edges": 0,
           "peak_ratio": 1.329785,
           "worst_pose": "Z:+25"
+        },
+        "0:carl_ear_tag_swing": {
+          "summed_high_edges": 0,
+          "peak_ratio": 1.207535,
+          "worst_pose": "Z:-25"
         }
       }
     },

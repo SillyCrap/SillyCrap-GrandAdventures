@@ -1,5 +1,5 @@
 {
-  "parent_snapshot": "e58037afc04f3658a74d446b72febaa11d795f33",
+  "parent_snapshot": "45c02f29f416173f7a6df66426b9f02ed9d2ce47",
   "definition": "Welded topology per primitive; largest 16 shells by face count with bounds and weight shares. Skin names, mesh and material names only. Not a semantic accessory classifier or mirror approval; inspect all corresponding surfaces and visual/role reference before separating. No source edits.",
   "results": {
     "assets/models/stiffles.glb": {
@@ -1263,8 +1263,8 @@
       ]
     },
     "assets/models/folk/carl.glb": {
-      "sha": "7c02d23f1048c0cb62d31c8440a344c548db22ab",
-      "mesh_node_count": 2,
+      "sha": "08ce0a93ef4c92b13246120aa7645aeaf9b206f7",
+      "mesh_node_count": 3,
       "parts": [
         {
           "node": "Meshy_AI_Carl_the_Champion_Cow_20261215_texture",
@@ -1275,17 +1275,17 @@
               "index": 0,
               "material": "Material",
               "morph_targets": 0,
-              "triangles": 7643,
-              "source_rows": 10239,
-              "used_rows": 10239,
+              "triangles": 7611,
+              "source_rows": 10198,
+              "used_rows": 10198,
               "weld_grid": 0.000001331118106842041,
               "shell_count": 1,
               "largest_shells": [
                 {
                   "component_id": 0,
-                  "triangles": 7643,
-                  "used_rows": 10239,
-                  "welded_vertices": 3724,
+                  "triangles": 7611,
+                  "used_rows": 10198,
+                  "welded_vertices": 3710,
                   "bounds_min": [
                     -0.306769996881485,
                     0,
@@ -1299,19 +1299,19 @@
                   "weight_leads": [
                     {
                       "joint": "head",
-                      "share": 0.3947
+                      "share": 0.3945
                     },
                     {
                       "joint": "neck",
-                      "share": 0.1955
+                      "share": 0.1945
                     },
                     {
                       "joint": "carl_jaw",
-                      "share": 0.1263
+                      "share": 0.1268
                     },
                     {
                       "joint": "chest",
-                      "share": 0.0652
+                      "share": 0.0651
                     }
                   ]
                 }
@@ -1357,6 +1357,59 @@
                     {
                       "joint": "carl_ribbon_flutter",
                       "share": 0.0815
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "node": "CarlGoldEarTag",
+          "mesh": "CarlGoldEarTag",
+          "skin": 0,
+          "primitives": [
+            {
+              "index": 0,
+              "material": "Material",
+              "morph_targets": 0,
+              "triangles": 32,
+              "source_rows": 48,
+              "used_rows": 48,
+              "weld_grid": 1e-7,
+              "shell_count": 1,
+              "largest_shells": [
+                {
+                  "component_id": 0,
+                  "triangles": 32,
+                  "used_rows": 48,
+                  "welded_vertices": 20,
+                  "bounds_min": [
+                    0.20566999912261963,
+                    0.6970300078392029,
+                    0.4164600074291229
+                  ],
+                  "bounds_max": [
+                    0.2933399975299835,
+                    0.7850300073623657,
+                    0.4428899884223938
+                  ],
+                  "weight_leads": [
+                    {
+                      "joint": "neck",
+                      "share": 0.4457
+                    },
+                    {
+                      "joint": "carl_ear_tag_swing",
+                      "share": 0.2671
+                    },
+                    {
+                      "joint": "head",
+                      "share": 0.1964
+                    },
+                    {
+                      "joint": "chest",
+                      "share": 0.0787
                     }
                   ]
                 }
