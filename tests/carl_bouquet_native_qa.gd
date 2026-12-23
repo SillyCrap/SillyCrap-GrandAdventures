@@ -83,7 +83,10 @@ func run()->void:
  if bad:quit(1);return
  a.process_mode=Node.PROCESS_MODE_DISABLED;b.process_mode=Node.PROCESS_MODE_DISABLED;root.add_child(a);root.add_child(b)
  var sa:=sk(a);var sb:=sk(b);var ar:=data(a);var br:=data(b)
- check(sa.get_bone_count()==19 and sb.get_bone_count()==21,"original 19 controls plus exactly two independent bouquet parents")
+ var expected:=21
+ for name_ in ["carl_bell_chest_swing","carl_bell_neck_swing","carl_bell_left_swing","carl_bell_right_swing","carl_bell_clapper_swing"]:
+  expected+=int(sb.find_bone(name_)>=0)
+ check(sa.get_bone_count()==19 and sb.get_bone_count()==expected,"original 19 controls plus exactly two independent bouquet parents")
  check(triangles(ar)==triangles(br),"all 7,943 actual authored textured triangle positions/UV/winding exact")
  var bouquet:MeshInstance3D=b.find_child("CarlMouthBouquet",true,false)
  check(bouquet!=null and bouquet.mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX].size()==1943*3 and bouquet.get_node_or_null(bouquet.skeleton)==sb,"actual 1,943-face flower/stem mesh on original skeleton")
@@ -91,7 +94,7 @@ func run()->void:
  var bh:=sb.find_bone("carl_bouquet_head_sway");var bj:=sb.find_bone("carl_bouquet_jaw_sway")
  check(bh>=0 and bj>=0 and sb.get_bone_parent(bh)==sb.find_bone("head") and sb.get_bone_parent(bj)==sb.find_bone("carl_jaw"),"new pivots under both original source parent systems")
  var ja=setup_jump(a);var jb=setup_jump(b)
- check(sa.get_bone_count()==27 and sb.get_bone_count()==29 and ja._limbs.size()==4 and jb._limbs.size()==4,"actual CarlJump setup retains eight measured limb controls in both")
+ check(sa.get_bone_count()==27 and sb.get_bone_count()==expected+8 and ja._limbs.size()==4 and jb._limbs.size()==4,"actual CarlJump setup retains eight measured limb controls in both")
  load("res://scripts/muzzle_shapes.gd")._variants.clear()
  var pa=load("res://scripts/face_pose.gd").on_model(a,0.4,"carl")
  load("res://scripts/muzzle_shapes.gd")._variants.clear()
@@ -104,7 +107,7 @@ func run()->void:
   if bm[k].m==bouquet:part_i=k
   if bm[k].m==pb.muzzle:body_i=k
  var part:Dictionary=bm[part_i]
- check(part.stride==8 and bouquet.skin.get_bind_count()==29 and bouquet.mesh.get_blend_shape_count()==1,"actual 8-weight bouquet and all runtime binds with one original mouth shape")
+ check(part.stride==8 and bouquet.skin.get_bind_count()==expected+8 and bouquet.mesh.get_blend_shape_count()==1,"actual 8-weight bouquet and all runtime binds with one original mouth shape")
  var oldmap:Dictionary={}
  for mi in am.size():
   for i in am[mi].v.size():
@@ -139,6 +142,9 @@ func run()->void:
   var motion:=0.
   for frac:float in [0.,.125,.31,.53,.88,1.]:
    sample(a,clip,frac);sample(b,clip,frac)
+   for name_ in ["carl_bell_chest_swing","carl_bell_neck_swing","carl_bell_left_swing","carl_bell_right_swing","carl_bell_clapper_swing"]:
+    var i_:=sb.find_bone(name_)
+    if i_>=0:sb.set_bone_pose_rotation(i_,Quaternion.IDENTITY)
    var amount:float=0.0 if frac==0.0 else .72
    pa._apply_mouth(amount,1.,0.);pb._apply_mouth(amount,1.,0.)
    motion=maxf(motion,sb.get_bone_pose_rotation(bh).angle_to(Quaternion.IDENTITY))

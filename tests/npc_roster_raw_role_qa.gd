@@ -6,7 +6,7 @@ var cache: Dictionary = {}
 var failures := 0
 var checks := 0
 const SPECS = [
- ["Carl","carl","carl",21],["Belton","belton","belton",26],["Alf","alf","alf",22],
+ ["Carl","carl","carl",26],["Belton","belton","belton",26],["Alf","alf","alf",22],
  ["Casey","casey","casey",25],["Cheeks","cheeks","cheeks",18],
  ["Gomez","gomez","gomez",27],["Walter","walter","walter",24],
  ["Granny Ram","ram","ram",24],["Rusty","rat","rat",27],["Pip","ratkid","ratkid",27],

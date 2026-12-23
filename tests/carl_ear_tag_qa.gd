@@ -69,12 +69,12 @@ func run()->void:
  if bad:quit(1);return
  root.add_child(a);root.add_child(b)
  var sa:=sk(a);var sb:=sk(b);var am:=meshdata(a);var bm:=meshdata(b)
- var expected_b:=19+int(sb.find_bone("carl_bouquet_head_sway")>=0)+int(sb.find_bone("carl_bouquet_jaw_sway")>=0)
+ var expected_b:=19+int(sb.find_bone("carl_bouquet_head_sway")>=0)+int(sb.find_bone("carl_bouquet_jaw_sway")>=0)+int(sb.find_bone("carl_bell_chest_swing")>=0)+int(sb.find_bone("carl_bell_neck_swing")>=0)+int(sb.find_bone("carl_bell_left_swing")>=0)+int(sb.find_bone("carl_bell_right_swing")>=0)+int(sb.find_bone("carl_bell_clapper_swing")>=0)
  check(sa.get_bone_count()==18 and sb.get_bone_count()==expected_b,"all 18 previous controls and exactly one added")
  var tag:MeshInstance3D=b.find_child("CarlGoldEarTag",true,false);var tag_i:=-1;var body_i:=-1
  for i in bm.size():
   if bm[i].m==tag:tag_i=i
-  elif bm[i].m.name not in ["CarlChampionRibbon","CarlMouthBouquet"]:body_i=i
+  elif bm[i].m.name not in ["CarlChampionRibbon","CarlMouthBouquet","CarlCollarBell","CarlBellClapper"]:body_i=i
  check(tag!=null and tag_i>=0 and body_i>=0 and tag.get_node_or_null(tag.skeleton)==sb,"actual separate native ear-tag mesh with same skeleton")
  if bad:quit(1);return
  var part:Dictionary=bm[tag_i]
@@ -116,7 +116,7 @@ func run()->void:
   for frac:float in [0.,.11,.31,.53,.88,1.]:
    sample(a,clip,frac);sample(b,clip,frac)
    # A later separately validated bouquet is neutral for historical tag parity.
-   for name_ in ["carl_bouquet_head_sway","carl_bouquet_jaw_sway"]:
+   for name_ in ["carl_bouquet_head_sway","carl_bouquet_jaw_sway","carl_bell_chest_swing","carl_bell_neck_swing","carl_bell_left_swing","carl_bell_right_swing","carl_bell_clapper_swing"]:
     var k_:=sb.find_bone(name_)
     if k_>=0:sb.set_bone_pose_rotation(k_,Quaternion.IDENTITY)
    var ap:Array=[];for d in am:ap.append(posed(d,sa))

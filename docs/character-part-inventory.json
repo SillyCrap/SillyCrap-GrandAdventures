@@ -1263,8 +1263,8 @@
       ]
     },
     "assets/models/folk/carl.glb": {
-      "sha": "ca1a0f1abc14945eabe060b46d1ee571e2794f49",
-      "mesh_node_count": 4,
+      "sha": "a49068f5099755dcf841d948603b7fee459d15bb",
+      "mesh_node_count": 6,
       "parts": [
         {
           "node": "Meshy_AI_Carl_the_Champion_Cow_20261215_texture",
@@ -1275,17 +1275,17 @@
               "index": 0,
               "material": "Material",
               "morph_targets": 0,
-              "triangles": 5668,
-              "source_rows": 7224,
-              "used_rows": 7224,
+              "triangles": 5405,
+              "source_rows": 6976,
+              "used_rows": 6976,
               "weld_grid": 0.000001331118106842041,
               "shell_count": 1,
               "largest_shells": [
                 {
                   "component_id": 0,
-                  "triangles": 5668,
-                  "used_rows": 7224,
-                  "welded_vertices": 2812,
+                  "triangles": 5405,
+                  "used_rows": 6976,
+                  "welded_vertices": 2686,
                   "bounds_min": [
                     -0.306769996881485,
                     0,
@@ -1299,19 +1299,19 @@
                   "weight_leads": [
                     {
                       "joint": "head",
-                      "share": 0.3238
+                      "share": 0.3353
                     },
                     {
                       "joint": "neck",
-                      "share": 0.2613
+                      "share": 0.2668
                     },
                     {
                       "joint": "chest",
-                      "share": 0.0919
+                      "share": 0.0948
                     },
                     {
                       "joint": "frontupper.R",
-                      "share": 0.0748
+                      "share": 0.0486
                     }
                   ]
                 }
@@ -1463,6 +1463,112 @@
                     {
                       "joint": "carl_bouquet_head_sway",
                       "share": 0.1161
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "node": "CarlCollarBell",
+          "mesh": "CarlCollarBell",
+          "skin": 0,
+          "primitives": [
+            {
+              "index": 0,
+              "material": "Material",
+              "morph_targets": 0,
+              "triangles": 229,
+              "source_rows": 212,
+              "used_rows": 212,
+              "weld_grid": 1.4294248819351196e-7,
+              "shell_count": 1,
+              "largest_shells": [
+                {
+                  "component_id": 0,
+                  "triangles": 229,
+                  "used_rows": 212,
+                  "welded_vertices": 122,
+                  "bounds_min": [
+                    -0.005890000145882368,
+                    0.33316001296043396,
+                    0.28411999344825745
+                  ],
+                  "bounds_max": [
+                    0.1370600014925003,
+                    0.4633300006389618,
+                    0.4184899926185608
+                  ],
+                  "weight_leads": [
+                    {
+                      "joint": "frontupper.R",
+                      "share": 0.4635
+                    },
+                    {
+                      "joint": "carl_bell_right_swing",
+                      "share": 0.337
+                    },
+                    {
+                      "joint": "neck",
+                      "share": 0.08
+                    },
+                    {
+                      "joint": "carl_bell_neck_swing",
+                      "share": 0.0392
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "node": "CarlBellClapper",
+          "mesh": "CarlBellClapper",
+          "skin": 0,
+          "primitives": [
+            {
+              "index": 0,
+              "material": "Material",
+              "morph_targets": 0,
+              "triangles": 34,
+              "source_rows": 45,
+              "used_rows": 45,
+              "weld_grid": 1e-7,
+              "shell_count": 1,
+              "largest_shells": [
+                {
+                  "component_id": 0,
+                  "triangles": 34,
+                  "used_rows": 45,
+                  "welded_vertices": 21,
+                  "bounds_min": [
+                    0.04667999967932701,
+                    0.32899999618530273,
+                    0.33265000581741333
+                  ],
+                  "bounds_max": [
+                    0.08551999926567078,
+                    0.3627699911594391,
+                    0.36934998631477356
+                  ],
+                  "weight_leads": [
+                    {
+                      "joint": "frontupper.R",
+                      "share": 0.43
+                    },
+                    {
+                      "joint": "carl_bell_right_swing",
+                      "share": 0.2967
+                    },
+                    {
+                      "joint": "carl_bell_clapper_swing",
+                      "share": 0.1334
+                    },
+                    {
+                      "joint": "frontupper.L",
+                      "share": 0.0354
                     }
                   ]
                 }

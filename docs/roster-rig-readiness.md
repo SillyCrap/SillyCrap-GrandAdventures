@@ -342,3 +342,21 @@ godot --headless --path . --script tests/carl_bouquet_gaits_qa.gd -- --source=/t
 Both full-size Walter forms (regular and playable) receive exact same localized upper-head/goggle correction: 482 original weight rows, 24 bones, original one fused mesh, 18,237 triangles, 17,241 weighted/textured rows, 9095 position-welded vertices, 23 used controls; no source geometry, normals, UV, textures, beak, scarf or mini changes. Head isolation correction reduces goggles dragged by ±1.1rad left flipper from 3.282mm to zero, native 27/27 each; rest and posed actual visual closeups acceptable. 16 native signed head/chest/flipper stresses without added severe edges, affected peak 1.36011x. Universal current-main ±25° inventory: 144 probes/form, all joint high-count and peak diagnostics exactly unchanged (regular 1,691; playable 1,642; worst 5.483637x existing mouth). Actual raw direct import both pass; max normalized error .00004581734538. Part inventory weight shares updated, one fused shell remains. True detachable goggle prototype and separate oral anatomy still visually rejected/OPEN; eye leakage and blink, rear feather seam and full current production role/device regressions remain open. No release.
 
 [Detailed source evidence](walter-goggle-skin-cleanup.md).
+
+## Carl — authentic attached bell and clapper articulation
+
+The actual gold collar bell and authentic clapper bulb were fused into the original cow mesh. Extracted 229 original shell triangles into `CarlCollarBell` (212 raw rows) and 34 original clapper triangles into `CarlBellClapper` (45 raw rows). Eleven fixed welded rope/hinge contacts and six fixed clapper contacts retain original weights exactly; no neck/rope cut, replacement geometry, cap, new paint or removed triangles. All 7,943 original textured triangles/UV/normal/winding and the three source image hashes are preserved. The small source lip notch remains original. Five independently controllable fitted pivots preserve the original source parent mixture; 26 source controls, 34 with the established eight CarlJump controls. Raw native import 10,772 weighted/textured rows, 25 weighted controls above .02, max normalization .00007632374763.
+
+**Remaining defect:** original bell and rope grip already inherit 65–85% right foreleg authority despite being on the neck. A forced neck-only reassignment would tear the collar. This pass explicitly preserves that prior inherited motion and exact neutral pose; the collar/neck weight correction needs a separate coordinated reconstruction. Added swing arcs are authored, bounded, not a gravity simulation; clapper still has its physical original six welded bulb contacts and is not a removable cosmetic.
+
+- Actual Godot 30/30 headless and 34/34 native GL (front rest/posed, quarter and underside clapper); 54 paired authored clip samples show unchanged previous meshes and both seams exactly 0m, recombined neutral drift ≤37.96µm, bell movement 8.47mm, independent clapper 1.41mm while bell/body remain exactly fixed. Actual prior FacePose morph delta 0m and speech/chew amount error 2.94e-8; 39 CarlJump kick/flip/settle prior transforms exact. Native persisted gait 7/7 retains every old track, adds five real accessory tracks to original NPC walk and both playable gait files (6° walk/8° run bell, 3.6°/4.8° clapper). Universal signed source stress 126→156 probes, severe count 846→846 and original peak 2.8895976543426514 unchanged. New joints all zero severe; worst 1.110462×. Prior full-world/Pet/NPC/device checks are historical; not repeated. Existing extreme jaw and coat/collar weighting remain open. No release.
+
+Reproduce from exact prior source+gait blobs on `8a7ae81f97434b9413fbe6b67bc87b8ae6ad4e88`; copy originals into scratch first:
+
+```
+python tools/rig/extract_carl_bell.py /tmp/carl-source.glb /tmp/carl-bell.glb
+godot --headless --path . --script tools/rig/bake_carl_bell_gaits.gd -- --source=/tmp/carl-old-gaits --output=/tmp/carl-new-gaits
+godot --headless --path . --script tests/carl_bell_native_qa.gd -- --source=/tmp/carl-source.glb --candidate=/tmp/carl-bell.glb
+godot --headless --path . --script tests/carl_bell_gaits_qa.gd -- --source=/tmp/carl-old-gaits --candidate=/tmp/carl-new-gaits --glb=/tmp/carl-bell.glb
+```
+[Exact source metrics](carl-bell-source-metrics.json).

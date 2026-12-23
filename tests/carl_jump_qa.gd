@@ -52,9 +52,9 @@ func run() -> void:
 	var other = q._carl_jump
 	if not check(rig!=null and other!=null and rig!=other and rig._limbs.size()==4,"rig missing or shared"):return
 	var sk: Skeleton3D = rig.get_skeleton()
-	for bone in ["frontcarpus.L","frontcarpus.R","backhock.L","backhock.R","frontfetlock.L","frontfetlock.R","backfetlock.L","backfetlock.R","carl_jaw","carl_tail_mid","carl_tail_tip","carl_ribbon_flutter","carl_ear_tag_swing","carl_bouquet_head_sway","carl_bouquet_jaw_sway"]:
+	for bone in ["frontcarpus.L","frontcarpus.R","backhock.L","backhock.R","frontfetlock.L","frontfetlock.R","backfetlock.L","backfetlock.R","carl_jaw","carl_tail_mid","carl_tail_tip","carl_ribbon_flutter","carl_ear_tag_swing","carl_bouquet_head_sway","carl_bouquet_jaw_sway","carl_bell_chest_swing","carl_bell_neck_swing","carl_bell_left_swing","carl_bell_right_swing","carl_bell_clapper_swing"]:
 		if not check(sk.find_bone(bone)>=0,"missing named anatomical control: "+bone):return
-	if not check(sk.get_bone_count()==29,"unexpected duplicated or missing pivot"):return
+	if not check(sk.get_bone_count()==34,"unexpected duplicated or missing pivot"):return
 	var meshes: Array[Node] = p.model.find_children("*","MeshInstance3D",true,false)
 	var bound_hooves := false
 	for mesh in meshes:

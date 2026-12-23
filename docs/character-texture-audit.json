@@ -1321,7 +1321,7 @@
       "visual_notes": "Guitar, headband and fur visible; inspect jaw, hoof/leg extremes and guitar swap."
     },
     "assets/models/folk/carl.glb": {
-      "sha": "ca1a0f1abc14945eabe060b46d1ee571e2794f49",
+      "sha": "a49068f5099755dcf841d948603b7fee459d15bb",
       "images": [
         {
           "index": 0,
@@ -1389,7 +1389,7 @@
               "image": 0,
               "uv_set": 0,
               "uv_min": [
-                0.00033316659391857684,
+                0.0004142107500229031,
                 0.0056149959564208984
               ],
               "uv_max": [
@@ -1401,7 +1401,7 @@
               "image": 2,
               "uv_set": 0,
               "uv_min": [
-                0.00033316659391857684,
+                0.0004142107500229031,
                 0.0056149959564208984
               ],
               "uv_max": [
@@ -1413,7 +1413,7 @@
               "image": 1,
               "uv_set": 0,
               "uv_min": [
-                0.00033316659391857684,
+                0.0004142107500229031,
                 0.0056149959564208984
               ],
               "uv_max": [
@@ -1594,15 +1594,124 @@
           "roughness": 1,
           "alpha": "OPAQUE",
           "double_sided": true
+        },
+        {
+          "mesh": 4,
+          "primitive": 0,
+          "material": 0,
+          "name": "Material",
+          "bindings": {
+            "albedo": {
+              "image": 0,
+              "uv_set": 0,
+              "uv_min": [
+                0.00033316659391857684,
+                0.020849943161010742
+              ],
+              "uv_max": [
+                0.9921356439590454,
+                0.9950730800628662
+              ]
+            },
+            "metallic_roughness": {
+              "image": 2,
+              "uv_set": 0,
+              "uv_min": [
+                0.00033316659391857684,
+                0.020849943161010742
+              ],
+              "uv_max": [
+                0.9921356439590454,
+                0.9950730800628662
+              ]
+            },
+            "normal": {
+              "image": 1,
+              "uv_set": 0,
+              "uv_min": [
+                0.00033316659391857684,
+                0.020849943161010742
+              ],
+              "uv_max": [
+                0.9921356439590454,
+                0.9950730800628662
+              ]
+            }
+          },
+          "base_color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallic": 0,
+          "roughness": 1,
+          "alpha": "OPAQUE",
+          "double_sided": true
+        },
+        {
+          "mesh": 5,
+          "primitive": 0,
+          "material": 0,
+          "name": "Material",
+          "bindings": {
+            "albedo": {
+              "image": 0,
+              "uv_set": 0,
+              "uv_min": [
+                0.0009427638142369688,
+                0.01865100860595703
+              ],
+              "uv_max": [
+                0.980343222618103,
+                0.5411338210105896
+              ]
+            },
+            "metallic_roughness": {
+              "image": 2,
+              "uv_set": 0,
+              "uv_min": [
+                0.0009427638142369688,
+                0.01865100860595703
+              ],
+              "uv_max": [
+                0.980343222618103,
+                0.5411338210105896
+              ]
+            },
+            "normal": {
+              "image": 1,
+              "uv_set": 0,
+              "uv_min": [
+                0.0009427638142369688,
+                0.01865100860595703
+              ],
+              "uv_max": [
+                0.980343222618103,
+                0.5411338210105896
+              ]
+            }
+          },
+          "base_color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallic": 0,
+          "roughness": 1,
+          "alpha": "OPAQUE",
+          "double_sided": true
         }
       ],
       "errors": [],
       "notes": [
         "CarlGoldEarTag now separately articulated from authentic source; original texture bytes and other primitive UV extents identical, added primitive UV bounds measured.",
-        "CarlMouthBouquet extracted from authentic fused mesh; exact authored texture bytes, material and triangle UVs preserved. Per-primitive UV extrema are raw accessor values after split."
+        "CarlMouthBouquet extracted from authentic fused mesh; exact authored texture bytes, material and triangle UVs preserved. Per-primitive UV extrema are raw accessor values after split.",
+        "CarlCollarBell and CarlBellClapper extracted from authentic fused gold geometry; exact authored UV vertices/triangles/textures/materials; each primitive measured UV bounds."
       ],
-      "visual": "Four actual native open/closed front and angled mouth views reviewed; original teeth, flowers, stems, ribbon and tag intact, broader jaw/bell still pending",
-      "visual_notes": "Ribbon, bell, flowers and cow markings intact; inspect head/flower junction during expressions. Tag text and contact retained in actual native close-up; no claim of complete cow anatomy or new texture detail. Three original embedded image SHA256s unchanged. Bouquet grip contacts remain attached during actual speech, chew and original head clips. No new texture or material art."
+      "visual": "Four actual native open/closed front and angled mouth views reviewed; original teeth, flowers, stems, ribbon and tag intact, broader jaw/bell still pending Four direct actual native bell views reviewed, including underside-clapper. Original lip notch and rope faithfully retained.",
+      "visual_notes": "Ribbon, bell, flowers and cow markings intact; inspect head/flower junction during expressions. Tag text and contact retained in actual native close-up; no claim of complete cow anatomy or new texture detail. Three original embedded image SHA256s unchanged. Bouquet grip contacts remain attached during actual speech, chew and original head clips. No new texture or material art. Bell/clapper seams remain closed and unchanged throughout authored sampled motion; inherited foreleg coupling still requires separate collar weight repair."
     },
     "assets/models/folk/yak.glb": {
       "sha": "5eb136e1cf3e80b2a9254498c098ff730b66280b",
