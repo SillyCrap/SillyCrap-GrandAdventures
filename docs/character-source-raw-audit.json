@@ -1,5 +1,5 @@
 {
-  "main_snapshot": "10f6fe64e3a1948b93c88b1896abfbcc65222ec1",
+  "main_snapshot": "1f50380c9d9a4307085c9b2b69add898e45d73c4",
   "mode": "Godot 4.8 headless GLTFDocument.append_from_file directly from raw source; no compiled resource caches used; original model count 32 dynamic, 1 intentionally static guru. Not an actual map/device/animation performance test.",
   "results": {
     "assets/models/stiffles.glb": {
@@ -93,13 +93,13 @@
       "max_weight_error": 0.00004581362009
     },
     "assets/models/folk/belton.glb": {
-      "sha": "35d43421dc717837105ee97ca8822a60827639e2",
+      "sha": "35d3c89be0456192376bf32ca0902ee164f07c7a",
       "expected": 26,
       "bones": 26,
       "weighted_vertices": 9180,
       "textured_vertices": 9180,
       "weighted_controls": 25,
-      "max_weight_error": 0.00004581734538
+      "max_weight_error": 0.00006106845103
     },
     "assets/models/folk/ralph.glb": {
       "sha": "6b9f639e3de50f1c499bb7c6d6682f4ec5696a75",
@@ -138,7 +138,7 @@
       "max_weight_error": 0.00004581362009
     },
     "assets/models/folk/cat_frantic.glb": {
-      "sha": "d8d41150acde0269149c3bcfefcc0d33fcb920ed",
+      "sha": "3c14bea3bd69ddfa6713d67cac332c90a1ecaa71",
       "expected": 28,
       "bones": 28,
       "weighted_vertices": 23997,
@@ -210,13 +210,13 @@
       "max_weight_error": 0.00004581734538
     },
     "assets/models/folk/walter_mini_rigged.glb": {
-      "sha": "459b7e0810e68140461bb3eef6d532f92a0eddc5",
+      "sha": "fca5eb2dda4e6de54e0fa948a2b08f24f3368375",
       "expected": 13,
       "bones": 13,
       "weighted_vertices": 1275,
       "textured_vertices": 1275,
       "weighted_controls": 13,
-      "max_weight_error": 0.0000457810238
+      "max_weight_error": 0.00003054738045
     },
     "assets/models/sky/dolphin_angelwing.glb": {
       "sha": "6297686f6d61321e65402d213d878ea30bf36077",
@@ -237,7 +237,7 @@
       "max_weight_error": 0.00004582107067
     },
     "assets/models/props/mine_bee_rigged.glb": {
-      "sha": "e6083ac6755f5b674d35109b981b19802da4a8bb",
+      "sha": "3b523be40e0b00aa5da8da9ef4a2749cb987051d",
       "expected": 30,
       "bones": 30,
       "weighted_vertices": 15017,
@@ -301,7 +301,10 @@
     }
   },
   "candidate_changes": {
-    "assets/models/folk/carl.glb": "eceb80ecd96eb4df57497e0fd2ddb76b61c6ac16"
+    "assets/models/folk/cat_frantic.glb": "3c14bea3bd69ddfa6713d67cac332c90a1ecaa71",
+    "assets/models/folk/belton.glb": "35d3c89be0456192376bf32ca0902ee164f07c7a",
+    "assets/models/folk/walter_mini_rigged.glb": "fca5eb2dda4e6de54e0fa948a2b08f24f3368375",
+    "assets/models/props/mine_bee_rigged.glb": "3b523be40e0b00aa5da8da9ef4a2749cb987051d"
   },
   "totals": {
     "models": 33,
@@ -329,5 +332,11 @@
     "checks_passed": 234,
     "checks_total": 234,
     "forms": 22
+  },
+  "source_stress_screen": {
+    "test": "tools/rig/character_stress_inventory.py",
+    "report": "docs/character-stress-inventory.json",
+    "joint_axis_probes": 5250,
+    "scope": "32 weighted source models, one sculpture excluded; no gameplay-pose or physical-device certification."
   }
 }
