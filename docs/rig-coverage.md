@@ -38,6 +38,9 @@ Owner specifically asked for **all characters**, not just the 13 selectable ones
 | Angelwing giant dolphin | Verified first pass — 17 joints, real second fin pair, jaw/pectoral/fluke controls; native pose, actual scenic use, retained fly and service-clearance QA. |
 | Seraphic giant dolphin | Verified first pass — 15 joints, jaw/pectoral/fluke controls; native pose, actual ferry deck/skin and service-spacing QA. |
 
+### Integrated first-pass checkpoint
+All 32 known live authored source forms now have meaningful native-tested first passes on main; the 33rd form is an intentionally static guru sculpture. The [combined native import and skin fixture](../tests/all_character_forms_qa.gd) passed all 33 resources with their authored textures, 845 joint references, 825 visibly weighted controls and normalized weights (maximum error 0.000107). The two-seat 12-starter gameplay sweep, conditional Super Slug ring path, 23 roster-card assertions, and 44 integrated pause-menu assertions pass. Fine facial/cloth/finger deformation, role-specific character animation and physical-device testing remain open. Not a release or a claim of final art completion.
+
 ### Other procedural actors
 - Bog reed pollinators + four Bee-lantis couriers: new physically articulated, four-wing, six-legged procedural detail rig, actual route/constructor scoped tests pass. Current rebuilt Bog does not install its old reed-head flight nodes; Claude world handoff records that explicitly, no fake terrain restoration. Bee-lantis constructor API and courier path unchanged.
 - Any distant particle/fog/scenic statue is not a live character; do not add human joints to static scenery. Re-scan latest main for new assets from Claude before closure.
