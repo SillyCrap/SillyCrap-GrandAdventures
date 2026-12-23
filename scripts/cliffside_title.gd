@@ -1,6 +1,7 @@
 extends Control
 ## Isolated title theater: these decorative actors never enter the live game.
 ## The host owns save policy, game starts, settings, and controller assignments.
+const SCENERY := preload("res://scripts/title_scenery.gd")
 const STIFFLES := preload("res://assets/models/stiffles.glb")
 const LARRY := preload("res://assets/models/larry.glb")
 const HONEY := preload("res://assets/models/props/honey_jar.glb")
@@ -552,6 +553,7 @@ func _create_theater() -> void:
 	world.add_child(_camera)
 	_camera.current = true
 	_cliff(world)
+	SCENERY.build(world, _hill_height)
 	_foreground_creek(world)
 	_peak_marker(world)
 	_title_sculpture(world)
