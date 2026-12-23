@@ -19,7 +19,7 @@ var floor_y := 0.0                   # the storey being built: its floor, and ho
 var storey := 3.0                    # and the eaves shade the top of it)
 var cover := "snow"                 # what lies about here: "snow", or "ash"
 var roofing := "grey"                # what's on the roof (building_maker.gd, tiles)
-var lamps: Array[Vector3] = []       # where a light belongs
+var lamps := []       # where a light belongs
 var solids: Array = []               # what you bump into: [Transform3D, size]
 var ramps: Array = []                # what you walk up: [Transform3D, size]
 var hulls: Array = []                # roofs, to land on: [Transform3D, corners]
@@ -235,15 +235,17 @@ func turned(outline: PackedVector2Array, foot: Vector3, finish: String, sides :=
 	var gone := outline[0].y
 	for i in outline.size() - 1:
 		var p := outline[i]; var q := outline[i + 1]; var g0 := gone; gone += p.distance_to(q); var g1 := gone
-		var slope := Vector2(q.y - p.y, p.x - q.x).normalized()
+		var slope := Vector2(q.y - p.y, p.x - q.x).normalized(); var from := slope; var into := slope                    # (round where it's round, sharp where it turns a corner)
+		if i > 0: var l := outline[i - 1]; var was := Vector2(p.y - l.y, l.x - p.x).normalized(); if was.dot(slope) > 0.62: from = (was + slope).normalized()
+		if i + 2 < outline.size(): var l := outline[i + 2]; var next := Vector2(l.y - q.y, q.x - l.x).normalized(); if next.dot(slope) > 0.62: into = (next + slope).normalized()
 		for k in sides:
 			var a := TAU * k / sides; var b := TAU * (k + 1) / sides
 			var ca := Vector3(sin(a), 0, cos(a)); var cb := Vector3(sin(b), 0, cos(b))
-			var na := _now.basis * (ca * slope.x + Vector3.UP * slope.y); var nb := _now.basis * (cb * slope.x + Vector3.UP * slope.y)
+			var na := _now.basis * (ca * from.x + Vector3.UP * from.y); var nb := _now.basis * (cb * from.x + Vector3.UP * from.y); var ma := _now.basis * (ca * into.x + Vector3.UP * into.y); var mb := _now.basis * (cb * into.x + Vector3.UP * into.y)
 			var p0 := _now * (foot + ca * p.x + Vector3.UP * p.y); var p1 := _now * (foot + cb * p.x + Vector3.UP * p.y)
 			var q0 := _now * (foot + ca * q.x + Vector3.UP * q.y); var q1 := _now * (foot + cb * q.x + Vector3.UP * q.y)
 			v.append_array(PackedVector3Array([p0, q1, p1, p0, q0, q1]))
-			n.append_array(PackedVector3Array([na, nb, nb, na, na, nb]))
+			n.append_array(PackedVector3Array([na, mb, nb, na, ma, mb]))
 			var u0 := around * k / sides; var u1 := around * (k + 1) / sides
 			uv.append_array(PackedVector2Array([Vector2(g0, u0), Vector2(g1, u1), Vector2(g0, u1), Vector2(g0, u0), Vector2(g1, u0), Vector2(g1, u1)]))
 	_v[finish] = v; _n[finish] = n; _uv[finish] = uv
@@ -675,6 +677,7 @@ func undo(was: Dictionary) -> void:
 
 ## Space that's spoken for: [box, what for]. ("post", "way" to walk through, "wall", or whatever stands there.)
 var taken: Array = []
+var later: Array = []                 # what goes on the window sills (pieces.gd sills())
 var chosen: Array = []               # which spot each thing ended up in (the far-off version puts them in the same ones)
 var _next := 0
 var _next_in := 0
@@ -727,7 +730,7 @@ func mesh(finishes: Dictionary, kinds: Dictionary, surface: Material) -> ArrayMe
 		for f: String in together[mat]:
 			v.append_array(_v[f]); n.append_array(_n[f]); uv.append_array(_uv[f])
 			if coded:
-				var tint: Color = finishes[f] if finishes.get(f) is Color else Color.WHITE; var kind := Vector2(kinds.get(f, 13), 0)
+				var tint: Color = finishes[f] if finishes.get(f) is Color else mat.get_meta("tints", {}).get(f, Color.WHITE); var kind := Vector2(kinds.get(f, 13), 0)
 				var from: PackedVector2Array = _more[f]; var dice: PackedFloat32Array = _dice[f]
 				for i in from.size():
 					uv2.append(from[i] + kind); tint.a = dice[i]; c.append(tint)

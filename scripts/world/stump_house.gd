@@ -392,9 +392,13 @@ static func _hearth(s) -> void:
 	s.stand(Vector3(2.0, 0.30, 0.95), Vector3(0, 1.15, 0.02), "stone"); s.stand(Vector3(1.6, 0.9, 0.7), Vector3(0, 1.45, -0.05), "stone"); s.stand(Vector3(1.1, 1.5, 0.55), Vector3(0, 2.35, -0.12), "stone"); s.stand(Vector3(1.1, 1.15, 0.08), Vector3(0, 0, -0.36), "dark"); s.stand(Vector3(2.1, 0.09, 1.35), Vector3(0, 0, 0.28), "stone")
 	s.box(Vector3(2.1, 0.10, 0.36), Vector3(0, 1.50, 0.42), "wood"); s.solid(Vector3(1.9, 3.0, 0.9), Vector3(0, 1.5, 0))
 	for q in [[-0.16, 0.0, 0.5], [0.16, 0.05, -0.4], [0.0, 0.16, 0.15]]: s.tube(PackedVector3Array([Vector3(q[0] - 0.36, 0.17 + q[1], 0.10 + q[2] * 0.2), Vector3(q[0] + 0.32, 0.19 + q[1], 0.10 - q[2] * 0.3)]), 0.075, "bark", 7)
-	s.box(Vector3(0.62, 0.05, 0.36), Vector3(0, 0.12, 0.08), "red_lantern"); s.socket("fire", Vector3(0, 0.16, 0.12))
+	s.turned(PackedVector2Array([Vector2(0.50, 0.0), Vector2(0.42, 0.045), Vector2(0.22, 0.075), Vector2(0, 0.085)]), Vector3(0, 0.085, 0.08), "dark", 14)                              # ash, and what's still hot in it
+	if not s.low: for i in 46: var a := i * 2.39996; var out := 0.40 * sqrt((i + 0.5) / 46.0); var k: float = 0.020 + 0.022 * absf(sin(i * 5.7)); s.turned(PackedVector2Array([Vector2(k * 0.7, -k), Vector2(k, -k * 0.2), Vector2(k * 0.75, k * 0.6), Vector2(0, k * 0.8)]), Vector3(cos(a) * out * 1.05, 0.165 - out * 0.12, 0.08 + sin(a) * out * 0.62), "red_lantern" if sin(i * 3.1) > -0.15 else "bark", 5)
+	s.socket("fire", Vector3(0, 0.16, 0.12))
 	s.tube(PackedVector3Array([Vector3(0, 1.15, 0.1), Vector3(0, 0.86, 0.1)]), 0.012, "dark", 4); s.turned(PackedVector2Array([Vector2(0.08, 0), Vector2(0.19, 0.06), Vector2(0.21, 0.18), Vector2(0.17, 0.26), Vector2(0.19, 0.28), Vector2(0.12, 0.26), Vector2(0, 0.24)]), Vector3(0, 0.60, 0.1), "dark", 12)
-	for q in [[-0.75, "honey_lit", 0.10], [-0.45, "jar", 0.13], [0.35, "green_glass", 0.07], [0.62, "honey_lit", 0.09]]: s.turned(PackedVector2Array([Vector2(q[2] * 0.8, 0), Vector2(q[2], q[2]), Vector2(q[2] * 0.6, q[2] * 2.0), Vector2(q[2] * 0.7, q[2] * 2.2), Vector2(0, q[2] * 2.2)]), Vector3(q[0], 1.55, 0.42), q[1], 10)
+	if s.low: return
+	var shelf: Transform3D = s.at; s.loosen("clay"); s.at = shelf * Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * 1.25), Vector3(0, 1.55, 0.44)); var r: RandomNumberGenerator = s.spare      # what's ended up on the mantelpiece
+	GOODS._honey_jar(s, Vector3(-0.64, 0, 0.01), r); GOODS._bottle(s, Vector3(-0.44, 0, 0.03), r); GOODS._lucky_cat(s, Vector3(0.0, 0, 0.0), r); GOODS._bottle(s, Vector3(0.40, 0, -0.01), r); GOODS._weed_jar(s, Vector3(0.60, 0, 0.02), r); s.fixed(); s.at = shelf
 
 
 static func _bed(s, _r) -> void:

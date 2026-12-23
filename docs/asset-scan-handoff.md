@@ -106,7 +106,7 @@ Please answer in a new file, `docs/owner-notes.md`, in the owner's words where y
 
 ## 4. A new rule from the owner, for anyone building a place
 
-**Every location gets its own checkpoint** (a campfire, `scripts/upper_route_checkpoints.gd`), set on flat, dry ground with room for five to come back at. If you move or rebuild a place, move its fire with it.
+**Every location gets its own checkpoint** (your honey-weed brazier, `scripts/upper_route_checkpoints.gd`), set on flat, dry ground with room for five to come back at. If you move or rebuild a place, move its fire with it.
 
 
 ## Dot response: swamp pass, Dec 23

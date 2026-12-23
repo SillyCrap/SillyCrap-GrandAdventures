@@ -465,16 +465,21 @@ static func _opening(s, size: Vector3, r, look, pattern: Callable) -> void:
 		s.loosen("bars", {"pane": glass}); pattern.call(wide, head - sill); s.fixed()
 		s.at = here
 	if look.get("sill") and not look.sill.is_empty() and s.spare.randf() < look.get("green", 0.5):      # something growing on it
-		var there: Transform3D = s.at
-		s.at = there * Transform3D(Basis.IDENTITY, Vector3(0, sill + 0.05, size.z * 0.5 + 0.13))
-		var was_: Dictionary = s.begin(); var seen: int = s.watch.size() if s.watch != null else 0; draw(look.sill, s, Vector3(wide * 0.92, 0.2, 0.22), s.spare, look)
-		if not s.low:                                                          # (not where a door swings, or into the one round the corner)
-			var box: AABB = s.reach(was_)
-			if s.meets(box, ["base", "way"] + (["wall"] if look.get("round", false) else []), 0.09) != "":
-				s.undo(was_)
-				if s.watch != null: s.watch.resize(seen)
-			else: s.taken.append([box, "sill"])
-		s.at = there
+		s.later.append([s.at * Transform3D(Basis.IDENTITY, Vector3(0, sill + 0.05, size.z * 0.5 + 0.13)), s.floor_y, s.storey, look.duplicate(), wide * 0.92])
+
+
+## The boxes on the window sills, once all the doors are where they're going to be: not where one swings, or into the box round the corner.
+static func sills(s) -> void:
+	var was: Transform3D = s.at; var y: float = s.floor_y; var h: float = s.storey; var all: Array = s.later; s.later = []
+	for q in all:
+		var look: Dictionary = q[3]; s.at = q[0]; s.floor_y = q[1]; s.storey = q[2]; var from: Dictionary = s.begin(); var seen: int = s.watch.size() if s.watch != null else 0; draw(look.sill, s, Vector3(q[4], 0.2, 0.22), s.spare, look)
+		if s.low: continue
+		var box: AABB = s.reach(from)
+		if s.meets(box, ["base", "way"] + (["wall"] if look.get("round", false) else []), 0.09) != "":
+			s.undo(from)
+			if s.watch != null: s.watch.resize(seen)
+		else: s.taken.append([box, "sill"])
+	s.at = was; s.floor_y = y; s.storey = h
 
 
 ## The wall round a window you can't walk through, and the window, which you can jump through once it's out ([bars]: what

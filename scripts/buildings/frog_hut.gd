@@ -26,6 +26,7 @@ const SMOKE := preload("res://scripts/props/smoke_plume.gd")
 const TALL := 2.62               # the wall, without the brow
 const THICK := 0.34
 const FLOOR := 0.42              # the deck, over the ground
+const PORTS := [PI + 0.30, PI - 0.30, 1.40]          # its round windows, which way they look
 const HEAD := 2.32               # the roof of its mouth
 const SKINS := [["8a9a4a", "5f7434"], ["a39a55", "766d38"], ["6f9360", "476a42"], ["b08a4e", "7f5c30"], ["7e8f6e", "55664a"], ["a8a062", "6c7a3a"]]
 const SAYINGS := ["GO AWAY", "HOP OFF", "BACK IN 5 YEARS", "OUT TO LUNCH. SINCE MAY", "DON'T KNOCK", "WIPE YOUR HOOVES. THEN LEAVE", "NOBODY HOME. HEH", "NO FLIES", "BEWARE OF NOTHING", "SHHH"]
@@ -49,10 +50,12 @@ static func make(order := {}) -> Node3D:
 	o["trade"] = o.get("trade", "weed")
 	var root := MAKER.own("frog hut " + var_to_str(q), o, func(s, r_, look: Dictionary, _p: Dictionary): _draw(s, r_, look, q), 90.0)
 	root.name = "FrogHut"; root.set_meta("frog", q)
-	var at: Dictionary = root.get_meta("sockets")
+	var room := MAKER.own("frog room " + var_to_str(q), o, func(s, r_, look: Dictionary, _p: Dictionary): _room(s, r_, look, q), 45.0); room.name = "Room"; root.add_child(room)
+	var at: Dictionary = root.get_meta("sockets").merged(room.get_meta("sockets")); root.set_meta("sockets", at); root.set_meta("route", PackedVector3Array([at.steps, at.door, at["in"]])); root.set_meta("triangles", root.get_meta("triangles") + room.get_meta("triangles"))
 	for k in ["nose_0", "nose_1"]:                                              # it smokes
 		var p := SMOKE.new().build(at[k], "nostril"); p.rotation = Vector3(1.05, 0.0, 0.0); root.add_child(p)
 	if at.has("bowl"): root.add_child(SMOKE.new().build(at.bowl, "honey bowl"))
+	if room.get_meta("sockets").has("bowl"): room.add_child(SMOKE.new().build(room.get_meta("sockets").bowl, "honey bowl"))
 	for row in [["sign", q.says, 1.02, 0.0034, -0.25], ["board", o.get("name", ""), 2.3, 0.0078, 0.0]]:
 		if not at.has(row[0]) or row[1] == "": continue
 		var l := Label3D.new(); l.name = "Says" if row[0] == "sign" else "Name"; l.text = row[1]; l.font_size = 60; l.outline_size = 8; l.modulate = Color("ffe0a0"); l.outline_modulate = Color("2a130a"); l.pixel_size = minf(row[3], row[2] / (0.58 * 60.0 * row[1].length()))
@@ -115,13 +118,17 @@ static func _smooth(points: PackedVector3Array, fat: PackedFloat32Array, each: i
 	out.append(points[-1]); wide.append(fat[-1]); return [out, wide]
 
 
+## What's indoors is a thing by itself: nobody needs to see every jar from the other end of the bog.
+static func _room(s, r: RandomNumberGenerator, look: Dictionary, q: Dictionary) -> void:
+	s.floor_y = 0.0; s.storey = FLOOR + TALL; look.walk_in = true; look.fits = 2.25; look.round = true; look.lit = 1.0; look.trade = look.get("trade", "weed"); _inside(s, r, look, q); s.at = Transform3D.IDENTITY
+
+
 static func _draw(s, r: RandomNumberGenerator, look: Dictionary, q: Dictionary) -> void:
 	s.floor_y = 0.0; s.storey = FLOOR + TALL; look.walk_in = true; look.fits = 2.25; look.round = true; look.lit = 1.0; look.trade = look.get("trade", "weed")
 	_floor(s, r, q); _wall(s, q); _lips(s, q); _hat(s, r, q)
 	for k in 2: _eye(s, q, k)
 	_nose(s, q)
 	if q.tongue: _tongue(s, q)
-	if not s.low: _inside(s, r, look, q)
 	_deck_things(s, r, look, q); s.at = Transform3D.IDENTITY
 
 
@@ -145,10 +152,11 @@ static func _floor(s, r, q: Dictionary) -> void:
 				elif not on and from < INF:
 					var a: float = from - r.randf_range(0.0, 0.12); var b: float = x + r.randf_range(-0.06, 0.12)
 					while a < b - 0.05:
-						var bit: float = minf(r.randf_range(1.6, 3.2), b - a); s.box(Vector3(bit - 0.012, 0.055, step - r.randf_range(0.010, 0.026)), Vector3(a + bit * 0.5, FLOOR - 0.028 + r.randf_range(-0.004, 0.004), z + step * 0.5), "floor", Basis(Vector3.UP, r.randf_range(-0.006, 0.006))); a += bit
+						var bit: float = minf(r.randf_range(1.6, 3.2), b - a); s.open = Vector2(a + bit * 0.5, z).length() > q.size + 0.15; s.box(Vector3(bit - 0.012, 0.055, step - r.randf_range(0.010, 0.026)), Vector3(a + bit * 0.5, FLOOR - 0.028 + r.randf_range(-0.004, 0.004), z + step * 0.5), "floor", Basis(Vector3.UP, r.randf_range(-0.006, 0.006))); a += bit
 					from = INF
 				x += 0.08
 			z += step
+		s.open = true
 		for k in 3: s.box(Vector3(q.size * 1.9, 0.14, 0.16), Vector3(0, FLOOR - 0.13, (k - 1) * q.size * 0.8), "wood")
 	var posts := 7 if s.low else 13
 	for i in posts:                                                                 # legs, or stones if it's low
@@ -174,7 +182,7 @@ static func _wall(s, q: Dictionary) -> void:
 		out.append(line); in_.append(back)
 	s.sheet(out, "toad"); s.open = false; s.sheet(in_, "toad", true); s.open = true
 	if not s.low:
-		for a: float in [PI + 0.30, PI - 0.30, 1.40]: _window(s, q, a)
+		for a: float in PORTS: _window(s, q, a)
 	var bits := 22
 	for i in bits:
 		var a := lerpf(grin, TAU - grin, (i + 0.5) / bits); s.at = Transform3D(Basis(Vector3.UP, a), dir(a) * _belly(q, 0.4)); s.solid(Vector3((TAU - grin * 2.0) / bits * q.size + 0.16, TALL + 0.2, THICK), Vector3(0, FLOOR + TALL * 0.5, 0))
@@ -499,9 +507,59 @@ static func _hammock(s, r, a: Vector3, b: Vector3, high: float) -> void:
 
 
 ## Something to sit in: a fat round cushion with a dent.
+## A sack of beans that's been sat in: it's slumped, it's got a dent the shape of somebody, seams, and an ear to pull it about by. Its back's at -Z.
 static func _bean(s, rad: float, finish: String) -> void:
-	s.shade(Vector2(rad * 1.6, rad * 1.6), Vector3.ZERO, 0.25); s.soft(0.0, 0.42); s.springy(Vector3(rad * 2.0, 0.8, rad * 2.0), Vector3(0, 0.35, 0), 0.6)
-	s.cushion_of(Vector2(rad * 2.1, rad * 2.0), Vector3(0, 0.0, 0), 0.40, {"pad2": "knit_green", "a": "knit_gold", "b": "knit_brown", "c": "knit", "d": "quilt"}.get(finish, finish)); s.cushion_of(Vector2(rad * 1.7, rad * 0.9), Vector3(0, 0.26, -rad * 0.52), 0.42, {"pad2": "knit_green", "a": "knit_gold", "b": "knit_brown", "c": "knit", "d": "quilt"}.get(finish, finish), Basis(Vector3.RIGHT, 0.5)); s.firm(); s.solid(Vector3(rad * 1.4, 0.22, rad * 1.4), Vector3(0, 0.11, 0))
+	var cloth: String = {"pad2": "knit_green", "a": "knit_gold", "b": "knit_brown", "c": "knit", "d": "quilt"}.get(finish, finish); var n := 8 if s.low else 30; var m := 3 if s.low else 13; var rows := []; var lay := []; var high := rad * 1.28; var odd: float = s.lumps.get_noise_2d(s.at.origin.x * 9.0, s.at.origin.z * 9.0) * 6.0
+	s.shade(Vector2(rad * 2.3, rad * 2.3), Vector3.ZERO, 0.32); s.soft(0.0, high * 0.8); s.springy(Vector3(rad * 2.0, 0.8, rad * 2.0), Vector3(0, 0.35, 0), 0.6)
+	for j in m + 1:
+		var t := float(j) / m; var line := PackedVector3Array(); var on := PackedVector2Array(); var up := sin(t * PI * 0.5); var out := rad * (1.06 * pow(cos(t * PI * 0.5), 0.62) + 0.07 * sin(t * 7.0) * (1.0 - t))
+		for i in n + 1:
+			var a := TAU * i / n; var o := dir(a); var back := -o.z; var crease := 0.016 * sin(a * 9.0 + odd) * exp(-pow((t - 0.12) / 0.14, 2.0)) + 0.012 * sin(a * 5.0 + t * 9.0 + odd) * (1.0 - t); var seam := -0.016 * exp(-pow(sin(a * 2.5 + 0.4) / 0.16, 2.0)) * (1.0 - t * 0.5)
+			var p := o * (out + (crease + seam) * rad * 2.0) * Vector3(1.0, 1.0, 0.95); var tall := lerpf(0.56, 1.0, smoothstep(-0.35, 0.75, back + 0.35 * t * signf(back)))                    # (lower in front, where the legs go over)
+			p.y = high * up * tall; p.z -= rad * 0.42 * t * t; var dent := exp(-(p.x * p.x + pow(p.z - rad * 0.20, 2.0)) / (rad * rad * 0.20)); p.y -= dent * rad * 0.30 * t
+			line.append(p); on.append(Vector2(a * rad, t * rad * 1.7))
+		rows.append(line); lay.append(on)
+	s.sheet(rows, cloth, false, lay); var top: Vector3 = rows[-1][0]
+	if not s.low: s.tube(PackedVector3Array([top + Vector3(-0.03, -0.02, 0), top + Vector3(-0.05, 0.06, -0.03), top + Vector3(0.02, 0.10, -0.05), top + Vector3(0.05, 0.04, -0.03), top + Vector3(0.03, -0.02, 0)]), 0.012, "rope", 5); s.turned(PackedVector2Array([Vector2(0.05, -0.02), Vector2(0.042, 0.012), Vector2(0, 0.022)]), top, "knit_cream", 10)
+	s.firm(); s.solid(Vector3(rad * 1.4, 0.22, rad * 1.4), Vector3(0, 0.11, 0))
+
+
+## A rug somebody plaited out of old scarves, round and round.
+static func _rug(s, rad: float, r) -> void:
+	if s.low: return
+	var n := 40; var rings := maxi(5, int(rad / 0.115)); var some := ["knit", "knit_gold", "knit_green", "knit_cream", "knit_blue", "knit_brown"]; var from: int = r.randi() % 6
+	for k in rings:
+		var out := rad * (rings - k) / rings; var in_ := rad * (rings - k - 1) / rings; var rows := []; var lay := []
+		for q in [[out, 0.004], [lerpf(out, in_, 0.18), 0.020], [lerpf(out, in_, 0.5), 0.026], [lerpf(out, in_, 0.82), 0.020], [in_, 0.006]]:
+			var line := PackedVector3Array(); var on := PackedVector2Array()
+			for i in n + 1: var a := TAU * i / n; var w: float = q[0] * (1.0 + 0.025 * sin(a * 3.0 + 1.0) + 0.012 * sin(a * 7.0)); line.append(Vector3(sin(a) * w, q[1], cos(a) * w)); on.append(Vector2(a * out, q[0]))
+			rows.append(line); lay.append(on)
+		s.sheet(rows, some[(from + (k * 5) / 2) % 6], false, lay)
+
+
+## Something torn out of a magazine and stuck up with a tack: [what] it's a picture of.
+static func _poster(s, r, what: int) -> void:
+	var w: float = r.randf_range(0.36, 0.50); var h := w * 1.38; var ink: String = ["cloth_blue", "red_paint", "leaf_dark", "honey"][what % 4]; var t: float = r.randf_range(-0.09, 0.09); var was: Transform3D = s.at; s.at = was * Transform3D(Basis(Vector3.BACK, t), Vector3.ZERO)
+	s.hang(h * 0.5, 0.0, 0.10); var rows := []
+	for j in 5: var y := h * (j / 4.0 - 0.5); rows.append(PackedVector3Array(range(4).map(func(i): return Vector3(w * (i / 3.0 - 0.5), y, 0.012 + (0.035 if j == 0 and i == 3 else 0.012 if j == 0 else 0.0)))))
+	s.sheet(rows, "label"); s.box(Vector3(w * 0.86, h * 0.70, 0.002), Vector3(0, h * 0.09, 0.0135), ink); s.box(Vector3(w * 0.62, 0.016, 0.002), Vector3(0, -h * 0.34, 0.0135), "dark"); s.box(Vector3(w * 0.44, 0.012, 0.002), Vector3(0, -h * 0.41, 0.0135), "dark")
+	var disc := func(x: float, y: float, rx: float, ry: float, z: float, finish: String) -> void: var ring := PackedVector3Array(); var hub := PackedVector3Array(); for i in 17: ring.append(Vector3(x + sin(TAU * i / 16.0) * rx, y + cos(TAU * i / 16.0) * ry, z)); hub.append(Vector3(x, y, z)); s.sheet([ring, hub], finish, true)
+	var c := h * 0.07
+	match what % 4:
+		0:                                                                    # himself
+			for k in [-1.0, 1.0]: disc.call(k * w * 0.17, c + h * 0.14, w * 0.115, w * 0.115, 0.0152, "leaf2")
+			disc.call(0.0, c, w * 0.32, h * 0.155, 0.0156, "leaf2"); for k in [-1.0, 1.0]: disc.call(k * w * 0.17, c + h * 0.145, w * 0.078, w * 0.078, 0.0165, "gold"); disc.call(k * w * 0.17, c + h * 0.135, w * 0.055, w * 0.018, 0.0172, "dark"); disc.call(k * w * 0.05, c + h * 0.035, 0.007, 0.010, 0.0172, "dark")
+			disc.call(0.0, c - h * 0.06, w * 0.20, h * 0.012, 0.0172, "dark")
+		1:                                                                    # a sunset with a leaf on it
+			disc.call(0.0, c, w * 0.30, w * 0.30, 0.0152, "gold"); for k in 7: var a := (k - 3) * 0.46; s.leaf(Vector3(0, c - h * 0.10, 0.017), Vector3(sin(a) * w * 0.30, c - h * 0.10 + cos(a) * h * 0.27 * [0.55, 0.8, 0.95, 1.0, 0.95, 0.8, 0.55][k], 0.017), w * 0.075, "leaf_dark")
+		2:                                                                    # a lotus
+			for k in 7: var a := (k - 3) * 0.38; s.leaf(Vector3(0, c - h * 0.08, 0.016 + 0.0004 * k), Vector3(sin(a) * w * 0.34, c - h * 0.08 + cos(a) * h * 0.24, 0.016 + 0.0004 * k), w * 0.16, "petal")
+			disc.call(0.0, c - h * 0.12, w * 0.34, h * 0.035, 0.0152, "leaf2")
+		_:                                                                    # the mountain, and what's at the top of it
+			for q in [[-0.20, 0.20, 0.30], [0.18, 0.16, 0.24], [0.0, 0.26, 0.42]]: s.sheet([PackedVector3Array([Vector3((q[0] - q[1]) * w, c - h * 0.24, 0.0152 + 0.0003 * q[2]), Vector3((q[0] + q[1]) * w, c - h * 0.24, 0.0152 + 0.0003 * q[2])]), PackedVector3Array([Vector3(q[0] * w, c - h * 0.24 + q[2] * h, 0.0152 + 0.0003 * q[2]), Vector3(q[0] * w, c - h * 0.24 + q[2] * h, 0.0152 + 0.0003 * q[2])])], "wood")
+			disc.call(w * 0.27, c + h * 0.17, w * 0.07, w * 0.07, 0.0152, "red_lantern")
+	for x in [-w * 0.44, w * 0.44]: s.box(Vector3(0.018, 0.018, 0.010), Vector3(x, h * 0.47, 0.015), "gold")
+	s.unhang(); s.at = was
 
 
 ## A stump with a bowl on it, and what's in the bowl. (It's lit.)
@@ -513,9 +571,9 @@ static func _stool(s, r) -> void:
 
 static func _honey(s, big: float) -> void:
 	s.shade(Vector2(big, big), Vector3.ZERO, 0.2); s.turned(PackedVector2Array([Vector2(0.60, 0) * big, Vector2(0.80, 0.12) * big, Vector2(0.95, 0.38) * big, Vector2(1.0, 0.66) * big, Vector2(0.97, 0.94) * big, Vector2(0.84, 1.20) * big, Vector2(0.66, 1.37) * big, Vector2(0.61, 1.45) * big, Vector2(0.67, 1.51) * big, Vector2(0.69, 1.56) * big, Vector2(0.63, 1.60) * big, Vector2(0.55, 1.57) * big, Vector2(0.52, 1.42) * big]), Vector3.ZERO, "jar", 26)
-	s.prism(14, 0.55 * big, 1.40 * big, 1.46 * big, "honey_lit"); s.tube(PackedVector3Array([Vector3(0.1, 1.35, 0) * big, Vector3(0.75, 2.4, 0.2) * big]), 0.022, "wood", 6); s.solid(Vector3(1.8 * big, 1.5 * big, 1.8 * big), Vector3(0, 0.75 * big, 0))
+	s.prism(14, 0.55 * big, 1.40 * big, 1.46 * big, "syrup"); s.tube(PackedVector3Array([Vector3(0.1, 1.35, 0) * big, Vector3(0.75, 2.4, 0.2) * big]), 0.022, "wood", 6); s.solid(Vector3(1.8 * big, 1.5 * big, 1.8 * big), Vector3(0, 0.75 * big, 0))
 	for k in 5:                                                                    # it's run down the outside
-		var a := 0.7 + k * 1.37; var out := dir(a) * big; var end: float = [0.62, 0.98, 0.42, 0.85, 1.05][k]; var line := _smooth(PackedVector3Array([out * 0.56 + Vector3(0, 1.58, 0) * big, out * 0.70 + Vector3(0, 1.57, 0) * big, out * 0.66 + Vector3(0, 1.38, 0) * big, out * 0.90 + Vector3(0, 1.16, 0) * big, out * (1.0 if end < 0.9 else 0.96) + Vector3(0, end, 0) * big]), PackedFloat32Array([0.05 * big, 0.10 * big, 0.085 * big, 0.075 * big, 0.12 * big]), 4); s.tube(line[0], line[1], "honey_lit", 9); s.turned(PackedVector2Array([Vector2(0, -0.15) * big, Vector2(0.085, -0.10) * big, Vector2(0.12, 0.0) * big, Vector2(0.08, 0.08) * big, Vector2(0, 0.10) * big]), line[0][-1], "honey_lit", 9)
+		var a := 0.7 + k * 1.37; var out := dir(a) * big; var end: float = [0.62, 0.98, 0.42, 0.85, 1.05][k]; var line := _smooth(PackedVector3Array([out * 0.56 + Vector3(0, 1.58, 0) * big, out * 0.70 + Vector3(0, 1.57, 0) * big, out * 0.66 + Vector3(0, 1.38, 0) * big, out * 0.90 + Vector3(0, 1.16, 0) * big, out * (1.0 if end < 0.9 else 0.96) + Vector3(0, end, 0) * big]), PackedFloat32Array([0.05 * big, 0.10 * big, 0.085 * big, 0.075 * big, 0.12 * big]), 4); s.tube(line[0], line[1], "syrup", 9); s.turned(PackedVector2Array([Vector2(0, -0.15) * big, Vector2(0.085, -0.10) * big, Vector2(0.12, 0.0) * big, Vector2(0.08, 0.08) * big, Vector2(0, 0.10) * big]), line[0][-1], "syrup", 9)
 
 
 ## A frog's hand, whittled out of a stump. Round ends to its fingers. One of them's up.
@@ -550,11 +608,40 @@ static func _cushions(s, r, _look: Dictionary, size: float) -> void:
 # ---------------------------------------------------------------------------------------------- indoors
 
 static func _inside(s, r, look: Dictionary, q: Dictionary) -> void:
-	s.open = false; var rad: float = q.size - THICK * 0.5; var up := Vector3(0, FLOOR, 0)
+	s.open = false; var rad: float = q.size - THICK * 0.5; var up := Vector3(0, FLOOR, 0); var grin := _grin(q) + 0.10
 	var from := PackedVector3Array(); var to := PackedVector3Array()
 	for i in 49: var a := -TAU * i / 48.0; from.append(dir(a) * rad + up + Vector3(0, 0.006, 0)); to.append(dir(a) * (rad - 0.7) + up + Vector3(0, 0.006, 0))
 	s.shade_along(from, to)
-	var middle := _on_roof(q, 0.0, 1.0).y - 0.35; s.at = Transform3D(Basis.IDENTITY, Vector3(0, middle, 0)); s.hang(0.0, 0.0, 0.06); s.tube(PackedVector3Array([Vector3.ZERO, Vector3(0, -(middle - FLOOR - 2.75), 0)]), 0.012, "rope", 4); s.at = Transform3D(Basis.IDENTITY, Vector3(0, FLOOR + 2.75, 0)); s.unhang(); _paper_lamp(s, "eye"); s.lamps.append(Vector3(0, FLOOR + 2.1, 0))
+	var on := func(a: float, y: float, off: float) -> Vector3: return dir(a) * (_belly(q, y / TALL) + _haunch(q, a, y / TALL) - THICK * 0.5 - off) + Vector3(0, FLOOR + y, 0)
+	if s.low: _furniture(s, r, look, q); return
+	var rows := []; var lay := []                                                 # reed matting round the bottom of the wall, a bamboo rail on top of it, and bamboo up to the roof
+	for j in 6:
+		var y := 0.02 + 1.02 * j / 5.0; var line := PackedVector3Array(); var l := PackedVector2Array()
+		for i in 65: var a := lerpf(grin, TAU - grin, i / 64.0); line.append(on.call(a, y, 0.075 + 0.008 * sin(a * 23.0) + 0.05 * absf(s.lumps.get_noise_3d(sin(a) * 8.0, y * 2.2, cos(a) * 8.0)))); l.append(Vector2(a * rad, y) + Vector2(200, 200))
+		rows.append(line); lay.append(l)
+	s.sheet(rows, "mat", true, lay)
+	for y in [1.05, 0.05]: s.tube(PackedVector3Array(range(33).map(func(i): return on.call(lerpf(grin, TAU - grin, i / 32.0), y, 0.095))), 0.030, "bamboo", 7)
+	for k in 9:
+		var a := lerpf(grin + 0.04, TAU - grin - 0.04, k / 8.0); if PORTS.any(func(w): return absf(wrapf(a - w, -PI, PI)) < 0.14): a += 0.20
+		var top := _roof(q, a, 0.10) - FLOOR - 0.06; s.tube(PackedVector3Array(range(7).map(func(i): return on.call(a, lerpf(0.0, top, i / 6.0), 0.105))), 0.040, "bamboo", 8)
+		for y in [0.62, 1.28, 1.90]: var c: Vector3 = on.call(a, y, 0.105); s.turned(PackedVector2Array([Vector2(0.041, -0.014), Vector2(0.047, -0.004), Vector2(0.047, 0.004), Vector2(0.041, 0.014)]), c, "straw", 8)
+	for a: float in PORTS:                                                       # the windows, from in here: the daylight's in the paper
+		var p: Vector3 = on.call(a, 1.46, 0.03); var x_: Vector3 = (on.call(a - 0.11, 1.46, 0.03) - on.call(a + 0.11, 1.46, 0.03)).normalized(); var out: Vector3 = x_.cross(on.call(a, 1.76, 0.03) - on.call(a, 1.16, 0.03)).normalized(); s.at = Transform3D(Basis(x_, out.cross(x_), out), p + out * 0.045)
+		var ring := PackedVector3Array(); var pane := [PackedVector3Array(), PackedVector3Array()]
+		for i in 21: var b := TAU * i / 20.0; var v := Vector3(sin(b), cos(b), 0) * 0.33; ring.append(v * 1.06 + Vector3(0, 0, 0.01)); pane[0].append(v); pane[1].append(Vector3.ZERO)
+		s.sheet(pane, "paper", true); s.tube(ring, 0.045, "bamboo", 7)
+		for k in 3: var x := (k - 1) * 0.20; var h := sqrt(0.33 * 0.33 - x * x); s.box(Vector3(0.020, h * 2.0, 0.020), Vector3(x, 0, 0.012), "bamboo"); s.box(Vector3(h * 2.0, 0.020, 0.020), Vector3(0, x, 0.012), "bamboo")
+		s.box(Vector3(0.62, 0.035, 0.14), Vector3(0, -0.40, 0.05), "door"); GOODS._bottle(s, Vector3(-0.15, -0.382, 0.05), r); GOODS._weed_plant(s, Vector3(0.12, -0.382, 0.05), r)
+	var free := [0.95, -1.10, 2.30, -2.30]; if q.kind in ["shop", "lounge"]: free = [1.02, -1.02]
+	for k in free.size(): var a: float = free[k]; var y: float = 1.60 + 0.07 * sin(k * 3.0); var x_: Vector3 = (on.call(a - 0.08, y, 0.0) - on.call(a + 0.08, y, 0.0)).normalized(); var out: Vector3 = x_.cross(on.call(a, y + 0.3, 0.0) - on.call(a, y - 0.3, 0.0)).normalized(); s.at = Transform3D(Basis(x_, out.cross(x_), out), on.call(a, y, 0.0) + out * 0.045); _poster(s, r, k + int(q.size * 20.0))
+	for k in 5: var a := 0.9 + k * 1.13; s.at = Transform3D(Basis(Vector3.UP, r.randf() * TAU), dir(a) * rad * (0.52 + 0.12 * (k % 2)) + Vector3(0, _roof(q, a, 0.42) - 0.42, 0)); _bunch(s, r)
+	s.at = Transform3D(Basis.IDENTITY, up + Vector3(0, 0.004, -0.5 if q.kind == "lounge" else 0.1)); _rug(s, 2.2 if q.kind == "lounge" else 1.35, r); s.at = Transform3D.IDENTITY
+	var middle := _on_roof(q, 0.0, 1.0).y - 0.35; s.at = Transform3D(Basis.IDENTITY, Vector3(0, middle, 0)); s.hang(0.0, 0.0, 0.06); s.tube(PackedVector3Array([Vector3.ZERO, Vector3(0, -(middle - FLOOR - 2.75), 0)]), 0.012, "rope", 4); s.at = Transform3D(Basis.IDENTITY, Vector3(0, FLOOR + 2.75, 0)); s.unhang(); _paper_lamp(s, "eye"); s.lamps.append([Vector3(0, FLOOR + 2.0, 0), 2.1, 8.5]); for a in [PORTS[0], PORTS[1]]: s.lamps.append([dir(a) * (rad - 0.7) + Vector3(0, FLOOR + 1.5, 0), 0.55, 3.2])
+	_furniture(s, r, look, q)
+
+
+static func _furniture(s, r, look: Dictionary, q: Dictionary) -> void:
+	var rad: float = q.size - THICK * 0.5; var up := Vector3(0, FLOOR, 0)
 	match q.kind:
 		"lounge":
 			s.at = Transform3D(Basis.IDENTITY, up + Vector3(0, 0, -0.5)); var was: Transform3D = s.home; s.home = was * s.at; _cushions(s, r, look, 3.6); s.home = was

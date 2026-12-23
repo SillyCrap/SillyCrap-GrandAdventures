@@ -44,12 +44,13 @@ func _go() -> void:
 
 
 func _building(n: Node3D, name: String, floors := 0) -> void:
-	var p: Dictionary = n.get_meta("order"); var route: PackedVector3Array = n.get_meta("route"); var spots: Dictionary = n.get_meta("sockets")
+	var p: Dictionary = n.get_meta("order") if n.has_meta("order") else {"walk_in": true, "open": false, "through": false, "balcony": false, "sides": 0, "storeys": 1}       # (one that draws itself)
+	var route: PackedVector3Array = n.get_meta("route"); var spots: Dictionary = n.get_meta("sockets")
 	if route.size() > 1 and p.walk_in and not p.open and not p.through:
 		var out: String = await _walk(route)
 		_note(name + ": in at the door" + (" and up the stairs" if route.size() > 4 else ""), out)
 		var up := 0
-		for l in n.get_meta("levels"):
+		for l in n.get_meta("levels", []):
 			if l.part == 0 and l.inside: up = maxi(up, l.floor)
 		if floors > 0 and up < floors - 1:
 			_note(name + ": stairs all the way to the top", "they stop at floor %d of %d" % [up + 1, floors])

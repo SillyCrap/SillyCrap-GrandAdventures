@@ -27,6 +27,7 @@ var broken := 0                           # (tests)
 var slides := 0
 
 var _mat: ShaderMaterial
+var _ware: ShaderMaterial                    # (jars and bottles)
 var _glass: ShaderMaterial                   # (the see-through panes, if it's got any)
 var _moving: Array[Dictionary] = []       # on their way: {id, from, to, t, over, wait, then}
 var _mends := {}                          # id -> seconds to go
@@ -63,6 +64,8 @@ func _own() -> void:
 			_mat = m.duplicate(); _mat.shader = load("res://shaders/building_hurt.gdshader"); near.set_surface_override_material(i, _mat); STIR.materials.append(_mat)
 		elif m and m.shader.resource_path.ends_with("building_glass.gdshader"):
 			_glass = m.duplicate(); _glass.shader = load("res://shaders/building_glass_hurt.gdshader"); near.set_surface_override_material(i, _glass)
+		elif m and m.has_meta("hurts"):
+			_ware = m.duplicate(); _ware.set_shader_parameter("hurt", true); near.set_surface_override_material(i, _ware)
 	loose = loose.duplicate(true)                                        # (it was everybody's, the ones like this)
 	state.resize(512); dents.resize(12); blows.resize(12)
 	for i in 12: dents[i] = Vector4.ZERO; blows[i] = Vector4.ZERO
@@ -371,7 +374,7 @@ func _process(dt: float) -> void:
 		_changed = false
 		var four := PackedVector4Array(); four.resize(128)
 		for k in 128: four[k] = Vector4(state[k * 4], state[k * 4 + 1], state[k * 4 + 2], state[k * 4 + 3])
-		for m in [_mat, _glass]:
+		for m in [_mat, _glass, _ware]:
 			if m: m.set_shader_parameter("state", four); m.set_shader_parameter("dents", PackedVector4Array(dents)); m.set_shader_parameter("blows", PackedVector4Array(blows))
 	if _moving.is_empty() and _mends.is_empty() and _filling.is_empty() and not _changed and not _dented:
 		set_process(false)

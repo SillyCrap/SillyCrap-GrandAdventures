@@ -110,5 +110,5 @@ The pieces meet where you can't see far: a gorge, a gate, a pass, a tunnel. So e
 nobody is near. All land comes from `LandMaker`, buildings from `BuildingMaker`, water and honey from `Liquid`, loose snow from `Snow`.
 Things that work today (quests, folk, ferries, puzzles, saves) keep working: they move with their place.
 
-**Every location gets its own checkpoint** (the owner's rule): a campfire (`scripts/upper_route_checkpoints.gd`) on flat, dry ground, with room for five to
+**Every location gets its own checkpoint** (the owner's rule): a honey-weed brazier (Dot's bronze and jade bowl with a rolled one standing in it, [CHECKPOINTS.md](CHECKPOINTS.md); the class is still called `Campfire`, the sites are in `scripts/upper_route_checkpoints.gd`) on flat, dry ground, with room for five to
 come back at, off the narrow part of the road. A place isn't finished until you can fall off it and come back to it.

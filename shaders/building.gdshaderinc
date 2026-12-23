@@ -202,6 +202,12 @@ void fragment() {
 		col = mix(col, vec3(0.19, 0.060, 0.030) * (0.7 + 0.6 * fine.r), smoothstep(0.88 - 0.12 * fine.r, 1.0, out_) * 0.70);
 		float bite = smoothstep(0.66, 0.80, fine.b * 0.45 + broad.r * 0.60); col = mix(col, vec3(0.23, 0.15, 0.045), bite * 0.40 * age);
 		relief = ridge * 0.008 + twig * 0.003 + fine.r * 0.004; rough = 0.34 + 0.3 * broad.r;
+	} else if (kind > 28.5 && kind < 29.5 && open < 0.5) {                         // 29 from the inside: the same clay with nothing on it. Smoothed by hand, in sweeps, with chopped straw in it, and smoked golden by now
+		vec2 sweep = p * 1.15 + vec2(broad.r, fine.g) * 0.25; vec2 c = floor(sweep); vec2 f = fract(sweep) - 0.5; float d = h2(c + 5.0); vec2 hub = f - (vec2(fract(d * 7.1), fract(d * 17.3)) - 0.5) * 0.8 + vec2(0.0, 0.9); float arc_ = length(hub); float comb = texture(weather, vec2(arc_ * 0.55 + d, atan(hub.x, hub.y) * 0.05)).a;
+		vec3 clay = mix(paint, vec3(0.52, 0.37, 0.20), 0.62); col = clay * (0.80 + 0.20 * comb + 0.16 * fine.r) * (0.90 + 0.18 * broad.r) * (0.95 + 0.10 * grit);
+		vec2 g = p * 26.0; vec2 gc = floor(g); float sd = h2(gc + 9.0); float sa = sd * 21.0; vec2 sv = fract(g) - 0.5; vec2 sr = vec2(cos(sa) * sv.x + sin(sa) * sv.y, cos(sa) * sv.y - sin(sa) * sv.x); float fleck = step(0.80, fract(sd * 5.7)) * (1.0 - smoothstep(0.03, 0.06, abs(sr.y))) * (1.0 - smoothstep(0.26, 0.40, abs(sr.x))) * close;
+		col = mix(col, vec3(0.66, 0.50, 0.24), fleck * 0.75); float crack = texture(weather, p * 0.27 + vec2(0.13, 0.61)).b; col *= mix(1.0, 0.72 + 0.28 * crack, 0.5 * mid); col *= mix(1.0, 0.72, smoothstep(1.3, 2.7, own.y));      // (blacker towards the roof, from the smoke)
+		relief = comb * 0.006 + fine.r * 0.006 + crack * 0.002 + fleck * 0.001; rough = 0.94;
 	} else if (kind > 28.5 && kind < 29.5) {                                       // 29 clay daubed to look like a toad: round spots with a pale edge, a paler belly, and warts
 		vec2 bent = p + (vec2(texture(weather, p * 0.83).r, texture(weather, p.yx * 0.83 + 0.4).r) - 0.5) * 0.26; float near_ = 9.0;
 		for (int k = 0; k < 2; k++) {
@@ -218,6 +224,12 @@ void fragment() {
 		vec2 q = UV * 26.0; vec2 cell = floor(q); vec2 mid_ = fract(q) - 0.5 - 0.5 * (vec2(h2(cell), h2(cell + 5.1)) - 0.5); float bud_ = (1.0 - smoothstep(0.10, 0.34, length(mid_))) * close; float groove = exp(-UV.x * UV.x * 420.0);
 		col = paint * (0.82 + 0.22 * fine.r + 0.20 * broad.r); col = mix(col, paint * vec3(0.62, 0.42, 0.48), groove * 0.65); col = mix(col, paint * vec3(1.25, 1.18, 1.16), smoothstep(0.28, 0.62, abs(UV.x)) * 0.35); col *= 1.0 + 0.22 * bud_;
 		relief = bud_ * 0.004 - groove * 0.010 + fine.r * 0.004; rough = 0.24 + 0.22 * fine.r;
+	} else if (kind > 30.5) {                                                      // 31 what's in a jar: gold where there's little of it to look through, amber through the middle, with air in it. (UV: up it and round it, metres; its paint is the gold)
+		float face = clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0); vec3 thick = paint * paint * vec3(0.95, 0.75, 0.4) * (0.75 + 0.5 * dice); vec3 thin = mix(paint, vec3(1.0, 0.66, 0.18), 0.35);
+		col = mix(thick, thin, pow(1.0 - face, 1.4) * 0.85); float lees = smoothstep(0.55, 0.0, broad.r + UV.x * 9.0 - 0.25) * step(0.72, dice); col = mix(col, vec3(0.80, 0.62, 0.32), lees * 0.55);
+		float air = 0.0; float ring = 0.0; for (int i = 0; i < 2; i++) { float f = i == 0 ? 62.0 : 118.0; vec2 q = UV * f + dice * 31.0; vec2 c = floor(q); float d = h2(c + float(i) * 17.0); float some = step(0.80, d); vec2 off = (vec2(fract(d * 7.7), fract(d * 13.3)) - 0.5) * 0.4; float far = length(q - c - 0.5 - off) / (0.10 + 0.22 * fract(d * 31.0)); air = max(air, some * smoothstep(1.0, 0.55, far)); ring = max(ring, some * smoothstep(0.45, 0.85, far) * smoothstep(1.15, 0.9, far)); }
+		air *= close; ring *= close; col = mix(col, thin * 1.25, air * 0.7) * (1.0 - 0.45 * ring); vec3 way = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz; float lens = pow(clamp(dot(way, normalize(vec3(-0.55, 0.0, -0.83))) * 0.5 + 0.5, 0.0, 1.0), 5.0);      // (the light from the window comes out on the far side of it)
+		light = col * 0.20 + thin * lens * 0.42 + vec3(1.0, 0.85, 0.55) * air * 0.05; rough = 0.22;
 	} else if (kind < 2.5) {                                                       // 2 lime plaster over brick
 		float trowel = fine.r * 0.6 + texture(weather, p * vec2(0.9, 1.4) + 0.2).r * 0.4;
 		col = paint * (0.92 + 0.20 * trowel) * (0.97 + 0.07 * grit);
@@ -298,6 +310,12 @@ void fragment() {
 		relief = cloud * 0.010 + crack * 0.004 + grit * 0.0012;
 	} else if (kind < 11.5) {                                                      // 11 leaves
 		col = paint * mix(0.62, 1.35, dice) * (0.8 + 0.4 * fine.r); rough = 0.7; light = col * 0.10;
+	} else if (kind < 12.5 && UV.x > 100.0) {                                      // 12 again, but a reed mat (UV from 200 up): flat reeds, over two and under two, and no two the same yellow
+		vec2 t = (UV - 200.0) / 0.0135; vec2 cell = floor(t); vec2 f = fract(t) - 0.5; float side = step(1.5, mod(cell.x + cell.y, 4.0)); float reed = side > 0.5 ? h1(cell.y + 3.0) : h1(cell.x + 77.0); float along = side > 0.5 ? t.x : t.y; float over = side > 0.5 ? f.y : f.x; float near = 1.0 - smoothstep(0.0028, 0.0085, px);
+		float round_ = 1.0 - 3.4 * over * over; float turn = mod(cell.x + cell.y, 2.0) + (side > 0.5 ? f.x : f.y) + 0.5; float dip = smoothstep(0.0, 0.45, turn) * smoothstep(2.0, 1.55, turn); float vein = texture(weather, vec2(along * 0.012, reed * 7.0)).a;
+		vec3 tone = mix(paint * vec3(0.72, 0.66, 0.50), paint * vec3(1.18, 1.10, 0.90), reed); tone = mix(tone, vec3(0.24, 0.22, 0.09), step(0.86, fract(reed * 7.3)) * 0.55);
+		vec2 big = (UV - 200.0) / vec2(0.108, 0.108); float check = mod(floor(big.x) + floor(big.y), 2.0);
+		col = mix(paint * 0.74, tone * (0.42 + 0.62 * round_ * dip) * (0.86 + 0.28 * vein), near) * (0.90 + 0.14 * check) * (0.88 + 0.22 * broad.r); relief = (round_ * 0.5 + dip) * 0.0016 * near; rough = 0.82;
 	} else if (kind < 12.5) {                                                      // 12 woven cloth: over, under, over; and it creases
 		float near = 1.0 - smoothstep(0.0018, 0.0050, px); vec2 t = UV * 105.0; vec2 f = fract(t) - 0.5; float over = mod(floor(t.x) + floor(t.y), 2.0);
 		float thread = 1.0 - 3.2 * (over > 0.5 ? f.y * f.y : f.x * f.x); float slub = h1(over > 0.5 ? floor(t.y) : floor(t.x) + 61.0); float crease = texture(weather, UV * 0.47 + dice * 5.0).r; float worn = smoothstep(0.50, 0.80, broad.g * 0.6 + fine.r * 0.45);
@@ -420,7 +438,7 @@ void fragment() {
 		col = mix(col, stone * (0.9 + 0.2 * grit), gem); rough = mix(rough, 0.24 + 0.2 * fine.r, gem); light += stone * 0.16 * gem;
 	}
 #ifndef GLASS
-	bool lit_ = kind == 8.0 || kind == 16.0 || kind == 7.0 || kind == 11.0;
+	bool lit_ = kind == 8.0 || kind == 16.0 || kind == 7.0 || kind == 11.0 || kind == 31.0;
 	if (mossy > 0.02 && !lit_ && kind != 6.0 && kind != 12.0 && kind != 15.0 && kind != 21.0 && kind < 23.5) {                     // green with damp: in the joints, along the foot, and all over a roof
 		float up = normalize(MODEL_NORMAL_MATRIX * n).y; bool roof_ = kind == 4.0 || kind > 16.5;
 		float grown = smoothstep(0.50, 0.68, broad.r * 0.55 + fine.r * 0.28 + low * 0.30 + max(up, 0.0) * 0.14 + (roof_ ? 0.10 : 0.0) - (kind < 2.5 ? 0.10 : 0.0) + (mossy - 0.8) * 0.25) * open * mossy;
@@ -452,7 +470,7 @@ void fragment() {
 	col = max(col, vec3(0.0)); float grey = dot(col, vec3(0.30, 0.55, 0.15)); col = mix(col * mix(0.62, 1.0, smoothstep(0.0, 0.55, grey)), col, smoothstep(0.45, 0.75, grey));      // (deeper, all but the snow and the plaster: the mountain light washes paint out)
 	if (OUTPUT_IS_SRGB) { col = pow(col, vec3(0.4545)); light = pow(max(light, vec3(0.0)), vec3(0.4545)) * 0.72; }      // (all of the above is in linear light; phones want it as it'll be shown)
 	ALBEDO = col;
-	ROUGHNESS = rough; METALLIC = metal; SPECULAR = 0.4;
+	ROUGHNESS = rough; METALLIC = metal; SPECULAR = mix(0.10, 0.4, open);
 	EMISSION = light;
 #ifdef GLASS
 	ALPHA = see;

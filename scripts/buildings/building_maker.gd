@@ -1368,6 +1368,7 @@ static func _bank(s, p, foot: Vector3) -> void:
 
 
 static func _extras(s, p, got, r, look, W: float, D: float) -> void:
+	PIECES.sills(s)
 	var porch: float = p.porch; var h: float = p.high; var front := D * 0.5; var part: bool = p.get("part", false); var foot := front + 0.45
 	var rng := RandomNumberGenerator.new(); rng.seed = hash("extras %d %d" % [p.seed, p.get("index", 0)])        # (its own dice: the far-off version throws the same)
 	if part:                                                         # a part of a bigger place: a chimney, perhaps, and something by its door
@@ -1553,9 +1554,9 @@ static func _fence(s, fence: Dictionary, gate: Dictionary, a: Vector3, b: Vector
 ## What sort of stuff each finish is; the numbers are building.gdshader's. A new finish: a name here, and a colour below.
 const KIND := {"post": 0, "trim": 0, "trim2": 0, "door": 1, "wood": 1, "floor": 1, "under": 1, "bark": 1, "wall": 2, "stone": 3, "roof": 4, "ridge": 4, "brick": 5, "gold": 6,
 	"snow": 7, "paper": 8, "lantern": 8, "ice": 9, "trim_stone": 10, "cap": 10, "bronze": 6, "leaf": 11, "leaf_dark": 11, "leaf2": 11, "moss": 11, "flower": 11, "cloth": 12, "banner": 12, "paper_dark": 16,
-	"sign": 13, "dark": 13, "jar": 13, "honey": 13, "chilli": 13, "earth": 14, "packed": 15, "gravel": 15, "straw": 25, "rope": 25, "cloth_blue": 12, "cloth_green": 12, "bud": 12, "smoke": 9, "wool": 25, "quilt": 24, "knit": 21, "knit_blue": 21, "knit_green": 21, "knit_cream": 21, "knit_gold": 21, "knit_brown": 21, "honey_lit": 8, "red_lantern": 8,
+	"sign": 13, "dark": 13, "jar": 13, "honey": 13, "chilli": 13, "earth": 14, "packed": 15, "gravel": 15, "straw": 25, "rope": 25, "cloth_blue": 12, "cloth_green": 12, "bud": 11, "label": 13, "mat": 12, "smoke": 9, "wool": 25, "quilt": 24, "knit": 21, "knit_blue": 21, "knit_green": 21, "knit_cream": 21, "knit_gold": 21, "knit_brown": 21, "honey_lit": 8, "red_lantern": 8,
 	"red_paint": 13, "blue_paint": 13, "pink_paint": 12, "green_glass": 13, "brown_glass": 13, "cream": 12, "fur": 25, "bamboo": 25, "hay": 26, "glass": 27,
-	"rubble": 19, "cliff": 22, "flag": 22, "quoin": 22, "hewn": 23, "glow": 8, "glow2": 8, "jade": 13, "water": 13, "pad": 28, "pad2": 28, "toad": 29, "toad_dark": 29, "tongue": 30, "lip": 29, "eye": 8, "petal": 12, "copper": 6}
+	"rubble": 19, "cliff": 22, "flag": 22, "quoin": 22, "hewn": 23, "glow": 8, "glow2": 8, "jade": 13, "water": 13, "pad": 28, "pad2": 28, "toad": 29, "toad_dark": 29, "tongue": 30, "lip": 29, "eye": 8, "petal": 12, "copper": 6, "syrup": 31, "brew": 31, "wine": 31, "cork": 14}
 const ROOFS := {"thatch": 17, "slate": 18, "iron": 20}              # what's on the roof, if it isn't tiles
 
 static func kinds(p: Dictionary) -> Dictionary:
@@ -1582,7 +1583,7 @@ static func finishes(p: Dictionary) -> Dictionary:
 		"quilt": Color("4a6a86"), "knit": Color("a8382c"), "knit_blue": Color("4a6f90"), "knit_green": Color("5f7a48"), "knit_cream": Color("e6d6b8"), "knit_gold": Color("cf9a3c"), "knit_brown": Color("8a6246"),
 		"hay": Color("c79c48"), "glass": glass(), "shade": shade(),
 		"rubble": Color("9a958c"), "cliff": Color("c9c5bb"), "hewn": Color("beb8ab"), "flag": Color("a3a5a8"), "quoin": Color("b9b5ab"), "glow": Color("58ffd0"), "glow2": Color("9a8cff"), "jade": Color("4aa877"), "water": Color("2c4a52"),
-		"pad": Color("5d8a38"), "pad2": Color("86973a"), "toad": Color("8a9a4a"), "toad_dark": Color("5f7434"), "tongue": Color("c4586a"), "lip": Color("6d7a34"), "eye": Color("ffb43c"), "petal": Color("e8a0b4"), "copper": Color("b5653a"),
+		"pad": Color("5d8a38"), "pad2": Color("86973a"), "toad": Color("8a9a4a"), "toad_dark": Color("5f7434"), "tongue": Color("c4586a"), "lip": Color("6d7a34"), "eye": Color("ffb43c"), "petal": Color("e8a0b4"), "copper": Color("b5653a"), "syrup": Color("e8961c"), "brew": Color("d9b45a"), "wine": Color("a8483a"), "cork": Color("b98a58"), "label": Color("efe2c4"), "mat": Color("b59658"), "glassware": glassware(), "glass_green": glassware(), "glass_brown": glassware(), "glass_blue": glassware(),
 	}
 	out.merge(ROCKS.get(p.rocks, {}), true)
 	if p.cover == "ash": out.merge({"snow": Color("4a4643"), "packed": Color("4a4643")}, true)
@@ -1600,6 +1601,14 @@ static func glass() -> ShaderMaterial:
 	if _glass == null:
 		_glass = ShaderMaterial.new(); _glass.shader = load("res://shaders/building_glass.gdshader"); _glass.set_shader_parameter("weather", load("res://assets/textures/weather/weather.png")); _glass.set_shader_parameter("plain", FINE.plain_materials()); _glass.set_meta("coded", true)
 	return _glass
+
+
+## Jars and bottles: four finishes, all the one glass, so a shelf of them is one draw.
+static var _ware: ShaderMaterial
+static func glassware() -> ShaderMaterial:
+	if _ware == null:
+		_ware = ShaderMaterial.new(); _ware.shader = load("res://shaders/glassware.gdshader"); _ware.set_shader_parameter("weather", load("res://assets/textures/weather/weather.png")); _ware.set_meta("coded", true); _ware.set_meta("hurts", true); _ware.set_meta("tints", {"glass_green": Color("3f9a5c"), "glass_brown": Color("8a4a1c"), "glass_blue": Color("3a78b8")})
+	return _ware
 
 
 ## The dark under things: s.shade(size, mid).
@@ -1621,8 +1630,8 @@ static func surface(p: Dictionary) -> Material:
 
 
 static func _lights(root: Node3D, lamps: Array) -> void:
-	for at in lamps:
-		var l := OmniLight3D.new(); l.light_color = Color(1.0, 0.62, 0.32); l.light_energy = 1.1; l.omni_range = 5.6; l.position = at
+	for lamp in lamps:                                                              # (a place; or [a place, how strong, how far] for one that's got a room to light)
+		var l := OmniLight3D.new(); var its: Array = lamp if lamp is Array else [lamp, 1.1, 5.6]; l.light_color = Color(1.0, 0.62, 0.32); l.light_energy = its[1]; l.omni_range = its[2]; l.position = its[0]
 		l.distance_fade_enabled = true; l.distance_fade_begin = 32.0; l.distance_fade_length = 10.0
 		root.add_child(l)
 
@@ -1630,7 +1639,7 @@ static func _lights(root: Node3D, lamps: Array) -> void:
 ## (What colour the bits are.)
 static func _tinted(loose: Array, fin: Dictionary) -> Array:
 	for q in loose:
-		var c: Variant = fin.get(q.get("finish", "snow"), Color.WHITE); q["tint"] = c if c is Color else Color("cfe4ea") if q.get("finish") == "glass" else Color("8a7a66")
+		var c: Variant = fin.get(q.get("finish", "snow"), Color.WHITE); q["tint"] = c if c is Color else Color("cfe4ea") if str(q.get("finish")).begins_with("glass") else Color("8a7a66")
 	return loose
 
 
