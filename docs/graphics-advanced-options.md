@@ -53,15 +53,15 @@ candidate source and QA were reconstructed from the exact recorded patch.
 The isolated final native regression below verifies the only previous failure;
 a complete final world run on the latest world assets remains recommended before release.
 
-Final focused native regression: **9/9 passed**, headless and graphical,
+Final focused native regression: **11/11 passed**, headless and graphical,
 using exact candidate settings/graphics functions and original fieldbook
 theme in a scoped fixture (root + two local viewports, unrelated world
 services stubbed). This verifies independent advanced selection, native
 P2 8× anisotropy input, synchronous cross-seat label refresh, preserved
 controller focus, actual engine properties on all three viewports,
 independent slider marks, D-pad slider/value change and settings.cfg
-round-trip. Audio row sync was added after this 9-check run; see the final
-candidate summary for its extra scoped assertion. This is not a final
+round-trip, immediate same-key audio synchronization across seats and
+preservation of per-seat camera and controller focus. This is not a final
 36/36 full-world integration claim.
 
 Real OpenGL software Compatibility render probe passed 5/5 including
