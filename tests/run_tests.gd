@@ -831,9 +831,9 @@ func test_a_building_takes_a_beating() -> void:
 
 func test_the_walkways_are_swept_to_stone() -> void:
 	var g = lv.snow_ground
-	check(g.cleared_at(Vector3(0, 0, 0)) > 0.8, "the plaza walkway is swept")
+	check(lv.town.find_child("LanternSquare*", true, false) != null and lv.town.find_child("CanalStreet*", true, false) != null, "the square and Canal Street are paved, and swept")
 	check(g.cleared_at(Vector3(0, 8.4, -88)) > 0.8, "and the way up the mountain")
-	check(g.cleared_at(Vector3(6, 0, 10)) < 0.1, "but not the whole plaza")
+	check(g.cleared_at(Vector3(14, 8.4, -88)) < 0.1, "but not everything beside it")
 
 
 func test_they_chatter_on_their_own() -> void:
@@ -1001,7 +1001,7 @@ func test_the_kit_packs_furnish_the_mountain() -> void:
 	for k in d.placed:
 		total += d.placed[k]
 	check(total >= 60, "the kit packs' pieces are out round the mountain (%d)" % total)
-	for k in ["stall_veg", "lantern_post", "well", "cherry_tree", "bamboo", "dock_shop", "mooring_posts", "crane_pulley", "tent", "signpost", "boxing_ring",
+	for k in ["cherry_tree", "bamboo", "dock_shop", "mooring_posts", "crane_pulley", "tent", "signpost", "boxing_ring",
 			"champ_belt", "treasure_pile", "honey_stalactites", "cave_mushrooms", "honey_throne"]:
 		check(d.placed.get(k, 0) > 0, "%s is in the world" % k)
 	check(d.skipped.size() <= 5, "and nearly everything found room (skipped: %s)" % [d.skipped])

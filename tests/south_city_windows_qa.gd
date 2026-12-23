@@ -1,6 +1,5 @@
 extends SceneTree
-## Builds the exact two strips attached to Lantern Town, not the main
-## plaza: the ten playable-lane fronts and the distant six-tier city.
+## The distant six-tier city south of Lantern Town (the town's own houses are the building maker's: buildings_qa, lantern_town_qa).
 func _initialize()->void:
 	run.call_deferred()
 
@@ -13,13 +12,7 @@ func run()->void:
 	var town=load("res://scripts/town_ext.gd").new()
 	town.level=level
 	level.add_child(town)
-	town._street()
 	town._skyline()
-	assert(town.shophouses.size()==10)
-	var near_count:=0
-	for shop:Node3D in town.shophouses:
-		assert(shop.has_node("RecessedClosedGlass") and shop.has_node("SharedClosedInterior"))
-		near_count+=int(shop.get_node("RecessedClosedGlass").mesh.surface_get_array_len(0)/6.)
 	var district:=town.get_node("FarSouthSkyline") as MultiMeshInstance3D
 	var galleries:=town.get_node("SouthCityTowerInteriors") as MeshInstance3D
 	var marker:=0
@@ -28,8 +21,7 @@ func run()->void:
 	assert(district.multimesh.instance_count>250 and marker>30)
 	assert(galleries.mesh.get_surface_count()==1 and district.multimesh.mesh.get_surface_count()==1)
 	assert(not district.has_node("CollisionShape3D") and not galleries.has_node("CollisionShape3D"))
-	print("SOUTH WINDOW PASS: ",near_count," panes in ten lower-street shops, ",
-		district.multimesh.instance_count," instanced houses and five tower galleries")
+	print("SOUTH WINDOW PASS: ",district.multimesh.instance_count," instanced houses and five tower galleries")
 	var args:=OS.get_cmdline_user_args()
 	if args.is_empty() or DisplayServer.get_name()=="headless":
 		quit()
@@ -51,8 +43,7 @@ func run()->void:
 	cam.fov=53.
 	cam.far=610.
 	root.add_child(cam)
-	for strip in [["Lower Lantern Street",Vector3(-5.,6.9,15.4),Vector3(1.,1.54,41.)],
-			["South Valley City",Vector3(-8.,7.3,70.),Vector3(-1.,-3.8,197.)]]:
+	for strip in [["South Valley City",Vector3(-8.,7.3,70.),Vector3(-1.,-3.8,197.)]]:
 		cam.look_at_from_position(strip[1],strip[2])
 		for state in 2:
 			RenderingServer.global_shader_parameter_set(&"window_dusk",float(state))

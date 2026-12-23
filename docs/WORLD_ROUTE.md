@@ -1,6 +1,6 @@
 # The way up: the world, rearranged
 
-The plan for WORLD-OVERHAUL. Drawn from the owner's painted world map ([refs/world_map.jpg](refs/world_map.jpg)), concept pictures and notes (Dec 22). Nothing here is built yet unless it says so.
+The plan for WORLD-OVERHAUL. Drawn from the owner's painted world map ([refs/world_map.jpg](refs/world_map.jpg)), concept pictures and notes (Dec 22). What's built so far: [stop by stop](WORK_CHECKLIST.md#world-overhaul-stop-by-stop).
 The pictures say what a place looks like; this says where it is and why it is there. South is the foot of the mountain, north is the top.
 
 ![The route](refs/world_route.jpg)
