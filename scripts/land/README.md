@@ -23,6 +23,9 @@ The same order always makes the same land. Another `seed`, another mountain.
 | `wear` `blocky` | how much rain it has had, how much the rock breaks in ledges |
 | `place` | (`snowfield`) what it is like there, as for buildings: `"valley"`, `"snowfield"`, or `["valley", {"snow": 0.4, "mud": 0.7}]` (`scripts/buildings/places.gd`) |
 | `with` | what is done to the ground, in any order (below) |
+| `at` | the middle of it, in the world. Everything else in the order is then in the world's own metres |
+| `mend` | `func(p, h) -> h`: a last word on the bare ground, after the rain and before anything's built |
+| `meets` | `func(p) -> Vector2(how high next door's land is there, how much of that to use)`: joins two pieces of land. See `scripts/world/stump_wood.gd` |
 | `scatter` | changes to what lies about: `{"pine": {"share": 0.3}, "boulder": false, "fern": {"per": 0.4}}` |
 | `mist` `frozen` | how far up the sea of cloud comes (a share of the height; 0 for none), how frozen the water is; it works both out for itself |
 | `dress` | `false` for bare ground |

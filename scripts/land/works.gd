@@ -72,6 +72,11 @@ func settle() -> void:
 			ash[k] = maxf(ash[k], ashes * (1.0 - smoothstep(0.8, 1.4, steep)) * (0.7 + 0.5 * rough))
 			var crumbs := smoothstep(0.45, 0.75, steep) * (1.0 - smoothstep(0.95, 1.3, steep)) * clampf(0.35 + hollow + 0.5 * rough, 0.0, 1.0); scree[k] = clampf(maxf(scree[k], crumbs), 0.0, 1.0)
 			var soil := (1.0 - smoothstep(0.55, 0.95, steep + 0.3 * rough)) * (1.0 - road[k]) * (1.0 - minf(snow[k] * 1.6, 1.0)) * (1.0 - scree[k] * 0.8) * (1.0 - 0.75 * mud[k]) * (1.0 - smoothstep(0.7, 1.0, wet[k])) * (1.0 - ash[k]); green[k] = clampf(maxf(green[k], grows * (0.8 + 0.5 * rough)) * soil, 0.0, 1.0)
+	if order.has("meets"):
+		for k in h.size():
+			var next: Vector2 = order.meets.call(g.spot(k))
+			if next.y > 0.0: h[k] = lerpf(h[k], next.x, next.y); kept[k] = maxf(kept[k], smoothstep(0.35, 0.8, next.y))
+		g.lies["kept"] = kept
 	g.h = h; g.lies.merge({"snow": snow, "mud": mud, "green": green, "scree": scree, "wet": wet, "ash": ash}, true)
 
 

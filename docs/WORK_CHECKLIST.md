@@ -384,6 +384,8 @@ These are build notes, not placement approvals. Check each proposed footprint in
 
 ### HOME-SECRET · Stiffles and Larry’s hidden home
 
+**Moving to the bottom of the mountain (owner, Dec 22: "I had a place for it but we can change that" and "as long as it's hidden is the big thing. Its spot doesn't matter to me").** It becomes the start of the game, in its own wood west of the bog ([stump_wood.gd](../scripts/world/stump_wood.gd)): cliffs all round, one crooked crack for a way in, no map pin, sign, lamps or dock outside. The ground is made; the house, its inside and joining it to the game come next. The High Lake one goes when this one opens.
+
 **Owner’s visual reference:** [Snowy stump cottage](refs/stiffles-and-larry-hidden-home.webp). Nest the door and warm windows under the roots of a split stump; use a snow-heavy roof, muddy boot tracks through a tucked-away evergreen clearing, and a crooked crescent-door outhouse off to the side. Keep the hand-painted plank sign with crude crayon portraits.
 
 **High Mountain exterior.** The owner chose the top-right of four circled

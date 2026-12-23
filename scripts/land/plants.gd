@@ -79,6 +79,28 @@ static func pine(seed_: int, plain := false) -> ArrayMesh:
 	return p.done()
 
 
+## The tall ones you walk about under, 19 to 27 m: a straight bare trunk with a few dead snags on it, and all the green up top.
+static func tall_pine(seed_: int, plain := false) -> ArrayMesh:
+	var p := Pen.new(seed_ + 530, 1.0); var r := p.r; var tall := r.randf_range(19.0, 27.0); p.tall = tall * 1.25; var trunk := _line(Vector3(0, -0.6, 0), Vector3(r.randf_range(-0.03, 0.03), 1, r.randf_range(-0.03, 0.03)), tall + 0.5, 12, r, 0.012, 0.03); var thick := tall * 0.0165 + 0.04
+	p.wood(PackedVector3Array([trunk[0], trunk[0].lerp(trunk[1], 0.45)]), thick * 1.55, thick, 5 if plain else 10); p.wood(trunk, thick * 1.02, 0.03, 5 if plain else 10)
+	for k in (0 if plain else 5): var a := TAU * (k + r.randf() * 0.5) / 5; var o := Vector3(cos(a), 0, sin(a)); p.wood(PackedVector3Array([o * thick * 0.6 + Vector3.UP * 0.55, o * thick * 1.7 + Vector3.UP * 0.12, o * thick * r.randf_range(2.6, 3.6) - Vector3.UP * 0.2]), 0.17, 0.05, 5)      # (its feet)
+	var on := func(y: float) -> Vector3: var i := clampi(int((y + 0.6) / (tall + 0.5) * 12.0), 0, 11); return trunk[i].lerp(trunk[i + 1], clampf((y - trunk[i].y) / (trunk[i + 1].y - trunk[i].y), 0.0, 1.0))
+	var low := tall * r.randf_range(0.36, 0.52); var y := low * 0.45
+	while y < low:                                                              # what's left of the low boughs: sticks, and one or two with something on them
+		var a := r.randf() * TAU; var arm := _line(on.call(y), Vector3(cos(a), r.randf_range(-0.25, 0.1), sin(a)), r.randf_range(0.5, 2.0), 3, r, 0.15, -0.1); p.wood(arm, 0.045, 0.012, 3)
+		if y > low * 0.72 and r.randf() < 0.6: p.spray(r.randi() % 2 if r.randf() < 0.7 else DEAD, arm[1], arm[-1] - arm[0], Vector3.UP, 1.9, 1.5, 0.8, 0.4, 1 if plain else 2, Color.WHITE.darkened(0.3))
+		y += r.randf_range(0.7, 1.7) * (2.0 if plain else 1.0)
+	y = low; var round_ := 0; var widest := tall * r.randf_range(0.150, 0.185)
+	while y < tall * 0.985:
+		var t := (y - low) / (tall - low); var at: Vector3 = on.call(y); var far := widest * pow(1.0 - t, 0.72) * lerpf(0.72, 1.0, smoothstep(0.0, 0.18, t)) * r.randf_range(0.80, 1.12) + 0.3; var many := (4 if plain else 6) if t < 0.8 else 4; p.heart = at - Vector3.UP * far * 0.3
+		for k in many:
+			var a := TAU * (k + 0.5 * (round_ % 2) + r.randf_range(-0.25, 0.25)) / many; var out := Vector3(cos(a), 0, sin(a)); var long := far * r.randf_range(0.70, 1.15)
+			if t < 0.35 and r.randf() < 0.18: long *= 0.45                       # (gaps, where the light comes through)
+			p.spray(r.randi() % 2 if r.randf() > 0.05 or t > 0.3 else DEAD, at, out + Vector3.UP * lerpf(-0.05, 1.1, t * t), Vector3.UP, long, long * lerpf(0.66, 0.95, t), lerpf(0.75, 0.35, t), 0.42, 1 if plain else 2, Color.WHITE.darkened(0.30 * (1.0 - t)))
+		y += lerpf(1.18, 0.42, t) * (1.65 if plain else 1.0); round_ += 1
+	return p.done()
+
+
 ## The one that hangs on at the edge of a cliff: a bent trunk, a few flat clouds of needles. 3 to 5 m.
 static func leaner(seed_: int, plain := false) -> ArrayMesh:
 	var p := Pen.new(seed_ + 50, 4.5); var r := p.r; var line := PackedVector3Array([Vector3(0, -0.4, 0)]); var way := Vector3(0.35, 1, 0.1).normalized(); var out := Vector3(1, 0, 0)

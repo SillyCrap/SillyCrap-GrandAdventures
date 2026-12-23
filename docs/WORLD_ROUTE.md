@@ -23,7 +23,7 @@ fun at each stop. `x, z, height` are targets, to be moved if the ground says so.
 
 | | Place | About where | Why it's there | What happens |
 |---|---|---|---|---|
-| 1 | **Stump House** | -265, -10, -28 | Stiffles and Larry's home, in the snowy wood by the bog | The game starts here: get out of bed, find the outhouse, learn to walk, run and jump. A muddy cart track leads out |
+| 1 | **Stump House** | -265, -10, -28 | Stiffles and Larry's home, in the snowy wood by the bog | The game starts here: get out of bed, find the outhouse, learn to walk, run and jump. **Hidden** (the owner, Dec 22: "as long as it's hidden is the big thing"): no pin, signpost, lamps or dock. The way out is a crooked crack in the cliff, behind vines in the corner of the bog |
 | 2 | **Honey Bog and Bee Cave** | -215, -125, -32 | Where the river ends; honey leaks from the cave into it | The neighbour's cave has run dry. The bee asks for help. The last scene is here too |
 | 3 | **Jade Valley** | -105, -60, -32 | The big walled city on the only flat ground, with the river round it | First town: folk, shops, first odd jobs |
 | 4 | **Lantern Town** | 20, -10, 0 | Where the valley road meets the mountain and the snow starts | Casey's tavern, the thief cats, east to the terraces and Cloud Dock |
@@ -72,7 +72,7 @@ You really ride both: you sit in the cart or on the dolphin and see it all go by
 | | Stops, in order | What it's like |
 |---|---|---|
 | **Ore railway** (R) | Jade Valley goods yard - under the Great Bridge - Three Lantern City's brewery - Honey Coliseum - Jadeite Mine (the main station) - Mount Gloom | Fast and dark: jade, bees, honey falls, daylight at the bridge and the arena. Today's mine lines 1, 2 and 3 become its upper end; the lower half is new |
-| **Dolphins** (D) | Stump House - Cloud Dock - Alf's farm - Bear's Peak - Mount Gloom - Lantern Pass - and round again | Slow and grand: the views. Today's four docks, plus home and Alf's farm |
+| **Dolphins** (D) | Cloud Dock - Alf's farm - Bear's Peak - Mount Gloom - Lantern Pass - and round again | Slow and grand: the views. Today's four docks, plus Alf's farm (not the Stump House: a dock would give it away) |
 
 - **You change at Mount Gloom**, where the two meet. Everywhere else is a short walk from one or the other.
 - **A stop opens when you've been there on foot** (the first climb is still a climb). After that you can go from any open stop to any other,

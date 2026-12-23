@@ -43,7 +43,8 @@ void fragment() {
 	else { col = texture(bark, UV).rgb * COLOR.rgb; }
 	col *= 0.86 + 0.28 * own.x;
 	float edge = COLOR.a > 0.75 ? abs(fract(UV.x * 4.0) - 0.5) * 2.0 : 0.0; float tipward = COLOR.a > 0.75 ? 1.0 - fract(UV.y * 4.0) : 0.0;      // (it lies along the bough; the needles at the sides and the tip stay clear)
-	float snow = smoothstep(0.42, 0.66, -0.62 * edge * edge - 0.22 * tipward + 0.16 + own.y * 0.62 + 0.42 * (up - 0.45) + 0.55 * (small - 0.5) + (COLOR.a > 0.75 ? 0.35 * (dot(col, vec3(0.33)) * 2.6 - 0.5) : 0.0)) * step(0.02, own.y); if (COLOR.a > 0.25 && COLOR.a < 0.75) snow *= smoothstep(0.4, 1.0, UV2.x) * 0.8;
+	float bare = COLOR.a > 0.25 ? 0.0 : (1.0 - smoothstep(0.15, 0.6, up)) * (0.40 - 0.26 * smoothstep(0.62, 0.98, dot(out_.xz, vec2(-0.8, -0.6))));      // (a trunk only has it where it's blown on)
+	float snow = smoothstep(0.42, 0.66, -bare - 0.62 * edge * edge - 0.22 * tipward + 0.16 + own.y * 0.62 + 0.42 * (up - 0.45) + 0.55 * (small - 0.5) + (COLOR.a > 0.75 ? 0.35 * (dot(col, vec3(0.33)) * 2.6 - 0.5) : 0.0)) * step(0.02, own.y); if (COLOR.a > 0.25 && COLOR.a < 0.75) snow *= smoothstep(0.4, 1.0, UV2.x) * 0.8;
 	col = mix(col, vec3(0.655, 0.70, 0.76) * (0.88 + 0.18 * small), snow);
 	ALPHA = a; ALPHA_SCISSOR_THRESHOLD = 0.45; vec3 n = normalize((VIEW_MATRIX * vec4(out_, 0.0)).xyz); NORMAL = n; ROUGHNESS = mix(0.85, 0.75, snow); SPECULAR = 0.2; vec3 c = OUTPUT_IS_SRGB ? col : pow(max(col, vec3(0.0)), vec3(2.2)); ALBEDO = c; if (COLOR.a > 0.25) BACKLIGHT = c * 0.35 * (1.0 - snow);
 }

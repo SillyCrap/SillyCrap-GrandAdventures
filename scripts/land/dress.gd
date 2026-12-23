@@ -19,6 +19,7 @@ extends RefCounted
 ##   far     metres at which it's dropped; "plain": func(seed, land) -> a simpler mesh for beyond [swap] metres
 ##   bits    what it breaks into when it goes, if it isn't snow: "ice"          material  something of your own to draw it with
 ##   loose   true: it's snow, and it gives way when somebody treads on it, brushes it or lands near it        white  3: snow all over
+##   holds   how much snow stays on it (0.7: a good bit's come off, more off some than others)
 ##   near    true: small stuff, only there near the players       dry stiff mossy  0..1 how it's drawn
 ## An order's "scatter" changes any of it for one land: {"pine": {"share": 0.3}, "boulder": false, "fern": {"per": 0.4}}
 
@@ -39,6 +40,7 @@ static func _start() -> void:
 		"slab": {"wide": 1.6, "foot": 1.0, "make": func(s, l): return R.slab(s), "plain": func(s, l): return R.slab(s, true), "kinds": 4, "swap": 26.0, "rock": true, "solid": "rock", "likes": {"steep": [0.75, 0.35], "road": [0.12, 0.0], "kept": [0.3, 0.0], "brink": [0.05, 0.5]}, "per": 0.015, "apart": 3.0, "size": [0.6, 1.5], "lean": 0.9, "far": 140.0},
 		# trees
 		"pine": {"make": func(s, l): return P.pine(s), "plain": func(s, l): return P.pine(s, true), "kinds": 5, "swap": 55.0, "solid": 0.30, "likes": {"steep": [1.0, 0.6], "road": [0.06, 0.0], "kept": [0.15, 0.0], "wet": [0.4, 0.15], "clump": [0.38, 0.60], "high": [1.0, 0.72], "ash": [0.4, 0.1]}, "per": 0.024, "apart": 4.0, "size": [0.45, 1.15], "sink": 0.02, "far": 520.0, "stiff": 0.75, "trees": true},
+		"tall pine": {"make": func(s, l): return P.tall_pine(s), "plain": func(s, l): return P.tall_pine(s, true), "kinds": 5, "swap": 55.0, "solid": 0.42, "likes": {"steep": [0.9, 0.5], "road": [0.05, 0.0], "kept": [0.12, 0.0], "wet": [0.4, 0.15], "clump": [0.16, 0.42], "ash": [0.4, 0.1]}, "per": 0.0, "holds": 0.70, "apart": 5.0, "size": [0.75, 1.1], "sink": 0.01, "far": 520.0, "stiff": 0.9, "trees": true},      # (a wood you can walk about in: ask for it, "per" 0.012 or so)
 		"leaning pine": {"make": func(s, l): return P.leaner(s), "plain": func(s, l): return P.leaner(s, true), "kinds": 5, "swap": 45.0, "solid": 0.22, "likes": {"brink": [0.10, 0.45], "road": [0.1, 0.0], "kept": [0.3, 0.0], "wet": [0.4, 0.15], "ash": [0.4, 0.1]}, "per": 0.020, "apart": 5.0, "size": [0.7, 1.4], "out": true, "yaw": -PI * 0.5, "far": 260.0, "stiff": 0.8, "trees": true},
 		"blossom": {"make": func(s, l): return P.spreading(s, P.BLOSSOM), "plain": func(s, l): return P.spreading(s, P.BLOSSOM, true), "kinds": 3, "swap": 40.0, "solid": 0.26, "likes": {"green": [0.35, 0.7], "side": [0.1, 0.6], "steep": [0.5, 0.25], "kept": [0.3, 0.0]}, "per": 0.007, "apart": 7.0, "size": [0.75, 1.15], "far": 240.0, "stiff": 0.6, "trees": true},
 		"leafy": {"make": func(s, l): return P.spreading(s, P.LEAFY), "plain": func(s, l): return P.spreading(s, P.LEAFY, true), "kinds": 3, "swap": 40.0, "solid": 0.26, "likes": {"green": [0.45, 0.8], "steep": [0.6, 0.3], "road": [0.06, 0.0], "kept": [0.15, 0.0], "high": [0.6, 0.3], "clump": [0.62, 0.42]}, "per": 0.006, "apart": 6.0, "size": [0.8, 1.4], "far": 300.0, "stiff": 0.6, "trees": true},
@@ -145,7 +147,7 @@ static func strew(land, k: Dictionary, box: Rect2, where := [], thin := 1.0) -> 
 				for d: Vector2 in [Vector2(f, 0), Vector2(-f, 0), Vector2(0, f), Vector2(0, -f)]: air = minf(air, g.height(x + d.x, z + d.y) - (y - (up.x * d.x + up.z * d.y) / maxf(up.y, 0.2)))
 				y += air * 0.55
 			var b := Basis(Quaternion(Vector3.UP, up)) * Basis(Vector3.UP, turn) if lean > 0.0 else Basis(Vector3.UP, turn); b = b.scaled(Vector3.ONE * s); y -= sink * s; var snow := clampf(maxf(snows[at] * 1.1, cold * 0.55 * smoothstep(0.05, 0.4, snows[at] + cold * 0.35)), 0.0, 1.0) * (1.0 - smoothstep(0.85, 0.97, wets[at]))
-			out.append_array(PackedFloat32Array([b.x.x, b.y.x, b.z.x, x, b.x.y, b.y.y, b.z.y, y, b.x.z, b.y.z, b.z.z, z, 1.0, 1.0, 1.0, 1.0, dice, k.get("white", snow), clampf(wets[at] * k.get("wet", 0.3), 0.0, 1.0) if rock else k.get("dry", clampf(0.55 - greens[at] * 0.6 + 0.3 * (dice - 0.5), 0.0, 1.0)), clampf(greens[at] * 0.8 + 0.25 * land.place.get("green", 0.0), 0.0, 1.0) * (1.0 - snow) if rock else k.get("stiff", 0.4)]))
+			out.append_array(PackedFloat32Array([b.x.x, b.y.x, b.z.x, x, b.x.y, b.y.y, b.z.y, y, b.x.z, b.y.z, b.z.z, z, 1.0, 1.0, 1.0, 1.0, dice, k.get("white", snow * k.holds * lerpf(0.72, 1.18, dice) if k.has("holds") else snow), clampf(wets[at] * k.get("wet", 0.3), 0.0, 1.0) if rock else k.get("dry", clampf(0.55 - greens[at] * 0.6 + 0.3 * (dice - 0.5), 0.0, 1.0)), clampf(greens[at] * 0.8 + 0.25 * land.place.get("green", 0.0), 0.0, 1.0) * (1.0 - snow) if rock else k.get("stiff", 0.4)]))
 			where.append([Transform3D(b, Vector3(x, y, z)), snow])
 	return out
 
