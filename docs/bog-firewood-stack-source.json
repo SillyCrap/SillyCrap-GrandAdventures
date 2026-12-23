@@ -1,0 +1,56 @@
+{
+  "purpose": "Unplaced decorative split-firewood stack, no gameplay",
+  "sources": {
+    "bark": {
+      "page": "https://ambientcg.com/view?id=Bark014",
+      "credit": "ambientCG",
+      "license": "CC0",
+      "technique": "surface photogrammetry"
+    },
+    "endgrain": {
+      "page": "https://ambientcg.com/view?id=TreeEnd004",
+      "credit": "ambientCG",
+      "license": "CC0",
+      "technique": "surface photogrammetry"
+    }
+  },
+  "download_files": {
+    "TreeEnd004_4K-JPG.zip": {
+      "url": "https://ambientcg.com/get?file=TreeEnd004_4K-JPG.zip",
+      "size": 64082035,
+      "md5": "6cf88642d2cbe09424b717a0ee62fb6d",
+      "sha256": "370892c82346ab655a64d63785627a277ebfbd95e5ee96bbb3b0e208396c6c50"
+    },
+    "Bark014_4K-JPG.zip": {
+      "url": "https://ambientcg.com/get?file=Bark014_4K-JPG.zip",
+      "size": 109951227,
+      "md5": "e5bcc593a876434b3f3d94fcdea5a073",
+      "sha256": "2c0c279e7a154cadebc652c57ed2d1a78999b849aba302a6e1a2b5ab4f7a8d2c"
+    }
+  },
+  "surfaces": "Bark and sawn-end PBR derivatives from verified CC0 photogrammetry. Registered TreeEnd004 contrast recovers photographed growth bands, with supplemental subtle radial ring accents. Split wood is original authored longitudinal fiber mapping with twisted knots and dry valleys, not a third scan. Nine runtime JPEG maps are 1024px; full authenticated source 4K archives are listed.",
+  "rebuild": [
+    "Verify and extract the Bark014/TreeEnd004 4K CC0 JPG archives into <sources>/bark and <sources>/end, with matching source filenames. Build outside the Godot project unless manually placing the new asset.",
+    "Run `python tools/art/firewood_stack_source/make_maps.py <sources> <workdir>` (Pillow and NumPy).",
+    "Run `blender -b -t 2 --python-exit-code 9 -P tools/art/firewood_stack_source/build_stack.py -- <workdir>`. The editable Blender master is self-contained and keeps all 13 billets separate."
+  ],
+  "export": {
+    "triangles": 12818,
+    "mesh_objects": 1,
+    "material_surfaces": 3,
+    "editable_billets": 13,
+    "start_pose": "Each billet horizontal or slightly skewed, scene grounded at y=0 in Godot. This is a stack-scale prop, not a dimensionally identical swap for the small tied bundle.",
+    "native_bounds_m": [
+      0.933942,
+      0.901163,
+      1.137909
+    ],
+    "qa": "Godot 4.8 Compatibility imports real albedo, tangent normals and roughness on all 3 surfaces. Native same-light comparisons with ground and shadows, 3 views. Analytic convex projected contacts keep the 13 billeted wedges separate. Dimensions differ from the small tied bundle."
+  },
+  "download_artifact_digests": {
+    "firewood_stack.glb": "cfb2c3819b44b35e448def6cae600b5b911277696d6ce9fca4abdab3f9e40fbf",
+    "firewood_stack_master.blend": "f2d74594b4a7485728302dc3b5be2ecd53e29147ded9104b8df5a4cef8381f31",
+    "ring.json": "d34ef878493b39ff23395f0af857fc2e95d4b5012ca197544076d84edf6438b9"
+  },
+  "native_evidence": "Matched native Godot 4.8 Compatibility captures under equal lights and grounded contact shadows; no device FPS or in-world placement is claimed."
+}
