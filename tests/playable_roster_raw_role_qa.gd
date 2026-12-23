@@ -6,7 +6,7 @@ var checks:=0
 var cache:Dictionary={}
 var source_root:="res://"
 const PATHS={"Stiffles":"assets/models/stiffles.glb","Larry":"assets/models/larry.glb","Carl":"assets/models/folk/carl.glb","Belton":"assets/models/folk/belton.glb","Alf":"assets/models/folk/alf.glb","Casey":"assets/models/folk/casey_overdrive.glb","Cheeks":"assets/models/folk/cheeks_playable_airhorn.glb","Walter":"assets/models/folk/walter_playable.glb","Granny Ram":"assets/models/folk/ram.glb","Ralph":"assets/models/folk/ralph.glb","Gomez":"assets/models/folk/gomez.glb","Chef Whiskers":"assets/models/folk/cat_frantic.glb"}
-const BONES={"Stiffles":31,"Larry":32,"Carl":26,"Belton":26,"Alf":22,"Casey":75,"Cheeks":18,"Walter":24,"Granny Ram":23,"Ralph":23,"Gomez":27,"Chef Whiskers":28}
+const BONES={"Stiffles":31,"Larry":32,"Carl":26,"Belton":26,"Alf":22,"Casey":75,"Cheeks":18,"Walter":24,"Granny Ram":24,"Ralph":23,"Gomez":27,"Chef Whiskers":29}
 func _initialize()->void:run.call_deferred()
 func check(ok:bool,label:String)->void:
  checks+=1

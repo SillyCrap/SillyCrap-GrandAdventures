@@ -1,19 +1,20 @@
 {
-  "snapshot": "3324d116c94f5d65ae772b1652c5f1d50c4de786",
+  "snapshot": "d1e1e5f2f407ceb59d645a200910d8c19f9bfb94",
   "candidate_changes": {
-    "assets/models/folk/chick.glb": "68c6718652e4180901fd4eb29845bf5e0b5ad858",
-    "assets/models/folk/ralph.glb": "ea71803e1054d3ff46ffd700fb164cdb3309d14b"
+    "assets/models/stiffles.glb": "bf73762b6950a4863146f9e97e2b4ec930885220",
+    "assets/models/folk/cat_frantic.glb": "dde2c7c346525db018a41f2386a94e7c26003b2e",
+    "assets/models/folk/ram.glb": "bf0c6375bc2d07866ef0a907db1d77f8b66ed870"
   },
   "definition": "Source-space signed \u00b125 degree XYZ axis rotation of each existing joint subtree about inverse-bind pivot; unique original indexed edges >0.8% of largest weighted primitive span; high strain >1.6x. No gameplay, cloth collision or anatomical range certification. Static sculpture exempt; procedural actors rely on separate native role tests. Counts summed over all six poses, not unique persistent defects. Do not compare directly to earlier differently scoped tests.",
   "results": {
     "assets/models/stiffles.glb": {
-      "sha": "cfee3af93a42cda5a64cda512517c203f68c048a",
+      "sha": "bf73762b6950a4863146f9e97e2b4ec930885220",
       "status": "screened",
       "weighted_source_span_m": 1.9009528160095215,
       "min_edge_m": 0.015207622528076172,
-      "indexed_edges": 24860,
+      "indexed_edges": 26353,
       "joint_probes": 186,
-      "summed_high_edges": 3678,
+      "summed_high_edges": 3314,
       "max_ratio": 6.0769453048706055,
       "worst_by_count": [
         {
@@ -53,15 +54,15 @@
           "worst_pose": "X:-25"
         },
         {
-          "joint": "0:eye_R",
-          "peak_ratio": 4.237377166748047,
-          "summed_high_edges": 214,
-          "worst_pose": "X:+25"
-        },
-        {
           "joint": "0:tail",
           "peak_ratio": 3.719388008117676,
           "summed_high_edges": 155,
+          "worst_pose": "X:+25"
+        },
+        {
+          "joint": "0:BR_upper",
+          "peak_ratio": 5.278199672698975,
+          "summed_high_edges": 131,
           "worst_pose": "X:+25"
         }
       ],
@@ -127,9 +128,9 @@
           "worst_pose": "X:+25"
         },
         "0:eye_L": {
-          "summed_high_edges": 150,
-          "peak_ratio": 4.119405,
-          "worst_pose": "Z:-25"
+          "summed_high_edges": 0,
+          "peak_ratio": 1.0,
+          "worst_pose": "X:+25"
         },
         "0:lid_R": {
           "summed_high_edges": 0,
@@ -142,8 +143,8 @@
           "worst_pose": "X:+25"
         },
         "0:eye_R": {
-          "summed_high_edges": 214,
-          "peak_ratio": 4.237377,
+          "summed_high_edges": 0,
+          "peak_ratio": 1.0,
           "worst_pose": "X:+25"
         },
         "0:FL_upper": {
@@ -2977,13 +2978,13 @@
       }
     },
     "assets/models/folk/cat_frantic.glb": {
-      "sha": "3c14bea3bd69ddfa6713d67cac332c90a1ecaa71",
+      "sha": "dde2c7c346525db018a41f2386a94e7c26003b2e",
       "status": "screened",
-      "weighted_source_span_m": 1.0,
-      "min_edge_m": 0.008,
-      "indexed_edges": 31312,
-      "joint_probes": 168,
-      "summed_high_edges": 44,
+      "weighted_source_span_m": 0.8949349522590637,
+      "min_edge_m": 0.00715947961807251,
+      "indexed_edges": 33023,
+      "joint_probes": 174,
+      "summed_high_edges": 52,
       "max_ratio": 1.8757154941558838,
       "worst_by_count": [
         {
@@ -2997,6 +2998,12 @@
           "peak_ratio": 1.8757154941558838,
           "summed_high_edges": 10,
           "worst_pose": "Z:-25"
+        },
+        {
+          "joint": "0:foot.L",
+          "peak_ratio": 1.7348088026046753,
+          "summed_high_edges": 8,
+          "worst_pose": "X:+25"
         },
         {
           "joint": "0:spine",
@@ -3017,22 +3024,16 @@
           "worst_pose": "X:-25"
         },
         {
+          "joint": "0:foot.R",
+          "peak_ratio": 1.7114717960357666,
+          "summed_high_edges": 2,
+          "worst_pose": "Z:-25"
+        },
+        {
           "joint": "0:upperarm.L",
           "peak_ratio": 1.6160050630569458,
           "summed_high_edges": 2,
           "worst_pose": "X:-25"
-        },
-        {
-          "joint": "0:foot.L",
-          "peak_ratio": 1.6128040552139282,
-          "summed_high_edges": 2,
-          "worst_pose": "X:+25"
-        },
-        {
-          "joint": "0:forearm.R",
-          "peak_ratio": 1.6381281614303589,
-          "summed_high_edges": 1,
-          "worst_pose": "Z:-25"
         }
       ],
       "all_joints": {
@@ -3058,8 +3059,8 @@
         },
         "0:head": {
           "summed_high_edges": 0,
-          "peak_ratio": 1.497855,
-          "worst_pose": "Y:-25"
+          "peak_ratio": 1.561877,
+          "worst_pose": "X:-25"
         },
         "0:upperarm.L": {
           "summed_high_edges": 2,
@@ -3092,8 +3093,8 @@
           "worst_pose": "X:+25"
         },
         "0:foot.L": {
-          "summed_high_edges": 2,
-          "peak_ratio": 1.612804,
+          "summed_high_edges": 8,
+          "peak_ratio": 1.734809,
           "worst_pose": "X:+25"
         },
         "0:thigh.R": {
@@ -3107,9 +3108,9 @@
           "worst_pose": "X:-25"
         },
         "0:foot.R": {
-          "summed_high_edges": 0,
-          "peak_ratio": 1.572473,
-          "worst_pose": "X:-25"
+          "summed_high_edges": 2,
+          "peak_ratio": 1.711472,
+          "worst_pose": "Z:-25"
         },
         "0:tail": {
           "summed_high_edges": 0,
@@ -3175,6 +3176,11 @@
           "summed_high_edges": 0,
           "peak_ratio": 1.359636,
           "worst_pose": "Z:+25"
+        },
+        "0:chef_hat_crown": {
+          "summed_high_edges": 0,
+          "peak_ratio": 1.0,
+          "worst_pose": "X:+25"
         }
       }
     },
@@ -3730,12 +3736,12 @@
       }
     },
     "assets/models/folk/ram.glb": {
-      "sha": "0c5aeca6c2e0497c1c220186d111f9b71c975236",
+      "sha": "bf0c6375bc2d07866ef0a907db1d77f8b66ed870",
       "status": "screened",
       "weighted_source_span_m": 0.9999999403953552,
       "min_edge_m": 0.007999999523162842,
-      "indexed_edges": 17250,
-      "joint_probes": 138,
+      "indexed_edges": 17341,
+      "joint_probes": 144,
       "summed_high_edges": 229,
       "max_ratio": 2.7839696407318115,
       "worst_by_count": [
@@ -3903,6 +3909,11 @@
           "summed_high_edges": 1,
           "peak_ratio": 1.620761,
           "worst_pose": "Z:-25"
+        },
+        "0:cane.prop": {
+          "summed_high_edges": 0,
+          "peak_ratio": 1.0,
+          "worst_pose": "X:+25"
         }
       }
     },

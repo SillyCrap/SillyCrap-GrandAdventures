@@ -1,13 +1,13 @@
 {
-  "main_snapshot": "3324d116c94f5d65ae772b1652c5f1d50c4de786",
+  "main_snapshot": "d1e1e5f2f407ceb59d645a200910d8c19f9bfb94",
   "mode": "Godot 4.8 headless GLTFDocument.append_from_file directly from raw source; no compiled resource caches used; original model count 32 dynamic, 1 intentionally static guru. Not an actual map/device/animation performance test.",
   "results": {
     "assets/models/stiffles.glb": {
-      "sha": "cfee3af93a42cda5a64cda512517c203f68c048a",
+      "sha": "bf73762b6950a4863146f9e97e2b4ec930885220",
       "expected": 31,
       "bones": 31,
-      "weighted_vertices": 18561,
-      "textured_vertices": 19347,
+      "weighted_vertices": 19249,
+      "textured_vertices": 20035,
       "weighted_controls": 26,
       "max_weight_error": 4.580244422e-05
     },
@@ -138,12 +138,12 @@
       "max_weight_error": 4.581362009e-05
     },
     "assets/models/folk/cat_frantic.glb": {
-      "sha": "3c14bea3bd69ddfa6713d67cac332c90a1ecaa71",
-      "expected": 28,
-      "bones": 28,
-      "weighted_vertices": 23997,
-      "textured_vertices": 23997,
-      "weighted_controls": 28,
+      "sha": "dde2c7c346525db018a41f2386a94e7c26003b2e",
+      "expected": 29,
+      "bones": 29,
+      "weighted_vertices": 24275,
+      "textured_vertices": 24275,
+      "weighted_controls": 29,
       "max_weight_error": 0.00010681967251
     },
     "assets/models/folk/cat_honey.glb": {
@@ -174,12 +174,12 @@
       "max_weight_error": 4.581362009e-05
     },
     "assets/models/folk/ram.glb": {
-      "sha": "0c5aeca6c2e0497c1c220186d111f9b71c975236",
-      "expected": 23,
-      "bones": 23,
-      "weighted_vertices": 11777,
-      "textured_vertices": 11777,
-      "weighted_controls": 23,
+      "sha": "bf0c6375bc2d07866ef0a907db1d77f8b66ed870",
+      "expected": 24,
+      "bones": 24,
+      "weighted_vertices": 11828,
+      "textured_vertices": 11828,
+      "weighted_controls": 24,
       "max_weight_error": 4.581362009e-05
     },
     "assets/models/folk/jui_herder.glb": {
@@ -301,32 +301,33 @@
     }
   },
   "candidate_changes": {
-    "assets/models/folk/chick.glb": "68c6718652e4180901fd4eb29845bf5e0b5ad858",
-    "assets/models/folk/ralph.glb": "ea71803e1054d3ff46ffd700fb164cdb3309d14b"
+    "assets/models/stiffles.glb": "bf73762b6950a4863146f9e97e2b4ec930885220",
+    "assets/models/folk/cat_frantic.glb": "dde2c7c346525db018a41f2386a94e7c26003b2e",
+    "assets/models/folk/ram.glb": "bf0c6375bc2d07866ef0a907db1d77f8b66ed870"
   },
   "totals": {
     "models": 33,
-    "joint_references": 877,
-    "weighted_controls": 857,
-    "weighted_vertices": 759452,
+    "joint_references": 879,
+    "weighted_controls": 859,
+    "weighted_vertices": 760469,
     "max_weight_error": 0.00010683084838
   },
   "scoped_playable_role_regression": {
     "test": "tests/playable_roster_raw_role_qa.gd",
-    "main_pet_script_blob": "ba60e76a406eeea7ae5637a8d31680bfefc90c1f",
+    "main_pet_script_blob": "57cbc672f377e21bd833aeb2a37ef331543d2af1",
     "checks_passed": 116,
     "checks_total": 116,
     "source_input": "Direct GLTFDocument raw exact source; real native Pet actors with temporary flat floor, two independent instances per character. Twelve starter and conditional Super Slug. The test temporarily enables the conditional roster in-process, not actual ring unlock. Actual device/map/selector/old save are separate.",
     "alf_noguitar_blob": "73d723a63c7dea962ff909459c3abfa184576e13",
-    "carl_runtime_control_count": 25,
-    "notes": "Current source 17 Carl bones plus eight real dynamically added carpus/hock and fetlock controls. Native flat-floor walk, run, turn, idle, double jump, landing, independent controller seat; Slug actual 8-weight source, flight, land, sip and hand attachments."
+    "carl_runtime_control_count": 26,
+    "notes": "Current source 18 Carl bones including independent champion ribbon, plus eight real dynamically added carpus/hock and fetlock controls. Native flat-floor walk, run, turn, idle, double jump, landing, independent controller seat; Slug actual 8-weight source, flight, land, sip and hand attachments."
   },
   "scoped_npc_role_regression": {
     "test": "tests/npc_roster_raw_role_qa.gd",
     "main_npc_script_blob": "9a9e94dadd812483c65da030d131810385e0c393",
     "main_face_pose_blob": "59c1d917e2359119f5e02e68c232424fe4ae8533",
     "main_character_walk_blob": "eeb60c95d1b1386f75ead32ae18b811860c82d3b",
-    "source_input": "Direct raw GLTFDocument scene instances and actual Npc.setup, animation driver and manual native AnimationPlayer advance on 22 forms, two instances each. Named CAST sizes/speeds; actual scoped native pose not route/AI physics. Isolated fixture retains prior Folk loader (current main adds only separate Bog-install call, not used here).",
+    "source_input": "Direct raw GLTFDocument scene instances and actual Npc.setup, animation driver and manual native AnimationPlayer advance on 22 forms, two instances each. Named CAST sizes/speeds; actual scoped native pose not route/AI physics. Isolated fixture uses prior Folk loader; latest main changes Jade resident positions/routes, Bog installation and scenic-only wards, not invoked in this fixture.",
     "checks_passed": 234,
     "checks_total": 234,
     "forms": 22
@@ -334,7 +335,7 @@
   "source_stress_screen": {
     "test": "tools/rig/character_stress_inventory.py",
     "report": "docs/character-stress-inventory.json",
-    "joint_axis_probes": 5262,
+    "joint_axis_probes": 5274,
     "scope": "32 weighted source models, one sculpture excluded; no gameplay-pose or physical-device certification."
   },
   "part_inventory": {
