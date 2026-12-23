@@ -26,7 +26,7 @@ func run()->void:
   "MedusaDigit3.R.Tip":Vector3(.199224,.636232,.241516),
   "MedusaDigit4.R.Tip":Vector3(.211227,.669516,.187196)
  }
- check(s.get_bone_count()==64,"actual Medusa retains old 47 and adds 17 measured digit controls")
+ check(s.get_bone_count()==70,"actual Medusa retains old 47, 17 measured digit controls and six snake jaw controls")
  var stride:=w.size()/v.size()
  for digit in fingertips:
   var idx:=s.find_bone(digit)
@@ -54,3 +54,4 @@ func run()->void:
  print("MEDUSA DIGITS ", "PASS" if fail==0 else "FAIL")
  n.queue_free();await process_frame
  quit(fail)
+

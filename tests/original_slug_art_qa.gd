@@ -22,8 +22,12 @@ func run()->void:
   var arr=m.mesh.surface_get_arrays(0)
   var weights=arr[Mesh.ARRAY_WEIGHTS]
   var good:=true
-  for i in range(0,weights.size(),4):
-   if absf(weights[i]+weights[i+1]+weights[i+2]+weights[i+3]-1.)>.001:good=false;break
+  var stride: int=weights.size()/arr[Mesh.ARRAY_VERTEX].size()
+  check(stride==(8 if grown else 4),"supported complete weight stride "+str(grown))
+  for i in range(0,weights.size(),stride):
+   var total:=0.
+   for k in stride:total+=weights[i+k]
+   if absf(total-1.)>.001:good=false;break
   check(good and weights.size()>0,"normalized skin weights "+str(grown))
   var original=m.get_aabb()
   var motion="forearm.L" if grown else "footRear"

@@ -14,6 +14,8 @@ func run()->void:
  var verts:PackedVector3Array=arr[Mesh.ARRAY_VERTEX]
  var bones:PackedInt32Array=arr[Mesh.ARRAY_BONES]
  var weights:PackedFloat32Array=arr[Mesh.ARRAY_WEIGHTS]
+ var stride: int=weights.size()/verts.size()
+ check(stride==4 or stride==8,"all native influences carried")
  var binds:Array[Transform3D]=[]
  var right:=sk.find_bone("forearm.R")
  sk.reset_bone_poses()
@@ -38,7 +40,7 @@ func run()->void:
   for i in verts.size():
    if verts[i].distance_to(pos)>.000004:continue
    var p:=Vector3.ZERO
-   for k in 4:p+=(binds[bones[i*4+k]]*verts[i])*weights[i*4+k]
+   for k in stride:p+=(binds[bones[i*stride+k]]*verts[i])*weights[i*stride+k]
    var delta:=p.distance_to(verts[i])
    if delta<.001:fixed+=1;fixed_point+=p
    elif delta>.08:mobile+=1;mobile_point+=p

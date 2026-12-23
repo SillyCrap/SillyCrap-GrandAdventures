@@ -16,7 +16,7 @@ Owner specifically asked for **all characters**, not just the 13 selectable ones
 | Ralph | Verified second-pass 22 joints — actual raised fingertip, rigid head-held cigar, targeted eight-weight cuff/pocket/robe repair; native Pet/Npc and Belton regressions |
 | Gomez | 0e39ab45 — independent jaw, paws, ears/tail; actual frog/dog movement regression |
 | Chef Whiskers | Verified first source pass — 28 joints, fitted elbow pivots, 8-weight skin, real duplicated player gait/jump/Honey Slap and NPC role |
-| Super Slug | Authentic 42-joint source; ring/flight/sip/gloves verified; physically distinct wrist/belt surfaces unpinned, actual 40° flex without waist tearing, native source/pose and live ring passed; extreme shoulder, cloth and fine digits remain open |
+| Super Slug | Authentic 42-joint source; ring/flight/sip/gloves verified; physically distinct wrist/belt surfaces unpinned, actual 40° flex without waist tearing, native source/pose and live ring passed; actual 40° shoulder flex 95→0 high-strain edges; opposite extreme and cloth/fine digits remain open |
 | Badger / Officer Brock | 3de3bcd — real seated control, jaw/ear, wrist and toe-pads; role checks |
 | Bear boss | 3de3bcd — actual paws/foot, jaw and ears; legacy boxing and role checks |
 | Casey NPC base | d306f74a — 25 source joints, hoof/muzzle/tail, legacy 14 binds retained; actual NPC route/rope/drink/fall |
@@ -24,7 +24,7 @@ Owner specifically asked for **all characters**, not just the 13 selectable ones
 | Cheeks base NPC | Verified 18 controls, original leader and act with fitted toe fans, separate playable horn unchanged |
 | Chick/Baby Cheeks | Verified 21 controls, independently fitted toe fans/wing tips and party blower; source role + original Baby boost and squad action QA |
 | Jui herder | Heritage first source repair — 26 joints; real wrist/pipe grip, jaw/ears, toe pads and curved tail; actual Ja-Wu role checks |
-| Medusa | 64-joint second source pass; 12 independent two-control snake branches, jaw, wrist and curled tail retained; 9 actual sculpted digit branches now measured, 17 base/distal controls; native isolated/role and both hero return walks passed |
+| Medusa | 70-joint third source pass; 12 independent two-control snake branches, jaw, wrist and curled tail retained; 9 actual sculpted digit branches now measured, 17 base/distal controls; six independent genuinely open snake jaws animate; native isolated/role and previous both hero return walks passed |
 | Mountain Snail | 47341697 — actual 24-joint original, articulated snail foot and feelers, cave grounded |
 | Queen Bee | 43 weighted joints and original wing/cape/honey shape system; second pass adds actual eyelid closure/reopen with no triangle inversion, native exact Queen live blink + old hover/seat/honey/boss progression passed |
 | Adult rat | 0ff8373f — 27 joints, root-pinned tail repaired, actual crate walking role |
@@ -51,3 +51,5 @@ All 32 known live authored source forms now have meaningful native-tested first 
 - Two actual close scenic roles (SkyLife straggler and Glacier Tarn penguin) now use their weighted 24-joint source in previously frozen/rigid states. Actual scoped native role test: 15/15; existing fly clip, distant formation, landing path, pool wake, shelf and no-collision behavior retained.
 
 - PirateCatDocks close-role check: actual 15-joint Seraphic freight and 28-joint captain now keep their authored clips alive under the local dock clock, instead of static departure/one-shot idle. Scoped native 14/14, exact crew signal, local sleep/resume, reserved line and nonboardable Part II ship preserved. See the [role audit](live-role-inventory.md).
+
+- Further source refinements: [Medusa serpent jaws and Super Slug shoulder](roster-rig-readiness.md#medusa-snake-jaws-and-super-slug-shoulder--independent-secondthird-source-refinements-dec-23); native targeted pose/skin tests and visual comparisons passed. Fine cloth, extreme opposite bends, additional role and physical device checks remain open.
