@@ -2733,7 +2733,7 @@ func test_player_five_pops_up_in_the_middle_and_can_be_squeezed() -> void:
 func test_the_lower_street_and_the_valley_city() -> void:
 	var t = lv.town_ext
 	check(lv.houses.size() >= 16, "shops and houses round the square, along the canal and up the hill (%d)" % lv.houses.size())
-	check(t.skyline.multimesh.instance_count > 300, "a valley city of roofs below (%d)" % t.skyline.multimesh.instance_count)
+	check(t.skyline.get_meta("homes") > 100, "a valley city of roofs below (%d)" % t.skyline.get_meta("homes"))
 	check(t.pavilions.size() >= 6, "temples perched on the cliffs")
 	park(l)
 	put(s, Vector3(0, 0.3, 12), Vector3(0, 0, 1)); await frames(10)

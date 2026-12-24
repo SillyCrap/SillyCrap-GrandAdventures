@@ -8,7 +8,7 @@ class_name TownExt
 
 var level
 var pavilions: Array = []
-var skyline: MultiMeshInstance3D
+var skyline: Node3D
 var paths: Array = []               # [points] of each mountain-side path
 var sky: SkyLife                   # far penguin flocks and sky lanterns
 var dolphins: SkyDolphins          # the great sky dolphins
@@ -363,15 +363,9 @@ void fragment(){
 
 # ------------------------------------------------------------------ the valley city
 
-const SouthCity := preload("res://scripts/visual/valley_city.gd")
-
-
-static func far_house_mesh() -> ArrayMesh:
-	return SouthCity.house_mesh()
-
-
+## (scripts/world/valley_city.gd: terraces, walls, stairs and houses, worked out beforehand)
 func _skyline() -> void:
-	skyline = SouthCity.new().build(self)
+	skyline = load("res://scripts/world/valley_city.gd").put_up(); add_child(skyline)
 
 
 # ------------------------------------------------------------------ cliff temples

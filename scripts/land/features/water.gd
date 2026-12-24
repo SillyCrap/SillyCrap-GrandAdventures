@@ -151,6 +151,19 @@ static func _node(mesh: ArrayMesh, name: String, cold := 0.0) -> MeshInstance3D:
 	m.material_override = _paints[cold]; return m
 
 
+## What a land's water is made of, to keep in a file ([mesh, name, how cold] or a fall each); and put up again from that.
+static func kept(land) -> Array:
+	var cold: float = load("res://scripts/land/ice.gd").cold(land); var out := []
+	for r in land.rivers:
+		out.append([_ribbon(r), "River", cold])
+		for f in r.falls: out.append([f.at, f.to, f.way, f.wide])
+	return out
+
+
+static func rebuilt(water: Array, root: Node3D) -> void:
+	for q in water: root.add_child(_node(q[0], q[1], q[2]) if q[0] is ArrayMesh else LONG.make(q[0], q[1], q[2], q[3]))
+
+
 static var _paints := {}
 
 

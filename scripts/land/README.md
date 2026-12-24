@@ -79,6 +79,30 @@ which trees and rocks grow on it in `scripts/world/mountain_rock.gd` (`ORDER`). 
 **A small thing in the way** doesn't need a new bake: `baked.press([[from, to, how far out], ...])` before `build()` cuts the rock back below that line and leaves a cliff round it, in
 a few milliseconds. Bee-lantis is kept clear like this (`bee_lantis()` in `mountain_rock.gd`): it's only there after the bear, so the survey never sees it.
 
+## The lower slopes and the skyline
+
+Everything round the lower places (Stump House's crack, the bog, Jade Valley, Lantern Town, the climb up to z -240, the pass, Medusa's hollow) is made the same way:
+`assets/land/lower_slopes.res`, put up by `scripts/world/lower_slopes.gd`. What's written in `scripts/terrain.gd` still says where people walk. The towns stand in
+their own pieces and lean on it. The ranges beyond are one landscape too: their outline is `assets/land/far_ranges.res`, and every gully, ledge and patch of snow
+on them is on a map laid over it, `assets/textures/land/far_ranges.webp` (`shaders/far_range.gdshader`), so they cost next to nothing.
+
+**After you move a trail, a floor or a building down here, or the high mountain's edge has changed:**
+
+    tools/land/lower.sh godot             # about four minutes; needs pyfqmr as well
+    godot --headless --fixed-fps 60 --path . --script res://tests/lower_slopes_qa.gd
+    godot --headless --path . --script res://tests/valley_city_qa.gd
+
+How the rock's shaped is decided in `tools/land/sculpt_lower.py` (`shape()`: what's held, how it leans back from the towns; `layers()`: snow and green), the skyline in
+`tools/land/sculpt_far.py` (`shape()` for the ranges, `details()` for what's on them).
+
+**The city you see from Lantern Town's lookout** (`scripts/world/valley_city.gd`) stands on a piece of its own south of all that. Nobody gets there, so it's lean: a hill
+shaped with the land tool, houses drawn with the building kit at a few hundred triangles each, one mesh to a kind. A new kind of house is a line in `HOMES`; where they
+stand is worked out along the terraces (`BANDS`). After changing it: `godot --headless --path . --script res://tools/land/bake_city.gd`, then its test. It's also how to
+make the next far-off town.
+
+**A ledge or a block that has to be just so big** (a step of the climb, a gatepost): `Rocks.hewn(size, middle)` in `rocks.gd` is a box of living rock whose cracks and beds
+run on into the land round it, `Rocks.one(mesh, place)` puts it up, `Rocks.fringe(size, seed)` hangs icicles off its edges.
+
 ## Adding to it
 
 ```gdscript

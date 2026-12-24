@@ -24,24 +24,27 @@ shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled;
 uniform vec4 dye : source_color;
 uniform vec4 flame : source_color;
-varying float height;
+varying float height;      // nought at the ring, one at the top
 varying float pulse;
-varying float rib;
 void vertex() {
-	height = VERTEX.y+0.25;
-	pulse = 0.94+0.06*sin(TIME*3.1+float(INSTANCE_ID)*2.47);
-	rib = mod(float(VERTEX_ID),2.0)*2.0-1.0;
+	height = (VERTEX.y + 0.25) / 0.55;
+	pulse = 0.94 + 0.06 * sin(TIME * 3.1 + float(INSTANCE_ID) * 2.47);
 }
 void fragment() {
-	float heat = (1.0-smoothstep(0.03,0.46,height))*pulse;
-	float edge = smoothstep(0.012,0.039,min(height,0.5-height));
-	vec3 paper = mix(dye.rgb,vec3(1.0,0.78,0.31),heat*0.82);
-	float lattice = mix(0.90,1.0,smoothstep(-1.0,-0.43,rib));
-	ALBEDO = mix(dye.rgb*0.38,paper*lattice,edge);
-	EMISSION = flame.rgb*(0.56+heat*1.90)*edge;
-	ALPHA = dye.a;
+	vec3 skin = OUTPUT_IS_SRGB ? dye.rgb : pow(dye.rgb, vec3(0.4545)); vec3 fire = OUTPUT_IS_SRGB ? flame.rgb : pow(flame.rgb, vec3(0.4545));
+	float heat = exp(-max(height, 0.0) * 2.1) * pulse; float round_ = smoothstep(0.0, 0.75, abs(dot(normalize(NORMAL), VIEW)));
+	vec3 c = mix(skin * vec3(1.32, 0.88, 0.62), vec3(1.55, 1.28, 0.72), heat * 0.95) + fire * heat * 0.30;
+	c *= mix(0.78, 1.0, round_);                                                  // (paper: thicker where you look along it)
+	float seam = abs(fract(UV.x * 6.0) - 0.5) * 2.0; c *= 1.0 - 0.16 * smoothstep(0.88, 0.96, seam);
+	c *= 0.96 + 0.04 * sin(UV.x * 61.0 + height * 9.0) * sin(height * 23.0 + UV.x * 17.0);      // (creases)
+	if (!FRONT_FACING) c = mix(c, vec3(1.7, 1.45, 0.95), 0.65 * pulse);          // (looking up into it)
+	if (height < 0.045) c = vec3(0.42, 0.25, 0.12) * (0.7 + 0.5 * pulse);         // (the bamboo ring)
+	ALBEDO = OUTPUT_IS_SRGB ? c : pow(c, vec3(2.2));
 }
 """
+## A sky lantern: open at the bottom, a dome of paper on top. [radius, height] from the ring up.
+const BELLY := [[0.185, -0.250], [0.190, -0.228], [0.232, -0.120], [0.268, 0.000], [0.285, 0.110], [0.268, 0.200], [0.205, 0.262], [0.110, 0.292], [0.0, 0.300]]
+static var _belly: ArrayMesh
 var _launch_lanes := PackedVector3Array()
 var _hover_homes := PackedVector3Array()
 
@@ -57,13 +60,7 @@ func build(at: Vector3, count := COUNT, spread_ := 10.0, hover_ := false, launch
 	_launch_lanes = launch_lanes if not hover else PackedVector3Array()
 	# Keep individually moving air anchors. The renderer only needs one
 	# batch per dye, plus a shared batch of wicks for the near view.
-	var shade := CylinderMesh.new()
-	shade.radial_segments = 16
-	shade.rings = 0
-	shade.top_radius = .28
-	shade.bottom_radius = .20
-	shade.height = .50
-	shade.cap_bottom = false
+	var shade := belly()
 	var dyes := mini(TINTS.size(),count) if hover else 1
 	for j in dyes:
 		var tint: Array = TINTS[j]
@@ -107,6 +104,18 @@ func build(at: Vector3, count := COUNT, spread_ := 10.0, hover_ := false, launch
 		_launch(i, along)
 		_sync_mesh(i,n)
 	return self
+
+
+static func belly() -> ArrayMesh:
+	if _belly: return _belly
+	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var sides := 12
+	for ring in BELLY:
+		for k in sides + 1: var turn := TAU * k / sides; st.set_uv(Vector2(float(k) / sides, ring[1])); st.add_vertex(Vector3(cos(turn) * ring[0], ring[1], sin(turn) * ring[0]))
+	for j in BELLY.size() - 1:
+		for k in sides:
+			var a := j * (sides + 1) + k; var up := a + sides + 1
+			for i in [a, a + 1, up, a + 1, up + 1, up]: st.add_index(i)
+	st.generate_normals(); _belly = st.commit(); return _belly
 
 
 ## Only the real local launch packs opt in. Far skyline lanterns remain emissive.
