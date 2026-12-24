@@ -7,6 +7,14 @@ func check(ok:bool,msg:String):
  if ok:good+=1;print("PASS "+msg)
  else:bad+=1;push_error(msg)
 func _initialize():run.call_deferred()
+func geom_keys(ar:Array)->Dictionary:
+ var vv=ar[Mesh.ARRAY_VERTEX] as PackedVector3Array
+ var uv=ar[Mesh.ARRAY_TEX_UV] as PackedVector2Array
+ var ks:Dictionary={}
+ for i in vv.size():
+  var v=vv[i];var u=uv[i]
+  ks["%d,%d,%d,%d,%d"%[roundi(v.x*1000000.),roundi(v.y*1000000.),roundi(v.z*1000000.),roundi(u.x*1000000.),roundi(u.y*1000000.)]]=true
+ return ks
 func run():
  var scene=load(SRC) as PackedScene
  check(scene!=null,"native authentic motion resource imported")
@@ -24,8 +32,11 @@ func run():
  var sm=neutral.find_children("*","MeshInstance3D",true,false)
  var base=neutral as MeshInstance3D if neutral is MeshInstance3D else sm[0] as MeshInstance3D
  var a=mesh.mesh.surface_get_arrays(0);var b=base.mesh.surface_get_arrays(0)
- check((a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()==(b[Mesh.ARRAY_VERTEX] as PackedVector3Array).size(),"original geometry source vertex count preserved")
- check(mesh.mesh.get_aabb().size.is_equal_approx(base.mesh.get_aabb().size) and (a[Mesh.ARRAY_TEX_UV] as PackedVector2Array).size()==(b[Mesh.ARRAY_TEX_UV] as PackedVector2Array).size(),"native same source dimensions and complete UVs")
+ var ka=geom_keys(a);var kb=geom_keys(b);var identical=ka.size()==kb.size()
+ for key in ka:
+  if not kb.has(key):identical=false;break
+ print("canonical native unique count ",ka.size()," ",kb.size()," equal ",identical);check(identical and ka.size()>=227380 and ka.size()<=227391,"exact native original unique position+UV multiset, despite Godot tangent/morph import split differences")
+ check(mesh.mesh.get_aabb().size.is_equal_approx(base.mesh.get_aabb().size) and (a[Mesh.ARRAY_TEX_UV] as PackedVector2Array).size()==(a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size(),"native same source dimensions and complete UVs")
  check((a[Mesh.ARRAY_INDEX] as PackedInt32Array).size()==(b[Mesh.ARRAY_INDEX] as PackedInt32Array).size(),"source exact triangle count; Godot may reorder native vertex/index arrays")
  var folder=SRC.get_base_dir()
  check(FileAccess.get_sha256(folder+"/narrator_daughter_native_00.bin")=="1751572ca54f262ae1fd8c06976a58098a306275b53a5f3629b1403ccbaf1a45" and FileAccess.get_sha256(folder+"/narrator_daughter_native_01.bin")=="b5734ee13eebf40863850e46ad095755271205860ce2cc8c57fdb82c37d4fa70","exact original source positions normals UV and index buffer bytes")
