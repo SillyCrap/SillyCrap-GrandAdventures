@@ -76,10 +76,17 @@ func run()->void:
   contacts.append(index)
  check(found==wanted,"actual source paw contact vertices mapped "+str(found)+"/"+str(wanted))
  if found!=wanted:quit(1);return
+ var fur_contacts:=PackedInt32Array()
+ for point in fix.terminal_body_contact_points:
+  var i=find_point(Vector3(point[0],point[1],point[2]),grid,v)
+  if i>=0:fur_contacts.append(i)
+ check(fur_contacts.size()==fix.terminal_body_contact_points.size(),"all actual terminal body fur contact points mapped")
  var show="render" in OS.get_cmdline_user_args()
+ var movie="movie" in OS.get_cmdline_user_args()
+ var movie_index=0
  if show:
   var env:=WorldEnvironment.new();env.environment=Environment.new();env.environment.background_mode=Environment.BG_COLOR;env.environment.background_color=Color("#293744");env.environment.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR;env.environment.ambient_light_color=Color.WHITE;env.environment.ambient_light_energy=.65;root.add_child(env)
-  var light:=DirectionalLight3D.new();light.rotation_degrees=Vector3(-38,-40,0);light.light_energy=1.5;root.add_child(light)
+  var light:=DirectionalLight3D.new();light.rotation_degrees=Vector3(-38,-40,0);light.light_energy=.95;root.add_child(light)
   var floor_node:=MeshInstance3D.new();var floor_mesh:=PlaneMesh.new();floor_mesh.size=Vector2(4,4);floor_node.mesh=floor_mesh;floor_node.position.y=-.003
   var fm:=StandardMaterial3D.new();fm.albedo_color=Color("#8c9499");fm.roughness=.9;floor_node.material_override=fm;root.add_child(floor_node)
   var camera=Camera3D.new();root.add_child(camera);camera.position=Vector3(2.3,1.1,3.8);camera.look_at(Vector3(0,.65,0));camera.projection=Camera3D.PROJECTION_ORTHOGONAL;camera.size=2.1;camera.current=true
@@ -100,15 +107,33 @@ func run()->void:
    var lows=[100.0,100.0]
    for f in 2:
     for i in contacts[f]:lows[f]=minf(lows[f],one_vertex(i,v,w,j,spans,stride).y)
-   min_floor=minf(min_floor,minf(lows[0],lows[1]));max_floor_gap=maxf(max_floor_gap,absf(minf(lows[0],lows[1])));max_lift=maxf(max_lift,maxf(lows[0],lows[1]))
+   if clip!="defeated":
+    min_floor=minf(min_floor,minf(lows[0],lows[1]));max_floor_gap=maxf(max_floor_gap,absf(minf(lows[0],lows[1])));max_lift=maxf(max_lift,maxf(lows[0],lows[1]))
+   else:
+    var skinned=all_vertices(v,w,j,spans,stride)
+    var low:=100.0
+    for point in skinned:low=minf(low,point.y)
+    min_floor=minf(min_floor,low);max_floor_gap=maxf(max_floor_gap,absf(low))
+    if frame==count-1:
+     var fur_near=0
+     var fur_low:=100.0
+     for i in fur_contacts:
+      var height=skinned[i].y-low;fur_low=minf(fur_low,height)
+      if height<.028:fur_near+=1
+     check(fur_near>250 and fur_low<.003,"terminal side roll rests on actual body fur, grounded surface points "+str(fur_near)+" gap "+str(fur_low))
    if frame%3==0 or frame==count-1:
     var pos=all_vertices(v,w,j,spans,stride);var ed=audit_edges(pos,v,inds);peak=maxf(peak,ed.peak);severe+=ed.severe
-   if show and frame in [0,roundi((count-1)*.29),roundi((count-1)*.48),roundi((count-1)*.78),count-1]:
+   if show and (movie or frame in [0,roundi((count-1)*.29),roundi((count-1)*.48),roundi((count-1)*.78),count-1]):
     await process_frame;await process_frame;await RenderingServer.frame_post_draw
-    root.get_texture().get_image().save_png("res://pom_eye_"+clip+"_"+str(frame)+".png")
+    var img=root.get_texture().get_image()
+    if movie:
+     img.save_png("res://motion_frames/frame_%04d.png"%movie_index)
+     movie_index+=1
+    if frame in [0,roundi((count-1)*.29),roundi((count-1)*.48),roundi((count-1)*.78),count-1]:
+     img.save_png("res://pom_eye_"+clip+"_"+str(frame)+".png")
   print("ROLE ",clip," floor_min=",min_floor," support_gap=",max_floor_gap," lift=",max_lift," native_peak=",peak," severe=",severe," joint_motion=",max_joint," seam=",seam)
   check(max_joint>.02 and severe==0,clip+" actual native articulation no severe edge stretch")
-  check(min_floor>-.012 and max_floor_gap<.013,clip+" actual sole grounded with no excessive penetration")
+  check(min_floor>-.012 and max_floor_gap<.013,clip+" actual support surface grounded with no excessive penetration")
   if clip in ["idle","walk","run"]:check(seam<.003,clip+" exact relative loop seam")
   if clip in ["walk","run"]:check(max_lift>.015,clip+" alternate physical airborne foot")
   if clip=="defeated":check(seam>.1,"defeat holds non-neutral collapse")
