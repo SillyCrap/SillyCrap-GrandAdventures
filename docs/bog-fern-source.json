@@ -1,0 +1,83 @@
+{
+  "license": "CC0-1.0",
+  "license_url": "https://polyhaven.com/license",
+  "source": "https://polyhaven.com/a/fern_02",
+  "api": "https://api.polyhaven.com/files/fern_02",
+  "authors": {
+    "Rob Tuytel": "Scanning",
+    "Rico Cilliers": "Modeling"
+  },
+  "versions": {
+    "2k": {
+      "fern_02_2k.gltf": {
+        "size": 6899,
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/fern_02/fern_02_2k.gltf",
+        "md5": "904c73900125e017f5e76ac1cdd906fe"
+      },
+      "textures/fern_02_diff_2k.jpg": {
+        "size": 993703,
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/fern_02/fern_02_diff_2k.jpg",
+        "md5": "ba8bbb9dc9ff55bdc081565cd926d776"
+      },
+      "textures/fern_02_arm_2k.jpg": {
+        "size": 850856,
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/fern_02/fern_02_arm_2k.jpg",
+        "md5": "7f7b46e813a3cb4811405191de0ecdce"
+      },
+      "fern_02.bin": {
+        "size": 176176,
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/fern_02/fern_02.bin",
+        "md5": "c061e9255f7d36ae9ce0e92ef3e100b2"
+      },
+      "textures/fern_02_nor_gl_2k.jpg": {
+        "size": 1365615,
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/fern_02/fern_02_nor_gl_2k.jpg",
+        "md5": "00936dff4661dc9fe1f2fbe6c000615a"
+      },
+      "textures/fern_02_alpha_2k.png": {
+        "size": 230089,
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/fern_02/fern_02_alpha_2k.png",
+        "md5": "ff18f7e8e869c58eac8f9c7d7c519f4a"
+      }
+    },
+    "8k": {
+      "fern_02_8k.gltf": {
+        "size": 6899,
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/fern_02/fern_02_8k.gltf",
+        "md5": "13d5163785c2ae049824ab3b635e85aa"
+      },
+      "textures/fern_02_diff_8k.jpg": {
+        "size": 8630629,
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/8k/fern_02/fern_02_diff_8k.jpg",
+        "md5": "9554d1cd4c7a415e1f1cbf0d9a688918"
+      },
+      "textures/fern_02_nor_gl_8k.jpg": {
+        "size": 16424577,
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/8k/fern_02/fern_02_nor_gl_8k.jpg",
+        "md5": "f01ee020834cd623d140257c7ad0d63b"
+      },
+      "fern_02.bin": {
+        "size": 176176,
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/fern_02/fern_02.bin",
+        "md5": "c061e9255f7d36ae9ce0e92ef3e100b2"
+      },
+      "textures/fern_02_arm_8k.jpg": {
+        "size": 7508827,
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/8k/fern_02/fern_02_arm_8k.jpg",
+        "md5": "2936ae80ba5c351eccd654a2c7998fb1"
+      },
+      "textures/fern_02_alpha_8k.png": {
+        "size": 882459,
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/8k/fern_02/fern_02_alpha_8k.png",
+        "md5": "60355cc83a2fa88ac499a14d5ecf4ad1"
+      }
+    }
+  },
+  "derivative": {
+    "path": "assets/shared/world_detail/bog_plants/fern_02/fern_02.gltf",
+    "triangle_count": 6232,
+    "original_geometry_sha256": "fe1abb762bcbbc7ad9e86925c8080437a62add257d9280e9142fdc85c226e64c",
+    "color_rgba_sha256": "379b020ae470f45252801c8ca1fb57cfde272d894c284f4c267e4992c6d97b0b",
+    "reason": "Native alpha cutoff requires actual alpha channel; source glTF references JPEG for MASK base color. Combined original RGB and separate source alpha; source ARM red mapped to AO. Original mesh unchanged."
+  }
+}
