@@ -102,6 +102,7 @@ func _build()->void:
 	_install_windows()
 	var anomaly=preload("res://scripts/rider_waite_anomalies.gd").install(self,high)
 	add_child(load("res://scripts/rider_waite_boundary.gd").new().build(high,anomaly))
+	preload("res://scripts/tarot_mansion_pickup.gd").install(self)
 
 func _path()->void:
 	_road_mesh(PLAN.ROAD,10,"RiderWaiteFrostbiteApproach",15)
