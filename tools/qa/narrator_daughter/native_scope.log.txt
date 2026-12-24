@@ -1,0 +1,53 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS starts absent
+PASS town entry dwell
+PASS stable destination requests actual safe place
+PASS starts invisible arrival
+PASS shadow-in continuous transition
+PASS visible after fade
+PASS cannot duplicate or relocate visible actor
+PASS boundary margin / short jump holds current town
+PASS no premature salute
+PASS real exit starts departure
+PASS salute before shadow
+PASS full salute visible
+PASS salute completion starts shadow
+PASS shadow-out continuous
+PASS fully vanish before next place
+PASS stays absent on transit trail
+PASS next town requires stable arrival
+PASS second town appears
+PASS single actor lifecycle count
+PASS actual Jade wall beyond map pin
+PASS actual extended Lantern Canal Street
+PASS unregistered Three Lantern City cannot appear
+PASS actual upper city plaza away from arrival pin
+PASS actual middle market street
+PASS city vertical layer guard
+PASS actual fortress extended terraces
+PASS camp not created until built
+PASS authored large camp pad
+PASS real lower crossing plane
+PASS single production controller install
+PASS no native motion rig: no substitute or T-pose actor
+PASS story cannot claim nonexistent model
+PASS actual floor + full body clearance
+PASS reject overhead head obstruction
+PASS reject cliff edge without lateral foot contact
+PASS reject steep cliff
+PASS reject actual gap
+PASS continuous clear short route
+PASS reject real wall on route
+PASS reject missing floor on path
+PASS no lake bed spawn; real honey surface guard
+PASS arrival does not overlap P1
+DAUGHTER NATIVE SCOPE 42 PASS, 0 FAIL; exact state and floor checks, actual model unavailable, no live placement
+\n-- static Compatibility shadow rendering --
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:372)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+SHADOW SOURCE PIXELS [32552, 33610, 29438, 26627, 26174, 26236, 26256] (3px stride)
+SHADOW STATIC SOURCE PASS native Compatibility, no animation claim

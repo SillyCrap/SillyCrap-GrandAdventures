@@ -1,0 +1,3 @@
+extends RefCounted
+const Y:=185.0
+const CAMPUS:=Rect2(-100.,-783.,36.,30.)

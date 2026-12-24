@@ -1,0 +1,91 @@
+extends SceneTree
+const TRAVEL=preload("res://scripts/narrator_daughter_travel.gd")
+const TOWNS=preload("res://scripts/narrator_daughter_towns.gd")
+const SPOTS=preload("res://scripts/narrator_daughter_spots.gd")
+const DAUGHTER=preload("res://scripts/narrator_daughter.gd")
+var checks:=0
+var failures:=0
+func check(ok:bool,label:String)->void:
+	if ok:checks+=1;print("PASS ",label)
+	else:failures+=1;printerr("FAIL ",label)
+func wait_state(t,seconds:float,seen:String,inside:bool)->Array:
+	var events:Array=[]
+	for i in ceili(seconds/.1):
+		var e:String=t.tick(.1,seen,inside)
+		if e!="":events.append(e)
+	return events
+func static_box(parent:Node,pos:Vector3,size:Vector3,rot:=0.)->StaticBody3D:
+	var b:=StaticBody3D.new();b.position=pos;b.rotation.z=rot
+	var c:=CollisionShape3D.new();var shape:=BoxShape3D.new();shape.size=size;c.shape=shape;b.add_child(c);parent.add_child(b)
+	return b
+class MainProbe extends Node3D:
+	var guest:=false
+	var in_cutscene:=false
+	var players:Array=[]
+	var exploration_map
+	func is_playing()->bool:return true
+	func player(_i:int):return null
+func _initialize()->void:call_deferred("run")
+func run()->void:
+	var t=TRAVEL.new()
+	check(t.phase==TRAVEL.Phase.WAITING and t.town=="" and t.shadow_amount()==1.,"starts absent")
+	check(not wait_state(t,1.0,"jade_valley",false).has("seek"),"town entry dwell")
+	check(wait_state(t,1.0,"jade_valley",false).has("seek"),"stable destination requests actual safe place")
+	check(t.appear("jade_valley") and t.shadow_amount()==1.,"starts invisible arrival")
+	wait_state(t,.5,"jade_valley",true)
+	check(t.shadow_amount()>.2 and t.shadow_amount()<.8,"shadow-in continuous transition")
+	check(wait_state(t,.85,"jade_valley",true).has("ready") and t.phase==TRAVEL.Phase.PRESENT,"visible after fade")
+	check(not t.appear("lantern_town"),"cannot duplicate or relocate visible actor")
+	check(not wait_state(t,2.0,"",true).has("depart"),"boundary margin / short jump holds current town")
+	check(not wait_state(t,.85,"",false).has("depart"),"no premature salute")
+	check(wait_state(t,.7,"",false).has("depart"),"real exit starts departure")
+	check(t.depart(1.3) and t.phase==TRAVEL.Phase.SALUTE,"salute before shadow")
+	check(t.shadow_amount()==0. and not wait_state(t,.7,"",false).has("shadow_out"),"full salute visible")
+	check(wait_state(t,.7,"",false).has("shadow_out"),"salute completion starts shadow")
+	wait_state(t,.5,"",false)
+	check(t.shadow_amount()>.2 and t.shadow_amount()<.8,"shadow-out continuous")
+	check(wait_state(t,.7,"",false).has("hide") and t.phase==TRAVEL.Phase.WAITING,"fully vanish before next place")
+	check(not wait_state(t,3.0,"",false).has("seek") and t.town=="","stays absent on transit trail")
+	check(wait_state(t,1.8,"lantern_town",false).has("seek"),"next town requires stable arrival")
+	check(t.appear("lantern_town") and wait_state(t,1.3,"lantern_town",true).has("ready"),"second town appears")
+	check(t.arrivals==2 and t.departures==1,"single actor lifecycle count")
+	var map=load("res://scripts/map_scope.gd").new()
+	check(TOWNS.town_at(map,Vector3(-120,-31.55,-124))=="jade_valley","actual Jade wall beyond map pin")
+	check(TOWNS.town_at(map,Vector3(10,0,46))=="lantern_town","actual extended Lantern Canal Street")
+	check(TOWNS.town_at(map,Vector3(110,66,-411))=="","unregistered Three Lantern City cannot appear")
+	map._built["three_lantern_city"]={};map.active.append({"id":"three_lantern_city","at":Vector3(85,49,-335),"r":11.,"h":6.})
+	check(TOWNS.town_at(map,Vector3(110,66,-411))=="three_lantern_city","actual upper city plaza away from arrival pin")
+	check(TOWNS.town_at(map,Vector3(25,56,-349))=="three_lantern_city","actual middle market street")
+	check(TOWNS.town_at(map,Vector3(25,10,-349))=="","city vertical layer guard")
+	check(TOWNS.town_at(map,Vector3(-45,82,-494))=="wind_bell","actual fortress extended terraces")
+	check(TOWNS.town_at(map,Vector3(70,84,-480))=="","camp not created until built")
+	map._built["chick_camp"]={}
+	check(TOWNS.town_at(map,Vector3(70,84,-480))=="chick_camp","authored large camp pad")
+	map._built["chasm_settlements"]={};map._lower_bridge=Vector3(0,7,-150)
+	check(TOWNS.town_at(map,Vector3(1,7,-155))=="chasm_settlements","real lower crossing plane")
+	var w:=MainProbe.new();w.name="MainProbe";w.exploration_map=map;root.add_child(w);current_scene=w
+	var daughter=DAUGHTER.install(w)
+	check(daughter==DAUGHTER.install(w) and w.get_child_count()==1,"single production controller install")
+	check(not daughter.available and daughter.body==null,"no native motion rig: no substitute or T-pose actor")
+	check(not daughter.story_claim("opening",Vector3.ZERO),"story cannot claim nonexistent model")
+	var land:=static_box(w,Vector3(0,-.5,0),Vector3(15,1,10))
+	var ledge:=static_box(w,Vector3(10,-.5,0),Vector3(2,1,2))
+	var ceiling:=static_box(w,Vector3(-3,1.4,0),Vector3(2,.2,2))
+	var wall:=static_box(w,Vector3(0,1,2),Vector3(.25,2.,5.))
+	var slope:=static_box(w,Vector3(14,0,3),Vector3(3,.3,3),deg_to_rad(48.))
+	for i in 5:await physics_frame
+	var s=SPOTS.new();var space:=w.get_world_3d().direct_space_state;var rid:Array[RID]=[]
+	var clear:Vector3=s.floor_at(space,Vector3(3,0,-2),rid)
+	check(clear.is_finite() and absf(clear.y-.035)<.01,"actual floor + full body clearance")
+	check(not s.floor_at(space,Vector3(-3,0,0),rid).is_finite(),"reject overhead head obstruction")
+	check(not s.floor_at(space,Vector3(7.3,0,0),rid).is_finite(),"reject cliff edge without lateral foot contact")
+	check(not s.floor_at(space,Vector3(14,0,3),rid).is_finite(),"reject steep cliff")
+	check(not s.floor_at(space,Vector3(8.5,0,0),rid).is_finite(),"reject actual gap")
+	check(s.walkable(space,Vector3(3,.035,-2),Vector3(5,.035,-2),rid,func(_v):return true),"continuous clear short route")
+	check(not s.walkable(space,Vector3(-2,.035,2),Vector3(2,.035,2),rid,func(_v):return true),"reject real wall on route")
+	check(not s.walkable(space,Vector3(3,.035,0),Vector3(10,.035,0),rid,func(_v):return true),"reject missing floor on path")
+	check(not s.dry("honey_bog",Vector3(-181,-32.7,-96)) and s.dry("honey_bog",Vector3(-181,-31.3,-96)),"no lake bed spawn; real honey surface guard")
+	var p:=Node3D.new();w.add_child(p);p.position=Vector3(3,0,-2)
+	check(not s.separated(Vector3(3,0,-1),p,[p]) and s.separated(Vector3(-3,0,-2),p,[p]),"arrival does not overlap P1")
+	print("DAUGHTER NATIVE SCOPE ",checks," PASS, ",failures," FAIL; exact state and floor checks, actual model unavailable, no live placement")
+	quit(0 if failures==0 else 2)

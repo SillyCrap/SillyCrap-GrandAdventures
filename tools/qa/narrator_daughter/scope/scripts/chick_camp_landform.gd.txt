@@ -1,0 +1,3 @@
+extends RefCounted
+const ORIGIN := Vector3(64.,84.,-492.)
+const PAD := Rect2(32.,-520.,64.,56.)

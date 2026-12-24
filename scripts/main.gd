@@ -298,6 +298,8 @@ func _ready() -> void:
 	sillypad_seats = SILLYPAD_SEATS.new()
 	add_child(sillypad_seats)
 	exploration_map.register_landmarks(level)
+	# One P1-local narrator daughter; exact motion asset gate.
+	load("res://scripts/narrator_daughter.gd").install(self)
 	# Local-only deterministic snow encounters; all world terrain, seats' controls,
 	# checkpoint registry, dressing and atlas anchors have been assembled.
 	add_child(preload("res://scripts/snow_enemy_encounters.gd").new().setup(self))

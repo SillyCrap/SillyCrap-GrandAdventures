@@ -1,0 +1,38 @@
+extends SceneTree
+## Authentic static source shader compatibility check only. No runtime actor, no salute claim.
+const SHADOW=preload("res://shaders/narrator_daughter_shadow.gdshader")
+func _initialize()->void:call_deferred("run")
+func run()->void:
+	var w:=Node3D.new();root.add_child(w);current_scene=w
+	var env:=WorldEnvironment.new();env.environment=Environment.new()
+	env.environment.background_mode=Environment.BG_COLOR;env.environment.background_color=Color(.17,.24,.32);env.environment.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR;env.environment.ambient_light_color=Color.WHITE;env.environment.ambient_light_energy=.6;w.add_child(env)
+	var key:=DirectionalLight3D.new();key.rotation_degrees=Vector3(-35,-40,0);key.light_energy=1.;w.add_child(key)
+	var model:Node3D=load("res://assets/models/characters/narrator_daughter/narrator_daughter.gltf").instantiate();w.add_child(model)
+	var cam:=Camera3D.new();cam.projection=Camera3D.PROJECTION_ORTHOGONAL;cam.size=2.45;cam.position=Vector3(0,1.06,4.5);w.add_child(cam);cam.look_at(Vector3(0,.97,0));cam.current=true
+	var fx:ShaderMaterial
+	for mesh in model.find_children("*","MeshInstance3D",true,false):
+		for i in mesh.mesh.get_surface_count():
+			var orig=mesh.get_active_material(i)
+			fx=ShaderMaterial.new();fx.shader=SHADOW
+			if orig is StandardMaterial3D:
+				fx.set_shader_parameter("source_albedo",orig.albedo_texture)
+				fx.set_shader_parameter("base_tint",orig.albedo_color)
+				fx.set_shader_parameter("source_roughness",orig.roughness)
+			mesh.set_surface_override_material(i,fx)
+	var counts:Array[int]=[]
+	for amount in [0.,.25,.65,1.]:
+		fx.set_shader_parameter("shadow_amount",amount)
+		for i in 3:await process_frame
+		await RenderingServer.frame_post_draw
+		var img:=root.get_texture().get_image()
+		img.save_png("res://shadow-%s.png"%str(amount))
+		var bg:=img.get_pixel(0,0);var n:=0
+		for y in range(0,img.get_height(),3):
+			for x in range(0,img.get_width(),3):
+				var c:=img.get_pixel(x,y)
+				if absf(c.r-bg.r)+absf(c.g-bg.g)+absf(c.b-bg.b)>.10:n+=1
+		counts.append(n)
+	print("SHADOW SOURCE PIXELS ",counts," (3px stride)")
+	var ok:=counts[0]>1200 and counts[1]>counts[2] and counts[2]>0 and counts[3]==0
+	print("SHADOW STATIC SOURCE ", "PASS" if ok else "FAIL"," native Compatibility, no animation claim")
+	quit(0 if ok else 2)

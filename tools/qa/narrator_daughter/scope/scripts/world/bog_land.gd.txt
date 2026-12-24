@@ -1,0 +1,4 @@
+extends RefCounted
+const BOX := Rect2(-219.5, -138, 73.5, 112)
+const FLOOR := -31.9                              # the valley's own floor
+const HONEY := -32.35                             # the top of the lake

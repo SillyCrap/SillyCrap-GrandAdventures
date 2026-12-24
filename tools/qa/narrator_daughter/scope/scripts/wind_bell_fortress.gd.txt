@@ -1,0 +1,2 @@
+extends RefCounted
+const CENTER := Vector3(-72.0, 79.0, -486.0)
