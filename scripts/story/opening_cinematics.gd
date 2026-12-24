@@ -5,6 +5,7 @@ const CAVE_LENS_ANCHOR := Vector3(-181.0,-49.52917,-180.6) # exact baked source 
 const CAVE_HALL_LOOK := Vector3(-182.5, -49.0, -208.5) # source turtle-court reveal above the belly; native baked overlook sightline certified
 const DAUGHTER_LOOK := preload("res://scripts/story/opening_daughter_look.gd")
 const QUEEN_EXPRESSION := preload("res://scripts/story/opening_queen_expression.gd")
+const CAPTION_LAYOUT := preload("res://scripts/story/opening_caption_layout.gd")
 const BEATS := {
 	"meet_queen": [
 		["pair", 1.5, "", "", ""],
@@ -63,6 +64,9 @@ var controller
 var overlay: Control
 var caption: Label
 var hint: Label
+var caption_speaker := ""
+var caption_line := ""
+var caption_layout_key: Array = []
 var old_frozen := false
 var old_cam_block := false
 var old_listener
@@ -371,7 +375,9 @@ func _next_shot() -> void:
 	var line: String = row[3]
 	if speaker == "Narrator's daughter":
 		line = _daughter_line(line)
-	caption.text = line if speaker == "" else "%s\n%s" % [speaker, line]
+	caption_speaker = speaker
+	caption_line = line
+	_layout()
 	if speaker == "Narrator's daughter":
 		if daughter.has_method("story_expression"):
 			daughter.story_expression(lease, "quip" if beat != "cave_reveal" else "smile", 0.75, minf(2.4, float(row[1])))
@@ -876,6 +882,9 @@ func _safe_eye(pivot: Vector3, offset: Vector3, focus: Vector3, fov: float, targ
 	return Vector3.INF
 
 func _build_overlay() -> void:
+	caption_speaker = ""
+	caption_line = ""
+	caption_layout_key.clear()
 	overlay = Control.new()
 	overlay.name = "OpeningSeat1Subtitles"
 	overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -904,19 +913,28 @@ func _build_overlay() -> void:
 		_layout()
 
 func _layout() -> void:
-	var w := overlay.size.x
-	var h := overlay.size.y
-	var bottom := maxf(58.0, h*0.16)
-	var top := h*0.07
-	overlay.get_node("Top").size = Vector2(w, top)
-	overlay.get_node("Bottom").position = Vector2(0, h-bottom)
-	overlay.get_node("Bottom").size = Vector2(w, bottom)
-	caption.position = Vector2(w*0.06, h-bottom)
-	caption.size = Vector2(w*0.88, bottom)
-	caption.add_theme_font_size_override("font_size", int(clampf(h*0.040, 13, 24)))
-	hint.position = Vector2(w*0.58, 2)
-	hint.size = Vector2(w*0.40, top)
-	hint.add_theme_font_size_override("font_size", int(clampf(h*0.027, 11, 17)))
+	if not is_instance_valid(overlay) or not is_instance_valid(caption) or not is_instance_valid(hint):
+		return
+	var blockers: Array[Rect2] = []
+	# P5 is a circular view layered across the center of the four-seat
+	# grid. Conservatively exclude its rectangular bounds without moving,
+	# obscuring or changing the fifth player's camera in any way.
+	var area := overlay.get_global_rect()
+	if area.size.x > 0.0 and area.size.y > 0.0 and is_instance_valid(main):
+		var local_scale := overlay.size / area.size
+		for pl in main.players:
+			if pl == seat or not ("slot" in pl) or pl.slot != 5:
+				continue
+			var other: Control = pl.view
+			if not is_instance_valid(other) or not other.is_visible_in_tree() or other.get_parent() != seat.view.get_parent():
+				continue
+			var r := other.get_global_rect()
+			blockers.append(Rect2((r.position-area.position)*local_scale,r.size*local_scale))
+	var key: Array = [overlay.size,caption_speaker,caption_line,blockers]
+	if key == caption_layout_key:
+		return
+	caption_layout_key = key
+	CAPTION_LAYOUT.apply(overlay,caption,hint,caption_speaker,caption_line,blockers)
 
 func _end(complete: bool) -> void:
 	if token == 0 or pending:
