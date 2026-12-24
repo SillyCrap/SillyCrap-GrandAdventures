@@ -6,6 +6,7 @@ const LIFE := preload("res://scripts/land/life.gd")
 var land
 var list := []                            # [kind, multimesh, the plain one, number in it, where, snow, bare for, how big it is now, how white]
 var _by_shape := {}
+var _next_shape_index := 0
 var _shapes := {}
 var _grid := {}                           # 8 m squares -> numbers in the list, for bushes and trees
 var _snow := {}                           # 4 m squares -> the loose snow in them
@@ -44,7 +45,13 @@ static func _note(grid: Dictionary, me: int, at: Vector3, side: float) -> void:
 
 
 func _put(me: int, shape: Shape3D, at: Transform3D) -> void:
-	_by_shape[PhysicsServer3D.body_get_shape_count(get_rid())] = me; PhysicsServer3D.body_add_shape(get_rid(), shape.get_rid(), at)
+	# Dress creates a new Things and only _put appends shapes. Querying the
+	# physics server for every shape forced a synchronous worker/main-thread
+	# roundtrip for thousands of trees and crags. Preserve exact insertion
+	# indices locally; the body_add_shape calls are unchanged.
+	_by_shape[_next_shape_index] = me
+	_next_shape_index += 1
+	PhysicsServer3D.body_add_shape(get_rid(), shape.get_rid(), at)
 
 
 ## What the pets look for before they call smash_at.
