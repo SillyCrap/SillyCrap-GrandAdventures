@@ -1,0 +1,1007 @@
+[
+  {
+    "name": "root",
+    "h": [
+      0,
+      0,
+      0
+    ],
+    "t": [
+      0,
+      0.2,
+      0
+    ],
+    "parent": null,
+    "kind": "root"
+  },
+  {
+    "name": "pelvis",
+    "h": [
+      0,
+      1.005,
+      0.015
+    ],
+    "t": [
+      0,
+      1.115,
+      0.012
+    ],
+    "parent": "root",
+    "kind": "core"
+  },
+  {
+    "name": "spine",
+    "h": [
+      0,
+      1.115,
+      0.012
+    ],
+    "t": [
+      0,
+      1.235,
+      0.012
+    ],
+    "parent": "pelvis",
+    "kind": "core"
+  },
+  {
+    "name": "belt_bell",
+    "h": [
+      -0.06,
+      1.0,
+      0.16
+    ],
+    "t": [
+      -0.06,
+      0.945,
+      0.17
+    ],
+    "parent": "pelvis",
+    "kind": "prop"
+  },
+  {
+    "name": "belt_rope",
+    "h": [
+      -0.175,
+      0.91,
+      0.1
+    ],
+    "t": [
+      -0.19,
+      0.69,
+      0.13
+    ],
+    "parent": "pelvis",
+    "kind": "prop"
+  },
+  {
+    "name": "thigh.L",
+    "h": [
+      0.115,
+      0.936,
+      0.029
+    ],
+    "t": [
+      0.155,
+      0.537,
+      0.055
+    ],
+    "parent": "pelvis",
+    "kind": "leg"
+  },
+  {
+    "name": "hip_pouch.L",
+    "h": [
+      0.174,
+      0.94,
+      0.045
+    ],
+    "t": [
+      0.205,
+      0.84,
+      0.05
+    ],
+    "parent": "pelvis",
+    "kind": "prop"
+  },
+  {
+    "name": "thigh.R",
+    "h": [
+      -0.115,
+      0.936,
+      0.029
+    ],
+    "t": [
+      -0.155,
+      0.537,
+      0.055
+    ],
+    "parent": "pelvis",
+    "kind": "leg"
+  },
+  {
+    "name": "hip_pouch.R",
+    "h": [
+      -0.174,
+      0.94,
+      0.045
+    ],
+    "t": [
+      -0.205,
+      0.84,
+      0.05
+    ],
+    "parent": "pelvis",
+    "kind": "prop"
+  },
+  {
+    "name": "chest",
+    "h": [
+      0,
+      1.235,
+      0.012
+    ],
+    "t": [
+      0,
+      1.365,
+      0.02
+    ],
+    "parent": "spine",
+    "kind": "core"
+  },
+  {
+    "name": "belt_rope_tip",
+    "h": [
+      -0.19,
+      0.69,
+      0.13
+    ],
+    "t": [
+      -0.18,
+      0.59,
+      0.12
+    ],
+    "parent": "thigh.R",
+    "kind": "prop"
+  },
+  {
+    "name": "shin.L",
+    "h": [
+      0.155,
+      0.537,
+      0.055
+    ],
+    "t": [
+      0.185,
+      0.139,
+      0.012
+    ],
+    "parent": "thigh.L",
+    "kind": "leg"
+  },
+  {
+    "name": "shin.R",
+    "h": [
+      -0.155,
+      0.537,
+      0.055
+    ],
+    "t": [
+      -0.185,
+      0.139,
+      0.012
+    ],
+    "parent": "thigh.R",
+    "kind": "leg"
+  },
+  {
+    "name": "upper_chest",
+    "h": [
+      0,
+      1.365,
+      0.02
+    ],
+    "t": [
+      0,
+      1.444,
+      0.02
+    ],
+    "parent": "chest",
+    "kind": "core"
+  },
+  {
+    "name": "backpack",
+    "h": [
+      0,
+      1.26,
+      -0.15
+    ],
+    "t": [
+      0,
+      1.1,
+      -0.165
+    ],
+    "parent": "chest",
+    "kind": "prop"
+  },
+  {
+    "name": "foot.L",
+    "h": [
+      0.185,
+      0.139,
+      0.012
+    ],
+    "t": [
+      0.187,
+      0.053,
+      0.137
+    ],
+    "parent": "shin.L",
+    "kind": "leg"
+  },
+  {
+    "name": "foot.R",
+    "h": [
+      -0.185,
+      0.139,
+      0.012
+    ],
+    "t": [
+      -0.187,
+      0.053,
+      0.137
+    ],
+    "parent": "shin.R",
+    "kind": "leg"
+  },
+  {
+    "name": "neck",
+    "h": [
+      0,
+      1.444,
+      0.02
+    ],
+    "t": [
+      0,
+      1.526,
+      0.034
+    ],
+    "parent": "upper_chest",
+    "kind": "head"
+  },
+  {
+    "name": "staff",
+    "h": [
+      -0.035,
+      1.175,
+      -0.18
+    ],
+    "t": [
+      -0.31,
+      1.64,
+      -0.16
+    ],
+    "parent": "backpack",
+    "kind": "prop"
+  },
+  {
+    "name": "hair_back",
+    "h": [
+      0,
+      1.62,
+      -0.1
+    ],
+    "t": [
+      0,
+      1.46,
+      -0.2
+    ],
+    "parent": "upper_chest",
+    "kind": "hair"
+  },
+  {
+    "name": "clavicle.L",
+    "h": [
+      0.045,
+      1.396,
+      0.017
+    ],
+    "t": [
+      0.19,
+      1.391,
+      0.033
+    ],
+    "parent": "upper_chest",
+    "kind": "arm"
+  },
+  {
+    "name": "toe.L",
+    "h": [
+      0.187,
+      0.053,
+      0.137
+    ],
+    "t": [
+      0.187,
+      0.05,
+      0.21
+    ],
+    "parent": "foot.L",
+    "kind": "leg"
+  },
+  {
+    "name": "hair_side.L",
+    "h": [
+      0.101,
+      1.594,
+      -0.027
+    ],
+    "t": [
+      0.17,
+      1.44,
+      -0.044
+    ],
+    "parent": "upper_chest",
+    "kind": "hair"
+  },
+  {
+    "name": "hair_front.L",
+    "h": [
+      0.09,
+      1.63,
+      0.039
+    ],
+    "t": [
+      0.105,
+      1.465,
+      0.082
+    ],
+    "parent": "upper_chest",
+    "kind": "hair"
+  },
+  {
+    "name": "clavicle.R",
+    "h": [
+      -0.045,
+      1.396,
+      0.017
+    ],
+    "t": [
+      -0.19,
+      1.391,
+      0.033
+    ],
+    "parent": "upper_chest",
+    "kind": "arm"
+  },
+  {
+    "name": "toe.R",
+    "h": [
+      -0.187,
+      0.053,
+      0.137
+    ],
+    "t": [
+      -0.187,
+      0.05,
+      0.21
+    ],
+    "parent": "foot.R",
+    "kind": "leg"
+  },
+  {
+    "name": "hair_side.R",
+    "h": [
+      -0.101,
+      1.594,
+      -0.027
+    ],
+    "t": [
+      -0.17,
+      1.44,
+      -0.044
+    ],
+    "parent": "upper_chest",
+    "kind": "hair"
+  },
+  {
+    "name": "hair_front.R",
+    "h": [
+      -0.09,
+      1.63,
+      0.039
+    ],
+    "t": [
+      -0.105,
+      1.465,
+      0.082
+    ],
+    "parent": "upper_chest",
+    "kind": "hair"
+  },
+  {
+    "name": "head",
+    "h": [
+      0,
+      1.526,
+      0.034
+    ],
+    "t": [
+      0,
+      1.72,
+      0.034
+    ],
+    "parent": "neck",
+    "kind": "head"
+  },
+  {
+    "name": "staff_bell",
+    "h": [
+      -0.355,
+      1.625,
+      -0.12
+    ],
+    "t": [
+      -0.355,
+      1.57,
+      -0.12
+    ],
+    "parent": "staff",
+    "kind": "prop"
+  },
+  {
+    "name": "staff_tassel",
+    "h": [
+      -0.295,
+      1.61,
+      -0.145
+    ],
+    "t": [
+      -0.3,
+      1.49,
+      -0.15
+    ],
+    "parent": "staff",
+    "kind": "prop"
+  },
+  {
+    "name": "hair_back_mid",
+    "h": [
+      0,
+      1.46,
+      -0.2
+    ],
+    "t": [
+      0,
+      1.31,
+      -0.23
+    ],
+    "parent": "hair_back",
+    "kind": "hair"
+  },
+  {
+    "name": "upper_arm.L",
+    "h": [
+      0.19,
+      1.391,
+      0.033
+    ],
+    "t": [
+      0.414,
+      1.387,
+      0.04
+    ],
+    "parent": "clavicle.L",
+    "kind": "arm"
+  },
+  {
+    "name": "hair_side_tip.L",
+    "h": [
+      0.17,
+      1.44,
+      -0.044
+    ],
+    "t": [
+      0.165,
+      1.285,
+      -0.052
+    ],
+    "parent": "hair_side.L",
+    "kind": "hair"
+  },
+  {
+    "name": "hair_front_tip.L",
+    "h": [
+      0.105,
+      1.465,
+      0.082
+    ],
+    "t": [
+      0.138,
+      1.365,
+      0.072
+    ],
+    "parent": "hair_front.L",
+    "kind": "hair"
+  },
+  {
+    "name": "upper_arm.R",
+    "h": [
+      -0.19,
+      1.391,
+      0.033
+    ],
+    "t": [
+      -0.414,
+      1.387,
+      0.04
+    ],
+    "parent": "clavicle.R",
+    "kind": "arm"
+  },
+  {
+    "name": "hair_side_tip.R",
+    "h": [
+      -0.17,
+      1.44,
+      -0.044
+    ],
+    "t": [
+      -0.165,
+      1.285,
+      -0.052
+    ],
+    "parent": "hair_side.R",
+    "kind": "hair"
+  },
+  {
+    "name": "hair_front_tip.R",
+    "h": [
+      -0.105,
+      1.465,
+      0.082
+    ],
+    "t": [
+      -0.138,
+      1.365,
+      0.072
+    ],
+    "parent": "hair_front.R",
+    "kind": "hair"
+  },
+  {
+    "name": "jaw",
+    "h": [
+      0,
+      1.552,
+      0.044
+    ],
+    "t": [
+      0,
+      1.494,
+      0.124
+    ],
+    "parent": "head",
+    "kind": "face"
+  },
+  {
+    "name": "hair_back_tip",
+    "h": [
+      0,
+      1.31,
+      -0.23
+    ],
+    "t": [
+      0,
+      1.21,
+      -0.19
+    ],
+    "parent": "hair_back_mid",
+    "kind": "hair"
+  },
+  {
+    "name": "hair_top",
+    "h": [
+      0,
+      1.79,
+      -0.08
+    ],
+    "t": [
+      0,
+      1.875,
+      -0.1
+    ],
+    "parent": "head",
+    "kind": "hair"
+  },
+  {
+    "name": "forearm.L",
+    "h": [
+      0.414,
+      1.387,
+      0.04
+    ],
+    "t": [
+      0.632,
+      1.389,
+      0.055
+    ],
+    "parent": "upper_arm.L",
+    "kind": "arm"
+  },
+  {
+    "name": "horn.L",
+    "h": [
+      0.117,
+      1.755,
+      -0.021
+    ],
+    "t": [
+      0.201,
+      1.74,
+      -0.015
+    ],
+    "parent": "head",
+    "kind": "head"
+  },
+  {
+    "name": "forearm.R",
+    "h": [
+      -0.414,
+      1.387,
+      0.04
+    ],
+    "t": [
+      -0.632,
+      1.389,
+      0.055
+    ],
+    "parent": "upper_arm.R",
+    "kind": "arm"
+  },
+  {
+    "name": "horn.R",
+    "h": [
+      -0.117,
+      1.755,
+      -0.021
+    ],
+    "t": [
+      -0.201,
+      1.74,
+      -0.015
+    ],
+    "parent": "head",
+    "kind": "head"
+  },
+  {
+    "name": "hand.L",
+    "h": [
+      0.632,
+      1.389,
+      0.055
+    ],
+    "t": [
+      0.707,
+      1.389,
+      0.059
+    ],
+    "parent": "forearm.L",
+    "kind": "arm"
+  },
+  {
+    "name": "hand.R",
+    "h": [
+      -0.632,
+      1.389,
+      0.055
+    ],
+    "t": [
+      -0.707,
+      1.389,
+      0.059
+    ],
+    "parent": "forearm.R",
+    "kind": "arm"
+  },
+  {
+    "name": "finger_index.L",
+    "h": [
+      0.704,
+      1.4,
+      0.086
+    ],
+    "t": [
+      0.746,
+      1.4,
+      0.086
+    ],
+    "parent": "hand.L",
+    "kind": "digit"
+  },
+  {
+    "name": "finger_middle.L",
+    "h": [
+      0.704,
+      1.389,
+      0.061
+    ],
+    "t": [
+      0.746,
+      1.389,
+      0.061
+    ],
+    "parent": "hand.L",
+    "kind": "digit"
+  },
+  {
+    "name": "finger_ring.L",
+    "h": [
+      0.704,
+      1.378,
+      0.038
+    ],
+    "t": [
+      0.746,
+      1.378,
+      0.038
+    ],
+    "parent": "hand.L",
+    "kind": "digit"
+  },
+  {
+    "name": "finger_pinky.L",
+    "h": [
+      0.704,
+      1.367,
+      0.017
+    ],
+    "t": [
+      0.731,
+      1.367,
+      0.017
+    ],
+    "parent": "hand.L",
+    "kind": "digit"
+  },
+  {
+    "name": "thumb.L",
+    "h": [
+      0.652,
+      1.388,
+      0.094
+    ],
+    "t": [
+      0.677,
+      1.36,
+      0.108
+    ],
+    "parent": "hand.L",
+    "kind": "digit"
+  },
+  {
+    "name": "finger_index.R",
+    "h": [
+      -0.704,
+      1.4,
+      0.086
+    ],
+    "t": [
+      -0.746,
+      1.4,
+      0.086
+    ],
+    "parent": "hand.R",
+    "kind": "digit"
+  },
+  {
+    "name": "finger_middle.R",
+    "h": [
+      -0.704,
+      1.389,
+      0.061
+    ],
+    "t": [
+      -0.746,
+      1.389,
+      0.061
+    ],
+    "parent": "hand.R",
+    "kind": "digit"
+  },
+  {
+    "name": "finger_ring.R",
+    "h": [
+      -0.704,
+      1.378,
+      0.038
+    ],
+    "t": [
+      -0.746,
+      1.378,
+      0.038
+    ],
+    "parent": "hand.R",
+    "kind": "digit"
+  },
+  {
+    "name": "finger_pinky.R",
+    "h": [
+      -0.704,
+      1.367,
+      0.017
+    ],
+    "t": [
+      -0.731,
+      1.367,
+      0.017
+    ],
+    "parent": "hand.R",
+    "kind": "digit"
+  },
+  {
+    "name": "thumb.R",
+    "h": [
+      -0.652,
+      1.388,
+      0.094
+    ],
+    "t": [
+      -0.677,
+      1.36,
+      0.108
+    ],
+    "parent": "hand.R",
+    "kind": "digit"
+  },
+  {
+    "name": "finger_index_tip.L",
+    "h": [
+      0.746,
+      1.4,
+      0.086
+    ],
+    "t": [
+      0.786,
+      1.398,
+      0.086
+    ],
+    "parent": "finger_index.L",
+    "kind": "digit"
+  },
+  {
+    "name": "finger_middle_tip.L",
+    "h": [
+      0.746,
+      1.389,
+      0.061
+    ],
+    "t": [
+      0.796,
+      1.387,
+      0.061
+    ],
+    "parent": "finger_middle.L",
+    "kind": "digit"
+  },
+  {
+    "name": "finger_ring_tip.L",
+    "h": [
+      0.746,
+      1.378,
+      0.038
+    ],
+    "t": [
+      0.788,
+      1.376,
+      0.038
+    ],
+    "parent": "finger_ring.L",
+    "kind": "digit"
+  },
+  {
+    "name": "finger_pinky_tip.L",
+    "h": [
+      0.731,
+      1.367,
+      0.017
+    ],
+    "t": [
+      0.755,
+      1.365,
+      0.017
+    ],
+    "parent": "finger_pinky.L",
+    "kind": "digit"
+  },
+  {
+    "name": "thumb_tip.L",
+    "h": [
+      0.677,
+      1.36,
+      0.108
+    ],
+    "t": [
+      0.699,
+      1.343,
+      0.118
+    ],
+    "parent": "thumb.L",
+    "kind": "digit"
+  },
+  {
+    "name": "finger_index_tip.R",
+    "h": [
+      -0.746,
+      1.4,
+      0.086
+    ],
+    "t": [
+      -0.786,
+      1.398,
+      0.086
+    ],
+    "parent": "finger_index.R",
+    "kind": "digit"
+  },
+  {
+    "name": "finger_middle_tip.R",
+    "h": [
+      -0.746,
+      1.389,
+      0.061
+    ],
+    "t": [
+      -0.796,
+      1.387,
+      0.061
+    ],
+    "parent": "finger_middle.R",
+    "kind": "digit"
+  },
+  {
+    "name": "finger_ring_tip.R",
+    "h": [
+      -0.746,
+      1.378,
+      0.038
+    ],
+    "t": [
+      -0.788,
+      1.376,
+      0.038
+    ],
+    "parent": "finger_ring.R",
+    "kind": "digit"
+  },
+  {
+    "name": "finger_pinky_tip.R",
+    "h": [
+      -0.731,
+      1.367,
+      0.017
+    ],
+    "t": [
+      -0.755,
+      1.365,
+      0.017
+    ],
+    "parent": "finger_pinky.R",
+    "kind": "digit"
+  },
+  {
+    "name": "thumb_tip.R",
+    "h": [
+      -0.677,
+      1.36,
+      0.108
+    ],
+    "t": [
+      -0.699,
+      1.343,
+      0.118
+    ],
+    "parent": "thumb.R",
+    "kind": "digit"
+  }
+]

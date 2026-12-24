@@ -1,0 +1,28 @@
+# Narrator's daughter — authentic T-pose rig and chapter motion (body)
+**Source provenance:** owner-uploaded Crystal Ram Explorer, see NARRATOR_DAUGHTER_SOURCE source intake. This source derivative preserves the exact original native positions, normals, UV, index and 2048² albedo data by referencing the existing static model's original two external buffers and texture. Original static model/source master are unchanged, not renamed or replaced. +Z forward, ~1.904m authored neutral T-pose, native source 219,970 triangles / 105,969 unique welded positions. One connected main sculpt: staff, pack, hair and skin are connected, not falsely declared detached.
+ 
+## Genuine source anatomy
+- 67 controls, 66 real weighted regions plus whole-skeleton movement root. Anatomically located pelvis, three spine levels, neck/head, closed-source jaw, paired clavicle/shoulder/elbow/wrist/hand, four real fingertip lanes with two controls each and independent thumb controls, thigh/knee/ankle/foot/toe, horn, multi-segment front/side/back hair, pack, staff, source bell/tassel, belt rope and pouch controls. The visible packed fingertips share soft base weights; source topology does **not** support an exaggerated independent finger splay or a full open mouth. Jaw motion is restrained; no invented teeth/cavity.
+- The extracted source mesh is genuinely T-posed, with local axes fitted to each measured source joint direction and exact inverse binds. Existing source rest position is not reconstructed by rotating a posed substitute. Both hands have real distal separations at measured source cross-sections. The source staff remains attached to its real backpack/torso surface in the hidden intersecting region; actual exposed upper/lower shaft is rigid, and actual bells/tassels have separate secondary controls. Source hair upper roots and lower fused locks are independently fitted to head/upper chest rather than tearing them apart.
+- Body/leg motion uses actual two-bone IK with fitted pole directions and pelvis load transfer, not scaling or root bounce. The gait lowers pelvis during double support and rises during passing. Independent arm counter-swing and open-handed recognizable right brow salute; left arm remains comparatively relaxed; shadow reaction is a separate authored nonloop acting clip. Actual source hair and small attached props have delayed low-amplitude motion. Outer original skin and texture are preserved.
+
+## Native clip contract
+Resource: `res://assets/models/characters/narrator_daughter/narrator_daughter_motion.gltf` (same folder as static master and original external buffers). Actual source role clip names:
+- `idle` 3.20s, authored loop.
+- `walk` 1.10s, authored loop; effective planted stride **1.224137931m per full cycle**, nominal actor speed **1.112852665m/s** (speed multiplier = actual ground speed / 1.112852665).
+- `salute` 2.10s, nonloop, actual source right wrist raises from ~0.984m to 1.667m at brow, anticipation/hold/release.
+- `shadow_react` 1.35s, nonloop. Source actor response only; story triggers/FX/vanishing are not implemented by this asset candidate.
+
+## Measurements and native tests
+- Exact original source blob identities, native identical source vertex/triangle count and AABB/UV, valid 8-weight normalization (worst normalization error <0.00011), actual 67 controls / 66 weighted, and four real source role tracks. Fresh Godot 4.8 native **21/21**.
+- Complete source skin all 236 keyed poses and 232 halfway quaternion interpolation samples: zero >1cm physically severe (>1.6× edge) expansion. Some microscopic source edges reach 2.088× in walk, 2.042× in salute, 2.019× in shadow reaction and 1.727× in idle. This is not arbitrary extreme-range certification; remaining fused-source small-edge strain is documented rather than hidden. Ground interpolation lowest −4.003mm in walk; ordinary source pose ground levels exact by original boot support.
+- Actual planted source sole samples at controller speed: left longitudinal drift .0007724m, right .00000642m; maximum lateral drift .0001858m and maximum actual ground gap .0011443m. No root teleport or sliding feet. The original visible upper/lower staff endpoint span stays rigid to floating-point tolerance (<6e−14m across tested samples).
+- Initial source candidate suffered staff-to-arm leakage, hair/backpack seam strain and fused rope/hip contamination; local anatomical correction and weighted source graph/edge optimization resolved physical-sized source deformation without cutting visible mesh or replacing the source. Review native front/side/back and actual continuous playback. No new live actor placement, story progression, release, or device performance guarantee.
+
+## Reproducibility
+Tools under `tools/art/narrator_daughter_motion/` preserve the measured source coordinate and weighting pipeline. Work in an independent scratch directory (create `new-cast-source/narrator-daughter/native/` containing links/copies to the original static GLTF, 2 geometry buffers and original PNG; copy the tool scripts into `narrator_daughter_rig/`). Run:
+1. `inspect_source.py`, `build_weights.py`, `build_motion_preplant.py` (earlier pose input for localized optimizer).
+2. `repair_skin.py`, `polish_skin_edges.py`, `fit_staff_rigid.py`; use its final `fitted_weights_staff.npz` as `fitted_weights.npz`.
+3. `build_motion.py`, `export_native.py`, and `audit_plant.py`, `audit_variant.py fitted_weights.npz --full`.
+4. Native Godot `--headless --path . --script res://tests/narrator_daughter_motion_qa.gd`.
+This body variant is independent of separately reviewed eyelid/source facial overlay polish. Do not label T-pose as an idle or infer unapproved story behavior from asset clips.
