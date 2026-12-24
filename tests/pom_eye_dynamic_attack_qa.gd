@@ -22,11 +22,28 @@ var secondary_audit:bool=false
 var secondary_audit_times:Array[float]=[.067,.15,.25,.40,.52,.70,.85]
 var secondary_audit_rows:Array[Dictionary]=[]
 var source_inds:PackedInt32Array
+var source_shapes:Array=[]
+var active_source_shapes:Array=[]
+var active_source_weights:Array[float]=[]
+var source_relative:=false
+func refresh_source_morphs()->void:
+ active_source_shapes.clear();active_source_weights.clear()
+ source_relative=foot_mesh.mesh.blend_shape_mode==Mesh.BLEND_SHAPE_MODE_RELATIVE
+ for j in source_shapes.size():
+  var w:=foot_mesh.get_blend_shape_value(j)
+  if absf(w)<.000001:continue
+  active_source_shapes.append(source_shapes[j][Mesh.ARRAY_VERTEX]);active_source_weights.append(w)
+func corrected_source_vertex(i:int)->Vector3:
+ var p:=foot_v[i]
+ for j in active_source_shapes.size():
+  var q:PackedVector3Array=active_source_shapes[j]
+  p+=(q[i] if source_relative else q[i]-foot_v[i])*active_source_weights[j]
+ return p
 func audit_secondary_pose()->void:
  if not secondary_audit or secondary_audit_times.is_empty() or not is_instance_valid(movie_actor) or movie_actor.eye_attack_at<0.:return
  var t:float=movie_actor.clock-movie_actor.eye_attack_at
  if t<secondary_audit_times[0]:return
- secondary_audit_times.pop_front()
+ secondary_audit_times.pop_front();refresh_source_morphs()
  var mats:Array[Transform3D]=[]
  for i in foot_mesh.skin.get_bind_count():
   var b:=foot_mesh.skin.get_bind_bone(i)
@@ -34,9 +51,9 @@ func audit_secondary_pose()->void:
   mats.append(foot_sk.get_bone_global_pose(b)*foot_mesh.skin.get_bind_pose(i))
  var posed:=PackedVector3Array();posed.resize(foot_v.size())
  for i in foot_v.size():
-  var p:=Vector3.ZERO
+  var p:=Vector3.ZERO;var source_p:=corrected_source_vertex(i)
   for k in foot_stride:
-   if foot_w[i*foot_stride+k]>1e-8:p+=(mats[foot_j[i*foot_stride+k]]*foot_v[i])*foot_w[i*foot_stride+k]
+   if foot_w[i*foot_stride+k]>1e-8:p+=(mats[foot_j[i*foot_stride+k]]*source_p)*foot_w[i*foot_stride+k]
   posed[i]=p
  var peak:=0.;var severe:=0
  for i in range(0,source_inds.size(),3):
@@ -49,7 +66,7 @@ func map_feet(e:Node3D)->void:
  foot_mesh=e.mesh_root.find_children("*","MeshInstance3D",true,false)[0]
  foot_sk=e.mesh_root.find_children("*","Skeleton3D",true,false)[0]
  var a:=foot_mesh.mesh.surface_get_arrays(0)
- source_inds=a[Mesh.ARRAY_INDEX];foot_v=a[Mesh.ARRAY_VERTEX];foot_j=a[Mesh.ARRAY_BONES];foot_w=a[Mesh.ARRAY_WEIGHTS];foot_stride=foot_w.size()/foot_v.size()
+ source_shapes=foot_mesh.mesh.surface_get_blend_shape_arrays(0);source_inds=a[Mesh.ARRAY_INDEX];foot_v=a[Mesh.ARRAY_VERTEX];foot_j=a[Mesh.ARRAY_BONES];foot_w=a[Mesh.ARRAY_WEIGHTS];foot_stride=foot_w.size()/foot_v.size()
  for side in ["L","R"]:
   var foot:=foot_sk.find_bone("foot."+side);var toe:=foot_sk.find_bone("toe."+side);var binds:=PackedInt32Array()
   for i in foot_mesh.skin.get_bind_count():
@@ -64,7 +81,7 @@ func map_feet(e:Node3D)->void:
    if binds.has(foot_j[i*foot_stride+highest]) and foot_v[i].y<.065:pts.append(i)
   sole_indices.append(pts)
 func feet(e:Node3D)->Dictionary:
- foot_sk.force_update_all_bone_transforms()
+ foot_sk.force_update_all_bone_transforms();refresh_source_morphs()
  var mats:Array[Transform3D]=[]
  for i in foot_mesh.skin.get_bind_count():
   var b:=foot_mesh.skin.get_bind_bone(i)
@@ -74,8 +91,8 @@ func feet(e:Node3D)->Dictionary:
  for f in 2:
   var low:=100.;var average:=Vector3.ZERO
   for i in sole_indices[f]:
-   var p:=Vector3.ZERO
-   for k in foot_stride:p+=(mats[foot_j[i*foot_stride+k]]*foot_v[i])*foot_w[i*foot_stride+k]
+   var p:=Vector3.ZERO;var source_p:=corrected_source_vertex(i)
+   for k in foot_stride:p+=(mats[foot_j[i*foot_stride+k]]*source_p)*foot_w[i*foot_stride+k]
    var world:=foot_mesh.to_global(p);low=minf(low,world.y);average+=world
   lows.append(low)
   average/=float(sole_indices[f].size());toes.append(average)
@@ -84,7 +101,13 @@ func feet(e:Node3D)->Dictionary:
  var angles:Array[float]=[]
  for side in ["L","R"]:
   var idx:=foot_sk.find_bone("toe."+side);angles.append(foot_sk.get_bone_pose_rotation(idx).angle_to(Quaternion.IDENTITY) if idx>=0 else 0.)
- return {"lows":lows,"spans":spans,"toes":toes,"toe_angles":angles}
+ var bending:Array[float]=[];var pelvis_y:=foot_sk.to_global(foot_sk.get_bone_global_pose(foot_sk.find_bone("body")).origin).y-e.global_position.y
+ for side in ["L","R"]:
+  var h:=foot_sk.find_bone("hip."+side);var k:=foot_sk.find_bone("hock."+side);var a:=foot_sk.find_bone("foot."+side)
+  if k>=0:
+   var H:=foot_sk.get_bone_global_pose(h).origin;var K:=foot_sk.get_bone_global_pose(k).origin;var A:=foot_sk.get_bone_global_pose(a).origin
+   bending.append(rad_to_deg((H-K).angle_to(A-K)))
+ return {"lows":lows,"spans":spans,"toes":toes,"toe_angles":angles,"knees":bending,"pelvis":pelvis_y}
 
 class Controller:
  extends Node3D
@@ -186,24 +209,30 @@ func run()->void:
  check(attack_seen and e.eye_leap_fired,"genuine attack triggered the native real capsule hop")
  check(rise>.17 and rise<.40,"real collision body visible ballistic hop")
  check(travel>.30 and travel<1.3,"bounded directional lunge, no teleport")
- check(min_scale<.94 and max_scale>1.045,"restrained body anticipation and spring, actual legs drive push")
+ check(absf(min_scale-1.)<.005 and absf(max_scale-1.)<.005,"no root scaling during actual multi-link leg powered spring")
  check(actual_strike and c.strikes==1 and absf(c.markers[0]-.48)<.035,"exact one damage marker at .48 seconds")
  check(not c.strike_distances.is_empty() and c.strike_distances[0]>=.98 and c.strike_distances[0]<=1.30,"braked physical pounce leaves body clearance and original claw reach")
  check(follow,"second claw and follow-through finish after damage marker")
  check(landed,"actual body lands after physical hop")
  print("LEG_SAMPLES ",JSON.stringify(samples))
- var prep:=0;var air:=0;var after:=0;var min_span:=1.;var max_span:=0.;var ground_near:=0;var max_sole_floor_gap:=0.;var toe_peak:=0.;var spring_peak:=0.;var tip_peak:=0.;var tail_first_peak_t:=0.;var tail_tip_peak_t:=0.;var ear_peak:=0.;var whip_peak:=0.
+ var prep:=0;var air:=0;var after:=0;var min_span:=1.;var max_span:=0.;var ground_near:=0;var max_sole_floor_gap:=0.;var toe_peak:=0.;var spring_peak:=0.;var tip_peak:=0.;var tail_first_peak_t:=0.;var tail_tip_peak_t:=0.;var ear_peak:=0.;var whip_peak:=0.;var retained_lag_frames:=0;var late_tip:=1.;var knee_min:=180.;var knee_max:=0.;var load_pelvis:=1.;var push_pelvis:=0.
  for row in samples:
   var t:float=row.t;
+  if row.knees.size()==2:
+   knee_min=minf(knee_min,row.knees.min());knee_max=maxf(knee_max,row.knees.max())
+   if t<.145:load_pelvis=minf(load_pelvis,row.pelvis)
+   if t>=.145 and t<.28:push_pelvis=maxf(push_pelvis,row.pelvis)
   if row.secondary.size()==8:
    if row.secondary[0].length()>spring_peak:spring_peak=row.secondary[0].length();tail_first_peak_t=t
    if row.secondary[3].length()>tip_peak:tip_peak=row.secondary[3].length();tail_tip_peak_t=t
+   if t>.24 and t<.70 and row.secondary[3].length()>row.secondary[0].length()+.065:retained_lag_frames+=1
+   if t>.70:late_tip=minf(late_tip,row.secondary[3].length())
    ear_peak=maxf(ear_peak,maxf(row.secondary[4].length(),row.secondary[5].length()));whip_peak=maxf(whip_peak,maxf(row.secondary[6].length(),row.secondary[7].length()))
   toe_peak=maxf(toe_peak,row.toe_angles.max());var low:float=row.lows.min();var span:float=(row.spans[0]+row.spans[1])*.5
-  if t<.095:
+  if t<.145:
    prep+=1;min_span=minf(min_span,span)
    if absf(low)<.045:ground_near+=1
-  if t>=.095 and t<.245:max_span=maxf(max_span,span)
+  if t>=.145 and t<.28:max_span=maxf(max_span,span)
   if not row.floor and row.root_y>.12 and low>.09:air+=1
   if t>.45 and t<.76 and row.floor:
    after+=1;max_sole_floor_gap=maxf(max_sole_floor_gap,absf(low))
@@ -212,7 +241,9 @@ func run()->void:
   for row in secondary_audit_rows:severe_total+=int(row.severe)
   check(secondary_audit_rows.size()>=6 and severe_total==0,"actual native weighted source pose edges under real secondary physics")
   secondary_audit=false
- check(spring_peak>.07 and tip_peak>.06 and tail_tip_peak_t>tail_first_peak_t and ear_peak>.025 and whip_peak>.015,"actual weighted tail/ear/whisker inertia and delayed tip follow-through "+str([spring_peak,tip_peak,tail_first_peak_t,tail_tip_peak_t,ear_peak,whip_peak]))
+ check(spring_peak>.07 and tip_peak>.06 and retained_lag_frames>=6 and late_tip<tip_peak*.60 and ear_peak>.025 and whip_peak>.015,"actual weighted tail/ear/whisker inertia and delayed tip follow-through "+str([spring_peak,tip_peak,retained_lag_frames,late_tip,ear_peak,whip_peak]))
+ check(knee_max-knee_min>28.,"actual two-link hock fold/extension range "+str([knee_min,knee_max]))
+ check(push_pelvis-load_pelvis>.055,"actual weighted center of mass load and push-off "+str([load_pelvis,push_pelvis]))
  check(toe_peak>.24,"actual independent toe hinge rotation during physical spring "+str(toe_peak))
  check(prep>=3 and ground_near>=2,"actual weighted soles planted during anticipation")
  check(max_span-min_span>.025,"actual hip-to-sole vertical extension at push-off "+str([min_span,max_span]))
