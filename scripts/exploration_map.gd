@@ -149,6 +149,32 @@ func set_anchor(id: String, at: Vector3) -> void:
 		_real_anchors[id] = at
 
 
+## A physical major-settlement arrival query independent of discoveries/markers.
+## Atlas "town" also labels small businesses and the manor/arena; they do not
+## qualify as separate towns for an enemy cooldown. The bog is a settlement.
+const SNOW_TRAVEL_TOWNS := ["lantern_town", "jade_valley", "honey_bog", "lantern_pass",
+	"wind_bell", "monastery", "three_lantern_city", "chasm_settlements", "grand_bee_latis"]
+
+func snow_travel_town(at: Vector3, only := "", margin := 0.0) -> String:
+	if not at.is_finite(): return ""
+	var best := INF
+	var result := ""
+	for entry: Dictionary in _sites():
+		var id: String = entry.id
+		if not id in SNOW_TRAVEL_TOWNS or (not only.is_empty() and id != only):
+			continue
+		var center: Vector3 = _real_anchors.get(id,entry.at)
+		var dxz := Vector2(at.x-center.x,at.z-center.z).length()
+		var dy := absf(at.y-center.y)
+		var radius: float = entry.r
+		var height: float = entry.h
+		if dxz > radius+margin or dy > height+margin: continue
+		var score := dxz/radius+dy/height*0.35
+		if score < best:
+			best=score; result=id
+	return result
+
+
 func observe(slot: int, at: Vector3, footing: bool) -> bool:
 	if not at.is_finite() or slot < 1:
 		return false

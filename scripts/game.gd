@@ -19,6 +19,7 @@ const TAROT_DECK := preload("res://assets/ui/tarot/deck.gd")
 var _tarot_by_seat: Dictionary = {}
 ## Quest/boss callers must be host-authoritative; this module is not a UI action.
 var tarot_progression := preload("res://scripts/tarot_chain.gd").new()
+var snow_encounters := preload("res://scripts/snow_encounter_state.gd").new()
 var _gold_by_seat: Dictionary = {}
 var _honey_by_seat: Dictionary = {}
 var honey: int:
@@ -52,10 +53,22 @@ func reset() -> void:
 	gold = 0
 	_tarot_by_seat.clear()
 	tarot_progression.reset()
+	snow_encounters.reset()
 	checkpoint = CHECKPOINT_DEFAULT
 	_seat_checkpoints.clear()
 	_checkpoint_site_pads.clear()
 	won = false
+
+
+## Encounter director contract. Partial retreat never calls cleared.
+func snow_zone_ready(zone_id: String) -> bool:
+	return snow_encounters.ready(zone_id)
+
+func snow_zone_cleared(zone_id: String) -> void:
+	snow_encounters.cleared(zone_id)
+
+func snow_observe_travel(main, dt: float) -> void:
+	snow_encounters.observe(main,self,dt)
 
 
 func _wallet_total(wallet: Dictionary) -> int:
