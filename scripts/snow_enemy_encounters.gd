@@ -2,13 +2,44 @@ extends Node3D
 ## Entry-triggered local encounters. Shared pack per zone; health per seat.
 ## A full clear alone writes campaign state; the travel ledger handles rearm.
 const ENEMY := preload("res://scripts/snow_enemy.gd")
-# Narrow approach corridors on HighMountain.TRAIL, outside SnowCity bounds,
-# Lantern Pass, ridge shops, and the mid-harbor spur. Actual terrain and
-# checkpoint/structure clearance are still required before any spawn.
-const ZONES := {
-	"snow_east_approach": {"bounds": Rect2(83.0,-286.0,35.0,23.0), "center": Vector2(100.,-276.), "axis": Vector2(60.,-28.)},
-	"snow_west_approach": {"bounds": Rect2(-152.,-485.,13.,20.), "center": Vector2(-148.,-477.), "axis": Vector2(-18.,-56.)}
+# Stable campaign region IDs; multiple optional authored snow-road windows
+# are independently checked against current terrain, supports, structures and
+# checkpoints. Only ONE stretch per region is selected for a clear cycle.
+# Keep the public towns, city bounds, harbor spur, Spires bridges, farm decks,
+# mansion and lake climbs out of this list.
+const STRETCHES := {
+	"snow_east_approach": [
+		{"key":"summit_south_slope","bounds":Rect2(50.,-262.6071,18.,13.),"center":Vector2(59.,-256.1071),"axis":Vector2(56.,-30.),"jitter":Vector2(0.,4.)},
+		{"key":"summit_upper_turn","bounds":Rect2(60.,-270.,23.,17.),"center":Vector2(72.,-263.),"axis":Vector2(60.,-28.),"jitter":Vector2(-2.,3.)},
+		{"key":"city_north_approach","bounds":Rect2(83.,-286.,35.,23.),"center":Vector2(100.,-276.),"axis":Vector2(60.,-28.),"jitter":Vector2(-4.,4.)},
+		{"key":"upper_east_footpath","bounds":Rect2(136.1091,-678.,16.,20.),"center":Vector2(144.1091,-668.),"axis":Vector2(-18.,-55.),"jitter":Vector2(-2.,2.)},
+		{"key":"upper_east_mid_climb","bounds":Rect2(132.1818,-690.,16.,20.),"center":Vector2(140.1818,-680.),"axis":Vector2(-18.,-55.),"jitter":Vector2(-2.,2.)},
+		{"key":"upper_east_switchback","bounds":Rect2(128.2545,-702.,16.,20.),"center":Vector2(136.2545,-692.),"axis":Vector2(-18.,-55.),"jitter":Vector2(-2.,2.)}
+	],
+	"snow_west_approach": [
+		{"key":"lantern_west_bend","bounds":Rect2(-137.,-451.,15.,14.),"center":Vector2(-129.5,-444.9),"axis":Vector2(-50.,-34.),"jitter":Vector2(0.,1.5)},
+		{"key":"west_ridge_approach","bounds":Rect2(-152.9286,-480.5,13.,17.),"center":Vector2(-146.4286,-472.),"axis":Vector2(-18.,-56.),"jitter":Vector2(-2.,1.)},
+		{"key":"spires_lower_ridge","bounds":Rect2(-108.,-566.,25.,15.),"center":Vector2(-96.,-558.2),"axis":Vector2(70.,-18.),"jitter":Vector2(-1.5,1.5)}
+	]
 }
+# Conservative authored site envelopes (world X/Z). Runtime checks cover
+# actual solid props/ground/checkpoints on top of these. The upper east road
+# is outside Alf's farm plot/deck spur; the ridge excludes the dock footprint.
+const SAFE_EXCLUSIONS := [
+	Rect2(-430.,-122.,245.,226.), # StumpHome wood/yard + ivy mouth approach (stump_wood.gd BOX, stump_home.gd MOUTH)
+	Rect2(-385.,-540.,224.,230.), # Bee-latis bowl/city ring (sculpt_bowl.py MID/HERE); whole playable island and approaches
+	Rect2(-270.,-392.,95.,176.), # Bee-latis keeper stair/cave from bee_latis_path.gd ORIGIN/CREST
+	Rect2(-96.,-492.,249.,199.), # Snow City / monk forest
+	Rect2(-193.,-519.,49.,36.), # mid harbor
+	Rect2(-208.,-691.,98.,163.), # pit coliseum
+	Rect2(-80.,-670.,67.,107.), # mansion approach
+	Rect2(-60.,-749.,104.,96.), # mansion grounds
+	Rect2(118.,-640.,94.,86.), # Boots & Pants
+	Rect2(173.,-662.,57.,57.), # Alf farm proper
+	Rect2(132.,-643.,44.,35.), # farm deck spur
+	Rect2(-177.,-937.,366.,222.), # lake / high bridges
+	Rect2(-109.,-445.,52.,54.), # Lantern Pass pad
+]
 const EXIT_MARGIN := 1.0
 const CHECKPOINT_BUFFER := 23.0
 const HIT_INTERVAL := 1.0
@@ -18,14 +49,18 @@ var high: Node3D
 var zones: Dictionary = {}
 var previous: Dictionary = {}
 var clock := 0.0
+var rng := RandomNumberGenerator.new()
 
-func setup(main_: Node3D) -> Node3D:
+func setup(main_: Node3D, qa_seed: int = -1) -> Node3D:
 	main = main_
 	high = main.level.high
 	name = "SnowEnemyEncounters"
 	add_to_group("snow_enemy_encounter_director")
-	for id in ZONES:
-		zones[id] = {"occupants": {}, "pack": [], "health": {}, "hit_after": {}, "active": false, "max_players": 0}
+	if qa_seed < 0: rng.randomize()
+	else: rng.seed = qa_seed
+	for id in STRETCHES:
+		zones[id] = {"occupants": {}, "pack": [], "health": {}, "hit_after": {}, "active": false, "max_players": 0,
+			"stretch": {}, "last_stretch": "", "selection_started": false, "selection_order": [], "pending_rearm": false}
 	return self
 
 func _playing() -> bool:
@@ -47,7 +82,9 @@ func is_local_player(p: Node3D) -> bool:
 func _physically_present(p: Node3D, id: String, was_inside: bool) -> bool:
 	if not is_instance_valid(p) or p.roster_dormant or p.puppet: return false
 	var at := p.global_position
-	var bounds: Rect2 = ZONES[id].bounds
+	var data: Dictionary = zones[id].stretch
+	if data.is_empty(): return false
+	var bounds: Rect2 = data.bounds
 	if was_inside: bounds = bounds.grow(EXIT_MARGIN)
 	if not bounds.has_point(Vector2(at.x,at.z)): return false
 	# Reject upper floors, exposed voids, and checkpoint buffers. A menu,
@@ -91,6 +128,22 @@ func _physics_process(dt: float) -> void:
 			"eligible": is_local_player(p)}
 	for id in zones:
 		var group: Dictionary = zones[id]
+		if not Game.snow_zone_ready(id) and not group.active:
+			# Loading a cleared save into an existing title/world instance
+			# must also defer selection until the regional ledger rearms.
+			group.pending_rearm = true
+		if Game.snow_zone_ready(id):
+			# A clear reselects only after the travel ledger rearms AND the
+			# previous stretch is physically empty. An incomplete reset
+			# retains the current stretch, independent of the seat roster.
+			if group.pending_rearm and not _occupied_stretch(group.stretch):
+				group.stretch = {}
+				group.selection_started = false
+				group.selection_order = []
+				group.pending_rearm = false
+			if group.stretch.is_empty() and not group.pending_rearm:
+				_select_stretch(id)
+		if group.stretch.is_empty(): continue
 		var before: Dictionary = group.occupants
 		var occupants := {}
 		var entry: Node3D = null
@@ -121,7 +174,7 @@ func _physics_process(dt: float) -> void:
 			for slot in occupants:
 				if not group.health.has(slot): group.health[slot] = 3
 		# Rearming while another player is still inside never spawns under them.
-		elif before.is_empty() and entry != null and Game.snow_zone_ready(id):
+		elif before.is_empty() and entry != null and Game.snow_zone_ready(id) and not group.pending_rearm:
 			_spawn(id, entry)
 	previous = current
 
@@ -158,6 +211,7 @@ func actor_defeated(actor: Node3D) -> void:
 	for enemy in zones[id].pack:
 		if not is_instance_valid(enemy): return
 	zones[id].active = false
+	zones[id].pending_rearm = true
 	zones[id].health.clear()
 	zones[id].hit_after.clear()
 	Game.snow_zone_cleared(id)
@@ -237,6 +291,10 @@ func closest_target(id: String, at: Vector3) -> Node3D:
 	return best
 
 func _away_from_checkpoint(at: Vector3) -> bool:
+	# Registered town catchments are safe even when the nearest checkpoint
+	# sits outside that catchment. Consult actual current atlas anchors.
+	var chart = main.get("exploration_map")
+	if is_instance_valid(chart) and chart.has_method("snow_travel_town") and not chart.snow_travel_town(at).is_empty():return false
 	for fire in main.level.campfires:
 		if is_instance_valid(fire) and fire.global_position.distance_to(at) < CHECKPOINT_BUFFER: return false
 	return true
@@ -279,7 +337,9 @@ func _empty(at: Vector3, commander := false, exclude: Array[RID] = []) -> bool:
 func safe_movement(actor: Node3D, aim: Vector3) -> bool:
 	var at := actor.global_position
 	var id: String = actor.zone_id
-	var bounds: Rect2 = ZONES[id].bounds
+	var data: Dictionary = zones[id].stretch
+	if data.is_empty(): return false
+	var bounds: Rect2 = data.bounds
 	var ahead := at + aim.normalized()*.70
 	if not bounds.grow(-0.35).has_point(Vector2(ahead.x,ahead.z)) or not _away_from_checkpoint(ahead): return false
 	var hit := _ground(ahead,1.0)
@@ -300,49 +360,189 @@ func _supported_path(origin: Vector3, destination: Vector3) -> bool:
 		prior = hit.position
 	return true
 
-func _spawn(id: String, player: Node3D) -> bool:
+## Test/diagnostic observation only. Gameplay has no visible encounter marker
+## and Main uses its own random seed; the regional clear IDs remain unchanged.
+func selected_stretch(id: String) -> Dictionary:
+	return zones[id].stretch.duplicate(true) if zones.has(id) else {}
+
+func _shuffle(list: Array) -> void:
+	for i in range(list.size()-1,0,-1):
+		var j := rng.randi_range(0,i)
+		var hold: Variant = list[i]
+		list[i] = list[j]
+		list[j] = hold
+
+func _occupied_stretch(data: Dictionary) -> bool:
+	if data.is_empty(): return false
+	var bounds: Rect2 = data.bounds.grow(EXIT_MARGIN)
+	for seat in main.players:
+		if seat.remote or seat.leaving or not is_instance_valid(seat.pet): continue
+		var p: Node3D = seat.pet
+		if p.roster_dormant or p.puppet: continue
+		var at := p.global_position
+		if not bounds.has_point(Vector2(at.x,at.z)): continue
+		# Never choose under a present jumping player or one in a menu.
+		if high.has_method("land_face_y"):
+			var dy := at.y-float(high.land_face_y(at.x,at.z))
+			if dy < -5.0 or dy > 28.0: continue
+		return true
+	return false
+
+func _select_stretch(id: String) -> void:
 	var group: Dictionary = zones[id]
-	if group.active or not is_local_player(player): return false
-	var data: Dictionary = ZONES[id]
+	if not group.selection_started:
+		group.selection_started = true
+		var valid: Array = []
+		for data in STRETCHES[id]:
+			# Randomize the trigger window itself, within this surveyed
+			# road band. Verify the shifted window like any base layout.
+			var shifted: Dictionary = data.duplicate(true)
+			var shift: Vector2 = data.axis.normalized()*rng.randf_range(data.jitter.x,data.jitter.y)
+			shifted.center = data.center+shift
+			shifted.bounds = Rect2(data.bounds.position+shift,data.bounds.size)
+			if _stretch_supported(shifted): valid.append(shifted)
+			if _stretch_supported(data): valid.append(data)
+		_shuffle(valid)
+		# When rearmed, choose a different road band if one exists.
+		# Never force a reroll each frame just because a player is there.
+		if valid.any(func(data):return data.key!=group.last_stretch):
+			valid=valid.filter(func(data):return data.key!=group.last_stretch)
+		group.selection_order = valid
+	for data in group.selection_order:
+		if _occupied_stretch(data): continue
+		group.stretch = data.duplicate(true)
+		group.last_stretch = data.key
+		group.selection_order = []
+		return
+
+func _axis_edge(data: Dictionary, sign_: float) -> Vector2:
+	var axis: Vector2 = data.axis.normalized()*sign_
+	var bounds: Rect2 = data.bounds.grow(-.25)
+	var c: Vector2 = data.center
+	var distances: Array[float] = []
+	if absf(axis.x)>0.001:
+		distances.append(((bounds.end.x if axis.x>0.0 else bounds.position.x)-c.x)/axis.x)
+	if absf(axis.y)>0.001:
+		distances.append(((bounds.end.y if axis.y>0.0 else bounds.position.y)-c.y)/axis.y)
+	return c+axis*float(distances.min())
+
+func _ordered_fixed_anchors(data: Dictionary, entrant: Vector2) -> Array:
 	var c: Vector2 = data.center
 	var axis: Vector2 = data.axis.normalized()
-	var side := Vector2(-axis.y,axis.x)
-	var entrant := Vector2(player.global_position.x,player.global_position.z)
-	# Fixed candidate vectors, farther approach side first. No RNG or timer.
-	var sign_ := 1.0 if (entrant-c).dot(axis) < 0.0 else -1.0
-	var anchors: Array[Vector2] = []
+	var sign_ := 1.0 if (entrant-c).dot(axis)<0.0 else -1.0
+	var anchors: Array = []
 	for offset in [0.,3.,-3.,6.,-6.,9.,-9.,12.,-12.]:
 		anchors.append(c+axis*float(offset))
-	# Prefer a visible fair encounter distance, not the opposite end of a
-	# wide region where enemies cannot even find the entering player.
 	anchors.sort_custom(func(a:Vector2,b:Vector2):
 		var da:=absf(a.distance_to(entrant)-7.5)
 		var db:=absf(b.distance_to(entrant)-7.5)
 		return a.dot(axis)*sign_>b.dot(axis)*sign_ if is_equal_approx(da,db) else da<db)
-	for center in anchors:
-		var locations: Array[Vector3] = []
-		for i in 3:
-			var sample: Vector2 = [center-side*1.5,center+side*1.5,center+axis*sign_*1.8][i]
-			var hit := _surface_near(Vector3(sample.x,player.global_position.y,sample.y))
-			if hit.is_empty(): break
-			var grounded: Vector3 = hit.position
-			if not data.bounds.grow(-.5).has_point(sample) or not _away_from_checkpoint(grounded) or not _empty(grounded,i==2): break
-			var room := true
+	return anchors
+
+func _formation(data: Dictionary, entrant: Vector3, center: Vector2, angular_offset: float, preflight := false, bystanders: Array[Vector3] = []) -> Array[Vector3]:
+	var axis: Vector2 = data.axis.normalized()
+	var c: Vector2 = data.center
+	var sign_ := 1.0 if (Vector2(entrant.x,entrant.z)-c).dot(axis)<0.0 else -1.0
+	axis=axis.rotated(angular_offset)
+	var side:=Vector2(-axis.y,axis.x)
+	var samples: Array = [center-side*1.5,center+side*1.5,center+axis*sign_*1.8]
+	var locations: Array[Vector3] = []
+	var exclude: Array[RID] = []
+	if preflight:exclude = _exclude_actors()
+	for i in 3:
+		var sample: Vector2 = samples[i]
+		if not data.bounds.grow(-.5).has_point(sample): break
+		var hit := _surface_near(Vector3(sample.x,entrant.y,sample.y))
+		if hit.is_empty(): break
+		var grounded: Vector3 = hit.position
+		if not _away_from_checkpoint(grounded) or not _empty(grounded,i==2,exclude): break
+		var distance:=entrant.distance_to(grounded)
+		if distance<3.6 or distance>12.0 or not _supported_path(grounded,entrant): break
+		if not preflight:
+			var room:=true
 			for seat in main.players:
-				if is_instance_valid(seat.pet) and seat.pet.global_position.distance_to(grounded) < 3.6:
-					room = false
-					break
-			if not room or grounded.distance_to(player.global_position)>12.0 or not _supported_path(grounded,player.global_position): break
-			locations.append(grounded+Vector3.UP*.025)
-		if locations.size() != 3: continue
-		group.active = true
-		group.max_players = _roster_count()
-		for slot in group.occupants: group.health[slot] = 3
-		for i in 3:
-			var enemy := ENEMY.new().build(self,id,locations[i],i==2,group.max_players)
-			add_child(enemy,true)
-			group.pack.append(enemy)
-		return true
-	# Unsafe terrain fails closed; never generate an incomplete pack or
-	# retry at random underneath someone already in the area.
-	return false
+				if is_instance_valid(seat.pet) and seat.pet.global_position.distance_to(grounded)<3.6:
+					room=false;break
+			if room:
+				for at in bystanders:
+					if at.distance_to(grounded)<2.2:room=false;break
+			if not room:break
+		locations.append(grounded+Vector3.UP*.025)
+	return locations
+
+func _stretch_supported(data: Dictionary) -> bool:
+	var bounds: Rect2 = data.bounds
+	for excluded in SAFE_EXCLUSIONS:
+		if bounds.grow(EXIT_MARGIN).intersects(excluded):return false
+	# Validate actual centerline from either direction plus a complete
+	# accessible pack for both approaches. No nominal atlas centers.
+	var a:=_axis_edge(data,-1.)
+	var b:=_axis_edge(data,1.)
+	var axis:Vector2=data.axis.normalized()
+	# The line from outside into each boundary must also be approachable.
+	for uv in [a-axis*1.5,b+axis*1.5]:
+		var approach_hit:=_surface_near(Vector3(uv.x,0.0,uv.y))
+		if approach_hit.is_empty() or not _empty(approach_hit.position,false,_exclude_actors()):return false
+	var count:=maxi(2,ceili(a.distance_to(b)/2.0))
+	var prior:=Vector3.INF
+	var ends: Array[Vector3] = []
+	var exclude:=_exclude_actors()
+	for i in range(count+1):
+		var uv:=a.lerp(b,float(i)/count)
+		var hit:=_surface_near(Vector3(uv.x,0.,uv.y))
+		if hit.is_empty():return false
+		var ground:Vector3=hit.position
+		if not _away_from_checkpoint(ground) or not _empty(ground,false,exclude):return false
+		if prior.is_finite() and absf(ground.y-prior.y)>.78*2.2:return false
+		if i==0 or i==count:ends.append(ground+Vector3.UP*.025)
+		prior=ground
+	for entry in ends:
+		var found:=false
+		for center in _ordered_fixed_anchors(data,Vector2(entry.x,entry.z)):
+			if _formation(data,entry,center,0.0,true).size()==3:
+				found=true;break
+		if not found:return false
+	return true
+
+func _spawn(id: String, player: Node3D) -> bool:
+	var group: Dictionary = zones[id]
+	if group.active or not is_local_player(player) or group.stretch.is_empty(): return false
+	var data: Dictionary = group.stretch
+	var c: Vector2 = data.center
+	var axis: Vector2 = data.axis.normalized()
+	var side:=Vector2(-axis.y,axis.x)
+	var entrant:=Vector2(player.global_position.x,player.global_position.z)
+	var e1:=_axis_edge(data,-1.)
+	var e2:=_axis_edge(data,1.)
+	var picked: Array[Vector3] = []
+	var bystanders: Array[Vector3] = []
+	var near_bounds: Rect2 = data.bounds.grow(3.)
+	# Some world folk deliberately have no collision layer. Do not pop
+	# enemies underneath a visible nonblocking villager/patrol either.
+	for folk in get_tree().get_nodes_in_group("folk"):
+		if folk is Node3D and is_instance_valid(folk) and folk.is_visible_in_tree():
+			var at: Vector3 = folk.global_position
+			if near_bounds.has_point(Vector2(at.x,at.z)):bystanders.append(at)
+	# Random where, never when: sample continuous along-road and modest
+	# cross-road variation only after this genuine fresh boundary entry.
+	# The deterministic surveyed fallback still prevents an unlucky RNG
+	# choice causing no encounter or unsafe placement.
+	for attempt in 18:
+		var center:=e1.lerp(e2,rng.randf())+side*rng.randf_range(-.65,.65)
+		if center.distance_to(entrant)<5.0 or center.distance_to(entrant)>10.5:continue
+		picked=_formation(data,player.global_position,center,rng.randf_range(-.20,.20),false,bystanders)
+		if picked.size()==3:break
+	if picked.size()!=3:
+		var anchors:=_ordered_fixed_anchors(data,entrant)
+		for center in anchors:
+			picked=_formation(data,player.global_position,center,0.0,false,bystanders)
+			if picked.size()==3:break
+	if picked.size()!=3:return false
+	group.active=true
+	group.max_players=_roster_count()
+	for slot in group.occupants:group.health[slot]=3
+	for i in 3:
+		var enemy:=ENEMY.new().build(self,id,picked[i],i==2,group.max_players)
+		add_child(enemy,true)
+		group.pack.append(enemy)
+	return true

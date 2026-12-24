@@ -31,6 +31,9 @@ class DummyMain:
 		for e in players:
 			if e.slot==slot:return e
 		return null
+class FlatHigh:
+	extends Node3D
+	func land_face_y(_x:float,_z:float)->float:return 0.0
 class SlugModel:
 	extends Node3D
 	var swig := 0.0
@@ -69,12 +72,26 @@ func step(d, p: Node3D, at: Vector3) -> void:
 	d._physics_process(1.0/60.0)
 
 func enter(d,p: Node3D) -> void:
-	await step(d,p,Vector3(80.5,.025,-267.))
-	for j in range(1,6):await step(d,p,Vector3(80.5+.8*j,.025,-267.-.4*j))
+	var data:Dictionary=d.selected_stretch(EAST)
+	if data.is_empty():
+		await outside(d,p)
+		data=d.selected_stretch(EAST)
+	if data.is_empty():return
+	var axis:Vector2=data.axis.normalized()
+	var edge:Vector2=d._axis_edge(data,-1.)
+	for j in range(9):
+		var at:=edge+axis*(-2.+.55*j)
+		await step(d,p,Vector3(at.x,.025,at.y))
 	await physics_frame
 
 func outside(d,p: Node3D) -> void:
-	await step(d,p,Vector3(79.,.025,-265.))
+	await step(d,p,Vector3(74.,.025,-247.))
+
+func staging(d)->Vector3:
+	var data:Dictionary=d.selected_stretch(EAST)
+	var edge:Vector2=d._axis_edge(data,-1.)
+	var at:Vector2=edge+data.axis.normalized()*1.0
+	return Vector3(at.x,.025,at.y)
 
 func pause_actors(d) -> void:
 	for a in d.pack_for(EAST):a.set_physics_process(false)
@@ -240,27 +257,27 @@ func run() -> void:
 	game.reset()
 	var main:=DummyMain.new()
 	root.add_child(main)
-	var high:=Node3D.new()
+	var high:=FlatHigh.new()
 	high.name="HighMountainFixture"
 	main.add_child(high)
 	main.level.high=high
 	var land:=Node3D.new();land.name="Land";high.add_child(land)
 	var ground:=StaticBody3D.new();ground.name="Ground"
-	var box:=BoxShape3D.new();box.size=Vector3(100,2,100)
+	var box:=BoxShape3D.new();box.size=Vector3(64,2,100)
 	var shape:=CollisionShape3D.new();shape.shape=box
 	ground.add_child(shape);ground.position=Vector3(104,-1,-275)
 	land.add_child(ground)
 	var p:=seat(main,1,Vector3(100,.025,-276.))
 	game.set_checkpoint(Vector3(64.,.025,-250.),1)
 	game.set_checkpoint(Vector3(64.,.025,-245.),2)
-	var d: Node3D = DIRECTOR.new().setup(main)
+	var d: Node3D = DIRECTOR.new().setup(main,317)
 	main.add_child(d);d.set_physics_process(false)
 	await physics_frame
 	# Already in the volume on load: no synthetic entry.
 	d._physics_process(.016)
 	check(d.pack_for(EAST).is_empty(),"load/initial observation inside cannot spawn")
 	await outside(d,p)
-	var fire:=Node3D.new();main.add_child(fire);fire.global_position=Vector3(95.,0.,-275.)
+	var fire:=Node3D.new();main.add_child(fire);fire.global_position=staging(d)
 	main.level.campfires.append(fire)
 	await enter(d,p)
 	check(d.pack_for(EAST).is_empty(),"checkpoint buffer prevents trigger")
@@ -272,8 +289,12 @@ func run() -> void:
 	main.net.mode=1;await enter(d,p)
 	check(d.pack_for(EAST).is_empty(),"online encounter disabled")
 	main.net.mode=0;await outside(d,p)
-	await step(d,p,Vector3(82.5,.025,-268.))
-	await step(d,p,Vector3(86.5,.025,-268.))
+	var data:Dictionary=d.selected_stretch(EAST)
+	var edge:Vector2=d._axis_edge(data,-1.)
+	var axis:Vector2=data.axis.normalized()
+	var before_edge:=edge-axis*1.8;var past_edge:=edge+axis*2.4
+	await step(d,p,Vector3(before_edge.x,.025,before_edge.y))
+	await step(d,p,Vector3(past_edge.x,.025,past_edge.y))
 	check(d.pack_for(EAST).is_empty(),"short scripted teleport is not a genuine boundary crossing")
 	await outside(d,p)
 	await enter(d,p)
@@ -310,7 +331,7 @@ func run() -> void:
 	check(d.zones[EAST].occupants.has(1),"local menu retains occupancy and health")
 	p.menu_input_blocked=false
 	# Deliberate attacks from both seats, no cross-source epoch collision.
-	p.global_position=Vector3(87.,.025,-269.)
+	p.global_position=staging(d)
 	await physics_frame;d._physics_process(.016)
 	await strike(p2,one,"scoot")
 	check(one.life==1,"second player's scoot accepted independently")
@@ -325,7 +346,7 @@ func run() -> void:
 	# Third hit is actual existing Pet.respawn on only the damaged seat.
 	await place_for_ram(p,general)
 	p.scooting=false;p.glide=0.0;p.charging=0.0;p.butt=0.0
-	p2.global_position=Vector3(87.,.025,-269.)
+	p2.global_position=staging(d)
 	await physics_frame;d._physics_process(.016)
 	check(d.accept_enemy_strike(general,p,Vector3.RIGHT,1.0),"first enemy strike")
 	check(not d.accept_enemy_strike(general,p,Vector3.RIGHT,1.0),"same-frame double hit rejected")
@@ -343,10 +364,10 @@ func run() -> void:
 	check(d.accept_enemy_strike(general,p,Vector3.RIGHT,1.0),"second accepted hit")
 	d.clock+=1.1
 	# P2 takes its own accepted hit before P1 dies.
-	p.global_position=Vector3(87.,.025,-269.)
+	p.global_position=staging(d)
 	await place_for_ram(p2,general)
 	check(d.accept_enemy_strike(general,p2,Vector3.RIGHT,1.0),"P2 has independent accepted-hit timer")
-	p2.global_position=Vector3(87.,.025,-269.)
+	p2.global_position=staging(d)
 	await place_for_ram(p,general)
 	await physics_frame;d._physics_process(.016)
 	var spawns:=[0,0]

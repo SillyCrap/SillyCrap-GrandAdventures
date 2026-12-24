@@ -28,6 +28,8 @@ class Seat:
 	var leaving=false
 class Traveller:
 	extends CharacterBody3D
+	signal respawned
+	var prefix="p1_"
 	var controlled=true
 	var menu_input_blocked=false
 	var roster_dormant=false
@@ -35,7 +37,7 @@ class Traveller:
 	var knocks=0
 	func can_return_to_checkpoint():return true
 	func knocked(_d,_big=false):knocks+=1
-	func respawn():position=Vector3(0,0,0)
+	func respawn():position=Vector3(0,0,0);respawned.emit()
 class TerrainSlice:
 	extends Node3D
 	var baked
@@ -48,7 +50,7 @@ class TerrainSlice:
 		for q in baked.cells:
 			var a:AABB=q[0].get_aabb()
 			var region:=Rect2(a.position.x,a.position.z,a.size.x,a.size.z)
-			if not region.intersects(Rect2(60.,-315.,90.,85.)) and not region.intersects(Rect2(-186.,-515.,70.,90.)):continue
+			if not region.intersects(Rect2(23.,-315.,140.,95.)) and not region.intersects(Rect2(-187.,-582.,120.,155.)) and not region.intersects(Rect2(110.,-718.,65.,78.)):continue
 			var shape:=CollisionShape3D.new()
 			var solid:=ConcavePolygonShape3D.new()
 			solid.set_faces(q[0].get_faces())
@@ -89,14 +91,54 @@ func snapshot(id:String,tag:String)->void:
 	for i in 2:await process_frame;await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_png(OS.get_environment("SNOW_QA_SHOTS")+"/"+id+"-"+tag+".png")
 
+func checkpoints(main)->void:
+	# Actual relevant authored upper-route fire/arrival coordinates; full
+	# assembled world supplies every level.campfires entry dynamically.
+	for at in [Vector3(2.28,13,-181.5),Vector3(-80,69,-411.9),Vector3(-85.64,69,-408.26),Vector3(-104,71.8,-456),Vector3(-72,79,-486),
+			Vector3(-188,84,-502.5),Vector3(-142.236,90.91792,-533.694),Vector3(-158,125.8,-601.5),
+			Vector3(-8,104,-577.2),Vector3(54.675,105,-594.563),Vector3(118,106,-613.2),Vector3(197,115.45,-633.5),
+			Vector3(157.4,131.5,-566.8),Vector3(87.,49.,-339.),Vector3(-76.5,146.9387,-741.),Vector3(-20.5,159.,-690.)]:
+		var n:=Node3D.new();main.add_child(n);n.position=at;main.level.campfires.append(n)
+
+func outside_all(d,p)->void:
+	await frame(d,p,Vector3(0.,50.,-220.))
+
+func enter_stretch(d,p,id:String,data:Dictionary,direction:int)->bool:
+	var axis:Vector2=data.axis.normalized()*float(direction)
+	var edge:Vector2=d._axis_edge(data,-float(direction))
+	for j in range(10):
+		var uv:=edge+axis*(-1.5+.40*j)
+		var pos:=at_ground(d,uv)
+		if d._ground(pos,1.5).is_empty():return false
+		await frame(d,p,pos)
+		if d.pack_for(id).size()==3:return true
+	return false
+
+func validate_pack(d,p,id:String,data:Dictionary)->void:
+	var pack:Array=d.pack_for(id)
+	var positions:Array[Vector3]=[]
+	for e in pack:
+		var distance:float=e.global_position.distance_to(p.global_position)
+		check(distance>=3.6 and distance<=12.0,"spawn at fair actual terrain distance")
+		check(not d._ground(e.global_position,1.0).is_empty(),"spawn on actual baked ground")
+		check(d._away_from_checkpoint(e.global_position),"spawn outside authored safe town/checkpoint catchments")
+		check(d._supported_path(e.global_position,p.global_position),"supported approach/pursuit line")
+		check(data.bounds.has_point(Vector2(e.global_position.x,e.global_position.z)),"spawn stays in selected road window")
+		positions.append(e.global_position)
+	check(positions[0].distance_to(positions[1])>2.0 and positions[0].distance_to(positions[2])>1.5 and positions[1].distance_to(positions[2])>1.5,"complete pack has clear separated positions")
+	check(not pack[0].commander and not pack[1].commander and pack[2].commander,"two Pom-Eyes and one Commander")
+
 func run()->void:
-	rendering=not OS.get_environment("SNOW_QA_SHOTS").is_empty()
 	DIRECTOR=load("res://scripts/snow_enemy_encounters.gd")
+	rendering=not OS.get_environment("SNOW_QA_SHOTS").is_empty()
 	var game=root.get_node("Game");game.reset()
 	var main:=MainFixture.new();root.add_child(main)
 	var high:=TerrainSlice.new();high.name="HighMountain";main.add_child(high);high.build();main.level.high=high
-	var d:Node3D=DIRECTOR.new().setup(main);main.add_child(d);d.set_physics_process(false)
+	main.exploration_map=load("res://scripts/exploration_map.gd").new()
+	main.exploration_map.register_atlas_site("three_lantern_city",Vector3(85,49,-335))
+	checkpoints(main)
 	var p:=Traveller.new();var c:=CollisionShape3D.new();var shape:=CapsuleShape3D.new();shape.radius=.25;shape.height=1.0;c.shape=shape;c.position.y=.5;p.add_child(c);main.add_child(p)
+	p.position=Vector3(0.,50.,-220.)
 	var seat:=Seat.new();seat.pet=p;main.players.append(seat)
 	if rendering:
 		var env:=WorldEnvironment.new();env.environment=Environment.new()
@@ -106,66 +148,151 @@ func run()->void:
 		var sun:=DirectionalLight3D.new();sun.rotation_degrees=Vector3(-55,-30,0);sun.light_energy=.85;main.add_child(sun)
 		cam=Camera3D.new();main.add_child(cam);cam.make_current();cam.fov=38.
 	await physics_frame;await physics_frame
-	for id in [EAST,WEST]:
-		var begin:=Vector2(70,-262) if id==EAST else Vector2(-140,-452)
-		var end:=Vector2(130,-290) if id==EAST else Vector2(-158,-508)
-		for direction in [1,-1]:
-			p.knocks=0
-			var a:=begin if direction==1 else end
-			var b:=end if direction==1 else begin
-			var success:=false
-			var last:=Vector3.INF
-			for i in 160:
-				var xy:=a.lerp(b,float(i)/159.)
-				var v:=at_ground(d,xy)
-				var support:Dictionary=d._ground(v,1.0)
-				check(not support.is_empty(),"authored trail supported %s/%s/%d"%[id,direction,i])
-				if last.is_finite():
-					check(absf(v.y-last.y)<1.4,"trail grade traversable %s/%s/%d"%[id,direction,i])
-				await frame(d,p,v)
-				last=v
-				if d.pack_for(id).size()==3:
-					success=true
-					break
-			check(success,"real baked entry produces complete pack %s/%s"%[id,direction])
-			if success:
+	var keys:Dictionary={EAST:{},WEST:{}}
+	var windows:Dictionary={EAST:{},WEST:{}}
+	var anchors:Dictionary={}
+	var live_done:Dictionary={}
+	var last_d:Node3D
+	for seed in range(1,17):
+		game.reset()
+		p.position=Vector3(0.,50.,-220.)
+		var d:Node3D=DIRECTOR.new().setup(main,seed);main.add_child(d);d.set_physics_process(false)
+		await physics_frame
+		var start:=Time.get_ticks_usec()
+		d._physics_process(1./60.)
+		print("SELECTION_MS ",seed," ",float(Time.get_ticks_usec()-start)/1000.)
+		if seed==1:
+			var rng_before:int=d.rng.state
+			for tick in 300:d._physics_process(1./60.)
+			check(d.pack_for(EAST).is_empty() and d.pack_for(WEST).is_empty() and d.rng.state==rng_before,"waiting outside never spawns or rolls a random timer")
+		for id in [EAST,WEST]:
+			var data:Dictionary=d.selected_stretch(id)
+			check(not data.is_empty(),"seed %d has safe selected regional stretch %s"%[seed,id])
+			if data.is_empty():continue
+			check(d._stretch_supported(data),"selected shifted road passes authored terrain/safe-area preflight")
+			keys[id][data.key]=true
+			windows[id][str(data.center.snapped(Vector2(.1,.1)))]=true
+			print("SELECTED ",seed," ",id," ",data.key," ",data.center)
+			# Every seed performs real entry/retreat; first occurrence of a
+			# road band also performs actual timed emergence and pursuit.
+			for direction in [1,-1]:
+				await outside_all(d,p)
+				p.knocks=0
+				var entered:=await enter_stretch(d,p,id,data,direction)
+				check(entered,"real baked boundary produces one pack seed %d %s %s/%d"%[seed,id,data.key,direction])
+				if not entered:continue
+				validate_pack(d,p,id,data)
 				var pack:Array=d.pack_for(id)
-				var min_dist:=INF
-				var center:=Vector3.ZERO
-				for e in pack:
-					center+=e.global_position/3.
-					min_dist=minf(min_dist,p.global_position.distance_to(e.global_position))
-					check(not d._ground(e.global_position,1.0).is_empty(),"actual spawn is on baked ground")
-				check(min_dist>=3.6,"fair spawn clearance from traveller")
-				check(pack[0].global_position.distance_to(pack[1].global_position)>2.0,"round enemies have separate emergence positions")
-				if rendering and direction==1:
-					cam.look_at_from_position(center+Vector3(3.8,4.8,6.5),center+Vector3.UP*.8)
-					await snapshot(id,"buried")
-					await create_timer(.46).timeout
-					await snapshot(id,"rising")
-					await create_timer(.24).timeout
-					await snapshot(id,"shedding")
-					await create_timer(.35).timeout
-					await snapshot(id,"ready")
-					if OS.get_environment("SNOW_VISUAL_ONLY")=="1":quit(0);return
-				else:await create_timer(1.05).timeout
-				check(p.knocks==0,"no untelegraphed hit during emergence")
-				check(pack[0].shed_done and pack[2].shed_done,"crown snow shedding complete")
-				# Actual enemy physics pursuit along real baked collision.
-				var start:Vector3=pack[0].global_position
-				var telegraph_seen:=false
-				var first_hit_at:=-1.0
-				for j in 180:
-					await physics_frame
-					d._physics_process(1./60.)
-					for e in pack:
-						if e.windup_until>0.0:telegraph_seen=true
-					if p.knocks>0 and first_hit_at<0.0:first_hit_at=pack[0].clock
-				print("PURSUIT ",id,"/",direction," moved ",start.distance_to(pack[0].global_position)," knocks ",p.knocks," first hit s ",first_hit_at)
-				check(telegraph_seen and first_hit_at>=2.2,"actual pursuit and telegraph before first hit")
-				check(p.knocks<3,"no unavoidable immediate triple hit")
-				check(pack[0].global_position.y>start.y-4.5,"no cliff drop or disappearance")
-			await frame(d,p,at_ground(d,b))
-			check(d.pack_for(id).is_empty(),"real trail exit resets incomplete pack")
-	print("SNOW_BAKED_QA PASS=",checks," FAIL=",fail)
+				anchors[str(pack[2].global_position.snapped(Vector3(.1,.1,.1)))]=true
+				var live_key:String=data.key+str(direction)
+				if not live_done.has(live_key):
+					live_done[live_key]=true
+					var center:=Vector3.ZERO
+					for e in pack:center+=e.global_position/3.
+					if rendering and not (id+"_shot") in live_done:
+						live_done[id+"_shot"]=true
+						cam.look_at_from_position(center+Vector3(3.8,4.8,6.5),center+Vector3.UP*.8)
+						await snapshot(id,"buried")
+						await create_timer(.46).timeout;await snapshot(id,"rising")
+						await create_timer(.24).timeout;await snapshot(id,"shedding")
+						await create_timer(.35).timeout;await snapshot(id,"ready")
+						if OS.get_environment("SNOW_VISUAL_ONLY")=="1":quit(0);return
+					else:await create_timer(1.05).timeout
+					check(p.knocks==0 and pack[0].shed_done and pack[2].shed_done,"visible emergence before combat")
+					var initial:Vector3=pack[0].global_position
+					var telegraph:=false
+					var first_hit:=-1.
+					for j in 300:
+						await physics_frame;d._physics_process(1./60.)
+						for e in pack:
+							if e.windup_until>0.0:telegraph=true
+						if p.knocks>0 and first_hit<0.0:
+							first_hit=pack[0].clock;break
+					print("PURSUIT ",data.key,"/",direction," moved ",initial.distance_to(pack[0].global_position)," first hit s ",first_hit)
+					check(telegraph and first_hit>=2.2,"actual enemy pursuit/telegraph precedes accepted damage")
+					check(p.knocks<3 and pack[0].global_position.y>initial.y-4.5,"no immediate triple damage or cliff loss")
+				var selection_before:Vector2=data.center
+				await outside_all(d,p)
+				check(d.pack_for(id).is_empty() and d.selected_stretch(id).center.is_equal_approx(selection_before),"retreat resets pack but retains same random stretch")
+		if seed<16:
+			d.queue_free();await physics_frame
+		else:last_d=d
+	for id in [EAST,WEST]:
+		print("VARIATION ",id," distinct road bands=",keys[id].size()," distinct windows=",windows[id].size())
+		check(keys[id].size()>=2 and windows[id].size()>=3,"regional random selection varies across eligible road stretches/windows")
+	print("FORMATION_VARIATION distinct commander positions ",anchors.size())
+	check(anchors.size()>=12,"randomized actual spawn anchors vary within selected areas")
+	# Clear/rearm contract uses the same actual Game region ID, not a
+	# new key for every random position. Combat itself is covered by the
+	# production Pet-input/roster QA; here isolate the clearance transition.
+	var data:Dictionary=last_d.selected_stretch(EAST)
+	await outside_all(last_d,p)
+	check(await enter_stretch(last_d,p,EAST,data,1),"selected stretch starts one complete pack")
+	for e in last_d.pack_for(EAST).duplicate():
+		e.defeat(Vector3.RIGHT);last_d.actor_defeated(e)
+	check(not game.snow_zone_ready(EAST),"entire random pack clear persists on region ID")
+	await outside_all(last_d,p)
+	await enter_stretch(last_d,p,EAST,data,-1)
+	check(last_d.pack_for(EAST).is_empty(),"cooldown denies selected stretch entry")
+	# Explicitly visit a different configured road in same cleared region.
+	var alternative:Dictionary={}
+	for other in DIRECTOR.STRETCHES[EAST]:
+		if other.key!=data.key and last_d._stretch_supported(other) and not other.bounds.intersects(data.bounds):
+			alternative=other;break
+	if not alternative.is_empty():
+		await outside_all(last_d,p)
+		await enter_stretch(last_d,p,EAST,alternative,1)
+		check(last_d.pack_for(EAST).is_empty(),"cooldown cannot be bypassed by another road in region")
+	else:check(false,"different safe corridor available for cooldown check")
+	# Simulate the actual travel ledger becoming ready; integrated test
+	# separately drives real Pet moves through two actual town catchments.
+	await outside_all(last_d,p)
+	await enter_stretch(last_d,p,EAST,data,1)
+	# Put traveller within old bounds without awarding clear.
+	p.global_position=at_ground(last_d,data.center);await physics_frame;last_d._physics_process(.016)
+	game.snow_encounters.restore({})
+	last_d._physics_process(.016)
+	check(last_d.pack_for(EAST).is_empty() and last_d.selected_stretch(EAST).key==data.key,"rearm while occupying old area does not reroll or spawn")
+	await outside_all(last_d,p)
+	var fresh:Dictionary=last_d.selected_stretch(EAST)
+	check(not fresh.is_empty() and fresh.key!=data.key,"rearm chooses another safe stretch only after vacated")
+	check(last_d.pack_for(EAST).is_empty(),"selection alone never spawns")
+	# A non-colliding visible folk marker standing on a valid formation
+	# center should be excluded without changing the selected region.
+	var e1:Vector2=last_d._axis_edge(fresh,-1.)
+	var approach:=at_ground(last_d,e1)
+	var blocked: Array[Vector3]=[]
+	var formation_center:Vector2
+	for center in last_d._ordered_fixed_anchors(fresh,e1):
+		var candidate:Array[Vector3]=last_d._formation(fresh,approach,center,0.0,true)
+		if candidate.size()==3:
+			blocked=candidate;formation_center=center;break
+	var npc:=Node3D.new();main.add_child(npc)
+	if not blocked.is_empty():npc.global_position=blocked[0]
+	npc.add_to_group("folk")
+	var crowd: Array[Vector3]=[npc.global_position]
+	check(not blocked.is_empty() and last_d._formation(fresh,approach,formation_center,0.0,false,crowd).size()<3,"nonblocking visible NPC prevents otherwise valid emergence formation")
+	var crowded_entry:=await enter_stretch(last_d,p,EAST,fresh,1)
+	if crowded_entry:
+		for e in last_d.pack_for(EAST):check(e.global_position.distance_to(npc.global_position)>=2.2,"random emergence avoids visible nonblocking NPC")
+	else:
+		check(last_d.pack_for(EAST).is_empty(),"crowded road fails closed instead of spawning into nonblocking NPC")
+		await outside_all(last_d,p)
+	npc.queue_free();await physics_frame
+	if not crowded_entry:check(await enter_stretch(last_d,p,EAST,fresh,1),"after NPC leaves and fresh entry, selected road pack appears")
+	check(last_d.pack_for(EAST).size()==3,"rearmed randomly selected stretch triggers on fresh safe entry")
+	for e in last_d.pack_for(EAST).duplicate():
+		e.defeat(Vector3.RIGHT);last_d.actor_defeated(e)
+	# Source-authored sanctuary centers + entrances remain permanently
+	# excluded even if a future road band is added around them.
+	for uv:Vector2 in [Vector2(-285.,-16.),Vector2(-203.,-36.1),Vector2(-275.5,-11.5),Vector2(-194.94,-236.68),Vector2(-250.4291,-370.6425),Vector2(-272.6,-424.2),Vector2(-177.,-870.)]:
+		var protected={"bounds":Rect2(uv-Vector2(4,4),Vector2(8,8)),"center":uv,"axis":Vector2.RIGHT,"jitter":Vector2.ZERO}
+		check(DIRECTOR.SAFE_EXCLUSIONS.any(func(area):return area.has_point(uv)) and not last_d._stretch_supported(protected),"permanent sanctuary exclusion prevents home/Bee-latis or hidden lake grounds from becoming an encounter")
+	var saved:Dictionary=game.snow_encounters.save_state()
+	last_d.queue_free();await physics_frame
+	game.snow_encounters.restore(saved)
+	var reload:Node3D=DIRECTOR.new().setup(main,999);main.add_child(reload);reload.set_physics_process(false)
+	await outside_all(reload,p)
+	check(reload.selected_stretch(EAST).is_empty() and not game.snow_zone_ready(EAST),"save/reload cannot reroll a cleared region")
+	print("SNOW_RANDOM_BAKED_QA PASS=",checks," FAIL=",fail)
 	quit(1 if fail else 0)

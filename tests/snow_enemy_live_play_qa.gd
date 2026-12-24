@@ -22,6 +22,9 @@ class MainFixture:
 		for s in players:
 			if s.slot==slot:return s
 		return null
+class FlatHigh:
+	extends Node3D
+	func land_face_y(_x:float,_z:float)->float:return 0.0
 class Seat:
 	extends RefCounted
 	var pet:Node3D
@@ -52,24 +55,37 @@ func trial(game,n:int,baked:=false)->void:
 		var terrain_script=load("res://tests/snow_enemy_baked_terrain_qa.gd")
 		h=terrain_script.TerrainSlice.new();h.name="High";m.add_child(h);h.build()
 	else:
-		h=Node3D.new();h.name="High";m.add_child(h)
+		h=FlatHigh.new();h.name="High";m.add_child(h)
 		var land:=Node3D.new();land.name="Land";h.add_child(land)
 		var g:=StaticBody3D.new();g.name="Ground";land.add_child(g)
-		var shape:=CollisionShape3D.new();var floor_box:=BoxShape3D.new();floor_box.size=Vector3(100,2,100);shape.shape=floor_box;g.position=Vector3(104,-1,-275);g.add_child(shape)
+		var shape:=CollisionShape3D.new();var floor_box:=BoxShape3D.new();floor_box.size=Vector3(190,2,180);shape.shape=floor_box;g.position=Vector3(104,-1,-275);g.add_child(shape)
 	m.level.high=h
 	var pets:Array=[]
 	var hits:=0
 	var respawns:=[0]
 	for slot in range(1,n+1):
-		var start:=Vector3(78.,.10,-265.+float(slot-1)*1.1)
+		var start:=Vector3(25.,.10,-220.+float(slot-1)*2.)
 		if baked:start.y=h.land_face_y(start.x,start.z)+.14
 		var p:=add_seat(m,slot,start)
-		game.set_checkpoint(Vector3(74.,.1,-265.+float(slot-1)*1.6),slot)
+		game.set_checkpoint(Vector3(0.,.1,-220.+float(slot-1)*1.6),slot)
 		p.respawned.connect(func():respawns[0]+=1)
 		pets.append(p)
 		if not is_instance_valid(p.rig):
 			printerr("LIVE HERO RIG MISSING ",slot);failures+=1;return
-	var d:Node3D=DIRECTOR.new().setup(m);m.add_child(d)
+	for i in range(6):await physics_frame
+	var d:Node3D=DIRECTOR.new().setup(m,317);m.add_child(d)
+	await physics_frame;await physics_frame
+	var selected:Dictionary=d.selected_stretch(EAST)
+	if selected.is_empty():
+		printerr("LIVE NO VALID STRETCH");failures+=1;m.queue_free();return
+	var axis:Vector2=selected.axis.normalized()
+	var side:=Vector2(-axis.y,axis.x)
+	var edge:Vector2=d._axis_edge(selected,-1.)
+	for i in pets.size():
+		var at:=edge-axis*(2.0+i*.55)+side*(float(i%2)*1.2-.6)
+		pets[i].global_position=Vector3(at.x,float(h.land_face_y(at.x,at.y))+.14,at.y)
+		pets[i].velocity=Vector3.ZERO
+	await physics_frame
 	var states:Dictionary={}
 	var initial:=false
 	var start_frame:=-1
@@ -101,7 +117,8 @@ func trial(game,n:int,baked:=false)->void:
 		for i in pets.size():
 			var p:Node3D=pets[i]
 			if alive.is_empty():
-				aim(p,Vector3(86.+float(i%2),p.global_position.y,-270.+float(i)*.9))
+				var marker:Vector2=edge+axis*3.0+side*float(i%2)
+				aim(p,Vector3(marker.x,p.global_position.y,marker.y))
 				continue
 			var options:=alive.duplicate()
 			options.sort_custom(func(a,b):return a.global_position.distance_to(p.global_position)<b.global_position.distance_to(p.global_position))
