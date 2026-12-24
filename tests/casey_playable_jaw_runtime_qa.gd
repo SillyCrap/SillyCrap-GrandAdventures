@@ -85,9 +85,6 @@ func run():
    j._process(1./60.);m._process_modification_with_delta(1./60.)
    if is_instance_valid(j.tug) and j.tug.active:
     j.tug._process_modification_with_delta(1./60.);sk.force_update_all_bone_transforms();j._after_head_pose()
-    # Same real bottle projection after the manual fixture's drink pose callback;
-    # the ordinary skeleton modifier runs on every actual frame.
-    m._update_bottle(sk)
    sk.force_update_all_bone_transforms()
    if role=="sprint":skid=maxf(skid,m.face_plant);skid_jaw_min=minf(skid_jaw_min,m._jaw_angle)
    if role=="swig":sip_jaw_max=maxf(sip_jaw_max,absf(m._jaw_angle))

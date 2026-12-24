@@ -114,7 +114,9 @@ func _process_modification_with_delta(delta: float) -> void:
 	tail_phase = fmod(tail_phase+delta*TAU*4.4,TAU)
 	var sk := get_skeleton()
 	bottle_trail = move_toward(bottle_trail,drive,delta*(3.6 if drive>bottle_trail else 6.1))
-	_update_bottle(sk)
+	var defer_sip := is_instance_valid(attached_bottle) and attached_bottle.has_method("native_sip_projection_deferred") and bool(attached_bottle.native_sip_projection_deferred())
+	if not defer_sip:
+		_update_bottle(sk)
 	if blend<=0.0:
 		phase = 0.0
 		stumble_phase = 0.0
@@ -262,6 +264,8 @@ func _update_bottle(sk: Skeleton3D) -> void:
 	var action_pose := proxy.global_transform
 	var marker := sk.to_local(action_pose*bottle_anchor)
 	var orientation := sk.global_basis.orthonormalized().inverse()*action_pose.basis.orthonormalized()
+	if attached_bottle.has_method("native_sip_weight") and float(attached_bottle.native_sip_weight())>0.0:
+		orientation *= attached_bottle.native_sip_alignment() as Basis
 	var bind := sk.get_bone_global_rest(_native_bottle).basis.orthonormalized()
 	sk.set_bone_global_pose(_native_bottle,Transform3D(orientation*bind,marker))
 

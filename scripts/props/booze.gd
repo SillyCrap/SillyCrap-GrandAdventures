@@ -6,6 +6,16 @@ class_name Booze
 const RIM := Vector3(0, 0.4, 0)
 const TIE := Vector3(0.028, 0.36, 0)
 const HEAD_LIP := Vector3(0.022, 0.086, 0.080)
+# Actual original playable Casey source landmarks, not the generic bottle
+# proxy: four planar cap top vertices, normal of their fitted source plane,
+# and the visible central upper incisor front surface + 5mm forward.
+const NATIVE_CAP_BIND := Vector3(-.128027,.751469,-.144545)
+const NATIVE_CAP_NORMAL := Vector3(.13829249,.9864932,.08778587)
+# The actual most-visible pinned upper incisor source triangle (2996).
+# Original exact head/neck blend on its three source corners: these are
+# not rigid head-only markers, and the new jaw transfers zero on them.
+const NATIVE_LIP_TRI := [Vector3(-.03859852254,.62079602480,.57113778591),Vector3(-.05863713846,.61657583714,.56940788031),Vector3(-.04236678407,.60238683224,.56536948681)]
+const NATIVE_LIP_NECK := [.04579925165,.05656440556,.05740408227]
 const PULL_TIME := 1.10
 const SIP_TIME := 1.60
 const DROP_TIME := 0.53
@@ -188,9 +198,30 @@ func _side() -> Vector3:
 ## Contact on the animated Casey head, not on the root or a static estimate.
 func mouth() -> Vector3:
 	if is_instance_valid(skel) and head >= 0:
-		return skel.global_transform * skel.get_bone_global_pose(head) * HEAD_LIP
+		var marker := HEAD_LIP
+		if native_saddle_shell and saddle_mount and not trick.is_empty() and strike_progress<0.0:
+			return _native_lip_face().origin
+		return skel.global_transform * skel.get_bone_global_pose(head) * marker
 	var n = owner_npc
 	return n.model_root.global_transform * Vector3(0, actor_height * 0.76, actor_height * 0.64)
+
+
+## Actual posed original upper-tooth triangle and its surface normal.
+## Evaluate exact original source skin rows (head/neck only), then use a
+## small source-space outward clearance for the original closed cap face.
+func _native_lip_face() -> Transform3D:
+	var neck := skel.find_bone("neck")
+	if neck<0:
+		return Transform3D(Basis.IDENTITY,skel.global_transform*skel.get_bone_global_pose(head)*HEAD_LIP)
+	var hs := skel.get_bone_global_pose(head)*skel.get_bone_global_rest(head).affine_inverse()
+	var ns := skel.get_bone_global_pose(neck)*skel.get_bone_global_rest(neck).affine_inverse()
+	var v: Array[Vector3] = []
+	for i in 3:
+		v.append((hs*NATIVE_LIP_TRI[i])*(1.0-NATIVE_LIP_NECK[i])+(ns*NATIVE_LIP_TRI[i])*NATIVE_LIP_NECK[i])
+	var normal := (v[1]-v[0]).cross(v[2]-v[0]).normalized()
+	var center := (v[0]+v[1]+v[2])/3.0 + normal*.005
+	var world_normal := (skel.global_basis.inverse().transposed()*normal).normalized()
+	return Transform3D(_axis(world_normal,_side()),skel.global_transform*center)
 
 
 func saddle_anchor() -> Vector3:
@@ -235,8 +266,40 @@ func _axis(up: Vector3, right: Vector3) -> Basis:
 	return Basis(y.cross(z).normalized(), y, z)
 
 
+## Align the genuine closed source cap face only while the original
+## drink flip is latching, in the swig, and on the return. Strike and
+## resting/sprint tether trajectories keep their exact previous transform.
+func native_sip_projection_deferred() -> bool:
+	# The real final DrinkPose callback owns the one native projection.
+	# Ordinary rest, sprint, strike or hidden/legacy actors never defer.
+	return native_saddle_shell and saddle_mount and strike_progress<0.0 and head_rigid and visible and is_instance_valid(tug) and tug.active
+
+
+func native_sip_weight() -> float:
+	if not native_saddle_shell or not saddle_mount or strike_progress>=0.0:
+		return 0.0
+	match trick:
+		"flip": return smoothstep(.56,1.0,clampf(trick_t/PULL_TIME,0.0,1.0))
+		"drink": return 1.0
+		"drop": return 1.0-smoothstep(0.0,DROP_TIME,trick_t)
+	return 0.0
+
+
+func native_sip_alignment() -> Basis:
+	var correction := Quaternion(NATIVE_CAP_NORMAL.normalized(),Vector3.UP)
+	return Basis(Quaternion.IDENTITY.slerp(correction,native_sip_weight()))
+
+
 func _at_rim(rim: Vector3, basis_: Basis) -> Transform3D:
-	return Transform3D(basis_, rim - basis_ * RIM)
+	var at := RIM
+	var native_weight := native_sip_weight()
+	if native_weight>0.0 and is_instance_valid(skel):
+		# The rendered native jug rotates about its existing physical rope
+		# tie. The proxy's coordinate origin must compensate for its real
+		# cap offset, including the uniform source-model scale.
+		var actual_cap := TIE + native_sip_alignment()*(NATIVE_CAP_BIND-SADDLE_BIND_TIE)*skel.global_basis.x.length()
+		at = RIM.lerp(actual_cap,native_weight)
+	return Transform3D(basis_, rim - basis_ * at)
 
 
 func _sip_pose(m: Vector3, k: float) -> Transform3D:
@@ -246,6 +309,11 @@ func _sip_pose(m: Vector3, k: float) -> Transform3D:
 	var right := _side()
 	var tilt := lerpf(0.24, 1.42, smoothstep(0.04, 0.46, k)) + sin(k * TAU * 3.0) * 0.038
 	var bottom := (forward * 0.98 + Vector3.UP * tilt + right * 0.20).normalized()
+	if native_saddle_shell and saddle_mount and strike_progress<0.0:
+		# Source cap plane faces the actual animated incisor surface;
+		# the original head drink tilt still supplies the swig motion.
+		# Tiny source-normal gulp rocking, not a bottle-through-nose turn.
+		bottom = _native_lip_face().basis.y.rotated(right.normalized(),.045*sin(k*TAU*3.0)).normalized()
 	return _at_rim(m, _axis(-bottom, right))
 
 
@@ -406,6 +474,13 @@ func _sip_sway(time: float) -> float:
 func _after_head_pose() -> void:
 	if head_rigid and is_inside_tree() and visible:
 		_place_and_rope(mouth())
+		# CaseyOverdrive runs earlier in the actual modifier chain. Reproject
+		# the genuine source jug after this final head pose, not one rendered
+		# frame later when its proxy has moved to the actual new tooth.
+		if native_sip_projection_deferred() and is_instance_valid(skel):
+			var native := skel.get_node_or_null("CaseyOverdrive")
+			if is_instance_valid(native) and native.has_method("_update_bottle"):
+				native.call("_update_bottle",skel)
 
 
 func _place_and_rope(m: Vector3) -> void:
@@ -430,6 +505,11 @@ func _place_and_rope(m: Vector3) -> void:
 			var swing_side := -side if saddle_mount else side
 			rim += (swing_side * (.45 if saddle_mount else .86) + Vector3.UP * (.38 if saddle_mount else .76)) * sin(PI * pull)
 			rim = rim.lerp(m + swing_side*.24*sin(PI*latch), latch)
+			if native_saddle_shell and saddle_mount:
+				# The actual source bottle body needs a little more late
+				# shoulder clearance before the physical cap latches.
+				var clearance := smoothstep(.43,.58,k)*(1.0-smoothstep(.74,.93,k))
+				rim += swing_side * .075 * clearance
 			var swing := _axis(Vector3.UP * 0.85 - forward * 0.50, side)
 			var sip := _sip_pose(m, 0.0)
 			var launch := handoff.basis.slerp(swing, smoothstep(0.12, 0.51, k))
@@ -444,6 +524,11 @@ func _place_and_rope(m: Vector3) -> void:
 			var d := -forward
 			var y := _axis(Vector3.UP if saddle_mount else -d,side)
 			bottle.global_position = release_pose.origin.lerp(_rest_spot(), f) + side * (-.46 if saddle_mount else .82) * sin(PI * f)
+			if native_saddle_shell and saddle_mount:
+				# Leave the lip forward for a moment before curling the
+				# original bottle body back around Casey's cheek.
+				var depart := smoothstep(0.0,.12,k2)*(1.0-smoothstep(.26,.55,k2))
+				bottle.global_position += forward * .085 * depart
 			bottle.global_basis = release_pose.basis.slerp(y, f)
 			slack = lerpf(0.037, 0.24, f)
 	if saddle_mount and not bottle.visible:
