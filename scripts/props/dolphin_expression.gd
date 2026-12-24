@@ -82,6 +82,10 @@ static func _eye_mesh(mesh: Mesh, eye: Vector4) -> ArrayMesh:
 			var ix := ii[n]
 			tool.set_normal(a[Mesh.ARRAY_NORMAL][ix])
 			tool.set_uv(a[Mesh.ARRAY_TEX_UV][ix])
+			# Keep unskinned source-space eye coordinates through the GPU skin pass.
+			# VERTEX can already be animated in a skinned vertex shader.
+			tool.set_uv2(Vector2(v[ix].y, v[ix].z))
+			tool.set_color(Color(1.0 if v[ix].x > 0.0 else 0.0, 0.0, 0.0, 1.0))
 			tool.set_bones(a[Mesh.ARRAY_BONES].slice(ix * stride, (ix + 1) * stride))
 			tool.set_weights(a[Mesh.ARRAY_WEIGHTS].slice(ix * stride, (ix + 1) * stride))
 			tool.add_vertex(v[ix])
@@ -89,3 +93,4 @@ static func _eye_mesh(mesh: Mesh, eye: Vector4) -> ArrayMesh:
 		return null
 	tool.index()
 	return tool.commit()
+
