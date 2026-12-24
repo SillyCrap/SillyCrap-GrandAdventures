@@ -6,28 +6,30 @@ const CAVE_HALL_LOOK := Vector3(-182.5, -49.0, -208.5) # source turtle-court rev
 const DAUGHTER_LOOK := preload("res://scripts/story/opening_daughter_look.gd")
 const QUEEN_EXPRESSION := preload("res://scripts/story/opening_queen_expression.gd")
 const CAPTION_LAYOUT := preload("res://scripts/story/opening_caption_layout.gd")
+const VOICE_LINES := preload("res://scripts/story/opening_voice_lines.gd").LINES
+const SCENE_VOICE := preload("res://scripts/story/opening_scene_voice.gd")
 const BEATS := {
 	"meet_queen": [
-		["pair", 1.5, "", "", ""],
-		["daughter", 2.7, "Narrator", "That's my daughter. Somebody has to do the talking.", ""],
-		["greeting", 4.3, "Narrator's daughter", "Hi! I'm his daughter. Stiffles is my favorite. I'll translate.", "intro"],
+		["pair", 3.0, "Narrator", VOICE_LINES["father_gate"][1], ""],
+		["daughter", 2.7, "Narrator", VOICE_LINES["father_daughter"][1], ""],
+		["greeting", 4.3, "Narrator's daughter", VOICE_LINES["daughter_intro"][1], "intro"],
 		["presenter", 3.8, "Queen Bee", "The bear stole my honey! You're going to help me, right?", ""],
 		["hero", 1.8, "", "", "reaction"],
-		["daughter", 3.7, "Narrator's daughter", "That's as good as a yes.", ""],
+		["daughter", 3.7, "Narrator's daughter", VOICE_LINES["daughter_queen_generic"][1], ""],
 		["presenter", 4.4, "Queen Bee", "Right. Such enthusiasm. Meet the Mayor, then come to my cave.", ""],
 	],
 	"meet_mayor": [
-		["group", 1.8, "", "", ""],
+		["group", 3.0, "Narrator", VOICE_LINES["father_mayor"][1], ""],
 		["presenter", 3.9, "Mayor Chuanshan", "Mayor Chuanshan. Yes, we have a honey emergency.", ""],
-		["daughter", 3.5, "Narrator's daughter", "We'll walk there. No dramatic shortcuts.", ""],
+		["daughter", 3.5, "Narrator's daughter", VOICE_LINES["daughter_mayor_generic"][1], ""],
 		["hero", 2.0, "", "", "reaction"],
 		["presenter", 3.8, "Mayor Chuanshan", "Follow the Queen to the cave. And don't make a mess.", ""],
 	],
 	"cave_reveal": [
-		["group", 1.5, "", "", ""],
+		["group", 3.0, "Narrator", VOICE_LINES["father_cave"][1], ""],
 		["cave", 3.6, "", "", ""],
 		["hero", 1.9, "", "", "reaction"],
-		["daughter", 3.3, "Narrator's daughter", "For once, we arrived in one piece.", ""],
+		["daughter", 3.3, "Narrator's daughter", VOICE_LINES["daughter_cave"][1], ""],
 		["presenter", 4.0, "Queen Bee", "This is where I kept my honey.", ""],
 		["departure", 3.4, "", "", "departure"],
 		["cave", 2.3, "", "To be continued...", ""],
@@ -52,6 +54,8 @@ var daughter_stage_points: Array[Vector3] = []
 var cooldown := 0.0
 var shot := -1
 var shot_time := 0.0
+var shot_duration := 0.0
+var scene_voice: Node
 var camera: Camera3D
 var camera_committed := false
 var cave_lens_choice := -1
@@ -162,7 +166,7 @@ func _physics_process(dt: float) -> void:
 			return
 	shot_time += dt
 	var departing: bool = BEATS[beat][shot][4] == "departure"
-	var advance := shot_time >= float(BEATS[beat][shot][1])
+	var advance := shot_time >= shot_duration
 	if departing:
 		# The genuine salute/ink fade must finish on screen, not at a fixed cut.
 		if daughter.story_departed(lease):
@@ -344,7 +348,7 @@ func _start_camera() -> void:
 	own_listen = beat != "cave_reveal" and not is_instance_valid(old_listener)
 	if own_listen:
 		presenter.listening_to = hero
-		presenter.extra["listen_until"] = presenter.clock + 32.0
+		presenter.extra["listen_until"] = presenter.clock + 60.0
 	camera = Camera3D.new()
 	camera_committed = false
 	camera.name = "OpeningSeat1Camera"
@@ -356,6 +360,10 @@ func _start_camera() -> void:
 	camera.keep_aspect = original.keep_aspect
 	seat.vp.add_child(camera)
 	_build_overlay()
+	scene_voice = SCENE_VOICE.new()
+	scene_voice.name = "OpeningSceneVoice"
+	add_child(scene_voice)
+	scene_voice.setup(main)
 	time = 0.0
 	neutral_skip = false
 	shot = -1
@@ -378,6 +386,17 @@ func _next_shot() -> void:
 	var line: String = row[3]
 	if speaker == "Narrator's daughter" and row[4] != "intro":
 		line = _daughter_line(line)
+	# Actual clip length determines minimum readable shot duration.
+	# Missing/muted recordings still preserve subtitles and authored pacing.
+	shot_duration = float(row[1])
+	if is_instance_valid(scene_voice):
+		var voice_seconds: float = scene_voice.cue(speaker, line)
+		if voice_seconds > 0.0:
+			shot_duration = maxf(shot_duration, voice_seconds + 0.25)
+		elif not scene_voice.last_key.is_empty():
+			# Retain readable pacing even if an exported build is missing a
+			# recording; never force an unrecorded substitute voice.
+			shot_duration = maxf(shot_duration, 0.8 + float(line.length())/18.0)
 	caption_speaker = speaker
 	caption_line = line
 	_layout()
@@ -422,14 +441,14 @@ func _next_shot() -> void:
 func _daughter_line(fallback: String) -> String:
 	if beat == "meet_queen":
 		if hero.who == "stiffles":
-			return "He says yes. I know you don't get subtitles for goat."
+			return VOICE_LINES["daughter_queen_stiffles"][1]
 		if hero.who == "larry":
-			return "That sniff means yes. Llama subtitles are mostly guessing."
+			return VOICE_LINES["daughter_queen_larry"][1]
 	elif beat == "meet_mayor":
 		if hero.who == "stiffles":
-			return "Come on, Stiffles. Walking isn't a fatal condition."
+			return VOICE_LINES["daughter_mayor_stiffles"][1]
 		if hero.who == "larry":
-			return "Larry can get there. The trouble is slowing him down."
+			return VOICE_LINES["daughter_mayor_larry"][1]
 	return fallback
 
 func _find_head(actor: Node3D) -> Array:
@@ -468,7 +487,7 @@ func _draw_camera(probe_kind: String = "") -> bool:
 	axis.y = 0.0
 	axis = axis.normalized() if axis.length() > 0.1 else Vector3.FORWARD
 	var side := Vector3(-axis.z, 0, axis.x)*view_side_sign
-	var phase := 0.0 if probing else smoothstep(0.0, float(BEATS[beat][shot][1]), shot_time)
+	var phase := 0.0 if probing else smoothstep(0.0, shot_duration, shot_time)
 	var focus := (h+a)*0.5
 	var pivot := focus
 	var aspect := float(seat.vp.size.x) / maxf(1.0, float(seat.vp.size.y))
@@ -975,6 +994,10 @@ func _end(complete: bool) -> void:
 	call_deferred("_finish", complete, old_token, old_beat, old_actor)
 
 func _restore() -> void:
+	if is_instance_valid(scene_voice):
+		scene_voice.stop_and_release()
+		scene_voice.queue_free()
+	scene_voice = null
 	if is_instance_valid(daughter_look):
 		daughter_look.active = false
 		daughter_look.queue_free()

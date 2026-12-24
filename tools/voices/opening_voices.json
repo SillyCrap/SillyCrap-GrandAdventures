@@ -1,0 +1,4 @@
+{
+  "narrator": {"voice": "am_fenrir", "lang": "en-us", "speed": 0.94, "pitch": 1.00, "tempo": 1.0, "echo": "1:1:1:0.0001"},
+  "daughter": {"voice": "af_bella", "lang": "en-us", "speed": 0.99, "pitch": 1.00, "tempo": 1.0, "echo": "1:1:1:0.0001"}
+}

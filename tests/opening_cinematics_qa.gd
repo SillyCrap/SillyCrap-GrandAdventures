@@ -234,7 +234,7 @@ func _run() -> void:
 	_check(p2.vp.get_camera_3d() == p2.cam.cam and not p2.pet.frozen and not p2.cam.menu_input_blocked, "P2 untouched")
 	_check(p1.view.get_node_or_null("OpeningSeat1Subtitles") != null and p2.view.get_node_or_null("OpeningSeat1Subtitles") == null, "seat-local subtitle")
 	var start: Vector3 = director.camera.global_position
-	director.shot_time = 0.95
+	director.shot_time = director.shot_duration * 0.55
 	await _ticks(2)
 	_check(start.distance_to(director.camera.global_position) > 0.02, "slow live camera movement within shot")
 	# Actual dynamic second-seat source silhouette: the body is not a solid
@@ -249,13 +249,15 @@ func _run() -> void:
 	_check(p2.pet.visible and not p2.pet.frozen, "dynamic camera does not hide or freeze independent player")
 	p2.pet.position = old_p2
 	await _ticks(2)
-	director.shot_time = 3.0
+	_check(director.scene_voice.last_key=="father_gate" and director.shot_duration>=director.scene_voice.player.stream.get_length()+0.24,"real recorded father line extends opener without clipping")
+	director.shot_time = director.shot_duration + 0.05
 	await _ticks(2)
 	_check(director.shot == 1 and director.caption.text.contains("Narrator"),"father aside is subtitle-only before Queen conversation")
-	director.shot_time = 3.0
+	director.shot_time = director.shot_duration + 0.05
 	await _ticks(2)
 	_check(director.shot == 2 and d.lines == 1 and director.caption.text.contains("Stiffles is my favorite"),"daughter greets the player in her own medium shot before Queen speaks")
-	director.shot_time = 4.5
+	_check(director.scene_voice.last_key=="daughter_intro" and director.scene_voice.player.stream.get_length()>3.0,"real separate female greeting stream selected")
+	director.shot_time = director.shot_duration + 0.05
 	await _ticks(2)
 	_check(director.shot == 3 and (actor.speech_count == 1 or is_instance_valid(director.queen_expression)), "distinct presenter shot and face cue")
 	_check(director.caption.text.contains("Queen Bee"), "speaker and draft text visible")
@@ -346,6 +348,7 @@ func _run() -> void:
 	Input.action_release("p1_interact")
 	await _ticks(2)
 	_check(director.neutral_skip, "release arms skip latch")
+	var skip_voice = director.scene_voice
 	var action := InputEventAction.new()
 	action.action = "p1_interact"
 	action.pressed = true
@@ -353,6 +356,7 @@ func _run() -> void:
 	await _ticks(4)
 	Input.action_release("p1_interact")
 	_check(game.opening_chapter.complete == 2 and director.token == 0,"real action skip advances once after release")
+	_check(not is_instance_valid(skip_voice) and director.scene_voice==null,"skip frees the actual recorded voice lane")
 	# Faithful source coordinates in a minimal stepped fixture, not an assembled cave.
 	game.opening_chapter.stage_value = "cave_reveal"
 	var ledge := Vector3(-181,-49.45,-182)
@@ -368,7 +372,7 @@ func _run() -> void:
 	director.cooldown = 0
 	await _ticks(20) # actual source cast settle and complete dry lens preflight
 	_check(director.token > 0 and director.shot == 0, "cave group shot waits for same exclusive claim")
-	director.shot_time = 2.3
+	director.shot_time = director.shot_duration + 0.05
 	await _ticks(3)
 	_check(director.shot == 1 and -director.camera.global_basis.z.dot((director.CAVE_HALL_LOOK-director.camera.global_position).normalized()) > 0.99,"actual cave coordinate reveal aims at source hall")
 	# Run through actual sequence state and verify the departure, not an instant cut.

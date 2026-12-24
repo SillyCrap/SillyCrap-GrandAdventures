@@ -48,6 +48,11 @@ var label: Label
 var shown := 0.0                    # how much of the line has been typed out
 var speak := true
 var player: AudioStreamPlayer        # the recorded narrator (assets/narrator/<beat>.ogg)
+# Opening cutscenes use a separate recorded dialogue lane. Suspend the
+# ordinary queue and its shared voice without losing already queued beats.
+var _opening_voice_owner: WeakRef
+var _opening_bar_was_visible := false
+var _opening_paused_player := false
 var recorded := 0
 var squishes := 0
 var still_t := 0.0
@@ -168,7 +173,7 @@ func _caption(seat, line: String, secs: float) -> void:
 		info = _seat_panel(seat.view)
 		local_panels[seat.slot] = info
 	info.label.text = line
-	info.panel.show()
+	info.panel.visible = _opening_voice_owner == null
 	info["until"] = clock + secs
 
 
@@ -225,6 +230,38 @@ func _answer(beat_: String, about, talk: float) -> void:
 		get_tree().create_timer(talk * 0.85, false).timeout.connect(who.speech.say.bind(l[2]))
 
 
+func claim_opening_voice(owner: Node) -> bool:
+	if not is_instance_valid(owner):
+		return false
+	if _opening_voice_owner != null:
+		return _opening_voice_owner.get_ref() == owner
+	_opening_voice_owner = weakref(owner)
+	_opening_bar_was_visible = is_instance_valid(bar) and bar.visible
+	if is_instance_valid(bar):
+		bar.hide()
+	for info in local_panels.values():
+		if is_instance_valid(info.get("panel")):
+			info.panel.hide()
+	_opening_paused_player = is_instance_valid(player) and player.playing and not player.stream_paused
+	if _opening_paused_player:
+		player.stream_paused = true
+	return true
+
+func release_opening_voice(owner: Node) -> bool:
+	if _opening_voice_owner == null or _opening_voice_owner.get_ref() != owner:
+		return false
+	_end_opening_voice()
+	return true
+
+func _end_opening_voice() -> void:
+	_opening_voice_owner = null
+	if _opening_paused_player and is_instance_valid(player):
+		player.stream_paused = false
+	_opening_paused_player = false
+	if is_instance_valid(bar) and _opening_bar_was_visible:
+		bar.show()
+	_opening_bar_was_visible = false
+
 func _seat_panel(view: Control) -> Dictionary:
 	var panel := PanelContainer.new()
 	panel.name = "LocalNarration"
@@ -267,6 +304,10 @@ func _tick_seat_panels() -> void:
 
 var _low := false
 func _process(dt: float) -> void:
+	if _opening_voice_owner != null:
+		if is_instance_valid(_opening_voice_owner.get_ref()):
+			return
+		_end_opening_voice()
 	clock += dt
 	if main == null:
 		return

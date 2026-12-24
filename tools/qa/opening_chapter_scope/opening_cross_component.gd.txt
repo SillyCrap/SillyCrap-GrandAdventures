@@ -323,6 +323,7 @@ func run():
 	# An entry interact held through startup must not skip the scene.
 	if skip_scenes: button(7,true)
 	check(await wait_scene("meet_queen"),"actual Queen can be retried after abort")
+	check(camera.scene_voice.last_key=="father_gate" and camera.scene_voice.player.stream is AudioStreamOggVorbis and camera.shot_duration>=camera.scene_voice.player.stream.get_length()+0.24,"actual first narrator recording selected and full speech fits")
 	if skip_scenes:
 		await wait_frames(70)
 		check(chapter.stage()=="meet_queen" and camera.token>0 and not camera.neutral_skip,"P1 held entry B cannot accidentally skip")
@@ -330,19 +331,21 @@ func run():
 		await wait_frames(3)
 	await prove_other_seats_cannot_skip("meet_queen")
 	if skip_scenes:
+		var queen_lane = camera.scene_voice
 		button(7,true)
 		await wait_frames(3)
 		button(7,false)
-		check(chapter.stage()=="meet_mayor" and camera.token==0,"real P1 bound B skips exactly Queen beat")
+		check(chapter.stage()=="meet_mayor" and camera.token==0 and not is_instance_valid(queen_lane),"real P1 bound B skips exactly Queen beat and frees voice lane")
 	else:
-		for i in 600:
+		for i in 900:
 			if camera.token>0 and camera.shot==2:break
 			await get_tree().physics_frame
-		check(camera.shot==2 and is_instance_valid(camera.camera) and camera.caption.text.contains("Stiffles is my favorite") and daughter.current_anim=="salute" and daughter_lines.size()==1,"actual owner-source daughter greets Stiffles with real salute and own subtitle")
+		check(camera.shot==2 and is_instance_valid(camera.camera) and camera.caption.text.contains("Stiffles is my favorite") and daughter.current_anim=="salute" and daughter_lines.size()==1 and camera.scene_voice.last_key=="daughter_intro" and camera.scene_voice.player.stream is AudioStreamOggVorbis,"actual owner-source daughter greets Stiffles with real salute, own subtitle and female recording")
 	check(await wait_stage("meet_mayor"),"real director complete_scene advances only Queen beat")
 	check(not p1.frozen and camera.token==0,"player control returns between separate cinematic beats")
 	await plant(p1,ROUTE.MAYOR_ANCHOR+Vector3(2.,0.,1.5))
 	check(await wait_scene("meet_mayor"),"distinct Mayor contract beat with real daughter/director")
+	check(camera.scene_voice.last_key=="father_mayor" and camera.shot_duration>=camera.scene_voice.player.stream.get_length()+0.24,"real narration plays on separately acquired Mayor beat")
 	if skip_scenes:
 		await prove_other_seats_cannot_skip("meet_mayor")
 		key(KEY_G,true)
@@ -375,13 +378,15 @@ func run():
 		check(await wait_stage("cave_reveal",5400),"real authority observes continuous source route into cave")
 		check(await wait_scene("cave_reveal",7200),"actual cast physically reaches cave and actual director claims separate reveal")
 		var natural_arrival:=p1.global_position
+		check(camera.scene_voice.last_key=="father_cave" and camera.shot_duration>=camera.scene_voice.player.stream.get_length()+0.24,"actual cave arrival narration matches authored beat")
 		if skip_scenes:
 			await prove_other_seats_cannot_skip("cave_reveal")
 			# Same mapped action used by actual P1 touch controls.
+			var cave_lane = camera.scene_voice
 			Input.action_press("p1_interact")
 			await wait_frames(3)
 			Input.action_release("p1_interact")
-			check(chapter.stage()=="opening_complete" and camera.token==0 and not p1.frozen,"P1 touch action skips cave reveal and restores immediate control")
+			check(chapter.stage()=="opening_complete" and camera.token==0 and not p1.frozen and not is_instance_valid(cave_lane),"P1 touch action skips cave reveal, frees voice lane and restores immediate control")
 			for i in 400:
 				if not daughter.body.visible:break
 				await get_tree().physics_frame

@@ -1,0 +1,65 @@
+extends Node
+const BANK=preload("res://scripts/story/opening_voice_lines.gd")
+const LANE=preload("res://scripts/story/opening_scene_voice.gd")
+class Host extends Node:
+	var pause
+	func is_playing()->bool:return false
+	func local_split_menu_mode()->bool:return false
+	func menu_for(_slot:int):return null
+var passed:=0
+var failed:=0
+func check(ok:bool,desc:String):
+	if ok:passed+=1;print("PASS ",desc)
+	else:failed+=1;push_error(desc)
+@onready var root := get_tree().root
+func _ready():run.call_deferred()
+func run():
+	AudioServer.add_bus()
+	AudioServer.set_bus_name(AudioServer.get_bus_count()-1,"Voice")
+	var host=Host.new();root.add_child(host)
+	var hud=CanvasLayer.new();host.add_child(hud)
+	var narrator=Narrator.new().setup(host,hud);host.add_child(narrator)
+	var ambient=AudioStreamPlayer.new();ambient.bus="Voice";narrator.add_child(ambient);narrator.player=ambient
+	ambient.stream=load("res://assets/voices/opening/father_gate.ogg");ambient.play()
+	narrator.bar.show()
+	narrator.busy_until=narrator.clock+10.0
+	narrator.queue.append(["Retained queued beat",null,"","fall","fall"])
+	var clock_before:float=narrator.clock
+	var lane=LANE.new();host.add_child(lane);lane.setup(host)
+	check(lane.owns_lane and ambient.stream_paused and not narrator.bar.visible,"actual narrator lease pauses ambient voice and hides ordinary subtitle")
+	for i in 5:await get_tree().process_frame
+	check(narrator.clock==clock_before and narrator.queue.size()==1,"actual narrator processing/queue held while opening dialogue owns lane")
+	var rival=LANE.new();host.add_child(rival);rival.setup(host)
+	check(not rival.owns_lane,"a second voice lane cannot steal existing narration owner")
+	rival.queue_free()
+	var count:=0
+	var voice_lengths:Dictionary={}
+	for id in BANK.LINES:
+		var row:Array=BANK.LINES[id]
+		var speaker:String="Narrator" if row[0]=="narrator" else "Narrator's daughter"
+		var duration:float=lane.cue(speaker,row[1])
+		voice_lengths[id]=duration
+		check(lane.last_key==id and lane.player.stream is AudioStreamOggVorbis and lane.player.playing and lane.player.bus=="Voice" and duration>0.8 and duration<10.0,"actual native "+id+" loaded and played on Voice bus, "+str(snappedf(duration,.001))+" sec")
+		count+=1
+	check(lane.cues==12 and count==12,"all 12 real recordings map exactly to authored text and speaker")
+	check(lane.cue("Queen Bee","Unrecorded line")==0.0 and not lane.player.playing and lane.player.stream==null,"unrecorded character line remains subtitle only, prior voice stopped")
+	narrator.speak=false
+	var muted:float=lane.cue("Narrator's daughter",BANK.LINES.daughter_intro[1])
+	check(muted>3.0 and not lane.player.playing,"voice preference mutes both while retaining subtitle duration")
+	narrator.speak=true
+	lane.cue("Narrator",BANK.LINES.father_gate[1])
+	lane.stop_and_release()
+	check(not lane.player.playing and lane.player.stream==null and not ambient.stream_paused and narrator.bar.visible and narrator._opening_voice_owner==null,"skip/abort/normal cleanup stops cutscene audio immediately and restores ambient narrator")
+	check(narrator.queue.size()==1,"ordinary queued lines preserved across exclusive voice lane")
+	lane.queue_free()
+	var later=LANE.new();host.add_child(later);later.setup(host)
+	check(later.owns_lane and ambient.stream_paused,"next separate scene can reacquire voice lane")
+	later.queue_free()
+	await get_tree().process_frame;await get_tree().process_frame
+	check(narrator._opening_voice_owner==null and not ambient.stream_paused,"tree teardown releases real narrator voice lane")
+	ambient.stop();ambient.stream=null
+	Narrator.here=null
+	host.queue_free()
+	for i in 8:await get_tree().process_frame
+	print("OPENING VOICE NATIVE ",passed," PASS / ",failed," FAIL")
+	get_tree().quit(1 if failed else 0)

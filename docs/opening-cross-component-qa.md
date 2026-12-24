@@ -19,3 +19,6 @@ Use existing disposable Godot native story fixture (do not copy test actors into
 ## Dec 24 iteration
 
 Re-ran both natural and skipped versions using actual Game.bind_pad and source director on the same native route fixture. Natural **51/51**, skip **65/65**. Add `-- --skip-scenes` to the same run command to test every scene's early skip: P1 assigned pad B, P1 physical G, P1 mapped touch action, held entry latch, P2–P5 assigned B and P2 physical interact rejected, cave's genuine shadow departure finishes after immediate P1 control restoration, genuinely playable cave travel preserved. Natural source daughter has own subtitle and native salute. [Logs](asset-audits/opening-daughter-intro-and-skip-native-qa.txt). Same source scope limitations as above.
+
+
+**Recorded opening regression:** same native source scope re-run with final owner-selected female Bella and existing narrator performer with clean processing, actual imported durations. Natural 54/54 and skip 68/68, actual per-scene voice selection and release; real separate gameplay path unchanged. [Log](asset-audits/opening-voice-native-qa.txt). Same test-only Mayor/certificate/approach limitations.

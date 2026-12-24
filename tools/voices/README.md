@@ -49,3 +49,7 @@ Change `narrator` in `voices.json`, then run `record.py`: every line is recorded
 
 Dry, warm, a bit weary: an old storybook, read by someone who's met these two. Short sentences. The joke goes last.
 Two or three sentences, about ten seconds. No other voices: a line with no recording is shown and not spoken.
+
+## Opening cinematics: separate father and daughter bank
+
+Owner requested the existing Kokoro engine, preferred cleaner speech and selected the second audition, **Bella**. The opening bank uses am_fenrir at 0.94 speed (same narrator performer, no added pitch shift or audible echo) and af_bella at 0.99 speed. Original ambient recordings, recorder and config unchanged. Single text source: scripts/story/opening_voice_lines.gd. Run `python3 tools/voices/record_opening.py` and `python3 tools/voices/record_opening.py --check`. The wrapper uses the original model cache, pronunciation table and loudness/encoding pipeline, writes only assets/voices/opening and its stamp. Re-import and commit together. Before a future release check both banks; existing ambient release hook unchanged. [Native voice QA](../../docs/opening-chapter-voices-qa.md).
