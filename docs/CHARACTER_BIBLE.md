@@ -83,3 +83,9 @@ After the mansion guides and first floating Tarot pickup are in, replace the old
 - Getting in the way is a game to them. They block, dawdle, sit on what you need; they move when bumped, or there's a way past. Nobody's ever stuck.
 - **Turtles** are the ancient species, and the only ones everybody's a little in awe of. **Flying dolphins** are the majestic ones of the sky; people stop and look up. **The bear's henchmen** carry jadeite, which has real power (see the design bible, same date).
 
+
+
+## Narrator's daughter (owner direction, Dec 23 23:43 CST)
+- New NPC character, the narrator's daughter; no personal name given yet. She loves Stiffles, roams around town and breaks the fourth wall. Narrator occasionally talks about her. She is intended as a mouthpiece for Stiffles and Larry (they cannot talk), including occasional future cutscene appearances.
+- Always find her in **Player 1's current town**. When P1 leaves a town for another, she salutes, turns into shadow, vanishes and then appears in the next town. One persistent character identity, not one simultaneous copy in every town; other seats do not drive her relocation. Initial implementation: roam and interact within current town; later authored narrator comments, fourth-wall lines and story/cutscene appearances.
+- Owner supplied **`narrator Daughter.obj`** and adjacent reference `1798090497490.png`, and confirmed “I T-Posed her for you.” Preserve actual owner-provided T-pose/neutral master, original source geometry/textures and identity. File identified in direct current Drive project (not Archive); native import/rig/placement pending. Keep role and story details above, do not invent name, voice, quest/reward or playable unlock. No release.

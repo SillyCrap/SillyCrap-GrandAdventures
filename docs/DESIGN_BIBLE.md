@@ -114,3 +114,7 @@ What that means when building:
 - **Flying dolphins are the majestic ones of the sky.** Not ancient, not wise, no speeches: just magnificent. Everything stops for a second when one goes over.
 - **Nobody's simply standing there.** In every place most residents are high, drinking, or making trouble for the player: heckling, blocking the way, getting underfoot for the fun of it. It annoys, it never traps: there's always a way round.
 
+
+
+### Narrator's daughter — owner-approved character role (Dec 23)
+Single roaming NPC in Player 1's currently visited town. Upon P1 moving from one town to another, show a salute, shadow transformation and disappearance, then relocate her to the next town. Track actual P1 town arrival/departure, no duplicate NPCs or relocation on other player's split-seat journeys. Initial role is roaming, loves Stiffles, breaks fourth wall; narrator comments on her. Long-term she is a speaking surrogate for the silent Stiffles and Larry, with occasional authored cutscene appearances. No specific dialogue lines, voice casting, personal name or other lore approved yet. Preserve owner T-posed actual model `narrator Daughter.obj` and reference master.
