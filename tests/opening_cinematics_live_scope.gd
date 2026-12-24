@@ -222,12 +222,25 @@ func _run() -> void:
 		for light in stage.get_children():
 			if light is DirectionalLight3D:
 				light.light_energy *= 0.34
-	p1 = seat("stiffles",anchor+Vector3(0,0.04,1.4),true)
-	p2 = seat("larry",Vector3(-181.6,-49.39,-176.5) if actual_cave else Vector3(-119.6,-31.5,-80) if actual_jade else anchor+Vector3(12,0.04,11),false)
+	var start := Vector3(-181.0831,-49.44906,-181.2099) if actual_cave and "--actual-arrival" in args else anchor+Vector3(0,0.04,1.4)
+	if actual_cave and "--actual-arrival" in args:
+		for arg in args:
+			if arg.begins_with("--arrival-shift="):
+				var parts := arg.trim_prefix("--arrival-shift=").split(",")
+				if parts.size() == 2:
+					start += Vector3(float(parts[0]),0.0,float(parts[1]))
+					var floor_hit := stage.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(start+Vector3.UP*0.8,start-Vector3.UP*0.8,1))
+					if not floor_hit.is_empty():
+						start.y = floor_hit.position.y + 0.08
+		print("OBSERVED ARRIVAL FIXTURE START ",start)
+	p1 = seat("stiffles",start,true)
+	if actual_cave and "--actual-arrival" in args:
+		p1.pet.body_h = 1.72
+	p2 = seat("larry",Vector3(-119.4,-31.55,-90.0) if actual_cave and "--actual-arrival" in args else Vector3(-181.6,-49.39,-176.5) if actual_cave else Vector3(-119.6,-31.5,-80) if actual_jade else anchor+Vector3(12,0.04,11),false)
 	stage.players = [p1,p2]
 	queen = StageQueen.new()
 	stage.add_child(queen)
-	queen.position = anchor + Vector3(-1.4,1.10,-0.3)
+	queen.position = Vector3(-182.3192,-48.9,-181.725) if actual_cave and "--actual-arrival" in args else anchor + Vector3(-1.4,1.10,-0.3)
 	var model: Node3D = load("res://assets/models/folk/queenbee.glb").instantiate()
 	queen.model = model
 	model.scale = Vector3.ONE*0.38
@@ -244,7 +257,7 @@ func _run() -> void:
 	# a marker without mesh allows group framing; no fake Mayor appears.
 	if cave:
 		var marker := SCOPE.FakeActor.new()
-		marker.position = anchor+Vector3(1.5,0,0.3)
+		marker.position = Vector3(-179.719,-49.449,-181.243) if actual_cave and "--actual-arrival" in args else anchor+Vector3(1.5,0,0.3)
 		marker.height = 1.8
 		stage.add_child(marker)
 		stage.folk.by_name["Mayor Chuanshan"] = marker
@@ -317,6 +330,8 @@ func _run() -> void:
 	check(game.opening_chapter.complete == 1 and game.opening_chapter.aborts == 0,"whole scene token completes once, no abort")
 	check(p1.vp.get_camera_3d() == p1.cam.cam and not p1.pet.frozen and not p1.cam.menu_input_blocked,"real camera restored and P1 playable")
 	check(p2.vp.get_camera_3d() == p2.cam.cam and not p2.pet.frozen,"P2 stays independent")
+	if actual_cave and "--actual-arrival" in args:
+		check(p1.pet.global_position.distance_to(start) < 0.12,"actual arrival position preserved; no teleport")
 	check(actual_daughter.story_owner.is_empty(),"actual daughter lease released")
 	recording = false
 	print("LIVE SOURCE ACTOR SCOPE %d/%d; frames %d"%[checks-errors,checks,captured])

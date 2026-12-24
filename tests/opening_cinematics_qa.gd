@@ -363,7 +363,7 @@ func _run() -> void:
 	mayor_stub.height = 1.8
 	main.folk.by_name["Mayor Chuanshan"] = mayor_stub
 	director.cooldown = 0
-	await _ticks(5)
+	await _ticks(20) # actual source cast settle and complete dry lens preflight
 	_check(director.token > 0 and director.shot == 0, "cave group shot waits for same exclusive claim")
 	director.shot_time = 2.3
 	await _ticks(3)
@@ -383,6 +383,38 @@ func _run() -> void:
 	await _ticks(3)
 	_check(game.opening_chapter.stage_value == "opening_complete" and game.opening_chapter.complete == 3, "cave completes only after final reveal and departure")
 	_check(p1.pet.position == ledge and p1.vp.get_camera_3d() == p1.cam.cam and not p1.pet.frozen, "cave returns to same place and playable camera")
+	# A barrier beyond the cast blocks every actual court sightline. Source
+	# pose preflight must refuse before any new camera or player freeze.
+	game.opening_chapter.stage_value = "cave_reveal"
+	p1.pet.position = ledge+Vector3(0.0,0.0,0.8)
+	var barrier := StaticBody3D.new()
+	var blocker := CollisionShape3D.new()
+	var sheet := BoxShape3D.new()
+	sheet.size = Vector3(100.0,60.0,1.0)
+	blocker.shape = sheet
+	barrier.add_child(blocker)
+	main.add_child(barrier)
+	barrier.position = Vector3(-181.0,-49.0,-195.0)
+	director.cooldown = 0.0
+	await _ticks(130)
+	_check(director.token == 0 and not p1.pet.frozen and p1.vp.get_camera_3d() == p1.cam.cam and game.opening_chapter.complete == 3,"all blocked source court lenses refuse before freeze and do not grant completion")
+	_check(is_instance_valid(director.cave_move_cue) and director.cave_blocked_hero != null,"blocked cave gives one transient seat-local movement cue")
+	var serial_before: int = game.opening_chapter.serial
+	await _ticks(120)
+	_check(game.opening_chapter.serial == serial_before and not p1.pet.frozen,"unchanged blocked point does not auto-reclaim and refreeze")
+	main.menu = true
+	await _ticks(3)
+	_check(not is_instance_valid(director.cave_move_cue),"opening move cue clears when actual local menu opens")
+	main.menu = false
+	barrier.queue_free()
+	p1.pet.position = ledge
+	director.cooldown = 0.0
+	await _ticks(120)
+	print("Blocked retry serial ",serial_before," -> ",game.opening_chapter.serial," token ",director.token," camera ",is_instance_valid(director.camera))
+	_check(game.opening_chapter.serial > serial_before,"physical move out of blocked point permits a new legitimate claim")
+	main.menu = true
+	await _ticks(4)
+	_check(director.token == 0 and p1.vp.get_camera_3d() == p1.cam.cam and not p1.pet.frozen,"retry still restores P1 safely on normal menu abort")
 	print("Queen native jaw angular delta: %.5f rad, %d frames" % [native_jaw_max,native_jaw_frames])
 	print("OPENING CINEMATICS SCOPE: %d/%d" % [n-fails,n])
 	quit(0 if fails == 0 else 1)

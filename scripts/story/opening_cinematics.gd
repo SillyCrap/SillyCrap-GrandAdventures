@@ -1,6 +1,7 @@
 extends Node
 ## Seat-local presentation, not chapter authority. Main attaches once after Folk and NarratorDaughter.
 ## All dialogue is draft text for the owner-approved opening only.
+const CAVE_LENS_ANCHOR := Vector3(-181.0,-49.52917,-180.6) # exact baked source overlook floor
 const CAVE_HALL_LOOK := Vector3(-182.5, -49.0, -208.5) # source turtle-court reveal above the belly; native baked overlook sightline certified
 const DAUGHTER_LOOK := preload("res://scripts/story/opening_daughter_look.gd")
 const QUEEN_EXPRESSION := preload("res://scripts/story/opening_queen_expression.gd")
@@ -42,11 +43,21 @@ var token := 0
 var lease := ""
 var start_at := Vector3.ZERO
 var time := 0.0
+var ready_elapsed := 0.0
+var restage_mode := ""
+var restage_count := 0
+var daughter_stage_points: Array[Vector3] = []
 var cooldown := 0.0
 var shot := -1
 var shot_time := 0.0
 var camera: Camera3D
 var camera_committed := false
+var cave_lens_choice := -1
+var cave_lens_height := 0
+var cave_blocked_hero: WeakRef
+var cave_blocked_at := Vector3.INF
+var cave_move_cue: Label
+var camera_retry_frames := 0
 var original: Camera3D
 var controller
 var overlay: Control
@@ -121,10 +132,19 @@ func _physics_process(dt: float) -> void:
 		return
 	time += dt
 	if camera == null:
-		if hero.global_position.distance_to(start_at) > 1.6 or time > 7.0:
+		if hero.global_position.distance_to(start_at) > 1.6:
 			_end(false)
-		elif daughter.story_ready(lease):
-			_start_camera()
+		elif time > (18.0 if restage_count > 0 else 7.0):
+			if beat == "cave_reveal":
+				_mark_cave_geometry_blocked()
+			_end(false)
+		elif daughter.story_ready(lease) and (restage_mode != "walk" or daughter.story_arrived(lease)):
+			ready_elapsed += dt
+			if ready_elapsed >= (0.22 if beat == "cave_reveal" else 0.0):
+				restage_mode = ""
+				_start_camera()
+		else:
+			ready_elapsed = 0.0
 		return
 	var action := "p1_interact"
 	if InputMap.has_action(action):
@@ -154,6 +174,8 @@ func _physics_process(dt: float) -> void:
 		_layout()
 
 func _process(_dt: float) -> void:
+	if is_instance_valid(cave_move_cue) and (not is_instance_valid(main) or not main.is_playing() or main.menu_for(1) != null or main.player(1) == null):
+		_clear_cave_move_cue()
 	# Solo menu can pause physics; cleanup immediately without a physics query.
 	if token != 0 and not pending and (get_tree().paused or not _still_valid()):
 		_end(false)
@@ -175,6 +197,10 @@ func _try_begin() -> void:
 		return
 	if main.menu_for(1) != null or p.pet.frozen or not p.pet.forced.is_empty():
 		return
+	# If a geometry preflight failed, leave control available. A genuine
+	# step to another position, or another hero, enables a fresh attempt.
+	if stage == "cave_reveal" and cave_blocked_hero != null and cave_blocked_hero.get_ref() == p.pet and p.pet.global_position.distance_to(cave_blocked_at) < 0.55:
+		return
 	var d = main.get_node_or_null("NarratorDaughter")
 	if not is_instance_valid(d) or not d.available:
 		return # no substitute for the owner's mouthpiece
@@ -185,6 +211,7 @@ func _try_begin() -> void:
 	var claimed: int = chapter.begin_scene(main, game, actor, stage)
 	if claimed == 0:
 		return
+	_clear_cave_move_cue()
 	token = claimed
 	beat = stage
 	seat = p
@@ -194,17 +221,34 @@ func _try_begin() -> void:
 	lease = "%s:%s" % [beat, token]
 	start_at = hero.global_position
 	time = 0.0
+	ready_elapsed = 0.0
+	restage_mode = ""
+	restage_count = 0
+	daughter_stage_points.clear()
 	var path: Vector3 = hero.global_position - presenter.global_position
 	path.y = 0.0
 	if path.length() < 0.2:
 		path = Vector3.FORWARD
 	path = path.normalized()
 	var side := Vector3(-path.z, 0, path.x)
-	for offset in [side*2.5, -side*2.5, side*2.6+path, -side*2.6+path, path*3.0, -path*2.7, (path+side).normalized()*2.3, (path-side).normalized()*2.3, (-path+side).normalized()*2.6, (-path-side).normalized()*2.6]:
+	var offsets := [side*2.5, -side*2.5, side*2.6+path, -side*2.6+path, path*3.0, -path*2.7, (path+side).normalized()*2.3, (path-side).normalized()*2.3, (-path+side).normalized()*2.6, (-path-side).normalized()*2.6]
+	if beat == "cave_reveal":
+		# Keep the mouthpiece off the hall sightline where actual terrain
+		# and resident spacing permit. Existing true story lease still
+		# validates floor/actors and controls all appearance/movement.
+		var hall := CAVE_HALL_LOOK-start_at
+		hall.y = 0.0
+		hall = hall.normalized()
+		var flank := Vector3(-hall.z,0,hall.x)
+		offsets = [flank*3.0-hall*0.4,-flank*3.0-hall*0.4,flank*3.0+hall*0.65,-flank*3.0+hall*0.65]+offsets
+	for offset in offsets:
 		var at: Vector3 = start_at + offset
 		var query := PhysicsRayQueryParameters3D.create(at + Vector3.UP*2.0, at - Vector3.UP*3.0, 1)
 		var hit: Dictionary = hero.get_world_3d().direct_space_state.intersect_ray(query)
-		if not hit.is_empty() and hit.normal.y > 0.7 and absf(hit.position.y-start_at.y)<1.2 and daughter.story_claim(lease, hit.position + Vector3.UP*0.03):
+		if not hit.is_empty() and hit.normal.y > 0.7 and absf(hit.position.y-start_at.y)<1.2:
+			daughter_stage_points.append(hit.position+Vector3.UP*0.03)
+	for point in daughter_stage_points:
+		if daughter.story_claim(lease,point):
 			return
 	_end(false)
 
@@ -244,24 +288,12 @@ func _start_camera() -> void:
 	if not is_instance_valid(original) or original != seat.cam.cam or not is_instance_valid(daughter.body):
 		_end(false)
 		return
-	old_frozen = hero.frozen
-	old_cam_block = seat.cam.menu_input_blocked
-	hero.set_meta("opening_cinematic_token", token)
-	hero.frozen = true # Pet physics returns before manual input; leave actual menu flag free for daughter lease
-	controller.set_meta("opening_cinematic_token", token)
-	controller.menu_input_blocked = true
 	var h_info := _find_head(hero)
 	var a_info := _find_head(presenter)
 	hero_head = h_info[0]
 	hero_head_index = h_info[1]
 	presenter_head = a_info[0]
 	presenter_head_index = a_info[1]
-	var d_info := _find_head(daughter.body)
-	if is_instance_valid(d_info[0]) and "model" in daughter and is_instance_valid(daughter.model):
-		daughter_look = DAUGHTER_LOOK.new()
-		daughter_look.actor_model = daughter.model
-		daughter_look.name = "OpeningDaughterCameraGlance"
-		d_info[0].add_child(daughter_look)
 	var line_axis: Vector3 = hero.global_position - presenter.global_position
 	line_axis.y = 0.0
 	line_axis = line_axis.normalized() if line_axis.length() > 0.2 else Vector3.FORWARD
@@ -269,6 +301,33 @@ func _start_camera() -> void:
 	# Keep the daughter's staging position across the eyeline, out of the
 	# foreground lens of the two-shot. Hold the same side across reverse cuts.
 	view_side_sign = -1.0 if (daughter.body.global_position-hero.global_position).dot(line_side) > 0.0 else 1.0
+	# Preflight every distinct actual lens before seizing P1. Source bodies
+	# are settled, daughter is fully visible and no camera/pose is changed.
+	# Dynamic obstruction during acting still goes through the same guard.
+	if beat == "cave_reveal":
+		cave_lens_choice = -1
+		cave_lens_height = 0
+		for kind in ["group","cave","hero","daughter","presenter","departure"]:
+			chosen_yaw = 0.0
+			chosen_scale = 1.0
+			if not _draw_camera(kind):
+				if _restage_cave_daughter():
+					return
+				_mark_cave_geometry_blocked()
+				_end(false)
+				return
+	old_frozen = hero.frozen
+	old_cam_block = seat.cam.menu_input_blocked
+	hero.set_meta("opening_cinematic_token", token)
+	hero.frozen = true
+	controller.set_meta("opening_cinematic_token", token)
+	controller.menu_input_blocked = true
+	var d_info := _find_head(daughter.body)
+	if is_instance_valid(d_info[0]) and "model" in daughter and is_instance_valid(daughter.model):
+		daughter_look = DAUGHTER_LOOK.new()
+		daughter_look.actor_model = daughter.model
+		daughter_look.name = "OpeningDaughterCameraGlance"
+		d_info[0].add_child(daughter_look)
 	if beat != "meet_mayor" and is_instance_valid(presenter_head) and presenter_head.find_bone("QueenJaw") >= 0:
 		queen_expression = QUEEN_EXPRESSION.new()
 		queen_expression.name = "OpeningQueenSilentExpression"
@@ -301,6 +360,7 @@ func _start_camera() -> void:
 func _next_shot() -> void:
 	shot += 1
 	shot_time = 0.0
+	camera_retry_frames = 0
 	chosen_yaw = 0.0
 	chosen_scale = 1.0
 	if shot >= BEATS[beat].size():
@@ -374,8 +434,16 @@ func _head_point(sk: Skeleton3D, i: int, fallback: Vector3) -> Vector3:
 	# Head joints often sit at the neck, so retain a small upward composition bias.
 	return point + Vector3.UP * 0.10 if point.distance_to(fallback) < 1.2 else fallback
 
-func _draw_camera() -> void:
-	if is_instance_valid(controller) and controller.get_meta("opening_cinematic_token", 0) == token:
+func _draw_camera(probe_kind: String = "") -> bool:
+	var probing := not probe_kind.is_empty()
+	var kind: String = probe_kind if probing else BEATS[beat][shot][0]
+	# A failed exhaustive lens search is expensive. Recheck at most every
+	# six physics frames while retaining the prior valid camera, then
+	# restore control within the same ~.4s failure window.
+	if not probing and camera_retry_frames > 0:
+		camera_retry_frames -= 1
+		return false
+	if not probing and is_instance_valid(controller) and controller.get_meta("opening_cinematic_token", 0) == token:
 		controller.menu_input_blocked = true
 	var h: Vector3 = hero.global_position + Vector3.UP*clampf(hero.body_h*0.68, 0.35, 1.7)
 	var a: Vector3 = presenter.global_position + Vector3.UP*clampf(presenter.height*0.62, 0.22, 2.2)
@@ -386,7 +454,7 @@ func _draw_camera() -> void:
 	axis.y = 0.0
 	axis = axis.normalized() if axis.length() > 0.1 else Vector3.FORWARD
 	var side := Vector3(-axis.z, 0, axis.x)*view_side_sign
-	var phase := smoothstep(0.0, float(BEATS[beat][shot][1]), shot_time)
+	var phase := 0.0 if probing else smoothstep(0.0, float(BEATS[beat][shot][1]), shot_time)
 	var focus := (h+a)*0.5
 	var pivot := focus
 	var aspect := float(seat.vp.size.x) / maxf(1.0, float(seat.vp.size.y))
@@ -394,18 +462,17 @@ func _draw_camera() -> void:
 	var pair_room := h.distance_to(a)*0.65 / maxf(0.3, tan(deg_to_rad(fov*0.5))*aspect)
 	var offset := side*(maxf(4.0, pair_room)-phase*0.28) + axis*0.12 + Vector3.UP*0.5
 	var look: Vector3 = presenter.global_position - hero.global_position
-	if BEATS[beat][shot][0] in ["daughter", "departure"]:
+	if kind in ["daughter", "departure"]:
 		look = daughter.body.global_position - hero.global_position
-	elif beat == "cave_reveal" and BEATS[beat][shot][0] in ["cave", "hero"]:
+	elif beat == "cave_reveal" and kind in ["cave", "hero", "presenter"]:
 		look = CAVE_HALL_LOOK - hero.global_position
 	look.y = 0.0
-	if look.length() > 0.25:
+	if not probing and look.length() > 0.25:
 		hero.facing = look.normalized()
-	if own_listen or beat == "cave_reveal":
-		var toward: Vector3 = (CAVE_HALL_LOOK if beat == "cave_reveal" and BEATS[beat][shot][0] == "cave" else hero.global_position) - presenter.global_position
+	if not probing and (own_listen or beat == "cave_reveal"):
+		var toward: Vector3 = (CAVE_HALL_LOOK if beat == "cave_reveal" and kind == "cave" else hero.global_position) - presenter.global_position
 		if Vector2(toward.x,toward.z).length_squared() > 0.15:
 			presenter.facing = lerp_angle(presenter.facing, atan2(toward.x, toward.z), 0.08)
-	var kind: String = BEATS[beat][shot][0]
 	var target_checks := [{"actor":hero,"point":h_face},{"actor":presenter,"point":a_face}]
 	var frame_points: Array[Vector3] = [h_face,a_face,hero.global_position+Vector3.UP*0.15]
 	var front := Vector3.ZERO
@@ -455,7 +522,7 @@ func _draw_camera() -> void:
 			target_checks = [{"actor":daughter.body,"point":d}]
 			frame_points = [d]
 			front = d_axis
-			if BEATS[beat][shot][0] == "departure":
+			if kind == "departure":
 				# Show the entire silhouette, boots and genuine ink pool before
 				# cutting; close portrait would crop the departure effect.
 				frame_points.append(daughter.body.global_position+Vector3.UP*0.12)
@@ -479,13 +546,28 @@ func _draw_camera() -> void:
 			var cross := Vector3(-from_hall.z,0,from_hall.x)
 			offset = from_hall*(2.0-phase*0.35) + cross*(1.75+phase*0.42) + Vector3.UP*1.2
 			fov = 68.0
-	if beat == "cave_reveal" and BEATS[beat][shot][0] == "hero":
+	if beat == "cave_reveal" and kind == "hero":
 		var hall_dir := CAVE_HALL_LOOK - h
 		hall_dir.y = 0.0
 		hall_dir = hall_dir.normalized()
 		offset = hall_dir*1.75 + Vector3(-hall_dir.z,0,hall_dir.x)*1.45 + Vector3.UP*0.35
 		front = hall_dir
-	var eye := _safe_eye(pivot, offset, focus, fov, target_checks, frame_points, front)
+	var eye := _cave_eye(h,phase,fov) if kind == "cave" else _safe_eye(pivot, offset, focus, fov, target_checks, frame_points, front)
+	if eye == Vector3.INF and kind == "presenter" and beat == "cave_reveal":
+		# Real small Queen can stand beside the lip/hero. Use a clear
+		# source-fitted alternate medium portrait rather than forcing the lens
+		# through their silhouette. Keep the camera on the speaking side.
+		for candidate in [axis*1.2+side*1.8+Vector3.UP*0.75,axis*1.2-side*1.8+Vector3.UP*0.9,axis*0.8+side*2.2+Vector3.UP*1.25,axis*0.8-side*2.2+Vector3.UP*1.25,side*1.9+Vector3.UP*1.5,-side*1.9+Vector3.UP*1.5]:
+			eye = _safe_eye(pivot,candidate,focus,fov,target_checks,frame_points,front)
+			if eye.is_finite():
+				break
+	if eye == Vector3.INF and kind == "presenter" and beat == "cave_reveal":
+		# If actual actors surround a tiny speaker, a side/reverse portrait
+		# remains honest: the Queen turns toward the clear lens below.
+		for candidate in [side*1.8+Vector3.UP*0.7,-side*1.8+Vector3.UP*0.7,-axis*1.7+side*0.6+Vector3.UP*1.15]:
+			eye = _safe_eye(pivot,candidate,focus,fov,target_checks,frame_points,Vector3.ZERO)
+			if eye.is_finite():
+				break
 	if eye == Vector3.INF and kind == "group":
 		# A narrow mountain ledge may physically prevent a full cast shot.
 		# Find a deliberate two-shot, then individual portraits still follow.
@@ -496,12 +578,37 @@ func _draw_camera() -> void:
 		frame_points = [h_face,a_face,hero.global_position+Vector3.UP*0.15]
 		offset = side*(maxf(3.8,pair_room)-phase*0.18)+axis*0.12+Vector3.UP*0.55
 		eye = _safe_eye(pivot,offset,focus,fov,target_checks,frame_points,Vector3.ZERO)
+		if not eye.is_finite() and beat == "cave_reveal":
+			# Close overlapping actors cannot all be framed from a narrow
+			# arrival ledge. Cut to a genuine full-body daughter arrival
+			# before the source court reveal, not a forced or hidden group.
+			var d_axis: Vector3 = hero.global_position - daughter.body.global_position
+			d_axis.y = 0.0
+			d_axis = d_axis.normalized()
+			var d_side := Vector3(-d_axis.z,0,d_axis.x)
+			focus = daughter.body.global_position+Vector3.UP*0.90
+			pivot = focus
+			target_checks = [{"actor":daughter.body,"point":d}]
+			frame_points = [d,daughter.body.global_position+Vector3.UP*0.15]
+			fov = 55.0
+			eye = _safe_eye(pivot,d_axis*2.2+d_side*2.5+Vector3.UP*0.7,focus,fov,target_checks,frame_points,d_axis)
 	if eye == Vector3.INF:
-		failures += 1
+		if probing:
+			return false
+		failures += 6
+		camera_retry_frames = 5
 		if failures > 22:
+			if beat == "cave_reveal":
+				_mark_cave_geometry_blocked()
 			_end(false)
-		return
+		return false
+	if probing:
+		return true
 	failures = 0
+	if kind == "presenter" and beat == "cave_reveal" and presenter.height < 0.7:
+		var toward_lens: Vector3 = eye-presenter.global_position
+		if Vector2(toward_lens.x,toward_lens.z).length_squared() > 0.15:
+			presenter.facing = lerp_angle(presenter.facing,atan2(toward_lens.x,toward_lens.z),0.18)
 	camera.environment = original.environment
 	camera.global_position = eye
 	camera.fov = fov
@@ -513,6 +620,7 @@ func _draw_camera() -> void:
 	if not camera_committed and seat.vp.get_camera_3d() == original:
 		camera.make_current()
 		camera_committed = seat.vp.get_camera_3d() == camera
+	return true
 
 ## Native actor collision layers may be zero during story staging. Use
 ## visible source mesh bounds too: a real staff, horn, hair or nearby player
@@ -600,6 +708,107 @@ func _actor_clear(eye: Vector3, focus: Vector3, fov: float, actors: Dictionary, 
 			if projected.is_finite() and absf(projected.x) < 1.85 and absf(projected.y) < 1.6:
 				return false
 	return true
+
+func _clear_cave_move_cue() -> void:
+	if is_instance_valid(cave_move_cue):
+		cave_move_cue.queue_free()
+	cave_move_cue = null
+
+func _restage_cave_daughter() -> bool:
+	if beat != "cave_reveal" or restage_count >= 2 or not is_instance_valid(daughter.body):
+		return false
+	# This occurs before camera/freeze. Prefer a short native grounded walk;
+	# an alternative authentic lease location uses her real shadow transition.
+	# No hidden actor, direct teleport or artificial progression.
+	for point in daughter_stage_points:
+		if daughter.body.global_position.distance_to(point) < 1.0:
+			continue
+		if daughter.has_method("story_walk_to") and daughter.has_method("story_arrived") and daughter.story_walk_to(lease,point):
+			restage_count += 1
+			restage_mode = "walk"
+			ready_elapsed = 0.0
+			return true
+	for point in daughter_stage_points:
+		if daughter.body.global_position.distance_to(point) < 1.25:
+			continue
+		if daughter.story_claim(lease,point):
+			restage_count += 1
+			restage_mode = "claim"
+			ready_elapsed = 0.0
+			return true
+	return false
+
+func _mark_cave_geometry_blocked() -> void:
+	if is_instance_valid(hero):
+		cave_blocked_hero = weakref(hero)
+		cave_blocked_at = hero.global_position
+		# A single short, seat-local line only when real geometry prevents
+		# the scene. No permanent HUD and no objective/progress advancement.
+		if seat != null and is_instance_valid(seat.view):
+			_clear_cave_move_cue()
+			var cue := Label.new()
+			cave_move_cue = cue
+			cue.name = "OpeningCaveSpaceCue"
+			cue.text = "Step back toward the overlook to see the whole cave."
+			cue.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			cue.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			cue.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			cue.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			cue.add_theme_color_override("font_color",Color(1.0,0.94,0.82))
+			cue.add_theme_constant_override("outline_size",6)
+			cue.add_theme_color_override("font_outline_color",Color(0.06,0.03,0.03,0.9))
+			seat.view.add_child(cue)
+			cue.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+			cue.offset_left = 12
+			cue.offset_right = -12
+			cue.offset_top = -76
+			cue.offset_bottom = -16
+			var cue_ticket: WeakRef = weakref(cue)
+			get_tree().create_timer(4.0).timeout.connect(func():
+				var old_cue = cue_ticket.get_ref()
+				if is_instance_valid(old_cue):
+					old_cue.queue_free())
+
+## Establishing shots may cut to a nearby physically verified source anchor
+## instead of dragging the lens from a hero standing against the cave lip.
+## Each candidate retains complete static/drawn-land and cast silhouette checks.
+## Neither the player nor the actors move. Once clean, hold the same source
+## anchor across the dolly until a real obstruction requires a new candidate.
+func _cave_eye(h: Vector3, phase: float, fov: float) -> Vector3:
+	var space: PhysicsDirectSpaceState3D = hero.get_world_3d().direct_space_state
+	var pivots: Array[Vector3] = [h]
+	for dxz in [Vector2.ZERO,Vector2(-1.4,0.5),Vector2(1.4,0.5),Vector2(0.0,1.4),Vector2(-1.7,1.5),Vector2(1.7,1.5),Vector2(0.0,2.6),Vector2(-3.0,1.1),Vector2(3.0,1.1),Vector2(-3.0,2.8),Vector2(3.0,2.8)]:
+		var feet := CAVE_LENS_ANCHOR + Vector3(dxz.x,0,dxz.y)
+		var floor_hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(feet+Vector3.UP*1.2,feet-Vector3.UP*1.1,1))
+		if not floor_hit.is_empty() and floor_hit.normal.y > 0.65 and absf(floor_hit.position.y-CAVE_LENS_ANCHOR.y) < 0.65:
+			pivots.append(floor_hit.position + Vector3.UP*0.78)
+	var order: Array[int] = []
+	if cave_lens_choice >= 0 and cave_lens_choice < pivots.size():
+		order.append(cave_lens_choice)
+	for i in range(pivots.size()):
+		if not order.has(i):
+			order.append(i)
+	for i in order:
+		var pivot := pivots[i]
+		var from_hall := pivot-CAVE_HALL_LOOK
+		from_hall.y = 0.0
+		from_hall = from_hall.normalized()
+		var cross := Vector3(-from_hall.z,0,from_hall.x)
+		var options := [from_hall*(2.0-phase*0.35)+cross*(1.75+phase*0.42)+Vector3.UP*1.2,
+			from_hall*1.6+cross*(2.1+phase*0.25)+Vector3.UP*2.2,
+			from_hall*1.8-cross*(2.1+phase*0.25)+Vector3.UP*2.8,
+			from_hall*0.7+cross*(2.7+phase*0.2)+Vector3.UP*3.5]
+		var heights := [cave_lens_height]
+		for j in range(options.size()):
+			if not heights.has(j):
+				heights.append(j)
+		for j in heights:
+			var eye := _safe_eye(pivot,options[j],CAVE_HALL_LOOK,fov,[{"actor":null,"point":CAVE_HALL_LOOK}],[CAVE_HALL_LOOK],Vector3.ZERO)
+			if eye.is_finite():
+				cave_lens_choice = i
+				cave_lens_height = j
+				return eye
+	return Vector3.INF
 
 func _safe_eye(pivot: Vector3, offset: Vector3, focus: Vector3, fov: float, targets: Array, frame_points: Array[Vector3], front: Vector3) -> Vector3:
 	var space: PhysicsDirectSpaceState3D = hero.get_world_3d().direct_space_state
@@ -759,7 +968,7 @@ func _restore() -> void:
 			presenter.extra.erase("listen_until")
 		else:
 			presenter.extra["listen_until"] = old_listen_until
-	if is_instance_valid(daughter) and not lease.is_empty():
+	if is_instance_valid(daughter) and daughter.is_inside_tree() and not lease.is_empty():
 		daughter.story_release(lease)
 	own_listen = false
 	own_fidget = ""
@@ -768,6 +977,9 @@ func _finish(complete: bool, old_token: int, old_beat: String, old_actor) -> voi
 	if is_instance_valid(main) and chapter != null:
 		if not complete or not is_instance_valid(old_actor) or not chapter.complete_scene(main, game, old_actor, old_beat, old_token):
 			chapter.abort(main, old_token)
+		elif old_beat == "cave_reveal":
+			cave_blocked_hero = null
+			cave_blocked_at = Vector3.INF
 	token = 0
 	beat = ""
 	lease = ""
@@ -779,6 +991,7 @@ func _finish(complete: bool, old_token: int, old_beat: String, old_actor) -> voi
 	daughter = null
 
 func _exit_tree() -> void:
+	_clear_cave_move_cue()
 	if token != 0:
 		_restore()
 		if is_instance_valid(main) and chapter != null:
