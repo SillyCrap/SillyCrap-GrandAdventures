@@ -298,6 +298,9 @@ func _ready() -> void:
 	sillypad_seats = SILLYPAD_SEATS.new()
 	add_child(sillypad_seats)
 	exploration_map.register_landmarks(level)
+	# Local-only deterministic snow encounters; all world terrain, seats' controls,
+	# checkpoint registry, dressing and atlas anchors have been assembled.
+	add_child(preload("res://scripts/snow_enemy_encounters.gd").new().setup(self))
 	if boot_cover:
 		await boot_cover.show_phase(3, "Checking adventures…")
 	# Keep this world pristine until an explicit save choice is made.

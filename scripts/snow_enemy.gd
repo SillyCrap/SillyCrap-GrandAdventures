@@ -6,6 +6,17 @@ const GENERAL := preload("res://assets/models/folk/snow_enemies/general_pom_kai/
 var controller: Node3D
 var commander := false
 var life := 2
+var maximum_life := 2
+var hits_taken := 0
+var ram_epochs := {}
+var stagger_until := 0.0
+var zone_id := ""
+var retire_after_defeat := false
+var snow_cap: BoneAttachment3D
+var shed_chunks: Array[Dictionary] = []
+var head_flakes: CPUParticles3D
+var shed_done := false
+var emerge_depth := 1.5
 var mesh_root: Node3D
 var anim: AnimationPlayer
 var puff: CPUParticles3D
@@ -16,17 +27,19 @@ var ready_at := 1.8
 var windup_until := 0.0
 var cooldown_until := 0.0
 var defeated_until := 0.0
-var last_hit := {}
 var target: Node3D
 var scale_visual := 1.0
 var pace := 3.2
 var reach := 1.35
 var attack_force := 0.80
 
-func build(owner_: Node3D, at: Vector3, is_commander: bool) -> Node3D:
+func build(owner_: Node3D, zone: String, at: Vector3, is_commander: bool, roster_size: int) -> Node3D:
  controller=owner_
  commander=is_commander
- life=4 if commander else 2
+ zone_id=zone
+ maximum_life=(3 if commander else 2)+clampi(roster_size,1,5)-1
+ life=maximum_life
+ emerge_depth=2.25 if commander else 1.5
  scale_visual=1.05 if commander else .83
  pace=2.3 if commander else 3.65
  reach=1.85 if commander else 1.25
@@ -47,7 +60,7 @@ func build(owner_: Node3D, at: Vector3, is_commander: bool) -> Node3D:
  mesh_root=(GENERAL if commander else EYE).instantiate()
  mesh_root.scale=Vector3.ONE*scale_visual
  # Start below the snow and rise over the short burst with no hitbox.
- mesh_root.position.y=-1.5
+ mesh_root.position.y=-emerge_depth
  add_child(mesh_root)
  for item in mesh_root.find_children("*","AnimationPlayer",true,false):
   var ap:=item as AnimationPlayer
@@ -63,6 +76,7 @@ func build(owner_: Node3D, at: Vector3, is_commander: bool) -> Node3D:
   ap.add_animation_library(&"",clips)
   break
  _snow_puff()
+ _head_snow()
  _play("idle")
  add_to_group("snow_ambush_enemy")
  return self
@@ -104,27 +118,124 @@ func _play(clip: String) -> void:
   anim.play(clip,.10)
  anim.speed_scale=1.15 if clip=="run" else 1.0
 
+# These fitted crown samples came from the actual source mesh's top surface.
+# The eye and Commander plume stay readable; snow is a temporary accessory.
+func _head_snow() -> void:
+ var rigs:=mesh_root.find_children("*","Skeleton3D",true,false)
+ if rigs.is_empty():return
+ var sk:=rigs[0] as Skeleton3D
+ var head:=sk.find_bone("head")
+ if head<0:return
+ snow_cap=BoneAttachment3D.new()
+ snow_cap.name="EmergingCrownSnow"
+ snow_cap.bone_name="head"
+ sk.add_child(snow_cap)
+ var inverse:=sk.get_bone_global_rest(head).affine_inverse()
+ var points: Array=[Vector3(-.12,1.63,.07),Vector3(.12,1.63,.06),Vector3(0,1.75,.11),Vector3(-.09,1.74,-.02),Vector3(.09,1.73,-.03)] if commander else [Vector3(-.13,1.075,.12),Vector3(.13,1.09,.12),Vector3(0,1.17,.19),Vector3(-.07,1.02,.01),Vector3(.07,1.03,.01)]
+ var mat:=StandardMaterial3D.new()
+ mat.albedo_color=Color(.91,.96,1.)
+ mat.roughness=.95
+ for i in points.size():
+  var chunk:=MeshInstance3D.new()
+  chunk.name="CrownSnow%d"%i
+  var lump:=SphereMesh.new()
+  lump.radius=.108 if commander else .137
+  lump.height=lump.radius*2.
+  lump.radial_segments=8
+  lump.rings=4
+  lump.material=mat
+  chunk.mesh=lump
+  # Flatten and vary their silhouettes without altering the source model.
+  chunk.transform=Transform3D(inverse.basis*Basis(Vector3.UP,float(i)*.78).scaled(Vector3(1.0+float(i%2)*.18,.48 if commander else .56,.85)),inverse*points[i])
+  snow_cap.add_child(chunk)
+ head_flakes=CPUParticles3D.new()
+ head_flakes.name="LooseCrownFlakes"
+ head_flakes.emitting=false
+ head_flakes.one_shot=true
+ head_flakes.amount=28 if commander else 19
+ head_flakes.lifetime=.72
+ head_flakes.explosiveness=.95
+ head_flakes.direction=Vector3.UP
+ head_flakes.spread=110.
+ head_flakes.initial_velocity_min=.7
+ head_flakes.initial_velocity_max=2.0
+ head_flakes.gravity=Vector3(0,-7.,0)
+ head_flakes.scale_amount_min=.38
+ head_flakes.scale_amount_max=.85
+ var flake:=SphereMesh.new()
+ flake.radius=.043
+ flake.height=.086
+ flake.radial_segments=5
+ flake.rings=3
+ flake.material=mat
+ head_flakes.mesh=flake
+ add_child(head_flakes)
+
+func _release_crown_snow() -> void:
+ if shed_done:return
+ shed_done=true
+ if not is_instance_valid(snow_cap):return
+ var chunks:=snow_cap.get_children()
+ if not chunks.is_empty():
+  head_flakes.global_position=chunks[2].global_position
+  head_flakes.restart()
+  head_flakes.emitting=true
+ for i in chunks.size():
+  var piece:=chunks[i] as MeshInstance3D
+  piece.reparent(self,true)
+  var lateral:=Vector3(cos(i*2.4),0,sin(i*2.4))
+  shed_chunks.append({"mesh":piece,"vel":lateral*(.65+i*.11)+Vector3.UP*(.65+i*.09),"age":0.0,"scale":piece.scale,"axis":Vector3(.4,1.,.25).normalized()})
+ snow_cap.queue_free()
+
+func _snow_step(dt: float) -> void:
+ for i in range(shed_chunks.size()-1,-1,-1):
+  var item:Dictionary=shed_chunks[i]
+  var piece:MeshInstance3D=item.mesh
+  if not is_instance_valid(piece):
+   shed_chunks.remove_at(i)
+   continue
+  item.age+=dt
+  item.vel.y-=7.5*dt
+  piece.position+=item.vel*dt
+  piece.rotate(item.axis,dt*3.1)
+  piece.scale=item.scale*(1.0-smoothstep(.40,.85,item.age))
+  if item.age>=.85 or piece.position.y<.025:
+   piece.queue_free()
+   shed_chunks.remove_at(i)
+
 func _physics_process(dt: float) -> void:
  clock+=dt
- if not is_instance_valid(controller):
+ if not is_instance_valid(controller) or not controller._playing():
   queue_free()
   return
+ _snow_step(dt)
  if emerge_left>0.0:
   emerge_left=maxf(0.0,emerge_left-dt)
-  mesh_root.position.y=-1.5*smoothstep(0.0,.90,emerge_left)
+  mesh_root.position.y=-emerge_depth*smoothstep(0.0,.90,emerge_left)
+  if emerge_left<=.25:
+   _release_crown_snow()
   if emerge_left==0.0:
    collision_layer=1
    mesh_root.position.y=0.0
   return
  if life<=0:
   velocity=Vector3.ZERO
-  if clock>defeated_until-.60:mesh_root.position.y-=dt*2.2
-  if clock>=defeated_until:queue_free()
+  if clock>defeated_until-.60:
+   mesh_root.position.y=maxf(-emerge_depth,mesh_root.position.y-dt*2.2)
+  # A defeated member remains tracked until the pack clears/reset.
+  if clock>=defeated_until:
+   hide()
+   if retire_after_defeat:queue_free()
   return
- target=controller.closest_target(global_position)
+ if clock<stagger_until:
+  velocity.x=0.0;velocity.z=0.0;velocity.y-=18.0*dt
+  move_and_slide()
+  return
+ if windup_until<=0.0:target=controller.closest_target(zone_id,global_position)
  var aim:=Vector3.ZERO
  if is_instance_valid(target):
-  var d:Vector3=(target.global_position-global_position).slide(Vector3.UP)
+  var delta:=target.global_position-global_position
+  var d:=delta.slide(Vector3.UP)
   if d.length()>0.10:
    mesh_root.rotation.y=lerp_angle(mesh_root.rotation.y,atan2(d.x,d.z),minf(1.0,dt*12.0))
   if windup_until>0.0:
@@ -132,44 +243,71 @@ func _physics_process(dt: float) -> void:
     windup_until=0.0
     cooldown_until=clock+.70
     ready_at=clock+(3.20 if commander else 2.25)
-    if d.length()<reach and absf(target.global_position.y-global_position.y)<1.25 and controller.clear_strike(self,target):
-     target.knocked(d.normalized()*attack_force)
+    if d.length()<reach and absf(delta.y)<1.25:
+     controller.accept_enemy_strike(self,target,d,attack_force)
   elif clock>=cooldown_until:
    if d.length()>reach*.80:
     aim=d.normalized()*pace
-    if global_position.distance_to(origin)>12.0 and aim.dot(global_position-origin)>0.0:aim=Vector3.ZERO
-    if aim.length()>.1 and not controller.safe_movement(global_position,aim):aim=Vector3.ZERO
+    if not controller.safe_movement(self,aim):aim=Vector3.ZERO
     _play("run" if aim.length()>2.5 else "walk" if aim.length()>.1 else "idle")
    elif clock>=ready_at:
     windup_until=clock+(.74 if commander else .48)
     _play("attack")
    else:
     _play("idle")
+  else:
+   _play("idle")
  else:
+  windup_until=0.0
   _play("idle")
  velocity.x=move_toward(velocity.x,aim.x,dt*10.0)
  velocity.z=move_toward(velocity.z,aim.z,dt*10.0)
  velocity.y-=18.0*dt
  move_and_slide()
+ # No silent deletion that could fake a pack clear. Recover the same live
+ # member if a dynamic obstacle pushes it below its safe authored approach.
  if global_position.y<origin.y-4.5:
-  queue_free()
+  global_position=origin
+  velocity=Vector3.ZERO
 
-func can_be_hit_by(source: Node3D) -> bool:
- return emerge_left<=0.0 and life>0 and is_instance_valid(controller) and controller.is_local_player(source)
+# Pet's real slide-contact _hit_folk branch supplies deliberate ram authority.
+# Generic swipes, explosions, NPC bumps, or direct get_hit calls never win.
+func accept_player_ram(source: Node3D, direction: Vector3, force: float, epoch: int) -> bool:
+ return is_instance_valid(controller) and controller.accept_player_ram(self,source,direction,force,epoch)
 
-func get_hit(direction: Vector3, force: float, source: Node3D=null) -> void:
- if not can_be_hit_by(source) or force<.65:return
+func get_hit(_direction: Vector3, _force: float, _source: Node3D=null) -> void:
+ pass
+
+# Scale only surviving members; preserve damage already taken and never
+# resurrect a defeated member or lower health when somebody leaves.
+func set_roster_size(roster_size: int) -> void:
+ if life<=0:return
+ maximum_life=maxi(maximum_life,(3 if commander else 2)+clampi(roster_size,1,5)-1)
+ life=maximum_life-hits_taken
+
+func take_ram(source: Node3D, direction: Vector3, epoch: int) -> bool:
  var id:=source.get_instance_id()
- if clock-float(last_hit.get(id,-10.0))<.70:return
- last_hit[id]=clock
- life-=1
- windup_until=0.0
- cooldown_until=clock+.65
- ready_at=clock+1.8
- velocity=direction.slide(Vector3.UP).normalized()*2.0+Vector3.UP*1.1
- if life>0:
-  _play("hit")
+ if life<=0 or epoch<=int(ram_epochs.get(id,0)):return false
+ ram_epochs[id]=epoch
+ hits_taken+=1
+ if hits_taken>=maximum_life:
+  defeat(direction)
  else:
-  set_deferred("collision_layer",0)
-  defeated_until=clock+1.4
-  _play("defeated")
+  life=maximum_life-hits_taken
+  windup_until=0.0
+  stagger_until=clock+.38
+  cooldown_until=clock+.70
+  ready_at=clock+1.65
+  _play("hit")
+ return true
+
+func defeat(direction: Vector3) -> void:
+ if life<=0:return
+ life=0
+ windup_until=0.0
+ velocity=Vector3.ZERO
+ if direction.length()>.1:
+  mesh_root.rotation.y=atan2(direction.x,direction.z)+PI
+ set_deferred("collision_layer",0)
+ defeated_until=clock+1.4
+ _play("defeated")
