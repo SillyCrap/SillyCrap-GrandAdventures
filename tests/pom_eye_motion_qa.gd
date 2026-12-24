@@ -94,7 +94,7 @@ func run()->void:
  for clip in durations:
   check(ap.has_animation(clip) and absf(ap.get_animation(clip).length-durations[clip])<.002,clip+" existing timing retained")
   var length=ap.get_animation(clip).length;var count=roundi(length*30)+1
-  var min_floor=100.0;var max_floor_gap=0.0;var max_lift=0.0;var peak=0.0;var severe=0;var before:Array[Quaternion]=[];var max_joint=0.0;var seam=0.0
+  var min_floor=100.0;var max_floor_gap=0.0;var max_lift=0.0;var peak=0.0;var severe=0;var before:Array[Quaternion]=[];var max_joint=0.0;var seam=0.0;var hit_floor:=100.0;var start_floor:=100.0;var end_floor:=100.0
   for frame in count:
    var t=float(frame)/(count-1)
    ap.play(clip);ap.seek(length*t,true);ap.pause();sk.force_update_all_bone_transforms()
@@ -107,7 +107,14 @@ func run()->void:
    var lows=[100.0,100.0]
    for f in 2:
     for i in contacts[f]:lows[f]=minf(lows[f],one_vertex(i,v,w,j,spans,stride).y)
-   if clip!="defeated":
+   if clip=="attack":
+    var skinned=all_vertices(v,w,j,spans,stride);var low:=100.0
+    for point in skinned:low=minf(low,point.y)
+    min_floor=minf(min_floor,low);max_floor_gap=maxf(max_floor_gap,low)
+    if frame==0:start_floor=low
+    if frame==count-1:end_floor=low
+    if frame==roundi((count-1)*.48):hit_floor=low
+   elif clip!="defeated":
     min_floor=minf(min_floor,minf(lows[0],lows[1]));max_floor_gap=maxf(max_floor_gap,absf(minf(lows[0],lows[1])));max_lift=maxf(max_lift,maxf(lows[0],lows[1]))
    else:
     var skinned=all_vertices(v,w,j,spans,stride)
@@ -133,7 +140,9 @@ func run()->void:
      img.save_png("res://pom_eye_"+clip+"_"+str(frame)+".png")
   print("ROLE ",clip," floor_min=",min_floor," support_gap=",max_floor_gap," lift=",max_lift," native_peak=",peak," severe=",severe," joint_motion=",max_joint," seam=",seam)
   check(max_joint>.02 and severe==0,clip+" actual native articulation no severe edge stretch")
-  check(min_floor>-.012 and max_floor_gap<.013,clip+" actual support surface grounded with no excessive penetration")
+  if clip=="attack":
+   check(min_floor>-.012 and max_floor_gap>.10 and max_floor_gap<.24 and absf(start_floor)<.008 and absf(hit_floor)<.018 and absf(end_floor)<.008,"actual spring hop and grounded start, strike and landing "+str([max_floor_gap,start_floor,hit_floor,end_floor]))
+  else:check(min_floor>-.012 and max_floor_gap<.013,clip+" actual support surface grounded with no excessive penetration")
   if clip in ["idle","walk","run"]:check(seam<.003,clip+" exact relative loop seam")
   if clip in ["walk","run"]:check(max_lift>.015,clip+" alternate physical airborne foot")
   if clip=="defeated":check(seam>.1,"defeat holds non-neutral collapse")
