@@ -275,6 +275,8 @@ func can_body_check(source: Node3D) -> bool:
 	if not is_local_player(source): return false
 	for id in zones:
 		if zones[id].active and zones[id].occupants.has(_seat(source)) and _physically_present(source,id,true): return true
+	var opening := main.get_node_or_null("OpeningStoryAmbush")
+	if is_instance_valid(opening) and opening != self and opening.has_method("can_body_check") and opening.can_body_check(source): return true
 	return false
 
 func closest_target(id: String, at: Vector3) -> Node3D:
@@ -546,3 +548,4 @@ func _spawn(id: String, player: Node3D) -> bool:
 		add_child(enemy,true)
 		group.pack.append(enemy)
 	return true
+
