@@ -22,3 +22,9 @@ XDG_DATA_HOME=/tmp/opening-quest-review/data godot --headless --path /tmp/openin
 ```
 
 Do not copy the fixture host/actors/producer into production. The unrelated adapter boundaries are explained in the generator. Existing full Main journal/roster and opening suites remain the later assembled-world regression once the complete current checkout and Mayor are available.
+
+## Paid guide continuity — second review, Dec 24 morning
+
+A real existing side-job bug remained after the opening journal landed: a player's already-consumed fragment and paid guide could be lost even before the next frame when that player left split-screen, or when a live destination temporarily disappeared. The original native fixture reproduced four failing assertions (immediate save, waiting state, restore and rejoin). Revised the shared guide lifecycle for all five existing quest IDs, without changing pickup cost, objective authority, quest rewards, stock or network semantics. A paid guide remains reserved to its numbered local seat while the actual objective is unfinished, hides its marker when the seat/target is unavailable, automatically rebinds to the real target on rejoin/reload, and never consumes a second fragment for that selection. An actually completed/unknown objective is removed immediately from saving and cleaned on the next update, even while its owner is away. Putting a guide away or switching objectives still does not refund. The owner's journal alone shows “Guide waiting” for both old and new objectives. Restores are verified in actual SaveGame ordering (quest states restore synchronously after compass data), no new save schema.
+
+Updated portable native scope **80/80**, including all original 65 plus these 15 checks (actual compass/Game and exact extracted menu, fixture world/quest actors). See [native log](asset-audits/quest-paid-guide-continuity-native-qa.txt). No full assembled world, device or network claim; no release.

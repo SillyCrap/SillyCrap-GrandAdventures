@@ -45,9 +45,9 @@ func credit_story(index: int, collector) -> void:
 
 func to_save() -> Dictionary:
 	var tracked := {}
-	for slot in _pending:
-		if _pending[slot]!="opening" or _opening_waiting():tracked[str(slot)] = _pending[slot]
-	for slot in _selected:
+	# Read the reserved paid selection regardless of whether that seat or its
+	# target is presently loaded. Quest completion, not absence, ends payment.
+	for slot in _pending.keys() + _selected.keys():
 		var id := saved_quest(slot)
 		if not id.is_empty():
 			tracked[str(slot)] = id
@@ -214,17 +214,28 @@ func target_position(slot: int, quest_id: String) -> Vector3:
 	var target = _target(slot,quest_id)
 	return target.global_position if _live(target) else Vector3.INF
 
-func _opening_waiting() -> bool:
-	return Game.opening_chapter.enrolled() and not Game.opening_chapter.complete()
+## Paid selection belongs to the numbered local seat until its genuine
+## objective ends or the player puts it away. Missing seats and temporarily
+## unloaded destinations must not silently consume a second fragment.
+func _quest_active(id: String) -> bool:
+	if not is_instance_valid(main) or main.guest:
+		return false
+	match id:
+		"opening":
+			return Game.opening_chapter.enrolled() and not Game.opening_chapter.complete()
+		"story":
+			return is_instance_valid(main.story) and not main.story.beaten
+		"delivery", "hat":
+			return is_instance_valid(main.quests) and main.quests.state.get(id) == "on"
+		"rocco":
+			if is_instance_valid(main.quests):
+				var job = main.quests.rocco_job
+				return is_instance_valid(job) and job.stage in [ROCCO.Stage.FIND, ROCCO.Stage.RETURN]
+	return false
 
-## Paid opening guides survive a temporary readiness loss (e.g. a loaded
-## opening whose authentic cast is not available). UI distinguishes waiting
-## from active guidance, and can put away a waiting guide without refund.
 func saved_quest(slot: int) -> String:
-	if not is_instance_valid(main) or main.guest:return ""
-	var id := selected_quest(slot)
-	if not id.is_empty():return id
-	return "opening" if _opening_waiting() and (_pending.get(slot,"")=="opening" or _selected.get(slot,"")=="opening") else ""
+	var id: String = _selected.get(slot, _pending.get(slot, ""))
+	return id if _quest_active(id) else ""
 
 func can_track(slot: int, quest_id: String) -> bool:
 	return available_fragments(slot) > 0 and quest_id in IDS and target_position(slot,quest_id).is_finite()
@@ -232,9 +243,9 @@ func can_track(slot: int, quest_id: String) -> bool:
 func select_quest(slot: int, quest_id: String) -> bool:
 	if selected_quest(slot) == quest_id and quest_id != "":
 		return true
-	# Restored, already-paid opening guide may become ready before the
-	# next process tick. Reattach it rather than spend another fragment.
-	var already_paid := quest_id=="opening" and saved_quest(slot)=="opening"
+	# Restored guide may become ready before the next process tick.
+	# Reattach the same paid selection rather than spend another fragment.
+	var already_paid := saved_quest(slot)==quest_id and not quest_id.is_empty()
 	if not target_position(slot,quest_id).is_finite() or (not already_paid and not can_track(slot,quest_id)):
 		return false
 	if not already_paid:
@@ -270,14 +281,13 @@ func _process(dt: float) -> void:
 				a.rotation.y += dt * .65
 	if main.is_playing() and not main.guest:
 		for slot in _pending.keys():
-			if _seat(slot) != null:
-				var id: String = _pending[slot]
-				if target_position(slot,id).is_finite():
-					_pending.erase(slot)
-					_selected[slot] = id
-					if not _markers.has(slot):_markers[slot] = _make_marker(slot)
-				elif id!="opening" or not _opening_waiting():
-					_pending.erase(slot)
+			var id: String = _pending[slot]
+			if not _quest_active(id):
+				_pending.erase(slot)
+			elif _seat(slot) != null and target_position(slot,id).is_finite():
+				_pending.erase(slot)
+				_selected[slot] = id
+				if not _markers.has(slot):_markers[slot] = _make_marker(slot)
 	for slot in _selected.keys():
 		_update(slot, dt)
 
@@ -287,7 +297,7 @@ func _update(slot: int, _dt: float) -> void:
 	var at := target_position(slot,id)
 	if pl == null or not at.is_finite():
 		clear_quest(slot)
-		if id=="opening" and _opening_waiting():_pending[slot]="opening"
+		if _quest_active(id):_pending[slot]=id
 		return
 	var p = pl.pet
 	var marker: Node3D = _markers[slot]

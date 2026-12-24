@@ -185,6 +185,58 @@ func run():
 	check(menus[2]._journal_groups.tarot.visible,"native ScreenTouch changes owned compact section")
 	p3.view.size=Vector2(636,356)
 	menus[2]._fit_to_player()
+	# A seat's consumed guide must survive leaving and rejoining while the job remains active.
+	comp._collect(p2.pet,"bear-summit")
+	check(comp.select_quest(2,"delivery") and comp.available_fragments(2)==0,"P2 purchases existing delivery guide")
+	p2.leaving=true
+	check(comp.to_save().tracked.get("2")=="delivery","immediate save retains paid delivery when P2 leaves")
+	await frames(4)
+	check(comp.saved_quest(2)=="delivery" and not comp._markers.has(2),"leaving seat holds paid guide without world marker")
+	var seat_saved=comp.to_save()
+	comp.restore(seat_saved,host.story.save_map());await frames(3)
+	check(comp.saved_quest(2)=="delivery" and comp.available_fragments(2)==0,"restore while P2 absent retains paid guide and consumed stock")
+	p2.leaving=false;await frames(4)
+	check(comp.selected_quest(2)=="delivery" and comp._markers.has(2) and comp.available_fragments(2)==0,"rejoin reattaches own existing guide without new fragment")
+	host.folk.by_name.erase("Abbot Gyal")
+	await frames(3)
+	check(comp.saved_quest(2)=="delivery" and comp.selected_quest(2)=="" and not comp._markers.has(2),"temporarily missing real destination keeps guide waiting")
+	await render_journal()
+	check(menus[1]._quest_cards.delivery.detail.text.contains("Guide waiting") and not menus[0]._quest_cards.delivery.detail.text.contains("Guide waiting"),"journal clearly identifies waiting paid side job only for its owner")
+	host.folk.by_name["Abbot Gyal"]=abbot
+	check(comp.select_quest(2,"delivery") and comp.available_fragments(2)==0,"same paid guide can reattach before next update without double charge")
+	p2.leaving=true
+	await frames(3)
+	host.quests.state.delivery="done"
+	check(comp.saved_quest(2)=="" and not comp.to_save().tracked.has("2"),"immediate save excludes completed job before cleanup")
+	await frames(4)
+	check(comp.saved_quest(2)=="" and not comp._markers.has(2) and not comp._pending.has(2),"completion discards paid guide even if owner left")
+	p2.leaving=false
+	# Restore existing paid guide IDs before campaign quest fields are restored,
+	# matching the actual SaveGame order. Only active real objectives survive.
+	host.quests.state={}
+	host.quests.rocco_job.stage=0
+	host.story.beaten=true
+	comp.restore({"stocks":{},"credited":7,"tracked":{"1":"story","2":"hat","3":"rocco","4":"unknown","5":"delivery"}},7)
+	host.story.beaten=false
+	host.quests.state={"hat":"on","delivery":"done"}
+	host.quests.hat_recovered=false
+	var hat=host.target("Old Wen","local",Vector3(3,0,8))
+	host.quests.props["hat"]=hat
+	host.quests.rocco_job.stage=1
+	host.quests.rocco_job.cache=piece
+	host.players.erase(p3)
+	await frames(4)
+	check(comp.selected_quest(1)=="story" and comp.selected_quest(2)=="hat" and comp.saved_quest(3)=="rocco" and comp.selected_quest(5)=="" and comp.saved_quest(4)=="","real saved story/hat/Rocco resume independently, completed and unknown IDs discarded")
+	check(comp.to_save().tracked.get("3")=="rocco" and not comp._markers.has(3),"absent seat retains paid Rocco while no physical marker exists")
+	host.players.append(p3)
+	await frames(4)
+	check(comp.selected_quest(3)=="rocco" and comp.available_fragments(3)==0,"rejoining same numbered seat restores Rocco without spending")
+	comp.clear_quest(3)
+	check(comp.saved_quest(3)=="" and comp.available_fragments(3)==0 and comp.selected_quest(2)=="hat","putting away any paid guide does not refund or affect other seat")
+	host.story.beaten=true
+	host.quests.state.hat="done"
+	await frames(4)
+	check(comp.saved_quest(1)=="" and comp.saved_quest(2)=="" and comp.to_save().tracked.is_empty(),"closed story/hat no longer reserve guidance")
 	host.guest=true
 	await render_journal()
 	check(not menus[2]._quest_cards.tarot.panel.visible and not menus[0]._quest_cards.opening.panel.visible and menus[0]._quest_cards.story.value.text=="Host" and not menus[0]._quest_cards.delivery.panel.visible and not menus[2]._journal_buttons.tarot.visible,"guest sees no unsynced host story, cargo, Tarot")

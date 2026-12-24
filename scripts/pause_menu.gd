@@ -1411,7 +1411,7 @@ func _refresh_track_chooser()->void:
 		button.disabled=key==selected
 		button.text=labels[key]+(("  •  Already tracking" if key==active else "  •  Guide waiting") if key==selected else "  •  1 fragment")
 		if button.visible and not button.disabled:count+=1
-	_track_note.text="Select one objective to spend 1 map fragment • %d available. The compass appears in the world."%compass.available_fragments(by_slot) if count>0 else (("Already guiding your selected quest." if active==selected else "Your paid guide is waiting for the story world.")+" Use another fragment only to switch objectives." if not selected.is_empty() else "No trackable quest or map fragments available. Read your objectives or find another floating fragment.")
+	_track_note.text="Select one objective to spend 1 map fragment • %d available. The compass appears in the world."%compass.available_fragments(by_slot) if count>0 else (("Already guiding your selected quest." if active==selected else "Your paid guide is waiting for its destination.")+" Use another fragment only to switch objectives." if not selected.is_empty() else "No trackable quest or map fragments available. Read your objectives or find another floating fragment.")
 	if page=="track_quest" and remembered_focus and (not remembered_focus.is_visible_in_tree() or (remembered_focus is BaseButton and remembered_focus.disabled)):
 		remembered_focus=_track_back
 		if not main.local_split_menu_mode(): _track_back.grab_focus.call_deferred()
@@ -1516,7 +1516,7 @@ func _refresh_adventure() -> void:
 		var stock:int=compass.available_fragments(by_slot) if compass else 0
 		ADVENTURE.update(_inventory.map,"Host progress; not synced" if guest else "Shared permanent clues", "—" if guest else "%d / %d"%[snap.found,snap.parts])
 		var summary:String="Find another floating fragment to track a quest." if stock==0 else "Spend one to activate a physical quest compass."
-		if not chosen.is_empty(): summary+=(" A quest is currently tracked." if chosen==active else " Your paid opening guide is waiting.")
+		if not chosen.is_empty(): summary+=(" A quest is currently tracked." if chosen==active else " Your paid guide is waiting.")
 		ADVENTURE.update(_inventory.fragments,"Host stock; not synced" if guest else summary,"—" if guest else str(stock))
 		_fragment_use.disabled=guest or stock<1 or compass==null
 		_fragment_stop.visible=not chosen.is_empty()
@@ -1549,6 +1549,7 @@ func _refresh_adventure() -> void:
 		if not snap.tarot.is_empty():
 			ADVENTURE.update(_quest_cards.tarot,snap.tarot.detail,snap.tarot.status)
 		if chosen=="story": objective+=" • Compass active"
+		elif saved=="story": objective+=" • Guide waiting"
 		ADVENTURE.update(_quest_cards.story,objective,status)
 		for id in ["delivery","hat","rocco"]: _quest_cards[id].panel.hide()
 		_quest_empty.visible=snap.jobs.is_empty()
@@ -1556,7 +1557,7 @@ func _refresh_adventure() -> void:
 		for job: Dictionary in snap.jobs:
 			var c: Dictionary=_quest_cards[job.id]
 			c.panel.show(); c.heading.text=job.title
-			ADVENTURE.update(c,job.detail+(" • Compass active" if chosen==job.id else ""),job.status)
+			ADVENTURE.update(c,job.detail+(" • Compass active" if chosen==job.id else (" • Guide waiting" if saved==job.id else "")),job.status)
 		_layout_journal(_player_rect().size)
 
 
