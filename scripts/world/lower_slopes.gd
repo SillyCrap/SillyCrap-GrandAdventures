@@ -7,9 +7,9 @@ extends RefCounted
 ## tests/lower_slopes_qa.gd says when that's been forgotten.
 
 const FILE := "res://assets/land/lower_slopes.res"
-const BOX := Rect2(-220, -240, 380, 350)            # as much of it as lies in the old land (it goes on outside, to the east and south)
+const BOX := Rect2(-220, -240, 380.1, 350)          # as much of it as lies in the old land (it goes on outside, to the east and south)
 ## What's still the old land: Cloud Dock, its harbour and the way to Medusa's shrine. (On the south it ends a little inside the farm's edge.)
-const STILL_OLD := [Vector2(22, -124), Vector2(162, -124), Vector2(162, -40), Vector2(119, -36), Vector2(112, -39.4), Vector2(101, -38.6), Vector2(90, -38.6), Vector2(78, -41), Vector2(66, -44.2), Vector2(44, -44.2), Vector2(38, -46), Vector2(22, -64)]
+const STILL_OLD := [Vector2(22, -124), Vector2(162, -124), Vector2(162, -79), Vector2(122, -79), Vector2(122, -60), Vector2(120.5, -40), Vector2(119, -36), Vector2(112, -39.4), Vector2(101, -38.6), Vector2(90, -38.6), Vector2(78, -41), Vector2(66, -44.2), Vector2(44, -44.2), Vector2(38, -46), Vector2(22, -64)]
 const ORDER := {"place": {"snow": 0.62, "green": 0.62}, "seed": 47, "stone": Color(0.95, 0.98, 1.03), "scatter": {
 	"pine": {"share": 2.1, "also": {"wood": [0.42, 0.56], "clump": [0.20, 0.46]}}, "tall pine": {"per": 0.011, "also": {"wood": [0.54, 0.68]}}, "leaning pine": {"share": 1.3}, "crag": {"share": 0.7}, "boulder": {"share": 0.9}}}
 

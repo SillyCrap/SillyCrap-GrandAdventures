@@ -44,6 +44,7 @@ static var _all := {}                    # world -> the one that looks after it
 var bits: Array[Bit] = []
 var mesh: MultiMesh
 var shards: MultiMesh
+var clods: MultiMesh                     # snow: rounder, and it looks like the snow it lands on
 var landed_on := {}                      # (who's just had snow on their head)
 var _turn := 0
 var _quiet := 0.0
@@ -60,7 +61,8 @@ static func of(near: Node3D) -> Bits:
 
 
 func _init() -> void:
-	mesh = _many(_lump()); shards = _many(_shard()); top_level = true
+	mesh = _many(_lump()); shards = _many(_shard()); clods = _many(_clod()); top_level = true
+	if not preload("res://scripts/visual/how_fine.gd").lite: get_child(2).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
 
 func _many(of_: Mesh) -> MultiMesh:
@@ -88,6 +90,24 @@ static func _lump() -> ArrayMesh:
 	st.generate_normals(); var m := st.commit()
 	var mat := StandardMaterial3D.new(); mat.vertex_color_use_as_albedo = true; mat.roughness = 0.85; m.surface_set_material(0, mat)
 	return m
+
+
+## A clump of snow, a metre across: a few soft lumps grown together, crumbled at the edges.
+static func _clod() -> ArrayMesh:
+	var s := SphereMesh.new(); s.radius = 0.5; s.height = 1.0; s.radial_segments = 16; s.rings = 9
+	var a := s.get_mesh_arrays(); var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); st.set_smooth_group(0); var n := FastNoiseLite.new(); n.seed = 23; n.frequency = 1.0
+	for i in a[Mesh.ARRAY_INDEX]:
+		var p := v[i]; var far := 0.78 + 0.34 * n.get_noise_3dv(p * 2.6)
+		for q in [[Vector3(0.30, -0.05, 0.12), 0.27], [Vector3(-0.24, 0.10, -0.20), 0.30], [Vector3(-0.06, 0.16, 0.28), 0.24], [Vector3(0.10, -0.12, -0.32), 0.22]]:
+			far = maxf(far, 2.0 * _out_of(p.normalized(), q[0], q[1]))
+		st.add_vertex(p * far)
+	st.index(); st.generate_normals(); var m := st.commit(); m.surface_set_material(0, load("res://scripts/snow/snow.gd").paint()); return m
+
+
+## How far from the middle a line that way leaves a ball [r] big at [at]; nought if it never meets it.
+static func _out_of(way: Vector3, at: Vector3, r: float) -> float:
+	var along := way.dot(at); var off := at.length_squared() - along * along
+	return along + sqrt(r * r - off) if off < r * r and along > 0.0 else 0.0
 
 
 ## A sliver with corners, a metre across and a metre thick, to be squashed flat.
@@ -135,7 +155,7 @@ func throw(at: Vector3, going: Vector3, size: Vector3, tint: Color, kind: String
 func _physics_process(dt: float) -> void:
 	var space := get_world_3d().direct_space_state; _turn += 1; _quiet = maxf(0.0, _quiet - dt)
 	var q := PhysicsRayQueryParameters3D.new(); q.collision_mask = 1 | 2
-	var i := 0; var n := [0, 0]
+	var i := 0; var n := [0, 0, 0]
 	while i < bits.size():
 		var b := bits[i]; b.age += dt
 		if b.lying:
@@ -147,10 +167,10 @@ func _physics_process(dt: float) -> void:
 			_move(b, dt, space, q)
 			if b.age > 14.0: b.lying = true; b.left = minf(b.left, 1.0)
 		var shown := clampf(b.left / 1.4, 0.05, 1.0)
-		var flat: bool = b.like.has("shard"); var one := shards if flat else mesh; var k: int = n[int(flat)]; n[int(flat)] += 1
+		var sort := 2 if b.snow else 1 if b.like.has("shard") else 0; var one: MultiMesh = [mesh, shards, clods][sort]; var k: int = n[sort]; n[sort] += 1
 		one.set_instance_transform(k, Transform3D(b.turn.scaled_local(b.size * shown), b.at)); one.set_instance_color(k, b.tint)
 		i += 1
-	mesh.visible_instance_count = n[0]; shards.visible_instance_count = n[1]
+	mesh.visible_instance_count = n[0]; shards.visible_instance_count = n[1]; clods.visible_instance_count = n[2]
 	if bits.is_empty():
 		landed_on.clear(); set_physics_process(false)
 
@@ -165,7 +185,7 @@ func _move(b: Bit, dt: float, space: PhysicsDirectSpaceState3D, q: PhysicsRayQue
 		var over := b.on.cross(b.going); if b.going.length() > 0.2 and over.length() > 0.01: b.turn = Basis(over.normalized(), b.going.length() * dt / maxf(0.08, b.size.y)) * b.turn
 		if b.going.length() < 0.28 and b.on.y > 0.55:
 			b.lying = true
-			if b.snow: b.size *= Vector3(1.25, 0.72, 1.25); b.turn = Basis(Quaternion(Vector3.UP, b.on)) * Basis(Vector3.UP, randf() * TAU); b.at -= b.on * b.size.y * 0.12
+			if b.snow: b.size *= Vector3(1.3, 0.66, 1.3); b.turn = Basis(Quaternion(Vector3.UP, b.on)) * Basis(Vector3.UP, randf() * TAU); b.at -= b.on * b.size.y * 0.30       # (settled in, not set down)
 			return
 	else:
 		b.turn = Basis.from_euler(b.spin * dt) * b.turn

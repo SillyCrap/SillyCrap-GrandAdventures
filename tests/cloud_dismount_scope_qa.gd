@@ -8,7 +8,7 @@ class PortWorld extends Node3D:
 func _initialize()->void:run.call_deferred()
 func run()->void:
  var w:=PortWorld.new();root.add_child(w)
- var h=load("res://scripts/cloud_island_harbor.gd").new().build();w.add_child(h)
+ var h=load("res://scripts/world/sky_harbour.gd").new().build(null, false);w.add_child(h)
  var p=load("res://scripts/circuit_dock_landform.gd")
  var saddles=PackedVector3Array([h.active_saddle(),p.MID_SADDLE,Vector3(-157,225,-911.45),p.BEAR_SADDLE])
  var lands=PackedVector3Array([h.arrival(),p.MID_LAND,Vector3(-157,225,-905.45),p.BEAR_LAND])

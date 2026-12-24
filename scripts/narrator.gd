@@ -14,7 +14,7 @@ const LINES := preload("res://scripts/narrator_lines.gd").LINES
 const AGAIN := {"blob1": 120.0, "blob2": 120.0, "blob3": 120.0, "blob4": 120.0, "fall": 45.0, "bonk": 40.0, "idle": 90.0, "knocked": 50.0, "doored": 70.0, "dived": 90.0,
 	"hint_map0": 1.0, "hint_map1": 1.0, "hint_map2": 1.0, "hint_summit": 1.0, "hint_far": 1.0,     # (the guide
 	"hint_nudge": 1.0, "hint_sigh": 1.0, "hint_sulk": 1.0}                                          # paces these)
-const AREAS := ["terrace", "cliff", "ice", "chasm", "summit_way", "farm", "terraces_top", "shrine", "cloud_dock", "jade_valley",
+const AREAS := ["terrace", "cliff", "ice", "chasm", "summit_way", "farm", "terraces_top", "shrine", "cloud_dock", "sky_harbour", "jade_valley",
 	"bee_cave", "patch", "honey_bog", "lantern_pass", "monastery", "goat_shrine", "rockfall", "mine", "gloom"]
 const HINT_AFTER := 150.0            # this long with nothing new happening, and the narrator points the way
 const HINT_FAR := 70.0               # (sooner when they've wandered right off)
@@ -332,6 +332,7 @@ func _watch(dt: float) -> void:
 		if Vector2(at.x - MedusaHollow.CENTER.x, at.z - MedusaHollow.CENTER.z).length() < 9.0 and absf(at.y - MedusaHollow.CENTER.y) < 4.0: beat("shrine", p)
 		if at.y > Ridge.PEAK[4] - 1.0 and at.x > Ridge.PEAK[0] and at.x < Ridge.PEAK[2] and at.z > Ridge.PEAK[1] \
 				and at.z < Ridge.PEAK[3]: beat("cloud_dock", p)
+		if at.x > 184.0 and at.x < 340.0 and at.z > -100.0 and at.z < -20.0 and at.y > 30.0 and at.y < 60.0: beat("sky_harbour", p)
 		if at.y < Valley.Y + 6.0 and at.y > Valley.Y - 30.0 and at.x < -60.0 and at.x > -147.0: beat("jade_valley", p)      # (further west is the bog, and a place he won't mention)
 		if at.y < Valley.Y + 2.0 and at.y > Valley.Y - 3.0 and preload("res://scripts/world/bog_land.gd").covers(at.x, at.z) and at.x > -201.0: beat("honey_bog", p)
 		for pk in [["lantern_pass", "lantern_pass"], ["monastery", "monastery"], ["gloom", "gloom"]]:

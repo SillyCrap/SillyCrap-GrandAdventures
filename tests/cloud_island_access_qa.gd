@@ -27,10 +27,10 @@ func run()->void:
  var points:=PackedVector3Array([Vector3(146.65,33.333,-72.13)])
  for i in range(0,approach.size(),2):points.append(approach[i])
  points.append(approach[-1])
- points.append(h.A+Vector3(-18.,0.,-4.5));points.append(h.A+Vector3(0.,0.,-3.0));points.append(h.A+Vector3(17.,0.,1.0))
+ points.append(Vector3(188.,34.6,-59.6));points.append(Vector3(206.,34.6,-57.8));points.append(Vector3(223.,34.6,-55.2))
  for i in range(0,crossing.size(),2):points.append(crossing[i])
- points.append(crossing[-1]);points.append(h.B+Vector3(-12.,0.,-3.8));points.append(h.B+Vector3(0.,0.,-4.0))
- for z in [-63.,-68.,-74.,-80.,-87.,-93.,-99.,h.arrival().z]:points.append(Vector3(h.B.x,h.B.y,z))
+ points.append(crossing[-1]);points.append(Vector3(285.,37.3,-58.4));points.append(Vector3(296.6,37.3,-61.4))
+ for z in [-63.,-68.,-74.,-80.,-87.,-93.,-99.,h.arrival().z]:points.append(Vector3(297.,37.31,z))
  for k in 2:
   var pet:CharacterBody3D=pets[k]
   place(pets[1-k],Vector3(143.5,33.39,-72.3))

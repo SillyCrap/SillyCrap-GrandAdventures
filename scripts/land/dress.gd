@@ -59,8 +59,8 @@ static func _start() -> void:
 		"vines": {"make": func(s, l): return P.vines(s), "kinds": 3, "likes": {"green": [0.0, 0.3], "brink": [0.35, 0.7], "road": [0.1, 0.0]}, "per": 0.03, "apart": 2.0, "size": [0.8, 1.5], "out": true, "far": 70.0, "stiff": 0.2},
 		# snow that's only just holding on (things.gd lets it go)
 		"cornice": {"make": func(s, l): return R.cornice(s), "plain": func(s, l): return R.cornice(s, true), "swap": 30.0, "kinds": 4, "rock": true, "white": 3.0, "likes": {"snow": [0.12, 0.45], "brink": [0.22, 0.55], "road": [0.6, 0.3], "wet": [0.5, 0.2]}, "per": 0.10, "apart": 1.6, "size": [0.8, 1.7], "out": true, "lean": 0.75, "sink": 0.02, "far": 130.0, "loose": true, "off": 1.3},
-		"snow bank": {"foot": 0.12, "make": func(s, l): return R.heap(s), "plain": func(s, l): return R.heap(s, true), "swap": 22.0, "kinds": 4, "rock": true, "white": 3.0, "likes": {"snow": [0.2, 0.5], "side": [0.45, 0.8], "steep": [0.8, 0.4]}, "per": 0.16, "apart": 1.4, "size": [0.6, 1.3], "lean": 1.0, "far": 80.0, "loose": true, "off": 1.3},
-		"drift": {"foot": 0.15, "make": func(s, l): return R.heap(s + 5), "plain": func(s, l): return R.heap(s + 5, true), "swap": 26.0, "kinds": 3, "rock": true, "white": 3.0, "likes": {"snow": [0.35, 0.7], "foot": [0.05, 0.4], "road": [0.12, 0.0], "steep": [0.8, 0.45]}, "per": 0.05, "apart": 2.0, "size": [0.8, 2.2], "lean": 1.0, "sink": 0.03, "far": 90.0, "loose": true, "off": 1.3},
+		"snow bank": {"foot": 0.12, "lies": 1.25, "make": func(s, l): return R.heap(s), "plain": func(s, l): return R.heap(s, true), "swap": 22.0, "kinds": 4, "rock": true, "white": 3.0, "likes": {"snow": [0.2, 0.5], "side": [0.45, 0.8], "steep": [0.8, 0.4]}, "per": 0.16, "apart": 1.4, "size": [0.6, 1.3], "lean": 1.0, "far": 80.0, "loose": true, "off": 1.3},
+		"drift": {"foot": 0.15, "lies": 1.25, "make": func(s, l): return R.heap(s + 5), "plain": func(s, l): return R.heap(s + 5, true), "swap": 26.0, "kinds": 3, "rock": true, "white": 3.0, "likes": {"snow": [0.35, 0.7], "foot": [0.05, 0.4], "road": [0.12, 0.0], "steep": [0.8, 0.45]}, "per": 0.05, "apart": 2.0, "size": [0.8, 2.2], "lean": 1.0, "sink": 0.03, "far": 90.0, "loose": true, "off": 1.3},
 		"icicles": {"make": func(s, l): return load("res://scripts/land/ice.gd").icicles(s), "kinds": 4, "material": load("res://scripts/land/ice.gd").paint(), "bits": "ice", "likes": {"snow": [0.10, 0.4], "brink": [0.30, 0.6], "road": [0.3, 0.0]}, "per": 0.09, "apart": 1.3, "size": [0.6, 1.6], "out": true, "far": 70.0, "loose": true, "off": 1.0, "hang": 0.75, "sink": 0.22},
 		# small stuff, near by
 		"grass": {"make": func(s, l): return P.tuft(s, 9, 3, 0.42, 0.032, _blade(l, 0), _blade(l, 1)), "plain": func(s, l): return P.tuft(s, 5, 2, 0.42, 0.055, _blade(l, 0), _blade(l, 1)), "kinds": 1, "near": true, "swap": 15.0, "likes": {"green": [0.12, 0.5], "road": [0.42, 0.12], "wet": [0.75, 0.45], "steep": [1.0, 0.6]}, "per": 6.0, "size": [0.6, 1.35], "far": 44.0, "stiff": 0.0},
@@ -126,6 +126,7 @@ static func woods(land) -> PackedFloat32Array:
 	return out
 
 
+const ALL_ROUND := [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1), Vector2(0.7, 0.7), Vector2(-0.7, 0.7), Vector2(0.7, -0.7), Vector2(-0.7, -0.7)]
 const DIRS: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(-1, 1), Vector2i(1, -1), Vector2i(-1, -1)]
 
 
@@ -136,7 +137,7 @@ static func strew(land, k: Dictionary, box: Rect2, where := [], thin := 1.0) -> 
 	if want < 0.02: return out
 	var gone: PackedByteArray = land.get_meta("open") if land.has_meta("open") else PackedByteArray()
 	var floors: Array = land.floors.filter(func(f): return box.grow(f[1]).has_point(f[0]))          # (houses: nothing grows up through the boards)
-	var r := RandomNumberGenerator.new(); r.seed = hash(Vector3i(roundi(box.position.x * 4.0), roundi(box.position.y * 4.0), k.n + land.seed_ * 7)); var side := maxi(1, ceili(sqrt(want))); var gap := box.size / side; var chance := want / (side * side); var w: int = g.w; var step: float = g.step; var from: Vector2 = g.from; var lo: float = k.size[0]; var hi: float = k.size[1]; var small: float = k.get("small", 1.0); var lean: float = k.get("lean", 0.0); var sink: float = k.get("sink", 0.0); var rock: bool = k.get("rock", false); var faces: bool = k.get("out", false); var hang: float = k.get("hang", 0.0); var wide: float = k.get("wide", 0.0); var snows: PackedFloat32Array = g.layer("snow"); var wets: PackedFloat32Array = g.layer("wet"); var greens: PackedFloat32Array = g.layer("green"); var cold: float = land.place.get("snow", 0.0); var room := Rect2(from, Vector2(g.w - 1, g.d - 1) * step).grow(-0.5); var wants: Array = k.wants; var off: float = k.get("off", 0.0); var foot: float = k.get("foot", 0.0); var roads: PackedFloat32Array = g.layer("road"); var aim := maxf(maxf(gap.x, gap.y) * 0.5 - float(k.get("apart", 0.0)) * 0.5, minf(gap.x, gap.y) * 0.22)
+	var r := RandomNumberGenerator.new(); r.seed = hash(Vector3i(roundi(box.position.x * 4.0), roundi(box.position.y * 4.0), k.n + land.seed_ * 7)); var side := maxi(1, ceili(sqrt(want))); var gap := box.size / side; var chance := want / (side * side); var w: int = g.w; var step: float = g.step; var from: Vector2 = g.from; var lo: float = k.size[0]; var hi: float = k.size[1]; var small: float = k.get("small", 1.0); var lean: float = k.get("lean", 0.0); var sink: float = k.get("sink", 0.0); var rock: bool = k.get("rock", false); var faces: bool = k.get("out", false); var hang: float = k.get("hang", 0.0); var lies: float = k.get("lies", 0.0); var wide: float = k.get("wide", 0.0); var snows: PackedFloat32Array = g.layer("snow"); var wets: PackedFloat32Array = g.layer("wet"); var greens: PackedFloat32Array = g.layer("green"); var cold: float = land.place.get("snow", 0.0); var room := Rect2(from, Vector2(g.w - 1, g.d - 1) * step).grow(-0.5); var wants: Array = k.wants; var off: float = k.get("off", 0.0); var foot: float = k.get("foot", 0.0); var roads: PackedFloat32Array = g.layer("road"); var aim := maxf(maxf(gap.x, gap.y) * 0.5 - float(k.get("apart", 0.0)) * 0.5, minf(gap.x, gap.y) * 0.22)
 	for j in side:
 		for i in side:
 			var luck := r.randf(); var u := r.randf_range(-1.0, 1.0); var v := r.randf_range(-1.0, 1.0); var dice := r.randf(); var turn := r.randf() * TAU; var big := r.randf()
@@ -160,12 +161,18 @@ static func strew(land, k: Dictionary, box: Rect2, where := [], thin := 1.0) -> 
 			var s := lerpf(lo, hi, pow(big, small)) * lerpf(0.75, 1.0, like); var clear := off + wide * s      # (none of it on the road)
 			if clear > 0.0:
 				var on_road := false
-				for way: Vector2 in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1), Vector2(0.7, 0.7), Vector2(-0.7, 0.7), Vector2(0.7, -0.7), Vector2(-0.7, -0.7)]:
+				for way: Vector2 in ALL_ROUND:
 					if maxf(g.read(roads, x + way.x * clear, z + way.y * clear), g.read(roads, x + way.x * clear * 0.5, z + way.y * clear * 0.5)) > 0.35: on_road = true; break
 				if on_road: continue
 			var y: float = g.height(x, z); var up := Vector3.UP; var n := Vector3.UP
 			if lean > 0.0 or faces: n = g.normal(x, z); up = Vector3.UP.lerp(n, lean).normalized()
 			if faces: turn = atan2(n.x, n.z) + k.get("yaw", 0.0) + (dice - 0.5) * 0.7
+			if lies > 0.0:                                                             # (snow that lies needs something to lie on all the way out: not half over an edge)
+				var bare := false
+				for way: Vector2 in ALL_ROUND:
+					var d := way * lies * s; var q := Vector2(x, z) + d
+					if not room.has_point(q) or (not gone.is_empty() and gone[int((q.y - from.y) / step) * w + int((q.x - from.x) / step)] == 3) or g.height(q.x, q.y) - (y - (up.x * d.x + up.z * d.y) / maxf(up.y, 0.2)) < -0.45 * s: bare = true; break
+				if bare: continue
 			if foot > 0.0:                                                             # (no daylight under it: down till every side of its foot's in the ground)
 				var f := foot * s; var air := 0.0
 				for d: Vector2 in [Vector2(f, 0), Vector2(-f, 0), Vector2(0, f), Vector2(0, -f)]: air = minf(air, g.height(x + d.x, z + d.y) - (y - (up.x * d.x + up.z * d.y) / maxf(up.y, 0.2)))

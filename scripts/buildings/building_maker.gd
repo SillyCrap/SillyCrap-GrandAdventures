@@ -1764,7 +1764,7 @@ static func _node(p: Dictionary, built: Dictionary) -> Node3D:
 	var root := Node3D.new(); root.name = "Building_%s_%d" % [p.style, p.seed]
 	if p.name != "" and built.sockets.has("sign"):
 		var l := Label3D.new(); l.name = "Name"; l.text = p.name; l.font_size = 60; l.outline_size = 10; l.modulate = Color("ffd98a"); l.outline_modulate = Color("2a130a")
-		l.pixel_size = minf(0.0062, p.bay * 0.66 / maxf(ThemeDB.fallback_font.get_string_size(p.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 60).x, 1.0))      # (as wide as the letters really are); l.position = built.sockets.sign + Vector3(0, 0.0, 0.03); l.rotation.x = 0.16
+		l.pixel_size = minf(0.0062, p.bay * 0.66 / maxf(ThemeDB.fallback_font.get_string_size(p.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 60).x, 1.0)); l.position = built.sockets.sign + Vector3(0, 0.0, 0.03); l.rotation.x = 0.16      # (as wide as the letters really are)
 		l.visibility_range_end = 45.0; l.visibility_range_end_margin = 4.0; l.shaded = true; l.double_sided = false
 		root.add_child(l)
 	if p.trade == "honey" and built.sockets.has("drip_from"): root.add_child(Liquid.ooze(built.sockets.drip_from, built.sockets.drip_to, 0.42, Vector3.BACK, p.base, p.seed + 1, 0.045))

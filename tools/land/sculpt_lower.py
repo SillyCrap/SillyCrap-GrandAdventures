@@ -32,7 +32,8 @@ M.HORNS = [   # peaks: where, how high, how far they reach (x, z), which way the
     (146, 10, 86, 22, 24, 0.1, 4), (128, 46, 66, 22, 20, -0.2, 3), (184, -20, 58, 24, 26, 0.0, 3), (168, 52, 52, 26, 24, 0.1, 3), (104, 74, 40, 20, 18, 0.0, 3), (72, 88, 14, 18, 18, 0.0, 3), (-70, 92, 22, 18, 18, 0.0, 3),
 ]
 SHELF = [(-26, -78, 14.0), (-98, -112, 12.0), (-125, -190, 12.0)]           # the climb: from z, to z, how far out its walls stand
-MOORED = [(206, 34.6, -99.4), (297, 37.3, -108.4)]                         # where its dolphins lie (scripts/cloud_island_harbor.gd: MARKS, ACTIVE_SADDLE)
+MOORED = [(206, 34.6, -99.4), (297, 37.3, -108.4)]                         # where its dolphins lie (scripts/world/sky_harbour.gd: FREIGHT, SADDLE)
+WINDBRIDGE = [(147.1, 33.3, -72.1), (181.4, 34.6, -60.6)]                  # and the rope bridge to it from the shore (ASHORE): the crest has a gap for it
 CANYON = (-78, -98, 3.0)
 
 
@@ -76,11 +77,11 @@ def shape(at, say=print):
     boxes = np.concatenate([few, np.concatenate([tris.min(1), tris.max(1)], 1)]).astype(np.float64); sky = np.full((D, W), 1e9)
     # The floating harbour off Cloud Dock hangs in the open air: the crest between it and the dock has a gap for its bridge, and a bay for the
     # islands and the dolphins at their moorings (they hang 20 m down). Without this whatever's lower than the crest counted as buried in it.
-    for x0, y0, z0, x1, y1, z1 in np.concatenate([boxes[((boxes[:, 0] + boxes[:, 3]) / 2 > 152) & ((boxes[:, 2] + boxes[:, 5]) / 2 < 4) & (boxes[:, 2] > -122) & (boxes[:, 1] > -40)], np.array([[x - 17, y - 25, z - 17, x + 17, y, z + 17] for x, y, z in MOORED], float)]):
+    for x0, y0, z0, x1, y1, z1 in np.concatenate([boxes[((boxes[:, 0] + boxes[:, 3]) / 2 > 152) & ((boxes[:, 2] + boxes[:, 5]) / 2 < 4) & (boxes[:, 2] > -122) & (boxes[:, 1] > -40)], np.array([[x - 17, y - 25, z - 17, x + 17, y, z + 17] for x, y, z in MOORED] + [[x - 5.5, y, z - 5.5, x + 5.5, 39.0, z + 5.5] for x, y, z in [(WINDBRIDGE[0][0] + (WINDBRIDGE[1][0] - WINDBRIDGE[0][0]) * k, 4.0 - 26.0 * k, WINDBRIDGE[0][2] + (WINDBRIDGE[1][2] - WINDBRIDGE[0][2]) * k) for k in np.linspace(0.16, 1, 9)]], float)]):
         s = np.s_[max(int((z0 - 3 - Z0) / STEP), 0):int((z1 + 3 - Z0) / STEP) + 2, max(int((x0 - 3 - X0) / STEP), 0):int((x1 + 3 - X0) / STEP) + 2]; sky[s] = np.minimum(sky[s], y0 - 5)
-    cap = np.where(sky < 1e8, -sky, -1e9); lean_back = 1.3 + 1.5 * ridged(X * 0.92 + Z * 0.39, (Z * 0.92 - X * 0.39) * 0.75, 28, 171, 3) + 0.9 * ridged(X, Z, 12, 181, 2); M.cone(cap, out & (cap < -1e8), lean_back * STEP, W, D, 8); cap = np.where(out, -cap, 1e9)
+    cap = np.where(sky < 1e8, -sky, -1e9); lean_back = 1.3 + 1.5 * ridged(X * 0.92 + Z * 0.39, (Z * 0.92 - X * 0.39) * 0.75, 28, 171, 3) + 0.9 * ridged(X, Z, 12, 181, 2); gap = out | (mine & (X > 118) & (Z < -34) & (Z > -126)); M.cone(cap, gap & (cap < -1e8), lean_back * np.where(mine, 1.9, 1.0) * STEP, W, D, 8); cap = np.where(gap, -cap, 1e9)
     stays = np.where((who == 7) & (X > 150), base, -1e9); M.cone(stays, out, np.full((D, W), 4.6 * STEP) * (0.75 + 0.5 * ridged(X, Z, 12, 181, 2)), W, D, 3); tight = sky < 1e8; cap = np.where(out & ~tight & (cap < 1e8), np.maximum(cap, stays), cap)      # (no sheer sheet where the old land ends: it comes down as a cliff)
-    base = np.minimum(base, cap); target = np.minimum(target, cap); M.stand(boxes, base, W, D, float(X0), float(Z0), STEP, touch, over, under, foot)
+    wrote = base.copy(); base = np.minimum(base, cap); target = np.minimum(target, cap); M.stand(boxes, base, W, D, float(X0), float(Z0), STEP, touch, over, under, foot)
     over = np.where(out, np.minimum(over, foot - 4), over); touch &= mine.astype(np.uint8)
     floor = np.zeros((D, W), bool); edge = np.full((D, W), 1e9); level = np.zeros((D, W))
     for x0, z0, x1, z1, y in floors:
@@ -161,7 +162,7 @@ def shape(at, say=print):
     kept = np.maximum(np.maximum(1 - smooth(1, 6, far), 1 - smooth(3, 8, away)), 1.0 * ndi.binary_dilation((over - h < 9) & free, iterations=1)); d = np.abs(h - base)
     walk = ndi.distance_transform_edt(~((ink > 0.1) | floor | (who >= 2) & (who <= 7))) * STEP
     say('next to what stays, it changes by %.1f m at most' % (d * inside * (far < 3)).max())
-    return dict(h=h, base=base, held=held, far=far, road=np.where(mine, ink, 0), wet0=np.zeros((D, W)), ash=np.zeros((D, W)), area=area, loose=loose, inside=inside, open=open_, kept=kept, lo=lo, hi=hi, who=who, climb=climb, grain=1 + 1.4 * smooth(8, 30, walk) + 2.0 * smooth(30, 90, walk))
+    return dict(h=h, base=np.where(mine & gap, wrote, base), held=held, far=far, road=np.where(mine, ink, 0), wet0=np.zeros((D, W)), ash=np.zeros((D, W)), area=area, loose=loose, inside=inside, open=open_, kept=kept, lo=lo, hi=hi, who=who, climb=climb, grain=1 + 1.4 * smooth(8, 30, walk) + 2.0 * smooth(30, 90, walk))
 
 
 def layers(q):

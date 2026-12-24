@@ -28,13 +28,10 @@ Map labels and next-dock arrows correspond to the actual ordered service.
 The four-port architecture is intentionally not four copies of a pier.
 
 ## Regional design
-- **Cloud Island:** Two much larger hovering islands, approximately 64 × 55
-  and 78 × 62 m, with snowy cedar/jade pavilions, pine gardens, long bridges,
-  service berths and freight dolphins. Both islands gently rise and fall
-  4.4 m peak to peak on a 24-second period. Physical decks, travelers, and
-  active saddle move together. The first bridge pivots at the original
-  mainland dock, with a narrow guarded passage through only the obsolete
-  east world-boundary strip; the rest of the perimeter is unchanged.
+- **Cloud Island:** rebuilt Dec 24 as two floating mountains with a harbour town
+  on them ([cloud-dock.md](cloud-dock.md)). Both rise and fall 4.4 m peak to
+  peak on a 24-second period; decks, travelers and the active saddle move
+  together, and saddle and landing are where they were.
 - **West Switchback:** Timber and Chinese-style golden honeyworks occupy
   an underused western mountain shoulder. The additional 22 × 28 m cargo
   terrace has a visible, downhill 31 m golden cascade into a rock-seated

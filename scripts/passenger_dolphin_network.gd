@@ -8,7 +8,7 @@ const EXTENSION := preload("res://scripts/circuit_existing_dock_extension.gd")
 const GOLDEN_SPUR := preload("res://scripts/west_honeyfalls_port.gd")
 const EXPEDITION := preload("res://scripts/bear_east_expedition_harbor.gd")
 const LIGHTNING := preload("res://scripts/gloom_lightning_harbor.gd")
-const ISLANDS := preload("res://scripts/cloud_island_harbor.gd")
+const ISLANDS := preload("res://scripts/world/sky_harbour.gd")
 const GLOOM_LIFT := preload("res://scripts/gloom_passenger_lift.gd")
 const CRUISE := 36.0
 const DWELL := 11.0
@@ -106,7 +106,6 @@ func build(level:Node)->Node3D:
   level.gloom.ferry=ferries[1]
  _sign("WEST SWITCHBACK  ·  GLOOM AFTER MINE DISCOVERY",landings[1]+Vector3(0,2.0,5.3),PLAN.MID_YAW)
  _sign("BEAR EAST  ·  CLOUD DOCK NEXT",landings[3]+Vector3(5.3,2.0,0),PLAN.BEAR_YAW)
- _sign("NEXT PASSENGER DOCK  ·  WEST SWITCHBACK",landings[0]+Vector3(7.0,2.0,9.4),cloud_yaw)
  _sign("BEAR EAST QUAY NEXT",landings[2]+Vector3(0,2.0,3.5),gloom_yaw)
  return self
 

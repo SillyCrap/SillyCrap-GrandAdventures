@@ -52,6 +52,8 @@ const LINES := {
 	"terraces_top": ["Forty steps of field, one mountain of hay, and one very tired llama. The view, everyone agreed, was worth it.", "Larry", "I'm not agreeing to anything."],
 	"shrine": ["Hidden in the rocks, a shrine. Very quiet. Very old. Very full of statues that looked... surprised.", "Stiffles", "Don't look her in the eye."],
 	"cloud_dock": ["Cloud Dock. Where the cargo flies, the cranes creak, and the dolphins take no tips.", "Stiffles", "Can we ride one? CAN WE?"],
+	"sky_harbour": ["The floating harbour. Two mountains that lost their footing, and never quite landed.", "Larry", "Is it moving? Tell me that's me."],
+	"flightless": ["It wasn't flying, exactly. It was falling, with help.", "Larry", "It COUNTS."],
 	"jade_valley": ["Down, down, down the mountain, to Jade Valley. Lanterns, noodles, and absolutely no bears.", "Larry", "Finally, somewhere civilised."],
 	"patrol": ["The Honey Patrol. Law, order, and two scoops of rocky road. Mostly the rocky road.", "Larry", "Is he... going to arrest anyone?"],
 	"blob1": ["Player one has opened a menu. Directly on top of player five. Player five would like a word.", "", "HELLO? I'm IN here!"],

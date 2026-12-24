@@ -1,7 +1,7 @@
 extends SceneTree
 func _initialize()->void:run.call_deferred()
 func run()->void:
- var harbor:Node3D=load("res://scripts/cloud_island_harbor.gd").new().build()
+ var harbor:Node3D=load("res://scripts/world/sky_harbour.gd").new().build(null, false)
  root.add_child(harbor)
  harbor.set_physics_process(false)
  harbor.set_bob_phase(0.)

@@ -199,12 +199,9 @@ func build() -> MountainLevel:
 	var stump := preload("res://scripts/world/stump_home.gd"); home = stump.install(self)                                          # (somebody lives behind the bog)
 	for b in stump.edges() + [[Vector3(-235, -60, 105), Vector3(170, 300, 120)]]:
 		wall(b[0], b[1])                                            # (the edge of the world, unseen)
-	# The new floating harbor crosses the former east edge x=155..170.
-	# Follow its rounded guarded causeway with three local openings, not an
-	# unguarded breach in the world perimeter. Bounds cover the mitered deck
-	# plus both pet footprints and all 4.4m of the hinged bridge's bob; the
-	# rest of the original side wall remains solid above, below and alongside.
-	for gate in [[155.,160.,-84.,-72.],[160.,165.,-84.,-69.],[165.,170.,-82.,-61.]]:
+	# The rope bridge to the floating harbour (world/sky_harbour.gd, ASHORE) crosses the east edge, x 155..170. Three openings follow it, as wide as it is and as high as
+	# somebody jumping on it at the top of its rise; the rest of the wall stays, above, below and beside it.
+	for gate in [[155.,160.,-72.2,-65.1],[160.,165.,-70.5,-63.4],[165.,170.,-68.8,-61.7]]:
 		var x0:float=gate[0]
 		var x1:float=gate[1]
 		var z0:float=gate[2]
