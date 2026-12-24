@@ -451,6 +451,7 @@ func _process(dt: float) -> void:
 	var aimed := look.length() > 0.1 or drag != Vector2.ZERO
 	var has_grip := not menu_input_blocked and (touch_look_held or (prefix == "p1_" and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)))
 	var ferry := target.get_meta("dolphin_ride",null) as Node3D if target.has_meta("dolphin_ride") else null
+	if is_instance_valid(ferry) and not ("at_stop" in ferry): ferry = null       # (carried by something that isn't a dolphin: the wind at the flying club)
 	var handed_off := false
 	if is_instance_valid(ferry) and ferry != _ride:
 		_ride = ferry

@@ -29,7 +29,6 @@ var awake := true
 var _to_make: Array = []
 var _look := 0.0
 var _caught := {}                                                        # pets on their way back up: pet -> [from, how far through]
-var flying := 0.0                                                        # (whoever carries somebody has this: the camera asks. Never a long ride, so never the wide view)
 var caught := 0                                                          # (tests)
 var beast: Node3D                                                 # the dolphin that's going over
 

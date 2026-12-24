@@ -63,7 +63,7 @@ const UP := {"back up the ramp": 42.6, "the ramp": 42.5, "back up the great stai
 
 
 func run() -> void:
-	h = load("res://scripts/world/sky_harbour.gd").new().build(null, false); root.add_child(h); for i in 3: await physics_frame
+	h = load("res://scripts/world/sky_harbour.gd").new().build(null, false); root.add_child(h); h._look = INF; for i in 3: await physics_frame
 	space = root.world_3d.direct_space_state
 	# the bridge from the shore, at the top of the rise and at the bottom of the fall
 	h.set_physics_process(false)
