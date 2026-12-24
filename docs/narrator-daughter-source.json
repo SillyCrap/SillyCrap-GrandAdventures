@@ -1,0 +1,114 @@
+{
+  "source_archive": "narrator Daughter.obj",
+  "source_alias": "Crystal Ram Explorer",
+  "source_vertices": 975273,
+  "source_triangles": 1951178,
+  "clustered_triangles": 653321,
+  "native_triangles": 219970,
+  "native_blender_vertices": 105969,
+  "source_cluster_bounds_blender": [
+    [
+      -0.7961980104446411,
+      -0.2782984972000122,
+      -0.9516479969024658
+    ],
+    [
+      0.7956343293190002,
+      0.27103903889656067,
+      0.9521350264549255
+    ]
+  ],
+  "ground_offset_blender": [
+    -0.00028184056282043457,
+    -0.003629729151725769,
+    -0.9516479969024658
+  ],
+  "native_bounds_blender": [
+    [
+      -0.7959161996841431,
+      -0.27452409267425537,
+      -0.0003197193145751953
+    ],
+    [
+      0.7958798408508301,
+      0.2744322419166565,
+      1.9037830829620361
+    ]
+  ],
+  "mesh_validation_changed": true,
+  "rig_status": "static neutral T-pose, not rigged",
+  "source_archive_original": {
+    "filename": "narrator Daughter.obj",
+    "bytes": 83429724,
+    "sha256": "1d939bff0a2d593e5c40d515a1d75b4f297b9d3c8444439b2b93109e20a0e22d"
+  },
+  "reference_original": {
+    "filename": "1798090497490.png",
+    "bytes": 5303548,
+    "sha256": "7ce847338abf2b16529b87f21384a5c617cb2af0bd854392866f933bee694fd3",
+    "dimensions": [
+      1728,
+      2304
+    ]
+  },
+  "source_files": [
+    {
+      "filename": "Meshy_AI_Crystal_Ram_Explorer_20261224_texture.mtl",
+      "bytes": 225,
+      "sha256": "6179ea83d160cb23816e84298d9c59615a96a49c10a4c34f53d6074b560f2e6f"
+    },
+    {
+      "filename": "Meshy_AI_Crystal_Ram_Explorer_20261224_texture.obj",
+      "bytes": 205192961,
+      "sha256": "698b14db08a6fdf659a63c1f158e7845cbda2471b893dda91d01acf7a7f2658b"
+    },
+    {
+      "filename": "Meshy_AI_Crystal_Ram_Explorer_20261224_texture.png",
+      "bytes": 6507135,
+      "sha256": "98f52877ac58de9e4d24ec91b188e3677a6b8c4d809a8c712ff2c4f1a234bd32"
+    }
+  ],
+  "native_files": [
+    {
+      "filename": "narrator_daughter.gltf",
+      "bytes": 2710,
+      "sha256": "3108e319544cda4504000cb4e46e08575e73b0586b5bb9e5cd78641eea46c022",
+      "path": "assets/models/characters/narrator_daughter/narrator_daughter.gltf"
+    },
+    {
+      "filename": "narrator_daughter_native_00.bin",
+      "bytes": 7276512,
+      "sha256": "1751572ca54f262ae1fd8c06976a58098a306275b53a5f3629b1403ccbaf1a45",
+      "path": "assets/models/characters/narrator_daughter/narrator_daughter_native_00.bin"
+    },
+    {
+      "filename": "narrator_daughter_native_01.bin",
+      "bytes": 2639640,
+      "sha256": "b5734ee13eebf40863850e46ad095755271205860ce2cc8c57fdb82c37d4fa70",
+      "path": "assets/models/characters/narrator_daughter/narrator_daughter_native_01.bin"
+    },
+    {
+      "filename": "narrator_daughter_original_albedo.png",
+      "bytes": 6507135,
+      "sha256": "98f52877ac58de9e4d24ec91b188e3677a6b8c4d809a8c712ff2c4f1a234bd32",
+      "path": "assets/models/characters/narrator_daughter/narrator_daughter_original_albedo.png"
+    }
+  ],
+  "editable_derivative": {
+    "filename": "narrator_daughter_editable.blend",
+    "bytes": 22257760,
+    "sha256": "1142f15fd0b50d8ce04853d86a5afa19a5ee78ef996c9b62617797d1468f3ab4"
+  },
+  "native_bounds_godot": [
+    1.591796,
+    1.904103,
+    0.548956
+  ],
+  "source_texture_native_identical": true,
+  "native_qa": {
+    "headless_checks": 10,
+    "actual_render_checks": 6,
+    "failures": 0,
+    "scope": "isolated static geometry only"
+  }
+}

@@ -1,0 +1,146 @@
+{
+  "asset": {
+    "generator": "Khronos glTF Blender I/O v4.3.47",
+    "version": "2.0"
+  },
+  "scene": 0,
+  "scenes": [
+    {
+      "name": "Scene",
+      "nodes": [
+        0
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "extras": {
+        "source_alias": "Crystal Ram Explorer",
+        "rig_status": "unrigged static T-pose",
+        "source_filename": "narrator Daughter.obj"
+      },
+      "mesh": 0,
+      "name": "NarratorsDaughter_TPose"
+    }
+  ],
+  "materials": [
+    {
+      "doubleSided": true,
+      "name": "Original owner baked texture",
+      "pbrMetallicRoughness": {
+        "baseColorTexture": {
+          "index": 0
+        },
+        "metallicFactor": 0,
+        "roughnessFactor": 0.6499999761581421
+      }
+    }
+  ],
+  "meshes": [
+    {
+      "name": "CrystalRamExplorer_OriginalSurface",
+      "primitives": [
+        {
+          "attributes": {
+            "POSITION": 0,
+            "NORMAL": 1,
+            "TEXCOORD_0": 2
+          },
+          "indices": 3,
+          "material": 0
+        }
+      ]
+    }
+  ],
+  "textures": [
+    {
+      "sampler": 0,
+      "source": 0
+    }
+  ],
+  "images": [
+    {
+      "mimeType": "image/png",
+      "name": "Meshy_AI_Crystal_Ram_Explorer_20261224_texture",
+      "uri": "narrator_daughter_original_albedo.png"
+    }
+  ],
+  "accessors": [
+    {
+      "bufferView": 0,
+      "componentType": 5126,
+      "count": 227391,
+      "max": [
+        0.7958798408508301,
+        1.9037830829620361,
+        0.27452409267425537
+      ],
+      "min": [
+        -0.7959161996841431,
+        -0.0003197193145751953,
+        -0.2744322419166565
+      ],
+      "type": "VEC3"
+    },
+    {
+      "bufferView": 1,
+      "componentType": 5126,
+      "count": 227391,
+      "type": "VEC3"
+    },
+    {
+      "bufferView": 2,
+      "componentType": 5126,
+      "count": 227391,
+      "type": "VEC2"
+    },
+    {
+      "bufferView": 3,
+      "componentType": 5125,
+      "count": 659910,
+      "type": "SCALAR"
+    }
+  ],
+  "bufferViews": [
+    {
+      "buffer": 0,
+      "byteLength": 2728692,
+      "byteOffset": 0,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteLength": 2728692,
+      "byteOffset": 2728692,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteLength": 1819128,
+      "byteOffset": 5457384,
+      "target": 34962
+    },
+    {
+      "buffer": 1,
+      "byteLength": 2639640,
+      "byteOffset": 0,
+      "target": 34963
+    }
+  ],
+  "samplers": [
+    {
+      "magFilter": 9729,
+      "minFilter": 9987
+    }
+  ],
+  "buffers": [
+    {
+      "uri": "narrator_daughter_native_00.bin",
+      "byteLength": 7276512
+    },
+    {
+      "uri": "narrator_daughter_native_01.bin",
+      "byteLength": 2639640
+    }
+  ]
+}
