@@ -161,6 +161,20 @@ func run():
 		if i%600==0:print("CAST_RETURN frame=",i," Q=",q.global_position," blocker=",cast.blocker)
 	check(not q.extra.has("opening_story_target") and q.collision_layer==1 and p not in q.get_collision_exceptions() and q.platform_floor_layers==floor_mask and q.platform_wall_layers==wall_mask,"completed Queen physically returns or safely releases finite lease")
 	check(not m.extra.has("opening_story_target") and m.collision_layer==1 and ROUTE.near(m.global_position,ROUTE.CAVE_OVERLOOK,9.,5.),"Mayor released at current cave chapter end, no perpetual wake")
+	# Independently replay a pending title fixture and then switch to
+	# a host session. The chapter survives; all physical leases disappear.
+	main.playing=false;game.opening_chapter.restore({"version":1,"stage":"meet_queen","route_leg":0})
+	game.opening_chapter.certify_ambush(main,director)
+	check(cast.prepare_before_play(),"fresh valid title reload may restage cast")
+	main.playing=true;await physics_frame;await physics_frame
+	var network_before:=q.global_position
+	main.net.mode=1
+	await physics_frame;await physics_frame
+	check(not cast.ready_for_scene("meet_queen") and game.opening_chapter.stage()=="meet_queen" and not cast._prepared,"network interruption preserves pending story, invalidates preparation")
+	check(not q.extra.has("opening_story_target") and not m.extra.has("opening_story_target") and q.collision_layer==1 and m.collision_layer==1 and p not in q.get_collision_exceptions() and p not in m.get_collision_exceptions() and q.platform_floor_layers==floor_mask and q.platform_wall_layers==wall_mask,"network interruption releases all owned collisions and far-rest wake constraints")
+	check(q.global_position.distance_to(network_before)<.3,"network interruption does not visibly teleport the Queen")
+	main.net.mode=0;await physics_frame
+	check(not cast.ready_for_scene("meet_queen") and not q.extra.has("opening_story_target"),"network-to-offline switch cannot silently reacquire gameplay cast")
 	cast.queue_free();await process_frame;await process_frame
 	check(not q.extra.has("opening_story_target") and not m.extra.has("opening_story_target") and p not in q.get_collision_exceptions() and p not in m.get_collision_exceptions(),"controller teardown clears all story leases and collision exclusions")
 	print("OPENING_CAST QA ",ok," PASS / ",bad," FAIL")

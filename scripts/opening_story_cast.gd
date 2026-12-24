@@ -318,9 +318,16 @@ func ready_for_scene(beat: String) -> bool:
 
 func _physics_process(dt: float) -> void:
 	chapter.observe(main,game,dt)
-	if not _offline() or not chapter.world_certified(main) or not main.is_playing():
-		if main.is_playing():
-			for entry in _saved.values():_hold(entry.actor)
+	if not main.is_playing():return
+	if not _offline() or not chapter.world_certified(main):
+		# Runtime authority was lost. Preserve the saved pending stage,
+		# but never leave collision/FarRest leases in a host/guest world.
+		# Release at the current physical position; a valid later title
+		# load may explicitly restage, never a visible gameplay teleport.
+		for entry in _saved.values():
+			if is_instance_valid(entry.actor):_release_actor(entry.actor,true)
+		_jobs.clear();_prepared=false;_stage_seen=""
+		blocker="Opening cast authority unavailable; reload a validated local adventure."
 		return
 	var stage: String=chapter.stage()
 	if stage!=_stage_seen:_apply_stage(stage)
