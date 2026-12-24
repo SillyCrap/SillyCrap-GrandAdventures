@@ -1583,6 +1583,7 @@ func _casey_actions(inp: Dictionary, on_floor: bool, dt: float) -> bool:
 	elif inp.action and power_t >= _casey_ready:
 		_casey_ready = power_t+1.15
 		_casey_arc = 0.0
+		_snow_ram_begin("bottle")
 		_casey_contacts.clear()
 		_casey_bottle.begin_strike(facing)
 		_fx("whoosh",-9.0,1.35,.12)
@@ -1621,6 +1622,8 @@ func _casey_strike(at: Vector3) -> void:
 			o.velocity += (dir*.7+_casey_bottle.strike_heading.cross(Vector3.UP)*.55)*3.7+Vector3.UP*1.4
 		elif o.has_method("smash"):
 			_smash_contact(o,false,at,-dir)
+		elif o.has_method("accept_player_ram"):
+			o.accept_player_ram(self,dir,1.0,snow_ram_epoch)
 		elif o.has_method("get_hit"):
 			o.get_hit(dir,.83,self)
 		elif o is RigidBody3D and not o.freeze:
@@ -1635,6 +1638,16 @@ func _moves(inp: Dictionary, on_floor: bool, dt: float) -> void:
 		if inp.get("signature",false) and model.swig<=0.:
 			model.swig=2.35
 		if power!="gloves":
+			# Ungloved Slug has no inherited goat attack. A short deliberate
+			# body-check is enabled only inside an active snow encounter.
+			var director := get_tree().get_first_node_in_group("snow_enemy_encounter_director")
+			if inp.action and director and director.can_body_check(self):
+				_snow_ram_begin("slug_check")
+				_snow_slug_ram_until = power_t + .30
+				var check_speed := maxf(Vector2(velocity.x,velocity.z).length(), 6.0)
+				velocity.x = facing.x * check_speed
+				velocity.z = facing.z * check_speed
+				_fx("whoosh",-10.0,1.1)
 			return
 	if _casey_actions(inp,on_floor,dt):
 		return
@@ -1676,6 +1689,7 @@ func _moves(inp: Dictionary, on_floor: bool, dt: float) -> void:
 					_quick_butt()
 				else:
 					charging = clampf(0.45 + wind_t * 0.6, 0.7, 1.2)
+					_snow_ram_begin("charge")
 					play_sound("hey", 0.8)
 					event.emit("charge")
 					_fx("whoosh", -6.0, 1.2)
@@ -1706,13 +1720,42 @@ func _moves(inp: Dictionary, on_floor: bool, dt: float) -> void:
 
 func _quick_butt() -> void:
 	if butt <= 0.0:
+		_snow_ram_begin("butt")
 		butt = BUTT_TIME; preload("res://scripts/land/life.gd").swipe(get_tree(), global_position + facing * 0.9 + Vector3.UP * 0.5, facing, 1.0)
 		play_sound("hey", 1.1)
 
 
 ## Ran into one of the townsfolk: how hard depends what we were doing.
 var _last_folk_hit := {}
+# Per-gesture authority for actual snow encounter contact only.
+var snow_ram_epoch := 0
+var snow_ram_kind := ""
+var _snow_slug_ram_until := -1.0
+
+func _snow_ram_begin(kind: String) -> void:
+	snow_ram_epoch += 1
+	snow_ram_kind = kind
 func _hit_folk(o: Node, speed_: float) -> void:
+	# Only this actual slide contact path (and Casey's actual swept bottle
+	# contact below) grants encounter damage. A passive collision cannot.
+	if o.has_method("accept_player_ram"):
+		var force := 0.0
+		if snow_ram_kind == "charge" and charging > 0.0: force = 1.4
+		elif snow_ram_kind == "butt" and butt > 0.0: force = .9
+		elif snow_ram_kind == "scoot" and scooting: force = 1.0
+		elif snow_ram_kind == "glide" and glide > 0.0: force = 1.0
+		elif snow_ram_kind == "slug_check" and who == "super_slug" and power_t < _snow_slug_ram_until: force = .9
+		if force <= 0.0 or not o.accept_player_ram(self, facing, force, snow_ram_epoch): return
+		if charging > 0.0:
+			charging = maxf(0.0, charging - 0.15); _fx("punch", 0.0, 0.9, 0.6)
+			event.emit("bonked_someone")
+			var m = get_tree().root.get_node_or_null("Main")
+			if m and m.has_method("impact"): m.impact(global_position, 8.0)
+		elif butt > 0.0:
+			butt = 0.0
+			velocity.x = -facing.x * 3.0; velocity.z = -facing.z * 3.0
+			play_sound("hey", 1.1)
+		return
 	var now := power_t
 	if now - _last_folk_hit.get(o, -10.0) < 0.6:
 		return                                                  # (one hit per bump, not one per frame)
@@ -1779,6 +1822,7 @@ func _scoot(on: bool) -> void:
 	box.size.y = h
 	col.position.y = h * 0.5
 	if on:
+		_snow_ram_begin("scoot")
 		play_sound("tap", 0.8)
 		event.emit("scoot")
 
@@ -2037,10 +2081,12 @@ func _action(on_floor: bool) -> void:
 			return
 	if kit == "goat":
 		if butt <= 0.0:
+			_snow_ram_begin("butt")
 			butt = BUTT_TIME
 			play_sound("hey", 1.1)
 	elif not glide_used:
 		glide_used = true
+		_snow_ram_begin("glide")
 		glide = GLIDE_TIME
 		if on_floor:
 			velocity.y = 7.0
@@ -2090,6 +2136,7 @@ func start_spire_wind_glide(heading: Vector3, air_speed: float, seconds: float) 
 	coyote = 0.0
 	facing = heading
 	velocity = heading * air_speed + Vector3.UP * 6.3
+	snow_ram_kind = "" # marked launch lip is travel, not an attack
 	glide = seconds
 	glide_used = true
 	_spire_wind_speed = air_speed
@@ -2123,6 +2170,7 @@ func respawn() -> void:
 	if scooting:
 		_scoot(false)
 	winding = false; charging = 0.0
+	snow_ram_kind = ""; _snow_slug_ram_until = -1.0
 	var off := -1.0 if who == "larry" else 1.0
 	global_position = Game.checkpoint_spawn_for(Game.input_slot(prefix)) if controlled \
 		else Game.checkpoint + Vector3(off,0.5,1.5)

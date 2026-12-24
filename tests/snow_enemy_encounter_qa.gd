@@ -1,118 +1,399 @@
 extends SceneTree
-const DIRECTOR := preload("res://scripts/snow_enemy_encounters.gd")
-var passed := 0
+var DIRECTOR: Script
+var PET: Script
+const EAST := "snow_east_approach"
+const WEST := "snow_west_approach"
+var pass_count := 0
 var failed := 0
 class DummyNet:
- extends RefCounted
- var mode := 0
+	extends RefCounted
+	var mode := 0
 class DummyLevel:
- extends RefCounted
- var high:Node3D
- var campfires:Array=[]
+	extends RefCounted
+	var high: Node3D
+	var campfires: Array = []
 class DummySeat:
- extends RefCounted
- var slot:=1
- var pet:Node3D
- var remote:=false
- var leaving:=false
-class DummyPlayer:
- extends CharacterBody3D
- var frozen:=false
- var fainted:=false
- var knocks:=0
- func knocked(_direction:Vector3,_big:=false)->void:knocks+=1
+	extends RefCounted
+	var slot := 1
+	var pet: Node3D
+	var remote := false
+	var leaving := false
 class DummyMain:
- extends Node3D
- var state:=1
- var guest:=false
- var net:=DummyNet.new()
- var level:=DummyLevel.new()
- var players:Array=[]
-func check(ok:bool,label:String)->void:
- if ok:passed+=1
- else:failed+=1
- print(("PASS " if ok else "FAIL ")+label)
-func _initialize()->void:
- call_deferred("_run")
-func _run()->void:
- var main:=DummyMain.new()
- root.add_child(main)
- var high:=Node3D.new()
- high.name="HighMountainFixture"
- main.add_child(high)
- main.level.high=high
- var ground:=StaticBody3D.new()
- ground.name="Ground"
- var box:=BoxShape3D.new()
- box.size=Vector3(100,2,100)
- var shape:=CollisionShape3D.new()
- shape.shape=box
- ground.add_child(shape)
- ground.position=Vector3(104,-1,-275)
- high.add_child(ground)
- var pet:=DummyPlayer.new()
- pet.position=Vector3(104,.02,-275)
- main.add_child(pet)
- var seat:=DummySeat.new()
- seat.pet=pet
- main.players.append(seat)
- var director:=DIRECTOR.new().setup(main)
- main.add_child(director)
- director.rng.seed=23
- await physics_frame
- await physics_frame
- pet.frozen=true
- check(not director.try_spawn(pet),"frozen seat does not trigger")
- pet.frozen=false
- var checkpoint:=Node3D.new()
- main.add_child(checkpoint)
- checkpoint.global_position=pet.global_position+Vector3(4,0,0)
- main.level.campfires.append(checkpoint)
- check(not director.try_spawn(pet),"active checkpoint safety radius")
- main.level.campfires.clear()
- checkpoint.queue_free()
- main.net.mode=1
- check(not director.try_spawn(pet),"network host disabled without replication")
- main.net.mode=0
- main.state=0
- check(not director.try_spawn(pet),"title cannot spawn")
- main.state=1
- check(director.try_spawn(pet),"native pack spawns on continuous valid ground")
- check(director.pack.size()==3,"exactly three pack members")
- if director.pack.size()!=3:
-  quit(1)
-  return
- var one=director.pack[0]
- var two=director.pack[1]
- var general=director.pack[2]
- check(not one.commander and not two.commander and general.commander,"two real round PomEyes with distinct Commander")
- check(one.life==2 and general.life==4,"commander stronger")
- check(one.collision_layer==0 and one.mesh_root.position.y<0 and one.puff.emitting,"snow pop-up visual and safe initial collision")
- check(not director.try_spawn(pet),"cannot duplicate pack")
- check(one.anim.has_animation("attack") and general.anim.has_animation("attack"),"actual character animations used")
- await create_timer(1.05).timeout
- check(one.collision_layer==1 and one.mesh_root.position.y==0.0,"emerge enables contact after animation")
- check(one.can_be_hit_by(pet),"actual Pet-compatible source authorization")
- var old_life:int=one.life
- one.get_hit(Vector3.FORWARD,.25,pet)
- check(one.life==old_life,"minor incidental bumps do not damage")
- one.get_hit(Vector3.FORWARD,1.0,pet)
- check(one.life==old_life-1,"real signature-contact hook damages enemy")
- one.get_hit(Vector3.FORWARD,1.0,pet)
- check(one.life==old_life-1,"per-source damage cooldown")
- # Put commander into melee range on ground and permit its timed windup.
- general.global_position=pet.global_position+Vector3(1.25,0,0)
- general.velocity=Vector3.ZERO
- general.ready_at=0.0
- general.cooldown_until=0.0
- general.windup_until=0.0
- var knocks_before:=pet.knocks
- await create_timer(1.1).timeout
- check(pet.knocks>knocks_before,"commander telegraphed strike invokes local Pet.knocked")
- # Pack vanishes safely when user enters a network session.
- main.net.mode=1
- await physics_frame
- await physics_frame
- check(director.pack.is_empty(),"network session clears unsynchronized pack")
- print("SNOW PACK QA PASS=%d FAIL=%d"%[passed,failed])
- quit(1 if failed else 0)
+	extends Node3D
+	var state := 1
+	var guest := false
+	var net := DummyNet.new()
+	var level := DummyLevel.new()
+	var players: Array = []
+	var exploration_map
+	func is_playing():return state==1
+	func player(slot):
+		for e in players:
+			if e.slot==slot:return e
+		return null
+class SlugModel:
+	extends Node3D
+	var swig := 0.0
+	func pose(_a,_b,_c,_d):pass
+
+func check(ok: bool, label: String) -> void:
+	if ok: pass_count += 1
+	else: failed += 1
+	print(("PASS " if ok else "FAIL ")+label)
+
+func _initialize() -> void:
+	run.call_deferred()
+
+func seat(main,slot: int, at: Vector3) -> Node3D:
+	var pet: Node3D = PET.new()
+	pet.prefix="p%d_"%slot
+	pet.model_root=Node3D.new()
+	pet.add_child(pet.model_root)
+	pet.model=SlugModel.new()
+	pet.model_root.add_child(pet.model)
+	pet.col=CollisionShape3D.new()
+	var box:=BoxShape3D.new();box.size=Vector3(.55,1.0,.65)
+	pet.col.shape=box;pet.col.position.y=.5
+	pet.add_child(pet.col)
+	pet.position=at
+	main.add_child(pet)
+	pet.set_physics_process(false)
+	var s:=DummySeat.new()
+	s.slot=slot;s.pet=pet
+	main.players.append(s)
+	return pet
+
+func step(d, p: Node3D, at: Vector3) -> void:
+	p.global_position=at
+	await physics_frame
+	d._physics_process(1.0/60.0)
+
+func enter(d,p: Node3D) -> void:
+	await step(d,p,Vector3(80.5,.025,-267.))
+	for j in range(1,6):await step(d,p,Vector3(80.5+.8*j,.025,-267.-.4*j))
+	await physics_frame
+
+func outside(d,p: Node3D) -> void:
+	await step(d,p,Vector3(79.,.025,-265.))
+
+func pause_actors(d) -> void:
+	for a in d.pack_for(EAST):a.set_physics_process(false)
+
+func place_for_ram(p: Node3D,a: Node3D) -> void:
+	p.global_position=a.global_position+Vector3(.85,0,0)
+	p.facing=Vector3.LEFT
+	await physics_frame
+
+func strike(p: Node3D,a: Node3D,kind := "charge") -> void:
+	await place_for_ram(p,a)
+	p._snow_ram_begin(kind)
+	p.charging=1.0 if kind=="charge" else 0.0
+	p.butt=.3 if kind=="butt" else 0.0
+	p.scooting=kind=="scoot"
+	p.glide=1.0 if kind=="glide" else 0.0
+	p._hit_folk(a,8.)
+
+# Real slide-collision contact using the production Pet deliberate-input
+# path. This does not synthesize get_hit damage. Scope actors are stationary
+# for the roster/gesture table, while baked pursuit is a separate native test.
+func real_charge(p: Node3D,a: Node3D) -> bool:
+	var was:int=a.life
+	var away:=Vector3(1,0,0)
+	p.global_position=a.global_position+away*1.55
+	p.facing=-away
+	p.who="stiffles";p.kit="goat";p.power=""
+	p.charging=0.0;p.butt=0.0;p.winding=false;p.scooting=false;p.glide=0.0
+	await physics_frame
+	p._moves({"action":true,"action_held":true},true,1./60.)
+	p._moves({"action":false,"action_held":false},false,.38)
+	if p.snow_ram_kind!="charge" or p.charging<=0.0:return false
+	for frame_i in 10:
+		await physics_frame
+		p.velocity=p.facing*12.0+Vector3.DOWN*.1
+		p.move_and_slide()
+		for j in p.get_slide_collision_count():
+			if p.get_slide_collision(j).get_collider()==a:p._hit_folk(a,12.)
+		if a.life<was:return true
+	return false
+
+func casey_contact(p: Node3D,a: Node3D) -> bool:
+	# Actual swept bottle contact. The authentic Booze arc provides a point
+	# and Pet._casey_strike runs its real native intersection/LOS checks.
+	p.who="casey";p.kit="goat";p.facing=Vector3.LEFT
+	p.global_position=a.global_position+Vector3(1.6,0,0)
+	p._casey_bottle=load("res://scripts/props/booze.gd").new().build(p)
+	p._casey_bottle.scripted=true;p._casey_bottle.saddle_mount=true
+	p.add_child(p._casey_bottle)
+	p._casey_bottle.begin_strike(p.facing)
+	p._snow_ram_begin("bottle");p._casey_arc=.30;p._casey_contacts.clear()
+	var at:Vector3=p._casey_bottle.strike_point(.48)
+	a.global_position=Vector3(at.x,p.global_position.y,at.z)
+	await physics_frame
+	var old:int=a.life
+	p._casey_strike(at)
+	var accepted:bool=a.life==old-1
+	p._casey_strike(at)
+	accepted=accepted and a.life==old-1
+	p._casey_bottle.queue_free();p._casey_bottle=null;p._casey_arc=-1.
+	p.who="stiffles"
+	return accepted
+
+# Native movement over an isolated graded strip connecting the *actual*
+# geographic town anchors. This is an integration contract test, not proof
+# the full assembled mountain's intervening road is physically traversable.
+func travel_floor(parent:Node3D,a:Vector3,b:Vector3)->Node3D:
+	var body:=StaticBody3D.new()
+	var basis:=Basis.looking_at((b-a).normalized(),Vector3.UP)
+	body.transform=Transform3D(basis,(a+b)*.5-basis.y*.20)
+	var cs:=CollisionShape3D.new()
+	var box:=BoxShape3D.new();box.size=Vector3(7.,.4,a.distance_to(b)+5.)
+	cs.shape=box;body.add_child(cs);parent.add_child(body)
+	return body
+
+func travel_to(d,p:Node3D,target:Vector3)->bool:
+	for tick in range(2400):
+		var delta:Vector3=(target-p.global_position).slide(Vector3.UP)
+		p.forced={"move":delta.normalized() if delta.length()>.4 else Vector3.ZERO,"action":false,"action_held":false,"sprint":true}
+		await physics_frame
+		d._physics_process(1./60.)
+		if delta.length()<.4:
+			for j in 84:
+				p.forced={"move":Vector3.ZERO,"action":false,"action_held":false}
+				await physics_frame;d._physics_process(1./60.)
+			return true
+	return false
+
+func travel_gate(main,d,p,game)->void:
+	var map=load("res://scripts/exploration_map.gd").new()
+	main.exploration_map=map
+	var a:=Vector3(0.,0.,3.)
+	var b:=Vector3(-120.,-31.5,-82.)
+	var c:=Vector3(-177.,-32.,-90.)
+	var one:=travel_floor(main,a,b)
+	var two:=travel_floor(main,b,c)
+	p.who="stiffles";p.kit="goat";p.scooting=false;p.charging=0.;p.butt=0.;p.glide=0.
+	p.global_position=a+Vector3.UP*.1
+	p.velocity=Vector3.ZERO;p.set_physics_process(true)
+	p.forced={"move":Vector3.ZERO,"action":false,"action_held":false}
+	for j in 85:
+		await physics_frame;d._physics_process(1./60.)
+	check(not game.snow_zone_ready(EAST),"clear persists while dwelling in first actual town catchment")
+	check(await travel_to(d,p,b),"actual Pet moves continuously to second geographic town")
+	check(int(game.snow_encounters.save_state().get(EAST,0))==1,"one distinct town arrival leaves one travel")
+	check(await travel_to(d,p,c),"actual Pet moves continuously to third geographic town")
+	check(game.snow_zone_ready(EAST),"second distinct arrival rearms previous clear")
+	p.set_physics_process(false);p.velocity=Vector3.ZERO
+	main.exploration_map=null
+	one.queue_free();two.queue_free()
+	await outside(d,p);await enter(d,p)
+	check(d.pack_for(EAST).size()==3,"rearmed zone spawns only on next actual fresh entry")
+	await outside(d,p)
+	check(d.pack_for(EAST).is_empty() and game.snow_zone_ready(EAST),"retreat reset after rearm does not award clear")
+	await enter(d,p)
+	check(d.pack_for(EAST).size()==3,"later entry remains available after retreat")
+	main.net=DummyNet.new();main.net.mode=1;d._physics_process(.016)
+	check(d.pack_for(EAST).is_empty() and game.snow_zone_ready(EAST),"mid-attempt online transition removes unsynchronized pack without clearing")
+	main.net.mode=0;await outside(d,p)
+
+func scale_trials(main,d,p,game) -> void:
+	for n in range(1,6):
+		game.reset()
+		await outside(d,p)
+		var extras:Array=[]
+		for slot in range(2,n+1):
+			extras.append(seat(main,slot,Vector3(62.+slot,.025,-253.)))
+		await physics_frame;d._physics_process(.016)
+		await enter(d,p)
+		var pack:Array=d.pack_for(EAST).duplicate()
+		check(pack.size()==3,"roster %d deterministic complete pack"%n)
+		if pack.size()!=3:return
+		check(pack[0].life==n+1 and pack[1].life==n+1 and pack[2].life==n+2,"roster %d exact 2/3 plus seats scaling"%n)
+		for a in pack:
+			a.emerge_left=0.;a.mesh_root.position.y=0.;a.collision_layer=1;a.set_physics_process(false)
+		await physics_frame
+		var wanted:=3*n+4
+		var accepted:=0
+		var started:=Time.get_ticks_msec()
+		for a in pack:
+			var needed:int=a.life
+			for j in needed:
+				# Casey's first actual sweep counts; all other hits use real
+				# goat charge input + physical slide contact.
+				var ok:=false
+				if n==1 and a==pack[0] and j==0:ok=await casey_contact(p,a)
+				else:ok=await real_charge(p,a)
+				if ok:accepted+=1
+			check(a.life==0,"roster %d actor depleted by deliberate contact"%n)
+		check(accepted==wanted and not game.snow_zone_ready(EAST),"roster %d exact %d genuine contacts clears whole pack"%[n,wanted])
+		print("SCALED_CONTACTS roster=",n," accepted=",accepted," test_elapsed_ms=",Time.get_ticks_msec()-started)
+		for e in extras:
+			for k in range(main.players.size()-1,-1,-1):
+				if main.players[k].pet==e:main.players.remove_at(k)
+			e.queue_free()
+		await outside(d,p)
+		await physics_frame
+
+func run() -> void:
+	DIRECTOR=load("res://scripts/snow_enemy_encounters.gd")
+	PET=load("res://scripts/pet.gd")
+	var game=root.get_node("Game")
+	game.reset()
+	var main:=DummyMain.new()
+	root.add_child(main)
+	var high:=Node3D.new()
+	high.name="HighMountainFixture"
+	main.add_child(high)
+	main.level.high=high
+	var land:=Node3D.new();land.name="Land";high.add_child(land)
+	var ground:=StaticBody3D.new();ground.name="Ground"
+	var box:=BoxShape3D.new();box.size=Vector3(100,2,100)
+	var shape:=CollisionShape3D.new();shape.shape=box
+	ground.add_child(shape);ground.position=Vector3(104,-1,-275)
+	land.add_child(ground)
+	var p:=seat(main,1,Vector3(100,.025,-276.))
+	game.set_checkpoint(Vector3(64.,.025,-250.),1)
+	game.set_checkpoint(Vector3(64.,.025,-245.),2)
+	var d: Node3D = DIRECTOR.new().setup(main)
+	main.add_child(d);d.set_physics_process(false)
+	await physics_frame
+	# Already in the volume on load: no synthetic entry.
+	d._physics_process(.016)
+	check(d.pack_for(EAST).is_empty(),"load/initial observation inside cannot spawn")
+	await outside(d,p)
+	var fire:=Node3D.new();main.add_child(fire);fire.global_position=Vector3(95.,0.,-275.)
+	main.level.campfires.append(fire)
+	await enter(d,p)
+	check(d.pack_for(EAST).is_empty(),"checkpoint buffer prevents trigger")
+	main.level.campfires.clear();fire.queue_free()
+	await outside(d,p);p.frozen=true
+	await enter(d,p)
+	check(d.pack_for(EAST).is_empty(),"frozen player cannot trigger")
+	p.frozen=false;await outside(d,p)
+	main.net.mode=1;await enter(d,p)
+	check(d.pack_for(EAST).is_empty(),"online encounter disabled")
+	main.net.mode=0;await outside(d,p)
+	await step(d,p,Vector3(82.5,.025,-268.))
+	await step(d,p,Vector3(86.5,.025,-268.))
+	check(d.pack_for(EAST).is_empty(),"short scripted teleport is not a genuine boundary crossing")
+	await outside(d,p)
+	await enter(d,p)
+	check(d.pack_for(EAST).size()==3,"real boundary entry starts exactly one native pack")
+	if d.pack_for(EAST).size()!=3:
+		quit(1);return
+	var one=d.pack_for(EAST)[0];var two=d.pack_for(EAST)[1];var general=d.pack_for(EAST)[2]
+	check(not one.commander and not two.commander and general.commander,"authentic two round and one commander")
+	check(one.life==2 and two.life==2 and general.life==3,"solo 2/2/3 life")
+	check(one.collision_layer==0 and one.mesh_root.position.y<0.0 and general.mesh_root.position.y<-1.9,"all visual surfaces start below snow")
+	check(one.snow_cap.bone_name=="head" and general.snow_cap.bone_name=="head" and one.snow_cap.get_child_count()==5,"fitted crown contact on real head bones")
+	check(one.anim.has_animation("hit") and general.anim.has_animation("attack"),"actual native role clips")
+	await create_timer(.74).timeout
+	check(one.shed_done and general.shed_done and one.shed_chunks.size()>0 and general.shed_chunks.size()>0,"snow visibly detaches from both rising heads")
+	await create_timer(.30).timeout
+	check(one.collision_layer==1 and one.mesh_root.position.y==0.0,"collision enabled only after emerge")
+	pause_actors(d)
+	await place_for_ram(p,one)
+	p.snow_ram_kind="";p.charging=0.0;p.butt=0.0;p.scooting=false;p.glide=0.0
+	p._hit_folk(one,12.)
+	one.get_hit(Vector3.LEFT,2.,p)
+	check(one.life==2,"passive collision and non-authoritative generic get_hit ignored")
+	await strike(p,one)
+	check(one.life==1 and one.hits_taken==1,"actual charge contact accepts one hit")
+	p._hit_folk(one,9.)
+	check(one.life==1,"same charge epoch cannot farm repeated hit")
+	# Another player joining cannot refill damage or lower max by leaving.
+	var p2:=seat(main,2,Vector3(80.,.025,-265.))
+	await physics_frame;d._physics_process(.016)
+	check(one.maximum_life==3 and one.life==2 and general.maximum_life==4,"second active seat increases life while preserving damage")
+	await enter(d,p2)
+	check(d.pack_for(EAST).size()==3,"second arrival shares original pack")
+	p.menu_input_blocked=true;d._physics_process(.016)
+	check(d.zones[EAST].occupants.has(1),"local menu retains occupancy and health")
+	p.menu_input_blocked=false
+	# Deliberate attacks from both seats, no cross-source epoch collision.
+	p.global_position=Vector3(87.,.025,-269.)
+	await physics_frame;d._physics_process(.016)
+	await strike(p2,one,"scoot")
+	check(one.life==1,"second player's scoot accepted independently")
+	p2._hit_folk(one,9.)
+	check(one.life==1,"held scoot never repeats same gesture")
+	await strike(p2,one,"glide")
+	check(one.life==0,"new glide gesture defeats damaged round enemy")
+	check(d.zones[EAST].active and game.snow_zone_ready(EAST),"partial defeat not a campaign clear")
+	await outside(d,p2)
+	check(d.zones[EAST].active and general.maximum_life==4 and one.life==0,"leaving seat never reduces live HP or resurrects defeated member")
+	await enter(d,p2)
+	# Third hit is actual existing Pet.respawn on only the damaged seat.
+	await place_for_ram(p,general)
+	p.scooting=false;p.glide=0.0;p.charging=0.0;p.butt=0.0
+	p2.global_position=Vector3(87.,.025,-269.)
+	await physics_frame;d._physics_process(.016)
+	check(d.accept_enemy_strike(general,p,Vector3.RIGHT,1.0),"first enemy strike")
+	check(not d.accept_enemy_strike(general,p,Vector3.RIGHT,1.0),"same-frame double hit rejected")
+	check(d.remaining_hits(EAST,1)==2 and d.remaining_hits(EAST,2)==3,"independent health")
+	p.power="giant";d._physics_process(.016)
+	check(d.remaining_hits(EAST,1)==2,"powerup does not heal inside zone")
+	p.power=""
+	d.clock+=1.1
+	check(d.accept_enemy_strike(general,p,Vector3.RIGHT,1.0),"second accepted hit")
+	d.clock+=1.1
+	# P2 takes its own accepted hit before P1 dies.
+	p.global_position=Vector3(87.,.025,-269.)
+	await place_for_ram(p2,general)
+	check(d.accept_enemy_strike(general,p2,Vector3.RIGHT,1.0),"P2 has independent accepted-hit timer")
+	p2.global_position=Vector3(87.,.025,-269.)
+	await place_for_ram(p,general)
+	await physics_frame;d._physics_process(.016)
+	var spawns:=[0,0]
+	p.respawned.connect(func():spawns[0]+=1)
+	p2.respawned.connect(func():spawns[1]+=1)
+	check(d.accept_enemy_strike(general,p,Vector3.RIGHT,1.0),"third accepted hit")
+	check(p.global_position.is_equal_approx(game.checkpoint_spawn_for(1)) and p.controlled and spawns==[1,0],"actual controlled per-seat checkpoint respawn")
+	d._physics_process(.016)
+	check(d.zones[EAST].active and d.remaining_hits(EAST,1)==3 and d.remaining_hits(EAST,2)==2,"one player death restores own health but retains other player's pack and damage")
+	await place_for_ram(p2,general)
+	d.clock+=1.1
+	check(d.accept_enemy_strike(general,p2,Vector3.RIGHT,1.0),"second P2 hit")
+	d.clock+=1.1
+	check(d.accept_enemy_strike(general,p2,Vector3.RIGHT,1.0),"third P2 hit")
+	check(p2.global_position.is_equal_approx(game.checkpoint_spawn_for(2)) and spawns==[1,1] and p2.controlled,"P2 actual independent checkpoint respawn")
+	d._physics_process(.016)
+	await outside(d,p2)
+	check(not d.zones[EAST].active and d.pack_for(EAST).is_empty() and game.snow_zone_ready(EAST),"last incomplete exit immediately resets whole pack")
+	# Leave mid attempt never lowers scaling; next attempt uses new roster count.
+	main.players.pop_back();p2.queue_free()
+	await enter(d,p)
+	check(d.pack_for(EAST).size()==3 and d.pack_for(EAST)[2].life==3,"fresh solo reentry resets original pack")
+	if d.pack_for(EAST).size()!=3:
+		quit(1);return
+	for a in d.pack_for(EAST):
+		a.emerge_left=0.0;a.mesh_root.position.y=0.0;a.collision_layer=1;a.set_physics_process(false)
+	await physics_frame
+	var fresh: Array = d.pack_for(EAST).duplicate()
+	# Super Slug's encounter-only body-check has no generic damage path.
+	p.who="super_slug";p.power="";p.charging=0.;p.butt=0.;p.scooting=false;p.glide=0.
+	await place_for_ram(p,fresh[0])
+	p._moves({"action":true,"signature":false},true,.016)
+	check(p.snow_ram_kind=="slug_check","actual Slug action begins encounter-only body-check")
+	p._hit_folk(fresh[0],6.)
+	check(fresh[0].life==1,"actual Slug deliberate contact accepted")
+	p._hit_folk(fresh[0],6.)
+	check(fresh[0].life==1,"Slug sustained contact can't repeat")
+	p.who="stiffles"
+	await strike(p,fresh[0],"butt")
+	check(fresh[0].life==0,"new headbutt completes other character's damage")
+	for a in [fresh[1],fresh[2]]:
+		var hits:int=a.life
+		for j in hits:await strike(p,a)
+	check(not d.zones[EAST].active and not game.snow_zone_ready(EAST),"full pack clear alone starts persistent cooldown")
+	check(d.remaining_hits(EAST,1)==3,"full clear resets personal health")
+	await outside(d,p);await enter(d,p)
+	check(d.pack_for(EAST).is_empty(),"cleared zone stays clear on immediate reentry")
+	await outside(d,p)
+	p.who="super_slug";var old_epoch:int=p.snow_ram_epoch
+	p._moves({"action":true,"signature":false},true,.016)
+	check(p.snow_ram_epoch==old_epoch,"Slug normal movement unchanged outside encounters")
+	p.who="stiffles"
+	await travel_gate(main,d,p,game)
+	await scale_trials(main,d,p,game)
+	print("SNOW ENCOUNTER QA PASS=%d FAIL=%d"%[pass_count,failed])
+	quit(1 if failed else 0)
