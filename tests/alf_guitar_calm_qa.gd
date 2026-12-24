@@ -44,7 +44,7 @@ func run() -> void:
 	if not check(ralph.state=="fight","The real NPC grudge did not become a fight"):
 		return
 	var account := root.get_node("Game")
-	account.add_gold(3)
+	account.add_gold(3, 2)                                      # (his own purse: it's P2 who's buying)
 	var before_gold: int = account.gold
 	if not check(folk.sell_as(alf,"song",p2) and account.gold == before_gold-1,"Alf's actual song sale didn't take one gold"):
 		return
@@ -59,7 +59,7 @@ func run() -> void:
 		return
 	alf.routine_i=1
 	alf.extra.erase("at_stop")
-	alf.global_position=Vector3(1.6,0.07,40.0)
+	alf.global_position=alf.routine[1][0]+Vector3.UP*0.12         # (wherever his pitch is in today's town)
 	alf.velocity=Vector3.ZERO
 	for n in 24: await physics_frame
 	if not check(alf.state=="play" and folk.guitar_player==alf and not alf.extra.get("guitar_override",false),

@@ -343,7 +343,8 @@ func _watch(dt: float) -> void:
 		for pl in main.players:
 			if not pl.pet.has_meta("jade_incline_ride") and pl.pet.global_position.distance_to(pt.cop.global_position) < 7.0:
 				beat("patrol", pl.pet)
-	if Game.gold >= 10: beat("gold10")
+	for pl in main.players:                                                # (each has their own purse: ten of your own, not between you)
+		if not pl.remote and Game.gold_for(pl.slot) >= 10: beat("gold10", pl.pet); break
 	if main.day and main.day.dusk() > 0.9: beat("night1")
 	if main.weather and main.weather.kind == "blizzard" and main.weather.mix > 0.6: beat("storm1")
 	_guide(dt)

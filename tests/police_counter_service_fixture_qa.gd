@@ -10,7 +10,7 @@ class FakePet extends Node3D:
 	func is_on_floor()->bool:return true
 	func can_return_to_checkpoint()->bool:return not frozen
 class Seat extends RefCounted:
-	var pet:Node3D;var remote:=false;var leaving:=false
+	var pet:Node3D;var remote:=false;var leaving:=false;var slot:=1
 class Host extends Node:
 	var guest:=false;var players:Array=[]
 	func is_playing()->bool:return true

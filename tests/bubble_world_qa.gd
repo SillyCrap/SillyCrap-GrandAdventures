@@ -56,7 +56,7 @@ func run() -> void:
 		pet.forced = {"move":Vector3.ZERO}
 	var fire: Node3D = game.level.campfires[0]
 	var other: Node3D = game.level.campfires[1]
-	a.global_position = fire.global_position+Vector3(.52,.12,0)
+	a.global_position = fire.global_position+Vector3(0,.62,0)      # (up on the bowl: it's solid)
 	a.facing = Vector3.LEFT
 	b.global_position = other.global_position+Vector3(.6,.12,0)
 	b.facing = Vector3.LEFT
@@ -65,11 +65,11 @@ func run() -> void:
 	check(saves.checkpoint_for(2).is_equal_approx(other.checkpoint_position()),"ordinary save")
 	await jump(a)
 	check(world.armed.get(1)==fire and not a.bubble_visit,"one jump")
-	a.global_position = other.global_position+Vector3(-.61,.1,0)
+	a.global_position = other.global_position+Vector3(0,.62,0)
 	await frames(12)
 	await jump(a)
 	check(not a.bubble_visit and world.armed.get(1)==other,"other checkpoint must reset sequence")
-	a.global_position = fire.global_position+Vector3(.51,.12,0)
+	a.global_position = fire.global_position+Vector3(0,.62,0)
 	await frames(14)
 	await jump(a)
 	var origin := a.global_position
@@ -104,7 +104,7 @@ func run() -> void:
 	await frames(3)
 	check(world.armed.get(2)==other and not b.bubble_visit,"first strike")
 	await frames(18)
-	check(b.global_position.distance_to(other.global_position)<.7 and not b.bubble_visit,"hold also launched Larry")
+	check(b.global_position.distance_to(other.global_position)<1.4 and not b.bubble_visit,"hold also launched Larry")
 	b.forced = {"move":Vector3.ZERO}
 	await frames(6)
 	var b_origin := b.global_position

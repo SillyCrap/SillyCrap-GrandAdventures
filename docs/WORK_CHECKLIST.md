@@ -77,6 +77,31 @@ Order and places: [WORLD_ROUTE.md](WORLD_ROUTE.md). **Done** = built with the ne
 | All over | Travel: railway and dolphins with stops that open once you've been there on foot | Not started | |
 | Last | Secrets: Bee-latis, Bubble World | **Under way (Dec 23)**: the gate; [**the whole new city**](https://github.com/SillyCrap/SillyCrap-GrandAdventures/commit/309d389) with its bells and little bees ([how it's built](bee-lantis-city.md)), and [the clouds that look like somebody put on a show](https://github.com/SillyCrap/SillyCrap-GrandAdventures/commit/d0fa688); honey that lands on your head, parts round you and takes you along ([how](bee-lantis-city.md#the-honey)); [new sky, haze, light and clouds you can bounce up](https://github.com/SillyCrap/SillyCrap-GrandAdventures/commit/74bea13); [nobody sees the city from outside](https://github.com/SillyCrap/SillyCrap-GrandAdventures/commit/8ede09a); **a ring of old peaks round it, sculpted, with 14 springs of honey running down the inside, the first queen carved out of the back wall (60 m, her jar runs over), blossom on the ledges, a gap where the low sun comes through** (`scripts/world/bee_bowl.gd`, `tools/land/sculpt_bowl.py`); from outside it's cold rock full of cloud with the tip of a golden honey dipper sticking out (`scripts/world/hollow_cloud.gd`; tumble in and the cloud puts you back). Dolphins clear it by 20 m or more. Tests: bee_bowl_qa, fun_clouds_qa, bee_latis_*, mountain_rock_qa, passenger_dolphin_network_qa | **Next, asked for by the owner:** "more high res assets, bell physics, and even honey physics": the honey's physics and the clouds' show (BEE-HONEY-MATS, BEE-CLOUD-FOLK), the keepers' stair (still old), the Queen showing you in, a wind wheel that turns. Phone cost of the widest view: 1.6 million triangles before the bees stopped casting shadows, 1.13 million on the square (the old city: 1.9 million in the widest view); the target is 600,000, so trees, clouds and pagodas need another pass |
 
+### Old gags: they stay, whatever gets rebuilt
+
+Owner, Dec 24: "Make sure we are still implementing the old gags and ideas we had. For instance the cat thieves would steal alfs honey weed crops, or the cop would run over the snowman". Whoever rebuilds a place keeps its gags working there, runs their test, and adds a line here for a new one. Same day: "You can enhance them or add more if you want", so each rebuilt place gets its old gags polished and at least one new one that belongs to whoever lives there. Anything a gag gives or takes goes to or from **that player's own** inventory. `tests/old_gags_qa.gd` plays the first four in the whole game (`-- part=raid|patrol|kids|thief`).
+
+| Gag | Where | State | Test |
+|---|---|---|---|
+| Two cats raid Alf's honeyweed; he runs after them, they leap into the fog, drop out of the sky and come back | Alf's farm (`farm_cat_caper.gd`) | Works, Dec 24 | `old_gags_qa part=raid` |
+| The Honey Patrol's wagon flattens the snowman, stops for honey milk, the kids build it again | Ridge outpost (`ridge_patrol_lane.gd`, `ridge_snow_yard.gd`) | Works, Dec 24 | `part=patrol` |
+| The rat kids build their snowman, admire it, and one of them "accidentally" knocks it over | Lantern Town | Works, Dec 24 | `part=kids` |
+| Honey thieves take your honey or a pot; chase and bonk them to get it back | Lantern Town | Mended Dec 24: Chef Whiskers had no pot left near his den in the rebuilt town; now there are two on Canal Street | `part=thief` |
+| Pay the cop with honey and it's a bribe: two seconds on the cart, "Time's up!" | 2 Spoons | In the game | `police_counter_service_fixture_qa` |
+| One torn "Where is Karlson" poster, on the back of the building | 2 Spoons | In the game | `two_spoons_qa` |
+| The cop helps himself to jui jui berries, comments on everything, never stops a fight | Two Spoons and town (`npc.gd`) | In the game | `run_tests` |
+| Stand about too long and you fart; a friend beside you sniffs and faints | Everywhere (`pet.gd`) | In the game | `run_tests` |
+| Casey drinks and everybody chills out; Ralph's honey weed turns your controls round; Cheeks calls his gang; Alf plays | Everywhere (`specials.gd`) | In the game | `run_tests`, `cheeks_coop_honk_qa`, `alf_guitar_calm_qa` |
+| The Ralphs flip you off, laugh, cough and fall over | Honey Bog | In the game | `bog_frogs_qa` |
+| The bog's cave sneezes honey | Honey Bog | In the game | `honey_bog_qa part=cave` |
+| Hit the home sign three times and it smacks you flat | Stump House | In the game | `touchy_sign_qa` |
+| Bonk a checkpoint too often and you're off to Bubble World | Every checkpoint | In the game | `checkpoint_bonks_qa`, `bubble_world_qa` |
+| Smelly bees that mine jade and fart a lot | Jadeite Mine only | In the game | |
+| Carl flirts with Stiffles and Larry and shuns everybody else | Wherever Carl is (`pet.gd`) | In the game | none yet |
+| Reset your progress: fog rolls in and a herd of thief cats mugs you | Menu (`cat_heist.gd`) | In the game | none yet |
+| Ja-Wu chases anybody off his jui jui berries with his stick | The jui jui bushes (`npc.gd`) | In the game | |
+| Three identical starters in a tavern (TAVERN-GAG-01) | Casey's tavern | **Not built** | |
+
 ### What was slow (measured Dec 22 against 86b0137, the version before the 967 commits)
 
 - Start-up 10 → 38 s; draws from the plaza 4,681 → 9,174 (16,460 with both views); graphics memory 699 → 1,193 MB; CPU 15 → 26 ms a frame.

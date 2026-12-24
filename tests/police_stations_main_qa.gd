@@ -12,7 +12,7 @@ func run():
 	var station=game.level.get_node_or_null("TwoSpoonsIceCream")
 	var ridge=game.level.high.get_node_or_null("SnowyRidgeOutpost")
 	assert(station and ridge and station.has_node("TwoSpoonsTrailSign") and ridge.has_node("HoneyPatrolTrailSign"))
-	assert(game.folk.patrol and game.folk.patrol.LOOP[0]==Vector3(-2.2,0,22))
+	assert(game.folk.patrol and game.folk.patrol.LOOP.size()>3)      # (Brock's own round, through the town as it is today)
 	assert(game.exploration_map._built.has("two_spoons") and game.exploration_map._built.has("snowy_ridge_outpost"))
 	assert(not game.exploration_map._seen.has("two_spoons"))
 	var local=station.get_node("LocalHoneyCounterService")

@@ -50,7 +50,7 @@ func build(level) -> GoatShrine:
 		add_child(post)
 	var beam := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(4.0, 0.35, 0.35); bm.material = wood
 	beam.mesh = bm; beam.position = Vector3(LIFT.x, TOP.y + 3.5, LIFT.z + 1.6); add_child(beam)
-	var stage: Node3D = load("res://scripts/buildings/building_maker.gd").own("goat shrine landing", {"style": "stilt", "seed": 5, "place": "mountain", "snow": 0.35, "age": 0.7}, _landing, 70.0)
+	var stage: Node3D = load("res://scripts/buildings/building_maker.gd").own("goat shrine landing", {"style": "stilt", "seed": 5, "place": "mountainside", "snow": 0.35, "age": 0.7}, _landing, 70.0)
 	stage.name = "Landing"; stage.position = Vector3(LIFT.x, TOP.y, LIFT.z - 3.0); add_child(stage)
 	var wheel := MeshInstance3D.new(); var wm := CylinderMesh.new(); wm.top_radius = 0.6; wm.bottom_radius = 0.6; wm.height = 0.2
 	wm.material = wood; wheel.mesh = wm; wheel.position = beam.position + Vector3(0, -0.5, 0); wheel.rotation.z = PI * 0.5
