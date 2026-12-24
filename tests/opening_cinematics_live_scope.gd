@@ -318,7 +318,9 @@ func _run() -> void:
 			break
 	check(saw_camera,"actual native daughter-ready scene went live")
 	check(saw_fade,"actual ink shadow material active")
-	check(lines.size() == 1,"actual silent story line emitted exactly once")
+	check(lines.size() == (1 if cave else 2),"actual silent story lines emitted exactly once per authored daughter cue")
+	if not cave:
+		check(lines.size()==2 and lines[0].contains("Stiffles is my favorite") and lines[1].contains("subtitles"),"real daughter introduction precedes distinct translation quip")
 	check("salute" in native_gestures,"actual authored salute clip plays")
 	check(gaze_peak > 0.015 and gaze_peak < 0.29,"actual restrained daughter source head glance responds to seat lens")
 	print("SOURCE GAZE PEAK ",gaze_peak)

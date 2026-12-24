@@ -10,7 +10,8 @@ const BEATS := {
 	"meet_queen": [
 		["pair", 1.5, "", "", ""],
 		["daughter", 2.7, "Narrator", "That's my daughter. Somebody has to do the talking.", ""],
-		["presenter", 3.4, "Queen Bee", "That bear stole my honey. My very best honey!", ""],
+		["greeting", 4.3, "Narrator's daughter", "Hi! I'm his daughter. Stiffles is my favorite. I'll translate.", "intro"],
+		["presenter", 3.8, "Queen Bee", "The bear stole my honey! You're going to help me, right?", ""],
 		["hero", 1.8, "", "", "reaction"],
 		["daughter", 3.7, "Narrator's daughter", "That's as good as a yes.", ""],
 		["presenter", 4.4, "Queen Bee", "Right. Such enthusiasm. Meet the Mayor, then come to my cave.", ""],
@@ -154,8 +155,10 @@ func _physics_process(dt: float) -> void:
 	if InputMap.has_action(action):
 		if not Input.is_action_pressed(action):
 			neutral_skip = true
+		# P1's mapped interact (keyboard, assigned pad or P1 touch), never
+		# global ui_accept/ui_cancel or the other four seat actions.
 		if neutral_skip and time > 0.9 and Input.is_action_just_pressed(action):
-			_end(true)
+			_skip_current_scene()
 			return
 	shot_time += dt
 	var departing: bool = BEATS[beat][shot][4] == "departure"
@@ -373,16 +376,21 @@ func _next_shot() -> void:
 	var row: Array = BEATS[beat][shot]
 	var speaker: String = row[2]
 	var line: String = row[3]
-	if speaker == "Narrator's daughter":
+	if speaker == "Narrator's daughter" and row[4] != "intro":
 		line = _daughter_line(line)
 	caption_speaker = speaker
 	caption_line = line
 	_layout()
 	if speaker == "Narrator's daughter":
 		if daughter.has_method("story_expression"):
-			daughter.story_expression(lease, "quip" if beat != "cave_reveal" else "smile", 0.75, minf(2.4, float(row[1])))
-		if beat == "meet_queen":
+			var expression := "smile" if row[4] == "intro" or beat == "cave_reveal" else "quip"
+			daughter.story_expression(lease, expression, 0.75, minf(2.4, float(row[1])))
+		# Give her a distinct greeting, then keep the later translation
+		# reaction separate rather than saluting on every daughter line.
+		if row[4] == "intro":
 			daughter.story_play(lease, "salute")
+		elif beat == "meet_queen":
+			daughter.story_play(lease, "speak")
 		if not daughter.story_say(line, false):
 			_end(false)
 			return
@@ -468,7 +476,7 @@ func _draw_camera(probe_kind: String = "") -> bool:
 	var pair_room := h.distance_to(a)*0.65 / maxf(0.3, tan(deg_to_rad(fov*0.5))*aspect)
 	var offset := side*(maxf(4.0, pair_room)-phase*0.28) + axis*0.12 + Vector3.UP*0.5
 	var look: Vector3 = presenter.global_position - hero.global_position
-	if kind in ["daughter", "departure"]:
+	if kind in ["daughter", "greeting", "departure"]:
 		look = daughter.body.global_position - hero.global_position
 	elif beat == "cave_reveal" and kind in ["cave", "hero", "presenter"]:
 		look = CAVE_HALL_LOOK - hero.global_position
@@ -518,7 +526,7 @@ func _draw_camera(probe_kind: String = "") -> bool:
 			pivot = focus
 			offset = -axis*1.7 + side*(1.55-phase*0.18) + Vector3.UP*0.32
 			fov = 49.0
-		"daughter", "departure":
+		"daughter", "greeting", "departure":
 			# Daughter really faces P1, not the presenter. Build this shot from
 			# her own eyeline so the camera sees her face rather than backpack.
 			var d_axis: Vector3 = hero.global_position - daughter.body.global_position
@@ -536,6 +544,14 @@ func _draw_camera(probe_kind: String = "") -> bool:
 				pivot = focus
 				offset = d_axis*2.2+d_side*(2.5-phase*0.15)+Vector3.UP*0.75
 				fov = 55.0
+			elif kind == "greeting":
+				# A medium greeting shot includes the real raised saluting arm,
+				# unlike the father's tighter portrait. Keep her own eyeline.
+				frame_points.append(daughter.body.global_position+Vector3.UP*0.65)
+				focus = d-Vector3.UP*0.34
+				pivot = focus
+				offset = d_axis*2.25+d_side*(1.85-phase*0.18)+Vector3.UP*0.22
+				fov = 51.0
 			else:
 				focus = d-Vector3.UP*0.12
 				pivot = focus
@@ -620,7 +636,7 @@ func _draw_camera(probe_kind: String = "") -> bool:
 	camera.fov = fov
 	if is_instance_valid(daughter_look):
 		daughter_look.target = eye
-		daughter_look.look_enabled = kind == "daughter"
+		daughter_look.look_enabled = kind in ["daughter", "greeting"]
 	if eye.distance_to(focus) > 0.2:
 		camera.look_at(focus)
 	if not camera_committed and seat.vp.get_camera_3d() == original:
@@ -904,7 +920,7 @@ func _build_overlay() -> void:
 	caption.add_theme_color_override("font_color", Color(1.0,0.94,0.82))
 	overlay.add_child(caption)
 	hint = Label.new()
-	hint.text = "Interact to skip"
+	hint.text = "P1: B / G to skip"
 	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	hint.add_theme_color_override("font_color", Color(0.82,0.75,0.66))
@@ -935,6 +951,17 @@ func _layout() -> void:
 		return
 	caption_layout_key = key
 	CAPTION_LAYOUT.apply(overlay,caption,hint,caption_speaker,caption_line,blockers)
+
+## A P1 skip advances exactly this cinematic token, not physical travel
+## or combat. If skipping the cave farewell, start its genuine shadow
+## departure before releasing the story lease so it can finish in gameplay.
+func _skip_current_scene() -> void:
+	if token == 0 or pending or not is_instance_valid(camera):
+		return
+	if beat == "cave_reveal" and not daughter.story_departed(lease) and shot < BEATS[beat].size()-2:
+		if not daughter.story_depart(lease):
+			return
+	_end(true)
 
 func _end(complete: bool) -> void:
 	if token == 0 or pending:

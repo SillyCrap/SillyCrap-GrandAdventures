@@ -110,6 +110,8 @@ var producer
 var p1:Hero
 var p2:Hero
 var checks:=0
+var skip_scenes := "--skip-scenes" in OS.get_cmdline_user_args()
+var daughter_lines: Array[String] = []
 var fails:=0
 func check(value:bool,msg:String):
 	if value:checks+=1;print("PASS ",msg)
@@ -192,8 +194,39 @@ func wait_stage(stage:String,cap:=2400)->bool:
 		if stage=="opening_complete" and i%120==0:
 			print("FINAL_BEAT ",i," token=",camera.token," shot=",camera.shot," t=",camera.shot_time," camera failures=",camera.failures," daughter=",daughter.story_owner," phase=",daughter.travel.phase," departed=",daughter.story_departing," P1=",p1.global_position," stage=",chapter.stage())
 	return false
+func button(device: int, pressed: bool):
+	var e := InputEventJoypadButton.new()
+	e.device=device;e.button_index=JOY_BUTTON_B;e.pressed=pressed;e.pressure=1.0 if pressed else 0.0
+	Input.parse_input_event(e)
+
+func key(code: Key, pressed: bool):
+	var e := InputEventKey.new()
+	e.physical_keycode=code;e.pressed=pressed
+	Input.parse_input_event(e)
+
+func wait_frames(count: int):
+	for i in count:
+		await get_tree().physics_frame
+
+## Actual Game.bind_pad per-device mapping, not ui_cancel or fake skip callback.
+func prove_other_seats_cannot_skip(expected: String):
+	await wait_frames(65)
+	var serial: int=camera.token
+	for slot in range(2,6):
+		button(6+slot,true)
+		await wait_frames(3)
+		check(camera.token==serial and chapter.stage()==expected and not Input.is_action_pressed("p1_interact"),"P%d real bound B cannot skip P1 cinematic"%slot)
+		button(6+slot,false)
+		await wait_frames(2)
+	key(KEY_COMMA,true)
+	await wait_frames(3)
+	check(camera.token==serial and chapter.stage()==expected and not Input.is_action_pressed("p1_interact"),"P2 physical keyboard interact cannot skip P1")
+	key(KEY_COMMA,false)
+	await wait_frames(2)
+
 func run():
 	game=root.get_node("Game");game.reset();chapter=game.opening_chapter
+	for slot in range(1,6):game.bind_pad(slot,6+slot)
 	main=MainFixture.new();root.add_child(main)
 	var gate:=floor_at(Vector3(-127.9,-31.55,-57.8),Vector2(50,30))
 	floor_at(ROUTE.QUEEN_ANCHOR,Vector2(25,34)) # true baked chamber supports Queen; no synthetic nest floor over reveal
@@ -232,6 +265,7 @@ func run():
 		body.add_child(shape);cave.add_child(body)
 	q=actor("Queen Bee","queenbee",main.level.valley.nest,true)
 	daughter=DAUGHTER.install(main);cast=CAST.install(main);camera=DIRECTOR.new().setup(main,game);main.add_child(camera)
+	daughter.story_line.connect(func(line:String):daughter_lines.append(line))
 	var real=PRODUCER.new().configure(main);main.add_child(real)
 	for i in 5:await get_tree().physics_frame
 	check(daughter.can_prepare_story(),"actual native daughter ready in hidden title")
@@ -286,11 +320,35 @@ func run():
 	for i in 8:await get_tree().physics_frame
 	check(chapter.stage()=="meet_queen" and camera.token==0 and not p1.frozen,"menu abort restores actual seat and pending authority")
 	main.menu=false
+	# An entry interact held through startup must not skip the scene.
+	if skip_scenes: button(7,true)
 	check(await wait_scene("meet_queen"),"actual Queen can be retried after abort")
+	if skip_scenes:
+		await wait_frames(70)
+		check(chapter.stage()=="meet_queen" and camera.token>0 and not camera.neutral_skip,"P1 held entry B cannot accidentally skip")
+		button(7,false)
+		await wait_frames(3)
+	await prove_other_seats_cannot_skip("meet_queen")
+	if skip_scenes:
+		button(7,true)
+		await wait_frames(3)
+		button(7,false)
+		check(chapter.stage()=="meet_mayor" and camera.token==0,"real P1 bound B skips exactly Queen beat")
+	else:
+		for i in 600:
+			if camera.token>0 and camera.shot==2:break
+			await get_tree().physics_frame
+		check(camera.shot==2 and is_instance_valid(camera.camera) and camera.caption.text.contains("Stiffles is my favorite") and daughter.current_anim=="salute" and daughter_lines.size()==1,"actual owner-source daughter greets Stiffles with real salute and own subtitle")
 	check(await wait_stage("meet_mayor"),"real director complete_scene advances only Queen beat")
 	check(not p1.frozen and camera.token==0,"player control returns between separate cinematic beats")
 	await plant(p1,ROUTE.MAYOR_ANCHOR+Vector3(2.,0.,1.5))
 	check(await wait_scene("meet_mayor"),"distinct Mayor contract beat with real daughter/director")
+	if skip_scenes:
+		await prove_other_seats_cannot_skip("meet_mayor")
+		key(KEY_G,true)
+		await wait_frames(3)
+		key(KEY_G,false)
+		check(chapter.stage()=="walk_to_cave" and camera.token==0,"real P1 physical G skips Mayor only, no physical journey bypass")
 	check(await wait_stage("walk_to_cave"),"separate completed Mayor beat unlocks playable journey")
 	check(not p1.frozen and camera.token==0,"gameplay control restored for cave journey")
 	# Save-state restoration invalidates a lease and requires new world
@@ -317,6 +375,17 @@ func run():
 		check(await wait_stage("cave_reveal",5400),"real authority observes continuous source route into cave")
 		check(await wait_scene("cave_reveal",7200),"actual cast physically reaches cave and actual director claims separate reveal")
 		var natural_arrival:=p1.global_position
+		if skip_scenes:
+			await prove_other_seats_cannot_skip("cave_reveal")
+			# Same mapped action used by actual P1 touch controls.
+			Input.action_press("p1_interact")
+			await wait_frames(3)
+			Input.action_release("p1_interact")
+			check(chapter.stage()=="opening_complete" and camera.token==0 and not p1.frozen,"P1 touch action skips cave reveal and restores immediate control")
+			for i in 400:
+				if not daughter.body.visible:break
+				await get_tree().physics_frame
+			check(not daughter.body.visible and daughter.travel.phase==0 and daughter.story_owner.is_empty(),"early skipped cave starts genuine salute/ink departure, finishes in gameplay")
 		check(await wait_stage("opening_complete",3600),"actual adaptive cave reveal completes from natural physical arrival")
 		check(p1.global_position.distance_to(natural_arrival)<.25,"player not repositioned to force adaptive cinematic")
 	check(not p2.frozen and main.player(2).vp.get_camera_3d()==main.player(2).cam.cam,"P2 unaffected throughout chapter")

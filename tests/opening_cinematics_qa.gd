@@ -254,7 +254,10 @@ func _run() -> void:
 	_check(director.shot == 1 and director.caption.text.contains("Narrator"),"father aside is subtitle-only before Queen conversation")
 	director.shot_time = 3.0
 	await _ticks(2)
-	_check(director.shot == 2 and (actor.speech_count == 1 or is_instance_valid(director.queen_expression)), "distinct presenter shot and face cue")
+	_check(director.shot == 2 and d.lines == 1 and director.caption.text.contains("Stiffles is my favorite"),"daughter greets the player in her own medium shot before Queen speaks")
+	director.shot_time = 4.5
+	await _ticks(2)
+	_check(director.shot == 3 and (actor.speech_count == 1 or is_instance_valid(director.queen_expression)), "distinct presenter shot and face cue")
 	_check(director.caption.text.contains("Queen Bee"), "speaker and draft text visible")
 	if is_instance_valid(director.queen_expression):
 		var sk: Skeleton3D = director.presenter_head
@@ -269,13 +272,13 @@ func _run() -> void:
 		_check(false, "authentic Queen acting rig available")
 	director.shot_time = 4.0
 	await _ticks(2)
-	_check(director.shot == 3, "reaction cut occurs")
+	_check(director.shot == 4, "reaction cut occurs")
 	await _ticks(10)
 	_check(p1.pet.anim.current_animation == "yawn", "native Stiffles yawn reaction plays")
 	_check(director.hero_head_index >= 0 and director.presenter_head_index >= 0,"actual model head anchors resolved")
 	director.shot_time = 3.0
 	await _ticks(2)
-	_check(director.shot == 4 and d.lines == 1, "daughter mouthpiece called exactly once")
+	_check(director.shot == 5 and d.lines == 2, "daughter greeting and separate mouthpiece quip called once each")
 	main.menu = true
 	await _ticks(3)
 	_check(game.opening_chapter.aborts == 1 and game.opening_chapter.complete == 0, "local pause cancels without progression")

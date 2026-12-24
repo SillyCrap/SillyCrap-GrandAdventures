@@ -1,7 +1,7 @@
 extends SceneTree
 const LAYOUT=preload("res://scripts/story/opening_caption_layout.gd")
 var sizes=[Vector2(1920,1080),Vector2(1280,720),Vector2(640,720),Vector2(640,360),Vector2(426,360),Vector2(400,300),Vector2(320,180),Vector2(360,256),Vector2(240,180),Vector2(240,135)]
-var lines=[["Narrator","That's my daughter. Somebody has to do the talking."],["Queen Bee","That bear stole my honey. My very best honey!"],["Narrator's daughter","He says yes. I know you don't get subtitles for goat."],["Queen Bee","Right. Such enthusiasm. Meet the Mayor, then come to my cave."],["Mayor Chuanshan","Mayor Chuanshan. Yes, we have a honey emergency."],["Narrator's daughter","We'll walk there. No dramatic shortcuts."],["Narrator's daughter","That sniff means yes. Llama subtitles are mostly guessing."],["Narrator's daughter","Come on, Stiffles. Walking isn't a fatal condition."],["Narrator's daughter","Larry can get there. The trouble is slowing him down."],["Mayor Chuanshan","Follow the Queen to the cave. And don't make a mess."],["Narrator's daughter","For once, we arrived in one piece."],["Queen Bee","This is where I kept my honey."],["","To be continued..."],["",""]]
+var lines=[["Narrator","That's my daughter. Somebody has to do the talking."],["Narrator's daughter","Hi! I'm his daughter. Stiffles is my favorite. I'll translate."],["Queen Bee","The bear stole my honey! You're going to help me, right?"],["Narrator's daughter","He says yes. I know you don't get subtitles for goat."],["Queen Bee","Right. Such enthusiasm. Meet the Mayor, then come to my cave."],["Mayor Chuanshan","Mayor Chuanshan. Yes, we have a honey emergency."],["Narrator's daughter","We'll walk there. No dramatic shortcuts."],["Narrator's daughter","That sniff means yes. Llama subtitles are mostly guessing."],["Narrator's daughter","Come on, Stiffles. Walking isn't a fatal condition."],["Narrator's daughter","Larry can get there. The trouble is slowing him down."],["Mayor Chuanshan","Follow the Queen to the cave. And don't make a mess."],["Narrator's daughter","For once, we arrived in one piece."],["Queen Bee","This is where I kept my honey."],["","To be continued..."],["",""]]
 func _initialize():call_deferred("run")
 func run():
 	var overlay=Control.new();root.add_child(overlay)
@@ -29,7 +29,7 @@ func run():
 				var bottom:Rect2=overlay.get_node("Bottom").get_rect()
 				var top:Rect2=overlay.get_node("Top").get_rect()
 				var rect:Rect2=caption.get_rect()
-				var ok=overlay.visible and bottom.grow(.05).encloses(rect) and rect.size.y+.05>=caption.get_combined_minimum_size().y and top.grow(.05).encloses(hint.get_rect()) and rect.end.y<=size.y+.05 and top.end.y<=bottom.position.y and (row[0].is_empty() or caption.text.contains(row[0])) and (row[1].is_empty() or caption.text.contains(row[1]))
+				var ok=overlay.visible and bottom.grow(.05).encloses(rect) and rect.size.y+.05>=caption.get_combined_minimum_size().y and top.grow(.05).encloses(hint.get_rect()) and hint.text.contains("P1") and hint.get_rect().end.x<=size.x+.05 and rect.end.y<=size.y+.05 and top.end.y<=bottom.position.y and (row[0].is_empty() or caption.text.contains(row[0])) and (row[1].is_empty() or caption.text.contains(row[1]))
 				for blocker in blockers:
 					if rect.intersects(blocker):ok=false
 				if not ok:

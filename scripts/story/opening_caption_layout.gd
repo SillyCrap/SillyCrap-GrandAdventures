@@ -95,7 +95,7 @@ static func apply(overlay: Control, caption: Label, hint: Label, speaker: String
 	overlay.get_node("Bottom").size=Vector2(w,bottom)
 	var top_font:=int(clampf(h*0.027,11,17))
 	hint.add_theme_font_size_override("font_size",top_font)
-	hint.text="Interact to skip" if w>=240.0 else "Skip"
+	hint.text="P1: B / G to skip" if w>=320.0 else "P1 skip"
 	hint.size=Vector2(w*0.40,0)
 	var top:=maxf(h*0.07,hint.get_combined_minimum_size().y+4.0)
 	overlay.get_node("Top").size=Vector2(w,top)

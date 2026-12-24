@@ -14,3 +14,8 @@
 ## Reproduce and scope
 
 Use existing disposable Godot native story fixture (do not copy test actors into the game). Copy supplied `opening_cross_component.gd.txt` to `test_opening_cross_component.gd` at its root and `cross_scene.tscn.txt` to `cross_scene.tscn`. Existing `cross_npc_motion_adapter.gd.txt` and `cross_pet_motion_adapter.gd.txt` supply the focused base fixture interfaces in isolated scripts/npc.gd and scripts/pet.gd. Actual exact Game/SaveGame, chapter/route/cast/start/producer and source actor dependencies, native daughter/controller/rig, Queen native drivers, heroes, director and exact native baked source cave collision required. Preserve original source models/imports; duplicate no large source assets. Run `godot --headless --path <disposable_scope> --fixed-fps 60 cross_scene.tscn`. See `docs/asset-audits/opening-cross-component-native-qa.txt` for native log. No playable assembled-world claim, no real Mayor model found, real world and actor preflight remain mandatory. No release.
+
+
+## Dec 24 iteration
+
+Re-ran both natural and skipped versions using actual Game.bind_pad and source director on the same native route fixture. Natural **51/51**, skip **65/65**. Add `-- --skip-scenes` to the same run command to test every scene's early skip: P1 assigned pad B, P1 physical G, P1 mapped touch action, held entry latch, P2–P5 assigned B and P2 physical interact rejected, cave's genuine shadow departure finishes after immediate P1 control restoration, genuinely playable cave travel preserved. Natural source daughter has own subtitle and native salute. [Logs](asset-audits/opening-daughter-intro-and-skip-native-qa.txt). Same source scope limitations as above.
