@@ -1,0 +1,103 @@
+extends Node
+## Test-only alias of the existing native daughter rig verifies lifecycle
+## without a substitute in production. Pass --actual-son after the authentic
+## son asset lands to exercise the real second model and its fitted controls.
+const FORM=preload("res://scripts/narrator_child_form.gd")
+const TRAVEL=preload("res://scripts/narrator_daughter_travel.gd")
+class TestDaughter extends "res://scripts/narrator_daughter.gd":
+	var actual_son:=false
+	func _load_form(path:String)->Dictionary:
+		return super._load_form(EXACT_RIG if not actual_son and path==SON_RIG else path)
+class Hero extends CharacterBody3D:
+	var prefix:=""
+	var char_name:="Stiffles"
+	var controlled:=true
+	var puppet:=false
+	var fainted:=false
+	var frozen:=false
+	var menu_input_blocked:=false
+	var dozing:=false
+	var bubble_visit:=false
+	func _physics_process(dt:float):
+		velocity.y-=18.0*dt;move_and_slide()
+class Seat:
+	var slot:=1
+	var pet:Hero
+	var remote:=false
+	var leaving:=false
+class World extends Node3D:
+	var guest:=false
+	var playing:=true
+	var in_cutscene:=false
+	var players:Array=[]
+	var exploration_map=load("res://scripts/map_scope.gd").new()
+	func is_playing()->bool:return playing
+	func player(slot:int):
+		for s in players:
+			if s.slot==slot:return s
+		return null
+var main:World
+var actor:TestDaughter
+var checks:=0
+var failures:=0
+var invisible_switch:=true
+var forms:Array[String]=[]
+var saw_departure:=false
+var saw_out:=false
+var actual_son:bool="--actual-son" in OS.get_cmdline_user_args()
+func check(ok:bool,msg:String):
+	if ok:checks+=1;print("PASS ",msg)
+	else:failures+=1;push_error(msg)
+func _ready():run.call_deferred()
+func frame():
+	var previous:=actor.current_form
+	await get_tree().physics_frame
+	if previous!=actor.current_form:
+		invisible_switch=invisible_switch and (not actor.body.visible or actor.travel.phase==TRAVEL.Phase.SHADOW_IN and actor.travel.elapsed<.05)
+		forms.append(actor.current_form)
+	if actor.travel.phase==TRAVEL.Phase.SALUTE:saw_departure=true
+	if actor.travel.phase==TRAVEL.Phase.SHADOW_OUT and actor.shadow_active:saw_out=true
+func settle(form:String,limit:=900)->bool:
+	for i in limit:
+		await frame()
+		if actor.current_form==form and actor.travel.phase==TRAVEL.Phase.PRESENT and actor.body.visible:return true
+	return false
+func run():
+	Game.reset()
+	main=World.new();add_child(main)
+	var floor=StaticBody3D.new();floor.position=Vector3(-116,-31.8,-85)
+	var col=CollisionShape3D.new();var box=BoxShape3D.new();box.size=Vector3(94,.5,115);col.shape=box;floor.add_child(col);main.add_child(floor)
+	for slot in [1,2]:
+		var h=Hero.new();h.prefix="p%d_"%slot;h.position=Vector3(-116.+slot*3.,-31.40,-85.)
+		var cs=CollisionShape3D.new();var cap=CapsuleShape3D.new();cap.height=1.2;cap.radius=.30;cs.shape=cap;cs.position.y=.6;h.add_child(cs);h.collision_layer=2;h.collision_mask=1;h.floor_snap_length=.5
+		main.add_child(h);var seat=Seat.new();seat.slot=slot;seat.pet=h;main.players.append(seat)
+	actor=TestDaughter.new();actor.actual_son=actual_son;actor.main=main;actor.name="NarratorDaughter";main.add_child(actor)
+	check(actor.available,"authentic daughter imported with single persistent physical actor")
+	if not actor.available:get_tree().quit(1);return
+	actor.rng.seed=73
+	check(await settle(FORM.DAUGHTER),"actual ordinary P1 Jade Valley appearance")
+	var body_id:=actor.body.get_instance_id()
+	var daughter_model_id:=actor.model.get_instance_id()
+	var ink_id:=actor.ink_fx.get_instance_id()
+	var speech_id:=actor.speech.get_instance_id()
+	var chain=Game.tarot_progression
+	check(chain.find_first(2,"rider_waite",Game) and chain.activate(2,1,"medusas_hollow",Game) and chain.start_encounter(2,1,"honey_bog_brewers_spur",Game),"actual P2 active Tarot context")
+	for i in 180:await frame()
+	check(actor.current_form==FORM.DAUGHTER and actor.model.get_instance_id()==daughter_model_id and actor.body.get_instance_id()==body_id,"P2 cannot switch the visible actor")
+	check(chain.find_first(1,"rider_waite",Game) and chain.activate(1,1,"medusas_hollow",Game) and chain.start_encounter(1,1,"honey_bog_brewers_spur",Game),"actual P1 active Tarot context")
+	check(await settle(FORM.SON),"male context changes through physical travel state")
+	check(saw_departure and saw_out and invisible_switch and forms==[FORM.SON],"salute and genuine ink-out observed, model switch only fully hidden")
+	check(actor.body.get_instance_id()==body_id and actor.ink_fx.get_instance_id()==ink_id and actor.speech.get_instance_id()==speech_id and actor.model.get_instance_id()!=daughter_model_id,"same body, speech and ink identity; only visual form replaced")
+	check(actor.body.get_meta("stable_character_id")=="narrator_daughter" and actor.body.get_meta("narrator_form")==FORM.SON,"stable legacy identity plus truthful current form metadata")
+	if actual_son:check(actor.model.scene_file_path==actor.SON_RIG,"actual owner son source used, not test alias")
+	actor.walk_target=Vector3.INF;actor.roam_wait=4.0
+	check(actor._begin_giggle(),"shared giggle driver resolves in current form")
+	for i in 20:await frame()
+	check(actor.giggle.running and actor.giggle.last_pulse>0.0,"actual native giggle pulses execute before dark exit")
+	chain.abandon_encounter(1)
+	check(await settle(FORM.DAUGHTER),"actual end of P1 context restores ordinary form")
+	check(actor.body.get_instance_id()==body_id and actor.ink_fx.get_instance_id()==ink_id and actor.speech.get_instance_id()==speech_id and invisible_switch and forms==[FORM.SON,FORM.DAUGHTER],"no duplicate bodies or visible swaps in either direction")
+	check(not actor.giggle.running and actor.model.scene_file_path==actor.EXACT_RIG,"ordinary original source restored and prior giggle cleared")
+	main.queue_free();await get_tree().process_frame
+	print("NARRATOR CHILD SWITCH NATIVE ",checks," PASS / ",failures," FAIL; actual son=",actual_son)
+	get_tree().quit(1 if failures else 0)

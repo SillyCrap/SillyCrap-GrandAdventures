@@ -16,6 +16,7 @@ const BEATS := {
 		["presenter", 3.8, "Queen Bee", "The bear stole my honey! You're going to help me, right?", ""],
 		["hero", 1.8, "", "", "reaction"],
 		["daughter", 3.7, "Narrator's daughter", VOICE_LINES["daughter_queen_generic"][1], ""],
+		["greeting", 1.45, "", "", "giggle"],
 		["presenter", 4.4, "Queen Bee", "Right. Such enthusiasm. Meet the Mayor, then come to my cave.", ""],
 	],
 	"meet_mayor": [
@@ -422,6 +423,8 @@ func _next_shot() -> void:
 			queen_expression.cue(line, float(row[1]))
 		elif presenter.has_method("_face_speaking"):
 			presenter._face_speaking(line)
+	if row[4] == "giggle" and daughter.has_method("story_giggle"):
+		daughter.story_giggle(lease)
 	if row[4] == "departure" and not daughter.story_depart(lease):
 		_end(false)
 		return

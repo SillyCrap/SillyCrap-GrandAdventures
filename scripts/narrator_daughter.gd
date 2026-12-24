@@ -10,6 +10,9 @@ const STEP_UP=preload("res://scripts/step_up.gd")
 const BEE_VIEW=preload("res://scripts/bee_latis_view_access.gd")
 const DAUGHTER_SPEECH=preload("res://scripts/narrator_daughter_speech.gd")
 const FACE_OVERLAY=preload("res://scripts/narrator_daughter_expression.gd")
+const GIGGLE=preload("res://scripts/narrator_child_giggle.gd")
+const FORM=preload("res://scripts/narrator_child_form.gd")
+const SON_RIG:="res://assets/models/characters/narrator_son/narrator_son_motion.gltf"
 const EXACT_RIG:="res://assets/models/characters/narrator_daughter/narrator_daughter_motion.gltf"
 const STABLE_ID:="narrator_daughter"
 const DISPLAY_NAME:="Narrator's Daughter"
@@ -54,6 +57,11 @@ var shadow_active:=false
 var ink_fx:Node3D
 var current_anim:=""
 var face_overlay=FACE_OVERLAY.new()
+var giggle:SkeletonModifier3D
+var current_form:=FORM.DAUGHTER
+var pending_form:=""
+var pending_model:Dictionary={}
+var form_retry:=0.0
 var pause_motion:=false
 
 static func install(main_node:Node)->Node:
@@ -66,54 +74,119 @@ static func install(main_node:Node)->Node:
 
 func _notification(what:int)->void:
 	# Single-player pause can stop physics ticks before the menu-input guard runs.
-	if what==NOTIFICATION_PAUSED:face_overlay.clear()
+	if what==NOTIFICATION_PAUSED:
+		face_overlay.clear()
+		_clear_giggle()
 
 func _ready()->void:
 	rng.randomize()
 	# Exact static T-pose alone is intentionally not sufficient for gameplay.
 	available=_prepare_exact_actor()
 
-func _prepare_exact_actor()->bool:
-	if not ResourceLoader.exists(EXACT_RIG):return false
-	var packed:=load(EXACT_RIG) as PackedScene
-	if packed==null:return false
+func _load_form(path:String)->Dictionary:
+	if not ResourceLoader.exists(path):return {}
+	var packed:=load(path) as PackedScene
+	if packed==null:return {}
 	var candidate:=packed.instantiate() as Node3D
-	if candidate==null:return false
+	if candidate==null:return {}
 	var player:=_animation_player(candidate)
 	if player==null or candidate.find_children("*","Skeleton3D",true,false).is_empty():
-		candidate.free();return false
+		candidate.free();return {}
 	for clip in ["idle","walk","salute"]:
 		if not player.has_animation(clip) or player.get_animation(clip).get_track_count()==0:
-			candidate.free();return false
+			candidate.free();return {}
 	var salute_length:float=player.get_animation("salute").length
 	if salute_length<.4 or salute_length>4.8:
-		candidate.free();return false
+		candidate.free();return {}
 	var bounds:Array=[null];_bounds(candidate,Transform3D.IDENTITY,bounds,true)
 	if bounds[0]==null:
-		candidate.free();return false
+		candidate.free();return {}
 	var a:AABB=bounds[0]
 	if a.size.y<1.5 or a.size.y>2.3:
-		candidate.free();return false
+		candidate.free();return {}
+	return {"model":candidate,"anim":player,"bounds":a}
+
+func _prepare_exact_actor()->bool:
+	var first:=_load_form(EXACT_RIG)
+	if first.is_empty():return false
 	body=CharacterBody3D.new();body.name="NarratorDaughterActor"
 	body.collision_layer=0;body.collision_mask=1;body.floor_snap_length=.6;body.floor_max_angle=deg_to_rad(50.)
-	body.set_meta("stable_character_id",STABLE_ID);body.set_meta("display_name",DISPLAY_NAME)
-	body.set_meta("role","narrator_daughter")
+	body.set_meta("stable_character_id",STABLE_ID)
+	body.set_meta("shared_narrator_identity","narrator_child")
 	var shape:=CapsuleShape3D.new();shape.radius=BODY_RADIUS;shape.height=BODY_HEIGHT
 	var col:=CollisionShape3D.new();col.shape=shape;col.position.y=BODY_HEIGHT*.5;body.add_child(col)
-	model=candidate;anim=player
+	_install_form(first,FORM.DAUGHTER)
+	ink_fx=INK.new();ink_fx.name="NarratorDaughterInk";body.add_child(ink_fx)
+	speech=DAUGHTER_SPEECH.new().setup(BODY_HEIGHT,null,1.);body.add_child(speech)
+	body.hide();body.position=Vector3(0.,-4000.,0.);add_child(body)
+	return true
+
+## Model/rig only changes fully invisible. The existing body, travel state,
+## quest/story lease, speech and ink remain the same physical identity.
+func _install_form(source:Dictionary,form:String)->void:
+	face_overlay.clear()
+	_clear_giggle()
+	if is_instance_valid(model):
+		# Persistent ink/speech retain their original private-city layer.
+		# Only old visual-model entries are invalidated on form replacement.
+		for g in original_layers.keys():
+			if not is_instance_valid(g) or model.is_ancestor_of(g):original_layers.erase(g)
+		body.remove_child(model)
+		model.queue_free()
+	materials.clear();shadow_active=false
+	model=source.model;anim=source.anim
+	var a:AABB=source.bounds
 	var scale_:float=BODY_HEIGHT/a.size.y
 	walk_stride=WALK_CYCLE_DISTANCE*scale_
 	model.scale=Vector3.ONE*scale_
 	model.position=Vector3(-(a.position.x+a.size.x*.5)*scale_,-a.position.y*scale_,-(a.position.z+a.size.z*.5)*scale_)
+	model.rotation.y=facing
 	body.add_child(model)
-	face_overlay.setup(model,anim)
-	ink_fx=INK.new();ink_fx.name="NarratorDaughterInk";body.add_child(ink_fx)
-	speech=DAUGHTER_SPEECH.new().setup(BODY_HEIGHT,null,1.);body.add_child(speech)
-	body.hide();body.position=Vector3(0.,-4000.,0.);add_child(body)
+	face_overlay=FACE_OVERLAY.new();face_overlay.setup(model,anim)
+	var skeleton:=model.find_children("*","Skeleton3D",true,false)[0] as Skeleton3D
+	giggle=GIGGLE.new();giggle.name="NarratorChildGiggle";giggle.model=model;skeleton.add_child(giggle)
 	for clip in ["idle","walk"]:anim.get_animation(clip).loop_mode=Animation.LOOP_LINEAR
 	anim.get_animation("salute").loop_mode=Animation.LOOP_NONE
+	current_anim=""
+	current_form=form
+	body.set_meta("narrator_form",form)
+	body.set_meta("display_name","Narrator's Son" if form==FORM.SON else DISPLAY_NAME)
+	body.set_meta("role","narrator_son" if form==FORM.SON else "narrator_daughter")
 	_collect_materials()
-	return true
+	if is_instance_valid(speech):_set_city_layers(city_layer)
+
+func _discard_pending_form()->void:
+	if not pending_model.is_empty():
+		var n:Node=pending_model.model
+		if is_instance_valid(n):n.free()
+	pending_model={};pending_form=""
+
+func _exit_tree()->void:
+	_discard_pending_form()
+
+func _tick_form(dt:float,p)->void:
+	# Existing story camera lease stays authoritative until its scene ends.
+	if not story_owner.is_empty():return
+	form_retry=maxf(0.,form_retry-dt)
+	var game=get_node_or_null("/root/Game")
+	var desired:=FORM.desired_for(main,game)
+	if desired==current_form:
+		_discard_pending_form();return
+	if pending_form!=desired:
+		_discard_pending_form()
+		if form_retry>0.:return
+		pending_model=_load_form(SON_RIG if desired==FORM.SON else EXACT_RIG)
+		if pending_model.is_empty():
+			form_retry=3.;return
+		pending_form=desired
+	if travel.phase==TRAVEL.Phase.PRESENT:
+		_begin_departure(p)
+	elif travel.phase==TRAVEL.Phase.WAITING and not body.visible:
+		var next:=pending_model
+		pending_model={};pending_form=""
+		_install_form(next,desired)
+		_set_shadow(1.)
+		# Actual arrival continues through existing checked town placement.
 
 func _animation_player(node:Node)->AnimationPlayer:
 	if node is AnimationPlayer:return node
@@ -146,7 +219,9 @@ func _collect_materials()->void:
 		materials.append({"mesh":m,"override":m.material_override,"rows":rows})
 
 func _set_shadow(amount:float)->void:
-	if amount>.001:face_overlay.clear()
+	if amount>.001:
+		face_overlay.clear()
+		_clear_giggle()
 	if is_instance_valid(ink_fx):ink_fx.update_shadow(amount,facing)
 	if amount<=.001:
 		if shadow_active:
@@ -181,10 +256,12 @@ func _physics_process(dt:float)->void:
 	var p=_seat1(not story_owner.is_empty())
 	if p==null:
 		face_overlay.clear()
+		_clear_giggle()
 		# Do not advance a fade, move between towns, or interrupt a menu/transport.
 		body.velocity=Vector3.ZERO
 		if anim.is_playing():anim.pause();pause_motion=true
 		return
+	_tick_form(dt,p)
 	if pause_motion:
 		pause_motion=false
 		if not current_anim.is_empty() and travel.phase!=TRAVEL.Phase.WAITING:anim.play(current_anim)
@@ -218,17 +295,18 @@ func _physics_process(dt:float)->void:
 		_set_shadow(travel.shadow_amount())
 	if travel.phase==TRAVEL.Phase.WAITING:return
 	if travel.phase==TRAVEL.Phase.PRESENT:
-		if story_owner.is_empty():_roam(dt,p)
+		if story_owner.is_empty() and (not is_instance_valid(giggle) or not giggle.running):_roam(dt,p)
 		_walk(dt,p)
 	else:
 		_ground_stop(dt)
-	if not story_owner.is_empty() and story_ready(story_owner) and not shadow_active:face_overlay.tick(dt)
+	if (not story_owner.is_empty() and story_ready(story_owner) or is_instance_valid(giggle) and giggle.running) and not shadow_active:face_overlay.tick(dt)
 	else:face_overlay.clear()
 	if travel.phase==TRAVEL.Phase.PRESENT and story_owner.is_empty():_ambient(dt,p)
 
 func _begin_departure(p)->void:
 	if not travel.depart(anim.get_animation("salute").length):return
 	face_overlay.clear()
+	_clear_giggle()
 	walk_target=Vector3.INF;body.velocity=Vector3.ZERO;story_reached=false;story_gesture_left=0.
 	speech.visible=false
 	var to:Vector3=p.global_position-body.global_position
@@ -388,6 +466,9 @@ func _ambient(dt:float,p)->void:
 	if speech.reserve_ambient():
 		var lines:=["Stiffles! There you are.","Stiffles! Looking wonderfully heroic. In your own way.","Your bell makes everything more dramatic, Stiffles."]
 		speech.say(lines[ambient_index%lines.size()],true)
+		# Occasional mischievous reaction, never a constant motion loop.
+		if ambient_index%3==1 and not walk_target.is_finite():
+			_begin_giggle()
 		ambient_index+=1;ambient_wait=75.
 
 func _story_spacing(point:Vector3)->bool:
@@ -397,18 +478,20 @@ func _story_spacing(point:Vector3)->bool:
 	return true
 
 func can_prepare_story()->bool:
-	return available and is_instance_valid(body) and is_instance_valid(model) and model.scene_file_path==EXACT_RIG and is_instance_valid(anim) and anim.has_animation("idle") and anim.has_animation("walk") and anim.has_animation("salute")
+	return current_form==FORM.DAUGHTER and available and is_instance_valid(body) and is_instance_valid(model) and model.scene_file_path==EXACT_RIG and is_instance_valid(anim) and anim.has_animation("idle") and anim.has_animation("walk") and anim.has_animation("salute")
 
 ## Exclusive asynchronous lease for separately-authored opening/cutscene beats.
 ## The caller waits for story_ready; neither quest progress nor speaker names change.
 func story_claim(stage_id:String,at:Vector3)->bool:
 	if not available or stage_id.is_empty() or story_departing or (not story_owner.is_empty() and story_owner!=stage_id):return false
+	if current_form!=FORM.DAUGHTER and stage_id.get_slice(":",0) in ["meet_queen","meet_mayor","cave_reveal"]:return false
 	var p=_seat1(true)
 	if p==null:return false
 	var point:=spots.floor_at(_space(),at,_exclude(),.65)
 	if not point.is_finite() or not _story_spacing(point):return false
 	if story_owner==stage_id and story_point.distance_to(point)<.45:return true
 	face_overlay.clear()
+	_clear_giggle()
 	story_owner=stage_id;story_point=point;story_goal=Vector3.INF;story_reached=false;story_gesture_left=0.;story_departing=false
 	walk_target=Vector3.INF;town_scan=0.
 	if travel.phase==TRAVEL.Phase.PRESENT:
@@ -439,6 +522,22 @@ func story_play(stage_id:String,clip:String)->bool:
 	_play(clip);story_gesture_left=anim.get_animation(clip).length
 	return true
 
+## Both forms share the same timing/semantic joint modifier; the actual
+## form's fitted smile shape remains optional and never invented.
+func _begin_giggle()->bool:
+	if shadow_active or travel.phase!=TRAVEL.Phase.PRESENT or walk_target.is_finite() or not is_instance_valid(giggle):
+		return false
+	if not giggle.begin():
+		return false
+	face_overlay.begin("smile",.62,GIGGLE.LENGTH)
+	return true
+
+func _clear_giggle()->void:
+	if is_instance_valid(giggle):giggle.clear()
+
+func story_giggle(stage_id:String)->bool:
+	return story_ready(stage_id) and _begin_giggle()
+
 func story_walk_to(stage_id:String,at:Vector3)->bool:
 	if not story_ready(stage_id):return false
 	var point:=spots.floor_at(_space(),at,_exclude(),.65)
@@ -463,11 +562,11 @@ func story_departed(stage_id:String)->bool:
 func story_release(stage_id:String)->bool:
 	if story_owner!=stage_id or stage_id.is_empty():return false
 	face_overlay.clear()
+	_clear_giggle()
 	story_owner="";story_point=Vector3.INF;story_goal=Vector3.INF;story_reached=false;story_gesture_left=0.;story_departing=false;walk_target=Vector3.INF
 	town_scan=0.;roam_wait=1.5
 	var p=_seat1(true)
-	# Director may release during scene-tree teardown, after bodies detach.
-	if is_instance_valid(p) and p.is_inside_tree() and is_instance_valid(body) and body.is_inside_tree() and travel.phase==TRAVEL.Phase.PRESENT:
+	if p!=null and travel.phase==TRAVEL.Phase.PRESENT:
 		var id:=_town_for(p,p.global_position)
 		if not id.is_empty() and _in_town(body.global_position,id):travel.town=id
 	return true

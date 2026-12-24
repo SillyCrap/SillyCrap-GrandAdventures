@@ -64,6 +64,17 @@ func encounter_token(slot: int, card: int) -> int:
 	if current.is_empty() or current.card!=card:return 0
 	return current.token
 
+## Read-only live dimension context for the one narrator-child identity.
+## Defeated-but-unsealed remains inside the active encounter. Saving/restoring,
+## abandonment and sealing clear it; inventory/cheat previews cannot set it.
+func active_encounter_card(slot: int) -> int:
+	var encounter:Dictionary = _encounters.get(slot,{})
+	var entry:Dictionary = _entries.get(slot,{})
+	if encounter.is_empty() or entry.is_empty() or entry.get("phase")!=PHASE_ACTIVATED:
+		return 0
+	var card:int = int(encounter.get("card",0))
+	return card if entry.get("card")==card and card>0 and int(encounter.get("token",0))>0 else 0
+
 func encounter_defeated(slot: int, card: int) -> bool:
 	var encounter: Dictionary = _encounters.get(slot, {})
 	if encounter.is_empty() or encounter.card != card or encounter.defeated:

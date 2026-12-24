@@ -1,0 +1,313 @@
+=== giggle-native-v2.log ===
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS actual daughter body and native 67-control source
+PASS shared giggle resolves exact native fitted joint semantics
+PASS actual native smile overlay present, no fake mouth geometry
+PASS three unequal real upper-body/head pulses, restrained head delta 0.07436426728964
+PASS actual two source planted foot transforms unchanged 0.0
+PASS real smile visible and bounded 0.73083335161209
+PASS giggle and smile release to unmodified authored idle
+PASS final native matrices exactly restore baseline
+GIGGLE_NATIVE 8/8 poses=66
+
+=== giggle-native-audit-v2.log ===
+source vertices 227391 triangles 219970 tested edges 390254 native frames 66
+actual physical >1.6x + >1cm edge incidences base 1522 giggle 1463 new 0
+peak stretch base 3.386190673179306 giggle 3.3860507293204964 max actual vertex motion metres 0.0818178583190398 near-floor drift metres 0
+
+=== narrator-child-form-native.log ===
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS ordinary context starts female
+PASS mere card discovery cannot switch form
+PASS activation alone without real encounter remains ordinary
+PASS actual P2 dimension battle cannot drive P1 identity
+PASS actual active P1 battle selects male form
+PASS remote P1 cannot drive local form
+PASS leaving P1 cannot drive local form
+PASS guest cannot drive shared local form
+PASS defeated but still-unsealed real dimension encounter retains son
+PASS actual seal exits male context while P2 encounter remains
+PASS restore removes ephemeral encounters, not private cards
+PASS actual new encounter after reset
+PASS abandon clears male form request
+NARRATOR CHILD FORM NATIVE 13 PASS / 0 FAIL
+
+=== narrator-child-switch-final-alias.log ===
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS authentic daughter imported with single persistent physical actor
+PASS actual ordinary P1 Jade Valley appearance
+PASS actual P2 active Tarot context
+PASS P2 cannot switch the visible actor
+PASS actual P1 active Tarot context
+PASS male context changes through physical travel state
+PASS salute and genuine ink-out observed, model switch only fully hidden
+PASS same body, speech and ink identity; only visual form replaced
+PASS stable legacy identity plus truthful current form metadata
+PASS shared giggle driver resolves in current form
+PASS actual native giggle pulses execute before dark exit
+PASS actual end of P1 context restores ordinary form
+PASS no duplicate bodies or visible swaps in either direction
+PASS ordinary original source restored and prior giggle cleared
+NARRATOR CHILD SWITCH NATIVE 14 PASS / 0 FAIL; actual son=false
+
+=== giggle-director-regression.log ===
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS test doubles and missing authentic Mayor cannot enroll a fresh story
+PASS missing authentic daughter never claims or freezes
+PASS unstaged cast never claims
+PASS scene claims and freezes only after scheduled cast readiness
+PASS only P1 camera made current
+PASS P2 untouched
+PASS seat-local subtitle
+PASS slow live camera movement within shot
+PASS actual moving actor silhouette near lens triggers safe reframe
+PASS dynamic camera does not hide or freeze independent player
+PASS real recorded father line extends opener without clipping
+PASS father aside is subtitle-only before Queen conversation
+PASS daughter greets the player in her own medium shot before Queen speaks
+PASS real separate female greeting stream selected
+PASS distinct presenter shot and face cue
+PASS speaker and draft text visible
+PASS actual native Queen jaw moves within restrained envelope
+PASS reaction cut occurs
+PASS native Stiffles yawn reaction plays
+PASS actual model head anchors resolved
+PASS daughter greeting and separate mouthpiece quip called once each
+PASS local pause cancels without progression
+PASS camera and body restored and daughter released
+PASS cancelled scene retries
+PASS external cutscene interrupts without advancing
+PASS external camera owner preserved
+PASS explicit original camera reactivation cancels instead of seizing it back
+PASS explicit completion advances exactly once
+PASS completion restores playable camera and body
+PASS no hero teleportation
+PASS no retained temporary camera
+PASS fully blocked camera fails closed and restores
+PASS held entry interact does not skip
+PASS release arms skip latch
+PASS real action skip advances once after release
+PASS skip frees the actual recorded voice lane
+PASS cave group shot waits for same exclusive claim
+PASS actual cave coordinate reveal aims at source hall
+PASS cave closure starts genuine departure API
+PASS departure stays on screen until controller confirms
+PASS departure confirmation permits final cave cut
+PASS cave completes only after final reveal and departure
+PASS cave returns to same place and playable camera
+PASS all blocked source court lenses refuse before freeze and do not grant completion
+PASS blocked cave gives one transient seat-local movement cue
+PASS unchanged blocked point does not auto-reclaim and refreeze
+PASS opening move cue clears when actual local menu opens
+Blocked retry serial 9 -> 10 token 0 camera false
+PASS physical move out of blocked point permits a new legitimate claim
+PASS retry still restores P1 safely on normal menu abort
+Queen native jaw angular delta: 0.05999 rad, 40 frames
+OPENING CINEMATICS SCOPE: 49/49
+
+=== giggle-jade-final.log ===
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+Exact source building GoldenHall (59780, 11238)
+Exact source building TravellersGuild (100581, 7642)
+Exact source building TownHall (84487, 6022)
+Exact source building HatShop (49504, 2452)
+Exact source building WeedShop (99499, 3016)
+PASS actual imported native daughter controller/rig available
+PASS actual native daughter-ready scene went live
+PASS actual ink shadow material active
+PASS actual silent story lines emitted exactly once per authored daughter cue
+PASS real daughter introduction precedes distinct translation quip
+PASS real source giggle animates as separate Queen-scene reaction and clears
+PASS actual authored salute clip plays
+PASS actual restrained daughter source head glance responds to seat lens
+SOURCE GAZE PEAK 0.28416329622269
+PASS actual source optional facial expression reaches bounded visible weight
+SOURCE EXPRESSION PEAK 0.75
+PASS whole scene token completes once, no abort
+PASS real camera restored and P1 playable
+PASS P2 stays independent
+PASS actual daughter lease released
+LIVE SOURCE ACTOR SCOPE 13/13; frames 0
+
+=== giggle-cave-final.log ===
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+OBSERVED ARRIVAL FIXTURE START (-181.0831, -49.44353, -181.2099)
+PASS actual imported native daughter controller/rig available
+PASS actual native daughter-ready scene went live
+PASS actual ink shadow material active
+PASS actual silent story lines emitted exactly once per authored daughter cue
+PASS actual authored salute clip plays
+PASS actual restrained daughter source head glance responds to seat lens
+SOURCE GAZE PEAK 0.28439918160439
+PASS actual source optional facial expression reaches bounded visible weight
+SOURCE EXPRESSION PEAK 0.99733328819275
+PASS actual authored departure finishes before cut
+PASS whole scene token completes once, no abort
+PASS real camera restored and P1 playable
+PASS P2 stays independent
+PASS actual arrival position preserved; no teleport
+PASS actual daughter lease released
+LIVE SOURCE ACTOR SCOPE 13/13; frames 0
+
+=== opening-cross-shared-form-natural.log ===
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS actual native daughter ready in hidden title
+PASS genuine producer refuses synthetic Main/terrain
+PASS missing real Mayor leaves fresh chapter dormant and real Queen at cave
+PASS actual director sees real daughter and canonical Queen; synthetic Mayor contract only
+PASS explicit positive fixture-only certificate enrolls through actual starter
+PASS P2 walks into the actual authored zone bounds
+PASS P2 entry alone cannot arm chapter
+PASS P1 physically walks into authored bounds
+PASS inherited real opening producer creates 2 small + commander using actual entry token
+PASS actual two-seat pack hit scaling
+PASS partial retreat resets inherited producer and preserves stage
+PASS P1 genuine re-entry after retreat
+PASS new authentic attempt replaces partial pack
+PASS actual actor accepts distinct ram epoch
+PASS actual actor accepts distinct ram epoch
+PASS actual actor accepts distinct ram epoch
+PASS actual actor accepts distinct ram epoch
+PASS actual actor accepts distinct ram epoch
+PASS actual actor accepts distinct ram epoch
+PASS actual actor accepts distinct ram epoch
+PASS actual actor accepts distinct ram epoch
+PASS actual actor accepts distinct ram epoch
+PASS actual actor accepts distinct ram epoch
+PASS actual full pack defeat callback advances to Queen
+PASS actual chapter/cast/daughter/director acquire Queen camera
+PASS separate P1 camera leaves P2 moving/independent
+PASS menu abort restores actual seat and pending authority
+PASS actual Queen can be retried after abort
+PASS actual first narrator recording selected and full speech fits
+PASS P2 real bound B cannot skip P1 cinematic
+PASS P3 real bound B cannot skip P1 cinematic
+PASS P4 real bound B cannot skip P1 cinematic
+PASS P5 real bound B cannot skip P1 cinematic
+PASS P2 physical keyboard interact cannot skip P1
+PASS actual owner-source daughter greets Stiffles with real salute, own subtitle and female recording
+PASS real director complete_scene advances only Queen beat
+PASS player control returns between separate cinematic beats
+PASS distinct Mayor contract beat with real daughter/director
+PASS real narration plays on separately acquired Mayor beat
+PASS separate completed Mayor beat unlocks playable journey
+PASS gameplay control restored for cave journey
+PASS real SaveGame writes journey and seat wallets
+PASS real SaveGame reloads pending journey
+PASS seat wallets retained independently across real SaveGame
+PASS restore preserves pending journey and revokes ephemeral lease
+PASS actual ready components recertify/restage restored fixture
+PASS JOURNEY→REVEAL preserves monotonic physical escort cursors
+PASS native player traverses source-waypoint synthetic route
+PASS real authority observes continuous source route into cave
+CAVE_WAIT 0 q=(-149.8397, -31.33944, -91.82343) mayor=(-149.6705, -31.89917, -80.86687) p1=(-181.0828, -49.51511, -181.2111) cast ready=false blocker= camera=0 daughter= phase=0 jobs=[[13, false, (-150.5, -31.9, -101.0)], [12, false, (-149.5, -31.9, -88.0)]]
+CAVE_WAIT 600 q=(-156.1023, -31.40911, -118.4722) mayor=(-151.3221, -31.89917, -105.7185) p1=(-181.0828, -49.51511, -181.2111) cast ready=false blocker= camera=0 daughter= phase=0 jobs=[[15, false, (-159.5, -31.8, -124.0)], [14, false, (-152.5, -31.9, -113.0)]]
+CAVE_WAIT 1200 q=(-178.8116, -29.7651, -132.8662) mayor=(-163.6682, -31.63852, -125.9857) p1=(-181.0828, -49.51511, -181.2111) cast ready=false blocker= camera=0 daughter= phase=0 jobs=[[18, false, (-181.0, -30.1, -134.25)], [16, false, (-168.0, -31.5, -128.4)]]
+CAVE_WAIT 1800 q=(-177.1066, -38.89707, -158.5038) mayor=(-180.9618, -30.51625, -139.7011) p1=(-181.0828, -49.51511, -181.2111) cast ready=false blocker= camera=0 daughter= phase=0 jobs=[[23, false, (-177.6, -42.27271, -162.8)], [20, false, (-181.0, -31.7486, -142.15)]]
+CAVE_WAIT 2400 q=(-182.3192, -49.06032, -181.725) mayor=(-178.3187, -42.56041, -163.3905) p1=(-181.0828, -49.51511, -181.2111) cast ready=false blocker= camera=0 daughter= phase=0 jobs=[[27, true, (inf, inf, inf)], [24, false, (-182.6, -46.1, -169.6)]]
+CAVE_WAIT 3000 q=(-182.3192, -48.85064, -181.725) mayor=(-179.7234, -49.53444, -181.2377) p1=(-181.0828, -49.51511, -181.2111) cast ready=true blocker= camera=8 daughter=cave_reveal:8 phase=4 jobs=[[27, true, (inf, inf, inf)], [27, true, (inf, inf, inf)]]
+PASS actual cast physically reaches cave and actual director claims separate reveal
+PASS actual cave arrival narration matches authored beat
+FINAL_BEAT 0 token=8 shot=0 t=0.01666666666667 camera failures=0 daughter=cave_reveal:8 phase=1 departed=false P1=(-181.0828, -49.51511, -181.2111) stage=cave_reveal
+FINAL_BEAT 120 token=8 shot=0 t=2.01666666666666 camera failures=0 daughter=cave_reveal:8 phase=1 departed=false P1=(-181.0828, -49.51511, -181.2111) stage=cave_reveal
+FINAL_BEAT 240 token=8 shot=0 t=4.01666666666666 camera failures=0 daughter=cave_reveal:8 phase=1 departed=false P1=(-181.0828, -49.51511, -181.2111) stage=cave_reveal
+FINAL_BEAT 360 token=8 shot=1 t=0.35 camera failures=0 daughter=cave_reveal:8 phase=1 departed=false P1=(-181.0828, -49.51511, -181.2111) stage=cave_reveal
+FINAL_BEAT 480 token=8 shot=1 t=2.35 camera failures=0 daughter=cave_reveal:8 phase=1 departed=false P1=(-181.0828, -49.51511, -181.2111) stage=cave_reveal
+FINAL_BEAT 600 token=8 shot=2 t=0.73333333333333 camera failures=0 daughter=cave_reveal:8 phase=1 departed=false P1=(-181.0828, -49.51511, -181.2111) stage=cave_reveal
+FINAL_BEAT 720 token=8 shot=3 t=0.81666666666667 camera failures=0 daughter=cave_reveal:8 phase=1 departed=false P1=(-181.0828, -49.51511, -181.2111) stage=cave_reveal
+FINAL_BEAT 840 token=8 shot=3 t=2.81666666666666 camera failures=0 daughter=cave_reveal:8 phase=1 departed=false P1=(-181.0828, -49.51511, -181.2111) stage=cave_reveal
+FINAL_BEAT 960 token=8 shot=4 t=1.5 camera failures=0 daughter=cave_reveal:8 phase=1 departed=false P1=(-181.0828, -49.51511, -181.2111) stage=cave_reveal
+FINAL_BEAT 1080 token=8 shot=4 t=3.49999999999999 camera failures=0 daughter=cave_reveal:8 phase=1 departed=false P1=(-181.0828, -49.51511, -181.2111) stage=cave_reveal
+FINAL_BEAT 1200 token=8 shot=5 t=1.48333333333333 camera failures=0 daughter=cave_reveal:8 phase=2 departed=true P1=(-181.0828, -49.51511, -181.2111) stage=cave_reveal
+FINAL_BEAT 1320 token=8 shot=6 t=0.18333333333333 camera failures=0 daughter=cave_reveal:8 phase=0 departed=true P1=(-181.0828, -49.51511, -181.2111) stage=cave_reveal
+FINAL_BEAT 1440 token=8 shot=6 t=2.18333333333333 camera failures=0 daughter=cave_reveal:8 phase=0 departed=true P1=(-181.0828, -49.51511, -181.2111) stage=cave_reveal
+PASS actual adaptive cave reveal completes from natural physical arrival
+PASS player not repositioned to force adaptive cinematic
+PASS P2 unaffected throughout chapter
+OPENING_CROSS_COMPONENT QA 54 PASS / 0 FAIL; synthetic certificate/Mayor and native scoped geometry
+
+=== opening-cross-shared-form-skip.log ===
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS actual native daughter ready in hidden title
+PASS genuine producer refuses synthetic Main/terrain
+PASS missing real Mayor leaves fresh chapter dormant and real Queen at cave
+PASS actual director sees real daughter and canonical Queen; synthetic Mayor contract only
+PASS explicit positive fixture-only certificate enrolls through actual starter
+PASS P2 walks into the actual authored zone bounds
+PASS P2 entry alone cannot arm chapter
+PASS P1 physically walks into authored bounds
+PASS inherited real opening producer creates 2 small + commander using actual entry token
+PASS actual two-seat pack hit scaling
+PASS partial retreat resets inherited producer and preserves stage
+PASS P1 genuine re-entry after retreat
+PASS new authentic attempt replaces partial pack
+PASS actual actor accepts distinct ram epoch
+PASS actual actor accepts distinct ram epoch
+PASS actual actor accepts distinct ram epoch
+PASS actual actor accepts distinct ram epoch
+PASS actual actor accepts distinct ram epoch
+PASS actual actor accepts distinct ram epoch
+PASS actual actor accepts distinct ram epoch
+PASS actual actor accepts distinct ram epoch
+PASS actual actor accepts distinct ram epoch
+PASS actual actor accepts distinct ram epoch
+PASS actual full pack defeat callback advances to Queen
+PASS actual chapter/cast/daughter/director acquire Queen camera
+PASS separate P1 camera leaves P2 moving/independent
+PASS menu abort restores actual seat and pending authority
+PASS actual Queen can be retried after abort
+PASS actual first narrator recording selected and full speech fits
+PASS P1 held entry B cannot accidentally skip
+PASS P2 real bound B cannot skip P1 cinematic
+PASS P3 real bound B cannot skip P1 cinematic
+PASS P4 real bound B cannot skip P1 cinematic
+PASS P5 real bound B cannot skip P1 cinematic
+PASS P2 physical keyboard interact cannot skip P1
+PASS real P1 bound B skips exactly Queen beat and frees voice lane
+PASS real director complete_scene advances only Queen beat
+PASS player control returns between separate cinematic beats
+PASS distinct Mayor contract beat with real daughter/director
+PASS real narration plays on separately acquired Mayor beat
+PASS P2 real bound B cannot skip P1 cinematic
+PASS P3 real bound B cannot skip P1 cinematic
+PASS P4 real bound B cannot skip P1 cinematic
+PASS P5 real bound B cannot skip P1 cinematic
+PASS P2 physical keyboard interact cannot skip P1
+PASS real P1 physical G skips Mayor only, no physical journey bypass
+PASS separate completed Mayor beat unlocks playable journey
+PASS gameplay control restored for cave journey
+PASS real SaveGame writes journey and seat wallets
+PASS real SaveGame reloads pending journey
+PASS seat wallets retained independently across real SaveGame
+PASS restore preserves pending journey and revokes ephemeral lease
+PASS actual ready components recertify/restage restored fixture
+PASS JOURNEY→REVEAL preserves monotonic physical escort cursors
+PASS native player traverses source-waypoint synthetic route
+PASS real authority observes continuous source route into cave
+CAVE_WAIT 0 q=(-149.8397, -31.22995, -91.82343) mayor=(-149.6705, -31.89917, -80.86687) p1=(-181.083, -49.51512, -181.2092) cast ready=false blocker= camera=0 daughter= phase=0 jobs=[[13, false, (-150.5, -31.9, -101.0)], [12, false, (-149.5, -31.9, -88.0)]]
+CAVE_WAIT 600 q=(-156.1023, -31.37058, -118.4722) mayor=(-151.3221, -31.89917, -105.7185) p1=(-181.083, -49.51512, -181.2092) cast ready=false blocker= camera=0 daughter= phase=0 jobs=[[15, false, (-159.5, -31.8, -124.0)], [14, false, (-152.5, -31.9, -113.0)]]
+CAVE_WAIT 1200 q=(-178.8116, -29.91564, -132.8662) mayor=(-163.6682, -31.63852, -125.9857) p1=(-181.083, -49.51512, -181.2092) cast ready=false blocker= camera=0 daughter= phase=0 jobs=[[18, false, (-181.0, -30.1, -134.25)], [16, false, (-168.0, -31.5, -128.4)]]
+CAVE_WAIT 1800 q=(-177.1066, -38.77516, -158.5038) mayor=(-180.9619, -30.51724, -139.702) p1=(-181.083, -49.51512, -181.2092) cast ready=false blocker= camera=0 daughter= phase=0 jobs=[[23, false, (-177.6, -42.27271, -162.8)], [20, false, (-181.0, -31.7486, -142.15)]]
+CAVE_WAIT 2400 q=(-182.3192, -49.03969, -181.725) mayor=(-178.3194, -42.56081, -163.3922) p1=(-181.083, -49.51512, -181.2092) cast ready=false blocker= camera=0 daughter= phase=0 jobs=[[27, true, (inf, inf, inf)], [24, false, (-182.6, -46.1, -169.6)]]
+CAVE_WAIT 3000 q=(-182.3192, -48.99454, -181.725) mayor=(-179.7231, -49.53573, -181.2383) p1=(-181.083, -49.51512, -181.2092) cast ready=true blocker= camera=8 daughter=cave_reveal:8 phase=4 jobs=[[27, true, (inf, inf, inf)], [27, true, (inf, inf, inf)]]
+PASS actual cast physically reaches cave and actual director claims separate reveal
+PASS actual cave arrival narration matches authored beat
+PASS P2 real bound B cannot skip P1 cinematic
+PASS P3 real bound B cannot skip P1 cinematic
+PASS P4 real bound B cannot skip P1 cinematic
+PASS P5 real bound B cannot skip P1 cinematic
+PASS P2 physical keyboard interact cannot skip P1
+PASS P1 touch action skips cave reveal, frees voice lane and restores immediate control
+PASS early skipped cave starts genuine salute/ink departure, finishes in gameplay
+PASS actual adaptive cave reveal completes from natural physical arrival
+PASS player not repositioned to force adaptive cinematic
+PASS P2 unaffected throughout chapter
+OPENING_CROSS_COMPONENT QA 68 PASS / 0 FAIL; synthetic certificate/Mayor and native scoped geometry

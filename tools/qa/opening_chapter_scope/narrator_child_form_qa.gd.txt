@@ -1,0 +1,56 @@
+extends Node
+const FORM=preload("res://scripts/narrator_child_form.gd")
+class Seat:
+	var slot:=1
+	var pet:Node
+	var remote:=false
+	var leaving:=false
+class Actor extends Node:
+	var prefix:=""
+	var controlled:=true
+	var puppet:=false
+class Host extends Node:
+	var guest:=false
+	var playing:=true
+	var players:Array=[]
+	func is_playing()->bool:return playing
+	func player(slot:int):
+		for seat in players:
+			if seat.slot==slot:return seat
+		return null
+var checks:=0
+var fails:=0
+func check(ok:bool,description:String):
+	if ok:checks+=1;print("PASS ",description)
+	else:fails+=1;push_error(description)
+func _ready():
+	call_deferred("run")
+func run():
+	Game.reset()
+	var main=Host.new();add_child(main)
+	for slot in range(1,6):
+		var seat=Seat.new();seat.slot=slot;seat.pet=Actor.new();seat.pet.prefix="p%d_"%slot;main.add_child(seat.pet);main.players.append(seat)
+	var chain=Game.tarot_progression
+	check(FORM.desired_for(main,Game)==FORM.DAUGHTER,"ordinary context starts female")
+	check(chain.find_first(1,"rider_waite",Game) and FORM.desired_for(main,Game)==FORM.DAUGHTER,"mere card discovery cannot switch form")
+	check(chain.activate(1,1,"medusas_hollow",Game) and FORM.desired_for(main,Game)==FORM.DAUGHTER,"activation alone without real encounter remains ordinary")
+	check(chain.find_first(2,"rider_waite",Game) and chain.activate(2,1,"medusas_hollow",Game) and chain.start_encounter(2,1,"honey_bog_brewers_spur",Game) and FORM.desired_for(main,Game)==FORM.DAUGHTER,"actual P2 dimension battle cannot drive P1 identity")
+	check(chain.start_encounter(1,1,"honey_bog_brewers_spur",Game) and chain.active_encounter_card(1)==1 and FORM.desired_for(main,Game)==FORM.SON,"actual active P1 battle selects male form")
+	main.players[0].remote=true
+	check(FORM.desired_for(main,Game)==FORM.DAUGHTER,"remote P1 cannot drive local form")
+	main.players[0].remote=false;main.players[0].leaving=true
+	check(FORM.desired_for(main,Game)==FORM.DAUGHTER,"leaving P1 cannot drive local form")
+	main.players[0].leaving=false;main.guest=true
+	check(FORM.desired_for(main,Game)==FORM.DAUGHTER,"guest cannot drive shared local form")
+	main.guest=false
+	check(chain.encounter_defeated(1,1) and FORM.desired_for(main,Game)==FORM.SON,"defeated but still-unsealed real dimension encounter retains son")
+	check(chain.seal(1,1,Game) and FORM.desired_for(main,Game)==FORM.DAUGHTER,"actual seal exits male context while P2 encounter remains")
+	var save=chain.save_state()
+	chain.restore(save,Game)
+	check(chain.active_encounter_card(2)==0 and FORM.desired_for(main,Game)==FORM.DAUGHTER,"restore removes ephemeral encounters, not private cards")
+	Game.reset();check(chain.find_first(1,"rider_waite",Game) and chain.activate(1,1,"medusas_hollow",Game) and chain.start_encounter(1,1,"honey_bog_brewers_spur",Game),"actual new encounter after reset")
+	chain.abandon_encounter(1)
+	check(FORM.desired_for(main,Game)==FORM.DAUGHTER,"abandon clears male form request")
+	main.queue_free();await get_tree().process_frame
+	print("NARRATOR CHILD FORM NATIVE ",checks," PASS / ",fails," FAIL")
+	get_tree().quit(1 if fails else 0)

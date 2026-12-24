@@ -18,3 +18,5 @@
 - Before you call a place finished, see what it costs on a phone: `tools/how_heavy.gd` with `lite=1` (land maker README, last section). Under about 600,000 triangles from the ground.
 - Need snow you can wade through, climb or roll? Use the [snow tool](scripts/snow/README.md): `add_child(Snow.bank({"size": Vector2(8, 2.2), "high": 0.7}))`, `Snow.heap`, `Snow.fall`, `Snow.ball`.
 - Need smoke? `SmokePlume.new().build(at, "chimney")` ([smoke_plume.gd](scripts/props/smoke_plume.gd)): signal, chimney, campfire, incense, kiln, exhale, or add a kind. It's simulated: wind, ceilings, passers-by and dolphins all move it. `SmokePlume.disturb(at, push)` shoves whatever's there.
+
+- For narrator-child storytelling, read [shared narrator forms](docs/narrator-shared-forms.md) and [opening voice bank](docs/opening-chapter-voices-qa.md): one identity, ordinary daughter/dark-quest son, actual verified context, same salute/shadow/giggle. Source and runtime evidence, pending integration, and owner-selected voice live there. Do not duplicate NPCs or invent dark quest activation.

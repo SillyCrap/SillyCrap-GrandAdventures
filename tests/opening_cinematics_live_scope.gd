@@ -279,6 +279,7 @@ func _run() -> void:
 	var native_gestures := []
 	actual_daughter.anim.animation_started.connect(func(clip):native_gestures.append(String(clip)))
 	var saw_camera := false
+	var saw_giggle := false
 	var saw_fade := false
 	var saw_departed := false
 	var real_expression_peak := 0.0
@@ -303,6 +304,8 @@ func _run() -> void:
 			gaze_peak = maxf(gaze_peak,director.daughter_look.last_head_angle)
 		if actual_daughter.shadow_active:
 			saw_fade = true
+		if is_instance_valid(actual_daughter.giggle) and actual_daughter.giggle.running:
+			saw_giggle=true
 		if "face_overlay" in actual_daughter:
 			var overlay = actual_daughter.face_overlay
 			var slot: Dictionary = overlay.shape_slot("smile" if cave else "quip")
@@ -321,6 +324,7 @@ func _run() -> void:
 	check(lines.size() == (1 if cave else 2),"actual silent story lines emitted exactly once per authored daughter cue")
 	if not cave:
 		check(lines.size()==2 and lines[0].contains("Stiffles is my favorite") and lines[1].contains("subtitles"),"real daughter introduction precedes distinct translation quip")
+		check(saw_giggle and not actual_daughter.giggle.running,"real source giggle animates as separate Queen-scene reaction and clears")
 	check("salute" in native_gestures,"actual authored salute clip plays")
 	check(gaze_peak > 0.015 and gaze_peak < 0.29,"actual restrained daughter source head glance responds to seat lens")
 	print("SOURCE GAZE PEAK ",gaze_peak)
