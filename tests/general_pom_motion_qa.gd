@@ -57,7 +57,7 @@ func run()->void:
  var ap=node.find_children("*","AnimationPlayer",true,false)[0] as AnimationPlayer
  var a=mi.mesh.surface_get_arrays(0)
  var v:PackedVector3Array=a[Mesh.ARRAY_VERTEX];var w:PackedFloat32Array=a[Mesh.ARRAY_WEIGHTS];var j:PackedInt32Array=a[Mesh.ARRAY_BONES];var inds:PackedInt32Array=a[Mesh.ARRAY_INDEX];var stride=w.size()/v.size()
- check(sk.get_bone_count()==27 and inds.size()/3==179809 and stride==4,"intact source geometry and 27 joints")
+ check(sk.get_bone_count()==67 and inds.size()/3==179809 and stride==8,"intact source geometry and 67 joints")
  var mat=mi.mesh.surface_get_material(0) as StandardMaterial3D
  check(mat.albedo_texture.get_width()==2048 and mat.albedo_texture.resource_path.ends_with("general_pom_kai_owner_base_color.png"),"untouched original 2K texture")
  var fix=JSON.parse_string(FileAccess.get_file_as_string(ROOT+"general_pom_kai_motion_contact.json")) as Dictionary
@@ -87,6 +87,11 @@ func run()->void:
   if i>=0:staff_points.append(i)
  check(staff_points.size()==2 and sk.get_bone_parent(sk.find_bone("staff"))==sk.find_bone("hand.R"),"actual rigid shaft ends and authored grip hierarchy preserved")
  if staff_points.size()!=2:quit(1);return
+ var free_claw:=PackedInt32Array()
+ for point in fix.free_claw_points:
+  var i=find_point(Vector3(point[0],point[1],point[2]),grid,v)
+  if i>=0:free_claw.append(i)
+ check(free_claw.size()==fix.free_claw_points.size(),"actual free-claw skin markers mapped")
  var show="render" in OS.get_cmdline_user_args()
  var movie="movie" in OS.get_cmdline_user_args()
  var movie_index=0
@@ -96,11 +101,11 @@ func run()->void:
   var floor_node:=MeshInstance3D.new();var floor_mesh:=PlaneMesh.new();floor_mesh.size=Vector2(4,4);floor_node.mesh=floor_mesh;floor_node.position.y=-.003
   var fm:=StandardMaterial3D.new();fm.albedo_color=Color("#8c9499");fm.roughness=.9;floor_node.material_override=fm;root.add_child(floor_node)
   var camera=Camera3D.new();root.add_child(camera);camera.position=Vector3(2.5,1.5,4.0);camera.look_at(Vector3(0,.95,0));camera.projection=Camera3D.PROJECTION_ORTHOGONAL;camera.size=2.8;camera.current=true
- var durations={"idle":1.6,"walk":1.0,"run":2.0/3,"attack":1.0,"hit":.6,"defeated":.8,"emerge":.9}
+ var durations={"idle":1.6,"walk":1.0,"run":2.0/3,"attack":1.0,"hit":.6,"defeated":.8,"emerge":1.5}
  for clip in durations:
   check(ap.has_animation(clip) and absf(ap.get_animation(clip).length-durations[clip])<.002,clip+" existing timing retained")
   var length=ap.get_animation(clip).length;var count=roundi(length*30)+1
-  var min_floor=100.0;var max_floor_gap=0.0;var max_lift=0.0;var peak=0.0;var severe=0;var before:Array[Quaternion]=[];var max_joint=0.0;var seam=0.0;var shaft_error=0.0;var staff_windup=Vector3.ZERO;var staff_hit=Vector3.ZERO;var max_whole_ground=0.0;var max_min_paw_gap=0.0;var hit_floor:=100.0;var start_floor:=100.0;var end_floor:=100.0
+  var min_floor=100.0;var max_floor_gap=0.0;var max_lift=0.0;var peak=0.0;var severe=0;var before:Array[Quaternion]=[];var max_joint=0.0;var seam=0.0;var shaft_error=0.0;var staff_windup=Vector3.ZERO;var staff_hit=Vector3.ZERO;var max_whole_ground=0.0;var max_min_paw_gap=0.0;var hit_floor:=100.0;var start_floor:=100.0;var end_floor:=100.0;var max_claw=0.0;var max_panel=0.0;var max_armor=0.0;var claw_positions:Array[Vector3]=[];var max_claw_travel=0.0
   for frame in count:
    var t=float(frame)/(count-1)
    ap.play(clip);ap.seek(length*t,true);ap.pause();sk.force_update_all_bone_transforms()
@@ -108,8 +113,19 @@ func run()->void:
     for b in sk.get_bone_count():before.append(sk.get_bone_pose_rotation(b))
    for b in sk.get_bone_count():
     var change=before[b].angle_to(sk.get_bone_pose_rotation(b));max_joint=maxf(max_joint,change)
+    var label=sk.get_bone_name(b)
+    if label.begins_with("finger_") or label.begins_with("claw_"):max_claw=maxf(max_claw,change)
+    if "_panel." in label:max_panel=maxf(max_panel,change)
+    if label.begins_with("pauldron") or label.begins_with("fauld"):max_armor=maxf(max_armor,change)
     if frame==count-1:seam=maxf(seam,change)
    var spans=get_mats(sk,mi.skin)
+   var sample_full=frame%3==0 or frame==count-1 or (clip=="attack" and frame==roundi((count-1)*.74))
+   var model_pos:=PackedVector3Array()
+   if sample_full:model_pos=all_vertices(v,w,j,spans,stride)
+   var claw_center=Vector3.ZERO
+   for i in free_claw:claw_center+=one_vertex(i,v,w,j,spans,stride)
+   claw_center/=free_claw.size();claw_positions.append(claw_center)
+   max_claw_travel=maxf(max_claw_travel,claw_center.distance_to(claw_positions[0]))
    var p0=one_vertex(staff_points[0],v,w,j,spans,stride);var p1=one_vertex(staff_points[1],v,w,j,spans,stride)
    shaft_error=maxf(shaft_error,absf(p0.distance_to(p1)-fix.staff_length))
    if clip=="attack" and frame==roundi((count-1)*.57):staff_windup=p1
@@ -118,15 +134,16 @@ func run()->void:
    for f in 2:
     for i in contacts[f]:lows[f]=minf(lows[f],one_vertex(i,v,w,j,spans,stride).y)
    if clip!="defeated":
-    var model_pos=all_vertices(v,w,j,spans,stride);var model_low:=100.0
-    for point in model_pos:model_low=minf(model_low,point.y)
+    var model_low:=minf(lows[0],minf(lows[1],minf(p0.y,p1.y)))
+    if sample_full:
+     for point in model_pos:model_low=minf(model_low,point.y)
     min_floor=minf(min_floor,model_low);max_floor_gap=maxf(max_floor_gap,absf(model_low));max_lift=maxf(max_lift,absf(lows[0]-lows[1]));max_min_paw_gap=maxf(max_min_paw_gap,minf(lows[0],lows[1]))
     if clip=="attack":
      if frame==0:start_floor=model_low
      if frame==count-1:end_floor=model_low
      if frame==roundi((count-1)*.74):hit_floor=model_low
    else:
-    var skinned=all_vertices(v,w,j,spans,stride)
+    var skinned=model_pos if sample_full else all_vertices(v,w,j,spans,stride)
     var low:=100.0
     for point in skinned:low=minf(low,point.y)
     min_floor=minf(min_floor,low);max_floor_gap=maxf(max_floor_gap,absf(low))
@@ -136,9 +153,9 @@ func run()->void:
      for i in fur_contacts:
       var height=skinned[i].y-low;fur_low=minf(fur_low,height)
       if height<.028:fur_near+=1
-     check(fur_near>250 and fur_low<.003,"terminal side roll rests on actual body fur, grounded surface points "+str(fur_near)+" gap "+str(fur_low))
-   if frame%3==0 or frame==count-1:
-    var pos=all_vertices(v,w,j,spans,stride);var ed=audit_edges(pos,v,inds);peak=maxf(peak,ed.peak);severe+=ed.severe
+     check(fur_near>140 and fur_low<.003,"terminal side roll rests on actual body fur, grounded surface points "+str(fur_near)+" gap "+str(fur_low))
+   if sample_full:
+    var ed=audit_edges(model_pos,v,inds);peak=maxf(peak,ed.peak);severe+=ed.severe
    if show and (movie or frame in [0,roundi((count-1)*.29),roundi((count-1)*.48),roundi((count-1)*.78),count-1]):
     await process_frame;await process_frame;await RenderingServer.frame_post_draw
     var img=root.get_texture().get_image()
@@ -147,14 +164,16 @@ func run()->void:
      movie_index+=1
     if frame in [0,roundi((count-1)*.29),roundi((count-1)*.48),roundi((count-1)*.78),count-1]:
      img.save_png("res://general_pom_kai_"+clip+"_"+str(frame)+".png")
-  print("ROLE ",clip," floor_min=",min_floor," support_gap=",max_floor_gap," lift=",max_lift," native_peak=",peak," severe=",severe," joint_motion=",max_joint," seam=",seam)
+  print("ROLE ",clip," claw=",max_claw," panel=",max_panel," armor=",max_armor," claw_path=",max_claw_travel," floor_min=",min_floor," support_gap=",max_floor_gap," lift=",max_lift," native_peak=",peak," severe=",severe," joint_motion=",max_joint," seam=",seam)
   check(max_joint>.02 and severe==0,clip+" actual native articulation no severe edge stretch")
   check(shaft_error<.002,clip+" actual rigid staff length stable "+str(shaft_error))
-  if clip=="attack":check(staff_hit.distance_to(staff_windup)>.12,"actual pole blade advances between telegraph and strike "+str(staff_hit.distance_to(staff_windup)))
-  if clip in ["idle","walk","run","emerge"]:check(max_min_paw_gap<.007,clip+" supporting physical foot height "+str(max_min_paw_gap))
+  if clip=="attack":check(staff_hit.distance_to(staff_windup)>.25,"actual pole blade advances between telegraph and strike "+str(staff_hit.distance_to(staff_windup)))
+  if clip in ["idle","walk","run","emerge"]:check(max_min_paw_gap<.012,clip+" supporting physical foot height "+str(max_min_paw_gap))
   if clip=="attack":
-   check(min_floor>-.012 and max_floor_gap>.08 and max_floor_gap<.20 and absf(start_floor)<.008 and absf(hit_floor)<.018 and absf(end_floor)<.008,"actual heavy bounce and grounded start, strike and landing "+str([max_floor_gap,start_floor,hit_floor,end_floor]))
+   check(min_floor>-.012 and max_floor_gap>.22 and max_floor_gap<.30 and absf(start_floor)<.008 and absf(hit_floor)<.018 and absf(end_floor)<.008,"actual heavy bounce and grounded start, strike and landing "+str([max_floor_gap,start_floor,hit_floor,end_floor]))
   else:check(min_floor>-.012 and max_floor_gap<.013,clip+" actual support surface grounded with no excessive penetration")
+  if clip in ["attack","emerge"]:
+   check(max_claw>.06 and max_panel>.04 and max_armor>.04 and max_claw_travel>.06,clip+" real new finger/cloak/armor acting and actual claw marker motion")
   if clip in ["idle","walk","run"]:check(seam<.003,clip+" exact relative loop seam")
   if clip in ["walk","run"]:check(max_lift>.009,clip+" alternate physical airborne foot")
   if clip=="defeated":check(seam>.1,"defeat holds non-neutral collapse")

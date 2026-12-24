@@ -1,0 +1,888 @@
+{
+  "source_controls": 27,
+  "new_controls": 40,
+  "total_controls": 67,
+  "controls": [
+    {
+      "name": "finger_point.L",
+      "parent": "hand.L",
+      "head": [
+        0.525,
+        1.045,
+        0.421
+      ],
+      "tip": [
+        0.565,
+        1.105,
+        0.492
+      ],
+      "role": "actual open-hand proximal digit",
+      "suggested_axis": "x",
+      "source_surface_head_distance": 0.03907620343636262,
+      "source_surface_tip_distance": 0.016936645771816746,
+      "weighted_vertices": 521,
+      "strong_vertices": 388,
+      "max_weight": 0.9851003289222717,
+      "total_weight": 253.97540283203125
+    },
+    {
+      "name": "claw_point.L",
+      "parent": "finger_point.L",
+      "head": [
+        0.565,
+        1.105,
+        0.492
+      ],
+      "tip": [
+        0.616,
+        1.133,
+        0.535
+      ],
+      "role": "actual distal claw hinge",
+      "suggested_axis": "x",
+      "source_surface_head_distance": 0.016936645771816746,
+      "source_surface_tip_distance": 0.009552283810691519,
+      "weighted_vertices": 282,
+      "strong_vertices": 245,
+      "max_weight": 0.9542344808578491,
+      "total_weight": 189.7245635986328
+    },
+    {
+      "name": "finger_middle.L",
+      "parent": "hand.L",
+      "head": [
+        0.551,
+        1.045,
+        0.419
+      ],
+      "tip": [
+        0.587,
+        1.038,
+        0.479
+      ],
+      "role": "actual open-hand proximal digit",
+      "suggested_axis": "x",
+      "source_surface_head_distance": 0.03824762939059098,
+      "source_surface_tip_distance": 0.022251267604341048,
+      "weighted_vertices": 438,
+      "strong_vertices": 219,
+      "max_weight": 0.9635503888130188,
+      "total_weight": 129.75064086914062
+    },
+    {
+      "name": "claw_middle.L",
+      "parent": "finger_middle.L",
+      "head": [
+        0.587,
+        1.038,
+        0.479
+      ],
+      "tip": [
+        0.559,
+        0.985,
+        0.498
+      ],
+      "role": "actual distal claw hinge",
+      "suggested_axis": "x",
+      "source_surface_head_distance": 0.022251267604341048,
+      "source_surface_tip_distance": 0.009542868593876838,
+      "weighted_vertices": 284,
+      "strong_vertices": 212,
+      "max_weight": 0.9969715476036072,
+      "total_weight": 185.32603454589844
+    },
+    {
+      "name": "finger_outer.L",
+      "parent": "hand.L",
+      "head": [
+        0.581,
+        1.025,
+        0.397
+      ],
+      "tip": [
+        0.619,
+        1.02,
+        0.439
+      ],
+      "role": "actual open-hand proximal digit",
+      "suggested_axis": "x",
+      "source_surface_head_distance": 0.03288505996649553,
+      "source_surface_tip_distance": 0.006369333874119035,
+      "weighted_vertices": 411,
+      "strong_vertices": 250,
+      "max_weight": 0.9997352957725525,
+      "total_weight": 182.0106964111328
+    },
+    {
+      "name": "claw_outer.L",
+      "parent": "finger_outer.L",
+      "head": [
+        0.619,
+        1.02,
+        0.439
+      ],
+      "tip": [
+        0.585,
+        0.98,
+        0.433
+      ],
+      "role": "actual distal claw hinge",
+      "suggested_axis": "x",
+      "source_surface_head_distance": 0.006369333874119035,
+      "source_surface_tip_distance": 0.00992642377697024,
+      "weighted_vertices": 385,
+      "strong_vertices": 294,
+      "max_weight": 0.9838640093803406,
+      "total_weight": 214.24545288085938
+    },
+    {
+      "name": "finger_thumb.L",
+      "parent": "hand.L",
+      "head": [
+        0.482,
+        1.025,
+        0.395
+      ],
+      "tip": [
+        0.472,
+        1.015,
+        0.484
+      ],
+      "role": "actual open-hand proximal digit",
+      "suggested_axis": "x",
+      "source_surface_head_distance": 0.029562499454545463,
+      "source_surface_tip_distance": 0.023560639804555403,
+      "weighted_vertices": 254,
+      "strong_vertices": 154,
+      "max_weight": 0.8867957592010498,
+      "total_weight": 104.58143615722656
+    },
+    {
+      "name": "claw_thumb.L",
+      "parent": "finger_thumb.L",
+      "head": [
+        0.472,
+        1.015,
+        0.484
+      ],
+      "tip": [
+        0.498,
+        0.994,
+        0.535
+      ],
+      "role": "actual distal claw hinge",
+      "suggested_axis": "x",
+      "source_surface_head_distance": 0.023560639804555403,
+      "source_surface_tip_distance": 0.00777997467862199,
+      "weighted_vertices": 94,
+      "strong_vertices": 81,
+      "max_weight": 0.9313253164291382,
+      "total_weight": 65.90959930419922
+    },
+    {
+      "name": "grip_index.R",
+      "parent": "hand.R",
+      "head": [
+        -0.651,
+        0.86,
+        0.165
+      ],
+      "tip": [
+        -0.731,
+        0.855,
+        0.227
+      ],
+      "role": "actual closed-grip digit flex; shaft remains rigid",
+      "suggested_axis": "x",
+      "source_surface_head_distance": 0.024904235583530707,
+      "source_surface_tip_distance": 0.019006227321591157,
+      "weighted_vertices": 310,
+      "strong_vertices": 206,
+      "max_weight": 0.9185898900032043,
+      "total_weight": 113.94857025146484
+    },
+    {
+      "name": "grip_middle.R",
+      "parent": "hand.R",
+      "head": [
+        -0.652,
+        0.817,
+        0.158
+      ],
+      "tip": [
+        -0.743,
+        0.809,
+        0.22
+      ],
+      "role": "actual closed-grip digit flex; shaft remains rigid",
+      "suggested_axis": "x",
+      "source_surface_head_distance": 0.037065880726080164,
+      "source_surface_tip_distance": 0.019106995813052335,
+      "weighted_vertices": 347,
+      "strong_vertices": 235,
+      "max_weight": 0.7531022429466248,
+      "total_weight": 113.62651824951172
+    },
+    {
+      "name": "grip_ring.R",
+      "parent": "hand.R",
+      "head": [
+        -0.661,
+        0.775,
+        0.151
+      ],
+      "tip": [
+        -0.735,
+        0.761,
+        0.211
+      ],
+      "role": "actual closed-grip digit flex; shaft remains rigid",
+      "suggested_axis": "x",
+      "source_surface_head_distance": 0.04334935340924932,
+      "source_surface_tip_distance": 0.031726318065606024,
+      "weighted_vertices": 412,
+      "strong_vertices": 275,
+      "max_weight": 0.8959683775901794,
+      "total_weight": 141.31979370117188
+    },
+    {
+      "name": "grip_thumb.R",
+      "parent": "hand.R",
+      "head": [
+        -0.65,
+        0.879,
+        0.22
+      ],
+      "tip": [
+        -0.676,
+        0.837,
+        0.277
+      ],
+      "role": "actual closed-grip digit flex; shaft remains rigid",
+      "suggested_axis": "x",
+      "source_surface_head_distance": 0.00699176108001407,
+      "source_surface_tip_distance": 0.031327909170578254,
+      "weighted_vertices": 170,
+      "strong_vertices": 93,
+      "max_weight": 0.9069288969039917,
+      "total_weight": 50.15987014770508
+    },
+    {
+      "name": "toe_1.L",
+      "parent": "foot.L",
+      "head": [
+        0.2445,
+        0.075,
+        0.14881999999999998
+      ],
+      "tip": [
+        0.255,
+        0.057,
+        0.224
+      ],
+      "role": "actual source toe and claw hinge",
+      "suggested_axis": "x",
+      "source_surface_head_distance": 0.03651091772333313,
+      "source_surface_tip_distance": 0.007862077715209867,
+      "weighted_vertices": 287,
+      "strong_vertices": 239,
+      "max_weight": 0.9993929266929626,
+      "total_weight": 185.0260009765625
+    },
+    {
+      "name": "toe_2.L",
+      "parent": "foot.L",
+      "head": [
+        0.2793,
+        0.075,
+        0.15404
+      ],
+      "tip": [
+        0.315,
+        0.052,
+        0.233
+      ],
+      "role": "actual source toe and claw hinge",
+      "suggested_axis": "x",
+      "source_surface_head_distance": 0.03628031780456175,
+      "source_surface_tip_distance": 0.0055153901040633545,
+      "weighted_vertices": 327,
+      "strong_vertices": 202,
+      "max_weight": 0.999566376209259,
+      "total_weight": 132.9407958984375
+    },
+    {
+      "name": "toe_3.L",
+      "parent": "foot.L",
+      "head": [
+        0.30888,
+        0.075,
+        0.12678
+      ],
+      "tip": [
+        0.366,
+        0.062,
+        0.186
+      ],
+      "role": "actual source toe and claw hinge",
+      "suggested_axis": "x",
+      "source_surface_head_distance": 0.033669938194181466,
+      "source_surface_tip_distance": 0.010056589133498503,
+      "weighted_vertices": 349,
+      "strong_vertices": 232,
+      "max_weight": 0.9978110790252686,
+      "total_weight": 185.17506408691406
+    },
+    {
+      "name": "toe_4.L",
+      "parent": "foot.L",
+      "head": [
+        0.3257,
+        0.075,
+        0.08907999999999999
+      ],
+      "tip": [
+        0.395,
+        0.056,
+        0.121
+      ],
+      "role": "actual source toe and claw hinge",
+      "suggested_axis": "x",
+      "source_surface_head_distance": 0.028205805076260464,
+      "source_surface_tip_distance": 0.012033095611686969,
+      "weighted_vertices": 240,
+      "strong_vertices": 172,
+      "max_weight": 0.9285597801208496,
+      "total_weight": 124.04342651367188
+    },
+    {
+      "name": "toe_1.R",
+      "parent": "foot.R",
+      "head": [
+        -0.31582,
+        0.075,
+        0.055619999999999996
+      ],
+      "tip": [
+        -0.349,
+        0.054,
+        0.114
+      ],
+      "role": "actual source toe and claw hinge",
+      "suggested_axis": "x",
+      "source_surface_head_distance": 0.020347629395091705,
+      "source_surface_tip_distance": 0.007953121839881502,
+      "weighted_vertices": 323,
+      "strong_vertices": 226,
+      "max_weight": 0.9525094032287598,
+      "total_weight": 162.61166381835938
+    },
+    {
+      "name": "toe_2.R",
+      "parent": "foot.R",
+      "head": [
+        -0.34887999999999997,
+        0.075,
+        0.04518
+      ],
+      "tip": [
+        -0.406,
+        0.057,
+        0.096
+      ],
+      "role": "actual source toe and claw hinge",
+      "suggested_axis": "x",
+      "source_surface_head_distance": 0.02543279129391816,
+      "source_surface_tip_distance": 0.012033492053431532,
+      "weighted_vertices": 362,
+      "strong_vertices": 228,
+      "max_weight": 0.8479695916175842,
+      "total_weight": 135.6853790283203
+    },
+    {
+      "name": "toe_3.R",
+      "parent": "foot.R",
+      "head": [
+        -0.36918,
+        0.075,
+        0.019079999999999993
+      ],
+      "tip": [
+        -0.441,
+        0.061,
+        0.051
+      ],
+      "role": "actual source toe and claw hinge",
+      "suggested_axis": "x",
+      "source_surface_head_distance": 0.027004706145411027,
+      "source_surface_tip_distance": 0.00897481860540924,
+      "weighted_vertices": 280,
+      "strong_vertices": 200,
+      "max_weight": 0.6225771307945251,
+      "total_weight": 86.67880249023438
+    },
+    {
+      "name": "toe_4.R",
+      "parent": "foot.R",
+      "head": [
+        -0.38368,
+        0.075,
+        -0.011080000000000001
+      ],
+      "tip": [
+        -0.466,
+        0.061,
+        -0.001
+      ],
+      "role": "actual source toe and claw hinge",
+      "suggested_axis": "x",
+      "source_surface_head_distance": 0.02675804593014968,
+      "source_surface_tip_distance": 0.00855745721578553,
+      "weighted_vertices": 355,
+      "strong_vertices": 269,
+      "max_weight": 0.6054063439369202,
+      "total_weight": 123.40249633789062
+    },
+    {
+      "name": "plume_mid",
+      "parent": "plume",
+      "head": [
+        -0.025,
+        1.715,
+        0.045
+      ],
+      "tip": [
+        0.075,
+        1.72,
+        0.02
+      ],
+      "role": "source feather tuft mid bend",
+      "suggested_axis": "x",
+      "source_surface_head_distance": 0.0042049765754400455,
+      "source_surface_tip_distance": 0.011458883933437825,
+      "weighted_vertices": 3798,
+      "strong_vertices": 2728,
+      "max_weight": 1.0,
+      "total_weight": 1984.2000732421875
+    },
+    {
+      "name": "plume_tip",
+      "parent": "plume_mid",
+      "head": [
+        0.075,
+        1.72,
+        0.02
+      ],
+      "tip": [
+        0.181,
+        1.705,
+        -0.018
+      ],
+      "role": "source feather tuft distal flick",
+      "suggested_axis": "x",
+      "source_surface_head_distance": 0.011458883933437825,
+      "source_surface_tip_distance": 0.027776974151264153,
+      "weighted_vertices": 1853,
+      "strong_vertices": 1116,
+      "max_weight": 0.9394871592521667,
+      "total_weight": 702.194091796875
+    },
+    {
+      "name": "ear_tip.L",
+      "parent": "ear.L",
+      "head": [
+        0.28,
+        1.6,
+        0.015
+      ],
+      "tip": [
+        0.34,
+        1.72,
+        0.025
+      ],
+      "role": "actual gold ear tip flex",
+      "suggested_axis": "x",
+      "source_surface_head_distance": 0.0038128642776789285,
+      "source_surface_tip_distance": 0.05406599982428887,
+      "weighted_vertices": 954,
+      "strong_vertices": 454,
+      "max_weight": 0.9323749542236328,
+      "total_weight": 292.1490478515625
+    },
+    {
+      "name": "ear_tip.R",
+      "parent": "ear.R",
+      "head": [
+        -0.28,
+        1.6,
+        0.015
+      ],
+      "tip": [
+        -0.34,
+        1.72,
+        0.025
+      ],
+      "role": "actual gold ear tip flex",
+      "suggested_axis": "x",
+      "source_surface_head_distance": 0.01694170383993298,
+      "source_surface_tip_distance": 0.03775253959669471,
+      "weighted_vertices": 1154,
+      "strong_vertices": 760,
+      "max_weight": 1.0,
+      "total_weight": 513.9834594726562
+    },
+    {
+      "name": "tail_tip_flex",
+      "parent": "tail_tip",
+      "head": [
+        0.743,
+        0.647,
+        -0.215
+      ],
+      "tip": [
+        0.83,
+        0.744,
+        -0.205
+      ],
+      "role": "actual distal gold curl tip",
+      "suggested_axis": "x",
+      "source_surface_head_distance": 0.03100740235814668,
+      "source_surface_tip_distance": 0.06498838564697539,
+      "weighted_vertices": 11722,
+      "strong_vertices": 7962,
+      "max_weight": 0.9967617988586426,
+      "total_weight": 5218.1455078125
+    },
+    {
+      "name": "cape_upper_panel.L",
+      "parent": "cape_upper",
+      "head": [
+        0.22,
+        1.045,
+        -0.255
+      ],
+      "tip": [
+        0.31,
+        0.7849999999999999,
+        -0.28
+      ],
+      "role": "actual left/right source cloak fold control",
+      "suggested_axis": "x",
+      "source_surface_head_distance": 0.031818824176892475,
+      "source_surface_tip_distance": 0.018090461409262088,
+      "weighted_vertices": 3694,
+      "strong_vertices": 988,
+      "max_weight": 0.5980798006057739,
+      "total_weight": 535.6260986328125
+    },
+    {
+      "name": "cape_upper_panel.R",
+      "parent": "cape_upper",
+      "head": [
+        -0.22,
+        1.045,
+        -0.255
+      ],
+      "tip": [
+        -0.31,
+        0.7849999999999999,
+        -0.28
+      ],
+      "role": "actual left/right source cloak fold control",
+      "suggested_axis": "x",
+      "source_surface_head_distance": 0.03124186564531645,
+      "source_surface_tip_distance": 0.04204651169835614,
+      "weighted_vertices": 8935,
+      "strong_vertices": 3168,
+      "max_weight": 0.6693477034568787,
+      "total_weight": 1565.632080078125
+    },
+    {
+      "name": "cape_middle_panel.L",
+      "parent": "cape_middle",
+      "head": [
+        0.31,
+        0.785,
+        -0.365
+      ],
+      "tip": [
+        0.4,
+        0.525,
+        -0.39
+      ],
+      "role": "actual left/right source cloak fold control",
+      "suggested_axis": "x",
+      "source_surface_head_distance": 0.0786424317337657,
+      "source_surface_tip_distance": 0.0772854802275305,
+      "weighted_vertices": 14726,
+      "strong_vertices": 6447,
+      "max_weight": 0.8016790747642517,
+      "total_weight": 2906.10498046875
+    },
+    {
+      "name": "cape_middle_panel.R",
+      "parent": "cape_middle",
+      "head": [
+        -0.31,
+        0.785,
+        -0.365
+      ],
+      "tip": [
+        -0.4,
+        0.525,
+        -0.39
+      ],
+      "role": "actual left/right source cloak fold control",
+      "suggested_axis": "x",
+      "source_surface_head_distance": 0.02179686897240057,
+      "source_surface_tip_distance": 0.03031385033280989,
+      "weighted_vertices": 20138,
+      "strong_vertices": 9899,
+      "max_weight": 0.764190137386322,
+      "total_weight": 4561.330078125
+    },
+    {
+      "name": "cape_hem_panel.L",
+      "parent": "cape_hem",
+      "head": [
+        0.36,
+        0.43,
+        -0.435
+      ],
+      "tip": [
+        0.45,
+        0.21,
+        -0.31
+      ],
+      "role": "actual left/right source cloak fold control",
+      "suggested_axis": "x",
+      "source_surface_head_distance": 0.05345721257229934,
+      "source_surface_tip_distance": 0.005673884119366533,
+      "weighted_vertices": 10520,
+      "strong_vertices": 4208,
+      "max_weight": 0.9987412095069885,
+      "total_weight": 2380.3525390625
+    },
+    {
+      "name": "cape_hem_panel.R",
+      "parent": "cape_hem",
+      "head": [
+        -0.36,
+        0.43,
+        -0.435
+      ],
+      "tip": [
+        -0.67,
+        0.21,
+        -0.31
+      ],
+      "role": "actual left/right source cloak fold control",
+      "suggested_axis": "x",
+      "source_surface_head_distance": 0.03642245140020096,
+      "source_surface_tip_distance": 0.08020818076106703,
+      "weighted_vertices": 13398,
+      "strong_vertices": 9320,
+      "max_weight": 1.0,
+      "total_weight": 5949.947265625
+    },
+    {
+      "name": "pauldron.L",
+      "parent": "chest",
+      "head": [
+        0.235,
+        1.065,
+        -0.02
+      ],
+      "tip": [
+        0.405,
+        0.96,
+        0.095
+      ],
+      "role": "actual shoulder armor plate tilt",
+      "suggested_axis": "x",
+      "source_surface_head_distance": 0.055890620832121735,
+      "source_surface_tip_distance": 0.00422752646354821,
+      "weighted_vertices": 19541,
+      "strong_vertices": 14319,
+      "max_weight": 0.9509711861610413,
+      "total_weight": 7325.81396484375
+    },
+    {
+      "name": "pauldron.R",
+      "parent": "chest",
+      "head": [
+        -0.235,
+        1.065,
+        -0.02
+      ],
+      "tip": [
+        -0.405,
+        0.96,
+        0.095
+      ],
+      "role": "actual shoulder armor plate tilt",
+      "suggested_axis": "x",
+      "source_surface_head_distance": 0.04875936349051331,
+      "source_surface_tip_distance": 0.028170541670333546,
+      "weighted_vertices": 12619,
+      "strong_vertices": 8696,
+      "max_weight": 0.9996557831764221,
+      "total_weight": 5098.158203125
+    },
+    {
+      "name": "fauld.L",
+      "parent": "hips",
+      "head": [
+        0.25,
+        0.61,
+        0.14
+      ],
+      "tip": [
+        0.35,
+        0.36,
+        0.18
+      ],
+      "role": "actual side skirt armor plate",
+      "suggested_axis": "x",
+      "source_surface_head_distance": 0.020649890120773024,
+      "source_surface_tip_distance": 0.005950751045036218,
+      "weighted_vertices": 11228,
+      "strong_vertices": 9508,
+      "max_weight": 0.9976718425750732,
+      "total_weight": 6097.708984375
+    },
+    {
+      "name": "fauld.R",
+      "parent": "hips",
+      "head": [
+        -0.25,
+        0.61,
+        0.14
+      ],
+      "tip": [
+        -0.35,
+        0.36,
+        0.18
+      ],
+      "role": "actual side skirt armor plate",
+      "suggested_axis": "x",
+      "source_surface_head_distance": 0.05215207716860371,
+      "source_surface_tip_distance": 0.005613368863703865,
+      "weighted_vertices": 14460,
+      "strong_vertices": 11912,
+      "max_weight": 1.0,
+      "total_weight": 7872.90380859375
+    },
+    {
+      "name": "apron_front",
+      "parent": "hips",
+      "head": [
+        0.0,
+        0.55,
+        0.22
+      ],
+      "tip": [
+        0.0,
+        0.29,
+        0.26
+      ],
+      "role": "actual central tattered apron panel",
+      "suggested_axis": "x",
+      "source_surface_head_distance": 0.0590962661680076,
+      "source_surface_tip_distance": 0.012335043858860011,
+      "weighted_vertices": 8500,
+      "strong_vertices": 6472,
+      "max_weight": 1.0,
+      "total_weight": 4386.39013671875
+    },
+    {
+      "name": "jaw_lower",
+      "parent": "head",
+      "head": [
+        0.0,
+        1.17,
+        0.245
+      ],
+      "tip": [
+        0.0,
+        1.105,
+        0.342
+      ],
+      "role": "actual lower muzzle/jaw flex",
+      "suggested_axis": "x",
+      "source_surface_head_distance": 0.02087214361295921,
+      "source_surface_tip_distance": 0.006074794235198437,
+      "weighted_vertices": 1226,
+      "strong_vertices": 718,
+      "max_weight": 0.4595198929309845,
+      "total_weight": 280.23345947265625
+    },
+    {
+      "name": "eye_gaze",
+      "parent": "head",
+      "head": [
+        0.0,
+        1.32,
+        0.205
+      ],
+      "tip": [
+        0.0,
+        1.32,
+        0.301
+      ],
+      "role": "actual giant eye surface gaze control; fused rim",
+      "suggested_axis": "x",
+      "source_surface_head_distance": 0.05936729060686531,
+      "source_surface_tip_distance": 0.023578021672735854,
+      "weighted_vertices": 743,
+      "strong_vertices": 543,
+      "max_weight": 1.0,
+      "total_weight": 325.0964660644531
+    },
+    {
+      "name": "brow.L",
+      "parent": "head",
+      "head": [
+        0.072,
+        1.405,
+        0.264
+      ],
+      "tip": [
+        0.13,
+        1.425,
+        0.27
+      ],
+      "role": "actual fur brow ridge flex",
+      "suggested_axis": "x",
+      "source_surface_head_distance": 0.01742845242699423,
+      "source_surface_tip_distance": 0.05457448672227713,
+      "weighted_vertices": 237,
+      "strong_vertices": 125,
+      "max_weight": 1.0,
+      "total_weight": 80.44454956054688
+    },
+    {
+      "name": "brow.R",
+      "parent": "head",
+      "head": [
+        -0.072,
+        1.405,
+        0.264
+      ],
+      "tip": [
+        -0.13,
+        1.425,
+        0.27
+      ],
+      "role": "actual fur brow ridge flex",
+      "suggested_axis": "x",
+      "source_surface_head_distance": 0.024358531092822436,
+      "source_surface_tip_distance": 0.005770877662886282,
+      "weighted_vertices": 668,
+      "strong_vertices": 476,
+      "max_weight": 1.0,
+      "total_weight": 328.75177001953125
+    }
+  ],
+  "changed_raw_for_child_weights": 135509
+}

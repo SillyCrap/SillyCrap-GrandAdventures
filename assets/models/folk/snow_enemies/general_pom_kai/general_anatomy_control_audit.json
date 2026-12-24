@@ -1,0 +1,1202 @@
+{
+  "finger_point.L": {
+    "all_axes": [
+      {
+        "axis": 0,
+        "degrees": 9.469687500000001,
+        "peak": 1.482328246813548,
+        "severe": 0,
+        "max_vertex_displacement": 0.02845968343414023
+      },
+      {
+        "axis": 1,
+        "degrees": 21.84,
+        "peak": 1.3748541864601753,
+        "severe": 0,
+        "max_vertex_displacement": 0.01823551034707061
+      },
+      {
+        "axis": 2,
+        "degrees": 14.4498046875,
+        "peak": 1.4783899273976304,
+        "severe": 0,
+        "max_vertex_displacement": 0.04414325300714306
+      }
+    ],
+    "bend_axis": 2,
+    "bend_degrees": 14.4498046875,
+    "max_surface_displacement": 0.04414325300714306,
+    "peak": 1.4783899273976304,
+    "weighted_raw": 730
+  },
+  "claw_point.L": {
+    "all_axes": [
+      {
+        "axis": 0,
+        "degrees": 24.57,
+        "peak": 1.4293065052029041,
+        "severe": 0,
+        "max_vertex_displacement": 0.03805408226628293
+      },
+      {
+        "axis": 1,
+        "degrees": 24.57,
+        "peak": 1.2245794211646437,
+        "severe": 0,
+        "max_vertex_displacement": 0.011659078319091272
+      },
+      {
+        "axis": 2,
+        "degrees": 24.57,
+        "peak": 1.3527791031873573,
+        "severe": 0,
+        "max_vertex_displacement": 0.03779093633229385
+      }
+    ],
+    "bend_axis": 0,
+    "bend_degrees": 24.57,
+    "max_surface_displacement": 0.03805408226628293,
+    "peak": 1.4293065052029041,
+    "weighted_raw": 286
+  },
+  "finger_middle.L": {
+    "all_axes": [
+      {
+        "axis": 0,
+        "degrees": 12.32765625,
+        "peak": 1.4799419373594227,
+        "severe": 0,
+        "max_vertex_displacement": 0.02374857273154896
+      },
+      {
+        "axis": 1,
+        "degrees": 21.84,
+        "peak": 1.4169103015242124,
+        "severe": 0,
+        "max_vertex_displacement": 0.031015037643936906
+      },
+      {
+        "axis": 2,
+        "degrees": 10.845351562500001,
+        "peak": 1.4790914743427213,
+        "severe": 0,
+        "max_vertex_displacement": 0.020365654599159202
+      }
+    ],
+    "bend_axis": 0,
+    "bend_degrees": 12.32765625,
+    "max_surface_displacement": 0.02374857273154896,
+    "peak": 1.4799419373594227,
+    "weighted_raw": 709
+  },
+  "claw_middle.L": {
+    "all_axes": [
+      {
+        "axis": 0,
+        "degrees": 20.2870458984375,
+        "peak": 1.4813055139607705,
+        "severe": 0,
+        "max_vertex_displacement": 0.029010748065085894
+      },
+      {
+        "axis": 1,
+        "degrees": 13.868613281250001,
+        "peak": 1.482920002431919,
+        "severe": 0,
+        "max_vertex_displacement": 0.0076477380175831566
+      },
+      {
+        "axis": 2,
+        "degrees": 24.57,
+        "peak": 1.45813743542779,
+        "severe": 0,
+        "max_vertex_displacement": 0.03505230099900509
+      }
+    ],
+    "bend_axis": 2,
+    "bend_degrees": 24.57,
+    "max_surface_displacement": 0.03505230099900509,
+    "peak": 1.45813743542779,
+    "weighted_raw": 342
+  },
+  "finger_outer.L": {
+    "all_axes": [
+      {
+        "axis": 0,
+        "degrees": 11.7837890625,
+        "peak": 1.48190991852072,
+        "severe": 0,
+        "max_vertex_displacement": 0.016840576203748986
+      },
+      {
+        "axis": 1,
+        "degrees": 14.1938671875,
+        "peak": 1.4723348415601818,
+        "severe": 0,
+        "max_vertex_displacement": 0.01870945851060109
+      },
+      {
+        "axis": 2,
+        "degrees": 14.801718750000001,
+        "peak": 1.4812109077206954,
+        "severe": 0,
+        "max_vertex_displacement": 0.01845206164865643
+      }
+    ],
+    "bend_axis": 2,
+    "bend_degrees": 14.801718750000001,
+    "max_surface_displacement": 0.01845206164865643,
+    "peak": 1.4812109077206954,
+    "weighted_raw": 703
+  },
+  "claw_outer.L": {
+    "all_axes": [
+      {
+        "axis": 0,
+        "degrees": 11.13328125,
+        "peak": 1.4808539190727268,
+        "severe": 0,
+        "max_vertex_displacement": 0.01544428349788578
+      },
+      {
+        "axis": 1,
+        "degrees": 23.27431640625,
+        "peak": 1.4844837817489804,
+        "severe": 0,
+        "max_vertex_displacement": 0.013408313753469523
+      },
+      {
+        "axis": 2,
+        "degrees": 11.781123046875,
+        "peak": 1.4729559861155732,
+        "severe": 0,
+        "max_vertex_displacement": 0.016348574493134024
+      }
+    ],
+    "bend_axis": 2,
+    "bend_degrees": 11.781123046875,
+    "max_surface_displacement": 0.016348574493134024,
+    "peak": 1.4729559861155732,
+    "weighted_raw": 460
+  },
+  "finger_thumb.L": {
+    "all_axes": [
+      {
+        "axis": 0,
+        "degrees": 14.737734375,
+        "peak": 1.4812663980457963,
+        "severe": 0,
+        "max_vertex_displacement": 0.03593993470676944
+      },
+      {
+        "axis": 1,
+        "degrees": 21.84,
+        "peak": 1.3615678076605222,
+        "severe": 0,
+        "max_vertex_displacement": 0.01868513748512415
+      },
+      {
+        "axis": 2,
+        "degrees": 15.5588671875,
+        "peak": 1.477038269825752,
+        "severe": 0,
+        "max_vertex_displacement": 0.03872051826525573
+      }
+    ],
+    "bend_axis": 2,
+    "bend_degrees": 15.5588671875,
+    "max_surface_displacement": 0.03872051826525573,
+    "peak": 1.477038269825752,
+    "weighted_raw": 347
+  },
+  "claw_thumb.L": {
+    "all_axes": [
+      {
+        "axis": 0,
+        "degrees": 24.57,
+        "peak": 1.3424528614338547,
+        "severe": 0,
+        "max_vertex_displacement": 0.028408780647296298
+      },
+      {
+        "axis": 1,
+        "degrees": 24.57,
+        "peak": 1.1910326466876195,
+        "severe": 0,
+        "max_vertex_displacement": 0.009793857338841947
+      },
+      {
+        "axis": 2,
+        "degrees": 24.57,
+        "peak": 1.3341791396138791,
+        "severe": 0,
+        "max_vertex_displacement": 0.028457089739298086
+      }
+    ],
+    "bend_axis": 2,
+    "bend_degrees": 24.57,
+    "max_surface_displacement": 0.028457089739298086,
+    "peak": 1.3341791396138791,
+    "weighted_raw": 112
+  },
+  "grip_index.R": {
+    "all_axes": [
+      {
+        "axis": 0,
+        "degrees": 7.359091796875,
+        "peak": 1.4613156659075355,
+        "severe": 0,
+        "max_vertex_displacement": 0.009121331036677456
+      },
+      {
+        "axis": 1,
+        "degrees": 6.8796533203125,
+        "peak": 1.4800155382605096,
+        "severe": 0,
+        "max_vertex_displacement": 0.0033139175079695787
+      },
+      {
+        "axis": 2,
+        "degrees": 4.0030224609375,
+        "peak": 1.4821373700780103,
+        "severe": 0,
+        "max_vertex_displacement": 0.0049398317815124064
+      }
+    ],
+    "bend_axis": 0,
+    "bend_degrees": 7.359091796875,
+    "max_surface_displacement": 0.009121331036677456,
+    "peak": 1.4613156659075355,
+    "weighted_raw": 342
+  },
+  "grip_middle.R": {
+    "all_axes": [
+      {
+        "axis": 0,
+        "degrees": 3.2174365234375,
+        "peak": 1.4778817962570465,
+        "severe": 0,
+        "max_vertex_displacement": 0.00354280081376408
+      },
+      {
+        "axis": 1,
+        "degrees": 11.83,
+        "peak": 1.462892998322453,
+        "severe": 0,
+        "max_vertex_displacement": 0.005277922795212513
+      },
+      {
+        "axis": 2,
+        "degrees": 3.246318359375,
+        "peak": 1.4775313102520011,
+        "severe": 0,
+        "max_vertex_displacement": 0.0038030744771558756
+      }
+    ],
+    "bend_axis": 2,
+    "bend_degrees": 3.246318359375,
+    "max_surface_displacement": 0.0038030744771558756,
+    "peak": 1.4775313102520011,
+    "weighted_raw": 368
+  },
+  "grip_ring.R": {
+    "all_axes": [
+      {
+        "axis": 0,
+        "degrees": 3.8586132812500002,
+        "peak": 1.473920992352577,
+        "severe": 0,
+        "max_vertex_displacement": 0.003998167558673724
+      },
+      {
+        "axis": 1,
+        "degrees": 9.6060986328125,
+        "peak": 1.4780957653639475,
+        "severe": 0,
+        "max_vertex_displacement": 0.004440819843731093
+      },
+      {
+        "axis": 2,
+        "degrees": 3.7719677734375003,
+        "peak": 1.4762677276595462,
+        "severe": 0,
+        "max_vertex_displacement": 0.004004340065826667
+      }
+    ],
+    "bend_axis": 2,
+    "bend_degrees": 3.7719677734375003,
+    "max_surface_displacement": 0.004004340065826667,
+    "peak": 1.4762677276595462,
+    "weighted_raw": 474
+  },
+  "grip_thumb.R": {
+    "all_axes": [
+      {
+        "axis": 0,
+        "degrees": 11.83,
+        "peak": 1.3555543109406092,
+        "severe": 0,
+        "max_vertex_displacement": 0.009835356056295744
+      },
+      {
+        "axis": 1,
+        "degrees": 11.83,
+        "peak": 1.2179712906648479,
+        "severe": 0,
+        "max_vertex_displacement": 0.00533156214101316
+      },
+      {
+        "axis": 2,
+        "degrees": 11.83,
+        "peak": 1.3516185015608493,
+        "severe": 0,
+        "max_vertex_displacement": 0.009265821366134807
+      }
+    ],
+    "bend_axis": 0,
+    "bend_degrees": 11.83,
+    "max_surface_displacement": 0.009835356056295744,
+    "peak": 1.3555543109406092,
+    "weighted_raw": 190
+  },
+  "toe_1.L": {
+    "all_axes": [
+      {
+        "axis": 0,
+        "degrees": 10.88623046875,
+        "peak": 1.4669305129294299,
+        "severe": 0,
+        "max_vertex_displacement": 0.018812025834365222
+      },
+      {
+        "axis": 1,
+        "degrees": 18.2,
+        "peak": 1.2592316221674364,
+        "severe": 0,
+        "max_vertex_displacement": 0.008088099809490506
+      },
+      {
+        "axis": 2,
+        "degrees": 10.424121093750001,
+        "peak": 1.4694424160184318,
+        "severe": 0,
+        "max_vertex_displacement": 0.017985180470945106
+      }
+    ],
+    "bend_axis": 0,
+    "bend_degrees": 10.88623046875,
+    "max_surface_displacement": 0.018812025834365222,
+    "peak": 1.4669305129294299,
+    "weighted_raw": 310
+  },
+  "toe_2.L": {
+    "all_axes": [
+      {
+        "axis": 0,
+        "degrees": 11.70380859375,
+        "peak": 1.482442607967617,
+        "severe": 0,
+        "max_vertex_displacement": 0.022241962032715265
+      },
+      {
+        "axis": 1,
+        "degrees": 18.2,
+        "peak": 1.3052918353046845,
+        "severe": 0,
+        "max_vertex_displacement": 0.008095557106440974
+      },
+      {
+        "axis": 2,
+        "degrees": 9.19775390625,
+        "peak": 1.4788054665587507,
+        "severe": 0,
+        "max_vertex_displacement": 0.017361366439105262
+      }
+    ],
+    "bend_axis": 0,
+    "bend_degrees": 11.70380859375,
+    "max_surface_displacement": 0.022241962032715265,
+    "peak": 1.482442607967617,
+    "weighted_raw": 349
+  },
+  "toe_3.L": {
+    "all_axes": [
+      {
+        "axis": 0,
+        "degrees": 8.913378906250001,
+        "peak": 1.482156114014312,
+        "severe": 0,
+        "max_vertex_displacement": 0.014443485499495515
+      },
+      {
+        "axis": 1,
+        "degrees": 18.2,
+        "peak": 1.2908031601918046,
+        "severe": 0,
+        "max_vertex_displacement": 0.008057976758697743
+      },
+      {
+        "axis": 2,
+        "degrees": 8.637890625,
+        "peak": 1.479749749660988,
+        "severe": 0,
+        "max_vertex_displacement": 0.014335988416094283
+      }
+    ],
+    "bend_axis": 0,
+    "bend_degrees": 8.913378906250001,
+    "max_surface_displacement": 0.014443485499495515,
+    "peak": 1.482156114014312,
+    "weighted_raw": 373
+  },
+  "toe_4.L": {
+    "all_axes": [
+      {
+        "axis": 0,
+        "degrees": 12.779101562500001,
+        "peak": 1.4814252044420269,
+        "severe": 0,
+        "max_vertex_displacement": 0.020528282135998006
+      },
+      {
+        "axis": 1,
+        "degrees": 18.2,
+        "peak": 1.2556108394529057,
+        "severe": 0,
+        "max_vertex_displacement": 0.007656337690657473
+      },
+      {
+        "axis": 2,
+        "degrees": 12.050390625,
+        "peak": 1.4803263239966338,
+        "severe": 0,
+        "max_vertex_displacement": 0.01923725368495274
+      }
+    ],
+    "bend_axis": 0,
+    "bend_degrees": 12.779101562500001,
+    "max_surface_displacement": 0.020528282135998006,
+    "peak": 1.4814252044420269,
+    "weighted_raw": 262
+  },
+  "toe_1.R": {
+    "all_axes": [
+      {
+        "axis": 0,
+        "degrees": 17.6134765625,
+        "peak": 1.4834987805138198,
+        "severe": 0,
+        "max_vertex_displacement": 0.026443321802461527
+      },
+      {
+        "axis": 1,
+        "degrees": 18.2,
+        "peak": 1.1781021712895527,
+        "severe": 0,
+        "max_vertex_displacement": 0.007217595607698149
+      },
+      {
+        "axis": 2,
+        "degrees": 18.2,
+        "peak": 1.3953648639270977,
+        "severe": 0,
+        "max_vertex_displacement": 0.027220966721991747
+      }
+    ],
+    "bend_axis": 2,
+    "bend_degrees": 18.2,
+    "max_surface_displacement": 0.027220966721991747,
+    "peak": 1.3953648639270977,
+    "weighted_raw": 338
+  },
+  "toe_2.R": {
+    "all_axes": [
+      {
+        "axis": 0,
+        "degrees": 18.2,
+        "peak": 1.3134186852541774,
+        "severe": 0,
+        "max_vertex_displacement": 0.025943153546646957
+      },
+      {
+        "axis": 1,
+        "degrees": 18.2,
+        "peak": 1.183346325811894,
+        "severe": 0,
+        "max_vertex_displacement": 0.006209405303098176
+      },
+      {
+        "axis": 2,
+        "degrees": 18.2,
+        "peak": 1.3802486004021257,
+        "severe": 0,
+        "max_vertex_displacement": 0.025843097219770423
+      }
+    ],
+    "bend_axis": 0,
+    "bend_degrees": 18.2,
+    "max_surface_displacement": 0.025943153546646957,
+    "peak": 1.3134186852541774,
+    "weighted_raw": 406
+  },
+  "toe_3.R": {
+    "all_axes": [
+      {
+        "axis": 0,
+        "degrees": 18.2,
+        "peak": 1.2429386928507993,
+        "severe": 0,
+        "max_vertex_displacement": 0.018970011010802087
+      },
+      {
+        "axis": 1,
+        "degrees": 18.2,
+        "peak": 1.167144116242139,
+        "severe": 0,
+        "max_vertex_displacement": 0.004701746963482035
+      },
+      {
+        "axis": 2,
+        "degrees": 18.2,
+        "peak": 1.333074813662275,
+        "severe": 0,
+        "max_vertex_displacement": 0.018901583290608995
+      }
+    ],
+    "bend_axis": 0,
+    "bend_degrees": 18.2,
+    "max_surface_displacement": 0.018970011010802087,
+    "peak": 1.2429386928507993,
+    "weighted_raw": 310
+  },
+  "toe_4.R": {
+    "all_axes": [
+      {
+        "axis": 0,
+        "degrees": 18.2,
+        "peak": 1.366195503722469,
+        "severe": 0,
+        "max_vertex_displacement": 0.016310539580296365
+      },
+      {
+        "axis": 1,
+        "degrees": 18.2,
+        "peak": 1.1899743218322685,
+        "severe": 0,
+        "max_vertex_displacement": 0.004716780179462918
+      },
+      {
+        "axis": 2,
+        "degrees": 18.2,
+        "peak": 1.4358638179672303,
+        "severe": 0,
+        "max_vertex_displacement": 0.01637038063037909
+      }
+    ],
+    "bend_axis": 2,
+    "bend_degrees": 18.2,
+    "max_surface_displacement": 0.01637038063037909,
+    "peak": 1.4358638179672303,
+    "weighted_raw": 390
+  },
+  "plume_mid": {
+    "all_axes": [
+      {
+        "axis": 0,
+        "degrees": 9.23330078125,
+        "peak": 1.4807543676124968,
+        "severe": 0,
+        "max_vertex_displacement": 0.027004543269827742
+      },
+      {
+        "axis": 1,
+        "degrees": 18.2,
+        "peak": 1.3701355633946743,
+        "severe": 0,
+        "max_vertex_displacement": 0.03010440527925302
+      },
+      {
+        "axis": 2,
+        "degrees": 13.86328125,
+        "peak": 1.4718345304461187,
+        "severe": 0,
+        "max_vertex_displacement": 0.04014933529646932
+      }
+    ],
+    "bend_axis": 2,
+    "bend_degrees": 13.86328125,
+    "max_surface_displacement": 0.04014933529646932,
+    "peak": 1.4718345304461187,
+    "weighted_raw": 4398
+  },
+  "plume_tip": {
+    "all_axes": [
+      {
+        "axis": 0,
+        "degrees": 18.2,
+        "peak": 1.3746010776241866,
+        "severe": 0,
+        "max_vertex_displacement": 0.02460012285875613
+      },
+      {
+        "axis": 1,
+        "degrees": 18.2,
+        "peak": 1.1606917297061354,
+        "severe": 0,
+        "max_vertex_displacement": 0.013462406671923756
+      },
+      {
+        "axis": 2,
+        "degrees": 18.2,
+        "peak": 1.2102878965061061,
+        "severe": 0,
+        "max_vertex_displacement": 0.02555529506608239
+      }
+    ],
+    "bend_axis": 2,
+    "bend_degrees": 18.2,
+    "max_surface_displacement": 0.02555529506608239,
+    "peak": 1.2102878965061061,
+    "weighted_raw": 2187
+  },
+  "ear_tip.L": {
+    "all_axes": [
+      {
+        "axis": 0,
+        "degrees": 18.2,
+        "peak": 1.1896035006706775,
+        "severe": 0,
+        "max_vertex_displacement": 0.03453930918072286
+      },
+      {
+        "axis": 1,
+        "degrees": 18.2,
+        "peak": 1.1515318031848858,
+        "severe": 0,
+        "max_vertex_displacement": 0.01620717040273826
+      },
+      {
+        "axis": 2,
+        "degrees": 18.2,
+        "peak": 1.333508395638271,
+        "severe": 0,
+        "max_vertex_displacement": 0.03768856715702169
+      }
+    ],
+    "bend_axis": 2,
+    "bend_degrees": 18.2,
+    "max_surface_displacement": 0.03768856715702169,
+    "peak": 1.333508395638271,
+    "weighted_raw": 1217
+  },
+  "ear_tip.R": {
+    "all_axes": [
+      {
+        "axis": 0,
+        "degrees": 18.2,
+        "peak": 1.1819456556570536,
+        "severe": 0,
+        "max_vertex_displacement": 0.05047182948666023
+      },
+      {
+        "axis": 1,
+        "degrees": 18.2,
+        "peak": 1.2051388487026042,
+        "severe": 0,
+        "max_vertex_displacement": 0.024265256085031862
+      },
+      {
+        "axis": 2,
+        "degrees": 18.2,
+        "peak": 1.4015118359137675,
+        "severe": 0,
+        "max_vertex_displacement": 0.05197567635784015
+      }
+    ],
+    "bend_axis": 2,
+    "bend_degrees": 18.2,
+    "max_surface_displacement": 0.05197567635784015,
+    "peak": 1.4015118359137675,
+    "weighted_raw": 1292
+  },
+  "tail_tip_flex": {
+    "all_axes": [
+      {
+        "axis": 0,
+        "degrees": 18.2,
+        "peak": 1.4578269226496754,
+        "severe": 0,
+        "max_vertex_displacement": 0.047878559518299724
+      },
+      {
+        "axis": 1,
+        "degrees": 14.22763671875,
+        "peak": 1.4771251947201787,
+        "severe": 0,
+        "max_vertex_displacement": 0.03524463740718805
+      },
+      {
+        "axis": 2,
+        "degrees": 14.965234375,
+        "peak": 1.4828958875118035,
+        "severe": 0,
+        "max_vertex_displacement": 0.033300715462143284
+      }
+    ],
+    "bend_axis": 0,
+    "bend_degrees": 18.2,
+    "max_surface_displacement": 0.047878559518299724,
+    "peak": 1.4578269226496754,
+    "weighted_raw": 12455
+  },
+  "cape_upper_panel.L": {
+    "all_axes": [
+      {
+        "axis": 0,
+        "degrees": 14.56,
+        "peak": 1.3684119886840689,
+        "severe": 0,
+        "max_vertex_displacement": 0.02323712446828935
+      },
+      {
+        "axis": 1,
+        "degrees": 14.56,
+        "peak": 1.174028622228082,
+        "severe": 0,
+        "max_vertex_displacement": 0.014096602868855088
+      },
+      {
+        "axis": 2,
+        "degrees": 14.56,
+        "peak": 1.4259590927603873,
+        "severe": 0,
+        "max_vertex_displacement": 0.025758024132986758
+      }
+    ],
+    "bend_axis": 2,
+    "bend_degrees": 14.56,
+    "max_surface_displacement": 0.025758024132986758,
+    "peak": 1.4259590927603873,
+    "weighted_raw": 4413
+  },
+  "cape_upper_panel.R": {
+    "all_axes": [
+      {
+        "axis": 0,
+        "degrees": 14.56,
+        "peak": 1.3682146075680994,
+        "severe": 0,
+        "max_vertex_displacement": 0.033832938825632236
+      },
+      {
+        "axis": 1,
+        "degrees": 14.56,
+        "peak": 1.1675135050878183,
+        "severe": 0,
+        "max_vertex_displacement": 0.018622735443881242
+      },
+      {
+        "axis": 2,
+        "degrees": 14.56,
+        "peak": 1.3785119946787636,
+        "severe": 0,
+        "max_vertex_displacement": 0.03625287621160793
+      }
+    ],
+    "bend_axis": 2,
+    "bend_degrees": 14.56,
+    "max_surface_displacement": 0.03625287621160793,
+    "peak": 1.3785119946787636,
+    "weighted_raw": 9616
+  },
+  "cape_middle_panel.L": {
+    "all_axes": [
+      {
+        "axis": 0,
+        "degrees": 13.60734375,
+        "peak": 1.48304124861176,
+        "severe": 0,
+        "max_vertex_displacement": 0.04903976970351059
+      },
+      {
+        "axis": 1,
+        "degrees": 14.56,
+        "peak": 1.3656630349641765,
+        "severe": 0,
+        "max_vertex_displacement": 0.03403037375349209
+      },
+      {
+        "axis": 2,
+        "degrees": 14.012578125000001,
+        "peak": 1.4810209090752364,
+        "severe": 0,
+        "max_vertex_displacement": 0.04909018688623257
+      }
+    ],
+    "bend_axis": 2,
+    "bend_degrees": 14.012578125000001,
+    "max_surface_displacement": 0.04909018688623257,
+    "peak": 1.4810209090752364,
+    "weighted_raw": 17068
+  },
+  "cape_middle_panel.R": {
+    "all_axes": [
+      {
+        "axis": 0,
+        "degrees": 14.56,
+        "peak": 1.375274836778264,
+        "severe": 0,
+        "max_vertex_displacement": 0.0552942136868111
+      },
+      {
+        "axis": 1,
+        "degrees": 14.56,
+        "peak": 1.3189135913175616,
+        "severe": 0,
+        "max_vertex_displacement": 0.04317046114823391
+      },
+      {
+        "axis": 2,
+        "degrees": 14.56,
+        "peak": 1.4083008219790885,
+        "severe": 0,
+        "max_vertex_displacement": 0.05971131669837918
+      }
+    ],
+    "bend_axis": 2,
+    "bend_degrees": 14.56,
+    "max_surface_displacement": 0.05971131669837918,
+    "peak": 1.4083008219790885,
+    "weighted_raw": 21817
+  },
+  "cape_hem_panel.L": {
+    "all_axes": [
+      {
+        "axis": 0,
+        "degrees": 14.56,
+        "peak": 1.2891002312641129,
+        "severe": 0,
+        "max_vertex_displacement": 0.051181753858430726
+      },
+      {
+        "axis": 1,
+        "degrees": 14.56,
+        "peak": 1.425488524685083,
+        "severe": 0,
+        "max_vertex_displacement": 0.08010612258392313
+      },
+      {
+        "axis": 2,
+        "degrees": 14.56,
+        "peak": 1.378148314387034,
+        "severe": 0,
+        "max_vertex_displacement": 0.08248106913817428
+      }
+    ],
+    "bend_axis": 2,
+    "bend_degrees": 14.56,
+    "max_surface_displacement": 0.08248106913817428,
+    "peak": 1.378148314387034,
+    "weighted_raw": 12728
+  },
+  "cape_hem_panel.R": {
+    "all_axes": [
+      {
+        "axis": 0,
+        "degrees": 14.56,
+        "peak": 1.3941216700557002,
+        "severe": 0,
+        "max_vertex_displacement": 0.1501771069151311
+      },
+      {
+        "axis": 1,
+        "degrees": 14.56,
+        "peak": 1.3112922334537664,
+        "severe": 0,
+        "max_vertex_displacement": 0.08989022183581925
+      },
+      {
+        "axis": 2,
+        "degrees": 14.56,
+        "peak": 1.3529213743679336,
+        "severe": 0,
+        "max_vertex_displacement": 0.14997657654525848
+      }
+    ],
+    "bend_axis": 0,
+    "bend_degrees": 14.56,
+    "max_surface_displacement": 0.1501771069151311,
+    "peak": 1.3941216700557002,
+    "weighted_raw": 14005
+  },
+  "pauldron.L": {
+    "all_axes": [
+      {
+        "axis": 0,
+        "degrees": 13.65,
+        "peak": 1.3872792242267689,
+        "severe": 0,
+        "max_vertex_displacement": 0.060386339882350995
+      },
+      {
+        "axis": 1,
+        "degrees": 13.65,
+        "peak": 1.2733375747906566,
+        "severe": 0,
+        "max_vertex_displacement": 0.05805115108621755
+      },
+      {
+        "axis": 2,
+        "degrees": 13.65,
+        "peak": 1.3756361140972253,
+        "severe": 0,
+        "max_vertex_displacement": 0.06429332020500644
+      }
+    ],
+    "bend_axis": 2,
+    "bend_degrees": 13.65,
+    "max_surface_displacement": 0.06429332020500644,
+    "peak": 1.3756361140972253,
+    "weighted_raw": 20427
+  },
+  "pauldron.R": {
+    "all_axes": [
+      {
+        "axis": 0,
+        "degrees": 13.65,
+        "peak": 1.4678743404646586,
+        "severe": 0,
+        "max_vertex_displacement": 0.03999245820756593
+      },
+      {
+        "axis": 1,
+        "degrees": 11.790454101562501,
+        "peak": 1.4819976330571336,
+        "severe": 0,
+        "max_vertex_displacement": 0.03454521938264566
+      },
+      {
+        "axis": 2,
+        "degrees": 10.53076171875,
+        "peak": 1.4808500668145423,
+        "severe": 0,
+        "max_vertex_displacement": 0.04012562640322398
+      }
+    ],
+    "bend_axis": 2,
+    "bend_degrees": 10.53076171875,
+    "max_surface_displacement": 0.04012562640322398,
+    "peak": 1.4808500668145423,
+    "weighted_raw": 13396
+  },
+  "fauld.L": {
+    "all_axes": [
+      {
+        "axis": 0,
+        "degrees": 12.8501953125,
+        "peak": 1.482609346244484,
+        "severe": 0,
+        "max_vertex_displacement": 0.0488535112284932
+      },
+      {
+        "axis": 1,
+        "degrees": 13.65,
+        "peak": 1.396253004748507,
+        "severe": 0,
+        "max_vertex_displacement": 0.04200248720707487
+      },
+      {
+        "axis": 2,
+        "degrees": 12.0837158203125,
+        "peak": 1.479448280086385,
+        "severe": 0,
+        "max_vertex_displacement": 0.04197958930874519
+      }
+    ],
+    "bend_axis": 0,
+    "bend_degrees": 12.8501953125,
+    "max_surface_displacement": 0.0488535112284932,
+    "peak": 1.482609346244484,
+    "weighted_raw": 11567
+  },
+  "fauld.R": {
+    "all_axes": [
+      {
+        "axis": 0,
+        "degrees": 12.87685546875,
+        "peak": 1.4814226040362484,
+        "severe": 0,
+        "max_vertex_displacement": 0.0453722386805232
+      },
+      {
+        "axis": 1,
+        "degrees": 13.65,
+        "peak": 1.4215668718278436,
+        "severe": 0,
+        "max_vertex_displacement": 0.03821532590743735
+      },
+      {
+        "axis": 2,
+        "degrees": 12.143701171875,
+        "peak": 1.4822083245993605,
+        "severe": 0,
+        "max_vertex_displacement": 0.046281783680422454
+      }
+    ],
+    "bend_axis": 2,
+    "bend_degrees": 12.143701171875,
+    "max_surface_displacement": 0.046281783680422454,
+    "peak": 1.4822083245993605,
+    "weighted_raw": 14908
+  },
+  "apron_front": {
+    "all_axes": [
+      {
+        "axis": 0,
+        "degrees": 12.170361328125,
+        "peak": 1.4822320275728749,
+        "severe": 0,
+        "max_vertex_displacement": 0.06985450328644176
+      },
+      {
+        "axis": 1,
+        "degrees": 13.65,
+        "peak": 1.274069398705858,
+        "severe": 0,
+        "max_vertex_displacement": 0.02614385149415819
+      },
+      {
+        "axis": 2,
+        "degrees": 10.8973388671875,
+        "peak": 1.482701709873549,
+        "severe": 0,
+        "max_vertex_displacement": 0.06265696005425626
+      }
+    ],
+    "bend_axis": 0,
+    "bend_degrees": 12.170361328125,
+    "max_surface_displacement": 0.06985450328644176,
+    "peak": 1.4822320275728749,
+    "weighted_raw": 9049
+  },
+  "jaw_lower": {
+    "all_axes": [
+      {
+        "axis": 0,
+        "degrees": 10.92,
+        "peak": 1.3001206818069015,
+        "severe": 0,
+        "max_vertex_displacement": 0.010144652288489646
+      },
+      {
+        "axis": 1,
+        "degrees": 10.92,
+        "peak": 1.1501546165077545,
+        "severe": 0,
+        "max_vertex_displacement": 0.006033574892742787
+      },
+      {
+        "axis": 2,
+        "degrees": 10.92,
+        "peak": 1.2614236687124423,
+        "severe": 0,
+        "max_vertex_displacement": 0.010696717930094529
+      }
+    ],
+    "bend_axis": 2,
+    "bend_degrees": 10.92,
+    "max_surface_displacement": 0.010696717930094529,
+    "peak": 1.2614236687124423,
+    "weighted_raw": 1355
+  },
+  "eye_gaze": {
+    "all_axes": [
+      {
+        "axis": 0,
+        "degrees": 5.46,
+        "peak": 1.3925644601778442,
+        "severe": 0,
+        "max_vertex_displacement": 0.009966592001337907
+      },
+      {
+        "axis": 1,
+        "degrees": 5.46,
+        "peak": 1.2227656430880278,
+        "severe": 0,
+        "max_vertex_displacement": 0.00820150203593659
+      },
+      {
+        "axis": 2,
+        "degrees": 5.46,
+        "peak": 1.2955582441122149,
+        "severe": 0,
+        "max_vertex_displacement": 0.011347017776356922
+      }
+    ],
+    "bend_axis": 2,
+    "bend_degrees": 5.46,
+    "max_surface_displacement": 0.011347017776356922,
+    "peak": 1.2955582441122149,
+    "weighted_raw": 756
+  },
+  "brow.L": {
+    "all_axes": [
+      {
+        "axis": 0,
+        "degrees": 10.92,
+        "peak": 1.2994039034726854,
+        "severe": 0,
+        "max_vertex_displacement": 0.008153821722705509
+      },
+      {
+        "axis": 1,
+        "degrees": 10.92,
+        "peak": 1.203605344997012,
+        "severe": 0,
+        "max_vertex_displacement": 0.009408740737463409
+      },
+      {
+        "axis": 2,
+        "degrees": 10.92,
+        "peak": 1.1651572282984723,
+        "severe": 0,
+        "max_vertex_displacement": 0.006748027311224879
+      }
+    ],
+    "bend_axis": 0,
+    "bend_degrees": 10.92,
+    "max_surface_displacement": 0.008153821722705509,
+    "peak": 1.2994039034726854,
+    "weighted_raw": 268
+  },
+  "brow.R": {
+    "all_axes": [
+      {
+        "axis": 0,
+        "degrees": 2.282109375,
+        "peak": 1.4778513339179526,
+        "severe": 0,
+        "max_vertex_displacement": 0.0027610317235991
+      },
+      {
+        "axis": 1,
+        "degrees": 2.9752734375000003,
+        "peak": 1.4630889306728818,
+        "severe": 0,
+        "max_vertex_displacement": 0.003330326413789593
+      },
+      {
+        "axis": 2,
+        "degrees": 4.23896484375,
+        "peak": 1.4766565022616391,
+        "severe": 0,
+        "max_vertex_displacement": 0.00531804101205283
+      }
+    ],
+    "bend_axis": 2,
+    "bend_degrees": 4.23896484375,
+    "max_surface_displacement": 0.00531804101205283,
+    "peak": 1.4766565022616391,
+    "weighted_raw": 720
+  }
+}
