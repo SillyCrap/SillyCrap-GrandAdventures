@@ -1,0 +1,218 @@
+[
+  {
+    "f": 0,
+    "role": "idle",
+    "old_pen": 0,
+    "new_pen": 0,
+    "new_crossings": 0,
+    "new_worse": 0,
+    "max_new_delta": 0.0
+  },
+  {
+    "f": 3,
+    "role": "idle",
+    "old_pen": 0,
+    "new_pen": 0,
+    "new_crossings": 0,
+    "new_worse": 0,
+    "max_new_delta": 0.0
+  },
+  {
+    "f": 6,
+    "role": "idle",
+    "old_pen": 0,
+    "new_pen": 0,
+    "new_crossings": 0,
+    "new_worse": 0,
+    "max_new_delta": 0.0
+  },
+  {
+    "f": 9,
+    "role": "idle",
+    "old_pen": 0,
+    "new_pen": 0,
+    "new_crossings": 0,
+    "new_worse": 0,
+    "max_new_delta": 0.0
+  },
+  {
+    "f": 12,
+    "role": "idle",
+    "old_pen": 0,
+    "new_pen": 0,
+    "new_crossings": 0,
+    "new_worse": 0,
+    "max_new_delta": 0.0
+  },
+  {
+    "f": 15,
+    "role": "idle",
+    "old_pen": 0,
+    "new_pen": 0,
+    "new_crossings": 0,
+    "new_worse": 0,
+    "max_new_delta": 0.0
+  },
+  {
+    "f": 18,
+    "role": "walk",
+    "old_pen": 0,
+    "new_pen": 0,
+    "new_crossings": 0,
+    "new_worse": 0,
+    "max_new_delta": 0.0
+  },
+  {
+    "f": 21,
+    "role": "walk",
+    "old_pen": 0,
+    "new_pen": 0,
+    "new_crossings": 0,
+    "new_worse": 0,
+    "max_new_delta": 0.0
+  },
+  {
+    "f": 24,
+    "role": "walk",
+    "old_pen": 0,
+    "new_pen": 0,
+    "new_crossings": 0,
+    "new_worse": 0,
+    "max_new_delta": 0.0
+  },
+  {
+    "f": 27,
+    "role": "walk",
+    "old_pen": 0,
+    "new_pen": 0,
+    "new_crossings": 0,
+    "new_worse": 0,
+    "max_new_delta": 0.0
+  },
+  {
+    "f": 30,
+    "role": "walk",
+    "old_pen": 0,
+    "new_pen": 0,
+    "new_crossings": 0,
+    "new_worse": 0,
+    "max_new_delta": 0.0
+  },
+  {
+    "f": 33,
+    "role": "walk",
+    "old_pen": 0,
+    "new_pen": 0,
+    "new_crossings": 0,
+    "new_worse": 0,
+    "max_new_delta": 0.0
+  },
+  {
+    "f": 36,
+    "role": "run",
+    "old_pen": 0,
+    "new_pen": 0,
+    "new_crossings": 0,
+    "new_worse": 0,
+    "max_new_delta": 0.0
+  },
+  {
+    "f": 39,
+    "role": "run",
+    "old_pen": 0,
+    "new_pen": 0,
+    "new_crossings": 0,
+    "new_worse": 0,
+    "max_new_delta": 0.0
+  },
+  {
+    "f": 42,
+    "role": "run",
+    "old_pen": 0,
+    "new_pen": 0,
+    "new_crossings": 0,
+    "new_worse": 0,
+    "max_new_delta": 0.0
+  },
+  {
+    "f": 45,
+    "role": "run",
+    "old_pen": 0,
+    "new_pen": 0,
+    "new_crossings": 0,
+    "new_worse": 0,
+    "max_new_delta": 0.0
+  },
+  {
+    "f": 48,
+    "role": "run",
+    "old_pen": 0,
+    "new_pen": 0,
+    "new_crossings": 0,
+    "new_worse": 0,
+    "max_new_delta": 0.0
+  },
+  {
+    "f": 51,
+    "role": "run",
+    "old_pen": 0,
+    "new_pen": 0,
+    "new_crossings": 0,
+    "new_worse": 0,
+    "max_new_delta": 0.0
+  },
+  {
+    "f": 54,
+    "role": "hit",
+    "old_pen": 0,
+    "new_pen": 0,
+    "new_crossings": 0,
+    "new_worse": 0,
+    "max_new_delta": 0.0
+  },
+  {
+    "f": 57,
+    "role": "hit",
+    "old_pen": 0,
+    "new_pen": 0,
+    "new_crossings": 0,
+    "new_worse": 0,
+    "max_new_delta": 0.0
+  },
+  {
+    "f": 60,
+    "role": "hit",
+    "old_pen": 0,
+    "new_pen": 0,
+    "new_crossings": 0,
+    "new_worse": 0,
+    "max_new_delta": 0.0
+  },
+  {
+    "f": 63,
+    "role": "hit",
+    "old_pen": 0,
+    "new_pen": 0,
+    "new_crossings": 0,
+    "new_worse": 0,
+    "max_new_delta": 0.0
+  },
+  {
+    "f": 66,
+    "role": "hit",
+    "old_pen": 0,
+    "new_pen": 0,
+    "new_crossings": 0,
+    "new_worse": 0,
+    "max_new_delta": 0.0
+  },
+  {
+    "f": 69,
+    "role": "hit",
+    "old_pen": 0,
+    "new_pen": 0,
+    "new_crossings": 0,
+    "new_worse": 0,
+    "max_new_delta": 0.0
+  }
+]
