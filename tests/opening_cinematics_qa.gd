@@ -234,12 +234,27 @@ func _run() -> void:
 	_check(p2.vp.get_camera_3d() == p2.cam.cam and not p2.pet.frozen and not p2.cam.menu_input_blocked, "P2 untouched")
 	_check(p1.view.get_node_or_null("OpeningSeat1Subtitles") != null and p2.view.get_node_or_null("OpeningSeat1Subtitles") == null, "seat-local subtitle")
 	var start: Vector3 = director.camera.global_position
-	director.shot_time = 1.6
+	director.shot_time = 0.95
 	await _ticks(2)
 	_check(start.distance_to(director.camera.global_position) > 0.02, "slow live camera movement within shot")
+	# Actual dynamic second-seat source silhouette: the body is not a solid
+	# camera obstacle in this fixture. Move it beside the lens and require
+	# a real reframe rather than hiding or displacing the external player.
+	var eye_before: Vector3 = director.camera.global_position
+	var old_p2: Vector3 = p2.pet.position
+	var p2_center: Vector3 = director._actor_box(p2.pet).get_center()
+	p2.pet.position += eye_before-p2_center
+	await _ticks(4)
+	_check(director.camera.global_position.distance_to(eye_before)>0.3 and not director._actor_box(p2.pet).grow(0.18).has_point(director.camera.global_position), "actual moving actor silhouette near lens triggers safe reframe")
+	_check(p2.pet.visible and not p2.pet.frozen, "dynamic camera does not hide or freeze independent player")
+	p2.pet.position = old_p2
+	await _ticks(2)
 	director.shot_time = 3.0
 	await _ticks(2)
-	_check(director.shot == 1 and (actor.speech_count == 1 or is_instance_valid(director.queen_expression)), "distinct presenter shot and face cue")
+	_check(director.shot == 1 and director.caption.text.contains("Narrator"),"father aside is subtitle-only before Queen conversation")
+	director.shot_time = 3.0
+	await _ticks(2)
+	_check(director.shot == 2 and (actor.speech_count == 1 or is_instance_valid(director.queen_expression)), "distinct presenter shot and face cue")
 	_check(director.caption.text.contains("Queen Bee"), "speaker and draft text visible")
 	if is_instance_valid(director.queen_expression):
 		var sk: Skeleton3D = director.presenter_head
@@ -254,13 +269,13 @@ func _run() -> void:
 		_check(false, "authentic Queen acting rig available")
 	director.shot_time = 4.0
 	await _ticks(2)
-	_check(director.shot == 2, "reaction cut occurs")
+	_check(director.shot == 3, "reaction cut occurs")
 	await _ticks(10)
 	_check(p1.pet.anim.current_animation == "yawn", "native Stiffles yawn reaction plays")
 	_check(director.hero_head_index >= 0 and director.presenter_head_index >= 0,"actual model head anchors resolved")
 	director.shot_time = 3.0
 	await _ticks(2)
-	_check(director.shot == 3 and d.lines == 1, "daughter mouthpiece called exactly once")
+	_check(director.shot == 4 and d.lines == 1, "daughter mouthpiece called exactly once")
 	main.menu = true
 	await _ticks(3)
 	_check(game.opening_chapter.aborts == 1 and game.opening_chapter.complete == 0, "local pause cancels without progression")
@@ -288,6 +303,13 @@ func _run() -> void:
 	other.queue_free()
 	director.cooldown = 0
 	await _ticks(4)
+	# Another system explicitly restores the original gameplay camera.
+	# This is ownership transfer too, not permission to seize it back.
+	p1.cam.cam.make_current()
+	await _ticks(3)
+	_check(game.opening_chapter.aborts == 4 and p1.vp.get_camera_3d() == p1.cam.cam,"explicit original camera reactivation cancels instead of seizing it back")
+	director.cooldown = 0
+	await _ticks(4)
 	director._end(true)
 	await _ticks(3)
 	_check(game.opening_chapter.complete == 1 and game.opening_chapter.held == 0, "explicit completion advances exactly once")
@@ -306,7 +328,7 @@ func _run() -> void:
 	wall.add_child(wall_shape)
 	main.add_child(wall)
 	await _ticks(28)
-	_check(game.opening_chapter.aborts == 4 and not p1.pet.frozen and p1.vp.get_camera_3d() == p1.cam.cam,"fully blocked camera fails closed and restores")
+	_check(game.opening_chapter.aborts == 5 and not p1.pet.frozen and p1.vp.get_camera_3d() == p1.cam.cam,"fully blocked camera fails closed and restores")
 	wall.queue_free()
 	await _ticks(3)
 	# A true action press after the release latch may skip; a held entry may not.

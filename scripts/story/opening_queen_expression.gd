@@ -5,9 +5,11 @@ extends SkeletonModifier3D
 var elapsed := 0.0
 var length := 0.0
 var text_line := ""
+var reaction := false
 
 func cue(line: String, seconds: float) -> void:
 	text_line = line
+	reaction = line.begins_with("Right.")
 	elapsed = 0.0
 	length = maxf(0.3, seconds - 0.25)
 
@@ -27,6 +29,11 @@ func _process_modification_with_delta(dt: float) -> void:
 	# stress or double-drive of loaded spoon/cape props.
 	_add(sk, "QueenJaw", Vector3.RIGHT, env * open * (0.45+0.55*syllable))
 	_add(sk, "QueenHead", Vector3.RIGHT, env * (0.021*sin(elapsed*4.1)-0.017))
+	if reaction:
+		# The bemused reply has a distinct short tilt, before returning to her idle.
+		var glance := env * sin(PI*clampf(elapsed/0.95,0.0,1.0))
+		_add(sk, "QueenHead", Vector3.BACK, 0.043*glance)
+		_add(sk, "QueenAntenna.R", Vector3.RIGHT, -0.028*glance)
 	_add(sk, "QueenNeck", Vector3.UP, env * 0.013*sin(elapsed*1.7))
 	_add(sk, "QueenAntenna.L", Vector3.BACK, env*0.020*sin(elapsed*3.2))
 	_add(sk, "QueenAntenna.R", Vector3.BACK, env*0.017*sin(elapsed*3.2+0.6))

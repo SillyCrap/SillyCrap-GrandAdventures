@@ -6,6 +6,8 @@ const DIRECTOR := preload("res://scripts/story/opening_cinematics.gd")
 const DAUGHTER := preload("res://scripts/narrator_daughter.gd")
 const SCOPE := preload("res://tests/opening_cinematics_qa.gd")
 const QBODY := preload("res://scripts/queen_body_motion.gd")
+const SOURCE_JADE := preload("res://tests/opening_cinematics_source_jade.gd")
+const SOURCE_CAVE := preload("res://tests/opening_cinematics_source_cave.gd")
 const QWING := preload("res://scripts/queen_wing_cadence.gd")
 class StagePet extends SCOPE.FakePet:
 	func _physics_process(dt: float) -> void:
@@ -42,6 +44,8 @@ var game
 var captured := 0
 var recording := false
 var preview_dir := ""
+var actual_cave := false
+var actual_jade := false
 var checks := 0
 var errors := 0
 func _initialize() -> void:
@@ -136,9 +140,9 @@ func floor_patch(center: Vector3, size: Vector2, stone: bool) -> void:
 		mesh.mesh = flat
 		mesh.position.y = 0.18
 		var mat := StandardMaterial3D.new()
-		mat.albedo_texture = load("res://assets/textures/painted/cobbles.png")
+		mat.albedo_texture = load("res://assets/shared/world_detail/stony_dirt_path_color.webp" if actual_jade else "res://assets/textures/painted/cobbles.png")
 		mat.normal_enabled = true
-		mat.normal_texture = load("res://assets/textures/painted/cobbles_n.png")
+		mat.normal_texture = load("res://assets/shared/world_detail/stony_dirt_path_normal.webp" if actual_jade else "res://assets/textures/painted/cobbles_n.png")
 		mat.uv1_scale = Vector3(size.x/2.2,size.y/2.2,1.0)
 		mat.albedo_color = Color(0.92,0.91,0.86) if stone else Color(0.53,0.50,0.42)
 		mat.roughness = 0.88
@@ -178,7 +182,10 @@ func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	recording = "--render" in args
 	var cave := "--cave" in args
-	preview_dir = "res://preview_cave_final" if cave else "res://preview_queen_final"
+	actual_cave = "--source-cave" in args
+	actual_jade = "--source-jade" in args
+	cave = cave or actual_cave
+	preview_dir = "res://preview_source_cave" if actual_cave else "res://preview_source_jade" if actual_jade else "res://preview_cave_final" if cave else "res://preview_queen_final"
 	if recording:
 		DirAccess.make_dir_recursive_absolute(preview_dir)
 		var ignore := FileAccess.open(preview_dir+"/.gdignore",FileAccess.WRITE)
@@ -188,14 +195,35 @@ func _run() -> void:
 	stage = StageMain.new()
 	root.add_child(stage)
 	var anchor := Vector3(-181,-49.45,-182) if cave else Vector3(-119.4,-31.55,-90.0)
-	if cave:
+	if actual_cave:
+		if not SOURCE_CAVE.available():
+			push_error("Exact source cave resources missing")
+			quit(3)
+			return
+		SOURCE_CAVE.install(stage,recording)
+		await physics_frame
+	elif cave:
 		floor_patch(anchor+Vector3(0,0,2.0),Vector2(17,13),false)
 		floor_patch(Vector3(-181,-58.5,-204),Vector2(34,36),false)
 	else:
-		floor_patch(anchor,Vector2(32,31),true)
+		floor_patch(anchor,Vector2(53,56) if actual_jade else Vector2(32,31),not actual_jade)
+		if actual_jade:
+			SOURCE_JADE.install(stage)
+			await process_frame
+			var stir := root.get_node_or_null("Stir")
+			if stir:
+				stir.set_process(false) # no ambient chime/audio generation in preview
+			await physics_frame
 	lights(cave)
+	if actual_cave:
+		var world_env := stage.find_child("WorldEnvironment",true,false) as WorldEnvironment
+		if world_env:
+			world_env.environment.ambient_light_energy = 0.29
+		for light in stage.get_children():
+			if light is DirectionalLight3D:
+				light.light_energy *= 0.34
 	p1 = seat("stiffles",anchor+Vector3(0,0.04,1.4),true)
-	p2 = seat("larry",anchor+Vector3(12,0.04,11),false)
+	p2 = seat("larry",Vector3(-181.6,-49.39,-176.5) if actual_cave else Vector3(-119.6,-31.5,-80) if actual_jade else anchor+Vector3(12,0.04,11),false)
 	stage.players = [p1,p2]
 	queen = StageQueen.new()
 	stage.add_child(queen)
@@ -240,9 +268,12 @@ func _run() -> void:
 	var saw_camera := false
 	var saw_fade := false
 	var saw_departed := false
+	var real_expression_peak := 0.0
+	var gaze_peak := 0.0
+	var source_face_available := false
 	if recording:
 		var overlay_label := Label.new()
-		overlay_label.text = "NATIVE ACTING / CAMERA TEST • source actors, scoped floor (not assembled terrain)"
+		overlay_label.text = "NATIVE ACTING / CAMERA TEST • actual baked cave; scoped source stage, no live Mayor" if actual_cave else ("NATIVE ACTING / CAMERA TEST • actual Jade court buildings, paving + props; scoped town" if actual_jade else "NATIVE ACTING / CAMERA TEST • source actors, scoped floor (not assembled terrain)")
 		overlay_label.add_theme_font_size_override("font_size",13)
 		overlay_label.add_theme_color_override("font_color",Color(0.87,0.91,0.98))
 		overlay_label.position = Vector2(12,8)
@@ -251,10 +282,20 @@ func _run() -> void:
 		_capture()
 	for i in 2040:
 		await physics_frame
+		if actual_cave and recording:
+			RenderingServer.global_shader_parameter_set(&"liquid_now", float(i)/60.0)
 		if director.camera != null and p1.vp.get_camera_3d() == director.camera:
 			saw_camera = true
+		if is_instance_valid(director.daughter_look):
+			gaze_peak = maxf(gaze_peak,director.daughter_look.last_head_angle)
 		if actual_daughter.shadow_active:
 			saw_fade = true
+		if "face_overlay" in actual_daughter:
+			var overlay = actual_daughter.face_overlay
+			var slot: Dictionary = overlay.shape_slot("smile" if cave else "quip")
+			if not slot.is_empty():
+				source_face_available = true
+				real_expression_peak = maxf(real_expression_peak, float(slot.mesh.get_blend_shape_value(slot.index)))
 		if actual_daughter.story_departed(director.lease) and not director.lease.is_empty():
 			saw_departed = true
 		if game.opening_chapter.complete == 1:
@@ -266,6 +307,11 @@ func _run() -> void:
 	check(saw_fade,"actual ink shadow material active")
 	check(lines.size() == 1,"actual silent story line emitted exactly once")
 	check("salute" in native_gestures,"actual authored salute clip plays")
+	check(gaze_peak > 0.015 and gaze_peak < 0.29,"actual restrained daughter source head glance responds to seat lens")
+	print("SOURCE GAZE PEAK ",gaze_peak)
+	if source_face_available:
+		check(real_expression_peak > 0.45 and real_expression_peak <= 1.0,"actual source optional facial expression reaches bounded visible weight")
+		print("SOURCE EXPRESSION PEAK ",real_expression_peak)
 	if cave:
 		check(saw_departed,"actual authored departure finishes before cut")
 	check(game.opening_chapter.complete == 1 and game.opening_chapter.aborts == 0,"whole scene token completes once, no abort")

@@ -1,27 +1,29 @@
 extends Node
 ## Seat-local presentation, not chapter authority. Main attaches once after Folk and NarratorDaughter.
 ## All dialogue is draft text for the owner-approved opening only.
-const CAVE_HALL_LOOK := Vector3(-181.0, -55.0, -203.0) # source chamber center (-181,-58.5,-204), aim above its floor
+const CAVE_HALL_LOOK := Vector3(-182.5, -49.0, -208.5) # source turtle-court reveal above the belly; native baked overlook sightline certified
+const DAUGHTER_LOOK := preload("res://scripts/story/opening_daughter_look.gd")
 const QUEEN_EXPRESSION := preload("res://scripts/story/opening_queen_expression.gd")
 const BEATS := {
 	"meet_queen": [
-		["pair", 2.5, "", "", ""],
-		["presenter", 3.5, "Queen Bee", "That bear stole my honey. My very best honey!", ""],
-		["hero", 2.2, "", "", "reaction"],
+		["pair", 1.5, "", "", ""],
+		["daughter", 2.7, "Narrator", "That's my daughter. Somebody has to do the talking.", ""],
+		["presenter", 3.4, "Queen Bee", "That bear stole my honey. My very best honey!", ""],
+		["hero", 1.8, "", "", "reaction"],
 		["daughter", 3.7, "Narrator's daughter", "That's as good as a yes.", ""],
-		["presenter", 3.4, "Queen Bee", "Come to my cave. First, meet the Mayor.", ""],
+		["presenter", 4.4, "Queen Bee", "Right. Such enthusiasm. Meet the Mayor, then come to my cave.", ""],
 	],
 	"meet_mayor": [
-		["group", 2.6, "", "", ""],
+		["group", 1.8, "", "", ""],
 		["presenter", 3.9, "Mayor Chuanshan", "Mayor Chuanshan. Yes, we have a honey emergency.", ""],
 		["daughter", 3.5, "Narrator's daughter", "We'll walk there. No dramatic shortcuts.", ""],
 		["hero", 2.0, "", "", "reaction"],
 		["presenter", 3.8, "Mayor Chuanshan", "Follow the Queen to the cave. And don't make a mess.", ""],
 	],
 	"cave_reveal": [
-		["group", 2.1, "", "", ""],
-		["cave", 3.8, "", "", ""],
-		["hero", 2.4, "", "", "reaction"],
+		["group", 1.5, "", "", ""],
+		["cave", 3.6, "", "", ""],
+		["hero", 1.9, "", "", "reaction"],
 		["daughter", 3.3, "Narrator's daughter", "For once, we arrived in one piece.", ""],
 		["presenter", 4.0, "Queen Bee", "This is where I kept my honey.", ""],
 		["departure", 3.4, "", "", "departure"],
@@ -44,6 +46,7 @@ var cooldown := 0.0
 var shot := -1
 var shot_time := 0.0
 var camera: Camera3D
+var camera_committed := false
 var original: Camera3D
 var controller
 var overlay: Control
@@ -59,12 +62,15 @@ var neutral_skip := false
 var pending := false
 var failures := 0
 var chosen_yaw := 0.0
+var chosen_scale := 1.0
+var alternate_reframes := 0
 var view_side_sign := 1.0
 var hero_head: Skeleton3D
 var presenter_head: Skeleton3D
 var hero_head_index := -1
 var presenter_head_index := -1
 var queen_expression: SkeletonModifier3D
+var daughter_look: SkeletonModifier3D
 
 func setup(world, authority) -> Node:
 	main = world
@@ -194,11 +200,11 @@ func _try_begin() -> void:
 		path = Vector3.FORWARD
 	path = path.normalized()
 	var side := Vector3(-path.z, 0, path.x)
-	for offset in [side*2.5, -side*2.5, side*2.6+path, -side*2.6+path, path*3.0]:
+	for offset in [side*2.5, -side*2.5, side*2.6+path, -side*2.6+path, path*3.0, -path*2.7, (path+side).normalized()*2.3, (path-side).normalized()*2.3, (-path+side).normalized()*2.6, (-path-side).normalized()*2.6]:
 		var at: Vector3 = start_at + offset
 		var query := PhysicsRayQueryParameters3D.create(at + Vector3.UP*2.0, at - Vector3.UP*3.0, 1)
 		var hit: Dictionary = hero.get_world_3d().direct_space_state.intersect_ray(query)
-		if not hit.is_empty() and hit.normal.y > 0.7 and daughter.story_claim(lease, hit.position + Vector3.UP*0.03):
+		if not hit.is_empty() and hit.normal.y > 0.7 and absf(hit.position.y-start_at.y)<1.2 and daughter.story_claim(lease, hit.position + Vector3.UP*0.03):
 			return
 	_end(false)
 
@@ -221,8 +227,11 @@ func _still_valid() -> bool:
 		return false
 	if hero.global_position.distance_to(start_at) > 1.6:
 		return false
-	if is_instance_valid(camera) and (not hero.frozen or seat.vp.get_camera_3d() not in [original, camera]):
-		return false
+	if is_instance_valid(camera):
+		if not hero.frozen or seat.vp.get_camera_3d() not in [original,camera]:
+			return false
+		if camera_committed and seat.vp.get_camera_3d() != camera:
+			return false
 	var expected := "Mayor Chuanshan" if beat == "meet_mayor" else "Queen Bee"
 	return main.folk.by_name.get(expected) == presenter
 
@@ -247,6 +256,12 @@ func _start_camera() -> void:
 	hero_head_index = h_info[1]
 	presenter_head = a_info[0]
 	presenter_head_index = a_info[1]
+	var d_info := _find_head(daughter.body)
+	if is_instance_valid(d_info[0]) and "model" in daughter and is_instance_valid(daughter.model):
+		daughter_look = DAUGHTER_LOOK.new()
+		daughter_look.actor_model = daughter.model
+		daughter_look.name = "OpeningDaughterCameraGlance"
+		d_info[0].add_child(daughter_look)
 	var line_axis: Vector3 = hero.global_position - presenter.global_position
 	line_axis.y = 0.0
 	line_axis = line_axis.normalized() if line_axis.length() > 0.2 else Vector3.FORWARD
@@ -265,6 +280,7 @@ func _start_camera() -> void:
 		presenter.listening_to = hero
 		presenter.extra["listen_until"] = presenter.clock + 32.0
 	camera = Camera3D.new()
+	camera_committed = false
 	camera.name = "OpeningSeat1Camera"
 	camera.cull_mask = original.cull_mask
 	camera.environment = original.environment
@@ -286,6 +302,7 @@ func _next_shot() -> void:
 	shot += 1
 	shot_time = 0.0
 	chosen_yaw = 0.0
+	chosen_scale = 1.0
 	if shot >= BEATS[beat].size():
 		_end(true)
 		return
@@ -296,11 +313,17 @@ func _next_shot() -> void:
 		line = _daughter_line(line)
 	caption.text = line if speaker == "" else "%s\n%s" % [speaker, line]
 	if speaker == "Narrator's daughter":
+		if daughter.has_method("story_expression"):
+			daughter.story_expression(lease, "quip" if beat != "cave_reveal" else "smile", 0.75, minf(2.4, float(row[1])))
 		if beat == "meet_queen":
 			daughter.story_play(lease, "salute")
 		if not daughter.story_say(line, false):
 			_end(false)
 			return
+	elif speaker == "Narrator":
+		# Subtitle-only father aside; no fabricated voiced line or moving Queen mouth.
+		if daughter.has_method("story_expression"):
+			daughter.story_expression(lease,"smile",0.42,2.1)
 	elif not speaker.is_empty():
 		if is_instance_valid(queen_expression):
 			queen_expression.cue(line, float(row[1]))
@@ -325,9 +348,9 @@ func _next_shot() -> void:
 func _daughter_line(fallback: String) -> String:
 	if beat == "meet_queen":
 		if hero.who == "stiffles":
-			return "That's goat for yes. The yawn means he's listening. Probably."
+			return "He says yes. I know you don't get subtitles for goat."
 		if hero.who == "larry":
-			return "That nose says he smells honey. That's a yes."
+			return "That sniff means yes. Llama subtitles are mostly guessing."
 	elif beat == "meet_mayor":
 		if hero.who == "stiffles":
 			return "Come on, Stiffles. Walking isn't a fatal condition."
@@ -378,22 +401,34 @@ func _draw_camera() -> void:
 	look.y = 0.0
 	if look.length() > 0.25:
 		hero.facing = look.normalized()
-	if own_listen:
-		var toward: Vector3 = hero.global_position - presenter.global_position
-		if toward.length_squared() > 0.15:
+	if own_listen or beat == "cave_reveal":
+		var toward: Vector3 = (CAVE_HALL_LOOK if beat == "cave_reveal" and BEATS[beat][shot][0] == "cave" else hero.global_position) - presenter.global_position
+		if Vector2(toward.x,toward.z).length_squared() > 0.15:
 			presenter.facing = lerp_angle(presenter.facing, atan2(toward.x, toward.z), 0.08)
-	match BEATS[beat][shot][0]:
+	var kind: String = BEATS[beat][shot][0]
+	var target_checks := [{"actor":hero,"point":h_face},{"actor":presenter,"point":a_face}]
+	var frame_points: Array[Vector3] = [h_face,a_face,hero.global_position+Vector3.UP*0.15]
+	var front := Vector3.ZERO
+	match kind:
 		"group":
 			var support_name := "Queen Bee" if beat == "meet_mayor" else "Mayor Chuanshan"
 			var support = main.folk.by_name.get(support_name)
 			if is_instance_valid(support):
 				var support_at: Vector3 = support.global_position + Vector3.UP*clampf(support.height*0.62,0.22,2.2)
-				focus = (h+a+support_at)/3.0
+				target_checks.append({"actor":support,"point":support_at})
+				target_checks.append({"actor":daughter.body,"point":d})
+				frame_points.append(support_at)
+				frame_points.append(d)
+				var daughter_center: Vector3 = daughter.body.global_position+Vector3.UP*0.95
+				focus = (h+a+support_at+daughter_center)/4.0
 				pivot = focus
-				var span := maxf(h.distance_to(focus),maxf(a.distance_to(focus),support_at.distance_to(focus)))
+				var span := maxf(maxf(h.distance_to(focus),a.distance_to(focus)),maxf(support_at.distance_to(focus),daughter_center.distance_to(focus)))
 				var view_room := span*1.15/maxf(0.3,tan(deg_to_rad(fov*0.5))*minf(1.0,aspect))
-				offset = side*(maxf(3.3,view_room)-phase*0.20)+axis*0.65+Vector3.UP*0.6
+				offset = side*(maxf(3.8,view_room)-phase*0.20)+axis*0.38+Vector3.UP*0.65
 		"presenter":
+			target_checks = [{"actor":presenter,"point":a_face}]
+			frame_points = [a_face]
+			front = axis
 			focus = a_face.lerp(a, 0.28)
 			pivot = focus
 			if presenter.height < 0.7:
@@ -403,6 +438,9 @@ func _draw_camera() -> void:
 				offset = axis*1.8 + side*(1.8-phase*0.18) + Vector3.UP*0.22
 				fov = 51.0
 		"hero":
+			target_checks = [{"actor":hero,"point":h_face}]
+			frame_points = [h_face]
+			front = -axis
 			focus = h_face.lerp(h, 0.20)
 			pivot = focus
 			offset = -axis*1.7 + side*(1.55-phase*0.18) + Vector3.UP*0.32
@@ -414,9 +452,13 @@ func _draw_camera() -> void:
 			d_axis.y = 0.0
 			d_axis = d_axis.normalized() if d_axis.length() > 0.2 else axis
 			var d_side := Vector3(-d_axis.z,0,d_axis.x)
+			target_checks = [{"actor":daughter.body,"point":d}]
+			frame_points = [d]
+			front = d_axis
 			if BEATS[beat][shot][0] == "departure":
 				# Show the entire silhouette, boots and genuine ink pool before
 				# cutting; close portrait would crop the departure effect.
+				frame_points.append(daughter.body.global_position+Vector3.UP*0.12)
 				focus = daughter.body.global_position + Vector3.UP*0.88
 				pivot = focus
 				offset = d_axis*2.2+d_side*(2.5-phase*0.15)+Vector3.UP*0.75
@@ -424,9 +466,11 @@ func _draw_camera() -> void:
 			else:
 				focus = d-Vector3.UP*0.12
 				pivot = focus
-				offset = d_axis*1.35+d_side*(1.85-phase*0.18)+Vector3.UP*0.15
+				offset = d_axis*1.72+d_side*(1.48-phase*0.14)+Vector3.UP*0.15
 				fov = 45.0
 		"cave":
+			target_checks = [{"actor":null,"point":CAVE_HALL_LOOK}]
+			frame_points = [CAVE_HALL_LOOK]
 			focus = CAVE_HALL_LOOK
 			pivot = h
 			var from_hall := h - focus
@@ -440,7 +484,18 @@ func _draw_camera() -> void:
 		hall_dir.y = 0.0
 		hall_dir = hall_dir.normalized()
 		offset = hall_dir*1.75 + Vector3(-hall_dir.z,0,hall_dir.x)*1.45 + Vector3.UP*0.35
-	var eye := _safe_eye(pivot, offset, focus)
+		front = hall_dir
+	var eye := _safe_eye(pivot, offset, focus, fov, target_checks, frame_points, front)
+	if eye == Vector3.INF and kind == "group":
+		# A narrow mountain ledge may physically prevent a full cast shot.
+		# Find a deliberate two-shot, then individual portraits still follow.
+		# No one is hidden and no actor is moved to force the composition.
+		focus = (h+a)*0.5
+		pivot = focus
+		target_checks = [{"actor":hero,"point":h_face},{"actor":presenter,"point":a_face}]
+		frame_points = [h_face,a_face,hero.global_position+Vector3.UP*0.15]
+		offset = side*(maxf(3.8,pair_room)-phase*0.18)+axis*0.12+Vector3.UP*0.55
+		eye = _safe_eye(pivot,offset,focus,fov,target_checks,frame_points,Vector3.ZERO)
 	if eye == Vector3.INF:
 		failures += 1
 		if failures > 22:
@@ -450,12 +505,103 @@ func _draw_camera() -> void:
 	camera.environment = original.environment
 	camera.global_position = eye
 	camera.fov = fov
+	if is_instance_valid(daughter_look):
+		daughter_look.target = eye
+		daughter_look.look_enabled = kind == "daughter"
 	if eye.distance_to(focus) > 0.2:
 		camera.look_at(focus)
-	if seat.vp.get_camera_3d() == original:
+	if not camera_committed and seat.vp.get_camera_3d() == original:
 		camera.make_current()
+		camera_committed = seat.vp.get_camera_3d() == camera
 
-func _safe_eye(pivot: Vector3, offset: Vector3, focus: Vector3) -> Vector3:
+## Native actor collision layers may be zero during story staging. Use
+## visible source mesh bounds too: a real staff, horn, hair or nearby player
+## cannot silently fill the lens simply because its body is non-solid.
+func _actor_box(actor: Node3D) -> AABB:
+	var source = actor
+	if actor == daughter.body and "model" in daughter and is_instance_valid(daughter.model):
+		source = daughter.model
+	elif "model" in actor and is_instance_valid(actor.model):
+		source = actor.model
+	var found := false
+	var box := AABB()
+	for item in source.find_children("*", "MeshInstance3D", true, false):
+		var mesh := item as MeshInstance3D
+		if not mesh.is_visible_in_tree() or mesh.mesh == null:
+			continue
+		var b: AABB = mesh.global_transform * mesh.get_aabb()
+		# Exclude unrelated large view/FX proxy geometry, not actual props.
+		if b.size.length() < 0.01 or b.size.length() > 12.0:
+			continue
+		box = box.merge(b) if found else b
+		found = true
+	if found:
+		return box.grow(0.11)
+	var height := 1.8 if actor == daughter.body else float(actor.get("height") if "height" in actor else actor.get("body_h") if "body_h" in actor else 1.0)
+	var half := clampf(height*0.28,0.12,0.7)
+	return AABB(actor.global_position-Vector3(half,0.06,half),Vector3(half*2,height+0.12,half*2))
+
+func _visible_actor_bounds(at: Vector3) -> Dictionary:
+	var result := {}
+	var actors: Array = [hero,presenter,daughter.body,main.folk.by_name.get("Queen Bee"),main.folk.by_name.get("Mayor Chuanshan")]
+	for pl in main.players:
+		actors.append(pl.pet)
+	for actor in main.folk.by_name.values():
+		if is_instance_valid(actor) and actor is Node3D and actor.global_position.distance_to(at) < 9.0:
+			actors.append(actor)
+	for actor in actors:
+		if not is_instance_valid(actor) or not actor is Node3D or result.has(actor) or not actor.is_visible_in_tree():
+			continue
+		if actor.global_position.distance_to(at) > 22.0:
+			continue
+		result[actor] = _actor_box(actor)
+	return result
+
+func _screen_point(point: Vector3, eye: Vector3, focus: Vector3, fov: float) -> Vector3:
+	var forward := (focus-eye).normalized()
+	var right := forward.cross(Vector3.UP).normalized()
+	if right.length_squared() < 0.01:
+		return Vector3.INF
+	var up := right.cross(forward)
+	var delta := point-eye
+	var depth := delta.dot(forward)
+	if depth <= 0.10:
+		return Vector3.INF
+	var aspect := float(seat.vp.size.x) / maxf(1.0, float(seat.vp.size.y))
+	var t := tan(deg_to_rad(fov*0.5))
+	var horizontal := t*aspect
+	var vertical := t
+	if original.keep_aspect == Camera3D.KEEP_WIDTH:
+		horizontal = t
+		vertical = t/maxf(aspect,0.2)
+	return Vector3(delta.dot(right)/(depth*horizontal),delta.dot(up)/(depth*vertical),depth)
+
+func _actor_clear(eye: Vector3, focus: Vector3, fov: float, actors: Dictionary, checks: Array, frame_points: Array[Vector3]) -> bool:
+	for point in frame_points:
+		var projection := _screen_point(point,eye,focus,fov)
+		if not projection.is_finite() or absf(projection.x) > 0.92 or projection.y < -0.74 or projection.y > 0.87:
+			return false
+	for actor in actors:
+		var box: AABB = actors[actor]
+		if box.grow(0.18).has_point(eye):
+			return false
+		var intentional := false
+		for target in checks:
+			if target.actor == actor:
+				intentional = true
+				continue
+			if box.intersects_segment(eye,target.point) != null:
+				return false
+		# Even a peripheral actor can dominate a shot if its backpack, hair,
+		# horns or staff is right beside the lens. Keep non-target foreground
+		# geometry clear without hiding the actor from any seat.
+		if not intentional and box.grow(0.70).has_point(eye):
+			var projected := _screen_point(box.get_center(),eye,focus,fov)
+			if projected.is_finite() and absf(projected.x) < 1.85 and absf(projected.y) < 1.6:
+				return false
+	return true
+
+func _safe_eye(pivot: Vector3, offset: Vector3, focus: Vector3, fov: float, targets: Array, frame_points: Array[Vector3], front: Vector3) -> Vector3:
 	var space: PhysicsDirectSpaceState3D = hero.get_world_3d().direct_space_state
 	var shape := SphereShape3D.new()
 	shape.radius = 0.29
@@ -463,38 +609,60 @@ func _safe_eye(pivot: Vector3, offset: Vector3, focus: Vector3) -> Vector3:
 	q.shape = shape
 	q.collision_mask = seat.cam.arm.collision_mask | (1 << 23)
 	q.collide_with_areas = false
+	var actors := _visible_actor_bounds(pivot)
 	var excludes: Array[RID] = []
-	for n in [hero, presenter, daughter.body, main.folk.by_name.get("Queen Bee"), main.folk.by_name.get("Mayor Chuanshan")]:
-		if n is CollisionObject3D:
-			excludes.append(n.get_rid())
-	for pl in main.players:
-		if is_instance_valid(pl.pet) and pl.pet is CollisionObject3D and not excludes.has(pl.pet.get_rid()):
-			excludes.append(pl.pet.get_rid())
+	for actor in actors:
+		if actor is CollisionObject3D:
+			excludes.append(actor.get_rid())
 	for group in ["pet", "invisible_traversal_wall"]:
 		for item in get_tree().get_nodes_in_group(group):
 			if item is CollisionObject3D and not excludes.has(item.get_rid()):
 				excludes.append(item.get_rid())
 	q.exclude = excludes
-	for angle in [chosen_yaw, 0.0, 0.50, -0.50, 1.0, -1.0, PI]:
-		var candidate := offset.rotated(Vector3.UP, angle)
-		q.transform = Transform3D(Basis.IDENTITY, pivot)
+	# Prefer the already-selected clean shot. A moved actor can invalidate it;
+	# only then choose a genuinely clear angle/size, never hide the actor.
+	var options := [Vector2(chosen_yaw,chosen_scale)]
+	for scale_ in [1.0,1.20,1.45]:
+		for angle in [0.0,0.50,-0.50,1.0,-1.0,1.75,-1.75,PI]:
+			var option := Vector2(angle,scale_)
+			if not options.has(option):
+				options.append(option)
+	for option in options:
+		var candidate: Vector3 = offset.rotated(Vector3.UP,option.x)*option.y
+		var flat := Vector3(candidate.x,0,candidate.z).normalized()
+		if front.length_squared() > 0.2 and flat.dot(front.normalized()) < 0.24:
+			continue
+		q.transform = Transform3D(Basis.IDENTITY,pivot)
 		q.motion = Vector3.ZERO
-		if not space.intersect_shape(q, 1).is_empty():
+		if not space.intersect_shape(q,1).is_empty():
 			continue
 		q.motion = candidate
 		var hit: PackedFloat32Array = space.cast_motion(q)
 		if hit.size() < 2 or hit[0]*candidate.length() < 1.1:
 			continue
-		var end: Vector3 = pivot + candidate*hit[0]*0.97
-		end = seat.cam._clear_of_the_land(pivot, end)
-		q.transform = Transform3D(Basis.IDENTITY, end)
+		var end: Vector3 = pivot+candidate*hit[0]*0.97
+		end = seat.cam._clear_of_the_land(pivot,end)
+		q.transform = Transform3D(Basis.IDENTITY,end)
 		q.motion = Vector3.ZERO
-		if end.distance_to(pivot) <= 1.05 or not space.intersect_shape(q, 1).is_empty():
+		if end.distance_to(pivot) <= 1.05 or not space.intersect_shape(q,1).is_empty():
 			continue
-		var sight := PhysicsRayQueryParameters3D.create(end, focus, q.collision_mask, excludes)
+		if not _actor_clear(end,focus,fov,actors,targets,frame_points):
+			continue
+		var sight := PhysicsRayQueryParameters3D.create(end,focus,q.collision_mask,excludes)
 		if not space.intersect_ray(sight).is_empty():
 			continue
-		chosen_yaw = angle
+		var clear := true
+		for target in targets:
+			sight.to = target.point
+			if not space.intersect_ray(sight).is_empty():
+				clear = false
+				break
+		if not clear:
+			continue
+		if option.x != chosen_yaw or option.y != chosen_scale:
+			alternate_reframes += 1
+		chosen_yaw = option.x
+		chosen_scale = option.y
 		return end
 	return Vector3.INF
 
@@ -553,6 +721,10 @@ func _end(complete: bool) -> void:
 	call_deferred("_finish", complete, old_token, old_beat, old_actor)
 
 func _restore() -> void:
+	if is_instance_valid(daughter_look):
+		daughter_look.active = false
+		daughter_look.queue_free()
+		daughter_look = null
 	if is_instance_valid(queen_expression):
 		queen_expression.active = false
 		queen_expression.queue_free()
@@ -565,6 +737,7 @@ func _restore() -> void:
 				original.make_current()
 		camera.queue_free()
 		camera = null
+		camera_committed = false
 	if is_instance_valid(overlay):
 		overlay.queue_free()
 		overlay = null
