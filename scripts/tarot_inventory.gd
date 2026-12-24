@@ -3,6 +3,8 @@ extends VBoxContainer
 ## Five recyclable physical card slots expose all current faces, in deck order.
 ## This UI never grants keys or changes progression. Each seat owns its own
 ## selected index, obtained IDs, reveal permission and visual tween.
+signal selection_updated
+
 const ADVENTURE := preload("res://scripts/pause_adventure.gd")
 const DECK_SCRIPT := "res://assets/ui/tarot/deck.gd"
 const DECK_JSON := "res://assets/ui/tarot/cards.json"
@@ -491,6 +493,10 @@ func _update_preview() -> void:
 	back_button.disabled=showing_back or not _has_texture(back_path)
 	flip_button.disabled=not _has_texture(back_path) or (_is_revealed(selected_index) and not _has_texture(cards[selected_index].face))
 	holo.visible=true
+	selection_updated.emit()
+
+func selected_card_id() -> int:
+	return int(cards[selected_index].id) if not cards.is_empty() else 0
 
 func _flip() -> void:
 	if flip_button.disabled or (flip_tween and flip_tween.is_running()): return

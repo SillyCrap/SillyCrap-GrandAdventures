@@ -844,7 +844,7 @@ func _chart_walk(dt: float) -> void:
 		if pl.leaving or not is_instance_valid(pl.pet):
 			continue
 		var pet: Pet = pl.pet
-		if pet.bubble_visit:
+		if pet.bubble_visit or pet.has_meta("dev_encounter_practice"):
 			pl.route_hint.hide()
 			continue
 		var tip := preload("res://scripts/jade_route.gd").hint(pet,level.mine.line_hub)

@@ -245,6 +245,7 @@ func _seat1(story_mode:=false):
 	var pl=main.player(1)
 	if pl==null or pl.remote or pl.leaving or not is_instance_valid(pl.pet):return null
 	var p=pl.pet
+	if p.has_meta("dev_encounter_practice"):return null
 	if not p.visible or not p.controlled or p.puppet or p.fainted or p.menu_input_blocked or p.bubble_visit or p.dozing:return null
 	if not story_mode and (p.frozen or main.in_cutscene):return null
 	for key in ["passing","dolphin_ride","jade_cart_ride","jade_incline_ride"]:

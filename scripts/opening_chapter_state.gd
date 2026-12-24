@@ -321,6 +321,7 @@ func observe(main, game, dt: float) -> void:
 		_reset_motion()
 		if _claim.get("kind","") in [QUEEN,MAYOR,REVEAL]:_claim.clear()
 		return
+	if playing_owner.has_meta("dev_encounter_practice"):return
 	var actor_id:int=playing_owner.get_instance_id()
 	var reset_track:=_respawned.bind(actor_id)
 	if playing_owner.has_signal("respawned") and not playing_owner.respawned.is_connected(reset_track):

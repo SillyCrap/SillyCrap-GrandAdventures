@@ -37,6 +37,14 @@ var fieldbook_resources: GridContainer
 const DEV_CHEATS := preload("res://scripts/dev_cheats.gd")
 const TAROT_ALBUM := preload("res://scripts/tarot_inventory.gd")
 var tarot_album
+var dev_tarot_activate: Button
+var dev_beast_choice: OptionButton
+var dev_beast_activate: Button
+var dev_test_return: Button
+var dev_capture_demo: Button
+var dev_test_status: Label
+var dev_beast_ids: Array[String]=[]
+var dev_disable_all: Button
 var _extras_button: Button
 var _dev_settings_button: Button
 var _dev_version_button: Button
@@ -1338,6 +1346,13 @@ func _inventory_page() -> Control:
 	tarot_album = TAROT_ALBUM.new()
 	col.add_child(tarot_album)
 	tarot_album.populate(self)
+	dev_tarot_activate=_button("Activate Tarot Test",col,func():_activate_practice("tarot"));dev_tarot_activate.name="DevTarotActivate";ADVENTURE.button_style(dev_tarot_activate,ADVENTURE.VIOLET);dev_tarot_activate.hide()
+	dev_beast_choice=OptionButton.new();dev_beast_choice.name="DevBeastPicker";dev_beast_choice.custom_minimum_size.y=46;col.add_child(dev_beast_choice);dev_beast_choice.item_selected.connect(func(_index):_refresh_practice_controls());dev_beast_choice.hide()
+	dev_beast_activate=_button("Activate Beast Test",col,func():_activate_practice("beast"));dev_beast_activate.name="DevBeastActivate";ADVENTURE.button_style(dev_beast_activate,ADVENTURE.VIOLET);dev_beast_activate.hide()
+	dev_capture_demo=_button("Demonstrate Capture (test only)",col,_dev_capture);dev_capture_demo.name="DevCaptureDemo";ADVENTURE.button_style(dev_capture_demo,ADVENTURE.TEAL);dev_capture_demo.hide()
+	dev_test_return=_button("Return to Adventure",col,_return_practice);dev_test_return.name="DevEncounterReturn";ADVENTURE.button_style(dev_test_return,ADVENTURE.HONEY);dev_test_return.hide()
+	dev_test_status=ADVENTURE.note("",16,ADVENTURE.DIM);col.add_child(dev_test_status);dev_test_status.hide()
+	tarot_album.selection_updated.connect(_refresh_practice_controls)
 	fieldbook_inventory_spread=BoxContainer.new()
 	fieldbook_inventory_spread.vertical=true
 	fieldbook_inventory_spread.add_theme_constant_override("separation",18)
@@ -1387,6 +1402,60 @@ func _refresh_tarot() -> void:
 	# Guest ownership is withheld until an authoritative network sync exists.
 	var owned: Array = [] if main.guest else Game.tarot_for(by_slot)
 	tarot_album.set_access(owned,DEV_CHEATS.tarot_preview(main,by_slot))
+	_refresh_practice_controls()
+
+
+func _refresh_practice_controls() -> void:
+	if not is_instance_valid(dev_tarot_activate) or not is_instance_valid(main) or title_settings:return
+	var tarot_on: bool=DEV_CHEATS.test_enabled(main,by_slot,"tarot")
+	var beast_on: bool=DEV_CHEATS.test_enabled(main,by_slot,"beast")
+	var active: bool=DEV_CHEATS.practice_active(main,by_slot)
+	var card: int=tarot_album.selected_card_id()
+	dev_tarot_activate.visible=tarot_on and not active
+	dev_tarot_activate.disabled=not DEV_CHEATS.can_activate(main,by_slot,"tarot",card) or tarot_album.showing_back
+	dev_tarot_activate.text="Activate Tarot #%d (Test)"%card if not dev_tarot_activate.disabled else "Tarot #%d — test unavailable"%card
+	dev_beast_choice.visible=beast_on and not active
+	dev_beast_activate.visible=beast_on and not active
+	if beast_on and dev_beast_ids.is_empty():
+		for row: Dictionary in DEV_CHEATS.beast_catalog():
+			dev_beast_ids.append(str(row.id));dev_beast_choice.add_item(str(row.name))
+		if dev_beast_choice.item_count>0:dev_beast_choice.select(0)
+	var chosen:=dev_beast_choice.selected
+	dev_beast_activate.disabled=chosen<0 or chosen>=dev_beast_ids.size() or not DEV_CHEATS.can_activate(main,by_slot,"beast",dev_beast_ids[chosen])
+	dev_test_return.visible=active
+	var session=main.get_node_or_null(DEV_CHEATS.SESSION_NAME)
+	var record: Dictionary=session.practice_visits.get(by_slot,{}) if active and session else {}
+	dev_capture_demo.visible=active and record.get("mode","")=="beast"
+	var practice_actor=record.get("arena").actor if is_instance_valid(record.get("arena")) else null
+	dev_capture_demo.disabled=not (is_instance_valid(practice_actor) and practice_actor.has_method("snapshot") and practice_actor.snapshot().get("capturable",false))
+	dev_capture_demo.text="Demonstrate Capture (test only)" if not dev_capture_demo.disabled else "Capture ready after practice defeat"
+	dev_test_status.visible=tarot_on or beast_on or active
+	if dev_test_status.visible and dev_test_status.text.is_empty():dev_test_status.text="Development tests only • No cards, creatures, Honey Pots or progress awarded."
+	if not dev_test_status.visible:dev_test_status.text=""
+	var controls: Array[Control]=[tarot_album.flip_button]
+	for button: Control in [dev_tarot_activate,dev_beast_choice,dev_beast_activate,dev_capture_demo,dev_test_return]:
+		if button.visible and (not button is BaseButton or not button.disabled):controls.append(button)
+	if is_instance_valid(_fragment_use):controls.append(_fragment_use)
+	for i in controls.size()-1:_link_vertical(controls[i],controls[i+1])
+	if remembered_focus in [dev_tarot_activate,dev_beast_choice,dev_beast_activate,dev_capture_demo,dev_test_return] and (not remembered_focus.visible or (remembered_focus is BaseButton and remembered_focus.disabled)):
+		remembered_focus=tarot_album.flip_button
+		if visible and page=="inventory" and not main.local_split_menu_mode():remembered_focus.grab_focus.call_deferred()
+
+func _activate_practice(mode: String) -> void:
+	var chosen:=dev_beast_choice.selected
+	var identifier: Variant=tarot_album.selected_card_id() if mode=="tarot" else (dev_beast_ids[chosen] if chosen>=0 and chosen<dev_beast_ids.size() else "")
+	var response: String=DEV_CHEATS.activate_test(main,by_slot,mode,identifier)
+	if response.is_empty():close()
+	else:dev_test_status.text=response;_refresh_practice_controls()
+
+func _return_practice() -> void:
+	var response: String=DEV_CHEATS.return_test(main,by_slot)
+	if response.is_empty():close()
+	else:dev_test_status.text=response;_refresh_practice_controls()
+
+func _dev_capture() -> void:
+	dev_test_status.text=DEV_CHEATS.demo_capture(main,by_slot)
+	_refresh_practice_controls()
 
 func _track_quest_page() -> Control:
 	var p:=_panel("USE MAP FRAGMENT")
@@ -1671,6 +1740,9 @@ func _dev_cheats_page() -> Control:
 	_button("ROSTERALL — Unlock Roster",col,func(): _dev_apply(DEV_CHEATS.ROSTER_CODE)).name = "RosterCode"
 	_button("BEELANTIS — Open Test Gate",col,func(): _dev_apply(DEV_CHEATS.GATE_CODE)).name = "GateCode"
 	_button("TAROTALL — Preview / Hide Deck",col,func(): _dev_apply(DEV_CHEATS.TAROT_CODE)).name = "TarotPreviewCode"
+	_button("TAROTTEST — Tarot Boss Testing",col,func(): _dev_apply(DEV_CHEATS.TAROT_TEST_CODE)).name = "TarotTestCode"
+	_button("BEASTTEST — Dimension Beast Testing",col,func(): _dev_apply(DEV_CHEATS.BEAST_TEST_CODE)).name = "BeastTestCode"
+	dev_disable_all=_button("Disable All Cheats",col,_disable_all_cheats);dev_disable_all.name="DisableAllCheats";ADVENTURE.button_style(dev_disable_all,ADVENTURE.HONEY)
 	dev_code = LineEdit.new()
 	dev_code.name = "DevCodeEntry"
 	dev_code.placeholder_text = "Or type a code"
@@ -1697,7 +1769,18 @@ func _dev_apply(code: String) -> void:
 	_dev_refresh()
 
 
+func _disable_all_cheats() -> void:
+	var message: String=DEV_CHEATS.disable_all(main,by_slot)
+	dev_status.text=message
+	_refresh_tarot()
+	if not DEV_CHEATS.available(main,by_slot) and pages.has("extras"):
+		_show("extras")
+	else:_dev_refresh()
+	if is_instance_valid(toast):toast.text=message
+
+
 func _dev_refresh() -> void:
+	if is_instance_valid(dev_disable_all):dev_disable_all.visible=DEV_CHEATS.can_opt_in(main,by_slot)
 	var session = main.get_node_or_null(DEV_CHEATS.SESSION_NAME)
 	var visiting: bool = session != null and session.is_visiting(by_slot)
 	dev_visit.visible = session != null and is_instance_valid(session.overlook) and not visiting
@@ -1810,7 +1893,7 @@ func _save() -> void:
 		return
 	var session = main.get_node_or_null(DEV_CHEATS.SESSION_NAME)
 	if session and session.has_visitors():
-		toast.text = "Return from the test overlook before saving."
+		toast.text = "Return from the development test before saving."
 		return
 	var ok := SaveGame.save(main)
 	toast.text = "Saved! Progress and checkpoints kept." if ok else "Couldn't save, sorry."
@@ -2935,6 +3018,7 @@ func _apply_location_finish(next: int) -> void:
 
 
 func _process(dt: float) -> void:
+	if visible and page=="dev_cheats" and not DEV_CHEATS.available(main,by_slot):_show("extras")
 	if visible and page_flipping:
 		_advance_page_flip(dt)
 	if visible:

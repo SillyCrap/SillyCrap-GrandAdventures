@@ -13,6 +13,12 @@ const ATTACKS := {
 	2: [
 		{"id":"venomous_gaze","motion":"Venomous_Gaze_Preview","windup":1.7,"recovery":1.5,"pattern":"look_or_hide","radius":9.0,"damage":24,"duration":0.0},
 		{"id":"toxic_serpent_strike","motion":"Toxic_Serpent_Strike_Preview","windup":0.8,"recovery":1.1,"pattern":"directed_lunge","radius":5.5,"damage":18,"duration":0.0}
+	],
+	# Owner approved #3 source + Queen’s Cave site; these particular
+	# attack timings are developer-practice tuning, not campaign canon.
+	3: [
+		{"id":"six_wing_razor_surge","motion":"Six_Wing_Razor_Surge_Preview","windup":1.0,"recovery":1.35,"pattern":"directed_lunge","radius":4.5,"damage":18,"duration":0.0},
+		{"id":"venom_stinger_dive","motion":"Venom_Stinger_Dive_Preview","windup":1.15,"recovery":1.6,"pattern":"ground_pool","radius":2.5,"damage":20,"duration":3.0}
 	]
 }
 var _card := 0
@@ -88,7 +94,7 @@ func step(delta: float, obs: Dictionary) -> Array[Dictionary]:
 		pool.left=maxf(0.0,float(pool.left)-delta)
 		if pool.left>0.0 and not pool.hit and player.distance_to(pool.position)<=pool.radius:
 			pool.hit=true
-			events.append(_hit_event("toxic_brew",int(pool.damage)))
+			events.append(_hit_event(str(pool.get("attack","toxic_brew")),int(pool.damage)))
 	for i in range(_pools.size()-1,-1,-1):
 		if _pools[i].left<=0.0:_pools.remove_at(i)
 	if _phase=="idle":
@@ -106,7 +112,7 @@ func step(delta: float, obs: Dictionary) -> Array[Dictionary]:
 		events.append({"kind":"resolve","attack":attack.id})
 		match attack.pattern:
 			"ground_pool":
-				_pools.append({"position":_target,"radius":attack.radius,"left":attack.duration,"damage":attack.damage,"hit":false})
+				_pools.append({"position":_target,"radius":attack.radius,"left":attack.duration,"damage":attack.damage,"hit":false,"attack":attack.id})
 				events.append({"kind":"spawn_pool","attack":attack.id,"position":_target,"duration":attack.duration,"radius":attack.radius})
 			"nearby_cloud":
 				if boss.distance_to(player)<=attack.radius:

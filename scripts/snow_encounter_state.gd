@@ -124,6 +124,7 @@ func observe(main, game, dt: float) -> void:
 			_journeys.erase(slot)
 			continue
 		seen[slot] = true
+		if pet.has_meta("dev_encounter_practice"):continue
 		var actor: int = pet.get_instance_id()
 		# Even a same-town checkpoint respawn can invalidate an in-progress journey.
 		var reset_track := _invalidate.bind(slot, actor)
