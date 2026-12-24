@@ -1,0 +1,193 @@
+{
+  "id": "tusker_boar_demon_fengxi",
+  "bones": 39,
+  "triangles": 179823,
+  "welded_positions": 81000,
+  "bone_names": [
+    "root",
+    "pelvis",
+    "spine",
+    "chest",
+    "neck",
+    "head",
+    "jaw",
+    "ear.L",
+    "ear.R",
+    "tusk.L",
+    "tusk.R",
+    "shoulder_armor.L",
+    "harness_chain.L",
+    "back_plate.L",
+    "shoulder_armor.R",
+    "harness_chain.R",
+    "back_plate.R",
+    "mane_front",
+    "mane_mid",
+    "mane_rear",
+    "fore_shoulder.L",
+    "fore_upper.L",
+    "fore_lower.L",
+    "fore_hoof.L",
+    "hind_hip.L",
+    "hind_upper.L",
+    "hind_lower.L",
+    "hind_hoof.L",
+    "fore_shoulder.R",
+    "fore_upper.R",
+    "fore_lower.R",
+    "fore_hoof.R",
+    "hind_hip.R",
+    "hind_upper.R",
+    "hind_lower.R",
+    "hind_hoof.R",
+    "tail_base",
+    "tail_mid",
+    "tail_tip"
+  ],
+  "metrics": [
+    {
+      "clip": "Tusker Boar Demon Fengxi \u2014 Idle Snort",
+      "frame": 1,
+      "max_scale": 1.0000149011611938,
+      "p99": 1.000001311302185,
+      "over_1_6": 0,
+      "vert_max_motion": 7.634573506720699e-08
+    },
+    {
+      "clip": "Tusker Boar Demon Fengxi \u2014 Idle Snort",
+      "frame": 7,
+      "max_scale": 1.0480883121490479,
+      "p99": 1.0115702152252197,
+      "over_1_6": 0,
+      "vert_max_motion": 0.0052173505537211895
+    },
+    {
+      "clip": "Tusker Boar Demon Fengxi \u2014 Idle Snort",
+      "frame": 13,
+      "max_scale": 1.131417155265808,
+      "p99": 1.0311734676361084,
+      "over_1_6": 0,
+      "vert_max_motion": 0.013912833295762539
+    },
+    {
+      "clip": "Tusker Boar Demon Fengxi \u2014 Idle Snort",
+      "frame": 19,
+      "max_scale": 1.1516402959823608,
+      "p99": 1.0355725288391113,
+      "over_1_6": 0,
+      "vert_max_motion": 0.015958670526742935
+    },
+    {
+      "clip": "Tusker Boar Demon Fengxi \u2014 Idle Snort",
+      "frame": 25,
+      "max_scale": 1.096306562423706,
+      "p99": 1.0214177370071411,
+      "over_1_6": 0,
+      "vert_max_motion": 0.010689280927181244
+    },
+    {
+      "clip": "Tusker Boar Demon Fengxi \u2014 Idle Snort",
+      "frame": 31,
+      "max_scale": 1.0407849550247192,
+      "p99": 1.01238214969635,
+      "over_1_6": 0,
+      "vert_max_motion": 0.011538153514266014
+    },
+    {
+      "clip": "Tusker Boar Demon Fengxi \u2014 Idle Snort",
+      "frame": 37,
+      "max_scale": 1.0374573469161987,
+      "p99": 1.008508324623108,
+      "over_1_6": 0,
+      "vert_max_motion": 0.00824038777500391
+    },
+    {
+      "clip": "Tusker Boar Demon Fengxi \u2014 Idle Snort",
+      "frame": 43,
+      "max_scale": 1.0140354633331299,
+      "p99": 1.003151535987854,
+      "over_1_6": 0,
+      "vert_max_motion": 0.0028298627585172653
+    },
+    {
+      "clip": "Tusker Boar Demon Fengxi \u2014 Idle Snort",
+      "frame": 49,
+      "max_scale": 1.0000149011611938,
+      "p99": 1.000001311302185,
+      "over_1_6": 0,
+      "vert_max_motion": 7.634573506720699e-08
+    },
+    {
+      "clip": "Tusker Boar Demon Fengxi \u2014 Stance Shift Preview",
+      "frame": 1,
+      "max_scale": 1.0000149011611938,
+      "p99": 1.000001311302185,
+      "over_1_6": 0,
+      "vert_max_motion": 7.634573506720699e-08
+    },
+    {
+      "clip": "Tusker Boar Demon Fengxi \u2014 Stance Shift Preview",
+      "frame": 5,
+      "max_scale": 1.0407476425170898,
+      "p99": 1.0034570693969727,
+      "over_1_6": 0,
+      "vert_max_motion": 0.002028083661571145
+    },
+    {
+      "clip": "Tusker Boar Demon Fengxi \u2014 Stance Shift Preview",
+      "frame": 9,
+      "max_scale": 1.1462774276733398,
+      "p99": 1.011167049407959,
+      "over_1_6": 0,
+      "vert_max_motion": 0.006487133447080851
+    },
+    {
+      "clip": "Tusker Boar Demon Fengxi \u2014 Stance Shift Preview",
+      "frame": 13,
+      "max_scale": 1.2689704895019531,
+      "p99": 1.0189661979675293,
+      "over_1_6": 0,
+      "vert_max_motion": 0.010942384600639343
+    },
+    {
+      "clip": "Tusker Boar Demon Fengxi \u2014 Stance Shift Preview",
+      "frame": 17,
+      "max_scale": 1.329161286354065,
+      "p99": 1.02251136302948,
+      "over_1_6": 0,
+      "vert_max_motion": 0.012966256588697433
+    },
+    {
+      "clip": "Tusker Boar Demon Fengxi \u2014 Stance Shift Preview",
+      "frame": 21,
+      "max_scale": 1.2689704895019531,
+      "p99": 1.0189666748046875,
+      "over_1_6": 0,
+      "vert_max_motion": 0.010942380875349045
+    },
+    {
+      "clip": "Tusker Boar Demon Fengxi \u2014 Stance Shift Preview",
+      "frame": 25,
+      "max_scale": 1.1462774276733398,
+      "p99": 1.011167049407959,
+      "over_1_6": 0,
+      "vert_max_motion": 0.006487133447080851
+    },
+    {
+      "clip": "Tusker Boar Demon Fengxi \u2014 Stance Shift Preview",
+      "frame": 29,
+      "max_scale": 1.0407476425170898,
+      "p99": 1.0034570693969727,
+      "over_1_6": 0,
+      "vert_max_motion": 0.002028083661571145
+    },
+    {
+      "clip": "Tusker Boar Demon Fengxi \u2014 Stance Shift Preview",
+      "frame": 33,
+      "max_scale": 1.0000149011611938,
+      "p99": 1.000001311302185,
+      "over_1_6": 0,
+      "vert_max_motion": 7.634573506720699e-08
+    }
+  ]
+}

@@ -153,8 +153,8 @@
       "source_container": "ZIP with original OBJ, MTL and baked PNG",
       "source_sha256": "618b99278df8fc72454627bef73857be616dc8731e0c28e68ba2e7d96ebae8ea",
       "model_status": "static_native_verified",
-      "rig_status": "unrigged_original",
-      "animation_status": "none",
+      "rig_status": "first_pass_native_verified",
+      "animation_status": "native_tested_readiness_previews_only",
       "runtime_path": "res://assets/models/dimension_capture/beasts/tusker_boar_demon_fengxi/tusker_boar_demon_fengxi.gltf",
       "source_triangles": 3384756,
       "precluster_triangles": 569602,
@@ -172,7 +172,24 @@
       ],
       "mesh_label": "Tusker Boar Demon Fengxi — Surface Mesh",
       "material_label": "Tusker Boar Demon Fengxi — Original Baked Surface",
-      "texture_label": "Tusker Boar Demon Fengxi — Original 2K Color"
+      "texture_label": "Tusker Boar Demon Fengxi — Original 2K Color",
+      "rig_runtime_path": "res://assets/models/dimension_capture/beasts/tusker_boar_demon_fengxi/rig/tusker_boar_demon_fengxi_rig.gltf",
+      "rig_bone_count": 39,
+      "native_clips": [
+        "Tusker Boar Demon Fengxi — Idle Snort",
+        "Tusker Boar Demon Fengxi — Stance Shift Preview"
+      ],
+      "neutral_parity_max_point_uv_error": 8.437929062635797e-8,
+      "neutral_triangle_connectivity_mismatches": 0,
+      "native_verification": {
+        "headless_passes": 15,
+        "render_passes": 17,
+        "native_peak_edge_stretch": [
+          1.14707848274346,
+          1.20934052292107
+        ],
+        "native_severe_edges": 0
+      }
     },
     {
       "id": "shadow_wing_crane_xianhe",
