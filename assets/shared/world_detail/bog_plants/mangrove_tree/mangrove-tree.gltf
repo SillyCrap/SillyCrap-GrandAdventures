@@ -1,0 +1,725 @@
+{
+  "asset": {
+    "generator": "tevy.dev",
+    "version": "2.0",
+    "copyright": "CC0 1.0, https://tevy.dev"
+  },
+  "accessors": [
+    {
+      "type": "SCALAR",
+      "componentType": 5123,
+      "count": 9216,
+      "byteOffset": 0,
+      "bufferView": 0
+    },
+    {
+      "type": "SCALAR",
+      "componentType": 5123,
+      "count": 28530,
+      "byteOffset": 0,
+      "bufferView": 1
+    },
+    {
+      "type": "SCALAR",
+      "componentType": 5123,
+      "count": 67164,
+      "byteOffset": 0,
+      "bufferView": 2
+    },
+    {
+      "type": "SCALAR",
+      "componentType": 5123,
+      "count": 30852,
+      "byteOffset": 0,
+      "bufferView": 3
+    },
+    {
+      "type": "SCALAR",
+      "componentType": 5123,
+      "count": 1596,
+      "byteOffset": 0,
+      "bufferView": 4
+    },
+    {
+      "type": "VEC4",
+      "componentType": 5126,
+      "count": 2115,
+      "byteOffset": 0,
+      "bufferView": 5
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5126,
+      "count": 2115,
+      "byteOffset": 0,
+      "bufferView": 6
+    },
+    {
+      "type": "VEC2",
+      "componentType": 5126,
+      "count": 2115,
+      "byteOffset": 0,
+      "bufferView": 7
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5126,
+      "count": 2115,
+      "max": [
+        0.7395855784416199,
+        0.5683156847953796,
+        1
+      ],
+      "min": [
+        -0.7285988926887512,
+        -0.5731986165046692,
+        -1
+      ],
+      "byteOffset": 0,
+      "bufferView": 8
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5126,
+      "count": 2115,
+      "byteOffset": 0,
+      "bufferView": 9
+    },
+    {
+      "type": "VEC4",
+      "componentType": 5126,
+      "count": 7506,
+      "byteOffset": 0,
+      "bufferView": 10
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5126,
+      "count": 7506,
+      "byteOffset": 0,
+      "bufferView": 11
+    },
+    {
+      "type": "VEC2",
+      "componentType": 5126,
+      "count": 7506,
+      "byteOffset": 0,
+      "bufferView": 12
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5126,
+      "count": 7506,
+      "max": [
+        0.825434148311615,
+        0.5731986165046692,
+        0.9267555475234985
+      ],
+      "min": [
+        -0.825434148311615,
+        -0.5635548233985901,
+        -0.9681386947631836
+      ],
+      "byteOffset": 0,
+      "bufferView": 13
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5126,
+      "count": 7506,
+      "byteOffset": 0,
+      "bufferView": 14
+    },
+    {
+      "type": "VEC4",
+      "componentType": 5126,
+      "count": 33582,
+      "byteOffset": 0,
+      "bufferView": 15
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5126,
+      "count": 33582,
+      "byteOffset": 0,
+      "bufferView": 16
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5126,
+      "count": 33582,
+      "max": [
+        0.7996764779090881,
+        0.5105746388435364,
+        1
+      ],
+      "min": [
+        -0.7996764779090881,
+        -0.5105746388435364,
+        -1
+      ],
+      "byteOffset": 0,
+      "bufferView": 17
+    },
+    {
+      "type": "VEC2",
+      "componentType": 5126,
+      "count": 33582,
+      "byteOffset": 0,
+      "bufferView": 18
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5126,
+      "count": 33582,
+      "byteOffset": 0,
+      "bufferView": 19
+    },
+    {
+      "type": "VEC4",
+      "componentType": 5126,
+      "count": 6187,
+      "byteOffset": 0,
+      "bufferView": 20
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5126,
+      "count": 6187,
+      "byteOffset": 0,
+      "bufferView": 21
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5126,
+      "count": 6187,
+      "max": [
+        0.9172338247299194,
+        0.7939389944076538,
+        1
+      ],
+      "min": [
+        -0.9172338247299194,
+        -0.7939389944076538,
+        -1
+      ],
+      "byteOffset": 0,
+      "bufferView": 22
+    },
+    {
+      "type": "VEC2",
+      "componentType": 5126,
+      "count": 6187,
+      "byteOffset": 0,
+      "bufferView": 23
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5126,
+      "count": 6187,
+      "byteOffset": 0,
+      "bufferView": 24
+    },
+    {
+      "type": "VEC4",
+      "componentType": 5126,
+      "count": 330,
+      "byteOffset": 0,
+      "bufferView": 25
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5126,
+      "count": 330,
+      "byteOffset": 0,
+      "bufferView": 26
+    },
+    {
+      "type": "VEC2",
+      "componentType": 5126,
+      "count": 330,
+      "byteOffset": 0,
+      "bufferView": 27
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5126,
+      "count": 330,
+      "max": [
+        0.14722129702568054,
+        1,
+        0.12439344823360443
+      ],
+      "min": [
+        -0.14722129702568054,
+        -1,
+        -0.12439344823360443
+      ],
+      "byteOffset": 0,
+      "bufferView": 28
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5126,
+      "count": 330,
+      "byteOffset": 0,
+      "bufferView": 29
+    }
+  ],
+  "bufferViews": [
+    {
+      "buffer": 0,
+      "byteOffset": 0,
+      "byteLength": 18432,
+      "target": 34963
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 18432,
+      "byteLength": 57060,
+      "target": 34963
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 75492,
+      "byteLength": 134328,
+      "target": 34963
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 209820,
+      "byteLength": 61704,
+      "target": 34963
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 271524,
+      "byteLength": 3192,
+      "target": 34963
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 274716,
+      "byteLength": 33840,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 308556,
+      "byteLength": 25380,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 333936,
+      "byteLength": 16920,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 350856,
+      "byteLength": 25380,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 376236,
+      "byteLength": 25380,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 401616,
+      "byteLength": 120096,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 521712,
+      "byteLength": 90072,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 611784,
+      "byteLength": 60048,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 671832,
+      "byteLength": 90072,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 761904,
+      "byteLength": 90072,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 851976,
+      "byteLength": 537312,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 1389288,
+      "byteLength": 402984,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 1792272,
+      "byteLength": 402984,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 2195256,
+      "byteLength": 268656,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 2463912,
+      "byteLength": 402984,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 2866896,
+      "byteLength": 98992,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 2965888,
+      "byteLength": 74244,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 3040132,
+      "byteLength": 74244,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 3114376,
+      "byteLength": 49496,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 3163872,
+      "byteLength": 74244,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 3238116,
+      "byteLength": 5280,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 3243396,
+      "byteLength": 3960,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 3247356,
+      "byteLength": 2640,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 3249996,
+      "byteLength": 3960,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 3253956,
+      "byteLength": 3960,
+      "target": 34962
+    }
+  ],
+  "samplers": [
+    {
+      "magFilter": 9729,
+      "minFilter": 9987,
+      "wrapS": 10497,
+      "wrapT": 10497
+    }
+  ],
+  "textures": [
+    {
+      "sampler": 0,
+      "source": 1
+    },
+    {
+      "sampler": 0,
+      "source": 0
+    },
+    {
+      "sampler": 0,
+      "source": 3
+    },
+    {
+      "sampler": 0,
+      "source": 2
+    }
+  ],
+  "images": [
+    {
+      "name": "mangrove_bark_normal",
+      "mimeType": "image/png",
+      "uri": "mangrove_bark_normal.png"
+    },
+    {
+      "name": "mangrove_bark_color",
+      "mimeType": "image/png",
+      "uri": "mangrove_bark_color.png"
+    },
+    {
+      "name": "mangrove_leaves_normal",
+      "mimeType": "image/png",
+      "uri": "mangrove_leaves_normal.png"
+    },
+    {
+      "name": "mangrove_leaves_color",
+      "mimeType": "image/png",
+      "uri": "mangrove_leaves_color.png"
+    }
+  ],
+  "buffers": [
+    {
+      "uri": "mangrove-tree.bin",
+      "byteLength": 3257916
+    }
+  ],
+  "materials": [
+    {
+      "name": "mangrove_bark",
+      "pbrMetallicRoughness": {
+        "roughnessFactor": 0.8500000238418579,
+        "metallicFactor": 0,
+        "baseColorTexture": {
+          "index": 0
+        }
+      },
+      "normalTexture": {
+        "index": 1
+      },
+      "extensions": {
+        "KHR_materials_specular": {
+          "specularFactor": 0.699999988079071
+        }
+      }
+    },
+    {
+      "name": "mangrove_twig",
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [
+          0.8500000238418579,
+          0.800000011920929,
+          0.699999988079071,
+          1
+        ],
+        "roughnessFactor": 0.8500000238418579,
+        "metallicFactor": 0,
+        "baseColorTexture": {
+          "index": 0
+        }
+      },
+      "normalTexture": {
+        "index": 1
+      },
+      "extensions": {
+        "KHR_materials_specular": {
+          "specularFactor": 0.699999988079071
+        }
+      }
+    },
+    {
+      "name": "mangrove_leaves",
+      "alphaMode": "MASK",
+      "alphaCutoff": 0.5,
+      "doubleSided": true,
+      "pbrMetallicRoughness": {
+        "roughnessFactor": 0.5799999833106995,
+        "metallicFactor": 0,
+        "baseColorTexture": {
+          "index": 2
+        }
+      },
+      "normalTexture": {
+        "index": 3
+      },
+      "extensions": {
+        "KHR_materials_specular": {
+          "specularFactor": 0.20000000298023224
+        }
+      }
+    }
+  ],
+  "meshes": [
+    {
+      "name": "branches",
+      "primitives": [
+        {
+          "attributes": {
+            "_WIND": 5,
+            "NORMAL": 6,
+            "TEXCOORD_0": 7,
+            "POSITION": 8,
+            "COLOR_0": 9
+          },
+          "mode": 4,
+          "material": 0,
+          "indices": 0
+        },
+        {
+          "attributes": {
+            "_WIND": 10,
+            "NORMAL": 11,
+            "TEXCOORD_0": 12,
+            "POSITION": 13,
+            "COLOR_0": 14
+          },
+          "mode": 4,
+          "material": 1,
+          "indices": 1
+        }
+      ]
+    },
+    {
+      "name": "leaves",
+      "primitives": [
+        {
+          "attributes": {
+            "_WIND": 15,
+            "NORMAL": 16,
+            "POSITION": 17,
+            "TEXCOORD_0": 18,
+            "COLOR_0": 19
+          },
+          "mode": 4,
+          "material": 2,
+          "indices": 2
+        }
+      ]
+    },
+    {
+      "name": "stilt_roots",
+      "primitives": [
+        {
+          "attributes": {
+            "_WIND": 20,
+            "NORMAL": 21,
+            "POSITION": 22,
+            "TEXCOORD_0": 23,
+            "COLOR_0": 24
+          },
+          "mode": 4,
+          "material": 0,
+          "indices": 3
+        }
+      ]
+    },
+    {
+      "name": "trunk",
+      "primitives": [
+        {
+          "attributes": {
+            "_WIND": 25,
+            "NORMAL": 26,
+            "TEXCOORD_0": 27,
+            "POSITION": 28,
+            "COLOR_0": 29
+          },
+          "mode": 4,
+          "material": 0,
+          "indices": 4
+        }
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "name": "branches",
+      "translation": [
+        1.1462844610214233,
+        5.847931265830994,
+        -0.006589651107788086
+      ],
+      "scale": [
+        4.0830371379852295,
+        4.0830371379852295,
+        4.0830371379852295
+      ],
+      "mesh": 0
+    },
+    {
+      "name": "leaves",
+      "translation": [
+        1.2394789457321167,
+        6.006323456764221,
+        0.029847145080566406
+      ],
+      "scale": [
+        5.347087860107422,
+        5.347087860107422,
+        5.347087860107422
+      ],
+      "mesh": 1
+    },
+    {
+      "name": "stilt_roots",
+      "translation": [
+        0.7407907247543335,
+        2.2705205529928207,
+        0.2288111448287964
+      ],
+      "scale": [
+        3.2995113134384155,
+        3.2995113134384155,
+        3.2995113134384155
+      ],
+      "mesh": 2
+    },
+    {
+      "name": "trunk",
+      "translation": [
+        0.5174425840377808,
+        3.0549999475479126,
+        -0.04155920445919037
+      ],
+      "scale": [
+        2.524999976158142,
+        2.524999976158142,
+        2.524999976158142
+      ],
+      "mesh": 3
+    }
+  ],
+  "scenes": [
+    {
+      "name": "Scene",
+      "nodes": [
+        0,
+        1,
+        2,
+        3
+      ]
+    }
+  ],
+  "scene": 0,
+  "extensionsUsed": [
+    "KHR_materials_specular"
+  ]
+}

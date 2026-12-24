@@ -1,0 +1,124 @@
+{
+  "name": "Mangrove Tree v1 LOD0, source plus exact stilt roots selection",
+  "creator": "tevy",
+  "license": "CC0-1.0",
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source_page": "https://tevy.dev/models/mangrove-tree",
+  "source_download": "https://tevy.dev/models/mangrove-tree/v1/lod0.glb",
+  "source_master": {
+    "filename": "mangrove-tree.glb",
+    "bytes": 2888792,
+    "sha256": "2782122b9e8637e3479e06fc1561d2845d52ac86c440df4947dc942862c5630d",
+    "path": "tools/art/mangrove_source/mangrove-tree-original.glb"
+  },
+  "representation": "modeled foliage asset; not photogrammetry",
+  "decoder_dependencies": "docs/bog-tevy-flora-source.json",
+  "native_assets": [
+    {
+      "filename": "mangrove-stilt-roots.gltf",
+      "bytes": 10173,
+      "sha256": "1a1e85093669e3368296d3e853cd8e38b5bdc87aaa6e2abf42bb122aa2d6b5ec",
+      "path": "assets/shared/world_detail/bog_plants/mangrove_tree/mangrove-stilt-roots.gltf"
+    },
+    {
+      "filename": "mangrove-tree.bin",
+      "bytes": 3257916,
+      "sha256": "7986367797db84d2681acafb0ecd84d1b1fb4b205515b509809a2a511ba52af7",
+      "path": "assets/shared/world_detail/bog_plants/mangrove_tree/mangrove-tree.bin"
+    },
+    {
+      "filename": "mangrove-tree.gltf",
+      "bytes": 13637,
+      "sha256": "6c097ac9f68a888aae80d9998f38a915493bfcf1f092abc1694018b2b2215ff3",
+      "path": "assets/shared/world_detail/bog_plants/mangrove_tree/mangrove-tree.gltf"
+    },
+    {
+      "filename": "mangrove_bark_color.png",
+      "bytes": 516467,
+      "sha256": "0a2df7d30f06bb4c98e288c67aaa08d9a9bae63b6ab567d7d6b0389ac34c4892",
+      "path": "assets/shared/world_detail/bog_plants/mangrove_tree/mangrove_bark_color.png"
+    },
+    {
+      "filename": "mangrove_bark_normal.png",
+      "bytes": 1428218,
+      "sha256": "ef0ba94b66da1dbd56f9a9f273884b41b5104bfc186729faf5dbce13e5552288",
+      "path": "assets/shared/world_detail/bog_plants/mangrove_tree/mangrove_bark_normal.png"
+    },
+    {
+      "filename": "mangrove_leaves_color.png",
+      "bytes": 734193,
+      "sha256": "081b61d9b88a32cb9dcf850f2a2b67f7de22164112c320b677508028f43edbf4",
+      "path": "assets/shared/world_detail/bog_plants/mangrove_tree/mangrove_leaves_color.png"
+    },
+    {
+      "filename": "mangrove_leaves_normal.png",
+      "bytes": 269157,
+      "sha256": "f326ef8a6bdf668a00a590829528b4f0576743c6fc97398e9d38422d4e5aa6cd",
+      "path": "assets/shared/world_detail/bog_plants/mangrove_tree/mangrove_leaves_normal.png"
+    }
+  ],
+  "editable": {
+    "filename": "mangrove_tree_editable.blend",
+    "bytes": 4850268,
+    "sha256": "b6d630bf35d2b428f69c70029f043468e1472b6195cd48b82e70d57fc5126be0",
+    "path": "tools/art/mangrove_source/mangrove_tree_editable.blend",
+    "packed": true
+  },
+  "geometry": {
+    "full_triangles": 45786,
+    "component_triangles": {
+      "branches": 12582,
+      "leaves": 22388,
+      "stilt_roots": 10284,
+      "trunk": 532
+    },
+    "root_only_triangles": 10284,
+    "tree_bounds_xyz_m": [
+      8.551881,
+      9.085502,
+      10.69418
+    ],
+    "root_bounds_xyz_m": [
+      6.052847,
+      5.239222,
+      6.599023
+    ],
+    "ground_min_y_m": -0.34909,
+    "root_translation": [
+      0.7407907248,
+      2.270520553,
+      0.2288111448
+    ],
+    "root_uniform_scale": 3.2995113134
+  },
+  "source_maps": {
+    "mangrove_bark_color": [
+      1024,
+      1024
+    ],
+    "mangrove_bark_normal": [
+      1024,
+      1024
+    ],
+    "mangrove_leaves_color": [
+      2048,
+      2048
+    ],
+    "mangrove_leaves_normal": [
+      512,
+      512
+    ]
+  },
+  "native_qa": {
+    "engine": "Godot 4.8 Compatibility",
+    "full_checks": 29,
+    "root_only_checks": 13,
+    "failures": 0,
+    "actual_render_views_each": [
+      "overall",
+      "low",
+      "side"
+    ]
+  },
+  "scope": "manual scenery only. Root-only has source upper attachment tips; mount to matching trunk or use full tree. No shared world edits or release."
+}

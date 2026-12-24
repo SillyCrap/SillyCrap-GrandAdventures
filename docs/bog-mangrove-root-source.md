@@ -1,0 +1,23 @@
+# Red mangrove stilt roots — exact creator source, manual bog placement
+The original [Tevy Mangrove Tree](https://tevy.dev/models/mangrove-tree) CC0 1.0 modeled foliage source, version v1 LOD0, is a red mangrove approximately nine metres tall with real three-dimensional branching arching prop roots, crooked trunk and fine hanging aerial roots. The original model is not claimed to be photogrammetry or a measured botanical scan. This is not a log bundle or flat painted root mask. The original highest LOD source GLB is delivered under tools/art/mangrove_source/mangrove-tree-original.glb (retains meshopt, quantization, KTX2 and wind exactly). A native editable packed Blender copy retains all four individually selectable original meshes. Source bark material is notably grainy at macro scale, 1024² creator albedo and normal, original roughness factor 0.85. No higher-resolution replacement or close-up scan claim.
+
+## Native manual scenery
+- assets/shared/world_detail/bog_plants/mangrove_tree/mangrove-tree.gltf — complete source: 45,786 triangles, four named components (branches 12,582; leaves 22,388; roots 10,284; trunk 532), 8.551881 × 9.085502 × 10.694180 m XYZ. Source leaf 2048² color alpha and 512² normal, bark 1024² color and normal. Actual source alpha mask cutoff 0.5 and double-sided preserved.
+- assets/shared/world_detail/bog_plants/mangrove_tree/mangrove-stilt-roots.gltf — **the identical original named stilt_roots component** in a selected-only native scene, 10,284 triangles, same exact position, topology/index, normals, UVs, vertex colors and node transform. Metric bounds 6.052847 × 5.239222 × 6.599023 m; ground sink minimum y=-.34909 m. Uses same buffer and bark maps as full tree, no duplicate mesh or fabricated stems. **Upper source attachment tips are cut where the full model meets other parts.** Always place full tree for standalone specimen, or manually join root-only to an appropriate matching trunk/canopy (retain original transform/scale), not detached floating arcs. Align source ground plane at actual bog bed so subterranean tips are naturally submerged. No collision, wind, LOD integration or builder alteration.
+- This source fulfills requested stilt-root architecture; no claim that additional low buttressed banyan/cypress root varieties have been modeled or placed. Preserve distinct source style and foliage scale.
+
+## Exact compatibility
+Existing official pinned meshoptimizer/Basis Universal decoder pipeline from [bog Tevy source manifest](bog-tevy-flora-source.json) removes unsupported compressed geometry extensions by decoding original indices/attributes, promotes quantized attributes to mathematically equivalent floats, retains original transforms and source custom _WIND data in glTF. Source highest mip decoded RGBA32 pixels are saved losslessly as PNG and compared byte-identically to decoded pixels. Source roughness, specular expression, original normals and albedo same. No resampling, generation or geometry alteration. Native import may generate mipmaps; runtime wind integration not claimed.
+
+Reproduce from pinned exact downloaded GLB using scripts in tools/art/tevy_foliage/ and decoder dependencies documented in [existing source manifest](bog-tevy-flora-source.json). In a working folder:
+
+    node decode_tevy_foliage.mjs mangrove-tree-original.glb decoded_mangrove mangrove-tree
+    node decode_tevy_ktx.cjs decoded_mangrove/*.ktx2
+    python pack_tevy_native.py decoded_mangrove/mangrove-tree_decoded_geometry.glb native_mangrove
+    python extract_mangrove_roots.py native_mangrove
+    blender -b -t 2 --python build_mangrove_editable.py -- WORKING_FOLDER
+
+The root-only selector and Blender master builder are in tools/art/mangrove_source/. The latter imports the exact decoded full native scene, verifies all 45,786 triangles and named meshes, packs source maps, and saves an editable Blender copy. Preserve the pristine original GLB for custom wind and original compressed textures and provenance.
+
+## Actual native QA
+Godot 4.8 Compatibility clean editor import, exact native full tree 29 checks + original roots-only 13 checks, all passed, including original counts, source UV/color, native textures and dimensions, roughness and alpha, root transform and ground sink, and three actual rendered views of each. Visual inspection: branching stilt-root silhouette, full trunk/canopy, aerial roots and open spaces beneath the arch; root-only cut attachment tips deliberately unmodified. No current world placements, gameplay, device performance tests or release. Run godot --headless --path . --script res://tests/bog_mangrove_source_qa.gd -- mangrove-tree, repeat mangrove-stilt-roots. Optional render argument uses a real display and writes three user:// PNGs.
