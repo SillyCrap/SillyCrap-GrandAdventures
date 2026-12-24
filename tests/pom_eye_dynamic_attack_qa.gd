@@ -27,7 +27,7 @@ var active_source_shapes:Array=[]
 var active_source_weights:Array[float]=[]
 var source_relative:=false
 var clearance_rows:Array[Dictionary]=[]
-var clearance_done:=false
+var clearance_times:Array[float]=[.23,.33,.43,.466,.50,.56]
 func surface_bins(mesh:MeshInstance3D,sk:Skeleton3D,origin:Vector3,axis:Vector3,own:bool,region:int)->Dictionary:
  var arrays:=mesh.mesh.surface_get_arrays(0);var positions:PackedVector3Array=arrays[Mesh.ARRAY_VERTEX];var jj:PackedInt32Array=arrays[Mesh.ARRAY_BONES];var ww:PackedFloat32Array=arrays[Mesh.ARRAY_WEIGHTS];var step:=ww.size()/positions.size();var mats:Array[Transform3D]=[];var names:Array[String]=[]
  sk.force_update_all_bone_transforms()
@@ -247,8 +247,8 @@ func run()->void:
  for i in 235:
   await frame()
   if e.eye_attack_at>=0.:
-   if OS.has_environment("POM_CLEARANCE_AUDIT") and not clearance_done and e.clock-e.eye_attack_at>.46:
-    clearance_sample(e,player,e.clock-e.eye_attack_at);clearance_done=true
+   if OS.has_environment("POM_CLEARANCE_AUDIT") and not clearance_times.is_empty() and e.clock-e.eye_attack_at>=clearance_times[0]:
+    clearance_sample(e,player,e.clock-e.eye_attack_at);clearance_times.pop_front()
    var f:=feet(e);f["t"]=e.clock-e.eye_attack_at;f["root_y"]=e.global_position.y;f["floor"]=e.is_on_floor();f["anim_t"]=e.anim.current_animation_position;f["secondary"]=e.eye_secondary.angles.duplicate() if is_instance_valid(e.eye_secondary) else [];samples.append(f)
    if not attack_seen:launch=e.global_position;attack_seen=true;print("launch d=",e.global_position.distance_to(player.global_position))
    rise=maxf(rise,e.global_position.y-launch.y)
@@ -291,7 +291,11 @@ func run()->void:
   if t>.45 and t<.76 and row.floor:
    after+=1;max_sole_floor_gap=maxf(max_sole_floor_gap,absf(low))
  if OS.has_environment("POM_CLEARANCE_AUDIT"):
-  check(clearance_rows.size()==1 and clearance_rows[0].matching>3 and clearance_rows[0].face_overlap_bins==0 and clearance_rows[0].face_gap>-.012,"actual source face versus target muzzle nonpenetrating separation")
+  var overlap_total:=0;var gap_min:=100.;var good_samples:=0
+  for row in clearance_rows:
+   overlap_total+=int(row.face_overlap_bins);gap_min=minf(gap_min,row.face_gap)
+   if row.matching>3:good_samples+=1
+  check(clearance_rows.size()==6 and good_samples>=4 and overlap_total==0 and gap_min>-.012,"actual source face versus target muzzle nonpenetrating separation across airborne/strike/catch "+str([good_samples,overlap_total,gap_min]))
  if secondary_audit:
   var severe_total:=0
   for row in secondary_audit_rows:severe_total+=int(row.severe)

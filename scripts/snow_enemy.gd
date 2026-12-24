@@ -464,6 +464,10 @@ func _eye_spring(dt:float, aim:Vector3) -> void:
   # Exact native posed Stiffles muzzle/eye surface audit showed the
   # earlier fade permitted face penetration; collision reach unchanged.
   lean_back=.265*smoothstep(.145,.215,t)*(1.-smoothstep(.60,.92,t))
+  # Elevated source face aligns with the hero muzzle in midair. A
+  # smoothly delayed airborne recoil preserves geometry separation while
+  # the true collision-body trajectory and .48 reach remain unchanged.
+  lean_back+=.18*smoothstep(.235,.305,t)*(1.-smoothstep(.43,.53,t))
  elif aim.length()>.1:
   # Independent stride rhythm: planted tiny legs push a huge round
   # body. Maintain the source clip's real paw contact and don't alter
