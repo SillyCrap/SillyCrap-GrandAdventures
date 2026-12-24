@@ -272,7 +272,7 @@ func _run() -> void:
 		_check(native_jaw_frames > 5 and native_jaw_max > 0.010 and native_jaw_max < 0.18, "actual native Queen jaw moves within restrained envelope")
 	else:
 		_check(false, "authentic Queen acting rig available")
-	director.shot_time = 4.0
+	director.shot_time = director.shot_duration + .05
 	await _ticks(2)
 	_check(director.shot == 4, "reaction cut occurs")
 	await _ticks(10)
@@ -376,8 +376,8 @@ func _run() -> void:
 	await _ticks(3)
 	_check(director.shot == 1 and -director.camera.global_basis.z.dot((director.CAVE_HALL_LOOK-director.camera.global_position).normalized()) > 0.99,"actual cave coordinate reveal aims at source hall")
 	# Run through actual sequence state and verify the departure, not an instant cut.
-	for elapsed in [4.0, 2.6, 3.5, 4.2]:
-		director.shot_time = elapsed
+	for i in 4:
+		director.shot_time = director.shot_duration + .05
 		await _ticks(3)
 	_check(director.shot == 5 and d.departing, "cave closure starts genuine departure API")
 	director.shot_time = 4.0
@@ -386,7 +386,11 @@ func _run() -> void:
 	d.departed = true
 	await _ticks(3)
 	_check(director.shot == 6, "departure confirmation permits final cave cut")
-	director.shot_time = 2.5
+	_check(director.scene_voice.last_key=="father_ending","new recorded closing narration follows actual daughter departure")
+	director.shot_time = director.shot_duration + .05
+	await _ticks(3)
+	_check(director.shot==7 and director.caption.text.contains("To be continued"),"real closing title follows the narrator's final line")
+	director.shot_time = director.shot_duration + .05
 	await _ticks(3)
 	_check(game.opening_chapter.stage_value == "opening_complete" and game.opening_chapter.complete == 3, "cave completes only after final reveal and departure")
 	_check(p1.pet.position == ledge and p1.vp.get_camera_3d() == p1.cam.cam and not p1.pet.frozen, "cave returns to same place and playable camera")

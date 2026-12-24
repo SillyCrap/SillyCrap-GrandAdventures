@@ -6,6 +6,7 @@ const LINES := {
 	"father_daughter": ["narrator", "That's my daughter. Somebody has to do the talking."],
 	"father_mayor": ["narrator", "The Queen sent them to Jade Valley's mayor. He wanted a word about the missing honey."],
 	"father_cave": ["narrator", "They followed the Queen through the mountains. Finally, the cave where her honey had been kept."],
+	"father_ending": ["narrator", "The hunt for the Honey Pots had begun. Stiffles had been hoping for something involving less walking."],
 	"daughter_intro": ["daughter", "Hi! I'm his daughter. Stiffles is my favorite. I'll translate."],
 	"daughter_queen_generic": ["daughter", "That's as good as a yes."],
 	"daughter_queen_stiffles": ["daughter", "He says yes. I know you don't get subtitles for goat."],

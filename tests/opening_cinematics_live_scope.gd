@@ -280,6 +280,7 @@ func _run() -> void:
 	actual_daughter.anim.animation_started.connect(func(clip):native_gestures.append(String(clip)))
 	var saw_camera := false
 	var saw_giggle := false
+	var gesture_peak:=0.0
 	var saw_fade := false
 	var saw_departed := false
 	var real_expression_peak := 0.0
@@ -294,7 +295,7 @@ func _run() -> void:
 		overlay_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		stage.add_child(overlay_label)
 		_capture()
-	for i in 2040:
+	for i in 2700:
 		await physics_frame
 		if actual_cave and recording:
 			RenderingServer.global_shader_parameter_set(&"liquid_now", float(i)/60.0)
@@ -302,6 +303,8 @@ func _run() -> void:
 			saw_camera = true
 		if is_instance_valid(director.daughter_look):
 			gaze_peak = maxf(gaze_peak,director.daughter_look.last_head_angle)
+		if is_instance_valid(director.daughter_gesture):
+			gesture_peak=maxf(gesture_peak,director.daughter_gesture.last_gesture)
 		if actual_daughter.shadow_active:
 			saw_fade = true
 		if is_instance_valid(actual_daughter.giggle) and actual_daughter.giggle.running:
@@ -327,6 +330,7 @@ func _run() -> void:
 		check(saw_giggle and not actual_daughter.giggle.running,"real source giggle animates as separate Queen-scene reaction and clears")
 	check("salute" in native_gestures,"actual authored salute clip plays")
 	check(gaze_peak > 0.015 and gaze_peak < 0.29,"actual restrained daughter source head glance responds to seat lens")
+	check(gesture_peak>.7,"actual independent right-hand conversation gesture plays through the cinematic")
 	print("SOURCE GAZE PEAK ",gaze_peak)
 	if source_face_available:
 		check(real_expression_peak > 0.45 and real_expression_peak <= 1.0,"actual source optional facial expression reaches bounded visible weight")

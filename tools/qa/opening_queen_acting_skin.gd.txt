@@ -1,0 +1,51 @@
+extends SceneTree
+const MOD = preload("res://scripts/story/opening_queen_expression.gd")
+const MOTION = preload("res://scripts/queen_body_motion.gd")
+func _initialize(): run.call_deferred()
+func matrices(sk:Skeleton3D,skin:Skin)->Array:
+	var out:Array=[]
+	for i in skin.get_bind_count():
+		var bone:=sk.find_bone(skin.get_bind_name(i))
+		if bone<0:bone=skin.get_bind_bone(i)
+		var t:=sk.get_bone_global_pose(bone)*skin.get_bind_pose(i)
+		out.append([t.basis.x.x,t.basis.y.x,t.basis.z.x,t.origin.x,t.basis.x.y,t.basis.y.y,t.basis.z.y,t.origin.y,t.basis.x.z,t.basis.y.z,t.basis.z.z,t.origin.z])
+	return out
+func put(path:String,bytes:PackedByteArray):
+	var f=FileAccess.open(path,FileAccess.WRITE)
+	f.store_buffer(bytes)
+func run():
+	var model=load("res://assets/models/folk/queenbee.glb").instantiate();root.add_child(model)
+	var sk=model.find_children("*","Skeleton3D",true,false)[0] as Skeleton3D
+	var meshes=model.find_children("*","MeshInstance3D",true,false)
+	var body: MeshInstance3D
+	for m in meshes:
+		if m.skin!=null:
+			body=m
+			break
+	var ap=model.find_children("*","AnimationPlayer",true,false)[0] as AnimationPlayer
+	ap.callback_mode_process=AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+	ap.play(ap.get_animation_list()[0]);ap.seek(0.0,true);ap.advance(0.0)
+	var mod=MOD.new();sk.add_child(mod);mod.active=false
+	var motion=MOTION.new().setup(sk)
+	var dest="/tmp/queen-opening-acting"
+	for s in body.mesh.get_surface_count():
+		var ar=body.mesh.surface_get_arrays(s)
+		put(dest+"/v%d"%s,ar[Mesh.ARRAY_VERTEX].to_byte_array())
+		put(dest+"/i%d"%s,ar[Mesh.ARRAY_INDEX].to_byte_array())
+		put(dest+"/j%d"%s,ar[Mesh.ARRAY_BONES].to_byte_array())
+		put(dest+"/w%d"%s,ar[Mesh.ARRAY_WEIGHTS].to_byte_array())
+	var rows:Array=[]
+	for style in ["plea","exasperated","reveal","listen"]:
+		mod.cue("Oh, our honey is missing.",3.0,style)
+		for tick in range(55):
+			ap.seek(tick*0.05,true);ap.advance(0.0)
+			motion.tick(0.05,false)
+			sk.force_update_all_bone_transforms()
+			var base=matrices(sk,body.skin)
+			mod._process_modification_with_delta(0.05)
+			sk.force_update_all_bone_transforms()
+			if tick%2==0: rows.append({"style":style,"tick":tick,"base":base,"after":matrices(sk,body.skin)})
+	var f=FileAccess.open(dest+"/skin.json",FileAccess.WRITE)
+	f.store_string(JSON.stringify({"surfaces":body.mesh.get_surface_count(),"rows":rows}))
+	print("Native poses ",rows.size()," surfaces ",body.mesh.get_surface_count())
+	quit()

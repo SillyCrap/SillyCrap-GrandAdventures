@@ -4,6 +4,7 @@ extends Node
 const CAVE_LENS_ANCHOR := Vector3(-181.0,-49.52917,-180.6) # exact baked source overlook floor
 const CAVE_HALL_LOOK := Vector3(-182.5, -49.0, -208.5) # source turtle-court reveal above the belly; native baked overlook sightline certified
 const DAUGHTER_LOOK := preload("res://scripts/story/opening_daughter_look.gd")
+const DAUGHTER_GESTURE := preload("res://scripts/story/opening_daughter_gesture.gd")
 const QUEEN_EXPRESSION := preload("res://scripts/story/opening_queen_expression.gd")
 const CAPTION_LAYOUT := preload("res://scripts/story/opening_caption_layout.gd")
 const VOICE_LINES := preload("res://scripts/story/opening_voice_lines.gd").LINES
@@ -13,27 +14,28 @@ const BEATS := {
 		["pair", 3.0, "Narrator", VOICE_LINES["father_gate"][1], ""],
 		["daughter", 2.7, "Narrator", VOICE_LINES["father_daughter"][1], ""],
 		["greeting", 4.3, "Narrator's daughter", VOICE_LINES["daughter_intro"][1], "intro"],
-		["presenter", 3.8, "Queen Bee", "The bear stole my honey! You're going to help me, right?", ""],
+		["presenter", 4.4, "Queen Bee", "The bear stole my Honey Pots! I want them back. Will you help?", "plea"],
 		["hero", 1.8, "", "", "reaction"],
-		["daughter", 3.7, "Narrator's daughter", VOICE_LINES["daughter_queen_generic"][1], ""],
+		["greeting", 3.7, "Narrator's daughter", VOICE_LINES["daughter_queen_generic"][1], ""],
 		["greeting", 1.45, "", "", "giggle"],
-		["presenter", 4.4, "Queen Bee", "Right. Such enthusiasm. Meet the Mayor, then come to my cave.", ""],
+		["presenter", 4.6, "Queen Bee", "Right. Such enthusiasm. Meet the Mayor, then follow me to the cave.", "exasperated"],
 	],
 	"meet_mayor": [
 		["group", 3.0, "Narrator", VOICE_LINES["father_mayor"][1], ""],
-		["presenter", 3.9, "Mayor Chuanshan", "Mayor Chuanshan. Yes, we have a honey emergency.", ""],
-		["daughter", 3.5, "Narrator's daughter", VOICE_LINES["daughter_mayor_generic"][1], ""],
+		["presenter", 4.1, "Mayor Chuanshan", "Mayor Chuanshan. First the snow creatures, now stolen honey. Wonderful.", ""],
+		["greeting", 3.5, "Narrator's daughter", VOICE_LINES["daughter_mayor_generic"][1], ""],
 		["hero", 2.0, "", "", "reaction"],
-		["presenter", 3.8, "Mayor Chuanshan", "Follow the Queen to the cave. And don't make a mess.", ""],
+		["presenter", 4.7, "Mayor Chuanshan", "The Queen's cave is where the pots were kept. Follow us. And don't make a mess.", ""],
 	],
 	"cave_reveal": [
 		["group", 3.0, "Narrator", VOICE_LINES["father_cave"][1], ""],
 		["cave", 3.6, "", "", ""],
 		["hero", 1.9, "", "", "reaction"],
 		["daughter", 3.3, "Narrator's daughter", VOICE_LINES["daughter_cave"][1], ""],
-		["presenter", 4.0, "Queen Bee", "This is where I kept my honey.", ""],
+		["presenter", 4.3, "Queen Bee", "The honey still flows here. But look. My Honey Pots are gone.", "reveal"],
 		["departure", 3.4, "", "", "departure"],
-		["cave", 2.3, "", "To be continued...", ""],
+		["cave", 3.5, "Narrator", VOICE_LINES["father_ending"][1], ""],
+		["cave", 1.8, "", "To be continued...", ""],
 	],
 }
 var main
@@ -92,6 +94,7 @@ var hero_head_index := -1
 var presenter_head_index := -1
 var queen_expression: SkeletonModifier3D
 var daughter_look: SkeletonModifier3D
+var daughter_gesture: SkeletonModifier3D
 
 func setup(world, authority) -> Node:
 	main = world
@@ -340,6 +343,10 @@ func _start_camera() -> void:
 		daughter_look.actor_model = daughter.model
 		daughter_look.name = "OpeningDaughterCameraGlance"
 		d_info[0].add_child(daughter_look)
+		daughter_gesture=DAUGHTER_GESTURE.new()
+		daughter_gesture.model=daughter.model
+		daughter_gesture.name="OpeningDaughterGesture"
+		d_info[0].add_child(daughter_gesture)
 	if beat != "meet_mayor" and is_instance_valid(presenter_head) and presenter_head.find_bone("QueenJaw") >= 0:
 		queen_expression = QUEEN_EXPRESSION.new()
 		queen_expression.name = "OpeningQueenSilentExpression"
@@ -398,6 +405,7 @@ func _next_shot() -> void:
 			# Retain readable pacing even if an exported build is missing a
 			# recording; never force an unrecorded substitute voice.
 			shot_duration = maxf(shot_duration, 0.8 + float(line.length())/18.0)
+	if is_instance_valid(daughter_gesture):daughter_gesture.clear()
 	caption_speaker = speaker
 	caption_line = line
 	_layout()
@@ -409,18 +417,18 @@ func _next_shot() -> void:
 		# reaction separate rather than saluting on every daughter line.
 		if row[4] == "intro":
 			daughter.story_play(lease, "salute")
-		elif beat == "meet_queen":
-			daughter.story_play(lease, "speak")
+		elif is_instance_valid(daughter_gesture):
+			daughter_gesture.cue("translate" if beat=="meet_queen" else ("encourage" if beat=="meet_mayor" else "cave"),shot_duration)
 		if not daughter.story_say(line, false):
 			_end(false)
 			return
 	elif speaker == "Narrator":
-		# Subtitle-only father aside; no fabricated voiced line or moving Queen mouth.
+		# Recorded father aside; do not move the Queen's mouth on his line.
 		if daughter.has_method("story_expression"):
 			daughter.story_expression(lease,"smile",0.42,2.1)
 	elif not speaker.is_empty():
 		if is_instance_valid(queen_expression):
-			queen_expression.cue(line, float(row[1]))
+			queen_expression.cue(line, shot_duration, String(row[4]))
 		elif presenter.has_method("_face_speaking"):
 			presenter._face_speaking(line)
 	if row[4] == "giggle" and daughter.has_method("story_giggle"):
@@ -429,6 +437,7 @@ func _next_shot() -> void:
 		_end(false)
 		return
 	if row[4] == "reaction" and hero.anim:
+		if is_instance_valid(queen_expression):queen_expression.cue("",shot_duration,"listen")
 		var choices := []
 		if hero.who == "stiffles":
 			choices = ["yawn", "sniff"] if beat == "meet_queen" else ["shake", "sniff"] if beat == "meet_mayor" else ["sniff", "startled"]
@@ -980,8 +989,14 @@ func _layout() -> void:
 func _skip_current_scene() -> void:
 	if token == 0 or pending or not is_instance_valid(camera):
 		return
-	if beat == "cave_reveal" and not daughter.story_departed(lease) and shot < BEATS[beat].size()-2:
-		if not daughter.story_depart(lease):
+	if beat == "cave_reveal" and not daughter.story_departed(lease):
+		# Find the real farewell beat (not a brittle index that shifts as
+		# story captions evolve). A skip during it does not restart salute.
+		var farewell := -1
+		for i in BEATS[beat].size():
+			if BEATS[beat][i][4]=="departure":
+				farewell=i;break
+		if farewell>=0 and shot<farewell and not daughter.story_depart(lease):
 			return
 	_end(true)
 
@@ -1001,6 +1016,11 @@ func _restore() -> void:
 		scene_voice.stop_and_release()
 		scene_voice.queue_free()
 	scene_voice = null
+	if is_instance_valid(daughter_gesture):
+		daughter_gesture.clear()
+		daughter_gesture.active=false
+		daughter_gesture.queue_free()
+	daughter_gesture=null
 	if is_instance_valid(daughter_look):
 		daughter_look.active = false
 		daughter_look.queue_free()

@@ -41,7 +41,7 @@ func run():
 		voice_lengths[id]=duration
 		check(lane.last_key==id and lane.player.stream is AudioStreamOggVorbis and lane.player.playing and lane.player.bus=="Voice" and duration>0.8 and duration<10.0,"actual native "+id+" loaded and played on Voice bus, "+str(snappedf(duration,.001))+" sec")
 		count+=1
-	check(lane.cues==12 and count==12,"all 12 real recordings map exactly to authored text and speaker")
+	check(lane.cues==BANK.LINES.size() and count==BANK.LINES.size(),"all current real recordings map exactly to authored text and speaker")
 	check(lane.cue("Queen Bee","Unrecorded line")==0.0 and not lane.player.playing and lane.player.stream==null,"unrecorded character line remains subtitle only, prior voice stopped")
 	narrator.speak=false
 	var muted:float=lane.cue("Narrator's daughter",BANK.LINES.daughter_intro[1])
@@ -61,5 +61,6 @@ func run():
 	Narrator.here=null
 	host.queue_free()
 	for i in 8:await get_tree().process_frame
+	await get_tree().create_timer(.3).timeout
 	print("OPENING VOICE NATIVE ",passed," PASS / ",failed," FAIL")
 	get_tree().quit(1 if failed else 0)
