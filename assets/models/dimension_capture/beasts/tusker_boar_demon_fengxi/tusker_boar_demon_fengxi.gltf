@@ -1,0 +1,152 @@
+{
+  "asset": {
+    "generator": "Khronos glTF Blender I/O v4.3.47",
+    "version": "2.0"
+  },
+  "scene": 0,
+  "scenes": [
+    {
+      "name": "Scene",
+      "nodes": [
+        0
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "extras": {
+        "asset_id": "tusker_boar_demon_fengxi",
+        "source_name": "Meshy_AI_Tusker_Boar_Demon_Fengxi_20261223_texture.obj",
+        "asset_role": "capturable_dimension_beast",
+        "rig_status": "unrigged_source"
+      },
+      "mesh": 0,
+      "name": "Tusker Boar Demon Fengxi — Authentic Model",
+      "rotation": [
+        0.7071068286895752,
+        0,
+        0,
+        0.7071068286895752
+      ]
+    }
+  ],
+  "materials": [
+    {
+      "doubleSided": true,
+      "name": "Tusker Boar Demon Fengxi — Original Baked Surface",
+      "pbrMetallicRoughness": {
+        "baseColorTexture": {
+          "index": 0
+        },
+        "metallicFactor": 0,
+        "roughnessFactor": 0.5
+      }
+    }
+  ],
+  "meshes": [
+    {
+      "name": "Tusker Boar Demon Fengxi — Surface Mesh",
+      "primitives": [
+        {
+          "attributes": {
+            "POSITION": 0,
+            "NORMAL": 1,
+            "TEXCOORD_0": 2
+          },
+          "indices": 3,
+          "material": 0
+        }
+      ]
+    }
+  ],
+  "textures": [
+    {
+      "sampler": 0,
+      "source": 0
+    }
+  ],
+  "images": [
+    {
+      "name": "Tusker Boar Demon Fengxi — Original 2K Color",
+      "uri": "tusker_boar_demon_fengxi_original_albedo.png"
+    }
+  ],
+  "accessors": [
+    {
+      "bufferView": 0,
+      "componentType": 5126,
+      "count": 247330,
+      "max": [
+        0.48485681414604187,
+        0.9512315392494202,
+        0.6690879464149475
+      ],
+      "min": [
+        -0.49126482009887695,
+        -0.9516252875328064,
+        -0.6548214554786682
+      ],
+      "type": "VEC3"
+    },
+    {
+      "bufferView": 1,
+      "componentType": 5126,
+      "count": 247330,
+      "type": "VEC3"
+    },
+    {
+      "bufferView": 2,
+      "componentType": 5126,
+      "count": 247330,
+      "type": "VEC2"
+    },
+    {
+      "bufferView": 3,
+      "componentType": 5125,
+      "count": 539469,
+      "type": "SCALAR"
+    }
+  ],
+  "bufferViews": [
+    {
+      "buffer": 0,
+      "byteLength": 2967960,
+      "byteOffset": 0,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteLength": 2967960,
+      "byteOffset": 2967960,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteLength": 1978640,
+      "byteOffset": 5935920,
+      "target": 34962
+    },
+    {
+      "buffer": 1,
+      "byteLength": 2157876,
+      "byteOffset": 0,
+      "target": 34963
+    }
+  ],
+  "samplers": [
+    {
+      "magFilter": 9729,
+      "minFilter": 9987
+    }
+  ],
+  "buffers": [
+    {
+      "uri": "tusker_boar_demon_fengxi_geometry_0.bin",
+      "byteLength": 7914560
+    },
+    {
+      "uri": "tusker_boar_demon_fengxi_geometry_1.bin",
+      "byteLength": 2157876
+    }
+  ]
+}
