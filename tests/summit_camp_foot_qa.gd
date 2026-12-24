@@ -65,11 +65,6 @@ func run()->void:
   if not is_instance_valid(sign_node):printerr("SUMMIT retired ferry sign absent");quit(2);return
   print("SUMMIT WAYSTATION PASS ",feet," planted foot rays, no old-ferry claim")
 
- if "--cliff" in OS.get_cmdline_user_args():
-  var cliff=game.level.get_node_or_null("SummitEastCliffRelief")
-  if not is_instance_valid(cliff) or cliff.get_meta("vertices",PackedVector3Array()).size()<3000 or not cliff.find_children("*","StaticBody3D",true,false).is_empty():
-   printerr("SUMMIT CLIFF actual integrated relief missing or colliding");quit(2);return
-  print("SUMMIT CLIFF actual production beds ",cliff.get_meta("vertices",PackedVector3Array()).size()," connected visual samples, no new colliders")
  if "--spruce" in OS.get_cmdline_user_args():
   var count:=0;var triangles:=0;var cards:=0;var roots:=0
   var variants:Dictionary={}

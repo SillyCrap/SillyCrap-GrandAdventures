@@ -68,7 +68,7 @@ static func cell(land, q: Dictionary, cx: int, cz: int) -> Array:
 			if not gone & 2: s.cut(k + 1, k + across + 1, k + across, 0)
 	for m in mids: s.bore(CAVE.hole(m, step))
 	if s.idx.is_empty(): return []
-	return [s.done(), _far(at, nor, a, b, c, w, cx, cz, ex, ez)]
+	return [s.done(), _far(at, nor, a, b, c, w, cx, cz, ex, ez, open)]
 
 
 ## Which way, and how far, a bit of steep ground is pushed: into blocks and beds.
@@ -79,7 +79,7 @@ static func push(p: Vector3, n: Vector3, step: float) -> Vector3:
 	var ledge := fposmod((p.y + column * 9.0 + lump * 1.2) / 5.2, 1.0); return Vector3(n.x, 0.1 * lump, n.z).normalized() * (0.55 * column + 0.45 * crack + 0.35 * lump + 0.75 * (0.5 - ledge)) * steep * step * 0.46      # (columns, each broken off at heights of its own)
 
 
-static func _far(at, nor, a, b, c, w: int, cx: int, cz: int, ex: int, ez: int) -> ArrayMesh:
+static func _far(at, nor, a, b, c, w: int, cx: int, cz: int, ex: int, ez: int, open := PackedByteArray()) -> ArrayMesh:
 	var s := Sheet.new(); s.fine = INF; var xs := []; var zs := []; var i := cx; var j := cz
 	while i < ex: xs.append(i); i += 2
 	xs.append(ex)
@@ -88,7 +88,18 @@ static func _far(at, nor, a, b, c, w: int, cx: int, cz: int, ex: int, ez: int) -
 	for q in zs.size():
 		for p in xs.size(): var k: int = zs[q] * w + xs[p]; var rim: bool = p == 0 or q == 0 or p == xs.size() - 1 or q == zs.size() - 1; s.v.append(at[k] - Vector3(0, 4.0 if rim else 0.0, 0)); s.n.append(nor[k]); s.a.append(a[k]); s.b.append(b[k]); s.c.append(c[k])
 	var n := xs.size()
-	for q in zs.size() - 1: for p in n - 1: var k := q * n + p; s.idx.append_array([k, k + 1, k + n, k + 1, k + n + 1, k + n])
+	for q in zs.size() - 1:
+		for p in n - 1:
+			var k := q * n + p; var i0: int = mini(xs[p], ex - 1); var i1: int = maxi(xs[p + 1], i0 + 1); var j0: int = mini(zs[q], ez - 1); var j1: int = maxi(zs[q + 1], j0 + 1); var gone := 0; var all := 0
+			if not open.is_empty(): for jj in range(j0, j1): for ii in range(i0, i1): all += 1; gone += int(open[jj * w + ii] != 0)
+			if gone == 0: s.idx.append_array([k, k + 1, k + n, k + 1, k + n + 1, k + n]); continue
+			if gone == all or xs[p] == xs[p + 1] or zs[q] == zs[q + 1]: continue
+			for jj in range(j0, j1):      # (at the edge of a hole: square by square, or it would lie over whatever's in the hole)
+				for ii in range(i0, i1):
+					var o: int = open[jj * w + ii]; if o == 3: continue
+					var m := s.v.size(); for e in [jj * w + ii, jj * w + ii + 1, (jj + 1) * w + ii, (jj + 1) * w + ii + 1]: s.v.append(at[e]); s.n.append(nor[e]); s.a.append(a[e]); s.b.append(b[e]); s.c.append(c[e])
+					if not o & 1: s.idx.append_array([m, m + 1, m + 2])
+					if not o & 2: s.idx.append_array([m + 1, m + 3, m + 2])
 	return s.done(false)
 
 

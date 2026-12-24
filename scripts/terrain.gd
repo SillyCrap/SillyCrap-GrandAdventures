@@ -23,9 +23,10 @@ const VALLEY_Y := -21.0
 
 const GLACIER_TARN := preload("res://scripts/glacier_tarn.gd")
 const STUMP_WOOD := preload("res://scripts/world/stump_wood.gd")
+const LOWER := preload("res://scripts/world/lower_slopes.gd")
 ## New pieces of land, set into this one: where covers(x, z) says so theirs is the ground (ground_y(x, z)), and this one has a hole.
 ## Each has a BOX (all of it lies inside) and an `old` it's told how high this land was, to meet it at the edge.
-const SET_IN := [preload("res://scripts/world/bog_land.gd"), preload("res://scripts/world/jade_land.gd"), preload("res://scripts/world/lantern_land.gd")]
+const SET_IN := [preload("res://scripts/world/bog_land.gd"), preload("res://scripts/world/jade_land.gd"), preload("res://scripts/world/lantern_land.gd"), LOWER]
 
 const RENDER_CELL := 60.0
 # Preserve the full render samples for shoreline fitting and keep terrain
@@ -106,6 +107,7 @@ func build(floors_: Array) -> Terrain:
 	add_child(body)
 	_fill_bee_portal_fringe(collision_heights)
 	preload("res://scripts/land_cover.gd").install(self, heights, w, d, Vector2(X0, Z0), STEP, 4, 1.5, Rect2(-204, -228, 50, 110))
+	if LOWER.there(): add_child(LOWER.put_up())
 	_plant()
 	return self
 
@@ -371,8 +373,8 @@ func _make() -> Array:
 		for i in w:
 			hs[j * w + i] = height_at(X0 + i * STEP, z)
 	var was := hs.duplicate()                                                  # (as it was, before anything was set into it: what's drawn, and what the new land meets)
-	for piece in SET_IN:
-		var mw := w; piece.old = func(x: float, z: float) -> float: return _grid_at(was, mw, x, z)
+	for piece in SET_IN:                                                        # (they meet the new slopes where those are the neighbour, this land where it still is)
+		var mw := w; piece.old = func(x: float, z: float) -> float: return LOWER.ground_y(x, z) if piece != LOWER and LOWER.there() and LOWER.old_part(x, z) < 0.0 else _grid_at(was, mw, x, z)
 		var box: Rect2 = piece.BOX
 		for j in range(maxi(0, int((box.position.y - Z0) / STEP)), mini(d, int((box.end.y - Z0) / STEP) + 2)):
 			for i in range(maxi(0, int((box.position.x - X0) / STEP)), mini(w, int((box.end.x - X0) / STEP) + 2)):
@@ -626,12 +628,12 @@ func _plant() -> void:
 	# Filter after sampling to keep all unrelated placements on the same RNG stream.
 	var keep := func(at: Vector3) -> bool:
 		var p := Vector2(at.x, at.z)
-		return not MedusaShrine.AREA.has_point(p) and MedusaShrine.trail_at(p).x >= 3.4 and not HoneyBog.wetland_planting(at.x, at.z) and GLACIER_TARN.LOWER_WALK.distance(p)>=1.65 and not STUMP_WOOD.doorstep(p)
+		return not LOWER.covers(at.x, at.z) and not MedusaShrine.AREA.has_point(p) and MedusaShrine.trail_at(p).x >= 3.4 and not HoneyBog.wetland_planting(at.x, at.z) and GLACIER_TARN.LOWER_WALK.distance(p)>=1.65 and not STUMP_WOOD.doorstep(p)
 	bush_xf = bush_xf.filter(func(xf: Transform3D) -> bool: return keep.call(xf.origin))
 	rock_xf = rock_xf.filter(func(xf: Transform3D) -> bool: return keep.call(xf.origin))
 	for key in more:
 		more[key] = more[key].filter(func(entry: Array) -> bool: return keep.call(entry[2]))
-	pine_xf = pine_xf.filter(func(xf: Transform3D) -> bool: return not HoneyBog.wetland_planting(xf.origin.x, xf.origin.z) and not STUMP_WOOD.doorstep(Vector2(xf.origin.x, xf.origin.z)))
+	pine_xf = pine_xf.filter(func(xf: Transform3D) -> bool: return not LOWER.covers(xf.origin.x, xf.origin.z) and not HoneyBog.wetland_planting(xf.origin.x, xf.origin.z) and not STUMP_WOOD.doorstep(Vector2(xf.origin.x, xf.origin.z)))
 	var jade_surface := visual_surface_vertices()
 	var kit_pine := pine_kit()
 	if not kit_pine.is_empty():

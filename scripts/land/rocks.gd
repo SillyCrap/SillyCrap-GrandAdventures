@@ -216,3 +216,38 @@ static func _snow(rows: Array, dice: float) -> ArrayMesh:
 	if most < 0.0: idx.reverse(); for i in n.size(): n[i] = -n[i]
 	for i in v.size(): n[i] = n[i].normalized() if n[i].length_squared() > 1e-12 else Vector3.UP; c.append(Color(dice, clampf(v[i].y / hi, 0.0, 1.0), clampf(n[i].y, 0.0, 1.0))); uv.append(Vector2(0.95, 0.5))
 	var arrays := []; arrays.resize(Mesh.ARRAY_MAX); arrays[Mesh.ARRAY_VERTEX] = v; arrays[Mesh.ARRAY_NORMAL] = n; arrays[Mesh.ARRAY_COLOR] = c; arrays[Mesh.ARRAY_TEX_UV] = uv; arrays[Mesh.ARRAY_INDEX] = idx; var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays); return m
+
+
+## A box of living rock, [size] and standing where [middle] is in the world (the same columns, beds and cracks run on from one to the next, and
+## into the land round it: skin.gd): for ledges, gateposts, whatever has to be just so big. [top]: with a top, or that's covered by something.
+static func hewn(size: Vector3, middle: Vector3, top := true) -> ArrayMesh:
+	var skin = load("res://scripts/land/skin.gd"); if skin._rock == null: skin._dice(47)
+	var half := size * 0.5; var pts := PackedVector3Array(); var step := clampf(sqrt((size.x + size.z) * 2.0 * size.y / 1100.0), 0.42, 1.5); var much := clampf(minf(size.x, size.z) * 0.9, 0.5, 2.4); var small := FastNoiseLite.new(); small.frequency = 0.9; small.seed = 3
+	var put := func(p: Vector3) -> Vector3:
+		var q := (p / half).clampf(-1.0, 1.0); var n := Vector3(signf(q.x) * pow(absf(q.x), 9.0), 0.0, signf(q.z) * pow(absf(q.z), 9.0)); var y := smoothstep(0.0, 0.45, half.y - p.y)
+		if n.length_squared() < 1e-6: return p + Vector3.UP * 0.05 * small.get_noise_3dv(p + middle)
+		n = n.normalized(); var out: Vector3 = skin.push(p + middle, n, much) * 0.62; out.y *= y; var round_ := 0.16 * (1.0 - y); return p + (out + n * 0.10 * small.get_noise_3dv((p + middle) * 1.7)) * lerpf(0.45, 1.0, y) - n * round_
+	for f in 5 if top else 4:
+		var a: Vector3 = [Vector3.RIGHT, Vector3.BACK, Vector3.LEFT, Vector3.FORWARD, Vector3.UP][f]; var u: Vector3 = [Vector3.FORWARD, Vector3.RIGHT, Vector3.BACK, Vector3.LEFT, Vector3.RIGHT][f]; var v := a.cross(u); var wide := absf(u.dot(size)); var high := absf(v.dot(size)); var nu := maxi(2, roundi(wide / step)); var nv := maxi(2, roundi(high / step))
+		var at := func(i: int, j: int) -> Vector3: return put.call(a * absf(a.dot(half)) + u * (float(i) / nu - 0.5) * wide + v * (float(j) / nv - 0.5) * high)
+		for j in nv:
+			for i in nu:
+				var p00: Vector3 = at.call(i, j); var p10: Vector3 = at.call(i + 1, j); var p01: Vector3 = at.call(i, j + 1); var p11: Vector3 = at.call(i + 1, j + 1)
+				if p00.distance_squared_to(p11) < p10.distance_squared_to(p01): pts.append_array(PackedVector3Array([p00, p01, p11, p00, p11, p10]))
+				else: pts.append_array(PackedVector3Array([p00, p01, p10, p10, p01, p11]))
+	return mesh([[pts, Transform3D.IDENTITY, fposmod(middle.x * 0.37 + middle.z * 0.73, 1.0)]], 0.30, 0.0)
+
+
+## One rock, drawn by itself (they're made to be strewn by the hundred): [how] is its dice, how snowy, how wet, how mossy.
+static func one(m: ArrayMesh, place: Dictionary, how := Vector4(0.4, 0.6, 0.1, 0.3), stone := Color.WHITE) -> MultiMeshInstance3D:
+	var it := MultiMeshInstance3D.new(); it.multimesh = load("res://scripts/land/dress.gd").many(m, PackedFloat32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 1, 1, 1, 1, how.x, how.y, how.z, how.w])); it.material_override = paint(place, stone); return it
+
+
+## Icicles off the edges of a box like that, [under] its top: here a cluster, there one, never a comb.
+static func fringe(size: Vector3, seed_: int, under := 0.32) -> MultiMeshInstance3D:
+	var ICE = load("res://scripts/land/ice.gd"); var r := _dice(seed_ + 5500); var some := PackedFloat32Array(); var half := size * 0.5
+	for f in 4:
+		var turn := f * PI * 0.5; var b := Basis(Vector3.UP, turn); var wide := size.x if f % 2 == 0 else size.z; var deep := half.z if f % 2 == 0 else half.x; var u := r.randf_range(0.8, 2.4)
+		while u < wide - 0.8:
+			var s := r.randf_range(0.45, 1.25); var t := (b * Basis(Vector3.UP, r.randf_range(-0.2, 0.2))).scaled(Vector3.ONE * s); var at := b * Vector3(u - wide * 0.5, 0, deep + r.randf_range(0.05, 0.16)) + Vector3.UP * (half.y - under); some.append_array(PackedFloat32Array([t.x.x, t.y.x, t.z.x, at.x, t.x.y, t.y.y, t.z.y, at.y, t.x.z, t.y.z, t.z.z, at.z, 1, 1, 1, 1, r.randf(), 0.6, 0.0, 0.9])); u += r.randf_range(1.3, 4.6)
+	var it := MultiMeshInstance3D.new(); it.multimesh = load("res://scripts/land/dress.gd").many(ICE.icicles(seed_ % 4), some); it.material_override = ICE.paint(); it.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; it.visibility_range_end = 70.0; return it

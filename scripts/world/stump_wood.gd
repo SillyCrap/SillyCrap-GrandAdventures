@@ -52,8 +52,15 @@ static func _stones() -> Dictionary:
 
 ## The land, worked out once.
 static func land():
-	if _land == null: _land = load("res://scripts/land/land_maker.gd").plan(order())
+	if _land == null: _land = load("res://scripts/land/land_maker.gd").plan(order()); _cut(_land)
 	return _land
+
+
+## East of the join it lies just under the bog's cliffs, and rock that steep would show through them in stripes: so it stops there, all but the crack.
+static func _cut(it) -> void:
+	var g = it.g; var open := PackedByteArray(); open.resize(g.w * g.d)
+	for k in open.size(): var p: Vector2 = g.spot(k) + Vector2.ONE * g.step * 0.5; if p.x > -217.0 and _to_line(p, TRACK).x > 15.0: open[k] = 3
+	it.set_meta("open", open)
 
 
 static func ground_y(x: float, z: float) -> float: return land().height(x, z)

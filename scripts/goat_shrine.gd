@@ -50,6 +50,8 @@ func build(level) -> GoatShrine:
 		add_child(post)
 	var beam := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(4.0, 0.35, 0.35); bm.material = wood
 	beam.mesh = bm; beam.position = Vector3(LIFT.x, TOP.y + 3.5, LIFT.z + 1.6); add_child(beam)
+	var stage: Node3D = load("res://scripts/buildings/building_maker.gd").own("goat shrine landing", {"style": "stilt", "seed": 5, "place": "mountain", "snow": 0.35, "age": 0.7}, _landing, 70.0)
+	stage.name = "Landing"; stage.position = Vector3(LIFT.x, TOP.y, LIFT.z - 3.0); add_child(stage)
 	var wheel := MeshInstance3D.new(); var wm := CylinderMesh.new(); wm.top_radius = 0.6; wm.bottom_radius = 0.6; wm.height = 0.2
 	wm.material = wood; wheel.mesh = wm; wheel.position = beam.position + Vector3(0, -0.5, 0); wheel.rotation.z = PI * 0.5
 	add_child(wheel)
@@ -127,3 +129,24 @@ func _candle(at: Vector3) -> void:
 	var fl := StandardMaterial3D.new(); fl.albedo_color = Color(1.0, 0.8, 0.3); fl.emission_enabled = true; fl.emission = Color(1.0, 0.7, 0.2)
 	fl.emission_energy_multiplier = 3.0; fl.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	fm.material = fl; f.mesh = fm; f.position = at + Vector3(0, 0.34, 0); add_child(f)
+
+
+## Where you step off the lift: a stout stage on struts, from the court's edge out to the lift. (Its middle is 3 m short of the lift's; -z is the court.)
+static func _landing(s, r: RandomNumberGenerator, _look: Dictionary, _p: Dictionary) -> void:
+	var back := -2.15; var front := 1.44; var wide := 4.4; var n := 13
+	for k in n:                                                          # (planks, none quite like the next)
+		s.another(); var z: float = lerpf(back, front, (k + 0.5) / n); var out: float = r.randf_range(-0.05, 0.07)
+		s.box(Vector3(wide + out, 0.09, (front - back) / n - 0.025), Vector3(out * 0.4, -0.032 + r.randf_range(0, 0.012), z), "floor", Basis(Vector3.UP, r.randf_range(-0.01, 0.01)))
+	s.solid(Vector3(wide, 0.5, front - back), Vector3(0, -0.25, (front + back) * 0.5))
+	for x: float in [-1.75, 0.0, 1.75]:
+		s.another(); s.beam(Vector3(x, -0.21, back), Vector3(x, -0.21, front + 0.1), 0.2, 0.26, "bark")
+		s.another(); s.beam(Vector3(x, -4.6, -1.7), Vector3(x, -0.34, front - 0.35), 0.2, 0.22, "bark")
+	s.another(); s.beam(Vector3(-2.15, -0.44, front - 0.42), Vector3(2.15, -0.44, front - 0.42), 0.2, 0.24, "bark")
+	for x: float in [-2.08, 2.08]:
+		var tops := []
+		for z: float in [-1.05, front - 0.12]:
+			s.another(); s.post(Vector3(x, -0.5, z), 1.62, 0.075, "bark", 8); s.solid(Vector3(0.18, 1.1, 0.18), Vector3(x, 0.55, z)); tops.append(Vector3(x, 0.98, z))
+			s.egg(Vector3(x, 1.15, z), Vector3(0.1, 0.08, 0.1), "gold")
+		for low: float in [0.0, 0.42]:                                   # (rope from post to post)
+			var line := PackedVector3Array(); for k in 9: var t := k / 8.0; line.append(tops[0].lerp(tops[1], t) - Vector3(0, low + sin(t * PI) * 0.13, 0))
+			s.tube(line, 0.03, "rope", 6)

@@ -12,7 +12,7 @@ func _initialize() -> void:
 	run.call_deferred()
 
 func blockers(n: Node) -> void:
-	if n is MeshInstance3D and n.mesh and n.is_visible_in_tree() and n.skin == null and n.transparency < 0.01:
+	if n is MeshInstance3D and n.mesh and n.is_visible_in_tree() and n.skin == null and n.transparency < 0.01 and n.visibility_range_begin < 15.0:      # (not what's only drawn from far off)
 		var m: Material = n.material_override if n.material_override else n.get_active_material(0)
 		var see: bool = m is StandardMaterial3D and m.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA or m is ShaderMaterial and m.shader and ("ALPHA" in m.shader.code or "blend_" in m.shader.code)
 		if not see:

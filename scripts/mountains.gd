@@ -1,9 +1,8 @@
 extends Node3D
 class_name Mountains
-## The mountains all round: real-looking ranges instead of cones. Each is a grid shaped by ridged noise (sharp
-## crests, gullies and buttresses) under a mask that lifts a peak or a ridge out of the valley floor, shaded by
-## height and steepness: snow where it can lie, dark rock on the steep faces, a band of dark pines lower down,
-## and everything fading into the sky's haze with distance. Three rings of them: near, middle, far.
+## The mountains all round: one landscape of ranges worn down by water and frost (SKYLINE), shaded by height and
+## steepness: snow where it can lie, dark rock on the steep faces, a band of dark pines lower down, and everything
+## fading into the sky's haze with distance. mountain_mesh() makes a single peak or ridge, for a gap somewhere.
 
 const SHADER := """
 shader_type spatial;
@@ -80,6 +79,8 @@ void fragment() {
 }
 """
 
+const SKYLINE := "res://assets/land/far_ranges.res"
+
 static var _mat: ShaderMaterial
 
 
@@ -90,6 +91,17 @@ static func material() -> ShaderMaterial:
 		_mat.set_shader_parameter("rock_scan", preload("res://assets/textures/cloud_dock_stone/headwall_albedo.webp"))
 		_mat.set_shader_parameter("rock_relief", preload("res://assets/textures/cloud_dock_stone/headwall_relief.webp"))
 	return _mat
+
+
+static var _far: ShaderMaterial
+
+
+## The skyline's own: with all its gullies and ledges on a map (tools/land/sculpt_far.py).
+static func far_material() -> ShaderMaterial:
+	if _far == null:
+		_far = ShaderMaterial.new(); _far.shader = load("res://shaders/far_range.gdshader")
+		_far.set_shader_parameter("carved", load("res://assets/textures/land/far_ranges.webp")); _far.set_shader_parameter("rock_scan", preload("res://assets/textures/cloud_dock_stone/headwall_albedo.webp")); _far.set_shader_parameter("rock_relief", preload("res://assets/textures/cloud_dock_stone/headwall_relief.webp"))
+	return _far
 
 
 static var _cache := {}
@@ -166,6 +178,11 @@ func build(center: Vector3, base_y: float) -> Mountains:
 	name = "Mountains"
 	var mat := material()
 	mat.set_shader_parameter("base_y", base_y)
+	if ResourceLoader.exists(SKYLINE):                            # (worked out beforehand: tools/land/sculpt_far.py, run by tools/land/lower.sh)
+		mat = far_material(); mat.set_shader_parameter("base_y", base_y)
+		for block in load(SKYLINE).cells:
+			var far := MeshInstance3D.new(); far.mesh = block[0]; far.material_override = mat; far.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(far)
+		return self
 	var rng := RandomNumberGenerator.new(); rng.seed = 33
 	var rings := [[230.0, 14, 70.0, 110.0, 160.0], [360.0, 18, 100.0, 170.0, 230.0], [520.0, 22, 140.0, 240.0, 320.0]]
 	var k := 0

@@ -55,6 +55,7 @@ func land():
 	if _land: return _land
 	var g = GROUND.new(from, Vector2(w - 1, d - 1) * step, step); g.h = h; g.lies = lies.duplicate(); _land = load("res://scripts/land/works.gd").new(g, order)
 	if not maps.is_empty(): _land.set_meta("maps", maps.duplicate())
+	if notes.has("open"): _land.set_meta("open", notes.open)
 	return _land
 
 

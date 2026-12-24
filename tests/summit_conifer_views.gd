@@ -39,7 +39,6 @@ func run()->void:
  if "--before" not in args:
   load("res://scripts/summit_waystation.gd").attach(level,level.snow_ground)
  level.snow_ground._upload_trail()
- load("res://scripts/summit_cliff_relief.gd").install(level,t)
  var env:=WorldEnvironment.new();env.environment=Environment.new()
  env.environment.background_mode=Environment.BG_COLOR;env.environment.background_color=Color("#aebbcf")
  env.environment.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR;env.environment.ambient_light_color=Color("#d0e0ee");env.environment.ambient_light_energy=.52

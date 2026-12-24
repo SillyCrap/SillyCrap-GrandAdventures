@@ -71,7 +71,14 @@ static func _form(q: Vector2, _half: Vector2, _n) -> float:
 	y += 1.3 * smoothstep(-66.0, -58.0, p.y) * smoothstep(-40.0, -50.0, p.y) * smoothstep(-146.0, -156.0, p.x)      # (the village's bank)
 	y = lerpf(y, MOUTH_Y - 0.03 + lumps(p * 0.3) * 0.12, _in_cave(p))
 	var west: float = (-206.5 + lumps(p * 0.035 + Vector2(3, 50)) * 6.0) - p.x; var south: float = p.y - (-37.5 + lumps(p * 0.04 + Vector2(70, 3)) * 4.0)
+	west += rib(p.y) * smoothstep(-66.0, -74.0, p.y)
 	return y + cliff(west, p, 74.0, 11.5) + cliff(south, p, 21.0, 11.0)
+
+
+## What stands out of the big west wall and what's cut into it, along its foot: pillars with clefts between them.
+static func rib(along: float) -> float:
+	var broad := 1.0 - absf(lumps(Vector2(along * 0.045, 61.0))) * 2.6; var fine := 1.0 - absf(lumps(Vector2(along * 0.13, 17.0))) * 2.6
+	return clampf(broad, -1.0, 1.0) * 2.8 + clampf(fine, -1.0, 1.0) * 1.5 - 1.6
 
 
 static func _in_cave(p: Vector2) -> float: return smoothstep(-128.0, -131.5, p.y) * smoothstep(-194.5, -191.5, p.x) * smoothstep(-169.3, -171.5, p.x)

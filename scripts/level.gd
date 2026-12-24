@@ -13,6 +13,8 @@ class_name MountainLevel
 ## (and tested in code, see tests/run_tests.gd).
 
 const SNOW := 0.3
+const ROCKS := preload("res://scripts/land/rocks.gd")
+const LOWER := preload("res://scripts/world/lower_slopes.gd")
 
 const STUMP_WOOD := preload("res://scripts/world/stump_wood.gd")
 var home: Node3D                     # Stiffles and Larry's (stump_home.gd)
@@ -240,7 +242,6 @@ func build() -> MountainLevel:
 	_trees()
 	_details()
 	load("res://scripts/summit_waystation.gd").attach(self,snow_ground)
-	load("res://scripts/summit_cliff_relief.gd").install(self,terrain)
 	_pockets()
 	preload("res://scripts/trail_markets.gd").install(self)
 	_far_mountains()
@@ -375,36 +376,25 @@ func rock(a: Vector3, b: Vector3, arch := false) -> void:
 	var cs := CollisionShape3D.new(); var box := BoxShape3D.new(); box.size = size
 	cs.shape = box
 	sb.add_child(cs)
-	if not arch:
-		var mi := MeshInstance3D.new(); var m := BoxMesh.new(); m.size = size; m.material = rock_mat
-		m.subdivide_width = clampi(int(size.x / 1.1), 1, 60)           # enough vertices for the rock to be displaced
-		m.subdivide_height = clampi(int(size.y / 1.1), 1, 60)
-		m.subdivide_depth = clampi(int(size.z / 1.1), 1, 60)
-		mi.mesh = m
-		sb.add_child(mi)                                            # (the arch is all crag: no box showing)
 	add_child(sb)
+	if not arch:                                                    # (the land's own stone, cut to size)
+		var place := {"snow": 0.62, "green": 0.35}; var hewn := ROCKS.one(ROCKS.hewn(size, sb.position, size.x * size.z < 90.0), place, Vector4(0.4, 0.75, 0.1, 0.35), LOWER.ORDER.stone); hewn.name = "Hewn"; sb.add_child(hewn)
+		if size.y > 1.5 and size.x > 2.5 and size.z > 2.5: sb.add_child(ROCKS.fringe(size, int(a.x * 13.0 + a.z * 7.0)))
+		return
 	var amp := minf(1.4, minf(size.x, size.z) * 0.3)
-	if size.y > 1.5 and amp > 0.15:                                # the sides sculpted into crags (just the look)
-		var crag := MeshInstance3D.new()
-		crag.mesh = Crag.sides(a, b, amp, 1000.0 if arch else Crag.BAND, arch)
-		crag.material_override = Terrain.material()
-		if arch:
-			# Native close-up stone scan: the terrain palette remains on the
-			# surrounding cliff, but the fitted lintel uses a real relief map.
-			# No shader displacement here; the stitched edge cannot reopen.
-			var finish:=Mats.snowy(preload("res://assets/textures/cloud_dock_stone/headwall_albedo.webp"),.54,.78,Color("#bcbfc3"),false,.94,.80).duplicate() as ShaderMaterial
-			finish.set_shader_parameter("organic",true)
-			finish.set_shader_parameter("detail_normal",preload("res://assets/textures/cloud_dock_stone/headwall_relief.webp"))
-			finish.set_shader_parameter("has_normal_map",true)
-			finish.set_shader_parameter("parallax",.014)
-			crag.material_override=finish
-		sb.add_child(crag)
-		if arch:
-			add_child(Crag.arch_frost(a,b,amp))
-		if not arch and size.x > 2.5 and size.z > 2.5:              # icicles off the lip
-			var pts := Crag.lip_points(a, b, amp)
-			if not pts.is_empty():
-				add_child(Crag.icicles(pts))
+	var crag := MeshInstance3D.new()                                # the arch is all crag: no box showing
+	crag.mesh = Crag.sides(a, b, amp, 1000.0, true)
+	# Native close-up stone scan: the terrain palette remains on the
+	# surrounding cliff, but the fitted lintel uses a real relief map.
+	# No shader displacement here; the stitched edge cannot reopen.
+	var finish:=Mats.snowy(preload("res://assets/textures/cloud_dock_stone/headwall_albedo.webp"),.54,.78,Color("#bcbfc3"),false,.94,.80).duplicate() as ShaderMaterial
+	finish.set_shader_parameter("organic",true)
+	finish.set_shader_parameter("detail_normal",preload("res://assets/textures/cloud_dock_stone/headwall_relief.webp"))
+	finish.set_shader_parameter("has_normal_map",true)
+	finish.set_shader_parameter("parallax",.014)
+	crag.material_override=finish
+	sb.add_child(crag)
+	add_child(Crag.arch_frost(a,b,amp))
 
 
 ## The sides of a stretch of the climb: from x_left to -inner and from inner to x_right, z0 to z1. You see
@@ -485,21 +475,7 @@ func _trees(summit_detail := true) -> void:
 func _details() -> void:
 	var rng := RandomNumberGenerator.new(); rng.seed = 11
 	var ice_mat := Mats.icicle()
-	# rocks stuck out of the walls, so they're not flat boxes, and drifts piled at their feet
-	var stretches := [[-26.0, CLIFF_Z, 14.0, TERRACE_TOP], [CLIFF_Z, CANYON_Z0, 14.0, SHELF_TOP],
-		[CANYON_Z1, CHASM_Z0, 12.0, SHELF_TOP], [CHASM_Z1, -150.0, 12.0, SHELF_TOP], [-150.0, -190.0, 12.0, SUMMIT.y]]
 	var k := 0
-	for st in stretches:
-		var z: float = st[0]
-		while z > st[1]:
-			for side in [-1.0, 1.0]:
-				var size := rng.randf_range(1.6, 3.6)
-				var x: float = side * (st[2] + size * 0.15)
-				Decor.rock(self, Vector3(x, st[3] + rng.randf_range(-0.6, 3.0), z), size, rock_mat, snow_mat, k, true)
-				if rng.randf() < 0.6:
-					Decor.drift(self, Vector3(side * (st[2] - 0.7), st[3] - 0.1, z + rng.randf_range(-1, 1)), rng.randf_range(2.5, 5.0), snow_mat)
-				k += 1
-			z -= rng.randf_range(4.0, 7.0)
 	for x in range(-12, 13, 4):                                    # the cliff face
 		Decor.rock(self, Vector3(x + rng.randf_range(-1, 1), rng.randf_range(3.0, 7.0), CLIFF_Z - 0.5), rng.randf_range(1.5, 2.8), rock_mat, snow_mat, k, false)   # sunk into the face: no ledges on the cliff
 		k += 1
