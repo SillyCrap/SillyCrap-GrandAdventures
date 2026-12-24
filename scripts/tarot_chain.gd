@@ -14,6 +14,8 @@ const PHASE_FOUND := "found"
 const PHASE_ACTIVATED := "activated"
 var _entries: Dictionary = {}
 var _encounters: Dictionary = {}
+# Runtime identity survives reset/restore monotonicity, never save it.
+var _encounter_serial := 0
 
 func _valid_slot(slot: int) -> bool:
 	return slot >= 1 and slot <= SEATS
@@ -51,8 +53,16 @@ func start_encounter(slot: int, card: int, entrance: String, game) -> bool:
 		return false
 	if entrance != AVAILABLE_ENCOUNTERS[card] or _encounters.has(slot):
 		return false
-	_encounters[slot] = {"card": card, "defeated": false}
+	_encounter_serial+=1
+	_encounters[slot] = {"card": card, "defeated": false, "token": _encounter_serial}
 	return true
+
+## Generation check for an authority-bound arena adapter. Old callbacks must
+## not mutate a newly started fight for the same seat/card after reset.
+func encounter_token(slot: int, card: int) -> int:
+	var current: Dictionary = _encounters.get(slot,{})
+	if current.is_empty() or current.card!=card:return 0
+	return current.token
 
 func encounter_defeated(slot: int, card: int) -> bool:
 	var encounter: Dictionary = _encounters.get(slot, {})
