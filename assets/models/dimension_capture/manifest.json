@@ -85,6 +85,30 @@
           1.22037792476609
         ],
         "native_severe_edges": 0
+      },
+      "locomotion_status": "native_verified_contact_preview",
+      "locomotion_runtime_path": "res://assets/models/dimension_capture/beasts/niu_hu_crushing_chasm/locomotion/niu_hu_crushing_chasm_locomotion.gltf",
+      "locomotion_clips": [
+        "Niu Hu — Grounded Ready Transition",
+        "Niu Hu — Contact Walk Preview"
+      ],
+      "locomotion_readiness_only": true,
+      "locomotion_native_verification": {
+        "headless_passes": 19,
+        "render_passes": 19,
+        "actual_paw_vertices": 848,
+        "walk_contact_frames": 49,
+        "dense_native_strain_samples": 38,
+        "native_severe_edges": 0,
+        "native_peak_edge_ratio": 1.36069176239595,
+        "planted_slide_max": 0.00605956185609,
+        "planted_floor_gap_max": 0.00718052387238,
+        "airborne_swing_max": 0.04252160787582,
+        "cycle_root_travel": 0.11999999545515,
+        "relative_pose_seam_radians": 0.00069053395418,
+        "blender_dense_frames": 180,
+        "blender_severe_edges": 0,
+        "blender_peak_edge_ratio": 1.3720123
       }
     },
     {
