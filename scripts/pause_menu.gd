@@ -134,7 +134,7 @@ const GRAPHICS_CHOICES := {
 	"fluid_refraction": ["Fluid Refraction", [0, 1], ["Off", "Subtle"]],
 	"frame_limit": ["Frame Limit", [0, 30, 40, 45, 60, 90, 120, 144, 165, 240], ["Unlimited", "30 FPS", "40 FPS", "45 FPS", "60 FPS", "90 FPS", "120 FPS", "144 FPS", "165 FPS", "240 FPS"]],
 	"vsync": ["VSync", [0, 1], ["Off", "On"]],
-	"scaling_filter": ["Upscaling", [0, 1], ["Bilinear", "FSR 1"]],
+	"scaling_filter": ["Upscaling", [0, 1, 2], ["Bilinear", "FSR 1", "FSR 2.2"]],
 	"anisotropy": ["Texture Filtering", [0, 1, 2, 3, 4], ["Off", "2×", "4×", "8×", "16×"]],
 	"mesh_detail": ["Mesh Detail (LOD)", [0, 1, 2, 4], ["Full", "Standard", "Reduced", "Low"]],
 	"bloom": ["Bloom / Glow", [0, 1], ["Off", "On"]],
@@ -2173,12 +2173,12 @@ func _graphics_page(advanced := false) -> Control:
 		match key:
 			"output_resolution": button.tooltip_text = "Window size in pixels. Fullscreen and Gaming Mode use the display's current size."
 			"render_scale": button.tooltip_text = "3D buffer scale; 125–200% supersamples on desktop at high GPU cost. Menus stay native."
-			"anti_aliasing": button.tooltip_text = "Smooths edges in the 3D view. Choices depend on the current renderer."
+			"anti_aliasing": button.tooltip_text = "Smooths 3D edges. FSR 2.2 uses its own temporal AA; other choices resume when it is off."
 			"texture_detail": button.tooltip_text = "High and Ultra sharpen select textures."
 			"shadow_quality": button.tooltip_text = "Only High shadows include dynamic snow."
 			"frame_limit": button.tooltip_text = "Limits how many frames the game renders per second. Unlimited leaves the cap off."
 			"vsync": button.tooltip_text = "Synchronize to the display to reduce screen tearing. The driver or compositor may override this."
-			"scaling_filter": button.tooltip_text = "FSR 1 improves upscaling on Forward+ below 100%; native and supersampled modes use bilinear."
+			"scaling_filter": button.tooltip_text = "Forward+: FSR 1 spatial below 100%; FSR 2.2 temporal below 100% or native AA at 100%. Above 100% uses bilinear SSAA."
 			"anisotropy": button.tooltip_text = "Sharpen angled ground and building textures that use anisotropic sampling."
 			"mesh_detail": button.tooltip_text = "Controls imported mesh LOD. Full always renders the original mesh; distance culling is unchanged."
 			"bloom": button.tooltip_text = "Soft light around bright lamps, honey and jade highlights."
@@ -2313,7 +2313,9 @@ func _refresh_graphics() -> void:
 				else:
 					setting = GameGraphics.pixel_label(GameGraphics.OUTPUT_MODES[chosen])
 			"anti_aliasing":
-				if b.disabled:
+				if GameGraphics.temporal_aa_active():
+					setting = "FSR 2.2 (built-in AA)"
+				elif b.disabled:
 					setting = "Unavailable"
 				elif idx < 0:
 					setting = "Off (%s unavailable)" % GameGraphics.AA_LABELS[chosen]
@@ -2330,10 +2332,10 @@ func _refresh_graphics() -> void:
 					setting = "On" if on else "Off"
 					if on != (chosen != 0): setting += " (driver managed)"
 			"scaling_filter":
-				if b.disabled:
-					setting = "Bilinear (native / SSAA)" if GameGraphics.supports_effect(key, RenderingServer.get_current_rendering_method()) else "Bilinear (FSR unavailable)"
-				else:
-					setting = options[2][maxi(0, idx)]
+				# At native resolution the choices are [0,2], not consecutive
+				# IDs. Label the actual effective filter rather than list index.
+				setting = GameGraphics.scaling_filter_label(RenderingServer.get_current_rendering_method(),
+					GameGraphics.effective_render_scale(SaveGame.get_setting("render_scale")), chosen)
 			_: setting = "Unavailable" if b.disabled else options[2][maxi(0, idx)]
 		b.text = "%s: %s" % [options[0], setting]
 	var vp: Viewport = player.vp if player != null and is_instance_valid(player.vp) else get_viewport()

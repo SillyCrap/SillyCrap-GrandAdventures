@@ -86,7 +86,7 @@ func run() -> void:
 	# Disable cutscene for deterministic graphical startup in the isolated fixture.
 	saves.set_setting("intro_film", false)
 	expect(graphics.render_scale_choices(false).has(200) and not graphics.render_scale_choices(true).has(125), "desktop SSAA and handheld cap")
-	expect(graphics.scaling_filter_choices(&"forward_plus", 75) == [0, 1] and graphics.scaling_filter_choices(&"forward_plus", 125) == [0] and graphics.scaling_filter_choices(&"gl_compatibility", 75) == [0], "FSR1 renderer and scale capability")
+	expect(graphics.scaling_filter_choices(&"forward_plus", 75) == [0, 1, 2] and graphics.scaling_filter_choices(&"forward_plus", 100) == [0, 2] and graphics.scaling_filter_choices(&"forward_plus", 125) == [0] and graphics.scaling_filter_choices(&"gl_compatibility", 75) == [0], "FSR1 and FSR2 renderer and scale capability")
 	expect(graphics.supports_effect("ambient_occlusion", &"forward_plus") and graphics.supports_effect("ambient_occlusion", &"gl_compatibility") and not graphics.supports_effect("ambient_occlusion", &"mobile") and not graphics.supports_effect("indirect_light", &"gl_compatibility") and graphics.supports_effect("debanding", &"mobile"), "renderer gating for SSAO, SSIL and debanding")
 	var g = load("res://scenes/main.tscn").instantiate()
 	g.force_mobile_budget = true
@@ -161,7 +161,7 @@ func run() -> void:
 	expect(Engine.max_fps == 30 and saves.get_setting("frame_limit") == 30, "frame cap actually changes engine")
 	var r := RenderingServer.get_current_rendering_method()
 	expect(menu.graphics_buttons.indirect_light.disabled == not graphics.supports_effect("indirect_light", r) and menu.graphics_buttons.debanding.disabled == not graphics.supports_effect("debanding", r) and menu.graphics_buttons.ambient_occlusion.disabled == not graphics.supports_effect("ambient_occlusion", r), "renderer unsupported controls disabled and skipped")
-	expect(menu.graphics_buttons.scaling_filter.disabled, "FSR unavailable at native scale")
+	expect(menu.graphics_buttons.scaling_filter.disabled == (RenderingServer.get_current_rendering_method() != &"forward_plus"), "native temporal FSR2 available only on Forward+")
 	await shot("advanced-graphics")
 	tap(PAD, JOY_BUTTON_B)
 	expect(menu.page_flipping and menu._flip_direction<0.,"native Back reverses the same card")

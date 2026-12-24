@@ -1,7 +1,7 @@
 extends SceneTree
 ## Isolated rendered probe, not a performance benchmark. Run with the chosen
 ## real display/renderer and a temporary XDG_DATA_HOME. Native API/property
-## checks are supplemented by framebuffer differences for bloom and FSR1.
+## checks are supplemented by framebuffer differences for bloom, FSR1 and FSR2.
 var failures := 0
 var passed := 0
 var graphics: Script
@@ -109,6 +109,18 @@ func run() -> void:
 		expect(root.scaling_3d_mode == Viewport.SCALING_3D_MODE_FSR and delta > 10,"FSR1 actual upscaling changes rendered pixels, samples=%d" % delta)
 	else:
 		expect(root.scaling_3d_mode == Viewport.SCALING_3D_MODE_BILINEAR,"unsupported FSR preference safely uses bilinear")
+	saves.set_setting("scaling_filter",2)
+	graphics.viewport_settings(root,75,2,false,graphics.AA.MSAA_4X)
+	await wait_image()
+	var fsr2 := await wait_image()
+	if graphics.supports_effect("scaling_filter",r):
+		delta = image_change(bilinear,fsr2)
+		expect(root.scaling_3d_mode == Viewport.SCALING_3D_MODE_FSR2 and delta > 10 and root.msaa_3d == Viewport.MSAA_DISABLED and not root.use_taa, "FSR2 actual temporal upscaling with no redundant AA, changed samples=%d" % delta)
+		graphics.viewport_settings(root,100,2,false,graphics.AA.TAA)
+		await wait_image()
+		expect(root.scaling_3d_mode == Viewport.SCALING_3D_MODE_FSR2 and is_equal_approx(root.scaling_3d_scale,1.0) and not root.use_taa, "FSR2 native-resolution AA")
+	else:
+		expect(root.scaling_3d_mode == Viewport.SCALING_3D_MODE_BILINEAR, "unsupported FSR2 preference safely uses bilinear")
 	graphics.viewport_settings(root,150,2)
 	await wait_image()
 	expect(root.scaling_3d_mode == Viewport.SCALING_3D_MODE_BILINEAR and is_equal_approx(root.scaling_3d_scale,1.5),"supersampling uses true 150% 3D scale, not FSR")

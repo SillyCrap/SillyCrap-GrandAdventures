@@ -11,7 +11,7 @@ camera ownership, saves, authored world, and gameplay are preserved.
   Phone/Deck cap is 100%; saved high desktop preferences remain.
 - FPS limit: Engine.max_fps, unlimited/30/40/45/60/90/120/144/165/240.
 - VSync: desktop DisplayServer setting; display/driver-managed elsewhere.
-- FSR 1: native scaling filter on Forward+ below 100%; bilinear otherwise.
+- FSR 1: spatial filter on Forward+ below 100%. FSR 2.2 is now the actual native temporal option on Forward+ at or below 100%; at 100% it performs native-resolution temporal AA. Above 100% or on unsupported renderers use bilinear. See [upscaler implementation and vendor-engine research](graphics-fsr2-and-vendor-path.md).
 - Texture filtering: native viewport anisotropy Off through 16×.
 - Mesh detail: native viewport LOD threshold 0/full, 1/standard, 2/reduced,
   4/low. Does not change distance visibility, collision or far-world budgets.
