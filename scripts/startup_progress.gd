@@ -79,14 +79,18 @@ func _track(color: Color) -> StyleBoxFlat:
 
 func _process(dt: float) -> void:
 	if film:
-		_film_t += dt
+		_film_t += minf(dt, 0.10)
+		if is_instance_valid(_film_progress):
+			_film_progress.value = bar.value
 		_skip.modulate.a = clampf(_film_t - 0.8, 0.0, 0.85)
 		var position := film.stream_position
 		if position > _film_position + 0.001:
 			_film_position = position
 			_film_stall = 0.0
 		else:
-			_film_stall += dt
+			# Count responsive decoder polls, not the wall time of a blocked renderer/frame.
+			# A hitch during threaded loading is not evidence that the decoder has failed.
+			_film_stall += minf(dt, 0.10)
 		if _film_stall >= 4.0: # Failed decoders must never hold the game at a black frame.
 			_end_film()
 	var walking := absf(bar.value - _last_value) > 0.001
@@ -132,6 +136,7 @@ var _film_position := -1.0
 var _film_stall := 0.0
 var _film_fading := false
 var _film_status: Label
+var _film_progress: ProgressBar
 
 
 func film_active() -> bool:
@@ -184,11 +189,36 @@ func roll_film() -> bool:
 	_film_status.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	dark.add_child(_film_status)
 	_film_status.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 24)
+	# Keep the same real five-stage loading progress on screen WITH the movie.
+	# It is intentionally small so the original cinematic remains the main view.
+	_film_progress = ProgressBar.new()
+	_film_progress.max_value = PHASES
+	_film_progress.step = 0.01
+	_film_progress.value = bar.value
+	_film_progress.show_percentage = false
+	_film_progress.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_film_progress.add_theme_stylebox_override("background", _track(Color(0.10, 0.13, 0.18, 0.80)))
+	_film_progress.add_theme_stylebox_override("fill", _track(Color("#ffc86a")))
+	dark.add_child(_film_progress)
+	_film_progress.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_KEEP_SIZE)
+	_film_progress.offset_left = 24
+	_film_progress.offset_right = 220
+	_film_progress.offset_top = -18
+	_film_progress.offset_bottom = -10
 	_film_t = 0.0
 	_film_position = -1.0
 	_film_stall = 0.0
 	film.play()
 	return true
+
+
+# Bounded: minimized windows/slow decoders must never delay the resource request indefinitely.
+func first_film_frame() -> void:
+	var deadline := Time.get_ticks_msec() + 900
+	while is_instance_valid(film) and film.stream_position < 0.05 and Time.get_ticks_msec() < deadline:
+		await get_tree().process_frame
+	if is_instance_valid(film):
+		await get_tree().process_frame
 
 
 func film_over() -> void:
@@ -217,6 +247,7 @@ func _end_film() -> void:
 	await out.finished
 	dark.queue_free()
 	_film_status = null
+	_film_progress = null
 	_film_fading = false
 	film_done.emit()
 

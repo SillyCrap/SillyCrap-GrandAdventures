@@ -22,6 +22,9 @@ func _start() -> void:
 	add_child(cover)
 	cover.roll_film()
 	await cover.show_phase(0, "Loading the adventure…")
+	# Let the real decoder present a first frame before competing for CPU/renderer resources.
+	# A disabled/unsupported movie is a bounded no-op, never a startup prerequisite.
+	await cover.first_film_frame()
 	var request := ResourceLoader.load_threaded_request(MAIN_SCENE, "PackedScene", false)
 	if request == OK:
 		while ResourceLoader.load_threaded_get_status(MAIN_SCENE) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
@@ -29,7 +32,11 @@ func _start() -> void:
 		if ResourceLoader.load_threaded_get_status(MAIN_SCENE) == ResourceLoader.THREAD_LOAD_LOADED:
 			_handoff(ResourceLoader.load_threaded_get(MAIN_SCENE) as PackedScene)
 			return
-	# A failed thread request may be recoverable with a direct resource load.
+	# A failed background resource request is recoverable on some devices. A
+	# synchronous fallback must not freeze the still-playing movie in place.
+	if cover.film_active():
+		await cover.show_phase(0, "Preparing the adventure…")
+		await cover.film_over()
 	_handoff(load(MAIN_SCENE) as PackedScene)
 
 func _handoff(packed: PackedScene) -> void:

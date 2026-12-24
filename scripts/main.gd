@@ -144,15 +144,24 @@ func _build_world() -> MountainLevel:
 
 
 ## The same, on a thread of its own, so the film (or the loading goat) keeps moving. Building asks the renderer things
-## all the time, and only this thread can answer it: so spend most of each frame answering.
-func _build_apart() -> MountainLevel:
+## all the time, and only this thread can answer it. Leave a real frame budget for video decoding/drawing.
+func _build_apart(cover: STARTUP_PROGRESS = null) -> MountainLevel:
 	var hand := Thread.new()
 	get_tree().auto_accept_quit = false                                # (closing the window now: see _leave_mid_build)
 	_building_apart = true
-	hand.start(_build_world)
+	if hand.start(_build_world) != OK:
+		_building_apart = false
+		get_tree().auto_accept_quit = true
+		# Low-resource devices can fail to create a worker. Keep playback smooth
+		# rather than blocking the decoder on the synchronous recovery path.
+		if is_instance_valid(cover) and cover.film_active():
+			await cover.show_phase(0, "Preparing the adventure…")
+			await cover.film_over()
+		return _build_world()
 	var view := get_viewport().get_viewport_rid()
 	while hand.is_alive():
-		var until := Time.get_ticks_usec() + 11000
+		var budget_us := 2800 if is_instance_valid(cover) and cover.film_active() else 11000
+		var until := Time.get_ticks_usec() + budget_us
 		while Time.get_ticks_usec() < until and hand.is_alive():
 			RenderingServer.viewport_get_measured_render_time_cpu(view)      # (any question flushes what's waiting)
 			OS.delay_usec(60)
@@ -186,15 +195,23 @@ func _ready() -> void:
 			add_child(boot_cover)
 			if not "--no-thread" in OS.get_cmdline_user_args():
 				boot_cover.roll_film() # Direct Main reloads still use the same one-time policy.
+				await boot_cover.first_film_frame()
 		await boot_cover.show_phase(0, "Building the mountain…")
 	get_tree().root.theme = UiTheme.make()                              # one look for every menu and panel
 	Game.reset()
 	_environment()
 	add_child(SnowFx.new())                                        # footprints, puffs, breath
 	if boot_cover and not "--no-thread" in OS.get_cmdline_user_args():
-		level = await _build_apart() # Film continues through subsequent main-thread setup as well.
+		level = await _build_apart(boot_cover) # Real mountain construction overlaps the movie.
 	else:
 		level = _build_world()
+	# Registering thousands of already-built nodes and physics bodies must be done on
+	# the main thread. It can block a frame for seconds on handhelds. Don't interrupt
+	# playback with that synchronous subtree join; the expensive resource + mountain
+	# construction above has already been real background work during the film.
+	if is_instance_valid(boot_cover) and boot_cover.film_active():
+		await boot_cover.show_phase(1, "Mountain built • preparing the adventure…")
+		await boot_cover.film_over()
 	add_child(level)
 	AFTER_BUILD.run()
 	if boot_cover:
