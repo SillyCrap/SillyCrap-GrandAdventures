@@ -460,8 +460,10 @@ func _eye_spring(dt:float, aim:Vector3) -> void:
   var t:=clock-eye_attack_at
   # Native weighted hock/pelvis action now does the visible compression,
   # extension and landing. No duplicate root-scale squash. Keep a tiny
-  # airborne-only clearance offset until the claw reaches the target.
-  lean_back=.125*smoothstep(.145,.22,t)*(1.-smoothstep(.37,.50,t))
+  # airborne-initiated source-face clearance held through strike/catch.
+  # Exact native posed Stiffles muzzle/eye surface audit showed the
+  # earlier fade permitted face penetration; collision reach unchanged.
+  lean_back=.265*smoothstep(.145,.215,t)*(1.-smoothstep(.60,.92,t))
  elif aim.length()>.1:
   # Independent stride rhythm: planted tiny legs push a huge round
   # body. Maintain the source clip's real paw contact and don't alter

@@ -26,6 +26,57 @@ var source_shapes:Array=[]
 var active_source_shapes:Array=[]
 var active_source_weights:Array[float]=[]
 var source_relative:=false
+var clearance_rows:Array[Dictionary]=[]
+var clearance_done:=false
+func surface_bins(mesh:MeshInstance3D,sk:Skeleton3D,origin:Vector3,axis:Vector3,own:bool,region:int)->Dictionary:
+ var arrays:=mesh.mesh.surface_get_arrays(0);var positions:PackedVector3Array=arrays[Mesh.ARRAY_VERTEX];var jj:PackedInt32Array=arrays[Mesh.ARRAY_BONES];var ww:PackedFloat32Array=arrays[Mesh.ARRAY_WEIGHTS];var step:=ww.size()/positions.size();var mats:Array[Transform3D]=[];var names:Array[String]=[]
+ sk.force_update_all_bone_transforms()
+ for bind in mesh.skin.get_bind_count():
+  var b:=mesh.skin.get_bind_bone(bind)
+  if b<0:b=sk.find_bone(mesh.skin.get_bind_name(bind))
+  mats.append(sk.get_bone_global_pose(b)*mesh.skin.get_bind_pose(bind));names.append(sk.get_bone_name(b))
+ var across:=axis.cross(Vector3.UP).normalized();var bins:Dictionary={}
+ if own:refresh_source_morphs()
+ for i in range(0,positions.size(),2):
+  var v:=positions[i]
+  if own:
+   var best:=0
+   for k in range(1,step):
+    if ww[i*step+k]>ww[i*step+best]:best=k
+   var bone:=names[jj[i*step+best]]
+   if region==0 and bone not in ["body","head","root"]:continue
+   if region==1 and not (bone.begins_with("claw.") or bone.begins_with("upper_paw.")):continue
+  if own and region==0 and (v.z<.49 or v.y<.36 or absf(v.x)>.38):continue
+  if own and region==1 and v.z<.55:continue
+  if own:v=corrected_source_vertex(i)
+  var local:=Vector3.ZERO
+  for k in step:
+   if ww[i*step+k]>1e-8:local+=(mats[jj[i*step+k]]*v)*ww[i*step+k]
+  var world:=mesh.to_global(local);var delta:=world-origin;var lateral:=delta.dot(across)
+  if absf(lateral)>.42 or delta.y<.10 or delta.y>1.18:continue
+  var key:=Vector2i(roundi(lateral/.025),roundi(delta.y/.025));var along:=delta.dot(axis)
+  if not bins.has(key):bins[key]=along
+  elif own:bins[key]=maxf(bins[key],along)
+  else:bins[key]=minf(bins[key],along)
+ return bins
+func clearance_sample(e:Node3D,p:Node3D,t:float)->void:
+ var target_mesh:MeshInstance3D
+ for item in p.model_root.find_children("*","MeshInstance3D",true,false):
+  if item.skin!=null:target_mesh=item;break
+ if not is_instance_valid(target_mesh):return
+ var target_rig:=target_mesh.get_node_or_null(target_mesh.skeleton) as Skeleton3D
+ if not is_instance_valid(target_rig):return
+ var d:Vector3=(p.global_position-e.global_position).slide(Vector3.UP).normalized();var org:Vector3=e.global_position
+ var p_bins:=surface_bins(target_mesh,target_rig,org,d,false,0);var face_bins:=surface_bins(foot_mesh,foot_sk,org,d,true,0);var claw_bins:=surface_bins(foot_mesh,foot_sk,org,d,true,1)
+ var gap:=100.;var claw_gap:=100.;var overlap:=0;var matching:=0
+ for k in face_bins:
+  if not p_bins.has(k):continue
+  var diff:float=p_bins[k]-face_bins[k];gap=minf(gap,diff);matching+=1
+  if diff<-.015:overlap+=1
+ for k in claw_bins:
+  if p_bins.has(k):claw_gap=minf(claw_gap,p_bins[k]-claw_bins[k])
+ clearance_rows.append({"t":t,"face_gap":gap,"face_overlap_bins":overlap,"matching":matching,"claw_gap":claw_gap});print("ACTUAL_SOURCE_CLEARANCE ",clearance_rows.back())
+
 func refresh_source_morphs()->void:
  active_source_shapes.clear();active_source_weights.clear()
  source_relative=foot_mesh.mesh.blend_shape_mode==Mesh.BLEND_SHAPE_MODE_RELATIVE
@@ -196,6 +247,8 @@ func run()->void:
  for i in 235:
   await frame()
   if e.eye_attack_at>=0.:
+   if OS.has_environment("POM_CLEARANCE_AUDIT") and not clearance_done and e.clock-e.eye_attack_at>.46:
+    clearance_sample(e,player,e.clock-e.eye_attack_at);clearance_done=true
    var f:=feet(e);f["t"]=e.clock-e.eye_attack_at;f["root_y"]=e.global_position.y;f["floor"]=e.is_on_floor();f["anim_t"]=e.anim.current_animation_position;f["secondary"]=e.eye_secondary.angles.duplicate() if is_instance_valid(e.eye_secondary) else [];samples.append(f)
    if not attack_seen:launch=e.global_position;attack_seen=true;print("launch d=",e.global_position.distance_to(player.global_position))
    rise=maxf(rise,e.global_position.y-launch.y)
@@ -237,6 +290,8 @@ func run()->void:
   if not row.floor and row.root_y>.12 and low>.09:air+=1
   if t>.45 and t<.76 and row.floor:
    after+=1;max_sole_floor_gap=maxf(max_sole_floor_gap,absf(low))
+ if OS.has_environment("POM_CLEARANCE_AUDIT"):
+  check(clearance_rows.size()==1 and clearance_rows[0].matching>3 and clearance_rows[0].face_overlap_bins==0 and clearance_rows[0].face_gap>-.012,"actual source face versus target muzzle nonpenetrating separation")
  if secondary_audit:
   var severe_total:=0
   for row in secondary_audit_rows:severe_total+=int(row.severe)
