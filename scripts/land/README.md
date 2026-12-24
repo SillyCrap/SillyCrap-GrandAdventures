@@ -26,7 +26,7 @@ The same order always makes the same land. Another `seed`, another mountain.
 | `floors` | `[[Vector2(x, z), radius], ...]`: where houses stand with their floor on the ground. Nothing grows or lies there |
 | `at` | the middle of it, in the world. Everything else in the order is then in the world's own metres |
 | `mend` | `func(p, h) -> h`: a last word on the bare ground, after the rain and before anything's built |
-| `meets` | `func(p) -> Vector2(how high next door's land is there, how much of that to use)`: joins two pieces of land. See `scripts/world/stump_wood.gd` |
+| `meets` | `func(p) -> Vector2(how high next door's land is there, how much of that to use)`: joins two pieces of land. See `scripts/world/stump_wood.gd`. `Vector2(INF, m)` leaves the ground as it is, only `m` metres lower: for the side that doesn't give way, so its edge goes in under the other's. **Only one of two neighbours may come to meet the other** (Cloud Dock comes to meet the farm: `dock_land.gd`, `_edge`), and their edges have to overlap by about 3.5 m. `tests/land_joins_qa.gd` says if it worked |
 | `scatter` | changes to what lies about: `{"pine": {"share": 0.3}, "boulder": false, "fern": {"per": 0.4}}` |
 | `put` | the ones you want in one particular spot: `{"boulder": [{"at": Vector2(3, 8), "size": 1.4, "turn": 0.5, "up": 2.0}]}` (`up`: off the ground; `lean`, `snow`, `moss` if you like) |
 | `mist` `frozen` | how far up the sea of cloud comes (a share of the height; 0 for none), how frozen the water is; it works both out for itself |
@@ -34,7 +34,7 @@ The same order always makes the same land. Another `seed`, another mountain.
 
 **What can be done to it** (`features/`, each explained at the top of its file): `river lake road gorge flat hill terraces fields cave`.
 `fields` steps a hillside for farming and puts a dry-stone wall along every step: `{"add": "fields", "hill": func(p) -> height, "share": func(p) -> 0..1, "box": Rect2(...), "step": 1.5}` (`field_walls.gd`; see `scripts/world/farm_land.gd`).
-A road along the top of a cliff wants `"fills": 3.0`: its bank then goes down steeply and not out over everything below.
+A road along the top of a cliff wants `"fills": 3.0`: its bank then goes down steeply and not out over everything below. A river or a pool up there wants `"lip": 4.0` for the same reason (how fast the ground may fall away outside its banks; it's about 0.5 by itself).
 They know about each other. A river cuts its valley and always runs down. A road finds its own way at a slope you can walk, takes a
 bridge over water and drops and a tunnel where the hill is in the way, and has snow banks and ruts. It never crosses itself: a stop it can
 only reach by doubling back is left out, and it says so. Beside it (`wayside.gd`) go lantern posts, a chain along the drop with ribbons and
@@ -76,7 +76,7 @@ anything that stands on it. It shapes all the rock in between: ridges, horns, gu
 The test says when the bake is out of date ("spots differ"). The file's about 24 MB, so collect your changes and bake once, not for every metre.
 How the rock looks is decided in `tools/land/sculpt_mountain.py` (`horns()` for the peaks, `lie()` for the flanks, `layers()` for snow, scree and green);
 which trees and rocks grow on it in `scripts/world/mountain_rock.gd` (`ORDER`). To look at it without starting the game:
-`tools/land/sheet.gd -- baked=res://assets/land/high_mountain.res view=...`. Any other land can be kept the same way (`scripts/land/baked_land.gd`).
+`tools/land/sheet.gd -- baked=res://assets/land/high_mountain.res view=...`. Any other land can be kept the same way (`scripts/land/baked_land.gd`). Whatever a baked land strews over ground that isn't its own any more is left out when it's built (`ours()`), so a new place on top of it doesn't get its old trees.
 
 **A small thing in the way** doesn't need a new bake: `baked.press([[from, to, how far out], ...])` before `build()` cuts the rock back below that line and leaves a cliff round it, in
 a few milliseconds. Bee-lantis is kept clear like this (`bee_lantis()` in `mountain_rock.gd`): it's only there after the bear, so the survey never sees it.

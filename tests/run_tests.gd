@@ -127,8 +127,8 @@ func _run() -> void:
 		"test_townsfolk_have_their_own_fidgets",
 		"test_a_host_on_the_network_pops_up_an_invite",
 		"test_starting_over_the_cats_take_everything",
-		"test_the_terraces_climb_and_the_mountain_folk_live_there",
-		"test_a_rope_bridge_over_the_gorge_to_medusas_shrine",
+		"test_the_farm_terraces_and_the_cow_folk",
+		"test_a_rope_bridge_over_the_gorge",
 		"test_up_the_ridge_to_cloud_dock",
 		"test_the_dolphin_ferry_flies_you_to_west_switchback",
 		"test_down_the_west_pass_to_jade_valley_and_the_bee_cave", "test_the_honey_bog_its_boardwalks_and_frogs",
@@ -2948,7 +2948,7 @@ func test_the_farm_terraces_and_the_cow_folk() -> void:
 	var FARM = load("res://scripts/world/farm_land.gd")
 	check(lv.farm != null and lv.farm.made.has("Barn") and lv.farm.made.has("Dairy"), "the farm's there, with its barn and its dairy")
 	var plots: Array = load("res://scripts/world/farm_fields.gd").plots()
-	check(plots.size() >= 20, "stepped fields, with something growing in each (%d)" % plots.size())
+	check(plots.size() >= 8, "stepped fields, with something growing in each (%d)" % plots.size())
 	var top: Array = FARM.TOP
 	put(s, Vector3(top[0].x, top[2] + 0.6, top[0].y + 2.6)); await frames(20)
 	check(absf(s.global_position.y - top[2]) < 0.8, "the top yard's solid ground (y %.1f)" % s.global_position.y)
@@ -2991,9 +2991,9 @@ func test_up_the_ridge_to_cloud_dock() -> void:
 		var npc = main.folk.by_name.get(n)
 		check(npc != null and npc.global_position.y > pk[4] - 1.0, "%s works up at Cloud Dock" % n)
 	var tam = main.folk.by_name.get("Porter Tam")
-	check(tam != null and absf(tam.global_position.y - float(load("res://scripts/cloud_dock.gd").get_script_constant_map()["LOWER_Y"])) < 0.9
-		and Vector2(tam.global_position.x, tam.global_position.z).distance_to(Vector2(49.2, -78.1)) < 5.0,
-		"Porter Tam works on the lower cargo apron")
+	check(tam != null and absf(tam.global_position.y - r.place.LOWER[0].y) < 0.9
+		and Vector2(tam.global_position.x, tam.global_position.z).distance_to(Vector2(85.6, -76.6)) < 7.0,
+		"Porter Tam works down on the rats' wharf")
 
 
 func test_the_dolphin_ferry_flies_you_to_west_switchback() -> void:

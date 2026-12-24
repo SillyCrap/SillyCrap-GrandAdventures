@@ -44,6 +44,7 @@ static func river(land, f: Dictionary) -> void:
 	var tall := 0.0
 	for i in n: var p: Vector2 = line.at[i]; for q in [6.0, 14.0]: for s in [-1.0, 1.0]: var o: Vector2 = p + line.way(i).orthogonal() * s * q; tall = maxf(tall, g.height(o.x, o.y) - line.y[i])
 	var reach := wide * 0.6 + 7.0 + clampf(tall / CANYON, 0.0, 34.0); line.ready(reach); var wet: PackedFloat32Array = g.layer("wet"); var scree: PackedFloat32Array = g.layer("scree"); var green: PackedFloat32Array = g.layer("green"); var kept: PackedFloat32Array = g.layer("kept"); var mud: PackedFloat32Array = g.layer("mud"); var muddy: float = land.place.get("mud", 0.0)
+	var steep: float = f.get("lip", 0.55)                                       # (how fast the ground may fall away beside it: on the edge of a cliff, a lot)
 	for k in land.within(line.at, reach):
 		var p: Vector2 = g.spot(k); var q: Vector3 = line.near(p)
 		if q.x == INF: continue
@@ -52,7 +53,7 @@ static func river(land, f: Dictionary) -> void:
 			var share := clampf(-t / w, 0.0, 1.0); g.h[k] = y - deep * (0.25 + 0.75 * pow(share, 0.7)) * (1.0 - 0.35 * bend) + rough * 0.25; wet[k] = 1.0; scree[k] = maxf(scree[k], 0.55 + 0.4 * rough); kept[k] = 1.0; green[k] = 0.0; continue
 		var beach := clampf(0.55 + 0.6 * bend, 0.12, 1.0) * (1.0 + 0.5 * rough); var rise := lerpf(1.5, 0.14, beach); var strip := 1.5 + 5.0 * beach
 		var bank: float = y + 0.12 + rise * minf(t, strip) + CANYON * (0.75 + 0.6 * rough) * maxf(t - strip, 0.0)      # nothing stands higher than this
-		var lip: float = y + 0.28 - maxf(t - 2.0, 0.0) * 0.55; g.h[k] = clampf(g.h[k], lip, maxf(bank, lip))              # and nothing lower
+		var lip: float = y + 0.28 - maxf(t - (2.0 if steep < 1.0 else 0.6), 0.0) * steep; g.h[k] = clampf(g.h[k], lip, maxf(bank, lip))              # and nothing lower
 		var damp := 1.0 - smoothstep(0.0, 2.6, t); wet[k] = maxf(wet[k], damp * 0.8); kept[k] = maxf(kept[k], 1.0 - smoothstep(0.8, 2.0, t))
 		scree[k] = maxf(scree[k], smoothstep(0.35, 0.8, beach) * (1.0 - smoothstep(strip * 0.6, strip * 1.2, t)) * 0.9); mud[k] = maxf(mud[k], muddy * (1.0 - smoothstep(1.0, 6.0, t))); green[k] = maxf(green[k], (1.0 - smoothstep(3.0, 13.0, t)) * smoothstep(0.6, 2.2, t) * 0.55 * land.grows)
 	var falls := []
@@ -82,10 +83,11 @@ static func lake(land, f: Dictionary) -> void:
 	for i in 40:
 		var a := TAU * i / 40.0; var r: float = radius * (1.0 + ragged * 1.6 * land.noise.get_noise_2d(cos(a) * 45.0 + at.x, sin(a) * 45.0 + at.y)); ring.append(r); var p := at + Vector2.from_angle(a) * r; low = minf(low, g.height(p.x, p.y))
 	var y: float = f.get("level", low - 0.3); var line := PackedVector2Array([at]); var wet: PackedFloat32Array = g.layer("wet"); var kept: PackedFloat32Array = g.layer("kept"); var scree: PackedFloat32Array = g.layer("scree"); var mud: PackedFloat32Array = g.layer("mud"); var green: PackedFloat32Array = g.layer("green")
+	var steep: float = f.get("lip", 0.5)
 	for k in land.within(line, radius * (1.0 + ragged) + 26.0):
 		var p: Vector2 = g.spot(k) - at; var a := fposmod(p.angle(), TAU) / TAU * 40.0; var r := lerpf(ring[int(a) % 40], ring[(int(a) + 1) % 40], fmod(a, 1.0)); var t := p.length() - r; var rough: float = land.noise.get_noise_2d(p.x * 3.0, p.y * 3.0)
 		if t < 0.0: g.h[k] = y - deep * smoothstep(0.0, radius * 0.6, -t) - 0.12 + rough * 0.2; wet[k] = 1.0; kept[k] = 1.0; scree[k] = 0.5; green[k] = 0.0; continue
-		var lip := y + 0.3 - maxf(t - 3.0, 0.0) * 0.5; g.h[k] = clampf(g.h[k], lip, maxf(lip, y + 0.15 + 0.22 * minf(t, 4.0) + 1.7 * maxf(t - 4.0, 0.0))); wet[k] = maxf(wet[k], 1.0 - smoothstep(0.0, 3.0, t)); mud[k] = maxf(mud[k], land.place.get("mud", 0.0) * (1.0 - smoothstep(2.0, 8.0, t))); green[k] = maxf(green[k], 0.6 * land.grows * smoothstep(1.0, 3.0, t) * (1.0 - smoothstep(5.0, 14.0, t))); kept[k] = maxf(kept[k], 1.0 - smoothstep(0.5, 2.0, t))
+		var lip := y + 0.3 - maxf(t - (3.0 if steep < 1.0 else 1.4), 0.0) * steep; g.h[k] = clampf(g.h[k], lip, maxf(lip, y + 0.15 + 0.22 * minf(t, 4.0) + 1.7 * maxf(t - 4.0, 0.0))); wet[k] = maxf(wet[k], 1.0 - smoothstep(0.0, 3.0, t)); mud[k] = maxf(mud[k], land.place.get("mud", 0.0) * (1.0 - smoothstep(2.0, 8.0, t))); green[k] = maxf(green[k], 0.6 * land.grows * smoothstep(1.0, 3.0, t) * (1.0 - smoothstep(5.0, 14.0, t))); kept[k] = maxf(kept[k], 1.0 - smoothstep(0.5, 2.0, t))
 	land.lakes.append({"at": at, "radius": radius * (1.0 + ragged), "y": y, "ring": ring, "order": f})
 
 

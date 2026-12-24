@@ -106,8 +106,28 @@ static func _lower(m: ArrayMesh, lid: Callable, hit: Rect2) -> ArrayMesh:
 	a[Mesh.ARRAY_VERTEX] = v; a[Mesh.ARRAY_NORMAL] = nor; a[Mesh.ARRAY_COLOR] = ink; var out := ArrayMesh.new(); out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES); return out
 
 
+## Nothing's strewn where there's no ground of this land's (another land lies there: see "open" in skin.gd). A file baked before dress.gd knew that still has things there,
+## and they'd hang in the air over whatever the other land is now.
+func ours() -> void:
+	if not notes.has("open") or has_meta("ours"): return
+	var gone: PackedByteArray = notes.open; set_meta("ours", true)
+	for n in strewn:
+		var some := []
+		for q in strewn[n]:
+			var where: Array = q[2]; if where.is_empty(): some.append(q); continue
+			var each: int = q[1].size() / where.size(); var stay := PackedInt32Array()
+			for i in where.size():
+				var x := int((q[1][i * each + 3] - from.x) / step); var z := int((q[1][i * each + 11] - from.y) / step)
+				if x < 0 or z < 0 or x >= w or z >= d or gone[z * w + x] != 3: stay.append(i)
+			if stay.size() == where.size(): some.append(q); continue
+			if stay.is_empty(): continue
+			var row := PackedFloat32Array(); var spots := []; for i in stay: row.append_array(q[1].slice(i * each, (i + 1) * each)); spots.append(where[i])
+			some.append([q[0], row, spots])
+		strewn[n] = some
+
+
 func build() -> Node3D:
-	var it = land(); var root := Node3D.new(); root.name = "Land"; var body := StaticBody3D.new(); body.name = "Ground"; body.add_to_group("land"); root.add_child(body); var skin: Material = it.skin()
+	ours(); var it = land(); var root := Node3D.new(); root.name = "Land"; var body := StaticBody3D.new(); body.name = "Ground"; body.add_to_group("land"); root.add_child(body); var skin: Material = it.skin()
 	for q in cells: SKIN.show(root, body, q, skin, SKIN.CELL * step)
 	if not strewn.is_empty(): DRESS.dress(it, root, strewn)
 	root.set_meta("land", it); return root

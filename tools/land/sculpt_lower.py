@@ -27,14 +27,18 @@ M.HORNS = [   # peaks: where, how high, how far they reach (x, z), which way the
     # west of the climb
     (-44, -92, 66, 16, 20, 0.0, 3), (-46, -140, 74, 18, 22, 0.1, 3), (-44, -196, 72, 18, 24, -0.1, 3), (-34, -62, 52, 12, 14, 0.0, 3),
     # east of it
-    (44, -150, 78, 18, 24, 0.1, 3), (86, -168, 104, 28, 28, -0.2, 4), (130, -150, 94, 26, 22, 0.2, 4), (60, -210, 84, 20, 18, 0.0, 3), (118, -212, 110, 26, 26, 0.1, 4), (30, -70, 46, 9, 12, 0.0, 3),
+    (44, -150, 78, 18, 24, 0.1, 3), (86, -168, 104, 28, 28, -0.2, 4), (130, -150, 94, 26, 22, 0.2, 4), (60, -210, 84, 20, 18, 0.0, 3), (118, -212, 110, 26, 26, 0.1, 4),
     # the sunny side
-    (146, 10, 86, 22, 24, 0.1, 4), (128, 46, 66, 22, 20, -0.2, 3), (184, -20, 58, 24, 26, 0.0, 3), (168, 52, 52, 26, 24, 0.1, 3), (104, 74, 40, 20, 18, 0.0, 3), (72, 88, 14, 18, 18, 0.0, 3), (-70, 92, 22, 18, 18, 0.0, 3),
+    (146, 10, 86, 22, 24, 0.1, 4), (139, -20, 98, 15, 17, -0.2, 5), (128, 46, 66, 22, 20, -0.2, 3), (184, -20, 58, 24, 26, 0.0, 3), (168, 52, 52, 26, 24, 0.1, 3), (104, 74, 40, 20, 18, 0.0, 3), (72, 88, 14, 18, 18, 0.0, 3), (-70, 92, 22, 18, 18, 0.0, 3),
 ]
 SHELF = [(-26, -78, 14.0), (-98, -112, 12.0), (-125, -190, 12.0)]           # the climb: from z, to z, how far out its walls stand
 MOORED = [(206, 34.6, -99.4), (297, 37.3, -108.4)]                         # where its dolphins lie (scripts/world/sky_harbour.gd: FREIGHT, SADDLE)
 WINDBRIDGE = [(147.1, 33.3, -72.1), (181.4, 34.6, -60.6)]                  # and the rope bridge to it from the shore (ASHORE): the crest has a gap for it
 CANYON = (-78, -98, 3.0)
+# The gorge Cloud Dock hangs over: from the chasm the climb crosses, and from under its stream, out east to the sea of clouds. How it runs (x, z), how high
+# its bed is, how wide that is to either side.
+GORGE = [[(41, -118.5, -36, 4), (54, -118, -37, 5), (70, -121, -40, 8), (100, -127, -45, 12), (135, -126, -50, 17), (165, -120, -56, 26), (215, -118, -64, 44)], [(38, -98, -3, 3), (47, -106, -14, 4), (62, -116, -32, 6)]]
+STACKS = [(101, -139, 27, 6.0), (128, -113, 15, 4.6), (143, -139, 41, 7.5), (113, -121, -6, 5.0), (162, -103, 9, 5.5)]      # and what the weather left standing in it: x, z, how high, how thick
 
 
 def lerp(a, b, t): return a + (b - a) * t
@@ -53,6 +57,19 @@ def lie(old, who, join):
     fall = 0.86 * off * smooth(0, 30, off) + 0.25 * np.maximum(off - 40, 0); falls = start - fall
     rim = np.minimum(np.minimum(X - X0, X1 - X), Z1 - Z) + 9 * fbm(X, Z, 36, 351, 2); falls = FOOT + 12 + np.logaddexp((falls - FOOT - 12) / 10, 0) * 10; falls = FOOT + (falls - FOOT) * smooth(0, 60, rim)
     mid = 1 - smooth(-24, 10, np.maximum(np.maximum(south, east), np.where(west > 0, west, -99))); return calm * mid + falls * (1 - mid), off
+
+
+def gorge():
+    """How high it may be at most, for the gorge's sake; and the pillars in it."""
+    split = ridged(X * 0.92 + Z * 0.39, (Z * 0.92 - X * 0.39) * 0.75, 28, 171, 3); chip = ridged(X, Z, 12, 181, 2); x, z = X + 5 * fbm(X, Z, 30, 501, 2), Z + 5 * fbm(X, Z, 30, 511, 2); top = np.full((D, W), 1e9)
+    for line in GORGE:
+        for (x0, z0, y0, w0), (x1, z1, y1, w1) in zip(line[:-1], line[1:]):
+            t = np.clip(((x - x0) * (x1 - x0) + (z - z0) * (z1 - z0)) / ((x1 - x0) ** 2 + (z1 - z0) ** 2), 0, 1); far = np.maximum(np.hypot(x - x0 - t * (x1 - x0), z - z0 - t * (z1 - z0)) - lerp(w0, w1, t), 0)
+            rise = (1.5 + 1.7 * split + 0.9 * chip) * (1 + 1.3 * smooth(46, 26, X)); ledge = 13 * smooth(16, 26, far) * smooth(-0.1, 0.35, fbm(X, Z, 40, 521, 2)); top = np.minimum(top, lerp(y0, y1, t) + far * rise + 0.018 * far ** 2 - ledge)
+    stack = np.full((D, W), -1e9)
+    for x0, z0, y, r in STACKS:
+        a = np.arctan2(Z - z0, X - x0); far = np.hypot(X - x0, Z - z0) - r * (1 + 0.24 * np.sin(3 * a + x0) + 0.16 * np.sin(5 * a + z0)); stack = np.maximum(stack, y - np.where(far > 0, 1.2 + 4.0 * np.minimum(far, 1.5) + 11 * np.maximum(far - 1.5, 0), -1.4 * np.clip(-far / r, 0, 1)) + 1.5 * chip)
+    return top, stack
 
 
 def shape(at, say=print):
@@ -80,7 +97,8 @@ def shape(at, say=print):
     for x0, y0, z0, x1, y1, z1 in np.concatenate([boxes[((boxes[:, 0] + boxes[:, 3]) / 2 > 152) & ((boxes[:, 2] + boxes[:, 5]) / 2 < 4) & (boxes[:, 2] > -122) & (boxes[:, 1] > -40)], np.array([[x - 17, y - 25, z - 17, x + 17, y, z + 17] for x, y, z in MOORED] + [[x - 5.5, y, z - 5.5, x + 5.5, 39.0, z + 5.5] for x, y, z in [(WINDBRIDGE[0][0] + (WINDBRIDGE[1][0] - WINDBRIDGE[0][0]) * k, 4.0 - 26.0 * k, WINDBRIDGE[0][2] + (WINDBRIDGE[1][2] - WINDBRIDGE[0][2]) * k) for k in np.linspace(0.16, 1, 9)]], float)]):
         s = np.s_[max(int((z0 - 3 - Z0) / STEP), 0):int((z1 + 3 - Z0) / STEP) + 2, max(int((x0 - 3 - X0) / STEP), 0):int((x1 + 3 - X0) / STEP) + 2]; sky[s] = np.minimum(sky[s], y0 - 5)
     cap = np.where(sky < 1e8, -sky, -1e9); lean_back = 1.3 + 1.5 * ridged(X * 0.92 + Z * 0.39, (Z * 0.92 - X * 0.39) * 0.75, 28, 171, 3) + 0.9 * ridged(X, Z, 12, 181, 2); gap = out | (mine & (X > 118) & (Z < -34) & (Z > -126)); M.cone(cap, gap & (cap < -1e8), lean_back * np.where(mine, 1.9, 1.0) * STEP, W, D, 8); cap = np.where(gap, -cap, 1e9)
-    stays = np.where((who == 7) & (X > 150), base, -1e9); M.cone(stays, out, np.full((D, W), 4.6 * STEP) * (0.75 + 0.5 * ridged(X, Z, 12, 181, 2)), W, D, 3); tight = sky < 1e8; cap = np.where(out & ~tight & (cap < 1e8), np.maximum(cap, stays), cap)      # (no sheer sheet where the old land ends: it comes down as a cliff)
+    stays = np.where((who >= 6) & (who <= 7) & (X > 146), base, -1e9); M.cone(stays, out, np.full((D, W), 4.6 * STEP) * (0.75 + 0.5 * ridged(X, Z, 12, 181, 2)), W, D, 3); tight = sky < 1e8; cap = np.where(out & ~tight & (cap < 1e8), np.maximum(cap, stays), cap)      # (no sheer sheet where the old land ends: it comes down as a cliff)
+    cut, stack = gorge(); open_air = (mine | out) & (X > 14); cap = np.where(open_air, np.minimum(cap, np.maximum(cut, np.minimum(stack, sky))), cap); stack = np.where(open_air & (stack > cut - 4), stack, -1e9)
     wrote = base.copy(); base = np.minimum(base, cap); target = np.minimum(target, cap); M.stand(boxes, base, W, D, float(X0), float(Z0), STEP, touch, over, under, foot)
     over = np.where(out, np.minimum(over, foot - 4), over); touch &= mine.astype(np.uint8)
     floor = np.zeros((D, W), bool); edge = np.full((D, W), 1e9); level = np.zeros((D, W))
@@ -101,7 +119,7 @@ def shape(at, say=print):
     # between something high and something low right beside it there's no room for a slope like that: there it's as steep as it was before
     torn = smooth(0, 9, lo - hi) * free * inside; hi = np.maximum(hi, lo); tame = 1.5 + 2.5 * np.clip(split, 0, 1); was = lerp(base, np.minimum(base, lean + 10 * (split - 0.4)), leans); lo = lerp(lo, was - tame - 9 * leans, torn); hi = lerp(hi, was + tame + 14 * leans, torn)
     wall = level - 1.2 + np.interp(edge, [0, 1, 3, 6, 10], [0, 1.5, 6.5, 10, 12]) * (0.8 + 0.5 * chip); lo = np.where(free & (climb > 0) & (edge < 10) & ~((np.abs(X) < 60) & (Z > -126) & (Z < -111)), np.maximum(lo, wall), lo)      # (nobody walks out of the climb, or up out of the valleys: the walls start as walls)
-    lo = np.minimum(lo, cap - 1); hi = np.minimum(hi, cap)
+    lo = np.minimum(lo, cap - 1); hi = np.minimum(hi, cap); lo = np.where(free & (stack > -1e8), np.maximum(lo, np.minimum(stack - 2.5, hi - 0.01)), lo)
     soft = lo.copy()
     lo = np.where(wood, np.maximum(lo, base - 3), lo); hi = np.where(wood, np.minimum(hi, base + 16), hi); lo = np.where(lends, np.maximum(lo, np.minimum(base - 7, lerp(base, lean, leans) - 7)), lo)      # (nobody may look over the top at what's hidden behind the bog)
     lo = np.maximum(lo, np.where(free, under, lo)); hi = np.minimum(hi, np.where(free, over, hi))
@@ -125,11 +143,12 @@ def shape(at, say=print):
     crest = 92 + 26 * fbm(X, Z, 84, 431, 3) + 16 * (ridged(X, Z, 52, 441, 2) - 0.45) - 0.95 * np.maximum(Z - 66 - 14 * fbm(X, Z, 60, 451, 2), 0) - 1.5 * np.maximum(X + 62, 0) * (Z > -44); goal = lerp(goal, np.logaddexp(goal / 8, crest / 8) * 8, leans * (X < -40) * (Z > -34))      # (the ridge south of the valleys)
     goal = np.where(leans > 0, lerp(goal, -np.logaddexp(-goal / 7, -(lean + spurs * 11 * smooth(4, 30, away)) / 7) * 7, leans), goal)
     # the chasm doesn't stop at the climb's walls: it's a cleft that winds off into the mountain on both sides, and closes
-    bend = -118.5 + 5.5 * np.sin((np.abs(X) - 12) * 0.11) * np.sign(X) * smooth(12, 22, np.abs(X)); a = np.abs(X); wide = np.interp(a, [12, 24, 44, 58], [6.6, 4.6, 3.0, 0.0]) + 1.2 * fbm(X, Z, 9, 71, 2); bed = np.interp(a, [12, 40, 58], [-40, -14, 40]); cleft = bed + np.maximum(np.abs(Z - bend) - wide, 0) * 5.0
-    slot = (a > 12) & (a < 58) & (np.abs(Z - bend) < 26); goal = np.where(slot, np.minimum(goal, cleft), goal); lo = np.where(slot & free, np.minimum(lo, cleft - 1), lo); hi = np.maximum(hi, lo + 0.01)
+    bend = -118.5 + 5.5 * np.sin((np.abs(X) - 12) * 0.11) * np.sign(X) * smooth(12, 22, np.abs(X)); a = np.abs(X); wide = np.where(X > 0, np.interp(a, [12, 24, 44], [6.6, 4.6, 4.6]), np.interp(a, [12, 24, 44, 58], [6.6, 4.6, 3.0, 0.0])) + 1.2 * fbm(X, Z, 9, 71, 2); bed = np.where(X > 0, np.interp(a, [12, 40], [-40, -37]), np.interp(a, [12, 40, 58], [-40, -14, 40])); cleft = bed + np.maximum(np.abs(Z - bend) - wide, 0) * 5.0
+    slot = (a > 12) & (a < 58) & (X < 44) & (np.abs(Z - bend) < 26); goal = np.where(slot, np.minimum(goal, cleft), goal); lo = np.where(slot & free, np.minimum(lo, cleft - 1), lo); hi = np.maximum(hi, lo + 0.01)
+    goal = np.where(free, np.maximum(goal, stack), goal)
     peak = smooth(-4, 26, up - goal + 20) * smooth(45, 90, up); bench = smooth(8, 36, far) * (1 - 0.55 * peak); goal = M.benches(goal, 0.8 * bench)
     hard = 0.6 + 0.8 * (0.5 + 0.5 * fbm(X * 0.8 + Z * 0.6, (Z * 0.8 - X * 0.6) * 2.2, 70, 61, 3)); rock = 0.5 + 0.62 * fbm(X * 0.9 + Z * 0.44, (Z * 0.9 - X * 0.44) * 1.5, 56, 77, 3)
-    sound = np.maximum(smooth(0.42, 0.66, rock + 0.10 * smooth(60, 110, goal) + 0.30 * smooth(-6, 14, up - goal)), np.maximum(climb, slot * 1.0)); most = 0.62 + 0.14 * fbm(X, Z, 24, 83, 2) + sound * (1.6 + 1.5 * split + 0.9 * chip); most = np.maximum(most, (climb > 0.1) * 3.4)
+    sound = np.maximum(smooth(0.42, 0.66, rock + 0.10 * smooth(60, 110, goal) + 0.30 * smooth(-6, 14, up - goal)), np.maximum(climb, slot * 1.0)); most = 0.62 + 0.14 * fbm(X, Z, 24, 83, 2) + sound * (1.6 + 1.5 * split + 0.9 * chip); most = np.maximum(np.maximum(most, (climb > 0.1) * 3.4), (stack > goal - 40) * 13.0)
     hard *= 1 - 0.90 * leans * smooth(-30, -50, X)
     h = np.where(held, base, np.clip(goal, lo, hi)); jit = np.random.default_rng(5).random(W * D); loose = np.zeros((D, W))
     for k, rounds in ((0.030, 26), (0.034, 22), (0.030, 14)):
@@ -151,7 +170,7 @@ def shape(at, say=print):
     # What isn't ours is open; along the edges it goes on under the neighbours a little, and just below them.
     h = np.where(town & ~lends, base, h); h = np.where(town & (deep_in > 2.1), h[rim_at[0], rim_at[1]], h)
     apart = np.max([np.where(town & (who != k), smooth(16, 9, ndi.distance_transform_edt(who != k) * STEP), 0) for k in (2, 3, 4, 5)], 0); h = np.where(town, lerp(h, old, apart * smooth(3, 9, deep_in)), h)      # (where two of them meet each other there's no rim of ours: both come to the old valley floor there)
-    ours = mine | out; near_ours = ndi.binary_dilation(ours, iterations=2); inner = ndi.distance_transform_edt(~ours) * STEP; next_door = (who == 7) & near_ours; h = np.where(next_door, base - np.clip(0.45 * inner, 0, 1.6), h)
+    ours = mine | out; near_ours = ndi.binary_dilation(ours, iterations=2); inner = ndi.distance_transform_edt(~ours) * STEP; next_door = (who >= 6) & (who <= 7) & near_ours; h = np.where(next_door, base - np.clip(0.45 * inner, 0, 1.6), h)
     under = np.interp(Z, [106, 108, 110, 116], [0, 0.7, 2.5, 9.0]); edge = h[int((106 - Z0) / STEP)]; h = np.where((Z > 107) & (np.abs(X) < 142), np.minimum(h, edge - under), h)      # (from there on it's the valley city's hill: ours goes in under it)
     keep = ours | next_door; keep[0] |= join > -900; sq = keep[:-1, :-1] & keep[:-1, 1:] & keep[1:, :-1] & keep[1:, 1:]
     wide_ = ndi.binary_dilation(ours, np.ones((3, 3))); sq |= (wide_[:-1, :-1] & wide_[:-1, 1:] & wide_[1:, :-1] & wide_[1:, 1:]) & ((who[:-1, :-1] >= 2) & (who[:-1, :-1] <= 5) | (who[1:, 1:] >= 2) & (who[1:, 1:] <= 5) | ours[:-1, :-1] | ours[1:, 1:] | ours[:-1, 1:] | ours[1:, :-1])
@@ -162,7 +181,7 @@ def shape(at, say=print):
     kept = np.maximum(np.maximum(1 - smooth(1, 6, far), 1 - smooth(3, 8, away)), 1.0 * ndi.binary_dilation((over - h < 9) & free, iterations=1)); d = np.abs(h - base)
     walk = ndi.distance_transform_edt(~((ink > 0.1) | floor | (who >= 2) & (who <= 7))) * STEP
     say('next to what stays, it changes by %.1f m at most' % (d * inside * (far < 3)).max())
-    return dict(h=h, base=np.where(mine & gap, wrote, base), held=held, far=far, road=np.where(mine, ink, 0), wet0=np.zeros((D, W)), ash=np.zeros((D, W)), area=area, loose=loose, inside=inside, open=open_, kept=kept, lo=lo, hi=hi, who=who, climb=climb, grain=1 + 1.4 * smooth(8, 30, walk) + 2.0 * smooth(30, 90, walk))
+    return dict(h=h, base=np.where(mine & (gap | open_air), wrote, base), held=held, far=far, road=np.where(mine, ink, 0), wet0=np.zeros((D, W)), ash=np.zeros((D, W)), area=area, loose=loose, inside=inside, open=open_, kept=kept, lo=lo, hi=hi, who=who, climb=climb, grain=1 + 1.4 * smooth(8, 30, walk) + 2.0 * smooth(30, 90, walk))
 
 
 def layers(q):

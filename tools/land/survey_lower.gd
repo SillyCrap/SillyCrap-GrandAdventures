@@ -18,13 +18,14 @@ func run():
 	var L = main.level; var T = L.terrain; var P = load("res://scripts/paths.gd"); var W = load("res://scripts/world/stump_wood.gd"); var TT = load("res://scripts/terrain.gd"); var high: Resource = L.high.rock
 	var hf := PackedFloat32Array(); var who := PackedFloat32Array(); var ink := PackedFloat32Array(); var before := PackedFloat32Array()
 	var farm = load("res://scripts/world/farm_land.gd"); farm._land = null; farm.old = Callable()        # (the farm's hill was made without the old one under it: here it's this land that comes to meet that)
-	for z in range(Z0, Z1 + 1, 2): for x in range(X0, X1 + 1, 2):       # whose: 0 nobody's, 1 the old land's and so ours now, 2.. the pieces' (5 the farm), 7 still the old land's, 8 the high mountain's, 9 the hidden wood's
+	var dock = load("res://scripts/world/dock_land.gd"); dock._land = null; dock.old = Callable(); var own := [farm, dock]          # (and so was Cloud Dock's shelf)
+	for z in range(Z0, Z1 + 1, 2): for x in range(X0, X1 + 1, 2):       # whose: 0 nobody's, 1 the old land's and so ours now, 2.. the pieces' (5 the farm, 6 Cloud Dock), 7 still the old land's, 8 the high mountain's, 9 the hidden wood's
 		var y := -999.0; var w := 0.0; var o := -999.0
 		if x >= -220 and x <= 160 and z <= 110:
 			var piece = null; var n := 0
 			for k in TT.SET_IN.size(): if TT.SET_IN[k].covers(x, z): piece = TT.SET_IN[k]; n = k; break
-			y = T.ground_y(x, z); o = y if piece == null or not piece.old.is_valid() else piece.old.call(x, z); w = (2.0 + n if piece == farm else 7.0) if MINE.old_part(x, z) > 0.0 else 1.0 if piece == null else 2.0 + n
-			if farm.BOX.has_point(Vector2(x, z)) and (piece == farm or w == 1.0 and farm.rim(Vector2(x, z)) > -5.0): o = farm.ground_y(x, z); y = o
+			y = T.ground_y(x, z); o = y if piece == null or not piece.old.is_valid() else piece.old.call(x, z); w = 1.0 if piece == null else 2.0 + n
+			for q in own: if q.BOX.has_point(Vector2(x, z)) and (piece == q or w == 1.0 and q.rim(Vector2(x, z)) > -5.0): o = q.ground_y(x, z); y = o
 		elif z <= high.from.y + (high.d - 1) * high.step and x >= high.from.x: y = high.h[roundi((z - high.from.y) / high.step) * high.w + roundi((x - high.from.x) / high.step)]; w = 8.0
 		elif W.has(x, z): y = W.ground_y(x, z); w = 9.0
 		hf.append(y); who.append(w); before.append(o); ink.append(P.weight(x, z) if w == 1.0 else 0.0)
@@ -32,7 +33,7 @@ func run():
 	var row := PackedFloat32Array(); for x in range(X0, X1 + 1, 2): row.append(high.h[roundi((-240 - high.from.y) / high.step) * high.w + roundi((x - high.from.x) / high.step)] if x >= high.from.x else -999.0)
 	save("join.bin", row)
 	var names := []; var bigs := []; var few := PackedFloat32Array(); var tris := PackedVector3Array()
-	var skip := ["Terrain/", "HighMountain/", "SkyDolphins", "Parallax", "DistantRanges", "SkyClouds", "SkyLife", "Skyline", "Mountains/", "Backdrop", "MountGloom", "BearWharf", "JadeMine", "EasternVale", "StumpHome", "CameraWall", "CloudDockRange", "CumulusBanks", "FarHarborAlpineScarp", "BogLand/", "JadeLand/", "LanternLand/", "FarmLand/"]      # (those come up to whatever this land does)
+	var skip := ["Terrain/", "HighMountain/", "SkyDolphins", "Parallax", "DistantRanges", "SkyClouds", "SkyLife", "Skyline", "Mountains/", "Backdrop", "MountGloom", "BearWharf", "JadeMine", "EasternVale", "StumpHome", "CameraWall", "CloudDockRange", "CumulusBanks", "FarHarborAlpineScarp", "BogLand/", "JadeLand/", "LanternLand/", "FarmLand/", "DockLand/"]      # (those come up to whatever this land does)
 	for m in L.find_children("*", "GeometryInstance3D", true, false):
 		var q := str(L.get_path_to(m)); if skip.any(func(s): return q.contains(s)) or m is Label3D or m is GPUParticles3D or m is CPUParticles3D or m is Sprite3D or m.is_in_group(&"cloud_bank") or not m.is_inside_tree(): continue
 		var mesh: Mesh = m.multimesh.mesh if m is MultiMeshInstance3D and m.multimesh else m.mesh if m is MeshInstance3D else null

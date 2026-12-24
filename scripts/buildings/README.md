@@ -112,8 +112,8 @@ You never have to change the maker itself.
   versions, things to bump into and sharing, for anything you like. The docks are made with it.
 
 **Made with it already, to copy or to use again:** a house with a loft, fire and beds (`scripts/world/stump_house.gd`); mud huts shaped like frogs, with a lounge and a tea
-stall (`frog_hut.gd`, or just `"style": "frog"`); walks on posts that bend, dip and have rope rails (`Boardwalk.lay(parent, points, {"bed": ground, "wide": 2.3})`, `boardwalk.gd`);
-docks you can swim up onto (`swim_dock.gd`); stone lanterns, stepping stones, roots and flags (`scripts/world/bog_banks.gd`); a rocking chair (`scripts/props/rocking_chair.gd`).
+stall (`frog_hut.gd`, or just `"style": "frog"`); walks on posts that bend, dip and have rope rails (`Boardwalk.lay(parent, points, {"bed": ground, "wide": 2.3})`, `boardwalk.gd`; along a cliff add `"cliff": true`: struts back into the rock, and a rail only where you could fall; `"open": [[6.4, 8.8]]` leaves a gap in it);
+docks you can swim up onto (`swim_dock.gd`); stone lanterns (`piece("street", "stone_lantern")`, three sorts, by seed), stepping stones, roots and flags (`scripts/world/bog_banks.gd`); a rope bridge between two gates (`scripts/world/wind_bridge.gd`); a crane with a wheel to run in and a lift (`scripts/world/tread_crane.gd`); a rocking chair (`scripts/props/rocking_chair.gd`).
 
 The slots: `base steps post door window wall rail bracket ridge_end finial hanging sign awning chimney yard plant vine charm sill
 shingle street guard fence gate crop backyard strung room` and, for some places only, `path spout buttress roof_weight dock`.

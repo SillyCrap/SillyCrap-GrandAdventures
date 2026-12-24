@@ -25,7 +25,7 @@ const STUMP_WOOD := preload("res://scripts/world/stump_wood.gd")
 const LOWER := preload("res://scripts/world/lower_slopes.gd")
 ## New pieces of land, set into this one: where covers(x, z) says so theirs is the ground (ground_y(x, z)), and this one has a hole.
 ## Each has a BOX (all of it lies inside) and an `old` it's told how high this land was, to meet it at the edge.
-const SET_IN := [preload("res://scripts/world/bog_land.gd"), preload("res://scripts/world/jade_land.gd"), preload("res://scripts/world/lantern_land.gd"), preload("res://scripts/world/farm_land.gd"), LOWER]
+const SET_IN := [preload("res://scripts/world/bog_land.gd"), preload("res://scripts/world/jade_land.gd"), preload("res://scripts/world/lantern_land.gd"), preload("res://scripts/world/farm_land.gd"), preload("res://scripts/world/dock_land.gd"), LOWER]
 
 const RENDER_CELL := 60.0
 # Preserve the full render samples for shoreline fitting and keep terrain
@@ -62,8 +62,10 @@ func build(floors_: Array) -> Terrain:
 		# Partition on the CPU. Upload each cell once, without uploading
 		# and reading back a temporary mesh of the entire mountain.
 		var source: Array = data[0]
-		var cells := _split_render_surface(source)
-		if cells.is_empty():
+		var bare: bool = source.is_empty() or not source[Mesh.ARRAY_VERTEX] or not source[Mesh.ARRAY_INDEX]          # (every bit of it has a new piece of land on it: nothing to draw)
+		var cells: Array[ArrayMesh] = []
+		if not bare: cells = _split_render_surface(source)
+		if cells.is_empty() and not bare:
 			var fallback := ArrayMesh.new()
 			fallback.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, source)
 			data[0] = fallback
@@ -370,7 +372,7 @@ func _make() -> Array:
 			hs[j * w + i] = height_at(X0 + i * STEP, z)
 	var was := hs.duplicate()                                                  # (as it was, before anything was set into it: what's drawn, and what the new land meets)
 	for piece in SET_IN:                                                        # (they meet the new slopes where those are the neighbour, this land where it still is)
-		var mw := w; piece.old = func(x: float, z: float) -> float: return LOWER.ground_y(x, z) if piece != LOWER and LOWER.there() and LOWER.old_part(x, z) < 0.0 else _grid_at(was, mw, x, z)
+		var mw := w; piece.old = func(x: float, z: float) -> float: return LOWER.ground_y(x, z) if piece != LOWER and LOWER.there() else _grid_at(was, mw, x, z)
 		var box: Rect2 = piece.BOX
 		for j in range(maxi(0, int((box.position.y - Z0) / STEP)), mini(d, int((box.end.y - Z0) / STEP) + 2)):
 			for i in range(maxi(0, int((box.position.x - X0) / STEP)), mini(w, int((box.end.x - X0) / STEP) + 2)):

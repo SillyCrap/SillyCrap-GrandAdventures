@@ -346,61 +346,8 @@ func _ready() -> void:
 		cat.alt_model("cat_honey")
 	# the farm terraces across the river: the cow folk, and the four who were there before them
 	if main and main.level and main.level.get("farm"): load("res://scripts/world/farm_folk.gd").build(self, main.level.farm)
-	# Cloud Dock, up the ridge: the dockmaster and her porters
-	var rid = main.level.ridge if main and main.level and "ridge" in main.level else null
-	if rid:
-		# Confine every job to a side work area. Only the terrain mask is needed; decorations
-		# should not obstruct players, the ferry approach or the east shrine path.
-		var py: float = rid.PEAK[4]
-		var apron := CloudDock.LOWER_Y
-		var lookout := CloudDock.LOOKOUT_Y
-		_dockhand("Dockmaster Wu", "ram", 1.1, "ram", 1.0, [
-			[Vector3(60.0, py, -58.5), "work", 4.0, PI],
-			[Vector3(58.85, py, -62.7), "idle", 3.0, PI * 0.5],
-		])
-		_dockhand("Porter Pak", "rat", 0.95, "rat", 0.9, [
-			[Vector3(60.8, py, -70.35), "dock_pickup", 1.25, PI],
-			[Vector3(61.55, py, -73.5), "dock_drop", 1.0, PI * 0.5],
-			[Vector3(61.15, py, -70.5), "idle", 1.9, PI],
-		])
-		_dockhand("Porter Tam", "ratkid", 0.6, "rat", 1.4, [
-			[Vector3(51.05, apron, -77.2), "dock_pickup", 1.4, PI],
-			[Vector3(47.35, apron, -78.7), "dock_drop", 1.3, -PI * 0.5],
-			[Vector3(49.2, apron, -78.1), "idle", 3.2, 0.0],
-		])
-		var run := CloudDock.EAST_WORK_PATH
-		_dockhand("Porter Min", "rat", 0.91, "rat", 0.96, [
-			[run[-1], "dock_pickup", 1.55, PI * 0.5],
-			[run[9], "dock_carry", 0.08, 0.0],
-			[run[7], "dock_carry", 0.08, 0.0],
-			[run[5], "dock_drop", 1.50, PI * 0.5],
-			[run[4], "walk", 0.08, 0.0],
-			[run[2], "walk", 0.08, 0.0],
-			[run[0], "idle", 2.20, PI * 0.5],
-			[run[2], "walk", 0.08, 0.0],
-			[run[4], "walk", 0.08, 0.0],
-			[run[6], "walk", 0.08, 0.0],
-			[run[8], "walk", 0.08, 0.0],
-			[run[10], "walk", 0.08, 0.0],
-		])
-		# Ordinary rat townsfolk, not extra baggage actors on the passenger
-		# gangway. Short errands with pauses keep the long quay lived in.
-		_dockhand("Nim", "rat", .91, "rat", 1.02, [
-			[Vector3(85.8,33.333,-70.85), "idle", 5.0, PI],
-			[Vector3(90.6,33.333,-71.27), "walk", 0.09, 0.0],
-			[Vector3(96.7,33.333,-72.22), "idle", 9.0, PI],
-			[Vector3(89.7,33.333,-71.06), "idle", 3.0, -PI*.5],
-		])
-		_dockhand("Ming", "rat", 1.0, "rat", .89, [
-			[Vector3(124.1,33.333,-73.11), "idle", 8.0, -PI*.5],
-			[Vector3(131.2,33.333,-72.75), "idle", 3.5, PI*.5],
-			[Vector3(138.4,33.333,-72.85), "idle", 7.0, PI],
-			[Vector3(130.6,33.333,-74.07), "walk", 0.09, 0.0],
-		])
-		_dockhand("Lookout Lu", "gomez", 1.2, "gomez", 1.1, [
-			[Vector3(46.9, lookout, -64.65), "idle", 6.5, PI],
-			[Vector3(47.05, lookout, -67.55), "idle", 4.0, PI],
-		])
+	# Cloud Dock, up the ridge: the dockmaster, her porters, and the rats under the boardwalk
+	if main and main.level and main.level.get("ridge"): load("res://scripts/world/dock_folk.gd").build(self, main.level.ridge.place)
 	# goats: the faithful, kneeling round Stiffles' secret shrine; and mountain goats out all over the climb
 	var gs = main.level.get("goat_shrine") if main and main.level else null
 	var tints := [0.85, 1.0, 1.15, 0.9, 1.1, 0.95]

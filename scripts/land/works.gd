@@ -75,7 +75,8 @@ func settle() -> void:
 	if order.has("meets"):
 		for k in h.size():
 			var next: Vector2 = order.meets.call(g.spot(k))
-			if next.y > 0.0: h[k] = lerpf(h[k], next.x, next.y); kept[k] = maxf(kept[k], smoothstep(0.35, 0.8, next.y))
+			if next.x == INF: h[k] -= next.y                                 # (as it is, only so much lower)
+			elif next.y > 0.0: h[k] = lerpf(h[k], next.x, next.y); kept[k] = maxf(kept[k], smoothstep(0.35, 0.8, next.y))
 		g.lies["kept"] = kept
 	g.h = h; g.lies.merge({"snow": snow, "mud": mud, "green": green, "scree": scree, "wet": wet, "ash": ash}, true)
 

@@ -177,6 +177,7 @@ static func _meets(p: Vector2) -> Vector2:
 	var far := rim(p)
 	if far > 6.4: return Vector2.ZERO
 	var town = load("res://scripts/world/lantern_land.gd"); var in_town: float = town.rim(p); var by_town := smoothstep(-6.0, -2.0, in_town); var next := 0.0; var share := 1.0 - smoothstep(lerpf(3.1, 1.9, by_town), lerpf(6.4, 4.2, by_town), far)
+	if load("res://scripts/world/dock_land.gd").rim(p) > -2.0: return Vector2(INF, lerpf(0.7, -0.04, smoothstep(0.0, 1.8, far)) if far > 0.0 else 0.7)                # (Cloud Dock's ground comes to meet this one, crest and all: only one of two neighbours may give way)
 	if in_town > -0.1 and town.BOX.has_point(p): next = town.ground_y(p.x, p.y) - lerpf(-0.7, 0.04, smoothstep(0.0, 1.8, in_town))      # (as high as its edge is meant to be: it goes under a bit there itself)
 	elif old.is_valid(): next = old.call(p.x, p.y)
 	else: return Vector2.ZERO

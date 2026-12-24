@@ -63,7 +63,7 @@ func attempt(folk)->bool:
 		if not clear_path(n,p) or not n.speech.reserve_ambient():continue
 		var nid:int=n.get_instance_id()
 		var pid:int=c.slot
-		var lines:Array=LINES[n.role]
+		var lines:Array=n.extra.get("heckles",LINES[n.role]) # their own, if they've been given some
 		var cursor:int=int(line_index.get(nid,rng.randi_range(0,lines.size()-1)))
 		var line:String=lines[posmod(cursor,lines.size())]
 		var before:int=n.speech.revision

@@ -38,12 +38,12 @@ func ground(from: Vector3, low: float) -> Dictionary:
 
 ## The old ground under it, now and when it was surveyed; and the trails, which stay where they were.
 func written(MINE) -> void:
-	var it = MINE.baked(); var was: PackedFloat32Array = it.notes.written; var road: PackedFloat32Array = it.land().g.layer("road"); var n := 0; var off := []; var moved := []; var SET: Array = load("res://scripts/terrain.gd").SET_IN; var trails := 0; var FARM = load("res://scripts/world/farm_land.gd")
+	var it = MINE.baked(); var was: PackedFloat32Array = it.notes.written; var road: PackedFloat32Array = it.land().g.layer("road"); var n := 0; var off := []; var moved := []; var SET: Array = load("res://scripts/terrain.gd").SET_IN; var trails := 0; var OWN := [load("res://scripts/world/farm_land.gd"), load("res://scripts/world/dock_land.gd")]
 	for j in it.d:
 		for i in it.w:
 			var x: float = it.from.x + i * it.step; var z: float = it.from.y + j * it.step; var k: int = j * it.w + i
-			if x < -216 or x > 158 or z > 108 or z < -238 or MINE.old_part(x, z) > 0.0 or SET.any(func(p): return p != MINE and p.covers(x, z)): continue
-			if FARM.BOX.grow(6.0).has_point(Vector2(x, z)) and FARM.rim(Vector2(x, z)) > -7.0: continue      # (beside the farm terraces it's the farm's hill the slopes come to meet, not the old ground)
+			if x < -216 or x > 158 or z > 108 or z < -238 or SET.any(func(p): return p != MINE and p.covers(x, z)): continue
+			if OWN.any(func(q): return q.BOX.grow(6.0).has_point(Vector2(x, z)) and q.rim(Vector2(x, z)) > -7.0): continue      # (beside the farm terraces and Cloud Dock it's their ground the slopes come to meet, not the old one)
 			n += 1; var y: float = MINE.old.call(x, z)
 			if absf(was[k] - y) > 0.05: off.append(Vector3(x, y, z).round())
 			if road[k] > 0.5: trails += 1; if absf(it.h[k] - y) > 0.05: moved.append([Vector3(x, y, z).round(), snappedf(it.h[k] - y, 0.01)])

@@ -38,29 +38,6 @@ func run()->void:
 	root.add_child(camera)
 	var stage:=Node3D.new()
 	root.add_child(stage)
-	var field=load("res://scripts/terrain.gd").new()
-	field.floors=[[-20.,-14.,20.,64.,0.],[44.,-70.,66.,-48.5,32.]]
-	field.noise=FastNoiseLite.new()
-	field.noise.seed=9
-	field.noise.frequency=.018
-	field.noise.fractal_octaves=4
-	load("res://scripts/river.gd").levels(field._raw_height)
-	stage.add_child(surface(field,Rect2(39.,-78.,41.,37.)))
-	var cloud:Node3D=load("res://scripts/cloud_dock.gd").new().build(Vector3(58,32.15,-79),Vector3(4,13.,-171.))
-	stage.add_child(cloud)
-	var dock:=cloud.get_node("GoldRoofDispatchHall") as Node3D
-	var pane:=dock.get_node("ParallaxRoomPanes") as MeshInstance3D
-	var finish:ShaderMaterial=pane.material_override
-	finish.set_shader_parameter("activity_preview",0.)
-	RenderingServer.global_shader_parameter_set(&"window_dusk",.78)
-	await shot("Cloud Dock - Dispatch Hall",Vector3(55.35,36.1,-67.85),dock.global_position+Vector3(.45,1.68,-.17),52.)
-	finish.set_shader_parameter("activity_preview",8.25)
-	await close("Cloud Dock - Dispatcher and Ferry Chart",pane)
-	stage.queue_free()
-	field.free()
-	await process_frame
-	stage=Node3D.new()
-	root.add_child(stage)
 	var high=load("res://scripts/high_mountain.gd").new()
 	var heights:=PackedFloat32Array()
 	high.w=int((high.X1-high.X0)/high.STEP)+1
@@ -74,6 +51,7 @@ func run()->void:
 	var bear:Node3D=load("res://scripts/bear_wharf.gd").new().build(high)
 	stage.add_child(bear)
 	var refuge:=bear.find_child("ParallaxRoomPanes",true,false) as MeshInstance3D
+	var finish:=refuge.material_override as ShaderMaterial
 	var pos:=refuge.global_position
 	sun.rotation_degrees=Vector3(-25.,-19.,0.)
 	RenderingServer.global_shader_parameter_set(&"window_dusk",.90)

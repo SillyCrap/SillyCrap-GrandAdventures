@@ -203,10 +203,7 @@ Four 512² mipmapped WebP maps total about 922 KiB in source. Headwall roughness
 shares the B channel of its linear RG-normal texture; do not import that map
 as a standard normal texture or upload the original atlas. See
 [Cloud Dock material sources](../assets/textures/cloud_dock_stone/SOURCES.md).
-`tests/east_quay_qa.gd` checks the four maps have mipmaps and only one East
-Freight batch surface uses the finish. Both characters passed the walk out
-and back and the East Quay clearance test in the desktop Compatibility fixture.
-On-device Android performance has not been measured.
+(The East Quay and its headwall came out when Cloud Dock was rebuilt: docs/cloud-dock.md. Other places still use the maps.)
 
 ## World terrain natural-rock rollout
 
@@ -244,29 +241,3 @@ Bog, Jade Valley, the alpine switchback, and Mount Gloom. The visible change is
 strongest on the exposed Bog and Jade walls. The 4-palette / 2-mipmapped-map
 regression, Stiffles's Bog round trip, and the alpine floor probes passed in the
 desktop fixture. Android hardware and full-scene performance remain unverified.
-
-## Cloud Dock desktop image layers
-
-Three independent 1536×1024 mipmapped WebP cutouts reuse the current
-in-engine Cloud Dock silhouettes. They are newly baked from those meshes
-using the approved CC0 Rock Face color; the earlier private pilot images
-are not included. Near and far cards are anchored separately in the world.
-A per-camera gate fades into the existing 3D meshes when the camera pulls
-away or rises; nothing listens to player one's camera globally. Android
-and iOS retain the old meshes without loading the card textures.
-
-For a new bake, run `tools/bake_cloud_dock_parallax.gd` in Godot with a
-1536×1024 window, Compatibility renderer, and an existing destination in
-`SHOT_DIR`; save its three transparent renders as appropriately compressed
-WebP cutouts in `assets/scenery/cloud_dock_parallax` (keep alpha and mipmaps).
-The bake script disables the cards during capture. Do not substitute the
-private pilot art. Keep the 3D fallback.
-
-Local `tests/cloud_dock_parallax_qa.gd` verifies the cameras' independent
-material gate, three distinct depth layers, fallback meshes, 13,595
-clearance samples, and both heroes' East Quay round trips. Standalone Godot
-captures checked the matched camera and a shifted view; this is not a
-native Windows gameplay or ferry-cinematic test. The Windows preview
-reuses the previous Windows export's imported assets and runtime, with
-current runtime scripts and the new imported textures. It is not a clean
-platform reimport and no Android package was produced.

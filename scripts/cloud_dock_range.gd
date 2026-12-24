@@ -1,4 +1,5 @@
 extends RefCounted
+## NOT IN THE GAME ANY MORE: Cloud Dock looks out over real rock now (scripts/world/lower_slopes.gd). tools/bake_spires_parallax.gd still draws with SHADE and _add.
 ## Cloud Dock-only photographic vistas, traced and graded to the local fog.
 ## The original 3D meshes remain a per-camera fallback. No collisions.
 const EYE := Vector3(58.4,0,-87.4)

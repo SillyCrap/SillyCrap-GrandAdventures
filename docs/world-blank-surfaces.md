@@ -16,7 +16,7 @@ later or at different quality settings are not covered by this snapshot.
 
 | Area | Confirmed or candidate |
 |---|---|
-| Cloud Dock | Rail ropes on the original decks, east cargo edges, and long pier now sag as round, three-lobed meshes. The smaller fibre normal follows the cylindrical UVs instead of cutting across the flat bars. The hemp is darkened with uneven dock grime and lighter worn fibers, using the same geometry and normal texture. Rail guards and boarding paths are unchanged. [Matched Godot close-up](../tests/cloud_rope_qa.gd); crane lines are not part of the rail mesh pass. |
+| Cloud Dock | Rebuilt Dec 24 with the building and land tools ([cloud-dock.md](cloud-dock.md)): the old decks, rails, East Quay and their finishes are gone, and with them `cloud_rope_qa` and `east_quay_qa`. |
 | Bear Wharf and summit crag | Confirmed flat rail/deck snow strips and empty stone shading on the giant snout and insets. Reused the shared powder and rock bank; retained the intentionally dark mouth, the cliff outline, and both ferry stops. |
 | Jade River Guild House / ceremonial gate | The stepped slate caps and mortar now carry mapped surface grain. Gate posts, brackets and plaque backing retain their lacquer and painted colors, with timber grain underneath. Limewash, engraving, shapes and colliders stay in place. |
 | Jadeite Exchange / Cliffworks | Exchange railheads and timber portal/tie batches now have mapped grain. The Exchange passes through to their existing lines; don’t treat this scoped change as a finish pass on the whole Cliffworks Run or every siding. |

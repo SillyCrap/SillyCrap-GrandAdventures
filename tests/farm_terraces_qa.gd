@@ -4,7 +4,7 @@ extends SceneTree
 ## -- part=ways|more|edge|tip|rest
 var LAND; var PLACE
 var main; var lv; var farm; var space: PhysicsDirectSpaceState3D
-var bad := 0; var done := 0
+var bad := 0; var done := 0; var high := 40.0; var low := -8.0                          # (between these somebody might walk: edge())
 
 func _initialize() -> void: create_timer(900.0).timeout.connect(quit.bind(2)); run.call_deferred()
 func check(ok: bool, what: String) -> void:
@@ -99,14 +99,14 @@ func more() -> void:
 	var barn: Node3D = farm.made.Barn; await both(s, "into the barn", [barn.to_global(Vector3(0, 0, 5.4)), barn.to_global(Vector3(0, 0.15, 0.6))])
 
 func edge() -> void:
-	var holes := 0; var steps := 0; var seams := 0; var worst := 0.0; var where := Vector3.ZERO; var line_: Array = LAND.EDGE; var middle := Vector2(78, 8)
+	var holes := 0; var steps := 0; var seams := 0; var worst := 0.0; var where := Vector3.ZERO; var line_: Array = LAND.EDGE; var middle: Vector2 = LAND.BOX.get_center()
 	for i in line_.size():
 		var a: Vector2 = line_[i]; var b: Vector2 = line_[(i + 1) % line_.size()]; var along := (b - a).normalized(); var out := Vector2(along.y, -along.x); if out.dot(middle - (a + b) * 0.5) > 0.0: out = -out
 		for j in int(a.distance_to(b) / 0.7):
 			var prev := {}
 			for k in 44:
 				var p: Vector2 = a + along * (0.7 * j + 0.017) + out * (3.313 - k * 0.15); var near: float = lv.terrain.ground_y(p.x, p.y)
-				if near > 40.0 or near < -8.0 or not Rect2(-218, -238, 376, 346).has_point(p): prev = {}; continue                # (up the cliffs and down in the gorge nobody walks)
+				if near > high or near < low or not Rect2(-218, -238, 376, 346).has_point(p): prev = {}; continue                # (up the cliffs and down in the gorge nobody walks)
 				var skip: Array[RID] = []; var hit := {}; var past := []
 				for tries in 6:                                                    # (through whatever's standing there, down to the ground)
 					var ray := PhysicsRayQueryParameters3D.create(Vector3(p.x, near + 3.0, p.y), Vector3(p.x, near - 4.0, p.y), 1); ray.exclude = skip; hit = space.intersect_ray(ray)
@@ -121,11 +121,13 @@ func edge() -> void:
 					if up > worst: worst = up; where = hit.position
 				prev = hit
 	var gone := 0                                                              # and none anywhere inside
-	for i in 88: for j in 114:
+	for i in int(LAND.BOX.size.x): for j in int(LAND.BOX.size.y):
 		var x: float = LAND.BOX.position.x + i + 0.37; var z: float = LAND.BOX.position.y + j + 0.41
 		if not LAND.covers(x, z) or not space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(x, LAND.ground_y(x, z) + 2.5, z), Vector3(x, LAND.ground_y(x, z) - 3.0, z), 1)).is_empty(): continue
+		var g: float = LAND.ground_y(x, z); var lean := 0.0; for w: Vector2 in [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]: lean = maxf(lean, absf(LAND.ground_y(x + w.x, z + w.y) - g))
+		if lean > 2.0 and not space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(x, g + lean + 2.0, z), Vector3(x, g - lean - 3.0, z), 1)).is_empty(): continue         # (a cliff: half a metre to the side it's somewhere else)
 		gone += 1; if gone < 14: print("  nothing underfoot at %s" % Vector3(x, LAND.ground_y(x, z), z).snappedf(0.1))
-	check(gone == 0, "ground everywhere on the farm (%d)" % gone)
+	check(gone == 0, "ground everywhere on it (%d)" % gone)
 	check(seams > 100, "went over the join often enough to say (%d)" % seams)
 	check(holes == 0, "no hole round the edge (%d)" % holes); check(steps == 0, "no step where the old land takes over (%d, the worst %.2f m at %s)" % [steps, worst, where.snappedf(0.1)])
 

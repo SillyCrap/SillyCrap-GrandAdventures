@@ -5,7 +5,6 @@ const ART := preload("res://scripts/dock_harbor_art.gd")
 const CRAFT := preload("res://scripts/route_craft.gd")
 const JADE := Vector2(-26.9,-1.2)
 const BOG := Vector2(-154.4,-101.8)
-const BELL := Vector2(55.35,-50.85)
 const MINE := Vector2(-165.15,-806.55)
 
 
@@ -16,7 +15,6 @@ static func install(level, low: Terrain, high: HighMountain) -> void:
 	var ground := low.visual_surface_vertices()
 	_trade_cairn(root, _low(low,ground,JADE))
 	_honey_verge(root,low,ground)
-	_bell_frame(root,Vector3(BELL.x,Ridge.PEAK[4],BELL.y))
 	var mine_y := high.land_face_y(MINE.x,MINE.y)
 	_ore_turn(root,high,Vector3(MINE.x,mine_y,MINE.y))
 
@@ -128,31 +126,6 @@ static func _honey_verge(root: Node3D, ground: Terrain, vertices: PackedVector3A
 	art.box(Vector3(-.55,.89,-.43),Vector3(.13,1.83,.16),wood)
 	_beam_label(art,Vector3(-.36,1.67,-.31),1.64,"HONEY BOG",Color("#ffd497"),.0056)
 	art.flush("AmberRoadsideTrailFittings")
-
-
-static func _bell_frame(root: Node3D, at: Vector3) -> void:
-	var art := _landmark(root,"CloudDockBellAtFoot",at,Vector2(-.32,.95))
-	var wood := Mats.dark_wood()
-	var brass := CRAFT.material("brass")
-	var rim := ART._finish(Color("#5d4833"),.68,.32)
-	var rope := ART._finish(Color("#917447"),.95)
-	for x: float in [-.56,.56]:
-		art.round_piece(Vector3(x,-.045,0),.26,.33,Mats.stone(),.95)
-		art.box(Vector3(x,1.28,0),Vector3(.18,2.61,.22),wood,Basis(Vector3.BACK,-x*.073))
-		art.strut(Vector3(x,1.98,.015),Vector3(x*.52,2.47,.015),Vector2(.11,.13),wood)
-	art.box(Vector3(0,2.53,0),Vector3(1.69,.17,.31),wood,Basis(Vector3.BACK,.042))
-	for z: float in [-.055,.055]:
-		art.strut(Vector3(z,2.52,0),Vector3(z*.68,2.13,.03),Vector2(.038,.038),rope)
-	CRAFT.profile(art,Vector3(0,1.844,.03),[Vector2(.249,0),Vector2(.247,.038),
-		Vector2(.209,.069),Vector2(.160,.151),Vector2(.130,.285),Vector2(.097,.351),
-		Vector2(.054,.369),Vector2(.0,.38),Vector2(.0,.323),Vector2(.051,.307),
-		Vector2(.105,.271),Vector2(.135,.144),Vector2(.181,.061),Vector2(.213,.023),
-		Vector2(.227,0),Vector2(.249,0)],brass,Basis.IDENTITY,.019,20)
-	CRAFT.profile(art,Vector3(0,1.847,.03),[Vector2(.246,0),Vector2(.249,.024),
-		Vector2(.239,.035)],rim,Basis.IDENTITY,.015,20)
-	art.round_piece(Vector3(0,1.75,.03),.064,.155,rim,.78)
-	_beam_label(art,Vector3(0,1.19,.16),1.39,"CLOUD DOCK",Color("#e6d4ab"),.0049)
-	art.flush("CloudDockBellFittings")
 
 
 static func _ore_turn(root: Node3D, high: HighMountain, at: Vector3) -> void:

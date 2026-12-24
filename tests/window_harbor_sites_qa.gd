@@ -28,19 +28,13 @@ func run()->void:
 	view=main.players[0]
 	actor=main.stiffles
 	var windows=load("res://scripts/visual/window_rooms.gd")
-	var dock:=main.find_child("GoldRoofDispatchHall",true,false) as Node3D
 	var bear:=main.find_child("BearWharf",true,false) as Node3D
-	if dock==null or bear==null:
+	if bear==null:
 		push_error("Live harbors not loaded")
 		quit(3)
 		return
-	var monitor:=dock.get_node("RecessedClosedGlass") as MeshInstance3D
-	var shell:=monitor.mesh.surface_get_arrays(0)
-	assert(shell[Mesh.ARRAY_VERTEX].size()==12 and dock.has_node("SharedClosedInterior"))
-	assert(shell[Mesh.ARRAY_NORMAL][0].dot(shell[Mesh.ARRAY_NORMAL][6])<-.999)
-	var office:=dock.get_node("ParallaxRoomPanes") as MeshInstance3D
 	var refuge:=bear.find_child("ParallaxRoomPanes",true,false) as MeshInstance3D
-	for row in [[office,2,"Cloud Dock"],[refuge,3,"Bear Wharf"]]:
+	for row in [[refuge,3,"Bear Wharf"]]:
 		var panes:MeshInstance3D=row[0]
 		if panes==null:
 			quit(4)
@@ -58,10 +52,7 @@ func run()->void:
 		assert(absf((colors[6].a-colors[0].a)*span-right.dot(delta))<.024)
 		assert(is_equal_approx(colors[6].r,colors[0].r),"Both windows must show the same actor clock.")
 		for p:Vector3 in points:
-			if row[1]==2:
-				assert(absf(p.x-2.225)<.001,"Cloud glass must sit behind the trim and mullions.")
-			else:
-				assert(absf(p.z-1.512)<.001,"Bear refuge glass must sit inside the reveal.")
+			assert(absf(p.z-1.512)<.001,"Bear refuge glass must sit inside the reveal.")
 		print("HARBOR ROOM PASS ",row[2]," 2 recessed panes, variant ",row[1]," at ",panes.global_position)
 	var camp:=main.find_child("CheeksChickCamp",true,false) as Node3D
 	assert(camp and camp.has_node("ParallaxRoomPanes") and camp.has_node("RoostLamplight"))
@@ -81,11 +72,7 @@ func run()->void:
 		main.day.set_process(false)
 		main.day.t=.42
 		main.day._apply()
-		var label:="Cloud Dock"
-		await shot(label+" - Dispatch Hall",Vector3(59.7,32.2,-65.0),Vector3(57.65,35.0,-67.25),
-			dock.global_position+Vector3(.45,1.88,-.77),56.)
-		await pane_view(label+" - Ferry Chart Window",office,Vector3(59.7,32.2,-65.0))
-		label="Bear Wharf"
+		var label:="Bear Wharf"
 		var b:=refuge.global_position
 		var center:=b+Vector3(-.37,1.65,.55)
 		await shot(label+" - Summit Refuge",Vector3(-46.3,192.9,-945.1),b+Vector3(-3.95,3.35,-5.46),center,55.)

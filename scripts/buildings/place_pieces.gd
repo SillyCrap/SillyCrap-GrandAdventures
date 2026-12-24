@@ -7,7 +7,7 @@ const PIECES := preload("res://scripts/buildings/pieces.gd")
 static func add() -> void:
 	for q in [["wall", "rubble", _rubble], ["base", "boulders", _boulders], ["base", "staddles", _staddles], ["steps", "rough", _rough_steps], ["buttress", "stone", _buttress], ["roof_weight", "stones", _stones],
 			["path", "duckboards", _duckboards], ["path", "stepping_stones", _stepping_stones], ["path", "jetty", _jetty], ["spout", "rain_chain", _rain_chain],
-			["street", "sledge", _sledge], ["street", "snow_shovels", _snow_shovels], ["street", "hoof_scraper", _hoof_scraper], ["street", "fire_buckets", _fire_buckets], ["street", "ore_cart", _ore_cart],
+			["street", "sledge", _sledge], ["street", "snow_shovels", _snow_shovels], ["street", "hoof_scraper", _hoof_scraper], ["street", "fire_buckets", _fire_buckets], ["street", "ore_cart", _ore_cart], ["street", "stone_lantern", _stone_lantern],
 			["plant", "glow_shrooms", _glow_shrooms], ["plant", "reeds", _reeds]]:
 		PIECES.register(q[0], q[1], q[2], {"weight": 0.0})
 
@@ -157,6 +157,31 @@ static func _snow_shovels(s, _size: Vector3, r, _look) -> void:
 
 
 ## A blade to scrape your hooves on, brushes to scrub them, and boots for those who bother.
+## An old stone lantern, waist-high to a horse. Three sorts, by the seed: a tall one on a waisted shaft, a low one on four bowed legs, and one that a turtle carries.
+static func _stone_lantern(s, _size: Vector3, r, _look) -> void:
+	const HEX := 6; var sort: int = posmod(int(s.spare.seed) - 5, 3); var n := 9 if s.low else 20; var y := 0.0
+	if sort == 0:
+		s.prism(HEX, 0.40, -0.25, 0.14, "quoin", 0.38); s.turned(PackedVector2Array([Vector2(0.33, 0.14), Vector2(0.35, 0.19), Vector2(0.27, 0.27), Vector2(0.155, 0.33), Vector2(0.130, 0.60), Vector2(0.155, 0.66), Vector2(0.155, 0.71), Vector2(0.130, 0.77), Vector2(0.150, 0.96), Vector2(0.27, 1.02), Vector2(0.37, 1.10), Vector2(0.0, 1.10)]), Vector3.ZERO, "quoin", n); y = 1.10
+	elif sort == 1:
+		for k in 4:                                                           # (bowed, like a dog's that's been told to stand still)
+			var a := TAU * k / 4.0 + PI * 0.25; var out := Vector3(cos(a), 0, sin(a)); s.another(); s.tube(PackedVector3Array([out * 0.56 - Vector3.UP * 0.2, out * 0.54 + Vector3.UP * 0.06, out * 0.50 + Vector3.UP * 0.22, out * 0.36 + Vector3.UP * 0.40, out * 0.16 + Vector3.UP * 0.50]), PackedFloat32Array([0.10, 0.10, 0.085, 0.095, 0.11]), "quoin", 8)
+		s.turned(PackedVector2Array([Vector2(0.0, 0.40), Vector2(0.26, 0.42), Vector2(0.44, 0.52), Vector2(0.46, 0.60), Vector2(0.0, 0.60)]), Vector3.ZERO, "quoin", n); y = 0.60
+	else:
+		s.box(Vector3(1.02, 0.32, 0.78), Vector3(0, 0.02, 0.06), "quoin"); s.egg(Vector3(0, 0.30, 0), Vector3(0.36, 0.25, 0.42), "cliff", Basis.IDENTITY, n, 9); s.egg(Vector3(0, 0.26, 0), Vector3(0.40, 0.10, 0.47), "quoin", Basis.IDENTITY, n, 6)
+		s.tube(PackedVector3Array([Vector3(0, 0.27, 0.36), Vector3(0, 0.32, 0.50), Vector3(0, 0.46, 0.58)]), PackedFloat32Array([0.11, 0.09, 0.08]), "quoin", 9); s.egg(Vector3(0, 0.53, 0.63), Vector3(0.105, 0.09, 0.135), "quoin", Basis(Vector3.RIGHT, 0.2), 11, 7)
+		for e in [-1.0, 1.0]:
+			s.egg(Vector3(e * 0.075, 0.565, 0.68), Vector3(0.022, 0.026, 0.026), "dark", Basis.IDENTITY, 7, 5); for z in [-0.28, 0.27]: s.egg(Vector3(e * 0.37, 0.22, z), Vector3(0.12, 0.09, 0.14), "quoin", Basis(Vector3.UP, e * z * 2.0), 9, 6)
+		s.turned(PackedVector2Array([Vector2(0.20, 0.50), Vector2(0.17, 0.62), Vector2(0.14, 0.78), Vector2(0.24, 0.84), Vector2(0.35, 0.92), Vector2(0.0, 0.92)]), Vector3.ZERO, "quoin", n); y = 0.92
+	var wide := 0.44 if sort == 1 else 0.33; s.prism(HEX, wide + 0.05, y, y + 0.06, "quoin"); s.prism(HEX, wide - 0.09, y + 0.05, y + 0.40, "lantern")          # where the light is: six posts round it, a sill and a head
+	for k in HEX: var a := TAU * k / HEX; s.beam(Vector3(cos(a) * (wide - 0.03), y + 0.04, sin(a) * (wide - 0.03)), Vector3(cos(a) * (wide - 0.03), y + 0.42, sin(a) * (wide - 0.03)), 0.085, 0.085, "quoin")
+	if not s.low: for k in HEX: var a := TAU * (k + 0.5) / HEX; var o := Vector3(cos(a), 0, sin(a)); var on: float = (wide - 0.05) * cos(PI / HEX); s.beam(o * on + Vector3.UP * (y + 0.05), o * on + Vector3.UP * (y + 0.40), 0.028, 0.028, "quoin")
+	var eave := wide * 1.78; s.prism(HEX, wide + 0.02, y + 0.39, y + 0.45, "quoin"); s.prism(HEX, eave, y + 0.45, y + 0.51, "quoin", eave * 0.97); s.prism(HEX, eave * 0.97, y + 0.51, y + 0.61, "quoin", eave * 0.52); s.prism(HEX, eave * 0.52, y + 0.61, y + 0.74, "quoin", 0.12)
+	for k in HEX: var a := TAU * k / HEX; var o := Vector3(cos(a), 0, sin(a)); s.tube(PackedVector3Array([o * 0.12 + Vector3.UP * (y + 0.74), o * eave * 0.53 + Vector3.UP * (y + 0.625), o * eave * 0.95 + Vector3.UP * (y + 0.525), o * eave * 1.10 + Vector3.UP * (y + 0.60)]), PackedFloat32Array([0.045, 0.045, 0.045, 0.022]), "quoin", 6)
+	s.turned(PackedVector2Array([Vector2(0.13, 0.0), Vector2(0.15, 0.04), Vector2(0.075, 0.08), Vector2(0.115, 0.15), Vector2(0.095, 0.21), Vector2(0.02, 0.27), Vector2(0.0, 0.29)]), Vector3(0, y + 0.73, 0), "quoin", n)
+	s.solid(Vector3(0.62, y + 0.7, 0.62), Vector3(0, (y + 0.7) * 0.5, 0)); s.lamp(Vector3(0, y + 0.25, 0))
+	if s.snow > 0.05: for k in 3: var a: float = TAU * k / 3.0 + r.randf(); s.cushion(Vector2(eave * 0.95, eave * 0.72), Vector3(cos(a) * eave * 0.42, y + 0.565, sin(a) * eave * 0.42), 0.05 + 0.09 * s.snow, Basis(Vector3.UP, -a) * Basis(Vector3.BACK, -0.24))
+
+
 static func _hoof_scraper(s, _size: Vector3, r, _look) -> void:
 	for x in [-0.42, 0.42]: s.stand(Vector3(0.20, 0.26, 0.40), Vector3(x, 0, 0), "trim_stone")
 	s.box(Vector3(0.70, 0.12, 0.03), Vector3(0, 0.21, 0), "dark"); s.solid(Vector3(1.0, 0.3, 0.45), Vector3(0, 0.15, 0))

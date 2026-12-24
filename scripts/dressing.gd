@@ -25,7 +25,6 @@ func lay() -> void:
 	if main.sun:
 		main.sun.light_cull_mask &= ~(1 << (Valley.CAVE_LAYER - 1))      # (no sunshine in the bee cave)
 	_town(lv)
-	_cloud_dock()
 	_trail(lv)
 	_summit()
 	Valley.cave_layers(self)
@@ -129,17 +128,6 @@ func _box(n: Node3D) -> AABB:
 func _town(_lv) -> void:
 	put("signpost", Vector3(-14.2, 0, -3.4), PI * 0.25, 1.2, "box")          # (the way down to Jade Valley)
 	put("signpost", Vector3(8.4, 0, 28.8), -PI * 0.3, 1.2, "box")           # (out to the river and the terraces)
-
-
-## Cloud Dock's vessels, roofs and gangway are in CloudDock. Dress the edges, not the passenger lanes.
-func _cloud_dock() -> void:
-	var y: float = Ridge.PEAK[4]
-	# Set the chandlery back to leave a through-lane from the new freight return.
-	put("dock_shop", Vector3(60.80, y, -54.78), PI * 0.57, 3.6)
-	put("bell_post", Vector3(55.8, y, -54.1), 0.0, 1.45)
-	put("anchor_ropes", Vector3(63.25, y, -68.55), 0.6, 1.75, "")
-	put("mooring_posts", Vector3(60.9, y, -67.6), 0.0, 1.25, "")
-	put("crane_pulley", Vector3(64.25, y, -66.4), PI * 0.75, 1.4, "")
 
 
 ## Halfway down the west pass: somebody's camp, by the trail.
