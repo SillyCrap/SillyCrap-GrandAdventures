@@ -38,8 +38,8 @@
       "source_container": "ZIP with original OBJ, MTL and baked PNG",
       "source_sha256": "90c4c3ba126fb438e57c2af3e56df5f3a3f85212d5d6b756dfbb3d623d5e00e3",
       "model_status": "static_native_verified",
-      "rig_status": "unrigged_original",
-      "animation_status": "none",
+      "rig_status": "first_pass_native_verified",
+      "animation_status": "native_tested_readiness_previews_only",
       "runtime_path": "res://assets/models/dimension_capture/beasts/niu_hu_crushing_chasm/niu_hu_crushing_chasm.gltf",
       "source_triangles": 1449716,
       "runtime_triangles": 180000,
@@ -54,7 +54,24 @@
       ],
       "mesh_label": "Niu Hu the Crushing Chasm — Surface Mesh",
       "material_label": "Niu Hu the Crushing Chasm — Original Baked Surface",
-      "texture_label": "Niu Hu the Crushing Chasm — Original 2K Color"
+      "texture_label": "Niu Hu the Crushing Chasm — Original 2K Color",
+      "rig_runtime_path": "res://assets/models/dimension_capture/beasts/niu_hu_crushing_chasm/rig/niu_hu_crushing_chasm_rig.gltf",
+      "rig_bone_count": 36,
+      "native_clips": [
+        "Niu Hu — Idle Breathing",
+        "Niu Hu — Raised Paw Preview"
+      ],
+      "neutral_parity_max_point_uv_error": 7.07203920028228e-8,
+      "neutral_triangle_connectivity_mismatches": 0,
+      "native_verification": {
+        "headless_passes": 15,
+        "render_passes": 17,
+        "native_peak_edge_stretch": [
+          1.48658883099884,
+          1.22037792476609
+        ],
+        "native_severe_edges": 0
+      }
     },
     {
       "id": "phantom_blizzard_fox",

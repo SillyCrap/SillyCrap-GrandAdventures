@@ -1,0 +1,190 @@
+{
+  "id": "niu_hu_crushing_chasm",
+  "bones": 36,
+  "triangles": 180000,
+  "welded_positions": 89834,
+  "bone_names": [
+    "root",
+    "pelvis",
+    "spine",
+    "chest",
+    "neck",
+    "head",
+    "jaw",
+    "ear.L",
+    "ear.R",
+    "horn.L",
+    "horn.R",
+    "scapula.R",
+    "fore_upper.R",
+    "fore_lower.R",
+    "fore_paw.R",
+    "fore_claws.R",
+    "scapula.L",
+    "fore_upper.L",
+    "fore_lower.L",
+    "fore_paw.L",
+    "fore_claws.L",
+    "hip.R",
+    "hind_upper.R",
+    "hind_lower.R",
+    "hind_paw.R",
+    "hind_claws.R",
+    "hip.L",
+    "hind_upper.L",
+    "hind_lower.L",
+    "hind_paw.L",
+    "hind_claws.L",
+    "tail_base",
+    "tail_mid_01",
+    "tail_mid_02",
+    "tail_mid_03",
+    "tail_tip"
+  ],
+  "metrics": [
+    {
+      "clip": "Niu Hu \u2014 Idle Breathing",
+      "frame": 1,
+      "max_scale": 1.0000178813934326,
+      "p99": 1.000001311302185,
+      "over_1_6": 0,
+      "vert_max_motion": 1.2287812012345967e-07
+    },
+    {
+      "clip": "Niu Hu \u2014 Idle Breathing",
+      "frame": 7,
+      "max_scale": 1.162883996963501,
+      "p99": 1.0111103057861328,
+      "over_1_6": 0,
+      "vert_max_motion": 0.009781735949218273
+    },
+    {
+      "clip": "Niu Hu \u2014 Idle Breathing",
+      "frame": 13,
+      "max_scale": 1.4345067739486694,
+      "p99": 1.0299017429351807,
+      "over_1_6": 0,
+      "vert_max_motion": 0.026074443012475967
+    },
+    {
+      "clip": "Niu Hu \u2014 Idle Breathing",
+      "frame": 19,
+      "max_scale": 1.493930459022522,
+      "p99": 1.033758282661438,
+      "over_1_6": 0,
+      "vert_max_motion": 0.02959793619811535
+    },
+    {
+      "clip": "Niu Hu \u2014 Idle Breathing",
+      "frame": 25,
+      "max_scale": 1.2639732360839844,
+      "p99": 1.0161073207855225,
+      "over_1_6": 0,
+      "vert_max_motion": 0.016180023550987244
+    },
+    {
+      "clip": "Niu Hu \u2014 Idle Breathing",
+      "frame": 31,
+      "max_scale": 1.0830228328704834,
+      "p99": 1.0142654180526733,
+      "over_1_6": 0,
+      "vert_max_motion": 0.014352126978337765
+    },
+    {
+      "clip": "Niu Hu \u2014 Idle Breathing",
+      "frame": 37,
+      "max_scale": 1.0811259746551514,
+      "p99": 1.0114376544952393,
+      "over_1_6": 0,
+      "vert_max_motion": 0.01286644022911787
+    },
+    {
+      "clip": "Niu Hu \u2014 Idle Breathing",
+      "frame": 43,
+      "max_scale": 1.0303678512573242,
+      "p99": 1.0040452480316162,
+      "over_1_6": 0,
+      "vert_max_motion": 0.004830979276448488
+    },
+    {
+      "clip": "Niu Hu \u2014 Idle Breathing",
+      "frame": 49,
+      "max_scale": 1.0000178813934326,
+      "p99": 1.000001311302185,
+      "over_1_6": 0,
+      "vert_max_motion": 1.2287812012345967e-07
+    },
+    {
+      "clip": "Niu Hu \u2014 Raised Paw Preview",
+      "frame": 1,
+      "max_scale": 1.0000178813934326,
+      "p99": 1.000001311302185,
+      "over_1_6": 0,
+      "vert_max_motion": 1.2287812012345967e-07
+    },
+    {
+      "clip": "Niu Hu \u2014 Raised Paw Preview",
+      "frame": 5,
+      "max_scale": 1.050105333328247,
+      "p99": 1.0056309700012207,
+      "over_1_6": 0,
+      "vert_max_motion": 0.0025762657169252634
+    },
+    {
+      "clip": "Niu Hu \u2014 Raised Paw Preview",
+      "frame": 9,
+      "max_scale": 1.1628310680389404,
+      "p99": 1.0182362794876099,
+      "over_1_6": 0,
+      "vert_max_motion": 0.008255381137132645
+    },
+    {
+      "clip": "Niu Hu \u2014 Raised Paw Preview",
+      "frame": 13,
+      "max_scale": 1.2776713371276855,
+      "p99": 1.0311894416809082,
+      "over_1_6": 0,
+      "vert_max_motion": 0.013948995620012283
+    },
+    {
+      "clip": "Niu Hu \u2014 Raised Paw Preview",
+      "frame": 17,
+      "max_scale": 1.3302539587020874,
+      "p99": 1.0372192859649658,
+      "over_1_6": 0,
+      "vert_max_motion": 0.016541356220841408
+    },
+    {
+      "clip": "Niu Hu \u2014 Raised Paw Preview",
+      "frame": 21,
+      "max_scale": 1.2776745557785034,
+      "p99": 1.0311901569366455,
+      "over_1_6": 0,
+      "vert_max_motion": 0.013948919251561165
+    },
+    {
+      "clip": "Niu Hu \u2014 Raised Paw Preview",
+      "frame": 25,
+      "max_scale": 1.1628310680389404,
+      "p99": 1.0182362794876099,
+      "over_1_6": 0,
+      "vert_max_motion": 0.008255381137132645
+    },
+    {
+      "clip": "Niu Hu \u2014 Raised Paw Preview",
+      "frame": 29,
+      "max_scale": 1.0501048564910889,
+      "p99": 1.0056318044662476,
+      "over_1_6": 0,
+      "vert_max_motion": 0.002576226368546486
+    },
+    {
+      "clip": "Niu Hu \u2014 Raised Paw Preview",
+      "frame": 33,
+      "max_scale": 1.0000178813934326,
+      "p99": 1.000001311302185,
+      "over_1_6": 0,
+      "vert_max_motion": 1.2287812012345967e-07
+    }
+  ]
+}
