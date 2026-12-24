@@ -1573,6 +1573,7 @@ func _cat() -> Vector3:
 		extra["mark_until"] = clock + 30.0
 		say(Folk.pick(["Ooh, honey...", "*sniff sniff*", "Nobody's looking..."]))
 	if clock > extra.get("mark_until", 0.0):
+		if not mark is Pet: extra["out_of_reach"] = extra.get("out_of_reach", []) + [mark.get_instance_id()]      # (something's in the way: another one, next time)
 		extra.erase("mark")
 		extra["next_steal"] = clock + 20.0
 		return Vector3.ZERO
@@ -1618,7 +1619,7 @@ func _steal_target() -> Node3D:
 	var best: Node3D = null; var bd := 35.0
 	for pot in get_tree().get_nodes_in_group("honeypot"):
 		var d: float = pot.global_position.distance_to(global_position)
-		if d < bd and absf(pot.global_position.y - global_position.y) < 2.0:
+		if d < bd and absf(pot.global_position.y - global_position.y) < 2.0 and not extra.get("out_of_reach", []).has(pot.get_instance_id()):
 			bd = d; best = pot
 	return best if best else (near if g and g.honey_for(g.wallet_owner(near)) > 0 else null)
 

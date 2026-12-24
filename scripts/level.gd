@@ -140,7 +140,7 @@ func build() -> MountainLevel:
 		add_child(c)
 		campfires.append(c)
 	for old in [[Vector3(-7.0, 0.6, 7.6), "pot:-850:600"], [Vector3(8.2, 0.6, -8.2), "pot:1200:-600"], [Vector3(3.1, 2.6, -21.4), "pot:0:-2200"]]: add_child(HoneyPot.new().build(old[0], old[1]))      # (moved with the town; the save knows them by where they used to be)
-	for p in [Vector3(3.5, 0.6, 46.4), Vector3(-2.6, 0.6, 35.4), Vector3(-11, 3.8, -32),      # (the first two: on Canal Street, where Chef Whiskers can get at them)
+	for p in [Vector3(5.6, 0.6, 38.6), Vector3(-5.4, 0.6, 45.4), Vector3(-11, 3.8, -32),      # (the first two: on Canal Street, where Chef Whiskers can get at them)
 			Vector3(-3, SHELF_TOP - 2.0, CLIFF_Z + 1.0), Vector3(-4, 9.6, -66), Vector3(10, 9.6, -56),
 			Vector3(9, 9.6, -108), Vector3(-2.5, 9.2, CHASM_Z1 - 2.5),
 			Vector3(-9, 9.6, -132), Vector3(0, 11.0, -155), Vector3(-8, 14.3, -184)]:

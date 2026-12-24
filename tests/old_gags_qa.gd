@@ -79,7 +79,7 @@ func thief() -> void:
 		var got := false; who.extra["next_steal"] = who.clock + 1.0; who.extra["outings"] = 0
 		for i in 80 * 60:
 			if i % 60 == 0 and pet.global_position.distance_to(who.global_position) > 9.0: put(who.global_position + Vector3(5.0, 0.8, 0.0))
-			who.extra["outings"] = 0; if float(who.extra.get("next_steal", 0.0)) > who.clock + 2.0: who.extra["next_steal"] = who.clock + 1.0      # (honey, not berries, and no long wait between tries)
+			who.extra["outings"] = 0; who.extra.erase("seek"); if float(who.extra.get("next_steal", 0.0)) > who.clock + 2.0: who.extra["next_steal"] = who.clock + 1.0      # (honey, not berries: none to steal, none to run after, and no long wait between tries)
 			await physics_frame
 			if who.extra.get("carrying", false): got = true; break
 		ok(got, "%s makes off with honey (%s)" % [who.char_name, "your own" if who.extra.get("stolen_from_pouch", false) else ("a pot" if got else "he has %s" % who.extra)])
