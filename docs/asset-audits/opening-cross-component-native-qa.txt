@@ -1,0 +1,64 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS actual native daughter ready in hidden title
+PASS genuine producer refuses synthetic Main/terrain
+PASS missing real Mayor leaves fresh chapter dormant and real Queen at cave
+PASS actual director sees real daughter and canonical Queen; synthetic Mayor contract only
+PASS explicit positive fixture-only certificate enrolls through actual starter
+PASS P2 walks into the actual authored zone bounds
+PASS P2 entry alone cannot arm chapter
+PASS P1 physically walks into authored bounds
+PASS inherited real opening producer creates 2 small + commander using actual entry token
+PASS actual two-seat pack hit scaling
+PASS partial retreat resets inherited producer and preserves stage
+PASS P1 genuine re-entry after retreat
+PASS new authentic attempt replaces partial pack
+PASS actual actor accepts distinct ram epoch
+PASS actual actor accepts distinct ram epoch
+PASS actual actor accepts distinct ram epoch
+PASS actual actor accepts distinct ram epoch
+PASS actual actor accepts distinct ram epoch
+PASS actual actor accepts distinct ram epoch
+PASS actual actor accepts distinct ram epoch
+PASS actual actor accepts distinct ram epoch
+PASS actual actor accepts distinct ram epoch
+PASS actual actor accepts distinct ram epoch
+PASS actual full pack defeat callback advances to Queen
+PASS actual chapter/cast/daughter/director acquire Queen camera
+PASS separate P1 camera leaves P2 moving/independent
+PASS menu abort restores actual seat and pending authority
+PASS actual Queen can be retried after abort
+PASS real director complete_scene advances only Queen beat
+PASS player control returns between separate cinematic beats
+PASS distinct Mayor contract beat with real daughter/director
+PASS separate completed Mayor beat unlocks playable journey
+PASS gameplay control restored for cave journey
+PASS real SaveGame writes journey and seat wallets
+PASS real SaveGame reloads pending journey
+PASS seat wallets retained independently across real SaveGame
+PASS restore preserves pending journey and revokes ephemeral lease
+PASS actual ready components recertify/restage restored fixture
+PASS JOURNEY→REVEAL preserves monotonic physical escort cursors
+PASS native player traverses source-waypoint synthetic route
+PASS real authority observes continuous source route into cave
+CAVE_WAIT 0 q=(-149.8397, -31.43596, -91.82343) mayor=(-149.6705, -31.89917, -80.86687) p1=(-181.0828, -49.51511, -181.2111) cast ready=false blocker= camera=0 daughter= phase=0 jobs=[[13, false, (-150.5, -31.9, -101.0)], [12, false, (-149.5, -31.9, -88.0)]]
+CAVE_WAIT 600 q=(-156.1023, -31.18534, -118.4722) mayor=(-151.3221, -31.89917, -105.7185) p1=(-181.0828, -49.51511, -181.2111) cast ready=false blocker= camera=0 daughter= phase=0 jobs=[[15, false, (-159.5, -31.8, -124.0)], [14, false, (-152.5, -31.9, -113.0)]]
+CAVE_WAIT 1200 q=(-178.8116, -29.90704, -132.8662) mayor=(-163.6682, -31.63852, -125.9857) p1=(-181.0828, -49.51511, -181.2111) cast ready=false blocker= camera=0 daughter= phase=0 jobs=[[18, false, (-181.0, -30.1, -134.25)], [16, false, (-168.0, -31.5, -128.4)]]
+CAVE_WAIT 1800 q=(-177.1066, -38.96957, -158.5038) mayor=(-180.9619, -30.51724, -139.702) p1=(-181.0828, -49.51511, -181.2111) cast ready=false blocker= camera=0 daughter= phase=0 jobs=[[23, false, (-177.6, -42.27271, -162.8)], [20, false, (-181.0, -31.7486, -142.15)]]
+CAVE_WAIT 2400 q=(-182.3192, -48.84112, -181.725) mayor=(-178.3194, -42.56081, -163.3922) p1=(-181.0828, -49.51511, -181.2111) cast ready=false blocker= camera=0 daughter= phase=0 jobs=[[27, true, (inf, inf, inf)], [24, false, (-182.6, -46.1, -169.6)]]
+CAVE_WAIT 3000 q=(-182.3192, -49.01175, -181.725) mayor=(-179.7231, -49.53573, -181.2383) p1=(-181.0828, -49.51511, -181.2111) cast ready=true blocker= camera=8 daughter=cave_reveal:8 phase=4 jobs=[[27, true, (inf, inf, inf)], [27, true, (inf, inf, inf)]]
+PASS actual cast physically reaches cave and actual director claims separate reveal
+FINAL_BEAT 0 token=8 shot=0 t=0.01666666666667 camera failures=0 daughter=cave_reveal:8 phase=1 departed=false P1=(-181.0828, -49.51511, -181.2111) stage=cave_reveal
+FINAL_BEAT 120 token=8 shot=1 t=0.5 camera failures=0 daughter=cave_reveal:8 phase=1 departed=false P1=(-181.0828, -49.51511, -181.2111) stage=cave_reveal
+FINAL_BEAT 240 token=8 shot=1 t=2.5 camera failures=0 daughter=cave_reveal:8 phase=1 departed=false P1=(-181.0828, -49.51511, -181.2111) stage=cave_reveal
+FINAL_BEAT 360 token=8 shot=2 t=0.88333333333333 camera failures=0 daughter=cave_reveal:8 phase=1 departed=false P1=(-181.0828, -49.51511, -181.2111) stage=cave_reveal
+FINAL_BEAT 480 token=8 shot=3 t=0.96666666666667 camera failures=0 daughter=cave_reveal:8 phase=1 departed=false P1=(-181.0828, -49.51511, -181.2111) stage=cave_reveal
+FINAL_BEAT 600 token=8 shot=3 t=2.96666666666666 camera failures=0 daughter=cave_reveal:8 phase=1 departed=false P1=(-181.0828, -49.51511, -181.2111) stage=cave_reveal
+FINAL_BEAT 720 token=8 shot=4 t=1.65 camera failures=0 daughter=cave_reveal:8 phase=1 departed=false P1=(-181.0828, -49.51511, -181.2111) stage=cave_reveal
+FINAL_BEAT 840 token=8 shot=4 t=3.64999999999999 camera failures=0 daughter=cave_reveal:8 phase=1 departed=false P1=(-181.0828, -49.51511, -181.2111) stage=cave_reveal
+FINAL_BEAT 960 token=8 shot=5 t=1.63333333333333 camera failures=0 daughter=cave_reveal:8 phase=2 departed=true P1=(-181.0828, -49.51511, -181.2111) stage=cave_reveal
+FINAL_BEAT 1080 token=8 shot=6 t=0.33333333333333 camera failures=0 daughter=cave_reveal:8 phase=0 departed=true P1=(-181.0828, -49.51511, -181.2111) stage=cave_reveal
+PASS actual adaptive cave reveal completes from natural physical arrival
+PASS player not repositioned to force adaptive cinematic
+PASS P2 unaffected throughout chapter
+OPENING_CROSS_COMPONENT QA 45 PASS / 0 FAIL; synthetic certificate/Mayor and native scoped geometry

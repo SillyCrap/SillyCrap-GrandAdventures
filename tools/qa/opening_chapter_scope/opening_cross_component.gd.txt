@@ -1,0 +1,324 @@
+extends Node
+## Existing disposable native scope. Real Game/opening authority/start/cast,
+## producer/actor behavior, daughter rig/controller, director/camera; test
+## Main/Pet/Npc motion adapter, nonvisual synthetic Mayor contract only,
+## synthetic supporting geometry. Actual producer refuses this non-Main
+## geometry; the positive producer subclass replaces ONLY certification.
+const ROUTE:=preload("res://scripts/opening_chapter_route.gd")
+const START:=preload("res://scripts/opening_story_start.gd")
+const CAST:=preload("res://scripts/opening_story_cast.gd")
+const PRODUCER:=preload("res://scripts/opening_story_ambush.gd")
+const DAUGHTER:=preload("res://scripts/narrator_daughter.gd")
+const DIRECTOR:=preload("res://scripts/story/opening_cinematics.gd")
+const SAVE:=preload("res://scripts/save_game.gd")
+const STEP_UP:=preload("res://scripts/step_up.gd")
+class TestProducer extends "res://scripts/opening_story_ambush.gd":
+	var fixture_floor:StaticBody3D
+	func preflight_actual_world()->bool:
+		# Explicit test adapter, not a real-world certificate.
+		current_ground=fixture_floor;surveyed=is_instance_valid(current_ground)
+		preflight_status="TEST_ONLY_NATIVE_FLAT_FIXTURE"
+		return surveyed
+class Hero extends Pet:
+	var frozen:=false
+	var roster_dormant:=false
+	var forced:={}
+	var body_h:=1.72
+	var who:="stiffles"
+	var char_name:="Stiffles"
+	var anim:AnimationPlayer
+	var model:Node3D
+	var fidget:=""
+	var fidget_t:=0.
+	var hit_count:=0
+	func _physics_process(dt:float):
+		if is_instance_valid(model):model.rotation.y=lerp_angle(model.rotation.y,atan2(facing.x,facing.z),minf(1.,dt*12.))
+		if anim and fidget!="" and anim.has_animation(fidget):
+			if anim.current_animation!=fidget:anim.play(fidget,.1)
+			fidget_t-=dt
+			if fidget_t<=0.:fidget="";anim.play("idle",.1)
+	func knocked(_force:Vector3):hit_count+=1
+	func respawn():respawned.emit()
+class CamController extends Node3D:
+	var target
+	var cam:Camera3D
+	var arm:SpringArm3D
+	var menu_input_blocked:=false
+	var pending_drag:=Vector2.ZERO
+	func _clear_of_the_land(_from:Vector3,eye:Vector3)->Vector3:return eye
+class Seat:
+	var slot:=1
+	var pet:Hero
+	var remote:=false
+	var leaving:=false
+	var cam:CamController
+	var vp:SubViewport
+	var view:Control
+class NetFixture:
+	var mode:=0
+class MapFixture:
+	var _built:={}
+	var _lower_bridge:=Vector3.ZERO
+	func to_save()->Array:return []
+	func restore(_data):pass
+	func snow_travel_town(_at:Vector3,_only:="" ,_margin:=0.)->String:return ""
+class ValleyFixture extends Node3D:
+	var nest:=Vector3(-184.1,-49.,-212.)
+	var jade
+class LevelFixture extends Node3D:
+	var valley:=ValleyFixture.new()
+	var home:=Node3D.new()
+	var high:=Node3D.new()
+	var campfires:Array=[]
+	var ice
+	func _ready():add_child(valley);add_child(home);add_child(high)
+class FolkFixture extends Node:
+	var by_name:={}
+	var all:Array=[]
+class MainFixture extends Node3D:
+	var level:=LevelFixture.new()
+	var folk:=FolkFixture.new()
+	var net:=NetFixture.new()
+	var guest:=false
+	var state:=0
+	var in_cutscene:=false
+	var menu:=false
+	var weather
+	var quests
+	var story
+	var narrator
+	var quest_compass
+	var players:Array=[]
+	var exploration_map:=MapFixture.new()
+	func _ready():add_child(level);folk.name="Folk";add_child(folk)
+	func is_playing()->bool:return state==1
+	func player(slot:int):
+		for p in players:
+			if p.slot==slot:return p
+		return null
+	func menu_for(slot:int):return self if slot==1 and menu else null
+	func all_pets()->Array:return players.map(func(p):return p.pet)
+var game
+var chapter
+var main:MainFixture
+var q:Npc
+var mayor:Npc
+var daughter
+var cast
+var camera
+var producer
+var p1:Hero
+var p2:Hero
+var checks:=0
+var fails:=0
+func check(value:bool,msg:String):
+	if value:checks+=1;print("PASS ",msg)
+	else:fails+=1;push_error("FAIL "+msg)
+var root:Window
+func _ready():
+	root=get_tree().root
+	run.call_deferred()
+func floor_at(at:Vector3,size_:Vector2)->StaticBody3D:
+	var f:=StaticBody3D.new();var c:=CollisionShape3D.new();var b:=BoxShape3D.new();b.size=Vector3(size_.x,1.,size_.y);c.shape=b;f.add_child(c);f.position=at-Vector3.UP*.5;main.add_child(f);return f
+func route_floor(a:Vector3,b:Vector3):
+	var d:=b-a
+	if d.length()<.1:return
+	var z:=d.normalized();var x:=Vector3.UP.cross(z).normalized()
+	var aa:=a;var bb:=b
+	# Thin native collision surface rather than overlapping solid ramp
+	# boxes; avoid artificial vertical sidewalls at the synthetic seams.
+	var f:=StaticBody3D.new();var c:=CollisionShape3D.new();var plane:=ConcavePolygonShape3D.new()
+	plane.backface_collision=true
+	plane.set_faces(PackedVector3Array([aa-x*3.,aa+x*3.,bb+x*3.,aa-x*3.,bb+x*3.,bb-x*3.]))
+	c.shape=plane;f.add_child(c);main.add_child(f)
+func actor(name_:String,role_:String,at:Vector3,queen:=false)->Npc:
+	var a:=Npc.new();a.char_name=name_;a.role=role_;a.home=at;a.target=at;a.position=at+Vector3.UP*.05
+	a.init_motion(queen);main.folk.add_child(a);main.folk.by_name[name_]=a;main.folk.all.append(a)
+	if not queen:
+		# No visible substitute Mayor: contract-only node and dummy idle.
+		a.anim=AnimationPlayer.new();a.add_child(a.anim)
+		var lib:=AnimationLibrary.new();var clip:=Animation.new();clip.length=1.;lib.add_animation("idle",clip);a.anim.add_animation_library("",lib);a.set_meta("owner_source_id","mayor_chuanshan")
+	return a
+func fit_model(n:Node,xf:Transform3D,acc:Array,top:=false)->void:
+	var t:=xf
+	if n is Node3D and not top:t=xf*(n as Node3D).transform
+	if n is MeshInstance3D:
+		var a:=t*(n as MeshInstance3D).get_aabb()
+		acc[0]=a if acc[0]==null else acc[0].merge(a)
+	for child in n.get_children():fit_model(child,t,acc)
+func player(slot:int,at:Vector3)->Hero:
+	var p:=Hero.new();p.prefix="p%d_"%slot;p.who="stiffles" if slot==1 else "larry";p.char_name=p.who.capitalize();p.position=at+Vector3.UP*.035
+	p.collision_layer=2;p.collision_mask=1;p.floor_snap_length=.6;p.floor_max_angle=deg_to_rad(50.)
+	var c:=CollisionShape3D.new();var box:=BoxShape3D.new();box.size=Vector3(.9,1.55,.9);c.shape=box;c.position.y=.775;p.add_child(c)
+	main.add_child(p);p.add_to_group("pet")
+	p.model=load("res://assets/models/%s.glb"%p.who).instantiate();p.add_child(p.model)
+	var acc:Array=[null];fit_model(p.model,Transform3D.IDENTITY,acc,true)
+	var a:AABB=acc[0];p.body_h=a.size.y;p.model.position=Vector3(-a.get_center().x,-a.position.y,-a.get_center().z)
+	box.size.y=a.size.y*.90;c.position.y=a.size.y*.45
+	p.anim=p.model.find_children("*","AnimationPlayer",true,false)[0];p.anim.play("idle")
+	var seat:=Seat.new();seat.slot=slot;seat.pet=p;seat.view=Control.new();seat.view.size=Vector2(960,576);main.add_child(seat.view)
+	seat.vp=SubViewport.new();seat.vp.size=Vector2i(960,576);seat.vp.world_3d=main.get_world_3d();seat.vp.render_target_update_mode=SubViewport.UPDATE_DISABLED;seat.view.add_child(seat.vp)
+	seat.cam=CamController.new();seat.cam.target=p;seat.vp.add_child(seat.cam);seat.cam.arm=SpringArm3D.new();seat.cam.add_child(seat.cam.arm);seat.cam.cam=Camera3D.new();seat.cam.add_child(seat.cam.cam);seat.cam.cam.global_position=at+Vector3(4,2.3,3.1);seat.cam.cam.look_at(at+Vector3.UP);seat.cam.cam.make_current()
+	main.players.append(seat);return p
+func plant(p:Hero,at:Vector3):
+	p.global_position=at+Vector3.UP*.035;p.velocity=Vector3.ZERO
+	for i in 5:
+		await get_tree().physics_frame;p.velocity=Vector3.DOWN*2.;p.move_and_slide()
+func walk(p:Hero,to:Vector3,limit:=360,tolerance:=.18)->bool:
+	for i in limit:
+		await get_tree().physics_frame
+		if p.frozen:return false
+		var d:Vector3=(to-p.global_position).slide(Vector3.UP)
+		if d.length()<tolerance:
+			p.velocity=Vector3.ZERO;return true
+		p.facing=d.normalized();p.velocity=d.normalized()*5.5+Vector3.DOWN*2.0;p.move_and_slide()
+		if p.is_on_wall():STEP_UP.over(p,Vector2(d.x,d.z),.45,1./60.)
+		if i==limit-1:
+			for j in p.get_slide_collision_count():
+				var hit=p.get_slide_collision(j)
+				print("WALK_COLLISION ",hit.get_collider()," at ",hit.get_position()," normal ",hit.get_normal(), " body ",p.global_position," target ",to)
+	return false
+func wait_scene(beat:String,cap:=2100)->bool:
+	for i in cap:
+		await get_tree().physics_frame
+		if camera.token>0 and camera.camera!=null and camera.beat==beat:return true
+		if beat=="cave_reveal" and i%600==0:
+			print("CAVE_WAIT ",i," q=",q.global_position," mayor=",mayor.global_position," p1=",p1.global_position," cast ready=",cast.ready_for_scene(beat)," blocker=",cast.blocker," camera=",camera.token," daughter=",daughter.story_owner," phase=",daughter.travel.phase," jobs=",cast._jobs.values().map(func(j):return [j.next,j.done,j.target]))
+	return false
+func wait_stage(stage:String,cap:=2400)->bool:
+	for i in cap:
+		await get_tree().physics_frame
+		if chapter.stage()==stage:return true
+		if stage=="opening_complete" and i%120==0:
+			print("FINAL_BEAT ",i," token=",camera.token," shot=",camera.shot," t=",camera.shot_time," camera failures=",camera.failures," daughter=",daughter.story_owner," phase=",daughter.travel.phase," departed=",daughter.story_departing," P1=",p1.global_position," stage=",chapter.stage())
+	return false
+func run():
+	game=root.get_node("Game");game.reset();chapter=game.opening_chapter
+	main=MainFixture.new();root.add_child(main)
+	var gate:=floor_at(Vector3(-127.9,-31.55,-57.8),Vector2(50,30))
+	floor_at(ROUTE.QUEEN_ANCHOR,Vector2(25,34)) # true baked chamber supports Queen; no synthetic nest floor over reveal
+	var way:Array=ROUTE.ESCORT_TO_CAVE
+	var gate_floor_bounds:=Rect2(-152.9,-72.8,50,30)
+	var plaza_floor_bounds:=Rect2(-131.9,-107.,25.,34.)
+	# One continuous strip with shared cross-sections at source waypoints;
+	# remove artificial triangle/box edges. Still explicitly synthetic
+	# approach, not a claimed full source terrain collision.
+	var left: Array[Vector3]=[];var right:Array[Vector3]=[]
+	for i in range(way.size()):
+		var incoming:Vector3=way[i]-way[maxi(0,i-1)]
+		var outgoing:Vector3=way[mini(way.size()-1,i+1)]-way[i]
+		incoming.y=0.;outgoing.y=0.
+		var axis:Vector3=(incoming.normalized()+outgoing.normalized()).normalized()
+		if axis.length_squared()<.01:axis=Vector3.FORWARD
+		var across:=Vector3.UP.cross(axis).normalized()*3.
+		left.append(way[i]-across);right.append(way[i]+across)
+	var faces:=PackedVector3Array()
+	for i in range(1,way.size()-1):
+		# Last overlook segment uses actual baked cave floor only.
+		var aa:Vector3=way[i-1];var bb:Vector3=way[i]
+		var axz:=Vector2(aa.x,aa.z);var bxz:=Vector2(bb.x,bb.z)
+		if (gate_floor_bounds.has_point(axz) and gate_floor_bounds.has_point(bxz)) or (plaza_floor_bounds.has_point(axz) and plaza_floor_bounds.has_point(bxz)):continue
+		faces.append_array(PackedVector3Array([left[i-1],right[i-1],right[i],left[i-1],right[i],left[i]]))
+	var route_body:=StaticBody3D.new();route_body.name="SyntheticContinuousApproach"
+	var route_shape:=CollisionShape3D.new();var strip:=ConcavePolygonShape3D.new();strip.backface_collision=true;strip.set_faces(faces);route_shape.shape=strip;route_body.add_child(route_shape);main.add_child(route_body)
+	# Exact baked source cave collision at its authored origin, not a
+	# geometric approximation of its hall/sightline. The approach strip
+	# remains a test-only synthetic physical route, not a whole world.
+	var cave:=Node3D.new();cave.name="ExactSourceBakedCave";cave.position=Vector3(-181,-58.5,-204);main.add_child(cave)
+	for filename in ["solid.res","court_solid.res"]:
+		var body:=StaticBody3D.new();body.name=filename.get_basename();var shape:=CollisionShape3D.new()
+		shape.shape=load("res://assets/models/hive/"+filename).duplicate()
+		if filename=="court_solid.res":shape.shape.backface_collision=true
+		body.add_child(shape);cave.add_child(body)
+	q=actor("Queen Bee","queenbee",main.level.valley.nest,true)
+	daughter=DAUGHTER.install(main);cast=CAST.install(main);camera=DIRECTOR.new().setup(main,game);main.add_child(camera)
+	var real=PRODUCER.new().configure(main);main.add_child(real)
+	for i in 5:await get_tree().physics_frame
+	check(daughter.can_prepare_story(),"actual native daughter ready in hidden title")
+	check(not real.preflight_actual_world(),"genuine producer refuses synthetic Main/terrain")
+	check(not START.prepare(main,true).ready and not chapter.enrolled() and q.global_position.distance_to(main.level.valley.nest)<1.2,"missing real Mayor leaves fresh chapter dormant and real Queen at cave")
+	real.queue_free();await get_tree().process_frame;await get_tree().process_frame
+	producer=TestProducer.new().configure(main);producer.fixture_floor=gate;main.add_child(producer)
+	mayor=actor("Mayor Chuanshan","mayor_chuanshan",ROUTE.MAYOR_ANCHOR)
+	check(camera.can_prepare_story(),"actual director sees real daughter and canonical Queen; synthetic Mayor contract only")
+	check(START.prepare(main,true).ready and chapter.stage()=="initial_ambush" and chapter.world_certified(main),"explicit positive fixture-only certificate enrolls through actual starter")
+	main.state=1
+	var west:=ROUTE.AMBUSH_BOUNDS.position.x;var gate_z:=ROUTE.AMBUSH_BOUNDS.get_center().y
+	p1=player(1,Vector3(west-3.,-31.55,gate_z));p2=player(2,Vector3(west-2.,-31.55,gate_z+1.9))
+	await plant(p1,p1.global_position);await plant(p2,p2.global_position)
+	check(await walk(p2,Vector3(west+2.8,-31.55,gate_z+1.)),"P2 walks into the actual authored zone bounds")
+	for i in 40:await get_tree().physics_frame
+	check(producer.pack_for(ROUTE.AMBUSH_ID).is_empty(),"P2 entry alone cannot arm chapter")
+	check(await walk(p1,Vector3(west+1.8,-31.55,gate_z)),"P1 physically walks into authored bounds")
+	for i in 200:
+		await get_tree().physics_frame
+		if producer.pack_for(ROUTE.AMBUSH_ID).size()==3:break
+	var pack:Array=producer.pack_for(ROUTE.AMBUSH_ID).duplicate()
+	check(pack.size()==3 and producer.story_token>0,"inherited real opening producer creates 2 small + commander using actual entry token")
+	if pack.size()!=3:
+		print("CROSS_COMPONENT QA ",checks," PASS / ",fails," FAIL, stopped before scenes");get_tree().quit(1);return
+	check(pack[0].maximum_life==3 and pack[2].maximum_life==4,"actual two-seat pack hit scaling")
+	# Leave without completion, then real fresh P1 reentry (no story advance).
+	await plant(p1,Vector3(west-5.2,-31.55,gate_z));await plant(p2,Vector3(west-5.2,-31.55,gate_z+2.))
+	for i in 20:await get_tree().physics_frame
+	check(chapter.stage()=="initial_ambush" and producer.pack_for(ROUTE.AMBUSH_ID).is_empty(),"partial retreat resets inherited producer and preserves stage")
+	check(await walk(p1,Vector3(west+1.8,-31.55,gate_z)),"P1 genuine re-entry after retreat")
+	for i in 200:
+		await get_tree().physics_frame
+		if producer.pack_for(ROUTE.AMBUSH_ID).size()==3:break
+	pack=producer.pack_for(ROUTE.AMBUSH_ID).duplicate()
+	check(pack.size()==3 and producer.story_token>0,"new authentic attempt replaces partial pack")
+	if pack.size()!=3:get_tree().quit(1);return
+	# Actual owner actors' take_ram method and producer callback, no life
+	# mutation. Contact/aim/ram epoch independently tested by producer QA.
+	for member in pack:
+		for h in member.maximum_life:
+			check(member.take_ram(p1,Vector3.RIGHT,h+1),"actual actor accepts distinct ram epoch")
+		producer.actor_defeated(member)
+	check(chapter.stage()=="meet_queen","actual full pack defeat callback advances to Queen")
+	# Free travel to first separate camera. Fixture positioning uses source
+	# geographic anchors; it doesn't claim a real assembled town route.
+	await plant(p1,ROUTE.QUEEN_ANCHOR+Vector3(2.,0.,1.5))
+	await plant(p2,ROUTE.QUEEN_ANCHOR+Vector3(-5.,0.,2.5))
+	check(await wait_scene("meet_queen"),"actual chapter/cast/daughter/director acquire Queen camera")
+	check(p1.frozen and not p2.frozen and main.player(2).vp.get_camera_3d()==main.player(2).cam.cam,"separate P1 camera leaves P2 moving/independent")
+	main.menu=true
+	for i in 8:await get_tree().physics_frame
+	check(chapter.stage()=="meet_queen" and camera.token==0 and not p1.frozen,"menu abort restores actual seat and pending authority")
+	main.menu=false
+	check(await wait_scene("meet_queen"),"actual Queen can be retried after abort")
+	check(await wait_stage("meet_mayor"),"real director complete_scene advances only Queen beat")
+	check(not p1.frozen and camera.token==0,"player control returns between separate cinematic beats")
+	await plant(p1,ROUTE.MAYOR_ANCHOR+Vector3(2.,0.,1.5))
+	check(await wait_scene("meet_mayor"),"distinct Mayor contract beat with real daughter/director")
+	check(await wait_stage("walk_to_cave"),"separate completed Mayor beat unlocks playable journey")
+	check(not p1.frozen and camera.token==0,"gameplay control restored for cave journey")
+	# Save-state restoration invalidates a lease and requires new world
+	# readiness. This focused scope checks serialized state dictionary.
+	var save_path:="user://opening_cross_scope_temp.json"
+	game.add_gold(7,1);game.add_gold(3,2)
+	check(SAVE.save(main,save_path),"real SaveGame writes journey and seat wallets")
+	main.state=0;check(SAVE.load_into(main,save_path),"real SaveGame reloads pending journey")
+	check(game.gold_for(1)==7 and game.gold_for(2)==3,"seat wallets retained independently across real SaveGame")
+	check(chapter.stage()=="walk_to_cave" and not chapter.world_certified(main),"restore preserves pending journey and revokes ephemeral lease")
+	check(START.prepare(main,false).ready,"actual ready components recertify/restage restored fixture")
+	main.state=1
+	var journey_ok:=true;var last_q_job:=0;var last_m_job:=0;var backwards:=false
+	for i in range(1,way.size()):
+		if not await walk(p1,way[i],600,.85):
+			journey_ok=false;print("walk stop ",i," ",p1.global_position," ",way[i]);break
+		if cast._jobs.has(q.get_instance_id()) and cast._jobs.has(mayor.get_instance_id()):
+			var qjob:int=cast._jobs[q.get_instance_id()].next;var mjob:int=cast._jobs[mayor.get_instance_id()].next
+			if qjob<last_q_job or mjob<last_m_job:backwards=true
+			last_q_job=qjob;last_m_job=mjob
+	check(not backwards,"JOURNEY→REVEAL preserves monotonic physical escort cursors")
+	check(journey_ok,"native player traverses source-waypoint synthetic route")
+	if journey_ok:
+		check(await wait_stage("cave_reveal",5400),"real authority observes continuous source route into cave")
+		check(await wait_scene("cave_reveal",7200),"actual cast physically reaches cave and actual director claims separate reveal")
+		var natural_arrival:=p1.global_position
+		check(await wait_stage("opening_complete",3600),"actual adaptive cave reveal completes from natural physical arrival")
+		check(p1.global_position.distance_to(natural_arrival)<.25,"player not repositioned to force adaptive cinematic")
+	check(not p2.frozen and main.player(2).vp.get_camera_3d()==main.player(2).cam.cam,"P2 unaffected throughout chapter")
+	print("OPENING_CROSS_COMPONENT QA ",checks," PASS / ",fails," FAIL; synthetic certificate/Mayor and native scoped geometry")
+	get_tree().quit(0 if fails==0 else 1)
