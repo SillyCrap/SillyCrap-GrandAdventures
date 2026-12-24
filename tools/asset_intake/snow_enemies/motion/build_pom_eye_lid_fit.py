@@ -37,7 +37,7 @@ np.savez('eye_front_depth.npz',depth=depth,uvmap=uvmap,face=face,extent=[xmin,xm
 
 im=np.array(Image.open('eye_front_raster_0.png')).astype(float);R,G,B=im.transpose(2,0,1);Y,X=np.indices(R.shape)
 mask=(G>R*1.18+5)&(G>B*.85)&(G>40)&(X>170)&(X<530)&(Y>330)
-mask=binary_closing(mask,iterations=2);lab,num=label(mask);counts=np.bincount(lab.ravel());counts[0]=0;mask=lab==counts.argmax();mask=binary_fill_holes(mask);mask=binary_dilation(mask,iterations=3);np.save('eye_mask.npy',mask)
+mask=binary_closing(mask,iterations=2);lab,num=label(mask);counts=np.bincount(lab.ravel());counts[0]=0;mask=lab==counts.argmax();mask=binary_fill_holes(mask);mask=binary_dilation(mask,iterations=5);np.save('eye_mask.npy',mask)
 """Fit independent upper/lower eyelid shells to actual owner Pom-Eye lens.
 Inputs are original mesh/UV/texture, source raster exact front triangle index
 and mask; no source geometry or color is replaced. Runtime evaluates actual
@@ -55,7 +55,7 @@ ys,xs=np.where(mask)
 # The contour is the actual connected iris/pupil mask plus three pixels of
 # original inner dark rim. Preserve its irregular oval rather than a circle.
 cols=43;rows=35;xx=np.linspace(xs.min(),xs.max(),cols)
-top=[];bottom=[];colors=[]
+top=[];bottom=[];colors=[];rim_texels=[]
 for x in xx:
  j=round(x);yy=np.flatnonzero(mask[:,j]);top.append(float(yy.min()));bottom.append(float(yy.max()))
  shades=[]
@@ -65,6 +65,19 @@ for x in xx:
   shade=np.median(patch[red],axis=0) if red.any() else np.array([169,58,93])
   shades.append((shade/255.).tolist())
  colors.append(shades)
+ # Source-specific color microvariation sampled from the immediately
+ # adjacent pink rim. Preserve the local real pigment, gently limit deep
+ # black cuts and highlights so the closing surface reads as one lid.
+ texels=[]
+ for yy0,sign,base in [(yy.min(),-1,shades[0]),(yy.max(),1,shades[1])]:
+  vals=[]
+  for k in range(15):
+   u=k/14.;dy=sign*(7.+16.*u);sy=int(np.clip(round(yy0+dy),0,H-1));sx=int(np.clip(j+round(1.3*np.sin(k*1.7+j*.13)),0,W-1));pixel=im[sy,sx]/255.;base=np.asarray(base)
+   if not (pixel[0]>pixel[1]*1.25 and pixel[0]>.3 and pixel[2]>.13):pixel=base
+   rel=np.clip(pixel/np.maximum(base,.10),.68,1.32)
+   vals.append((base*(.48+.52*rel)).round(5).tolist())
+  texels.append(vals)
+ rim_texels.append(texels)
 top=gaussian_filter1d(top,.66);bottom=gaussian_filter1d(bottom,.66)
 # Source projected face is exact because the raster saved the foremost real
 # triangle at each pixel. At the perimeter snap to an actual lens pixel.
@@ -88,7 +101,7 @@ for j,x0 in enumerate(xx):
   samples.append(ids_small+weights.round(6).tolist())
   z=float(weights@v[f,2]);min_z=min(min_z,z);max_z=max(max_z,z)
 # All data is a preloaded script resource, independent of original mesh/UV.
-result=dict(revision="actual weighted lens curved eyelid shell",cols=cols,rows=rows,bone_names=names.tolist(),source_vertices=src,samples=samples,rim_colors=np.asarray(colors).round(5).tolist(),source_eye_bounds=[float(xx[0]),float(xx[-1]),min(top),max(bottom)],front_depth=[min_z,max_z])
+result=dict(revision="actual weighted lens curved eyelid shell",cols=cols,rows=rows,bone_names=names.tolist(),source_vertices=src,samples=samples,rim_colors=np.asarray(colors).round(5).tolist(),rim_texels=rim_texels,source_eye_bounds=[float(xx[0]),float(xx[-1]),min(top),max(bottom)],front_depth=[min_z,max_z])
 Path=out;payload=json.dumps(result,separators=(',',':'))
 Path.write_text('extends RefCounted\n## Actual owner lens surface fit; see tools asset intake.\nconst DATA = '+payload+'\n')
 print('source vertices',len(src),'samples',len(samples),'extent',result['source_eye_bounds'],'depth',result['front_depth'],'bytes',Path.stat().st_size)

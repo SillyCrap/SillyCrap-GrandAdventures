@@ -113,7 +113,7 @@ func _lid_mesh(is_upper:bool)->ArrayMesh:
   var seam:=.69+.065*sin(u*PI)
   var overlap:=.012*pow(closure,10.)
   var edge:=closure*(seam+overlap) if is_upper else 1.-closure*(1.-seam+overlap)
-  var rgb:=_point(FIT.DATA.rim_colors[col][0 if is_upper else 1])
+  var rim:=0 if is_upper else 1
   for j in LID_ROWS:
    var q:=float(j)/float(LID_ROWS-1)
    var row:=lerpf(0.,edge,q) if is_upper else lerpf(1.,edge,q)
@@ -125,7 +125,8 @@ func _lid_mesh(is_upper:bool)->ArrayMesh:
    var lift:=.0045+.0045*fold
    vertices.append(p+n*lift)
    normals.append(n)
-   var shade:=.92+.10*sin(q*PI)+.045*sin(u*PI*8.+q*6.0)
+   var rgb:=_point(FIT.DATA.rim_texels[col][rim][j])
+   var shade:=.92+.10*sin(q*PI)
    shade*=lerpf(1.,.69,fold)
    colors.append(Color(rgb.x*shade,rgb.y*shade,rgb.z*shade,1.))
  for col in COLS-1:
