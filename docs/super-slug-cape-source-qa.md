@@ -22,3 +22,11 @@ python tools/rig/super_slug_cape/contact_check.py /absolute/original.glb /absolu
 godot --headless --path . --script tests/super_slug_cape_role_qa.gd -- --source=/absolute/original.glb --candidate=/absolute/candidate.glb
 ```
 No release or progression change.
+
+## Follow-up: actual opposite-arm / milk pose review (no further source change)
+
+Audited exact post-cape source blob `acf0d55cc41ff5442ba1be76128117622c1450db` with current unmodified HoneySlug controller `c7d21f269f40dcaa41481cdbb1daa12e703c106c`. The actual free-arm flex production pose has **zero** >1.6× physical (>8 mm) welded arm edges, actual peak 1.480× in upper arm region. Actual milk full plateau still has 15 physically high welded edge occurrences, peak 2.699×, localized to source mixed forearm.L / bottle / hand transition around x≈−.32…−.34, y≈.58… .60. The real baked hand-to-milk connection is fused source geometry; these are not evidence that the entire shoulder needs rewriting. Existing reverse isolated bend outside the production gesture remains a documented higher-range limitation.
+
+Native close front, side, oblique and actual transition views (16 renders: mid-sip, full sip, concurrent flex/sip, full opposite-arm flex) show intact muscle shape, hand-to-prop contact, shoulder, embroidered cape and no substantial visible split. Exact production bottle core retained. In 32 real native mixed sip states (8 each idle, moving ground, flight, flex), sampled actual 4,256 original bottle-core triangles against 10,209 affected source region triangles and 25,891 separate nearby torso/shoulder triangles (excluding intended connected grip) found zero crossings. Full-sip fitted nipple-to-mouth landmark distance ≤18.87 mm in source-scale model; this is a geometric proxy, not liquid flow or sealed lip contact. The same native source transforms preserve the grip exactly (0.0 relative transform difference vs current controller). Prior native role test independently measured true original weighted milk-core drift 0.
+
+**Decision:** leave the already verified source unchanged. Remaining numerically stressed mixed fused contact would need a deliberate anatomical mesh/prop separation and rebind, not arbitrary weight smoothing across that grip. No full-world or all-angles certification and no new motion/attack claim.
