@@ -33,10 +33,15 @@ var _seen := {}
 
 static func tidy(root: Node3D, handheld := false) -> RefCounted:
 	var b = load("res://scripts/world_budget.gd").new()
+	var profile=preload("res://scripts/startup_profile.gd").begin("world_budget")
 	b._find_held(root)
+	profile.mark("protect script-held instances")
 	b._merge_under(root)
+	profile.mark("merge static pieces")
 	b._split_groves(root)
+	profile.mark("split foliage cells")
 	b.set_ranges(root, handheld)
+	profile.mark("visibility range and lights")
 	b._held.clear(); b._seen.clear()
 	return b
 

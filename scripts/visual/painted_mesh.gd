@@ -52,7 +52,8 @@ func finish(material: Material = null) -> ArrayMesh:
 			_finish.vertex_color_is_srgb = true
 			_finish.roughness = .84
 		material = _finish
-	mesh.surface_set_material(0, material)
+	# A deliberately empty scenic batch has no surface to paint.
+	if mesh.get_surface_count()>0:mesh.surface_set_material(0,material)
 	return mesh
 
 

@@ -5,12 +5,38 @@ class_name Mats
 ## faces up (roofs, ledges, rocks), drawn from above with the wind's ripples in it.
 
 static var _cache := {}
+static var _cache_mutex := Mutex.new()
 
 
+## A title theatre and single detached mountain may share these immutable
+## resources. Lock dictionary access, never hold the lock while generating
+## images or asking RenderingServer (a main-thread render can service a
+## worker). A duplicate concurrent miss cannot replace the published object.
 static func _cached(key: String, make: Callable):
-	if not _cache.has(key):
-		_cache[key] = make.call()
-	return _cache[key]
+	_cache_mutex.lock()
+	if _cache.has(key):
+		var existing = _cache[key]
+		_cache_mutex.unlock()
+		return existing
+	_cache_mutex.unlock()
+	var created = make.call()
+	_cache_mutex.lock()
+	if not _cache.has(key):_cache[key]=created
+	var result = _cache[key]
+	_cache_mutex.unlock()
+	return result
+
+static func _read_cache(key: String):
+	_cache_mutex.lock()
+	var result = _cache.get(key)
+	_cache_mutex.unlock()
+	return result
+
+static func _cache_values() -> Array:
+	_cache_mutex.lock()
+	var result := _cache.values()
+	_cache_mutex.unlock()
+	return result
 
 
 # ------------------------------------------------------------------ textures
@@ -33,12 +59,14 @@ const WEATHERED_ROCK := preload("res://scripts/visual/weathered_rock.gdshaderinc
 ## A hand-painted texture (tools/paint_textures.py), if it's there.
 static func painted(name: String) -> Texture2D:
 	var p := PAINTED + name + ".png"
-	return load(p) if ResourceLoader.exists(p) else null
+	# Only lookup/import each exact authored texture path once this session.
+	# A missing painted asset retains the original procedural fallback.
+	return _cached("painted_"+name,func():return load(p) if ResourceLoader.exists(p) else null)
 
 
 static func wood_texture() -> Texture2D:
-	if painted("planks"):
-		return painted("planks")
+	var authored:=painted("planks")
+	if authored:return authored
 	return _cached("t_wood", func():
 		var img := Image.create(128, 128, false, Image.FORMAT_RGB8)
 		var grain := _noise(0.02, 3, 2)
@@ -79,8 +107,8 @@ static func tile_texture(base: Color) -> Texture2D:
 
 ## Lime plaster: off-white, stained a little, grubbier near the ground.
 static func plaster_texture() -> Texture2D:
-	if painted("timber"):
-		return painted("timber")
+	var authored:=painted("timber")
+	if authored:return authored
 	return _cached("t_plaster", func():
 		var img := Image.create(128, 128, false, Image.FORMAT_RGB8)
 		var n := _noise(0.03, 11, 4)
@@ -106,8 +134,8 @@ static func plaster_texture() -> Texture2D:
 
 ## Flagstones: irregular grey slabs with dark joints (each pixel checks only the slabs in the cells round it).
 static func stone_texture() -> Texture2D:
-	if painted("cobbles"):
-		return painted("cobbles")
+	var authored:=painted("cobbles")
+	if authored:return authored
 	return _cached("t_stone", func():
 		const N := 5
 		const S := 160
@@ -465,10 +493,10 @@ static func set_handheld_materials(enabled: bool) -> void:
 	if _handheld_material_override == int(enabled):
 		return
 	_handheld_material_override = int(enabled); preload("res://scripts/visual/how_fine.gd").handheld = int(enabled)
-	var shared = _cache.get("sh_snowy")
+	var shared = _read_cache("sh_snowy")
 	if shared == null:
 		return
-	for item in _cache.values():
+	for item in _cache_values():
 		if item is ShaderMaterial and item.shader == shared:
 			item.set_shader_parameter("handheld_materials", enabled)
 
@@ -712,7 +740,7 @@ static func snow_feathered(base: Material) -> Material:
 	if not base is ShaderMaterial or not base.has_method("get_shader_parameter"):
 		return base
 	var original := base as ShaderMaterial
-	if original.shader != _cache.get("sh_snowy"):
+	if original.shader != _read_cache("sh_snowy"):
 		return base
 	return _cached("snow_feathered_"+str(original.get_instance_id()),func():
 		var copy := original.duplicate() as ShaderMaterial

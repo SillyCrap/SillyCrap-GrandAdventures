@@ -413,11 +413,13 @@ func _make() -> Array:
 			var bounded := Vector2(p.x-x,p.z-z).limit_length(rs*0.32)
 			var visual_xz := Vector2(x,z)+bounded
 			verts[j * rw + i] = Vector3(visual_xz.x,p.y,visual_xz.y)
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for v in verts:
-		st.set_color(Color(Paths.weight(v.x, v.z), 0, Paths.lush(v.x, v.z), Paths.thermal(v)))   # (how worn: the trails; how lush: the bog)
-		st.add_vertex(v)
+	# Keep the indexed source grid intact. SurfaceTool.generate_normals on
+	# this shared grid (85,705 vertices, not a multiple of three) can reject
+	# normal generation. Determine surviving faces first: the fully baked
+	# lower mountain currently covers this legacy render field, so do not
+	# waste time allocating/painting a duplicate render surface underneath it.
+	var indices:=PackedInt32Array();indices.resize((rw-1)*(rd-1)*6)
+	var cursor:=0
 	for j in rd - 1:
 		for i in rw - 1:
 			var a := j * rw + i
@@ -426,14 +428,41 @@ func _make() -> Array:
 			if x > -187.0 and x < -175.0 and z > -152.0 and z < -138.0 and BeeCavePassage.terrain_opening(x, z):
 				continue
 			if set_in(x, z) != null: continue
-			st.add_index(a); st.add_index(a + 1); st.add_index(a + rw)
-			st.add_index(a + 1); st.add_index(a + rw + 1); st.add_index(a + rw)
-	st.generate_normals()
-	var m := st.commit_to_arrays()
-	# Preserve the original row-major grid for visual cliff probes.
-	# SurfaceTool normal generation can reorder committed render vertices
-	# around omitted cave faces; it is not a heightfield lookup table.
-	return [m, hs, w, d, verts]
+			indices[cursor]=a;indices[cursor+1]=a+1;indices[cursor+2]=a+rw
+			indices[cursor+3]=a+1;indices[cursor+4]=a+rw+1;indices[cursor+5]=a+rw
+			cursor+=6
+	if cursor==0:
+		# Keep the exact visual height samples for shoreline/prop probes and
+		# the collision heights; only the nonexistent render surface is skipped.
+		return [[],hs,w,d,verts]
+	indices.resize(cursor)
+	var colors:=PackedColorArray();colors.resize(verts.size())
+	for i in verts.size():
+		var v:=verts[i]
+		colors[i]=Color(Paths.weight(v.x,v.z),0,Paths.lush(v.x,v.z),Paths.thermal(v))
+	return [_indexed_render_arrays(verts,colors,indices),hs,w,d,verts]
+
+
+## Smooth area-weighted vertex normals over only surviving indexed faces.
+## Godot uses clockwise front faces; reverse cross keeps flat land +Y.
+## Omitted cave/land cells contribute nothing. Collision uses hs unchanged.
+static func _indexed_render_arrays(positions: PackedVector3Array, colors: PackedColorArray, indices: PackedInt32Array) -> Array:
+	var normals:=PackedVector3Array()
+	normals.resize(positions.size())
+	for i in range(0,indices.size(),3):
+		var a:=indices[i];var b:=indices[i+1];var c:=indices[i+2]
+		var face:Vector3=(positions[c]-positions[a]).cross(positions[b]-positions[a])
+		normals[a]+=face;normals[b]+=face;normals[c]+=face
+	for i in normals.size():
+		if normals[i].length_squared()>1e-12:normals[i]=normals[i].normalized()
+		else:normals[i]=Vector3.UP # unreferenced sample left by a cave or carved-out land cell
+	var out:Array=[]
+	out.resize(Mesh.ARRAY_MAX)
+	out[Mesh.ARRAY_VERTEX]=positions
+	out[Mesh.ARRAY_NORMAL]=normals
+	out[Mesh.ARRAY_COLOR]=colors
+	out[Mesh.ARRAY_INDEX]=indices
+	return out
 
 
 ## Distinct broken beds wrap the low headwall. Do not alter the land collider.

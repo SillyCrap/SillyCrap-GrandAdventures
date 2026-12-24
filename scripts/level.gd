@@ -85,6 +85,7 @@ func drawn_ground_y(x: float, z: float) -> float:
 
 
 func build() -> MountainLevel:
+	var profile=preload("res://scripts/startup_profile.gd").begin("mountain")
 	Passage.zones.clear()
 	_materials()
 	Crag.clear = [AABB(Vector3(-15.0, TERRACE_TOP - 1.0, CLIFF_Z - 0.5), Vector3(30.0, SHELF_TOP - TERRACE_TOP + 3.0, 4.0)),   # (the rock path)
@@ -152,10 +153,12 @@ func build() -> MountainLevel:
 	town_ext = TownExt.new()                                       # the valley city, cliff temples, the sky
 	add_child(town_ext)
 	town_ext.build(self)
+	profile.mark("base paths and town extension")
 	_walkways()
 	Ridge.lay_ridge(self)                                               # Cloud Dock's plateau, up the east ridge
 	terrain = Terrain.new().build(floors)                          # the land all round: hills, cliffs, forests
 	add_child(terrain)
+	profile.mark("terrain heightfield and render cells")
 	_town()
 	preload("res://scripts/summit_shoulder_powder.gd").install(self,terrain)
 	jui = JuiGrove.new().build(terrain)                                 # the jui jui bushes, round town
@@ -172,6 +175,7 @@ func build() -> MountainLevel:
 	preload("res://scripts/spires_parallax.gd").install(self,true,[],true)
 	valley = Valley.new().build(self)
 	add_child(valley)
+	profile.mark("lower world, farm, ridge and valley")
 	preload("res://scripts/after_build.gd").do(preload("res://scripts/two_spoons_station.gd").install.bind(self,terrain))
 	hollow = MedusaHollow.new().build(terrain)                          # Medusa's own nook, off the pass
 	add_child(hollow)
@@ -179,11 +183,13 @@ func build() -> MountainLevel:
 	add_child(goat_shrine)
 	high = HighMountain.new().build(self)                                # the real mountain, on up from Summit Camp
 	add_child(high)
+	profile.mark("high mountain and towns")
 	preload("res://scripts/pirate_cat_docks.gd").install(self,high)
 	preload("res://scripts/boots_pants_club.gd").install(self,high)
 	preload("res://scripts/scary_mansion.gd").install(self,high)
 	mine = JadeMine.new().build(self)                                   # the rockfall, and the way on: the jadeite mine
 	add_child(mine)
+	profile.mark("mansion, docks, club and mine")
 	preload("res://scripts/route_landmarks.gd").install(self,terrain,high)
 	gloom = MountGloom.new().build(self, BearWharf.SADDLE, BearWharf.LAND, true)                                # and out the other side, Mount Gloom
 	add_child(gloom)
@@ -191,6 +197,7 @@ func build() -> MountainLevel:
 	add_child(BearWharf.new().build(high))
 	passenger_network=load("res://scripts/passenger_dolphin_network.gd").new().build(self)
 	add_child(passenger_network)
+	profile.mark("gloom, honey route, harbor and ferries")
 	_rockfall()
 	preload("res://scripts/after_build.gd").do(Valley.cave_layers.bind(mine))                              # (no sunshine down the mine)
 	_guru(Vector3(10.6, TERRACE_TOP, -32.0))                            # Stiffles, meditating, where she used to be
@@ -226,6 +233,7 @@ func build() -> MountainLevel:
 	add_child(open_water)
 	preload("res://scripts/after_build.gd").do(open_water.install.bind(self))
 	preload("res://scripts/camera_walls.gd").install(self)
+	profile.mark("final details, paths, camera collision")
 	return self
 
 
