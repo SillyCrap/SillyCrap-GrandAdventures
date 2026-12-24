@@ -466,7 +466,8 @@ func story_release(stage_id:String)->bool:
 	story_owner="";story_point=Vector3.INF;story_goal=Vector3.INF;story_reached=false;story_gesture_left=0.;story_departing=false;walk_target=Vector3.INF
 	town_scan=0.;roam_wait=1.5
 	var p=_seat1(true)
-	if p!=null and travel.phase==TRAVEL.Phase.PRESENT:
+	# Director may release during scene-tree teardown, after bodies detach.
+	if is_instance_valid(p) and p.is_inside_tree() and is_instance_valid(body) and body.is_inside_tree() and travel.phase==TRAVEL.Phase.PRESENT:
 		var id:=_town_for(p,p.global_position)
 		if not id.is_empty() and _in_town(body.global_position,id):travel.town=id
 	return true

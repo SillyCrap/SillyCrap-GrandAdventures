@@ -1,0 +1,83 @@
+extends CharacterBody3D
+class_name Npc
+## Isolated fixture adapter: real source Queen mesh/skin/animation and the
+## exact new Npc story target hook, native hover/move branch. Not the full
+## Npc AI script. Mayor placeholder exists only in this QA test.
+var role: String
+var hidden_for_player:=false
+var char_name: String
+var model: Node3D
+var model_root: Node3D
+var height:=1.10
+var speed:=1.4
+var home:=Vector3.ZERO
+var target:=Vector3.ZERO
+var roam:=.8
+var gait:="walk"
+var state:="idle"
+var extra:={}
+var listening_to:Node3D
+var riding:Node3D
+var power:=""
+var routine:Array=[]
+var clock:=0.
+var facing:=0.
+var anim:AnimationPlayer
+var wing_driver
+var body_driver
+var honey_fx
+var wings
+var native_motion:=false
+const STEP_UP:=preload("res://scripts/step_up.gd")
+func init_motion(authentic_queen: bool):
+	model_root=Node3D.new();add_child(model_root)
+	if authentic_queen:
+		role="queenbee";char_name="Queen Bee";height=.38;gait="hover";extra["hover"]=.55
+		model=load("res://assets/models/folk/queenbee.glb").instantiate()
+		model.scale=Vector3.ONE*height;model_root.add_child(model)
+		anim=model.find_children("*","AnimationPlayer",true,false)[0]
+		anim.get_animation("idle").loop_mode=Animation.LOOP_LINEAR;anim.play("idle")
+		var sk:Skeleton3D=model.find_children("*","Skeleton3D",true,false)[0]
+		wing_driver=preload("res://scripts/queen_wing_cadence.gd").new()
+		body_driver=preload("res://scripts/queen_body_motion.gd").new().setup(sk)
+		wings=preload("res://scripts/queen_wing_lines.gd").add_to(model)
+		honey_fx=preload("res://scripts/queen_honey_drip.gd").add_to(model)
+	else:
+		model=Node3D.new();model_root.add_child(model)
+	var c:=CollisionShape3D.new();var cap:=CapsuleShape3D.new();cap.radius=clampf(height*.28,.12,1.);cap.height=maxf(height,cap.radius*2.);c.shape=cap;c.position.y=cap.height*.5;add_child(c)
+	floor_snap_length=.4
+	native_motion=true
+func _opening_story_want() -> Vector3:
+	var at: Vector3 = extra.get("opening_story_target",global_position)
+	var d := (at-global_position).slide(Vector3.UP)
+	var pace := clampf(float(extra.get("opening_story_speed",speed)),0.0,3.5)
+	if d.length()<.32 or pace<=.01:
+		state="idle"
+		return Vector3.ZERO
+	state="walk"
+	return d.normalized()*minf(pace,d.length()*3.0)
+func _physics_process(dt:float)->void:
+	if not native_motion:return
+	clock+=dt
+	var want := Vector3.ZERO
+	if role in ["queenbee","mayor_chuanshan"] and extra.has("opening_story_target"):
+		want=_opening_story_want()
+	var g := 0.0 if gait == "hover" else 18.0
+	var flat := Vector3(want.x,0,want.z)
+	velocity.x=move_toward(velocity.x,flat.x,dt*10.)
+	velocity.z=move_toward(velocity.z,flat.z,dt*10.)
+	if flat.length()>.05:facing=lerp_angle(facing,atan2(flat.x,flat.z),minf(1.,dt*6.))
+	if gait=="hover":
+		var hover_y:float=float(extra.get("opening_story_floor",home.y))+extra.get("hover",1.2)+sin(clock*2.3)*.15
+		velocity.y=(hover_y-global_position.y)*3.
+	else:velocity.y-=g*dt
+	var was_air:=not is_on_floor()
+	move_and_slide()
+	if not was_air and state!="flung" and gait!="hover" and is_on_wall():STEP_UP.over(self,Vector2(want.x,want.z),clampf(height*.28,.12,1.0),dt)
+	if model_root:model_root.rotation.y=facing
+	if wing_driver!=null:
+		wing_driver.tick(anim,false,dt);body_driver.tick(dt,false)
+		wings.set_shader_parameter("phase",anim.current_animation_position/maxf(anim.current_animation_length,.001))
+		wings.set_shader_parameter("flight_blur",honey_fx.wing_flight_weight())
+		honey_fx.set_seat_floor(INF)
+

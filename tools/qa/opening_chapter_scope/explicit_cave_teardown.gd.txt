@@ -1,0 +1,207 @@
+extends Node
+## Existing disposable native scope. Real Game/opening authority/start/cast,
+## producer/actor behavior, daughter rig/controller, director/camera; test
+## Main/Pet/Npc motion adapter, nonvisual synthetic Mayor contract only,
+## synthetic supporting geometry. Actual producer refuses this non-Main
+## geometry; the positive producer subclass replaces ONLY certification.
+const ROUTE:=preload("res://scripts/opening_chapter_route.gd")
+const START:=preload("res://scripts/opening_story_start.gd")
+const CAST:=preload("res://scripts/opening_story_cast.gd")
+const PRODUCER:=preload("res://scripts/opening_story_ambush.gd")
+const DAUGHTER:=preload("res://scripts/narrator_daughter.gd")
+const DIRECTOR:=preload("res://scripts/story/opening_cinematics.gd")
+const SAVE:=preload("res://scripts/save_game.gd")
+const STEP_UP:=preload("res://scripts/step_up.gd")
+class TestProducer extends "res://scripts/opening_story_ambush.gd":
+	var fixture_floor:StaticBody3D
+	func preflight_actual_world()->bool:
+		# Explicit test adapter, not a real-world certificate.
+		current_ground=fixture_floor;surveyed=is_instance_valid(current_ground)
+		preflight_status="TEST_ONLY_NATIVE_FLAT_FIXTURE"
+		return surveyed
+class Hero extends Pet:
+	var frozen:=false
+	var roster_dormant:=false
+	var forced:={}
+	var body_h:=1.72
+	var who:="stiffles"
+	var char_name:="Stiffles"
+	var anim:AnimationPlayer
+	var model:Node3D
+	var fidget:=""
+	var fidget_t:=0.
+	var hit_count:=0
+	func _physics_process(dt:float):
+		if is_instance_valid(model):model.rotation.y=lerp_angle(model.rotation.y,atan2(facing.x,facing.z),minf(1.,dt*12.))
+		if anim and fidget!="" and anim.has_animation(fidget):
+			if anim.current_animation!=fidget:anim.play(fidget,.1)
+			fidget_t-=dt
+			if fidget_t<=0.:fidget="";anim.play("idle",.1)
+	func knocked(_force:Vector3):hit_count+=1
+	func respawn():respawned.emit()
+class CamController extends Node3D:
+	var target
+	var cam:Camera3D
+	var arm:SpringArm3D
+	var menu_input_blocked:=false
+	var pending_drag:=Vector2.ZERO
+	func _clear_of_the_land(_from:Vector3,eye:Vector3)->Vector3:return eye
+class Seat:
+	var slot:=1
+	var pet:Hero
+	var remote:=false
+	var leaving:=false
+	var cam:CamController
+	var vp:SubViewport
+	var view:Control
+class NetFixture:
+	var mode:=0
+class MapFixture:
+	var _built:={}
+	var _lower_bridge:=Vector3.ZERO
+	func to_save()->Array:return []
+	func restore(_data):pass
+	func snow_travel_town(_at:Vector3,_only:="" ,_margin:=0.)->String:return ""
+class ValleyFixture extends Node3D:
+	var nest:=Vector3(-184.1,-49.,-212.)
+	var jade
+class LevelFixture extends Node3D:
+	var valley:=ValleyFixture.new()
+	var home:=Node3D.new()
+	var high:=Node3D.new()
+	var campfires:Array=[]
+	var ice
+	func _ready():add_child(valley);add_child(home);add_child(high)
+class FolkFixture extends Node:
+	var by_name:={}
+	var all:Array=[]
+class MainFixture extends Node3D:
+	var level:=LevelFixture.new()
+	var folk:=FolkFixture.new()
+	var net:=NetFixture.new()
+	var guest:=false
+	var state:=0
+	var in_cutscene:=false
+	var menu:=false
+	var weather
+	var quests
+	var story
+	var narrator
+	var quest_compass
+	var players:Array=[]
+	var exploration_map:=MapFixture.new()
+	func _ready():add_child(level);folk.name="Folk";add_child(folk)
+	func is_playing()->bool:return state==1
+	func player(slot:int):
+		for p in players:
+			if p.slot==slot:return p
+		return null
+	func menu_for(slot:int):return self if slot==1 and menu else null
+	func all_pets()->Array:return players.map(func(p):return p.pet)
+var game
+var chapter
+var main:MainFixture
+var q:Npc
+var mayor:Npc
+var daughter
+var cast
+var camera
+var producer
+var p1:Hero
+var p2:Hero
+var checks:=0
+var fails:=0
+func check(value:bool,msg:String):
+	if value:checks+=1;print("PASS ",msg)
+	else:fails+=1;push_error("FAIL "+msg)
+var root:Window
+func _ready():
+	root=get_tree().root
+	run.call_deferred()
+func floor_at(at:Vector3,size_:Vector2)->StaticBody3D:
+	var f:=StaticBody3D.new();var c:=CollisionShape3D.new();var b:=BoxShape3D.new();b.size=Vector3(size_.x,1.,size_.y);c.shape=b;f.add_child(c);f.position=at-Vector3.UP*.5;main.add_child(f);return f
+func route_floor(a:Vector3,b:Vector3):
+	var d:=b-a
+	if d.length()<.1:return
+	var z:=d.normalized();var x:=Vector3.UP.cross(z).normalized()
+	var aa:=a;var bb:=b
+	# Thin native collision surface rather than overlapping solid ramp
+	# boxes; avoid artificial vertical sidewalls at the synthetic seams.
+	var f:=StaticBody3D.new();var c:=CollisionShape3D.new();var plane:=ConcavePolygonShape3D.new()
+	plane.backface_collision=true
+	plane.set_faces(PackedVector3Array([aa-x*3.,aa+x*3.,bb+x*3.,aa-x*3.,bb+x*3.,bb-x*3.]))
+	c.shape=plane;f.add_child(c);main.add_child(f)
+func actor(name_:String,role_:String,at:Vector3,queen:=false)->Npc:
+	var a:=Npc.new();a.char_name=name_;a.role=role_;a.home=at;a.target=at;a.position=at+Vector3.UP*.05
+	a.init_motion(queen);main.folk.add_child(a);main.folk.by_name[name_]=a;main.folk.all.append(a)
+	if not queen:
+		# No visible substitute Mayor: contract-only node and dummy idle.
+		a.anim=AnimationPlayer.new();a.add_child(a.anim)
+		var lib:=AnimationLibrary.new();var clip:=Animation.new();clip.length=1.;lib.add_animation("idle",clip);a.anim.add_animation_library("",lib);a.set_meta("owner_source_id","mayor_chuanshan")
+	return a
+func player(slot:int,at:Vector3)->Hero:
+	var p:=Hero.new();p.prefix="p%d_"%slot;p.who="stiffles" if slot==1 else "larry";p.char_name=p.who.capitalize();p.position=at+Vector3.UP*.035
+	p.collision_layer=2;p.collision_mask=1;p.floor_snap_length=.6;p.floor_max_angle=deg_to_rad(50.)
+	var c:=CollisionShape3D.new();var box:=BoxShape3D.new();box.size=Vector3(.9,1.55,.9);c.shape=box;c.position.y=.775;p.add_child(c)
+	main.add_child(p);p.add_to_group("pet")
+	p.model=load("res://assets/models/%s.glb"%p.who).instantiate();p.add_child(p.model);p.anim=p.model.find_children("*","AnimationPlayer",true,false)[0];p.anim.play("idle")
+	var seat:=Seat.new();seat.slot=slot;seat.pet=p;seat.view=Control.new();seat.view.size=Vector2(960,576);main.add_child(seat.view)
+	seat.vp=SubViewport.new();seat.vp.size=Vector2i(960,576);seat.vp.world_3d=main.get_world_3d();seat.vp.render_target_update_mode=SubViewport.UPDATE_DISABLED;seat.view.add_child(seat.vp)
+	seat.cam=CamController.new();seat.cam.target=p;seat.vp.add_child(seat.cam);seat.cam.arm=SpringArm3D.new();seat.cam.add_child(seat.cam.arm);seat.cam.cam=Camera3D.new();seat.cam.add_child(seat.cam.cam);seat.cam.cam.global_position=at+Vector3(4,2.3,3.1);seat.cam.cam.look_at(at+Vector3.UP);seat.cam.cam.make_current()
+	main.players.append(seat);return p
+func plant(p:Hero,at:Vector3):
+	p.global_position=at+Vector3.UP*.035;p.velocity=Vector3.ZERO
+	for i in 5:
+		await get_tree().physics_frame;p.velocity=Vector3.DOWN*2.;p.move_and_slide()
+func walk(p:Hero,to:Vector3,limit:=360,tolerance:=.18)->bool:
+	for i in limit:
+		await get_tree().physics_frame
+		if p.frozen:return false
+		var d:Vector3=(to-p.global_position).slide(Vector3.UP)
+		if d.length()<tolerance:
+			p.velocity=Vector3.ZERO;return true
+		p.velocity=d.normalized()*5.5+Vector3.DOWN*2.0;p.move_and_slide()
+		if p.is_on_wall():STEP_UP.over(p,Vector2(d.x,d.z),.45,1./60.)
+		if i==limit-1:
+			for j in p.get_slide_collision_count():
+				var hit=p.get_slide_collision(j)
+				print("WALK_COLLISION ",hit.get_collider()," at ",hit.get_position()," normal ",hit.get_normal(), " body ",p.global_position," target ",to)
+	return false
+func wait_scene(beat:String,cap:=2100)->bool:
+	for i in cap:
+		await get_tree().physics_frame
+		if camera.token>0 and camera.camera!=null and camera.beat==beat:return true
+		if beat=="cave_reveal" and i%600==0:
+			print("CAVE_WAIT ",i," q=",q.global_position," mayor=",mayor.global_position," p1=",p1.global_position," cast ready=",cast.ready_for_scene(beat)," blocker=",cast.blocker," camera=",camera.token," daughter=",daughter.story_owner," phase=",daughter.travel.phase," jobs=",cast._jobs.values().map(func(j):return [j.next,j.done,j.target]))
+	return false
+func wait_stage(stage:String,cap:=2400)->bool:
+	for i in cap:
+		await get_tree().physics_frame
+		if chapter.stage()==stage:return true
+		if stage=="opening_complete" and i%120==0:
+			print("FINAL_BEAT ",i," token=",camera.token," shot=",camera.shot," t=",camera.shot_time," camera failures=",camera.failures," daughter=",daughter.story_owner," phase=",daughter.travel.phase," departed=",daughter.story_departing," P1=",p1.global_position," stage=",chapter.stage())
+	return false
+func run():
+	game=root.get_node("Game");game.reset();chapter=game.opening_chapter
+	main=MainFixture.new();root.add_child(main)
+	var gate:=floor_at(Vector3(-125.1,-31.55,-56.8),Vector2(50,30))
+	floor_at(ROUTE.QUEEN_ANCHOR,Vector2(25,34))
+	var cave:=Node3D.new();cave.position=Vector3(-181,-58.5,-204);main.add_child(cave)
+	for filename in ["solid.res","court_solid.res"]:
+		var body:=StaticBody3D.new();var sh:=CollisionShape3D.new();sh.shape=load("res://assets/models/hive/"+filename).duplicate()
+		if filename=="court_solid.res":sh.shape.backface_collision=true
+		body.add_child(sh);cave.add_child(body)
+	q=actor("Queen Bee","queenbee",main.level.valley.nest,true)
+	mayor=actor("Mayor Chuanshan","mayor_chuanshan",ROUTE.MAYOR_ANCHOR)
+	daughter=DAUGHTER.install(main);cast=CAST.install(main);camera=DIRECTOR.new().setup(main,game);main.add_child(camera)
+	producer=TestProducer.new().configure(main);producer.fixture_floor=gate;main.add_child(producer)
+	for i in 6:await get_tree().physics_frame
+	chapter.restore({"version":1,"stage":"cave_reveal","route_leg":0})
+	check(START.prepare(main,false).ready,"pending REVEAL title restore stages both source roles")
+	main.state=1
+	p1=player(1,Vector3(-181.0831,-49.44906,-181.2099));p2=player(2,ROUTE.QUEEN_ANCHOR)
+	await plant(p1,p1.global_position);await plant(p2,p2.global_position)
+	check(await wait_scene("cave_reveal",2400),"actual restored cave scene acquired")
+	check(camera.token>0 and not daughter.story_owner.is_empty(),"explicit live camera/daughter lease before scene-tree teardown")
+	print("OPENING_DAUGHTER_TEARDOWN QA ",checks," PASS / ",fails," FAIL; quit with live token")
+	get_tree().quit(0 if fails==0 else 1)
