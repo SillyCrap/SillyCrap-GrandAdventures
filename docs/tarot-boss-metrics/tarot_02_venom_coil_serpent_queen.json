@@ -1,0 +1,93 @@
+{
+  "bone_count": 43,
+  "triangles": 179978,
+  "joints": [
+    "Root",
+    "CoiledBody",
+    "RisingCoil",
+    "Abdomen",
+    "Waist",
+    "Chest",
+    "Neck",
+    "Head",
+    "Jaw",
+    "Tongue",
+    "Shoulder.L",
+    "UpperArm.L",
+    "Forearm.L",
+    "Hand.L",
+    "Claws.L",
+    "Shoulder.R",
+    "UpperArm.R",
+    "Forearm.R",
+    "Hand.R",
+    "Claws.R",
+    "Serpent1.L",
+    "Serpent1.LHead",
+    "Serpent2.L",
+    "Serpent2.LHead",
+    "Serpent3.L",
+    "Serpent3.LHead",
+    "Serpent4.L",
+    "Serpent4.LHead",
+    "Serpent1.R",
+    "Serpent1.RHead",
+    "Serpent2.R",
+    "Serpent2.RHead",
+    "Serpent3.R",
+    "Serpent3.RHead",
+    "Serpent4.R",
+    "Serpent4.RHead",
+    "CrownCurl.L",
+    "CrownHead.L",
+    "CrownCurl.R",
+    "CrownHead.R",
+    "TailCurl1",
+    "TailCurl2",
+    "TailTip"
+  ],
+  "pose_metrics": [
+    {
+      "clip": "Idle",
+      "frame": 24,
+      "p99": 1.0292418003082275,
+      "above_1_6": 0,
+      "max": 1.1764293909072876
+    },
+    {
+      "clip": "Idle",
+      "frame": 16,
+      "p99": 1.0199943780899048,
+      "above_1_6": 0,
+      "max": 1.120665192604065
+    },
+    {
+      "clip": "Venomous_Gaze_Preview",
+      "frame": 22,
+      "p99": 1.0391770601272583,
+      "above_1_6": 0,
+      "max": 1.5306216478347778
+    },
+    {
+      "clip": "Venomous_Gaze_Preview",
+      "frame": 14,
+      "p99": 1.0354706048965454,
+      "above_1_6": 0,
+      "max": 1.4724353551864624
+    },
+    {
+      "clip": "Toxic_Serpent_Strike_Preview",
+      "frame": 22,
+      "p99": 1.0532828569412231,
+      "above_1_6": 15,
+      "max": 1.8063913583755493
+    },
+    {
+      "clip": "Toxic_Serpent_Strike_Preview",
+      "frame": 14,
+      "p99": 1.1035501956939697,
+      "above_1_6": 177,
+      "max": 2.7020132541656494
+    }
+  ]
+}
