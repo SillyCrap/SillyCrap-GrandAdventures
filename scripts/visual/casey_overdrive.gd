@@ -8,6 +8,9 @@ var stumble_phase := 0.0
 var _chest := -1
 var _head := -1
 var _neck := -1
+var _jaw := -1
+var _jaw_clock := 0.0
+var _jaw_angle := 0.0
 var muzzle_marker := Vector3.ZERO
 var chin_marker := Vector3.ZERO
 var face_time := 0.0
@@ -63,6 +66,8 @@ func _ready() -> void:
 	_spine = Vector3i(sk.find_bone("casey_lumbar"),sk.find_bone("casey_withers"),sk.find_bone("casey_upper_neck"))
 	_head = sk.find_bone("head")
 	_neck = sk.find_bone("neck")
+	_jaw = sk.find_bone("casey_playable_jaw")
+	_jaw_clock = float(get_instance_id() % 83) / 83.0 * 5.8
 	var head_rest := sk.get_bone_global_rest(_head).affine_inverse()
 	muzzle_marker = head_rest*Vector3(-.038,.542,.523)
 	chin_marker = head_rest*Vector3(-.038,.536,.486)
@@ -117,6 +122,7 @@ func _process_modification_with_delta(delta: float) -> void:
 		face_plant = 0.0
 		_update_secondary(sk)
 		_update_groom(sk,delta)
+		_update_casey_jaw(sk,delta)
 		return
 	phase = fmod(phase+delta*REAR_HZ*TAU,TAU)
 	stumble_phase = fmod(stumble_phase+delta*2.05,1.0)
@@ -182,6 +188,43 @@ func _process_modification_with_delta(delta: float) -> void:
 	# Apply once across the rig, not a second time for the other hind leg.
 	_update_secondary(sk)
 	_update_groom(sk,delta)
+	_update_casey_jaw(sk,delta)
+
+## Genuine source lower jaw only. The authored crooked open grin is the
+## zero angle; this optional visual joint does not alter motion or attack
+## authority, mouth marker, hat/harness, or legacy models. Hiccups use an
+## individual slow clock, not the short walk cycle.
+func _update_casey_jaw(sk: Skeleton3D, delta: float) -> void:
+	if _jaw < 0 or delta <= 0.0:
+		return
+	_jaw_clock = fmod(_jaw_clock + delta, 5.8)
+	var t := _jaw_clock
+	var hiccup := smoothstep(.84,.96,t) * (1.0-smoothstep(1.00,1.18,t))
+	var settle := smoothstep(1.12,1.22,t) * (1.0-smoothstep(1.25,1.42,t))
+	var wanted := deg_to_rad(6.0*hiccup-3.0*settle)
+	if blend > .05:
+		# The extended sprint breath subsides as the muzzle actually skids.
+		wanted = lerpf(wanted,deg_to_rad(2.8*sin(phase)* (1.0-face_plant)-7.0*face_plant),blend)
+	if is_instance_valid(attached_bottle):
+		var trick := str(attached_bottle.get("trick"))
+		var sip_time := float(attached_bottle.get("trick_t"))
+		var strike := float(attached_bottle.get("strike_progress"))
+		if trick=="flip":
+			wanted=deg_to_rad(-2.5*smoothstep(.40,1.0,sip_time))
+		elif trick=="drink":
+			# Modest swallow, not exaggerated tooth motion through the rim.
+			var gulp := pow(.5+.5*sin(sip_time*TAU*2.2),4.0)
+			wanted=deg_to_rad(-1.5-2.5*gulp)
+		elif trick=="drop":
+			wanted=deg_to_rad(-2.0*(1.0-smoothstep(0.0,.53,sip_time)))
+		elif strike>=0.0:
+			wanted=deg_to_rad(3.0*smoothstep(.12,.28,strike)*(1.0-smoothstep(.6,.85,strike)))
+	_jaw_angle = clampf(lerpf(_jaw_angle,wanted,1.0-exp(-20.0*minf(delta,.1))),deg_to_rad(-8.0),deg_to_rad(6.0))
+	if absf(_jaw_angle)<.0001 and absf(wanted)<.0001:
+		_jaw_angle=0.0
+	# The source-matched child uses its original NPC jaw head-local lateral
+	# axis, so the hinge follows existing head and neck pose without twist.
+	sk.set_bone_pose_rotation(_jaw,sk.get_bone_rest(_jaw).basis.get_rotation_quaternion()*Quaternion(Vector3.RIGHT,_jaw_angle))
 
 ## Hip protracts/retracts the leg. The stifle and hock flex together on recovery.
 ## The fetlock takes weight separately and releases after thrust.
