@@ -18,11 +18,38 @@ var foot_v:PackedVector3Array
 var foot_j:PackedInt32Array
 var foot_w:PackedFloat32Array
 var foot_stride:=4
+var secondary_audit:bool=false
+var secondary_audit_times:Array[float]=[.067,.15,.25,.40,.52,.70,.85]
+var secondary_audit_rows:Array[Dictionary]=[]
+var source_inds:PackedInt32Array
+func audit_secondary_pose()->void:
+ if not secondary_audit or secondary_audit_times.is_empty() or not is_instance_valid(movie_actor) or movie_actor.eye_attack_at<0.:return
+ var t:float=movie_actor.clock-movie_actor.eye_attack_at
+ if t<secondary_audit_times[0]:return
+ secondary_audit_times.pop_front()
+ var mats:Array[Transform3D]=[]
+ for i in foot_mesh.skin.get_bind_count():
+  var b:=foot_mesh.skin.get_bind_bone(i)
+  if b<0:b=foot_sk.find_bone(foot_mesh.skin.get_bind_name(i))
+  mats.append(foot_sk.get_bone_global_pose(b)*foot_mesh.skin.get_bind_pose(i))
+ var posed:=PackedVector3Array();posed.resize(foot_v.size())
+ for i in foot_v.size():
+  var p:=Vector3.ZERO
+  for k in foot_stride:
+   if foot_w[i*foot_stride+k]>1e-8:p+=(mats[foot_j[i*foot_stride+k]]*foot_v[i])*foot_w[i*foot_stride+k]
+  posed[i]=p
+ var peak:=0.;var severe:=0
+ for i in range(0,source_inds.size(),3):
+  for k in 3:
+   var a:=source_inds[i+k];var b:=source_inds[i+(k+1)%3];var l:=foot_v[a].distance_to(foot_v[b]);if l<.002:continue
+   var ratio:=posed[a].distance_to(posed[b])/l;peak=maxf(peak,ratio);if ratio>1.6:severe+=1
+ secondary_audit_rows.append({"t":t,"peak":peak,"severe":severe})
+ print("SECONDARY_SOURCE_NATIVE ",secondary_audit_rows.back())
 func map_feet(e:Node3D)->void:
  foot_mesh=e.mesh_root.find_children("*","MeshInstance3D",true,false)[0]
  foot_sk=e.mesh_root.find_children("*","Skeleton3D",true,false)[0]
  var a:=foot_mesh.mesh.surface_get_arrays(0)
- foot_v=a[Mesh.ARRAY_VERTEX];foot_j=a[Mesh.ARRAY_BONES];foot_w=a[Mesh.ARRAY_WEIGHTS];foot_stride=foot_w.size()/foot_v.size()
+ source_inds=a[Mesh.ARRAY_INDEX];foot_v=a[Mesh.ARRAY_VERTEX];foot_j=a[Mesh.ARRAY_BONES];foot_w=a[Mesh.ARRAY_WEIGHTS];foot_stride=foot_w.size()/foot_v.size()
  for side in ["L","R"]:
   var foot:=foot_sk.find_bone("foot."+side);var toe:=foot_sk.find_bone("toe."+side);var binds:=PackedInt32Array()
   for i in foot_mesh.skin.get_bind_count():
@@ -138,13 +165,15 @@ func run()->void:
   camera=Camera3D.new();world.add_child(camera);camera.position=Vector3(4.7,2.45,6.85);camera.look_at(Vector3(0,.62,2.5));camera.projection=Camera3D.PROJECTION_ORTHOGONAL;camera.size=5.0;camera.current=true
  var e:=create_enemy(c)
  movie_actor=e;movie_player=player;map_feet(e)
+ secondary_audit=OS.has_environment("POM_SECONDARY_AUDIT")
+ if secondary_audit:e.eye_secondary.modification_processed.connect(audit_secondary_pose)
  var samples:Array=[]
  var rise:=0.;var travel:=0.;var min_scale:=1.;var max_scale:=1.;var launch:=Vector3.ZERO
  var actual_strike:=false;var attack_seen:=false;var follow:=false;var landed:=false
  for i in 235:
   await frame()
   if e.eye_attack_at>=0.:
-   var f:=feet(e);f["t"]=e.clock-e.eye_attack_at;f["root_y"]=e.global_position.y;f["floor"]=e.is_on_floor();f["anim_t"]=e.anim.current_animation_position;samples.append(f)
+   var f:=feet(e);f["t"]=e.clock-e.eye_attack_at;f["root_y"]=e.global_position.y;f["floor"]=e.is_on_floor();f["anim_t"]=e.anim.current_animation_position;f["secondary"]=e.eye_secondary.angles.duplicate() if is_instance_valid(e.eye_secondary) else [];samples.append(f)
    if not attack_seen:launch=e.global_position;attack_seen=true;print("launch d=",e.global_position.distance_to(player.global_position))
    rise=maxf(rise,e.global_position.y-launch.y)
    travel=maxf(travel,e.global_position.slide(Vector3.UP).distance_to(launch.slide(Vector3.UP)))
@@ -163,9 +192,14 @@ func run()->void:
  check(follow,"second claw and follow-through finish after damage marker")
  check(landed,"actual body lands after physical hop")
  print("LEG_SAMPLES ",JSON.stringify(samples))
- var prep:=0;var air:=0;var after:=0;var min_span:=1.;var max_span:=0.;var ground_near:=0;var max_sole_floor_gap:=0.;var toe_peak:=0.
+ var prep:=0;var air:=0;var after:=0;var min_span:=1.;var max_span:=0.;var ground_near:=0;var max_sole_floor_gap:=0.;var toe_peak:=0.;var spring_peak:=0.;var tip_peak:=0.;var tail_first_peak_t:=0.;var tail_tip_peak_t:=0.;var ear_peak:=0.;var whip_peak:=0.
  for row in samples:
-  var t:float=row.t;toe_peak=maxf(toe_peak,row.toe_angles.max());var low:float=row.lows.min();var span:float=(row.spans[0]+row.spans[1])*.5
+  var t:float=row.t;
+  if row.secondary.size()==8:
+   if row.secondary[0].length()>spring_peak:spring_peak=row.secondary[0].length();tail_first_peak_t=t
+   if row.secondary[3].length()>tip_peak:tip_peak=row.secondary[3].length();tail_tip_peak_t=t
+   ear_peak=maxf(ear_peak,maxf(row.secondary[4].length(),row.secondary[5].length()));whip_peak=maxf(whip_peak,maxf(row.secondary[6].length(),row.secondary[7].length()))
+  toe_peak=maxf(toe_peak,row.toe_angles.max());var low:float=row.lows.min();var span:float=(row.spans[0]+row.spans[1])*.5
   if t<.095:
    prep+=1;min_span=minf(min_span,span)
    if absf(low)<.045:ground_near+=1
@@ -173,6 +207,12 @@ func run()->void:
   if not row.floor and row.root_y>.12 and low>.09:air+=1
   if t>.45 and t<.76 and row.floor:
    after+=1;max_sole_floor_gap=maxf(max_sole_floor_gap,absf(low))
+ if secondary_audit:
+  var severe_total:=0
+  for row in secondary_audit_rows:severe_total+=int(row.severe)
+  check(secondary_audit_rows.size()>=6 and severe_total==0,"actual native weighted source pose edges under real secondary physics")
+  secondary_audit=false
+ check(spring_peak>.07 and tip_peak>.06 and tail_tip_peak_t>tail_first_peak_t and ear_peak>.025 and whip_peak>.015,"actual weighted tail/ear/whisker inertia and delayed tip follow-through "+str([spring_peak,tip_peak,tail_first_peak_t,tail_tip_peak_t,ear_peak,whip_peak]))
  check(toe_peak>.24,"actual independent toe hinge rotation during physical spring "+str(toe_peak))
  check(prep>=3 and ground_near>=2,"actual weighted soles planted during anticipation")
  check(max_span-min_span>.025,"actual hip-to-sole vertical extension at push-off "+str([min_span,max_span]))

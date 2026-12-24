@@ -5,6 +5,7 @@ const EYE := preload("res://assets/models/folk/snow_enemies/pom_eye/pom_eye.gltf
 const GENERAL := preload("res://assets/models/folk/snow_enemies/general_pom_kai/general_pom_kai.gltf")
 const COMMANDER_LIDS := preload("res://scripts/commander_blink_driver.gd")
 const POM_EYE_LIDS := preload("res://scripts/pom_eye_eyelids.gd")
+const POM_EYE_SECONDARY := preload("res://scripts/pom_eye_secondary_motion.gd")
 const COMMANDER_SNOW_FIT := preload("res://scripts/commander_snow_fit.gd")
 const DIMENSION_ANIME_FX := preload("res://scripts/dimension_anime_fx.gd")
 static var commander_snow_meshes:Array[ArrayMesh]=[]
@@ -43,6 +44,7 @@ var emerge_left := 0.90
 var emerge_duration := .90
 var eye_source_emerge := false
 var eye_lids:Node
+var eye_secondary:Node
 var commander_lids:Node
 var eye_stroke_index := 0
 var eye_claw_tips:Array[BoneAttachment3D]=[]
@@ -124,6 +126,7 @@ func build(owner_: Node3D, zone: String, at: Vector3, is_commander: bool, roster
   commander_lids=COMMANDER_LIDS.new();commander_lids.name="CommanderIndependentBlink";add_child(commander_lids);commander_lids.setup(self,mesh_root)
  else:
   eye_lids=POM_EYE_LIDS.new();eye_lids.name="PomEyeIndependentLids";add_child(eye_lids);eye_lids.setup(self,mesh_root)
+  eye_secondary=POM_EYE_SECONDARY.attach(mesh_root,self)
  dimensional_fx=DIMENSION_ANIME_FX.install(mesh_root,commander)
  if is_instance_valid(dimensional_fx):dimensional_fx.set_phase("buried")
  _play("emerge" if is_instance_valid(anim) and anim.has_animation("emerge") else "idle")
@@ -651,6 +654,7 @@ func defeat(direction: Vector3) -> void:
  defeated_until=clock+1.4
  if is_instance_valid(dimensional_fx):dimensional_fx.set_phase("defeat")
  _play("defeated")
+
 
 
 
