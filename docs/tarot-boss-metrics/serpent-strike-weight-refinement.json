@@ -1,0 +1,148 @@
+{
+  "source_preview_baseline": [
+    {
+      "clip": "Idle",
+      "frame": 24,
+      "p99": 1.0292418003082275,
+      "above_1_6": 0,
+      "max": 1.1764293909072876
+    },
+    {
+      "clip": "Idle",
+      "frame": 16,
+      "p99": 1.0199943780899048,
+      "above_1_6": 0,
+      "max": 1.120665192604065
+    },
+    {
+      "clip": "Venomous_Gaze_Preview",
+      "frame": 22,
+      "p99": 1.0391770601272583,
+      "above_1_6": 0,
+      "max": 1.5306216478347778
+    },
+    {
+      "clip": "Venomous_Gaze_Preview",
+      "frame": 14,
+      "p99": 1.0354706048965454,
+      "above_1_6": 0,
+      "max": 1.4724353551864624
+    },
+    {
+      "clip": "Toxic_Serpent_Strike_Preview",
+      "frame": 22,
+      "p99": 1.0532828569412231,
+      "above_1_6": 15,
+      "max": 1.8063913583755493
+    },
+    {
+      "clip": "Toxic_Serpent_Strike_Preview",
+      "frame": 14,
+      "p99": 1.1035501956939697,
+      "above_1_6": 177,
+      "max": 2.7020132541656494
+    }
+  ],
+  "final_preview_samples": [
+    {
+      "clip": "Idle",
+      "frame": 24,
+      "p99": 1.0266891717910767,
+      "above_1_6": 0,
+      "max": 1.1764293909072876
+    },
+    {
+      "clip": "Idle",
+      "frame": 16,
+      "p99": 1.0182819366455078,
+      "above_1_6": 0,
+      "max": 1.120665192604065
+    },
+    {
+      "clip": "Venomous_Gaze_Preview",
+      "frame": 22,
+      "p99": 1.037883996963501,
+      "above_1_6": 0,
+      "max": 1.3417155742645264
+    },
+    {
+      "clip": "Venomous_Gaze_Preview",
+      "frame": 14,
+      "p99": 1.0342453718185425,
+      "above_1_6": 0,
+      "max": 1.308279275894165
+    },
+    {
+      "clip": "Toxic_Serpent_Strike_Preview",
+      "frame": 22,
+      "p99": 1.0534292459487915,
+      "above_1_6": 0,
+      "max": 1.4002655744552612
+    },
+    {
+      "clip": "Toxic_Serpent_Strike_Preview",
+      "frame": 14,
+      "p99": 1.1022443771362305,
+      "above_1_6": 3,
+      "max": 1.7296018600463867
+    }
+  ],
+  "unique_weight_rows_edited": 3687,
+  "preservation": {
+    "verts": 85960,
+    "faces": 179978,
+    "positions": "8a9f7e0e3ab35b643bc1416e7c5506b4c7fc7caa05471706cdbab9aa6bc2e50c",
+    "edges": "fa53f4ab5197407b247a94139b91dadfe7a6a9e54fbd0940e935ccf85ddd863e",
+    "loops": "e5b73b33741e26317193b5bb22258dafc127f9ffe917241a953b5cc9dda67a04",
+    "uv": "b6df9fea602b7ef0a4ddf8b0f0fc1c80b320553eb8d665c6beedba5a23e9246d",
+    "images": {
+      "Meshy_AI_Serpent_Queen_20261223_texture.png": "e5fa851a4f207861fa77cebe42ac09e27b8869d8a0e41a0af5c0a8c4e8410844"
+    },
+    "bone_count": 43,
+    "motion_count": 3,
+    "weight_rows_edited": 3687
+  },
+  "source_connectivity": {
+    "original_vertices": 957907,
+    "original_components": 1,
+    "original_left_eye_roi_vertices": 5104,
+    "original_right_eye_roi_vertices": 5226,
+    "runtime_components": 1,
+    "runtime_vertices": 85960,
+    "note": "Both eye regions in connected original and runtime shell; no independently separable ocular mesh."
+  },
+  "tested_native": 42,
+  "native_failures": 0,
+  "changed_buffer_views": [
+    "JOINTS_0",
+    "JOINTS_1",
+    "WEIGHTS_0",
+    "WEIGHTS_1"
+  ],
+  "pass_sequence": [
+    {
+      "radius": 0.165,
+      "inner": 0.04,
+      "iterations": 72,
+      "rows": 3687,
+      "peak_edges_over_1_6": 11,
+      "max_strain": 1.9923218488693237
+    },
+    {
+      "radius": 0.075,
+      "inner": 0.014,
+      "iterations": 48,
+      "rows": 1565,
+      "peak_edges_over_1_6": 4,
+      "max_strain": 1.7862187623977661
+    },
+    {
+      "radius": 0.05,
+      "inner": 0.014,
+      "iterations": 48,
+      "rows": 355,
+      "peak_edges_over_1_6": 3,
+      "max_strain": 1.7296018600463867
+    }
+  ]
+}
