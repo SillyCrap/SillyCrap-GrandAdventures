@@ -304,12 +304,23 @@ func run() -> void:
 	var one=d.pack_for(EAST)[0];var two=d.pack_for(EAST)[1];var general=d.pack_for(EAST)[2]
 	check(not one.commander and not two.commander and general.commander,"authentic two round and one commander")
 	check(one.life==2 and two.life==2 and general.life==3,"solo 2/2/3 life")
-	check(one.collision_layer==0 and one.mesh_root.position.y<0.0 and general.mesh_root.position.y<-1.9,"all visual surfaces start below snow")
+	var source_rig:=one.mesh_root.find_children("*","Skeleton3D",true,false)[0] as Skeleton3D
+	var buried_root:=source_rig.get_bone_pose_position(source_rig.find_bone("root")).y
+	print("SOURCE_BURIED_ROOT ",buried_root," assigned ",one.anim.assigned_animation," general offset ",general.mesh_root.position.y)
+	check(one.collision_layer==0 and one.eye_source_emerge and one.emerge_left>0. and buried_root<-.35 and general.mesh_root.position.y<-1.9,"source emergence begins buried before either role collides")
+	check(not one.accept_player_ram(p,Vector3.RIGHT,2.,1) and not d.accept_enemy_strike(one,p,Vector3.RIGHT,.7),"buried source enemy accepts neither ram nor attack")
 	check(one.snow_cap.bone_name=="head" and general.snow_cap.bone_name=="head" and one.snow_cap.get_child_count()==5,"fitted crown contact on real head bones")
 	check(one.anim.has_animation("hit") and general.anim.has_animation("attack"),"actual native role clips")
-	await create_timer(.74).timeout
-	check(one.shed_done and general.shed_done and one.shed_chunks.size()>0 and general.shed_chunks.size()>0,"snow visibly detaches from both rising heads")
-	await create_timer(.30).timeout
+	var eye_shed_seen:=false;var general_shed_seen:=false;var safe_emerge:=true;var scrape_seen:=false
+	for tick in ceili(maxf(one.emerge_duration,general.emerge_duration)*60.)+8:
+		await physics_frame
+		eye_shed_seen=eye_shed_seen or one.shed_chunks.size()>0
+		general_shed_seen=general_shed_seen or general.shed_chunks.size()>0
+		scrape_seen=scrape_seen or one.eye_stroke_index>=2
+		if one.emerge_left>0. and one.collision_layer!=0:safe_emerge=false
+		if general.emerge_left>0. and general.collision_layer!=0:safe_emerge=false
+	check(one.shed_done and general.shed_done and eye_shed_seen and general_shed_seen,"snow visibly detaches from both rising heads")
+	check(scrape_seen and one.eye_stroke_index==3 and safe_emerge,"actual two-claw snow sprays and collision lockout across complete role durations")
 	check(one.collision_layer==1 and one.mesh_root.position.y==0.0,"collision enabled only after emerge")
 	pause_actors(d)
 	await place_for_ram(p,one)

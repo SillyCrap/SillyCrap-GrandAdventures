@@ -193,12 +193,13 @@ func run()->void:
 						live_done[id+"_shot"]=true
 						cam.look_at_from_position(center+Vector3(3.8,4.8,6.5),center+Vector3.UP*.8)
 						await snapshot(id,"buried")
-						await create_timer(.46).timeout;await snapshot(id,"rising")
+						await create_timer(.36).timeout;await snapshot(id,"clawing")
+						await create_timer(.38).timeout;await snapshot(id,"rising")
 						await create_timer(.24).timeout;await snapshot(id,"shedding")
-						await create_timer(.35).timeout;await snapshot(id,"ready")
+						await create_timer(maxf(.35,maxf(pack[0].emerge_duration,pack[2].emerge_duration)-.88)).timeout;await snapshot(id,"ready")
 						if OS.get_environment("SNOW_VISUAL_ONLY")=="1":quit(0);return
-					else:await create_timer(1.05).timeout
-					check(p.knocks==0 and pack[0].shed_done and pack[2].shed_done,"visible emergence before combat")
+					else:await create_timer(maxf(pack[0].emerge_duration,pack[2].emerge_duration)+.12).timeout
+					check(p.knocks==0 and pack[0].shed_done and pack[2].shed_done and pack[0].emerge_left==0.0 and pack[2].emerge_left==0.0,"visible complete emergence before combat")
 					var initial:Vector3=pack[0].global_position
 					var telegraph:=false
 					var first_hit:=-1.
@@ -296,3 +297,4 @@ func run()->void:
 	check(reload.selected_stretch(EAST).is_empty() and not game.snow_zone_ready(EAST),"save/reload cannot reroll a cleared region")
 	print("SNOW_RANDOM_BAKED_QA PASS=",checks," FAIL=",fail)
 	quit(1 if fail else 0)
+

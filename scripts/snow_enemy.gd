@@ -23,6 +23,11 @@ var puff: CPUParticles3D
 var origin := Vector3.ZERO
 var clock := 0.0
 var emerge_left := 0.90
+var emerge_duration := .90
+var eye_source_emerge := false
+var eye_stroke_index := 0
+var eye_claw_tips:Array[BoneAttachment3D]=[]
+var eye_claw_plumes:Array[CPUParticles3D]=[]
 var ready_at := 1.8
 var windup_until := 0.0
 var cooldown_until := 0.0
@@ -86,8 +91,14 @@ func build(owner_: Node3D, zone: String, at: Vector3, is_commander: bool, roster
   ap.remove_animation_library(&"")
   ap.add_animation_library(&"",clips)
   break
+ if is_instance_valid(anim) and anim.has_animation("emerge"):
+  emerge_duration=anim.get_animation("emerge").length
+  emerge_left=emerge_duration
+  eye_source_emerge=not commander and emerge_duration>1.20
+  ready_at=maxf(1.8,emerge_duration+.55)
  _snow_puff()
  _head_snow()
+ if eye_source_emerge:_eye_claw_snow()
  _play("emerge" if is_instance_valid(anim) and anim.has_animation("emerge") else "idle")
  add_to_group("snow_ambush_enemy")
  return self
@@ -96,7 +107,7 @@ func _snow_puff() -> void:
  puff=CPUParticles3D.new()
  puff.emitting=false
  puff.one_shot=true
- puff.amount=24 if commander else 15
+ puff.amount=24 if commander else 19
  puff.lifetime=.65
  puff.explosiveness=.92
  puff.position.y=.06
@@ -108,8 +119,8 @@ func _snow_puff() -> void:
  puff.scale_amount_min=.55
  puff.scale_amount_max=1.3
  var flake:=SphereMesh.new()
- flake.radius=.072
- flake.height=.144
+ flake.radius=.072 if commander else .044
+ flake.height=flake.radius*2.
  flake.radial_segments=5
  flake.rings=3
  var mat:=StandardMaterial3D.new()
@@ -120,7 +131,50 @@ func _snow_puff() -> void:
  add_child(puff)
 
 func _ready() -> void:
+ if eye_source_emerge:
+  # This owner-specific clip contains the actual below-ground source root
+  # path. Apply frame zero before showing the rig so it never flashes up.
+  anim.play("emerge",0.0)
+  anim.seek(0.0,true)
+  anim.pause()
+  mesh_root.position.y=0.0
  if is_instance_valid(puff):puff.emitting=true
+
+func _eye_claw_snow() -> void:
+ var rigs:=mesh_root.find_children("*","Skeleton3D",true,false)
+ if rigs.is_empty():return
+ var sk:=rigs[0] as Skeleton3D
+ var points:=[Vector3(.170828,.319449,.943336),Vector3(-.151619,.305023,.931966)]
+ for i in 2:
+  var bone_name:="claw.L" if i==0 else "claw.R"
+  var index:=sk.find_bone(bone_name)
+  if index<0:continue
+  var tip:=BoneAttachment3D.new();tip.name="SnowScrapeTip"+str(i);tip.bone_name=bone_name;sk.add_child(tip)
+  # BoneAttachment3D itself is the joint pivot. The fitted original
+  # vertex-cluster point is a child in the claw's local rest space.
+  var at:=Node3D.new();at.name="Contact";at.position=sk.get_bone_global_rest(index).affine_inverse()*points[i];tip.add_child(at)
+  eye_claw_tips.append(tip)
+  var plume:=CPUParticles3D.new();plume.name="ClawSnowScrape"+str(i);plume.emitting=false;plume.one_shot=true;plume.amount=24
+  plume.lifetime=.52;plume.explosiveness=.9;plume.direction=Vector3(0,.9,1.).normalized();plume.spread=75.
+  plume.initial_velocity_min=1.1;plume.initial_velocity_max=2.8;plume.gravity=Vector3(0,-6.5,0)
+  plume.scale_amount_min=.30;plume.scale_amount_max=1.1
+  var flake:=SphereMesh.new();flake.radius=.032;flake.height=.064;flake.radial_segments=6;flake.rings=3
+  var snow:=StandardMaterial3D.new();snow.albedo_color=Color(.90,.95,1.0);snow.roughness=.93;flake.material=snow;plume.mesh=flake;add_child(plume)
+  eye_claw_plumes.append(plume)
+
+func _eye_scrape_snow(side:int) -> void:
+ if side>=eye_claw_tips.size() or side>=eye_claw_plumes.size():return
+ var tip:=eye_claw_tips[side].get_node_or_null("Contact") as Node3D
+ if not is_instance_valid(tip):return
+ var plume:=eye_claw_plumes[side]
+ var at:=tip.global_position
+ # Spray where the real paw reaches the snow surface, never in midair.
+ if controller.has_method("_ground"):
+  var hit:Dictionary=controller._ground(at,1.6,false)
+  at.y=float(hit.position.y) if not hit.is_empty() else global_position.y
+ else:at.y=global_position.y
+ plume.global_position=at+Vector3.UP*.045
+ plume.restart();plume.emitting=true
 
 func _play(clip: String) -> void:
  if not is_instance_valid(anim) or not anim.has_animation(clip):
@@ -281,8 +335,20 @@ func _physics_process(dt: float) -> void:
  _snow_step(dt)
  if emerge_left>0.0:
   emerge_left=maxf(0.0,emerge_left-dt)
-  mesh_root.position.y=-emerge_depth*smoothstep(0.0,.90,emerge_left)
-  if emerge_left<=.25:
+  if eye_source_emerge:
+   var elapsed:=emerge_duration-emerge_left
+   anim.seek(elapsed,true)
+   # Separate snow sprays at the real left and right pull strokes,
+   # followed by a two-paw kick as the head bursts above the snow.
+   var cues:=[.22,.46,.80]
+   while eye_stroke_index<cues.size() and elapsed>=float(cues[eye_stroke_index]):
+    if eye_stroke_index<2:_eye_scrape_snow(eye_stroke_index)
+    else:
+     _eye_scrape_snow(0);_eye_scrape_snow(1)
+    eye_stroke_index+=1
+  else:
+   mesh_root.position.y=-emerge_depth*smoothstep(0.0,emerge_duration,emerge_left)
+  if emerge_left<=(.44 if eye_source_emerge else .25):
    _release_crown_snow()
   if emerge_left==0.0:
    collision_layer=1
@@ -417,4 +483,5 @@ func defeat(direction: Vector3) -> void:
  set_deferred("collision_layer",0)
  defeated_until=clock+1.4
  _play("defeated")
+
 

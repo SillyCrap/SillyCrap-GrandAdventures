@@ -81,6 +81,21 @@ func run()->void:
   var i=find_point(Vector3(point[0],point[1],point[2]),grid,v)
   if i>=0:fur_contacts.append(i)
  check(fur_contacts.size()==fix.terminal_body_contact_points.size(),"all actual terminal body fur contact points mapped")
+ # Real imported bone weights identify actual claw/head/ear mesh vertices.
+ var emerge_groups:Dictionary={}
+ var group_names=["claw.L","claw.R","head","ear.L","ear.R"]
+ for nm in group_names:emerge_groups[nm]=PackedInt32Array()
+ var bind_names:Array[String]=[]
+ for bind in mi.skin.get_bind_count():
+  var bone=mi.skin.get_bind_bone(bind)
+  if bone<0:bone=sk.find_bone(mi.skin.get_bind_name(bind))
+  bind_names.append(sk.get_bone_name(bone) if bone>=0 else "")
+ for i in v.size():
+  var best=0
+  for k in range(1,stride):
+   if w[i*stride+k]>w[i*stride+best]:best=k
+  var nm=bind_names[j[i*stride+best]]
+  if emerge_groups.has(nm):emerge_groups[nm].append(i)
  var show="render" in OS.get_cmdline_user_args()
  var movie="movie" in OS.get_cmdline_user_args()
  var movie_index=0
@@ -90,11 +105,11 @@ func run()->void:
   var floor_node:=MeshInstance3D.new();var floor_mesh:=PlaneMesh.new();floor_mesh.size=Vector2(4,4);floor_node.mesh=floor_mesh;floor_node.position.y=-.003
   var fm:=StandardMaterial3D.new();fm.albedo_color=Color("#8c9499");fm.roughness=.9;floor_node.material_override=fm;root.add_child(floor_node)
   var camera=Camera3D.new();root.add_child(camera);camera.position=Vector3(2.3,1.1,3.8);camera.look_at(Vector3(0,.65,0));camera.projection=Camera3D.PROJECTION_ORTHOGONAL;camera.size=2.1;camera.current=true
- var durations={"idle":1.6,"walk":1.0,"run":2.0/3,"attack":1.0,"hit":.6,"defeated":.8,"emerge":.9}
+ var durations={"idle":1.6,"walk":1.0,"run":2.0/3,"attack":1.0,"hit":.6,"defeated":.8,"emerge":1.35}
  for clip in durations:
   check(ap.has_animation(clip) and absf(ap.get_animation(clip).length-durations[clip])<.002,clip+" existing timing retained")
   var length=ap.get_animation(clip).length;var count=roundi(length*30)+1
-  var min_floor=100.0;var max_floor_gap=0.0;var max_lift=0.0;var peak=0.0;var severe=0;var before:Array[Quaternion]=[];var max_joint=0.0;var seam=0.0;var hit_floor:=100.0;var start_floor:=100.0;var end_floor:=100.0
+  var min_floor=100.0;var max_floor_gap=0.0;var max_lift=0.0;var peak=0.0;var severe=0;var before:Array[Quaternion]=[];var max_joint=0.0;var seam=0.0;var hit_floor:=100.0;var start_floor:=100.0;var end_floor:=100.0;var buried_top:=100.0;var claw_only:=0;var peak_claw:=0.0;var head_burst:=false
   for frame in count:
    var t=float(frame)/(count-1)
    ap.play(clip);ap.seek(length*t,true);ap.pause();sk.force_update_all_bone_transforms()
@@ -114,6 +129,23 @@ func run()->void:
     if frame==0:start_floor=low
     if frame==count-1:end_floor=low
     if frame==roundi((count-1)*.48):hit_floor=low
+   elif clip=="emerge":
+    var top:Dictionary={}
+    for nm in group_names:
+     var highest:=-100.0
+     for i in emerge_groups[nm]:highest=maxf(highest,one_vertex(i,v,w,j,spans,stride).y)
+     top[nm]=highest
+    var head_top=maxf(top.head,maxf(top["ear.L"],top["ear.R"]))
+    var paw_top=maxf(top["claw.L"],top["claw.R"])
+    if t<.43 and paw_top>.015 and head_top<-.015:claw_only+=1
+    if t<.43:peak_claw=maxf(peak_claw,paw_top)
+    if t>.52 and t<.82 and head_top>.70:head_burst=true
+    if frame==0 or frame==count-1:
+     var posed=all_vertices(v,w,j,spans,stride)
+     var low:=100.;var high:=-100.
+     for point in posed:low=minf(low,point.y);high=maxf(high,point.y)
+     if frame==0:buried_top=high
+     else:end_floor=low
    elif clip!="defeated":
     min_floor=minf(min_floor,minf(lows[0],lows[1]));max_floor_gap=maxf(max_floor_gap,absf(minf(lows[0],lows[1])));max_lift=maxf(max_lift,maxf(lows[0],lows[1]))
    else:
@@ -142,6 +174,8 @@ func run()->void:
   check(max_joint>.02 and severe==0,clip+" actual native articulation no severe edge stretch")
   if clip=="attack":
    check(min_floor>-.012 and max_floor_gap>.10 and max_floor_gap<.24 and absf(start_floor)<.008 and absf(hit_floor)<.018 and absf(end_floor)<.008,"actual spring hop and grounded start, strike and landing "+str([max_floor_gap,start_floor,hit_floor,end_floor]))
+  elif clip=="emerge":
+   check(buried_top<-.075 and claw_only>=3 and peak_claw>.07 and head_burst and absf(end_floor)<.01,"actual native claws exposed before head, burst and planted ending "+str([buried_top,claw_only,peak_claw,head_burst,end_floor]))
   else:check(min_floor>-.012 and max_floor_gap<.013,clip+" actual support surface grounded with no excessive penetration")
   if clip in ["idle","walk","run"]:check(seam<.003,clip+" exact relative loop seam")
   if clip in ["walk","run"]:check(max_lift>.015,clip+" alternate physical airborne foot")
