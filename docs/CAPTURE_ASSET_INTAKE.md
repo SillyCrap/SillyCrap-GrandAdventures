@@ -2,7 +2,7 @@
 Scope: authentic original assets only. This is not implementation of capture functionality, quests, per-seat capture state, rigging, or attacks. Tarot beasts and Tarot sealing are separate from these five capturable beings. All source archives remain untouched in the owner's original collection (ZIP containers with OBJ, MTL and a baked original color image). No source file was substituted; no additional PBR maps or names were invented.
 
 ## Jade Chrono Talisman
-The watch capture device is the original Meshy sculpt dated Dec 23. Imported as the authentic, static model; no moving hands, chain physics, targeting, or capture behavior. The visible identification plaque is present in the owner's sculpture and retained. Preserve the master, and separate the decorative plaque from a future equipped/capture-device form rather than carrying it as a floating tag.
+The watch capture device is the original Meshy sculpt dated Dec 23. Imported as the authentic, static model; no moving hands, chain physics, targeting, or capture behavior. The visible identification plaque is present in the owner's sculpture and retained. The full authentic static master remains unchanged; separate exact equipped-watch and decorative-plaque resources are now verified, so a later equipped model does not need to carry a floating text tag.
 
 - Stable ID: `jade_chrono_talisman`; role: `capture_device`
 - Source archive: `Jade Chrono Talisman_Meshy_AI_2026-12-23_badfd6.obj`
@@ -37,3 +37,11 @@ Authentic skeletal avian form with dark feathers, opened wings, crest, straps an
 ## All six native static models imported
 
 All original ZIP archives have been staged and hashed; all six now have static, native-verified runtime assets. Their stable IDs, exact source filenames, original color and geometry checksums, model/mesh/material/texture labels and precise runtime paths are in `assets/models/dimension_capture/manifest.json`. All five beasts and the watch were visually reviewed in actual Godot. Static resources remain unrigged and unchanged; optional separately tested first-pass rigs are listed in `docs/CAPTURE_BEAST_RIG_QA.md`. Neither static nor rigged resources are gameplay-ready. A null runtime path in future entries means not imported/ready. Rigging, joint anatomy, idle/walk/facial animation and character-specific attacks remain pending. Preserve original textures/geometry, label independently, and do not attach capture or Tarot behavior prematurely. Any later captured creature and capture-item inventory is per-player, not globally shared.
+
+### Exact equipped-watch / plaque separation
+A welded position connectivity audit finds four disconnected source components. The plaque is a single isolated 4,042-triangle component fully below the real 0.06397-unit gap. The watch and other three components contain 175,958 triangles. Both exact subsets reconstitute all 180,000 source triangles with original position, normal and UV bytes unchanged; no slicing or new surfaces. The original static resource is untouched, and both derivatives reference the same verified original 2K PNG. The chain is fused into the main physical component; no artificial clock-hand or chain articulation was invented. 
+
+- Equipped watch: `res://assets/models/dimension_capture/device/equipped/jade_chrono_talisman_equipped.gltf`.
+- Separate decorative label/plaque: `res://assets/models/dimension_capture/device/equipped/jade_chrono_talisman_plaque.gltf`.
+- Godot 4.8 clean import 16/16, actual native rendered 19/19 (equipped, plaque and combined); exact complete native bounds parity and single shared source texture. Visual review confirms the equipped watch has no floating plaque and combined restores source shape. Verify `godot --headless --path . --script tests/device_component_qa.gd`.
+- Reproducible physical component partition: `tools/asset_intake/capture_rigs/split_device_components.py`. No attachment to player, inventory behavior, capture mechanics, moving chain/clock hands or live world changes.

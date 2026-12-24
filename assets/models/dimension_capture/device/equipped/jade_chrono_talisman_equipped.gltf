@@ -1,0 +1,148 @@
+{
+  "asset": {
+    "generator": "Khronos glTF Blender I/O v4.3.47",
+    "version": "2.0"
+  },
+  "scene": 0,
+  "scenes": [
+    {
+      "name": "Scene",
+      "nodes": [
+        0
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "extras": {
+        "asset_id": "jade_chrono_talisman_equipped",
+        "source_name": "Meshy_AI_Jade_Chrono_Talisman_20261223_texture.obj",
+        "asset_role": "capture_device_equipped_model",
+        "rig_status": "unrigged_source"
+      },
+      "mesh": 0,
+      "name": "Jade Chrono Talisman — Equipped Watch",
+      "rotation": [
+        0.7071068286895752,
+        0,
+        0,
+        0.7071068286895752
+      ]
+    }
+  ],
+  "materials": [
+    {
+      "doubleSided": true,
+      "name": "Jade Chrono Talisman — Original Baked Surface",
+      "pbrMetallicRoughness": {
+        "baseColorTexture": {
+          "index": 0
+        },
+        "metallicFactor": 0,
+        "roughnessFactor": 0.5
+      }
+    }
+  ],
+  "meshes": [
+    {
+      "name": "Jade Chrono Talisman — Equipped Watch — Exact Surface Subset",
+      "primitives": [
+        {
+          "attributes": {
+            "POSITION": 0,
+            "NORMAL": 1,
+            "TEXCOORD_0": 2
+          },
+          "indices": 3,
+          "material": 0
+        }
+      ]
+    }
+  ],
+  "textures": [
+    {
+      "sampler": 0,
+      "source": 0
+    }
+  ],
+  "images": [
+    {
+      "name": "Jade Chrono Talisman — Original 2K Color",
+      "uri": "../jade_chrono_talisman_original_albedo.png"
+    }
+  ],
+  "accessors": [
+    {
+      "bufferView": 0,
+      "componentType": 5126,
+      "count": 150686,
+      "type": "VEC3",
+      "min": [
+        -0.6927546262741089,
+        -0.17185042798519135,
+        -0.9511561393737793
+      ],
+      "max": [
+        0.6923577785491943,
+        0.1599615514278412,
+        0.6987453699111938
+      ]
+    },
+    {
+      "bufferView": 1,
+      "componentType": 5126,
+      "count": 150686,
+      "type": "VEC3"
+    },
+    {
+      "bufferView": 2,
+      "componentType": 5126,
+      "count": 150686,
+      "type": "VEC2"
+    },
+    {
+      "bufferView": 3,
+      "componentType": 5125,
+      "count": 527874,
+      "type": "SCALAR"
+    }
+  ],
+  "bufferViews": [
+    {
+      "buffer": 0,
+      "byteOffset": 0,
+      "byteLength": 1808232,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 1808232,
+      "byteLength": 1808232,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 3616464,
+      "byteLength": 1205488,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 4821952,
+      "byteLength": 2111496,
+      "target": 34963
+    }
+  ],
+  "samplers": [
+    {
+      "magFilter": 9729,
+      "minFilter": 9987
+    }
+  ],
+  "buffers": [
+    {
+      "uri": "jade_chrono_talisman_equipped_geometry.bin",
+      "byteLength": 6933448
+    }
+  ]
+}
