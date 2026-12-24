@@ -544,6 +544,7 @@ func join(slot: int, device := -1) -> Player:
 	var resumes_seat := device < 300 and (loaded or not starting) and Game.has_seat_checkpoint(slot)
 	Game.seed_checkpoint_for(slot)
 	pl.device = device
+	pl.remote = device == 300 + slot # reserved by NetCoop, before view/layout construction
 	if device < 100:
 		Game.bind_pad(slot, device)
 	var def := Characters.of(slot)
@@ -573,6 +574,9 @@ func join(slot: int, device := -1) -> Player:
 	players.append(pl)
 	players.sort_custom(func(a, b): return a.slot < b.slot)
 	_make_view(pl, def)
+	if pl.remote:
+		pl.view.hide()
+		pl.vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	if folk and pl.pet != stiffles and pl.pet != larry:
 		folk.set_played(def.name, true)                                # their wandering self steps aside
 	_sidekicks()
@@ -595,6 +599,17 @@ func join(slot: int, device := -1) -> Player:
 func leave(pl: Player) -> void:
 	if pl == null or pl.leaving:
 		return
+	if pl.remote:
+		# LAN disconnect must free its numbered seat before a reconnect arrives.
+		# The local cinematic would leave that seat occupied for over three seconds.
+		bubble_world.release(pl)
+		pl.leaving = true
+		pl.pet.controlled = false
+		pl.pet.forced = {}
+		_gone(pl)
+		return
+	if pl.slot == 1 and net and net.mode == NetCoop.Mode.HOST:
+		net.stop() # No primary authority remains after the host leaves.
 	bubble_world.release(pl)
 	pl.leaving = true
 	narrator.said.erase("leave")
@@ -873,7 +888,7 @@ func _process(dt: float) -> void:
 			if not guest and Input.is_action_just_pressed("p2_jump") and player(2) == null and players.size() < Characters.MAX_PLAYERS:
 				join(2, -1)                                       # player 2 on the keyboard (arrows, Period)
 			for pl in players.duplicate():
-				if pl.leaving or menu_for(pl.slot):
+				if pl.remote or pl.leaving or menu_for(pl.slot):
 					continue
 				if Input.is_action_just_pressed("p%d_start" % pl.slot) 						and Engine.get_process_frames() > int(menu_start_guard.get(pl.slot, -1)):
 					open_menu(pl.slot)                                 # Start: pause (that player's menu)
@@ -2073,6 +2088,9 @@ func consume_menu_back(slot: int) -> void:
 			owner.note.text = ""
 
 func open_menu(slot: int) -> void:
+	var owner := player(slot)
+	if owner and owner.remote:
+		return # Host-side keyboard/controller events never open a guest menu.
 	if menu_for(slot):
 		return
 	if not pause.is_open():

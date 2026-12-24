@@ -17,9 +17,10 @@ const PORT := 47810
 const FIND_PORT := 47811            # where hosts answer discovery queries
 const BEACON_PORT := 47812          # passive announcements, independent of host/listener binding
 const MAGIC := "SillyCrapGA"
-const PROTO := 2
+const PROTO := 3
 const MAX_GUESTS := 4
 const JOIN_TIMEOUT_MS := 12000
+const INPUT_STALE_MS := 650
 const PRESENCE_PANEL := preload("res://scripts/online_presence.gd")
 
 enum Mode { OFF, HOST, CLIENT }
@@ -41,6 +42,9 @@ var send_t := 0.0
 var input_t := 0.0
 var jumps := 0                      # client: presses so far
 var actions := 0
+var interactions := 0
+var signatures := 0
+var _last_pressed := {}
 var status := ""
 var join_deadline_ms := 0                    # for the menu
 var ask_t := 0.0
@@ -153,32 +157,58 @@ func _on_peer_connected(id: int) -> void:
 	if mode != Mode.HOST:
 		return
 	var slot: int = main.free_slot()
+	# A host must retain the primary seat; never assign it to a guest.
+	if main.player(1) == null:
+		_reject_peer(id)
+		return
 	if slot < 1:
-		rpc_id(id, "_full")
+		_reject_peer(id)
 		return
 	var pl = main.join(slot, 300 + slot)                              # (a pretend device: they're over the network)
 	if pl == null:
-		rpc_id(id, "_full")
+		_reject_peer(id)
 		return
 	pl.remote = true
 	pl.view.visible = false
 	main._layout(false)
-	guests[id] = {"slot": slot, "jumps": 0, "actions": 0, "input": {}}
+	pl.pet.forced = _neutral_input()
+	guests[id] = {"slot": slot, "jumps": 0, "actions": 0, "interactions": 0, "signatures": 0, "last": Time.get_ticks_msec()}
 	rpc_id(id, "_welcome", slot, pl.pet.char_name)
 	main._flash("P%d joined over the network!" % slot)
+
+
+func _reject_peer(id: int) -> void:
+	rpc_id(id, "_full")
+	var connection := peer
+	get_tree().create_timer(0.5).timeout.connect(func():
+		if peer == connection and mode == Mode.HOST and multiplayer.get_peers().has(id):
+			peer.disconnect_peer(id))
+
+
+func _neutral_input() -> Dictionary:
+	return {"move":Vector3.ZERO,"hold":false,"action_held":false,"sprint":false}
+
+
+func _clear_remote_input(pl) -> void:
+	if pl and is_instance_valid(pl.pet):
+		pl.pet.winding = false
+		pl.pet.wind_t = 0.0
+		pl.pet.buffer = 0.0
+		pl.pet.forced = _neutral_input()
 
 
 func _on_peer_gone(id: int) -> void:
 	if mode == Mode.HOST and guests.has(id):
 		var pl = main.player(guests[id].slot)
 		if pl:
+			_clear_remote_input(pl)
 			main.leave(pl)
 		guests.erase(id)
 
 
 ## (on the host) A guest's controls: the stick and camera, and how many presses so far.
 @rpc("any_peer", "unreliable_ordered")
-func _input_from(mx: float, mz: float, hold: bool, held: bool, n_jumps: int, n_actions: int) -> void:
+func _input_from(mx: float, mz: float, hold: bool, held: bool, n_jumps: int, n_actions: int, sprint: bool, n_interactions: int, n_signatures: int, blocked: bool) -> void:
 	var id := multiplayer.get_remote_sender_id()
 	if mode != Mode.HOST or not guests.has(id):
 		return
@@ -186,12 +216,24 @@ func _input_from(mx: float, mz: float, hold: bool, held: bool, n_jumps: int, n_a
 	var pl = main.player(g.slot)
 	if pl == null:
 		return
-	var f := {"move": Vector3(mx, 0, mz), "hold": hold, "action_held": held}
-	if n_jumps > g.jumps:
-		f["jump"] = true
-	if n_actions > g.actions:
-		f["action"] = true
-	g.jumps = n_jumps; g.actions = n_actions
+	if not is_finite(mx) or not is_finite(mz):
+		return
+	g.last = Time.get_ticks_msec()
+	# Consume cumulative edges monotonically; do not replay a dropped action
+	# on reopening a menu or overwrite one not yet consumed by physics.
+	var fresh := {"jump": n_jumps > g.jumps, "action": n_actions > g.actions,
+		"interact": n_interactions > g.interactions, "signature": n_signatures > g.signatures}
+	g.jumps = maxi(n_jumps, g.jumps)
+	g.actions = maxi(n_actions, g.actions)
+	g.interactions = maxi(n_interactions, g.interactions)
+	g.signatures = maxi(n_signatures, g.signatures)
+	if blocked:
+		_clear_remote_input(pl)
+		return
+	var f := {"move": Vector3(mx, 0, mz).limit_length(1.0), "hold": hold, "action_held": held, "sprint": sprint}
+	for edge in fresh:
+		if fresh[edge] or pl.pet.forced.get(edge,false):
+			f[edge] = true
 	pl.pet.forced = f
 
 
@@ -202,6 +244,7 @@ func _pick(char_name: String) -> void:
 	if mode == Mode.HOST and guests.has(id):
 		var pl = main.player(guests[id].slot)
 		if pl and main.play_as(pl, char_name):
+			pl.pet.forced = _neutral_input()
 			rpc_id(id, "_welcome", pl.slot, char_name)
 
 
@@ -300,6 +343,9 @@ func join(address: String) -> bool:
 	if session and session.has_visitors():
 		status = "Return from the developer test overlook before using LAN."
 		return false
+	if main.players.size()>1:
+		status = "Leave the additional local seats before joining another game."
+		return false
 	if main.has_mirror_assignments():
 		status = "Choose different characters before joining LAN play."
 		return false
@@ -316,6 +362,11 @@ func join(address: String) -> bool:
 	my_pet_name = ""
 	jumps=0
 	actions=0
+	interactions=0
+	signatures=0
+	_last_pressed.clear()
+	input_t=0.0
+	snapshots=0
 	join_deadline_ms = Time.get_ticks_msec() + JOIN_TIMEOUT_MS
 	status = "Connecting to %s..." % address
 	main._refresh_menu_pause()
@@ -335,7 +386,17 @@ func _welcome(slot: int, char_name: String) -> void:
 	my_slot = slot
 	my_pet_name = char_name
 	status = "Playing as P%d over the network." % slot
-	main.become_guest(char_name)
+	if not main.guest:
+		main.become_guest(char_name)
+	elif main.player(1):
+		# A character change is not another connection or wallet reset.
+		var pl = main.player(1)
+		var p = main.puppet_pet(char_name)
+		if p and pl.pet != p:
+			pl.pet.controlled = false
+			pl.pet = p
+			pl.cam.follow(p)
+			pl.tag.text = "P%d  %s" % [slot,char_name]
 
 
 @rpc("authority", "reliable")
@@ -448,6 +509,10 @@ func _send_input() -> void:
 	var pl = main.player(1)
 	if pl == null:
 		return
+	var blocked: bool = pl.pet.menu_input_blocked or main.get("in_cutscene") == true
+	if blocked:
+		rpc_id(1, "_input_from", 0.0, 0.0, false, false, jumps, actions, false, interactions, signatures, true)
+		return
 	var v := Input.get_vector("p1_left", "p1_right", "p1_up", "p1_down")
 	if main.touch and main.touch.has_method("stick"):
 		var tv: Vector2 = main.touch.stick()
@@ -456,8 +521,9 @@ func _send_input() -> void:
 	var yaw: float = pl.cam.yaw
 	var fwd := Vector3(-sin(yaw), 0, -cos(yaw))
 	var right := Vector3(cos(yaw), 0, -sin(yaw))
-	var m := right * v.x - fwd * v.y
-	rpc_id(1, "_input_from", m.x, m.z, Input.is_action_pressed("p1_jump"), Input.is_action_pressed("p1_action"), jumps, actions)
+	var sprinting := Input.is_action_pressed("p1_sprint") or TouchControls.active
+	var m := (right * v.x - fwd * v.y) * (1.0 if sprinting else Pet.WALK)
+	rpc_id(1, "_input_from", m.x, m.z, Input.is_action_pressed("p1_jump"), Input.is_action_pressed("p1_action"), jumps, actions, sprinting, interactions, signatures, false)
 
 
 func pick(char_name: String) -> void:
@@ -495,18 +561,35 @@ func is_guest() -> bool:
 	return mode == Mode.CLIENT and my_slot > 0
 
 
-func _unhandled_input(e: InputEvent) -> void:
-	if mode != Mode.CLIENT:
+# Sample Godot's action state every frame. TouchControls drives Input.action_press
+# directly (which never produces an _unhandled_input event).
+func _sample_edges() -> void:
+	if not is_guest():
 		return
-	if e.is_action_pressed("p1_jump"):
-		jumps += 1
-	if e.is_action_pressed("p1_action"):
-		actions += 1
+	var pl = main.player(1)
+	if not pl:
+		return
+	var blocked: bool = pl.pet.menu_input_blocked or main.get("in_cutscene")==true
+	for edge: String in ["jump","action","interact","signature"]:
+		var action := "p1_"+edge
+		var held := Input.is_action_pressed(action)
+		var fresh: bool = (held and not _last_pressed.get(edge,false)) or Input.is_action_just_pressed(action)
+		_last_pressed[edge] = held
+		if blocked or not fresh:
+			continue
+		match edge:
+			"jump": jumps += 1
+			"action": actions += 1
+			"interact": interactions += 1
+			"signature": signatures += 1
 
 
 func _process(dt: float) -> void:
 	match mode:
 		Mode.HOST:
+			for g in guests.values():
+				if Time.get_ticks_msec() - int(g.last) > INPUT_STALE_MS:
+					_clear_remote_input(main.player(g.slot))
 			announce_t -= dt
 			if announce_t <= 0.0 and finder:
 				announce_t = 0.5
@@ -519,6 +602,7 @@ func _process(dt: float) -> void:
 			elif guests.is_empty() and _presence and _presence.visible:
 				_presence.update_party([],1)
 		Mode.CLIENT:
+			_sample_edges()
 			if my_slot == 0 and join_deadline_ms > 0 and Time.get_ticks_msec() >= join_deadline_ms:
 				status = "No reply from the host. Check the address and try again."
 				stop()
