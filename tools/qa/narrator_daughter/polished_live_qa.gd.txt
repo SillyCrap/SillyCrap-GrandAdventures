@@ -1,0 +1,447 @@
+extends SceneTree
+## Full production daughter controller/rig in isolated native physics courts; exact
+## atlas/region excerpts. Not a full world checkout. P2 cannot trigger her.
+const DAUGHTER=preload("res://scripts/narrator_daughter.gd")
+const TRAVEL=preload("res://scripts/narrator_daughter_travel.gd")
+const TOWNS=preload("res://scripts/narrator_daughter_towns.gd")
+const BEE_VIEW=preload("res://scripts/bee_latis_view_access.gd")
+const BEE_PATH=preload("res://scripts/bee_latis_path.gd")
+var checks:=0
+var failed:=0
+var world
+var p1
+var p2
+var daughter
+var camera:Camera3D
+var key:DirectionalLight3D
+var env:WorldEnvironment
+var captured:=0
+var backdrop:Node3D
+var render_frames:=false
+var face_preview:=false
+var polished_source:=false
+var active_clips:Array[String]=[]
+class Hero extends CharacterBody3D:
+	var char_name:="Stiffles"
+	var controlled:=true
+	var puppet:=false
+	var fainted:=false
+	var frozen:=false
+	var menu_input_blocked:=false
+	var dozing:=false
+	var bubble_visit:=false
+	var goal:=Vector3.INF
+	var model:Node3D
+	var cam:Camera3D
+	func fit(n:Node,xf:Transform3D,acc:Array,top:=false)->void:
+		var t:=xf
+		if n is Node3D and not top:t=xf*(n as Node3D).transform
+		if n is MeshInstance3D:
+			var a:AABB=t*(n as MeshInstance3D).get_aabb()
+			acc[0]=a if acc[0]==null else (acc[0] as AABB).merge(a)
+		for c in n.get_children():fit(c,t,acc)
+	func build(who:String,seat:int)->Hero:
+		char_name=who.capitalize()
+		model=load("res://assets/models/"+who+".glb").instantiate();add_child(model)
+		var acc:Array=[null];fit(model,Transform3D.IDENTITY,acc,true)
+		var a:AABB=acc[0];model.position=Vector3(-a.get_center().x,-a.position.y,-a.get_center().z)
+		var anim:AnimationPlayer=model.find_children("*","AnimationPlayer",true,false)[0];anim.play("idle")
+		var col:=CollisionShape3D.new();var box:=BoxShape3D.new();box.size=Vector3(.9 if who=="stiffles" else 1.1,a.size.y*.9,.9 if who=="stiffles" else 1.1)
+		col.shape=box;col.position.y=a.size.y*.45;add_child(col)
+		collision_layer=2;collision_mask=1;floor_snap_length=.6
+		cam=Camera3D.new();cam.add_to_group("player_cam");cam.cull_mask=1|(1<<(seat+9));cam.position=Vector3(0,2.5,4.5);add_child(cam)
+		return self
+	func _physics_process(dt:float)->void:
+		var d:=goal-global_position if goal.is_finite() else Vector3.ZERO;d.y=0.
+		var m:=d.normalized()*minf(5.5,d.length()/maxf(dt,.001))
+		velocity.x=m.x;velocity.z=m.z;velocity.y-=30.*dt;move_and_slide()
+class Seat:
+	var slot:=1
+	var pet:Hero
+	var remote:=false
+	var leaving:=false
+	func setup(id:int,p:Hero)->Seat:slot=id;pet=p;return self
+class MainProbe extends Node3D:
+	var guest:=false
+	var in_cutscene:=false
+	var playing:=true
+	var players:Array=[]
+	var exploration_map=load("res://scripts/map_scope.gd").new()
+	func is_playing()->bool:return playing
+	func player(i:int):
+		for pl in players:
+			if pl.slot==i:return pl
+		return null
+func _initialize()->void:call_deferred("run")
+func check(ok:bool,label:String)->void:
+	if ok:checks+=1;print("PASS ",label)
+	else:failed+=1;printerr("FAIL ",label)
+func ticks(n:int)->void:
+	for i in n:await physics_frame
+func wait_for(done:Callable,limit:=600)->bool:
+	for i in limit:
+		if done.call():return true
+		await physics_frame
+	return false
+func floor_patch(center:Vector3,size:Vector2,snow:bool)->void:
+	var b:=StaticBody3D.new();b.position=center+Vector3.DOWN*.18
+	var c:=CollisionShape3D.new();var s:=BoxShape3D.new();s.size=Vector3(size.x,.36,size.y);c.shape=s;b.add_child(c);world.add_child(b)
+	var mesh:=MeshInstance3D.new();var flat:=PlaneMesh.new();flat.size=size;mesh.mesh=flat;mesh.position.y=.18
+	var mat:=StandardMaterial3D.new()
+	if snow:
+		mat.albedo_texture=_mipped("res://assets/shared/world_detail/snow_02_color.webp")
+		mat.normal_enabled=true;mat.normal_texture=_mipped("res://assets/shared/world_detail/snow_02_normal.webp")
+		mat.roughness_texture=_mipped("res://assets/shared/world_detail/snow_02_roughness.webp")
+		mat.uv1_scale=Vector3(size.x/2.5,size.y/2.5,1.)
+	else:
+		mat.albedo_texture=_mipped("res://assets/textures/painted/cobbles.png")
+		mat.normal_enabled=true;mat.normal_texture=_mipped("res://assets/textures/painted/cobbles_n.png")
+		mat.uv1_scale=Vector3(size.x/2.2,size.y/2.2,1.)
+	mat.normal_scale=.30;mat.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	mat.albedo_color=Color(.79,.81,.84) if not snow else Color(.92,.95,1.)
+	mat.roughness=.88;mesh.material_override=mat;b.add_child(mesh)
+func _mipped(path:String)->Texture2D:
+	var tex:Texture2D=load(path);var img:=tex.get_image()
+	if img.is_compressed():img.decompress()
+	img.generate_mipmaps();return ImageTexture.create_from_image(img)
+func lighting(dark:=false)->void:
+	env.environment.background_color=Color(.045,.055,.09) if dark else Color(.59,.69,.80)
+	env.environment.ambient_light_color=Color(.47,.56,.85) if dark else Color(.88,.94,1.)
+	env.environment.ambient_light_energy=.35 if dark else .65
+	key.light_color=Color(.68,.78,1.) if dark else Color(1.,.94,.84)
+	key.light_energy=.58 if dark else 1.25
+func frame_camera(point:Vector3,yaw:float)->void:
+	camera.fov=39.
+	var dir:=Vector3(sin(yaw),0.,cos(yaw))
+	camera.position=point+dir*4.0+Vector3.UP*1.58+Vector3(dir.z,0.,-dir.x)*.5
+	camera.look_at(point+Vector3.UP*.96)
+	if not render_frames:return
+	if is_instance_valid(backdrop):backdrop.free()
+	backdrop=Node3D.new();backdrop.name="ScopedVisualBackdrop";world.add_child(backdrop)
+	var pack:Node3D=load("res://assets/models/kit/rocks_b.glb").instantiate()
+	var rock:Mesh=pack.find_children("*","MeshInstance3D",true,false)[0].mesh;pack.free()
+	var a:=rock.get_aabb()
+	for k in 5:
+		var mi:=MeshInstance3D.new();mi.mesh=rock
+		var height:=2.2+float(k%3)*.85
+		var scale_:float=height/maxf(.01,a.size.y);mi.scale=Vector3.ONE*scale_
+		mi.rotation.y=float(k)*1.71
+		var lateral:float=(float(k)-2.)*3.6
+		var side:=Vector3(dir.z,0.,-dir.x)
+		mi.position=point-dir*(5.4+.6*float(k%2))+side*lateral+Vector3.UP*(-a.position.y*scale_-.05)
+		backdrop.add_child(mi)
+func save_frame(folder:String)->void:
+	if not render_frames:return
+	await process_frame
+	await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_png("res://"+folder+"/%05d.png"%captured)
+	captured+=1
+func run()->void:
+	render_frames="--render" in OS.get_cmdline_user_args()
+	face_preview="--face-preview" in OS.get_cmdline_user_args()
+	polished_source="--polished-albedo" in OS.get_cmdline_user_args()
+	world=MainProbe.new();root.add_child(world);current_scene=world
+	floor_patch(Vector3(-116,-31.55,-85),Vector2(94,115),false)
+	floor_patch(Vector3(0,0,32),Vector2(82,130),true)
+	env=WorldEnvironment.new();env.environment=Environment.new();env.environment.background_mode=Environment.BG_COLOR
+	env.environment.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR;world.add_child(env)
+	key=DirectionalLight3D.new();key.rotation_degrees=Vector3(-45,-32,0);key.shadow_enabled=true;world.add_child(key);lighting()
+	camera=Camera3D.new();camera.fov=39.;world.add_child(camera);camera.current=true
+	p1=Hero.new().build("stiffles",1);world.add_child(p1);p1.position=Vector3(-120,-31.5,-82)
+	p2=Hero.new().build("larry",2);world.add_child(p2);p2.position=Vector3(0,.08,6.)
+	world.players=[Seat.new().setup(1,p1),Seat.new().setup(2,p2)]
+	world.playing=false
+	daughter=DAUGHTER.install(world)
+	check(daughter.can_prepare_story() and not daughter.body.visible,"title validates exact native story-ready rig without showing actor")
+	world.playing=true
+	if not daughter.available:
+		printerr("Daughter live native rig unavailable; require EXACT source motion variant");quit(2);return
+	var id:int=daughter.body.get_instance_id()
+	daughter.anim.animation_started.connect(func(n):active_clips.append(String(n)))
+	daughter.rng.seed=512
+	check(DAUGHTER.install(world)==daughter and daughter.body.collision_layer==0 and daughter.model.scene_file_path==DAUGHTER.EXACT_RIG,"single exact animated character and nonblocking body")
+	if not await wait_for(func():return daughter.travel.phase==TRAVEL.Phase.PRESENT,420):
+		printerr("No clear arrival found ",daughter.seen_town," ",p1.global_position);quit(3);return
+	check(daughter.travel.town=="jade_valley" and daughter.body.visible and TOWNS.town_at(world.exploration_map,daughter.body.global_position)=="jade_valley","P1 Jade arrival despite P2 Lantern")
+	check(daughter.body.global_position.distance_to(p1.global_position)>=4.0 and daughter.body.is_on_floor(),"safe grounded arrival separate from P1")
+	var initial:Vector3=daughter.body.global_position
+	daughter.roam_wait=.1
+	await ticks(440)
+	check(daughter.body.global_position.distance_to(initial)>.3 and active_clips.has("walk") and daughter.body.is_on_floor(),"actual physical walk/roam with source clip")
+	check(daughter.travel.town=="jade_valley","roaming stays inside current town")
+	# P1 menu freezes relocation and animation; P2 does not claim the actor.
+	p1.menu_input_blocked=true
+	p1.position=Vector3(-83,-31.45,-82)
+	var loc:Vector3=daughter.body.global_position;var phase:int=daughter.travel.phase;var anim_pos:float=daughter.anim.current_animation_position
+	await ticks(180)
+	check(daughter.travel.phase==phase and daughter.body.global_position.distance_to(loc)<.02 and absf(daughter.anim.current_animation_position-anim_pos)<.05,"P1 menu freezes one actor and transition")
+	p1.menu_input_blocked=false
+	# The fixture places P1 outside the region to test the actual town-departure event;
+	# this is not a claim that the real full map route has been physically traversed.
+	p2.position=Vector3(-123,-31.45,-85)
+	if render_frames:DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://departure_final_frames"))
+	captured=0
+	if not await wait_for(func():return daughter.travel.phase==TRAVEL.Phase.SALUTE,300):printerr("No actual depart");quit(4);return
+	frame_camera(daughter.body.global_position,daughter.facing)
+	var depart_id:int=daughter.body.get_instance_id()
+	for i in 260:
+		await physics_frame
+		if render_frames and i%2==0:await save_frame("departure_final_frames")
+		if daughter.travel.phase==TRAVEL.Phase.WAITING:
+			if render_frames:
+				for j in 12:await save_frame("departure_final_frames")
+			break
+	check(active_clips.has("salute") and daughter.travel.phase==TRAVEL.Phase.WAITING and not daughter.body.visible,"authentic salute→shadow→hide on P1 departure")
+	check(daughter.body.get_instance_id()==depart_id and depart_id==id and daughter.travel.town=="","same one actor now absent despite P2 remaining Jade")
+	p1.position=Vector3(0,.08,8.);p1.velocity=Vector3.ZERO
+	lighting(true)
+	if render_frames:DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://arrival_final_frames"))
+	captured=0
+	if not await wait_for(func():return daughter.travel.phase==TRAVEL.Phase.SHADOW_IN,420):printerr("No destination arrival");quit(5);return
+	frame_camera(daughter.body.global_position,daughter.facing)
+	for i in 125:
+		await physics_frame
+		if render_frames and i%2==0:await save_frame("arrival_final_frames")
+	check(daughter.travel.town=="lantern_town" and daughter.travel.phase==TRAVEL.Phase.PRESENT and daughter.body.visible and daughter.body.get_instance_id()==id,"same authentic actor materializes in P1 Lantern, no duplicate")
+	check(daughter.body.global_position.distance_to(p1.global_position)>=4.0 and TOWNS.town_at(world.exploration_map,daughter.body.global_position)=="lantern_town","destination safe floor and correct town")
+	check(not daughter.shadow_active and not daughter.ink_fx.visible,"no ghost shadow remains after arrival")
+	# Real story lease temporarily claimed during a frozen P1 cinematic.
+	world.in_cutscene=true;p1.frozen=true
+	var stage:Vector3=daughter.body.global_position+Vector3(2.1,0,0)
+	check(daughter.story_claim("qa_scene",stage),"story claims actual actor during cutscene")
+	if not await wait_for(func():return daughter.story_ready("qa_scene"),600):printerr("Story lease did not arrive");quit(6);return
+	check(not daughter.story_claim("other_scene",stage) and daughter.story_focal_point().is_finite(),"exclusive story lease and reliable camera focal point")
+	var received:Array[String]=[]
+	daughter.story_line.connect(func(line):received.append(line))
+	check(daughter.story_say("Scoped test subtitle",false) and not daughter.speech.speaking() and received.size()==1,"P1 subtitle API avoids duplicate world bubble")
+	await face_regression()
+	check(daughter.story_play("qa_scene","salute"),"actual source gesture API")
+	await ticks(170)
+	check(daughter.travel.phase==TRAVEL.Phase.PRESENT and daughter.body.visible,"claimed cinematic salute does not teleport or vanish")
+	var goal:Vector3=daughter.body.global_position+Vector3(3.0,0,0)
+	check(daughter.story_walk_to("qa_scene",goal),"story path validated")
+	var walk_expr:Dictionary=daughter.face_overlay.shape_slot("quip")
+	if not walk_expr.is_empty():
+		check(daughter.story_expression("qa_scene","quip",.72,1.5),"actual source expression may layer over physical story walk")
+		var walked_with_expression:=false
+		var start_walk:Vector3=daughter.body.global_position
+		for tick in 55:
+			await physics_frame
+			if daughter.anim.current_animation=="walk" and walk_expr.mesh.get_blend_shape_value(walk_expr.index)>.5 and daughter.body.global_position.distance_to(start_walk)>.2:walked_with_expression=true
+		check(walked_with_expression,"same real source walk continues while authored quip is visible")
+	if not await wait_for(func():return daughter.story_arrived("qa_scene"),420):printerr("Story physical walk not completed");quit(7);return
+	check(daughter.body.global_position.distance_to(goal)<.30,"story walk is physical, not instantaneous")
+	if not daughter.face_overlay.shape_slot("quip").is_empty():daughter.story_expression("qa_scene","quip",.72,1.5)
+	check(daughter.story_depart("qa_scene"),"explicit cinematic departure uses actual salute")
+	check(not daughter.face_overlay.active,"departure resets any lease expression")
+	if not await wait_for(func():return daughter.story_departed("qa_scene"),420):printerr("Story departure not finished");quit(8);return
+	await ticks(150)
+	check(daughter.story_departed("qa_scene") and not daughter.ink_fx.visible,"held lease remains absent, no ghost shadow")
+	check(daughter.story_release("qa_scene"),"story releases single actor")
+	world.in_cutscene=false;p1.frozen=false
+	if not await wait_for(func():return daughter.travel.phase==TRAVEL.Phase.PRESENT,420):printerr("Return to town missing");quit(8);return
+	check(daughter.travel.town=="lantern_town" and daughter.body.get_instance_id()==id,"return to P1 town roaming without duplication")
+	if not daughter.face_overlay.shape_slot("quip").is_empty():
+		check(daughter.story_claim("release_qa",daughter.body.global_position) and daughter.story_ready("release_qa"),"new local story claim for facial release")
+		check(daughter.story_expression("release_qa","quip",.65,1.2),"release test starts actual expression")
+		await ticks(12)
+		check(daughter.story_release("release_qa") and not daughter.face_overlay.active,"story release resets actual expression")
+	await private_city_test(id)
+	print("DAUGHTER LIVE NATIVE SCOPE ",checks," PASS ",failed," FAIL, exact motion variant, real source actor/rig and physics. Not full Main terrain.")
+	quit(0 if failed==0 else 8)
+
+func private_city_test(id:int)->void:
+	# Exact source gate transform and registered private view origin (isolated floor).
+	var city:=Node3D.new()
+	city.position=BEE_PATH.ORIGIN+BEE_PATH.point(BEE_PATH.CREST+4.).rotated(Vector3.UP,BEE_PATH.YAW)
+	city.rotation.y=BEE_PATH.YAW
+	var plaza:=city.transform*BEE_PATH.PLAZA
+	world.exploration_map._built["grand_bee_latis"]={}
+	world.exploration_map.active.append({"id":"grand_bee_latis","at":plaza,"r":5.6,"h":3.1})
+	p1.position=plaza+Vector3.UP*.08;p1.velocity=Vector3.ZERO
+	check(daughter._town_for(p1,p1.global_position)=="","private atlas pin alone never grants access")
+	city.name="GrandBeeLatis";city.add_to_group(BEE_VIEW.GROUP);world.add_child(city)
+	floor_patch(plaza,Vector2(22,20),true)
+	await ticks(12)
+	check(daughter._town_for(p1,p1.global_position)=="","real registered city alone is no access")
+	BEE_VIEW.apply_view(p1.cam,p1)
+	BEE_VIEW.apply_view(p2.cam,p2)
+	check(p1.has_meta(BEE_VIEW.CAME_IN) and (p1.cam.cull_mask&BEE_VIEW.MASK)!=0 and (p2.cam.cull_mask&BEE_VIEW.MASK)==0,"actual camera access grants P1 only, not outside P2")
+	if not await wait_for(func():return daughter.travel.town=="grand_bee_latis" and daughter.travel.phase==TRAVEL.Phase.PRESENT,720):
+		check(false,"actual private city arrival");return
+	check(daughter.body.get_instance_id()==id and daughter.city_layer,"same single actor and private city layer")
+	var all_private:=true
+	for g:GeometryInstance3D in daughter.body.find_children("*","GeometryInstance3D",true,false):
+		if g==daughter.speech.bubble or g==daughter.speech.label:continue
+		if g.layers!=BEE_VIEW.MASK:all_private=false
+	check(all_private,"all actual model and shadow geometry invisible to unauthorized camera")
+	daughter.speech.say("Scoped private text",false)
+	check(daughter.speech.bubble.layers==BEE_VIEW.MASK and daughter.speech.label.layers==BEE_VIEW.MASK and (p2.cam.cull_mask&daughter.speech.label.layers)==0,"speech never leaks to outside P2")
+	daughter.speech.visible=false
+	daughter._set_shadow(.5)
+	var ink_private:=true
+	for g:GeometryInstance3D in daughter.ink_fx.find_children("*","GeometryInstance3D",true,false):
+		if g.layers!=BEE_VIEW.MASK:ink_private=false
+	check(ink_private and daughter.ink_fx.visible,"active actual ink FX retain private city mask")
+	daughter._set_shadow(0.)
+	p1.position=Vector3(0,.08,8.);p1.velocity=Vector3.ZERO;BEE_VIEW.apply_view(p1.cam,p1)
+	check(not p1.has_meta(BEE_VIEW.CAME_IN) and (p1.cam.cull_mask&BEE_VIEW.MASK)==0,"actual view exit revokes access")
+	if not await wait_for(func():return daughter.travel.town=="lantern_town" and daughter.travel.phase==TRAVEL.Phase.PRESENT,720):
+		check(false,"public return arrival");return
+	check(not daughter.city_layer and daughter.speech.get("city_mask")==0 and not daughter.ink_fx.visible and daughter.body.get_instance_id()==id,"public arrival restores original layer, no duplicate or leaked shadow")
+
+func face_regression()->void:
+	var overlay=daughter.face_overlay
+	var quip:Dictionary=overlay.shape_slot("quip")
+	check(not daughter.story_expression("wrong_owner","quip",.85,1.6),"expression rejects wrong story lease")
+	check(not daughter.story_expression("qa_scene","blink_closed",.85,1.6),"expression cannot manually override authored eyelid")
+	if quip.is_empty():
+		check(not daughter.story_expression("qa_scene","quip",.85,1.6),"older authentic body no facial source: safe optional false")
+		return
+	var smile:Dictionary=overlay.shape_slot("smile")
+	var alert:Dictionary=overlay.shape_slot("alert")
+	var lid:MeshInstance3D
+	for node in daughter.model.find_children("*","MeshInstance3D",true,false):
+		if node.find_blend_shape_by_name("blink_closed")>=0:lid=node
+	check(not smile.is_empty() and not alert.is_empty() and is_instance_valid(lid) and lid!=quip.mesh,"actual three source body expressions and separate source eyelid skin")
+	if not is_instance_valid(lid) or smile.is_empty() or alert.is_empty():return
+	var body_mesh:MeshInstance3D=quip.mesh
+	var body_mat:=body_mesh.get_active_material(0) as StandardMaterial3D
+	var lid_mat:=lid.get_active_material(0) as StandardMaterial3D
+	var body_tex:Texture2D=body_mat.albedo_texture if body_mat else null
+	var lid_tex:Texture2D=lid_mat.albedo_texture if lid_mat else null
+	if polished_source:_verify_polished_materials(body_tex,lid_tex)
+	var qindex:int=quip.index
+	var blink_index:int=lid.find_blend_shape_by_name("blink_closed")
+	var blink_half:int=lid.find_blend_shape_by_name("blink_half")
+	var anim=daughter.anim
+	var sources:Dictionary={}
+	for key in anim.get_animation_list():
+		var a:Animation=anim.get_animation(key)
+		sources[String(key)]=[a.get_instance_id(),a.get_track_count(),a.length]
+	var playing:String=anim.current_animation
+	if render_frames or face_preview:
+		_face_camera()
+		await _save_face("face_baseline_native.png")
+	check(daughter.story_expression("qa_scene","quip",.85,1.6),"actual quip source expression begins without switching animation")
+	var peak:=0.;var blink_peak:=0.;var base_peak:=0.
+	for i in 60:
+		await physics_frame
+		peak=maxf(peak,body_mesh.get_blend_shape_value(qindex))
+		blink_peak=maxf(blink_peak,maxf(lid.get_blend_shape_value(blink_index),lid.get_blend_shape_value(blink_half)))
+		base_peak=maxf(base_peak,absf(overlay.source_value))
+	check(peak>.78 and peak<.88 and base_peak<.002 and anim.current_animation==playing,"post-mixer quip reaches authored weight without accumulating or changing body animation")
+	if render_frames or face_preview:_face_camera()
+	if render_frames or face_preview:await _save_face("face_quip_native.png")
+	await ticks(80)
+	check(not overlay.active and absf(body_mesh.get_blend_shape_value(qindex))<.002,"quip eased back to actual source zero")
+	var peak_source:=0.;var peak_effect:=0.
+	check(daughter.story_expression("qa_scene","smile",.65,1.5),"actual smile channel additive source overlay")
+	for i in 60:
+		await physics_frame
+		peak_source=maxf(peak_source,overlay.source_value);peak_effect=maxf(peak_effect,smile.mesh.get_blend_shape_value(smile.index))
+		blink_peak=maxf(blink_peak,maxf(lid.get_blend_shape_value(blink_index),lid.get_blend_shape_value(blink_half)))
+	check(peak_effect>.45 and peak_effect<=1.001 and anim.current_animation==playing,"smile source channel remains bounded under original mixer")
+	if render_frames or face_preview:await _save_face("face_smile_native.png")
+	await ticks(90)
+	check(not overlay.active,"smile finishes without residual lease")
+	check(daughter.story_expression("qa_scene","alert",.95,1.4),"actual alert source expression begins")
+	check(absf(overlay.strength-.65)<.001,"smile/alert extra overlay strength conservatively bounded")
+	await ticks(24)
+	p1.menu_input_blocked=true
+	await ticks(5)
+	check(not overlay.active,"P1 menu clears the source expression")
+	p1.menu_input_blocked=false
+	await ticks(15)
+	check(daughter.story_expression("qa_scene","quip",.75,1.3),"global pause test starts actual expression")
+	await ticks(10)
+	paused=true
+	await process_frame
+	check(not overlay.active,"global single-player tree pause clears expression immediately")
+	paused=false
+	await ticks(15)
+	var saved_blink:=false
+	for i in 210:
+		await physics_frame
+		blink_peak=maxf(blink_peak,maxf(lid.get_blend_shape_value(blink_index),lid.get_blend_shape_value(blink_half)))
+		if (render_frames or face_preview) and not saved_blink and lid.get_blend_shape_value(blink_index)>.72:
+			saved_blink=true;await _save_face("face_blink_native.png")
+	check(blink_peak>.45,"actual eyelid source animation still active during/after body expression")
+	var clips_unchanged:=true
+	for key in anim.get_animation_list():
+		var a:Animation=anim.get_animation(key)
+		if sources.get(String(key),[])!=[a.get_instance_id(),a.get_track_count(),a.length]:clips_unchanged=false
+	check(clips_unchanged,"all actual source clips/resources/track counts untouched")
+	var materials:Array=[]
+	for node in daughter.model.find_children("*","MeshInstance3D",true,false):
+		var mats:Array=[]
+		for k in node.mesh.get_surface_count():mats.append([node.get_surface_override_material(k),node.get_active_material(k)])
+		materials.append({"mesh":node,"base":node.material_override,"surfaces":mats,"shapes":node.get_blend_shape_count()})
+	check(daughter.story_expression("qa_scene","quip",.8,1.6),"expression starts before shadow")
+	await ticks(24)
+	daughter._set_shadow(.15)
+	if render_frames or face_preview:
+		_face_camera();await _save_face("face_shadow_close_native.png")
+	daughter._set_shadow(.48)
+	check(not overlay.active and daughter.shadow_active and absf(body_mesh.get_blend_shape_value(qindex))<.002,"actual shadow cancels expression and restores source pose weights")
+	var masked:=true
+	for e in materials:
+		for k in e.surfaces.size():
+			if not e.mesh.get_surface_override_material(k) is ShaderMaterial:masked=false
+	check(masked,"actual both face meshes receive same shadow shader")
+	if polished_source:
+		var body_shader:=body_mesh.get_surface_override_material(0) as ShaderMaterial
+		var lid_shader:=lid.get_surface_override_material(0) as ShaderMaterial
+		check(body_shader!=null and lid_shader!=null and body_shader.get_shader_parameter("source_albedo")==body_tex and lid_shader.get_shader_parameter("source_albedo")==lid_tex,"actual shadow shader uses polished body and unchanged source eyelid atlas")
+	if render_frames or face_preview:
+		frame_camera(daughter.body.global_position,daughter.facing)
+		await _save_face("face_shadow_native.png")
+	daughter._set_shadow(0.)
+	var exact:=true
+	for e in materials:
+		if e.mesh.material_override!=e.base or e.mesh.get_blend_shape_count()!=e.shapes:exact=false
+		for k in e.surfaces.size():
+			if e.mesh.get_surface_override_material(k)!=e.surfaces[k][0] or e.mesh.get_active_material(k)!=e.surfaces[k][1]:exact=false
+	check(exact and not daughter.ink_fx.visible,"exact genuine body+eyelid source materials and blendshapes restored, no ghost FX")
+	if polished_source:
+		var restored_body:=body_mesh.get_active_material(0) as StandardMaterial3D
+		var restored_lid:=lid.get_active_material(0) as StandardMaterial3D
+		check(restored_body.albedo_texture==body_tex and restored_lid.albedo_texture==lid_tex and _texture_matches(restored_body.albedo_texture,"narrator_daughter_face_polished_albedo.png"),"post-shadow body albedo remains authentic approved polished derivative and lid atlas unchanged")
+	if render_frames or face_preview:
+		_face_camera()
+		await _save_face("face_restored_native.png")
+
+func _face_camera()->void:
+	var dir:=Vector3(sin(daughter.facing),0.,cos(daughter.facing))
+	camera.position=daughter.body.global_position+dir*1.45+Vector3.UP*1.58
+	camera.fov=30.
+	camera.look_at(daughter.story_focal_point())
+
+func _save_face(filename:String)->void:
+	await process_frame
+	await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_png("res://"+filename)
+
+const DAUGHTER_SOURCE_ROOT:="res://assets/models/characters/narrator_daughter/"
+func _texture_matches(tex:Texture2D,filename:String)->bool:
+	if tex==null:return false
+	print("SOURCE MATERIAL TEXTURE ",tex.resource_path," name ",tex.resource_name," expecting ",filename)
+	if tex.resource_path.ends_with(filename) or String(tex.resource_name).ends_with(filename):return true
+	var expected:=Image.load_from_file(DAUGHTER_SOURCE_ROOT+filename)
+	var native:=tex.get_image()
+	if expected==null or native==null:return false
+	if native.is_compressed():native.decompress()
+	expected.convert(Image.FORMAT_RGBA8);native.convert(Image.FORMAT_RGBA8)
+	if expected.get_size()!=native.get_size():return false
+	expected.clear_mipmaps();native.clear_mipmaps()
+	return expected.get_data()==native.get_data()
+
+func _verify_polished_materials(body_tex:Texture2D,lid_tex:Texture2D)->void:
+	check(FileAccess.get_sha256(DAUGHTER_SOURCE_ROOT+"narrator_daughter_face_polished_albedo.png")=="6450baba1c5f38dfa59f9c898ed44bc4e1a0b9a48e5c0720da5d1c94a1861090","exact owner-derived polished texture bytes")
+	check(FileAccess.get_sha256(DAUGHTER_SOURCE_ROOT+"narrator_daughter_original_albedo.png")=="98f52877ac58de9e4d24ec91b188e3677a6b8c4d809a8c712ff2c4f1a234bd32" and FileAccess.get_sha256(DAUGHTER_SOURCE_ROOT+"narrator_daughter_source_eyelid_atlas.png")=="1aac6276f9452058a9ab02301e1d98da90bbb56e43ede5776af5fff910302594","original master and source eyelid atlas raw bytes unchanged")
+	check(_texture_matches(body_tex,"narrator_daughter_face_polished_albedo.png") and _texture_matches(lid_tex,"narrator_daughter_source_eyelid_atlas.png"),"native source body uses polished texture and authentic unchanged eyelid")
+	var master:Node3D=load(DAUGHTER_SOURCE_ROOT+"narrator_daughter.gltf").instantiate()
+	var root_mesh:MeshInstance3D=master.find_children("*","MeshInstance3D",true,false)[0]
+	var mat:=root_mesh.get_active_material(0) as StandardMaterial3D
+	check(mat!=null and _texture_matches(mat.albedo_texture,"narrator_daughter_original_albedo.png"),"actual native static master uses untouched original atlas, not derivative")
+	master.free()
