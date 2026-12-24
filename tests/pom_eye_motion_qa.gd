@@ -2,6 +2,7 @@ extends SceneTree
 const ROOT="res://assets/models/folk/snow_enemies/pom_eye/"
 var passed:=0
 var failed:=0
+var _morph_shapes:Array=[]
 func check(ok:bool,label:String)->void:
  if ok:passed+=1
  else:failed+=1
@@ -21,12 +22,14 @@ func one_vertex(i:int,v:PackedVector3Array,w:PackedFloat32Array,j:PackedInt32Arr
   if weight>0.0000001:p+=((spans[j[i*stride+k]]*v[i])*weight)
  return p
 func actual_morph_vertices(mi:MeshInstance3D,v:PackedVector3Array)->PackedVector3Array:
- var out:=v.duplicate()
- var shapes:=mi.mesh.surface_get_blend_shape_arrays(0)
+ var out:=v
+ if _morph_shapes.is_empty():_morph_shapes=mi.mesh.surface_get_blend_shape_arrays(0)
+ var copied:=false
  for j in mi.mesh.get_blend_shape_count():
   var w:=mi.get_blend_shape_value(j)
   if absf(w)<.000001:continue
-  var q:PackedVector3Array=shapes[j][Mesh.ARRAY_VERTEX]
+  if not copied:out=v.duplicate();copied=true
+  var q:PackedVector3Array=_morph_shapes[j][Mesh.ARRAY_VERTEX]
   # Native imported normalized shapes contain full base positions; relative
   # shapes contain actual deltas. Respect the imported resource mode.
   var relative:bool=mi.mesh.blend_shape_mode==Mesh.BLEND_SHAPE_MODE_RELATIVE

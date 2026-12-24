@@ -143,7 +143,7 @@ func check(ok:bool,label:String)->void:
 
 func frame()->void:
  await physics_frame
- if movie and frame_no<240 and frame_no%2==0:
+ if movie and frame_no<240 and (OS.has_environment("POM_LEG_SLOW") or frame_no%2==0):
   if is_instance_valid(movie_actor) and is_instance_valid(movie_player):
    var at:=movie_actor.global_position.lerp(movie_player.global_position,.46)+Vector3.UP*.62
    var distance:=movie_actor.global_position.distance_to(movie_player.global_position)
@@ -153,7 +153,7 @@ func frame()->void:
     camera.look_at_from_position(at+Vector3(3.6,1.05,2.35),at)
    else:camera.look_at_from_position(at+Vector3(4.5,1.8,1.0),at)
   await RenderingServer.frame_post_draw
-  root.get_texture().get_image().save_png(OS.get_environment("POM_DYNAMIC_SHOTS")+"/frame_%04d.png"%(frame_no/2))
+  root.get_texture().get_image().save_png(OS.get_environment("POM_DYNAMIC_SHOTS")+"/frame_%04d.png"%(frame_no if OS.has_environment("POM_LEG_SLOW") else frame_no/2))
  frame_no+=1
 
 func make_target(parent:Node3D)->Node3D:
@@ -215,13 +215,14 @@ func run()->void:
  check(follow,"second claw and follow-through finish after damage marker")
  check(landed,"actual body lands after physical hop")
  print("LEG_SAMPLES ",JSON.stringify(samples))
- var prep:=0;var air:=0;var after:=0;var min_span:=1.;var max_span:=0.;var ground_near:=0;var max_sole_floor_gap:=0.;var toe_peak:=0.;var spring_peak:=0.;var tip_peak:=0.;var tail_first_peak_t:=0.;var tail_tip_peak_t:=0.;var ear_peak:=0.;var whip_peak:=0.;var retained_lag_frames:=0;var late_tip:=1.;var knee_min:=180.;var knee_max:=0.;var load_pelvis:=1.;var push_pelvis:=0.
+ var prep:=0;var air:=0;var after:=0;var min_span:=1.;var max_span:=0.;var ground_near:=0;var max_sole_floor_gap:=0.;var toe_peak:=0.;var spring_peak:=0.;var tip_peak:=0.;var tail_first_peak_t:=0.;var tail_tip_peak_t:=0.;var ear_peak:=0.;var whip_peak:=0.;var retained_lag_frames:=0;var late_tip:=1.;var knee_min:=180.;var knee_max:=0.;var load_pelvis:=1.;var push_pelvis:=0.;var neutral_pelvis:=float(samples[0].pelvis);var catch_pelvis:=1.;var knee_min_l:=180.;var knee_min_r:=180.;var knee_max_l:=0.;var knee_max_r:=0.
  for row in samples:
   var t:float=row.t;
   if row.knees.size()==2:
-   knee_min=minf(knee_min,row.knees.min());knee_max=maxf(knee_max,row.knees.max())
+   knee_min=minf(knee_min,row.knees.min());knee_max=maxf(knee_max,row.knees.max());knee_min_l=minf(knee_min_l,row.knees[0]);knee_min_r=minf(knee_min_r,row.knees[1]);knee_max_l=maxf(knee_max_l,row.knees[0]);knee_max_r=maxf(knee_max_r,row.knees[1])
    if t<.145:load_pelvis=minf(load_pelvis,row.pelvis)
    if t>=.145 and t<.28:push_pelvis=maxf(push_pelvis,row.pelvis)
+   if t>.46 and t<.59 and row.floor:catch_pelvis=minf(catch_pelvis,row.pelvis)
   if row.secondary.size()==8:
    if row.secondary[0].length()>spring_peak:spring_peak=row.secondary[0].length();tail_first_peak_t=t
    if row.secondary[3].length()>tip_peak:tip_peak=row.secondary[3].length();tail_tip_peak_t=t
@@ -242,7 +243,9 @@ func run()->void:
   check(secondary_audit_rows.size()>=6 and severe_total==0,"actual native weighted source pose edges under real secondary physics")
   secondary_audit=false
  check(spring_peak>.07 and tip_peak>.06 and retained_lag_frames>=6 and late_tip<tip_peak*.60 and ear_peak>.025 and whip_peak>.015,"actual weighted tail/ear/whisker inertia and delayed tip follow-through "+str([spring_peak,tip_peak,retained_lag_frames,late_tip,ear_peak,whip_peak]))
- check(knee_max-knee_min>28.,"actual two-link hock fold/extension range "+str([knee_min,knee_max]))
+ check(knee_max_l-knee_min_l>35. and knee_max_r-knee_min_r>40.,"actual independent two-link hock fold/extension ranges "+str([knee_min_l,knee_max_l,knee_min_r,knee_max_r]))
+ check(neutral_pelvis-load_pelvis>.032,"actual grounded weighted pelvis dips below neutral before launch "+str([neutral_pelvis,load_pelvis]))
+ check(neutral_pelvis-catch_pelvis>.025,"actual weighted pelvis settles into bent landing "+str([neutral_pelvis,catch_pelvis]))
  check(push_pelvis-load_pelvis>.055,"actual weighted center of mass load and push-off "+str([load_pelvis,push_pelvis]))
  check(toe_peak>.24,"actual independent toe hinge rotation during physical spring "+str(toe_peak))
  check(prep>=3 and ground_near>=2,"actual weighted soles planted during anticipation")
