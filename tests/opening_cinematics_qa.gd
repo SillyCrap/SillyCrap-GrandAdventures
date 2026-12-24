@@ -1,0 +1,366 @@
+extends SceneTree
+const DIRECTOR := preload("res://scripts/story/opening_cinematics.gd")
+class FakePet extends CharacterBody3D:
+	var frozen := false
+	var controlled := true
+	var puppet := false
+	var dozing := false
+	var roster_dormant := false
+	var bubble_visit: Node
+	var menu_input_blocked := false
+	var fainted := false
+	var forced := {}
+	var body_h := 1.1
+	var facing := Vector3.FORWARD
+	var who := "stiffles"
+	var anim: AnimationPlayer
+	var model: Node3D
+	var fidget := ""
+	var fidget_t := 0.0
+	func _physics_process(dt: float) -> void:
+		if is_instance_valid(model):
+			model.rotation.y = lerp_angle(model.rotation.y, atan2(facing.x,facing.z), minf(1.0,dt*12.0))
+		if anim and fidget != "" and anim.has_animation(fidget):
+			if anim.current_animation != fidget:
+				anim.play(fidget,0.1)
+			fidget_t -= dt
+			if fidget_t <= 0.0:
+				fidget = ""
+				anim.play("idle",0.1)
+class FakeActor extends CharacterBody3D:
+	var height := 0.38
+	var facing := 0.0
+	var listening_to: Node3D
+	var extra := {}
+	var clock := 0.0
+	var speech_count := 0
+	func _face_speaking(_line: String):
+		speech_count += 1
+class FakeController extends Node3D:
+	var target
+	var cam: Camera3D
+	var arm: SpringArm3D
+	var menu_input_blocked := false
+	var pending_drag := Vector2.ZERO
+	func _clear_of_the_land(_from: Vector3, eye: Vector3) -> Vector3:
+		return eye
+class FakeSeat extends RefCounted:
+	var pet
+	var cam
+	var vp: SubViewport
+	var view: Control
+	var remote := false
+	var leaving := false
+class FakeDaughter extends Node:
+	var available := true
+	var body: CharacterBody3D
+	var holder := ""
+	var lines := 0
+	var released := 0
+	var departed := false
+	var departing := false
+	func story_claim(id: String, at: Vector3) -> bool:
+		holder = id
+		departed = false
+		departing = false
+		body.global_position = at
+		return true
+	func story_ready(id: String) -> bool:
+		return holder == id
+	func story_focal_point() -> Vector3:
+		return body.global_position+Vector3.UP*1.6
+	func story_play(_id: String, _clip: String) -> bool:
+		return true
+	func story_say(_line: String, _show_world_bubble := true) -> bool:
+		lines += 1
+		return true
+	func story_depart(id: String) -> bool:
+		departing = holder == id
+		return departing
+	func story_departed(id: String) -> bool:
+		return holder == id and departed
+	func story_release(id: String) -> bool:
+		if holder != id:
+			return false
+		holder = ""
+		released += 1
+		return true
+class FakeCast extends Node:
+	var staged := true
+	func ready_for_scene(_beat: String) -> bool:
+		return staged
+class FakeChapter extends RefCounted:
+	var stage_value := "meet_queen"
+	var serial := 0
+	var complete := 0
+	var aborts := 0
+	var held := 0
+	func stage() -> String:
+		return stage_value
+	func begin_scene(_main, _game, _actor, beat: String) -> int:
+		if held != 0 or stage_value != beat:
+			return 0
+		serial += 1
+		held = serial
+		return held
+	func complete_scene(_main, _game, _actor, beat: String, token: int) -> bool:
+		if token != held or beat != stage_value:
+			return false
+		complete += 1
+		held = 0
+		stage_value = "opening_complete" if beat == "cave_reveal" else "walk_to_cave"
+		return true
+	func abort(_main, token: int) -> bool:
+		if token != held:
+			return false
+		held = 0
+		aborts += 1
+		return true
+class FakeGame extends RefCounted:
+	var opening_chapter := FakeChapter.new()
+class FakeFolk extends RefCounted:
+	var by_name := {}
+class FakeMain extends Node3D:
+	var players := []
+	var guest := false
+	var net
+	var in_cutscene := false
+	var menu := false
+	var folk := FakeFolk.new()
+	func is_playing() -> bool:
+		return true
+	func player(slot: int):
+		return players[slot-1]
+	func menu_for(slot: int):
+		return self if slot == 1 and menu else null
+var native_jaw_max := 0.0
+var native_jaw_frames := 0
+var n := 0
+var fails := 0
+func _check(ok: bool, desc: String):
+	n += 1
+	if not ok:
+		fails += 1
+		push_error("FAIL "+desc)
+	else:
+		print("PASS "+desc)
+func _initialize() -> void:
+	call_deferred("_run")
+func _seat(m: Node3D, at: Vector3, who: String) -> FakeSeat:
+	var p := FakeSeat.new()
+	p.pet = FakePet.new()
+	p.pet.who = who
+	m.add_child(p.pet)
+	p.pet.position = at
+	var model_path := "res://assets/models/%s.glb" % who
+	if ResourceLoader.exists(model_path):
+		var model: Node = load(model_path).instantiate()
+		p.pet.add_child(model)
+		p.pet.model = model
+		p.pet.anim = model.find_child("AnimationPlayer",true,false)
+		if p.pet.anim and p.pet.anim.has_animation("idle"):
+			p.pet.anim.play("idle")
+	p.view = Control.new()
+	p.view.size = Vector2(1000,600)
+	m.add_child(p.view)
+	p.vp = SubViewport.new()
+	p.vp.size = Vector2i(1000,600)
+	p.vp.world_3d = m.get_world_3d()
+	p.vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	p.view.add_child(p.vp)
+	p.cam = FakeController.new()
+	p.cam.target = p.pet
+	p.vp.add_child(p.cam)
+	p.cam.arm = SpringArm3D.new()
+	p.cam.arm.collision_mask = 1
+	p.cam.add_child(p.cam.arm)
+	p.cam.cam = Camera3D.new()
+	p.cam.add_child(p.cam.cam)
+	p.cam.cam.position = Vector3(0,3,6)
+	p.cam.cam.make_current()
+	return p
+func _ticks(count: int) -> void:
+	for i in count:
+		await physics_frame
+		await process_frame
+func _run() -> void:
+	var main := FakeMain.new()
+	root.add_child(main)
+	var floor := StaticBody3D.new()
+	main.add_child(floor)
+	var col := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(80,1,80)
+	col.shape = box
+	col.position.y = -0.5
+	floor.add_child(col)
+	var p1 := _seat(main,Vector3(0,0,0),"stiffles")
+	var p2 := _seat(main,Vector3(8,0,4),"larry")
+	main.players = [p1,p2]
+	var actor := FakeActor.new()
+	main.add_child(actor)
+	actor.position = Vector3(0,1.05,-3)
+	if ResourceLoader.exists("res://assets/models/folk/queenbee.glb"):
+		var model: Node = load("res://assets/models/folk/queenbee.glb").instantiate()
+		actor.add_child(model)
+		model.scale = Vector3.ONE*0.38
+		var anim := model.find_child("AnimationPlayer",true,false) as AnimationPlayer
+		if anim and anim.has_animation("idle"):
+			anim.play("idle")
+	main.folk.by_name["Queen Bee"] = actor
+	var d := FakeDaughter.new()
+	d.name = "NarratorDaughter"
+	d.body = CharacterBody3D.new()
+	d.add_child(d.body)
+	main.add_child(d)
+	var cast := FakeCast.new()
+	cast.name = "OpeningStoryCast"
+	main.add_child(cast)
+	var game := FakeGame.new()
+	var director := DIRECTOR.new().setup(main,game)
+	main.add_child(director)
+	_check(not director.can_prepare_story(), "test doubles and missing authentic Mayor cannot enroll a fresh story")
+	d.available = false
+	await _ticks(3)
+	_check(game.opening_chapter.held == 0 and not p1.pet.frozen, "missing authentic daughter never claims or freezes")
+	d.available = true
+	cast.staged = false
+	await _ticks(3)
+	_check(game.opening_chapter.held == 0, "unstaged cast never claims")
+	cast.staged = true
+	await _ticks(4)
+	_check(director.token > 0 and p1.pet.frozen, "scene claims and freezes only after scheduled cast readiness")
+	_check(p1.vp.get_camera_3d() == director.camera, "only P1 camera made current")
+	_check(p2.vp.get_camera_3d() == p2.cam.cam and not p2.pet.frozen and not p2.cam.menu_input_blocked, "P2 untouched")
+	_check(p1.view.get_node_or_null("OpeningSeat1Subtitles") != null and p2.view.get_node_or_null("OpeningSeat1Subtitles") == null, "seat-local subtitle")
+	var start: Vector3 = director.camera.global_position
+	director.shot_time = 1.6
+	await _ticks(2)
+	_check(start.distance_to(director.camera.global_position) > 0.02, "slow live camera movement within shot")
+	director.shot_time = 3.0
+	await _ticks(2)
+	_check(director.shot == 1 and (actor.speech_count == 1 or is_instance_valid(director.queen_expression)), "distinct presenter shot and face cue")
+	_check(director.caption.text.contains("Queen Bee"), "speaker and draft text visible")
+	if is_instance_valid(director.queen_expression):
+		var sk: Skeleton3D = director.presenter_head
+		var jaw := sk.find_bone("QueenJaw")
+		var neutral := sk.get_bone_pose_rotation(jaw)
+		director.queen_expression.modification_processed.connect(func():
+			native_jaw_frames += 1
+			native_jaw_max = maxf(native_jaw_max,neutral.angle_to(sk.get_bone_pose_rotation(jaw))))
+		await _ticks(26)
+		_check(native_jaw_frames > 5 and native_jaw_max > 0.010 and native_jaw_max < 0.18, "actual native Queen jaw moves within restrained envelope")
+	else:
+		_check(false, "authentic Queen acting rig available")
+	director.shot_time = 4.0
+	await _ticks(2)
+	_check(director.shot == 2, "reaction cut occurs")
+	await _ticks(10)
+	_check(p1.pet.anim.current_animation == "yawn", "native Stiffles yawn reaction plays")
+	_check(director.hero_head_index >= 0 and director.presenter_head_index >= 0,"actual model head anchors resolved")
+	director.shot_time = 3.0
+	await _ticks(2)
+	_check(director.shot == 3 and d.lines == 1, "daughter mouthpiece called exactly once")
+	main.menu = true
+	await _ticks(3)
+	_check(game.opening_chapter.aborts == 1 and game.opening_chapter.complete == 0, "local pause cancels without progression")
+	_check(p1.vp.get_camera_3d() == p1.cam.cam and not p1.pet.frozen and d.holder == "", "camera and body restored and daughter released")
+	main.menu = false
+	p1.pet.menu_input_blocked = false
+	p1.cam.menu_input_blocked = false
+	director.cooldown = 0
+	await _ticks(4)
+	_check(director.token > 0, "cancelled scene retries")
+	# Cancel on an external cinematic rather than overwrite its camera.
+	main.in_cutscene = true
+	await _ticks(3)
+	_check(game.opening_chapter.aborts == 2 and game.opening_chapter.complete == 0, "external cutscene interrupts without advancing")
+	main.in_cutscene = false
+	director.cooldown = 0
+	await _ticks(4)
+	# Keep a competing camera current on cancellation.
+	var other := Camera3D.new()
+	p1.vp.add_child(other)
+	other.make_current()
+	await _ticks(3)
+	_check(game.opening_chapter.aborts == 3 and p1.vp.get_camera_3d() == other, "external camera owner preserved")
+	p1.cam.cam.make_current()
+	other.queue_free()
+	director.cooldown = 0
+	await _ticks(4)
+	director._end(true)
+	await _ticks(3)
+	_check(game.opening_chapter.complete == 1 and game.opening_chapter.held == 0, "explicit completion advances exactly once")
+	_check(p1.vp.get_camera_3d() == p1.cam.cam and not p1.pet.frozen, "completion restores playable camera and body")
+	_check(p1.pet.position == Vector3.ZERO and p2.pet.position == Vector3(8,0,4), "no hero teleportation")
+	_check(director.token == 0 and director.camera == null, "no retained temporary camera")
+	# A clipped view must never show a camera embedded inside a solid.
+	game.opening_chapter.stage_value = "meet_queen"
+	director.cooldown = 0
+	await _ticks(4)
+	var wall := StaticBody3D.new()
+	var wall_shape := CollisionShape3D.new()
+	var solid := BoxShape3D.new()
+	solid.size = Vector3(12,12,12)
+	wall_shape.shape = solid
+	wall.add_child(wall_shape)
+	main.add_child(wall)
+	await _ticks(28)
+	_check(game.opening_chapter.aborts == 4 and not p1.pet.frozen and p1.vp.get_camera_3d() == p1.cam.cam,"fully blocked camera fails closed and restores")
+	wall.queue_free()
+	await _ticks(3)
+	# A true action press after the release latch may skip; a held entry may not.
+	if not InputMap.has_action("p1_interact"):
+		InputMap.add_action("p1_interact")
+	Input.action_press("p1_interact")
+	director.cooldown = 0
+	await _ticks(4)
+	director.time = 1.3
+	await _ticks(3)
+	_check(director.token > 0 and not director.neutral_skip, "held entry interact does not skip")
+	Input.action_release("p1_interact")
+	await _ticks(2)
+	_check(director.neutral_skip, "release arms skip latch")
+	var action := InputEventAction.new()
+	action.action = "p1_interact"
+	action.pressed = true
+	Input.parse_input_event(action)
+	await _ticks(4)
+	Input.action_release("p1_interact")
+	_check(game.opening_chapter.complete == 2 and director.token == 0,"real action skip advances once after release")
+	# Faithful source coordinates in a minimal stepped fixture, not an assembled cave.
+	game.opening_chapter.stage_value = "cave_reveal"
+	var ledge := Vector3(-181,-49.45,-182)
+	p1.pet.position = ledge
+	actor.position = ledge + Vector3(-1.4,0.9,-0.2)
+	floor.position = ledge+Vector3(0,0,3)
+	box.size = Vector3(16,1,11.5)
+	var mayor_stub := FakeActor.new()
+	main.add_child(mayor_stub)
+	mayor_stub.position = ledge+Vector3(1.5,0,0.3)
+	mayor_stub.height = 1.8
+	main.folk.by_name["Mayor Chuanshan"] = mayor_stub
+	director.cooldown = 0
+	await _ticks(5)
+	_check(director.token > 0 and director.shot == 0, "cave group shot waits for same exclusive claim")
+	director.shot_time = 2.3
+	await _ticks(3)
+	_check(director.shot == 1 and -director.camera.global_basis.z.dot((director.CAVE_HALL_LOOK-director.camera.global_position).normalized()) > 0.99,"actual cave coordinate reveal aims at source hall")
+	# Run through actual sequence state and verify the departure, not an instant cut.
+	for elapsed in [4.0, 2.6, 3.5, 4.2]:
+		director.shot_time = elapsed
+		await _ticks(3)
+	_check(director.shot == 5 and d.departing, "cave closure starts genuine departure API")
+	director.shot_time = 4.0
+	await _ticks(3)
+	_check(director.shot == 5, "departure stays on screen until controller confirms")
+	d.departed = true
+	await _ticks(3)
+	_check(director.shot == 6, "departure confirmation permits final cave cut")
+	director.shot_time = 2.5
+	await _ticks(3)
+	_check(game.opening_chapter.stage_value == "opening_complete" and game.opening_chapter.complete == 3, "cave completes only after final reveal and departure")
+	_check(p1.pet.position == ledge and p1.vp.get_camera_3d() == p1.cam.cam and not p1.pet.frozen, "cave returns to same place and playable camera")
+	print("Queen native jaw angular delta: %.5f rad, %d frames" % [native_jaw_max,native_jaw_frames])
+	print("OPENING CINEMATICS SCOPE: %d/%d" % [n-fails,n])
+	quit(0 if fails == 0 else 1)
