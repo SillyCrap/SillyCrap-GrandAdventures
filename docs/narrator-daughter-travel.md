@@ -20,13 +20,23 @@ Verified isolated Godot 4.8 scope on exact current plans/atlas town query excerp
 
 ### Exact source verification and scope results
 
-Verified motion source from main 60e21c296803fb9330f424a2fcfbf1c5f02a044d:
+Verified original body motion source from main 60e21c296803fb9330f424a2fcfbf1c5f02a044d (the native render below used this exact original body).
 - narrator_daughter_motion.gltf Git blob `71e20a6c6fedb83d7b82ee8fec07af5278387652`
 - narrator_daughter_motion_clips.bin `3ec58ed5ec7efb0c7371bc8936badf9e5dd22178`
 - narrator_daughter_motion_skin_0.bin `5d5e496e363047a85e44cec9495efe12b95a55dc`
 - narrator_daughter_motion_skin_1.bin `ed37bac25bfb72081336e65c55cb49f4d7495ee2`
 - exact current Stiffles `bf73762b6950a4863146f9e97e2b4ec930885220`, Larry `3f47f4a6ef4ed278b9bd70ca152f03330e6b520b`, rocks_b `5db40a0a27dae6f5781db6bb6a200dc8b2bf3978`.
 - current original snow02 albedo `e62723fb2ad74106efe83f208663c6481b57c06a`, normal `54bdc8888ff11f49db0d80cba26092180bd97a9e`, roughness `55efe1ad12ac931dce5a0ff7fc8f9a4e20215d60`.
+
+### Current expressive/staff-safe source
+
+Main `4c375882b8fb7eb27a2555ab0c6dfc27d4f2a13f` contains the refined expressive body clips. Independently re-read the four Git blobs at that commit and matched the actual local native fixture bytes:
+- narrator_daughter_motion.gltf `dd360ea56d775c33162222c2ee0b78d29f93429e`
+- narrator_daughter_motion_clips.bin `635922d3909381107f65ceb22e33b99b227a0a72`
+- narrator_daughter_motion_skin_0.bin `5d5e496e363047a85e44cec9495efe12b95a55dc` (unchanged)
+- narrator_daughter_motion_skin_1.bin `ed37bac25bfb72081336e65c55cb49f4d7495ee2` (unchanged)
+
+Reimported these exact revised glTF/clip bytes and ran the same production controller unchanged: **32/32 native live checks passed again**, recorded in `tools/qa/narrator_daughter/expressive_live_native.log.txt`. The 1.10s walk / 1.2241379m full-cycle stride and 2.10s salute timing remain unchanged, including no additional runtime/FX or story state edits. The previous scoped render is not claimed as the expressive revision. Full assembled game and device tests still pending.
 
 **32/32 real native actor tests** with original rig + exact hero meshes, actual collision courts at source town coordinates, real Speech, actual private view-access method and authored city transform: same actor ID from Jade to Lantern despite P2 remaining behind; physical roam, real salute and complete shadow departure, P1 menu pause, safe floor, no ghost ink after arrival, exclusive story claim, subtitle-only and actual gesture, story walk/depart/hold/release, title-ready but hidden, private city atlas pin alone denied, actual registered city and gate metadata required, authorized camera mask, all real model/ink/Speech masked, public return restored original layers. Test court local floors and cloned atlas query are scoped adapters, not the assembled full map. Full Main test pending.
 

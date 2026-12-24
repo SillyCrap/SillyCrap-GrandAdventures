@@ -1,0 +1,35 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS title validates exact native story-ready rig without showing actor
+PASS single exact animated character and nonblocking body
+PASS P1 Jade arrival despite P2 Lantern
+PASS safe grounded arrival separate from P1
+PASS actual physical walk/roam with source clip
+PASS roaming stays inside current town
+PASS P1 menu freezes one actor and transition
+PASS authentic salute→shadow→hide on P1 departure
+PASS same one actor now absent despite P2 remaining Jade
+PASS same authentic actor materializes in P1 Lantern, no duplicate
+PASS destination safe floor and correct town
+PASS no ghost shadow remains after arrival
+PASS story claims actual actor during cutscene
+PASS exclusive story lease and reliable camera focal point
+PASS P1 subtitle API avoids duplicate world bubble
+PASS actual source gesture API
+PASS claimed cinematic salute does not teleport or vanish
+PASS story path validated
+PASS story walk is physical, not instantaneous
+PASS explicit cinematic departure uses actual salute
+PASS held lease remains absent, no ghost shadow
+PASS story releases single actor
+PASS return to P1 town roaming without duplication
+PASS private atlas pin alone never grants access
+PASS real registered city alone is no access
+PASS actual camera access grants P1 only, not outside P2
+PASS same single actor and private city layer
+PASS all actual model and shadow geometry invisible to unauthorized camera
+PASS speech never leaks to outside P2
+PASS active actual ink FX retain private city mask
+PASS actual view exit revokes access
+PASS public arrival restores original layer, no duplicate or leaked shadow
+DAUGHTER LIVE NATIVE SCOPE 32 PASS 0 FAIL, exact motion variant, real source actor/rig and physics. Not full Main terrain.
