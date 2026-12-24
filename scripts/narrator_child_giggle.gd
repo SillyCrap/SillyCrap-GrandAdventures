@@ -8,6 +8,9 @@ var running := false
 var elapsed := 0.0
 var last_pulse := 0.0
 var last_head_angle := 0.0
+var last_jaw_angle := 0.0
+var use_jaw := false
+var neck_amplitude := 0.022
 
 func begin() -> bool:
 	var sk := get_skeleton()
@@ -25,6 +28,7 @@ func clear() -> void:
 	elapsed = 0.0
 	last_pulse = 0.0
 	last_head_angle = 0.0
+	last_jaw_angle = 0.0
 
 func _process_modification_with_delta(dt: float) -> void:
 	if not running or dt <= 0.0 or not is_instance_valid(model):
@@ -48,8 +52,14 @@ func _process_modification_with_delta(dt: float) -> void:
 	_add_world(sk,"spine",pitch_axis,0.028*pulse)
 	_add_world(sk,"chest",pitch_axis,0.043*pulse)
 	_add_world(sk,"upper_chest",pitch_axis,0.026*pulse)
-	_add_world(sk,"neck",pitch_axis,-0.022*head_pulse)
+	_add_world(sk,"neck",pitch_axis,-neck_amplitude*head_pulse)
 	_add_world(sk,"head",pitch_axis,0.074*head_pulse)
+	# On a form without a fitted smile shape, the existing independent
+	# mandible supplies a small visible opening; no upper teeth or face
+	# are synthesized. Preserve smile-authored daughter behavior.
+	if use_jaw and sk.find_bone("jaw")>=0:
+		last_jaw_angle=0.047*pulse
+		_add_world(sk,"jaw",pitch_axis,last_jaw_angle)
 	# Keep head roll unchanged; original hair skin is sensitive to lateral sway.
 	_add_world(sk,"clavicle.L",roll_axis,0.060*pulse)
 	_add_world(sk,"clavicle.R",roll_axis,-0.060*pulse)

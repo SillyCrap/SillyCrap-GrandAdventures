@@ -144,7 +144,7 @@ func _install_form(source:Dictionary,form:String)->void:
 	body.add_child(model)
 	face_overlay=FACE_OVERLAY.new();face_overlay.setup(model,anim)
 	var skeleton:=model.find_children("*","Skeleton3D",true,false)[0] as Skeleton3D
-	giggle=GIGGLE.new();giggle.name="NarratorChildGiggle";giggle.model=model;skeleton.add_child(giggle)
+	giggle=GIGGLE.new();giggle.name="NarratorChildGiggle";giggle.model=model;giggle.use_jaw=face_overlay.shape_slot("smile").is_empty();giggle.neck_amplitude=.008 if form==FORM.SON else .022;skeleton.add_child(giggle)
 	for clip in ["idle","walk"]:anim.get_animation(clip).loop_mode=Animation.LOOP_LINEAR
 	anim.get_animation("salute").loop_mode=Animation.LOOP_NONE
 	current_anim=""

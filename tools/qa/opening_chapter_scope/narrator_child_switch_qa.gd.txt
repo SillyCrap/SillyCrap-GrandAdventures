@@ -44,6 +44,8 @@ var invisible_switch:=true
 var forms:Array[String]=[]
 var saw_departure:=false
 var saw_out:=false
+var male_native_salute:=false
+var male_shadow_shader:=false
 var actual_son:bool="--actual-son" in OS.get_cmdline_user_args()
 func check(ok:bool,msg:String):
 	if ok:checks+=1;print("PASS ",msg)
@@ -55,8 +57,17 @@ func frame():
 	if previous!=actor.current_form:
 		invisible_switch=invisible_switch and (not actor.body.visible or actor.travel.phase==TRAVEL.Phase.SHADOW_IN and actor.travel.elapsed<.05)
 		forms.append(actor.current_form)
-	if actor.travel.phase==TRAVEL.Phase.SALUTE:saw_departure=true
-	if actor.travel.phase==TRAVEL.Phase.SHADOW_OUT and actor.shadow_active:saw_out=true
+	if actor.travel.phase==TRAVEL.Phase.SALUTE:
+		saw_departure=true
+		if actor.current_form==FORM.SON and actor.current_anim=="salute" and absf(actor.anim.get_animation("salute").length-2.1)<.01:
+			male_native_salute=true
+	if actor.travel.phase==TRAVEL.Phase.SHADOW_OUT and actor.shadow_active:
+		saw_out=true
+		if actor.current_form==FORM.SON and not actor.materials.is_empty():
+			var first:Dictionary=actor.materials[0]
+			var actual=first.mesh.get_surface_override_material(0)
+			if actual==first.rows[0].fx and actual is ShaderMaterial:
+				male_shadow_shader=true
 func settle(form:String,limit:=900)->bool:
 	for i in limit:
 		await frame()
@@ -98,6 +109,7 @@ func run():
 	check(await settle(FORM.DAUGHTER),"actual end of P1 context restores ordinary form")
 	check(actor.body.get_instance_id()==body_id and actor.ink_fx.get_instance_id()==ink_id and actor.speech.get_instance_id()==speech_id and invisible_switch and forms==[FORM.SON,FORM.DAUGHTER],"no duplicate bodies or visible swaps in either direction")
 	check(not actor.giggle.running and actor.model.scene_file_path==actor.EXACT_RIG,"ordinary original source restored and prior giggle cleared")
+	check(male_native_salute and male_shadow_shader,"male form uses actual authored 2.1-second salute and same original ink-out shader before female return")
 	main.queue_free();await get_tree().process_frame
 	print("NARRATOR CHILD SWITCH NATIVE ",checks," PASS / ",failures," FAIL; actual son=",actual_son)
 	get_tree().quit(1 if failures else 0)

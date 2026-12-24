@@ -1,0 +1,57 @@
+Actual final Son native source files compared byte-for-byte against intake agent final asset. Native motion GLTF blob 6bd357e5479829bf7a79b662bdcd2fd3ba5af5b6. No test alias for actual son pass. User deferred natural giggle audio; rejected spoken TTS not staged.
+=== son-final-switch-v3.log ===
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS authentic daughter imported with single persistent physical actor
+PASS actual ordinary P1 Jade Valley appearance
+PASS actual P2 active Tarot context
+PASS P2 cannot switch the visible actor
+PASS actual P1 active Tarot context
+PASS male context changes through physical travel state
+PASS salute and genuine ink-out observed, model switch only fully hidden
+PASS same body, speech and ink identity; only visual form replaced
+PASS stable legacy identity plus truthful current form metadata
+PASS actual owner son source used, not test alias
+PASS shared giggle driver resolves in current form
+PASS actual native giggle pulses execute before dark exit
+PASS actual end of P1 context restores ordinary form
+PASS no duplicate bodies or visible swaps in either direction
+PASS ordinary original source restored and prior giggle cleared
+PASS male form uses actual authored 2.1-second salute and same original ink-out shader before female return
+NARRATOR CHILD SWITCH NATIVE 16 PASS / 0 FAIL; actual son=true
+
+=== son-final-giggle-v3.log ===
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS actual native source body and fitted skeleton
+PASS shared giggle resolves exact native fitted joint semantics
+PASS actual fitted mandible used when no smile morph exists
+PASS three unequal real upper-body/head pulses, restrained head delta 0.07435785233974
+PASS actual two source planted foot transforms unchanged 0.0
+PASS small visible native jaw pulse 0.04704631140281
+PASS giggle and smile release to unmodified authored idle
+PASS final native matrices exactly restore baseline
+GIGGLE_NATIVE 8/8 poses=66
+
+=== son-giggle-audit-final-v2.log ===
+source vertices 238514 triangles 219960 tested edges 370156 native frames 66
+actual physical >1.6x + >1cm edge incidences base 0 giggle 0 new 0
+peak stretch base 1.5004016878302004 giggle 1.4564407237663435 max actual vertex motion metres 0.10671162905964755 near-floor drift metres 0
+
+=== daughter-giggle-final.log ===
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS actual native source body and fitted skeleton
+PASS shared giggle resolves exact native fitted joint semantics
+PASS actual native smile overlay present, no fake mouth geometry
+PASS three unequal real upper-body/head pulses, restrained head delta 0.07436426728964
+PASS actual two source planted foot transforms unchanged 0.0
+PASS real smile visible and bounded 0.73083335161209
+PASS giggle and smile release to unmodified authored idle
+PASS final native matrices exactly restore baseline
+GIGGLE_NATIVE 8/8 poses=66
+
+=== giggle-native-audit-v2.log ===
+source vertices 227391 triangles 219970 tested edges 390254 native frames 66
+actual physical >1.6x + >1cm edge incidences base 1522 giggle 1463 new 0
+peak stretch base 3.386190673179306 giggle 3.3860507293204964 max actual vertex motion metres 0.0818178583190398 near-floor drift metres 0

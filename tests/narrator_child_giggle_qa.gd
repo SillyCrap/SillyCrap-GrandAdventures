@@ -2,6 +2,7 @@ extends SceneTree
 const SRC="res://assets/models/characters/narrator_daughter/narrator_daughter_motion.gltf"
 const GIGGLE=preload("res://scripts/narrator_child_giggle.gd")
 const EXPRESS=preload("res://scripts/narrator_daughter_expression.gd")
+var son:=false
 var pass_n:=0
 var fail_n:=0
 func _initialize():run.call_deferred()
@@ -23,14 +24,15 @@ func run():
 	var destination:="/tmp/narrator-giggle-metrics"
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--out="):destination=arg.trim_prefix("--out=")
+		if arg=="--son":son=true
 	DirAccess.make_dir_recursive_absolute(destination)
-	var model=load(SRC).instantiate();root.add_child(model)
+	var model=load("res://assets/models/characters/narrator_son/narrator_son_motion.gltf" if son else SRC).instantiate();root.add_child(model)
 	var sk=model.find_children("*","Skeleton3D",true,false)[0] as Skeleton3D
 	var ap=model.find_children("*","AnimationPlayer",true,false)[0] as AnimationPlayer
 	var body:MeshInstance3D
 	for item in model.find_children("*","MeshInstance3D",true,false):
 		if item.mesh.get_aabb().size.y>1.5:body=item
-	check(sk.get_bone_count()==67 and body!=null,"actual daughter body and native 67-control source")
+	check(sk.get_bone_count()==(52 if son else 67) and body!=null,"actual native source body and fitted skeleton")
 	var mod=GIGGLE.new();mod.model=model;sk.add_child(mod);mod.active=false
 	ap.callback_mode_process=AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	ap.play("idle");ap.seek(0.0,true);ap.advance(0.0)
@@ -50,8 +52,13 @@ func run():
 	var changed_foot:=0.0
 	var previous:=0.0
 	var peak_smile:=0.0
+	var jaw_peak:=0.0
 	var face=EXPRESS.new();face.setup(model,ap)
-	check(face.begin("smile",.62,GIGGLE.LENGTH),"actual native smile overlay present, no fake mouth geometry")
+	var has_smile:=not face.shape_slot("smile").is_empty()
+	mod.use_jaw=not has_smile
+	mod.neck_amplitude=.008 if son else .022
+	if has_smile:check(face.begin("smile",.62,GIGGLE.LENGTH),"actual native smile overlay present, no fake mouth geometry")
+	else:check(sk.find_bone("jaw")>=0,"actual fitted mandible used when no smile morph exists")
 	for i in range(66):
 		var time:=float(i)/50.0
 		ap.seek(time,true);ap.advance(0.0);sk.force_update_all_bone_transforms()
@@ -68,11 +75,13 @@ func run():
 		previous=mod.last_pulse
 		face.tick(0.02)
 		var slot:Dictionary=face.shape_slot("smile")
-		peak_smile=maxf(peak_smile,slot.mesh.get_blend_shape_value(slot.index))
+		if not slot.is_empty():peak_smile=maxf(peak_smile,slot.mesh.get_blend_shape_value(slot.index))
+		jaw_peak=maxf(jaw_peak,mod.last_jaw_angle)
 		records.append({"t":time,"base":base,"giggle":modified})
 	check(peak>.065 and peak<.11 and pulses==3,"three unequal real upper-body/head pulses, restrained head delta "+str(peak))
 	check(changed_foot<.00001,"actual two source planted foot transforms unchanged "+str(changed_foot))
-	check(peak_smile>.5 and peak_smile<=.80,"real smile visible and bounded "+str(peak_smile))
+	if has_smile:check(peak_smile>.5 and peak_smile<=.80,"real smile visible and bounded "+str(peak_smile))
+	else:check(jaw_peak>.03 and jaw_peak<.06,"small visible native jaw pulse "+str(jaw_peak))
 	check(not mod.running and not face.active,"giggle and smile release to unmodified authored idle")
 	var last:Dictionary=records.back()
 	check(last.base==last.giggle,"final native matrices exactly restore baseline")
