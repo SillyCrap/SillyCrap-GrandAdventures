@@ -198,6 +198,7 @@ static func save(main, path := "") -> bool:
 		"gold": g.gold,
 		"wallets": g.wallet_save(honey_state[HONEY_PICKUPS.POUCH_CREDIT_BY_SEAT]),
 		"tarot_cards": g.tarot_save(),
+		"tarot_progression": g.tarot_progression.save_state(),
 		"gold_cooldowns": gold_cooldowns,
 		"weather": main.weather.kind if main.weather else "snow",
 		"honey_left": honey_state[HONEY_PICKUPS.LEGACY_KEY],
@@ -258,6 +259,7 @@ static func load_into(main, path := "") -> bool:
 	HONEY_PICKUPS.restore(main,data)
 	g.restore_wallets(data.get("wallets"),int(data.get("gold",0)),int(data.get("honey",0)))
 	g.restore_tarot(data.get("tarot_cards"))
+	g.tarot_progression.restore(data.get("tarot_progression"),g)
 	var cooldowns = data.get("gold_cooldowns",{})
 	if cooldowns is Dictionary:
 		for node in main.get_tree().get_nodes_in_group("gold"):

@@ -17,6 +17,8 @@ var two_player := true
 # Numbered player wallets; legacy totals remain for campaign counters only.
 const TAROT_DECK := preload("res://assets/ui/tarot/deck.gd")
 var _tarot_by_seat: Dictionary = {}
+## Quest/boss callers must be host-authoritative; this module is not a UI action.
+var tarot_progression := preload("res://scripts/tarot_chain.gd").new()
 var _gold_by_seat: Dictionary = {}
 var _honey_by_seat: Dictionary = {}
 var honey: int:
@@ -49,6 +51,7 @@ func reset() -> void:
 	honey_total = 0
 	gold = 0
 	_tarot_by_seat.clear()
+	tarot_progression.reset()
 	checkpoint = CHECKPOINT_DEFAULT
 	_seat_checkpoints.clear()
 	_checkpoint_site_pads.clear()

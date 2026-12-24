@@ -13,7 +13,7 @@ cleanup() {
 }
 trap cleanup EXIT
 mkdir -p "$SCOPE/scripts" "$SCOPE/assets/ui/tarot" "$SCOPE/conf" "$SCOPE/data" "$SCOPE/cache"
-for source in game.gd save_game.gd dev_cheats.gd; do
+for source in game.gd save_game.gd dev_cheats.gd tarot_chain.gd; do
     cp "$REPO/scripts/$source" "$SCOPE/scripts/"
 done
 cp "$REPO/assets/ui/tarot/deck.gd" "$SCOPE/assets/ui/tarot/"
