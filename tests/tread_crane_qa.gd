@@ -24,7 +24,7 @@ func pet(who: String, tag: String, at: Vector3):
 
 func run() -> void:
 	world = Node3D.new(); root.add_child(world); current_scene = world; slab(Vector3(63, 31.5, -78), Vector3(20, 1, 12)); slab(Vector3(84, 27.9, -80), Vector3(18, 1, 14)); slab(Vector3(84, 31.85, -75.3), Vector3(18, 0.3, 3.3))
-	crane = load("res://scripts/world/tread_crane.gd").put(world); var hub: Vector3 = crane.HUB; say(crane.rat != null, "Ballast's on his platform"); var game := root.get_node("Game")
+	crane = load("res://scripts/world/tread_crane.gd").put(world); var hub: Vector3 = crane.HUB; say(crane.rat == null, "no townsfolk here, so no Ballast (dock_qa part=rest has him at work), and the crane runs all the same"); var game := root.get_node("Game")
 	a = pet("stiffles", "p1_", hub + Vector3(0, -2.1, 3.2)); b = pet("larry", "p2_", Vector3(80.9, 28.75, -78.0)); await frames(30)
 	var seat: int = game.wallet_owner(a); var gold: int = game.gold_for(seat); var other: int = game.gold_for(3 - seat) if seat in [1, 2] else 0
 	a.forced = {"move": Vector3(0, 0, -1)}; await frames(45); a.forced = {"move": Vector3.ZERO}; await frames(20)
