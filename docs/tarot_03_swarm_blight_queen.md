@@ -29,3 +29,7 @@ Linear-native skin audit: 75 sampled actual Godot matrices × 472,980 imported u
 Reproduction, in a separate work folder: unpack owner archive, copy original MTL+PNG to root alongside `wasp_cluster.obj`; compile `tarot_wasp_source_cluster.cpp` and pass input OBJ, output OBJ, 0.0035 grid and MTL filename. Run `tarot_wasp_import.py -- wasp` with Blender 4.3 headless (240,000-triangle target); `tarot_wasp_rig.py` then `tarot_wasp_weight_projection.py`. Output `tarot_03_swarm_blight_queen_production.glb` and editable Blend master. Copy GLB to the canonical basename before externalizing via `tarot_boss_externalize.py` (preserves every binary view and exact albedo). The editable weighted file remains in the scoped work folder; the original archive is still the canonical master.
 
 Native regression: `godot --headless --path . --script res://tests/tarot_wasp_native_qa.gd`; set `WASP_QA` to an external output directory for metrics. Run `python tools/asset_pipeline/tarot_wasp_native_skin_qa.py "$WASP_QA"` to re-evaluate all sampled linear skin matrices (NumPy).
+
+## Subsequent motion pass
+
+The initial three readiness clips were refined, and three additional purpose-built clips were added; see [the Wasp Queen motion pass](tarot_03_swarm_blight_queen_motion.md) for current runtime clip durations, contact/roll behavior, exact action markers and native checks.
