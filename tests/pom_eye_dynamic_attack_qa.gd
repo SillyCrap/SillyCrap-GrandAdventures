@@ -1,0 +1,137 @@
+extends SceneTree
+## Real actor capsule and native imported model. Integrates with the production
+## random director in the companion snow_enemy_{encounter,baked_terrain}_qa.
+var ENEMY:Script
+var checks:=0
+var fail:=0
+var camera:Camera3D
+var movie:=false
+var frame_no:=0
+var main:Node3D
+var world:Node3D
+var movie_actor:Node3D
+var movie_player:Node3D
+class Controller:
+ extends Node3D
+ var player:Node3D
+ var markers:Array[float]=[]
+ var strike_distances:Array[float]=[]
+ var strikes:=0
+ var blocked:=false
+ var min_x:=-6.
+ var max_x:=6.
+ func _playing()->bool:return true
+ func closest_target(_id:String,_at:Vector3)->Node3D:return player
+ func safe_movement(actor:Node3D,aim:Vector3)->bool:
+  if blocked:return false
+  var at:Vector3=actor.global_position+aim.normalized()*.70
+  if at.x<min_x or at.x>max_x or absf(at.z)>6.:return false
+  var q:=PhysicsRayQueryParameters3D.create(at+Vector3.UP*2.,at-Vector3.UP*2.,1,[actor.get_rid()])
+  var ground:=get_world_3d().direct_space_state.intersect_ray(q)
+  return not ground.is_empty() and ground.normal.y>.84
+ func accept_enemy_strike(actor:Node3D,target:Node3D,_d:Vector3,_force:float)->bool:
+  markers.append(actor.clock-actor.eye_attack_at)
+  strike_distances.append(actor.global_position.distance_to(target.global_position))
+  strikes+=1
+  return actor.global_position.distance_to(target.global_position)<=actor.reach+.15
+ func accept_player_ram(_actor,_source,_direction,_force,_epoch):return false
+
+func _initialize()->void:run.call_deferred()
+
+func check(ok:bool,label:String)->void:
+ if ok:checks+=1
+ else:fail+=1
+ print(("PASS " if ok else "FAIL ")+label)
+
+func frame()->void:
+ await physics_frame
+ if movie and frame_no<240 and frame_no%2==0:
+  if is_instance_valid(movie_actor) and is_instance_valid(movie_player):
+   var at:=movie_actor.global_position.lerp(movie_player.global_position,.46)+Vector3.UP*.62
+   var distance:=movie_actor.global_position.distance_to(movie_player.global_position)
+   camera.size=maxf(2.65,distance*.75+1.05)
+   camera.look_at_from_position(at+Vector3(4.5,1.8,1.0),at)
+  await RenderingServer.frame_post_draw
+  root.get_texture().get_image().save_png(OS.get_environment("POM_DYNAMIC_SHOTS")+"/frame_%04d.png"%(frame_no/2))
+ frame_no+=1
+
+func make_target(parent:Node3D)->Node3D:
+ var p:Node3D=load("res://scripts/pet.gd").new()
+ p.setup("stiffles","p1_")
+ p.position=Vector3(0.,.025,4.6)
+ p.forced={"move":Vector3.ZERO,"action":false,"action_held":false}
+ parent.add_child(p)
+ return p
+
+func make_floor(parent:Node3D)->void:
+ var ground:=StaticBody3D.new();ground.name="Ground";parent.add_child(ground)
+ var shape:=CollisionShape3D.new();var box:=BoxShape3D.new();box.size=Vector3(18.,1.,18.);shape.shape=box;shape.position.y=-.5;ground.add_child(shape)
+ var snow:=MeshInstance3D.new();var plane:=PlaneMesh.new();plane.size=Vector2(60.,60.);snow.mesh=plane
+ var mat:=StandardMaterial3D.new();mat.albedo_color=Color("#8a9eaf");mat.roughness=.95;snow.material_override=mat;parent.add_child(snow)
+
+func create_enemy(c:Controller)->Node3D:
+ var e:Node3D=ENEMY.new().build(c,"snow_east_approach",Vector3.ZERO,false,1)
+ c.add_child(e);return e
+
+func run()->void:
+ ENEMY=load("res://scripts/snow_enemy.gd")
+ movie=not OS.get_environment("POM_DYNAMIC_SHOTS").is_empty()
+ for key in ["left","right","up","down","sprint","jump","action","signature","interact"]:
+  if not InputMap.has_action("p1_"+key):InputMap.add_action("p1_"+key)
+ main=Node3D.new();root.add_child(main);world=Node3D.new();main.add_child(world);make_floor(world)
+ var c:=Controller.new();world.add_child(c)
+ var player:=make_target(world);c.player=player
+ if movie:
+  var env:=WorldEnvironment.new();env.environment=Environment.new();env.environment.background_mode=Environment.BG_COLOR;env.environment.background_color=Color("#597188");env.environment.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR;env.environment.ambient_light_color=Color("#d6e8ff");env.environment.ambient_light_energy=.32;world.add_child(env)
+  var light:=DirectionalLight3D.new();light.rotation_degrees=Vector3(-50,-35,0);light.light_energy=.7;light.shadow_enabled=true;world.add_child(light)
+  camera=Camera3D.new();world.add_child(camera);camera.position=Vector3(4.7,2.45,6.85);camera.look_at(Vector3(0,.62,2.5));camera.projection=Camera3D.PROJECTION_ORTHOGONAL;camera.size=5.0;camera.current=true
+ var e:=create_enemy(c)
+ movie_actor=e;movie_player=player
+ var rise:=0.;var travel:=0.;var min_scale:=1.;var max_scale:=1.;var launch:=Vector3.ZERO
+ var actual_strike:=false;var attack_seen:=false;var follow:=false;var landed:=false
+ for i in 235:
+  await frame()
+  if e.eye_attack_at>=0.:
+   if not attack_seen:launch=e.global_position;attack_seen=true;print("launch d=",e.global_position.distance_to(player.global_position))
+   rise=maxf(rise,e.global_position.y-launch.y)
+   travel=maxf(travel,e.global_position.slide(Vector3.UP).distance_to(launch.slide(Vector3.UP)))
+   min_scale=minf(min_scale,e.mesh_root.scale.y/e.scale_visual)
+   max_scale=maxf(max_scale,e.mesh_root.scale.y/e.scale_visual)
+   if e.windup_until<=0. and e.clock-e.eye_attack_at>.55 and e.clock-e.eye_attack_at<.85 and e.anim.current_animation=="attack":follow=true
+   if e.clock-e.eye_attack_at>.42 and e.is_on_floor():landed=true
+  if c.strikes>0:actual_strike=true
+  if actual_strike and e.clock>e.eye_finish_at+.1:break
+ check(attack_seen and e.eye_leap_fired,"genuine attack triggered the native real capsule hop")
+ check(rise>.17 and rise<.40,"real collision body visible ballistic hop")
+ check(travel>.30 and travel<1.3,"bounded directional lunge, no teleport")
+ check(min_scale<.83 and max_scale>1.13,"distinct squash anticipation and spring extension")
+ check(actual_strike and c.strikes==1 and absf(c.markers[0]-.48)<.035,"exact one damage marker at .48 seconds")
+ check(not c.strike_distances.is_empty() and c.strike_distances[0]>=.98 and c.strike_distances[0]<=1.30,"braked physical pounce leaves body clearance and original claw reach")
+ check(follow,"second claw and follow-through finish after damage marker")
+ check(landed,"actual body lands after physical hop")
+ print("DYNAMIC_NATIVE rise=",rise," travel=",travel," squash=",min_scale," extension=",max_scale," markers=",c.markers," strike_distance=",c.strike_distances)
+ if movie:
+  quit(1 if fail else 0);return
+ # Dodge away during the same real .48s windup, no retargeting/extra damage.
+ e.queue_free();await physics_frame; c.strikes=0;c.markers.clear();c.strike_distances.clear();player.global_position=Vector3(0,0.025,4.6);player.velocity=Vector3.ZERO
+ e=create_enemy(c);var dodged:=false
+ for i in 220:
+  await physics_frame
+  if e.eye_attack_at>=0. and not dodged and e.clock-e.eye_attack_at>.11:
+   player.global_position=Vector3(4.,.025,3.);player.velocity=Vector3.ZERO;dodged=true
+  if dodged and e.clock-e.eye_attack_at>.75:break
+ check(dodged and c.strikes==0,"moving out of range during visible anticipation dodges safely")
+ # A ram in flight must cancel the marker and fall to ground, not freeze.
+ e.queue_free();await physics_frame;player.global_position=Vector3(0,.025,4.6);player.velocity=Vector3.ZERO
+ e=create_enemy(c);var defeated_air:=false
+ for i in 220:
+  await physics_frame
+  if e.eye_airborne and e.global_position.y>.12:
+   defeated_air=true;e.defeat(Vector3.FORWARD);break
+ var lifted:float=e.global_position.y
+ for i in 70:await physics_frame
+ check(defeated_air and lifted>.12 and e.global_position.y<.055 and e.is_on_floor(),"defeat midair cancels strike and settles actual body")
+ check(c.strikes==0,"interrupted airborne defeat creates no late damage")
+ print("POM_EYE_DYNAMIC_QA PASS=",checks," FAIL=",fail)
+ quit(1 if fail else 0)
+

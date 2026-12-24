@@ -32,6 +32,17 @@ var scale_visual := 1.0
 var pace := 3.2
 var reach := 1.35
 var attack_force := 0.80
+# Pom-Eye-only spring attack. The existing single .48s damage marker is
+# authoritative; the visible follow-through is never an extra attack.
+const EYE_WINDUP := .48
+const EYE_LEAP_AT := .095
+const EYE_LEAP_SPEED := 3.05
+var eye_attack_at := -10.0
+var eye_finish_at := -10.0
+var eye_leap_fired := false
+var eye_airborne := false
+var eye_lunge_direction := Vector3.ZERO
+var eye_spring_phase := 0.0
 
 func build(owner_: Node3D, zone: String, at: Vector3, is_commander: bool, roster_size: int) -> Node3D:
  controller=owner_
@@ -203,6 +214,65 @@ func _snow_step(dt: float) -> void:
    piece.queue_free()
    shed_chunks.remove_at(i)
 
+func _eye_begin_attack(d:Vector3) -> void:
+ eye_attack_at=clock
+ eye_finish_at=clock+.93
+ eye_leap_fired=false
+ eye_lunge_direction=d.normalized()
+ windup_until=clock+EYE_WINDUP
+ _play("attack")
+
+func _eye_cancel_attack() -> void:
+ eye_attack_at=-10.0
+ eye_finish_at=-10.0
+ eye_leap_fired=false
+ eye_lunge_direction=Vector3.ZERO
+ eye_spring_phase=0.0
+ mesh_root.scale=Vector3.ONE*scale_visual
+ mesh_root.position.x=0.;mesh_root.position.z=0.
+
+func _eye_spring(dt:float, aim:Vector3) -> void:
+ # Exaggerated foot-pivot squash/extension is cosmetic, never collision
+ # scaling. The real body stays on its own capsule/terrain physics.
+ var x:=1.0
+ var y:=1.0
+ var lean_back:=0.0
+ if clock<eye_finish_at:
+  var t:=clock-eye_attack_at
+  # Keep the huge fur body out of the hero muzzle at the apex;
+  # the narrow articulated claws lead the lunge. Pivot is cosmetic,
+  # bounded and smoothly returned, never used by the hit test.
+  lean_back=.24*smoothstep(.045,.19,t)*(1.-smoothstep(.60,.90,t))
+  if t<.095:
+   var crouch:=smoothstep(0.,.095,t)
+   x=1.+.15*crouch
+   y=1.-.24*crouch
+  elif t<.25:
+   var spring:=sin(clampf((t-.095)/.155,0.,1.)*PI*.5)
+   x=lerpf(1.15,.88,spring)
+   y=lerpf(.76,1.21,spring)
+  elif t<.48:
+   var land:=smoothstep(.25,.48,t)
+   x=lerpf(.88,1.13,land)
+   y=lerpf(1.21,.80,land)
+  elif t<.75:
+   var rebound:=sin(clampf((t-.48)/.27,0.,1.)*PI)
+   x=lerpf(1.13,1.,smoothstep(.48,.75,t))-.06*rebound
+   y=lerpf(.80,1.,smoothstep(.48,.75,t))+.08*rebound
+ elif aim.length()>.1:
+  # Independent stride rhythm: planted tiny legs push a huge round
+  # body. Maintain the source clip's real paw contact and don't alter
+  # the collision root or add a fake weapon hit.
+  eye_spring_phase=fmod(eye_spring_phase+dt*(12.0 if aim.length()>2.5 else 8.0),TAU)
+  var step:=sin(eye_spring_phase)
+  x=1.-.055*step
+  y=1.+.105*step
+ else:
+  eye_spring_phase=0.
+ mesh_root.scale=Vector3.ONE*scale_visual*Vector3(x,y,x)
+ var rear:=global_transform.basis.inverse()*eye_lunge_direction*(-lean_back)
+ mesh_root.position.x=rear.x;mesh_root.position.z=rear.z
+
 func _physics_process(dt: float) -> void:
  clock+=dt
  if not is_instance_valid(controller) or not controller._playing():
@@ -220,7 +290,14 @@ func _physics_process(dt: float) -> void:
    _play("idle")
   return
  if life<=0:
-  velocity=Vector3.ZERO
+  # If rammed in the jump, the real capsule still settles on terrain;
+  # the defeated model never freezes in midair.
+  velocity.x=0.;velocity.z=0.
+  if not commander and not is_on_floor():
+   velocity.y-=18.*dt
+   move_and_slide()
+  else:
+   velocity=Vector3.ZERO
   if clock>defeated_until-.60:
    mesh_root.position.y=maxf(-emerge_depth,mesh_root.position.y-dt*2.2)
   # A defeated member remains tracked until the pack clears/reset.
@@ -240,6 +317,22 @@ func _physics_process(dt: float) -> void:
   if d.length()>0.10:
    mesh_root.rotation.y=lerp_angle(mesh_root.rotation.y,atan2(d.x,d.z),minf(1.0,dt*12.0))
   if windup_until>0.0:
+   if not commander and not eye_leap_fired and clock-eye_attack_at>=EYE_LEAP_AT:
+    eye_leap_fired=true
+    # Launch only from actual support. Stored direction cannot steer
+    # the attack through an obstacle or follow a dodging player's turn.
+    var leap_aim:=eye_lunge_direction*3.9
+    if is_on_floor() and controller.safe_movement(self,leap_aim):
+     velocity.y=EYE_LEAP_SPEED
+     eye_airborne=true
+   if not commander and eye_airborne:
+    # Plant before the round fur body overlaps the hero. Reserve the
+    # last bit of reach for the swiping claws rather than body clipping.
+    if d.length()<=1.23:
+     velocity.x=0.;velocity.z=0.
+    elif clock-eye_attack_at<.38:
+     var leap_aim:=eye_lunge_direction*minf(3.9,maxf(0.,(d.length()-1.23)/dt))
+     if controller.safe_movement(self,leap_aim):aim=leap_aim
    if clock>=windup_until:
     windup_until=0.0
     cooldown_until=clock+.70
@@ -247,24 +340,34 @@ func _physics_process(dt: float) -> void:
     if d.length()<reach and absf(delta.y)<1.25:
      controller.accept_enemy_strike(self,target,d,attack_force)
   elif clock>=cooldown_until:
-   if d.length()>reach*.80:
+   # Deliberate bounded pounce begins from just outside existing reach;
+   # range for accepting damage is unchanged and still checked at .48s.
+   if not commander and clock>=ready_at and d.length()<=2.05 and is_on_floor() and absf(delta.y)<.75 and controller.safe_movement(self,d):
+    _eye_begin_attack(d)
+   elif d.length()>(reach*.80 if commander else 1.20):
     aim=d.normalized()*pace
     if not controller.safe_movement(self,aim):aim=Vector3.ZERO
     _play("run" if aim.length()>2.5 else "walk" if aim.length()>.1 else "idle")
    elif clock>=ready_at:
-    windup_until=clock+(.74 if commander else .48)
-    _play("attack")
+    if commander:
+     windup_until=clock+.74
+     _play("attack")
+    else:_eye_begin_attack(d)
    else:
     _play("idle")
   else:
-   _play("idle")
+   if not commander and clock<eye_finish_at:_play("attack")
+   else:_play("idle")
  else:
   windup_until=0.0
+  if not commander:_eye_cancel_attack()
   _play("idle")
+ if not commander:_eye_spring(dt,aim)
  velocity.x=move_toward(velocity.x,aim.x,dt*10.0)
  velocity.z=move_toward(velocity.z,aim.z,dt*10.0)
  velocity.y-=18.0*dt
  move_and_slide()
+ if not commander and eye_airborne and is_on_floor():eye_airborne=false
  # No silent deletion that could fake a pack clear. Recover the same live
  # member if a dynamic obstacle pushes it below its safe authored approach.
  if global_position.y<origin.y-4.5:
@@ -299,6 +402,7 @@ func take_ram(source: Node3D, direction: Vector3, epoch: int) -> bool:
   stagger_until=clock+.38
   cooldown_until=clock+.70
   ready_at=clock+1.65
+  if not commander:_eye_cancel_attack()
   _play("hit")
  return true
 
@@ -306,9 +410,11 @@ func defeat(direction: Vector3) -> void:
  if life<=0:return
  life=0
  windup_until=0.0
+ if not commander:_eye_cancel_attack()
  velocity=Vector3.ZERO
  if direction.length()>.1:
   mesh_root.rotation.y=atan2(direction.x,direction.z)+PI
  set_deferred("collision_layer",0)
  defeated_until=clock+1.4
  _play("defeated")
+
