@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "intent": "Asset intake only. Capture gameplay, rigging, spawn locations, rewards and per-character attacks are not implemented or defined.",
+  "intent": "Authentic asset intake and individual first-pass anatomical rig variants. Live capture gameplay, spawn locations, rewards, combat and full locomotion are not implemented or defined.",
   "identity_rule": "Capturable beasts and capture device are distinct from Tarot bosses and Tarot-card sealing. Do not infer shared mechanics or acquire/use behavior.",
   "inventory_rule": "Any later capture device, captured beast collection and consumables must honor each player's own inventory and persistence.",
   "assets": [
@@ -138,8 +138,8 @@
       "source_container": "ZIP with original OBJ, MTL and baked PNG",
       "source_sha256": "0ca6b20396cc2c8814c885fc417f42e77fa62a9f6fa9511a4905a449aba9d9a2",
       "model_status": "static_native_verified",
-      "rig_status": "unrigged_original",
-      "animation_status": "none",
+      "rig_status": "first_pass_native_verified",
+      "animation_status": "native_tested_readiness_previews_only",
       "runtime_path": "res://assets/models/dimension_capture/beasts/thunderhorn_bellwraith/thunderhorn_bellwraith.gltf",
       "source_triangles": 3455080,
       "precluster_triangles": 880756,
@@ -157,7 +157,23 @@
       ],
       "mesh_label": "Thunderhorn Bellwraith — Surface Mesh",
       "material_label": "Thunderhorn Bellwraith — Original Baked Surface",
-      "texture_label": "Thunderhorn Bellwraith — Original 2K Color"
+      "texture_label": "Thunderhorn Bellwraith — Original 2K Color",
+      "rig_runtime_path": "res://assets/models/dimension_capture/beasts/thunderhorn_bellwraith/rig/thunderhorn_bellwraith_rig.gltf",
+      "rig_bone_count": 24,
+      "native_clips": [
+        "Thunderhorn — Idle Vigil",
+        "Thunderhorn — Listening Preview"
+      ],
+      "native_verification": {
+        "headless_passes": 15,
+        "render_passes": 17,
+        "native_peak_edge_stretch": [
+          1.069454,
+          1.082609
+        ],
+        "native_severe_edges": 0,
+        "neutral_bind_error": 0.000116403
+      }
     },
     {
       "id": "tusker_boar_demon_fengxi",
@@ -213,8 +229,8 @@
       "source_container": "ZIP with original OBJ, MTL and baked PNG",
       "source_sha256": "07c37c415817cad7458d37b591b0c6b54dc0328a322f6c619f9baa9c022450bd",
       "model_status": "static_native_verified",
-      "rig_status": "unrigged_original",
-      "animation_status": "none",
+      "rig_status": "first_pass_native_verified",
+      "animation_status": "native_tested_readiness_previews_only",
       "runtime_path": "res://assets/models/dimension_capture/beasts/shadow_wing_crane_xianhe/shadow_wing_crane_xianhe.gltf",
       "source_triangles": 3323564,
       "precluster_triangles": 612605,
@@ -232,7 +248,20 @@
       ],
       "mesh_label": "Shadow-Wing Crane Xianhe — Surface Mesh",
       "material_label": "Shadow-Wing Crane Xianhe — Original Baked Surface",
-      "texture_label": "Shadow-Wing Crane Xianhe — Original 2K Color"
+      "texture_label": "Shadow-Wing Crane Xianhe — Original 2K Color",
+      "rig_runtime_path": "res://assets/models/dimension_capture/beasts/shadow_wing_crane_xianhe/rig/shadow_wing_crane_xianhe_rig.gltf",
+      "rig_bone_count": 45,
+      "native_clips": [
+        "Xianhe — Idle Watchful Breath",
+        "Xianhe — Wing and Feather Preview"
+      ],
+      "native_verification": {
+        "headless_passes": 31,
+        "render_passes": 33,
+        "native_peak_edge_stretch": 1.1515,
+        "native_severe_edges": 0,
+        "neutral_bind_error": 0.00009472
+      }
     }
   ]
 }

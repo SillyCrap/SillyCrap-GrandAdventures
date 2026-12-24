@@ -1,0 +1,199 @@
+{
+  "id": "shadow_wing_crane_xianhe",
+  "bones": 45,
+  "triangles": 179795,
+  "welded_positions": 80319,
+  "bone_names": [
+    "root",
+    "pelvis",
+    "spine",
+    "chest",
+    "neck_base",
+    "neck_mid",
+    "neck_upper",
+    "head",
+    "upper_beak",
+    "lower_beak",
+    "crest_base",
+    "crest_tip",
+    "scapula.R",
+    "wing_upper.R",
+    "wing_fore.R",
+    "wing_wrist.R",
+    "wing_claw.R",
+    "secondary_feather.R",
+    "primary_feather_01.R",
+    "primary_feather_02.R",
+    "primary_feather_03.R",
+    "scapula.L",
+    "wing_upper.L",
+    "wing_fore.L",
+    "wing_wrist.L",
+    "wing_claw.L",
+    "secondary_feather.L",
+    "primary_feather_01.L",
+    "primary_feather_02.L",
+    "primary_feather_03.L",
+    "hip.R",
+    "thigh.R",
+    "shin.R",
+    "foot.R",
+    "talons.R",
+    "hip.L",
+    "thigh.L",
+    "shin.L",
+    "foot.L",
+    "talons.L",
+    "tail_base",
+    "tail_mid",
+    "tail_tip",
+    "chest_strap.R",
+    "chest_strap.L"
+  ],
+  "metrics": [
+    {
+      "clip": "Xianhe \u2014 Idle Watchful Breath",
+      "frame": 1,
+      "max_scale": 1.000020146369934,
+      "p99": 1.000001311302185,
+      "over_1_6": 0,
+      "vert_max_motion": 1.4057727071303816e-07
+    },
+    {
+      "clip": "Xianhe \u2014 Idle Watchful Breath",
+      "frame": 7,
+      "max_scale": 1.045776128768921,
+      "p99": 1.0056811571121216,
+      "over_1_6": 0,
+      "vert_max_motion": 0.010252043604850769
+    },
+    {
+      "clip": "Xianhe \u2014 Idle Watchful Breath",
+      "frame": 13,
+      "max_scale": 1.1286298036575317,
+      "p99": 1.0151993036270142,
+      "over_1_6": 0,
+      "vert_max_motion": 0.027277305722236633
+    },
+    {
+      "clip": "Xianhe \u2014 Idle Watchful Breath",
+      "frame": 19,
+      "max_scale": 1.143147349357605,
+      "p99": 1.0167714357376099,
+      "over_1_6": 0,
+      "vert_max_motion": 0.03009413368999958
+    },
+    {
+      "clip": "Xianhe \u2014 Idle Watchful Breath",
+      "frame": 25,
+      "max_scale": 1.028905987739563,
+      "p99": 1.0035886764526367,
+      "over_1_6": 0,
+      "vert_max_motion": 0.0064835017547011375
+    },
+    {
+      "clip": "Xianhe \u2014 Idle Watchful Breath",
+      "frame": 31,
+      "max_scale": 1.090404748916626,
+      "p99": 1.0104296207427979,
+      "over_1_6": 0,
+      "vert_max_motion": 0.01727251149713993
+    },
+    {
+      "clip": "Xianhe \u2014 Idle Watchful Breath",
+      "frame": 37,
+      "max_scale": 1.0861225128173828,
+      "p99": 1.0099353790283203,
+      "over_1_6": 0,
+      "vert_max_motion": 0.016458040103316307
+    },
+    {
+      "clip": "Xianhe \u2014 Idle Watchful Breath",
+      "frame": 43,
+      "max_scale": 1.032175898551941,
+      "p99": 1.003710150718689,
+      "over_1_6": 0,
+      "vert_max_motion": 0.006164085119962692
+    },
+    {
+      "clip": "Xianhe \u2014 Idle Watchful Breath",
+      "frame": 49,
+      "max_scale": 1.000020146369934,
+      "p99": 1.000001311302185,
+      "over_1_6": 0,
+      "vert_max_motion": 1.4057727071303816e-07
+    },
+    {
+      "clip": "Xianhe \u2014 Wing and Feather Preview",
+      "frame": 1,
+      "max_scale": 1.000020146369934,
+      "p99": 1.000001311302185,
+      "over_1_6": 0,
+      "vert_max_motion": 1.4057727071303816e-07
+    },
+    {
+      "clip": "Xianhe \u2014 Wing and Feather Preview",
+      "frame": 5,
+      "max_scale": 1.019874095916748,
+      "p99": 1.002360463142395,
+      "over_1_6": 0,
+      "vert_max_motion": 0.009825603105127811
+    },
+    {
+      "clip": "Xianhe \u2014 Wing and Feather Preview",
+      "frame": 10,
+      "max_scale": 1.0792129039764404,
+      "p99": 1.0094201564788818,
+      "over_1_6": 0,
+      "vert_max_motion": 0.03877527639269829
+    },
+    {
+      "clip": "Xianhe \u2014 Wing and Feather Preview",
+      "frame": 14,
+      "max_scale": 1.1291135549545288,
+      "p99": 1.0153555870056152,
+      "over_1_6": 0,
+      "vert_max_motion": 0.06270017474889755
+    },
+    {
+      "clip": "Xianhe \u2014 Wing and Feather Preview",
+      "frame": 19,
+      "max_scale": 1.1595181226730347,
+      "p99": 1.018982172012329,
+      "over_1_6": 0,
+      "vert_max_motion": 0.07710079848766327
+    },
+    {
+      "clip": "Xianhe \u2014 Wing and Feather Preview",
+      "frame": 23,
+      "max_scale": 1.1391512155532837,
+      "p99": 1.0165457725524902,
+      "over_1_6": 0,
+      "vert_max_motion": 0.06747324764728546
+    },
+    {
+      "clip": "Xianhe \u2014 Wing and Feather Preview",
+      "frame": 28,
+      "max_scale": 1.0792129039764404,
+      "p99": 1.0094201564788818,
+      "over_1_6": 0,
+      "vert_max_motion": 0.03877527639269829
+    },
+    {
+      "clip": "Xianhe \u2014 Wing and Feather Preview",
+      "frame": 32,
+      "max_scale": 1.0297297239303589,
+      "p99": 1.0035350322723389,
+      "over_1_6": 0,
+      "vert_max_motion": 0.014675755053758621
+    },
+    {
+      "clip": "Xianhe \u2014 Wing and Feather Preview",
+      "frame": 37,
+      "max_scale": 1.000020146369934,
+      "p99": 1.000001311302185,
+      "over_1_6": 0,
+      "vert_max_motion": 1.4057727071303816e-07
+    }
+  ]
+}

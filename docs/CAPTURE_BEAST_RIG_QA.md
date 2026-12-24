@@ -26,4 +26,10 @@ Preserve each previously verified static asset and original source PNG unchanged
 - Neutral source position/UV parity max 8.44e-8, exact 179,823 triangles, zero canonical connectivity mismatch. Distinct **Tusker Boar Demon Fengxi — Idle Snort** and **Tusker Boar Demon Fengxi — Stance Shift Preview**, native-tested first-pass preview motion, no attack or capture rules. 18 Blender samples show zero >1.6× non-tiny edge distortion, worst 1.3292×. Full metrics `docs/capture_rig_qa/tusker_boar_demon_fengxi_metrics.json`.
 - Actual Godot 4.8 exact package import native 15/15 headless and 17/17 with visible pose renders. Native bind error .00008765; skin displacement .01559/.00872 units. 535,042 measured triangle edge instances per sampled pose zero severe, peak 1.1471/1.2094. Verify `godot --headless --path . --script tests/capture_beast_rig_qa.gd -- tusker_boar_demon_fengxi`.
 
-Pending: individualized Bellwraith and Xianhe; equipped device plaque separation now complete (see `CAPTURE_ASSET_INTAKE.md`). Continued refinement of independent joint motion and more extreme poses is still required.
+## Thunderhorn Bellwraith
+24 fitted controls; distinct hoof chains, tail and rigid horns; original geometry buffers and PNG byte-identically shared. Two readiness clips, 15/15 compact reimport and 17/17 rendered. Native stretch peaks 1.069454/1.082609, zero >1.6 in sampled poses. See [individual QA](thunderhorn-bellwraith-rig.md). Fused bell, ropes and ears are not detachable; no false articulation.
+
+## Shadow-Wing Crane Xianhe
+45 fitted avian controls, 44 weighted; three neck sections, upper/lower beak, nine controls per wing, asymmetric feather/leg/talon/strap anatomy. Two first-pass previews; native 31/31 headless and 33/33 rendered. 5,332,620 measured non-tiny edge instances, zero stretches >1.6 or compressions <.6 in sampled poses; exact source 179,795 triangles, UV connectivity and PNG. [Individual QA](capture-beast-xianhe-rig.md).
+
+All five capture beasts have individually fitted, source-preserving first-pass rigs. Equipped device plaque separation is complete (see `CAPTURE_ASSET_INTAKE.md`). Full character-specific locomotion, extreme pose and facial refinement, attacks, actual spawn/capture gameplay and persistence remain open.
