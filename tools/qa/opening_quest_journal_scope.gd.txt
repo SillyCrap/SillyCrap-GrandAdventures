@@ -1,0 +1,195 @@
+extends SceneTree
+## Run ONLY in the disposable scope from make_opening_quest_scope.py.
+## Test producer certificate and actor/source adapters are not production
+## substitutes, terrain verification or a live Main playthrough.
+const OPENING=preload("res://scripts/opening_chapter_state.gd")
+const ROUTE=preload("res://scripts/opening_chapter_route.gd")
+var ADVENTURE
+var pass_count:=0
+var fail_count:=0
+var host
+var game
+var menus:Array=[]
+func _initialize():run.call_deferred()
+func check(condition:bool,what:String):
+	if condition:pass_count+=1;print("PASS ",what)
+	else:fail_count+=1;push_error(what)
+func frames(n:=3):
+	for i in n:await process_frame
+func stage(value:String,leg:=0,certify:=true):
+	game.opening_chapter.restore({"version":1,"stage":value,"route_leg":leg})
+	if certify:check(game.opening_chapter.certify_ambush(host,host.producer),"test-only native certificate "+value+" "+str(leg))
+func render_journal():
+	for m in menus:
+		m.show();m._show("journal")
+	await frames(4)
+	for m in menus:m._fit_to_player()
+	await frames(2)
+func pad(device:int,button:int):
+	var ev:=InputEventJoypadButton.new();ev.device=device;ev.button_index=button;ev.pressed=true;ev.pressure=1.
+	root.push_input(ev,true)
+	ev=ev.duplicate();ev.pressed=false;ev.pressure=0.;root.push_input(ev,true)
+func touch(pos:Vector2):
+	var ev:=InputEventScreenTouch.new();ev.index=0;ev.position=pos;ev.pressed=true
+	root.push_input(ev,true)
+	ev=ev.duplicate();ev.pressed=false;root.push_input(ev,true)
+func click(pos:Vector2):
+	var ev:=InputEventMouseButton.new();ev.button_index=MOUSE_BUTTON_LEFT;ev.pressed=true;ev.position=pos;ev.global_position=pos
+	root.push_input(ev,true)
+	ev=ev.duplicate();ev.pressed=false;root.push_input(ev,true)
+func layout_ok(m)->bool:
+	var rect:Rect2=m.fit_rect
+	var list:Control=m.pages[m.page].find_child("List",true,false)
+	var actual:Vector2=list.get_combined_minimum_size()*m.root_box.scale
+	return actual.x<=rect.size.x+1. and actual.y<=rect.size.y+1. and rect.grow(2.).encloses(m.root_box.get_global_rect())
+func run():
+	root.size=Vector2i(1280,720)
+	game=root.get_node("Game")
+	ADVENTURE=load("res://scripts/pause_adventure.gd")
+	game.reset()
+	host=load("res://scripts/host_scope.gd").new();root.add_child(host)
+	var p1=host.add_player(1,Rect2(0,0,636,356))
+	var p2=host.add_player(2,Rect2(640,0,636,356))
+	var p3=host.add_player(3,Rect2(0,360,636,356))
+	var p4=host.add_player(4,Rect2(640,360,636,356))
+	var p5=host.add_player(5,Rect2(438,158,404,404))
+	for pl in host.players:
+		game.add_gold(pl.slot*3,pl.slot);game.add_honey(pl.slot,pl.slot+1)
+	var queen=host.target("Queen Bee","queenbee",ROUTE.QUEEN_ANCHOR)
+	var mayor=host.target("Mayor Chuanshan","mayor_chuanshan",ROUTE.MAYOR_ANCHOR)
+	var piece=Node3D.new();host.add_child(piece);piece.position=Vector3(4,0,7);host.story.pieces.append(piece)
+	host.story.mask=1;host.story.found=1
+	var abbot=host.target("Abbot Gyal","local",Vector3(3,0,2))
+	host.quests.state={"delivery":"on","hat":"done"};host.quests.carrier_seat={"delivery":2}
+	host.quests.rocco_job.stage=2;host.quests.rocco_job.carrier_seat=3
+	host.quests.rocco_job.referee=host.target("Ringside Rocco","local",Vector3(3,0,6))
+	for pl in host.players:
+		var menu=load("res://scripts/menu_scope.gd").new();root.add_child(menu)
+		host.menus[pl.slot]=menu;menus.append(menu);menu.setup_scope(host,pl.slot)
+	await render_journal()
+	check(not menus[0]._quest_cards.opening.panel.visible and menus[0]._quest_cards.story.value.text=="1 / 3","dormant save has old real objective only")
+	host.quest_compass.credit_story(2,p1.pet)
+	menus[0]._show("track_quest");await frames(3)
+	check(menus[0]._track_buttons.story.visible and menus[0]._track_buttons.delivery.visible and not menus[0]._track_buttons.hat.visible and not menus[0]._track_buttons.opening.visible,"legacy real story and accepted side-job chooser unaffected")
+	menus[0].remembered_focus=menus[0]._track_buttons.story;pad(0,JOY_BUTTON_A);await frames(3)
+	check(host.quest_compass.selected_quest(1)=="story" and host.quest_compass.available_fragments(1)==0 and host.quest_compass.target_position(1,"story")==piece.global_position,"old physical story guide spends one own stock and finds actual torn map")
+	host.quest_compass.clear_quest(1);await render_journal()
+	check(menus[0]._quest_cards.delivery.value.text=="Active" and menus[0]._quest_cards.hat.value.text=="Completed" and menus[0]._quest_cards.rocco.detail.text.contains("Player 3"),"actual existing side-job projection unchanged")
+	check(ADVENTURE.snapshot(host,2).cargo.has("Bo's honey crate") and not ADVENTURE.snapshot(host,1).cargo.has("Bo's honey crate"),"cargo is per carrier, not copied to other seats")
+	game.opening_chapter.restore(null)
+	await render_journal()
+	check(not menus[0]._quest_cards.opening.panel.visible and not host.quest_compass.target_position(1,"opening").is_finite(),"legacy save not enrolled or given opening compass")
+	stage(OPENING.MAYOR,0,false)
+	await render_journal()
+	check(menus[0]._quest_cards.opening.value.text=="Paused" and not host.quest_compass.target_position(1,"opening").is_finite(),"saved unfinished chapter without certificate honestly paused")
+	stage(OPENING.AMBUSH)
+	p1.pet.position=Vector3(-125,-31.5,-57)
+	await render_journal()
+	check(menus[0]._quest_cards.opening.value.text=="1 / 5" and menus[0]._quest_cards.opening.detail.text.contains("entire ambush"),"real ambush objective displayed")
+	for m in menus:check(layout_ok(m) and m.root_box.scale.x>=.60,"long active main objective fits compact slot %d scale %.3f"%[m.by_slot,m.root_box.scale.x])
+	check(menus[1]._quest_cards.opening.detail.text.contains("Player 1") and menus[0]._quest_cards.opening.detail.text.contains("You lead"),"shared chapter role displayed separately")
+	check(host.quest_compass.target_position(1,"opening").is_equal_approx(Vector3(ROUTE.AMBUSH_BOUNDS.get_center().x,ROUTE.TOWN_HEIGHT,ROUTE.AMBUSH_BOUNDS.get_center().y)),"certified real gate location")
+	stage(OPENING.QUEEN);await render_journal()
+	check(menus[4]._quest_cards.opening.value.text=="2 / 5" and menus[4]._quest_cards.opening.detail.text.contains("Queen Bee") and host.quest_compass.target_position(5,"opening")==queen.global_position,"P5 sees actual Queen objective and shared live target")
+	stage(OPENING.MAYOR);await render_journal()
+	check(menus[0]._quest_cards.opening.value.text=="3 / 5" and host.quest_compass.target_position(1,"opening")==mayor.global_position,"actual canonical Mayor target")
+	mayor.remove_meta("owner_source_id")
+	check(not host.quest_compass.target_position(1,"opening").is_finite(),"generic mayor cannot impersonate canonical target")
+	mayor.set_meta("owner_source_id","mayor_chuanshan")
+	stage(OPENING.JOURNEY,0)
+	p1.pet.position=ROUTE.ESCORT_TO_CAVE[3];await render_journal()
+	check(menus[0]._quest_cards.opening.detail.text.contains("Leave Jade Valley") and host.quest_compass.target_position(2,"opening").is_equal_approx(ROUTE.ESCORT_TO_CAVE[4]),"journey leg 0 guide follows next authored road point")
+	p1.pet.position=ROUTE.ESCORT_TO_CAVE[ROUTE.ESCORT_WEST_GATE_INDEX]
+	check(host.quest_compass.target_position(1,"opening")==ROUTE.ESCORT_TO_CAVE[ROUTE.ESCORT_WEST_GATE_INDEX-2],"lost town proof guides through gate for real re-entry")
+	stage(OPENING.JOURNEY,1);p1.pet.position=ROUTE.ESCORT_TO_CAVE[12];await render_journal()
+	check(menus[0]._quest_cards.opening.detail.text.contains("Follow the road") and host.quest_compass.target_position(1,"opening").is_equal_approx(ROUTE.ESCORT_TO_CAVE[13]),"journey leg 1 follows surveyed road")
+	p1.pet.position=ROUTE.CAVE_MOUTH
+	check(host.quest_compass.target_position(1,"opening")==ROUTE.CAVE_APPROACH,"lost cave approach proof guides to physical approach before mouth")
+	stage(OPENING.JOURNEY,2);await render_journal()
+	check(menus[0]._quest_cards.opening.detail.text.contains("cave passage") and host.quest_compass.target_position(1,"opening")==ROUTE.CAVE_TRACE[0],"saved leg 2 restarts actual tunnel proof")
+	game.opening_chapter._cave_next=2
+	check(host.quest_compass.target_position(1,"opening")==ROUTE.CAVE_TRACE[2],"native guide follows current tunnel milestone not through rock")
+	stage(OPENING.REVEAL);await render_journal()
+	check(menus[0]._quest_cards.opening.value.text=="5 / 5" and host.quest_compass.target_position(1,"opening")==ROUTE.CAVE_OVERLOOK,"arrival still pending until real scene completion")
+	var comp=host.quest_compass
+	comp.credit_story(0,p2.pet);comp.credit_story(1,p5.pet)
+	var before_wallet=game.wallet_save()
+	var before_chapter=game.opening_chapter.save_state()
+	var before_tarot=game.tarot_save()
+	await render_journal()
+	check(game.wallet_save()==before_wallet and game.opening_chapter.save_state()==before_chapter and game.tarot_save()==before_tarot and comp.available_fragments(2)==1 and comp.available_fragments(5)==1,"reading five menus changes no real state or stock")
+	# Only its owner may activate a physical guide through the real extracted chooser.
+	menus[0]._show("track_quest");menus[1]._show("track_quest");menus[4]._show("track_quest");await frames(4)
+	check(not menus[0]._track_buttons.opening.visible and menus[1]._track_buttons.opening.visible and menus[4]._track_buttons.opening.visible,"only seats with their own fragment can choose opening")
+	menus[1].remembered_focus=menus[1]._track_buttons.opening
+	pad(1,JOY_BUTTON_A);await frames(4)
+	check(comp.selected_quest(2)=="opening" and comp.available_fragments(2)==0 and menus[1].closed_count==1 and comp.available_fragments(5)==1 and menus[4].closed_count==0,"native controller P2 spends one own stock, closes only P2")
+	check(comp._markers.has(2) and comp._markers[2].get_node("Needle").visible and not comp._markers.has(1),"physical marker only exists for selected seat")
+	menus[4].remembered_focus=menus[4]._track_back
+	pad(4,JOY_BUTTON_A);await frames(3)
+	check(menus[4].page=="inventory" and comp.available_fragments(5)==1,"controller Back costs no fragment")
+	menus[4]._show("track_quest");await frames(4)
+	# Actual GUI button via native click, not direct signal. Remove other
+	# menu overlays for input isolation in this bounded fixture.
+	for m in menus:
+		if m!=menus[4]:m.hide()
+	var click_pos:Vector2=menus[4]._track_buttons.opening.get_global_rect().get_center()
+	click(click_pos);await frames(4)
+	check(comp.selected_quest(5)=="opening" and comp.available_fragments(5)==0 and menus[4].closed_count==1 and comp.available_fragments(2)==0,"native pointer selects P5 guide independently")
+	# Source gameplay still sets stage; only inspect and persist paid guides.
+	game.opening_chapter.invalidate_world_certificate()
+	check(comp.to_save().tracked.get("2")=="opening","paid guide persists immediately before marker cleanup tick")
+	await frames(3)
+	check(comp.selected_quest(2)=="" and comp.saved_quest(2)=="opening" and comp.saved_quest(5)=="opening" and not comp._markers.has(2),"temporary readiness loss keeps paid guide waiting, hides physical marker")
+	var saved=comp.to_save()
+	check(saved.tracked.get("2")=="opening" and saved.tracked.get("5")=="opening","paid opening guide serialized for each seat")
+	comp.restore(saved,host.story.save_map());await frames(2)
+	check(comp.saved_quest(2)=="opening" and comp.available_fragments(2)==0,"restored paused guide charged no second fragment")
+	check(game.opening_chapter.certify_ambush(host,host.producer),"certificate restored in scope")
+	await frames(3)
+	check(comp.selected_quest(2)=="opening" and comp.selected_quest(5)=="opening" and comp.available_fragments(2)==0 and comp.available_fragments(5)==0,"automatic rebinding same paid guides without stock")
+	comp._collect(p5.pet,"monastery-abbot")
+	check(comp.available_fragments(5)==1 and comp.select_quest(5,"story") and comp.available_fragments(5)==0 and comp.selected_quest(5)=="story" and comp.selected_quest(2)=="opening","real travel fragment callback funds switching P5 to another quest only")
+	comp.clear_quest(5)
+	check(comp.saved_quest(5)=="" and comp.available_fragments(5)==0 and comp.selected_quest(2)=="opening","put away paid guide does not refund or affect other seat")
+	stage(OPENING.COMPLETE,0,false);await frames(3);await render_journal()
+	check(menus[0]._quest_cards.opening.value.text=="Completed" and comp.saved_quest(2)=="" and not comp.target_position(2,"opening").is_finite(),"real completion clears guide and displays completed instead of new invented quest")
+	game.tarot_progression.find_first(3,"rider_waite",game);await render_journal()
+	check(menus[2]._quest_cards.tarot.panel.visible and menus[2]._quest_cards.tarot.detail.text.contains("not available yet") and not menus[0]._quest_cards.tarot.panel.visible and not menus[4]._quest_cards.tarot.panel.visible,"physical card record personal, no fake live portal or other-seat spoiler")
+	for m in menus:
+		check(layout_ok(m) and m._journal_compact and m.root_box.scale.x>=.60,"compact journal content fits seat %d scale %.3f"%[m.by_slot,m.root_box.scale.x])
+	check(menus[2]._journal_buttons.tarot.visible and not menus[0]._journal_buttons.tarot.visible,"only recorded personal card exposes compact Tarot section")
+	check(menus[0]._journal_groups.main.visible and not menus[0]._journal_groups.side.visible and not menus[0]._journal_groups.tarot.visible,"compact opens on main adventure, not smaller all-record pile")
+	menus[0].remembered_focus=menus[0]._journal_buttons.main
+	pad(0,JOY_BUTTON_DPAD_RIGHT);await frames(2)
+	check(menus[0].remembered_focus==menus[0]._journal_buttons.side,"actual d-pad moves to compact Side Jobs tab")
+	pad(0,JOY_BUTTON_A);await frames(3)
+	check(menus[0]._journal_groups.side.visible and not menus[0]._journal_groups.main.visible and menus[0]._quest_cards.delivery.panel.is_visible_in_tree() and menus[1]._journal_groups.main.visible,"actual controller changes only own journal section")
+	check(layout_ok(menus[0]) and menus[0].root_box.scale.x>=.60,"three side jobs still fit compact journal")
+	menus[2].remembered_focus=menus[2]._journal_buttons.tarot
+	pad(2,JOY_BUTTON_A);await frames(3)
+	check(menus[2]._quest_cards.tarot.panel.is_visible_in_tree() and menus[0]._journal_groups.side.visible,"P3 independently opens personal Tarot journal")
+	# Full-size page presents every live record as before; no filter required.
+	p3.view.size=Vector2(1280,720);menus[2]._fit_to_player();await frames(3)
+	check(not menus[2]._journal_compact and not menus[2]._journal_filters.visible and menus[2]._quest_cards.opening.panel.is_visible_in_tree() and menus[2]._quest_cards.delivery.panel.is_visible_in_tree() and menus[2]._quest_cards.tarot.panel.is_visible_in_tree() and layout_ok(menus[2]),"full-size presents all real records, preserved Back and Wanted")
+	p3.view.size=Vector2(420,700);menus[2]._fit_to_player();await frames(3)
+	check(menus[2]._journal_compact and menus[2]._journal_groups.tarot.visible and layout_ok(menus[2]),"portrait resize keeps owned selected tab and fit")
+	# Native pointer over compact tab in the actual control tree.
+	for m in menus:
+		if m!=menus[2]:m.hide()
+	var tab_at:Vector2=menus[2]._journal_buttons.main.get_global_rect().get_center()
+	click(tab_at);await frames(3)
+	check(menus[2]._journal_groups.main.visible and not menus[2]._journal_groups.tarot.visible,"native pointer changes compact section")
+	var touch_at:Vector2=menus[2]._journal_buttons.tarot.get_global_rect().get_center()
+	touch(touch_at);await frames(3)
+	check(menus[2]._journal_groups.tarot.visible,"native ScreenTouch changes owned compact section")
+	p3.view.size=Vector2(636,356)
+	menus[2]._fit_to_player()
+	host.guest=true
+	await render_journal()
+	check(not menus[2]._quest_cards.tarot.panel.visible and not menus[0]._quest_cards.opening.panel.visible and menus[0]._quest_cards.story.value.text=="Host" and not menus[0]._quest_cards.delivery.panel.visible and not menus[2]._journal_buttons.tarot.visible,"guest sees no unsynced host story, cargo, Tarot")
+	check(not comp.target_position(1,"opening").is_finite(),"guest no physical guide")
+	for m in menus:m.queue_free()
+	host.queue_free();await frames(4)
+	print("OPENING QUEST NATIVE SCOPE ",pass_count," passed / ",fail_count," failed")
+	quit(1 if fail_count else 0)

@@ -1,0 +1,68 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS dormant save has old real objective only
+PASS legacy real story and accepted side-job chooser unaffected
+PASS old physical story guide spends one own stock and finds actual torn map
+PASS actual existing side-job projection unchanged
+PASS cargo is per carrier, not copied to other seats
+PASS legacy save not enrolled or given opening compass
+PASS saved unfinished chapter without certificate honestly paused
+PASS test-only native certificate initial_ambush 0
+PASS real ambush objective displayed
+PASS long active main objective fits compact slot 1 scale 0.687
+PASS long active main objective fits compact slot 2 scale 0.687
+PASS long active main objective fits compact slot 3 scale 0.687
+PASS long active main objective fits compact slot 4 scale 0.687
+PASS long active main objective fits compact slot 5 scale 0.608
+PASS shared chapter role displayed separately
+PASS certified real gate location
+PASS test-only native certificate meet_queen 0
+PASS P5 sees actual Queen objective and shared live target
+PASS test-only native certificate meet_mayor 0
+PASS actual canonical Mayor target
+PASS generic mayor cannot impersonate canonical target
+PASS test-only native certificate walk_to_cave 0
+PASS journey leg 0 guide follows next authored road point
+PASS lost town proof guides through gate for real re-entry
+PASS test-only native certificate walk_to_cave 1
+PASS journey leg 1 follows surveyed road
+PASS lost cave approach proof guides to physical approach before mouth
+PASS test-only native certificate walk_to_cave 2
+PASS saved leg 2 restarts actual tunnel proof
+PASS native guide follows current tunnel milestone not through rock
+PASS test-only native certificate cave_reveal 0
+PASS arrival still pending until real scene completion
+PASS reading five menus changes no real state or stock
+PASS only seats with their own fragment can choose opening
+PASS native controller P2 spends one own stock, closes only P2
+PASS physical marker only exists for selected seat
+PASS controller Back costs no fragment
+PASS native pointer selects P5 guide independently
+PASS paid guide persists immediately before marker cleanup tick
+PASS temporary readiness loss keeps paid guide waiting, hides physical marker
+PASS paid opening guide serialized for each seat
+PASS restored paused guide charged no second fragment
+PASS certificate restored in scope
+PASS automatic rebinding same paid guides without stock
+PASS real travel fragment callback funds switching P5 to another quest only
+PASS put away paid guide does not refund or affect other seat
+PASS real completion clears guide and displays completed instead of new invented quest
+PASS physical card record personal, no fake live portal or other-seat spoiler
+PASS compact journal content fits seat 1 scale 0.725
+PASS compact journal content fits seat 2 scale 0.725
+PASS compact journal content fits seat 3 scale 0.725
+PASS compact journal content fits seat 4 scale 0.725
+PASS compact journal content fits seat 5 scale 0.608
+PASS only recorded personal card exposes compact Tarot section
+PASS compact opens on main adventure, not smaller all-record pile
+PASS actual d-pad moves to compact Side Jobs tab
+PASS actual controller changes only own journal section
+PASS three side jobs still fit compact journal
+PASS P3 independently opens personal Tarot journal
+PASS full-size presents all real records, preserved Back and Wanted
+PASS portrait resize keeps owned selected tab and fit
+PASS native pointer changes compact section
+PASS native ScreenTouch changes owned compact section
+PASS guest sees no unsynced host story, cargo, Tarot
+PASS guest no physical guide
+OPENING QUEST NATIVE SCOPE 65 passed / 0 failed

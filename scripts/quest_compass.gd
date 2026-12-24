@@ -3,7 +3,7 @@ extends Node3D
 ## no HUD. Consumable stock is separate from permanent story discoveries;
 ## it only points at genuine active objectives.
 const ROCCO := preload("res://scripts/rocco_bell_quest.gd")
-const IDS := ["story", "delivery", "hat", "rocco"]
+const IDS := ["opening", "story", "delivery", "hat", "rocco"]
 var main
 var _selected := {}
 var _pending := {}
@@ -46,9 +46,9 @@ func credit_story(index: int, collector) -> void:
 func to_save() -> Dictionary:
 	var tracked := {}
 	for slot in _pending:
-		tracked[str(slot)] = _pending[slot]
+		if _pending[slot]!="opening" or _opening_waiting():tracked[str(slot)] = _pending[slot]
 	for slot in _selected:
-		var id := selected_quest(slot)
+		var id := saved_quest(slot)
 		if not id.is_empty():
 			tracked[str(slot)] = id
 	var stocks := {}
@@ -206,15 +206,39 @@ func _target(slot: int, quest_id: String):
 					return job.referee
 	return null
 
+## Opening guidance is an authored coordinate, not an invented invisible
+## scene actor. Existing side jobs keep their real live-node targets.
+func target_position(slot: int, quest_id: String) -> Vector3:
+	if quest_id=="opening":
+		return Game.opening_chapter.guide_point(main,Game) if _seat(slot)!=null else Vector3.INF
+	var target = _target(slot,quest_id)
+	return target.global_position if _live(target) else Vector3.INF
+
+func _opening_waiting() -> bool:
+	return Game.opening_chapter.enrolled() and not Game.opening_chapter.complete()
+
+## Paid opening guides survive a temporary readiness loss (e.g. a loaded
+## opening whose authentic cast is not available). UI distinguishes waiting
+## from active guidance, and can put away a waiting guide without refund.
+func saved_quest(slot: int) -> String:
+	if not is_instance_valid(main) or main.guest:return ""
+	var id := selected_quest(slot)
+	if not id.is_empty():return id
+	return "opening" if _opening_waiting() and (_pending.get(slot,"")=="opening" or _selected.get(slot,"")=="opening") else ""
+
 func can_track(slot: int, quest_id: String) -> bool:
-	return available_fragments(slot) > 0 and quest_id in IDS and _live(_target(slot, quest_id))
+	return available_fragments(slot) > 0 and quest_id in IDS and target_position(slot,quest_id).is_finite()
 
 func select_quest(slot: int, quest_id: String) -> bool:
 	if selected_quest(slot) == quest_id and quest_id != "":
 		return true
-	if not can_track(slot, quest_id):
+	# Restored, already-paid opening guide may become ready before the
+	# next process tick. Reattach it rather than spend another fragment.
+	var already_paid := quest_id=="opening" and saved_quest(slot)=="opening"
+	if not target_position(slot,quest_id).is_finite() or (not already_paid and not can_track(slot,quest_id)):
 		return false
-	_stocks[slot] = available_fragments(slot) - 1
+	if not already_paid:
+		_stocks[slot] = available_fragments(slot) - 1
 	_pending.erase(slot)
 	_selected[slot] = quest_id
 	if not _markers.has(slot):
@@ -232,7 +256,7 @@ func clear_quest(slot: int) -> void:
 
 func selected_quest(slot: int) -> String:
 	var id: String = _selected.get(slot, "")
-	if id.is_empty() or not _live(_target(slot, id)):
+	if id.is_empty() or not target_position(slot,id).is_finite():
 		return ""
 	return id
 
@@ -248,18 +272,22 @@ func _process(dt: float) -> void:
 		for slot in _pending.keys():
 			if _seat(slot) != null:
 				var id: String = _pending[slot]
-				_pending.erase(slot)
-				if _live(_target(slot,id)):
+				if target_position(slot,id).is_finite():
+					_pending.erase(slot)
 					_selected[slot] = id
-					_markers[slot] = _make_marker(slot)
+					if not _markers.has(slot):_markers[slot] = _make_marker(slot)
+				elif id!="opening" or not _opening_waiting():
+					_pending.erase(slot)
 	for slot in _selected.keys():
 		_update(slot, dt)
 
 func _update(slot: int, _dt: float) -> void:
 	var pl = _seat(slot)
-	var target = _target(slot, _selected.get(slot, ""))
-	if pl == null or not _live(target):
+	var id: String = _selected.get(slot,"")
+	var at := target_position(slot,id)
+	if pl == null or not at.is_finite():
 		clear_quest(slot)
+		if id=="opening" and _opening_waiting():_pending[slot]="opening"
 		return
 	var p = pl.pet
 	var marker: Node3D = _markers[slot]
@@ -271,12 +299,12 @@ func _update(slot: int, _dt: float) -> void:
 	forward = forward.normalized()
 	var drift := sin(_clock * 2.1 + slot * 1.37) * .065
 	marker.global_position = p.global_position + forward * .48 + Vector3.UP * (p.body_h + .66 + drift)
-	var delta: Vector3 = target.global_position - marker.global_position
+	var delta: Vector3 = at - marker.global_position
 	var needle: Node3D = marker.get_node("Needle")
 	needle.visible = delta.length_squared() > .005
 	if needle.visible:
 		var up := Vector3.RIGHT if absf(delta.normalized().dot(Vector3.UP)) > .98 else Vector3.UP
-		needle.look_at(target.global_position, up)
+		needle.look_at(at, up)
 
 func _metal(color: Color, glow := 0.0) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()

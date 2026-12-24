@@ -15,6 +15,7 @@ const RED := Color("#FF5A5A")
 const DIM := Color("#B3BFCD")
 static var _icons := {}
 const FIELD_BOOK := preload("res://scripts/pause_fieldbook.gd")
+const OPENING := preload("res://scripts/opening_chapter_state.gd")
 
 static func box(fill: Color, edge: Color, pad := 12, radius := 12) -> StyleBoxFlat:
 	var b := StyleBoxFlat.new()
@@ -119,13 +120,16 @@ static func snapshot(main, slot: int) -> Dictionary:
 	var remaining := maxf(0.0,pet.power_until-pet.power_t) if pet and power in ["honey","gloves","giant"] else 0.0
 	var state := {"guest":guest,"wallet_ready":wallet_slot>0,"gold":Game.gold_for(wallet_slot) if wallet_slot>0 else 0,"honey":Game.honey_for(wallet_slot) if wallet_slot>0 else 0,"found":story.found if story else 0,
 		"parts":Story.PIECES,"beaten":story.beaten if story else false,"fight":story.fight if story else false,
-		"hunger":story.hunger if story else Story.BEAR_HUNGER,"power":power,"remaining":remaining,"jobs":[],"cargo":[],"where":"Uncharted ground"}
+		"hunger":story.hunger if story else Story.BEAR_HUNGER,"power":power,"remaining":remaining,"jobs":[],"cargo":[],"where":"Uncharted ground","opening":{},"tarot":{}}
 	if main and main.exploration_map:
 		var chart: Dictionary=main.exploration_map.snapshot(slot)
 		for place: Dictionary in chart.get("entries",[]):
 			if place.id==chart.get("marker_id",""): state.where=place.title; break
 	# Host holds campaign quest progress. The guest receives only its own wallet.
-	if guest or not quests: return state
+	if guest:return state
+	state.opening=opening_snapshot(main,slot)
+	state.tarot=tarot_snapshot(slot)
+	if not quests:return state
 	var jobs: Array = state.jobs
 	var cargo: Array = state.cargo
 	for id in ["delivery","hat"]:
@@ -157,3 +161,40 @@ static func _carrier_slot(main, assigned: int) -> int:
 	for player in main.players:
 		if player.pet==carrier and carrier!=null: return player.slot
 	return assigned
+
+
+## Shared local chapter, not a player-owned copy. Never create a quest from
+## a menu visit, atlas discovery, a legacy save or a missing cast model.
+static func opening_snapshot(main, slot: int) -> Dictionary:
+	var chapter = Game.opening_chapter
+	if not chapter.enrolled():return {}
+	if chapter.complete():
+		return {"detail":"Opening chapter complete.","status":"Completed"}
+	var stage: String=chapter.stage()
+	var ordinal := [OPENING.AMBUSH,OPENING.QUEEN,OPENING.MAYOR,OPENING.JOURNEY,OPENING.REVEAL].find(stage)+1
+	var objective: String=chapter.objective()
+	if stage==OPENING.JOURNEY:
+		match chapter.route_leg():
+			0:objective="Leave Jade Valley through the gate with the group."
+			1:objective="Follow the road with the group to the Queen's cave."
+			2:objective="Walk through the cave passage to the overlook."
+	if stage==OPENING.AMBUSH:objective="Enter Jade Valley's gate street and defeat the entire ambush."
+	if not chapter.world_certified(main) or (main.net!=null and main.net.mode!=0):
+		return {"detail":"Saved step %d: %s Waiting for the world and story cast."%[ordinal,objective],"status":"Paused"}
+	var lead := "You lead the group." if slot==1 else "Follow Player 1's lead."
+	return {"detail":objective+" "+lead,"status":"%d / 5"%ordinal}
+
+## The real mansion pickup starts a personal card record. The activation
+## and arena hooks are still dormant in the assembled game, so show only
+## that recorded progress, never an unimplemented destination or reward.
+static func tarot_snapshot(slot: int) -> Dictionary:
+	var entry: Dictionary=Game.tarot_progression.state(slot)
+	if entry.is_empty():return {}
+	var id:int=int(entry.get("card",0))
+	if id not in Game.tarot_for(slot):return {}
+	var phase:String=entry.get("phase","")
+	var sealed:Array=entry.get("sealed",[])
+	var detail: String="Card #%d found. Medusa's activation quest is not available yet."%id
+	if phase=="activated":detail="Card #%d activation recorded. The dimensional encounter is not available yet."%id
+	if not sealed.is_empty():detail+=" Sealed cards recorded: %d."%sealed.size()
+	return {"detail":detail,"status":"Journaled"}

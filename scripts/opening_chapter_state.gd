@@ -47,6 +47,55 @@ func objective() -> String:
 		COMPLETE:return "Opening chapter complete."
 	return ""
 
+## Read-only physical compass destination. Use the same certified opening
+## authority and surveyed route as the actual actors, never a new map pin.
+## No target while a restored chapter is waiting for genuine world/cast
+## readiness. This does not claim, advance, move or spawn anything.
+func guide_point(main, game) -> Vector3:
+	if not _offline_playing(main) or not world_certified(main) or not enrolled() or complete():
+		return Vector3.INF
+	var p = _owner(main,game)
+	if p==null:
+		return Vector3.INF
+	match _stage:
+		AMBUSH:
+			var at := ROUTE.AMBUSH_BOUNDS.get_center()
+			return Vector3(at.x,ROUTE.TOWN_HEIGHT,at.y)
+		QUEEN,MAYOR:
+			var who := "Queen Bee" if _stage==QUEEN else "Mayor Chuanshan"
+			var actor = main.folk.by_name.get(who) if main.folk else null
+			if _canonical_actor(main,actor,_stage) and actor.is_inside_tree() and not actor.is_queued_for_deletion():
+				return actor.global_position
+		JOURNEY:
+			if _route_leg==2:
+				# The actual tunnel proof is ephemeral after reload/respawn.
+				# Point to its next required crossing, not through the rock to
+				# the far overlook.
+				return ROUTE.CAVE_TRACE[clampi(_cave_next,0,ROUTE.CAVE_TRACE.size()-1)]
+			var start := 0 if _route_leg==0 else ROUTE.ESCORT_WEST_GATE_INDEX
+			var end := ROUTE.ESCORT_WEST_GATE_INDEX if _route_leg==0 else ROUTE.ESCORT_MOUTH_INDEX
+			# A reload/checkpoint can erase the ephemeral travel proof.
+			# Lead back through the gate or cave approach first, rather
+			# than leave the needle stranded at an unearned milestone.
+			if _route_leg==0 and not _town_seen and not ROUTE.town(p.global_position):
+				var gate:Vector3=ROUTE.ESCORT_TO_CAVE[ROUTE.ESCORT_WEST_GATE_INDEX]
+				return ROUTE.ESCORT_TO_CAVE[ROUTE.ESCORT_WEST_GATE_INDEX-2] if p.global_position.distance_to(gate)<7. else gate
+			if _route_leg==1 and not _mouth_approach_seen:end=ROUTE.ESCORT_MOUTH_INDEX-1
+			var best := start
+			var distance := INF
+			for i in range(start,end+1):
+				var d:float=p.global_position.distance_squared_to(ROUTE.ESCORT_TO_CAVE[i])
+				if d<distance:
+					best=i;distance=d
+			# Rejoin the road at its nearest authored point if far away;
+			# advance one waypoint only when actually near that road.
+			if distance<49.:
+				best=mini(best+1,end)
+			return ROUTE.ESCORT_TO_CAVE[best]
+		REVEAL:
+			return ROUTE.CAVE_OVERLOOK
+	return Vector3.INF
+
 func _change(value: String, leg := 0) -> void:
 	_stage=value;_route_leg=leg
 	_claim.clear()
