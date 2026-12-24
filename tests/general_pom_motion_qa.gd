@@ -168,9 +168,11 @@ func run()->void:
   check(max_joint>.02 and severe==0,clip+" actual native articulation no severe edge stretch")
   check(shaft_error<.002,clip+" actual rigid staff length stable "+str(shaft_error))
   if clip=="attack":check(staff_hit.distance_to(staff_windup)>.25,"actual pole blade advances between telegraph and strike "+str(staff_hit.distance_to(staff_windup)))
-  if clip in ["idle","walk","run","emerge"]:check(max_min_paw_gap<.012,clip+" supporting physical foot height "+str(max_min_paw_gap))
+  if clip in ["idle","walk","run"]:check(max_min_paw_gap<.012,clip+" supporting physical foot height "+str(max_min_paw_gap))
   if clip=="attack":
    check(min_floor>-.012 and max_floor_gap>.22 and max_floor_gap<.30 and absf(start_floor)<.008 and absf(hit_floor)<.018 and absf(end_floor)<.008,"actual heavy bounce and grounded start, strike and landing "+str([max_floor_gap,start_floor,hit_floor,end_floor]))
+  elif clip=="emerge":
+   check(min_floor<-.35,"embedded emergence intentionally starts buried; dedicated claws-first source test verifies geometric order and terminal floor")
   else:check(min_floor>-.012 and max_floor_gap<.013,clip+" actual support surface grounded with no excessive penetration")
   if clip in ["attack","emerge"]:
    check(max_claw>.06 and max_panel>.04 and max_armor>.04 and max_claw_travel>.06,clip+" real new finger/cloak/armor acting and actual claw marker motion")
