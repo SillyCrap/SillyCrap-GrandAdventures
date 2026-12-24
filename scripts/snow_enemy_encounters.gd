@@ -52,12 +52,24 @@ func _physically_present(p: Node3D, id: String, was_inside: bool) -> bool:
 	if not bounds.has_point(Vector2(at.x,at.z)): return false
 	# Reject upper floors, exposed voids, and checkpoint buffers. A menu,
 	# ragdoll, temporary freeze or hit does not itself count as exiting.
-	var hit := _ground(at, 4.0, false)
 	if not _away_from_checkpoint(at): return false
-	if not hit.is_empty(): return absf(at.y-hit.position.y)<=3.5
-	# Once inside, a branch/prop momentarily blocking the sampling ray
-	# must not heal or clear an attempt under an otherwise present player.
-	return was_inside and high.has_method("land_face_y") and absf(at.y-float(high.land_face_y(at.x,at.z)))<=3.5
+	if was_inside:
+		# Entry requires nearby actual ground, but occupancy must survive
+		# ordinary high jumps, double jumps, glides and pauses in this same
+		# horizontal zone. Otherwise jumping would heal/reset a pack.
+		# A true vertical warp well away from this terrain still exits.
+		if high.has_method("land_face_y"):
+			var relative := at.y-float(high.land_face_y(at.x,at.z))
+			return relative>=-5.0 and relative<=28.0
+		var support := _ground(at,30.0,false)
+		if not support.is_empty():
+			var relative := at.y-float(support.position.y)
+			return relative>=-5.0 and relative<=28.0
+		# Unbaked fixture/ground with a momentary obstructed ray: retain
+		# horizontal occupancy rather than silently healing under a player.
+		return true
+	var hit := _ground(at,4.0,false)
+	return not hit.is_empty() and absf(at.y-hit.position.y)<=3.5
 
 func _physics_process(dt: float) -> void:
 	if not is_instance_valid(main) or not is_instance_valid(high): return

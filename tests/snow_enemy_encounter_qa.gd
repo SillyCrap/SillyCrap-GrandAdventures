@@ -330,6 +330,12 @@ func run() -> void:
 	check(d.accept_enemy_strike(general,p,Vector3.RIGHT,1.0),"first enemy strike")
 	check(not d.accept_enemy_strike(general,p,Vector3.RIGHT,1.0),"same-frame double hit rejected")
 	check(d.remaining_hits(EAST,1)==2 and d.remaining_hits(EAST,2)==3,"independent health")
+	var jump_base:Vector3=p.global_position
+	p.global_position=jump_base+Vector3.UP*8.0
+	await physics_frame;d._physics_process(.016)
+	check(d.remaining_hits(EAST,1)==2 and d.zones[EAST].active and d.zones[EAST].occupants.has(1),"double-jump height inside same horizontal area cannot heal/reset")
+	p.global_position=jump_base
+	await physics_frame;d._physics_process(.016)
 	p.power="giant";d._physics_process(.016)
 	check(d.remaining_hits(EAST,1)==2,"powerup does not heal inside zone")
 	p.power=""
