@@ -42,7 +42,7 @@ func run()->void:
  lids=e.eye_lids;lids.set_process(false);lids.blink_enabled=false
  check(is_instance_valid(lids) and lids.enabled,"actual production Pom-Eye helper mapped source weighted lens")
  if not lids.enabled:quit(1);return
- check(lids.source_rig.get_bone_count()==19,"all original 19 anatomy controls preserved")
+ check(lids.source_rig.get_bone_count()==21 and lids.source_rig.find_bone("toe.L")>=0 and lids.source_rig.find_bone("toe.R")>=0,"all original 19 anatomy controls plus two genuine fitted toe controls")
  check(lids.rest_points.size()>100 and lids.grid.size()==FIT.DATA.cols*FIT.DATA.rows,"actual source triangle-skin fitting grid")
  if render:
   var env:=WorldEnvironment.new();env.environment=Environment.new();env.environment.background_mode=Environment.BG_COLOR;env.environment.background_color=Color("#7892aa");env.environment.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR;env.environment.ambient_light_color=Color.WHITE;env.environment.ambient_light_energy=.35;world.add_child(env)

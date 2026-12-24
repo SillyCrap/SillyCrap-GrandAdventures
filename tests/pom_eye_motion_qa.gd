@@ -57,7 +57,7 @@ func run()->void:
  var ap=node.find_children("*","AnimationPlayer",true,false)[0] as AnimationPlayer
  var a=mi.mesh.surface_get_arrays(0)
  var v:PackedVector3Array=a[Mesh.ARRAY_VERTEX];var w:PackedFloat32Array=a[Mesh.ARRAY_WEIGHTS];var j:PackedInt32Array=a[Mesh.ARRAY_BONES];var inds:PackedInt32Array=a[Mesh.ARRAY_INDEX];var stride=w.size()/v.size()
- check(sk.get_bone_count()==19 and inds.size()/3==179657 and stride==4,"intact source geometry and 19 joints")
+ check(sk.get_bone_count()==21 and sk.find_bone("toe.L")>=0 and sk.find_bone("toe.R")>=0 and inds.size()/3==179657 and stride==8,"intact source geometry, 19 original + two fitted toe controls, native eight weights")
  var mat=mi.mesh.surface_get_material(0) as StandardMaterial3D
  check(mat.albedo_texture.get_width()==2048 and mat.albedo_texture.resource_path.ends_with("pom_eye_owner_base_color.png"),"untouched original 2K texture")
  var fix=JSON.parse_string(FileAccess.get_file_as_string(ROOT+"pom_eye_motion_contact.json")) as Dictionary
@@ -173,7 +173,7 @@ func run()->void:
   print("ROLE ",clip," floor_min=",min_floor," support_gap=",max_floor_gap," lift=",max_lift," native_peak=",peak," severe=",severe," joint_motion=",max_joint," seam=",seam)
   check(max_joint>.02 and severe==0,clip+" actual native articulation no severe edge stretch")
   if clip=="attack":
-   check(min_floor>-.012 and max_floor_gap>.10 and max_floor_gap<.24 and absf(start_floor)<.008 and absf(hit_floor)<.018 and absf(end_floor)<.008,"actual spring hop and grounded start, strike and landing "+str([max_floor_gap,start_floor,hit_floor,end_floor]))
+   check(min_floor>-.012 and max_floor_gap>.015 and max_floor_gap<.080 and absf(start_floor)<.008 and absf(hit_floor)<.018 and absf(end_floor)<.008,"actual source foot tuck and floor contact; ballistic hop belongs to production capsule "+str([max_floor_gap,start_floor,hit_floor,end_floor]))
   elif clip=="emerge":
    check(buried_top<-.075 and claw_only>=3 and peak_claw>.07 and head_burst and absf(end_floor)<.01,"actual native claws exposed before head, burst and planted ending "+str([buried_top,claw_only,peak_claw,head_burst,end_floor]))
   else:check(min_floor>-.012 and max_floor_gap<.013,clip+" actual support surface grounded with no excessive penetration")

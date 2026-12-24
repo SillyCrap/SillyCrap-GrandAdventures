@@ -11,6 +11,54 @@ var main:Node3D
 var world:Node3D
 var movie_actor:Node3D
 var movie_player:Node3D
+var sole_indices:Array[PackedInt32Array]=[]
+var foot_mesh:MeshInstance3D
+var foot_sk:Skeleton3D
+var foot_v:PackedVector3Array
+var foot_j:PackedInt32Array
+var foot_w:PackedFloat32Array
+var foot_stride:=4
+func map_feet(e:Node3D)->void:
+ foot_mesh=e.mesh_root.find_children("*","MeshInstance3D",true,false)[0]
+ foot_sk=e.mesh_root.find_children("*","Skeleton3D",true,false)[0]
+ var a:=foot_mesh.mesh.surface_get_arrays(0)
+ foot_v=a[Mesh.ARRAY_VERTEX];foot_j=a[Mesh.ARRAY_BONES];foot_w=a[Mesh.ARRAY_WEIGHTS];foot_stride=foot_w.size()/foot_v.size()
+ for side in ["L","R"]:
+  var foot:=foot_sk.find_bone("foot."+side);var toe:=foot_sk.find_bone("toe."+side);var binds:=PackedInt32Array()
+  for i in foot_mesh.skin.get_bind_count():
+   var b:=foot_mesh.skin.get_bind_bone(i)
+   if b<0:b=foot_sk.find_bone(foot_mesh.skin.get_bind_name(i))
+   if b==foot or b==toe:binds.append(i)
+  var pts:=PackedInt32Array()
+  for i in foot_v.size():
+   var highest:=0
+   for k in range(1,foot_stride):
+    if foot_w[i*foot_stride+k]>foot_w[i*foot_stride+highest]:highest=k
+   if binds.has(foot_j[i*foot_stride+highest]) and foot_v[i].y<.065:pts.append(i)
+  sole_indices.append(pts)
+func feet(e:Node3D)->Dictionary:
+ foot_sk.force_update_all_bone_transforms()
+ var mats:Array[Transform3D]=[]
+ for i in foot_mesh.skin.get_bind_count():
+  var b:=foot_mesh.skin.get_bind_bone(i)
+  if b<0:b=foot_sk.find_bone(foot_mesh.skin.get_bind_name(i))
+  mats.append(foot_sk.get_bone_global_pose(b)*foot_mesh.skin.get_bind_pose(i))
+ var lows:Array[float]=[];var spans:Array[float]=[];var toes:Array[Vector3]=[]
+ for f in 2:
+  var low:=100.;var average:=Vector3.ZERO
+  for i in sole_indices[f]:
+   var p:=Vector3.ZERO
+   for k in foot_stride:p+=(mats[foot_j[i*foot_stride+k]]*foot_v[i])*foot_w[i*foot_stride+k]
+   var world:=foot_mesh.to_global(p);low=minf(low,world.y);average+=world
+  lows.append(low)
+  average/=float(sole_indices[f].size());toes.append(average)
+  var hip:=foot_sk.find_bone("hip."+(["L","R"][f] as String));var center:=foot_sk.to_global(foot_sk.get_bone_global_pose(hip).origin)
+  spans.append(center.y-low)
+ var angles:Array[float]=[]
+ for side in ["L","R"]:
+  var idx:=foot_sk.find_bone("toe."+side);angles.append(foot_sk.get_bone_pose_rotation(idx).angle_to(Quaternion.IDENTITY) if idx>=0 else 0.)
+ return {"lows":lows,"spans":spans,"toes":toes,"toe_angles":angles}
+
 class Controller:
  extends Node3D
  var player:Node3D
@@ -50,7 +98,10 @@ func frame()->void:
    var at:=movie_actor.global_position.lerp(movie_player.global_position,.46)+Vector3.UP*.62
    var distance:=movie_actor.global_position.distance_to(movie_player.global_position)
    camera.size=maxf(2.65,distance*.75+1.05)
-   camera.look_at_from_position(at+Vector3(4.5,1.8,1.0),at)
+   if OS.has_environment("POM_LEG_CLOSE"):
+    at=movie_actor.global_position+Vector3.UP*.58;camera.size=1.85
+    camera.look_at_from_position(at+Vector3(3.6,1.05,2.35),at)
+   else:camera.look_at_from_position(at+Vector3(4.5,1.8,1.0),at)
   await RenderingServer.frame_post_draw
   root.get_texture().get_image().save_png(OS.get_environment("POM_DYNAMIC_SHOTS")+"/frame_%04d.png"%(frame_no/2))
  frame_no+=1
@@ -86,12 +137,14 @@ func run()->void:
   var light:=DirectionalLight3D.new();light.rotation_degrees=Vector3(-50,-35,0);light.light_energy=.7;light.shadow_enabled=true;world.add_child(light)
   camera=Camera3D.new();world.add_child(camera);camera.position=Vector3(4.7,2.45,6.85);camera.look_at(Vector3(0,.62,2.5));camera.projection=Camera3D.PROJECTION_ORTHOGONAL;camera.size=5.0;camera.current=true
  var e:=create_enemy(c)
- movie_actor=e;movie_player=player
+ movie_actor=e;movie_player=player;map_feet(e)
+ var samples:Array=[]
  var rise:=0.;var travel:=0.;var min_scale:=1.;var max_scale:=1.;var launch:=Vector3.ZERO
  var actual_strike:=false;var attack_seen:=false;var follow:=false;var landed:=false
  for i in 235:
   await frame()
   if e.eye_attack_at>=0.:
+   var f:=feet(e);f["t"]=e.clock-e.eye_attack_at;f["root_y"]=e.global_position.y;f["floor"]=e.is_on_floor();f["anim_t"]=e.anim.current_animation_position;samples.append(f)
    if not attack_seen:launch=e.global_position;attack_seen=true;print("launch d=",e.global_position.distance_to(player.global_position))
    rise=maxf(rise,e.global_position.y-launch.y)
    travel=maxf(travel,e.global_position.slide(Vector3.UP).distance_to(launch.slide(Vector3.UP)))
@@ -104,11 +157,27 @@ func run()->void:
  check(attack_seen and e.eye_leap_fired,"genuine attack triggered the native real capsule hop")
  check(rise>.17 and rise<.40,"real collision body visible ballistic hop")
  check(travel>.30 and travel<1.3,"bounded directional lunge, no teleport")
- check(min_scale<.83 and max_scale>1.13,"distinct squash anticipation and spring extension")
+ check(min_scale<.94 and max_scale>1.045,"restrained body anticipation and spring, actual legs drive push")
  check(actual_strike and c.strikes==1 and absf(c.markers[0]-.48)<.035,"exact one damage marker at .48 seconds")
  check(not c.strike_distances.is_empty() and c.strike_distances[0]>=.98 and c.strike_distances[0]<=1.30,"braked physical pounce leaves body clearance and original claw reach")
  check(follow,"second claw and follow-through finish after damage marker")
  check(landed,"actual body lands after physical hop")
+ print("LEG_SAMPLES ",JSON.stringify(samples))
+ var prep:=0;var air:=0;var after:=0;var min_span:=1.;var max_span:=0.;var ground_near:=0;var max_sole_floor_gap:=0.;var toe_peak:=0.
+ for row in samples:
+  var t:float=row.t;toe_peak=maxf(toe_peak,row.toe_angles.max());var low:float=row.lows.min();var span:float=(row.spans[0]+row.spans[1])*.5
+  if t<.095:
+   prep+=1;min_span=minf(min_span,span)
+   if absf(low)<.045:ground_near+=1
+  if t>=.095 and t<.245:max_span=maxf(max_span,span)
+  if not row.floor and row.root_y>.12 and low>.09:air+=1
+  if t>.45 and t<.76 and row.floor:
+   after+=1;max_sole_floor_gap=maxf(max_sole_floor_gap,absf(low))
+ check(toe_peak>.24,"actual independent toe hinge rotation during physical spring "+str(toe_peak))
+ check(prep>=3 and ground_near>=2,"actual weighted soles planted during anticipation")
+ check(max_span-min_span>.025,"actual hip-to-sole vertical extension at push-off "+str([min_span,max_span]))
+ check(air>=5,"actual weighted soles visibly airborne only during ballistic flight")
+ check(after>=8 and max_sole_floor_gap<.065,"actual weighted sole touchdown/follow-through near snow surface "+str(max_sole_floor_gap))
  print("DYNAMIC_NATIVE rise=",rise," travel=",travel," squash=",min_scale," extension=",max_scale," markers=",c.markers," strike_distance=",c.strike_distances)
  if movie:
   quit(1 if fail else 0);return

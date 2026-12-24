@@ -216,7 +216,7 @@ func _play(clip: String) -> void:
  if not anim.is_playing() or anim.current_animation!=clip:
   if is_instance_valid(commander_lids):commander_lids.before_source_clip(clip)
   if is_instance_valid(eye_lids):eye_lids.before_source_clip(clip)
-  anim.play(clip,.10)
+  anim.play(clip,.025 if not commander and clip=="attack" else .10)
  anim.speed_scale=1.15 if clip=="run" else 1.0
 
 # These fitted crown samples came from the actual source mesh's top surface.
@@ -439,7 +439,7 @@ func _eye_cancel_attack() -> void:
  mesh_root.position.x=0.;mesh_root.position.z=0.
 
 func _eye_spring(dt:float, aim:Vector3) -> void:
- # Exaggerated foot-pivot squash/extension is cosmetic, never collision
+ # Restrained foot-pivot torso compression is cosmetic; actual hips and toes push, never collision
  # scaling. The real body stays on its own capsule/terrain physics.
  var x:=1.0
  var y:=1.0
@@ -452,20 +452,20 @@ func _eye_spring(dt:float, aim:Vector3) -> void:
   lean_back=.24*smoothstep(.045,.19,t)*(1.-smoothstep(.60,.90,t))
   if t<.095:
    var crouch:=smoothstep(0.,.095,t)
-   x=1.+.15*crouch
-   y=1.-.24*crouch
+   x=1.+.065*crouch
+   y=1.-.09*crouch
   elif t<.25:
    var spring:=sin(clampf((t-.095)/.155,0.,1.)*PI*.5)
-   x=lerpf(1.15,.88,spring)
-   y=lerpf(.76,1.21,spring)
+   x=lerpf(1.065,.96,spring)
+   y=lerpf(.91,1.075,spring)
   elif t<.48:
    var land:=smoothstep(.25,.48,t)
-   x=lerpf(.88,1.13,land)
-   y=lerpf(1.21,.80,land)
+   x=lerpf(.96,1.055,land)
+   y=lerpf(1.075,.925,land)
   elif t<.75:
    var rebound:=sin(clampf((t-.48)/.27,0.,1.)*PI)
-   x=lerpf(1.13,1.,smoothstep(.48,.75,t))-.06*rebound
-   y=lerpf(.80,1.,smoothstep(.48,.75,t))+.08*rebound
+   x=lerpf(1.055,1.,smoothstep(.48,.75,t))-.025*rebound
+   y=lerpf(.925,1.,smoothstep(.48,.75,t))+.025*rebound
  elif aim.length()>.1:
   # Independent stride rhythm: planted tiny legs push a huge round
   # body. Maintain the source clip's real paw contact and don't alter
