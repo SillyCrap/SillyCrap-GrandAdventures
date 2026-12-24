@@ -1,0 +1,205 @@
+{
+  "asset": {
+    "generator": "tevy.dev",
+    "version": "2.0",
+    "copyright": "CC0 1.0, https://tevy.dev"
+  },
+  "accessors": [
+    {
+      "type": "SCALAR",
+      "componentType": 5123,
+      "count": 38442,
+      "byteOffset": 0,
+      "bufferView": 0
+    },
+    {
+      "type": "VEC4",
+      "componentType": 5126,
+      "count": 17338,
+      "byteOffset": 0,
+      "bufferView": 1
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5126,
+      "count": 17338,
+      "byteOffset": 0,
+      "bufferView": 2
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5126,
+      "count": 17338,
+      "max": [
+        0.9287087321281433,
+        0.9333475828170776,
+        1
+      ],
+      "min": [
+        -0.9287087321281433,
+        -0.9333475828170776,
+        -1
+      ],
+      "byteOffset": 0,
+      "bufferView": 3
+    },
+    {
+      "type": "VEC2",
+      "componentType": 5126,
+      "count": 17338,
+      "byteOffset": 0,
+      "bufferView": 4
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5126,
+      "count": 17338,
+      "byteOffset": 0,
+      "bufferView": 5
+    }
+  ],
+  "bufferViews": [
+    {
+      "buffer": 0,
+      "byteOffset": 0,
+      "byteLength": 76884,
+      "target": 34963
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 76884,
+      "byteLength": 277408,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 354292,
+      "byteLength": 208056,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 562348,
+      "byteLength": 208056,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 770404,
+      "byteLength": 138704,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 909108,
+      "byteLength": 208056,
+      "target": 34962
+    }
+  ],
+  "samplers": [
+    {
+      "magFilter": 9729,
+      "minFilter": 9987,
+      "wrapS": 10497,
+      "wrapT": 10497
+    }
+  ],
+  "textures": [
+    {
+      "sampler": 0,
+      "source": 1
+    },
+    {
+      "sampler": 0,
+      "source": 0
+    }
+  ],
+  "images": [
+    {
+      "name": "cattail_dense_clump_normal",
+      "mimeType": "image/png",
+      "uri": "cattail_dense_clump_normal.png"
+    },
+    {
+      "name": "cattail_dense_clump_color",
+      "mimeType": "image/png",
+      "uri": "cattail_dense_clump_color.png"
+    }
+  ],
+  "buffers": [
+    {
+      "uri": "cattail_dense.bin",
+      "byteLength": 1117164
+    }
+  ],
+  "materials": [
+    {
+      "name": "cattail_dense_clump",
+      "alphaMode": "MASK",
+      "alphaCutoff": 0.5,
+      "doubleSided": true,
+      "pbrMetallicRoughness": {
+        "roughnessFactor": 0.6000000238418579,
+        "metallicFactor": 0,
+        "baseColorTexture": {
+          "index": 0
+        }
+      },
+      "normalTexture": {
+        "index": 1
+      },
+      "extensions": {
+        "KHR_materials_specular": {
+          "specularFactor": 0.6000000238418579
+        }
+      }
+    }
+  ],
+  "meshes": [
+    {
+      "name": "dense_clump",
+      "primitives": [
+        {
+          "attributes": {
+            "_WIND": 1,
+            "NORMAL": 2,
+            "POSITION": 3,
+            "TEXCOORD_0": 4,
+            "COLOR_0": 5
+          },
+          "mode": 4,
+          "material": 0,
+          "indices": 0
+        }
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "name": "dense_clump",
+      "translation": [
+        -0.17362838983535767,
+        1.0547384321689606,
+        -0.08269864320755005
+      ],
+      "scale": [
+        1.4524677395820618,
+        1.4524677395820618,
+        1.4524677395820618
+      ],
+      "mesh": 0
+    }
+  ],
+  "scenes": [
+    {
+      "name": "Scene",
+      "nodes": [
+        0
+      ]
+    }
+  ],
+  "scene": 0,
+  "extensionsUsed": [
+    "KHR_materials_specular"
+  ]
+}

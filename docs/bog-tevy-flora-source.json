@@ -1,0 +1,118 @@
+{
+  "provider": "tevy.dev",
+  "license": "CC0-1.0",
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "note": "Highest-detail source LOD0 masters retained outside the game repository. Geometry and texture decoded, not remeshed/redrawn. No claim of photogrammetry.",
+  "decoder": {
+    "meshopt": {
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/libs/meshopt_decoder.module.js",
+      "sha256": "784315b6959c85459eab77f51776158cc381d7e7d77b919ff7c4935f088a7c5c",
+      "license": "MIT; Arseny Kapoulkine"
+    },
+    "basis_js": {
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/libs/basis/basis_transcoder.js",
+      "sha256": "8478b5b6d6b74e7d3082b89f6417321d8d1dc0307f2b30d4484bb11b441696a1"
+    },
+    "basis_wasm": {
+      "url": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/libs/basis/basis_transcoder.wasm",
+      "sha256": "6cf17dc889352c42e9acf8897107978d127005fe3386c36a0e3845e27967630a"
+    }
+  },
+  "assets": [
+    {
+      "id": "cattail_sparse",
+      "source_page": "https://tevy.dev/models/cattail-clump-sparse",
+      "source_glb": "https://tevy.dev/models/cattail-clump-sparse/v1/lod0.glb",
+      "source_size": 312980,
+      "source_sha256": "81fed6c7009e059466f3da372bfd68c9c8595f27bcd06b664e6cd567bbdb751f",
+      "triangles": 2800,
+      "vertex_rows": 3875,
+      "color_size": [
+        1024,
+        1024
+      ],
+      "normal_size": [
+        512,
+        512
+      ],
+      "native_bounds": [
+        1.858086,
+        2.499954,
+        1.897835
+      ],
+      "native_min": [
+        -0.759851,
+        -0.300822,
+        -0.942275
+      ]
+    },
+    {
+      "id": "cattail_dense",
+      "source_page": "https://tevy.dev/models/cattail-clump",
+      "source_glb": "https://tevy.dev/models/cattail-clump/v1/lod0.glb",
+      "source_size": 553096,
+      "source_sha256": "4945a76e81ed7d71deb21855ee064667050924fb1eda69338a9bfafdd52493d3",
+      "triangles": 12814,
+      "vertex_rows": 17338,
+      "color_size": [
+        1024,
+        1024
+      ],
+      "normal_size": [
+        512,
+        512
+      ],
+      "native_bounds": [
+        2.697839,
+        2.711314,
+        2.904935
+      ],
+      "native_min": [
+        -1.522548,
+        -0.300919,
+        -1.535166
+      ]
+    },
+    {
+      "id": "hanging_moss_drape",
+      "source_page": "https://tevy.dev/models/hanging-moss-drape",
+      "source_glb": "https://tevy.dev/models/hanging-moss-drape/v1/lod0.glb",
+      "source_size": 219660,
+      "source_sha256": "3b3d2bd5207013b3da4624f545561e6f33ee45f8400c0edd76dfc88d7141d523",
+      "triangles": 238,
+      "vertex_rows": 391,
+      "color_size": [
+        576,
+        1024
+      ],
+      "normal_size": [
+        288,
+        512
+      ],
+      "native_bounds": [
+        1.098236,
+        1.828738,
+        0.25204
+      ],
+      "native_min": [
+        -0.579531,
+        -1.828738,
+        -0.124238
+      ]
+    }
+  ],
+  "native_git_blobs": {
+    "assets/shared/world_detail/bog_plants/cattail_sparse/cattail_sparse.gltf": "24c41bcb3e3aa4e3b150774f363d30d826de0628",
+    "assets/shared/world_detail/bog_plants/cattail_sparse/cattail_sparse_clump_color.png": "024308e30ba0b1afc8f536c18137eb6786872b99",
+    "assets/shared/world_detail/bog_plants/cattail_sparse/cattail_sparse.bin": "21f5e4ffd3f63f61328d7d300e562932ea4e30b9",
+    "assets/shared/world_detail/bog_plants/cattail_sparse/cattail_sparse_clump_normal.png": "bf9669b607804255af468eb35175d18247a2cd73",
+    "assets/shared/world_detail/bog_plants/cattail_dense/cattail_dense_clump_color.png": "024308e30ba0b1afc8f536c18137eb6786872b99",
+    "assets/shared/world_detail/bog_plants/cattail_dense/cattail_dense_clump_normal.png": "bf9669b607804255af468eb35175d18247a2cd73",
+    "assets/shared/world_detail/bog_plants/cattail_dense/cattail_dense.gltf": "6fb522b8a0c9c365afd2c68a0dd301960eeea66c",
+    "assets/shared/world_detail/bog_plants/cattail_dense/cattail_dense.bin": "4e25d39453f928cd786b893e26d62efeb3580c39",
+    "assets/shared/world_detail/bog_plants/hanging_moss_drape/moss_drape_color_576.png": "32b95379fd449534a3ad4798550b4e982cf9526d",
+    "assets/shared/world_detail/bog_plants/hanging_moss_drape/hanging_moss_drape.gltf": "a8d16a6bb3f40f0bc0a24079dcc5a58b86a8ce28",
+    "assets/shared/world_detail/bog_plants/hanging_moss_drape/hanging_moss_drape.bin": "f962cb9eddcf673a84b00820368beae568fd33c2",
+    "assets/shared/world_detail/bog_plants/hanging_moss_drape/moss_drape_normal.png": "d98a55dc233dc69c887113db757c5fac1829cdfb"
+  }
+}

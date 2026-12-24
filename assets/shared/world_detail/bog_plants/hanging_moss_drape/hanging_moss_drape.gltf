@@ -1,0 +1,205 @@
+{
+  "asset": {
+    "generator": "tevy.dev",
+    "version": "2.0",
+    "copyright": "CC0 1.0, https://tevy.dev"
+  },
+  "accessors": [
+    {
+      "type": "SCALAR",
+      "componentType": 5123,
+      "count": 714,
+      "byteOffset": 0,
+      "bufferView": 0
+    },
+    {
+      "type": "VEC4",
+      "componentType": 5126,
+      "count": 391,
+      "byteOffset": 0,
+      "bufferView": 1
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5126,
+      "count": 391,
+      "byteOffset": 0,
+      "bufferView": 2
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5126,
+      "count": 391,
+      "max": [
+        0.600543200969696,
+        1,
+        0.13782158493995667
+      ],
+      "min": [
+        -0.600543200969696,
+        -1,
+        -0.13782158493995667
+      ],
+      "byteOffset": 0,
+      "bufferView": 3
+    },
+    {
+      "type": "VEC2",
+      "componentType": 5126,
+      "count": 391,
+      "byteOffset": 0,
+      "bufferView": 4
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5126,
+      "count": 391,
+      "byteOffset": 0,
+      "bufferView": 5
+    }
+  ],
+  "bufferViews": [
+    {
+      "buffer": 0,
+      "byteOffset": 0,
+      "byteLength": 1428,
+      "target": 34963
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 1428,
+      "byteLength": 6256,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 7684,
+      "byteLength": 4692,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 12376,
+      "byteLength": 4692,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 17068,
+      "byteLength": 3128,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 20196,
+      "byteLength": 4692,
+      "target": 34962
+    }
+  ],
+  "samplers": [
+    {
+      "magFilter": 9729,
+      "minFilter": 9987,
+      "wrapS": 10497,
+      "wrapT": 10497
+    }
+  ],
+  "textures": [
+    {
+      "sampler": 0,
+      "source": 1
+    },
+    {
+      "sampler": 0,
+      "source": 0
+    }
+  ],
+  "images": [
+    {
+      "name": "moss_drape_normal",
+      "mimeType": "image/png",
+      "uri": "moss_drape_normal.png"
+    },
+    {
+      "name": "moss_drape_color_576",
+      "mimeType": "image/png",
+      "uri": "moss_drape_color_576.png"
+    }
+  ],
+  "buffers": [
+    {
+      "uri": "hanging_moss_drape.bin",
+      "byteLength": 24888
+    }
+  ],
+  "materials": [
+    {
+      "name": "hanging_moss_drape",
+      "alphaMode": "MASK",
+      "alphaCutoff": 0.5,
+      "doubleSided": true,
+      "pbrMetallicRoughness": {
+        "roughnessFactor": 0.8500000238418579,
+        "metallicFactor": 0,
+        "baseColorTexture": {
+          "index": 0
+        }
+      },
+      "normalTexture": {
+        "index": 1
+      },
+      "extensions": {
+        "KHR_materials_specular": {
+          "specularFactor": 0.4000000059604645
+        }
+      }
+    }
+  ],
+  "meshes": [
+    {
+      "name": "drape",
+      "primitives": [
+        {
+          "attributes": {
+            "_WIND": 1,
+            "NORMAL": 2,
+            "POSITION": 3,
+            "TEXCOORD_0": 4,
+            "COLOR_0": 5
+          },
+          "mode": 4,
+          "material": 0,
+          "indices": 0
+        }
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "name": "drape",
+      "translation": [
+        -0.030413269996643066,
+        -0.9143688082695007,
+        0.0017814859747886658
+      ],
+      "scale": [
+        0.9143688082695007,
+        0.9143688082695007,
+        0.9143688082695007
+      ],
+      "mesh": 0
+    }
+  ],
+  "scenes": [
+    {
+      "name": "Scene",
+      "nodes": [
+        0
+      ]
+    }
+  ],
+  "scene": 0,
+  "extensionsUsed": [
+    "KHR_materials_specular"
+  ]
+}

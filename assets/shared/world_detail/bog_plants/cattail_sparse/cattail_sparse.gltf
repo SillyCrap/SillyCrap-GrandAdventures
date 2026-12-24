@@ -1,0 +1,205 @@
+{
+  "asset": {
+    "generator": "tevy.dev",
+    "version": "2.0",
+    "copyright": "CC0 1.0, https://tevy.dev"
+  },
+  "accessors": [
+    {
+      "type": "SCALAR",
+      "componentType": 5123,
+      "count": 8400,
+      "byteOffset": 0,
+      "bufferView": 0
+    },
+    {
+      "type": "VEC4",
+      "componentType": 5126,
+      "count": 3875,
+      "byteOffset": 0,
+      "bufferView": 1
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5126,
+      "count": 3875,
+      "byteOffset": 0,
+      "bufferView": 2
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5126,
+      "count": 3875,
+      "max": [
+        0.7432478070259094,
+        1,
+        0.7591479420661926
+      ],
+      "min": [
+        -0.7432478070259094,
+        -1,
+        -0.7591479420661926
+      ],
+      "byteOffset": 0,
+      "bufferView": 3
+    },
+    {
+      "type": "VEC2",
+      "componentType": 5126,
+      "count": 3875,
+      "byteOffset": 0,
+      "bufferView": 4
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5126,
+      "count": 3875,
+      "byteOffset": 0,
+      "bufferView": 5
+    }
+  ],
+  "bufferViews": [
+    {
+      "buffer": 0,
+      "byteOffset": 0,
+      "byteLength": 16800,
+      "target": 34963
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 16800,
+      "byteLength": 62000,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 78800,
+      "byteLength": 46500,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 125300,
+      "byteLength": 46500,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 171800,
+      "byteLength": 31000,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 202800,
+      "byteLength": 46500,
+      "target": 34962
+    }
+  ],
+  "samplers": [
+    {
+      "magFilter": 9729,
+      "minFilter": 9987,
+      "wrapS": 10497,
+      "wrapT": 10497
+    }
+  ],
+  "textures": [
+    {
+      "sampler": 0,
+      "source": 1
+    },
+    {
+      "sampler": 0,
+      "source": 0
+    }
+  ],
+  "images": [
+    {
+      "name": "cattail_sparse_clump_normal",
+      "mimeType": "image/png",
+      "uri": "cattail_sparse_clump_normal.png"
+    },
+    {
+      "name": "cattail_sparse_clump_color",
+      "mimeType": "image/png",
+      "uri": "cattail_sparse_clump_color.png"
+    }
+  ],
+  "buffers": [
+    {
+      "uri": "cattail_sparse.bin",
+      "byteLength": 249300
+    }
+  ],
+  "materials": [
+    {
+      "name": "cattail_sparse_clump",
+      "alphaMode": "MASK",
+      "alphaCutoff": 0.5,
+      "doubleSided": true,
+      "pbrMetallicRoughness": {
+        "roughnessFactor": 0.6000000238418579,
+        "metallicFactor": 0,
+        "baseColorTexture": {
+          "index": 0
+        }
+      },
+      "normalTexture": {
+        "index": 1
+      },
+      "extensions": {
+        "KHR_materials_specular": {
+          "specularFactor": 0.6000000238418579
+        }
+      }
+    }
+  ],
+  "meshes": [
+    {
+      "name": "sparse_clump",
+      "primitives": [
+        {
+          "attributes": {
+            "_WIND": 1,
+            "NORMAL": 2,
+            "POSITION": 3,
+            "TEXCOORD_0": 4,
+            "COLOR_0": 5
+          },
+          "mode": 4,
+          "material": 0,
+          "indices": 0
+        }
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "name": "sparse_clump",
+      "translation": [
+        0.16919228434562683,
+        0.9491546005010605,
+        0.006642818450927734
+      ],
+      "scale": [
+        1.2499771267175674,
+        1.2499771267175674,
+        1.2499771267175674
+      ],
+      "mesh": 0
+    }
+  ],
+  "scenes": [
+    {
+      "name": "Scene",
+      "nodes": [
+        0
+      ]
+    }
+  ],
+  "scene": 0,
+  "extensionsUsed": [
+    "KHR_materials_specular"
+  ]
+}
