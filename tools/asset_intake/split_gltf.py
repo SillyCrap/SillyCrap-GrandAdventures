@@ -14,7 +14,7 @@ image=data['images'][0]
 idx=image['bufferView']; assert idx==len(data['bufferViews'])-1
 view=data['bufferViews'][idx]
 start=view.get('byteOffset',0); end=start+view['byteLength']
-assert end==len(blob) and all(v.get('byteOffset',0)+v['byteLength']<=start for v in data['bufferViews'][:-1])
+assert 0 <= len(blob)-end <= 3 and not any(blob[end:]) and all(v.get('byteOffset',0)+v['byteLength']<=start for v in data['bufferViews'][:-1])
 texture=blob[start:end]; geometry=blob[:start]
 assert image['mimeType']=='image/png'
 tex_name=source.stem+'_original_albedo.png'

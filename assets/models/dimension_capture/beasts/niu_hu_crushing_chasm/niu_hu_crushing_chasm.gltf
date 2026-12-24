@@ -1,0 +1,148 @@
+{
+  "asset": {
+    "generator": "Khronos glTF Blender I/O v4.3.47",
+    "version": "2.0"
+  },
+  "scene": 0,
+  "scenes": [
+    {
+      "name": "Scene",
+      "nodes": [
+        0
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "extras": {
+        "asset_id": "niu_hu_crushing_chasm",
+        "source_name": "Meshy_AI_Niu_Hu_the_Crushing_Chasm_20261223_texture.obj",
+        "asset_role": "capturable_dimension_beast",
+        "rig_status": "unrigged_source"
+      },
+      "mesh": 0,
+      "name": "Niu Hu the Crushing Chasm — Authentic Model",
+      "rotation": [
+        0.7071068286895752,
+        0,
+        0,
+        0.7071068286895752
+      ]
+    }
+  ],
+  "materials": [
+    {
+      "doubleSided": true,
+      "name": "Niu Hu the Crushing Chasm — Original Baked Surface",
+      "pbrMetallicRoughness": {
+        "baseColorTexture": {
+          "index": 0
+        },
+        "metallicFactor": 0,
+        "roughnessFactor": 0.5
+      }
+    }
+  ],
+  "meshes": [
+    {
+      "name": "Niu Hu the Crushing Chasm — Surface Mesh",
+      "primitives": [
+        {
+          "attributes": {
+            "POSITION": 0,
+            "NORMAL": 1,
+            "TEXCOORD_0": 2
+          },
+          "indices": 3,
+          "material": 0
+        }
+      ]
+    }
+  ],
+  "textures": [
+    {
+      "sampler": 0,
+      "source": 0
+    }
+  ],
+  "images": [
+    {
+      "name": "Niu Hu the Crushing Chasm — Original 2K Color",
+      "uri": "niu_hu_crushing_chasm_original_albedo.png"
+    }
+  ],
+  "accessors": [
+    {
+      "bufferView": 0,
+      "componentType": 5126,
+      "count": 136686,
+      "max": [
+        0.5119248032569885,
+        0.9512594938278198,
+        0.7190356850624084
+      ],
+      "min": [
+        -0.5221770405769348,
+        -0.9474971890449524,
+        -0.7184002995491028
+      ],
+      "type": "VEC3"
+    },
+    {
+      "bufferView": 1,
+      "componentType": 5126,
+      "count": 136686,
+      "type": "VEC3"
+    },
+    {
+      "bufferView": 2,
+      "componentType": 5126,
+      "count": 136686,
+      "type": "VEC2"
+    },
+    {
+      "bufferView": 3,
+      "componentType": 5125,
+      "count": 540000,
+      "type": "SCALAR"
+    }
+  ],
+  "bufferViews": [
+    {
+      "buffer": 0,
+      "byteLength": 1640232,
+      "byteOffset": 0,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteLength": 1640232,
+      "byteOffset": 1640232,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteLength": 1093488,
+      "byteOffset": 3280464,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteLength": 2160000,
+      "byteOffset": 4373952,
+      "target": 34963
+    }
+  ],
+  "samplers": [
+    {
+      "magFilter": 9729,
+      "minFilter": 9987
+    }
+  ],
+  "buffers": [
+    {
+      "uri": "niu_hu_crushing_chasm_geometry.bin",
+      "byteLength": 6533952
+    }
+  ]
+}

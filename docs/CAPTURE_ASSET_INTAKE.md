@@ -2,7 +2,7 @@
 Scope: authentic original assets only. This is not implementation of capture functionality, quests, per-seat capture state, rigging, or attacks. Tarot beasts and Tarot sealing are separate from these five capturable beings. All source archives remain untouched in the owner's original collection (ZIP containers with OBJ, MTL and a baked original color image). No source file was substituted; no additional PBR maps or names were invented.
 
 ## Jade Chrono Talisman
-The watch capture device is the original Meshy sculpt dated Dec 23. Imported as the authentic, static model; no moving hands, chain physics, targeting, or capture behavior. The visible identification plaque is present in the owner's sculpture and retained. It can be evaluated for independent separation during the rig/attachment pass.
+The watch capture device is the original Meshy sculpt dated Dec 23. Imported as the authentic, static model; no moving hands, chain physics, targeting, or capture behavior. The visible identification plaque is present in the owner's sculpture and retained. Preserve the master, and separate the decorative plaque from a future equipped/capture-device form rather than carrying it as a floating tag.
 
 - Stable ID: `jade_chrono_talisman`; role: `capture_device`
 - Source archive: `Jade Chrono Talisman_Meshy_AI_2026-12-23_badfd6.obj`
@@ -14,5 +14,9 @@ The watch capture device is the original Meshy sculpt dated Dec 23. Imported as 
 - Native Godot 4.8 clean import and instantiation: 7/7 checks. Software OpenGL rendered actual imported glTF: 8/8 checks, visual inspection passed. Original baked color remains present. No assertion about mobile performance or capture gameplay.
 - Verify: `godot --headless --path . --editor --import`, then `godot --headless --path . --script tests/capture_device_intake_qa.gd -- jade_chrono_talisman`.
 
-## Five remaining capturable creatures
-Niu Hu the Crushing Chasm, Phantom Blizzard Fox, Thunderhorn Bellwraith, Tusker Boar Demon Fengxi, and Shadow-Wing Crane Xianhe. All original ZIP archives have been staged and hashed. Their stable IDs, exact source filenames, checksums, and pending native conversions are in `assets/models/dimension_capture/manifest.json`. A null runtime path explicitly means not imported/ready. Rigging, joint anatomy, idle/walk/facial animation and character-specific attacks remain pending. Preserve original textures/geometry, label independently, and do not attach capture or Tarot behavior prematurely. Any later captured creature and capture-item inventory is per-player, not globally shared.
+## Niu Hu the Crushing Chasm
+
+The original rocky tiger-like creature with jadeite cracks, horns, claws and tail is imported as a static authentic model. Source faces 1,449,716; runtime 180,000; original 2048×2048 color texture retained byte-for-byte. The native model is `res://assets/models/dimension_capture/beasts/niu_hu_crushing_chasm/niu_hu_crushing_chasm.gltf`. Labels are Niu Hu the Crushing Chasm — Authentic Model / Surface Mesh / Original Baked Surface / Original 2K Color. Clean native Godot 4.8 headless 7/7, actual software OpenGL render 8/8, and exact repo-path clean import 7/7; no rig, capture, attacks or gameplay claims. Verify: `godot --headless --path . --script tests/capture_beast_intake_qa.gd -- niu_hu_crushing_chasm`.
+
+## Four remaining capturable creatures
+Phantom Blizzard Fox, Thunderhorn Bellwraith, Tusker Boar Demon Fengxi, and Shadow-Wing Crane Xianhe. All original ZIP archives have been staged and hashed. Their stable IDs, exact source filenames, checksums, and pending native conversions are in `assets/models/dimension_capture/manifest.json`. A null runtime path explicitly means not imported/ready. Rigging, joint anatomy, idle/walk/facial animation and character-specific attacks remain pending. Preserve original textures/geometry, label independently, and do not attach capture or Tarot behavior prematurely. Any later captured creature and capture-item inventory is per-player, not globally shared.
