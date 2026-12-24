@@ -1,15 +1,24 @@
 extends SceneTree
 const CORE := preload("res://scripts/tarot_boss_battle.gd")
 const WRAPPER := preload("res://scripts/tarot_boss_encounter.gd")
-class Actor extends Node:
+class Actor extends Pet:
 	var controlled := true
 	var puppet := false
 	var prefix: String
 	func _init(slot: int) -> void: prefix="p%d_"%slot
+class PlayerMock:
+	var slot: int
+	var pet: Actor
+	var remote := false
+	var leaving := false
 class MainMock extends Node:
 	var guest := false
+	var playing := true
 	var players: Dictionary={}
 	func player(slot: int):return players.get(slot)
+	func is_playing()->bool:return playing
+	func wrap(slot:int,actor:Actor)->PlayerMock:
+		var p:=PlayerMock.new();p.slot=slot;p.pet=actor;players[slot]=p;return p
 var passed:=0
 var failed:=0
 func check(ok: bool,label: String) -> void:
@@ -77,8 +86,8 @@ func _run()->void:
 	var game=root.get_node("Game")
 	game.reset()
 	var main:=MainMock.new();root.add_child(main)
-	var a1:=Actor.new(1);main.add_child(a1);main.players[1]=a1
-	var a2:=Actor.new(2);main.add_child(a2);main.players[2]=a2
+	var a1:=Actor.new(1);main.add_child(a1);var p1:=main.wrap(1,a1)
+	var a2:=Actor.new(2);main.add_child(a2);var p2:=main.wrap(2,a2)
 	var chain=game.tarot_progression
 	var encounter=WRAPPER.new()
 	check(not encounter.begin(main,1,1,chain.FIRST_ENTRANCE),"missing acquired card prevented")
@@ -89,6 +98,15 @@ func _run()->void:
 	main.guest=true
 	check(not encounter.begin(main,1,1,chain.FIRST_ENTRANCE),"guest cannot start")
 	main.guest=false
+	main.playing=false
+	check(not encounter.begin(main,1,1,chain.FIRST_ENTRANCE),"title/loading cannot begin")
+	main.playing=true
+	p1.remote=true
+	check(not encounter.begin(main,1,1,chain.FIRST_ENTRANCE),"remote wrapper cannot begin")
+	p1.remote=false
+	p1.leaving=true
+	check(not encounter.begin(main,1,1,chain.FIRST_ENTRANCE),"leaving wrapper cannot begin")
+	p1.leaving=false
 	a1.puppet=true
 	check(not encounter.begin(main,1,1,chain.FIRST_ENTRANCE),"puppet cannot start")
 	a1.puppet=false
@@ -131,5 +149,15 @@ func _run()->void:
 	encounter.abandon()
 	check(newer.hit_from_authoritative_collision(a1,100),"stale abandon did not erase new fight")
 	check(newer.seal(a1),"new generation seals only own legitimate victory")
+	game.reset();chain.find_first(1,chain.FIRST_SOURCE,game);chain.activate(1,1,chain.ACTIVATION_SOURCE,game)
+	check(encounter.begin(main,1,1,chain.FIRST_ENTRANCE),"actual roster wrapper starts")
+	p1.remote=true
+	check(not encounter.hit_from_authoritative_collision(a1,100),"becoming remote aborts local collision")
+	p1.remote=false
+	check(encounter.begin(main,1,1,chain.FIRST_ENTRANCE),"remote abort clears session")
+	var replacement:=Actor.new(1);main.add_child(replacement);p1.pet=replacement
+	check(not encounter.hit_from_authoritative_collision(a1,100),"old Pet after roster swap denied")
+	check(encounter.begin(main,1,1,chain.FIRST_ENTRANCE),"replacement Pet same seat begins own encounter")
+	check(encounter.hit_from_authoritative_collision(replacement,100) and encounter.seal(replacement),"replacement seat actual collision and seal")
 	print("Tarot battle and chain adapter: ",passed," PASS; ",failed," FAIL")
 	quit(1 if failed else 0)
