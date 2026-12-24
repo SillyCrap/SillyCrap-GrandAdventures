@@ -9,6 +9,7 @@ const INK=preload("res://scripts/narrator_daughter_ink.gd")
 const STEP_UP=preload("res://scripts/step_up.gd")
 const BEE_VIEW=preload("res://scripts/bee_latis_view_access.gd")
 const DAUGHTER_SPEECH=preload("res://scripts/narrator_daughter_speech.gd")
+const FACE_OVERLAY=preload("res://scripts/narrator_daughter_expression.gd")
 const EXACT_RIG:="res://assets/models/characters/narrator_daughter/narrator_daughter_motion.gltf"
 const STABLE_ID:="narrator_daughter"
 const DISPLAY_NAME:="Narrator's Daughter"
@@ -52,6 +53,7 @@ var city_layer:=false
 var shadow_active:=false
 var ink_fx:Node3D
 var current_anim:=""
+var face_overlay=FACE_OVERLAY.new()
 var pause_motion:=false
 
 static func install(main_node:Node)->Node:
@@ -61,6 +63,10 @@ static func install(main_node:Node)->Node:
 	instance.main=main_node;instance.name="NarratorDaughter"
 	main_node.add_child(instance)
 	return instance
+
+func _notification(what:int)->void:
+	# Single-player pause can stop physics ticks before the menu-input guard runs.
+	if what==NOTIFICATION_PAUSED:face_overlay.clear()
 
 func _ready()->void:
 	rng.randomize()
@@ -100,6 +106,7 @@ func _prepare_exact_actor()->bool:
 	model.scale=Vector3.ONE*scale_
 	model.position=Vector3(-(a.position.x+a.size.x*.5)*scale_,-a.position.y*scale_,-(a.position.z+a.size.z*.5)*scale_)
 	body.add_child(model)
+	face_overlay.setup(model,anim)
 	ink_fx=INK.new();ink_fx.name="NarratorDaughterInk";body.add_child(ink_fx)
 	speech=DAUGHTER_SPEECH.new().setup(BODY_HEIGHT,null,1.);body.add_child(speech)
 	body.hide();body.position=Vector3(0.,-4000.,0.);add_child(body)
@@ -139,6 +146,7 @@ func _collect_materials()->void:
 		materials.append({"mesh":m,"override":m.material_override,"rows":rows})
 
 func _set_shadow(amount:float)->void:
+	if amount>.001:face_overlay.clear()
 	if is_instance_valid(ink_fx):ink_fx.update_shadow(amount,facing)
 	if amount<=.001:
 		if shadow_active:
@@ -172,6 +180,7 @@ func _physics_process(dt:float)->void:
 	if not available:return
 	var p=_seat1(not story_owner.is_empty())
 	if p==null:
+		face_overlay.clear()
 		# Do not advance a fade, move between towns, or interrupt a menu/transport.
 		body.velocity=Vector3.ZERO
 		if anim.is_playing():anim.pause();pause_motion=true
@@ -213,10 +222,13 @@ func _physics_process(dt:float)->void:
 		_walk(dt,p)
 	else:
 		_ground_stop(dt)
+	if not story_owner.is_empty() and story_ready(story_owner) and not shadow_active:face_overlay.tick(dt)
+	else:face_overlay.clear()
 	if travel.phase==TRAVEL.Phase.PRESENT and story_owner.is_empty():_ambient(dt,p)
 
 func _begin_departure(p)->void:
 	if not travel.depart(anim.get_animation("salute").length):return
+	face_overlay.clear()
 	walk_target=Vector3.INF;body.velocity=Vector3.ZERO;story_reached=false;story_gesture_left=0.
 	speech.visible=false
 	var to:Vector3=p.global_position-body.global_position
@@ -396,6 +408,7 @@ func story_claim(stage_id:String,at:Vector3)->bool:
 	var point:=spots.floor_at(_space(),at,_exclude(),.65)
 	if not point.is_finite() or not _story_spacing(point):return false
 	if story_owner==stage_id and story_point.distance_to(point)<.45:return true
+	face_overlay.clear()
 	story_owner=stage_id;story_point=point;story_goal=Vector3.INF;story_reached=false;story_gesture_left=0.;story_departing=false
 	walk_target=Vector3.INF;town_scan=0.
 	if travel.phase==TRAVEL.Phase.PRESENT:
@@ -414,6 +427,12 @@ func story_say(line:String,show_world_bubble:=true)->bool:
 	if line.is_empty() or story_owner.is_empty() or not story_ready(story_owner) or speech.speaking():return false
 	if show_world_bubble:speech.say(line,false)
 	story_line.emit(line);return true
+
+## Optional real-source expression, independent of the playing gesture/walk and blink.
+## Unsupported older rigs simply return false; never synthesize mouth poses.
+func story_expression(stage_id:String,shape:String,strength:=.65,duration:=1.2)->bool:
+	if not story_ready(stage_id) or shadow_active or _seat1(true)==null:return false
+	return face_overlay.begin(shape,strength,duration)
 
 func story_play(stage_id:String,clip:String)->bool:
 	if not story_ready(stage_id) or walk_target.is_finite() or clip not in ["idle","salute","fidget","speak"] or not anim.has_animation(clip):return false
@@ -443,6 +462,7 @@ func story_departed(stage_id:String)->bool:
 
 func story_release(stage_id:String)->bool:
 	if story_owner!=stage_id or stage_id.is_empty():return false
+	face_overlay.clear()
 	story_owner="";story_point=Vector3.INF;story_goal=Vector3.INF;story_reached=false;story_gesture_left=0.;story_departing=false;walk_target=Vector3.INF
 	town_scan=0.;roam_wait=1.5
 	var p=_seat1(true)
