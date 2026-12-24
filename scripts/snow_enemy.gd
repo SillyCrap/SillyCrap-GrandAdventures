@@ -70,11 +70,14 @@ var eye_leap_fired := false
 var eye_airborne := false
 var eye_lunge_direction := Vector3.ZERO
 var eye_spring_phase := 0.0
+var opening_stone_emergence := false
+const OPENING_FISSURE := preload("res://scripts/opening_ambush_fissure.gd")
 
-func build(owner_: Node3D, zone: String, at: Vector3, is_commander: bool, roster_size: int) -> Node3D:
+func build(owner_: Node3D, zone: String, at: Vector3, is_commander: bool, roster_size: int, opening_stone := false) -> Node3D:
  controller=owner_
  commander=is_commander
  zone_id=zone
+ opening_stone_emergence=opening_stone and zone=="opening_lowland_approach"
  maximum_life=(3 if commander else 2)+clampi(roster_size,1,5)-1
  life=maximum_life
  emerge_depth=2.25 if commander else 1.5
@@ -156,7 +159,7 @@ func _snow_puff() -> void:
  flake.radial_segments=5
  flake.rings=3
  var mat:=StandardMaterial3D.new()
- mat.albedo_color=Color(.87,.93,1.0)
+ mat.albedo_color=Color(.38,.36,.31) if opening_stone_emergence else Color(.87,.93,1.0)
  mat.roughness=.96
  flake.material=mat
  puff.mesh=flake
@@ -182,6 +185,7 @@ func _ready() -> void:
   mesh_root.position.y=0.0
  if commander:_sync_commander_fx_attachments()
  if is_instance_valid(puff):puff.emitting=true
+ if opening_stone_emergence:OPENING_FISSURE.install(self,emerge_duration)
 
 func _eye_claw_snow() -> void:
  var rigs:=mesh_root.find_children("*","Skeleton3D",true,false)
@@ -202,7 +206,7 @@ func _eye_claw_snow() -> void:
   plume.initial_velocity_min=1.1;plume.initial_velocity_max=2.8;plume.gravity=Vector3(0,-6.5,0)
   plume.scale_amount_min=.30;plume.scale_amount_max=1.1
   var flake:=SphereMesh.new();flake.radius=.032;flake.height=.064;flake.radial_segments=6;flake.rings=3
-  var snow:=StandardMaterial3D.new();snow.albedo_color=Color(.90,.95,1.0);snow.roughness=.93;flake.material=snow;plume.mesh=flake;add_child(plume)
+  var snow:=StandardMaterial3D.new();snow.albedo_color=Color(.45,.41,.34) if opening_stone_emergence else Color(.90,.95,1.0);snow.roughness=.93;flake.material=snow;plume.mesh=flake;add_child(plume)
   eye_claw_plumes.append(plume)
 
 func _eye_scrape_snow(side:int) -> void:
@@ -247,7 +251,7 @@ func _head_snow() -> void:
  sk.add_child(snow_cap)
  cap_attachments.append(snow_cap)
  var mat:=StandardMaterial3D.new()
- mat.albedo_color=Color(.91,.96,1.)
+ mat.albedo_color=Color(.34,.32,.29) if opening_stone_emergence else Color(.91,.96,1.)
  mat.roughness=.95
  if commander:
   _commander_crown(sk,mat)
@@ -353,7 +357,7 @@ func _commander_claw_snow() -> void:
  commander_claw_plume.initial_velocity_min=.65;commander_claw_plume.initial_velocity_max=1.9;commander_claw_plume.gravity=Vector3(0,-6.5,0)
  commander_claw_plume.scale_amount_min=.28;commander_claw_plume.scale_amount_max=.85
  var flake:=SphereMesh.new();flake.radius=.029;flake.height=.058;flake.radial_segments=5;flake.rings=3
- var mat:=StandardMaterial3D.new();mat.albedo_color=Color(.90,.95,1.);mat.roughness=.95;flake.material=mat
+ var mat:=StandardMaterial3D.new();mat.albedo_color=Color(.45,.41,.34) if opening_stone_emergence else Color(.90,.95,1.);mat.roughness=.95;flake.material=mat
  commander_claw_plume.mesh=flake;add_child(commander_claw_plume)
 
 func _sync_commander_fx_attachments() -> void:
