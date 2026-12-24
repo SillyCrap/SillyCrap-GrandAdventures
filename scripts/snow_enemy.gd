@@ -3,6 +3,8 @@ extends CharacterBody3D
 ## Pet.get_hit / Pet.knocked; no new economy, player HUD or narrative reward.
 const EYE := preload("res://assets/models/folk/snow_enemies/pom_eye/pom_eye.gltf")
 const GENERAL := preload("res://assets/models/folk/snow_enemies/general_pom_kai/general_pom_kai.gltf")
+const COMMANDER_LIDS := preload("res://scripts/commander_blink_driver.gd")
+const POM_EYE_LIDS := preload("res://scripts/pom_eye_eyelids.gd")
 const COMMANDER_SNOW_FIT := preload("res://scripts/commander_snow_fit.gd")
 static var commander_snow_meshes:Array[ArrayMesh]=[]
 var controller: Node3D
@@ -38,6 +40,8 @@ var clock := 0.0
 var emerge_left := 0.90
 var emerge_duration := .90
 var eye_source_emerge := false
+var eye_lids:Node
+var commander_lids:Node
 var eye_stroke_index := 0
 var eye_claw_tips:Array[BoneAttachment3D]=[]
 var eye_claw_plumes:Array[CPUParticles3D]=[]
@@ -113,7 +117,11 @@ func build(owner_: Node3D, zone: String, at: Vector3, is_commander: bool, roster
  _snow_puff()
  _head_snow()
  if eye_source_emerge:_eye_claw_snow()
- if commander:_commander_claw_snow()
+ if commander:
+  _commander_claw_snow()
+  commander_lids=COMMANDER_LIDS.new();commander_lids.name="CommanderIndependentBlink";add_child(commander_lids);commander_lids.setup(self,mesh_root)
+ else:
+  eye_lids=POM_EYE_LIDS.new();eye_lids.name="PomEyeIndependentLids";add_child(eye_lids);eye_lids.setup(self,mesh_root)
  _play("emerge" if is_instance_valid(anim) and anim.has_animation("emerge") else "idle")
  add_to_group("snow_ambush_enemy")
  return self
@@ -206,6 +214,8 @@ func _play(clip: String) -> void:
  if not is_instance_valid(anim) or not anim.has_animation(clip):
   return
  if not anim.is_playing() or anim.current_animation!=clip:
+  if is_instance_valid(commander_lids):commander_lids.before_source_clip(clip)
+  if is_instance_valid(eye_lids):eye_lids.before_source_clip(clip)
   anim.play(clip,.10)
  anim.speed_scale=1.15 if clip=="run" else 1.0
 
@@ -629,6 +639,7 @@ func defeat(direction: Vector3) -> void:
  set_deferred("collision_layer",0)
  defeated_until=clock+1.4
  _play("defeated")
+
 
 
 
