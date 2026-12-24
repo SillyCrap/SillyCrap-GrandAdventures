@@ -61,7 +61,7 @@ var attack_force := 0.80
 # Pom-Eye-only spring attack. The existing single .48s damage marker is
 # authoritative; the visible follow-through is never an extra attack.
 const EYE_WINDUP := .48
-const EYE_LEAP_AT := .095
+const EYE_LEAP_AT := .145
 const EYE_LEAP_SPEED := 3.05
 var eye_attack_at := -10.0
 var eye_finish_at := -10.0
@@ -458,26 +458,16 @@ func _eye_spring(dt:float, aim:Vector3) -> void:
  var lean_back:=0.0
  if clock<eye_finish_at:
   var t:=clock-eye_attack_at
-  # Keep the huge fur body out of the hero muzzle at the apex;
-  # the narrow articulated claws lead the lunge. Pivot is cosmetic,
-  # bounded and smoothly returned, never used by the hit test.
-  lean_back=.24*smoothstep(.045,.19,t)*(1.-smoothstep(.60,.90,t))
-  if t<.095:
-   var crouch:=smoothstep(0.,.095,t)
-   x=1.+.065*crouch
-   y=1.-.09*crouch
-  elif t<.25:
-   var spring:=sin(clampf((t-.095)/.155,0.,1.)*PI*.5)
-   x=lerpf(1.065,.96,spring)
-   y=lerpf(.91,1.075,spring)
-  elif t<.48:
-   var land:=smoothstep(.25,.48,t)
-   x=lerpf(.96,1.055,land)
-   y=lerpf(1.075,.925,land)
-  elif t<.75:
-   var rebound:=sin(clampf((t-.48)/.27,0.,1.)*PI)
-   x=lerpf(1.055,1.,smoothstep(.48,.75,t))-.025*rebound
-   y=lerpf(.925,1.,smoothstep(.48,.75,t))+.025*rebound
+  # Native weighted hock/pelvis action now does the visible compression,
+  # extension and landing. No duplicate root-scale squash. Keep a tiny
+  # airborne-initiated source-face clearance held through strike/catch.
+  # Exact native posed Stiffles muzzle/eye surface audit showed the
+  # earlier fade permitted face penetration; collision reach unchanged.
+  lean_back=.265*smoothstep(.145,.215,t)*(1.-smoothstep(.60,.92,t))
+  # Elevated source face aligns with the hero muzzle in midair. A
+  # smoothly delayed airborne recoil preserves geometry separation while
+  # the true collision-body trajectory and .48 reach remain unchanged.
+  lean_back+=.18*smoothstep(.235,.305,t)*(1.-smoothstep(.43,.53,t))
  elif aim.length()>.1:
   # Independent stride rhythm: planted tiny legs push a huge round
   # body. Maintain the source clip's real paw contact and don't alter

@@ -2,6 +2,7 @@ extends SceneTree
 const ROOT="res://assets/models/folk/snow_enemies/pom_eye/"
 var passed:=0
 var failed:=0
+var _morph_shapes:Array=[]
 func check(ok:bool,label:String)->void:
  if ok:passed+=1
  else:failed+=1
@@ -20,6 +21,20 @@ func one_vertex(i:int,v:PackedVector3Array,w:PackedFloat32Array,j:PackedInt32Arr
   var weight=w[i*stride+k]
   if weight>0.0000001:p+=((spans[j[i*stride+k]]*v[i])*weight)
  return p
+func actual_morph_vertices(mi:MeshInstance3D,v:PackedVector3Array)->PackedVector3Array:
+ var out:=v
+ if _morph_shapes.is_empty():_morph_shapes=mi.mesh.surface_get_blend_shape_arrays(0)
+ var copied:=false
+ for j in mi.mesh.get_blend_shape_count():
+  var w:=mi.get_blend_shape_value(j)
+  if absf(w)<.000001:continue
+  if not copied:out=v.duplicate();copied=true
+  var q:PackedVector3Array=_morph_shapes[j][Mesh.ARRAY_VERTEX]
+  # Native imported normalized shapes contain full base positions; relative
+  # shapes contain actual deltas. Respect the imported resource mode.
+  var relative:bool=mi.mesh.blend_shape_mode==Mesh.BLEND_SHAPE_MODE_RELATIVE
+  for k in out.size():out[k]+=(q[k] if relative else q[k]-v[k])*w
+ return out
 func all_vertices(v:PackedVector3Array,w:PackedFloat32Array,j:PackedInt32Array,spans:Array[Transform3D],stride:int)->PackedVector3Array:
  var out:=PackedVector3Array();out.resize(v.size())
  for i in v.size():out[i]=one_vertex(i,v,w,j,spans,stride)
@@ -57,7 +72,7 @@ func run()->void:
  var ap=node.find_children("*","AnimationPlayer",true,false)[0] as AnimationPlayer
  var a=mi.mesh.surface_get_arrays(0)
  var v:PackedVector3Array=a[Mesh.ARRAY_VERTEX];var w:PackedFloat32Array=a[Mesh.ARRAY_WEIGHTS];var j:PackedInt32Array=a[Mesh.ARRAY_BONES];var inds:PackedInt32Array=a[Mesh.ARRAY_INDEX];var stride=w.size()/v.size()
- check(sk.get_bone_count()==21 and sk.find_bone("toe.L")>=0 and sk.find_bone("toe.R")>=0 and inds.size()/3==179657 and stride==8,"intact source geometry, 19 original + two fitted toe controls, native eight weights")
+ check(sk.get_bone_count()==23 and sk.find_bone("hock.L")>=0 and sk.find_bone("hock.R")>=0 and sk.find_bone("toe.L")>=0 and sk.find_bone("toe.R")>=0 and inds.size()/3==179657 and stride==8,"intact source geometry, 19 original + paired fitted toes and hocks, native eight weights")
  var mat=mi.mesh.surface_get_material(0) as StandardMaterial3D
  check(mat.albedo_texture.get_width()==2048 and mat.albedo_texture.resource_path.ends_with("pom_eye_owner_base_color.png"),"untouched original 2K texture")
  var fix=JSON.parse_string(FileAccess.get_file_as_string(ROOT+"pom_eye_motion_contact.json")) as Dictionary
@@ -119,11 +134,12 @@ func run()->void:
     var change=before[b].angle_to(sk.get_bone_pose_rotation(b));max_joint=maxf(max_joint,change)
     if frame==count-1:seam=maxf(seam,change)
    var spans=get_mats(sk,mi.skin)
+   var posed_v:=actual_morph_vertices(mi,v) if mi.mesh.get_blend_shape_count()>0 else v
    var lows=[100.0,100.0]
    for f in 2:
-    for i in contacts[f]:lows[f]=minf(lows[f],one_vertex(i,v,w,j,spans,stride).y)
+    for i in contacts[f]:lows[f]=minf(lows[f],one_vertex(i,posed_v,w,j,spans,stride).y)
    if clip=="attack":
-    var skinned=all_vertices(v,w,j,spans,stride);var low:=100.0
+    var skinned=all_vertices(posed_v,w,j,spans,stride);var low:=100.0
     for point in skinned:low=minf(low,point.y)
     min_floor=minf(min_floor,low);max_floor_gap=maxf(max_floor_gap,low)
     if frame==0:start_floor=low
@@ -133,7 +149,7 @@ func run()->void:
     var top:Dictionary={}
     for nm in group_names:
      var highest:=-100.0
-     for i in emerge_groups[nm]:highest=maxf(highest,one_vertex(i,v,w,j,spans,stride).y)
+     for i in emerge_groups[nm]:highest=maxf(highest,one_vertex(i,posed_v,w,j,spans,stride).y)
      top[nm]=highest
     var head_top=maxf(top.head,maxf(top["ear.L"],top["ear.R"]))
     var paw_top=maxf(top["claw.L"],top["claw.R"])
@@ -141,7 +157,7 @@ func run()->void:
     if t<.43:peak_claw=maxf(peak_claw,paw_top)
     if t>.52 and t<.82 and head_top>.70:head_burst=true
     if frame==0 or frame==count-1:
-     var posed=all_vertices(v,w,j,spans,stride)
+     var posed=all_vertices(posed_v,w,j,spans,stride)
      var low:=100.;var high:=-100.
      for point in posed:low=minf(low,point.y);high=maxf(high,point.y)
      if frame==0:buried_top=high
@@ -149,7 +165,7 @@ func run()->void:
    elif clip!="defeated":
     min_floor=minf(min_floor,minf(lows[0],lows[1]));max_floor_gap=maxf(max_floor_gap,absf(minf(lows[0],lows[1])));max_lift=maxf(max_lift,maxf(lows[0],lows[1]))
    else:
-    var skinned=all_vertices(v,w,j,spans,stride)
+    var skinned=all_vertices(posed_v,w,j,spans,stride)
     var low:=100.0
     for point in skinned:low=minf(low,point.y)
     min_floor=minf(min_floor,low);max_floor_gap=maxf(max_floor_gap,absf(low))
@@ -161,7 +177,7 @@ func run()->void:
       if height<.028:fur_near+=1
      check(fur_near>250 and fur_low<.003,"terminal side roll rests on actual body fur, grounded surface points "+str(fur_near)+" gap "+str(fur_low))
    if frame%3==0 or frame==count-1:
-    var pos=all_vertices(v,w,j,spans,stride);var ed=audit_edges(pos,v,inds);peak=maxf(peak,ed.peak);severe+=ed.severe
+    var pos=all_vertices(posed_v,w,j,spans,stride);var ed=audit_edges(pos,v,inds);peak=maxf(peak,ed.peak);severe+=ed.severe
    if show and (movie or frame in [0,roundi((count-1)*.29),roundi((count-1)*.48),roundi((count-1)*.78),count-1]):
     await process_frame;await process_frame;await RenderingServer.frame_post_draw
     var img=root.get_texture().get_image()
