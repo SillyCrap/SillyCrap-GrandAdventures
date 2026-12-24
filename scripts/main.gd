@@ -234,6 +234,8 @@ func _ready() -> void:
 		p.event.connect(narrator.on_event.bind(p))
 	folk = Folk.new().setup(self)                                    # everybody else on the mountain
 	add_child(folk)
+	# Snow ambushes use independently checked local trail windows; online snapshots do not carry these actors yet.
+	add_child(preload("res://scripts/snow_enemy_encounters.gd").new().setup(self))
 	quests = Quests.new().setup(self)                                # odd jobs for gold (scripts/quests.gd)
 	add_child(quests)
 	story = Story.new().setup(self)                                  # the map, the cave, the bear
