@@ -1,0 +1,151 @@
+{
+  "asset": {
+    "generator": "Khronos glTF Blender I/O v4.3.47",
+    "version": "2.0"
+  },
+  "scene": 0,
+  "scenes": [
+    {
+      "name": "Scene",
+      "nodes": [
+        0
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "extras": {
+        "asset_id": "professor_chan_temporal_molter",
+        "asset_role": "dimension_guide",
+        "rig_status": "unrigged_owner_source_first_pass",
+        "source_obj": "Meshy_AI_Professor_Chan_the_Temporal_Molter_20261223_texture.obj"
+      },
+      "mesh": 0,
+      "name": "professor_chan_temporal_molter"
+    }
+  ],
+  "materials": [
+    {
+      "doubleSided": true,
+      "name": "professor_chan_temporal_molter_OriginalMaterial",
+      "pbrMetallicRoughness": {
+        "baseColorTexture": {
+          "index": 0
+        },
+        "metallicFactor": 0,
+        "roughnessFactor": 0.5
+      }
+    }
+  ],
+  "meshes": [
+    {
+      "name": "professor_chan_temporal_molter_Mesh",
+      "primitives": [
+        {
+          "attributes": {
+            "POSITION": 0,
+            "NORMAL": 1,
+            "TEXCOORD_0": 2
+          },
+          "indices": 3,
+          "material": 0
+        }
+      ]
+    }
+  ],
+  "textures": [
+    {
+      "sampler": 0,
+      "source": 0
+    }
+  ],
+  "images": [
+    {
+      "mimeType": "image/png",
+      "name": "Meshy_AI_Professor_Chan_the_Temporal_Molter_20261223_texture",
+      "uri": "professor_chan_temporal_molter_original_albedo.png"
+    }
+  ],
+  "accessors": [
+    {
+      "bufferView": 0,
+      "componentType": 5126,
+      "count": 150880,
+      "max": [
+        0.4069181978702545,
+        1,
+        0.24067673087120056
+      ],
+      "min": [
+        -0.4069181978702545,
+        0,
+        -0.24067673087120056
+      ],
+      "type": "VEC3"
+    },
+    {
+      "bufferView": 1,
+      "componentType": 5126,
+      "count": 150880,
+      "type": "VEC3"
+    },
+    {
+      "bufferView": 2,
+      "componentType": 5126,
+      "count": 150880,
+      "type": "VEC2"
+    },
+    {
+      "bufferView": 3,
+      "componentType": 5125,
+      "count": 540000,
+      "type": "SCALAR"
+    }
+  ],
+  "bufferViews": [
+    {
+      "buffer": 0,
+      "byteLength": 1810560,
+      "target": 34962
+    },
+    {
+      "buffer": 1,
+      "byteLength": 1810560,
+      "target": 34962
+    },
+    {
+      "buffer": 2,
+      "byteLength": 1207040,
+      "target": 34962
+    },
+    {
+      "buffer": 3,
+      "byteLength": 2160000,
+      "target": 34963
+    }
+  ],
+  "samplers": [
+    {
+      "magFilter": 9729,
+      "minFilter": 9987
+    }
+  ],
+  "buffers": [
+    {
+      "uri": "professor_chan_temporal_molter_position_00.bin",
+      "byteLength": 1810560
+    },
+    {
+      "uri": "professor_chan_temporal_molter_normal_01.bin",
+      "byteLength": 1810560
+    },
+    {
+      "uri": "professor_chan_temporal_molter_texcoord_0_02.bin",
+      "byteLength": 1207040
+    },
+    {
+      "uri": "professor_chan_temporal_molter_indices_03.bin",
+      "byteLength": 2160000
+    }
+  ]
+}
