@@ -49,14 +49,14 @@ const THINGS := [
 	["yard", "crates", null, Vector2(214.9, -70.8), 12.0], ["yard", "crates", null, Vector2(215.2, -62.2), 80.0], ["yard", "barrels", null, Vector2(196.4, -72.6), 0.0], ["yard", "bottle_crates", null, Vector2(225.4, -60.6), 0.0], ["yard", "firewood", null, Vector2(184.6, -66.0), 90.0],
 	["street", "pull_cart", null, Vector2(201.2, -69.6), 118.0], ["street", "trough", null, Vector2(212.6, -53.0), 0.0], ["street", "scratching_post", null, Vector2(209.8, -53.4), 0.0], ["street", "mahjong", null, Vector2(195.4, -50.4), 24.0], ["street", "incense", null, Vector2(288.6, -70.6), 0.0],
 	["street", "vending", null, Vector2(276.4, -60.2), 200.0], ["street", "bun_steamer", null, Vector2(303.4, -72.8), 270.0], ["street", "koi_jar", null, Vector2(292.2, -56.2), 0.0], ["street", "koi_jar", null, Vector2(301.8, -56.2), 0.0], ["street", "drum", null, Vector2(302.6, -45.6), 200.0],
-	["yard", "jars", null, Vector2(312.6, -61.4), 90.0], ["backyard", "hot_tub", null, Vector2(221.4, -36.4), 0.0], ["backyard", "washing_line", Vector3(3.6, 2.0, 0.8), Vector2(209.6, -44.0), 78.0], ["yard", "crates", null, Vector2(324.4, -56.4), 30.0], ["yard", "barrels", null, Vector2(324.6, -42.6), 0.0]]
+	["yard", "jars", null, Vector2(312.6, -61.4), 90.0], ["backyard", "hot_tub", null, Vector2(221.4, -36.4), 0.0], ["backyard", "washing_line", Vector3(3.6, 2.0, 0.8), Vector2(209.6, -44.0), 78.0], ["yard", "crates", null, Vector2(324.4, -56.4), 30.0], ["yard", "barrels", null, Vector2(322.4, -54.6), 0.0]]
 const STALLS := [["honey", Vector2(287.6, -62.4), 90.0, "STICKY LANDINGS"], ["hats", Vector2(209.8, -61.4), 180.0, "HOLD YOUR HAT"]]
 const LANTERNS := [Vector2(197.8, -61.8), Vector2(214.2, -60.0), Vector2(188.0, -62.2), Vector2(226.0, -51.4), Vector2(273.6, -51.2), Vector2(284.8, -57.0), Vector2(305.6, -57.6), Vector2(311.0, -47.2), Vector2(321.4, -46.4), Vector2(321.4, -52.4)]
 ## Fences: [island, points along the edge, what kind]. They follow the ground, a stride in from where it stops.
 const FENCES := [
 	["a", [Vector2(182.6, -63.8), Vector2(184.2, -69.4), Vector2(187.0, -73.6), Vector2(192.6, -76.0), Vector2(198.4, -74.0)], "rails"], ["a", [Vector2(213.6, -73.8), Vector2(219.2, -73.6), Vector2(225.4, -71.0), Vector2(229.6, -65.4), Vector2(231.0, -57.4)], "rails"],
-	["a", [Vector2(182.2, -57.6), Vector2(181.4, -52.0), Vector2(182.4, -47.2)], "rails"], ["b", [Vector2(270.0, -56.6), Vector2(270.6, -63.0), Vector2(274.0, -70.6), Vector2(280.2, -76.0), Vector2(287.8, -77.2)], "rails"],
-	["b", [Vector2(306.2, -77.2), Vector2(312.4, -76.4), Vector2(318.0, -73.0)], "rails"], ["b", [Vector2(270.2, -50.2), Vector2(271.6, -44.4), Vector2(274.4, -38.8)], "rails"], ["b", [Vector2(326.6, -56.0), Vector2(326.2, -62.0), Vector2(324.6, -66.4)], "rails"], ["b", [Vector2(326.8, -42.8), Vector2(326.0, -41.0)], "rails"]]
+	["a", [Vector2(182.2, -57.6), Vector2(181.4, -52.0), Vector2(182.4, -47.2)], "rails"], ["b", [Vector2(270.9, -56.6), Vector2(271.2, -64.6), Vector2(274.6, -70.8), Vector2(279.0, -74.2), Vector2(283.0, -75.4), Vector2(287.8, -76.0)], "rails"],
+	["b", [Vector2(306.2, -75.4), Vector2(312.2, -75.0), Vector2(317.4, -72.8)], "rails"], ["b", [Vector2(270.2, -50.2), Vector2(271.6, -44.4), Vector2(274.4, -38.8)], "rails"], ["b", [Vector2(325.6, -56.0), Vector2(324.4, -61.8), Vector2(323.2, -65.6)], "rails"]]
 
 var made := {}
 var harbour: Node3D

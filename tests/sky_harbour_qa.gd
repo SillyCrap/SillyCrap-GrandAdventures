@@ -82,4 +82,11 @@ func run() -> void:
 	for w: Walker in walkers:
 		if w.way.is_empty(): check(w.high - w.low < (1.3 if w.called == "the wind bridge" else 0.16) and w.air < 12, "stands on %s right through it (moves %.2f, in the air for %d of %d)" % [w.called, w.high - w.low, w.air, w.ticks])
 		else: check(w.result == "ok", "%s, %.1f m wide %s" % [w.called, w.get_child(0).shape.size.x, w.result if w.result != "ok" else ""])
+	# nothing that followed the ground over the edge
+	for f in h.place.FENCES:
+		var worst := 0.0; var where := Vector2.ZERO; var yard: float = h.plan().isles[f[0]].top
+		for i in f[1].size() - 1:
+			for k in 21: var p: Vector2 = f[1][i].lerp(f[1][i + 1], k / 20.0); var off: float = absf(h.top(p.x, p.y) - yard); if off > worst: worst = off; where = p
+		check(worst < 1.3, "the fence by %s stays on the island (%.1f m off at %s)" % [f[1][0], worst, where.snappedf(0.1)])
+	for q in h.place.THINGS: var yard: float = h.top(q[3].x, q[3].y); check([h.plan().isles.a.top, h.plan().isles.b.top].any(func(y): return absf(y - yard) < 0.5 or absf(y + 2.9 - yard) < 0.5 or absf(y + 4.2 - yard) < 0.5), "the %s stands on level ground (%.1f)" % [q[1], yard])
 	print("FLOATING HARBOUR %s: %d looked at, %d bad" % ["PASS" if bad == 0 else "FAIL", done, bad]); quit(1 if bad else 0)
