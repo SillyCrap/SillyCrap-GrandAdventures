@@ -45,7 +45,7 @@ func _run() -> void:
 						var total_weight:=0.0
 						for w in range(8):
 							var weight:=weights[vi*8+w]
-							if not is_finite(weight) or weight<0.0 or joints[vi*8+w]<0 or joints[vi*8+w]>=(32 if card==1 else 43):
+							if not is_finite(weight) or weight<0.0 or joints[vi*8+w]<0 or joints[vi*8+w]>=(32 if card==1 else 49):
 								valid_weights=false
 							total_weight+=weight
 						if abs(total_weight-1.0)>.005: valid_weights=false
@@ -58,7 +58,7 @@ func _run() -> void:
 					check(material.albedo_texture.get_image().has_mipmaps(),"native texture mipmaps")
 			check(triangle_count==(179830 if card==1 else 179978),"exact validated high-detail surface "+str(triangle_count))
 		for skel in skeletons:
-			check(skel.get_bone_count()==(32 if card==1 else 43),"exact anatomical joint controls")
+			check(skel.get_bone_count()==(32 if card==1 else 49),"exact anatomical joint controls")
 		for ap in players:
 			check(ap.get_animation_list().size()>=2,"more than one animation")
 			for anim in ap.get_animation_list():
@@ -79,6 +79,38 @@ func _run() -> void:
 							moved=true
 					check(moved,"actual native skeleton pose changes "+anim)
 					ap.stop()
+		if card==2 and skeletons.size()==1 and players.size()>=1:
+			var skel: Skeleton3D=skeletons[0]
+			var ap: AnimationPlayer=players[0]
+			var jaw_ids: Array[int]=[]
+			for side in ["L","R"]:
+				for j in range(1,4):
+					var name: String="Serpent%d.%sJaw"%[j,side]
+					var parent: String="Serpent%d.%sHead"%[j,side]
+					var id:=skel.find_bone(name)
+					check(id>=0,"native fitted jaw exists "+name)
+					if id>=0:
+						jaw_ids.append(id)
+						check(skel.get_bone_name(skel.get_bone_parent(id))==parent,"correct native parent "+name)
+			check(skel.find_bone("Serpent4.LJaw")==-1 and skel.find_bone("Serpent4.RJaw")==-1 and skel.find_bone("CrownJaw.L")==-1,"no invented closed/curl jaws")
+			var expression: String="Snake_Jaw_Fan_Expression_Preview"
+			check(ap.has_animation(expression),"native separate jaw expression")
+			if ap.has_animation(expression):
+				ap.play(expression);ap.seek(0.0,true)
+				var initial: Array[Quaternion]=[]
+				for id in range(skel.get_bone_count()):initial.append(skel.get_bone_pose_rotation(id))
+				var moved: Dictionary={}
+				var old_motion:=0.0
+				for frame in range(1,42):
+					ap.seek(ap.get_animation(expression).length*float(frame)/42.0,true)
+					for id in range(skel.get_bone_count()):
+						var a:=initial[id].angle_to(skel.get_bone_pose_rotation(id))
+						if id in jaw_ids:moved[id]=maxf(float(moved.get(id,0.0)),a)
+						else:old_motion=maxf(old_motion,a)
+				for id in jaw_ids:
+					check(float(moved.get(id,0.0))>.006,"actual independent native jaw rotation "+skel.get_bone_name(id))
+				check(old_motion<.002,"jaw-only clip leaves all old joints still")
+				ap.stop()
 		node.free()
 	print("Tarot boss native import: ",passed," PASS; ",failed," FAIL")
 	quit(1 if failed else 0)
