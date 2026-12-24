@@ -1,0 +1,141 @@
+{
+  "asset": "Plain stoneware storage jug",
+  "scope": "original historically informed manual scenery, not scan or exact replica",
+  "references": [
+    {
+      "filename": "met-46757-original.jpg",
+      "bytes": 2047285,
+      "sha256": "fc4debf2daa24a7afcc5f47f317253c1f67413d56e20ba6941695e6addd0920a",
+      "record": "https://www.metmuseum.org/art/collection/search/46757",
+      "api": "https://collectionapi.metmuseum.org/public/collection/v1/objects/46757",
+      "download": "https://images.metmuseum.org/CRDImages/as/original/LC-29_100_263_whs-003.jpg",
+      "license": "Public Domain",
+      "image_size": [
+        3000,
+        4000
+      ],
+      "medium": "Stoneware with dark brown glaze (Shanxi ware)",
+      "dimensions": "H. 7 1/4 in. (18.4 cm); Diam. 5 in. (12.7 cm)"
+    },
+    {
+      "filename": "cma-1989.1-print.jpg",
+      "bytes": 1404561,
+      "sha256": "b0337a1dd1a98ccb6de9aa481abc72fb32dc53609c8a8133b7397122e52411bd",
+      "record": "https://clevelandart.org/art/1989.1",
+      "api": "https://openaccess-api.clevelandart.org/api/artworks/1989.1",
+      "download": "https://openaccess-cdn.clevelandart.org/1989.1/1989.1_print.jpg",
+      "full_master_link": "https://openaccess-cdn.clevelandart.org/1989.1/1989.1_full.tif",
+      "full_master_retained": false,
+      "note": "3400x2658 print tier retained; maximum full TIFF is 129408428 bytes, not downloaded due shared disk constraints",
+      "license": "CC0",
+      "image_size": [
+        3400,
+        2658
+      ],
+      "medium": "stoneware with impressed decoration",
+      "dimensions": "Diameter of mouth: 23.2 cm (9 1/8 in.); Overall: 36 cm (14 3/16 in.)"
+    }
+  ],
+  "source_geometry": {
+    "Storage jug - continuous hollow wheel-thrown shell": {
+      "triangles": 80640,
+      "edges": 80832,
+      "boundary_or_nonmanifold": 0
+    },
+    "Open shoulder lug 01": {
+      "triangles": 3240,
+      "edges": 3260,
+      "boundary_or_nonmanifold": 0
+    },
+    "Open shoulder lug 02": {
+      "triangles": 3240,
+      "edges": 3260,
+      "boundary_or_nonmanifold": 0
+    },
+    "Open shoulder lug 03": {
+      "triangles": 3240,
+      "edges": 3260,
+      "boundary_or_nonmanifold": 0
+    },
+    "Open shoulder lug 04": {
+      "triangles": 3240,
+      "edges": 3260,
+      "boundary_or_nonmanifold": 0
+    }
+  },
+  "native_bounds_xyz_m": [
+    0.260782,
+    0.363169,
+    0.261027
+  ],
+  "native_geometry_triangles": 93600,
+  "native_files": [
+    {
+      "filename": "stoneware_storage_jug.bin",
+      "bytes": 2049856,
+      "sha256": "8def16cbfbf1b70bb24244e2a681355d637bad9f3cdc6a311157a8c6e39c9aae",
+      "path": "assets/shared/world_detail/bog_props/stoneware_storage_jug/stoneware_storage_jug.bin"
+    },
+    {
+      "filename": "stoneware_storage_jug.gltf",
+      "bytes": 8475,
+      "sha256": "e4593aa04c0a240d08de4bd270ca1e18175a06d7fc0bb760fecbc0cc01edfb60",
+      "path": "assets/shared/world_detail/bog_props/stoneware_storage_jug/stoneware_storage_jug.gltf"
+    },
+    {
+      "filename": "floor_albedo.jpg",
+      "bytes": 526411,
+      "sha256": "b22236489380ac0c3a2c4326886a0272c23c58eca24a8f4d8fa99e6eb804069c",
+      "path": "assets/shared/world_detail/bog_props/stoneware_storage_jug/textures/floor_albedo.jpg"
+    },
+    {
+      "filename": "floor_normal.jpg",
+      "bytes": 1430924,
+      "sha256": "61fed527f736e078da4264451c04088c2fe6d2c062e038c1049fcb34618ac1bc",
+      "path": "assets/shared/world_detail/bog_props/stoneware_storage_jug/textures/floor_normal.jpg"
+    },
+    {
+      "filename": "floor_roughness.png",
+      "bytes": 2586432,
+      "sha256": "abb5fbda20c00110662d2c3e4f99070da21fe71dfd18c732eb321dc252cc1ef1",
+      "path": "assets/shared/world_detail/bog_props/stoneware_storage_jug/textures/floor_roughness.png"
+    },
+    {
+      "filename": "storage_albedo.jpg",
+      "bytes": 567431,
+      "sha256": "b192069e48a3571130eb4c7fdc6a07493c4cece778f8bbc627550360298ee35d",
+      "path": "assets/shared/world_detail/bog_props/stoneware_storage_jug/textures/storage_albedo.jpg"
+    },
+    {
+      "filename": "storage_normal.jpg",
+      "bytes": 1229028,
+      "sha256": "acac563c14f1f53d5edfe2cf573de2254e61ca5613985b26b2b76c6104fbbb02",
+      "path": "assets/shared/world_detail/bog_props/stoneware_storage_jug/textures/storage_normal.jpg"
+    },
+    {
+      "filename": "storage_roughness.png",
+      "bytes": 2872682,
+      "sha256": "58214ccfcc3d4925272b9624b0e167534a401c31be827275aa6669ec94d11888",
+      "path": "assets/shared/world_detail/bog_props/stoneware_storage_jug/textures/storage_roughness.png"
+    }
+  ],
+  "editable_master": {
+    "filename": "storage_jug_master.blend",
+    "bytes": 7051235,
+    "sha256": "5653ca3db6eb9aa2a9b9fca7ea716a99795ab13e315175b35e3d3248489655d6",
+    "path": "tools/art/stoneware_storage_jug_source/storage_jug_master.blend",
+    "packed": true
+  },
+  "native_qa": {
+    "engine": "Godot 4.8 Compatibility",
+    "checks": 21,
+    "failures": 0,
+    "raw_render_views": [
+      "front",
+      "three-quarter",
+      "top",
+      "rim"
+    ],
+    "scope": "isolated manual scenery only"
+  }
+}
