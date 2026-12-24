@@ -78,7 +78,7 @@ func tick(main, dt: float, now := false) -> void:
 			_limit_view(n)
 		var away := _away(n.global_position, eyes)
 		if _folk.has(n):
-			if away < FOLK_WAKE:
+			if away < FOLK_WAKE or n.extra.has("opening_story_target"):
 				_wake(n)
 			else:
 				_carry_on(n, away, eyes, 0.4)
@@ -129,7 +129,7 @@ func _wake(n) -> void:
 ## Not in the middle of something: flying through the air, riding, using a power, or making off with your honey.
 func _can_rest(n) -> bool:
 	return n.riding == null and n.power == "" and n.listening_to == null and not n.state in ["flung", "down"] \
-		and not n.extra.get("carrying", false) and not n.extra.has("seek")
+		and not n.extra.get("carrying", false) and not n.extra.has("seek") and not n.extra.has("opening_story_target")
 
 
 func _limit_view(n: Node) -> void:
@@ -160,3 +160,4 @@ func wake_all() -> void:
 
 func resting() -> Vector2i:
 	return Vector2i(_folk.size(), _props.reduce(func(n, it): return n + int(it[3]), 0))
+

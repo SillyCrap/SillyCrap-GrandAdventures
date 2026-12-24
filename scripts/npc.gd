@@ -394,7 +394,9 @@ func _physics_process(dt: float) -> void:
 			return
 		riding = null
 	var want := Vector3.ZERO
-	if state == "flung":
+	if role in ["queenbee","mayor_chuanshan"] and extra.has("opening_story_target"):
+		want = _opening_story_want()
+	elif state == "flung":
 		spin += dt * 14.0
 		if clock > state_until and is_on_floor():
 			spin = 0.0
@@ -437,7 +439,7 @@ func _physics_process(dt: float) -> void:
 		if flat.length() > 0.05:
 			facing = lerp_angle(facing, atan2(flat.x, flat.z), minf(1.0, dt * 6.0))
 	if gait == "hover":
-		var hover_y: float = home.y + extra.get("hover", 1.2) + sin(clock * 2.3) * 0.15
+		var hover_y: float = float(extra.get("opening_story_floor",home.y)) + extra.get("hover", 1.2) + sin(clock * 2.3) * 0.15
 		if is_finite(_queen_rest_y):
 			hover_y = _queen_rest_y + .009
 		velocity.y = (hover_y - global_position.y) * 3.0
@@ -461,7 +463,7 @@ func _physics_process(dt: float) -> void:
 ## interrupt the Queen's relocation/thank-you animation.
 func _queen_find_seat() -> bool:
 	_queen_rest_y = INF
-	if gait != "hover" or state not in ["idle","walk"] or speech.speaking() or _nearest_pet(7.0) == null:
+	if extra.has("opening_story_target") or gait != "hover" or state not in ["idle","walk"] or speech.speaking() or _nearest_pet(7.0) == null:
 		return false
 	if fposmod(clock, 13.0) < 8.0:
 		return false
@@ -480,6 +482,20 @@ func _queen_find_seat() -> bool:
 			return false
 	_queen_rest_y = floor_y
 	return true
+
+
+## Optional opening chapter target. Uses the same native collision, step-up,
+## gravity/hover, rig animation and wing cadence as the ordinary NPC logic.
+## Only the canonical Queen and authenticated future Mayor can use this hook.
+func _opening_story_want() -> Vector3:
+	var at: Vector3 = extra.get("opening_story_target",global_position)
+	var d := (at-global_position).slide(Vector3.UP)
+	var pace := clampf(float(extra.get("opening_story_speed",speed)),0.0,3.5)
+	if d.length()<.32 or pace<=.01:
+		state="idle"
+		return Vector3.ZERO
+	state="walk"
+	return d.normalized()*minf(pace,d.length()*3.0)
 
 
 ## Where they want to go this moment (a velocity), by role.
@@ -2496,3 +2512,4 @@ func _kin_bounds(n:Node,xf:Transform3D,acc:Array,top:=false)->void:
 		var b:AABB=t*(n as MeshInstance3D).get_aabb()
 		acc[0]=b if acc[0]==null else (acc[0] as AABB).merge(b)
 	for c in n.get_children():_kin_bounds(c,t,acc)
+
