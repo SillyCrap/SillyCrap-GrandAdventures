@@ -63,10 +63,24 @@
       "source_archive": "Phantom Blizzard Fox_Meshy_AI_2026-12-23_0d2faa.obj",
       "source_container": "ZIP with original OBJ, MTL and baked PNG",
       "source_sha256": "51552d108f7489ad677e311d0472af4ed33d8d56e5f521a3873b1c65706966c7",
-      "model_status": "source_verified_conversion_pending",
+      "model_status": "static_native_verified",
       "rig_status": "unrigged_original",
       "animation_status": "none",
-      "runtime_path": null
+      "runtime_path": "res://assets/models/dimension_capture/beasts/phantom_blizzard_fox/phantom_blizzard_fox.gltf",
+      "source_triangles": 2674416,
+      "runtime_triangles": 179998,
+      "original_albedo_dimensions": [
+        2048,
+        2048
+      ],
+      "original_albedo_sha256": "e22ac6d69ca870cbefd3b0d832819dd470c022af51d2e2b9acfc47a8884dae55",
+      "geometry_sha256": "4e8306a53e29771bad6824d7b264209e1ce7edc1394073a8e43086b8cf285a5b",
+      "model_nodes": [
+        "Phantom Blizzard Fox — Authentic Model"
+      ],
+      "mesh_label": "Phantom Blizzard Fox — Surface Mesh",
+      "material_label": "Phantom Blizzard Fox — Original Baked Surface",
+      "texture_label": "Phantom Blizzard Fox — Original 2K Color"
     },
     {
       "id": "thunderhorn_bellwraith",

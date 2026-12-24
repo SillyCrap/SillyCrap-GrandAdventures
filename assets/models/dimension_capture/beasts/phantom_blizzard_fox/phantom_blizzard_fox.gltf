@@ -1,0 +1,148 @@
+{
+  "asset": {
+    "generator": "Khronos glTF Blender I/O v4.3.47",
+    "version": "2.0"
+  },
+  "scene": 0,
+  "scenes": [
+    {
+      "name": "Scene",
+      "nodes": [
+        0
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "extras": {
+        "asset_id": "phantom_blizzard_fox",
+        "source_name": "Meshy_AI_Phantom_Blizzard_Fox_20261223_texture.obj",
+        "asset_role": "capturable_dimension_beast",
+        "rig_status": "unrigged_source"
+      },
+      "mesh": 0,
+      "name": "Phantom Blizzard Fox — Authentic Model",
+      "rotation": [
+        0.7071068286895752,
+        0,
+        0,
+        0.7071068286895752
+      ]
+    }
+  ],
+  "materials": [
+    {
+      "doubleSided": true,
+      "name": "Phantom Blizzard Fox — Original Baked Surface",
+      "pbrMetallicRoughness": {
+        "baseColorTexture": {
+          "index": 0
+        },
+        "metallicFactor": 0,
+        "roughnessFactor": 0.5
+      }
+    }
+  ],
+  "meshes": [
+    {
+      "name": "Phantom Blizzard Fox — Surface Mesh",
+      "primitives": [
+        {
+          "attributes": {
+            "POSITION": 0,
+            "NORMAL": 1,
+            "TEXCOORD_0": 2
+          },
+          "indices": 3,
+          "material": 0
+        }
+      ]
+    }
+  ],
+  "textures": [
+    {
+      "sampler": 0,
+      "source": 0
+    }
+  ],
+  "images": [
+    {
+      "name": "Phantom Blizzard Fox — Original 2K Color",
+      "uri": "phantom_blizzard_fox_original_albedo.png"
+    }
+  ],
+  "accessors": [
+    {
+      "bufferView": 0,
+      "componentType": 5126,
+      "count": 160745,
+      "max": [
+        0.8212122321128845,
+        0.7284566164016724,
+        0.951042652130127
+      ],
+      "min": [
+        -0.8197346329689026,
+        -0.7285691499710083,
+        -0.950003445148468
+      ],
+      "type": "VEC3"
+    },
+    {
+      "bufferView": 1,
+      "componentType": 5126,
+      "count": 160745,
+      "type": "VEC3"
+    },
+    {
+      "bufferView": 2,
+      "componentType": 5126,
+      "count": 160745,
+      "type": "VEC2"
+    },
+    {
+      "bufferView": 3,
+      "componentType": 5125,
+      "count": 539994,
+      "type": "SCALAR"
+    }
+  ],
+  "bufferViews": [
+    {
+      "buffer": 0,
+      "byteLength": 1928940,
+      "byteOffset": 0,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteLength": 1928940,
+      "byteOffset": 1928940,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteLength": 1285960,
+      "byteOffset": 3857880,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteLength": 2159976,
+      "byteOffset": 5143840,
+      "target": 34963
+    }
+  ],
+  "samplers": [
+    {
+      "magFilter": 9729,
+      "minFilter": 9987
+    }
+  ],
+  "buffers": [
+    {
+      "uri": "phantom_blizzard_fox_geometry.bin",
+      "byteLength": 7303816
+    }
+  ]
+}

@@ -1,0 +1,151 @@
+{
+  "asset": {
+    "generator": "Khronos glTF Blender I/O v4.3.47",
+    "version": "2.0"
+  },
+  "scene": 0,
+  "scenes": [
+    {
+      "name": "Scene",
+      "nodes": [
+        0
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "extras": {
+        "asset_id": "marty_mcfly_temporal_drifter",
+        "asset_role": "dimension_guide",
+        "rig_status": "unrigged_owner_source_first_pass",
+        "source_obj": "Meshy_AI_Marty_McFly_the_Temporal_Drifter_20261223_texture.obj"
+      },
+      "mesh": 0,
+      "name": "marty_mcfly_temporal_drifter"
+    }
+  ],
+  "materials": [
+    {
+      "doubleSided": true,
+      "name": "marty_mcfly_temporal_drifter_OriginalMaterial",
+      "pbrMetallicRoughness": {
+        "baseColorTexture": {
+          "index": 0
+        },
+        "metallicFactor": 0,
+        "roughnessFactor": 0.5
+      }
+    }
+  ],
+  "meshes": [
+    {
+      "name": "marty_mcfly_temporal_drifter_Mesh",
+      "primitives": [
+        {
+          "attributes": {
+            "POSITION": 0,
+            "NORMAL": 1,
+            "TEXCOORD_0": 2
+          },
+          "indices": 3,
+          "material": 0
+        }
+      ]
+    }
+  ],
+  "textures": [
+    {
+      "sampler": 0,
+      "source": 0
+    }
+  ],
+  "images": [
+    {
+      "mimeType": "image/png",
+      "name": "Meshy_AI_Marty_McFly_the_Temporal_Drifter_20261223_texture",
+      "uri": "marty_mcfly_temporal_drifter_original_albedo.png"
+    }
+  ],
+  "accessors": [
+    {
+      "bufferView": 0,
+      "componentType": 5126,
+      "count": 145482,
+      "max": [
+        0.42095476388931274,
+        1,
+        0.17237317562103271
+      ],
+      "min": [
+        -0.42095476388931274,
+        0,
+        -0.17237317562103271
+      ],
+      "type": "VEC3"
+    },
+    {
+      "bufferView": 1,
+      "componentType": 5126,
+      "count": 145482,
+      "type": "VEC3"
+    },
+    {
+      "bufferView": 2,
+      "componentType": 5126,
+      "count": 145482,
+      "type": "VEC2"
+    },
+    {
+      "bufferView": 3,
+      "componentType": 5125,
+      "count": 540000,
+      "type": "SCALAR"
+    }
+  ],
+  "bufferViews": [
+    {
+      "buffer": 0,
+      "byteLength": 1745784,
+      "target": 34962
+    },
+    {
+      "buffer": 1,
+      "byteLength": 1745784,
+      "target": 34962
+    },
+    {
+      "buffer": 2,
+      "byteLength": 1163856,
+      "target": 34962
+    },
+    {
+      "buffer": 3,
+      "byteLength": 2160000,
+      "target": 34963
+    }
+  ],
+  "samplers": [
+    {
+      "magFilter": 9729,
+      "minFilter": 9987
+    }
+  ],
+  "buffers": [
+    {
+      "uri": "marty_mcfly_temporal_drifter_position_00.bin",
+      "byteLength": 1745784
+    },
+    {
+      "uri": "marty_mcfly_temporal_drifter_normal_01.bin",
+      "byteLength": 1745784
+    },
+    {
+      "uri": "marty_mcfly_temporal_drifter_texcoord_0_02.bin",
+      "byteLength": 1163856
+    },
+    {
+      "uri": "marty_mcfly_temporal_drifter_indices_03.bin",
+      "byteLength": 2160000
+    }
+  ]
+}
