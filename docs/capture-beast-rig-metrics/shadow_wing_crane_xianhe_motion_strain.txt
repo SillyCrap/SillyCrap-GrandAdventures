@@ -1,0 +1,93 @@
+neutral deviation 8.182646105784069e-06
+Xianhe — Idle Watchful Breath {'t': 0.0416666679084301, 'max_ratio': 1.000002305148236, 'min_ratio': 0.999998311386695, 'over': 0, 'under': 0, 'motion': 3.0317478820044514e-07}
+Xianhe — Idle Watchful Breath {'t': 0.14166666567325592, 'max_ratio': 1.0057893622019909, 'min_ratio': 0.9914168186429859, 'over': 0, 'under': 0, 'motion': 0.002033564384373097}
+Xianhe — Idle Watchful Breath {'t': 0.24166667461395264, 'max_ratio': 1.0200325809628275, 'min_ratio': 0.9704198283138027, 'over': 0, 'under': 0, 'motion': 0.0070279909865142015}
+Xianhe — Idle Watchful Breath {'t': 0.34166666865348816, 'max_ratio': 1.0393458736320083, 'min_ratio': 0.9422259008120035, 'over': 0, 'under': 0, 'motion': 0.013778177405465457}
+Xianhe — Idle Watchful Breath {'t': 0.4416666626930237, 'max_ratio': 1.0599477065366165, 'min_ratio': 0.9125112757536852, 'over': 0, 'under': 0, 'motion': 0.020951089678559087}
+Xianhe — Idle Watchful Breath {'t': 0.5416666865348816, 'max_ratio': 1.0781917754229422, 'min_ratio': 0.8865152174527767, 'over': 0, 'under': 0, 'motion': 0.02727972974248776}
+Xianhe — Idle Watchful Breath {'t': 0.6416667103767395, 'max_ratio': 1.089916566873411, 'min_ratio': 0.8699715491476302, 'over': 0, 'under': 0, 'motion': 0.03133533958273644}
+Xianhe — Idle Watchful Breath {'t': 0.7416666746139526, 'max_ratio': 1.09139713626997, 'min_ratio': 0.8678915821844845, 'over': 0, 'under': 0, 'motion': 0.031846845846981886}
+Xianhe — Idle Watchful Breath {'t': 0.8416666984558105, 'max_ratio': 1.077086870669044, 'min_ratio': 0.8880814261126488, 'over': 0, 'under': 0, 'motion': 0.026897046324100872}
+Xianhe — Idle Watchful Breath {'t': 0.9416667222976685, 'max_ratio': 1.0506977090633889, 'min_ratio': 0.9258070521321831, 'over': 0, 'under': 0, 'motion': 0.01773393030132556}
+Xianhe — Idle Watchful Breath {'t': 1.0416666269302368, 'max_ratio': 1.0184792589092861, 'min_ratio': 0.972700913175456, 'over': 0, 'under': 0, 'motion': 0.006483981023717134}
+Xianhe — Idle Watchful Breath {'t': 1.1416666507720947, 'max_ratio': 1.020324315939429, 'min_ratio': 0.986366707715741, 'over': 0, 'under': 0, 'motion': 0.004799559146306999}
+Xianhe — Idle Watchful Breath {'t': 1.2416666746139526, 'max_ratio': 1.0597188651242513, 'min_ratio': 0.9602252118687898, 'over': 0, 'under': 0, 'motion': 0.014037934938110059}
+Xianhe — Idle Watchful Breath {'t': 1.3416666984558105, 'max_ratio': 1.08122126271496, 'min_ratio': 0.9461091512417519, 'over': 0, 'under': 0, 'motion': 0.019046791876472874}
+Xianhe — Idle Watchful Breath {'t': 1.441666603088379, 'max_ratio': 1.0806902095087365, 'min_ratio': 0.9464568254736622, 'over': 0, 'under': 0, 'motion': 0.01892323419280332}
+Xianhe — Idle Watchful Breath {'t': 1.5416666269302368, 'max_ratio': 1.0701048180091504, 'min_ratio': 0.9533938619652358, 'over': 0, 'under': 0, 'motion': 0.016460081287535247}
+Xianhe — Idle Watchful Breath {'t': 1.6416666507720947, 'max_ratio': 1.0536711910350383, 'min_ratio': 0.9642142069473701, 'over': 0, 'under': 0, 'motion': 0.01262506716107207}
+Xianhe — Idle Watchful Breath {'t': 1.7416666746139526, 'max_ratio': 1.0351683749094793, 'min_ratio': 0.9764722050071925, 'over': 0, 'under': 0, 'motion': 0.008290472986212251}
+Xianhe — Idle Watchful Breath {'t': 1.8416666984558105, 'max_ratio': 1.0178771476400748, 'min_ratio': 0.9880019682931438, 'over': 0, 'under': 0, 'motion': 0.0042231193811406486}
+Xianhe — Idle Watchful Breath {'t': 1.941666603088379, 'max_ratio': 1.0051594683267706, 'min_ratio': 0.9965291971075153, 'over': 0, 'under': 0, 'motion': 0.001220982454503124}
+Xianhe — Idle Watchful Breath {'t': 2.0416667461395264, 'max_ratio': 1.0000023051482296, 'min_ratio': 0.99999831138667, 'over': 0, 'under': 0, 'motion': 3.0317478821083014e-07}
+LOOP_CLOSURE 3.6088919696935627e-16 Xianhe — Idle Watchful Breath
+SUMMARY Xianhe — Idle Watchful Breath samples 21 edges 533268 stretch 0 collapse 0 max_ratio 1.09139713626997 min_ratio 0.8678915821844845 motion 0.031846845846981886
+Xianhe — Wing and Feather Preview {'t': 0.0416666679084301, 'max_ratio': 1.000002305148236, 'min_ratio': 0.999998311386695, 'over': 0, 'under': 0, 'motion': 3.0317478820044514e-07}
+Xianhe — Wing and Feather Preview {'t': 0.11666667461395264, 'max_ratio': 1.004297675407167, 'min_ratio': 0.9954923073272668, 'over': 0, 'under': 0, 'motion': 0.002277588724320501}
+Xianhe — Wing and Feather Preview {'t': 0.19166667759418488, 'max_ratio': 1.0154871278312665, 'min_ratio': 0.9838874326084375, 'over': 0, 'under': 0, 'motion': 0.008204758326771892}
+Xianhe — Wing and Feather Preview {'t': 0.2666666805744171, 'max_ratio': 1.031862662548139, 'min_ratio': 0.9672642735523402, 'over': 0, 'under': 0, 'motion': 0.016871116098523663}
+Xianhe — Wing and Feather Preview {'t': 0.34166666865348816, 'max_ratio': 1.0517123352799658, 'min_ratio': 0.947716365461865, 'over': 0, 'under': 0, 'motion': 0.027364225684185162}
+Xianhe — Wing and Feather Preview {'t': 0.4166666567325592, 'max_ratio': 1.0733335920358, 'min_ratio': 0.9272234321198625, 'over': 0, 'under': 0, 'motion': 0.03877833821532903}
+Xianhe — Wing and Feather Preview {'t': 0.49166667461395264, 'max_ratio': 1.0949100806191052, 'min_ratio': 0.9076586569138312, 'over': 0, 'under': 0, 'motion': 0.05015288012917791}
+Xianhe — Wing and Feather Preview {'t': 0.5666667222976685, 'max_ratio': 1.1146418841305366, 'min_ratio': 0.8895736304657612, 'over': 0, 'under': 0, 'motion': 0.060541085735556784}
+Xianhe — Wing and Feather Preview {'t': 0.6416667103767395, 'max_ratio': 1.130864253138668, 'min_ratio': 0.8742130938242274, 'over': 0, 'under': 0, 'motion': 0.06907142206067267}
+Xianhe — Wing and Feather Preview {'t': 0.7166666984558105, 'max_ratio': 1.14225755957864, 'min_ratio': 0.8637825176312768, 'over': 0, 'under': 0, 'motion': 0.07488039816615298}
+Xianhe — Wing and Feather Preview {'t': 0.7916666865348816, 'max_ratio': 1.1467129350041947, 'min_ratio': 0.859791407521351, 'over': 0, 'under': 0, 'motion': 0.07710657686941082}
+Xianhe — Wing and Feather Preview {'t': 0.8666667342185974, 'max_ratio': 1.1422576922780732, 'min_ratio': 0.8637825586272272, 'over': 0, 'under': 0, 'motion': 0.07488037230241609}
+Xianhe — Wing and Feather Preview {'t': 0.9416667222976685, 'max_ratio': 1.130864203603132, 'min_ratio': 0.8742130551646751, 'over': 0, 'under': 0, 'motion': 0.06907142264936665}
+Xianhe — Wing and Feather Preview {'t': 1.0166666507720947, 'max_ratio': 1.114641935709003, 'min_ratio': 0.8895736352738496, 'over': 0, 'under': 0, 'motion': 0.060541065120297395}
+Xianhe — Wing and Feather Preview {'t': 1.0916666984558105, 'max_ratio': 1.094910067831027, 'min_ratio': 0.9076586203182281, 'over': 0, 'under': 0, 'motion': 0.050152878212911}
+Xianhe — Wing and Feather Preview {'t': 1.1666666269302368, 'max_ratio': 1.0733335920358076, 'min_ratio': 0.9272234321198645, 'over': 0, 'under': 0, 'motion': 0.038778338215329194}
+Xianhe — Wing and Feather Preview {'t': 1.2416666746139526, 'max_ratio': 1.0517123906940067, 'min_ratio': 0.9477164197222917, 'over': 0, 'under': 0, 'motion': 0.02736423408167018}
+Xianhe — Wing and Feather Preview {'t': 1.3166667222976685, 'max_ratio': 1.0318625583412013, 'min_ratio': 0.9672643745161721, 'over': 0, 'under': 0, 'motion': 0.016871026871364922}
+Xianhe — Wing and Feather Preview {'t': 1.3916666507720947, 'max_ratio': 1.0154871051267431, 'min_ratio': 0.9838874349799266, 'over': 0, 'under': 0, 'motion': 0.008204748218366587}
+Xianhe — Wing and Feather Preview {'t': 1.4666666984558105, 'max_ratio': 1.0042976924827975, 'min_ratio': 0.9954923090225819, 'over': 0, 'under': 0, 'motion': 0.0022775909834304663}
+Xianhe — Wing and Feather Preview {'t': 1.5416666269302368, 'max_ratio': 1.000002305148236, 'min_ratio': 0.999998311386695, 'over': 0, 'under': 0, 'motion': 3.031747884701232e-07}
+LOOP_CLOSURE 6.036438896220727e-16 Xianhe — Wing and Feather Preview
+SUMMARY Xianhe — Wing and Feather Preview samples 21 edges 533268 stretch 0 collapse 0 max_ratio 1.1467129350041947 min_ratio 0.859791407521351 motion 0.07710657686941082
+Xianhe — Watchful Neck Scan {'t': 0.0, 'max_ratio': 1.0000000893400973, 'min_ratio': 0.9999998009779462, 'over': 0, 'under': 0, 'motion': 2.0277963004950298e-08}
+Xianhe — Watchful Neck Scan {'t': 0.24000000953674316, 'max_ratio': 1.0644560659103999, 'min_ratio': 0.93567546464278, 'over': 0, 'under': 0, 'motion': 0.013104213149950887}
+Xianhe — Watchful Neck Scan {'t': 0.48000001907348633, 'max_ratio': 1.1195524075704055, 'min_ratio': 0.8756641121246901, 'over': 0, 'under': 0, 'motion': 0.02398726782610633}
+Xianhe — Watchful Neck Scan {'t': 0.7200000286102295, 'max_ratio': 1.1564414438569934, 'min_ratio': 0.829960434247105, 'over': 0, 'under': 0, 'motion': 0.03095612343076331}
+Xianhe — Watchful Neck Scan {'t': 0.9600000381469727, 'max_ratio': 1.1704444261759819, 'min_ratio': 0.7755162195204129, 'over': 0, 'under': 0, 'motion': 0.035710481577402885}
+Xianhe — Watchful Neck Scan {'t': 1.2000000476837158, 'max_ratio': 1.162369216358752, 'min_ratio': 0.7436718009018861, 'over': 0, 'under': 0, 'motion': 0.036954693395527205}
+Xianhe — Watchful Neck Scan {'t': 1.440000057220459, 'max_ratio': 1.144993309347092, 'min_ratio': 0.7425036395585718, 'over': 0, 'under': 0, 'motion': 0.03476070124119837}
+Xianhe — Watchful Neck Scan {'t': 1.6800000667572021, 'max_ratio': 1.11452029351204, 'min_ratio': 0.7693595365339563, 'over': 0, 'under': 0, 'motion': 0.029705057562747435}
+Xianhe — Watchful Neck Scan {'t': 1.9200000762939453, 'max_ratio': 1.0776913101734977, 'min_ratio': 0.813131226431362, 'over': 0, 'under': 0, 'motion': 0.0227409439984009}
+Xianhe — Watchful Neck Scan {'t': 2.1600000858306885, 'max_ratio': 1.0522814797540128, 'min_ratio': 0.8590077053291677, 'over': 0, 'under': 0, 'motion': 0.01854743941167301}
+Xianhe — Watchful Neck Scan {'t': 2.4000000953674316, 'max_ratio': 1.0510936037222018, 'min_ratio': 0.8943690882640831, 'over': 0, 'under': 0, 'motion': 0.016593757440920134}
+Xianhe — Watchful Neck Scan {'t': 2.640000104904175, 'max_ratio': 1.0669030281831222, 'min_ratio': 0.8504204424890934, 'over': 0, 'under': 0, 'motion': 0.015338667613453715}
+Xianhe — Watchful Neck Scan {'t': 2.880000114440918, 'max_ratio': 1.0903289175161577, 'min_ratio': 0.7997870074598495, 'over': 0, 'under': 0, 'motion': 0.022731104989866465}
+Xianhe — Watchful Neck Scan {'t': 3.120000123977661, 'max_ratio': 1.1165322199227288, 'min_ratio': 0.7544055531514546, 'over': 0, 'under': 0, 'motion': 0.029735243219889292}
+Xianhe — Watchful Neck Scan {'t': 3.3600001335144043, 'max_ratio': 1.1500319660179628, 'min_ratio': 0.7269775976215569, 'over': 0, 'under': 0, 'motion': 0.03478523389559715}
+Xianhe — Watchful Neck Scan {'t': 3.6000001430511475, 'max_ratio': 1.179380117618696, 'min_ratio': 0.7266614029828509, 'over': 0, 'under': 0, 'motion': 0.036969993172910866}
+Xianhe — Watchful Neck Scan {'t': 3.8400001525878906, 'max_ratio': 1.1868741882227882, 'min_ratio': 0.755735788788335, 'over': 0, 'under': 0, 'motion': 0.0357187243209008}
+Xianhe — Watchful Neck Scan {'t': 4.079999923706055, 'max_ratio': 1.1685137496062543, 'min_ratio': 0.8088409383446452, 'over': 0, 'under': 0, 'motion': 0.030877745023071567}
+Xianhe — Watchful Neck Scan {'t': 4.320000171661377, 'max_ratio': 1.1257279433885967, 'min_ratio': 0.8754854348666975, 'over': 0, 'under': 0, 'motion': 0.02276140186542076}
+Xianhe — Watchful Neck Scan {'t': 4.560000419616699, 'max_ratio': 1.0656808788859884, 'min_ratio': 0.9371300527461095, 'over': 0, 'under': 0, 'motion': 0.012799754395342743}
+Xianhe — Watchful Neck Scan {'t': 4.800000190734863, 'max_ratio': 1.0000000893400975, 'min_ratio': 0.9999998009779462, 'over': 0, 'under': 0, 'motion': 2.0277962813276265e-08}
+LOOP_CLOSURE 6.304854800243424e-16 Xianhe — Watchful Neck Scan
+SUMMARY Xianhe — Watchful Neck Scan samples 21 edges 533268 stretch 0 collapse 0 max_ratio 1.1868741882227882 min_ratio 0.7266614029828509 motion 0.036969993172910866
+Xianhe — Suspended Wingbeat {'t': 0.0, 'max_ratio': 1.000000375837075, 'min_ratio': 0.9999996578750842, 'over': 0, 'under': 0, 'motion': 7.412532433555833e-08}
+Xianhe — Suspended Wingbeat {'t': 0.08999999612569809, 'max_ratio': 1.144404412346874, 'min_ratio': 0.9380589027538342, 'over': 0, 'under': 0, 'motion': 0.05970358297975058}
+Xianhe — Suspended Wingbeat {'t': 0.17999999225139618, 'max_ratio': 1.285196584155388, 'min_ratio': 0.8798952279930548, 'over': 0, 'under': 0, 'motion': 0.11969088575998584}
+Xianhe — Suspended Wingbeat {'t': 0.26999998092651367, 'max_ratio': 1.4072885562281812, 'min_ratio': 0.8306492785413319, 'over': 0, 'under': 0, 'motion': 0.17434407100894247}
+Xianhe — Suspended Wingbeat {'t': 0.35999998450279236, 'max_ratio': 1.4964304193870215, 'min_ratio': 0.7948262228605948, 'over': 0, 'under': 0, 'motion': 0.2180991916309177}
+Xianhe — Suspended Wingbeat {'t': 0.44999998807907104, 'max_ratio': 1.5431654500573002, 'min_ratio': 0.7751993361992544, 'over': 0, 'under': 0, 'motion': 0.24677270619634353}
+Xianhe — Suspended Wingbeat {'t': 0.5399999618530273, 'max_ratio': 1.5432096578897012, 'min_ratio': 0.7731157969966503, 'over': 0, 'under': 0, 'motion': 0.25786650249237014}
+Xianhe — Suspended Wingbeat {'t': 0.6299999952316284, 'max_ratio': 1.4960510748360232, 'min_ratio': 0.7892389949326795, 'over': 0, 'under': 0, 'motion': 0.2500412393122795}
+Xianhe — Suspended Wingbeat {'t': 0.7199999690055847, 'max_ratio': 1.4065688129007494, 'min_ratio': 0.8228023458594981, 'over': 0, 'under': 0, 'motion': 0.22378802079646784}
+Xianhe — Suspended Wingbeat {'t': 0.809999942779541, 'max_ratio': 1.285856574659735, 'min_ratio': 0.8631687374958659, 'over': 0, 'under': 0, 'motion': 0.18215021344901042}
+Xianhe — Suspended Wingbeat {'t': 0.8999999761581421, 'max_ratio': 1.1586472953738018, 'min_ratio': 0.8957114593557303, 'over': 0, 'under': 0, 'motion': 0.12925642930236914}
+Xianhe — Suspended Wingbeat {'t': 0.9899999499320984, 'max_ratio': 1.0952744242966068, 'min_ratio': 0.9249459134499584, 'over': 0, 'under': 0, 'motion': 0.07116466877857087}
+Xianhe — Suspended Wingbeat {'t': 1.0799999237060547, 'max_ratio': 1.0782122527066424, 'min_ratio': 0.8263212824452411, 'over': 0, 'under': 0, 'motion': 0.031088092789328652}
+Xianhe — Suspended Wingbeat {'t': 1.1699999570846558, 'max_ratio': 1.1166151683307841, 'min_ratio': 0.7283207229342531, 'over': 0, 'under': 0, 'motion': 0.06421681162496667}
+Xianhe — Suspended Wingbeat {'t': 1.2599999904632568, 'max_ratio': 1.1459235301885915, 'min_ratio': 0.6628146808847751, 'over': 0, 'under': 0, 'motion': 0.10296664647881477}
+Xianhe — Suspended Wingbeat {'t': 1.3499999046325684, 'max_ratio': 1.1658101085268602, 'min_ratio': 0.6332618328746792, 'over': 0, 'under': 0, 'motion': 0.12747118902849497}
+Xianhe — Suspended Wingbeat {'t': 1.4399999380111694, 'max_ratio': 1.166835463934431, 'min_ratio': 0.6400867990326042, 'over': 0, 'under': 0, 'motion': 0.13481832462585286}
+Xianhe — Suspended Wingbeat {'t': 1.5299999713897705, 'max_ratio': 1.1478965654448627, 'min_ratio': 0.6837815918178198, 'over': 0, 'under': 0, 'motion': 0.12392675458988368}
+Xianhe — Suspended Wingbeat {'t': 1.619999885559082, 'max_ratio': 1.1115783757096687, 'min_ratio': 0.7625429798589471, 'over': 0, 'under': 0, 'motion': 0.09560311057551626}
+Xianhe — Suspended Wingbeat {'t': 1.709999918937683, 'max_ratio': 1.0594649306075434, 'min_ratio': 0.86825048919403, 'over': 0, 'under': 0, 'motion': 0.05334988082855678}
+Xianhe — Suspended Wingbeat {'t': 1.7999999523162842, 'max_ratio': 1.0000003758370863, 'min_ratio': 0.9999996578750829, 'over': 0, 'under': 0, 'motion': 7.412532458387201e-08}
+LOOP_CLOSURE 9.694605782913356e-16 Xianhe — Suspended Wingbeat
+SUMMARY Xianhe — Suspended Wingbeat samples 21 edges 533268 stretch 0 collapse 0 max_ratio 1.5432096578897012 min_ratio 0.6332618328746792 motion 0.25786650249237014
