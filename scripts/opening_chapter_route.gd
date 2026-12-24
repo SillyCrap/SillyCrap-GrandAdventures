@@ -6,7 +6,7 @@ const AMBUSH_ID := "opening_lowland_approach"
 # Scoped source terrain/storefront survey: public Jade Gate Street.
 # This geographic candidate is NOT a certificate. Actual assembled-world
 # preflight is mandatory on each fresh/load-selected world.
-const AMBUSH_BOUNDS := Rect2(-136.8,-60.2,17.8,4.8)
+const AMBUSH_BOUNDS := Rect2(-134.0,-59.2,17.8,4.8)
 const AMBUSH_ELEVATION := Vector2(-33.,-29.5)
 const CHECKPOINT_BUFFER := 23.
 const TOWN_ID := "jade_valley"

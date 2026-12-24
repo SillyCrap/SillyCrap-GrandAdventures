@@ -47,8 +47,10 @@ func run()->void:
  var s=load("res://scripts/opening_story_ambush.gd");var director=s.new().configure(world);world.add_child(director);director.set_physics_process(false)
  director.site=s.CANDIDATE_SITE.duplicate(true);director.current_ground=ground;director.zones[s.OPENING_ID].stretch=director.site
  await physics_frame
+ check(load("res://scripts/opening_chapter_route.gd").AMBUSH_BOUNDS==director.site.bounds,"atomic story and encounter bounds agree")
  check(not director.preflight_actual_world(),"isolated fixture cannot certify actual assembled Main")
  director.current_ground=ground
+ check(director._end_entries_supported(director.site),"both exact actual-terrain end offset fallbacks")
  check(director._side_entries_supported(director.site),"six unusual-side accessible entries have fallback supported pack")
  check(director._escape_lanes_supported(director.site),"both actual terrain street-side escape lanes pass conservative storefront clearance")
  check(director._stretch_supported(director.site),"native terrain, conservative building clearance, both approaches and complete three-member formation")

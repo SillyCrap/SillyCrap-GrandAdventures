@@ -8,10 +8,10 @@ const OPENING_ID := "opening_lowland_approach"
 # Site must be a separately verified actual source terrain/route/props
 # survey. Explicitly dormant until proven. The StumpHome BOX + its safety
 # envelope and Bee-latis protection remain permanent, no story exception.
-# Proposed narrow western public road, vetted by isolated actual procedural
-# collision and source footprints; not production-certified without live
-# assembled world prop/seat/entry regression.
-const CANDIDATE_SITE := {"key":"jade_west_gate_street", "bounds":Rect2(-136.8,-60.2,17.8,4.8),"center":Vector2(-127.9,-57.8),"axis":Vector2(1.,-.025),"jitter":Vector2.ZERO,"base_y":-31.55,"surface":"jade_land"}
+# Narrow western public road, shifted after real source storefront and
+# closed Rampart collision exposed actual Bakery steps in the old lane.
+# Native scoped source props/terrain pass; full live world must still certify.
+const CANDIDATE_SITE := {"key":"jade_west_gate_street", "bounds":Rect2(-134.0,-59.2,17.8,4.8),"center":Vector2(-125.1,-56.8),"axis":Vector2(1.,-.015),"jitter":Vector2.ZERO,"base_y":-31.55,"surface":"jade_land"}
 var story_token := 0
 var surveyed := false
 var site: Dictionary = {}
@@ -72,7 +72,7 @@ func preflight_actual_world() -> bool:
   preflight_status="wrong_collision_owner";return false
  if not _stretch_supported(site):
   preflight_status="formation_or_approach_blocked";return false
- if not _escape_lanes_supported(site) or not _side_entries_supported(site):
+ if not _escape_lanes_supported(site) or not _side_entries_supported(site) or not _end_entries_supported(site):
   preflight_status="street_egress_blocked";return false
  surveyed=true;preflight_status="verified_current_world"
  return true
@@ -111,6 +111,28 @@ func _side_entries_supported(data:Dictionary)->bool:
     if _formation(data,hit.position+Vector3.UP*.025,anchor,0.,true).size()==3:
      found=true;break
    if not found:return false
+ return true
+
+## The actual player may enter on either half of the paved street,
+## not just the nominal centerline. An unobstructed offset must have a
+## full supported formation; an actual obstructed doorstep isn't an entry.
+func _end_entries_supported(data:Dictionary)->bool:
+ var axis:Vector2=data.axis.normalized()
+ var side:=axis.orthogonal()
+ for sign_ in [-1.,1.]:
+  var edge:=_axis_edge(data,float(sign_))
+  var valid:=0
+  for off in [-1.35,-.7,0.,.7,1.35]:
+   var uv:Vector2=edge+side*float(off)
+   var hit:=_surface_near(Vector3(uv.x,0.,uv.y))
+   if hit.is_empty() or not _empty(hit.position,false,_exclude_actors()):continue
+   var found:=false
+   for anchor in _ordered_fixed_anchors(data,uv):
+    if _formation(data,hit.position+Vector3.UP*.025,anchor,0.,true).size()==3:
+     found=true;break
+   if not found:return false
+   valid+=1
+  if valid<2:return false
  return true
 
 func _away_from_checkpoint(at: Vector3) -> bool:
