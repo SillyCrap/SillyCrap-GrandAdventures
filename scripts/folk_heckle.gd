@@ -27,7 +27,11 @@ var count:=0
 func _init()->void:
 	rng.randomize()
 
+func active_game(folk)->bool:
+	return is_instance_valid(folk) and folk.main!=null and folk.main.is_playing() and not folk.main.guest and not folk.main.in_cutscene
+
 func tick(folk,dt:float)->bool:
+	if not active_game(folk):return false
 	clock+=maxf(dt,0.)
 	if clock<next_scan:return false
 	next_scan=clock+rng.randf_range(5.,8.)
@@ -35,22 +39,22 @@ func tick(folk,dt:float)->bool:
 
 ## No movement, damage, inventory, combat or quest state changes.
 func attempt(folk)->bool:
-	if not is_instance_valid(folk):return false
-	var pets:Array=folk.pets()
+	if not active_game(folk):return false
+	var seats:Array=local_targets(folk.main)
 	_prune_players()
 	_prune(folk.all,npc_ready)
 	_prune(folk.all,line_index)
 	var candidates:Array=[]
 	for n in folk.all:
 		if not eligible(n):continue
-		for p in pets:
-			if not is_instance_valid(p) or not p.visible or p.fainted:continue
-			var pid:int=p.get_instance_id()
+		for seat:Dictionary in seats:
+			var p=seat.pet
+			var pid:int=seat.slot
 			if clock<float(player_ready.get(pid,0.)):continue
 			var delta:Vector3=p.global_position-n.global_position
 			var d:float=delta.length()
 			if d<MIN_RANGE or d>MAX_RANGE or absf(delta.y)>MAX_LEVEL_DELTA:continue
-			candidates.append({"n":n,"p":p,"distance":d})
+			candidates.append({"n":n,"p":p,"slot":pid,"distance":d})
 	# Nearest suitable speaker, not a random shouting NPC in another street.
 	candidates.sort_custom(func(a,b):return a.distance<b.distance)
 	for c:Dictionary in candidates:
@@ -58,7 +62,7 @@ func attempt(folk)->bool:
 		var p=c.p
 		if not clear_path(n,p) or not n.speech.reserve_ambient():continue
 		var nid:int=n.get_instance_id()
-		var pid:int=p.get_instance_id()
+		var pid:int=c.slot
 		var lines:Array=LINES[n.role]
 		var cursor:int=int(line_index.get(nid,rng.randi_range(0,lines.size()-1)))
 		var line:String=lines[posmod(cursor,lines.size())]
@@ -108,3 +112,15 @@ func _prune(live:Array,table:Dictionary)->void:
 func _prune_players()->void:
 	for id in player_ready.keys():
 		if clock>=float(player_ready[id]):player_ready.erase(id)
+
+## Existing real controller seats only. AI companions/remote puppets do not
+## trigger a line or spend a cooldown; seat switching keeps that seat's timer.
+func local_targets(main)->Array:
+	var out:Array=[]
+	for pl in main.players:
+		if pl==null or pl.remote or pl.leaving:continue
+		var p=pl.pet
+		if not is_instance_valid(p) or not p.visible or not p.controlled or p.puppet or p.fainted or p.frozen or p.menu_input_blocked or p.bubble_visit or p.dozing:continue
+		if p.has_meta("passing") or p.has_meta("dolphin_ride") or p.has_meta("jade_cart_ride") or p.has_meta("jade_incline_ride"):continue
+		out.append({"slot":pl.slot,"pet":p})
+	return out
