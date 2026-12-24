@@ -77,7 +77,7 @@ func build(owner_: Node3D, zone: String, at: Vector3, is_commander: bool, roster
   break
  _snow_puff()
  _head_snow()
- _play("idle")
+ _play("emerge" if is_instance_valid(anim) and anim.has_animation("emerge") else "idle")
  add_to_group("snow_ambush_enemy")
  return self
 
@@ -217,6 +217,7 @@ func _physics_process(dt: float) -> void:
   if emerge_left==0.0:
    collision_layer=1
    mesh_root.position.y=0.0
+   _play("idle")
   return
  if life<=0:
   velocity=Vector3.ZERO
