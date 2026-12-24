@@ -1,0 +1,24 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS actual Walter source actor standing on native physics
+PASS quiet opening before scheduler
+PASS no camera means no ambient reservation
+PASS ordinary nearby hero triggers authored Walter heckle with no combat
+PASS actual Speech bubble personality line
+PASS spatial depth-tested private nearby camera only
+PASS authentic Walter source fidget clip, not substitute gesture
+PASS neither player moved
+PASS resident not moved
+PASS same resident/player cooldown
+PASS nearby second NPC cannot spam same player
+PASS temporarily absent player retains cooldown
+PASS wall blocks second player's heckle
+PASS separate second player's independent cooldown
+PASS second nearby camera and local voice independent
+PASS first speaker not replayed
+PASS existing mischief and protected dimensional guide excluded
+PASS Medusa preserved
+PASS power seeking preserved
+PASS walking resident can banter without changing walk
+PASS walking gesture does not override locomotion
+HECKLE NATIVE SCOPE 21 checks; real Speech and Walter rig; actor adapter. NOT full Main.

@@ -1,0 +1,116 @@
+extends SceneTree
+## Isolated native fixture: actual source helper and Speech; authentic current rigs.
+const HECKLE=preload("res://scripts/folk_heckle.gd")
+class Resident extends CharacterBody3D:
+	var role:="walter"
+	var hidden_for_player:=false
+	var puppet:=false
+	var state:="idle"
+	var power:=""
+	var listening_to=null
+	var riding=null
+	var clock:=20.0
+	var act_until:=0.0
+	var wait_until:=1000.0
+	var speech:Speech
+	var extra:Dictionary={"next_fly":1000.}
+	var height:=.85
+	var routine:Array=[]
+	var path:Array=[]
+	var ahead=null
+	var anim:AnimationPlayer
+	var model:Node3D
+	var hold_count:=0
+	func build()->Resident:
+		model=load("res://assets/models/folk/walter.glb").instantiate()
+		model.scale=Vector3.ONE*height
+		add_child(model)
+		anim=model.find_children("*","AnimationPlayer",true,false)[0]
+		anim.play("idle")
+		var cs:=CollisionShape3D.new();var shape:=CapsuleShape3D.new()
+		shape.radius=.23;shape.height=height;cs.shape=shape;cs.position.y=height/2.;add_child(cs)
+		collision_layer=0;collision_mask=1
+		speech=Speech.new().setup(height,null,1.);add_child(speech)
+		return self
+	func _physics_process(dt:float)->void:
+		clock+=dt;velocity.y-=18.*dt;move_and_slide()
+	func mischief()->bool:return extra.get("mischief",false)
+	func _in_bog_haze()->bool:return extra.get("haze",false)
+	func say(line:String,ambient:=false)->void:speech.say(line,ambient)
+	func hold(move:String,secs:float)->void:
+		hold_count+=1;anim.play(move,.1);act_until=clock+secs
+class Hero extends CharacterBody3D:
+	var fainted:=false
+	func build(model:String)->Hero:
+		var m:Node3D=load("res://assets/models/"+model+".glb").instantiate()
+		add_child(m)
+		var cs:=CollisionShape3D.new();var shape:=BoxShape3D.new();shape.size=Vector3(.9,1.5,1.);cs.shape=shape;cs.position.y=.75;add_child(cs)
+		collision_layer=2;collision_mask=1
+		return self
+class FolkProbe extends Node3D:
+	var all:Array=[]
+	var players:Array=[]
+	func pets()->Array:return players
+var checks:=0
+func _initialize()->void:call_deferred("run")
+func require(ok:bool,label:String)->void:
+	if not ok:
+		printerr("FAIL ",label);quit(2);return
+	checks+=1;print("PASS ",label)
+func solid(pos:Vector3,size:Vector3,parent:Node)->StaticBody3D:
+	var s:=StaticBody3D.new();s.position=pos
+	var cs:=CollisionShape3D.new();var box:=BoxShape3D.new();box.size=size;cs.shape=box;s.add_child(cs);parent.add_child(s)
+	return s
+func camera_for(parent:Node,pos:Vector3,mask:int)->Camera3D:
+	var c:=Camera3D.new();c.position=pos;c.cull_mask=1|mask;c.add_to_group("player_cam");parent.add_child(c);return c
+func run()->void:
+	var w:=Node3D.new();root.add_child(w);current_scene=w
+	solid(Vector3(0,-.5,0),Vector3(80,1,80),w)
+	var f:=FolkProbe.new();w.add_child(f)
+	var n:=Resident.new().build();f.add_child(n);n.position=Vector3(0,.2,0);f.all.append(n)
+	var p:=Hero.new().build("stiffles");w.add_child(p);p.position=Vector3(0,0,3);f.players.append(p)
+	var q:=Hero.new().build("larry");w.add_child(q);q.position=Vector3(30,0,3);f.players.append(q)
+	for i in 30:await physics_frame
+	var h=HECKLE.new();h.rng.seed=123
+	require(n.is_on_floor(),"actual Walter source actor standing on native physics")
+	require(not h.tick(f,3.),"quiet opening before scheduler")
+	require(not h.attempt(f),"no camera means no ambient reservation")
+	var a:=camera_for(w,Vector3(0,2,5),1<<10)
+	var b:=camera_for(w,Vector3(30,2,5),1<<11)
+	require(h.attempt(f),"ordinary nearby hero triggers authored Walter heckle with no combat")
+	require(n.speech.revision==1 and HECKLE.LINES.walter.has(n.speech.text),"actual Speech bubble personality line")
+	require(n.speech.ambient_line and n.speech.label.layers==(1<<10) and not n.speech.label.no_depth_test,"spatial depth-tested private nearby camera only")
+	require(n.hold_count==1 and n.anim.current_animation=="fidget","authentic Walter source fidget clip, not substitute gesture")
+	require(p.position==Vector3(0,0,3) and q.position==Vector3(30,0,3),"neither player moved")
+	require(n.position.distance_to(Vector3.ZERO)<.05,"resident not moved")
+	n.speech.visible=false;n.act_until=0.;w.set_meta(&"speech_ambient_until",0)
+	h.clock+=20.
+	require(not h.attempt(f),"same resident/player cooldown")
+	var other:=Resident.new().build();other.role="local";other.extra={};other.position=Vector3(0,.2,6.);f.add_child(other);f.all.append(other)
+	for i in 25:await physics_frame
+	require(not h.attempt(f),"nearby second NPC cannot spam same player")
+	f.players.erase(p);h.attempt(f);f.players.append(p)
+	require(not h.attempt(f),"temporarily absent player retains cooldown")
+	other.position=Vector3(30,.1,0)
+	for i in 20:await physics_frame
+	var wall:=solid(Vector3(30,1,1.5),Vector3(5,2,.3),w)
+	for i in 3:await physics_frame
+	require(not h.attempt(f),"wall blocks second player's heckle")
+	wall.queue_free()
+	for i in 4:await physics_frame
+	require(h.attempt(f),"separate second player's independent cooldown")
+	require(other.speech.label.layers==(1<<11) and HECKLE.LINES.local.has(other.speech.text),"second nearby camera and local voice independent")
+	require(n.speech.revision==1,"first speaker not replayed")
+	other.speech.visible=false;other.act_until=0.;w.set_meta(&"speech_ambient_until",0)
+	h.clock+=120.
+	n.extra["mischief"]=true;other.role="dimension_guide"
+	require(not h.attempt(f),"existing mischief and protected dimensional guide excluded")
+	n.extra.erase("mischief");other.role="medusa"
+	require(not h.eligible(other),"Medusa preserved")
+	n.extra["seek"]=true
+	require(not h.attempt(f),"power seeking preserved")
+	n.extra.erase("seek");n.state="walk"
+	require(h.attempt(f),"walking resident can banter without changing walk")
+	require(n.hold_count==1,"walking gesture does not override locomotion")
+	print("HECKLE NATIVE SCOPE ",checks," checks; real Speech and Walter rig; actor adapter. NOT full Main.")
+	quit()

@@ -4,6 +4,8 @@ class_name Folk
 ## happen between them (Alf's guitar stopping everyone nearby, Cheeks' squad, Belton coming to help).
 
 const WALKING_ROUTES := preload("res://scripts/walking_routes.gd")
+const FOLK_HECKLE := preload("res://scripts/folk_heckle.gd")
+var _heckles=FOLK_HECKLE.new()
 const CHICK_CAMP_PLAN := preload("res://scripts/chick_camp_landform.gd")
 
 const GUITAR_REACH := 14.0
@@ -769,6 +771,8 @@ func _process(dt: float) -> void:
 	_mischief(dt)
 	_replacements(dt)
 	_small_talk(dt)
+	# Existing gags, tasks and conversations keep priority. Rare local heckles use the same budget.
+	_heckles.tick(self,dt)
 	seek_t -= dt
 	if seek_t > 0.0:
 		return
@@ -779,7 +783,7 @@ func _process(dt: float) -> void:
 			continue
 		var best: Npc = null; var bd := 9.0
 		for n in all:
-			if n.hidden_for_player or n.power != "" or n.listening_to != null or n.extra.has("seek") or n.role in ["bear", "queenbee", "chick", "medusa", "gomez", "cop", "yak", "dimension_guide"] \
+			if n.hidden_for_player or n.power != "" or n.listening_to != null or n.speech.speaking() or n.extra.has("seek") or n.role in ["bear", "queenbee", "chick", "medusa", "gomez", "cop", "yak", "dimension_guide"] \
 					or n.extra.get("job", "") in ["jump", "turn"] \
 					or n.state in ["play", "listen", "harass", "flung"] or n.listening_to != null:
 				continue
@@ -860,7 +864,7 @@ func _small_talk(dt: float) -> void:
 
 func _chatty(n: Npc) -> bool:
 	return n.state in ["idle", "walk"] and n.routine.is_empty() and n.path.is_empty() and n.ahead == null and not n.hidden_for_player and n.power == "" \
-		and not n.extra.has("talking_to") and not n.role in ["bear", "queenbee", "chick", "yak", "medusa", "farm_alf", "farm_cat", "dimension_guide"] \
+		and not n.speech.speaking() and not n.extra.has("talking_to") and not n.role in ["bear", "queenbee", "chick", "yak", "medusa", "farm_alf", "farm_cat", "dimension_guide"] \
 		and n.extra.get("job", "") == ""
 
 
