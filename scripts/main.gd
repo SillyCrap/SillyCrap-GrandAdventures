@@ -303,6 +303,11 @@ func _ready() -> void:
 	# Local-only deterministic snow encounters; all world terrain, seats' controls,
 	# checkpoint registry, dressing and atlas anchors have been assembled.
 	add_child(preload("res://scripts/snow_enemy_encounters.gd").new().setup(self))
+	# Dedicated one-off story director; local chapter authority stays separate
+	# from the reusable snow zones and never enrolls at ordinary world boot.
+	add_child(preload("res://scripts/opening_story_ambush.gd").new().configure(self))
+	load("res://scripts/opening_story_cast.gd").install(self)
+	add_child(preload("res://scripts/story/opening_cinematics.gd").new().setup(self, Game))
 	if boot_cover:
 		await boot_cover.show_phase(3, "Checking adventures…")
 	# Keep this world pristine until an explicit save choice is made.
@@ -1747,6 +1752,16 @@ func _finish_title_adventure(request: Dictionary) -> void:
 		_title_picker = null
 	await get_tree().process_frame
 	await get_tree().process_frame
+	# All current-world collision shapes must have synchronized before the
+	# real opening formation/cast clearance queries. No actor staging after
+	# player viewports come up, and no implicit enrollment in Main.start().
+	await get_tree().physics_frame
+	await get_tree().process_frame
+	if state != State.TITLE:
+		if hosting:get_tree().multiplayer_poll = previous_poll
+		return
+	var opening_status: Dictionary = preload("res://scripts/opening_story_start.gd").prepare(self,fresh)
+	print("Opening chapter: ",opening_status.get("reason","unavailable"))
 	start(0,int(devices[0]),devices)
 	if fresh:
 		exploration_map.from_home()
