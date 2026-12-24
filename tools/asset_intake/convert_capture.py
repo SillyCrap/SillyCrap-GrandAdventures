@@ -22,6 +22,9 @@ if before>target:
  m=o.modifiers.new('High-detail render derivative','DECIMATE')
  m.ratio=target/before
  bpy.ops.object.modifier_apply(modifier=m.name)
+invalid=o.data.validate(verbose=True,clean_customdata=False)
+print("MESH_VALIDATION_CHANGED",invalid,flush=True)
+o.data.update()
 after=len(o.data.polygons)
 for mat in o.data.materials:
  mat.name=label+' — Original Baked Surface'

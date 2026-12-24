@@ -1,0 +1,152 @@
+{
+  "asset": {
+    "generator": "Khronos glTF Blender I/O v4.3.47",
+    "version": "2.0"
+  },
+  "scene": 0,
+  "scenes": [
+    {
+      "name": "Scene",
+      "nodes": [
+        0
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "extras": {
+        "asset_id": "thunderhorn_bellwraith",
+        "source_name": "Meshy_AI_Thunderhorn_Bellwraith_20261223_texture.obj",
+        "asset_role": "capturable_dimension_beast",
+        "rig_status": "unrigged_source"
+      },
+      "mesh": 0,
+      "name": "Thunderhorn Bellwraith — Authentic Model",
+      "rotation": [
+        0.7071068286895752,
+        0,
+        0,
+        0.7071068286895752
+      ]
+    }
+  ],
+  "materials": [
+    {
+      "doubleSided": true,
+      "name": "Thunderhorn Bellwraith — Original Baked Surface",
+      "pbrMetallicRoughness": {
+        "baseColorTexture": {
+          "index": 0
+        },
+        "metallicFactor": 0,
+        "roughnessFactor": 0.5
+      }
+    }
+  ],
+  "meshes": [
+    {
+      "name": "Thunderhorn Bellwraith — Surface Mesh",
+      "primitives": [
+        {
+          "attributes": {
+            "POSITION": 0,
+            "NORMAL": 1,
+            "TEXCOORD_0": 2
+          },
+          "indices": 3,
+          "material": 0
+        }
+      ]
+    }
+  ],
+  "textures": [
+    {
+      "sampler": 0,
+      "source": 0
+    }
+  ],
+  "images": [
+    {
+      "name": "Thunderhorn Bellwraith — Original 2K Color",
+      "uri": "thunderhorn_bellwraith_original_albedo.png"
+    }
+  ],
+  "accessors": [
+    {
+      "bufferView": 0,
+      "componentType": 5126,
+      "count": 235186,
+      "max": [
+        0.7928412556648254,
+        0.9093560576438904,
+        0.9289172887802124
+      ],
+      "min": [
+        -0.784216582775116,
+        -0.9126610159873962,
+        -0.922560453414917
+      ],
+      "type": "VEC3"
+    },
+    {
+      "bufferView": 1,
+      "componentType": 5126,
+      "count": 235186,
+      "type": "VEC3"
+    },
+    {
+      "bufferView": 2,
+      "componentType": 5126,
+      "count": 235186,
+      "type": "VEC2"
+    },
+    {
+      "bufferView": 3,
+      "componentType": 5125,
+      "count": 539478,
+      "type": "SCALAR"
+    }
+  ],
+  "bufferViews": [
+    {
+      "buffer": 0,
+      "byteLength": 2822232,
+      "byteOffset": 0,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteLength": 2822232,
+      "byteOffset": 2822232,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteLength": 1881488,
+      "byteOffset": 5644464,
+      "target": 34962
+    },
+    {
+      "buffer": 1,
+      "byteLength": 2157912,
+      "byteOffset": 0,
+      "target": 34963
+    }
+  ],
+  "samplers": [
+    {
+      "magFilter": 9729,
+      "minFilter": 9987
+    }
+  ],
+  "buffers": [
+    {
+      "uri": "thunderhorn_bellwraith_geometry_0.bin",
+      "byteLength": 7525952
+    },
+    {
+      "uri": "thunderhorn_bellwraith_geometry_1.bin",
+      "byteLength": 2157912
+    }
+  ]
+}
