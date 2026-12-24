@@ -1,0 +1,44 @@
+{
+  "idle": {
+    "peak": 1.5141803503323288,
+    "severe": 0,
+    "added_hand_travel": 0.0921062385083293,
+    "gain_min": 0.0,
+    "max_floor_delta": 0.0
+  },
+  "walk": {
+    "peak": 1.5239571782605026,
+    "severe": 0,
+    "added_hand_travel": 0.09169779162629785,
+    "gain_min": 0.0,
+    "max_floor_delta": 0.0
+  },
+  "run": {
+    "peak": 1.5602601383659307,
+    "severe": 0,
+    "added_hand_travel": 0.015130528979371897,
+    "gain_min": 0.0,
+    "max_floor_delta": 0.0
+  },
+  "attack": {
+    "peak": 1.547000435765705,
+    "severe": 0,
+    "added_hand_travel": 0.06543772569068407,
+    "gain_min": 0.0,
+    "max_floor_delta": 0.0
+  },
+  "hit": {
+    "peak": 1.5577864449545797,
+    "severe": 0,
+    "added_hand_travel": 0.023228742915022756,
+    "gain_min": 0.12,
+    "max_floor_delta": 0.0
+  },
+  "defeated": {
+    "peak": 1.5074883430433474,
+    "severe": 0,
+    "added_hand_travel": 0.016681628918493327,
+    "gain_min": 0.0,
+    "max_floor_delta": 0.0
+  }
+}
