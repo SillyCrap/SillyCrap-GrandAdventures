@@ -62,6 +62,13 @@ func _clear_certificate() -> void:
 	_certified_world=null
 	_certified_director=null
 
+## A later required cast/presentation gate failed. Never erase saved
+## stage/route progress, but revoke all ephemeral world/claim authority.
+func invalidate_world_certificate() -> void:
+	_clear_certificate()
+	_claim.clear()
+	_reset_motion()
+
 ## Certify the genuine assembled Main and its dedicated opening producer.
 ## Not saved; a restored unfinished chapter rechecks this world.
 func certify_ambush(main, director) -> bool:
