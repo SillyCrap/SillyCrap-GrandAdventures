@@ -109,6 +109,26 @@ func run():
 	raw.erase("snow_encounters");var f:=FileAccess.open(file,FileAccess.WRITE);f.store_string(JSON.stringify(raw));f.close()
 	game.snow_zone_cleared(E)
 	check(SAVE.load_into(main,file) and game.snow_zone_ready(E),"old saves missing state remain supported")
+	# Reverse edge is distinct only when it physically reaches the other town.
+	game.reset();game.snow_zone_cleared(E);dwell(1,a);walk(1,a,b)
+	check(remaining(E)==1,"A to B first actual journey")
+	walk(1,b,b+Vector3(0,0,40));walk(1,b+Vector3(0,0,40),b)
+	check(remaining(E)==1,"B-side boundary bounce never reuses reverse direction")
+	walk(1,b,a)
+	check(game.snow_zone_ready(E),"B to A genuine later reverse completion counts")
+	game.reset();game.snow_zone_cleared(E);dwell(1,a);dwell(2,b,2)
+	for i in range(1,steps+1):
+		sample(1,a.lerp(b,float(i)/steps))
+		if i <= int(steps*.70):sample(2,b.lerp(a,float(i)/steps),true,2)
+	dwell(1,b)
+	check(remaining(E)==1,"opposite journeys: P1 arrived first, P2 incomplete")
+	for i in range(int(steps*.70)+1,steps+1):sample(2,b.lerp(a,float(i)/steps),true,2)
+	dwell(2,a,2)
+	check(game.snow_zone_ready(E),"opposite journeys: P2 completes distinct reverse trip")
+	dwell(1,b);dwell(2,a,2)
+	game.snow_zone_cleared(E)
+	dwell(1,b);dwell(2,a,2)
+	check(remaining(E)==2,"already completed opposite journeys cannot count twice after next clear")
 	# Actual observer and Pet signal wiring. Geometry is a flat native fixture;
 	# atlas anchors are registered through the actual public anchor API.
 	game.reset();game.snow_zone_cleared(E)
