@@ -1,0 +1,70 @@
+extends CharacterBody3D
+class_name Npc
+## Scoped base adapter only: reproduces the current Npc role's capsule and exact
+## model path/height and authored AnimationPlayer/Speech path, but omits unrelated
+## Main/AI systems. Actual GuideActor implementation itself is not mocked.
+var folk
+var role:=""
+var char_name:=""
+var height:=1.
+var model_root:Node3D
+var model:Node3D
+var anim:AnimationPlayer
+var speech:Speech
+var home:Vector3
+var facing:=0.
+var state:="idle"
+var clock:=0.
+var next_line:=0.
+var act_until:=0.
+var next_fidget:=4.
+var cur_anim:=""
+func _find_anim(n:Node)->AnimationPlayer:
+	if n is AnimationPlayer:return n
+	for ch in n.get_children():
+		var got:=_find_anim(ch)
+		if got:return got
+	return null
+func setup(d:Dictionary,folk_)->Npc:
+	folk=folk_;role=d.role;char_name=d.name;height=d.height
+	home=d.at;position=d.at+Vector3.UP*.3
+	model_root=Node3D.new();add_child(model_root)
+	var ext:="gltf" if d.get("model_ext","")=="gltf" else "glb"
+	var path:="res://assets/models/folk/%s.%s"%[d.model,ext]
+	model=(load(path) as PackedScene).instantiate()
+	model.scale=Vector3.ONE*height;model_root.add_child(model)
+	anim=_find_anim(model)
+	if anim:
+		for a in ["idle","walk","run","sit"]:
+			if anim.has_animation(a):anim.get_animation(a).loop_mode=Animation.LOOP_LINEAR
+		anim.play("idle");cur_anim="idle"
+	var col:=CollisionShape3D.new()
+	var cap:=CapsuleShape3D.new();cap.radius=clampf(height*.28,.12,1.);cap.height=maxf(height,cap.radius*2.)
+	col.shape=cap;col.position.y=cap.height*.5;add_child(col)
+	floor_snap_length=.4
+	speech=Speech.new().setup(height,null,1.);speech.whole=true;add_child(speech)
+	facing=d.get("face",0.);return self
+func _nearest_pet(radius:float,_only:=[])->Node3D:
+	var best:Node3D=null;var bd:=radius
+	for p:Node3D in folk.pets():
+		var d:=p.global_position.distance_to(global_position)
+		if d<bd:bd=d;best=p
+	return best
+func say(line:String,ambient:=false)->void:
+	if line=="":return
+	speech.say(line,ambient)
+	next_line=clock+12.
+func hold(move:String,secs:float)->void:
+	if anim and anim.has_animation(move):
+		anim.play(move,.1);anim.speed_scale=1.;cur_anim=move;act_until=clock+secs
+func _drive_anim(_flat:float,_dt:float)->void:
+	if anim==null or clock<act_until:return
+	if cur_anim!="idle" or not anim.is_playing():
+		anim.play("idle",.2);cur_anim="idle"
+func _think(_dt:float)->Vector3:return Vector3.ZERO
+func _animate(_dt:float)->void:pass
+func _physics_process(dt:float)->void:
+	clock+=dt
+	var _want:=_think(dt)
+	velocity.x=0.;velocity.z=0.;velocity.y-=18.*dt
+	move_and_slide();_animate(dt)

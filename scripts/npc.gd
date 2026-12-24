@@ -133,7 +133,9 @@ func setup(def: Dictionary, folk_) -> Npc:
 	add_to_group("folk")
 	model_root = Node3D.new()
 	add_child(model_root)
-	var path := "res://assets/models/folk/%s.glb" % def.model
+	# Named dimensional guides alone opt into the owner-sourced external glTF variants.
+	var ext := "gltf" if role == "dimension_guide" and def.get("model_ext","") == "gltf" else "glb"
+	var path := "res://assets/models/folk/%s.%s" % [def.model, ext]
 	if def.model == "goat":
 		path = "res://assets/models/stiffles.glb"                     # (goats: Stiffles' kin, each a little different)
 	elif def.model == "llama":

@@ -1,0 +1,190 @@
+extends SceneTree
+## Actual current ScaryMansion, plan, anomalies, boundary, source rock kit and
+## authentic guide+hero meshes. Scoped base adapter, not the complete Main or Pet
+## scene: route bodies reproduce current Pet box fit, floor snap and step-up.
+const PLAN=preload("res://scripts/scary_mansion_plan.gd")
+const GUIDE_PLAN=preload("res://scripts/rider_waite_guide_plan.gd")
+const ACTORS=preload("res://scripts/rider_waite_guides_actor.gd")
+const STEP_UP=preload("res://scripts/step_up.gd")
+class Mountain extends Node3D:
+	var noise:FastNoiseLite
+	func _init()->void:
+		noise=FastNoiseLite.new();noise.seed=71;noise.frequency=.012;noise.fractal_octaves=4
+	func height_at(x:float,z:float)->float:
+		# Current HighMountain base noise expression, then actual estate grade.
+		# Full-map unrelated landform grades are intentionally excluded in scope.
+		# The authored CORE and centered final stairs use full estate grade.
+		var t:=clampf((-z-240.)/690.,0.,1.)
+		var h:=18.+t*175.+noise.get_noise_2d(x,z)*34.+absf(noise.get_noise_2d(x*.4+300.,z*.4))*30.
+		h-=smoothstep(170.,255.,absf(x))*150.
+		h-=smoothstep(-940.,-995.,z)*160.
+		return PLAN.grade(x,z,h)
+	func land_face_y(x:float,z:float)->float:
+		var lo:=Vector2(floorf(x/4.)*4.,floorf(z/4.)*4.)
+		var u:=(x-lo.x)/4.;var v:=(z-lo.y)/4.
+		var a:=height_at(lo.x,lo.y);var b:=height_at(lo.x+4.,lo.y)
+		var c:=height_at(lo.x,lo.y+4.);var d:=height_at(lo.x+4.,lo.y+4.)
+		return a+(b-a)*u+(c-a)*v if u+v<=1. else d+(c-d)*(1.-u)+(b-d)*(1.-v)
+	func build()->void:
+		var width:=33;var depth:=33;var values:=PackedFloat32Array()
+		for row in depth:
+			for col in width:values.append(height_at(-80.+4.*col,-760.+4.*row))
+		var body:=StaticBody3D.new();body.name="ScopedEstateGrade"
+		body.position=Vector3(-80.+float(width-1)*2.,0.,-760.+float(depth-1)*2.)
+		var hm:=HeightMapShape3D.new();hm.map_width=width;hm.map_depth=depth;hm.map_data=values
+		var cs:=CollisionShape3D.new();cs.shape=hm;cs.scale=Vector3(4.,1.,4.);body.add_child(cs);add_child(body)
+class Hero extends CharacterBody3D:
+	var char_name:=""
+	var width:=0.
+	var body_h:=1.05
+	var target:=Vector3.INF
+	var model:Node3D
+	var anim:AnimationPlayer
+	var goal_speed:=3.5
+	func _aabb(node:Node,xf:Transform3D,acc:Array,top:=false)->void:
+		var t:=xf
+		if node is Node3D and not top:t=xf*(node as Node3D).transform
+		if node is MeshInstance3D:
+			var b:AABB=t*(node as MeshInstance3D).get_aabb()
+			acc[0]=b if acc[0]==null else (acc[0] as AABB).merge(b)
+		for c in node.get_children():_aabb(c,t,acc)
+	func _find_anim(n:Node)->AnimationPlayer:
+		if n is AnimationPlayer:return n
+		for c in n.get_children():
+			var a:=_find_anim(c)
+			if a:return a
+		return null
+	func build(who:String,seat:int)->Hero:
+		char_name=who.capitalize();name=char_name+"ScopedSourceBody"
+		width=.9 if who=="stiffles" else 1.1
+		model=(load("res://assets/models/%s.glb"%who) as PackedScene).instantiate();add_child(model)
+		var a:Array=[null];_aabb(model,Transform3D.IDENTITY,a,true)
+		assert(a[0]!=null)
+		var box:AABB=a[0];body_h=box.size.y
+		model.position=Vector3(-(box.position.x+box.size.x*.5),-box.position.y,-(box.position.z+box.size.z*.5))
+		var col:=CollisionShape3D.new();var shape:=BoxShape3D.new();shape.size=Vector3(width,body_h*.9,width)
+		col.shape=shape;col.position.y=body_h*.45;add_child(col)
+		floor_snap_length=.6;floor_max_angle=deg_to_rad(50.)
+		anim=_find_anim(model)
+		if anim and anim.has_animation("idle"):anim.play("idle")
+		var cam:=Camera3D.new();cam.add_to_group("player_cam");cam.cull_mask=1|(1<<(9+seat));cam.position=Vector3(0.,2.,3.);add_child(cam)
+		return self
+	func _physics_process(dt:float)->void:
+		var to:=target-global_position if target.is_finite() else Vector3.ZERO;to.y=0.
+		var d:=to.normalized()*minf(goal_speed,to.length()/maxf(dt,.001))
+		velocity.x=d.x;velocity.z=d.z
+		var was_floor:=is_on_floor();velocity.y-=30.*dt
+		var before:=Vector2(velocity.x,velocity.z)
+		move_and_slide()
+		if was_floor:STEP_UP.over(self,before,width*.5,dt)
+		if to.length()>.05:
+			model.rotation.y=atan2(to.x,to.z)
+			if anim and anim.has_animation("walk") and anim.current_animation!="walk":
+				anim.get_animation("walk").loop_mode=Animation.LOOP_LINEAR;anim.play("walk",.15)
+		elif anim and anim.has_animation("idle") and anim.current_animation!="idle":anim.play("idle",.15)
+class MainScope extends Node3D:
+	var level:Node3D
+	var heroes:Array[Node3D]=[]
+class FolkScope extends Node3D:
+	var main:MainScope
+	var all:Array=[]
+	var by_name:Dictionary={}
+	func pets()->Array:
+		return main.heroes
+
+var world:MainScope
+var manor:Node3D
+var folk:FolkScope
+var observed:Dictionary={}
+func _initialize()->void:call_deferred("run")
+func fail(s:String)->void:print("MANSION GUIDE ROUTE FAIL ",s);quit(2)
+func observe()->void:
+	for g:Npc in folk.all:
+		if g.cur_anim=="mouth_gesture":observed[g.char_name]=true
+func walk(hero:Hero,points:Array,label:String)->bool:
+	for p:Vector3 in points:
+		hero.target=manor.to_global(p)
+		var success:=false
+		for tick in 1200:
+			await physics_frame
+			observe()
+			var d:=hero.global_position-hero.target
+			if Vector2(d.x,d.z).length()<.18 and absf(d.y)<.45:
+				success=true;break
+		if not success:
+			print("ROUTE BLOCK ",label," actual ",manor.to_local(hero.global_position)," target ",p," floor=",hero.is_on_floor()," wall=",hero.is_on_wall());return false
+	hero.target=Vector3.INF
+	for tick in 6:await physics_frame
+	print("MANSION GUIDE WALK PASS ",label," ",points.size()," actual waypoints, no jump or teleport")
+	return true
+func wait_clear(g:Npc)->void:
+	for frame in 480:
+		if not g.speech.speaking():return
+		await physics_frame
+func run()->void:
+	world=MainScope.new();root.add_child(world);current_scene=world
+	var level:=Node3D.new();world.add_child(level);world.level=level
+	var mountain:=Mountain.new();level.add_child(mountain);mountain.build()
+	manor=load("res://scripts/scary_mansion.gd").install(level,mountain)
+	if manor==null:fail("actual mansion generation");return
+	folk=FolkScope.new();folk.main=world;world.add_child(folk)
+	var stone_root_count:=0
+	for n:Node in manor.find_children("JadeiteRoot*","StaticBody3D",true,false):stone_root_count+=1
+	if stone_root_count<1:fail("exact original rock kit collision absent");return
+	print("MANSION EXACT GEOMETRY ",stone_root_count," embedded original-kit root collisions")
+	var guides:Array[Npc]=ACTORS.install(folk)
+	if guides.size()!=2 or ACTORS.install(folk).size()!=0 or folk.all.size()!=2:
+		fail("distinct append-only exact guides and duplicate guard");return
+	for i in 30:await physics_frame
+	var space:=world.get_world_3d().direct_space_state
+	for row:Dictionary in GUIDE_PLAN.SPECS:
+		var g:Npc=folk.by_name.get(row.name)
+		var expected:Vector3=manor.to_global(row.local)
+		if g==null or g.model.scene_file_path!=GUIDE_PLAN.exact_model_path(row) or g.get_meta("stable_character_id")!=row.id or g.collision_layer!=0:
+			fail("guide identity or nonblocking layer");return
+		var floor:=space.intersect_ray(PhysicsRayQueryParameters3D.create(expected+Vector3.UP*.48,expected-Vector3.UP*.45,1))
+		if floor.is_empty() or floor.collider.get_meta("manor_label","")!="LowerCourt" or floor.normal.y<.9 or absf(floor.position.y-expected.y)>.15:
+			fail("actual authored LowerCourt floor missing "+str(floor));return
+		var head:=space.intersect_ray(PhysicsRayQueryParameters3D.create(expected+Vector3.UP*.2,expected+Vector3.UP*2.6,1))
+		if not head.is_empty() or not g.is_on_floor() or g.global_position.distance_to(expected)>.2:
+			fail("guide standing/head clearance "+g.char_name+" "+str(g.global_position));return
+		print("MANSION GUIDE FLOOR PASS ",row.id," at ",expected," exact source role grounded and nonblocking")
+	# Independently scoped card agent tests pickup; just verify proposed site clearance here.
+	var card_at:=manor.to_global(Vector3(0.,0.,-10.))
+	var card_floor:=space.intersect_ray(PhysicsRayQueryParameters3D.create(card_at+Vector3.UP*.3,card_at-Vector3.UP*.35,1))
+	var card_head:=space.intersect_ray(PhysicsRayQueryParameters3D.create(card_at+Vector3.UP*.15,card_at+Vector3.UP*3.,1))
+	if card_floor.is_empty() or card_floor.collider.get_meta("manor_label","")!="LowerCourt" or not card_head.is_empty():
+		fail("card candidate floor/head clearance");return
+	print("MANSION CARD LOCATION CLEAR (0,0,-10) authored LowerCourt; pickup separate scope")
+	var heroes:Array[Hero]=[]
+	for seat:int in [1,2]:
+		var hero:=Hero.new().build("stiffles" if seat==1 else "larry",seat)
+		world.add_child(hero);world.heroes.append(hero);heroes.append(hero)
+		hero.position=manor.to_global(Vector3(17.,0.,-15.))
+		hero.target=Vector3.INF
+		print("MANSION AUTHENTIC HERO ",hero.char_name," box width=",hero.width," source fitted height=",hero.body_h," source path=",hero.model.scene_file_path)
+	for i in 30:await physics_frame
+	for seat in 2:
+		var hero:Hero=heroes[seat];var other:Hero=heroes[1-seat]
+		other.global_position=manor.to_global(Vector3(17.,0.,-15.));other.target=Vector3.INF
+		hero.global_position=manor.to_global(Vector3(0.,-7.8,43.9))+Vector3.UP*.15;hero.velocity=Vector3.ZERO
+		for tick in 12:await physics_frame
+		if not await walk(hero,[Vector3(0,-7.8,43.7),Vector3(0,-4.3,33),Vector3(0,-4.3,29),Vector3(0,0,18),Vector3(0,0,15),Vector3(0,0,10),Vector3(0,0,5),Vector3(0,0,0),Vector3(0,0,-6)],hero.char_name+" grand entrance"):
+			quit(3);return
+		for i in 2:
+			var g:Npc=guides[i];await wait_clear(g)
+			var before:=g.speech.revision;observed[g.char_name]=false
+			var goal:Vector3=GUIDE_PLAN.SPECS[i].local+Vector3(2. if i==0 else -2.,0.,0.)
+			if not await walk(hero,[Vector3(0,0,-6),goal],hero.char_name+" guide "+String(GUIDE_PLAN.SPECS[i].alias)):
+				quit(4);return
+			for tick in 20:await physics_frame;observe()
+			if hero.global_position.distance_to(g.global_position)>3.5 or g.speech.revision<=before or not observed.get(g.char_name,false):
+				fail("actual role proximity/mouth "+hero.char_name+" "+g.char_name+" rev "+str([before,g.speech.revision])+" mouth "+str(observed));return
+			if not GUIDE_PLAN.SPECS[i].lines.has(g.speech.text):
+				fail("unexpected source information dialogue "+g.speech.text);return
+			print("MANSION GUIDE INTERACTION PASS ",hero.char_name," + ",g.char_name," actual Speech revision=",g.speech.revision," source mouth clip observed")
+			if not await walk(hero,[goal,Vector3(0,0,-6)],hero.char_name+" guide return"):quit(5);return
+		if not await walk(hero,[Vector3(0,0,-10),Vector3(0,0,-6),Vector3(0,0,5),Vector3(0,0,15),Vector3(0,0,18),Vector3(0,-4.3,29),Vector3(0,-4.3,33),Vector3(0,-7.8,43.7)],hero.char_name+" card site and estate return"):
+			quit(6);return
+	print("MANSION GUIDE SCOPED PASS exact estate stairs/LowerCourt, 2 authentic hero source box probes, both real guide scene/role/Speech interactions, no blocked walk. Not full Main map.")
+	world.queue_free();await process_frame;quit()

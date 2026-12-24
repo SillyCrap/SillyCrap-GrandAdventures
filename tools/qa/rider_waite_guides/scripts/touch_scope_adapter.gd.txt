@@ -1,0 +1,3 @@
+extends RefCounted
+class_name TouchControls
+static var active:=false

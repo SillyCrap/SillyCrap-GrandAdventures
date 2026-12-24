@@ -1,0 +1,25 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+MANSION EXACT GEOMETRY 1 embedded original-kit root collisions
+MANSION GUIDE FLOOR PASS professor_chan_temporal_molter at (-30.0, 159.0, -712.0) exact source role grounded and nonblocking
+MANSION GUIDE FLOOR PASS marty_mcfly_temporal_drifter at (-18.0, 159.0, -712.0) exact source role grounded and nonblocking
+MANSION CARD LOCATION CLEAR (0,0,-10) authored LowerCourt; pickup separate scope
+MANSION AUTHENTIC HERO Stiffles box width=0.9 source fitted height=1.71509563922882 source path=res://assets/models/stiffles.glb
+MANSION AUTHENTIC HERO Larry box width=1.1 source fitted height=1.90198731422424 source path=res://assets/models/larry.glb
+MANSION GUIDE WALK PASS Stiffles grand entrance 9 actual waypoints, no jump or teleport
+MANSION GUIDE WALK PASS Stiffles guide Doc 2 actual waypoints, no jump or teleport
+MANSION GUIDE INTERACTION PASS Stiffles + Professor Chan the Temporal Molter actual Speech revision=1 source mouth clip observed
+MANSION GUIDE WALK PASS Stiffles guide return 2 actual waypoints, no jump or teleport
+MANSION GUIDE WALK PASS Stiffles guide Marty 2 actual waypoints, no jump or teleport
+MANSION GUIDE INTERACTION PASS Stiffles + Marty McFly the Temporal Drifter actual Speech revision=1 source mouth clip observed
+MANSION GUIDE WALK PASS Stiffles guide return 2 actual waypoints, no jump or teleport
+MANSION GUIDE WALK PASS Stiffles card site and estate return 8 actual waypoints, no jump or teleport
+MANSION GUIDE WALK PASS Larry grand entrance 9 actual waypoints, no jump or teleport
+MANSION GUIDE WALK PASS Larry guide Doc 2 actual waypoints, no jump or teleport
+MANSION GUIDE INTERACTION PASS Larry + Professor Chan the Temporal Molter actual Speech revision=2 source mouth clip observed
+MANSION GUIDE WALK PASS Larry guide return 2 actual waypoints, no jump or teleport
+MANSION GUIDE WALK PASS Larry guide Marty 2 actual waypoints, no jump or teleport
+MANSION GUIDE INTERACTION PASS Larry + Marty McFly the Temporal Drifter actual Speech revision=2 source mouth clip observed
+MANSION GUIDE WALK PASS Larry guide return 2 actual waypoints, no jump or teleport
+MANSION GUIDE WALK PASS Larry card site and estate return 8 actual waypoints, no jump or teleport
+MANSION GUIDE SCOPED PASS exact estate stairs/LowerCourt, 2 authentic hero source box probes, both real guide scene/role/Speech interactions, no blocked walk. Not full Main map.
