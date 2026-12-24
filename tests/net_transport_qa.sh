@@ -67,7 +67,15 @@ var guest := false
 var in_cutscene := false
 var touch
 var level
-var folk
+class Talk:
+	var text := ""
+	var until := 1000.0
+	var clock := 0.0
+	func say(line:String):text=line
+class Folk:
+	var all := []
+	func set_played(_n,_v):pass
+var folk := Folk.new()
 var weather
 var stiffles: Pet
 var extra_pets := []
@@ -87,6 +95,14 @@ class Seat:
 	var cam := Cam.new()
 	var tag := Label.new()
 func _ready():
+	for i in 300:
+		var actor=Npc.new()
+		actor.position=Vector3(float(i),1.,3.)
+		actor.cur_anim="walk"
+		actor.speech=Talk.new()
+		if i==299:actor.speech.text="青".repeat(400)
+		add_child(actor)
+		folk.all.append(actor)
 	hud=Control.new()
 	add_child(hud)
 	stiffles=_make("Stiffles")
@@ -96,6 +112,7 @@ func _ready():
 func _make(n: String) -> Pet:
 	var p=Pet.new()
 	p.char_name=n
+	p.speech=Talk.new()
 	add_child(p)
 	p.model_root=Node3D.new()
 	p.add_child(p.model_root)
@@ -129,7 +146,7 @@ func play_as(pl,n:String):
 func _layout(_v): pass
 func _refresh_menu_pause(): pass
 func _flash(_s): pass
-func all_pets(): return players.map(func(p): return p.pet)
+func all_pets(): return players.map(func(p): return p.pet) + extra_pets
 func puppet_pet(n: String):
 	for p in all_pets():
 		if p.char_name==n:return p
@@ -177,6 +194,9 @@ func run():
 	root.add_child(board)
 	n=board.net
 	if role=="host":
+		for seat in [3,4,5]:
+			var actor=board.join(seat).pet
+			actor.speech.text="test long voice ".repeat(75)
 		expect(n.host(),"ENet server binds and hosts")
 		mark("ready")
 		expect(await until(func():return n.guests.size()==1),"discovered guest joins real ENet")
@@ -198,6 +218,13 @@ func run():
 		mark("left")
 		expect(await until(func():return n.guests.size()==1 and board.player(2)!=null),"guest rejoins as P2")
 		mark("rejoined")
+		var id:int=n.guests.keys()[0]
+		var newer:Array=[Vector3(990,1,0),0.5,"walk",true,""]
+		var second:Array=[Vector3(991,1,0),0.5,"walk",true,""]
+		var stale:Array=[Vector3(-990,1,0),0.0,"idle",false,""]
+		n.rpc_id(id,"_folk_snapshot",1000000,0,[newer])
+		n.rpc_id(id,"_folk_snapshot",1000000,1,[second])
+		n.rpc_id(id,"_folk_snapshot",999999,0,[stale])
 		expect(await until(func():return exists("done")),"guest finishes")
 	else:
 		expect(await until(func():return exists("ready")),"host ready")
@@ -207,6 +234,14 @@ func run():
 		expect(n.join(n.found.keys()[0]),"joins discovered address")
 		expect(await until(func():return n.is_guest() and n.snapshots>2),"host welcome and snapshots arrive")
 		expect(n.my_slot==2,"correct guest seat")
+		expect(await until(func():return board.folk.all.all(func(actor): return actor.puppet and actor.net_pos==actor.global_position)), "300 NPC records received across independent batches")
+		expect(board.folk.all[299].speech.text.to_utf8_buffer().size()<=780 and not board.folk.all[299].speech.text.is_empty(),"long multibyte speech bounded but retained")
+		expect(await until(func():return board.all_pets().size()>=5),"five active actor records received in core snapshot")
+		var npc_rows:Array=[]
+		for actor in board.folk.all:
+			npc_rows.append([actor.net_pos,actor.facing,actor.net_anim,true,n._bounded_speech(actor.speech.text)])
+		var batches:=n._batch_folk_rows(npc_rows)
+		expect(batches.size()>1 and batches.all(func(chunk):return var_to_bytes(chunk[1]).size()<=n.NPC_PACKET_BUDGET),"all NPC batches within conservative Variant budget")
 		Input.action_press("p1_up")
 		await create_timer(.4).timeout
 		Input.action_press("p1_sprint")
@@ -235,6 +270,9 @@ func run():
 		expect(n.join("127.0.0.1"),"manual rejoin")
 		expect(await until(func():return n.is_guest() and exists("rejoined")),"manual rejoin succeeds")
 		expect(n.my_slot==2 and board.guest_initializations==2,"fresh guest initialized")
+		expect(await until(func():return board.folk.all[0].net_pos.x==990 and board.folk.all[1].net_pos.x==991),"same revision different chunks both applied")
+		await create_timer(.2).timeout
+		expect(board.folk.all[0].net_pos.x==990 and board.folk.all[0].visible,"older out-of-order packet cannot regress newer NPC state")
 		mark("done")
 	print("RESULT ",role," errors=",errors)
 	quit(1 if errors else 0)

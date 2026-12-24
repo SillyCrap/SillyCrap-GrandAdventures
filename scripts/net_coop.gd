@@ -8,8 +8,8 @@ class_name NetCoop
 ## Pause > Network play > Join and connect. Each one who joins becomes a player in the host's world
 ## (their pet appears there, under their control, though they're not given a split of the host's screen):
 ##  - the joiner sends its controls to the host 30 times a second (presses are counted, so none get lost);
-##  - the host sends everyone a snapshot 20 times a second: where every pet and townsperson is, which way
-##    they face, what they're doing, what they're saying, plus the weather and the gold;
+##  - the host sends player snapshots 20 times a second, with wallets and weather;
+##    NPC positions and animations arrive in independent bounded datagrams 10 times a second;
 ##  - the joiner's game shows that: its own world is built the same, but it doesn't think for itself, its
 ##    pets and townsfolk are puppets that glide to where the host says (sky stuff is just local scenery).
 
@@ -17,10 +17,13 @@ const PORT := 47810
 const FIND_PORT := 47811            # where hosts answer discovery queries
 const BEACON_PORT := 47812          # passive announcements, independent of host/listener binding
 const MAGIC := "SillyCrapGA"
-const PROTO := 3
+const PROTO := 4
 const MAX_GUESTS := 4
 const JOIN_TIMEOUT_MS := 12000
 const INPUT_STALE_MS := 650
+# ENet's IPv4 warning threshold is 1392 bytes. Conservative Variant body
+# budget leaves room for SceneMultiplayer headers, RPC ids and IPv6 overhead.
+const NPC_PACKET_BUDGET := 1050
 const PRESENCE_PANEL := preload("res://scripts/online_presence.gd")
 
 enum Mode { OFF, HOST, CLIENT }
@@ -45,6 +48,8 @@ var actions := 0
 var interactions := 0
 var signatures := 0
 var _last_pressed := {}
+var _folk_revisions := {}
+var _speech_revisions := {}
 var status := ""
 var join_deadline_ms := 0                    # for the menu
 var ask_t := 0.0
@@ -265,24 +270,28 @@ func _send_snapshot() -> void:
 	if _presence:
 		_presence.update_party(party,1)
 	var pets: Array = []
+	var speech: Array = []
 	for p in main.all_pets():
 		if not is_instance_valid(p):
 			continue
-		pets.append([p.char_name, p.global_position, p.model_root.rotation.y, p.cur_anim, p.visible,
-			p.speech.text if p.speech and p.speech.until > p.speech.clock else ""])
-	# Append to the existing record; older receivers use the first six
-	# fields and the RPC signature stays unchanged.
+		pets.append([p.char_name, p.global_position, p.model_root.rotation.y, p.cur_anim, p.visible, ""])
+		if p.speech and p.speech.until > p.speech.clock:
+			speech.append([p.char_name,_bounded_speech(p.speech.text)])
+	# Append lobby presence to the first actor record.
 	if not pets.is_empty():
 		pets[0].append(party)
 	var folk: Array = []
-	if main.folk:
+	# NPCs interpolate at 10 Hz; the authoritative player packet stays at
+	# 20 Hz and is sent before lower-priority world details.
+	if main.folk and snapshots % 2 == 0:
 		for n in main.folk.all:
 			var row: Array = [n.global_position, n.facing, n.cur_anim, n.visible and not n.hidden_for_player,
-				n.speech.text if n.speech and n.speech.until > n.speech.clock else ""]
+				_bounded_speech(n.speech.text) if n.speech and n.speech.until > n.speech.clock else ""]
 			var parcel: Node3D = n.extra.get("dock_parcel")
 			if is_instance_valid(parcel):
 				row.append(parcel.visible)
 			folk.append(row)
+	var batches := _batch_folk_rows(folk)
 	var g = get_node_or_null("/root/Game")
 	var carts: Array = []
 	for cart in _minecarts():
@@ -294,8 +303,43 @@ func _send_snapshot() -> void:
 		if not rows.is_empty():
 			rows[0].append(g.honey_for(slot) if g else 0)
 			rows[0].append(cold.state() if cold else [])                 # (what the bee cave's up to: world/bog_sneeze.gd)
-		rpc_id(id,"_snapshot", rows, folk, main.weather.kind if main.weather else "snow", g.gold_for(slot) if g else 0, carts)
+		rpc_id(id,"_snapshot", rows, [], main.weather.kind if main.weather else "snow", g.gold_for(slot) if g else 0, carts)
+	# Queue every guest's essential state before lower-priority NPC packets.
+	for id in guests:
+		for say in speech:
+			rpc_id(id,"_pet_speech",snapshots,say[0],say[1])
+		for batch in batches:
+			rpc_id(id,"_folk_snapshot",snapshots,batch[0],batch[1])
 	snapshots += 1
+
+
+# Speech is ordinary UI text; avoid one pathological line fragmenting an
+# entire packet. Trimming is only needed for exceptionally long UTF-8 lines.
+func _bounded_speech(line: String) -> String:
+	if line.to_utf8_buffer().size() <= 780:
+		return line
+	while line.to_utf8_buffer().size() > 776:
+		line=line.left(maxi(0,line.length()-16))
+	return line+"…"
+
+
+func _batch_folk_rows(rows: Array) -> Array:
+	var batches := []
+	var chunk := []
+	var start := 0
+	var size := 8 # serialized Array header
+	for i in rows.size():
+		var row_bytes := var_to_bytes(rows[i]).size()
+		if not chunk.is_empty() and size+row_bytes > NPC_PACKET_BUDGET:
+			batches.append([start,chunk])
+			chunk=[]
+			start=i
+			size=8
+		chunk.append(rows[i])
+		size+=row_bytes
+	if not chunk.is_empty():
+		batches.append([start,chunk])
+	return batches
 
 
 # ------------------------------------------------------------------ joining
@@ -367,6 +411,8 @@ func join(address: String) -> bool:
 	_last_pressed.clear()
 	input_t=0.0
 	snapshots=0
+	_folk_revisions.clear()
+	_speech_revisions.clear()
 	join_deadline_ms = Time.get_ticks_msec() + JOIN_TIMEOUT_MS
 	status = "Connecting to %s..." % address
 	main._refresh_menu_pause()
@@ -407,7 +453,7 @@ func _full() -> void:
 
 ## (on a guest) The host's world, as it is right now.
 @rpc("authority", "unreliable_ordered")
-func _snapshot(pets: Array, folk: Array, weather: String, gold: int, carts: Array) -> void:
+func _snapshot(pets: Array, _folk_unused: Array, weather: String, gold: int, carts: Array) -> void:
 	if not is_guest():
 		return
 	snapshots += 1
@@ -443,17 +489,7 @@ func _snapshot(pets: Array, folk: Array, weather: String, gold: int, carts: Arra
 		_speak(p.speech, e[5])
 	for look in gone:
 		main.HONEY_SWAP.swap(look, null)
-	if main.folk:
-		for i in mini(folk.size(), main.folk.all.size()):
-			var n: Npc = main.folk.all[i]
-			var e: Array = folk[i]
-			n.puppet = true
-			n.net_pos = e[0]; n.facing = e[1]; n.net_anim = e[2]
-			n.visible = e[3]
-			_speak(n.speech, e[4])
-			var parcel: Node3D = n.extra.get("dock_parcel")
-			if is_instance_valid(parcel):
-				parcel.visible = e.size() > 5 and bool(e[5])
+	# NPC records arrive independently through _folk_snapshot.
 	if main.weather and main.weather.kind != weather:
 		main.weather.set_kind(weather)
 	var g = get_node_or_null("/root/Game")
@@ -468,6 +504,41 @@ func _snapshot(pets: Array, folk: Array, weather: String, gold: int, carts: Arra
 		else:
 			# An old host sends its shared total, not a personal wallet.
 			g.restore_wallets({})
+
+
+## The same host is authoritative, but each small datagram stands alone.
+## A lost chunk never drops or stalls the player snapshot or other NPCs.
+@rpc("authority","unreliable")
+func _folk_snapshot(revision: int, start: int, rows: Array) -> void:
+	if not is_guest() or not main.folk or start<0 or start>=main.folk.all.size():
+		return
+	for j in mini(rows.size(),main.folk.all.size()-start):
+		var i := start+j
+		if revision<=int(_folk_revisions.get(i,-1)):
+			continue
+		var n: Npc = main.folk.all[i]
+		var e: Array = rows[j]
+		if not is_instance_valid(n) or e.size()<5:
+			continue
+		_folk_revisions[i]=revision
+		n.puppet=true
+		n.net_pos=e[0]; n.facing=e[1]; n.net_anim=e[2]
+		n.visible=e[3]
+		_speak(n.speech,e[4])
+		var parcel:Node3D=n.extra.get("dock_parcel")
+		if is_instance_valid(parcel):
+			parcel.visible=e.size()>5 and bool(e[5])
+
+
+@rpc("authority","unreliable")
+func _pet_speech(revision: int, actor: String, line: String) -> void:
+	if not is_guest() or revision<=int(_speech_revisions.get(actor,-1)):
+		return
+	for p in main.all_pets():
+		if p.char_name==actor:
+			_speech_revisions[actor]=revision
+			_speak(p.speech,line)
+			return
 
 
 ## Townspeople the host isn't sending any more: whoever was playing them has changed character, or left. They go; what's left is the look
