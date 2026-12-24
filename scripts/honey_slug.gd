@@ -44,6 +44,17 @@ func _rotate(bone: String, axis: Vector3, angle:float)->void:
 	if bone_ids.has(bone):
 		rig.set_bone_pose_rotation(bone_ids[bone],Quaternion(axis,angle))
 
+# A measured local-space compensation keeps the authentic milk rim near the
+# mouth while bringing the bottle clear of its own shoulder. The bottle bone
+# and original hand/prop geometry remain untouched; zero strength is exact rest.
+func _sip_joint_offset(bone: String, local_rotation_vector: Vector3, strength: float) -> void:
+	if strength<=0.0 or not bone_ids.has(bone):return
+	var angle:=local_rotation_vector.length()
+	if angle<=0.00001:return
+	var id:int=bone_ids[bone]
+	var delta:=Quaternion(local_rotation_vector/angle,angle*strength)
+	rig.set_bone_pose_rotation(id,rig.get_bone_pose_rotation(id)*delta)
+
 func pose(dt: float,speed: float,flex := 0.,flying := false) -> void:
 	if rig==null:return
 	age+=dt
@@ -59,10 +70,17 @@ func pose(dt: float,speed: float,flex := 0.,flying := false) -> void:
 		_rotate("neck",Vector3.RIGHT,.04*sip)
 		_rotate("head",Vector3.UP,-.065*sip+.022*sin(age*1.4))
 		_rotate("jaw",Vector3.RIGHT,.09*sip+.014*sin(age*3.5))
-		_rotate("shoulder.L",Vector3.BACK,.15*flex)
-		_rotate("upperarm.L",Vector3.BACK,.12*sip+.032*sin(cycle)*stride)
-		_rotate("forearm.L",Vector3.BACK,-.87*sip+.25*flex)
+		# The drinking arm yields from the competing flex/stride gesture as the
+		# bottle rises. The other arm, torso, cape and legs keep their motion.
+		var free_left:=1.-sip
+		_rotate("shoulder.L",Vector3.BACK,.15*flex*free_left)
+		_rotate("upperarm.L",Vector3.BACK,.12*sip+.032*sin(cycle)*stride*free_left)
+		_rotate("forearm.L",Vector3.BACK,-.87*sip+.25*flex*free_left)
 		_rotate("hand.L",Vector3.BACK,-.13*sip)
+		_sip_joint_offset("shoulder.L",Vector3(0.030739801,-0.098579170,-0.019208701),sip)
+		_sip_joint_offset("upperarm.L",Vector3(0.163589788,-0.123750541,0.138894752),sip)
+		_sip_joint_offset("forearm.L",Vector3(0.500000000,0.153392691,0.250000000),sip)
+		_sip_joint_offset("hand.L",Vector3(-0.328618069,0.198822019,-0.313660603),sip)
 		_rotate("shoulder.R",Vector3.BACK,.09*flex-.04*float(flying))
 		_rotate("forearm.R",Vector3.BACK,-.70*flex+.015*sin(cycle)*stride)
 		_rotate("hand.R",Vector3.RIGHT,.05*flex)
