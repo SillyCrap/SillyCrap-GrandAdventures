@@ -36,7 +36,10 @@ func run():
     ap.seek(an.length,true)
     check(lid.get_blend_shape_value(3)<.05,clip+" lid reopens")
   else:
-   check(an.get_track_count()==68,clip+" no forced per-loop blink")
+   var forced:=false
+   for ti in an.get_track_count():
+    if an.track_get_type(ti)==Animation.TYPE_BLEND_SHAPE:forced=true
+   check(not forced,clip+" no forced per-loop blink")
  ap.play("blink");ap.seek(.12,true);ap.pause();check(lid.get_blend_shape_value(3)>.95,"standalone native blink closes")
  ap.seek(.24,true);check(lid.get_blend_shape_value(3)<.05,"standalone native blink reopens")
  print("General expressive native ",total-failures,"/",total)
