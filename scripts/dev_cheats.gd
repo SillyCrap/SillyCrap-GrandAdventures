@@ -182,6 +182,19 @@ static func return_test(owner, slot: int) -> String:
 	if not available(owner,slot) or session==null:return "No local test session."
 	return session._return_practice(slot)
 
+## Repeat the same real test without losing the original adventure anchor,
+## test mode selection or another local seat's running encounter.
+static func restart_test(owner, slot: int) -> String:
+	if not practice_active(owner,slot) or not available(owner,slot):return "No active local test to restart."
+	var session=owner.get_node_or_null(SESSION_NAME)
+	var record: Dictionary=session.practice_visits[slot]
+	if not test_enabled(owner,slot,record.mode):return "Test no longer enabled."
+	if not record.pet.can_return_to_checkpoint():return "Wait until you are on foot to restart."
+	var mode: String=record.mode
+	var identifier: Variant=record.identifier
+	session._return_practice(slot)
+	return session._enter_practice(slot,mode,identifier)
+
 static func demo_capture(owner, slot: int) -> String:
 	var session=owner.get_node_or_null(SESSION_NAME)
 	if not practice_active(owner,slot) or not available(owner,slot) or session==null:return "No active local beast test."
@@ -217,7 +230,7 @@ func _enter_practice(slot: int, mode: String, identifier: Variant) -> String:
 	add_child(arena)
 	if not arena.setup(main,slot,mode,identifier,seat.pet):
 		arena.queue_free();return "Could not prepare the real test asset. No progression changed."
-	practice_visits[slot]={"seat":seat,"pet":seat.pet,"position":seat.pet.global_position,"facing":seat.pet.facing,"arena":arena,"mode":mode}
+	practice_visits[slot]={"seat":seat,"pet":seat.pet,"position":seat.pet.global_position,"facing":seat.pet.facing,"arena":arena,"mode":mode,"identifier":identifier}
 	seat.pet.set_meta("dev_encounter_practice",true)
 	_move(seat,arena.global_position+Vector3(0,.35,9),Vector3.FORWARD)
 	return ""
@@ -231,7 +244,9 @@ func _return_practice(slot: int) -> String:
 		elif is_instance_valid(record.arena) and record.pet.global_position.distance_to(record.arena.global_position)<25.0:
 			record.pet.global_position=record.position;record.pet.velocity=Vector3.ZERO
 	if is_instance_valid(record.pet) and record.pet.has_meta("dev_encounter_practice"):record.pet.remove_meta("dev_encounter_practice")
-	if is_instance_valid(record.arena):record.arena.queue_free()
+	if is_instance_valid(record.arena):
+		record.arena.queue_free()
+		if record.arena.get_parent()==self:remove_child(record.arena)
 	return ""
 
 func _prune_practice() -> void:

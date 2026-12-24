@@ -1695,14 +1695,31 @@ func _serve(what: String, reach := 3.4) -> void:
 # ---------------------------------------------------------------- Medusa: gold for weather
 
 const WEATHER_PRICE := 3
+const TAROT_ACTIVATION := preload("res://scripts/tarot_medusa_activation.gd")
 
 func _medusa() -> Vector3:
 	var g = get_node_or_null("/root/Game")
 	var main_ = folk.main if folk else null
 	var customer := _nearest_pet(3.4)                                     # (at her table, or bounced back off it)
+	# A newly found real Tarot key gets its own explicit interaction. Scan the
+	# actual local seats instead of stealing a nearby second player's press.
+	for pet in _pets():
+		var card:int=TAROT_ACTIVATION.consume_interact(main_,self,pet)
+		if card<=0:continue
+		play_act()
+		say("Your Tarot #%d is awake, darling. Mind what wakes with it."%card)
+		if main_.has_method("_show_local_notice"):main_._show_local_notice(main_.player(Game.wallet_owner(pet)),"Tarot #%d activated"%card)
+		return Vector3.ZERO
 	if customer:
 		var d := customer.global_position - global_position; d.y = 0
 		facing = lerp_angle(facing, atan2(d.x, d.z), 0.1)
+		var waiting_card:int=TAROT_ACTIVATION.pending_card(main_,self,customer)
+		var greeting_key:String="greeted_tarot_"+str(Game.wallet_owner(customer))
+		if waiting_card>0:
+			if extra.get(greeting_key,0)!=waiting_card:
+				extra[greeting_key]=waiting_card
+				say("I know that card. Interact to activate Tarot #%d, darling."%waiting_card)
+			return Vector3.ZERO
 		if not extra.get("greeted", false):
 			extra["greeted"] = true
 			say("Three gold and I'll change the sky, darling. (B to pay.)")

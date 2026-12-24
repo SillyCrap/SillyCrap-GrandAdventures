@@ -1,4 +1,4 @@
-extends StaticBody3D
+extends CharacterBody3D
 ## A development-only, isolated encounter using the real Tarot source and
 ## battle timing. Does not call Game.tarot_progression, grant loot or save.
 const CATALOG := preload("res://scripts/tarot_boss_catalog.gd")
@@ -18,6 +18,23 @@ var marker_times: Array[float] = []
 var defeated := false
 var body_radius := .7
 var body_height := 2.0
+# Authored 24-fps source cue times, not arbitrary hit delays. Match the exact
+# key pose to the battle resolve, then retime follow-through to recovery.
+const MOTION_CUES := {
+	"toxic_brew":14./24., "caustic_fumigation":18./24.,
+	"venomous_gaze":17./24., "toxic_serpent_strike":14./24.,
+	"six_wing_razor_surge":18./24., "venom_stinger_dive":22./24.
+}
+var motion_clip: StringName
+var impact_pose := 0.
+var motion_resolved := false
+var clip_paused := false
+var hit_popup: Label3D
+var hit_time := 0.
+var stagger_left := 0.
+var approaching := false
+var flash_material: StandardMaterial3D
+var flashed: Array[MeshInstance3D]=[]
 
 static func available(card: int) -> bool:
 	var row: Dictionary=CATALOG.source_for(card)
@@ -43,8 +60,10 @@ func setup(owner: Node, player_slot: int, card: int, pet: Pet) -> bool:
 	body_radius=clampf(minf(bounds.size.x,bounds.size.z)*.40,.40,1.1);body_height=clampf(bounds.size.y*.94,1.0,4.5)
 	var shape:=CollisionShape3D.new(); var capsule:=CapsuleShape3D.new()
 	capsule.radius=body_radius; capsule.height=maxf(body_height,2.*body_radius); shape.shape=capsule; shape.position.y=capsule.height*.5; add_child(shape)
-	collision_layer=1; collision_mask=0
+	collision_layer=1; collision_mask=1
 	label=Label3D.new(); label.font_size=52; label.outline_size=12; label.billboard=BaseMaterial3D.BILLBOARD_ENABLED; label.modulate=Color("#e7c9ff"); label.position=Vector3(0,bounds.size.y+.45,0); add_child(label)
+	hit_popup=Label3D.new();hit_popup.position=Vector3(0,bounds.size.y*.82,0);hit_popup.font_size=64;hit_popup.outline_size=14;hit_popup.billboard=BaseMaterial3D.BILLBOARD_ENABLED;hit_popup.modulate=Color("#ffd975");hit_popup.hide();add_child(hit_popup)
+	flash_material=StandardMaterial3D.new();flash_material.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED;flash_material.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA;flash_material.albedo_color=Color(1.,.68,.23,.25);flash_material.emission_enabled=true;flash_material.emission=Color(1.,.43,.14);flash_material.no_depth_test=false
 	_play("Idle"); _label(); return true
 
 func _bounds(node: Node, parent: Transform3D) -> AABB:
@@ -66,12 +85,61 @@ func _find_anim(n: Node) -> AnimationPlayer:
 		if found:return found
 	return null
 
-func _play(clip: String) -> void:
-	if not is_instance_valid(anim):return
-	if anim.has_animation(clip):anim.play(clip,.12)
-	else:
-		for name_ in anim.get_animation_list():
-			if str(name_).ends_with("/"+clip):anim.play(name_,.12);break
+func _clip(clip: String) -> StringName:
+	if not is_instance_valid(anim):return &""
+	if anim.has_animation(clip):return StringName(clip)
+	for name_ in anim.get_animation_list():
+		if str(name_).ends_with("/"+clip):return name_
+	return &""
+
+func _play(clip: String, speed:=1.) -> bool:
+	var key:=_clip(clip)
+	if key.is_empty():return false
+	anim.speed_scale=speed;anim.play(key,.10);clip_paused=false
+	return true
+
+func _attack_config(id: String) -> Dictionary:
+	for row in BATTLE.ATTACKS[card_id]:
+		if row.id==id:return row
+	return {}
+
+func _begin_motion(attack: Dictionary) -> void:
+	var config:=_attack_config(str(attack.attack))
+	motion_clip=_clip(str(attack.motion));motion_resolved=false
+	if motion_clip.is_empty() or config.is_empty():return
+	var length:=anim.get_animation(motion_clip).length
+	impact_pose=clampf(float(MOTION_CUES.get(attack.attack,length*.5)),.05,length-.05)
+	_play(str(attack.motion),impact_pose/maxf(.05,float(config.windup)))
+	anim.seek(0.,true)
+
+func _resolve_motion(id: String) -> void:
+	var config:=_attack_config(id)
+	if motion_clip.is_empty() or config.is_empty():return
+	var length:=anim.get_animation(motion_clip).length
+	# Snap only a sub-frame fractional error at the authoritative resolve.
+	# The animation and hit geometry remain on the same fixed aim.
+	anim.seek(impact_pose,true)
+	anim.speed_scale=(length-impact_pose)/maxf(.05,float(config.recovery))
+	motion_resolved=true
+
+func _hit_feedback(amount: int) -> void:
+	hit_time=.27
+	hit_popup.text="−%d"%amount if not defeated else "TEST DEFEAT"
+	hit_popup.show()
+	for m in model.find_children("*","MeshInstance3D",true,false):
+		if m.material_overlay==null:
+			m.material_overlay=flash_material;flashed.append(m)
+
+func _tick_hit_feedback(delta: float) -> void:
+	if hit_time<=0.:return
+	hit_time=maxf(0.,hit_time-delta)
+	var progress:=1.-hit_time/.27
+	flash_material.albedo_color=Color(1.,.68,.23,.28*(1.-progress))
+	hit_popup.modulate.a=1.-progress
+	if hit_time<=0.:
+		for mesh in flashed:
+			if is_instance_valid(mesh) and mesh.material_overlay==flash_material:mesh.material_overlay=null
+		flashed.clear();hit_popup.hide()
 
 func _label() -> void:
 	if not is_instance_valid(label):return
@@ -112,9 +180,17 @@ func accept_player_ram(source: Node3D, direction: Vector3, force: float, epoch: 
 	var toward:=global_position-player.global_position;toward.y=0.0
 	if toward.length()>body_radius+2.2 or (not toward.is_zero_approx() and direction.normalized().dot(toward.normalized())<.25) or not _clear_sight():return false
 	last_ram=epoch
+	var before:float=battle.snapshot().health
 	defeated=battle.receive_verified_hit(clampf(force,0.8,1.4)*18.0)
+	_hit_feedback(roundi(before-float(battle.snapshot().health)))
+	if not defeated and battle.snapshot().phase=="idle" and _play("Stagger_Preview"):
+		stagger_left=anim.get_animation(_clip("Stagger_Preview")).length
+		approaching=false
 	if defeated:
-		_play("Idle"); _clear_markers()
+		# Native source collapse when available; old sources retain their
+		# authentic pose rather than pretending to have a fitted death rig.
+		if not _play("Defeat_Preview"):_play("Idle")
+		_clear_markers()
 	_label()
 	return true
 
@@ -142,25 +218,48 @@ func _cone_marker(point: Vector2,direction: Vector2,radius: float,duration: floa
 	add_child(m);m.global_position=Vector3(point.x,global_position.y+.08,point.y);markers.append(m);marker_times.append(duration)
 
 func _physics_process(delta: float) -> void:
-	if battle==null or defeated or not _valid_player() or main.state!=1 or player.menu_input_blocked or (main.has_method("menu_for") and main.menu_for(slot)!=null):return
-	if player.global_position.distance_to(global_position)>21.0:return
+	if battle==null:return
+	var suspended: bool=not _valid_player() or main.state!=1 or player.menu_input_blocked or (main.has_method("menu_for") and main.menu_for(slot)!=null)
+	if suspended or player.global_position.distance_to(global_position)>21.0:
+		if anim.is_playing() and not clip_paused:anim.pause();clip_paused=true
+		return
+	if clip_paused:
+		anim.play();clip_paused=false
+	_tick_hit_feedback(delta)
+	if defeated:return
+	if stagger_left>0.:
+		stagger_left=maxf(0.,stagger_left-delta)
+		return
+	# Use the genuine new Wasp advance only between attacks. An authored
+	# clip can therefore be swapped without changing authority/telegraphs.
+	# The body really advances via collision rather than sliding its mesh,
+	# and cannot move the fixed attack origin after windup begins.
+	var offset:=player.global_position-global_position;offset.y=0.
+	if card_id==3 and battle.snapshot().phase=="idle" and offset.length()>4.1 and not _clip("Flight_Advance_Preview").is_empty():
+		if not approaching or not anim.is_playing():_play("Flight_Advance_Preview")
+		approaching=true
+		var direction:=offset.normalized()
+		model.rotation.y=lerp_angle(model.rotation.y,atan2(direction.x,direction.z),minf(1.,delta*8.))
+		move_and_collide(direction*minf(offset.length()-4.1,delta*1.7))
+		return
+	approaching=false
 	for i in range(markers.size()-1,-1,-1):
 		marker_times[i]-=delta
 		if marker_times[i]<=0.0:markers[i].queue_free();markers.remove_at(i);marker_times.remove_at(i)
 	var b:=Vector2(global_position.x,global_position.z);var p:=Vector2(player.global_position.x,player.global_position.z)
-	if model and b.distance_to(p)>.01 and battle.snapshot().phase!=BATTLE.WINDUP:model.rotation.y=atan2(p.x-b.x,p.y-b.y)
+	if model and b.distance_to(p)>.01 and battle.snapshot().phase not in [BATTLE.WINDUP,BATTLE.RECOVERY]:model.rotation.y=atan2(p.x-b.x,p.y-b.y)
 	var events: Array[Dictionary]=battle.step(minf(delta,.25),{"boss_pos":b,"player_pos":p,"player_facing":Vector2(player.facing.x,player.facing.z),"clear_sight":_clear_sight()})
 	for e in events:
 		match e.kind:
 			"telegraph":
-				_play(e.motion)
+				_begin_motion(e)
 				var windup:=1.7
 				for attack in BATTLE.ATTACKS[card_id]:
 					if attack.id==e.attack:windup=float(attack.windup)+.05;break
 				if e.pattern=="directed_lunge":_cone_marker(b,e.direction,e.radius,windup)
 				else:_marker(e.target if e.pattern=="ground_pool" else b,e.radius,windup,Color(1,.4,.15,.25))
 			"spawn_pool": _marker(e.position,e.radius,e.duration,Color(.55,.95,.12,.38))
-			"resolve": pass
+			"resolve": _resolve_motion(str(e.attack))
 			"player_hit_request":
 				player_hits-=1
 				if player_hits<=0:

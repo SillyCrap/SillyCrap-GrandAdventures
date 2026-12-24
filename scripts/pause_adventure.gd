@@ -194,7 +194,11 @@ static func tarot_snapshot(slot: int) -> Dictionary:
 	if id not in Game.tarot_for(slot):return {}
 	var phase:String=entry.get("phase","")
 	var sealed:Array=entry.get("sealed",[])
-	var detail: String="Card #%d found. Medusa's activation quest is not available yet."%id
-	if phase=="activated":detail="Card #%d activation recorded. The dimensional encounter is not available yet."%id
+	var detail: String="Bring Tarot #%d to Medusa in her hidden Hollow. Interact to activate the key."%id
+	var status: String="Visit Medusa"
+	if phase=="activated":
+		status="Activated"
+		var destination: String={1:"Honey Bog's brewing spur",3:"the Queen's cave"}.get(id,"its assigned entrance")
+		detail="Tarot #%d is awake. Summoning site: %s. The normal encounter entrance is not connected yet."%[id,destination]
 	if not sealed.is_empty():detail+=" Sealed cards recorded: %d."%sealed.size()
-	return {"detail":detail,"status":"Journaled"}
+	return {"detail":detail,"status":status}

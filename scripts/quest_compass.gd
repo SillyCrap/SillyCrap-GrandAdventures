@@ -3,7 +3,7 @@ extends Node3D
 ## no HUD. Consumable stock is separate from permanent story discoveries;
 ## it only points at genuine active objectives.
 const ROCCO := preload("res://scripts/rocco_bell_quest.gd")
-const IDS := ["opening", "story", "delivery", "hat", "rocco"]
+const IDS := ["opening", "story", "delivery", "hat", "rocco", "tarot_medusa"]
 var main
 var _selected := {}
 var _pending := {}
@@ -171,8 +171,13 @@ func _live(n) -> bool:
 
 func _target(slot: int, quest_id: String):
 	var pl = _seat(slot)
-	if pl == null or not is_instance_valid(main.story):
+	if pl == null:return null
+	if quest_id=="tarot_medusa":
+		if not _quest_active(quest_id,slot) or not is_instance_valid(main.folk) or not is_instance_valid(main.level) or not is_instance_valid(main.level.hollow):return null
+		var med=main.folk.by_name.get("Medusa")
+		if _live(med) and med is Npc and med.role=="medusa" and med.char_name=="Medusa" and med.home.distance_to(main.level.hollow.home)<.06:return med
 		return null
+	if not is_instance_valid(main.story):return null
 	match quest_id:
 		"story":
 			if main.story.beaten:
@@ -217,10 +222,14 @@ func target_position(slot: int, quest_id: String) -> Vector3:
 ## Paid selection belongs to the numbered local seat until its genuine
 ## objective ends or the player puts it away. Missing seats and temporarily
 ## unloaded destinations must not silently consume a second fragment.
-func _quest_active(id: String) -> bool:
+func _quest_active(id: String, slot: int) -> bool:
 	if not is_instance_valid(main) or main.guest:
 		return false
 	match id:
+		"tarot_medusa":
+			if main.net and main.net.mode!=NetCoop.Mode.OFF:return false
+			var entry:Dictionary=Game.tarot_progression.state(slot)
+			return entry.get("phase","")=="found" and int(entry.get("card",0)) in Game.tarot_for(slot)
 		"opening":
 			return Game.opening_chapter.enrolled() and not Game.opening_chapter.complete()
 		"story":
@@ -235,7 +244,7 @@ func _quest_active(id: String) -> bool:
 
 func saved_quest(slot: int) -> String:
 	var id: String = _selected.get(slot, _pending.get(slot, ""))
-	return id if _quest_active(id) else ""
+	return id if _quest_active(id,slot) else ""
 
 func can_track(slot: int, quest_id: String) -> bool:
 	return available_fragments(slot) > 0 and quest_id in IDS and target_position(slot,quest_id).is_finite()
@@ -282,7 +291,7 @@ func _process(dt: float) -> void:
 	if main.is_playing() and not main.guest:
 		for slot in _pending.keys():
 			var id: String = _pending[slot]
-			if not _quest_active(id):
+			if not _quest_active(id,slot):
 				_pending.erase(slot)
 			elif _seat(slot) != null and target_position(slot,id).is_finite():
 				_pending.erase(slot)
@@ -297,11 +306,11 @@ func _update(slot: int, _dt: float) -> void:
 	var at := target_position(slot,id)
 	if pl == null or not at.is_finite():
 		clear_quest(slot)
-		if _quest_active(id):_pending[slot]=id
+		if _quest_active(id,slot):_pending[slot]=id
 		return
 	var p = pl.pet
 	var marker: Node3D = _markers[slot]
-	marker.visible = not (p.bubble_visit != null or p.fainted or p.frozen or p.roster_dormant or p.puppet or not p.controlled or p.menu_input_blocked)
+	marker.visible = not (p.bubble_visit != null or p.fainted or p.frozen or p.roster_dormant or p.puppet or not p.controlled or p.menu_input_blocked or p.has_meta("dev_encounter_practice"))
 	if not marker.visible:
 		return
 	var forward: Vector3 = p.facing

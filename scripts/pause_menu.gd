@@ -38,7 +38,10 @@ const DEV_CHEATS := preload("res://scripts/dev_cheats.gd")
 const TAROT_ALBUM := preload("res://scripts/tarot_inventory.gd")
 var tarot_album
 var dev_tarot_activate: Button
-var dev_beast_choice: OptionButton
+var dev_beast_choice: Button
+var dev_beast_index := 0
+var dev_beast_names: Array[String]=[]
+var dev_test_restart: Button
 var dev_beast_activate: Button
 var dev_test_return: Button
 var dev_capture_demo: Button
@@ -763,6 +766,9 @@ func _split_focus_valid(control: Control, pane: Control) -> bool:
 
 
 func _split_move(control: Control, dir: Vector2i) -> void:
+	if page=="inventory" and dir.x!=0 and control==dev_beast_choice and is_instance_valid(dev_beast_choice):
+		_cycle_dev_beast(dir.x)
+		return
 	if page=="inventory" and is_instance_valid(tarot_album) and dir.x!=0 and tarot_album.is_card_control(control):
 		tarot_album.cycle(dir.x)
 		return
@@ -936,6 +942,9 @@ func _menu_navigation(e: InputEvent) -> bool:
 	if adjust != 0:
 		var focus := get_viewport().gui_get_focus_owner()
 		if _split_focus_valid(focus, pages[page]):
+			if page=="inventory" and focus==dev_beast_choice and is_instance_valid(dev_beast_choice):
+				_cycle_dev_beast(adjust)
+				return true
 			if page=="inventory" and is_instance_valid(tarot_album) and tarot_album.is_card_control(focus):
 				tarot_album.cycle(adjust)
 				return true
@@ -1347,9 +1356,12 @@ func _inventory_page() -> Control:
 	col.add_child(tarot_album)
 	tarot_album.populate(self)
 	dev_tarot_activate=_button("Activate Tarot Test",col,func():_activate_practice("tarot"));dev_tarot_activate.name="DevTarotActivate";ADVENTURE.button_style(dev_tarot_activate,ADVENTURE.VIOLET);dev_tarot_activate.hide()
-	dev_beast_choice=OptionButton.new();dev_beast_choice.name="DevBeastPicker";dev_beast_choice.custom_minimum_size.y=46;col.add_child(dev_beast_choice);dev_beast_choice.item_selected.connect(func(_index):_refresh_practice_controls());dev_beast_choice.hide()
+	# No OptionButton popup: it would steal the one native focus owner from
+	# other local controllers. A seat-owned button cycles on press or left/right.
+	dev_beast_choice=_button("‹ Creature 1/5 ›",col,_cycle_dev_beast.bind(1));dev_beast_choice.name="DevBeastPicker";dev_beast_choice.add_theme_font_size_override("font_size",20);ADVENTURE.button_style(dev_beast_choice,ADVENTURE.TEAL);dev_beast_choice.hide()
 	dev_beast_activate=_button("Activate Beast Test",col,func():_activate_practice("beast"));dev_beast_activate.name="DevBeastActivate";ADVENTURE.button_style(dev_beast_activate,ADVENTURE.VIOLET);dev_beast_activate.hide()
 	dev_capture_demo=_button("Demonstrate Capture (test only)",col,_dev_capture);dev_capture_demo.name="DevCaptureDemo";ADVENTURE.button_style(dev_capture_demo,ADVENTURE.TEAL);dev_capture_demo.hide()
+	dev_test_restart=_button("Restart Test Encounter",col,_restart_practice);dev_test_restart.name="DevEncounterRestart";ADVENTURE.button_style(dev_test_restart,ADVENTURE.VIOLET);dev_test_restart.hide()
 	dev_test_return=_button("Return to Adventure",col,_return_practice);dev_test_return.name="DevEncounterReturn";ADVENTURE.button_style(dev_test_return,ADVENTURE.HONEY);dev_test_return.hide()
 	dev_test_status=ADVENTURE.note("",16,ADVENTURE.DIM);col.add_child(dev_test_status);dev_test_status.hide()
 	tarot_album.selection_updated.connect(_refresh_practice_controls)
@@ -1418,11 +1430,17 @@ func _refresh_practice_controls() -> void:
 	dev_beast_activate.visible=beast_on and not active
 	if beast_on and dev_beast_ids.is_empty():
 		for row: Dictionary in DEV_CHEATS.beast_catalog():
-			dev_beast_ids.append(str(row.id));dev_beast_choice.add_item(str(row.name))
-		if dev_beast_choice.item_count>0:dev_beast_choice.select(0)
-	var chosen:=dev_beast_choice.selected
+			dev_beast_ids.append(str(row.id));dev_beast_names.append(str(row.name))
+		dev_beast_index=0
+	var chosen:=dev_beast_index
+	if chosen>=0 and chosen<dev_beast_names.size():
+		dev_beast_choice.text="‹ %d/%d • %s ›"%[chosen+1,dev_beast_names.size(),dev_beast_names[chosen]]
+	else:
+		dev_beast_choice.text="No available creatures"
+	dev_beast_choice.disabled=dev_beast_ids.is_empty()
 	dev_beast_activate.disabled=chosen<0 or chosen>=dev_beast_ids.size() or not DEV_CHEATS.can_activate(main,by_slot,"beast",dev_beast_ids[chosen])
 	dev_test_return.visible=active
+	dev_test_restart.visible=active
 	var session=main.get_node_or_null(DEV_CHEATS.SESSION_NAME)
 	var record: Dictionary=session.practice_visits.get(by_slot,{}) if active and session else {}
 	dev_capture_demo.visible=active and record.get("mode","")=="beast"
@@ -1432,17 +1450,32 @@ func _refresh_practice_controls() -> void:
 	dev_test_status.visible=tarot_on or beast_on or active
 	if dev_test_status.visible and dev_test_status.text.is_empty():dev_test_status.text="Development tests only • No cards, creatures, Honey Pots or progress awarded."
 	if not dev_test_status.visible:dev_test_status.text=""
-	var controls: Array[Control]=[tarot_album.flip_button]
-	for button: Control in [dev_tarot_activate,dev_beast_choice,dev_beast_activate,dev_capture_demo,dev_test_return]:
-		if button.visible and (not button is BaseButton or not button.disabled):controls.append(button)
-	if is_instance_valid(_fragment_use):controls.append(_fragment_use)
-	for i in controls.size()-1:_link_vertical(controls[i],controls[i+1])
-	if remembered_focus in [dev_tarot_activate,dev_beast_choice,dev_beast_activate,dev_capture_demo,dev_test_return] and (not remembered_focus.visible or (remembered_focus is BaseButton and remembered_focus.disabled)):
+	_link_inventory_practice_controls()
+	if remembered_focus in [dev_tarot_activate,dev_beast_choice,dev_beast_activate,dev_capture_demo,dev_test_restart,dev_test_return] and (not remembered_focus.visible or (remembered_focus is BaseButton and remembered_focus.disabled)):
 		remembered_focus=tarot_album.flip_button
 		if visible and page=="inventory" and not main.local_split_menu_mode():remembered_focus.grab_focus.call_deferred()
 
+## One authoritative focus chain. The periodic wallet/fragment refresh must
+## not jump over the newly visible cheat controls or select a disabled stock.
+func _link_inventory_practice_controls() -> void:
+	if not is_instance_valid(tarot_album) or not is_instance_valid(tarot_album.flip_button):return
+	var controls: Array[Control]=[tarot_album.flip_button]
+	for button: Control in [dev_tarot_activate,dev_beast_choice,dev_beast_activate,dev_capture_demo,dev_test_restart,dev_test_return,_fragment_use,_fragment_stop,_inventory_back]:
+		if is_instance_valid(button) and button.visible and (not button is BaseButton or not button.disabled):controls.append(button)
+	for i in controls.size()-1:_link_vertical(controls[i],controls[i+1])
+
+func _cycle_dev_beast(direction: int) -> void:
+	if not is_instance_valid(dev_beast_choice) or not dev_beast_choice.visible or dev_beast_ids.is_empty():return
+	dev_beast_index=posmod(dev_beast_index+direction,dev_beast_ids.size())
+	_refresh_practice_controls()
+
+func _restart_practice() -> void:
+	var response: String=DEV_CHEATS.restart_test(main,by_slot)
+	if response.is_empty():close()
+	else:dev_test_status.text=response;_refresh_practice_controls()
+
 func _activate_practice(mode: String) -> void:
-	var chosen:=dev_beast_choice.selected
+	var chosen:=dev_beast_index
 	var identifier: Variant=tarot_album.selected_card_id() if mode=="tarot" else (dev_beast_ids[chosen] if chosen>=0 and chosen<dev_beast_ids.size() else "")
 	var response: String=DEV_CHEATS.activate_test(main,by_slot,mode,identifier)
 	if response.is_empty():close()
@@ -1462,7 +1495,7 @@ func _track_quest_page() -> Control:
 	var col:VBoxContainer=p.find_child("List",true,false);col.custom_minimum_size=Vector2(590,0)
 	col.add_child(p.get_meta("title"))
 	_track_note=ADVENTURE.note("Choose an active quest. Using it consumes one map fragment.",20,ADVENTURE.TEAL);col.add_child(_track_note)
-	for key in ["opening","story","delivery","hat","rocco"]:
+	for key in ["opening","story","delivery","hat","rocco","tarot_medusa"]:
 		var b:=_button("",col,_choose_track.bind(key));ADVENTURE.button_style(b,ADVENTURE.TEAL);_track_buttons[key]=b;b.hide()
 	_track_back=_button("Back to Inventory",col,_back);ADVENTURE.button_style(_track_back,ADVENTURE.BLUE)
 	return p
@@ -1470,7 +1503,7 @@ func _track_quest_page() -> Control:
 func _compass(): return main.get("quest_compass") if main else null
 func _refresh_track_chooser()->void:
 	var compass=_compass()
-	var labels:Dictionary={"opening":"Opening chapter","story":"The lost honey","delivery":"Honey for the monks","hat":"Old Wen's missing hat","rocco":"Rocco's missing bell clapper"}
+	var labels:Dictionary={"opening":"Opening chapter","story":"The lost honey","delivery":"Honey for the monks","hat":"Old Wen's missing hat","rocco":"Rocco's missing bell clapper","tarot_medusa":"Tarot • visit Medusa"}
 	var count:=0
 	var selected:String=compass.saved_quest(by_slot) if compass else ""
 	var active:String=compass.selected_quest(by_slot) if compass else ""
@@ -1590,11 +1623,7 @@ func _refresh_adventure() -> void:
 		_fragment_use.disabled=guest or stock<1 or compass==null
 		_fragment_stop.visible=not chosen.is_empty()
 		# Both landscape pages and the compact vertical menu keep Back reachable.
-		var successor: Button=_fragment_stop if _fragment_stop.visible else _inventory_back
-		if is_instance_valid(tarot_album.flip_button):
-			_link_vertical(tarot_album.flip_button,_fragment_use if not _fragment_use.disabled else successor)
-		_link_vertical(_fragment_use,successor)
-		if _fragment_stop.visible: _link_vertical(_fragment_stop,_inventory_back)
+		_link_inventory_practice_controls()
 		var power_name: String={"honey":"Honey Rush","gloves":"Boxing Gloves","giant":"Giant Mode"}.get(snap.power,"None")
 		ADVENTURE.update(_inventory.power,"%s • temporary, not stored"%power_name if snap.remaining>0.0 else "No active power-up. Pickups are temporary.","%ds"%ceili(snap.remaining) if snap.remaining>0.0 else "")
 		ADVENTURE.update(_inventory.cargo,"Host quest cargo; not synced" if guest else ("Carrying: "+", ".join(snap.cargo) if not snap.cargo.is_empty() else "Nothing carried by this player."))
