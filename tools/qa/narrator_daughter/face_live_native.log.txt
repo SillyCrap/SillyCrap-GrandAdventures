@@ -1,0 +1,113 @@
+--- current actual face native headless ---
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS title validates exact native story-ready rig without showing actor
+PASS single exact animated character and nonblocking body
+PASS P1 Jade arrival despite P2 Lantern
+PASS safe grounded arrival separate from P1
+PASS actual physical walk/roam with source clip
+PASS roaming stays inside current town
+PASS P1 menu freezes one actor and transition
+PASS authentic salute→shadow→hide on P1 departure
+PASS same one actor now absent despite P2 remaining Jade
+PASS same authentic actor materializes in P1 Lantern, no duplicate
+PASS destination safe floor and correct town
+PASS no ghost shadow remains after arrival
+PASS story claims actual actor during cutscene
+PASS exclusive story lease and reliable camera focal point
+PASS P1 subtitle API avoids duplicate world bubble
+PASS expression rejects wrong story lease
+PASS expression cannot manually override authored eyelid
+PASS actual three source body expressions and separate source eyelid skin
+PASS actual quip source expression begins without switching animation
+PASS post-mixer quip reaches authored weight without accumulating or changing body animation
+PASS quip eased back to actual source zero
+PASS actual smile channel additive source overlay
+PASS smile source channel remains bounded under original mixer
+PASS smile finishes without residual lease
+PASS actual alert source expression begins
+PASS smile/alert extra overlay strength conservatively bounded
+PASS P1 menu clears the source expression
+PASS global pause test starts actual expression
+PASS global single-player tree pause clears expression immediately
+PASS actual eyelid source animation still active during/after body expression
+PASS all actual source clips/resources/track counts untouched
+PASS expression starts before shadow
+PASS actual shadow cancels expression and restores source pose weights
+PASS actual both face meshes receive same shadow shader
+PASS exact genuine body+eyelid source materials and blendshapes restored, no ghost FX
+PASS actual source gesture API
+PASS claimed cinematic salute does not teleport or vanish
+PASS story path validated
+PASS actual source expression may layer over physical story walk
+PASS same real source walk continues while authored quip is visible
+PASS story walk is physical, not instantaneous
+PASS explicit cinematic departure uses actual salute
+PASS departure resets any lease expression
+PASS held lease remains absent, no ghost shadow
+PASS story releases single actor
+PASS return to P1 town roaming without duplication
+PASS new local story claim for facial release
+PASS release test starts actual expression
+PASS story release resets actual expression
+PASS private atlas pin alone never grants access
+PASS real registered city alone is no access
+PASS actual camera access grants P1 only, not outside P2
+PASS same single actor and private city layer
+PASS all actual model and shadow geometry invisible to unauthorized camera
+PASS speech never leaks to outside P2
+PASS active actual ink FX retain private city mask
+PASS actual view exit revokes access
+PASS public arrival restores original layer, no duplicate or leaked shadow
+DAUGHTER LIVE NATIVE SCOPE 58 PASS 0 FAIL, exact motion variant, real source actor/rig and physics. Not full Main terrain.
+\n--- older source optional fallback ---
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS title validates exact native story-ready rig without showing actor
+PASS single exact animated character and nonblocking body
+PASS P1 Jade arrival despite P2 Lantern
+PASS safe grounded arrival separate from P1
+PASS actual physical walk/roam with source clip
+PASS roaming stays inside current town
+PASS P1 menu freezes one actor and transition
+PASS authentic salute→shadow→hide on P1 departure
+PASS same one actor now absent despite P2 remaining Jade
+PASS same authentic actor materializes in P1 Lantern, no duplicate
+PASS destination safe floor and correct town
+PASS no ghost shadow remains after arrival
+PASS story claims actual actor during cutscene
+PASS exclusive story lease and reliable camera focal point
+PASS P1 subtitle API avoids duplicate world bubble
+PASS expression rejects wrong story lease
+PASS expression cannot manually override authored eyelid
+PASS older authentic body no facial source: safe optional false
+PASS actual source gesture API
+PASS claimed cinematic salute does not teleport or vanish
+PASS story path validated
+PASS story walk is physical, not instantaneous
+PASS explicit cinematic departure uses actual salute
+PASS departure resets any lease expression
+PASS held lease remains absent, no ghost shadow
+PASS story releases single actor
+PASS return to P1 town roaming without duplication
+PASS private atlas pin alone never grants access
+PASS real registered city alone is no access
+PASS actual camera access grants P1 only, not outside P2
+PASS same single actor and private city layer
+PASS all actual model and shadow geometry invisible to unauthorized camera
+PASS speech never leaks to outside P2
+PASS active actual ink FX retain private city mask
+PASS actual view exit revokes access
+PASS public arrival restores original layer, no duplicate or leaked shadow
+DAUGHTER LIVE NATIVE SCOPE 36 PASS 0 FAIL, exact motion variant, real source actor/rig and physics. Not full Main terrain.
+\n--- rendered face/shadow visual checkpoints ---
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+PASS expression cannot manually override authored eyelid
+PASS actual three source body expressions and separate source eyelid skin
+PASS actual eyelid source animation still active during/after body expression
+PASS actual shadow cancels expression and restores source pose weights
+PASS actual both face meshes receive same shadow shader
+PASS exact genuine body+eyelid source materials and blendshapes restored, no ghost FX
+PASS actual source gesture API
+Reviewed face_baseline_native.png, face_quip_native.png, face_smile_native.png, face_blink_native.png, face_shadow_close_native.png, face_shadow_native.png, face_restored_native.png.
