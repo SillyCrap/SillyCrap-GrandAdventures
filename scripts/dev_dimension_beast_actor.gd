@@ -5,16 +5,29 @@ extends StaticBody3D
 signal hit_accepted(remaining: int, maximum: int)
 signal dev_capture_ready
 signal dev_captured
+## Native motion hooks for storyboard/Astra integration; these are private
+## dev preview markers, not campaign attacks, enemy damage or rewards.
+signal motion_started(role: String)
+signal motion_event(role: String, marker: String)
 
 const BASE := "res://assets/models/dimension_capture/beasts/"
 const ROWS := [
 	{"id":"niu_hu_crushing_chasm","name":"Niu Hu the Crushing Chasm","rig":"locomotion/niu_hu_crushing_chasm_locomotion.gltf","idle":"Niu Hu — Idle Breathing","action":"Niu Hu — Raised Paw Preview","walk":"Niu Hu — Contact Walk Preview","ready":"Niu Hu — Grounded Ready Transition"},
 	{"id":"phantom_blizzard_fox","name":"Phantom Blizzard Fox","rig":"rig/phantom_blizzard_fox_rig.gltf","idle":"Phantom Blizzard Fox — Idle Plume Drift","action":"Phantom Blizzard Fox — Tail Fan Preview"},
-	{"id":"thunderhorn_bellwraith","name":"Thunderhorn Bellwraith","rig":"rig/thunderhorn_bellwraith_rig.gltf","idle":"Thunderhorn — Idle Vigil","action":"Thunderhorn — Listening Preview"},
+	{"id":"thunderhorn_bellwraith","name":"Thunderhorn Bellwraith","rig":"rig/thunderhorn_bellwraith_motion.gltf","idle":"Thunderhorn — Heavy Vigil","action":"Thunderhorn — Warning Stomp","attack":"Thunderhorn — Horn Sweep","hit":"Thunderhorn — Ram Recoil","yield":"Thunderhorn — Yielding Kneel","listen":"Thunderhorn — Listening Preview"},
 	{"id":"tusker_boar_demon_fengxi","name":"Tusker Boar Demon Fengxi","rig":"rig/tusker_boar_demon_fengxi_rig.gltf","idle":"Tusker Boar Demon Fengxi — Idle Snort","action":"Tusker Boar Demon Fengxi — Stance Shift Preview"},
 	{"id":"shadow_wing_crane_xianhe","name":"Shadow-Wing Crane Xianhe","rig":"rig/shadow_wing_crane_xianhe_motion.gltf","idle":"Xianhe — Idle Watchful Breath","action":"Xianhe — Wing and Feather Preview","scan":"Xianhe — Watchful Neck Scan","wingbeat":"Xianhe — Suspended Wingbeat"}
 ]
-const ROLES := ["idle","action","walk","ready","scan","wingbeat"]
+const ROLES := ["idle","action","walk","ready","scan","wingbeat","attack","hit","yield","listen"]
+# Source authoring times (seconds), sorted. These describe visible choreography
+# only. Another mechanic can subscribe later, but this actor never damages
+# the player from these hooks, writes progression, or creates campaign loot.
+const THUNDERHORN_EVENTS := {
+	"action":[[.15,"warning_anticipation"],[.50,"hoof_lift"],[.94,"stomp_contact"],[1.23,"settle"]],
+	"attack":[[.18,"horn_windup"],[.86,"horn_sweep"],[1.20,"recover"]],
+	"hit":[[.18,"recoil_peak"],[.82,"recover"]],
+	"yield":[[.08,"kneel_begin"],[1.44,"kneel_complete"]]
+}
 const PLAYING := 1
 const DEV_CAPTURE_RANGE := 3.5
 
@@ -35,6 +48,9 @@ var captured := false
 var body_radius := .6
 var body_height := 1.4
 var _current_role := ""
+var _queued_attack := false
+var _event_cursor := 0
+var _event_count := 0
 
 static func catalog() -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
@@ -43,6 +59,7 @@ static func catalog() -> Array[Dictionary]:
 		one.path = BASE + str(item.id) + "/" + str(item.rig)
 		one.preview_only = true
 		one.clips = {}
+		one.events = THUNDERHORN_EVENTS.duplicate(true) if item.id=="thunderhorn_bellwraith" else {}
 		for role: String in ROLES:
 			if one.has(role): one.clips[role] = one[role]
 		result.append(one)
@@ -192,9 +209,12 @@ func accept_player_ram(source: Node, facing: Vector3, force: float, epoch: int) 
 	if not _clear_contact(3.3 if player.snow_ram_kind == "bottle" else 2.65,facing,true): return false
 	last_ram = epoch
 	life -= 1
-	# Existing clipped source action is a pose/readiness preview, not
-	# claimed combat damage. On last hit return to a neutral hold.
-	_play("action" if life > 0 else "idle",true)
+	# Source-specific recoil and ready-to-capture hold, where actually
+	# authored. A verified ram interrupts a queued *preview* sequence.
+	_queued_attack = false
+	var response := "hit" if row.has("hit") else "action"
+	var defeated_role := "yield" if row.has("yield") else "idle"
+	_play(response if life > 0 else defeated_role,true)
 	_refresh_label(); hit_accepted.emit(life,max_life)
 	if life == 0:
 		set_deferred("collision_layer",0)
@@ -205,7 +225,7 @@ func demo_capture(source: Node) -> bool:
 	if life != 0 or not _authorized(source,true) or not _clear_contact(DEV_CAPTURE_RANGE): return false
 	# Only this ephemeral actor is affected. This is not actual talisman
 	# capture or collection logic, and does not touch Game/saves/wallets.
-	captured = true; active = false
+	captured = true; active = false; _queued_attack = false
 	collision_layer = 0
 	if anim: anim.stop()
 	if model: model.hide()
@@ -214,7 +234,27 @@ func demo_capture(source: Node) -> bool:
 
 func play_preview(role: String) -> bool:
 	if not active or captured or life <= 0 or not row.has(role) or not role in ROLES: return false
+	_queued_attack = false
 	return _play(role,true)
+
+## Optional explicit developer rehearsal of a source warning + attack. The
+## motion markers are emitted exactly once per clip and don't damage anyone.
+func start_attack_preview() -> bool:
+	if not active or life <= 0 or captured or not row.has("attack") or not row.has("action"): return false
+	_queued_attack = true
+	return _play("action",true)
+
+func _physics_process(_dt: float) -> void:
+	if active and not captured and anim != null and anim.is_playing():
+		_emit_due(anim.current_animation_position)
+
+func _emit_due(at: float) -> void:
+	var role := _current_role
+	var events: Array = row.get("events",{}).get(role,[])
+	while _current_role == role and _event_cursor < events.size() and at + .0001 >= float(events[_event_cursor][0]):
+		var marker: String = str(events[_event_cursor][1])
+		_event_cursor += 1; _event_count += 1
+		motion_event.emit(role,marker)
 
 func _play(role: String, restart: bool = false) -> bool:
 	if anim == null or not row.has(role): return false
@@ -223,11 +263,21 @@ func _play(role: String, restart: bool = false) -> bool:
 	if restart or anim.current_animation != key or not anim.is_playing():
 		anim.play(key,.10)
 		if restart: anim.seek(0.0,true)
-	_current_role = role
+		_current_role = role
+		_event_cursor = 0
+		motion_started.emit(role)
 	return true
 
-func _finished(_clip: StringName) -> void:
-	if active and not captured: _play("idle")
+func _finished(clip: StringName) -> void:
+	if not active or captured: return
+	if anim.has_animation(clip): _emit_due(anim.get_animation(clip).length)
+	if life <= 0 and _current_role == "yield":
+		# A natural finish holds the last kneeling pose; no synthetic death.
+		return
+	if _queued_attack and _current_role == "action" and life > 0:
+		_queued_attack = false; _play("attack",true); return
+	_queued_attack = false
+	_play("idle")
 
 func _refresh_label() -> void:
 	if not is_instance_valid(label): return
@@ -242,4 +292,4 @@ func _refresh_label() -> void:
 		label.modulate = Color("#f0d6ff")
 
 func snapshot() -> Dictionary:
-	return {"id":str(row.get("id","")),"owner_slot":owner_slot,"life":life,"max_life":max_life,"active":active,"capturable":active and life == 0,"captured":captured,"role":_current_role,"last_ram":last_ram}
+	return {"id":str(row.get("id","")),"owner_slot":owner_slot,"life":life,"max_life":max_life,"active":active,"capturable":active and life == 0,"captured":captured,"role":_current_role,"last_ram":last_ram,"queued_attack":_queued_attack,"motion_event_count":_event_count}

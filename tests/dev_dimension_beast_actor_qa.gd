@@ -75,6 +75,20 @@ func run() -> void:
 		actor.anim.advance(actor.anim.get_animation(actor.anim.current_animation).length+.25)
 		check(actor.snapshot().role=="idle","one-shot action returns to source idle "+row.id)
 		actor.play_preview("idle")
+		if row.id=="thunderhorn_bellwraith":
+			var events: Array[String]=[]
+			actor.motion_event.connect(func(role:String,marker:String):events.append(role+":"+marker))
+			check(actor.start_attack_preview() and actor.snapshot().queued_attack,"Thunderhorn explicit warning→sweep rehearsal")
+			actor.anim.advance(.60);actor._physics_process(0.)
+			var n:=events.size();actor._physics_process(0.)
+			check(n==2 and events.size()==n,"source warning markers emitted once at native animation time")
+			actor.anim.advance(1.3)
+			check(actor.snapshot().role=="attack" and not actor.snapshot().queued_attack,"warning completion starts actual horn sweep")
+			actor.anim.advance(.90);actor._physics_process(0.);actor._physics_process(0.)
+			actor.anim.advance(.90)
+			check(events==["action:warning_anticipation","action:hoof_lift","action:stomp_contact","action:settle","attack:horn_windup","attack:horn_sweep","attack:recover"],"all seven native storyboard markers in order, no duplicates")
+			check(actor.snapshot().role=="idle" and actor.life==3,"source preview returns to idle, private health untouched")
+			check(actor.start_attack_preview(),"fresh sequence available for actual hit interruption")
 		# Exercise real Pet contact branch once on every beast. A collision
 		# alone and generic get_hit are not authorized damage.
 		p.global_position=Vector3(0,0,1.7)
@@ -86,11 +100,17 @@ func run() -> void:
 		check(contact != null and contact.get_collider()==actor,"real physics body contact "+row.id)
 		if contact != null and contact.get_collider()==actor: p._hit_folk(contact.get_collider(),8.0)
 		check(actor.life==2 and actor.last_ram==p.snow_ram_epoch,"actual Pet._hit_folk accepted "+row.id)
+		if row.id=="thunderhorn_bellwraith":
+			check(actor.snapshot().role=="hit" and not actor.snapshot().queued_attack,"real ram interrupts preview with source ram recoil")
 		p._hit_folk(actor,8.0)
 		check(actor.life==2,"duplicate gesture rejected "+row.id)
 		p2._snow_ram_begin("charge");p2.charging=1.
 		check(not actor.accept_player_ram(p2,Vector3.FORWARD,1.4,p2.snow_ram_epoch),"second seat rejected "+row.id)
 		check(hit(p,actor) and hit(p,actor) and actor.snapshot().capturable,"private health exhausted by distinct gestures "+row.id)
+		if row.id=="thunderhorn_bellwraith":
+			check(actor.snapshot().role=="yield","last verified gesture plays source yielding kneel")
+			actor.anim.advance(2.05)
+			check(actor.snapshot().role=="yield" and actor.snapshot().capturable,"yield holds final source pose for private capture demo")
 		check(not actor.demo_capture(p2),"nonowner cannot capture ready beast "+row.id)
 		p.global_position=Vector3(0,0,9.); check(not actor.demo_capture(p),"distant capture rejected "+row.id)
 		p.global_position=Vector3(0,0,1.7)
