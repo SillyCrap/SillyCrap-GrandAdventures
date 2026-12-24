@@ -1,0 +1,199 @@
+{
+  "id": "phantom_blizzard_fox",
+  "bones": 45,
+  "triangles": 179998,
+  "welded_positions": 89585,
+  "bone_names": [
+    "root",
+    "pelvis",
+    "spine",
+    "chest",
+    "neck",
+    "head",
+    "jaw",
+    "ear.L",
+    "ear.R",
+    "fore.L_upper",
+    "fore.L_lower",
+    "fore.L_paw",
+    "fore.L_claws",
+    "fore.R_upper",
+    "fore.R_lower",
+    "fore.R_paw",
+    "fore.R_claws",
+    "hind.L_upper",
+    "hind.L_lower",
+    "hind.L_paw",
+    "hind.L_claws",
+    "hind.R_upper",
+    "hind.R_lower",
+    "hind.R_paw",
+    "hind.R_claws",
+    "tail_outer_high_01",
+    "tail_outer_high_02",
+    "tail_outer_high_03",
+    "tail_outer_high_04",
+    "tail_inner_high_01",
+    "tail_inner_high_02",
+    "tail_inner_high_03",
+    "tail_inner_high_04",
+    "tail_right_high_01",
+    "tail_right_high_02",
+    "tail_right_high_03",
+    "tail_right_high_04",
+    "tail_right_low_01",
+    "tail_right_low_02",
+    "tail_right_low_03",
+    "tail_right_low_04",
+    "tail_sweeping_low_01",
+    "tail_sweeping_low_02",
+    "tail_sweeping_low_03",
+    "tail_sweeping_low_04"
+  ],
+  "metrics": [
+    {
+      "clip": "Phantom Blizzard Fox \u2014 Idle Plume Drift",
+      "frame": 1,
+      "max_scale": 1.0000184774398804,
+      "p99": 1.0000011920928955,
+      "over_1_6": 0,
+      "vert_max_motion": 9.42432194506182e-08
+    },
+    {
+      "clip": "Phantom Blizzard Fox \u2014 Idle Plume Drift",
+      "frame": 7,
+      "max_scale": 1.121330976486206,
+      "p99": 1.0145219564437866,
+      "over_1_6": 0,
+      "vert_max_motion": 0.007195326499640942
+    },
+    {
+      "clip": "Phantom Blizzard Fox \u2014 Idle Plume Drift",
+      "frame": 13,
+      "max_scale": 1.3334672451019287,
+      "p99": 1.039490818977356,
+      "over_1_6": 0,
+      "vert_max_motion": 0.019092565402388573
+    },
+    {
+      "clip": "Phantom Blizzard Fox \u2014 Idle Plume Drift",
+      "frame": 19,
+      "max_scale": 1.3723090887069702,
+      "p99": 1.0437361001968384,
+      "over_1_6": 0,
+      "vert_max_motion": 0.021054940298199654
+    },
+    {
+      "clip": "Phantom Blizzard Fox \u2014 Idle Plume Drift",
+      "frame": 25,
+      "max_scale": 1.076677918434143,
+      "p99": 1.0091421604156494,
+      "over_1_6": 0,
+      "vert_max_motion": 0.004553026985377073
+    },
+    {
+      "clip": "Phantom Blizzard Fox \u2014 Idle Plume Drift",
+      "frame": 31,
+      "max_scale": 1.2844157218933105,
+      "p99": 1.017295241355896,
+      "over_1_6": 0,
+      "vert_max_motion": 0.012175019830465317
+    },
+    {
+      "clip": "Phantom Blizzard Fox \u2014 Idle Plume Drift",
+      "frame": 37,
+      "max_scale": 1.2691857814788818,
+      "p99": 1.0164706707000732,
+      "over_1_6": 0,
+      "vert_max_motion": 0.011599521152675152
+    },
+    {
+      "clip": "Phantom Blizzard Fox \u2014 Idle Plume Drift",
+      "frame": 43,
+      "max_scale": 1.0906864404678345,
+      "p99": 1.0061116218566895,
+      "over_1_6": 0,
+      "vert_max_motion": 0.004337415564805269
+    },
+    {
+      "clip": "Phantom Blizzard Fox \u2014 Idle Plume Drift",
+      "frame": 49,
+      "max_scale": 1.0000184774398804,
+      "p99": 1.0000011920928955,
+      "over_1_6": 0,
+      "vert_max_motion": 9.42432194506182e-08
+    },
+    {
+      "clip": "Phantom Blizzard Fox \u2014 Tail Fan Preview",
+      "frame": 1,
+      "max_scale": 1.0000184774398804,
+      "p99": 1.0000011920928955,
+      "over_1_6": 0,
+      "vert_max_motion": 9.42432194506182e-08
+    },
+    {
+      "clip": "Phantom Blizzard Fox \u2014 Tail Fan Preview",
+      "frame": 5,
+      "max_scale": 1.0615782737731934,
+      "p99": 1.0082330703735352,
+      "over_1_6": 0,
+      "vert_max_motion": 0.006255744025111198
+    },
+    {
+      "clip": "Phantom Blizzard Fox \u2014 Tail Fan Preview",
+      "frame": 10,
+      "max_scale": 1.2524878978729248,
+      "p99": 1.0336846113204956,
+      "over_1_6": 0,
+      "vert_max_motion": 0.024652976542711258
+    },
+    {
+      "clip": "Phantom Blizzard Fox \u2014 Tail Fan Preview",
+      "frame": 14,
+      "max_scale": 1.4186697006225586,
+      "p99": 1.0562705993652344,
+      "over_1_6": 0,
+      "vert_max_motion": 0.03982337564229965
+    },
+    {
+      "clip": "Phantom Blizzard Fox \u2014 Tail Fan Preview",
+      "frame": 19,
+      "max_scale": 1.5216175317764282,
+      "p99": 1.070763111114502,
+      "over_1_6": 0,
+      "vert_max_motion": 0.048942070454359055
+    },
+    {
+      "clip": "Phantom Blizzard Fox \u2014 Tail Fan Preview",
+      "frame": 23,
+      "max_scale": 1.4525700807571411,
+      "p99": 1.0609962940216064,
+      "over_1_6": 0,
+      "vert_max_motion": 0.04284677281975746
+    },
+    {
+      "clip": "Phantom Blizzard Fox \u2014 Tail Fan Preview",
+      "frame": 28,
+      "max_scale": 1.2524878978729248,
+      "p99": 1.0336846113204956,
+      "over_1_6": 0,
+      "vert_max_motion": 0.024652976542711258
+    },
+    {
+      "clip": "Phantom Blizzard Fox \u2014 Tail Fan Preview",
+      "frame": 32,
+      "max_scale": 1.0926265716552734,
+      "p99": 1.0123634338378906,
+      "over_1_6": 0,
+      "vert_max_motion": 0.009341420605778694
+    },
+    {
+      "clip": "Phantom Blizzard Fox \u2014 Tail Fan Preview",
+      "frame": 37,
+      "max_scale": 1.0000184774398804,
+      "p99": 1.0000011920928955,
+      "over_1_6": 0,
+      "vert_max_motion": 9.42432194506182e-08
+    }
+  ]
+}

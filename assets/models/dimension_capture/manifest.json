@@ -81,8 +81,8 @@
       "source_container": "ZIP with original OBJ, MTL and baked PNG",
       "source_sha256": "51552d108f7489ad677e311d0472af4ed33d8d56e5f521a3873b1c65706966c7",
       "model_status": "static_native_verified",
-      "rig_status": "unrigged_original",
-      "animation_status": "none",
+      "rig_status": "first_pass_native_verified",
+      "animation_status": "native_tested_readiness_previews_only",
       "runtime_path": "res://assets/models/dimension_capture/beasts/phantom_blizzard_fox/phantom_blizzard_fox.gltf",
       "source_triangles": 2674416,
       "runtime_triangles": 179998,
@@ -97,7 +97,24 @@
       ],
       "mesh_label": "Phantom Blizzard Fox — Surface Mesh",
       "material_label": "Phantom Blizzard Fox — Original Baked Surface",
-      "texture_label": "Phantom Blizzard Fox — Original 2K Color"
+      "texture_label": "Phantom Blizzard Fox — Original 2K Color",
+      "rig_runtime_path": "res://assets/models/dimension_capture/beasts/phantom_blizzard_fox/rig/phantom_blizzard_fox_rig.gltf",
+      "rig_bone_count": 45,
+      "native_clips": [
+        "Phantom Blizzard Fox — Idle Plume Drift",
+        "Phantom Blizzard Fox — Tail Fan Preview"
+      ],
+      "neutral_parity_max_point_uv_error": 8.53248032981346e-8,
+      "neutral_triangle_connectivity_mismatches": 0,
+      "native_verification": {
+        "headless_passes": 15,
+        "render_passes": 17,
+        "native_peak_edge_stretch": [
+          1.39821856903143,
+          1.34517456598834
+        ],
+        "native_severe_edges": 0
+      }
     },
     {
       "id": "thunderhorn_bellwraith",
