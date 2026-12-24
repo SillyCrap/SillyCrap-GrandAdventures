@@ -3,6 +3,8 @@ extends CharacterBody3D
 ## Pet.get_hit / Pet.knocked; no new economy, player HUD or narrative reward.
 const EYE := preload("res://assets/models/folk/snow_enemies/pom_eye/pom_eye.gltf")
 const GENERAL := preload("res://assets/models/folk/snow_enemies/general_pom_kai/general_pom_kai.gltf")
+const COMMANDER_SNOW_FIT := preload("res://scripts/commander_snow_fit.gd")
+static var commander_snow_meshes:Array[ArrayMesh]=[]
 var controller: Node3D
 var commander := false
 var life := 2
@@ -13,6 +15,17 @@ var stagger_until := 0.0
 var zone_id := ""
 var retire_after_defeat := false
 var snow_cap: BoneAttachment3D
+var cap_attachments:Array[BoneAttachment3D]=[]
+var commander_fx_skeleton:Skeleton3D
+var commander_claw_anchor:BoneAttachment3D
+var commander_claw_tip:Node3D
+var commander_claw_plume:CPUParticles3D
+var commander_claw_strokes:=0
+var commander_first_scrape_at:=-1.0
+var commander_last_claw_at:=Vector3.ZERO
+var commander_last_claw_gap:=0.0
+var commander_has_claw_sample:=false
+var commander_source_emerge:=false
 var shed_chunks: Array[Dictionary] = []
 var head_flakes: CPUParticles3D
 var shed_done := false
@@ -95,10 +108,12 @@ func build(owner_: Node3D, zone: String, at: Vector3, is_commander: bool, roster
   emerge_duration=anim.get_animation("emerge").length
   emerge_left=emerge_duration
   eye_source_emerge=not commander and emerge_duration>1.20
+  commander_source_emerge=commander and _embedded_commander_emerge(anim.get_animation("emerge"))
   ready_at=maxf(1.8,emerge_duration+.55)
  _snow_puff()
  _head_snow()
  if eye_source_emerge:_eye_claw_snow()
+ if commander:_commander_claw_snow()
  _play("emerge" if is_instance_valid(anim) and anim.has_animation("emerge") else "idle")
  add_to_group("snow_ambush_enemy")
  return self
@@ -107,7 +122,7 @@ func _snow_puff() -> void:
  puff=CPUParticles3D.new()
  puff.emitting=false
  puff.one_shot=true
- puff.amount=24 if commander else 19
+ puff.amount=18 if commander else 19
  puff.lifetime=.65
  puff.explosiveness=.92
  puff.position.y=.06
@@ -116,10 +131,10 @@ func _snow_puff() -> void:
  puff.initial_velocity_min=1.9
  puff.initial_velocity_max=3.8
  puff.gravity=Vector3(0,-8.0,0)
- puff.scale_amount_min=.55
- puff.scale_amount_max=1.3
+ puff.scale_amount_min=.35 if commander else .55
+ puff.scale_amount_max=.92 if commander else 1.3
  var flake:=SphereMesh.new()
- flake.radius=.072 if commander else .044
+ flake.radius=.048 if commander else .044
  flake.height=flake.radius*2.
  flake.radial_segments=5
  flake.rings=3
@@ -130,14 +145,25 @@ func _snow_puff() -> void:
  puff.mesh=flake
  add_child(puff)
 
+func _embedded_commander_emerge(clip:Animation) -> bool:
+ # Structural Commander v1.50 was floor-grounded. The new dedicated crawl
+ # contains an actually buried first native root position; only that source
+ # receives direct source seeking, preventing a duplicate vertical lift.
+ for t in clip.get_track_count():
+  if clip.track_get_type(t)!=Animation.TYPE_POSITION_3D or not String(clip.track_get_path(t)).ends_with(":root") or clip.track_get_key_count(t)<1:continue
+  var first=clip.track_get_key_value(t,0)
+  if first is Vector3 and first.y<-.35:return true
+ return false
+
 func _ready() -> void:
- if eye_source_emerge:
+ if eye_source_emerge or commander_source_emerge:
   # This owner-specific clip contains the actual below-ground source root
   # path. Apply frame zero before showing the rig so it never flashes up.
   anim.play("emerge",0.0)
   anim.seek(0.0,true)
   anim.pause()
   mesh_root.position.y=0.0
+ if commander:_sync_commander_fx_attachments()
  if is_instance_valid(puff):puff.emitting=true
 
 func _eye_claw_snow() -> void:
@@ -195,29 +221,32 @@ func _head_snow() -> void:
  snow_cap.name="EmergingCrownSnow"
  snow_cap.bone_name="head"
  sk.add_child(snow_cap)
- var inverse:=sk.get_bone_global_rest(head).affine_inverse()
- var points: Array=[Vector3(-.12,1.63,.07),Vector3(.12,1.63,.06),Vector3(0,1.75,.11),Vector3(-.09,1.74,-.02),Vector3(.09,1.73,-.03)] if commander else [Vector3(-.13,1.075,.12),Vector3(.13,1.09,.12),Vector3(0,1.17,.19),Vector3(-.07,1.02,.01),Vector3(.07,1.03,.01)]
+ cap_attachments.append(snow_cap)
  var mat:=StandardMaterial3D.new()
  mat.albedo_color=Color(.91,.96,1.)
  mat.roughness=.95
- for i in points.size():
-  var chunk:=MeshInstance3D.new()
-  chunk.name="CrownSnow%d"%i
-  var lump:=SphereMesh.new()
-  lump.radius=.108 if commander else .137
-  lump.height=lump.radius*2.
-  lump.radial_segments=8
-  lump.rings=4
-  lump.material=mat
-  chunk.mesh=lump
-  # Flatten and vary their silhouettes without altering the source model.
-  chunk.transform=Transform3D(inverse.basis*Basis(Vector3.UP,float(i)*.78).scaled(Vector3(1.0+float(i%2)*.18,.48 if commander else .56,.85)),inverse*points[i])
-  snow_cap.add_child(chunk)
+ if commander:
+  _commander_crown(sk,mat)
+ else:
+  var inverse:=sk.get_bone_global_rest(head).affine_inverse()
+  var points: Array=[Vector3(-.13,1.075,.12),Vector3(.13,1.09,.12),Vector3(0,1.17,.19),Vector3(-.07,1.02,.01),Vector3(.07,1.03,.01)]
+  for i in points.size():
+   var chunk:=MeshInstance3D.new()
+   chunk.name="CrownSnow%d"%i
+   var lump:=SphereMesh.new()
+   lump.radius=.137
+   lump.height=lump.radius*2.
+   lump.radial_segments=8
+   lump.rings=4
+   lump.material=mat
+   chunk.mesh=lump
+   chunk.transform=Transform3D(inverse.basis*Basis(Vector3.UP,float(i)*.78).scaled(Vector3(1.0+float(i%2)*.18,.56,.85)),inverse*points[i])
+   snow_cap.add_child(chunk)
  head_flakes=CPUParticles3D.new()
  head_flakes.name="LooseCrownFlakes"
  head_flakes.emitting=false
  head_flakes.one_shot=true
- head_flakes.amount=28 if commander else 19
+ head_flakes.amount=34 if commander else 19
  head_flakes.lifetime=.72
  head_flakes.explosiveness=.95
  head_flakes.direction=Vector3.UP
@@ -228,21 +257,133 @@ func _head_snow() -> void:
  head_flakes.scale_amount_min=.38
  head_flakes.scale_amount_max=.85
  var flake:=SphereMesh.new()
- flake.radius=.043
- flake.height=.086
+ flake.radius=.027 if commander else .043
+ flake.height=flake.radius*2.
  flake.radial_segments=5
  flake.rings=3
  flake.material=mat
  head_flakes.mesh=flake
  add_child(head_flakes)
 
+func _fit_point(values:Array)->Vector3:
+ return Vector3(values[0],values[1],values[2])
+
+func _commander_patch_mesh(index:int,patch:Dictionary)->ArrayMesh:
+ while commander_snow_meshes.size()<=index:commander_snow_meshes.append(null)
+ if is_instance_valid(commander_snow_meshes[index]):return commander_snow_meshes[index]
+ var vertices:=PackedVector3Array()
+ var normals:=PackedVector3Array()
+ for v in patch.vertices:vertices.append(_fit_point(v))
+ for n in patch.normals:normals.append(_fit_point(n))
+ var indices:=PackedInt32Array()
+ for i in range(0,patch.indices.size(),3):
+  # Source glTF winding is counter-clockwise; Godot faces clockwise.
+  indices.append(int(patch.indices[i]))
+  indices.append(int(patch.indices[i+2]))
+  indices.append(int(patch.indices[i+1]))
+ var arrays:=[];arrays.resize(Mesh.ARRAY_MAX)
+ arrays[Mesh.ARRAY_VERTEX]=vertices;arrays[Mesh.ARRAY_NORMAL]=normals;arrays[Mesh.ARRAY_INDEX]=indices
+ var mesh:=ArrayMesh.new();mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+ commander_snow_meshes[index]=mesh
+ return mesh
+
+func _commander_crown(sk:Skeleton3D,material:StandardMaterial3D) -> void:
+ commander_fx_skeleton=sk
+ # Real connected owner helmet/plume surface triangles form thin irregular
+ # snow crusts. Every patch's bottom hugs the source surface and each crown
+ # attachment follows the fitted head/plume joint, not an arbitrary sphere.
+ var attachments:Dictionary={"head":snow_cap}
+ material.cull_mode=BaseMaterial3D.CULL_DISABLED
+ var patches:Array=COMMANDER_SNOW_FIT.DATA.patches
+ for i in patches.size():
+  var patch:Dictionary=patches[i]
+  var bone_name:String=patch.bone
+  var index:=sk.find_bone(bone_name)
+  if index<0:continue
+  if not attachments.has(bone_name):
+   var anchor:=BoneAttachment3D.new();anchor.name="FittedSnow_"+bone_name;anchor.bone_name=bone_name;sk.add_child(anchor)
+   attachments[bone_name]=anchor;cap_attachments.append(anchor)
+  var inverse:=sk.get_bone_global_rest(index).affine_inverse()
+  var piece:=MeshInstance3D.new();piece.name="SurfaceSnowCrust"+str(i)
+  piece.mesh=_commander_patch_mesh(i,patch);piece.material_override=material
+  piece.transform=Transform3D(inverse.basis,inverse*_fit_point(patch.anchor))
+  piece.set_meta("source_snow_patch",i)
+  attachments[bone_name].add_child(piece)
+
+func _commander_claw_snow() -> void:
+ var rigs:=mesh_root.find_children("*","Skeleton3D",true,false)
+ if rigs.is_empty():return
+ var sk:=rigs[0] as Skeleton3D
+ var fit:Dictionary=COMMANDER_SNOW_FIT.DATA.free_claw
+ var index:=sk.find_bone(fit.bone)
+ if index<0:return
+ var anchor:=BoneAttachment3D.new();anchor.name="CommanderClawSnowContact";anchor.bone_name=fit.bone;sk.add_child(anchor)
+ commander_fx_skeleton=sk;commander_claw_anchor=anchor
+ commander_claw_tip=Node3D.new();commander_claw_tip.name="FittedDistalClaw"
+ commander_claw_tip.position=sk.get_bone_global_rest(index).affine_inverse()*_fit_point(fit.point)
+ anchor.add_child(commander_claw_tip)
+ commander_claw_plume=CPUParticles3D.new();commander_claw_plume.name="CommanderClawPowder"
+ commander_claw_plume.emitting=false;commander_claw_plume.one_shot=true
+ commander_claw_plume.amount=22;commander_claw_plume.lifetime=.46;commander_claw_plume.explosiveness=.88
+ commander_claw_plume.direction=Vector3(.2,1.,.1).normalized();commander_claw_plume.spread=78.
+ commander_claw_plume.initial_velocity_min=.65;commander_claw_plume.initial_velocity_max=1.9;commander_claw_plume.gravity=Vector3(0,-6.5,0)
+ commander_claw_plume.scale_amount_min=.28;commander_claw_plume.scale_amount_max=.85
+ var flake:=SphereMesh.new();flake.radius=.029;flake.height=.058;flake.radial_segments=5;flake.rings=3
+ var mat:=StandardMaterial3D.new();mat.albedo_color=Color(.90,.95,1.);mat.roughness=.95;flake.material=mat
+ commander_claw_plume.mesh=flake;add_child(commander_claw_plume)
+
+func _sync_commander_fx_attachments() -> void:
+ # Manual animation seeking happens in physics, before the normal
+ # Skeleton/BoneAttachment notification. Force the native bone pose
+ # update now so both attached snow and contact particles use this frame.
+ if not is_instance_valid(commander_fx_skeleton):return
+ commander_fx_skeleton.force_update_all_bone_transforms()
+ for cap in cap_attachments:
+  if not is_instance_valid(cap):continue
+  var idx:=commander_fx_skeleton.find_bone(cap.bone_name)
+  if idx>=0:cap.transform=commander_fx_skeleton.get_bone_global_pose(idx)
+ if is_instance_valid(commander_claw_anchor):
+  var idx:=commander_fx_skeleton.find_bone(commander_claw_anchor.bone_name)
+  if idx>=0:commander_claw_anchor.transform=commander_fx_skeleton.get_bone_global_pose(idx)
+
+func _commander_claw_contact(elapsed:float) -> void:
+ if not is_instance_valid(commander_claw_tip) or not is_instance_valid(commander_claw_plume):return
+ var at:=commander_claw_tip.global_position
+ var surface_y:=global_position.y
+ if controller.has_method("_ground"):
+  var hit:Dictionary=controller._ground(at,1.7,false)
+  if not hit.is_empty():surface_y=hit.position.y
+ var gap:=at.y-surface_y
+ # The actual skinned distal claw has to emerge and be close to the
+ # surface. First snow break and a following pull/descending stroke only;
+ # no fake dust while submerged, no spray at readiness or during attacks.
+ var early:=elapsed<emerge_duration*(.72 if commander_source_emerge else .88)
+ var scrape:=false
+ if early and commander_claw_strokes==0 and gap>=.012 and gap<.19:
+  scrape=true
+ elif early and commander_claw_strokes==1 and elapsed>commander_first_scrape_at+.11 and commander_has_claw_sample and gap>-.015 and gap<.20:
+  scrape=gap<commander_last_claw_gap-.002 or at.slide(Vector3.UP).distance_to(commander_last_claw_at.slide(Vector3.UP))>.025
+ if scrape:
+  commander_claw_strokes+=1
+  if commander_first_scrape_at<0.:commander_first_scrape_at=elapsed
+  commander_claw_plume.global_position=Vector3(at.x,surface_y+.025,at.z)
+  commander_claw_plume.restart();commander_claw_plume.emitting=true
+ commander_last_claw_at=at;commander_last_claw_gap=gap;commander_has_claw_sample=true
+
 func _release_crown_snow() -> void:
  if shed_done:return
  shed_done=true
  if not is_instance_valid(snow_cap):return
- var chunks:=snow_cap.get_children()
+ var chunks:Array[Node]=[]
+ for cap in cap_attachments:
+  if is_instance_valid(cap):chunks.append_array(cap.get_children())
  if not chunks.is_empty():
-  head_flakes.global_position=chunks[2].global_position
+  var release_at:Node3D=chunks[mini(2,chunks.size()-1)] as Node3D
+  if commander:
+   for chunk in chunks:
+    var part:=chunk as Node3D
+    if part.global_position.y>release_at.global_position.y:release_at=part
+  head_flakes.global_position=release_at.global_position
   head_flakes.restart()
   head_flakes.emitting=true
  for i in chunks.size():
@@ -250,7 +391,9 @@ func _release_crown_snow() -> void:
   piece.reparent(self,true)
   var lateral:=Vector3(cos(i*2.4),0,sin(i*2.4))
   shed_chunks.append({"mesh":piece,"vel":lateral*(.65+i*.11)+Vector3.UP*(.65+i*.09),"age":0.0,"scale":piece.scale,"axis":Vector3(.4,1.,.25).normalized()})
- snow_cap.queue_free()
+ for cap in cap_attachments:
+  if is_instance_valid(cap):cap.queue_free()
+ cap_attachments.clear()
 
 func _snow_step(dt: float) -> void:
  for i in range(shed_chunks.size()-1,-1,-1):
@@ -335,9 +478,9 @@ func _physics_process(dt: float) -> void:
  _snow_step(dt)
  if emerge_left>0.0:
   emerge_left=maxf(0.0,emerge_left-dt)
+  var elapsed:=emerge_duration-emerge_left
+  if eye_source_emerge or commander_source_emerge:anim.seek(elapsed,true)
   if eye_source_emerge:
-   var elapsed:=emerge_duration-emerge_left
-   anim.seek(elapsed,true)
    # Separate snow sprays at the real left and right pull strokes,
    # followed by a two-paw kick as the head bursts above the snow.
    var cues:=[.22,.46,.80]
@@ -346,8 +489,11 @@ func _physics_process(dt: float) -> void:
     else:
      _eye_scrape_snow(0);_eye_scrape_snow(1)
     eye_stroke_index+=1
-  else:
+  elif not commander_source_emerge:
    mesh_root.position.y=-emerge_depth*smoothstep(0.0,emerge_duration,emerge_left)
+  if commander:
+   _sync_commander_fx_attachments()
+   _commander_claw_contact(elapsed)
   if emerge_left<=(.44 if eye_source_emerge else .25):
    _release_crown_snow()
   if emerge_left==0.0:
@@ -483,5 +629,6 @@ func defeat(direction: Vector3) -> void:
  set_deferred("collision_layer",0)
  defeated_until=clock+1.4
  _play("defeated")
+
 
 

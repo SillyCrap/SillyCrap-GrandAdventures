@@ -306,8 +306,11 @@ func run() -> void:
 	check(one.life==2 and two.life==2 and general.life==3,"solo 2/2/3 life")
 	var source_rig:=one.mesh_root.find_children("*","Skeleton3D",true,false)[0] as Skeleton3D
 	var buried_root:=source_rig.get_bone_pose_position(source_rig.find_bone("root")).y
-	print("SOURCE_BURIED_ROOT ",buried_root," assigned ",one.anim.assigned_animation," general offset ",general.mesh_root.position.y)
-	check(one.collision_layer==0 and one.eye_source_emerge and one.emerge_left>0. and buried_root<-.35 and general.mesh_root.position.y<-1.9,"source emergence begins buried before either role collides")
+	var commander_rig:=general.mesh_root.find_children("*","Skeleton3D",true,false)[0] as Skeleton3D
+	var commander_root:=commander_rig.get_bone_pose_position(commander_rig.find_bone("root")).y
+	var commander_buried:bool=(general.commander_source_emerge and commander_root<-.35) or (not general.commander_source_emerge and general.mesh_root.position.y<-1.9)
+	print("SOURCE_BURIED_ROOT ",buried_root," commander root ",commander_root," general offset ",general.mesh_root.position.y)
+	check(one.collision_layer==0 and one.eye_source_emerge and one.emerge_left>0. and buried_root<-.35 and commander_buried and general.collision_layer==0,"both authentic source emergence roles start buried and noncolliding")
 	check(not one.accept_player_ram(p,Vector3.RIGHT,2.,1) and not d.accept_enemy_strike(one,p,Vector3.RIGHT,.7),"buried source enemy accepts neither ram nor attack")
 	check(one.snow_cap.bone_name=="head" and general.snow_cap.bone_name=="head" and one.snow_cap.get_child_count()==5,"fitted crown contact on real head bones")
 	check(one.anim.has_animation("hit") and general.anim.has_animation("attack"),"actual native role clips")
