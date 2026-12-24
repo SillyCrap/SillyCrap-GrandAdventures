@@ -28,7 +28,21 @@
       ],
       "mesh_label": "Jade Chrono Talisman — Surface Mesh",
       "material_label": "Jade Chrono Talisman — Original Baked Surface",
-      "texture_label": "Jade Chrono Talisman — Original 2K Color"
+      "texture_label": "Jade Chrono Talisman — Original 2K Color",
+      "equipped_model_status": "exact_static_component_partition_native_verified",
+      "equipped_runtime_path": "res://assets/models/dimension_capture/device/equipped/jade_chrono_talisman_equipped.gltf",
+      "equipped_triangles": 175958,
+      "equipped_geometry_sha256": "a05457e84753f3d16ac5e1c58c1e266895f1774f3c3fa0145db2c853e1697102",
+      "plaque_runtime_path": "res://assets/models/dimension_capture/device/equipped/jade_chrono_talisman_plaque.gltf",
+      "plaque_triangles": 4042,
+      "plaque_geometry_sha256": "69f2677fd4a87d0d71ad1aa330df6bf200de7a4d7c67440161ab5449f3e5e938",
+      "source_welded_components": 4,
+      "disconnected_plaque_gap": 0.0639706455771537,
+      "chain_rig_status": "fused_into_original_main_component_no_artificial_articulation",
+      "component_native_qA": {
+        "headless_passes": 16,
+        "render_passes": 19
+      }
     },
     {
       "id": "niu_hu_crushing_chasm",
