@@ -73,7 +73,7 @@ Each card prints a boss and two moves, one clean and one honey-high. The last co
 | 0 | The Fool: Stiffles himself, bindle and green hat | Card artwork labels only; no boss | final reward after -1, not starting card |
 | 1 | Spore-Rot Alchemist, a red panda with a cracked green brew | Toxic Brew / Caustic Fumigation | nobody in the game yet |
 | 2 | Venom-Coil Medusa, coiled in dark water | Venomous Gaze / Toxic Serpent Strike | Medusa's Hollow |
-| 3 | Swarm-Blight Queen on a comb throne | Blight Swarm Tyranny / Venomous Sting Harvest | Bee Cave |
+| 3 | Swarm-Blight Queen on a comb throne | Blight Swarm Tyranny / Venomous Sting Harvest | Queen’s Cave (owner-confirmed Dec 24) |
 | 4 | The Emperor: Tyrant Sergeant Cheeks, spiked megaphone | Despotic Platoon Shield / Cruel Sprint Barrage | Chick Camp |
 | 5 | Larry, spiked bishop's hat and lantern staff | False Doctrine / Toxic Jingle Rampage | Lantern Pass or a monastery |
 | 6 | The Lovers: Corrupted Carl and a broken comb heart | Toxic Attraction Aggro / Unstoppable Heartbroken Rampage | Wind-Bell |
@@ -112,3 +112,8 @@ The direct Tarots folder still contains 25 faces and shared reverse, excluding A
 ### Owner-approved mansion placement · Dec 23, 20:43 CST
 
 Owner: “You can put doc and Marty in the mansion with the first tarot card floating around.” Actual placement of Professor Chan (Doc) and Marty McFly inside Rider–Waite is now approved. Use the latest first-pass mouth/fidget native derivatives (`professor_chan_temporal_molter_face_fidget.gltf`, `marty_mcfly_temporal_drifter_face_fidget.gltf`), preserve the distinct guide roles, avoid entrance/stair/route obstruction. Add authentic floating Tarot **#1 Spore Rot Alchemist** as the mansion-specific discoverable pickup. Acquisition must call the verified per-seat `Game.tarot_progression.find_first(slot, "rider_waite", Game)` authority, not globally distribute or auto-activate. Medusa still activates it, then first boss's Honey Bog brewing-side spur; no new unapproved boss tuning or reward amount. Native accessible-floor/route, two local player pickup/ownership, repeated pickup, save/reload and source role checks required. Full world and physical-device checks remain distinct. In progress: Dot guide placement and independent card pickup scope (coordinate against latest Claude terrain). No release.
+
+
+### Owner-approved #3 Tarot boss source and summon site · Dec 24, 09:28 CST
+
+Owner uploaded the alternate-dimension Tarot Bee Queen and specified that she will be summoned **at the Queen's Cave**. Current non-Archive Tarot folder confirms card #3 `3 Swarm Blight Queen.jpeg` and new owner-supplied ZIP/OBJ `The Wasp Queen_Meshy_AI_2026-12-24_b2297c.obj (1)` (62,946,709 bytes). Stable intended ID `tarot_03_swarm_blight_queen`; preserve original master and textures. Distinct from the ordinary story NPC Tiny Bee Queen; never replace her or spawn this boss as an overworld authority. Follow the existing sequence (#2 resealed unlocks #3, Medusa activates, Queen's Cave summon opens alternate-dimension encounter, defeat/reseal yields #4). Entrance/arena, authentic mesh import, anatomy-fitted rig, animations, attack telegraphs, live encounter/ownership/reward safety and route tests remain pending. No precise portal placement, attack damage, or reward amount is invented; no current release or tag change.
