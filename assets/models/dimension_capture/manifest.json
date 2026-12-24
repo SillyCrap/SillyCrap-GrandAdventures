@@ -1,0 +1,94 @@
+{
+  "schema_version": 1,
+  "intent": "Asset intake only. Capture gameplay, rigging, spawn locations, rewards and per-character attacks are not implemented or defined.",
+  "identity_rule": "Capturable beasts and capture device are distinct from Tarot bosses and Tarot-card sealing. Do not infer shared mechanics or acquire/use behavior.",
+  "inventory_rule": "Any later capture device, captured beast collection and consumables must honor each player's own inventory and persistence.",
+  "assets": [
+    {
+      "id": "jade_chrono_talisman",
+      "label": "Jade Chrono Talisman",
+      "role": "capture_device",
+      "source_archive": "Jade Chrono Talisman_Meshy_AI_2026-12-23_badfd6.obj",
+      "source_container": "ZIP with original OBJ, MTL and baked PNG",
+      "source_sha256": "1eb942133a551f86ea9c89afee3f35b94e634f2a6b315168e3bb7001eab32fc4",
+      "model_status": "static_native_verified",
+      "rig_status": "unrigged_original",
+      "animation_status": "none",
+      "runtime_path": "res://assets/models/dimension_capture/device/jade_chrono_talisman.gltf",
+      "source_triangles": 2236446,
+      "runtime_triangles": 180000,
+      "original_albedo_dimensions": [
+        2048,
+        2048
+      ],
+      "original_albedo_sha256": "292d61d2330d28768ad67287f80cb1f62b2f365b5eb3025ff0d745ccdf5b922a",
+      "geometry_sha256": "0a8931371001806337b9df5c0081331ca415982e76df346cf15e03381c8583f8",
+      "model_nodes": [
+        "Jade Chrono Talisman — Authentic Model"
+      ],
+      "mesh_label": "Jade Chrono Talisman — Surface Mesh",
+      "material_label": "Jade Chrono Talisman — Original Baked Surface",
+      "texture_label": "Jade Chrono Talisman — Original 2K Color"
+    },
+    {
+      "id": "niu_hu_crushing_chasm",
+      "label": "Niu Hu the Crushing Chasm",
+      "role": "capturable_dimension_beast",
+      "source_archive": "Niu Hu the Crushing Chasm_Meshy_AI_2026-12-23_6044e7.obj",
+      "source_container": "ZIP with original OBJ, MTL and baked PNG",
+      "source_sha256": "90c4c3ba126fb438e57c2af3e56df5f3a3f85212d5d6b756dfbb3d623d5e00e3",
+      "model_status": "source_verified_conversion_pending",
+      "rig_status": "unrigged_original",
+      "animation_status": "none",
+      "runtime_path": null
+    },
+    {
+      "id": "phantom_blizzard_fox",
+      "label": "Phantom Blizzard Fox",
+      "role": "capturable_dimension_beast",
+      "source_archive": "Phantom Blizzard Fox_Meshy_AI_2026-12-23_0d2faa.obj",
+      "source_container": "ZIP with original OBJ, MTL and baked PNG",
+      "source_sha256": "51552d108f7489ad677e311d0472af4ed33d8d56e5f521a3873b1c65706966c7",
+      "model_status": "source_verified_conversion_pending",
+      "rig_status": "unrigged_original",
+      "animation_status": "none",
+      "runtime_path": null
+    },
+    {
+      "id": "thunderhorn_bellwraith",
+      "label": "Thunderhorn Bellwraith",
+      "role": "capturable_dimension_beast",
+      "source_archive": "Thunderhorn Bellwraith_Meshy_AI_2026-12-23_199936.obj",
+      "source_container": "ZIP with original OBJ, MTL and baked PNG",
+      "source_sha256": "0ca6b20396cc2c8814c885fc417f42e77fa62a9f6fa9511a4905a449aba9d9a2",
+      "model_status": "source_verified_conversion_pending",
+      "rig_status": "unrigged_original",
+      "animation_status": "none",
+      "runtime_path": null
+    },
+    {
+      "id": "tusker_boar_demon_fengxi",
+      "label": "Tusker Boar Demon Fengxi",
+      "role": "capturable_dimension_beast",
+      "source_archive": "Tusker Boar Demon Fengxi_Meshy_AI_2026-12-23_27b80d.obj",
+      "source_container": "ZIP with original OBJ, MTL and baked PNG",
+      "source_sha256": "618b99278df8fc72454627bef73857be616dc8731e0c28e68ba2e7d96ebae8ea",
+      "model_status": "source_verified_conversion_pending",
+      "rig_status": "unrigged_original",
+      "animation_status": "none",
+      "runtime_path": null
+    },
+    {
+      "id": "shadow_wing_crane_xianhe",
+      "label": "Shadow-Wing Crane Xianhe",
+      "role": "capturable_dimension_beast",
+      "source_archive": "Shadow-Wing Crane Xianhe_Meshy_AI_2026-12-23_ed888c.obj",
+      "source_container": "ZIP with original OBJ, MTL and baked PNG",
+      "source_sha256": "07c37c415817cad7458d37b591b0c6b54dc0328a322f6c619f9baa9c022450bd",
+      "model_status": "source_verified_conversion_pending",
+      "rig_status": "unrigged_original",
+      "animation_status": "none",
+      "runtime_path": null
+    }
+  ]
+}
