@@ -1,0 +1,82 @@
+{
+  "bone_count": 32,
+  "triangles": 179830,
+  "joints": [
+    "Root",
+    "Pelvis",
+    "Spine",
+    "Chest",
+    "Neck",
+    "Head",
+    "Jaw",
+    "Ear.R",
+    "Ear.L",
+    "Shoulder.L",
+    "UpperArm.L",
+    "Forearm.L",
+    "Hand.L",
+    "Claws.L",
+    "Shoulder.R",
+    "UpperArm.R",
+    "Forearm.R",
+    "Hand.R",
+    "Hip.L",
+    "Thigh.L",
+    "Shin.L",
+    "Foot.L",
+    "Hip.R",
+    "Thigh.R",
+    "Shin.R",
+    "Foot.R",
+    "TailBase",
+    "TailMid1",
+    "TailMid2",
+    "TailMid3",
+    "TailTip",
+    "SporePack"
+  ],
+  "pose_metrics": [
+    {
+      "clip": "Idle",
+      "frame": 24,
+      "p99": 1.0147464275360107,
+      "above_1_6": 0,
+      "max": 1.1166549921035767
+    },
+    {
+      "clip": "Idle",
+      "frame": 16,
+      "p99": 1.0101064443588257,
+      "above_1_6": 0,
+      "max": 1.0790973901748657
+    },
+    {
+      "clip": "Toxic_Brew_Preview",
+      "frame": 22,
+      "p99": 1.0515903234481812,
+      "above_1_6": 0,
+      "max": 1.4152144193649292
+    },
+    {
+      "clip": "Toxic_Brew_Preview",
+      "frame": 14,
+      "p99": 1.0737169981002808,
+      "above_1_6": 0,
+      "max": 1.4926475286483765
+    },
+    {
+      "clip": "Caustic_Fumigation_Preview",
+      "frame": 26,
+      "p99": 1.010103702545166,
+      "above_1_6": 0,
+      "max": 1.0885430574417114
+    },
+    {
+      "clip": "Caustic_Fumigation_Preview",
+      "frame": 17,
+      "p99": 1.0421819686889648,
+      "above_1_6": 3,
+      "max": 1.7090574502944946
+    }
+  ]
+}
