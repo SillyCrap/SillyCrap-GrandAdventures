@@ -11,4 +11,12 @@ Preserve each previously verified static asset and original source PNG unchanged
 - Verify `godot --headless --path . --script tests/capture_beast_rig_qa.gd -- niu_hu_crushing_chasm`.
 - Reproduction scripts under `tools/asset_intake/capture_rigs/`: fit from verified GLB, neutral source parity, and standard aligned externalization. The embedded PNG produced by Blender equals the exact static texture; after externalization the glTF image references `../niu_hu_crushing_chasm_original_albedo.png` and redundant PNG is excluded.
 
-Pending: individualized Fox, Bellwraith, Fengxi, Xianhe; separate device plaque for future equipped form. Continued refinement of independent joint motion and more extreme poses is still required.
+## Phantom Blizzard Fox
+45 named controls follow the source's diagonal asymmetric quadruped stance: pelvis, spine, neck/head, jaw, ears and four independent upper/lower/paw/claws leg chains; five visible plume tails have independently named four-joint chains, not a single tail transform. Tail path and weight separation are first-pass; extreme deformation and complete walk/facial motion require continued refinement.
+
+- Native derivative: `res://assets/models/dimension_capture/beasts/phantom_blizzard_fox/rig/phantom_blizzard_fox_rig.gltf`. The verified static model is unchanged; exact original 2048×2048 color PNG referenced (`e22ac6d69ca870cbefd3b0d832819dd470c022af51d2e2b9acfc47a8884dae55`).
+- Neutral source position/UV compare maximum 8.54e-8; exact 179,998 triangles and zero canonical connectivity mismatches; native finite 8-influence normalized skin. Distinct **Phantom Blizzard Fox — Idle Plume Drift** and **Phantom Blizzard Fox — Tail Fan Preview** are readiness clips, not capture/attack rules.
+- Localized welded-weight repair resolved seven sampled >1.6× tail-fan stretch observations (including peak and intermediate poses) without reducing the authored animation amplitude. 18 Blender sampled poses now zero severe edges, max 1.522×, actual maximum tail-preview displacement .04894 units. Full metrics `docs/capture_rig_qa/phantom_blizzard_fox_metrics.json`.
+- Godot 4.8 exact repo path 15/15 headless and 17/17 native visible render/inspection; neutral quantized bind error 0.00012884, actual native idle/tail fan motion .02177/.03343 units; 532,968 measured non-tiny triangle-edge instances per preview sampled pose, zero >1.6×, max 1.3983/1.3452. Verify `godot --headless --path . --script tests/capture_beast_rig_qa.gd -- phantom_blizzard_fox`.
+
+Pending: individualized Bellwraith, Fengxi, Xianhe; separate device plaque for future equipped form. Continued refinement of independent joint motion and more extreme poses is still required.
