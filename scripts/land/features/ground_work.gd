@@ -7,6 +7,8 @@ extends RefCounted
 ##   {"add": "hill", "at": Vector2(0, 0), "radius": 30.0, "high": 14.0}              (high -8 is a hollow)
 ##   {"add": "gorge", "through": [...], "wide": 14.0, "deep": 25.0}                  straight-sided; roads cross it on a bridge
 ##   {"add": "terraces", "at": Vector2(0, 0), "radius": 40.0, "step": 1.7}           a hillside in steps, for crops
+##   {"add": "fields", "hill": func(p) -> how high, "share": func(p) -> 0..1, "box": Rect2, "step": 1.5}      the same for a farm you walk about on: level
+##       fields with a dry stone wall under each (scripts/land/field_walls.gd). hill is how the smooth hill lies there, share where there's to be fields
 
 const PATH := preload("res://scripts/land/path.gd")
 
@@ -58,3 +60,13 @@ static func terraces(land, f: Dictionary) -> void:
 		var p: Vector2 = g.spot(k); var share: float = (1.0 - smoothstep(0.72, 1.0, p.distance_to(at) / radius + 0.2 * land.noise.get_noise_2d(p.x, p.y))) * (1.0 - kept[k])
 		if share <= 0.0: continue
 		var s: float = g.h[k] / step; var part := s - floorf(s); g.h[k] = lerpf(g.h[k], (floorf(s) + smoothstep(0.80, 0.97, part)) * step, share); var top := share * (1.0 - smoothstep(0.72, 0.85, part)); fields[k] = maxf(fields[k], top); green[k] = maxf(green[k], top * 0.8 * land.grows); mud[k] = maxf(mud[k], top * 0.35)
+
+
+static func fields(land, f: Dictionary) -> void:
+	var g = land.g; var step: float = f.get("step", 1.5); var box: Rect2 = f.box; var kept: PackedFloat32Array = g.layer("kept"); var green: PackedFloat32Array = g.layer("green"); var fields_: PackedFloat32Array = g.layer("field"); var road: PackedFloat32Array = g.layer("road"); var e := 0.4
+	for k in g.h.size():
+		var p: Vector2 = g.spot(k); if not box.has_point(p): continue
+		var share: float = f.share.call(p); if share <= 0.0: continue
+		var y: float = f.hill.call(p); var fall := Vector2(f.hill.call(p + Vector2(e, 0)) - y, f.hill.call(p + Vector2(0, e)) - y).length() / e; var level := floorf(y / step); var behind := (y - level * step) / maxf(fall, 0.10)
+		g.h[k] = lerpf(g.h[k], (level - 1.0 + smoothstep(0.45, 1.55, behind)) * step, share); kept[k] = maxf(kept[k], smoothstep(0.0, 0.5, share)); green[k] = maxf(green[k], share * 0.9 * land.grows)      # (it comes up behind the wall, under the bank on top of it)
+	f.lines = load("res://scripts/land/field_walls.gd").lines(f.hill, f.share, box, step); land.after(func(root): load("res://scripts/land/field_walls.gd").build(land, f, root))
