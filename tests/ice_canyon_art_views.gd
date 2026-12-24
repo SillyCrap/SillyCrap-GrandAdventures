@@ -15,7 +15,7 @@ func run()->void:
  var source:PackedVector3Array=d.vertices
  var rw:int=(terrain.w-1)*terrain.SUB+1;var step:float=terrain.STEP/terrain.SUB
  terrain_script._cache[str(terrain.floors.hash())]=[null,terrain.heights,terrain.w,terrain.d,source]
- var paths=load("res://scripts/paths.gd");var glacier=load("res://scripts/glacier_tarn.gd")
+ var paths=load("res://scripts/paths.gd")
  var st:=SurfaceTool.new();st.begin(Mesh.PRIMITIVE_TRIANGLES)
  var i0:=floori((-27.-terrain.X0)/step);var i1:=ceili((27.-terrain.X0)/step)
  var j0:=floori((-114.-terrain.Z0)/step);var j1:=ceili((-65.-terrain.Z0)/step)
@@ -23,7 +23,7 @@ func run()->void:
  for j in range(j0,j1+1):
   for i in range(i0,i1+1):
    var p:=source[j*rw+i]
-   st.set_color(Color(maxf(paths.weight(p.x,p.z),glacier.trail_ink(p.x,p.z)),0.,maxf(paths.lush(p.x,p.z),glacier.bank_cover(p.x,p.z)),paths.thermal(p)))
+   st.set_color(Color(paths.weight(p.x,p.z),0.,paths.lush(p.x,p.z),paths.thermal(p)))
    st.add_vertex(p)
  for j in rows-1:
   for i in cols-1:

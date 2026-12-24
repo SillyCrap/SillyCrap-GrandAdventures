@@ -47,7 +47,9 @@ const LINES := {
 	"pot1": ["The pot did not survive. The honey, however, was absolutely fine.", "Stiffles", "Worth it."],
 	"patch": ["Our heroes wandered into Alf's patch. Nobody would ever speak of the next twenty minutes.", "Larry", "Why is everything so... green?"],
 	# arriving somewhere new
-	"terraces_top": ["Five terraces, five waterfalls, and one very tired llama. The view, everyone agreed, was worth it.", "Larry", "I'm not agreeing to anything."],
+	"farm": ["The farm terraces. Carl's side of the family. They rise at dawn, and then most of them go back to sleep standing up.", "Stiffles", "Nobody push anybody."],
+	"cow_dominoes": ["And that, children, is why cows sleep in a field, and not in a row.", "Larry", "I saw nothing. I was somewhere else."],
+	"terraces_top": ["Forty steps of field, one mountain of hay, and one very tired llama. The view, everyone agreed, was worth it.", "Larry", "I'm not agreeing to anything."],
 	"shrine": ["Hidden in the rocks, a shrine. Very quiet. Very old. Very full of statues that looked... surprised.", "Stiffles", "Don't look her in the eye."],
 	"cloud_dock": ["Cloud Dock. Where the cargo flies, the cranes creak, and the dolphins take no tips.", "Stiffles", "Can we ride one? CAN WE?"],
 	"jade_valley": ["Down, down, down the mountain, to Jade Valley. Lanterns, noodles, and absolutely no bears.", "Larry", "Finally, somewhere civilised."],

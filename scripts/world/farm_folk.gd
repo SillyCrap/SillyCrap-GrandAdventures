@@ -5,6 +5,7 @@ extends RefCounted
 ## next one with her if you hit her the right way. Then they get up, and have something to say about it.
 ## The Leaky Delivery: Butter Bean carries water up from the well to the barn, all day. It's never there when he is.
 ## The haystack snores. That's Brother Bo.
+## The dinner bell: ring it, and everybody who's awake drops what they're doing and comes running. There's no dinner.
 
 const FARM := preload("res://scripts/world/farm_land.gd")
 const FINISH := preload("res://scripts/visual/wind_bell_cow_finish.gd")
@@ -16,7 +17,8 @@ const COWS := [
 	["Hooftread", 1.70, 0.72, 4, "porter", [[Vector2(69.0, 42.6), "cow_feed", 6.0, 230.0], [Vector2(70.6, 45.2), "view", 2.0, 90.0], [Vector2(69.2, 40.9), "cow_mill", 5.0, 200.0]], ["Built that barn myself. It leans because I lean.", "If the haystack snores, leave it be. It's had a long week."]],
 	["Daisy Wu", 1.52, 1.02, 5, "terrace gardener", [[Vector2(91.4, 35.6), "cow_feed", 5.0, 20.0], [Vector2(91.4, 31.0), "view", 3.0, 270.0], [Vector2(91.6, 28.6), "cow_mill", 4.0, 120.0]], ["That's a wolf. Terrifying, isn't it? I sewed the ears on.", "Mind the carrots. They're counted."]],
 ]
-const WATER_ROUND := [Vector2(49.4, 21.4), Vector2(50.6, 26.4), Vector2(54.8, 29.8), Vector2(60.0, 30.4), Vector2(62.5, 34.0), Vector2(62.1, 38.6), Vector2(65.0, 41.6), Vector2(67.2, 41.8)]
+const WATER_ROUND := [Vector2(49.4, 21.4), Vector2(50.6, 26.4), Vector2(54.8, 29.8), Vector2(60.0, 30.4), Vector2(62.5, 34.0), Vector2(62.1, 38.6), Vector2(65.0, 41.6), Vector2(66.6, 44.0)]
+const NO_DINNER := ["There's no dinner.", "Who rang that?", "That's not dinner. That's a goat.", "I RAN for this.", "Every time. I fall for it every time."]
 const EMPTY := ["Full when I left!", "...Where does it all GO?", "It's evaporation. It's a dry mountain.", "Right. Again."]
 
 
@@ -24,7 +26,24 @@ const EMPTY := ["Full when I left!", "...Where does it all GO?", "It's evaporati
 class Cow extends "res://scripts/mountain_locals.gd".Resident:
 	const WAKES := 26.0
 	var sleeper := false; var bed := Vector3.ZERO; var awake_until := 0.0; var tipped := 0; var row: Array = []
-	var _tip := -1.0; var _way := Vector3.RIGHT; var _by: Node3D; var _stood: Transform3D; var _passed := false; var _snore := 0.0; var _paid := {}
+	var _tip := -1.0; var _way := Vector3.RIGHT; var _by: Node3D; var _stood: Transform3D; var _passed := false; var _snore := 0.0; var paid := {}        # (whose purse has had it today: the row shares one list)
+
+	var _dinner := -1.0; var _not_again := 0.0; var _table := Vector3.ZERO; var called := 0
+
+	## The bell went.
+	func dinner(at: Vector3, i: int) -> void:
+		if _tip >= 0.0 or clock < _not_again: return                      # (they won't fall for it twice running)
+		if asleep(): if i % 2 == 0: say(["Save me some.", "Five more minutes..."][i / 2 % 2]); return
+		called += 1; _dinner = clock + 9.0 + i * 0.35; _not_again = _dinner + 25.0; var a := TAU * i / 7.0 + 0.5; _table = at + Vector3(sin(a), 0, cos(a)) * 2.3; load("res://scripts/anime.gd").emote(self, "sparkle", 1.2); act_until = 0.0
+		if i % 3 == 0: say(["Dinner!", "DINNER?", "Is it hay? I hope it's hay."][i / 3 % 3])
+
+	func _think(dt: float) -> Vector3:
+		if _dinner < 0.0: return super(dt)
+		if clock > _dinner:
+			_dinner = -1.0; load("res://scripts/anime.gd").emote(self, "anger", 1.0); say(NO_DINNER[randi() % NO_DINNER.size()]); return Vector3.ZERO
+		var to := _table - global_position; to.y = 0.0
+		if to.length() < 0.5: state = "idle"; return Vector3.ZERO
+		state = "walk"; return to.normalized() * 3.6
 
 	func asleep() -> bool: return sleeper and _tip < 0.0 and clock > awake_until
 
@@ -87,9 +106,9 @@ class Cow extends "res://scripts/mountain_locals.gd".Resident:
 		if _passed or _by == null or not is_instance_valid(_by) or not "controlled" in _by: return
 		var game := get_node_or_null("/root/Game"); var slot: int = game.wallet_owner(_by) if game else 0       # the last one down: what was in her apron goes to whoever started it, once a day each
 		if slot < 1: return
-		var down: int = row.filter(func(c): return c._tip >= 0.0).size(); var day := int(clock / 90.0)
-		if _paid.get(slot, -1) == day: return
-		_paid[slot] = day; game.add_gold(maxi(1, down), slot); load("res://scripts/anime.gd").emote(_by, "sparkle", 1.4)
+		var down: int = row.filter(func(c): return c._tip >= 0.0).size(); var day := int(clock / 420.0)
+		if paid.get(slot, -1) == day: return
+		paid[slot] = day; game.add_gold(maxi(1, down), slot); load("res://scripts/anime.gd").emote(_by, "sparkle", 1.4)
 		if sfx: sfx.play("pop", at, 0.0, 1.5)
 		if down >= row.size() and folk and folk.main and folk.main.get("narrator"): folk.main.narrator.beat("cow_dominoes", _by)
 
@@ -99,6 +118,7 @@ class Carrier extends Cow:
 	var full := 1.0; var buckets: Array = []; var drips: Array = []; var _leg := 0; var _pause := 0.0; var trips := 0
 
 	func _think(dt: float) -> Vector3:
+		if _dinner >= 0.0: return super(dt)
 		var to: Vector3 = routine[_leg][0] - global_position; to.y = 0.0
 		for d in drips: d.emitting = full > 0.02 and _pause <= 0.0 and _leg > 0
 		if _pause > 0.0:
@@ -110,20 +130,21 @@ class Carrier extends Cow:
 			if routine[_leg][1] == "well": _pause = 4.0; facing = routine[_leg][3]; return Vector3.ZERO
 			if routine[_leg][1] == "barn": _pause = 4.5; trips += 1; full = 0.0; _pour(); say(EMPTY[trips % EMPTY.size()]); load("res://scripts/anime.gd").emote(self, "sweat", 1.4); return Vector3.ZERO
 			_leg = (_leg + 1) % routine.size(); return Vector3.ZERO
-		if full > 0.0 and _leg > 0 and _leg <= routine.size() / 2: full = maxf(0.0, full - dt * 0.030); _pour()
+		if full > 0.0 and _leg > 0 and _leg <= routine.size() / 2: full = maxf(0.0, full - dt * 0.037); _pour()
 		state = "walk"; return to.normalized() * speed
 
 	func _pour() -> void: for b in buckets: b.position.y = lerpf(-0.13, 0.10, full); b.visible = full > 0.03
 
 
 static func build(folk: Node, place: Node3D) -> Array:
-	var all := []; var row := []; var deg := func(a: float) -> float: return deg_to_rad(a)
+	var all := []; var row := []; var paid := {}; var deg := func(a: float) -> float: return deg_to_rad(a)
 	for q in SLEEPERS:
-		var c := _cow(folk, Cow.new(), q[0], q[1], q[2], all.size() + 2, "dairy farmer", [[q[3], "idle", 99.0, 0.0]], UP_AGAIN); c.sleeper = true; c.row = row; row.append(c); all.append(c)
+		var c := _cow(folk, Cow.new(), q[0], q[1], q[2], all.size() + 2, "dairy farmer", [[q[3], "idle", 99.0, 0.0]], UP_AGAIN); c.sleeper = true; c.row = row; c.paid = paid; row.append(c); all.append(c)
 	for q in COWS: all.append(_cow(folk, Cow.new(), q[0], q[1], q[2], q[3], q[4], q[5].map(func(s): return [s[0], s[1], s[2], deg.call(s[3])]), q[6]))
 	var round_ := []; for i in WATER_ROUND.size(): round_.append([WATER_ROUND[i], "well" if i == 0 else "barn" if i == WATER_ROUND.size() - 1 else "walk", 1.0, PI if i == 0 else PI * 0.5])
 	for i in range(WATER_ROUND.size() - 2, 0, -1): round_.append([WATER_ROUND[i], "walk", 1.0, 0.0])
 	var bean := _cow(folk, Carrier.new(), "Butter Bean", 1.50, 0.98, 6, "", round_, ["Best water on the mountain. You'll taste it. Any day now.", "They're good buckets. They were my grandfather's. So are the holes."]) as Carrier; _yoke(bean); all.append(bean)
+	if place.made.has("Bell"): place.made.Bell.rung.connect(func(hard: float, by: Node) -> void: if by != null and hard > 0.2: for i in all.size(): if all[i] is Cow: all[i].dinner(place.made.Bell.global_position, i))
 	# and the ones who were here before
 	var local := func(name_: String, model: String, height: float, at: Vector2, voice: String, pitch: float, roam: float) -> Node: return folk._add({"name": name_, "role": "local", "model": model, "height": height, "at": FARM_AT(at), "voice": voice, "pitch": pitch, "roam": roam, "speed": 0.9})
 	all.append(local.call("Little Lin", "ratkid", 0.55, Vector2(70.0, 48.2), "rat", 1.45, 2.2)); all.append(local.call("Auntie Mei", "ram", 1.05, Vector2(55.4, 26.0), "ram", 0.9, 1.6)); all.append(local.call("Old Shu", "rat", 0.9, Vector2(71.4, 6.0), "rat", 0.8, 1.0))

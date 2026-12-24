@@ -1,4 +1,4 @@
-extends Terraces
+extends Node3D
 class_name Valley
 ## The other side of the mountain. A road leaves the town plaza westward and winds through a pass in the hills down to
 ## Jade Valley (scripts/world/jade_valley.gd: the walled town, its river and its hill), beyond it the honey bog
@@ -321,7 +321,7 @@ static func fall_limit(at: Vector3) -> float:
 	return -14.0
 
 
-func build(level) -> Terraces:
+func build(level) -> Node3D:
 	name = "Valley"
 	_trail_dressing(level.terrain)
 	preload("res://scripts/jade_survey_perch.gd").attach(self, level.terrain)

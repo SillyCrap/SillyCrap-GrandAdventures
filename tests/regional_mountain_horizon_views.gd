@@ -61,14 +61,6 @@ func run() -> void:
 	await views(game,cam,"Lantern lookout",Vector3(-8.,9.0,69.),Vector3(14.,7.,197.),args[0])
 	level.queue_free()
 	await process_frame
-	# Use the same cropped terrain sampling as the glacier material proof.
-	var crop=load("res://tests/glacier_finish_views.gd").new()
-	crop.sample(field,Rect2(58.,-37.,67.,60.))
-	crop.free()
-	var glacier: Node3D=load("res://scripts/glacier_tarn.gd").new().build(field)
-	stage.add_child(glacier)
-	await views(game,cam,"Glacier overlook",Vector3(77.5,48.0,13.0),Vector3(180.0,52.0,-15.0),args[0])
-	glacier.queue_free()
 	field.queue_free()
 	await process_frame
 	var uplands: Node3D=load("res://scripts/high_mountain.gd").new()

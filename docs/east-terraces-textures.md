@@ -1,5 +1,7 @@
 # East Terraces: material coverage
 
+> **History.** The place this describes was rebuilt on Dec 24: see [the farm terraces](farm-terraces.md). The files and tests named below are in git history (before `419e04a6`).
+
 - Stair treads and low cheeks read as quarried stone blocks instead of
   oversized road cobbles. The four upper flights still use their original
   swept center, snow compaction atlas, and continuous slope collider.

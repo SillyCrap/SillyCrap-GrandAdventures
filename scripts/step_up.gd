@@ -11,13 +11,15 @@ static func over(body: CharacterBody3D, want: Vector2, half: float, dt: float, h
 	if want.length_squared() < 0.16 or not body.is_on_wall():
 		return 0.0
 	var dir := want.normalized()
+	var wall := cos(body.floor_max_angle)                              # (steeper than it can walk on. A round body meets a low edge at a slant, and that counts too)
 	var facing_it := false                                             # against something still, in the way we're going?
 	for i in body.get_slide_collision_count():
 		var hit := body.get_slide_collision(i)
-		var n := hit.get_normal()
-		if absf(n.y) < 0.64 and hit.get_collider() is StaticBody3D and Vector2(n.x, n.z).dot(dir) < -0.2:
-			facing_it = true
-			break
+		for k in hit.get_collision_count():                            # (one collision can touch the floor and the edge at once: look at every contact)
+			var n := hit.get_normal(k)
+			if absf(n.y) < wall and hit.get_collider(k) is StaticBody3D and Vector2(n.x, n.z).dot(dir) < -0.2:
+				facing_it = true
+				break
 	if not facing_it:
 		return 0.0
 	# The hitbox is square to the world. Straight ahead of the middle first; on a slant it's a corner of it that gets there before

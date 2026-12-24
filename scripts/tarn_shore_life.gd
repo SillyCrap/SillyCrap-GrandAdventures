@@ -25,7 +25,8 @@ var active := false
 var mode := "shore"
 
 
-static func add_to(scene: Node3D, terrain: Terrain, samples: PackedVector3Array, pool: Vector3, radii: Vector2, lookout: Vector3) -> void:
+## [terrain]: anything with a visual_surface_y(x, z, samples), so a piece of land of its own will do (scripts/world/farm_place.gd)
+static func add_to(scene: Node3D, terrain, samples: PackedVector3Array, pool: Vector3, radii: Vector2, lookout: Vector3) -> void:
 	var loc := _shelf(terrain,samples,pool,radii,lookout)
 	if loc.is_empty():
 		return
@@ -43,19 +44,19 @@ static func add_to(scene: Node3D, terrain: Terrain, samples: PackedVector3Array,
 
 ## Find a real waterline cut where dry rock is gentle enough to stand on,
 ## and the view from the trail is above the shaping bank.
-static func _shelf(terrain: Terrain, source: PackedVector3Array, pool: Vector3, radii: Vector2, lookout: Vector3) -> Array:
+static func _shelf(terrain, source: PackedVector3Array, pool: Vector3, radii: Vector2, lookout: Vector3) -> Array:
 	# Start on the northwest side visible from the lookout; never overlap the
 	# inlet southeast of this shelf or the outlet on the far bank.
 	for dir: Vector2 in [Vector2(-.54,-.84),Vector2(-.83,-.56), Vector2(-.97,-.25),Vector2(-.26,-.96),Vector2(0,-1)]:
 		var edge := Vector3(dir.x*radii.x,0,dir.y*radii.y)
 		for r in range(83,113,3):
 			var at := pool + edge * (float(r)*.01)
-			var dry := terrain.visual_surface_y(at.x,at.z,source)
+			var dry: float = terrain.visual_surface_y(at.x,at.z,source)
 			if dry < pool.y+.035 or dry > pool.y+.50:
 				continue
 			at.y = dry + .018
 			var surface := pool + edge * (float(r)*.01-.21)
-			var front := terrain.visual_surface_y(surface.x,surface.z,source)
+			var front: float = terrain.visual_surface_y(surface.x,surface.z,source)
 			if front > pool.y-.26:
 				continue
 			var clear := true

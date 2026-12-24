@@ -35,6 +35,8 @@ static func order() -> Dictionary:
 		"with": (load("res://scripts/world/lantern_town.gd").yards() if ResourceLoader.exists("res://scripts/world/lantern_town.gd") else []) + [
 			{"add": "river", "through": RIVER, "wander": 0.8, "wide": 5.6, "deep": 1.2, "source": 0.8, "frozen": 0.45, "step": 0.6, "levels": [[Vector2(45.2, -6.0), 18.6], [Vector2(44.0, -5.7), POOL], [Vector2(31.2, 1.4), -0.55], [Vector2(29.0, 60.2), -1.7], [Vector2(26.4, 65.4), -14.5], [Vector2(21.0, 74.6), -18.4], [Vector2(12.0, 86.0), -21.9]]},
 			{"add": "river", "through": STREAM, "wander": 0.25, "wide": 2.5, "deep": 0.75, "source": 0.9, "frozen": 0.25, "step": 0.4, "sheets": 5, "levels": [[Vector2(28.4, 0.4), -0.30], [Vector2(15.0, 4.6), -0.95], [Vector2(-9.7, 21.6), -1.2], [Vector2(-10.6, 62.2), -2.6], [Vector2(-10.5, 64.8), -13.0], [Vector2(-9.0, 72.0), -18.8], [Vector2(0.4, 82.6), -21.9]]},
+			# what's left of the water off the farm terraces (farm_land.gd STREAM), down into the river
+			{"add": "river", "through": [Vector2(40.4, 39.0), Vector2(38.2, 39.7), Vector2(36.0, 40.4), Vector2(33.6, 41.8)], "wander": 0.0, "wide": 2.6, "deep": 0.7, "source": 0.9, "step": 0.5, "sheets": 0, "levels": [[Vector2(40.4, 39.0), 1.95], [Vector2(38.2, 39.7), 1.2], [Vector2(36.0, 40.4), -0.5], [Vector2(33.6, 41.8), -1.12]]},
 			# the square, and Canal Street
 			{"add": "flat", "at": Vector2(0.0, 1.0), "size": Vector2(23.0, 25.0), "turn": 0.0, "level": 0.0, "trodden": 0.5, "cut": 1.6, "fill": 0.9},
 			{"add": "flat", "at": Vector2(0.8, 41.5), "size": Vector2(9.0, 41.0), "turn": 0.0, "level": 0.0, "trodden": 0.5, "cut": 1.6, "fill": 1.2},
@@ -139,5 +141,7 @@ static func _meets(p: Vector2) -> Vector2:
 	if share <= 0.0: return Vector2.ZERO
 	var next: float = old.call(p.x, p.y)
 	if p.y < -20.0 and absf(p.x) < 15.6: next = lerpf(next, 2.36, smoothstep(15.6, 14.3, absf(p.x)))          # (the terrace's paving, and the farm's: they're laid on top of the old ground)
-	if p.x > 36.0: next = lerpf(next, 2.96, smoothstep(21.3, 22.4, p.y) * smoothstep(44.4, 43.3, p.y))
+	if p.x > 30.0:                                                          # (east it's the farm terraces, and they come to meet us)
+		var level := smoothstep(21.3, 22.4, p.y) * smoothstep(44.4, 43.3, p.y) if p.x > 36.0 else 0.0; next = lerpf(next, 2.96, level)
+		share *= 1.0 - (1.0 - level) * smoothstep(-5.0, -1.5, load("res://scripts/world/farm_land.gd").rim(p))
 	return Vector2(next + lerpf(-0.7, 0.04, smoothstep(0.0, 1.8, far)), share)

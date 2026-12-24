@@ -711,6 +711,7 @@ func _cloud_bank() -> void:
 	for i in 18:
 		var p := MeshInstance3D.new()
 		p.name = "LongCloudBank"
+		p.add_to_group(&"cloud_bank")      # (the land needn't make room for it: tools/land/survey_lower.gd)
 		p.mesh = model
 		p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		p.position = Vector3(150.0+float(i%9)*23.2,10.6+3.3*sin(i*1.89),-72.+floorf(float(i)/9.)*14.6+sin(i*1.38)*10.8)
@@ -725,6 +726,7 @@ func _cloud_bank() -> void:
 	for i in 13:
 		var thin := MeshInstance3D.new()
 		thin.name = "WindCombCloudVeil"
+		thin.add_to_group(&"cloud_bank")
 		thin.mesh = model
 		thin.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		thin.position = Vector3(154.+i*16.4,14.3+sin(i*1.9)*3.5,-65.+10.8*cos(i*2.2))

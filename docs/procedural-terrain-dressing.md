@@ -9,7 +9,7 @@ Glacier Overlook is the first live region. Authored trails, gate, rivers, struct
 
 Unit test: `godot --headless --path . --script res://tests/terrain_dressing_layout_qa.gd` checks repeatable placement, seed variation, protected footprints, tree spacing, all six families, the global cap and the denser bank profile.
 
-Gameplay regression: `godot --headless --path . --fixed-fps 60 --script res://tests/glacier_live_sluice_qa.gd`.
+(Glacier Overlook was rebuilt on Dec 24: [farm terraces](farm-terraces.md).)
 
 The legacy Tarn hillside placements are also fitted to the rendered surface.
 For the multi-trunk pine asset this checks the individual trunk feet, narrows

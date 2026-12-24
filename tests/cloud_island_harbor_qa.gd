@@ -25,7 +25,7 @@ func run()->void:
  stage=Node3D.new()
  root.add_child(stage)
  var ridge:=load("res://scripts/ridge.gd") as GDScript
- native=(load("res://scripts/terrain.gd") as GDScript).new().build(ridge.LEDGES+[ridge.PEAK])
+ native=(load("res://scripts/terrain.gd") as GDScript).new().build([ridge.PEAK])
  nmesh=native.visual_surface_vertices()
  var harbor:Node3D=cls.new().build(native)
  stage.add_child(harbor)

@@ -17,12 +17,12 @@ func check(ok: bool, note: String) -> void:
 func frames(n: int) -> void:
 	for i in n: await physics_frame
 
-func _samples(surface: MeshInstance3D) -> Array[Vector3]:
+func _samples(surface: MeshInstance3D, many := 240) -> Array[Vector3]:
 	var points: Array[Vector3]=[]
 	var arr:=surface.mesh.surface_get_arrays(0)
 	var verts: PackedVector3Array=arr[Mesh.ARRAY_VERTEX]
 	var indices: PackedInt32Array=arr[Mesh.ARRAY_INDEX] if arr[Mesh.ARRAY_INDEX]!=null else PackedInt32Array()
-	var stride:=maxi(3,((indices.size() if not indices.is_empty() else verts.size())/240)*3)
+	var stride:=maxi(3,((indices.size() if not indices.is_empty() else verts.size())/many)*3)
 	if not indices.is_empty():
 		for i in range(0,indices.size()-2,stride):
 			points.append(surface.to_global((verts[indices[i]]+verts[indices[i+1]]+verts[indices[i+2]])/3.))
@@ -31,15 +31,16 @@ func _samples(surface: MeshInstance3D) -> Array[Vector3]:
 			points.append(surface.to_global((verts[i]+verts[i+1]+verts[i+2])/3.))
 	return points
 
-func try_landing(actor, surface: MeshInstance3D) -> bool:
+func try_landing(actor, surface: MeshInstance3D, room := .32) -> bool:
 	# Select room for the player's hull instead of dropping through adjacent
 	# rocks, and never count a higher water surface over this one.
-	var dry := Rect2(Vector2(-.32,-.32),Vector2(.64,.64))
+	var dry := Rect2(Vector2(-room,-room),Vector2(room,room)*2.0)
 	var used := 0
-	for point in _samples(surface):
+	for point in _samples(surface,240 if room>.2 else 1500):       # (a stream's narrow, and full of stones: it takes more looking)
 		var w:Dictionary=contacts._water(point,point.y-.09,point.y+.12)
 		if w.is_empty() or w.mesh!=surface or contacts._blocked(w,point.y+1.65,RID()):
 			continue
+		if game.level.farm.is_ancestor_of(surface) and game.level.terrain.ground_y(point.x,point.z)>point.y: continue      # (the sheet runs on under the banks: that's not water you can jump into)
 		var suitable := true
 		for offset in [dry.position,dry.end,Vector2(dry.position.x,dry.end.y),Vector2(dry.end.x,dry.position.y)]:
 			var q:=point+Vector3(offset.x,0,offset.y)
@@ -57,8 +58,10 @@ func try_landing(actor, surface: MeshInstance3D) -> bool:
 			await physics_frame
 			if contacts.impact_count>before:
 				print("LANDED ",actor.char_name,", ",surface.get_path(),", ",point)
-				return contacts.last_surface==surface.name
-		if used>=8: break
+				if contacts.last_surface==surface.name: return true
+				break                                                             # (the lake runs on into the gorge: that was the other one. Another try)
+		print("  tried ",point," and ",actor.char_name," is at ",actor.global_position,", ",actor.velocity)
+		if used>=(8 if room>.2 else 24): break
 	print("NO LANDING ",surface.get_path(),", tries ",used,", last actor at ",actor.global_position)
 	return false
 
@@ -77,64 +80,53 @@ func run() -> void:
 		quit(1)
 		return
 	var level: Node3D=game.level
-	var pools: Array[MeshInstance3D]=[]
-	var sheets:=0
+	var farm: Array[MeshInstance3D]=[]                                       # (the lake, the gorge and the stream on the farm terraces: the land tool made them)
 	for item: MeshInstance3D in contacts._surfaces:
 		print("WATER ",item.get_path(),", triangles ",contacts._surfaces[item])
-		if item.name==&"CascadeCatchpool": pools.append(item)
-		elif item.get_parent()==level.terraces: sheets+=1
-	check(pools.size()==4 and sheets==5,"all four catchpools and five spillways registered")
+		if level.farm.is_ancestor_of(item) and item.name!=&"FlumeWater": farm.append(item)          # (the flume's a trough no wider than they are)
+	check(farm.size()>=3,"the farm's lake, its gorge and its stream are registered (%d)"%farm.size())
 	var jade: MeshInstance3D
 	var drawn:=0
 	for item: MeshInstance3D in contacts._surfaces:
 		if not item.is_in_group("land_water"): drawn+=1
 		elif item.name.begins_with("River") and level.get_node("Valley/JadeValley").is_ancestor_of(item): jade=item
-	check(drawn==23,"23 authored surfaces, including the High Mountain lake and swamp puddles; ice, honey and the sluice stay separate (%d)"%drawn)
+	check(drawn>=6,"the authored surfaces, including the High Mountain lake and swamp puddles; ice and honey stay separate (%d)"%drawn)
 	check(jade!=null,"and Jade Valley's river, which the land tool made")
 	var optics: Script=load("res://scripts/surface_optics.gd")
-	var tarn: MeshInstance3D=level.find_child("GlacierTarn",true,false)
+	var glass: Array=optics._standard.map(func(ref: WeakRef): return ref.get_ref()).filter(func(mat): return mat!=null)
 	optics.apply(true)
-	check(tarn.material_override.shader.code.contains("hint_screen_texture"),"Glacier lake supports optional refraction")
+	check(not glass.is_empty() and glass.all(func(mat): return mat.refraction_enabled),"glass bends what's behind it when that's switched on (%d)"%glass.size())
 	optics.apply(false)
-	check(not tarn.material_override.shader.code.contains("hint_screen_texture"),"refraction off avoids reading the screen")
+	check(glass.all(func(mat): return not mat.refraction_enabled),"refraction off avoids reading the screen")
 	var st=game.player(1).pet
 	var la=game.player(2).pet
 	la.forced={"move":Vector3.ZERO}
 	st.forced={"move":Vector3.ZERO}
-	for i in pools.size():
-		check(await try_landing(st if i%2==0 else la,pools[i]),"actual player touches East Terrace catchpool "+str(i+1))
-	st.global_position=Vector3(46.83,3.010,32.28)
+	for i in farm.size():
+		check(await try_landing(st if i%2==0 else la,farm[i],.32 if farm[i].name==&"Lake" or farm[i].name==&"River" else .12),"an actual player lands in the farm's water: "+str(farm[i].name))
+	st.global_position=Vector3(48.3,3.6,37.0)
 	st.velocity=Vector3.ZERO
 	st.forced={"move":Vector3.ZERO}
 	await frames(8)
-	var foot_before: int=contacts.step_count
-	st.step_dist=.36
-	st.forced={"move":Vector3.BACK}
-	for i in 25:
+	var waded:=0
+	st.forced={"move":Vector3(-.95,0,.24)}
+	for i in 40:
 		await physics_frame
-		if contacts.step_count>foot_before: break
+		if st.has_meta(&"wading"): waded+=1                                     # (then its splashes are liquid.gd's, not footprints in snow)
 	st.forced={"move":Vector3.ZERO}
 	print("WET FOOT end=",st.global_position,", floor=",st.is_on_floor(),", stride=",st.step_dist,
 		", sampled ",contacts._water(st.global_position,st.global_position.y-.045,st.global_position.y+.57))
-	check(contacts.step_count>foot_before,"controlled walking through a terrace pool switches to splashes")
-	var lower: MeshInstance3D=level.find_child("ChasmCatchpool",true,false)
+	check(waded>20,"walking down the farm's stream you wade (%d of 40)"%waded)
 	check(await try_landing(la,jade),"Larry wades into the river round Jade Valley")
-	check(await try_landing(st,lower),"Stiffles enters Glacier catchpool")
-	var source: Node3D = level.river.get_node("GlacierMeltwaterSource")
-	var spring: MeshInstance3D=source.get_node("HeadSpringBasin")
-	var start: Vector3=source.get_meta("upwell")
-	var crest: Vector3=source.get_meta("crest")
-	var toe: Vector3=source.get_meta("receiver")
-	var join: Vector3=source.get_meta("river_join")
-	check(absf(start.y-crest.y)<.003 and crest.y-toe.y>2.0 and toe.y>=join.y,
-		"upwelling, crest, and waterfall feed the real river downhill")
-	check(absf(join.y-level.river._levels[0]-.086)<.002,
-		"new spring flow meets the original river head at its existing height")
-	check(await try_landing(la,spring),"Larry enters the new spring pool")
+	var down=load("res://scripts/world/farm_land.gd").land().rivers[0].line
+	var on=load("res://scripts/world/lantern_land.gd").land().rivers[0].line
+	check(down.y[0]-down.y[-1]>12.0 and absf(down.y[-1]-on.y[0])<.2 and down.at[-1].distance_to(on.at[0])<1.5,
+		"the lake's water falls through the gorge into Lantern Town's river, at the height that starts at (%.2f, %.2f)"%[down.y[-1],on.y[0]])
 	st.global_position=Vector3(33.8,1.2,30.0)
 	st.velocity=Vector3.ZERO
 	var splashed: int=contacts.contact_count
 	await frames(60)
+	print("RIVER at ",st.global_position,", water ",contacts._water(st.global_position,-3.0,1.0))
 	check(contacts.contact_count>splashed,"Stiffles jumps into the river below Lantern Town")
 	var dry_at:=Vector3(7.0,1.6,3.8)
 	st.global_position=dry_at

@@ -1,5 +1,5 @@
 extends SceneTree
-## The terraced hillside across the river: from the town side, and from the first tier.
+## The farm terraces: from Lantern Town, from the dairy's yard, and from the barn.
 func _initialize() -> void:
 	_run.call_deferred()
 func _run() -> void:
@@ -11,7 +11,7 @@ func _run() -> void:
 	var t = main.level.terrain
 	var cam = main.players[0].cam
 	cam.set_view(3)
-	var views := [[Vector3(30, 0, 33), Vector3(60, 10, 33), "t1_hill"], [Vector3(45, 3.6, 36), Vector3(70, 14, 30), "t2_tiers"], [Vector3(58, 10.6, 30), Vector3(76, 17, 33), "t3_top"]]
+	var views := [[Vector3(30, 0, 33), Vector3(60, 10, 33), "t1_hill"], [Vector3(50, 0, 26), Vector3(76, 14, 34), "t2_yard"], [Vector3(70, 0, 40), Vector3(86, 26, 10), "t3_barn"]]
 	for v in views:
 		var p: Vector3 = v[0]
 		if p.y == 0:
@@ -26,6 +26,5 @@ func _run() -> void:
 		for i in 15: await physics_frame
 		await process_frame
 		root.get_texture().get_image().save_png("shots/%s.png" % v[2])
-	print("falls ", main.level.terraces.falls.size(), " stiffles y ", main.stiffles.global_position.y)
 	print("shots done")
 	quit()

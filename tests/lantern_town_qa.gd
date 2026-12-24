@@ -114,16 +114,17 @@ func edge() -> void:
 				var skip: Array[RID] = []; var hit := {}
 				for tries in 6:                                                    # (through whatever's standing there, down to the ground)
 					var ray := PhysicsRayQueryParameters3D.create(Vector3(p.x, near + 3.0, p.y), Vector3(p.x, near - 4.0, p.y), 1); ray.exclude = skip; hit = space.intersect_ray(ray)
-					if hit.is_empty() or (hit.collider.is_in_group("land") and not hit.collider.is_in_group("land_things")) or lv.terrain.is_ancestor_of(hit.collider) or hit.collider.get_parent() == lv: break
+					if hit.is_empty() or (hit.collider.is_in_group("land") and not hit.collider.is_in_group("land_things") and not hit.collider.is_in_group("wayside")) or lv.terrain.is_ancestor_of(hit.collider) or hit.collider.get_parent() == lv: break
 					skip.append(hit.rid)
 				if hit.is_empty():
 					holes += 1
 					if holes < 12: print("  hole at ", p.snappedf(0.1), " land ", snappedf(near, 0.1))
 				elif hit.collider.get_parent() == lv and absf(hit.position.y - near) > 0.3: prev = {}; continue          # (a wall along the old terrace, not the ground)
 				elif not prev.is_empty() and prev.collider != hit.collider:
-					seams += 1; var up := absf(hit.position.y - prev.position.y); if up > 0.35 and hit.normal.y > 0.7 and prev.normal.y > 0.7: steps += 1; if steps < 24: print("  step of %.2f at %s, from %s (%s to %s)" % [up, hit.position.snappedf(0.1), prev.position.snappedf(0.1), prev.collider.name, hit.collider.name])
+					seams += 1; var up := absf(hit.position.y - prev.position.y); if up > 0.45 and hit.normal.y > 0.7 and prev.normal.y > 0.7: steps += 1; if steps < 24: print("  step of %.2f at %s, from %s (%s to %s)" % [up, hit.position.snappedf(0.1), prev.position.snappedf(0.1), prev.collider.name, hit.collider.name])
 					if up > worst: worst = up; where = hit.position
 				prev = hit
+	# (up to 45 cm: out on the wild slopes the two grids, 2 m and 1.25 m, can differ by that much in one spot. Where roads cross, land_joins_qa.gd and part=ways have a look)
 	check(seams > 100, "went over the join often enough to say (%d)" % seams)
 	check(holes == 0, "no hole round the edge (%d)" % holes); check(steps == 0, "no step where the old land takes over (%d, the worst %.2f m at %s)" % [steps, worst, where.snappedf(0.1)])
 

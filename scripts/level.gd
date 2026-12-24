@@ -34,7 +34,7 @@ var weed: WeedField
 var jui: JuiGrove
 var shrine: MedusaShrine
 var river: River
-var terraces: Terraces
+var farm: Node3D                     # the farm terraces (scripts/world/farm_place.gd)
 var ridge: Ridge
 var valley: Valley
 var hollow: MedusaHollow
@@ -153,35 +153,17 @@ func build() -> MountainLevel:
 	add_child(town_ext)
 	town_ext.build(self)
 	_walkways()
-	Terraces.lay(self)                                                  # the terraced hillside across the river
-	Ridge.lay_ridge(self)                                               # and on up the east ridge to Cloud Dock
+	Ridge.lay_ridge(self)                                               # Cloud Dock's plateau, up the east ridge
 	terrain = Terrain.new().build(floors)                          # the land all round: hills, cliffs, forests
 	add_child(terrain)
 	_town()
 	preload("res://scripts/summit_shoulder_powder.gd").install(self,terrain)
-	add_child(preload("res://scripts/glacier_tarn.gd").new().build(terrain))
-	preload("res://scripts/glacier_parallax.gd").install(self,true,[],true)
 	jui = JuiGrove.new().build(terrain)                                 # the jui jui bushes, round town
 	add_child(jui)
 	river = River.new().build(terrain)                                  # the glacier river, down past the town
 	add_child(river)
-	terraces = Terraces.new().build(self)
-	add_child(terraces)
-	var visible_water := preload("res://scripts/terrace_meltwater_readable.gd").new()
-	add_child(visible_water)
-	visible_water.install(self)
-	visible_water.active(true)
-	var shallow_water := preload("res://scripts/terrace_shallow_water.gd").new()
-	add_child(shallow_water)
-	shallow_water.install(terraces, visible_water.stone_beds)
-	shallow_water.active(true)
-	var landing_fx := preload("res://scripts/terrace_water_impact.gd").new()
-	landing_fx.install(terraces)
-	landing_fx.active(true)
-	var curtain_fx := preload("res://scripts/terrace_water_curtain.gd").new()
-	curtain_fx.install(terraces)
-	curtain_fx.active(true)
-	add_child(EastTerraceCliffs.new().build(terrain, terraces.bridge))
+	farm = preload("res://scripts/world/farm_place.gd").new().build(self)    # the farm terraces, over the river: the cow folk's
+	add_child(farm)
 	shrine = MedusaShrine.new().build()                                 # the abandoned shrine on the hidden ravine spur
 	add_child(shrine)
 	add_child(preload("res://scripts/props/hidden_shrine_approach.gd").new().build(terrain))

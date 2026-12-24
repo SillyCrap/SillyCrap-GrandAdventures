@@ -1,5 +1,5 @@
 extends SceneTree
-## The rope bridge over the gorge, from the top terrace towards Medusa's shrine, and from the side.
+## The rope bridge over the gorge, from the farm terraces' pavilion to the way up to Cloud Dock, and from the side.
 func _initialize() -> void:
 	_run.call_deferred()
 func _run() -> void:
@@ -8,7 +8,7 @@ func _run() -> void:
 	main.start(false)
 	main.hud.visible = false
 	main.level.town_ext.sky.next_straggle = INF
-	var br = main.level.terraces.bridge
+	var br = main.level.farm.made.Bridge
 	var cam = main.players[0].cam
 	cam.set_view(2)
 	var views := [[br.point(0.12) + Vector3(0, 0.6, 0), br.b, -0.15, "b1_rope"], [br.point(0.55) + Vector3(0, 0.6, 0), br.b, -0.25, "b2_mid"]]

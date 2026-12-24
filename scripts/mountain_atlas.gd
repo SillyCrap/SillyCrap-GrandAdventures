@@ -5,7 +5,7 @@ signal exit_pan
 const BOUNDS := Rect2(Vector2(-260,-1000),Vector2(520,1110))
 const GRID := Vector2i(260,555)
 const HIGH_LAKE := preload("res://scripts/high_lake_landform.gd")
-const TARN := preload("res://scripts/glacier_tarn.gd")
+const FARM := preload("res://scripts/world/farm_land.gd")
 const DARK := Color("#101820")
 const HONEY := Color("#ffd36a")
 const JADE := Color("#78e4ce")
@@ -93,7 +93,7 @@ static func _relief(level)->Image:
 			snow=snow.darkened(maxf(0.,shade)).lightened(maxf(0.,-shade))
 			if absf(fposmod(h,10.)-5.)<.6:snow=snow.darkened(.22)
 			var point:=BOUNDS.position+Vector2(float(x)/(GRID.x-1),float(y)/(GRID.y-1))*BOUNDS.size
-			if (HIGH_LAKE.lake_r(point)<1.0 and h<HIGH_LAKE.LAKE_Y) or (((point-Vector2(TARN.TARN.x,TARN.TARN.z))/TARN.UPPER_SIZE).length()<1. and h<TARN.TARN.y): snow=Color("#4d9aa8").lerp(Color("#a3d0d1"),smoothstep(3.,0.,absf(h-HIGH_LAKE.LAKE_Y)))
+			if (HIGH_LAKE.lake_r(point)<1.0 and h<HIGH_LAKE.LAKE_Y) or (FARM.BOX.has_point(point) and h<FARM.LAKE and Geometry2D.is_point_in_polygon(point,PackedVector2Array(FARM.SHORE))): snow=Color("#4d9aa8").lerp(Color("#a3d0d1"),smoothstep(3.,0.,absf(h-HIGH_LAKE.LAKE_Y)))
 			_base.set_pixel(x,y,snow)
 	return _base
 

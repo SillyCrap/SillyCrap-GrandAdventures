@@ -1,47 +1,8 @@
-extends Node3D
+extends RefCounted
+## A shallow stream's surface and its wet bed, for Three Lantern City (snow_city.gd) until that gets the land tool's water. (The farm terraces it was made for
+## have theirs from scripts/land/features/water.gd now.)
+
 const OPTICS := preload("res://scripts/surface_optics.gd")
-## Re-shades only the horizontal East Terrace water. Reuses the wet bed draw.
-var surfaces: Array[MeshInstance3D] = []
-var originals: Array[Material] = []
-var finishes: Array[ShaderMaterial] = []
-var bed: MeshInstance3D
-var original_bed: Material
-var finish_bed: ShaderMaterial
-
-func install(terraces: Terraces, wet_bed: MeshInstance3D) -> void:
-	name = "TerraceShallowWaterFinish"
-	bed = wet_bed
-	original_bed = bed.material_override
-	finish_bed = _material(BED)
-	finish_bed.set_shader_parameter("wetted_rock",preload("res://assets/textures/cloud_dock_stone/headwall_albedo.webp"))
-	finish_bed.set_shader_parameter("packed_relief",preload("res://assets/textures/cloud_dock_stone/headwall_relief.webp"))
-	finish_bed.set_shader_parameter("grit",preload("res://assets/shared/world_detail/stony_dirt_path_color.webp"))
-	var pool_mat := _material(SURFACE)
-	pool_mat.set_shader_parameter("pool", true)
-	var flow_mat := pool_mat.duplicate() as ShaderMaterial
-	flow_mat.set_shader_parameter("pool", false)
-	var refraction := int(SaveGame.get_setting("fluid_refraction")) == 1
-	OPTICS.track_river(pool_mat, refraction)
-	OPTICS.track_river(flow_mat, refraction)
-	for fall in terraces.falls:
-		var pool := fall.get_node_or_null("CascadeCatchpool") as MeshInstance3D
-		if pool: _add(pool, pool_mat)
-	for child in terraces.get_children():
-		# Spillways are direct children and use the same source material as the
-		# curtains, which are nested in their falls (never touched here).
-		var sheet := child as MeshInstance3D
-		if sheet and sheet.material_override == terraces._fall_material():
-			_add(sheet, flow_mat)
-
-func _add(sheet: MeshInstance3D, finish: ShaderMaterial) -> void:
-	surfaces.append(sheet)
-	originals.append(sheet.material_override)
-	finishes.append(finish)
-
-func active(on: bool) -> void:
-	for i in surfaces.size():
-		surfaces[i].material_override = finishes[i] if on else originals[i]
-	bed.material_override = finish_bed if on else original_bed
 
 static func _material(code: String) -> ShaderMaterial:
 	var material := ShaderMaterial.new()

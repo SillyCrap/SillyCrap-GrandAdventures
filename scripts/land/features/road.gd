@@ -7,6 +7,7 @@ extends RefCounted
 ##       find true (look for a way; false goes straight through the points)   wide 5.0   steep 0.16 (a rise over a run)
 ##       kind "road" "track" "stairs"   most_cut 8.0   most_fill 5.0 (deeper than that: a tunnel, a bridge)
 ##       walls 1.0 (how steep it's cut into a hillside; 3.0 leaves a crack with sheer sides)
+##       fills 1.0 (how steep the bank is on the side that drops away; along the top of a cliff 3.0 or so, or it runs out over everything below)
 ##       edge "rope" "lanterns" "stones" "" (along the side that drops away)   bridge "stone" "wood" "rope" (or it picks)
 
 const PATH := preload("res://scripts/land/path.gd")
@@ -59,7 +60,7 @@ static func road(land, f: Dictionary) -> void:
 		elif ground[i] - line.y[i] > cut_most: how[i] = 2
 	_tidy(how, line.run, 2, 9.0); _tidy(how, line.run, 1, 7.0, over); var spans := _spans(how); var reach := half + 26.0; line.ready(reach)
 	var road_: PackedFloat32Array = g.layer("road"); var snow: PackedFloat32Array = g.layer("snow"); var green: PackedFloat32Array = g.layer("green"); var scree: PackedFloat32Array = g.layer("scree"); var kept: PackedFloat32Array = g.layer("kept"); var mud: PackedFloat32Array = g.layer("mud"); var wet: PackedFloat32Array = g.layer("wet"); var muddy: float = clampf(land.place.get("mud", 0.0) + 0.35 * land.place.get("wet", 0.0) + (0.25 if kind == "track" else 0.0), 0.0, 1.0)
-	var walls: float = f.get("walls", 1.0)
+	var walls: float = f.get("walls", 1.0); var fills: float = f.get("fills", 1.0)
 	for k in land.within(line.at, reach):
 		var p: Vector2 = g.spot(k); var q: Vector3 = line.near(p)
 		if q.x == INF: continue
@@ -71,7 +72,7 @@ static func road(land, f: Dictionary) -> void:
 		if q.x < half: road_[k] = maxf(road_[k], 1.0 - smoothstep(half - 0.9, half + 0.3, q.x + rough * 0.7))
 		if t <= 0.0:                                                            # the way itself: a little higher in the middle, ruts if it's muddy
 			g.h[k] = y + 0.07 * (1.0 - q.x / half) + rough * 0.05 - muddy * 0.13 * (exp(-pow((absf(off) - half * 0.42) * 2.2, 2.0)) + 0.3 * absf(rough)); kept[k] = 1.0; mud[k] = maxf(mud[k], muddy * (0.75 + 0.6 * rough)); green[k] = 0.0; continue
-		var up := lerpf(1.5, 3.2, smoothstep(2.0, 7.0, g.h[k] - y)) * (0.85 + 0.5 * rough) * walls; var down := 0.85 + 0.35 * rough; var was: float = g.h[k]; var ditch := 0.22 * exp(-pow((t - 0.5) * 1.8, 2.0)) if was > y else 0.0
+		var up := lerpf(1.5, 3.2, smoothstep(2.0, 7.0, g.h[k] - y)) * (0.85 + 0.5 * rough) * walls; var down := (0.85 + 0.35 * rough) * fills; var was: float = g.h[k]; var ditch := 0.22 * exp(-pow((t - 0.5) * 1.8, 2.0)) if was > y else 0.0
 		g.h[k] = clampf(was, y - t * down, y + t * up - ditch) if wet[k] < 0.95 else minf(was, y + t * up)
 		var moved := absf(g.h[k] - was); scree[k] = maxf(scree[k], smoothstep(0.3, 2.5, moved) * 0.8); kept[k] = maxf(kept[k], 1.0 - smoothstep(0.4, 1.6, t))
 		mud[k] = maxf(mud[k], muddy * (1.0 - smoothstep(0.0, 1.8, t))); land.banks[k] = maxf(land.banks.get(k, 0.0), exp(-pow((t - 1.1) * 1.1, 2.0)))                  # (where the snow off the road gets pushed)

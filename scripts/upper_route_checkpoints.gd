@@ -14,8 +14,8 @@ const SITES := [
 	["HoneyBogDryJunctionFire", preload("res://scripts/world/bog_land.gd").FIRE, 4.7, "honey_bog"],                  # (by the dry way, where the boardwalk leaves it)
 	["StumpHomeFire", preload("res://scripts/world/stump_home.gd").FIRE, 2.4, "stump_home"],                          # (home: it isn't on any map)
 	["BeeCaveMouthFire", Vector3(-177.75, -30.03, -135.0), 4.2, "bee_cave", Vector3(-181.5, -30.03, -135.4)],         # (beside the way in, out of everybody's way)
-	["EastTerracesFire", Vector3(53.769, 6.5, 31.6486), 2.6, "east_terraces"],
-	["GlacierOverlookSpurFire", Vector3(70.42, 22.735, 0.0186), 2.2, "glacier_overlook"],
+	["EastTerracesFire", Vector3(50.0, 6.0, 23.25), 2.6, "east_terraces"],                                              # (the dairy's yard)
+	["GlacierOverlookSpurFire", Vector3(84.6, 33.1, -27.4), 2.4, "glacier_overlook"],                                    # (the lookout, by the lake)
 	["CloudDockApproachFire", Vector3(55, 32, -58), 3.0, "cloud_dock"],
 	# West harbor is a full ferry destination, over 65 m from the nearest
 	# existing fire. The bowl and five pads occupy its surveyed north

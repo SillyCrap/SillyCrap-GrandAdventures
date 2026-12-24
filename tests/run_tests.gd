@@ -1010,9 +1010,8 @@ func test_the_kit_packs_furnish_the_mountain() -> void:
 
 
 func test_water_splashes_and_honey_drips() -> void:
-	var fall = lv.terraces.falls[0]
-	var sp = fall.find_children("Splash*", "", true, false)
-	check(not sp.is_empty() and sp[0].has_node("Droplets") and sp[0].has_node("Mist"), "each waterfall lands in a splash: spray, foam, mist")
+	var farm: Array = load("res://scripts/world/farm_land.gd").land().rivers
+	check(farm.size() == 2 and farm.all(func(q): return q.falls.size() >= 2), "the farm's gorge and its stream both come down in falls (%s)" % [farm.map(func(q): return q.falls.size())])
 	var falls: Array = load("res://scripts/world/lantern_land.gd").land().rivers[0].falls
 	check(falls.size() >= 3, "the river goes over its falls (%d)" % falls.size())
 	var runs: Array = lv.valley.cave_chamber.find_children("HoneyDownTheWall*", "", true, false)
@@ -2944,27 +2943,26 @@ func test_starting_over_the_cats_take_everything() -> void:
 	check(main.env.fog_density < 0.01, "and it lifts")
 
 
-func test_the_terraces_climb_and_the_mountain_folk_live_there() -> void:
-	var ter = lv.terraces
-	check(ter.TIERS.size() == 5 and ter.falls.size() == 5 and ter.stairs.size() == 5, "five tiers, five waterfalls, stairs up each")
-	var top: Array = ter.TIERS[4]
-	put(s, Vector3((top[0] + top[2]) * 0.5, top[4] + 0.6, 30.0)); await frames(20)
-	check(absf(s.global_position.y - top[4]) < 0.8, "the top tier's solid ground (y %.1f)" % s.global_position.y)
+## In short. All of it: tests/farm_terraces_qa.gd.
+func test_the_farm_terraces_and_the_cow_folk() -> void:
+	var FARM = load("res://scripts/world/farm_land.gd")
+	check(lv.farm != null and lv.farm.made.has("Barn") and lv.farm.made.has("Dairy"), "the farm's there, with its barn and its dairy")
+	var plots: Array = load("res://scripts/world/farm_fields.gd").plots()
+	check(plots.size() >= 20, "stepped fields, with something growing in each (%d)" % plots.size())
+	var top: Array = FARM.TOP
+	put(s, Vector3(top[0].x, top[2] + 0.6, top[0].y + 2.6)); await frames(20)
+	check(absf(s.global_position.y - top[2]) < 0.8, "the top yard's solid ground (y %.1f)" % s.global_position.y)
 	park(s)
-	var f = main.folk
-	for n in ["Little Lin", "Auntie Mei", "Old Shu", "Brother Bo"]:
-		var npc = f.by_name.get(n)
-		check(npc != null and npc.global_position.y > 2.0, "%s lives up the terraces" % n)
-	await frames(60)
-	var bo = f.by_name["Brother Bo"]
-	check(bo.global_position.y > top[4] - 1.0, "and they stay up there (Bo at %.1f)" % bo.global_position.y)
+	for n in ["Little Lin", "Auntie Mei", "Old Shu", "Brother Bo", "Butter Bean", "Auntie Clover", "Hooftread", "Dozy Lu"]:
+		var npc = main.folk.by_name.get(n)
+		check(npc != null and FARM.covers(npc.global_position.x, npc.global_position.z), "%s lives on the farm" % n)
 
 
-func test_a_rope_bridge_over_the_gorge_to_medusas_shrine() -> void:
-	var br = lv.terraces.bridge
-	check(br != null and br.planks.size() > 40, "a rope bridge from the top terrace (%d planks)" % (br.planks.size() if br else 0))
+func test_a_rope_bridge_over_the_gorge() -> void:
+	var br = lv.farm.made.Bridge
+	check(br != null and br.planks.size() > 30, "a rope bridge from the pavilion's knoll (%d planks)" % (br.planks.size() if br else 0))
 	var mid: Vector3 = br.point(0.5)
-	check(lv.terrain.ground_y(mid.x, mid.z) < mid.y - 6.0, "slung over a deep gorge (deck %.1f, ground %.1f)" % [mid.y, lv.terrain.ground_y(mid.x, mid.z)])
+	check(lv.terrain.ground_y(mid.x, mid.z) < mid.y - 4.0, "slung over a deep gorge (deck %.1f, ground %.1f)" % [mid.y, lv.terrain.ground_y(mid.x, mid.z)])
 	park(l)
 	put(s, br.point(0.08) + Vector3(0, 0.6, 0)); await frames(10)
 	var dir: Vector3 = (br.b - br.a); dir.y = 0
@@ -2973,17 +2971,17 @@ func test_a_rope_bridge_over_the_gorge_to_medusas_shrine() -> void:
 	for i in 60 * 9:
 		await physics_frame
 		lowest = minf(lowest, s.global_position.y)
-		if s.global_position.distance_to(br.b) < 2.5:
+		if s.global_position.distance_to(br.b) < 2.0:
 			break
 	s.forced = {}
-	check(s.global_position.distance_to(br.b) < 3.5, "Stiffles walks across to the shrine (%.1f m off)" % s.global_position.distance_to(br.b))
+	check(s.global_position.distance_to(br.b) < 3.0, "Stiffles walks across (%.1f m off)" % s.global_position.distance_to(br.b))
 	check(lowest > mid.y - 1.5, "without falling in (lowest %.1f)" % lowest)
 	check(br.bounce > 0.0, "and it bounces under him")
 
 
 func test_up_the_ridge_to_cloud_dock() -> void:
 	var r = lv.ridge
-	check(r != null and r.stairs.size() == r.LEDGES.size() + 1, "stairs up the ridge from the shrine, ledge to ledge, to the peak")
+	check(r != null and r.ferry != null, "Cloud Dock's on its peak, and the dolphin calls there")
 	var pk: Array = r.PEAK
 	put(s, Vector3(52.0, pk[4] + 0.6, -58.0)); await frames(20)
 	check(absf(s.global_position.y - pk[4]) < 0.8, "Cloud Dock's solid ground (y %.1f)" % s.global_position.y)

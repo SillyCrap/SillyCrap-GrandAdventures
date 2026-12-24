@@ -21,12 +21,11 @@ const LOOKOUT_Z := 62.0             # south of this the land drops to the valley
 const VALLEY_Y := -21.0
 
 
-const GLACIER_TARN := preload("res://scripts/glacier_tarn.gd")
 const STUMP_WOOD := preload("res://scripts/world/stump_wood.gd")
 const LOWER := preload("res://scripts/world/lower_slopes.gd")
 ## New pieces of land, set into this one: where covers(x, z) says so theirs is the ground (ground_y(x, z)), and this one has a hole.
 ## Each has a BOX (all of it lies inside) and an `old` it's told how high this land was, to meet it at the edge.
-const SET_IN := [preload("res://scripts/world/bog_land.gd"), preload("res://scripts/world/jade_land.gd"), preload("res://scripts/world/lantern_land.gd"), LOWER]
+const SET_IN := [preload("res://scripts/world/bog_land.gd"), preload("res://scripts/world/jade_land.gd"), preload("res://scripts/world/lantern_land.gd"), preload("res://scripts/world/farm_land.gd"), LOWER]
 
 const RENDER_CELL := 60.0
 # Preserve the full render samples for shoreline fitting and keep terrain
@@ -247,9 +246,7 @@ func height_at(x: float, z: float) -> float:
 			return lerpf(h, 31.97, guide)
 		return Valley.west_entry_grade(x,z,h)
 	h = HighMountain.shape(x, z, Valley.shape(x, z, _gorges(x, z, River.carve(x, z, h))))
-	var shaped := GLACIER_TARN.shape(x, z, MedusaShrine.shape_land(x, z, Ridge.shape_landing(x, z, h)))
-	shaped = Ridge.meltwater_grade(x,z,GLACIER_TARN.trail_grade(x,z,shaped))
-	return Valley.west_entry_grade(x,z,Ridge.stair_terrain_grade(x,z,shaped + _cloud_dock_escarpment(x,z)))
+	return Valley.west_entry_grade(x, z, MedusaShrine.shape_land(x, z, h) + _cloud_dock_escarpment(x, z))
 
 
 ## One connected headwall behind the east quay, sampled by both terrain
@@ -304,8 +301,7 @@ static func _cloud_dock_escarpment(x: float, z: float) -> float:
 
 
 ## Gorges: deep cuts between peaks (the rope bridges cross them). [from, to, half-width, floor height]
-const GORGES := [[Vector2(70.5, 23.8), Vector2(57.5, 9.0), 6.0, 3.0],
-	[Vector2(40.0, -86.0), Vector2(149.5, -86.0), 14.0, -6.0]]   # (the ravine north of Cloud Dock: the dolphin ferry's berth)
+const GORGES := [[Vector2(40.0, -86.0), Vector2(149.5, -86.0), 14.0, -6.0]]   # (the ravine north of Cloud Dock: the dolphin ferry's berth)
 
 func _gorges(x: float, z: float, h: float) -> float:
 	for g in GORGES:
@@ -414,12 +410,11 @@ func _make() -> Array:
 			# winding, even across two differently oriented rock grooves.
 			var bounded := Vector2(p.x-x,p.z-z).limit_length(rs*0.32)
 			var visual_xz := Vector2(x,z)+bounded
-			p.y = Ridge.stair_terrain_grade(visual_xz.x,visual_xz.y,p.y)
 			verts[j * rw + i] = Vector3(visual_xz.x,p.y,visual_xz.y)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for v in verts:
-		st.set_color(Color(maxf(Paths.weight(v.x, v.z), GLACIER_TARN.trail_ink(v.x,v.z)), 0, maxf(Paths.lush(v.x, v.z), GLACIER_TARN.bank_cover(v.x, v.z)), Paths.thermal(v)))   # (how worn: the trails; how lush: the bog)
+		st.set_color(Color(Paths.weight(v.x, v.z), 0, Paths.lush(v.x, v.z), Paths.thermal(v)))   # (how worn: the trails; how lush: the bog)
 		st.add_vertex(v)
 	for j in rd - 1:
 		for i in rw - 1:
@@ -585,8 +580,7 @@ func _plant() -> void:
 		var x := rng.randf_range(X0 + 5, X1 - 5)
 		var z := rng.randf_range(Z0 + 5, Z1 - 5)
 		var nf := _nearest(x, z)
-		if Ridge.BRIDGE_CLEAR.has_point(Vector2(x, z)) \
-				or River.nearest(x, z)[0] < River.WIDTH * 2.4 or _gorges(x, z, 999.0) < 900.0 or Valley.clear(x, z) \
+		if River.nearest(x, z)[0] < River.WIDTH * 2.4 or _gorges(x, z, 999.0) < 900.0 or Valley.clear(x, z) \
 				or (z < -186.0 and HighMountain.clear(x, z)):
 			continue                                                           # (not in the river, the gorges...)
 		var y := ground_y(x, z)
@@ -594,8 +588,6 @@ func _plant() -> void:
 		if up < 0.72 or y > 70.0:
 			continue
 		var turn := Basis(Vector3.UP, rng.randf() * TAU)
-		if GLACIER_TARN.water_clear(x,z) or GLACIER_TARN.trail_sample(x,z).x < 2.4:
-			continue
 		if nf[0] < 3.5:
 			continue                                                           # (not on the paths and streets)
 		if nf[0] < 6.5:                                                        # the edges of the paths: stones
@@ -628,7 +620,7 @@ func _plant() -> void:
 	# Filter after sampling to keep all unrelated placements on the same RNG stream.
 	var keep := func(at: Vector3) -> bool:
 		var p := Vector2(at.x, at.z)
-		return not LOWER.covers(at.x, at.z) and not MedusaShrine.AREA.has_point(p) and MedusaShrine.trail_at(p).x >= 3.4 and not HoneyBog.wetland_planting(at.x, at.z) and GLACIER_TARN.LOWER_WALK.distance(p)>=1.65 and not STUMP_WOOD.doorstep(p)
+		return not LOWER.covers(at.x, at.z) and not MedusaShrine.AREA.has_point(p) and MedusaShrine.trail_at(p).x >= 3.4 and not HoneyBog.wetland_planting(at.x, at.z) and not STUMP_WOOD.doorstep(p)
 	bush_xf = bush_xf.filter(func(xf: Transform3D) -> bool: return keep.call(xf.origin))
 	rock_xf = rock_xf.filter(func(xf: Transform3D) -> bool: return keep.call(xf.origin))
 	for key in more:
@@ -783,8 +775,6 @@ func _plant_pine_groups(kit_pine: Array, candidates: Array, surface_vertices: Pa
 				continue
 		# Cull only final canopies overlapping the sluice; all random draws
 		# above still run so unrelated trees and ground cover do not change.
-		if GLACIER_TARN.RACE_CANOPY_CLEAR.intersects(xf * selected_mesh.get_aabb()):
-			continue
 		if use_clump:
 			clump_xf.append(xf)
 		elif sunlit:
@@ -818,15 +808,11 @@ func glacier_pine_seat(initial:Transform3D, mesh_height:float, surface:PackedVec
 			if not is_finite(y) or absf(y-initial.origin.y)>3.1:continue
 			for spread:float in [1.0,.84,.68,.55,.44]:
 				xf.basis=Basis(initial.basis.x*spread,initial.basis.y,initial.basis.z*spread)
-				if GLACIER_TARN.RACE_CANOPY_CLEAR.has_point(Vector3(xf.origin.x,24.,xf.origin.z)) or GLACIER_TARN.LOWER_WALK.distance(Vector2(xf.origin.x,xf.origin.z))<2.2:continue
 				var lo:=INF
 				var hi:=-INF
 				var safe:=true
 				for foot:Vector3 in BEE_PINE_FEET:
 					var p:=xf*foot
-					if GLACIER_TARN.water_clear(p.x,p.z) or GLACIER_TARN.trail_sample(p.x,p.z).x<1.40 or GLACIER_TARN.LOWER_WALK.distance(Vector2(p.x,p.z))<1.65:
-						safe=false
-						break
 					var ground:=visual_surface_y(p.x,p.z,surface)
 					if not is_finite(ground):safe=false;break
 					lo=minf(lo,ground-p.y)

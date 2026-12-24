@@ -444,10 +444,9 @@ func _physics_process(dt: float) -> void:
 	else:
 		velocity.y -= g * dt
 	var was_air := not is_on_floor()
-	var going := Vector2(velocity.x, velocity.z)
 	move_and_slide()
-	if not was_air and state != "flung" and gait != "hover" and is_on_wall():
-		_step_rise += STEP_UP.over(self, going, clampf(height * 0.28, 0.12, 1.0), dt)
+	if not was_air and state != "flung" and gait != "hover" and is_on_wall():            # (as fast as they mean to go: stopped dead against a step, they'd never be quick enough to be let up it)
+		_step_rise += STEP_UP.over(self, Vector2(want.x, want.z), clampf(height * 0.28, 0.12, 1.0), dt)
 	_step_rise = maxf(0.0, _step_rise - dt * 1.8)
 	_unstuck()
 	_tracks()

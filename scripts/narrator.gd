@@ -14,7 +14,7 @@ const LINES := preload("res://scripts/narrator_lines.gd").LINES
 const AGAIN := {"blob1": 120.0, "blob2": 120.0, "blob3": 120.0, "blob4": 120.0, "fall": 45.0, "bonk": 40.0, "idle": 90.0, "knocked": 50.0, "doored": 70.0, "dived": 90.0,
 	"hint_map0": 1.0, "hint_map1": 1.0, "hint_map2": 1.0, "hint_summit": 1.0, "hint_far": 1.0,     # (the guide
 	"hint_nudge": 1.0, "hint_sigh": 1.0, "hint_sulk": 1.0}                                          # paces these)
-const AREAS := ["terrace", "cliff", "ice", "chasm", "summit_way", "terraces_top", "shrine", "cloud_dock", "jade_valley",
+const AREAS := ["terrace", "cliff", "ice", "chasm", "summit_way", "farm", "terraces_top", "shrine", "cloud_dock", "jade_valley",
 	"bee_cave", "patch", "honey_bog", "lantern_pass", "monastery", "goat_shrine", "rockfall", "mine", "gloom"]
 const HINT_AFTER := 150.0            # this long with nothing new happening, and the narrator points the way
 const HINT_FAR := 70.0               # (sooner when they've wandered right off)
@@ -28,9 +28,10 @@ const QUIPS := ["fall", "bonk", "idle", "knocked", "doored", "dived", "squish3",
 const STALE := 45.0                  # a place he didn't get round to for this long: they've moved on
 # places the map knows that he's already got a line for (or that say nothing: home, and a couple with their own scenes)
 const PLACE_BEATS := {"lantern_town": "town_first", "jade_valley": "jade_valley", "honey_bog": "honey_bog", "bee_cave": "bee_cave",
-	"medusa_hollow": "shrine", "east_terraces": "", "cloud_dock": "cloud_dock", "ice_canyon": "ice", "lantern_pass": "lantern_pass",
+	"medusa_hollow": "shrine", "east_terraces": "farm", "cloud_dock": "cloud_dock", "ice_canyon": "ice", "lantern_pass": "lantern_pass",
 	"monastery": "monastery", "goat_shrine": "goat_shrine", "jade_mine": "", "mount_gloom": "gloom"}
 const HIGH_LAKE := Vector3(16.0, 169.0, -812.0)
+const FARM := preload("res://scripts/world/farm_land.gd")
 
 var main: Node
 static var here: Narrator
@@ -325,7 +326,9 @@ func _watch(dt: float) -> void:
 		if at.z < lv.CHASM_Z0 + 7.0 and at.z > lv.CHASM_Z0: beat("chasm", p)
 		if at.z < -152.0 and (not split or (at.z > -240.0 and at.y > -8.0 and absf(at.x) < 55.0)):
 			beat("summit_way", p)
-		if at.y > 16.0 and at.x > 68.0 and at.z > 18.0 and at.z < 48.0: beat("terraces_top", p)
+		if FARM.BOX.has_point(Vector2(at.x, at.z)) and at.x > 48.0 and at.z > -4.0:
+			if at.y > 19.0: beat("terraces_top", p)
+			elif at.y > 4.5: beat("farm", p)
 		if Vector2(at.x - MedusaHollow.CENTER.x, at.z - MedusaHollow.CENTER.z).length() < 9.0 and absf(at.y - MedusaHollow.CENTER.y) < 4.0: beat("shrine", p)
 		if at.y > Ridge.PEAK[4] - 1.0 and at.x > Ridge.PEAK[0] and at.x < Ridge.PEAK[2] and at.z > Ridge.PEAK[1] \
 				and at.z < Ridge.PEAK[3]: beat("cloud_dock", p)

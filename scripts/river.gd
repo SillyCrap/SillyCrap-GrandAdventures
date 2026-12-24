@@ -1,13 +1,12 @@
 extends Node3D
 class_name River
-## The glacier river: it comes up out of the rocks beside Medusa's shrine, goes over the cliff by Casey's tavern, winds south between the town and
-## the farm terraces and falls away off the lookout towards the valley. The river itself, its falls and its bridges are Lantern Town's
-## (scripts/world/lantern_land.gd). This is its spring, and the channel it once cut in the old land (Terrain asks, see carve()), which the new land meets.
+## The glacier river: it runs out of the glacier's lake over the farm terraces, down a gorge (scripts/world/farm_land.gd, GORGE), over the cliff by Casey's
+## tavern, south between the town and the farm, and falls away off the lookout towards the valley. The river itself, its falls and its bridges are Lantern
+## Town's (scripts/world/lantern_land.gd). This is only the channel it once cut in the old land (Terrain asks, see carve()), and the drain at its end.
 
 const POINTS := [Vector2(45, -6), Vector2(40, 8), Vector2(35.5, 20), Vector2(34, 32), Vector2(33, 44),
 	Vector2(30.5, 56), Vector2(25, 68), Vector2(16, 80), Vector2(6, 94), Vector2(-4, 108)]
 const CULVERT := preload("res://scripts/stream_culvert.gd")
-const SPRING := preload("res://scripts/river_head_spring.gd")
 const TOWN_LAND := preload("res://scripts/world/lantern_land.gd")
 const WIDTH := 3.2                  # half the water's width
 const DEPTH := 1.3                  # the bed, below the water
@@ -57,20 +56,13 @@ static func carve(x: float, z: float, h: float) -> float:
 		var bed: float = n[1] - DEPTH
 		var bank: float = bed + maxf(0.0, d - WIDTH * 0.55) * 1.1
 		shaped=lerpf(h, minf(h, bank), 1.0-smoothstep(WIDTH*1.3,WIDTH*2.6,d))
-	# Keep the source graded behind the old head and off the live stair,
-	# shrine bridge and trails. The existing downstream river is unchanged.
-	if x>36.0 and x<52.0 and z>-28.0 and z<-7.0:
-		var up := (Vector2(POINTS[0])-Vector2(POINTS[1])).normalized()
-		var delta := Vector2(x,z)-Vector2(POINTS[0])
-		shaped=SPRING.grade(Vector2(delta.dot(up.orthogonal()),delta.dot(up)),shaped,_levels[0])
 	return shaped
 
 
-## The spring it comes out of, and where it goes in under the rocks at the edge of the world. (All the water in between is Lantern Town's:
+## Where it goes in under the rocks at the edge of the world. (All the water in between is Lantern Town's:
 ## scripts/world/lantern_land.gd.)
-func build(terrain: Terrain) -> River:
+func build(_terrain: Terrain) -> River:
 	name = "River"
-	var a: Vector2 = POINTS[0]; var upstream := (a - Vector2(POINTS[1])).normalized(); add_child(SPRING.new().build(terrain, a, upstream, _levels[0]))
 	var out: Vector2 = TOWN_LAND.RIVER[-1]; var way: Vector2 = (out - TOWN_LAND.RIVER[-2]).normalized(); var lip := out - way * 0.4
 	CULVERT.place(self, Vector3(lip.x, TOWN_LAND.water_y(lip), lip.y), Vector3(-way.x, 0, -way.y), 3.74, "LowerValleyDrain")
 	return self

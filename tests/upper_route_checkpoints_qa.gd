@@ -1,7 +1,7 @@
 extends "res://tests/summit_ferry_qa.gd"
 ## test with a disposable XDG_DATA_HOME. Uses the actual Cloud Dock ferry.
 const SITES := [
-	["SummitCampFire",Vector2(1,-184),Vector2(1,-188)],
+	["SummitCampFire",Vector2(1,-175.5),Vector2(1,-180.6)],
 	["LanternPassFire",Vector2(-73,-411.68),Vector2(-86,-416.51)],
 	["FrostbiteTrailFire",Vector2(-68,-759.5),Vector2(-82,-763.0)],
 ]
@@ -58,7 +58,7 @@ func run() -> void:
 			var other: CharacterBody3D = pets[1-k]
 			place(other,Vector3(7.5,13.16,-174.5))
 			var a: Vector2 = row[1]
-			var y: float = level.high.land_face_y(a.x,a.y)
+			var y: float = level.terrain.ground_y(a.x,a.y) if a.y > -238.0 else level.high.land_face_y(a.x,a.y)      # (the summit camp's on the lower slopes since they were rebuilt)
 			place(pet,Vector3(a.x,y+.06,a.y+(.62 if k==1 else -.62)))
 			await spin(4)
 			if not require(not g.checkpoint_for(k+1).is_equal_approx(fire.checkpoint_position()),"Site triggered before walking into approach: "+row[0]):

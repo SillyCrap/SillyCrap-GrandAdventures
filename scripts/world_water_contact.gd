@@ -21,29 +21,10 @@ func install(level: Node3D) -> void:
 	_visuals = DisplayServer.get_name() != "headless"
 	add_to_group(GROUP)
 	if get_parent()!=level: level.add_child(self)
-	for entry: Array in [
-			["EastGlacierTarn/GlacierTarn","tarn"],
-			["EastGlacierTarn/ChasmCatchpool","tarn"],
-			["EastGlacierTarn/MeltwaterInlet","tarn"],
-			["EastGlacierTarn/TarnOverflow","tarn"],
-			["Ridge/RidgeSnowmeltGully/RidgeMeltwaterStream","tarn"]]:
-		_add(level.get_node_or_null(entry[0]) as MeshInstance3D,entry[1])
-	var ridge_water := level.find_child("RidgeMeltwaterStream",true,false) as MeshInstance3D
-	_add(ridge_water,"tarn")
-	var river: Node=level.get("river")
-	if river:
-		var source := river.get_node_or_null("GlacierMeltwaterSource")
-		if source:
-			_add(source.get_node_or_null("HeadSpringBasin") as MeshInstance3D,"tarn")
-			_add(source.get_node_or_null("HeadSpringSpill") as MeshInstance3D,"tarn")
 	var high_lake := level.get_node_or_null("HighMountain/HighLakeAdventure")
 	if high_lake:
 		for label in ["HighMountainLake","HighMountainCascade","HighMountainPlungePool","SnowSwampPuddle0","SnowSwampPuddle1"]:
 			_add(high_lake.get_node_or_null(label) as MeshInstance3D,"tarn")
-	var finish := level.get_node_or_null("TerraceShallowWaterFinish")
-	if finish:
-		for surface: MeshInstance3D in finish.surfaces:
-			_add(surface,"pool" if surface.name==&"CascadeCatchpool" else "sheet")
 	var carl := level.find_child("CarlMeltwater",true,false)
 	if carl: _add(carl.get_node_or_null("FlowingRace") as MeshInstance3D,"sheet")
 	for m in get_tree().get_nodes_in_group("land_water"):                   # (rivers and lakes the land tool made: they need no list)

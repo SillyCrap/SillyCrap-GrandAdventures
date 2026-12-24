@@ -1,27 +1,5 @@
 extends RefCounted
-## One suspended meltwater finish for the four pool falls and lower drain.
-var curtains: Array[MeshInstance3D] = []
-var previous: Array[Material] = []
-var finish: ShaderMaterial
-
-func install(terraces: Terraces) -> void:
-	var shader:=Shader.new()
-	shader.code=FINISH
-	finish=ShaderMaterial.new()
-	finish.shader=shader
-	for fall in terraces.falls:
-		var curtain:=fall.get_child(0) as MeshInstance3D
-		if not curtain or curtain.material_override != terraces._fall_material(): continue
-		var receiver:Vector3=fall.get_meta("water_receiver")
-		curtain.set_instance_shader_parameter("uv_span", maxf(.2,(fall.position.y-receiver.y+.053)*.25))
-		curtain.set_instance_shader_parameter("fall_phase",fall.position.x*.173)
-		curtain.set_instance_shader_parameter("pool_impact",fall.has_node("CascadeCatchpool"))
-		curtains.append(curtain)
-		previous.append(curtain.material_override)
-
-func active(on:bool)->void:
-	for i in curtains.size():
-		curtains[i].material_override=finish if on else previous[i]
+## Falling meltwater, for Three Lantern City (snow_city.gd) until that gets the land tool's falls.
 
 const FINISH := """
 shader_type spatial;

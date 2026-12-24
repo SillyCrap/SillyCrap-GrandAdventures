@@ -32,7 +32,9 @@ The same order always makes the same land. Another `seed`, another mountain.
 | `mist` `frozen` | how far up the sea of cloud comes (a share of the height; 0 for none), how frozen the water is; it works both out for itself |
 | `dress` | `false` for bare ground |
 
-**What can be done to it** (`features/`, each explained at the top of its file): `river lake road gorge flat hill terraces cave`.
+**What can be done to it** (`features/`, each explained at the top of its file): `river lake road gorge flat hill terraces fields cave`.
+`fields` steps a hillside for farming and puts a dry-stone wall along every step: `{"add": "fields", "hill": func(p) -> height, "share": func(p) -> 0..1, "box": Rect2(...), "step": 1.5}` (`field_walls.gd`; see `scripts/world/farm_land.gd`).
+A road along the top of a cliff wants `"fills": 3.0`: its bank then goes down steeply and not out over everything below.
 They know about each other. A river cuts its valley and always runs down. A road finds its own way at a slope you can walk, takes a
 bridge over water and drops and a tunnel where the hill is in the way, and has snow banks and ruts. It never crosses itself: a stop it can
 only reach by doubling back is left out, and it says so. Beside it (`wayside.gd`) go lantern posts, a chain along the drop with ribbons and
@@ -90,6 +92,7 @@ on them is on a map laid over it, `assets/textures/land/far_ranges.webp` (`shade
 
     tools/land/lower.sh godot             # about four minutes; needs pyfqmr as well
     godot --headless --fixed-fps 60 --path . --script res://tests/lower_slopes_qa.gd
+    godot --headless --path . --script res://tests/land_joins_qa.gd      # every border: ground on both sides, same height (17 s; -- only=jade for one)
     godot --headless --path . --script res://tests/valley_city_qa.gd
 
 How the rock's shaped is decided in `tools/land/sculpt_lower.py` (`shape()`: what's held, how it leans back from the towns; `layers()`: snow and green), the skyline in

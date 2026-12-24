@@ -8,10 +8,10 @@ extends RefCounted
 ## The hill (hill()) is a smooth one through the heights in HILL. Inside FIELDS it's cut into steps STEP high: farm_fields.gd stands a stone wall along each.
 ## Set into the old land like the towns (terrain.gd, SET_IN). All in the world's own metres.
 
-const BOX := Rect2(38, -52, 86, 114)
+const BOX := Rect2(36, -52, 88, 114)
 ## The outline. On the west it goes in under Lantern Town's edge.
 const EDGE := [Vector2(43.0, -48.2), Vector2(66.0, -48.2), Vector2(78.0, -45.0), Vector2(90.0, -42.6), Vector2(101.0, -42.6), Vector2(112.0, -43.4), Vector2(122.4, -38.0), Vector2(122.4, -20.0), Vector2(118.0, -6.0), Vector2(112.6, 2.0), Vector2(110.4, 20.0), Vector2(109.0, 42.0), Vector2(103.0, 55.0), Vector2(84.0, 60.0),
-	Vector2(64.0, 60.4), Vector2(51.0, 57.0), Vector2(43.6, 53.0), Vector2(39.8, 49.0), Vector2(39.8, 18.4), Vector2(41.4, 12.4), Vector2(44.4, 7.4), Vector2(48.2, 1.6), Vector2(48.2, -6.2), Vector2(42.0, -6.4), Vector2(38.9, -11.6), Vector2(38.6, -32.0), Vector2(42.6, -37.4)]
+	Vector2(64.0, 60.4), Vector2(51.0, 57.0), Vector2(43.2, 53.2), Vector2(38.9, 49.4), Vector2(38.9, 18.4), Vector2(40.4, 12.2), Vector2(43.2, 6.9), Vector2(47.1, 1.2), Vector2(47.1, -5.6), Vector2(41.6, -5.4), Vector2(37.8, -11.0), Vector2(37.5, -32.4), Vector2(42.0, -38.2)]
 const STEP := 1.5                                 # from one field up to the next
 const LAKE := 32.3                                # the glacier's lake
 const DAIRY := [Vector2(54.0, 23.2), Vector2(15.0, 11.0), 6.0]                 # the yards: where, how big, how high
@@ -28,7 +28,8 @@ const STREAM := [Vector2(88.4, 13.2), Vector2(83.0, 17.8), Vector2(76.4, 21.6), 
 const GORGE := [Vector2(94.0, -17.6), Vector2(89.0, -14.6), Vector2(85.0, -11.4), Vector2(79.6, -7.2), Vector2(72.0, -6.6), Vector2(64.0, -7.6), Vector2(56.0, -7.6), Vector2(50.0, -6.8), Vector2(46.0, -6.2)]
 const LANE := [Vector2(40.2, 26.6), Vector2(47.4, 27.4), Vector2(54.6, 30.0), Vector2(60.2, 30.2), Vector2(62.6, 34.0), Vector2(62.0, 39.0), Vector2(64.6, 42.0)]
 const LANE_UP := [Vector2(80.6, 41.6), Vector2(85.4, 37.6), Vector2(88.6, 31.6), Vector2(87.8, 25.4), Vector2(85.6, 19.8), Vector2(82.8, 13.0)]
-const LOW_WAY := [Vector2(39.8, 47.0), Vector2(43.4, 46.6), Vector2(47.4, 46.0)]
+const LEAT := [Vector2(97.6, -13.8), Vector2(94.8, -8.6), Vector2(92.2, -3.6)]
+const LOW_WAY := [Vector2(39.8, 47.0), Vector2(43.2, 46.6), Vector2(46.2, 45.9)]
 const CLIFF_PATH := [Vector2(62.4, -20.8), Vector2(58.0, -25.0), Vector2(55.4, -31.0), Vector2(57.0, -37.2), Vector2(54.0, -43.0), Vector2(52.5, -47.6)]
 const LAKE_PATH := [Vector2(57.0, -37.0), Vector2(64.0, -35.4), Vector2(72.0, -33.4), Vector2(78.4, -29.6), Vector2(81.4, -27.4)]
 const SHORE := [Vector2(91.0, -23.4), Vector2(92.6, -29.6), Vector2(99.0, -33.0), Vector2(107.0, -32.4), Vector2(113.6, -28.6), Vector2(115.4, -20.4), Vector2(111.0, -12.6), Vector2(103.6, -10.0), Vector2(96.0, -11.0), Vector2(91.4, -15.4)]
@@ -48,19 +49,20 @@ static func order() -> Dictionary:
 	var flats := []
 	for i in YARDS.size(): var y: Array = YARDS[i]; flats.append({"add": "flat", "at": y[0], "size": y[1], "level": y[2], "trodden": 0.5, "cut": 3.0, "fill": 2.0, "turn_at": 31 + i})
 	return {"form": _form, "high": 1.0, "at": BOX.get_center(), "size": BOX.size, "seed": 71, "step": 1.0, "wear": 0.0, "blocky": 0.5, "meets": _meets,
-		"place": {"snow": 0.17, "cold": 0.35, "green": 0.85, "wet": 0.2, "mud": 0.22, "water": 0.4}, "stone": Color(0.98, 0.98, 0.97), "snow_line": 0.60, "mist": 0.0,
+		"place": {"snow": 0.09, "cold": 0.35, "green": 0.85, "wet": 0.2, "mud": 0.22, "water": 0.4}, "stone": Color(0.98, 0.98, 0.97), "snow_line": 0.60, "mist": 0.0,
 		"scatter": {"pine": {"per": 0.012}, "tall pine": {"per": 0.004}, "blossom": {"per": 0.010}, "crag": false, "spire": false, "willow": false, "bamboo": {"per": 0.01}},
 		"floors": bare(), "with": flats + [
 			{"add": "fields", "hill": hill, "share": field, "box": Rect2(43, 9, 64, 49), "step": STEP},
 			{"add": "lake", "shore": SHORE, "level": LAKE, "deep": 3.4, "ragged": 1.0, "shelf": 6.0},
 			{"add": "river", "through": GORGE, "wander": 0.5, "wide": 5.0, "deep": 1.1, "source": 0.8, "frozen": 0.35, "step": 0.6, "levels": [[Vector2(94.0, -17.6), LAKE - 0.12], [Vector2(85.6, -11.9), 20.7], [Vector2(72.0, -6.6), 20.0], [Vector2(58.0, -7.6), 19.3], [Vector2(46.0, -6.2), 18.6]]},
 			{"add": "river", "through": STREAM, "wander": 0.3, "wide": 2.6, "deep": 0.7, "source": 0.8, "step": 0.5, "sheets": 0, "levels": [[Vector2(88.4, 13.2), 20.9], [Vector2(83.0, 17.8), 18.2], [Vector2(76.4, 21.6), 14.6], [Vector2(71.0, 27.0), 11.4], [Vector2(65.0, 31.4), 8.3], [Vector2(58.0, 33.6), 5.9], [Vector2(50.0, 36.4), 3.4], [Vector2(43.0, 38.2), 1.9]]},
+			{"add": "river", "through": LEAT, "wander": 0.0, "wide": 1.5, "deep": 0.45, "source": 0.9, "step": 0.5, "sheets": 0, "levels": [[LEAT[0], LAKE - 0.02], [LEAT[1], LAKE - 0.12], [LEAT[2], LAKE - 0.40]]},      # (the ditch from the lake to the flume, through the rim)
 			{"add": "road", "kind": "track", "through": LANE, "find": false, "wide": 3.4, "edge": "", "beside": {"lamps": 9.0, "rail": false, "flags": 0, "shrines": 0, "cairns": 0, "banks": 0}, "bridge": "wood", "steep": 0.36, "ends": [3.1, BARN[2]]},
-			{"add": "road", "kind": "track", "through": LANE_UP, "find": false, "wide": 3.0, "edge": "", "beside": {"lamps": 10.0, "rail": false, "flags": 1, "shrines": 0, "cairns": 0, "banks": 0}, "bridge": "wood", "steep": 0.40, "ends": [BARN[2], TOP[2]]},
-			{"add": "road", "kind": "track", "through": LOW_WAY, "find": false, "wide": 2.6, "edge": "", "beside": false, "steep": 0.4, "ends": [null, LOW[2]]},
-			{"add": "road", "kind": "stairs", "through": [Vector2(76.0, 9.0), Vector2(74.4, 7.0), Vector2(72.0, 5.4)], "find": false, "wide": 2.8, "edge": "", "beside": false, "ends": [TOP[2], KNOLL[2]], "steep": 0.9},
-			{"add": "road", "kind": "track", "through": CLIFF_PATH, "find": false, "wide": 3.4, "edge": "rope", "beside": {"lamps": 9.0, "rail": false, "flags": 2, "shrines": 1, "cairns": 1, "banks": 1}, "steep": 0.32, "ends": [LANDING[2], 32.0]},
-			{"add": "road", "kind": "track", "through": LAKE_PATH, "find": false, "wide": 2.6, "edge": "", "beside": {"lamps": 10.0, "rail": false, "flags": 1, "shrines": 0, "cairns": 1, "banks": 1}, "steep": 0.32, "ends": [null, LOOKOUT[2]]},
+			{"add": "road", "kind": "track", "through": LANE_UP, "find": false, "wide": 3.0, "edge": "", "beside": {"lamps": 10.0, "rail": false, "flags": 1, "shrines": 0, "cairns": 0, "banks": 0}, "bridge": "wood", "steep": 0.40, "fills": 1.6, "ends": [BARN[2], TOP[2]]},
+			{"add": "road", "kind": "track", "through": LOW_WAY, "find": false, "wide": 2.6, "edge": "", "beside": false, "steep": 0.4, "ends": [4.6, LOW[2]]},
+			{"add": "road", "kind": "stairs", "through": [Vector2(76.0, 9.0), Vector2(74.4, 7.0), Vector2(72.0, 5.4)], "find": false, "wide": 2.8, "edge": "", "beside": false, "ends": [TOP[2], KNOLL[2]], "steep": 0.9, "fills": 3.2},
+			{"add": "road", "kind": "track", "through": CLIFF_PATH, "find": false, "wide": 3.4, "edge": "rope", "beside": {"lamps": 9.0, "rail": false, "flags": 2, "shrines": 1, "cairns": 1, "banks": 1}, "steep": 0.32, "fills": 2.4, "ends": [LANDING[2], 32.0]},
+			{"add": "road", "kind": "track", "through": LAKE_PATH, "find": false, "wide": 2.6, "edge": "", "beside": {"lamps": 10.0, "rail": false, "flags": 1, "shrines": 0, "cairns": 1, "banks": 1}, "steep": 0.32, "fills": 1.8, "ends": [null, LOOKOUT[2]]},
 		]}
 
 
@@ -172,9 +174,9 @@ static func lumps(p: Vector2) -> float: return load("res://scripts/world/bog_lan
 
 ## Level with the land all round, and in underneath it at the very edge.
 static func _meets(p: Vector2) -> Vector2:
-	var far := rim(p); var share := 1.0 - smoothstep(3.1, 6.4, far)
-	if share <= 0.0: return Vector2.ZERO
-	var town = load("res://scripts/world/lantern_land.gd"); var in_town: float = town.rim(p); var next := 0.0
+	var far := rim(p)
+	if far > 6.4: return Vector2.ZERO
+	var town = load("res://scripts/world/lantern_land.gd"); var in_town: float = town.rim(p); var by_town := smoothstep(-6.0, -2.0, in_town); var next := 0.0; var share := 1.0 - smoothstep(lerpf(3.1, 1.9, by_town), lerpf(6.4, 4.2, by_town), far)
 	if in_town > -0.1 and town.BOX.has_point(p): next = town.ground_y(p.x, p.y) - lerpf(-0.7, 0.04, smoothstep(0.0, 1.8, in_town))      # (as high as its edge is meant to be: it goes under a bit there itself)
 	elif old.is_valid(): next = old.call(p.x, p.y)
 	else: return Vector2.ZERO

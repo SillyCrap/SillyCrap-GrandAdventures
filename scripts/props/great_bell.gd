@@ -2,6 +2,7 @@ extends Node3D
 ## A great bronze bell in its own little gatehouse, that rings the way one does: the bell swings on its beam, the clapper swings inside the bell, and there's a sound when the one runs into
 ## the other, as loud as they hit. Nothing plays it: run into it, butt it, charge it (that's a very sore head), jump at it; the wind moves it too, and somebody can give it a push (tug()).
 ##   add_child(load("res://scripts/props/great_bell.gd").new().build(where, {"note": 1.0, "turn": 0.0, "order": {...}}))
+## "frame" and "bronze" ([a name, a drawing function] each) give it another stand or another bell: farm_place.gd hangs a cowbell on a post.
 ## rung(hard) says when it has, and [by] is who set it off (null: the wind, or a bee).
 signal rung(hard: float, by: Node)
 const MAKER := preload("res://scripts/buildings/building_maker.gd")
@@ -19,9 +20,9 @@ var last := 0.0; var _wait := 0.0; var _wind := Vector3.ZERO; var _wave: MeshIns
 
 func build(at: Vector3, o := {}) -> Node3D:
 	name = o.get("name", "GreatBell"); position = at; rotation.y = o.get("turn", 0.0); tone = o.get("note", 1.0); var order: Dictionary = o.get("order", {"style": "temple", "seed": 3, "snow": 0.0})
-	var frame := MAKER.own("great bell's house", order, _house, 90.0); frame.name = "House"; add_child(frame)
+	var frame := MAKER.own(o.get("frame", ["great bell's house"])[0], order, o.get("frame", ["", _house])[1], 90.0); frame.name = "House"; add_child(frame)
 	bell = AnimatableBody3D.new(); bell.name = "Bell"; bell.set_script(load("res://scripts/props/great_bell_body.gd")); bell.set("of", self); bell.sync_to_physics = false; bell.position = Vector3(0, HANGS, 0); add_child(bell)
-	var it := MAKER.own("great bell", order, _bronze, 90.0); it.name = "Bronze"; bell.add_child(it)
+	var it := MAKER.own(o.get("bronze", ["great bell"])[0], order, o.get("bronze", ["", _bronze])[1], 90.0); it.name = "Bronze"; bell.add_child(it)
 	var hull := ConvexPolygonShape3D.new(); var pts := PackedVector3Array(); for q in [[0.16, 0.34], [0.40, 0.52], [0.50, 1.10], [0.60, LONG]]: for k in 12: pts.append(Vector3(sin(TAU * k / 12.0) * q[0], -q[1], cos(TAU * k / 12.0) * q[0]))
 	hull.points = pts; var shape := CollisionShape3D.new(); shape.shape = hull; bell.add_child(shape)
 	tongue = MAKER.own("great bell's clapper", order, _clapper, 60.0); tongue.name = "Clapper"; tongue.position = Vector3(0, HANGS - 0.36, 0); add_child(tongue)

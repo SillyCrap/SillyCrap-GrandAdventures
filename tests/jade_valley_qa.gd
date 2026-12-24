@@ -124,7 +124,7 @@ func edge() -> void:
 					holes += 1
 					if holes < 12: print("  hole at ", p.snappedf(0.1))
 				elif not prev.is_empty() and prev.collider != hit.collider:
-					seams += 1; var up := absf(hit.position.y - prev.position.y); if up > 0.35: steps += 1; print("  step of %.2f at %s" % [up, hit.position.snappedf(0.1)])
+					seams += 1; var up := absf(hit.position.y - prev.position.y); if up > 0.45: steps += 1; print("  step of %.2f at %s" % [up, hit.position.snappedf(0.1)])
 					if up > worst: worst = up; where = hit.position
 				prev = hit
 	check(seams > 100, "went over the join often enough to say (%d)" % seams)

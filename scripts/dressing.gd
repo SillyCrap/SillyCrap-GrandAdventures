@@ -25,7 +25,6 @@ func lay() -> void:
 	if main.sun:
 		main.sun.light_cull_mask &= ~(1 << (Valley.CAVE_LAYER - 1))      # (no sunshine in the bee cave)
 	_town(lv)
-	_sunny(lv)
 	_cloud_dock()
 	_trail(lv)
 	_summit()
@@ -130,35 +129,6 @@ func _box(n: Node3D) -> AABB:
 func _town(_lv) -> void:
 	put("signpost", Vector3(-14.2, 0, -3.4), PI * 0.25, 1.2, "box")          # (the way down to Jade Valley)
 	put("signpost", Vector3(8.4, 0, 28.8), -PI * 0.3, 1.2, "box")           # (out to the river and the terraces)
-
-
-func _by_a_fall(lv, at: Vector3) -> bool:
-	if lv == null or not ("terraces" in lv) or lv.terraces == null:
-		return false
-	for f in lv.terraces.falls:
-		var base: Vector3 = f.global_position + Vector3(-2.4, 0, 0)
-		if Vector2(at.x - base.x, at.z - base.z).length() < 5.5:
-			return true
-	return false
-
-
-## The terraces, round on the sunny side: blossom, bamboo, flowers; a pavilion up top; washing out to dry.
-func _sunny(_lv) -> void:
-	var rng := RandomNumberGenerator.new(); rng.seed = 31
-	var plants := [["cherry_tree", 4.0], ["bamboo", 2.4], ["flower_bush", 2.0], ["grass_patch", 2.2], ["flower_patch", 2.2]]
-	for t in Terraces.TIERS:
-		for k in 4:
-			var pl: Array = plants[rng.randi() % plants.size()]
-			var at := Vector3(rng.randf_range(t[0] + 2.0, t[2] - 2.0), t[4], rng.randf_range(t[1] + 2.0, t[3] - 2.0))
-			if _by_a_fall(_lv, at):
-				continue                                                      # (not in a waterfall's pool)
-			put(pl[0], at, rng.randf() * TAU, pl[1], "")                    # (plants you walk through: no big blocks)
-	var top: Array = Terraces.TIERS[Terraces.TIERS.size() - 1]
-	put("pavilion", Vector3((top[0] + top[2]) * 0.5, top[4], (top[1] + top[3]) * 0.5), PI * 0.5, 5.0, "mesh")
-	var t2: Array = Terraces.TIERS[1]
-	put("laundry_line", Vector3((t2[0] + t2[2]) * 0.5, t2[4], t2[3] - 3.0), 0.0, 4.0, "box")
-	put("garden_fence", Vector3(t2[0] + 4.0, t2[4], t2[1] + 3.0), 0.0, 3.5, "mesh")
-	# (the water wheel is the river's own: in the water, by the bank)
 
 
 ## Cloud Dock's vessels, roofs and gangway are in CloudDock. Dress the edges, not the passenger lanes.

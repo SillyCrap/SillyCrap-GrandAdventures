@@ -32,6 +32,7 @@ M.HORNS = [   # peaks: where, how high, how far they reach (x, z), which way the
     (146, 10, 86, 22, 24, 0.1, 4), (128, 46, 66, 22, 20, -0.2, 3), (184, -20, 58, 24, 26, 0.0, 3), (168, 52, 52, 26, 24, 0.1, 3), (104, 74, 40, 20, 18, 0.0, 3), (72, 88, 14, 18, 18, 0.0, 3), (-70, 92, 22, 18, 18, 0.0, 3),
 ]
 SHELF = [(-26, -78, 14.0), (-98, -112, 12.0), (-125, -190, 12.0)]           # the climb: from z, to z, how far out its walls stand
+MOORED = [(206, 34.6, -99.4), (297, 37.3, -108.4)]                         # where its dolphins lie (scripts/cloud_island_harbor.gd: MARKS, ACTIVE_SADDLE)
 CANYON = (-78, -98, 3.0)
 
 
@@ -61,7 +62,7 @@ def shape(at, say=print):
     saddle = np.interp(Z, [-138, -126, -114, -102, -92], [-99, 50, 44, 52, -99]) + 3 * fbm(X, Z, 14, 47, 2) - 6 * (X > -217); base = np.where(inside & (X <= -215), np.maximum(base, saddle), base)      # (there was a slit here, one step wide, between the crest over the hidden wood and the high mountain)
     # Where the pieces next door end up on top of a cliff they come up to whatever's here (their `old` is this land), so the skyline needn't be
     # as level as it was. Only where they end low, by a path or a river, is the edge fixed. What's further in than anybody asks doesn't count.
-    town = (who >= 2) & (who <= 4); deep_in = ndi.distance_transform_edt(town) * STEP; rim = town & (deep_in <= 2.1); near = ndi.distance_transform_edt(~rim, return_indices=True)[1]; at_rim = base[near[0], near[1]]; rim_at = near; sill = np.interp(who[near[0], near[1]], [2, 3, 4], [4, -12, 20])
+    town = (who >= 2) & (who <= 5); deep_in = ndi.distance_transform_edt(town) * STEP; rim = town & (deep_in <= 2.1); near = ndi.distance_transform_edt(~rim, return_indices=True)[1]; at_rim = base[near[0], near[1]]; rim_at = near; sill = np.interp(who[near[0], near[1]], [2, 3, 4, 5], [4, -12, 20, 999])
     lends = town & (at_rim > sill); base = np.where(lends & (deep_in > 4), at_rim, base); wood = (X <= -218) & (X >= -220) & (Z < 96) & (Z > -30) & (base > 30)
     target, off = lie(base, np.where(out, 0, 1), join); base = np.where(out, target, base)
 
@@ -69,10 +70,17 @@ def shape(at, say=print):
     # and trees. (Not where the hidden wood is behind it.)
     w = town * np.exp(-(np.hypot(*np.gradient(here, STEP)) / 0.5) ** 2) + 1e-6; lie_of = lambda a: ndi.gaussian_filter(a, 5); ground = np.where(lends[near[0], near[1]], (lie_of(here * w) / lie_of(w))[near[0], near[1]], at_rim); away = ndi.distance_transform_edt(~town) * STEP
     rise = (1.18 + 0.5 * fbm(X, Z, 70, 401, 2) + 0.5 * (ridged(X, Z, 46, 411, 2) - 0.45)) * (1 + 0.9 * smooth(-70, -56, X) * smooth(-44, -54, Z)); sills = np.clip(20 + 20 * fbm(X, Z, 44, 421, 2), 9, 38); lean = ndi.gaussian_filter(ground, 2) + sills + away * np.clip(rise, 0.75, 2.6) + 0.004 * away ** 2
-    leans = smooth(-208, -186, X) * (away < 120) * (who <= 4) * (X < 60); trail = ndi.distance_transform_edt(ink < 0.1) * STEP
+    leans = smooth(-208, -186, X) * (away < 120) * (who <= 5) * (X < 60); trail = ndi.distance_transform_edt(ink < 0.1) * STEP
     # What stays: floors, trails, everything somebody put there; the edges of the pieces next door and of what's still the old land.
     touch = np.zeros((D, W), np.uint8); over = np.full((D, W), 1e9); under = np.full((D, W), -1e9); foot = np.full((D, W), 1e9)
-    boxes = np.concatenate([few, np.concatenate([tris.min(1), tris.max(1)], 1)]).astype(np.float64); M.stand(boxes, base, W, D, float(X0), float(Z0), STEP, touch, over, under, foot)
+    boxes = np.concatenate([few, np.concatenate([tris.min(1), tris.max(1)], 1)]).astype(np.float64); sky = np.full((D, W), 1e9)
+    # The floating harbour off Cloud Dock hangs in the open air: the crest between it and the dock has a gap for its bridge, and a bay for the
+    # islands and the dolphins at their moorings (they hang 20 m down). Without this whatever's lower than the crest counted as buried in it.
+    for x0, y0, z0, x1, y1, z1 in np.concatenate([boxes[((boxes[:, 0] + boxes[:, 3]) / 2 > 152) & ((boxes[:, 2] + boxes[:, 5]) / 2 < 4) & (boxes[:, 2] > -122) & (boxes[:, 1] > -40)], np.array([[x - 17, y - 25, z - 17, x + 17, y, z + 17] for x, y, z in MOORED], float)]):
+        s = np.s_[max(int((z0 - 3 - Z0) / STEP), 0):int((z1 + 3 - Z0) / STEP) + 2, max(int((x0 - 3 - X0) / STEP), 0):int((x1 + 3 - X0) / STEP) + 2]; sky[s] = np.minimum(sky[s], y0 - 5)
+    cap = np.where(sky < 1e8, -sky, -1e9); lean_back = 1.3 + 1.5 * ridged(X * 0.92 + Z * 0.39, (Z * 0.92 - X * 0.39) * 0.75, 28, 171, 3) + 0.9 * ridged(X, Z, 12, 181, 2); M.cone(cap, out & (cap < -1e8), lean_back * STEP, W, D, 8); cap = np.where(out, -cap, 1e9)
+    stays = np.where((who == 7) & (X > 150), base, -1e9); M.cone(stays, out, np.full((D, W), 4.6 * STEP) * (0.75 + 0.5 * ridged(X, Z, 12, 181, 2)), W, D, 3); tight = sky < 1e8; cap = np.where(out & ~tight & (cap < 1e8), np.maximum(cap, stays), cap)      # (no sheer sheet where the old land ends: it comes down as a cliff)
+    base = np.minimum(base, cap); target = np.minimum(target, cap); M.stand(boxes, base, W, D, float(X0), float(Z0), STEP, touch, over, under, foot)
     over = np.where(out, np.minimum(over, foot - 4), over); touch &= mine.astype(np.uint8)
     floor = np.zeros((D, W), bool); edge = np.full((D, W), 1e9); level = np.zeros((D, W))
     for x0, z0, x1, z1, y in floors:
@@ -92,6 +100,7 @@ def shape(at, say=print):
     # between something high and something low right beside it there's no room for a slope like that: there it's as steep as it was before
     torn = smooth(0, 9, lo - hi) * free * inside; hi = np.maximum(hi, lo); tame = 1.5 + 2.5 * np.clip(split, 0, 1); was = lerp(base, np.minimum(base, lean + 10 * (split - 0.4)), leans); lo = lerp(lo, was - tame - 9 * leans, torn); hi = lerp(hi, was + tame + 14 * leans, torn)
     wall = level - 1.2 + np.interp(edge, [0, 1, 3, 6, 10], [0, 1.5, 6.5, 10, 12]) * (0.8 + 0.5 * chip); lo = np.where(free & (climb > 0) & (edge < 10) & ~((np.abs(X) < 60) & (Z > -126) & (Z < -111)), np.maximum(lo, wall), lo)      # (nobody walks out of the climb, or up out of the valleys: the walls start as walls)
+    lo = np.minimum(lo, cap - 1); hi = np.minimum(hi, cap)
     soft = lo.copy()
     lo = np.where(wood, np.maximum(lo, base - 3), lo); hi = np.where(wood, np.minimum(hi, base + 16), hi); lo = np.where(lends, np.maximum(lo, np.minimum(base - 7, lerp(base, lean, leans) - 7)), lo)      # (nobody may look over the top at what's hidden behind the bog)
     lo = np.maximum(lo, np.where(free, under, lo)); hi = np.minimum(hi, np.where(free, over, hi))
@@ -140,11 +149,14 @@ def shape(at, say=print):
 
     # What isn't ours is open; along the edges it goes on under the neighbours a little, and just below them.
     h = np.where(town & ~lends, base, h); h = np.where(town & (deep_in > 2.1), h[rim_at[0], rim_at[1]], h)
-    apart = np.max([np.where(town & (who != k), smooth(16, 9, ndi.distance_transform_edt(who != k) * STEP), 0) for k in (2, 3, 4)], 0); h = np.where(town, lerp(h, old, apart * smooth(3, 9, deep_in)), h)      # (where two of them meet each other there's no rim of ours: both come to the old valley floor there)
+    apart = np.max([np.where(town & (who != k), smooth(16, 9, ndi.distance_transform_edt(who != k) * STEP), 0) for k in (2, 3, 4, 5)], 0); h = np.where(town, lerp(h, old, apart * smooth(3, 9, deep_in)), h)      # (where two of them meet each other there's no rim of ours: both come to the old valley floor there)
     ours = mine | out; near_ours = ndi.binary_dilation(ours, iterations=2); inner = ndi.distance_transform_edt(~ours) * STEP; next_door = (who == 7) & near_ours; h = np.where(next_door, base - np.clip(0.45 * inner, 0, 1.6), h)
     under = np.interp(Z, [106, 108, 110, 116], [0, 0.7, 2.5, 9.0]); edge = h[int((106 - Z0) / STEP)]; h = np.where((Z > 107) & (np.abs(X) < 142), np.minimum(h, edge - under), h)      # (from there on it's the valley city's hill: ours goes in under it)
     keep = ours | next_door; keep[0] |= join > -900; sq = keep[:-1, :-1] & keep[:-1, 1:] & keep[1:, :-1] & keep[1:, 1:]
-    wide_ = ndi.binary_dilation(ours, np.ones((3, 3))); sq |= (wide_[:-1, :-1] & wide_[:-1, 1:] & wide_[1:, :-1] & wide_[1:, 1:]) & ((who[:-1, :-1] >= 2) & (who[:-1, :-1] <= 4) | (who[1:, 1:] >= 2) & (who[1:, 1:] <= 4) | ours[:-1, :-1] | ours[1:, 1:] | ours[:-1, 1:] | ours[1:, :-1])
+    wide_ = ndi.binary_dilation(ours, np.ones((3, 3))); sq |= (wide_[:-1, :-1] & wide_[:-1, 1:] & wide_[1:, :-1] & wide_[1:, 1:]) & ((who[:-1, :-1] >= 2) & (who[:-1, :-1] <= 5) | (who[1:, 1:] >= 2) & (who[1:, 1:] <= 5) | ours[:-1, :-1] | ours[1:, 1:] | ours[:-1, 1:] | ours[1:, :-1])
+    lip = (who == 4) & (deep_in <= 2.1) & (Z < 98) & (np.abs(h - here) < 1.2) & (np.hypot(*np.gradient(h, STEP)) < 0.8); say('goes in under Lantern Town at %d spots' % lip.sum()); h = np.where(lip, np.minimum(here, h) - 0.4, h)      # (on ground you can walk on it mustn't stick out over theirs, which has bumps of its own)
+    # Jade Valley's own ground stops a metre and a half short of its box on the east side (its squares don't come out even): there ours goes one square further in, half a metre down.
+    more = ndi.binary_dilation(wide_, np.ones((3, 3))) & (who == 3) & ~wide_; h = np.where(more, np.minimum(here, h) - 0.5, h); both = wide_ | more; sq |= both[:-1, :-1] & both[:-1, 1:] & both[1:, :-1] & both[1:, 1:] & (more[:-1, :-1] | more[1:, 1:] | more[:-1, 1:] | more[1:, :-1])
     cx, cz = X[:-1, :-1] + 1, Z[:-1, :-1] + 1; sq &= ~((cx < -220) & (cz > -112) & (cz < 90)); sunk = beside & (h < here - 3); sq &= ~(sunk[:-1, :-1] & sunk[:-1, 1:] & sunk[1:, :-1] & sunk[1:, 1:]); open_ = np.full((D, W), 3, np.uint8); open_[:-1, :-1] = np.where(sq, 0, 3)
     kept = np.maximum(np.maximum(1 - smooth(1, 6, far), 1 - smooth(3, 8, away)), 1.0 * ndi.binary_dilation((over - h < 9) & free, iterations=1)); d = np.abs(h - base)
     walk = ndi.distance_transform_edt(~((ink > 0.1) | floor | (who >= 2) & (who <= 7))) * STEP

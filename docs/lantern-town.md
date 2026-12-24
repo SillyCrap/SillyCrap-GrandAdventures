@@ -16,7 +16,7 @@ Ways in: up from Jade Valley through the West Gate; down the big steps from the 
 wooden one by the falls. From the square: over the humpbacked bridge and down Canal Street to the lookout; up to the pagoda on its crag; along to
 Casey's and down the river track. Over the canal, steps go up to the top row of houses, and a track behind them finds the frozen pond.
 
-The water: the spring by Medusa's old path feeds the river (`scripts/river.gd`: only the spring and the drain at the far end are left of the old
+The water: the farm's gorge feeds the river ([farm terraces](farm-terraces.md): the lake up there drains into it) (`scripts/river.gd`: only the spring and the drain at the far end are left of the old
 one), it comes over the cliff behind the tavern, round the east side and off the edge by the lookout. The mill stream leaves it below the tavern,
 goes under the humpbacked bridge and along the canal, and comes down its own falls.
 

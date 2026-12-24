@@ -107,7 +107,7 @@ static func _mend(p: Vector2, h: float) -> float:
 ## Level with the old land all round, and in underneath it at the very edge.
 static func _meets(p: Vector2) -> Vector2:
 	if not old.is_valid(): return Vector2.ZERO
-	var rim := minf(minf(p.x - BOX.position.x, BOX.end.x - p.x), minf(p.y - BOX.position.y, BOX.end.y - p.y)); var crack := maxf(smoothstep(-198.0, -203.0, p.x) * smoothstep(-58.0, -53.0, p.y), 0.0)
+	var rim := minf(minf(p.x - BOX.position.x, BOX.end.x - p.x), minf(p.y - BOX.position.y, BOX.end.y - p.y)); var crack := maxf(smoothstep(-198.0, -203.0, p.x) * smoothstep(-58.6, -54.6, p.y), 0.0)
 	var share := maxf((1.0 - smoothstep(2.2, 7.0, rim)) * (1.0 - _in_cave(p)), crack)
 	if share <= 0.0: return Vector2.ZERO
-	return Vector2(old.call(p.x, p.y) + lerpf(-0.7, 0.04, smoothstep(0.0, 1.8, rim)) - 0.9 * crack, share)
+	return Vector2(old.call(p.x, p.y) + lerpf(-0.7, 0.04, smoothstep(0.0, 1.8, rim)) - 0.9 * smoothstep(-203.4, -204.8, p.x) * smoothstep(-53.0, -51.6, p.y), share)      # (under the way home it goes down out of sight, but not before it's past its own border)

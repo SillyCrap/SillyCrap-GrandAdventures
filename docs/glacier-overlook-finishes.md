@@ -1,5 +1,7 @@
 # Glacier Overlook waterline and woodwork
 
+> **History.** The place this describes was rebuilt on Dec 24: see [the farm terraces](farm-terraces.md). The files and tests named below are in git history (before `419e04a6`).
+
 - Weathered grain follows the individual existing rails, posts, waypost,
   sluice gate and float boards. The shared wood shader keeps unit-cube
   defaults for freight docks; the Glacier boxes supply their own dimensions.

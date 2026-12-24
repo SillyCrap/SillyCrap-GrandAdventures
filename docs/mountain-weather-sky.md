@@ -23,7 +23,7 @@ materials keep their ordinary direct shadows and window light.
 
 Validation:
 - `godot --headless --path . --rendering-method gl_compatibility -s tests/mountain_horizon_qa.gd` verifies real two-seat startup, that both views use the live sky, aligned sun and sky, low-sun window output, and blizzard coverage.
-- `tests/mountain_horizon_views.gd` generates matched views from cropped production location builders (not full-map gameplay captures). Pass an output directory after `--`. Actual phone and Steam Deck frame pacing remain unverified.
+- `tests/regional_mountain_horizon_views.gd` generates matched views from cropped production location builders (not full-map gameplay captures). Pass an output directory after `--`. Actual phone and Steam Deck frame pacing remain unverified.
 
 ## Four directions and the eastern foothills
 
