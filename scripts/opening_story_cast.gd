@@ -218,9 +218,43 @@ func _nearest_waypoint(path: Array, at: Vector3) -> int:
 		if d<best:best=d;index=i
 	return index
 
+## Reconstruct only a genuinely missing mover. Do not send it to a
+## previously crossed nearby waypoint when its forward segment is clear.
+func _forward_waypoint(path:Array, at:Vector3)->int:
+	var index:=_nearest_waypoint(path,at)
+	if index+1<path.size():
+		var start:Vector3=path[index]
+		var toward:Vector3=(path[index+1]-start).slide(Vector3.UP)
+		if toward.length()>.05 and ((at-start).dot(toward.normalized())>.55 or ROUTE.near(at,start,.72,1.65)):
+			return index+1
+	return index
+
 func _apply_stage(stage: String) -> void:
-	_stage_seen=stage;_jobs.clear();blocker=""
 	var q=_queen();var m=_mayor()
+	# The player's legitimate cave arrival changes chapter authority, not
+	# the physical escort route. Existing movers may be behind on a ledge:
+	# rebuilding from the nearest waypoint can send them BACK uphill and
+	# strand them at a seam. Keep their exact ordered jobs until arrival.
+	if stage==STATE.REVEAL and _stage_seen==STATE.JOURNEY:
+		_stage_seen=stage
+		# Do not reset valid movers. If a job is genuinely missing, create
+		# only that canonical actor's job from a forward route position.
+		var canonical_ids: Array[int]=[]
+		for actor in [q,m]:
+			if is_instance_valid(actor):canonical_ids.append(actor.get_instance_id())
+		for id in _jobs.keys():
+			if id not in canonical_ids:
+				var prior=_jobs[id].actor
+				if is_instance_valid(prior):_release_actor(prior,true)
+				_jobs.erase(id)
+		for actor in [q,m]:
+			if not is_instance_valid(actor) or _jobs.has(actor.get_instance_id()):continue
+			var path:=ROUTE.ESCORT_TO_CAVE.duplicate()
+			path[-1]=_queen_overlook() if actor==q else _mayor_overlook()
+			_add_job(actor,path,_forward_waypoint(path,actor.global_position),true)
+		if q==null or m==null:blocker="The actual opening cast is not available."
+		return
+	_stage_seen=stage;_jobs.clear();blocker=""
 	if not chapter.enrolled():return
 	if not _prepared and stage!=STATE.COMPLETE:
 		# Do not surprise a playing player with a visible teleport; title

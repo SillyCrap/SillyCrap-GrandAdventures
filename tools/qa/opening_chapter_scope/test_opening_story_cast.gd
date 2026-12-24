@@ -150,9 +150,14 @@ func run():
 	check(q.is_physics_processing() and m.is_physics_processing(),"far-rest cannot strand story actors behind a fast player")
 	check(game.opening_chapter.stage()=="walk_to_cave","P1 teleport still never earns story cave reveal")
 	print("CAST_ROUTE max_step=",max_step," queen_distance=",before.distance_to(q.global_position)," blocker=",cast.blocker)
+	# Test the missing-job branch without altering real source identity.
+	var queen_job:Dictionary=cast._jobs[q.get_instance_id()]
+	var queen_cursor:int=queen_job.next
+	cast._jobs.erase(m.get_instance_id())
 	game.opening_chapter.restore({"version":1,"stage":"cave_reveal","route_leg":0})
 	game.opening_chapter.certify_ambush(main,director)
 	check(await await_near("cave_reveal",600),"actual physical cast ready at source cave overlook")
+	check(cast._jobs.has(m.get_instance_id()) and is_same(cast._jobs[q.get_instance_id()],queen_job) and cast._jobs[q.get_instance_id()].next>=queen_cursor,"missing Mayor job reconstructed without resetting valid Queen cursor")
 	tok=game.opening_chapter.begin_scene(main,game,q,"cave_reveal")
 	check(tok>0 and game.opening_chapter.complete_scene(main,game,q,"cave_reveal",tok),"actual Queen and Mayor presence earns final separate beat")
 	for i in 3300:
