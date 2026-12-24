@@ -78,7 +78,7 @@ func run() -> void:
 				return
 			pet.respawn()
 			await spin(6)
-			if not require(pet.global_position.distance_to(fire.checkpoint_position()) < 2.1,"Return did not land on the verified shoulder"):
+			if not require(pet.global_position.distance_to(fire.checkpoint_position()) < 2.1,"Return did not land on the verified shoulder: %.2f m off, at %s"%[pet.global_position.distance_to(fire.checkpoint_position()),pet.global_position]):
 				return
 		print("UPPER FIRE PASS for both normal walking lines and respawn: ",fire.name)
 	print("UPPER ROUTE CHECKPOINTS PASS")
