@@ -539,6 +539,8 @@ func _ready() -> void:
 			monk.collision_layer=0
 			add_child(monk);all.append(monk);by_name[monk.char_name]=monk
 			break
+	# Append named dimensional researchers after existing resident indices.
+	load("res://scripts/rider_waite_guides_actor.gd").install(self)
 
 func _high_lake_sellers() -> void:
 	var high=main.level.high
@@ -739,7 +741,7 @@ func _replacements(dt: float) -> void:
 		var best: Npc = null; var bd := 30.0
 		for n in all:
 			if n.hidden_for_player or not n.visible or n.power != "" or n.mischief() or n.extra.has("replace") \
-					or n.role in ["keeper", "medusa", "bear", "queenbee", "chick", "penguin", "walter", "casey", "gomez", "herder", "cat"]:
+					or n.role in ["keeper", "medusa", "bear", "queenbee", "chick", "penguin", "walter", "casey", "gomez", "herder", "cat", "dimension_guide"]:
 				continue
 			if absf(n.global_position.y - pot.global_position.y) > 1.5:
 				continue
@@ -777,7 +779,7 @@ func _process(dt: float) -> void:
 			continue
 		var best: Npc = null; var bd := 9.0
 		for n in all:
-			if n.hidden_for_player or n.power != "" or n.listening_to != null or n.extra.has("seek") or n.role in ["bear", "queenbee", "chick", "medusa", "gomez", "cop", "yak"] \
+			if n.hidden_for_player or n.power != "" or n.listening_to != null or n.extra.has("seek") or n.role in ["bear", "queenbee", "chick", "medusa", "gomez", "cop", "yak", "dimension_guide"] \
 					or n.extra.get("job", "") in ["jump", "turn"] \
 					or n.state in ["play", "listen", "harass", "flung"] or n.listening_to != null:
 				continue
@@ -858,7 +860,7 @@ func _small_talk(dt: float) -> void:
 
 func _chatty(n: Npc) -> bool:
 	return n.state in ["idle", "walk"] and n.routine.is_empty() and n.path.is_empty() and n.ahead == null and not n.hidden_for_player and n.power == "" \
-		and not n.extra.has("talking_to") and not n.role in ["bear", "queenbee", "chick", "yak", "medusa", "farm_alf", "farm_cat"] \
+		and not n.extra.has("talking_to") and not n.role in ["bear", "queenbee", "chick", "yak", "medusa", "farm_alf", "farm_cat", "dimension_guide"] \
 		and n.extra.get("job", "") == ""
 
 
@@ -975,7 +977,7 @@ func guitar_started(alf: Npc) -> void:
 	guitar_player = alf
 	heard_guitar += 1
 	for n in all:
-		if n == alf or n.hidden_for_player or not n.visible or n.role in ["keeper","medusa","bear","queenbee"] \
+		if n == alf or n.hidden_for_player or not n.visible or n.role in ["keeper","medusa","bear","queenbee","dimension_guide"] \
 				or n.extra.get("job","") in ["jump","turn"] \
 				or n.global_position.distance_to(alf.global_position) >= GUITAR_REACH:
 			continue
