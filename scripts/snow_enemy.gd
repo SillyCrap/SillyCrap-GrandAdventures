@@ -6,6 +6,7 @@ const GENERAL := preload("res://assets/models/folk/snow_enemies/general_pom_kai/
 const COMMANDER_LIDS := preload("res://scripts/commander_blink_driver.gd")
 const POM_EYE_LIDS := preload("res://scripts/pom_eye_eyelids.gd")
 const COMMANDER_SNOW_FIT := preload("res://scripts/commander_snow_fit.gd")
+const DIMENSION_ANIME_FX := preload("res://scripts/dimension_anime_fx.gd")
 static var commander_snow_meshes:Array[ArrayMesh]=[]
 var controller: Node3D
 var commander := false
@@ -33,6 +34,7 @@ var head_flakes: CPUParticles3D
 var shed_done := false
 var emerge_depth := 1.5
 var mesh_root: Node3D
+var dimensional_fx: Node3D
 var anim: AnimationPlayer
 var puff: CPUParticles3D
 var origin := Vector3.ZERO
@@ -122,6 +124,8 @@ func build(owner_: Node3D, zone: String, at: Vector3, is_commander: bool, roster
   commander_lids=COMMANDER_LIDS.new();commander_lids.name="CommanderIndependentBlink";add_child(commander_lids);commander_lids.setup(self,mesh_root)
  else:
   eye_lids=POM_EYE_LIDS.new();eye_lids.name="PomEyeIndependentLids";add_child(eye_lids);eye_lids.setup(self,mesh_root)
+ dimensional_fx=DIMENSION_ANIME_FX.install(mesh_root,commander)
+ if is_instance_valid(dimensional_fx):dimensional_fx.set_phase("buried")
  _play("emerge" if is_instance_valid(anim) and anim.has_animation("emerge") else "idle")
  add_to_group("snow_ambush_enemy")
  return self
@@ -211,6 +215,11 @@ func _eye_scrape_snow(side:int) -> void:
  plume.restart();plume.emitting=true
 
 func _play(clip: String) -> void:
+ # Purely visual phase follows the authored clip event. Repeated loop
+ # requests must not restart the envelope or add another effect.
+ if is_instance_valid(dimensional_fx) and emerge_left<=0.:
+  if clip=="attack" and dimensional_fx.phase!="attack":dimensional_fx.set_phase("attack")
+  elif clip in ["idle","walk","run"] and dimensional_fx.phase!="idle":dimensional_fx.set_phase("idle")
  if not is_instance_valid(anim) or not anim.has_animation(clip):
   return
  if not anim.is_playing() or anim.current_animation!=clip:
@@ -506,6 +515,7 @@ func _physics_process(dt: float) -> void:
    _commander_claw_contact(elapsed)
   if emerge_left<=(.44 if eye_source_emerge else .25):
    _release_crown_snow()
+  if is_instance_valid(dimensional_fx):dimensional_fx.update_emergence(global_position.y)
   if emerge_left==0.0:
    collision_layer=1
    mesh_root.position.y=0.0
@@ -560,7 +570,7 @@ func _physics_process(dt: float) -> void:
     cooldown_until=clock+.70
     ready_at=clock+(3.20 if commander else 2.25)
     if d.length()<reach and absf(delta.y)<1.25:
-     controller.accept_enemy_strike(self,target,d,attack_force)
+     if controller.accept_enemy_strike(self,target,d,attack_force) and is_instance_valid(dimensional_fx):dimensional_fx.pulse(.65)
   elif clock>=cooldown_until:
    # Deliberate bounded pounce begins from just outside existing reach;
    # range for accepting damage is unchanged and still checked at .48s.
@@ -625,6 +635,7 @@ func take_ram(source: Node3D, direction: Vector3, epoch: int) -> bool:
   cooldown_until=clock+.70
   ready_at=clock+1.65
   if not commander:_eye_cancel_attack()
+  if is_instance_valid(dimensional_fx):dimensional_fx.set_phase("impact")
   _play("hit")
  return true
 
@@ -638,6 +649,7 @@ func defeat(direction: Vector3) -> void:
   mesh_root.rotation.y=atan2(direction.x,direction.z)+PI
  set_deferred("collision_layer",0)
  defeated_until=clock+1.4
+ if is_instance_valid(dimensional_fx):dimensional_fx.set_phase("defeat")
  _play("defeated")
 
 
