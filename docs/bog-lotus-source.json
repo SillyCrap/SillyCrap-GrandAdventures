@@ -1,0 +1,104 @@
+{
+  "name": "Sacred lotus flowering and mature seed variants",
+  "scope": "original source-informed native geometry, not a scan; manual only",
+  "sources": [
+    {
+      "filename": "flower.jpg",
+      "creator": "Elise Smith, US Fish & Wildlife Service",
+      "license": "Public domain",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Lotus_flower_nelumbo_nucifera.jpg",
+      "download_url": "https://upload.wikimedia.org/wikipedia/commons/4/40/Lotus_flower_nelumbo_nucifera.jpg",
+      "bytes": 1366013,
+      "sha256": "3ed29ad6d050d2c4ffe60eb1778428a14418f7a60548a1d2cf59f49e24f0543f"
+    },
+    {
+      "filename": "fruit.jpg",
+      "creator": "Dinkum",
+      "license": "CC0-1.0",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Nelumbo_nucifera_(fruit).JPG",
+      "download_url": "https://upload.wikimedia.org/wikipedia/commons/2/26/Nelumbo_nucifera_%28fruit%29.JPG",
+      "bytes": 5481472,
+      "sha256": "594408bc12b8807f6b63869b655e6b8943b9cc70bf4b0994a85309ef6772de9b"
+    },
+    {
+      "filename": "leaf.jpg",
+      "creator": "Dinkum",
+      "license": "CC0-1.0",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Nelumbo_nucifera_feuille.JPG",
+      "download_url": "https://upload.wikimedia.org/wikipedia/commons/2/2e/Nelumbo_nucifera_feuille.JPG",
+      "bytes": 5787648,
+      "sha256": "aff0a481dc74df826e3d27cbe45ed5534f429aa499db9a2700fb9b3029ba4382"
+    },
+    {
+      "filename": "dry.jpg",
+      "creator": "Daderot",
+      "license": "CC0-1.0",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Lotus_seed_pod_-_Motsuji,_Hiraizumi,_Iwate_-_DSC04442.jpg",
+      "download_url": "https://upload.wikimedia.org/wikipedia/commons/d/de/Lotus_seed_pod_-_Motsuji%2C_Hiraizumi%2C_Iwate_-_DSC04442.jpg",
+      "bytes": 6781301,
+      "sha256": "b2fa58073a1554790c29ee576f62df83a887365814da913af2290fa40b892e33"
+    },
+    {
+      "filename": "pink.jpg",
+      "creator": "Hong Zhang (Pixabay CC0)",
+      "license": "CC0-1.0",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Lotus_flower_(978659).jpg",
+      "download_url": "https://upload.wikimedia.org/wikipedia/commons/f/f5/Lotus_flower_%28978659%29.jpg",
+      "bytes": 530534,
+      "sha256": "9544c185fc50135b9036f9ed2ba0fe66d560d0829d1077338f287f5321aaeab8"
+    }
+  ],
+  "native_assets": [
+    {
+      "path": "assets/shared/world_detail/bog_plants/lotus/lotus_bloom.bin",
+      "bytes": 2516360,
+      "sha256": "f970f71aedd81c0a2ada1c3b6996273bf5e48dc85539d6739a5dd4c969c296a4"
+    },
+    {
+      "path": "assets/shared/world_detail/bog_plants/lotus/lotus_bloom.gltf",
+      "bytes": 67662,
+      "sha256": "2b2164a9ad5e278c27a82a956a805d9519ca97991afb117cf13b2c59e0a55ac4"
+    },
+    {
+      "path": "assets/shared/world_detail/bog_plants/lotus/lotus_seed.bin",
+      "bytes": 1124080,
+      "sha256": "454091e186da134ea8ca782bcfd790e818099cf62358954b820e04c8fb7dced9"
+    },
+    {
+      "path": "assets/shared/world_detail/bog_plants/lotus/lotus_seed.gltf",
+      "bytes": 63895,
+      "sha256": "d8379a49be91458fdba90ad4932eaa8534bc9455e63f5d41ac848bab5066cec6"
+    },
+    {
+      "path": "assets/shared/world_detail/bog_plants/lotus/textures/lotus_gold.png",
+      "bytes": 87114,
+      "sha256": "da87e4b8773116cf2e77c181439ec8232e25c78978722cc1ab8054432fed5e36"
+    },
+    {
+      "path": "assets/shared/world_detail/bog_plants/lotus/textures/lotus_leaf.png",
+      "bytes": 5822338,
+      "sha256": "e766c2a0664cf1e762ec3c1a223d4ba71030eac3442b8b146f912d01b6f1f0e5"
+    },
+    {
+      "path": "assets/shared/world_detail/bog_plants/lotus/textures/lotus_petal_grain.png",
+      "bytes": 221914,
+      "sha256": "c38176a9071f2fa9244ca0adf00055e660678c2d366d64d9cad3c49caee1506c"
+    },
+    {
+      "path": "assets/shared/world_detail/bog_plants/lotus/textures/lotus_pod_side.png",
+      "bytes": 396926,
+      "sha256": "3fe0ecdd2efd13c4796fa943f80c334a7bc7183461c29813a32728b376c30a0a"
+    },
+    {
+      "path": "assets/shared/world_detail/bog_plants/lotus/textures/lotus_seed_top.png",
+      "bytes": 5876829,
+      "sha256": "998736bf431aa140555b7586932ca46e7d28bf20cfef10a2f55b1b6e14afce66"
+    }
+  ],
+  "editable_master": {
+    "filename": "lotus_master.blend",
+    "retained_outside_repository": true,
+    "bytes": 14645479,
+    "sha256": "9f15323c98bba50e3da17043b0aa6b7d3c7bd47153d33308e56cfa164e08bff2"
+  }
+}
