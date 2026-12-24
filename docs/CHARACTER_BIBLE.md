@@ -56,3 +56,13 @@ For working status of every source entity and procedural role, see [per-model ch
 
 ### Model/texture quality (owner, Dec 23 07:25 CST)
 Double-check all character models during anatomical and animation passes. Clean genuine source damage and baked texture leakage; preserve original character markings, intentionally weathered costumes and highest available matching source detail. Review assembled and articulated renders. See the [texture audit](character-texture-audit.json) and [quality gates](character-animation-gates.md). Never misrepresent a neutral review as complete facial/gait QA.
+
+
+## Newly supplied characters — Dec 23 afternoon (owner direction, source import pending)
+
+- **Pom-Eye** and **General Pom-Kai, Commander of the Swarm**: occasional snow ambush groups, a couple of the round Pom-Eyes with one commander. Exact original Meshy ZIP/OBJ sources confirmed in the main Drive folder. Implement real emerge-from-snow telegraph and unique attack animations; no invented personality or replacement model.
+- **Jade Valley Mayor**: owner says new mayor added to Drive; dedicated city character. Generic Mayor Ping remains placeholder only until the actual supplied design is identified and native-tested. Do not invent name/species.
+- **Professor Chan the Temporal Molter (Doc)** and **Marty McFly the Temporal Drifter**: genuine sources confirmed in Dimension. Mansion information guides for alternate-dimension beasts; retain Medusa as Tarot activator/questkeeper. Proposed detailed script is concept only.
+- **Capturable dimension beasts:** Niu Hu the Crushing Chasm, Phantom Blizzard Fox, Thunderhorn Bellwraith, Tusker Boar Demon Fengxi, Shadow-Wing Crane Xianhe. **Jade Chrono Talisman** is the owner's capture-watch device source. Their roles are capture beasts, distinct from sealed Tarot boss progression until owner says otherwise. Real models, rig, attacks, capture and ownership still need implementation.
+- **Tarot bosses:** #1 Spore Rot Alchemist uses the owner's new Moldfang the Red Panda archive; #2 Venom Coil Medusa has the new, separate Dec 23 Serpent Queen archive, never overwrite the original normal Medusa source. #−1 Feral Stiffles is the finale of the numbered boss sequence, reward #0 The Fool (no boss). All additional sources tracked in [owner source register](owner-dec23-new-cast-sources.md).
+- All existing and newly introduced combat characters need **character-specific anime-inspired attacks**. Tailor to individual silhouette, anatomy, habits and existing abilities. Any concrete new move names/design details not directly from the owner are concepts; test actual animations, telegraph/hit/recovery, independent multiplayer actors and defeat/capture state.

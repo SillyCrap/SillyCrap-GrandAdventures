@@ -4,12 +4,14 @@
 
 **Owner, Dec 22:** the Tarot is a boss fight in another dimension that you get through Medusa. Still to be figured out: what that looks like. Dungeons are a separate idea, not this.
 
-## Core progression
-1. Discover Medusa in **Medusa’s Hollow**, her existing hidden retreat, not the separate Hidden Shrine.
-2. Complete one of Medusa’s quests to earn a Tarot card.
-3. Each Tarot card is a **key** assigned to an entrance at a specific existing world location. The corresponding card opens an alternate-dimensional version of that place.
-4. Enter that alternate dimension and defeat its **superboss**.
-5. Each superboss awards additional **Honey Pots** needed to complete the game. These rewards matter for progression, not merely optional cosmetics or score.
+## Core progression — newest owner correction, Dec 23
+1. Find **card #1 Spore Rot Alchemist** at the Rider–Waite mansion (earlier #2 was corrected because Alchemist moved to #1).
+2. Bring the card to the real Medusa in Medusa’s Hollow to activate it. The mansion guides Professor Chan (Doc) and Marty provide information about alternate-dimension beasts; they do not replace Medusa.
+3. Each activated card is a location-specific **key**. Go to its assigned entrance, summon the beast in the alternate dimension, defeat it and seal the beast back into that same card. Completing #1 awards #2 Venom-Coil Medusa, then the next available numbered key in the sequence through #24. #16 artwork is absent; explicit content gap, not an invented card or silently permanent omission.
+4. The final encounter after the numbered sequence is **#−1 Feral Stiffles**. Finish it to obtain **#0 Stiffles / The Fool**, with no boss attached to #0. A reward from Medusa may follow; exact reward TBD by owner.
+5. Prior owner requirement retained: superbosses grant additional Honey Pots required to complete Part I. Exact quantities, defeat/sealing vs reward transaction, retry and progression gates remain to implement.
+
+**First entrance choice (owner delegated):** secluded Honey Bog brewing/marsh spur suited to Spore Rot Alchemist, accessible off the current rebuilt town path and clear of homes/checkpoints; no exact coordinates or world edits until coordinated with Claude. #2's separate corrupted Serpent Queen is not the original Medusa. The other proposed homes table below remains a theme reference rather than approved coordinates.
 
 ## Gameplay and persistence design to resolve
 - Create a card/quest/entrance/boss/reward mapping from the current owner artwork. Avoid assigning names, powers, locations, boss identities, or exact pot totals in advance.
@@ -68,7 +70,7 @@ Each card prints a boss and two moves, one clean and one honey-high. The last co
 | Card | Who | The two moves printed on it | Home today |
 |---|---|---|---|
 | -1 | Feral Stiffles, burrs, bells and a honeycomb pack | Ravaged Herd / Venomous Rampage | Stump House |
-| 0 | The Fool: Stiffles himself, bindle and green hat | Chaotic Leap / Unstoppable Headbutt Frenzy | none; perhaps the first card |
+| 0 | The Fool: Stiffles himself, bindle and green hat | Card artwork labels only; no boss | final reward after -1, not starting card |
 | 1 | Spore-Rot Alchemist, a red panda with a cracked green brew | Toxic Brew / Caustic Fumigation | nobody in the game yet |
 | 2 | Venom-Coil Medusa, coiled in dark water | Venomous Gaze / Toxic Serpent Strike | Medusa's Hollow |
 | 3 | Swarm-Blight Queen on a comb throne | Blight Swarm Tyranny / Venomous Sting Harvest | Bee Cave |
@@ -102,3 +104,7 @@ Inventory's first row is now the Tarot collection itself: five equal 3:4 hologra
 Owner follow-up: outer cards overlap progressively behind center and shade into dark fieldbook; all actual physical frames remain equal 108×144. Feathered side fade is pointer-transparent and preserves the numbers; selected card's idle visual moves 1.2px without affecting the button hit region, pauses during the 0.16s shuffle or 0.18s flip, and resets when hidden. Native 193/193 and integrated 13/13 headless/GL scoped checks. No release.
 
 QA follow-up: `tests/test_tarot_inventory.gd` loads the actual helper after SceneTree autoload registration and checks all 52 authentic face/thumbnail/back texture canvas ratios directly. Current native exact helper scope **245/245**, including all 52 actual 3:4 ratios; unrelated world initialization remains scoped. No new gameplay changes or release.
+
+
+## New actual source handoff, Dec 23
+The direct Tarots folder still contains 25 faces and shared reverse, excluding Archive; #16 still absent. Two new model archives: Moldfang the Red Panda (#1) and Serpent Queen Dec 23 (#2). These are owner-supplied ZIP/OBJ sources, not yet imported or animated. Keep normal Medusa independent. The Dimension folder contains capture-watch and five capture beasts plus Doc/Marty; do not assume these are interchangeable with Tarot boss seals. [Source register](owner-dec23-new-cast-sources.md). No new live progression implemented by this documentation.
