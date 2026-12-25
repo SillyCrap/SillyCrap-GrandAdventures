@@ -28,6 +28,8 @@ const LOWER := preload("res://scripts/world/lower_slopes.gd")
 const SET_IN := [preload("res://scripts/world/bog_land.gd"), preload("res://scripts/world/jade_land.gd"), preload("res://scripts/world/lantern_land.gd"), preload("res://scripts/world/farm_land.gd"), preload("res://scripts/world/dock_land.gd"), LOWER]
 
 const RENDER_CELL := 60.0
+const START_CACHE := preload("res://scripts/terrain_startup_cache.gd")
+var _legacy_basis := PackedFloat32Array()
 # Preserve the full render samples for shoreline fitting and keep terrain
 # collision unchanged. On Android the original GPU mesh is not retained.
 static var _cache := {} # key -> [single mesh or null, heights, w, d, render vertices?, chunks?]
@@ -56,9 +58,10 @@ func build(floors_: Array) -> Terrain:
 	floors = floors_
 	noise = FastNoiseLite.new()
 	noise.seed = 9; noise.frequency = 0.018; noise.fractal_octaves = 4
-	var key := str(floors.hash())
+	var fingerprint := START_CACHE.signature(floors,River.levels(_raw_height)) if LOWER.there() else ""
+	var key := str(floors.hash())+":"+str(LOWER.there())+":"+fingerprint
 	if not _cache.has(key):
-		var data := _make()
+		var data := _startup_data(fingerprint)
 		# Partition on the CPU. Upload each cell once, without uploading
 		# and reading back a temporary mesh of the entire mountain.
 		var source: Array = data[0]
@@ -361,6 +364,29 @@ func _raw_height_near(x: float, z: float, nf: Array) -> float:
 	return h
 
 
+## Only cache the current fully covered old render field. The source land
+## itself is still built/registered exactly as before. Cache restores the
+## original pre-set-in grid callbacks required by adjoining land and river.
+func _startup_data(fingerprint: String) -> Array:
+	var width:=int((X1-X0)/STEP)+1
+	var depth:=int((Z1-Z0)/STEP)+1
+	var probe_count:=((width-1)*SUB+1)*((depth-1)*SUB+1)
+	var hit:=START_CACHE.read(fingerprint,width,depth,probe_count)
+	if not hit.is_empty() and LOWER.there():
+		w=width;d=depth;_legacy_basis=hit.legacy_basis
+		River.levels(_raw_height)
+		for piece in SET_IN:
+			var mw:=w;var was:=_legacy_basis
+			piece.old=func(x: float,z: float)->float:return LOWER.ground_y(x,z) if piece!=LOWER and LOWER.there() else _grid_at(was,mw,x,z)
+		if "--startup-profile" in OS.get_cmdline_user_args():print("STARTUP PROFILE terrain exact disk cache hit")
+		return [[],hit.collision_heights,w,d,hit.visual_probes]
+	var data:=_make()
+	if not fingerprint.is_empty() and data[0].is_empty() and LOWER.there():
+		var saved:=START_CACHE.write(fingerprint,w,d,_legacy_basis,data[1],data[4])
+		if "--startup-profile" in OS.get_cmdline_user_args():print("STARTUP PROFILE terrain exact disk cache written=",saved)
+	return data
+
+
 func _make() -> Array:
 	River.levels(_raw_height)                                                 # (where the river's water runs)
 	w = int((X1 - X0) / STEP) + 1
@@ -377,6 +403,7 @@ func _make() -> Array:
 		for j in range(maxi(0, int((box.position.y - Z0) / STEP)), mini(d, int((box.end.y - Z0) / STEP) + 2)):
 			for i in range(maxi(0, int((box.position.x - X0) / STEP)), mini(w, int((box.end.x - X0) / STEP) + 2)):
 				if piece.covers(X0 + i * STEP, Z0 + j * STEP): hs[j * w + i] = piece.ground_y(X0 + i * STEP, Z0 + j * STEP)
+	_legacy_basis=was
 	# the mesh: a finer grid than the collision's (SUB per step), and on the steep faces the rock pushed in
 	# and out along its layers (crags, ledges, gullies) instead of smooth smeared slabs
 	var rw := (w - 1) * SUB + 1; var rd := (d - 1) * SUB + 1
