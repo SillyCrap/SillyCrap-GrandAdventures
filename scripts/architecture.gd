@@ -2,6 +2,7 @@ extends RefCounted
 class_name Architecture
 const WINDOWS := preload("res://scripts/visual/window_rooms.gd")
 const CLOSED_ROOM := preload("res://scripts/visual/closed_room.gd")
+const PANEL_RUNTIME := preload("res://scripts/visual/opaque_panel_runtime.gd")
 const WINDOW_SPILL := preload("res://scripts/visual/dusk_spill.gd")
 ## Chinese mountain-village buildings, built in code: houses on stone plinths with red pillars, lime-plaster
 ## walls and paper-lattice windows; roofs that sweep down and curl up at the corners; a paifang gateway;
@@ -183,13 +184,15 @@ static func house(w: float, d: float, storeys := 1, tiles := "grey", glow := tru
 			var bricks:=SurfaceTool.new()
 			bricks.begin(Mesh.PRIMITIVE_TRIANGLES)
 			var segment:=BoxMesh.new()
-			for part:AABB in CLOSED_ROOM.shell(mid,size,slots):
+			var wall_parts:Array[AABB]=CLOSED_ROOM.shell(mid,size,slots)
+			for part:AABB in wall_parts:
 				segment.size=part.size
 				bricks.append_from(segment,0,Transform3D(Basis.IDENTITY,part.get_center()))
 			var wall_mesh:=MeshInstance3D.new()
 			wall_mesh.name="HouseShellWithOpenings"
 			wall_mesh.mesh=bricks.commit()
 			wall_mesh.material_override=walls
+			PANEL_RUNTIME.mark_shell(wall_mesh,wall_parts)
 			root.add_child(wall_mesh)
 			gallery.furnish(mid,size,1 if tiles=="green" else (0 if s else 2))
 		else:

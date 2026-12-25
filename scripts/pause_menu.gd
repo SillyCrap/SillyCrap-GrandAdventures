@@ -143,8 +143,10 @@ const GRAPHICS_CHOICES := {
 	"debanding": ["Debanding", [0, 1], ["Off", "On"]],
 	"asset_physics": ["Asset Physics", [0, 1], ["Off", "On"]],
 	"snow_footprints": ["Snow Footprints", [0, 1], ["Off", "On"]],
+	"decorative_particle_rest": ["Distant Effects Rest (Test)", [0, 1], ["Off", "On"]],
+	"opaque_panel_occlusion": ["Building Occlusion (Test)", [0, 1], ["Off", "On"]],
 }
-const GRAPHICS_ADVANCED := ["frame_limit", "vsync", "scaling_filter", "anisotropy", "mesh_detail", "bloom", "ambient_occlusion", "indirect_light", "debanding", "asset_physics", "snow_footprints"]
+const GRAPHICS_ADVANCED := ["frame_limit", "vsync", "scaling_filter", "anisotropy", "mesh_detail", "bloom", "ambient_occlusion", "indirect_light", "debanding", "asset_physics", "snow_footprints", "decorative_particle_rest", "opaque_panel_occlusion"]
 const GRAPHICS_PAGES := ["graphics", "graphics_advanced"]
 
 var graphics_buttons := {}
@@ -2173,8 +2175,9 @@ func _graphics_page(advanced := false) -> Control:
 	for key: String in GRAPHICS_CHOICES:
 		if (key in GRAPHICS_ADVANCED) != advanced:
 			continue
-		if advanced and key in ["frame_limit", "bloom"]:
-			col.add_child(ADVENTURE.section("DISPLAY & PERFORMANCE" if key == "frame_limit" else "LIGHTING & IMAGE FINISH", ADVENTURE.TEAL))
+		if advanced and key in ["frame_limit", "bloom", "decorative_particle_rest"]:
+			var section := "DISPLAY & PERFORMANCE" if key == "frame_limit" else ("LIGHTING & IMAGE FINISH" if key == "bloom" else "EXPERIMENTAL PERFORMANCE")
+			col.add_child(ADVENTURE.section(section, ADVENTURE.TEAL))
 		var button := _button("", col, _cycle_graphic.bind(key, 1))
 		button.name = "Graphics_" + key
 		button.custom_minimum_size.y = 52
@@ -2196,6 +2199,8 @@ func _graphics_page(advanced := false) -> Control:
 			"debanding": button.tooltip_text = "Reduces visible steps in color gradients; Forward+ / Mobile renderer."
 			"asset_physics": button.tooltip_text = "Decorative tree and grass bending. Collision, attacks and player physics are unchanged."
 			"snow_footprints": button.tooltip_text = "Show lasting hoof marks, scoot grooves and ground prints. Snow contact and traction are unchanged."
+			"decorative_particle_rest": button.tooltip_text = "Experimental: pause distant decorative waterfall CPU effects only when all cameras are far away. Keeps full nearby quality, physics and cues."
+			"opaque_panel_occlusion": button.tooltip_text = "Experimental: hide geometry behind certified opaque wall panels only when every relevant view can safely use the proxy. Windows, interiors and collision unchanged. Hardware testing required."
 		button.gui_input.connect(func(event: InputEvent):
 			var dir := int(event.is_action_pressed("ui_right")) - int(event.is_action_pressed("ui_left"))
 			if dir != 0 and not button.disabled:

@@ -37,6 +37,8 @@ const OPTIONS := {
 	"debanding": [0, 1],
 	"asset_physics": [0, 1],
 	"snow_footprints": [0, 1],
+	"decorative_particle_rest": [0, 1],
+	"opaque_panel_occlusion": [0, 1],
 }
 
 # Track only material lifetimes. High textures are referenced solely by the
@@ -111,6 +113,9 @@ static func default_value(key: String) -> int:
 		_: return 0
 
 static func clean_value(key: String, value) -> int:
+	if key in ["decorative_particle_rest", "opaque_panel_occlusion"]:
+		if not (value is int or value is float) or not is_finite(float(value)) or float(value) not in [0.0, 1.0]:
+			return 0
 	if (value is int or value is float) and int(value) in OPTIONS.get(key, []):
 		return int(value)
 	return default_value(key)

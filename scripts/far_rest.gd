@@ -32,9 +32,16 @@ var _ranged := {}                    # actual furthest visual draw range incl. m
 var _visual=preload("res://scripts/far_animation_rest.gd").new()
 var _last_eyes:=PackedVector3Array()
 var decorative_particles = preload("res://scripts/visual/decorative_particle_rest.gd").new()
+var panel_runtime: Node
+const PANEL_RUNTIME := preload("res://scripts/visual/opaque_panel_runtime.gd")
 
 
 func gather(level: Node) -> void:
+	if level is Node3D and level.is_inside_tree():
+		panel_runtime = level.get_node_or_null("OpaquePanelRuntime")
+		if not is_instance_valid(panel_runtime):
+			panel_runtime = PANEL_RUNTIME.new().setup(level)
+			level.add_child(panel_runtime)
 	decorative_particles.gather(level)
 	_props.clear()
 	_find(level)
@@ -74,7 +81,15 @@ func tick(main, dt: float, now := false) -> void:
 		eyes.append(viewport_camera.global_position)
 	# Explicitly opted-in continuous waterfall particles only; wake on each
 	# local camera update, no NPC/physics ownership changes.
-	decorative_particles.tick(eyes)
+	var particle_eyes := eyes.duplicate()
+	if decorative_particles.enabled and is_instance_valid(panel_runtime):
+		var snapshot: Dictionary = panel_runtime.camera_snapshot()
+		if snapshot.complete:
+			for camera: Camera3D in snapshot.cameras:
+				particle_eyes.append(camera.get_camera_transform().origin)
+		else:
+			particle_eyes.clear() # no complete actual camera inventory: fail open
+	decorative_particles.tick(particle_eyes)
 	if eyes.is_empty():
 		return
 	for k in (_props.size() if now else mini(SLICE, _props.size())):

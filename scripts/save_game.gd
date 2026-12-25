@@ -334,7 +334,7 @@ static func set_setting(key: String, value) -> void:
 		elif key == "fluid_refraction":
 			if _world_graphics_deferred: _deferred_refraction_dirty = true
 			else: preload("res://scripts/surface_optics.gd").apply(int(settings[key]) == 1)
-		elif key in ["asset_physics", "snow_footprints"]:
+		elif key in ["asset_physics", "snow_footprints", "decorative_particle_rest", "opaque_panel_occlusion"]:
 			_apply_decorative_graphics()
 		elif key in ["frame_limit", "vsync"]:
 			GameGraphics.display_settings()
@@ -364,6 +364,7 @@ static func _apply_decorative_graphics() -> void:
 	var tree := Engine.get_main_loop() as SceneTree
 	preload("res://scripts/visual/asset_physics.gd").apply(tree, int(get_setting("asset_physics")) == 1)
 	preload("res://scripts/visual/snow_footprints.gd").apply(tree, int(get_setting("snow_footprints")) == 1)
+	preload("res://scripts/visual/opaque_panel_runtime.gd").apply_settings(tree, int(get_setting("opaque_panel_occlusion")) == 1, int(get_setting("decorative_particle_rest")) == 1)
 
 
 static func apply_settings(apply_window := true) -> void:

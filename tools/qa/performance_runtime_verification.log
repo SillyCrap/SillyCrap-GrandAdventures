@@ -1,0 +1,247 @@
+===== performance_runtime_native_qa.log =====
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS independent fresh defaults off
+PASS invalid values fail off
+PASS actual factory registers exact reviewed opaque panel source
+PASS default off creates no occlusion resource and does not hide anything
+PASS persisted occlusion setting builds and activates genuine grouped native proxy
+PASS real OccluderInstance3D enabled, not a placeholder
+PASS grouped exact disconnected inset boxes, no bridging window openings
+PASS occlusion toggle leaves independent CPU effect setting off
+PASS P2 actual camera exits owner draw range, immediate global hide
+PASS all seats near re-enable certified proxy
+PASS camera excludes source layer, fail closed
+PASS cull mask restored
+PASS hidden source ancestor safely disables
+PASS source visible restores eligibility
+PASS additional same-world reaction viewport independently protects source and prevents global false cull
+PASS extra reaction camera preserves nearby waterfall CPU effects despite both local pets far
+PASS inactive reaction view no longer blocks ordinary CPU rest and certified occlusion
+PASS reactivated actual viewport immediately wakes and globally hides
+PASS removed viewport pruned; actual cached world inventory requalifies both features
+PASS occlusion off hides immediately without waking unrelated CPU effects
+PASS particle setting off restores owned modes immediately
+PASS both disabled preferences persisted
+PASS on-off-on rebuilds actual validated proxy
+PASS in-place material displacement live mutation fails closed
+PASS restoring exact opaque displacement state qualifies
+PASS source mesh change signal immediately hides cached proof
+PASS changed source must be recertified, cannot silently reactivate
+PASS existing decorative graphics settings still set independently
+PASS new toggles do not change existing asset physics or footprints
+PASS original geometry/material/collision/window visibility preserved
+PERFORMANCE RUNTIME QA 30 PASS; native objects + saved switches; NOT rendered GPU validation
+
+===== performance_advanced_menu_qa.log =====
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS fresh settings default off
+PASS invalid fractional and nonfinite save preference rejected
+PASS real Advanced Graphics entries default off
+PASS both real controls enabled and focusable
+PASS real advanced page scrolls with control focus
+PASS existing controls remain focusable
+PASS native GUI focus reaches distant CPU switch
+PASS native D-pad right toggles actual saved CPU runtime request
+PASS other visible menu refreshed from actual control callback
+PASS native and other-seat logical focus retained
+PASS native D-pad right toggles actual occlusion runtime request
+PASS other menu labels update without stealing focus
+PASS native D-pad left independently disables occlusion
+PASS native D-pad left independently disables CPU rest
+PASS saved reload retains independently disabled preferences
+PERFORMANCE ADVANCED MENU 15 PASS; actual buttons and D-pad, scoped host, no full world
+
+===== performance_runtime_cpu_full.log =====
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS exact production long-fall spray, billows and veil
+PASS factory marks Spray
+PASS factory decorative eligibility Spray
+PASS factory marks Billows
+PASS factory decorative eligibility Billows
+PASS factory marks Veil
+PASS factory decorative eligibility Veil
+PASS opt-in default off
+PASS default-off leaves all effects untouched
+PASS only 3 real waterfall emitters + exact allocated CPU capacity rest
+PASS engine internal simulation suppressed without changing emission or visibility Spray
+PASS engine internal simulation suppressed without changing emission or visibility Billows
+PASS engine internal simulation suppressed without changing emission or visibility Veil
+PASS untagged, one-shot, no-range, shadow, connected signal, stopped, outside level untouched
+PASS pre-disabled input and physical collider unchanged
+PASS P2 actual leased SubViewport camera wakes before range while pet/controller far
+PASS engine native internal simulation resumes Spray
+PASS engine native internal simulation resumes Billows
+PASS engine native internal simulation resumes Veil
+PASS quality, phase seed, node state exactly preserved Spray
+PASS quality, phase seed, node state exactly preserved Billows
+PASS quality, phase seed, node state exactly preserved Veil
+PASS root/title camera keeps all emitters awake
+PASS near player protects emitter even with remote camera
+PASS departed all seats, rest again
+PASS hysteresis band does not prematurely wake sleeping spray
+PASS 35m prewake before conservative cull envelope
+PASS hysteresis band does not chatter while awake
+PASS wake margin stays conservative on departure
+PASS live infinite-range edit fails open
+PASS rest resumes only after finite draw range restored
+PASS missing eyes fails open
+PASS rest again after valid eyes
+PASS global FarRest off restores only owned modes
+PASS FarRest re-enabled
+PASS experimental enable reversible
+PASS re-gather wakes old owned entries before rescanning
+PASS freed streamed emitter pruned without stale access
+PASS remaining live emitter modes restored
+DECORATIVE WATERFALL REST 39 checks passed / CPU capacity 58 / NO GPU OR FPS CLAIM
+
+===== performance_runtime_cpu_lite.log =====
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS exact production long-fall spray, billows and veil
+PASS factory marks Spray
+PASS factory decorative eligibility Spray
+PASS factory marks Billows
+PASS factory decorative eligibility Billows
+PASS factory marks Veil
+PASS factory decorative eligibility Veil
+PASS opt-in default off
+PASS default-off leaves all effects untouched
+PASS only 3 real waterfall emitters + exact allocated CPU capacity rest
+PASS engine internal simulation suppressed without changing emission or visibility Spray
+PASS engine internal simulation suppressed without changing emission or visibility Billows
+PASS engine internal simulation suppressed without changing emission or visibility Veil
+PASS untagged, one-shot, no-range, shadow, connected signal, stopped, outside level untouched
+PASS pre-disabled input and physical collider unchanged
+PASS P2 actual leased SubViewport camera wakes before range while pet/controller far
+PASS engine native internal simulation resumes Spray
+PASS engine native internal simulation resumes Billows
+PASS engine native internal simulation resumes Veil
+PASS quality, phase seed, node state exactly preserved Spray
+PASS quality, phase seed, node state exactly preserved Billows
+PASS quality, phase seed, node state exactly preserved Veil
+PASS root/title camera keeps all emitters awake
+PASS near player protects emitter even with remote camera
+PASS departed all seats, rest again
+PASS hysteresis band does not prematurely wake sleeping spray
+PASS 35m prewake before conservative cull envelope
+PASS hysteresis band does not chatter while awake
+PASS wake margin stays conservative on departure
+PASS live infinite-range edit fails open
+PASS rest resumes only after finite draw range restored
+PASS missing eyes fails open
+PASS rest again after valid eyes
+PASS global FarRest off restores only owned modes
+PASS FarRest re-enabled
+PASS experimental enable reversible
+PASS re-gather wakes old owned entries before rescanning
+PASS freed streamed emitter pruned without stale access
+PASS remaining live emitter modes restored
+DECORATIVE WATERFALL REST 39 checks passed / CPU capacity 29 / NO GPU OR FPS CLAIM
+
+===== performance_runtime_existing_far.log =====
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+FAR VISUAL NATIVE QA 29/29 actual player animation clock, method event, modifiers, collision, split seats/cameras, long range, source changes
+
+===== performance_runtime_fsr2_forward.log =====
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+FSR CAPABILITY REVIEW live method=forward_plus display=headless
+PASS Forward+ reduced scale offers bilinear, FSR1, FSR2
+PASS native resolution offers temporal FSR2, not inert FSR1
+PASS above-native supersampling does not claim FSR
+PASS gl_compatibility safely uses bilinear
+PASS mobile safely uses bilinear
+PASS unknown safely uses bilinear
+PASS sparse native choice ID 2 cannot be mislabeled FSR1
+PASS spatial vs temporal labels are distinct
+PASS labels disclose effective fallback for saved unavailable preference
+PASS old saved FSR1 ID preserved; no invented FSR4 mode
+PASS temporal preference and former AA saved independently
+PASS real root/split viewport sets live supported mode
+PASS FSR2 owns AA only on capable renderer
+PASS real root/split viewport sets live supported mode
+PASS FSR2 owns AA only on capable renderer
+PASS real root/split viewport sets live supported mode
+PASS FSR2 owns AA only on capable renderer
+PASS real root/split viewport sets live supported mode
+PASS FSR2 owns AA only on capable renderer
+PASS real root/split viewport sets live supported mode
+PASS FSR2 owns AA only on capable renderer
+PASS real root/split viewport sets live supported mode
+PASS FSR2 owns AA only on capable renderer
+PASS native availability follows actual renderer
+PASS redundant AA choice disabled while FSR2 active
+PASS native filter and former AA apply per real viewport
+PASS native filter and former AA apply per real viewport
+PASS native filter and former AA apply per real viewport
+PASS native filter and former AA apply per real viewport
+PASS native filter and former AA apply per real viewport
+PASS native filter and former AA apply per real viewport
+PASS actual setter enters native Godot FSR2 enum
+PASS leave FSR before supersampling
+PASS restore FSR2 at native resolution
+PASS fallback restores saved independent AA across root and seats
+PASS fallback restores saved independent AA across root and seats
+PASS fallback restores saved independent AA across root and seats
+PASS fallback restores saved independent AA across root and seats
+PASS fallback restores saved independent AA across root and seats
+PASS fallback restores saved independent AA across root and seats
+PASS legacy FSR1 preference still works across root and seats
+PASS legacy FSR1 preference still works across root and seats
+PASS legacy FSR1 preference still works across root and seats
+PASS legacy FSR1 preference still works across root and seats
+PASS legacy FSR1 preference still works across root and seats
+PASS legacy FSR1 preference still works across root and seats
+FSR2 NATIVE 46 passed / 0 failed
+
+===== performance_runtime_fsr2_compat.log =====
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+FSR CAPABILITY REVIEW live method=gl_compatibility display=headless
+PASS Forward+ reduced scale offers bilinear, FSR1, FSR2
+PASS native resolution offers temporal FSR2, not inert FSR1
+PASS above-native supersampling does not claim FSR
+PASS gl_compatibility safely uses bilinear
+PASS mobile safely uses bilinear
+PASS unknown safely uses bilinear
+PASS sparse native choice ID 2 cannot be mislabeled FSR1
+PASS spatial vs temporal labels are distinct
+PASS labels disclose effective fallback for saved unavailable preference
+PASS old saved FSR1 ID preserved; no invented FSR4 mode
+PASS temporal preference and former AA saved independently
+PASS real root/split viewport sets live supported mode
+PASS FSR2 owns AA only on capable renderer
+PASS real root/split viewport sets live supported mode
+PASS FSR2 owns AA only on capable renderer
+PASS real root/split viewport sets live supported mode
+PASS FSR2 owns AA only on capable renderer
+PASS real root/split viewport sets live supported mode
+PASS FSR2 owns AA only on capable renderer
+PASS real root/split viewport sets live supported mode
+PASS FSR2 owns AA only on capable renderer
+PASS real root/split viewport sets live supported mode
+PASS FSR2 owns AA only on capable renderer
+PASS native availability follows actual renderer
+PASS native filter and former AA apply per real viewport
+PASS native filter and former AA apply per real viewport
+PASS native filter and former AA apply per real viewport
+PASS native filter and former AA apply per real viewport
+PASS native filter and former AA apply per real viewport
+PASS native filter and former AA apply per real viewport
+PASS fallback restores saved independent AA across root and seats
+PASS fallback restores saved independent AA across root and seats
+PASS fallback restores saved independent AA across root and seats
+PASS fallback restores saved independent AA across root and seats
+PASS fallback restores saved independent AA across root and seats
+PASS fallback restores saved independent AA across root and seats
+PASS legacy FSR1 preference still works across root and seats
+PASS legacy FSR1 preference still works across root and seats
+PASS legacy FSR1 preference still works across root and seats
+PASS legacy FSR1 preference still works across root and seats
+PASS legacy FSR1 preference still works across root and seats
+PASS legacy FSR1 preference still works across root and seats
+FSR2 NATIVE 42 passed / 0 failed

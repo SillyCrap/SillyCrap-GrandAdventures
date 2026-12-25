@@ -6,6 +6,24 @@ const GROUP := &"far_rest_decorative_particles"
 const REST_MARGIN := 50.0
 const WAKE_MARGIN := 35.0
 
+static var _setting_loaded := false
+static var _setting_enabled := false
+static var _instances: Array[WeakRef] = []
+
+static func apply_setting(value: bool) -> void:
+	_setting_loaded = true
+	_setting_enabled = value
+	for i in range(_instances.size()-1,-1,-1):
+		var instance = _instances[i].get_ref()
+		if instance == null:
+			_instances.remove_at(i)
+		else:
+			instance.enabled = value
+
+func _init() -> void:
+	if _setting_loaded: enabled = _setting_enabled
+	_instances.append(weakref(self))
+
 var enabled := OS.get_environment("GAD_DECORATIVE_PARTICLE_REST") == "1":
 	set(value):
 		enabled = value
