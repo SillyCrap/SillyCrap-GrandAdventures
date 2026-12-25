@@ -11,8 +11,10 @@ static func _overlap_xz(a:AABB,b:AABB)->bool:
  return a.position.x<=b.end.x and a.end.x>=b.position.x and a.position.z<=b.end.z and a.end.z>=b.position.z
 
 ## Pure detached builder, before any live layer replacement.
-static func compose(prepared:Resource,plan:Dictionary,active:Dictionary,snow_rects:Array=[])->Dictionary:
- if not PREP.verify_draft(prepared):return {}
+static func compose(prepared:Resource,plan:Dictionary,active:Dictionary,snow_rects:Array=[],permit:RefCounted=null)->Dictionary:
+ if permit!=null:
+  if not preload("res://scripts/land/cell_stream.gd").stream_allowed(permit) or not permit.verify_prepared(prepared):return {}
+ elif not PREP.verify_draft(prepared):return {}
  if plan.get("source_sha")!=FileAccess.get_sha256(prepared.resource_path) or not plan.get("native_route_certificate",false) or not plan.get("admission_owner_verified",false):return {}
  if plan.get("grid_keys",[]).size()!=prepared.cells.size():return {}
  var bowl=load("res://scripts/world/bee_bowl.gd")
@@ -59,7 +61,7 @@ static func compose(prepared:Resource,plan:Dictionary,active:Dictionary,snow_rec
   selected.pins.append({"reason":"original full-resident BeeBowl appended batch overlaps high source cell "+key,"at":at,"requires_here":true,"registration_only":true})
  var support:Dictionary=load("res://scripts/world/snow_stream_support_pins.gd").apply(prepared,plan,selected,snow_rects)
  if not support.ok:return {}
- var root:Node3D=prepared.build_stream_candidate(plan,support.active)
+ var root:Node3D=prepared.build_stream_candidate(plan,support.active,permit)
  if not is_instance_valid(root):return {}
  var things:Node3D=root.get_node_or_null("Things")
  if not is_instance_valid(things):root.free();return {}

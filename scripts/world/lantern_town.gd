@@ -80,7 +80,7 @@ static func _make_house(h:Array,ground:Callable,stream_options:Dictionary={}) ->
 	var stream=load("res://scripts/world/building_stream_owner.gd") if author or enabled else null
 	var b:Node3D
 	if enabled:
-		b=stream.create(o,true,stream_options.get("verified_proxy_provider",Callable()))
+		b=stream.create(o,true,stream_options.get("verified_proxy_provider",Callable()),stream_options.get("verified_full_provider",Callable()))
 	else:
 		b=MAKER.make(o)
 		if author:

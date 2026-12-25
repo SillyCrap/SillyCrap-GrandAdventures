@@ -1,0 +1,8 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+HIGH REPIN actual rebuilt original source components equality true new generation b5c86195f1ba2a7aac5be7a8c0421eb0c6709c4af76ad117fbb3e5940cca7a2f exact source f4a529990cebd6ed3b344cffdfb0288acff387acc299ba16dd2caa18d1f14711
+HIGH REPIN fresh typed saved/reloaded true sha 19752403c13763dc22db28373e8055367829ef9876deb0e5b8eefefe3ab73de5 original canonical c0e75cd67b247a181d685dfab6127e920782b696c3ccae6f481e46091b763cf1
+WARNING: 8 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2609)
+ERROR: 2 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

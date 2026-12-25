@@ -159,7 +159,7 @@ func build(streamed:Dictionary={}) -> MountainLevel:
 	terrain = Terrain.new().build(floors,streamed.get("low"))                          # the land all round: hills, cliffs, forests
 	add_child(terrain)
 	profile.mark("terrain heightfield and render cells")
-	_town()
+	_town(streamed.get("building_options",{}))
 	preload("res://scripts/summit_shoulder_powder.gd").install(self,terrain)
 	jui = JuiGrove.new().build(terrain)                                 # the jui jui bushes, round town
 	add_child(jui)
@@ -173,7 +173,7 @@ func build(streamed:Dictionary={}) -> MountainLevel:
 	ridge = Ridge.new().build(self)
 	add_child(ridge)
 	preload("res://scripts/spires_parallax.gd").install(self,true,[],true)
-	valley = Valley.new().build(self)
+	valley = Valley.new().build(self,streamed.get("cave_artifact"),streamed.get("cave_host_verified",false),streamed.get("building_options",{}))
 	add_child(valley)
 	profile.mark("lower world, farm, ridge and valley")
 	preload("res://scripts/after_build.gd").do(preload("res://scripts/two_spoons_station.gd").install.bind(self,terrain))
@@ -414,8 +414,8 @@ func wall(a: Vector3, b: Vector3) -> void:
 
 
 ## Lantern Town: scripts/world/lantern_place.gd.
-func _town() -> void:
-	town = preload("res://scripts/world/lantern_place.gd").new().build(self); add_child(town)
+func _town(stream_options:Dictionary={}) -> void:
+	town = preload("res://scripts/world/lantern_place.gd").new().build(self,stream_options); add_child(town)
 	houses.assign(town.houses()); sky = town.sky; flock = town.flock
 
 

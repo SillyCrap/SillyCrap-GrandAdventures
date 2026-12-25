@@ -77,7 +77,7 @@ static func build(parent: Node3D, ground: Callable, stream_options:Dictionary={}
 		var enabled:bool=candidate and stream_options.get("runtime_admission",false) and stream_options.get("bog_admission",false)
 		var stream=load("res://scripts/world/building_stream_owner.gd") if author or enabled else null
 		var b:Node3D
-		if enabled:b=stream.create(o,true,stream_options.get("verified_proxy_provider",Callable()))
+		if enabled:b=stream.create(o,true,stream_options.get("verified_proxy_provider",Callable()),stream_options.get("verified_full_provider",Callable()))
 		else:
 			b=MAKER.make(o)
 			if author:

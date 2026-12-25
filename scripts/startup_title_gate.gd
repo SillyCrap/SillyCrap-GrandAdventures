@@ -67,6 +67,11 @@ func cancel_join() -> bool:
 	_queued.clear()
 	return true
 
+## Read-only selected context before starting the single physical worker.
+## Does not dispatch or consume the request.
+func peek_request() -> Dictionary:
+	return _queued.duplicate(true) if pending() else {}
+
 func take_request() -> Dictionary:
 	if phase != Phase.READY or _queued.is_empty():
 		return {}

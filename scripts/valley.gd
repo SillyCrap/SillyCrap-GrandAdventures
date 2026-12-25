@@ -321,14 +321,14 @@ static func fall_limit(at: Vector3) -> float:
 	return -14.0
 
 
-func build(level, cave_artifact: Resource = null, cave_host_verified := false) -> Node3D:
+func build(level, cave_artifact: Resource = null, cave_host_verified := false, stream_options:Dictionary={}) -> Node3D:
 	name = "Valley"
 	_trail_dressing(level.terrain)
 	preload("res://scripts/jade_survey_perch.gd").attach(self, level.terrain)
-	jade = JADE.new().build(level)
+	jade = JADE.new().build(level,stream_options)
 	add_child(jade)
 	_cavern(cave_artifact,cave_host_verified)
-	bog = HoneyBog.new().build(level)
+	bog = HoneyBog.new().build(level,stream_options)
 	add_child(bog)
 	return self
 

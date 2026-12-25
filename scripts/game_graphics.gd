@@ -392,6 +392,9 @@ static func environment_settings(env: Environment, reflections: int) -> void:
 
 static func material_settings(quality: int) -> void:
 	var light := quality == 1 or (quality == 0 and OS.has_feature("android"))
+	var host=load("res://scripts/world/world_stream_host_candidate.gd").active
+	if is_instance_valid(host) and not host.allow_material_profile(preload("res://scripts/visual/how_fine.gd").lite,light,int(light)):
+		return
 	Mats.set_handheld_materials(light)
 	SmokePlume.light = light
 	Terrain.set_handheld_materials(light)

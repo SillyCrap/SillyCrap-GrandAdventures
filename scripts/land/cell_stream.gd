@@ -20,13 +20,20 @@ var _wide_ids := PackedStringArray()
 var _attaching := {}
 
 
+# Source testing is explicitly opted in. Normal exported runtime admits
+# only the actual signed package adapter, never a user dictionary/boolean.
+static func stream_allowed(permit:RefCounted=null)->bool:
+	if OPT_IN in OS.get_cmdline_user_args() and not OS.has_feature("template"):return true
+	return is_instance_valid(permit) and permit.get_script()!=null and permit.get_script().resource_path=="res://scripts/world/verified_world_stream_package.gd" and permit.is_verified_for_stream()
+
+
 # A generation identifies one exact prepared bake (including any runtime cuts).
 # Explicit grid_keys are preferred from a future bake manifest. Existing bakes
 # compact out empty cells, so fallback uses a spatial AABB + stable ordinal
 # qualified by generation, NOT a guessed grid coordinate.
 func configure(generation: String, cells: Array, material: Material, side: float,
-		grid_keys: PackedStringArray = PackedStringArray()) -> bool:
-	if not OPT_IN in OS.get_cmdline_user_args() or not _entries.is_empty():
+		grid_keys: PackedStringArray = PackedStringArray(), permit:RefCounted=null) -> bool:
+	if not stream_allowed(permit) or not _entries.is_empty():
 		return false
 	if generation.is_empty() or cells.is_empty() or material == null or not is_finite(side) or side <= 0.0:
 		return false

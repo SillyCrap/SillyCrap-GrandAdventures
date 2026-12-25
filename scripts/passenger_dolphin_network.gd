@@ -24,6 +24,7 @@ var saddles:=PackedVector3Array()
 var landings:=PackedVector3Array()
 var yaws:=PackedFloat32Array()
 var _main:Node
+var _stream_guard:RefCounted
 var island_harbor:Node3D
 var _discovery_notice_at:=0
 
@@ -113,9 +114,52 @@ func build(level:Node)->Node3D:
 
 func activate(main:Node)->void:
  _main=main
+ if is_instance_valid(main.world_stream_host) and main.world_stream_host.admitted:
+  _stream_guard=preload("res://scripts/world/ferry_arrival_reservation.gd").new(_stream_destination,_stream_rider,_stream_pin)
  for f:DolphinFerry in ferries:
   f.main=main
+  if is_instance_valid(_stream_guard):f.set_travel_guard(_stream_guard.handle)
   f.set_physics_process(true)
+
+# Four original authored providers, independent of the analytic terrain.
+# Token 5 for a true solo companion is transport-only (never Game seat data).
+func _stream_rider(p:Node)->int:
+ if not is_instance_valid(p) or not _main.all_pets().has(p) or p.puppet:return 0
+ for pl in _main.players:
+  if pl.pet==p and not pl.remote:return pl.slot
+ if _main.players.size()==1 and p in [_main.stiffles,_main.larry] and not p.roster_dormant:return 5
+ return 0
+
+func _stream_destination(stop:int,seat:int,at:Vector3)->Dictionary:
+ var frame:Node3D;var body:PhysicsBody3D
+ match stop:
+  0:
+   frame=island_harbor.island;body=island_harbor.place.made.PassengersGangway.get_node_or_null("Body")
+  1:
+   frame=ports[0];body=frame.get_node_or_null("WalkablePort")
+  2:
+   frame=extensions[1];body=frame.get_node_or_null("AnnexWalkAndGuards")
+  3:
+   frame=ports[1];body=frame.get_node_or_null("WalkablePort")
+  _:return {}
+ if not is_instance_valid(frame) or not is_instance_valid(body):return {}
+ return {"seat":seat,"stratum":"passenger:%d"%stop,"frame":frame,"bodies":[body],"local_root":frame.to_local(at),"resident":_stream_destination_ready}
+
+func _stream_destination_ready(_stratum:String,at:Vector3)->String:
+ return "ready" if _main.world_stream_host.sweep(at,at+Vector3.DOWN*1.35,.55,1.70) else "pending"
+
+# Monotone resident providers: a lease persists until exact handoff, no
+# physical owner can be evicted. Hold requests both genuine footprints;
+# the reservation subsequently checks actual bodies, rays and drop.
+func _stream_pin(phase:String,_f:Node, _from:int,_to:int,rows:Array)->bool:
+ if not is_instance_valid(_main.world_stream_host):return false
+ if phase=="release":return true
+ var all_ready:=true
+ for row in rows:
+  if not is_instance_valid(row.frame) or not row.frame.is_inside_tree():return false
+  var at:Vector3=row.frame.to_global(row.local_root)
+  all_ready=(_stream_destination_ready(row.stratum,at)=="ready") and all_ready
+ return all_ready if phase=="handoff" else phase in ["hold","replace"]
 
 func _motion_offset(stop:int)->Vector3:
  return island_harbor.bob_offset() if stop==0 and is_instance_valid(island_harbor) else Vector3.ZERO

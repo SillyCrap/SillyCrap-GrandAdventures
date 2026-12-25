@@ -34,6 +34,8 @@ var _freight_only := false          # one fixed scenic berth, never a passenger 
 var _departure_bob := 0.0
 var _dock_age := DOCK_TURN
 var _circuit := false
+# QA candidate only: no production caller installs this optional authority.
+var _travel_guard := Callable()
 var _arc_heights := PackedFloat32Array()
 var _mid_offsets := PackedVector3Array()
 var _berth_yaws := PackedFloat32Array()
@@ -391,6 +393,7 @@ func _wait_at_dock(dt: float) -> void:
 	if not aboard.is_empty():
 		_take_off(aboard)
 	elif _circuit:
+		if _travel_guard.is_valid():_travel_guard.call("cancel",self,at_stop,_next_stop(at_stop),[])
 		_begin_flight()
 
 
@@ -510,18 +513,32 @@ func departure_beat(stop:int)->String:
 func departure_cutscene(stop:int)->float:
 	return 9.0 if _circuit and stop==2 else cutscene
 
+func set_travel_guard(guard:Callable)->bool:
+	if not _circuit or flying>=0. or not riders.is_empty():return false
+	if _travel_guard.is_valid():_travel_guard.call("cancel",self,at_stop,_next_stop(at_stop),[])
+	_travel_guard=guard
+	return true
+
+
 func _take_off(aboard: Array) -> void:
-	_begin_flight()
-	rides += 1
-	riders.clear()
+	var planned:Array=[]
 	for i in aboard.size():
-		var p: Pet = aboard[i]
+		var p:Pet=aboard[i]
 		var local: Vector3 = global_transform.affine_inverse() * p.global_position
 		local = Vector3(clampf(local.x, -0.7, 0.7), 0.35, clampf(local.z, -0.8, 0.8))
 		if aboard.size()==2:
 			local=SEATS_TWO[i]
 		elif aboard.size()>2 and i<SEATS_COOP.size():
 			local=SEATS_COOP[i]
+		planned.append([p,local])
+	if _travel_guard.is_valid() and not _travel_guard.call("reserve",self,at_stop,_next_stop(at_stop),planned):
+		return
+	_begin_flight()
+	rides += 1
+	riders.clear()
+	for row in planned:
+		var p:Pet=row[0]
+		var local:Vector3=row[1]
 		# End an existing topple before taking ownership of the rider.
 		if p.rig:
 			p.rig.stop_now()
@@ -541,6 +558,19 @@ func _take_off(aboard: Array) -> void:
 
 
 func _land() -> void:
+	if _travel_guard.is_valid() and not _travel_guard.call("release",self,at_stop,_next_stop(at_stop),riders):
+		# Keep transport ownership and follow the actual bobbing saddle.
+		# Never unfreeze any valid rider or advertise an open berth.
+		flying=1.
+		position=dock_saddle(_next_stop(at_stop))
+		rotation=Vector3(0,_dock_face(_next_stop(at_stop)),0)
+		for r in riders:
+			var p=r[0]
+			if is_instance_valid(p) and not p.is_queued_for_deletion() and p.get_meta("dolphin_ride",null)==self:
+				p.global_position=global_transform*r[1]
+				p.velocity=Vector3.ZERO
+		return
+	var departed:=at_stop
 	flying = -1.0
 	at_stop = _next_stop(at_stop)
 	position = dock_saddle(at_stop)
@@ -556,6 +586,7 @@ func _land() -> void:
 		_release_passenger(pet)
 		if not pet.is_queued_for_deletion() and not (_circuit and (pet.fainted or pet.roster_dormant or pet.puppet)):
 			_set_on_dock(pet, r[1] if riders.size() > 1 else Vector3.ZERO)
+	if _travel_guard.is_valid():_travel_guard.call("finish",self,departed,at_stop,riders)
 	riders.clear()
 	cooldown = _dwell if _circuit else 4.0
 
@@ -581,5 +612,6 @@ func _release_passenger(pet) -> void:
 
 
 func _exit_tree() -> void:
+	if _travel_guard.is_valid():_travel_guard.call("cancel",self,at_stop,_next_stop(at_stop),riders)
 	for rider: Array in riders:
 		_release_passenger(rider[0])

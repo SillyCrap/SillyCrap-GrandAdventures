@@ -163,13 +163,13 @@ func build_streamed_or_full(source: String, admission_ready := false, active_int
 ## All eligibility/probe/coverage checks happen before adding actual mesh
 ## nodes. When admitted, pinned cells are constructed on this detached build
 ## and then joined once. Decor and original distant LOD stay available.
-func build_stream_candidate(plan: Dictionary, active_interest: Dictionary = {}) -> Node3D:
-	if not STREAM_RUNTIME.OPT_IN in OS.get_cmdline_user_args() or _stream_geometry_changed:
+func build_stream_candidate(plan: Dictionary, active_interest: Dictionary = {}, permit:RefCounted=null) -> Node3D:
+	if not STREAM_RUNTIME.stream_allowed(permit) or _stream_geometry_changed:
 		return null
 	ours()
 	var it = land()
 	var runtime := STREAM_RUNTIME.new()
-	if not runtime.configure_plan(plan,cells,it.skin(),SKIN.CELL*step,active_interest):
+	if not runtime.configure_plan(plan,cells,it.skin(),SKIN.CELL*step,active_interest,permit):
 		runtime.free()
 		return null
 	var scatter:Node3D=null

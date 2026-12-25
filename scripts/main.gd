@@ -138,6 +138,13 @@ var loaded := false
 # Explicitly injected authoring/host QA, never enabled by a release flag alone.
 var world_stream_candidate:Dictionary={}
 var world_stream_host:Node
+# Separate explicit selected-mode source QA, later immutable package context.
+var world_stream_selection:Dictionary={}
+var world_stream_decision:Dictionary={}
+var _world_stream_package:RefCounted
+const STREAM_FINE=preload("res://scripts/visual/how_fine.gd")
+const STREAM_PACKAGE=preload("res://scripts/land/cache/package_cache.gd")
+const STREAM_SELECTION=preload("res://scripts/world/world_stream_title_selection.gd")
 var powerups: Array = []
 const REGIONAL_POWER_UPS := preload("res://scripts/regional_power_ups.gd")
 const POWER_SPOTS := [Vector3(-7, 0, 0.2), Vector3(7.6, 0, 5), Vector3(3.6, 0, -8), Vector3(-9.6, 0, 8.6), Vector3(10.2, 0, -0.6),
@@ -148,6 +155,7 @@ const POWER_SPOTS := [Vector3(-7, 0, 0.2), Vector3(7.6, 0, 5), Vector3(3.6, 0, -
 func _build_world() -> MountainLevel:
 	var streamed:Dictionary=load("res://scripts/world/world_stream_host_candidate.gd").prepare(world_stream_candidate) if not world_stream_candidate.is_empty() else {}
 	var made: MountainLevel = MountainLevel.new().build(streamed)
+	made.set_meta("actual_stream_configured",not streamed.is_empty())
 	if "--no-budget" not in OS.get_cmdline_user_args():                 # (to compare against)
 		budget = WORLD_BUDGET.tidy(made, _mobile_mode())              # merge, split and range it: the same world, far cheaper to draw
 	return made
@@ -222,7 +230,7 @@ func cancel_startup_join() -> bool:
 func _update_startup_status() -> void:
 	if not is_instance_valid(_startup_status): return
 	_startup_status.visible = startup_world_pending()
-	var message := "Building the mountain in the background…"
+	var message := "Preparing assets • choose an adventure…" if not world_stream_selection.is_empty() and _startup_gate.phase==STAGED_TITLE_GATE.Phase.SHELL else "Building the mountain in the background…"
 	if _startup_gate.has_request("adventure"):
 		message = "Adventure selected • preparing the mountain…"
 	elif _startup_gate.has_request("join"):
@@ -291,7 +299,8 @@ func _reveal_staged_title(cover: STARTUP_PROGRESS) -> void:
 
 
 func _ready() -> void:
-	var staged := "--staged-title-startup" in OS.get_cmdline_user_args() and "--no-thread" not in OS.get_cmdline_user_args()
+	var packaged:=STREAM_PACKAGE.requested() and OS.has_feature("template") and not "--no-thread" in OS.get_cmdline_user_args()
+	var staged := ("--staged-title-startup" in OS.get_cmdline_user_args() or packaged) and "--no-thread" not in OS.get_cmdline_user_args()
 	if staged:
 		_startup_gate.enable()
 		_title_loading = true
@@ -324,6 +333,41 @@ func _ready() -> void:
 	add_child(SnowFx.new())                                        # footprints, puffs, breath
 	if staged:
 		_prepare_staged_shell(boot_cover)
+		if packaged:
+			# Immutable package verification overlaps the interactive title.
+			# No source scan or actual owner scene is constructed yet.
+			var candidate=load("res://scripts/world/verified_world_stream_package.gd").new()
+			var worker:=Thread.new()
+			var lite:=STREAM_FINE.lite;var plain:=STREAM_FINE.plain_materials();var handheld:=STREAM_FINE.handheld
+			_building_apart=true
+			get_tree().auto_accept_quit=false
+			if worker.start(func():return candidate.open(lite,plain,handheld))==OK:
+				while worker.is_alive():await get_tree().process_frame
+				if worker.wait_to_finish():
+					_world_stream_package=candidate
+			_building_apart=false
+			get_tree().auto_accept_quit=true
+			if is_instance_valid(_world_stream_package):
+				world_stream_selection={"registry":_world_stream_package.registry(),"verified":true}
+				world_stream_candidate=_world_stream_package.base_config()
+				_update_startup_status()
+				while not _startup_gate.has_request():await get_tree().process_frame
+				var quality:int=SaveGame.get_setting("material_quality")
+				var desired_plain:bool=quality==1 or (quality==0 and OS.has_feature("android"))
+				if _world_stream_package.profile_compatible(STREAM_FINE.lite,desired_plain,int(desired_plain)):
+					world_stream_decision=_world_stream_package.selection(_startup_gate.peek_request(),Game)
+				else:world_stream_decision={"stream":false,"reason":"unsupported_selected_material_profile","config":{}}
+				world_stream_candidate=world_stream_decision.config
+				print("WORLD STREAM PACKAGED TITLE decision ",world_stream_decision.get("reason","")," partial=",world_stream_decision.get("stream",false))
+		# World/scene construction waits for the actual selected request
+		# only in the explicit verified profile path. Unsupported save/LAN
+		# then takes the ordinary one-build path before any partial nodes.
+		if not packaged and "--experimental-world-stream-select" in OS.get_cmdline_user_args() and not world_stream_selection.is_empty():
+			while not _startup_gate.has_request():
+				await get_tree().process_frame
+			world_stream_decision=STREAM_SELECTION.decide(_startup_gate.peek_request(),world_stream_selection.certificate,world_stream_selection.registry,world_stream_candidate,Game,world_stream_selection.get("verified",false))
+			world_stream_candidate=world_stream_decision.config
+			print("WORLD STREAM TITLE decision ",world_stream_decision.get("reason","")," partial=",world_stream_decision.get("stream",false))
 		_startup_gate.start_build()
 	if (is_instance_valid(boot_cover) or staged) and not "--no-thread" in OS.get_cmdline_user_args():
 		level = await _build_apart(boot_cover) # Real mountain construction overlaps the movie.
@@ -339,10 +383,17 @@ func _ready() -> void:
 		await boot_cover.film_over()
 	if staged: _startup_gate.registration_start()
 	add_child(level)
+	if not world_stream_candidate.is_empty() and not level.get_meta("actual_stream_configured",false):
+		# Immutable preflight rejected before any partial provider was constructed.
+		world_stream_candidate={}
+		world_stream_decision={"stream":false,"reason":"physical_preflight_ordinary_fallback","config":{}}
+		_world_stream_package=null
 	if not world_stream_candidate.is_empty():
 		var h=load("res://scripts/world/world_stream_host_candidate.gd").new()
 		if h.setup(level):
 			world_stream_host=h;add_child(h)
+			h.selected_decision=world_stream_decision
+			h.verified_package=_world_stream_package
 			for frame in 900:
 				if h.initial_ready():break
 				await get_tree().physics_frame
@@ -367,7 +418,7 @@ func _ready() -> void:
 		_set_frozen(true)
 	level.campfires[0].light_up()
 	Game.set_checkpoint(level.campfires[0].checkpoint_position())
-	preload("res://scripts/upper_route_checkpoints.gd").install(level)
+	preload("res://scripts/upper_route_checkpoints.gd").install(level,world_stream_host.defer_site if is_instance_valid(world_stream_host) else Callable())
 	add_child(bubble_world)
 	bubble_world.setup(self)
 	sfx = AudioStreamPlayer.new()
@@ -726,6 +777,9 @@ func player(slot: int) -> Player:
 
 
 func join(slot: int, device := -1) -> Player:
+	if world_stream_decision.get("stream",false) and (not starting or device>=300 or not slot in world_stream_decision.seats):
+		_flash("Save and return to the title to change the streamed adventure's player roster safely.")
+		return null
 	if slot < 1 or slot > Characters.MAX_PLAYERS or player(slot) != null or players.size() >= Characters.MAX_PLAYERS:
 		return null
 	var pl := Player.new()
@@ -787,6 +841,9 @@ func join(slot: int, device := -1) -> Player:
 ## Hold Back to leave: the shotgun pumps, BANG, down they go, and their view closes.
 func leave(pl: Player) -> void:
 	if pl == null or pl.leaving:
+		return
+	if world_stream_decision.get("stream",false) and players.size()>1:
+		_flash("Save and return to the title to change the streamed adventure's player roster safely.")
 		return
 	if pl.remote:
 		# LAN disconnect must free its numbered seat before a reconnect arrives.
@@ -1930,7 +1987,7 @@ func _pick_title_adventure(id: String, fresh: bool) -> void:
 		return
 	_title_loading = true
 	var devices := _resolved_title_devices()
-	var request := {"fresh":fresh,"devices":devices,"host":_title_host_picker}
+	var request := {"fresh":fresh,"devices":devices,"host":_title_host_picker,"slot_id":id}
 	if startup_world_pending():
 		if not _startup_gate.queue_request("adventure",request):
 			_title_loading = false
@@ -1951,6 +2008,17 @@ func _finish_title_adventure(request: Dictionary) -> void:
 			_title_loading = true
 			_update_startup_status()
 		return
+	if world_stream_decision.get("stream",false) and not STREAM_SELECTION.still_selected(world_stream_decision,Game,world_stream_selection.registry):
+		_title_loading=false
+		_title_unmodal()
+		_flash("The selected adventure changed. Restart from the title to load the complete world safely.")
+		return
+	if world_stream_decision.get("stream",false):
+		if not is_instance_valid(world_stream_host) or not world_stream_host.selected_dispatch_ready():
+			_title_loading=false
+			_title_unmodal()
+			_flash("The exact selected arrival is not ready. Your save has not been changed.")
+			return
 	var fresh := bool(request.get("fresh",false))
 	var devices: Array = request.get("devices",[])
 	if devices.is_empty():

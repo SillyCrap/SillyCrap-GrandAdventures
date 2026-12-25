@@ -26,9 +26,9 @@ var _auto_interest := false
 # the entire initial safe corridor: spawn, all continue/checkpoint pads,
 # transport origins/destinations, story routes, cameras. Never guess these
 # from atlas coordinates. All positions must have physical mesh coverage.
-func configure_plan(plan: Dictionary, cells: Array, material: Material, side: float, active_interest: Dictionary = {}) -> bool:
+func configure_plan(plan: Dictionary, cells: Array, material: Material, side: float, active_interest: Dictionary = {}, permit:RefCounted=null) -> bool:
 	var schema := int(plan.get("schema",0))
-	if not OPT_IN in OS.get_cmdline_user_args() or schema not in [1,2]:
+	if not stream_allowed(permit) or schema not in [1,2]:
 		return false
 	if not plan.get("native_route_certificate",false) or not plan.get("admission_owner_verified",false):
 		return false
@@ -41,7 +41,7 @@ func configure_plan(plan: Dictionary, cells: Array, material: Material, side: fl
 	var lead := float(plan.get("lead_radius",96.0))
 	if not required is Dictionary or not probes is Dictionary or not is_finite(lead) or lead<48.0:
 		return false
-	if not configure(generation,cells,material,side,keys):
+	if not configure(generation,cells,material,side,keys,permit):
 		return false
 	var selected: Array[String] = []
 	var allpoints := []

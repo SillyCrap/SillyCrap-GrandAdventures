@@ -85,7 +85,7 @@ static func _decode_proxy(key:String,pack:Resource)->Dictionary:
 # Native source-scope entry point; packaged provider must attest split proxy
 # resource in its final-source manifest before replacing this source reader.
 # Fallback is original Maker.make immediately if no valid far-only record.
-static func create(order:Dictionary,enabled:bool,verified_proxy_provider:Callable=Callable())->Node3D:
+static func create(order:Dictionary,enabled:bool,verified_proxy_provider:Callable=Callable(),verified_full_provider:Callable=Callable())->Node3D:
  if not enabled:return MAKER.make(order)
  var frozen:=order.duplicate(true)
  var key:=_key_for(frozen);var row:Dictionary={}
@@ -95,11 +95,19 @@ static func create(order:Dictionary,enabled:bool,verified_proxy_provider:Callabl
   var pack:Variant=verified_proxy_provider.call(key)
   if pack is Resource:row=_decode_proxy(key,pack)
  else:row=_proxy_record(key)
- if row.is_empty():return MAKER.make(order)
+ if row.is_empty():
+  if "--experimental-world-stream-host" in OS.get_cmdline_user_args():
+   print("BUILDING_STREAM_FALLBACK style=",frozen.get("style","")," seed=",frozen.get("seed",0)," name=",frozen.get("name","")," key=",key," plan=",MAKER.roll(frozen))
+  return MAKER.make(order)
  var self_script=load("res://scripts/world/building_stream_owner.gd")
  var owner:Node3D=self_script.new()
  owner.add_to_group("building_stream_owner");owner._key=key;owner._original_order=frozen;owner._local_bounds=row.bounds;owner._expected_shapes=row.shapes
- owner._full_loader=func():return BAKE.read(key,MAKER._bake_materials)
+ if verified_full_provider.is_valid():
+  var sealed_source:=BAKE.source_context()
+  owner._full_loader=func():
+   var payload:Variant=verified_full_provider.call(key,BAKE.VERSION,sealed_source)
+   return BAKE._unpack(payload,MAKER._bake_materials) if payload is Dictionary and not payload.is_empty() else {}
+ else:owner._full_loader=func():return BAKE.read(key,MAKER._bake_materials)
  owner._fallback=func():return MAKER.make(frozen)
  owner.name="Building_%s_%d"%[row.meta.order.style,row.meta.order.seed]
  for k in META_KEYS:owner.set_meta(k,row.meta[k])
@@ -147,6 +155,14 @@ func gate_swept_bounds(seat:int,world_bounds:AABB,host_verified:bool,npc:Node3D=
  if not _local_bounds.grow(0.35).intersects(local_sweep):return true
  if resident():return true
  _queue(owner_id);return false
+
+# The authoritative host's original authored checkpoint survey may need
+# this owner's physical walls/headroom. This is not a player or NPC seat.
+func request_registration_bounds(world_bounds:AABB,host_verified:bool)->bool:
+ if not host_verified or not is_inside_tree() or not _valid_bounds(world_bounds):return false
+ if not _local_bounds.grow(.35).intersects(global_transform.affine_inverse()*world_bounds):return true
+ if resident():return true
+ _queue("original_checkpoint_registration");return false
 
 func _same_metadata(n:Node3D)->bool:
  for k in META_KEYS:

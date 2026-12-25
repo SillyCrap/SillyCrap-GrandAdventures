@@ -1,0 +1,70 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+WORLD HOST exact two provider config lower pins 15 high pins 91
+STARTUP_PROFILE startup 0.004ms
+STARTUP_PROFILE title_shell 5353.211ms
+STARTUP_PROFILE title_visible 5490.405ms
+WORLD HOST staged title interactive ms=16183.313
+WORLD STREAM TITLE decision certified_selected_mode partial=true
+STARTUP_PROFILE build_start 5511.461ms
+STARTUP PROFILE mountain begin
+STARTUP PROFILE mountain / base paths and town extension delta_ms=1302.71 total_ms=1302.71 engine_static_bytes=1083963025
+STARTUP PROFILE terrain exact disk cache written=true
+STARTUP PROFILE mountain / terrain heightfield and render cells delta_ms=4347.193 total_ms=5649.903 engine_static_bytes=1101695458
+STARTUP PROFILE mountain / lower world, farm, ridge and valley delta_ms=38932.645 total_ms=44582.548 engine_static_bytes=1977160130
+CITY GUILD BLOCKS 64 connected compounds 14 accessible stairs 6
+STARTUP PROFILE mountain / high mountain and towns delta_ms=8070.704 total_ms=52653.252 engine_static_bytes=2225365808
+STARTUP PROFILE mountain / mansion, docks, club and mine delta_ms=852.988 total_ms=53506.24 engine_static_bytes=2303418120
+STARTUP PROFILE mountain / gloom, honey route, harbor and ferries delta_ms=7180.432 total_ms=60686.672 engine_static_bytes=2440962131
+STARTUP PROFILE mountain / final details, paths, camera collision delta_ms=6291.839 total_ms=66978.511 engine_static_bytes=2557817143
+STARTUP PROFILE world_budget begin
+STARTUP PROFILE world_budget / protect script-held instances delta_ms=511.797 total_ms=511.797 engine_static_bytes=2558379579
+STARTUP PROFILE world_budget / merge static pieces delta_ms=720.393 total_ms=1232.19 engine_static_bytes=2562977871
+STARTUP PROFILE world_budget / split foliage cells delta_ms=114.665 total_ms=1346.855 engine_static_bytes=2562968539
+STARTUP PROFILE world_budget / visibility range and lights delta_ms=433.232 total_ms=1780.087 engine_static_bytes=2562968539
+STARTUP_PROFILE detached_build_done 80474.431ms
+STARTUP_PROFILE registration_start 80475.342ms
+GOLDEN_ROUTE fitted from (-192.1502, 192.7757, -777.4478) and (-211.0685, 172.0, -904.4068)
+STARTUP PROFILE world_budget begin
+STARTUP PROFILE world_budget / protect script-held instances delta_ms=1.957 total_ms=1.957 engine_static_bytes=2846239230
+STARTUP PROFILE world_budget / merge static pieces delta_ms=1.23 total_ms=3.187 engine_static_bytes=2846227394
+STARTUP PROFILE world_budget / split foliage cells delta_ms=0.076 total_ms=3.263 engine_static_bytes=2846227394
+STARTUP PROFILE world_budget / visibility range and lights delta_ms=0.368 total_ms=3.631 engine_static_bytes=2846227394
+STARTUP_PROFILE world_ready 88788.456ms
+STARTUP_PROFILE build_count=1 phases={ "startup": 0.004, "title_shell": 5353.211, "title_visible": 5490.405, "build_start": 5511.461, "detached_build_done": 80474.431, "registration_start": 80475.342, "world_ready": 88788.456 }
+Opening chapter: authentic_story_cast_or_presentation_unavailable
+WORLD HOST staged actual title + queued adventure one worker, true both hut seats, phases { "startup": 0.004, "title_shell": 5353.211, "title_visible": 5490.405, "build_start": 5511.461, "detached_build_done": 80474.431, "registration_start": 80475.342, "world_ready": 88788.456 }
+COMBINED owner census [["LanternTown/LanternInn", "901eddac641cef260816e2d8da2e3b7fa35966b764f89ef7e62e879dc7dd091c", 0], ["LanternTown/NoodleHouse", "6dc8e587ee365998110651a9b88e5ebea8560e7fbebf257c5c20a4b2c94017be", 0], ["LanternTown/BoozeShop", "596d5f86b6ac6dc471fd7341622fba600db5b3b761e6bc5d770e42860e212a20", 0], ["LanternTown/DumplingShop", "395d2c6305e6e6163466ac51e3f863a1d9ac27c5e7457157a06d87467660cf0e", 0], ["LanternTown/MilkBar", "de1ffce8909189ec8a0f216b584ec54095ee43c79c6a54630fb759df5e3ba9e0", 0], ["LanternTown/MusicShop", "6b235535861c91e6ca09acfa4967f9bb49b71f75a58cb8d9d95bfb0fa2e412f7", 0], ["LanternTown/HatShop", "8cdbae933599856495e45ca08ee3860d5f282133e2e1890f0326946ae0c7bad8", 0], ["LanternTown/WeedShop", "fab026fb865b6a35536be2b165540a37e8687adf698b3c25fc8bad6e02a357d9", 0], ["LanternTown/GloveShop", "8fd825d3b7993ee39080c5f8b1f4b645786fdd72f6ac1154e26fd3d085b8937a", 0], ["LanternTown/CanalHouse", "1302022f3cadabb6f989d3924187a9bb486cc8149d19e88dc083703d02b5a090", 0], ["LanternTown/LanternMaker", "65958abe7d87106faee2d60bdba58eebc6e5a52e25790079d5aa2273ba3e477f", 0], ["LanternTown/HillHouse1", "be557da6adb119f87ff1da6bf57a0067d0cefe623728dc28594b982b3a793036", 0], ["LanternTown/HillTeahouse", "893c2dafd6b79f36b536ec273767ffa38b77d6c070d7b8f8651657fff30e6410", 0], ["LanternTown/HillHouse2", "316250ccc6b48e8f650ea495e64b6b69481c256f33952e3c33fa8a560c2b17a8", 0], ["LanternTown/HillHouse3", "fb1196a25f9fa447ba3f4265be9b8d4860307a1e552b95fffade86d0ef64f34f", 0], ["JadeValley/HillHouse1", "8e3a329434b5cf147a99f063c8e1892f22dd2f662140cf6877f9e75133a19664", 0], ["JadeValley/HillHouse2", "50b7294596188841c3e2137f2ba9bb2a0a903e6511ded6bc4a0810dfaddf247c", 0], ["JadeValley/LanternWorkshop", "024f5a771200be13222abdd444c7b78519cc23dcac0ce57a139109fd1db1e5a2", 0], ["JadeValley/HillTeahouse", "5673b20017bd22084e75b4b357b8a03d045878e67072cc2e065f69dd4c9cf16e", 0], ["JadeValley/HillHouse3", "7d0f5034b9e1ee20afc39c9c0ba1b12486a5d47247e84075085bf0f4fa481955", 0], ["HoneyBog/ToadstoolTeahouse", "33e0889adcf04b3e173b2feffe9a6f96c7e9a35bcf64244528d859dc6db18eb8", 0]]
+COMBINED initial actual shop owners cold 21/21; cave 0 hall loads 0 deferred sites 1
+WORLD HOST 55 resident checkpoint groups plus one exact deep deferred site, actual initial lower 5/129 high 160/343
+WORLD HOST actual snow enemy selection { "snow_east_approach": { "reason": "selected_waiting_for_entry", "selected": "upper_east_switchback", "attempts": 1, "occupants": 0, "pack": 0 }, "snow_west_approach": { "reason": "selected_waiting_for_entry", "selected": "west_ridge_approach", "attempts": 1, "occupants": 0, "pack": 0 } }
+WORLD HOST designated actual West turnout pad nearest authored route index 52 geometric distance 1.34922277927399
+WORLD HOST registered actual checkpoints WestPassTurnoutFire low (-77.254, -28.84122, -41.216) BearPeakTrailFire high (-1.825, 192.9998, -923.987)
+WORLD HOST both different-elevation seats grounded by real registered checkpoint respawn
+WORLD HOST WEST outward 56 at (-81.81941, -30.98184, -44.88414) upper seat (-1.825, 191.9998, -923.987)
+WORLD HOST WEST outward 64 at (-83.9896, -31.19622, -57.03205) upper seat (-1.825, 191.9998, -923.987)
+WORLD HOST WEST outward 72 at (-98.54796, -31.255, -57.49997) upper seat (-1.825, 191.9998, -923.987)
+WORLD HOST WEST return 72 at (-99.36766, -31.35853, -57.49999)
+WORLD HOST WEST return 64 at (-84.64578, -31.11906, -57.40454)
+WORLD HOST WEST return 56 at (-82.41728, -31.15355, -45.37934)
+WORLD HOST WEST return 48 at (-71.25086, -27.248, -37.49296)
+WORLD HOST WEST return 40 at (-64.0269, -20.95564, -25.26204)
+WORLD HOST WEST return 32 at (-56.66713, -14.02185, -12.5829)
+WORLD HOST WEST return 24 at (-44.20067, -7.763204, -4.398629)
+WORLD HOST WEST return 16 at (-30.38499, -2.916598, -5.92031)
+WORLD HOST WEST return 8 at (-22.06643, -0.919216, 1.904591)
+WORLD HOST WEST return 0 at (-9.873965, 0.077955, 0.966738)
+WORLD HOST actual final lower 49 from 11 high 174 from 160 guards { "checks": 12178, "waits": 9468, "lower_seen": 11958, "high_seen": 199, "actor_count": 108, "cached_motion": 193277, "building_owners": 21, "cave_owners": 1, "owner_waits": 9193 } high position (-1.527303, 192.0008, -921.3793)
+WORLD HOST SUCCESS actual 74-point low out/back + live high registered checkpoint and approach, no extra world
+COMBINED uncertified mid-game topology held; existing two seats intact
+COMBINED actual cave corridor/one native hall publication/deep fire true state=3 load=1 sites=56
+COMBINED named actual portal owner native LanternTown/LanternInn shapes=146 floor (-10.94445, 0.9, -13.55123)
+COMBINED named actual portal owner native JadeValley/HillHouse1 shapes=40 floor (-75.8, -27.55293, -68.6)
+COMBINED named actual portal owner native HoneyBog/ToadstoolTeahouse shapes=151 floor (-197.3747, -29.79257, -111.3891)
+COMBINED actual both physically boarded with explicit lease { "allowed": true, "reason": "ready", "rows": [{ "allowed": true, "seat": 1, "reason": "ready", "root": (298.5295, 36.33414, -102.4), &"floor_y": 35.7341384887695, &"stratum": "passenger:0" }, { "allowed": true, "seat": 2, "reason": "ready", "root": (295.4705, 36.33414, -102.4), &"floor_y": 35.7341384887695, &"stratum": "passenger:0" }] }
+COMBINED actual moving Cloud atomic ferry arrival true target (297.0, 37.16611, -102.4) pets [(298.5295, 37.15752, -102.4), (295.4705, 37.15752, -102.4)] guard { "allowed": true, "reason": "ready", "rows": [{ "allowed": true, "seat": 1, "reason": "ready", "root": (298.5295, 37.4808, -102.4), &"floor_y": 36.8713912963867, &"stratum": "passenger:0" }, { "allowed": true, "seat": 2, "reason": "ready", "root": (295.4705, 37.4808, -102.4), &"floor_y": 36.8713912963867, &"stratum": "passenger:0" }] }
+COMBINED actual checkpoint draft { "path": "user://world_stream_checkpoint_registry.draft.res", "sha256": "48b2f6125327fb9071b17829b5322251789c767a1114bee4ddb77f90b42670fe", "groups": 51, "original_groups": 68, "missing": { (60, 29, -360): 1, (80, 89, -600): 1, (60, 89, -1040): 1, (-60, 89, -1400): 1, (23, 135, -1815): 1, (-500, -115, -330): 1, (21, 89, -840): 1, (3, 89, -864): 1, (1037, 552, -3820): 1, (12, 89, -1099): 1, (-67, 89, -1108): 1, (10, 89, -1305): 1, (-66, 89, -1284): 1, (2616, -2129, -1920): 1, (2966, -1955, -3297): 1, (-400, -2045, -1160): 1, (-35, 29, -346): 1 }, "companion_returns": 35 }
+COMBINED building host capture success true reason  counts { "LanternTown": 3, "JadeValley": 3, "HoneyBog": 1 } cold { "LanternTown": 12, "JadeValley": 2 }
+COMBINED SUCCESS no duplicate world; exact owner native evidence, drafts false
+WORLD HOST result exit 0 orphan before cleanup 0.0
+WORLD HOST orphan after queue_free 0.0
