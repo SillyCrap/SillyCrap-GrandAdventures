@@ -220,7 +220,7 @@
       49
     ]
   },
-  "proposal_only": true,
+  "proposal_only": false,
   "notes": "Alert lighter upright cat, preserve source wrist/paw-digit control and asymmetric actual left/right elbow lengths. No substitution of continuous head/arm wave; arm opposite actual contact leg phase. Existing source actions and character-specific props preserved.",
   "method": "Adapt narrator actual child-head 2-bone IK and anatomical elbow-plane alignment; use measured source hip/knee/ankle/shoulder/elbow/hand positions and actual support vertices, plus native weighted sole height/y correction from verified Larry/Carl workflow. Preserve root and legacy clips in source. Do not guess terminal bone-tail contact.",
   "marker_caution": "Actual rest sole centers are asymmetric and offset from ankle heads; verify weighted distal support cluster geometry versus true foot shape before asserting planted contacts. No automatic anatomical mirroring or source-pose replacement.",

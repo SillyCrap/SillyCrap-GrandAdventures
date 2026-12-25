@@ -218,8 +218,8 @@
       47
     ]
   },
-  "proposal_only": true,
-  "notes": "Heavy deliberate square bear walk, preserve original source asymmetric bent left/right arms and measured lengths. front_hoof_* is original hand control name, not actual quadruped hoof. No default gloves; boxing/power-up/attacks and tail dynamics are untouched.",
+  "proposal_only": false,
+  "notes": "Heavy deliberate square heavyweight walk, preserve original source asymmetric bent left/right arms and measured lengths. front_hoof_* is original hand control name, not actual quadruped hoof. No default gloves; boxing/power-up/attacks and tail dynamics are untouched.",
   "method": "Adapt narrator actual child-head 2-bone IK and anatomical elbow-plane alignment; use measured source hip/knee/ankle/shoulder/elbow/hand positions and actual support vertices, plus native weighted sole height/y correction from verified Larry/Carl workflow. Preserve root and legacy clips in source. Do not guess terminal bone-tail contact.",
   "marker_caution": "Actual rest sole centers are asymmetric and offset from ankle heads; verify weighted distal support cluster geometry versus true foot shape before asserting planted contacts. No automatic anatomical mirroring or source-pose replacement.",
   "gates": [

@@ -180,7 +180,37 @@
         },
         "report": "tools/blender/review_evidence/belton_biped_contact.json",
         "production_ready": false,
-        "preview_delivered": true
+        "preview_delivered": true,
+        "contact_metrics": {
+          "l": {
+            "knee_flex_deg": [
+              35.20124111420954,
+              66.29713555608039
+            ],
+            "elbow_flex_deg": [
+              35.004565817059024,
+              61.95431003648952
+            ],
+            "max_sampled_stance_floor_error_m": 5.040179757997976e-7,
+            "max_swing_clearance_m": 0.037327542375010125,
+            "stance_virtual_y_drift_m": 0.000014312688825485198,
+            "stance_lateral_drift_m": 8.659230338325941e-7
+          },
+          "r": {
+            "knee_flex_deg": [
+              36.187458958656855,
+              63.54234950908499
+            ],
+            "elbow_flex_deg": [
+              20.045712166753447,
+              46.995417112596215
+            ],
+            "max_sampled_stance_floor_error_m": 8.637413202450261e-7,
+            "max_swing_clearance_m": 0.03586727328149664,
+            "stance_virtual_y_drift_m": 5.318295146494734e-7,
+            "stance_lateral_drift_m": 0.0000013086725683675304
+          }
+        }
       }
     },
     {
@@ -539,7 +569,68 @@
       "source_sha256": "0a2c2d9764aac0a1e9ee5b264cde351364a06800f4ffcd24a94dbd8939ac379e",
       "source_vertices": 24292,
       "status": "verified authoring candidate",
-      "zero_weight_vertices": 0
+      "zero_weight_vertices": 0,
+      "measured_biped_retake": {
+        "output_sha256": "82725189070b678d8ba3600a7714965d0c0ecea6059ddcc07b819f475c75c308",
+        "source_candidate_sha256": "53a64cc0ac32c52525a1bdf76e6614c7976dbd1714d1529b00510db99727adf4",
+        "bones": 30,
+        "triangles": 16038,
+        "zero_weight_vertices": 0,
+        "source_textures_and_triangles_preserved": true,
+        "frame_samples": {
+          "idle": 60,
+          "walk": 30
+        },
+        "quality": {
+          "idle": {
+            "severe_edges_per_frame_max": 0,
+            "severe_unique_all_frames": 0,
+            "max_edge_growth_m": 0.0015088394284248352,
+            "root_translation_max_m": 0,
+            "seam_max_vertex_error_m": 0
+          },
+          "walk": {
+            "severe_edges_per_frame_max": 0,
+            "severe_unique_all_frames": 0,
+            "max_edge_growth_m": 0.019649691879749298,
+            "root_translation_max_m": 0,
+            "seam_max_vertex_error_m": 0
+          }
+        },
+        "contact_metrics": {
+          "l": {
+            "knee_flex_deg": [
+              22.46666759542259,
+              71.61707427795494
+            ],
+            "elbow_flex_deg": [
+              28.048796788966417,
+              53.99699963454668
+            ],
+            "max_sampled_stance_floor_error_m": 0.00003543235915515197,
+            "max_swing_clearance_m": 0.039836251135866974,
+            "stance_virtual_y_drift_m": 0.00021181402929729143,
+            "stance_lateral_drift_m": 0.00010936312151677008
+          },
+          "r": {
+            "knee_flex_deg": [
+              34.34126224109699,
+              68.45749706979873
+            ],
+            "elbow_flex_deg": [
+              104.00283969929893,
+              127.95497440145634
+            ],
+            "max_sampled_stance_floor_error_m": 7.142490261458079e-7,
+            "max_swing_clearance_m": 0.03995541944722447,
+            "stance_virtual_y_drift_m": 4.3876405925180606e-7,
+            "stance_lateral_drift_m": 3.8743019104003906e-7
+          }
+        },
+        "report": "tools/blender/review_evidence/chef_whiskers_biped_contact.json",
+        "production_ready": false,
+        "preview_delivered": true
+      }
     },
     {
       "bones": 28,
@@ -761,7 +852,37 @@
         },
         "report": "tools/blender/review_evidence/gomez_biped_contact.json",
         "production_ready": false,
-        "preview_delivered": true
+        "preview_delivered": true,
+        "contact_metrics": {
+          "l": {
+            "knee_flex_deg": [
+              14.45575557642078,
+              68.80274264177538
+            ],
+            "elbow_flex_deg": [
+              34.05629991873489,
+              63.99649561718831
+            ],
+            "max_sampled_stance_floor_error_m": 2.4045583302267914e-7,
+            "max_swing_clearance_m": 0.038791555540839795,
+            "stance_virtual_y_drift_m": 9.455090842769298e-7,
+            "stance_lateral_drift_m": 2.704560756738861e-7
+          },
+          "r": {
+            "knee_flex_deg": [
+              27.033267187695998,
+              62.926498672381626
+            ],
+            "elbow_flex_deg": [
+              22.00317095834552,
+              48.94937713978595
+            ],
+            "max_sampled_stance_floor_error_m": 1.9408555829159013e-7,
+            "max_swing_clearance_m": 0.03851351849941409,
+            "stance_virtual_y_drift_m": 2.2243897125628909e-7,
+            "stance_lateral_drift_m": 9.169945347498043e-8
+          }
+        }
       }
     },
     {
