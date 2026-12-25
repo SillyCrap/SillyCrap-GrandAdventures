@@ -63,6 +63,8 @@ var pending_form:=""
 var pending_model:Dictionary={}
 var form_retry:=0.0
 var pause_motion:=false
+var asset_failure_reason:=""
+var arrival_blocked_reason:=""
 
 static func install(main_node:Node)->Node:
 	var old:=main_node.get_node_or_null("NarratorDaughter")
@@ -82,27 +84,38 @@ func _ready()->void:
 	rng.randomize()
 	# Exact static T-pose alone is intentionally not sufficient for gameplay.
 	available=_prepare_exact_actor()
+	if not available:push_warning("Narrator child unavailable: "+asset_failure_reason)
+
+## Read-only diagnostic: no new spawn, story enrollment or save mutation.
+func arrival_status()->Dictionary:
+	return {"available":available,"form":current_form,"phase":travel.phase,"town":travel.town,"observed":seen_town,"asset_failure":asset_failure_reason,"arrival_blocker":arrival_blocked_reason}
 
 func _load_form(path:String)->Dictionary:
-	if not ResourceLoader.exists(path):return {}
+	asset_failure_reason=""
+	if not ResourceLoader.exists(path):asset_failure_reason="missing rig: "+path;return {}
 	var packed:=load(path) as PackedScene
-	if packed==null:return {}
+	if packed==null:asset_failure_reason="rig failed to load: "+path;return {}
 	var candidate:=packed.instantiate() as Node3D
-	if candidate==null:return {}
+	if candidate==null:asset_failure_reason="rig is not a Node3D: "+path;return {}
 	var player:=_animation_player(candidate)
 	if player==null or candidate.find_children("*","Skeleton3D",true,false).is_empty():
+		asset_failure_reason="missing animation player or skeleton: "+path
 		candidate.free();return {}
 	for clip in ["idle","walk","salute"]:
 		if not player.has_animation(clip) or player.get_animation(clip).get_track_count()==0:
+			asset_failure_reason="missing or empty "+clip+" action: "+path
 			candidate.free();return {}
 	var salute_length:float=player.get_animation("salute").length
 	if salute_length<.4 or salute_length>4.8:
+		asset_failure_reason="invalid salute duration: "+path
 		candidate.free();return {}
 	var bounds:Array=[null];_bounds(candidate,Transform3D.IDENTITY,bounds,true)
 	if bounds[0]==null:
+		asset_failure_reason="missing mesh bounds: "+path
 		candidate.free();return {}
 	var a:AABB=bounds[0]
 	if a.size.y<1.5 or a.size.y>2.3:
+		asset_failure_reason="invalid model height: "+path
 		candidate.free();return {}
 	return {"model":candidate,"anim":player,"bounds":a}
 
@@ -256,12 +269,15 @@ func _physics_process(dt:float)->void:
 	if not available:return
 	var p=_seat1(not story_owner.is_empty())
 	if p==null:
+		arrival_blocked_reason="waiting_for_eligible_P1"
 		face_overlay.clear()
 		_clear_giggle()
 		# Do not advance a fade, move between towns, or interrupt a menu/transport.
 		body.velocity=Vector3.ZERO
 		if anim.is_playing():anim.pause();pause_motion=true
 		return
+	if travel.phase==TRAVEL.Phase.PRESENT:arrival_blocked_reason=""
+	elif seen_town.is_empty():arrival_blocked_reason="waiting_for_P1_town"
 	_tick_form(dt,p)
 	if pause_motion:
 		pause_motion=false
@@ -287,7 +303,10 @@ func _physics_process(dt:float)->void:
 			if destination_retry<=0.:
 				destination_retry=.65
 				var where:=_destination(p,seen_town)
-				if where.is_finite():_appear(where,p,seen_town)
+				if where.is_finite():
+					arrival_blocked_reason=""
+					_appear(where,p,seen_town)
+				else:arrival_blocked_reason="no_safe_arrival_path"
 		"ready":
 			_set_shadow(0.);_play("idle");roam_wait=1.5
 			if story_owner.is_empty():arrived_in_town.emit(travel.town)
@@ -396,7 +415,7 @@ func _destination(p,town:String)->Vector3:
 			if not point.is_finite() or not _in_town(point,town) or not spots.separated(point,p,_players()) or not _resident_clear(point):continue
 			if checked_paths>=3:return best
 			checked_paths+=1
-			if not spots.walkable(_space(),p.global_position,point,_exclude(),func(v):return _in_town(v,town)):continue
+			if not spots.arrival_walkable(_space(),p,point,_exclude(),func(v):return _in_town(v,town)):continue
 			if not _onscreen(point):
 				return point
 			if not best.is_finite():best=point

@@ -37,6 +37,16 @@ func walkable(space:PhysicsDirectSpaceState3D,start:Vector3,end:Vector3,exclude:
 		prev=p
 	return absf(prev.y-end.y)<.22
 
+## The route is a hypothetical approach from the observed player, not
+## an actual daughter movement. That player occupies its first sample.
+## Exclude exactly this source RID for the route only; the destination's
+## own floor/clearance/separation is still validated independently.
+func arrival_walkable(space:PhysicsDirectSpaceState3D,source:CharacterBody3D,end:Vector3,exclude:Array[RID],allowed:Callable)->bool:
+	if not is_instance_valid(source):return false
+	var route_exclude:Array[RID]=exclude.duplicate()
+	if not route_exclude.has(source.get_rid()):route_exclude.append(source.get_rid())
+	return walkable(space,source.global_position,end,route_exclude,allowed)
+
 func separated(point:Vector3,seat1:Node3D,players:Array)->bool:
 	if is_instance_valid(seat1) and point.distance_to(seat1.global_position)<MIN_SEAT1_SEP:return false
 	for p in players:

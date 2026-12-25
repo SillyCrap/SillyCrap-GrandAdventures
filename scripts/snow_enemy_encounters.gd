@@ -43,6 +43,8 @@ const SAFE_EXCLUSIONS := [
 const EXIT_MARGIN := 1.0
 const CHECKPOINT_BUFFER := 23.0
 const HIT_INTERVAL := 1.0
+const MAX_PREFLIGHT_TRIES := 3
+const PREFLIGHT_RETRY_SECONDS := 2.0
 const MAX_ENTRY_SPEED := 55.0 # exceeds any authored normal ram/scoot
 var main: Node3D
 var high: Node3D
@@ -60,7 +62,8 @@ func setup(main_: Node3D, qa_seed: int = -1) -> Node3D:
 	else: rng.seed = qa_seed
 	for id in STRETCHES:
 		zones[id] = {"occupants": {}, "pack": [], "health": {}, "hit_after": {}, "active": false, "max_players": 0,
-			"stretch": {}, "last_stretch": "", "selection_started": false, "selection_order": [], "pending_rearm": false}
+			"stretch": {}, "last_stretch": "", "selection_started": false, "selection_order": [], "pending_rearm": false,
+			"selection_tries":0,"retry_at":0.0,"diagnostic":"awaiting_first_play"}
 	return self
 
 func _playing() -> bool:
@@ -140,6 +143,9 @@ func _physics_process(dt: float) -> void:
 				group.stretch = {}
 				group.selection_started = false
 				group.selection_order = []
+				group.selection_tries = 0
+				group.retry_at = 0.0
+				group.diagnostic = "rearmed_waiting_preflight"
 				group.pending_rearm = false
 			if group.stretch.is_empty() and not group.pending_rearm:
 				_select_stretch(id)
@@ -197,6 +203,7 @@ func _reset_attempt(id: String) -> void:
 	group.max_players = 0
 	group.health.clear()
 	group.hit_after.clear()
+	if not group.stretch.is_empty() and not group.pending_rearm:group.diagnostic="selected_waiting_for_entry"
 
 func _belongs(actor: Node3D, id: String) -> bool:
 	return zones.has(id) and zones[id].active and is_instance_valid(actor) and actor in zones[id].pack and actor.life > 0
@@ -392,8 +399,16 @@ func _occupied_stretch(data: Dictionary) -> bool:
 
 func _select_stretch(id: String) -> void:
 	var group: Dictionary = zones[id]
+	if group.selection_order.is_empty() and group.stretch.is_empty() and group.selection_started:
+		# A streamed/just-registered world may not expose its physics floor
+		# on the first active frame. Give support registration a bounded retry
+		# with a quiet interval; never reroll a valid occupied candidate.
+		if group.selection_tries>=MAX_PREFLIGHT_TRIES or clock<group.retry_at:return
+		group.selection_started=false
 	if not group.selection_started:
 		group.selection_started = true
+		group.selection_tries += 1
+		group.diagnostic = "checking_support"
 		var valid: Array = []
 		for data in STRETCHES[id]:
 			# Randomize the trigger window itself, within this surveyed
@@ -410,12 +425,32 @@ func _select_stretch(id: String) -> void:
 		if valid.any(func(data):return data.key!=group.last_stretch):
 			valid=valid.filter(func(data):return data.key!=group.last_stretch)
 		group.selection_order = valid
+		if valid.is_empty():
+			group.retry_at=clock+PREFLIGHT_RETRY_SECONDS
+			group.diagnostic="no_supported_road_retry" if group.selection_tries<MAX_PREFLIGHT_TRIES else "no_supported_road"
+			if group.selection_tries==MAX_PREFLIGHT_TRIES:
+				push_warning("Snow encounter "+id+": no safe authored high-road window after bounded preflight; no spawn. See encounter_status().")
+			return
+	group.diagnostic="waiting_for_empty_window"
 	for data in group.selection_order:
 		if _occupied_stretch(data): continue
 		group.stretch = data.duplicate(true)
 		group.last_stretch = data.key
 		group.selection_order = []
+		group.diagnostic = "selected_waiting_for_entry"
 		return
+
+## Read-only per-region reasons; never registers a zone or bypasses guards.
+func encounter_status() -> Dictionary:
+	var report := {}
+	for id in zones:
+		var group:Dictionary=zones[id]
+		var reason:String=group.diagnostic
+		if not _playing():reason="offline_local_play_only"
+		elif group.active:reason="active"
+		elif group.pending_rearm:reason="cleared_travel_cooldown"
+		report[id]={"reason":reason,"selected":group.last_stretch if not group.stretch.is_empty() else "","attempts":group.selection_tries,"occupants":group.occupants.size(),"pack":group.pack.size()}
+	return report
 
 func _axis_edge(data: Dictionary, sign_: float) -> Vector2:
 	var axis: Vector2 = data.axis.normalized()*sign_
@@ -539,7 +574,10 @@ func _spawn(id: String, player: Node3D) -> bool:
 		for center in anchors:
 			picked=_formation(data,player.global_position,center,0.0,false,bystanders)
 			if picked.size()==3:break
-	if picked.size()!=3:return false
+	if picked.size()!=3:
+		group.diagnostic="entry_crowd_or_clearance_blocked"
+		return false
+	group.diagnostic="active"
 	group.active=true
 	group.max_players=_roster_count()
 	for slot in group.occupants:group.health[slot]=3
