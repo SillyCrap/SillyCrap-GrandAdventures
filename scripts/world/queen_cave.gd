@@ -65,7 +65,7 @@ func _rock() -> void:
 		if candidate.prepare(self,_rock_artifact,_rock_host_verified,skin):
 			rock_stream=candidate;add_child(candidate)
 			_stone=TriangleMesh.new();_stone.create_from_faces(candidate.analytic_faces())
-			for block in load(AT+"rock_down.res").get_meta("blocks"):
+			for block in load(AT+("rock_light_down.res" if FINE.lite else "rock_down.res")).get_meta("blocks"):
 				var m:=MeshInstance3D.new();m.name="Rock";m.mesh=block;m.material_override=skin;way.add_child(m,true)
 			return
 		candidate.free()

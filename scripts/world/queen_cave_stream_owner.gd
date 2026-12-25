@@ -12,6 +12,8 @@ const GROUP:=&"cave_stream_owner"
 const SCHEMA:=1
 const CUT_Z:=-5.0
 const SOURCES:=["solid.res","rock_hall.res","rock_light_hall.res","rock_down.res","spots.res"]
+const MOBILE_SOURCES:=["solid.res","rock_light_hall.res","rock_light_down.res","spots.res"]
+var _mobile_profile:=false
 enum State {COLD,QUEUED,PUBLISHING,READY,FAILED}
 var state:=State.COLD
 var cave:Node3D
@@ -47,12 +49,14 @@ static func bounds(faces:PackedVector3Array)->AABB:
 	for v in faces:out=out.expand(v)
 	return out
 func prepare(owner:Node3D,artifact:Resource,host_verified:bool,skin:Material)->bool:
-	if not host_verified or FINE.lite or artifact==null or not is_instance_valid(owner):return false
+	if not host_verified or artifact==null or not is_instance_valid(owner):return false
+	_mobile_profile=FINE.lite
+	if _mobile_profile and (not FINE.plain_materials() or not artifact.has_meta("queen_cave_mobile_stream")):return false
 	if owner.transform!=Transform3D(Basis.IDENTITY,PASSAGE.CHAMBER):return false
-	var p=artifact.get_meta("queen_cave_stream",{})
+	var p=artifact.get_meta("queen_cave_mobile_stream" if _mobile_profile else "queen_cave_stream",{})
 	if not p is Dictionary or not p.has_all(["schema","cut_z","sources","faces","faces_sha","resident_triangles","deep_triangles","backface","hall_bounds","hall_triangles","hall_blocks","proxy_triangles","proxy_blocks"]):return false
 	if p.schema!=SCHEMA or p.cut_z!=CUT_Z or not p.sources is Dictionary or not p.faces is PackedVector3Array or not p.hall_bounds is AABB or not p.backface is bool:return false
-	for source in SOURCES:
+	for source in (MOBILE_SOURCES if _mobile_profile else SOURCES):
 		if not p.sources.has(source) or FileAccess.get_sha256(AT+source)!=p.sources[source]:return false
 	if p.faces.is_empty() or p.faces_sha!=face_sha(p.faces):return false
 	var split=partition(p.faces)
@@ -60,6 +64,12 @@ func prepare(owner:Node3D,artifact:Resource,host_verified:bool,skin:Material)->b
 	# Far proxy is the actual existing authored light hall, never generated substitute.
 	var proxy=load(AT+"rock_light_hall.res")
 	if not _blocks_match(proxy,p.proxy_blocks,p.proxy_triangles):return false
+	if _mobile_profile:
+		if p.hall_blocks!=p.proxy_blocks or p.hall_triangles!=p.proxy_triangles:return false
+		var exact_bounds=AABB();var first=true
+		for mesh in proxy.get_meta("blocks"):
+			exact_bounds=mesh.get_aabb() if first else exact_bounds.merge(mesh.get_aabb());first=false
+		if exact_bounds!=p.hall_bounds:return false
 	cave=owner;_skin=skin;_proof=p;_full_faces=p.faces;_resident=split.resident;_deep=split.deep
 	name="QueenCaveRockStream";add_to_group(GROUP)
 	var at=owner.position
@@ -76,7 +86,7 @@ func prepare(owner:Node3D,artifact:Resource,host_verified:bool,skin:Material)->b
 	var resident_node=CollisionShape3D.new();resident_node.name="ResidentEntranceAndCrossing";resident_node.shape=_shape(_resident,p.backface);body.add_child(resident_node)
 	cave.add_child(body)
 	for block in proxy.get_meta("blocks"):
-		var node=_mesh(block,"RockProxy");cave.hall.add_child(node,true);_proxy.append(node)
+		var node=_mesh(block,"Rock" if _mobile_profile else "RockProxy");cave.hall.add_child(node,true);_proxy.append(node)
 	return true
 static func _shape(faces:PackedVector3Array,backface:bool)->ConcavePolygonShape3D:
 	var shape=ConcavePolygonShape3D.new();shape.backface_collision=backface;shape.set_faces(faces);return shape
@@ -135,12 +145,25 @@ func _fail(reason:String):
 	_error=reason;state=State.FAILED
 func _admit():
 	if state!=State.QUEUED or not is_instance_valid(cave) or not is_inside_tree():return
-	if not _transform_exact() or FINE.lite or FileAccess.get_sha256(AT+"rock_hall.res")!=_proof.sources["rock_hall.res"]:_fail("profile/source changed");return
-	var native=load(AT+"rock_hall.res")
-	_near_loads+=1
-	if not _blocks_match(native,_proof.hall_blocks,_proof.hall_triangles):_fail("exact native hall resource unavailable");return
+	if not _transform_exact() or FINE.lite!=_mobile_profile or (_mobile_profile and not FINE.plain_materials()):_fail("profile/source changed");return
+	var source:="rock_light_hall.res" if _mobile_profile else "rock_hall.res"
+	if FileAccess.get_sha256(AT+source)!=_proof.sources[source]:_fail("profile/source changed");return
+	var native:Resource=null
+	if not _mobile_profile:
+		native=load(AT+source);_near_loads+=1
+		if not _blocks_match(native,_proof.hall_blocks,_proof.hall_triangles):_fail("exact native hall resource unavailable");return
+	else:
+		# Mobile's authored light hall is already its actual render mesh; do not
+		# replace it with desktop geometry, reconstruct it or decode another copy.
+		if _proxy.size()!=_proof.hall_blocks:_fail("original light hall absent");return
 	var measured=AABB();var first=true
-	for mesh in native.get_meta("blocks"):
+	var meshes:Array=[]
+	if _mobile_profile:
+		for node in _proxy:
+			if not is_instance_valid(node) or node.get_parent()!=cave.hall:_fail("mobile hall owner changed");return
+			meshes.append(node.mesh)
+	else:meshes=native.get_meta("blocks")
+	for mesh in meshes:
 		measured=mesh.get_aabb() if first else measured.merge(mesh.get_aabb());first=false
 	if measured!=_proof.hall_bounds:_fail("exact native hall bounds mismatch");return
 	var deep=_shape(_deep,_proof.backface)
@@ -148,11 +171,16 @@ func _admit():
 	state=State.PUBLISHING
 	# All native data validated before publishing at once on main thread.
 	_deep_shape=CollisionShape3D.new();_deep_shape.name="ExactDeepHall";_deep_shape.shape=deep;body.add_child(_deep_shape)
-	for block in native.get_meta("blocks"):
-		var node=_mesh(block,"Rock");cave.hall.add_child(node,true);_owned_near.append(node)
-		if "--no-budget" not in OS.get_cmdline_user_args():WORLD_BUDGET.new().set_ranges(node,false)
-	for proxy in _proxy:
-		proxy.get_parent().remove_child(proxy);proxy.free()
+	if _mobile_profile:
+		# Preserve exact already-visible light meshes, material/layers/ranges,
+		# no high resource decode and no visibility pop at collision admission.
+		_owned_near.assign(_proxy)
+	else:
+		for block in native.get_meta("blocks"):
+			var node=_mesh(block,"Rock");cave.hall.add_child(node,true);_owned_near.append(node)
+			if "--no-budget" not in OS.get_cmdline_user_args():WORLD_BUDGET.new().set_ranges(node,false)
+		for proxy in _proxy:
+			proxy.get_parent().remove_child(proxy);proxy.free()
 	_proxy.clear()
 	# No actor can traverse a missing shape until native physics registration.
 	await get_tree().physics_frame
