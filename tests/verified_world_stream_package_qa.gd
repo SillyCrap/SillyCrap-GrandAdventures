@@ -20,6 +20,7 @@ func run():
 	check(not a.is_verified_for_stream() and a.base_config().is_empty(),"matching profile alone cannot manufacture authority")
 	check(not a._scope_ok({}, {}, {}),"missing actual combined certificate rejected")
 	check(not a._registry_ok({},"0".repeat(40)),"missing original native checkpoint registry rejected")
+	check(not a.verify_live_owners(null,[],[]),"no actual attached Level owner registry cannot authorize dispatch")
 	check(not a._owner_ok("independent:@Node3D@4") and not a._owner_ok("independent:../unknown"),"anonymous or path traversal provider identity rejected")
 	print("VERIFIED_WORLD_STREAM_PACKAGE_QA ",good,"/",good+bad)
 	var sfx=root.get_node_or_null("Sfx")

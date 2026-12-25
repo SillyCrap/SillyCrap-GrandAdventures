@@ -21,11 +21,12 @@ var _scope:Dictionary={}
 var _registry:Dictionary={}
 var _prepared_record:Dictionary={}
 var _keys:Dictionary={}
+var _owner_rows:Dictionary={}
 var _verified:=false
 var _prepared_checked:Resource
 
 func _reject(reason:String)->bool:
-	_verified=false;_base.clear();_scope.clear();_registry.clear();_profile.clear();_keys.clear();_prepared_record.clear();_prepared_checked=null;_gate=null;error=reason
+	_verified=false;_base.clear();_scope.clear();_registry.clear();_profile.clear();_keys.clear();_owner_rows.clear();_prepared_record.clear();_prepared_checked=null;_gate=null;error=reason
 	return false
 func _hash_valid(s:Variant,n:=64)->bool:
 	if not s is String or s.length()!=n:return false
@@ -119,6 +120,7 @@ func _building_ok(m:Dictionary,scope:Dictionary,source:String)->bool:
 		if _artifact_sha(row.artifact).is_empty() or _artifact_sha(row.full_artifact).is_empty():return false
 		if _keys.has(row.key):return false
 		_keys[row.key]=row.duplicate(true)
+		_owner_rows[name]=original.duplicate(true)
 	return true
 func _cave(m:Dictionary,scope:Dictionary)->Resource:
 	var cave_owners=m.get("cave_owners",{})
@@ -229,3 +231,36 @@ func building_proxy(key:String)->Resource:
 func building_payload(key:String,version:int,source:String)->Dictionary:
 	if not is_verified_for_stream() or not _keys.has(key) or version!=3 or source!=building_source():return {}
 	return _gate.building_payload(key,version,source)
+
+## Attached owner identity, not merely artifact availability. The actual
+## authored scene may have changed a placement or fallen back to ordinary
+## generation; such a mismatch cannot grant partial adventure dispatch.
+func verify_live_owners(level:Node3D,buildings:Array,caves:Array)->bool:
+	if not is_verified_for_stream() or not is_instance_valid(level) or not level.is_inside_tree() or level.get_script()==null or level.get_script().resource_path!="res://scripts/level.gd" or buildings.size()!=_owner_rows.size() or buildings.size()!=21 or caves.size()!=1:return false
+	var seen={};var bake=load("res://scripts/buildings/assembly_bake.gd")
+	for n in buildings:
+		if not is_instance_valid(n) or not n is Node3D or not level.is_ancestor_of(n) or n.get_script()==null or n.get_script().resource_path!="res://scripts/world/building_stream_owner.gd":return false
+		var region=n.get_parent()
+		if not is_instance_valid(region) or not REGIONS.has(str(region.name)) or not level.is_ancestor_of(region):return false
+		var authentic=level.get("town")
+		if str(region.name)!="LanternTown":
+			var valley=level.get("valley")
+			if not is_instance_valid(valley):return false
+			authentic=valley.get("jade") if str(region.name)=="JadeValley" else valley.get("bog")
+		if authentic!=region:return false
+		var id=str(region.name)+"/"+str(n.name)
+		if seen.has(id) or not _owner_rows.has(id):return false
+		seen[id]=true
+		var expected=_owner_rows[id];var order=n.get_meta("order",null)
+		if str(region.get_parent().get_path_to(n))!=expected.relative_path or n.global_transform!=expected.transform or n.get("_key")!=expected.key or not order is Dictionary or not bake.pure(order) or bake._digest(order)!=expected.plan_sha:return false
+		var record=_keys[expected.key];var box:Variant=n.get("_local_bounds")
+		if not box is AABB or int(n.get("_expected_shapes"))!=int(record.shapes):return false
+		var reported=record.get("bounds",[]);var exact=[box.position.x,box.position.y,box.position.z,box.size.x,box.size.y,box.size.z]
+		if not reported is Array or reported.size()!=6:return false
+		for i in 6:
+			if not is_equal_approx(float(reported[i]),float(exact[i])):return false
+	var cave=caves[0]
+	if not is_instance_valid(cave) or not cave is Node3D or not level.is_ancestor_of(cave) or cave.get_script()==null or cave.get_script().resource_path!="res://scripts/world/queen_cave_stream_owner.gd":return false
+	var actual=cave.get("cave");var proof=cave.get("_proof");var payload=_base.cave_artifact.get_meta("queen_cave_stream",{})
+	if not is_instance_valid(actual) or not level.is_ancestor_of(actual) or cave.get_parent()!=actual or actual.transform!=Transform3D(Basis.IDENTITY,load("res://scripts/bee_cave_passage.gd").CHAMBER):return false
+	return proof is Dictionary and proof.get("faces_sha")==payload.get("faces_sha") and proof.get("sources")==payload.get("sources")

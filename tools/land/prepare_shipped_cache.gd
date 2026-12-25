@@ -85,6 +85,8 @@ func _run():
 	for item in OS.get_cmdline_user_args():
 		var split=item.split("=",true,1)
 		if split.size()==2:args[split[0]]=split[1]
+	var physical=String(args.get("physical_stream","0"))
+	if physical not in ["0","1"]:fail("physical_stream must be explicitly 0 or 1");return
 	var target=String(args.get("target",""))
 	if not target in ["Linux","Windows"]:fail("only desktop x86_64 import-profile proof is implemented");return
 	var out=String(args.get("out",""))
@@ -138,11 +140,23 @@ func _run():
 		if key.length()!=64 or info.is_empty() or FileAccess.get_file_as_string(src+".sha256").strip_edges()!=info.sha256 or r==null or r.get_meta("version",-1)!=bake.VERSION or r.get_meta("key","")!=key or r.get_meta("source","")!=building_source or not r.get_meta("payload",null) is Dictionary or not _copy(src,stage,"buildings/"+file,manifest):fail("stale/damaged standard building pack "+file);return
 		building_count+=1
 	if building_count==0:fail("no exact standard building packs");return
+	if physical=="1":
+		# Exact source-only author identity, actual closed native reports and
+		# separately approved host/certificate bytes all required. Failure
+		# leaves only an unsigned disposable .staging directory; no export.
+		if source_commit.is_empty() or manifest.regions.size()!=6 or building_count!=69:fail("physical package requires complete exact final-source six-region/69-building stage");return
+		for path in ["res://tools/land/shipped_physical_owners.gd","res://tools/land/shipped_terrain_stream.gd","res://tools/land/shipped_cave_artifact.gd","res://tools/land/shipped_building_proxies.gd","res://tools/land/shipped_building_certificate.gd"]:
+			var hash=FileAccess.get_sha256(path)
+			if hash.length()!=64:fail("physical author source identity missing "+path);return
+			manifest.author_tools[path]=hash
+		var physical_writer=load("res://tools/land/shipped_physical_owners.gd").new()
+		if not physical_writer.add_if_requested(true,manifest,stage,_copy):fail("actual joint physical owner/certificate author stage rejected");return
+		if not manifest.has("physical_stream_profile"):fail("missing final physical profile");return
 	var mpath=stage.path_join("manifest.json")
-	if not _write(mpath,JSON.stringify(manifest,"  ",true).to_utf8_buffer()):fail("manifest write");return
+	if not _write(mpath,JSON.stringify(manifest,"  ",true,physical=="1").to_utf8_buffer()):fail("manifest write");return
 	var digest=FileAccess.get_sha256(mpath)
 	if digest.length()!=64 or not _write(stage.path_join("signature.gd"),("extends RefCounted\nconst MANIFEST_SHA=\""+digest+"\"\n").to_utf8_buffer()):fail("compiled signature source write");return
 	if DirAccess.rename_absolute(ProjectSettings.globalize_path(stage),ProjectSettings.globalize_path(out))!=OK:fail("atomic stage publish");return
-	print("PACKAGE_STAGE_OK target=",target," version=",manifest.profile.game_version," regions=",manifest.regions.size()," buildings=",building_count," artifacts=",manifest.artifacts.size()," imported_payloads=",imports.size()," manifest_sha=",digest," building_source=",building_source," scripts_sha=",source_info.scripts_sha," out=",out)
+	print("PACKAGE_STAGE_OK target=",target," version=",manifest.profile.game_version," regions=",manifest.regions.size()," buildings=",building_count," artifacts=",manifest.artifacts.size()," imported_payloads=",imports.size()," physical_stream=",physical," manifest_sha=",digest," building_source=",building_source," scripts_sha=",source_info.scripts_sha," out=",out)
 	quit(0)
 

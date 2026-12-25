@@ -10,5 +10,6 @@ PASS true changed quality profile fails closed
 PASS matching profile alone cannot manufacture authority
 PASS missing actual combined certificate rejected
 PASS missing original native checkpoint registry rejected
+PASS no actual attached Level owner registry cannot authorize dispatch
 PASS anonymous or path traversal provider identity rejected
-VERIFIED_WORLD_STREAM_PACKAGE_QA 11/11
+VERIFIED_WORLD_STREAM_PACKAGE_QA 12/12
