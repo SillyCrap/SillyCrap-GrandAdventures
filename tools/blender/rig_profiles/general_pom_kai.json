@@ -1,0 +1,207 @@
+{
+  "rename": {
+    "root": "source_root",
+    "ear.L": "ear_l",
+    "ear_tip.L": "ear_tip_l",
+    "ear.R": "ear_r",
+    "ear_tip.R": "ear_tip_r",
+    "brow.L": "brow_l",
+    "brow.R": "brow_r",
+    "upper_arm.L": "upper_arm_l",
+    "forearm.L": "forearm_l",
+    "hand.L": "hand_l",
+    "finger_point.L": "finger_point_l",
+    "claw_point.L": "claw_point_l",
+    "finger_middle.L": "finger_middle_l",
+    "claw_middle.L": "claw_middle_l",
+    "finger_outer.L": "finger_outer_l",
+    "claw_outer.L": "claw_outer_l",
+    "finger_thumb.L": "finger_thumb_l",
+    "claw_thumb.L": "claw_thumb_l",
+    "upper_arm.R": "upper_arm_r",
+    "forearm.R": "forearm_r",
+    "hand.R": "hand_r",
+    "grip_index.R": "grip_index_r",
+    "grip_middle.R": "grip_middle_r",
+    "grip_ring.R": "grip_ring_r",
+    "grip_thumb.R": "grip_thumb_r",
+    "cape_hem_panel.L": "cape_hem_panel_l",
+    "cape_hem_panel.R": "cape_hem_panel_r",
+    "cape_middle_panel.L": "cape_middle_panel_l",
+    "cape_middle_panel.R": "cape_middle_panel_r",
+    "cape_upper_panel.L": "cape_upper_panel_l",
+    "cape_upper_panel.R": "cape_upper_panel_r",
+    "pauldron.L": "pauldron_l",
+    "pauldron.R": "pauldron_r",
+    "thigh.L": "thigh_l",
+    "shin.L": "shin_l",
+    "foot.L": "foot_l",
+    "toe_1.L": "toe_1_l",
+    "toe_2.L": "toe_2_l",
+    "toe_3.L": "toe_3_l",
+    "toe_4.L": "toe_4_l",
+    "thigh.R": "thigh_r",
+    "shin.R": "shin_r",
+    "foot.R": "foot_r",
+    "toe_1.R": "toe_1_r",
+    "toe_2.R": "toe_2_r",
+    "toe_3.R": "toe_3_r",
+    "toe_4.R": "toe_4_r",
+    "fauld.L": "fauld_l",
+    "fauld.R": "fauld_r"
+  },
+  "roles": {
+    "pelvis": [
+      "hips"
+    ],
+    "spine": [
+      {
+        "bone": "chest",
+        "axis": "X",
+        "sign": 1.0
+      }
+    ],
+    "head": [
+      {
+        "bone": "head",
+        "axis": "X",
+        "sign": 1.0
+      }
+    ],
+    "tail": [
+      {
+        "bone": "tail_base",
+        "axis": "Z",
+        "sign": 0.65
+      },
+      {
+        "bone": "tail_mid",
+        "axis": "Z",
+        "sign": 0.65
+      },
+      {
+        "bone": "tail_curl",
+        "axis": "Y",
+        "sign": 0.65
+      },
+      {
+        "bone": "tail_tip",
+        "axis": "Y",
+        "sign": 0.65
+      }
+    ],
+    "secondary": [
+      {
+        "bone": "plume",
+        "axis": "X",
+        "sign": 0.3
+      },
+      {
+        "bone": "plume_mid",
+        "axis": "Y",
+        "sign": 0.3
+      },
+      {
+        "bone": "plume_tip",
+        "axis": "Y",
+        "sign": 0.3
+      },
+      {
+        "bone": "cape_upper",
+        "axis": "X",
+        "sign": 0.3
+      },
+      {
+        "bone": "cape_middle",
+        "axis": "X",
+        "sign": 0.3
+      },
+      {
+        "bone": "cape_hem",
+        "axis": "X",
+        "sign": 0.3
+      },
+      {
+        "bone": "ear_l",
+        "axis": "X",
+        "sign": 0.3
+      },
+      {
+        "bone": "ear_r",
+        "axis": "X",
+        "sign": 0.3
+      }
+    ],
+    "stride_a": [
+      {
+        "bone": "thigh_l",
+        "axis": "X",
+        "sign": -0.65
+      }
+    ],
+    "stride_b": [
+      {
+        "bone": "thigh_r",
+        "axis": "X",
+        "sign": -0.65
+      }
+    ],
+    "bend_a": [
+      {
+        "bone": "shin_l",
+        "axis": "X",
+        "sign": 0.65
+      }
+    ],
+    "bend_b": [
+      {
+        "bone": "shin_r",
+        "axis": "X",
+        "sign": 0.65
+      }
+    ],
+    "foot_a": [
+      {
+        "bone": "foot_l",
+        "axis": "Z",
+        "sign": 0.45
+      },
+      {
+        "bone": "toe_1_l",
+        "axis": "X",
+        "sign": 0.2
+      }
+    ],
+    "foot_b": [
+      {
+        "bone": "foot_r",
+        "axis": "Z",
+        "sign": -0.45
+      },
+      {
+        "bone": "toe_1_r",
+        "axis": "X",
+        "sign": 0.2
+      }
+    ],
+    "arm_a": [
+      {
+        "bone": "upper_arm_l",
+        "axis": "Y",
+        "sign": -0.6
+      },
+      {
+        "bone": "forearm_l",
+        "axis": "Z",
+        "sign": 0.3
+      }
+    ],
+    "arm_b": [
+      {
+        "bone": "upper_arm_r",
+        "axis": "Y",
+        "sign": 0.3
+      }
+    ]
+  }
+}

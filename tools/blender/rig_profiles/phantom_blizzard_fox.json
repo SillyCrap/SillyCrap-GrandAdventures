@@ -1,0 +1,343 @@
+{
+  "rename": {
+    "root": "source_root",
+    "ear.L": "ear_l",
+    "ear.R": "ear_r",
+    "fore.L_upper": "fore_l_upper",
+    "fore.L_lower": "fore_l_lower",
+    "fore.L_paw": "fore_l_paw",
+    "fore.L_claws": "fore_l_claws",
+    "fore.R_upper": "fore_r_upper",
+    "fore.R_lower": "fore_r_lower",
+    "fore.R_paw": "fore_r_paw",
+    "fore.R_claws": "fore_r_claws",
+    "hind.L_upper": "hind_l_upper",
+    "hind.L_lower": "hind_l_lower",
+    "hind.L_paw": "hind_l_paw",
+    "hind.L_claws": "hind_l_claws",
+    "hind.R_upper": "hind_r_upper",
+    "hind.R_lower": "hind_r_lower",
+    "hind.R_paw": "hind_r_paw",
+    "hind.R_claws": "hind_r_claws"
+  },
+  "roles": {
+    "pelvis": [
+      "pelvis"
+    ],
+    "spine": [
+      {
+        "bone": "spine",
+        "axis": "X",
+        "axis_vector": [
+          0.78089587,
+          -0.18610386,
+          0.59629463
+        ],
+        "sign": -1
+      },
+      {
+        "bone": "chest",
+        "axis": "X",
+        "axis_vector": [
+          0.75223441,
+          -0.07019375,
+          0.65514624
+        ],
+        "sign": -1
+      }
+    ],
+    "neck": [
+      {
+        "bone": "neck",
+        "axis": "Z",
+        "axis_vector": [
+          -0.34444091,
+          0.17523608,
+          0.92230872
+        ],
+        "sign": -1
+      }
+    ],
+    "head": [
+      {
+        "bone": "head",
+        "axis": "Z",
+        "axis_vector": [
+          0.62861297,
+          -0.38401209,
+          0.67629905
+        ],
+        "sign": -1
+      }
+    ],
+    "tail": [
+      {
+        "bone": "tail_outer_high_01",
+        "axis": "Z",
+        "axis_vector": [
+          0.2583211,
+          0.50371805,
+          0.82434135
+        ],
+        "sign": 1
+      },
+      {
+        "bone": "tail_inner_high_01",
+        "axis": "Y",
+        "axis_vector": [
+          0.38082204,
+          0.7710357,
+          0.51037088
+        ],
+        "sign": 1
+      },
+      {
+        "bone": "tail_right_high_01",
+        "axis": "Z",
+        "axis_vector": [
+          -0.06256102,
+          0.27885584,
+          0.95829305
+        ],
+        "sign": 1
+      },
+      {
+        "bone": "tail_right_low_01",
+        "axis": "Z",
+        "axis_vector": [
+          0.28302511,
+          -0.54715298,
+          0.78773112
+        ],
+        "sign": 1
+      },
+      {
+        "bone": "tail_sweeping_low_01",
+        "axis": "X",
+        "axis_vector": [
+          0.71196806,
+          0.48822299,
+          -0.5047179
+        ],
+        "sign": -1
+      }
+    ],
+    "secondary": [
+      {
+        "bone": "ear_l",
+        "axis": "Z",
+        "axis_vector": [
+          -0.45488486,
+          -0.26740413,
+          0.84945593
+        ],
+        "sign": -1
+      },
+      {
+        "bone": "ear_r",
+        "axis": "X",
+        "axis_vector": [
+          0.80660076,
+          0.08273749,
+          -0.58527809
+        ],
+        "sign": 1
+      },
+      {
+        "bone": "tail_outer_high_03",
+        "axis": "X",
+        "axis_vector": [
+          0.73596363,
+          0.13088362,
+          -0.66424881
+        ],
+        "sign": 1
+      },
+      {
+        "bone": "tail_inner_high_03",
+        "axis": "Z",
+        "axis_vector": [
+          -0.69363294,
+          0.10674253,
+          0.71237611
+        ],
+        "sign": -1
+      },
+      {
+        "bone": "tail_right_high_03",
+        "axis": "X",
+        "axis_vector": [
+          0.77602014,
+          -0.61504846,
+          0.13967073
+        ],
+        "sign": -1
+      },
+      {
+        "bone": "tail_right_low_03",
+        "axis": "X",
+        "axis_vector": [
+          0.84747286,
+          -0.50003425,
+          -0.1782026
+        ],
+        "sign": -1
+      },
+      {
+        "bone": "tail_sweeping_low_03",
+        "axis": "Z",
+        "axis_vector": [
+          0.24685369,
+          -0.21061385,
+          0.94588865
+        ],
+        "sign": 1
+      }
+    ],
+    "stride_a": [
+      {
+        "bone": "fore_l_upper",
+        "axis": "Z",
+        "axis_vector": [
+          0.66724832,
+          -0.23553784,
+          0.70661277
+        ],
+        "sign": 1,
+        "gain": 0.72
+      },
+      {
+        "bone": "hind_r_upper",
+        "axis": "Z",
+        "axis_vector": [
+          0.59075181,
+          -0.07660779,
+          0.80320773
+        ],
+        "sign": 1,
+        "gain": 0.72
+      }
+    ],
+    "bend_a": [
+      {
+        "bone": "fore_l_lower",
+        "axis": "Z",
+        "axis_vector": [
+          0.52499002,
+          -0.27301428,
+          0.80613217
+        ],
+        "sign": -1,
+        "gain": 0.62
+      },
+      {
+        "bone": "hind_r_lower",
+        "axis": "Z",
+        "axis_vector": [
+          0.33092688,
+          0.47260531,
+          0.81678126
+        ],
+        "sign": 1,
+        "gain": 0.62
+      }
+    ],
+    "foot_a": [
+      {
+        "bone": "fore_l_paw",
+        "axis": "Z",
+        "axis_vector": [
+          0.58049317,
+          -0.42582828,
+          0.69404515
+        ],
+        "sign": 1,
+        "gain": 0.7
+      },
+      {
+        "bone": "hind_r_paw",
+        "axis": "Z",
+        "axis_vector": [
+          0.21226464,
+          -0.35623273,
+          0.90996828
+        ],
+        "sign": 1,
+        "gain": 0.7
+      }
+    ],
+    "stride_b": [
+      {
+        "bone": "fore_r_upper",
+        "axis": "X",
+        "axis_vector": [
+          0.74775451,
+          -0.35112,
+          0.56354139
+        ],
+        "sign": 1,
+        "gain": 0.72
+      },
+      {
+        "bone": "hind_l_upper",
+        "axis": "Z",
+        "axis_vector": [
+          0.28628115,
+          0.3575741,
+          0.88892301
+        ],
+        "sign": 1,
+        "gain": 0.72
+      }
+    ],
+    "bend_b": [
+      {
+        "bone": "fore_r_lower",
+        "axis": "X",
+        "axis_vector": [
+          0.73312441,
+          -0.38599632,
+          0.5599429
+        ],
+        "sign": -1,
+        "gain": 0.62
+      },
+      {
+        "bone": "hind_l_lower",
+        "axis": "Z",
+        "axis_vector": [
+          0.58758992,
+          0.44303584,
+          0.67709428
+        ],
+        "sign": 1,
+        "gain": 0.62
+      }
+    ],
+    "foot_b": [
+      {
+        "bone": "fore_r_paw",
+        "axis": "Z",
+        "axis_vector": [
+          0.34526233,
+          -0.37887959,
+          0.85862912
+        ],
+        "sign": 1,
+        "gain": 0.7
+      },
+      {
+        "bone": "hind_l_paw",
+        "axis": "Z",
+        "axis_vector": [
+          -0.28296653,
+          0.13046841,
+          0.95021459
+        ],
+        "sign": 1,
+        "gain": 0.7
+      }
+    ]
+  },
+  "neutral": []
+}

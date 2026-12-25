@@ -1,0 +1,133 @@
+{
+  "rename": {
+    "root": "source_root",
+    "upperarm.L": "upperarm_l",
+    "forearm.L": "forearm_l",
+    "walter_flipper_tip.L": "walter_flipper_tip_l",
+    "upperarm.R": "upperarm_r",
+    "forearm.R": "forearm_r",
+    "walter_flipper_tip.R": "walter_flipper_tip_r",
+    "thigh.L": "thigh_l",
+    "shin.L": "shin_l",
+    "foot.L": "foot_l",
+    "walter_web_toes.L": "walter_web_toes_l",
+    "thigh.R": "thigh_r",
+    "shin.R": "shin_r",
+    "foot.R": "foot_r",
+    "walter_web_toes.R": "walter_web_toes_r"
+  },
+  "roles": {
+    "pelvis": [
+      "hips"
+    ],
+    "spine": [
+      {
+        "bone": "spine",
+        "axis": "X",
+        "sign": 0.55
+      },
+      {
+        "bone": "chest",
+        "axis": "X",
+        "sign": 0.55
+      }
+    ],
+    "head": [
+      {
+        "bone": "head",
+        "axis": "X",
+        "sign": 1.0
+      }
+    ],
+    "tail": [
+      {
+        "bone": "tail",
+        "axis": "Y",
+        "sign": -0.55
+      }
+    ],
+    "stride_a": [
+      {
+        "bone": "thigh_l",
+        "axis": "X",
+        "sign": -0.65
+      }
+    ],
+    "bend_a": [
+      {
+        "bone": "shin_l",
+        "axis": "X",
+        "sign": 0.65
+      }
+    ],
+    "foot_a": [
+      {
+        "bone": "foot_l",
+        "axis": "X",
+        "sign": -0.52
+      }
+    ],
+    "arm_a": [
+      {
+        "bone": "upperarm_l",
+        "axis": "X",
+        "sign": -0.5
+      }
+    ],
+    "secondary": [
+      {
+        "bone": "walter_flipper_tip_l",
+        "axis": "Z",
+        "sign": -0.3
+      },
+      {
+        "bone": "walter_flipper_tip_r",
+        "axis": "Z",
+        "sign": 0.3
+      },
+      {
+        "bone": "walter_scarf_tail",
+        "axis": "Y",
+        "sign": 0.25
+      },
+      {
+        "bone": "walter_scarf_tip",
+        "axis": "Y",
+        "sign": 0.25
+      }
+    ],
+    "stride_b": [
+      {
+        "bone": "thigh_r",
+        "axis": "X",
+        "sign": -0.65
+      }
+    ],
+    "bend_b": [
+      {
+        "bone": "shin_r",
+        "axis": "X",
+        "sign": 0.65
+      }
+    ],
+    "foot_b": [
+      {
+        "bone": "foot_r",
+        "axis": "X",
+        "sign": -0.52
+      }
+    ],
+    "arm_b": [
+      {
+        "bone": "upperarm_r",
+        "axis": "X",
+        "sign": -0.5
+      }
+    ]
+  },
+  "source": "assets/models/folk/walter_playable.glb",
+  "source_sha256": "8eb3b2ad866394901e84201d61136dfca0ba6d829f2ba276a224ad73081cfbd1",
+  "source_facing": "+Z",
+  "body": "custom",
+  "notes": "biped opposite limb phase with measured local sagittal axes; bird flippers sway, held props remain bound; small secondary motion."
+}

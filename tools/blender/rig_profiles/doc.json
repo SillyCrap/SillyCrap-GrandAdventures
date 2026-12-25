@@ -1,0 +1,179 @@
+{
+  "rename": {
+    "antenna.L": "antenna_l",
+    "antenna_tip.L": "antenna_tip_l",
+    "antenna.R": "antenna_r",
+    "antenna_tip.R": "antenna_tip_r",
+    "upper_clavicle.L": "upper_clavicle_l",
+    "upper_arm.L": "upper_arm_l",
+    "upper_forearm.L": "upper_forearm_l",
+    "upper_hand.L": "upper_hand_l",
+    "scroll.L": "scroll_l",
+    "lower_clavicle.L": "lower_clavicle_l",
+    "lower_arm.L": "lower_arm_l",
+    "lower_forearm.L": "lower_forearm_l",
+    "lower_hand.L": "lower_hand_l",
+    "wing.L": "wing_l",
+    "upper_clavicle.R": "upper_clavicle_r",
+    "upper_arm.R": "upper_arm_r",
+    "upper_forearm.R": "upper_forearm_r",
+    "upper_hand.R": "upper_hand_r",
+    "scanner.R": "scanner_r",
+    "lower_clavicle.R": "lower_clavicle_r",
+    "lower_arm.R": "lower_arm_r",
+    "lower_forearm.R": "lower_forearm_r",
+    "lower_hand.R": "lower_hand_r",
+    "wing.R": "wing_r",
+    "thigh.L": "thigh_l",
+    "shin.L": "shin_l",
+    "foot.L": "foot_l",
+    "coat_tail.L": "coat_tail_l",
+    "thigh.R": "thigh_r",
+    "shin.R": "shin_r",
+    "foot.R": "foot_r",
+    "coat_tail.R": "coat_tail_r"
+  },
+  "roles": {
+    "pelvis": [
+      "pelvis"
+    ],
+    "spine": [
+      {
+        "bone": "spine",
+        "axis": "X",
+        "sign": 1.0
+      },
+      {
+        "bone": "chest",
+        "axis": "X",
+        "sign": 1.0
+      }
+    ],
+    "neck": [
+      {
+        "bone": "neck",
+        "axis": "X",
+        "sign": 1.0
+      }
+    ],
+    "head": [
+      {
+        "bone": "head",
+        "axis": "X",
+        "sign": 1.0
+      }
+    ],
+    "secondary": [
+      {
+        "bone": "antenna_l",
+        "axis": "X",
+        "sign": 0.65
+      },
+      {
+        "bone": "antenna_r",
+        "axis": "X",
+        "sign": 0.65
+      },
+      {
+        "bone": "antenna_tip_l",
+        "axis": "Y",
+        "sign": 0.65
+      },
+      {
+        "bone": "antenna_tip_r",
+        "axis": "Y",
+        "sign": -0.65
+      },
+      {
+        "bone": "coat_tail_l",
+        "axis": "X",
+        "sign": 0.65
+      },
+      {
+        "bone": "coat_tail_r",
+        "axis": "X",
+        "sign": 0.65
+      }
+    ],
+    "stride_a": [
+      {
+        "bone": "thigh_l",
+        "axis": "X",
+        "sign": -0.65
+      }
+    ],
+    "stride_b": [
+      {
+        "bone": "thigh_r",
+        "axis": "X",
+        "sign": -0.65
+      }
+    ],
+    "bend_a": [
+      {
+        "bone": "shin_l",
+        "axis": "X",
+        "sign": 0.55
+      }
+    ],
+    "bend_b": [
+      {
+        "bone": "shin_r",
+        "axis": "X",
+        "sign": 0.55
+      }
+    ],
+    "foot_a": [
+      {
+        "bone": "foot_l",
+        "axis": "Z",
+        "sign": 0.55
+      }
+    ],
+    "foot_b": [
+      {
+        "bone": "foot_r",
+        "axis": "Z",
+        "sign": -0.55
+      }
+    ],
+    "arm_a": [
+      {
+        "bone": "lower_arm_l",
+        "axis": "Z",
+        "sign": -0.8
+      },
+      {
+        "bone": "lower_forearm_l",
+        "axis": "X",
+        "sign": -0.25
+      }
+    ],
+    "arm_b": [
+      {
+        "bone": "lower_arm_r",
+        "axis": "Z",
+        "sign": 0.8
+      },
+      {
+        "bone": "lower_forearm_r",
+        "axis": "X",
+        "sign": -0.25
+      }
+    ],
+    "wing_a": [
+      {
+        "bone": "wing_l",
+        "axis": "Z",
+        "sign": 0.18
+      }
+    ],
+    "wing_b": [
+      {
+        "bone": "wing_r",
+        "axis": "Z",
+        "sign": 0.18
+      }
+    ]
+  }
+}

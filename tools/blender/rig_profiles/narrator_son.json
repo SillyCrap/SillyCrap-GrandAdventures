@@ -1,0 +1,342 @@
+{
+  "rename": {
+    "root": "source_root",
+    "clavicle.L": "clavicle_l",
+    "upper_arm.L": "upper_arm_l",
+    "forearm.L": "forearm_l",
+    "hand.L": "hand_l",
+    "finger_index.L": "finger_index_l",
+    "finger_index_tip.L": "finger_index_tip_l",
+    "finger_middle.L": "finger_middle_l",
+    "finger_middle_tip.L": "finger_middle_tip_l",
+    "finger_ring.L": "finger_ring_l",
+    "finger_ring_tip.L": "finger_ring_tip_l",
+    "finger_pinky.L": "finger_pinky_l",
+    "finger_pinky_tip.L": "finger_pinky_tip_l",
+    "thumb.L": "thumb_l",
+    "thumb_tip.L": "thumb_tip_l",
+    "clavicle.R": "clavicle_r",
+    "upper_arm.R": "upper_arm_r",
+    "forearm.R": "forearm_r",
+    "hand.R": "hand_r",
+    "finger_index.R": "finger_index_r",
+    "finger_index_tip.R": "finger_index_tip_r",
+    "finger_middle.R": "finger_middle_r",
+    "finger_middle_tip.R": "finger_middle_tip_r",
+    "finger_ring.R": "finger_ring_r",
+    "finger_ring_tip.R": "finger_ring_tip_r",
+    "finger_pinky.R": "finger_pinky_r",
+    "finger_pinky_tip.R": "finger_pinky_tip_r",
+    "thumb.R": "thumb_r",
+    "thumb_tip.R": "thumb_tip_r",
+    "hip_pickaxe.R": "hip_pickaxe_r",
+    "hip_crystal.R": "hip_crystal_r",
+    "hip_crystal.L": "hip_crystal_l",
+    "hip_rope.L": "hip_rope_l",
+    "hip_pouch.L": "hip_pouch_l",
+    "thigh.L": "thigh_l",
+    "shin.L": "shin_l",
+    "foot.L": "foot_l",
+    "toe.L": "toe_l",
+    "thigh.R": "thigh_r",
+    "shin.R": "shin_r",
+    "foot.R": "foot_r",
+    "toe.R": "toe_r"
+  },
+  "roles": {
+    "pelvis": [
+      "pelvis"
+    ],
+    "spine": [
+      {
+        "bone": "spine",
+        "axis": "X",
+        "sign": 1.0
+      },
+      {
+        "bone": "chest",
+        "axis": "X",
+        "sign": 1.0
+      }
+    ],
+    "neck": [
+      {
+        "bone": "neck",
+        "axis": "X",
+        "sign": 1.0
+      }
+    ],
+    "head": [
+      {
+        "bone": "head",
+        "axis": "X",
+        "sign": 1.0
+      }
+    ],
+    "secondary": [
+      {
+        "bone": "hair_top",
+        "axis": "X",
+        "sign": 0.65
+      },
+      {
+        "bone": "hip_rope_l",
+        "axis": "X",
+        "sign": -0.65
+      },
+      {
+        "bone": "belt_strap",
+        "axis": "X",
+        "sign": -0.65
+      }
+    ],
+    "stride_a": [
+      {
+        "bone": "thigh_l",
+        "axis": "X",
+        "sign": 0.7
+      }
+    ],
+    "stride_b": [
+      {
+        "bone": "thigh_r",
+        "axis": "X",
+        "sign": 0.7
+      }
+    ],
+    "bend_a": [
+      {
+        "bone": "shin_l",
+        "axis": "X",
+        "sign": -0.45
+      }
+    ],
+    "bend_b": [
+      {
+        "bone": "shin_r",
+        "axis": "X",
+        "sign": -0.45
+      }
+    ],
+    "foot_a": [
+      {
+        "bone": "foot_l",
+        "axis": "X",
+        "sign": -0.55
+      }
+    ],
+    "foot_b": [
+      {
+        "bone": "foot_r",
+        "axis": "X",
+        "sign": -0.55
+      }
+    ],
+    "arm_a": [
+      {
+        "bone": "upper_arm_l",
+        "axis": "Y",
+        "sign": -0.22
+      },
+      {
+        "bone": "forearm_l",
+        "axis": "X",
+        "sign": 0.2
+      }
+    ],
+    "arm_b": [
+      {
+        "bone": "upper_arm_r",
+        "axis": "X",
+        "sign": 0.35
+      },
+      {
+        "bone": "forearm_r",
+        "axis": "X",
+        "sign": 0.25
+      }
+    ]
+  },
+  "neutral": [
+    {
+      "bone": "upper_arm_l",
+      "axis": "X",
+      "degrees": 12.2506
+    },
+    {
+      "bone": "upper_arm_l",
+      "axis": "Y",
+      "degrees": 2.0937
+    },
+    {
+      "bone": "upper_arm_l",
+      "axis": "Z",
+      "degrees": -19.3267
+    },
+    {
+      "bone": "forearm_l",
+      "axis": "X",
+      "degrees": 1.7488
+    },
+    {
+      "bone": "forearm_l",
+      "axis": "Y",
+      "degrees": 0.4556
+    },
+    {
+      "bone": "forearm_l",
+      "axis": "Z",
+      "degrees": -29.2005
+    },
+    {
+      "bone": "hand_l",
+      "axis": "X",
+      "degrees": -7.6493
+    },
+    {
+      "bone": "hand_l",
+      "axis": "Y",
+      "degrees": -1.848
+    },
+    {
+      "bone": "hand_l",
+      "axis": "Z",
+      "degrees": -27.1273
+    },
+    {
+      "bone": "upper_arm_r",
+      "axis": "X",
+      "degrees": 18.1558
+    },
+    {
+      "bone": "upper_arm_r",
+      "axis": "Y",
+      "degrees": -3.68
+    },
+    {
+      "bone": "upper_arm_r",
+      "axis": "Z",
+      "degrees": 22.7364
+    },
+    {
+      "bone": "forearm_r",
+      "axis": "X",
+      "degrees": -3.1585
+    },
+    {
+      "bone": "forearm_r",
+      "axis": "Y",
+      "degrees": 0.5448
+    },
+    {
+      "bone": "forearm_r",
+      "axis": "Z",
+      "degrees": 19.57
+    },
+    {
+      "bone": "hand_r",
+      "axis": "X",
+      "degrees": -10.6547
+    },
+    {
+      "bone": "hand_r",
+      "axis": "Y",
+      "degrees": 3.1703
+    },
+    {
+      "bone": "hand_r",
+      "axis": "Z",
+      "degrees": 33.0584
+    },
+    {
+      "bone": "thigh_l",
+      "axis": "X",
+      "degrees": 11.2848
+    },
+    {
+      "bone": "thigh_l",
+      "axis": "Y",
+      "degrees": -0.0425
+    },
+    {
+      "bone": "thigh_l",
+      "axis": "Z",
+      "degrees": 0.4297
+    },
+    {
+      "bone": "shin_l",
+      "axis": "X",
+      "degrees": -23.1694
+    },
+    {
+      "bone": "shin_l",
+      "axis": "Y",
+      "degrees": 0.0621
+    },
+    {
+      "bone": "shin_l",
+      "axis": "Z",
+      "degrees": 0.3029
+    },
+    {
+      "bone": "foot_l",
+      "axis": "X",
+      "degrees": 11.8858
+    },
+    {
+      "bone": "foot_l",
+      "axis": "Y",
+      "degrees": -0.6577
+    },
+    {
+      "bone": "foot_l",
+      "axis": "Z",
+      "degrees": -0.378
+    },
+    {
+      "bone": "thigh_r",
+      "axis": "X",
+      "degrees": 11.2848
+    },
+    {
+      "bone": "thigh_r",
+      "axis": "Y",
+      "degrees": 0.0425
+    },
+    {
+      "bone": "thigh_r",
+      "axis": "Z",
+      "degrees": -0.4297
+    },
+    {
+      "bone": "shin_r",
+      "axis": "X",
+      "degrees": -23.1694
+    },
+    {
+      "bone": "shin_r",
+      "axis": "Y",
+      "degrees": -0.0621
+    },
+    {
+      "bone": "shin_r",
+      "axis": "Z",
+      "degrees": -0.3029
+    },
+    {
+      "bone": "foot_r",
+      "axis": "X",
+      "degrees": 11.8858
+    },
+    {
+      "bone": "foot_r",
+      "axis": "Y",
+      "degrees": 0.6577
+    },
+    {
+      "bone": "foot_r",
+      "axis": "Z",
+      "degrees": 0.378
+    }
+  ]
+}

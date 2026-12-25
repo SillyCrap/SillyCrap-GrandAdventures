@@ -1,0 +1,553 @@
+{
+  "schema": 1,
+  "notes": "Existing source characters only. The exact input sha256 is required. Derivatives only; production assets and actions unchanged. See docs/BLENDER_RIG_CHARACTER_WORKFLOW.md.",
+  "jobs": [
+    {
+      "character": "stiffles",
+      "model": "assets/models/stiffles.glb",
+      "body": "quadruped",
+      "facing": "+Z",
+      "landmarks": "stiffles",
+      "rebind_existing": true,
+      "source_sha256": "7d787c5ce559fe5ec9c67876681a85cb508f1775c0cad93675f27800819c6125"
+    },
+    {
+      "character": "larry",
+      "model": "assets/models/larry.glb",
+      "body": "quadruped",
+      "facing": "+Z",
+      "landmarks": "existing",
+      "rebind_existing": true,
+      "source_sha256": "8cef7b5a7d2a97a335d4078362a6bedb35f0e222a2ad7a3c8d2194fb5306b237",
+      "profile": "rig_profiles/larry.json"
+    },
+    {
+      "character": "alf",
+      "model": "assets/models/folk/alf.glb",
+      "body": "quadruped",
+      "facing": "+Z",
+      "landmarks": "existing",
+      "rebind_existing": true,
+      "source_sha256": "e352046c80fc92ea242ff5b68e2399e61bd9f4e0680d72b9f63e5c5ce6ad816e",
+      "profile": "rig_profiles/alf.json"
+    },
+    {
+      "character": "badger",
+      "model": "assets/models/folk/badger.glb",
+      "body": "biped",
+      "facing": "+Z",
+      "landmarks": "existing",
+      "rebind_existing": true,
+      "source_sha256": "673d1d8c03f811beaebf65acca7e61d2835b1b4be9d1b89ccac2b6295755ad96",
+      "profile": "rig_profiles/badger.json"
+    },
+    {
+      "character": "bear",
+      "model": "assets/models/folk/bear.glb",
+      "body": "biped",
+      "facing": "+Z",
+      "landmarks": "existing",
+      "rebind_existing": true,
+      "source_sha256": "a850a903d67c10526a8d9daba72a17495822abb7680f8c9ae21cbcd8adb4a227",
+      "profile": "rig_profiles/bear.json"
+    },
+    {
+      "character": "belton",
+      "model": "assets/models/folk/belton.glb",
+      "body": "biped",
+      "facing": "+Z",
+      "landmarks": "existing",
+      "rebind_existing": true,
+      "source_sha256": "187ba6b302b53e15502ec219c357167a4b793c060c1f69183e69ff6866104d35",
+      "profile": "rig_profiles/belton.json"
+    },
+    {
+      "character": "carl",
+      "model": "assets/models/folk/carl.glb",
+      "body": "quadruped",
+      "facing": "+Z",
+      "landmarks": "existing",
+      "rebind_existing": true,
+      "source_sha256": "266147bb094195990857ca6f6b98857802632120b5601b7fddafd8f1445cc6ef",
+      "profile": "rig_profiles/carl.json"
+    },
+    {
+      "character": "casey",
+      "model": "assets/models/folk/casey.glb",
+      "body": "quadruped",
+      "facing": "+Z",
+      "landmarks": "existing",
+      "rebind_existing": true,
+      "source_sha256": "949bf681014886d5ca05ac35cc38caf7a088d84341a1b4144dd6c1096ae8cbde",
+      "profile": "rig_profiles/casey.json"
+    },
+    {
+      "character": "casey_overdrive",
+      "model": "assets/models/folk/casey_overdrive.glb",
+      "body": "quadruped",
+      "facing": "+Z",
+      "landmarks": "existing",
+      "rebind_existing": true,
+      "source_sha256": "9c6cd5aacc06b40b368be66c3e3618fe2d658845d1cac8deae5e76216d5b6e5d",
+      "profile": "rig_profiles/casey_overdrive.json"
+    },
+    {
+      "character": "cat_frantic",
+      "model": "assets/models/folk/cat_frantic.glb",
+      "body": "biped",
+      "facing": "+Z",
+      "landmarks": "existing",
+      "rebind_existing": true,
+      "source_sha256": "0a2c2d9764aac0a1e9ee5b264cde351364a06800f4ffcd24a94dbd8939ac379e",
+      "profile": "rig_profiles/cat_frantic.json"
+    },
+    {
+      "character": "cat_honey",
+      "model": "assets/models/folk/cat_honey.glb",
+      "body": "biped",
+      "facing": "+Z",
+      "landmarks": "existing",
+      "rebind_existing": true,
+      "source_sha256": "840e021f67c384af9570b269d1e11ad8f0b8c0f3c0a99fd2c87a18c6638c7076",
+      "profile": "rig_profiles/cat_honey.json"
+    },
+    {
+      "character": "cheeks",
+      "model": "assets/models/folk/cheeks.glb",
+      "body": "biped",
+      "facing": "+Z",
+      "landmarks": "existing",
+      "rebind_existing": true,
+      "source_sha256": "c55547def36834e6425665feb1dcf6a400e52b1bf73ba30fe21dca78dd32189b",
+      "profile": "rig_profiles/cheeks.json"
+    },
+    {
+      "character": "cheeks_playable_airhorn",
+      "model": "assets/models/folk/cheeks_playable_airhorn.glb",
+      "body": "biped",
+      "facing": "+Z",
+      "landmarks": "existing",
+      "rebind_existing": true,
+      "source_sha256": "61a851061e99359236677ea6afa9487183b8d71a8f048aedd59dedc9d91181be",
+      "profile": "rig_profiles/cheeks_playable_airhorn.json"
+    },
+    {
+      "character": "chick",
+      "model": "assets/models/folk/chick.glb",
+      "body": "biped",
+      "facing": "+Z",
+      "landmarks": "existing",
+      "rebind_existing": true,
+      "source_sha256": "b6fb5fc27621ebb0ad269b0e59e3266cf5d1bcd00574f0ecb60f0003e9cd8920",
+      "profile": "rig_profiles/chick.json"
+    },
+    {
+      "character": "gomez",
+      "model": "assets/models/folk/gomez.glb",
+      "body": "biped",
+      "facing": "+Z",
+      "landmarks": "existing",
+      "rebind_existing": true,
+      "source_sha256": "21e3cd2ff9bd6161603baa5a203301916c0ebde8a2081cd7da0cb4041484bcd7",
+      "profile": "rig_profiles/gomez.json"
+    },
+    {
+      "character": "jui_herder",
+      "model": "assets/models/folk/jui_herder.glb",
+      "body": "biped",
+      "facing": "+Z",
+      "landmarks": "existing",
+      "rebind_existing": true,
+      "source_sha256": "53395e9411268cc8f47da17d20ff4bec0bd3b9701bd6f45d18870c4ad4097857",
+      "profile": "rig_profiles/jui_herder.json"
+    },
+    {
+      "character": "medusa",
+      "model": "assets/models/folk/medusa.glb",
+      "body": "custom",
+      "facing": "+Z",
+      "landmarks": "existing",
+      "rebind_existing": true,
+      "source_sha256": "4af3f86f69ad2dcf1fee6800876cf5de32c4457c249f6a2e077d6e7e8950bdbc",
+      "profile": "rig_profiles/medusa.json"
+    },
+    {
+      "character": "mountain_snail",
+      "model": "assets/models/folk/mountain_snail.glb",
+      "body": "custom",
+      "facing": "+Z",
+      "landmarks": "existing",
+      "rebind_existing": true,
+      "source_sha256": "074577d501cd4f44a6181f6d7e4639cc40c9bde3fc25a74f18be38ee1dfcd5a1",
+      "profile": "rig_profiles/mountain_snail.json"
+    },
+    {
+      "character": "ralph",
+      "model": "assets/models/folk/ralph.glb",
+      "body": "biped",
+      "facing": "+Z",
+      "landmarks": "existing",
+      "rebind_existing": true,
+      "source_sha256": "4ccde847b43261bda2b7df493ee70eb05f66e581a61c161ea993c4780fec3a43",
+      "profile": "rig_profiles/ralph.json"
+    },
+    {
+      "character": "ram",
+      "model": "assets/models/folk/ram.glb",
+      "body": "biped",
+      "facing": "+Z",
+      "landmarks": "existing",
+      "rebind_existing": true,
+      "source_sha256": "174af54a15c26d533a0e313fa215a3cec14f2588eb20fd65ff53bb991216a8ba",
+      "profile": "rig_profiles/ram.json"
+    },
+    {
+      "character": "rat",
+      "model": "assets/models/folk/rat.glb",
+      "body": "biped",
+      "facing": "+Z",
+      "landmarks": "existing",
+      "rebind_existing": true,
+      "source_sha256": "884a9229ae42574f39b5a457bd914e66efb93740ec5241dd3a184dff4c39f8cd",
+      "profile": "rig_profiles/rat.json"
+    },
+    {
+      "character": "ratkid",
+      "model": "assets/models/folk/ratkid.glb",
+      "body": "biped",
+      "facing": "+Z",
+      "landmarks": "existing",
+      "rebind_existing": true,
+      "source_sha256": "c4df29fe3af68d97f3e82383dfae1086a069082fcd4f2caec634c891f44f026f",
+      "profile": "rig_profiles/ratkid.json"
+    },
+    {
+      "character": "super_slug",
+      "model": "assets/models/folk/super_slug.glb",
+      "body": "biped",
+      "facing": "+Z",
+      "landmarks": "existing",
+      "rebind_existing": true,
+      "source_sha256": "21cd38067b91e879122aefafaa694b439dbfddc009e30927e2b68ef94e9b99f6",
+      "profile": "rig_profiles/super_slug.json"
+    },
+    {
+      "character": "walter",
+      "model": "assets/models/folk/walter.glb",
+      "body": "biped",
+      "facing": "+Z",
+      "landmarks": "existing",
+      "rebind_existing": true,
+      "source_sha256": "eb498e7bc0acac78d7a1147f045a121bd9e6c26de03dc8a833ca489860f0a39d",
+      "profile": "rig_profiles/walter.json"
+    },
+    {
+      "character": "walter_playable",
+      "model": "assets/models/folk/walter_playable.glb",
+      "body": "biped",
+      "facing": "+Z",
+      "landmarks": "existing",
+      "rebind_existing": true,
+      "source_sha256": "8eb3b2ad866394901e84201d61136dfca0ba6d829f2ba276a224ad73081cfbd1",
+      "profile": "rig_profiles/walter_playable.json"
+    },
+    {
+      "character": "yak",
+      "model": "assets/models/folk/yak.glb",
+      "body": "quadruped",
+      "facing": "+Z",
+      "landmarks": "existing",
+      "rebind_existing": true,
+      "source_sha256": "e409b8a1be6f11512c4de6aacfdb42256a18bc7cc88bf32730ee7413999b12c0",
+      "profile": "rig_profiles/yak.json"
+    },
+    {
+      "character": "narrator_daughter",
+      "model": "assets/models/characters/narrator_daughter/narrator_daughter_motion.gltf",
+      "body": "custom",
+      "facing": "+Z",
+      "landmarks": "existing",
+      "rebind_existing": true,
+      "source_sha256": "c63e340ff15874423a1c78326531d7300644019bbfe79b628878973f780fd5da",
+      "profile": "rig_profiles/narrator_daughter.json"
+    },
+    {
+      "character": "narrator_son",
+      "model": "assets/models/characters/narrator_son/narrator_son_motion.gltf",
+      "body": "custom",
+      "facing": "+Z",
+      "landmarks": "existing",
+      "rebind_existing": true,
+      "source_sha256": "d17d41b19a7610d2cffaff2cfdd92eb9cfda157c91411746dfe9c378ef5517b9",
+      "profile": "rig_profiles/narrator_son.json"
+    },
+    {
+      "character": "doc",
+      "model": "assets/models/folk/professor_chan_temporal_molter_face_fidget.gltf",
+      "body": "custom",
+      "facing": "+Z",
+      "landmarks": "existing",
+      "rebind_existing": true,
+      "source_sha256": "f8a5e52c615e999e8bcd82a7b9d7ebe5ff4ba7aaaadb8eb90ad237fe244d597f",
+      "profile": "rig_profiles/doc.json"
+    },
+    {
+      "character": "marty",
+      "model": "assets/models/folk/marty_mcfly_temporal_drifter_face_fidget.gltf",
+      "body": "custom",
+      "facing": "+Z",
+      "landmarks": "existing",
+      "rebind_existing": true,
+      "source_sha256": "2776bc8497a46d4253d6cdd474787f76e57e2a4f6614dce0f6ed72f7bd4e59d7",
+      "profile": "rig_profiles/marty.json"
+    },
+    {
+      "character": "pom_eye",
+      "model": "assets/models/folk/snow_enemies/pom_eye/pom_eye.gltf",
+      "body": "custom",
+      "facing": "+Z",
+      "landmarks": "existing",
+      "rebind_existing": true,
+      "source_sha256": "d3276b324127fb4bab07aafff15394cb3634f29c8238ddcc5e1ef95a9dc9d3fb",
+      "profile": "rig_profiles/pom_eye.json"
+    },
+    {
+      "character": "general_pom_kai",
+      "model": "assets/models/folk/snow_enemies/general_pom_kai/general_pom_kai.gltf",
+      "body": "custom",
+      "facing": "+Z",
+      "landmarks": "existing",
+      "rebind_existing": true,
+      "source_sha256": "4657c165d2b3062dbe36ff8a9c05eb78b41f8dc97bd25e0075e5289fc45580fc",
+      "profile": "rig_profiles/general_pom_kai.json"
+    },
+    {
+      "character": "dolphin_seraphic",
+      "model": "assets/models/sky/dolphin_seraphic.glb",
+      "body": "custom",
+      "facing": "+Z",
+      "landmarks": "existing",
+      "rebind_existing": true,
+      "source_sha256": "3b75f19d30f06b4c5aeea7579869eea0035813915dd5da6383f4823e3db54280",
+      "profile": "rig_profiles/dolphin_seraphic.json"
+    },
+    {
+      "character": "dolphin_angelwing",
+      "model": "assets/models/sky/dolphin_angelwing.glb",
+      "body": "custom",
+      "facing": "+Z",
+      "landmarks": "existing",
+      "rebind_existing": true,
+      "source_sha256": "4f21ab2896880bf7a21c3caa8897eb40b228f75ebfd22b83723b5648bd1c62be",
+      "profile": "rig_profiles/dolphin_angelwing.json"
+    },
+    {
+      "character": "queenbee",
+      "model": "assets/models/folk/queenbee.glb",
+      "body": "custom",
+      "facing": "+Z",
+      "landmarks": "existing",
+      "rebind_existing": true,
+      "source_sha256": "5c97beb368e02540f6299f3d0ab36cb71ce0eca2c7a3a803bbb2543e4d473116",
+      "profile": "rig_profiles/queenbee.json"
+    },
+    {
+      "character": "mine_bee",
+      "model": "assets/models/props/mine_bee_rigged.glb",
+      "body": "custom",
+      "facing": "+Z",
+      "landmarks": "existing",
+      "rebind_existing": true,
+      "source_sha256": "752d3456929b924413589081a973240024a31ea1900f18607fa5eca379cc5316",
+      "profile": "rig_profiles/mine_bee.json"
+    },
+    {
+      "character": "turtle",
+      "model": "assets/models/props/turtle_rigged.glb",
+      "body": "custom",
+      "facing": "+Z",
+      "landmarks": "existing",
+      "rebind_existing": true,
+      "source_sha256": "86aca5c66f8bf8ffba018385d0a266ca387f7baa86dfcbe74760396e4e918e2e",
+      "profile": "rig_profiles/turtle.json"
+    },
+    {
+      "character": "walter_mini",
+      "model": "assets/models/folk/walter_mini_rigged.glb",
+      "body": "custom",
+      "facing": "+Z",
+      "landmarks": "existing",
+      "rebind_existing": true,
+      "source_sha256": "ec0149d6cbc20615cfb591170e09471795a3752d33bdd85efdf33ded9f218d0c",
+      "profile": "rig_profiles/walter_mini.json"
+    },
+    {
+      "character": "niu_hu_crushing_chasm",
+      "model": "assets/models/dimension_capture/beasts/niu_hu_crushing_chasm/locomotion/niu_hu_crushing_chasm_locomotion.gltf",
+      "body": "custom",
+      "facing": "+Z",
+      "landmarks": "existing",
+      "rebind_existing": true,
+      "source_sha256": "98494cb4105e10f0b129da93f99c8f9a01608b7c1d51a54163131d09f90cfc56",
+      "profile": "rig_profiles/niu_hu_crushing_chasm.json"
+    },
+    {
+      "character": "phantom_blizzard_fox",
+      "model": "assets/models/dimension_capture/beasts/phantom_blizzard_fox/rig/phantom_blizzard_fox_rig.gltf",
+      "body": "custom",
+      "facing": "+Z",
+      "landmarks": "existing",
+      "rebind_existing": true,
+      "source_sha256": "e75fb19ef3e5ae1a9fd0dc4938dad0ad0c908a5cd6a97d0e2ace03a20b31024f",
+      "profile": "rig_profiles/phantom_blizzard_fox.json"
+    },
+    {
+      "character": "thunderhorn_bellwraith",
+      "model": "assets/models/dimension_capture/beasts/thunderhorn_bellwraith/rig/thunderhorn_bellwraith_motion.gltf",
+      "body": "custom",
+      "facing": "+Z",
+      "landmarks": "existing",
+      "rebind_existing": true,
+      "source_sha256": "315f20a8ae1c0c219ce856f1aeef78a2d2d31cd850b7e3254171d6d726d2374a",
+      "profile": "rig_profiles/thunderhorn_bellwraith.json"
+    },
+    {
+      "character": "tusker_boar_demon_fengxi",
+      "model": "assets/models/dimension_capture/beasts/tusker_boar_demon_fengxi/rig/tusker_boar_demon_fengxi_rig.gltf",
+      "body": "custom",
+      "facing": "+Z",
+      "landmarks": "existing",
+      "rebind_existing": true,
+      "source_sha256": "39ce7893083582a0256af652cda5f7e3d8318aed0fe00327ebd441bf065cfaed",
+      "profile": "rig_profiles/tusker_boar_demon_fengxi.json"
+    },
+    {
+      "character": "shadow_wing_crane_xianhe",
+      "model": "assets/models/dimension_capture/beasts/shadow_wing_crane_xianhe/rig/shadow_wing_crane_xianhe_motion.gltf",
+      "body": "custom",
+      "facing": "+Z",
+      "landmarks": "existing",
+      "rebind_existing": true,
+      "source_sha256": "3c680ff5b75699e0f74175aad49bb22e18a77f5cf3275c5303c0debfba60b54d",
+      "profile": "rig_profiles/shadow_wing_crane_xianhe.json"
+    },
+    {
+      "character": "tarot_01_spore_rot_moldfang",
+      "model": "assets/characters/tarot/tarot_01_spore_rot_moldfang.gltf",
+      "body": "custom",
+      "facing": "+Z",
+      "landmarks": "existing",
+      "rebind_existing": true,
+      "source_sha256": "4cae117c67eb1c66d32605030962cffd38378e5a5d198fb4df9f2c8cbc49f210",
+      "profile": "rig_profiles/tarot_01_spore_rot_moldfang.json"
+    },
+    {
+      "character": "tarot_02_venom_coil_serpent_queen",
+      "model": "assets/characters/tarot/tarot_02_venom_coil_serpent_queen.gltf",
+      "body": "custom",
+      "facing": "+Z",
+      "landmarks": "existing",
+      "rebind_existing": true,
+      "source_sha256": "ff16d0b6f4df93fb381dc83deef5e022dc5ac68f52aaff5d6a0f42688953b4af",
+      "profile": "rig_profiles/tarot_02_venom_coil_serpent_queen.json"
+    },
+    {
+      "character": "tarot_03_swarm_blight_queen",
+      "model": "assets/characters/tarot/tarot_03_swarm_blight_queen.gltf",
+      "body": "custom",
+      "facing": "+Z",
+      "landmarks": "existing",
+      "rebind_existing": true,
+      "source_sha256": "bdf657895249af590209a3e47e4443298de9ccc78731abe16e501f2f1dbe13c6",
+      "profile": "rig_profiles/tarot_03_swarm_blight_queen.json"
+    }
+  ],
+  "aliases": {
+    "pirate_cat_honey": "cat_honey",
+    "mine_bee_unrigged": "mine_bee",
+    "turtle_unrigged": "turtle",
+    "walter_mini_unrigged": "walter_mini"
+  },
+  "external_source_jobs": [
+    {
+      "character": "tarot_04_tyrant_sergeant_cheeks",
+      "model": "external_sources/tarot_04_tyrant_sergeant_cheeks_rigged.glb",
+      "body": "custom",
+      "facing": "+Z",
+      "landmarks": "existing",
+      "rebind_existing": true,
+      "source_sha256": "f4db5306c2c30685c3fb50d4527b972d361e3c351f4f95971a9509d30c2a2d36",
+      "profile": "rig_profiles/tarot_04_tyrant_sergeant_cheeks.json"
+    },
+    {
+      "character": "tarot_05_larry_the_llama",
+      "model": "external_sources/tarot_05_larry_the_llama_rigged.glb",
+      "body": "custom",
+      "facing": "+Z",
+      "landmarks": "existing",
+      "rebind_existing": true,
+      "source_sha256": "c04289b02573f9a67df9ada80133e5a4d8123cd91e8c58d69a2c041e110b9376",
+      "profile": "rig_profiles/tarot_05_larry_the_llama.json"
+    },
+    {
+      "character": "tarot_06_corrupted_carl",
+      "model": "external_sources/tarot_06_corrupted_carl_rigged.glb",
+      "body": "custom",
+      "facing": "+Z",
+      "landmarks": "existing",
+      "rebind_existing": true,
+      "source_sha256": "36a91ec48e23d64b1aa2947fb76fe948b1402331821f1d666ee2bfd3c2135c07",
+      "profile": "rig_profiles/tarot_06_corrupted_carl.json"
+    },
+    {
+      "character": "tarot_07_cinder_draught_casey",
+      "model": "external_sources/tarot_07_cinder_draught_casey_rigged.glb",
+      "body": "custom",
+      "facing": "+Z",
+      "landmarks": "existing",
+      "rebind_existing": true,
+      "source_sha256": "bfddf9ff94f37bb2b03a8f3816ea61c427cb91f4d7f8d782e3201a2d08f9a447",
+      "profile": "rig_profiles/tarot_07_cinder_draught_casey.json"
+    },
+    {
+      "character": "tarot_08_blood_mad_boxer_bear",
+      "model": "external_sources/tarot_08_blood_mad_boxer_bear_rigged.glb",
+      "body": "custom",
+      "facing": "+Z",
+      "landmarks": "existing",
+      "rebind_existing": true,
+      "source_sha256": "c7e1e2914218e480d665e2f4cf30d06595e965948c4f5410f22540947ba12cfe",
+      "profile": "rig_profiles/tarot_08_blood_mad_boxer_bear.json"
+    },
+    {
+      "character": "tarot_16_mayor_chuanshan",
+      "model": "external_sources/tarot_16_mayor_chuanshan_rigged.glb",
+      "body": "custom",
+      "facing": "+Z",
+      "landmarks": "existing",
+      "rebind_existing": true,
+      "source_sha256": "0fbd8898679ad4ced2e77c7e54e07c269debb833a4ebbd0dd2e76c29a00877c6",
+      "profile": "rig_profiles/tarot_16_mayor_chuanshan.json"
+    },
+    {
+      "character": "tarot_17_dark_gomez",
+      "model": "external_sources/tarot_17_dark_gomez_rigged.glb",
+      "body": "custom",
+      "facing": "+Z",
+      "landmarks": "existing",
+      "rebind_existing": true,
+      "source_sha256": "a7274f657704b874b96d31f6127ececd8da0084b5e9dab63722fbd609109be73",
+      "profile": "rig_profiles/tarot_17_dark_gomez.json"
+    },
+    {
+      "character": "tarot_18_feral_honey_thief",
+      "model": "external_sources/tarot_18_feral_honey_thief_rigged.glb",
+      "body": "custom",
+      "facing": "+Z",
+      "landmarks": "existing",
+      "rebind_existing": true,
+      "source_sha256": "67d8f0ffb3cffe1d6e09e5f3462f725e927a09a30361c919d42956952be375ba",
+      "profile": "rig_profiles/tarot_18_feral_honey_thief.json"
+    }
+  ]
+}

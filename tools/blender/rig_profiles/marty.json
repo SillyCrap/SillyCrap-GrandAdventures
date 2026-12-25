@@ -1,0 +1,159 @@
+{
+  "rename": {
+    "mandible.L": "mandible_l",
+    "mandible_tip.L": "mandible_tip_l",
+    "mandible.R": "mandible_r",
+    "mandible_tip.R": "mandible_tip_r",
+    "clavicle.L": "clavicle_l",
+    "upper_arm.L": "upper_arm_l",
+    "forearm.L": "forearm_l",
+    "hand.L": "hand_l",
+    "upper_wing.L": "upper_wing_l",
+    "lower_wing.L": "lower_wing_l",
+    "clavicle.R": "clavicle_r",
+    "upper_arm.R": "upper_arm_r",
+    "forearm.R": "forearm_r",
+    "hand.R": "hand_r",
+    "upper_wing.R": "upper_wing_r",
+    "lower_wing.R": "lower_wing_r",
+    "thigh.L": "thigh_l",
+    "shin.L": "shin_l",
+    "foot.L": "foot_l",
+    "thigh.R": "thigh_r",
+    "shin.R": "shin_r",
+    "foot.R": "foot_r"
+  },
+  "roles": {
+    "pelvis": [
+      "pelvis"
+    ],
+    "spine": [
+      {
+        "bone": "spine",
+        "axis": "X",
+        "sign": 1.0
+      },
+      {
+        "bone": "chest",
+        "axis": "X",
+        "sign": 1.0
+      }
+    ],
+    "neck": [
+      {
+        "bone": "neck",
+        "axis": "X",
+        "sign": 1.0
+      }
+    ],
+    "head": [
+      {
+        "bone": "head",
+        "axis": "X",
+        "sign": 1.0
+      }
+    ],
+    "secondary": [
+      {
+        "bone": "mandible_l",
+        "axis": "X",
+        "sign": 0.4
+      },
+      {
+        "bone": "mandible_r",
+        "axis": "X",
+        "sign": -0.4
+      }
+    ],
+    "stride_a": [
+      {
+        "bone": "thigh_l",
+        "axis": "X",
+        "sign": -0.75
+      }
+    ],
+    "stride_b": [
+      {
+        "bone": "thigh_r",
+        "axis": "X",
+        "sign": -0.75
+      }
+    ],
+    "bend_a": [
+      {
+        "bone": "shin_l",
+        "axis": "X",
+        "sign": 0.6
+      }
+    ],
+    "bend_b": [
+      {
+        "bone": "shin_r",
+        "axis": "X",
+        "sign": 0.6
+      }
+    ],
+    "foot_a": [
+      {
+        "bone": "foot_l",
+        "axis": "X",
+        "sign": 0.65
+      }
+    ],
+    "foot_b": [
+      {
+        "bone": "foot_r",
+        "axis": "X",
+        "sign": 0.65
+      }
+    ],
+    "arm_a": [
+      {
+        "bone": "upper_arm_l",
+        "axis": "X",
+        "sign": -0.65
+      },
+      {
+        "bone": "forearm_l",
+        "axis": "Z",
+        "sign": -0.2
+      }
+    ],
+    "arm_b": [
+      {
+        "bone": "upper_arm_r",
+        "axis": "X",
+        "sign": -0.65
+      },
+      {
+        "bone": "forearm_r",
+        "axis": "Z",
+        "sign": 0.2
+      }
+    ],
+    "wing_a": [
+      {
+        "bone": "upper_wing_l",
+        "axis": "X",
+        "sign": -0.65
+      },
+      {
+        "bone": "lower_wing_l",
+        "axis": "X",
+        "sign": -0.35
+      }
+    ],
+    "wing_b": [
+      {
+        "bone": "upper_wing_r",
+        "axis": "X",
+        "sign": 0.65
+      },
+      {
+        "bone": "lower_wing_r",
+        "axis": "X",
+        "sign": 0.35
+      }
+    ]
+  }
+}

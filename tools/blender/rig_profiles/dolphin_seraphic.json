@@ -1,0 +1,124 @@
+{
+  "rename": {
+    "root": "source_root",
+    "wing.L": "wing_l",
+    "wingtip.L": "wingtip_l",
+    "wing.R": "wing_r",
+    "wingtip.R": "wingtip_r",
+    "pectoral.L": "pectoral_l",
+    "pectoral.R": "pectoral_r",
+    "fluke_tip.L": "fluke_tip_l",
+    "fluke_tip.R": "fluke_tip_r"
+  },
+  "roles": {
+    "pelvis": [
+      "source_root"
+    ],
+    "spine": [
+      {
+        "bone": "chest",
+        "axis": "X",
+        "sign": 1.0
+      }
+    ],
+    "head": [
+      {
+        "bone": "head",
+        "axis": "X",
+        "sign": 1.0
+      }
+    ],
+    "tail": [
+      {
+        "bone": "tail1",
+        "axis": "X",
+        "sign": 0.25
+      },
+      {
+        "bone": "tail2",
+        "axis": "X",
+        "sign": 0.25
+      }
+    ],
+    "secondary": [
+      {
+        "bone": "wing_l",
+        "axis": "X",
+        "sign": 0.55
+      },
+      {
+        "bone": "wing_r",
+        "axis": "X",
+        "sign": 0.55
+      },
+      {
+        "bone": "pectoral_l",
+        "axis": "X",
+        "sign": 0.5
+      },
+      {
+        "bone": "pectoral_r",
+        "axis": "X",
+        "sign": -0.5
+      }
+    ],
+    "wing_a": [
+      {
+        "bone": "wing_l",
+        "axis": "X",
+        "sign": 1
+      },
+      {
+        "bone": "wingtip_l",
+        "axis": "X",
+        "sign": 0.45
+      },
+      {
+        "bone": "pectoral_l",
+        "axis": "Z",
+        "sign": -0.25
+      }
+    ],
+    "wing_b": [
+      {
+        "bone": "wing_r",
+        "axis": "X",
+        "sign": -1
+      },
+      {
+        "bone": "wingtip_r",
+        "axis": "X",
+        "sign": -0.45
+      },
+      {
+        "bone": "pectoral_r",
+        "axis": "Z",
+        "sign": -0.25
+      }
+    ],
+    "wave_a": [
+      {
+        "bone": "tail1",
+        "axis": "X",
+        "sign": 0.8
+      },
+      {
+        "bone": "fluke_tip_l",
+        "axis": "X",
+        "sign": 0.18
+      },
+      {
+        "bone": "fluke_tip_r",
+        "axis": "X",
+        "sign": 0.18
+      }
+    ],
+    "wave_b": [
+      {
+        "bone": "tail2",
+        "axis": "X",
+        "sign": 0.55
+      }
+    ]
+  }
+}

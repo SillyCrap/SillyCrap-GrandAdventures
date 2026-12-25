@@ -1,0 +1,155 @@
+{
+  "rename": {
+    "root": "source_root",
+    "stalk.L": "stalk_l",
+    "stalkMid.L": "stalkmid_l",
+    "eye.L": "eye_l",
+    "stalk.R": "stalk_r",
+    "stalkMid.R": "stalkmid_r",
+    "eye.R": "eye_r",
+    "cape.L": "cape_l",
+    "capeHem.L": "capehem_l",
+    "cape.R": "cape_r",
+    "capeHem.R": "capehem_r",
+    "shoulder.L": "shoulder_l",
+    "upperarm.L": "upperarm_l",
+    "forearm.L": "forearm_l",
+    "hand.L": "hand_l",
+    "thumb.L": "thumb_l",
+    "fingers.L": "fingers_l",
+    "shoulder.R": "shoulder_r",
+    "upperarm.R": "upperarm_r",
+    "forearm.R": "forearm_r",
+    "hand.R": "hand_r",
+    "thumb.R": "thumb_r",
+    "fingers.R": "fingers_r",
+    "tailBase": "tailbase",
+    "tailMid": "tailmid",
+    "tailTip": "tailtip",
+    "thigh.L": "thigh_l",
+    "shin.L": "shin_l",
+    "foot.L": "foot_l",
+    "toe.L": "toe_l",
+    "thigh.R": "thigh_r",
+    "shin.R": "shin_r",
+    "foot.R": "foot_r",
+    "toe.R": "toe_r"
+  },
+  "roles": {
+    "pelvis": [
+      "pelvis"
+    ],
+    "spine": [
+      {
+        "bone": "spine",
+        "axis": "X",
+        "sign": 0.55
+      },
+      {
+        "bone": "chest",
+        "axis": "X",
+        "sign": 0.55
+      }
+    ],
+    "neck": [
+      {
+        "bone": "neck",
+        "axis": "X",
+        "sign": 0.6
+      }
+    ],
+    "head": [
+      {
+        "bone": "head",
+        "axis": "X",
+        "sign": 1.0
+      }
+    ],
+    "tail": [
+      {
+        "bone": "tailbase",
+        "axis": "Y",
+        "sign": 0.55
+      },
+      {
+        "bone": "tailmid",
+        "axis": "Y",
+        "sign": 0.55
+      },
+      {
+        "bone": "tailtip",
+        "axis": "Y",
+        "sign": 0.55
+      }
+    ],
+    "stride_a": [
+      {
+        "bone": "thigh_l",
+        "axis": "X",
+        "sign": -0.65
+      }
+    ],
+    "bend_a": [
+      {
+        "bone": "shin_l",
+        "axis": "X",
+        "sign": 0.65
+      }
+    ],
+    "foot_a": [
+      {
+        "bone": "foot_l",
+        "axis": "X",
+        "sign": -0.52
+      }
+    ],
+    "stride_b": [
+      {
+        "bone": "thigh_r",
+        "axis": "X",
+        "sign": -0.65
+      }
+    ],
+    "bend_b": [
+      {
+        "bone": "shin_r",
+        "axis": "X",
+        "sign": 0.65
+      }
+    ],
+    "foot_b": [
+      {
+        "bone": "foot_r",
+        "axis": "X",
+        "sign": -0.52
+      }
+    ],
+    "secondary": [
+      {
+        "bone": "cape_l",
+        "axis": "Y",
+        "sign": 0.25
+      },
+      {
+        "bone": "cape_r",
+        "axis": "Y",
+        "sign": 0.25
+      },
+      {
+        "bone": "capehem_l",
+        "axis": "Y",
+        "sign": 0.25
+      },
+      {
+        "bone": "capehem_r",
+        "axis": "Y",
+        "sign": 0.25
+      }
+    ]
+  },
+  "source": "assets/models/folk/super_slug.glb",
+  "source_sha256": "21cd38067b91e879122aefafaa694b439dbfddc009e30927e2b68ef94e9b99f6",
+  "source_facing": "+Z",
+  "body": "custom",
+  "notes": "biped opposite limb phase with measured local sagittal axes; bird flippers sway, held props remain bound; small secondary motion."
+}

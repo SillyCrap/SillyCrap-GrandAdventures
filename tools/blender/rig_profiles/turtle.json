@@ -1,0 +1,117 @@
+{
+  "rename": {
+    "Shell": "shell",
+    "NeckBase": "neckbase",
+    "NeckMid": "neckmid",
+    "Head": "head",
+    "Jaw": "jaw",
+    "Fore_LUpper": "fore_lupper",
+    "Fore_LLower": "fore_llower",
+    "Fore_LClaw": "fore_lclaw",
+    "Fore_RUpper": "fore_rupper",
+    "Fore_RLower": "fore_rlower",
+    "Fore_RClaw": "fore_rclaw",
+    "Hind_LUpper": "hind_lupper",
+    "Hind_LLower": "hind_llower",
+    "Hind_LClaw": "hind_lclaw",
+    "Hind_RUpper": "hind_rupper",
+    "Hind_RLower": "hind_rlower",
+    "Hind_RClaw": "hind_rclaw"
+  },
+  "roles": {
+    "pelvis": [
+      "shell"
+    ],
+    "neck": [
+      {
+        "bone": "neckbase",
+        "axis": "X",
+        "sign": 1.0
+      },
+      {
+        "bone": "neckmid",
+        "axis": "X",
+        "sign": 1.0
+      }
+    ],
+    "head": [
+      {
+        "bone": "head",
+        "axis": "X",
+        "sign": 1.0
+      }
+    ],
+    "stride_a": [
+      {
+        "bone": "fore_lupper",
+        "axis": "X",
+        "sign": -0.55
+      },
+      {
+        "bone": "hind_rupper",
+        "axis": "X",
+        "sign": -0.55
+      }
+    ],
+    "stride_b": [
+      {
+        "bone": "fore_rupper",
+        "axis": "X",
+        "sign": -0.55
+      },
+      {
+        "bone": "hind_lupper",
+        "axis": "X",
+        "sign": -0.55
+      }
+    ],
+    "bend_a": [
+      {
+        "bone": "fore_llower",
+        "axis": "X",
+        "sign": 0.45
+      },
+      {
+        "bone": "hind_rlower",
+        "axis": "X",
+        "sign": 0.45
+      }
+    ],
+    "bend_b": [
+      {
+        "bone": "fore_rlower",
+        "axis": "X",
+        "sign": 0.45
+      },
+      {
+        "bone": "hind_llower",
+        "axis": "X",
+        "sign": 0.45
+      }
+    ],
+    "foot_a": [
+      {
+        "bone": "fore_lclaw",
+        "axis": "X",
+        "sign": 0.5
+      },
+      {
+        "bone": "hind_rclaw",
+        "axis": "X",
+        "sign": 0.5
+      }
+    ],
+    "foot_b": [
+      {
+        "bone": "fore_rclaw",
+        "axis": "X",
+        "sign": 0.5
+      },
+      {
+        "bone": "hind_lclaw",
+        "axis": "X",
+        "sign": 0.5
+      }
+    ]
+  }
+}

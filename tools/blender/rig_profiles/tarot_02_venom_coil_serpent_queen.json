@@ -1,0 +1,277 @@
+{
+  "rename": {
+    "Root": "source_root",
+    "CoiledBody": "coiled_body",
+    "RisingCoil": "rising_coil",
+    "Abdomen": "abdomen",
+    "Waist": "waist",
+    "Chest": "chest",
+    "Neck": "neck",
+    "Head": "head",
+    "Jaw": "jaw",
+    "Tongue": "tongue",
+    "Serpent1.L": "serpent1_l",
+    "Serpent1.LHead": "serpent1_l_head",
+    "Serpent1.LJaw": "serpent1_l_jaw",
+    "Serpent2.L": "serpent2_l",
+    "Serpent2.LHead": "serpent2_l_head",
+    "Serpent2.LJaw": "serpent2_l_jaw",
+    "Serpent3.L": "serpent3_l",
+    "Serpent3.LHead": "serpent3_l_head",
+    "Serpent3.LJaw": "serpent3_l_jaw",
+    "Serpent4.L": "serpent4_l",
+    "Serpent4.LHead": "serpent4_l_head",
+    "Serpent1.R": "serpent1_r",
+    "Serpent1.RHead": "serpent1_r_head",
+    "Serpent1.RJaw": "serpent1_r_jaw",
+    "Serpent2.R": "serpent2_r",
+    "Serpent2.RHead": "serpent2_r_head",
+    "Serpent2.RJaw": "serpent2_r_jaw",
+    "Serpent3.R": "serpent3_r",
+    "Serpent3.RHead": "serpent3_r_head",
+    "Serpent3.RJaw": "serpent3_r_jaw",
+    "Serpent4.R": "serpent4_r",
+    "Serpent4.RHead": "serpent4_r_head",
+    "CrownCurl.L": "crown_curl_l",
+    "CrownHead.L": "crown_head_l",
+    "CrownCurl.R": "crown_curl_r",
+    "CrownHead.R": "crown_head_r",
+    "Shoulder.L": "shoulder_l",
+    "UpperArm.L": "upper_arm_l",
+    "Forearm.L": "forearm_l",
+    "Hand.L": "hand_l",
+    "Claws.L": "claws_l",
+    "Shoulder.R": "shoulder_r",
+    "UpperArm.R": "upper_arm_r",
+    "Forearm.R": "forearm_r",
+    "Hand.R": "hand_r",
+    "Claws.R": "claws_r",
+    "TailCurl1": "tail_curl1",
+    "TailCurl2": "tail_curl2",
+    "TailTip": "tail_tip"
+  },
+  "roles": {
+    "pelvis": [
+      "coiled_body"
+    ],
+    "spine": [
+      {
+        "bone": "waist",
+        "axis": "X",
+        "axis_vector": [
+          0.99841566,
+          -0.04850699,
+          0.028519
+        ],
+        "sign": 1
+      },
+      {
+        "bone": "chest",
+        "axis": "X",
+        "axis_vector": [
+          0.99225105,
+          -0.08240798,
+          0.09298798
+        ],
+        "sign": 1
+      }
+    ],
+    "neck": [
+      {
+        "bone": "neck",
+        "axis": "X",
+        "axis_vector": [
+          1.0,
+          0.0,
+          -1e-06
+        ],
+        "sign": 1
+      }
+    ],
+    "head": [
+      {
+        "bone": "head",
+        "axis": "Y",
+        "axis_vector": [
+          0.0,
+          0.99535003,
+          -0.096324
+        ],
+        "sign": 1
+      }
+    ],
+    "tail": [
+      {
+        "bone": "tail_curl2",
+        "axis": "Y",
+        "axis_vector": [
+          0.25383403,
+          0.91168462,
+          0.32310889
+        ],
+        "sign": 1
+      },
+      {
+        "bone": "tail_tip",
+        "axis": "Y",
+        "axis_vector": [
+          -0.13713796,
+          0.70929937,
+          0.69143907
+        ],
+        "sign": 1
+      }
+    ],
+    "secondary": [
+      {
+        "bone": "serpent1_l_head",
+        "axis": "X",
+        "axis_vector": [
+          0.71349384,
+          0.30599503,
+          -0.63031163
+        ],
+        "sign": 1
+      },
+      {
+        "bone": "serpent2_l_head",
+        "axis": "Y",
+        "axis_vector": [
+          -0.25998404,
+          0.73179175,
+          -0.62999088
+        ],
+        "sign": 1
+      },
+      {
+        "bone": "serpent3_l_head",
+        "axis": "Y",
+        "axis_vector": [
+          -0.6757249,
+          0.73715389,
+          0.0
+        ],
+        "sign": 1
+      },
+      {
+        "bone": "serpent4_l_head",
+        "axis": "Z",
+        "axis_vector": [
+          0.43651298,
+          0.4573292,
+          0.77479401
+        ],
+        "sign": 1
+      },
+      {
+        "bone": "serpent1_r_head",
+        "axis": "X",
+        "axis_vector": [
+          0.71349406,
+          -0.30599594,
+          0.63031103
+        ],
+        "sign": 1
+      },
+      {
+        "bone": "serpent2_r_head",
+        "axis": "Y",
+        "axis_vector": [
+          0.25998385,
+          0.73179217,
+          -0.62999131
+        ],
+        "sign": -1
+      },
+      {
+        "bone": "serpent3_r_head",
+        "axis": "Y",
+        "axis_vector": [
+          0.6757249,
+          0.73715439,
+          -0.0
+        ],
+        "sign": -1
+      },
+      {
+        "bone": "serpent4_r_head",
+        "axis": "Z",
+        "axis_vector": [
+          -0.43651285,
+          0.45732999,
+          0.77479406
+        ],
+        "sign": -1
+      },
+      {
+        "bone": "crown_head_l",
+        "axis": "Y",
+        "axis_vector": [
+          0.33894496,
+          0.86164104,
+          -0.37774509
+        ],
+        "sign": 1
+      },
+      {
+        "bone": "crown_head_r",
+        "axis": "X",
+        "axis_vector": [
+          0.71942282,
+          -0.68824668,
+          0.09352498
+        ],
+        "sign": 1
+      }
+    ],
+    "wave_a": [
+      {
+        "bone": "rising_coil",
+        "axis": "Y",
+        "axis_vector": [
+          0.24009192,
+          0.86502496,
+          -0.44055395
+        ],
+        "sign": 1,
+        "gain": 0.48
+      },
+      {
+        "bone": "tail_curl1",
+        "axis": "Z",
+        "axis_vector": [
+          0.04163701,
+          0.18690797,
+          0.98149467
+        ],
+        "sign": 1,
+        "gain": 0.48
+      }
+    ],
+    "wave_b": [
+      {
+        "bone": "abdomen",
+        "axis": "Y",
+        "axis_vector": [
+          -0.30387492,
+          0.67652378,
+          0.67080198
+        ],
+        "sign": 1,
+        "gain": 0.48
+      },
+      {
+        "bone": "tail_curl2",
+        "axis": "Y",
+        "axis_vector": [
+          0.25383403,
+          0.91168462,
+          0.32310889
+        ],
+        "sign": 1,
+        "gain": 0.48
+      }
+    ]
+  },
+  "neutral": []
+}

@@ -1,0 +1,172 @@
+{
+  "rename": {
+    "QueenBody": "queenbody",
+    "WingOuter.L": "wingouter_l",
+    "WingInner.L": "winginner_l",
+    "WingInner.R": "winginner_r",
+    "WingOuter.R": "wingouter_r",
+    "LooseLeg.L": "looseleg_l",
+    "QueenFoot.L": "queenfoot_l",
+    "LooseLeg.R": "looseleg_r",
+    "QueenFoot.R": "queenfoot_r",
+    "CapeCloth.0": "capecloth_0",
+    "CapeCloth.1": "capecloth_1",
+    "CapeCloth.2": "capecloth_2",
+    "CapeCloth.3": "capecloth_3",
+    "CapeCloth.4": "capecloth_4",
+    "CapeCloth.5": "capecloth_5",
+    "CapeCloth.6": "capecloth_6",
+    "CapeCloth.7": "capecloth_7",
+    "CapeCloth.8": "capecloth_8",
+    "QueenAbdomen": "queenabdomen",
+    "QueenThorax": "queenthorax",
+    "QueenUpperarm.L": "queenupperarm_l",
+    "QueenForearm.L": "queenforearm_l",
+    "QueenWrist.L": "queenwrist_l",
+    "QueenGrip.L": "queengrip_l",
+    "QueenStaff": "queenstaff",
+    "QueenUpperarm.R": "queenupperarm_r",
+    "QueenForearm.R": "queenforearm_r",
+    "QueenWrist.R": "queenwrist_r",
+    "QueenGrip.R": "queengrip_r",
+    "QueenSpoon": "queenspoon",
+    "QueenNeck": "queenneck",
+    "QueenHead": "queenhead",
+    "QueenJaw": "queenjaw",
+    "QueenEye.L": "queeneye_l",
+    "QueenLid.L": "queenlid_l",
+    "QueenEye.R": "queeneye_r",
+    "QueenLid.R": "queenlid_r",
+    "QueenAntenna.L": "queenantenna_l",
+    "QueenAntennaMid.L": "queenantennamid_l",
+    "QueenAntennaTip.L": "queenantennatip_l",
+    "QueenAntenna.R": "queenantenna_r",
+    "QueenAntennaMid.R": "queenantennamid_r",
+    "QueenAntennaTip.R": "queenantennatip_r"
+  },
+  "roles": {
+    "pelvis": [
+      "queenbody"
+    ],
+    "spine": [
+      {
+        "bone": "queenabdomen",
+        "axis": "X",
+        "sign": 1.0
+      },
+      {
+        "bone": "queenthorax",
+        "axis": "X",
+        "sign": 1.0
+      }
+    ],
+    "neck": [
+      {
+        "bone": "queenneck",
+        "axis": "X",
+        "sign": 1.0
+      }
+    ],
+    "head": [
+      {
+        "bone": "queenhead",
+        "axis": "X",
+        "sign": 1.0
+      }
+    ],
+    "secondary": [
+      {
+        "bone": "wingouter_l",
+        "axis": "Z",
+        "sign": -0.65
+      },
+      {
+        "bone": "wingouter_r",
+        "axis": "Z",
+        "sign": 0.65
+      },
+      {
+        "bone": "winginner_l",
+        "axis": "Z",
+        "sign": -0.5
+      },
+      {
+        "bone": "winginner_r",
+        "axis": "Z",
+        "sign": 0.5
+      },
+      {
+        "bone": "capecloth_3",
+        "axis": "X",
+        "sign": 0.35
+      },
+      {
+        "bone": "capecloth_6",
+        "axis": "X",
+        "sign": 0.35
+      },
+      {
+        "bone": "queenantenna_l",
+        "axis": "X",
+        "sign": 0.5
+      },
+      {
+        "bone": "queenantenna_r",
+        "axis": "X",
+        "sign": -0.5
+      }
+    ],
+    "stride_a": [
+      {
+        "bone": "looseleg_l",
+        "axis": "X",
+        "sign": -0.25
+      }
+    ],
+    "stride_b": [
+      {
+        "bone": "looseleg_r",
+        "axis": "X",
+        "sign": -0.25
+      }
+    ],
+    "foot_a": [
+      {
+        "bone": "queenfoot_l",
+        "axis": "X",
+        "sign": 0.2
+      }
+    ],
+    "foot_b": [
+      {
+        "bone": "queenfoot_r",
+        "axis": "X",
+        "sign": 0.2
+      }
+    ],
+    "wing_a": [
+      {
+        "bone": "wingouter_l",
+        "axis": "Z",
+        "sign": -1
+      },
+      {
+        "bone": "winginner_l",
+        "axis": "Z",
+        "sign": -0.65
+      }
+    ],
+    "wing_b": [
+      {
+        "bone": "wingouter_r",
+        "axis": "Z",
+        "sign": -1
+      },
+      {
+        "bone": "winginner_r",
+        "axis": "Z",
+        "sign": -0.65
+      }
+    ]
+  }
+}

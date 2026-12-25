@@ -1,0 +1,153 @@
+{
+  "rename": {
+    "root": "source_root",
+    "ear.L": "ear_l",
+    "whisker.L": "whisker_l",
+    "ear.R": "ear_r",
+    "whisker.R": "whisker_r",
+    "hip.L": "hip_l",
+    "hock.L": "hock_l",
+    "foot.L": "foot_l",
+    "toe.L": "toe_l",
+    "upper_paw.L": "upper_paw_l",
+    "claw.L": "claw_l",
+    "hip.R": "hip_r",
+    "hock.R": "hock_r",
+    "foot.R": "foot_r",
+    "toe.R": "toe_r",
+    "upper_paw.R": "upper_paw_r",
+    "claw.R": "claw_r"
+  },
+  "roles": {
+    "pelvis": [
+      "body"
+    ],
+    "head": [
+      {
+        "bone": "head",
+        "axis": "X",
+        "sign": 1.0
+      }
+    ],
+    "tail": [
+      {
+        "bone": "tail_base",
+        "axis": "Z",
+        "sign": 0.8
+      },
+      {
+        "bone": "tail_middle",
+        "axis": "Z",
+        "sign": 0.8
+      },
+      {
+        "bone": "tail_curl",
+        "axis": "Y",
+        "sign": 0.8
+      },
+      {
+        "bone": "tail_tip",
+        "axis": "Y",
+        "sign": 0.8
+      }
+    ],
+    "secondary": [
+      {
+        "bone": "ear_l",
+        "axis": "X",
+        "sign": 0.7
+      },
+      {
+        "bone": "ear_r",
+        "axis": "X",
+        "sign": -0.7
+      },
+      {
+        "bone": "whisker_l",
+        "axis": "Y",
+        "sign": 0.5
+      },
+      {
+        "bone": "whisker_r",
+        "axis": "Y",
+        "sign": 0.5
+      }
+    ],
+    "stride_a": [
+      {
+        "bone": "hip_l",
+        "axis": "X",
+        "sign": -0.65
+      }
+    ],
+    "stride_b": [
+      {
+        "bone": "hip_r",
+        "axis": "X",
+        "sign": -0.65
+      }
+    ],
+    "bend_a": [
+      {
+        "bone": "hock_l",
+        "axis": "X",
+        "sign": 0.7
+      }
+    ],
+    "bend_b": [
+      {
+        "bone": "hock_r",
+        "axis": "X",
+        "sign": 0.7
+      }
+    ],
+    "foot_a": [
+      {
+        "bone": "foot_l",
+        "axis": "X",
+        "sign": 0.65
+      },
+      {
+        "bone": "toe_l",
+        "axis": "X",
+        "sign": 0.35
+      }
+    ],
+    "foot_b": [
+      {
+        "bone": "foot_r",
+        "axis": "X",
+        "sign": 0.65
+      },
+      {
+        "bone": "toe_r",
+        "axis": "X",
+        "sign": 0.35
+      }
+    ],
+    "arm_a": [
+      {
+        "bone": "upper_paw_l",
+        "axis": "X",
+        "sign": -0.75
+      },
+      {
+        "bone": "claw_l",
+        "axis": "Z",
+        "sign": 0.25
+      }
+    ],
+    "arm_b": [
+      {
+        "bone": "upper_paw_r",
+        "axis": "X",
+        "sign": -0.75
+      },
+      {
+        "bone": "claw_r",
+        "axis": "Z",
+        "sign": -0.25
+      }
+    ]
+  }
+}

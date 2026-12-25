@@ -1,0 +1,214 @@
+{
+  "rename": {
+    "root": "source_root",
+    "casey_ear.L": "casey_ear_l",
+    "casey_ear.R": "casey_ear_r",
+    "casey_neck_badge.R": "casey_neck_badge_r",
+    "casey_neck_badge.L": "casey_neck_badge_l",
+    "forescapula.L": "forescapula_l",
+    "frontupper.L": "frontupper_l",
+    "foreelbow.L": "foreelbow_l",
+    "frontlower.L": "frontlower_l",
+    "forefetlock.L": "forefetlock_l",
+    "forepastern.L": "forepastern_l",
+    "forecoffin.L": "forecoffin_l",
+    "forescapula.R": "forescapula_r",
+    "frontupper.R": "frontupper_r",
+    "foreelbow.R": "foreelbow_r",
+    "frontlower.R": "frontlower_r",
+    "forefetlock.R": "forefetlock_r",
+    "forepastern.R": "forepastern_r",
+    "forecoffin.R": "forecoffin_r",
+    "backupper.L": "backupper_l",
+    "hindstifle.L": "hindstifle_l",
+    "backlower.L": "backlower_l",
+    "hindhock.L": "hindhock_l",
+    "hindfetlock.L": "hindfetlock_l",
+    "hindpastern.L": "hindpastern_l",
+    "hindcoffin.L": "hindcoffin_l",
+    "backupper.R": "backupper_r",
+    "hindstifle.R": "hindstifle_r",
+    "backlower.R": "backlower_r",
+    "hindhock.R": "hindhock_r",
+    "hindfetlock.R": "hindfetlock_r",
+    "hindpastern.R": "hindpastern_r",
+    "hindcoffin.R": "hindcoffin_r"
+  },
+  "roles": {
+    "pelvis": [
+      "hips"
+    ],
+    "spine": [
+      {
+        "bone": "chest",
+        "axis": "X",
+        "sign": 0.6
+      },
+      {
+        "bone": "casey_lumbar",
+        "axis": "X",
+        "sign": 0.6
+      }
+    ],
+    "neck": [
+      {
+        "bone": "neck",
+        "axis": "X",
+        "sign": 0.6
+      },
+      {
+        "bone": "casey_upper_neck",
+        "axis": "X",
+        "sign": 0.6
+      }
+    ],
+    "head": [
+      {
+        "bone": "head",
+        "axis": "X",
+        "sign": 1.0
+      }
+    ],
+    "tail": [
+      {
+        "bone": "tail",
+        "axis": "Y",
+        "sign": -0.6
+      },
+      {
+        "bone": "casey_tail_mid",
+        "axis": "Y",
+        "sign": -0.6
+      },
+      {
+        "bone": "casey_tail_tip",
+        "axis": "Y",
+        "sign": -0.6
+      }
+    ],
+    "stride_a": [
+      {
+        "bone": "frontupper_l",
+        "axis": "X",
+        "sign": -0.8
+      },
+      {
+        "bone": "backupper_r",
+        "axis": "X",
+        "sign": -0.8
+      }
+    ],
+    "bend_a": [
+      {
+        "bone": "frontlower_l",
+        "axis": "X",
+        "sign": 0.7
+      },
+      {
+        "bone": "backlower_r",
+        "axis": "X",
+        "sign": -0.7
+      }
+    ],
+    "foot_a": [
+      {
+        "bone": "forefetlock_l",
+        "axis": "X",
+        "sign": -0.55
+      },
+      {
+        "bone": "forecoffin_l",
+        "axis": "X",
+        "sign": -0.55
+      },
+      {
+        "bone": "hindfetlock_r",
+        "axis": "X",
+        "sign": -0.55
+      },
+      {
+        "bone": "hindcoffin_r",
+        "axis": "X",
+        "sign": -0.55
+      }
+    ],
+    "stride_b": [
+      {
+        "bone": "frontupper_r",
+        "axis": "X",
+        "sign": -0.8
+      },
+      {
+        "bone": "backupper_l",
+        "axis": "X",
+        "sign": -0.8
+      }
+    ],
+    "bend_b": [
+      {
+        "bone": "frontlower_r",
+        "axis": "X",
+        "sign": 0.7
+      },
+      {
+        "bone": "backlower_l",
+        "axis": "X",
+        "sign": -0.7
+      }
+    ],
+    "foot_b": [
+      {
+        "bone": "forefetlock_r",
+        "axis": "X",
+        "sign": -0.55
+      },
+      {
+        "bone": "forecoffin_r",
+        "axis": "X",
+        "sign": -0.55
+      },
+      {
+        "bone": "hindfetlock_l",
+        "axis": "X",
+        "sign": -0.55
+      },
+      {
+        "bone": "hindcoffin_l",
+        "axis": "X",
+        "sign": -0.55
+      }
+    ],
+    "secondary": [
+      {
+        "bone": "casey_ear_l",
+        "axis": "Y",
+        "sign": -0.35
+      },
+      {
+        "bone": "casey_ear_r",
+        "axis": "Y",
+        "sign": -0.35
+      },
+      {
+        "bone": "casey_forelock",
+        "axis": "Y",
+        "sign": -0.35
+      },
+      {
+        "bone": "casey_mane",
+        "axis": "Y",
+        "sign": -0.35
+      },
+      {
+        "bone": "casey_mane_back",
+        "axis": "Y",
+        "sign": -0.35
+      }
+    ]
+  },
+  "source": "assets/models/folk/casey_overdrive.glb",
+  "source_sha256": "9c6cd5aacc06b40b368be66c3e3618fe2d658845d1cac8deae5e76216d5b6e5d",
+  "source_facing": "+Z",
+  "body": "custom",
+  "notes": "quadruped diagonal gait; paired fore and opposite hind, independently measured local sagittal pivots. Preserve exact source gear in separate derivative."
+}

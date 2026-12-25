@@ -1,0 +1,93 @@
+{
+  "rename": {
+    "Body": "body",
+    "Head": "head",
+    "Jaw": "jaw",
+    "ScarfTail": "scarftail",
+    "ScarfTip": "scarftip",
+    "Flipper_L": "flipper_l",
+    "FlipperTip_L": "flippertip_l",
+    "Flipper_R": "flipper_r",
+    "FlipperTip_R": "flippertip_r",
+    "Foot_L": "foot_l",
+    "WebToes_L": "webtoes_l",
+    "Foot_R": "foot_r",
+    "WebToes_R": "webtoes_r"
+  },
+  "roles": {
+    "pelvis": [
+      "body"
+    ],
+    "head": [
+      {
+        "bone": "head",
+        "axis": "X",
+        "sign": 1.0
+      }
+    ],
+    "secondary": [
+      {
+        "bone": "scarftail",
+        "axis": "X",
+        "sign": 0.65
+      },
+      {
+        "bone": "scarftip",
+        "axis": "X",
+        "sign": 0.5
+      }
+    ],
+    "stride_a": [
+      {
+        "bone": "foot_l",
+        "axis": "X",
+        "sign": -0.8
+      }
+    ],
+    "stride_b": [
+      {
+        "bone": "foot_r",
+        "axis": "X",
+        "sign": -0.8
+      }
+    ],
+    "foot_a": [
+      {
+        "bone": "webtoes_l",
+        "axis": "X",
+        "sign": 0.35
+      }
+    ],
+    "foot_b": [
+      {
+        "bone": "webtoes_r",
+        "axis": "X",
+        "sign": 0.35
+      }
+    ],
+    "wing_a": [
+      {
+        "bone": "flipper_l",
+        "axis": "Z",
+        "sign": -0.75
+      },
+      {
+        "bone": "flippertip_l",
+        "axis": "Z",
+        "sign": -0.45
+      }
+    ],
+    "wing_b": [
+      {
+        "bone": "flipper_r",
+        "axis": "Z",
+        "sign": -0.75
+      },
+      {
+        "bone": "flippertip_r",
+        "axis": "Z",
+        "sign": -0.45
+      }
+    ]
+  }
+}

@@ -1,0 +1,90 @@
+{
+  "rename": {
+    "root": "source_root",
+    "footFront": "footfront",
+    "stalk.L": "stalk_l",
+    "stalkMid.L": "stalkmid_l",
+    "eye.L": "eye_l",
+    "stalk.R": "stalk_r",
+    "stalkMid.R": "stalkmid_r",
+    "eye.R": "eye_r",
+    "shoulder.L": "shoulder_l",
+    "forearm.L": "forearm_l",
+    "hand.L": "hand_l",
+    "digits.L": "digits_l",
+    "shoulder.R": "shoulder_r",
+    "forearm.R": "forearm_r",
+    "hand.R": "hand_r",
+    "digits.R": "digits_r",
+    "footMid": "footmid",
+    "footRear": "footrear",
+    "footTip": "foottip"
+  },
+  "roles": {
+    "pelvis": [
+      "footfront"
+    ],
+    "spine": [
+      {
+        "bone": "mantle",
+        "axis": "X",
+        "sign": 0.4
+      }
+    ],
+    "neck": [
+      {
+        "bone": "neck",
+        "axis": "X",
+        "sign": 0.5
+      }
+    ],
+    "head": [
+      {
+        "bone": "head",
+        "axis": "X",
+        "sign": 1.0
+      }
+    ],
+    "wave_a": [
+      {
+        "bone": "footfront",
+        "axis": "X",
+        "sign": 0.4
+      },
+      {
+        "bone": "footrear",
+        "axis": "X",
+        "sign": 0.4
+      }
+    ],
+    "wave_b": [
+      {
+        "bone": "footmid",
+        "axis": "X",
+        "sign": 0.4
+      },
+      {
+        "bone": "foottip",
+        "axis": "X",
+        "sign": 0.4
+      }
+    ],
+    "secondary": [
+      {
+        "bone": "stalk_l",
+        "axis": "Z",
+        "sign": -0.4
+      },
+      {
+        "bone": "stalk_r",
+        "axis": "Z",
+        "sign": 0.4
+      }
+    ]
+  },
+  "source": "assets/models/folk/mountain_snail.glb",
+  "source_sha256": "074577d501cd4f44a6181f6d7e4639cc40c9bde3fc25a74f18be38ee1dfcd5a1",
+  "source_facing": "+Z",
+  "body": "custom",
+  "notes": "grounded gastropod; traveling foot wave, no fictional legs; preserve shell and eye stalks."
+}

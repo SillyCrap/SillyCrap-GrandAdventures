@@ -1,0 +1,155 @@
+{
+  "rename": {
+    "Thorax": "thorax",
+    "Abdomen": "abdomen",
+    "Hip_L": "hip_l",
+    "Knee_L": "knee_l",
+    "Foot_L": "foot_l",
+    "Hip_R": "hip_r",
+    "Knee_R": "knee_r",
+    "Foot_R": "foot_r",
+    "Head": "head",
+    "Jaw": "jaw",
+    "Antenna_L": "antenna_l",
+    "AntennaTip_L": "antennatip_l",
+    "Antenna_R": "antenna_r",
+    "AntennaTip_R": "antennatip_r",
+    "Wing_L": "wing_l",
+    "WingTip_L": "wingtip_l",
+    "Wing_R": "wing_r",
+    "WingTip_R": "wingtip_r",
+    "PickShoulder": "pickshoulder",
+    "PickElbow": "pickelbow",
+    "PickHand": "pickhand",
+    "LanternShoulder": "lanternshoulder",
+    "LanternElbow": "lanternelbow",
+    "LanternHand": "lanternhand",
+    "FrontShoulder": "frontshoulder",
+    "FrontElbow": "frontelbow",
+    "FrontHand": "fronthand",
+    "JadeShoulder": "jadeshoulder",
+    "JadeElbow": "jadeelbow",
+    "JadeHand": "jadehand"
+  },
+  "roles": {
+    "pelvis": [
+      "thorax"
+    ],
+    "spine": [
+      {
+        "bone": "abdomen",
+        "axis": "X",
+        "sign": 1.0
+      }
+    ],
+    "head": [
+      {
+        "bone": "head",
+        "axis": "X",
+        "sign": 1.0
+      }
+    ],
+    "secondary": [
+      {
+        "bone": "wing_l",
+        "axis": "Z",
+        "sign": -0.65
+      },
+      {
+        "bone": "wing_r",
+        "axis": "Z",
+        "sign": 0.65
+      },
+      {
+        "bone": "antenna_l",
+        "axis": "X",
+        "sign": 0.5
+      },
+      {
+        "bone": "antenna_r",
+        "axis": "X",
+        "sign": -0.5
+      }
+    ],
+    "stride_a": [
+      {
+        "bone": "hip_l",
+        "axis": "X",
+        "sign": -0.35
+      }
+    ],
+    "stride_b": [
+      {
+        "bone": "hip_r",
+        "axis": "X",
+        "sign": -0.35
+      }
+    ],
+    "bend_a": [
+      {
+        "bone": "knee_l",
+        "axis": "X",
+        "sign": 0.4
+      }
+    ],
+    "bend_b": [
+      {
+        "bone": "knee_r",
+        "axis": "X",
+        "sign": 0.4
+      }
+    ],
+    "foot_a": [
+      {
+        "bone": "foot_l",
+        "axis": "X",
+        "sign": 0.35
+      }
+    ],
+    "foot_b": [
+      {
+        "bone": "foot_r",
+        "axis": "X",
+        "sign": 0.35
+      }
+    ],
+    "arm_a": [
+      {
+        "bone": "lanternshoulder",
+        "axis": "X",
+        "sign": -0.25
+      }
+    ],
+    "arm_b": [
+      {
+        "bone": "jadeshoulder",
+        "axis": "X",
+        "sign": -0.25
+      }
+    ],
+    "wing_a": [
+      {
+        "bone": "wing_l",
+        "axis": "Z",
+        "sign": -1
+      },
+      {
+        "bone": "wingtip_l",
+        "axis": "Z",
+        "sign": -0.45
+      }
+    ],
+    "wing_b": [
+      {
+        "bone": "wing_r",
+        "axis": "Z",
+        "sign": -1
+      },
+      {
+        "bone": "wingtip_r",
+        "axis": "Z",
+        "sign": -0.45
+      }
+    ]
+  }
+}

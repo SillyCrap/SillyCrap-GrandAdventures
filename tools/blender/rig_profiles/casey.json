@@ -1,0 +1,161 @@
+{
+  "rename": {
+    "root": "source_root",
+    "frontupper.L": "frontupper_l",
+    "frontlower.L": "frontlower_l",
+    "frontfetlock.L": "frontfetlock_l",
+    "fronthoof.L": "fronthoof_l",
+    "frontupper.R": "frontupper_r",
+    "frontlower.R": "frontlower_r",
+    "frontfetlock.R": "frontfetlock_r",
+    "fronthoof.R": "fronthoof_r",
+    "backupper.L": "backupper_l",
+    "backlower.L": "backlower_l",
+    "backfetlock.L": "backfetlock_l",
+    "backhoof.L": "backhoof_l",
+    "backupper.R": "backupper_r",
+    "backlower.R": "backlower_r",
+    "backfetlock.R": "backfetlock_r",
+    "backhoof.R": "backhoof_r"
+  },
+  "roles": {
+    "pelvis": [
+      "hips"
+    ],
+    "spine": [
+      {
+        "bone": "chest",
+        "axis": "X",
+        "sign": 0.6
+      }
+    ],
+    "neck": [
+      {
+        "bone": "neck",
+        "axis": "X",
+        "sign": 0.6
+      }
+    ],
+    "head": [
+      {
+        "bone": "head",
+        "axis": "X",
+        "sign": 1.0
+      }
+    ],
+    "tail": [
+      {
+        "bone": "tail",
+        "axis": "Y",
+        "sign": -0.6
+      },
+      {
+        "bone": "casey_npc_tail_mid",
+        "axis": "Y",
+        "sign": -0.6
+      },
+      {
+        "bone": "casey_npc_tail_tip",
+        "axis": "Y",
+        "sign": -0.6
+      }
+    ],
+    "stride_a": [
+      {
+        "bone": "frontupper_l",
+        "axis": "X",
+        "sign": -1.0
+      },
+      {
+        "bone": "backupper_r",
+        "axis": "X",
+        "sign": -1.0
+      }
+    ],
+    "bend_a": [
+      {
+        "bone": "frontlower_l",
+        "axis": "X",
+        "sign": 1.0
+      },
+      {
+        "bone": "backlower_r",
+        "axis": "X",
+        "sign": -1.0
+      }
+    ],
+    "foot_a": [
+      {
+        "bone": "frontfetlock_l",
+        "axis": "X",
+        "sign": -0.55
+      },
+      {
+        "bone": "fronthoof_l",
+        "axis": "X",
+        "sign": -0.55
+      },
+      {
+        "bone": "backfetlock_r",
+        "axis": "X",
+        "sign": -0.55
+      },
+      {
+        "bone": "backhoof_r",
+        "axis": "X",
+        "sign": -0.55
+      }
+    ],
+    "stride_b": [
+      {
+        "bone": "frontupper_r",
+        "axis": "X",
+        "sign": -1.0
+      },
+      {
+        "bone": "backupper_l",
+        "axis": "X",
+        "sign": -1.0
+      }
+    ],
+    "bend_b": [
+      {
+        "bone": "frontlower_r",
+        "axis": "X",
+        "sign": 1.0
+      },
+      {
+        "bone": "backlower_l",
+        "axis": "X",
+        "sign": -1.0
+      }
+    ],
+    "foot_b": [
+      {
+        "bone": "frontfetlock_r",
+        "axis": "X",
+        "sign": -0.55
+      },
+      {
+        "bone": "fronthoof_r",
+        "axis": "X",
+        "sign": -0.55
+      },
+      {
+        "bone": "backfetlock_l",
+        "axis": "X",
+        "sign": -0.55
+      },
+      {
+        "bone": "backhoof_l",
+        "axis": "X",
+        "sign": -0.55
+      }
+    ]
+  },
+  "source": "assets/models/folk/casey.glb",
+  "source_sha256": "949bf681014886d5ca05ac35cc38caf7a088d84341a1b4144dd6c1096ae8cbde",
+  "source_facing": "+Z",
+  "body": "custom",
+  "notes": "quadruped diagonal gait; paired fore and opposite hind, independently measured local sagittal pivots. Preserve exact source gear in separate derivative."
+}

@@ -1,0 +1,223 @@
+{
+  "rename": {
+    "root": "source_root"
+  },
+  "roles": {
+    "pelvis": [
+      "pelvis"
+    ],
+    "spine": [
+      {
+        "bone": "spine",
+        "axis": "X",
+        "axis_vector": [
+          0.99557951,
+          -0.09128025,
+          -0.0221185
+        ],
+        "sign": 1
+      },
+      {
+        "bone": "chest",
+        "axis": "X",
+        "axis_vector": [
+          0.98889879,
+          -0.13090849,
+          -0.07030128
+        ],
+        "sign": 1
+      }
+    ],
+    "neck": [
+      {
+        "bone": "neck",
+        "axis": "X",
+        "axis_vector": [
+          0.92789136,
+          0.26488546,
+          0.26240044
+        ],
+        "sign": 1
+      }
+    ],
+    "head": [
+      {
+        "bone": "head",
+        "axis": "Z",
+        "axis_vector": [
+          -0.0,
+          0.29656504,
+          0.95501277
+        ],
+        "sign": -1
+      }
+    ],
+    "tail": [
+      {
+        "bone": "tail_base",
+        "axis": "Z",
+        "axis_vector": [
+          1e-06,
+          0.63297901,
+          0.77416907
+        ],
+        "sign": -1
+      },
+      {
+        "bone": "tail_tip",
+        "axis": "Y",
+        "axis_vector": [
+          1e-06,
+          0.734904,
+          0.67817092
+        ],
+        "sign": -1
+      }
+    ],
+    "stride_a": [
+      {
+        "bone": "fore_near_upper",
+        "axis": "Z",
+        "axis_vector": [
+          0.48026184,
+          -0.03063982,
+          0.87658979
+        ],
+        "sign": 1,
+        "gain": 0.46
+      },
+      {
+        "bone": "hind_far_upper",
+        "axis": "Z",
+        "axis_vector": [
+          0.48040094,
+          -0.09680803,
+          0.87168981
+        ],
+        "sign": 1,
+        "gain": 0.46
+      }
+    ],
+    "bend_a": [
+      {
+        "bone": "fore_near_lower",
+        "axis": "Z",
+        "axis_vector": [
+          0.49427378,
+          -0.08764529,
+          0.86487688
+        ],
+        "sign": 1,
+        "gain": 0.5
+      },
+      {
+        "bone": "hind_far_lower",
+        "axis": "X",
+        "axis_vector": [
+          0.98386991,
+          0.11977023,
+          -0.13287214
+        ],
+        "sign": -1,
+        "gain": 0.5
+      }
+    ],
+    "foot_a": [
+      {
+        "bone": "fore_near_pastern",
+        "axis": "Z",
+        "axis_vector": [
+          0.47419916,
+          0.14590751,
+          0.86824314
+        ],
+        "sign": 1,
+        "gain": 0.6
+      },
+      {
+        "bone": "hind_far_pastern",
+        "axis": "X",
+        "axis_vector": [
+          0.72198871,
+          0.28817606,
+          -0.6290367
+        ],
+        "sign": -1,
+        "gain": 0.6
+      }
+    ],
+    "stride_b": [
+      {
+        "bone": "fore_far_upper",
+        "axis": "Z",
+        "axis_vector": [
+          0.49454842,
+          -0.00494167,
+          0.86913598
+        ],
+        "sign": 1,
+        "gain": 0.46
+      },
+      {
+        "bone": "hind_near_upper",
+        "axis": "Z",
+        "axis_vector": [
+          0.16955103,
+          -0.34811646,
+          0.92199089
+        ],
+        "sign": -1,
+        "gain": 0.46
+      }
+    ],
+    "bend_b": [
+      {
+        "bone": "fore_far_lower",
+        "axis": "Z",
+        "axis_vector": [
+          0.49346892,
+          -0.01540748,
+          0.86962695
+        ],
+        "sign": -1,
+        "gain": 0.5
+      },
+      {
+        "bone": "hind_near_lower",
+        "axis": "X",
+        "axis_vector": [
+          0.97854972,
+          -0.10626079,
+          0.17648998
+        ],
+        "sign": -1,
+        "gain": 0.5
+      }
+    ],
+    "foot_b": [
+      {
+        "bone": "fore_far_pastern",
+        "axis": "Z",
+        "axis_vector": [
+          0.49589686,
+          -0.27365158,
+          0.82413607
+        ],
+        "sign": 1,
+        "gain": 0.6
+      },
+      {
+        "bone": "hind_near_pastern",
+        "axis": "X",
+        "axis_vector": [
+          0.96476382,
+          -0.1412664,
+          0.22197876
+        ],
+        "sign": -1,
+        "gain": 0.6
+      }
+    ]
+  },
+  "neutral": []
+}

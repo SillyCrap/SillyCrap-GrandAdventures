@@ -1,0 +1,195 @@
+{
+  "rename": {
+    "root": "source_root",
+    "serpent.crown.L": "serpent_crown_l",
+    "serpent_tip.crown.L": "serpent_tip_crown_l",
+    "serpent.crown.R": "serpent_crown_r",
+    "serpent_tip.crown.R": "serpent_tip_crown_r",
+    "SerpentJaw.crown.R": "serpentjaw_crown_r",
+    "serpent.high.L": "serpent_high_l",
+    "serpent_tip.high.L": "serpent_tip_high_l",
+    "SerpentJaw.high.L": "serpentjaw_high_l",
+    "serpent.high.R": "serpent_high_r",
+    "serpent_tip.high.R": "serpent_tip_high_r",
+    "serpent.upper.L": "serpent_upper_l",
+    "serpent_tip.upper.L": "serpent_tip_upper_l",
+    "serpent.upper.R": "serpent_upper_r",
+    "serpent_tip.upper.R": "serpent_tip_upper_r",
+    "serpent.middle.L": "serpent_middle_l",
+    "serpent_tip.middle.L": "serpent_tip_middle_l",
+    "SerpentJaw.middle.L": "serpentjaw_middle_l",
+    "serpent.outer.R": "serpent_outer_r",
+    "serpent_tip.outer.R": "serpent_tip_outer_r",
+    "SerpentJaw.outer.R": "serpentjaw_outer_r",
+    "serpent.lower.L": "serpent_lower_l",
+    "serpent_tip.lower.L": "serpent_tip_lower_l",
+    "SerpentJaw.lower.L": "serpentjaw_lower_l",
+    "serpent.lower.R": "serpent_lower_r",
+    "serpent_tip.lower.R": "serpent_tip_lower_r",
+    "SerpentJaw.lower.R": "serpentjaw_lower_r",
+    "serpent.low.L": "serpent_low_l",
+    "serpent_tip.low.L": "serpent_tip_low_l",
+    "serpent.low.R": "serpent_low_r",
+    "serpent_tip.low.R": "serpent_tip_low_r",
+    "upperarm.L": "upperarm_l",
+    "forearm.L": "forearm_l",
+    "wrist.L": "wrist_l",
+    "claw1.L": "claw1_l",
+    "claw2.L": "claw2_l",
+    "claw3.L": "claw3_l",
+    "MedusaDigit1.L": "medusadigit1_l",
+    "MedusaDigit1.L.Tip": "medusadigit1_l_tip",
+    "MedusaDigit2.L": "medusadigit2_l",
+    "MedusaDigit3.L": "medusadigit3_l",
+    "MedusaDigit3.L.Tip": "medusadigit3_l_tip",
+    "MedusaDigit4.L": "medusadigit4_l",
+    "MedusaDigit4.L.Tip": "medusadigit4_l_tip",
+    "MedusaDigit5.L": "medusadigit5_l",
+    "MedusaDigit5.L.Tip": "medusadigit5_l_tip",
+    "upperarm.R": "upperarm_r",
+    "forearm.R": "forearm_r",
+    "wrist.R": "wrist_r",
+    "claw1.R": "claw1_r",
+    "claw2.R": "claw2_r",
+    "claw3.R": "claw3_r",
+    "MedusaDigit1.R": "medusadigit1_r",
+    "MedusaDigit1.R.Tip": "medusadigit1_r_tip",
+    "MedusaDigit2.R": "medusadigit2_r",
+    "MedusaDigit2.R.Tip": "medusadigit2_r_tip",
+    "MedusaDigit3.R": "medusadigit3_r",
+    "MedusaDigit3.R.Tip": "medusadigit3_r_tip",
+    "MedusaDigit4.R": "medusadigit4_r",
+    "MedusaDigit4.R.Tip": "medusadigit4_r_tip",
+    "tail.mid": "tail_mid",
+    "tail.tip": "tail_tip"
+  },
+  "roles": {
+    "pelvis": [
+      "coil"
+    ],
+    "spine": [
+      {
+        "bone": "spine1",
+        "axis": "X",
+        "sign": 0.3
+      },
+      {
+        "bone": "spine2",
+        "axis": "X",
+        "sign": 0.3
+      },
+      {
+        "bone": "chest",
+        "axis": "X",
+        "sign": 0.3
+      }
+    ],
+    "head": [
+      {
+        "bone": "head",
+        "axis": "Z",
+        "sign": -0.5
+      }
+    ],
+    "wave_a": [
+      {
+        "bone": "tail",
+        "axis": "Y",
+        "sign": 0.4
+      },
+      {
+        "bone": "tail_tip",
+        "axis": "Y",
+        "sign": 0.4
+      }
+    ],
+    "wave_b": [
+      {
+        "bone": "tail_mid",
+        "axis": "Y",
+        "sign": 0.4
+      }
+    ],
+    "arm_a": [
+      {
+        "bone": "upperarm_l",
+        "axis": "Y",
+        "sign": 0.35
+      }
+    ],
+    "arm_b": [
+      {
+        "bone": "upperarm_r",
+        "axis": "Y",
+        "sign": -0.35
+      }
+    ],
+    "secondary": [
+      {
+        "bone": "serpent_tip_crown_l",
+        "axis": "Y",
+        "sign": 0.25
+      },
+      {
+        "bone": "serpent_tip_crown_r",
+        "axis": "Y",
+        "sign": 0.25
+      },
+      {
+        "bone": "serpent_tip_high_l",
+        "axis": "Y",
+        "sign": 0.25
+      },
+      {
+        "bone": "serpent_tip_high_r",
+        "axis": "Y",
+        "sign": 0.25
+      },
+      {
+        "bone": "serpent_tip_upper_l",
+        "axis": "Y",
+        "sign": 0.25
+      },
+      {
+        "bone": "serpent_tip_upper_r",
+        "axis": "Y",
+        "sign": 0.25
+      },
+      {
+        "bone": "serpent_tip_middle_l",
+        "axis": "Y",
+        "sign": 0.25
+      },
+      {
+        "bone": "serpent_tip_outer_r",
+        "axis": "Y",
+        "sign": 0.25
+      },
+      {
+        "bone": "serpent_tip_lower_l",
+        "axis": "Y",
+        "sign": 0.25
+      },
+      {
+        "bone": "serpent_tip_lower_r",
+        "axis": "Y",
+        "sign": 0.25
+      },
+      {
+        "bone": "serpent_tip_low_l",
+        "axis": "Y",
+        "sign": 0.25
+      },
+      {
+        "bone": "serpent_tip_low_r",
+        "axis": "Y",
+        "sign": 0.25
+      }
+    ]
+  },
+  "source": "assets/models/folk/medusa.glb",
+  "source_sha256": "4af3f86f69ad2dcf1fee6800876cf5de32c4457c249f6a2e077d6e7e8950bdbc",
+  "source_facing": "+Z",
+  "body": "custom",
+  "notes": "serpent coil locomotion, no legs; preserve open snake jaws and fitted finger controls; no large tail rotation."
+}

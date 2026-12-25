@@ -1,0 +1,146 @@
+{
+  "rename": {
+    "root": "source_root",
+    "alf_ear.L": "alf_ear_l",
+    "alf_ear.R": "alf_ear_r",
+    "frontupper.L": "frontupper_l",
+    "frontlower.L": "frontlower_l",
+    "frontfetlock.L": "frontfetlock_l",
+    "frontupper.R": "frontupper_r",
+    "frontlower.R": "frontlower_r",
+    "frontfetlock.R": "frontfetlock_r",
+    "backupper.L": "backupper_l",
+    "backlower.L": "backlower_l",
+    "backfetlock.L": "backfetlock_l",
+    "backupper.R": "backupper_r",
+    "backlower.R": "backlower_r",
+    "backfetlock.R": "backfetlock_r"
+  },
+  "roles": {
+    "pelvis": [
+      "hips"
+    ],
+    "spine": [
+      {
+        "bone": "chest",
+        "axis": "X",
+        "sign": 0.6
+      }
+    ],
+    "neck": [
+      {
+        "bone": "neck",
+        "axis": "X",
+        "sign": 0.6
+      }
+    ],
+    "head": [
+      {
+        "bone": "head",
+        "axis": "X",
+        "sign": 1.0
+      }
+    ],
+    "tail": [
+      {
+        "bone": "tail",
+        "axis": "Z",
+        "sign": 0.6
+      },
+      {
+        "bone": "alf_tail_tuft",
+        "axis": "Z",
+        "sign": -0.6
+      }
+    ],
+    "stride_a": [
+      {
+        "bone": "frontupper_l",
+        "axis": "X",
+        "sign": -1.0
+      },
+      {
+        "bone": "backupper_r",
+        "axis": "X",
+        "sign": -1.0
+      }
+    ],
+    "bend_a": [
+      {
+        "bone": "frontlower_l",
+        "axis": "X",
+        "sign": 1.0
+      },
+      {
+        "bone": "backlower_r",
+        "axis": "X",
+        "sign": -1.0
+      }
+    ],
+    "foot_a": [
+      {
+        "bone": "frontfetlock_l",
+        "axis": "X",
+        "sign": -0.55
+      },
+      {
+        "bone": "backfetlock_r",
+        "axis": "X",
+        "sign": -0.55
+      }
+    ],
+    "stride_b": [
+      {
+        "bone": "frontupper_r",
+        "axis": "X",
+        "sign": -1.0
+      },
+      {
+        "bone": "backupper_l",
+        "axis": "X",
+        "sign": -1.0
+      }
+    ],
+    "bend_b": [
+      {
+        "bone": "frontlower_r",
+        "axis": "X",
+        "sign": 1.0
+      },
+      {
+        "bone": "backlower_l",
+        "axis": "X",
+        "sign": -1.0
+      }
+    ],
+    "foot_b": [
+      {
+        "bone": "frontfetlock_r",
+        "axis": "X",
+        "sign": -0.55
+      },
+      {
+        "bone": "backfetlock_l",
+        "axis": "X",
+        "sign": -0.55
+      }
+    ],
+    "secondary": [
+      {
+        "bone": "alf_ear_l",
+        "axis": "Z",
+        "sign": -0.35
+      },
+      {
+        "bone": "alf_ear_r",
+        "axis": "Z",
+        "sign": -0.35
+      }
+    ]
+  },
+  "source": "assets/models/folk/alf.glb",
+  "source_sha256": "e352046c80fc92ea242ff5b68e2399e61bd9f4e0680d72b9f63e5c5ce6ad816e",
+  "source_facing": "+Z",
+  "body": "custom",
+  "notes": "quadruped diagonal gait; paired fore and opposite hind, independently measured local sagittal pivots. Preserve exact source gear in separate derivative."
+}

@@ -1,0 +1,107 @@
+{
+  "rename": {
+    "root": "source_root",
+    "ear.L": "ear_l",
+    "ear.R": "ear_r",
+    "spectacles.prop": "spectacles_prop",
+    "upperarm.L": "upperarm_l",
+    "forearm.L": "forearm_l",
+    "hand_chime.L": "hand_chime_l",
+    "chime.hang": "chime_hang",
+    "upperarm.R": "upperarm_r",
+    "forearm.R": "forearm_r",
+    "hand_cane.R": "hand_cane_r",
+    "cane.prop": "cane_prop",
+    "thigh.L": "thigh_l",
+    "shin.L": "shin_l",
+    "foot.L": "foot_l",
+    "hoof.L": "hoof_l",
+    "thigh.R": "thigh_r",
+    "shin.R": "shin_r",
+    "foot.R": "foot_r",
+    "hoof.R": "hoof_r"
+  },
+  "roles": {
+    "pelvis": [
+      "hips"
+    ],
+    "spine": [
+      {
+        "bone": "spine",
+        "axis": "X",
+        "sign": 0.55
+      },
+      {
+        "bone": "chest",
+        "axis": "X",
+        "sign": 0.55
+      }
+    ],
+    "head": [
+      {
+        "bone": "head",
+        "axis": "X",
+        "sign": 1.0
+      }
+    ],
+    "stride_a": [
+      {
+        "bone": "thigh_l",
+        "axis": "X",
+        "sign": -0.65
+      }
+    ],
+    "bend_a": [
+      {
+        "bone": "shin_l",
+        "axis": "X",
+        "sign": 0.65
+      }
+    ],
+    "foot_a": [
+      {
+        "bone": "foot_l",
+        "axis": "X",
+        "sign": -0.52
+      }
+    ],
+    "secondary": [
+      {
+        "bone": "ear_l",
+        "axis": "Z",
+        "sign": -0.3
+      },
+      {
+        "bone": "ear_r",
+        "axis": "Z",
+        "sign": 0.3
+      }
+    ],
+    "stride_b": [
+      {
+        "bone": "thigh_r",
+        "axis": "X",
+        "sign": -0.65
+      }
+    ],
+    "bend_b": [
+      {
+        "bone": "shin_r",
+        "axis": "X",
+        "sign": 0.65
+      }
+    ],
+    "foot_b": [
+      {
+        "bone": "foot_r",
+        "axis": "X",
+        "sign": -0.52
+      }
+    ]
+  },
+  "source": "assets/models/folk/ram.glb",
+  "source_sha256": "174af54a15c26d533a0e313fa215a3cec14f2588eb20fd65ff53bb991216a8ba",
+  "source_facing": "+Z",
+  "body": "custom",
+  "notes": "biped opposite limb phase with measured local sagittal axes; bird flippers sway, held props remain bound; small secondary motion."
+}

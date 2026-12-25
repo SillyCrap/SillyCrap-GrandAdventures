@@ -1,0 +1,80 @@
+{
+  "rename": {
+    "hips": "pelvis",
+    "chest": "spine",
+    "FL_upper": "front_leg_l",
+    "FR_upper": "front_leg_r",
+    "BL_upper": "back_leg_l",
+    "BR_upper": "back_leg_r",
+    "FL_lower": "front_knee_l",
+    "FR_lower": "front_knee_r",
+    "BL_lower": "back_knee_l",
+    "BR_lower": "back_knee_r",
+    "FL_hoof": "front_hoof_l",
+    "FR_hoof": "front_hoof_r",
+    "BL_hoof": "back_hoof_l",
+    "BR_hoof": "back_hoof_r"
+  },
+  "roles": {
+    "pelvis": [
+      "pelvis"
+    ],
+    "spine": [
+      "spine"
+    ],
+    "neck": [
+      "neck"
+    ],
+    "head": [
+      "head"
+    ],
+    "tail": [
+      "tail"
+    ],
+    "secondary": [
+      "ear_l",
+      "ear_r",
+      "scarf"
+    ],
+    "stride_a": [
+      "front_leg_l",
+      "back_leg_r"
+    ],
+    "stride_b": [
+      "front_leg_r",
+      "back_leg_l"
+    ],
+    "bend_a": [
+      {
+        "bone": "front_knee_l",
+        "axis": "X",
+        "sign": -1
+      },
+      {
+        "bone": "back_knee_r",
+        "axis": "X",
+        "sign": 1
+      }
+    ],
+    "bend_b": [
+      {
+        "bone": "front_knee_r",
+        "axis": "X",
+        "sign": -1
+      },
+      {
+        "bone": "back_knee_l",
+        "axis": "X",
+        "sign": 1
+      }
+    ],
+    "foot_a": [
+      "front_hoof_l",
+      "back_hoof_r"
+    ],
+    "foot_b": [
+      "front_hoof_r",
+      "back_hoof_l"
+    ]
+  }
+}
