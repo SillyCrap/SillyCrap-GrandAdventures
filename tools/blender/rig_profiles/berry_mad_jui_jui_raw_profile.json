@@ -1,0 +1,244 @@
+{
+  "roles": {
+    "pelvis": [
+      "pelvis"
+    ],
+    "spine": [
+      {
+        "bone": "spine",
+        "axis": "X",
+        "axis_vector": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "sign": 1,
+        "gain": 0.85
+      },
+      {
+        "bone": "chest",
+        "axis": "X",
+        "axis_vector": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "sign": 1,
+        "gain": 0.6
+      }
+    ],
+    "neck": [
+      {
+        "bone": "neck",
+        "axis": "X",
+        "axis_vector": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "sign": 1,
+        "gain": 0.8
+      }
+    ],
+    "head": [
+      {
+        "bone": "head",
+        "axis": "Y",
+        "axis_vector": [
+          0.0,
+          0.921158,
+          -0.3891889
+        ],
+        "sign": 1,
+        "gain": 0.8
+      }
+    ],
+    "tail": [
+      {
+        "bone": "tail_01",
+        "axis": "Y",
+        "axis_vector": [
+          -0.5180066,
+          -0.6589686,
+          0.5453709
+        ],
+        "sign": 1,
+        "gain": 0.65
+      },
+      {
+        "bone": "tail_02",
+        "axis": "Z",
+        "axis_vector": [
+          -0.1998525,
+          -0.1833396,
+          0.9625204
+        ],
+        "sign": 1,
+        "gain": 0.65
+      },
+      {
+        "bone": "tail_03",
+        "axis": "Y",
+        "axis_vector": [
+          0.6836683,
+          0.6969248,
+          0.2165491
+        ],
+        "sign": 1,
+        "gain": 0.4
+      },
+      {
+        "bone": "tail_04",
+        "axis": "Y",
+        "axis_vector": [
+          0.2532106,
+          0.8512394,
+          -0.4596475
+        ],
+        "sign": 1,
+        "gain": 0.4
+      }
+    ],
+    "secondary": [],
+    "stride_a": [
+      {
+        "bone": "thigh_l",
+        "axis": "X",
+        "axis_vector": [
+          0.9688668,
+          0.2475827,
+          0.0
+        ],
+        "sign": 1,
+        "gain": 0.64
+      }
+    ],
+    "bend_a": [
+      {
+        "bone": "shin_l",
+        "axis": "X",
+        "axis_vector": [
+          0.9845161,
+          -0.1752942,
+          0.0
+        ],
+        "sign": -1,
+        "gain": 0.65
+      }
+    ],
+    "foot_a": [
+      {
+        "bone": "foot_l",
+        "axis": "X",
+        "axis_vector": [
+          0.9477202,
+          0.3191025,
+          0.0
+        ],
+        "sign": 1,
+        "gain": 0.6
+      }
+    ],
+    "arm_a": [
+      {
+        "bone": "upper_arm_l",
+        "axis": "X",
+        "axis_vector": [
+          0.8326676,
+          0.3742671,
+          0.4081529
+        ],
+        "sign": 1,
+        "gain": 0.66
+      }
+    ],
+    "stride_b": [
+      {
+        "bone": "thigh_r",
+        "axis": "X",
+        "axis_vector": [
+          0.9688668,
+          -0.2475827,
+          0.0
+        ],
+        "sign": 1,
+        "gain": 0.64
+      }
+    ],
+    "bend_b": [
+      {
+        "bone": "shin_r",
+        "axis": "X",
+        "axis_vector": [
+          0.9845161,
+          0.1752942,
+          0.0
+        ],
+        "sign": -1,
+        "gain": 0.65
+      }
+    ],
+    "foot_b": [
+      {
+        "bone": "foot_r",
+        "axis": "X",
+        "axis_vector": [
+          0.9477202,
+          -0.3191025,
+          0.0
+        ],
+        "sign": 1,
+        "gain": 0.6
+      }
+    ],
+    "arm_b": [
+      {
+        "bone": "upper_arm_r",
+        "axis": "X",
+        "axis_vector": [
+          0.8326676,
+          -0.3742671,
+          -0.4081529
+        ],
+        "sign": 1,
+        "gain": 0.66
+      }
+    ]
+  },
+  "neutral": [
+    {
+      "bone": "upper_arm_l",
+      "axis": "Y",
+      "axis_vector": [
+        -0.5058164,
+        0.2140014,
+        0.8356753
+      ],
+      "degrees": 48
+    },
+    {
+      "bone": "upper_arm_r",
+      "axis": "Y",
+      "axis_vector": [
+        0.5058164,
+        0.2140014,
+        0.8356753
+      ],
+      "degrees": -48
+    }
+  ],
+  "rigid_components": [
+    {
+      "bone": "display_prop",
+      "seed": [
+        0.035,
+        0.43,
+        0.43
+      ],
+      "expected_vertices": 37591,
+      "tolerance": 0.02
+    }
+  ],
+  "auto_proxy_vertices": 60000,
+  "auto_proxy_reason": "Full-density automatic heat exhausted host memory on measured 833732-vertex original; use actual native proxy heat + nearest-vertex transfer without reducing exported geometry."
+}

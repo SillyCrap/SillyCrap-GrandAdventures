@@ -1,0 +1,229 @@
+{
+  "roles": {
+    "pelvis": [
+      "pelvis"
+    ],
+    "spine": [
+      {
+        "bone": "spine",
+        "axis_vector": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "sign": 0.65
+      }
+    ],
+    "head": [
+      {
+        "bone": "head",
+        "axis_vector": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "sign": 0.6
+      }
+    ],
+    "neck": [
+      {
+        "bone": "neck",
+        "axis_vector": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "sign": 0.65
+      }
+    ],
+    "secondary": [
+      {
+        "bone": "tongue",
+        "axis_vector": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "sign": 0.25
+      },
+      {
+        "bone": "tongue_tip",
+        "axis_vector": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "sign": 0.25
+      }
+    ],
+    "arm_a": [
+      {
+        "bone": "upper_arm_l",
+        "axis_vector": [
+          0.861814,
+          0.507225,
+          0.0
+        ],
+        "sign": 0.65
+      },
+      {
+        "bone": "forearm_l",
+        "axis_vector": [
+          0.704066,
+          0.710135,
+          0.0
+        ],
+        "sign": 0.25
+      }
+    ],
+    "stride_a": [
+      {
+        "bone": "thigh_l",
+        "axis_vector": [
+          0.787461,
+          0.616365,
+          0.0
+        ],
+        "sign": 0.8
+      }
+    ],
+    "bend_a": [
+      {
+        "bone": "shin_l",
+        "axis_vector": [
+          0.979239,
+          -0.202709,
+          0.0
+        ],
+        "sign": 0.72
+      }
+    ],
+    "foot_a": [
+      {
+        "bone": "foot_l",
+        "axis_vector": [
+          0.898917,
+          0.438119,
+          0.0
+        ],
+        "sign": 0.5
+      }
+    ],
+    "arm_b": [
+      {
+        "bone": "upper_arm_r",
+        "axis_vector": [
+          0.861814,
+          -0.507225,
+          0.0
+        ],
+        "sign": 0.65
+      },
+      {
+        "bone": "forearm_r",
+        "axis_vector": [
+          0.704066,
+          -0.710135,
+          0.0
+        ],
+        "sign": 0.25
+      }
+    ],
+    "stride_b": [
+      {
+        "bone": "thigh_r",
+        "axis_vector": [
+          0.787461,
+          -0.616365,
+          0.0
+        ],
+        "sign": 0.8
+      }
+    ],
+    "bend_b": [
+      {
+        "bone": "shin_r",
+        "axis_vector": [
+          0.979239,
+          0.202709,
+          0.0
+        ],
+        "sign": 0.72
+      }
+    ],
+    "foot_b": [
+      {
+        "bone": "foot_r",
+        "axis_vector": [
+          0.898917,
+          -0.438119,
+          0.0
+        ],
+        "sign": 0.5
+      }
+    ]
+  },
+  "neutral": [
+    {
+      "bone": "upper_arm_l",
+      "axis_vector": [
+        0.0,
+        0.0,
+        -1.0
+      ],
+      "sign": 1,
+      "degrees": -42
+    },
+    {
+      "bone": "upper_arm_r",
+      "axis_vector": [
+        0.0,
+        0.0,
+        -1.0
+      ],
+      "sign": 1,
+      "degrees": 42
+    }
+  ],
+  "rigid_components": [
+    {
+      "bone": "ground_prop",
+      "seed": [
+        0.12,
+        0.35,
+        0.08
+      ],
+      "expected_vertices": 71628,
+      "tolerance": 0.02
+    }
+  ],
+  "weight_smoothing": {
+    "iterations": 4,
+    "factor": 0.55,
+    "bones": [
+      "pelvis",
+      "thigh_l",
+      "thigh_r",
+      "shin_l",
+      "shin_r",
+      "foot_l",
+      "foot_r",
+      "upper_arm_l",
+      "upper_arm_r",
+      "forearm_l",
+      "forearm_r",
+      "clavicle_l",
+      "clavicle_r"
+    ],
+    "weld_coincident": true
+  },
+  "source_identity": {
+    "archive_sha256": "8cbc379ca2df41739dbc251ea15c709da22aa67a1845252a4fb34e849112fe4a",
+    "obj_sha256": "8c93d76c0aa339094f060a524b988024b52350bb30450ca8df161fed6a08c39a",
+    "raw_obj": "Meshy_AI_RiotCroakRalph_20261225_image-to-3d-texture_obj/Meshy_AI_RiotCroakRalph_20261225_image-to-3d-texture.obj",
+    "source_y_up": true,
+    "facing": "+Z",
+    "measurement": "ralph_measurement.json",
+    "anatomy_basis": "Raw OBJ front +Z, Y up, normalized x/rear-to-front/height on whole mesh, actual measured orthographic landmark pixel mapping."
+  }
+}

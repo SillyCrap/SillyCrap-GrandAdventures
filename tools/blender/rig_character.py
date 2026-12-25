@@ -13,7 +13,7 @@ from collections import deque
 from pathlib import Path
 import bpy
 import numpy as np
-from mathutils import Matrix, Vector, Quaternion
+from mathutils import Matrix, Vector, Quaternion, kdtree
 
 
 def args():
@@ -24,7 +24,7 @@ def args():
     p.add_argument('--obj-y-up',action='store_true');p.add_argument('--roll180',action='store_true');p.add_argument('--axis-space',choices=('source','blender'),default='source')
     p.add_argument('--project-root',type=Path,default=Path.cwd())
     p.add_argument('--output',type=Path);p.add_argument('--anatomy',type=Path)
-    p.add_argument('--rebind-existing',action='store_true');p.add_argument('--landmarks',choices=('stiffles','existing'))
+    p.add_argument('--auto-proxy-vertices',type=int,default=0,help='After a measured full-density bone-heat resource failure, bind an isolated decimated proxy by ARMATURE_AUTO and nearest-source-vertex transfer without changing full mesh.');p.add_argument('--rebind-existing',action='store_true');p.add_argument('--landmarks',choices=('stiffles','existing'))
     p.add_argument('--profile',type=Path);p.add_argument('--ears',action='store_true');p.add_argument('--tail',action='store_true')
     p.add_argument('--overwrite',action='store_true');p.add_argument('--verify-only',action='store_true')
     a=p.parse_args(sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else [])
@@ -157,6 +157,7 @@ def build_arm(a,lo,hi,sp,guides):
         a.weight_smoothing=spec.get('weight_smoothing',{})
         a.rigid_regions=spec.get('rigid_regions',[])
         a.rigid_components=spec.get('rigid_components',[])
+        if not a.auto_proxy_vertices:a.auto_proxy_vertices=int(spec.get('auto_proxy_vertices',0))
         if not a.roles or not any(a.roles.get(k) for k in ('stride_a','stride_b','wing_a','wing_b','wave_a','wave_b')):raise ValueError('Guided source needs a real locomotion profile')
     elif a.anatomy:
         spec=json.loads(a.anatomy.read_text());
@@ -210,26 +211,29 @@ def build_arm(a,lo,hi,sp,guides):
         a.weight_smoothing=spec.get('weight_smoothing',{})
         a.rigid_regions=spec.get('rigid_regions',[])
         a.rigid_components=spec.get('rigid_components',[])
+        if not a.auto_proxy_vertices:a.auto_proxy_vertices=int(spec.get('auto_proxy_vertices',0))
         if a.landmarks!='stiffles' and (not a.roles or not any(a.roles.get(k) for k in ('stride_a','stride_b','wing_a','wing_b','wave_a','wave_b'))):raise ValueError('Custom anatomy requires a real locomotion profile')
     return arm,segments,aux
 
 
-def segment_weights(points,names,segments,k=4):
+def segment_weights(points,names,segments,k=4,scale=None):
     distances=[]
     for n in names:
         h,t=[np.asarray(v,dtype=float) for v in segments[n]];line=t-h
         frac=np.clip(((points-h)@line)/np.dot(line,line),0,1)
         distances.append(np.linalg.norm(points-(h+frac[:,None]*line),axis=1))
     d=np.stack(distances,axis=1);idx=np.argsort(d,axis=1,kind='stable')[:,:min(k,len(names))]
-    vals=np.take_along_axis(d,idx,axis=1);scale=max(float(np.max(np.ptp(points,axis=0)))*.003,1e-6);w=1/(vals+scale)**3;w/=w.sum(axis=1,keepdims=True)
+    vals=np.take_along_axis(d,idx,axis=1);scale=scale if scale is not None else max(float(np.max(np.ptp(points,axis=0)))*.003,1e-6);w=1/(vals+scale)**3;w/=w.sum(axis=1,keepdims=True)
     return idx,w
 
 def assign_nearest(m,names,segments,indices=None,k=4):
     xyz=mesh_coords(m);indices=np.arange(len(xyz)) if indices is None else np.asarray(indices,dtype=int)
     groups=[m.vertex_groups.get(n) or m.vertex_groups.new(name=n) for n in names]
-    near,w=segment_weights(xyz[indices],names,segments,k)
-    for row,i in enumerate(indices):
-        for j,v in zip(near[row],w[row]):groups[int(j)].add([int(i)],float(v),'REPLACE')
+    scale=max(float(np.max(np.ptp(xyz,axis=0)))*.003,1e-6)
+    for start in range(0,len(indices),32768):
+        block=indices[start:start+32768];near,w=segment_weights(xyz[block],names,segments,k,scale)
+        for row,i in enumerate(block):
+            for j,v in zip(near[row],w[row]):groups[int(j)].add([int(i)],float(v),'REPLACE')
 
 def assign_rigid(m,n):
     m.vertex_groups.clear();m.vertex_groups.new(name=n).add(list(range(len(m.data.vertices))),1.0,'REPLACE')
@@ -358,13 +362,54 @@ def bind_rigid_regions(a,m,valid):
         (m.vertex_groups.get(n) or m.vertex_groups.new(name=n)).add(ids,1.0,'REPLACE');claimed|=selected
         print('WEIGHT_RIGID_REGION',n,'vertices',len(ids),flush=True)
 
+def proxy_heat_transfer(a,m,arm,valid,segments):
+    # Resource-bounded fallback for very dense unrigged masters. A temporary
+    # native Blender decimated proxy receives actual automatic weights; the
+    # source mesh keeps all original vertices, polygons, UVs and textures.
+    limit=a.auto_proxy_vertices
+    if not 10000<=limit<=200000:raise ValueError('Proxy vertex target must be 10000–200000')
+    proxy=m.copy();proxy.data=m.data.copy();proxy.name='Temporary_weight_proxy';bpy.context.collection.objects.link(proxy)
+    try:
+        activate(proxy)
+        dec=proxy.modifiers.new('Temporary_weight_proxy_decimation','DECIMATE');dec.ratio=min(1.,limit/len(proxy.data.vertices));dec.use_collapse_triangulate=True
+        bpy.ops.object.modifier_apply(modifier=dec.name)
+        activate(proxy,arm,active=arm);ok=False
+        try:ok='FINISHED' in bpy.ops.object.parent_set(type='ARMATURE_AUTO')
+        except RuntimeError as e:print('PROXY_HEAT_EXCEPTION',str(e),flush=True)
+        miss=normalized_weights(proxy,valid) if ok else list(range(len(proxy.data.vertices)))
+        if len(miss)>len(proxy.data.vertices)*.08:
+            proxy.vertex_groups.clear();assign_nearest(proxy,sorted(valid),segments)
+            print('PROXY_HEAT_FALLBACK','nearest bone weights on proxy',flush=True)
+        elif miss:assign_nearest(proxy,sorted(valid),segments,miss)
+        pts=mesh_coords(proxy);tree=kdtree.KDTree(len(pts))
+        for i,co in enumerate(pts):tree.insert(Vector(co),i)
+        tree.balance();names={g.index:g.name for g in proxy.vertex_groups if g.name in valid}
+        weights=[[(names[g.group],g.weight) for g in v.groups if g.group in names and g.weight>1e-7] for v in proxy.data.vertices]
+        m.vertex_groups.clear();groups={n:m.vertex_groups.new(name=n) for n in sorted(valid)}
+        for v in m.data.vertices:
+            accum={}
+            for co,i,distance in tree.find_n(v.co,3):
+                influence=1.0/max(float(distance),1e-6)**2
+                for n,weight in weights[i]:accum[n]=accum.get(n,0.0)+weight*influence
+            top=sorted(accum.items(),key=lambda x:(-x[1],x[0]))[:4];total=sum(w for _,w in top)
+            if total<=0:raise RuntimeError('proxy transfer produced zero weight')
+            for n,w in top:groups[n].add([v.index],w/total,'REPLACE')
+        print('WEIGHT_PROXY_TRANSFER','proxy vertices',len(pts),'full source vertices',len(m.data.vertices),flush=True)
+    finally:
+        data=proxy.data;bpy.data.objects.remove(proxy,do_unlink=True)
+        if data.users==0:bpy.data.meshes.remove(data)
+
 def bind(a,arm,meshes,body,segments,aux):
     base=[b.name for b in arm.data.bones if b.use_deform and b.name not in aux];valid={b.name for b in arm.data.bones if b.use_deform}
     for n in aux:arm.data.bones[n].use_deform=False
     for m in meshes:
-        activate(m,arm,active=arm);ok=False
-        try:ok='FINISHED' in bpy.ops.object.parent_set(type='ARMATURE_AUTO')
-        except RuntimeError as e:print('AUTO_WEIGHT_EXCEPTION',m.name,str(e),flush=True)
+        activate(m,arm,active=arm);ok=False;proxy_bound=False
+        if a.auto_proxy_vertices and m==body and len(m.data.vertices)>a.auto_proxy_vertices:
+            if a.rebind_existing:raise ValueError('Proxy fallback reserved for unrigged source after resource failure')
+            proxy_heat_transfer(a,m,arm,set(base),segments);ok=True;proxy_bound=True
+        else:
+            try:ok='FINISHED' in bpy.ops.object.parent_set(type='ARMATURE_AUTO')
+            except RuntimeError as e:print('AUTO_WEIGHT_EXCEPTION',m.name,str(e),flush=True)
         m.parent=arm
         mod=next((x for x in m.modifiers if x.type=='ARMATURE' and x.object==arm),None)
         if mod is None:mod=m.modifiers.new('Armature','ARMATURE');mod.object=arm
@@ -576,8 +621,8 @@ def run_roster(a):
         cmd=[bpy.app.binary_path,'--background','--python-exit-code','1','--python',str(script),'--','--model',str(model),'--character',char,'--body',j['body'],'--facing',j['facing'],'--project-root',str(root)]
         for flag,key in [('--profile','profile'),('--anatomy','anatomy')]:
             if j.get(key):cmd.extend([flag,str((manifest.parent/Path(j[key])).resolve())])
-        for flag,key in [('--landmarks','landmarks'),('--axis-space','axis_space')]:
-            if j.get(key):cmd.extend([flag,j[key]])
+        for flag,key in [('--landmarks','landmarks'),('--axis-space','axis_space'),('--auto-proxy-vertices','auto_proxy_vertices')]:
+            if j.get(key):cmd.extend([flag,str(j[key])])
         for flag,key in [('--rebind-existing','rebind_existing'),('--obj-y-up','obj_y_up'),('--roll180','roll180'),('--ears','ears'),('--tail','tail')]:
             if j.get(key):cmd.append(flag)
         if a.overwrite:cmd.append('--overwrite')
