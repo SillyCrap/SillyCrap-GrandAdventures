@@ -44,7 +44,7 @@ func _add_import(path:String,out:Dictionary)->bool:
 	var info=_info(path)
 	if info.is_empty():return false
 	out[path]=info;return true
-func _imports(bake)->Dictionary:
+func _imports(bake,mobile:=false)->Dictionary:
 	var paths:Array[String]=[]
 	for p in bake.FILES:paths.append(p)
 	for dir in bake.SCANS:
@@ -61,7 +61,10 @@ func _imports(bake)->Dictionary:
 		var cfg=ConfigFile.new()
 		if cfg.load(side)!=OK:push_error("invalid import metadata "+side);return {}
 		var imported:String=cfg.get_value("remap","path.s3tc",cfg.get_value("remap","path",""))
-		if imported.is_empty() or not _add_import(imported,out):push_error("desktop selected import unavailable "+side);return {}
+		if mobile:
+			imported=cfg.get_value("remap","path.etc2",cfg.get_value("remap","path.astc",cfg.get_value("remap","path","")))
+			if imported.contains(".s3tc.") or imported.contains(".bptc."):push_error("Android desktop texture payload refused "+side);return {}
+		if imported.is_empty() or not _add_import(imported,out):push_error("selected platform import unavailable "+side);return {}
 		var source:String=cfg.get_value("deps","source_file","")
 		if source.is_empty() or not ResourceLoader.exists(source):push_error("imported source unavailable "+side);return {}
 		# Imported scenes may point to a different shared source texture;
@@ -70,6 +73,7 @@ func _imports(bake)->Dictionary:
 			var path=_dependency_resource(dep)
 			if path.is_empty():push_error("unresolved native import dependency "+dep);return {}
 			if path.begins_with("res://.godot/imported/"):
+				if mobile and (path.contains(".s3tc.") or path.contains(".bptc.")):push_error("Android desktop-only native dependency "+path);return {}
 				if not _add_import(path,out):return {}
 			elif FileAccess.file_exists(path+".import"):
 				if not done.has(path+".import"):pending.append(path+".import")
@@ -86,9 +90,10 @@ func _run():
 		var split=item.split("=",true,1)
 		if split.size()==2:args[split[0]]=split[1]
 	var physical=String(args.get("physical_stream","0"))
-	if physical not in ["0","1","preview"]:fail("physical_stream must be explicitly 0, 1, or Windows preview");return
+	if physical not in ["0","1","preview","android_preview"]:fail("physical_stream must be explicitly 0, 1, Windows preview, or Android preview");return
 	var target=String(args.get("target",""))
-	if not target in ["Linux","Windows"]:fail("only desktop x86_64 import-profile proof is implemented");return
+	if not target in ["Linux","Windows","Android"]:fail("unsupported target profile");return
+	if (target=="Android")!=(physical=="android_preview"):fail("Android requires explicit provisional preview author");return
 	if physical=="preview" and target!="Windows":fail("Windows preview cannot certify another platform");return
 	var out=String(args.get("out",""))
 	if not out.begins_with("user://packaged_cache_stage/") or ".." in out or DirAccess.dir_exists_absolute(ProjectSettings.globalize_path(out)):fail("unsafe/existing output");return
@@ -98,13 +103,17 @@ func _run():
 	var packer=load(PACK_PATH)
 	var bake=load("res://scripts/buildings/assembly_bake.gd")
 	var fine=load("res://scripts/visual/how_fine.gd")
+	if target=="Android":
+		if not fine.lite:fail("Android preview author requires LIGHT_WORLD=1");return
+		load("res://scripts/mats.gd").set_handheld_materials(true)
+		load("res://scripts/terrain.gd").set_handheld_materials(true)
 	var lower_sha=String(args.get("lower_sha",""))
 	var source_info=cache.source_context(lower_sha)
 	var building_source=bake.source_context()
 	if source_info.is_empty() or building_source.is_empty():fail("exact current source identity unavailable");return
-	var imports=_imports(bake)
+	var imports=_imports(bake,target=="Android")
 	if imports.is_empty():fail("complete selected imported dependency bytes unavailable");return
-	var manifest={"schema":1,"profile":{"engine_hash":Engine.get_version_info().hash,"engine_string":Engine.get_version_info().string,"game_version":str(ProjectSettings.get_setting("application/config/version","")),"os":target,"arch":"x86_64","features":["windows"] if physical=="preview" else [],"lite":fine.lite,"plain":fine.plain_materials(),"handheld":fine.handheld},"artifacts":{},"imports":imports,"regions":{},"building_source":building_source,"lower":_info("res://assets/land/lower_slopes.res")}
+	var manifest={"schema":1,"profile":{"engine_hash":Engine.get_version_info().hash,"engine_string":Engine.get_version_info().string,"game_version":str(ProjectSettings.get_setting("application/config/version","")),"os":target,"arch":"arm64" if target=="Android" else "x86_64","features":["android","android_physical_preview"] if target=="Android" else (["windows"] if physical=="preview" else []),"lite":fine.lite,"plain":fine.plain_materials(),"handheld":fine.handheld},"artifacts":{},"imports":imports,"regions":{},"building_source":building_source,"lower":_info("res://assets/land/lower_slopes.res")}
 	var author_tools={}
 	for path in ["res://tools/land/prepare_shipped_cache.gd","res://tools/land/region_bake_cache.gd","res://tools/land/baked_cell_pack.gd"]:
 		var hash=FileAccess.get_sha256(path)
@@ -141,7 +150,7 @@ func _run():
 		if key.length()!=64 or info.is_empty() or FileAccess.get_file_as_string(src+".sha256").strip_edges()!=info.sha256 or r==null or r.get_meta("version",-1)!=bake.VERSION or r.get_meta("key","")!=key or r.get_meta("source","")!=building_source or not r.get_meta("payload",null) is Dictionary or not _copy(src,stage,"buildings/"+file,manifest):fail("stale/damaged standard building pack "+file);return
 		building_count+=1
 	if building_count==0:fail("no exact standard building packs");return
-	if physical in ["1","preview"]:
+	if physical in ["1","preview","android_preview"]:
 		# Exact source-only author identity, actual closed native reports and
 		# separately approved host/certificate bytes all required. Failure
 		# leaves only an unsigned disposable .staging directory; no export.
@@ -150,7 +159,17 @@ func _run():
 			var hash=FileAccess.get_sha256(path)
 			if hash.length()!=64:fail("physical author source identity missing "+path);return
 			manifest.author_tools[path]=hash
-		if physical=="preview":
+		if physical=="android_preview":
+			var author_path="res://tools/land/shipped_android_preview.gd"
+			var scope_path="res://scripts/world/android_preview_scope.gd"
+			for path in [author_path,scope_path]:
+				var hash=FileAccess.get_sha256(path)
+				if hash.length()!=64:fail("Android preview source identity missing "+path);return
+				manifest.author_tools[path]=hash
+			var preview_writer=load(author_path).new()
+			if not preview_writer.add_to_manifest(manifest,stage,_copy):fail("Android same-source mobile Linux reference author rejected");return
+			if not manifest.has("android_physical_preview") or manifest.has("physical_stream_profile"):fail("invalid provisional Android-only preview profile");return
+		elif physical=="preview":
 			var author_path="res://tools/land/shipped_windows_preview.gd"
 			var scope_path="res://scripts/world/windows_preview_scope.gd"
 			for path in [author_path,scope_path]:

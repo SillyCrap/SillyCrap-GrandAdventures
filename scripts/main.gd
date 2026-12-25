@@ -144,11 +144,14 @@ var world_stream_decision:Dictionary={}
 var _world_stream_package:RefCounted
 var _windows_preview_distribution:=false
 var _windows_preview_notice:=""
+var _android_preview_distribution:=false
+var _android_preview_notice:=""
 const STREAM_FINE=preload("res://scripts/visual/how_fine.gd")
 const STREAM_PACKAGE=preload("res://scripts/land/cache/package_cache.gd")
 const WORLD_STREAM_HOST=preload("res://scripts/world/world_stream_host_candidate.gd")
 const STREAM_SELECTION=preload("res://scripts/world/world_stream_title_selection.gd")
 const WINDOWS_PREVIEW=preload("res://scripts/world/windows_preview_scope.gd")
+const ANDROID_PREVIEW=preload("res://scripts/world/android_preview_scope.gd")
 var powerups: Array = []
 const REGIONAL_POWER_UPS := preload("res://scripts/regional_power_ups.gd")
 const POWER_SPOTS := [Vector3(-7, 0, 0.2), Vector3(7.6, 0, 5), Vector3(3.6, 0, -8), Vector3(-9.6, 0, 8.6), Vector3(10.2, 0, -0.6),
@@ -233,7 +236,7 @@ func cancel_startup_join() -> bool:
 
 func _update_startup_status() -> void:
 	if not is_instance_valid(_startup_status): return
-	_startup_status.visible = startup_world_pending() or (_windows_preview_distribution and state==State.TITLE)
+	_startup_status.visible = startup_world_pending() or ((_windows_preview_distribution or _android_preview_distribution) and state==State.TITLE)
 	var message := "Preparing assets • choose an adventure…" if not world_stream_selection.is_empty() and _startup_gate.phase==STAGED_TITLE_GATE.Phase.SHELL else "Building the mountain in the background…"
 	if _startup_gate.has_request("adventure"):
 		message = "Adventure selected • preparing the mountain…"
@@ -248,6 +251,10 @@ func _update_startup_status() -> void:
 			message=_windows_preview_notice+"\n"+message
 		else:
 			message=_windows_preview_notice
+	if _android_preview_distribution:
+		if WORLD_STREAM_HOST.package_suppressed_for_session:message="Android streaming test • ordinary world fallback"
+		elif startup_world_pending():message=_android_preview_notice+"\n"+message
+		else:message=_android_preview_notice
 	_startup_status.text = message
 
 
@@ -266,7 +273,7 @@ func _dispatch_startup_request() -> void:
 
 func _prepare_staged_shell(cover: STARTUP_PROGRESS) -> void:
 	# Shared updater, title theater and LAN discovery exist exactly once.
-	if not _windows_preview_distribution:
+	if not _windows_preview_distribution and not _android_preview_distribution:
 		if updater == null: updater = Updater.new()
 		add_child(updater)
 		updater.check()
@@ -328,6 +335,9 @@ func _ready() -> void:
 	_windows_preview_distribution=WINDOWS_PREVIEW.requested() or WINDOWS_PREVIEW.distribution_hint()
 	if _windows_preview_distribution:
 		_windows_preview_notice="Windows streaming hardware test • provisional, not fully verified" if WINDOWS_PREVIEW.requested() else "Windows hardware preview • ordinary launch; use the preview launcher"
+	_android_preview_distribution=ANDROID_PREVIEW.requested() or ANDROID_PREVIEW.distribution_hint()
+	if _android_preview_distribution:
+		_android_preview_notice="Android streaming hardware test • provisional, not device-verified" if ANDROID_PREVIEW.requested() else "Android streaming preview • ordinary launch (profile unsupported)"
 	var packaged:=STREAM_PACKAGE.requested() and OS.has_feature("template") and not "--no-thread" in OS.get_cmdline_user_args()
 	var staged := ("--staged-title-startup" in OS.get_cmdline_user_args() or packaged) and "--no-thread" not in OS.get_cmdline_user_args()
 	if staged:
@@ -356,6 +366,11 @@ func _ready() -> void:
 				boot_cover.roll_film() # Direct Main reloads still use the same one-time policy.
 				await boot_cover.first_film_frame()
 		await boot_cover.show_phase(0, "Building the mountain…")
+	# Android Auto normally resolves to plain at material construction. The
+	# immutable preview must use that exact effective profile before its
+	# worker starts, not the pre-application sentinel handheld=-1.
+	if _android_preview_distribution:
+		GameGraphics.material_settings(int(SaveGame.get_setting("material_quality")))
 	get_tree().root.theme = UiTheme.make()                              # one look for every menu and panel
 	Game.reset()
 	_environment()
@@ -379,6 +394,9 @@ func _ready() -> void:
 			if _windows_preview_distribution and WINDOWS_PREVIEW.requested():
 				_windows_preview_notice="Windows streaming hardware test • validating native startup" if is_instance_valid(_world_stream_package) and _world_stream_package.windows_preview_active() else "Windows hardware preview refused • ordinary world fallback"
 				_update_startup_status()
+			if _android_preview_distribution and ANDROID_PREVIEW.requested():
+				_android_preview_notice="Android streaming test • validating native startup" if is_instance_valid(_world_stream_package) and _world_stream_package.android_preview_active() else "Android streaming preview refused • ordinary world fallback"
+				_update_startup_status()
 			if is_instance_valid(_world_stream_package):
 				world_stream_selection={"registry":_world_stream_package.registry(),"verified":true}
 				world_stream_candidate=_world_stream_package.base_config()
@@ -397,6 +415,9 @@ func _ready() -> void:
 				world_stream_candidate=world_stream_decision.config
 				if _windows_preview_distribution and not world_stream_decision.get("stream",false):
 					_windows_preview_notice="Windows hardware preview • selected mode/profile uses ordinary world"
+					_update_startup_status()
+				if _android_preview_distribution and not world_stream_decision.get("stream",false):
+					_android_preview_notice="Android streaming preview • selected mode/profile uses ordinary world"
 					_update_startup_status()
 				print("WORLD STREAM PACKAGED TITLE decision ",world_stream_decision.get("reason","")," partial=",world_stream_decision.get("stream",false))
 		# World/scene construction waits for the actual selected request
@@ -431,6 +452,9 @@ func _ready() -> void:
 		if _windows_preview_distribution:
 			_windows_preview_notice="Windows hardware preview • native preflight rejected, ordinary world"
 			_update_startup_status()
+		if _android_preview_distribution:
+			_android_preview_notice="Android streaming preview • native preflight rejected, ordinary world"
+			_update_startup_status()
 	if not world_stream_candidate.is_empty():
 		var h=WORLD_STREAM_HOST.new()
 		h.verified_package=_world_stream_package
@@ -446,6 +470,9 @@ func _ready() -> void:
 			h.admit()
 			if _windows_preview_distribution:
 				_windows_preview_notice="Windows streaming hardware test • native startup passed, provisional"
+				_update_startup_status()
+			if _android_preview_distribution:
+				_android_preview_notice="Android streaming test • native startup passed, provisional"
 				_update_startup_status()
 		else:
 			h.free()
@@ -511,7 +538,7 @@ func _ready() -> void:
 	if level.passenger_network:
 		level.passenger_network.activate(self)
 	if not staged:
-		if not _windows_preview_distribution and updater == null:
+		if not _windows_preview_distribution and not _android_preview_distribution and updater == null:
 			updater = Updater.new()                                     # GitHub stable releases; Play handles Android store installs
 		if is_instance_valid(updater):
 			add_child(updater)
@@ -2147,6 +2174,9 @@ func _finish_title_adventure(request: Dictionary) -> void:
 	if _windows_preview_distribution:
 		if is_instance_valid(_startup_status):_startup_status.hide()
 		_flash("Windows streaming hardware preview active • provisional" if world_stream_decision.get("stream",false) and is_instance_valid(_world_stream_package) and _world_stream_package.windows_preview_active() else "Windows hardware preview • ordinary world fallback")
+	if _android_preview_distribution:
+		if is_instance_valid(_startup_status):_startup_status.hide()
+		_flash("Android streaming hardware test active • provisional" if world_stream_decision.get("stream",false) and is_instance_valid(_world_stream_package) and _world_stream_package.android_preview_active() else "Android streaming preview • ordinary world fallback")
 	if fresh:
 		exploration_map.from_home()
 		STUMP_MORNING.wake(self)

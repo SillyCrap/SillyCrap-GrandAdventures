@@ -24,7 +24,7 @@ func run()->void:
  game.world_stream_candidate=config()
  game.world_stream_selection={"verified":true,"certificate":{"schema":1,"host_contract":"physical_xyz_terrain_scatter_transport_and_checkpoint_v1","tested_seats":[1],"supported_modes":["offline_fresh","offline_continue"],"unsupported_modes":["lan_host","lan_guest","unknown_checkpoint"],"tested_mode_seats":{"offline_fresh":[1],"offline_continue":[1]}},"registry":registry}
  game.world_stream_candidate.building_options={"runtime_admission":true,"expanded_admission":true,"jade_admission":true,"bog_admission":true}
- game.world_stream_candidate.cave_artifact=ResourceLoader.load("user://queen_cave_stream_exact.res");game.world_stream_candidate.cave_host_verified=true
+ game.world_stream_candidate.cave_artifact=ResourceLoader.load("user://queen_cave_mobile_stream_exact.res" if preload("res://scripts/visual/how_fine.gd").lite else "user://queen_cave_stream_exact.res");game.world_stream_candidate.cave_host_verified=true
  root.add_child(game);current_scene=game
  if not await wait_for(func():return is_instance_valid(game._title_front) and game._title_front.visible and not game._title_loading,120.):printerr("SOLO title unavailable");await finish(2);return
  game._title_front.skip_intro();pad(1,JOY_BUTTON_A)

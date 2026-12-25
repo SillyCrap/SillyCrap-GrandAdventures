@@ -65,7 +65,7 @@ static func write_draft(main:Node3D,source_commit:String,profile:Dictionary,obse
  var mode:String=main.world_stream_decision.mode
  var matrix:={}
  matrix[mode]=[main.players.size()]
- var scope={"tested_mode_seats":matrix,"supported_modes":[mode],"unsupported_modes":["lan_host","lan_guest","unknown_checkpoint","sparse_local_roster","dynamic_local_roster"],"tested_seats":[main.players.size()],"tested_routes":observed_routes.duplicate(),"owner_registry":{"lower":low.source_sha,"high":high.source_sha,"queen_hall":FileAccess.get_sha256(CAVE),"building_proxy_certificate":""},"checkpoint_registry_sha":FileAccess.get_sha256(REGISTRY)}
+ var scope={"tested_mode_seats":matrix,"supported_modes":[mode],"unsupported_modes":["lan_host","lan_guest","unknown_checkpoint","sparse_local_roster","dynamic_local_roster"],"tested_seats":[main.players.size()],"tested_routes":observed_routes.duplicate(),"owner_registry":{"lower":low.source_sha,"high":high.source_sha,"queen_hall":FileAccess.get_sha256("user://queen_cave_mobile_stream_exact.res" if h.build_profile.lite else CAVE),"building_proxy_certificate":""},"checkpoint_registry_sha":FileAccess.get_sha256(REGISTRY)}
  var draft:={"schema":1,"actual_native_host_verified":false,"source_commit":source_commit,"engine_hash":Engine.get_version_info().hash,"profile":profile.duplicate(true),"host_contract":CONTRACT,
   "scope":scope,"lower_active":lower_active,"high_active":high_active,"lower_draft_sha":low.file_sha,"high_draft_sha":high.file_sha,"prepared_sha":FileAccess.get_sha256(READY),
   "lower_survey_digest":low.survey_digest,"high_survey_digest":high.survey_digest,"prepared_fingerprint":meta.identity.fingerprint,"native_report_sha":report_sha,

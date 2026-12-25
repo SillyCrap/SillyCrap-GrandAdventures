@@ -14,7 +14,7 @@ func add_if_requested(requested:bool,manifest:Dictionary,stage:String,copy_exact
 	if not TERRAIN.new().add_to_manifest(manifest,stage,copy_exact,true):return false
 	var terrain=manifest.get("terrain_stream",{});var owners=terrain.get("owner_registry",{})
 	if not owners is Dictionary or not owners.has_all(["queen_hall","building_proxy_certificate"]):return false
-	if owners.queen_hall!=FileAccess.get_sha256(CAVE.SOURCE) or owners.building_proxy_certificate!=FileAccess.get_sha256(BUILDINGS.CERT):return false
+	if owners.queen_hall!=FileAccess.get_sha256(CAVE.source_for(manifest.profile)) or owners.building_proxy_certificate!=FileAccess.get_sha256(BUILDINGS.CERT):return false
 	if not CAVE.new().add_to_manifest(manifest,stage,copy_exact,true):return false
 	if not BUILDINGS.new().add_to_manifest(manifest,stage,copy_exact,true):return false
 	var blocks=manifest.get("building_proxy_owners",{})

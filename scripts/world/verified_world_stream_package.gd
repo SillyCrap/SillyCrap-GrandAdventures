@@ -8,6 +8,7 @@ const PREP=preload("res://scripts/land/high_prepared_generation.gd")
 const FINE=preload("res://scripts/visual/how_fine.gd")
 const MODES=preload("res://scripts/world/stream_mode_scope.gd")
 const WINDOWS_PREVIEW=preload("res://scripts/world/windows_preview_scope.gd")
+const ANDROID_PREVIEW=preload("res://scripts/world/android_preview_scope.gd")
 const CONTRACT="physical_xyz_terrain_scatter_transport_and_checkpoint_v1"
 const COMBINED="combined_physical_xyz_terrain_cave_building_v1"
 const LOWER="res://assets/land/lower_slopes.res"
@@ -26,10 +27,11 @@ var _keys:Dictionary={}
 var _owner_rows:Dictionary={}
 var _verified:=false
 var _windows_preview:=false
+var _android_preview:=false
 var _prepared_checked:Resource
 
 func _reject(reason:String)->bool:
-	_verified=false;_windows_preview=false;_base.clear();_scope.clear();_registry.clear();_profile.clear();_keys.clear();_owner_rows.clear();_prepared_record.clear();_prepared_checked=null;_gate=null;error=reason
+	_verified=false;_windows_preview=false;_android_preview=false;_base.clear();_scope.clear();_registry.clear();_profile.clear();_keys.clear();_owner_rows.clear();_prepared_record.clear();_prepared_checked=null;_gate=null;error=reason
 	return false
 func _hash_valid(s:Variant,n:=64)->bool:
 	if not s is String or s.length()!=n:return false
@@ -150,12 +152,13 @@ func _cave(m:Dictionary,scope:Dictionary)->Resource:
 	if not row is Dictionary or row.get("host_certified")!=true or row.get("host_contract")!="swept_xyz_and_explicit_destination_v1" or row.get("artifact")!=CAVE or _artifact_sha(CAVE)!=scope.owner_registry.queen_hall:return null
 	var a=_gate.load_artifact(CAVE)
 	if a==null:return null
-	var p=a.get_meta("queen_cave_stream",{})
+	var mobile:bool=m.profile.get("lite",false)
+	var p=a.get_meta("queen_cave_mobile_stream" if mobile else "queen_cave_stream",{})
 	if not p is Dictionary or not p.get("faces") is PackedVector3Array:return null
 	for key in ["schema","cut_z","sources","faces_sha","resident_triangles","deep_triangles","backface","hall_triangles","hall_blocks","proxy_triangles","proxy_blocks"]:
 		if p.get(key)!=row.get(key):return null
 	if not p.sources is Dictionary:return null
-	for filename in ["solid.res","rock_hall.res","rock_light_hall.res","rock_down.res","spots.res"]:
+	for filename in (["solid.res","rock_light_hall.res","rock_light_down.res","spots.res"] if mobile else ["solid.res","rock_hall.res","rock_light_hall.res","rock_down.res","spots.res"]):
 		if not _hash_valid(p.sources.get(filename)) or FileAccess.get_sha256("res://assets/models/hive/"+filename)!=p.sources[filename]:return null
 	if p.faces.size()!=3*(p.resident_triangles+p.deep_triangles):return null
 	var h=HashingContext.new();h.start(HashingContext.HASH_SHA256);h.update(var_to_bytes(p.faces))
@@ -178,6 +181,7 @@ func profile_compatible(lite:bool,plain:bool,handheld:int)->bool:
 # A true preview permit verifies the signed *portable* contract; it is not
 # proof that Windows hardware has passed the reference Linux route tests.
 func windows_preview_active()->bool:return _windows_preview and is_verified_for_stream()
+func android_preview_active()->bool:return _android_preview and is_verified_for_stream()
 func is_verified_for_stream()->bool:
 	return _verified and _gate!=null and _gate.ready() and profile_compatible(FINE.lite,FINE.plain_materials(),FINE.handheld)
 func verify_prepared(prepared:Resource)->bool:
@@ -198,7 +202,11 @@ func verify_prepared(prepared:Resource)->bool:
 	return true
 func open(lite:bool,plain:bool,handheld:int)->bool:
 	if _verified:return profile_compatible(lite,plain,handheld)
-	if not OS.has_feature("template") or not OS.get_name() in ["Linux","Windows"] or lite or plain:return _reject("not supported compiled desktop quality")
+	var android_requested:=ANDROID_PREVIEW.requested()
+	if not OS.has_feature("template"):return _reject("not compiled")
+	if android_requested:
+		if not lite or not plain or handheld!=1:return _reject("not exact Android lite/plain preview quality")
+	elif not OS.get_name() in ["Linux","Windows"] or lite or plain:return _reject("not supported compiled desktop quality")
 	_gate=PACKAGE.shared(lite,plain,handheld)
 	if _gate==null and handheld in [-1,0]:_gate=PACKAGE.shared(lite,plain,-1 if handheld==0 else 0)
 	if _gate==null or not _gate.ready():return _reject("immutable package gate rejected")
@@ -206,7 +214,18 @@ func open(lite:bool,plain:bool,handheld:int)->bool:
 	_profile=m.profile.duplicate(true)
 	if not profile_compatible(lite,plain,handheld):return _reject("not exact package profile")
 	var preview:=false
-	if m.has(WINDOWS_PREVIEW.MARKER):
+	var mobile_preview:=false
+	if m.has(ANDROID_PREVIEW.MARKER):
+		if not android_requested or m.has(WINDOWS_PREVIEW.MARKER):return _reject("Android hardware preview not selected")
+		var mobile_reference:=ANDROID_PREVIEW.inspect(m)
+		if mobile_reference.is_empty():return _reject("Android portable reference or target inventory mismatch")
+		var mobile_marker:Dictionary=m[ANDROID_PREVIEW.MARKER]
+		if _artifact_sha(PATHS.certificate)!=mobile_marker.reference_host_sha or _artifact_sha(BUILDING_CERT)!=mobile_marker.reference_building_sha:return _reject("Android Linux reference certificate bytes mismatch")
+		m=m.duplicate(false)
+		for key in mobile_reference:m[key]=mobile_reference[key]
+		mobile_preview=true
+	elif android_requested:return _reject("Android preview package missing")
+	elif m.has(WINDOWS_PREVIEW.MARKER):
 		if not WINDOWS_PREVIEW.requested():return _reject("Windows hardware preview not selected")
 		var reference:=WINDOWS_PREVIEW.inspect(m)
 		if reference.is_empty():return _reject("Windows portable reference or target inventory mismatch")
@@ -243,7 +262,7 @@ func open(lite:bool,plain:bool,handheld:int)->bool:
 	if cave==null:return _reject("physical cave owner mismatch")
 	_prepared_record=terrain.duplicate(true)
 	_base={"lower_plan":lower,"high_plan":high,"lower_active":c.lower_active.duplicate(true),"high_active":c.high_active.duplicate(true),"prepared_path":_gate.artifact_path(PATHS.prepared),"cave_artifact":cave,"cave_host_verified":true,"building_options":{"runtime_admission":true,"expanded_admission":true,"jade_admission":true,"bog_admission":true}}
-	_verified=true;_windows_preview=preview;error=""
+	_verified=true;_windows_preview=preview;_android_preview=mobile_preview;error=""
 	# Do not decode high until a real selected physical world needs it.
 	# Host loads the verified path once; verify_prepared checks its complete
 	# exact typed cut and native geometry before any detached publication.

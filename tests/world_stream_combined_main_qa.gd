@@ -56,7 +56,7 @@ func run()->void:
  # Actual native survey roots; source QA only, no production cert.
  game.world_stream_selection={"verified":true,"certificate":{"schema":1,"host_contract":"physical_xyz_terrain_scatter_transport_and_checkpoint_v1","tested_seats":[2],"supported_modes":["offline_fresh"],"unsupported_modes":["lan_host","lan_guest","unknown_checkpoint"],"tested_mode_seats":{"offline_fresh":[2]}},"registry":{"schema":1,"pads":{},"owners":{},"home_points":homes,"home_owners":["independent:StumpHome","independent:StumpHome","independent:StumpHome","independent:StumpHome","independent:StumpHome"]}}
  game.world_stream_candidate.building_options={"runtime_admission":true,"expanded_admission":true,"jade_admission":true,"bog_admission":true}
- game.world_stream_candidate.cave_artifact=ResourceLoader.load("user://queen_cave_stream_exact.res")
+ game.world_stream_candidate.cave_artifact=ResourceLoader.load("user://queen_cave_mobile_stream_exact.res" if preload("res://scripts/visual/how_fine.gd").lite else "user://queen_cave_stream_exact.res")
  game.world_stream_candidate.cave_host_verified=true
  print("WORLD HOST exact two provider config lower pins ",game.world_stream_candidate.lower_active.pins.size()," high pins ",game.world_stream_candidate.high_active.pins.size())
  root.add_child(game);current_scene=game
@@ -210,7 +210,7 @@ func run()->void:
   report.close()
  var fine=load("res://scripts/visual/how_fine.gd")
  var ver:=Engine.get_version_info()
- var profile={"engine_hash":ver.hash,"engine_string":ver.string,"game_version":str(ProjectSettings.get_setting("application/config/version","")),"os":OS.get_name(),"arch":"x86_64","features":["linux"],"lite":route_gate.build_profile.lite,"plain":route_gate.build_profile.plain,"handheld":route_gate.build_profile.handheld}
+ var profile={"engine_hash":ver.hash,"engine_string":ver.string,"game_version":str(ProjectSettings.get_setting("application/config/version","")),"os":OS.get_name(),"arch":"x86_64","features":[] if route_gate.build_profile.lite else ["linux"],"lite":route_gate.build_profile.lite,"plain":route_gate.build_profile.plain,"handheld":route_gate.build_profile.handheld}
  var built:Dictionary=load("res://tests/building_stream_host_capture.gd").write_draft(game,route_gate,source_commit,profile,{"LanternTown":true,"JadeValley":true,"HoneyBog":true})
  printerr("COMBINED building host capture success ",built.get("ok",false)," reason ",built.get("reason","")," counts ",built.get("evidence",{}).get("resident_counts",{})," cold ",built.get("evidence",{}).get("cold_counts",{}))
  if not built.get("ok",false):await finish(9);return
@@ -247,7 +247,7 @@ func verify_cave(cave:Node3D,g:Node)->bool:
   if cave.state==cave.State.READY:break
   await physics_frame
  var deep=game.level.find_child("BeeCaveDryFloorFire",true,false)
- var ok:bool=cave.state==cave.State.READY and cave._near_loads==1 and is_instance_valid(deep) and deep.get_instance_id()==initial_cave_fire and deep.seat_pads.size()==5 and game.level.campfires.size()==56
+ var ok:bool=cave.state==cave.State.READY and cave._near_loads==(0 if preload("res://scripts/visual/how_fine.gd").lite else 1) and is_instance_valid(deep) and deep.get_instance_id()==initial_cave_fire and deep.seat_pads.size()==5 and game.level.campfires.size()==56
  printerr("COMBINED actual cave corridor/one native hall publication/deep fire ",ok," state=",cave.state," load=",cave._near_loads," sites=",game.level.campfires.size())
  return ok
 
