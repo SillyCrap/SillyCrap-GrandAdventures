@@ -2772,7 +2772,171 @@
       "source_sha256": "4cae117c67eb1c66d32605030962cffd38378e5a5d198fb4df9f2c8cbc49f210",
       "source_vertices": 240861,
       "status": "verified authoring candidate",
-      "zero_weight_vertices": 0
+      "zero_weight_vertices": 0,
+      "source_preserving_locomotion_augmentation": {
+        "output_sha256": "65cad86c3e17adaa871d5af775fab6e91959e884270e3571f8647434f70fbeb0",
+        "source_sha256": "4cae117c67eb1c66d32605030962cffd38378e5a5d198fb4df9f2c8cbc49f210",
+        "authentic_source_bones": 32,
+        "source_triangles": 179830,
+        "source_texture_pixels_identical": true,
+        "source_all_influences_retained": true,
+        "original_animation_endpoint_times_exact": true,
+        "original_actions": {
+          "Caustic_Fumigation_Preview": {
+            "source_range_30fps": [
+              1.25,
+              65
+            ],
+            "emitted_range_30fps": [
+              1.25,
+              65
+            ],
+            "duration_delta_seconds": 0,
+            "maximum_sampled_bone_transform_delta": 7.748603820800781e-7,
+            "maximum_sampled_joint_head_delta_m": 5.470979139413184e-7,
+            "within_5mm_joint_and_1frame_duration": true,
+            "source_sampled_severe_unique": 0,
+            "emitted_sampled_severe_unique": 0,
+            "source_sampled_severe_peak": 0,
+            "emitted_sampled_severe_peak": 0
+          },
+          "Idle": {
+            "source_range_30fps": [
+              1.25,
+              60
+            ],
+            "emitted_range_30fps": [
+              1.25,
+              60
+            ],
+            "duration_delta_seconds": 0,
+            "maximum_sampled_bone_transform_delta": 7.748603820800781e-7,
+            "maximum_sampled_joint_head_delta_m": 6.690604782296314e-7,
+            "within_5mm_joint_and_1frame_duration": true,
+            "source_sampled_severe_unique": 0,
+            "emitted_sampled_severe_unique": 0,
+            "source_sampled_severe_peak": 0,
+            "emitted_sampled_severe_peak": 0
+          },
+          "Toxic_Brew_Preview": {
+            "source_range_30fps": [
+              1.25,
+              55
+            ],
+            "emitted_range_30fps": [
+              1.25,
+              55
+            ],
+            "duration_delta_seconds": 0,
+            "maximum_sampled_bone_transform_delta": 7.748603820800781e-7,
+            "maximum_sampled_joint_head_delta_m": 7.6563552490861e-7,
+            "within_5mm_joint_and_1frame_duration": true,
+            "source_sampled_severe_unique": 0,
+            "emitted_sampled_severe_unique": 0,
+            "source_sampled_severe_peak": 0,
+            "emitted_sampled_severe_peak": 0
+          }
+        },
+        "emitted_locomotion": {
+          "frames_checked": 30,
+          "loop_world_error_m": 0,
+          "root_horizontal_drift_m": 0,
+          "peak_vertex_motion_m": 0.18098301617601906,
+          "severe_peak": 14,
+          "severe_unique": 16,
+          "max_edge_growth_m": 0.01578615978360176,
+          "support_q05_z_m": {
+            "L": [
+              -0.005811039824038744,
+              0.0722879096865654
+            ],
+            "R": [
+              -0.007894203066825867,
+              0.08043842762708664
+            ]
+          },
+          "measured_knee_bend_range_deg": {
+            "L": [
+              38.27991473164694,
+              82.73276318985464
+            ],
+            "R": [
+              55.21010953303264,
+              90.31965535763476
+            ]
+          },
+          "stance_swing_contact_samples_m": {
+            "L": [
+              -0.005811039824038744,
+              -0.0028552059084177017,
+              -0.0001475391909480095,
+              0.002186314668506384,
+              0.004976232536137104,
+              0.006936385855078698,
+              0.007637678645551205,
+              0.008374732919037342,
+              0.008943477645516396,
+              0.00927911624312401,
+              0.009742173366248608,
+              0.010692878626286983,
+              0.011642731726169586,
+              0.012188525125384332,
+              0.013369998894631863,
+              0.013502779603004455,
+              0.014124436303973198,
+              0.014422743581235409,
+              0.019294582307338715,
+              0.03046587072312832,
+              0.044440884888172154,
+              0.0584837943315506,
+              0.06899456232786179,
+              0.0722879096865654,
+              0.0679575115442276,
+              0.054196879267692566,
+              0.0315744124352932,
+              0.009813261218369007,
+              -0.003496114909648895,
+              -0.005811039824038744
+            ],
+            "R": [
+              0.007286783307790756,
+              0.00662769703194499,
+              0.00587090291082859,
+              -0.003373874817043543,
+              -0.007894203066825867,
+              -0.001340807182714343,
+              0.014105740934610367,
+              0.034711092710494995,
+              0.05601755902171135,
+              0.07352393120527267,
+              0.08043842762708664,
+              0.07335110194981098,
+              0.06008750572800636,
+              0.04296251479536295,
+              0.02682684361934662,
+              0.019316522870212793,
+              0.018282584846019745,
+              0.017162572592496872,
+              0.015984022989869118,
+              0.014618214033544064,
+              0.0134781738743186,
+              0.012395964004099369,
+              0.011559952050447464,
+              0.010668791364878416,
+              0.009996850043535233,
+              0.009451125748455524,
+              0.008910474367439747,
+              0.008397117257118225,
+              0.007868240587413311,
+              0.007286783307790756
+            ]
+          }
+        },
+        "report": "tools/blender/review_evidence/tarot_01_spore_rot_moldfang_native_locomotion.json",
+        "production_ready": false,
+        "preview_delivered": true,
+        "remaining_blocker": "16 unique severe new walk edges; whole sole stance visual/contact review still needed, original combat unaffected."
+      }
     },
     {
       "bones": 50,
@@ -2812,7 +2976,115 @@
       "source_sha256": "ff16d0b6f4df93fb381dc83deef5e022dc5ac68f52aaff5d6a0f42688953b4af",
       "source_vertices": 175073,
       "status": "verified authoring candidate",
-      "zero_weight_vertices": 0
+      "zero_weight_vertices": 0,
+      "source_preserving_locomotion_augmentation": {
+        "output_sha256": "225497e2c42c7c73f9435dc3026224203a45c1db8dc0f9e1e9e803fce7205330",
+        "source_sha256": "ff16d0b6f4df93fb381dc83deef5e022dc5ac68f52aaff5d6a0f42688953b4af",
+        "authentic_source_bones": 49,
+        "source_triangles": 179978,
+        "source_texture_pixels_identical": true,
+        "source_all_influences_retained": true,
+        "original_animation_endpoint_times_exact": true,
+        "original_actions": {
+          "Idle": {
+            "source_range_30fps": [
+              1.25,
+              60
+            ],
+            "emitted_range_30fps": [
+              1.25,
+              60
+            ],
+            "duration_delta_seconds": 0,
+            "maximum_sampled_bone_transform_delta": 0.0000012814998626708984,
+            "maximum_sampled_joint_head_delta_m": 0.0000014539899186346594,
+            "within_5mm_joint_and_1frame_duration": true,
+            "source_sampled_severe_unique": 0,
+            "emitted_sampled_severe_unique": 0,
+            "source_sampled_severe_peak": 0,
+            "emitted_sampled_severe_peak": 0
+          },
+          "Snake_Jaw_Fan_Expression_Preview": {
+            "source_range_30fps": [
+              1.25,
+              52.5
+            ],
+            "emitted_range_30fps": [
+              1.25,
+              52.5
+            ],
+            "duration_delta_seconds": 0,
+            "maximum_sampled_bone_transform_delta": 0.0000010132789611816406,
+            "maximum_sampled_joint_head_delta_m": 0.0000011154989762433113,
+            "within_5mm_joint_and_1frame_duration": true,
+            "source_sampled_severe_unique": 0,
+            "emitted_sampled_severe_unique": 0,
+            "source_sampled_severe_peak": 0,
+            "emitted_sampled_severe_peak": 0
+          },
+          "Toxic_Serpent_Strike_Preview": {
+            "source_range_30fps": [
+              1.25,
+              55
+            ],
+            "emitted_range_30fps": [
+              1.25,
+              55
+            ],
+            "duration_delta_seconds": 0,
+            "maximum_sampled_bone_transform_delta": 0.0000012367963790893555,
+            "maximum_sampled_joint_head_delta_m": 0.000001443875616402299,
+            "within_5mm_joint_and_1frame_duration": true,
+            "source_sampled_severe_unique": 0,
+            "emitted_sampled_severe_unique": 0,
+            "source_sampled_severe_peak": 0,
+            "emitted_sampled_severe_peak": 0
+          },
+          "Venomous_Gaze_Preview": {
+            "source_range_30fps": [
+              1.25,
+              55
+            ],
+            "emitted_range_30fps": [
+              1.25,
+              55
+            ],
+            "duration_delta_seconds": 0,
+            "maximum_sampled_bone_transform_delta": 0.0000012069940567016602,
+            "maximum_sampled_joint_head_delta_m": 0.000001324910375090573,
+            "within_5mm_joint_and_1frame_duration": true,
+            "source_sampled_severe_unique": 0,
+            "emitted_sampled_severe_unique": 0,
+            "source_sampled_severe_peak": 0,
+            "emitted_sampled_severe_peak": 0
+          }
+        },
+        "emitted_locomotion": {
+          "frames_checked": 30,
+          "loop_world_error_m": 0,
+          "root_horizontal_drift_m": 0,
+          "peak_vertex_motion_m": 0.21214421355460392,
+          "severe_peak": 0,
+          "severe_unique": 0,
+          "max_edge_growth_m": 0.011818476021289825,
+          "support_q05_z_m": {
+            "coil": [
+              0.013951418921351433,
+              0.015917226672172546
+            ]
+          },
+          "coil_tail_pendulum_travel_m": {
+            "CoiledBody": 0.017177828477199578,
+            "RisingCoil": 0.044735546340386664,
+            "Waist": 0.026284801621822357,
+            "TailTip": 0.1167588341884118
+          }
+        },
+        "report": "tools/blender/review_evidence/tarot_02_venom_coil_serpent_queen_native_locomotion.json",
+        "production_ready": false,
+        "preview_delivered": true,
+        "remaining_blocker": "Coil travel numeric pass; final in-game creative integration remains separate."
+      }
     },
     {
       "bones": 70,

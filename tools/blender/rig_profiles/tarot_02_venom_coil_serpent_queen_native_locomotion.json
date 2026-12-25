@@ -1,0 +1,1623 @@
+{
+  "character": "tarot_02_venom_coil_serpent_queen",
+  "source_repo_path": "assets/characters/tarot/tarot_02_venom_coil_serpent_queen.gltf",
+  "source_sha256": "ff16d0b6f4df93fb381dc83deef5e022dc5ac68f52aaff5d6a0f42688953b4af",
+  "dependency_sha256": {
+    "tarot_02_venom_coil_serpent_queen_native_00.bin": "081f59d5c13a0db3296b4abc4fee7a4f88e02813f8831ed476a0aca433e1409b",
+    "tarot_02_venom_coil_serpent_queen_native_01.bin": "2dca9eaf06466ea4737d0da1709d404b0343ce2d920fc4f93ec6288fcf9feffd",
+    "tarot_02_venom_coil_serpent_queen_native_02.bin": "0eba2144f06486c48b73b2a95785ffe40eb9ac14bd4714623099ee5d82d895f9",
+    "tarot_02_venom_coil_serpent_queen_original_albedo.png": "e5fa851a4f207861fa77cebe42ac09e27b8869d8a0e41a0af5c0a8c4e8410844"
+  },
+  "source_vertices": 175073,
+  "source_triangles": 179978,
+  "source_joint_count": 49,
+  "original_animation_names": [
+    "Idle",
+    "Snake_Jaw_Fan_Expression_Preview",
+    "Toxic_Serpent_Strike_Preview",
+    "Venomous_Gaze_Preview"
+  ],
+  "original_native_rest_census_source": "exact prior Blender read-only rest inspection of matching source SHA",
+  "rest_bounds_world": [
+    [
+      -0.951058,
+      -1,
+      -1
+    ],
+    [
+      0.951058,
+      1,
+      1.902554
+    ]
+  ],
+  "rest_bones": [
+    {
+      "name": "Root",
+      "parent": null,
+      "head_world": [
+        0,
+        0,
+        0.02
+      ],
+      "tail_world": [
+        0,
+        0,
+        0.13
+      ],
+      "local_x_world": [
+        1,
+        0,
+        0
+      ],
+      "local_y_world": [
+        0,
+        0,
+        1
+      ],
+      "local_z_world": [
+        0,
+        -1,
+        0
+      ],
+      "deform": true
+    },
+    {
+      "name": "CoiledBody",
+      "parent": "Root",
+      "head_world": [
+        0,
+        0,
+        0.13
+      ],
+      "tail_world": [
+        -0.18,
+        -0.25,
+        0.29
+      ],
+      "local_x_world": [
+        0.039067,
+        0.518536,
+        0.854163
+      ],
+      "local_y_world": [
+        -0.518536,
+        -0.720189,
+        0.460921
+      ],
+      "local_z_world": [
+        0.854163,
+        -0.460921,
+        0.240744
+      ],
+      "deform": true
+    },
+    {
+      "name": "RisingCoil",
+      "parent": "CoiledBody",
+      "head_world": [
+        -0.18,
+        -0.25,
+        0.29
+      ],
+      "tail_world": [
+        -0.21,
+        -0.35,
+        0.47
+      ],
+      "local_x_world": [
+        0.959985,
+        0.144171,
+        0.240092
+      ],
+      "local_y_world": [
+        -0.144171,
+        -0.480569,
+        0.865025
+      ],
+      "local_z_world": [
+        0.240092,
+        -0.865025,
+        -0.440554
+      ],
+      "deform": true
+    },
+    {
+      "name": "Abdomen",
+      "parent": "RisingCoil",
+      "head_world": [
+        -0.21,
+        -0.35,
+        0.47
+      ],
+      "tail_world": [
+        0.03,
+        -0.2,
+        0.73
+      ],
+      "local_x_world": [
+        0.7195,
+        -0.624484,
+        -0.303875
+      ],
+      "local_y_world": [
+        0.624484,
+        0.390302,
+        0.676524
+      ],
+      "local_z_world": [
+        -0.303875,
+        -0.676524,
+        0.670802
+      ],
+      "deform": true
+    },
+    {
+      "name": "Waist",
+      "parent": "Abdomen",
+      "head_world": [
+        0.03,
+        -0.2,
+        0.73
+      ],
+      "tail_world": [
+        0.02,
+        -0.1,
+        0.91
+      ],
+      "local_x_world": [
+        0.998416,
+        0.048506,
+        0.028519
+      ],
+      "local_y_world": [
+        -0.048507,
+        0.485072,
+        0.873128
+      ],
+      "local_z_world": [
+        0.028519,
+        -0.873128,
+        0.486656
+      ],
+      "deform": true
+    },
+    {
+      "name": "Chest",
+      "parent": "Waist",
+      "head_world": [
+        0.02,
+        -0.1,
+        0.91
+      ],
+      "tail_world": [
+        0,
+        -0.13,
+        1.15
+      ],
+      "local_x_world": [
+        0.992251,
+        0.082408,
+        0.092988
+      ],
+      "local_y_world": [
+        -0.082408,
+        -0.123613,
+        0.988903
+      ],
+      "local_z_world": [
+        0.092988,
+        -0.988903,
+        -0.115864
+      ],
+      "deform": true
+    },
+    {
+      "name": "Neck",
+      "parent": "Chest",
+      "head_world": [
+        0,
+        -0.13,
+        1.15
+      ],
+      "tail_world": [
+        0,
+        -0.19,
+        1.31
+      ],
+      "local_x_world": [
+        1,
+        0,
+        0
+      ],
+      "local_y_world": [
+        0,
+        -0.351124,
+        0.936329
+      ],
+      "local_z_world": [
+        -0.000001,
+        -0.936329,
+        -0.351124
+      ],
+      "deform": true
+    },
+    {
+      "name": "Head",
+      "parent": "Neck",
+      "head_world": [
+        0,
+        -0.19,
+        1.31
+      ],
+      "tail_world": [
+        0,
+        -0.200769,
+        1.421283
+      ],
+      "local_x_world": [
+        1,
+        -0.000001,
+        0
+      ],
+      "local_y_world": [
+        0,
+        -0.096324,
+        0.99535
+      ],
+      "local_z_world": [
+        -0.000001,
+        -0.99535,
+        -0.096324
+      ],
+      "deform": true
+    },
+    {
+      "name": "Jaw",
+      "parent": "Head",
+      "head_world": [
+        0,
+        -0.29,
+        1.359999
+      ],
+      "tail_world": [
+        0,
+        -0.419962,
+        1.256029
+      ],
+      "local_x_world": [
+        1,
+        0,
+        0
+      ],
+      "local_y_world": [
+        -0.000001,
+        -0.780869,
+        -0.624695
+      ],
+      "local_z_world": [
+        0,
+        0.624695,
+        -0.780869
+      ],
+      "deform": true
+    },
+    {
+      "name": "Tongue",
+      "parent": "Jaw",
+      "head_world": [
+        0,
+        -0.43,
+        1.269999
+      ],
+      "tail_world": [
+        0,
+        -0.518209,
+        1.128864
+      ],
+      "local_x_world": [
+        1,
+        0,
+        0
+      ],
+      "local_y_world": [
+        0,
+        -0.53,
+        -0.847998
+      ],
+      "local_z_world": [
+        0,
+        0.847998,
+        -0.53
+      ],
+      "deform": true
+    },
+    {
+      "name": "Serpent1.L",
+      "parent": "Head",
+      "head_world": [
+        0.120001,
+        -0.01,
+        1.629999
+      ],
+      "tail_world": [
+        0.29,
+        -0.11,
+        1.689999
+      ],
+      "local_x_world": [
+        -0.320571,
+        -0.824621,
+        -0.466084
+      ],
+      "local_y_world": [
+        0.824621,
+        -0.485072,
+        0.291043
+      ],
+      "local_z_world": [
+        -0.466084,
+        -0.291043,
+        0.8355
+      ],
+      "deform": true
+    },
+    {
+      "name": "Serpent1.LHead",
+      "parent": "Serpent1.L",
+      "head_world": [
+        0.29,
+        -0.11,
+        1.689999
+      ],
+      "tail_world": [
+        0.337267,
+        -0.213987,
+        1.793986
+      ],
+      "local_x_world": [
+        0.713494,
+        -0.305996,
+        -0.630312
+      ],
+      "local_y_world": [
+        0.305995,
+        -0.673189,
+        0.673189
+      ],
+      "local_z_world": [
+        -0.630312,
+        -0.673189,
+        -0.386684
+      ],
+      "deform": true
+    },
+    {
+      "name": "Serpent1.LJaw",
+      "parent": "Serpent1.LHead",
+      "head_world": [
+        0.2729,
+        -0.202,
+        1.812899
+      ],
+      "tail_world": [
+        0.368606,
+        -0.249598,
+        1.701384
+      ],
+      "local_x_world": [
+        -0.445304,
+        -0.895379,
+        0
+      ],
+      "local_y_world": [
+        0.619578,
+        -0.308139,
+        -0.721923
+      ],
+      "local_z_world": [
+        0.646395,
+        -0.321475,
+        0.691973
+      ],
+      "deform": true
+    },
+    {
+      "name": "Serpent2.L",
+      "parent": "Head",
+      "head_world": [
+        0.19,
+        -0.01,
+        1.519999
+      ],
+      "tail_world": [
+        0.33,
+        -0.11,
+        1.599999
+      ],
+      "local_x_world": [
+        -0.151159,
+        -0.737865,
+        -0.657804
+      ],
+      "local_y_world": [
+        0.737865,
+        -0.527047,
+        0.421637
+      ],
+      "local_z_world": [
+        -0.657804,
+        -0.421636,
+        0.624112
+      ],
+      "deform": true
+    },
+    {
+      "name": "Serpent2.LHead",
+      "parent": "Serpent2.L",
+      "head_world": [
+        0.33,
+        -0.11,
+        1.599999
+      ],
+      "tail_world": [
+        0.480768,
+        -0.22846,
+        1.675383
+      ],
+      "local_x_world": [
+        -0.259984,
+        -0.731791,
+        -0.629992
+      ],
+      "local_y_world": [
+        0.731792,
+        -0.57498,
+        0.365895
+      ],
+      "local_z_world": [
+        -0.629991,
+        -0.365896,
+        0.685005
+      ],
+      "deform": true
+    },
+    {
+      "name": "Serpent2.LJaw",
+      "parent": "Serpent2.LHead",
+      "head_world": [
+        0.3896,
+        -0.3001,
+        1.652499
+      ],
+      "tail_world": [
+        0.50177,
+        -0.399391,
+        1.511057
+      ],
+      "local_x_world": [
+        -0.662811,
+        -0.748787,
+        0
+      ],
+      "local_y_world": [
+        0.544446,
+        -0.481933,
+        -0.686527
+      ],
+      "local_z_world": [
+        0.514062,
+        -0.455037,
+        0.727105
+      ],
+      "deform": true
+    },
+    {
+      "name": "Serpent3.L",
+      "parent": "Head",
+      "head_world": [
+        0.16,
+        -0.01,
+        1.38
+      ],
+      "tail_world": [
+        0.3,
+        -0.11,
+        1.43
+      ],
+      "local_x_world": [
+        -0.381886,
+        -0.781404,
+        -0.49353
+      ],
+      "local_y_world": [
+        0.781404,
+        -0.558146,
+        0.279072
+      ],
+      "local_z_world": [
+        -0.49353,
+        -0.279072,
+        0.82374
+      ],
+      "deform": true
+    },
+    {
+      "name": "Serpent3.LHead",
+      "parent": "Serpent3.L",
+      "head_world": [
+        0.3,
+        -0.11,
+        1.43
+      ],
+      "tail_world": [
+        0.509611,
+        -0.302143,
+        1.43
+      ],
+      "local_x_world": [
+        -0.675725,
+        -0.737154,
+        0
+      ],
+      "local_y_world": [
+        0.737154,
+        -0.675725,
+        0
+      ],
+      "local_z_world": [
+        0,
+        0,
+        1
+      ],
+      "deform": true
+    },
+    {
+      "name": "Serpent3.LJaw",
+      "parent": "Serpent3.LHead",
+      "head_world": [
+        0.3625,
+        -0.3865,
+        1.4077
+      ],
+      "tail_world": [
+        0.499934,
+        -0.47823,
+        1.176284
+      ],
+      "local_x_world": [
+        -0.55515,
+        -0.83175,
+        0
+      ],
+      "local_y_world": [
+        0.483323,
+        -0.322593,
+        -0.813838
+      ],
+      "local_z_world": [
+        0.67691,
+        -0.451802,
+        0.581092
+      ],
+      "deform": true
+    },
+    {
+      "name": "Serpent4.L",
+      "parent": "Head",
+      "head_world": [
+        0.16,
+        -0.01,
+        1.23
+      ],
+      "tail_world": [
+        0.28,
+        -0.11,
+        1.23
+      ],
+      "local_x_world": [
+        -0.640185,
+        -0.768221,
+        0.000001
+      ],
+      "local_y_world": [
+        0.768221,
+        -0.640185,
+        0
+      ],
+      "local_z_world": [
+        0.000001,
+        0.000001,
+        1
+      ],
+      "deform": true
+    },
+    {
+      "name": "Serpent4.LHead",
+      "parent": "Serpent4.L",
+      "head_world": [
+        0.28,
+        -0.11,
+        1.23
+      ],
+      "tail_world": [
+        0.351437,
+        -0.208226,
+        1.131773
+      ],
+      "local_x_world": [
+        0.436513,
+        -0.45733,
+        0.774794
+      ],
+      "local_y_world": [
+        0.457329,
+        -0.628828,
+        -0.628828
+      ],
+      "local_z_world": [
+        0.774794,
+        0.628828,
+        -0.065342
+      ],
+      "deform": true
+    },
+    {
+      "name": "Serpent1.R",
+      "parent": "Head",
+      "head_world": [
+        -0.119999,
+        -0.01,
+        1.63
+      ],
+      "tail_world": [
+        -0.29,
+        -0.11,
+        1.69
+      ],
+      "local_x_world": [
+        -0.320571,
+        0.824621,
+        0.466084
+      ],
+      "local_y_world": [
+        -0.824621,
+        -0.485071,
+        0.291043
+      ],
+      "local_z_world": [
+        0.466084,
+        -0.291043,
+        0.8355
+      ],
+      "deform": true
+    },
+    {
+      "name": "Serpent1.RHead",
+      "parent": "Serpent1.R",
+      "head_world": [
+        -0.29,
+        -0.11,
+        1.689999
+      ],
+      "tail_world": [
+        -0.315214,
+        -0.165472,
+        1.745471
+      ],
+      "local_x_world": [
+        0.713494,
+        0.305995,
+        0.630312
+      ],
+      "local_y_world": [
+        -0.305996,
+        -0.673189,
+        0.673189
+      ],
+      "local_z_world": [
+        0.630311,
+        -0.673189,
+        -0.386684
+      ],
+      "deform": true
+    },
+    {
+      "name": "Serpent1.RJaw",
+      "parent": "Serpent1.RHead",
+      "head_world": [
+        -0.2792,
+        -0.137,
+        1.767099
+      ],
+      "tail_world": [
+        -0.342584,
+        -0.163465,
+        1.721579
+      ],
+      "local_x_world": [
+        -0.385299,
+        0.922792,
+        0
+      ],
+      "local_y_world": [
+        -0.76921,
+        -0.321172,
+        -0.552417
+      ],
+      "local_z_world": [
+        -0.509766,
+        -0.212846,
+        0.833568
+      ],
+      "deform": true
+    },
+    {
+      "name": "Serpent2.R",
+      "parent": "Head",
+      "head_world": [
+        -0.19,
+        -0.01,
+        1.52
+      ],
+      "tail_world": [
+        -0.33,
+        -0.11,
+        1.6
+      ],
+      "local_x_world": [
+        -0.151157,
+        0.737865,
+        0.657805
+      ],
+      "local_y_world": [
+        -0.737865,
+        -0.527046,
+        0.421637
+      ],
+      "local_z_world": [
+        0.657805,
+        -0.421637,
+        0.624111
+      ],
+      "deform": true
+    },
+    {
+      "name": "Serpent2.RHead",
+      "parent": "Serpent2.R",
+      "head_world": [
+        -0.33,
+        -0.11,
+        1.6
+      ],
+      "tail_world": [
+        -0.467977,
+        -0.218411,
+        1.668988
+      ],
+      "local_x_world": [
+        -0.259984,
+        0.731792,
+        0.629992
+      ],
+      "local_y_world": [
+        -0.731792,
+        -0.574979,
+        0.365895
+      ],
+      "local_z_world": [
+        0.629991,
+        -0.365896,
+        0.685004
+      ],
+      "deform": true
+    },
+    {
+      "name": "Serpent2.RJaw",
+      "parent": "Serpent2.RHead",
+      "head_world": [
+        -0.3656,
+        -0.2893,
+        1.6462
+      ],
+      "tail_world": [
+        -0.495246,
+        -0.338892,
+        1.518596
+      ],
+      "local_x_world": [
+        -0.357275,
+        0.933999,
+        0
+      ],
+      "local_y_world": [
+        -0.687606,
+        -0.263024,
+        -0.676769
+      ],
+      "local_z_world": [
+        -0.632101,
+        -0.241793,
+        0.736196
+      ],
+      "deform": true
+    },
+    {
+      "name": "Serpent3.R",
+      "parent": "Head",
+      "head_world": [
+        -0.16,
+        -0.01,
+        1.38
+      ],
+      "tail_world": [
+        -0.3,
+        -0.11,
+        1.43
+      ],
+      "local_x_world": [
+        -0.381885,
+        0.781404,
+        0.49353
+      ],
+      "local_y_world": [
+        -0.781404,
+        -0.558145,
+        0.279072
+      ],
+      "local_z_world": [
+        0.49353,
+        -0.279073,
+        0.82374
+      ],
+      "deform": true
+    },
+    {
+      "name": "Serpent3.RHead",
+      "parent": "Serpent3.R",
+      "head_world": [
+        -0.3,
+        -0.11,
+        1.43
+      ],
+      "tail_world": [
+        -0.487422,
+        -0.281804,
+        1.43
+      ],
+      "local_x_world": [
+        -0.675725,
+        0.737154,
+        0
+      ],
+      "local_y_world": [
+        -0.737154,
+        -0.675724,
+        0
+      ],
+      "local_z_world": [
+        0,
+        0,
+        1
+      ],
+      "deform": true
+    },
+    {
+      "name": "Serpent3.RJaw",
+      "parent": "Serpent3.RHead",
+      "head_world": [
+        -0.3365,
+        -0.3615,
+        1.4223
+      ],
+      "tail_world": [
+        -0.50599,
+        -0.426041,
+        1.244111
+      ],
+      "local_x_world": [
+        -0.355866,
+        0.934537,
+        0
+      ],
+      "local_y_world": [
+        -0.666625,
+        -0.253847,
+        -0.700837
+      ],
+      "local_z_world": [
+        -0.654958,
+        -0.249404,
+        0.713321
+      ],
+      "deform": true
+    },
+    {
+      "name": "Serpent4.R",
+      "parent": "Head",
+      "head_world": [
+        -0.16,
+        -0.01,
+        1.23
+      ],
+      "tail_world": [
+        -0.28,
+        -0.11,
+        1.23
+      ],
+      "local_x_world": [
+        -0.640184,
+        0.768221,
+        0
+      ],
+      "local_y_world": [
+        -0.768221,
+        -0.640184,
+        0
+      ],
+      "local_z_world": [
+        0,
+        0,
+        1
+      ],
+      "deform": true
+    },
+    {
+      "name": "Serpent4.RHead",
+      "parent": "Serpent4.R",
+      "head_world": [
+        -0.28,
+        -0.11,
+        1.23
+      ],
+      "tail_world": [
+        -0.351437,
+        -0.208226,
+        1.131774
+      ],
+      "local_x_world": [
+        0.436513,
+        0.457329,
+        -0.774795
+      ],
+      "local_y_world": [
+        -0.45733,
+        -0.628828,
+        -0.628828
+      ],
+      "local_z_world": [
+        -0.774794,
+        0.628828,
+        -0.065341
+      ],
+      "deform": true
+    },
+    {
+      "name": "CrownCurl.L",
+      "parent": "Head",
+      "head_world": [
+        0.100001,
+        0.01,
+        1.679999
+      ],
+      "tail_world": [
+        0.100001,
+        0.03,
+        1.829999
+      ],
+      "local_x_world": [
+        1,
+        0,
+        0
+      ],
+      "local_y_world": [
+        0,
+        0.132164,
+        0.991228
+      ],
+      "local_z_world": [
+        0,
+        -0.991228,
+        0.132164
+      ],
+      "deform": true
+    },
+    {
+      "name": "CrownHead.L",
+      "parent": "CrownCurl.L",
+      "head_world": [
+        0.100001,
+        0.03,
+        1.829999
+      ],
+      "tail_world": [
+        0.230391,
+        0.048627,
+        1.904508
+      ],
+      "local_x_world": [
+        0.338945,
+        -0.861641,
+        -0.377745
+      ],
+      "local_y_world": [
+        0.861641,
+        0.123091,
+        0.492365
+      ],
+      "local_z_world": [
+        -0.377745,
+        -0.492365,
+        0.784146
+      ],
+      "deform": true
+    },
+    {
+      "name": "CrownCurl.R",
+      "parent": "Head",
+      "head_world": [
+        -0.13,
+        0.02,
+        1.649999
+      ],
+      "tail_world": [
+        -0.109999,
+        0.04,
+        1.839999
+      ],
+      "local_x_world": [
+        0.990182,
+        -0.104116,
+        -0.09327
+      ],
+      "local_y_world": [
+        0.104116,
+        0.104116,
+        0.9891
+      ],
+      "local_z_world": [
+        -0.09327,
+        -0.9891,
+        0.113934
+      ],
+      "deform": true
+    },
+    {
+      "name": "CrownHead.R",
+      "parent": "CrownCurl.R",
+      "head_world": [
+        -0.109999,
+        0.04,
+        1.839999
+      ],
+      "tail_world": [
+        -0.242207,
+        0.172208,
+        1.884069
+      ],
+      "local_x_world": [
+        0.719423,
+        0.688247,
+        0.093526
+      ],
+      "local_y_world": [
+        -0.688247,
+        0.688248,
+        0.229416
+      ],
+      "local_z_world": [
+        0.093525,
+        -0.229416,
+        0.968825
+      ],
+      "deform": true
+    },
+    {
+      "name": "Shoulder.L",
+      "parent": "Chest",
+      "head_world": [
+        0.15,
+        -0.06,
+        1.16
+      ],
+      "tail_world": [
+        0.27,
+        -0.09,
+        1.11
+      ],
+      "local_x_world": [
+        -0.043668,
+        -0.899438,
+        0.434861
+      ],
+      "local_y_world": [
+        0.899438,
+        -0.22486,
+        -0.374765
+      ],
+      "local_z_world": [
+        0.434861,
+        0.374766,
+        0.818808
+      ],
+      "deform": true
+    },
+    {
+      "name": "UpperArm.L",
+      "parent": "Shoulder.L",
+      "head_world": [
+        0.27,
+        -0.09,
+        1.11
+      ],
+      "tail_world": [
+        0.34,
+        -0.21,
+        0.92
+      ],
+      "local_x_world": [
+        0.819557,
+        -0.297402,
+        0.489774
+      ],
+      "local_y_world": [
+        0.297401,
+        -0.509831,
+        -0.807233
+      ],
+      "local_z_world": [
+        0.489775,
+        0.807232,
+        -0.329388
+      ],
+      "deform": true
+    },
+    {
+      "name": "Forearm.L",
+      "parent": "UpperArm.L",
+      "head_world": [
+        0.34,
+        -0.21,
+        0.92
+      ],
+      "tail_world": [
+        0.16,
+        -0.51,
+        0.9
+      ],
+      "local_x_world": [
+        -0.83346,
+        0.513657,
+        -0.203718
+      ],
+      "local_y_world": [
+        -0.513657,
+        -0.856095,
+        -0.057073
+      ],
+      "local_z_world": [
+        -0.203718,
+        0.057073,
+        0.977365
+      ],
+      "deform": true
+    },
+    {
+      "name": "Hand.L",
+      "parent": "Forearm.L",
+      "head_world": [
+        0.16,
+        -0.51,
+        0.9
+      ],
+      "tail_world": [
+        0.035,
+        -0.63,
+        0.92
+      ],
+      "local_x_world": [
+        -0.645831,
+        0.71663,
+        0.263333
+      ],
+      "local_y_world": [
+        -0.71663,
+        -0.687964,
+        0.114661
+      ],
+      "local_z_world": [
+        0.263333,
+        -0.114661,
+        0.957867
+      ],
+      "deform": true
+    },
+    {
+      "name": "Claws.L",
+      "parent": "Hand.L",
+      "head_world": [
+        0.035,
+        -0.63,
+        0.92
+      ],
+      "tail_world": [
+        -0.077854,
+        -0.724045,
+        1.014045
+      ],
+      "local_x_world": [
+        0.091641,
+        0.646996,
+        0.756966
+      ],
+      "local_y_world": [
+        -0.646997,
+        -0.539164,
+        0.539164
+      ],
+      "local_z_world": [
+        0.756966,
+        -0.539164,
+        0.369195
+      ],
+      "deform": true
+    },
+    {
+      "name": "Shoulder.R",
+      "parent": "Chest",
+      "head_world": [
+        -0.15,
+        -0.06,
+        1.159999
+      ],
+      "tail_world": [
+        -0.27,
+        -0.09,
+        1.11
+      ],
+      "local_x_world": [
+        -0.043667,
+        0.899438,
+        -0.434861
+      ],
+      "local_y_world": [
+        -0.899438,
+        -0.224859,
+        -0.374765
+      ],
+      "local_z_world": [
+        -0.434861,
+        0.374766,
+        0.818808
+      ],
+      "deform": true
+    },
+    {
+      "name": "UpperArm.R",
+      "parent": "Shoulder.R",
+      "head_world": [
+        -0.27,
+        -0.09,
+        1.11
+      ],
+      "tail_world": [
+        -0.34,
+        -0.21,
+        0.92
+      ],
+      "local_x_world": [
+        0.819557,
+        0.297401,
+        -0.489775
+      ],
+      "local_y_world": [
+        -0.297402,
+        -0.509831,
+        -0.807232
+      ],
+      "local_z_world": [
+        -0.489774,
+        0.807233,
+        -0.329388
+      ],
+      "deform": true
+    },
+    {
+      "name": "Forearm.R",
+      "parent": "UpperArm.R",
+      "head_world": [
+        -0.34,
+        -0.21,
+        0.92
+      ],
+      "tail_world": [
+        -0.16,
+        -0.51,
+        1.04
+      ],
+      "local_x_world": [
+        -0.253845,
+        -0.486664,
+        -0.835895
+      ],
+      "local_y_world": [
+        0.486664,
+        -0.811107,
+        0.324443
+      ],
+      "local_z_world": [
+        -0.835895,
+        -0.324442,
+        0.442737
+      ],
+      "deform": true
+    },
+    {
+      "name": "Hand.R",
+      "parent": "Forearm.R",
+      "head_world": [
+        -0.16,
+        -0.51,
+        1.04
+      ],
+      "tail_world": [
+        -0.035,
+        -0.63,
+        1.08
+      ],
+      "local_x_world": [
+        -0.519218,
+        -0.702902,
+        -0.486151
+      ],
+      "local_y_world": [
+        0.702901,
+        -0.674786,
+        0.224929
+      ],
+      "local_z_world": [
+        -0.486151,
+        -0.224929,
+        0.844432
+      ],
+      "deform": true
+    },
+    {
+      "name": "Claws.R",
+      "parent": "Hand.R",
+      "head_world": [
+        -0.035,
+        -0.63,
+        1.079999
+      ],
+      "tail_world": [
+        0.086596,
+        -0.73133,
+        1.161064
+      ],
+      "local_x_world": [
+        -0.086788,
+        -0.683763,
+        -0.724524
+      ],
+      "local_y_world": [
+        0.683763,
+        -0.569803,
+        0.455842
+      ],
+      "local_z_world": [
+        -0.724524,
+        -0.455842,
+        0.516984
+      ],
+      "deform": true
+    },
+    {
+      "name": "TailCurl1",
+      "parent": "CoiledBody",
+      "head_world": [
+        -0.49,
+        0.37,
+        0.16
+      ],
+      "tail_world": [
+        -0.58,
+        0.56,
+        0.2
+      ],
+      "local_x_world": [
+        0.906317,
+        0.420542,
+        0.041637
+      ],
+      "local_y_world": [
+        -0.420542,
+        0.887812,
+        0.186908
+      ],
+      "local_z_world": [
+        0.041637,
+        -0.186908,
+        0.981495
+      ],
+      "deform": true
+    },
+    {
+      "name": "TailCurl2",
+      "parent": "TailCurl1",
+      "head_world": [
+        -0.58,
+        0.56,
+        0.2
+      ],
+      "tail_world": [
+        -0.64,
+        0.6,
+        0.36
+      ],
+      "local_x_world": [
+        0.904812,
+        0.341882,
+        0.253834
+      ],
+      "local_y_world": [
+        -0.341882,
+        0.227921,
+        0.911685
+      ],
+      "local_z_world": [
+        0.253834,
+        -0.911685,
+        0.323109
+      ],
+      "deform": true
+    },
+    {
+      "name": "TailTip",
+      "parent": "TailCurl2",
+      "head_world": [
+        -0.64,
+        0.6,
+        0.36
+      ],
+      "tail_world": [
+        -0.584675,
+        0.71065,
+        0.484482
+      ],
+      "local_x_world": [
+        0.93905,
+        -0.315244,
+        -0.137138
+      ],
+      "local_y_world": [
+        0.315244,
+        0.630488,
+        0.709299
+      ],
+      "local_z_world": [
+        -0.137138,
+        -0.709299,
+        0.691439
+      ],
+      "deform": true
+    }
+  ],
+  "original_action_ranges_from_prior_24fps_native_census": [
+    {
+      "name": "Idle_tarot_02_venom_coil_serpent_queen_Rig",
+      "frame_range": [
+        1,
+        48
+      ]
+    },
+    {
+      "name": "Snake_Jaw_Fan_Expression_Preview_tarot_02_venom_coil_serpent_qu",
+      "frame_range": [
+        1,
+        42
+      ]
+    },
+    {
+      "name": "Toxic_Serpent_Strike_Preview_tarot_02_venom_coil_serpent_queen_",
+      "frame_range": [
+        1,
+        44
+      ]
+    },
+    {
+      "name": "Venomous_Gaze_Preview_tarot_02_venom_coil_serpent_queen_Rig",
+      "frame_range": [
+        1,
+        44
+      ]
+    }
+  ],
+  "fitted_roles": {
+    "root": "Root",
+    "grounded_coil": [
+      "CoiledBody",
+      "RisingCoil",
+      "Abdomen",
+      "Waist"
+    ],
+    "upper_body": [
+      "Chest",
+      "Neck",
+      "Head"
+    ],
+    "tail": [
+      "TailCurl1",
+      "TailCurl2",
+      "TailTip"
+    ],
+    "snake_hair": [
+      [
+        "Serpent1.L",
+        "Serpent1.LHead"
+      ],
+      [
+        "Serpent2.L",
+        "Serpent2.LHead"
+      ],
+      [
+        "Serpent3.L",
+        "Serpent3.LHead"
+      ],
+      [
+        "Serpent4.L",
+        "Serpent4.LHead"
+      ],
+      [
+        "Serpent1.R",
+        "Serpent1.RHead"
+      ],
+      [
+        "Serpent2.R",
+        "Serpent2.RHead"
+      ],
+      [
+        "Serpent3.R",
+        "Serpent3.RHead"
+      ],
+      [
+        "Serpent4.R",
+        "Serpent4.RHead"
+      ]
+    ],
+    "crown": [
+      "CrownCurl.L",
+      "CrownHead.L",
+      "CrownCurl.R",
+      "CrownHead.R"
+    ],
+    "authored_jaw_controls": [
+      "Jaw",
+      "Serpent1.LJaw",
+      "Serpent2.LJaw",
+      "Serpent3.LJaw",
+      "Serpent1.RJaw",
+      "Serpent2.RJaw",
+      "Serpent3.RJaw"
+    ]
+  },
+  "proposed_locomotion": "grounded coil glide in place, traveling body/yaw wave and tail curl, rising torso and head counterbalance, separately phased serpent heads and crown; no humanoid foot cycle",
+  "status": "actual native original combat preservation gate passed; new locomotion review numeric gate PASSED all 30 emitted samples; visualization/world integration pending",
+  "added_action": "walk",
+  "new_action_30fps_frames": [
+    1,
+    30
+  ],
+  "original_animation_preservation_gate": "fresh native emitted original names, per-clip sample joint positions/range/duration, source original pose clips preserved without reauthoring; current production remains unchanged",
+  "actual_output_sha256": "225497e2c42c7c73f9435dc3026224203a45c1db8dc0f9e1e9e803fce7205330",
+  "actual_output_review_only": true,
+  "source_influences_policy": "preserve authentic 8-influence skin, both JOINTS_1/WEIGHTS_1; never truncate",
+  "common_authoring_fps": 120,
+  "native_new_walk_frame_range_120fps": [
+    4,
+    120
+  ],
+  "native_emitted_walk_range_30fps": [
+    1,
+    30
+  ]
+}

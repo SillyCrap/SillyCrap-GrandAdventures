@@ -1,0 +1,189 @@
+{
+  "source_sha256": "ff16d0b6f4df93fb381dc83deef5e022dc5ac68f52aaff5d6a0f42688953b4af",
+  "source_dependencies": {
+    "tarot_02_venom_coil_serpent_queen_native_00.bin": "081f59d5c13a0db3296b4abc4fee7a4f88e02813f8831ed476a0aca433e1409b",
+    "tarot_02_venom_coil_serpent_queen_native_01.bin": "2dca9eaf06466ea4737d0da1709d404b0343ce2d920fc4f93ec6288fcf9feffd",
+    "tarot_02_venom_coil_serpent_queen_native_02.bin": "0eba2144f06486c48b73b2a95785ffe40eb9ac14bd4714623099ee5d82d895f9",
+    "tarot_02_venom_coil_serpent_queen_original_albedo.png": "e5fa851a4f207861fa77cebe42ac09e27b8869d8a0e41a0af5c0a8c4e8410844"
+  },
+  "output_sha256": "225497e2c42c7c73f9435dc3026224203a45c1db8dc0f9e1e9e803fce7205330",
+  "source_vertices": 175073,
+  "emitted_vertices": 183280,
+  "source_triangles": 179978,
+  "emitted_triangles": 179978,
+  "bone_count": 49,
+  "original_bone_names_preserved": true,
+  "zero_unweighted_vertices": 0,
+  "original_pre_export_mesh_uv_weights_exact": true,
+  "native_all_source_influences_exported": true,
+  "original_animation_accessor_times_seconds": {
+    "Idle": [
+      0.041666666666666664,
+      2
+    ],
+    "Snake_Jaw_Fan_Expression_Preview": [
+      0.041666666666666664,
+      1.75
+    ],
+    "Toxic_Serpent_Strike_Preview": [
+      0.041666666666666664,
+      1.8333333333333333
+    ],
+    "Venomous_Gaze_Preview": [
+      0.041666666666666664,
+      1.8333333333333333
+    ]
+  },
+  "emitted_animation_accessor_times_seconds": {
+    "Idle": [
+      0.041666666666666664,
+      2
+    ],
+    "Snake_Jaw_Fan_Expression_Preview": [
+      0.041666666666666664,
+      1.75
+    ],
+    "Toxic_Serpent_Strike_Preview": [
+      0.041666666666666664,
+      1.8333333333333333
+    ],
+    "Venomous_Gaze_Preview": [
+      0.041666666666666664,
+      1.8333333333333333
+    ],
+    "walk": [
+      0.03333333333333333,
+      1
+    ]
+  },
+  "original_animation_endpoint_times_exact": true,
+  "original_texture_pixels_identical": true,
+  "preserved_original_actions": {
+    "Idle": {
+      "source_range_30fps": [
+        1.25,
+        60
+      ],
+      "emitted_range_30fps": [
+        1.25,
+        60
+      ],
+      "duration_delta_seconds": 0,
+      "maximum_sampled_bone_transform_delta": 0.0000012814998626708984,
+      "maximum_sampled_joint_head_delta_m": 0.0000014539899186346594,
+      "within_5mm_joint_and_1frame_duration": true,
+      "source_sampled_severe_unique": 0,
+      "emitted_sampled_severe_unique": 0,
+      "source_sampled_severe_peak": 0,
+      "emitted_sampled_severe_peak": 0
+    },
+    "Snake_Jaw_Fan_Expression_Preview": {
+      "source_range_30fps": [
+        1.25,
+        52.5
+      ],
+      "emitted_range_30fps": [
+        1.25,
+        52.5
+      ],
+      "duration_delta_seconds": 0,
+      "maximum_sampled_bone_transform_delta": 0.0000010132789611816406,
+      "maximum_sampled_joint_head_delta_m": 0.0000011154989762433113,
+      "within_5mm_joint_and_1frame_duration": true,
+      "source_sampled_severe_unique": 0,
+      "emitted_sampled_severe_unique": 0,
+      "source_sampled_severe_peak": 0,
+      "emitted_sampled_severe_peak": 0
+    },
+    "Toxic_Serpent_Strike_Preview": {
+      "source_range_30fps": [
+        1.25,
+        55
+      ],
+      "emitted_range_30fps": [
+        1.25,
+        55
+      ],
+      "duration_delta_seconds": 0,
+      "maximum_sampled_bone_transform_delta": 0.0000012367963790893555,
+      "maximum_sampled_joint_head_delta_m": 0.000001443875616402299,
+      "within_5mm_joint_and_1frame_duration": true,
+      "source_sampled_severe_unique": 0,
+      "emitted_sampled_severe_unique": 0,
+      "source_sampled_severe_peak": 0,
+      "emitted_sampled_severe_peak": 0
+    },
+    "Venomous_Gaze_Preview": {
+      "source_range_30fps": [
+        1.25,
+        55
+      ],
+      "emitted_range_30fps": [
+        1.25,
+        55
+      ],
+      "duration_delta_seconds": 0,
+      "maximum_sampled_bone_transform_delta": 0.0000012069940567016602,
+      "maximum_sampled_joint_head_delta_m": 0.000001324910375090573,
+      "within_5mm_joint_and_1frame_duration": true,
+      "source_sampled_severe_unique": 0,
+      "emitted_sampled_severe_unique": 0,
+      "source_sampled_severe_peak": 0,
+      "emitted_sampled_severe_peak": 0
+    }
+  },
+  "authoring_timebase_fps": 120,
+  "new_walk_native_keys_120fps": [
+    4,
+    120
+  ],
+  "final_walk_target_30fps": [
+    1,
+    30
+  ],
+  "added_action": "walk",
+  "locomotion_type": "ground-hugging serpentine coiled travel wave and independent serpent head follow-through, no fabricated feet",
+  "native_locomotion": {
+    "frames_checked": 30,
+    "loop_world_error_m": 0,
+    "root_horizontal_drift_m": 0,
+    "peak_vertex_motion_m": 0.2121444457306024,
+    "severe_peak": 0,
+    "severe_unique": 0,
+    "max_edge_growth_m": 0.011818576604127884,
+    "support_q05_z_m": {
+      "coil": [
+        0.013896537525579337,
+        0.01576993428170681
+      ]
+    },
+    "coil_tail_pendulum_travel_m": {
+      "CoiledBody": 0.017177813200622196,
+      "RisingCoil": 0.04473556034789743,
+      "Waist": 0.02628491757851674,
+      "TailTip": 0.11675896703847059
+    }
+  },
+  "emitted_locomotion": {
+    "frames_checked": 30,
+    "loop_world_error_m": 0,
+    "root_horizontal_drift_m": 0,
+    "peak_vertex_motion_m": 0.21214421355460392,
+    "severe_peak": 0,
+    "severe_unique": 0,
+    "max_edge_growth_m": 0.011818476021289825,
+    "support_q05_z_m": {
+      "coil": [
+        0.013951418921351433,
+        0.015917226672172546
+      ]
+    },
+    "coil_tail_pendulum_travel_m": {
+      "CoiledBody": 0.017177828477199578,
+      "RisingCoil": 0.044735546340386664,
+      "Waist": 0.026284801621822357,
+      "TailTip": 0.1167588341884118
+    }
+  },
+  "production_ready": false
+}
