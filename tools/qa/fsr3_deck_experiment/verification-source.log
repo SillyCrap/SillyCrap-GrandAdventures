@@ -1,0 +1,7 @@
+Upstream exact PR 111631 head a2f49a1676608b29a0ce39fe20bc43119b609008
+12 original source Git blob hashes matched pinned tree
+13 files / 25 hunks: git apply --check PASS; actual isolated application PASS; git apply --reverse --check PASS
+patch sha256 2fe182628847c2d8041af26d767f10aebfb3d260d611a28d4443c6e4852b02dd
+helper sha256 e88952cf6aa7107535d0aa04c2a3a45af828f1f8ccfc8d505e81c671c1235277
+Exact patched helper compiled with GCC C++17 -Wall -Wextra -Werror, CPU tests 32/32 PASS; ASan/UBSan 32/32 PASS (leak scanning disabled by sandbox).
+Full engine compilation, native GPU rendering, Windows provider and physical Deck verification: NOT RUN.

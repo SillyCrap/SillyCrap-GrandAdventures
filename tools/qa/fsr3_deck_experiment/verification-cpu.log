@@ -1,0 +1,33 @@
+PASS 60 FPS seconds become SDK ms
+PASS Deck 40 Hz time conversion
+PASS 30 FPS time conversion
+PASS long pause clamps and requests reset
+PASS zero step safe reset
+PASS negative step safe reset
+PASS NaN step safe reset
+PASS sub-ms step guard
+PASS first viewport first frame resets
+PASS stable successive frames keep history
+PASS second viewport starts independently
+PASS smooth camera translation no reset
+PASS camera teleport resets
+PASS camera yaw cut resets
+PASS camera roll cut resets
+PASS small continuous zoom keeps history
+PASS large projection cut resets
+PASS projection type change resets
+PASS render size change resets
+PASS output size change resets
+PASS explicit model/scene generation change resets
+PASS other viewport history unaffected by model swap
+PASS skipped viewport frames reset
+PASS duplicate/stale render frame resets
+PASS elapsed time discontinuity resets
+PASS degenerate camera rejected
+PASS invalid projection resets
+PASS invalid render size resets
+PASS failed dispatch invalidates history
+PASS failed P1 dispatch does not disturb P2
+PASS successful recovery resumes normal accumulation
+PASS direct reset invalidates current context
+PURE FSR3 HISTORY/FRAME CONTRACT 32 passed. NO GPU TEST.

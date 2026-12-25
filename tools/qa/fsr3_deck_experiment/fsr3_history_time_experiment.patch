@@ -1,0 +1,664 @@
+diff --git a/servers/rendering/renderer_rd/effects/ffx/fsr3_upscaler.h b/servers/rendering/renderer_rd/effects/ffx/fsr3_upscaler.h
+--- a/servers/rendering/renderer_rd/effects/ffx/fsr3_upscaler.h
++++ b/servers/rendering/renderer_rd/effects/ffx/fsr3_upscaler.h
+@@ -41,7 +41,8 @@
+ #include "servers/rendering/renderer_rd/shaders/effects/ffx/fsr3upscaler/fsr3upscaler_shading_change_pass.glsl.gen.h"
+ #include "servers/rendering/renderer_rd/shaders/effects/ffx/fsr3upscaler/fsr3upscaler_shading_change_pyramid_pass.glsl.gen.h"
+ 
+-#include "ffx_common.h"
++#include "ffx_common.h"
++#include "fsr3_history_state.h"
+ #include "servers/rendering/rendering_server.h"
+ 
+ #include "thirdparty/amd-ffx/ffx_fsr3upscaler.h"
+@@ -50,13 +51,18 @@
+ class FSR3UpscalerContext {
+ public:
+ 	FFXCommon::Scratch scratch;
+-	FfxFsr3UpscalerContext fsr_context;
+-	FfxFsr3UpscalerContextDescription fsr_desc;
+-
+-	// Output resources from FSR3 Upscaler that are required for frame generation
+-	FfxResourceInternal reconstructed_prev_nearest_depth;
+-	FfxResourceInternal dilated_depth;
+-	FfxResourceInternal dilated_motion_vectors;
++	FfxFsr3UpscalerContext fsr_context{};
++	FfxFsr3UpscalerContextDescription fsr_desc{};
++	FSR3HistoryState history;
++	bool context_created = false;
++	bool reconstructed_depth_created = false;
++	bool dilated_depth_created = false;
++	bool dilated_motion_created = false;
++
++	// Output resources from FSR3 Upscaler that are required for frame generation
++	FfxResourceInternal reconstructed_prev_nearest_depth{};
++	FfxResourceInternal dilated_depth{};
++	FfxResourceInternal dilated_motion_vectors{};
+ 	// Only if autogen reactive is used
+ 	RID generated_reactive_mask = RID();
+ 
+@@ -89,7 +95,7 @@
+ 	FSR3UpscalerEffect();
+ 	~FSR3UpscalerEffect();
+ 	FSR3UpscalerContext *create_context(Size2i p_internal_size, Size2i p_target_size, bool p_autogen_reactive);
+-	void upscale(const Parameters &p_params);
++	bool upscale(const Parameters &p_params);
+ 
+ private:
+ 	struct {
+diff --git a/servers/rendering/renderer_rd/effects/ffx/fsr3_upscaler.cpp b/servers/rendering/renderer_rd/effects/ffx/fsr3_upscaler.cpp
+--- a/servers/rendering/renderer_rd/effects/ffx/fsr3_upscaler.cpp
++++ b/servers/rendering/renderer_rd/effects/ffx/fsr3_upscaler.cpp
+@@ -53,11 +53,18 @@
+ 		RD::get_singleton()->free_rid(generated_reactive_mask);
+ 	}
+ 
+-	fsr_desc.backendInterface.fpDestroyResource(&fsr_desc.backendInterface, reconstructed_prev_nearest_depth, -1);
+-	fsr_desc.backendInterface.fpDestroyResource(&fsr_desc.backendInterface, dilated_depth, -1);
+-	fsr_desc.backendInterface.fpDestroyResource(&fsr_desc.backendInterface, dilated_motion_vectors, -1);
+-
+-	ffxFsr3UpscalerContextDestroy(&fsr_context);
++	if (reconstructed_depth_created) {
++		fsr_desc.backendInterface.fpDestroyResource(&fsr_desc.backendInterface, reconstructed_prev_nearest_depth, -1);
++	}
++	if (dilated_depth_created) {
++		fsr_desc.backendInterface.fpDestroyResource(&fsr_desc.backendInterface, dilated_depth, -1);
++	}
++	if (dilated_motion_created) {
++		fsr_desc.backendInterface.fpDestroyResource(&fsr_desc.backendInterface, dilated_motion_vectors, -1);
++	}
++	if (context_created) {
++		ffxFsr3UpscalerContextDestroy(&fsr_context);
++	}
+ }
+ 
+ FSR3UpscalerEffect::FSR3UpscalerEffect() {
+@@ -394,8 +401,9 @@
+ 
+ 	FFXCommon::create_ffx_interface(&context->fsr_desc.backendInterface, &context->scratch, &device);
+ 	FfxErrorCode result = ffxFsr3UpscalerContextCreate(&context->fsr_context, &context->fsr_desc);
+-	if (result == FFX_OK) {
+-		FfxFsr3UpscalerSharedResourceDescriptions shared_resource_descriptions;
++	if (result == FFX_OK) {
++		context->context_created = true;
++		FfxFsr3UpscalerSharedResourceDescriptions shared_resource_descriptions;
+ 		ffxFsr3UpscalerGetSharedResourceDescriptions(&context->fsr_context, &shared_resource_descriptions);
+ 
+ 		// Create shared resources
+@@ -405,22 +413,25 @@
+ 			memdelete(context);
+ 			return nullptr;
+ 		}
+-
+-		result = context->fsr_desc.backendInterface.fpCreateResource(&context->fsr_desc.backendInterface, &shared_resource_descriptions.dilatedDepth, -1, &context->dilated_depth);
+-		if (result != FFX_OK) {
+-			ERR_PRINT("Failed to create FSR3 Upscaler shared resource: reconstructed_prev_nearest_depth.");
+-			memdelete(context);
+-			return nullptr;
+-		}
+-
+-		result = context->fsr_desc.backendInterface.fpCreateResource(&context->fsr_desc.backendInterface, &shared_resource_descriptions.dilatedMotionVectors, -1, &context->dilated_motion_vectors);
+-		if (result != FFX_OK) {
+-			ERR_PRINT("Failed to create FSR3 Upscaler shared resource: reconstructed_prev_nearest_depth.");
+-			memdelete(context);
+-			return nullptr;
+-		}
+-
+-		if (p_autogen_reactive) {
++
++		context->reconstructed_depth_created = true;
++		result = context->fsr_desc.backendInterface.fpCreateResource(&context->fsr_desc.backendInterface, &shared_resource_descriptions.dilatedDepth, -1, &context->dilated_depth);
++		if (result != FFX_OK) {
++			ERR_PRINT("Failed to create FSR3 Upscaler shared resource: reconstructed_prev_nearest_depth.");
++			memdelete(context);
++			return nullptr;
++		}
++
++		context->dilated_depth_created = true;
++		result = context->fsr_desc.backendInterface.fpCreateResource(&context->fsr_desc.backendInterface, &shared_resource_descriptions.dilatedMotionVectors, -1, &context->dilated_motion_vectors);
++		if (result != FFX_OK) {
++			ERR_PRINT("Failed to create FSR3 Upscaler shared resource: reconstructed_prev_nearest_depth.");
++			memdelete(context);
++			return nullptr;
++		}
++
++		context->dilated_motion_created = true;
++		if (p_autogen_reactive) {
+ 			RD::TextureFormat texture_format;
+ 			texture_format.texture_type = RD::TEXTURE_TYPE_2D;
+ 			texture_format.format = RD::DATA_FORMAT_R8_UNORM;
+@@ -431,7 +442,11 @@
+ 			texture_format.mipmaps = 1;
+ 
+ 			context->generated_reactive_mask = RD::get_singleton()->texture_create(texture_format, RD::TextureView());
+-			ERR_FAIL_COND_V_MSG(context->generated_reactive_mask.is_null(), nullptr, "Failed to create FSR3 Upscaler generated reactive mask texture.");
++			if (context->generated_reactive_mask.is_null()) {
++				ERR_PRINT("Failed to create FSR3 Upscaler generated reactive mask texture.");
++				memdelete(context);
++				return nullptr;
++			}
+ 			RD::get_singleton()->set_resource_name(context->generated_reactive_mask, L"FSR3UPSCALER_GeneratedReactiveMask");
+ 		}
+ 
+@@ -442,8 +457,10 @@
+ 	}
+ }
+ 
+-void FSR3UpscalerEffect::upscale(const Parameters &p_params) {
+-	RID color = p_params.color;
++bool FSR3UpscalerEffect::upscale(const Parameters &p_params) {
++	ERR_FAIL_NULL_V(p_params.context, false);
++	ERR_FAIL_COND_V(p_params.color.is_null() || p_params.depth.is_null() || p_params.velocity.is_null() || p_params.output.is_null(), false);
++	RID color = p_params.color;
+ 	RID depth = p_params.depth;
+ 	RID velocity = p_params.velocity;
+ 	RID reactive = p_params.reactive;
+@@ -514,6 +531,7 @@
+ 
+ 	MaterialStorage::store_camera(p_params.reprojection, dispatch_desc.reprojectionMatrix);
+ 
+-	FfxErrorCode result = ffxFsr3UpscalerContextDispatch(&p_params.context->fsr_context, &dispatch_desc);
+-	ERR_FAIL_COND(result != FFX_OK);
++	FfxErrorCode result = ffxFsr3UpscalerContextDispatch(&p_params.context->fsr_context, &dispatch_desc);
++	ERR_FAIL_COND_V(result != FFX_OK, false);
++	return true;
+ }
+diff --git a/servers/rendering/storage/render_scene_buffers.h b/servers/rendering/storage/render_scene_buffers.h
+--- a/servers/rendering/storage/render_scene_buffers.h
++++ b/servers/rendering/storage/render_scene_buffers.h
+@@ -111,7 +111,9 @@
+ 	RenderSceneBuffers() {}
+ 	virtual ~RenderSceneBuffers() {}
+ 
+-	virtual void configure(const RenderSceneBuffersConfiguration *p_config) = 0;
++	virtual void configure(const RenderSceneBuffersConfiguration *p_config) = 0;
++	// Optional renderer-specific explicit temporal history invalidation.
++	virtual void request_fsr3_history_reset() {}
+ 
+ 	// for those settings that are unlikely to require buffers to be recreated, we'll add setters
+ 	virtual void set_fsr_sharpness(float p_fsr_sharpness) = 0;
+diff --git a/servers/rendering/renderer_rd/storage_rd/render_scene_buffers_rd.h b/servers/rendering/renderer_rd/storage_rd/render_scene_buffers_rd.h
+--- a/servers/rendering/renderer_rd/storage_rd/render_scene_buffers_rd.h
++++ b/servers/rendering/renderer_rd/storage_rd/render_scene_buffers_rd.h
+@@ -82,7 +82,9 @@
+ 	Size2i internal_size = Size2i(0, 0);
+ 	RS::ViewportScaling3DMode scaling_3d_mode = RS::VIEWPORT_SCALING_3D_MODE_OFF;
+ 	float fsr_sharpness = 0.2f;
+-	bool fsr_auto_generate_reactive = false;
++	bool fsr_auto_generate_reactive = false;
++	uint64_t fsr3_history_generation = 1;
++	bool fsr3_frame_output_valid = false;
+ 	float texture_mipmap_bias = 0.0f;
+ 	RS::ViewportAnisotropicFiltering anisotropic_filtering_level = RS::VIEWPORT_ANISOTROPY_4X;
+ 
+@@ -244,7 +246,11 @@
+ 	_FORCE_INLINE_ Size2i get_target_size() const { return target_size; }
+ 	_FORCE_INLINE_ RS::ViewportScaling3DMode get_scaling_3d_mode() const { return scaling_3d_mode; }
+ 	_FORCE_INLINE_ float get_fsr_sharpness() const { return fsr_sharpness; }
+-	_FORCE_INLINE_ bool get_fsr_auto_generate_reactive() const { return fsr_auto_generate_reactive; }
++	_FORCE_INLINE_ bool get_fsr_auto_generate_reactive() const { return fsr_auto_generate_reactive; }
++	void request_fsr3_history_reset() override { ++fsr3_history_generation; fsr3_frame_output_valid = false; }
++	uint64_t get_fsr3_history_generation() const { return fsr3_history_generation; }
++	bool get_fsr3_frame_output_valid() const { return fsr3_frame_output_valid; }
++	void set_fsr3_frame_output_valid(bool p_valid) { fsr3_frame_output_valid = p_valid; }
+ 	_FORCE_INLINE_ RS::ViewportMSAA get_msaa_3d() const { return msaa_3d; }
+ 	_FORCE_INLINE_ RD::TextureSamples get_texture_samples() const { return texture_samples; }
+ 	_FORCE_INLINE_ RS::ViewportScreenSpaceAA get_screen_space_aa() const { return screen_space_aa; }
+diff --git a/servers/rendering/renderer_rd/storage_rd/render_scene_buffers_rd.cpp b/servers/rendering/renderer_rd/storage_rd/render_scene_buffers_rd.cpp
+--- a/servers/rendering/renderer_rd/storage_rd/render_scene_buffers_rd.cpp
++++ b/servers/rendering/renderer_rd/storage_rd/render_scene_buffers_rd.cpp
+@@ -154,7 +154,8 @@
+ #endif
+ }
+ 
+-void RenderSceneBuffersRD::configure(const RenderSceneBuffersConfiguration *p_config) {
++void RenderSceneBuffersRD::configure(const RenderSceneBuffersConfiguration *p_config) {
++	request_fsr3_history_reset();
+ 	RendererRD::TextureStorage *texture_storage = RendererRD::TextureStorage::get_singleton();
+ 
+ 	render_target = p_config->get_render_target();
+diff --git a/servers/rendering/renderer_viewport.cpp b/servers/rendering/renderer_viewport.cpp
+--- a/servers/rendering/renderer_viewport.cpp
++++ b/servers/rendering/renderer_viewport.cpp
+@@ -135,7 +135,14 @@
+ 			float scaling_3d_scale = p_viewport->scaling_3d_scale;
+ 			RS::ViewportScaling3DMode scaling_3d_mode = p_viewport->scaling_3d_mode;
+ 			bool upscaler_available = p_viewport->fsr_enabled;
+-			RS::ViewportScaling3DType scaling_type = RS::scaling_3d_mode_type(scaling_3d_mode);
++			RS::ViewportScaling3DType scaling_type = RS::scaling_3d_mode_type(scaling_3d_mode);
++			// This FSR3 pilot owns one temporal context per render buffer. Never
++			// mix stereo views in the same history; separate split viewports remain independent.
++			if (scaling_3d_mode == RS::VIEWPORT_SCALING_3D_MODE_FSR3 && p_viewport->view_count != 1) {
++				scaling_3d_mode = RS::VIEWPORT_SCALING_3D_MODE_FSR2;
++				scaling_type = RS::scaling_3d_mode_type(scaling_3d_mode);
++				WARN_PRINT_ONCE("FSR3 experimental multiview is disabled; falling back to FSR2.");
++			}
+ 
+ 			if ((!upscaler_available || (scaling_type == RS::VIEWPORT_SCALING_3D_TYPE_SPATIAL)) && scaling_3d_scale >= (1.0 - EPSILON) && scaling_3d_scale <= (1.0 + EPSILON)) {
+ 				// No 3D scaling for spatial modes? Ignore scaling mode, this just introduces overhead.
+@@ -1259,10 +1266,13 @@
+ 	Viewport *viewport = viewport_owner.get_or_null(p_viewport);
+ 	ERR_FAIL_NULL(viewport);
+ 
+-	viewport->camera = p_camera;
+-}
+-
+-void RendererViewport::viewport_set_scenario(RID p_viewport, RID p_scenario) {
++	if (viewport->camera != p_camera && viewport->render_buffers.is_valid()) {
++		viewport->render_buffers->request_fsr3_history_reset();
++	}
++	viewport->camera = p_camera;
++}
++
++void RendererViewport::viewport_set_scenario(RID p_viewport, RID p_scenario) {
+ 	Viewport *viewport = viewport_owner.get_or_null(p_viewport);
+ 	ERR_FAIL_NULL(viewport);
+ 
+@@ -1270,13 +1280,24 @@
+ 		RSG::scene->scenario_remove_viewport_visibility_mask(viewport->scenario, p_viewport);
+ 	}
+ 
+-	viewport->scenario = p_scenario;
+-	if (viewport->use_occlusion_culling) {
+-		RendererSceneOcclusionCull::get_singleton()->buffer_set_scenario(p_viewport, p_scenario);
+-	}
+-}
+-
+-void RendererViewport::viewport_attach_canvas(RID p_viewport, RID p_canvas) {
++	if (viewport->scenario != p_scenario && viewport->render_buffers.is_valid()) {
++		viewport->render_buffers->request_fsr3_history_reset();
++	}
++	viewport->scenario = p_scenario;
++	if (viewport->use_occlusion_culling) {
++		RendererSceneOcclusionCull::get_singleton()->buffer_set_scenario(p_viewport, p_scenario);
++	}
++}
++
++void RendererViewport::viewport_reset_fsr3_history(RID p_viewport) {
++	Viewport *viewport = viewport_owner.get_or_null(p_viewport);
++	ERR_FAIL_NULL(viewport);
++	if (viewport->render_buffers.is_valid()) {
++		viewport->render_buffers->request_fsr3_history_reset();
++	}
++}
++
++void RendererViewport::viewport_attach_canvas(RID p_viewport, RID p_canvas) {
+ 	Viewport *viewport = viewport_owner.get_or_null(p_viewport);
+ 	ERR_FAIL_NULL(viewport);
+ 
+diff --git a/servers/rendering/renderer_viewport.h b/servers/rendering/renderer_viewport.h
+--- a/servers/rendering/renderer_viewport.h
++++ b/servers/rendering/renderer_viewport.h
+@@ -256,7 +256,8 @@
+ 	bool viewport_is_environment_disabled(Viewport *viewport);
+ 
+ 	void viewport_attach_camera(RID p_viewport, RID p_camera);
+-	void viewport_set_scenario(RID p_viewport, RID p_scenario);
++	void viewport_set_scenario(RID p_viewport, RID p_scenario);
++	void viewport_reset_fsr3_history(RID p_viewport);
+ 	void viewport_attach_canvas(RID p_viewport, RID p_canvas);
+ 	void viewport_remove_canvas(RID p_viewport, RID p_canvas);
+ 	void viewport_set_canvas_transform(RID p_viewport, RID p_canvas, const Transform2D &p_offset);
+diff --git a/servers/rendering/rendering_server.h b/servers/rendering/rendering_server.h
+--- a/servers/rendering/rendering_server.h
++++ b/servers/rendering/rendering_server.h
+@@ -1035,7 +1035,8 @@
+ 	virtual void viewport_set_disable_2d(RID p_viewport, bool p_disable) = 0;
+ 
+ 	virtual void viewport_attach_camera(RID p_viewport, RID p_camera) = 0;
+-	virtual void viewport_set_scenario(RID p_viewport, RID p_scenario) = 0;
++	virtual void viewport_set_scenario(RID p_viewport, RID p_scenario) = 0;
++	virtual void viewport_reset_fsr3_history(RID p_viewport) = 0;
+ 	virtual void viewport_attach_canvas(RID p_viewport, RID p_canvas) = 0;
+ 	virtual void viewport_remove_canvas(RID p_viewport, RID p_canvas) = 0;
+ 	virtual void viewport_set_canvas_transform(RID p_viewport, RID p_canvas, const Transform2D &p_offset) = 0;
+diff --git a/servers/rendering/rendering_server.cpp b/servers/rendering/rendering_server.cpp
+--- a/servers/rendering/rendering_server.cpp
++++ b/servers/rendering/rendering_server.cpp
+@@ -2906,7 +2906,8 @@
+ 	ClassDB::bind_method(D_METHOD("viewport_set_disable_2d", "viewport", "disable"), &RenderingServer::viewport_set_disable_2d);
+ 	ClassDB::bind_method(D_METHOD("viewport_set_environment_mode", "viewport", "mode"), &RenderingServer::viewport_set_environment_mode);
+ 	ClassDB::bind_method(D_METHOD("viewport_attach_camera", "viewport", "camera"), &RenderingServer::viewport_attach_camera);
+-	ClassDB::bind_method(D_METHOD("viewport_set_scenario", "viewport", "scenario"), &RenderingServer::viewport_set_scenario);
++	ClassDB::bind_method(D_METHOD("viewport_set_scenario", "viewport", "scenario"), &RenderingServer::viewport_set_scenario);
++	ClassDB::bind_method(D_METHOD("viewport_reset_fsr3_history", "viewport"), &RenderingServer::viewport_reset_fsr3_history);
+ 	ClassDB::bind_method(D_METHOD("viewport_attach_canvas", "viewport", "canvas"), &RenderingServer::viewport_attach_canvas);
+ 	ClassDB::bind_method(D_METHOD("viewport_remove_canvas", "viewport", "canvas"), &RenderingServer::viewport_remove_canvas);
+ 	ClassDB::bind_method(D_METHOD("viewport_set_snap_2d_transforms_to_pixel", "viewport", "enabled"), &RenderingServer::viewport_set_snap_2d_transforms_to_pixel);
+diff --git a/servers/rendering/rendering_server_default.h b/servers/rendering/rendering_server_default.h
+--- a/servers/rendering/rendering_server_default.h
++++ b/servers/rendering/rendering_server_default.h
+@@ -728,7 +728,8 @@
+ 	FUNC2(viewport_set_canvas_cull_mask, RID, uint32_t)
+ 
+ 	FUNC2(viewport_attach_camera, RID, RID)
+-	FUNC2(viewport_set_scenario, RID, RID)
++	FUNC2(viewport_set_scenario, RID, RID)
++	FUNC1(viewport_reset_fsr3_history, RID)
+ 	FUNC2(viewport_attach_canvas, RID, RID)
+ 
+ 	FUNC2(viewport_remove_canvas, RID, RID)
+diff --git a/servers/rendering/renderer_rd/renderer_scene_render_rd.cpp b/servers/rendering/renderer_rd/renderer_scene_render_rd.cpp
+--- a/servers/rendering/renderer_rd/renderer_scene_render_rd.cpp
++++ b/servers/rendering/renderer_rd/renderer_scene_render_rd.cpp
+@@ -463,8 +463,13 @@
+ 	can_use_effects &= _debug_draw_can_use_effects(debug_draw);
+ 	bool can_use_storage = _render_buffers_can_be_storage();
+ 
+-	RS::ViewportScaling3DMode scale_mode = rb->get_scaling_3d_mode();
+-	bool use_upscaled_texture = rb->has_upscaled_texture() && (scale_mode == RS::VIEWPORT_SCALING_3D_MODE_FSR2 || scale_mode == RS::VIEWPORT_SCALING_3D_MODE_FSR3 || scale_mode == RS::VIEWPORT_SCALING_3D_MODE_METALFX_TEMPORAL);
++	RS::ViewportScaling3DMode scale_mode = rb->get_scaling_3d_mode();
++	const bool fsr3_failed_frame = scale_mode == RS::VIEWPORT_SCALING_3D_MODE_FSR3 && !rb->get_fsr3_frame_output_valid();
++	// Failed context/dispatch must not read stale upscaled pixels. Use the
++	// current internal color and normal bilinear tonemap; skip size-sensitive
++	// optional post-effects on this failed frame.
++	can_use_effects &= !fsr3_failed_frame;
++	bool use_upscaled_texture = rb->has_upscaled_texture() && !fsr3_failed_frame && (scale_mode == RS::VIEWPORT_SCALING_3D_MODE_FSR2 || scale_mode == RS::VIEWPORT_SCALING_3D_MODE_FSR3 || scale_mode == RS::VIEWPORT_SCALING_3D_MODE_METALFX_TEMPORAL);
+ 	SpatialUpscaler *spatial_upscaler = nullptr;
+ 	if (can_use_effects) {
+ 		if (scale_mode == RS::VIEWPORT_SCALING_3D_MODE_FSR1) {
+@@ -476,7 +481,7 @@
+ 		}
+ 	}
+ 
+-	bool use_smaa = smaa && rb->get_screen_space_aa() == RS::VIEWPORT_SCREEN_SPACE_AA_SMAA;
++	bool use_smaa = !fsr3_failed_frame && smaa && rb->get_screen_space_aa() == RS::VIEWPORT_SCREEN_SPACE_AA_SMAA;
+ 
+ 	RID render_target = rb->get_render_target();
+ 	RID color_texture = use_upscaled_texture ? rb->get_upscaled_texture() : rb->get_internal_texture();
+@@ -1297,10 +1302,11 @@
+ 
+ 	// getting this here now so we can direct call a bunch of things more easily
+ 	ERR_FAIL_COND(p_render_buffers.is_null());
+-	Ref<RenderSceneBuffersRD> rb = p_render_buffers;
+-	ERR_FAIL_COND(rb.is_null());
+-
+-	// setup scene data
++	Ref<RenderSceneBuffersRD> rb = p_render_buffers;
++	ERR_FAIL_COND(rb.is_null());
++	rb->set_fsr3_frame_output_valid(false);
++
++	// setup scene data
+ 	RenderSceneDataRD scene_data;
+ 	{
+ 		// Our first camera is used by default
+diff --git a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
+--- a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
++++ b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
+@@ -2485,57 +2485,84 @@
+ 			}
+ 
+ 			RD::get_singleton()->draw_command_end_label();
+-		} else if (scale_type == SCALE_FSR3) {
+-			rb_data->ensure_fsr3_upscaler(fsr3_upscaler_effect);
+-
+-			RID exposure;
+-			if (RSG::camera_attributes->camera_attributes_uses_auto_exposure(p_render_data->camera_attributes)) {
+-				exposure = luminance->get_current_luminance_buffer(rb);
+-			}
+-
+-			RD::get_singleton()->draw_command_begin_label("FSR3 Upscaler");
+-			RENDER_TIMESTAMP("FSR3 Upscaler");
+-
+-			for (uint32_t v = 0; v < rb->get_view_count(); v++) {
+-				real_t fov = p_render_data->scene_data->cam_projection.get_fov();
+-				real_t aspect = p_render_data->scene_data->cam_projection.get_aspect();
+-				real_t fovy = p_render_data->scene_data->cam_projection.get_fovy(fov, 1.0 / aspect);
+-				Vector2 jitter = p_render_data->scene_data->taa_jitter * Vector2(rb->get_internal_size()) * 0.5f;
+-				RendererRD::FSR3UpscalerEffect::Parameters params;
+-				params.context = rb_data->get_fsr3_upscaler_context();
+-				params.internal_size = rb->get_internal_size();
+-				params.sharpness = CLAMP(1.0f - (rb->get_fsr_sharpness() / 2.0f), 0.0f, 1.0f);
+-				params.color = rb->get_internal_texture(v);
+-				params.depth = rb->get_depth_texture(v);
+-				params.velocity = rb->get_velocity_buffer(false, v);
+-				params.reactive = rb->get_internal_texture_reactive(v);
+-				if (rb->get_fsr_auto_generate_reactive()) {
+-					// Provide opaque only texture for reactive mask generation.
+-					params.opaque_only = rb->get_opaque_only_color_texture(v);
+-				}
+-
+-				params.exposure = exposure;
+-				params.output = rb->get_upscaled_texture(v);
+-				params.z_near = p_render_data->scene_data->z_near;
+-				params.z_far = p_render_data->scene_data->z_far;
+-				params.fovy = fovy;
+-				params.jitter = jitter;
+-				params.delta_time = float(time_step);
+-				params.reset_accumulation = false; // FIXME: The engine does not provide a way to reset the accumulation.
+-
+-				Projection correction;
+-				correction.set_depth_correction(true, true, false);
+-
+-				const Projection &prev_proj = p_render_data->scene_data->prev_cam_projection;
+-				const Projection &cur_proj = p_render_data->scene_data->cam_projection;
+-				const Transform3D &prev_transform = p_render_data->scene_data->prev_cam_transform;
+-				const Transform3D &cur_transform = p_render_data->scene_data->cam_transform;
+-				params.reprojection = (correction * prev_proj) * prev_transform.affine_inverse() * cur_transform * (correction * cur_proj).inverse();
+-
+-				fsr3_upscaler_effect->upscale(params);
+-			}
+-
+-			RD::get_singleton()->draw_command_end_label();
++		} else if (scale_type == SCALE_FSR3) {
++			rb->set_fsr3_frame_output_valid(false);
++			rb_data->ensure_fsr3_upscaler(fsr3_upscaler_effect);
++			RendererRD::FSR3UpscalerContext *context = rb_data->get_fsr3_upscaler_context();
++			if (context != nullptr && rb->get_view_count() == 1 && !p_render_data->scene_data->cam_orthogonal) {
++				RID exposure;
++				if (RSG::camera_attributes->camera_attributes_uses_auto_exposure(p_render_data->camera_attributes)) {
++					exposure = luminance->get_current_luminance_buffer(rb);
++				}
++
++				RD::get_singleton()->draw_command_begin_label("FSR3 Upscaler");
++				RENDER_TIMESTAMP("FSR3 Upscaler");
++
++				const uint32_t v = 0;
++				const RenderSceneDataRD *scene = p_render_data->scene_data;
++				const Size2i internal_size = rb->get_internal_size();
++				const Size2i output_size = rb->get_target_size();
++				RendererRD::FSR3HistoryState::Frame history_frame;
++				history_frame.draw_frame = RSG::rasterizer->get_frame_number();
++				history_frame.content_generation = rb->get_fsr3_history_generation();
++				history_frame.input_width = uint32_t(internal_size.x);
++				history_frame.input_height = uint32_t(internal_size.y);
++				history_frame.output_width = uint32_t(output_size.x);
++				history_frame.output_height = uint32_t(output_size.y);
++				history_frame.orthographic = scene->cam_orthogonal;
++				const Vector3 origin = scene->cam_transform.origin;
++				const Vector3 forward = scene->cam_transform.basis.get_column(2);
++				const Vector3 up = scene->cam_transform.basis.get_column(1);
++				history_frame.origin = { double(origin.x), double(origin.y), double(origin.z) };
++				history_frame.forward = { double(forward.x), double(forward.y), double(forward.z) };
++				history_frame.up = { double(up.x), double(up.y), double(up.z) };
++				for (int column = 0; column < 4; ++column) {
++					for (int row = 0; row < 4; ++row) {
++						history_frame.projection[column * 4 + row] = double(scene->cam_projection[column][row]);
++					}
++				}
++				const RendererRD::FSR3FrameStep step = RendererRD::fsr3_frame_step(time_step);
++
++				real_t fov = scene->cam_projection.get_fov();
++				real_t aspect = scene->cam_projection.get_aspect();
++				real_t fovy = scene->cam_projection.get_fovy(fov, 1.0 / aspect);
++				Vector2 jitter = scene->taa_jitter * Vector2(internal_size) * 0.5f;
++				RendererRD::FSR3UpscalerEffect::Parameters params;
++				params.context = context;
++				params.internal_size = internal_size;
++				params.target_size = output_size;
++				params.sharpness = CLAMP(1.0f - (rb->get_fsr_sharpness() / 2.0f), 0.0f, 1.0f);
++				params.color = rb->get_internal_texture(v);
++				params.depth = rb->get_depth_texture(v);
++				params.velocity = rb->get_velocity_buffer(false, v);
++				params.reactive = rb->get_internal_texture_reactive(v);
++				if (rb->get_fsr_auto_generate_reactive()) {
++					params.opaque_only = rb->get_opaque_only_color_texture(v);
++				}
++				params.exposure = exposure;
++				params.output = rb->get_upscaled_texture(v);
++				params.z_near = scene->z_near;
++				params.z_far = scene->z_far;
++				params.fovy = Math::deg_to_rad(fovy);
++				params.jitter = jitter;
++				params.delta_time = step.milliseconds;
++				params.reset_accumulation = context->history.needs_reset(history_frame, step.discontinuity);
++
++				Projection correction;
++				correction.set_depth_correction(true, true, false);
++				const Projection &prev_proj = scene->prev_cam_projection;
++				const Projection &cur_proj = scene->cam_projection;
++				const Transform3D &prev_transform = scene->prev_cam_transform;
++				const Transform3D &cur_transform = scene->cam_transform;
++				params.reprojection = (correction * prev_proj) * prev_transform.affine_inverse() * cur_transform * (correction * cur_proj).inverse();
++
++				const bool recorded = fsr3_upscaler_effect->upscale(params);
++				context->history.finish(history_frame, recorded);
++				rb->set_fsr3_frame_output_valid(recorded);
++				RD::get_singleton()->draw_command_end_label();
++			} else {
++				WARN_PRINT_ONCE("FSR3 experimental context unavailable; using current-frame internal color.");
++			}
+ 		} else if (scale_type == SCALE_MFX) {
+ #ifdef METAL_MFXTEMPORAL_ENABLED
+ 			bool reset = rb_data->ensure_mfx_temporal(mfx_temporal_effect);
+diff --git a/servers/rendering/renderer_rd/effects/ffx/fsr3_history_state.h b/servers/rendering/renderer_rd/effects/ffx/fsr3_history_state.h
+new file mode 100644
+--- /dev/null
++++ b/servers/rendering/renderer_rd/effects/ffx/fsr3_history_state.h
+@@ -0,0 +1,136 @@
++/**************************************************************************/
++/* Experimental FSR3 history state — source-only local test helper.        */
++/**************************************************************************/
++#pragma once
++
++#include <algorithm>
++#include <array>
++#include <cmath>
++#include <cstdint>
++#include <cstddef>
++
++namespace RendererRD {
++
++struct FSR3FrameStep {
++	float milliseconds = 16.667f;
++	bool discontinuity = false;
++};
++
++// Godot render time_step is seconds; the AMD FSR3 SDK expects milliseconds.
++// Extremely short/long or invalid steps fail to a bounded value and reset
++// temporal history rather than poison exposure/accumulation after a pause.
++inline FSR3FrameStep fsr3_frame_step(double p_seconds) {
++	if (!std::isfinite(p_seconds) || p_seconds <= 0.0) {
++		return { 16.667f, true };
++	}
++	const double ms = p_seconds * 1000.0;
++	if (!std::isfinite(ms)) {
++		return { 16.667f, true };
++	}
++	return { float(std::clamp(ms, 1.0, 100.0)), ms < 1.0 || ms > 100.0 };
++}
++
++class FSR3HistoryState {
++public:
++	struct Frame {
++		uint64_t draw_frame = 0;
++		uint64_t content_generation = 0;
++		uint32_t input_width = 0;
++		uint32_t input_height = 0;
++		uint32_t output_width = 0;
++		uint32_t output_height = 0;
++		bool orthographic = false;
++		std::array<double, 3> origin{};
++		std::array<double, 3> forward{};
++		std::array<double, 3> up{};
++		std::array<double, 16> projection{};
++	};
++
++	// Rule is deliberately a conservative cut detector, not a substitute for
++	// explicit reset on character mesh replacement, checkpoint teleport, etc.
++	bool needs_reset(const Frame &p_frame, bool p_discontinuous_step) const {
++		if (!valid(p_frame) || !ready || p_discontinuous_step ||
++				p_frame.draw_frame <= previous.draw_frame ||
++				p_frame.draw_frame - previous.draw_frame != 1 ||
++				p_frame.content_generation != previous.content_generation ||
++				p_frame.input_width != previous.input_width ||
++				p_frame.input_height != previous.input_height ||
++				p_frame.output_width != previous.output_width ||
++				p_frame.output_height != previous.output_height ||
++				p_frame.orthographic != previous.orthographic) {
++			return true;
++		}
++		double distance_squared = 0.0;
++		for (std::size_t i = 0; i < 3; ++i) {
++			const double d = p_frame.origin[i] - previous.origin[i];
++			distance_squared += d * d;
++		}
++		// >4 world units in one frame or >45 degrees in facing/roll.
++		if (distance_squared > 16.0 ||
++				unit_dot(p_frame.forward, previous.forward) < 0.70710678 ||
++				unit_dot(p_frame.up, previous.up) < 0.70710678) {
++			return true;
++		}
++		// Camera matrices here are the projection before TAA jitter.
++		// Smooth zoom should accumulate; a sudden projection change should not.
++		for (std::size_t i = 0; i < p_frame.projection.size(); ++i) {
++			const double a = p_frame.projection[i];
++			const double b = previous.projection[i];
++			const double norm = std::max({ 1.0, std::abs(a), std::abs(b) });
++			if (std::abs(a - b) / norm > 0.12) {
++				return true;
++			}
++		}
++		return false;
++	}
++
++	void finish(const Frame &p_frame, bool p_recorded) {
++		// Only a successful dispatch owns history. Invalid or failed frames
++		// cause the very next successfully rendered frame to reset.
++		ready = p_recorded && valid(p_frame);
++		if (ready) {
++			previous = p_frame;
++		}
++	}
++
++	void invalidate() { ready = false; }
++
++private:
++	bool ready = false;
++	Frame previous{};
++
++	static double unit_dot(const std::array<double, 3> &p_a, const std::array<double, 3> &p_b) {
++		double aa = 0.0, bb = 0.0, ab = 0.0;
++		for (std::size_t i = 0; i < 3; ++i) {
++			aa += p_a[i] * p_a[i];
++			bb += p_b[i] * p_b[i];
++			ab += p_a[i] * p_b[i];
++		}
++		if (aa < 1e-8 || bb < 1e-8) {
++			return -1.0;
++		}
++		return ab / std::sqrt(aa * bb);
++	}
++	static bool valid(const Frame &p_frame) {
++		if (!p_frame.input_width || !p_frame.input_height ||
++				!p_frame.output_width || !p_frame.output_height) {
++			return false;
++		}
++		for (const auto *a : { &p_frame.origin, &p_frame.forward, &p_frame.up }) {
++			for (double v : *a) {
++				if (!std::isfinite(v)) {
++					return false;
++				}
++			}
++		}
++		for (double v : p_frame.projection) {
++			if (!std::isfinite(v)) {
++				return false;
++			}
++		}
++		return unit_dot(p_frame.forward, p_frame.forward) > 0.99 &&
++				unit_dot(p_frame.up, p_frame.up) > 0.99;
++	}
++};
++
++} // namespace RendererRD
