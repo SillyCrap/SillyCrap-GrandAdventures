@@ -1,0 +1,10 @@
+config_version=5
+[application]
+config/name="Isolated native texture streaming pilot"
+[editor_plugins]
+enabled=PackedStringArray("res://addons/native_import/plugin.cfg")
+[rendering]
+renderer/rendering_method="forward_plus"
+textures/vram_compression/import_s3tc_bptc=true
+textures/vram_compression/import_etc2_astc=true
+textures/streaming/enabled=false
