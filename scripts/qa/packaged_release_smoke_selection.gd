@@ -14,7 +14,7 @@ static func _nonce_ok(n:String)->bool:
 	for c in n:
 		if not c in "0123456789abcdef":return false
 	return true
-static func disposable_profile()->bool:
+static func _marker_ok()->bool:
 	if not requested() or OS.get_name()!="Linux":return false
 	var xdg=OS.get_environment("XDG_DATA_HOME").simplify_path().trim_suffix("/")
 	var supplied=OS.get_environment("GAD_SMOKE_DISPOSABLE_DATA").simplify_path().trim_suffix("/")
@@ -24,13 +24,21 @@ static func disposable_profile()->bool:
 	var marker=FileAccess.open(xdg.path_join(MARKER),FileAccess.READ)
 	if marker==null:return false
 	var match_=marker.get_length()==32 and marker.get_as_text()==nonce;marker.close()
-	if not match_:return false
+	return match_
+static func disposable_profile()->bool:
+	if not _marker_ok():return false
 	# Reject even malformed files in an existing adventure directory; never
 	# rely on list_slots filtering to infer that a real user profile is empty.
 	var save=load("res://scripts/save_game.gd")
 	if FileAccess.file_exists(save.SAVE) or not save.list_slots().is_empty():return false
 	var dir=DirAccess.open(save.SLOT_DIR)
 	return dir==null or (dir.get_files().is_empty() and dir.get_directories().is_empty())
+static func guarded_selected_profile()->bool:
+	if not _marker_ok() or not FileAccess.file_exists(SELECT_LOG):return false
+	var save=load("res://scripts/save_game.gd")
+	var rows=save.list_slots()
+	if rows.size()!=1 or rows[0].get("name")!="Native Package Smoke" or rows[0].get("id")!=save.active_slot():return false
+	return FileAccess.get_file_as_string(SELECT_LOG).contains("SHIPPED_SMOKE_SELECTION_QUEUED ")
 func _record(line:String):
 	print(line)
 	if _log!=null:_log.store_line(line);_log.flush()

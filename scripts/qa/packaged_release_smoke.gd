@@ -8,6 +8,7 @@ const CONTEXT=preload("res://scripts/land/cache/region_cache_context.gd")
 const BAKE=preload("res://scripts/buildings/assembly_bake.gd")
 const MAKER=preload("res://scripts/buildings/building_maker.gd")
 const EVIDENCE=preload("res://scripts/qa/packaged_smoke_evidence.gd")
+const SELECT=preload("res://scripts/qa/packaged_release_smoke_selection.gd")
 var evidence=EVIDENCE.new()
 var total:=0
 var bad:=0
@@ -69,6 +70,70 @@ func _physical(main:Node,package:RefCounted):
 	for fire in level.campfires:
 		physical_check(fire.seat_pads.size()==5,"actual five seat pads at "+String(fire.name))
 	physical_check(is_instance_valid(level.find_child("BeeCaveDryFloorFire",true,false)),"actual original cave fire remains resident without deep hall")
+# Native package-only late provider proof. Explicit owner requests use the
+# actual local P1 actor and original sockets/cave centerline, not teleports.
+# This does not claim that the player walked those distant routes.
+func _physical_late(main:Node,package:RefCounted):
+	if not SELECT.guarded_selected_profile():
+		physical_check(false,"late diagnostic missing actual isolated selected-profile marker");return
+	var host=main.world_stream_host;var player=main.player(1)
+	if not is_instance_valid(host) or player==null or player.remote or not is_instance_valid(player.pet):
+		physical_check(false,"late diagnostic actual local P1 unavailable");return
+	var actor=player.pet;var gate=package._gate;var source=package.building_source();var tree=main.get_tree()
+	var save=load("res://scripts/save_game.gd");var graphics=load("res://scripts/game_graphics.gd")
+	var previous_handheld=FINE.handheld
+	# Actual menu setting API records desired future material profile, while
+	# current physical world must retain the sealed compatible build profile.
+	save.set_setting("material_quality",1);graphics.material_settings(1)
+	physical_check(save.get_setting("material_quality")==1 and not FINE.plain_materials() and FINE.handheld==previous_handheld and host.material_deferred_notice and package.is_verified_for_stream() and package._gate==gate and package.building_source()==source,"incompatible material preference deferred; captured full-profile package remains live")
+	var initial_reads=gate.smoke_building_reads()
+	var regions={}
+	for region in ["LanternTown","JadeValley","HoneyBog"]:
+		var chosen:Node3D
+		for owner in host.building_owners:
+			if String(owner.get_parent().name)!=region or owner.state()!=owner.State.PROXY:continue
+			var sockets=owner.get_meta("sockets",{})
+			if sockets.get("door") is Vector3 and sockets.get("inside") is Vector3:
+				chosen=owner;break
+		if not is_instance_valid(chosen):
+			physical_check(false,"late original cold portal unavailable in "+region);continue
+		var sockets=chosen.get_meta("sockets",{});var at:Vector3=chosen.to_global(sockets.door)
+		if not host.request_actual_portal(actor,chosen,"door",at):
+			for i in 180:
+				if chosen.resident():break
+				await tree.physics_frame
+		var body=chosen.body();var inside:Vector3=chosen.to_global(sockets.inside)
+		var ray=PhysicsRayQueryParameters3D.create(inside+Vector3.UP,inside-Vector3.UP,1)
+		var hit=chosen.get_world_3d().direct_space_state.intersect_ray(ray)
+		var decoded=gate.smoke_building_reads()
+		var ok=not initial_reads.has(chosen._key) and int(decoded.get(chosen._key,0))==1 and chosen.resident() and chosen.admissions()==1 and not chosen.fallback_used() and is_instance_valid(body) and PhysicsServer3D.body_get_space(body.get_rid())==chosen.get_world_3d().space and PhysicsServer3D.body_get_shape_count(body.get_rid())==chosen._expected_shapes and not hit.is_empty() and hit.collider==body and package._gate==gate
+		physical_check(ok,"late original named portal exact native body/floor via sealed package "+region+"/"+String(chosen.name))
+		evidence.record("SHIPPED_PHYSICAL_LATE_BUILDING "+region+"/"+String(chosen.name)+" key="+chosen._key+" shapes="+str(chosen._expected_shapes)+" floor="+str(hit.get("position",Vector3.INF))+" fallback="+str(chosen.fallback_used()))
+		if ok:regions[region]=true
+	var after_reads=gate.smoke_building_reads();var newly_decoded:=0;var exact_new:=true
+	for key in after_reads:
+		if initial_reads.has(key):continue
+		newly_decoded+=1
+		exact_new=exact_new and package._keys.has(key) and int(after_reads[key])==1
+	physical_check(regions.size()==3 and newly_decoded>=3 and exact_new,"three distinct actual late portals and only admitted physical cohort full keys decoded exactly once")
+	evidence.record("SHIPPED_PHYSICAL_LATE_KEYS actual_new="+str(newly_decoded)+" total_decoded="+str(after_reads.size()))
+	if host.cave_owners.size()==1:
+		var cave=host.cave_owners[0];var fire=main.level.find_child("BeeCaveDryFloorFire",true,false);var fire_id=fire.get_instance_id() if is_instance_valid(fire) else 0
+		var passage=load("res://scripts/bee_cave_passage.gd");var at:Vector3=passage.ROUTE[-1]+Vector3.UP*.12
+		var was_cold=cave.state==cave.State.COLD and cave._near_loads==0
+		for i in 240:
+			var permit=host.sweep(at,at,.55,1.7,actor)
+			if permit and cave.state==cave.State.READY:break
+			await tree.physics_frame
+		var status=cave.status();var body=cave.body
+		var same_fire=main.level.find_child("BeeCaveDryFloorFire",true,false)
+		physical_check(was_cold and cave.state==cave.State.READY and status.near_resource_loads==1 and status.near_blocks==18 and status.proxy_blocks==0 and status.physical_shape_count==2 and is_instance_valid(body) and PhysicsServer3D.body_get_space(body.get_rid())==cave.get_world_3d().space and PhysicsServer3D.body_get_shape_count(body.get_rid())==2 and package._gate==gate,"late actual original cave approach wakes exact high hall and native deep collision once")
+		physical_check(fire_id!=0 and is_instance_valid(same_fire) and same_fire.get_instance_id()==fire_id and same_fire.seat_pads.size()==5,"original cave checkpoint identity/pads preserved after deep room wake")
+		evidence.record("SHIPPED_PHYSICAL_LATE_CAVE "+str(status)+" fire_identity="+str(fire_id))
+	else:physical_check(false,"late actual cave owner unavailable")
+	# Return this disposable preference to explicit Full, not any real save.
+	save.set_setting("material_quality",2);graphics.material_settings(2)
+	physical_check(save.get_setting("material_quality")==2 and not FINE.plain_materials() and not host.material_deferred_notice and package.is_verified_for_stream() and package._gate==gate and package.building_source()==source,"equivalent explicit Full remains same immutable gate after late admissions")
 func _visit(node:Node,roots:Array,admitted:Array):
 	if node.has_meta("land"):roots.append(node)
 	if node.has_meta("region_cache_geometry") or node.has_meta("region_cache_scatter"):admitted.append(node)
@@ -109,12 +174,32 @@ func run(main:Node):
 	for path in gate._manifest.artifacts:
 		if str(path).begins_with("buildings/"):building_count+=1
 	evidence.record("SHIPPED_BUILDING_STATS "+JSON.stringify(stats)+" expected_records="+str(building_count)+" actual_distinct_maker_keys="+str(MAKER._kept.size()))
-	var deferred_count=package._keys.size() if physical and is_instance_valid(package) else 0
-	var verified_count:=0
+	var deferred=package._keys if physical and is_instance_valid(package) else {}
+	var signed_keys={};var expected_eager={};var verified_count:=0
 	for path in gate._manifest.artifacts:
-		if str(path).begins_with("buildings/") and not gate.artifact_path(path).is_empty():verified_count+=1
-	check(building_count==69 and verified_count==building_count and stats.hits==building_count-deferred_count and stats.misses==0 and stats.writes==0 and stats.source_ms==0.0,"all 69 exact standard payload bytes; ordinary loads and separately verified deferred owner packs, no source scan/writes")
-	evidence.record("SHIPPED_STANDARD_BUILDINGS verified="+str(verified_count)+" eager_cache_hits="+str(stats.hits)+" deferred_owner_keys="+str(deferred_count))
+		if not str(path).begins_with("buildings/"):continue
+		if not gate.artifact_path(path).is_empty():verified_count+=1
+		var key=String(path).get_file().get_basename();signed_keys[key]=true
+		if not deferred.has(key):expected_eager[key]=true
+	var decoded=gate.smoke_building_reads();var exact_keys:=true;var eager_calls:=0;var already_awake:=0
+	for key in expected_eager:
+		if not decoded.has(key):exact_keys=false;continue
+		eager_calls+=int(decoded[key])
+	for key in decoded:
+		if deferred.has(key):
+			already_awake+=1;exact_keys=exact_keys and int(decoded[key])==1
+		elif not expected_eager.has(key):exact_keys=false
+	for key in deferred:
+		if not signed_keys.has(key):exact_keys=false
+	# Distinct full pack keys, not repeated ordinary instances. A physical
+	# owner already awakened by actual initial registration is separately
+	# counted, not misreported as an ordinary BAKE cache hit or cold load.
+	check(building_count==69 and verified_count==building_count and signed_keys.size()==69 and deferred.size()==(21 if physical else 0) and expected_eager.size()==69-deferred.size() and exact_keys and decoded.size()==expected_eager.size()+already_awake and stats.hits==eager_calls and stats.misses==0 and stats.writes==0 and stats.source_ms==0.0,"all69 signed standard payload bytes and exact actual distinct eager/stream owner decoded-key accounting; no source scans/writes")
+	evidence.record("SHIPPED_STANDARD_BUILDINGS verified="+str(verified_count)+" eager_distinct="+str(expected_eager.size())+" eager_cache_hits="+str(stats.hits)+" deferred_owner_keys="+str(deferred.size())+" already_awake="+str(already_awake)+" genuinely_cold="+str(deferred.size()-already_awake))
+	if physical and is_instance_valid(package):
+		var live_resident=main.world_stream_host.building_owners.filter(func(n):return n.resident()).size()
+		physical_check(already_awake==live_resident,"decoded deferred full-key census equals actual already-native owner cohort")
+		await _physical_late(main,package)
 	var roads={
 		"lantern":[Vector2(0,20),Vector2(0,30),Vector2(0,42)],
 		"jade":[Vector2(-84.4,-65),Vector2(-84.4,-70),Vector2(-84.4,-74)],

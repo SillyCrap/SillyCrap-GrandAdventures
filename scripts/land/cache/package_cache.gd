@@ -10,6 +10,11 @@ const MAX_MANIFEST=4*1024*1024
 var _manifest:Dictionary={}
 var _validated:Dictionary={}
 var _artifact_lock:=Mutex.new()
+# Native headless release smoke only. The actual decoded-success key
+# census is separate from the artifact SHA allowlist (which may validate
+# cold full pack bytes without decoding them). No records in normal play.
+var _smoke_census_enabled:=OS.has_feature("template") and not OS.is_debug_build() and DisplayServer.get_name()=="headless" and "--cache-release-smoke" in OS.get_cmdline_user_args()
+var _smoke_building_reads:Dictionary={}
 var error:=""
 static var _shared_gate
 static var _shared_key:Array=[]
@@ -38,7 +43,7 @@ static func shared(lite:bool,plain:bool,handheld:int):
 	_shared_lock.unlock()
 	return chosen
 func _reject(reason:String)->bool:
-	_manifest.clear();_validated.clear();error=reason
+	_manifest.clear();_validated.clear();_smoke_building_reads.clear();error=reason
 	return false
 func _length(path:String)->int:
 	var f=FileAccess.open(path,FileAccess.READ)
@@ -57,7 +62,7 @@ func _verify(path:String,row:Dictionary)->bool:
 	if n<=0 or _length(path)!=n:return false
 	return FileAccess.get_sha256(path)==row.sha256
 func open(lite:bool,plain:bool,handheld:int,allow_editor_probe:=false)->bool:
-	_manifest.clear();_validated.clear();error=""
+	_manifest.clear();_validated.clear();_smoke_building_reads.clear();error=""
 	if not requested():return _reject("not requested")
 	if not FileAccess.file_exists("res://project.binary") or not OS.has_feature("template") and not allow_editor_probe:return _reject("not an actual packed runtime")
 	if not ResourceLoader.exists(SIGNATURE) or _length(MANIFEST)<=0 or _length(MANIFEST)>MAX_MANIFEST:return _reject("missing packaged manifest/signature")
@@ -154,5 +159,16 @@ func building_payload(key:String,version:int,source:String)->Dictionary:
 	var res=load_artifact("buildings/"+key+".res")
 	if res==null or res.get_meta("version",-1)!=version or res.get_meta("key","")!=key or res.get_meta("source","")!=source:return {}
 	var payload=res.get_meta("payload",{})
-	return payload if payload is Dictionary else {}
+	if not payload is Dictionary:return {}
+	if _smoke_census_enabled and not payload.is_empty():
+		_artifact_lock.lock()
+		_smoke_building_reads[key]=int(_smoke_building_reads.get(key,0))+1
+		_artifact_lock.unlock()
+	return payload
+func smoke_building_reads()->Dictionary:
+	if not _smoke_census_enabled:return {}
+	_artifact_lock.lock()
+	var out=_smoke_building_reads.duplicate()
+	_artifact_lock.unlock()
+	return out
 
