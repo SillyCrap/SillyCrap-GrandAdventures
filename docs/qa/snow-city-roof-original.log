@@ -1,0 +1,324 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS all 64 actual authored Three Lantern City lot plans
+PASS actual selected visible roof and arcade retain original five meshes block 0
+PASS actual selected visible roof and arcade retain original five meshes block 1
+PASS actual selected visible roof and arcade retain original five meshes block 2
+PASS actual selected visible roof and arcade retain original five meshes block 3
+PASS actual selected visible roof and arcade retain original five meshes block 4
+PASS actual selected visible roof and arcade retain original five meshes block 5
+PASS actual selected visible roof and arcade retain original five meshes block 6
+PASS actual selected visible roof and arcade retain original five meshes block 7
+PASS actual selected visible roof and arcade retain original five meshes block 8
+PASS actual selected visible roof and arcade retain original five meshes block 9
+PASS actual selected visible roof and arcade retain original five meshes block 10
+PASS actual selected visible roof and arcade retain original five meshes block 11
+PASS actual selected visible roof and arcade retain original five meshes block 12
+PASS actual selected visible roof and arcade retain original five meshes block 13
+PASS actual selected visible roof and arcade retain original five meshes block 14
+PASS actual selected visible roof and arcade retain original five meshes block 15
+PASS actual selected visible roof and arcade retain original five meshes block 16
+PASS actual selected visible roof and arcade retain original five meshes block 17
+PASS actual selected visible roof and arcade retain original five meshes block 18
+PASS actual selected visible roof and arcade retain original five meshes block 19
+PASS actual selected visible roof and arcade retain original five meshes block 20
+PASS actual selected visible roof and arcade retain original five meshes block 21
+PASS actual selected visible roof and arcade retain original five meshes block 22
+PASS actual selected visible roof and arcade retain original five meshes block 23
+PASS actual selected visible roof and arcade retain original five meshes block 24
+PASS actual selected visible roof and arcade retain original five meshes block 25
+PASS actual selected visible roof and arcade retain original five meshes block 26
+PASS actual selected visible roof and arcade retain original five meshes block 27
+PASS actual selected visible roof and arcade retain original five meshes block 28
+PASS actual selected visible roof and arcade retain original five meshes block 29
+PASS actual selected visible roof and arcade retain original five meshes block 30
+PASS actual selected visible roof and arcade retain original five meshes block 31
+PASS actual selected visible roof and arcade retain original five meshes block 32
+PASS actual selected visible roof and arcade retain original five meshes block 33
+PASS actual selected visible roof and arcade retain original five meshes block 34
+PASS actual selected visible roof and arcade retain original five meshes block 35
+PASS actual selected visible roof and arcade retain original five meshes block 36
+PASS actual selected visible roof and arcade retain original five meshes block 37
+PASS actual selected visible roof and arcade retain original five meshes block 38
+PASS actual selected visible roof and arcade retain original five meshes block 39
+PASS actual selected visible roof and arcade retain original five meshes block 40
+PASS actual selected visible roof and arcade retain original five meshes block 41
+PASS actual selected visible roof and arcade retain original five meshes block 42
+PASS actual selected visible roof and arcade retain original five meshes block 43
+PASS actual selected visible roof and arcade retain original five meshes block 44
+PASS actual selected visible roof and arcade retain original five meshes block 45
+PASS actual selected visible roof and arcade retain original five meshes block 46
+PASS actual selected visible roof and arcade retain original five meshes block 47
+PASS actual selected visible roof and arcade retain original five meshes block 48
+PASS actual selected visible roof and arcade retain original five meshes block 49
+PASS actual selected visible roof and arcade retain original five meshes block 50
+PASS actual selected visible roof and arcade retain original five meshes block 51
+PASS actual selected visible roof and arcade retain original five meshes block 52
+PASS actual selected visible roof and arcade retain original five meshes block 53
+PASS actual selected visible roof and arcade retain original five meshes block 54
+PASS actual selected visible roof and arcade retain original five meshes block 55
+PASS actual selected visible roof and arcade retain original five meshes block 56
+PASS actual selected visible roof and arcade retain original five meshes block 57
+PASS actual selected visible roof and arcade retain original five meshes block 58
+PASS actual selected visible roof and arcade retain original five meshes block 59
+PASS actual selected visible roof and arcade retain original five meshes block 60
+PASS actual selected visible roof and arcade retain original five meshes block 61
+PASS actual selected visible roof and arcade retain original five meshes block 62
+PASS actual selected visible roof and arcade retain original five meshes block 63
+GUILD_ROOF_LIFECYCLE baseline lots=64 style2=15 before=0 attached=90 visible_sha=66d0a3cef65d085f449c521c7c7261140242963f89447a224fabfd09b97aff93
+288685557676 - Stray Node:  (Type: Node3D) (Source:)
+288735889330 - Stray Node: /@MeshInstance3D@62 (Type: MeshInstance3D) (Source:)
+288769443766 - Stray Node: /@MeshInstance3D@63 (Type: MeshInstance3D) (Source:)
+288802998202 - Stray Node: /@MeshInstance3D@64 (Type: MeshInstance3D) (Source:)
+288836552637 - Stray Node: /@MeshInstance3D@65 (Type: MeshInstance3D) (Source:)
+288870107073 - Stray Node: /@MeshInstance3D@66 (Type: MeshInstance3D) (Source:)
+291722234486 - Stray Node:  (Type: Node3D) (Source:)
+291772566137 - Stray Node: /@MeshInstance3D@115 (Type: MeshInstance3D) (Source:)
+291806120571 - Stray Node: /@MeshInstance3D@116 (Type: MeshInstance3D) (Source:)
+291839675005 - Stray Node: /@MeshInstance3D@117 (Type: MeshInstance3D) (Source:)
+291873229439 - Stray Node: /@MeshInstance3D@118 (Type: MeshInstance3D) (Source:)
+291906783873 - Stray Node: /@MeshInstance3D@119 (Type: MeshInstance3D) (Source:)
+294758910705 - Stray Node:  (Type: Node3D) (Source:)
+294809242356 - Stray Node: /@MeshInstance3D@168 (Type: MeshInstance3D) (Source:)
+294842796790 - Stray Node: /@MeshInstance3D@169 (Type: MeshInstance3D) (Source:)
+294876351224 - Stray Node: /@MeshInstance3D@170 (Type: MeshInstance3D) (Source:)
+294909905658 - Stray Node: /@MeshInstance3D@171 (Type: MeshInstance3D) (Source:)
+294943460092 - Stray Node: /@MeshInstance3D@172 (Type: MeshInstance3D) (Source:)
+297795586924 - Stray Node:  (Type: Node3D) (Source:)
+297845918575 - Stray Node: /@MeshInstance3D@221 (Type: MeshInstance3D) (Source:)
+297879473009 - Stray Node: /@MeshInstance3D@222 (Type: MeshInstance3D) (Source:)
+297913027443 - Stray Node: /@MeshInstance3D@223 (Type: MeshInstance3D) (Source:)
+297946581877 - Stray Node: /@MeshInstance3D@224 (Type: MeshInstance3D) (Source:)
+297980136311 - Stray Node: /@MeshInstance3D@225 (Type: MeshInstance3D) (Source:)
+300127620043 - Stray Node:  (Type: Node3D) (Source:)
+300177951694 - Stray Node: /@MeshInstance3D@262 (Type: MeshInstance3D) (Source:)
+300211506128 - Stray Node: /@MeshInstance3D@263 (Type: MeshInstance3D) (Source:)
+300245060562 - Stray Node: /@MeshInstance3D@264 (Type: MeshInstance3D) (Source:)
+300278614996 - Stray Node: /@MeshInstance3D@265 (Type: MeshInstance3D) (Source:)
+300312169430 - Stray Node: /@MeshInstance3D@266 (Type: MeshInstance3D) (Source:)
+303164296262 - Stray Node:  (Type: Node3D) (Source:)
+303214627913 - Stray Node: /@MeshInstance3D@315 (Type: MeshInstance3D) (Source:)
+303248182347 - Stray Node: /@MeshInstance3D@316 (Type: MeshInstance3D) (Source:)
+303281736781 - Stray Node: /@MeshInstance3D@317 (Type: MeshInstance3D) (Source:)
+303315291215 - Stray Node: /@MeshInstance3D@318 (Type: MeshInstance3D) (Source:)
+303348845649 - Stray Node: /@MeshInstance3D@319 (Type: MeshInstance3D) (Source:)
+308314901781 - Stray Node:  (Type: Node3D) (Source:)
+308365233432 - Stray Node: /@MeshInstance3D@404 (Type: MeshInstance3D) (Source:)
+308398787866 - Stray Node: /@MeshInstance3D@405 (Type: MeshInstance3D) (Source:)
+308432342300 - Stray Node: /@MeshInstance3D@406 (Type: MeshInstance3D) (Source:)
+308465896734 - Stray Node: /@MeshInstance3D@407 (Type: MeshInstance3D) (Source:)
+308499451168 - Stray Node: /@MeshInstance3D@408 (Type: MeshInstance3D) (Source:)
+313465507300 - Stray Node:  (Type: Node3D) (Source:)
+313515838951 - Stray Node: /@MeshInstance3D@493 (Type: MeshInstance3D) (Source:)
+313549393385 - Stray Node: /@MeshInstance3D@494 (Type: MeshInstance3D) (Source:)
+313582947819 - Stray Node: /@MeshInstance3D@495 (Type: MeshInstance3D) (Source:)
+313616502253 - Stray Node: /@MeshInstance3D@496 (Type: MeshInstance3D) (Source:)
+313650056687 - Stray Node: /@MeshInstance3D@497 (Type: MeshInstance3D) (Source:)
+316502183519 - Stray Node:  (Type: Node3D) (Source:)
+316552515170 - Stray Node: /@MeshInstance3D@546 (Type: MeshInstance3D) (Source:)
+316586069604 - Stray Node: /@MeshInstance3D@547 (Type: MeshInstance3D) (Source:)
+316619624038 - Stray Node: /@MeshInstance3D@548 (Type: MeshInstance3D) (Source:)
+316653178472 - Stray Node: /@MeshInstance3D@549 (Type: MeshInstance3D) (Source:)
+316686732906 - Stray Node: /@MeshInstance3D@550 (Type: MeshInstance3D) (Source:)
+319538859738 - Stray Node:  (Type: Node3D) (Source:)
+319589191389 - Stray Node: /@MeshInstance3D@599 (Type: MeshInstance3D) (Source:)
+319622745823 - Stray Node: /@MeshInstance3D@600 (Type: MeshInstance3D) (Source:)
+319656300257 - Stray Node: /@MeshInstance3D@601 (Type: MeshInstance3D) (Source:)
+319689854691 - Stray Node: /@MeshInstance3D@602 (Type: MeshInstance3D) (Source:)
+319723409125 - Stray Node: /@MeshInstance3D@603 (Type: MeshInstance3D) (Source:)
+322575535957 - Stray Node:  (Type: Node3D) (Source:)
+322625867608 - Stray Node: /@MeshInstance3D@652 (Type: MeshInstance3D) (Source:)
+322659422042 - Stray Node: /@MeshInstance3D@653 (Type: MeshInstance3D) (Source:)
+322692976476 - Stray Node: /@MeshInstance3D@654 (Type: MeshInstance3D) (Source:)
+322726530910 - Stray Node: /@MeshInstance3D@655 (Type: MeshInstance3D) (Source:)
+322760085344 - Stray Node: /@MeshInstance3D@656 (Type: MeshInstance3D) (Source:)
+327021498376 - Stray Node:  (Type: Node3D) (Source:)
+327071830027 - Stray Node: /@MeshInstance3D@729 (Type: MeshInstance3D) (Source:)
+327105384461 - Stray Node: /@MeshInstance3D@730 (Type: MeshInstance3D) (Source:)
+327138938895 - Stray Node: /@MeshInstance3D@731 (Type: MeshInstance3D) (Source:)
+327172493329 - Stray Node: /@MeshInstance3D@732 (Type: MeshInstance3D) (Source:)
+327206047763 - Stray Node: /@MeshInstance3D@733 (Type: MeshInstance3D) (Source:)
+329353531495 - Stray Node:  (Type: Node3D) (Source:)
+329403863146 - Stray Node: /@MeshInstance3D@770 (Type: MeshInstance3D) (Source:)
+329437417580 - Stray Node: /@MeshInstance3D@771 (Type: MeshInstance3D) (Source:)
+329470972014 - Stray Node: /@MeshInstance3D@772 (Type: MeshInstance3D) (Source:)
+329504526448 - Stray Node: /@MeshInstance3D@773 (Type: MeshInstance3D) (Source:)
+329538080882 - Stray Node: /@MeshInstance3D@774 (Type: MeshInstance3D) (Source:)
+332390207714 - Stray Node:  (Type: Node3D) (Source:)
+332440539365 - Stray Node: /@MeshInstance3D@823 (Type: MeshInstance3D) (Source:)
+332474093799 - Stray Node: /@MeshInstance3D@824 (Type: MeshInstance3D) (Source:)
+332507648233 - Stray Node: /@MeshInstance3D@825 (Type: MeshInstance3D) (Source:)
+332541202667 - Stray Node: /@MeshInstance3D@826 (Type: MeshInstance3D) (Source:)
+332574757101 - Stray Node: /@MeshInstance3D@827 (Type: MeshInstance3D) (Source:)
+334722240833 - Stray Node:  (Type: Node3D) (Source:)
+334772572484 - Stray Node: /@MeshInstance3D@864 (Type: MeshInstance3D) (Source:)
+334806126918 - Stray Node: /@MeshInstance3D@865 (Type: MeshInstance3D) (Source:)
+334839681352 - Stray Node: /@MeshInstance3D@866 (Type: MeshInstance3D) (Source:)
+334873235786 - Stray Node: /@MeshInstance3D@867 (Type: MeshInstance3D) (Source:)
+334906790220 - Stray Node: /@MeshInstance3D@868 (Type: MeshInstance3D) (Source:)
+PASS exact authored source style2 count is 15
+PASS original constructor reproduces all 90 leaked nodes (15 discarded five-mesh roofs)
+GUILD_ROOF_AFTER baseline after=90
+PASS actual old leak remains after ordinary world-owner free, fixed leaves zero
+GUILD_ROOF_LIFECYCLE_QA 68/68
+ERROR: Pages in use exist at exit in PagedAllocator: N20RasterizerSceneDummy21GeometryInstanceDummyE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:170)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: 183 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2609)
+ERROR: 7 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)
+ERROR: 3 RID allocations of type 'N13RendererDummy15MaterialStorage13DummyMaterialE' were leaked at exit.
+ERROR: 1 RID allocations of type 'N13RendererDummy15MaterialStorage11DummyShaderE' were leaked at exit.
+ERROR: 75 RID allocations of type 'N13RendererDummy9DummyMeshE' were leaked at exit.
+ERROR: 7 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.
+ERROR: 75 RID allocations of type 'N17RendererSceneCull8InstanceE' were leaked at exit.

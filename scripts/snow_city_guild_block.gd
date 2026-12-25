@@ -288,9 +288,13 @@ func _roof()->void:
  var tile:String=["green","grey","red","grey"][style]
  var rise:=1.55+float(style%3)*.40
  var top:=float(storeys)*LEVEL+.12
- var roof:=Architecture.roof(shell_width,shell_depth,rise,.82,.64,Mats.roof(tile))
+ var roof:Node3D
+ # Select the authored variant before constructing it. A discarded roof is
+ # a live Node3D with five MeshInstances, not a RefCounted temporary.
  if style==2:
   roof=Architecture.roof(shell_depth,shell_width,rise,.74,.50,Mats.roof(tile));roof.rotation.y=PI*.5
+ else:
+  roof=Architecture.roof(shell_width,shell_depth,rise,.82,.64,Mats.roof(tile))
  roof.position.y=top;add_child(roof)
  # One distinct projecting lower arcade roof instead of repeating the
  # pagoda tier at every floor.

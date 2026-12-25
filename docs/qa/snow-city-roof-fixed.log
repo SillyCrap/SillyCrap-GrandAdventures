@@ -1,0 +1,74 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS all 64 actual authored Three Lantern City lot plans
+PASS actual selected visible roof and arcade retain original five meshes block 0
+PASS actual selected visible roof and arcade retain original five meshes block 1
+PASS actual selected visible roof and arcade retain original five meshes block 2
+PASS actual selected visible roof and arcade retain original five meshes block 3
+PASS actual selected visible roof and arcade retain original five meshes block 4
+PASS actual selected visible roof and arcade retain original five meshes block 5
+PASS actual selected visible roof and arcade retain original five meshes block 6
+PASS actual selected visible roof and arcade retain original five meshes block 7
+PASS actual selected visible roof and arcade retain original five meshes block 8
+PASS actual selected visible roof and arcade retain original five meshes block 9
+PASS actual selected visible roof and arcade retain original five meshes block 10
+PASS actual selected visible roof and arcade retain original five meshes block 11
+PASS actual selected visible roof and arcade retain original five meshes block 12
+PASS actual selected visible roof and arcade retain original five meshes block 13
+PASS actual selected visible roof and arcade retain original five meshes block 14
+PASS actual selected visible roof and arcade retain original five meshes block 15
+PASS actual selected visible roof and arcade retain original five meshes block 16
+PASS actual selected visible roof and arcade retain original five meshes block 17
+PASS actual selected visible roof and arcade retain original five meshes block 18
+PASS actual selected visible roof and arcade retain original five meshes block 19
+PASS actual selected visible roof and arcade retain original five meshes block 20
+PASS actual selected visible roof and arcade retain original five meshes block 21
+PASS actual selected visible roof and arcade retain original five meshes block 22
+PASS actual selected visible roof and arcade retain original five meshes block 23
+PASS actual selected visible roof and arcade retain original five meshes block 24
+PASS actual selected visible roof and arcade retain original five meshes block 25
+PASS actual selected visible roof and arcade retain original five meshes block 26
+PASS actual selected visible roof and arcade retain original five meshes block 27
+PASS actual selected visible roof and arcade retain original five meshes block 28
+PASS actual selected visible roof and arcade retain original five meshes block 29
+PASS actual selected visible roof and arcade retain original five meshes block 30
+PASS actual selected visible roof and arcade retain original five meshes block 31
+PASS actual selected visible roof and arcade retain original five meshes block 32
+PASS actual selected visible roof and arcade retain original five meshes block 33
+PASS actual selected visible roof and arcade retain original five meshes block 34
+PASS actual selected visible roof and arcade retain original five meshes block 35
+PASS actual selected visible roof and arcade retain original five meshes block 36
+PASS actual selected visible roof and arcade retain original five meshes block 37
+PASS actual selected visible roof and arcade retain original five meshes block 38
+PASS actual selected visible roof and arcade retain original five meshes block 39
+PASS actual selected visible roof and arcade retain original five meshes block 40
+PASS actual selected visible roof and arcade retain original five meshes block 41
+PASS actual selected visible roof and arcade retain original five meshes block 42
+PASS actual selected visible roof and arcade retain original five meshes block 43
+PASS actual selected visible roof and arcade retain original five meshes block 44
+PASS actual selected visible roof and arcade retain original five meshes block 45
+PASS actual selected visible roof and arcade retain original five meshes block 46
+PASS actual selected visible roof and arcade retain original five meshes block 47
+PASS actual selected visible roof and arcade retain original five meshes block 48
+PASS actual selected visible roof and arcade retain original five meshes block 49
+PASS actual selected visible roof and arcade retain original five meshes block 50
+PASS actual selected visible roof and arcade retain original five meshes block 51
+PASS actual selected visible roof and arcade retain original five meshes block 52
+PASS actual selected visible roof and arcade retain original five meshes block 53
+PASS actual selected visible roof and arcade retain original five meshes block 54
+PASS actual selected visible roof and arcade retain original five meshes block 55
+PASS actual selected visible roof and arcade retain original five meshes block 56
+PASS actual selected visible roof and arcade retain original five meshes block 57
+PASS actual selected visible roof and arcade retain original five meshes block 58
+PASS actual selected visible roof and arcade retain original five meshes block 59
+PASS actual selected visible roof and arcade retain original five meshes block 60
+PASS actual selected visible roof and arcade retain original five meshes block 61
+PASS actual selected visible roof and arcade retain original five meshes block 62
+PASS actual selected visible roof and arcade retain original five meshes block 63
+GUILD_ROOF_LIFECYCLE fixed lots=64 style2=15 before=0 attached=0 visible_sha=66d0a3cef65d085f449c521c7c7261140242963f89447a224fabfd09b97aff93
+PASS exact authored source style2 count is 15
+PASS lifecycle fix has no orphan allocation while roofs live
+PASS all 640 actual final visible roof+arcade mesh arrays/materials/transforms exact
+GUILD_ROOF_AFTER fixed after=0
+PASS actual old leak remains after ordinary world-owner free, fixed leaves zero
+GUILD_ROOF_LIFECYCLE_QA 69/69
