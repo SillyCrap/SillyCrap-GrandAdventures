@@ -1,0 +1,134 @@
+--- a/scripts/buildings/assembly_bake.gd
++++ b/scripts/buildings/assembly_bake.gd
+@@ -7,6 +7,7 @@
+ const ROOT := "user://building_assembly_bakes_v3"
+ const MAX_PACK := 128 * 1024 * 1024
+ const REQUIRED := ["near", "far", "solids", "springs", "ramps", "lamps", "hulls", "levels", "ties", "route", "loose", "doors", "sockets", "triangles", "far_triangles"]
++const PIECE_REQUIRED := ["near", "far", "solids", "springs", "ramps", "lamps", "hulls", "loose", "doors", "sockets", "triangles"]
+ const SCANS := ["res://scripts/buildings", "res://assets/building_parts", "res://assets/models/kit"]
+ const FILES := ["res://project.godot", "res://scripts/visual/how_fine.gd", "res://shaders/building.gdshader", "res://shaders/building_glass.gdshader", "res://shaders/contact_shade.gdshader", "res://shaders/glassware.gdshader", "res://assets/textures/weather/weather.png", "res://assets/textures/weather/weather.png.import"]
+ static var _source := ""
+@@ -105,6 +106,13 @@
+ 		_statistics.skips+=1;return ""
+ 	return _digest([VERSION,source,registry,lite,plain,plan])
+ 
++# Only the deterministic, explicit BuildingMaker.piece wrapper can opt in.
++static func piece_key(plan:Dictionary,slot:String,name_:String,size:Vector3,look:Dictionary,pieces,lite:bool,plain:bool) -> String:
++	if not "--building-piece-bake" in OS.get_cmdline_user_args() or not pure(look) or not size.is_finite():return ""
++	var common:=key(plan,pieces,lite,plain)
++	if common.is_empty():return ""
++	return _digest(["piece-v1",common,slot,name_,size,look])
++
+ static func path_for(key_:String) -> String: return ROOT.path_join(key_+".res")
+ 
+ static func _source_model_path(source:String) -> bool:
+@@ -185,9 +193,9 @@
+ 		mesh.surface_set_name(i,surface_name)
+ 	return mesh
+ 
+-static func _pack(built:Dictionary,final_order:Dictionary,current:Dictionary) -> Dictionary:
++static func _pack(built:Dictionary,final_order:Dictionary,current:Dictionary,required:Array=REQUIRED) -> Dictionary:
+ 	if not pure(final_order):return {}
+-	for k in REQUIRED:
++	for k in required:
+ 		if not built.has(k):return {}
+ 	var meta:=built.duplicate(false)
+ 	meta.erase("near");meta.erase("far");meta.erase("doors")
+@@ -205,7 +213,7 @@
+ 		out.doors.append({"meta":var_to_bytes(value),"mesh":leaf})
+ 	return out
+ 
+-static func _unpack(payload:Dictionary,materials:Callable) -> Dictionary:
++static func _unpack(payload:Dictionary,materials:Callable,required:Array=REQUIRED) -> Dictionary:
+ 	if not payload.has_all(["meta","order_after","near","far","doors"]) or not payload.meta is PackedByteArray or not payload.order_after is PackedByteArray or not payload.near is Dictionary or not payload.far is Dictionary or not payload.doors is Array:return {}
+ 	var out:Variant=bytes_to_var(payload.meta)
+ 	var final_order:Variant=bytes_to_var(payload.order_after)
+@@ -213,7 +221,7 @@
+ 	# _one() annotates the live plan during construction (slopes_from). The
+ 	# cached initial placement must expose precisely the same final metadata.
+ 	var current:Dictionary=materials.call(final_order)
+-	for k in REQUIRED:
++	for k in required:
+ 		if not k in ["near","far","doors"] and not out.has(k): return {}
+ 	var material_names:={}
+ 	out["near"]=_read_mesh(payload.near,current,material_names);out["far"]=_read_mesh(payload.far,current,material_names)
+@@ -238,7 +246,7 @@
+ 			item.finish=material_names[finish]
+ 	return {"built":out,"order":final_order}
+ 
+-static func read(key_:String,materials:Callable) -> Dictionary:
++static func read(key_:String,materials:Callable,required:Array=REQUIRED) -> Dictionary:
+ 	if not reading() or key_.is_empty():return {}
+ 	var path:=path_for(key_);var result:Dictionary={}
+ 	if FileAccess.file_exists(path) and FileAccess.file_exists(path+".sha256"):
+@@ -254,14 +262,14 @@
+ 				var pack:=ResourceLoader.load(path,"Resource",ResourceLoader.CACHE_MODE_IGNORE)
+ 				if pack!=null and pack.get_meta("version",0)==VERSION and pack.get_meta("key","")==key_ and pack.get_meta("source","")==source_context():
+ 					var payload=pack.get_meta("payload",{})
+-					if payload is Dictionary:result=_unpack(payload,materials)
++					if payload is Dictionary:result=_unpack(payload,materials,required)
+ 	if result.is_empty():_statistics.misses+=1
+ 	else:_statistics.hits+=1
+ 	return result
+ 
+-static func store(key_:String,built:Dictionary,final_order:Dictionary,current:Dictionary) -> bool:
++static func store(key_:String,built:Dictionary,final_order:Dictionary,current:Dictionary,required:Array=REQUIRED) -> bool:
+ 	if not writing() or key_.is_empty():return false
+-	var payload:=_pack(built,final_order,current)
++	var payload:=_pack(built,final_order,current,required)
+ 	if payload.is_empty():_statistics.skips+=1;return false
+ 	if DirAccess.make_dir_recursive_absolute(ROOT)!=OK:return false
+ 	var path:=path_for(key_);var suffix:=".%d.%d.tmp" % [OS.get_process_id(),Time.get_ticks_usec()];var temp:=path+suffix+".res"
+--- a/scripts/buildings/building_maker.gd
++++ b/scripts/buildings/building_maker.gd
+@@ -1703,7 +1703,7 @@
+ ## Any piece on its own, to stand wherever you like: piece("street", "vending"), piece("gate", "moon_gate", Vector3(2.4, 2, 0.3)),
+ ## piece("crop", "cabbages", Vector3(6, 0.5, 3)). An empty name takes one at random. [order] sets colours, trade, snow and seed.
+ static func piece(slot: String, name := "", size := Vector3(1.4, 1.8, 1.0), order := {}, far_off := 60.0) -> Node3D:
+-	var root := own("%s %s %s" % [slot, name, size], order, func(s, r, look: Dictionary, p: Dictionary): PIECES.draw(PIECES.pick(slot, p.style, r, name if name != "" else null, p.snow), s, size, r, look), far_off)
++	var root := _own_piece_or_custom("%s %s %s" % [slot, name, size], order, func(s, r, look: Dictionary, p: Dictionary): PIECES.draw(PIECES.pick(slot, p.style, r, name if name != "" else null, p.snow), s, size, r, look), far_off, [slot,name,size])
+ 	root.name = "%s_%s" % [slot.capitalize(), name]
+ 	return root
+ 
+@@ -1712,19 +1712,30 @@
+ ## with its far-off version, what you bump into, what breaks and what sways all seen to. [key] says what makes it different
+ ## from the next one (two with the same key and order share a mesh). The docks are made this way: harbour.gd.
+ static func own(key: String, order: Dictionary, draw: Callable, far_off := 60.0) -> Node3D:
++	return _own_piece_or_custom(key,order,draw,far_off,[])
++
++
++static func _own_piece_or_custom(key: String, order: Dictionary, draw: Callable, far_off:float, piece_args:Array) -> Node3D:
+ 	var p := roll(order); key += " " + var_to_str(p)
+ 	if not _kept.has(key):
+-		var built := {}
+-		for far in [false, true]:
+-			var s = SHAPE.new(); s.low = far; s.snow = p.snow; s.lumps.seed = p.seed * 7 + 3; s.lumps.frequency = 0.42; s.spare.seed = p.seed + 5; s.floor_y = -3.0; s.storey = 12.0
+-			var r := RandomNumberGenerator.new(); r.seed = hash("%s %d" % [key.left(24), p.seed])
+-			var look := {"style": p.style, "storey": 0, "lit": 1.0, "walk_in": false, "rich": p.rich, "legs": p.legs, "snow": p.snow, "trade": p.trade if p.trade != "" else "general", "sill": {}, "green": p.green, "bloom": p.bloom, "lantern": p.lanterns}
+-			look.merge(order.get("look", {}), true)
+-			draw.call(s, r, look, p)
+-			built["far" if far else "near"] = s.mesh(finishes(p), kinds(p), surface(p))
+-			if not far:
+-				built.merge({"solids": s.solids, "springs": s.springs, "ramps": s.ramps, "hulls": s.hulls, "lamps": s.lamps, "triangles": s.triangles(), "sockets": s.sockets, "loose": _tinted(s.loose, finishes(p)), "doors": s.doors.map(func(d): return {"mesh": d.leaf.mesh(finishes(p), kinds(p), surface(p)), "at": d.at, "size": d.size, "rest": d.rest})})
+-		_kept[key] = built
++		var bake_key:=""
++		if not piece_args.is_empty() and BAKE.active():
++			bake_key=BAKE.piece_key(p,piece_args[0],piece_args[1],piece_args[2],order.get("look",{}),PIECES,FINE.lite,FINE.plain_materials())
++			var cached:=BAKE.read(bake_key,_bake_materials,BAKE.PIECE_REQUIRED)
++			if not cached.is_empty():_kept[key]=cached.built
++		if not _kept.has(key):
++			var built := {}
++			for far in [false, true]:
++				var s = SHAPE.new(); s.low = far; s.snow = p.snow; s.lumps.seed = p.seed * 7 + 3; s.lumps.frequency = 0.42; s.spare.seed = p.seed + 5; s.floor_y = -3.0; s.storey = 12.0
++				var r := RandomNumberGenerator.new(); r.seed = hash("%s %d" % [key.left(24), p.seed])
++				var look := {"style": p.style, "storey": 0, "lit": 1.0, "walk_in": false, "rich": p.rich, "legs": p.legs, "snow": p.snow, "trade": p.trade if p.trade != "" else "general", "sill": {}, "green": p.green, "bloom": p.bloom, "lantern": p.lanterns}
++				look.merge(order.get("look", {}), true)
++				draw.call(s, r, look, p)
++				built["far" if far else "near"] = s.mesh(finishes(p), kinds(p), surface(p))
++				if not far:
++					built.merge({"solids": s.solids, "springs": s.springs, "ramps": s.ramps, "hulls": s.hulls, "lamps": s.lamps, "triangles": s.triangles(), "sockets": s.sockets, "loose": _tinted(s.loose, finishes(p)), "doors": s.doors.map(func(d): return {"mesh": d.leaf.mesh(finishes(p), kinds(p), surface(p)), "at": d.at, "size": d.size, "rest": d.rest})})
++			_kept[key] = built
++			if not bake_key.is_empty() and BAKE.writing():BAKE.store(bake_key,built,p,_bake_materials(p),BAKE.PIECE_REQUIRED)
+ 	var b: Dictionary = _kept[key]; var root := Node3D.new(); var gone := FINE.swap(far_off * 0.4, 14.0)
+ 	for far in [false, true]:
+ 		var m := MeshInstance3D.new(); m.name = "Far" if far else "Near"; m.mesh = b.far if far else b.near

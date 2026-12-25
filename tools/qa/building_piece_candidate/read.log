@@ -1,0 +1,43 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS disposable data home
+PASS prior procedural baseline
+PASS actual exact Lantern_0
+PASS actual exact Lantern_2
+PASS actual exact Lantern_4
+PASS actual exact Lantern_9
+PASS actual exact Lantern_12
+PASS actual exact Lantern_17
+PASS actual exact Farm_0
+PASS actual exact Farm_1
+PASS actual exact Farm_3
+PASS actual exact Farm_6
+PASS actual exact Farm_8
+PASS actual exact Farm_9
+PASS actual exact Farm_10
+PASS actual exact Scarecrow
+PASS actual exact Crop_0
+PASS actual exact Crop_1
+PASS actual exact Crop_2
+PASS actual exact Crop_3
+PASS actual exact Crop_4
+PASS actual exact Crop_5
+PASS actual exact Crop_7
+PASS actual exact Dock_1
+PASS actual exact Dock_4
+PASS actual exact Dock_13
+PASS actual exact Dock_15
+PASS actual exact Dock_16
+PASS actual exact Dock_17
+PASS actual exact Dock_18
+PASS actual exact DockLantern_0
+PASS actual exact DockLantern_1
+PASS actual exact DockLantern_2
+PIECE_TOTAL_MS 2696.815 stats={ "hits": 31, "misses": 0, "writes": 0, "skips": 0, "source_ms": 1064.816 } variants=31
+PASS all fresh process variants hit without fallback
+PASS independent fresh native bodies
+PASS no live material damage shared
+PASS actual collision body ray
+PASS arbitrary own bypasses persistence
+PASS dimensions/effective look distinguish piece keys
+PIECE_QA 39/39

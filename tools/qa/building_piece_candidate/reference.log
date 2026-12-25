@@ -1,0 +1,9 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS disposable data home
+PIECE_TOTAL_MS 1942.554 stats={ "hits": 0, "misses": 0, "writes": 0, "skips": 0, "source_ms": 0.0 } variants=31
+PASS default no cache I/O
+PASS independent fresh native bodies
+PASS no live material damage shared
+PASS actual collision body ray
+PIECE_QA 5/5
