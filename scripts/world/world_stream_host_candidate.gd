@@ -31,35 +31,40 @@ var build_profile:Dictionary={}
 var material_deferred_notice:=false
 const SITES=preload("res://scripts/upper_route_checkpoints.gd")
 
+static func _refuse(reason:String)->Dictionary:
+ if "--cache-release-smoke" in OS.get_cmdline_user_args() or "--startup-profile" in OS.get_cmdline_user_args():
+  printerr("WORLD STREAM PREFLIGHT host: "+reason)
+ return {}
+
 ## Validate and detach both original source providers before ordinary world
 ## construction; invalid/missing one means zero partial providers.
 static func prepare(config:Dictionary)->Dictionary:
- if config.is_empty():return {}
+ if config.is_empty():return _refuse("empty verified owner configuration")
  var permit:RefCounted=config.get("verified_package")
  if permit!=null:
-  if not CELL.stream_allowed(permit):return {}
- elif not OPT in OS.get_cmdline_user_args() or OS.has_feature("template"):return {}
- if not config.has_all(["lower_plan","lower_active","high_plan","high_active","prepared_path"]):return {}
+  if not CELL.stream_allowed(permit):return _refuse("signed cell permit refused")
+ elif not OPT in OS.get_cmdline_user_args() or OS.has_feature("template"):return _refuse("source-only world permit unavailable")
+ if not config.has_all(["lower_plan","lower_active","high_plan","high_active","prepared_path"]):return _refuse("provider configuration incomplete")
  var ppath:String=config.prepared_path
  var prepared=ResourceLoader.load(ppath,"",ResourceLoader.CACHE_MODE_IGNORE_DEEP)
- if not is_instance_valid(prepared):return {}
+ if not is_instance_valid(prepared):return _refuse("exact prepared resource unavailable")
  var low_plan:Dictionary=config.lower_plan
- if low_plan.get("source_sha")!=FileAccess.get_sha256(LOWER.FILE):return {}
+ if low_plan.get("source_sha")!=FileAccess.get_sha256(LOWER.FILE):return _refuse("original lower source bytes mismatch")
  var low_land:Resource=LOWER.baked()
  var low_rects:Array=[]
  if "--experimental-lowland-snow" in OS.get_cmdline_user_args():
   var lowland=load("res://scripts/lowland_snow_road.gd")
   low_rects=SNOW_PINS.rectangles({lowland.KEY:lowland.windows(load("res://scripts/valley.gd").pass_trail())})
- var low_support:=SNOW_PINS.apply(low_land,low_plan,config.lower_active,low_rects)
- if not low_support.ok:return {}
+ var low_support:=SNOW_PINS.apply(low_land,low_plan,config.lower_active,low_rects,permit)
+ if not low_support.ok:return _refuse("eager lower snow support refused")
  var low:Node3D=low_land.build_stream_candidate(low_plan,low_support.active,permit)
- if not is_instance_valid(low):return {}
+ if not is_instance_valid(low):return _refuse("actual lower baked runtime refused")
  var lrt:Node3D=low.get_meta("cell_stream")
  lrt.set_meta("eager_snow_support_batches",low_support.batches)
  lrt.set_meta("eager_snow_support_keys",low_support.keys)
  var rects:=SNOW_PINS.rectangles(load("res://scripts/snow_enemy_encounters.gd").STRETCHES)
  var high:=HIGH.compose(prepared,config.high_plan,config.high_active,rects,permit)
- if high.is_empty():low.free();return {}
+ if high.is_empty():low.free();return _refuse("actual high provider refused")
  low.name="LowerSlopes"
  return {"low":low,"high":high,"building_options":config.get("building_options",{}),"cave_artifact":config.get("cave_artifact"),"cave_host_verified":config.get("cave_host_verified",false)}
 

@@ -10,23 +10,29 @@ const DRESS=preload("res://scripts/land/dress.gd")
 static func _overlap_xz(a:AABB,b:AABB)->bool:
  return a.position.x<=b.end.x and a.end.x>=b.position.x and a.position.z<=b.end.z and a.end.z>=b.position.z
 
+static func _refuse(reason:String)->Dictionary:
+ if "--cache-release-smoke" in OS.get_cmdline_user_args() or "--startup-profile" in OS.get_cmdline_user_args():
+  printerr("WORLD STREAM PREFLIGHT high: "+reason)
+ return {}
+
 ## Pure detached builder, before any live layer replacement.
 static func compose(prepared:Resource,plan:Dictionary,active:Dictionary,snow_rects:Array=[],permit:RefCounted=null)->Dictionary:
  if permit!=null:
-  if not preload("res://scripts/land/cell_stream.gd").stream_allowed(permit) or not permit.verify_prepared(prepared):return {}
- elif not PREP.verify_draft(prepared):return {}
- if plan.get("source_sha")!=FileAccess.get_sha256(prepared.resource_path) or not plan.get("native_route_certificate",false) or not plan.get("admission_owner_verified",false):return {}
- if plan.get("grid_keys",[]).size()!=prepared.cells.size():return {}
+  if not preload("res://scripts/land/cell_stream.gd").stream_allowed(permit):return _refuse("signed cell permit refused")
+  if not permit.verify_prepared(prepared):return _refuse("exact prepared generation refused")
+ elif not PREP.verify_draft(prepared):return _refuse("source prepared generation refused")
+ if plan.get("source_sha")!=FileAccess.get_sha256(prepared.resource_path) or not plan.get("native_route_certificate",false) or not plan.get("admission_owner_verified",false):return _refuse("exact prepared bytes/plan authority mismatch")
+ if plan.get("grid_keys",[]).size()!=prepared.cells.size():return _refuse("original grid count mismatch")
  var bowl=load("res://scripts/world/bee_bowl.gd")
  var before:Dictionary=prepared.strewn.duplicate(true)
  bowl.trees(prepared)
  var delta:=PREP.appended(before,prepared.strewn)
  prepared.strewn=before
- if not delta.get("ok",false):return {}
+ if not delta.get("ok",false):return _refuse("original bowl append identity unavailable")
  var lite:bool=load("res://scripts/visual/how_fine.gd").lite
  # Actual native audit exact original per-quality append content.
  var expected:="c69c3a8e90c8acdfc0e5d7abc59ef4a1a9155b2270a687772ff501c242b3b66e" if lite else "ea6e4fc7235521e112c5cc1fdc868b48203789e4e3e0eb8a61b6744dcb352017"
- if delta.digest!=expected:return {}
+ if delta.digest!=expected:return _refuse("original bowl append digest mismatch")
  # Exact per-quality append identity; no infer/remove unresolved rows.
  var kinds:Dictionary={}
  var land=prepared.land()
@@ -36,7 +42,7 @@ static func compose(prepared:Resource,plan:Dictionary,active:Dictionary,snow_rec
  var cell_bounds:Array[AABB]=[]
  for pair in prepared.cells:cell_bounds.append(pair[0].get_aabb().merge(pair[1].get_aabb()))
  for name in delta.rows:
-  if not kinds.has(name) or kinds[name].get("near",false):return {}
+  if not kinds.has(name) or kinds[name].get("near",false):return _refuse("original bowl kind ownership mismatch")
   var k:Dictionary=kinds[name]
   for q in delta.rows[name]:
    var mesh:Mesh=DRESS.meshes(land,k,false)[q[0]]
@@ -50,21 +56,21 @@ static func compose(prepared:Resource,plan:Dictionary,active:Dictionary,snow_rec
      # Whole original appended batch resident (including Ring-only or
      # unresolved origins). Pin every overlapping high source footprint.
      if _overlap_xz(box,cell_bounds[i]):pinned[i]=true
- if count!=(327 if lite else 818):return {}
+ if count!=(327 if lite else 818):return _refuse("original bowl instance count mismatch")
  var selected:=active.duplicate(true)
  for i in pinned:
   var key:String=plan.grid_keys[i]
   var rays:Variant=plan.probes.get(key,[])
-  if not rays is Array or rays.is_empty():return {}
+  if not rays is Array or rays.is_empty():return _refuse("original bowl overlap face probe absent")
   # Original native face probe midpoint, entire cell and seam pinned.
   var at:Vector3=(rays[0][0]+rays[0][1])*.5
   selected.pins.append({"reason":"original full-resident BeeBowl appended batch overlaps high source cell "+key,"at":at,"requires_here":true,"registration_only":true})
- var support:Dictionary=load("res://scripts/world/snow_stream_support_pins.gd").apply(prepared,plan,selected,snow_rects)
- if not support.ok:return {}
+ var support:Dictionary=load("res://scripts/world/snow_stream_support_pins.gd").apply(prepared,plan,selected,snow_rects,permit)
+ if not support.ok:return _refuse("eager snow support refused")
  var root:Node3D=prepared.build_stream_candidate(plan,support.active,permit)
- if not is_instance_valid(root):return {}
+ if not is_instance_valid(root):return _refuse("actual high baked runtime refused")
  var things:Node3D=root.get_node_or_null("Things")
- if not is_instance_valid(things):root.free();return {}
+ if not is_instance_valid(things):root.free();return _refuse("actual original Things owner absent")
  var holder:=Node3D.new();holder.name="OriginalBowlScatterResident";root.add_child(holder)
  # Same land material, original exact buffers/transforms/variant and
  # single Things/Lawn owner. All unresolved trees stay exactly where the
