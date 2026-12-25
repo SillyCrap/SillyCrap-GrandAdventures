@@ -1,0 +1,19 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+WORLD PAIR PASS both exact detached original provider candidates preflight
+WORLD PAIR PASS both actual registration pin unions certifies original physical cells
+WORLD PAIR eager snow support keys 51 exact batch count 136
+WORLD PAIR actual initial 5/129 original skyline 124
+WORLD PAIR actual initial 160/343 original skyline 183
+WORLD PAIR PASS actual mine XZ overlaps genuine upper source
+WORLD PAIR PASS true XYZ low transit does not consult upper collision, even when separately pinned for snow
+WORLD PAIR PASS distant actual upper source remains physically absent after mandatory pins
+WORLD PAIR PASS unpublished original upper cell blocks swept body before physics
+WORLD PAIR PASS same true XYZ sweep becomes physically available
+WORLD PAIR PASS unrelated lower transit retains original non-high authority
+WORLD PAIR actual { "checks": 25, "waits": 21, "lower_seen": 0, "high_seen": 23, "actor_count": 0, "cached_motion": 0 } final high 168/343
+WORLD PAIR scope 8/8
+WARNING: 8 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2609)
+ERROR: 2 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

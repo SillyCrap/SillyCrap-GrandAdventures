@@ -1,0 +1,1430 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+BAKED_TERRAIN 401x505 cells 34
+SELECTION_MS 1 11.831
+PASS waiting outside never spawns or rolls a random timer
+PASS seed 1 has safe selected regional stretch snow_east_approach
+PASS selected shifted road passes authored terrain/safe-area preflight
+SELECTED 1 snow_east_approach summit_south_slope (60.162, -256.7296)
+PASS real baked boundary produces one pack seed 1 snow_east_approach summit_south_slope/1
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS complete pack has clear separated positions
+PASS two Pom-Eyes and one Commander
+PASS visible complete emergence before combat
+PURSUIT summit_south_slope/1 moved 5.95582723617554 first hit s 3.48333333333333
+PASS actual enemy pursuit/telegraph precedes accepted damage
+PASS no immediate triple damage or cliff loss
+PASS retreat resets pack but retains same random stretch
+PASS real baked boundary produces one pack seed 1 snow_east_approach summit_south_slope/-1
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS complete pack has clear separated positions
+PASS two Pom-Eyes and one Commander
+PASS visible complete emergence before combat
+PURSUIT summit_south_slope/-1 moved 4.49136829376221 first hit s 3.18333333333333
+PASS actual enemy pursuit/telegraph precedes accepted damage
+PASS no immediate triple damage or cliff loss
+PASS retreat resets pack but retains same random stretch
+PASS seed 1 has safe selected regional stretch snow_west_approach
+PASS selected shifted road passes authored terrain/safe-area preflight
+SELECTED 1 snow_west_approach spires_lower_ridge (-96.0, -558.2)
+PASS real baked boundary produces one pack seed 1 snow_west_approach spires_lower_ridge/1
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS complete pack has clear separated positions
+PASS two Pom-Eyes and one Commander
+PASS visible complete emergence before combat
+PURSUIT spires_lower_ridge/1 moved 7.64533519744873 first hit s 3.98333333333332
+PASS actual enemy pursuit/telegraph precedes accepted damage
+PASS no immediate triple damage or cliff loss
+PASS retreat resets pack but retains same random stretch
+PASS real baked boundary produces one pack seed 1 snow_west_approach spires_lower_ridge/-1
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS complete pack has clear separated positions
+PASS two Pom-Eyes and one Commander
+PASS visible complete emergence before combat
+PURSUIT spires_lower_ridge/-1 moved 4.14543294906616 first hit s 3.06666666666666
+PASS actual enemy pursuit/telegraph precedes accepted damage
+PASS no immediate triple damage or cliff loss
+PASS retreat resets pack but retains same random stretch
+SELECTION_MS 2 13.844
+PASS seed 2 has safe selected regional stretch snow_east_approach
+PASS selected shifted road passes authored terrain/safe-area preflight
+SELECTED 2 snow_east_approach city_north_approach (97.92283, -275.0306)
+PASS real baked boundary produces one pack seed 2 snow_east_approach city_north_approach/1
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS complete pack has clear separated positions
+PASS two Pom-Eyes and one Commander
+PASS visible complete emergence before combat
+PURSUIT city_north_approach/1 moved 4.44793033599854 first hit s 3.14999999999999
+PASS actual enemy pursuit/telegraph precedes accepted damage
+PASS no immediate triple damage or cliff loss
+PASS retreat resets pack but retains same random stretch
+PASS real baked boundary produces one pack seed 2 snow_east_approach city_north_approach/-1
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS complete pack has clear separated positions
+PASS two Pom-Eyes and one Commander
+PASS visible complete emergence before combat
+PURSUIT city_north_approach/-1 moved 6.26955509185791 first hit s 3.69999999999999
+PASS actual enemy pursuit/telegraph precedes accepted damage
+PASS no immediate triple damage or cliff loss
+PASS retreat resets pack but retains same random stretch
+PASS seed 2 has safe selected regional stretch snow_west_approach
+PASS selected shifted road passes authored terrain/safe-area preflight
+SELECTED 2 snow_west_approach spires_lower_ridge (-96.0, -558.2)
+PASS real baked boundary produces one pack seed 2 snow_west_approach spires_lower_ridge/1
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS complete pack has clear separated positions
+PASS two Pom-Eyes and one Commander
+PASS retreat resets pack but retains same random stretch
+PASS real baked boundary produces one pack seed 2 snow_west_approach spires_lower_ridge/-1
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS complete pack has clear separated positions
+PASS two Pom-Eyes and one Commander
+PASS retreat resets pack but retains same random stretch
+SELECTION_MS 3 15.542
+PASS seed 3 has safe selected regional stretch snow_east_approach
+PASS selected shifted road passes authored terrain/safe-area preflight
+SELECTED 3 snow_east_approach city_north_approach (98.81894, -275.4489)
+PASS real baked boundary produces one pack seed 3 snow_east_approach city_north_approach/1
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS complete pack has clear separated positions
+PASS two Pom-Eyes and one Commander
+PASS retreat resets pack but retains same random stretch
+PASS real baked boundary produces one pack seed 3 snow_east_approach city_north_approach/-1
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS complete pack has clear separated positions
+PASS two Pom-Eyes and one Commander
+PASS retreat resets pack but retains same random stretch
+PASS seed 3 has safe selected regional stretch snow_west_approach
+PASS selected shifted road passes authored terrain/safe-area preflight
+SELECTED 3 snow_west_approach spires_lower_ridge (-94.75727, -558.5196)
+PASS real baked boundary produces one pack seed 3 snow_west_approach spires_lower_ridge/1
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS complete pack has clear separated positions
+PASS two Pom-Eyes and one Commander
+PASS retreat resets pack but retains same random stretch
+PASS real baked boundary produces one pack seed 3 snow_west_approach spires_lower_ridge/-1
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS complete pack has clear separated positions
+PASS two Pom-Eyes and one Commander
+PASS retreat resets pack but retains same random stretch
+SELECTION_MS 4 14.645
+PASS seed 4 has safe selected regional stretch snow_east_approach
+PASS selected shifted road passes authored terrain/safe-area preflight
+SELECTED 4 snow_east_approach summit_south_slope (59.0, -256.1071)
+PASS real baked boundary produces one pack seed 4 snow_east_approach summit_south_slope/1
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS complete pack has clear separated positions
+PASS two Pom-Eyes and one Commander
+PASS retreat resets pack but retains same random stretch
+PASS real baked boundary produces one pack seed 4 snow_east_approach summit_south_slope/-1
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS complete pack has clear separated positions
+PASS two Pom-Eyes and one Commander
+PASS retreat resets pack but retains same random stretch
+PASS seed 4 has safe selected regional stretch snow_west_approach
+PASS selected shifted road passes authored terrain/safe-area preflight
+SELECTED 4 snow_west_approach spires_lower_ridge (-96.0, -558.2)
+PASS real baked boundary produces one pack seed 4 snow_west_approach spires_lower_ridge/1
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS complete pack has clear separated positions
+PASS two Pom-Eyes and one Commander
+PASS retreat resets pack but retains same random stretch
+PASS real baked boundary produces one pack seed 4 snow_west_approach spires_lower_ridge/-1
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS complete pack has clear separated positions
+PASS two Pom-Eyes and one Commander
+PASS retreat resets pack but retains same random stretch
+SELECTION_MS 5 12.371
+PASS seed 5 has safe selected regional stretch snow_east_approach
+PASS selected shifted road passes authored terrain/safe-area preflight
+SELECTED 5 snow_east_approach summit_upper_turn (73.97118, -263.9199)
+PASS real baked boundary produces one pack seed 5 snow_east_approach summit_upper_turn/1
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS complete pack has clear separated positions
+PASS two Pom-Eyes and one Commander
+PASS visible complete emergence before combat
+PURSUIT summit_upper_turn/1 moved 7.31518697738647 first hit s 3.89999999999999
+PASS actual enemy pursuit/telegraph precedes accepted damage
+PASS no immediate triple damage or cliff loss
+PASS retreat resets pack but retains same random stretch
+PASS real baked boundary produces one pack seed 5 snow_east_approach summit_upper_turn/-1
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS complete pack has clear separated positions
+PASS two Pom-Eyes and one Commander
+PASS visible complete emergence before combat
+PURSUIT summit_upper_turn/-1 moved 3.75686478614807 first hit s 2.94999999999999
+PASS actual enemy pursuit/telegraph precedes accepted damage
+PASS no immediate triple damage or cliff loss
+PASS retreat resets pack but retains same random stretch
+PASS seed 5 has safe selected regional stretch snow_west_approach
+PASS selected shifted road passes authored terrain/safe-area preflight
+SELECTED 5 snow_west_approach west_ridge_approach (-146.4286, -472.0)
+PASS real baked boundary produces one pack seed 5 snow_west_approach west_ridge_approach/1
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS complete pack has clear separated positions
+PASS two Pom-Eyes and one Commander
+PASS visible complete emergence before combat
+PURSUIT west_ridge_approach/1 moved 6.36295795440674 first hit s 3.63333333333333
+PASS actual enemy pursuit/telegraph precedes accepted damage
+PASS no immediate triple damage or cliff loss
+PASS retreat resets pack but retains same random stretch
+PASS real baked boundary produces one pack seed 5 snow_west_approach west_ridge_approach/-1
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS complete pack has clear separated positions
+PASS two Pom-Eyes and one Commander
+PASS visible complete emergence before combat
+PURSUIT west_ridge_approach/-1 moved 4.93820476531982 first hit s 3.31666666666666
+PASS actual enemy pursuit/telegraph precedes accepted damage
+PASS no immediate triple damage or cliff loss
+PASS retreat resets pack but retains same random stretch
+SELECTION_MS 6 15.405
+PASS seed 6 has safe selected regional stretch snow_east_approach
+PASS selected shifted road passes authored terrain/safe-area preflight
+SELECTED 6 snow_east_approach city_north_approach (100.0, -276.0)
+PASS real baked boundary produces one pack seed 6 snow_east_approach city_north_approach/1
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS complete pack has clear separated positions
+PASS two Pom-Eyes and one Commander
+PASS retreat resets pack but retains same random stretch
+PASS real baked boundary produces one pack seed 6 snow_east_approach city_north_approach/-1
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS complete pack has clear separated positions
+PASS two Pom-Eyes and one Commander
+PASS retreat resets pack but retains same random stretch
+PASS seed 6 has safe selected regional stretch snow_west_approach
+PASS selected shifted road passes authored terrain/safe-area preflight
+SELECTED 6 snow_west_approach lantern_west_bend (-129.5, -444.9)
+PASS real baked boundary produces one pack seed 6 snow_west_approach lantern_west_bend/1
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS complete pack has clear separated positions
+PASS two Pom-Eyes and one Commander
+PASS visible complete emergence before combat
+PURSUIT lantern_west_bend/1 moved 5.65046358108521 first hit s 3.44999999999999
+PASS actual enemy pursuit/telegraph precedes accepted damage
+PASS no immediate triple damage or cliff loss
+PASS retreat resets pack but retains same random stretch
+PASS real baked boundary produces one pack seed 6 snow_west_approach lantern_west_bend/-1
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS complete pack has clear separated positions
+PASS two Pom-Eyes and one Commander
+PASS visible complete emergence before combat
+PURSUIT lantern_west_bend/-1 moved 3.75800657272339 first hit s 2.93333333333333
+PASS actual enemy pursuit/telegraph precedes accepted damage
+PASS no immediate triple damage or cliff loss
+PASS retreat resets pack but retains same random stretch
+SELECTION_MS 7 13.406
+PASS seed 7 has safe selected regional stretch snow_east_approach
+PASS selected shifted road passes authored terrain/safe-area preflight
+SELECTED 7 snow_east_approach summit_upper_turn (73.39131, -263.6493)
+PASS real baked boundary produces one pack seed 7 snow_east_approach summit_upper_turn/1
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS complete pack has clear separated positions
+PASS two Pom-Eyes and one Commander
+PASS retreat resets pack but retains same random stretch
+PASS real baked boundary produces one pack seed 7 snow_east_approach summit_upper_turn/-1
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS complete pack has clear separated positions
+PASS two Pom-Eyes and one Commander
+PASS retreat resets pack but retains same random stretch
+PASS seed 7 has safe selected regional stretch snow_west_approach
+PASS selected shifted road passes authored terrain/safe-area preflight
+SELECTED 7 snow_west_approach spires_lower_ridge (-96.0, -558.2)
+PASS real baked boundary produces one pack seed 7 snow_west_approach spires_lower_ridge/1
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS complete pack has clear separated positions
+PASS two Pom-Eyes and one Commander
+PASS retreat resets pack but retains same random stretch
+PASS real baked boundary produces one pack seed 7 snow_west_approach spires_lower_ridge/-1
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS complete pack has clear separated positions
+PASS two Pom-Eyes and one Commander
+PASS retreat resets pack but retains same random stretch
+SELECTION_MS 8 13.747
+PASS seed 8 has safe selected regional stretch snow_east_approach
+PASS selected shifted road passes authored terrain/safe-area preflight
+SELECTED 8 snow_east_approach summit_upper_turn (72.0, -263.0)
+PASS real baked boundary produces one pack seed 8 snow_east_approach summit_upper_turn/1
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS complete pack has clear separated positions
+PASS two Pom-Eyes and one Commander
+PASS retreat resets pack but retains same random stretch
+PASS real baked boundary produces one pack seed 8 snow_east_approach summit_upper_turn/-1
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS complete pack has clear separated positions
+PASS two Pom-Eyes and one Commander
+PASS retreat resets pack but retains same random stretch
+PASS seed 8 has safe selected regional stretch snow_west_approach
+PASS selected shifted road passes authored terrain/safe-area preflight
+SELECTED 8 snow_west_approach lantern_west_bend (-129.5, -444.9)
+PASS real baked boundary produces one pack seed 8 snow_west_approach lantern_west_bend/1
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS complete pack has clear separated positions
+PASS two Pom-Eyes and one Commander
+PASS retreat resets pack but retains same random stretch
+PASS real baked boundary produces one pack seed 8 snow_west_approach lantern_west_bend/-1
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS complete pack has clear separated positions
+PASS two Pom-Eyes and one Commander
+PASS retreat resets pack but retains same random stretch
+SELECTION_MS 9 14.829
+PASS seed 9 has safe selected regional stretch snow_east_approach
+PASS selected shifted road passes authored terrain/safe-area preflight
+SELECTED 9 snow_east_approach upper_east_footpath (144.008, -668.3089)
+PASS real baked boundary produces one pack seed 9 snow_east_approach upper_east_footpath/1
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS complete pack has clear separated positions
+PASS two Pom-Eyes and one Commander
+PASS visible complete emergence before combat
+PURSUIT upper_east_footpath/1 moved 4.57586717605591 first hit s 3.13333333333333
+PASS actual enemy pursuit/telegraph precedes accepted damage
+PASS no immediate triple damage or cliff loss
+PASS retreat resets pack but retains same random stretch
+PASS real baked boundary produces one pack seed 9 snow_east_approach upper_east_footpath/-1
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS complete pack has clear separated positions
+PASS two Pom-Eyes and one Commander
+PASS visible complete emergence before combat
+PURSUIT upper_east_footpath/-1 moved 2.9130642414093 first hit s 2.68333333333333
+PASS actual enemy pursuit/telegraph precedes accepted damage
+PASS no immediate triple damage or cliff loss
+PASS retreat resets pack but retains same random stretch
+PASS seed 9 has safe selected regional stretch snow_west_approach
+PASS selected shifted road passes authored terrain/safe-area preflight
+SELECTED 9 snow_west_approach spires_lower_ridge (-96.0, -558.2)
+PASS real baked boundary produces one pack seed 9 snow_west_approach spires_lower_ridge/1
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS complete pack has clear separated positions
+PASS two Pom-Eyes and one Commander
+PASS retreat resets pack but retains same random stretch
+PASS real baked boundary produces one pack seed 9 snow_west_approach spires_lower_ridge/-1
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS complete pack has clear separated positions
+PASS two Pom-Eyes and one Commander
+PASS retreat resets pack but retains same random stretch
+SELECTION_MS 10 14.472
+PASS seed 10 has safe selected regional stretch snow_east_approach
+PASS selected shifted road passes authored terrain/safe-area preflight
+SELECTED 10 snow_east_approach city_north_approach (100.0, -276.0)
+PASS real baked boundary produces one pack seed 10 snow_east_approach city_north_approach/1
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS complete pack has clear separated positions
+PASS two Pom-Eyes and one Commander
+PASS retreat resets pack but retains same random stretch
+PASS real baked boundary produces one pack seed 10 snow_east_approach city_north_approach/-1
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS complete pack has clear separated positions
+PASS two Pom-Eyes and one Commander
+PASS retreat resets pack but retains same random stretch
+PASS seed 10 has safe selected regional stretch snow_west_approach
+PASS selected shifted road passes authored terrain/safe-area preflight
+SELECTED 10 snow_west_approach lantern_west_bend (-129.5, -444.9)
+PASS real baked boundary produces one pack seed 10 snow_west_approach lantern_west_bend/1
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS complete pack has clear separated positions
+PASS two Pom-Eyes and one Commander
+PASS retreat resets pack but retains same random stretch
+PASS real baked boundary produces one pack seed 10 snow_west_approach lantern_west_bend/-1
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS complete pack has clear separated positions
+PASS two Pom-Eyes and one Commander
+PASS retreat resets pack but retains same random stretch
+SELECTION_MS 11 14.813
+PASS seed 11 has safe selected regional stretch snow_east_approach
+PASS selected shifted road passes authored terrain/safe-area preflight
+SELECTED 11 snow_east_approach upper_east_switchback (136.2825, -691.9144)
+PASS real baked boundary produces one pack seed 11 snow_east_approach upper_east_switchback/1
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS complete pack has clear separated positions
+PASS two Pom-Eyes and one Commander
+PASS visible complete emergence before combat
+PURSUIT upper_east_switchback/1 moved 4.58302545547485 first hit s 3.14999999999999
+PASS actual enemy pursuit/telegraph precedes accepted damage
+PASS no immediate triple damage or cliff loss
+PASS retreat resets pack but retains same random stretch
+PASS real baked boundary produces one pack seed 11 snow_east_approach upper_east_switchback/-1
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS complete pack has clear separated positions
+PASS two Pom-Eyes and one Commander
+PASS visible complete emergence before combat
+PURSUIT upper_east_switchback/-1 moved 5.81117010116577 first hit s 3.54999999999999
+PASS actual enemy pursuit/telegraph precedes accepted damage
+PASS no immediate triple damage or cliff loss
+PASS retreat resets pack but retains same random stretch
+PASS seed 11 has safe selected regional stretch snow_west_approach
+PASS selected shifted road passes authored terrain/safe-area preflight
+SELECTED 11 snow_west_approach lantern_west_bend (-130.5738, -445.6302)
+PASS real baked boundary produces one pack seed 11 snow_west_approach lantern_west_bend/1
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS complete pack has clear separated positions
+PASS two Pom-Eyes and one Commander
+PASS retreat resets pack but retains same random stretch
+PASS real baked boundary produces one pack seed 11 snow_west_approach lantern_west_bend/-1
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS complete pack has clear separated positions
+PASS two Pom-Eyes and one Commander
+PASS retreat resets pack but retains same random stretch
+SELECTION_MS 12 14.099
+PASS seed 12 has safe selected regional stretch snow_east_approach
+PASS selected shifted road passes authored terrain/safe-area preflight
+SELECTED 12 snow_east_approach city_north_approach (96.37713, -274.3093)
+PASS real baked boundary produces one pack seed 12 snow_east_approach city_north_approach/1
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS complete pack has clear separated positions
+PASS two Pom-Eyes and one Commander
+PASS retreat resets pack but retains same random stretch
+PASS real baked boundary produces one pack seed 12 snow_east_approach city_north_approach/-1
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS complete pack has clear separated positions
+PASS two Pom-Eyes and one Commander
+PASS retreat resets pack but retains same random stretch
+PASS seed 12 has safe selected regional stretch snow_west_approach
+PASS selected shifted road passes authored terrain/safe-area preflight
+SELECTED 12 snow_west_approach spires_lower_ridge (-95.71782, -558.2726)
+PASS real baked boundary produces one pack seed 12 snow_west_approach spires_lower_ridge/1
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS complete pack has clear separated positions
+PASS two Pom-Eyes and one Commander
+PASS retreat resets pack but retains same random stretch
+PASS real baked boundary produces one pack seed 12 snow_west_approach spires_lower_ridge/-1
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS complete pack has clear separated positions
+PASS two Pom-Eyes and one Commander
+PASS retreat resets pack but retains same random stretch
+SELECTION_MS 13 13.976
+PASS seed 13 has safe selected regional stretch snow_east_approach
+PASS selected shifted road passes authored terrain/safe-area preflight
+SELECTED 13 snow_east_approach upper_east_footpath (144.1091, -668.0)
+PASS real baked boundary produces one pack seed 13 snow_east_approach upper_east_footpath/1
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS complete pack has clear separated positions
+PASS two Pom-Eyes and one Commander
+PASS retreat resets pack but retains same random stretch
+PASS real baked boundary produces one pack seed 13 snow_east_approach upper_east_footpath/-1
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS complete pack has clear separated positions
+PASS two Pom-Eyes and one Commander
+PASS retreat resets pack but retains same random stretch
+PASS seed 13 has safe selected regional stretch snow_west_approach
+PASS selected shifted road passes authored terrain/safe-area preflight
+SELECTED 13 snow_west_approach spires_lower_ridge (-95.52959, -558.321)
+PASS real baked boundary produces one pack seed 13 snow_west_approach spires_lower_ridge/1
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS complete pack has clear separated positions
+PASS two Pom-Eyes and one Commander
+PASS retreat resets pack but retains same random stretch
+PASS real baked boundary produces one pack seed 13 snow_west_approach spires_lower_ridge/-1
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS complete pack has clear separated positions
+PASS two Pom-Eyes and one Commander
+PASS retreat resets pack but retains same random stretch
+SELECTION_MS 14 14.99
+PASS seed 14 has safe selected regional stretch snow_east_approach
+PASS selected shifted road passes authored terrain/safe-area preflight
+SELECTED 14 snow_east_approach upper_east_footpath (144.1091, -668.0)
+PASS real baked boundary produces one pack seed 14 snow_east_approach upper_east_footpath/1
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS complete pack has clear separated positions
+PASS two Pom-Eyes and one Commander
+PASS retreat resets pack but retains same random stretch
+PASS real baked boundary produces one pack seed 14 snow_east_approach upper_east_footpath/-1
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS complete pack has clear separated positions
+PASS two Pom-Eyes and one Commander
+PASS retreat resets pack but retains same random stretch
+PASS seed 14 has safe selected regional stretch snow_west_approach
+PASS selected shifted road passes authored terrain/safe-area preflight
+SELECTED 14 snow_west_approach west_ridge_approach (-146.4286, -472.0)
+PASS real baked boundary produces one pack seed 14 snow_west_approach west_ridge_approach/1
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS complete pack has clear separated positions
+PASS two Pom-Eyes and one Commander
+PASS retreat resets pack but retains same random stretch
+PASS real baked boundary produces one pack seed 14 snow_west_approach west_ridge_approach/-1
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS complete pack has clear separated positions
+PASS two Pom-Eyes and one Commander
+PASS retreat resets pack but retains same random stretch
+SELECTION_MS 15 13.857
+PASS seed 15 has safe selected regional stretch snow_east_approach
+PASS selected shifted road passes authored terrain/safe-area preflight
+SELECTED 15 snow_east_approach upper_east_mid_climb (139.9235, -680.7892)
+PASS real baked boundary produces one pack seed 15 snow_east_approach upper_east_mid_climb/1
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS complete pack has clear separated positions
+PASS two Pom-Eyes and one Commander
+PASS visible complete emergence before combat
+PURSUIT upper_east_mid_climb/1 moved 2.72840666770935 first hit s 2.65
+PASS actual enemy pursuit/telegraph precedes accepted damage
+PASS no immediate triple damage or cliff loss
+PASS retreat resets pack but retains same random stretch
+PASS real baked boundary produces one pack seed 15 snow_east_approach upper_east_mid_climb/-1
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS complete pack has clear separated positions
+PASS two Pom-Eyes and one Commander
+PASS visible complete emergence before combat
+PURSUIT upper_east_mid_climb/-1 moved 4.57649755477905 first hit s 3.14999999999999
+PASS actual enemy pursuit/telegraph precedes accepted damage
+PASS no immediate triple damage or cliff loss
+PASS retreat resets pack but retains same random stretch
+PASS seed 15 has safe selected regional stretch snow_west_approach
+PASS selected shifted road passes authored terrain/safe-area preflight
+SELECTED 15 snow_west_approach lantern_west_bend (-129.5, -444.9)
+PASS real baked boundary produces one pack seed 15 snow_west_approach lantern_west_bend/1
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS complete pack has clear separated positions
+PASS two Pom-Eyes and one Commander
+PASS retreat resets pack but retains same random stretch
+PASS real baked boundary produces one pack seed 15 snow_west_approach lantern_west_bend/-1
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS complete pack has clear separated positions
+PASS two Pom-Eyes and one Commander
+PASS retreat resets pack but retains same random stretch
+SELECTION_MS 16 13.134
+PASS seed 16 has safe selected regional stretch snow_east_approach
+PASS selected shifted road passes authored terrain/safe-area preflight
+SELECTED 16 snow_east_approach summit_south_slope (60.83791, -257.0917)
+PASS real baked boundary produces one pack seed 16 snow_east_approach summit_south_slope/1
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS complete pack has clear separated positions
+PASS two Pom-Eyes and one Commander
+PASS retreat resets pack but retains same random stretch
+PASS real baked boundary produces one pack seed 16 snow_east_approach summit_south_slope/-1
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS complete pack has clear separated positions
+PASS two Pom-Eyes and one Commander
+PASS retreat resets pack but retains same random stretch
+PASS seed 16 has safe selected regional stretch snow_west_approach
+PASS selected shifted road passes authored terrain/safe-area preflight
+SELECTED 16 snow_west_approach spires_lower_ridge (-96.82074, -557.989)
+PASS real baked boundary produces one pack seed 16 snow_west_approach spires_lower_ridge/1
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS complete pack has clear separated positions
+PASS two Pom-Eyes and one Commander
+PASS retreat resets pack but retains same random stretch
+PASS real baked boundary produces one pack seed 16 snow_west_approach spires_lower_ridge/-1
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS spawn at fair actual terrain distance
+PASS spawn on actual baked ground
+PASS spawn outside authored safe town/checkpoint catchments
+PASS supported approach/pursuit line
+PASS spawn stays in selected road window
+PASS complete pack has clear separated positions
+PASS two Pom-Eyes and one Commander
+PASS retreat resets pack but retains same random stretch
+VARIATION snow_east_approach distinct road bands=6 distinct windows=14
+PASS regional random selection varies across eligible road stretches/windows
+VARIATION snow_west_approach distinct road bands=3 distinct windows=8
+PASS regional random selection varies across eligible road stretches/windows
+FORMATION_VARIATION distinct commander positions 63
+PASS randomized actual spawn anchors vary within selected areas
+PASS selected stretch starts one complete pack
+PASS entire random pack clear persists on region ID
+PASS cooldown denies selected stretch entry
+PASS cooldown cannot be bypassed by another road in region
+PASS rearm while occupying old area does not reroll or spawn
+PASS rearm chooses another safe stretch only after vacated
+PASS selection alone never spawns
+PASS nonblocking visible NPC prevents otherwise valid emergence formation
+PASS crowded road fails closed instead of spawning into nonblocking NPC
+PASS after NPC leaves and fresh entry, selected road pack appears
+PASS rearmed randomly selected stretch triggers on fresh safe entry
+PASS permanent sanctuary exclusion prevents home/Bee-latis or hidden lake grounds from becoming an encounter
+PASS permanent sanctuary exclusion prevents home/Bee-latis or hidden lake grounds from becoming an encounter
+PASS permanent sanctuary exclusion prevents home/Bee-latis or hidden lake grounds from becoming an encounter
+PASS permanent sanctuary exclusion prevents home/Bee-latis or hidden lake grounds from becoming an encounter
+PASS permanent sanctuary exclusion prevents home/Bee-latis or hidden lake grounds from becoming an encounter
+PASS permanent sanctuary exclusion prevents home/Bee-latis or hidden lake grounds from becoming an encounter
+PASS permanent sanctuary exclusion prevents home/Bee-latis or hidden lake grounds from becoming an encounter
+PASS save/reload cannot reroll a cleared region
+SNOW_RANDOM_BAKED_QA PASS=1357 FAIL=0

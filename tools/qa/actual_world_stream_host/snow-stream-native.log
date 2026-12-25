@@ -1,0 +1,43 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+SNOW OWNER PASS actual source high provider false
+SNOW OWNER native support { "snow_east_approach": [["summit_south_slope", 0.0, true], ["summit_south_slope", 0.0, true], ["summit_south_slope", 4.0, true], ["summit_upper_turn", -2.0, true], ["summit_upper_turn", 0.0, true], ["summit_upper_turn", 3.0, true], ["city_north_approach", -4.0, true], ["city_north_approach", 0.0, true], ["city_north_approach", 4.0, true], ["upper_east_footpath", -2.0, false], ["upper_east_footpath", 0.0, true], ["upper_east_footpath", 2.0, false], ["upper_east_mid_climb", -2.0, false], ["upper_east_mid_climb", 0.0, true], ["upper_east_mid_climb", 2.0, false], ["upper_east_switchback", -2.0, false], ["upper_east_switchback", 0.0, true], ["upper_east_switchback", 2.0, false]], "snow_west_approach": [["lantern_west_bend", 0.0, true], ["lantern_west_bend", 0.0, true], ["lantern_west_bend", 1.5, true], ["west_ridge_approach", -2.0, true], ["west_ridge_approach", 0.0, true], ["west_ridge_approach", 1.0, true], ["spires_lower_ridge", -1.5, false], ["spires_lower_ridge", 0.0, true], ["spires_lower_ridge", 1.5, true]] }
+SNOW OWNER PASS actual source high provider true
+SNOW OWNER PASS actual pinned high cell geometry and decor ready
+SNOW OWNER native initial 143/343 exact snow support cell keys 51 exact batch keys 136
+SNOW OWNER PASS all 27 original base/jitter endpoints have identical native support with exact original decor
+SNOW OWNER native support { "snow_east_approach": [["summit_south_slope", 0.0, true], ["summit_south_slope", 0.0, true], ["summit_south_slope", 4.0, true], ["summit_upper_turn", -2.0, true], ["summit_upper_turn", 0.0, true], ["summit_upper_turn", 3.0, true], ["city_north_approach", -4.0, true], ["city_north_approach", 0.0, true], ["city_north_approach", 4.0, true], ["upper_east_footpath", -2.0, false], ["upper_east_footpath", 0.0, true], ["upper_east_footpath", 2.0, false], ["upper_east_mid_climb", -2.0, false], ["upper_east_mid_climb", 0.0, true], ["upper_east_mid_climb", 2.0, false], ["upper_east_switchback", -2.0, false], ["upper_east_switchback", 0.0, true], ["upper_east_switchback", 2.0, false]], "snow_west_approach": [["lantern_west_bend", 0.0, true], ["lantern_west_bend", 0.0, true], ["lantern_west_bend", 1.5, true], ["west_ridge_approach", -2.0, true], ["west_ridge_approach", 0.0, true], ["west_ridge_approach", 1.0, true], ["spires_lower_ridge", -1.5, false], ["spires_lower_ridge", 0.0, true], ["spires_lower_ridge", 1.5, true]] }
+SNOW OWNER PASS seed 1 exact original selection, bounded attempts and RNG parity
+SNOW OWNER PASS snow_east_approach genuine selected road
+SNOW OWNER PASS snow_east_approach original native entry direction 1
+SNOW OWNER PASS all three enemies exact physical safe original source
+SNOW OWNER PASS retreat resets without reroll
+SNOW OWNER PASS snow_east_approach original native entry direction -1
+SNOW OWNER PASS all three enemies exact physical safe original source
+SNOW OWNER PASS retreat resets without reroll
+SNOW OWNER PASS snow_west_approach genuine selected road
+SNOW OWNER PASS snow_west_approach original native entry direction 1
+SNOW OWNER PASS all three enemies exact physical safe original source
+SNOW OWNER PASS retreat resets without reroll
+SNOW OWNER PASS snow_west_approach original native entry direction -1
+SNOW OWNER PASS all three enemies exact physical safe original source
+SNOW OWNER PASS retreat resets without reroll
+SNOW OWNER PASS clear persists original stable region ledger
+SNOW OWNER PASS cooldown blocks original road
+SNOW OWNER PASS same original ledger rearm selection
+SNOW OWNER PASS seed 2 exact original selection, bounded attempts and RNG parity
+SNOW OWNER PASS seed 3 exact original selection, bounded attempts and RNG parity
+SNOW OWNER PASS seed 4 exact original selection, bounded attempts and RNG parity
+SNOW OWNER PASS seed 5 exact original selection, bounded attempts and RNG parity
+SNOW OWNER PASS seed 6 exact original selection, bounded attempts and RNG parity
+SNOW OWNER PASS seed 7 exact original selection, bounded attempts and RNG parity
+SNOW OWNER PASS seed 8 exact original selection, bounded attempts and RNG parity
+SNOW OWNER PASS seed 9 exact original selection, bounded attempts and RNG parity
+SNOW OWNER PASS seed 10 exact original selection, bounded attempts and RNG parity
+SNOW OWNER PASS seed 11 exact original selection, bounded attempts and RNG parity
+SNOW OWNER PASS seed 12 exact original selection, bounded attempts and RNG parity
+SNOW OWNER PASS seed 13 exact original selection, bounded attempts and RNG parity
+SNOW OWNER PASS seed 14 exact original selection, bounded attempts and RNG parity
+SNOW OWNER PASS seed 15 exact original selection, bounded attempts and RNG parity
+SNOW OWNER PASS seed 16 exact original selection, bounded attempts and RNG parity
+SNOW OWNER scope 37/37
