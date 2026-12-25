@@ -1,0 +1,595 @@
+diff --git a/SConstruct b/SConstruct
+index 18538d363fb3ea9a5ff44b78bf2df970b3ad044d..f9359df25171ecaa36866967121b5379f87de5a4 100644
+--- a/SConstruct
++++ b/SConstruct
+@@ -204,6 +204,7 @@ opts.Add(
+ opts.Add(BoolVariable("forward_plus_renderer", "Enable the Forward+ renderer (requires RenderingDevice)", True))
+ opts.Add(BoolVariable("forward_mobile_renderer", "Enable the Mobile renderer (requires RenderingDevice)", True))
+ opts.Add(BoolVariable("vulkan", "Enable the Vulkan rendering driver", True))
++opts.Add(BoolVariable("fsr3_experimental", "Build an isolated Linux Vulkan FSR 3.1 experiment", False))
+ opts.Add(BoolVariable("opengl3", "Enable the OpenGL/GLES3 rendering driver", True))
+ opts.Add(BoolVariable("d3d12", "Enable the Direct3D 12 rendering driver on supported platforms", False))
+ opts.Add(BoolVariable("metal", "Enable the Metal rendering driver on supported platforms (Apple arm64 only)", False))
+@@ -731,6 +732,12 @@ if not env["rendering_device"] or not (env["forward_mobile_renderer"] or env["fo
+ # are actually handled to change compile options, etc.
+ detect.configure(env)
+ 
++if env["fsr3_experimental"]:
++    if env["platform"] != "linuxbsd" or env["arch"] != "x86_64" or not env["vulkan"] or not env["forward_plus_renderer"]:
++        print_error("Experimental FSR3 requires LinuxBSD x86_64 Vulkan Forward+")
++        Exit(255)
++    env.Append(CPPDEFINES=["FSR3_EXPERIMENTAL_ENABLED"])
++
+ platform_string = env["platform"]
+ if env.get("simulator"):
+     platform_string += " (simulator)"
+diff --git a/scene/main/viewport.cpp b/scene/main/viewport.cpp
+index 12c75ecc6b995cfcdc9e6d985d3287ac760f02db..50a8fec01af83a61d4711290d348e2e7e6a02653 100644
+--- a/scene/main/viewport.cpp
++++ b/scene/main/viewport.cpp
+@@ -5486,6 +5486,9 @@ void Viewport::_bind_methods() {
+ 	BIND_ENUM_CONSTANT(SCALING_3D_MODE_METALFX_SPATIAL);
+ 	BIND_ENUM_CONSTANT(SCALING_3D_MODE_METALFX_TEMPORAL);
+ 	BIND_ENUM_CONSTANT(SCALING_3D_MODE_NEAREST);
++#ifdef FSR3_EXPERIMENTAL_ENABLED
++	BIND_ENUM_CONSTANT(SCALING_3D_MODE_FSR3_EXPERIMENTAL);
++#endif
+ 	BIND_ENUM_CONSTANT(SCALING_3D_MODE_MAX);
+ 
+ 	BIND_ENUM_CONSTANT(MSAA_DISABLED);
+diff --git a/scene/main/viewport.h b/scene/main/viewport.h
+index 46d432daab433e91eb8f8365ca1b118fae4f6a70..f5e1a49bd63c93a1ea7cc6c94bb7dee28b6668c9 100644
+--- a/scene/main/viewport.h
++++ b/scene/main/viewport.h
+@@ -106,6 +106,9 @@ public:
+ 		SCALING_3D_MODE_METALFX_SPATIAL,
+ 		SCALING_3D_MODE_METALFX_TEMPORAL,
+ 		SCALING_3D_MODE_NEAREST,
++#ifdef FSR3_EXPERIMENTAL_ENABLED
++		SCALING_3D_MODE_FSR3_EXPERIMENTAL,
++#endif
+ 		SCALING_3D_MODE_MAX
+ 	};
+ 
+diff --git a/servers/rendering/renderer_rd/effects/SCsub b/servers/rendering/renderer_rd/effects/SCsub
+index 3676ab040ab207c51a4c3b62576e2cbb9d6b9329..cc2de27f64fc83032ca7a1c3b43c0d77ce15e5f5 100644
+--- a/servers/rendering/renderer_rd/effects/SCsub
++++ b/servers/rendering/renderer_rd/effects/SCsub
+@@ -77,3 +77,18 @@ env.servers_sources += module_obj
+ 
+ # Needed to force rebuilding the module files when the thirdparty library is updated.
+ env.Depends(module_obj, thirdparty_obj)
++
++# Optional isolated FSR3 backend. Keep the stock FSR2 environment untouched.
++if env["fsr3_experimental"]:
++    env_fsr3 = env.Clone()
++    env_fsr3.Prepend(CPPPATH=["#thirdparty/amd-ffx/"])
++    env_fsr3.Append(CPPDEFINES=["FFX_GCC", ("ffxAssertReport", "fsr3_private_AssertReport"), ("ffxAssertSetPrintingCallback", "fsr3_private_AssertSetPrintingCallback")])
++    env_fsr3.Append(CCFLAGS=["-fvisibility=hidden"])
++    fsr3_sdk_obj = []
++    fsr3_sdk_env = env_fsr3.Clone()
++    fsr3_sdk_env.disable_warnings()
++    fsr3_sdk_env.add_source_files(fsr3_sdk_obj, ["#thirdparty/amd-ffx/" + name + ".cpp" for name in ["ffx_assert", "ffx_fsr3upscaler", "ffx_message", "ffx_object_management"]])
++    fsr3_bridge_obj = []
++    env_fsr3.add_source_files(fsr3_bridge_obj, ["ffx/ffx_common.cpp", "ffx/fsr3_upscaler.cpp", "ffx/fsr3_adapter.cpp"])
++    env.Depends(fsr3_bridge_obj, fsr3_sdk_obj)
++    env.servers_sources += fsr3_sdk_obj + fsr3_bridge_obj
+diff --git a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
+index 028f18de6bcf78d14a03805679875e15436cc616..86154e97d0a1f17fef0c432b91ffcf1b455c0585 100644
+--- a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
++++ b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
+@@ -96,6 +96,16 @@ void RenderForwardClustered::RenderBufferDataForwardClustered::ensure_fsr2(Rende
+ 	}
+ }
+ 
++#ifdef FSR3_EXPERIMENTAL_ENABLED
++RendererRD::FSR3UpscalerContext *RenderForwardClustered::RenderBufferDataForwardClustered::ensure_fsr3(RendererRD::FSR3Adapter *p_effect) {
++	if (p_effect && !fsr3_context && !fsr3_context_failed) {
++		fsr3_context = p_effect->create_context(render_buffers->get_internal_size(), render_buffers->get_target_size(), false);
++		fsr3_context_failed = !fsr3_context;
++	}
++	return fsr3_context;
++}
++#endif
++
+ #ifdef METAL_MFXTEMPORAL_ENABLED
+ bool RenderForwardClustered::RenderBufferDataForwardClustered::ensure_mfx_temporal(RendererRD::MFXTemporalEffect *p_effect) {
+ 	if (mfx_temporal_context == nullptr) {
+@@ -136,6 +146,12 @@ void RenderForwardClustered::RenderBufferDataForwardClustered::free_data() {
+ 		fsr2_context = nullptr;
+ 	}
+ 
++#ifdef FSR3_EXPERIMENTAL_ENABLED
++	RendererRD::FSR3Adapter::destroy_context(fsr3_context);
++	fsr3_context = nullptr;
++	fsr3_context_failed = false;
++#endif
++
+ #ifdef METAL_MFXTEMPORAL_ENABLED
+ 	if (mfx_temporal_context) {
+ 		memdelete(mfx_temporal_context);
+@@ -1788,6 +1804,9 @@ void RenderForwardClustered::_render_scene(RenderDataRD *p_render_data, const Co
+ 
+ 	Ref<RenderSceneBuffersRD> rb = p_render_data->render_buffers;
+ 	ERR_FAIL_COND(rb.is_null());
++#ifdef FSR3_EXPERIMENTAL_ENABLED
++	rb->set_fsr3_frame_output_valid(false);
++#endif
+ 	Ref<RenderBufferDataForwardClustered> rb_data;
+ 	if (rb->has_custom_data(RB_SCOPE_FORWARD_CLUSTERED)) {
+ 		// Our forward clustered custom data buffer will only be available when we're rendering our normal view.
+@@ -1862,6 +1881,9 @@ void RenderForwardClustered::_render_scene(RenderDataRD *p_render_data, const Co
+ 	enum {
+ 		SCALE_NONE,
+ 		SCALE_FSR2,
++#ifdef FSR3_EXPERIMENTAL_ENABLED
++		SCALE_FSR3,
++#endif
+ 		SCALE_MFX,
+ 	} scale_type = SCALE_NONE;
+ 
+@@ -1869,6 +1891,11 @@ void RenderForwardClustered::_render_scene(RenderDataRD *p_render_data, const Co
+ 		case RSE::VIEWPORT_SCALING_3D_MODE_FSR2:
+ 			scale_type = SCALE_FSR2;
+ 			break;
++#ifdef FSR3_EXPERIMENTAL_ENABLED
++		case RSE::VIEWPORT_SCALING_3D_MODE_FSR3_EXPERIMENTAL:
++			scale_type = SCALE_FSR3;
++			break;
++#endif
+ 		case RSE::VIEWPORT_SCALING_3D_MODE_METALFX_TEMPORAL:
+ #ifdef METAL_MFXTEMPORAL_ENABLED
+ 			scale_type = SCALE_MFX;
+@@ -2609,6 +2636,99 @@ void RenderForwardClustered::_render_scene(RenderDataRD *p_render_data, const Co
+ 			}
+ 
+ 			RD::get_singleton()->draw_command_end_label();
++#ifdef FSR3_EXPERIMENTAL_ENABLED
++		} else if (scale_type == SCALE_FSR3) {
++			rb->set_fsr3_frame_output_valid(false);
++			RendererRD::FSR3UpscalerContext *context = nullptr;
++			if (RendererRD::FSR3Adapter::device_eligible() && rb->get_view_count() == 1 && !p_render_data->scene_data->cam_orthogonal && rb->get_can_be_storage() &&
++					rb->get_internal_size().x >= 8 && rb->get_internal_size().y >= 8 &&
++					rb->get_target_size().x >= rb->get_internal_size().x && rb->get_target_size().y >= rb->get_internal_size().y) {
++				if (!fsr3_effect) {
++					fsr3_effect = memnew(RendererRD::FSR3Adapter);
++				}
++				context = rb_data->ensure_fsr3(fsr3_effect);
++			}
++			if (context != nullptr && rb->get_view_count() == 1 && !p_render_data->scene_data->cam_orthogonal) {
++				RID exposure;
++				if (RSG::camera_attributes->camera_attributes_uses_auto_exposure(p_render_data->camera_attributes)) {
++					exposure = luminance->get_current_luminance_buffer(rb);
++				}
++
++				RD::get_singleton()->draw_command_begin_label("FSR3 Upscaler");
++				RENDER_TIMESTAMP("FSR3 Upscaler");
++
++				const uint32_t v = 0;
++				const RenderSceneDataRD *scene = p_render_data->scene_data;
++				const Size2i internal_size = rb->get_internal_size();
++				const Size2i output_size = rb->get_target_size();
++				RendererRD::FSR3HistoryState::Frame history_frame;
++				history_frame.draw_frame = RSG::rasterizer->get_frame_number();
++				history_frame.content_generation = rb->get_fsr3_history_generation();
++				history_frame.input_width = uint32_t(internal_size.x);
++				history_frame.input_height = uint32_t(internal_size.y);
++				history_frame.output_width = uint32_t(output_size.x);
++				history_frame.output_height = uint32_t(output_size.y);
++				history_frame.orthographic = scene->cam_orthogonal;
++				const Vector3 origin = scene->cam_transform.origin;
++				const Vector3 forward = scene->cam_transform.basis.get_column(2);
++				const Vector3 up = scene->cam_transform.basis.get_column(1);
++				history_frame.origin = { double(origin.x), double(origin.y), double(origin.z) };
++				history_frame.forward = { double(forward.x), double(forward.y), double(forward.z) };
++				history_frame.up = { double(up.x), double(up.y), double(up.z) };
++				for (int column = 0; column < 4; ++column) {
++					for (int row = 0; row < 4; ++row) {
++						history_frame.projection[column * 4 + row] = double(scene->cam_projection[column][row]);
++					}
++				}
++				const RendererRD::FSR3FrameStep step = RendererRD::fsr3_frame_step(time_step);
++
++				real_t fov = scene->cam_projection.get_fov();
++				real_t aspect = scene->cam_projection.get_aspect();
++				real_t fovy = scene->cam_projection.get_fovy(fov, 1.0 / aspect);
++				Vector2 jitter = scene->taa_jitter * Vector2(internal_size) * 0.5f;
++				RendererRD::FSR3Adapter::Parameters params;
++				params.context = context;
++				params.internal_size = internal_size;
++				params.target_size = output_size;
++				params.sharpness = CLAMP(1.0f - (rb->get_fsr_sharpness() / 2.0f), 0.0f, 1.0f);
++				params.color = rb->get_internal_texture(v);
++				params.depth = rb->get_depth_texture(v);
++				params.velocity = rb->get_velocity_buffer(false, v);
++				params.reactive = rb->get_internal_texture_reactive(v);
++				params.exposure = exposure;
++				params.output = rb->get_upscaled_texture(v);
++				params.z_near = scene->z_near;
++				params.z_far = scene->z_far;
++				params.fovy = Math::deg_to_rad(fovy);
++				params.jitter = jitter;
++				params.delta_time = step.milliseconds;
++				params.reset_accumulation = RendererRD::FSR3Adapter::history(context)->needs_reset(history_frame, step.discontinuity);
++
++				const bool valid_projection = std::isfinite(double(params.fovy)) && params.fovy > 0.0f &&
++						std::isfinite(double(params.z_near)) && params.z_near > 0.0f &&
++						std::isfinite(double(params.z_far)) && params.z_far > params.z_near &&
++						RendererRD::FSR3Adapter::history(context)->frame_valid(history_frame);
++				// Do not evaluate inverse camera transforms for invalid current inputs or
++				// stale previous matrices on a reset.
++				if (valid_projection && !params.reset_accumulation) {
++					Projection correction;
++					correction.set_depth_correction(true, true, false);
++					const Projection &prev_proj = scene->prev_cam_projection;
++					const Projection &cur_proj = scene->cam_projection;
++					const Transform3D &prev_transform = scene->prev_cam_transform;
++					const Transform3D &cur_transform = scene->cam_transform;
++					params.reprojection = (correction * prev_proj) * prev_transform.affine_inverse() * cur_transform * (correction * cur_proj).inverse();
++				} else {
++					params.reprojection = Projection();
++				}
++				const bool recorded = valid_projection && fsr3_effect->upscale(params);
++				RendererRD::FSR3Adapter::history(context)->finish(history_frame, recorded);
++				rb->set_fsr3_frame_output_valid(recorded);
++				RD::get_singleton()->draw_command_end_label();
++			} else {
++				WARN_PRINT_ONCE("FSR3 experimental context unavailable; using current-frame internal color.");
++			}
++#endif
+ 		} else if (scale_type == SCALE_MFX) {
+ #ifdef METAL_MFXTEMPORAL_ENABLED
+ 			bool reset = rb_data->ensure_mfx_temporal(mfx_temporal_effect);
+@@ -5411,6 +5531,13 @@ RenderForwardClustered::~RenderForwardClustered() {
+ 		fsr2_effect = nullptr;
+ 	}
+ 
++#ifdef FSR3_EXPERIMENTAL_ENABLED
++	if (fsr3_effect) {
++		memdelete(fsr3_effect);
++		fsr3_effect = nullptr;
++	}
++#endif
++
+ #ifdef METAL_MFXTEMPORAL_ENABLED
+ 	if (mfx_temporal_effect) {
+ 		memdelete(mfx_temporal_effect);
+diff --git a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h
+index aff29be18d2fa48de3f1711fe2fa5149fee6c427..0a0d153ef5c8f94b674aff59d2ef886543ab3ce7 100644
+--- a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h
++++ b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h
+@@ -34,6 +34,9 @@
+ #include "servers/rendering/multi_uma_buffer.h"
+ #include "servers/rendering/renderer_rd/cluster_builder_rd.h"
+ #include "servers/rendering/renderer_rd/effects/fsr2.h"
++#ifdef FSR3_EXPERIMENTAL_ENABLED
++#include "servers/rendering/renderer_rd/effects/ffx/fsr3_adapter.h"
++#endif
+ #include "servers/rendering/renderer_rd/effects/motion_vectors_store.h"
+ #include "servers/rendering/renderer_rd/effects/ss_effects.h"
+ #include "servers/rendering/renderer_rd/effects/taa.h"
+@@ -96,6 +99,10 @@ public:
+ 	private:
+ 		RenderSceneBuffersRD *render_buffers = nullptr;
+ 		RendererRD::FSR2Context *fsr2_context = nullptr;
++#ifdef FSR3_EXPERIMENTAL_ENABLED
++		RendererRD::FSR3UpscalerContext *fsr3_context = nullptr;
++		bool fsr3_context_failed = false;
++#endif
+ #ifdef METAL_MFXTEMPORAL_ENABLED
+ 		RendererRD::MFXTemporalContext *mfx_temporal_context = nullptr;
+ #endif
+@@ -145,6 +152,9 @@ public:
+ 
+ 		void ensure_fsr2(RendererRD::FSR2Effect *p_effect);
+ 		RendererRD::FSR2Context *get_fsr2_context() const { return fsr2_context; }
++#ifdef FSR3_EXPERIMENTAL_ENABLED
++		RendererRD::FSR3UpscalerContext *ensure_fsr3(RendererRD::FSR3Adapter *p_effect);
++#endif
+ 
+ #ifdef METAL_MFXTEMPORAL_ENABLED
+ 		bool ensure_mfx_temporal(RendererRD::MFXTemporalEffect *p_effect);
+@@ -763,6 +773,9 @@ private:
+ 
+ 	RendererRD::TAA *taa = nullptr;
+ 	RendererRD::FSR2Effect *fsr2_effect = nullptr;
++#ifdef FSR3_EXPERIMENTAL_ENABLED
++	RendererRD::FSR3Adapter *fsr3_effect = nullptr;
++#endif
+ 	RendererRD::SSEffects *ss_effects = nullptr;
+ 
+ #ifdef METAL_MFXTEMPORAL_ENABLED
+diff --git a/servers/rendering/renderer_rd/renderer_scene_render_rd.cpp b/servers/rendering/renderer_rd/renderer_scene_render_rd.cpp
+index 38540f43961a6cbde86715c9ffa454f8183987f3..f512258d306be86f15c9c7d16ee1fb6bf3471b36 100644
+--- a/servers/rendering/renderer_rd/renderer_scene_render_rd.cpp
++++ b/servers/rendering/renderer_rd/renderer_scene_render_rd.cpp
+@@ -470,7 +470,16 @@ void RendererSceneRenderRD::_render_buffers_post_process_and_tonemap(const Rende
+ 	bool can_use_storage = _render_buffers_can_be_storage();
+ 
+ 	RSE::ViewportScaling3DMode scale_mode = rb->get_scaling_3d_mode();
++#ifdef FSR3_EXPERIMENTAL_ENABLED
++	const bool fsr3_selected = scale_mode == RSE::VIEWPORT_SCALING_3D_MODE_FSR3_EXPERIMENTAL;
++	const bool fsr3_failed_frame = fsr3_selected && !rb->get_fsr3_frame_output_valid();
++	can_use_effects &= !fsr3_failed_frame;
++	// A failed dispatch must never show a prior frame or a mismatched output size.
++	if (fsr3_failed_frame) { scale_mode = RSE::VIEWPORT_SCALING_3D_MODE_BILINEAR; }
++	bool use_upscaled_texture = rb->has_upscaled_texture() && (!fsr3_failed_frame) && (fsr3_selected || scale_mode == RSE::VIEWPORT_SCALING_3D_MODE_FSR2 || scale_mode == RSE::VIEWPORT_SCALING_3D_MODE_METALFX_TEMPORAL);
++#else
+ 	bool use_upscaled_texture = rb->has_upscaled_texture() && (scale_mode == RSE::VIEWPORT_SCALING_3D_MODE_FSR2 || scale_mode == RSE::VIEWPORT_SCALING_3D_MODE_METALFX_TEMPORAL);
++#endif
+ 	SpatialUpscaler *spatial_upscaler = nullptr;
+ 	if (can_use_effects) {
+ 		if (scale_mode == RSE::VIEWPORT_SCALING_3D_MODE_FSR) {
+@@ -483,7 +492,13 @@ void RendererSceneRenderRD::_render_buffers_post_process_and_tonemap(const Rende
+ 	}
+ 
+ 	bool use_fxaa = rb->get_screen_space_aa() == RSE::VIEWPORT_SCREEN_SPACE_AA_FXAA;
++#ifdef FSR3_EXPERIMENTAL_ENABLED
++	use_fxaa &= !fsr3_failed_frame;
++#endif
+ 	bool use_smaa = smaa && rb->get_screen_space_aa() == RSE::VIEWPORT_SCREEN_SPACE_AA_SMAA;
++#ifdef FSR3_EXPERIMENTAL_ENABLED
++	use_smaa &= !fsr3_failed_frame;
++#endif
+ 	// If doing bilinear or nearest scaling + FXAA / SMAA, the framebuffer must be scaled in a framebuffer copy after AA is applied.
+ 	bool using_scaling_pass = spatial_upscaler || ((use_fxaa || use_smaa) && (scale_mode == RSE::VIEWPORT_SCALING_3D_MODE_BILINEAR || scale_mode == RSE::VIEWPORT_SCALING_3D_MODE_NEAREST));
+ 
+diff --git a/servers/rendering/renderer_rd/shaders/effects/SCsub b/servers/rendering/renderer_rd/shaders/effects/SCsub
+index e5517e52eba0d43127478b4ed0083e5426c4bc0c..a3266943873d08563de7abd6e67e01d4340f0c97 100644
+--- a/servers/rendering/renderer_rd/shaders/effects/SCsub
++++ b/servers/rendering/renderer_rd/shaders/effects/SCsub
+@@ -18,3 +18,6 @@ if "RD_GLSL" in env["BUILDERS"]:
+         env.RD_GLSL(glsl_file)
+ 
+ SConscript("fsr2/SCsub")
++
++if env["fsr3_experimental"]:
++    SConscript("ffx/SCsub")
+diff --git a/servers/rendering/renderer_rd/storage_rd/render_scene_buffers_rd.cpp b/servers/rendering/renderer_rd/storage_rd/render_scene_buffers_rd.cpp
+index 33153086f7744b46bea99c26b46d95d651f7a234..f8812bcff75d15f12fbb3bd2725da564648bdf90 100644
+--- a/servers/rendering/renderer_rd/storage_rd/render_scene_buffers_rd.cpp
++++ b/servers/rendering/renderer_rd/storage_rd/render_scene_buffers_rd.cpp
+@@ -153,6 +153,9 @@ void RenderSceneBuffersRD::cleanup() {
+ }
+ 
+ void RenderSceneBuffersRD::configure(const RenderSceneBuffersConfiguration *p_config) {
++#ifdef FSR3_EXPERIMENTAL_ENABLED
++	request_fsr3_history_reset();
++#endif
+ 	RendererRD::TextureStorage *texture_storage = RendererRD::TextureStorage::get_singleton();
+ 
+ 	render_target = p_config->get_render_target();
+@@ -213,6 +216,9 @@ void RenderSceneBuffersRD::configure(const RenderSceneBuffersConfiguration *p_co
+ }
+ 
+ void RenderSceneBuffersRD::configure_for_reflections(const Size2i p_reflection_size) {
++#ifdef FSR3_EXPERIMENTAL_ENABLED
++	request_fsr3_history_reset();
++#endif
+ 	// For now our render buffers for reflections are only used for effects/environment (Sky/Fog/Etc)
+ 	// Possibly at some point move our entire reflection atlas buffer management into this class
+ 
+diff --git a/servers/rendering/renderer_rd/storage_rd/render_scene_buffers_rd.h b/servers/rendering/renderer_rd/storage_rd/render_scene_buffers_rd.h
+index 48766aa9b3e1b9a684b2fd873dabbf17a30117cc..7a706312a42e777c022e5381f57e57a82c16ce81 100644
+--- a/servers/rendering/renderer_rd/storage_rd/render_scene_buffers_rd.h
++++ b/servers/rendering/renderer_rd/storage_rd/render_scene_buffers_rd.h
+@@ -83,6 +83,10 @@ private:
+ 	// The internal size of the textures we render 3D to in case we render at a lower resolution and upscale
+ 	Size2i internal_size = Size2i(0, 0);
+ 	RSE::ViewportScaling3DMode scaling_3d_mode = RSE::VIEWPORT_SCALING_3D_MODE_OFF;
++#ifdef FSR3_EXPERIMENTAL_ENABLED
++	uint64_t fsr3_history_generation = 1;
++	bool fsr3_frame_output_valid = false;
++#endif
+ 	float fsr_sharpness = 0.2f;
+ 	float texture_mipmap_bias = 0.0f;
+ 	RSE::ViewportAnisotropicFiltering anisotropic_filtering_level = RSE::VIEWPORT_ANISOTROPY_4X;
+@@ -202,6 +206,12 @@ public:
+ 
+ 	void cleanup();
+ 	virtual void configure(const RenderSceneBuffersConfiguration *p_config) override;
++#ifdef FSR3_EXPERIMENTAL_ENABLED
++	void request_fsr3_history_reset() override { ++fsr3_history_generation; fsr3_frame_output_valid = false; }
++	uint64_t get_fsr3_history_generation() const { return fsr3_history_generation; }
++	bool get_fsr3_frame_output_valid() const override { return fsr3_frame_output_valid; }
++	void set_fsr3_frame_output_valid(bool p_valid) { fsr3_frame_output_valid = p_valid; }
++#endif
+ 	void configure_for_reflections(const Size2i p_reflection_size);
+ 	virtual void set_fsr_sharpness(float p_fsr_sharpness) override;
+ 	virtual void set_texture_mipmap_bias(float p_texture_mipmap_bias) override;
+diff --git a/servers/rendering/renderer_viewport.cpp b/servers/rendering/renderer_viewport.cpp
+index 088edc830d25336447d5c66b6cda73d1e425a0bf..3aebe8c6729559b359fba764a5978ba67c4e1f9b 100644
+--- a/servers/rendering/renderer_viewport.cpp
++++ b/servers/rendering/renderer_viewport.cpp
+@@ -29,6 +29,9 @@
+ /**************************************************************************/
+ 
+ #include "renderer_viewport.h"
++#ifdef FSR3_EXPERIMENTAL_ENABLED
++#include "servers/rendering/renderer_rd/effects/ffx/fsr3_adapter.h"
++#endif
+ 
+ #include "core/config/engine.h"
+ #include "core/config/project_settings.h"
+@@ -142,6 +145,13 @@ void RendererViewport::_configure_3d_render_buffers(Viewport *p_viewport) {
+ 			float scaling_3d_scale = p_viewport->scaling_3d_scale;
+ 			RSE::ViewportScaling3DMode scaling_3d_mode = p_viewport->scaling_3d_mode;
+ 			bool upscaler_available = p_viewport->fsr_enabled;
++#ifdef FSR3_EXPERIMENTAL_ENABLED
++			// Explicit user/developer process opt-in, no implicit platform claim.
++			if (scaling_3d_mode == RSE::VIEWPORT_SCALING_3D_MODE_FSR3_EXPERIMENTAL &&
++					(!RendererRD::FSR3Adapter::device_eligible() || p_viewport->view_count != 1)) {
++				scaling_3d_mode = RSE::VIEWPORT_SCALING_3D_MODE_FSR2;
++			}
++#endif
+ 			RSE::ViewportScaling3DType scaling_type = RSE::scaling_3d_mode_type(scaling_3d_mode);
+ 
+ 			if ((!upscaler_available || (scaling_type == RSE::VIEWPORT_SCALING_3D_TYPE_SPATIAL)) && scaling_3d_scale >= (1.0 - EPSILON) && scaling_3d_scale <= (1.0 + EPSILON)) {
+@@ -253,6 +263,9 @@ void RendererViewport::_configure_3d_render_buffers(Viewport *p_viewport) {
+ 				case RSE::VIEWPORT_SCALING_3D_MODE_METALFX_TEMPORAL:
+ 				case RSE::VIEWPORT_SCALING_3D_MODE_FSR:
+ 				case RSE::VIEWPORT_SCALING_3D_MODE_FSR2:
++#ifdef FSR3_EXPERIMENTAL_ENABLED
++				case RSE::VIEWPORT_SCALING_3D_MODE_FSR3_EXPERIMENTAL:
++#endif
+ 					target_width = p_viewport->size.width;
+ 					target_height = p_viewport->size.height;
+ 					render_width = MAX(target_width * scaling_3d_scale, 1.0); // target_width / (target_width * scaling)
+@@ -1320,6 +1333,11 @@ void RendererViewport::viewport_attach_camera(RID p_viewport, RID p_camera) {
+ 	Viewport *viewport = viewport_owner.get_or_null(p_viewport);
+ 	ERR_FAIL_NULL(viewport);
+ 
++#ifdef FSR3_EXPERIMENTAL_ENABLED
++	if (viewport->camera != p_camera && viewport->render_buffers.is_valid()) {
++		viewport->render_buffers->request_fsr3_history_reset();
++	}
++#endif
+ 	viewport->camera = p_camera;
+ }
+ 
+@@ -1331,12 +1349,33 @@ void RendererViewport::viewport_set_scenario(RID p_viewport, RID p_scenario) {
+ 		RSG::scene->scenario_remove_viewport_visibility_mask(viewport->scenario, p_viewport);
+ 	}
+ 
++#ifdef FSR3_EXPERIMENTAL_ENABLED
++	if (viewport->scenario != p_scenario && viewport->render_buffers.is_valid()) {
++		viewport->render_buffers->request_fsr3_history_reset();
++	}
++#endif
+ 	viewport->scenario = p_scenario;
+ 	if (viewport->use_occlusion_culling) {
+ 		RendererSceneOcclusionCull::get_singleton()->buffer_set_scenario(p_viewport, p_scenario);
+ 	}
+ }
+ 
++#ifdef FSR3_EXPERIMENTAL_ENABLED
++bool RendererViewport::viewport_get_fsr3_dispatch_recorded(RID p_viewport) const {
++	const Viewport *viewport = viewport_owner.get_or_null(p_viewport);
++	ERR_FAIL_NULL_V(viewport, false);
++	return viewport->render_buffers.is_valid() && viewport->render_buffers->get_fsr3_frame_output_valid();
++}
++
++void RendererViewport::viewport_reset_fsr3_history(RID p_viewport) {
++	Viewport *viewport = viewport_owner.get_or_null(p_viewport);
++	ERR_FAIL_NULL(viewport);
++	if (viewport->render_buffers.is_valid()) {
++		viewport->render_buffers->request_fsr3_history_reset();
++	}
++}
++#endif
++
+ void RendererViewport::viewport_attach_canvas(RID p_viewport, RID p_canvas) {
+ 	Viewport *viewport = viewport_owner.get_or_null(p_viewport);
+ 	ERR_FAIL_NULL(viewport);
+diff --git a/servers/rendering/renderer_viewport.h b/servers/rendering/renderer_viewport.h
+index 2c70de5eb8942840f46d0ee7b12951ae8428b4af..5ea1256b72b142a656d409c45cdecfe596ef10a5 100644
+--- a/servers/rendering/renderer_viewport.h
++++ b/servers/rendering/renderer_viewport.h
+@@ -258,6 +258,10 @@ public:
+ 	bool viewport_is_environment_disabled(Viewport *viewport);
+ 
+ 	void viewport_attach_camera(RID p_viewport, RID p_camera);
++#ifdef FSR3_EXPERIMENTAL_ENABLED
++	void viewport_reset_fsr3_history(RID p_viewport);
++	bool viewport_get_fsr3_dispatch_recorded(RID p_viewport) const;
++#endif
+ 	void viewport_set_scenario(RID p_viewport, RID p_scenario);
+ 	void viewport_attach_canvas(RID p_viewport, RID p_canvas);
+ 	void viewport_remove_canvas(RID p_viewport, RID p_canvas);
+diff --git a/servers/rendering/rendering_server.cpp b/servers/rendering/rendering_server.cpp
+index 9883103dfdb91a976acadb3ffbe04eb85d592e40..870773562426e2ac926eec9162ac4699fcdc0847 100644
+--- a/servers/rendering/rendering_server.cpp
++++ b/servers/rendering/rendering_server.cpp
+@@ -2887,6 +2887,10 @@ void RenderingServer::_bind_methods() {
+ 	ClassDB::bind_method(D_METHOD("viewport_set_disable_2d", "viewport", "disable"), &RenderingServer::viewport_set_disable_2d);
+ 	ClassDB::bind_method(D_METHOD("viewport_set_environment_mode", "viewport", "mode"), &RenderingServer::viewport_set_environment_mode);
+ 	ClassDB::bind_method(D_METHOD("viewport_attach_camera", "viewport", "camera"), &RenderingServer::viewport_attach_camera);
++#ifdef FSR3_EXPERIMENTAL_ENABLED
++	ClassDB::bind_method(D_METHOD("viewport_reset_fsr3_history", "viewport"), &RenderingServer::viewport_reset_fsr3_history);
++	ClassDB::bind_method(D_METHOD("viewport_get_fsr3_dispatch_recorded", "viewport"), &RenderingServer::viewport_get_fsr3_dispatch_recorded);
++#endif
+ 	ClassDB::bind_method(D_METHOD("viewport_set_scenario", "viewport", "scenario"), &RenderingServer::viewport_set_scenario);
+ 	ClassDB::bind_method(D_METHOD("viewport_attach_canvas", "viewport", "canvas"), &RenderingServer::viewport_attach_canvas);
+ 	ClassDB::bind_method(D_METHOD("viewport_remove_canvas", "viewport", "canvas"), &RenderingServer::viewport_remove_canvas);
+@@ -2934,6 +2938,9 @@ void RenderingServer::_bind_methods() {
+ 	BIND_ENUM_CONSTANT(RSE::VIEWPORT_SCALING_3D_MODE_METALFX_SPATIAL);
+ 	BIND_ENUM_CONSTANT(RSE::VIEWPORT_SCALING_3D_MODE_METALFX_TEMPORAL);
+ 	BIND_ENUM_CONSTANT(RSE::VIEWPORT_SCALING_3D_MODE_NEAREST);
++#ifdef FSR3_EXPERIMENTAL_ENABLED
++	BIND_ENUM_CONSTANT(RSE::VIEWPORT_SCALING_3D_MODE_FSR3_EXPERIMENTAL);
++#endif
+ 	BIND_ENUM_CONSTANT(RSE::VIEWPORT_SCALING_3D_MODE_MAX);
+ 
+ 	BIND_ENUM_CONSTANT(RSE::VIEWPORT_UPDATE_DISABLED);
+diff --git a/servers/rendering/rendering_server.h b/servers/rendering/rendering_server.h
+index d2491d2ceaf8da8f86bb52dfd6046b11b48197b7..1f5b77cb070678f9b22a46671f6a0aa946a66617 100644
+--- a/servers/rendering/rendering_server.h
++++ b/servers/rendering/rendering_server.h
+@@ -579,6 +579,10 @@ public:
+ 	virtual void viewport_set_disable_2d(RID p_viewport, bool p_disable) = 0;
+ 
+ 	virtual void viewport_attach_camera(RID p_viewport, RID p_camera) = 0;
++#ifdef FSR3_EXPERIMENTAL_ENABLED
++	virtual void viewport_reset_fsr3_history(RID p_viewport) = 0;
++	virtual bool viewport_get_fsr3_dispatch_recorded(RID p_viewport) const = 0;
++#endif
+ 	virtual void viewport_set_scenario(RID p_viewport, RID p_scenario) = 0;
+ 	virtual void viewport_attach_canvas(RID p_viewport, RID p_canvas) = 0;
+ 	virtual void viewport_remove_canvas(RID p_viewport, RID p_canvas) = 0;
+diff --git a/servers/rendering/rendering_server_default.h b/servers/rendering/rendering_server_default.h
+index 5f3e947b02c6b58bc7b6bb131c27065a14da1791..1f97cc18cb42a20da634b57bd1d5b899af031088 100644
+--- a/servers/rendering/rendering_server_default.h
++++ b/servers/rendering/rendering_server_default.h
+@@ -777,6 +777,10 @@ public:
+ 	FUNC2(viewport_set_canvas_cull_mask, RID, uint32_t)
+ 
+ 	FUNC2(viewport_attach_camera, RID, RID)
++#ifdef FSR3_EXPERIMENTAL_ENABLED
++	FUNC1(viewport_reset_fsr3_history, RID)
++	FUNC1RC(bool, viewport_get_fsr3_dispatch_recorded, RID)
++#endif
+ 	FUNC2(viewport_set_scenario, RID, RID)
+ 	FUNC2(viewport_attach_canvas, RID, RID)
+ 
+diff --git a/servers/rendering/rendering_server_enums.h b/servers/rendering/rendering_server_enums.h
+index eaa833a45bf7cbf780bf7d732e9076bfd44cb87b..197f0084b7d803946a2d465d499c8e9e717933b2 100644
+--- a/servers/rendering/rendering_server_enums.h
++++ b/servers/rendering/rendering_server_enums.h
+@@ -474,6 +474,9 @@ enum ViewportScaling3DMode {
+ 	VIEWPORT_SCALING_3D_MODE_METALFX_SPATIAL,
+ 	VIEWPORT_SCALING_3D_MODE_METALFX_TEMPORAL,
+ 	VIEWPORT_SCALING_3D_MODE_NEAREST,
++#ifdef FSR3_EXPERIMENTAL_ENABLED
++	VIEWPORT_SCALING_3D_MODE_FSR3_EXPERIMENTAL,
++#endif
+ 	VIEWPORT_SCALING_3D_MODE_MAX,
+ 	VIEWPORT_SCALING_3D_MODE_OFF = 255, // for internal use only
+ };
+@@ -488,7 +491,11 @@ enum ViewportScaling3DType {
+ inline ViewportScaling3DType scaling_3d_mode_type(ViewportScaling3DMode p_mode) {
+ 	if (p_mode == VIEWPORT_SCALING_3D_MODE_NEAREST || p_mode == VIEWPORT_SCALING_3D_MODE_BILINEAR || p_mode == VIEWPORT_SCALING_3D_MODE_FSR || p_mode == VIEWPORT_SCALING_3D_MODE_METALFX_SPATIAL) {
+ 		return VIEWPORT_SCALING_3D_TYPE_SPATIAL;
+-	} else if (p_mode == VIEWPORT_SCALING_3D_MODE_FSR2 || p_mode == VIEWPORT_SCALING_3D_MODE_METALFX_TEMPORAL) {
++	} else if (p_mode == VIEWPORT_SCALING_3D_MODE_FSR2 || p_mode == VIEWPORT_SCALING_3D_MODE_METALFX_TEMPORAL
++#ifdef FSR3_EXPERIMENTAL_ENABLED
++			|| p_mode == VIEWPORT_SCALING_3D_MODE_FSR3_EXPERIMENTAL
++#endif
++	) {
+ 		return VIEWPORT_SCALING_3D_TYPE_TEMPORAL;
+ 	}
+ 	return VIEWPORT_SCALING_3D_TYPE_NONE;
+diff --git a/servers/rendering/storage/render_scene_buffers.h b/servers/rendering/storage/render_scene_buffers.h
+index c67a022bf4d6dc1c43006109c9dfaade98c8d979..2c09b4c31e84b7f0c21e1861962656ec181f75b4 100644
+--- a/servers/rendering/storage/render_scene_buffers.h
++++ b/servers/rendering/storage/render_scene_buffers.h
+@@ -108,6 +108,10 @@ public:
+ 	virtual ~RenderSceneBuffers() {}
+ 
+ 	virtual void configure(const RenderSceneBuffersConfiguration *p_config) = 0;
++#ifdef FSR3_EXPERIMENTAL_ENABLED
++	virtual void request_fsr3_history_reset() {}
++	virtual bool get_fsr3_frame_output_valid() const { return false; }
++#endif
+ 
+ 	// for those settings that are unlikely to require buffers to be recreated, we'll add setters
+ 	virtual void set_fsr_sharpness(float p_fsr_sharpness) = 0;

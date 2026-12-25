@@ -1,0 +1,92 @@
+=== forward_port_glue_final.log ===
+scons: Reading SConscript files ...
+Building for platform "linuxbsd", architecture "x86_64", target "template_debug".
+scons: done reading SConscript files.
+scons: Building targets ...
+Compiling servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp ...
+Compiling servers/rendering/renderer_rd/renderer_scene_render_rd.cpp ...
+Compiling servers/rendering/renderer_rd/storage_rd/render_scene_buffers_rd.cpp ...
+Compiling servers/rendering/renderer_viewport.cpp ...
+Compiling servers/rendering/rendering_server.cpp ...
+Compiling scene/main/viewport.cpp ...
+Compiling servers/rendering/renderer_rd/effects/ffx/fsr3_adapter.cpp ...
+Compiling servers/rendering/renderer_rd/effects/ffx/ffx_common.cpp ...
+Compiling servers/rendering/renderer_rd/effects/ffx/fsr3_upscaler.cpp ...
+Compiling thirdparty/amd-fsr2/ffx_assert.cpp ...
+Compiling thirdparty/amd-fsr2/ffx_fsr2.cpp ...
+Compiling servers/rendering/renderer_rd/effects/fsr2.cpp ...
+scons: done building targets.
+INFO: Time elapsed: 00:00:39.51
+=== forward_port_glue_safety_rerun.log ===
+scons: Reading SConscript files ...
+Building for platform "linuxbsd", architecture "x86_64", target "template_debug".
+scons: done reading SConscript files.
+scons: Building targets ...
+Compiling servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp ...
+Compiling servers/rendering/renderer_viewport.cpp ...
+Compiling servers/rendering/renderer_rd/effects/ffx/fsr3_adapter.cpp ...
+scons: done building targets.
+INFO: Time elapsed: 00:00:12.04
+=== forward_port_glue_link.log ===
+Opt-in renderer and SDK objects combined relocatable link PASS
+00000000000c3454 T _ZNK16RendererViewport35viewport_get_fsr3_dispatch_recordedE3RID
+0000000000006288 T ffxAssertReport
+000000000000ab08 T ffxFsr2ContextCreate
+0000000000005695 T ffxFsr3UpscalerContextCreate
+0000000000000016 T fsr3_private_AssertReport
+No unresolved SDK calls
+=== forward_port_glue_disabled.log ===
+scons: Reading SConscript files ...
+Building for platform "linuxbsd", architecture "x86_64", target "template_debug".
+scons: done reading SConscript files.
+scons: Building targets ...
+Compiling servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp ...
+Compiling servers/rendering/renderer_rd/renderer_scene_render_rd.cpp ...
+Compiling servers/rendering/renderer_rd/storage_rd/render_scene_buffers_rd.cpp ...
+Compiling servers/rendering/renderer_viewport.cpp ...
+Compiling servers/rendering/rendering_server.cpp ...
+Compiling scene/main/viewport.cpp ...
+scons: done building targets.
+INFO: Time elapsed: 00:00:31.05
+=== forward_port_glue_history.log ===
+PASS 60 FPS seconds become SDK ms
+PASS Deck 40 Hz time conversion
+PASS 30 FPS time conversion
+PASS long pause clamps and requests reset
+PASS zero step safe reset
+PASS negative step safe reset
+PASS NaN step safe reset
+PASS sub-ms step guard
+PASS first viewport first frame resets
+PASS stable successive frames keep history
+PASS second viewport starts independently
+PASS smooth camera translation no reset
+PASS camera teleport resets
+PASS camera yaw cut resets
+PASS camera roll cut resets
+PASS small continuous zoom keeps history
+PASS large projection cut resets
+PASS projection type change resets
+PASS render size change resets
+PASS output size change resets
+PASS explicit model/scene generation change resets
+PASS other viewport history unaffected by model swap
+PASS skipped viewport frames reset
+PASS duplicate/stale render frame resets
+PASS elapsed time discontinuity resets
+PASS degenerate camera rejected
+PASS invalid projection resets
+PASS invalid render size resets
+PASS failed dispatch invalidates history
+PASS failed P1 dispatch does not disturb P2
+PASS successful recovery resumes normal accumulation
+PASS direct reset invalidates current context
+PURE FSR3 HISTORY/FRAME CONTRACT 32 passed. NO GPU TEST.
+
+Exact stock patch apply check and reverse check PASS. Bridge reverse check PASS.
+Default-disabled six object targets: no FSR3 or FFXCommon symbols PASS.
+patch sha256 838e5da66fcc166f54d8b9a79aa60f1c22f542d574086b06e678076ca7233df7
+bridge sha256 a05c29a4e23409406bdb3e5e3eead8e906685ddfcd9375edd398991450eccffb
+adapter.h sha256 956303160ffe8b0673249aab70beb6822b79ed4251bbdfb6211f8b7b7d1915af
+adapter.cpp sha256 75b66d9047d2cebc04fa896006f42d847b0bc85e95039b17bf697b748217b9d8
+Full link/GPU NOT RUN.

@@ -1,0 +1,38 @@
+diff --git a/servers/rendering/renderer_rd/effects/ffx/ffx_common.cpp b/servers/rendering/renderer_rd/effects/ffx/ffx_common.cpp
+--- a/servers/rendering/renderer_rd/effects/ffx/ffx_common.cpp
++++ b/servers/rendering/renderer_rd/effects/ffx/ffx_common.cpp
+@@ -293,7 +293,10 @@
+ 
+ static FfxErrorCode unregister_resources_rd(FfxInterface *p_backend_interface, FfxCommandList p_command_list, FfxUInt32 effect_context_id) {
+ 	FFXCommon::Scratch &scratch = *reinterpret_cast<FFXCommon::Scratch *>(p_backend_interface->scratchBuffer);
+-	LocalVector<uint32_t> dynamic_list_copy = scratch.resources.dynamic_list;
++	LocalVector<uint32_t> dynamic_list_copy;
++	for (uint32_t resource_id : scratch.resources.dynamic_list) {
++		dynamic_list_copy.push_back(resource_id);
++	}
+ 	for (uint32_t i : dynamic_list_copy) {
+ 		scratch.resources.remove(i);
+ 	}
+@@ -599,8 +602,9 @@
+ FfxDeviceCapabilities FFXCommon::get_device_capabilities() {
+ 	FfxDeviceCapabilities capabilities = {};
+ 	capabilities.maximumSupportedShaderModel = FFX_SHADER_MODEL_6_7;
+-	capabilities.waveLaneCountMin = 32;
+-	capabilities.waveLaneCountMax = 32;
++	const uint32_t subgroup_width = uint32_t(RD::get_singleton()->limit_get(RD::LIMIT_SUBGROUP_SIZE));
++	capabilities.waveLaneCountMin = subgroup_width;
++	capabilities.waveLaneCountMax = subgroup_width;
+ 	capabilities.fp16Supported = RD::get_singleton()->has_feature(RD::Features::SUPPORTS_HALF_FLOAT);
+ 	capabilities.raytracingSupported = false;
+ 
+diff --git a/servers/rendering/renderer_rd/effects/ffx/fsr3_history_state.h b/servers/rendering/renderer_rd/effects/ffx/fsr3_history_state.h
+--- a/servers/rendering/renderer_rd/effects/ffx/fsr3_history_state.h
++++ b/servers/rendering/renderer_rd/effects/ffx/fsr3_history_state.h
+@@ -94,6 +94,7 @@
+ 	}
+ 
+ 	void invalidate() { ready = false; }
++	bool frame_valid(const Frame &p_frame) const { return valid(p_frame); }
+ 
+ private:
+ 	bool ready = false;
