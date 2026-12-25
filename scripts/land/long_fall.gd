@@ -3,6 +3,7 @@ extends RefCounted
 ## apart into clumps on the way down, and stands in its own mist. Metres. On its own, anywhere: LongFall.make(Vector3 lip, y_foot, way, wide).
 
 const FINE := preload("res://scripts/visual/how_fine.gd")
+const PARTICLE_REST := preload("res://scripts/visual/decorative_particle_rest.gd")
 const TALL := 8.0
 const PULL := 9.8
 const FAST := 14.0                        # falling water never goes quicker than about this: the air's in its way
@@ -50,7 +51,7 @@ static func _mist(top: Node3D, at: Vector3, high: float, wide: float) -> void:
 		var p := CPUParticles3D.new(); p.name = q[0]; p.amount = FINE.swap(q[1], q[1] / 2) as int; p.lifetime = q[2]; p.preprocess = q[2]; p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX; p.emission_box_extents = q[3]; p.position = q[4]; p.direction = Vector3.UP; p.spread = 62.0; p.initial_velocity_min = q[5].x; p.initial_velocity_max = q[5].y; p.gravity = Vector3(0, q[6], 0); p.scale_amount_min = q[7].x; p.scale_amount_max = q[7].y; p.randomness = 0.6
 		var grow := Curve.new(); grow.add_point(Vector2(0, 0.45)); grow.add_point(Vector2(1, 1.0)); p.scale_amount_curve = grow
 		var fade := Gradient.new(); fade.set_color(0, Color(1, 1, 1, 0)); fade.set_color(1, Color(1, 1, 1, 0)); fade.add_point(0.2, Color.WHITE); fade.add_point(0.55, Color(1, 1, 1, 0.7)); p.color_ramp = fade
-		var quad := QuadMesh.new(); quad.material = _soft(q[8]); p.mesh = quad; p.visibility_range_end = q[9]; p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; top.add_child(p)
+		var quad := QuadMesh.new(); quad.material = _soft(q[8]); p.mesh = quad; p.visibility_range_end = q[9]; p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; PARTICLE_REST.mark(p); top.add_child(p)
 
 
 static var _puffs := {}

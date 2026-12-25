@@ -31,9 +31,11 @@ var _folk_in := 0.0
 var _ranged := {}                    # actual furthest visual draw range incl. mesh offsets
 var _visual=preload("res://scripts/far_animation_rest.gd").new()
 var _last_eyes:=PackedVector3Array()
+var decorative_particles = preload("res://scripts/visual/decorative_particle_rest.gd").new()
 
 
 func gather(level: Node) -> void:
+	decorative_particles.gather(level)
 	_props.clear()
 	_find(level)
 
@@ -70,6 +72,9 @@ func tick(main, dt: float, now := false) -> void:
 	var viewport_camera:Camera3D=main.get_viewport().get_camera_3d()
 	if is_instance_valid(viewport_camera) and viewport_camera.is_inside_tree() and viewport_camera.get_world_3d()==main.get_world_3d():
 		eyes.append(viewport_camera.global_position)
+	# Explicitly opted-in continuous waterfall particles only; wake on each
+	# local camera update, no NPC/physics ownership changes.
+	decorative_particles.tick(eyes)
 	if eyes.is_empty():
 		return
 	for k in (_props.size() if now else mini(SLICE, _props.size())):
@@ -201,6 +206,7 @@ static func _away(at: Vector3, eyes: PackedVector3Array) -> float:
 
 
 func wake_all() -> void:
+	decorative_particles.wake_all()
 	_visual.resume_all()
 	for n in _folk.keys():
 		if is_instance_valid(n):

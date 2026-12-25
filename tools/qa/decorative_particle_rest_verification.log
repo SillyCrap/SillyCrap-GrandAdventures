@@ -1,0 +1,90 @@
+===decorative_particle_rest_qa.log===
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS exact production long-fall spray, billows and veil
+PASS factory marks Spray
+PASS factory decorative eligibility Spray
+PASS factory marks Billows
+PASS factory decorative eligibility Billows
+PASS factory marks Veil
+PASS factory decorative eligibility Veil
+PASS opt-in default off
+PASS default-off leaves all effects untouched
+PASS only 3 real waterfall emitters + exact allocated CPU capacity rest
+PASS engine internal simulation suppressed without changing emission or visibility Spray
+PASS engine internal simulation suppressed without changing emission or visibility Billows
+PASS engine internal simulation suppressed without changing emission or visibility Veil
+PASS untagged, one-shot, no-range, shadow, connected signal, stopped, outside level untouched
+PASS pre-disabled input and physical collider unchanged
+PASS P2 actual leased SubViewport camera wakes before range while pet/controller far
+PASS engine native internal simulation resumes Spray
+PASS engine native internal simulation resumes Billows
+PASS engine native internal simulation resumes Veil
+PASS quality, phase seed, node state exactly preserved Spray
+PASS quality, phase seed, node state exactly preserved Billows
+PASS quality, phase seed, node state exactly preserved Veil
+PASS root/title camera keeps all emitters awake
+PASS near player protects emitter even with remote camera
+PASS departed all seats, rest again
+PASS hysteresis band does not prematurely wake sleeping spray
+PASS 35m prewake before conservative cull envelope
+PASS hysteresis band does not chatter while awake
+PASS wake margin stays conservative on departure
+PASS live infinite-range edit fails open
+PASS rest resumes only after finite draw range restored
+PASS missing eyes fails open
+PASS rest again after valid eyes
+PASS global FarRest off restores only owned modes
+PASS FarRest re-enabled
+PASS experimental enable reversible
+PASS re-gather wakes old owned entries before rescanning
+PASS freed streamed emitter pruned without stale access
+PASS remaining live emitter modes restored
+DECORATIVE WATERFALL REST 39 checks passed / CPU capacity 58 / NO GPU OR FPS CLAIM
+===decorative_particle_rest_lite_qa.log===
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS exact production long-fall spray, billows and veil
+PASS factory marks Spray
+PASS factory decorative eligibility Spray
+PASS factory marks Billows
+PASS factory decorative eligibility Billows
+PASS factory marks Veil
+PASS factory decorative eligibility Veil
+PASS opt-in default off
+PASS default-off leaves all effects untouched
+PASS only 3 real waterfall emitters + exact allocated CPU capacity rest
+PASS engine internal simulation suppressed without changing emission or visibility Spray
+PASS engine internal simulation suppressed without changing emission or visibility Billows
+PASS engine internal simulation suppressed without changing emission or visibility Veil
+PASS untagged, one-shot, no-range, shadow, connected signal, stopped, outside level untouched
+PASS pre-disabled input and physical collider unchanged
+PASS P2 actual leased SubViewport camera wakes before range while pet/controller far
+PASS engine native internal simulation resumes Spray
+PASS engine native internal simulation resumes Billows
+PASS engine native internal simulation resumes Veil
+PASS quality, phase seed, node state exactly preserved Spray
+PASS quality, phase seed, node state exactly preserved Billows
+PASS quality, phase seed, node state exactly preserved Veil
+PASS root/title camera keeps all emitters awake
+PASS near player protects emitter even with remote camera
+PASS departed all seats, rest again
+PASS hysteresis band does not prematurely wake sleeping spray
+PASS 35m prewake before conservative cull envelope
+PASS hysteresis band does not chatter while awake
+PASS wake margin stays conservative on departure
+PASS live infinite-range edit fails open
+PASS rest resumes only after finite draw range restored
+PASS missing eyes fails open
+PASS rest again after valid eyes
+PASS global FarRest off restores only owned modes
+PASS FarRest re-enabled
+PASS experimental enable reversible
+PASS re-gather wakes old owned entries before rescanning
+PASS freed streamed emitter pruned without stale access
+PASS remaining live emitter modes restored
+DECORATIVE WATERFALL REST 39 checks passed / CPU capacity 29 / NO GPU OR FPS CLAIM
+===decorative_existing_far_rest_qa.log===
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+FAR VISUAL NATIVE QA 29/29 actual player animation clock, method event, modifiers, collision, split seats/cameras, long range, source changes
