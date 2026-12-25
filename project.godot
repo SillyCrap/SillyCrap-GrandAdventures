@@ -22,6 +22,7 @@ general/text_to_speech=true
 Game="*res://scripts/game.gd"
 Wind="*res://scripts/wind.gd"
 Sfx="*res://scripts/sfx.gd"
+WorldPerfCapture="*res://scripts/visual/world_perf_capture.gd"
 
 [display]
 

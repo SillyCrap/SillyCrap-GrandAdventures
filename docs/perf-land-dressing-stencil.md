@@ -1,0 +1,7 @@
+# Exact terrain dressing stencil optimization
+
+The LandMaker dressing tool computes full-resolution appearance/placement masks before scattering rocks and plants. Each cell previously recomputed clamped x/z neighbor addresses at two distances for the same eight-direction stencil, and the woods mask repeated the same work. The new implementation computes integer axis offsets once per invocation and reuses them. The same clamped edge indices, neighbor order, noise samples, floating-point formulas, masks, memoization and scatter decisions are preserved. There is no reduction in density, resolution, art, colliders or physics. Each invocation keeps local arrays, so no persistent or cross-thread cache invalidation is needed.
+
+Native Godot 4.8 scoped cold-map test used the actual original look/woods functions (renamed reference copy) versus current production functions over four grids with varied step sizes (including edge-clamp stress). All nine packed appearance maps and the woods mask were compared byte-for-byte. Exact original deterministic native strew transforms and buffers also matched for 161, 243 and 239 accepted shapes across the three larger fixtures. All 19/19 checks passed. Five alternating cold-map runs on a representative 305×281 grid measured median 478.427 ms old vs 324.590 ms new, **153.837 ms less for this scope (1.47×)**. No full assembled-world startup, FPS or device claim.
+
+Reproduce in the project with `godot --headless --path . --script res://tests/land_dress_map_qa.gd`. This does not rebuild the world or alter release settings.
