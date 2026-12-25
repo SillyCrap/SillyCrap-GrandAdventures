@@ -1,0 +1,1933 @@
+{
+  "main_commit": "fb504983a60123e518c0fe0675aa6ba2dd1e5ed4",
+  "structural_register": "tools/blender/rig_review_results.json",
+  "classification": "Source/selection audit only, no newly run import or play-test. 65 structural variants not same as 65 live NPC identities. Every deployed asset entry verified exactly by Git blob against local generated inventory. Runtime source paths are repo-relative; no runtime path means intentionally unintegrated/absent from current tree, not proof original art missing.",
+  "runtime_scope_counts": {
+    "live": 30,
+    "live_stationed": 3,
+    "live_flying": 5,
+    "dev_preview_only": 8,
+    "candidate_only": 19
+  },
+  "rows": [
+    {
+      "character": "alf",
+      "group": "heroes_and_folk",
+      "role_status": "live",
+      "role": "Pet + Alf NPC/farm",
+      "runtime_asset": "assets/models/folk/alf.glb",
+      "git_blob": "87eba126054ea71b72e7db1a8afdf05fe3278272",
+      "source_exact_local": true,
+      "embedded_clips": [
+        "act",
+        "air",
+        "crouch",
+        "fidget",
+        "idle",
+        "run",
+        "sit",
+        "special",
+        "walk"
+      ],
+      "runtime_selection": "pet.gd; npc.gd:181; character_walk.gd; Alf performance mesh swaps preserve rig",
+      "effective_basic": "idle / baked walk / stock run",
+      "authoring_candidate_status": "verified authoring candidate",
+      "authoring_candidate_sha256": "d00bcb5b65dcb308aa6555b1c986bbf1951f2f6f5544aabf59aa6bbe840981c1",
+      "authoring_source_sha256": "e352046c80fc92ea242ff5b68e2399e61bd9f4e0680d72b9f63e5c5ce6ad816e",
+      "authoring_candidate_clips": [
+        "idle_Armature",
+        "walk_Armature"
+      ],
+      "retake_notes": "Retakes are separate authoring evidence, not applied to the runtime source.",
+      "priority_for_compatible_integration": false,
+      "exact_register_candidate_local_paths": [
+        "/workspace/scratch/ca0a4fc0611f/folk-locomotion-inventory/retakes/assets/characters/alf_rigged.glb"
+      ]
+    },
+    {
+      "character": "badger",
+      "group": "heroes_and_folk",
+      "role_status": "live",
+      "role": "NPC Officer Brock and other local badgers",
+      "runtime_asset": "assets/models/folk/badger.glb",
+      "git_blob": "a2926aa7b3fb0a6334e151576b686fbd7d3f8d44",
+      "source_exact_local": true,
+      "embedded_clips": [
+        "act",
+        "air",
+        "crouch",
+        "fidget",
+        "idle",
+        "run",
+        "special",
+        "walk"
+      ],
+      "runtime_selection": "folk.gd:50; npc.gd:181–287; town_walk_style",
+      "effective_basic": "stock idle / walk / run",
+      "authoring_candidate_status": "verified authoring candidate",
+      "authoring_candidate_sha256": "d9f90fb47f00752db304be01bcdbd9df76bc5a3b7533aaa52553d5d5481be386",
+      "authoring_source_sha256": "673d1d8c03f811beaebf65acca7e61d2835b1b4be9d1b89ccac2b6295755ad96",
+      "authoring_candidate_clips": [
+        "idle_Armature",
+        "walk_Armature"
+      ],
+      "retake_notes": "Contact and boot seam retake needs native clip rebind; no full replacement.",
+      "priority_for_compatible_integration": true,
+      "exact_register_candidate_local_paths": [
+        "/workspace/scratch/ca0a4fc0611f/folk-locomotion-inventory/candidates/assets/characters/badger_rigged.glb"
+      ]
+    },
+    {
+      "character": "bear",
+      "group": "heroes_and_folk",
+      "role_status": "live",
+      "role": "NPC Bear, sleeps/wakes/fights",
+      "runtime_asset": "assets/models/folk/bear.glb",
+      "git_blob": "527fafa012b8f15049703521692609c2449e4c03",
+      "source_exact_local": true,
+      "embedded_clips": [
+        "act",
+        "air",
+        "crouch",
+        "fidget",
+        "idle",
+        "run",
+        "special",
+        "walk"
+      ],
+      "runtime_selection": "folk.gd:52; npc.gd:181–287",
+      "effective_basic": "stock idle / walk / run; sleep role state",
+      "authoring_candidate_status": "verified authoring candidate",
+      "authoring_candidate_sha256": "8bd59b7f0867d1dc6cd8ad7999a78362c14b4ed66fbdfaf5fa8f6153808ac134",
+      "authoring_source_sha256": "a850a903d67c10526a8d9daba72a17495822abb7680f8c9ae21cbcd8adb4a227",
+      "authoring_candidate_clips": [
+        "idle_Armature",
+        "walk_Armature"
+      ],
+      "retake_notes": "Small contact retake; retain boss-specific sleep/fight.",
+      "priority_for_compatible_integration": true,
+      "exact_register_candidate_local_paths": [
+        "/workspace/scratch/ca0a4fc0611f/folk-locomotion-inventory/candidates/assets/characters/bear_rigged.glb"
+      ]
+    },
+    {
+      "character": "belton",
+      "group": "heroes_and_folk",
+      "role_status": "live",
+      "role": "Pet + NPC",
+      "runtime_asset": "assets/models/folk/belton.glb",
+      "git_blob": "e9daf54e9e5c922f4f582191098d6b49952f5322",
+      "source_exact_local": true,
+      "embedded_clips": [
+        "act",
+        "air",
+        "crouch",
+        "fidget",
+        "idle",
+        "run",
+        "special",
+        "walk"
+      ],
+      "runtime_selection": "pet.gd:205; visual/belton_boxer_skin.gd; npc.gd",
+      "effective_basic": "idle / walk / run; playable fitted mesh/skin",
+      "authoring_candidate_status": "verified authoring candidate",
+      "authoring_candidate_sha256": "6194bb6c10506c92690baa2f4310a12397c14ef5682c198bef2cf622615c1b73",
+      "authoring_source_sha256": "187ba6b302b53e15502ec219c357167a4b793c060c1f69183e69ff6866104d35",
+      "authoring_candidate_clips": [
+        "idle_Armature",
+        "walk_Armature"
+      ],
+      "retake_notes": "Separate boxer runtime skin; retain fitting and specials.",
+      "priority_for_compatible_integration": true,
+      "exact_register_candidate_local_paths": [
+        "/workspace/scratch/ca0a4fc0611f/folk-locomotion-inventory/retakes/assets/characters/belton_rigged.glb"
+      ]
+    },
+    {
+      "character": "carl",
+      "group": "heroes_and_folk",
+      "role_status": "live",
+      "role": "Pet + NPC cows",
+      "runtime_asset": "assets/models/folk/carl.glb",
+      "git_blob": "2204430a777c27e9e2aca271c6096b30a6ab976a",
+      "source_exact_local": true,
+      "embedded_clips": [
+        "act",
+        "air",
+        "crouch",
+        "fidget",
+        "idle",
+        "run",
+        "sit",
+        "special",
+        "walk"
+      ],
+      "runtime_selection": "pet.gd; npc.gd; character_walk.gd",
+      "effective_basic": "idle / baked walk / stock run",
+      "authoring_candidate_status": "verified authoring candidate",
+      "authoring_candidate_sha256": "43d55bd2c5b704f91c0a2466c6d78736f30a14fae7513eb9a002dbc4a76ed604",
+      "authoring_source_sha256": "266147bb094195990857ca6f6b98857802632120b5601b7fddafd8f1445cc6ef",
+      "authoring_candidate_clips": [
+        "idle_Armature",
+        "walk_Armature"
+      ],
+      "retake_notes": "Retakes are separate authoring evidence, not applied to the runtime source.",
+      "priority_for_compatible_integration": false,
+      "exact_register_candidate_local_paths": [
+        "/workspace/scratch/ca0a4fc0611f/folk-locomotion-inventory/candidates/assets/characters/carl_rigged.glb"
+      ]
+    },
+    {
+      "character": "casey",
+      "group": "heroes_and_folk",
+      "role_status": "live",
+      "role": "NPC only here; playable variant below",
+      "runtime_asset": "assets/models/folk/casey.glb",
+      "git_blob": "fc4a2ec8bb92ff78deec2b17346d996369ad2d26",
+      "source_exact_local": true,
+      "embedded_clips": [
+        "act",
+        "air",
+        "crouch",
+        "fidget",
+        "idle",
+        "run",
+        "sit",
+        "special",
+        "walk"
+      ],
+      "runtime_selection": "NPC.setup; character_walk.gd",
+      "effective_basic": "idle / baked walk / stock run",
+      "authoring_candidate_status": "verified authoring candidate",
+      "authoring_candidate_sha256": "f05b4a8671ed65d3c23ef8ff97c29e9c7c5f6ca32c05b2d3f789c94e6209ba8a",
+      "authoring_source_sha256": "949bf681014886d5ca05ac35cc38caf7a088d84341a1b4144dd6c1096ae8cbde",
+      "authoring_candidate_clips": [
+        "idle_Armature",
+        "walk_Armature"
+      ],
+      "retake_notes": "NPC stock and Pet upgraded rig are distinct.",
+      "priority_for_compatible_integration": false,
+      "exact_register_candidate_local_paths": [
+        "/workspace/scratch/ca0a4fc0611f/folk-locomotion-inventory/retakes/assets/characters/casey_rigged.glb"
+      ]
+    },
+    {
+      "character": "casey_overdrive",
+      "group": "heroes_and_folk",
+      "role_status": "live",
+      "role": "Pet Casey",
+      "runtime_asset": "assets/models/folk/casey_overdrive.glb",
+      "git_blob": "dea27a20b89ccf7dd5baca7413422d32b487760a",
+      "source_exact_local": true,
+      "embedded_clips": [
+        "act",
+        "air",
+        "crouch",
+        "fidget",
+        "idle",
+        "run",
+        "sit",
+        "special",
+        "walk"
+      ],
+      "runtime_selection": "pet.gd:195,227–229; character_walk.gd::_rebase_casey_walk",
+      "effective_basic": "idle / rebase articulate walk and jog/run",
+      "authoring_candidate_status": "verified authoring candidate",
+      "authoring_candidate_sha256": "4fc59d10087509a5b1e891f83632b4266c55842c1bf7134cadd3fca17bd80727",
+      "authoring_source_sha256": "9c6cd5aacc06b40b368be66c3e3618fe2d658845d1cac8deae5e76216d5b6e5d",
+      "authoring_candidate_clips": [
+        "idle_Armature",
+        "walk_Armature"
+      ],
+      "retake_notes": "New candidate must preserve rebase/secondary bones and sprint.",
+      "priority_for_compatible_integration": false,
+      "exact_register_candidate_local_paths": [
+        "/workspace/scratch/ca0a4fc0611f/folk-locomotion-inventory/retakes/assets/characters/casey_overdrive_rigged.glb"
+      ]
+    },
+    {
+      "character": "cat_frantic",
+      "group": "heroes_and_folk",
+      "role_status": "live",
+      "role": "Pet Chef; farm cats; other NPCs",
+      "runtime_asset": "assets/models/folk/cat_frantic.glb",
+      "git_blob": "9bc453625f877f30099ed202eea0196bfa880440",
+      "source_exact_local": true,
+      "embedded_clips": [
+        "act",
+        "air",
+        "crouch",
+        "fidget",
+        "idle",
+        "run",
+        "special",
+        "walk"
+      ],
+      "runtime_selection": "pet.gd:227–231; visual/chef_gait.gd; character_walk.gd; npc.gd",
+      "effective_basic": "idle / baked walk with chef elbow rebase; playable chef gait supersedes",
+      "authoring_candidate_status": "verified authoring candidate",
+      "authoring_candidate_sha256": "53a64cc0ac32c52525a1bdf76e6614c7976dbd1714d1529b00510db99727adf4",
+      "authoring_source_sha256": "0a2c2d9764aac0a1e9ee5b264cde351364a06800f4ffcd24a94dbd8939ac379e",
+      "authoring_candidate_clips": [
+        "idle_Armature",
+        "walk_Armature"
+      ],
+      "retake_notes": "Pet and NPC have different gait overrides.",
+      "priority_for_compatible_integration": false,
+      "exact_register_candidate_local_paths": [
+        "/workspace/scratch/ca0a4fc0611f/folk-locomotion-inventory/retakes/assets/characters/cat_frantic_rigged.glb"
+      ]
+    },
+    {
+      "character": "cat_honey",
+      "group": "heroes_and_folk",
+      "role_status": "live",
+      "role": "Chef alter-form + harbor locals",
+      "runtime_asset": "assets/models/folk/cat_honey.glb",
+      "git_blob": "0fa0d9ddc52fb5082aa28d075e292c0e162ff883",
+      "source_exact_local": true,
+      "embedded_clips": [
+        "act",
+        "air",
+        "crouch",
+        "fidget",
+        "idle",
+        "run",
+        "special",
+        "walk"
+      ],
+      "runtime_selection": "folk.gd:346; npc.gd:1523–1538; world/harbour_folk.gd:176; character_walk.gd",
+      "effective_basic": "idle / baked walk / run",
+      "authoring_candidate_status": "verified authoring candidate",
+      "authoring_candidate_sha256": "54798625efdddd549c431ca95dc1b1c7841c37c8959a2675f7558d73a5f35fc1",
+      "authoring_source_sha256": "840e021f67c384af9570b269d1e11ad8f0b8c0f3c0a99fd2c87a18c6638c7076",
+      "authoring_candidate_clips": [
+        "idle_Armature",
+        "walk_Armature"
+      ],
+      "retake_notes": "Retakes are separate authoring evidence, not applied to the runtime source.",
+      "priority_for_compatible_integration": false,
+      "exact_register_candidate_local_paths": [
+        "/workspace/scratch/ca0a4fc0611f/folk-locomotion-inventory/retakes/assets/characters/cat_honey_rigged.glb"
+      ]
+    },
+    {
+      "character": "cheeks",
+      "group": "heroes_and_folk",
+      "role_status": "live",
+      "role": "Cheeks NPC",
+      "runtime_asset": "assets/models/folk/cheeks.glb",
+      "git_blob": "375af1e7e2c987dbbdceabc86c10f4d1d43b36b1",
+      "source_exact_local": true,
+      "embedded_clips": [
+        "act",
+        "air",
+        "crouch",
+        "fidget",
+        "idle",
+        "run",
+        "special",
+        "walk"
+      ],
+      "runtime_selection": "npc.gd; character_walk.gd",
+      "effective_basic": "idle / baked walk / run",
+      "authoring_candidate_status": "verified authoring candidate",
+      "authoring_candidate_sha256": "2437cd1d200d8dd7d0f0087ce9d326f373f882bcd7d1168f4783e670abc9eddc",
+      "authoring_source_sha256": "c55547def36834e6425665feb1dcf6a400e52b1bf73ba30fe21dca78dd32189b",
+      "authoring_candidate_clips": [
+        "idle_Armature",
+        "walk_Armature"
+      ],
+      "retake_notes": "Retakes are separate authoring evidence, not applied to the runtime source.",
+      "priority_for_compatible_integration": false,
+      "exact_register_candidate_local_paths": [
+        "/workspace/scratch/ca0a4fc0611f/folk-locomotion-inventory/retakes/assets/characters/cheeks_rigged.glb"
+      ]
+    },
+    {
+      "character": "cheeks_playable_airhorn",
+      "group": "heroes_and_folk",
+      "role_status": "live",
+      "role": "Pet Cheeks",
+      "runtime_asset": "assets/models/folk/cheeks_playable_airhorn.glb",
+      "git_blob": "8a9abf3309ce7b213fb06ff0e34c22219af263b7",
+      "source_exact_local": true,
+      "embedded_clips": [
+        "act",
+        "air",
+        "crouch",
+        "fidget",
+        "idle",
+        "run",
+        "special",
+        "walk"
+      ],
+      "runtime_selection": "pet.gd:199,232; visual/cheeks_gait.gd",
+      "effective_basic": "idle / baked walk + final Cheeks gait; actual variant",
+      "authoring_candidate_status": "verified authoring candidate",
+      "authoring_candidate_sha256": "5ce3191678ca24d9afae612c25db1afd2e951b2af85ad7e43a5954d3572e414e",
+      "authoring_source_sha256": "61a851061e99359236677ea6afa9487183b8d71a8f048aedd59dedc9d91181be",
+      "authoring_candidate_clips": [
+        "idle_Armature",
+        "walk_Armature"
+      ],
+      "retake_notes": "Preserve airhorn, Pet gait and NPC variant split.",
+      "priority_for_compatible_integration": false,
+      "exact_register_candidate_local_paths": [
+        "/workspace/scratch/ca0a4fc0611f/folk-locomotion-inventory/retakes/assets/characters/cheeks_playable_airhorn_rigged.glb"
+      ]
+    },
+    {
+      "character": "chick",
+      "group": "heroes_and_folk",
+      "role_status": "live",
+      "role": "chick camp squads + NPC chicks",
+      "runtime_asset": "assets/models/folk/chick.glb",
+      "git_blob": "68c6718652e4180901fd4eb29845bf5e0b5ad858",
+      "source_exact_local": true,
+      "embedded_clips": [
+        "act",
+        "idle",
+        "run",
+        "walk"
+      ],
+      "runtime_selection": "folk.gd:213,311; npc.gd",
+      "effective_basic": "stock idle / walk / run",
+      "authoring_candidate_status": "verified authoring candidate",
+      "authoring_candidate_sha256": "a443da6adcddcee29ebb346780e28886622b7e29e6fa440dc69a3d5b22dbc919",
+      "authoring_source_sha256": "b6fb5fc27621ebb0ad269b0e59e3266cf5d1bcd00574f0ecb60f0003e9cd8920",
+      "authoring_candidate_clips": [
+        "idle_Armature",
+        "walk_Armature"
+      ],
+      "retake_notes": "No previous walk override; retain chick route and attack variants.",
+      "priority_for_compatible_integration": true,
+      "exact_register_candidate_local_paths": [
+        "/workspace/scratch/ca0a4fc0611f/folk-locomotion-inventory/candidates/assets/characters/chick_rigged.glb"
+      ]
+    },
+    {
+      "character": "gomez",
+      "group": "heroes_and_folk",
+      "role_status": "live",
+      "role": "Pet + NPC",
+      "runtime_asset": "assets/models/folk/gomez.glb",
+      "git_blob": "078df06011b56dbcce0129ce4eaa53e37e9df506",
+      "source_exact_local": true,
+      "embedded_clips": [
+        "act",
+        "air",
+        "crouch",
+        "fidget",
+        "idle",
+        "run",
+        "special",
+        "walk"
+      ],
+      "runtime_selection": "pet.gd:223; visual/frog_dog_gait.gd; npc.gd",
+      "effective_basic": "stock NPC idle/walk/run; playable gait override",
+      "authoring_candidate_status": "verified authoring candidate",
+      "authoring_candidate_sha256": "edfb555a1232c42354b3f042cf71c466c4ca3ee056a84c6eb5d07aa877b60fa6",
+      "authoring_source_sha256": "21e3cd2ff9bd6161603baa5a203301916c0ebde8a2081cd7da0cb4041484bcd7",
+      "authoring_candidate_clips": [
+        "idle_Armature",
+        "walk_Armature"
+      ],
+      "retake_notes": "Retakes are separate authoring evidence, not applied to the runtime source.",
+      "priority_for_compatible_integration": false,
+      "exact_register_candidate_local_paths": [
+        "/workspace/scratch/ca0a4fc0611f/folk-locomotion-inventory/candidates/assets/characters/gomez_rigged.glb"
+      ]
+    },
+    {
+      "character": "jui_herder",
+      "group": "heroes_and_folk",
+      "role_status": "live",
+      "role": "Ja-Wu herder NPC",
+      "runtime_asset": "assets/models/folk/jui_herder.glb",
+      "git_blob": "93b6033f6e86c13c7df0ddc98879f2c7a2380cae",
+      "source_exact_local": true,
+      "embedded_clips": [
+        "act",
+        "air",
+        "crouch",
+        "fidget",
+        "idle",
+        "run",
+        "special",
+        "walk"
+      ],
+      "runtime_selection": "folk.gd:432; npc.gd",
+      "effective_basic": "stock idle / walk / run",
+      "authoring_candidate_status": "verified authoring candidate",
+      "authoring_candidate_sha256": "24294524b0f37fd77cbcfb72e005ebd9a97d7eb204d5e7a87ff586a8637edf43",
+      "authoring_source_sha256": "53395e9411268cc8f47da17d20ff4bec0bd3b9701bd6f45d18870c4ad4097857",
+      "authoring_candidate_clips": [
+        "idle_Armature",
+        "walk_Armature"
+      ],
+      "retake_notes": "No previous walk override; retain authored smoke/joint.",
+      "priority_for_compatible_integration": true,
+      "exact_register_candidate_local_paths": [
+        "/workspace/scratch/ca0a4fc0611f/folk-locomotion-inventory/candidates/assets/characters/jui_herder_rigged.glb"
+      ]
+    },
+    {
+      "character": "medusa",
+      "group": "heroes_and_folk",
+      "role_status": "live",
+      "role": "Medusa quest NPC",
+      "runtime_asset": "assets/models/folk/medusa.glb",
+      "git_blob": "f215992960ff21015e41352c8e0afd6f0b856f67",
+      "source_exact_local": true,
+      "embedded_clips": [
+        "act",
+        "fidget",
+        "idle",
+        "run",
+        "walk"
+      ],
+      "runtime_selection": "folk.gd:49; npc.gd; character_walk.gd",
+      "effective_basic": "idle / baked walk / run; no Tarot reuse",
+      "authoring_candidate_status": "verified authoring candidate",
+      "authoring_candidate_sha256": "c5685a174d5633fd2235b72bb64dd5418b96b30e5b080d106721497178e52956",
+      "authoring_source_sha256": "4af3f86f69ad2dcf1fee6800876cf5de32c4457c249f6a2e077d6e7e8950bdbc",
+      "authoring_candidate_clips": [
+        "idle_Armature",
+        "walk_Armature"
+      ],
+      "retake_notes": "Retakes are separate authoring evidence, not applied to the runtime source.",
+      "priority_for_compatible_integration": false,
+      "exact_register_candidate_local_paths": [
+        "/workspace/scratch/ca0a4fc0611f/folk-locomotion-inventory/candidates/assets/characters/medusa_rigged.glb"
+      ]
+    },
+    {
+      "character": "mountain_snail",
+      "group": "heroes_and_folk",
+      "role_status": "live",
+      "role": "Cave ring guardian snail",
+      "runtime_asset": "assets/models/folk/mountain_snail.glb",
+      "git_blob": "901b087c0e76298110aa8d3544a3fbed45cb4572",
+      "source_exact_local": true,
+      "embedded_clips": [],
+      "runtime_selection": "ring_island.gd:127–159; honey_slug.gd::pose",
+      "effective_basic": "real bone procedural idle/crawl; no embedded animation",
+      "authoring_candidate_status": "verified authoring candidate",
+      "authoring_candidate_sha256": "1a56fbbcf6645afb1e9613434533951f0d5803b9e047272e66d3108a6d1527f5",
+      "authoring_source_sha256": "074577d501cd4f44a6181f6d7e4639cc40c9bde3fc25a74f18be38ee1dfcd5a1",
+      "authoring_candidate_clips": [
+        "idle_Armature",
+        "walk_Armature"
+      ],
+      "retake_notes": "Procedural source; no clip Player.",
+      "priority_for_compatible_integration": false,
+      "exact_register_candidate_local_paths": [
+        "/workspace/scratch/ca0a4fc0611f/folk-locomotion-inventory/candidates/assets/characters/mountain_snail_rigged.glb"
+      ]
+    },
+    {
+      "character": "ralph",
+      "group": "heroes_and_folk",
+      "role_status": "live",
+      "role": "Pet + frog NPCs",
+      "runtime_asset": "assets/models/folk/ralph.glb",
+      "git_blob": "9a41d55eb76d0580077f69d1ef5d8f096fae80e7",
+      "source_exact_local": true,
+      "embedded_clips": [
+        "act",
+        "air",
+        "crouch",
+        "idle",
+        "laugh",
+        "run",
+        "special",
+        "walk"
+      ],
+      "runtime_selection": "folk.gd:48,839; pet.gd:223; visual/frog_dog_gait.gd",
+      "effective_basic": "stock NPC idle/walk/run; playable gait override; laugh",
+      "authoring_candidate_status": "verified authoring candidate",
+      "authoring_candidate_sha256": "174edebf3fd7a2d09c1f257965d3a5ddabe990eec630ba892b4ab21e1dc65ec7",
+      "authoring_source_sha256": "4ccde847b43261bda2b7df493ee70eb05f66e581a61c161ea993c4780fec3a43",
+      "authoring_candidate_clips": [
+        "idle_Armature",
+        "walk_Armature"
+      ],
+      "retake_notes": "Retakes are separate authoring evidence, not applied to the runtime source.",
+      "priority_for_compatible_integration": false,
+      "exact_register_candidate_local_paths": [
+        "/workspace/scratch/ca0a4fc0611f/folk-locomotion-inventory/candidates/assets/characters/ralph_rigged.glb"
+      ]
+    },
+    {
+      "character": "ram",
+      "group": "heroes_and_folk",
+      "role_status": "live",
+      "role": "Pet Granny Ram + NPCs",
+      "runtime_asset": "assets/models/folk/ram.glb",
+      "git_blob": "47159a19650cc963455e954a9df3c7226a11f925",
+      "source_exact_local": true,
+      "embedded_clips": [
+        "act",
+        "air",
+        "crouch",
+        "fidget",
+        "idle",
+        "run",
+        "special",
+        "walk"
+      ],
+      "runtime_selection": "pet.gd:203; visual/granny_cane_skin.gd; npc.gd",
+      "effective_basic": "stock idle / walk / run, playable cane skin",
+      "authoring_candidate_status": "verified authoring candidate",
+      "authoring_candidate_sha256": "0c621a1ac0cc7d188b2d54a02eb2167c032aab2a71bddd07d11e0dfdd17a4000",
+      "authoring_source_sha256": "174af54a15c26d533a0e313fa215a3cec14f2588eb20fd65ff53bb991216a8ba",
+      "authoring_candidate_clips": [
+        "idle_Armature",
+        "walk_Armature"
+      ],
+      "retake_notes": "Small contact retake; retain cane and wearable fitting.",
+      "priority_for_compatible_integration": true,
+      "exact_register_candidate_local_paths": [
+        "/workspace/scratch/ca0a4fc0611f/folk-locomotion-inventory/candidates/assets/characters/ram_rigged.glb"
+      ]
+    },
+    {
+      "character": "rat",
+      "group": "heroes_and_folk",
+      "role_status": "live",
+      "role": "rat townsfolk",
+      "runtime_asset": "assets/models/folk/rat.glb",
+      "git_blob": "471254a902f341fa41c422ee69e5a694b20cb37e",
+      "source_exact_local": true,
+      "embedded_clips": [
+        "act",
+        "air",
+        "crouch",
+        "fidget",
+        "idle",
+        "run",
+        "special",
+        "walk"
+      ],
+      "runtime_selection": "folk.gd:44,236,277; npc.gd",
+      "effective_basic": "stock idle / walk / run",
+      "authoring_candidate_status": "verified authoring candidate",
+      "authoring_candidate_sha256": "cbfaf12dc7c63dc60521481508dce0f870e8bbd7edd556194a0186a0694582c2",
+      "authoring_source_sha256": "884a9229ae42574f39b5a457bd914e66efb93740ec5241dd3a184dff4c39f8cd",
+      "authoring_candidate_clips": [
+        "idle_Armature",
+        "walk_Armature"
+      ],
+      "retake_notes": "Candidate retake has no prior override; runtime stock walk currently effective.",
+      "priority_for_compatible_integration": true,
+      "exact_register_candidate_local_paths": [
+        "/workspace/scratch/ca0a4fc0611f/folk-locomotion-inventory/retakes/assets/characters/rat_rigged.glb"
+      ]
+    },
+    {
+      "character": "ratkid",
+      "group": "heroes_and_folk",
+      "role_status": "live",
+      "role": "children NPC",
+      "runtime_asset": "assets/models/folk/ratkid.glb",
+      "git_blob": "182f481c6cb0a060168a53f1f90ea072c8c085a9",
+      "source_exact_local": true,
+      "embedded_clips": [
+        "act",
+        "air",
+        "crouch",
+        "fidget",
+        "idle",
+        "run",
+        "special",
+        "walk"
+      ],
+      "runtime_selection": "folk.gd:45–47; npc.gd; character_walk.gd",
+      "effective_basic": "idle / baked walk / run",
+      "authoring_candidate_status": "verified authoring candidate",
+      "authoring_candidate_sha256": "4c3c4729167c13669b5b0fd3661d83a11e091789e3c7aab2fe6d5c6f2a1caaa2",
+      "authoring_source_sha256": "c4df29fe3af68d97f3e82383dfae1086a069082fcd4f2caec634c891f44f026f",
+      "authoring_candidate_clips": [
+        "idle_Armature",
+        "walk_Armature"
+      ],
+      "retake_notes": "Contact retake competes with current baked walk.",
+      "priority_for_compatible_integration": true,
+      "exact_register_candidate_local_paths": [
+        "/workspace/scratch/ca0a4fc0611f/folk-locomotion-inventory/candidates/assets/characters/ratkid_rigged.glb"
+      ]
+    },
+    {
+      "character": "super_slug",
+      "group": "heroes_and_folk",
+      "role_status": "live",
+      "role": "conditional playable + cave transformation",
+      "runtime_asset": "assets/models/folk/super_slug.glb",
+      "git_blob": "acf0d55cc41ff5442ba1be76128117622c1450db",
+      "source_exact_local": true,
+      "embedded_clips": [],
+      "runtime_selection": "pet.gd:200,2268; ring_island.gd; honey_slug.gd::pose",
+      "effective_basic": "real procedural idle / walk / flight / flex / sip; no embedded animation",
+      "authoring_candidate_status": "verified authoring candidate",
+      "authoring_candidate_sha256": "d2e7c2e7af4b9f5ebe16276fb006a5d916d14794375179f863f2740070cfb180",
+      "authoring_source_sha256": "21cd38067b91e879122aefafaa694b439dbfddc009e30927e2b68ef94e9b99f6",
+      "authoring_candidate_clips": [
+        "idle_Armature",
+        "walk_Armature"
+      ],
+      "retake_notes": "Procedural source; no clip Player.",
+      "priority_for_compatible_integration": false,
+      "exact_register_candidate_local_paths": [
+        "/workspace/scratch/ca0a4fc0611f/folk-locomotion-inventory/retakes/assets/characters/super_slug_rigged.glb"
+      ]
+    },
+    {
+      "character": "walter",
+      "group": "heroes_and_folk",
+      "role_status": "live",
+      "role": "NPC Walter/other penguins",
+      "runtime_asset": "assets/models/folk/walter.glb",
+      "git_blob": "91429bd47387921fa4b7748c03ea11032512ac28",
+      "source_exact_local": true,
+      "embedded_clips": [
+        "act",
+        "air",
+        "brush",
+        "crouch",
+        "fidget",
+        "flap",
+        "idle",
+        "run",
+        "special",
+        "walk"
+      ],
+      "runtime_selection": "folk.gd:42,264; npc.gd; character_walk.gd",
+      "effective_basic": "idle / baked walk / run and flap",
+      "authoring_candidate_status": "verified authoring candidate",
+      "authoring_candidate_sha256": "6de9bdbdb3062df403860516dd273b6e9ebe8108e64b93e7d6a42ff2b69099fe",
+      "authoring_source_sha256": "eb498e7bc0acac78d7a1147f045a121bd9e6c26de03dc8a833ca489860f0a39d",
+      "authoring_candidate_clips": [
+        "idle_Armature",
+        "walk_Armature"
+      ],
+      "retake_notes": "Retakes are separate authoring evidence, not applied to the runtime source.",
+      "priority_for_compatible_integration": false,
+      "exact_register_candidate_local_paths": [
+        "/workspace/scratch/ca0a4fc0611f/folk-locomotion-inventory/candidates/assets/characters/walter_rigged.glb"
+      ]
+    },
+    {
+      "character": "walter_playable",
+      "group": "heroes_and_folk",
+      "role_status": "live",
+      "role": "Pet Walter",
+      "runtime_asset": "assets/models/folk/walter_playable.glb",
+      "git_blob": "d4568de83155203250d6cc730553da597f6c8f9b",
+      "source_exact_local": true,
+      "embedded_clips": [
+        "act",
+        "air",
+        "brush",
+        "crouch",
+        "fidget",
+        "flap",
+        "idle",
+        "run",
+        "special",
+        "walk"
+      ],
+      "runtime_selection": "pet.gd:197,225; _install_walter_gaits",
+      "effective_basic": "idle / walk / run / flap, Pet specifically selects walter_playable_walk.res and walter_playable_run.res",
+      "authoring_candidate_status": "verified authoring candidate",
+      "authoring_candidate_sha256": "27fd93b34ad6e632843f536cc802dfeccecae489c477a2340e315e9dbace5ca5",
+      "authoring_source_sha256": "8eb3b2ad866394901e84201d61136dfca0ba6d829f2ba276a224ad73081cfbd1",
+      "authoring_candidate_clips": [
+        "idle_Armature",
+        "walk_Armature"
+      ],
+      "retake_notes": "Retakes are separate authoring evidence, not applied to the runtime source.",
+      "priority_for_compatible_integration": false,
+      "exact_register_candidate_local_paths": [
+        "/workspace/scratch/ca0a4fc0611f/folk-locomotion-inventory/candidates/assets/characters/walter_playable_rigged.glb"
+      ]
+    },
+    {
+      "character": "yak",
+      "group": "heroes_and_folk",
+      "role_status": "live",
+      "role": "Moo Shu, yaks and other NPCs",
+      "runtime_asset": "assets/models/folk/yak.glb",
+      "git_blob": "5eb136e1cf3e80b2a9254498c098ff730b66280b",
+      "source_exact_local": true,
+      "embedded_clips": [
+        "act",
+        "air",
+        "crouch",
+        "fidget",
+        "idle",
+        "run",
+        "sit",
+        "special",
+        "walk"
+      ],
+      "runtime_selection": "folk.gd:51; npc.gd",
+      "effective_basic": "stock idle / walk / run role; some stationed",
+      "authoring_candidate_status": "verified authoring candidate",
+      "authoring_candidate_sha256": "751c06453599ad21f3020a52fcf403403bd6a2639d1c750c7e8d13a656f86ee1",
+      "authoring_source_sha256": "e409b8a1be6f11512c4de6aacfdb42256a18bc7cc88bf32730ee7413999b12c0",
+      "authoring_candidate_clips": [
+        "idle_Armature",
+        "walk_Armature"
+      ],
+      "retake_notes": "Small contact retake; do not apply to non-walking role.",
+      "priority_for_compatible_integration": true,
+      "exact_register_candidate_local_paths": [
+        "/workspace/scratch/ca0a4fc0611f/folk-locomotion-inventory/candidates/assets/characters/yak_rigged.glb"
+      ]
+    },
+    {
+      "character": "larry",
+      "group": "heroes_and_folk",
+      "role_status": "live",
+      "role": "Pet + llama kin NPC",
+      "runtime_asset": "assets/models/larry.glb",
+      "git_blob": "3f47f4a6ef4ed278b9bd70ca152f03330e6b520b",
+      "source_exact_local": true,
+      "embedded_clips": [
+        "air",
+        "box",
+        "brace",
+        "crouch",
+        "dance",
+        "dizzy",
+        "eat",
+        "groom",
+        "happy",
+        "headbutt",
+        "held",
+        "hook",
+        "hop",
+        "idle",
+        "jab",
+        "laugh",
+        "leap",
+        "playbow",
+        "rear",
+        "run",
+        "scoot",
+        "scratch",
+        "shake",
+        "sit",
+        "sleep",
+        "sneeze",
+        "sniff",
+        "spit",
+        "startled",
+        "tailchase",
+        "walk",
+        "wave",
+        "yawn"
+      ],
+      "runtime_selection": "pet.gd:194–255; NPC.setup alias llama; character_walk.gd; visual/larry_gait.gd",
+      "effective_basic": "idle / walk / run; specialized Larry overrides effective",
+      "authoring_candidate_status": "verified authoring candidate",
+      "authoring_candidate_sha256": "3c4797fc6f98ed2973f8749268c7e54544773fcc43054e2b4621d6d270740a4f",
+      "authoring_source_sha256": "8cef7b5a7d2a97a335d4078362a6bedb35f0e222a2ad7a3c8d2194fb5306b237",
+      "authoring_candidate_clips": [
+        "idle_Armature",
+        "walk_Armature"
+      ],
+      "retake_notes": "Candidate contact walk must preserve current eye/scarf gait overlays.",
+      "priority_for_compatible_integration": false,
+      "exact_register_candidate_local_paths": [
+        "/workspace/scratch/ca0a4fc0611f/rig-stiffles-blender-v1/smoothing2/assets/characters/larry_rigged.glb"
+      ]
+    },
+    {
+      "character": "stiffles",
+      "group": "heroes_and_folk",
+      "role_status": "live",
+      "role": "Pet + goat kin NPC",
+      "runtime_asset": "assets/models/stiffles.glb",
+      "git_blob": "bf73762b6950a4863146f9e97e2b4ec930885220",
+      "source_exact_local": true,
+      "embedded_clips": [
+        "air",
+        "box",
+        "brace",
+        "crouch",
+        "dance",
+        "dizzy",
+        "eat",
+        "groom",
+        "happy",
+        "headbutt",
+        "held",
+        "hook",
+        "hop",
+        "idle",
+        "jab",
+        "laugh",
+        "leap",
+        "playbow",
+        "rear",
+        "run",
+        "scratch",
+        "shake",
+        "sit",
+        "sleep",
+        "sneeze",
+        "sniff",
+        "spit",
+        "startled",
+        "tailchase",
+        "walk",
+        "wave",
+        "yawn"
+      ],
+      "runtime_selection": "pet.gd:194–255; NPC.setup alias goat; character_walk.gd",
+      "effective_basic": "idle / walk / run; Pet installs stiffles_player_contact.res walk and stiffles_run.tres run; NPC gets shared baked walk",
+      "authoring_candidate_status": "verified authoring candidate",
+      "authoring_candidate_sha256": "b0550fc38e422bea07bcb3c380ca975982b634cf746049f7f9e57381ed16f3ef",
+      "authoring_source_sha256": "7d787c5ce559fe5ec9c67876681a85cb508f1775c0cad93675f27800819c6125",
+      "authoring_candidate_clips": [
+        "idle_Armature",
+        "walk_Armature"
+      ],
+      "retake_notes": "Candidate new joint count differs; current run/skin/ears/gloves preserved.",
+      "priority_for_compatible_integration": false,
+      "exact_register_candidate_local_paths": [
+        "/workspace/scratch/ca0a4fc0611f/rig-stiffles-blender-v1/smoothing2/assets/characters/stiffles_rigged.glb"
+      ]
+    },
+    {
+      "character": "narrator_daughter",
+      "group": "specialized",
+      "role_status": "live",
+      "role": "Narrator quest approach/roam",
+      "runtime_asset": "assets/models/characters/narrator_daughter/narrator_daughter_motion.gltf",
+      "git_blob": "fb832715589c20a593c4464162aa9fd4c2c459b5",
+      "source_exact_local": true,
+      "embedded_clips": [
+        "idle",
+        "walk",
+        "salute",
+        "shadow_react",
+        "blink_preview",
+        "quip_preview"
+      ],
+      "runtime_selection": "narrator_daughter.gd:15–16,105,350,474–476",
+      "effective_basic": "idle / walk / salute; source-specific shadow response, fidgets",
+      "authoring_candidate_status": "verified authoring candidate",
+      "authoring_candidate_sha256": "5a8b025528ab27a0ef34faa5e830369fb9e470d0387cd3ccc484e0631312fc56",
+      "authoring_source_sha256": "c63e340ff15874423a1c78326531d7300644019bbfe79b628878973f780fd5da",
+      "authoring_candidate_clips": [
+        "idle_Armature",
+        "walk_Armature"
+      ],
+      "retake_notes": "Retakes are separate authoring evidence, not applied to the runtime source.",
+      "priority_for_compatible_integration": false,
+      "exact_register_candidate_local_paths": [
+        "/workspace/scratch/ca0a4fc0611f/character-specialized-rig-profiles/candidates/assets/characters/narrator_daughter_rigged.glb"
+      ]
+    },
+    {
+      "character": "narrator_son",
+      "group": "specialized",
+      "role_status": "live",
+      "role": "alternate narrator form",
+      "runtime_asset": "assets/models/characters/narrator_son/narrator_son_motion.gltf",
+      "git_blob": "6bd357e5479829bf7a79b662bdcd2fd3ba5af5b6",
+      "source_exact_local": true,
+      "embedded_clips": [
+        "idle",
+        "walk",
+        "salute",
+        "shadow_react"
+      ],
+      "runtime_selection": "narrator_daughter.gd:15–16,105,350,474–476; narrator_child_form.gd",
+      "effective_basic": "idle / walk / salute; verified selection shares controller",
+      "authoring_candidate_status": "verified authoring candidate",
+      "authoring_candidate_sha256": "78470a4807f419dfc68039b10c4d73101e4f954e5430f3330719849385d85e37",
+      "authoring_source_sha256": "d17d41b19a7610d2cffaff2cfdd92eb9cfda157c91411746dfe9c378ef5517b9",
+      "authoring_candidate_clips": [
+        "idle_Armature",
+        "walk_Armature"
+      ],
+      "retake_notes": "Retakes are separate authoring evidence, not applied to the runtime source.",
+      "priority_for_compatible_integration": false,
+      "exact_register_candidate_local_paths": [
+        "/workspace/scratch/ca0a4fc0611f/character-specialized-rig-profiles/candidates/assets/characters/narrator_son_rigged.glb"
+      ]
+    },
+    {
+      "character": "doc",
+      "group": "specialized",
+      "role_status": "live_stationed",
+      "role": "Rider–Waite Professor Chan guide",
+      "runtime_asset": "assets/models/folk/professor_chan_temporal_molter_face_fidget.gltf",
+      "git_blob": "aea879c1fbeb01776b7c42988f18a03526a80938",
+      "source_exact_local": true,
+      "embedded_clips": [
+        "fidget",
+        "idle",
+        "mouth_gesture"
+      ],
+      "runtime_selection": "rider_waite_guide_plan.gd; rider_waite_guides_actor.gd::_think/_animate",
+      "effective_basic": "idle / fidget / mouth_gesture; explicitly stationary, no walk",
+      "authoring_candidate_status": "verified authoring candidate",
+      "authoring_candidate_sha256": "82a59b8ab9e5b4fa49928ad05cd0d7260bd1736009f3acf194414a721eab9e5b",
+      "authoring_source_sha256": "f8a5e52c615e999e8bcd82a7b9d7ebe5ff4ba7aaaadb8eb90ad237fe244d597f",
+      "authoring_candidate_clips": [
+        "idle_Armature",
+        "walk_Armature"
+      ],
+      "retake_notes": "Retake walk not installed; current runtime stationary, candidate must preserve fidget/mouth and avoid generic walk.",
+      "priority_for_compatible_integration": false,
+      "exact_register_candidate_local_paths": [
+        "/workspace/scratch/ca0a4fc0611f/character-specialized-rig-profiles/candidates/assets/characters/doc_rigged.glb"
+      ]
+    },
+    {
+      "character": "marty",
+      "group": "specialized",
+      "role_status": "live_stationed",
+      "role": "Rider–Waite Marty guide",
+      "runtime_asset": "assets/models/folk/marty_mcfly_temporal_drifter_face_fidget.gltf",
+      "git_blob": "525472130485efa819fe0574eaceaeb6c62629d0",
+      "source_exact_local": true,
+      "embedded_clips": [
+        "fidget",
+        "idle",
+        "mouth_gesture"
+      ],
+      "runtime_selection": "rider_waite_guide_plan.gd; rider_waite_guides_actor.gd::_think/_animate",
+      "effective_basic": "idle / fidget / mouth_gesture; explicitly stationary, no hover yet",
+      "authoring_candidate_status": "verified authoring candidate",
+      "authoring_candidate_sha256": "79243c52f4e976a2ad2235570bed28396b9489cfb885544a8c973d36f96a9e5a",
+      "authoring_source_sha256": "2776bc8497a46d4253d6cdd474787f76e57e2a4f6614dce0f6ed72f7bd4e59d7",
+      "authoring_candidate_clips": [
+        "idle_Armature",
+        "walk_Armature"
+      ],
+      "retake_notes": "Hover retake separate; original stationed guide has no moving hover installed.",
+      "priority_for_compatible_integration": false,
+      "exact_register_candidate_local_paths": [
+        "/workspace/scratch/ca0a4fc0611f/character-specialized-rig-profiles/candidates/assets/characters/marty_rigged.glb"
+      ]
+    },
+    {
+      "character": "pom_eye",
+      "group": "specialized",
+      "role_status": "live",
+      "role": "Snow enemy",
+      "runtime_asset": "assets/models/folk/snow_enemies/pom_eye/pom_eye.gltf",
+      "git_blob": "737acd5153489baea950090e3d2cfc95829a84bf",
+      "source_exact_local": true,
+      "embedded_clips": [
+        "idle",
+        "walk",
+        "run",
+        "attack",
+        "hit",
+        "defeated",
+        "emerge"
+      ],
+      "runtime_selection": "snow_enemy.gd:4,108–137,226–238,491 onward",
+      "effective_basic": "idle / walk / run selected by snow enemy; authored attack/etc",
+      "authoring_candidate_status": "verified authoring candidate",
+      "authoring_candidate_sha256": "d9c17d6257ea17fb38582e4d7c58c0fab29a648ac7a4cc3cccbf1069fdd3f90b",
+      "authoring_source_sha256": "d3276b324127fb4bab07aafff15394cb3634f29c8238ddcc5e1ef95a9dc9d3fb",
+      "authoring_candidate_clips": [
+        "idle_Armature",
+        "walk_Armature"
+      ],
+      "retake_notes": "Retakes are separate authoring evidence, not applied to the runtime source.",
+      "priority_for_compatible_integration": false,
+      "exact_register_candidate_local_paths": [
+        "/workspace/scratch/ca0a4fc0611f/character-specialized-rig-profiles/candidates/assets/characters/pom_eye_rigged.glb"
+      ]
+    },
+    {
+      "character": "general_pom_kai",
+      "group": "specialized",
+      "role_status": "live",
+      "role": "Snow commander enemy",
+      "runtime_asset": "assets/models/folk/snow_enemies/general_pom_kai/general_pom_kai.gltf",
+      "git_blob": "b6791bb26a4f1d79501186970ede849f2c93d473",
+      "source_exact_local": true,
+      "embedded_clips": [
+        "idle",
+        "walk",
+        "run",
+        "attack",
+        "hit",
+        "defeated",
+        "emerge",
+        "blink"
+      ],
+      "runtime_selection": "snow_enemy.gd:5,108–137,226–238,491 onward",
+      "effective_basic": "idle / walk / run selected by snow enemy; authored attack/etc",
+      "authoring_candidate_status": "verified authoring candidate",
+      "authoring_candidate_sha256": "70b9acac091415718404f2f2fec0246214af8594efb9510995711c68129ef0a6",
+      "authoring_source_sha256": "4657c165d2b3062dbe36ff8a9c05eb78b41f8dc97bd25e0075e5289fc45580fc",
+      "authoring_candidate_clips": [
+        "idle_Armature",
+        "walk_Armature"
+      ],
+      "retake_notes": "Retakes are separate authoring evidence, not applied to the runtime source.",
+      "priority_for_compatible_integration": false,
+      "exact_register_candidate_local_paths": [
+        "/workspace/scratch/ca0a4fc0611f/character-specialized-rig-profiles/candidates/assets/characters/general_pom_kai_rigged.glb"
+      ]
+    },
+    {
+      "character": "dolphin_seraphic",
+      "group": "specialized",
+      "role_status": "live_flying",
+      "role": "Sky dolphin + ferry",
+      "runtime_asset": "assets/models/sky/dolphin_seraphic.glb",
+      "git_blob": "382738523d03b1f9bffece67bdc54a6a9de6d7de",
+      "source_exact_local": true,
+      "embedded_clips": [
+        "fly"
+      ],
+      "runtime_selection": "sky_dolphins.gd:8,39–41; props/dolphin_ferry.gd:133–145",
+      "effective_basic": "loop fly; world movement and ferry controls; no need ground walk",
+      "authoring_candidate_status": "verified authoring candidate",
+      "authoring_candidate_sha256": "e58246953d18b1b45cca38e78188bee47e12d8450ad708cd2896c6e23292d052",
+      "authoring_source_sha256": "3b75f19d30f06b4c5aeea7579869eea0035813915dd5da6383f4823e3db54280",
+      "authoring_candidate_clips": [
+        "idle_Armature",
+        "walk_Armature"
+      ],
+      "retake_notes": "Retakes are separate authoring evidence, not applied to the runtime source.",
+      "priority_for_compatible_integration": false,
+      "exact_register_candidate_local_paths": [
+        "/workspace/scratch/ca0a4fc0611f/character-specialized-rig-profiles/candidates/assets/characters/dolphin_seraphic_rigged.glb"
+      ]
+    },
+    {
+      "character": "dolphin_angelwing",
+      "group": "specialized",
+      "role_status": "live_flying",
+      "role": "Sky dolphin",
+      "runtime_asset": "assets/models/sky/dolphin_angelwing.glb",
+      "git_blob": "6297686f6d61321e65402d213d878ea30bf36077",
+      "source_exact_local": true,
+      "embedded_clips": [
+        "fly"
+      ],
+      "runtime_selection": "sky_dolphins.gd:8,39–41",
+      "effective_basic": "loop fly; authored travel",
+      "authoring_candidate_status": "verified authoring candidate",
+      "authoring_candidate_sha256": "97502edb7bdde8b0796e8e4326d1951bfc6c6942afc1e4a7ac8ef9a89c69e7c4",
+      "authoring_source_sha256": "4f21ab2896880bf7a21c3caa8897eb40b228f75ebfd22b83723b5648bd1c62be",
+      "authoring_candidate_clips": [
+        "idle_Armature",
+        "walk_Armature"
+      ],
+      "retake_notes": "Retakes are separate authoring evidence, not applied to the runtime source.",
+      "priority_for_compatible_integration": false,
+      "exact_register_candidate_local_paths": [
+        "/workspace/scratch/ca0a4fc0611f/character-specialized-rig-profiles/candidates/assets/characters/dolphin_angelwing_rigged.glb"
+      ]
+    },
+    {
+      "character": "queenbee",
+      "group": "specialized",
+      "role_status": "live_flying",
+      "role": "Queen Bee NPC and opening",
+      "runtime_asset": "assets/models/folk/queenbee.glb",
+      "git_blob": "99f7db27dc9501689c5ee243a2dd7b241e4882b3",
+      "source_exact_local": true,
+      "embedded_clips": [
+        "idle"
+      ],
+      "runtime_selection": "folk.gd:53; npc.gd:169–173,444–448,2495; queen_body_motion.gd / queen_wing_cadence.gd",
+      "effective_basic": "embedded idle wings + procedural body and hover; moving defaults to idle if no walk",
+      "authoring_candidate_status": "verified authoring candidate",
+      "authoring_candidate_sha256": "395227f877e6776e36fa5dcce429be2335449452626ac9d896deff8bf7b06078",
+      "authoring_source_sha256": "5c97beb368e02540f6299f3d0ab36cb71ce0eca2c7a3a803bbb2543e4d473116",
+      "authoring_candidate_clips": [
+        "idle_Armature",
+        "walk_Armature"
+      ],
+      "retake_notes": "Idle wing animation and procedural hover/body/cape; do not replace with ground walk.",
+      "priority_for_compatible_integration": false,
+      "exact_register_candidate_local_paths": [
+        "/workspace/scratch/ca0a4fc0611f/character-specialized-rig-profiles/candidates/assets/characters/queenbee_rigged.glb"
+      ]
+    },
+    {
+      "character": "mine_bee",
+      "group": "specialized",
+      "role_status": "live_flying",
+      "role": "Mine/bee workers",
+      "runtime_asset": "assets/models/props/mine_bee_rigged.glb",
+      "git_blob": "9a6e0d04806d3b492a40012e63d263299379cd21",
+      "source_exact_local": true,
+      "embedded_clips": [],
+      "runtime_selection": "props/mine_bee.gd:52,202–260; world/bee_folk.gd",
+      "effective_basic": "real weighted wing flap, hover and pickaxe procedural; no embedded clip",
+      "authoring_candidate_status": "verified authoring candidate",
+      "authoring_candidate_sha256": "095eefc00190e92cb59f2b82da7672d66816299235a1d98afeaf0a66d4ac3ea6",
+      "authoring_source_sha256": "752d3456929b924413589081a973240024a31ea1900f18607fa5eca379cc5316",
+      "authoring_candidate_clips": [
+        "idle_Armature",
+        "walk_Armature"
+      ],
+      "retake_notes": "Source bone-index contract for pickaxe/wing/antenna; avoid double animation.",
+      "priority_for_compatible_integration": false,
+      "exact_register_candidate_local_paths": [
+        "/workspace/scratch/ca0a4fc0611f/character-specialized-rig-profiles/candidates/assets/characters/mine_bee_rigged.glb"
+      ]
+    },
+    {
+      "character": "turtle",
+      "group": "specialized",
+      "role_status": "live_stationed",
+      "role": "Bee Cave sleeping colossus",
+      "runtime_asset": "assets/models/props/turtle_rigged.glb",
+      "git_blob": "6fb7ab45a9e2c893fdbdc257d9fa0b1aa43974bb",
+      "source_exact_local": true,
+      "embedded_clips": [],
+      "runtime_selection": "world/queen_cave.gd:130; bee_colossus_turtle.gd; visual/sleeping_turtle_motion.gd",
+      "effective_basic": "fixed court shell, weighted breathing/head/leg twitches; intentionally stationary",
+      "authoring_candidate_status": "verified authoring candidate",
+      "authoring_candidate_sha256": "ed78677935257c1958c3f995f8c816b7119242346063f5a582f28b3a24460f70",
+      "authoring_source_sha256": "86aca5c66f8bf8ffba018385d0a266ca387f7baa86dfcbe74760396e4e918e2e",
+      "authoring_candidate_clips": [
+        "idle_Armature",
+        "walk_Armature"
+      ],
+      "retake_notes": "Fixed shell is gameplay court, never replace with an ambulatory full rig.",
+      "priority_for_compatible_integration": false,
+      "exact_register_candidate_local_paths": [
+        "/workspace/scratch/ca0a4fc0611f/character-specialized-rig-profiles/candidates/assets/characters/turtle_rigged.glb"
+      ]
+    },
+    {
+      "character": "walter_mini",
+      "group": "specialized",
+      "role_status": "live_flying",
+      "role": "Sky rescue/wandering mini penguins",
+      "runtime_asset": "assets/models/folk/walter_mini_rigged.glb",
+      "git_blob": "c76094c74dbaccd269635da52616fe1cb222ce15",
+      "source_exact_local": true,
+      "embedded_clips": [],
+      "runtime_selection": "props/flock.gd:44,85,151–167",
+      "effective_basic": "weighted procedural wing and leg flap; no embedded clip",
+      "authoring_candidate_status": "verified authoring candidate",
+      "authoring_candidate_sha256": "1b06039754f6a12226d963fd0f783b2cca0e320ea17d7eb96ccb25b56d4bf4ab",
+      "authoring_source_sha256": "ec0149d6cbc20615cfb591170e09471795a3752d33bdd85efdf33ded9f218d0c",
+      "authoring_candidate_clips": [
+        "idle_Armature",
+        "walk_Armature"
+      ],
+      "retake_notes": "Flock bone-index contract; do not add clip alongside procedural flaps.",
+      "priority_for_compatible_integration": false,
+      "exact_register_candidate_local_paths": [
+        "/workspace/scratch/ca0a4fc0611f/character-specialized-rig-profiles/candidates/assets/characters/walter_mini_rigged.glb"
+      ]
+    },
+    {
+      "character": "niu_hu_crushing_chasm",
+      "group": "dimension_tarot",
+      "role_status": "dev_preview_only",
+      "role": "Dev capture practice",
+      "runtime_asset": "assets/models/dimension_capture/beasts/niu_hu_crushing_chasm/locomotion/niu_hu_crushing_chasm_locomotion.gltf",
+      "git_blob": "0f73c569967e179bb220410b14b2555bb7db83cf",
+      "source_exact_local": true,
+      "embedded_clips": [
+        "Niu Hu — Contact Walk Preview",
+        "Niu Hu — Grounded Ready Transition",
+        "Niu Hu — Idle Breathing",
+        "Niu Hu — Raised Paw Preview"
+      ],
+      "runtime_selection": "dev_dimension_beast_actor.gd:15,146,235–267",
+      "effective_basic": "Idle Breathing; Contact Walk Preview explicitly requestable, not autonomous mover",
+      "authoring_candidate_status": "verified authoring candidate",
+      "authoring_candidate_sha256": "610e3e3f47269202b975cb29775fa6c096e1ed7b61cd99562111395c26b7a359",
+      "authoring_source_sha256": "98494cb4105e10f0b129da93f99c8f9a01608b7c1d51a54163131d09f90cfc56",
+      "authoring_candidate_clips": [
+        "idle_Armature",
+        "walk_Armature"
+      ],
+      "retake_notes": "New ready contact retake has no deployed asset selection yet.",
+      "priority_for_compatible_integration": false,
+      "exact_register_candidate_local_paths": [
+        "/workspace/scratch/ca0a4fc0611f/dimension-tarot-rig-profiles/retake/assets/characters/niu_hu_crushing_chasm_rigged.glb"
+      ]
+    },
+    {
+      "character": "phantom_blizzard_fox",
+      "group": "dimension_tarot",
+      "role_status": "dev_preview_only",
+      "role": "Dev capture practice",
+      "runtime_asset": "assets/models/dimension_capture/beasts/phantom_blizzard_fox/rig/phantom_blizzard_fox_rig.gltf",
+      "git_blob": "73c134fede265478f66364ab94709502722e2034",
+      "source_exact_local": true,
+      "embedded_clips": [
+        "Phantom Blizzard Fox — Idle Plume Drift",
+        "Phantom Blizzard Fox — Tail Fan Preview"
+      ],
+      "runtime_selection": "dev_dimension_beast_actor.gd:16,235–267",
+      "effective_basic": "Idle Plume Drift; Tail Fan Preview only; no walk/hover selection",
+      "authoring_candidate_status": "verified authoring candidate",
+      "authoring_candidate_sha256": "49292c53cf62d2a8739fbff5dfa761154d07b87e3d765b5d0bc33f8b5d214bd0",
+      "authoring_source_sha256": "e75fb19ef3e5ae1a9fd0dc4938dad0ad0c908a5cd6a97d0e2ace03a20b31024f",
+      "authoring_candidate_clips": [
+        "idle_Armature",
+        "walk_Armature"
+      ],
+      "retake_notes": "Retakes are separate authoring evidence, not applied to the runtime source.",
+      "priority_for_compatible_integration": false,
+      "exact_register_candidate_local_paths": [
+        "/workspace/scratch/ca0a4fc0611f/dimension-tarot-rig-profiles/retake/assets/characters/phantom_blizzard_fox_rigged.glb"
+      ]
+    },
+    {
+      "character": "thunderhorn_bellwraith",
+      "group": "dimension_tarot",
+      "role_status": "dev_preview_only",
+      "role": "Dev capture practice",
+      "runtime_asset": "assets/models/dimension_capture/beasts/thunderhorn_bellwraith/rig/thunderhorn_bellwraith_motion.gltf",
+      "git_blob": "5df0c6fc11e209f4799a24ad4f4e4fcf1405ef5a",
+      "source_exact_local": true,
+      "embedded_clips": [
+        "Thunderhorn — Idle Vigil",
+        "Thunderhorn — Listening Preview",
+        "Thunderhorn — Heavy Vigil",
+        "Thunderhorn — Warning Stomp",
+        "Thunderhorn — Horn Sweep",
+        "Thunderhorn — Ram Recoil",
+        "Thunderhorn — Yielding Kneel"
+      ],
+      "runtime_selection": "dev_dimension_beast_actor.gd:17,235–267",
+      "effective_basic": "Heavy Vigil idle, Warning Stomp, Horn Sweep, Ram Recoil, Yielding Kneel; no walk/hover",
+      "authoring_candidate_status": "verified authoring candidate",
+      "authoring_candidate_sha256": "fe5e2f24799af441a8d3db03d08e10f40219a2449298a944ff7a0a4625d7502f",
+      "authoring_source_sha256": "315f20a8ae1c0c219ce856f1aeef78a2d2d31cd850b7e3254171d6d726d2374a",
+      "authoring_candidate_clips": [
+        "idle_Armature",
+        "walk_Armature"
+      ],
+      "retake_notes": "Retakes are separate authoring evidence, not applied to the runtime source.",
+      "priority_for_compatible_integration": false,
+      "exact_register_candidate_local_paths": [
+        "/workspace/scratch/ca0a4fc0611f/dimension-tarot-rig-profiles/candidates/assets/characters/thunderhorn_bellwraith_rigged.glb"
+      ]
+    },
+    {
+      "character": "tusker_boar_demon_fengxi",
+      "group": "dimension_tarot",
+      "role_status": "dev_preview_only",
+      "role": "Dev capture practice",
+      "runtime_asset": "assets/models/dimension_capture/beasts/tusker_boar_demon_fengxi/rig/tusker_boar_demon_fengxi_rig.gltf",
+      "git_blob": "1fe906e87f4fcdcd6a4cb096c9c3b6e7285ba572",
+      "source_exact_local": true,
+      "embedded_clips": [
+        "Tusker Boar Demon Fengxi — Idle Snort",
+        "Tusker Boar Demon Fengxi — Stance Shift Preview"
+      ],
+      "runtime_selection": "dev_dimension_beast_actor.gd:18,235–267",
+      "effective_basic": "Idle Snort; Stance Shift Preview; no walk",
+      "authoring_candidate_status": "verified authoring candidate",
+      "authoring_candidate_sha256": "4b429cf3b1c39563b675097b6f26072b1c91cb9f3a5bba464a161d5b83627623",
+      "authoring_source_sha256": "39ce7893083582a0256af652cda5f7e3d8318aed0fe00327ebd441bf065cfaed",
+      "authoring_candidate_clips": [
+        "idle_Armature",
+        "walk_Armature"
+      ],
+      "retake_notes": "Retakes are separate authoring evidence, not applied to the runtime source.",
+      "priority_for_compatible_integration": false,
+      "exact_register_candidate_local_paths": [
+        "/workspace/scratch/ca0a4fc0611f/dimension-tarot-rig-profiles/candidates/assets/characters/tusker_boar_demon_fengxi_rigged.glb"
+      ]
+    },
+    {
+      "character": "shadow_wing_crane_xianhe",
+      "group": "dimension_tarot",
+      "role_status": "dev_preview_only",
+      "role": "Dev capture practice",
+      "runtime_asset": "assets/models/dimension_capture/beasts/shadow_wing_crane_xianhe/rig/shadow_wing_crane_xianhe_motion.gltf",
+      "git_blob": "cdac21e027eff936efea6ca297119a84cc8a0831",
+      "source_exact_local": true,
+      "embedded_clips": [
+        "Xianhe — Idle Watchful Breath",
+        "Xianhe — Wing and Feather Preview",
+        "Xianhe — Watchful Neck Scan",
+        "Xianhe — Suspended Wingbeat"
+      ],
+      "runtime_selection": "dev_dimension_beast_actor.gd:19,235–267",
+      "effective_basic": "Idle Watchful Breath, Suspended Wingbeat preview; no autonomous flying/travel",
+      "authoring_candidate_status": "verified authoring candidate",
+      "authoring_candidate_sha256": "d48eff81f5d29da62a8cfea1c8bbf6608a56e06b86ca99ad2670e92660d27039",
+      "authoring_source_sha256": "3c680ff5b75699e0f74175aad49bb22e18a77f5cf3275c5303c0debfba60b54d",
+      "authoring_candidate_clips": [
+        "idle_Armature",
+        "walk_Armature"
+      ],
+      "retake_notes": "Retakes are separate authoring evidence, not applied to the runtime source.",
+      "priority_for_compatible_integration": false,
+      "exact_register_candidate_local_paths": [
+        "/workspace/scratch/ca0a4fc0611f/dimension-tarot-rig-profiles/retake/assets/characters/shadow_wing_crane_xianhe_rigged.glb"
+      ]
+    },
+    {
+      "character": "tarot_01_spore_rot_moldfang",
+      "group": "dimension_tarot",
+      "role_status": "dev_preview_only",
+      "role": "Dev Tarot test boss #1",
+      "runtime_asset": "assets/characters/tarot/tarot_01_spore_rot_moldfang.gltf",
+      "git_blob": "44a1345d21a5eeb71debf4cb19504d5a3eabbf78",
+      "source_exact_local": true,
+      "embedded_clips": [
+        "Caustic_Fumigation_Preview",
+        "Idle",
+        "Toxic_Brew_Preview"
+      ],
+      "runtime_selection": "tarot_boss_catalog.gd; dev_tarot_test_actor.gd",
+      "effective_basic": "Idle; attack previews; no walk",
+      "authoring_candidate_status": "verified authoring candidate",
+      "authoring_candidate_sha256": "804d6d1946d98c7d796285cc6816e1a51f5343fc0f0ba5caaa739496eff6fac8",
+      "authoring_source_sha256": "4cae117c67eb1c66d32605030962cffd38378e5a5d198fb4df9f2c8cbc49f210",
+      "authoring_candidate_clips": [
+        "idle_Armature",
+        "walk_Armature"
+      ],
+      "retake_notes": "Native separate locomotion candidate pending; original catalog still only Idle and attacks.",
+      "priority_for_compatible_integration": false,
+      "exact_register_candidate_local_paths": [
+        "/workspace/scratch/ca0a4fc0611f/dimension-tarot-rig-profiles/retake/assets/characters/tarot_01_spore_rot_moldfang_rigged.glb"
+      ]
+    },
+    {
+      "character": "tarot_02_venom_coil_serpent_queen",
+      "group": "dimension_tarot",
+      "role_status": "dev_preview_only",
+      "role": "Dev Tarot test boss #2",
+      "runtime_asset": "assets/characters/tarot/tarot_02_venom_coil_serpent_queen.gltf",
+      "git_blob": "ede5bfcc6055a7069de916d3cf549680d9cdc8fa",
+      "source_exact_local": true,
+      "embedded_clips": [
+        "Idle",
+        "Snake_Jaw_Fan_Expression_Preview",
+        "Toxic_Serpent_Strike_Preview",
+        "Venomous_Gaze_Preview"
+      ],
+      "runtime_selection": "tarot_boss_catalog.gd; dev_tarot_test_actor.gd; tarot_boss_encounter.gd",
+      "effective_basic": "Idle; attack preview; no walk; #2 live entrance not defined",
+      "authoring_candidate_status": "verified authoring candidate",
+      "authoring_candidate_sha256": "8b02e39ca9b12d6fccc81be7a03465b5c033d2804c01252865ca0602bc680f00",
+      "authoring_source_sha256": "ff16d0b6f4df93fb381dc83deef5e022dc5ac68f52aaff5d6a0f42688953b4af",
+      "authoring_candidate_clips": [
+        "idle_Armature",
+        "walk_Armature"
+      ],
+      "retake_notes": "Native separate locomotion candidate pending; preserve six jaws.",
+      "priority_for_compatible_integration": false,
+      "exact_register_candidate_local_paths": [
+        "/workspace/scratch/ca0a4fc0611f/dimension-tarot-rig-profiles/candidates/assets/characters/tarot_02_venom_coil_serpent_queen_rigged.glb"
+      ]
+    },
+    {
+      "character": "tarot_03_swarm_blight_queen",
+      "group": "dimension_tarot",
+      "role_status": "dev_preview_only",
+      "role": "Dev Tarot test boss #3",
+      "runtime_asset": "assets/characters/tarot/tarot_03_swarm_blight_queen.gltf",
+      "git_blob": "e2c37dcc0aef4801618e956553c05d012926cdf7",
+      "source_exact_local": true,
+      "embedded_clips": [
+        "Defeat_Preview",
+        "Flight_Advance_Preview",
+        "Idle",
+        "Six_Wing_Razor_Surge_Preview",
+        "Stagger_Preview",
+        "Venom_Stinger_Dive_Preview"
+      ],
+      "runtime_selection": "tarot_boss_catalog.gd; dev_tarot_test_actor.gd::_physics_process",
+      "effective_basic": "Idle + Flight_Advance_Preview selected by Dev distance; no regular campaign actor",
+      "authoring_candidate_status": "verified authoring candidate",
+      "authoring_candidate_sha256": "5c6fece31a89365c36f67104294a829bf6f69a32533fa62a9458d1a791f1f6f0",
+      "authoring_source_sha256": "bdf657895249af590209a3e47e4443298de9ccc78731abe16e501f2f1dbe13c6",
+      "authoring_candidate_clips": [
+        "idle_Armature",
+        "walk_Armature"
+      ],
+      "retake_notes": "Separate newer candidate authored; preserve current six wing battle clip selection.",
+      "priority_for_compatible_integration": false,
+      "exact_register_candidate_local_paths": [
+        "/workspace/scratch/ca0a4fc0611f/dimension-tarot-rig-profiles/retake/assets/characters/tarot_03_swarm_blight_queen_rigged.glb"
+      ]
+    },
+    {
+      "character": "tarot_04_tyrant_sergeant_cheeks",
+      "group": "dimension_tarot",
+      "role_status": "candidate_only",
+      "role": "No runtime spawn or deployed asset",
+      "runtime_asset": null,
+      "git_blob": null,
+      "source_exact_local": false,
+      "embedded_clips": null,
+      "runtime_selection": "No exact model path/catalog entry on recursive main tree",
+      "effective_basic": "Authoring derivative only; see register and retake QA; not production",
+      "authoring_candidate_status": "verified authoring candidate",
+      "authoring_candidate_sha256": "de260787ef01974fbbf966dbd41bed6382c1aa3f2f9b0b678994d6ef47b116f3",
+      "authoring_source_sha256": "f4db5306c2c30685c3fb50d4527b972d361e3c351f4f95971a9509d30c2a2d36",
+      "authoring_candidate_clips": [
+        "idle_Armature",
+        "walk_Armature"
+      ],
+      "retake_notes": "Retakes are separate authoring evidence, not applied to the runtime source.",
+      "priority_for_compatible_integration": false,
+      "exact_register_candidate_local_paths": [
+        "/workspace/scratch/ca0a4fc0611f/dimension-tarot-rig-profiles/candidates/assets/characters/tarot_04_tyrant_sergeant_cheeks_rigged.glb"
+      ]
+    },
+    {
+      "character": "tarot_05_larry_the_llama",
+      "group": "dimension_tarot",
+      "role_status": "candidate_only",
+      "role": "No runtime spawn or deployed asset",
+      "runtime_asset": null,
+      "git_blob": null,
+      "source_exact_local": false,
+      "embedded_clips": null,
+      "runtime_selection": "No exact model path/catalog entry on recursive main tree",
+      "effective_basic": "Authoring derivative only; see register and retake QA; not production",
+      "authoring_candidate_status": "verified authoring candidate",
+      "authoring_candidate_sha256": "17d1478f787b19906b0983f9f7689b1bf1c84a91be689d012823ce2fed10ef55",
+      "authoring_source_sha256": "c04289b02573f9a67df9ada80133e5a4d8123cd91e8c58d69a2c041e110b9376",
+      "authoring_candidate_clips": [
+        "idle_Armature",
+        "walk_Armature"
+      ],
+      "retake_notes": "Retakes are separate authoring evidence, not applied to the runtime source.",
+      "priority_for_compatible_integration": false,
+      "exact_register_candidate_local_paths": [
+        "/workspace/scratch/ca0a4fc0611f/dimension-tarot-rig-profiles/candidates/assets/characters/tarot_05_larry_the_llama_rigged.glb"
+      ]
+    },
+    {
+      "character": "tarot_06_corrupted_carl",
+      "group": "dimension_tarot",
+      "role_status": "candidate_only",
+      "role": "No runtime spawn or deployed asset",
+      "runtime_asset": null,
+      "git_blob": null,
+      "source_exact_local": false,
+      "embedded_clips": null,
+      "runtime_selection": "No exact model path/catalog entry on recursive main tree",
+      "effective_basic": "Authoring derivative only; see register and retake QA; not production",
+      "authoring_candidate_status": "verified authoring candidate",
+      "authoring_candidate_sha256": "0c1d837468a8db3ec23d55a7429337e135909be3e5309c787da102acb21ff053",
+      "authoring_source_sha256": "36a91ec48e23d64b1aa2947fb76fe948b1402331821f1d666ee2bfd3c2135c07",
+      "authoring_candidate_clips": [
+        "idle_Armature",
+        "walk_Armature"
+      ],
+      "retake_notes": "Retakes are separate authoring evidence, not applied to the runtime source.",
+      "priority_for_compatible_integration": false,
+      "exact_register_candidate_local_paths": [
+        "/workspace/scratch/ca0a4fc0611f/dimension-tarot-rig-profiles/retake/assets/characters/tarot_06_corrupted_carl_rigged.glb"
+      ]
+    },
+    {
+      "character": "tarot_07_cinder_draught_casey",
+      "group": "dimension_tarot",
+      "role_status": "candidate_only",
+      "role": "No runtime spawn or deployed asset",
+      "runtime_asset": null,
+      "git_blob": null,
+      "source_exact_local": false,
+      "embedded_clips": null,
+      "runtime_selection": "No exact model path/catalog entry on recursive main tree",
+      "effective_basic": "Authoring derivative only; see register and retake QA; not production",
+      "authoring_candidate_status": "verified authoring candidate",
+      "authoring_candidate_sha256": "f76c43d055e2cb832902215fd5f491a146d5d1d1e66275369a141a011e3f6813",
+      "authoring_source_sha256": "bfddf9ff94f37bb2b03a8f3816ea61c427cb91f4d7f8d782e3201a2d08f9a447",
+      "authoring_candidate_clips": [
+        "idle_Armature",
+        "walk_Armature"
+      ],
+      "retake_notes": "Retakes are separate authoring evidence, not applied to the runtime source.",
+      "priority_for_compatible_integration": false,
+      "exact_register_candidate_local_paths": [
+        "/workspace/scratch/ca0a4fc0611f/dimension-tarot-rig-profiles/candidates/assets/characters/tarot_07_cinder_draught_casey_rigged.glb"
+      ]
+    },
+    {
+      "character": "tarot_08_blood_mad_boxer_bear",
+      "group": "dimension_tarot",
+      "role_status": "candidate_only",
+      "role": "No runtime spawn or deployed asset",
+      "runtime_asset": null,
+      "git_blob": null,
+      "source_exact_local": false,
+      "embedded_clips": null,
+      "runtime_selection": "No exact model path/catalog entry on recursive main tree",
+      "effective_basic": "Authoring derivative only; see register and retake QA; not production",
+      "authoring_candidate_status": "verified authoring candidate",
+      "authoring_candidate_sha256": "fbaebe190a5468bf8f0596552a9311360fb91754c1281f98279f698f019489b3",
+      "authoring_source_sha256": "c7e1e2914218e480d665e2f4cf30d06595e965948c4f5410f22540947ba12cfe",
+      "authoring_candidate_clips": [
+        "idle_Armature",
+        "walk_Armature"
+      ],
+      "retake_notes": "Retakes are separate authoring evidence, not applied to the runtime source.",
+      "priority_for_compatible_integration": false,
+      "exact_register_candidate_local_paths": [
+        "/workspace/scratch/ca0a4fc0611f/dimension-tarot-rig-profiles/candidates/assets/characters/tarot_08_blood_mad_boxer_bear_rigged.glb"
+      ]
+    },
+    {
+      "character": "tarot_16_mayor_chuanshan",
+      "group": "dimension_tarot",
+      "role_status": "candidate_only",
+      "role": "No runtime spawn or deployed asset",
+      "runtime_asset": null,
+      "git_blob": null,
+      "source_exact_local": false,
+      "embedded_clips": null,
+      "runtime_selection": "No exact model path/catalog entry on recursive main tree",
+      "effective_basic": "Authoring derivative only; see register and retake QA; not production",
+      "authoring_candidate_status": "verified authoring candidate",
+      "authoring_candidate_sha256": "f01ee75ddcd24c05bf216b16b2675b3b0835f69f3fe4f5e42b754a566d7421c2",
+      "authoring_source_sha256": "0fbd8898679ad4ced2e77c7e54e07c269debb833a4ebbd0dd2e76c29a00877c6",
+      "authoring_candidate_clips": [
+        "idle_Armature",
+        "walk_Armature"
+      ],
+      "retake_notes": "Retakes are separate authoring evidence, not applied to the runtime source.",
+      "priority_for_compatible_integration": false,
+      "exact_register_candidate_local_paths": [
+        "/workspace/scratch/ca0a4fc0611f/dimension-tarot-rig-profiles/candidates/assets/characters/tarot_16_mayor_chuanshan_rigged.glb"
+      ]
+    },
+    {
+      "character": "tarot_17_dark_gomez",
+      "group": "dimension_tarot",
+      "role_status": "candidate_only",
+      "role": "No runtime spawn or deployed asset",
+      "runtime_asset": null,
+      "git_blob": null,
+      "source_exact_local": false,
+      "embedded_clips": null,
+      "runtime_selection": "No exact model path/catalog entry on recursive main tree",
+      "effective_basic": "Authoring derivative only; see register and retake QA; not production",
+      "authoring_candidate_status": "verified authoring candidate",
+      "authoring_candidate_sha256": "303449fbf345e17c9a2461506833cca4217c9a9c43ec3b1f7b0af45a3aea73cd",
+      "authoring_source_sha256": "a7274f657704b874b96d31f6127ececd8da0084b5e9dab63722fbd609109be73",
+      "authoring_candidate_clips": [
+        "idle_Armature",
+        "walk_Armature"
+      ],
+      "retake_notes": "Retakes are separate authoring evidence, not applied to the runtime source.",
+      "priority_for_compatible_integration": false,
+      "exact_register_candidate_local_paths": [
+        "/workspace/scratch/ca0a4fc0611f/dimension-tarot-rig-profiles/candidates/assets/characters/tarot_17_dark_gomez_rigged.glb"
+      ]
+    },
+    {
+      "character": "tarot_18_feral_honey_thief",
+      "group": "dimension_tarot",
+      "role_status": "candidate_only",
+      "role": "No runtime spawn or deployed asset",
+      "runtime_asset": null,
+      "git_blob": null,
+      "source_exact_local": false,
+      "embedded_clips": null,
+      "runtime_selection": "No exact model path/catalog entry on recursive main tree",
+      "effective_basic": "Authoring derivative only; see register and retake QA; not production",
+      "authoring_candidate_status": "verified authoring candidate",
+      "authoring_candidate_sha256": "3c98085897dfe474f2643342ff5862345ac18787ba3193f51ad07a7c23599f06",
+      "authoring_source_sha256": "67d8f0ffb3cffe1d6e09e5f3462f725e927a09a30361c919d42956952be375ba",
+      "authoring_candidate_clips": [
+        "idle_Armature",
+        "walk_Armature"
+      ],
+      "retake_notes": "Retakes are separate authoring evidence, not applied to the runtime source.",
+      "priority_for_compatible_integration": false,
+      "exact_register_candidate_local_paths": [
+        "/workspace/scratch/ca0a4fc0611f/dimension-tarot-rig-profiles/candidates/assets/characters/tarot_18_feral_honey_thief_rigged.glb"
+      ]
+    },
+    {
+      "character": "tarot_13_raw",
+      "group": "raw_tarot_five",
+      "role_status": "candidate_only",
+      "role": "No runtime spawn or deployed asset",
+      "runtime_asset": null,
+      "git_blob": null,
+      "source_exact_local": false,
+      "embedded_clips": null,
+      "runtime_selection": "No exact model path/catalog entry on recursive main tree",
+      "effective_basic": "Authoring derivative only; see register and retake QA; not production",
+      "authoring_candidate_status": "verified full-density derivative; visual review pending",
+      "authoring_candidate_sha256": "24ddbd61df8aca878c1f1775ccaca243c0c791867c481e2d60e79b20f01c8891",
+      "authoring_source_sha256": "0a0c9087bffb910048b6b4269b8aa3aaf55fb3534f54a659c1a3e76959bce3b3",
+      "authoring_candidate_clips": [
+        "idle_Armature",
+        "walk_Armature"
+      ],
+      "retake_notes": "Retakes are separate authoring evidence, not applied to the runtime source.",
+      "priority_for_compatible_integration": false,
+      "exact_register_candidate_local_paths": [
+        "/tmp/tarot_13_native_candidate/review-package/tarot_13_tyrant_belton_rigged.glb",
+        "/tmp/tarot_13_native_candidate/assets/characters/tarot_13_tyrant_belton_rigged.glb"
+      ]
+    },
+    {
+      "character": "tarot_09_raw",
+      "group": "raw_tarot_five",
+      "role_status": "candidate_only",
+      "role": "No runtime spawn or deployed asset",
+      "runtime_asset": null,
+      "git_blob": null,
+      "source_exact_local": false,
+      "embedded_clips": null,
+      "runtime_selection": "No exact model path/catalog entry on recursive main tree",
+      "effective_basic": "Authoring derivative only; see register and retake QA; not production",
+      "authoring_candidate_status": "verified full-density derivative; visual review pending",
+      "authoring_candidate_sha256": "2df1261de66a4bd090e939bd63cb2c7ac534183b1b189868864a790a07a9c8bd",
+      "authoring_source_sha256": "b2c473015a0dea785425be17eb67ff83e75110196745fff421be690e70307a14",
+      "authoring_candidate_clips": [
+        "idle_Armature",
+        "walk_Armature"
+      ],
+      "retake_notes": "Retakes are separate authoring evidence, not applied to the runtime source.",
+      "priority_for_compatible_integration": false,
+      "exact_register_candidate_local_paths": [
+        "/tmp/tarot_09_proxy_candidate/review/tarot_09_rot_carapace_turtle_rigged.glb",
+        "/tmp/tarot_09_proxy_candidate/assets/characters/tarot_09_rot_carapace_turtle_rigged.glb"
+      ]
+    },
+    {
+      "character": "tarot_12_raw",
+      "group": "raw_tarot_five",
+      "role_status": "candidate_only",
+      "role": "No runtime spawn or deployed asset",
+      "runtime_asset": null,
+      "git_blob": null,
+      "source_exact_local": false,
+      "embedded_clips": null,
+      "runtime_selection": "No exact model path/catalog entry on recursive main tree",
+      "effective_basic": "Authoring derivative only; see register and retake QA; not production",
+      "authoring_candidate_status": "Superseded upright review derivative; owner confirmed upside-down floating; native corrected candidate pending",
+      "authoring_candidate_sha256": "c7ddb5dee4c03582403c0aa69d92310ce314f38f38bb7f67df5a12e6eb5594c7",
+      "authoring_source_sha256": "068d200f2870f42e40b5c44c0e490541fdec8d92738c985f20deb598f2142de5",
+      "authoring_candidate_clips": [
+        "idle_Armature",
+        "walk_Armature"
+      ],
+      "retake_notes": "Retakes are separate authoring evidence, not applied to the runtime source.",
+      "priority_for_compatible_integration": false,
+      "exact_register_candidate_local_paths": [
+        "/tmp/tarot_12_proxy_candidate/review/tarot_12_dread_chord_alpaca_rigged.glb",
+        "/tmp/tarot_12_proxy_candidate/assets/characters/tarot_12_dread_chord_alpaca_rigged.glb"
+      ]
+    },
+    {
+      "character": "tarot_14_raw",
+      "group": "raw_tarot_five",
+      "role_status": "candidate_only",
+      "role": "No runtime spawn or deployed asset",
+      "runtime_asset": null,
+      "git_blob": null,
+      "source_exact_local": false,
+      "embedded_clips": null,
+      "runtime_selection": "No exact model path/catalog entry on recursive main tree",
+      "effective_basic": "Authoring derivative only; see register and retake QA; not production",
+      "authoring_candidate_status": "verified full-density derivative; visual review pending",
+      "authoring_candidate_sha256": "df2137e6d0e8f18c25215d26080ba6f30360bab1df2387ca05196bdedc820a45",
+      "authoring_source_sha256": "3933a272951c6285f167f7c7bd1d393478256c6a62f8ebfc3d51080dcbecddf2",
+      "authoring_candidate_clips": [
+        "idle_Armature",
+        "walk_Armature"
+      ],
+      "retake_notes": "Retakes are separate authoring evidence, not applied to the runtime source.",
+      "priority_for_compatible_integration": false,
+      "exact_register_candidate_local_paths": [
+        "/tmp/tarot_14_proxy_candidate/review/tarot_14_iron_horn_crone_rigged.glb",
+        "/tmp/tarot_14_proxy_candidate/assets/characters/tarot_14_iron_horn_crone_rigged.glb"
+      ]
+    },
+    {
+      "character": "tarot_15_raw",
+      "group": "raw_tarot_five",
+      "role_status": "candidate_only",
+      "role": "No runtime spawn or deployed asset",
+      "runtime_asset": null,
+      "git_blob": null,
+      "source_exact_local": false,
+      "embedded_clips": null,
+      "runtime_selection": "No exact model path/catalog entry on recursive main tree",
+      "effective_basic": "Authoring derivative only; see register and retake QA; not production",
+      "authoring_candidate_status": "verified full-density derivative; visual review pending",
+      "authoring_candidate_sha256": "b5d43df1c9a59a854026cadcd247125f4f3c9fb4640b47c7c34e9e0ed5eb220a",
+      "authoring_source_sha256": "9d7cf9f29ea0bf44fe94b892bcc07f23ac7660f3bcc1a36dbd6c5afdc95a18b8",
+      "authoring_candidate_clips": [
+        "idle_Armature",
+        "walk_Armature"
+      ],
+      "retake_notes": "Retakes are separate authoring evidence, not applied to the runtime source.",
+      "priority_for_compatible_integration": false,
+      "exact_register_candidate_local_paths": [
+        "/tmp/tarot_15_proxy_candidate/review/tarot_15_stinky_mine_bees_rigged.glb",
+        "/tmp/tarot_15_proxy_candidate/assets/characters/tarot_15_stinky_mine_bees_rigged.glb"
+      ]
+    },
+    {
+      "character": "plague_rat_villager",
+      "group": "new_raw_six",
+      "role_status": "candidate_only",
+      "role": "No runtime spawn or deployed asset",
+      "runtime_asset": null,
+      "git_blob": null,
+      "source_exact_local": false,
+      "embedded_clips": null,
+      "runtime_selection": "No exact model path/catalog entry on recursive main tree",
+      "effective_basic": "Authoring derivative only; see register and retake QA; not production",
+      "authoring_candidate_status": "verified full-density derivative; localized deformation review pending",
+      "authoring_candidate_sha256": "f9f2d2d86cbd6b9c7595cadc64121a8a1eeaf8d822da9d65999a81a5b59f3863",
+      "authoring_source_sha256": "0ad57731c07204dfd5a33ef5de1adbe617d62d66d9e040d0acb941a1b62067f9",
+      "authoring_candidate_clips": [
+        "idle_Armature",
+        "walk_Armature"
+      ],
+      "retake_notes": "Retakes are separate authoring evidence, not applied to the runtime source.",
+      "priority_for_compatible_integration": false,
+      "exact_register_candidate_local_paths": []
+    },
+    {
+      "character": "riot_croak_ralph_raw",
+      "group": "new_raw_six",
+      "role_status": "candidate_only",
+      "role": "No runtime spawn or deployed asset",
+      "runtime_asset": null,
+      "git_blob": null,
+      "source_exact_local": false,
+      "embedded_clips": null,
+      "runtime_selection": "No exact model path/catalog entry on recursive main tree",
+      "effective_basic": "Authoring derivative only; see register and retake QA; not production",
+      "authoring_candidate_status": "verified full-density derivative; localized deformation review pending",
+      "authoring_candidate_sha256": "52183d6329e13e674756e490698b5a9c1c9d60ff40d25333379951ee45fbb78e",
+      "authoring_source_sha256": "8cbc379ca2df41739dbc251ea15c709da22aa67a1845252a4fb34e849112fe4a",
+      "authoring_candidate_clips": [
+        "idle_Armature",
+        "walk_Armature"
+      ],
+      "retake_notes": "Retakes are separate authoring evidence, not applied to the runtime source.",
+      "priority_for_compatible_integration": false,
+      "exact_register_candidate_local_paths": []
+    },
+    {
+      "character": "textured_rat_villager",
+      "group": "new_raw_six",
+      "role_status": "candidate_only",
+      "role": "No runtime spawn or deployed asset",
+      "runtime_asset": null,
+      "git_blob": null,
+      "source_exact_local": false,
+      "embedded_clips": null,
+      "runtime_selection": "No exact model path/catalog entry on recursive main tree",
+      "effective_basic": "Authoring derivative only; see register and retake QA; not production",
+      "authoring_candidate_status": "verified full-density derivative; localized deformation review pending",
+      "authoring_candidate_sha256": "6874dd13bbdddd89a7428b086b564d09dc0794be775d264797820fb4a1bd181e",
+      "authoring_source_sha256": "322eda93ea09a90153dcf870f21db795dad89744f27a6083c999498b21d7b6d2",
+      "authoring_candidate_clips": [
+        "idle_Armature",
+        "walk_Armature"
+      ],
+      "retake_notes": "Retakes are separate authoring evidence, not applied to the runtime source.",
+      "priority_for_compatible_integration": false,
+      "exact_register_candidate_local_paths": []
+    },
+    {
+      "character": "black_bull",
+      "group": "new_raw_six",
+      "role_status": "candidate_only",
+      "role": "No runtime spawn or deployed asset",
+      "runtime_asset": null,
+      "git_blob": null,
+      "source_exact_local": false,
+      "embedded_clips": null,
+      "runtime_selection": "No exact model path/catalog entry on recursive main tree",
+      "effective_basic": "Authoring derivative only; see register and retake QA; not production",
+      "authoring_candidate_status": "verified full-density derivative; localized deformation review pending",
+      "authoring_candidate_sha256": "f541dd5a055a95e65577991c37b373a639b52bce11dba362e2bc80b7bfff20a7",
+      "authoring_source_sha256": "85a8f0c5243d041cc17028ff26bceaa9506950b5f0361ce9c9c6a18badd658d2",
+      "authoring_candidate_clips": [
+        "idle_Armature",
+        "walk_Armature"
+      ],
+      "retake_notes": "Retakes are separate authoring evidence, not applied to the runtime source.",
+      "priority_for_compatible_integration": false,
+      "exact_register_candidate_local_paths": []
+    },
+    {
+      "character": "berry_mad_jui_jui",
+      "group": "new_raw_six",
+      "role_status": "candidate_only",
+      "role": "No runtime spawn or deployed asset",
+      "runtime_asset": null,
+      "git_blob": null,
+      "source_exact_local": false,
+      "embedded_clips": null,
+      "runtime_selection": "No exact model path/catalog entry on recursive main tree",
+      "effective_basic": "Authoring derivative only; see register and retake QA; not production",
+      "authoring_candidate_status": "verified full-density derivative; localized deformation review pending",
+      "authoring_candidate_sha256": "75bd6a9416660b94fd33d1a21eff109e46cb1e47b1a01bc959c1e4b543c8543f",
+      "authoring_source_sha256": "2856c39dc0ee28b8608695ad70413f450f380510b552018cfba06d053cc7dde9",
+      "authoring_candidate_clips": [
+        "idle_Armature",
+        "walk_Armature"
+      ],
+      "retake_notes": "Retakes are separate authoring evidence, not applied to the runtime source.",
+      "priority_for_compatible_integration": false,
+      "exact_register_candidate_local_paths": []
+    },
+    {
+      "character": "badger_officer_raw",
+      "group": "new_raw_six",
+      "role_status": "candidate_only",
+      "role": "No runtime spawn or deployed asset",
+      "runtime_asset": null,
+      "git_blob": null,
+      "source_exact_local": false,
+      "embedded_clips": null,
+      "runtime_selection": "No exact model path/catalog entry on recursive main tree",
+      "effective_basic": "Authoring derivative only; see register and retake QA; not production",
+      "authoring_candidate_status": "verified full-density derivative; localized deformation review pending",
+      "authoring_candidate_sha256": "dcd75b1b8fc0a27ca595ecacc6046b42a9ed5478c69bb98a76df42464d51e0d4",
+      "authoring_source_sha256": "75e8e4070425a3acba9f4b831ce08174c6680542f2e5c3c706a38f16223ae9c5",
+      "authoring_candidate_clips": [
+        "idle_Armature",
+        "walk_Armature"
+      ],
+      "retake_notes": "Retakes are separate authoring evidence, not applied to the runtime source.",
+      "priority_for_compatible_integration": false,
+      "exact_register_candidate_local_paths": []
+    }
+  ],
+  "missing_authentic_model_sources_outside_65_register": {
+    "source": "docs/tarot-model-intake-dec24.md",
+    "tarot_cards_without_verified_corresponding_source": [
+      10,
+      11,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      -1
+    ],
+    "card_0": "Not a boss",
+    "ordinary_mayor_chuanshan": "Missing separate authentic normal Mayor; corrupted Tarot #16 model must NOT substitute."
+  }
+}
