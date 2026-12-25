@@ -1,0 +1,67 @@
+{
+  "source_candidate": "stiffles_contact_walk.glb",
+  "source_candidate_sha256": "c7741924c0f5abfb6c348c07bad23b76e7fb45a7b8196df955df524eb5007281",
+  "output_sha256": "b91b656030e32264431993c72e02523dad58d8fc16b44b51744658819aa0315d",
+  "source_triangles": 20809,
+  "roundtrip_triangles": 20809,
+  "original_texture_pixels_preserved": true,
+  "native_body_geometry_uv_unchanged_pre_export": true,
+  "bones": 32,
+  "zero_weight_vertices": 0,
+  "nla_track_names": [
+    "idle",
+    "walk"
+  ],
+  "roundtrip_action_ranges": {
+    "idle_Armature": [
+      1,
+      60
+    ],
+    "walk_Armature": [
+      1,
+      30
+    ]
+  },
+  "before_native": {
+    "idle": {
+      "severe_edges_ratio_gt2_growth_gt_1cm": 0,
+      "edge_ratio_p99": 1.0390357971191406,
+      "max_edge_growth_m": 0.0061265528202056885,
+      "edge_ratio_max": 1.9466707706451416,
+      "edge_fraction_above_2x": 0,
+      "loop_position_error": 0,
+      "peak_vertex_movement": 0.06686238944530487
+    },
+    "walk": {
+      "severe_edges_ratio_gt2_growth_gt_1cm": 8,
+      "edge_ratio_p99": 1.0854780673980713,
+      "max_edge_growth_m": 0.02758842520415783,
+      "edge_ratio_max": 6.526296138763428,
+      "edge_fraction_above_2x": 0.0003665593171523578,
+      "loop_position_error": 0,
+      "peak_vertex_movement": 0.1913895457983017
+    }
+  },
+  "after_native": {
+    "idle": {
+      "severe_edges_ratio_gt2_growth_gt_1cm": 0,
+      "edge_ratio_p99": 1.038773536682129,
+      "max_edge_growth_m": 0.0061265528202056885,
+      "edge_ratio_max": 1.9466707706451416,
+      "edge_fraction_above_2x": 0,
+      "loop_position_error": 0,
+      "peak_vertex_movement": 0.06686238944530487
+    },
+    "walk": {
+      "severe_edges_ratio_gt2_growth_gt_1cm": 1,
+      "edge_ratio_p99": 1.0877488851547241,
+      "max_edge_growth_m": 0.025251617655158043,
+      "edge_ratio_max": 5.080784797668457,
+      "edge_fraction_above_2x": 0.0002880108920482811,
+      "loop_position_error": 0,
+      "peak_vertex_movement": 0.1913895457983017
+    }
+  },
+  "changed_vertex_iterations_total": 21,
+  "method": "exact incident edge objective across 90 native baked pose transforms, ≤4 weights, protected actual hoof sole; unchanged existing Action channels"
+}
