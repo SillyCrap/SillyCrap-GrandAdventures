@@ -1,313 +1,2712 @@
 {
-  "scope": "specialized and dimension preferred authoring exports only; heroes/folk review pack separate; no runtime replacement",
   "results": [
     {
-      "character": "narrator_daughter",
-      "output_sha256": "5a8b025528ab27a0ef34faa5e830369fb9e470d0387cd3ccc484e0631312fc56",
-      "bones": 68,
-      "zero_weight_vertices": 0,
-      "residual_severe_edges": {
-        "idle": 0,
-        "walk": 0
+      "bones": 23,
+      "character": "alf",
+      "clip_ranges": {
+        "idle_Armature": [
+          1.0,
+          60.0
+        ],
+        "walk_Armature": [
+          1.0,
+          30.0
+        ]
       },
-      "status": "structurally verified authoring candidate"
+      "group": "heroes_and_folk",
+      "output_sha256": "d00bcb5b65dcb308aa6555b1c986bbf1951f2f6f5544aabf59aa6bbe840981c1",
+      "pose_quality": {
+        "idle": {
+          "edge_fraction_above_2x": 0.0,
+          "edge_ratio_max": 1.05319,
+          "edge_ratio_p99": 1.01028,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.0014556308582649308,
+          "peak_vertex_movement": 0.023330580934302698,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 0
+        },
+        "walk": {
+          "edge_fraction_above_2x": 0.0,
+          "edge_ratio_max": 1.8516,
+          "edge_ratio_p99": 1.1887,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.024825954267200537,
+          "peak_vertex_movement": 0.1507401329792702,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 0
+        }
+      },
+      "source_sha256": "e352046c80fc92ea242ff5b68e2399e61bd9f4e0680d72b9f63e5c5ce6ad816e",
+      "source_vertices": 12597,
+      "status": "verified authoring candidate",
+      "zero_weight_vertices": 0
     },
     {
-      "character": "narrator_son",
-      "output_sha256": "78470a4807f419dfc68039b10c4d73101e4f954e5430f3330719849385d85e37",
-      "bones": 53,
-      "zero_weight_vertices": 0,
-      "residual_severe_edges": {
-        "idle": 0,
-        "walk": 0
-      },
-      "status": "structurally verified authoring candidate"
-    },
-    {
-      "character": "doc",
-      "output_sha256": "82a59b8ab9e5b4fa49928ad05cd0d7260bd1736009f3acf194414a721eab9e5b",
-      "bones": 40,
-      "zero_weight_vertices": 0,
-      "residual_severe_edges": {
-        "idle": 0,
-        "walk": 0
-      },
-      "status": "structurally verified authoring candidate"
-    },
-    {
-      "character": "marty",
-      "output_sha256": "79243c52f4e976a2ad2235570bed28396b9489cfb885544a8c973d36f96a9e5a",
-      "bones": 28,
-      "zero_weight_vertices": 0,
-      "residual_severe_edges": {
-        "idle": 0,
-        "walk": 26
-      },
-      "status": "structurally verified authoring candidate"
-    },
-    {
-      "character": "pom_eye",
-      "output_sha256": "d9c17d6257ea17fb38582e4d7c58c0fab29a648ac7a4cc3cccbf1069fdd3f90b",
-      "bones": 24,
-      "zero_weight_vertices": 0,
-      "residual_severe_edges": {
-        "idle": 0,
-        "walk": 0
-      },
-      "status": "structurally verified authoring candidate"
-    },
-    {
-      "character": "general_pom_kai",
-      "output_sha256": "70b9acac091415718404f2f2fec0246214af8594efb9510995711c68129ef0a6",
-      "bones": 68,
-      "zero_weight_vertices": 0,
-      "residual_severe_edges": {
-        "idle": 0,
-        "walk": 0
-      },
-      "status": "structurally verified authoring candidate"
-    },
-    {
-      "character": "dolphin_seraphic",
-      "output_sha256": "e58246953d18b1b45cca38e78188bee47e12d8450ad708cd2896c6e23292d052",
-      "bones": 16,
-      "zero_weight_vertices": 0,
-      "residual_severe_edges": {
-        "idle": 0,
-        "walk": 0
-      },
-      "status": "structurally verified authoring candidate"
-    },
-    {
-      "character": "dolphin_angelwing",
-      "output_sha256": "97502edb7bdde8b0796e8e4326d1951bfc6c6942afc1e4a7ac8ef9a89c69e7c4",
-      "bones": 18,
-      "zero_weight_vertices": 0,
-      "residual_severe_edges": {
-        "idle": 0,
-        "walk": 0
-      },
-      "status": "structurally verified authoring candidate"
-    },
-    {
-      "character": "queenbee",
-      "output_sha256": "395227f877e6776e36fa5dcce429be2335449452626ac9d896deff8bf7b06078",
-      "bones": 44,
-      "zero_weight_vertices": 0,
-      "residual_severe_edges": {
-        "idle": 0,
-        "walk": 0
-      },
-      "status": "structurally verified authoring candidate"
-    },
-    {
-      "character": "mine_bee",
-      "output_sha256": "095eefc00190e92cb59f2b82da7672d66816299235a1d98afeaf0a66d4ac3ea6",
-      "bones": 31,
-      "zero_weight_vertices": 0,
-      "residual_severe_edges": {
-        "idle": 0,
-        "walk": 0
-      },
-      "status": "structurally verified authoring candidate"
-    },
-    {
-      "character": "turtle",
-      "output_sha256": "ed78677935257c1958c3f995f8c816b7119242346063f5a582f28b3a24460f70",
-      "bones": 18,
-      "zero_weight_vertices": 0,
-      "residual_severe_edges": {
-        "idle": 0,
-        "walk": 0
-      },
-      "status": "structurally verified authoring candidate"
-    },
-    {
-      "character": "walter_mini",
-      "output_sha256": "1b06039754f6a12226d963fd0f783b2cca0e320ea17d7eb96ccb25b56d4bf4ab",
-      "bones": 14,
-      "zero_weight_vertices": 0,
-      "residual_severe_edges": {
-        "idle": 0,
-        "walk": 0
-      },
-      "status": "structurally verified authoring candidate"
-    },
-    {
-      "character": "niu_hu_crushing_chasm",
-      "output_sha256": "610e3e3f47269202b975cb29775fa6c096e1ed7b61cd99562111395c26b7a359",
-      "bones": 37,
-      "zero_weight_vertices": 0,
-      "residual_severe_edges": {
-        "idle": 0,
-        "walk": 65
-      },
-      "status": "structurally verified authoring candidate"
-    },
-    {
-      "character": "phantom_blizzard_fox",
-      "output_sha256": "49292c53cf62d2a8739fbff5dfa761154d07b87e3d765b5d0bc33f8b5d214bd0",
-      "bones": 46,
-      "zero_weight_vertices": 0,
-      "residual_severe_edges": {
-        "idle": 2,
-        "walk": 564
-      },
-      "status": "structurally verified authoring candidate"
-    },
-    {
-      "character": "thunderhorn_bellwraith",
-      "output_sha256": "fe5e2f24799af441a8d3db03d08e10f40219a2449298a944ff7a0a4625d7502f",
       "bones": 25,
-      "zero_weight_vertices": 0,
-      "residual_severe_edges": {
-        "idle": 0,
-        "walk": 153
+      "character": "badger",
+      "clip_ranges": {
+        "idle_Armature": [
+          1.0,
+          60.0
+        ],
+        "walk_Armature": [
+          1.0,
+          30.0
+        ]
       },
-      "status": "structurally verified authoring candidate"
+      "group": "heroes_and_folk",
+      "output_sha256": "d9f90fb47f00752db304be01bcdbd9df76bc5a3b7533aaa52553d5d5481be386",
+      "pose_quality": {
+        "idle": {
+          "edge_fraction_above_2x": 0.0,
+          "edge_ratio_max": 1.08354,
+          "edge_ratio_p99": 1.01526,
+          "loop_position_error": 0.0,
+          "peak_vertex_movement": 0.020454837744344832
+        },
+        "walk": {
+          "edge_fraction_above_2x": 0.000593,
+          "edge_ratio_max": 4.8404,
+          "edge_ratio_p99": 1.22898,
+          "loop_position_error": 0.0,
+          "peak_vertex_movement": 0.13608341832529589
+        }
+      },
+      "source_sha256": "673d1d8c03f811beaebf65acca7e61d2835b1b4be9d1b89ccac2b6295755ad96",
+      "source_vertices": 13341,
+      "status": "verified authoring candidate",
+      "zero_weight_vertices": 0
     },
     {
-      "character": "tusker_boar_demon_fengxi",
-      "output_sha256": "4b429cf3b1c39563b675097b6f26072b1c91cb9f3a5bba464a161d5b83627623",
-      "bones": 40,
-      "zero_weight_vertices": 0,
-      "residual_severe_edges": {
-        "idle": 2,
-        "walk": 360
+      "bones": 23,
+      "character": "bear",
+      "clip_ranges": {
+        "idle_Armature": [
+          1.0,
+          60.0
+        ],
+        "walk_Armature": [
+          1.0,
+          30.0
+        ]
       },
-      "status": "structurally verified authoring candidate"
+      "group": "heroes_and_folk",
+      "output_sha256": "8bd59b7f0867d1dc6cd8ad7999a78362c14b4ed66fbdfaf5fa8f6153808ac134",
+      "pose_quality": {
+        "idle": {
+          "edge_fraction_above_2x": 0.0,
+          "edge_ratio_max": 1.05487,
+          "edge_ratio_p99": 1.00814,
+          "loop_position_error": 0.0,
+          "peak_vertex_movement": 0.020433808286252967
+        },
+        "walk": {
+          "edge_fraction_above_2x": 0.0,
+          "edge_ratio_max": 1.47196,
+          "edge_ratio_p99": 1.10943,
+          "loop_position_error": 0.0,
+          "peak_vertex_movement": 0.1438628439792697
+        }
+      },
+      "source_sha256": "a850a903d67c10526a8d9daba72a17495822abb7680f8c9ae21cbcd8adb4a227",
+      "source_vertices": 15597,
+      "status": "verified authoring candidate",
+      "zero_weight_vertices": 0
     },
     {
-      "character": "shadow_wing_crane_xianhe",
-      "output_sha256": "d48eff81f5d29da62a8cfea1c8bbf6608a56e06b86ca99ad2670e92660d27039",
-      "bones": 46,
-      "zero_weight_vertices": 0,
-      "residual_severe_edges": {
-        "idle": 0,
-        "walk": 6
+      "bones": 27,
+      "character": "belton",
+      "clip_ranges": {
+        "idle_Armature": [
+          1.0,
+          60.0
+        ],
+        "walk_Armature": [
+          1.0,
+          30.0
+        ]
       },
-      "status": "structurally verified authoring candidate"
+      "group": "heroes_and_folk",
+      "output_sha256": "6194bb6c10506c92690baa2f4310a12397c14ef5682c198bef2cf622615c1b73",
+      "pose_quality": {
+        "idle": {
+          "edge_fraction_above_2x": 0.0,
+          "edge_ratio_max": 1.12185,
+          "edge_ratio_p99": 1.03154,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.0028529645269736656,
+          "peak_vertex_movement": 0.03211118743276526,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 0
+        },
+        "walk": {
+          "edge_fraction_above_2x": 6.2e-05,
+          "edge_ratio_max": 2.75074,
+          "edge_ratio_p99": 1.15007,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.03296988723450467,
+          "peak_vertex_movement": 0.1282194970632984,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 0
+        }
+      },
+      "source_sha256": "187ba6b302b53e15502ec219c357167a4b793c060c1f69183e69ff6866104d35",
+      "source_vertices": 9180,
+      "status": "verified authoring candidate",
+      "zero_weight_vertices": 0
     },
     {
-      "character": "tarot_01_spore_rot_moldfang",
-      "output_sha256": "804d6d1946d98c7d796285cc6816e1a51f5343fc0f0ba5caaa739496eff6fac8",
-      "bones": 33,
-      "zero_weight_vertices": 0,
-      "residual_severe_edges": {
-        "idle": 0,
-        "walk": 179
-      },
-      "status": "structurally verified authoring candidate"
-    },
-    {
-      "character": "tarot_02_venom_coil_serpent_queen",
-      "output_sha256": "8b02e39ca9b12d6fccc81be7a03465b5c033d2804c01252865ca0602bc680f00",
-      "bones": 50,
-      "zero_weight_vertices": 0,
-      "residual_severe_edges": {
-        "idle": 0,
-        "walk": 0
-      },
-      "status": "structurally verified authoring candidate"
-    },
-    {
-      "character": "tarot_03_swarm_blight_queen",
-      "output_sha256": "5c6fece31a89365c36f67104294a829bf6f69a32533fa62a9458d1a791f1f6f0",
-      "bones": 70,
-      "zero_weight_vertices": 0,
-      "residual_severe_edges": {
-        "idle": 0,
-        "walk": 0
-      },
-      "status": "structurally verified authoring candidate"
-    },
-    {
-      "character": "tarot_04_tyrant_sergeant_cheeks",
-      "output_sha256": "de260787ef01974fbbf966dbd41bed6382c1aa3f2f9b0b678994d6ef47b116f3",
-      "bones": 72,
-      "zero_weight_vertices": 0,
-      "residual_severe_edges": {
-        "idle": 8,
-        "walk": 157
-      },
-      "status": "structurally verified authoring candidate"
-    },
-    {
-      "character": "tarot_05_larry_the_llama",
-      "output_sha256": "17d1478f787b19906b0983f9f7689b1bf1c84a91be689d012823ce2fed10ef55",
-      "bones": 38,
-      "zero_weight_vertices": 0,
-      "residual_severe_edges": {
-        "idle": 0,
-        "walk": 265
-      },
-      "status": "structurally verified authoring candidate"
-    },
-    {
-      "character": "tarot_06_corrupted_carl",
-      "output_sha256": "0c1d837468a8db3ec23d55a7429337e135909be3e5309c787da102acb21ff053",
-      "bones": 43,
-      "zero_weight_vertices": 0,
-      "residual_severe_edges": {
-        "idle": 0,
-        "walk": 0
-      },
-      "status": "structurally verified authoring candidate"
-    },
-    {
-      "character": "tarot_07_cinder_draught_casey",
-      "output_sha256": "f76c43d055e2cb832902215fd5f491a146d5d1d1e66275369a141a011e3f6813",
-      "bones": 50,
-      "zero_weight_vertices": 0,
-      "residual_severe_edges": {
-        "idle": 0,
-        "walk": 158
-      },
-      "status": "structurally verified authoring candidate"
-    },
-    {
-      "character": "tarot_08_blood_mad_boxer_bear",
-      "output_sha256": "fbaebe190a5468bf8f0596552a9311360fb91754c1281f98279f698f019489b3",
-      "bones": 67,
-      "zero_weight_vertices": 0,
-      "residual_severe_edges": {
-        "idle": 350,
-        "walk": 428
-      },
-      "status": "structurally verified authoring candidate"
-    },
-    {
-      "character": "tarot_16_mayor_chuanshan",
-      "output_sha256": "f01ee75ddcd24c05bf216b16b2675b3b0835f69f3fe4f5e42b754a566d7421c2",
       "bones": 32,
-      "zero_weight_vertices": 0,
-      "residual_severe_edges": {
-        "idle": 345,
-        "walk": 398
+      "character": "carl",
+      "clip_ranges": {
+        "idle_Armature": [
+          1.0,
+          60.0
+        ],
+        "walk_Armature": [
+          1.0,
+          30.0
+        ]
       },
-      "status": "structurally verified authoring candidate"
+      "group": "heroes_and_folk",
+      "output_sha256": "43d55bd2c5b704f91c0a2466c6d78736f30a14fae7513eb9a002dbc4a76ed604",
+      "pose_quality": {
+        "idle": {
+          "edge_fraction_above_2x": 0.0,
+          "edge_ratio_max": 1.02702,
+          "edge_ratio_p99": 1.01047,
+          "loop_position_error": 0.0,
+          "peak_vertex_movement": 0.026345292001946685
+        },
+        "walk": {
+          "edge_fraction_above_2x": 0.0,
+          "edge_ratio_max": 1.70177,
+          "edge_ratio_p99": 1.19258,
+          "loop_position_error": 0.0,
+          "peak_vertex_movement": 0.23261201013515712
+        }
+      },
+      "source_sha256": "266147bb094195990857ca6f6b98857802632120b5601b7fddafd8f1445cc6ef",
+      "source_vertices": 10821,
+      "status": "verified authoring candidate",
+      "zero_weight_vertices": 0
     },
     {
-      "character": "tarot_17_dark_gomez",
-      "output_sha256": "303449fbf345e17c9a2461506833cca4217c9a9c43ec3b1f7b0af45a3aea73cd",
+      "bones": 26,
+      "character": "casey",
+      "clip_ranges": {
+        "idle_Armature": [
+          1.0,
+          60.0
+        ],
+        "walk_Armature": [
+          1.0,
+          30.0
+        ]
+      },
+      "group": "heroes_and_folk",
+      "output_sha256": "f05b4a8671ed65d3c23ef8ff97c29e9c7c5f6ca32c05b2d3f789c94e6209ba8a",
+      "pose_quality": {
+        "idle": {
+          "edge_fraction_above_2x": 0.0,
+          "edge_ratio_max": 1.02244,
+          "edge_ratio_p99": 1.0109,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.001591876863458186,
+          "peak_vertex_movement": 0.02388979790859026,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 0
+        },
+        "walk": {
+          "edge_fraction_above_2x": 0.000503,
+          "edge_ratio_max": 7.34869,
+          "edge_ratio_p99": 1.17037,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.03156676001530283,
+          "peak_vertex_movement": 0.2620470267715424,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 9
+        }
+      },
+      "source_sha256": "949bf681014886d5ca05ac35cc38caf7a088d84341a1b4144dd6c1096ae8cbde",
+      "source_vertices": 11766,
+      "status": "verified authoring candidate",
+      "zero_weight_vertices": 0
+    },
+    {
+      "bones": 79,
+      "character": "casey_overdrive",
+      "clip_ranges": {
+        "idle_Armature": [
+          1.0,
+          60.0
+        ],
+        "walk_Armature": [
+          1.0,
+          30.0
+        ]
+      },
+      "group": "heroes_and_folk",
+      "output_sha256": "4fc59d10087509a5b1e891f83632b4266c55842c1bf7134cadd3fca17bd80727",
+      "pose_quality": {
+        "idle": {
+          "edge_fraction_above_2x": 0.0,
+          "edge_ratio_max": 1.08897,
+          "edge_ratio_p99": 1.01651,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.003573884774392855,
+          "peak_vertex_movement": 0.038399409816798055,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 0
+        },
+        "walk": {
+          "edge_fraction_above_2x": 0.000115,
+          "edge_ratio_max": 2.14685,
+          "edge_ratio_p99": 1.10489,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.05793376056633727,
+          "peak_vertex_movement": 0.19927977867129365,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 2
+        }
+      },
+      "source_sha256": "9c6cd5aacc06b40b368be66c3e3618fe2d658845d1cac8deae5e76216d5b6e5d",
+      "source_vertices": 14139,
+      "status": "verified authoring candidate",
+      "zero_weight_vertices": 0
+    },
+    {
+      "bones": 30,
+      "character": "cat_frantic",
+      "clip_ranges": {
+        "idle_Armature": [
+          1.0,
+          60.0
+        ],
+        "walk_Armature": [
+          1.0,
+          30.0
+        ]
+      },
+      "group": "heroes_and_folk",
+      "output_sha256": "53a64cc0ac32c52525a1bdf76e6614c7976dbd1714d1529b00510db99727adf4",
+      "pose_quality": {
+        "idle": {
+          "edge_fraction_above_2x": 0.0,
+          "edge_ratio_max": 1.20628,
+          "edge_ratio_p99": 1.01565,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.0014858790306900849,
+          "peak_vertex_movement": 0.020642990003276337,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 0
+        },
+        "walk": {
+          "edge_fraction_above_2x": 8.5e-05,
+          "edge_ratio_max": 2.87008,
+          "edge_ratio_p99": 1.1701,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.02366649467052291,
+          "peak_vertex_movement": 0.14548905592808917,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 0
+        }
+      },
+      "source_sha256": "0a2c2d9764aac0a1e9ee5b264cde351364a06800f4ffcd24a94dbd8939ac379e",
+      "source_vertices": 24292,
+      "status": "verified authoring candidate",
+      "zero_weight_vertices": 0
+    },
+    {
+      "bones": 28,
+      "character": "cat_honey",
+      "clip_ranges": {
+        "idle_Armature": [
+          1.0,
+          60.0
+        ],
+        "walk_Armature": [
+          1.0,
+          30.0
+        ]
+      },
+      "group": "heroes_and_folk",
+      "output_sha256": "54798625efdddd549c431ca95dc1b1c7841c37c8959a2675f7558d73a5f35fc1",
+      "pose_quality": {
+        "idle": {
+          "edge_fraction_above_2x": 0.0,
+          "edge_ratio_max": 1.10319,
+          "edge_ratio_p99": 1.01276,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.0017977894022187246,
+          "peak_vertex_movement": 0.023017662595566184,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 0
+        },
+        "walk": {
+          "edge_fraction_above_2x": 0.000111,
+          "edge_ratio_max": 3.1643,
+          "edge_ratio_p99": 1.09834,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.02477058944056641,
+          "peak_vertex_movement": 0.10525604697737072,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 4
+        }
+      },
+      "source_sha256": "840e021f67c384af9570b269d1e11ad8f0b8c0f3c0a99fd2c87a18c6638c7076",
+      "source_vertices": 23053,
+      "status": "verified authoring candidate",
+      "zero_weight_vertices": 0
+    },
+    {
+      "bones": 19,
+      "character": "cheeks",
+      "clip_ranges": {
+        "idle_Armature": [
+          1.0,
+          60.0
+        ],
+        "walk_Armature": [
+          1.0,
+          30.0
+        ]
+      },
+      "group": "heroes_and_folk",
+      "output_sha256": "2437cd1d200d8dd7d0f0087ce9d326f373f882bcd7d1168f4783e670abc9eddc",
+      "pose_quality": {
+        "idle": {
+          "edge_fraction_above_2x": 0.0,
+          "edge_ratio_max": 1.05544,
+          "edge_ratio_p99": 1.0193,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.0032510643744474155,
+          "peak_vertex_movement": 0.021427811575610425,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 0
+        },
+        "walk": {
+          "edge_fraction_above_2x": 0.000255,
+          "edge_ratio_max": 2.28819,
+          "edge_ratio_p99": 1.12258,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.015964972676080214,
+          "peak_vertex_movement": 0.09202391428551657,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 2
+        }
+      },
+      "source_sha256": "c55547def36834e6425665feb1dcf6a400e52b1bf73ba30fe21dca78dd32189b",
+      "source_vertices": 10896,
+      "status": "verified authoring candidate",
+      "zero_weight_vertices": 0
+    },
+    {
+      "bones": 19,
+      "character": "cheeks_playable_airhorn",
+      "clip_ranges": {
+        "idle_Armature": [
+          1.0,
+          60.0
+        ],
+        "walk_Armature": [
+          1.0,
+          30.0
+        ]
+      },
+      "group": "heroes_and_folk",
+      "output_sha256": "5ce3191678ca24d9afae612c25db1afd2e951b2af85ad7e43a5954d3572e414e",
+      "pose_quality": {
+        "idle": {
+          "edge_fraction_above_2x": 0.0,
+          "edge_ratio_max": 1.05544,
+          "edge_ratio_p99": 1.01957,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.0032510643744474155,
+          "peak_vertex_movement": 0.021427811575610425,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 0
+        },
+        "walk": {
+          "edge_fraction_above_2x": 0.000265,
+          "edge_ratio_max": 2.28819,
+          "edge_ratio_p99": 1.12517,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.015964972676080214,
+          "peak_vertex_movement": 0.09202391428551657,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 2
+        }
+      },
+      "source_sha256": "61a851061e99359236677ea6afa9487183b8d71a8f048aedd59dedc9d91181be",
+      "source_vertices": 10995,
+      "status": "verified authoring candidate",
+      "zero_weight_vertices": 0
+    },
+    {
+      "bones": 22,
+      "character": "chick",
+      "clip_ranges": {
+        "idle_Armature": [
+          1.0,
+          60.0
+        ],
+        "walk_Armature": [
+          1.0,
+          30.0
+        ]
+      },
+      "group": "heroes_and_folk",
+      "output_sha256": "a443da6adcddcee29ebb346780e28886622b7e29e6fa440dc69a3d5b22dbc919",
+      "pose_quality": {
+        "idle": {
+          "edge_fraction_above_2x": 0.0,
+          "edge_ratio_max": 1.0567,
+          "edge_ratio_p99": 1.03487,
+          "loop_position_error": 0.0,
+          "peak_vertex_movement": 0.025978733228504275
+        },
+        "walk": {
+          "edge_fraction_above_2x": 0.0,
+          "edge_ratio_max": 1.31076,
+          "edge_ratio_p99": 1.11149,
+          "loop_position_error": 0.0,
+          "peak_vertex_movement": 0.06587910861045876
+        }
+      },
+      "source_sha256": "b6fb5fc27621ebb0ad269b0e59e3266cf5d1bcd00574f0ecb60f0003e9cd8920",
+      "source_vertices": 11642,
+      "status": "verified authoring candidate",
+      "zero_weight_vertices": 0
+    },
+    {
+      "bones": 28,
+      "character": "gomez",
+      "clip_ranges": {
+        "idle_Armature": [
+          1.0,
+          60.0
+        ],
+        "walk_Armature": [
+          1.0,
+          30.0
+        ]
+      },
+      "group": "heroes_and_folk",
+      "output_sha256": "edfb555a1232c42354b3f042cf71c466c4ca3ee056a84c6eb5d07aa877b60fa6",
+      "pose_quality": {
+        "idle": {
+          "edge_fraction_above_2x": 0.0,
+          "edge_ratio_max": 1.1628,
+          "edge_ratio_p99": 1.01406,
+          "loop_position_error": 0.0,
+          "peak_vertex_movement": 0.022997549681797447
+        },
+        "walk": {
+          "edge_fraction_above_2x": 0.000101,
+          "edge_ratio_max": 2.10973,
+          "edge_ratio_p99": 1.18164,
+          "loop_position_error": 0.0,
+          "peak_vertex_movement": 0.20275350473836926
+        }
+      },
+      "source_sha256": "21e3cd2ff9bd6161603baa5a203301916c0ebde8a2081cd7da0cb4041484bcd7",
+      "source_vertices": 13631,
+      "status": "verified authoring candidate",
+      "zero_weight_vertices": 0
+    },
+    {
+      "bones": 28,
+      "character": "jui_herder",
+      "clip_ranges": {
+        "idle_Armature": [
+          1.0,
+          60.0
+        ],
+        "walk_Armature": [
+          1.0,
+          30.0
+        ]
+      },
+      "group": "heroes_and_folk",
+      "output_sha256": "24294524b0f37fd77cbcfb72e005ebd9a97d7eb204d5e7a87ff586a8637edf43",
+      "pose_quality": {
+        "idle": {
+          "edge_fraction_above_2x": 0.0,
+          "edge_ratio_max": 1.04121,
+          "edge_ratio_p99": 1.01215,
+          "loop_position_error": 0.0,
+          "peak_vertex_movement": 0.028055545433995577
+        },
+        "walk": {
+          "edge_fraction_above_2x": 0.0,
+          "edge_ratio_max": 1.35025,
+          "edge_ratio_p99": 1.08798,
+          "loop_position_error": 0.0,
+          "peak_vertex_movement": 0.17011413451371948
+        }
+      },
+      "source_sha256": "53395e9411268cc8f47da17d20ff4bec0bd3b9701bd6f45d18870c4ad4097857",
+      "source_vertices": 22629,
+      "status": "verified authoring candidate",
+      "zero_weight_vertices": 0
+    },
+    {
+      "bones": 71,
+      "character": "medusa",
+      "clip_ranges": {
+        "idle_Armature": [
+          1.0,
+          60.0
+        ],
+        "walk_Armature": [
+          1.0,
+          30.0
+        ]
+      },
+      "group": "heroes_and_folk",
+      "output_sha256": "c5685a174d5633fd2235b72bb64dd5418b96b30e5b080d106721497178e52956",
+      "pose_quality": {
+        "idle": {
+          "edge_fraction_above_2x": 0.0,
+          "edge_ratio_max": 1.04257,
+          "edge_ratio_p99": 1.00776,
+          "loop_position_error": 0.0,
+          "peak_vertex_movement": 0.014497391913070356
+        },
+        "walk": {
+          "edge_fraction_above_2x": 0.0,
+          "edge_ratio_max": 1.22943,
+          "edge_ratio_p99": 1.0422,
+          "loop_position_error": 0.0,
+          "peak_vertex_movement": 0.04553786901326925
+        }
+      },
+      "source_sha256": "4af3f86f69ad2dcf1fee6800876cf5de32c4457c249f6a2e077d6e7e8950bdbc",
+      "source_vertices": 16299,
+      "status": "verified authoring candidate",
+      "zero_weight_vertices": 0
+    },
+    {
+      "bones": 25,
+      "character": "mountain_snail",
+      "clip_ranges": {
+        "idle_Armature": [
+          1.0,
+          60.0
+        ],
+        "walk_Armature": [
+          1.0,
+          30.0
+        ]
+      },
+      "group": "heroes_and_folk",
+      "output_sha256": "1a56fbbcf6645afb1e9613434533951f0d5803b9e047272e66d3108a6d1527f5",
+      "pose_quality": {
+        "idle": {
+          "edge_fraction_above_2x": 0.0,
+          "edge_ratio_max": 1.29899,
+          "edge_ratio_p99": 1.01661,
+          "loop_position_error": 0.0,
+          "peak_vertex_movement": 0.022496206603620447
+        },
+        "walk": {
+          "edge_fraction_above_2x": 0.0,
+          "edge_ratio_max": 1.4959,
+          "edge_ratio_p99": 1.1987,
+          "loop_position_error": 0.0,
+          "peak_vertex_movement": 0.08808750912724807
+        }
+      },
+      "source_sha256": "074577d501cd4f44a6181f6d7e4639cc40c9bde3fc25a74f18be38ee1dfcd5a1",
+      "source_vertices": 155654,
+      "status": "verified authoring candidate",
+      "zero_weight_vertices": 0
+    },
+    {
+      "bones": 26,
+      "character": "ralph",
+      "clip_ranges": {
+        "idle_Armature": [
+          1.0,
+          60.0
+        ],
+        "walk_Armature": [
+          1.0,
+          30.0
+        ]
+      },
+      "group": "heroes_and_folk",
+      "output_sha256": "174edebf3fd7a2d09c1f257965d3a5ddabe990eec630ba892b4ab21e1dc65ec7",
+      "pose_quality": {
+        "idle": {
+          "edge_fraction_above_2x": 0.0,
+          "edge_ratio_max": 1.04854,
+          "edge_ratio_p99": 1.01102,
+          "loop_position_error": 0.0,
+          "peak_vertex_movement": 0.022067177809334343
+        },
+        "walk": {
+          "edge_fraction_above_2x": 0.0,
+          "edge_ratio_max": 1.89482,
+          "edge_ratio_p99": 1.12965,
+          "loop_position_error": 0.0,
+          "peak_vertex_movement": 0.1757660401939842
+        }
+      },
+      "source_sha256": "4ccde847b43261bda2b7df493ee70eb05f66e581a61c161ea993c4780fec3a43",
+      "source_vertices": 16385,
+      "status": "verified authoring candidate",
+      "zero_weight_vertices": 0
+    },
+    {
+      "bones": 26,
+      "character": "ram",
+      "clip_ranges": {
+        "idle_Armature": [
+          1.0,
+          60.0
+        ],
+        "walk_Armature": [
+          1.0,
+          30.0
+        ]
+      },
+      "group": "heroes_and_folk",
+      "output_sha256": "0c621a1ac0cc7d188b2d54a02eb2167c032aab2a71bddd07d11e0dfdd17a4000",
+      "pose_quality": {
+        "idle": {
+          "edge_fraction_above_2x": 0.0,
+          "edge_ratio_max": 1.05952,
+          "edge_ratio_p99": 1.01079,
+          "loop_position_error": 0.0,
+          "peak_vertex_movement": 0.023573928907726825
+        },
+        "walk": {
+          "edge_fraction_above_2x": 0.0,
+          "edge_ratio_max": 1.72702,
+          "edge_ratio_p99": 1.14077,
+          "loop_position_error": 0.0,
+          "peak_vertex_movement": 0.1444401014638773
+        }
+      },
+      "source_sha256": "174af54a15c26d533a0e313fa215a3cec14f2588eb20fd65ff53bb991216a8ba",
+      "source_vertices": 11926,
+      "status": "verified authoring candidate",
+      "zero_weight_vertices": 0
+    },
+    {
+      "bones": 28,
+      "character": "rat",
+      "clip_ranges": {
+        "idle_Armature": [
+          1.0,
+          60.0
+        ],
+        "walk_Armature": [
+          1.0,
+          30.0
+        ]
+      },
+      "group": "heroes_and_folk",
+      "output_sha256": "cbfaf12dc7c63dc60521481508dce0f870e8bbd7edd556194a0186a0694582c2",
+      "pose_quality": {
+        "idle": {
+          "edge_fraction_above_2x": 0.0,
+          "edge_ratio_max": 1.0383,
+          "edge_ratio_p99": 1.01011,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.0015873268874317809,
+          "peak_vertex_movement": 0.029300646010850865,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 0
+        },
+        "walk": {
+          "edge_fraction_above_2x": 0.000101,
+          "edge_ratio_max": 2.00074,
+          "edge_ratio_p99": 1.14383,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.017763815022384444,
+          "peak_vertex_movement": 0.1322977975998474,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 2
+        }
+      },
+      "source_sha256": "884a9229ae42574f39b5a457bd914e66efb93740ec5241dd3a184dff4c39f8cd",
+      "source_vertices": 13598,
+      "status": "verified authoring candidate",
+      "zero_weight_vertices": 0
+    },
+    {
+      "bones": 28,
+      "character": "ratkid",
+      "clip_ranges": {
+        "idle_Armature": [
+          1.0,
+          60.0
+        ],
+        "walk_Armature": [
+          1.0,
+          30.0
+        ]
+      },
+      "group": "heroes_and_folk",
+      "output_sha256": "4c3c4729167c13669b5b0fd3661d83a11e091789e3c7aab2fe6d5c6f2a1caaa2",
+      "pose_quality": {
+        "idle": {
+          "edge_fraction_above_2x": 0.0,
+          "edge_ratio_max": 1.03741,
+          "edge_ratio_p99": 1.01543,
+          "loop_position_error": 0.0
+        },
+        "walk": {
+          "edge_fraction_above_2x": 0.0,
+          "edge_ratio_max": 1.77515,
+          "edge_ratio_p99": 1.27135,
+          "loop_position_error": 0.0
+        }
+      },
+      "source_sha256": "c4df29fe3af68d97f3e82383dfae1086a069082fcd4f2caec634c891f44f026f",
+      "source_vertices": 10512,
+      "status": "verified authoring candidate",
+      "zero_weight_vertices": 0
+    },
+    {
+      "bones": 43,
+      "character": "super_slug",
+      "clip_ranges": {
+        "idle_Armature": [
+          1.0,
+          60.0
+        ],
+        "walk_Armature": [
+          1.0,
+          30.0
+        ]
+      },
+      "group": "heroes_and_folk",
+      "output_sha256": "d2e7c2e7af4b9f5ebe16276fb006a5d916d14794375179f863f2740070cfb180",
+      "pose_quality": {
+        "idle": {
+          "edge_fraction_above_2x": 0.0,
+          "edge_ratio_max": 1.54932,
+          "edge_ratio_p99": 1.05731,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.003654290892005422,
+          "peak_vertex_movement": 0.025089616295250652,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 0
+        },
+        "walk": {
+          "edge_fraction_above_2x": 0.000138,
+          "edge_ratio_max": 2.97401,
+          "edge_ratio_p99": 1.13083,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.019227455179967615,
+          "peak_vertex_movement": 0.07289078652593232,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 5
+        }
+      },
+      "source_sha256": "21cd38067b91e879122aefafaa694b439dbfddc009e30927e2b68ef94e9b99f6",
+      "source_vertices": 118196,
+      "status": "verified authoring candidate",
+      "zero_weight_vertices": 0
+    },
+    {
+      "bones": 25,
+      "character": "walter",
+      "clip_ranges": {
+        "idle_Armature": [
+          1.0,
+          60.0
+        ],
+        "walk_Armature": [
+          1.0,
+          30.0
+        ]
+      },
+      "group": "heroes_and_folk",
+      "output_sha256": "6de9bdbdb3062df403860516dd273b6e9ebe8108e64b93e7d6a42ff2b69099fe",
+      "pose_quality": {
+        "idle": {
+          "edge_fraction_above_2x": 0.0,
+          "edge_ratio_max": 1.20665,
+          "edge_ratio_p99": 1.02437,
+          "loop_position_error": 0.0,
+          "peak_vertex_movement": 0.02450585720650433
+        },
+        "walk": {
+          "edge_fraction_above_2x": 5.8e-05,
+          "edge_ratio_max": 2.06468,
+          "edge_ratio_p99": 1.13267,
+          "loop_position_error": 0.0,
+          "peak_vertex_movement": 0.11242122686260594
+        }
+      },
+      "source_sha256": "eb498e7bc0acac78d7a1147f045a121bd9e6c26de03dc8a833ca489860f0a39d",
+      "source_vertices": 17251,
+      "status": "verified authoring candidate",
+      "zero_weight_vertices": 0
+    },
+    {
+      "bones": 25,
+      "character": "walter_playable",
+      "clip_ranges": {
+        "idle_Armature": [
+          1.0,
+          60.0
+        ],
+        "walk_Armature": [
+          1.0,
+          30.0
+        ]
+      },
+      "group": "heroes_and_folk",
+      "output_sha256": "27fd93b34ad6e632843f536cc802dfeccecae489c477a2340e315e9dbace5ca5",
+      "pose_quality": {
+        "idle": {
+          "edge_fraction_above_2x": 0.0,
+          "edge_ratio_max": 1.25416,
+          "edge_ratio_p99": 1.02379,
+          "loop_position_error": 0.0,
+          "peak_vertex_movement": 0.02450585720650433
+        },
+        "walk": {
+          "edge_fraction_above_2x": 0.000173,
+          "edge_ratio_max": 3.05446,
+          "edge_ratio_p99": 1.13104,
+          "loop_position_error": 0.0,
+          "peak_vertex_movement": 0.10973014122491957
+        }
+      },
+      "source_sha256": "8eb3b2ad866394901e84201d61136dfca0ba6d829f2ba276a224ad73081cfbd1",
+      "source_vertices": 17251,
+      "status": "verified authoring candidate",
+      "zero_weight_vertices": 0
+    },
+    {
+      "bones": 19,
+      "character": "yak",
+      "clip_ranges": {
+        "idle_Armature": [
+          1.0,
+          60.0
+        ],
+        "walk_Armature": [
+          1.0,
+          30.0
+        ]
+      },
+      "group": "heroes_and_folk",
+      "output_sha256": "751c06453599ad21f3020a52fcf403403bd6a2639d1c750c7e8d13a656f86ee1",
+      "pose_quality": {
+        "idle": {
+          "edge_fraction_above_2x": 0.0,
+          "edge_ratio_max": 1.12289,
+          "edge_ratio_p99": 1.01312,
+          "loop_position_error": 0.0,
+          "peak_vertex_movement": 0.036474111948549465
+        },
+        "walk": {
+          "edge_fraction_above_2x": 0.0,
+          "edge_ratio_max": 1.86383,
+          "edge_ratio_p99": 1.14322,
+          "loop_position_error": 0.0,
+          "peak_vertex_movement": 0.18414983411984256
+        }
+      },
+      "source_sha256": "e409b8a1be6f11512c4de6aacfdb42256a18bc7cc88bf32730ee7413999b12c0",
+      "source_vertices": 15281,
+      "status": "verified authoring candidate",
+      "zero_weight_vertices": 0
+    },
+    {
+      "bones": 33,
+      "character": "larry",
+      "clip_ranges": {
+        "idle_Armature": [
+          1.0,
+          60.0
+        ],
+        "walk_Armature": [
+          1.0,
+          30.0
+        ]
+      },
+      "group": "heroes_and_folk",
+      "output_sha256": "3c4797fc6f98ed2973f8749268c7e54544773fcc43054e2b4621d6d270740a4f",
+      "pose_quality": {
+        "idle": {
+          "edge_fraction_above_2x": 2e-05,
+          "edge_ratio_max": 2.2075,
+          "edge_ratio_p99": 1.0163,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.005936500864379614,
+          "peak_vertex_movement": 0.07032557146803631,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 0
+        },
+        "walk": {
+          "edge_fraction_above_2x": 2e-05,
+          "edge_ratio_max": 2.23903,
+          "edge_ratio_p99": 1.06859,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.020366017705615747,
+          "peak_vertex_movement": 0.3274892468972985,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 0
+        }
+      },
+      "source_sha256": "8cef7b5a7d2a97a335d4078362a6bedb35f0e222a2ad7a3c8d2194fb5306b237",
+      "source_vertices": 32970,
+      "status": "verified authoring candidate",
+      "zero_weight_vertices": 0
+    },
+    {
+      "bones": 32,
+      "character": "stiffles",
+      "clip_ranges": {
+        "idle_Armature": [
+          1.0,
+          60.0
+        ],
+        "walk_Armature": [
+          1.0,
+          30.0
+        ]
+      },
+      "group": "heroes_and_folk",
+      "output_sha256": "b0550fc38e422bea07bcb3c380ca975982b634cf746049f7f9e57381ed16f3ef",
+      "pose_quality": {
+        "idle": {
+          "edge_fraction_above_2x": 0.0,
+          "edge_ratio_max": 1.94528,
+          "edge_ratio_p99": 1.03872,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.0061315821087288835,
+          "peak_vertex_movement": 0.06626254865211421,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 0
+        },
+        "walk": {
+          "edge_fraction_above_2x": 2.6e-05,
+          "edge_ratio_max": 2.03219,
+          "edge_ratio_p99": 1.07158,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.018614635188031914,
+          "peak_vertex_movement": 0.27154774607596593,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 1
+        }
+      },
+      "source_sha256": "7d787c5ce559fe5ec9c67876681a85cb508f1775c0cad93675f27800819c6125",
+      "source_vertices": 20395,
+      "status": "verified authoring candidate",
+      "zero_weight_vertices": 0
+    },
+    {
+      "bones": 68,
+      "character": "narrator_daughter",
+      "clip_ranges": {
+        "idle_Armature": [
+          1.0,
+          60.0
+        ],
+        "walk_Armature": [
+          1.0,
+          30.0
+        ]
+      },
+      "group": "specialized",
+      "output_sha256": "5a8b025528ab27a0ef34faa5e830369fb9e470d0387cd3ccc484e0631312fc56",
+      "pose_quality": {
+        "idle": {
+          "edge_fraction_above_2x": 2e-06,
+          "edge_ratio_max": 2.08861,
+          "edge_ratio_p99": 1.07279,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.013313821264973654,
+          "peak_vertex_movement": 0.05255757370456153,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 0
+        },
+        "walk": {
+          "edge_fraction_above_2x": 1.1e-05,
+          "edge_ratio_max": 2.42418,
+          "edge_ratio_p99": 1.0878,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.013591287786290634,
+          "peak_vertex_movement": 0.3425852366200433,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 0
+        }
+      },
+      "source_sha256": "c63e340ff15874423a1c78326531d7300644019bbfe79b628878973f780fd5da",
+      "source_vertices": 230919,
+      "status": "verified authoring candidate",
+      "zero_weight_vertices": 0
+    },
+    {
       "bones": 53,
-      "zero_weight_vertices": 0,
-      "residual_severe_edges": {
-        "idle": 293,
-        "walk": 304
+      "character": "narrator_son",
+      "clip_ranges": {
+        "idle_Armature": [
+          1.0,
+          60.0
+        ],
+        "walk_Armature": [
+          1.0,
+          30.0
+        ]
       },
-      "status": "structurally verified authoring candidate"
+      "group": "specialized",
+      "output_sha256": "78470a4807f419dfc68039b10c4d73101e4f954e5430f3330719849385d85e37",
+      "pose_quality": {
+        "idle": {
+          "edge_fraction_above_2x": 5e-06,
+          "edge_ratio_max": 3.02573,
+          "edge_ratio_p99": 1.078,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.007960067706194573,
+          "peak_vertex_movement": 0.06946935971029629,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 0
+        },
+        "walk": {
+          "edge_fraction_above_2x": 2.3e-05,
+          "edge_ratio_max": 4.01282,
+          "edge_ratio_p99": 1.09366,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.008891754636735374,
+          "peak_vertex_movement": 0.28699013446215793,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 0
+        }
+      },
+      "source_sha256": "d17d41b19a7610d2cffaff2cfdd92eb9cfda157c91411746dfe9c378ef5517b9",
+      "source_vertices": 212514,
+      "status": "verified authoring candidate",
+      "zero_weight_vertices": 0
     },
     {
-      "character": "tarot_18_feral_honey_thief",
-      "output_sha256": "3c98085897dfe474f2643342ff5862345ac18787ba3193f51ad07a7c23599f06",
-      "bones": 46,
-      "zero_weight_vertices": 0,
-      "residual_severe_edges": {
-        "idle": 166,
-        "walk": 224
+      "bones": 40,
+      "character": "doc",
+      "clip_ranges": {
+        "idle_Armature": [
+          1.0,
+          60.0
+        ],
+        "walk_Armature": [
+          1.0,
+          30.0
+        ]
       },
-      "status": "structurally verified authoring candidate"
+      "group": "specialized",
+      "output_sha256": "82a59b8ab9e5b4fa49928ad05cd0d7260bd1736009f3acf194414a721eab9e5b",
+      "pose_quality": {
+        "idle": {
+          "edge_fraction_above_2x": 3e-06,
+          "edge_ratio_max": 2.44696,
+          "edge_ratio_p99": 1.05021,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.00452692297532728,
+          "peak_vertex_movement": 0.043604257749727655,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 0
+        },
+        "walk": {
+          "edge_fraction_above_2x": 0.000241,
+          "edge_ratio_max": 5.39163,
+          "edge_ratio_p99": 1.1035,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.008810137957259797,
+          "peak_vertex_movement": 0.05244424619532515,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 0
+        }
+      },
+      "source_sha256": "f8a5e52c615e999e8bcd82a7b9d7ebe5ff4ba7aaaadb8eb90ad237fe244d597f",
+      "source_vertices": 150880,
+      "status": "verified authoring candidate",
+      "zero_weight_vertices": 0
+    },
+    {
+      "bones": 28,
+      "character": "marty",
+      "clip_ranges": {
+        "idle_Armature": [
+          1.0,
+          60.0
+        ],
+        "walk_Armature": [
+          1.0,
+          30.0
+        ]
+      },
+      "group": "specialized",
+      "output_sha256": "79243c52f4e976a2ad2235570bed28396b9489cfb885544a8c973d36f96a9e5a",
+      "pose_quality": {
+        "idle": {
+          "edge_fraction_above_2x": 0.0,
+          "edge_ratio_max": 1.31186,
+          "edge_ratio_p99": 1.03559,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.0008475629065169635,
+          "peak_vertex_movement": 0.03281329960936367,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 0
+        },
+        "walk": {
+          "edge_fraction_above_2x": 0.000561,
+          "edge_ratio_max": 8.2788,
+          "edge_ratio_p99": 1.1222,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.017360291344219004,
+          "peak_vertex_movement": 0.08077759151377036,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 26
+        }
+      },
+      "source_sha256": "2776bc8497a46d4253d6cdd474787f76e57e2a4f6614dce0f6ed72f7bd4e59d7",
+      "source_vertices": 145482,
+      "status": "verified authoring candidate",
+      "zero_weight_vertices": 0
+    },
+    {
+      "bones": 24,
+      "character": "pom_eye",
+      "clip_ranges": {
+        "idle_Armature": [
+          1.0,
+          60.0
+        ],
+        "walk_Armature": [
+          1.0,
+          30.0
+        ]
+      },
+      "group": "specialized",
+      "output_sha256": "d9c17d6257ea17fb38582e4d7c58c0fab29a648ac7a4cc3cccbf1069fdd3f90b",
+      "pose_quality": {
+        "idle": {
+          "edge_fraction_above_2x": 0.0,
+          "edge_ratio_max": 1.41204,
+          "edge_ratio_p99": 1.01561,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.0020240404035175366,
+          "peak_vertex_movement": 0.08656786410410904,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 0
+        },
+        "walk": {
+          "edge_fraction_above_2x": 1.9e-05,
+          "edge_ratio_max": 4.80483,
+          "edge_ratio_p99": 1.07144,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.01282510860143133,
+          "peak_vertex_movement": 0.14175519126806932,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 0
+        }
+      },
+      "source_sha256": "d3276b324127fb4bab07aafff15394cb3634f29c8238ddcc5e1ef95a9dc9d3fb",
+      "source_vertices": 261524,
+      "status": "verified authoring candidate",
+      "zero_weight_vertices": 0
+    },
+    {
+      "bones": 68,
+      "character": "general_pom_kai",
+      "clip_ranges": {
+        "idle_Armature": [
+          1.0,
+          60.0
+        ],
+        "walk_Armature": [
+          1.0,
+          30.0
+        ]
+      },
+      "group": "specialized",
+      "output_sha256": "70b9acac091415718404f2f2fec0246214af8594efb9510995711c68129ef0a6",
+      "pose_quality": {
+        "idle": {
+          "edge_fraction_above_2x": 0.0,
+          "edge_ratio_max": 1.60834,
+          "edge_ratio_p99": 1.01051,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.0018436686857346753,
+          "peak_vertex_movement": 0.04897866238843362,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 0
+        },
+        "walk": {
+          "edge_fraction_above_2x": 1.4e-05,
+          "edge_ratio_max": 2.42362,
+          "edge_ratio_p99": 1.04287,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.011169900730023833,
+          "peak_vertex_movement": 0.12199895510241483,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 0
+        }
+      },
+      "source_sha256": "4657c165d2b3062dbe36ff8a9c05eb78b41f8dc97bd25e0075e5289fc45580fc",
+      "source_vertices": 249569,
+      "status": "verified authoring candidate",
+      "zero_weight_vertices": 0
+    },
+    {
+      "bones": 16,
+      "character": "dolphin_seraphic",
+      "clip_ranges": {
+        "idle_Armature": [
+          1.0,
+          60.0
+        ],
+        "walk_Armature": [
+          1.0,
+          30.0
+        ]
+      },
+      "group": "specialized",
+      "output_sha256": "e58246953d18b1b45cca38e78188bee47e12d8450ad708cd2896c6e23292d052",
+      "pose_quality": {
+        "idle": {
+          "edge_fraction_above_2x": 0.0,
+          "edge_ratio_max": 1.10564,
+          "edge_ratio_p99": 1.01487,
+          "loop_position_error": 0.0,
+          "peak_vertex_movement": 0.03206095334290083
+        },
+        "walk": {
+          "edge_fraction_above_2x": 0.0,
+          "edge_ratio_max": 1.54853,
+          "edge_ratio_p99": 1.1287,
+          "loop_position_error": 0.0,
+          "peak_vertex_movement": 0.17821223267238992
+        }
+      },
+      "source_sha256": "3b75f19d30f06b4c5aeea7579869eea0035813915dd5da6383f4823e3db54280",
+      "source_vertices": 20396,
+      "status": "verified authoring candidate",
+      "zero_weight_vertices": 0
+    },
+    {
+      "bones": 18,
+      "character": "dolphin_angelwing",
+      "clip_ranges": {
+        "idle_Armature": [
+          1.0,
+          60.0
+        ],
+        "walk_Armature": [
+          1.0,
+          30.0
+        ]
+      },
+      "group": "specialized",
+      "output_sha256": "97502edb7bdde8b0796e8e4326d1951bfc6c6942afc1e4a7ac8ef9a89c69e7c4",
+      "pose_quality": {
+        "idle": {
+          "edge_fraction_above_2x": 0.0,
+          "edge_ratio_max": 1.24203,
+          "edge_ratio_p99": 1.01627,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.003940634168971613,
+          "peak_vertex_movement": 0.03272334156015413,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 0
+        },
+        "walk": {
+          "edge_fraction_above_2x": 0.0,
+          "edge_ratio_max": 1.73806,
+          "edge_ratio_p99": 1.12849,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.01596728569382838,
+          "peak_vertex_movement": 0.1888539735915879,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 0
+        }
+      },
+      "source_sha256": "4f21ab2896880bf7a21c3caa8897eb40b228f75ebfd22b83723b5648bd1c62be",
+      "source_vertices": 24097,
+      "status": "verified authoring candidate",
+      "zero_weight_vertices": 0
+    },
+    {
+      "bones": 44,
+      "character": "queenbee",
+      "clip_ranges": {
+        "idle_Armature": [
+          1.0,
+          60.0
+        ],
+        "walk_Armature": [
+          1.0,
+          30.0
+        ]
+      },
+      "group": "specialized",
+      "output_sha256": "395227f877e6776e36fa5dcce429be2335449452626ac9d896deff8bf7b06078",
+      "pose_quality": {
+        "idle": {
+          "edge_fraction_above_2x": 0.0,
+          "edge_ratio_max": 1.598,
+          "edge_ratio_p99": 1.04926,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.0049719036885351245,
+          "peak_vertex_movement": 0.042867887200109776,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 0
+        },
+        "walk": {
+          "edge_fraction_above_2x": 2.5e-05,
+          "edge_ratio_max": 2.47966,
+          "edge_ratio_p99": 1.10779,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.013856162258922965,
+          "peak_vertex_movement": 0.0880200742770659,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 0
+        }
+      },
+      "source_sha256": "5c97beb368e02540f6299f3d0ab36cb71ce0eca2c7a3a803bbb2543e4d473116",
+      "source_vertices": 45323,
+      "status": "verified authoring candidate",
+      "zero_weight_vertices": 0
+    },
+    {
+      "bones": 31,
+      "character": "mine_bee",
+      "clip_ranges": {
+        "idle_Armature": [
+          1.0,
+          60.0
+        ],
+        "walk_Armature": [
+          1.0,
+          30.0
+        ]
+      },
+      "group": "specialized",
+      "output_sha256": "095eefc00190e92cb59f2b82da7672d66816299235a1d98afeaf0a66d4ac3ea6",
+      "pose_quality": {
+        "idle": {
+          "edge_fraction_above_2x": 0.0,
+          "edge_ratio_max": 1.13607,
+          "edge_ratio_p99": 1.04729,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.004727808062205026,
+          "peak_vertex_movement": 0.013823738304222904,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 0
+        },
+        "walk": {
+          "edge_fraction_above_2x": 0.0,
+          "edge_ratio_max": 1.5833,
+          "edge_ratio_p99": 1.1257,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.024061799036116084,
+          "peak_vertex_movement": 0.09246265630615702,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 0
+        }
+      },
+      "source_sha256": "752d3456929b924413589081a973240024a31ea1900f18607fa5eca379cc5316",
+      "source_vertices": 15017,
+      "status": "verified authoring candidate",
+      "zero_weight_vertices": 0
+    },
+    {
+      "bones": 18,
+      "character": "turtle",
+      "clip_ranges": {
+        "idle_Armature": [
+          1.0,
+          60.0
+        ],
+        "walk_Armature": [
+          1.0,
+          30.0
+        ]
+      },
+      "group": "specialized",
+      "output_sha256": "ed78677935257c1958c3f995f8c816b7119242346063f5a582f28b3a24460f70",
+      "pose_quality": {
+        "idle": {
+          "edge_fraction_above_2x": 0.0,
+          "edge_ratio_max": 1.08124,
+          "edge_ratio_p99": 1.0086,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.004280609020560072,
+          "peak_vertex_movement": 0.037808122113655335,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 0
+        },
+        "walk": {
+          "edge_fraction_above_2x": 0.0,
+          "edge_ratio_max": 1.51136,
+          "edge_ratio_p99": 1.15927,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.03829811234780284,
+          "peak_vertex_movement": 0.1787428305799259,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 0
+        }
+      },
+      "source_sha256": "86aca5c66f8bf8ffba018385d0a266ca387f7baa86dfcbe74760396e4e918e2e",
+      "source_vertices": 16006,
+      "status": "verified authoring candidate",
+      "zero_weight_vertices": 0
+    },
+    {
+      "bones": 14,
+      "character": "walter_mini",
+      "clip_ranges": {
+        "idle_Armature": [
+          1.0,
+          60.0
+        ],
+        "walk_Armature": [
+          1.0,
+          30.0
+        ]
+      },
+      "group": "specialized",
+      "output_sha256": "1b06039754f6a12226d963fd0f783b2cca0e320ea17d7eb96ccb25b56d4bf4ab",
+      "pose_quality": {
+        "idle": {
+          "edge_fraction_above_2x": 0.0,
+          "edge_ratio_max": 1.03036,
+          "edge_ratio_p99": 1.00969,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.0012077591638675195,
+          "peak_vertex_movement": 0.0190995027225411,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 0
+        },
+        "walk": {
+          "edge_fraction_above_2x": 0.0,
+          "edge_ratio_max": 1.41952,
+          "edge_ratio_p99": 1.12249,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.029482088593714748,
+          "peak_vertex_movement": 0.1325494533901622,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 0
+        }
+      },
+      "source_sha256": "ec0149d6cbc20615cfb591170e09471795a3752d33bdd85efdf33ded9f218d0c",
+      "source_vertices": 1275,
+      "status": "verified authoring candidate",
+      "zero_weight_vertices": 0
+    },
+    {
+      "bones": 37,
+      "character": "niu_hu_crushing_chasm",
+      "clip_ranges": {
+        "idle_Armature": [
+          1.0,
+          60.0
+        ],
+        "walk_Armature": [
+          1.0,
+          30.0
+        ]
+      },
+      "group": "dimension_tarot",
+      "output_sha256": "610e3e3f47269202b975cb29775fa6c096e1ed7b61cd99562111395c26b7a359",
+      "pose_quality": {
+        "idle": {
+          "edge_fraction_above_2x": 1.3e-05,
+          "edge_ratio_max": 2.33814,
+          "edge_ratio_p99": 1.04658,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.00996099555764423,
+          "peak_vertex_movement": 0.06379834931090744,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 0
+        },
+        "walk": {
+          "edge_fraction_above_2x": 0.000878,
+          "edge_ratio_max": 9.29679,
+          "edge_ratio_p99": 1.16399,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.03962299781550051,
+          "peak_vertex_movement": 0.21771875759019313,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 65
+        }
+      },
+      "source_sha256": "98494cb4105e10f0b129da93f99c8f9a01608b7c1d51a54163131d09f90cfc56",
+      "source_vertices": 137221,
+      "status": "verified authoring candidate",
+      "zero_weight_vertices": 0
+    },
+    {
+      "bones": 46,
+      "character": "phantom_blizzard_fox",
+      "clip_ranges": {
+        "idle_Armature": [
+          1.0,
+          60.0
+        ],
+        "walk_Armature": [
+          1.0,
+          30.0
+        ]
+      },
+      "group": "dimension_tarot",
+      "output_sha256": "49292c53cf62d2a8739fbff5dfa761154d07b87e3d765b5d0bc33f8b5d214bd0",
+      "pose_quality": {
+        "idle": {
+          "edge_fraction_above_2x": 5.4e-05,
+          "edge_ratio_max": 3.61376,
+          "edge_ratio_p99": 1.05995,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.018468319510510423,
+          "peak_vertex_movement": 0.07836526150503399,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 2
+        },
+        "walk": {
+          "edge_fraction_above_2x": 0.002596,
+          "edge_ratio_max": 23.51675,
+          "edge_ratio_p99": 1.372,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.08481562791323666,
+          "peak_vertex_movement": 0.2014535708613304,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 564
+        }
+      },
+      "source_sha256": "e75fb19ef3e5ae1a9fd0dc4938dad0ad0c908a5cd6a97d0e2ace03a20b31024f",
+      "source_vertices": 161919,
+      "status": "verified authoring candidate",
+      "zero_weight_vertices": 0
+    },
+    {
+      "bones": 25,
+      "character": "thunderhorn_bellwraith",
+      "clip_ranges": {
+        "idle_Armature": [
+          1.0,
+          60.0
+        ],
+        "walk_Armature": [
+          1.0,
+          30.0
+        ]
+      },
+      "group": "dimension_tarot",
+      "output_sha256": "fe5e2f24799af441a8d3db03d08e10f40219a2449298a944ff7a0a4625d7502f",
+      "pose_quality": {
+        "idle": {
+          "edge_fraction_above_2x": 1.2e-05,
+          "edge_ratio_max": 2.88818,
+          "edge_ratio_p99": 1.03832,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.00786320214180112,
+          "peak_vertex_movement": 0.08460790890804529,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 0
+        },
+        "walk": {
+          "edge_fraction_above_2x": 0.000678,
+          "edge_ratio_max": 8.80852,
+          "edge_ratio_p99": 1.15096,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.05824021307654488,
+          "peak_vertex_movement": 0.25110758257033183,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 153
+        }
+      },
+      "source_sha256": "315f20a8ae1c0c219ce856f1aeef78a2d2d31cd850b7e3254171d6d726d2374a",
+      "source_vertices": 235186,
+      "status": "verified authoring candidate",
+      "zero_weight_vertices": 0
+    },
+    {
+      "bones": 40,
+      "character": "tusker_boar_demon_fengxi",
+      "clip_ranges": {
+        "idle_Armature": [
+          1.0,
+          60.0
+        ],
+        "walk_Armature": [
+          1.0,
+          30.0
+        ]
+      },
+      "group": "dimension_tarot",
+      "output_sha256": "4b429cf3b1c39563b675097b6f26072b1c91cb9f3a5bba464a161d5b83627623",
+      "pose_quality": {
+        "idle": {
+          "edge_fraction_above_2x": 7.5e-05,
+          "edge_ratio_max": 2.64208,
+          "edge_ratio_p99": 1.06526,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.02003366419324503,
+          "peak_vertex_movement": 0.06534638188539277,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 2
+        },
+        "walk": {
+          "edge_fraction_above_2x": 0.0014,
+          "edge_ratio_max": 9.61676,
+          "edge_ratio_p99": 1.17023,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.04755216879913778,
+          "peak_vertex_movement": 0.20195810799703143,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 360
+        }
+      },
+      "source_sha256": "39ce7893083582a0256af652cda5f7e3d8318aed0fe00327ebd441bf065cfaed",
+      "source_vertices": 267414,
+      "status": "verified authoring candidate",
+      "zero_weight_vertices": 0
+    },
+    {
+      "bones": 46,
+      "character": "shadow_wing_crane_xianhe",
+      "clip_ranges": {
+        "idle_Armature": [
+          1.0,
+          60.0
+        ],
+        "walk_Armature": [
+          1.0,
+          30.0
+        ]
+      },
+      "group": "dimension_tarot",
+      "output_sha256": "d48eff81f5d29da62a8cfea1c8bbf6608a56e06b86ca99ad2670e92660d27039",
+      "pose_quality": {
+        "idle": {
+          "edge_fraction_above_2x": 0.0,
+          "edge_ratio_max": 1.69592,
+          "edge_ratio_p99": 1.03682,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.012809976325741337,
+          "peak_vertex_movement": 0.10415068276682703,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 0
+        },
+        "walk": {
+          "edge_fraction_above_2x": 2.4e-05,
+          "edge_ratio_max": 6.04183,
+          "edge_ratio_p99": 1.043,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.03894228180083559,
+          "peak_vertex_movement": 0.3286179450990471,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 6
+        }
+      },
+      "source_sha256": "3c680ff5b75699e0f74175aad49bb22e18a77f5cf3275c5303c0debfba60b54d",
+      "source_vertices": 272717,
+      "status": "verified authoring candidate",
+      "zero_weight_vertices": 0
+    },
+    {
+      "bones": 33,
+      "character": "tarot_01_spore_rot_moldfang",
+      "clip_ranges": {
+        "idle_Armature": [
+          1.0,
+          60.0
+        ],
+        "walk_Armature": [
+          1.0,
+          30.0
+        ]
+      },
+      "group": "dimension_tarot",
+      "output_sha256": "804d6d1946d98c7d796285cc6816e1a51f5343fc0f0ba5caaa739496eff6fac8",
+      "pose_quality": {
+        "idle": {
+          "edge_fraction_above_2x": 0.0,
+          "edge_ratio_max": 1.75778,
+          "edge_ratio_p99": 1.03219,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.007061687376064347,
+          "peak_vertex_movement": 0.09075972589308824,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 0
+        },
+        "walk": {
+          "edge_fraction_above_2x": 0.000622,
+          "edge_ratio_max": 9.35793,
+          "edge_ratio_p99": 1.12077,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.06932193269806097,
+          "peak_vertex_movement": 0.21028161650057262,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 179
+        }
+      },
+      "source_sha256": "4cae117c67eb1c66d32605030962cffd38378e5a5d198fb4df9f2c8cbc49f210",
+      "source_vertices": 240861,
+      "status": "verified authoring candidate",
+      "zero_weight_vertices": 0
+    },
+    {
+      "bones": 50,
+      "character": "tarot_02_venom_coil_serpent_queen",
+      "clip_ranges": {
+        "idle_Armature": [
+          1.0,
+          60.0
+        ],
+        "walk_Armature": [
+          1.0,
+          30.0
+        ]
+      },
+      "group": "dimension_tarot",
+      "output_sha256": "8b02e39ca9b12d6fccc81be7a03465b5c033d2804c01252865ca0602bc680f00",
+      "pose_quality": {
+        "idle": {
+          "edge_fraction_above_2x": 0.0,
+          "edge_ratio_max": 1.70858,
+          "edge_ratio_p99": 1.03903,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.004861954375971596,
+          "peak_vertex_movement": 0.07676357377561914,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 0
+        },
+        "walk": {
+          "edge_fraction_above_2x": 3e-06,
+          "edge_ratio_max": 2.4184,
+          "edge_ratio_p99": 1.05571,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.006889747273833638,
+          "peak_vertex_movement": 0.08775311502659854,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 0
+        }
+      },
+      "source_sha256": "ff16d0b6f4df93fb381dc83deef5e022dc5ac68f52aaff5d6a0f42688953b4af",
+      "source_vertices": 175073,
+      "status": "verified authoring candidate",
+      "zero_weight_vertices": 0
+    },
+    {
+      "bones": 70,
+      "character": "tarot_03_swarm_blight_queen",
+      "clip_ranges": {
+        "idle_Armature": [
+          1.0,
+          60.0
+        ],
+        "walk_Armature": [
+          1.0,
+          30.0
+        ]
+      },
+      "group": "dimension_tarot",
+      "output_sha256": "5c6fece31a89365c36f67104294a829bf6f69a32533fa62a9458d1a791f1f6f0",
+      "pose_quality": {
+        "idle": {
+          "edge_fraction_above_2x": 8e-06,
+          "edge_ratio_max": 2.85806,
+          "edge_ratio_p99": 1.04484,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.005126510976230278,
+          "peak_vertex_movement": 0.05320491441816536,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 0
+        },
+        "walk": {
+          "edge_fraction_above_2x": 7.6e-05,
+          "edge_ratio_max": 4.68737,
+          "edge_ratio_p99": 1.1332,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.012019735019356794,
+          "peak_vertex_movement": 0.37183482455501277,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 0
+        }
+      },
+      "source_sha256": "bdf657895249af590209a3e47e4443298de9ccc78731abe16e501f2f1dbe13c6",
+      "source_vertices": 229282,
+      "status": "verified authoring candidate",
+      "zero_weight_vertices": 0
+    },
+    {
+      "bones": 72,
+      "character": "tarot_04_tyrant_sergeant_cheeks",
+      "clip_ranges": {
+        "idle_Armature": [
+          1.0,
+          60.0
+        ],
+        "walk_Armature": [
+          1.0,
+          30.0
+        ]
+      },
+      "group": "dimension_tarot",
+      "output_sha256": "de260787ef01974fbbf966dbd41bed6382c1aa3f2f9b0b678994d6ef47b116f3",
+      "pose_quality": {
+        "idle": {
+          "edge_fraction_above_2x": 0.000344,
+          "edge_ratio_max": 13.99543,
+          "edge_ratio_p99": 1.05396,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.010658894073206098,
+          "peak_vertex_movement": 0.06143602194811723,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 8
+        },
+        "walk": {
+          "edge_fraction_above_2x": 0.000922,
+          "edge_ratio_max": 30.67764,
+          "edge_ratio_p99": 1.11607,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.024259154394456132,
+          "peak_vertex_movement": 0.2235800969533597,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 157
+        }
+      },
+      "source_sha256": "f4db5306c2c30685c3fb50d4527b972d361e3c351f4f95971a9509d30c2a2d36",
+      "source_vertices": 261389,
+      "status": "verified authoring candidate",
+      "zero_weight_vertices": 0
+    },
+    {
+      "bones": 38,
+      "character": "tarot_05_larry_the_llama",
+      "clip_ranges": {
+        "idle_Armature": [
+          1.0,
+          60.0
+        ],
+        "walk_Armature": [
+          1.0,
+          30.0
+        ]
+      },
+      "group": "dimension_tarot",
+      "output_sha256": "17d1478f787b19906b0983f9f7689b1bf1c84a91be689d012823ce2fed10ef55",
+      "pose_quality": {
+        "idle": {
+          "edge_fraction_above_2x": 3.5e-05,
+          "edge_ratio_max": 3.66391,
+          "edge_ratio_p99": 1.02561,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.0062641885230685715,
+          "peak_vertex_movement": 0.0963405046828781,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 0
+        },
+        "walk": {
+          "edge_fraction_above_2x": 0.000718,
+          "edge_ratio_max": 19.05297,
+          "edge_ratio_p99": 1.14123,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.051345038640918286,
+          "peak_vertex_movement": 0.31646685503026356,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 265
+        }
+      },
+      "source_sha256": "c04289b02573f9a67df9ada80133e5a4d8123cd91e8c58d69a2c041e110b9376",
+      "source_vertices": 379050,
+      "status": "verified authoring candidate",
+      "zero_weight_vertices": 0
+    },
+    {
+      "bones": 43,
+      "character": "tarot_06_corrupted_carl",
+      "clip_ranges": {
+        "idle_Armature": [
+          1.0,
+          60.0
+        ],
+        "walk_Armature": [
+          1.0,
+          30.0
+        ]
+      },
+      "group": "dimension_tarot",
+      "output_sha256": "0c1d837468a8db3ec23d55a7429337e135909be3e5309c787da102acb21ff053",
+      "pose_quality": {
+        "idle": {
+          "edge_fraction_above_2x": 7e-06,
+          "edge_ratio_max": 4.79707,
+          "edge_ratio_p99": 1.03468,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.0044613964866275085,
+          "peak_vertex_movement": 0.08152331004850466,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 0
+        },
+        "walk": {
+          "edge_fraction_above_2x": 0.00014,
+          "edge_ratio_max": 6.05376,
+          "edge_ratio_p99": 1.10034,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.014824271418807149,
+          "peak_vertex_movement": 0.3365070120742826,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 0
+        }
+      },
+      "source_sha256": "36a91ec48e23d64b1aa2947fb76fe948b1402331821f1d666ee2bfd3c2135c07",
+      "source_vertices": 181275,
+      "status": "verified authoring candidate",
+      "zero_weight_vertices": 0
+    },
+    {
+      "bones": 50,
+      "character": "tarot_07_cinder_draught_casey",
+      "clip_ranges": {
+        "idle_Armature": [
+          1.0,
+          60.0
+        ],
+        "walk_Armature": [
+          1.0,
+          30.0
+        ]
+      },
+      "group": "dimension_tarot",
+      "output_sha256": "f76c43d055e2cb832902215fd5f491a146d5d1d1e66275369a141a011e3f6813",
+      "pose_quality": {
+        "idle": {
+          "edge_fraction_above_2x": 1.1e-05,
+          "edge_ratio_max": 3.60326,
+          "edge_ratio_p99": 1.05578,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.011654341698262426,
+          "peak_vertex_movement": 0.11988277608496992,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 0
+        },
+        "walk": {
+          "edge_fraction_above_2x": 0.000646,
+          "edge_ratio_max": 22.15202,
+          "edge_ratio_p99": 1.15876,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.03328459552921963,
+          "peak_vertex_movement": 0.3751226291876285,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 158
+        }
+      },
+      "source_sha256": "bfddf9ff94f37bb2b03a8f3816ea61c427cb91f4d7f8d782e3201a2d08f9a447",
+      "source_vertices": 226009,
+      "status": "verified authoring candidate",
+      "zero_weight_vertices": 0
+    },
+    {
+      "bones": 67,
+      "character": "tarot_08_blood_mad_boxer_bear",
+      "clip_ranges": {
+        "idle_Armature": [
+          1.0,
+          60.0
+        ],
+        "walk_Armature": [
+          1.0,
+          30.0
+        ]
+      },
+      "group": "dimension_tarot",
+      "output_sha256": "fbaebe190a5468bf8f0596552a9311360fb91754c1281f98279f698f019489b3",
+      "pose_quality": {
+        "idle": {
+          "edge_fraction_above_2x": 0.001311,
+          "edge_ratio_max": 29.90855,
+          "edge_ratio_p99": 1.13161,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.025381174726503794,
+          "peak_vertex_movement": 0.04219922108976771,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 350
+        },
+        "walk": {
+          "edge_fraction_above_2x": 0.001733,
+          "edge_ratio_max": 32.43003,
+          "edge_ratio_p99": 1.1644,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.02777499322540776,
+          "peak_vertex_movement": 0.2635696538797944,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 428
+        }
+      },
+      "source_sha256": "c7e1e2914218e480d665e2f4cf30d06595e965948c4f5410f22540947ba12cfe",
+      "source_vertices": 222046,
+      "status": "verified authoring candidate",
+      "zero_weight_vertices": 0
+    },
+    {
+      "bones": 32,
+      "character": "tarot_16_mayor_chuanshan",
+      "clip_ranges": {
+        "idle_Armature": [
+          1.0,
+          60.0
+        ],
+        "walk_Armature": [
+          1.0,
+          30.0
+        ]
+      },
+      "group": "dimension_tarot",
+      "output_sha256": "f01ee75ddcd24c05bf216b16b2675b3b0835f69f3fe4f5e42b754a566d7421c2",
+      "pose_quality": {
+        "idle": {
+          "edge_fraction_above_2x": 0.001078,
+          "edge_ratio_max": 15.92639,
+          "edge_ratio_p99": 1.26273,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.022658217125342644,
+          "peak_vertex_movement": 0.07537563934656406,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 345
+        },
+        "walk": {
+          "edge_fraction_above_2x": 0.001395,
+          "edge_ratio_max": 20.29349,
+          "edge_ratio_p99": 1.29966,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.025231730905744473,
+          "peak_vertex_movement": 0.26130841011581174,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 398
+        }
+      },
+      "source_sha256": "0fbd8898679ad4ced2e77c7e54e07c269debb833a4ebbd0dd2e76c29a00877c6",
+      "source_vertices": 223942,
+      "status": "verified authoring candidate",
+      "zero_weight_vertices": 0
+    },
+    {
+      "bones": 53,
+      "character": "tarot_17_dark_gomez",
+      "clip_ranges": {
+        "idle_Armature": [
+          1.0,
+          60.0
+        ],
+        "walk_Armature": [
+          1.0,
+          30.0
+        ]
+      },
+      "group": "dimension_tarot",
+      "output_sha256": "303449fbf345e17c9a2461506833cca4217c9a9c43ec3b1f7b0af45a3aea73cd",
+      "pose_quality": {
+        "idle": {
+          "edge_fraction_above_2x": 0.000926,
+          "edge_ratio_max": 13.59649,
+          "edge_ratio_p99": 1.19231,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.026377230799075634,
+          "peak_vertex_movement": 0.05581287075487325,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 293
+        },
+        "walk": {
+          "edge_fraction_above_2x": 0.001011,
+          "edge_ratio_max": 14.34367,
+          "edge_ratio_p99": 1.20907,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.029770948881574995,
+          "peak_vertex_movement": 0.35419823025839675,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 304
+        }
+      },
+      "source_sha256": "a7274f657704b874b96d31f6127ececd8da0084b5e9dab63722fbd609109be73",
+      "source_vertices": 206139,
+      "status": "verified authoring candidate",
+      "zero_weight_vertices": 0
+    },
+    {
+      "bones": 46,
+      "character": "tarot_18_feral_honey_thief",
+      "clip_ranges": {
+        "idle_Armature": [
+          1.0,
+          60.0
+        ],
+        "walk_Armature": [
+          1.0,
+          30.0
+        ]
+      },
+      "group": "dimension_tarot",
+      "output_sha256": "3c98085897dfe474f2643342ff5862345ac18787ba3193f51ad07a7c23599f06",
+      "pose_quality": {
+        "idle": {
+          "edge_fraction_above_2x": 0.001013,
+          "edge_ratio_max": 16.37289,
+          "edge_ratio_p99": 1.11295,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.03193159344176108,
+          "peak_vertex_movement": 0.05735571314929631,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 166
+        },
+        "walk": {
+          "edge_fraction_above_2x": 0.001254,
+          "edge_ratio_max": 24.70348,
+          "edge_ratio_p99": 1.16852,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.033355480769773516,
+          "peak_vertex_movement": 0.2687351590510918,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 224
+        }
+      },
+      "source_sha256": "67d8f0ffb3cffe1d6e09e5f3462f725e927a09a30361c919d42956952be375ba",
+      "source_vertices": 201826,
+      "status": "verified authoring candidate",
+      "zero_weight_vertices": 0
+    },
+    {
+      "bones": 27,
+      "character": "tarot_13_raw",
+      "clip_ranges": {
+        "idle_Armature": [
+          1.0,
+          60.0
+        ],
+        "walk_Armature": [
+          1.0,
+          30.0
+        ]
+      },
+      "group": "raw_tarot_five",
+      "original_geometry_texture_parity": {
+        "source_albedo_byte_exact": true,
+        "triangles_preserved": true
+      },
+      "output_sha256": "24ddbd61df8aca878c1f1775ccaca243c0c791867c481e2d60e79b20f01c8891",
+      "pose_quality": {
+        "idle": {
+          "edge_fraction_above_2x": 0.000624,
+          "edge_ratio_max": 32.06981,
+          "edge_ratio_p99": 1.23629,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.018494057772610265,
+          "peak_vertex_movement": 0.02790524984758284,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 613
+        },
+        "walk": {
+          "edge_fraction_above_2x": 0.000821,
+          "edge_ratio_max": 35.21767,
+          "edge_ratio_p99": 1.2463,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.020298972832433693,
+          "peak_vertex_movement": 0.16160320077909598,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 619
+        }
+      },
+      "source_sha256": "0a0c9087bffb910048b6b4269b8aa3aaf55fb3534f54a659c1a3e76959bce3b3",
+      "source_vertices": 651831,
+      "status": "verified full-density derivative; visual review pending",
+      "zero_weight_vertices": 0
+    },
+    {
+      "bones": 26,
+      "character": "tarot_09_raw",
+      "clip_ranges": {
+        "idle_Armature": [
+          1.0,
+          60.0
+        ],
+        "walk_Armature": [
+          1.0,
+          30.0
+        ]
+      },
+      "group": "raw_tarot_five",
+      "original_geometry_texture_parity": {
+        "animations": [
+          [
+            "idle",
+            78
+          ],
+          [
+            "walk",
+            78
+          ]
+        ],
+        "exported_triangles": 1667892,
+        "source_triangles": 1667892,
+        "texture": [
+          {
+            "byte_exact": true,
+            "decoded_exact": true,
+            "dimensions": [
+              2048,
+              2048
+            ],
+            "sha256": "ee5483f37e49e45922baee25556a7afdd30a69a168496527c470e09ad5a07348",
+            "source_dimensions": [
+              2048,
+              2048
+            ]
+          }
+        ]
+      },
+      "output_sha256": "2df1261de66a4bd090e939bd63cb2c7ac534183b1b189868864a790a07a9c8bd",
+      "pose_quality": {
+        "idle": {
+          "edge_fraction_above_2x": 0.001831,
+          "edge_ratio_max": 32.76421,
+          "edge_ratio_p99": 1.29873,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.040349645390249135,
+          "peak_vertex_movement": 0.027549116979637602,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 949
+        },
+        "walk": {
+          "edge_fraction_above_2x": 0.001995,
+          "edge_ratio_max": 33.20494,
+          "edge_ratio_p99": 1.326,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.04182914646784869,
+          "peak_vertex_movement": 0.12018016857664701,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 1019
+        }
+      },
+      "source_sha256": "b2c473015a0dea785425be17eb67ff83e75110196745fff421be690e70307a14",
+      "source_vertices": 833732,
+      "status": "verified full-density derivative; visual review pending",
+      "zero_weight_vertices": 0
+    },
+    {
+      "bones": 24,
+      "character": "tarot_12_raw",
+      "clip_ranges": {
+        "idle_Armature": [
+          1.0,
+          60.0
+        ],
+        "walk_Armature": [
+          1.0,
+          30.0
+        ]
+      },
+      "group": "raw_tarot_five",
+      "original_geometry_texture_parity": {
+        "animations": [
+          [
+            "idle",
+            72
+          ],
+          [
+            "walk",
+            72
+          ]
+        ],
+        "exported_triangles": 1797598,
+        "source_triangles": 1797598,
+        "texture": [
+          {
+            "byte_exact": true,
+            "decoded_exact": true,
+            "dimensions": [
+              2048,
+              2048
+            ],
+            "sha256": "c1b2ec458ddf40604255b9e86af27f9d8c49219c1df7f761a9cfc64322d9154f",
+            "source_dimensions": [
+              2048,
+              2048
+            ]
+          }
+        ]
+      },
+      "output_sha256": "c7ddb5dee4c03582403c0aa69d92310ce314f38f38bb7f67df5a12e6eb5594c7",
+      "pose_quality": {
+        "idle": {
+          "edge_fraction_above_2x": 0.000662,
+          "edge_ratio_max": 10.34281,
+          "edge_ratio_p99": 1.23457,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.019720172838270628,
+          "peak_vertex_movement": 0.03211913778920175,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 95
+        },
+        "walk": {
+          "edge_fraction_above_2x": 0.000826,
+          "edge_ratio_max": 11.13227,
+          "edge_ratio_p99": 1.27389,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.020303382583137308,
+          "peak_vertex_movement": 0.12897057474465978,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 173
+        }
+      },
+      "source_sha256": "068d200f2870f42e40b5c44c0e490541fdec8d92738c985f20deb598f2142de5",
+      "source_vertices": 898647,
+      "status": "verified full-density derivative; visual review pending",
+      "zero_weight_vertices": 0
+    },
+    {
+      "bones": 28,
+      "character": "tarot_14_raw",
+      "clip_ranges": {
+        "idle_Armature": [
+          1.0,
+          60.0
+        ],
+        "walk_Armature": [
+          1.0,
+          30.0
+        ]
+      },
+      "group": "raw_tarot_five",
+      "original_geometry_texture_parity": {
+        "animations": [
+          [
+            "idle",
+            84
+          ],
+          [
+            "walk",
+            84
+          ]
+        ],
+        "exported_triangles": 2441634,
+        "source_triangles": 2441634,
+        "texture": [
+          {
+            "byte_exact": true,
+            "decoded_exact": true,
+            "dimensions": [
+              2048,
+              2048
+            ],
+            "sha256": "3bce6220a33622ef832ed25f3665cde3bbb3e2cab062c75cae3b2ec605dbbbf3",
+            "source_dimensions": [
+              2048,
+              2048
+            ]
+          }
+        ]
+      },
+      "output_sha256": "df2137e6d0e8f18c25215d26080ba6f30360bab1df2387ca05196bdedc820a45",
+      "pose_quality": {
+        "idle": {
+          "edge_fraction_above_2x": 0.001164,
+          "edge_ratio_max": 19.11155,
+          "edge_ratio_p99": 1.16406,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.020968783820608666,
+          "peak_vertex_movement": 0.021670846964543012,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 371
+        },
+        "walk": {
+          "edge_fraction_above_2x": 0.001284,
+          "edge_ratio_max": 19.69566,
+          "edge_ratio_p99": 1.21073,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.021152928739318868,
+          "peak_vertex_movement": 0.17184294367702505,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 472
+        }
+      },
+      "source_sha256": "3933a272951c6285f167f7c7bd1d393478256c6a62f8ebfc3d51080dcbecddf2",
+      "source_vertices": 1220179,
+      "status": "verified full-density derivative; visual review pending",
+      "zero_weight_vertices": 0
+    },
+    {
+      "bones": 47,
+      "character": "tarot_15_raw",
+      "clip_ranges": {
+        "idle_Armature": [
+          1.0,
+          60.0
+        ],
+        "walk_Armature": [
+          1.0,
+          30.0
+        ]
+      },
+      "group": "raw_tarot_five",
+      "original_geometry_texture_parity": {
+        "animations": [
+          [
+            "idle",
+            141
+          ],
+          [
+            "walk",
+            141
+          ]
+        ],
+        "exported_triangles": 1491972,
+        "source_triangles": 1491972,
+        "texture": [
+          {
+            "byte_exact": true,
+            "decoded_exact": true,
+            "dimensions": [
+              2048,
+              2048
+            ],
+            "sha256": "212de3911a47176b238ca773f8c2da12ee2f2d68837941d042ed1d35df1577bb",
+            "source_dimensions": [
+              2048,
+              2048
+            ]
+          }
+        ]
+      },
+      "output_sha256": "b5d43df1c9a59a854026cadcd247125f4f3c9fb4640b47c7c34e9e0ed5eb220a",
+      "pose_quality": {
+        "idle": {
+          "edge_fraction_above_2x": 6.8e-05,
+          "edge_ratio_max": 8.42527,
+          "edge_ratio_p99": 1.02323,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.00466002182743289,
+          "peak_vertex_movement": 0.02785265724796625,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 0
+        },
+        "walk": {
+          "edge_fraction_above_2x": 0.000121,
+          "edge_ratio_max": 8.66622,
+          "edge_ratio_p99": 1.06311,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.006057334741890852,
+          "peak_vertex_movement": 0.12925503465416222,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 0
+        }
+      },
+      "source_sha256": "9d7cf9f29ea0bf44fe94b892bcc07f23ac7660f3bcc1a36dbd6c5afdc95a18b8",
+      "source_vertices": 745938,
+      "status": "verified full-density derivative; visual review pending",
+      "zero_weight_vertices": 0
+    },
+    {
+      "animation_ranges": {
+        "idle_Armature": [
+          1.0,
+          60.0
+        ],
+        "walk_Armature": [
+          1.0,
+          30.0
+        ]
+      },
+      "bones": 28,
+      "character": "plague_rat_villager",
+      "classification": "technical authoring candidate; remaining severe deformation requires repair and visual review",
+      "export_triangles": 1474162,
+      "group": "new_raw_six",
+      "original_texture_bytes_preserved": [
+        "Meshy_AI_Plague_Rat_Villager_20261225_image-to-3d-texture_obj/Meshy_AI_Plague_Rat_Villager_20261225_image-to-3d-texture.png"
+      ],
+      "original_texture_count": 1,
+      "output_sha256": "f9f2d2d86cbd6b9c7595cadc64121a8a1eeaf8d822da9d65999a81a5b59f3863",
+      "pose_quality": {
+        "idle": {
+          "edge_fraction_above_2x": 0.000498,
+          "edge_ratio_max": 15.46465,
+          "edge_ratio_p99": 1.12372,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.014613319999194413,
+          "peak_vertex_movement": 0.06074815179106291,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 31
+        },
+        "walk": {
+          "edge_fraction_above_2x": 0.001107,
+          "edge_ratio_max": 18.66143,
+          "edge_ratio_p99": 1.21228,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.015058054190596101,
+          "peak_vertex_movement": 0.19011395765482336,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 108
+        }
+      },
+      "source_archive_sha256": "0ad57731c07204dfd5a33ef5de1adbe617d62d66d9e040d0acb941a1b62067f9",
+      "source_obj_sha256": "76dd2913aa8ef6739bbb8d3a60a34a476d9bdaa1f20888e13dfc515639314c04",
+      "source_triangles": 1474162,
+      "source_vertices": 737091,
+      "status": "verified full-density derivative; localized deformation review pending",
+      "zero_weight_vertices": 0
+    },
+    {
+      "animation_ranges": {
+        "idle_Armature": [
+          1.0,
+          60.0
+        ],
+        "walk_Armature": [
+          1.0,
+          30.0
+        ]
+      },
+      "bones": 40,
+      "character": "riot_croak_ralph_raw",
+      "classification": "technical authoring candidate; remaining severe deformation requires repair and visual review",
+      "export_triangles": 1314660,
+      "group": "new_raw_six",
+      "original_texture_bytes_preserved": [
+        "Meshy_AI_RiotCroakRalph_20261225_image-to-3d-texture_obj/Meshy_AI_RiotCroakRalph_20261225_image-to-3d-texture.png"
+      ],
+      "original_texture_count": 1,
+      "output_sha256": "52183d6329e13e674756e490698b5a9c1c9d60ff40d25333379951ee45fbb78e",
+      "pose_quality": {
+        "idle": {
+          "edge_fraction_above_2x": 0.001677,
+          "edge_ratio_max": 67.54329,
+          "edge_ratio_p99": 1.16985,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.02480622653421129,
+          "peak_vertex_movement": 0.024352328457884768,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 958
+        },
+        "walk": {
+          "edge_fraction_above_2x": 0.002022,
+          "edge_ratio_max": 120.04805,
+          "edge_ratio_p99": 1.1963,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.025713192440592895,
+          "peak_vertex_movement": 0.1780793950735613,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 1118
+        }
+      },
+      "source_archive_sha256": "8cbc379ca2df41739dbc251ea15c709da22aa67a1845252a4fb34e849112fe4a",
+      "source_obj_sha256": "8c93d76c0aa339094f060a524b988024b52350bb30450ca8df161fed6a08c39a",
+      "source_triangles": 1314660,
+      "source_vertices": 657296,
+      "status": "verified full-density derivative; localized deformation review pending",
+      "zero_weight_vertices": 0
+    },
+    {
+      "animation_ranges": {
+        "idle_Armature": [
+          1.0,
+          60.0
+        ],
+        "walk_Armature": [
+          1.0,
+          30.0
+        ]
+      },
+      "bones": 47,
+      "character": "textured_rat_villager",
+      "classification": "technical authoring candidate; remaining severe deformation requires repair and visual review",
+      "export_triangles": 1928646,
+      "group": "new_raw_six",
+      "original_texture_bytes_preserved": [
+        "Meshy_AI_Textured_Rat_Villager_20261225_image-to-3d-texture_obj/Meshy_AI_Textured_Rat_Villager_20261225_image-to-3d-texture.png"
+      ],
+      "original_texture_count": 1,
+      "output_sha256": "6874dd13bbdddd89a7428b086b564d09dc0794be775d264797820fb4a1bd181e",
+      "pose_quality": {
+        "idle": {
+          "edge_fraction_above_2x": 0.000193,
+          "edge_ratio_max": 6.8382,
+          "edge_ratio_p99": 1.1929,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.019033374308175095,
+          "peak_vertex_movement": 0.08619587388200292,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 13
+        },
+        "walk": {
+          "edge_fraction_above_2x": 0.000477,
+          "edge_ratio_max": 7.59144,
+          "edge_ratio_p99": 1.23644,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.02129488532495817,
+          "peak_vertex_movement": 0.24870425956392428,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 21
+        }
+      },
+      "source_archive_sha256": "322eda93ea09a90153dcf870f21db795dad89744f27a6083c999498b21d7b6d2",
+      "source_obj_sha256": "857ede336088838585ff3f5b063e1fd56f9e7ff8c7b8d27a7c6650f5d36ed8c1",
+      "source_triangles": 1928646,
+      "source_vertices": 964309,
+      "status": "verified full-density derivative; localized deformation review pending",
+      "zero_weight_vertices": 0
+    },
+    {
+      "animation_ranges": {
+        "idle_Armature": [
+          1.0,
+          60.0
+        ],
+        "walk_Armature": [
+          1.0,
+          30.0
+        ]
+      },
+      "bones": 26,
+      "character": "black_bull",
+      "classification": "technical authoring candidate; remaining severe deformation requires repair and visual review",
+      "export_triangles": 2080618,
+      "group": "new_raw_six",
+      "original_texture_bytes_preserved": [
+        "Meshy_AI_Black_Bull_20261225_image-to-3d-texture_obj/Meshy_AI_Black_Bull_20261225_image-to-3d-texture.png"
+      ],
+      "original_texture_count": 1,
+      "output_sha256": "f541dd5a055a95e65577991c37b373a639b52bce11dba362e2bc80b7bfff20a7",
+      "pose_quality": {
+        "idle": {
+          "edge_fraction_above_2x": 1e-06,
+          "edge_ratio_max": 2.32601,
+          "edge_ratio_p99": 1.01717,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.0041508486645712925,
+          "peak_vertex_movement": 0.039804730645309344,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 0
+        },
+        "walk": {
+          "edge_fraction_above_2x": 0.000367,
+          "edge_ratio_max": 11.55656,
+          "edge_ratio_p99": 1.14294,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.03092224499756528,
+          "peak_vertex_movement": 0.20531635295236333,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 27
+        }
+      },
+      "source_archive_sha256": "85a8f0c5243d041cc17028ff26bceaa9506950b5f0361ce9c9c6a18badd658d2",
+      "source_obj_sha256": "60bedc2f81f2c02cd1dbc9cd1c08c42c4f80138e33ea0ba23ec924cac300ed83",
+      "source_triangles": 2080618,
+      "source_vertices": 1040283,
+      "status": "verified full-density derivative; localized deformation review pending",
+      "zero_weight_vertices": 0
+    },
+    {
+      "animation_ranges": {
+        "idle_Armature": [
+          1.0,
+          60.0
+        ],
+        "walk_Armature": [
+          1.0,
+          30.0
+        ]
+      },
+      "bones": 49,
+      "character": "berry_mad_jui_jui",
+      "classification": "technical authoring candidate; remaining severe deformation requires repair and visual review",
+      "export_triangles": 2288460,
+      "group": "new_raw_six",
+      "original_texture_bytes_preserved": [
+        "Meshy_AI_Berry_Mad_Jui_Jui_20261225_image-to-3d-texture_obj/Meshy_AI_Berry_Mad_Jui_Jui_20261225_image-to-3d-texture.png"
+      ],
+      "original_texture_count": 1,
+      "output_sha256": "75bd6a9416660b94fd33d1a21eff109e46cb1e47b1a01bc959c1e4b543c8543f",
+      "pose_quality": {
+        "idle": {
+          "edge_fraction_above_2x": 0.003338,
+          "edge_ratio_max": 30.16541,
+          "edge_ratio_p99": 1.14969,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.0375984896382184,
+          "peak_vertex_movement": 0.045499595741625924,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 4401
+        },
+        "walk": {
+          "edge_fraction_above_2x": 0.003982,
+          "edge_ratio_max": 30.84764,
+          "edge_ratio_p99": 1.28191,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.041852244773051654,
+          "peak_vertex_movement": 0.1694969183769596,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 4712
+        }
+      },
+      "source_archive_sha256": "2856c39dc0ee28b8608695ad70413f450f380510b552018cfba06d053cc7dde9",
+      "source_obj_sha256": "f58ff93934f555fd9449dc8ad7321b0aecea0d6cf70c871e4a58a6ecc0ac5702",
+      "source_triangles": 2288460,
+      "source_vertices": 1143810,
+      "status": "verified full-density derivative; localized deformation review pending",
+      "zero_weight_vertices": 0
+    },
+    {
+      "animation_ranges": {
+        "idle_Armature": [
+          1.0,
+          60.0
+        ],
+        "walk_Armature": [
+          1.0,
+          30.0
+        ]
+      },
+      "bones": 46,
+      "character": "badger_officer_raw",
+      "classification": "technical authoring candidate; remaining severe deformation requires repair and visual review",
+      "export_triangles": 1264144,
+      "group": "new_raw_six",
+      "original_texture_bytes_preserved": [
+        "Meshy_AI_Badger_Officer_20261225_image-to-3d-texture_obj/Meshy_AI_Badger_Officer_20261225_image-to-3d-texture.png"
+      ],
+      "original_texture_count": 1,
+      "output_sha256": "dcd75b1b8fc0a27ca595ecacc6046b42a9ed5478c69bb98a76df42464d51e0d4",
+      "pose_quality": {
+        "idle": {
+          "edge_fraction_above_2x": 0.000651,
+          "edge_ratio_max": 9.43874,
+          "edge_ratio_p99": 1.2759,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.017926665808405868,
+          "peak_vertex_movement": 0.031617814086991665,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 132
+        },
+        "walk": {
+          "edge_fraction_above_2x": 0.000997,
+          "edge_ratio_max": 9.7999,
+          "edge_ratio_p99": 1.32107,
+          "loop_position_error": 0.0,
+          "max_edge_growth_m": 0.018942960166572962,
+          "peak_vertex_movement": 0.25719311589884103,
+          "severe_edges_ratio_gt2_growth_gt_1cm": 148
+        }
+      },
+      "source_archive_sha256": "75e8e4070425a3acba9f4b831ce08174c6680542f2e5c3c706a38f16223ae9c5",
+      "source_obj_sha256": "1aaa5e4126b62e280c7aa81da0166942f3ede1d191eee21f28723f6643f00400",
+      "source_triangles": 1264144,
+      "source_vertices": 632066,
+      "status": "verified full-density derivative; localized deformation review pending",
+      "zero_weight_vertices": 0
     }
-  ]
+  ],
+  "scope": "actual native structural export evidence; no runtime replacement; GLB outputs distributed separately",
+  "total_verified_authoring_exports": 65
 }

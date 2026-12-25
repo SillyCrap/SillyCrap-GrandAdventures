@@ -564,7 +564,7 @@
       "source_sha256": "b2c473015a0dea785425be17eb67ff83e75110196745fff421be690e70307a14",
       "archive": "Rot-Carapace_Turtle_Meshy_AI_2026-12-24_f1b60f.obj.zip",
       "archive_sha256": "2f0629bb9d53446d5c489a19fc4330dc041189ee411b49cc1967fd99c289673c",
-      "status": "native proxy fallback exported original 833732 source vertices with zero unweighted, exact two cycles; review-only",
+      "status": "actual native full-density derivative exported; zero missing weights, exact idle/walk; visual or deformation review pending",
       "auto_proxy_vertices": 60000
     },
     {
@@ -579,7 +579,7 @@
       "source_sha256": "068d200f2870f42e40b5c44c0e490541fdec8d92738c985f20deb598f2142de5",
       "archive": "Dread-Chord_Alpaca_Meshy_AI_2026-12-24_151cb2.obj.zip",
       "archive_sha256": "2831596f1e215c30e2ddde5b170b9f4c29a1495fe23a09a3ce67ecc8c09ea64a",
-      "status": "measured source-only profile; not yet production-approved",
+      "status": "actual native full-density derivative exported; zero missing weights, exact idle/walk; visual or deformation review pending",
       "auto_proxy_vertices": 60000
     },
     {
@@ -594,7 +594,7 @@
       "source_sha256": "0a0c9087bffb910048b6b4269b8aa3aaf55fb3534f54a659c1a3e76959bce3b3",
       "archive": "Tyrant_Belton_the_Bull_Meshy_AI_2026-12-25_da6a42.obj.zip",
       "archive_sha256": "60cda3469df23f2fc2cdc1c5e857fdd60c6981da8292a33dda282f85a13f2bb3",
-      "status": "actual original full-density native source export verified; review-only; refined profile not identical to initial tested attempt"
+      "status": "actual native full-density derivative exported; zero missing weights, exact idle/walk; visual or deformation review pending; original native full auto succeeded; supplied refined profile not identical to original attempt"
     },
     {
       "character": "tarot_14_raw",
@@ -608,7 +608,7 @@
       "source_sha256": "3933a272951c6285f167f7c7bd1d393478256c6a62f8ebfc3d51080dcbecddf2",
       "archive": "Iron-Horn_Crone_Meshy_AI_2026-12-25_9803be.obj.zip",
       "archive_sha256": "6196147a2dc75a0209eb6a826adabb19081aa22fbc606c9125bf7960b48de68d",
-      "status": "measured source-only profile; not yet production-approved",
+      "status": "actual native full-density derivative exported; zero missing weights, exact idle/walk; visual or deformation review pending",
       "auto_proxy_vertices": 60000
     },
     {
@@ -623,7 +623,7 @@
       "source_sha256": "9d7cf9f29ea0bf44fe94b892bcc07f23ac7660f3bcc1a36dbd6c5afdc95a18b8",
       "archive": "The_Stinky_Mine_Bees_Meshy_AI_2026-12-25_1c3b1a.obj.zip",
       "archive_sha256": "073a8efb38372646890ccf2e95255d86208d2f87f12d688a1aa0d09445943faa",
-      "status": "measured source-only profile; not yet production-approved",
+      "status": "actual native full-density derivative exported; zero missing weights, exact idle/walk; visual or deformation review pending",
       "auto_proxy_vertices": 60000
     },
     {
@@ -637,7 +637,7 @@
       "source_sha256": "60bedc2f81f2c02cd1dbc9cd1c08c42c4f80138e33ea0ba23ec924cac300ed83",
       "archive": "export_Meshy_AI_2026-12-25_28033c.obj",
       "archive_sha256": "85a8f0c5243d041cc17028ff26bceaa9506950b5f0361ce9c9c6a18badd658d2",
-      "status": "measured source landmarks; actual native export pending",
+      "status": "actual native full-density derivative exported; zero missing weights, exact idle/walk; visual or deformation review pending",
       "auto_proxy_vertices": 60000
     },
     {
@@ -651,7 +651,7 @@
       "source_sha256": "76dd2913aa8ef6739bbb8d3a60a34a476d9bdaa1f20888e13dfc515639314c04",
       "archive": "export_Meshy_AI_2026-12-25_c28eb6.obj",
       "archive_sha256": "0ad57731c07204dfd5a33ef5de1adbe617d62d66d9e040d0acb941a1b62067f9",
-      "status": "measured source landmarks; actual native export pending",
+      "status": "actual native full-density derivative exported; zero missing weights, exact idle/walk; visual or deformation review pending",
       "auto_proxy_vertices": 60000
     },
     {
@@ -665,7 +665,7 @@
       "source_sha256": "857ede336088838585ff3f5b063e1fd56f9e7ff8c7b8d27a7c6650f5d36ed8c1",
       "archive": "export_Meshy_AI_2026-12-25_953d6b.obj",
       "archive_sha256": "322eda93ea09a90153dcf870f21db795dad89744f27a6083c999498b21d7b6d2",
-      "status": "measured source landmarks; actual native export pending",
+      "status": "actual native full-density derivative exported; zero missing weights, exact idle/walk; visual or deformation review pending",
       "auto_proxy_vertices": 60000
     },
     {
@@ -679,7 +679,7 @@
       "source_sha256": "f58ff93934f555fd9449dc8ad7321b0aecea0d6cf70c871e4a58a6ecc0ac5702",
       "archive": "export_Meshy_AI_2026-12-25_f727d3.obj",
       "archive_sha256": "2856c39dc0ee28b8608695ad70413f450f380510b552018cfba06d053cc7dde9",
-      "status": "measured source landmarks; actual native export pending",
+      "status": "actual native full-density derivative exported; zero missing weights, exact idle/walk; visual or deformation review pending",
       "auto_proxy_vertices": 60000
     },
     {
@@ -693,7 +693,7 @@
       "source_sha256": "8c93d76c0aa339094f060a524b988024b52350bb30450ca8df161fed6a08c39a",
       "archive": "export_Meshy_AI_2026-12-25_6ba2ed.obj",
       "archive_sha256": "8cbc379ca2df41739dbc251ea15c709da22aa67a1845252a4fb34e849112fe4a",
-      "status": "measured source landmarks; actual native export pending"
+      "status": "actual native full-density derivative exported; zero missing weights, exact idle/walk; visual or deformation review pending"
     },
     {
       "character": "badger_officer_raw",
@@ -706,7 +706,8 @@
       "source_sha256": "1aaa5e4126b62e280c7aa81da0166942f3ede1d191eee21f28723f6643f00400",
       "archive": "export_Meshy_AI_2026-12-25_dbede4.obj",
       "archive_sha256": "75e8e4070425a3acba9f4b831ce08174c6680542f2e5c3c706a38f16223ae9c5",
-      "status": "measured source landmarks; actual native export pending"
+      "status": "actual native full-density derivative exported; zero missing weights, exact idle/walk; visual or deformation review pending",
+      "auto_proxy_vertices": 60000
     }
   ],
   "new_drive_source_register": [
@@ -717,7 +718,7 @@
         "Meshy_AI_Plague_Rat_Villager_20261225_image-to-3d-texture_obj/Meshy_AI_Plague_Rat_Villager_20261225_image-to-3d-texture.obj"
       ],
       "bytes": 68830269,
-      "status": "exact actual source identified and measured anatomy guide authored; native Blender candidate verification pending"
+      "status": "actual native full-density derivative exported; review-only"
     },
     {
       "archive": "export_Meshy_AI_2026-12-25_28033c.obj",
@@ -726,7 +727,7 @@
         "Meshy_AI_Black_Bull_20261225_image-to-3d-texture_obj/Meshy_AI_Black_Bull_20261225_image-to-3d-texture.obj"
       ],
       "bytes": 85308138,
-      "status": "exact actual source identified and measured anatomy guide authored; native Blender candidate verification pending"
+      "status": "actual native full-density derivative exported; review-only"
     },
     {
       "archive": "export_Meshy_AI_2026-12-25_953d6b.obj",
@@ -735,7 +736,7 @@
         "Meshy_AI_Textured_Rat_Villager_20261225_image-to-3d-texture_obj/Meshy_AI_Textured_Rat_Villager_20261225_image-to-3d-texture.obj"
       ],
       "bytes": 80112356,
-      "status": "exact actual source identified and measured anatomy guide authored; native Blender candidate verification pending"
+      "status": "actual native full-density derivative exported; review-only"
     },
     {
       "archive": "export_Meshy_AI_2026-12-25_c2b7f6.obj",
@@ -753,7 +754,7 @@
         "Meshy_AI_Badger_Officer_20261225_image-to-3d-texture_obj/Meshy_AI_Badger_Officer_20261225_image-to-3d-texture.obj"
       ],
       "bytes": 61851419,
-      "status": "exact actual source identified and measured anatomy guide authored; native Blender candidate verification pending"
+      "status": "actual native full-density derivative exported; review-only"
     },
     {
       "archive": "export_Meshy_AI_2026-12-25_f727d3.obj",
@@ -762,7 +763,7 @@
         "Meshy_AI_Berry_Mad_Jui_Jui_20261225_image-to-3d-texture_obj/Meshy_AI_Berry_Mad_Jui_Jui_20261225_image-to-3d-texture.obj"
       ],
       "bytes": 111061300,
-      "status": "exact actual source identified and measured anatomy guide authored; native Blender candidate verification pending"
+      "status": "actual native full-density derivative exported; review-only"
     },
     {
       "archive": "export_Meshy_AI_2026-12-25_6ba2ed.obj",
@@ -771,7 +772,7 @@
         "Meshy_AI_RiotCroakRalph_20261225_image-to-3d-texture_obj/Meshy_AI_RiotCroakRalph_20261225_image-to-3d-texture.obj"
       ],
       "bytes": 70377312,
-      "status": "exact actual source identified and measured anatomy guide authored; native Blender candidate verification pending"
+      "status": "actual native full-density derivative exported; review-only"
     }
   ]
 }

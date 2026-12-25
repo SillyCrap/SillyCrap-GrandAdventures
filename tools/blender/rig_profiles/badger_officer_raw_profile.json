@@ -234,5 +234,7 @@
     "facing": "+Z",
     "measurement": "badger_measurement.json",
     "anatomy_basis": "Raw OBJ front +Z, Y up, normalized x/rear-to-front/height on whole mesh, actual measured orthographic landmark pixel mapping."
-  }
+  },
+  "auto_proxy_vertices": 60000,
+  "auto_proxy_reason": "Original exact 632066-vertex source full bone heat process exited -9; use true native proxy heat plus nearest vertex transfer preserving full original geometry"
 }
