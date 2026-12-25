@@ -34,6 +34,23 @@ func _hash_valid(s:Variant,n:=64)->bool:
 	for c in s:
 		if not c in "0123456789abcdef":return false
 	return true
+# The signed certificate stores a native integer, whereas JSON deserializes
+# numeric fields as floats. Compare only this exact numeric representation;
+# all other typed keys and values must remain identical to the certificate.
+func _profile_matches(certificate:Variant,manifest:Variant)->bool:
+	if not certificate is Dictionary or not manifest is Dictionary:return false
+	var expected=["engine_hash","engine_string","game_version","os","arch","features","lite","plain","handheld"]
+	if certificate.size()!=expected.size() or manifest.size()!=expected.size() or not certificate.has_all(expected) or not manifest.has_all(expected):return false
+	for key in ["engine_hash","engine_string","game_version","os","arch"]:
+		if not certificate[key] is String or not manifest[key] is String or certificate[key]!=manifest[key]:return false
+	for key in ["lite","plain"]:
+		if not certificate[key] is bool or not manifest[key] is bool or certificate[key]!=manifest[key]:return false
+	if not certificate.features is Array or not manifest.features is Array or certificate.features.size()!=manifest.features.size():return false
+	for i in certificate.features.size():
+		if not certificate.features[i] is String or not manifest.features[i] is String or certificate.features[i]!=manifest.features[i]:return false
+	if not certificate.handheld is int:return false
+	var n=manifest.handheld
+	return (n is int or n is float) and is_finite(float(n)) and float(n)==float(certificate.handheld)
 func _owner_ok(owner:Variant)->bool:
 	if not owner is String:return false
 	if owner in ["lower","high"]:return true
@@ -103,7 +120,7 @@ func _building_ok(m:Dictionary,scope:Dictionary,source:String)->bool:
 	if not b is Dictionary or b.get("host_certified")!=true or b.get("expanded_admission")!=true or b.get("host_contract")!="swept_xyz_and_explicit_destination_v1" or b.get("certificate")!=BUILDING_CERT or b.get("scope_flags")!={"LanternTown":true,"JadeValley":true,"HoneyBog":true}:return false
 	if _artifact_sha(BUILDING_CERT)!=scope.owner_registry.building_proxy_certificate:return false
 	var c=_load(BUILDING_CERT,"building_proxy_host_certificate")
-	if c.get("schema")!=1 or c.get("actual_native_host_verified")!=true or c.get("source_commit")!=source or c.get("engine_hash")!=Engine.get_version_info().hash or c.get("profile")!=m.profile or c.get("source")!=m.building_source or c.get("scope_flags")!=b.scope_flags or c.get("native_report_sha")!=b.get("native_report_sha") or c.get("host_contract")!="physical_xyz_and_explicit_portal_destinations_v1":return false
+	if c.get("schema")!=1 or c.get("actual_native_host_verified")!=true or c.get("source_commit")!=source or c.get("engine_hash")!=Engine.get_version_info().hash or not _profile_matches(c.get("profile"),m.profile) or c.get("source")!=m.building_source or c.get("scope_flags")!=b.scope_flags or c.get("native_report_sha")!=b.get("native_report_sha") or c.get("host_contract")!="physical_xyz_and_explicit_portal_destinations_v1":return false
 	var expected={}
 	for region in REGIONS:
 		for name in REGIONS[region]:expected[region+"/"+name]=true
@@ -186,7 +203,7 @@ func open(lite:bool,plain:bool,handheld:int)->bool:
 	var combined=m.get("physical_stream_profile",{});var terrain=m.get("terrain_stream",{});var source=m.get("source_commit","")
 	if not _hash_valid(source,40) or not combined is Dictionary or combined.get("schema")!=1 or combined.get("host_contract")!=COMBINED or combined.get("source_commit")!=source or not terrain is Dictionary or terrain.get("source_commit")!=source or terrain.get("host_contract")!=CONTRACT or terrain.get("host_certified")!=true or terrain.get("paths")!=PATHS:return _reject("not jointly certified")
 	var c=_load(PATHS.certificate,"world_stream_host_certificate")
-	if c.get("schema")!=1 or c.get("actual_native_host_verified")!=true or c.get("source_commit")!=source or c.get("host_contract")!=CONTRACT or c.get("engine_hash")!=Engine.get_version_info().hash or c.get("profile")!=m.profile or c.get("native_report_sha")!=terrain.get("native_report_sha") or not _hash_valid(c.get("native_report_sha")):return _reject("host certificate mismatch")
+	if c.get("schema")!=1 or c.get("actual_native_host_verified")!=true or c.get("source_commit")!=source or c.get("host_contract")!=CONTRACT or c.get("engine_hash")!=Engine.get_version_info().hash or not _profile_matches(c.get("profile"),m.profile) or c.get("native_report_sha")!=terrain.get("native_report_sha") or not _hash_valid(c.get("native_report_sha")):return _reject("host certificate mismatch")
 	if not _scope_ok(c.get("scope"),terrain,combined) or not _active_ok(c.get("lower_active")) or not _active_ok(c.get("high_active")):return _reject("host scope mismatch")
 	_scope=c.scope.duplicate(true)
 	if _artifact_sha(PATHS.registry)!=_scope.checkpoint_registry_sha or terrain.get("checkpoint_registry_sha")!=_scope.checkpoint_registry_sha:return _reject("checkpoint registry bytes mismatch")
