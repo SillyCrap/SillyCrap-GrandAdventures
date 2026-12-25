@@ -12,6 +12,7 @@ const DOCKS := preload("res://scripts/buildings/harbour.gd")
 const BOARDWALK := preload("res://scripts/buildings/boardwalk.gd")
 const PAVING := preload("res://scripts/buildings/paving.gd")
 const STALL := preload("res://scripts/buildings/stall.gd")
+const WAYFIND := preload("res://scripts/world/cloud_ferry_wayfinding.gd")
 const PLACE := {"rock": 0.5, "snow": 0.45, "cold": 0.5, "wind": 0.6, "green": 0.3}
 const RED := {"wall": Color("c9583c"), "post": Color("a82a1f"), "trim": Color("2f6f7c"), "door": Color("8a2018")}
 const TAR := {"wall": Color("6b5644"), "post": Color("3c2c20"), "trim": Color("8a3b25"), "door": Color("5a3a26"), "wood": Color("6a523c")}
@@ -78,7 +79,8 @@ func _wharves() -> void:
 			["Lower", LOWER, {"cranes": 0, "lamps": 3, "cargo": 0.95, "keep": [Rect2(-7.0, 2.4, 14.0, 3.2), Rect2(-0.8, 0.0, 7.8, 3.0)], "gaps": [["right", 3.8, 3.2]]}]]:
 		var w: Array = q[1]; var at := Transform3D(Basis(Vector3.UP, PI), w[0]); var seed_ := hash(q[0]) % 97
 		made[q[0]] = DOCKS.wharf(self, at, w[1], seed_, {"place": PLACE, "dock": {"stall": false, "rail": "poles", "open": []}.merged(q[2])}, ground)
-		if w.size() > 2: made[q[0] + "Gangway"] = DOCKS.wharf(self, at * Transform3D(Basis.IDENTITY, Vector3(w[2], 0, w[1].y)), Vector2(DOCKS.GANGWAY, w[3]), seed_ + 1, {"place": PLACE, "dock": {"cranes": 0, "lamps": 2, "cargo": 0.0, "stall": false, "open": [], "rail": "rope", "gaps": [["front", 0.0, 4.3]], "front_of": true, "signal": 1}}, ground)
+		if w.size() > 2: made[q[0] + "Gangway"] = DOCKS.wharf(self, at * Transform3D(Basis.IDENTITY, Vector3(w[2], 0, w[1].y)), Vector2(DOCKS.GANGWAY, w[3]), seed_ + 1, {"place": PLACE, "dock": {"cranes": 0, "lamps": 2, "cargo": 0.0, "stall": false, "open": [], "rail": "rope", "gaps": [["front", 0.0, 4.3]], "front_of": true, "signal": 0}}, ground)
+	WAYFIND.mainland(made["Main"], made["MainGangway"])
 	made["Tea"] = DOCKS.wharf(self, Transform3D(Basis(Vector3.UP, PI), TEA), Vector2(9.0, 4.8), 11, {"place": PLACE, "dock": {"cranes": 0, "lamps": 2, "cargo": 0.0, "stall": false, "rail": "poles", "open": [], "gaps": [["back", 0.0, 9.0]]}}, ground)
 	made["TeaStall"] = STALL.put(self, Transform3D(Basis.IDENTITY, TEA + Vector3(2.4, 0.0, -2.9)), {"trade": "tea", "seed": 4, "name": "THE HANGING TEAPOT", "place": PLACE})
 

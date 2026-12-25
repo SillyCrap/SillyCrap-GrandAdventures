@@ -10,6 +10,7 @@ const MAKER := preload("res://scripts/buildings/building_maker.gd")
 const PIECES := preload("res://scripts/buildings/pieces.gd")
 const GOODS := preload("res://scripts/buildings/goods.gd")
 const DOCKS := preload("res://scripts/buildings/harbour.gd")
+const WAYFIND := preload("res://scripts/world/cloud_ferry_wayfinding.gd")
 const PAVING := preload("res://scripts/buildings/paving.gd")
 const STALL := preload("res://scripts/buildings/stall.gd")
 const FINE := preload("res://scripts/visual/how_fine.gd")
@@ -138,7 +139,8 @@ func _piece(key: String, draw: Callable, at: Vector3, turn: float, called: Strin
 func _pier(k: String, q: Array, ground: Callable) -> void:
 	var at := Transform3D(Basis(Vector3.UP, deg_to_rad(q[1])), q[0]); var size: Vector2 = q[2]; var long: float = q[3]; var seed_ := hash(k) % 97
 	made[k + "Pier"] = DOCKS.wharf(self, at, size, seed_, {"place": PLACE, "dock": {"cranes": q[4], "lamps": 3, "cargo": 1.0 if q[4] else 0.25, "stall": false, "rail": "poles", "open": [], "gaps": [["front", 0.0, DOCKS.GANGWAY + 0.4]], "keep": [Rect2(-3.6, 0, 7.2, size.y)] + ([Rect2(-6.8, 2.0, 3.2, 2.6)] if k == "Freight" else [])}}, ground)
-	made[k + "Gangway"] = DOCKS.wharf(self, at * Transform3D(Basis.IDENTITY, Vector3(0, 0, size.y)), Vector2(DOCKS.GANGWAY, long), seed_ + 1, {"place": PLACE, "dock": {"cranes": 0, "lamps": 2, "cargo": 0.0, "stall": false, "open": [], "rail": "rope", "gaps": [["front", 0.0, 4.3]], "front_of": true, "signal": 1}}, ground)
+	made[k + "Gangway"] = DOCKS.wharf(self, at * Transform3D(Basis.IDENTITY, Vector3(0, 0, size.y)), Vector2(DOCKS.GANGWAY, long), seed_ + 1, {"place": PLACE, "dock": {"cranes": 0, "lamps": 2, "cargo": 0.0, "stall": false, "open": [], "rail": "rope", "gaps": [["front", 0.0, 4.3]], "front_of": true, "signal": 1 if k == "Passengers" else 0}}, ground)
+	WAYFIND.island_pier(k, made[k + "Pier"], made[k + "Gangway"], DOCKS.GANGWAY, long)
 
 
 ## The little bridge: one stone arch over the spring's water.

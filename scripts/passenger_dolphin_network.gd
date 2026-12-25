@@ -99,8 +99,10 @@ func build(level:Node)->Node3D:
   var berth:=Transform3D(Basis(Vector3.UP,yaws[i]),saddles[i])*Transform3D(Basis.IDENTITY,Vector3(0,0,-19.0))
   preload("res://scripts/buildings/downdraft.gd").on(self,berth,Vector2(11.0,16.4),0.8,i==2)
   # Red smoke or green: may you board? (The island bobs, and its post with it.)
-  var isle:Node3D=islands._island_body if i==0 else self
-  preload("res://scripts/buildings/berth_signal.gd").beside(isle,Transform3D(Basis(Vector3.UP,yaws[i]),saddles[i]),{"snow":0.0 if i==2 else 0.6})
+  # Cloud passenger signal is fitted directly to its authored moving gangway.
+  # The other berths retain the existing survey-based posts.
+  if i!=0:
+   preload("res://scripts/buildings/berth_signal.gd").beside(self,Transform3D(Basis(Vector3.UP,yaws[i]),saddles[i]),{"snow":0.0 if i==2 else 0.6})
  if ferries.size()==2:
   level.ridge.ferry=ferries[0]
   level.gloom.ferry=ferries[1]

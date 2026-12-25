@@ -61,10 +61,10 @@ func build(_terrain: Node = null, live := true) -> Node3D:
 	for k in ["a", "b"]: lands[k] = ground(k); _rock(k)
 	_crumbs()
 	var bridge = load("res://scripts/world/wind_bridge.gd")
-	bridges.append(bridge.put(island, ACROSS[0], ACROSS[1], {"wide": 4.6, "sag": 0.55, "seed": 4, "names": ["FREIGHT ISLAND", "PASSENGERS, MOSTLY"]}))
+	bridges.append(bridge.put(island, ACROSS[0], ACROSS[1], {"wide": 4.6, "sag": 0.55, "seed": 4, "names": ["FREIGHT ISLAND", "PASSENGER FERRY"]}))
 	bridges.append(bridge.put(hinge, ASHORE[0], ASHORE[1], {"wide": 4.2, "sag": 0.45, "seed": 7, "gates": [false, false]}))
 	for e in 2:                                                                 # (its gates don't swing with it: one's on the shore, one's on the island)
-		var gate: Node3D = bridge.gate(4.2, ["CLOUD DOCK", "THE FLOATING HARBOUR"][e], 11 + e); var way: Vector3 = ASHORE[1 - e] - ASHORE[e]; gate.transform = Transform3D(Basis(Vector3.UP, atan2(-way.x, -way.z)), ASHORE[e]); (self if e == 0 else island).add_child(gate)
+		var gate: Node3D = bridge.gate(4.2, ["CLOUD DOCK", "PASSENGERS VIA TWO BRIDGES"][e], 11 + e); var way: Vector3 = ASHORE[1 - e] - ASHORE[e]; gate.transform = Transform3D(Basis(Vector3.UP, atan2(-way.x, -way.z)), ASHORE[e]); (self if e == 0 else island).add_child(gate)
 	place = load("res://scripts/world/harbour_place.gd").new(); island.add_child(place); place.build(self, live)
 	if live:
 		for k in lands: load("res://scripts/land/dress.gd").dress(lands[k], island)
