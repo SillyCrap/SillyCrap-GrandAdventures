@@ -1027,7 +1027,68 @@
       "source_sha256": "4ccde847b43261bda2b7df493ee70eb05f66e581a61c161ea993c4780fec3a43",
       "source_vertices": 16385,
       "status": "verified authoring candidate",
-      "zero_weight_vertices": 0
+      "zero_weight_vertices": 0,
+      "measured_biped_retake": {
+        "output_sha256": "f2ecd9d4d636b3b9a1395e2637f1d199f4e0beadf92bdd1c2a13c0deb24528be",
+        "source_candidate_sha256": "174edebf3fd7a2d09c1f257965d3a5ddabe990eec630ba892b4ab21e1dc65ec7",
+        "bones": 26,
+        "triangles": 10311,
+        "zero_weight_vertices": 0,
+        "source_textures_and_triangles_preserved": true,
+        "frame_samples": {
+          "idle": 60,
+          "walk": 30
+        },
+        "quality": {
+          "idle": {
+            "severe_edges_per_frame_max": 0,
+            "severe_unique_all_frames": 0,
+            "max_edge_growth_m": 0.003242015838623047,
+            "root_translation_max_m": 7.105426934084516e-15,
+            "seam_max_vertex_error_m": 0
+          },
+          "walk": {
+            "severe_edges_per_frame_max": 0,
+            "severe_unique_all_frames": 0,
+            "max_edge_growth_m": 0.04637877643108368,
+            "root_translation_max_m": 3.5527134670422874e-15,
+            "seam_max_vertex_error_m": 0
+          }
+        },
+        "contact_metrics": {
+          "l": {
+            "knee_flex_deg": [
+              40.7378778327865,
+              78.4701514118764
+            ],
+            "elbow_flex_deg": [
+              74.04128599931089,
+              95.99746184107214
+            ],
+            "max_sampled_stance_floor_error_m": 0.000026615444966182622,
+            "max_swing_clearance_m": 0.04578292862495914,
+            "stance_virtual_y_drift_m": 0.00007783862188647309,
+            "stance_lateral_drift_m": 0.000020497224547638693
+          },
+          "r": {
+            "knee_flex_deg": [
+              41.370124538592485,
+              78.24278124459585
+            ],
+            "elbow_flex_deg": [
+              34.002713669601555,
+              58.95297465102418
+            ],
+            "max_sampled_stance_floor_error_m": 0.0002729497711868589,
+            "max_swing_clearance_m": 0.04581172511896625,
+            "stance_virtual_y_drift_m": 0.00032926181709325153,
+            "stance_lateral_drift_m": 0.00010148592685396696
+          }
+        },
+        "report": "tools/blender/review_evidence/ralph_biped_contact.json",
+        "production_ready": false,
+        "preview_delivered": true
+      }
     },
     {
       "bones": 26,
