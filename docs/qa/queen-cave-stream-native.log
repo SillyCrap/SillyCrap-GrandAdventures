@@ -1,0 +1,86 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS source-authored exact cave face payload available
+PASS high authored hall not decoded at fresh launch
+PASS actual owner integrated into original Queen cave constructor
+PASS actual cold hall proxy and resident entrance only; no deep shape or high hall resource
+PASS source high hall still not decoded after actual live cave construction
+PASS original four high entrance corridor meshes resident
+PASS native resident crossing/entrance exact triangle count and backfaces
+PASS resident original portal/corridor floor ray 2
+PASS resident original portal/corridor floor ray 3
+PASS resident original portal/corridor floor ray 4
+PASS resident original portal/corridor floor ray 5
+PASS resident original portal/corridor floor ray 6
+PASS resident original portal/corridor floor ray 7
+PASS resident original portal/corridor floor ray 8
+PASS actual Valley quest/discovery/royal gate references valid before admission
+PASS original turtle collider/court remain physically resident
+CAVE_HONEY ["honey", -58.5]
+PASS actual original live honey registration
+PASS P1 same XZ wrong altitude does not wake
+PASS P2 wrong altitude does not wake
+PASS unverified movement provider blocks critical cave and cannot queue
+PASS unverified active NPC cannot bypass cave safety
+PASS P2 actual critical swept portal blocked before native readiness
+PASS valid provider queues one real hall admission
+PASS verified active NPC held by same physical gate while hall queued
+PASS explicit deeper return/checkpoint requires physical readiness
+CAVE_STREAM_STATUS { "state": 3, "resident_triangles": 19608, "deep_triangles": 22392, "near_blocks": 18, "near_resource_loads": 1, "proxy_blocks": 0, "physical_shape_count": 2, "error": "" } memory_delta=124694871
+PASS real exact high hall and deep collision physically admitted
+PASS source original high hall resource decoded exactly once at admission (ephemeral wrapper need not stay cached)
+PASS both seats and explicit return admitted only after native readiness
+PASS verified actual NPC uses same ready physical owner
+PASS same actual gameplay objects and pantry state survive wake
+PASS all original 42,000 collision triangles represented across physically registered shapes
+PASS every original ordered source triangle winding retained in its exact partition
+PASS once admitted, owner monotonic and no eviction/reset on exit
+PASS ordinary production default is unchanged
+PASS actual Valley nest/discovery/royal gate transforms exact
+PASS actual camera/weather cave shelter centerline metadata exact
+PASS author face array exactly matches original monolithic native collision
+PASS all 18 exact original native high meshes, materials, layers, transforms, shadow flags, visibility ranges match
+PASS native floor/roof/side ray parity route_0
+PASS resident original corridor parity route_0
+PASS native floor/roof/side ray parity route_1
+PASS resident original corridor parity route_1
+PASS native floor/roof/side ray parity route_2
+PASS resident original corridor parity route_2
+PASS native floor/roof/side ray parity route_3
+PASS resident original corridor parity route_3
+PASS native floor/roof/side ray parity route_4
+PASS resident original corridor parity route_4
+PASS native floor/roof/side ray parity route_5
+PASS resident original corridor parity route_5
+PASS native floor/roof/side ray parity route_6
+PASS resident original corridor parity route_6
+PASS native floor/roof/side ray parity route_7
+PASS resident original corridor parity route_7
+PASS native floor/roof/side ray parity route_8
+PASS resident original corridor parity route_8
+PASS native floor/roof/side ray parity floor_(-27.0, -20.0)
+PASS native floor/roof/side ray parity roof_(-27.0, -20.0)
+PASS native floor/roof/side ray parity floor_(0.0, -15.0)
+PASS native floor/roof/side ray parity roof_(0.0, -15.0)
+PASS native floor/roof/side ray parity floor_(22.0, -18.0)
+PASS native floor/roof/side ray parity roof_(22.0, -18.0)
+PASS native floor/roof/side ray parity floor_(-22.0, -8.0)
+PASS native floor/roof/side ray parity roof_(-22.0, -8.0)
+PASS native floor/roof/side ray parity floor_(18.0, -8.0)
+PASS native floor/roof/side ray parity roof_(18.0, -8.0)
+PASS native floor/roof/side ray parity floor_(0.0, 15.0)
+PASS native floor/roof/side ray parity roof_(0.0, 15.0)
+PASS native floor/roof/side ray parity side_-12.0_-1.0
+PASS native floor/roof/side ray parity side_-12.0_1.0
+PASS native floor/roof/side ray parity side_-22.0_-1.0
+PASS native floor/roof/side ray parity side_-22.0_1.0
+PASS native floor/roof/side ray parity side_12.0_-1.0
+PASS native floor/roof/side ray parity side_12.0_1.0
+CAVE_DEEP_REAL_RAYS_MISSING_BEFORE 14/14
+PASS actual deep floor/roof/side native ray contacts absent before admission, exact after
+PASS corrupt artifact rejected before any publication
+PASS unverified artifact rejected before any publication
+PASS unmatched mobile/light profile rejects without changing authored quality
+PASS wrong owner world transform refuses candidate
+PASS actual constructor corrupt immutable artifact falls back to original full physical owner
+QUEEN_CAVE_STREAM_QA 80/80

@@ -8,6 +8,7 @@ const FINE := preload("res://scripts/visual/how_fine.gd")
 const COURT := preload("res://scripts/world/queen_court.gd")
 const YARD := preload("res://scripts/world/queen_yard.gd")
 const AIR := preload("res://scripts/world/queen_air.gd")
+const ROCK_STREAM := preload("res://scripts/world/queen_cave_stream_owner.gd")
 const AT := "res://assets/models/hive/"
 const HOME := Vector3(-181.0, -58.5, -204.0)
 const ROOM := AABB(Vector3(-233.0, -62.0, -252.0), Vector3(99.0, 36.5, 81.0))      # all of the hall, in the world: nothing of the old world's unseen walls stands in it (level.gd wall())
@@ -25,12 +26,15 @@ var hall := Node3D.new(); var way := Node3D.new()  # the two halves of it: you o
 var turtle: Node3D
 var spots: Resource
 var made := {}
+var rock_stream: Node3D
+var _rock_artifact: Resource
+var _rock_host_verified := false
 var prompt: Label3D                                # "Talk to the Queen" (quests.gd shows it)
 static var _deep := PackedFloat32Array(); static var _deep_at := PackedFloat32Array()
 
 
-static func build() -> Node3D:
-	var me = new(); me.name = "BeeCavern"; me.position = HOME; me._make(); return me
+static func build(rock_artifact: Resource = null, host_verified := false) -> Node3D:
+	var me = new(); me.name = "BeeCavern"; me.position = HOME; me._rock_artifact = rock_artifact; me._rock_host_verified = host_verified; me._make(); return me
 
 
 func _make() -> void:
@@ -56,6 +60,15 @@ static func layers(node: Node, of_hall := false) -> void:
 
 func _rock() -> void:
 	var skin: Material = load("res://scripts/land/skin.gd").material(PLACE, "", true, {"stone": STONE})
+	if _rock_artifact != null and _rock_host_verified:
+		var candidate = ROCK_STREAM.new()
+		if candidate.prepare(self,_rock_artifact,_rock_host_verified,skin):
+			rock_stream=candidate;add_child(candidate)
+			_stone=TriangleMesh.new();_stone.create_from_faces(candidate.analytic_faces())
+			for block in load(AT+"rock_down.res").get_meta("blocks"):
+				var m:=MeshInstance3D.new();m.name="Rock";m.mesh=block;m.material_override=skin;way.add_child(m,true)
+			return
+		candidate.free()
 	for q in [["hall", hall], ["down", way]]:
 		for block in load(AT + ("rock_light_" if FINE.lite else "rock_") + q[0] + ".res").get_meta("blocks"): var m := MeshInstance3D.new(); m.name = "Rock"; m.mesh = block; m.material_override = skin; q[1].add_child(m, true)
 	var body := StaticBody3D.new(); body.name = "CaveFloor"; body.add_to_group("land"); var shape := CollisionShape3D.new(); shape.shape = load(AT + "solid.res"); body.add_child(shape); add_child(body)
