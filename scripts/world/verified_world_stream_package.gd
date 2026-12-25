@@ -7,6 +7,7 @@ const PACKAGE=preload("res://scripts/land/cache/package_cache.gd")
 const PREP=preload("res://scripts/land/high_prepared_generation.gd")
 const FINE=preload("res://scripts/visual/how_fine.gd")
 const MODES=preload("res://scripts/world/stream_mode_scope.gd")
+const WINDOWS_PREVIEW=preload("res://scripts/world/windows_preview_scope.gd")
 const CONTRACT="physical_xyz_terrain_scatter_transport_and_checkpoint_v1"
 const COMBINED="combined_physical_xyz_terrain_cave_building_v1"
 const LOWER="res://assets/land/lower_slopes.res"
@@ -24,10 +25,11 @@ var _prepared_record:Dictionary={}
 var _keys:Dictionary={}
 var _owner_rows:Dictionary={}
 var _verified:=false
+var _windows_preview:=false
 var _prepared_checked:Resource
 
 func _reject(reason:String)->bool:
-	_verified=false;_base.clear();_scope.clear();_registry.clear();_profile.clear();_keys.clear();_owner_rows.clear();_prepared_record.clear();_prepared_checked=null;_gate=null;error=reason
+	_verified=false;_windows_preview=false;_base.clear();_scope.clear();_registry.clear();_profile.clear();_keys.clear();_owner_rows.clear();_prepared_record.clear();_prepared_checked=null;_gate=null;error=reason
 	return false
 func _hash_valid(s:Variant,n:=64)->bool:
 	if not s is String or s.length()!=n:return false
@@ -173,6 +175,9 @@ func profile_compatible(lite:bool,plain:bool,handheld:int)->bool:
 	# authored build. Never reopen a different immutable profile or claim
 	# Lite/Plain(1) can use this original full-resolution physical pack.
 	return original==handheld or not plain and OS.get_name() in ["Linux","Windows"] and original in [-1,0] and handheld in [-1,0]
+# A true preview permit verifies the signed *portable* contract; it is not
+# proof that Windows hardware has passed the reference Linux route tests.
+func windows_preview_active()->bool:return _windows_preview and is_verified_for_stream()
 func is_verified_for_stream()->bool:
 	return _verified and _gate!=null and _gate.ready() and profile_compatible(FINE.lite,FINE.plain_materials(),FINE.handheld)
 func verify_prepared(prepared:Resource)->bool:
@@ -200,6 +205,20 @@ func open(lite:bool,plain:bool,handheld:int)->bool:
 	var m:Dictionary=_gate._manifest
 	_profile=m.profile.duplicate(true)
 	if not profile_compatible(lite,plain,handheld):return _reject("not exact package profile")
+	var preview:=false
+	if m.has(WINDOWS_PREVIEW.MARKER):
+		if not WINDOWS_PREVIEW.requested():return _reject("Windows hardware preview not selected")
+		var reference:=WINDOWS_PREVIEW.inspect(m)
+		if reference.is_empty():return _reject("Windows portable reference or target inventory mismatch")
+		var marker:Dictionary=m[WINDOWS_PREVIEW.MARKER]
+		if _artifact_sha(PATHS.certificate)!=marker.reference_host_sha or _artifact_sha(BUILDING_CERT)!=marker.reference_building_sha:return _reject("Windows Linux reference certificate bytes mismatch")
+		# Read-only local evidence view. Keep the original immutable target
+		# PackageCache, Windows profile, import/artifact inventory and signature.
+		# The unchanged Linux certificates are validated only as Linux evidence.
+		m=m.duplicate(false)
+		for key in reference:m[key]=reference[key]
+		preview=true
+	elif WINDOWS_PREVIEW.requested():return _reject("Windows preview package missing")
 	var combined=m.get("physical_stream_profile",{});var terrain=m.get("terrain_stream",{});var source=m.get("source_commit","")
 	if not _hash_valid(source,40) or not combined is Dictionary or combined.get("schema")!=1 or combined.get("host_contract")!=COMBINED or combined.get("source_commit")!=source or not terrain is Dictionary or terrain.get("source_commit")!=source or terrain.get("host_contract")!=CONTRACT or terrain.get("host_certified")!=true or terrain.get("paths")!=PATHS:return _reject("not jointly certified")
 	var c=_load(PATHS.certificate,"world_stream_host_certificate")
@@ -224,7 +243,7 @@ func open(lite:bool,plain:bool,handheld:int)->bool:
 	if cave==null:return _reject("physical cave owner mismatch")
 	_prepared_record=terrain.duplicate(true)
 	_base={"lower_plan":lower,"high_plan":high,"lower_active":c.lower_active.duplicate(true),"high_active":c.high_active.duplicate(true),"prepared_path":_gate.artifact_path(PATHS.prepared),"cave_artifact":cave,"cave_host_verified":true,"building_options":{"runtime_admission":true,"expanded_admission":true,"jade_admission":true,"bog_admission":true}}
-	_verified=true;error=""
+	_verified=true;_windows_preview=preview;error=""
 	# Do not decode high until a real selected physical world needs it.
 	# Host loads the verified path once; verify_prepared checks its complete
 	# exact typed cut and native geometry before any detached publication.

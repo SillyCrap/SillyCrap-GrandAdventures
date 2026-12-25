@@ -86,9 +86,10 @@ func _run():
 		var split=item.split("=",true,1)
 		if split.size()==2:args[split[0]]=split[1]
 	var physical=String(args.get("physical_stream","0"))
-	if physical not in ["0","1"]:fail("physical_stream must be explicitly 0 or 1");return
+	if physical not in ["0","1","preview"]:fail("physical_stream must be explicitly 0, 1, or Windows preview");return
 	var target=String(args.get("target",""))
 	if not target in ["Linux","Windows"]:fail("only desktop x86_64 import-profile proof is implemented");return
+	if physical=="preview" and target!="Windows":fail("Windows preview cannot certify another platform");return
 	var out=String(args.get("out",""))
 	if not out.begins_with("user://packaged_cache_stage/") or ".." in out or DirAccess.dir_exists_absolute(ProjectSettings.globalize_path(out)):fail("unsafe/existing output");return
 	var stage=out+".staging"
@@ -103,7 +104,7 @@ func _run():
 	if source_info.is_empty() or building_source.is_empty():fail("exact current source identity unavailable");return
 	var imports=_imports(bake)
 	if imports.is_empty():fail("complete selected imported dependency bytes unavailable");return
-	var manifest={"schema":1,"profile":{"engine_hash":Engine.get_version_info().hash,"engine_string":Engine.get_version_info().string,"game_version":str(ProjectSettings.get_setting("application/config/version","")),"os":target,"arch":"x86_64","features":[],"lite":fine.lite,"plain":fine.plain_materials(),"handheld":fine.handheld},"artifacts":{},"imports":imports,"regions":{},"building_source":building_source,"lower":_info("res://assets/land/lower_slopes.res")}
+	var manifest={"schema":1,"profile":{"engine_hash":Engine.get_version_info().hash,"engine_string":Engine.get_version_info().string,"game_version":str(ProjectSettings.get_setting("application/config/version","")),"os":target,"arch":"x86_64","features":["windows"] if physical=="preview" else [],"lite":fine.lite,"plain":fine.plain_materials(),"handheld":fine.handheld},"artifacts":{},"imports":imports,"regions":{},"building_source":building_source,"lower":_info("res://assets/land/lower_slopes.res")}
 	var author_tools={}
 	for path in ["res://tools/land/prepare_shipped_cache.gd","res://tools/land/region_bake_cache.gd","res://tools/land/baked_cell_pack.gd"]:
 		var hash=FileAccess.get_sha256(path)
@@ -140,7 +141,7 @@ func _run():
 		if key.length()!=64 or info.is_empty() or FileAccess.get_file_as_string(src+".sha256").strip_edges()!=info.sha256 or r==null or r.get_meta("version",-1)!=bake.VERSION or r.get_meta("key","")!=key or r.get_meta("source","")!=building_source or not r.get_meta("payload",null) is Dictionary or not _copy(src,stage,"buildings/"+file,manifest):fail("stale/damaged standard building pack "+file);return
 		building_count+=1
 	if building_count==0:fail("no exact standard building packs");return
-	if physical=="1":
+	if physical in ["1","preview"]:
 		# Exact source-only author identity, actual closed native reports and
 		# separately approved host/certificate bytes all required. Failure
 		# leaves only an unsigned disposable .staging directory; no export.
@@ -149,11 +150,22 @@ func _run():
 			var hash=FileAccess.get_sha256(path)
 			if hash.length()!=64:fail("physical author source identity missing "+path);return
 			manifest.author_tools[path]=hash
-		var physical_writer=load("res://tools/land/shipped_physical_owners.gd").new()
-		if not physical_writer.add_if_requested(true,manifest,stage,_copy):fail("actual joint physical owner/certificate author stage rejected");return
-		if not manifest.has("physical_stream_profile"):fail("missing final physical profile");return
+		if physical=="preview":
+			var author_path="res://tools/land/shipped_windows_preview.gd"
+			var scope_path="res://scripts/world/windows_preview_scope.gd"
+			for path in [author_path,scope_path]:
+				var hash=FileAccess.get_sha256(path)
+				if hash.length()!=64:fail("Windows preview source identity missing "+path);return
+				manifest.author_tools[path]=hash
+			var preview_writer=load(author_path).new()
+			if not preview_writer.add_to_manifest(manifest,stage,_copy,String(args.get("windows_preview_delta","")),String(args.get("windows_preview_delta_sha256",""))):fail("Windows physical preview reference/source-delta author stage rejected");return
+			if not manifest.has("windows_physical_preview") or manifest.has("physical_stream_profile"):fail("invalid Windows-only preview profile");return
+		else:
+			var physical_writer=load("res://tools/land/shipped_physical_owners.gd").new()
+			if not physical_writer.add_if_requested(true,manifest,stage,_copy):fail("actual joint physical owner/certificate author stage rejected");return
+			if not manifest.has("physical_stream_profile"):fail("missing final physical profile");return
 	var mpath=stage.path_join("manifest.json")
-	if not _write(mpath,JSON.stringify(manifest,"  ",true,physical=="1").to_utf8_buffer()):fail("manifest write");return
+	if not _write(mpath,JSON.stringify(manifest,"  ",true,physical!="0").to_utf8_buffer()):fail("manifest write");return
 	var digest=FileAccess.get_sha256(mpath)
 	if digest.length()!=64 or not _write(stage.path_join("signature.gd"),("extends RefCounted\nconst MANIFEST_SHA=\""+digest+"\"\n").to_utf8_buffer()):fail("compiled signature source write");return
 	if DirAccess.rename_absolute(ProjectSettings.globalize_path(stage),ProjectSettings.globalize_path(out))!=OK:fail("atomic stage publish");return

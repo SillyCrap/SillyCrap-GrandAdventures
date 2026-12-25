@@ -142,10 +142,13 @@ var world_stream_host:Node
 var world_stream_selection:Dictionary={}
 var world_stream_decision:Dictionary={}
 var _world_stream_package:RefCounted
+var _windows_preview_distribution:=false
+var _windows_preview_notice:=""
 const STREAM_FINE=preload("res://scripts/visual/how_fine.gd")
 const STREAM_PACKAGE=preload("res://scripts/land/cache/package_cache.gd")
 const WORLD_STREAM_HOST=preload("res://scripts/world/world_stream_host_candidate.gd")
 const STREAM_SELECTION=preload("res://scripts/world/world_stream_title_selection.gd")
+const WINDOWS_PREVIEW=preload("res://scripts/world/windows_preview_scope.gd")
 var powerups: Array = []
 const REGIONAL_POWER_UPS := preload("res://scripts/regional_power_ups.gd")
 const POWER_SPOTS := [Vector3(-7, 0, 0.2), Vector3(7.6, 0, 5), Vector3(3.6, 0, -8), Vector3(-9.6, 0, 8.6), Vector3(10.2, 0, -0.6),
@@ -230,7 +233,7 @@ func cancel_startup_join() -> bool:
 
 func _update_startup_status() -> void:
 	if not is_instance_valid(_startup_status): return
-	_startup_status.visible = startup_world_pending()
+	_startup_status.visible = startup_world_pending() or (_windows_preview_distribution and state==State.TITLE)
 	var message := "Preparing assets • choose an adventure…" if not world_stream_selection.is_empty() and _startup_gate.phase==STAGED_TITLE_GATE.Phase.SHELL else "Building the mountain in the background…"
 	if _startup_gate.has_request("adventure"):
 		message = "Adventure selected • preparing the mountain…"
@@ -238,6 +241,13 @@ func _update_startup_status() -> void:
 		message = "Connection selected • preparing the mountain…"
 	if WORLD_STREAM_HOST.package_suppressed_for_session:
 		message="Loading the complete world safely • optimization unavailable"
+	if _windows_preview_distribution:
+		if WORLD_STREAM_HOST.package_suppressed_for_session:
+			message="Windows hardware preview • ordinary world fallback"
+		elif startup_world_pending():
+			message=_windows_preview_notice+"\n"+message
+		else:
+			message=_windows_preview_notice
 	_startup_status.text = message
 
 
@@ -256,9 +266,10 @@ func _dispatch_startup_request() -> void:
 
 func _prepare_staged_shell(cover: STARTUP_PROGRESS) -> void:
 	# Shared updater, title theater and LAN discovery exist exactly once.
-	if updater == null: updater = Updater.new()
-	add_child(updater)
-	updater.check()
+	if not _windows_preview_distribution:
+		if updater == null: updater = Updater.new()
+		add_child(updater)
+		updater.check()
 	_screens()
 	_hud()
 	net = NetCoop.new().setup(self)
@@ -314,6 +325,9 @@ func _physical_stream_refused(reason:String)->void:
 	get_tree().reload_current_scene.call_deferred()
 
 func _ready() -> void:
+	_windows_preview_distribution=WINDOWS_PREVIEW.requested() or WINDOWS_PREVIEW.distribution_hint()
+	if _windows_preview_distribution:
+		_windows_preview_notice="Windows streaming hardware test • provisional, not fully verified" if WINDOWS_PREVIEW.requested() else "Windows hardware preview • ordinary launch; use the preview launcher"
 	var packaged:=STREAM_PACKAGE.requested() and OS.has_feature("template") and not "--no-thread" in OS.get_cmdline_user_args()
 	var staged := ("--staged-title-startup" in OS.get_cmdline_user_args() or packaged) and "--no-thread" not in OS.get_cmdline_user_args()
 	if staged:
@@ -362,6 +376,9 @@ func _ready() -> void:
 					_world_stream_package=candidate
 			_building_apart=false
 			get_tree().auto_accept_quit=true
+			if _windows_preview_distribution and WINDOWS_PREVIEW.requested():
+				_windows_preview_notice="Windows streaming hardware test • validating native startup" if is_instance_valid(_world_stream_package) and _world_stream_package.windows_preview_active() else "Windows hardware preview refused • ordinary world fallback"
+				_update_startup_status()
 			if is_instance_valid(_world_stream_package):
 				world_stream_selection={"registry":_world_stream_package.registry(),"verified":true}
 				world_stream_candidate=_world_stream_package.base_config()
@@ -378,6 +395,9 @@ func _ready() -> void:
 					world_stream_decision=_world_stream_package.selection(_startup_gate.peek_request(),Game)
 				else:world_stream_decision={"stream":false,"reason":"unsupported_selected_material_profile","config":{}}
 				world_stream_candidate=world_stream_decision.config
+				if _windows_preview_distribution and not world_stream_decision.get("stream",false):
+					_windows_preview_notice="Windows hardware preview • selected mode/profile uses ordinary world"
+					_update_startup_status()
 				print("WORLD STREAM PACKAGED TITLE decision ",world_stream_decision.get("reason","")," partial=",world_stream_decision.get("stream",false))
 		# World/scene construction waits for the actual selected request
 		# only in the explicit verified profile path. Unsupported save/LAN
@@ -408,6 +428,9 @@ func _ready() -> void:
 		world_stream_candidate={}
 		world_stream_decision={"stream":false,"reason":"physical_preflight_ordinary_fallback","config":{}}
 		_world_stream_package=null
+		if _windows_preview_distribution:
+			_windows_preview_notice="Windows hardware preview • native preflight rejected, ordinary world"
+			_update_startup_status()
 	if not world_stream_candidate.is_empty():
 		var h=WORLD_STREAM_HOST.new()
 		h.verified_package=_world_stream_package
@@ -421,6 +444,9 @@ func _ready() -> void:
 				_physical_stream_refused("initial native provider certification")
 				return
 			h.admit()
+			if _windows_preview_distribution:
+				_windows_preview_notice="Windows streaming hardware test • native startup passed, provisional"
+				_update_startup_status()
 		else:
 			h.free()
 			_physical_stream_refused("actual owner census")
@@ -485,10 +511,11 @@ func _ready() -> void:
 	if level.passenger_network:
 		level.passenger_network.activate(self)
 	if not staged:
-		if updater == null:
+		if not _windows_preview_distribution and updater == null:
 			updater = Updater.new()                                     # GitHub stable releases; Play handles Android store installs
-		add_child(updater)
-		updater.check()
+		if is_instance_valid(updater):
+			add_child(updater)
+			updater.check()
 		net = NetCoop.new().setup(self)                                 # playing together over the network
 		net.host_found.connect(_invite)
 		add_child(net)
@@ -2117,6 +2144,9 @@ func _finish_title_adventure(request: Dictionary) -> void:
 	print("Opening chapter: ",opening_status.get("reason","unavailable"))
 	if fresh: STUMP_MORNING.seed_home(self)
 	start(0,int(devices[0]),devices)
+	if _windows_preview_distribution:
+		if is_instance_valid(_startup_status):_startup_status.hide()
+		_flash("Windows streaming hardware preview active • provisional" if world_stream_decision.get("stream",false) and is_instance_valid(_world_stream_package) and _world_stream_package.windows_preview_active() else "Windows hardware preview • ordinary world fallback")
 	if fresh:
 		exploration_map.from_home()
 		STUMP_MORNING.wake(self)
