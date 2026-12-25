@@ -1,0 +1,18 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS actual prepared high exact current source/scripts/engine/cut and native data components
+TERRAIN_AUTHOR_LOWER { "source": "res://assets/land/lower_slopes.res", "source_sha": "082e9b243cdac5e668020b9776d0d5465af613df3ab42fb3c94611e1ab0af151", "survey_digest": "b3ab688d4be747276a52a45d75e8992476770bc186e632fcf2fe1f0afc69543b", "cells": 129, "triangles": 356619, "native_probe_records": 258, "missing_probe_cells": 0, "runtime_geometry_mutated": false }
+TERRAIN_AUTHOR_HIGH { "source": "res://assets/land/high_mountain.res", "source_sha": "f4a529990cebd6ed3b344cffdfb0288acff387acc299ba16dd2caa18d1f14711", "survey_digest": "747a51fd52b4f75e4c43a8a9f246ffa92ab29872f7e2f6cb93c46e8d9cb46171", "cells": 343, "triangles": 1293724, "native_probe_records": 686, "missing_probe_cells": 0, "runtime_geometry_mutated": true }
+PASS actual lower native survey row bounds/order/triangle/probe metadata exact
+PASS actual high post-cut native survey row bounds/order/triangle/probe metadata exact
+PASS changed actual native bounds rejects source author
+PASS draft authority flag must remain false
+PASS original draft resources still not approved
+PASS no captured registry fails closed
+PASS invented positive draft flag cannot establish actual native checkpoint authority
+PASS unstable/unknown independent owner identity rejected
+PASS no explicit actual host approval cannot stage any terrain
+PASS even opt-in without independently certified actual host resource/report fails closed
+PASS ordinary package writer unchanged without all-owner option
+PASS common adapter cannot stage any owner without actual combined host certificate
+SHIPPED_TERRAIN_STREAM_QA 13/13

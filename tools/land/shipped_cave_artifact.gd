@@ -1,0 +1,42 @@
+extends RefCounted
+## Source-only helper for the final immutable package writer. Call only when
+## the actual host's cave provider/portal contract is certified; never enables
+## a runtime provider on its own or accepts a mutable user:// release cache.
+const OWNER=preload("res://scripts/world/queen_cave_stream_owner.gd")
+const RELATIVE:="caves/queen_hall_v1.res"
+const SOURCE:="user://queen_cave_stream_exact.res"
+func inspect(artifact:Resource)->Dictionary:
+	if OS.has_feature("template") or artifact==null:return {}
+	var p=artifact.get_meta("queen_cave_stream",{})
+	if not p is Dictionary or not p.has_all(["schema","cut_z","sources","faces","faces_sha","resident_triangles","deep_triangles","backface","hall_bounds","hall_triangles","hall_blocks","proxy_triangles","proxy_blocks"]):return {}
+	if p.schema!=OWNER.SCHEMA or p.cut_z!=OWNER.CUT_Z or not p.sources is Dictionary or not p.faces is PackedVector3Array:return {}
+	for name_ in OWNER.SOURCES:
+		if not p.sources.has(name_) or FileAccess.get_sha256(OWNER.AT+name_)!=p.sources[name_]:return {}
+	# Independent original source load at author time only; no runtime raw script scan.
+	var solid=load(OWNER.AT+"solid.res")
+	if solid==null or solid.get_faces()!=p.faces or solid.backface_collision!=p.backface or OWNER.face_sha(p.faces)!=p.faces_sha:return {}
+	var split=OWNER.partition(solid.get_faces())
+	if split.is_empty() or split.resident.size()/3!=p.resident_triangles or split.deep.size()/3!=p.deep_triangles:return {}
+	var high=load(OWNER.AT+"rock_hall.res");var proxy=load(OWNER.AT+"rock_light_hall.res")
+	if not OWNER._blocks_match(high,p.hall_blocks,p.hall_triangles) or not OWNER._blocks_match(proxy,p.proxy_blocks,p.proxy_triangles):return {}
+	var bounds=AABB();var first=true
+	for mesh in high.get_meta("blocks"):
+		bounds=mesh.get_aabb() if first else bounds.merge(mesh.get_aabb());first=false
+	if bounds!=p.hall_bounds:return {}
+	return {"schema":p.schema,"cut_z":p.cut_z,"sources":p.sources,"faces_sha":p.faces_sha,"resident_triangles":p.resident_triangles,"deep_triangles":p.deep_triangles,"backface":p.backface,"hall_triangles":p.hall_triangles,"hall_blocks":p.hall_blocks,"proxy_triangles":p.proxy_triangles,"proxy_blocks":p.proxy_blocks,"hall_bounds":[bounds.position.x,bounds.position.y,bounds.position.z,bounds.size.x,bounds.size.y,bounds.size.z],"owner_source_sha":FileAccess.get_sha256("res://scripts/world/queen_cave_stream_owner.gd"),"author_source_sha":FileAccess.get_sha256("res://tools/land/shipped_cave_artifact.gd"),"artifact":RELATIVE}
+func add_to_manifest(manifest:Dictionary,stage:String,copy_exact:Callable,host_certified:bool)->bool:
+	if OS.has_feature("template") or not host_certified or not manifest.get("profile") is Dictionary or not manifest.get("artifacts") is Dictionary or not copy_exact.is_valid():return false
+	var profile=manifest.profile
+	if not profile.get("os","") in ["Linux","Windows"] or profile.get("lite")!=false or profile.get("plain")!=false or int(profile.get("handheld",-999))!=-1:return false
+	if manifest.has("cave_owners") and not manifest.cave_owners is Dictionary:return false
+	if manifest.get("cave_owners",{}).has("queen_hall") or manifest.artifacts.has(RELATIVE) or not FileAccess.file_exists(SOURCE):return false
+	var details=inspect(ResourceLoader.load(SOURCE,"Resource",ResourceLoader.CACHE_MODE_IGNORE))
+	if details.is_empty():return false
+	if not copy_exact.call(SOURCE,stage,RELATIVE,manifest):return false
+	var item=manifest.artifacts.get(RELATIVE,{})
+	if not item is Dictionary or item.get("sha256","")!=FileAccess.get_sha256(SOURCE):return false
+	details["host_contract"]="swept_xyz_and_explicit_destination_v1"
+	details["host_certified"]=true
+	if not manifest.has("cave_owners"):manifest["cave_owners"]={}
+	manifest.cave_owners["queen_hall"]=details
+	return true

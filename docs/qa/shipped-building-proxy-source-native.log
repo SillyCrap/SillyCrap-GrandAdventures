@@ -1,0 +1,54 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS actual 21 region-qualified native writer rows across Lantern/Jade/Bog
+PACKAGE_PROXY_SOURCE c872a8c0e2ccab29226d8f79714b98350c97663e03d143962e8f35ed6bb70e51
+PASS existing exact full standard pack staged f2d86435
+PASS existing exact full standard pack staged bba42994
+PASS existing exact full standard pack staged 0a28c0d1
+PASS existing exact full standard pack staged cb560c10
+PASS existing exact full standard pack staged f64301b9
+PASS existing exact full standard pack staged a3291e6c
+PASS existing exact full standard pack staged ef467d98
+PASS existing exact full standard pack staged 4476dcfb
+PASS existing exact full standard pack staged 47793465
+PASS existing exact full standard pack staged 936d9b68
+PASS existing exact full standard pack staged 0afd32c8
+PASS existing exact full standard pack staged 0197fd7a
+PASS existing exact full standard pack staged fe2b9024
+PASS existing exact full standard pack staged 1bc582bf
+PASS existing exact full standard pack staged d695d77b
+PASS existing exact full standard pack staged 2ca3e0e1
+PASS existing exact full standard pack staged 314444a8
+PASS existing exact full standard pack staged 35737630
+PASS existing exact full standard pack staged 4018ab9c
+PASS existing exact full standard pack staged a4dce315
+PASS existing exact full standard pack staged b35454ff
+PASS uncertified host cannot stage proxy owners
+PASS unapproved expanded scope cannot stage proxy owners
+PASS exact full native Far/metadata/bounds/source LanternTown/LanternInn
+PASS exact full native Far/metadata/bounds/source LanternTown/NoodleHouse
+PASS exact full native Far/metadata/bounds/source LanternTown/BoozeShop
+PASS exact full native Far/metadata/bounds/source LanternTown/DumplingShop
+PASS exact full native Far/metadata/bounds/source LanternTown/MilkBar
+PASS exact full native Far/metadata/bounds/source LanternTown/MusicShop
+PASS exact full native Far/metadata/bounds/source LanternTown/HatShop
+PASS exact full native Far/metadata/bounds/source LanternTown/WeedShop
+PASS exact full native Far/metadata/bounds/source LanternTown/GloveShop
+PASS exact full native Far/metadata/bounds/source LanternTown/CanalHouse
+PASS exact full native Far/metadata/bounds/source LanternTown/LanternMaker
+PASS exact full native Far/metadata/bounds/source LanternTown/HillHouse1
+PASS exact full native Far/metadata/bounds/source LanternTown/HillTeahouse
+PASS exact full native Far/metadata/bounds/source LanternTown/HillHouse2
+PASS exact full native Far/metadata/bounds/source LanternTown/HillHouse3
+PASS exact full native Far/metadata/bounds/source JadeValley/HillHouse1
+PASS exact full native Far/metadata/bounds/source JadeValley/HillHouse2
+PASS exact full native Far/metadata/bounds/source JadeValley/LanternWorkshop
+PASS exact full native Far/metadata/bounds/source JadeValley/HillTeahouse
+PASS exact full native Far/metadata/bounds/source JadeValley/HillHouse3
+PASS exact full native Far/metadata/bounds/source HoneyBog/ToadstoolTeahouse
+PASS explicit certified fixture stages only named exact building proxy artifacts
+PASS 21 separately loadable far-only proxies and matching 21 full packs
+PASS stale proxy source refuses even same key
+PASS duplicate owner manifest refuses replacement
+PASS actual-host certificate/report absent: strict final adapter fails closed
+SHIPPED_BUILDING_PROXY_QA 50/50
