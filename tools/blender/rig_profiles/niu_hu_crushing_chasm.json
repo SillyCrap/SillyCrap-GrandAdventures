@@ -265,5 +265,26 @@
       }
     ]
   },
-  "neutral": []
+  "neutral": [],
+  "weight_smoothing": {
+    "iterations": 5,
+    "factor": 0.7,
+    "bones": [
+      "ear_l",
+      "ear_r",
+      "chest",
+      "fore_upper_l",
+      "fore_upper_r",
+      "fore_lower_l",
+      "fore_lower_r",
+      "hind_upper_l",
+      "hind_upper_r",
+      "hip_l",
+      "hip_r",
+      "spine",
+      "head",
+      "jaw"
+    ],
+    "weld_coincident": true
+  }
 }

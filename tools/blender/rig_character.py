@@ -9,6 +9,7 @@ in Blender); --landmarks stiffles uses its genuine rest joints as measured
 anatomical guides. Existing files are never overwritten without --overwrite.
 """
 import argparse, hashlib, json, math, sys, struct, re, subprocess
+from collections import deque
 from pathlib import Path
 import bpy
 import numpy as np
@@ -17,10 +18,10 @@ from mathutils import Matrix, Vector, Quaternion
 
 def args():
     p=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument('--manifest',type=Path,help='Run ordered jobs from roster JSON, one isolated Blender process per character.');p.add_argument('--model',type=Path);p.add_argument('--character')
+    p.add_argument('--manifest',type=Path,help='Run ordered jobs from roster JSON, one isolated Blender process per character.');p.add_argument('--include-external',action='store_true',help='Include pinned external source jobs after placing exact source files under external_sources.');p.add_argument('--only',nargs='+',help='Run only specified manifest character IDs.');p.add_argument('--job-timeout',type=int,default=600,help='Maximum seconds for each isolated Blender process.');p.add_argument('--model',type=Path);p.add_argument('--character')
     p.add_argument('--body',choices=('biped','quadruped','custom'))
     p.add_argument('--facing',choices=('+Z','-Z','+Y','-Y'))
-    p.add_argument('--obj-y-up',action='store_true');p.add_argument('--axis-space',choices=('source','blender'),default='source')
+    p.add_argument('--obj-y-up',action='store_true');p.add_argument('--roll180',action='store_true');p.add_argument('--axis-space',choices=('source','blender'),default='source')
     p.add_argument('--project-root',type=Path,default=Path.cwd())
     p.add_argument('--output',type=Path);p.add_argument('--anatomy',type=Path)
     p.add_argument('--rebind-existing',action='store_true');p.add_argument('--landmarks',choices=('stiffles','existing'))
@@ -56,7 +57,9 @@ def front_rotation(a):
     else:
         axis={'+Y':(0,1,0),'-Y':(0,-1,0)}.get(a.facing)
         if axis is None:raise ValueError('A Z-up input needs horizontal +/-Y forward, or select the correct source coordinate convention.')
-    return Vector(axis).rotation_difference(Vector((0,-1,0))).to_matrix().to_4x4()
+    rot=Vector(axis).rotation_difference(Vector((0,-1,0))).to_matrix().to_4x4()
+    if a.roll180:rot=Matrix.Rotation(math.pi,4,Vector((0,-1,0)))@rot
+    return rot
 
 def bounds(meshes):
     pts=np.concatenate([mesh_coords(m) for m in meshes]);lo=pts.min(0);hi=pts.max(0)
@@ -151,6 +154,9 @@ def build_arm(a,lo,hi,sp,guides):
             b.align_roll(basis.to_3x3()@Vector((0,0,1)))
         a.roles=spec.get('roles',{})
         a.neutral=spec.get('neutral',[])
+        a.weight_smoothing=spec.get('weight_smoothing',{})
+        a.rigid_regions=spec.get('rigid_regions',[])
+        a.rigid_components=spec.get('rigid_components',[])
         if not a.roles or not any(a.roles.get(k) for k in ('stride_a','stride_b','wing_a','wing_b','wave_a','wave_b')):raise ValueError('Guided source needs a real locomotion profile')
     elif a.anatomy:
         spec=json.loads(a.anatomy.read_text());
@@ -200,8 +206,11 @@ def build_arm(a,lo,hi,sp,guides):
     else:raise ValueError('Custom anatomy requires --anatomy ordered normalized JSON file')
     bpy.ops.object.mode_set(mode='OBJECT');arm.show_in_front=True
     if a.profile and a.landmarks!='existing':
-        spec=json.loads(a.profile.read_text());a.roles=spec.get('roles',{});a.neutral=spec.get('neutral',[])
-        if not a.roles or not any(a.roles.get(k) for k in ('stride_a','stride_b','wing_a','wing_b','wave_a','wave_b')):raise ValueError('Custom anatomy requires a real locomotion profile')
+        spec=json.loads(a.profile.read_text());a.roles=spec.get('roles');a.neutral=spec.get('neutral',[])
+        a.weight_smoothing=spec.get('weight_smoothing',{})
+        a.rigid_regions=spec.get('rigid_regions',[])
+        a.rigid_components=spec.get('rigid_components',[])
+        if a.landmarks!='stiffles' and (not a.roles or not any(a.roles.get(k) for k in ('stride_a','stride_b','wing_a','wing_b','wave_a','wave_b'))):raise ValueError('Custom anatomy requires a real locomotion profile')
     return arm,segments,aux
 
 
@@ -256,6 +265,99 @@ def transfer_fallback(a,m,valid,segments,indices=None):
     if remaining:assign_nearest(m,sorted(valid),segments,remaining)
     print('WEIGHT_FALLBACK_TRANSFER',m.name,'original_rest_vertices',len(ids)-len(remaining),'nearest_bone_vertices',len(remaining),flush=True)
 
+def smooth_fitted_weights(a,m,valid):
+    # Optional anatomical seam refinement on the *derivative*, not source.
+    # Use only actual adjacency, preserve topology and separate accessories.
+    cfg=getattr(a,'weight_smoothing',{})
+    if not cfg:return
+    iterations=int(cfg.get('iterations',2));factor=float(cfg.get('factor',.35))
+    if not 1<=iterations<=6 or not 0<factor<=.8:raise ValueError('Invalid weight smoothing')
+    names=sorted(valid);idx={n:i for i,n in enumerate(names)};groups={g.index:idx[g.name] for g in m.vertex_groups if g.name in idx}
+    n=len(m.data.vertices);w=np.zeros((n,len(names)),dtype=np.float32)
+    for v in m.data.vertices:
+        for g in v.groups:
+            if g.group in groups:w[v.index,groups[g.group]]=g.weight
+    # Smooth only the specified neighboring joint region (or mixed-weight
+    # seam if no target specified), not rigid horns, hands or accessories.
+    target=cfg.get('bones',[])
+    if any(k not in idx for k in target):raise ValueError('Unknown smoothing bone')
+    cols=[idx[k] for k in target]
+    target_mask=(w[:,cols].sum(axis=1)>.08) if cols else np.ones(n,dtype=bool)
+    mixed=(w>.01).sum(axis=1)>1
+    edges=np.empty(len(m.data.edges)*2,np.int32);m.data.edges.foreach_get('vertices',edges);edges=edges.reshape(-1,2)
+    src=np.concatenate([edges[:,0],edges[:,1]]);dst=np.concatenate([edges[:,1],edges[:,0]])
+    # Include the immediately connected rigid-side vertices at a skinning
+    # seam, but never spread smoothing over all rigid accessory surfaces.
+    adjacent=np.zeros(n,dtype=bool);adjacent[src[mixed[dst]]]=True
+    mask=target_mask&(mixed|adjacent);mask_ids=np.flatnonzero(mask)
+    if not len(mask_ids):return
+    orig=w.copy()
+    if cfg.get('weld_coincident',True):
+        coords=mesh_coords(m);scale=max(float(np.ptp(coords,axis=0).max())*1e-6,1e-8)
+        _,inv,counts=np.unique(np.round(coords/scale).astype(np.int64),axis=0,return_inverse=True,return_counts=True)
+        dup=mask&(counts[inv]>1)
+        # Equalize all coincident surface vertices only at the target seam,
+        # leaving UVs, vertices and original separated meshes unchanged.
+        if np.any(dup):
+            acc=np.zeros((len(counts),len(names)),np.float32)
+            for start in range(0,n,30000):np.add.at(acc,inv[start:start+30000],w[start:start+30000])
+            w[dup]=acc[inv[dup]]/counts[inv[dup],None]
+
+    choose=mask[src];src=src[choose];dst=dst[choose];count=np.bincount(src,minlength=n).astype(np.float32)
+    for _ in range(iterations):
+        accum=np.zeros_like(w)
+        for start in range(0,len(src),30000):np.add.at(accum,src[start:start+30000],w[dst[start:start+30000]])
+        active=mask & (count>0)
+        w[active]=(1-factor)*w[active]+factor*accum[active]/count[active,None]
+    order=np.argsort(-w[mask_ids],axis=1,kind='stable')[:,:4];val=np.take_along_axis(w[mask_ids],order,axis=1);val/=val.sum(axis=1,keepdims=True)
+    vg=[m.vertex_groups.get(k) or m.vertex_groups.new(name=k) for k in names]
+    for row,i in enumerate(mask_ids):
+        for j in np.flatnonzero(orig[i]>0):vg[int(j)].remove([int(i)])
+        for j,r in zip(order[row],val[row]):
+            if r>1e-7:vg[int(j)].add([int(i)],float(r),'REPLACE')
+    print('WEIGHT_SMOOTHING',m.name,'vertices',len(mask_ids),'iterations',iterations,'factor',factor,flush=True)
+
+def bind_rigid_regions(a,m,valid):
+    # Explicit measured normalized regions for genuinely disconnected authored
+    # pedestal/weapon/instrument components. Reject cuts crossing any mesh edge.
+    regions=getattr(a,'rigid_regions',[]);components=getattr(a,'rigid_components',[])
+    if not regions and not components:return
+    loc=mesh_coords(m);lo=loc.min(0);hi=loc.max(0);span=hi-lo
+    if min(span)<=0:raise ValueError('Invalid rigid region mesh bounds')
+    # Same normalized coordinates as anatomical landmarks: x, front(-Y), z.
+    norm=(loc-lo)/span;norm[:,1]=1-norm[:,1]
+    edges=np.empty(len(m.data.edges)*2,np.int32);m.data.edges.foreach_get('vertices',edges);edges=edges.reshape(-1,2)
+    claimed=np.zeros(len(loc),bool)
+    adjacency=None
+    for region in regions+components:
+        n=region['bone']
+        if n not in valid:raise ValueError('Invalid rigid component bone '+n)
+        if 'seed' in region:
+            seed=np.asarray(region['seed']);expected=int(region['expected_vertices']);tol=float(region.get('tolerance',.02))
+            if seed.shape!=(3,) or np.any(seed<0) or np.any(seed>1) or expected<1 or not 0<=tol<=.05:raise ValueError('Invalid rigid component seed')
+            if adjacency is None:
+                src=np.concatenate([edges[:,0],edges[:,1]]);dst=np.concatenate([edges[:,1],edges[:,0]])
+                order=np.argsort(src,kind='stable');dst=dst[order];offset=np.concatenate([[0],np.cumsum(np.bincount(src,minlength=len(norm)))])
+                adjacency=(dst,offset)
+            dst,offset=adjacency;start=int(np.argmin(np.linalg.norm(norm-seed,axis=1)));selected=np.zeros(len(norm),bool);selected[start]=True;queue=deque([start]);count=1
+            while queue:
+                v=queue.popleft()
+                for w in dst[offset[v]:offset[v+1]]:
+                    if not selected[w]:
+                        selected[w]=True;queue.append(int(w));count+=1
+                        if count>expected*(1+tol):raise ValueError('Seed component exceeds measured vertex count for '+n)
+            if abs(count-expected)>expected*tol:raise ValueError('Seed component disagrees with measured vertex count for '+n)
+        else:
+            low=np.asarray(region['min']);high=np.asarray(region['max'])
+            if low.shape!=(3,) or high.shape!=(3,) or np.any(low<0) or np.any(high>1) or np.any(low>high):raise ValueError('Invalid rigid component region '+n)
+            selected=np.all((norm>=low-1e-6)&(norm<=high+1e-6),axis=1)
+        if not np.any(selected) or np.any(claimed&selected):raise ValueError('Empty or overlapping rigid region '+n)
+        if np.any(selected[edges[:,0]]!=selected[edges[:,1]]):raise ValueError('Rigid region would cut connected geometry: '+n)
+        ids=np.flatnonzero(selected).tolist()
+        for g in m.vertex_groups:g.remove(ids)
+        (m.vertex_groups.get(n) or m.vertex_groups.new(name=n)).add(ids,1.0,'REPLACE');claimed|=selected
+        print('WEIGHT_RIGID_REGION',n,'vertices',len(ids),flush=True)
+
 def bind(a,arm,meshes,body,segments,aux):
     base=[b.name for b in arm.data.bones if b.use_deform and b.name not in aux];valid={b.name for b in arm.data.bones if b.use_deform}
     for n in aux:arm.data.bones[n].use_deform=False
@@ -291,6 +393,8 @@ def bind(a,arm,meshes,body,segments,aux):
                 missing=normalized_weights(m,set(base)) if ok else list(range(len(m.data.vertices)))
                 if missing:transfer_fallback(a,m,valid,segments,missing)
     for n in aux:arm.data.bones[n].use_deform=True
+    smooth_fitted_weights(a,body,valid)
+    bind_rigid_regions(a,body,valid)
     for m in meshes:
         missing=normalized_weights(m,valid)
         if missing:raise RuntimeError(f'{m.name}: {len(missing)} unweighted vertices after fallback')
@@ -454,7 +558,11 @@ def roundtrip(path):
 
 def run_roster(a):
     manifest=a.manifest.resolve();data=json.loads(manifest.read_text());root=a.project_root.resolve()
-    jobs=data.get('jobs',[])
+    jobs=list(data.get('jobs',[]))
+    if a.include_external:jobs+=data.get('external_source_jobs',[])+data.get('external_unrigged_jobs',[])
+    if a.only:
+        requested={x.lower() for x in a.only};jobs=[j for j in jobs if j['character'].lower() in requested]
+        if requested!={j['character'].lower() for j in jobs}:raise ValueError('Unknown or unavailable manifest character; use --include-external if appropriate')
     if not jobs:raise ValueError('Manifest must contain jobs')
     if len({j['character'].lower() for j in jobs})!=len(jobs):raise ValueError('Duplicate character IDs in manifest')
     logdir=root/'rig_batch_reports';logdir.mkdir(parents=True,exist_ok=True);summary=[]
@@ -470,16 +578,18 @@ def run_roster(a):
             if j.get(key):cmd.extend([flag,str((manifest.parent/Path(j[key])).resolve())])
         for flag,key in [('--landmarks','landmarks'),('--axis-space','axis_space')]:
             if j.get(key):cmd.extend([flag,j[key]])
-        for flag,key in [('--rebind-existing','rebind_existing'),('--obj-y-up','obj_y_up'),('--ears','ears'),('--tail','tail')]:
+        for flag,key in [('--rebind-existing','rebind_existing'),('--obj-y-up','obj_y_up'),('--roll180','roll180'),('--ears','ears'),('--tail','tail')]:
             if j.get(key):cmd.append(flag)
         if a.overwrite:cmd.append('--overwrite')
         if not re.fullmatch(r'[a-zA-Z0-9_-]+',char):raise ValueError('Invalid manifest character')
         log=logdir/(char+'.log')
-        with log.open('w') as f:ret=subprocess.run(cmd,stdout=f,stderr=subprocess.STDOUT,check=False)
+        with log.open('w') as f:
+            try:ret=subprocess.run(cmd,stdout=f,stderr=subprocess.STDOUT,check=False,timeout=a.job_timeout);code=ret.returncode
+            except subprocess.TimeoutExpired:code=124
         output=root/'assets'/'characters'/(char.lower()+'_rigged.glb')
-        report=output.with_suffix('.verification.json');ok=ret.returncode==0 and output.is_file() and report.is_file()
+        report=output.with_suffix('.verification.json');ok=code==0 and output.is_file() and report.is_file()
         if ok:ok=json.loads(report.read_text()).get('output_sha256')==digest(output)
-        summary.append({'character':char,'status':'verified' if ok else 'failed','exit_code':ret.returncode,'report':str(report.relative_to(root)) if ok else None,'log':str(log.relative_to(root))})
+        summary.append({'character':char,'status':'verified' if ok else 'failed','exit_code':code,'report':str(report.relative_to(root)) if ok else None,'log':str(log.relative_to(root))})
         print('BATCH',char,summary[-1]['status'],flush=True)
     (logdir/'summary.json').write_text(json.dumps(summary,indent=2,sort_keys=True)+'\n')
     if any(x['status']!='verified' for x in summary):raise RuntimeError('Roster has failed jobs; inspect batch summary. Verified results retained.')

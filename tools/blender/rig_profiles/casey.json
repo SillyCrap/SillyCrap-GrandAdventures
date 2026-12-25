@@ -64,7 +64,8 @@
       {
         "bone": "frontupper_l",
         "axis": "X",
-        "sign": -1.0
+        "sign": -1.0,
+        "gain": 0.65
       },
       {
         "bone": "backupper_r",
@@ -76,7 +77,8 @@
       {
         "bone": "frontlower_l",
         "axis": "X",
-        "sign": 1.0
+        "sign": 1.0,
+        "gain": 0.78
       },
       {
         "bone": "backlower_r",
@@ -110,7 +112,8 @@
       {
         "bone": "frontupper_r",
         "axis": "X",
-        "sign": -1.0
+        "sign": -1.0,
+        "gain": 0.65
       },
       {
         "bone": "backupper_l",
@@ -122,7 +125,8 @@
       {
         "bone": "frontlower_r",
         "axis": "X",
-        "sign": 1.0
+        "sign": 1.0,
+        "gain": 0.78
       },
       {
         "bone": "backlower_l",
@@ -157,5 +161,5 @@
   "source_sha256": "949bf681014886d5ca05ac35cc38caf7a088d84341a1b4144dd6c1096ae8cbde",
   "source_facing": "+Z",
   "body": "custom",
-  "notes": "quadruped diagonal gait; paired fore and opposite hind, independently measured local sagittal pivots. Preserve exact source gear in separate derivative."
+  "notes": "quadruped diagonal gait; paired fore and opposite hind, independently measured local sagittal pivots. Preserve exact source gear in separate derivative. Retake targets measured extreme growth near specific weighted limb seam; unchanged other motion channels."
 }

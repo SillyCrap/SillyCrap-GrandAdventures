@@ -1,0 +1,163 @@
+{
+  "roles": {
+    "pelvis": [
+      "pelvis"
+    ],
+    "spine": [
+      {
+        "bone": "spine",
+        "axis": "X",
+        "sign": 1,
+        "gain": 0.5
+      },
+      {
+        "bone": "chest",
+        "axis": "X",
+        "sign": 1,
+        "gain": 0.5
+      }
+    ],
+    "neck": [
+      {
+        "bone": "neck",
+        "axis": "X",
+        "sign": 1,
+        "gain": 0.6
+      }
+    ],
+    "head": [
+      {
+        "bone": "head",
+        "axis": "X",
+        "sign": 1,
+        "gain": 0.7
+      }
+    ],
+    "arm_a": [
+      {
+        "bone": "upperarm_l",
+        "axis": "Y",
+        "sign": 1,
+        "gain": 0.48
+      }
+    ],
+    "secondary": [
+      {
+        "bone": "wrist_l",
+        "axis": "X",
+        "sign": -1,
+        "gain": 0.25
+      },
+      {
+        "bone": "wrist_r",
+        "axis": "X",
+        "sign": -1,
+        "gain": 0.25
+      }
+    ],
+    "arm_b": [
+      {
+        "bone": "upperarm_r",
+        "axis": "Y",
+        "sign": -1,
+        "gain": 0.48
+      }
+    ],
+    "stride_a": [
+      {
+        "bone": "thigh_l",
+        "axis": "X",
+        "sign": -1,
+        "gain": 0.62
+      }
+    ],
+    "bend_a": [
+      {
+        "bone": "shin_l",
+        "axis": "X",
+        "sign": 1,
+        "gain": 0.496
+      }
+    ],
+    "foot_a": [
+      {
+        "bone": "foot_l",
+        "axis": "X",
+        "sign": -1,
+        "gain": 0.496
+      }
+    ],
+    "stride_b": [
+      {
+        "bone": "thigh_r",
+        "axis": "X",
+        "sign": -1,
+        "gain": 0.62
+      }
+    ],
+    "bend_b": [
+      {
+        "bone": "shin_r",
+        "axis": "X",
+        "sign": 1,
+        "gain": 0.496
+      }
+    ],
+    "foot_b": [
+      {
+        "bone": "foot_r",
+        "axis": "X",
+        "sign": -1,
+        "gain": 0.496
+      }
+    ],
+    "tail": [
+      {
+        "bone": "tail_base",
+        "axis": "Z",
+        "sign": 1,
+        "gain": 0.45
+      },
+      {
+        "bone": "tail_mid",
+        "axis": "Z",
+        "sign": 1,
+        "gain": 0.45
+      }
+    ]
+  },
+  "neutral": [
+    {
+      "bone": "upperarm_l",
+      "axis": "X",
+      "degrees": 34
+    },
+    {
+      "bone": "upperarm_r",
+      "axis": "X",
+      "degrees": 34
+    }
+  ],
+  "source": "Rot-Carapace_Turtle_Meshy_AI_2026-12-24_f1b60f.obj.zip",
+  "source_sha256": "2f0629bb9d53446d5c489a19fc4330dc041189ee411b49cc1967fd99c289673c",
+  "obj_sha256": "b2c473015a0dea785425be17eb67ff83e75110196745fff421be690e70307a14",
+  "source_facing": "+Z",
+  "obj_y_up": true,
+  "roll180": false,
+  "notes": "Orthographic +Z face and +X side show turtle biped, six-dimensional shell/muzzle projection, tail trailing back; pedestal disconnected, measured exact region; deliberate restrained arm lowering to avoid fused shell deformation. Claw fan articulates actual sculpted groups, not independent proven digits.",
+  "rigid_regions": [
+    {
+      "bone": "pedestal",
+      "min": [
+        0.21418599520206452,
+        0.47742300961494444,
+        0.0
+      ],
+      "max": [
+        0.7860510077667237,
+        0.5733790126037598,
+        0.12214800234556199
+      ]
+    }
+  ]
+}

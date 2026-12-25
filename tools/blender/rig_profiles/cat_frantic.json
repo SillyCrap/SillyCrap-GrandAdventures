@@ -66,14 +66,16 @@
       {
         "bone": "thigh_l",
         "axis": "X",
-        "sign": -0.9
+        "sign": -0.9,
+        "gain": 0.7
       }
     ],
     "bend_a": [
       {
         "bone": "shin_l",
         "axis": "X",
-        "sign": 0.9
+        "sign": 0.9,
+        "gain": 0.8
       }
     ],
     "foot_a": [
@@ -87,7 +89,8 @@
       {
         "bone": "upperarm_l",
         "axis": "Y",
-        "sign": 0.8
+        "sign": 0.8,
+        "gain": 0.55
       }
     ],
     "secondary": [
@@ -106,14 +109,16 @@
       {
         "bone": "thigh_r",
         "axis": "X",
-        "sign": -0.9
+        "sign": -0.9,
+        "gain": 0.7
       }
     ],
     "bend_b": [
       {
         "bone": "shin_r",
         "axis": "X",
-        "sign": 0.9
+        "sign": 0.9,
+        "gain": 0.8
       }
     ],
     "foot_b": [
@@ -127,7 +132,8 @@
       {
         "bone": "upperarm_r",
         "axis": "Y",
-        "sign": -0.8
+        "sign": -0.8,
+        "gain": 0.55
       }
     ]
   },
@@ -135,5 +141,5 @@
   "source_sha256": "0a2c2d9764aac0a1e9ee5b264cde351364a06800f4ffcd24a94dbd8939ac379e",
   "source_facing": "+Z",
   "body": "custom",
-  "notes": "biped opposite limb phase with measured local sagittal axes; bird flippers sway, held props remain bound; small secondary motion."
+  "notes": "biped opposite limb phase with measured local sagittal axes; bird flippers sway, held props remain bound; small secondary motion. Retake targets measured extreme growth near specific weighted limb seam; unchanged other motion channels."
 }

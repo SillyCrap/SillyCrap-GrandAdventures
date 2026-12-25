@@ -1,0 +1,313 @@
+{
+  "scope": "specialized and dimension preferred authoring exports only; heroes/folk review pack separate; no runtime replacement",
+  "results": [
+    {
+      "character": "narrator_daughter",
+      "output_sha256": "5a8b025528ab27a0ef34faa5e830369fb9e470d0387cd3ccc484e0631312fc56",
+      "bones": 68,
+      "zero_weight_vertices": 0,
+      "residual_severe_edges": {
+        "idle": 0,
+        "walk": 0
+      },
+      "status": "structurally verified authoring candidate"
+    },
+    {
+      "character": "narrator_son",
+      "output_sha256": "78470a4807f419dfc68039b10c4d73101e4f954e5430f3330719849385d85e37",
+      "bones": 53,
+      "zero_weight_vertices": 0,
+      "residual_severe_edges": {
+        "idle": 0,
+        "walk": 0
+      },
+      "status": "structurally verified authoring candidate"
+    },
+    {
+      "character": "doc",
+      "output_sha256": "82a59b8ab9e5b4fa49928ad05cd0d7260bd1736009f3acf194414a721eab9e5b",
+      "bones": 40,
+      "zero_weight_vertices": 0,
+      "residual_severe_edges": {
+        "idle": 0,
+        "walk": 0
+      },
+      "status": "structurally verified authoring candidate"
+    },
+    {
+      "character": "marty",
+      "output_sha256": "79243c52f4e976a2ad2235570bed28396b9489cfb885544a8c973d36f96a9e5a",
+      "bones": 28,
+      "zero_weight_vertices": 0,
+      "residual_severe_edges": {
+        "idle": 0,
+        "walk": 26
+      },
+      "status": "structurally verified authoring candidate"
+    },
+    {
+      "character": "pom_eye",
+      "output_sha256": "d9c17d6257ea17fb38582e4d7c58c0fab29a648ac7a4cc3cccbf1069fdd3f90b",
+      "bones": 24,
+      "zero_weight_vertices": 0,
+      "residual_severe_edges": {
+        "idle": 0,
+        "walk": 0
+      },
+      "status": "structurally verified authoring candidate"
+    },
+    {
+      "character": "general_pom_kai",
+      "output_sha256": "70b9acac091415718404f2f2fec0246214af8594efb9510995711c68129ef0a6",
+      "bones": 68,
+      "zero_weight_vertices": 0,
+      "residual_severe_edges": {
+        "idle": 0,
+        "walk": 0
+      },
+      "status": "structurally verified authoring candidate"
+    },
+    {
+      "character": "dolphin_seraphic",
+      "output_sha256": "e58246953d18b1b45cca38e78188bee47e12d8450ad708cd2896c6e23292d052",
+      "bones": 16,
+      "zero_weight_vertices": 0,
+      "residual_severe_edges": {
+        "idle": 0,
+        "walk": 0
+      },
+      "status": "structurally verified authoring candidate"
+    },
+    {
+      "character": "dolphin_angelwing",
+      "output_sha256": "97502edb7bdde8b0796e8e4326d1951bfc6c6942afc1e4a7ac8ef9a89c69e7c4",
+      "bones": 18,
+      "zero_weight_vertices": 0,
+      "residual_severe_edges": {
+        "idle": 0,
+        "walk": 0
+      },
+      "status": "structurally verified authoring candidate"
+    },
+    {
+      "character": "queenbee",
+      "output_sha256": "395227f877e6776e36fa5dcce429be2335449452626ac9d896deff8bf7b06078",
+      "bones": 44,
+      "zero_weight_vertices": 0,
+      "residual_severe_edges": {
+        "idle": 0,
+        "walk": 0
+      },
+      "status": "structurally verified authoring candidate"
+    },
+    {
+      "character": "mine_bee",
+      "output_sha256": "095eefc00190e92cb59f2b82da7672d66816299235a1d98afeaf0a66d4ac3ea6",
+      "bones": 31,
+      "zero_weight_vertices": 0,
+      "residual_severe_edges": {
+        "idle": 0,
+        "walk": 0
+      },
+      "status": "structurally verified authoring candidate"
+    },
+    {
+      "character": "turtle",
+      "output_sha256": "ed78677935257c1958c3f995f8c816b7119242346063f5a582f28b3a24460f70",
+      "bones": 18,
+      "zero_weight_vertices": 0,
+      "residual_severe_edges": {
+        "idle": 0,
+        "walk": 0
+      },
+      "status": "structurally verified authoring candidate"
+    },
+    {
+      "character": "walter_mini",
+      "output_sha256": "1b06039754f6a12226d963fd0f783b2cca0e320ea17d7eb96ccb25b56d4bf4ab",
+      "bones": 14,
+      "zero_weight_vertices": 0,
+      "residual_severe_edges": {
+        "idle": 0,
+        "walk": 0
+      },
+      "status": "structurally verified authoring candidate"
+    },
+    {
+      "character": "niu_hu_crushing_chasm",
+      "output_sha256": "610e3e3f47269202b975cb29775fa6c096e1ed7b61cd99562111395c26b7a359",
+      "bones": 37,
+      "zero_weight_vertices": 0,
+      "residual_severe_edges": {
+        "idle": 0,
+        "walk": 65
+      },
+      "status": "structurally verified authoring candidate"
+    },
+    {
+      "character": "phantom_blizzard_fox",
+      "output_sha256": "49292c53cf62d2a8739fbff5dfa761154d07b87e3d765b5d0bc33f8b5d214bd0",
+      "bones": 46,
+      "zero_weight_vertices": 0,
+      "residual_severe_edges": {
+        "idle": 2,
+        "walk": 564
+      },
+      "status": "structurally verified authoring candidate"
+    },
+    {
+      "character": "thunderhorn_bellwraith",
+      "output_sha256": "fe5e2f24799af441a8d3db03d08e10f40219a2449298a944ff7a0a4625d7502f",
+      "bones": 25,
+      "zero_weight_vertices": 0,
+      "residual_severe_edges": {
+        "idle": 0,
+        "walk": 153
+      },
+      "status": "structurally verified authoring candidate"
+    },
+    {
+      "character": "tusker_boar_demon_fengxi",
+      "output_sha256": "4b429cf3b1c39563b675097b6f26072b1c91cb9f3a5bba464a161d5b83627623",
+      "bones": 40,
+      "zero_weight_vertices": 0,
+      "residual_severe_edges": {
+        "idle": 2,
+        "walk": 360
+      },
+      "status": "structurally verified authoring candidate"
+    },
+    {
+      "character": "shadow_wing_crane_xianhe",
+      "output_sha256": "d48eff81f5d29da62a8cfea1c8bbf6608a56e06b86ca99ad2670e92660d27039",
+      "bones": 46,
+      "zero_weight_vertices": 0,
+      "residual_severe_edges": {
+        "idle": 0,
+        "walk": 6
+      },
+      "status": "structurally verified authoring candidate"
+    },
+    {
+      "character": "tarot_01_spore_rot_moldfang",
+      "output_sha256": "804d6d1946d98c7d796285cc6816e1a51f5343fc0f0ba5caaa739496eff6fac8",
+      "bones": 33,
+      "zero_weight_vertices": 0,
+      "residual_severe_edges": {
+        "idle": 0,
+        "walk": 179
+      },
+      "status": "structurally verified authoring candidate"
+    },
+    {
+      "character": "tarot_02_venom_coil_serpent_queen",
+      "output_sha256": "8b02e39ca9b12d6fccc81be7a03465b5c033d2804c01252865ca0602bc680f00",
+      "bones": 50,
+      "zero_weight_vertices": 0,
+      "residual_severe_edges": {
+        "idle": 0,
+        "walk": 0
+      },
+      "status": "structurally verified authoring candidate"
+    },
+    {
+      "character": "tarot_03_swarm_blight_queen",
+      "output_sha256": "5c6fece31a89365c36f67104294a829bf6f69a32533fa62a9458d1a791f1f6f0",
+      "bones": 70,
+      "zero_weight_vertices": 0,
+      "residual_severe_edges": {
+        "idle": 0,
+        "walk": 0
+      },
+      "status": "structurally verified authoring candidate"
+    },
+    {
+      "character": "tarot_04_tyrant_sergeant_cheeks",
+      "output_sha256": "de260787ef01974fbbf966dbd41bed6382c1aa3f2f9b0b678994d6ef47b116f3",
+      "bones": 72,
+      "zero_weight_vertices": 0,
+      "residual_severe_edges": {
+        "idle": 8,
+        "walk": 157
+      },
+      "status": "structurally verified authoring candidate"
+    },
+    {
+      "character": "tarot_05_larry_the_llama",
+      "output_sha256": "17d1478f787b19906b0983f9f7689b1bf1c84a91be689d012823ce2fed10ef55",
+      "bones": 38,
+      "zero_weight_vertices": 0,
+      "residual_severe_edges": {
+        "idle": 0,
+        "walk": 265
+      },
+      "status": "structurally verified authoring candidate"
+    },
+    {
+      "character": "tarot_06_corrupted_carl",
+      "output_sha256": "0c1d837468a8db3ec23d55a7429337e135909be3e5309c787da102acb21ff053",
+      "bones": 43,
+      "zero_weight_vertices": 0,
+      "residual_severe_edges": {
+        "idle": 0,
+        "walk": 0
+      },
+      "status": "structurally verified authoring candidate"
+    },
+    {
+      "character": "tarot_07_cinder_draught_casey",
+      "output_sha256": "f76c43d055e2cb832902215fd5f491a146d5d1d1e66275369a141a011e3f6813",
+      "bones": 50,
+      "zero_weight_vertices": 0,
+      "residual_severe_edges": {
+        "idle": 0,
+        "walk": 158
+      },
+      "status": "structurally verified authoring candidate"
+    },
+    {
+      "character": "tarot_08_blood_mad_boxer_bear",
+      "output_sha256": "fbaebe190a5468bf8f0596552a9311360fb91754c1281f98279f698f019489b3",
+      "bones": 67,
+      "zero_weight_vertices": 0,
+      "residual_severe_edges": {
+        "idle": 350,
+        "walk": 428
+      },
+      "status": "structurally verified authoring candidate"
+    },
+    {
+      "character": "tarot_16_mayor_chuanshan",
+      "output_sha256": "f01ee75ddcd24c05bf216b16b2675b3b0835f69f3fe4f5e42b754a566d7421c2",
+      "bones": 32,
+      "zero_weight_vertices": 0,
+      "residual_severe_edges": {
+        "idle": 345,
+        "walk": 398
+      },
+      "status": "structurally verified authoring candidate"
+    },
+    {
+      "character": "tarot_17_dark_gomez",
+      "output_sha256": "303449fbf345e17c9a2461506833cca4217c9a9c43ec3b1f7b0af45a3aea73cd",
+      "bones": 53,
+      "zero_weight_vertices": 0,
+      "residual_severe_edges": {
+        "idle": 293,
+        "walk": 304
+      },
+      "status": "structurally verified authoring candidate"
+    },
+    {
+      "character": "tarot_18_feral_honey_thief",
+      "output_sha256": "3c98085897dfe474f2643342ff5862345ac18787ba3193f51ad07a7c23599f06",
+      "bones": 46,
+      "zero_weight_vertices": 0,
+      "residual_severe_edges": {
+        "idle": 166,
+        "walk": 224
+      },
+      "status": "structurally verified authoring candidate"
+    }
+  ]
+}

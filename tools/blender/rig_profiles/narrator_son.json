@@ -136,24 +136,28 @@
       {
         "bone": "upper_arm_l",
         "axis": "Y",
-        "sign": -0.22
+        "sign": -0.22,
+        "gain": 0.65
       },
       {
         "bone": "forearm_l",
         "axis": "X",
-        "sign": 0.2
+        "sign": 0.2,
+        "gain": 0.65
       }
     ],
     "arm_b": [
       {
         "bone": "upper_arm_r",
         "axis": "X",
-        "sign": 0.35
+        "sign": 0.35,
+        "gain": 0.65
       },
       {
         "bone": "forearm_r",
         "axis": "X",
-        "sign": 0.25
+        "sign": 0.25,
+        "gain": 0.65
       }
     ]
   },
@@ -161,17 +165,17 @@
     {
       "bone": "upper_arm_l",
       "axis": "X",
-      "degrees": 12.2506
+      "degrees": 7.962890000000001
     },
     {
       "bone": "upper_arm_l",
       "axis": "Y",
-      "degrees": 2.0937
+      "degrees": 1.360905
     },
     {
       "bone": "upper_arm_l",
       "axis": "Z",
-      "degrees": -19.3267
+      "degrees": -12.562355
     },
     {
       "bone": "forearm_l",
@@ -206,17 +210,17 @@
     {
       "bone": "upper_arm_r",
       "axis": "X",
-      "degrees": 18.1558
+      "degrees": 11.80127
     },
     {
       "bone": "upper_arm_r",
       "axis": "Y",
-      "degrees": -3.68
+      "degrees": -2.3920000000000003
     },
     {
       "bone": "upper_arm_r",
       "axis": "Z",
-      "degrees": 22.7364
+      "degrees": 14.77866
     },
     {
       "bone": "forearm_r",
@@ -338,5 +342,16 @@
       "axis": "Z",
       "degrees": 0.378
     }
-  ]
+  ],
+  "weight_smoothing": {
+    "iterations": 3,
+    "factor": 0.4,
+    "bones": [
+      "upper_arm_l",
+      "upper_arm_r",
+      "forearm_l",
+      "forearm_r"
+    ],
+    "weld_coincident": true
+  }
 }

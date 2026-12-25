@@ -47,14 +47,16 @@
       {
         "bone": "thigh_l",
         "axis": "X",
-        "sign": -0.65
+        "sign": -0.65,
+        "gain": 0.6
       }
     ],
     "bend_a": [
       {
         "bone": "shin_l",
         "axis": "X",
-        "sign": 0.65
+        "sign": 0.65,
+        "gain": 0.72
       }
     ],
     "foot_a": [
@@ -87,14 +89,16 @@
       {
         "bone": "thigh_r",
         "axis": "X",
-        "sign": -0.65
+        "sign": -0.65,
+        "gain": 0.6
       }
     ],
     "bend_b": [
       {
         "bone": "shin_r",
         "axis": "X",
-        "sign": 0.65
+        "sign": 0.65,
+        "gain": 0.72
       }
     ],
     "foot_b": [
@@ -116,5 +120,5 @@
   "source_sha256": "673d1d8c03f811beaebf65acca7e61d2835b1b4be9d1b89ccac2b6295755ad96",
   "source_facing": "+Z",
   "body": "custom",
-  "notes": "biped opposite limb phase with measured local sagittal axes; bird flippers sway, held props remain bound; small secondary motion."
+  "notes": "biped opposite limb phase with measured local sagittal axes; bird flippers sway, held props remain bound; small secondary motion. Retake only thigh/shin gait amplitude following absolute-growth Officer Brock seam measurement; retain arm pose."
 }

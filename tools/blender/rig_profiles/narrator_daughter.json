@@ -153,24 +153,28 @@
       {
         "bone": "upper_arm_l",
         "axis": "X",
-        "sign": 0.22
+        "sign": 0.22,
+        "gain": 0.5
       },
       {
         "bone": "forearm_l",
         "axis": "X",
-        "sign": 0.2
+        "sign": 0.2,
+        "gain": 0.5
       }
     ],
     "arm_b": [
       {
         "bone": "upper_arm_r",
         "axis": "X",
-        "sign": 0.35
+        "sign": 0.35,
+        "gain": 0.5
       },
       {
         "bone": "forearm_r",
         "axis": "X",
-        "sign": 0.25
+        "sign": 0.25,
+        "gain": 0.5
       }
     ]
   },
@@ -178,32 +182,32 @@
     {
       "bone": "upper_arm_l",
       "axis": "X",
-      "degrees": 16.7566
+      "degrees": 7.54047
     },
     {
       "bone": "upper_arm_l",
       "axis": "Y",
-      "degrees": 7.8174
+      "degrees": 3.51783
     },
     {
       "bone": "upper_arm_l",
       "axis": "Z",
-      "degrees": -49.7746
+      "degrees": -22.39857
     },
     {
       "bone": "forearm_l",
       "axis": "X",
-      "degrees": -11.1859
+      "degrees": -5.033655
     },
     {
       "bone": "forearm_l",
       "axis": "Y",
-      "degrees": -6.1834
+      "degrees": -2.78253
     },
     {
       "bone": "forearm_l",
       "axis": "Z",
-      "degrees": -57.7594
+      "degrees": -25.99173
     },
     {
       "bone": "hand_l",
@@ -223,32 +227,32 @@
     {
       "bone": "upper_arm_r",
       "axis": "X",
-      "degrees": 7.2032
+      "degrees": 3.24144
     },
     {
       "bone": "upper_arm_r",
       "axis": "Y",
-      "degrees": -3.3497
+      "degrees": -1.507365
     },
     {
       "bone": "upper_arm_r",
       "axis": "Z",
-      "degrees": 49.8339
+      "degrees": 22.425255
     },
     {
       "bone": "forearm_r",
       "axis": "X",
-      "degrees": 0.2034
+      "degrees": 0.09153
     },
     {
       "bone": "forearm_r",
       "axis": "Y",
-      "degrees": -0.1155
+      "degrees": -0.051975
     },
     {
       "bone": "forearm_r",
       "axis": "Z",
-      "degrees": 59.1657
+      "degrees": 26.624565
     },
     {
       "bone": "hand_r",
@@ -355,5 +359,22 @@
       "axis": "Z",
       "degrees": 0.5452
     }
-  ]
+  ],
+  "weight_smoothing": {
+    "iterations": 4,
+    "factor": 0.5,
+    "bones": [
+      "upper_arm_l",
+      "upper_arm_r",
+      "clavicle_l",
+      "clavicle_r",
+      "forearm_l",
+      "forearm_r",
+      "hair_side_l",
+      "hair_side_r",
+      "hair_front_l",
+      "hair_front_r"
+    ],
+    "weld_coincident": true
+  }
 }

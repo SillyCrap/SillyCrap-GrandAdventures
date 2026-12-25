@@ -1,0 +1,236 @@
+{
+  "roles": {
+    "pelvis": [
+      "pelvis"
+    ],
+    "spine": [
+      {
+        "bone": "spine",
+        "axis": "X",
+        "sign": 1,
+        "gain": 0.5
+      },
+      {
+        "bone": "chest",
+        "axis": "X",
+        "sign": 1,
+        "gain": 0.5
+      }
+    ],
+    "neck": [
+      {
+        "bone": "neck",
+        "axis": "X",
+        "sign": 1,
+        "gain": 0.6
+      }
+    ],
+    "head": [
+      {
+        "bone": "head",
+        "axis": "X",
+        "sign": 1,
+        "gain": 0.7
+      }
+    ],
+    "tail": [
+      {
+        "bone": "abdomen",
+        "axis": "X",
+        "sign": 1,
+        "gain": 0.32
+      },
+      {
+        "bone": "abdomen_mid",
+        "axis": "X",
+        "sign": 1,
+        "gain": 0.32
+      }
+    ],
+    "arm_a": [
+      {
+        "bone": "upperarm_l",
+        "axis": "Y",
+        "sign": 1,
+        "gain": 0.32
+      }
+    ],
+    "secondary": [
+      {
+        "bone": "wrist_l",
+        "axis": "Z",
+        "sign": 1,
+        "gain": 0.25
+      },
+      {
+        "bone": "mid_arm_l",
+        "axis": "X",
+        "sign": 1,
+        "gain": 0.26
+      },
+      {
+        "bone": "lower_forearm_l",
+        "axis": "X",
+        "sign": -1,
+        "gain": 0.23
+      },
+      {
+        "bone": "wing_upper_tip_l",
+        "axis": "Z",
+        "sign": -1,
+        "gain": 0.48
+      },
+      {
+        "bone": "wing_lower_tip_l",
+        "axis": "Z",
+        "sign": -1,
+        "gain": 0.35
+      },
+      {
+        "bone": "wrist_r",
+        "axis": "Z",
+        "sign": -1,
+        "gain": 0.25
+      },
+      {
+        "bone": "mid_arm_r",
+        "axis": "X",
+        "sign": 1,
+        "gain": 0.26
+      },
+      {
+        "bone": "lower_forearm_r",
+        "axis": "X",
+        "sign": -1,
+        "gain": 0.23
+      },
+      {
+        "bone": "wing_upper_tip_r",
+        "axis": "Z",
+        "sign": -1,
+        "gain": 0.48
+      },
+      {
+        "bone": "wing_lower_tip_r",
+        "axis": "Z",
+        "sign": -1,
+        "gain": 0.35
+      }
+    ],
+    "stride_a": [
+      {
+        "bone": "thigh_l",
+        "axis": "X",
+        "sign": -1,
+        "gain": 0.4
+      }
+    ],
+    "bend_a": [
+      {
+        "bone": "shin_l",
+        "axis": "X",
+        "sign": 1,
+        "gain": 0.32000000000000006
+      }
+    ],
+    "foot_a": [
+      {
+        "bone": "foot_l",
+        "axis": "X",
+        "sign": -1,
+        "gain": 0.32000000000000006
+      }
+    ],
+    "wing_a": [
+      {
+        "bone": "wing_upper_l",
+        "axis": "Z",
+        "sign": -1,
+        "gain": 0.85
+      },
+      {
+        "bone": "wing_lower_l",
+        "axis": "Z",
+        "sign": -1,
+        "gain": 0.7
+      }
+    ],
+    "arm_b": [
+      {
+        "bone": "upperarm_r",
+        "axis": "Y",
+        "sign": -1,
+        "gain": 0.32
+      }
+    ],
+    "stride_b": [
+      {
+        "bone": "thigh_r",
+        "axis": "X",
+        "sign": -1,
+        "gain": 0.4
+      }
+    ],
+    "bend_b": [
+      {
+        "bone": "shin_r",
+        "axis": "X",
+        "sign": 1,
+        "gain": 0.32000000000000006
+      }
+    ],
+    "foot_b": [
+      {
+        "bone": "foot_r",
+        "axis": "X",
+        "sign": -1,
+        "gain": 0.32000000000000006
+      }
+    ],
+    "wing_b": [
+      {
+        "bone": "wing_upper_r",
+        "axis": "Z",
+        "sign": -1,
+        "gain": 0.85
+      },
+      {
+        "bone": "wing_lower_r",
+        "axis": "Z",
+        "sign": -1,
+        "gain": 0.7
+      }
+    ]
+  },
+  "neutral": [
+    {
+      "bone": "upperarm_l",
+      "axis": "Z",
+      "degrees": -15
+    },
+    {
+      "bone": "upperarm_r",
+      "axis": "Z",
+      "degrees": 15
+    }
+  ],
+  "source": "The_Stinky_Mine_Bees_Meshy_AI_2026-12-25_1c3b1a.obj.zip",
+  "source_sha256": "073a8efb38372646890ccf2e95255d86208d2f87f12d688a1aa0d09445943faa",
+  "obj_sha256": "9d7cf9f29ea0bf44fe94b892bcc07f23ac7660f3bcc1a36dbd6c5afdc95a18b8",
+  "source_facing": "+Z",
+  "obj_y_up": true,
+  "roll180": false,
+  "notes": "Textured source shows one armored insect with three upper arm pairs, two legs, four separate wings and abdomen/stinger\u2014not multiple individual bees. Exact disconnected trident component is protected (AABB contains1079 body vertices). Distinct wing/upper-mid-lower arm roots, conservative walk/flap, grip deferred.",
+  "rigid_components": [
+    {
+      "bone": "trident_prop",
+      "seed": [
+        0.0,
+        0.4727669060230255,
+        0.8041922450065613
+      ],
+      "expected_vertices": 49860,
+      "tolerance": 0.02
+    }
+  ]
+}

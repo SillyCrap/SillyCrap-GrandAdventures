@@ -271,5 +271,14 @@
       }
     ]
   },
-  "neutral": []
+  "neutral": [],
+  "weight_smoothing": {
+    "iterations": 6,
+    "factor": 0.75,
+    "bones": [
+      "talons_l",
+      "talons_r"
+    ],
+    "weld_coincident": true
+  }
 }

@@ -77,77 +77,107 @@
       {
         "bone": "hip_l",
         "axis": "X",
-        "sign": -0.65
+        "sign": -0.65,
+        "gain": 0.5
       }
     ],
     "stride_b": [
       {
         "bone": "hip_r",
         "axis": "X",
-        "sign": -0.65
+        "sign": -0.65,
+        "gain": 0.5
       }
     ],
     "bend_a": [
       {
         "bone": "hock_l",
         "axis": "X",
-        "sign": 0.7
+        "sign": 0.7,
+        "gain": 0.5
       }
     ],
     "bend_b": [
       {
         "bone": "hock_r",
         "axis": "X",
-        "sign": 0.7
+        "sign": 0.7,
+        "gain": 0.5
       }
     ],
     "foot_a": [
       {
         "bone": "foot_l",
         "axis": "X",
-        "sign": 0.65
+        "sign": 0.65,
+        "gain": 0.5
       },
       {
         "bone": "toe_l",
         "axis": "X",
-        "sign": 0.35
+        "sign": 0.35,
+        "gain": 0.5
       }
     ],
     "foot_b": [
       {
         "bone": "foot_r",
         "axis": "X",
-        "sign": 0.65
+        "sign": 0.65,
+        "gain": 0.5
       },
       {
         "bone": "toe_r",
         "axis": "X",
-        "sign": 0.35
+        "sign": 0.35,
+        "gain": 0.5
       }
     ],
     "arm_a": [
       {
         "bone": "upper_paw_l",
         "axis": "X",
-        "sign": -0.75
+        "sign": -0.75,
+        "gain": 0.75
       },
       {
         "bone": "claw_l",
         "axis": "Z",
-        "sign": 0.25
+        "sign": 0.25,
+        "gain": 0.75
       }
     ],
     "arm_b": [
       {
         "bone": "upper_paw_r",
         "axis": "X",
-        "sign": -0.75
+        "sign": -0.75,
+        "gain": 0.75
       },
       {
         "bone": "claw_r",
         "axis": "Z",
-        "sign": -0.25
+        "sign": -0.25,
+        "gain": 0.75
       }
     ]
+  },
+  "weight_smoothing": {
+    "iterations": 4,
+    "factor": 0.55,
+    "bones": [
+      "body",
+      "hip_l",
+      "hip_r",
+      "hock_l",
+      "hock_r",
+      "foot_l",
+      "foot_r",
+      "toe_l",
+      "toe_r",
+      "upper_paw_l",
+      "upper_paw_r"
+    ],
+    "weld_coincident": true
   }
 }

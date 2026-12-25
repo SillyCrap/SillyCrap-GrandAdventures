@@ -76,5 +76,15 @@
       "front_hoof_r",
       "back_hoof_l"
     ]
+  },
+  "weight_smoothing": {
+    "iterations": 6,
+    "factor": 0.7,
+    "bones": [
+      "pelvis",
+      "back_leg_l",
+      "back_leg_r"
+    ],
+    "weld_coincident": true
   }
 }

@@ -69,42 +69,48 @@
       {
         "bone": "thigh_l",
         "axis": "X",
-        "sign": -0.75
+        "sign": -0.75,
+        "gain": 0.35
       }
     ],
     "stride_b": [
       {
         "bone": "thigh_r",
         "axis": "X",
-        "sign": -0.75
+        "sign": -0.75,
+        "gain": 0.35
       }
     ],
     "bend_a": [
       {
         "bone": "shin_l",
         "axis": "X",
-        "sign": 0.6
+        "sign": 0.6,
+        "gain": 0.35
       }
     ],
     "bend_b": [
       {
         "bone": "shin_r",
         "axis": "X",
-        "sign": 0.6
+        "sign": 0.6,
+        "gain": 0.35
       }
     ],
     "foot_a": [
       {
         "bone": "foot_l",
         "axis": "X",
-        "sign": 0.65
+        "sign": 0.65,
+        "gain": 0.35
       }
     ],
     "foot_b": [
       {
         "bone": "foot_r",
         "axis": "X",
-        "sign": 0.65
+        "sign": 0.65,
+        "gain": 0.35
       }
     ],
     "arm_a": [
@@ -155,5 +161,18 @@
         "sign": 0.35
       }
     ]
+  },
+  "weight_smoothing": {
+    "iterations": 5,
+    "factor": 0.6,
+    "bones": [
+      "shin_l",
+      "shin_r",
+      "thigh_l",
+      "thigh_r",
+      "foot_l",
+      "foot_r"
+    ],
+    "weld_coincident": true
   }
 }

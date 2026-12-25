@@ -1,0 +1,738 @@
+[
+  {
+    "name": "pelvis",
+    "parent": "root",
+    "head": [
+      0.55,
+      0.43,
+      0.44
+    ],
+    "tail": [
+      0.55,
+      0.48,
+      0.52
+    ],
+    "deform": true,
+    "accessory": false
+  },
+  {
+    "name": "spine",
+    "parent": "pelvis",
+    "head": [
+      0.55,
+      0.48,
+      0.52
+    ],
+    "tail": [
+      0.55,
+      0.56,
+      0.63
+    ],
+    "deform": true,
+    "accessory": false
+  },
+  {
+    "name": "chest",
+    "parent": "spine",
+    "head": [
+      0.55,
+      0.56,
+      0.63
+    ],
+    "tail": [
+      0.55,
+      0.66,
+      0.72
+    ],
+    "deform": true,
+    "accessory": false
+  },
+  {
+    "name": "neck",
+    "parent": "chest",
+    "head": [
+      0.55,
+      0.66,
+      0.72
+    ],
+    "tail": [
+      0.55,
+      0.78,
+      0.8
+    ],
+    "deform": true,
+    "accessory": false
+  },
+  {
+    "name": "head",
+    "parent": "neck",
+    "head": [
+      0.55,
+      0.78,
+      0.8
+    ],
+    "tail": [
+      0.55,
+      0.92,
+      0.8
+    ],
+    "deform": true,
+    "accessory": false
+  },
+  {
+    "name": "jaw",
+    "parent": "head",
+    "head": [
+      0.55,
+      0.79,
+      0.74
+    ],
+    "tail": [
+      0.55,
+      0.95,
+      0.71
+    ],
+    "deform": true,
+    "accessory": false
+  },
+  {
+    "name": "abdomen",
+    "parent": "pelvis",
+    "head": [
+      0.55,
+      0.36,
+      0.43
+    ],
+    "tail": [
+      0.55,
+      0.32,
+      0.3
+    ],
+    "deform": true,
+    "accessory": false
+  },
+  {
+    "name": "abdomen_mid",
+    "parent": "abdomen",
+    "head": [
+      0.55,
+      0.32,
+      0.3
+    ],
+    "tail": [
+      0.55,
+      0.36,
+      0.19
+    ],
+    "deform": true,
+    "accessory": false
+  },
+  {
+    "name": "stinger",
+    "parent": "abdomen_mid",
+    "head": [
+      0.55,
+      0.36,
+      0.19
+    ],
+    "tail": [
+      0.55,
+      0.42,
+      0.07
+    ],
+    "deform": true,
+    "accessory": false
+  },
+  {
+    "name": "upperarm_l",
+    "parent": "chest",
+    "head": [
+      0.39,
+      0.57,
+      0.64
+    ],
+    "tail": [
+      0.25000000000000006,
+      0.59,
+      0.62
+    ],
+    "deform": true,
+    "accessory": false
+  },
+  {
+    "name": "forearm_l",
+    "parent": "upperarm_l",
+    "head": [
+      0.25000000000000006,
+      0.59,
+      0.62
+    ],
+    "tail": [
+      0.15000000000000002,
+      0.6,
+      0.6
+    ],
+    "deform": true,
+    "accessory": false
+  },
+  {
+    "name": "wrist_l",
+    "parent": "forearm_l",
+    "head": [
+      0.15000000000000002,
+      0.6,
+      0.6
+    ],
+    "tail": [
+      0.12000000000000005,
+      0.64,
+      0.58
+    ],
+    "deform": true,
+    "accessory": false
+  },
+  {
+    "name": "claw_fan_l",
+    "parent": "wrist_l",
+    "head": [
+      0.12000000000000005,
+      0.64,
+      0.58
+    ],
+    "tail": [
+      0.11000000000000004,
+      0.7,
+      0.56
+    ],
+    "deform": true,
+    "accessory": false
+  },
+  {
+    "name": "mid_arm_l",
+    "parent": "chest",
+    "head": [
+      0.42000000000000004,
+      0.52,
+      0.55
+    ],
+    "tail": [
+      0.3400000000000001,
+      0.5,
+      0.45
+    ],
+    "deform": true,
+    "accessory": false
+  },
+  {
+    "name": "mid_forearm_l",
+    "parent": "mid_arm_l",
+    "head": [
+      0.3400000000000001,
+      0.5,
+      0.45
+    ],
+    "tail": [
+      0.30000000000000004,
+      0.53,
+      0.31
+    ],
+    "deform": true,
+    "accessory": false
+  },
+  {
+    "name": "mid_claw_l",
+    "parent": "mid_forearm_l",
+    "head": [
+      0.30000000000000004,
+      0.53,
+      0.31
+    ],
+    "tail": [
+      0.30000000000000004,
+      0.59,
+      0.29
+    ],
+    "deform": true,
+    "accessory": false
+  },
+  {
+    "name": "lower_arm_l",
+    "parent": "spine",
+    "head": [
+      0.43000000000000005,
+      0.47,
+      0.46
+    ],
+    "tail": [
+      0.37000000000000005,
+      0.48,
+      0.35
+    ],
+    "deform": true,
+    "accessory": false
+  },
+  {
+    "name": "lower_forearm_l",
+    "parent": "lower_arm_l",
+    "head": [
+      0.37000000000000005,
+      0.48,
+      0.35
+    ],
+    "tail": [
+      0.37000000000000005,
+      0.52,
+      0.24
+    ],
+    "deform": true,
+    "accessory": false
+  },
+  {
+    "name": "lower_claw_l",
+    "parent": "lower_forearm_l",
+    "head": [
+      0.37000000000000005,
+      0.52,
+      0.24
+    ],
+    "tail": [
+      0.38,
+      0.57,
+      0.24
+    ],
+    "deform": true,
+    "accessory": false
+  },
+  {
+    "name": "thigh_l",
+    "parent": "pelvis",
+    "head": [
+      0.44000000000000006,
+      0.44,
+      0.37
+    ],
+    "tail": [
+      0.42000000000000004,
+      0.47,
+      0.18
+    ],
+    "deform": true,
+    "accessory": false
+  },
+  {
+    "name": "shin_l",
+    "parent": "thigh_l",
+    "head": [
+      0.42000000000000004,
+      0.47,
+      0.18
+    ],
+    "tail": [
+      0.39,
+      0.52,
+      0.05
+    ],
+    "deform": true,
+    "accessory": false
+  },
+  {
+    "name": "foot_l",
+    "parent": "shin_l",
+    "head": [
+      0.39,
+      0.52,
+      0.05
+    ],
+    "tail": [
+      0.38,
+      0.6,
+      0.016
+    ],
+    "deform": true,
+    "accessory": false
+  },
+  {
+    "name": "wing_upper_l",
+    "parent": "chest",
+    "head": [
+      0.45000000000000007,
+      0.35,
+      0.72
+    ],
+    "tail": [
+      0.31000000000000005,
+      0.24,
+      0.84
+    ],
+    "deform": true,
+    "accessory": false
+  },
+  {
+    "name": "wing_upper_tip_l",
+    "parent": "wing_upper_l",
+    "head": [
+      0.31000000000000005,
+      0.24,
+      0.84
+    ],
+    "tail": [
+      0.16000000000000003,
+      0.18,
+      0.94
+    ],
+    "deform": true,
+    "accessory": false
+  },
+  {
+    "name": "wing_lower_l",
+    "parent": "chest",
+    "head": [
+      0.45000000000000007,
+      0.33,
+      0.68
+    ],
+    "tail": [
+      0.33000000000000007,
+      0.23,
+      0.73
+    ],
+    "deform": true,
+    "accessory": false
+  },
+  {
+    "name": "wing_lower_tip_l",
+    "parent": "wing_lower_l",
+    "head": [
+      0.33000000000000007,
+      0.23,
+      0.73
+    ],
+    "tail": [
+      0.20000000000000007,
+      0.19,
+      0.75
+    ],
+    "deform": true,
+    "accessory": false
+  },
+  {
+    "name": "horn_l",
+    "parent": "head",
+    "head": [
+      0.45000000000000007,
+      0.56,
+      0.87
+    ],
+    "tail": [
+      0.42000000000000004,
+      0.51,
+      0.97
+    ],
+    "deform": true,
+    "accessory": false
+  },
+  {
+    "name": "upperarm_r",
+    "parent": "chest",
+    "head": [
+      0.7100000000000001,
+      0.57,
+      0.64
+    ],
+    "tail": [
+      0.8500000000000001,
+      0.59,
+      0.62
+    ],
+    "deform": true,
+    "accessory": false
+  },
+  {
+    "name": "forearm_r",
+    "parent": "upperarm_r",
+    "head": [
+      0.8500000000000001,
+      0.59,
+      0.62
+    ],
+    "tail": [
+      0.9500000000000001,
+      0.6,
+      0.6
+    ],
+    "deform": true,
+    "accessory": false
+  },
+  {
+    "name": "wrist_r",
+    "parent": "forearm_r",
+    "head": [
+      0.9500000000000001,
+      0.6,
+      0.6
+    ],
+    "tail": [
+      0.98,
+      0.64,
+      0.58
+    ],
+    "deform": true,
+    "accessory": false
+  },
+  {
+    "name": "claw_fan_r",
+    "parent": "wrist_r",
+    "head": [
+      0.98,
+      0.64,
+      0.58
+    ],
+    "tail": [
+      0.99,
+      0.7,
+      0.56
+    ],
+    "deform": true,
+    "accessory": false
+  },
+  {
+    "name": "mid_arm_r",
+    "parent": "chest",
+    "head": [
+      0.68,
+      0.52,
+      0.55
+    ],
+    "tail": [
+      0.76,
+      0.5,
+      0.45
+    ],
+    "deform": true,
+    "accessory": false
+  },
+  {
+    "name": "mid_forearm_r",
+    "parent": "mid_arm_r",
+    "head": [
+      0.76,
+      0.5,
+      0.45
+    ],
+    "tail": [
+      0.8,
+      0.53,
+      0.31
+    ],
+    "deform": true,
+    "accessory": false
+  },
+  {
+    "name": "mid_claw_r",
+    "parent": "mid_forearm_r",
+    "head": [
+      0.8,
+      0.53,
+      0.31
+    ],
+    "tail": [
+      0.8,
+      0.59,
+      0.29
+    ],
+    "deform": true,
+    "accessory": false
+  },
+  {
+    "name": "lower_arm_r",
+    "parent": "spine",
+    "head": [
+      0.67,
+      0.47,
+      0.46
+    ],
+    "tail": [
+      0.73,
+      0.48,
+      0.35
+    ],
+    "deform": true,
+    "accessory": false
+  },
+  {
+    "name": "lower_forearm_r",
+    "parent": "lower_arm_r",
+    "head": [
+      0.73,
+      0.48,
+      0.35
+    ],
+    "tail": [
+      0.73,
+      0.52,
+      0.24
+    ],
+    "deform": true,
+    "accessory": false
+  },
+  {
+    "name": "lower_claw_r",
+    "parent": "lower_forearm_r",
+    "head": [
+      0.73,
+      0.52,
+      0.24
+    ],
+    "tail": [
+      0.7200000000000001,
+      0.57,
+      0.24
+    ],
+    "deform": true,
+    "accessory": false
+  },
+  {
+    "name": "thigh_r",
+    "parent": "pelvis",
+    "head": [
+      0.66,
+      0.44,
+      0.37
+    ],
+    "tail": [
+      0.68,
+      0.47,
+      0.18
+    ],
+    "deform": true,
+    "accessory": false
+  },
+  {
+    "name": "shin_r",
+    "parent": "thigh_r",
+    "head": [
+      0.68,
+      0.47,
+      0.18
+    ],
+    "tail": [
+      0.7100000000000001,
+      0.52,
+      0.05
+    ],
+    "deform": true,
+    "accessory": false
+  },
+  {
+    "name": "foot_r",
+    "parent": "shin_r",
+    "head": [
+      0.7100000000000001,
+      0.52,
+      0.05
+    ],
+    "tail": [
+      0.7200000000000001,
+      0.6,
+      0.016
+    ],
+    "deform": true,
+    "accessory": false
+  },
+  {
+    "name": "wing_upper_r",
+    "parent": "chest",
+    "head": [
+      0.65,
+      0.35,
+      0.72
+    ],
+    "tail": [
+      0.79,
+      0.24,
+      0.84
+    ],
+    "deform": true,
+    "accessory": false
+  },
+  {
+    "name": "wing_upper_tip_r",
+    "parent": "wing_upper_r",
+    "head": [
+      0.79,
+      0.24,
+      0.84
+    ],
+    "tail": [
+      0.9400000000000001,
+      0.18,
+      0.94
+    ],
+    "deform": true,
+    "accessory": false
+  },
+  {
+    "name": "wing_lower_r",
+    "parent": "chest",
+    "head": [
+      0.65,
+      0.33,
+      0.68
+    ],
+    "tail": [
+      0.77,
+      0.23,
+      0.73
+    ],
+    "deform": true,
+    "accessory": false
+  },
+  {
+    "name": "wing_lower_tip_r",
+    "parent": "wing_lower_r",
+    "head": [
+      0.77,
+      0.23,
+      0.73
+    ],
+    "tail": [
+      0.9,
+      0.19,
+      0.75
+    ],
+    "deform": true,
+    "accessory": false
+  },
+  {
+    "name": "horn_r",
+    "parent": "head",
+    "head": [
+      0.65,
+      0.56,
+      0.87
+    ],
+    "tail": [
+      0.68,
+      0.51,
+      0.97
+    ],
+    "deform": true,
+    "accessory": false
+  },
+  {
+    "name": "trident_prop",
+    "parent": "root",
+    "head": [
+      0.055,
+      0.47,
+      0.06
+    ],
+    "tail": [
+      0.055,
+      0.47,
+      0.9
+    ],
+    "deform": true,
+    "accessory": true
+  }
+]

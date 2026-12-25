@@ -1,0 +1,163 @@
+{
+  "roles": {
+    "pelvis": [
+      "pelvis"
+    ],
+    "spine": [
+      {
+        "bone": "spine",
+        "axis": "X",
+        "sign": 1,
+        "gain": 0.5
+      },
+      {
+        "bone": "chest",
+        "axis": "X",
+        "sign": 1,
+        "gain": 0.5
+      }
+    ],
+    "neck": [
+      {
+        "bone": "neck",
+        "axis": "X",
+        "sign": 1,
+        "gain": 0.6
+      }
+    ],
+    "head": [
+      {
+        "bone": "head",
+        "axis": "X",
+        "sign": 1,
+        "gain": 0.7
+      }
+    ],
+    "arm_a": [
+      {
+        "bone": "upperarm_l",
+        "axis": "Y",
+        "sign": 1,
+        "gain": 0.57
+      }
+    ],
+    "secondary": [
+      {
+        "bone": "wrist_l",
+        "axis": "X",
+        "sign": -1,
+        "gain": 0.25
+      },
+      {
+        "bone": "wrist_r",
+        "axis": "X",
+        "sign": -1,
+        "gain": 0.25
+      }
+    ],
+    "arm_b": [
+      {
+        "bone": "upperarm_r",
+        "axis": "Y",
+        "sign": -1,
+        "gain": 0.57
+      }
+    ],
+    "stride_a": [
+      {
+        "bone": "thigh_l",
+        "axis": "X",
+        "sign": -1,
+        "gain": 0.62
+      }
+    ],
+    "bend_a": [
+      {
+        "bone": "shin_l",
+        "axis": "X",
+        "sign": 1,
+        "gain": 0.496
+      }
+    ],
+    "foot_a": [
+      {
+        "bone": "foot_l",
+        "axis": "X",
+        "sign": -1,
+        "gain": 0.496
+      }
+    ],
+    "stride_b": [
+      {
+        "bone": "thigh_r",
+        "axis": "X",
+        "sign": -1,
+        "gain": 0.62
+      }
+    ],
+    "bend_b": [
+      {
+        "bone": "shin_r",
+        "axis": "X",
+        "sign": 1,
+        "gain": 0.496
+      }
+    ],
+    "foot_b": [
+      {
+        "bone": "foot_r",
+        "axis": "X",
+        "sign": -1,
+        "gain": 0.496
+      }
+    ],
+    "tail": [
+      {
+        "bone": "tail_base",
+        "axis": "X",
+        "sign": -1,
+        "gain": 0.4
+      },
+      {
+        "bone": "tail_mid",
+        "axis": "Y",
+        "sign": -1,
+        "gain": 0.4
+      }
+    ]
+  },
+  "neutral": [
+    {
+      "bone": "upperarm_l",
+      "axis": "Z",
+      "degrees": -42
+    },
+    {
+      "bone": "upperarm_r",
+      "axis": "Z",
+      "degrees": 42
+    }
+  ],
+  "source": "Tyrant_Belton_the_Bull_Meshy_AI_2026-12-25_da6a42.obj.zip",
+  "source_sha256": "60cda3469df23f2fc2cdc1c5e857fdd60c6981da8292a33dda282f85a13f2bb3",
+  "obj_sha256": "0a0c9087bffb910048b6b4269b8aa3aaf55fb3534f54a659c1a3e76959bce3b3",
+  "source_facing": "+Z",
+  "obj_y_up": true,
+  "roll180": false,
+  "notes": "Actual source Bull T-ish biped with large muscular shoulder, horns and asymmetric trailing tail. Pedestal exactly separate measured region. Source prop stays still under synthetic root; not a claimed gameplay replacement. Arm lowering conservative pending visual deformation.",
+  "rigid_regions": [
+    {
+      "bone": "pedestal",
+      "min": [
+        0.16168099377632142,
+        0.42483800385475157,
+        0.0
+      ],
+      "max": [
+        0.8354559865188599,
+        0.4733150031757355,
+        0.13793599869728088
+      ]
+    }
+  ]
+}

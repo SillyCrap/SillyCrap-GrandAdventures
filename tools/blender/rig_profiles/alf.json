@@ -57,24 +57,28 @@
       {
         "bone": "frontupper_l",
         "axis": "X",
-        "sign": -1.0
+        "sign": -1.0,
+        "gain": 0.52
       },
       {
         "bone": "backupper_r",
         "axis": "X",
-        "sign": -1.0
+        "sign": -1.0,
+        "gain": 0.52
       }
     ],
     "bend_a": [
       {
         "bone": "frontlower_l",
         "axis": "X",
-        "sign": 1.0
+        "sign": 1.0,
+        "gain": 0.85
       },
       {
         "bone": "backlower_r",
         "axis": "X",
-        "sign": -1.0
+        "sign": -1.0,
+        "gain": 0.85
       }
     ],
     "foot_a": [
@@ -93,24 +97,28 @@
       {
         "bone": "frontupper_r",
         "axis": "X",
-        "sign": -1.0
+        "sign": -1.0,
+        "gain": 0.52
       },
       {
         "bone": "backupper_l",
         "axis": "X",
-        "sign": -1.0
+        "sign": -1.0,
+        "gain": 0.52
       }
     ],
     "bend_b": [
       {
         "bone": "frontlower_r",
         "axis": "X",
-        "sign": 1.0
+        "sign": 1.0,
+        "gain": 0.85
       },
       {
         "bone": "backlower_l",
         "axis": "X",
-        "sign": -1.0
+        "sign": -1.0,
+        "gain": 0.85
       }
     ],
     "foot_b": [
@@ -142,5 +150,5 @@
   "source_sha256": "e352046c80fc92ea242ff5b68e2399e61bd9f4e0680d72b9f63e5c5ce6ad816e",
   "source_facing": "+Z",
   "body": "custom",
-  "notes": "quadruped diagonal gait; paired fore and opposite hind, independently measured local sagittal pivots. Preserve exact source gear in separate derivative."
+  "notes": "quadruped diagonal gait; paired fore and opposite hind, independently measured local sagittal pivots. Preserve exact source gear in separate derivative. Retake targets measured extreme growth near specific weighted limb seam; unchanged other motion channels."
 }

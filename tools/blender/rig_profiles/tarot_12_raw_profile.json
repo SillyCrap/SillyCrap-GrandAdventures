@@ -1,0 +1,158 @@
+{
+  "roles": {
+    "pelvis": [
+      "pelvis"
+    ],
+    "spine": [
+      {
+        "bone": "spine",
+        "axis": "X",
+        "sign": 1,
+        "gain": 0.5
+      },
+      {
+        "bone": "chest",
+        "axis": "X",
+        "sign": 1,
+        "gain": 0.5
+      }
+    ],
+    "neck": [
+      {
+        "bone": "neck",
+        "axis": "X",
+        "sign": 1,
+        "gain": 0.6
+      }
+    ],
+    "head": [
+      {
+        "bone": "head",
+        "axis": "X",
+        "sign": 1,
+        "gain": 0.7
+      }
+    ],
+    "arm_a": [
+      {
+        "bone": "upperarm_l",
+        "axis": "Y",
+        "sign": 1,
+        "gain": 0.55
+      }
+    ],
+    "secondary": [
+      {
+        "bone": "wrist_l",
+        "axis": "X",
+        "sign": -1,
+        "gain": 0.25
+      },
+      {
+        "bone": "wrist_r",
+        "axis": "X",
+        "sign": -1,
+        "gain": 0.25
+      },
+      {
+        "bone": "ear_l",
+        "axis": "Z",
+        "sign": -1,
+        "gain": 0.45
+      },
+      {
+        "bone": "ear_r",
+        "axis": "Z",
+        "sign": 1,
+        "gain": 0.45
+      }
+    ],
+    "arm_b": [
+      {
+        "bone": "upperarm_r",
+        "axis": "Y",
+        "sign": -1,
+        "gain": 0.55
+      }
+    ],
+    "stride_a": [
+      {
+        "bone": "thigh_l",
+        "axis": "X",
+        "sign": -1,
+        "gain": 0.58
+      }
+    ],
+    "bend_a": [
+      {
+        "bone": "shin_l",
+        "axis": "X",
+        "sign": 1,
+        "gain": 0.46399999999999997
+      }
+    ],
+    "foot_a": [
+      {
+        "bone": "foot_l",
+        "axis": "X",
+        "sign": -1,
+        "gain": 0.46399999999999997
+      }
+    ],
+    "stride_b": [
+      {
+        "bone": "thigh_r",
+        "axis": "X",
+        "sign": -1,
+        "gain": 0.58
+      }
+    ],
+    "bend_b": [
+      {
+        "bone": "shin_r",
+        "axis": "X",
+        "sign": 1,
+        "gain": 0.46399999999999997
+      }
+    ],
+    "foot_b": [
+      {
+        "bone": "foot_r",
+        "axis": "X",
+        "sign": -1,
+        "gain": 0.46399999999999997
+      }
+    ]
+  },
+  "neutral": [
+    {
+      "bone": "upperarm_l",
+      "axis": "X",
+      "degrees": 40
+    },
+    {
+      "bone": "upperarm_r",
+      "axis": "X",
+      "degrees": 40
+    }
+  ],
+  "source": "Dread-Chord_Alpaca_Meshy_AI_2026-12-24_151cb2.obj.zip",
+  "source_sha256": "2831596f1e215c30e2ddde5b170b9f4c29a1495fe23a09a3ce67ecc8c09ea64a",
+  "obj_sha256": "068d200f2870f42e40b5c44c0e490541fdec8d92738c985f20deb598f2142de5",
+  "source_facing": "+Z",
+  "obj_y_up": true,
+  "roll180": true,
+  "notes": "Actual authenticated UV point projection proves +Z front but upside down. Native roll180 is mandatory before measuring normalized X/up. Arms, head and asymmetric hoof locations measured afterward. Guitar is exact separate connected component; root-held for source fidelity, no fake hand grip. Final grip/pose repair still artistic QA.",
+  "rigid_components": [
+    {
+      "bone": "guitar_prop",
+      "seed": [
+        1.0,
+        0.26010701060295105,
+        0.39094120264053345
+      ],
+      "expected_vertices": 121057,
+      "tolerance": 0.02
+    }
+  ]
+}

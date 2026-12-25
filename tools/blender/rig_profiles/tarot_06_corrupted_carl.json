@@ -311,5 +311,14 @@
       }
     ]
   },
-  "neutral": []
+  "neutral": [],
+  "weight_smoothing": {
+    "iterations": 6,
+    "factor": 0.75,
+    "bones": [
+      "belly_rear",
+      "front_shoulder_l"
+    ],
+    "weld_coincident": true
+  }
 }

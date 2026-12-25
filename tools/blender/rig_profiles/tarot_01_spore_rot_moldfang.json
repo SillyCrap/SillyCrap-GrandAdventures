@@ -252,5 +252,26 @@
       }
     ]
   },
-  "neutral": []
+  "neutral": [],
+  "weight_smoothing": {
+    "iterations": 5,
+    "factor": 0.7,
+    "bones": [
+      "pelvis",
+      "hip_l",
+      "hip_r",
+      "thigh_l",
+      "thigh_r",
+      "shin_l",
+      "shin_r",
+      "forearm_l",
+      "forearm_r",
+      "upper_arm_l",
+      "upper_arm_r",
+      "hand_l",
+      "hand_r",
+      "tail_base"
+    ],
+    "weld_coincident": true
+  }
 }

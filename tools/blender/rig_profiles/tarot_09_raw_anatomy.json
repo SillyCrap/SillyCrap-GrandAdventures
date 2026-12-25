@@ -1,0 +1,402 @@
+[
+  {
+    "name": "pelvis",
+    "parent": "root",
+    "head": [
+      0.5,
+      0.5,
+      0.35
+    ],
+    "tail": [
+      0.5,
+      0.52,
+      0.45
+    ],
+    "deform": true,
+    "accessory": false
+  },
+  {
+    "name": "spine",
+    "parent": "pelvis",
+    "head": [
+      0.5,
+      0.52,
+      0.45
+    ],
+    "tail": [
+      0.5,
+      0.59,
+      0.59
+    ],
+    "deform": true,
+    "accessory": false
+  },
+  {
+    "name": "chest",
+    "parent": "spine",
+    "head": [
+      0.5,
+      0.59,
+      0.59
+    ],
+    "tail": [
+      0.5,
+      0.69,
+      0.72
+    ],
+    "deform": true,
+    "accessory": false
+  },
+  {
+    "name": "neck",
+    "parent": "chest",
+    "head": [
+      0.5,
+      0.69,
+      0.72
+    ],
+    "tail": [
+      0.5,
+      0.8,
+      0.83
+    ],
+    "deform": true,
+    "accessory": false
+  },
+  {
+    "name": "head",
+    "parent": "neck",
+    "head": [
+      0.5,
+      0.8,
+      0.83
+    ],
+    "tail": [
+      0.5,
+      0.96,
+      0.84
+    ],
+    "deform": true,
+    "accessory": false
+  },
+  {
+    "name": "jaw",
+    "parent": "head",
+    "head": [
+      0.5,
+      0.79,
+      0.81
+    ],
+    "tail": [
+      0.5,
+      0.94,
+      0.76
+    ],
+    "deform": true,
+    "accessory": false
+  },
+  {
+    "name": "shell",
+    "parent": "spine",
+    "head": [
+      0.5,
+      0.3,
+      0.42
+    ],
+    "tail": [
+      0.5,
+      0.32,
+      0.83
+    ],
+    "deform": true,
+    "accessory": false
+  },
+  {
+    "name": "upperarm_l",
+    "parent": "chest",
+    "head": [
+      0.31,
+      0.59,
+      0.68
+    ],
+    "tail": [
+      0.19,
+      0.65,
+      0.66
+    ],
+    "deform": true,
+    "accessory": false
+  },
+  {
+    "name": "forearm_l",
+    "parent": "upperarm_l",
+    "head": [
+      0.19,
+      0.65,
+      0.66
+    ],
+    "tail": [
+      0.08,
+      0.71,
+      0.64
+    ],
+    "deform": true,
+    "accessory": false
+  },
+  {
+    "name": "wrist_l",
+    "parent": "forearm_l",
+    "head": [
+      0.08,
+      0.71,
+      0.64
+    ],
+    "tail": [
+      0.035,
+      0.75,
+      0.62
+    ],
+    "deform": true,
+    "accessory": false
+  },
+  {
+    "name": "claw_fan_l",
+    "parent": "wrist_l",
+    "head": [
+      0.035,
+      0.75,
+      0.62
+    ],
+    "tail": [
+      0.012,
+      0.79,
+      0.6
+    ],
+    "deform": true,
+    "accessory": false
+  },
+  {
+    "name": "upperarm_r",
+    "parent": "chest",
+    "head": [
+      0.69,
+      0.59,
+      0.68
+    ],
+    "tail": [
+      0.81,
+      0.65,
+      0.66
+    ],
+    "deform": true,
+    "accessory": false
+  },
+  {
+    "name": "forearm_r",
+    "parent": "upperarm_r",
+    "head": [
+      0.81,
+      0.65,
+      0.66
+    ],
+    "tail": [
+      0.92,
+      0.71,
+      0.64
+    ],
+    "deform": true,
+    "accessory": false
+  },
+  {
+    "name": "wrist_r",
+    "parent": "forearm_r",
+    "head": [
+      0.92,
+      0.71,
+      0.64
+    ],
+    "tail": [
+      0.965,
+      0.75,
+      0.62
+    ],
+    "deform": true,
+    "accessory": false
+  },
+  {
+    "name": "claw_fan_r",
+    "parent": "wrist_r",
+    "head": [
+      0.965,
+      0.75,
+      0.62
+    ],
+    "tail": [
+      0.988,
+      0.79,
+      0.6
+    ],
+    "deform": true,
+    "accessory": false
+  },
+  {
+    "name": "thigh_l",
+    "parent": "pelvis",
+    "head": [
+      0.39,
+      0.5,
+      0.35
+    ],
+    "tail": [
+      0.37,
+      0.57,
+      0.25
+    ],
+    "deform": true,
+    "accessory": false
+  },
+  {
+    "name": "shin_l",
+    "parent": "thigh_l",
+    "head": [
+      0.37,
+      0.57,
+      0.25
+    ],
+    "tail": [
+      0.36,
+      0.52,
+      0.17
+    ],
+    "deform": true,
+    "accessory": false
+  },
+  {
+    "name": "foot_l",
+    "parent": "shin_l",
+    "head": [
+      0.36,
+      0.52,
+      0.17
+    ],
+    "tail": [
+      0.35,
+      0.65,
+      0.145
+    ],
+    "deform": true,
+    "accessory": false
+  },
+  {
+    "name": "thigh_r",
+    "parent": "pelvis",
+    "head": [
+      0.61,
+      0.5,
+      0.35
+    ],
+    "tail": [
+      0.63,
+      0.57,
+      0.25
+    ],
+    "deform": true,
+    "accessory": false
+  },
+  {
+    "name": "shin_r",
+    "parent": "thigh_r",
+    "head": [
+      0.63,
+      0.57,
+      0.25
+    ],
+    "tail": [
+      0.64,
+      0.52,
+      0.17
+    ],
+    "deform": true,
+    "accessory": false
+  },
+  {
+    "name": "foot_r",
+    "parent": "shin_r",
+    "head": [
+      0.64,
+      0.52,
+      0.17
+    ],
+    "tail": [
+      0.65,
+      0.65,
+      0.145
+    ],
+    "deform": true,
+    "accessory": false
+  },
+  {
+    "name": "tail_base",
+    "parent": "pelvis",
+    "head": [
+      0.5,
+      0.4,
+      0.36
+    ],
+    "tail": [
+      0.5,
+      0.29,
+      0.28
+    ],
+    "deform": true,
+    "accessory": false
+  },
+  {
+    "name": "tail_mid",
+    "parent": "tail_base",
+    "head": [
+      0.5,
+      0.29,
+      0.28
+    ],
+    "tail": [
+      0.51,
+      0.18,
+      0.22
+    ],
+    "deform": true,
+    "accessory": false
+  },
+  {
+    "name": "tail_tip",
+    "parent": "tail_mid",
+    "head": [
+      0.51,
+      0.18,
+      0.22
+    ],
+    "tail": [
+      0.52,
+      0.09,
+      0.19
+    ],
+    "deform": true,
+    "accessory": false
+  },
+  {
+    "name": "pedestal",
+    "parent": "root",
+    "head": [
+      0.5,
+      0.52,
+      0.025
+    ],
+    "tail": [
+      0.5,
+      0.52,
+      0.105
+    ],
+    "deform": true,
+    "accessory": true
+  }
+]

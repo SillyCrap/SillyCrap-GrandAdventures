@@ -339,5 +339,29 @@
       }
     ]
   },
-  "neutral": []
+  "neutral": [],
+  "weight_smoothing": {
+    "iterations": 5,
+    "factor": 0.7,
+    "bones": [
+      "fore_l_lower",
+      "fore_r_lower",
+      "hind_l_lower",
+      "hind_r_lower",
+      "hind_r_claws",
+      "fore_l_paw",
+      "fore_r_paw",
+      "hind_l_paw",
+      "hind_r_paw",
+      "fore_r_claws",
+      "tail_sweeping_low_01",
+      "tail_sweeping_low_04",
+      "tail_right_low_03",
+      "tail_right_low_04",
+      "fore_l_upper",
+      "fore_r_upper",
+      "spine"
+    ],
+    "weld_coincident": true
+  }
 }

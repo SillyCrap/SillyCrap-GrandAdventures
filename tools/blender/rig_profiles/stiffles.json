@@ -1,0 +1,15 @@
+{
+  "weight_smoothing": {
+    "iterations": 6,
+    "factor": 0.7,
+    "bones": [
+      "chest",
+      "pelvis",
+      "front_leg_l",
+      "front_leg_r",
+      "back_leg_l",
+      "back_leg_r"
+    ],
+    "weld_coincident": true
+  }
+}

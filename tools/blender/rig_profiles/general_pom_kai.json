@@ -72,22 +72,26 @@
       {
         "bone": "tail_base",
         "axis": "Z",
-        "sign": 0.65
+        "sign": 0.65,
+        "gain": 0.25
       },
       {
         "bone": "tail_mid",
         "axis": "Z",
-        "sign": 0.65
+        "sign": 0.65,
+        "gain": 0.25
       },
       {
         "bone": "tail_curl",
         "axis": "Y",
-        "sign": 0.65
+        "sign": 0.65,
+        "gain": 0.25
       },
       {
         "bone": "tail_tip",
         "axis": "Y",
-        "sign": 0.65
+        "sign": 0.65,
+        "gain": 0.25
       }
     ],
     "secondary": [
@@ -109,17 +113,20 @@
       {
         "bone": "cape_upper",
         "axis": "X",
-        "sign": 0.3
+        "sign": 0.3,
+        "gain": 0.25
       },
       {
         "bone": "cape_middle",
         "axis": "X",
-        "sign": 0.3
+        "sign": 0.3,
+        "gain": 0.25
       },
       {
         "bone": "cape_hem",
         "axis": "X",
-        "sign": 0.3
+        "sign": 0.3,
+        "gain": 0.25
       },
       {
         "bone": "ear_l",
@@ -136,52 +143,60 @@
       {
         "bone": "thigh_l",
         "axis": "X",
-        "sign": -0.65
+        "sign": -0.65,
+        "gain": 0.4
       }
     ],
     "stride_b": [
       {
         "bone": "thigh_r",
         "axis": "X",
-        "sign": -0.65
+        "sign": -0.65,
+        "gain": 0.4
       }
     ],
     "bend_a": [
       {
         "bone": "shin_l",
         "axis": "X",
-        "sign": 0.65
+        "sign": 0.65,
+        "gain": 0.35
       }
     ],
     "bend_b": [
       {
         "bone": "shin_r",
         "axis": "X",
-        "sign": 0.65
+        "sign": 0.65,
+        "gain": 0.35
       }
     ],
     "foot_a": [
       {
         "bone": "foot_l",
         "axis": "Z",
-        "sign": 0.45
+        "sign": 0.45,
+        "gain": 0.35
       },
       {
         "bone": "toe_1_l",
         "axis": "X",
-        "sign": 0.2
+        "sign": 0.2,
+        "gain": 0.35
       }
     ],
     "foot_b": [
       {
         "bone": "foot_r",
         "axis": "Z",
-        "sign": -0.45
+        "sign": -0.45,
+        "gain": 0.35
       },
       {
         "bone": "toe_1_r",
         "axis": "X",
-        "sign": 0.2
+        "sign": 0.2,
+        "gain": 0.35
       }
     ],
     "arm_a": [
@@ -203,5 +218,20 @@
         "sign": 0.3
       }
     ]
+  },
+  "weight_smoothing": {
+    "iterations": 3,
+    "factor": 0.47,
+    "bones": [
+      "tail_base",
+      "cape_hem_panel_l",
+      "cape_hem_panel_r",
+      "hips",
+      "shin_l",
+      "shin_r",
+      "apron_front",
+      "cape_middle_panel_r"
+    ],
+    "weld_coincident": true
   }
 }
