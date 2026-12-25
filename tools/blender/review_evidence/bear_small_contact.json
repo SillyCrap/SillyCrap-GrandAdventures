@@ -1,0 +1,402 @@
+{
+  "profile": {
+    "source_candidate": "bear_rigged.glb (verified authoring derivative)",
+    "native_body_vertices": 15839,
+    "native_body_triangles": 11439,
+    "fitted_bones": 23,
+    "character": "bear",
+    "source_sha256": "8bd59b7f0867d1dc6cd8ad7999a78362c14b4ed66fbdfaf5fa8f6153808ac134",
+    "measured_limbs": {
+      "l": {
+        "leg_bones": [
+          "thigh_l",
+          "shin_l",
+          "foot_l",
+          "toe_pad_l"
+        ],
+        "arm_bones": [
+          "upperarm_l",
+          "forearm_l",
+          "glove_l"
+        ],
+        "hip_knee_ankle": [
+          [
+            -0.13600002229213715,
+            -4.703514733250813e-8,
+            0.35999977588653564
+          ],
+          [
+            -0.16150018572807312,
+            -0.019999707117676735,
+            0.17999988794326782
+          ],
+          [
+            -0.1700001358985901,
+            4.7141040226961195e-7,
+            0.04000002145767212
+          ]
+        ],
+        "shoulder_elbow_wrist": [
+          [
+            -0.2200000137090683,
+            -7.860239037427164e-8,
+            0.6999996900558472
+          ],
+          [
+            -0.25999999046325684,
+            -0.04499999061226845,
+            0.6599997878074646
+          ],
+          [
+            -0.2240000218153,
+            -0.13699987530708313,
+            0.5929998159408569
+          ]
+        ],
+        "leg_lengths_m": [
+          0.18289397096982452,
+          0.14167645977032325
+        ],
+        "arm_lengths_m": [
+          0.07228403968355807,
+          0.11936906504607195
+        ],
+        "rest_knee_flex_deg": 15.103313858798641,
+        "rest_elbow_flex_deg": 51.42675846873586,
+        "upper_arm_rest_from_down_deg": 56.401403807309585,
+        "upper_arm_rest_from_sagittal_plane_deg": 33.59866929213889,
+        "sole_weight_group": "toe_pad_l",
+        "sole_floor_rest_m": 0.00033745262771844864,
+        "sole_center_xyz": [
+          -0.279978808760643,
+          0.02474124132034679,
+          0.004394630609507052
+        ],
+        "baseline_knee_range": [
+          15.103394113521388,
+          30.164874771200992
+        ],
+        "baseline_elbow_range": [
+          51.42671407250626,
+          51.42675505364127
+        ],
+        "baseline_sole_range": [
+          -0.006485095713287592,
+          0.02322233933955431
+        ],
+        "baseline_upper_swing_range": [
+          43.10559364442269,
+          69.92153445801263
+        ]
+      },
+      "r": {
+        "leg_bones": [
+          "thigh_r",
+          "shin_r",
+          "foot_r",
+          "toe_pad_r"
+        ],
+        "arm_bones": [
+          "upperarm_r",
+          "forearm_r",
+          "glove_r"
+        ],
+        "hip_knee_ankle": [
+          [
+            0.13600002229213715,
+            -4.191281632870414e-8,
+            0.3599998652935028
+          ],
+          [
+            0.1615002453327179,
+            -0.019999712705612183,
+            0.1799999326467514
+          ],
+          [
+            0.17000018060207367,
+            4.629849854609347e-7,
+            0.04000009223818779
+          ]
+        ],
+        "shoulder_elbow_wrist": [
+          [
+            0.21999996900558472,
+            -1.1605315108909053e-7,
+            0.6999996304512024
+          ],
+          [
+            0.2600000202655792,
+            -0.04500003531575203,
+            0.6599997282028198
+          ],
+          [
+            0.2680000364780426,
+            -0.10500000417232513,
+            0.6769996285438538
+          ]
+        ],
+        "leg_lengths_m": [
+          0.18289402101605282,
+          0.14167642579822554
+        ],
+        "arm_lengths_m": [
+          0.07228408638879559,
+          0.06287283266479973
+        ],
+        "rest_knee_flex_deg": 15.10332751917698,
+        "rest_elbow_flex_deg": 59.01023212683639,
+        "upper_arm_rest_from_down_deg": 56.40142771297168,
+        "upper_arm_rest_from_sagittal_plane_deg": 33.59871439300649,
+        "sole_weight_group": "toe_pad_r",
+        "sole_floor_rest_m": 0.0005277015152387321,
+        "sole_center_xyz": [
+          0.2672156867053774,
+          0.04243440694279141,
+          0.004382665190173106
+        ],
+        "baseline_knee_range": [
+          15.103406066352436,
+          30.075068028899082
+        ],
+        "baseline_elbow_range": [
+          59.01020480607971,
+          59.010300428728094
+        ],
+        "baseline_sole_range": [
+          -0.0026483486290089786,
+          0.032436498266179115
+        ],
+        "baseline_upper_swing_range": [
+          44.944031267085414,
+          67.86011506461108
+        ]
+      }
+    },
+    "facing": "Blender -Y forward",
+    "phase_offset": {
+      "l": 0,
+      "r": 0.5
+    },
+    "stance_fraction": 0.7,
+    "half_stride_m": 0.035,
+    "swing_lift_m": 0.03,
+    "pelvis_crouch_m": 0.023,
+    "pelvis_lateral_weight_shift_m": 0.007,
+    "pelvis_bounce_m": 0.004,
+    "shoulder_counter_swing_deg": 5,
+    "elbow_flex_target_ranges_deg": {
+      "l": [
+        42,
+        59
+      ],
+      "r": [
+        51,
+        68
+      ]
+    },
+    "tail_lag_deg": {},
+    "proposal_only": false,
+    "notes": "Separate original folk bear (not Belton). Preserve original asymmetric boxing guard pose and glove endpoints, lumbering long stance. No gameplay equipment change.",
+    "bone_map": {
+      "root": "root",
+      "pelvis": "hips",
+      "spine": "spine",
+      "chest": "chest",
+      "head": "head",
+      "left": {
+        "hip": "thigh_l",
+        "knee": "shin_l",
+        "ankle": "foot_l",
+        "toe": "toe_pad_l",
+        "shoulder": "upperarm_l",
+        "elbow": "forearm_l",
+        "hand": "glove_l"
+      },
+      "right": {
+        "hip": "thigh_r",
+        "knee": "shin_r",
+        "ankle": "foot_r",
+        "toe": "toe_pad_r",
+        "shoulder": "upperarm_r",
+        "elbow": "forearm_r",
+        "hand": "glove_r"
+      }
+    },
+    "status": "verified native review candidate, no runtime replacement"
+  },
+  "native_audit": {
+    "input": "bear_contact_v1.glb",
+    "sha256": "f25e04185bab0104d9df54d0afe99f7df00b16f82c502319d35a5c28e4756da2",
+    "frame_samples": {
+      "idle": 60,
+      "walk": 30
+    },
+    "floor_z": 0.00033744616666808724,
+    "quality": {
+      "idle": {
+        "severe_edges_per_frame_max": 0,
+        "severe_unique_all_frames": 0,
+        "max_edge_growth_m": 0.001913994550704956,
+        "root_translation_max_m": 1.776356733521129e-15,
+        "seam_max_vertex_error_m": 0
+      },
+      "walk": {
+        "severe_edges_per_frame_max": 0,
+        "severe_unique_all_frames": 0,
+        "max_edge_growth_m": 0.027180835604667664,
+        "root_translation_max_m": 0,
+        "seam_max_vertex_error_m": 0
+      }
+    },
+    "feet_and_arms": {
+      "l": {
+        "knee_flex_deg": [
+          42.96496687960129,
+          69.66672742083614
+        ],
+        "elbow_flex_deg": [
+          42.031911812558775,
+          58.99800608822207
+        ],
+        "max_sampled_stance_floor_error_m": 7.228809408843517e-7,
+        "max_swing_clearance_m": 0.029676783771719784,
+        "stance_virtual_y_drift_m": 7.728071904824357e-7,
+        "stance_lateral_drift_m": 2.4015704785940173e-7
+      },
+      "r": {
+        "knee_flex_deg": [
+          42.78549341387546,
+          67.17070992073585
+        ],
+        "elbow_flex_deg": [
+          51.001937777833994,
+          67.96805937425397
+        ],
+        "max_sampled_stance_floor_error_m": 2.8550857678055763e-7,
+        "max_swing_clearance_m": 0.02994015993317589,
+        "stance_virtual_y_drift_m": 4.2258494201835584e-7,
+        "stance_lateral_drift_m": 1.8278757729639494e-7
+      }
+    },
+    "bones": 23,
+    "zero_weight_vertices": 0
+  },
+  "asset_identity": {
+    "before": {
+      "path": "bear_rigged.glb",
+      "images": [
+        {
+          "name": "bear_0_character_normal",
+          "mime": "image/png",
+          "size": [
+            256,
+            256
+          ],
+          "decoded_sha256": "a7c715771288da4f39f55de52f46a446c3cbb755e7222f6e0d9fae767b4308d2",
+          "bytes_sha256": "49a4a15ff72b9faf9601cdc8911eb50c73728034fc3997cb0503da537d5a4310"
+        },
+        {
+          "name": "bear",
+          "mime": "image/jpeg",
+          "size": [
+            1024,
+            1024
+          ],
+          "decoded_sha256": "7a1dc68e23425fb46d8e67244fe77f93cfca026a7611bc97821540c99ff693c2",
+          "bytes_sha256": "a0eb6cfa7ccec7a20d9b8f414d11c6593e16d581491cfafcb2ebd9d26a36072d"
+        },
+        {
+          "name": "bear_0_character_roughness",
+          "mime": "image/png",
+          "size": [
+            256,
+            256
+          ],
+          "decoded_sha256": "9fa1a524b24b6d95b9cf5c4e830321eb73dc27983e4705100754a8326cb39f73",
+          "bytes_sha256": "51fda7e4c91d67be8fbe8c0353080dde3f87ab63c3cfa81f7e9c701e24cbbc46"
+        }
+      ],
+      "meshes": [
+        {
+          "name": "Meshy_AI_Bare_Knuckle_Bruin_20261215_texture",
+          "morphs": [],
+          "primitive_vertices": [
+            15839
+          ],
+          "primitive_triangles": [
+            11439
+          ]
+        }
+      ],
+      "skin_joint_counts": [
+        23
+      ],
+      "animations": [
+        "idle",
+        "walk"
+      ]
+    },
+    "after": {
+      "path": "bear_contact_v1.glb",
+      "images": [
+        {
+          "name": "bear_0_character_normal",
+          "mime": "image/png",
+          "size": [
+            256,
+            256
+          ],
+          "decoded_sha256": "a7c715771288da4f39f55de52f46a446c3cbb755e7222f6e0d9fae767b4308d2",
+          "bytes_sha256": "49a4a15ff72b9faf9601cdc8911eb50c73728034fc3997cb0503da537d5a4310"
+        },
+        {
+          "name": "bear",
+          "mime": "image/jpeg",
+          "size": [
+            1024,
+            1024
+          ],
+          "decoded_sha256": "7a1dc68e23425fb46d8e67244fe77f93cfca026a7611bc97821540c99ff693c2",
+          "bytes_sha256": "a0eb6cfa7ccec7a20d9b8f414d11c6593e16d581491cfafcb2ebd9d26a36072d"
+        },
+        {
+          "name": "bear_0_character_roughness",
+          "mime": "image/png",
+          "size": [
+            256,
+            256
+          ],
+          "decoded_sha256": "9fa1a524b24b6d95b9cf5c4e830321eb73dc27983e4705100754a8326cb39f73",
+          "bytes_sha256": "51fda7e4c91d67be8fbe8c0353080dde3f87ab63c3cfa81f7e9c701e24cbbc46"
+        }
+      ],
+      "meshes": [
+        {
+          "name": "Meshy_AI_Bare_Knuckle_Bruin_20261215_texture",
+          "morphs": [],
+          "primitive_vertices": [
+            15889
+          ],
+          "primitive_triangles": [
+            11439
+          ]
+        }
+      ],
+      "skin_joint_counts": [
+        23
+      ],
+      "animations": [
+        "idle",
+        "walk"
+      ]
+    },
+    "exact_texture_pixel_hashes": true,
+    "morph_names_match": true,
+    "skin_joint_counts_match": true,
+    "triangle_counts_match": true
+  },
+  "source_sha256": "8bd59b7f0867d1dc6cd8ad7999a78362c14b4ed66fbdfaf5fa8f6153808ac134",
+  "output_sha256": "f25e04185bab0104d9df54d0afe99f7df00b16f82c502319d35a5c28e4756da2",
+  "preview_sha256": "87f325ce8e361cdb670e19aadc39f5cdade98a2af2445a6a829999bb97527fc9",
+  "production_ready": false
+}

@@ -1,0 +1,231 @@
+{
+  "source_candidate": "ratkid_rigged.glb (verified authoring derivative)",
+  "native_body_vertices": 10715,
+  "native_body_triangles": 5995,
+  "fitted_bones": 28,
+  "character": "ratkid",
+  "source_sha256": "4c3c4729167c13669b5b0fd3661d83a11e091789e3c7aab2fe6d5c6f2a1caaa2",
+  "measured_limbs": {
+    "l": {
+      "leg_bones": [
+        "thigh_l",
+        "shin_l",
+        "foot_l",
+        "toe_pad_l"
+      ],
+      "arm_bones": [
+        "upperarm_l",
+        "forearm_l",
+        "wrist_l",
+        "paw_digits_l"
+      ],
+      "hip_knee_ankle": [
+        [
+          -0.08799998462200165,
+          -5.0110557481275464e-8,
+          0.30000001192092896
+        ],
+        [
+          -0.10450003296136856,
+          -0.020000042393803596,
+          0.14999999105930328
+        ],
+        [
+          -0.11000002920627594,
+          -6.40941451024446e-8,
+          0.03999999910593033
+        ]
+      ],
+      "shoulder_elbow_wrist": [
+        [
+          -0.11999998986721039,
+          -2.8673326823991374e-8,
+          0.5199998021125793
+        ],
+        [
+          -0.09499996155500412,
+          -0.06000000610947609,
+          0.47999972105026245
+        ],
+        [
+          -0.09299996495246887,
+          -0.2079998403787613,
+          0.4689999222755432
+        ]
+      ],
+      "leg_lengths_m": [
+        0.15222436650925064,
+        0.11193858676116401
+      ],
+      "arm_lengths_m": [
+        0.07632172078938448,
+        0.1484215218340755
+      ],
+      "rest_knee_flex_deg": 18.162965399397553,
+      "rest_elbow_flex_deg": 34.19110736238343,
+      "upper_arm_rest_from_down_deg": 58.39244151640874,
+      "upper_arm_rest_from_sagittal_plane_deg": 19.120813297401302,
+      "sole_weight_group": "toe_pad_l",
+      "sole_floor_rest_m": 0.00010488359839655459,
+      "sole_center_xyz": [
+        -0.15054378006607294,
+        -0.15268496703356504,
+        0.001472929796364042
+      ],
+      "baseline_knee_range": [
+        18.162987597512355,
+        39.466106854613884
+      ],
+      "baseline_elbow_range": [
+        34.191008324640464,
+        34.1910458906809
+      ],
+      "baseline_sole_range": [
+        -0.0558427068463061,
+        0.03689431966631673
+      ],
+      "baseline_upper_swing_range": [
+        45.21151855045604,
+        71.69191949087994
+      ]
+    },
+    "r": {
+      "leg_bones": [
+        "thigh_r",
+        "shin_r",
+        "foot_r",
+        "toe_pad_r"
+      ],
+      "arm_bones": [
+        "upperarm_r",
+        "forearm_r",
+        "wrist_r",
+        "paw_digits_r"
+      ],
+      "hip_knee_ankle": [
+        [
+          0.08799998462200165,
+          -4.9644899746681403e-8,
+          0.2999999225139618
+        ],
+        [
+          0.10450001060962677,
+          -0.02000003680586815,
+          0.1499999463558197
+        ],
+        [
+          0.10999999940395355,
+          -5.473586028870159e-8,
+          0.03999993950128555
+        ]
+      ],
+      "shoulder_elbow_wrist": [
+        [
+          0.11999998986721039,
+          -2.776526741854468e-8,
+          0.5199998021125793
+        ],
+        [
+          0.09499996900558472,
+          -0.059999980032444,
+          0.479999840259552
+        ],
+        [
+          0.12399990111589432,
+          -0.23199979960918427,
+          0.4699999988079071
+        ]
+      ],
+      "leg_lengths_m": [
+        0.15222432052796367,
+        0.1119386036854202
+      ],
+      "arm_lengths_m": [
+        0.076321638803197,
+        0.17471384481427363
+      ],
+      "rest_knee_flex_deg": 18.162965399397553,
+      "rest_elbow_flex_deg": 41.44767450642881,
+      "upper_arm_rest_from_down_deg": 58.39250981830044,
+      "upper_arm_rest_from_sagittal_plane_deg": 19.1208277554299,
+      "sole_weight_group": "toe_pad_r",
+      "sole_floor_rest_m": -7.130551438194743e-8,
+      "sole_center_xyz": [
+        0.2658001367862408,
+        -0.17963322882468885,
+        0.0013077682678559637
+      ],
+      "baseline_knee_range": [
+        18.1629773522286,
+        39.340410883318135
+      ],
+      "baseline_elbow_range": [
+        41.44766426114506,
+        41.44770524228008
+      ],
+      "baseline_sole_range": [
+        -0.04518253676247497,
+        0.06177036889243226
+      ],
+      "baseline_upper_swing_range": [
+        47.73543737331583,
+        69.34558558644048
+      ]
+    }
+  },
+  "facing": "Blender -Y forward",
+  "phase_offset": {
+    "l": 0,
+    "r": 0.5
+  },
+  "stance_fraction": 0.65,
+  "half_stride_m": 0.029,
+  "swing_lift_m": 0.028,
+  "pelvis_crouch_m": 0.018,
+  "pelvis_lateral_weight_shift_m": 0.005,
+  "pelvis_bounce_m": 0.004,
+  "shoulder_counter_swing_deg": 6,
+  "elbow_flex_target_ranges_deg": {
+    "l": [
+      26,
+      44
+    ],
+    "r": [
+      33,
+      51
+    ]
+  },
+  "tail_lag_deg": {
+    "tail": 5,
+    "tail_mid": 4,
+    "tail_tip": 3
+  },
+  "proposal_only": false,
+  "notes": "Rat child short cautious footfalls, original asymmetrical hands and tail retained; no adult rat replacement.",
+  "bone_map": {
+    "root": "root",
+    "pelvis": "hips",
+    "spine": "spine",
+    "chest": "chest",
+    "head": "head",
+    "left": {
+      "hip": "thigh_l",
+      "knee": "shin_l",
+      "ankle": "foot_l",
+      "toe": "toe_pad_l",
+      "shoulder": "upperarm_l",
+      "elbow": "forearm_l",
+      "hand": "wrist_l"
+    },
+    "right": {
+      "hip": "thigh_r",
+      "knee": "shin_r",
+      "ankle": "foot_r",
+      "toe": "toe_pad_r",
+      "shoulder": "upperarm_r",
+      "elbow": "forearm_r",
+      "hand": "wrist_r"
+    }
+  },
+  "status": "verified native review candidate, no runtime replacement"
+}

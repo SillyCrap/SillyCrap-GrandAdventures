@@ -1,0 +1,564 @@
+{
+  "profile": {
+    "source_candidate": "ram_rigged.glb (verified authoring derivative)",
+    "native_body_vertices": 10089,
+    "native_body_triangles": 7380,
+    "fitted_bones": 26,
+    "character": "ram",
+    "source_sha256": "0c621a1ac0cc7d188b2d54a02eb2167c032aab2a71bddd07d11e0dfdd17a4000",
+    "measured_limbs": {
+      "l": {
+        "leg_bones": [
+          "thigh_l",
+          "shin_l",
+          "foot_l",
+          "hoof_l"
+        ],
+        "arm_bones": [
+          "upperarm_l",
+          "forearm_l",
+          "hand_chime_l"
+        ],
+        "hip_knee_ankle": [
+          [
+            -0.08000001311302185,
+            0.02999998815357685,
+            0.4000000059604645
+          ],
+          [
+            -0.09499993920326233,
+            0.009999673813581467,
+            0.20000013709068298
+          ],
+          [
+            -0.10000017285346985,
+            0.029999742284417152,
+            0.04000024124979973
+          ]
+        ],
+        "shoulder_elbow_wrist": [
+          [
+            -0.18999996781349182,
+            3.2654231318929305e-8,
+            0.6599996089935303
+          ],
+          [
+            -0.2449999451637268,
+            -0.029999924823641777,
+            0.5699995160102844
+          ],
+          [
+            -0.24499991536140442,
+            -0.08199992775917053,
+            0.5619994401931763
+          ]
+        ],
+        "leg_lengths_m": [
+          0.20155633777894447,
+          0.1613225678201967
+        ],
+        "arm_lengths_m": [
+          0.1096586151562885,
+          0.052611798253031195
+        ],
+        "rest_knee_flex_deg": 13.056748419294578,
+        "rest_elbow_flex_deg": 66.721966492266,
+        "upper_arm_rest_from_down_deg": 34.842085861988174,
+        "upper_arm_rest_from_sagittal_plane_deg": 30.103019946996323,
+        "sole_weight_group": "hoof_l",
+        "sole_floor_rest_m": 0.00033435705699957907,
+        "sole_center_xyz": [
+          -0.0418622449173459,
+          0.08750324658289248,
+          0.005644322788148016
+        ],
+        "baseline_knee_range": [
+          13.056628037210457,
+          28.473877027056748
+        ],
+        "baseline_elbow_range": [
+          66.7218981903743,
+          66.72198015264435
+        ],
+        "baseline_sole_range": [
+          -0.005043728422606364,
+          0.027759338583564386
+        ],
+        "baseline_upper_swing_range": [
+          34.22806210088778,
+          35.48975855003464
+        ]
+      },
+      "r": {
+        "leg_bones": [
+          "thigh_r",
+          "shin_r",
+          "foot_r",
+          "hoof_r"
+        ],
+        "arm_bones": [
+          "upperarm_r",
+          "forearm_r",
+          "hand_cane_r"
+        ],
+        "hip_knee_ankle": [
+          [
+            0.07999998331069946,
+            0.02999999187886715,
+            0.3999999761581421
+          ],
+          [
+            0.09499991685152054,
+            0.009999683126807213,
+            0.20000013709068298
+          ],
+          [
+            0.10000013560056686,
+            0.029999757185578346,
+            0.04000021144747734
+          ]
+        ],
+        "shoulder_elbow_wrist": [
+          [
+            0.1899999976158142,
+            5.489009780035303e-8,
+            0.659999668598175
+          ],
+          [
+            0.12000001221895218,
+            -0.029999924823641777,
+            0.5349998474121094
+          ],
+          [
+            0.18299996852874756,
+            -0.16399988532066345,
+            0.48599982261657715
+          ]
+        ],
+        "leg_lengths_m": [
+          0.20155631009110325,
+          0.16132259694475917
+        ],
+        "arm_lengths_m": [
+          0.14637264679678377,
+          0.15596789956367338
+        ],
+        "rest_knee_flex_deg": 13.056748419294578,
+        "rest_elbow_flex_deg": 75.45084579870476,
+        "upper_arm_rest_from_down_deg": 31.352388535772334,
+        "upper_arm_rest_from_sagittal_plane_deg": 28.569951664762037,
+        "sole_weight_group": "hoof_r",
+        "sole_floor_rest_m": 7.475311747384694e-8,
+        "sole_center_xyz": [
+          0.28185732911030453,
+          0.01698738569393754,
+          0.004126639474426399
+        ],
+        "baseline_knee_range": [
+          13.056628037210457,
+          28.382699124278954
+        ],
+        "baseline_elbow_range": [
+          75.45083213832642,
+          75.45085262889393
+        ],
+        "baseline_sole_range": [
+          -0.0011006100248067696,
+          0.014025239957916824
+        ],
+        "baseline_upper_swing_range": [
+          30.854563367926787,
+          31.89228425381058
+        ]
+      }
+    },
+    "facing": "Blender -Y forward",
+    "phase_offset": {
+      "l": 0,
+      "r": 0.5
+    },
+    "stance_fraction": 0.74,
+    "half_stride_m": 0.022,
+    "swing_lift_m": 0.02,
+    "pelvis_crouch_m": 0.037,
+    "pelvis_lateral_weight_shift_m": 0.003,
+    "pelvis_bounce_m": 0.003,
+    "shoulder_counter_swing_deg": 2,
+    "elbow_flex_target_ranges_deg": {
+      "l": [
+        61,
+        72
+      ],
+      "r": [
+        70,
+        81
+      ]
+    },
+    "minimum_elbow_excursion_deg": 5,
+    "tail_lag_deg": {
+      "chime_hang": 3
+    },
+    "proposal_only": false,
+    "notes": "Ram elder, preserve exact asymmetric cane (right), chime (left), spectacles, and hand-parented prop joints. Slow short deliberate stance; small forearm bend, subtle chime lag, never pretend a cane contact is certified. Deeper pelvis support offset to avoid straight knee clamp. Actual source asymmetric weighted left hoof needs damped support convergence. Exact rigid cane support solve at original hand grip and corrected external spectacle skin to fitted head prop (source has erroneous chime/ear/jaw weights).",
+    "bone_map": {
+      "root": "root",
+      "pelvis": "hips",
+      "spine": "spine",
+      "chest": "chest",
+      "head": "head",
+      "left": {
+        "hip": "thigh_l",
+        "knee": "shin_l",
+        "ankle": "foot_l",
+        "toe": "hoof_l",
+        "shoulder": "upperarm_l",
+        "elbow": "forearm_l",
+        "hand": "hand_chime_l"
+      },
+      "right": {
+        "hip": "thigh_r",
+        "knee": "shin_r",
+        "ankle": "foot_r",
+        "toe": "hoof_r",
+        "shoulder": "upperarm_r",
+        "elbow": "forearm_r",
+        "hand": "hand_cane_r"
+      }
+    },
+    "solver_iters": 40,
+    "solver_damping": 0.55,
+    "cane_support": true,
+    "repair_glasses_weights": true,
+    "status": "verified native review candidate, no runtime replacement"
+  },
+  "native_audit": {
+    "input": "ram_contact_v4.glb",
+    "sha256": "6706c5455373668c29b67a8159fc33e95682a591c9e4f981252ad92f5334c604",
+    "frame_samples": {
+      "idle": 60,
+      "walk": 30
+    },
+    "floor_z": 1.5113251095044689e-7,
+    "quality": {
+      "idle": {
+        "severe_edges_per_frame_max": 0,
+        "severe_unique_all_frames": 0,
+        "max_edge_growth_m": 0.00407053530216217,
+        "root_translation_max_m": 0,
+        "seam_max_vertex_error_m": 0
+      },
+      "walk": {
+        "severe_edges_per_frame_max": 0,
+        "severe_unique_all_frames": 0,
+        "max_edge_growth_m": 0.030537232756614685,
+        "root_translation_max_m": 0,
+        "seam_max_vertex_error_m": 0
+      }
+    },
+    "feet_and_arms": {
+      "l": {
+        "knee_flex_deg": [
+          33.96125783643416,
+          50.96123668056989
+        ],
+        "elbow_flex_deg": [
+          61.02067781846214,
+          71.99869743745106
+        ],
+        "max_sampled_stance_floor_error_m": 0.00007658989848380315,
+        "max_swing_clearance_m": 0.019883800039721677,
+        "stance_virtual_y_drift_m": 0.0004098058139418159,
+        "stance_lateral_drift_m": 0.00037832246447096207
+      },
+      "r": {
+        "knee_flex_deg": [
+          44.524988916221375,
+          66.38554552469704
+        ],
+        "elbow_flex_deg": [
+          82.3196187073389,
+          90.35649056782864
+        ],
+        "max_sampled_stance_floor_error_m": 0.00027988080186958086,
+        "max_swing_clearance_m": 0.019768947477174947,
+        "stance_virtual_y_drift_m": 0.00037627056740788256,
+        "stance_lateral_drift_m": 0.00012638751003479776
+      }
+    },
+    "bones": 26,
+    "zero_weight_vertices": 0
+  },
+  "asset_identity": {
+    "before": {
+      "path": "ram_rigged.glb",
+      "images": [
+        {
+          "name": "ram_0_character_normal",
+          "mime": "image/png",
+          "size": [
+            256,
+            256
+          ],
+          "decoded_sha256": "8dd24a85fc8879ed093251b086e84061e3bde75d0fb3e1d2ecc648cded009bf9",
+          "bytes_sha256": "1a6eed45ef78b599c1efdee975d3d6b3a2ec32d25460dedc7f0cbefb1916b19a"
+        },
+        {
+          "name": "ram",
+          "mime": "image/jpeg",
+          "size": [
+            1024,
+            1024
+          ],
+          "decoded_sha256": "b404f5c96e3640c4ec9a695bbd75690cb6da84fd14c9d076f4f4f3552127f667",
+          "bytes_sha256": "620c4a7dd29bfa07af156635328d13f674f666f17fcacc36f5a5d3486dab8771"
+        },
+        {
+          "name": "ram_0_character_roughness",
+          "mime": "image/png",
+          "size": [
+            256,
+            256
+          ],
+          "decoded_sha256": "43928136a6d25ee41007cca01341dff97b1740761998f871c9744067c05fed5b",
+          "bytes_sha256": "d1bbdd900999aca43bd665d3670b7c775c4626f83f4c5345011537330f829208"
+        }
+      ],
+      "meshes": [
+        {
+          "name": "GrannyRam_CompleteCane",
+          "morphs": [],
+          "primitive_vertices": [
+            173
+          ],
+          "primitive_triangles": [
+            144
+          ]
+        },
+        {
+          "name": "GrannyRam_HangingWindChime",
+          "morphs": [],
+          "primitive_vertices": [
+            1545
+          ],
+          "primitive_triangles": [
+            909
+          ]
+        },
+        {
+          "name": "GrannyRam_Spectacles",
+          "morphs": [],
+          "primitive_vertices": [
+            304
+          ],
+          "primitive_triangles": [
+            162
+          ]
+        },
+        {
+          "name": "Meshy_AI_Grandmother_Ram_with_Wind_Chimes_20261215_texture",
+          "morphs": [],
+          "primitive_vertices": [
+            10089
+          ],
+          "primitive_triangles": [
+            7380
+          ]
+        }
+      ],
+      "skin_joint_counts": [
+        26
+      ],
+      "animations": [
+        "idle",
+        "walk"
+      ]
+    },
+    "after": {
+      "path": "ram_contact_v4.glb",
+      "images": [
+        {
+          "name": "ram_0_character_normal",
+          "mime": "image/png",
+          "size": [
+            256,
+            256
+          ],
+          "decoded_sha256": "8dd24a85fc8879ed093251b086e84061e3bde75d0fb3e1d2ecc648cded009bf9",
+          "bytes_sha256": "1a6eed45ef78b599c1efdee975d3d6b3a2ec32d25460dedc7f0cbefb1916b19a"
+        },
+        {
+          "name": "ram",
+          "mime": "image/jpeg",
+          "size": [
+            1024,
+            1024
+          ],
+          "decoded_sha256": "b404f5c96e3640c4ec9a695bbd75690cb6da84fd14c9d076f4f4f3552127f667",
+          "bytes_sha256": "620c4a7dd29bfa07af156635328d13f674f666f17fcacc36f5a5d3486dab8771"
+        },
+        {
+          "name": "ram_0_character_roughness",
+          "mime": "image/png",
+          "size": [
+            256,
+            256
+          ],
+          "decoded_sha256": "43928136a6d25ee41007cca01341dff97b1740761998f871c9744067c05fed5b",
+          "bytes_sha256": "d1bbdd900999aca43bd665d3670b7c775c4626f83f4c5345011537330f829208"
+        }
+      ],
+      "meshes": [
+        {
+          "name": "GrannyRam_CompleteCane",
+          "morphs": [],
+          "primitive_vertices": [
+            173
+          ],
+          "primitive_triangles": [
+            144
+          ]
+        },
+        {
+          "name": "GrannyRam_HangingWindChime",
+          "morphs": [],
+          "primitive_vertices": [
+            1551
+          ],
+          "primitive_triangles": [
+            909
+          ]
+        },
+        {
+          "name": "GrannyRam_Spectacles",
+          "morphs": [],
+          "primitive_vertices": [
+            305
+          ],
+          "primitive_triangles": [
+            162
+          ]
+        },
+        {
+          "name": "Meshy_AI_Grandmother_Ram_with_Wind_Chimes_20261215_texture",
+          "morphs": [],
+          "primitive_vertices": [
+            10124
+          ],
+          "primitive_triangles": [
+            7380
+          ]
+        }
+      ],
+      "skin_joint_counts": [
+        26
+      ],
+      "animations": [
+        "idle",
+        "walk"
+      ]
+    },
+    "exact_texture_pixel_hashes": true,
+    "morph_names_match": true,
+    "skin_joint_counts_match": true,
+    "triangle_counts_match": true
+  },
+  "source_sha256": "0c621a1ac0cc7d188b2d54a02eb2167c032aab2a71bddd07d11e0dfdd17a4000",
+  "output_sha256": "6706c5455373668c29b67a8159fc33e95682a591c9e4f981252ad92f5334c604",
+  "preview_sha256": "d5d3cd3daa12ab51b31195e6b206ea50d86590c2ec5da8e248c64d8ffbb985b1",
+  "production_ready": false,
+  "prop_audit": {
+    "ram_contact_v4.glb": {
+      "GrannyRam_CompleteCane": {
+        "bone": "cane_prop",
+        "parent": "hand_cane_r",
+        "triangles": 144,
+        "vertices": 173,
+        "fully_rigid_expected_bone": 173,
+        "weight_groups": [
+          "cane_prop"
+        ],
+        "actions": {
+          "idle": {
+            "frames": 60,
+            "max_bone_local_geometry_error_m": 1.0538358360391584e-7,
+            "max_severe_edges": 0,
+            "minimum_z_m": -0.002236166037619114,
+            "max_pose_motion_m": 0.014518372610438085,
+            "max_edge_length_change_m": 6.069414529991102e-8,
+            "loop_error_m": 0
+          },
+          "walk": {
+            "frames": 30,
+            "max_bone_local_geometry_error_m": 1.0324352395464806e-7,
+            "max_severe_edges": 0,
+            "minimum_z_m": 0.00026189928757958114,
+            "max_pose_motion_m": 0.01185005510938062,
+            "max_edge_length_change_m": 8.955384045439274e-8,
+            "loop_error_m": 0
+          }
+        }
+      },
+      "GrannyRam_HangingWindChime": {
+        "bone": "chime_hang",
+        "parent": "hand_chime_l",
+        "triangles": 909,
+        "vertices": 1551,
+        "fully_rigid_expected_bone": 1435,
+        "weight_groups": [
+          "chime_hang",
+          "hand_chime_l"
+        ],
+        "actions": {
+          "idle": {
+            "frames": 60,
+            "max_bone_local_geometry_error_m": 2.2693428456756476e-7,
+            "max_severe_edges": 0,
+            "minimum_z_m": 0.09265782684087753,
+            "max_pose_motion_m": 0.013189721384290424,
+            "max_edge_length_change_m": 1.639680732527099e-7,
+            "loop_error_m": 0
+          },
+          "walk": {
+            "frames": 30,
+            "max_bone_local_geometry_error_m": 0.0011154872420471415,
+            "max_severe_edges": 0,
+            "minimum_z_m": 0.04191754013299942,
+            "max_pose_motion_m": 0.07001908161152043,
+            "max_edge_length_change_m": 0.00027071549622218263,
+            "loop_error_m": 0
+          }
+        }
+      },
+      "GrannyRam_Spectacles": {
+        "bone": "spectacles_prop",
+        "parent": "head",
+        "triangles": 162,
+        "vertices": 305,
+        "fully_rigid_expected_bone": 305,
+        "weight_groups": [
+          "spectacles_prop"
+        ],
+        "actions": {
+          "idle": {
+            "frames": 60,
+            "max_bone_local_geometry_error_m": 1.885476241625877e-7,
+            "max_severe_edges": 0,
+            "minimum_z_m": 0.7694534659385681,
+            "max_pose_motion_m": 0.02289408217437028,
+            "max_edge_length_change_m": 1.0346927176857479e-7,
+            "loop_error_m": 0
+          },
+          "walk": {
+            "frames": 30,
+            "max_bone_local_geometry_error_m": 2.079916682079107e-7,
+            "max_severe_edges": 0,
+            "minimum_z_m": 0.742764949798584,
+            "max_pose_motion_m": 0.012365708630288052,
+            "max_edge_length_change_m": 1.0014337424937847e-7,
+            "loop_error_m": 0
+          }
+        }
+      }
+    }
+  }
+}

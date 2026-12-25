@@ -74,7 +74,180 @@
       "source_sha256": "673d1d8c03f811beaebf65acca7e61d2835b1b4be9d1b89ccac2b6295755ad96",
       "source_vertices": 13341,
       "status": "verified authoring candidate",
-      "zero_weight_vertices": 0
+      "zero_weight_vertices": 0,
+      "measured_folk_contact_retake": {
+        "source_candidate_sha256": "8de905086d38194a65767c7438d6309a1a0e8f510148eb55951d2992fabdfb26",
+        "output_sha256": "0b55624788a5ca9bf8a97ca9a04dff9601661bd8241772c6717fbbf6a9e0b22e",
+        "bones": 25,
+        "zero_weight_vertices": 0,
+        "quality": {
+          "idle": {
+            "severe_edges_per_frame_max": 0,
+            "severe_unique_all_frames": 0,
+            "max_edge_growth_m": 0.003380425274372101,
+            "root_translation_max_m": 7.105426934084516e-15,
+            "seam_max_vertex_error_m": 0
+          },
+          "walk": {
+            "severe_edges_per_frame_max": 0,
+            "severe_unique_all_frames": 0,
+            "max_edge_growth_m": 0.04162430018186569,
+            "root_translation_max_m": 0,
+            "seam_max_vertex_error_m": 0
+          }
+        },
+        "frame_samples": {
+          "idle": 60,
+          "walk": 30
+        },
+        "contact_metrics": {
+          "l": {
+            "knee_flex_deg": [
+              38.826825053962786,
+              65.93621469995857
+            ],
+            "elbow_flex_deg": [
+              15.031928136688252,
+              31.997988261405695
+            ],
+            "max_sampled_stance_floor_error_m": 0.00015989692397511135,
+            "max_swing_clearance_m": 0.025476956362439296,
+            "stance_virtual_y_drift_m": 0.0002535659066630891,
+            "stance_lateral_drift_m": 0.00027328572775187077
+          },
+          "r": {
+            "knee_flex_deg": [
+              38.725444556112286,
+              65.68284200250778
+            ],
+            "elbow_flex_deg": [
+              15.002008493029011,
+              31.96809252340855
+            ],
+            "max_sampled_stance_floor_error_m": 0.000015191820381232901,
+            "max_swing_clearance_m": 0.026005200664116046,
+            "stance_virtual_y_drift_m": 0.0000746366433569956,
+            "stance_lateral_drift_m": 0.000011300498789001967
+          }
+        },
+        "report": "tools/blender/review_evidence/badger_small_contact.json",
+        "production_ready": false,
+        "preview_delivered": true,
+        "asset_identity": {
+          "before": {
+            "path": "badger_rigged.glb",
+            "images": [
+              {
+                "name": "badger_0_character_normal",
+                "mime": "image/png",
+                "size": [
+                  256,
+                  256
+                ],
+                "decoded_sha256": "c07478bd6ff26b4bbcf4195db33fcf64645fb59ea9bd354a516e14be6c17ec7a",
+                "bytes_sha256": "6db5f49963b1f6a73bef2b6f8533ca8da837db41a8d2af707816cef8b082ecba"
+              },
+              {
+                "name": "Meshy_AI_Badger_Police_Officer_20261216_image-to-3d-texture",
+                "mime": "image/jpeg",
+                "size": [
+                  1024,
+                  1024
+                ],
+                "decoded_sha256": "cac68a84c1a64e33e9810bf062f5543a6d5941b7f985d36d3e783b0ae7ee6cd9",
+                "bytes_sha256": "689431406cd731e93696474eba3eee404f06d4df5d2250a0ca87497eeb536e0f"
+              },
+              {
+                "name": "badger_0_character_roughness",
+                "mime": "image/png",
+                "size": [
+                  256,
+                  256
+                ],
+                "decoded_sha256": "012f24218c5f04a5bd0efcc221a8365b0600431f3360566a14b3e74a980bfa76",
+                "bytes_sha256": "57128612944a3d8d1d89389e8bc7dc87fa14b85ba152dae25cd880ea028b07bf"
+              }
+            ],
+            "meshes": [
+              {
+                "name": "Meshy_AI_Badger_Police_Officer_20261216_image-to-3d-texture",
+                "morphs": [],
+                "primitive_vertices": [
+                  13510
+                ],
+                "primitive_triangles": [
+                  10203
+                ]
+              }
+            ],
+            "skin_joint_counts": [
+              25
+            ],
+            "animations": [
+              "idle",
+              "walk"
+            ]
+          },
+          "after": {
+            "path": "badger_contact_v2.glb",
+            "images": [
+              {
+                "name": "badger_0_character_normal",
+                "mime": "image/png",
+                "size": [
+                  256,
+                  256
+                ],
+                "decoded_sha256": "c07478bd6ff26b4bbcf4195db33fcf64645fb59ea9bd354a516e14be6c17ec7a",
+                "bytes_sha256": "6db5f49963b1f6a73bef2b6f8533ca8da837db41a8d2af707816cef8b082ecba"
+              },
+              {
+                "name": "Meshy_AI_Badger_Police_Officer_20261216_image-to-3d-texture",
+                "mime": "image/jpeg",
+                "size": [
+                  1024,
+                  1024
+                ],
+                "decoded_sha256": "cac68a84c1a64e33e9810bf062f5543a6d5941b7f985d36d3e783b0ae7ee6cd9",
+                "bytes_sha256": "689431406cd731e93696474eba3eee404f06d4df5d2250a0ca87497eeb536e0f"
+              },
+              {
+                "name": "badger_0_character_roughness",
+                "mime": "image/png",
+                "size": [
+                  256,
+                  256
+                ],
+                "decoded_sha256": "012f24218c5f04a5bd0efcc221a8365b0600431f3360566a14b3e74a980bfa76",
+                "bytes_sha256": "57128612944a3d8d1d89389e8bc7dc87fa14b85ba152dae25cd880ea028b07bf"
+              }
+            ],
+            "meshes": [
+              {
+                "name": "Meshy_AI_Badger_Police_Officer_20261216_image-to-3d-texture",
+                "morphs": [],
+                "primitive_vertices": [
+                  13541
+                ],
+                "primitive_triangles": [
+                  10203
+                ]
+              }
+            ],
+            "skin_joint_counts": [
+              25
+            ],
+            "animations": [
+              "idle",
+              "walk"
+            ]
+          },
+          "exact_texture_pixel_hashes": true,
+          "morph_names_match": true,
+          "skin_joint_counts_match": true,
+          "triangle_counts_match": true
+        }
+      }
     },
     {
       "bones": 23,
@@ -110,7 +283,180 @@
       "source_sha256": "a850a903d67c10526a8d9daba72a17495822abb7680f8c9ae21cbcd8adb4a227",
       "source_vertices": 15597,
       "status": "verified authoring candidate",
-      "zero_weight_vertices": 0
+      "zero_weight_vertices": 0,
+      "measured_folk_contact_retake": {
+        "source_candidate_sha256": "8bd59b7f0867d1dc6cd8ad7999a78362c14b4ed66fbdfaf5fa8f6153808ac134",
+        "output_sha256": "f25e04185bab0104d9df54d0afe99f7df00b16f82c502319d35a5c28e4756da2",
+        "bones": 23,
+        "zero_weight_vertices": 0,
+        "quality": {
+          "idle": {
+            "severe_edges_per_frame_max": 0,
+            "severe_unique_all_frames": 0,
+            "max_edge_growth_m": 0.001913994550704956,
+            "root_translation_max_m": 1.776356733521129e-15,
+            "seam_max_vertex_error_m": 0
+          },
+          "walk": {
+            "severe_edges_per_frame_max": 0,
+            "severe_unique_all_frames": 0,
+            "max_edge_growth_m": 0.027180835604667664,
+            "root_translation_max_m": 0,
+            "seam_max_vertex_error_m": 0
+          }
+        },
+        "frame_samples": {
+          "idle": 60,
+          "walk": 30
+        },
+        "contact_metrics": {
+          "l": {
+            "knee_flex_deg": [
+              42.96496687960129,
+              69.66672742083614
+            ],
+            "elbow_flex_deg": [
+              42.031911812558775,
+              58.99800608822207
+            ],
+            "max_sampled_stance_floor_error_m": 7.228809408843517e-7,
+            "max_swing_clearance_m": 0.029676783771719784,
+            "stance_virtual_y_drift_m": 7.728071904824357e-7,
+            "stance_lateral_drift_m": 2.4015704785940173e-7
+          },
+          "r": {
+            "knee_flex_deg": [
+              42.78549341387546,
+              67.17070992073585
+            ],
+            "elbow_flex_deg": [
+              51.001937777833994,
+              67.96805937425397
+            ],
+            "max_sampled_stance_floor_error_m": 2.8550857678055763e-7,
+            "max_swing_clearance_m": 0.02994015993317589,
+            "stance_virtual_y_drift_m": 4.2258494201835584e-7,
+            "stance_lateral_drift_m": 1.8278757729639494e-7
+          }
+        },
+        "report": "tools/blender/review_evidence/bear_small_contact.json",
+        "production_ready": false,
+        "preview_delivered": true,
+        "asset_identity": {
+          "before": {
+            "path": "bear_rigged.glb",
+            "images": [
+              {
+                "name": "bear_0_character_normal",
+                "mime": "image/png",
+                "size": [
+                  256,
+                  256
+                ],
+                "decoded_sha256": "a7c715771288da4f39f55de52f46a446c3cbb755e7222f6e0d9fae767b4308d2",
+                "bytes_sha256": "49a4a15ff72b9faf9601cdc8911eb50c73728034fc3997cb0503da537d5a4310"
+              },
+              {
+                "name": "bear",
+                "mime": "image/jpeg",
+                "size": [
+                  1024,
+                  1024
+                ],
+                "decoded_sha256": "7a1dc68e23425fb46d8e67244fe77f93cfca026a7611bc97821540c99ff693c2",
+                "bytes_sha256": "a0eb6cfa7ccec7a20d9b8f414d11c6593e16d581491cfafcb2ebd9d26a36072d"
+              },
+              {
+                "name": "bear_0_character_roughness",
+                "mime": "image/png",
+                "size": [
+                  256,
+                  256
+                ],
+                "decoded_sha256": "9fa1a524b24b6d95b9cf5c4e830321eb73dc27983e4705100754a8326cb39f73",
+                "bytes_sha256": "51fda7e4c91d67be8fbe8c0353080dde3f87ab63c3cfa81f7e9c701e24cbbc46"
+              }
+            ],
+            "meshes": [
+              {
+                "name": "Meshy_AI_Bare_Knuckle_Bruin_20261215_texture",
+                "morphs": [],
+                "primitive_vertices": [
+                  15839
+                ],
+                "primitive_triangles": [
+                  11439
+                ]
+              }
+            ],
+            "skin_joint_counts": [
+              23
+            ],
+            "animations": [
+              "idle",
+              "walk"
+            ]
+          },
+          "after": {
+            "path": "bear_contact_v1.glb",
+            "images": [
+              {
+                "name": "bear_0_character_normal",
+                "mime": "image/png",
+                "size": [
+                  256,
+                  256
+                ],
+                "decoded_sha256": "a7c715771288da4f39f55de52f46a446c3cbb755e7222f6e0d9fae767b4308d2",
+                "bytes_sha256": "49a4a15ff72b9faf9601cdc8911eb50c73728034fc3997cb0503da537d5a4310"
+              },
+              {
+                "name": "bear",
+                "mime": "image/jpeg",
+                "size": [
+                  1024,
+                  1024
+                ],
+                "decoded_sha256": "7a1dc68e23425fb46d8e67244fe77f93cfca026a7611bc97821540c99ff693c2",
+                "bytes_sha256": "a0eb6cfa7ccec7a20d9b8f414d11c6593e16d581491cfafcb2ebd9d26a36072d"
+              },
+              {
+                "name": "bear_0_character_roughness",
+                "mime": "image/png",
+                "size": [
+                  256,
+                  256
+                ],
+                "decoded_sha256": "9fa1a524b24b6d95b9cf5c4e830321eb73dc27983e4705100754a8326cb39f73",
+                "bytes_sha256": "51fda7e4c91d67be8fbe8c0353080dde3f87ab63c3cfa81f7e9c701e24cbbc46"
+              }
+            ],
+            "meshes": [
+              {
+                "name": "Meshy_AI_Bare_Knuckle_Bruin_20261215_texture",
+                "morphs": [],
+                "primitive_vertices": [
+                  15889
+                ],
+                "primitive_triangles": [
+                  11439
+                ]
+              }
+            ],
+            "skin_joint_counts": [
+              23
+            ],
+            "animations": [
+              "idle",
+              "walk"
+            ]
+          },
+          "exact_texture_pixel_hashes": true,
+          "morph_names_match": true,
+          "skin_joint_counts_match": true,
+          "triangle_counts_match": true
+        }
+      }
     },
     {
       "bones": 27,
@@ -1125,7 +1471,335 @@
       "source_sha256": "174af54a15c26d533a0e313fa215a3cec14f2588eb20fd65ff53bb991216a8ba",
       "source_vertices": 11926,
       "status": "verified authoring candidate",
-      "zero_weight_vertices": 0
+      "zero_weight_vertices": 0,
+      "measured_folk_contact_retake": {
+        "source_candidate_sha256": "0c621a1ac0cc7d188b2d54a02eb2167c032aab2a71bddd07d11e0dfdd17a4000",
+        "output_sha256": "6706c5455373668c29b67a8159fc33e95682a591c9e4f981252ad92f5334c604",
+        "bones": 26,
+        "zero_weight_vertices": 0,
+        "quality": {
+          "idle": {
+            "severe_edges_per_frame_max": 0,
+            "severe_unique_all_frames": 0,
+            "max_edge_growth_m": 0.00407053530216217,
+            "root_translation_max_m": 0,
+            "seam_max_vertex_error_m": 0
+          },
+          "walk": {
+            "severe_edges_per_frame_max": 0,
+            "severe_unique_all_frames": 0,
+            "max_edge_growth_m": 0.030537232756614685,
+            "root_translation_max_m": 0,
+            "seam_max_vertex_error_m": 0
+          }
+        },
+        "frame_samples": {
+          "idle": 60,
+          "walk": 30
+        },
+        "contact_metrics": {
+          "l": {
+            "knee_flex_deg": [
+              33.96125783643416,
+              50.96123668056989
+            ],
+            "elbow_flex_deg": [
+              61.02067781846214,
+              71.99869743745106
+            ],
+            "max_sampled_stance_floor_error_m": 0.00007658989848380315,
+            "max_swing_clearance_m": 0.019883800039721677,
+            "stance_virtual_y_drift_m": 0.0004098058139418159,
+            "stance_lateral_drift_m": 0.00037832246447096207
+          },
+          "r": {
+            "knee_flex_deg": [
+              44.524988916221375,
+              66.38554552469704
+            ],
+            "elbow_flex_deg": [
+              82.3196187073389,
+              90.35649056782864
+            ],
+            "max_sampled_stance_floor_error_m": 0.00027988080186958086,
+            "max_swing_clearance_m": 0.019768947477174947,
+            "stance_virtual_y_drift_m": 0.00037627056740788256,
+            "stance_lateral_drift_m": 0.00012638751003479776
+          }
+        },
+        "report": "tools/blender/review_evidence/ram_small_contact.json",
+        "production_ready": false,
+        "preview_delivered": true,
+        "asset_identity": {
+          "before": {
+            "path": "ram_rigged.glb",
+            "images": [
+              {
+                "name": "ram_0_character_normal",
+                "mime": "image/png",
+                "size": [
+                  256,
+                  256
+                ],
+                "decoded_sha256": "8dd24a85fc8879ed093251b086e84061e3bde75d0fb3e1d2ecc648cded009bf9",
+                "bytes_sha256": "1a6eed45ef78b599c1efdee975d3d6b3a2ec32d25460dedc7f0cbefb1916b19a"
+              },
+              {
+                "name": "ram",
+                "mime": "image/jpeg",
+                "size": [
+                  1024,
+                  1024
+                ],
+                "decoded_sha256": "b404f5c96e3640c4ec9a695bbd75690cb6da84fd14c9d076f4f4f3552127f667",
+                "bytes_sha256": "620c4a7dd29bfa07af156635328d13f674f666f17fcacc36f5a5d3486dab8771"
+              },
+              {
+                "name": "ram_0_character_roughness",
+                "mime": "image/png",
+                "size": [
+                  256,
+                  256
+                ],
+                "decoded_sha256": "43928136a6d25ee41007cca01341dff97b1740761998f871c9744067c05fed5b",
+                "bytes_sha256": "d1bbdd900999aca43bd665d3670b7c775c4626f83f4c5345011537330f829208"
+              }
+            ],
+            "meshes": [
+              {
+                "name": "GrannyRam_CompleteCane",
+                "morphs": [],
+                "primitive_vertices": [
+                  173
+                ],
+                "primitive_triangles": [
+                  144
+                ]
+              },
+              {
+                "name": "GrannyRam_HangingWindChime",
+                "morphs": [],
+                "primitive_vertices": [
+                  1545
+                ],
+                "primitive_triangles": [
+                  909
+                ]
+              },
+              {
+                "name": "GrannyRam_Spectacles",
+                "morphs": [],
+                "primitive_vertices": [
+                  304
+                ],
+                "primitive_triangles": [
+                  162
+                ]
+              },
+              {
+                "name": "Meshy_AI_Grandmother_Ram_with_Wind_Chimes_20261215_texture",
+                "morphs": [],
+                "primitive_vertices": [
+                  10089
+                ],
+                "primitive_triangles": [
+                  7380
+                ]
+              }
+            ],
+            "skin_joint_counts": [
+              26
+            ],
+            "animations": [
+              "idle",
+              "walk"
+            ]
+          },
+          "after": {
+            "path": "ram_contact_v4.glb",
+            "images": [
+              {
+                "name": "ram_0_character_normal",
+                "mime": "image/png",
+                "size": [
+                  256,
+                  256
+                ],
+                "decoded_sha256": "8dd24a85fc8879ed093251b086e84061e3bde75d0fb3e1d2ecc648cded009bf9",
+                "bytes_sha256": "1a6eed45ef78b599c1efdee975d3d6b3a2ec32d25460dedc7f0cbefb1916b19a"
+              },
+              {
+                "name": "ram",
+                "mime": "image/jpeg",
+                "size": [
+                  1024,
+                  1024
+                ],
+                "decoded_sha256": "b404f5c96e3640c4ec9a695bbd75690cb6da84fd14c9d076f4f4f3552127f667",
+                "bytes_sha256": "620c4a7dd29bfa07af156635328d13f674f666f17fcacc36f5a5d3486dab8771"
+              },
+              {
+                "name": "ram_0_character_roughness",
+                "mime": "image/png",
+                "size": [
+                  256,
+                  256
+                ],
+                "decoded_sha256": "43928136a6d25ee41007cca01341dff97b1740761998f871c9744067c05fed5b",
+                "bytes_sha256": "d1bbdd900999aca43bd665d3670b7c775c4626f83f4c5345011537330f829208"
+              }
+            ],
+            "meshes": [
+              {
+                "name": "GrannyRam_CompleteCane",
+                "morphs": [],
+                "primitive_vertices": [
+                  173
+                ],
+                "primitive_triangles": [
+                  144
+                ]
+              },
+              {
+                "name": "GrannyRam_HangingWindChime",
+                "morphs": [],
+                "primitive_vertices": [
+                  1551
+                ],
+                "primitive_triangles": [
+                  909
+                ]
+              },
+              {
+                "name": "GrannyRam_Spectacles",
+                "morphs": [],
+                "primitive_vertices": [
+                  305
+                ],
+                "primitive_triangles": [
+                  162
+                ]
+              },
+              {
+                "name": "Meshy_AI_Grandmother_Ram_with_Wind_Chimes_20261215_texture",
+                "morphs": [],
+                "primitive_vertices": [
+                  10124
+                ],
+                "primitive_triangles": [
+                  7380
+                ]
+              }
+            ],
+            "skin_joint_counts": [
+              26
+            ],
+            "animations": [
+              "idle",
+              "walk"
+            ]
+          },
+          "exact_texture_pixel_hashes": true,
+          "morph_names_match": true,
+          "skin_joint_counts_match": true,
+          "triangle_counts_match": true
+        },
+        "prop_audit": {
+          "ram_contact_v4.glb": {
+            "GrannyRam_CompleteCane": {
+              "bone": "cane_prop",
+              "parent": "hand_cane_r",
+              "triangles": 144,
+              "vertices": 173,
+              "fully_rigid_expected_bone": 173,
+              "weight_groups": [
+                "cane_prop"
+              ],
+              "actions": {
+                "idle": {
+                  "frames": 60,
+                  "max_bone_local_geometry_error_m": 1.0538358360391584e-7,
+                  "max_severe_edges": 0,
+                  "minimum_z_m": -0.002236166037619114,
+                  "max_pose_motion_m": 0.014518372610438085,
+                  "max_edge_length_change_m": 6.069414529991102e-8,
+                  "loop_error_m": 0
+                },
+                "walk": {
+                  "frames": 30,
+                  "max_bone_local_geometry_error_m": 1.0324352395464806e-7,
+                  "max_severe_edges": 0,
+                  "minimum_z_m": 0.00026189928757958114,
+                  "max_pose_motion_m": 0.01185005510938062,
+                  "max_edge_length_change_m": 8.955384045439274e-8,
+                  "loop_error_m": 0
+                }
+              }
+            },
+            "GrannyRam_HangingWindChime": {
+              "bone": "chime_hang",
+              "parent": "hand_chime_l",
+              "triangles": 909,
+              "vertices": 1551,
+              "fully_rigid_expected_bone": 1435,
+              "weight_groups": [
+                "chime_hang",
+                "hand_chime_l"
+              ],
+              "actions": {
+                "idle": {
+                  "frames": 60,
+                  "max_bone_local_geometry_error_m": 2.2693428456756476e-7,
+                  "max_severe_edges": 0,
+                  "minimum_z_m": 0.09265782684087753,
+                  "max_pose_motion_m": 0.013189721384290424,
+                  "max_edge_length_change_m": 1.639680732527099e-7,
+                  "loop_error_m": 0
+                },
+                "walk": {
+                  "frames": 30,
+                  "max_bone_local_geometry_error_m": 0.0011154872420471415,
+                  "max_severe_edges": 0,
+                  "minimum_z_m": 0.04191754013299942,
+                  "max_pose_motion_m": 0.07001908161152043,
+                  "max_edge_length_change_m": 0.00027071549622218263,
+                  "loop_error_m": 0
+                }
+              }
+            },
+            "GrannyRam_Spectacles": {
+              "bone": "spectacles_prop",
+              "parent": "head",
+              "triangles": 162,
+              "vertices": 305,
+              "fully_rigid_expected_bone": 305,
+              "weight_groups": [
+                "spectacles_prop"
+              ],
+              "actions": {
+                "idle": {
+                  "frames": 60,
+                  "max_bone_local_geometry_error_m": 1.885476241625877e-7,
+                  "max_severe_edges": 0,
+                  "minimum_z_m": 0.7694534659385681,
+                  "max_pose_motion_m": 0.02289408217437028,
+                  "max_edge_length_change_m": 1.0346927176857479e-7,
+                  "loop_error_m": 0
+                },
+                "walk": {
+                  "frames": 30,
+                  "max_bone_local_geometry_error_m": 2.079916682079107e-7,
+                  "max_severe_edges": 0,
+                  "minimum_z_m": 0.742764949798584,
+                  "max_pose_motion_m": 0.012365708630288052,
+                  "max_edge_length_change_m": 1.0014337424937847e-7,
+                  "loop_error_m": 0
+                }
+              }
+            }
+          }
+        }
+      }
     },
     {
       "bones": 28,
@@ -1260,7 +1934,180 @@
       "source_sha256": "c4df29fe3af68d97f3e82383dfae1086a069082fcd4f2caec634c891f44f026f",
       "source_vertices": 10512,
       "status": "verified authoring candidate",
-      "zero_weight_vertices": 0
+      "zero_weight_vertices": 0,
+      "measured_folk_contact_retake": {
+        "source_candidate_sha256": "4c3c4729167c13669b5b0fd3661d83a11e091789e3c7aab2fe6d5c6f2a1caaa2",
+        "output_sha256": "662d9607fb7df9b79a3fc6f964660609c4689a3e7a85db8ba08f5a660f754c39",
+        "bones": 28,
+        "zero_weight_vertices": 0,
+        "quality": {
+          "idle": {
+            "severe_edges_per_frame_max": 0,
+            "severe_unique_all_frames": 0,
+            "max_edge_growth_m": 0.003236226737499237,
+            "root_translation_max_m": 0,
+            "seam_max_vertex_error_m": 0
+          },
+          "walk": {
+            "severe_edges_per_frame_max": 0,
+            "severe_unique_all_frames": 0,
+            "max_edge_growth_m": 0.036062076687812805,
+            "root_translation_max_m": 0,
+            "seam_max_vertex_error_m": 0
+          }
+        },
+        "frame_samples": {
+          "idle": 60,
+          "walk": 30
+        },
+        "contact_metrics": {
+          "l": {
+            "knee_flex_deg": [
+              36.836808458144546,
+              75.29444812708981
+            ],
+            "elbow_flex_deg": [
+              26.033718521536112,
+              43.997824670796035
+            ],
+            "max_sampled_stance_floor_error_m": 0.0002848354403255371,
+            "max_swing_clearance_m": 0.02799013262243477,
+            "stance_virtual_y_drift_m": 0.00006266962450282576,
+            "stance_lateral_drift_m": 0.000003288034349679947
+          },
+          "r": {
+            "knee_flex_deg": [
+              37.94885887767101,
+              79.53188382778737
+            ],
+            "elbow_flex_deg": [
+              33.002090956194685,
+              50.966222718664
+            ],
+            "max_sampled_stance_floor_error_m": 0.000294417643672773,
+            "max_swing_clearance_m": 0.027740001730634845,
+            "stance_virtual_y_drift_m": 0.0004729378681916363,
+            "stance_lateral_drift_m": 0.00006243242667275384
+          }
+        },
+        "report": "tools/blender/review_evidence/ratkid_small_contact.json",
+        "production_ready": false,
+        "preview_delivered": true,
+        "asset_identity": {
+          "before": {
+            "path": "ratkid_rigged.glb",
+            "images": [
+              {
+                "name": "ratkid_0_character_normal",
+                "mime": "image/png",
+                "size": [
+                  256,
+                  256
+                ],
+                "decoded_sha256": "0a3907a56c00c0365ec5b73084f57748e0f67cf3b8cff7d3df6c8b06c55886c4",
+                "bytes_sha256": "95f34d99022c8f5e0a346a0c5a1d460e07742c7cfed8c618cfd86591536b24dc"
+              },
+              {
+                "name": "ratkid",
+                "mime": "image/jpeg",
+                "size": [
+                  1024,
+                  1024
+                ],
+                "decoded_sha256": "6f0a4d8e75baf4f13425c5ac889728bfd625ab8739abb62b0a593d6d3d20515c",
+                "bytes_sha256": "7f5e0803eb349dcf711c03af50b10c48a8766dc246de304c0196e016e57376ed"
+              },
+              {
+                "name": "ratkid_0_character_roughness",
+                "mime": "image/png",
+                "size": [
+                  256,
+                  256
+                ],
+                "decoded_sha256": "c61c0d86825ca4a13aaa8ea59daf862f5201b4ae789c3c84649e1b4cb8a92fc5",
+                "bytes_sha256": "88ba59f48c25184ec39ffa222218f885751bd5cbe455d853cad165dcfb97d9c8"
+              }
+            ],
+            "meshes": [
+              {
+                "name": "Meshy_AI_Propeller_Baby_Rat_20261215_texture",
+                "morphs": [],
+                "primitive_vertices": [
+                  10715
+                ],
+                "primitive_triangles": [
+                  5995
+                ]
+              }
+            ],
+            "skin_joint_counts": [
+              28
+            ],
+            "animations": [
+              "idle",
+              "walk"
+            ]
+          },
+          "after": {
+            "path": "ratkid_contact_v1.glb",
+            "images": [
+              {
+                "name": "ratkid_0_character_normal",
+                "mime": "image/png",
+                "size": [
+                  256,
+                  256
+                ],
+                "decoded_sha256": "0a3907a56c00c0365ec5b73084f57748e0f67cf3b8cff7d3df6c8b06c55886c4",
+                "bytes_sha256": "95f34d99022c8f5e0a346a0c5a1d460e07742c7cfed8c618cfd86591536b24dc"
+              },
+              {
+                "name": "ratkid",
+                "mime": "image/jpeg",
+                "size": [
+                  1024,
+                  1024
+                ],
+                "decoded_sha256": "6f0a4d8e75baf4f13425c5ac889728bfd625ab8739abb62b0a593d6d3d20515c",
+                "bytes_sha256": "7f5e0803eb349dcf711c03af50b10c48a8766dc246de304c0196e016e57376ed"
+              },
+              {
+                "name": "ratkid_0_character_roughness",
+                "mime": "image/png",
+                "size": [
+                  256,
+                  256
+                ],
+                "decoded_sha256": "c61c0d86825ca4a13aaa8ea59daf862f5201b4ae789c3c84649e1b4cb8a92fc5",
+                "bytes_sha256": "88ba59f48c25184ec39ffa222218f885751bd5cbe455d853cad165dcfb97d9c8"
+              }
+            ],
+            "meshes": [
+              {
+                "name": "Meshy_AI_Propeller_Baby_Rat_20261215_texture",
+                "morphs": [],
+                "primitive_vertices": [
+                  10736
+                ],
+                "primitive_triangles": [
+                  5995
+                ]
+              }
+            ],
+            "skin_joint_counts": [
+              28
+            ],
+            "animations": [
+              "idle",
+              "walk"
+            ]
+          },
+          "exact_texture_pixel_hashes": true,
+          "morph_names_match": true,
+          "skin_joint_counts_match": true,
+          "triangle_counts_match": true
+        }
+      }
     },
     {
       "bones": 43,
@@ -1408,7 +2255,208 @@
       "source_sha256": "e409b8a1be6f11512c4de6aacfdb42256a18bc7cc88bf32730ee7413999b12c0",
       "source_vertices": 15281,
       "status": "verified authoring candidate",
-      "zero_weight_vertices": 0
+      "zero_weight_vertices": 0,
+      "measured_folk_contact_retake": {
+        "source_candidate_sha256": "751c06453599ad21f3020a52fcf403403bd6a2639d1c750c7e8d13a656f86ee1",
+        "output_sha256": "e603ec65ccede19bd0be2cb2051b4a5259743bb06846cb52f13770df4bd70c42",
+        "bones": 19,
+        "zero_weight_vertices": 0,
+        "quality": {
+          "idle": {
+            "severe_edges_per_frame_max": 0,
+            "severe_unique_all_frames": 0,
+            "max_edge_growth_m": 0.009634032845497131,
+            "root_translation_max_m": 2.273736618907045e-13,
+            "seam_max_vertex_error_m": 0
+          },
+          "walk": {
+            "severe_edges_per_frame_max": 0,
+            "severe_unique_all_frames": 0,
+            "max_edge_growth_m": 0.020938929170370102,
+            "root_translation_max_m": 0,
+            "seam_max_vertex_error_m": 0
+          }
+        },
+        "frame_samples": {
+          "idle": 60,
+          "walk": 30
+        },
+        "contact_metrics": {
+          "front_l": {
+            "knee_flex_deg": [
+              43.6400764375437,
+              76.12667252651
+            ],
+            "hip_to_distal_m": [
+              0.20354524465269802,
+              0.23600877166556355
+            ],
+            "fetlock_flex_deg": null,
+            "max_sampled_stance_floor_error_m": 0.0000022826934582553804,
+            "max_swing_clearance_m": 0.029055121100100223,
+            "stance_virtual_y_drift_m": 0.00028500103059858617
+          },
+          "front_r": {
+            "knee_flex_deg": [
+              47.80176192525124,
+              80.13875979592135
+            ],
+            "hip_to_distal_m": [
+              0.21702970033694477,
+              0.25789330310783043
+            ],
+            "fetlock_flex_deg": null,
+            "max_sampled_stance_floor_error_m": 0.0000022754757083021104,
+            "max_swing_clearance_m": 0.029996336183103267,
+            "stance_virtual_y_drift_m": 0.00022692099862653414
+          },
+          "back_l": {
+            "knee_flex_deg": [
+              60.21846527025497,
+              88.01947304141709
+            ],
+            "hip_to_distal_m": [
+              0.21281367215887198,
+              0.25511790811667345
+            ],
+            "fetlock_flex_deg": null,
+            "max_sampled_stance_floor_error_m": 0.000002241948095615953,
+            "max_swing_clearance_m": 0.02969827756896848,
+            "stance_virtual_y_drift_m": 0.0002332972913656195
+          },
+          "back_r": {
+            "knee_flex_deg": [
+              61.71228228325012,
+              87.97597839678244
+            ],
+            "hip_to_distal_m": [
+              0.21738720329902286,
+              0.2588924840085882
+            ],
+            "fetlock_flex_deg": null,
+            "max_sampled_stance_floor_error_m": 0.0000023360116756521165,
+            "max_swing_clearance_m": 0.029780444434436504,
+            "stance_virtual_y_drift_m": 0.0002657636547099551
+          }
+        },
+        "report": "tools/blender/review_evidence/yak_small_contact.json",
+        "production_ready": false,
+        "preview_delivered": true,
+        "asset_identity": {
+          "before": {
+            "path": "yak_rigged.glb",
+            "images": [
+              {
+                "name": "yak_0_character_normal",
+                "mime": "image/png",
+                "size": [
+                  256,
+                  256
+                ],
+                "decoded_sha256": "516f5df1fb36d98e4566f31ca0f7ec08677aaeb13e0b475374dec62e0fea5cca",
+                "bytes_sha256": "933d64060170889f374dbcde096d53c4707585d93b3d6a6f4e5f46f2b77afcef"
+              },
+              {
+                "name": "Meshy_AI_Harness_Yak_20261216_image-to-3d-texture",
+                "mime": "image/jpeg",
+                "size": [
+                  1024,
+                  1024
+                ],
+                "decoded_sha256": "c859b828ebc7e4cb6c86b0d68f2c770e03bfca9e690b4bebd27a6ba67c32126b",
+                "bytes_sha256": "31e32ede3730fc28300556b24f579c3610c4261c2f029c8f0811a5ead0dda570"
+              },
+              {
+                "name": "yak_0_character_roughness",
+                "mime": "image/png",
+                "size": [
+                  256,
+                  256
+                ],
+                "decoded_sha256": "1c14ad064f144171d700a7505f9ed217dc957674471fd8a8c3531bdad6c3a896",
+                "bytes_sha256": "1c04a879cde14c12499f6c05fa0d933ec5b1d9319bfbc432fabffc88c1b86ccf"
+              }
+            ],
+            "meshes": [
+              {
+                "name": "Meshy_AI_Harness_Yak_20261216_image-to-3d-texture",
+                "morphs": [],
+                "primitive_vertices": [
+                  15551
+                ],
+                "primitive_triangles": [
+                  8448
+                ]
+              }
+            ],
+            "skin_joint_counts": [
+              19
+            ],
+            "animations": [
+              "idle",
+              "walk"
+            ]
+          },
+          "after": {
+            "path": "yak_contact_v1.glb",
+            "images": [
+              {
+                "name": "yak_0_character_normal",
+                "mime": "image/png",
+                "size": [
+                  256,
+                  256
+                ],
+                "decoded_sha256": "516f5df1fb36d98e4566f31ca0f7ec08677aaeb13e0b475374dec62e0fea5cca",
+                "bytes_sha256": "933d64060170889f374dbcde096d53c4707585d93b3d6a6f4e5f46f2b77afcef"
+              },
+              {
+                "name": "Meshy_AI_Harness_Yak_20261216_image-to-3d-texture",
+                "mime": "image/jpeg",
+                "size": [
+                  1024,
+                  1024
+                ],
+                "decoded_sha256": "c859b828ebc7e4cb6c86b0d68f2c770e03bfca9e690b4bebd27a6ba67c32126b",
+                "bytes_sha256": "31e32ede3730fc28300556b24f579c3610c4261c2f029c8f0811a5ead0dda570"
+              },
+              {
+                "name": "yak_0_character_roughness",
+                "mime": "image/png",
+                "size": [
+                  256,
+                  256
+                ],
+                "decoded_sha256": "1c14ad064f144171d700a7505f9ed217dc957674471fd8a8c3531bdad6c3a896",
+                "bytes_sha256": "1c04a879cde14c12499f6c05fa0d933ec5b1d9319bfbc432fabffc88c1b86ccf"
+              }
+            ],
+            "meshes": [
+              {
+                "name": "Meshy_AI_Harness_Yak_20261216_image-to-3d-texture",
+                "morphs": [],
+                "primitive_vertices": [
+                  15576
+                ],
+                "primitive_triangles": [
+                  8448
+                ]
+              }
+            ],
+            "skin_joint_counts": [
+              19
+            ],
+            "animations": [
+              "idle",
+              "walk"
+            ]
+          },
+          "exact_texture_pixel_hashes": true,
+          "morph_names_match": true,
+          "skin_joint_counts_match": true,
+          "triangle_counts_match": true
+        }
+      }
     },
     {
       "bones": 33,

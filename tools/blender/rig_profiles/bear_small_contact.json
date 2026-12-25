@@ -1,0 +1,225 @@
+{
+  "source_candidate": "bear_rigged.glb (verified authoring derivative)",
+  "native_body_vertices": 15839,
+  "native_body_triangles": 11439,
+  "fitted_bones": 23,
+  "character": "bear",
+  "source_sha256": "8bd59b7f0867d1dc6cd8ad7999a78362c14b4ed66fbdfaf5fa8f6153808ac134",
+  "measured_limbs": {
+    "l": {
+      "leg_bones": [
+        "thigh_l",
+        "shin_l",
+        "foot_l",
+        "toe_pad_l"
+      ],
+      "arm_bones": [
+        "upperarm_l",
+        "forearm_l",
+        "glove_l"
+      ],
+      "hip_knee_ankle": [
+        [
+          -0.13600002229213715,
+          -4.703514733250813e-8,
+          0.35999977588653564
+        ],
+        [
+          -0.16150018572807312,
+          -0.019999707117676735,
+          0.17999988794326782
+        ],
+        [
+          -0.1700001358985901,
+          4.7141040226961195e-7,
+          0.04000002145767212
+        ]
+      ],
+      "shoulder_elbow_wrist": [
+        [
+          -0.2200000137090683,
+          -7.860239037427164e-8,
+          0.6999996900558472
+        ],
+        [
+          -0.25999999046325684,
+          -0.04499999061226845,
+          0.6599997878074646
+        ],
+        [
+          -0.2240000218153,
+          -0.13699987530708313,
+          0.5929998159408569
+        ]
+      ],
+      "leg_lengths_m": [
+        0.18289397096982452,
+        0.14167645977032325
+      ],
+      "arm_lengths_m": [
+        0.07228403968355807,
+        0.11936906504607195
+      ],
+      "rest_knee_flex_deg": 15.103313858798641,
+      "rest_elbow_flex_deg": 51.42675846873586,
+      "upper_arm_rest_from_down_deg": 56.401403807309585,
+      "upper_arm_rest_from_sagittal_plane_deg": 33.59866929213889,
+      "sole_weight_group": "toe_pad_l",
+      "sole_floor_rest_m": 0.00033745262771844864,
+      "sole_center_xyz": [
+        -0.279978808760643,
+        0.02474124132034679,
+        0.004394630609507052
+      ],
+      "baseline_knee_range": [
+        15.103394113521388,
+        30.164874771200992
+      ],
+      "baseline_elbow_range": [
+        51.42671407250626,
+        51.42675505364127
+      ],
+      "baseline_sole_range": [
+        -0.006485095713287592,
+        0.02322233933955431
+      ],
+      "baseline_upper_swing_range": [
+        43.10559364442269,
+        69.92153445801263
+      ]
+    },
+    "r": {
+      "leg_bones": [
+        "thigh_r",
+        "shin_r",
+        "foot_r",
+        "toe_pad_r"
+      ],
+      "arm_bones": [
+        "upperarm_r",
+        "forearm_r",
+        "glove_r"
+      ],
+      "hip_knee_ankle": [
+        [
+          0.13600002229213715,
+          -4.191281632870414e-8,
+          0.3599998652935028
+        ],
+        [
+          0.1615002453327179,
+          -0.019999712705612183,
+          0.1799999326467514
+        ],
+        [
+          0.17000018060207367,
+          4.629849854609347e-7,
+          0.04000009223818779
+        ]
+      ],
+      "shoulder_elbow_wrist": [
+        [
+          0.21999996900558472,
+          -1.1605315108909053e-7,
+          0.6999996304512024
+        ],
+        [
+          0.2600000202655792,
+          -0.04500003531575203,
+          0.6599997282028198
+        ],
+        [
+          0.2680000364780426,
+          -0.10500000417232513,
+          0.6769996285438538
+        ]
+      ],
+      "leg_lengths_m": [
+        0.18289402101605282,
+        0.14167642579822554
+      ],
+      "arm_lengths_m": [
+        0.07228408638879559,
+        0.06287283266479973
+      ],
+      "rest_knee_flex_deg": 15.10332751917698,
+      "rest_elbow_flex_deg": 59.01023212683639,
+      "upper_arm_rest_from_down_deg": 56.40142771297168,
+      "upper_arm_rest_from_sagittal_plane_deg": 33.59871439300649,
+      "sole_weight_group": "toe_pad_r",
+      "sole_floor_rest_m": 0.0005277015152387321,
+      "sole_center_xyz": [
+        0.2672156867053774,
+        0.04243440694279141,
+        0.004382665190173106
+      ],
+      "baseline_knee_range": [
+        15.103406066352436,
+        30.075068028899082
+      ],
+      "baseline_elbow_range": [
+        59.01020480607971,
+        59.010300428728094
+      ],
+      "baseline_sole_range": [
+        -0.0026483486290089786,
+        0.032436498266179115
+      ],
+      "baseline_upper_swing_range": [
+        44.944031267085414,
+        67.86011506461108
+      ]
+    }
+  },
+  "facing": "Blender -Y forward",
+  "phase_offset": {
+    "l": 0,
+    "r": 0.5
+  },
+  "stance_fraction": 0.7,
+  "half_stride_m": 0.035,
+  "swing_lift_m": 0.03,
+  "pelvis_crouch_m": 0.023,
+  "pelvis_lateral_weight_shift_m": 0.007,
+  "pelvis_bounce_m": 0.004,
+  "shoulder_counter_swing_deg": 5,
+  "elbow_flex_target_ranges_deg": {
+    "l": [
+      42,
+      59
+    ],
+    "r": [
+      51,
+      68
+    ]
+  },
+  "tail_lag_deg": {},
+  "proposal_only": false,
+  "notes": "Separate original folk bear (not Belton). Preserve original asymmetric boxing guard pose and glove endpoints, lumbering long stance. No gameplay equipment change.",
+  "bone_map": {
+    "root": "root",
+    "pelvis": "hips",
+    "spine": "spine",
+    "chest": "chest",
+    "head": "head",
+    "left": {
+      "hip": "thigh_l",
+      "knee": "shin_l",
+      "ankle": "foot_l",
+      "toe": "toe_pad_l",
+      "shoulder": "upperarm_l",
+      "elbow": "forearm_l",
+      "hand": "glove_l"
+    },
+    "right": {
+      "hip": "thigh_r",
+      "knee": "shin_r",
+      "ankle": "foot_r",
+      "toe": "toe_pad_r",
+      "shoulder": "upperarm_r",
+      "elbow": "forearm_r",
+      "hand": "glove_r"
+    }
+  },
+  "status": "verified native review candidate, no runtime replacement"
+}

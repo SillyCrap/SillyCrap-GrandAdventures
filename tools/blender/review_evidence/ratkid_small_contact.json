@@ -1,0 +1,408 @@
+{
+  "profile": {
+    "source_candidate": "ratkid_rigged.glb (verified authoring derivative)",
+    "native_body_vertices": 10715,
+    "native_body_triangles": 5995,
+    "fitted_bones": 28,
+    "character": "ratkid",
+    "source_sha256": "4c3c4729167c13669b5b0fd3661d83a11e091789e3c7aab2fe6d5c6f2a1caaa2",
+    "measured_limbs": {
+      "l": {
+        "leg_bones": [
+          "thigh_l",
+          "shin_l",
+          "foot_l",
+          "toe_pad_l"
+        ],
+        "arm_bones": [
+          "upperarm_l",
+          "forearm_l",
+          "wrist_l",
+          "paw_digits_l"
+        ],
+        "hip_knee_ankle": [
+          [
+            -0.08799998462200165,
+            -5.0110557481275464e-8,
+            0.30000001192092896
+          ],
+          [
+            -0.10450003296136856,
+            -0.020000042393803596,
+            0.14999999105930328
+          ],
+          [
+            -0.11000002920627594,
+            -6.40941451024446e-8,
+            0.03999999910593033
+          ]
+        ],
+        "shoulder_elbow_wrist": [
+          [
+            -0.11999998986721039,
+            -2.8673326823991374e-8,
+            0.5199998021125793
+          ],
+          [
+            -0.09499996155500412,
+            -0.06000000610947609,
+            0.47999972105026245
+          ],
+          [
+            -0.09299996495246887,
+            -0.2079998403787613,
+            0.4689999222755432
+          ]
+        ],
+        "leg_lengths_m": [
+          0.15222436650925064,
+          0.11193858676116401
+        ],
+        "arm_lengths_m": [
+          0.07632172078938448,
+          0.1484215218340755
+        ],
+        "rest_knee_flex_deg": 18.162965399397553,
+        "rest_elbow_flex_deg": 34.19110736238343,
+        "upper_arm_rest_from_down_deg": 58.39244151640874,
+        "upper_arm_rest_from_sagittal_plane_deg": 19.120813297401302,
+        "sole_weight_group": "toe_pad_l",
+        "sole_floor_rest_m": 0.00010488359839655459,
+        "sole_center_xyz": [
+          -0.15054378006607294,
+          -0.15268496703356504,
+          0.001472929796364042
+        ],
+        "baseline_knee_range": [
+          18.162987597512355,
+          39.466106854613884
+        ],
+        "baseline_elbow_range": [
+          34.191008324640464,
+          34.1910458906809
+        ],
+        "baseline_sole_range": [
+          -0.0558427068463061,
+          0.03689431966631673
+        ],
+        "baseline_upper_swing_range": [
+          45.21151855045604,
+          71.69191949087994
+        ]
+      },
+      "r": {
+        "leg_bones": [
+          "thigh_r",
+          "shin_r",
+          "foot_r",
+          "toe_pad_r"
+        ],
+        "arm_bones": [
+          "upperarm_r",
+          "forearm_r",
+          "wrist_r",
+          "paw_digits_r"
+        ],
+        "hip_knee_ankle": [
+          [
+            0.08799998462200165,
+            -4.9644899746681403e-8,
+            0.2999999225139618
+          ],
+          [
+            0.10450001060962677,
+            -0.02000003680586815,
+            0.1499999463558197
+          ],
+          [
+            0.10999999940395355,
+            -5.473586028870159e-8,
+            0.03999993950128555
+          ]
+        ],
+        "shoulder_elbow_wrist": [
+          [
+            0.11999998986721039,
+            -2.776526741854468e-8,
+            0.5199998021125793
+          ],
+          [
+            0.09499996900558472,
+            -0.059999980032444,
+            0.479999840259552
+          ],
+          [
+            0.12399990111589432,
+            -0.23199979960918427,
+            0.4699999988079071
+          ]
+        ],
+        "leg_lengths_m": [
+          0.15222432052796367,
+          0.1119386036854202
+        ],
+        "arm_lengths_m": [
+          0.076321638803197,
+          0.17471384481427363
+        ],
+        "rest_knee_flex_deg": 18.162965399397553,
+        "rest_elbow_flex_deg": 41.44767450642881,
+        "upper_arm_rest_from_down_deg": 58.39250981830044,
+        "upper_arm_rest_from_sagittal_plane_deg": 19.1208277554299,
+        "sole_weight_group": "toe_pad_r",
+        "sole_floor_rest_m": -7.130551438194743e-8,
+        "sole_center_xyz": [
+          0.2658001367862408,
+          -0.17963322882468885,
+          0.0013077682678559637
+        ],
+        "baseline_knee_range": [
+          18.1629773522286,
+          39.340410883318135
+        ],
+        "baseline_elbow_range": [
+          41.44766426114506,
+          41.44770524228008
+        ],
+        "baseline_sole_range": [
+          -0.04518253676247497,
+          0.06177036889243226
+        ],
+        "baseline_upper_swing_range": [
+          47.73543737331583,
+          69.34558558644048
+        ]
+      }
+    },
+    "facing": "Blender -Y forward",
+    "phase_offset": {
+      "l": 0,
+      "r": 0.5
+    },
+    "stance_fraction": 0.65,
+    "half_stride_m": 0.029,
+    "swing_lift_m": 0.028,
+    "pelvis_crouch_m": 0.018,
+    "pelvis_lateral_weight_shift_m": 0.005,
+    "pelvis_bounce_m": 0.004,
+    "shoulder_counter_swing_deg": 6,
+    "elbow_flex_target_ranges_deg": {
+      "l": [
+        26,
+        44
+      ],
+      "r": [
+        33,
+        51
+      ]
+    },
+    "tail_lag_deg": {
+      "tail": 5,
+      "tail_mid": 4,
+      "tail_tip": 3
+    },
+    "proposal_only": false,
+    "notes": "Rat child short cautious footfalls, original asymmetrical hands and tail retained; no adult rat replacement.",
+    "bone_map": {
+      "root": "root",
+      "pelvis": "hips",
+      "spine": "spine",
+      "chest": "chest",
+      "head": "head",
+      "left": {
+        "hip": "thigh_l",
+        "knee": "shin_l",
+        "ankle": "foot_l",
+        "toe": "toe_pad_l",
+        "shoulder": "upperarm_l",
+        "elbow": "forearm_l",
+        "hand": "wrist_l"
+      },
+      "right": {
+        "hip": "thigh_r",
+        "knee": "shin_r",
+        "ankle": "foot_r",
+        "toe": "toe_pad_r",
+        "shoulder": "upperarm_r",
+        "elbow": "forearm_r",
+        "hand": "wrist_r"
+      }
+    },
+    "status": "verified native review candidate, no runtime replacement"
+  },
+  "native_audit": {
+    "input": "ratkid_contact_v1.glb",
+    "sha256": "662d9607fb7df9b79a3fc6f964660609c4689a3e7a85db8ba08f5a660f754c39",
+    "frame_samples": {
+      "idle": 60,
+      "walk": 30
+    },
+    "floor_z": -1.5278907028459798e-7,
+    "quality": {
+      "idle": {
+        "severe_edges_per_frame_max": 0,
+        "severe_unique_all_frames": 0,
+        "max_edge_growth_m": 0.003236226737499237,
+        "root_translation_max_m": 0,
+        "seam_max_vertex_error_m": 0
+      },
+      "walk": {
+        "severe_edges_per_frame_max": 0,
+        "severe_unique_all_frames": 0,
+        "max_edge_growth_m": 0.036062076687812805,
+        "root_translation_max_m": 0,
+        "seam_max_vertex_error_m": 0
+      }
+    },
+    "feet_and_arms": {
+      "l": {
+        "knee_flex_deg": [
+          36.836808458144546,
+          75.29444812708981
+        ],
+        "elbow_flex_deg": [
+          26.033718521536112,
+          43.997824670796035
+        ],
+        "max_sampled_stance_floor_error_m": 0.0002848354403255371,
+        "max_swing_clearance_m": 0.02799013262243477,
+        "stance_virtual_y_drift_m": 0.00006266962450282576,
+        "stance_lateral_drift_m": 0.000003288034349679947
+      },
+      "r": {
+        "knee_flex_deg": [
+          37.94885887767101,
+          79.53188382778737
+        ],
+        "elbow_flex_deg": [
+          33.002090956194685,
+          50.966222718664
+        ],
+        "max_sampled_stance_floor_error_m": 0.000294417643672773,
+        "max_swing_clearance_m": 0.027740001730634845,
+        "stance_virtual_y_drift_m": 0.0004729378681916363,
+        "stance_lateral_drift_m": 0.00006243242667275384
+      }
+    },
+    "bones": 28,
+    "zero_weight_vertices": 0
+  },
+  "asset_identity": {
+    "before": {
+      "path": "ratkid_rigged.glb",
+      "images": [
+        {
+          "name": "ratkid_0_character_normal",
+          "mime": "image/png",
+          "size": [
+            256,
+            256
+          ],
+          "decoded_sha256": "0a3907a56c00c0365ec5b73084f57748e0f67cf3b8cff7d3df6c8b06c55886c4",
+          "bytes_sha256": "95f34d99022c8f5e0a346a0c5a1d460e07742c7cfed8c618cfd86591536b24dc"
+        },
+        {
+          "name": "ratkid",
+          "mime": "image/jpeg",
+          "size": [
+            1024,
+            1024
+          ],
+          "decoded_sha256": "6f0a4d8e75baf4f13425c5ac889728bfd625ab8739abb62b0a593d6d3d20515c",
+          "bytes_sha256": "7f5e0803eb349dcf711c03af50b10c48a8766dc246de304c0196e016e57376ed"
+        },
+        {
+          "name": "ratkid_0_character_roughness",
+          "mime": "image/png",
+          "size": [
+            256,
+            256
+          ],
+          "decoded_sha256": "c61c0d86825ca4a13aaa8ea59daf862f5201b4ae789c3c84649e1b4cb8a92fc5",
+          "bytes_sha256": "88ba59f48c25184ec39ffa222218f885751bd5cbe455d853cad165dcfb97d9c8"
+        }
+      ],
+      "meshes": [
+        {
+          "name": "Meshy_AI_Propeller_Baby_Rat_20261215_texture",
+          "morphs": [],
+          "primitive_vertices": [
+            10715
+          ],
+          "primitive_triangles": [
+            5995
+          ]
+        }
+      ],
+      "skin_joint_counts": [
+        28
+      ],
+      "animations": [
+        "idle",
+        "walk"
+      ]
+    },
+    "after": {
+      "path": "ratkid_contact_v1.glb",
+      "images": [
+        {
+          "name": "ratkid_0_character_normal",
+          "mime": "image/png",
+          "size": [
+            256,
+            256
+          ],
+          "decoded_sha256": "0a3907a56c00c0365ec5b73084f57748e0f67cf3b8cff7d3df6c8b06c55886c4",
+          "bytes_sha256": "95f34d99022c8f5e0a346a0c5a1d460e07742c7cfed8c618cfd86591536b24dc"
+        },
+        {
+          "name": "ratkid",
+          "mime": "image/jpeg",
+          "size": [
+            1024,
+            1024
+          ],
+          "decoded_sha256": "6f0a4d8e75baf4f13425c5ac889728bfd625ab8739abb62b0a593d6d3d20515c",
+          "bytes_sha256": "7f5e0803eb349dcf711c03af50b10c48a8766dc246de304c0196e016e57376ed"
+        },
+        {
+          "name": "ratkid_0_character_roughness",
+          "mime": "image/png",
+          "size": [
+            256,
+            256
+          ],
+          "decoded_sha256": "c61c0d86825ca4a13aaa8ea59daf862f5201b4ae789c3c84649e1b4cb8a92fc5",
+          "bytes_sha256": "88ba59f48c25184ec39ffa222218f885751bd5cbe455d853cad165dcfb97d9c8"
+        }
+      ],
+      "meshes": [
+        {
+          "name": "Meshy_AI_Propeller_Baby_Rat_20261215_texture",
+          "morphs": [],
+          "primitive_vertices": [
+            10736
+          ],
+          "primitive_triangles": [
+            5995
+          ]
+        }
+      ],
+      "skin_joint_counts": [
+        28
+      ],
+      "animations": [
+        "idle",
+        "walk"
+      ]
+    },
+    "exact_texture_pixel_hashes": true,
+    "morph_names_match": true,
+    "skin_joint_counts_match": true,
+    "triangle_counts_match": true
+  },
+  "source_sha256": "4c3c4729167c13669b5b0fd3661d83a11e091789e3c7aab2fe6d5c6f2a1caaa2",
+  "output_sha256": "662d9607fb7df9b79a3fc6f964660609c4689a3e7a85db8ba08f5a660f754c39",
+  "preview_sha256": "3195f8a29c9944761f8a558007fd078351877a7b2a5bd2cb2c28e7b5d8e4a5f6",
+  "production_ready": false
+}

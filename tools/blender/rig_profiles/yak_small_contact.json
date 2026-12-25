@@ -1,0 +1,199 @@
+{
+  "character": "yak",
+  "candidate_sha256": "751c06453599ad21f3020a52fcf403403bd6a2639d1c750c7e8d13a656f86ee1",
+  "source_candidate": "yak_rigged.glb (verified authoring derivative)",
+  "bones": 19,
+  "existing_legs": {
+    "front_l": {
+      "upper": "frontupper_l",
+      "lower": "frontlower_l",
+      "fetlock": "frontfetlock_l",
+      "hoof": null,
+      "distal_weight_group": "frontfetlock_l",
+      "rest_heads": {
+        "hip": [
+          -0.17000003159046173,
+          -0.29999983310699463,
+          0.3200017511844635
+        ],
+        "knee": [
+          -0.17000004649162292,
+          -0.27999985218048096,
+          0.16000303626060486
+        ],
+        "distal_chain_end": [
+          -0.17400000989437103,
+          -0.2879999279975891,
+          0.06900376826524734
+        ],
+        "actual_sole_center": [
+          -0.17665815353393555,
+          -0.346322238445282,
+          0.0017536852974444628
+        ],
+        "hoof_head": null
+      },
+      "segment_lengths_m": [
+        0.1612438798979749,
+        0.0914377804925986
+      ],
+      "sole_floor_rest_m": 0.0011524796718731523,
+      "rest_knee_flex_deg": 12.401427626924997,
+      "baseline_knee_flex_deg": [
+        2.666310124364575,
+        12.401443848624275
+      ],
+      "baseline_sole_floor_error_m": [
+        -0.031650162884034216,
+        0.0172945469385013
+      ]
+    },
+    "front_r": {
+      "upper": "frontupper_r",
+      "lower": "frontlower_r",
+      "fetlock": "frontfetlock_r",
+      "hoof": null,
+      "distal_weight_group": "frontfetlock_r",
+      "rest_heads": {
+        "hip": [
+          0.17000000178813934,
+          -0.29999983310699463,
+          0.3200017511844635
+        ],
+        "knee": [
+          0.17000001668930054,
+          -0.27999985218048096,
+          0.16000303626060486
+        ],
+        "distal_chain_end": [
+          0.09399999678134918,
+          -0.2859998941421509,
+          0.06700379401445389
+        ],
+        "actual_sole_center": [
+          0.11918925493955612,
+          -0.3766176104545593,
+          0.0008023043046705425
+        ],
+        "hoof_head": null
+      },
+      "segment_lengths_m": [
+        0.1612438798979749,
+        0.12025332778516812
+      ],
+      "sole_floor_rest_m": 0.0000044833632273366675,
+      "rest_knee_flex_deg": 40.42988069744853,
+      "baseline_knee_flex_deg": [
+        39.23766776272822,
+        40.976603189562205
+      ],
+      "baseline_sole_floor_error_m": [
+        -0.029030246636466472,
+        0.052823426225586445
+      ]
+    },
+    "back_l": {
+      "upper": "backupper_l",
+      "lower": "backlower_l",
+      "fetlock": "backfetlock_l",
+      "hoof": null,
+      "distal_weight_group": "backfetlock_l",
+      "rest_heads": {
+        "hip": [
+          -0.16999997198581696,
+          0.299999862909317,
+          0.32000207901000977
+        ],
+        "knee": [
+          -0.17000000178813934,
+          0.2699998915195465,
+          0.16000336408615112
+        ],
+        "distal_chain_end": [
+          -0.19600000977516174,
+          0.36699986457824707,
+          0.07500401139259338
+        ],
+        "actual_sole_center": [
+          -0.20888301730155945,
+          0.3071724772453308,
+          0.006241705268621445
+        ],
+        "hoof_head": null
+      },
+      "segment_lengths_m": [
+        0.16278694010231762,
+        0.13156703594818234
+      ],
+      "sole_floor_rest_m": 0.005060164723545313,
+      "rest_knee_flex_deg": 60.058386126677384,
+      "baseline_knee_flex_deg": [
+        37.08568347602689,
+        60.05842027762323
+      ],
+      "baseline_sole_floor_error_m": [
+        -0.018227262888103724,
+        0.02042229985818267
+      ]
+    },
+    "back_r": {
+      "upper": "backupper_r",
+      "lower": "backlower_r",
+      "fetlock": "backfetlock_r",
+      "hoof": null,
+      "distal_weight_group": "backfetlock_r",
+      "rest_heads": {
+        "hip": [
+          0.16999998688697815,
+          0.2999998927116394,
+          0.32000213861465454
+        ],
+        "knee": [
+          0.17000000178813934,
+          0.2699999213218689,
+          0.1600034087896347
+        ],
+        "distal_chain_end": [
+          0.11599999666213989,
+          0.36499983072280884,
+          0.07500403374433517
+        ],
+        "actual_sole_center": [
+          0.13533589243888855,
+          0.2818751037120819,
+          0.0054627167992293835
+        ],
+        "hoof_head": null
+      },
+      "segment_lengths_m": [
+        0.16278695154454234,
+        0.13844087746877806
+      ],
+      "sole_floor_rest_m": 0.00522581534460187,
+      "rest_knee_flex_deg": 61.51049800460043,
+      "baseline_knee_flex_deg": [
+        40.87754495602951,
+        61.51054581592462
+      ],
+      "baseline_sole_floor_error_m": [
+        -0.018474407959729433,
+        0.01819419814273715
+      ]
+    }
+  },
+  "phase_offset": {
+    "front_l": 0,
+    "front_r": 0.5,
+    "back_l": 0.25,
+    "back_r": 0.75
+  },
+  "stance_fraction": 0.76,
+  "stride_half_amplitude_m": 0.028,
+  "swing_clearance_m": 0.03,
+  "body_crouch_m": 0.021,
+  "body_bounce_m": 0.003,
+  "side_sway_m": 0.003,
+  "proposal_only": false,
+  "notes": "Fitted harness yak is a genuine four-beat deliberate walking animal. Existing asymmetric 3-control limb chains have no extra hoof child. Terminal fetlock is a weighted final foot/pitch, not an invented joint.",
+  "status": "verified native review candidate, no runtime replacement"
+}
