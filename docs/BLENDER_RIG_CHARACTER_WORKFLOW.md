@@ -68,3 +68,14 @@ blender --background --python-exit-code 1 --python tools/blender/render_rig_revi
 ```
 
 Stiffles, Larry, Pom-Eye and the narrator daughter have actual motion previews delivered to the owner for critique. Future improvements should present appropriate anatomy-specific side/three-quarter views and distinguish basic locomotion from bespoke combat/story animations. The original production animations, textures, models and v0.5.1 release remain unchanged. Await feedback while continuing focused localized seam/pivot/bend corrections; never drop the high fidelity source masters.
+
+### Native local seam retakes
+
+Black Bull and Textured Rat Villager passed the independent final emitted GLB reimport pose sampling with zero major edges. Actual imported same-evaluator baseline → refined: Bull idle 0/walk 27 → 0/0, Rat 18/26 → 0/0. Exact peak walk displacement preserved (.205285534 m Bull, .248705 m Rat), with no Action key changes, rest geometry/UV changes, triangle count reduction, or decoded texture change. 26/47 joints, zero unweighted, original idle/walk NLA ranges retained. Exact output/source candidate SHA and retake details are in the reviewed result register. Actual textured walk MP4s delivered to the owner. The optional supplemental `polish_rig_seams.py` uses only native Blender skinning weight API, actual severe-edge neighborhoods and coincident split seams on an exported review derivative; it does not replace the standalone original authoring workflow or edit a GLB directly. Example:
+
+```sh
+blender --background --python-exit-code 1 --python tools/blender/polish_rig_seams.py -- \
+  assets/characters/black_bull_rigged.glb /tmp/black_bull_refined.glb tools/blender/rig_character.py
+```
+
+Use separate output and check final emitted pose samples independently. Passing the numerical threshold is only one review criterion; no production swap. Preserve original game behavior and textures.

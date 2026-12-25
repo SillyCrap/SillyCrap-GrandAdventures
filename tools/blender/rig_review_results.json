@@ -2530,6 +2530,76 @@
       "classification": "technical authoring candidate; remaining severe deformation requires repair and visual review",
       "export_triangles": 1928646,
       "group": "new_raw_six",
+      "latest_seam_refinement": {
+        "after_native": {
+          "idle": {
+            "edge_fraction_above_2x": 0.00017613924826977446,
+            "edge_ratio_max": 4.224651336669922,
+            "edge_ratio_p99": 1.2177553176879883,
+            "loop_position_error": 0.0,
+            "max_edge_growth_m": 0.00964134931564331,
+            "peak_vertex_movement": 0.08619611710309982,
+            "severe_edges_ratio_gt2_growth_gt_1cm": 0
+          },
+          "walk": {
+            "edge_fraction_above_2x": 0.00046691941144758053,
+            "edge_ratio_max": 7.63197660446167,
+            "edge_ratio_p99": 1.2560920715332031,
+            "loop_position_error": 0.0,
+            "max_edge_growth_m": 0.01012272760272026,
+            "peak_vertex_movement": 0.24870498478412628,
+            "severe_edges_ratio_gt2_growth_gt_1cm": 0
+          }
+        },
+        "before_native": {
+          "idle": {
+            "edge_fraction_above_2x": 0.00021023071567682759,
+            "edge_ratio_max": 6.5248188972473145,
+            "edge_ratio_p99": 1.2181787490844727,
+            "loop_position_error": 0.0,
+            "max_edge_growth_m": 0.01825602538883686,
+            "peak_vertex_movement": 0.08619611710309982,
+            "severe_edges_ratio_gt2_growth_gt_1cm": 18
+          },
+          "walk": {
+            "edge_fraction_above_2x": 0.000511706241178415,
+            "edge_ratio_max": 7.63197660446167,
+            "edge_ratio_p99": 1.2565916776657104,
+            "loop_position_error": 0.0,
+            "max_edge_growth_m": 0.020395146682858467,
+            "peak_vertex_movement": 0.24870498478412628,
+            "severe_edges_ratio_gt2_growth_gt_1cm": 26
+          }
+        },
+        "bones": 47,
+        "changed_vertex_iterations_total": 2218,
+        "character": "textured_rat_villager",
+        "final_export_unique_severe_idle": 0,
+        "final_export_unique_severe_walk": 0,
+        "method": "exact severe endpoint neighborhoods, 7-ring actual adjacency + coincident split seam, \u22644 weights; unchanged existing Action channels",
+        "native_body_geometry_uv_unchanged_pre_export": true,
+        "nla_track_names": [
+          "idle",
+          "walk"
+        ],
+        "original_texture_pixels_preserved": true,
+        "output_sha256": "873c5cd63d716b1fe1566100a7fb916cd383e6396fa3dcf060018981dc77582f",
+        "roundtrip_action_ranges": {
+          "idle_Armature": [
+            1.0,
+            60.0
+          ],
+          "walk_Armature": [
+            1.0,
+            30.0
+          ]
+        },
+        "roundtrip_triangles": 1928646,
+        "source_candidate": "textured_rat_villager_rigged.glb",
+        "source_candidate_sha256": "6874dd13bbdddd89a7428b086b564d09dc0794be775d264797820fb4a1bd181e",
+        "source_triangles": 1928646,
+        "zero_weight_vertices": 0
+      },
       "original_texture_bytes_preserved": [
         "Meshy_AI_Textured_Rat_Villager_20261225_image-to-3d-texture_obj/Meshy_AI_Textured_Rat_Villager_20261225_image-to-3d-texture.png"
       ],
@@ -2578,6 +2648,76 @@
       "classification": "technical authoring candidate; remaining severe deformation requires repair and visual review",
       "export_triangles": 2080618,
       "group": "new_raw_six",
+      "latest_seam_refinement": {
+        "after_native": {
+          "idle": {
+            "edge_fraction_above_2x": 0,
+            "edge_ratio_max": 1.668421983718872,
+            "edge_ratio_p99": 1.0169986486434937,
+            "loop_position_error": 0.0,
+            "max_edge_growth_m": 0.0010543805547058582,
+            "peak_vertex_movement": 0.039804764091968536,
+            "severe_edges_ratio_gt2_growth_gt_1cm": 0
+          },
+          "walk": {
+            "edge_fraction_above_2x": 0.00036761161113976434,
+            "edge_ratio_max": 8.029539108276367,
+            "edge_ratio_p99": 1.139060139656067,
+            "loop_position_error": 0.0,
+            "max_edge_growth_m": 0.0097523033618927,
+            "peak_vertex_movement": 0.20528553426265717,
+            "severe_edges_ratio_gt2_growth_gt_1cm": 0
+          }
+        },
+        "before_native": {
+          "idle": {
+            "edge_fraction_above_2x": 6.121758720062687e-07,
+            "edge_ratio_max": 2.3244595527648926,
+            "edge_ratio_p99": 1.0169610977172852,
+            "loop_position_error": 0.0,
+            "max_edge_growth_m": 0.004145981278270483,
+            "peak_vertex_movement": 0.039804764091968536,
+            "severe_edges_ratio_gt2_growth_gt_1cm": 0
+          },
+          "walk": {
+            "edge_fraction_above_2x": 0.00039056820633999944,
+            "edge_ratio_max": 11.80780029296875,
+            "edge_ratio_p99": 1.1389484405517578,
+            "loop_position_error": 0.0,
+            "max_edge_growth_m": 0.03075069561600685,
+            "peak_vertex_movement": 0.20528553426265717,
+            "severe_edges_ratio_gt2_growth_gt_1cm": 27
+          }
+        },
+        "bones": 26,
+        "changed_vertex_iterations_total": 1611,
+        "character": "black_bull",
+        "final_export_unique_severe_idle": 0,
+        "final_export_unique_severe_walk": 0,
+        "method": "exact severe endpoint neighborhoods, 7-ring actual adjacency + coincident split seam, \u22644 weights; unchanged existing Action channels",
+        "native_body_geometry_uv_unchanged_pre_export": true,
+        "nla_track_names": [
+          "idle",
+          "walk"
+        ],
+        "original_texture_pixels_preserved": true,
+        "output_sha256": "96350d17bf1d7d9e0fddbfc5e89e3e80bb4b33f73ee43138e0e19e396381fb04",
+        "roundtrip_action_ranges": {
+          "idle_Armature": [
+            1.0,
+            60.0
+          ],
+          "walk_Armature": [
+            1.0,
+            30.0
+          ]
+        },
+        "roundtrip_triangles": 2080618,
+        "source_candidate": "black_bull_rigged.glb",
+        "source_candidate_sha256": "f541dd5a055a95e65577991c37b373a639b52bce11dba362e2bc80b7bfff20a7",
+        "source_triangles": 2080618,
+        "zero_weight_vertices": 0
+      },
       "original_texture_bytes_preserved": [
         "Meshy_AI_Black_Bull_20261225_image-to-3d-texture_obj/Meshy_AI_Black_Bull_20261225_image-to-3d-texture.png"
       ],
