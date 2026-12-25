@@ -26,6 +26,7 @@ const GROUND := preload("res://scripts/land/ground.gd")
 var _land
 var _stream_geometry_changed := false
 const STREAM_RUNTIME := preload("res://scripts/land/baked_stream_runtime.gd")
+const SCATTER_STREAM := preload("res://scripts/land/scatter_batch_stream.gd")
 
 
 ## [land] as a file. [with]: things for skin.points() to know ("grain"). Uses all the threads it can get.
@@ -171,14 +172,24 @@ func build_stream_candidate(plan: Dictionary, active_interest: Dictionary = {}) 
 	if not runtime.configure_plan(plan,cells,it.skin(),SKIN.CELL*step,active_interest):
 		runtime.free()
 		return null
+	var scatter:Node3D=null
+	if not strewn.is_empty():
+		scatter=SCATTER_STREAM.new()
+		if not scatter.configure(it,strewn,runtime,DRESS.chosen(it)) or not runtime.pin_initial(scatter.admission_dependencies(runtime._admission)):
+			scatter.free();runtime.free();return null
 	if not runtime.prepare_manifest():
+		if scatter!=null:scatter.free()
 		runtime.free()
 		return null
 	var root := Node3D.new()
 	root.name = "Land"
 	runtime.name = "BakedCellStream"
 	root.add_child(runtime)
-	if not strewn.is_empty(): DRESS.dress(it,root,strewn)
+	if scatter!=null:
+		scatter.name="BakedScatterStream"
+		root.add_child(scatter)
+		runtime.scatter_stream=scatter
+		scatter.prepare(root,runtime.initial_focus)
 	root.set_meta("land",it)
 	root.set_meta("cell_stream",runtime)
 	return root

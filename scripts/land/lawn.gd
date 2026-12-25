@@ -8,6 +8,7 @@ const SIDE := 8.0
 static var thick := FINE.thick()                   # how much of it: 1 as ordered; less for handhelds or when there are four of you
 
 var land
+var cell_stream: Node3D # optional candidate, one Lawn per baked land
 var kinds := []
 var tiles := {}                           # which square -> its node, or null while it's being worked out
 var _done := []
@@ -47,9 +48,18 @@ func _look() -> void:
 		for z in range(-r, r + 1): for x in range(-r, r + 1): if Vector2(x, z).length() * SIDE < _reach: want[c + Vector2i(x, z)] = mini(want.get(c + Vector2i(x, z), 999), x * x + z * z)
 	var box: Rect2 = land.g.box()
 	for c in tiles.keys(): if not want.has(c) and tiles[c] != null: tiles[c].queue_free(); tiles.erase(c)
-	var order := want.keys().filter(func(c): return not tiles.has(c) and box.intersects(Rect2(Vector2(c) * SIDE, Vector2.ONE * SIDE))); order.sort_custom(func(a, b): return want[a] < want[b])
+	var order := want.keys().filter(func(c): return not tiles.has(c) and box.intersects(Rect2(Vector2(c) * SIDE, Vector2.ONE * SIDE)) and _terrain_ready(c)); order.sort_custom(func(a, b): return want[a] < want[b])
 	for c in order.slice(0, 24 - _jobs.size()): tiles[c] = null; _jobs[c] = WorkerThreadPool.add_task(_work.bind(c))
 
+
+func _terrain_ready(c:Vector2i)->bool:
+	if not is_instance_valid(cell_stream):return true
+	var at:=Vector2(c)*SIDE+Vector2.ONE*SIDE*.5
+	var ids_:PackedStringArray=cell_stream.interested(to_global(Vector3(at.x,0,at.y)),SIDE*.72)
+	if ids_.is_empty():return false
+	for key in ids_:
+		if cell_stream.state(key)!=cell_stream.CellState.READY:return false
+	return true
 
 func _work(c: Vector2i) -> void: var made := _sums(c); _lock.lock(); _done.append([c, made]); _lock.unlock()
 
@@ -70,4 +80,4 @@ func _lay(c: Vector2i, made: Array) -> void:
 func fill(at: Vector3) -> void:
 	var here := to_local(at); var c := Vector2i(floori(here.x / SIDE), floori(here.z / SIDE)); var r := ceili(_reach / SIDE)
 	for z in range(-r, r + 1):
-		for x in range(-r, r + 1): var q := c + Vector2i(x, z); if tiles.get(q) == null and Vector2(x, z).length() * SIDE < _reach: _lay(q, _sums(q))
+		for x in range(-r, r + 1): var q := c + Vector2i(x, z); if tiles.get(q) == null and Vector2(x, z).length() * SIDE < _reach and _terrain_ready(q): _lay(q, _sums(q))

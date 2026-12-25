@@ -13,6 +13,11 @@ var _entries: Dictionary = {}
 var _generation := ""
 var _material: Material
 var _side := 0.0
+const BIN := 64.0
+var _sorted_ids := PackedStringArray()
+var _bins := {}
+var _wide_ids := PackedStringArray()
+var _attaching := {}
 
 
 # A generation identifies one exact prepared bake (including any runtime cuts).
@@ -51,15 +56,23 @@ func configure(generation: String, cells: Array, material: Material, side: float
 	_generation = generation
 	_material = material
 	_side = side
+	_sorted_ids=PackedStringArray(_entries.keys());_sorted_ids.sort()
+	for key in _sorted_ids:
+		var box:AABB=_entries[key].box
+		var x0:=floori(box.position.x/BIN);var x1:=floori(box.end.x/BIN)
+		var z0:=floori(box.position.z/BIN);var z1:=floori(box.end.z/BIN)
+		if (x1-x0+1)*(z1-z0+1)>4096:
+			_wide_ids.append(key);continue
+		for z in range(z0,z1+1):
+			for x in range(x0,x1+1):
+				var bin:=Vector2i(x,z)
+				if not _bins.has(bin):_bins[bin]=[]
+				_bins[bin].append(key)
 	return true
 
 
 func ids() -> PackedStringArray:
-	var out := PackedStringArray()
-	for key in _entries:
-		out.append(key)
-	out.sort()
-	return out
+	return _sorted_ids.duplicate()
 
 
 func state(key: String) -> int:
@@ -74,7 +87,8 @@ func interested(point: Vector3, radius: float) -> PackedStringArray:
 	var out := PackedStringArray()
 	if not point.is_finite() or not is_finite(radius) or radius < 0.0:
 		return out
-	for key in ids():
+	var candidates:=_near_ids(point,radius)
+	for key in candidates:
 		var box: AABB = _entries[key].box
 		# Inclusive overlap: both adjacent providers are needed at shared seams.
 		var dx := maxf(0.0, maxf(box.position.x - point.x, point.x - box.end.x))
@@ -82,6 +96,29 @@ func interested(point: Vector3, radius: float) -> PackedStringArray:
 		if dx * dx + dz * dz <= radius * radius:
 			out.append(key)
 	return out
+
+
+func _near_ids(point:Vector3,radius:float)->PackedStringArray:
+	var x0:=floori((point.x-radius)/BIN);var x1:=floori((point.x+radius)/BIN)
+	var z0:=floori((point.z-radius)/BIN);var z1:=floori((point.z+radius)/BIN)
+	if (x1-x0+1)*(z1-z0+1)>4096:return _sorted_ids
+	var found:={}
+	for key in _wide_ids:found[key]=true
+	for z in range(z0,z1+1):
+		for x in range(x0,x1+1):
+			for key in _bins.get(Vector2i(x,z),[]):found[key]=true
+	var result:=PackedStringArray(found.keys());result.sort()
+	return result
+
+
+func attached_ids()->PackedStringArray:
+	return PackedStringArray(_attaching.keys())
+
+
+func mark_failed(key:String)->void:
+	if _entries.has(key) and state(key)==CellState.ATTACHED:
+		_entries[key].state=CellState.FAILED
+		_attaching.erase(key)
 
 
 # Call on main thread only. A cell is never built twice. Use a bounded
@@ -118,6 +155,7 @@ func _ready() -> void:
 func _mark_attached(key: String) -> void:
 	_entries[key].attached_frame = Engine.get_physics_frames()
 	_entries[key].state = CellState.ATTACHED
+	_attaching[key]=true
 
 
 func _make_cell(key: String) -> bool:
@@ -155,7 +193,7 @@ func certify(key: String, probes: Array) -> bool:
 		return false
 	var body: StaticBody3D = row.body
 	if not is_instance_valid(body) or not body.is_inside_tree() or PhysicsServer3D.body_get_shape_count(body.get_rid()) != 1:
-		row.state = CellState.FAILED
+		mark_failed(key)
 		return false
 	var space := get_world_3d().direct_space_state
 	for probe: Variant in probes:
@@ -170,6 +208,7 @@ func certify(key: String, probes: Array) -> bool:
 		if hit.get("collider") != body:
 			return false
 	row.state = CellState.READY
+	_attaching.erase(key)
 	return true
 
 

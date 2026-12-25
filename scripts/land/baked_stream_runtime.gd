@@ -17,6 +17,8 @@ var _clock := 0.0
 var _probe_retries := {}
 var _probe_retry_at := {}
 var _destination_pins := {}
+var scatter_stream:Node3D
+var initial_focus:Array=[]
 var _auto_interest := false
 
 
@@ -74,6 +76,7 @@ func configure_plan(plan: Dictionary, cells: Array, material: Material, side: fl
 	_initial = PackedStringArray(selected)
 	_initial.sort()
 	_admission = allpoints
+	if not _active_mode:initial_focus=allpoints.duplicate()
 	_lead = lead
 	_auto_interest = bool(plan.get("auto_interest",true))
 	_manifest_ok = true
@@ -101,8 +104,8 @@ func _select_active(active: Dictionary, selected: Array[String], admit: Array) -
 		if not row is Dictionary or String(row.get("reason","")).is_empty() or not _active_entry(row,selected,admit):return false
 	for p:Variant in cameras:
 		if not p is Vector3 or not p.is_finite():return false
-		for key in _anisotropic_interest(p):
-			if not selected.has(key):selected.append(key)
+		initial_focus.append(p)
+		# Visual camera interest must not manufacture a physical destination.
 	return true
 
 
@@ -110,6 +113,7 @@ func _active_entry(row: Dictionary, selected: Array[String], admit: Array) -> bo
 	var p:Variant=row.get("at")
 	var owns:Variant=row.get("requires_here")
 	if not p is Vector3 or not p.is_finite() or not owns is bool:return false
+	initial_focus.append(p)
 	if owns:
 		if interested(p,0.).is_empty():return false
 		admit.append(p)
@@ -169,7 +173,8 @@ func initial_ready() -> bool:
 # Host passes authoritative local AND remote player positions, cameras and
 # destination pins via this common union. Positions outside this bake are
 # fine: the other runtime owns them. No eviction/reset on seat disconnect.
-func request_points(points: Array) -> void:
+func request_points(points: Array, visual_points: Array = []) -> void:
+	if is_instance_valid(scatter_stream):scatter_stream.request_points(points,_lead,visual_points)
 	var rank := {}
 	for p: Variant in points:
 		if not p is Vector3 or not p.is_finite():continue
@@ -187,6 +192,25 @@ func request_points(points: Array) -> void:
 		var da:float=rank.get(a,INF)
 		var db:float=rank.get(b,INF)
 		return a<b if da==db else da<db)
+
+
+func pin_initial(keys_:PackedStringArray)->bool:
+	if is_inside_tree() or not _manifest_ok:return false
+	for key in keys_:
+		if not _entries.has(key):return false
+	for key in keys_:
+		if not _initial.has(key):_initial.append(key)
+	_initial.sort()
+	return _initial.size()<ids().size()
+
+
+func request_cell_keys(keys_:PackedStringArray)->void:
+	for key in keys_:
+		if state(key)==CellState.MISSING and not _requested.has(key):_requested.append(key)
+
+
+func can_arrive(at:Vector3,required:PackedStringArray=PackedStringArray())->bool:
+	return super.can_arrive(at,required) and (not is_instance_valid(scatter_stream) or scatter_stream.decor_ready(at))
 
 
 # Actual transport/respawn owner reserves exact destination cells, not a
@@ -233,21 +257,23 @@ func _physics_process(dt: float) -> void:
 			_far[key].hide()
 			_far[key].queue_free()
 			_far.erase(key)
-	for key in ids():
+	for key in attached_ids():
 		if state(key)!=CellState.ATTACHED or Engine.get_physics_frames()<_entries[key].attached_frame+2 or _clock<float(_probe_retry_at.get(key,0.)):continue
 		if not certify(key,_probes[key]) and state(key)!=CellState.FAILED:
 			var tries:=int(_probe_retries.get(key,0))+1
 			_probe_retries[key]=tries
 			_probe_retry_at[key]=_clock+.25
 			if tries>=3:
-				_entries[key].state=CellState.FAILED
+				mark_failed(key)
 				push_warning("Terrain streaming cell failed physical probes: "+key)
 
 
 func _collect_interest() -> void:
 	var points := []
+	var cameras := []
 	for p in get_tree().get_nodes_in_group("pet"):
 		if p is Node3D:
+			if ("roster_dormant" in p and p.roster_dormant) or ("puppet" in p and p.puppet):continue
 			points.append(p.global_position)
 			if p is CharacterBody3D:
 				for sec in range(1,5):points.append(p.global_position+p.velocity*float(sec))
@@ -258,9 +284,10 @@ func _collect_interest() -> void:
 				if is_instance_valid(seat.pet):
 					points.append(seat.pet.global_position)
 					for sec in range(1,5):points.append(seat.pet.global_position+seat.pet.velocity*float(sec))
-				if is_instance_valid(seat.cam):points.append(seat.cam.global_position)
+				if is_instance_valid(seat.cam):cameras.append(seat.cam.global_position)
 			break
 		top=top.get_parent()
 	var camera := get_viewport().get_camera_3d()
-	if is_instance_valid(camera):points.append(camera.global_position)
-	request_points(points)
+	if is_instance_valid(camera):cameras.append(camera.global_position)
+	if not _active_mode:points.append_array(cameras) # schema1 compatibility
+	request_points(points,cameras)

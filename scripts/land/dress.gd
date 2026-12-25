@@ -256,24 +256,67 @@ static func sow(land) -> Dictionary:
 
 ## The big things, all over the land, and a keeper for the small ones. [sown]: where they go, if that's been worked out already.
 static func dress(land, root: Node3D, sown := {}) -> void:
-	var all := chosen(land); var things = load("res://scripts/land/things.gd").new(); things.name = "Things"; things.land = land; root.add_child(things)
+	var all := chosen(land); var things := make_things(land,root)
 	if sown.is_empty(): sown = sow(land)
 	for k in all:
 		if k.get("near", false) or not sown.has(k.name): continue
-		var heap: bool = FINE.lite and k.has("white") and k.has("plain")         # (snow has hardly any edges to lose: a phone gets the plain heap close to as well)
-		var paint := material(land, k); var far: float = k.get("far", 120.0); var swap: float = FINE.swap(k.get("swap", 0.0)) if k.has("plain") and not heap else 0.0
-		for q in sown[k.name]:
-			var kind: int = q[0]; var some: PackedFloat32Array = q[1]; var where: Array = q[2]; var from: int = things.next()
-			var mm := many(meshes(land, k, heap)[kind], some); var a := _show(mm, paint, root, k.name); a.visibility_range_end = swap + CELL * 0.7 if swap > 0.0 else far + CELL * 0.7; if heap: a.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			var other: MultiMesh = null
-			if swap > 0.0:
-				other = many(meshes(land, k, true)[kind], some); var b := _show(other, paint, root, k.name); b.visibility_range_begin = swap + CELL * 0.7; b.visibility_range_end = far + CELL * 0.7; if far < 300.0: b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-				if k.has("speck") and SPECK < far:                                # (and from further still, one that's no more than its outline)
-					b.visibility_range_end = FINE.swap(SPECK, 70.0) + CELL * 0.7; var c := _show(many(meshes(land, k, true, "speck")[kind], some), paint, root, k.name + " speck"); c.visibility_range_begin = b.visibility_range_end; c.visibility_range_end = far + CELL * 0.7; c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			var shade := FINE.shade(a, null if k.has("loose") else other) if other else null      # (snow lying about would only darken itself)
-			if shade: root.add_child(shade)
-			for i in where.size(): things.add(k, mm, other, i, where[i][0], where[i][1], meshes(land, k, k.get("rock", false) and k.has("plain"))[kind])
-	var lawn = load("res://scripts/land/lawn.gd").new(); lawn.name = "Lawn"; lawn.land = land; lawn.kinds = all.filter(func(k): return k.get("near", false)); root.add_child(lawn)
+		var paint := material(land,k)
+		for q in sown[k.name]: put_batch(land,root,things,k,q,paint)
+	make_lawn(land,root,all)
+
+
+static func make_things(land,root:Node3D)->Node3D:
+	var things = load("res://scripts/land/things.gd").new()
+	things.name = "Things"; things.land=land;root.add_child(things)
+	return things
+
+
+static func make_lawn(land,root:Node3D,all:Array,stream:Node3D=null)->Node3D:
+	var lawn = load("res://scripts/land/lawn.gd").new()
+	lawn.name="Lawn";lawn.land=land;lawn.kinds=all.filter(func(k):return k.get("near",false))
+	lawn.cell_stream=stream
+	root.add_child(lawn)
+	return lawn
+
+
+# Exact ordinary scatter publication body, shared by full and candidate
+# builds. q = [original variant index, exact 20-float buffer, original transforms/snow].
+# Never call sow here or change the per-instance index within its batch.
+static func put_batch(land,root:Node3D,things:Node3D,k:Dictionary,q:Array,paint:Material)->void:
+	var heap: bool = FINE.lite and k.has("white") and k.has("plain")
+	var far: float = k.get("far",120.0);var swap:float=FINE.swap(k.get("swap",0.0)) if k.has("plain") and not heap else 0.0
+	var kind:int=q[0];var some:PackedFloat32Array=q[1];var where:Array=q[2]
+	var mm := many(meshes(land,k,heap)[kind],some);var a:=_show(mm,paint,root,k.name)
+	a.visibility_range_end=swap+CELL*.7 if swap>0.0 else far+CELL*.7
+	if heap:a.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var other:MultiMesh=null
+	if swap>0.0:
+		other=many(meshes(land,k,true)[kind],some);var b:=_show(other,paint,root,k.name)
+		b.visibility_range_begin=swap+CELL*.7;b.visibility_range_end=far+CELL*.7
+		if far<300.0:b.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if k.has("speck") and SPECK<far:
+			b.visibility_range_end=FINE.swap(SPECK,70.0)+CELL*.7
+			var c:=_show(many(meshes(land,k,true,"speck")[kind],some),paint,root,k.name+" speck")
+			c.visibility_range_begin=b.visibility_range_end;c.visibility_range_end=far+CELL*.7;c.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var shade:=FINE.shade(a,null if k.has("loose") else other) if other else null
+	if shade:root.add_child(shade)
+	for i in where.size():things.add(k,mm,other,i,where[i][0],where[i][1],meshes(land,k,k.get("rock",false) and k.has("plain"))[kind])
+
+
+# Visual-only original distant LOD for a genuinely uninstantiated batch.
+# No Things.add, no collision, no sow, no changed variant/buffer.
+static func put_far_proxy(land,root:Node3D,k:Dictionary,q:Array,paint:Material)->void:
+	var far:float=k.get("far",120.0);var kind:int=q[0]
+	var plain:=k.has("plain")
+	var proxy:=_show(many(meshes(land,k,plain)[kind],q[1]),paint,root,k.name+" stream proxy")
+	proxy.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	proxy.visibility_range_end=far+CELL*.7
+	if plain and k.has("speck") and SPECK<far:
+		proxy.visibility_range_end=FINE.swap(SPECK,70.0)+CELL*.7
+		var speck:=_show(many(meshes(land,k,true,"speck")[kind],q[1]),paint,root,k.name+" stream speck proxy")
+		speck.visibility_range_begin=proxy.visibility_range_end
+		speck.visibility_range_end=far+CELL*.7
+		speck.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 static func _show(mm: MultiMesh, paint: Material, root: Node3D, name: String) -> MultiMeshInstance3D:
