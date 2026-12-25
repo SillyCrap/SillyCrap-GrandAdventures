@@ -17,6 +17,7 @@ func run():
 	assert(not game.exploration_map._seen.has("two_spoons"))
 	var local=station.get_node("LocalHoneyCounterService")
 	var lane=ridge.get_node("RidgeSnowPatrolLoop");var yard=ridge.get_node("RidgeSnowYard")
+	var ridge_service=ridge.get_node("RidgeHoneyCounterService")
 	var g=root.get_node("Game");g.gold=3;g.add_gold(3,2)      # (everybody has their own purse)
 	var bog_route:=PackedVector3Array()
 	for xz:Vector2 in [Vector2(-147.7,-35),Vector2(-152,-41.5),Vector2(-154.1,-41.85),Vector2(-156.5,-41.54),Vector2(-158.15,-41.30),Vector2(-159.03,-41.03)]:
@@ -53,14 +54,34 @@ func run():
 		for goal in path+back.slice(1):
 			if not await walk(pet,goal):printerr("RIDGE POST FAIL ",slot," ",pet.global_position," -> ",goal);quit(6);return
 		var complete:=PackedVector3Array([road,street.road[0],street.road[1]])
-		complete.append_array(lane.approach);complete.append(yard._seat(yard.CENTER))
+		complete.append_array(lane.approach)
+		for goal in complete:
+			if not await walk(pet,goal):printerr("RIDGE PATROL COURT FAIL ",slot," ",pet.global_position," -> ",goal);quit(7);return
+		# The new counter is on this already-tested approach. Wait for the real
+		# cart milk stop, then buy using actual player input and each seat's purse.
+		pet.set("forced",{"move":Vector3.ZERO});other.frozen=false;other.set("forced",{"move":Vector3.ZERO})
+		for i in 2400:
+			if lane.active and not lane.running and lane.wait>3.:break
+			await physics_frame
+		assert(lane.active and not lane.running and lane.wait>3.)
+		var gold_before:int=g.gold_for(slot);var others:int=g.gold_for(3-slot)
+		pet.set("forced",{"move":Vector3.ZERO,"interact":true})
+		for i in 8:await physics_frame
+		assert(pet.frozen and not other.frozen and g.gold_for(slot)==gold_before-1 and g.gold_for(3-slot)==others)
+		pet.set("forced",{"move":Vector3.ZERO})
+		for i in 134:await physics_frame
+		assert(not pet.frozen and not other.frozen and not pet.has_meta(ridge_service.META))
+		assert(pet.global_position.distance_to(ridge_service.counter_point())<.6)
+		other.frozen=true
+		complete.append(yard._seat(yard.CENTER))
 		back=complete.duplicate();back.reverse()
-		for goal in complete+back.slice(1):
+		for goal in [complete[-1]]+Array(back.slice(1)):
 			if not await walk(pet,goal):printerr("RIDGE PATROL COURT FAIL ",slot," ",pet.global_position," -> ",goal);quit(7);return
 		for xz:Vector2 in [Vector2(-144.0,-524.18),Vector2(-139.94,-528.91),Vector2(-135.,-534.27)]:
 			var goal:=Vector3(xz.x,high.land_face_y(xz.x,xz.y),xz.y)
 			if not await walk(pet,goal):printerr("THROUGH CLIMB FAIL ",slot);quit(8);return
 		print("RIDGE PASS P",slot," climb → existing post and patrol court → original climb, no jump")
+	assert(ridge_service.paid_count==2 and ridge_service.release_count==2)
 	# Keep one hero at the court observation spot. The actual physics
 	# process drives the patrol actor and the original snowman script.
 	var p=game.player(1).pet;p.revive(lane.approach[-1]+Vector3.UP*.1);p.frozen=true

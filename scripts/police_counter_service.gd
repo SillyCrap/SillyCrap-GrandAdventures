@@ -1,6 +1,6 @@
 extends Node3D
-## The existing Bog-side 2 Spoons counter. One paid joke at a time; the
-## named town patrol stays on its original route. This is the local attendant.
+## Both local Honey Patrol services use one paid joke per counter.
+## Ridge orders are only available during the existing parked milk stop.
 const PRICE := 1
 const HOLD := 2.0
 const REACH := 1.65
@@ -12,6 +12,8 @@ var draft: Node3D
 var prompt: Label3D
 var dialogue: Label3D
 var milk: Node3D
+var ridge_lane: Node3D
+var _ridge_point := Vector3.ZERO
 var _origin := Vector3.ZERO
 var _rider: Node3D
 var _left := 0.
@@ -29,16 +31,32 @@ static func install(site: Node3D) -> Node3D:
 	service.wagon = site.get_node("PatrolWagon")
 	service.draft = site.get_node_or_null("PatrolWagon/WagonDraft")
 	site.add_child(service)
-	service._build()
 	return service
 
+static func install_ridge(post:Node3D,lane:Node3D)->Node3D:
+	var service:=new()
+	service.name="RidgeHoneyCounterService"
+	service.station=post
+	service.ridge_lane=lane
+	# Existing tested pedestrian approach, outside the wagon's active loop.
+	service._ridge_point=lane.approach[-1]
+	post.add_child(service)
+	return service
+
+func _ready()->void:
+	# World construction may happen detached; global labels only after tree entry.
+	_build()
+
 func counter_point() -> Vector3:
+	if is_instance_valid(ridge_lane):return _ridge_point
 	return Vector3(COUNTER.x,station.terrain.ground_y(COUNTER.x,COUNTER.y),COUNTER.y)
 
 func _build() -> void:
-	prompt = _label("HONEY MILK • 1 GOLD\nG / B — ORDER",counter_point()+Vector3.UP*1.8,.0044)
+	var caption="RIDGE PATROL • 1 GOLD\nG / B — ORDER WHEN PARKED" if is_instance_valid(ridge_lane) else "HONEY MILK • 1 GOLD\nG / B — ORDER"
+	prompt = _label(caption,counter_point()+Vector3.UP*1.8,.0044)
 	dialogue = _label("",counter_point()+Vector3.UP*2.36,.0046)
 	dialogue.hide()
+	if is_instance_valid(ridge_lane):return # Use the actual existing ridge pail.
 	# One visibly labeled pail beside the existing draft animal, not another wagon.
 	milk = Node3D.new(); milk.name = "HoneyMilkPail"; add_child(milk)
 	var pail := CylinderMesh.new(); pail.top_radius=.23; pail.bottom_radius=.19; pail.height=.30
@@ -79,8 +97,11 @@ func _physics_process(dt: float) -> void:
 	_talk_left=maxf(0.,_talk_left-dt)
 	if _talk_left<=0.:dialogue.hide()
 	if is_instance_valid(_rider):
+		if is_instance_valid(ridge_lane) and (not ridge_lane.active or ridge_lane.running or not is_instance_valid(ridge_lane.wagon_root)):
+			_release(false)
+			return
 		# Leaving, swapping, or fainting cancels the gag without stranding a pet.
-		if not _rider.controlled or _rider.puppet or _rider.fainted or not _rider.has_meta(META) \
+		if not _rider.controlled or _rider.puppet or _rider.fainted or not _rider.frozen or not _rider.has_meta(META) \
 				or not main.players.any(func(pl):return pl.pet==_rider and not pl.leaving and not pl.remote):
 			_release(false)
 			return
@@ -102,6 +123,10 @@ func _physics_process(dt: float) -> void:
 		if p.global_position.distance_to(counter_point()) > REACH:continue
 		if p.power_t-p.last_interact_t > .20 or _seen.get(p.get_instance_id(),-10.)==p.last_interact_t:continue
 		_seen[p.get_instance_id()]=p.last_interact_t
+		if is_instance_valid(ridge_lane) and (not ridge_lane.active or ridge_lane.running or ridge_lane.wait < HOLD+.2 or not is_instance_valid(ridge_lane.wagon_root)):
+			_say("Wait for the patrol to park for its milk break.")
+			_cooldown=.4
+			return
 		if not Game.spend_gold(PRICE,pl.slot):
 			_say("One gold, please. No IOUs today.")
 			_cooldown=.4
@@ -110,11 +135,14 @@ func _physics_process(dt: float) -> void:
 		_rider=p;_origin=p.global_position
 		p.set_meta(META,true);p.frozen=true;p.velocity=Vector3.ZERO;p.global_position=_seat()
 		_left=HOLD
-		_say("Bribery! That's worse than taking a balloon on free-balloon day.")
+		_say("Bribing an officer? That's a two-second snow sentence!" if is_instance_valid(ridge_lane) else "Bribery! That's worse than taking a balloon on free-balloon day.")
 		if p.speech:p.speech.say("...I just ordered honey milk!")
 		return
 
 func _seat() -> Vector3:
+	if is_instance_valid(ridge_lane) and is_instance_valid(ridge_lane.wagon_root):
+		# Driver sits at local -X; the rider uses the empty back, not the driver.
+		return ridge_lane.wagon_root.to_global(Vector3(.55,.80,0))
 	# Rear of the imported carriage, clear of the draft animal and the shop.
 	var model := wagon.get_node_or_null("AuthoredHoneyPatrolWagon") as Node3D
 	if model:return model.to_global(Vector3(1.06,1.04,0))
@@ -130,9 +158,10 @@ func _release(completed: bool) -> void:
 	var p:=_rider
 	_rider=null
 	if p.has_meta(META):
+		var was_frozen:bool=p.frozen
 		p.remove_meta(META)
 		p.frozen=false
-		if not p.fainted:
+		if was_frozen and not p.fainted:
 			p.global_position=_origin + Vector3.UP*.08
 			p.velocity=Vector3.ZERO
 	if completed:

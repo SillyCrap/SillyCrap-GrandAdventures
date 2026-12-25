@@ -25,7 +25,8 @@ func build(high: Node3D) -> Node3D:
 	preload("res://scripts/visual/ridge_snow_surface.gd").install(self,high)
 	preload("res://scripts/visual/ridge_snow_yard.gd").install(self,high)
 	preload("res://scripts/ridge_main_street.gd").install(self,high)
-	preload("res://scripts/ridge_patrol_lane.gd").install(self,high)
+	var lane=preload("res://scripts/ridge_patrol_lane.gd").install(self,high)
+	preload("res://scripts/police_counter_service.gd").install_ridge(self,lane)
 	return self
 
 func _terrain(w: Vector3) -> float:

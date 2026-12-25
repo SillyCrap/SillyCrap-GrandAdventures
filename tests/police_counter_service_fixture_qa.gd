@@ -9,6 +9,13 @@ class FakePet extends Node3D:
 	var velocity:=Vector3.ZERO;var power_t:=10.;var last_interact_t:=-10.;var speech=null
 	func is_on_floor()->bool:return true
 	func can_return_to_checkpoint()->bool:return not frozen
+class RidgeLane extends Node3D:
+	var active:=true
+	var running:=false
+	var wait:=8.
+	var approach:=PackedVector3Array([Vector3(10,4,10)])
+	var wagon_root:=Node3D.new()
+	func _ready():add_child(wagon_root);wagon_root.position=Vector3(10,4,13)
 class Seat extends RefCounted:
 	var pet:Node3D;var remote:=false;var leaving:=false;var slot:=1
 class Host extends Node:
@@ -26,12 +33,12 @@ func run():
 	var grp=load("res://scripts/game_graphics.gd").HOST_GROUP;host.add_to_group(grp)
 	service.set_physics_process(false)
 	var a:=FakePet.new();var b:=FakePet.new()
-	root.add_child(a);root.add_child(b);var sa:=Seat.new();sa.pet=a;var sb:=Seat.new();sb.pet=b;host.players=[sa,sb]
+	root.add_child(a);root.add_child(b);var sa:=Seat.new();sa.pet=a;var sb:=Seat.new();sb.pet=b;sb.slot=2; host.players=[sa,sb]
 	a.global_position=service.counter_point();b.global_position=a.global_position+Vector3(.4,0,0)
 	game.gold=0;a.last_interact_t=a.power_t;service._physics_process(.017)
 	assert(service.paid_count==0 and not a.frozen)
-	game.gold=2;a.power_t+=1.;a.last_interact_t=a.power_t;service._physics_process(.5)
-	assert(service.paid_count==1 and game.gold==1 and a.frozen and not b.frozen)
+	game.gold=1;game.add_gold(1,2);a.power_t+=1.;a.last_interact_t=a.power_t;service._physics_process(.5)
+	assert(service.paid_count==1 and game.gold_for(1)==0 and game.gold_for(2)==1 and a.frozen and not b.frozen)
 	var original:Vector3=service.counter_point()
 	for i in 119:service._physics_process(1./60.)
 	assert(a.frozen and service.release_count==0)
@@ -39,8 +46,47 @@ func run():
 	assert(not a.frozen and not b.frozen and service.release_count==1 and service.milk_refills==1 and a.global_position.distance_to(original)<.11)
 	assert(service.dialogue.text=="Time's up!")
 	b.power_t+=1.;b.last_interact_t=b.power_t;service._physics_process(.7)
-	assert(b.frozen and not a.frozen and game.gold==0 and service.paid_count==2)
+	assert(b.frozen and not a.frozen and game.gold_for(1)==0 and game.gold_for(2)==0 and service.paid_count==2)
 	b.controlled=false;service._physics_process(.017)
 	assert(not b.frozen and not b.has_meta(service.META))
+	# Detached ridge attachment (title worker can build before tree registration).
+	var ridge:=Node3D.new();ridge.position=Vector3(4,0,3)
+	var lane:=RidgeLane.new();ridge.add_child(lane)
+	var other_service=load("res://scripts/police_counter_service.gd").install_ridge(ridge,lane)
+	assert(not other_service.is_node_ready())
+	root.add_child(ridge);other_service.set_physics_process(false)
+	assert(other_service.is_node_ready() and other_service.prompt.global_position.is_equal_approx(lane.approach[-1]+Vector3.UP*1.8))
+	assert(other_service.milk==null)
+	a.global_position=other_service.counter_point();b.global_position=a.global_position+Vector3(.4,0,0);b.controlled=true
+	game.add_gold(2,1);game.add_gold(2,2)
+	lane.running=true;a.power_t+=1.;a.last_interact_t=a.power_t;other_service._physics_process(.5)
+	assert(not a.frozen and game.gold_for(1)==2 and other_service.paid_count==0)
+	lane.running=false;lane.wait=1.;a.power_t+=1.;a.last_interact_t=a.power_t;other_service._physics_process(.5)
+	assert(not a.frozen and game.gold_for(1)==2 and other_service.paid_count==0)
+	lane.wait=8.;a.power_t+=1.;a.last_interact_t=a.power_t;other_service._physics_process(.5)
+	assert(a.frozen and not b.frozen and game.gold_for(1)==1 and game.gold_for(2)==2)
+	assert(a.global_position.is_equal_approx(lane.wagon_root.to_global(Vector3(.55,.8,0))))
+	for i in 119:other_service._physics_process(1./60.)
+	assert(a.frozen and other_service.release_count==0)
+	other_service._physics_process(1./60.+.0001)
+	assert(not a.frozen and not b.frozen and other_service.release_count==1 and a.global_position.distance_to(other_service.counter_point())<.11)
+	b.power_t+=1.;b.last_interact_t=b.power_t;other_service._physics_process(.7)
+	assert(not a.frozen and b.frozen and game.gold_for(1)==1 and game.gold_for(2)==1)
+	lane.running=true;other_service._physics_process(.017)
+	assert(not b.frozen and not b.has_meta(other_service.META))
+	assert(b.global_position.distance_to(other_service.counter_point())<.5)
+	lane.running=false;other_service._physics_process(.7)
+	# Duplicate input cannot charge another gold; lost remote seat cannot enter custody.
+	assert(not b.frozen and game.gold_for(2)==1)
+	sb.remote=true;b.power_t+=1.;b.last_interact_t=b.power_t;other_service._physics_process(.7)
+	assert(not b.frozen and game.gold_for(2)==1)
+	sb.remote=false
+	b.power_t+=1.;b.last_interact_t=b.power_t;other_service._physics_process(.7)
+	assert(b.frozen and game.gold_for(2)==0)
+	# Another gameplay system recovered the rider; don't move them back to custody.
+	var respawn:=Vector3(45,8,12);b.frozen=false;b.global_position=respawn
+	other_service._physics_process(.017)
+	assert(not b.has_meta(other_service.META) and b.global_position.is_equal_approx(respawn))
+	print("RIDGE COUNTER PASS: parked-time gate, separate wallet, physical cart rear, two-second release, reboarding protection, remote exclusion, cancellation")
 	print("COUNTER FIXTURE PASS: no-gold refusal, P1 paid, two-second release, P2 paid, other seat unaffected, control loss releases")
 	quit()
