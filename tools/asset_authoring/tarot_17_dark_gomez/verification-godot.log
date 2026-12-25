@@ -1,0 +1,30 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS native GLB loader
+PASS real native Skeleton3D, AnimationPlayer and mesh
+BONES 52
+PASS anatomical articulation
+PASS bone pelvis
+PASS bone neck
+PASS bone head
+PASS bone ear_l
+PASS bone ear_r
+PASS bone tail_04
+PASS bone thumb_01_l
+PASS bone thumb_02_r
+PASS bone little_01_l
+PASS bone index_02_r
+PASS bone coat_l
+PASS bone scarf_02
+PASS exact action names
+ANIMATIONS ["idle", "walk"]
+PASS correct exported frame range idle
+PASS changing actual native pelvis pose idle
+PASS native loop endpoint idle
+PASS correct exported frame range walk
+PASS changing actual native pelvis pose walk
+PASS native loop endpoint walk
+INFLUENCES 8
+PASS actual native normalized skin weights
+VERTICES 206139 ZERO 0 MAXERR 0.0000915825367
+NATIVE TAROT17 QA 23 pass / 0 fail
