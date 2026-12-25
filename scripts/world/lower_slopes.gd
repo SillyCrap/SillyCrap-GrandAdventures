@@ -28,7 +28,7 @@ static func baked() -> Resource:
 
 
 ## The rock, the snow, the trees and what you bump into, for the terrain to put up.
-static func put_up(admission_ready := false) -> Node3D: var root: Node3D = baked().build_streamed_or_full(FILE,admission_ready); root.name = "LowerSlopes"; return root
+static func put_up(admission_ready := false, active_interest: Dictionary = {}) -> Node3D: var root: Node3D = baked().build_streamed_or_full(FILE,admission_ready,active_interest); root.name = "LowerSlopes"; return root
 
 
 static func land(): return baked().land()

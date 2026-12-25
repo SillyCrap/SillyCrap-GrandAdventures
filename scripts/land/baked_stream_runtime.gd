@@ -9,11 +9,14 @@ var _probes := {}
 var _far := {}
 var _tick := 0.0
 var _lead := 96.0
+var _vertical_lead := 80.0
+var _active_mode := false
 var _admission := []
 var _manifest_ok := false
 var _clock := 0.0
 var _probe_retries := {}
 var _probe_retry_at := {}
+var _destination_pins := {}
 var _auto_interest := false
 
 
@@ -21,8 +24,9 @@ var _auto_interest := false
 # the entire initial safe corridor: spawn, all continue/checkpoint pads,
 # transport origins/destinations, story routes, cameras. Never guess these
 # from atlas coordinates. All positions must have physical mesh coverage.
-func configure_plan(plan: Dictionary, cells: Array, material: Material, side: float) -> bool:
-	if not OPT_IN in OS.get_cmdline_user_args() or int(plan.get("schema",0))!=1:
+func configure_plan(plan: Dictionary, cells: Array, material: Material, side: float, active_interest: Dictionary = {}) -> bool:
+	var schema := int(plan.get("schema",0))
+	if not OPT_IN in OS.get_cmdline_user_args() or schema not in [1,2]:
 		return false
 	if not plan.get("native_route_certificate",false) or not plan.get("admission_owner_verified",false):
 		return false
@@ -37,16 +41,24 @@ func configure_plan(plan: Dictionary, cells: Array, material: Material, side: fl
 		return false
 	if not configure(generation,cells,material,side,keys):
 		return false
-	var selected := PackedStringArray()
+	var selected: Array[String] = []
 	var allpoints := []
-	for bucket in ["spawn","continue","transport","route","camera"]:
-		var points: Variant = required.get(bucket)
-		if not points is Array or points.is_empty():return false
-		for p: Variant in points:
-			if not p is Vector3 or not p.is_finite() or interested(p,0.).is_empty():return false
-			allpoints.append(p)
-			for key in interested(p,lead):
-				if not selected.has(key):selected.append(key)
+	_active_mode = schema==2
+	_lead = lead
+	_vertical_lead = float(plan.get("vertical_lead",maxf(64.,lead*.75)))
+	if not is_finite(_vertical_lead) or _vertical_lead<32.:return false
+	if _active_mode:
+		# Broad surveyed catalogue is proof metadata, not startup residency.
+		if not _select_active(active_interest,selected,allpoints):return false
+	else:
+		for bucket in ["spawn","continue","transport","route","camera"]:
+			var points: Variant = required.get(bucket)
+			if not points is Array or points.is_empty():return false
+			for p: Variant in points:
+				if not p is Vector3 or not p.is_finite() or interested(p,0.).is_empty():return false
+				allpoints.append(p)
+				for key in interested(p,lead):
+					if not selected.has(key):selected.append(key)
 	# Require real ray segments for every cell before partial instantiation.
 	# Native actual collision confirmation happens only after tree attach.
 	for suffix in keys:
@@ -57,15 +69,67 @@ func configure_plan(plan: Dictionary, cells: Array, material: Material, side: fl
 				return false
 			if not segment[0].is_finite() or not segment[1].is_finite() or segment[0].is_equal_approx(segment[1]):return false
 		_probes[generation+":"+suffix]=ray_segments
-	if selected.is_empty() or selected.size()==cells.size():
+	if (selected.is_empty() and not _active_mode) or selected.size()==cells.size():
 		return false # ordinary full build is simpler if everything is pinned.
-	_initial = selected
+	_initial = PackedStringArray(selected)
 	_initial.sort()
 	_admission = allpoints
 	_lead = lead
 	_auto_interest = bool(plan.get("auto_interest",true))
 	_manifest_ok = true
 	return true
+
+
+# Active input: separately verified host-owned per-bake projection of the
+# selected save. Every exact destination states whether this bake owns it.
+# An external seat can prefetch nearby cells, but isn't a fake arrival.
+# A distant inactive bake can start with no physical cells at all.
+func _select_active(active: Dictionary, selected: Array[String], admit: Array) -> bool:
+	if int(active.get("schema",0))!=1 or not active.get("host_verified",false):return false
+	var seats: Variant=active.get("seats")
+	var pins: Variant=active.get("pins")
+	var cameras:Variant=active.get("cameras")
+	if not seats is Array or seats.is_empty() or not pins is Array or not cameras is Array:return false
+	var slots:={}
+	for row:Variant in seats:
+		if not row is Dictionary:return false
+		var slot:=int(row.get("slot",0))
+		if slot<1 or slot>5 or slots.has(slot):return false
+		slots[slot]=true
+		if not _active_entry(row,selected,admit):return false
+	for row:Variant in pins:
+		if not row is Dictionary or String(row.get("reason","")).is_empty() or not _active_entry(row,selected,admit):return false
+	for p:Variant in cameras:
+		if not p is Vector3 or not p.is_finite():return false
+		for key in _anisotropic_interest(p):
+			if not selected.has(key):selected.append(key)
+	return true
+
+
+func _active_entry(row: Dictionary, selected: Array[String], admit: Array) -> bool:
+	var p:Variant=row.get("at")
+	var owns:Variant=row.get("requires_here")
+	if not p is Vector3 or not p.is_finite() or not owns is bool:return false
+	if owns:
+		if interested(p,0.).is_empty():return false
+		admit.append(p)
+		for key in interested(p,_lead):
+			if not selected.has(key):selected.append(key)
+	else:
+		for key in _anisotropic_interest(p):
+			if not selected.has(key):selected.append(key)
+	return true
+
+
+func _anisotropic_interest(at:Vector3)->PackedStringArray:
+	# Opportunistic prefetch is XYZ-ranked; exact physical destination and
+	# sloping terrain owner still use the complete original cell(s).
+	var out:=PackedStringArray()
+	for key in interested(at,_lead):
+		var box:=bounds(key)
+		var dy:=maxf(0.,maxf(box.position.y-at.y,at.y-box.end.y))
+		if dy<=_vertical_lead:out.append(key)
+	return out
 
 
 # Detached worker builds only pinned near/physical cells. Unpublished far
@@ -109,17 +173,43 @@ func request_points(points: Array) -> void:
 	var rank := {}
 	for p: Variant in points:
 		if not p is Vector3 or not p.is_finite():continue
-		for key in interested(p,_lead):
+		for key in (_anisotropic_interest(p) if _active_mode else interested(p,_lead)):
 			if state(key)==CellState.MISSING:
 				if not _requested.has(key):_requested.append(key)
 				var box := bounds(key)
 				var dx := maxf(0.,maxf(box.position.x-p.x,p.x-box.end.x))
 				var dz := maxf(0.,maxf(box.position.z-p.z,p.z-box.end.z))
-				rank[key]=minf(rank.get(key,INF),dx*dx+dz*dz)
+				var dy:=maxf(0.,maxf(box.position.y-p.y,p.y-box.end.y)) if _active_mode else 0.
+				rank[key]=minf(rank.get(key,INF),dx*dx+dz*dz+dy*dy)
+	for pin in _destination_pins.values():
+		for key in pin.keys_:rank[key]=-INF
 	_requested.sort_custom(func(a,b):
 		var da:float=rank.get(a,INF)
 		var db:float=rank.get(b,INF)
 		return a<b if da==db else da<db)
+
+
+# Actual transport/respawn owner reserves exact destination cells, not a
+# heuristic camera/velocity guess. Pins first in queue; no eviction on release.
+func reserve_destination(owner:String,at:Vector3)->bool:
+	if owner.is_empty() or not at.is_finite():return false
+	var keys_:=interested(at,0.)
+	if keys_.is_empty():return false
+	_destination_pins[owner]={"at":at,"keys_":keys_}
+	for key in keys_:
+		if state(key)==CellState.MISSING and not _requested.has(key):_requested.push_front(key)
+	request_points([at])
+	return true
+
+
+func destination_ready(owner:String)->bool:
+	if not _destination_pins.has(owner):return false
+	var pin:Dictionary=_destination_pins[owner]
+	return can_arrive(pin.at,pin.keys_)
+
+
+func release_destination(owner:String)->void:
+	_destination_pins.erase(owner)
 
 
 func _ready() -> void:

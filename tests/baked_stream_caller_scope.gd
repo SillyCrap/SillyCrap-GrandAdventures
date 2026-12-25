@@ -132,6 +132,41 @@ func run():
 	await spin(45)
 	check(failing.state("native-fixture:grid_400")==failing.CellState.FAILED and not failing.can_arrive(point(400)),"wrong future physical probe bounded retries deny admission")
 	failed_stream.queue_free();await spin(2)
+	# Version 2 keeps broad survey coverage but only selected active seats,
+	# routes and cameras request bootstrap residency.
+	var catalogue:=plan.duplicate(true)
+	catalogue.schema=2
+	catalogue.required.route=[point(0),point(10),point(100),point(200),point(400)]
+	check(bake.build_stream_candidate(catalogue)==null,"schema2 requires separate selected host admission")
+	var active:Dictionary={"schema":1,"host_verified":true,
+		"seats":[{"slot":1,"at":point(0),"requires_here":true},{"slot":5,"at":point(400),"requires_here":true}],
+		"pins":[],"cameras":[Vector3(205,500,5)]}
+	var active_world:=bake.build_stream_candidate(catalogue,active)
+	var active_rt=active_world.get_node("BakedCellStream")
+	check(active_rt.initial_keys().size()==3 and not active_rt.initial_keys().has("native-fixture:grid_200"),
+		"selected separate seats pin only active cells, not broad survey/camera above")
+	root.add_child(active_world);await spin(6)
+	check(active_rt.can_arrive(point(0)) and active_rt.can_arrive(point(400)) and not hit(active_world,200),
+		"both selected seats physically ready while inactive surveyed route absent")
+	active_rt.request_points([Vector3(205,500,5)])
+	await spin(5)
+	check(not hit(active_world,200),"opportunistic high-altitude camera doesn't force low collision")
+	check(active_rt.reserve_destination("ferry",point(200)) and not active_rt.destination_ready("ferry"),"exact transport destination explicitly reserved")
+	await spin(8)
+	check(active_rt.destination_ready("ferry") and hit(active_world,200),"exact destination physically certifies independent of camera height")
+	active_rt.release_destination("ferry")
+	active_world.queue_free();await spin(2)
+	var empty:=active.duplicate(true)
+	empty.seats=[{"slot":1,"at":Vector3(1000,0,0),"requires_here":false}]
+	empty.cameras=[]
+	var distant:=bake.build_stream_candidate(catalogue,empty)
+	var distant_rt=distant.get_node("BakedCellStream")
+	check(distant_rt.initial_keys().is_empty() and distant_rt._far.size()==5,"distant unneeded bake starts zero physical cells with skyline preserved")
+	root.add_child(distant);await spin(4)
+	check(distant_rt.initial_ready() and not hit(distant,0),"external selected seat doesn't require unrelated collision")
+	distant.queue_free();await spin(2)
+	empty.seats[0].requires_here=true
+	check(bake.build_stream_candidate(catalogue,empty)==null,"host claiming out-of-bake physical owner fails closed")
 	bake._stream_geometry_changed=true
 	full=bake.build_streamed_or_full(source,true)
 	check(full.get_node_or_null("Ground")!=null and not full.has_meta("cell_stream"),"runtime-cut geometry invalidates source certificate and falls back")

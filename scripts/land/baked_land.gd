@@ -139,7 +139,7 @@ func build() -> Node3D:
 ## Real LowerSlopes / HighMountain entry point. Absent/stale sidecar or
 ## missing admission proof => unchanged complete build, before partial work.
 ## An authored sidecar is independent from the .res whose hash it certifies.
-func build_streamed_or_full(source: String, admission_ready := false) -> Node3D:
+func build_streamed_or_full(source: String, admission_ready := false, active_interest: Dictionary = {}) -> Node3D:
 	# Main must explicitly wire an authority that checks movement/transport
 	# readiness before allowing this on a real game. An asset-side boolean
 	# alone cannot activate a partial stage.
@@ -154,7 +154,7 @@ func build_streamed_or_full(source: String, admission_ready := false) -> Node3D:
 	var plan: Variant = manifest.get_meta("plan")
 	if not plan is Dictionary or String(plan.get("source_sha",""))!=FileAccess.get_sha256(source):
 		return build()
-	var streamed := build_stream_candidate(plan)
+	var streamed := build_stream_candidate(plan,active_interest)
 	return streamed if is_instance_valid(streamed) else build()
 
 
@@ -162,13 +162,13 @@ func build_streamed_or_full(source: String, admission_ready := false) -> Node3D:
 ## All eligibility/probe/coverage checks happen before adding actual mesh
 ## nodes. When admitted, pinned cells are constructed on this detached build
 ## and then joined once. Decor and original distant LOD stay available.
-func build_stream_candidate(plan: Dictionary) -> Node3D:
+func build_stream_candidate(plan: Dictionary, active_interest: Dictionary = {}) -> Node3D:
 	if not STREAM_RUNTIME.OPT_IN in OS.get_cmdline_user_args() or _stream_geometry_changed:
 		return null
 	ours()
 	var it = land()
 	var runtime := STREAM_RUNTIME.new()
-	if not runtime.configure_plan(plan,cells,it.skin(),SKIN.CELL*step):
+	if not runtime.configure_plan(plan,cells,it.skin(),SKIN.CELL*step,active_interest):
 		runtime.free()
 		return null
 	if not runtime.prepare_manifest():
