@@ -64,6 +64,25 @@ static func under(tree: SceneTree, where: Vector3) -> Dictionary:
 func _init() -> void: at.resize(8); off.resize(8); speed.resize(8); movers.resize(8)
 
 
+## Per-physics-frame broadphase snapshot of the static land Things. The original
+## query inverted the same global transform twice per actor/candidate and grew
+## its unchanged rectangle every time. Store these exact operands once per
+## tick (not persistently, so moved/reparented/added regions work next tick).
+static func _proximity_snapshot(things: Array) -> Array:
+	var entries: Array = []
+	for t in things:
+		entries.append([t.global_transform.affine_inverse(), t.land.g.box().grow(2.0)])
+	return entries
+
+
+static func _near_land(where: Vector3, entries: Array) -> bool:
+	for entry in entries:
+		var local: Vector3 = (entry[0] as Transform3D) * where
+		if (entry[1] as Rect2).has_point(Vector2(local.x, local.z)):
+			return true
+	return false
+
+
 func _physics_process(dt: float) -> void:
 	var m := load("res://scripts/land/plants.gd").paint() as ShaderMaterial; var most := 0.0; var k := 0; _t += dt; var look := _t > 0.10; TREAD.one().turn(dt)
 	if look: _t = 0.0
@@ -71,10 +90,12 @@ func _physics_process(dt: float) -> void:
 		speed[i] += (-off[i] * 46.0 - speed[i] * 1.6) * dt; off[i] = (off[i] + speed[i] * dt).limit_length(0.8); most = maxf(most, off[i].length() + speed[i].length() * 0.1); movers[i] = Vector4.ZERO
 	var things: Array = get_tree().get_nodes_in_group("land_things")
 	if not things.is_empty():
+		var proximity: Array = []
 		for p in get_tree().get_nodes_in_group("pet") + get_tree().get_nodes_in_group("folk"):
 			if not p is CharacterBody3D or not p.is_visible_in_tree(): continue
-			var tall: float = p.body_h if "body_h" in p else p.height if "height" in p else 1.2; var where: Vector3 = p.global_position; var near := false
-			for t in things: near = near or t.land.g.box().grow(2.0).has_point(Vector2(t.to_local(where).x, t.to_local(where).z))
+			var tall: float = p.body_h if "body_h" in p else p.height if "height" in p else 1.2; var where: Vector3 = p.global_position
+			if proximity.is_empty(): proximity = _proximity_snapshot(things)
+			var near := _near_land(where, proximity)
 			if not near:
 				if p.has_meta(&"underfoot"): p.remove_meta(&"underfoot")
 				continue
@@ -140,3 +161,4 @@ func _tread(p: CharacterBody3D, tall: float, dt: float) -> void:
 func _splat(p: Node3D, where: Vector3, many: int, hard: float) -> void:
 	var bits = load("res://scripts/effects/bits.gd").of(p)
 	for i in many: bits.throw(where + Vector3(randf_range(-0.1, 0.1), 0.06, randf_range(-0.1, 0.1)), Vector3(randf_range(-0.7, 0.7), randf_range(0.8, 1.6), randf_range(-0.7, 0.7)) * hard, Vector3.ONE * randf_range(0.03, 0.08), Color("4a3423").darkened(randf() * 0.3), "mud")
+

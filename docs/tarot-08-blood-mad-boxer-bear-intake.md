@@ -1,0 +1,19 @@
+# Tarot VIII — Blood-Mad Boxer Bear: authentic intake candidate
+
+Exact owner model `Blood-Mad Boxer Bear_Meshy_AI_2026-12-24_f7cd1f.obj` (Drive archive ID 1dTJVLlwTXmPYvmTueHlvopYsPAWzniRf), 57,458,658 bytes, SHA256 259f0cebc7323dd8a0d3435981d266b5da480dc679be6b5e01102ad37b22aad9. Original archive retained untouched; extraction integrity checked. Exact Tarot card `8 Strength.jpeg` (ID 1U9Hmja1OzX8VaE8KniMfklNBDZNNDsNT), 864×1152 SHA256 14a9acaf2ea7d5fb733ad96f6645aa08583bb392be6abad5c88e503d0700e00e. VIII • Strength Reversed: Blood-Mad Boxer Bear. Clean blood-cracked fists / honey-high unstoppable berserker fury. This is the corrupt Tarot boss, not normal Belton or his glove power-up.
+
+Source OBJ 672,634 vertices/1,345,480 faces, exactly one connected mesh. Source authored details include cap, ripped vest/shorts, scarred teeth/open jaw, wrapped exposed clawed paws, honey strands, short tail, and sculpted green electric arc decorations around wrists. Both actual hand top/front projections exhibit five distinct claw tips; they are not removable boxing gloves. No blind cuts or artificial glove substitution. UV-retained 320,000-triangle runtime derivative keeps all source-connected components; original high-detail archive remains. Original 2048×2048 PNG embedded byte-identically SHA256 f7bfdcf31fe65c430509cac7ecd635259291d43aadfc1eab98a72e365768f59b.
+
+## Candidate
+
+- `tarot_08_blood_mad_boxer_bear_rigged.glb`, 27,389,060 bytes, SHA256 c7e1e2914218e480d665e2f4cf30d06595e965948c4f5410f22540947ba12cfe. Exact candidate stored separately in owner Library. No committed binary/runtime enrollment yet.
+- 66 lowercase joints, including 30 independent fitted finger phalanges (5 digits × 3 joints for each actual hand), actual clawed paw hand controls, shoulder/clavicle, upper/forearm, wrist/forearm wrap controls, ear/jaw/chin-drip/head, tail, vest flaps, thighs/shins/plantigrade feet/toes, leg wraps. Not a substitute humanoid.
+- `rig_character.py` standalone native Blender authoring, measured bounding-box and exact source-hash guard, applies object transforms; native ARMATURE_AUTO succeeded and required zero fallback vertices, 159,894 pre-export weighted vertices, 0 unweighted, max sum error 2.65e-7. 30 fps procedural BEZIER idle frames 1–60 and in-place walk 1–30; exact unmuted NLA named tracks. Native pose uses actual evaluated plantar mesh vertices at each keyframe to adjust vertical pelvis placement without root motion; opposing planted steps, weight bob, held boxer stance, actual digit gestures and articulated wraps.
+- `verify_tarot08.py`, `verify_strict.log`, `tarot08_poses.png`: Blender actual GLB reimport 222,046 seam-split vertices, 320,000 triangles, 66 bones. Strict 26-pose test, no severe >2× strain with >1cm absolute edge increase; 99th-percentile ratio ≤1.103 idle/≤1.145 walk, both loop endpoint displacements exactly 0. Lowest actual plantar ground error ≤6.48 mm, alternating left/right paw lift differences 35.65/43.01 mm; independent source-mesh finger weight checks. Original 2K texture bytes verified. Pose montage shows genuine deformed UV-colored vertices, not a full-world game render. 
+- `native_tarot08_qa.gd`, `godot_verify_strict.log`: Godot 4.8 native runtime GLTFDocument import and actual 2.0s idle/1.0s walk; 30/30 finger bone rotations vary in each clip, root remains stationary; no import configuration changes.
+- Original wrist lightning is sculpted source geometry, not dynamic VFX. Combat attacks, live lightning effects, Tarot quest activation, full battle/story logic and physical-device rendering remain unimplemented by this authoring candidate. No release or changes to normal Belton.
+
+Command:
+```
+blender --background --factory-startup --python rig_character.py -- --input "Meshy_AI_Blood_Mad_Boxer_Bear_20261224_texture_obj/Meshy_AI_Blood_Mad_Boxer_Bear_20261224_texture.obj" --output tarot_08_blood_mad_boxer_bear_rigged.glb --triangles 320000
+```

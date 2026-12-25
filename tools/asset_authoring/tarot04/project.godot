@@ -1,0 +1,5 @@
+config_version=5
+[application]
+config/name="Tarot 04 Tyrant Sergeant Cheeks native asset test"
+[rendering]
+renderer/rendering_method="gl_compatibility"

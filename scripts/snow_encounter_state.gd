@@ -2,7 +2,7 @@ extends RefCounted
 ## Host-local shared clearance cooldowns. Live enemy occupancy/partial attempts
 ## belong to the director, never the save. A cleared zone receives exactly two
 ## qualified distinct-settlement arrivals before becoming eligible on fresh entry.
-const ZONES := ["snow_east_approach", "snow_west_approach"]
+const ZONES := ["snow_east_approach", "snow_west_approach", "snow_lowland_west_pass"]
 const REQUIRED_TRAVELS := 2
 const ARRIVAL_DWELL := 0.65
 const MIN_ROUTE_DISTANCE := 18.0

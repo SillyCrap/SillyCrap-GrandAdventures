@@ -2,6 +2,7 @@ extends Node3D
 ## Entry-triggered local encounters. Shared pack per zone; health per seat.
 ## A full clear alone writes campaign state; the travel ledger handles rearm.
 const ENEMY := preload("res://scripts/snow_enemy.gd")
+const LOWLAND := preload("res://scripts/lowland_snow_road.gd")
 # Stable campaign region IDs; multiple optional authored snow-road windows
 # are independently checked against current terrain, supports, structures and
 # checkpoints. Only ONE stretch per region is selected for a clear cycle.
@@ -49,6 +50,7 @@ const MAX_ENTRY_SPEED := 55.0 # exceeds any authored normal ram/scoot
 var main: Node3D
 var high: Node3D
 var zones: Dictionary = {}
+var available_stretches: Dictionary = {}
 var previous: Dictionary = {}
 var clock := 0.0
 var rng := RandomNumberGenerator.new()
@@ -60,7 +62,10 @@ func setup(main_: Node3D, qa_seed: int = -1) -> Node3D:
 	add_to_group("snow_enemy_encounter_director")
 	if qa_seed < 0: rng.randomize()
 	else: rng.seed = qa_seed
-	for id in STRETCHES:
+	available_stretches = STRETCHES.duplicate(true)
+	var lowland := LOWLAND.actual_windows(main)
+	if not lowland.is_empty(): available_stretches[LOWLAND.KEY] = lowland
+	for id in available_stretches:
 		zones[id] = {"occupants": {}, "pack": [], "health": {}, "hit_after": {}, "active": false, "max_players": 0,
 			"stretch": {}, "last_stretch": "", "selection_started": false, "selection_order": [], "pending_rearm": false,
 			"selection_tries":0,"retry_at":0.0,"diagnostic":"awaiting_first_play"}
@@ -98,6 +103,9 @@ func _physically_present(p: Node3D, id: String, was_inside: bool) -> bool:
 		# ordinary high jumps, double jumps, glides and pauses in this same
 		# horizontal zone. Otherwise jumping would heal/reset a pack.
 		# A true vertical warp well away from this terrain still exits.
+		if LOWLAND.is_window(data):
+			var y := _lowland_y(at)
+			return is_finite(y) and at.y-y>=-5.0 and at.y-y<=28.0
 		if high.has_method("land_face_y"):
 			var relative := at.y-float(high.land_face_y(at.x,at.z))
 			return relative>=-5.0 and relative<=28.0
@@ -131,6 +139,11 @@ func _physics_process(dt: float) -> void:
 			"eligible": is_local_player(p)}
 	for id in zones:
 		var group: Dictionary = zones[id]
+		if id == LOWLAND.KEY and not LOWLAND.story_allows(Game.get("opening_chapter")):
+			if group.active: _reset_attempt(id)
+			group.occupants.clear()
+			group.diagnostic = "opening_story_reserved"
+			continue
 		if not Game.snow_zone_ready(id) and not group.active:
 			# Loading a cleared save into an existing title/world instance
 			# must also defer selection until the regional ledger rearms.
@@ -323,12 +336,30 @@ func _ground(at: Vector3, max_rise := 2.0, walkable := true) -> Dictionary:
 	if hit.is_empty(): return {}
 	# Both unbaked and actual baked world structure: high/Ground or
 	# high/Land/Ground. Never generic "land" group, a roof or bridge.
-	if hit.collider != high.get_node_or_null("Ground") and hit.collider != high.get_node_or_null("Land/Ground"): return {}
+	if _using_lowland(at):
+		var owner := _lowland_owner(at)
+		if not is_instance_valid(owner) or hit.collider!=owner:return {}
+	elif hit.collider != high.get_node_or_null("Ground") and hit.collider != high.get_node_or_null("Land/Ground"): return {}
 	if walkable and hit.normal.y < 0.84: return {}
 	return hit
 
+func _using_lowland(at: Vector3) -> bool:
+	return available_stretches.has(LOWLAND.KEY) and LOWLAND.near(at)
+
+func _lowland_owner(at: Vector3) -> Node3D:
+	return LOWLAND.ground_owner(main,at)
+
+func _lowland_y(at: Vector3) -> float:
+	return LOWLAND.nominal_y(main,at)
+
+func _lowland_snowy(at: Vector3) -> bool:
+	return LOWLAND.snowy(main,at)
+
 func _surface_near(at: Vector3) -> Dictionary:
 	var p := at
+	if _using_lowland(at):
+		p.y = _lowland_y(at)
+		return _ground(p,2.8) if is_finite(p.y) else {}
 	if high.has_method("land_face_y"): p.y = high.land_face_y(at.x,at.z)
 	return _ground(p,2.8)
 
@@ -391,7 +422,10 @@ func _occupied_stretch(data: Dictionary) -> bool:
 		var at := p.global_position
 		if not bounds.has_point(Vector2(at.x,at.z)): continue
 		# Never choose under a present jumping player or one in a menu.
-		if high.has_method("land_face_y"):
+		if LOWLAND.is_window(data):
+			var y := _lowland_y(at)
+			if not is_finite(y) or at.y-y < -5.0 or at.y-y > 28.0: continue
+		elif high.has_method("land_face_y"):
 			var dy := at.y-float(high.land_face_y(at.x,at.z))
 			if dy < -5.0 or dy > 28.0: continue
 		return true
@@ -410,7 +444,7 @@ func _select_stretch(id: String) -> void:
 		group.selection_tries += 1
 		group.diagnostic = "checking_support"
 		var valid: Array = []
-		for data in STRETCHES[id]:
+		for data in available_stretches[id]:
 			# Randomize the trigger window itself, within this surveyed
 			# road band. Verify the shifted window like any base layout.
 			var shifted: Dictionary = data.duplicate(true)
@@ -429,7 +463,7 @@ func _select_stretch(id: String) -> void:
 			group.retry_at=clock+PREFLIGHT_RETRY_SECONDS
 			group.diagnostic="no_supported_road_retry" if group.selection_tries<MAX_PREFLIGHT_TRIES else "no_supported_road"
 			if group.selection_tries==MAX_PREFLIGHT_TRIES:
-				push_warning("Snow encounter "+id+": no safe authored high-road window after bounded preflight; no spawn. See encounter_status().")
+				push_warning("Snow encounter "+id+": no safe authored road window after bounded preflight; no spawn. See encounter_status().")
 			return
 	group.diagnostic="waiting_for_empty_window"
 	for data in group.selection_order:
@@ -492,6 +526,7 @@ func _formation(data: Dictionary, entrant: Vector3, center: Vector2, angular_off
 		var hit := _surface_near(Vector3(sample.x,entrant.y,sample.y))
 		if hit.is_empty(): break
 		var grounded: Vector3 = hit.position
+		if LOWLAND.is_window(data) and not _lowland_snowy(grounded): break
 		if not _away_from_checkpoint(grounded) or not _empty(grounded,i==2,exclude): break
 		var distance:=entrant.distance_to(grounded)
 		if distance<3.6 or distance>12.0 or not _supported_path(grounded,entrant): break
@@ -509,8 +544,11 @@ func _formation(data: Dictionary, entrant: Vector3, center: Vector2, angular_off
 
 func _stretch_supported(data: Dictionary) -> bool:
 	var bounds: Rect2 = data.bounds
+	if LOWLAND.is_window(data) and not LOWLAND.authored_safe(data):return false
 	for excluded in SAFE_EXCLUSIONS:
 		if bounds.grow(EXIT_MARGIN).intersects(excluded):return false
+	# The lowland road also needs two contiguous, clear escape lanes.
+	if LOWLAND.is_window(data) and not _lowland_escape_lanes(data):return false
 	# Validate actual centerline from either direction plus a complete
 	# accessible pack for both approaches. No nominal atlas centers.
 	var a:=_axis_edge(data,-1.)
@@ -539,6 +577,22 @@ func _stretch_supported(data: Dictionary) -> bool:
 			if _formation(data,entry,center,0.0,true).size()==3:
 				found=true;break
 		if not found:return false
+	return true
+
+func _lowland_escape_lanes(data: Dictionary) -> bool:
+	var axis: Vector2 = data.axis.normalized()
+	var side := axis.orthogonal()
+	var a := _axis_edge(data,-1.)
+	var b := _axis_edge(data,1.)
+	var count := maxi(2,ceili(a.distance_to(b)/.65))
+	for off in [-1.45,1.45]:
+		var y := INF
+		for i in range(count+1):
+			var q := a.lerp(b,float(i)/count)+side*float(off)
+			var hit := _surface_near(Vector3(q.x,0.,q.y))
+			if hit.is_empty() or not _away_from_checkpoint(hit.position) or not _empty(hit.position,true,_exclude_actors()):return false
+			if is_finite(y) and absf(float(hit.position.y)-y)>.48:return false
+			y = hit.position.y
 	return true
 
 func _spawn(id: String, player: Node3D) -> bool:

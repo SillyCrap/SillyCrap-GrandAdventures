@@ -1,0 +1,4 @@
+[application]
+config/name="Tarot05 Native Import QA"
+[rendering]
+renderer/rendering_method="gl_compatibility"
