@@ -40,7 +40,9 @@ func _run():
 	var land_roots:Array=[];var admitted:Array=[]
 	_visit(level,land_roots,admitted)
 	var identified:=0
-	for region in CACHE.REGIONS:
+	var expected=["lantern","jade","bog"]
+	if "--expanded-regions" in OS.get_cmdline_user_args():expected.append_array(["farm","dock"])
+	for region in expected:
 		var piece=load(CACHE.REGIONS[region])
 		var actual=land_roots.filter(func(n):return is_same(n.get_meta("land"),piece._land))
 		check(actual.size()==1,"one assembled Works for "+region)
@@ -51,7 +53,7 @@ func _run():
 		if geom or scatter:identified+=1
 		check(geom==opt and scatter==opt,"explicit config parity "+region)
 	check(admitted.size()==identified,"no other Works admitted")
-	check(identified==(3 if opt else 0),"only three exact opt-in regions")
+	check(identified==(expected.size() if opt else 0),"only specified exact opt-in regions")
 	var record=SAVE.create_slot("Regional cache QA")
 	check(not record.is_empty(),"fresh named save")
 	if not record.is_empty():check(SAVE.activate_slot(record.id),"fresh save active")

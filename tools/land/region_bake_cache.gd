@@ -9,7 +9,7 @@ const FINE := preload("res://scripts/visual/how_fine.gd")
 const PACKER := preload("res://tools/land/baked_cell_pack.gd")
 const SOURCE := preload("res://tools/land/region_cache_source.gd")
 const SCHEMA := 1
-const REGIONS := {"lantern":"res://scripts/world/lantern_land.gd","jade":"res://scripts/world/jade_land.gd","bog":"res://scripts/world/bog_land.gd"}
+const REGIONS := {"lantern":"res://scripts/world/lantern_land.gd","jade":"res://scripts/world/jade_land.gd","bog":"res://scripts/world/bog_land.gd","farm":"res://scripts/world/farm_land.gd","dock":"res://scripts/world/dock_land.gd"}
 var _bad := false
 
 func _sha(bytes: PackedByteArray) -> String:
@@ -57,6 +57,18 @@ func fresh_live_plan(region: String,expected_lower: String,perturb := 0.0):
 	var piece = load(REGIONS[region])
 	if piece._land != null:
 		return null
+	# Farm meets the already planned Lantern edge, and Dock meets the
+	# already planned Farm edge. Match Terrain.SET_IN dependency direction
+	# and do not author against a default/unknown neighbour.
+	var prior:Array[String]=[]
+	if region in ["farm","dock"]:prior.append("lantern")
+	if region=="dock":prior.append("farm")
+	for name in prior:
+		if load(REGIONS[name])._land!=null:return null
+	for name in prior:
+		var neighbour=load(REGIONS[name])
+		neighbour.old=func(x:float,z:float)->float:return LOWER.ground_y(x,z)
+		neighbour.land()
 	# perturb is for isolated negative QA only; capture CLI does not expose it.
 	piece.old=func(x: float,z: float)->float:return LOWER.ground_y(x,z)+perturb
 	return piece.land()
