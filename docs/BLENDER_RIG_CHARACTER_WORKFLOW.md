@@ -113,3 +113,15 @@ This supplemental native bpy retake builds on `rig_character.py` and the existin
 ### Stiffles companion contact walk review
 
 Use `plant_walk.py` with final argument `stiffles`, then `blender --background --python tools/blender/optimize_hero_edges.py -- /path/to/stiffles_contact_walk.glb /path/to/stiffles_contact_walk_optimized.glb tools/blender/rig_character.py` and independently `audit_contact_native.py` with original contact recipe JSON. The exact native optimizer changes only weights around measured edges, retains four or fewer influences and protects actual sole markers. 8→1 per-frame severe walk edges, 21 edited vertex iterations, two unique hip edges remain, so review-only. Fresh native audit of all 90 frames preserves substantial limb bends rather than artificially flattening the action: front flexion excursions 55°/47°, stance floor error ≤2.29mm, swing lift 7.7–7.8cm, virtual stance drift ≤9.1mm, exact loop and in-place root. Native all-part parity confirms original 24,506 triangles, 32 controls, nine skinned meshes, decoded textures and no unweighted vertices. Owner saw native 30fps before/after and said 'Souch better.' No runtime substitution.
+
+### Casey/Carl anatomy-specific grounded ordinary walks
+
+Native Blender inputs are the exact known fitted authoring derivatives (hash-locked by each profile), never the production originals. Casey uses actual three articulated segments, unlike Carl's two actual segments to measured weighted sole endpoints. Casey walkthrough:
+
+```sh
+blender --background --python tools/blender/plant_walk_folk.py -- /path/casey_rigged.glb /path/casey_contact_walk.glb tools/blender/rig_character.py tools/blender/rig_profiles/casey_contact_profile.json
+blender --background --python tools/blender/optimize_folk_edge_pairs.py -- /path/casey_contact_walk.glb /path/casey_contact_walk_optimized.glb tools/blender/rig_character.py
+blender --background --python tools/blender/audit_folk_contact_native.py -- /path/casey_contact_walk_optimized.glb tools/blender/rig_profiles/casey_contact_profile.json /path/casey_final_audit.json
+```
+
+Carl uses `plant_walk_folk_contact_y.py` with `carl_contact_profile.json`, same arguments, and independent contact auditor. Four beat phases; Casey stance .72/8.5cm half stride/6.5cm clearance, Carl heavier .74/7.5cm/5cm. Casey actual fetlock compression/extension, knee range now ≈37–50° compared with weak left fore ≈3.8° previously. 2 targeted weights resolved remaining severe edges; actual stance contact drift≤4.971mm. Carl solves the true weighted sole marker in vertical and fore-aft directions, not invented hoof joints, drift ≤0.159mm and floor error ≤0.294mm. Both fresh 90 native frames zero severe, exact source triangle and original texture parity, weighted bones 26/32, exact loops/no root drift. Actual comparison renders delivered. Ordinary gait authoring only: leave Casey's special sprint/bottle attack and Carl's kick/backflip untouched in production.

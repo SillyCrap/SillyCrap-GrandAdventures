@@ -1,0 +1,256 @@
+{
+  "character": "casey",
+  "candidate_path": "casey_rigged.glb (verified authoring candidate)",
+  "candidate_sha256": "f05b4a8671ed65d3c23ef8ff97c29e9c7c5f6ca32c05b2d3f789c94e6209ba8a",
+  "native_baseline_frames": 30,
+  "body_bounds_xyz": [
+    [
+      -0.22565321624279022,
+      -0.6121939420700073,
+      5.954561856924556e-7
+    ],
+    [
+      0.22565321624279022,
+      0.6121936440467834,
+      0.9999997019767761
+    ]
+  ],
+  "existing_legs": {
+    "front_l": {
+      "upper": "frontupper_l",
+      "lower": "frontlower_l",
+      "fetlock": "frontfetlock_l",
+      "hoof": "fronthoof_l",
+      "distal_weight_group": "fronthoof_l",
+      "rest_heads": {
+        "hip": [
+          -0.09000000357627869,
+          -0.18000023066997528,
+          0.5000000596046448
+        ],
+        "knee": [
+          -0.08999999612569809,
+          -0.16000023484230042,
+          0.2500002980232239
+        ],
+        "distal_chain_end": [
+          -0.05899999663233757,
+          -0.17300021648406982,
+          0.08200053870677948
+        ],
+        "actual_sole_center": [
+          -0.05250268802046776,
+          -0.19067303836345673,
+          0.0005032961489632726
+        ],
+        "hoof_head": [
+          -0.056999992579221725,
+          -0.1800002157688141,
+          0.037000592797994614
+        ]
+      },
+      "segment_lengths_m": [
+        0.25079848611003713,
+        0.1713298522158723,
+        0.04558503230849225
+      ],
+      "sole_floor_rest_m": 5.954561856924556e-7,
+      "rest_knee_flex_deg": 13.738539609792543,
+      "baseline_knee_flex_deg": [
+        10.426886532218719,
+        14.217016559266739
+      ],
+      "baseline_sole_floor_error_m": [
+        -0.013434670275273675,
+        0.023104340428290016
+      ],
+      "baseline_fetlock_flex_deg": [
+        7.909789360792477,
+        11.793078045477593
+      ]
+    },
+    "front_r": {
+      "upper": "frontupper_r",
+      "lower": "frontlower_r",
+      "fetlock": "frontfetlock_r",
+      "hoof": "fronthoof_r",
+      "distal_weight_group": "fronthoof_r",
+      "rest_heads": {
+        "hip": [
+          0.08999999612569809,
+          -0.1800002008676529,
+          0.5000001192092896
+        ],
+        "knee": [
+          0.08999998867511749,
+          -0.16000020503997803,
+          0.25000035762786865
+        ],
+        "distal_chain_end": [
+          0.06599999964237213,
+          -0.22100019454956055,
+          0.10500051081180573
+        ],
+        "actual_sole_center": [
+          0.060110095888376236,
+          -0.22944003343582153,
+          0.018333498388528824
+        ],
+        "hoof_head": [
+          0.06400000303983688,
+          -0.22500014305114746,
+          0.05500056967139244
+        ]
+      },
+      "segment_lengths_m": [
+        0.25079848611003713,
+        0.15912873309723197,
+        0.0501995388282605
+      ],
+      "sole_floor_rest_m": 0.014788077212870121,
+      "rest_knee_flex_deg": 28.62910844387092,
+      "baseline_knee_flex_deg": [
+        12.318223970003194,
+        28.629101613681748
+      ],
+      "baseline_sole_floor_error_m": [
+        -0.008617830462753773,
+        0.03811354096978903
+      ],
+      "baseline_fetlock_flex_deg": [
+        15.187832327135672,
+        23.408241615907404
+      ]
+    },
+    "back_l": {
+      "upper": "backupper_l",
+      "lower": "backlower_l",
+      "fetlock": "backfetlock_l",
+      "hoof": "backhoof_l",
+      "distal_weight_group": "backhoof_l",
+      "rest_heads": {
+        "hip": [
+          -0.09000000357627869,
+          0.29999977350234985,
+          0.5000001192092896
+        ],
+        "knee": [
+          -0.0899999812245369,
+          0.2699998617172241,
+          0.2500002384185791
+        ],
+        "distal_chain_end": [
+          -0.0729999765753746,
+          0.346999853849411,
+          0.08000043779611588
+        ],
+        "actual_sole_center": [
+          -0.0845169648528099,
+          0.3093094825744629,
+          0.001065937103703618
+        ],
+        "hoof_head": [
+          -0.07299995422363281,
+          0.3459998667240143,
+          0.03600047901272774
+        ]
+      },
+      "segment_lengths_m": [
+        0.25179343733107623,
+        0.1873977937948618,
+        0.04401132038854396
+      ],
+      "sole_floor_rest_m": 0.0007162275142036378,
+      "rest_knee_flex_deg": 31.59826510060904,
+      "baseline_knee_flex_deg": [
+        8.998965476788559,
+        31.59828559117655
+      ],
+      "baseline_sole_floor_error_m": [
+        -0.014973710698541254,
+        0.04166869499022141
+      ],
+      "baseline_fetlock_flex_deg": [
+        21.874845364219322,
+        30.4689684534283
+      ]
+    },
+    "back_r": {
+      "upper": "backupper_r",
+      "lower": "backlower_r",
+      "fetlock": "backfetlock_r",
+      "hoof": "backhoof_r",
+      "distal_weight_group": "backhoof_r",
+      "rest_heads": {
+        "hip": [
+          0.08999999612569809,
+          0.29999980330467224,
+          0.5000000596046448
+        ],
+        "knee": [
+          0.0899999663233757,
+          0.2699998617172241,
+          0.25000014901161194
+        ],
+        "distal_chain_end": [
+          0.11899997293949127,
+          0.22899991273880005,
+          0.08000028878450394
+        ],
+        "actual_sole_center": [
+          0.11724996566772461,
+          0.17908009886741638,
+          0.001103441696614027
+        ],
+        "hoof_head": [
+          0.11899996548891068,
+          0.2259998917579651,
+          0.0360003300011158
+        ]
+      },
+      "segment_lengths_m": [
+        0.25179347050429585,
+        0.17726237853433777,
+        0.04410211416550206
+      ],
+      "sole_floor_rest_m": 0.0009145889198407531,
+      "rest_knee_flex_deg": 11.548401032613873,
+      "baseline_knee_flex_deg": [
+        11.548383957140947,
+        31.99214503457075
+      ],
+      "baseline_sole_floor_error_m": [
+        -0.009934245026670396,
+        0.07250025833491236
+      ],
+      "baseline_fetlock_flex_deg": [
+        10.776488911112175,
+        16.862475183312323
+      ]
+    }
+  },
+  "strategy": "four-beat lateral-sequence ordinary walk (not unique sprint or attack replacement)",
+  "phase_offset": {
+    "back_l": 0,
+    "front_l": 0.75,
+    "back_r": 0.5,
+    "front_r": 0.25
+  },
+  "stance_fraction": 0.72,
+  "stride_half_amplitude_m": 0.085,
+  "body_crouch_m": 0.035,
+  "swing_clearance_m": 0.065,
+  "body_bounce_m": 0.006,
+  "side_sway_m": 0.0045,
+  "solver": "actual upper/lower chain analytic contact, distinct fore+hock/fetlock pole and character-specific four-beat steps",
+  "joint_and_contact_notes": "Real fore/hind upper→lower→fetlock→hoof chains; compute actual hoof floor point using original hoof-dominant sole vertices, solve target fetlock after rotating measured fetlock-to-hoof rest offset, then orient true hoof. Mild stance fetlock compression 4–6°, swing fold ~12° and toe-roll ~8°, preserve unique drag/sprint.",
+  "expected_gait_direction": "measured +Z source -> Blender -Y forward",
+  "qa_gates": [
+    "all actual native 30 walk/60 idle frames",
+    "zero severe edge count before production",
+    "actual sole stance floor error below 1cm and virtual stance drift below 1.5cm",
+    "distinct real knee flexion excursion, root zero, exact endpoint loops",
+    "original triangles/textures/gear and all production attack clips unchanged (review derivative only)"
+  ],
+  "status": "Native contact gait retake reviewed and fresh 90-frame verification passed; not runtime replacement"
+}

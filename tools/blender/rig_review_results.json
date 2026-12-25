@@ -186,7 +186,102 @@
       "source_sha256": "266147bb094195990857ca6f6b98857802632120b5601b7fddafd8f1445cc6ef",
       "source_vertices": 10821,
       "status": "verified authoring candidate",
-      "zero_weight_vertices": 0
+      "zero_weight_vertices": 0,
+      "measured_contact_retake": {
+        "output_sha256": "6910743eaf1c63387eb7467039dcbf8563720002b977aa630b3b894bec78c419",
+        "source_candidate_sha256": "43d55bd2c5b704f91c0a2466c6d78736f30a14fae7513eb9a002dbc4a76ed604",
+        "triangles": 7943,
+        "bones": 32,
+        "zero_weight_vertices": 0,
+        "source_textures_and_triangles_preserved": true,
+        "frame_samples": {
+          "idle": 60,
+          "walk": 30
+        },
+        "quality": {
+          "idle": {
+            "severe_edges_per_frame_max": 0,
+            "severe_unique_all_frames": 0,
+            "max_edge_growth_m": 0.0017974823713302612,
+            "root_translation_max_m": 3.743392130574644e-23,
+            "seam_max_vertex_error_m": 0
+          },
+          "walk": {
+            "severe_edges_per_frame_max": 0,
+            "severe_unique_all_frames": 0,
+            "max_edge_growth_m": 0.04643571376800537,
+            "root_translation_max_m": 3.743392130574644e-23,
+            "seam_max_vertex_error_m": 0
+          }
+        },
+        "feet": {
+          "front_l": {
+            "knee_flex_deg": [
+              36.71912771383982,
+              75.12684211504686
+            ],
+            "hip_to_distal_m": [
+              0.39471340031859986,
+              0.46594652329469843
+            ],
+            "fetlock_flex_deg": null,
+            "max_sampled_stance_floor_error_m": 0.00025525699106765387,
+            "max_swing_clearance_m": 0.04855163175875532,
+            "stance_virtual_y_drift_m": 0.00015899583230932768
+          },
+          "front_r": {
+            "knee_flex_deg": [
+              22.173247791320716,
+              69.09549820998046
+            ],
+            "hip_to_distal_m": [
+              0.4095163829304242,
+              0.4844979922688796
+            ],
+            "fetlock_flex_deg": null,
+            "max_sampled_stance_floor_error_m": 0.00027205479068470595,
+            "max_swing_clearance_m": 0.04988277483994352,
+            "stance_virtual_y_drift_m": 0.00010910945767300673
+          },
+          "back_l": {
+            "knee_flex_deg": [
+              43.92850166581499,
+              73.74154997777404
+            ],
+            "hip_to_distal_m": [
+              0.3939762624964779,
+              0.4568397342822565
+            ],
+            "fetlock_flex_deg": null,
+            "max_sampled_stance_floor_error_m": 0.00029386426990640757,
+            "max_swing_clearance_m": 0.04947497848684179,
+            "stance_virtual_y_drift_m": 0.0000028227433718774897
+          },
+          "back_r": {
+            "knee_flex_deg": [
+              44.436773607996074,
+              80.21100953696174
+            ],
+            "hip_to_distal_m": [
+              0.3990143706173384,
+              0.4637132926437974
+            ],
+            "fetlock_flex_deg": null,
+            "max_sampled_stance_floor_error_m": 0.0002680350278296828,
+            "max_swing_clearance_m": 0.04942510802561628,
+            "stance_virtual_y_drift_m": 0.00011548213437523325
+          }
+        },
+        "profile": {
+          "stance_fraction": 0.74,
+          "stride_half_amplitude_m": 0.075,
+          "swing_clearance_m": 0.05,
+          "strategy": "four-beat lateral-sequence ordinary walk (not unique sprint or attack replacement)"
+        },
+        "report": "tools/blender/review_evidence/carl_contact_native.json",
+        "production_ready": false,
+        "preview_delivered": true
+      }
     },
     {
       "bones": 26,
@@ -226,7 +321,114 @@
       "source_sha256": "949bf681014886d5ca05ac35cc38caf7a088d84341a1b4144dd6c1096ae8cbde",
       "source_vertices": 11766,
       "status": "verified authoring candidate",
-      "zero_weight_vertices": 0
+      "zero_weight_vertices": 0,
+      "measured_contact_retake": {
+        "output_sha256": "93e0876a24925452c40992a3fa562cc47b9b8d4e1d5069f8494218ba98bd1c3d",
+        "source_candidate_sha256": "f05b4a8671ed65d3c23ef8ff97c29e9c7c5f6ca32c05b2d3f789c94e6209ba8a",
+        "triangles": 7962,
+        "bones": 26,
+        "zero_weight_vertices": 0,
+        "source_textures_and_triangles_preserved": true,
+        "frame_samples": {
+          "idle": 60,
+          "walk": 30
+        },
+        "quality": {
+          "idle": {
+            "severe_edges_per_frame_max": 0,
+            "severe_unique_all_frames": 0,
+            "max_edge_growth_m": 0.0015943199396133423,
+            "root_translation_max_m": 2.8421707736338062e-14,
+            "seam_max_vertex_error_m": 0
+          },
+          "walk": {
+            "severe_edges_per_frame_max": 0,
+            "severe_unique_all_frames": 0,
+            "max_edge_growth_m": 0.05669603496789932,
+            "root_translation_max_m": 1.5434401152465195e-22,
+            "seam_max_vertex_error_m": 0
+          }
+        },
+        "feet": {
+          "front_l": {
+            "knee_flex_deg": [
+              42.68692353886841,
+              79.3615525702656
+            ],
+            "hip_to_distal_m": [
+              0.32881433582404646,
+              0.3942391041564479
+            ],
+            "fetlock_flex_deg": [
+              21.89916937540103,
+              40.62555195679106
+            ],
+            "max_sampled_stance_floor_error_m": 6.589663144040969e-7,
+            "max_swing_clearance_m": 0.06476265978096762,
+            "stance_virtual_y_drift_m": 0.004970720999216083
+          },
+          "front_r": {
+            "knee_flex_deg": [
+              29.88857654380105,
+              79.47988559763607
+            ],
+            "hip_to_distal_m": [
+              0.32061670387118213,
+              0.3967670336878292
+            ],
+            "fetlock_flex_deg": [
+              19.114033382828687,
+              44.34729471477433
+            ],
+            "max_sampled_stance_floor_error_m": 7.558238621641067e-7,
+            "max_swing_clearance_m": 0.06437014829396048,
+            "stance_virtual_y_drift_m": 0.004931842715575785
+          },
+          "back_l": {
+            "knee_flex_deg": [
+              45.14400554560505,
+              82.98081516994199
+            ],
+            "hip_to_distal_m": [
+              0.33173777792988995,
+              0.40630060556156133
+            ],
+            "fetlock_flex_deg": [
+              28.702186345348178,
+              72.88185455751206
+            ],
+            "max_sampled_stance_floor_error_m": 8.375474180866149e-7,
+            "max_swing_clearance_m": 0.06497580599068442,
+            "stance_virtual_y_drift_m": 0.004298237465034355
+          },
+          "back_r": {
+            "knee_flex_deg": [
+              28.540993880935876,
+              80.23378138765456
+            ],
+            "hip_to_distal_m": [
+              0.3316081878121523,
+              0.41622186807074846
+            ],
+            "fetlock_flex_deg": [
+              32.75587288189948,
+              49.21798115908587
+            ],
+            "max_sampled_stance_floor_error_m": 8.406324241150287e-7,
+            "max_swing_clearance_m": 0.06373412948130408,
+            "stance_virtual_y_drift_m": 0.004363468747747068
+          }
+        },
+        "profile": {
+          "stance_fraction": 0.72,
+          "stride_half_amplitude_m": 0.085,
+          "swing_clearance_m": 0.065,
+          "strategy": "four-beat lateral-sequence ordinary walk (not unique sprint or attack replacement)"
+        },
+        "report": "tools/blender/review_evidence/casey_contact_native.json",
+        "production_ready": false,
+        "preview_delivered": true
+      }
     },
     {
       "bones": 79,
