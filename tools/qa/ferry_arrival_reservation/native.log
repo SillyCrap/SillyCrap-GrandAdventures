@@ -1,0 +1,25 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+FERRY RES PASS actual prepared high source identity
+FERRY RES PASS explicit QA guard installed only while docked
+FERRY RES PASS two actual Pet heroes grounded on saddle before boarding
+FERRY RES PASS pending original destination defers boarding atomically while retaining lease
+FERRY RES PASS abandoned waiting group releases both pins; empty ferry still departs
+FERRY RES PASS new pending group has exactly one new lease
+FERRY RES PASS repeated pending retry does not reacquire lease
+FERRY RES PASS changed waiting seat requires explicit atomic lease replacement
+FERRY RES reserve result { "allowed": true, "reason": "ready", "rows": [{ "allowed": true, "seat": 1, "reason": "ready", "root": (298.5295, 37.91, -102.4), &"floor_y": 37.310001373291, &"stratum": "0" }, { "allowed": true, "seat": 2, "reason": "ready", "root": (295.4705, 37.91, -102.4), &"floor_y": 37.310001373291, &"stratum": "0" }] }
+FERRY RES PASS both actual seats board with origin and destination provider lease
+FERRY RES PASS stale seat identity retains both valid rider ownerships
+FERRY RES PASS provider pending at arrival cannot partly release
+FERRY RES PASS one obstructed landing keeps both aboard
+FERRY RES PASS actual floor ready but no walking-owner handoff still holds both
+FERRY RES release result { "allowed": true, "reason": "ready", "rows": [{ "allowed": true, "seat": 1, "reason": "ready", "root": (298.5295, 35.71, -102.4), &"floor_y": 35.1100006103516, &"stratum": "0" }, { "allowed": true, "seat": 2, "reason": "ready", "root": (295.4705, 35.71, -102.4), &"floor_y": 35.1100006103516, &"stratum": "0" }] }
+FERRY RES PASS both release together only after fresh correct-bob physical revalidation
+FERRY RES PASS actual Stiffles and Larry remain grounded on original moving Cloud arrival
+FERRY RES PASS all explicit provider leases retired
+FERRY RES scope 16/16
+WARNING: 16 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2609)
+ERROR: 4 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

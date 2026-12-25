@@ -1,0 +1,291 @@
+--- a/scripts/props/dolphin_ferry.gd
++++ b/scripts/props/dolphin_ferry.gd
+@@ -34,6 +34,8 @@
+ var _departure_bob := 0.0
+ var _dock_age := DOCK_TURN
+ var _circuit := false
++# QA candidate only: no production caller installs this optional authority.
++var _travel_guard := Callable()
+ var _arc_heights := PackedFloat32Array()
+ var _mid_offsets := PackedVector3Array()
+ var _berth_yaws := PackedFloat32Array()
+@@ -391,6 +393,7 @@
+ 	if not aboard.is_empty():
+ 		_take_off(aboard)
+ 	elif _circuit:
++		if _travel_guard.is_valid():_travel_guard.call("cancel",self,at_stop,_next_stop(at_stop),[])
+ 		_begin_flight()
+ 
+ 
+@@ -510,18 +513,32 @@
+ func departure_cutscene(stop:int)->float:
+ 	return 9.0 if _circuit and stop==2 else cutscene
+ 
++func set_travel_guard(guard:Callable)->bool:
++	if not _circuit or flying>=0. or not riders.is_empty():return false
++	if _travel_guard.is_valid():_travel_guard.call("cancel",self,at_stop,_next_stop(at_stop),[])
++	_travel_guard=guard
++	return true
++
++
+ func _take_off(aboard: Array) -> void:
+-	_begin_flight()
+-	rides += 1
+-	riders.clear()
++	var planned:Array=[]
+ 	for i in aboard.size():
+-		var p: Pet = aboard[i]
++		var p:Pet=aboard[i]
+ 		var local: Vector3 = global_transform.affine_inverse() * p.global_position
+ 		local = Vector3(clampf(local.x, -0.7, 0.7), 0.35, clampf(local.z, -0.8, 0.8))
+ 		if aboard.size()==2:
+ 			local=SEATS_TWO[i]
+ 		elif aboard.size()>2 and i<SEATS_COOP.size():
+ 			local=SEATS_COOP[i]
++		planned.append([p,local])
++	if _travel_guard.is_valid() and not _travel_guard.call("reserve",self,at_stop,_next_stop(at_stop),planned):
++		return
++	_begin_flight()
++	rides += 1
++	riders.clear()
++	for row in planned:
++		var p:Pet=row[0]
++		var local:Vector3=row[1]
+ 		# End an existing topple before taking ownership of the rider.
+ 		if p.rig:
+ 			p.rig.stop_now()
+@@ -541,6 +558,19 @@
+ 
+ 
+ func _land() -> void:
++	if _travel_guard.is_valid() and not _travel_guard.call("release",self,at_stop,_next_stop(at_stop),riders):
++		# Keep transport ownership and follow the actual bobbing saddle.
++		# Never unfreeze any valid rider or advertise an open berth.
++		flying=1.
++		position=dock_saddle(_next_stop(at_stop))
++		rotation=Vector3(0,_dock_face(_next_stop(at_stop)),0)
++		for r in riders:
++			var p=r[0]
++			if is_instance_valid(p) and not p.is_queued_for_deletion() and p.get_meta("dolphin_ride",null)==self:
++				p.global_position=global_transform*r[1]
++				p.velocity=Vector3.ZERO
++		return
++	var departed:=at_stop
+ 	flying = -1.0
+ 	at_stop = _next_stop(at_stop)
+ 	position = dock_saddle(at_stop)
+@@ -556,6 +586,7 @@
+ 		_release_passenger(pet)
+ 		if not pet.is_queued_for_deletion() and not (_circuit and (pet.fainted or pet.roster_dormant or pet.puppet)):
+ 			_set_on_dock(pet, r[1] if riders.size() > 1 else Vector3.ZERO)
++	if _travel_guard.is_valid():_travel_guard.call("finish",self,departed,at_stop,riders)
+ 	riders.clear()
+ 	cooldown = _dwell if _circuit else 4.0
+ 
+@@ -581,5 +612,6 @@
+ 
+ 
+ func _exit_tree() -> void:
++	if _travel_guard.is_valid():_travel_guard.call("cancel",self,at_stop,_next_stop(at_stop),riders)
+ 	for rider: Array in riders:
+ 		_release_passenger(rider[0])
+--- /dev/null
++++ b/scripts/world/ferry_arrival_reservation.gd
+@@ -0,0 +1,72 @@
++extends RefCounted
++## QA candidate actual ferry guard; requires explicit route owner, seat
++## resolver, actual per-stop provider and lifetime pin callbacks. No
++## normal ferry installs it, no provider inferred from arbitrary point.
++const G=preload("res://scripts/world/physical_destination_scope.gd")
++var provider:Callable
++var seat_for:Callable
++var pin:Callable
++var leases:={}
++var last:={}
++func _init(p:Callable,s:Callable,l:Callable):
++ provider=p;seat_for=s;pin=l
++
++func _targets(ferry:Node3D,stop:int,riders:Array)->Dictionary:
++ var rows:Array=[]
++ var ids:={}
++ var parent_3d:=ferry.get_parent_node_3d()
++ var top:Vector3=ferry.dock_landing(stop)
++ if parent_3d:top=parent_3d.to_global(top)
++ var basis:=Basis(Vector3.UP,ferry._dock_face(stop))
++ if parent_3d:basis=parent_3d.global_basis*basis
++ for rider in riders:
++  if not rider is Array or rider.size()!=2 or not is_instance_valid(rider[0]) or not rider[1] is Vector3:return {"ok":false}
++  var pet:Node3D=rider[0]
++  var seat:Variant=seat_for.call(pet)
++  if not seat is int or seat<1 or seat>5 or ids.has(seat):return {"ok":false}
++  ids[seat]=pet.get_instance_id()
++  var local:Vector3=rider[1] if riders.size()>1 else Vector3.ZERO
++  var target:=top+basis.x*(local.x*1.33)+basis.z*(local.z*1.33)+Vector3.UP*.6
++  var record:Variant=provider.call(stop,seat,target)
++  if not record is Dictionary or record.get("seat")!=seat or not record.get("local_root") is Vector3 or not is_instance_valid(record.get("frame")):return {"ok":false}
++  if record.frame.to_global(record.local_root).distance_to(target)>.001:return {"ok":false}
++  rows.append(record)
++ return {"ok":true,"ids":ids,"rows":rows}
++
++func handle(phase:String,ferry:Node3D,from:int,to:int,riders:Array)->bool:
++ if not provider.is_valid() or not seat_for.is_valid() or not pin.is_valid():return false
++ var id:=ferry.get_instance_id()
++ if phase in ["cancel","finish"]:
++  if leases.has(id):pin.call("release",ferry,leases[id].from,leases[id].to,[])
++  leases.erase(id);return true
++ if phase=="release" and riders.is_empty():return true
++ var targets:=_targets(ferry,to,riders)
++ if not targets.ok:return false
++ if phase=="reserve":
++  var origin:=_targets(ferry,from,riders)
++  if not origin.ok:return false
++  if leases.has(id) and (leases[id].from!=from or leases[id].to!=to):return false
++  if not leases.has(id):
++   if not pin.call("hold",ferry,from,to,origin.rows+targets.rows):return false
++  elif leases[id].ids!=targets.ids or leases[id].order!=targets.ids.keys():
++   # A different waiting group may require different exact seat offsets.
++   # Authoritative replacement acquires new footprints before dropping old.
++   if not pin.call("replace",ferry,from,to,origin.rows+targets.rows):return false
++  leases[id]={"from":from,"to":to,"ids":targets.ids,"order":targets.ids.keys()}
++  last=G.check_all(origin.rows,ferry.get_world_3d().direct_space_state)
++  if last.allowed:last=G.check_all(targets.rows,ferry.get_world_3d().direct_space_state)
++  # Keep both provider pins while a still-aboard group waits. The ferry
++  # explicitly cancels if everyone steps off or the scene is retired.
++  return last.allowed
++ if phase!="release" or not leases.has(id):return false
++ var lease:Dictionary=leases[id]
++ if lease.from!=from or lease.to!=to:return false
++ # A valid surviving rider remains the same owner/seat. Existing ferry
++ # cleanup owns disconnected/fainted riders; never add a new rider in air.
++ for seat in targets.ids:
++  if not lease.ids.has(seat) or lease.ids[seat]!=targets.ids[seat]:return false
++ last=G.check_all(targets.rows,ferry.get_world_3d().direct_space_state)
++ # Acquire live seat/walking ownership BEFORE releasing the transport
++ # lease; roots are still .6m off the destination floor. Handoff must be
++ # durable through physical landing (not just a read of current residency).
++ return last.allowed and bool(pin.call("handoff",ferry,from,to,targets.rows))
+--- /dev/null
++++ b/tests/ferry_arrival_reservation_scope.gd
+@@ -0,0 +1,122 @@
++extends SceneTree
++## QA-only real circuit controller + exact provider builders. Actual
++## Bear/Cloud deck destinations, no full authored route or Main.
++const RES=preload("res://scripts/world/ferry_arrival_reservation.gd")
++class Host extends Node3D:
++ var pets:Array=[]
++ var narrator=null
++ func all_pets()->Array:return pets
++var good:=0
++var bad:=0
++var world:=Host.new()
++var providers:={}
++var seat_map:={}
++var states:={0:"full",3:"full"}
++var pinned:=false
++var pin_count:=0
++var release_count:=0
++var handoff_allowed:=false
++var handoff_rows:=0
++var replacements:=0
++func _initialize():run.call_deferred()
++func check(ok:bool,label:String):
++ good+=int(ok);bad+=int(not ok);print("FERRY RES ","PASS " if ok else "FAIL ",label)
++func spin(n:=4):
++ for i in n:await physics_frame
++func ready(s:String,_at:Vector3)->String:return states.get(int(s),"unknown")
++func seat_for(p:Node)->int:return seat_map.get(p.get_instance_id(),0)
++func pin(phase:String,_f:Node,from:int,to:int,rows:Array)->bool:
++ if from!=3 or to!=0:return false
++ if phase=="hold":
++  if rows.size()!=4:return false
++  pinned=true;pin_count+=1;return true
++ if phase=="replace":
++  if not pinned or rows.size()!=4:return false
++  replacements+=1;return true
++ if phase=="handoff":
++  if not handoff_allowed:return false
++  handoff_rows=rows.size();return pinned and handoff_rows==2
++ if phase=="release":
++  pinned=false;release_count+=1;return true
++ return false
++func provider(stop:int,seat:int,at:Vector3)->Dictionary:
++ if not providers.has(stop):return {}
++ var p:Dictionary=providers[stop]
++ return {"seat":seat,"stratum":str(stop),"frame":p.frame,"bodies":[p.body],"local_root":p.frame.to_local(at),"resident":ready}
++func run():
++ root.add_child(world)
++ var SKY=load("res://scripts/world/sky_harbour.gd")
++ var PLAN=load("res://scripts/circuit_dock_landform.gd")
++ var PORT=load("res://scripts/circuit_passenger_port.gd")
++ var FERRY=load("res://scripts/props/dolphin_ferry.gd")
++ var high=load("res://scripts/high_mountain.gd").new()
++ var prep=load("res://scripts/land/high_prepared_generation.gd")
++ var draft=ResourceLoader.load("user://high-prepared-audit.prepared-draft.res","",ResourceLoader.CACHE_MODE_IGNORE_DEEP)
++ check(prep.verify_draft(draft),"actual prepared high source identity")
++ if bad:quit(2);return
++ high.rock=draft;high.fine=draft.h;high.fine_x=roundi((high.X0-draft.from.x)/draft.step);high.fine_z=roundi((high.Z0-draft.from.y)/draft.step)
++ var bear:Node3D=PORT.new().build(high,PLAN.BEAR_SADDLE,PLAN.BEAR_LAND,PLAN.BEAR_YAW,&"bear_east",high.land_face_y(65,-948.8));world.add_child(bear)
++ var harbour=SKY.new().build(null,false);world.add_child(harbour);harbour.set_physics_process(false)
++ providers[0]={"frame":harbour.island,"body":harbour.place.made.PassengersGangway.get_node("Body")}
++ providers[3]={"frame":bear,"body":bear.get_node("WalkablePort")}
++ var saddles=PackedVector3Array([harbour.active_saddle(),PLAN.MID_SADDLE,Vector3(-157,225,-911.45),PLAN.BEAR_SADDLE])
++ var lands=PackedVector3Array([harbour.arrival(),PLAN.MID_LAND,Vector3(-157,225,-905.45),PLAN.BEAR_LAND])
++ var boat=FERRY.new().build_circuit(world,saddles,lands,{"berth_yaws":[PI,PLAN.MID_YAW,PI,PLAN.BEAR_YAW],"berth_offset":func(i):return harbour.bob_offset() if i==0 else Vector3.ZERO,"dwell":1000.,"start_stop":3,"cruise_speed":36.,"arc_heights":[145.,200.,185.,175.],"mid_offsets":[Vector3(-70,0,0),Vector3(70,0,-35),Vector3(0,0,-70),Vector3(182,0,0)],"air_leads":[220.,215.,230.,215.],"can_board":func(_p,_a,_b):return true})
++ world.add_child(boat);boat.set_physics_process(false)
++ var guard:=RES.new(provider,seat_for,pin)
++ check(boat.set_travel_guard(guard.handle),"explicit QA guard installed only while docked")
++ for i in 2:
++  var p=load("res://scripts/pet.gd").new();p.setup(load("res://scripts/characters.gd").of(i+1),"p%d_"%(i+1));p.controlled=true;p.forced={"move":Vector3.ZERO};p.position=PLAN.BEAR_SADDLE+Vector3((i*2-1)*.7,.4,0);world.add_child(p);world.pets.append(p);seat_map[p.get_instance_id()]=i+1
++ await spin(30)
++ check(world.pets.all(func(p):return p.is_on_floor()),"two actual Pet heroes grounded on saddle before boarding")
++ states[0]="pending";boat.cooldown=0.;boat._wait_at_dock(.016)
++ check(boat.flying<0. and pinned and boat.riders.is_empty() and not world.pets[0].frozen and not world.pets[1].frozen,"pending original destination defers boarding atomically while retaining lease")
++ # Simulate all riders stepping off before a pending departure. Original
++ # empty vessel timetable proceeds and its abandoned request is released.
++ var saved:Array=world.pets.duplicate();world.pets.clear();boat._wait_at_dock(.016)
++ check(not pinned and guard.leases.is_empty() and boat.flying==0.,"abandoned waiting group releases both pins; empty ferry still departs")
++ world.pets=saved;boat.flying=-1.;boat.cooldown=0.
++ boat._wait_at_dock(.016)
++ check(pinned and pin_count==2,"new pending group has exactly one new lease")
++ boat._wait_at_dock(.016)
++ check(pin_count==2 and pinned,"repeated pending retry does not reacquire lease")
++ var waiting_pet:Node=world.pets[1]
++ seat_map[waiting_pet.get_instance_id()]=3;boat._wait_at_dock(.016)
++ check(replacements==1 and pinned and boat.flying<0.,"changed waiting seat requires explicit atomic lease replacement")
++ seat_map[waiting_pet.get_instance_id()]=2
++ states[0]="full";boat._wait_at_dock(.016)
++ print("FERRY RES reserve result ",guard.last)
++ check(boat.flying==0. and pinned and boat.riders.size()==2 and world.pets.all(func(p):return p.frozen),"both actual seats board with origin and destination provider lease")
++ if bad:quit(2);return
++ # Drive the real arrival controller through its final physics tick. This
++ # doesn't replay full flight sweep; no fabricated landing geometry.
++ harbour.set_bob_phase(.25);await spin()
++ var p2:Node=world.pets[1]
++ seat_map[p2.get_instance_id()]=3
++ boat.flying=.999;boat._physics_process(.1)
++ check(boat.flying==1. and boat.at_stop==3 and pinned and boat.riders.size()==2 and world.pets.all(func(p):return p.frozen),"stale seat identity retains both valid rider ownerships")
++ seat_map[p2.get_instance_id()]=2
++ states[0]="pending";boat._physics_process(.016)
++ check(boat.flying==1. and pinned and world.pets.all(func(p):return p.frozen),"provider pending at arrival cannot partly release")
++ states[0]="full";harbour.set_bob_phase(.75);await spin()
++ # Exact rider2 landing offsets from the actual ferry's own stored seats.
++ var t:Dictionary=guard._targets(boat,0,boat.riders)
++ var at:Vector3=t.rows[1].frame.to_global(t.rows[1].local_root)
++ var obstacle:=StaticBody3D.new();var c:=CollisionShape3D.new();var box:=BoxShape3D.new();box.size=Vector3(.5,.5,.5);c.shape=box;obstacle.add_child(c);world.add_child(obstacle);obstacle.position=at+Vector3.UP*.75
++ await spin();boat._physics_process(.016)
++ check(boat.flying==1. and pinned and boat.riders.size()==2 and world.pets.all(func(p):return p.frozen),"one obstructed landing keeps both aboard")
++ obstacle.queue_free();await spin()
++ boat._physics_process(.016)
++ check(boat.flying==1. and pinned and world.pets.all(func(p):return p.frozen),"actual floor ready but no walking-owner handoff still holds both")
++ handoff_allowed=true
++ boat._physics_process(.016)
++ print("FERRY RES release result ",guard.last)
++ check(boat.flying<0. and boat.at_stop==0 and not pinned and boat.riders.is_empty() and world.pets.all(func(p):return not p.frozen and not p.has_meta("dolphin_ride")),"both release together only after fresh correct-bob physical revalidation")
++ await spin(30)
++ check(world.pets.all(func(p):return p.is_on_floor() and p.position.distance_to(boat.dock_landing(0))<2.5),"actual Stiffles and Larry remain grounded on original moving Cloud arrival")
++ check(pin_count==release_count and guard.leases.is_empty() and handoff_rows==2 and replacements==2,"all explicit provider leases retired")
++ print("FERRY RES scope ",good,"/",good+bad)
++ boat.set_travel_guard(Callable());guard=null
++ providers.clear();world.pets.clear();seat_map.clear()
++ high.rock=null;draft=null;high.free()
++ world.queue_free();await process_frame;await spin();quit(int(bad>0))
