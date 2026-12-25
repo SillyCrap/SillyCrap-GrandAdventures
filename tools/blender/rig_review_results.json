@@ -246,7 +246,9 @@
           "morph_names_match": true,
           "skin_joint_counts_match": true,
           "triangle_counts_match": true
-        }
+        },
+        "superseded_visual_candidate": true,
+        "owner_visual_feedback": "Owner reviewed grouped actual motion and said Badger's legs are still scrunched up; actual source seated pose, fitted hip heads too far forward. Measured true stance refit and visual review pending."
       }
     },
     {
@@ -1434,7 +1436,97 @@
         "report": "tools/blender/review_evidence/ralph_biped_contact.json",
         "production_ready": false,
         "preview_delivered": true,
-        "owner_visual_feedback": "Owner reviewed actual 30fps preview and said Ralph's feet aren't planting right. Prior weighted marker numeric QA is insufficient to claim natural contact. Whole webbed sole/foot orientation and toe-off retake in progress."
+        "owner_visual_feedback": "Owner reviewed actual 30fps preview and said Ralph's feet aren't planting right. Prior weighted marker numeric QA is insufficient to claim natural contact. Whole webbed sole/foot orientation and toe-off retake in progress.",
+        "superseded_visual_candidate": true
+      },
+      "full_sole_contact_retake": {
+        "output_sha256": "79d6a8a3af29bcf1e75b2a54618273e3b2b337cf2f55f676018b626802221543",
+        "source_candidate_sha256": "174edebf3fd7a2d09c1f257965d3a5ddabe990eec630ba892b4ab21e1dc65ec7",
+        "bones": 26,
+        "triangles": 10311,
+        "zero_weight_vertices": 0,
+        "frame_samples": {
+          "idle": 60,
+          "walk": 30
+        },
+        "quality": {
+          "idle": {
+            "severe_edges_per_frame_max": 0,
+            "severe_unique_all_frames": 0,
+            "max_edge_growth_m": 0.003242015838623047,
+            "root_translation_max_m": 7.105426934084516e-15,
+            "seam_max_vertex_error_m": 0
+          },
+          "walk": {
+            "severe_edges_per_frame_max": 0,
+            "severe_unique_all_frames": 0,
+            "max_edge_growth_m": 0.05387243628501892,
+            "root_translation_max_m": 3.5527134670422874e-15,
+            "seam_max_vertex_error_m": 0
+          }
+        },
+        "full_sole_contact_zones": {
+          "old": {
+            "l": {
+              "frames": 16,
+              "max_five_zone_height_span_m": 0.007960245391586795,
+              "median_five_zone_height_span_m": 0.007732764908723766,
+              "contact_vertex_count_10mm_minmax": [
+                76,
+                81
+              ],
+              "min_xy_support_span_m": [
+                0.1983661949634552,
+                0.1355484537780285
+              ]
+            },
+            "r": {
+              "frames": 14,
+              "max_five_zone_height_span_m": 0.07450746523682028,
+              "median_five_zone_height_span_m": 0.06823469078517519,
+              "contact_vertex_count_10mm_minmax": [
+                11,
+                11
+              ],
+              "min_xy_support_span_m": [
+                0.04740022122859955,
+                0.04529734142124653
+              ]
+            }
+          },
+          "new": {
+            "l": {
+              "frames": 16,
+              "max_five_zone_height_span_m": 0.00833145622164011,
+              "median_five_zone_height_span_m": 0.007550341775640845,
+              "contact_vertex_count_10mm_minmax": [
+                54,
+                60
+              ],
+              "min_xy_support_span_m": [
+                0.17595189809799194,
+                0.11765529215335846
+              ]
+            },
+            "r": {
+              "frames": 14,
+              "max_five_zone_height_span_m": 0.0013014255091547966,
+              "median_five_zone_height_span_m": 0.0006869591306895018,
+              "contact_vertex_count_10mm_minmax": [
+                55,
+                57
+              ],
+              "min_xy_support_span_m": [
+                0.21591632068157196,
+                0.2365793213248253
+              ]
+            }
+          }
+        },
+        "source_textures_and_triangles_preserved": true,
+        "report": "tools/blender/review_evidence/ralph_full_sole_contact.json",
+        "production_ready": false,
+        "preview_delivered": true
       }
     },
     {
