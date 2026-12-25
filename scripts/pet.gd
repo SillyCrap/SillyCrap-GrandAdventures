@@ -453,6 +453,7 @@ func _ready() -> void:
 			_casey_overdrive = CASEY_OVERDRIVE.new()
 			_casey_overdrive.name = "CaseyOverdrive"
 			sk.add_child(_casey_overdrive)
+		preload("res://scripts/basic_motion.gd").apply(anim,sk,who,"playable")
 		var detached_scarf := (model.find_child("LarryDetachedScarf",true,false) as MeshInstance3D) if who == "larry" else null
 		rig = PetRig.new().setup(self, sk, who, detached_scarf != null)
 		add_child(rig)

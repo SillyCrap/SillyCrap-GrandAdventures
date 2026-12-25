@@ -1,0 +1,30 @@
+# Basic animation integration, actual runtime (v0.5.2 candidate)
+
+Basic idle/walk only. This is **not** replacement of the existing character meshes, rigs, portraits, run/sprint, jump, attack, cloth, mouth, eye, fidget or story choreography. Astra can refine personality and bespoke actions separately. The existing Blender rig profiles/sources remain useful authoring evidence, not automatically interchangeable production files.
+
+`BasicMotion` (`scripts/basic_motion.gd`) loads only explicitly enrolled model/role payloads and checks model/role, complete native skeleton names/parents/rest transforms, idle/walk lengths, actual animation-root skeleton path, position/rotation-only bone tracks, key count and exact loop seams. Missing/incompatible payload leaves the production library untouched. The native author generates a compact AnimationLibrary **delta** rather than a whole skin or glTF. At actual `Pet._ready`, after all stock character-specific gait setup, it duplicates only `idle` and `walk`, replacing only explicitly authored tracks; every other action is the original resource object, and every unselected key in both basic clips is retained. Players/puppets share the immutable library, but never skeleton pose state. No extra per-frame rig work. Each future role/model must be approved independently; unknown assets are not automatically enrolled.
+
+## Actual Larry playable (approved by local native QA)
+
+Original source `assets/models/larry.glb`, 32 production joints with stock imported scale 0.76236099295413 of the Blender derivative. Blender source candidate `larry_contact_walk.glb`, SHA-256 `b9c3d3b89f6d2fae8b3489952af79aa0002dfa6c53ab70c3dcd5cb302d171a27`, 33 joints (one wrapper root + renamed source_root and leg joints). The native author collapses only that extra wrapper, maps semantic torso/leg labels back to production names, proves same ancestry and proportional rest including exact scale, then samples the actual Blender Actions through Godot GLTFDocument/AnimationPlayer, applying local rest deltas in the original rig. Maximum mapped rest transform error 0.000001751. Rotation/position subset excludes face, eyelid and oral bones; these have distinct production binds. Original cloth, scarf skin, ears/mug/face and procedural channels remain unchanged. The generic candidate's diagonal pattern was **not** used directly: original Larry has a lateral four-beat contact lag; phase-index the existing native candidate leg curves to preserve it. Retain stock clip lengths (idle 3.79166675s; walk 1.375s) and original locomotion cadence. Idle changes only five torso/head/tail controls and retains original stance. Runtime file `animations/basic/playable_larry.res`, native ResourceSaver-compressed 20,775 bytes, SHA-256 `9e167a4b6af539caf96798ff20c6f3b1cebe4d76306e39659184d0a803098af2`.
+
+Actual original weighted-pads at native Pet fit floor -0.725398m, 160 samples/loop:
+
+| Metric | Original production | Mapped basic |
+|---|---:|---:|
+| Maximum walk ground contact error (m) | .0078305 | .00769186 |
+| Minimum walk swing clearance (m) | .0590891 | .0638873 |
+| Lateral hind-to-fore touchdown lag (cycle, left/right) | .10/.10 | .075/.10625 |
+| Maximum idle ground contact error (m) | .00135195 | .00167626 |
+| Minimum idle pad motion range (m) | .00185287 | .00871891 |
+
+Native author original-Pet QA 80/80 (Godot 4.8 official), including exact 30 non-basic action resource identities. Runtime scoped QA 155/155, exit 0, no errors: actual Pet creation loads the correct profile; two Larry instances use one replacement library and separate skeletons; Stiffles remains independent; wrong rig and NPC role refused; exact non-basic resource and unselected keys; original scarf solver; actual physically grounded local pair; existing `_animate` selects walk/run/scoot/glide/idle; actual `_puppet_step` uses same wire animation name without shared pose. This is a scoped real runtime test, not whole-world or live LAN hardware certification. No visual mesh/skin modification or `.godot/`/`.import` editing.
+
+Reproduce with the named reviewed candidate available locally (not committed as a duplicate mesh):
+
+```bash
+godot --headless --path . --script tools/rig/author_basic_larry.gd -- /absolute/path/larry_contact_walk.glb /absolute/new/output/playable_larry.res
+godot --headless --path . --script tests/basic_motion_qa.gd
+```
+
+Use fresh disposable XDG data/config/cache for QA. Author tool runs the original Pet setup and captures the original role library before `_ready` so it is also reproducible after the runtime hook. Do not replace the exact runtime asset with a candidate if it fails the original rig, contact, clip/path, or action-identity tests. Other character profiles remain pending explicit enrolled native QA; existing stock idle/walk continues until verified. Character-specific movement systems (e.g. Casey upgraded playable rig, Carl jump, Walter wing dynamics, Stiffles contact, Cheeks/chef specials, HoneySlug procedural, snow/flight/cinematic actors) must be integrated in their own role and maintain their original behavior.
