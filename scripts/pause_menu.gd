@@ -279,6 +279,7 @@ func _leave_page() -> void:
 		_dev_version_taps = 0
 		_dev_last_tap = -10000
 	elif page == "net" and main.net:
+		if title_settings and main.has_method("cancel_startup_join"): main.cancel_startup_join()
 		main.net.stop_looking()
 		if title_settings and main.net.mode == NetCoop.Mode.CLIENT and main.net.my_slot == 0:
 			main.net.stop() # Back cancels a pending title connection, not a successful join.
@@ -2499,7 +2500,7 @@ func _net_page() -> Control:
 	col.add_child(net_status)
 	_net_cancel = _button("Stop network play", col, func():
 		if main.net:
-			main.net.stop()
+			if not main.has_method("cancel_startup_join") or not main.cancel_startup_join(): main.net.stop()
 			main.net.status = "Connection canceled."
 		_net_refresh())
 	_button("Send my view to my phone / Deck", col, _cast_toggle).name = "CastButton"
@@ -2534,15 +2535,16 @@ func _join_network_address(address: String) -> void:
 		return
 	if clean.is_empty():
 		main.net.status = "Enter the host’s IP address first."
-	elif main.net.join(clean):
-		_ui_sound("select", -8.0, 1.1)
+	else:
+		var accepted: bool = main.request_title_network_join(clean) if title_settings and main.has_method("request_title_network_join") else main.net.join(clean)
+		if accepted: _ui_sound("select", -8.0, 1.1)
 	_net_refresh()
 
 
 func _net_refresh() -> void:
 	if main.net == null or net_games == null:
 		return
-	var net_off: bool = main.net.mode == NetCoop.Mode.OFF
+	var net_off: bool = main.net.mode == NetCoop.Mode.OFF and not (main.has_method("has_deferred_startup_join") and main.has_deferred_startup_join())
 	var title_online := title_settings and title_root_page == "net"
 	var heading := pages.net.get_meta("title") as Label
 	heading.text = "◆   ONLINE CO-OP" if title_online else "NETWORK PLAY"

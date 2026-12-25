@@ -303,6 +303,24 @@ static func get_setting(key: String):
 	return settings.get(key, DEFAULTS.get(key))
 
 
+# Only opt-in staged title uses this boundary. Persist user choices while
+# detached construction owns shared texture/refraction material registries.
+static var _world_graphics_deferred := false
+static var _deferred_detail_dirty := false
+static var _deferred_refraction_dirty := false
+
+static func defer_world_graphics(deferred: bool) -> void:
+	if _world_graphics_deferred == deferred: return
+	_world_graphics_deferred = deferred
+	if not deferred:
+		if _deferred_detail_dirty:
+			GameGraphics.apply_texture_detail(get_setting("texture_detail"))
+		if _deferred_refraction_dirty:
+			preload("res://scripts/surface_optics.gd").apply(int(get_setting("fluid_refraction")) == 1)
+		_deferred_detail_dirty = false
+		_deferred_refraction_dirty = false
+
+
 static func set_setting(key: String, value) -> void:
 	if settings.is_empty():
 		load_settings()
@@ -311,9 +329,11 @@ static func set_setting(key: String, value) -> void:
 		if key == "output_resolution":
 			GameGraphics.apply_output_resolution(settings[key])
 		elif key == "texture_detail":
-			GameGraphics.apply_texture_detail(settings[key])
+			if _world_graphics_deferred: _deferred_detail_dirty = true
+			else: GameGraphics.apply_texture_detail(settings[key])
 		elif key == "fluid_refraction":
-			preload("res://scripts/surface_optics.gd").apply(int(settings[key]) == 1)
+			if _world_graphics_deferred: _deferred_refraction_dirty = true
+			else: preload("res://scripts/surface_optics.gd").apply(int(settings[key]) == 1)
 		elif key in ["asset_physics", "snow_footprints"]:
 			_apply_decorative_graphics()
 		elif key in ["frame_limit", "vsync"]:

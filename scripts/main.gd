@@ -125,6 +125,9 @@ const TITLE_VACANT := -2
 var cast: Cast                     # a player's view on their own phone / Steam Deck (SillyPad second screen)
 const MOBILE_BUDGET := preload("res://scripts/mobile_play_budget.gd")
 const STARTUP_PROGRESS := preload("res://scripts/startup_progress.gd")
+const STAGED_TITLE_GATE := preload("res://scripts/startup_title_gate.gd")
+var _startup_gate := STAGED_TITLE_GATE.new()
+var _startup_status: Label
 const AFTER_BUILD := preload("res://scripts/after_build.gd")
 const WORLD_BUDGET := preload("res://scripts/world_budget.gd")
 var budget: RefCounted
@@ -163,7 +166,9 @@ func _build_apart(cover: STARTUP_PROGRESS = null) -> MountainLevel:
 		return _build_world()
 	var view := get_viewport().get_viewport_rid()
 	while hand.is_alive():
-		var budget_us := 2800 if is_instance_valid(cover) and cover.film_active() else 11000
+		# Early title is an actual rendered menu, not an opaque cover. Keep
+		# a real frame budget while it and the video remain interactive.
+		var budget_us := 2800 if is_instance_valid(cover) and cover.film_active() else (4500 if startup_world_pending() else 11000)
 		var until := Time.get_ticks_usec() + budget_us
 		while Time.get_ticks_usec() < until and hand.is_alive():
 			RenderingServer.viewport_get_measured_render_time_cpu(view)      # (any question flushes what's waiting)
@@ -181,7 +186,116 @@ func _leave_mid_build() -> void:
 	OS.kill(OS.get_process_id())
 
 
+# Feature-gated staged title: this shell owns no live adventure actor.
+func startup_world_pending() -> bool:
+	return _startup_gate.pending()
+
+
+func has_deferred_startup_join() -> bool:
+	return startup_world_pending() and _startup_gate.has_request("join")
+
+
+func request_title_network_join(address: String) -> bool:
+	if not startup_world_pending():
+		return net.join(address)
+	if net == null or net.mode != NetCoop.Mode.OFF or state != State.TITLE:
+		return false
+	if not _startup_gate.queue_request("join",{"address":address}):
+		return false
+	net.status = "Preparing the mountain. Your selected connection will start when it is ready."
+	_update_startup_status()
+	return true
+
+
+func cancel_startup_join() -> bool:
+	if not _startup_gate.cancel_join():
+		return false
+	if net: net.status = "Connection canceled."
+	_update_startup_status()
+	return true
+
+
+func _update_startup_status() -> void:
+	if not is_instance_valid(_startup_status): return
+	_startup_status.visible = startup_world_pending()
+	var message := "Building the mountain in the background…"
+	if _startup_gate.has_request("adventure"):
+		message = "Adventure selected • preparing the mountain…"
+	elif _startup_gate.has_request("join"):
+		message = "Connection selected • preparing the mountain…"
+	_startup_status.text = message
+
+
+func _dispatch_startup_request() -> void:
+	var queued := _startup_gate.take_request()
+	if queued.is_empty(): return
+	if queued.kind == "adventure":
+		_finish_title_adventure.call_deferred(queued.data)
+	elif queued.kind == "join" and state == State.TITLE and net and net.mode == NetCoop.Mode.OFF:
+		# The actual selected online panel is still visible: cancel/back
+		# clears the pending request before this one-shot dispatch.
+		if pause and pause.is_open() and pause.page == "net":
+			net.join(str(queued.data.address))
+			pause._net_refresh()
+
+
+func _prepare_staged_shell(cover: STARTUP_PROGRESS) -> void:
+	# Shared updater, title theater and LAN discovery exist exactly once.
+	if updater == null: updater = Updater.new()
+	add_child(updater)
+	updater.check()
+	_screens()
+	_hud()
+	net = NetCoop.new().setup(self)
+	net.host_found.connect(_invite)
+	add_child(net)
+	pause = PauseMenu.new().setup(self)
+	add_child(pause)
+	sillypad_seats = SILLYPAD_SEATS.new()
+	add_child(sillypad_seats)
+	Input.joy_connection_changed.connect(_title_device_changed)
+	_title_refresh()
+	_startup_status = _label("",18,Color("#ffdf93"))
+	hud.add_child(_startup_status)
+	_startup_status.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	_startup_status.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_startup_status.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_startup_status.offset_right = -18
+	_startup_status.offset_bottom = -8
+	_startup_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_update_startup_status()
+	if is_instance_valid(cover):
+		_title_front.hide()
+		_startup_status.hide()
+	_startup_gate.shell_ready()
+	_reveal_staged_title.call_deferred(cover)
+
+
+func _reveal_staged_title(cover: STARTUP_PROGRESS) -> void:
+	if is_instance_valid(cover):
+		await cover.film_over()
+		if is_instance_valid(cover):
+			cover.hide()
+			cover.set_process(false)
+			cover.set_process_input(false)
+	if not is_instance_valid(_title_front) or state != State.TITLE: return
+	_title_front.show()
+	_title_loading = false
+	_update_startup_status()
+	set_process_input(true)
+	_startup_gate.title_visible()
+
+
 func _ready() -> void:
+	var staged := "--staged-title-startup" in OS.get_cmdline_user_args() and "--no-thread" not in OS.get_cmdline_user_args()
+	if staged:
+		_startup_gate.enable()
+		_title_loading = true
+		set_process(false)
+		set_process_input(false)
+		# Prevent title settings from mutating worker-owned material registries.
+		SaveGame.load_settings()
+		SaveGame.defer_world_graphics(true)
 	var boot_cover := _inherited_startup_cover as STARTUP_PROGRESS
 	if DisplayServer.get_name() != "headless" or boot_cover != null:
 		_title_loading = true
@@ -204,10 +318,14 @@ func _ready() -> void:
 	Game.reset()
 	_environment()
 	add_child(SnowFx.new())                                        # footprints, puffs, breath
-	if boot_cover and not "--no-thread" in OS.get_cmdline_user_args():
+	if staged:
+		_prepare_staged_shell(boot_cover)
+		_startup_gate.start_build()
+	if (is_instance_valid(boot_cover) or staged) and not "--no-thread" in OS.get_cmdline_user_args():
 		level = await _build_apart(boot_cover) # Real mountain construction overlaps the movie.
 	else:
 		level = _build_world()
+	if staged: _startup_gate.finish_build()
 	# Registering thousands of already-built nodes and physics bodies must be done on
 	# the main thread. It can block a frame for seconds on handhelds. Don't interrupt
 	# playback with that synchronous subtree join; the expensive resource + mountain
@@ -215,9 +333,11 @@ func _ready() -> void:
 	if is_instance_valid(boot_cover) and boot_cover.film_active():
 		await boot_cover.show_phase(1, "Mountain built • preparing the adventure…")
 		await boot_cover.film_over()
+	if staged: _startup_gate.registration_start()
 	add_child(level)
+	if staged: _watch_photo_view(get_viewport())
 	AFTER_BUILD.run()
-	if boot_cover:
+	if not staged and is_instance_valid(boot_cover):
 		await boot_cover.show_phase(1, "Preparing the players…")
 	if level.shrine and level.shrine.courtyard != Vector3.ZERO:
 		exploration_map.set_anchor("medusa_shrine", level.shrine.courtyard)
@@ -238,10 +358,10 @@ func _ready() -> void:
 	add_child(sfx)
 	banter = BanterDirector.new().setup(self)                      # chatter, comments, reactions
 	add_child(banter)
-	_screens()
+	if not staged: _screens()
 	_snow()
-	_hud()
-	if boot_cover:
+	if not staged: _hud()
+	if not staged and is_instance_valid(boot_cover):
 		# Pause both the cinematic and its own viewport/music while covered.
 		_title_front.hide()
 		await boot_cover.show_phase(2, "Setting up towns and trails…")
@@ -274,13 +394,14 @@ func _ready() -> void:
 		level.ridge.ferry.main = self                               # (the dolphin ferry needs to know who's riding)
 	if level.passenger_network:
 		level.passenger_network.activate(self)
-	if updater == null:
-		updater = Updater.new()                                     # GitHub stable releases; Play handles Android store installs
-	add_child(updater)
-	updater.check()
-	net = NetCoop.new().setup(self)                                 # playing together over the network
-	net.host_found.connect(_invite)
-	add_child(net)
+	if not staged:
+		if updater == null:
+			updater = Updater.new()                                     # GitHub stable releases; Play handles Android store installs
+		add_child(updater)
+		updater.check()
+		net = NetCoop.new().setup(self)                                 # playing together over the network
+		net.host_found.connect(_invite)
+		add_child(net)
 	for at in GOLD_SPOTS:
 		add_child(GoldNugget.new().build(at))
 	var spots: Array = POWER_SPOTS.duplicate()                       # jui jui: where the wind drops them
@@ -303,20 +424,24 @@ func _ready() -> void:
 	honey_label.text = "Honey  0 / %d" % Game.honey_total
 	Game.gold_changed.connect(func(_c): _update_wallet_labels())
 	gold_label.text = "Gold  0"
-	SaveGame.load_settings()
+	if not staged: SaveGame.load_settings()
+	# Deferred texture/refraction registries are safe only after worker join.
+	if staged: SaveGame.defer_world_graphics(false)
 	SaveGame.apply_settings()
 	add_to_group(GameGraphics.HOST_GROUP)
 	apply_graphics_settings()
 	narrator.speak = narrator.speak and SaveGame.get_setting("narrator")
 	preload("res://scripts/visual/far_lamps.gd").tidy(self)          # (lamps far off don't take the place of the ones round you)
-	pause = PauseMenu.new().setup(self)
-	add_child(pause)
+	if not staged:
+		pause = PauseMenu.new().setup(self)
+		add_child(pause)
 	touch = TouchControls.new().setup(self)                         # phones and tablets with no controller
 	add_child(touch)
 	cast = Cast.new().setup(self)
 	add_child(cast)
-	sillypad_seats = SILLYPAD_SEATS.new()
-	add_child(sillypad_seats)
+	if not staged:
+		sillypad_seats = SILLYPAD_SEATS.new()
+		add_child(sillypad_seats)
 	exploration_map.register_landmarks(level)
 	# One P1-local narrator daughter; exact motion asset gate.
 	load("res://scripts/narrator_daughter.gd").install(self)
@@ -328,17 +453,34 @@ func _ready() -> void:
 	add_child(preload("res://scripts/opening_story_ambush.gd").new().configure(self))
 	load("res://scripts/opening_story_cast.gd").install(self)
 	add_child(preload("res://scripts/story/opening_cinematics.gd").new().setup(self, Game))
-	if boot_cover:
+	if not staged and is_instance_valid(boot_cover):
 		await boot_cover.show_phase(3, "Checking adventures…")
 	# Keep this world pristine until an explicit save choice is made.
 	# Loading at boot and rebuilding it a second time used twice the work.
 	loaded = false
-	Input.joy_connection_changed.connect(_title_device_changed)
+	if not staged: Input.joy_connection_changed.connect(_title_device_changed)
 	_title_refresh()
 	_set_frozen(true)
 	far_rest.gather(level)
 	far_rest.tick(self,0.0,true)
-	if boot_cover:
+	if staged:
+		# Give deferred physics and checkpoint surveys their actual frames,
+		# while retaining the same already-built mountain.
+		await get_tree().physics_frame
+		await get_tree().physics_frame
+		await get_tree().process_frame
+		if is_instance_valid(boot_cover):
+			if not Game.has_meta(STARTUP_PROGRESS.WARMED) and "--skip-shader-warmup" not in OS.get_cmdline_user_args():
+				var drawn := await boot_cover.draw_material_sample(get_viewport(),[Terrain.material(),Mats.wood(),Mats.lantern_paper()])
+				if drawn: Game.set_meta(STARTUP_PROGRESS.WARMED,true)
+			boot_cover.queue_free()
+		_inherited_startup_cover = null
+		_startup_gate.mark_ready()
+		_update_startup_status()
+		set_process(true)
+		_refresh_menu_pause()
+		_dispatch_startup_request()
+	elif is_instance_valid(boot_cover):
 		if not Game.has_meta(STARTUP_PROGRESS.WARMED) and "--skip-shader-warmup" not in OS.get_cmdline_user_args():
 			await boot_cover.show_phase(4, "Preparing nearby graphics…")
 			var drawn := await boot_cover.draw_material_sample(get_viewport(), [Terrain.material(), Mats.wood(), Mats.lantern_paper()])
@@ -427,6 +569,9 @@ func all_pets() -> Array:
 
 ## Start playing: player 1 (Stiffles) on [device]; then [extra] more join (tests, and quick starts).
 func start(extra = 0, device := 0, lobby: Array = []) -> void:
+	if startup_world_pending():
+		push_warning("Direct start deferred until the prepared world is registered.")
+		return
 	if extra is bool:
 		extra = 1 if extra else 0
 	if state != State.PLAYING:
@@ -1447,7 +1592,7 @@ func _hud() -> void:
 	hud.add_child(_title_front)
 	# The updater is shared for the session; never create one in the UI.
 	# There is no live campaign on the title, so restarting leaves saved slots untouched.
-	_title_front.bind_updater(updater, func(): return state == State.TITLE and not _title_loading and players.is_empty())
+	_title_front.bind_updater(updater, func(): return state == State.TITLE and not _title_loading and not startup_world_pending() and players.is_empty())
 	_title_front.configure(_open_title_saves.bind(true), _open_title_saves.bind(false), _open_title_settings, _open_title_online, _quit_from_title)
 	_title_picker = TITLE_SAVE_PICKER.new()
 	hud.add_child(_title_picker)
@@ -1704,7 +1849,10 @@ func _title_input(e: InputEvent) -> void:
 
 func _quit_from_title() -> void:
 	if state == State.TITLE and not _title_loading:
-		get_tree().quit()
+		if _building_apart:
+			_leave_mid_build()
+		else:
+			get_tree().quit()
 
 
 func _open_title_saves(fresh: bool) -> void:
@@ -1734,7 +1882,7 @@ func _open_title_online() -> void:
 
 
 func _host_title_adventure(fresh: bool) -> void:
-	if state != State.TITLE or _title_loading or net.mode != NetCoop.Mode.OFF:
+	if state != State.TITLE or _title_loading or net.mode != NetCoop.Mode.OFF or has_deferred_startup_join():
 		return
 	pause.close()
 	_title_host_picker = true
@@ -1764,13 +1912,26 @@ func _pick_title_adventure(id: String, fresh: bool) -> void:
 		return
 	_title_loading = true
 	var devices := _resolved_title_devices()
+	var request := {"fresh":fresh,"devices":devices,"host":_title_host_picker}
+	if startup_world_pending():
+		if not _startup_gate.queue_request("adventure",request):
+			_title_loading = false
+			_title_unmodal()
+			return
+		_update_startup_status()
+		return
 	# Do not detach Main while the viewport is dispatching this input. The
 	# initial world is already pristine, so no second scene load is needed.
-	_finish_title_adventure.call_deferred({"fresh":fresh,"devices":devices,"host":_title_host_picker})
+	_finish_title_adventure.call_deferred(request)
 
 
 func _finish_title_adventure(request: Dictionary) -> void:
 	if state != State.TITLE:
+		return
+	if startup_world_pending():
+		if not _startup_gate.has_request() and _startup_gate.queue_request("adventure",request):
+			_title_loading = true
+			_update_startup_status()
 		return
 	var fresh := bool(request.get("fresh",false))
 	var devices: Array = request.get("devices",[])
@@ -1786,7 +1947,13 @@ func _finish_title_adventure(request: Dictionary) -> void:
 			await get_tree().process_frame
 		if not STUMP_MORNING.can_wake(self):
 			_title_loading = false
-			if is_instance_valid(_title_picker): _title_picker.dismiss()
+			# The picker hid itself when the user selected a save. Dismissing
+			# it now would not emit its closed signal or re-enable the title.
+			if hosting:
+				_title_host_picker = false
+				_open_title_online()
+			else:
+				_title_unmodal()
 			_flash("The home checkpoint is not ready. Your adventure has not started.")
 			return
 	var previous_poll := get_tree().multiplayer_poll
@@ -2206,7 +2373,9 @@ func _refresh_menu_pause() -> void:
 	# A host's world must keep moving for guests while their menu is open.
 	# Local input is still blocked above for the player who opened it.
 	var network_running: bool = net != null and net.mode != NetCoop.Mode.OFF
-	get_tree().paused = any_menu_open() and not local_split and not title_network and not network_running
+	# The worker's physics registration and deferred pads must not be
+	# suspended by a title-only Settings popup.
+	get_tree().paused = any_menu_open() and not local_split and not title_network and not network_running and not startup_world_pending()
 
 
 func any_menu_open() -> bool:
