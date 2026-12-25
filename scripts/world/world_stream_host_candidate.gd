@@ -8,6 +8,8 @@ const HIGH=preload("res://scripts/world/high_stream_candidate.gd")
 const SNOW_PINS=preload("res://scripts/world/snow_stream_support_pins.gd")
 const OPT:="--experimental-world-stream-host"
 static var active:Node
+static var package_suppressed_for_session:=false
+static var package_suppression_reason:=""
 var runtimes:Array[Node3D]=[]
 var ticks:=0.
 var checks:=0
@@ -16,6 +18,8 @@ var lower_seen:=0
 var high_seen:=0
 var actor_ids:={}
 var actor_cover:={}
+var actor_cold_wait:={}
+var cached_cold_denials:=0
 var cached_motion:=0
 var admitted:=false
 var building_owners:Array[Node3D]=[]
@@ -23,8 +27,8 @@ var cave_owners:Array[Node3D]=[]
 var owner_waits:=0
 var selected_decision:Dictionary={}
 var verified_package:RefCounted
+var build_profile:Dictionary={}
 var material_deferred_notice:=false
-var deferred_sites:Array=[]
 const SITES=preload("res://scripts/upper_route_checkpoints.gd")
 
 ## Validate and detach both original source providers before ordinary world
@@ -71,6 +75,9 @@ func setup(level:Node3D)->bool:
   if level.is_ancestor_of(owner):building_owners.append(owner)
  for owner in level.get_tree().get_nodes_in_group("cave_stream_owner"):
   if level.is_ancestor_of(owner):cave_owners.append(owner)
+ var fine=preload("res://scripts/visual/how_fine.gd")
+ build_profile={"lite":fine.lite,"plain":fine.plain_materials(),"handheld":fine.handheld}
+ if is_instance_valid(verified_package) and not verified_package.verify_live_owners(level,building_owners,cave_owners):return false
  name="WorldStreamHostCandidate"
  process_physics_priority=-100
  return runtimes.size()==2
@@ -92,21 +99,6 @@ func registration_owners_ready()->bool:
     if not owner._local_bounds.grow(.35).intersects(owner.global_transform.affine_inverse()*box):continue
     if not owner.request_registration_bounds(box,true):ready=false
  return ready
-
-func defer_site(row:Array)->bool:
- if row[0]!="BeeCaveDryFloorFire" or cave_owners.is_empty():return false
- for cave in cave_owners:
-  if cave.state==cave.State.READY:return false
- if not deferred_sites.has(row):deferred_sites.append(row)
- return true
-
-func _install_ready_sites()->void:
- if deferred_sites.is_empty():return
- for cave in cave_owners:
-  if cave.state!=cave.State.READY:return
- for row in deferred_sites:
-  SITES.install_site(get_parent().level,row)
- deferred_sites.clear()
 
 func selected_dependencies_ready()->bool:
  if selected_decision.is_empty() or not selected_decision.get("stream",false):return true
@@ -186,6 +178,11 @@ static func motion(body:CharacterBody3D,delta:Vector3,radius:float,height:float)
  var origin:=Vector3(minf(a.x,b.x)-radius,minf(a.y,b.y)-.8,minf(a.z,b.z)-radius)
  var end:=Vector3(maxf(a.x,b.x)+radius,maxf(a.y,b.y)+height+.8,maxf(a.z,b.z)+radius)
  var box:=AABB(origin,end-origin)
+ # A distant ambient actor already blocked by an exact cold owner
+ # does not resurvey all terrain/scatter every tick. Actual player
+ # proximity, owner publication/state, actor identity or sweep exit
+ # invalidates this deny immediately; never cache an admission.
+ if active._cached_cold_deny(body,box):return false
  # Monotone one-way residency. A previously certified enclosing physical
  # volume cannot lose any provider in this candidate (no eviction).
  if active.actor_cover.has(id) and active.actor_cover[id].encloses(box):
@@ -202,10 +199,9 @@ static func checkpoint_motion(body:CharacterBody3D,root_point:Vector3,radius:flo
  if not active.sweep(root_point,root_point+Vector3.DOWN*1.35,radius,height,body):return false
  for cave in active.cave_owners:
   if not cave.request_point(root_point,true):return false
- # Companions have the original independently-authored offset, not a
- # claimed player seat. Production admission still needs their explicit
- # provider/return policy; do not label this branch a seat certificate.
- if slot==0:return true
+ # Unowned companion requests must use the separate exact original
+ # return + native physical unused-pad authority below, never fake seat0.
+ if slot==0:return false
  var game=body.get_tree().root.get_node_or_null("Game")
  if not is_instance_valid(game) or not center.is_finite():return false
  var key:=Vector3i((center*10.).round())
@@ -213,30 +209,104 @@ static func checkpoint_motion(body:CharacterBody3D,root_point:Vector3,radius:flo
  if not registry.has(key) or slot<1 or slot>5 or not registry[key][slot-1].is_equal_approx(root_point):return false
  return active._registered_floor_ready(body,root_point)
 
+# The real solo companion is not a numbered player/inventory seat. First
+# retain its exact ordinary return, if every native floor/edge/drop is
+# valid. Otherwise choose a currently unused original surveyed physical
+# pad only; no guessed coordinates or unregistered return.
+static func companion_checkpoint_target(body:CharacterBody3D,original:Vector3,radius:float,height:float,center:Vector3)->Vector3:
+ if not is_instance_valid(active):return original
+ return active._companion_return(body,original,radius,height,center)
+
+func _companion_return(body:CharacterBody3D,original:Vector3,radius:float,height:float,center:Vector3)->Vector3:
+ if not _actor_verified(body) or not center.is_finite():return Vector3.INF
+ var main=get_parent()
+ if main.players.size()!=1 or not body in [main.stiffles,main.larry] or main._owned(body) or body.roster_dormant:return Vector3.INF
+ var game=main.get_tree().root.get_node("Game")
+ var key:=Vector3i((center*10.).round())
+ var registry:Dictionary=game.get("_checkpoint_site_pads")
+ if not registry.has(key):return Vector3.INF
+ # Wait for original provider and cave owner if still publishing.
+ if not sweep(original,original+Vector3.DOWN*1.35,radius,height,body):return Vector3.INF
+ for cave in cave_owners:
+  if not cave.request_point(original,true):return Vector3.INF
+ if _companion_floor(body,original):return original
+ var candidates:Array=[]
+ for i in registry[key].size():
+  if main.player(i+1)!=null:continue
+  candidates.append(registry[key][i])
+ candidates.sort_custom(func(a,b):return a.distance_squared_to(original)<b.distance_squared_to(original))
+ for at:Vector3 in candidates:
+  if not sweep(at,at+Vector3.DOWN*1.35,radius,height,body):continue
+  if _companion_floor(body,at):return at
+ return Vector3.INF
+
+func _companion_floor(body:CharacterBody3D,target:Vector3)->bool:
+ if not target.is_finite():return false
+ for p in get_parent().all_pets():
+  if p==body or not is_instance_valid(p) or p.roster_dormant:continue
+  if absf(target.y-p.global_position.y)<1.9 and Vector2(target.x-p.global_position.x,target.z-p.global_position.z).length()<1.15:return false
+ var space:=body.get_world_3d().direct_space_state
+ var probe=preload("res://scripts/upper_route_checkpoints.gd")
+ var exclusion:Array[RID]=[body.get_rid()]
+ var hit:Dictionary=_native_floor_at(space,target-Vector3.UP,1.,exclusion)
+ if not _floor_owner(hit) or hit.normal.y<.81 or not _native_standing_clear(space,hit.position,exclusion):return false
+ for edge:Vector2 in probe.EDGE_SAMPLES:
+  var foot:Dictionary=_native_floor_at(space,hit.position+Vector3(edge.x,0,edge.y),.25,exclusion)
+  if not _floor_owner(foot) or foot.normal.y<.81 or absf(foot.position.y-hit.position.y)>.24:return false
+ return _native_full_body_lands(space,target,exclusion)
+
+func _seat_for_actor(actor:CharacterBody3D)->int:
+ for pl in get_parent().players:
+  if pl.pet==actor and not pl.remote and not pl.leaving:return pl.slot
+ return 0
+
+func _actor_verified(actor:CharacterBody3D)->bool:
+ return is_instance_valid(actor) and actor.is_inside_tree() and not actor.is_queued_for_deletion() and get_parent().is_ancestor_of(actor) and not ("puppet" in actor and actor.puppet)
+
+func _local_interest(actor:CharacterBody3D,seat:int,owner:Node3D,cave:bool)->bool:
+ if seat>0 or (actor in [get_parent().stiffles,get_parent().larry] and not get_parent().players.is_empty()):return true
+ for pl in get_parent().players:
+  if pl.remote or pl.leaving or not is_instance_valid(pl.pet):continue
+  if cave:
+   if owner._touches(AABB(pl.pet.global_position-Vector3.ONE,Vector3.ONE*2.),owner._approach):return true
+  elif owner.requires_point(pl.pet.global_position,12.):return true
+ return false
+
+func _remember_cold_wait(actor:CharacterBody3D,owner:Node3D,cave:bool)->void:
+ actor_cold_wait[actor.get_instance_id()]={"actor":weakref(actor),"owner":weakref(owner),"cave":cave}
+
+func _cached_cold_deny(actor:CharacterBody3D,box:AABB)->bool:
+ var id:=actor.get_instance_id()
+ if not actor_cold_wait.has(id):return false
+ var record:Dictionary=actor_cold_wait[id]
+ var owner:Node3D=record.owner.get_ref()
+ var cave:bool=record.cave
+ var same:bool=record.actor.get_ref()==actor and _actor_verified(actor) and is_instance_valid(owner) and owner.is_inside_tree() and (cave_owners.has(owner) if cave else building_owners.has(owner))
+ if not same:
+  actor_cold_wait.erase(id);return false
+ var still_cold:bool=owner.state==owner.State.COLD if cave else owner.state()==owner.State.PROXY
+ var intersects:bool=owner._touches(box,owner._guards) if cave else owner._local_bounds.grow(.35).intersects(owner.global_transform.affine_inverse()*box)
+ if not still_cold or not intersects or _local_interest(actor,_seat_for_actor(actor),owner,cave):
+  actor_cold_wait.erase(id);return false
+ cached_cold_denials+=1
+ return true
+
 func _owners_ready(box:AABB,actor:CharacterBody3D)->bool:
- var verified:bool=is_instance_valid(actor) and actor.is_inside_tree() and not actor.is_queued_for_deletion() and get_parent().is_ancestor_of(actor) and not ("puppet" in actor and actor.puppet)
- var seat:=0
- if verified:
-  for pl in get_parent().players:
-   if pl.pet==actor and not pl.remote:seat=pl.slot;break
+ var verified:=_actor_verified(actor)
+ var seat:=_seat_for_actor(actor) if verified else 0
  var ready:=true
- var hero_companion:bool=verified and actor in [get_parent().stiffles,get_parent().larry] and not get_parent().players.is_empty()
  for owner in building_owners:
   if not owner._local_bounds.grow(.35).intersects(owner.global_transform.affine_inverse()*box):continue
   if owner.resident():continue
-  # A distant ambient actor must not construct a shop by itself. Hold its
-  # actual swept motion safely; a near actual local seat may wake the owner.
-  var local_interest:=seat>0 or hero_companion
-  if verified and not local_interest:
-   for pl in get_parent().players:
-    if not pl.remote and is_instance_valid(pl.pet) and owner.requires_point(pl.pet.global_position,12.):local_interest=true;break
-  if not verified or not local_interest or not owner.gate_swept_bounds(seat,box,true,actor):ready=false
+  var interested:=verified and _local_interest(actor,seat,owner,false)
+  if verified and not interested and owner.state()==owner.State.PROXY:
+   _remember_cold_wait(actor,owner,false)
+  if not interested or not owner.gate_swept_bounds(seat,box,true,actor):ready=false
  for cave in cave_owners:
-  var local_interest:=seat>0 or hero_companion
-  if verified and not local_interest:
-   for pl in get_parent().players:
-    if not pl.remote and is_instance_valid(pl.pet) and cave._touches(AABB(pl.pet.global_position-Vector3.ONE,Vector3.ONE*2.),cave._approach):local_interest=true;break
-  if not cave.gate_swept_bounds(seat,box,verified and local_interest,actor):ready=false
+  var interested:=verified and _local_interest(actor,seat,cave,true)
+  if verified and not interested and cave.state==cave.State.COLD and cave._touches(box,cave._guards):
+   _remember_cold_wait(actor,cave,true)
+  if not cave.gate_swept_bounds(seat,box,interested,actor):ready=false
  return ready
 
 func _floor_owner(hit:Dictionary)->bool:
@@ -271,6 +341,14 @@ func selected_dispatch_ready()->bool:
  var main=get_parent()
  var positions:Array=selected_decision.positions
  var game=main.get_tree().root.get_node("Game")
+ if is_instance_valid(verified_package):
+  var sealed:Dictionary=verified_package.registry()
+  var original:Dictionary=game.get("_checkpoint_site_pads")
+  if main.level.campfires.size()!=56 or original.size()!=int(sealed.get("original_registered_groups",-1)):return false
+  for key in sealed.pads:
+   if not original.has(key) or original[key].size()!=sealed.pads[key].size():return false
+   for i in original[key].size():
+    if not original[key][i].is_equal_approx(sealed.pads[key][i]):return false
  if selected_decision.mode=="offline_fresh":
   for row in positions:
    if not main.level.home.bunk(row.seat-1).is_equal_approx(row.at) or not main.level.home.indoors(row.at) or row.owner!="independent:"+String(main.level.get_path_to(main.level.home)):return false
@@ -279,33 +357,67 @@ func selected_dispatch_ready()->bool:
  var registered:Dictionary=game.get("_checkpoint_site_pads")
  var space=main.get_world_3d().direct_space_state
  var probe=preload("res://scripts/upper_route_checkpoints.gd")
+ var transient:Array[RID]=[]
+ if main.players.is_empty():
+  for p in [main.stiffles,main.larry]:
+   if is_instance_valid(p):transient.append(p.get_rid())
  for row in positions:
   if not registered.has(row.center_key) or not registered[row.center_key][row.seat-1].is_equal_approx(row.at):return false
   if not sweep(row.at,row.at+Vector3.DOWN*1.35,.55,1.7):return false
-  var hit:Dictionary=probe._floor_at(space,row.at-Vector3.UP,1.)
-  if _owner_name(hit)!=row.owner or not _registered_floor_ready(main.stiffles,row.at):return false
+  var hit:Dictionary=_native_floor_at(space,row.at-Vector3.UP,1.,transient)
+  if _owner_name(hit)!=row.owner or not _registered_floor_ready(main.stiffles,row.at,transient):return false
  var c:Dictionary=selected_decision.companion
  if not c.is_empty():
-  var hit:Dictionary=probe._floor_at(space,c.at-Vector3.UP,1.)
-  if _owner_name(hit)!=c.owner or hit.normal.y<.81 or not probe._standing_clear(space,hit.position) or not probe._full_body_lands(space,c.at):return false
+  var hit:Dictionary=_native_floor_at(space,c.at-Vector3.UP,1.,transient)
+  if _owner_name(hit)!=c.owner or hit.normal.y<.81 or not _native_standing_clear(space,hit.position,transient) or not _native_full_body_lands(space,c.at,transient):return false
+  for edge:Vector2 in probe.EDGE_SAMPLES:
+   var foot:Dictionary=_native_floor_at(space,hit.position+Vector3(edge.x,0,edge.y),.25,transient)
+   if not _floor_owner(foot) or foot.normal.y<.81 or absf(foot.position.y-hit.position.y)>.24:return false
  return true
 
-func _registered_floor_ready(body:CharacterBody3D,target:Vector3)->bool:
+# The original eager site survey runs before any players. A dynamic
+# respawn must ignore ONLY the requesting body's current collider, never
+# another live actor or scenery. Preserve original exact ray, capsule,
+# full-width box/drop and edge tolerances from UpperRouteCheckpoints.
+func _native_floor_at(space:PhysicsDirectSpaceState3D,at:Vector3,depth:float,exclusions:Array[RID])->Dictionary:
+ return space.intersect_ray(PhysicsRayQueryParameters3D.create(at+Vector3.UP*.65,at-Vector3.UP*depth,1,exclusions))
+
+func _native_standing_clear(space:PhysicsDirectSpaceState3D,at:Vector3,exclusions:Array[RID])->bool:
+ var capsule:=CapsuleShape3D.new();capsule.radius=.46;capsule.height=1.78
+ var q:=PhysicsShapeQueryParameters3D.new();q.collision_mask=1|8;q.shape=capsule;q.exclude=exclusions
+ q.transform=Transform3D(Basis.IDENTITY,at+Vector3.UP*1.02)
+ return space.intersect_shape(q,1).is_empty()
+
+func _native_full_body_lands(space:PhysicsDirectSpaceState3D,root_point:Vector3,exclusions:Array[RID])->bool:
+ var shape:=BoxShape3D.new();shape.size=Vector3(1.10,1.70,1.10)
+ var q:=PhysicsShapeQueryParameters3D.new();q.shape=shape;q.collision_mask=1|8;q.exclude=exclusions
+ q.transform=Transform3D(Basis.IDENTITY,root_point+Vector3.UP*shape.size.y*.5)
+ if not space.intersect_shape(q,1).is_empty():return false
+ q.motion=Vector3(0,-1.30,0)
+ var travel:=space.cast_motion(q)
+ return travel.size()==2 and travel[0]>.52 and travel[0]<.86
+
+func _registered_floor_ready(body:CharacterBody3D,target:Vector3,transient:Array[RID]=[])->bool:
  var space:=body.get_world_3d().direct_space_state
  var probe=load("res://scripts/upper_route_checkpoints.gd")
- var hit:Dictionary=probe._floor_at(space,target-Vector3.UP,1.)
- if not _floor_owner(hit) or hit.normal.y<.81 or absf(target.y-hit.position.y-1.)>.035 or not probe._standing_clear(space,hit.position):return false
+ var exclusions:Array[RID]=[body.get_rid()]
+ for rid in transient:
+  if not exclusions.has(rid):exclusions.append(rid)
+ var hit:Dictionary=_native_floor_at(space,target-Vector3.UP,1.,exclusions)
+ if not _floor_owner(hit) or hit.normal.y<.81 or absf(target.y-hit.position.y-1.)>.035 or not _native_standing_clear(space,hit.position,exclusions):return false
  for edge:Vector2 in probe.EDGE_SAMPLES:
-  var foot:Dictionary=probe._floor_at(space,hit.position+Vector3(edge.x,0,edge.y),.25)
+  var foot:Dictionary=_native_floor_at(space,hit.position+Vector3(edge.x,0,edge.y),.25,exclusions)
   if not _floor_owner(foot) or foot.normal.y<.81 or absf(foot.position.y-hit.position.y)>.24:return false
- return probe._full_body_lands(space,target)
+ return _native_full_body_lands(space,target,exclusions)
 
 func _physics_process(dt:float)->void:
  if not admitted:return
  ticks+=dt
  if ticks<.15:return
  ticks=0.
- _install_ready_sites()
+ for id in actor_cold_wait.keys():
+  var row:Dictionary=actor_cold_wait[id]
+  if not is_instance_valid(row.actor.get_ref()) or not is_instance_valid(row.owner.get_ref()):actor_cold_wait.erase(id)
  var points:Array=[]
  var cameras:Array=[]
  for p in get_tree().get_nodes_in_group("pet"):
@@ -333,4 +445,4 @@ func allow_material_profile(lite:bool,plain:bool,handheld:int)->bool:
  return false
 
 func diagnostic()->Dictionary:
- return {"checks":checks,"waits":waits,"lower_seen":lower_seen,"high_seen":high_seen,"actor_count":actor_ids.size(),"cached_motion":cached_motion,"building_owners":building_owners.size(),"cave_owners":cave_owners.size(),"owner_waits":owner_waits}
+ return {"checks":checks,"waits":waits,"lower_seen":lower_seen,"high_seen":high_seen,"actor_count":actor_ids.size(),"cached_motion":cached_motion,"building_owners":building_owners.size(),"cave_owners":cave_owners.size(),"owner_waits":owner_waits,"cached_cold_denials":cached_cold_denials,"cold_wait_actors":actor_cold_wait.size()}

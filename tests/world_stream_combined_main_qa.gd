@@ -10,6 +10,7 @@ var startup_us:=0
 var space:PhysicsDirectSpaceState3D
 var pets:Array=[]
 var respawns:Dictionary={}
+var initial_cave_fire:int=0
 func _initialize()->void:call_deferred("run")
 func floor_at(p:Vector3)->Vector3:
  var exclude:Array[RID]=[]
@@ -53,7 +54,7 @@ func run()->void:
  var survey:Dictionary=ResourceLoader.load("user://high-actual-authoring.draft.res").get_meta("survey")
  var homes:=PackedVector3Array(survey.unassigned.spawn.slice(0,5))
  # Actual native survey roots; source QA only, no production cert.
- game.world_stream_selection={"verified":true,"certificate":{"schema":1,"host_contract":"physical_xyz_terrain_scatter_transport_and_checkpoint_v1","tested_seats":[2],"supported_modes":["offline_fresh"]},"registry":{"schema":1,"pads":{},"owners":{},"home_points":homes,"home_owners":["independent:StumpHome","independent:StumpHome","independent:StumpHome","independent:StumpHome","independent:StumpHome"]}}
+ game.world_stream_selection={"verified":true,"certificate":{"schema":1,"host_contract":"physical_xyz_terrain_scatter_transport_and_checkpoint_v1","tested_seats":[2],"supported_modes":["offline_fresh"],"unsupported_modes":["lan_host","lan_guest","unknown_checkpoint"],"tested_mode_seats":{"offline_fresh":[2]}},"registry":{"schema":1,"pads":{},"owners":{},"home_points":homes,"home_owners":["independent:StumpHome","independent:StumpHome","independent:StumpHome","independent:StumpHome","independent:StumpHome"]}}
  game.world_stream_candidate.building_options={"runtime_admission":true,"expanded_admission":true,"jade_admission":true,"bog_admission":true}
  game.world_stream_candidate.cave_artifact=ResourceLoader.load("user://queen_cave_stream_exact.res")
  game.world_stream_candidate.cave_host_verified=true
@@ -92,13 +93,15 @@ func run()->void:
   printerr("COMBINED actual physical owner count incorrect ",route_gate.diagnostic());await finish(2);return
  var cave=route_gate.cave_owners[0]
  var cold:int=route_gate.building_owners.filter(func(o):return not o.resident()).size()
- printerr("COMBINED initial actual shop owners cold ",cold,"/21; cave ",cave.state," hall loads ",cave._near_loads," deferred sites ",route_gate.deferred_sites.size())
- if cold==0 or cave.state!=cave.State.COLD or cave._near_loads!=0 or route_gate.deferred_sites.size()!=1:
+ var original_cave_fire=game.level.find_child("BeeCaveDryFloorFire",true,false)
+ initial_cave_fire=original_cave_fire.get_instance_id() if is_instance_valid(original_cave_fire) else 0
+ printerr("COMBINED initial actual shop owners cold ",cold,"/21; cave ",cave.state," hall loads ",cave._near_loads," original cave fire ",initial_cave_fire)
+ if cold==0 or cave.state!=cave.State.COLD or cave._near_loads!=0 or initial_cave_fire==0 or original_cave_fire.seat_pads.size()!=5:
   printerr("COMBINED not true cold owners");await finish(2);return
- if game.level.campfires.size()!=55:printerr("WORLD HOST checkpoint count changed ",game.level.campfires.size());await finish(2);return
+ if game.level.campfires.size()!=56:printerr("WORLD HOST checkpoint count changed ",game.level.campfires.size());await finish(2);return
  for fire in game.level.campfires:
   if fire.seat_pads.size()!=5:printerr("WORLD HOST checkpoint pad missing ",fire.name);await finish(2);return
- printerr("WORLD HOST 55 resident checkpoint groups plus one exact deep deferred site, actual initial lower ",streamed.initial_keys().size(),"/129 high ",highrt.initial_keys().size(),"/343")
+ printerr("WORLD HOST 56 original resident checkpoint groups with genuine cave deep hall cold, actual initial lower ",streamed.initial_keys().size(),"/129 high ",highrt.initial_keys().size(),"/343")
  ready_before=streamed.ids().size()-streamed._far.size()
  var high_before:int=highrt.ids().size()-highrt._far.size()
  for i in 720:
@@ -187,18 +190,33 @@ func run()->void:
  var source_commit:="3d8ad043eeea6a803cbdf6ef89a8aad54a56cd49"
  for arg:String in OS.get_cmdline_user_args():
   if arg.begins_with("--qa-source-commit="):source_commit=arg.trim_prefix("--qa-source-commit=")
+ # The actual previously travelled original lower/upper primitive is
+ # selected in the ordinary per-seat save; leave current ferry arrival
+ # bodies untouched. Separate Continue fixture will read these exact bytes.
+ g.set_checkpoint(low_fire.checkpoint_position(),1);g.set_checkpoint(high_fire.checkpoint_position(),2)
+ var save=load("res://scripts/save_game.gd")
+ if not save.save(game):printerr("COMBINED actual selected two-seat save failed");await finish(9);return
+ var saved_sha:=FileAccess.get_sha256("user://adventures/"+save.active_slot()+".json")
+ printerr("COMBINED actual saved selected two independent checkpoint identities ",g.checkpoint_spawn_for(1)," / ",g.checkpoint_spawn_for(2)," SHA ",saved_sha)
  var registry:Dictionary=capture.write_draft(game,source_commit)
  printerr("COMBINED actual checkpoint draft ",registry)
  if registry.is_empty():await finish(9);return
- var report:=FileAccess.open("user://building_stream_host_native_acceptance.log",FileAccess.WRITE)
- report.store_string("Native full Main selected offline fresh two seats. Actual 74-point West route, registered high checkpoint, dynamic proper owner sweeps, actual three named shop portals/native body, cave original route and deep fire restored, actual Bear-to-Cloud ferry two riders. Source QA only; no permission or automatic approval. "+str(route_gate.diagnostic()))
- report.close()
+ var observed_routes:Array=["actual_stump_two_seat_fresh_ui","actual_west_74_point_out_and_back","actual_registered_upper_checkpoint_approach","actual_east_west_selected_native_snow_support","actual_queen_cave_mouth_to_deep_corridor","actual_lantern_jade_bog_named_portals_native","actual_bear_to_moving_cloud_two_rider_lease"]
+ var evidence:={"source_commit":source_commit,"engine":Engine.get_version_info(),"build_profile":route_gate.build_profile,"mode":game.world_stream_decision.mode,"actual_seats":game.world_stream_decision.seats,"route_checks":observed_routes,"initial_lower":ready_before,"initial_high":high_before,"all_initial_native_fires":56,"same_cave_fire_id":initial_cave_fire,"actual_saved_sha":saved_sha,"exact_final_checkpoint_pads":[g.checkpoint_spawn_for(1),g.checkpoint_spawn_for(2)],"native_final":route_gate.diagnostic(),"source_draft_only":true}
+ for path in ["user://building_stream_host_native_acceptance.log","user://world_stream_host_native_acceptance.log"]:
+  var report:=FileAccess.open(path,FileAccess.WRITE)
+  if report==null:await finish(9);return
+  report.store_string("Native actual full Main selected offline fresh two seats; no automatic approval.\n"+str(evidence)+"\n")
+  report.close()
  var fine=load("res://scripts/visual/how_fine.gd")
  var ver:=Engine.get_version_info()
- var profile={"engine_hash":ver.hash,"engine_string":ver.string,"game_version":str(ProjectSettings.get_setting("application/config/version","")),"os":OS.get_name(),"arch":"x86_64","features":["linux"],"lite":fine.lite,"plain":fine.plain_materials(),"handheld":fine.handheld}
+ var profile={"engine_hash":ver.hash,"engine_string":ver.string,"game_version":str(ProjectSettings.get_setting("application/config/version","")),"os":OS.get_name(),"arch":"x86_64","features":["linux"],"lite":route_gate.build_profile.lite,"plain":route_gate.build_profile.plain,"handheld":route_gate.build_profile.handheld}
  var built:Dictionary=load("res://tests/building_stream_host_capture.gd").write_draft(game,route_gate,source_commit,profile,{"LanternTown":true,"JadeValley":true,"HoneyBog":true})
  printerr("COMBINED building host capture success ",built.get("ok",false)," reason ",built.get("reason","")," counts ",built.get("evidence",{}).get("resident_counts",{})," cold ",built.get("evidence",{}).get("cold_counts",{}))
  if not built.get("ok",false):await finish(9);return
+ var host_draft:Dictionary=load("res://tests/world_stream_host_capture.gd").write_draft(game,source_commit,profile,observed_routes)
+ printerr("COMBINED actual host false draft ",host_draft)
+ if not host_draft.get("ok",false):await finish(9);return
  printerr("COMBINED SUCCESS no duplicate world; exact owner native evidence, drafts false")
  await finish(0)
 
@@ -226,10 +244,10 @@ func verify_cave(cave:Node3D,g:Node)->bool:
   if not await walk(p,route[i],2000+i):
    printerr("COMBINED actual cave corridor failed at ",i," ",p.global_position);return false
  for i in 180:
-  if cave.state==cave.State.READY and route_gate.deferred_sites.is_empty():break
+  if cave.state==cave.State.READY:break
   await physics_frame
  var deep=game.level.find_child("BeeCaveDryFloorFire",true,false)
- var ok:bool=cave.state==cave.State.READY and cave._near_loads==1 and is_instance_valid(deep) and deep.seat_pads.size()==5 and game.level.campfires.size()==56
+ var ok:bool=cave.state==cave.State.READY and cave._near_loads==1 and is_instance_valid(deep) and deep.get_instance_id()==initial_cave_fire and deep.seat_pads.size()==5 and game.level.campfires.size()==56
  printerr("COMBINED actual cave corridor/one native hall publication/deep fire ",ok," state=",cave.state," load=",cave._near_loads," sites=",game.level.campfires.size())
  return ok
 

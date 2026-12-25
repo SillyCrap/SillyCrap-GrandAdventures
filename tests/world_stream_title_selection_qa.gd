@@ -32,6 +32,10 @@ func run():
  check(choice.config.lower_active.seats.all(func(p):return not p.requires_here) and choice.config.high_active.seats.all(func(p):return not p.requires_here),"independent exact home point projects to neither bake")
  check(base.lower_active.seats.is_empty() and choice.config.lower_active.pins.size()==1,"no mutating base config; original mandatory pins retained")
  check(S.still_selected(choice,g,registry),"fresh selected slot still exact")
+ var matrix:Dictionary=certificate.duplicate();matrix.tested_seats=[1,2];matrix.unsupported_modes=["lan_host","lan_guest","unknown_checkpoint"];matrix.tested_mode_seats={S.FRESH:[1,2],S.CONTINUE:[1]}
+ check(S.decide(req(id,true,[1,2]),matrix,registry,base,g,true).stream,"explicit signed policy permits verified fresh two seats")
+ var invalid:Dictionary=matrix.duplicate(true);invalid.tested_mode_seats[S.CONTINUE]=[1,1]
+ check(not S.decide(req(id,true,[1,2]),invalid,registry,base,g,true).stream,"invalid duplicate matrix count fails closed before partial")
  check(not S.decide(req(id,true,[1]),certificate,registry,base,g,true).stream,"unsupported solo before partial")
  var home_draft=ResourceLoader.load("user://high-actual-authoring.draft.res")
  if is_instance_valid(home_draft):
@@ -62,6 +66,7 @@ func run():
  registry.companion_returns={kl:{"at":low+Vector3(-1.5,.5,1.98),"owner":"lower"}}
  var solo:=S.decide(req(sid,false,[1]),solo_cert,registry,base,g,true)
  check(solo.stream and solo.companion.at==low+Vector3(-1.5,.5,1.98) and solo.config.lower_active.seats.size()==1 and solo.config.lower_active.pins[-1].requires_here,"exact original solo companion return separately pinned")
+ check(S.decide(req(sid,false,[1]),matrix,registry,base,g,true).stream and not S.decide(req(sid,false,[1,2]),matrix,registry,base,g,true).stream,"explicit matrix certifies actual solo Continue without accidentally granting untested two-seat Continue")
  write_progress(sid,{"checkpoint":[99,99,99]})
  check(not S.still_selected(resumed,g,registry) and not S.decide(req(sid,false),certificate,registry,base,g,true).stream,"unknown saved checkpoint and changed digest fail closed")
  write_progress(sid,{"checkpoint":["bad"]})

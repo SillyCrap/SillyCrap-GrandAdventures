@@ -2364,6 +2364,10 @@ func _refresh_graphics() -> void:
 	if not GameGraphics.supports_screen_reflections():
 		graphics_help.text += " · Screen reflections require Forward+"
 	graphics_advanced_help.text = "%s · Device-wide settings\n← / → Adjust  •  Higher settings can reduce FPS." % GameGraphics.renderer_label()
+	var stream_host=main.get("world_stream_host")
+	if is_instance_valid(stream_host) and stream_host.material_deferred_notice:
+		graphics_help.text += "\nMaterial quality saved • applies after title reload"
+		graphics_advanced_help.text += "\nMaterial quality saved • applies after title reload"
 	if visible and page in GRAPHICS_PAGES and not main.local_split_menu_mode():
 		var current := get_viewport().gui_get_focus_owner()
 		if is_instance_valid(current) and pages[page].is_ancestor_of(current) and not _split_focus_valid(current, pages[page]):

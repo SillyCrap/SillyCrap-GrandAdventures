@@ -144,6 +144,7 @@ var world_stream_decision:Dictionary={}
 var _world_stream_package:RefCounted
 const STREAM_FINE=preload("res://scripts/visual/how_fine.gd")
 const STREAM_PACKAGE=preload("res://scripts/land/cache/package_cache.gd")
+const WORLD_STREAM_HOST=preload("res://scripts/world/world_stream_host_candidate.gd")
 const STREAM_SELECTION=preload("res://scripts/world/world_stream_title_selection.gd")
 var powerups: Array = []
 const REGIONAL_POWER_UPS := preload("res://scripts/regional_power_ups.gd")
@@ -235,6 +236,8 @@ func _update_startup_status() -> void:
 		message = "Adventure selected • preparing the mountain…"
 	elif _startup_gate.has_request("join"):
 		message = "Connection selected • preparing the mountain…"
+	if WORLD_STREAM_HOST.package_suppressed_for_session:
+		message="Loading the complete world safely • optimization unavailable"
 	_startup_status.text = message
 
 
@@ -298,6 +301,18 @@ func _reveal_staged_title(cover: STARTUP_PROGRESS) -> void:
 	_startup_gate.title_visible()
 
 
+func _physical_stream_refused(reason:String)->void:
+	push_error("World stream refused: "+reason)
+	if not is_instance_valid(_world_stream_package):return # source QA reports actual blocker
+	if "--cache-release-smoke" in OS.get_cmdline_user_args():
+		get_tree().quit(1)
+		return
+	WORLD_STREAM_HOST.package_suppressed_for_session=true
+	WORLD_STREAM_HOST.package_suppression_reason=reason
+	# Exceptional native mismatch: no actors or save have been dispatched.
+	# Normal supported or unsupported mode always builds exactly once.
+	get_tree().reload_current_scene.call_deferred()
+
 func _ready() -> void:
 	var packaged:=STREAM_PACKAGE.requested() and OS.has_feature("template") and not "--no-thread" in OS.get_cmdline_user_args()
 	var staged := ("--staged-title-startup" in OS.get_cmdline_user_args() or packaged) and "--no-thread" not in OS.get_cmdline_user_args()
@@ -333,7 +348,7 @@ func _ready() -> void:
 	add_child(SnowFx.new())                                        # footprints, puffs, breath
 	if staged:
 		_prepare_staged_shell(boot_cover)
-		if packaged:
+		if packaged and not WORLD_STREAM_HOST.package_suppressed_for_session:
 			# Immutable package verification overlaps the interactive title.
 			# No source scan or actual owner scene is constructed yet.
 			var candidate=load("res://scripts/world/verified_world_stream_package.gd").new()
@@ -351,6 +366,11 @@ func _ready() -> void:
 				world_stream_selection={"registry":_world_stream_package.registry(),"verified":true}
 				world_stream_candidate=_world_stream_package.base_config()
 				_update_startup_status()
+				var smoke=load("res://scripts/qa/packaged_release_smoke_selection.gd")
+				if smoke.requested():
+					if not await smoke.new().select(self,_world_stream_package):
+						get_tree().quit(1)
+						return
 				while not _startup_gate.has_request():await get_tree().process_frame
 				var quality:int=SaveGame.get_setting("material_quality")
 				var desired_plain:bool=quality==1 or (quality==0 and OS.has_feature("android"))
@@ -389,19 +409,22 @@ func _ready() -> void:
 		world_stream_decision={"stream":false,"reason":"physical_preflight_ordinary_fallback","config":{}}
 		_world_stream_package=null
 	if not world_stream_candidate.is_empty():
-		var h=load("res://scripts/world/world_stream_host_candidate.gd").new()
+		var h=WORLD_STREAM_HOST.new()
+		h.verified_package=_world_stream_package
 		if h.setup(level):
 			world_stream_host=h;add_child(h)
 			h.selected_decision=world_stream_decision
-			h.verified_package=_world_stream_package
 			for frame in 900:
 				if h.initial_ready():break
 				await get_tree().physics_frame
 			if not h.initial_ready():
-				push_error("World stream initial native provider certification failed; QA startup held")
+				_physical_stream_refused("initial native provider certification")
 				return
 			h.admit()
-		else:h.free()
+		else:
+			h.free()
+			_physical_stream_refused("actual owner census")
+			return
 	if staged: _watch_photo_view(get_viewport())
 	AFTER_BUILD.run()
 	if not staged and is_instance_valid(boot_cover):
@@ -418,7 +441,7 @@ func _ready() -> void:
 		_set_frozen(true)
 	level.campfires[0].light_up()
 	Game.set_checkpoint(level.campfires[0].checkpoint_position())
-	preload("res://scripts/upper_route_checkpoints.gd").install(level,world_stream_host.defer_site if is_instance_valid(world_stream_host) else Callable())
+	preload("res://scripts/upper_route_checkpoints.gd").install(level)
 	add_child(bubble_world)
 	bubble_world.setup(self)
 	sfx = AudioStreamPlayer.new()
@@ -2009,12 +2032,18 @@ func _finish_title_adventure(request: Dictionary) -> void:
 			_update_startup_status()
 		return
 	if world_stream_decision.get("stream",false) and not STREAM_SELECTION.still_selected(world_stream_decision,Game,world_stream_selection.registry):
+		if is_instance_valid(_world_stream_package):
+			_physical_stream_refused("selected save changed while building")
+			return
 		_title_loading=false
 		_title_unmodal()
 		_flash("The selected adventure changed. Restart from the title to load the complete world safely.")
 		return
 	if world_stream_decision.get("stream",false):
 		if not is_instance_valid(world_stream_host) or not world_stream_host.selected_dispatch_ready():
+			if is_instance_valid(_world_stream_package):
+				_physical_stream_refused("actual selected checkpoint registry")
+				return
 			_title_loading=false
 			_title_unmodal()
 			_flash("The exact selected arrival is not ready. Your save has not been changed.")

@@ -106,7 +106,7 @@ const PAD_LAYOUTS := {
 const EDGE_SAMPLES := [Vector2(.38, 0), Vector2(-.38, 0), Vector2(0, .38), Vector2(0, -.38)]
 
 
-static func install(level: Node3D, defer_site:Callable=Callable()) -> void:
+static func install(level: Node3D) -> void:
 	# Wait for the assembled floors, including deferred terrain spurs and decks.
 	if not is_instance_valid(level) or not level.is_inside_tree():
 		return
@@ -130,49 +130,42 @@ static func install(level: Node3D, defer_site:Callable=Callable()) -> void:
 			fire.set_meta("checkpoint_site", row[0])
 			break
 	for row: Array in SITES:
-		if defer_site.is_valid() and defer_site.call(row):continue
-		install_site(level,row)
-
-
-static func install_site(level:Node3D,row:Array)->void:
-	if not is_instance_valid(level) or not level.is_inside_tree():return
-	var space:=level.get_world_3d().direct_space_state
-	if level.has_node(row[0]):
-		return
-	# Suppress a redundant visible brazier only after the nearby retained
-	# one exists and its five physical return pads are registered.
-	var shared: Array=Game.SHARED_CHECKPOINT_CENTERS.get(row[3],[])
-	if not shared.is_empty():
-		var registered:=false
-		for retained in level.campfires:
-			if String(retained.get_meta("checkpoint_site",""))==shared[1]:
-				registered=Game.register_shared_checkpoint_alias(row[3],shared[1],retained.checkpoint_position())
-				break
-		if registered:
-			return
-		push_warning("Preserving redundant fire because retained site was not verified: "+String(row[3]))
-	var point := _floor_at(space, row[1], .78)
-	var pad_center: Vector3 = row[4] if row.size() > 4 else row[1]
-	var pads := _seat_pads(space, pad_center, PAD_NUDGES.get(row[3], {}), PAD_LAYOUTS.get(row[3], FIVE_FEET))
-	if point.is_empty() or point.normal.y < .8 or not _standing_clear(space, point.position) or pads.size() != FIVE_FEET.size():
-		push_warning("Checkpoint campfire skipped: unfit surveyed shoulder at " + String(row[0]))
-		return
-	var fire := Campfire.new().build(point.position + Vector3.UP * .015, row[2])
-	fire.name = row[0]
-	fire.set_meta("checkpoint_site", row[3])
-	fire.seat_pads = pads
-	fire.use_summit_wisp = fire.name == &"SummitCampFire"
-	level.add_child(fire)
-	level.campfires.append(fire)
-	if row[3] in ["monastery","brassworks","cliffworks","snowy_ridge_outpost"]:
-		if not Game.register_restored_checkpoint_alias(row[3],fire.checkpoint_position()):
-			push_warning("Restored checkpoint alias rejected: " + String(row[0]))
-	if MOVED.has(row[0]):                                       # (a save made at the old spot comes back to the new one)
-		Game.register_checkpoint_pads(MOVED[row[0]] + fire.checkpoint_position() - fire.global_position, pads)
-	if fire.name == &"IceCanyonApproachFire":
-		Game.register_checkpoint_pads(OLD_ICE_CANYON_CENTER, pads)
-	if fire.name == &"SummitCampFire":
-		fire.add_child(preload("res://scripts/summit_flipper_warmers.gd").new())
+		if level.has_node(row[0]):
+			continue
+		# Suppress a redundant visible brazier only after the nearby retained
+		# one exists and its five physical return pads are registered.
+		var shared: Array=Game.SHARED_CHECKPOINT_CENTERS.get(row[3],[])
+		if not shared.is_empty():
+			var registered:=false
+			for retained in level.campfires:
+				if String(retained.get_meta("checkpoint_site",""))==shared[1]:
+					registered=Game.register_shared_checkpoint_alias(row[3],shared[1],retained.checkpoint_position())
+					break
+			if registered:
+				continue
+			push_warning("Preserving redundant fire because retained site was not verified: "+String(row[3]))
+		var point := _floor_at(space, row[1], .78)
+		var pad_center: Vector3 = row[4] if row.size() > 4 else row[1]
+		var pads := _seat_pads(space, pad_center, PAD_NUDGES.get(row[3], {}), PAD_LAYOUTS.get(row[3], FIVE_FEET))
+		if point.is_empty() or point.normal.y < .8 or not _standing_clear(space, point.position) or pads.size() != FIVE_FEET.size():
+			push_warning("Checkpoint campfire skipped: unfit surveyed shoulder at " + String(row[0]))
+			continue
+		var fire := Campfire.new().build(point.position + Vector3.UP * .015, row[2])
+		fire.name = row[0]
+		fire.set_meta("checkpoint_site", row[3])
+		fire.seat_pads = pads
+		fire.use_summit_wisp = fire.name == &"SummitCampFire"
+		level.add_child(fire)
+		level.campfires.append(fire)
+		if row[3] in ["monastery","brassworks","cliffworks","snowy_ridge_outpost"]:
+			if not Game.register_restored_checkpoint_alias(row[3],fire.checkpoint_position()):
+				push_warning("Restored checkpoint alias rejected: " + String(row[0]))
+		if MOVED.has(row[0]):                                       # (a save made at the old spot comes back to the new one)
+			Game.register_checkpoint_pads(MOVED[row[0]] + fire.checkpoint_position() - fire.global_position, pads)
+		if fire.name == &"IceCanyonApproachFire":
+			Game.register_checkpoint_pads(OLD_ICE_CANYON_CENTER, pads)
+		if fire.name == &"SummitCampFire":
+			fire.add_child(preload("res://scripts/summit_flipper_warmers.gd").new())
 
 
 static func _seat_pads(space: PhysicsDirectSpaceState3D, at: Vector3, nudges: Dictionary, layout: Array = FIVE_FEET) -> PackedVector3Array:

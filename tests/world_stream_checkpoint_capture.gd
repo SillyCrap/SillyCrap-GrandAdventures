@@ -17,13 +17,23 @@ static func _owner(main:Node3D,host:Node,hit:Dictionary)->String:
 static func _pad_owner(main:Node3D,host:Node,target:Vector3,strict_registered:bool)->String:
  var space:=main.get_world_3d().direct_space_state
  var probe=load("res://scripts/upper_route_checkpoints.gd")
- var hit:Dictionary=probe._floor_at(space,target-Vector3.UP,1.)
+ # Stable authored registry survey repeats original pre-player physical
+ # proof, ignoring ONLY current actual controlled hero and original solo
+ # companion bodies. Per-seat live dispatch/respawn still rechecks other
+ # actors and the complete actual native floor independently.
+ var excluded:Array[RID]=[]
+ for player in main.players:
+  if is_instance_valid(player.pet) and not excluded.has(player.pet.get_rid()):excluded.append(player.pet.get_rid())
+ if main.players.size()==1:
+  for companion in [main.stiffles,main.larry]:
+   if is_instance_valid(companion) and not companion.controlled and not companion.roster_dormant and not main._owned(companion) and not excluded.has(companion.get_rid()):excluded.append(companion.get_rid())
+ var hit:Dictionary=host._native_floor_at(space,target-Vector3.UP,1.,excluded)
  var owner:=_owner(main,host,hit)
- if owner.is_empty() or hit.normal.y<.81 or (strict_registered and absf(target.y-hit.position.y-1.)>.035) or not probe._standing_clear(space,hit.position):return ""
+ if owner.is_empty() or hit.normal.y<.81 or (strict_registered and absf(target.y-hit.position.y-1.)>.035) or not host._native_standing_clear(space,hit.position,excluded):return ""
  for edge:Vector2 in probe.EDGE_SAMPLES:
-  var foot:Dictionary=probe._floor_at(space,hit.position+Vector3(edge.x,0,edge.y),.25)
+  var foot:Dictionary=host._native_floor_at(space,hit.position+Vector3(edge.x,0,edge.y),.25,excluded)
   if _owner(main,host,foot).is_empty() or foot.normal.y<.81 or absf(foot.position.y-hit.position.y)>.24:return ""
- return owner if probe._full_body_lands(space,target) else ""
+ return owner if host._native_full_body_lands(space,target,excluded) else ""
 
 static func capture(main:Node3D,source_commit:String)->Dictionary:
  if not is_instance_valid(main) or main.get_script()==null or main.get_script().resource_path!="res://scripts/main.gd" or source_commit.length()!=40:return {}

@@ -930,11 +930,16 @@ func _catch_up() -> void:
 	behind.y = 0.0
 	behind = behind.normalized() if behind.length() > 0.1 else Vector3(0, 0, 1)
 	var spot := friend.global_position + behind * 2.0 + Vector3(0, 0.4, 0)
+	if is_instance_valid(STREAM_HOST.active):
+		spot=_clear_recovery_spot(spot)
+		if not spot.is_finite():return
 	_rejoin_at(spot)
 
 
 func _clear_recovery_spot(at: Vector3) -> Vector3:
 	if col == null or col.shape == null:
+		return Vector3.INF
+	if is_instance_valid(STREAM_HOST.active) and not STREAM_HOST.active.sweep(at,at+Vector3.DOWN*1.35,maxf(.55,col.shape.size.x*.5),body_h,self):
 		return Vector3.INF
 	var space := get_world_3d().direct_space_state
 	var exclusions: Array[RID] = [get_rid(), friend.get_rid()]
@@ -2167,7 +2172,11 @@ func respawn() -> void:
 		var side := -1.0 if who == "larry" else 1.0
 		admitted_target=Game.checkpoint_spawn_for(Game.input_slot(prefix)) if controlled else Game.checkpoint+Vector3(side,.5,1.5)
 		var seat:int=Game.input_slot(prefix) if controlled else 0
-		_stream_respawn_pending=not STREAM_HOST.checkpoint_motion(self,admitted_target,col.shape.size.x*.5,body_h,seat,Game.checkpoint_for(seat) if seat>0 else Vector3.INF)
+		if seat>0:
+			_stream_respawn_pending=not STREAM_HOST.checkpoint_motion(self,admitted_target,col.shape.size.x*.5,body_h,seat,Game.checkpoint_for(seat))
+		else:
+			admitted_target=STREAM_HOST.companion_checkpoint_target(self,admitted_target,col.shape.size.x*.5,body_h,Game.checkpoint)
+			_stream_respawn_pending=not admitted_target.is_finite()
 		if _stream_respawn_pending:return
 		_stream_respawn_pending=false
 	if _cheeks_air:

@@ -7,6 +7,7 @@ const VACANT:=-2
 const FRESH:="offline_fresh"
 const CONTINUE:="offline_continue"
 const CONTRACT:="physical_xyz_terrain_scatter_transport_and_checkpoint_v1"
+const MODE_SCOPE=preload("res://scripts/world/stream_mode_scope.gd")
 static func _full(reason:String)->Dictionary:return {"stream":false,"reason":reason,"config":{}}
 static func _owner_known(owner:Variant)->bool:
  return owner is String and (owner in ["lower","high"] or String(owner).begins_with("independent:") and String(owner).length()>12)
@@ -37,6 +38,12 @@ static func decide(request:Dictionary,certificate:Dictionary,registry:Dictionary
  var mode:String=FRESH if r.fresh else CONTINUE
  var modes:Variant=certificate.get("supported_modes",[])
  if not modes is Array or not mode in modes:return _full("uncertified_adventure_mode")
+ # Independent sets would incorrectly authorize their Cartesian product.
+ # Signed package authority always carries the shared exact typed matrix.
+ # Legacy explicit source QA may omit it, never compiled package authority.
+ if certificate.has("tested_mode_seats"):
+  if not MODE_SCOPE.valid(certificate):return _full("invalid_mode_seat_matrix")
+  if not MODE_SCOPE.permits(certificate,mode,seats.size()):return _full("uncertified_mode_seat_count")
  if registry.get("schema",0)!=1 or not registry.get("pads") is Dictionary or not registry.get("owners") is Dictionary:return _full("unknown_checkpoint_registry")
  if not base.has_all(["lower_plan","lower_active","high_plan","high_active","prepared_path"]) or not base.lower_active is Dictionary or not base.high_active is Dictionary:return _full("incomplete_provider_configuration")
  var save=load("res://scripts/save_game.gd")
