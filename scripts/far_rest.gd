@@ -6,6 +6,9 @@ extends RefCounted
 
 const FOLK_REST := 92.0              # further than this from everyone: rest
 const FOLK_WAKE := 78.0
+const VISUAL_REST_MARGIN := 50.0 # beyond furthest draw range (plus node offset/fade)
+const VISUAL_WAKE_MARGIN := 35.0 # enough headroom for fast local traversal
+const EYE_RESCAN_DISTANCE := 16.0 # force a scan on teleport/camera cut, not each frame
 const FOLK_SEEN := 135.0             # (their models aren't drawn past this; a giant's are, further)
 const PROPS := {
 	"res://scripts/props/lantern.gd": 58.0,
@@ -16,12 +19,18 @@ const PROPS := {
 }
 const SLICE := 90                    # how many props to look at each frame
 
-var on := true
+var on := true:
+	set(value):
+		if on==value:return
+		on=value
+		if not value:wake_all()
 var _folk := {}                      # who's resting
 var _props: Array = []               # [node, middle, distance, resting]
 var _next := 0
 var _folk_in := 0.0
-var _ranged := {}
+var _ranged := {}                    # actual furthest visual draw range incl. mesh offsets
+var _visual=preload("res://scripts/far_animation_rest.gd").new()
+var _last_eyes:=PackedVector3Array()
 
 
 func gather(level: Node) -> void:
@@ -50,8 +59,17 @@ func tick(main, dt: float, now := false) -> void:
 	for p in main.players:
 		if is_instance_valid(p.pet):
 			eyes.append(p.pet.global_position)
-			if p.cam and p.cam.is_inside_tree():
-				eyes.append(p.cam.global_position)                        # (a cut-scene may be looking somewhere else)
+			if is_instance_valid(p.cam) and p.cam.is_inside_tree():
+				eyes.append(p.cam.global_position)
+		# A seat's camera controller is not always the actual Camera3D.
+		# Opening cinematics can lease a separate camera in the SubViewport.
+		if "vp" in p and is_instance_valid(p.vp) and p.vp is Viewport:
+			var actual:Camera3D=p.vp.get_camera_3d()
+			if is_instance_valid(actual) and actual.is_inside_tree() and actual.get_world_3d()==main.get_world_3d():
+				eyes.append(actual.global_position)
+	var viewport_camera:Camera3D=main.get_viewport().get_camera_3d()
+	if is_instance_valid(viewport_camera) and viewport_camera.is_inside_tree() and viewport_camera.get_world_3d()==main.get_world_3d():
+		eyes.append(viewport_camera.global_position)
 	if eyes.is_empty():
 		return
 	for k in (_props.size() if now else mini(SLICE, _props.size())):
@@ -65,33 +83,56 @@ func tick(main, dt: float, now := false) -> void:
 		elif not far and it[3]:
 			it[3] = false; it[0].set_process(true)
 	_folk_in -= dt
-	if _folk_in > 0.0 and not now:
+	if _folk_in > 0.0 and not now and not _eyes_changed(eyes):
 		return
+	_last_eyes=eyes.duplicate()
 	_folk_in = 0.4
+	_visual.prune()
+	for stale in _ranged.keys():
+		if not is_instance_valid(stale):_ranged.erase(stale);_folk.erase(stale)
 	if not is_instance_valid(main.folk):
 		return
 	for n in main.folk.all:
 		if not is_instance_valid(n):
 			continue
 		if not _ranged.has(n):
-			_ranged[n] = true
-			_limit_view(n)
+			_ranged[n] = _limit_view(n)
 		var away := _away(n.global_position, eyes)
+		var draw_end:float=_ranged[n]
 		if _folk.has(n):
-			if away < FOLK_WAKE or n.extra.has("opening_story_target"):
+			if away < FOLK_WAKE or n.extra.has("opening_story_target") or n.puppet:
 				_wake(n)
 			else:
-				_carry_on(n, away, eyes, 0.4)
+				_carry_on(n, away, eyes, 0.4, draw_end)
 		elif away > FOLK_REST and n.is_physics_processing() and _can_rest(n):
 			var there: bool = n.extra.get("at_stop", false)
-			if n.routine.is_empty() or there or away > FOLK_SEEN:          # (on the way somewhere, in sight: let them walk)
+			if n.routine.is_empty() or there or away > draw_end:          # (on the way somewhere, in sight: let them walk)
 				_folk[n] = [maxf(0.0, n.extra.get("stop_until", 0.0) - n.clock) if there else 0.0, there]
 				n.set_physics_process(false)
+		# Root body/physics/visibility stay exactly as before; only imported
+		# visual rig work is suspended beyond max draw range and wake buffer.
+		if not _folk.has(n) or not _can_visual_rest(n):
+			_visual.resume(n)
+		elif _visual.sleeping(n):
+			if away<=draw_end+VISUAL_WAKE_MARGIN:_visual.resume(n)
+		elif away>draw_end+VISUAL_REST_MARGIN:
+			# New outfits/effects since initial registration may have a
+			# longer actual draw range. Reinspect before suspending.
+			draw_end=_limit_view(n)
+			_ranged[n]=draw_end
+			if away<=draw_end+VISUAL_REST_MARGIN:continue
+			var visual_root=n.get("model_root") as Node3D
+			if is_instance_valid(visual_root):_visual.suspend(n,visual_root)
 
+func _eyes_changed(eyes:PackedVector3Array)->bool:
+	if eyes.size()!=_last_eyes.size():return true
+	for i in eyes.size():
+		if eyes[i].distance_squared_to(_last_eyes[i])>EYE_RESCAN_DISTANCE*EYE_RESCAN_DISTANCE:return true
+	return false
 
 ## Their day goes on while nobody's looking. Done at one place, they're at the next after as long as the walk would
 ## have taken; but only if neither place is anywhere a player could see. Otherwise they get up and walk it.
-func _carry_on(n, away: float, eyes: PackedVector3Array, dt: float) -> void:
+func _carry_on(n, away: float, eyes: PackedVector3Array, dt: float, draw_end:=FOLK_SEEN) -> void:
 	if n.routine.is_empty():
 		return
 	var left: Array = _folk[n]                                            # [seconds till they move on, are they at a stop]
@@ -102,7 +143,7 @@ func _carry_on(n, away: float, eyes: PackedVector3Array, dt: float) -> void:
 	var stop: Array = n.routine[i]
 	var spot: Vector3 = stop[0]
 	var floor_: Variant = null
-	if away > FOLK_SEEN and _away(spot, eyes) > FOLK_SEEN:
+	if away > draw_end and _away(spot, eyes) > draw_end:
 		var down := PhysicsRayQueryParameters3D.create(spot + Vector3(0, 2.5, 0), spot - Vector3(0, 8.0, 0), n.collision_mask, [n.get_rid()])
 		var hit: Dictionary = n.get_world_3d().direct_space_state.intersect_ray(down)
 		if not hit.is_empty() and not hit.collider is CharacterBody3D:
@@ -123,21 +164,33 @@ func _carry_on(n, away: float, eyes: PackedVector3Array, dt: float) -> void:
 
 func _wake(n) -> void:
 	_folk.erase(n)
+	_visual.resume(n)
 	n.set_physics_process(true)
 
 
 ## Not in the middle of something: flying through the air, riding, using a power, or making off with your honey.
 func _can_rest(n) -> bool:
-	return n.riding == null and n.power == "" and n.listening_to == null and not n.state in ["flung", "down"] \
+	return not n.puppet and n.riding == null and n.power == "" and n.listening_to == null and not n.state in ["flung", "down"] \
 		and not n.extra.get("carrying", false) and not n.extra.has("seek") and not n.extra.has("opening_story_target")
 
 
-func _limit_view(n: Node) -> void:
+## Never suppress presentation for an assigned live encounter, even when
+## physical FarRest would normally leave the actor resting off-screen.
+func _can_visual_rest(n)->bool:
+	if not _can_rest(n) or n.hidden_for_player or n.state in ["play","harass","follow","listen"] or n.extra.has("talking_to") or n.extra.has("grudge"):return false
+	if "speech" in n and is_instance_valid(n.speech) and n.speech.speaking():return false
+	return true
+
+func _limit_view(n: Node3D) -> float:
 	var tall: float = n.height if "height" in n else 1.0
-	for g in n.find_children("*", "GeometryInstance3D", true, false):
+	var draw_end:=maxf(FOLK_SEEN,tall*75.0)+5.0
+	for g:GeometryInstance3D in n.find_children("*", "GeometryInstance3D", true, false):
 		if g.visibility_range_end <= 0.0:
 			g.visibility_range_end = maxf(FOLK_SEEN, tall * 75.0)
 			g.visibility_range_end_margin = 5.0
+		# Culling is relative to each mesh's origin, not to the NPC feet.
+		draw_end=maxf(draw_end,g.visibility_range_end+g.visibility_range_end_margin+g.global_position.distance_to(n.global_position))
+	return draw_end
 
 
 static func _away(at: Vector3, eyes: PackedVector3Array) -> float:
@@ -148,6 +201,7 @@ static func _away(at: Vector3, eyes: PackedVector3Array) -> float:
 
 
 func wake_all() -> void:
+	_visual.resume_all()
 	for n in _folk.keys():
 		if is_instance_valid(n):
 			n.set_physics_process(true)
@@ -157,6 +211,8 @@ func wake_all() -> void:
 			it[0].set_process(true)
 		it[3] = false
 
+
+func resting_visual_nodes()->int:return _visual.sleeping_nodes()
 
 func resting() -> Vector2i:
 	return Vector2i(_folk.size(), _props.reduce(func(n, it): return n + int(it[3]), 0))

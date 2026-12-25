@@ -24,6 +24,8 @@ const GROUND := preload("res://scripts/land/ground.gd")
 @export var strewn := {}                  # a kind's name -> [[which make, buffer], ...], a cell's worth each
 @export var notes := {}                   # whatever else the one who made it wants kept
 var _land
+var _stream_geometry_changed := false
+const STREAM_RUNTIME := preload("res://scripts/land/baked_stream_runtime.gd")
 
 
 ## [land] as a file. [with]: things for skin.points() to know ("grain"). Uses all the threads it can get.
@@ -77,6 +79,7 @@ func press(lows: Array, under := 1.7, steep := 2.6) -> void:
 			var x := from.x + i * step; var z := from.y + j * step; var top: float = lid.call(x, z); if now[j * w + i] <= top - 0.4: continue
 			now[j * w + i] = minf(now[j * w + i], top); hit = hit.expand(Vector2(x, z)) if any else Rect2(x, z, 0, 0); any = true
 	if not any: return
+	_stream_geometry_changed = true # runtime cut invalidates an authored sidecar
 	h = now; _land = null; hit = hit.grow(step * 1.5); var out: Array[Array] = []
 	for q in cells:
 		var box: AABB = q[0].get_aabb(); if not hit.intersects(Rect2(box.position.x, box.position.z, box.size.x, box.size.z)): out.append(q); continue
@@ -131,3 +134,51 @@ func build() -> Node3D:
 	for q in cells: SKIN.show(root, body, q, skin, SKIN.CELL * step)
 	if not strewn.is_empty(): DRESS.dress(it, root, strewn)
 	root.set_meta("land", it); return root
+
+
+## Real LowerSlopes / HighMountain entry point. Absent/stale sidecar or
+## missing admission proof => unchanged complete build, before partial work.
+## An authored sidecar is independent from the .res whose hash it certifies.
+func build_streamed_or_full(source: String, admission_ready := false) -> Node3D:
+	# Main must explicitly wire an authority that checks movement/transport
+	# readiness before allowing this on a real game. An asset-side boolean
+	# alone cannot activate a partial stage.
+	if not admission_ready or resource_path!=source or not STREAM_RUNTIME.OPT_IN in OS.get_cmdline_user_args() or _stream_geometry_changed:
+		return build()
+	var sidecar := source + ".stream.res"
+	if not ResourceLoader.exists(sidecar) or not FileAccess.file_exists(source):
+		return build()
+	var manifest: Resource = ResourceLoader.load(sidecar,"",ResourceLoader.CACHE_MODE_IGNORE)
+	if not is_instance_valid(manifest) or not manifest.has_meta("plan"):
+		return build()
+	var plan: Variant = manifest.get_meta("plan")
+	if not plan is Dictionary or String(plan.get("source_sha",""))!=FileAccess.get_sha256(source):
+		return build()
+	var streamed := build_stream_candidate(plan)
+	return streamed if is_instance_valid(streamed) else build()
+
+
+## Explicit candidate constructor, also used by a tiny native fixture.
+## All eligibility/probe/coverage checks happen before adding actual mesh
+## nodes. When admitted, pinned cells are constructed on this detached build
+## and then joined once. Decor and original distant LOD stay available.
+func build_stream_candidate(plan: Dictionary) -> Node3D:
+	if not STREAM_RUNTIME.OPT_IN in OS.get_cmdline_user_args() or _stream_geometry_changed:
+		return null
+	ours()
+	var it = land()
+	var runtime := STREAM_RUNTIME.new()
+	if not runtime.configure_plan(plan,cells,it.skin(),SKIN.CELL*step):
+		runtime.free()
+		return null
+	if not runtime.prepare_manifest():
+		runtime.free()
+		return null
+	var root := Node3D.new()
+	root.name = "Land"
+	runtime.name = "BakedCellStream"
+	root.add_child(runtime)
+	if not strewn.is_empty(): DRESS.dress(it,root,strewn)
+	root.set_meta("land",it)
+	root.set_meta("cell_stream",runtime)
+	return root

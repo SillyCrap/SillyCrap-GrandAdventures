@@ -34,6 +34,7 @@ func lay() -> void:
 
 ## [what] at [at] (y: roughly where the ground is), turned [yaw], [size] across, if it fits there (or close by).
 func put(what: String, at: Vector3, yaw := 0.0, size := 2.0, solid := "box", sink := 0.0) -> Node3D:
+	var candidate: Node3D = null
 	for off in [Vector3.ZERO, Vector3(1.5, 0, 0), Vector3(-1.5, 0, 0), Vector3(0, 0, 1.5), Vector3(0, 0, -1.5),
 			Vector3(3, 0, 0), Vector3(-3, 0, 0), Vector3(0, 0, 3), Vector3(0, 0, -3)]:
 		var p: Vector3 = at + off
@@ -41,13 +42,22 @@ func put(what: String, at: Vector3, yaw := 0.0, size := 2.0, solid := "box", sin
 		if g == null:
 			continue
 		p.y = g
-		var n := Kit.place(self, what, p - Vector3(0, sink, 0), yaw, size, solid)
-		if n == null:
-			return null
-		if _fits(n, p):
+		if candidate == null:
+			candidate = Kit.place(self, what, p - Vector3(0, sink, 0), yaw, size, solid)
+			if candidate == null:
+				return null
+		else:
+			# Reuse the exact same authored piece rather than rebuild its scene and
+			# collision resource. It was detached before the preceding ground ray.
+			add_child(candidate)
+			candidate.position = p - Vector3(0, sink, 0)
+		if _fits(candidate, p):
 			placed[what] = placed.get(what, 0) + 1
-			return n
-		n.free()
+			return candidate
+		# No rejected collider may contaminate the next ground/space query.
+		remove_child(candidate)
+	if candidate != null:
+		candidate.free()
 	skipped.append([what, at])
 	return null
 

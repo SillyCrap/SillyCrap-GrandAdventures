@@ -20,6 +20,14 @@ const SCENIC_POSE := preload("res://scripts/visual/walter_scenic_pose.gd")
 const CLOSE_BIRD := "res://assets/models/folk/walter.glb"
 const LANTERNS := 60
 const LANTERN_TOP := 75.0
+# RenderingServer uses these local-space bounds for each view's native frustum.
+# Slack amortizes updates instead of changing the custom AABB every frame.
+const BOUNDS_SLACK := 12.0
+const BIRD_VERTEX_SWAY := 0.5 # maximum authored shader flap (UV.x <= 1)
+var _bird_draw_radius := 0.0
+var _lantern_draw_radius := 0.0
+var _bounds_started := false
+var bounds_refreshes := 0 # instrumentation/tests; no frame-rate claim
 
 var penguins: MultiMeshInstance3D
 var lanterns: MultiMeshInstance3D
@@ -54,6 +62,8 @@ func build() -> SkyLife:
 		lights.append({})
 		_release(i, rng.randf_range(-18.0, LANTERN_TOP - 5.0))     # already scattered up the sky
 	add_child(lanterns)
+	_bird_draw_radius = _draw_radius(penguins.multimesh.mesh, 2.2, BIRD_VERTEX_SWAY)
+	_lantern_draw_radius = _draw_radius(lanterns.multimesh.mesh, 1.6, 0.0)
 	_step(0.0)
 	return self
 
@@ -72,12 +82,32 @@ func _instances(mesh: Mesh, n: int, mat: Material) -> MultiMeshInstance3D:
 	return mi
 
 
+## Circumscribe every possible rotated/scaled mesh vertex, including the bird
+## shader's maximum flap along local Y. Never infer visibility from a single
+## camera, so split screens and secondary windows keep their independent culling.
+static func _draw_radius(mesh: Mesh, scale_: float, shader_y: float) -> float:
+	var a := mesh.get_aabb()
+	var extent := a.position.abs().max(a.end.abs())
+	extent.y += shader_y
+	return extent.length() * scale_ + 0.1
+
+
+func _refresh_bounds(batch: MultiMeshInstance3D, low: Vector3, high: Vector3, radius: float) -> void:
+	if not low.is_finite() or not high.is_finite():
+		return
+	var tight := AABB(low, high - low).grow(radius)
+	if not _bounds_started or not batch.custom_aabb.encloses(tight):
+		batch.custom_aabb = tight.grow(BOUNDS_SLACK)
+		bounds_refreshes += 1
+
+
 func _process(dt: float) -> void:
 	_step(dt)
 
 
 func _step(dt: float) -> void:
 	t += dt
+	var bird_low := Vector3(INF, INF, INF); var bird_high := -bird_low
 	var k := 0
 	for f in flocks:
 		f.a += f.speed * dt
@@ -86,24 +116,27 @@ func _step(dt: float) -> void:
 		var fwd := (ahead - lead).normalized()
 		var right := fwd.cross(Vector3.UP).normalized()
 		var bank := -signf(f.speed) * 0.25                               # leaning into the turn
+		var b := Basis.looking_at(fwd, Vector3.UP).rotated(fwd, bank)
 		for i in f.n:
 			var row: int = (i + 1) / 2
 			var side: float = 0.0 if i == 0 else (1.0 if i % 2 == 1 else -1.0)
 			var at: Vector3 = lead - fwd * row * 2.6 + right * side * row * 2.2
 			at.y += sin(t * 0.7 + i * 1.3) * 0.4 - row * 0.3
-			var b := Basis.looking_at(fwd, Vector3.UP).rotated(fwd, bank)
+			bird_low = bird_low.min(at); bird_high = bird_high.max(at)
 			var size := 0.0 if k == out_k else 2.2
 			penguins.multimesh.set_instance_transform(k, Transform3D(b.scaled(Vector3.ONE * size), at))
 			if birds.size() <= k:
 				birds.append(at)
 			birds[k] = at
 			k += 1
+	_refresh_bounds(penguins, bird_low, bird_high, _bird_draw_radius)
 	_straggler(dt)
 	var w = get_node_or_null("/root/Wind") if is_inside_tree() else null
 	var drift := Vector3(1.2, 0, 0.4)
 	if w != null:
 		var v: Vector3 = w.at(Vector3(0, 10, 120))
 		drift = Vector3(v.x, 0, v.z) * 0.25
+	var lantern_low := Vector3(INF, INF, INF); var lantern_high := -lantern_low
 	for i in LANTERNS:
 		var l: Dictionary = lights[i]
 		l.pos += (Vector3(0, l.rise, 0) + drift) * dt
@@ -113,8 +146,11 @@ func _step(dt: float) -> void:
 		var sway := Vector3(sin(t * 0.9 + l.phase) * 0.35, 0, cos(t * 0.7 + l.phase) * 0.35)
 		var fade := clampf((LANTERN_TOP - l.pos.y) / 25.0, 0.0, 1.0)
 		var xf := Transform3D(Basis(Vector3(0, 0, 1), sin(t + l.phase) * 0.08).scaled(Vector3.ONE * 1.6), l.pos + sway)
+		lantern_low = lantern_low.min(xf.origin); lantern_high = lantern_high.max(xf.origin)
 		lanterns.multimesh.set_instance_transform(i, xf)
 		lanterns.multimesh.set_instance_custom_data(i, Color(fade, l.phase, 0, 0))
+	_refresh_bounds(lanterns, lantern_low, lantern_high, _lantern_draw_radius)
+	_bounds_started = true
 
 
 # ------------------------------------------------------------------ the one that falls out
@@ -522,3 +558,4 @@ void fragment() {
 	var m := ShaderMaterial.new()
 	m.shader = sh
 	return m
+

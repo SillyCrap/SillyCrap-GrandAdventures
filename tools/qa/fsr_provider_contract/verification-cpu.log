@@ -1,0 +1,39 @@
+PASS missing exported functions fail closed
+PASS unreasonable provider count fails closed
+PASS real ABI two-pass enumeration does not assume order
+PASS unlisted version rejected
+PASS mismatched context provider rejected/destroyed
+PASS old or unknown requirement query fails closed
+PASS unknown required resource fails closed
+PASS explicit override and matching queried context
+PASS provider verified but no dispatch claimed yet
+PASS second viewport uses independent context
+PASS first viewport records exact ABI dispatch
+PASS recorded proof is per-frame
+PASS second viewport not falsely certified
+PASS second viewport small resolution
+PASS first-frame reset set
+PASS stable history does not reset every frame
+PASS camera cut isolates seat history
+PASS camera cut resets current context
+PASS dynamic render size resets history
+PASS alias input/output rejected before SDK call
+PASS wrong render-resource size rejects
+PASS missing UAV output usage rejected
+PASS wrong motion format rejected
+PASS invalid frame time rejected
+PASS seconds accidentally passed instead of milliseconds rejected
+PASS SDK dispatch failure cannot masquerade as FSR
+PASS recovery resets accumulation
+PASS fence-safe close leaves other seat intact
+PASS new context lifetime on output resize
+PASS recreated output size works
+PASS close resized context
+PASS resource requirements per actual context
+PASS missing required reactive mask fails closed
+PASS actual required reactive mask accepted
+PASS close reactive viewport
+PASS static size context
+PASS static size context rejects dynamic resize
+PASS all mock contexts destroyed exactly
+CPU MOCK ABI CONTRACT 38 passed; 8 create, 8 destroy, 10 SDK dispatch calls. NO GPU OR DLL TEST.

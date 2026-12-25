@@ -1,0 +1,176 @@
+extends "res://scripts/land/cell_stream.gd"
+## Opt-in baked-land runtime caller. No current authored certification
+## sidecars exist. Keep default/fallback build intact until they do.
+## The admission owner must also gate player travel using can_arrive().
+
+var _initial := PackedStringArray()
+var _requested: Array[String] = []
+var _probes := {}
+var _far := {}
+var _tick := 0.0
+var _lead := 96.0
+var _admission := []
+var _manifest_ok := false
+var _clock := 0.0
+var _probe_retries := {}
+var _probe_retry_at := {}
+var _auto_interest := false
+
+
+# Plan is a native dictionary from an audited sidecar. Required groups pin
+# the entire initial safe corridor: spawn, all continue/checkpoint pads,
+# transport origins/destinations, story routes, cameras. Never guess these
+# from atlas coordinates. All positions must have physical mesh coverage.
+func configure_plan(plan: Dictionary, cells: Array, material: Material, side: float) -> bool:
+	if not OPT_IN in OS.get_cmdline_user_args() or int(plan.get("schema",0))!=1:
+		return false
+	if not plan.get("native_route_certificate",false) or not plan.get("admission_owner_verified",false):
+		return false
+	var keys: Variant = plan.get("grid_keys")
+	var generation := String(plan.get("generation",""))
+	if not keys is PackedStringArray or keys.size()!=cells.size() or generation.is_empty():
+		return false
+	var required: Variant = plan.get("required")
+	var probes: Variant = plan.get("probes")
+	var lead := float(plan.get("lead_radius",96.0))
+	if not required is Dictionary or not probes is Dictionary or not is_finite(lead) or lead<48.0:
+		return false
+	if not configure(generation,cells,material,side,keys):
+		return false
+	var selected := PackedStringArray()
+	var allpoints := []
+	for bucket in ["spawn","continue","transport","route","camera"]:
+		var points: Variant = required.get(bucket)
+		if not points is Array or points.is_empty():return false
+		for p: Variant in points:
+			if not p is Vector3 or not p.is_finite() or interested(p,0.).is_empty():return false
+			allpoints.append(p)
+			for key in interested(p,lead):
+				if not selected.has(key):selected.append(key)
+	# Require real ray segments for every cell before partial instantiation.
+	# Native actual collision confirmation happens only after tree attach.
+	for suffix in keys:
+		var ray_segments: Variant = probes.get(suffix)
+		if not ray_segments is Array or ray_segments.is_empty():return false
+		for segment: Variant in ray_segments:
+			if not segment is Array or segment.size()!=2 or not segment[0] is Vector3 or not segment[1] is Vector3:
+				return false
+			if not segment[0].is_finite() or not segment[1].is_finite() or segment[0].is_equal_approx(segment[1]):return false
+		_probes[generation+":"+suffix]=ray_segments
+	if selected.is_empty() or selected.size()==cells.size():
+		return false # ordinary full build is simpler if everything is pinned.
+	_initial = selected
+	_initial.sort()
+	_admission = allpoints
+	_lead = lead
+	_auto_interest = bool(plan.get("auto_interest",true))
+	_manifest_ok = true
+	return true
+
+
+# Detached worker builds only pinned near/physical cells. Unpublished far
+# cells keep their ORIGINAL plain skyline meshes, not invisible mountains.
+func prepare_manifest() -> bool:
+	if not _manifest_ok or is_inside_tree():return false
+	for key in _initial:
+		if state(key)!=CellState.MISSING:return false
+	for key in _initial:
+		if not prepare_initial(key):return false
+	for key in ids():
+		if _initial.has(key):continue
+		var row: Dictionary = _entries[key]
+		var proxy := MeshInstance3D.new()
+		proxy.name = "StreamPlainProxy_%d" % _far.size()
+		proxy.mesh = row.pair[1]
+		proxy.material_override = _material
+		proxy.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(proxy)
+		_far[key]=proxy
+	return true
+
+
+func initial_keys() -> PackedStringArray:
+	return _initial.duplicate()
+
+
+func initial_ready() -> bool:
+	if not _manifest_ok:return false
+	for key in _initial:
+		if state(key)!=CellState.READY:return false
+	for p in _admission:
+		if not can_arrive(p):return false
+	return true
+
+
+# Host passes authoritative local AND remote player positions, cameras and
+# destination pins via this common union. Positions outside this bake are
+# fine: the other runtime owns them. No eviction/reset on seat disconnect.
+func request_points(points: Array) -> void:
+	var rank := {}
+	for p: Variant in points:
+		if not p is Vector3 or not p.is_finite():continue
+		for key in interested(p,_lead):
+			if state(key)==CellState.MISSING:
+				if not _requested.has(key):_requested.append(key)
+				var box := bounds(key)
+				var dx := maxf(0.,maxf(box.position.x-p.x,p.x-box.end.x))
+				var dz := maxf(0.,maxf(box.position.z-p.z,p.z-box.end.z))
+				rank[key]=minf(rank.get(key,INF),dx*dx+dz*dz)
+	_requested.sort_custom(func(a,b):
+		var da:float=rank.get(a,INF)
+		var db:float=rank.get(b,INF)
+		return a<b if da==db else da<db)
+
+
+func _ready() -> void:
+	super._ready()
+	set_physics_process(_manifest_ok)
+
+
+func _physics_process(dt: float) -> void:
+	if not _manifest_ok:return
+	_clock+=dt
+	_tick+=dt
+	if _auto_interest and _tick>=.15:
+		_tick=0.
+		_collect_interest()
+	# One real terrain cell per frame; renderer/physics registration is not
+	# a worker-free operation. Keep existing geometry/collision intact.
+	if not _requested.is_empty():
+		var key: String = _requested[0]
+		_requested.remove_at(0)
+		if publish(key) and _far.has(key):
+			_far[key].hide()
+			_far[key].queue_free()
+			_far.erase(key)
+	for key in ids():
+		if state(key)!=CellState.ATTACHED or Engine.get_physics_frames()<_entries[key].attached_frame+2 or _clock<float(_probe_retry_at.get(key,0.)):continue
+		if not certify(key,_probes[key]) and state(key)!=CellState.FAILED:
+			var tries:=int(_probe_retries.get(key,0))+1
+			_probe_retries[key]=tries
+			_probe_retry_at[key]=_clock+.25
+			if tries>=3:
+				_entries[key].state=CellState.FAILED
+				push_warning("Terrain streaming cell failed physical probes: "+key)
+
+
+func _collect_interest() -> void:
+	var points := []
+	for p in get_tree().get_nodes_in_group("pet"):
+		if p is Node3D:
+			points.append(p.global_position)
+			if p is CharacterBody3D:
+				for sec in range(1,5):points.append(p.global_position+p.velocity*float(sec))
+	var top := get_parent()
+	while top!=null:
+		if top.get_script()!=null and top.get_script().resource_path=="res://scripts/main.gd":
+			for seat in top.players:
+				if is_instance_valid(seat.pet):
+					points.append(seat.pet.global_position)
+					for sec in range(1,5):points.append(seat.pet.global_position+seat.pet.velocity*float(sec))
+				if is_instance_valid(seat.cam):points.append(seat.cam.global_position)
+			break
+		top=top.get_parent()
+	var camera := get_viewport().get_camera_3d()
+	if is_instance_valid(camera):points.append(camera.global_position)
+	request_points(points)

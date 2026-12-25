@@ -7,7 +7,7 @@ extends Node3D
 
 const SKIN := preload("res://scripts/land/skin.gd")
 const OPT_IN := "--experimental-baked-cell-stream"
-enum CellState { MISSING, ATTACHED, READY, FAILED }
+enum CellState { MISSING, ATTACHED, READY, FAILED, PREPARED }
 
 var _entries: Dictionary = {}
 var _generation := ""
@@ -89,10 +89,39 @@ func interested(point: Vector3, radius: float) -> PackedStringArray:
 func publish(key: String) -> bool:
 	if not is_inside_tree() or OS.get_thread_caller_id() != OS.get_main_thread_id():
 		return false
-	if not _entries.has(key) or state(key) != CellState.MISSING:
-		return false
-	# Mesh and shape positions are already in world coordinates.
 	if not global_transform.is_equal_approx(Transform3D.IDENTITY):
+		return false
+	if not _make_cell(key):
+		return false
+	_mark_attached(key)
+	return true
+
+
+# Prepare only selected bootstrap cells on the detached world builder,
+# exactly as BakedLand.build traditionally constructs everything off-tree.
+# They enter physics when the actual MountainLevel joins, never rebuilt.
+func prepare_initial(key: String) -> bool:
+	if is_inside_tree() or not transform.is_equal_approx(Transform3D.IDENTITY):
+		return false
+	if not _make_cell(key):
+		return false
+	_entries[key].state = CellState.PREPARED
+	return true
+
+
+func _ready() -> void:
+	for key in ids():
+		if state(key)==CellState.PREPARED:
+			_mark_attached(key)
+
+
+func _mark_attached(key: String) -> void:
+	_entries[key].attached_frame = Engine.get_physics_frames()
+	_entries[key].state = CellState.ATTACHED
+
+
+func _make_cell(key: String) -> bool:
+	if not _entries.has(key) or state(key) != CellState.MISSING:
 		return false
 	var row: Dictionary = _entries[key]
 	var chunk := Node3D.new()
@@ -102,12 +131,13 @@ func publish(key: String) -> bool:
 	body.add_to_group("land")
 	chunk.add_child(body)
 	SKIN.show(chunk, body, row.pair, _material, _side)
+	# Do not let WORLD_BUDGET merge streaming ownership across cells.
+	chunk.get_child(1).name = "Near"
+	chunk.get_child(2).name = "Plain"
 	chunk.set_meta("region_cell_id", key)
 	add_child(chunk)
 	row.node = chunk
 	row.body = body
-	row.attached_frame = Engine.get_physics_frames()
-	row.state = CellState.ATTACHED
 	return true
 
 
