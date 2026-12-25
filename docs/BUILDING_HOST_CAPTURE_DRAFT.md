@@ -1,0 +1,19 @@
+# Actual native host owner identity capture — draft only
+
+`tests/building_stream_host_capture.gd` is an additive source-only QA helper, not runtime game code and not a final host certificate. It matches the final package author schema and intentionally **cannot** mark `actual_native_host_verified=true` or write `user://building_stream_host_certified.res`. Final independently reviewed combined native main-host acceptance (including actor-authoritative sweeps and explicit portal/destination/initial pins) must approve and promote the exact draft separately. No synthetic local region fixture can capture a host. No hardware/export claim.
+
+The final combined actual Main QA writes its actual acceptance assertions to `user://building_stream_host_native_acceptance.log`, closes it, and while actual Game Level/host are still alive calls:
+
+```gdscript
+var capture = load("res://tests/building_stream_host_capture.gd").write_draft(
+    main, main.world_stream_host, final_source_commit, exact_native_profile,
+    {"LanternTown":true,"JadeValley":true,"HoneyBog":true})
+```
+
+`final_source_commit` is the externally pinned exact 40-hex source commit, not inferred. Native profile must match actual Engine hash/string, project game version, OS/arch/features and FINE lite/plain/handheld. Source fingerprint from exact existing assembly bake. Report byte SHA required; the helper does not independently judge report results. Requires actual attached `res://scripts/main.gd`, actual Main-owned `res://scripts/level.gd`, actual registered/admitted `world_stream_host_candidate.gd` and nonzero host checks; actual `Level.town`, `Level.valley.jade`, `Level.valley.bog` identities. No alternate/synthetic lookalikes.
+
+Exactly 15 Lantern +5 Jade +1 Bog (or an explicitly opted regional subset) qualified owner names, no duplicate or unexpected registrations. Relative authored path derived from actual region parent `Region/Name`, not a guessed label; additional real Level-relative path in evidence. Global actual Transform3D and conservative local bounds, original's frozen order full key recomputed against exact cache context, final plan SHA computed from actual root metadata. A resident owner must have original body registered to actual native world space and expected shape count, exactly one admission and no fallback. A cold owner must contain only original Far for its own geometry, no Near, Body or swing-door allocation; blocked/queued/attaching, missing or invalid owners fail draft. External authored children such as wind are allowed; no false claim of root child-count==1. Captures region-resident/cold counts, actual host checks/diagnostics and per-owner native statuses; extra evidence is separate from typed cert row. Draft false flag is immutable in this helper.
+
+Success returns `ok`, `certificate`, `evidence`, `draft_path`; writes `user://building_stream_host_draft.res` with typed meta `building_proxy_host_certificate` and `building_proxy_native_capture`. No default, shipping path or certified file is modified. Final package wrapper must independently validate exact report SHA, profile/source and native source matching proxy/full rows, after explicit host review and separate promotion; no automatic promotion or fabricated certificate.
+
+Tiny native Godot 4.8 negative/parse QA 7/7: wrong platform/profile and invalid commit rejected; synthetic attached scene cannot capture or write draft; no draft/cert file fabricated; expected actual region owner counts exact. No full world in this QA. Exit0 with preexisting cleanup resource warning only. Actual combined host still must run positive identity capture and real physical actor/portal acceptance. Native test `godot --headless --path . --script res://tests/building_stream_host_capture_qa.gd` with isolated `XDG_DATA_HOME`; archived log under `tools/qa/building_host_capture_scope/`.
