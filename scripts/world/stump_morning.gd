@@ -3,7 +3,7 @@ extends Node
 ## up, one after the other, and there you are. Everybody else who's playing drops in as a blob of honey (honey_arrival.gd), onto the rug.
 ##
 ## main.gd calls wake() once a new game has begun. Tests that call game.start() themselves still begin in Lantern Town.
-## Anybody can cut it short: press something, or push the stick.
+## Player 1 can cut it short: press something, or push the stick.
 
 const HONEY := preload("res://scripts/props/honey_arrival.gd")
 const SLEEP := 4.4                                 # seconds till the first one wakes
@@ -19,8 +19,35 @@ var _z := 0.6
 var _cut := false
 
 
+static func can_wake(main_) -> bool:
+	if main_.level == null or not is_instance_valid(main_.level.home): return false
+	var h = main_.level.home
+	if not h.is_inside_tree() or not is_instance_valid(h.house) or not h.house.is_inside_tree(): return false
+	var fire = h.fire(main_.level)
+	if not is_instance_valid(fire) or not fire.is_inside_tree() or not fire.checkpoint_position().is_finite(): return false
+	if fire.seat_pads.size() != Game.CHECKPOINT_PADS.size(): return false
+	for i in 7:
+		if not h.bunk(i).is_finite() or not h.indoors(h.bunk(i)): return false
+	return true
+
+
+## Seed the actual home checkpoint before join() creates cameras or bodies.
+## Fresh title starts only; explicit Load and network guests retain their path.
+static func seed_home(main_) -> void:
+	var fire = main_.level.home.fire(main_.level)
+	fire.light_up()
+	Game.set_block_signals(true)
+	Game.set_checkpoint(fire.checkpoint_position(),1)
+	Game.set_block_signals(false)
+	for i in 2:
+		var pet: Pet = [main_.stiffles,main_.larry][i]
+		pet.global_position = main_.level.home.bunk(i)
+		pet.velocity = Vector3.ZERO
+		pet.reset_physics_interpolation()
+
+
 static func wake(main_) -> Node:
-	if main_.level == null or not is_instance_valid(main_.level.home): return null
+	if not can_wake(main_): return null
 	var me = new(); me.name = "StumpMorning"; me.main = main_; me.home = main_.level.home; main_.add_child(me); me._begin(); return me
 
 
@@ -28,7 +55,11 @@ func _begin() -> void:
 	var spare := []; var heroes := [main.stiffles, main.larry]
 	for i in 2:
 		var p: Pet = heroes[i]
-		if p.roster_dormant: continue                          # (nobody's playing them today)
+		var seated: bool = main.players.any(func(pl): return pl.pet == p and not pl.leaving)
+		if p.roster_dormant and not seated: continue            # unselected sidekicks stay hidden
+		if seated and p.roster_dormant:
+			p.set_roster_dormant(false)
+			p.controlled = true
 		_put(p, i); p.dozing = true; beds.append({"pet": p, "up": SLEEP + 0.7 * beds.size(), "awake": false})
 	for pl in main.players: if not pl.pet in heroes: spare.append(pl.pet)
 	for i in spare.size():
@@ -69,7 +100,7 @@ func _aim(shot: Dictionary, k: float) -> void:
 
 func _process(dt: float) -> void:
 	_t += dt
-	if not _cut and _t > 0.8 and main.players.any(func(pl): return _wants_up(pl)):
+	if not _cut and _t > 0.8 and main.players.any(func(pl): return pl.slot == 1 and _wants_up(pl)):
 		_cut = true; var soon := 0.0
 		for b in beds: if not b.awake: b.up = minf(b.up, _t + soon); soon += 0.35
 		for g in guests: if not g.here: g["in"] = minf(g["in"], _t + 0.2 + soon); soon += 0.3

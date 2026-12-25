@@ -13,6 +13,8 @@ enum State { TITLE, PLAYING, WON }
 const LEAVE_HOLD := 1.0
 const LAYOUT_TIME := 0.45
 const PLAYER_VIEW_PANEL := preload("res://scripts/player_view_panel.gd")
+const SEAT_WALLET := preload("res://scripts/seat_wallet_hud.gd")
+const STUMP_MORNING := preload("res://scripts/world/stump_morning.gd")
 const BLOB_SHADER := """
 shader_type canvas_item;
 uniform vec4 rim_color : source_color = vec4(1.0, 0.82, 0.2, 1.0);
@@ -46,6 +48,7 @@ class Player:
 	var tag: Label
 	var note: Label
 	var map_notice: Label
+	var wallet_hud
 	var map_timer: Tween
 	var route_hint: Label
 	var flash: ColorRect
@@ -479,6 +482,11 @@ func _update_wallet_labels() -> void:
 	# The existing global HUD is P1's, not a shared stash.
 	if is_instance_valid(honey_label) and not guest and players.size()>1: honey_label.text = "P1  "+honey_label.text
 	if is_instance_valid(gold_label) and not guest and players.size()>1: gold_label.text = "P1  "+gold_label.text
+	# The existing counters now belong to each rendered player view.
+	for label in [honey_label,gold_label,map_label]:
+		if is_instance_valid(label): label.visible = players.is_empty()
+	for pl in players:
+		if is_instance_valid(pl.wallet_hud): pl.wallet_hud.set_seat(net.my_slot if guest and net else pl.slot, guest)
 
 var guest := false                  # this game's showing someone else's world (joined over the network)
 const HONEY_SWAP := preload("res://scripts/props/honey_swap.gd")
@@ -515,6 +523,7 @@ func become_guest(char_name: String) -> void:
 		pl.pet = p
 		pl.cam.follow(p)
 		pl.tag.text = "P%d  %s" % [net.my_slot, char_name]
+	_update_wallet_labels()
 	_flash("Joined! You're %s." % char_name)
 
 
@@ -1151,6 +1160,23 @@ func _make_view(pl: Player, def: Dictionary) -> void:
 	pl.tag = _label("P%d  %s" % [pl.slot, pl.pet.char_name], 22, def.color)
 	pl.tag.position = Vector2(14, 10)
 	pl.view.add_child(pl.tag)
+	if not pl.remote:
+		pl.wallet_hud = SEAT_WALLET.new().setup(net.my_slot if guest and net else pl.slot,guest,story.found if story else 0,Story.PIECES)
+		pl.view.add_child(pl.wallet_hud)
+		pl.wallet_hud.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+		pl.wallet_hud.grow_vertical = Control.GROW_DIRECTION_BEGIN
+		pl.wallet_hud.offset_left = 14
+		pl.wallet_hud.offset_bottom = -8
+		if pl.slot == 5:
+			pl.wallet_hud.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+			pl.wallet_hud.grow_horizontal = Control.GROW_DIRECTION_BOTH
+			pl.wallet_hud.offset_bottom = -18
+			for item in [pl.wallet_hud.map_label,pl.wallet_hud.gold_label,pl.wallet_hud.honey_label]:
+				item.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			pl.view.resized.connect(func():
+				if is_instance_valid(pl.wallet_hud):
+					pl.wallet_hud.offset_bottom = -maxf(18.0,pl.view.size.y*.15))
+		if story: story.map_changed.connect(pl.wallet_hud.set_map)
 	pl.map_notice = _label("Map updated",16,Color("#ffdf93"))
 	pl.map_notice.hide()
 	pl.tag.add_child(pl.map_notice)
@@ -1219,6 +1245,7 @@ static func layout_rects(slots: Array, screen: Vector2) -> Dictionary:
 
 
 func _layout(instant: bool) -> void:
+	_update_wallet_labels()
 	var on_big := players.filter(func(pl): return not pl.remote and (cast == null or not cast.is_cast(pl.slot)))
 	if on_big.is_empty():
 		on_big = players                                           # (everyone's on their own device: keep the big one going)
@@ -1750,6 +1777,18 @@ func _finish_title_adventure(request: Dictionary) -> void:
 	if devices.is_empty():
 		devices.append(-1)
 	var hosting := bool(request.get("host",false))
+	# New adventures must never silently fall back to Lantern Town. A
+	# deferred campfire survey may still be registering on the first frame.
+	if fresh:
+		for i in 4:
+			if STUMP_MORNING.can_wake(self): break
+			await get_tree().physics_frame
+			await get_tree().process_frame
+		if not STUMP_MORNING.can_wake(self):
+			_title_loading = false
+			if is_instance_valid(_title_picker): _title_picker.dismiss()
+			_flash("The home checkpoint is not ready. Your adventure has not started.")
+			return
 	var previous_poll := get_tree().multiplayer_poll
 	if hosting:
 		# Reserve the port before discarding the menu, but do not let incoming
@@ -1794,10 +1833,11 @@ func _finish_title_adventure(request: Dictionary) -> void:
 		return
 	var opening_status: Dictionary = preload("res://scripts/opening_story_start.gd").prepare(self,fresh)
 	print("Opening chapter: ",opening_status.get("reason","unavailable"))
+	if fresh: STUMP_MORNING.seed_home(self)
 	start(0,int(devices[0]),devices)
 	if fresh:
 		exploration_map.from_home()
-		preload("res://scripts/world/stump_morning.gd").wake(self)
+		STUMP_MORNING.wake(self)
 	if hosting:
 		get_tree().multiplayer_poll = previous_poll
 	if net.mode == NetCoop.Mode.HOST:
