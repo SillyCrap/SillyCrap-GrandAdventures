@@ -2032,7 +2032,48 @@
       "source_sha256": "f8a5e52c615e999e8bcd82a7b9d7ebe5ff4ba7aaaadb8eb90ad237fe244d597f",
       "source_vertices": 150880,
       "status": "verified authoring candidate",
-      "zero_weight_vertices": 0
+      "zero_weight_vertices": 0,
+      "measured_specialized_retake": {
+        "output_sha256": "0b5c075bdbd9fe6a6fccd28c45abbcdcec38a3a3891b9ef8eb377eacba19a621",
+        "source_candidate_sha256": "82a59b8ab9e5b4fa49928ad05cd0d7260bd1736009f3acf194414a721eab9e5b",
+        "bones": 40,
+        "zero_weight_vertices": 0,
+        "locomotion": "ground",
+        "qa": {
+          "idle": {
+            "edge_ratio_p99": 1.0493,
+            "edge_fraction_above_2x": 0.000006,
+            "edge_ratio_max": 2.50006,
+            "loop_position_error": 0,
+            "peak_vertex_movement": 0.043602852833276765,
+            "severe_edges_ratio_gt2_growth_gt_1cm": 0,
+            "max_edge_growth_m": 0.004196236411782586
+          },
+          "walk": {
+            "edge_ratio_p99": 1.17741,
+            "edge_fraction_above_2x": 0.000495,
+            "edge_ratio_max": 8.15596,
+            "loop_position_error": 0,
+            "peak_vertex_movement": 0.07621931066005756,
+            "severe_edges_ratio_gt2_growth_gt_1cm": 6,
+            "max_edge_growth_m": 0.017056149534721107
+          }
+        },
+        "roundtrip": {
+          "idle_Armature": [
+            1,
+            60
+          ],
+          "walk_Armature": [
+            1,
+            30
+          ]
+        },
+        "report": "tools/blender/review_evidence/doc_articulation.json",
+        "production_ready": false,
+        "preview_delivered": true,
+        "remaining_blocker": "Six localized costume/forearm seams, review only"
+      }
     },
     {
       "bones": 28,
@@ -2072,7 +2113,48 @@
       "source_sha256": "2776bc8497a46d4253d6cdd474787f76e57e2a4f6614dce0f6ed72f7bd4e59d7",
       "source_vertices": 145482,
       "status": "verified authoring candidate",
-      "zero_weight_vertices": 0
+      "zero_weight_vertices": 0,
+      "measured_specialized_retake": {
+        "output_sha256": "482609ba81a2980e5167b331aef18ea1c5415bfe4fbe37cc9cf253116233c601",
+        "source_candidate_sha256": "79243c52f4e976a2ad2235570bed28396b9489cfb885544a8c973d36f96a9e5a",
+        "bones": 28,
+        "zero_weight_vertices": 0,
+        "locomotion": "hover in walk slot; no unsafe fused leg stride",
+        "qa": {
+          "idle": {
+            "edge_ratio_p99": 1.03521,
+            "edge_fraction_above_2x": 0,
+            "edge_ratio_max": 1.24371,
+            "loop_position_error": 0,
+            "peak_vertex_movement": 0.032813358122353094,
+            "severe_edges_ratio_gt2_growth_gt_1cm": 0,
+            "max_edge_growth_m": 0.0008467381477982785
+          },
+          "walk": {
+            "edge_ratio_p99": 1.13193,
+            "edge_fraction_above_2x": 0.000257,
+            "edge_ratio_max": 9.8175,
+            "loop_position_error": 0,
+            "peak_vertex_movement": 0.14077791985309868,
+            "severe_edges_ratio_gt2_growth_gt_1cm": 0,
+            "max_edge_growth_m": 0.011843110734448761
+          }
+        },
+        "roundtrip": {
+          "idle_Armature": [
+            1,
+            60
+          ],
+          "walk_Armature": [
+            1,
+            30
+          ]
+        },
+        "report": "tools/blender/review_evidence/marty_articulation.json",
+        "production_ready": false,
+        "preview_delivered": true,
+        "remaining_blocker": "Zero severe native, intentional hover rather than ground walk; no runtime replacement"
+      }
     },
     {
       "bones": 24,
