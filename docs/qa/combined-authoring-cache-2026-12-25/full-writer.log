@@ -1,0 +1,275 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS disposable data and no previous legacy save
+STARTUP PROFILE mountain begin
+STARTUP PROFILE mountain / base paths and town extension delta_ms=1733.353 total_ms=1733.353 engine_static_bytes=655147600
+STARTUP PROFILE terrain exact disk cache written=true
+STARTUP PROFILE mountain / terrain heightfield and render cells delta_ms=5401.807 total_ms=7135.16 engine_static_bytes=801696970
+STARTUP PROFILE mountain / lower world, farm, ridge and valley delta_ms=41799.647 total_ms=48934.807 engine_static_bytes=1738423296
+CITY GUILD BLOCKS 64 connected compounds 14 accessible stairs 6
+STARTUP PROFILE mountain / high mountain and towns delta_ms=9147.554 total_ms=58082.361 engine_static_bytes=2356173240
+STARTUP PROFILE mountain / mansion, docks, club and mine delta_ms=780.22 total_ms=58862.581 engine_static_bytes=2407443632
+STARTUP PROFILE mountain / gloom, honey route, harbor and ferries delta_ms=4510.642 total_ms=63373.223 engine_static_bytes=2505226043
+STARTUP PROFILE mountain / final details, paths, camera collision delta_ms=3605.406 total_ms=66978.629 engine_static_bytes=2620301593
+STARTUP PROFILE world_budget begin
+STARTUP PROFILE world_budget / protect script-held instances delta_ms=517.418 total_ms=517.418 engine_static_bytes=2620769641
+STARTUP PROFILE world_budget / merge static pieces delta_ms=287.471 total_ms=804.889 engine_static_bytes=2625380945
+STARTUP PROFILE world_budget / split foliage cells delta_ms=61.233 total_ms=866.122 engine_static_bytes=2625380945
+STARTUP PROFILE world_budget / visibility range and lights delta_ms=79.254 total_ms=945.376 engine_static_bytes=2625380945
+STARTUP PROFILE world_budget begin
+STARTUP PROFILE world_budget / protect script-held instances delta_ms=0.304 total_ms=0.304 engine_static_bytes=2944752444
+STARTUP PROFILE world_budget / merge static pieces delta_ms=0.947 total_ms=1.251 engine_static_bytes=2944740944
+STARTUP PROFILE world_budget / split foliage cells delta_ms=0.068 total_ms=1.319 engine_static_bytes=2944740944
+STARTUP PROFILE world_budget / visibility range and lights delta_ms=0.159 total_ms=1.478 engine_static_bytes=2944740944
+REGION_FULL_MAIN_READY_US 79404210 optin=true
+GOLDEN_ROUTE fitted from (-192.1502, 192.7757, -777.4478) and (-211.0685, 172.0, -904.4068)
+COMBINED_BUILDING_STATS {"hits":0,"misses":0,"skips":0,"source_ms":1790.515,"writes":69}
+COMBINED_BUILDING_SOURCE c872a8c0e2ccab29226d8f79714b98350c97663e03d143962e8f35ed6bb70e51
+COMBINED_BUILDING_RECORD_COUNTS standard=69 exact=69 unsupported=0 total_kept=664
+COMBINED_BUILDING_PLACEMENTS 67 digest=1f51284f44297a24ad286a1694e5c25837829861da775212c4e9eb35c2288a42
+PASS actual full world standard building payloads and placements captured
+PASS actual full writer creates eligible immutable packs
+PASS write actual full procedural reference fingerprints
+PASS one assembled Works for lantern
+REGION_ADMISSION lantern geometry=true scatter=true location=/root/Main/@Node3D@49039/LanternTown/LanternLand
+PASS explicit config parity lantern
+PASS one assembled Works for jade
+REGION_ADMISSION jade geometry=true scatter=true location=/root/Main/@Node3D@49039/Valley/JadeValley/JadeLand
+PASS explicit config parity jade
+PASS one assembled Works for bog
+REGION_ADMISSION bog geometry=true scatter=true location=/root/Main/@Node3D@49039/Valley/HoneyBog/BogLand
+PASS explicit config parity bog
+PASS one assembled Works for farm
+REGION_ADMISSION farm geometry=true scatter=true location=/root/Main/@Node3D@49039/FarmTerraces/FarmLand
+PASS explicit config parity farm
+PASS one assembled Works for dock
+REGION_ADMISSION dock geometry=true scatter=true location=/root/Main/@Node3D@49039/Ridge/CloudDock/DockLand
+PASS explicit config parity dock
+PASS one assembled Works for stump
+REGION_ADMISSION stump geometry=true scatter=true location=/root/Main/@Node3D@49039/StumpHome/Wood
+PASS explicit config parity stump
+PASS no other Works admitted
+PASS only specified exact opt-in regions
+PASS fresh named save
+PASS fresh save active
+Opening chapter: authentic_story_cast_or_presentation_unavailable
+REGION_FULL_PLAYING_US 253401
+PASS actual fresh two-seat adventure
+PASS both seats wake at actual home
+PASS both registered home checkpoint positions
+PASS distinct seat safe pads
+ROUTE_RAY Lantern (0.0, 20.0) at=(0.0, 20.0) plan_y=-0.59752155542374 hit=(0.0, 0.855934, 20.0)
+PASS registered native route floor Lantern (0.0, 20.0)
+ROUTE_RAY Lantern (0.0, 30.0) at=(0.0, 30.0) plan_y=0.06578948795795 hit=(0.0, 0.06582, 30.0)
+PASS registered native route floor Lantern (0.0, 30.0)
+ROUTE_RAY Lantern (0.0, 42.0) at=(0.0, 42.0) plan_y=0.04433445110917 hit=(0.0, 0.0443, 42.0)
+PASS registered native route floor Lantern (0.0, 42.0)
+ROUTE_RAY Jade (-84.4, -65.0) at=(-84.4, -65.0) plan_y=-31.8788618603139 hit=(-84.4, -31.87884, -65.0)
+PASS registered native route floor Jade (-84.4, -65.0)
+ROUTE_RAY Jade (-84.4, -70.0) at=(-84.4, -70.0) plan_y=-31.8780837974045 hit=(-84.4, -31.87809, -70.0)
+PASS registered native route floor Jade (-84.4, -70.0)
+ROUTE_RAY Jade (-84.4, -74.0) at=(-84.4, -74.0) plan_y=-31.7346086811973 hit=(-84.4, -31.44409, -74.0)
+PASS registered native route floor Jade (-84.4, -74.0)
+ROUTE_RAY Bog (-150.0, -80.0) at=(-150.0, -80.0) plan_y=-31.815149307251 hit=(-150.0, -31.81514, -80.0)
+PASS registered native route floor Bog (-150.0, -80.0)
+ROUTE_RAY Bog (-150.0, -95.0) at=(-150.0, -95.0) plan_y=-31.8359359741211 hit=(-150.0, -31.83596, -95.0)
+PASS registered native route floor Bog (-150.0, -95.0)
+ROUTE_RAY Bog (-153.0, -110.0) at=(-153.0, -110.0) plan_y=-31.5175151824951 hit=(-153.0, -31.51752, -110.0)
+PASS registered native route floor Bog (-153.0, -110.0)
+ROUTE_RAY Farm (47.4, 27.4) at=(47.4, 27.4) plan_y=5.53856189523776 hit=(47.4, 5.853715, 27.4)
+PASS registered native route floor Farm (47.4, 27.4)
+ROUTE_RAY Farm (60.2, 30.2) at=(60.2, 30.2) plan_y=8.7912839774217 hit=(60.2, 9.10691, 30.2)
+PASS registered native route floor Farm (60.2, 30.2)
+ROUTE_RAY Farm (62.0, 39.0) at=(62.0, 39.0) plan_y=9.96586608886719 hit=(62.0, 9.965898, 39.0)
+PASS registered native route floor Farm (62.0, 39.0)
+ROUTE_RAY Dock (52.5, -45.8) at=(52.5, -45.8) plan_y=32.0939431326478 hit=(52.5, 32.18021, -45.8)
+PASS registered native route floor Dock (52.5, -45.8)
+ROUTE_RAY Dock (52.6, -49.0) at=(52.6, -49.0) plan_y=32.0667358294595 hit=(52.6, 32.06678, -49.0)
+PASS registered native route floor Dock (52.6, -49.0)
+ROUTE_RAY Dock (53.2, -52.6) at=(53.2, -52.6) plan_y=32.0523254533327 hit=(53.2, 32.05232, -52.6)
+PASS registered native route floor Dock (53.2, -52.6)
+ROUTE_RAY Stump (-258.0, -13.0) at=(-258.0, -13.0) plan_y=-27.3620233535767 hit=(-258.0, -27.36205, -13.0)
+PASS registered native route floor Stump (-258.0, -13.0)
+ROUTE_RAY Stump (-246.0, -24.0) at=(-246.0, -24.0) plan_y=-26.723051071167 hit=(-246.0, -26.72311, -24.0)
+PASS registered native route floor Stump (-246.0, -24.0)
+ROUTE_RAY Stump (-239.0, -36.0) at=(-239.0, -36.0) plan_y=-27.9800729751587 hit=(-239.0, -27.98004, -36.0)
+PASS registered native route floor Stump (-239.0, -36.0)
+REGION_WATER_Y -0.55000001192093
+PASS actual live river/lake topology
+REGION_HONEY_UNDER (-193.0, -32.45, -94.0) result=["honey", -32.35]
+PASS actual live honey lake registration
+PASS actual two-ferry/four-port network registered
+PASS actual ferry activated PassengerDolphin0
+PASS finite actual ferry landing 0
+PASS finite actual ferry landing 1
+PASS finite actual ferry landing 2
+PASS finite actual ferry landing 3
+PASS actual ferry activated PassengerDolphin1
+PASS finite actual ferry landing 0
+PASS finite actual ferry landing 1
+PASS finite actual ferry landing 2
+PASS finite actual ferry landing 3
+PASS actual attached dock sound registration CloudDock
+PASS actual attached dock sound registration CloudIslandHarbor
+REGION FULL MAIN QA 57/57 optin=true
+ERROR: Pages in use exist at exit in PagedAllocator: N20RasterizerSceneDummy21GeometryInstanceDummyE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:170)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: 183 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2609)
+ERROR: 7 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)
+ERROR: 3 RID allocations of type 'N13RendererDummy15MaterialStorage13DummyMaterialE' were leaked at exit.
+ERROR: 1 RID allocations of type 'N13RendererDummy15MaterialStorage11DummyShaderE' were leaked at exit.
+ERROR: 75 RID allocations of type 'N13RendererDummy9DummyMeshE' were leaked at exit.
+ERROR: 7 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.
+ERROR: 75 RID allocations of type 'N17RendererSceneCull8InstanceE' were leaked at exit.

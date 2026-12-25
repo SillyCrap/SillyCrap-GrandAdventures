@@ -1,0 +1,46 @@
+=== lantern ===
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+REGION SOURCE { "source_path": "user://region_bakes/lantern_proof.res", "source_sha": "d5894aaefe9321b55ce5a4ec0e4dd97e63e41e0d4301fd13f98ec50445d487f5", "context": { "schema": 1, "region": "lantern", "source": { "schema": 1, "engine": "4.8-stable (official)", "engine_hash": "6b1d9928daae3867beddb1110a99468b4b09cf34", "scripts_sha": "4baac8cba52d5cccd59d8f890d3f6dc7b269626cc9963532305687972341ffbb", "script_count": 602, "lower_sha": "082e9b243cdac5e668020b9776d0d5465af613df3ab42fb3c94611e1ab0af151" }, "planned_sha": "dffa3bb97a566d6c2809e55eb11e3a858ede2010ce9f8cf60979729b339b0a7a", "quality_lite": false, "quality_handheld": -1, "live_plan_required": true, "water_features_preserved": true, "rivers": 3, "roads": 10, "bridges": 4, "caves": 0 }, "cells": 20 }
+REGION PACK { "ok": true, "cells": 20, "out": "user://land_cell_packs/lantern_proof", "generation": "lantern_proof:d5894aaefe9321b55ce5a4ec0e4dd97e63e41e0d4301fd13f98ec50445d487f5", "source_sha": "d5894aaefe9321b55ce5a4ec0e4dd97e63e41e0d4301fd13f98ec50445d487f5" }
+WARNING: 8 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2609)
+ERROR: 2 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)
+=== jade ===
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+REGION SOURCE { "source_path": "user://region_bakes/jade_proof.res", "source_sha": "a3a263ebc2b016c632c7beb74a74f82d86dffd914646a3cb12bf93001bea8ac5", "context": { "schema": 1, "region": "jade", "source": { "schema": 1, "engine": "4.8-stable (official)", "engine_hash": "6b1d9928daae3867beddb1110a99468b4b09cf34", "scripts_sha": "4baac8cba52d5cccd59d8f890d3f6dc7b269626cc9963532305687972341ffbb", "script_count": 602, "lower_sha": "082e9b243cdac5e668020b9776d0d5465af613df3ab42fb3c94611e1ab0af151" }, "planned_sha": "689fcceadae99e3b47d330d9fc88383946b77e1eae37bb5fdd596a11bab59bf5", "quality_lite": false, "quality_handheld": -1, "live_plan_required": true, "water_features_preserved": true, "rivers": 1, "roads": 8, "bridges": 2, "caves": 0 }, "cells": 15 }
+REGION PACK { "ok": true, "cells": 15, "out": "user://land_cell_packs/jade_proof", "generation": "jade_proof:a3a263ebc2b016c632c7beb74a74f82d86dffd914646a3cb12bf93001bea8ac5", "source_sha": "a3a263ebc2b016c632c7beb74a74f82d86dffd914646a3cb12bf93001bea8ac5" }
+WARNING: 8 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2609)
+ERROR: 2 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)
+=== bog ===
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+REGION SOURCE { "source_path": "user://region_bakes/bog_proof.res", "source_sha": "dfc7763ca733b1d5ec50d6e32fadcdec3b4a6ee2544362aa072bd5ca95577af2", "context": { "schema": 1, "region": "bog", "source": { "schema": 1, "engine": "4.8-stable (official)", "engine_hash": "6b1d9928daae3867beddb1110a99468b4b09cf34", "scripts_sha": "4baac8cba52d5cccd59d8f890d3f6dc7b269626cc9963532305687972341ffbb", "script_count": 602, "lower_sha": "082e9b243cdac5e668020b9776d0d5465af613df3ab42fb3c94611e1ab0af151" }, "planned_sha": "46a4f8d7d0dc1ad39563ef9f7d1a2821b16947d74d8ad0f85e39d5e289a98a8b", "quality_lite": false, "quality_handheld": -1, "live_plan_required": true, "water_features_preserved": true, "rivers": 0, "roads": 4, "bridges": 0, "caves": 0 }, "cells": 12 }
+REGION PACK { "ok": true, "cells": 12, "out": "user://land_cell_packs/bog_proof", "generation": "bog_proof:dfc7763ca733b1d5ec50d6e32fadcdec3b4a6ee2544362aa072bd5ca95577af2", "source_sha": "dfc7763ca733b1d5ec50d6e32fadcdec3b4a6ee2544362aa072bd5ca95577af2" }
+WARNING: 8 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2609)
+ERROR: 2 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)
+=== farm ===
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+REGION SOURCE { "source_path": "user://region_bakes/farm_proof.res", "source_sha": "d125c8f8cea7868f1700983063f1de4950885eb661dfe7a2e29d68dc7b7c77b7", "context": { "schema": 1, "region": "farm", "source": { "schema": 1, "engine": "4.8-stable (official)", "engine_hash": "6b1d9928daae3867beddb1110a99468b4b09cf34", "scripts_sha": "4baac8cba52d5cccd59d8f890d3f6dc7b269626cc9963532305687972341ffbb", "script_count": 602, "lower_sha": "082e9b243cdac5e668020b9776d0d5465af613df3ab42fb3c94611e1ab0af151" }, "planned_sha": "d6459a4021a75159a7ce28f55df7ae7a88c641737cc9fed69073bea725391210", "quality_lite": false, "quality_handheld": -1, "live_plan_required": true, "water_features_preserved": true, "rivers": 3, "roads": 6, "bridges": 2, "caves": 0 }, "cells": 20 }
+REGION PACK { "ok": true, "cells": 20, "out": "user://land_cell_packs/farm_proof", "generation": "farm_proof:d125c8f8cea7868f1700983063f1de4950885eb661dfe7a2e29d68dc7b7c77b7", "source_sha": "d125c8f8cea7868f1700983063f1de4950885eb661dfe7a2e29d68dc7b7c77b7" }
+=== dock ===
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+REGION SOURCE { "source_path": "user://region_bakes/dock_proof.res", "source_sha": "f511c8c95b58e638b50e66ffbcc1fdb1b2a86a62075b209e6da12980d20adece", "context": { "schema": 1, "region": "dock", "source": { "schema": 1, "engine": "4.8-stable (official)", "engine_hash": "6b1d9928daae3867beddb1110a99468b4b09cf34", "scripts_sha": "4baac8cba52d5cccd59d8f890d3f6dc7b269626cc9963532305687972341ffbb", "script_count": 602, "lower_sha": "082e9b243cdac5e668020b9776d0d5465af613df3ab42fb3c94611e1ab0af151" }, "planned_sha": "b88f38ec5ef2beeb72f3359ea9113bd6f14dffb8730f1aac49398f74baf637f1", "quality_lite": false, "quality_handheld": -1, "live_plan_required": true, "water_features_preserved": true, "rivers": 1, "roads": 3, "bridges": 1, "caves": 0 }, "cells": 18 }
+REGION PACK { "ok": true, "cells": 18, "out": "user://land_cell_packs/dock_proof", "generation": "dock_proof:f511c8c95b58e638b50e66ffbcc1fdb1b2a86a62075b209e6da12980d20adece", "source_sha": "f511c8c95b58e638b50e66ffbcc1fdb1b2a86a62075b209e6da12980d20adece" }
+WARNING: 8 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2609)
+ERROR: 2 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)
+=== stump ===
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+REGION SOURCE { "source_path": "user://region_bakes/stump_proof.res", "source_sha": "8f4657fb338311cde9d0435d7e6931081abb3603e6abbc9eaae916ebb1a2fb45", "context": { "schema": 1, "region": "stump", "source": { "schema": 1, "engine": "4.8-stable (official)", "engine_hash": "6b1d9928daae3867beddb1110a99468b4b09cf34", "scripts_sha": "4baac8cba52d5cccd59d8f890d3f6dc7b269626cc9963532305687972341ffbb", "script_count": 602, "lower_sha": "082e9b243cdac5e668020b9776d0d5465af613df3ab42fb3c94611e1ab0af151" }, "planned_sha": "a267bc86aa4a3c90351faa671fe774e621b06535a3e23cc83728327a530527b1", "quality_lite": false, "quality_handheld": -1, "live_plan_required": true, "water_features_preserved": true, "rivers": 1, "roads": 1, "bridges": 1, "caves": 0 }, "cells": 25 }
+REGION PACK { "ok": true, "cells": 25, "out": "user://land_cell_packs/stump_proof", "generation": "stump_proof:8f4657fb338311cde9d0435d7e6931081abb3603e6abbc9eaae916ebb1a2fb45", "source_sha": "8f4657fb338311cde9d0435d7e6931081abb3603e6abbc9eaae916ebb1a2fb45" }
