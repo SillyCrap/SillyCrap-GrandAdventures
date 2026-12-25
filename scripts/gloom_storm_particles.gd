@@ -20,7 +20,19 @@ static func updraft(root: Node3D, wind: Vector3, weather_scale: float, near: boo
 	ash.mesh = _quad(Vector2(0.61,0.40) * weather_scale, false)
 	ash.color_ramp = _ramp(Color(0.75,0.69,0.63,0.87),Color(0.48,0.44,0.41),0.67)
 	root.add_child(ash)
-	ash.set_deferred("emitting",true)
+	# Preprocess simulates 330 steps immediately. Running it before the
+	# detached world joins the tree asks for 330 invalid world transforms
+	# and seeds the plume at the wrong origin. Keep the authored particle
+	# count/preprocess and activate exactly once at its physical location.
+	if ash.is_inside_tree():
+		ash.set_deferred("emitting",true)
+	else:
+		ash.tree_entered.connect(_start_updraft.bind(ash),CONNECT_ONE_SHOT | CONNECT_DEFERRED)
+
+
+static func _start_updraft(ash: CPUParticles3D) -> void:
+	if is_instance_valid(ash) and ash.is_inside_tree():
+		ash.emitting=true
 
 
 static func dolphin_burst(root: Node3D) -> void:

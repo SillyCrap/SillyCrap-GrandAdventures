@@ -68,7 +68,7 @@ func build(_terrain: Node = null, live := true) -> Node3D:
 	place = load("res://scripts/world/harbour_place.gd").new(); island.add_child(place); place.build(self, live)
 	if live:
 		for k in lands: load("res://scripts/land/dress.gd").dress(lands[k], island)
-		_sounds.call_deferred(); _freighters(); load("res://scripts/world/harbour_folk.gd").on(self)
+		_queue_live_sounds(); _freighters(); load("res://scripts/world/harbour_folk.gd").on(self)
 	for b in island.find_children("*", "StaticBody3D", true, false): _still.append(b)
 	return self
 
@@ -167,8 +167,19 @@ func _anybody() -> bool:
 
 
 ## The wind over the edge, the water going off it, ropes that creak.
+# The detached worker can outlive many main-thread deferred calls. Only
+# schedule world audio after this actual node has joined the SceneTree.
+func _queue_live_sounds() -> void:
+	if is_inside_tree():
+		_sounds.call_deferred()
+	elif not tree_entered.is_connected(_sounds):
+		tree_entered.connect(_sounds, CONNECT_ONE_SHOT | CONNECT_DEFERRED)
+
+
 func _sounds() -> void:
+	if not is_inside_tree() or has_meta("live_sounds_started"): return
 	var sfx = get_node_or_null("/root/Sfx"); if sfx == null: return
+	set_meta("live_sounds_started", true)
 	for q in [["waterfall_loop", Vector3(330.0, 34.0, -78.5), -9.0, 6.0, 60.0], ["wind_loop", Vector3(240.0, 36.0, -50.0), -13.0, 9.0, 70.0], ["wind_loop", Vector3(297.0, 38.0, -100.0), -15.0, 9.0, 60.0]]:
 		var p: AudioStreamPlayer3D = sfx.loop_at(q[0], island, q[2]); if p: p.position = q[1]; p.unit_size = q[3]; p.max_distance = q[4]
 

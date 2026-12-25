@@ -83,7 +83,7 @@ func open_new() -> void:
 	_button("Begin Adventure", _stack, _create)
 	_button("Cancel", _stack, dismiss)
 	show()
-	_name_box.grab_focus.call_deferred()
+	_focus_if_current.call_deferred(weakref(_name_box))
 
 
 func open_load() -> void:
@@ -126,7 +126,13 @@ func open_load() -> void:
 			_small_button("Delete",actions,_open_delete.bind(id,str(data["name"])))
 	_button("Back", _stack, dismiss)
 	show()
-	_choices[0].grab_focus.call_deferred()
+	_focus_if_current.call_deferred(weakref(_choices[0]))
+
+
+func _focus_if_current(target_ref: WeakRef) -> void:
+	var target:=target_ref.get_ref() as Control
+	if visible and is_instance_valid(target) and _choices.has(target) and target.is_inside_tree() and target.is_visible_in_tree():
+		target.grab_focus()
 
 
 func _open_rename(id: String, current: String) -> void:
@@ -136,7 +142,7 @@ func _open_rename(id: String, current: String) -> void:
 	_button("Save Name",_stack,_rename)
 	_button("Back to Saves",_stack,open_load)
 	show()
-	_name_box.grab_focus.call_deferred()
+	_focus_if_current.call_deferred(weakref(_name_box))
 
 
 func _open_delete(id: String, current: String) -> void:

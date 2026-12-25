@@ -81,6 +81,9 @@ func _ready() -> void:
 # ------------------------------------------------------------------ hosting
 
 func host() -> bool:
+	if main.has_method("startup_world_pending") and main.startup_world_pending():
+		status = "The mountain is still preparing. Hosting starts only when the world is ready."
+		return false
 	var session = main.get_node_or_null("DevelopmentSession")
 	if session and session.has_visitors():
 		status = "Return from the developer test overlook before using LAN."
@@ -381,6 +384,9 @@ func look() -> void:
 
 
 func join(address: String) -> bool:
+	if main.has_method("startup_world_pending") and main.startup_world_pending():
+		status = "The mountain is still preparing. Select the connection from the title menu."
+		return false
 	if mode!=Mode.OFF:
 		return false
 	var session = main.get_node_or_null("DevelopmentSession")

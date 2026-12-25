@@ -63,7 +63,8 @@ func build(level: Node, live := true) -> Node3D:
 	for t in THINGS: var n: Node3D = MAKER.piece(t[0], t[1], t[2] if t[2] != null else Vector3.ONE, {"seed": int(t[3].x * 7.0) % 9, "place": PLACE}); n.position = on(t[3]) if t.size() < 6 else Vector3(t[3].x, t[5], t[3].y); n.rotation.y = deg_to_rad(t[4]); add_child(n)
 	for i in STALLS.size(): var t: Array = STALLS[i]; made["Stall%d" % i] = STALL.put(self, Transform3D(Basis(Vector3.UP, deg_to_rad(t[2])), on(t[1])), {"trade": t[0], "seed": i + 5, "name": t[3], "place": PLACE})
 	for i in LANTERNS.size(): var l: Node3D = MAKER.piece("street", "stone_lantern", Vector3.ONE, {"seed": i % 3, "place": PLACE}); l.position = on(LANTERNS[i]); add_child(l)
-	_fences(); _water(live); _turtle(); _freight(); if live: _sounds.call_deferred()
+	_fences(); _water(live); _turtle(); _freight()
+	if live: _queue_live_sounds()
 	made["Crane"] = load("res://scripts/world/tread_crane.gd").put(self, folk)
 	return self
 
@@ -204,8 +205,19 @@ func _freight() -> void:
 	if load("res://scripts/visual/how_fine.gd").lite: for m in d.find_children("*", "GeometryInstance3D", true, false): m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
+# The detached worker can outlive many main-thread deferred calls. Only
+# schedule world audio after this actual node has joined the SceneTree.
+func _queue_live_sounds() -> void:
+	if is_inside_tree():
+		_sounds.call_deferred()
+	elif not tree_entered.is_connected(_sounds):
+		tree_entered.connect(_sounds, CONNECT_ONE_SHOT | CONNECT_DEFERRED)
+
+
 func _sounds() -> void:
+	if not is_inside_tree() or has_meta("live_sounds_started"): return
 	var sfx = get_node_or_null("/root/Sfx"); if sfx == null: return
+	set_meta("live_sounds_started", true)
 	for q in [["waterfall_loop", Vector3(25.0, 36.6, -71.2), -10.0, 5.0, 45.0], ["waterfall_loop", Vector3(43.6, 26.0, -80.0), -9.0, 7.0, 60.0], ["wind_loop", Vector3(60.0, 33.0, -92.0), -15.0, 9.0, 60.0]]:
 		var p: AudioStreamPlayer3D = sfx.loop_at(q[0], self, q[2]); if p: p.position = q[1]; p.unit_size = q[3]; p.max_distance = q[4]
 	var stove: Node3D = load("res://scripts/props/smoke_plume.gd").new().build(on(Vector2(87.3, -74.95), 1.15), "chimney"); add_child(stove)
