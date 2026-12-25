@@ -43,6 +43,7 @@ func _assemble(scene: PackedScene, poster: Texture2D) -> void:
 	_billboard(poster)
 	_roadside_wayfinding()
 	_notice()
+	preload("res://scripts/thief_cat_wanted_notice.gd").mount(self, Vector3(-.45,1.38,-2.263), PI, .70, .0)
 	_wagon_and_attendant()
 	_counter()
 
@@ -159,6 +160,10 @@ func _billboard(art: Texture2D) -> void:
 	key.omni_range = 3.8
 	key.position = Vector3(0,dims.y*.5+.02,.63)
 	board.add_child(key)
+	# A separate wanted notice on the back of the existing roadside billboard.
+	# No overlap with the supplied ice cream advertising face or the walking spur.
+	var wanted_width := minf(.70, minf(dims.x * .72, dims.y * .60))
+	preload("res://scripts/thief_cat_wanted_notice.gd").mount(board, Vector3(0,.0,-.086), PI, wanted_width, 2.3, false)
 
 func _roadside_wayfinding() -> void:
 	# At the side-spur junction, not at the storefront. Leave the real
