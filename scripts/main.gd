@@ -494,6 +494,8 @@ func _ready() -> void:
 		_title_front.show()
 		set_process(true)
 		set_process_input(true)
+	if DisplayServer.get_name() == "headless" and "--cache-release-smoke" in OS.get_cmdline_user_args():
+		await load("res://scripts/qa/packaged_release_smoke.gd").new().run(self)
 
 
 func _restore_root_3d() -> void:

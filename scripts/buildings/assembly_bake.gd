@@ -3,6 +3,8 @@ extends RefCounted
 ## near/far/door ArrayMeshes and the original value-only body descriptors.
 ## Never caches scene nodes, placement, quest/door state, lights or live shader
 ## materials. BuildingMaker reconstructs all nodes through its original _node.
+const PACKAGE := preload("res://scripts/land/cache/package_cache.gd")
+const FINE := preload("res://scripts/visual/how_fine.gd")
 const VERSION := 3
 const ROOT := "user://building_assembly_bakes_v3"
 const MAX_PACK := 128 * 1024 * 1024
@@ -16,8 +18,8 @@ static var _registry := ""
 static var _external := {}
 static var _statistics := {"hits":0,"misses":0,"writes":0,"skips":0,"source_ms":0.0}
 
-static func reading() -> bool: return "--building-bake-read" in OS.get_cmdline_user_args()
-static func writing() -> bool: return "--building-bake-write" in OS.get_cmdline_user_args()
+static func reading() -> bool: return PACKAGE.requested() or not OS.has_feature("template") and "--building-bake-read" in OS.get_cmdline_user_args()
+static func writing() -> bool: return not PACKAGE.requested() and not OS.has_feature("template") and "--building-bake-write" in OS.get_cmdline_user_args()
 static func active() -> bool: return reading() or writing()
 static func stats() -> Dictionary: return _statistics.duplicate(true)
 
@@ -47,6 +49,11 @@ static func _paths(folder:String,out:Array[String]) -> bool:
 # Source-only proof: do not trust path/name timestamps or promise portable
 # shipped prebakes before a package manifest is independently certified.
 static func source_context() -> String:
+	# Compiled exports never scan source paths or rely on user-cache files.
+	if PACKAGE.requested():
+		var gate=PACKAGE.shared(FINE.lite,FINE.plain_materials(),FINE.handheld)
+		return gate.building_source() if gate!=null else ""
+	if OS.has_feature("template"):return ""
 	if _source_checked:return _source
 	_source_checked=true
 	var start:=Time.get_ticks_usec()
@@ -240,6 +247,13 @@ static func _unpack(payload:Dictionary,materials:Callable) -> Dictionary:
 
 static func read(key_:String,materials:Callable) -> Dictionary:
 	if not reading() or key_.is_empty():return {}
+	if PACKAGE.requested():
+		var gate=PACKAGE.shared(FINE.lite,FINE.plain_materials(),FINE.handheld)
+		var payload:Dictionary=gate.building_payload(key_,VERSION,source_context()) if gate!=null else {}
+		var restored:Dictionary=_unpack(payload,materials) if not payload.is_empty() else {}
+		if restored.is_empty():_statistics.misses+=1
+		else:_statistics.hits+=1
+		return restored
 	var path:=path_for(key_);var result:Dictionary={}
 	if FileAccess.file_exists(path) and FileAccess.file_exists(path+".sha256"):
 		var f:=FileAccess.open(path,FileAccess.READ)

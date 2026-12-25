@@ -1,6 +1,7 @@
 extends RefCounted
 ## Land being worked on: the ground, what it's like there, and what's been done to it so far. Features get one of these.
 
+const PACKAGE_CACHE := preload("res://scripts/land/cache/package_cache.gd")
 const MAKER := "res://scripts/land/land_maker.gd"
 
 var g                                     # the ground (ground.gd)
@@ -91,7 +92,7 @@ func skin(kind := "", inside := false) -> Material:
 func build() -> Node3D:
 	var root := Node3D.new(); root.name = "Land"
 	var proof = null; var cached := {}
-	if OS.is_debug_build() and OS.get_environment("GAD_REGION_CACHE_PROOF") == "1":
+	if PACKAGE_CACHE.requested() or OS.is_debug_build() and OS.get_environment("GAD_REGION_CACHE_PROOF") == "1":
 		proof = load("res://scripts/land/region_cache_runtime.gd").new()
 		cached = proof.lookup(self)
 	if cached.is_empty() or not proof.cover(self,root,cached): load("res://scripts/land/skin.gd").cover(self,root)
