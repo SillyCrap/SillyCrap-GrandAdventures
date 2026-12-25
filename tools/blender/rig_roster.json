@@ -784,9 +784,10 @@
       "archive": "Dread-Chord_Alpaca_Meshy_AI_2026-12-24_151cb2.obj.zip",
       "archive_sha256": "2831596f1e215c30e2ddde5b170b9f4c29a1495fe23a09a3ce67ecc8c09ea64a",
       "owner_motion": "Inverted, upside down and floating. Eerie hover idle and in-place hover locomotion named walk for compatibility. Original separate spiked guitar retained. No normal walk or upright pose.",
-      "status": "Inverted hover native review exported and real clip delivered; owner asks for more ragdoll movement, follow-up pending",
+      "status": "Genuine dangling ragdoll review delivered; latest native pose improvement substantial but localized deformation persists, no runtime replacement",
       "verified_inverted_output_sha256": "f152a83acf9ea80c3dc46184273737f5adc9c57d4a7759d2cabca889b573adab",
-      "next_motion": "Gravity-driven dangling neck, elbows, knees and wrists, delayed secondary swaying and loose joints, while staying inverted airborne and preserving original separate guitar."
+      "next_motion": "Await further visual feedback; remaining localized torso/right shin skin cleanup, preserve substantial dynamic lag. Prior clean hover retained separately.",
+      "dangling_review_output_sha256": "4550f316872e60049030bcdeea24e6a8d7a1577f9153afad4c78ba1dd6796903"
     }
   ]
 }

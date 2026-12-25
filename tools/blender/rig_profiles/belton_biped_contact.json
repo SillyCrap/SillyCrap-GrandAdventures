@@ -1,0 +1,233 @@
+{
+  "character": "belton",
+  "source_candidate": "folk-locomotion-inventory/retakes/assets/characters/belton_rigged.glb",
+  "source_sha256": "6194bb6c10506c92690baa2f4310a12397c14ef5682c198bef2cf622615c1b73",
+  "native_body_vertices": 9267,
+  "native_body_triangles": 7795,
+  "fitted_bones": 27,
+  "bone_map": {
+    "root": "root",
+    "pelvis": "hips",
+    "spine": "spine",
+    "chest": "chest",
+    "head": "head",
+    "left": {
+      "hip": "thigh_l",
+      "knee": "shin_l",
+      "ankle": "foot_l",
+      "toe": "rear_hoof_l",
+      "shoulder": "upperarm_l",
+      "elbow": "forearm_l",
+      "hand": "front_hoof_l"
+    },
+    "right": {
+      "hip": "thigh_r",
+      "knee": "shin_r",
+      "ankle": "foot_r",
+      "toe": "rear_hoof_r",
+      "shoulder": "upperarm_r",
+      "elbow": "forearm_r",
+      "hand": "front_hoof_r"
+    }
+  },
+  "measured_limbs": {
+    "l": {
+      "leg_bones": [
+        "thigh_l",
+        "shin_l",
+        "foot_l",
+        "rear_hoof_l"
+      ],
+      "arm_bones": [
+        "upperarm_l",
+        "forearm_l",
+        "front_hoof_l"
+      ],
+      "hip_knee_ankle": [
+        [
+          -0.07999999821186066,
+          0.09999988973140717,
+          0.4000000059604645
+        ],
+        [
+          -0.0949999988079071,
+          0.07999975979328156,
+          0.20000016689300537
+        ],
+        [
+          -0.10000009089708328,
+          0.09999976307153702,
+          0.04000021144747734
+        ]
+      ],
+      "shoulder_elbow_wrist": [
+        [
+          -0.14000001549720764,
+          -0.04999995976686478,
+          0.6199997663497925
+        ],
+        [
+          -0.16999995708465576,
+          -0.14499998092651367,
+          0.5649998784065247
+        ],
+        [
+          -0.022999968379735947,
+          -0.36199986934661865,
+          0.47499993443489075
+        ]
+      ],
+      "leg_lengths_m": [
+        0.20155629731209834,
+        0.16132261313634486
+      ],
+      "arm_lengths_m": [
+        0.11379801358863029,
+        0.2771244054782772
+      ],
+      "rest_knee_flex_deg": 13.05668865513934,
+      "rest_elbow_flex_deg": 47.86993062826255,
+      "upper_arm_rest_from_down_deg": 61.098098012704234,
+      "upper_arm_rest_from_sagittal_plane_deg": 15.285233971549394,
+      "sole_weight_group": "rear_hoof_l",
+      "sole_floor_rest_m": 4.840416067963815e-8,
+      "sole_center_xyz": [
+        -0.2431280944082472,
+        0.10172435310151842,
+        0.00041539172413725584
+      ],
+      "baseline_knee_range": [
+        13.05664340513609,
+        25.063387697098253
+      ],
+      "baseline_elbow_range": [
+        47.86999893015425,
+        47.87001942072176
+      ],
+      "baseline_sole_range": [
+        0.00005650289955383414,
+        0.015819476941999255
+      ],
+      "baseline_upper_swing_range": [
+        48.76186454140701,
+        73.70705069227631
+      ]
+    },
+    "r": {
+      "leg_bones": [
+        "thigh_r",
+        "shin_r",
+        "foot_r",
+        "rear_hoof_r"
+      ],
+      "arm_bones": [
+        "upperarm_r",
+        "forearm_r",
+        "front_hoof_r"
+      ],
+      "hip_knee_ankle": [
+        [
+          0.08000001311302185,
+          0.09999989718198776,
+          0.4000000059604645
+        ],
+        [
+          0.0950000062584877,
+          0.07999977469444275,
+          0.20000018179416656
+        ],
+        [
+          0.10000012814998627,
+          0.0999997928738594,
+          0.04000023007392883
+        ]
+      ],
+      "shoulder_elbow_wrist": [
+        [
+          0.13999998569488525,
+          -0.04999993368983269,
+          0.6199997663497925
+        ],
+        [
+          0.17000006139278412,
+          -0.14499998092651367,
+          0.5649998784065247
+        ],
+        [
+          0.2720000743865967,
+          -0.3129998445510864,
+          0.47799989581108093
+        ]
+      ],
+      "leg_lengths_m": [
+        0.20155627756600725,
+        0.16132261585937252
+      ],
+      "arm_lengths_m": [
+        0.11379806934209456,
+        0.21493476652040314
+      ],
+      "rest_knee_flex_deg": 13.05668865513934,
+      "rest_elbow_flex_deg": 13.281120987303142,
+      "upper_arm_rest_from_down_deg": 61.09811167308257,
+      "upper_arm_rest_from_sagittal_plane_deg": 15.285297697543408,
+      "sole_weight_group": "rear_hoof_r",
+      "sole_floor_rest_m": 0.00013140533701516688,
+      "sole_center_xyz": [
+        0.15057033913977005,
+        0.148672895396457,
+        0.0006922441466218408
+      ],
+      "baseline_knee_range": [
+        13.05664340513609,
+        24.992560342952512
+      ],
+      "baseline_elbow_range": [
+        13.281150869380761,
+        13.281165383532748
+      ],
+      "baseline_sole_range": [
+        -0.00024653124273754656,
+        0.018954448954900727
+      ],
+      "baseline_upper_swing_range": [
+        51.3604236715167,
+        71.2955636133441
+      ]
+    }
+  },
+  "facing": "Blender -Y forward, actual source +Z",
+  "phase_offset": {
+    "l": 0,
+    "r": 0.5
+  },
+  "stance_fraction": 0.65,
+  "half_stride_m": 0.041731,
+  "swing_lift_m": 0.036288,
+  "pelvis_crouch_m": 0.019958,
+  "pelvis_lateral_weight_shift_m": 0.009072,
+  "pelvis_bounce_m": 0.004717,
+  "shoulder_counter_swing_deg": 10,
+  "elbow_flex_target_ranges_deg": {
+    "l": [
+      35,
+      62
+    ],
+    "r": [
+      20,
+      47
+    ]
+  },
+  "proposal_only": true,
+  "notes": "Heavy deliberate square bear walk, preserve original source asymmetric bent left/right arms and measured lengths. front_hoof_* is original hand control name, not actual quadruped hoof. No default gloves; boxing/power-up/attacks and tail dynamics are untouched.",
+  "method": "Adapt narrator actual child-head 2-bone IK and anatomical elbow-plane alignment; use measured source hip/knee/ankle/shoulder/elbow/hand positions and actual support vertices, plus native weighted sole height/y correction from verified Larry/Carl workflow. Preserve root and legacy clips in source. Do not guess terminal bone-tail contact.",
+  "marker_caution": "Actual rest sole centers are asymmetric and offset from ankle heads; verify weighted distal support cluster geometry versus true foot shape before asserting planted contacts. No automatic anatomical mirroring or source-pose replacement.",
+  "gates": [
+    "native original geometry/texture/rig preserved",
+    "all90 exact native frames after export no severe deformation",
+    "max stance floor error <.01m, virtual world y drift <.015m",
+    "visible true measured elbow and knee ranges increased, no root drift, exact loop",
+    "separate actual 30FPS review preview and source attacks unaffected"
+  ],
+  "status": "native 90-frame contact retake passed, review-only"
+}

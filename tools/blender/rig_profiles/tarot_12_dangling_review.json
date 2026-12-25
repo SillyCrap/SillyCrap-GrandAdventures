@@ -1,0 +1,23 @@
+{
+  "character": "tarot_12_dread_chord_alpaca",
+  "owner_feedback": "The alpaca will need more rag doll effect since he is upside down but not bad.",
+  "canonical_orientation": "upside_down",
+  "canonical_locomotion": "airborne hover only, independently gravity-biased dangling limbs and delayed neck, no ground steps",
+  "fps": 30,
+  "idle_frames": [
+    1,
+    60
+  ],
+  "walk_compatibility_frames": [
+    1,
+    30
+  ],
+  "walk_meaning": "in-place suspended hover travel, not a ground gait",
+  "root_horizontal_drift_allowed": false,
+  "source_guitar": "original separate rigid component, root locked, no grip/attachment claimed",
+  "prior_clean_inverted_review_sha256": "f152a83acf9ea80c3dc46184273737f5adc9c57d4a7759d2cabca889b573adab",
+  "current_review_sha256": "4550f316872e60049030bcdeea24e6a8d7a1577f9153afad4c78ba1dd6796903",
+  "review_state": "better dangling motion, actual native deformation gate FAILED; additional localized torso and right shin skin cleanup pending",
+  "production_ready": false,
+  "native_motion_method": "actual independently damped pendulum limb poses, localized seam weight refinement, measured static sag contributions moderated without reducing time-varying response"
+}
