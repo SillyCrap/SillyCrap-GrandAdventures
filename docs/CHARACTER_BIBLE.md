@@ -94,3 +94,8 @@ After the mansion guides and first floating Tarot pickup are in, replace the old
 ### Owner-approved #3 Tarot boss source and summon site · Dec 24, 09:28 CST
 
 Owner uploaded the alternate-dimension Tarot Bee Queen and specified that she will be summoned **at the Queen's Cave**. Current non-Archive Tarot folder confirms card #3 `3 Swarm Blight Queen.jpeg` and new owner-supplied ZIP/OBJ `The Wasp Queen_Meshy_AI_2026-12-24_b2297c.obj (1)` (62,946,709 bytes). Stable intended ID `tarot_03_swarm_blight_queen`; preserve original master and textures. Distinct from the ordinary story NPC Tiny Bee Queen; never replace her or spawn this boss as an overworld authority. Follow the existing sequence (#2 resealed unlocks #3, Medusa activates, Queen's Cave summon opens alternate-dimension encounter, defeat/reseal yields #4). Entrance/arena, authentic mesh import, anatomy-fitted rig, animations, attack telegraphs, live encounter/ownership/reward safety and route tests remain pending. No precise portal placement, attack damage, or reward amount is invented; no current release or tag change.
+
+
+### Owner correction — Dread-Chord Alpaca (#12), Dec 25
+
+The Tarot form of Alf must remain **upside down and floating**. The owner explicitly prefers the unsettling inverted silhouette: eerie suspended idle and hovering travel, not a normal upright walk. This is distinct from ordinary Alf's character and guitar-playing movement. Preserve the source spiked guitar; its intentional grip/orbit/attack behavior is not yet authored. The initial upright Blender review export was a provisional authoring correction and is superseded by this owner direction. Do not promote it into the game.

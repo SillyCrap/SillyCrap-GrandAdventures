@@ -568,21 +568,6 @@
       "auto_proxy_vertices": 60000
     },
     {
-      "character": "tarot_12_raw",
-      "model": "external_sources/Meshy_AI_Dread_Chord_Alpaca_20261224_texture_obj/Meshy_AI_Dread_Chord_Alpaca_20261224_texture.obj",
-      "body": "custom",
-      "facing": "+Z",
-      "obj_y_up": true,
-      "roll180": true,
-      "anatomy": "rig_profiles/tarot_12_raw_anatomy.json",
-      "profile": "rig_profiles/tarot_12_raw_profile.json",
-      "source_sha256": "068d200f2870f42e40b5c44c0e490541fdec8d92738c985f20deb598f2142de5",
-      "archive": "Dread-Chord_Alpaca_Meshy_AI_2026-12-24_151cb2.obj.zip",
-      "archive_sha256": "2831596f1e215c30e2ddde5b170b9f4c29a1495fe23a09a3ce67ecc8c09ea64a",
-      "status": "actual native full-density derivative exported; zero missing weights, exact idle/walk; visual or deformation review pending",
-      "auto_proxy_vertices": 60000
-    },
-    {
       "character": "tarot_13_raw",
       "model": "external_sources/Meshy_AI_Tyrant_Belton_the_Bull_20261225_texture_obj/Meshy_AI_Tyrant_Belton_the_Bull_20261225_texture.obj",
       "body": "custom",
@@ -773,6 +758,33 @@
       ],
       "bytes": 70377312,
       "status": "actual native full-density derivative exported; review-only"
+    }
+  ],
+  "superseded_review_jobs": [
+    {
+      "character": "tarot_12_raw",
+      "model": "external_sources/Meshy_AI_Dread_Chord_Alpaca_20261224_texture_obj/Meshy_AI_Dread_Chord_Alpaca_20261224_texture.obj",
+      "body": "custom",
+      "facing": "+Z",
+      "obj_y_up": true,
+      "roll180": true,
+      "anatomy": "rig_profiles/tarot_12_raw_anatomy.json",
+      "profile": "rig_profiles/tarot_12_raw_profile.json",
+      "source_sha256": "068d200f2870f42e40b5c44c0e490541fdec8d92738c985f20deb598f2142de5",
+      "archive": "Dread-Chord_Alpaca_Meshy_AI_2026-12-24_151cb2.obj.zip",
+      "archive_sha256": "2831596f1e215c30e2ddde5b170b9f4c29a1495fe23a09a3ce67ecc8c09ea64a",
+      "status": "Superseded upright review derivative; owner confirmed original inverted floating silhouette; do not run as preferred job",
+      "auto_proxy_vertices": 60000
+    }
+  ],
+  "pending_owner_motion_jobs": [
+    {
+      "character": "tarot_12_raw",
+      "source_sha256": "068d200f2870f42e40b5c44c0e490541fdec8d92738c985f20deb598f2142de5",
+      "archive": "Dread-Chord_Alpaca_Meshy_AI_2026-12-24_151cb2.obj.zip",
+      "archive_sha256": "2831596f1e215c30e2ddde5b170b9f4c29a1495fe23a09a3ce67ecc8c09ea64a",
+      "owner_motion": "Inverted, upside down and floating. Eerie hover idle and in-place hover locomotion named walk for compatibility. Original separate spiked guitar retained. No normal walk or upright pose.",
+      "status": "owner-confirmed correction; corrected native Blender export and visual preview in progress"
     }
   ]
 }

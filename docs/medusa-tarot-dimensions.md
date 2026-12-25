@@ -82,7 +82,7 @@ Each card prints a boss and two moves, one clean and one honey-high. The last co
 | 9 | Rot-Carapace Turtle, spiked mossy shell | Venom-Moss Chill / Predatory Maw | Honey Bog, or the turtle court |
 | 10 | The Beast: Volcanic Behemoth, horned lava beast with a bell | Abyssal Magma Eruption / Cataclysmic Void Caramel Split | Mount Gloom |
 | 11 | The Leapfrog: Walter with torn canvas wings | Uncontrolled Abyss Dive / Wild Corrupted Launch | The Spires |
-| 12 | Dread-Chord Alpaca: Alf, hanging upside down with a spiked guitar | Cursed Strum / Sonic Discord | Alf's farm |
+| 12 | Dread-Chord Alpaca: Alf, upside down and floating with a spiked guitar (owner-confirmed inverted hover) | Cursed Strum / Sonic Discord | Alf's farm |
 | 13 | Tyrant Belton the Bull, broken scales and caged chicks | Unjust Chick Smash / Brutal Haymaker Frenzy | the card shows a ruined temple yard; he works at Gloom's brassworks |
 | 14 | Iron-Horn Crone, an old ram on a stone throne | Iron Chime Curse / Tyrannical Decree | Granny Ram's chime lane |
 | 15 | The Devil: the Stinky Mine Bees, trident and lamps | Noxious Honey Cloud / Swarm Dive-Bomb Apocalypse | Jadeite Mine |
@@ -129,3 +129,6 @@ Owner follow-ups, **09:38–09:39 CST:** an actual `Activate` button belongs ins
 
 ## Dec 24 framework handoff
 The first physical card pickup is connected to actual Medusa in her canonical Hollow via personal deliberate interaction. Activation is free (the same B press cannot charge weather), seat-scoped local offline and persisted. Quest journal reflects actual found/activated; a real personal map fragment can guide the owner to Medusa and stops when that objective completes. [Scope and native QA](medusa-activation-framework.md). This does **not** create a normal portal, start a fight, seal a card or grant a pot/next key. Those are the next verified framework steps, alongside actual entrance selection for #2. Wasp Queen #3 is at Queen's Cave in owner direction, with authentic six-wing/four-arm motion source now on main; dev-only testing is separate. [Storyboard/Astra contract](ASTRA_STORYBOARD_HANDOFF.md).
+
+
+**Owner-confirmed Dec 25, #12:** Keep the Tarot Alpaca upside down and floating, not grounded or upright. The idle and locomotion should have eerie suspended drift. The compatibility clip may retain the `walk` name but must represent hovering rather than leg steps. Further combat/guitar attachment is a separate authored task.
