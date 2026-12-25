@@ -2424,7 +2424,102 @@
       "source_sha256": "0a0c9087bffb910048b6b4269b8aa3aaf55fb3534f54a659c1a3e76959bce3b3",
       "source_vertices": 651831,
       "status": "verified full-density derivative; visual review pending",
-      "zero_weight_vertices": 0
+      "zero_weight_vertices": 0,
+      "localized_accessory_preserving_retake": {
+        "BASE": {
+          "idle": {
+            "severe_edges_ratio_gt2_growth_gt_1cm": 783,
+            "edge_ratio_p99": 1.212612271308899,
+            "max_edge_growth_m": 0.02021743170917034,
+            "edge_ratio_max": 31.380033493041992,
+            "edge_fraction_above_2x": 0.0006587378410370662,
+            "loop_position_error": 0,
+            "peak_vertex_movement": 0.027905063703656197
+          },
+          "walk": {
+            "severe_edges_ratio_gt2_growth_gt_1cm": 802,
+            "edge_ratio_p99": 1.2232065200805664,
+            "max_edge_growth_m": 0.020469825714826584,
+            "edge_ratio_max": 34.61910629272461,
+            "edge_fraction_above_2x": 0.0008428392463924035,
+            "loop_position_error": 0,
+            "peak_vertex_movement": 0.1615954339504242
+          }
+        },
+        "AFTER2": {
+          "idle": {
+            "severe_edges_ratio_gt2_growth_gt_1cm": 30,
+            "edge_ratio_p99": 1.2281774282455444,
+            "max_edge_growth_m": 0.015193166211247444,
+            "edge_ratio_max": 24.224517822265625,
+            "edge_fraction_above_2x": 0.0008418803849061778,
+            "loop_position_error": 0,
+            "peak_vertex_movement": 0.027905063703656197
+          },
+          "walk": {
+            "severe_edges_ratio_gt2_growth_gt_1cm": 40,
+            "edge_ratio_p99": 1.2403860092163086,
+            "max_edge_growth_m": 0.015840228646993637,
+            "edge_ratio_max": 25.929866790771484,
+            "edge_fraction_above_2x": 0.0010422824355273523,
+            "loop_position_error": 0,
+            "peak_vertex_movement": 0.1615954339504242
+          }
+        },
+        "GLB_ROUNDTRIP": {
+          "actions": {
+            "idle_Armature": [
+              1,
+              60
+            ],
+            "walk_Armature": [
+              1,
+              30
+            ]
+          },
+          "bones": 27,
+          "weighted_vertices": 784219,
+          "zero_weight_vertices": 0
+        },
+        "rigid_surface": {
+          "protected_bone": "pedestal",
+          "source_rigid_uv_split_vertices": 35156,
+          "output_rigid_uv_split_vertices": 35383,
+          "source_rigid_unique_positions": 30744,
+          "output_rigid_unique_positions": 30744,
+          "rigid_triangle_count": 61484,
+          "all_triangle_count": 1303982,
+          "rigid_unique_position_max_bidirectional_error_m": 6.143906006172983e-8,
+          "triangle_corner_xyzuv_exact": false,
+          "triangle_corner_xyzuv_sorted_max_delta": 5.960464477539063e-8,
+          "quantized_triangle_corner_match": [
+            [
+              0.00001,
+              false
+            ],
+            [
+              0.0001,
+              false
+            ],
+            [
+              0.001,
+              false
+            ]
+          ],
+          "accessory_weights_all_exact_single_bone": true,
+          "original_material_texture_pixels_identical": true,
+          "bone_count": 27,
+          "source_sha256": "24ddbd61df8aca878c1f1775ccaca243c0c791867c481e2d60e79b20f01c8891",
+          "output_sha256": "1b2b698a5df331924c3885ec94c3b3033ef0fbde860e633791e7d0053698d5df"
+        },
+        "output_sha256": "1b2b698a5df331924c3885ec94c3b3033ef0fbde860e633791e7d0053698d5df",
+        "emitted_unique_severe": {
+          "idle": 30,
+          "walk": 55
+        },
+        "production_ready": false,
+        "remaining_blocker": "Chest/spine/neck seam; initial rigid UV-split count assertion failed, independent surface matches within 6e-8 tolerance but no exact corner claim"
+      }
     },
     {
       "bones": 26,
@@ -2493,7 +2588,99 @@
       "source_sha256": "b2c473015a0dea785425be17eb67ff83e75110196745fff421be690e70307a14",
       "source_vertices": 833732,
       "status": "verified full-density derivative; visual review pending",
-      "zero_weight_vertices": 0
+      "zero_weight_vertices": 0,
+      "localized_accessory_preserving_retake": {
+        "source_candidate_sha256": "2df1261de66a4bd090e939bd63cb2c7ac534183b1b189868864a790a07a9c8bd",
+        "output_sha256": "02de473ff06a6657ea1de088ff53be6c0d79d4b115b66e9b261923da1bdcc610",
+        "source_triangles": 1667892,
+        "roundtrip_triangles": 1667892,
+        "original_texture_pixels_preserved": true,
+        "native_body_geometry_uv_unchanged_pre_export": true,
+        "bones": 26,
+        "zero_weight_vertices": 0,
+        "nla_track_names": [
+          "idle",
+          "walk"
+        ],
+        "roundtrip_action_ranges": {
+          "idle_Armature": [
+            1,
+            60
+          ],
+          "walk_Armature": [
+            1,
+            30
+          ]
+        },
+        "before_native": {
+          "idle": {
+            "severe_edges_ratio_gt2_growth_gt_1cm": 1073,
+            "edge_ratio_p99": 1.2840486764907837,
+            "max_edge_growth_m": 0.049957841634750366,
+            "edge_ratio_max": 32.75534439086914,
+            "edge_fraction_above_2x": 0.0018082391432099752,
+            "loop_position_error": 0,
+            "peak_vertex_movement": 0.02754903770983219
+          },
+          "walk": {
+            "severe_edges_ratio_gt2_growth_gt_1cm": 1128,
+            "edge_ratio_p99": 1.3106682300567627,
+            "max_edge_growth_m": 0.05189582705497742,
+            "edge_ratio_max": 33.1969108581543,
+            "edge_fraction_above_2x": 0.0019655265280073384,
+            "loop_position_error": 0,
+            "peak_vertex_movement": 0.12018013745546341
+          }
+        },
+        "after_native": {
+          "idle": {
+            "severe_edges_ratio_gt2_growth_gt_1cm": 337,
+            "edge_ratio_p99": 1.2858785390853882,
+            "max_edge_growth_m": 0.02897355705499649,
+            "edge_ratio_max": 25.529884338378906,
+            "edge_fraction_above_2x": 0.001367683590588104,
+            "loop_position_error": 0,
+            "peak_vertex_movement": 0.02754903770983219
+          },
+          "walk": {
+            "severe_edges_ratio_gt2_growth_gt_1cm": 353,
+            "edge_ratio_p99": 1.3107306957244873,
+            "max_edge_growth_m": 0.030204851180315018,
+            "edge_ratio_max": 26.49858283996582,
+            "edge_fraction_above_2x": 0.0014936643736152486,
+            "loop_position_error": 0,
+            "peak_vertex_movement": 0.12018013745546341
+          }
+        },
+        "changed_vertex_iterations_total": 37775,
+        "protected_rigid_accessory_vertices_before": 32555,
+        "protected_rigid_accessory_vertices_roundtrip": 32576,
+        "method": "exact severe endpoint neighborhoods, 7-ring actual adjacency + coincident split seam, ≤4 weights; unchanged existing Action channels",
+        "rigid_surface": {
+          "protected_bone": "pedestal",
+          "source_rigid_uv_split_vertices": 32555,
+          "output_rigid_uv_split_vertices": 32576,
+          "source_rigid_unique_positions": 27476,
+          "output_rigid_unique_positions": 27476,
+          "rigid_triangle_count": 54948,
+          "all_triangle_count": 1667892,
+          "rigid_unique_position_max_bidirectional_error_m": 3.725290298461914e-9,
+          "rigid_triangle_connectivity_exact_by_source_vertex_id": true,
+          "triangle_corner_uv_exact": true,
+          "triangle_corner_uv_max_delta": 0,
+          "accessory_weights_all_exact_single_bone": true,
+          "original_material_texture_pixels_identical": true,
+          "bone_count": 26,
+          "source_sha256": "2df1261de66a4bd090e939bd63cb2c7ac534183b1b189868864a790a07a9c8bd",
+          "output_sha256": "02de473ff06a6657ea1de088ff53be6c0d79d4b115b66e9b261923da1bdcc610"
+        },
+        "emitted_unique_severe": {
+          "idle": 341,
+          "walk": 368
+        },
+        "production_ready": false,
+        "remaining_blocker": "Neck/shell seam"
+      }
     },
     {
       "bones": 24,
@@ -2760,7 +2947,99 @@
       "source_sha256": "3933a272951c6285f167f7c7bd1d393478256c6a62f8ebfc3d51080dcbecddf2",
       "source_vertices": 1220179,
       "status": "verified full-density derivative; visual review pending",
-      "zero_weight_vertices": 0
+      "zero_weight_vertices": 0,
+      "localized_accessory_preserving_retake": {
+        "source_candidate_sha256": "df2137e6d0e8f18c25215d26080ba6f30360bab1df2387ca05196bdedc820a45",
+        "output_sha256": "ebb215059494b3a45ec9968613f4385f799c4c61f5fd12c82ff60f6ecedde0bb",
+        "source_triangles": 2441634,
+        "roundtrip_triangles": 2441634,
+        "original_texture_pixels_preserved": true,
+        "native_body_geometry_uv_unchanged_pre_export": true,
+        "bones": 28,
+        "zero_weight_vertices": 0,
+        "nla_track_names": [
+          "idle",
+          "walk"
+        ],
+        "roundtrip_action_ranges": {
+          "idle_Armature": [
+            1,
+            60
+          ],
+          "walk_Armature": [
+            1,
+            30
+          ]
+        },
+        "before_native": {
+          "idle": {
+            "severe_edges_ratio_gt2_growth_gt_1cm": 405,
+            "edge_ratio_p99": 1.159774899482727,
+            "max_edge_growth_m": 0.021718934178352356,
+            "edge_ratio_max": 19.12720489501953,
+            "edge_fraction_above_2x": 0.0011999202608900111,
+            "loop_position_error": 0,
+            "peak_vertex_movement": 0.021670686081051826
+          },
+          "walk": {
+            "severe_edges_ratio_gt2_growth_gt_1cm": 532,
+            "edge_ratio_p99": 1.2080862522125244,
+            "max_edge_growth_m": 0.021835215389728546,
+            "edge_ratio_max": 19.691978454589844,
+            "edge_fraction_above_2x": 0.001311094981547552,
+            "loop_position_error": 0,
+            "peak_vertex_movement": 0.17183417081832886
+          }
+        },
+        "after_native": {
+          "idle": {
+            "severe_edges_ratio_gt2_growth_gt_1cm": 8,
+            "edge_ratio_p99": 1.1662160158157349,
+            "max_edge_growth_m": 0.012417559511959553,
+            "edge_ratio_max": 14.861187934875488,
+            "edge_fraction_above_2x": 0.0011012686696858483,
+            "loop_position_error": 0,
+            "peak_vertex_movement": 0.021670686081051826
+          },
+          "walk": {
+            "severe_edges_ratio_gt2_growth_gt_1cm": 25,
+            "edge_ratio_p99": 1.2124950885772705,
+            "max_edge_growth_m": 0.01436973549425602,
+            "edge_ratio_max": 15.519182205200195,
+            "edge_fraction_above_2x": 0.001211421094061481,
+            "loop_position_error": 0,
+            "peak_vertex_movement": 0.17183417081832886
+          }
+        },
+        "changed_vertex_iterations_total": 28003,
+        "protected_rigid_accessory_vertices_before": 104356,
+        "protected_rigid_accessory_vertices_roundtrip": 104356,
+        "method": "exact severe endpoint neighborhoods, 7-ring actual adjacency + coincident split seam, ≤4 weights; unchanged existing Action channels",
+        "rigid_surface": {
+          "protected_bone": "staff_prop",
+          "source_rigid_uv_split_vertices": 104356,
+          "output_rigid_uv_split_vertices": 104356,
+          "source_rigid_unique_positions": 85860,
+          "output_rigid_unique_positions": 85860,
+          "rigid_triangle_count": 171768,
+          "all_triangle_count": 2441634,
+          "rigid_unique_position_max_bidirectional_error_m": 2.6542693376541138e-8,
+          "rigid_triangle_connectivity_exact_by_source_vertex_id": true,
+          "triangle_corner_uv_exact": true,
+          "triangle_corner_uv_max_delta": 0,
+          "accessory_weights_all_exact_single_bone": true,
+          "original_material_texture_pixels_identical": true,
+          "bone_count": 28,
+          "source_sha256": "df2137e6d0e8f18c25215d26080ba6f30360bab1df2387ca05196bdedc820a45",
+          "output_sha256": "ebb215059494b3a45ec9968613f4385f799c4c61f5fd12c82ff60f6ecedde0bb"
+        },
+        "emitted_unique_severe": {
+          "idle": 8,
+          "walk": 31
+        },
+        "production_ready": false,
+        "remaining_blocker": "Chest/robe seam"
+      }
     },
     {
       "bones": 47,
