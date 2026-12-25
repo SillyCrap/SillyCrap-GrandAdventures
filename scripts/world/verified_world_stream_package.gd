@@ -1,0 +1,231 @@
+extends RefCounted
+## Immutable compiled physical-stream admission. PackageCache validates the
+## embedded compiled signature and exact final import profile before this
+## adapter sees any owner. No source scans, user://, CLI promotion, or
+## partial package activation. The same admitted gate survives later wakes.
+const PACKAGE=preload("res://scripts/land/cache/package_cache.gd")
+const PREP=preload("res://scripts/land/high_prepared_generation.gd")
+const FINE=preload("res://scripts/visual/how_fine.gd")
+const CONTRACT="physical_xyz_terrain_scatter_transport_and_checkpoint_v1"
+const COMBINED="combined_physical_xyz_terrain_cave_building_v1"
+const LOWER="res://assets/land/lower_slopes.res"
+const PATHS={"lower":"terrain_stream/lower_actual_manifest.res","high":"terrain_stream/high_actual_manifest.res","prepared":"terrain_stream/high_prepared.res","certificate":"terrain_stream/host_admission.res","registry":"terrain_stream/checkpoint_registry.res"}
+const CAVE="caves/queen_hall_v1.res"
+const BUILDING_CERT="building_proxies/owner_certificate.res"
+const REGIONS={"LanternTown":["LanternInn","NoodleHouse","BoozeShop","DumplingShop","MilkBar","MusicShop","HatShop","WeedShop","GloveShop","CanalHouse","LanternMaker","HillHouse1","HillTeahouse","HillHouse2","HillHouse3"],"JadeValley":["HillHouse1","HillHouse2","LanternWorkshop","HillTeahouse","HillHouse3"],"HoneyBog":["ToadstoolTeahouse"]}
+var error:=""
+var _gate
+var _profile:Dictionary={}
+var _base:Dictionary={}
+var _scope:Dictionary={}
+var _registry:Dictionary={}
+var _prepared_record:Dictionary={}
+var _keys:Dictionary={}
+var _verified:=false
+var _prepared_checked:Resource
+
+func _reject(reason:String)->bool:
+	_verified=false;_base.clear();_scope.clear();_registry.clear();_profile.clear();_keys.clear();_prepared_record.clear();_prepared_checked=null;_gate=null;error=reason
+	return false
+func _hash_valid(s:Variant,n:=64)->bool:
+	if not s is String or s.length()!=n:return false
+	for c in s:
+		if not c in "0123456789abcdef":return false
+	return true
+func _owner_ok(owner:Variant)->bool:
+	if not owner is String:return false
+	if owner in ["lower","high"]:return true
+	if not owner.begins_with("independent:"):return false
+	var p:String=owner.trim_prefix("independent:")
+	return not p.is_empty() and not p.contains("..") and not p.contains("@") and not p.begins_with("/") and not p.contains(":")
+func _registry_ok(r:Dictionary,source:String)->bool:
+	if not r.has_all(["schema","pads","owners","home_points","home_owners","companion_returns","source_commit","engine_hash","actual_native_host_verified"]):return false
+	if r.schema!=1 or r.actual_native_host_verified!=false or r.source_commit!=source or r.engine_hash!=Engine.get_version_info().hash:return false
+	if not r.pads is Dictionary or not r.owners is Dictionary or r.pads.is_empty() or r.pads.size()!=r.owners.size() or not r.companion_returns is Dictionary:return false
+	if not r.home_points is PackedVector3Array or r.home_points.size()!=5 or not r.home_owners is Array or r.home_owners.size()!=5:return false
+	for i in 5:
+		if not r.home_points[i].is_finite() or not _owner_ok(r.home_owners[i]):return false
+	for k in r.pads:
+		if not k is Vector3i or not r.pads[k] is PackedVector3Array or not r.owners.get(k) is Array:return false
+		var points=r.pads[k];var owners=r.owners[k]
+		if points.is_empty() or points.size()>5 or points.size()!=owners.size():return false
+		for i in points.size():
+			if not points[i].is_finite() or not _owner_ok(owners[i]):return false
+	for k in r.companion_returns:
+		var row=r.companion_returns[k]
+		if not r.pads.has(k) or not row is Dictionary or not row.get("at") is Vector3 or not row.at.is_finite() or not _owner_ok(row.get("owner")):return false
+	return not PREP._hash(r).is_empty()
+func _active_ok(a:Variant)->bool:
+	return a is Dictionary and a.get("schema",0)==1 and a.get("host_verified",false)==true and a.get("seats") is Array and a.get("pins") is Array and a.get("cameras") is Array and _hash_valid(PREP._hash(a))
+func _scope_ok(s:Variant,terrain:Dictionary,combined:Dictionary)->bool:
+	if not s is Dictionary or not s.has_all(["supported_modes","unsupported_modes","tested_seats","tested_routes","owner_registry","checkpoint_registry_sha"]):return false
+	if not _hash_valid(s.checkpoint_registry_sha) or PREP._hash(s)!=terrain.get("scope_digest","") or terrain.get("scope_digest")!=combined.get("scope_digest"):return false
+	for name in ["supported_modes","unsupported_modes","tested_seats","tested_routes","owner_registry"]:
+		if s[name]!=terrain.get(name) or s[name]!=combined.get(name):return false
+	if not s.supported_modes is Array or s.supported_modes.is_empty() or not s.unsupported_modes is Array or not s.tested_seats is Array or s.tested_seats.is_empty() or not s.tested_routes is Array or s.tested_routes.is_empty() or not s.owner_registry is Dictionary:return false
+	for mode in ["lan_host","lan_guest","unknown_checkpoint"]:
+		if not mode in s.unsupported_modes:return false
+	for mode in s.supported_modes:
+		if not mode in ["offline_fresh","offline_continue"] or mode in s.unsupported_modes:return false
+	var seen={}
+	for seat in s.tested_seats:
+		if not seat is int or seat<1 or seat>5 or seen.has(seat):return false
+		seen[seat]=true
+	for route in s.tested_routes:
+		if not route is String or route.is_empty():return false
+	for owner in ["lower","high","queen_hall","building_proxy_certificate"]:
+		if not _hash_valid(s.owner_registry.get(owner)):return false
+	return true
+func _artifact_sha(rel:String)->String:
+	if _gate==null or _gate.artifact_path(rel).is_empty():return ""
+	return str(_gate._manifest.artifacts[rel].sha256)
+func _load(rel:String,meta:String)->Dictionary:
+	var artifact=_gate.load_artifact(rel)
+	if artifact==null:return {}
+	var row=artifact.get_meta(meta,{})
+	return row if row is Dictionary else {}
+func _plan(rel:String,record:Dictionary,certificate_digest:String,source:String,mutated:bool)->Dictionary:
+	var draft=_gate.load_artifact(rel)
+	if draft==null:return {}
+	var p=draft.get_meta("plan",{});var survey=draft.get_meta("survey",{})
+	if not p is Dictionary or not survey is Dictionary or not p.has_all(["schema","source_sha","generation","grid_keys","required","probes","native_route_certificate","admission_owner_verified","lead_radius","auto_interest"]) or not survey.has_all(["rows","missing_probes","unassigned","runtime_geometry_mutated"]):return {}
+	if p.schema!=1 or p.source_sha!=source or p.generation!=(PREP.SOURCE.get_file() if mutated else LOWER.get_file())+":"+source or p.native_route_certificate!=false or p.admission_owner_verified!=false or survey.runtime_geometry_mutated!=mutated:return {}
+	if not p.grid_keys is PackedStringArray or not survey.rows is Array or p.grid_keys.is_empty() or p.grid_keys.size()!=survey.rows.size() or p.grid_keys.size()!=int(record.get("cells",0)):return {}
+	if not p.probes is Dictionary or not p.required is Dictionary or not survey.missing_probes is PackedStringArray or not survey.unassigned is Dictionary:return {}
+	if record.get("source_sha")!=source or record.get("runtime_geometry_mutated")!=mutated or record.get("survey_digest")!=certificate_digest:return {}
+	if PREP._hash([p,survey.rows,survey.missing_probes,survey.unassigned,survey.runtime_geometry_mutated])!=certificate_digest:return {}
+	return p.duplicate(true)
+func _building_ok(m:Dictionary,scope:Dictionary,source:String)->bool:
+	var b=m.get("building_proxy_owners",{})
+	if not b is Dictionary or b.get("host_certified")!=true or b.get("expanded_admission")!=true or b.get("host_contract")!="swept_xyz_and_explicit_destination_v1" or b.get("certificate")!=BUILDING_CERT or b.get("scope_flags")!={"LanternTown":true,"JadeValley":true,"HoneyBog":true}:return false
+	if _artifact_sha(BUILDING_CERT)!=scope.owner_registry.building_proxy_certificate:return false
+	var c=_load(BUILDING_CERT,"building_proxy_host_certificate")
+	if c.get("schema")!=1 or c.get("actual_native_host_verified")!=true or c.get("source_commit")!=source or c.get("engine_hash")!=Engine.get_version_info().hash or c.get("profile")!=m.profile or c.get("source")!=m.building_source or c.get("scope_flags")!=b.scope_flags or c.get("native_report_sha")!=b.get("native_report_sha") or c.get("host_contract")!="physical_xyz_and_explicit_portal_destinations_v1":return false
+	var expected={}
+	for region in REGIONS:
+		for name in REGIONS[region]:expected[region+"/"+name]=true
+	var records=b.get("owners",{});var owners=c.get("owners",{})
+	if not records is Dictionary or not owners is Dictionary or records.size()!=expected.size() or owners.size()!=expected.size():return false
+	for name in expected:
+		var row=records.get(name,{});var original=owners.get(name,{})
+		if not row is Dictionary or not original is Dictionary or not _hash_valid(row.get("key")) or original.get("key")!=row.key or row.get("source")!=m.building_source or not _hash_valid(original.get("plan_sha")):return false
+		var parts:String=name;var path=original.get("relative_path","")
+		if not path is String or path.contains("..") or path.contains("@") or not path.begins_with(parts.get_slice("/",0)+"/") or not path.ends_with("/"+parts.get_slice("/",1)):return false
+		var t=original.get("transform")
+		if not t is Transform3D or not t.origin.is_finite() or not t.basis.x.is_finite() or not t.basis.y.is_finite() or not t.basis.z.is_finite() or t.basis.determinant()<=.0001:return false
+		if row.get("artifact")!="building_proxies/"+row.key+".res" or row.get("full_artifact")!="buildings/"+row.key+".res" or int(row.get("proxy_version",0))!=1 or int(row.get("full_version",0))!=3 or int(row.get("shapes",0))<=0:return false
+		# Hash full payload bytes now but do not decode near, door, collision or
+		# material resources before the later actual building-owner admission.
+		if _artifact_sha(row.artifact).is_empty() or _artifact_sha(row.full_artifact).is_empty():return false
+		if _keys.has(row.key):return false
+		_keys[row.key]=row.duplicate(true)
+	return true
+func _cave(m:Dictionary,scope:Dictionary)->Resource:
+	var cave_owners=m.get("cave_owners",{})
+	if not cave_owners is Dictionary:return null
+	var row=cave_owners.get("queen_hall",{})
+	if not row is Dictionary or row.get("host_certified")!=true or row.get("host_contract")!="swept_xyz_and_explicit_destination_v1" or row.get("artifact")!=CAVE or _artifact_sha(CAVE)!=scope.owner_registry.queen_hall:return null
+	var a=_gate.load_artifact(CAVE)
+	if a==null:return null
+	var p=a.get_meta("queen_cave_stream",{})
+	if not p is Dictionary or not p.get("faces") is PackedVector3Array:return null
+	for key in ["schema","cut_z","sources","faces_sha","resident_triangles","deep_triangles","backface","hall_triangles","hall_blocks","proxy_triangles","proxy_blocks"]:
+		if p.get(key)!=row.get(key):return null
+	if not p.sources is Dictionary:return null
+	for filename in ["solid.res","rock_hall.res","rock_light_hall.res","rock_down.res","spots.res"]:
+		if not _hash_valid(p.sources.get(filename)) or FileAccess.get_sha256("res://assets/models/hive/"+filename)!=p.sources[filename]:return null
+	if p.faces.size()!=3*(p.resident_triangles+p.deep_triangles):return null
+	var h=HashingContext.new();h.start(HashingContext.HASH_SHA256);h.update(var_to_bytes(p.faces))
+	if h.finish().hex_encode()!=p.faces_sha:return null
+	if not p.get("hall_bounds") is AABB:return null
+	var box:AABB=p.hall_bounds
+	var reported=row.get("hall_bounds",[])
+	var exact=[box.position.x,box.position.y,box.position.z,box.size.x,box.size.y,box.size.z]
+	if not reported is Array or reported.size()!=6:return null
+	for i in 6:
+		if not reported[i] is float and not reported[i] is int or not is_equal_approx(float(reported[i]),float(exact[i])):return null
+	return a
+func profile_compatible(lite:bool,plain:bool,handheld:int)->bool:
+	if _profile.is_empty() or _profile.get("lite")!=lite or _profile.get("plain")!=plain:return false
+	var original:=int(_profile.get("handheld",-999))
+	# Desktop full-material Auto(-1) to explicit Full(0) is the same
+	# authored build. Never reopen a different immutable profile or claim
+	# Lite/Plain(1) can use this original full-resolution physical pack.
+	return original==handheld or not plain and OS.get_name() in ["Linux","Windows"] and original in [-1,0] and handheld in [-1,0]
+func is_verified_for_stream()->bool:
+	return _verified and _gate!=null and _gate.ready() and profile_compatible(FINE.lite,FINE.plain_materials(),FINE.handheld)
+func verify_prepared(prepared:Resource)->bool:
+	if not is_verified_for_stream() or prepared==null:return false
+	if prepared==_prepared_checked:return true
+	if prepared.resource_path!=_base.get("prepared_path") or not prepared.has_meta(PREP.META):return false
+	var meta=prepared.get_meta(PREP.META)
+	if not meta is Dictionary or meta.get("native_route_certificate",true) or meta.get("admission_owner_verified",true) or meta.get("bowl_trees_included",true):return false
+	var id=meta.get("identity",{})
+	if not id is Dictionary or id.get("schema")!=PREP.SCHEMA or id.get("source")!=PREP.SOURCE or id.get("source_sha")!=_scope.owner_registry.high or id.get("fingerprint")!=_prepared_record.get("prepared_fingerprint"):return false
+	var ver=Engine.get_version_info()
+	if id.get("engine")!={"major":ver.major,"minor":ver.minor,"patch":ver.patch,"hash":ver.hash} or id.get("under")!=PREP.UNDER or id.get("steep")!=PREP.STEEP or id.get("cut_segments")!=load("res://scripts/world/mountain_rock.gd").bee_lantis():return false
+	var unsigned=id.duplicate(true);unsigned.erase("fingerprint")
+	if PREP._hash(unsigned)!=id.fingerprint:return false
+	var components=PREP.components(prepared)
+	if components.is_empty() or components!=meta.get("components") or components!=_prepared_record.get("prepared_components"):return false
+	_prepared_checked=prepared
+	return true
+func open(lite:bool,plain:bool,handheld:int)->bool:
+	if _verified:return profile_compatible(lite,plain,handheld)
+	if not OS.has_feature("template") or not OS.get_name() in ["Linux","Windows"] or lite or plain:return _reject("not supported compiled desktop quality")
+	_gate=PACKAGE.shared(lite,plain,handheld)
+	if _gate==null and handheld in [-1,0]:_gate=PACKAGE.shared(lite,plain,-1 if handheld==0 else 0)
+	if _gate==null or not _gate.ready():return _reject("immutable package gate rejected")
+	var m:Dictionary=_gate._manifest
+	_profile=m.profile.duplicate(true)
+	if not profile_compatible(lite,plain,handheld):return _reject("not exact package profile")
+	var combined=m.get("physical_stream_profile",{});var terrain=m.get("terrain_stream",{});var source=m.get("source_commit","")
+	if not _hash_valid(source,40) or not combined is Dictionary or combined.get("schema")!=1 or combined.get("host_contract")!=COMBINED or combined.get("source_commit")!=source or not terrain is Dictionary or terrain.get("source_commit")!=source or terrain.get("host_contract")!=CONTRACT or terrain.get("host_certified")!=true or terrain.get("paths")!=PATHS:return _reject("not jointly certified")
+	var c=_load(PATHS.certificate,"world_stream_host_certificate")
+	if c.get("schema")!=1 or c.get("actual_native_host_verified")!=true or c.get("source_commit")!=source or c.get("host_contract")!=CONTRACT or c.get("engine_hash")!=Engine.get_version_info().hash or c.get("profile")!=m.profile or c.get("native_report_sha")!=terrain.get("native_report_sha") or not _hash_valid(c.get("native_report_sha")):return _reject("host certificate mismatch")
+	if not _scope_ok(c.get("scope"),terrain,combined) or not _active_ok(c.get("lower_active")) or not _active_ok(c.get("high_active")):return _reject("host scope mismatch")
+	_scope=c.scope.duplicate(true)
+	if _artifact_sha(PATHS.registry)!=_scope.checkpoint_registry_sha or terrain.get("checkpoint_registry_sha")!=_scope.checkpoint_registry_sha:return _reject("checkpoint registry bytes mismatch")
+	_registry=_load(PATHS.registry,"checkpoint_registry_v1")
+	if not _registry_ok(_registry,source) or ("offline_continue" in _scope.supported_modes and 1 in _scope.tested_seats and _registry.companion_returns.is_empty()):return _reject("checkpoint registry mismatch")
+	if _artifact_sha(PATHS.lower)!=c.get("lower_draft_sha") or _artifact_sha(PATHS.high)!=c.get("high_draft_sha") or _artifact_sha(PATHS.prepared)!=c.get("prepared_sha") or c.get("prepared_fingerprint")!=terrain.get("prepared_fingerprint"):return _reject("terrain artifact identity mismatch")
+	if FileAccess.get_sha256(LOWER)!=_scope.owner_registry.lower or FileAccess.get_sha256(PREP.SOURCE)!=_scope.owner_registry.high:return _reject("original terrain identity mismatch")
+	if not terrain.get("lower") is Dictionary or not terrain.get("high") is Dictionary or not _hash_valid(c.get("lower_survey_digest")) or not _hash_valid(c.get("high_survey_digest")) or not _hash_valid(c.get("prepared_fingerprint")):return _reject("invalid signed survey identity")
+	var lower=_plan(PATHS.lower,terrain.lower,c.lower_survey_digest,_scope.owner_registry.lower,false)
+	var high=_plan(PATHS.high,terrain.high,c.high_survey_digest,_scope.owner_registry.high,true)
+	if lower.is_empty() or high.is_empty():return _reject("raw native survey mismatch")
+	for p in [lower,high]:
+		# Exact tested host activation policy, in memory only after authority.
+		p.schema=2;p.native_route_certificate=true;p.admission_owner_verified=true;p.lead_radius=48.;p.vertical_lead=40.;p.auto_interest=false
+	high.generation="prepared-high:"+c.prepared_fingerprint;high.source_sha=c.prepared_sha
+	if not _building_ok(m,_scope,source):return _reject("physical building owner mismatch")
+	var cave=_cave(m,_scope)
+	if cave==null:return _reject("physical cave owner mismatch")
+	_prepared_record=terrain.duplicate(true)
+	_base={"lower_plan":lower,"high_plan":high,"lower_active":c.lower_active.duplicate(true),"high_active":c.high_active.duplicate(true),"prepared_path":_gate.artifact_path(PATHS.prepared),"cave_artifact":cave,"cave_host_verified":true,"building_options":{"runtime_admission":true,"expanded_admission":true,"jade_admission":true,"bog_admission":true}}
+	_verified=true;error=""
+	# Do not decode high until a real selected physical world needs it.
+	# Host loads the verified path once; verify_prepared checks its complete
+	# exact typed cut and native geometry before any detached publication.
+	return true
+func base_config()->Dictionary:
+	if not is_verified_for_stream():return {}
+	var result=_base.duplicate(true)
+	result["verified_package"]=self;result["verify_prepared"]=verify_prepared
+	result.building_options["verified_proxy_provider"]=building_proxy
+	result.building_options["verified_full_provider"]=building_payload
+	return result
+func registry()->Dictionary:return _registry.duplicate(true) if is_verified_for_stream() else {}
+func selection(request:Dictionary,game)->Dictionary:
+	if not is_verified_for_stream():return {"stream":false,"reason":error,"config":{}}
+	var scope=_scope.duplicate(true);scope.schema=1;scope.host_contract=CONTRACT
+	return load("res://scripts/world/world_stream_title_selection.gd").decide(request,scope,registry(),base_config(),game,true)
+func building_source()->String:return _gate.building_source() if is_verified_for_stream() else ""
+func building_proxy(key:String)->Resource:
+	if not is_verified_for_stream() or not _keys.has(key):return null
+	var r=_gate.load_artifact(_keys[key].artifact)
+	if r==null or r.get_meta("version",-1)!=1 or r.get_meta("key","")!=key or r.get_meta("source","")!=building_source():return null
+	return r
+func building_payload(key:String,version:int,source:String)->Dictionary:
+	if not is_verified_for_stream() or not _keys.has(key) or version!=3 or source!=building_source():return {}
+	return _gate.building_payload(key,version,source)
