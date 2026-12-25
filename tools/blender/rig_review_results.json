@@ -1087,7 +1087,8 @@
         },
         "report": "tools/blender/review_evidence/ralph_biped_contact.json",
         "production_ready": false,
-        "preview_delivered": true
+        "preview_delivered": true,
+        "owner_visual_feedback": "Owner reviewed actual 30fps preview and said Ralph's feet aren't planting right. Prior weighted marker numeric QA is insufficient to claim natural contact. Whole webbed sole/foot orientation and toe-off retake in progress."
       }
     },
     {
