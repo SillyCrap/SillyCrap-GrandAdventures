@@ -99,3 +99,6 @@ Owner uploaded the alternate-dimension Tarot Bee Queen and specified that she wi
 ### Owner correction — Dread-Chord Alpaca (#12), Dec 25
 
 The Tarot form of Alf must remain **upside down and floating**. The owner explicitly prefers the unsettling inverted silhouette: eerie suspended idle and hovering travel, not a normal upright walk. This is distinct from ordinary Alf's character and guitar-playing movement. Preserve the source spiked guitar; its intentional grip/orbit/attack behavior is not yet authored. The initial upright Blender review export was a provisional authoring correction and is superseded by this owner direction. Do not promote it into the game.
+
+
+**Owner motion feedback, Dec 25:** Actual preview walk cycles must have visible natural elbow, knee and hock flexion, not just whole-limb swing. Use anatomically correct planted-foot push-off/recovery and weight transfer, shoulder/hip counter-motion for the individual character. Preserve intentional animal anatomy and floating creatures such as Tarot #12. These are articulation goals for the Blender authoring review, not permission to replace existing unique gameplay moves with generic loops.
