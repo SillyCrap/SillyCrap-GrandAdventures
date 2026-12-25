@@ -1,0 +1,149 @@
+{
+  "id": "niu_hu_crushing_chasm",
+  "mode": "quadruped",
+  "input_candidate": "/workspace/scratch/ca0a4fc0611f/dimension-tarot-rig-profiles/retake/assets/characters/niu_hu_crushing_chasm_rigged.glb",
+  "input_sha256": "610e3e3f47269202b975cb29775fa6c096e1ed7b61cd99562111395c26b7a359",
+  "original_source": "/workspace/scratch/ca0a4fc0611f/gad-recovered-2ce4088/assets/models/dimension_capture/beasts/niu_hu_crushing_chasm/locomotion/niu_hu_crushing_chasm_locomotion.gltf",
+  "original_sha256": "98494cb4105e10f0b129da93f99c8f9a01608b7c1d51a54163131d09f90cfc56",
+  "existing_profile": "/workspace/scratch/ca0a4fc0611f/dimension-tarot-rig-profiles/profiles_refined/niu_hu_crushing_chasm.json",
+  "existing_profile_sha256": "b24248842b5cf296652790af1f1d350c53bb50fc0ef0211b3758c615c57f510e",
+  "bones": 37,
+  "previous_status": "structural_export_only_residual_deformation_reject",
+  "previous_pose_quality": {
+    "idle": {
+      "edge_fraction_above_2x": 0.000013,
+      "edge_ratio_max": 2.33814,
+      "edge_ratio_p99": 1.04658,
+      "loop_position_error": 0,
+      "max_edge_growth_m": 0.00996099555764423,
+      "peak_vertex_movement": 0.06379834931090744,
+      "severe_edges_ratio_gt2_growth_gt_1cm": 0
+    },
+    "walk": {
+      "edge_fraction_above_2x": 0.000878,
+      "edge_ratio_max": 9.29679,
+      "edge_ratio_p99": 1.16399,
+      "loop_position_error": 0,
+      "max_edge_growth_m": 0.03962299781550051,
+      "peak_vertex_movement": 0.21771875759019313,
+      "severe_edges_ratio_gt2_growth_gt_1cm": 65
+    }
+  },
+  "actual_guides_source_forward_world": [
+    0.166475,
+    -0.986046,
+    0
+  ],
+  "contact_stance_fraction": 0.6,
+  "half_stride_of_leg_length": 0.095,
+  "swing_lift_of_leg_length": 0.095,
+  "chains": [
+    {
+      "id": "fore_l",
+      "upper": "fore_upper_l",
+      "lower": "fore_lower_l",
+      "foot": "fore_paw_l",
+      "distal": "fore_claws_l",
+      "phase": 0,
+      "source_rest_upper_length_m": 0.25406692031825,
+      "source_rest_lower_length_m": 0.22113344387495978,
+      "source_rest_knee_flex_degrees": 13.413936321032168,
+      "source_rest_pole_world": [
+        0.454128,
+        0.685012,
+        -0.569672
+      ],
+      "source_rest_foot_head_world": [
+        0.42,
+        -0.29,
+        -0.3
+      ]
+    },
+    {
+      "id": "fore_r",
+      "upper": "fore_upper_r",
+      "lower": "fore_lower_r",
+      "foot": "fore_paw_r",
+      "distal": "fore_claws_r",
+      "phase": 0.5,
+      "source_rest_upper_length_m": 0.26551836094703507,
+      "source_rest_lower_length_m": 0.36891733491393436,
+      "source_rest_knee_flex_degrees": 17.540222530809242,
+      "source_rest_pole_world": [
+        -0.052873,
+        0.796444,
+        -0.602396
+      ],
+      "source_rest_foot_head_world": [
+        -0.1,
+        -0.68,
+        -0.49
+      ]
+    },
+    {
+      "id": "hind_l",
+      "upper": "hind_upper_l",
+      "lower": "hind_lower_l",
+      "foot": "hind_paw_l",
+      "distal": "hind_claws_l",
+      "phase": 0.5,
+      "source_rest_upper_length_m": 0.2634387974463898,
+      "source_rest_lower_length_m": 0.30463092423455634,
+      "source_rest_knee_flex_degrees": 113.18876048344008,
+      "source_rest_pole_world": [
+        -0.079102,
+        -0.956975,
+        -0.279182
+      ],
+      "source_rest_foot_head_world": [
+        0.1,
+        0.33,
+        -0.55
+      ]
+    },
+    {
+      "id": "hind_r",
+      "upper": "hind_upper_r",
+      "lower": "hind_lower_r",
+      "foot": "hind_paw_r",
+      "distal": "hind_claws_r",
+      "phase": 0,
+      "source_rest_upper_length_m": 0.2619160170741759,
+      "source_rest_lower_length_m": 0.21000000000000002,
+      "source_rest_knee_flex_degrees": 78.78231678609491,
+      "source_rest_pole_world": [
+        -0.005871,
+        -0.993325,
+        0.1152
+      ],
+      "source_rest_foot_head_world": [
+        -0.41,
+        0.25,
+        -0.54
+      ]
+    }
+  ],
+  "secondary": {
+    "tail": [
+      "tail_base",
+      "tail_mid_01",
+      "tail_mid_02",
+      "tail_mid_03",
+      "tail_tip"
+    ],
+    "head": [
+      "neck",
+      "head"
+    ],
+    "scapula": [
+      "scapula_l",
+      "scapula_r"
+    ],
+    "hip": [
+      "hip_l",
+      "hip_r"
+    ]
+  },
+  "notes": "Existing asymmetrical contact-ready tiger crouch. Four measured paws, preserve oblique torso and actual multi-tail chain; no authored source walk/recoil replaced.",
+  "scope": "read-only anatomy measured from previously native source rest; next native independent candidate imports re-measure actual rest positions and ground contact; no new export yet"
+}

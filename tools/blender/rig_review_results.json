@@ -248,7 +248,8 @@
           "triangle_counts_match": true
         },
         "superseded_visual_candidate": true,
-        "owner_visual_feedback": "Owner reviewed grouped actual motion and said Badger's legs are still scrunched up; actual source seated pose, fitted hip heads too far forward. Measured true stance refit and visual review pending."
+        "owner_visual_feedback": "Owner reviewed grouped actual motion and said Badger's legs are still scrunched up; actual source seated pose, fitted hip heads too far forward. Measured true stance refit and visual review pending. Owner rejected first taller refit v4 as still not stretched out; genuine seated source/curled boots need rest geometry correction. Newer authentic black uniform Badger separate source, no silent substitution.",
+        "first_standing_retake_sha256": "0a51ddee33849b92fe0ae711c8a8419bd6d1b73d82678be26b9660fd86f82465"
       }
     },
     {
@@ -1098,7 +1099,67 @@
       "source_sha256": "61a851061e99359236677ea6afa9487183b8d71a8f048aedd59dedc9d91181be",
       "source_vertices": 10995,
       "status": "verified authoring candidate",
-      "zero_weight_vertices": 0
+      "zero_weight_vertices": 0,
+      "measured_bird_contact_retake": {
+        "output_sha256": "23aee1faa0fb7961032562895b09ab6b529028fe394621554ae86d122f80fa72",
+        "source_candidate_sha256": "5ce3191678ca24d9afae612c25db1afd2e951b2af85ad7e43a5954d3572e414e",
+        "bones": 19,
+        "zero_weight_vertices": 0,
+        "quality": {
+          "idle": {
+            "severe_edges_per_frame_max": 0,
+            "severe_unique_all_frames": 0,
+            "max_edge_growth_m": 0.0032512545585632324,
+            "root_translation_max_m": 7.1054269340845196e-15,
+            "seam_max_vertex_error_m": 0
+          },
+          "walk": {
+            "severe_edges_per_frame_max": 0,
+            "severe_unique_all_frames": 0,
+            "max_edge_growth_m": 0.022238921374082565,
+            "root_translation_max_m": 7.1054269340845196e-15,
+            "seam_max_vertex_error_m": 0
+          }
+        },
+        "source_textures_and_triangles_preserved": true,
+        "frame_samples": {
+          "idle": 60,
+          "walk": 30
+        },
+        "contact_metrics": {
+          "l": {
+            "knee_flex_deg": [
+              73.9411076147543,
+              114.57964034606297
+            ],
+            "actual_weighted_wing_hinge_deg": [
+              46.26284858826108,
+              69.7464562190177
+            ],
+            "max_sampled_stance_floor_error_m": 1.7229467630386353e-7,
+            "max_swing_clearance_m": 0.015789885073900223,
+            "stance_virtual_y_drift_m": 2.1166955330165216e-7,
+            "stance_lateral_drift_m": 1.0643686570999122e-7
+          },
+          "r": {
+            "knee_flex_deg": [
+              65.72360457147441,
+              106.90562228523017
+            ],
+            "actual_weighted_wing_hinge_deg": [
+              52.24001543283094,
+              56.88948229520953
+            ],
+            "max_sampled_stance_floor_error_m": 1.6577541828155518e-7,
+            "max_swing_clearance_m": 0.015999983996152878,
+            "stance_virtual_y_drift_m": 1.1388390626365652e-7,
+            "stance_lateral_drift_m": 5.98374754190445e-8
+          }
+        },
+        "report": "tools/blender/review_evidence/cheeks_playable_airhorn_contact.json",
+        "production_ready": false,
+        "preview_delivered": true
+      }
     },
     {
       "bones": 22,
@@ -2311,7 +2372,67 @@
       "source_sha256": "8eb3b2ad866394901e84201d61136dfca0ba6d829f2ba276a224ad73081cfbd1",
       "source_vertices": 17251,
       "status": "verified authoring candidate",
-      "zero_weight_vertices": 0
+      "zero_weight_vertices": 0,
+      "measured_bird_contact_retake": {
+        "output_sha256": "771b1be99e89d1ba0eb46c2b29d3640152c5dfab64ad770a21588d8976a6911d",
+        "source_candidate_sha256": "27fd93b34ad6e632843f536cc802dfeccecae489c477a2340e315e9dbace5ca5",
+        "bones": 25,
+        "zero_weight_vertices": 0,
+        "quality": {
+          "idle": {
+            "severe_edges_per_frame_max": 0,
+            "severe_unique_all_frames": 0,
+            "max_edge_growth_m": 0.0027330592274665833,
+            "root_translation_max_m": 0,
+            "seam_max_vertex_error_m": 0
+          },
+          "walk": {
+            "severe_edges_per_frame_max": 0,
+            "severe_unique_all_frames": 0,
+            "max_edge_growth_m": 0.041551657021045685,
+            "root_translation_max_m": 0,
+            "seam_max_vertex_error_m": 0
+          }
+        },
+        "source_textures_and_triangles_preserved": true,
+        "frame_samples": {
+          "idle": 60,
+          "walk": 30
+        },
+        "contact_metrics": {
+          "l": {
+            "knee_flex_deg": [
+              28.067260497840255,
+              71.23336791076196
+            ],
+            "flipper_hinge_flex_deg": [
+              10.026307036454872,
+              23.998383620574845
+            ],
+            "max_sampled_stance_floor_error_m": 1.2016980122098175e-7,
+            "max_swing_clearance_m": 0.02491593960982641,
+            "stance_virtual_y_drift_m": 8.032203226149282e-7,
+            "stance_lateral_drift_m": 3.4032329437883035e-7
+          },
+          "r": {
+            "knee_flex_deg": [
+              27.620168267602267,
+              71.4904903820671
+            ],
+            "flipper_hinge_flex_deg": [
+              10.001620171473506,
+              23.97370102446171
+            ],
+            "max_sampled_stance_floor_error_m": 1.653733932016621e-7,
+            "max_swing_clearance_m": 0.024852687905848825,
+            "stance_virtual_y_drift_m": 0.00024055020547730094,
+            "stance_lateral_drift_m": 7.173349692024544e-8
+          }
+        },
+        "report": "tools/blender/review_evidence/walter_playable_contact.json",
+        "production_ready": false,
+        "preview_delivered": true
+      }
     },
     {
       "bones": 19,
@@ -3712,7 +3833,17 @@
       "source_sha256": "98494cb4105e10f0b129da93f99c8f9a01608b7c1d51a54163131d09f90cfc56",
       "source_vertices": 137221,
       "status": "verified authoring candidate",
-      "zero_weight_vertices": 0
+      "zero_weight_vertices": 0,
+      "authentic_source_eight_weight_contact_retake": {
+        "output_sha256": "01779181f83f183df060f522a81991c69020b874e03779e313caa5cd25b83508",
+        "source_sha256": "98494cb4105e10f0b129da93f99c8f9a01608b7c1d51a54163131d09f90cfc56",
+        "native_source_controls": 36,
+        "review_controls": 37,
+        "review_gate": "Fresh full 90 frames idle0/walk5 residual severe; restore original native 8 influences, fore support partial, no production approval.",
+        "report": "tools/blender/review_evidence/niu_hu_basic_contact.json",
+        "preview_delivered": true,
+        "production_ready": false
+      }
     },
     {
       "bones": 46,

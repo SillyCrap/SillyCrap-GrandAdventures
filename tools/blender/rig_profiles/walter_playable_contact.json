@@ -1,0 +1,247 @@
+{
+  "character": "walter_playable",
+  "source_candidate": "walter_playable_rigged.glb (verified authoring derivative)",
+  "source_sha256": "27fd93b34ad6e632843f536cc802dfeccecae489c477a2340e315e9dbace5ca5",
+  "native_body_vertices": 17359,
+  "native_body_triangles": 18237,
+  "fitted_bones": 25,
+  "bone_map": {
+    "root": "root",
+    "pelvis": "hips",
+    "spine": "spine",
+    "chest": "chest",
+    "head": "head",
+    "left": {
+      "hip": "thigh_l",
+      "knee": "shin_l",
+      "ankle": "foot_l",
+      "toe": "walter_web_toes_l",
+      "shoulder": "upperarm_l",
+      "elbow": "forearm_l",
+      "hand": "walter_flipper_tip_l"
+    },
+    "right": {
+      "hip": "thigh_r",
+      "knee": "shin_r",
+      "ankle": "foot_r",
+      "toe": "walter_web_toes_r",
+      "shoulder": "upperarm_r",
+      "elbow": "forearm_r",
+      "hand": "walter_flipper_tip_r"
+    }
+  },
+  "measured_limbs": {
+    "l": {
+      "leg_bones": [
+        "thigh_l",
+        "shin_l",
+        "foot_l",
+        "walter_web_toes_l"
+      ],
+      "arm_bones": [
+        "upperarm_l",
+        "forearm_l",
+        "walter_flipper_tip_l"
+      ],
+      "hip_knee_ankle": [
+        [
+          -0.11999998986721039,
+          -0.08000000566244125,
+          0.2999999225139618
+        ],
+        [
+          -0.1425001323223114,
+          -0.09999983757734299,
+          0.15000003576278687
+        ],
+        [
+          -0.15000011026859283,
+          -0.07999984920024872,
+          0.04000018537044525
+        ]
+      ],
+      "shoulder_elbow_wrist": [
+        [
+          -0.19999994337558746,
+          -7.611949826014097e-8,
+          0.5999998450279236
+        ],
+        [
+          -0.32499998807907104,
+          0.029999850317835808,
+          0.44999995827674866
+        ],
+        [
+          -0.38499996066093445,
+          0.03499986231327057,
+          0.4030000567436218
+        ]
+      ],
+      "leg_lengths_m": [
+        0.15299089903225127,
+        0.11205452480982785
+      ],
+      "arm_lengths_m": [
+        0.19754739253821654,
+        0.0763805442592332
+      ],
+      "rest_knee_flex_deg": 18.380599132016254,
+      "rest_elbow_flex_deg": 13.034962677163175,
+      "upper_arm_rest_from_down_deg": 40.59651340753475,
+      "upper_arm_rest_from_sagittal_plane_deg": 39.25403105218616,
+      "sole_weight_group": "walter_web_toes_l",
+      "sole_weight_groups": [
+        "walter_web_toes_l",
+        "foot_l"
+      ],
+      "sole_floor_rest_m": -1.1527014009971026e-7,
+      "sole_center_xyz": [
+        -0.23953156605843576,
+        -0.06227454050414024,
+        0.0031182192440123544
+      ],
+      "baseline_knee_range": [
+        18.38064352824586,
+        33.52376372952733
+      ],
+      "baseline_elbow_range": [
+        13.034948163011189,
+        13.03499341301444
+      ],
+      "baseline_sole_range": [
+        -0.00020887636777899843,
+        0.025757588232281137
+      ],
+      "baseline_upper_swing_range": [
+        34.69762394594782,
+        47.43192767226256
+      ]
+    },
+    "r": {
+      "leg_bones": [
+        "thigh_r",
+        "shin_r",
+        "foot_r",
+        "walter_web_toes_r"
+      ],
+      "arm_bones": [
+        "upperarm_r",
+        "forearm_r",
+        "walter_flipper_tip_r"
+      ],
+      "hip_knee_ankle": [
+        [
+          0.11999998986721039,
+          -0.08000002056360245,
+          0.2999999225139618
+        ],
+        [
+          0.1425001323223114,
+          -0.09999984502792358,
+          0.15000003576278687
+        ],
+        [
+          0.15000003576278687,
+          -0.07999985665082932,
+          0.04000018164515495
+        ]
+      ],
+      "shoulder_elbow_wrist": [
+        [
+          0.19999989867210388,
+          -5.985359763371889e-8,
+          0.5999998450279236
+        ],
+        [
+          0.32499995827674866,
+          0.029999878257513046,
+          0.4499998986721039
+        ],
+        [
+          0.38499999046325684,
+          0.034999918192625046,
+          0.40300002694129944
+        ]
+      ],
+      "leg_lengths_m": [
+        0.15299089808108912,
+        0.11205451982627398
+      ],
+      "arm_lengths_m": [
+        0.19754745073190458,
+        0.07638057505179756
+      ],
+      "rest_knee_flex_deg": 18.380599132016254,
+      "rest_elbow_flex_deg": 13.035008780940073,
+      "upper_arm_rest_from_down_deg": 40.59650999244016,
+      "upper_arm_rest_from_sagittal_plane_deg": 39.2540222316202,
+      "sole_weight_group": "walter_web_toes_r",
+      "sole_weight_groups": [
+        "walter_web_toes_r",
+        "foot_r"
+      ],
+      "sole_floor_rest_m": 0.0003059787268284708,
+      "sole_center_xyz": [
+        0.17175661524136862,
+        -0.03633228296946202,
+        0.0014416405465453863
+      ],
+      "baseline_knee_range": [
+        18.38063157541481,
+        33.433844289104115
+      ],
+      "baseline_elbow_range": [
+        13.034962677163175,
+        13.03499341301444
+      ],
+      "baseline_sole_range": [
+        -0.004659467522287741,
+        0.01361098964116536
+      ],
+      "baseline_upper_swing_range": [
+        34.90483480989308,
+        46.50913496444799
+      ]
+    }
+  },
+  "facing": "Blender -Y forward, actual source +Z",
+  "phase_offset": {
+    "l": 0,
+    "r": 0.5
+  },
+  "stance_fraction": 0.67,
+  "half_stride_m": 0.027,
+  "swing_lift_m": 0.025,
+  "pelvis_crouch_m": 0.015,
+  "pelvis_lateral_weight_shift_m": 0.012,
+  "pelvis_bounce_m": 0.004,
+  "proposal_only": false,
+  "notes": "Authentic Walter playable waddle. Broad webbed foot combined support, short steps and genuine hip/shin bend, modest wing hinge using actual upperarm/forearm/flipper-tip chain (not human elbow interpretation), scarf lag. Production double-jump/fly/power-up/special unchanged.",
+  "method": "Adapt narrator actual child-head 2-bone IK and anatomical elbow-plane alignment; use measured source hip/knee/ankle/shoulder/elbow/hand positions and actual support vertices, plus native weighted sole height/y correction from verified Larry/Carl workflow. Preserve root and legacy clips in source. Do not guess terminal bone-tail contact.",
+  "marker_caution": "Actual rest sole centers are asymmetric and offset from ankle heads; verify weighted distal support cluster geometry versus true foot shape before asserting planted contacts. No automatic anatomical mirroring or source-pose replacement.",
+  "gates": [
+    "native original geometry/texture/rig preserved",
+    "all90 exact native frames after export no severe deformation",
+    "max stance floor error <.01m, virtual world y drift <.015m",
+    "visible true measured elbow and knee ranges increased, no root drift, exact loop",
+    "separate actual 30FPS review preview and source attacks unaffected"
+  ],
+  "waddle_roll_deg": 3.6,
+  "flipper_counter_swing_deg": 8,
+  "flipper_flex_target_ranges_deg": {
+    "l": [
+      10,
+      24
+    ],
+    "r": [
+      10,
+      24
+    ]
+  },
+  "secondary_lag_deg": {
+    "tail": 3,
+    "walter_scarf_tail": 3,
+    "walter_scarf_tip": 4
+  },
+  "status": "native basic motion review; production actions remain intact"
+}

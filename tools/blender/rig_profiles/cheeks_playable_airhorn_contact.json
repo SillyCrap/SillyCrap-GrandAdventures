@@ -1,0 +1,232 @@
+{
+  "character": "cheeks_playable_airhorn",
+  "source_candidate": "cheeks_playable_airhorn_rigged.glb (verified authoring derivative)",
+  "source_sha256": "5ce3191678ca24d9afae612c25db1afd2e951b2af85ad7e43a5954d3572e414e",
+  "native_body_vertices": 10504,
+  "native_body_triangles": 6602,
+  "fitted_bones": 19,
+  "bone_map": {
+    "root": "root",
+    "pelvis": "hips",
+    "spine": "spine",
+    "chest": "chest",
+    "head": "head",
+    "left": {
+      "hip": "thigh_l",
+      "knee": "shin_l",
+      "ankle": "foot_l",
+      "toe": "toe_fan_l",
+      "shoulder": "upperarm_l",
+      "elbow": "forearm_l"
+    },
+    "right": {
+      "hip": "thigh_r",
+      "knee": "shin_r",
+      "ankle": "foot_r",
+      "toe": "toe_fan_r",
+      "shoulder": "upperarm_r",
+      "elbow": "forearm_r"
+    }
+  },
+  "measured_limbs": {
+    "l": {
+      "leg_bones": [
+        "thigh_l",
+        "shin_l",
+        "foot_l",
+        "toe_fan_l"
+      ],
+      "wing_bones": [
+        "upperarm_l",
+        "forearm_l"
+      ],
+      "hip_knee_ankle": [
+        [
+          -0.08497461676597595,
+          -1.9503917769725376e-7,
+          0.2299177199602127
+        ],
+        [
+          -0.10090728104114532,
+          -0.026554835960268974,
+          0.15025421977043152
+        ],
+        [
+          -0.10621827840805054,
+          -2.9487884489753924e-7,
+          0.12369969487190247
+        ]
+      ],
+      "shoulder_hinge_actual_weighted_tip": [
+        [
+          -0.17260466516017914,
+          -1.1421074930240138e-7,
+          0.5220176577568054
+        ],
+        [
+          -0.2987388074398041,
+          -0.03983178362250328,
+          0.5485724210739136
+        ],
+        [
+          -0.40163710713386536,
+          -0.4676884114742279,
+          0.6814500093460083
+        ]
+      ],
+      "leg_lengths_m": [
+        0.08547088348403814,
+        0.037927472342292705
+      ],
+      "rest_knee_flex_deg": 62.53883762565921,
+      "rest_weighted_wing_hinge_deg": 57.24975086826561,
+      "wing_tip_local_forearm": [
+        -0.16820010542869568,
+        0.3907638490200043,
+        0.17412099242210388
+      ],
+      "tip_vertex_count": 247,
+      "sole_weight_groups": [
+        "foot_l",
+        "toe_fan_l"
+      ],
+      "sole_floor_rest_m": 0.01176404021680355,
+      "sole_center_xyz": [
+        -0.25219801866582464,
+        -0.060820578797055144,
+        0.019317746561552798
+      ],
+      "baseline_knee_range": [
+        62.53882396528087,
+        72.03657766658795
+      ],
+      "baseline_wing_actual_weighted_tip_range": [
+        57.2497303776981,
+        57.24975428336019
+      ],
+      "baseline_sole_range": [
+        -0.002811940386891365,
+        0.013701537624001503
+      ]
+    },
+    "r": {
+      "leg_bones": [
+        "thigh_r",
+        "shin_r",
+        "foot_r",
+        "toe_fan_r"
+      ],
+      "wing_bones": [
+        "upperarm_r",
+        "forearm_r"
+      ],
+      "hip_knee_ankle": [
+        [
+          0.08497463166713715,
+          -2.2670413102332532e-7,
+          0.22991769015789032
+        ],
+        [
+          0.10090730339288712,
+          -0.02655484341084957,
+          0.15025420486927032
+        ],
+        [
+          0.10621829330921173,
+          -3.0965580322117603e-7,
+          0.12369967997074127
+        ]
+      ],
+      "shoulder_hinge_actual_weighted_tip": [
+        [
+          0.17260459065437317,
+          -1.301760619298875e-7,
+          0.5220178365707397
+        ],
+        [
+          0.2987388074398041,
+          0.006638499442487955,
+          0.5352950692176819
+        ],
+        [
+          0.41302815079689026,
+          -0.11273189634084702,
+          0.47718024253845215
+        ]
+      ],
+      "leg_lengths_m": [
+        0.08547086390461676,
+        0.037927465939675
+      ],
+      "rest_knee_flex_deg": 62.5388171350917,
+      "rest_weighted_wing_hinge_deg": 54.71568238429918,
+      "wing_tip_local_forearm": [
+        0.11287020891904831,
+        0.12035074830055237,
+        -0.05886176601052284
+      ],
+      "tip_vertex_count": 36,
+      "sole_weight_groups": [
+        "foot_r",
+        "toe_fan_r"
+      ],
+      "sole_floor_rest_m": 0.016116760671138763,
+      "sole_center_xyz": [
+        0.07172733162529767,
+        0.02802717118524015,
+        0.01849405378103256
+      ],
+      "baseline_knee_range": [
+        62.53875566338917,
+        71.98077502106895
+      ],
+      "baseline_wing_actual_weighted_tip_range": [
+        54.71564481825874,
+        54.71568579939376
+      ],
+      "baseline_sole_range": [
+        -0.010063990019261837,
+        0.013027545064687729
+      ]
+    }
+  },
+  "facing": "Blender -Y forward, actual source +Z",
+  "phase_offset": {
+    "l": 0,
+    "r": 0.5
+  },
+  "stance_fraction": 0.62,
+  "half_stride_m": 0.014,
+  "swing_lift_m": 0.016,
+  "pelvis_crouch_m": 0.008,
+  "pelvis_lateral_weight_shift_m": 0.004,
+  "pelvis_bounce_m": 0.0028,
+  "proposal_only": false,
+  "notes": "Cheeks playable airhorn authentic source. Short fast chick steps, independent actual toe fan, genuine two-segment wings; terminal marker measured from actual weighted forearm surface not invented bone. Keep independent horn mesh rigid on measured right forearm, retain original pose/attachment and attacks in production source; left wing more expressive, right horn wing subtle.",
+  "method": "Adapt narrator actual child-head 2-bone IK and anatomical elbow-plane alignment; use measured source hip/knee/ankle/shoulder/elbow/hand positions and actual support vertices, plus native weighted sole height/y correction from verified Larry/Carl workflow. Preserve root and legacy clips in source. Do not guess terminal bone-tail contact.",
+  "marker_caution": "Actual rest sole centers are asymmetric and offset from ankle heads; verify weighted distal support cluster geometry versus true foot shape before asserting planted contacts. No automatic anatomical mirroring or source-pose replacement.",
+  "gates": [
+    "native original geometry/texture/rig preserved",
+    "all90 exact native frames after export no severe deformation",
+    "max stance floor error <.01m, virtual world y drift <.015m",
+    "visible true measured elbow and knee ranges increased, no root drift, exact loop",
+    "separate actual 30FPS review preview and source attacks unaffected"
+  ],
+  "wing_counter_swing_deg": {
+    "l": 8,
+    "r": 3
+  },
+  "wing_hinge_target_ranges_deg": {
+    "l": [
+      46,
+      70
+    ],
+    "r": [
+      51,
+      58
+    ]
+  },
+  "native_airhorn_vertices": 510,
+  "native_airhorn_triangles": 358,
+  "status": "native basic motion review; production actions remain intact"
+}

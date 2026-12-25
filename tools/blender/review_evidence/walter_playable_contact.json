@@ -1,0 +1,434 @@
+{
+  "audit": {
+    "input": "walter_contact_walk_optimized.glb",
+    "sha256": "771b1be99e89d1ba0eb46c2b29d3640152c5dfab64ad770a21588d8976a6911d",
+    "frame_samples": {
+      "idle": 60,
+      "walk": 30
+    },
+    "floor_z": -1.5873771985752683e-7,
+    "quality": {
+      "idle": {
+        "severe_edges_per_frame_max": 0,
+        "severe_unique_all_frames": 0,
+        "max_edge_growth_m": 0.0027330592274665833,
+        "root_translation_max_m": 0,
+        "seam_max_vertex_error_m": 0
+      },
+      "walk": {
+        "severe_edges_per_frame_max": 0,
+        "severe_unique_all_frames": 0,
+        "max_edge_growth_m": 0.041551657021045685,
+        "root_translation_max_m": 0,
+        "seam_max_vertex_error_m": 0
+      }
+    },
+    "feet_and_arms": {
+      "l": {
+        "knee_flex_deg": [
+          28.067260497840255,
+          71.23336791076196
+        ],
+        "flipper_hinge_flex_deg": [
+          10.026307036454872,
+          23.998383620574845
+        ],
+        "max_sampled_stance_floor_error_m": 1.2016980122098175e-7,
+        "max_swing_clearance_m": 0.02491593960982641,
+        "stance_virtual_y_drift_m": 8.032203226149282e-7,
+        "stance_lateral_drift_m": 3.4032329437883035e-7
+      },
+      "r": {
+        "knee_flex_deg": [
+          27.620168267602267,
+          71.4904903820671
+        ],
+        "flipper_hinge_flex_deg": [
+          10.001620171473506,
+          23.97370102446171
+        ],
+        "max_sampled_stance_floor_error_m": 1.653733932016621e-7,
+        "max_swing_clearance_m": 0.024852687905848825,
+        "stance_virtual_y_drift_m": 0.00024055020547730094,
+        "stance_lateral_drift_m": 7.173349692024544e-8
+      }
+    },
+    "bones": 25,
+    "zero_weight_vertices": 0
+  },
+  "recipe": {
+    "source": "walter_playable_rigged.glb",
+    "source_sha256": "27fd93b34ad6e632843f536cc802dfeccecae489c477a2340e315e9dbace5ca5",
+    "output_sha256": "70f6b7b7aed2b4705e80b36aa6b4dabc10e568009016538eec58a55a7e9303be",
+    "bones": 25,
+    "triangles": 18237,
+    "all_original_triangle_texture_content": true,
+    "profile": {
+      "character": "walter_playable",
+      "source_candidate": "walter_playable_rigged.glb (verified authoring derivative)",
+      "source_sha256": "27fd93b34ad6e632843f536cc802dfeccecae489c477a2340e315e9dbace5ca5",
+      "native_body_vertices": 17359,
+      "native_body_triangles": 18237,
+      "fitted_bones": 25,
+      "bone_map": {
+        "root": "root",
+        "pelvis": "hips",
+        "spine": "spine",
+        "chest": "chest",
+        "head": "head",
+        "left": {
+          "hip": "thigh_l",
+          "knee": "shin_l",
+          "ankle": "foot_l",
+          "toe": "walter_web_toes_l",
+          "shoulder": "upperarm_l",
+          "elbow": "forearm_l",
+          "hand": "walter_flipper_tip_l"
+        },
+        "right": {
+          "hip": "thigh_r",
+          "knee": "shin_r",
+          "ankle": "foot_r",
+          "toe": "walter_web_toes_r",
+          "shoulder": "upperarm_r",
+          "elbow": "forearm_r",
+          "hand": "walter_flipper_tip_r"
+        }
+      },
+      "measured_limbs": {
+        "l": {
+          "leg_bones": [
+            "thigh_l",
+            "shin_l",
+            "foot_l",
+            "walter_web_toes_l"
+          ],
+          "arm_bones": [
+            "upperarm_l",
+            "forearm_l",
+            "walter_flipper_tip_l"
+          ],
+          "hip_knee_ankle": [
+            [
+              -0.11999998986721039,
+              -0.08000000566244125,
+              0.2999999225139618
+            ],
+            [
+              -0.1425001323223114,
+              -0.09999983757734299,
+              0.15000003576278687
+            ],
+            [
+              -0.15000011026859283,
+              -0.07999984920024872,
+              0.04000018537044525
+            ]
+          ],
+          "shoulder_elbow_wrist": [
+            [
+              -0.19999994337558746,
+              -7.611949826014097e-8,
+              0.5999998450279236
+            ],
+            [
+              -0.32499998807907104,
+              0.029999850317835808,
+              0.44999995827674866
+            ],
+            [
+              -0.38499996066093445,
+              0.03499986231327057,
+              0.4030000567436218
+            ]
+          ],
+          "leg_lengths_m": [
+            0.15299089903225127,
+            0.11205452480982785
+          ],
+          "arm_lengths_m": [
+            0.19754739253821654,
+            0.0763805442592332
+          ],
+          "rest_knee_flex_deg": 18.380599132016254,
+          "rest_elbow_flex_deg": 13.034962677163175,
+          "upper_arm_rest_from_down_deg": 40.59651340753475,
+          "upper_arm_rest_from_sagittal_plane_deg": 39.25403105218616,
+          "sole_weight_group": "walter_web_toes_l",
+          "sole_weight_groups": [
+            "walter_web_toes_l",
+            "foot_l"
+          ],
+          "sole_floor_rest_m": -1.1527014009971026e-7,
+          "sole_center_xyz": [
+            -0.23953156605843576,
+            -0.06227454050414024,
+            0.0031182192440123544
+          ],
+          "baseline_knee_range": [
+            18.38064352824586,
+            33.52376372952733
+          ],
+          "baseline_elbow_range": [
+            13.034948163011189,
+            13.03499341301444
+          ],
+          "baseline_sole_range": [
+            -0.00020887636777899843,
+            0.025757588232281137
+          ],
+          "baseline_upper_swing_range": [
+            34.69762394594782,
+            47.43192767226256
+          ]
+        },
+        "r": {
+          "leg_bones": [
+            "thigh_r",
+            "shin_r",
+            "foot_r",
+            "walter_web_toes_r"
+          ],
+          "arm_bones": [
+            "upperarm_r",
+            "forearm_r",
+            "walter_flipper_tip_r"
+          ],
+          "hip_knee_ankle": [
+            [
+              0.11999998986721039,
+              -0.08000002056360245,
+              0.2999999225139618
+            ],
+            [
+              0.1425001323223114,
+              -0.09999984502792358,
+              0.15000003576278687
+            ],
+            [
+              0.15000003576278687,
+              -0.07999985665082932,
+              0.04000018164515495
+            ]
+          ],
+          "shoulder_elbow_wrist": [
+            [
+              0.19999989867210388,
+              -5.985359763371889e-8,
+              0.5999998450279236
+            ],
+            [
+              0.32499995827674866,
+              0.029999878257513046,
+              0.4499998986721039
+            ],
+            [
+              0.38499999046325684,
+              0.034999918192625046,
+              0.40300002694129944
+            ]
+          ],
+          "leg_lengths_m": [
+            0.15299089808108912,
+            0.11205451982627398
+          ],
+          "arm_lengths_m": [
+            0.19754745073190458,
+            0.07638057505179756
+          ],
+          "rest_knee_flex_deg": 18.380599132016254,
+          "rest_elbow_flex_deg": 13.035008780940073,
+          "upper_arm_rest_from_down_deg": 40.59650999244016,
+          "upper_arm_rest_from_sagittal_plane_deg": 39.2540222316202,
+          "sole_weight_group": "walter_web_toes_r",
+          "sole_weight_groups": [
+            "walter_web_toes_r",
+            "foot_r"
+          ],
+          "sole_floor_rest_m": 0.0003059787268284708,
+          "sole_center_xyz": [
+            0.17175661524136862,
+            -0.03633228296946202,
+            0.0014416405465453863
+          ],
+          "baseline_knee_range": [
+            18.38063157541481,
+            33.433844289104115
+          ],
+          "baseline_elbow_range": [
+            13.034962677163175,
+            13.03499341301444
+          ],
+          "baseline_sole_range": [
+            -0.004659467522287741,
+            0.01361098964116536
+          ],
+          "baseline_upper_swing_range": [
+            34.90483480989308,
+            46.50913496444799
+          ]
+        }
+      },
+      "facing": "Blender -Y forward, actual source +Z",
+      "phase_offset": {
+        "l": 0,
+        "r": 0.5
+      },
+      "stance_fraction": 0.67,
+      "half_stride_m": 0.027,
+      "swing_lift_m": 0.025,
+      "pelvis_crouch_m": 0.015,
+      "pelvis_lateral_weight_shift_m": 0.012,
+      "pelvis_bounce_m": 0.004,
+      "proposal_only": false,
+      "notes": "Authentic Walter playable waddle. Broad webbed foot combined support, short steps and genuine hip/shin bend, modest wing hinge using actual upperarm/forearm/flipper-tip chain (not human elbow interpretation), scarf lag. Production double-jump/fly/power-up/special unchanged.",
+      "method": "Adapt narrator actual child-head 2-bone IK and anatomical elbow-plane alignment; use measured source hip/knee/ankle/shoulder/elbow/hand positions and actual support vertices, plus native weighted sole height/y correction from verified Larry/Carl workflow. Preserve root and legacy clips in source. Do not guess terminal bone-tail contact.",
+      "marker_caution": "Actual rest sole centers are asymmetric and offset from ankle heads; verify weighted distal support cluster geometry versus true foot shape before asserting planted contacts. No automatic anatomical mirroring or source-pose replacement.",
+      "gates": [
+        "native original geometry/texture/rig preserved",
+        "all90 exact native frames after export no severe deformation",
+        "max stance floor error <.01m, virtual world y drift <.015m",
+        "visible true measured elbow and knee ranges increased, no root drift, exact loop",
+        "separate actual 30FPS review preview and source attacks unaffected"
+      ],
+      "waddle_roll_deg": 3.6,
+      "flipper_counter_swing_deg": 8,
+      "flipper_flex_target_ranges_deg": {
+        "l": [
+          10,
+          24
+        ],
+        "r": [
+          10,
+          24
+        ]
+      },
+      "secondary_lag_deg": {
+        "tail": 3,
+        "walter_scarf_tail": 3,
+        "walter_scarf_tip": 4
+      },
+      "status": "native basic motion review; production actions remain intact"
+    },
+    "solver_clamped_targets": 0,
+    "solver_marker_max_error_m": 0.0002399676804768873,
+    "before": {
+      "l": {
+        "knee_flex_deg": [
+          18.38064352824586,
+          33.52376372952733
+        ],
+        "flipper_hinge_flex_deg": [
+          13.034948163011189,
+          13.03499341301444
+        ],
+        "sole_floor_error_m": [
+          -0.00020887636777899843,
+          0.025757588232281137
+        ],
+        "max_stance_floor_error_m": 0.016542322719814706,
+        "max_swing_clearance_m": 0.025757588232281137,
+        "stance_virtual_y_drift_m": null,
+        "stance_lateral_drift_m": 0.024281810848943652,
+        "root_translation_m": 0
+      },
+      "r": {
+        "knee_flex_deg": [
+          18.38063157541481,
+          33.433844289104115
+        ],
+        "flipper_hinge_flex_deg": [
+          13.034962677163175,
+          13.03499341301444
+        ],
+        "sole_floor_error_m": [
+          -0.004353373525319171,
+          0.013917083638133931
+        ],
+        "max_stance_floor_error_m": 0.01325400617939465,
+        "max_swing_clearance_m": 0.013917083638133931,
+        "stance_virtual_y_drift_m": null,
+        "stance_lateral_drift_m": 0.022104700051602866,
+        "root_translation_m": 0
+      }
+    },
+    "after": {
+      "l": {
+        "knee_flex_deg": [
+          28.067246837461916,
+          71.23338840132948
+        ],
+        "flipper_hinge_flex_deg": [
+          10.026267762867144,
+          23.998392158311308
+        ],
+        "sole_floor_error_m": [
+          -8.393205064294307e-8,
+          0.024915937120439935
+        ],
+        "max_stance_floor_error_m": 8.393205064294307e-8,
+        "max_swing_clearance_m": 0.024915937120439935,
+        "stance_virtual_y_drift_m": 1.1784427957073351e-7,
+        "stance_lateral_drift_m": 8.65228714508337e-8,
+        "root_translation_m": 0
+      },
+      "r": {
+        "knee_flex_deg": [
+          27.620152899676636,
+          71.49044940093208
+        ],
+        "flipper_hinge_flex_deg": [
+          10.00163980826737,
+          23.973718099934636
+        ],
+        "sole_floor_error_m": [
+          -9.241479403954145e-8,
+          0.024852527091624665
+        ],
+        "max_stance_floor_error_m": 9.241479403954145e-8,
+        "max_swing_clearance_m": 0.024852527091624665,
+        "stance_virtual_y_drift_m": 0.00024001935386773476,
+        "stance_lateral_drift_m": 7.450580596923828e-8,
+        "root_translation_m": 0
+      }
+    },
+    "pose_quality": {
+      "idle_Armature": {
+        "edge_ratio_p99": 1.02378,
+        "edge_fraction_above_2x": 0,
+        "edge_ratio_max": 1.25495,
+        "loop_position_error": 0,
+        "peak_vertex_movement": 0.024506079848829992,
+        "severe_edges_ratio_gt2_growth_gt_1cm": 0,
+        "max_edge_growth_m": 0.002733024870739398
+      },
+      "walk_contact": {
+        "edge_ratio_p99": 1.21015,
+        "edge_fraction_above_2x": 0.000491,
+        "edge_ratio_max": 5.59263,
+        "loop_position_error": 0,
+        "peak_vertex_movement": 0.06941421829909214,
+        "severe_edges_ratio_gt2_growth_gt_1cm": 4,
+        "max_edge_growth_m": 0.04101232858667414
+      }
+    },
+    "roundtrip": {
+      "idle_Armature": [
+        1,
+        60
+      ],
+      "walk_Armature": [
+        1,
+        30
+      ]
+    },
+    "status": "review candidate only; original source idle, legacy attack, gear, face unchanged; new walk independent"
+  },
+  "production_ready": false,
+  "independent_full_sole_zone_summary": {
+    "left_before_max_m": 0.01081,
+    "left_after_max_m": 0.00495,
+    "right_before_max_m": 0.02637,
+    "right_after_max_m": 0.000885
+  }
+}
