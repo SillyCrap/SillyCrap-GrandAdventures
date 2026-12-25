@@ -172,7 +172,8 @@ func swoop(i := 0) -> void:
 		whales[i].low = 0.001
 		whales[i].pass_t = rng.randf_range(150.0, 260.0)
 		low_passes += 1
-		Narrator.tell(self, "dolphin")
+		whales[i]["narrated"] = false
+		whales[i]["narration_probe"] = 0.0
 
 
 func _step(dt: float) -> void:
@@ -212,6 +213,9 @@ func _step(dt: float) -> void:
 			ap.speed_scale = lerpf(0.30, 0.64, inverse_lerp(0.13, 0.77, _stroke_rate(i * 2.3)))
 		if e.face:
 			e.face.attentive = lowness > 0.28
+		if e.low > 0.0 and lowness > 0.28 and not e.get("narrated", false) and t >= float(e.get("narration_probe", 0.0)):
+			e.narration_probe = t + 0.35
+			e.narrated = Narrator.offer_dolphin(w)
 		# steam pours off the hot body; sweat rains from the belly when it's low
 		var steam: CPUParticles3D = e.steam
 		steam.global_position = at - fwd * SCALE * 0.65              # off the tail, so it trails behind (you see the whale)

@@ -21,10 +21,12 @@ const HINT_FAR := 70.0               # (sooner when they've wandered right off)
 const HINT_GAP := 75.0               # and again, crosser each time, while still nothing happens   # these can come round again, after a while
 
 # For everyone, even with the screen split. (Anything else belongs to whoever it happened to.)
-const PARTY_BEATS := ["start", "dolphin", "join", "leave", "map1", "map3", "win", "bear", "bearwin", "honey1", "nextday", "heist", "night1", "storm1",
+const PARTY_BEATS := ["start", "join", "leave", "map1", "map3", "win", "bear", "bearwin", "honey1", "nextday", "heist", "night1", "storm1",
 	"gold10", "slug_won"]
 # Only worth saying right now: skipped if he's in the middle of something.
 const QUIPS := ["fall", "bonk", "idle", "knocked", "doored", "dived", "squish3", "scoot1", "charge1", "glide1", "dolphin", "fire1"]
+const AMBIENT_VIEW := preload("res://scripts/narration_visibility.gd")
+const AMBIENT_GAP := 55.0
 const STALE := 45.0                  # a place he didn't get round to for this long: they've moved on
 # places the map knows that he's already got a line for (or that say nothing: home, and a couple with their own scenes)
 const PLACE_BEATS := {"lantern_town": "town_first", "jade_valley": "jade_valley", "honey_bog": "honey_bog", "bee_cave": "bee_cave",
@@ -42,6 +44,9 @@ var voiced := {}                    # beat -> when it was last said aloud
 var said := {}                      # beat -> when it was last said
 var queue: Array = []               # [text, who it's about, answer, recording, beat]
 var busy_until := 0.0
+var ambient_next := 0.0
+var _pending_dolphin: WeakRef
+var _pending_dolphin_slot := 0
 var clock := 0.0
 var bar: PanelContainer
 var label: Label
@@ -96,6 +101,49 @@ static func tell(from: Node, beat_: String, about = null) -> bool:
 	return here.beat(beat_, about, "", from)
 
 
+## A dolphin only gets a line while a local human is actually looking at its model.
+static func offer_dolphin(actor: Node3D) -> bool:
+	if not is_instance_valid(here) or not here.is_inside_tree():
+		return false
+	return here._offer_dolphin(actor)
+
+func _offer_dolphin(actor: Node3D) -> bool:
+	if not _ambient_ready() or said.has("dolphin"):
+		return false
+	for pl in main.players:
+		if _dolphin_visible(pl, actor) and beat("dolphin", pl.pet):
+			_pending_dolphin = weakref(actor)
+			_pending_dolphin_slot = pl.slot
+			return true
+	return false
+
+func _dolphin_visible(pl, actor) -> bool:
+	if pl == null or pl.remote or pl.leaving or not is_instance_valid(pl.pet) or not is_instance_valid(pl.cam):
+		return false
+	if main.menu_for(pl.slot) or pl.pet.fainted or pl.pet.roster_dormant or pl.pet.has_meta("jade_incline_ride") or is_instance_valid(pl.cam._ride):
+		return false
+	return AMBIENT_VIEW.can_see(pl.cam.cam, actor, pl.pet)
+
+func _discard_unseen_dolphin() -> void:
+	if _pending_dolphin == null:
+		return
+	if main.is_playing() and _opening_voice_owner == null and _dolphin_visible(main.player(_pending_dolphin_slot), _pending_dolphin.get_ref()):
+		return
+	queue = queue.filter(func(e): return e[4] != "dolphin")
+	local_queue = local_queue.filter(func(e): return e.beat != "dolphin")
+	said.erase("dolphin")
+	voiced.erase("dolphin")
+	local_said.erase("%d:dolphin" % _pending_dolphin_slot)
+	_pending_dolphin = null
+
+func _ambient_ready() -> bool:
+	if main == null or not main.is_playing() or _opening_voice_owner != null or clock < ambient_next or clock < busy_until or not queue.is_empty() or not local_queue.is_empty():
+		return false
+	for pl in main.players:
+		if not pl.remote and not pl.leaving and not main.menu_for(pl.slot) and is_instance_valid(pl.pet) and not pl.pet.fainted and not pl.pet.roster_dormant:
+			return true
+	return false
+
 ## [who] has just found a place on the World Map ([id] in exploration_map.gd): say so.
 func arrived(id: String, who: Node3D) -> bool:
 	var b: String = PLACE_BEATS.get(id, "at_" + id)
@@ -107,8 +155,13 @@ func arrived(id: String, who: Node3D) -> bool:
 func beat(beat_: String, about = null, fill := "", from: Node = null) -> bool:
 	if not LINES.has(beat_):
 		return false
+	if beat_ in QUIPS and not _ambient_ready():
+		return false
 	if main.local_split_menu_mode() and beat_ not in PARTY_BEATS:
-		return _seat_beat(beat_, about if about != null else from, fill)          # (about nobody: whoever is nearest to it)
+		var accepted := _seat_beat(beat_, about if about != null else from, fill)
+		if accepted and beat_ in QUIPS:
+			ambient_next = clock + AMBIENT_GAP
+		return accepted
 	var last: float = said.get(beat_, -1e9)
 	if said.has(beat_) and (not AGAIN.has(beat_) or clock - last < AGAIN[beat_]):
 		return false
@@ -123,6 +176,8 @@ func beat(beat_: String, about = null, fill := "", from: Node = null) -> bool:
 	var l: Array = LINES[beat_]
 	var text: String = l[0] % fill if "%s" in l[0] else l[0]
 	queue.append([text, about, l[2], beat_ + ("_" + fill if "%s" in l[0] else ""), beat_])
+	if beat_ in QUIPS:
+		ambient_next = clock + AMBIENT_GAP
 	return true
 
 
@@ -156,7 +211,7 @@ func _seat_beat(beat_: String, source, fill: String) -> bool:
 	said[beat_] = clock
 	local_queue.append({"slot": seat.slot, "beat": beat_, "clip": beat_ + ("_" + fill if "%s" in LINES[beat_][0] else ""),
 		"text": line, "by": clock + STALE, "pet": seat.pet})
-	if not busy:                                                 # the words go up at once; the voice as soon as it's free
+	if not busy and beat_ != "dolphin":                            # the words go up at once; the voice as soon as it's free
 		_caption(seat, line, clampf(2.5 + line.length() * 0.042, 3.2, 8.0))
 	if _moves_on(beat_):
 		progress()
@@ -186,11 +241,14 @@ func _say_local() -> void:
 		if clock > e.by or seat == null or seat.leaving or not is_instance_valid(seat.view):
 			continue
 		var b: String = e.beat
+		if b == "dolphin":
+			_pending_dolphin = null
 		var talk: float = 2.0 + e.text.length() * 0.05
 		if not voiced.has(b) or (AGAIN.has(b) and clock - voiced[b] >= AGAIN[b]):
 			voiced[b] = clock
 			talk = maxf(_speak(e.clip), 0.0) + 0.5 if _clip(e.clip) else talk
 			busy_until = clock + talk
+		ambient_next = maxf(ambient_next, clock + talk + 20.0)
 		_caption(seat, e.text, talk)
 		_answer(b, seat.pet, talk)
 		return
@@ -311,6 +369,7 @@ func _process(dt: float) -> void:
 	clock += dt
 	if main == null:
 		return
+	_discard_unseen_dolphin()
 	_tick_seat_panels()
 	var low: bool = main.pause != null and main.pause.is_open()        # a menu's up: say it along the bottom, out of its way
 	if low != _low:
@@ -331,6 +390,8 @@ func _process(dt: float) -> void:
 		return
 	if not queue.is_empty():
 		var e: Array = queue.pop_front()
+		if e[4] == "dolphin":
+			_pending_dolphin = null
 		label.text = e[0]
 		label.visible_ratio = 0.0
 		shown = 0.0
@@ -338,6 +399,7 @@ func _process(dt: float) -> void:
 		var talk: float = _speak(e[3])
 		talk = talk + 0.5 if talk > 0.0 else 2.2 + e[0].length() * 0.065          # the recording sets the pace
 		busy_until = clock + talk
+		ambient_next = maxf(ambient_next, clock + talk + 20.0)
 		_answer(e[4], e[1] if e[1] == null or is_instance_valid(e[1]) else null, talk)
 	elif not local_queue.is_empty():
 		bar.visible = false
@@ -349,9 +411,8 @@ func _process(dt: float) -> void:
 ## Watch the game for beats: where they've got to, and what keeps happening.
 func _watch(dt: float) -> void:
 	var lv = main.level
-	var split: bool = main.local_split_menu_mode()
 	for pl in main.players:
-		if pl.leaving or (split and pl.remote):
+		if pl.leaving or pl.remote or main.menu_for(pl.slot):
 			continue
 		var p = pl.pet
 		# The buried incline's world position crosses unrelated visible regions.
@@ -360,38 +421,38 @@ func _watch(dt: float) -> void:
 			beat("incline", p)
 			continue
 		var at: Vector3 = p.global_position
-		if at.z < -27.0 and (not split or (at.z > -49.0 and at.y > -8.0 and absf(at.x) < 35.0)):
-			beat("terrace", p)
-		if at.z < lv.CLIFF_Z + 9.0 and at.y < 5.0: beat("cliff", p)
-		if at.z < lv.ICE_Z + 8.0 and at.z > lv.ICE_Z: beat("ice", p)
-		if at.z < lv.CHASM_Z0 + 7.0 and at.z > lv.CHASM_Z0: beat("chasm", p)
-		if at.z < -152.0 and (not split or (at.z > -240.0 and at.y > -8.0 and absf(at.x) < 55.0)):
-			beat("summit_way", p)
+		if at.z < -27.0 and at.z > -49.0 and at.y > -8.0 and absf(at.x) < 35.0:
+			_scenery("terrace", p)
+		if at.z < lv.CLIFF_Z + 9.0 and at.z > lv.CLIFF_Z - 13.0 and at.y > -8.0 and at.y < 5.0 and absf(at.x) < 22.0: _scenery("cliff", p)
+		if at.z < lv.ICE_Z + 8.0 and at.z > lv.ICE_Z and absf(at.x) < 20.0: _scenery("ice", p)
+		if at.z < lv.CHASM_Z0 + 7.0 and at.z > lv.CHASM_Z0 and absf(at.x) < 20.0: _scenery("chasm", p)
+		if at.z < -152.0 and at.z > -240.0 and at.y > -8.0 and absf(at.x) < 55.0:
+			_scenery("summit_way", p)
 		if FARM.BOX.has_point(Vector2(at.x, at.z)) and at.x > 48.0 and at.z > -4.0:
-			if at.y > 19.0: beat("terraces_top", p)
-			elif at.y > 4.5: beat("farm", p)
-		if Vector2(at.x - MedusaHollow.CENTER.x, at.z - MedusaHollow.CENTER.z).length() < 9.0 and absf(at.y - MedusaHollow.CENTER.y) < 4.0: beat("shrine", p)
+			if at.y > 19.0: _scenery("terraces_top", p)
+			elif at.y > 4.5: _scenery("farm", p)
+		if Vector2(at.x - MedusaHollow.CENTER.x, at.z - MedusaHollow.CENTER.z).length() < 9.0 and absf(at.y - MedusaHollow.CENTER.y) < 4.0: _scenery("shrine", p)
 		if at.y > Ridge.PEAK[4] - 1.0 and at.x > Ridge.PEAK[0] and at.x < Ridge.PEAK[2] and at.z > Ridge.PEAK[1] \
-				and at.z < Ridge.PEAK[3]: beat("cloud_dock", p)
-		if at.x > 184.0 and at.x < 340.0 and at.z > -100.0 and at.z < -20.0 and at.y > 30.0 and at.y < 60.0: beat("sky_harbour", p)
-		if at.y < Valley.Y + 6.0 and at.y > Valley.Y - 30.0 and at.x < -60.0 and at.x > -147.0: beat("jade_valley", p)      # (further west is the bog, and a place he won't mention)
-		if at.y < Valley.Y + 2.0 and at.y > Valley.Y - 3.0 and preload("res://scripts/world/bog_land.gd").covers(at.x, at.z) and at.x > -201.0: beat("honey_bog", p)
+				and at.z < Ridge.PEAK[3]: _scenery("cloud_dock", p)
+		if at.x > 184.0 and at.x < 340.0 and at.z > -100.0 and at.z < -20.0 and at.y > 30.0 and at.y < 60.0: _scenery("sky_harbour", p)
+		if at.y < Valley.Y + 6.0 and at.y > Valley.Y - 30.0 and at.x < -60.0 and at.x > -147.0: _scenery("jade_valley", p)      # (further west is the bog, and a place he won't mention)
+		if at.y < Valley.Y + 2.0 and at.y > Valley.Y - 3.0 and preload("res://scripts/world/bog_land.gd").covers(at.x, at.z) and at.x > -201.0: _scenery("honey_bog", p)
 		for pk in [["lantern_pass", "lantern_pass"], ["monastery", "monastery"], ["gloom", "gloom"]]:
 			var pd: Array = HighMountain.PADS[pk[0]]
-			if absf(at.y - pd[2]) < 6.0 and Vector2(at.x - pd[0], at.z - pd[1]).length() < pd[3] * 0.8: beat(pk[1], p)
-		if absf(at.y - GoatShrine.TOP.y) < 3.0 and Vector2(at.x - GoatShrine.TOP.x, at.z - GoatShrine.TOP.z).length() < GoatShrine.R: beat("goat_shrine", p)
-		if Vector2(at.x - JadeMine.MOUTH.x, at.z - JadeMine.MOUTH.z).length() < 16.0 and absf(at.y - JadeMine.MOUTH.y) < 6.0: beat("rockfall", p)
-		if at.y > HIGH_LAKE.y - 3.0 and at.y < HIGH_LAKE.y + 14.0 and Vector2(at.x - HIGH_LAKE.x, at.z - HIGH_LAKE.z).length() < 62.0: beat("high_lake", p)
-		if at.y < JadeMine.INSIDE.y + 20.0 and at.y > JadeMine.INSIDE.y - 5.0 and absf(at.x - JadeMine.INSIDE.x) < 30.0: beat("mine", p)
+			if absf(at.y - pd[2]) < 6.0 and Vector2(at.x - pd[0], at.z - pd[1]).length() < pd[3] * 0.8: _scenery(pk[1], p)
+		if absf(at.y - GoatShrine.TOP.y) < 3.0 and Vector2(at.x - GoatShrine.TOP.x, at.z - GoatShrine.TOP.z).length() < GoatShrine.R: _scenery("goat_shrine", p)
+		if Vector2(at.x - JadeMine.MOUTH.x, at.z - JadeMine.MOUTH.z).length() < 16.0 and absf(at.y - JadeMine.MOUTH.y) < 6.0: _scenery("rockfall", p)
+		if at.y > HIGH_LAKE.y - 3.0 and at.y < HIGH_LAKE.y + 14.0 and Vector2(at.x - HIGH_LAKE.x, at.z - HIGH_LAKE.z).length() < 62.0: _scenery("high_lake", p)
+		if at.y < JadeMine.INSIDE.y + 20.0 and at.y > JadeMine.INSIDE.y - 5.0 and absf(at.x - JadeMine.INSIDE.x) < 30.0: _scenery("mine", p)
 	var pt = main.folk.patrol if main.folk and "patrol" in main.folk else null
 	if pt and pt.cop and not said.has("patrol"):
 		for pl in main.players:
-			if not pl.pet.has_meta("jade_incline_ride") and pl.pet.global_position.distance_to(pt.cop.global_position) < 7.0:
-				beat("patrol", pl.pet)
+			if not pl.remote and not pl.leaving and not main.menu_for(pl.slot) and not pl.pet.has_meta("jade_incline_ride") and pl.pet.global_position.distance_to(pt.cop.global_position) < 7.0:
+				_scenery("patrol", pl.pet)
 	for pl in main.players:                                                # (each has their own purse: ten of your own, not between you)
 		if not pl.remote and Game.gold_for(pl.slot) >= 10: beat("gold10", pl.pet); break
-	if main.day and main.day.dusk() > 0.9: beat("night1")
-	if main.weather and main.weather.kind == "blizzard" and main.weather.mix > 0.6: beat("storm1")
+	if main.day and main.day.dusk() > 0.9: _scenery("night1")
+	if main.weather and main.weather.kind == "blizzard" and main.weather.mix > 0.6: _scenery("storm1")
 	_guide(dt)
 	# standing about for ages
 	var moving: bool = main.players.any(func(pl): return pl.pet.has_meta("jade_incline_ride") or Vector2(pl.pet.velocity.x, pl.pet.velocity.z).length() > 0.5)
@@ -399,6 +460,16 @@ func _watch(dt: float) -> void:
 	if still_t > 45.0:
 		still_t = 0.0
 		beat("idle")
+
+
+## Legacy approximate scenery commentary is optional; precise map arrivals still use beat().
+func _scenery(name_: String, pet = null) -> bool:
+	if not _ambient_ready():
+		return false
+	if beat(name_, pet):
+		ambient_next = clock + AMBIENT_GAP
+		return true
+	return false
 
 
 ## Nothing new for a while: the story's moved on, so start the clock again.

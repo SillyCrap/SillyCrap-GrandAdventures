@@ -1,0 +1,7 @@
+# Narration visibility and pacing (Dec 24)
+
+Owner report: narrator speaks too frequently, e.g. calls out a dolphin before the player sees it. Low-pass announcements now originate from the actual moving dolphin; visible geometry, its active seat camera and collision line of sight are checked. The check is sampled every 0.35s during the low pass, not every frame. A camera turn or menu before playback cancels the pending line. In local split-screen only the seeing seat gets the caption. Ordinary ambient quips and broad legacy scenery descriptions share a 55-second quiet interval and at least 20 seconds after significant voice; exact map arrivals, major story and collectible events are not delayed by this interval. Existing recorded voice is unchanged.
+
+Scoped Godot 4.8 headless checks: 9/9 native visibility, and 11/11 on exact modified narration methods with surrogate independent seats and minimal stand-ins for unrelated world constants. The first fixture verifies real Camera3D frustum, active camera, cull mask, hidden and distant actor, physics occlusion and empty wrapper. The second verifies five-second chatter suppression, important honey event bypass, away/menu/remote filtering, pending cancellation and seat-local caption. Full-world graphical replay and physical-device audio pacing are still required before another release.
+
+Run after preparing a normal imported project: `godot --headless --path . --script tests/narration_visibility_scoped.gd` and `godot --headless --path . --script tests/narrator_pacing_scoped.gd`.
