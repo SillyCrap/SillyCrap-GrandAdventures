@@ -9,8 +9,12 @@ const FINE := preload("res://scripts/visual/how_fine.gd")
 const PACKER := preload("res://tools/land/baked_cell_pack.gd")
 const SOURCE := preload("res://tools/land/region_cache_source.gd")
 const SCHEMA := 1
-const REGIONS := {"lantern":"res://scripts/world/lantern_land.gd","jade":"res://scripts/world/jade_land.gd","bog":"res://scripts/world/bog_land.gd","farm":"res://scripts/world/farm_land.gd","dock":"res://scripts/world/dock_land.gd"}
+const REGIONS := {"lantern":"res://scripts/world/lantern_land.gd","jade":"res://scripts/world/jade_land.gd","bog":"res://scripts/world/bog_land.gd","farm":"res://scripts/world/farm_land.gd","dock":"res://scripts/world/dock_land.gd","stump":"res://scripts/world/stump_wood.gd"}
 var _bad := false
+## Authoring-only audit of the home seam callback. Never a replacement for
+## live Terrain and never serialized as geometry.
+var stump_boundary_report := {}
+var stump_boundary_samples := PackedFloat64Array()
 
 func _sha(bytes: PackedByteArray) -> String:
 	var h := HashingContext.new()
@@ -57,6 +61,8 @@ func fresh_live_plan(region: String,expected_lower: String,perturb := 0.0):
 	var piece = load(REGIONS[region])
 	if piece._land != null:
 		return null
+	if region=="stump":
+		return _stump_live_plan(piece,perturb)
 	# Farm meets the already planned Lantern edge, and Dock meets the
 	# already planned Farm edge. Match Terrain.SET_IN dependency direction
 	# and do not author against a default/unknown neighbour.
@@ -72,6 +78,39 @@ func fresh_live_plan(region: String,expected_lower: String,perturb := 0.0):
 	# perturb is for isolated negative QA only; capture CLI does not expose it.
 	piece.old=func(x: float,z: float)->float:return LOWER.ground_y(x,z)+perturb
 	return piece.land()
+
+## StumpHome.install resolves its old heights via level.terrain.set_in
+## before falling back to level.terrain.height_at. With this exact shipped
+## Lower present all Stump seam queries are covered by Bog or Lower. Prove
+## that for every actual query; do not invent a value for any fallback.
+func _stump_live_plan(piece,perturb:float):
+	var bog=load(REGIONS["bog"])
+	if bog._land!=null:return null
+	bog.old=func(x:float,z:float)->float:return LOWER.ground_y(x,z)
+	bog.land()
+	var terrain=load("res://scripts/terrain.gd")
+	stump_boundary_report={"calls":0,"bog":0,"lower":0,"fallback":0,"other":0}
+	stump_boundary_samples.clear()
+	piece._old=func(x:float,z:float)->float:
+		stump_boundary_report.calls+=1
+		var next=terrain.set_in(x,z)
+		if next==null:
+			stump_boundary_report.fallback+=1
+			return NAN
+		var owner:=2
+		if next==bog:stump_boundary_report.bog+=1;owner=0
+		elif next==LOWER:stump_boundary_report.lower+=1;owner=1
+		else:stump_boundary_report.other+=1
+		var y:float=next.ground_y(x,z)+perturb
+		# Preserve actual double values and exact owner per call (not Vec3
+		# float32 quantization or aggregate counts alone).
+		stump_boundary_samples.append_array(PackedFloat64Array([x,y,z,owner]))
+		return y
+	var plan=piece.land()
+	if stump_boundary_report.calls==0 or stump_boundary_report.fallback!=0 or stump_boundary_report.other!=0 or not stump_boundary_samples.size()==stump_boundary_report.calls*4:
+		piece._land=null
+		return null
+	return plan
 
 func _canonical(v: Variant) -> Variant:
 	if v is Dictionary:

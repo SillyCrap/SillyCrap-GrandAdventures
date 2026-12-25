@@ -42,6 +42,7 @@ func _run():
 	var identified:=0
 	var expected=["lantern","jade","bog"]
 	if "--expanded-regions" in OS.get_cmdline_user_args():expected.append_array(["farm","dock"])
+	if "--stump-region" in OS.get_cmdline_user_args():expected.append("stump")
 	for region in expected:
 		var piece=load(CACHE.REGIONS[region])
 		var actual=land_roots.filter(func(n):return is_same(n.get_meta("land"),piece._land))
