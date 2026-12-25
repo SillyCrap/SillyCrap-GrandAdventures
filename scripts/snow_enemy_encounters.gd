@@ -338,10 +338,19 @@ func _ground(at: Vector3, max_rise := 2.0, walkable := true) -> Dictionary:
 	# high/Land/Ground. Never generic "land" group, a roof or bridge.
 	if _using_lowland(at):
 		var owner := _lowland_owner(at)
-		if not is_instance_valid(owner) or hit.collider!=owner:return {}
-	elif hit.collider != high.get_node_or_null("Ground") and hit.collider != high.get_node_or_null("Land/Ground"): return {}
+		if not is_instance_valid(owner) or hit.collider!=owner:
+			if not _streamed_floor(LOWLAND.provider(main,at),hit):return {}
+	elif hit.collider != high.get_node_or_null("Ground") and hit.collider != high.get_node_or_null("Land/Ground"):
+		if not _streamed_floor(high.get_node_or_null("Land"),hit):return {}
 	if walkable and hit.normal.y < 0.84: return {}
 	return hit
+
+# Exact current original source cell owner; never accepts a generic land
+# group or arbitrary overlapping layer as the snow road's physical floor.
+static func _streamed_floor(land:Node3D,hit:Dictionary)->bool:
+	if not is_instance_valid(land) or not land.has_meta("cell_stream"):return false
+	var rt:Node3D=land.get_meta("cell_stream")
+	return is_instance_valid(rt) and rt.owns_ready_floor(hit.collider,hit.position)
 
 func _using_lowland(at: Vector3) -> bool:
 	return available_stretches.has(LOWLAND.KEY) and LOWLAND.near(at)

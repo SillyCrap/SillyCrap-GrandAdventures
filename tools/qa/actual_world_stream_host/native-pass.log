@@ -1,0 +1,398 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+WORLD HOST exact two provider config lower pins 15 high pins 91
+STARTUP_PROFILE startup 0.005ms
+STARTUP_PROFILE title_shell 4621.936ms
+STARTUP_PROFILE build_start 4622.006ms
+STARTUP_PROFILE title_visible 4800.188ms
+WORLD HOST staged title interactive ms=14974.015
+STARTUP PROFILE mountain begin
+STARTUP PROFILE mountain / base paths and town extension delta_ms=1437.075 total_ms=1437.075 engine_static_bytes=1081300988
+STARTUP PROFILE terrain exact disk cache written=true
+STARTUP PROFILE mountain / terrain heightfield and render cells delta_ms=4537.379 total_ms=5974.454 engine_static_bytes=1099042125
+STARTUP PROFILE mountain / lower world, farm, ridge and valley delta_ms=47897.107 total_ms=53871.561 engine_static_bytes=2058338782
+CITY GUILD BLOCKS 64 connected compounds 14 accessible stairs 6
+STARTUP PROFILE mountain / high mountain and towns delta_ms=7488.428 total_ms=61359.989 engine_static_bytes=2310562908
+STARTUP PROFILE mountain / mansion, docks, club and mine delta_ms=828.613 total_ms=62188.602 engine_static_bytes=2388417968
+STARTUP PROFILE mountain / gloom, honey route, harbor and ferries delta_ms=7092.544 total_ms=69281.146 engine_static_bytes=2526104483
+STARTUP PROFILE mountain / final details, paths, camera collision delta_ms=5712.976 total_ms=74994.122 engine_static_bytes=2642809825
+STARTUP PROFILE world_budget begin
+STARTUP PROFILE world_budget / protect script-held instances delta_ms=661.518 total_ms=661.518 engine_static_bytes=2643357173
+STARTUP PROFILE world_budget / merge static pieces delta_ms=1197.047 total_ms=1858.565 engine_static_bytes=2648164193
+STARTUP PROFILE world_budget / split foliage cells delta_ms=152.93 total_ms=2011.495 engine_static_bytes=2648155289
+STARTUP PROFILE world_budget / visibility range and lights delta_ms=444.423 total_ms=2455.918 engine_static_bytes=2648174657
+STARTUP_PROFILE detached_build_done 89420.022ms
+STARTUP_PROFILE registration_start 89420.053ms
+GOLDEN_ROUTE fitted from (-192.1502, 192.7757, -777.4478) and (-211.0685, 172.0, -904.4068)
+STARTUP PROFILE world_budget begin
+STARTUP PROFILE world_budget / protect script-held instances delta_ms=0.349 total_ms=0.349 engine_static_bytes=2931539204
+STARTUP PROFILE world_budget / merge static pieces delta_ms=1.527 total_ms=1.876 engine_static_bytes=2931527368
+STARTUP PROFILE world_budget / split foliage cells delta_ms=0.071 total_ms=1.947 engine_static_bytes=2931527368
+STARTUP PROFILE world_budget / visibility range and lights delta_ms=0.154 total_ms=2.101 engine_static_bytes=2931527368
+STARTUP_PROFILE world_ready 98375.753ms
+STARTUP_PROFILE build_count=1 phases={ "startup": 0.005, "title_shell": 4621.936, "build_start": 4622.006, "title_visible": 4800.188, "detached_build_done": 89420.022, "registration_start": 89420.053, "world_ready": 98375.753 }
+Opening chapter: authentic_story_cast_or_presentation_unavailable
+WORLD HOST staged actual title + queued adventure one worker, true both hut seats, phases { "startup": 0.005, "title_shell": 4621.936, "build_start": 4622.006, "title_visible": 4800.188, "detached_build_done": 89420.022, "registration_start": 89420.053, "world_ready": 98375.753 }
+WORLD HOST original 56 checkpoints/280 seat pads intact, actual initial lower 5/129 high 160/343
+WORLD HOST actual snow enemy selection { "snow_east_approach": { "reason": "selected_waiting_for_entry", "selected": "upper_east_switchback", "attempts": 1, "occupants": 0, "pack": 0 }, "snow_west_approach": { "reason": "selected_waiting_for_entry", "selected": "west_ridge_approach", "attempts": 1, "occupants": 0, "pack": 0 } }
+WORLD HOST designated actual West turnout pad nearest authored route index 52 geometric distance 1.34922277927399
+WORLD HOST registered actual checkpoints WestPassTurnoutFire low (-77.254, -28.84122, -41.216) BearPeakTrailFire high (-1.825, 192.9998, -923.987)
+WORLD HOST both different-elevation seats grounded by real registered checkpoint respawn
+WORLD HOST WEST outward 56 at (-81.81941, -30.98184, -44.88414) upper seat (-1.825, 191.9998, -923.987)
+WORLD HOST WEST outward 64 at (-83.9896, -31.19622, -57.03205) upper seat (-1.825, 191.9998, -923.987)
+WORLD HOST WEST outward 72 at (-98.54796, -31.255, -57.49997) upper seat (-1.825, 191.9998, -923.987)
+WORLD HOST WEST return 72 at (-99.36766, -31.35853, -57.49999)
+WORLD HOST WEST return 64 at (-84.64578, -31.11906, -57.40454)
+WORLD HOST WEST return 56 at (-82.41728, -31.15355, -45.37934)
+WORLD HOST WEST return 48 at (-71.25086, -27.248, -37.49296)
+WORLD HOST WEST return 40 at (-64.0269, -20.95564, -25.26204)
+WORLD HOST WEST return 32 at (-56.66713, -14.02185, -12.5829)
+WORLD HOST WEST return 24 at (-44.20067, -7.763204, -4.398629)
+WORLD HOST WEST return 16 at (-30.38499, -2.916598, -5.92031)
+WORLD HOST WEST return 8 at (-22.06643, -0.919216, 1.904591)
+WORLD HOST WEST return 0 at (-9.873965, 0.077955, 0.966738)
+WORLD HOST actual final lower 43 from 37 high 169 from 160 guards { "checks": 1593, "waits": 379, "lower_seen": 1540, "high_seen": 46, "actor_count": 81, "cached_motion": 211631 } high position (-1.527303, 192.0008, -921.3793)
+WORLD HOST SUCCESS actual 74-point low out/back + live high registered checkpoint and approach, no extra world
+WORLD HOST result exit 0 orphan before cleanup 90.0
+7167344183465 - Stray Node:  (Type: Node3D) (Source:)
+7167394515116 - Stray Node: /@MeshInstance3D@21534 (Type: MeshInstance3D) (Source:)
+7167428069550 - Stray Node: /@MeshInstance3D@21535 (Type: MeshInstance3D) (Source:)
+7167461623984 - Stray Node: /@MeshInstance3D@21536 (Type: MeshInstance3D) (Source:)
+7167495178418 - Stray Node: /@MeshInstance3D@21537 (Type: MeshInstance3D) (Source:)
+7167528732852 - Stray Node: /@MeshInstance3D@21538 (Type: MeshInstance3D) (Source:)
+7179507665597 - Stray Node: /@MeshInstance3D@21683 (Type: MeshInstance3D) (Source:)
+7179289561925 - Stray Node:  (Type: Node3D) (Source:)
+7179339893576 - Stray Node: /@MeshInstance3D@21679 (Type: MeshInstance3D) (Source:)
+7179373448010 - Stray Node: /@MeshInstance3D@21680 (Type: MeshInstance3D) (Source:)
+7179407002444 - Stray Node: /@MeshInstance3D@21681 (Type: MeshInstance3D) (Source:)
+7179440556878 - Stray Node: /@MeshInstance3D@21682 (Type: MeshInstance3D) (Source:)
+7191872474435 - Stray Node: /@MeshInstance3D@21848 (Type: MeshInstance3D) (Source:)
+7191788588551 - Stray Node:  (Type: Node3D) (Source:)
+7191906029068 - Stray Node: /@MeshInstance3D@21849 (Type: MeshInstance3D) (Source:)
+7191939583502 - Stray Node: /@MeshInstance3D@21850 (Type: MeshInstance3D) (Source:)
+7191973137936 - Stray Node: /@MeshInstance3D@21851 (Type: MeshInstance3D) (Source:)
+7192006692370 - Stray Node: /@MeshInstance3D@21852 (Type: MeshInstance3D) (Source:)
+7204656713774 - Stray Node: /@MeshInstance3D@22008 (Type: MeshInstance3D) (Source:)
+7204572827869 - Stray Node:  (Type: Node3D) (Source:)
+7204690268386 - Stray Node: /@MeshInstance3D@22009 (Type: MeshInstance3D) (Source:)
+7204723822820 - Stray Node: /@MeshInstance3D@22010 (Type: MeshInstance3D) (Source:)
+7204757377254 - Stray Node: /@MeshInstance3D@22011 (Type: MeshInstance3D) (Source:)
+7204790931688 - Stray Node: /@MeshInstance3D@22012 (Type: MeshInstance3D) (Source:)
+7214655935246 - Stray Node:  (Type: Node3D) (Source:)
+7214706266897 - Stray Node: /@MeshInstance3D@22131 (Type: MeshInstance3D) (Source:)
+7214739821331 - Stray Node: /@MeshInstance3D@22132 (Type: MeshInstance3D) (Source:)
+7214773375765 - Stray Node: /@MeshInstance3D@22133 (Type: MeshInstance3D) (Source:)
+7214806930199 - Stray Node: /@MeshInstance3D@22134 (Type: MeshInstance3D) (Source:)
+7214840484633 - Stray Node: /@MeshInstance3D@22135 (Type: MeshInstance3D) (Source:)
+7226584536504 - Stray Node:  (Type: Node3D) (Source:)
+7226634868155 - Stray Node: /@MeshInstance3D@22283 (Type: MeshInstance3D) (Source:)
+7226668422589 - Stray Node: /@MeshInstance3D@22284 (Type: MeshInstance3D) (Source:)
+7226701977023 - Stray Node: /@MeshInstance3D@22285 (Type: MeshInstance3D) (Source:)
+7226735531457 - Stray Node: /@MeshInstance3D@22286 (Type: MeshInstance3D) (Source:)
+7226769085891 - Stray Node: /@MeshInstance3D@22287 (Type: MeshInstance3D) (Source:)
+7248428472788 - Stray Node: /@MeshInstance3D@22580 (Type: MeshInstance3D) (Source:)
+7248344586893 - Stray Node:  (Type: Node3D) (Source:)
+7248462027410 - Stray Node: /@MeshInstance3D@22581 (Type: MeshInstance3D) (Source:)
+7248495581844 - Stray Node: /@MeshInstance3D@22582 (Type: MeshInstance3D) (Source:)
+7248529136278 - Stray Node: /@MeshInstance3D@22583 (Type: MeshInstance3D) (Source:)
+7248562690712 - Stray Node: /@MeshInstance3D@22584 (Type: MeshInstance3D) (Source:)
+7268812791570 - Stray Node:  (Type: Node3D) (Source:)
+7268863123221 - Stray Node: /@MeshInstance3D@22832 (Type: MeshInstance3D) (Source:)
+7268896677655 - Stray Node: /@MeshInstance3D@22833 (Type: MeshInstance3D) (Source:)
+7268930232089 - Stray Node: /@MeshInstance3D@22834 (Type: MeshInstance3D) (Source:)
+7268963786523 - Stray Node: /@MeshInstance3D@22835 (Type: MeshInstance3D) (Source:)
+7268997340957 - Stray Node: /@MeshInstance3D@22836 (Type: MeshInstance3D) (Source:)
+7281932575069 - Stray Node: /@MeshInstance3D@22987 (Type: MeshInstance3D) (Source:)
+7281848689145 - Stray Node:  (Type: Node3D) (Source:)
+7281982906878 - Stray Node: /@MeshInstance3D@22988 (Type: MeshInstance3D) (Source:)
+7282016461312 - Stray Node: /@MeshInstance3D@22989 (Type: MeshInstance3D) (Source:)
+7282050015746 - Stray Node: /@MeshInstance3D@22990 (Type: MeshInstance3D) (Source:)
+7282083570180 - Stray Node: /@MeshInstance3D@22991 (Type: MeshInstance3D) (Source:)
+7296008660132 - Stray Node: /@MeshInstance3D@23155 (Type: MeshInstance3D) (Source:)
+7295857665280 - Stray Node:  (Type: Node3D) (Source:)
+7295907996931 - Stray Node: /@MeshInstance3D@23153 (Type: MeshInstance3D) (Source:)
+7295975105799 - Stray Node: /@MeshInstance3D@23154 (Type: MeshInstance3D) (Source:)
+7296042214665 - Stray Node: /@MeshInstance3D@23156 (Type: MeshInstance3D) (Source:)
+7296075769099 - Stray Node: /@MeshInstance3D@23157 (Type: MeshInstance3D) (Source:)
+7308457355025 - Stray Node: /@MeshInstance3D@23296 (Type: MeshInstance3D) (Source:)
+7308373469112 - Stray Node:  (Type: Node3D) (Source:)
+7308490909629 - Stray Node: /@MeshInstance3D@23297 (Type: MeshInstance3D) (Source:)
+7308524464063 - Stray Node: /@MeshInstance3D@23298 (Type: MeshInstance3D) (Source:)
+7308558018497 - Stray Node: /@MeshInstance3D@23299 (Type: MeshInstance3D) (Source:)
+7308591572931 - Stray Node: /@MeshInstance3D@23300 (Type: MeshInstance3D) (Source:)
+7326224427929 - Stray Node:  (Type: Node3D) (Source:)
+7326291536796 - Stray Node: /@MeshInstance3D@23505 (Type: MeshInstance3D) (Source:)
+7326325091230 - Stray Node: /@MeshInstance3D@23506 (Type: MeshInstance3D) (Source:)
+7326358645664 - Stray Node: /@MeshInstance3D@23507 (Type: MeshInstance3D) (Source:)
+7326392200098 - Stray Node: /@MeshInstance3D@23508 (Type: MeshInstance3D) (Source:)
+7326425754532 - Stray Node: /@MeshInstance3D@23509 (Type: MeshInstance3D) (Source:)
+7334545927376 - Stray Node: /@MeshInstance3D@23592 (Type: MeshInstance3D) (Source:)
+7334462041439 - Stray Node:  (Type: Node3D) (Source:)
+7334579481956 - Stray Node: /@MeshInstance3D@23593 (Type: MeshInstance3D) (Source:)
+7334613036390 - Stray Node: /@MeshInstance3D@23594 (Type: MeshInstance3D) (Source:)
+7334646590824 - Stray Node: /@MeshInstance3D@23595 (Type: MeshInstance3D) (Source:)
+7334680145258 - Stray Node: /@MeshInstance3D@23596 (Type: MeshInstance3D) (Source:)
+7345954434898 - Stray Node: /@MeshInstance3D@23724 (Type: MeshInstance3D) (Source:)
+7345870548951 - Stray Node:  (Type: Node3D) (Source:)
+7345987989468 - Stray Node: /@MeshInstance3D@23725 (Type: MeshInstance3D) (Source:)
+7346021543902 - Stray Node: /@MeshInstance3D@23726 (Type: MeshInstance3D) (Source:)
+7346055098336 - Stray Node: /@MeshInstance3D@23727 (Type: MeshInstance3D) (Source:)
+7346088652770 - Stray Node: /@MeshInstance3D@23728 (Type: MeshInstance3D) (Source:)
+7355349676523 - Stray Node:  (Type: Node3D) (Source:)
+7355400008174 - Stray Node: /@MeshInstance3D@23822 (Type: MeshInstance3D) (Source:)
+7355433562608 - Stray Node: /@MeshInstance3D@23823 (Type: MeshInstance3D) (Source:)
+7355467117042 - Stray Node: /@MeshInstance3D@23824 (Type: MeshInstance3D) (Source:)
+7355500671476 - Stray Node: /@MeshInstance3D@23825 (Type: MeshInstance3D) (Source:)
+7355534225910 - Stray Node: /@MeshInstance3D@23826 (Type: MeshInstance3D) (Source:)
+WORLD HOST orphan after queue_free 90.0
+7167344183465 - Stray Node:  (Type: Node3D) (Source:)
+7167394515116 - Stray Node: /@MeshInstance3D@21534 (Type: MeshInstance3D) (Source:)
+7167428069550 - Stray Node: /@MeshInstance3D@21535 (Type: MeshInstance3D) (Source:)
+7167461623984 - Stray Node: /@MeshInstance3D@21536 (Type: MeshInstance3D) (Source:)
+7167495178418 - Stray Node: /@MeshInstance3D@21537 (Type: MeshInstance3D) (Source:)
+7167528732852 - Stray Node: /@MeshInstance3D@21538 (Type: MeshInstance3D) (Source:)
+7179507665597 - Stray Node: /@MeshInstance3D@21683 (Type: MeshInstance3D) (Source:)
+7179289561925 - Stray Node:  (Type: Node3D) (Source:)
+7179339893576 - Stray Node: /@MeshInstance3D@21679 (Type: MeshInstance3D) (Source:)
+7179373448010 - Stray Node: /@MeshInstance3D@21680 (Type: MeshInstance3D) (Source:)
+7179407002444 - Stray Node: /@MeshInstance3D@21681 (Type: MeshInstance3D) (Source:)
+7179440556878 - Stray Node: /@MeshInstance3D@21682 (Type: MeshInstance3D) (Source:)
+7191872474435 - Stray Node: /@MeshInstance3D@21848 (Type: MeshInstance3D) (Source:)
+7191788588551 - Stray Node:  (Type: Node3D) (Source:)
+7191906029068 - Stray Node: /@MeshInstance3D@21849 (Type: MeshInstance3D) (Source:)
+7191939583502 - Stray Node: /@MeshInstance3D@21850 (Type: MeshInstance3D) (Source:)
+7191973137936 - Stray Node: /@MeshInstance3D@21851 (Type: MeshInstance3D) (Source:)
+7192006692370 - Stray Node: /@MeshInstance3D@21852 (Type: MeshInstance3D) (Source:)
+7204656713774 - Stray Node: /@MeshInstance3D@22008 (Type: MeshInstance3D) (Source:)
+7204572827869 - Stray Node:  (Type: Node3D) (Source:)
+7204690268386 - Stray Node: /@MeshInstance3D@22009 (Type: MeshInstance3D) (Source:)
+7204723822820 - Stray Node: /@MeshInstance3D@22010 (Type: MeshInstance3D) (Source:)
+7204757377254 - Stray Node: /@MeshInstance3D@22011 (Type: MeshInstance3D) (Source:)
+7204790931688 - Stray Node: /@MeshInstance3D@22012 (Type: MeshInstance3D) (Source:)
+7214655935246 - Stray Node:  (Type: Node3D) (Source:)
+7214706266897 - Stray Node: /@MeshInstance3D@22131 (Type: MeshInstance3D) (Source:)
+7214739821331 - Stray Node: /@MeshInstance3D@22132 (Type: MeshInstance3D) (Source:)
+7214773375765 - Stray Node: /@MeshInstance3D@22133 (Type: MeshInstance3D) (Source:)
+7214806930199 - Stray Node: /@MeshInstance3D@22134 (Type: MeshInstance3D) (Source:)
+7214840484633 - Stray Node: /@MeshInstance3D@22135 (Type: MeshInstance3D) (Source:)
+7226584536504 - Stray Node:  (Type: Node3D) (Source:)
+7226634868155 - Stray Node: /@MeshInstance3D@22283 (Type: MeshInstance3D) (Source:)
+7226668422589 - Stray Node: /@MeshInstance3D@22284 (Type: MeshInstance3D) (Source:)
+7226701977023 - Stray Node: /@MeshInstance3D@22285 (Type: MeshInstance3D) (Source:)
+7226735531457 - Stray Node: /@MeshInstance3D@22286 (Type: MeshInstance3D) (Source:)
+7226769085891 - Stray Node: /@MeshInstance3D@22287 (Type: MeshInstance3D) (Source:)
+7248428472788 - Stray Node: /@MeshInstance3D@22580 (Type: MeshInstance3D) (Source:)
+7248344586893 - Stray Node:  (Type: Node3D) (Source:)
+7248462027410 - Stray Node: /@MeshInstance3D@22581 (Type: MeshInstance3D) (Source:)
+7248495581844 - Stray Node: /@MeshInstance3D@22582 (Type: MeshInstance3D) (Source:)
+7248529136278 - Stray Node: /@MeshInstance3D@22583 (Type: MeshInstance3D) (Source:)
+7248562690712 - Stray Node: /@MeshInstance3D@22584 (Type: MeshInstance3D) (Source:)
+7268812791570 - Stray Node:  (Type: Node3D) (Source:)
+7268863123221 - Stray Node: /@MeshInstance3D@22832 (Type: MeshInstance3D) (Source:)
+7268896677655 - Stray Node: /@MeshInstance3D@22833 (Type: MeshInstance3D) (Source:)
+7268930232089 - Stray Node: /@MeshInstance3D@22834 (Type: MeshInstance3D) (Source:)
+7268963786523 - Stray Node: /@MeshInstance3D@22835 (Type: MeshInstance3D) (Source:)
+7268997340957 - Stray Node: /@MeshInstance3D@22836 (Type: MeshInstance3D) (Source:)
+7281932575069 - Stray Node: /@MeshInstance3D@22987 (Type: MeshInstance3D) (Source:)
+7281848689145 - Stray Node:  (Type: Node3D) (Source:)
+7281982906878 - Stray Node: /@MeshInstance3D@22988 (Type: MeshInstance3D) (Source:)
+7282016461312 - Stray Node: /@MeshInstance3D@22989 (Type: MeshInstance3D) (Source:)
+7282050015746 - Stray Node: /@MeshInstance3D@22990 (Type: MeshInstance3D) (Source:)
+7282083570180 - Stray Node: /@MeshInstance3D@22991 (Type: MeshInstance3D) (Source:)
+7296008660132 - Stray Node: /@MeshInstance3D@23155 (Type: MeshInstance3D) (Source:)
+7295857665280 - Stray Node:  (Type: Node3D) (Source:)
+7295907996931 - Stray Node: /@MeshInstance3D@23153 (Type: MeshInstance3D) (Source:)
+7295975105799 - Stray Node: /@MeshInstance3D@23154 (Type: MeshInstance3D) (Source:)
+7296042214665 - Stray Node: /@MeshInstance3D@23156 (Type: MeshInstance3D) (Source:)
+7296075769099 - Stray Node: /@MeshInstance3D@23157 (Type: MeshInstance3D) (Source:)
+7308457355025 - Stray Node: /@MeshInstance3D@23296 (Type: MeshInstance3D) (Source:)
+7308373469112 - Stray Node:  (Type: Node3D) (Source:)
+7308490909629 - Stray Node: /@MeshInstance3D@23297 (Type: MeshInstance3D) (Source:)
+7308524464063 - Stray Node: /@MeshInstance3D@23298 (Type: MeshInstance3D) (Source:)
+7308558018497 - Stray Node: /@MeshInstance3D@23299 (Type: MeshInstance3D) (Source:)
+7308591572931 - Stray Node: /@MeshInstance3D@23300 (Type: MeshInstance3D) (Source:)
+7326224427929 - Stray Node:  (Type: Node3D) (Source:)
+7326291536796 - Stray Node: /@MeshInstance3D@23505 (Type: MeshInstance3D) (Source:)
+7326325091230 - Stray Node: /@MeshInstance3D@23506 (Type: MeshInstance3D) (Source:)
+7326358645664 - Stray Node: /@MeshInstance3D@23507 (Type: MeshInstance3D) (Source:)
+7326392200098 - Stray Node: /@MeshInstance3D@23508 (Type: MeshInstance3D) (Source:)
+7326425754532 - Stray Node: /@MeshInstance3D@23509 (Type: MeshInstance3D) (Source:)
+7334545927376 - Stray Node: /@MeshInstance3D@23592 (Type: MeshInstance3D) (Source:)
+7334462041439 - Stray Node:  (Type: Node3D) (Source:)
+7334579481956 - Stray Node: /@MeshInstance3D@23593 (Type: MeshInstance3D) (Source:)
+7334613036390 - Stray Node: /@MeshInstance3D@23594 (Type: MeshInstance3D) (Source:)
+7334646590824 - Stray Node: /@MeshInstance3D@23595 (Type: MeshInstance3D) (Source:)
+7334680145258 - Stray Node: /@MeshInstance3D@23596 (Type: MeshInstance3D) (Source:)
+7345954434898 - Stray Node: /@MeshInstance3D@23724 (Type: MeshInstance3D) (Source:)
+7345870548951 - Stray Node:  (Type: Node3D) (Source:)
+7345987989468 - Stray Node: /@MeshInstance3D@23725 (Type: MeshInstance3D) (Source:)
+7346021543902 - Stray Node: /@MeshInstance3D@23726 (Type: MeshInstance3D) (Source:)
+7346055098336 - Stray Node: /@MeshInstance3D@23727 (Type: MeshInstance3D) (Source:)
+7346088652770 - Stray Node: /@MeshInstance3D@23728 (Type: MeshInstance3D) (Source:)
+7355349676523 - Stray Node:  (Type: Node3D) (Source:)
+7355400008174 - Stray Node: /@MeshInstance3D@23822 (Type: MeshInstance3D) (Source:)
+7355433562608 - Stray Node: /@MeshInstance3D@23823 (Type: MeshInstance3D) (Source:)
+7355467117042 - Stray Node: /@MeshInstance3D@23824 (Type: MeshInstance3D) (Source:)
+7355500671476 - Stray Node: /@MeshInstance3D@23825 (Type: MeshInstance3D) (Source:)
+7355534225910 - Stray Node: /@MeshInstance3D@23826 (Type: MeshInstance3D) (Source:)
+ERROR: Pages in use exist at exit in PagedAllocator: N20RasterizerSceneDummy21GeometryInstanceDummyE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:170)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: 183 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2609)
+ERROR: 7 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)
+ERROR: 3 RID allocations of type 'N13RendererDummy15MaterialStorage13DummyMaterialE' were leaked at exit.
+ERROR: 1 RID allocations of type 'N13RendererDummy15MaterialStorage11DummyShaderE' were leaked at exit.
+ERROR: 75 RID allocations of type 'N13RendererDummy9DummyMeshE' were leaked at exit.
+ERROR: 7 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.
+ERROR: 75 RID allocations of type 'N17RendererSceneCull8InstanceE' were leaked at exit.

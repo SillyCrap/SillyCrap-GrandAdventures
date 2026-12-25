@@ -135,6 +135,9 @@ var far_rest = preload("res://scripts/far_rest.gd").new()
 var force_mobile_budget := false   # native QA can exercise shipping Android behavior
 var force_touch := false           # (tests: show the touch controls without a touchscreen)
 var loaded := false
+# Explicitly injected authoring/host QA, never enabled by a release flag alone.
+var world_stream_candidate:Dictionary={}
+var world_stream_host:Node
 var powerups: Array = []
 const REGIONAL_POWER_UPS := preload("res://scripts/regional_power_ups.gd")
 const POWER_SPOTS := [Vector3(-7, 0, 0.2), Vector3(7.6, 0, 5), Vector3(3.6, 0, -8), Vector3(-9.6, 0, 8.6), Vector3(10.2, 0, -0.6),
@@ -143,7 +146,8 @@ const POWER_SPOTS := [Vector3(-7, 0, 0.2), Vector3(7.6, 0, 5), Vector3(3.6, 0, -
 
 ## The mountain, built and made cheap to draw. Not in the game yet: safe on any thread.
 func _build_world() -> MountainLevel:
-	var made: MountainLevel = MountainLevel.new().build()
+	var streamed:Dictionary=load("res://scripts/world/world_stream_host_candidate.gd").prepare(world_stream_candidate) if not world_stream_candidate.is_empty() else {}
+	var made: MountainLevel = MountainLevel.new().build(streamed)
 	if "--no-budget" not in OS.get_cmdline_user_args():                 # (to compare against)
 		budget = WORLD_BUDGET.tidy(made, _mobile_mode())              # merge, split and range it: the same world, far cheaper to draw
 	return made
@@ -335,6 +339,18 @@ func _ready() -> void:
 		await boot_cover.film_over()
 	if staged: _startup_gate.registration_start()
 	add_child(level)
+	if not world_stream_candidate.is_empty():
+		var h=load("res://scripts/world/world_stream_host_candidate.gd").new()
+		if h.setup(level):
+			world_stream_host=h;add_child(h)
+			for frame in 900:
+				if h.initial_ready():break
+				await get_tree().physics_frame
+			if not h.initial_ready():
+				push_error("World stream initial native provider certification failed; QA startup held")
+				return
+			h.admit()
+		else:h.free()
 	if staged: _watch_photo_view(get_viewport())
 	AFTER_BUILD.run()
 	if not staged and is_instance_valid(boot_cover):

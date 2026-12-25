@@ -364,7 +364,10 @@ func _tracks() -> void:
 		g.stamp(global_position, clampf(height * 0.3, 0.16, 0.6), clampf(0.45 + height * 0.2, 0.5, 0.95), 0.3)
 
 
+const STREAM_HOST=preload("res://scripts/world/world_stream_host_candidate.gd")
+
 func _physics_process(dt: float) -> void:
+	if not puppet and not hidden_for_player and not STREAM_HOST.motion(self,velocity*dt,maxf(.46,height*.35),height):return
 	clock += dt
 	if puppet:
 		if net_pos != Vector3.INF:
@@ -446,6 +449,7 @@ func _physics_process(dt: float) -> void:
 	else:
 		velocity.y -= g * dt
 	var was_air := not is_on_floor()
+	if not STREAM_HOST.motion(self,velocity*dt,maxf(.46,height*.35),height):return
 	move_and_slide()
 	if not was_air and state != "flung" and gait != "hover" and is_on_wall():            # (as fast as they mean to go: stopped dead against a step, they'd never be quick enough to be let up it)
 		_step_rise += STEP_UP.over(self, Vector2(want.x, want.z), clampf(height * 0.28, 0.12, 1.0), dt)

@@ -256,3 +256,19 @@ func status()->Dictionary:
 		counts[key]+=1
 		if is_instance_valid(row.proxy):counts.proxies+=1
 	return counts
+
+
+## Conservative actual moving-body 3D broadphase. Request every original
+## intersecting batch and exact terrain deps; no camera-only collision.
+func sweep_ready(box:AABB)->bool:
+	var center:=box.get_center()
+	var radius:=Vector2(box.size.x,box.size.z).length()*.5
+	var ready:=true
+	for key in _near_rows(center,radius):
+		var row:Dictionary=_rows[key]
+		if not row.bounds.grow(.1).intersects(box):continue
+		if row.state!=BatchState.READY:
+			ready=false
+			_wanted[key]=0.
+			_terrain.request_cell_keys(row.deps)
+	return ready

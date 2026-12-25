@@ -79,13 +79,15 @@ var plants := 0
 static var _noise: FastNoiseLite
 
 
-func build(level) -> HighMountain:
+func build(level,streamed:Dictionary={}) -> HighMountain:
 	name = "HighMountain"
 	terrain = level.terrain
 	w = int((X1 - X0) / STEP) + 1
 	d = int((Z1 - Z0) / STEP) + 1
 	if bare or not ROCK.there():
 		_as_written(level)
+	elif not streamed.is_empty():
+		load("res://scripts/world/high_stream_candidate.gd").install_built(self,streamed)
 	else:
 		rock = load(ROCK.FILE)
 		ROCK.put_up(self)

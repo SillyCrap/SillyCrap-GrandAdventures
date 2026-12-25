@@ -53,7 +53,7 @@ static func _foliage_cells_supported() -> bool:
 	return OS.has_feature("android") or RenderingServer.get_current_rendering_method() == &"gl_compatibility"
 
 
-func build(floors_: Array) -> Terrain:
+func build(floors_: Array, streamed_low:Node3D=null) -> Terrain:
 	name = "Terrain"
 	floors = floors_
 	noise = FastNoiseLite.new()
@@ -111,7 +111,7 @@ func build(floors_: Array) -> Terrain:
 	add_child(body)
 	_fill_bee_portal_fringe(collision_heights)
 	preload("res://scripts/land_cover.gd").install(self, heights, w, d, Vector2(X0, Z0), STEP, 4, 1.5, Rect2(-204, -228, 50, 110))
-	if LOWER.there(): add_child(LOWER.put_up())
+	if LOWER.there(): add_child(streamed_low if is_instance_valid(streamed_low) else LOWER.put_up())
 	_plant()
 	return self
 

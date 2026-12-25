@@ -979,7 +979,14 @@ func _ground_ahead(dir: Vector3) -> bool:
 
 # ------------------------------------------------------------------ physics
 
+const STREAM_HOST=preload("res://scripts/world/world_stream_host_candidate.gd")
+var _stream_respawn_pending:=false
+
 func _physics_process(dt: float) -> void:
+	if _stream_respawn_pending:
+		respawn()
+		if _stream_respawn_pending:return
+	if not frozen and not puppet and not roster_dormant and not bubble_visit and not STREAM_HOST.motion(self,velocity*dt,col.shape.size.x*.5,body_h):return
 	if _cheeks_assist_age >= 0.0 and not _can_cheeks_assist():
 		_cancel_cheeks_assist()
 	if _carl_jump and (not _allow_carl_jump() or is_instance_valid(_penguin_recovery)):
@@ -1209,6 +1216,7 @@ func _physics_process(dt: float) -> void:
 		_unassisted_drop_start = global_position.y
 	var flopped := _walter_from_jump and not was_floor
 	var previous_feet := global_position
+	if not STREAM_HOST.motion(self,velocity*dt,col.shape.size.x*.5,body_h):return
 	move_and_slide()
 	_squeeze_past(mv, previous_feet, dt)
 	if was_floor and vy_before <= 0.0 and not gliding_this_step:
@@ -2154,6 +2162,11 @@ func can_return_to_checkpoint() -> bool:
 
 
 func respawn() -> void:
+	var side := -1.0 if who == "larry" else 1.0
+	var target:Vector3=Game.checkpoint_spawn_for(Game.input_slot(prefix)) if controlled else Game.checkpoint+Vector3(side,.5,1.5)
+	var seat:int=Game.input_slot(prefix) if controlled else 0
+	_stream_respawn_pending=not STREAM_HOST.checkpoint_motion(self,target,col.shape.size.x*.5,body_h,seat,Game.checkpoint_for(seat) if seat>0 else Vector3.INF)
+	if _stream_respawn_pending:return
 	if _cheeks_air:
 		_cheeks_air.enter(CHEEKS_AIR.Beat.REST)
 	if _cheeks_assist_age >= 0.0 or is_instance_valid(_baby_cheeks):
@@ -2171,9 +2184,7 @@ func respawn() -> void:
 		_scoot(false)
 	winding = false; charging = 0.0
 	snow_ram_kind = ""; _snow_slug_ram_until = -1.0
-	var off := -1.0 if who == "larry" else 1.0
-	global_position = Game.checkpoint_spawn_for(Game.input_slot(prefix)) if controlled \
-		else Game.checkpoint + Vector3(off,0.5,1.5)
+	global_position = target
 	velocity = Vector3.ZERO
 	glide = 0.0; butt = 0.0; _spire_wind_speed = 0.0
 	for k in 8:

@@ -80,7 +80,9 @@ static func ground_owner(main: Node3D, at: Vector3) -> Node3D:
 
 
 static func nominal_y(main: Node3D, at: Vector3) -> float:
-	if not is_instance_valid(ground_owner(main,at)):return INF
+	var land:=provider(main,at)
+	if not is_instance_valid(land):return INF
+	if not is_instance_valid(ground_owner(main,at)) and not (land.has_meta("cell_stream") and is_instance_valid(land.get_meta("cell_stream"))):return INF
 	return float(main.level.terrain.ground_y(at.x,at.z))
 
 

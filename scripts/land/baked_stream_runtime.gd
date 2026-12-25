@@ -295,3 +295,13 @@ func _collect_interest() -> void:
 	if is_instance_valid(camera):cameras.append(camera.global_position)
 	if not _active_mode:points.append_array(cameras) # schema1 compatibility
 	request_points(points,cameras)
+
+
+## Exact streamed equivalent of the original monolithic Land/Ground owner.
+## Require current generation-owned native body and READY source cell.
+## No generic group, no unrelated roof/structure or XYZ-height guess.
+func owns_ready_floor(body:Variant,at:Vector3)->bool:
+	if typeof(body)!=TYPE_OBJECT or not is_instance_valid(body):return false
+	for key in interested(at,.05):
+		if state(key)==CellState.READY and _entries[key].body==body:return true
+	return false

@@ -84,7 +84,7 @@ func drawn_ground_y(x: float, z: float) -> float:
 	return -INF
 
 
-func build() -> MountainLevel:
+func build(streamed:Dictionary={}) -> MountainLevel:
 	var profile=preload("res://scripts/startup_profile.gd").begin("mountain")
 	Passage.zones.clear()
 	_materials()
@@ -156,7 +156,7 @@ func build() -> MountainLevel:
 	profile.mark("base paths and town extension")
 	_walkways()
 	Ridge.lay_ridge(self)                                               # Cloud Dock's plateau, up the east ridge
-	terrain = Terrain.new().build(floors)                          # the land all round: hills, cliffs, forests
+	terrain = Terrain.new().build(floors,streamed.get("low"))                          # the land all round: hills, cliffs, forests
 	add_child(terrain)
 	profile.mark("terrain heightfield and render cells")
 	_town()
@@ -181,7 +181,7 @@ func build() -> MountainLevel:
 	add_child(hollow)
 	goat_shrine = GoatShrine.new().build(self)                          # Stiffles' secret shrine, up its pillar
 	add_child(goat_shrine)
-	high = HighMountain.new().build(self)                                # the real mountain, on up from Summit Camp
+	high = HighMountain.new().build(self,streamed.get("high",{}))                                # the real mountain, on up from Summit Camp
 	add_child(high)
 	profile.mark("high mountain and towns")
 	preload("res://scripts/pirate_cat_docks.gd").install(self,high)
