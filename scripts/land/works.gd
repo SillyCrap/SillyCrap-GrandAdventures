@@ -89,10 +89,21 @@ func skin(kind := "", inside := false) -> Material:
 
 
 func build() -> Node3D:
-	var root := Node3D.new(); root.name = "Land"; load("res://scripts/land/skin.gd").cover(self, root); load("res://scripts/land/features/water.gd").surface(self, root)
+	var root := Node3D.new(); root.name = "Land"
+	var proof = null; var cached := {}
+	if OS.is_debug_build() and OS.get_environment("GAD_REGION_CACHE_PROOF") == "1":
+		proof = load("res://scripts/land/region_cache_runtime.gd").new()
+		cached = proof.lookup(self)
+	if cached.is_empty() or not proof.cover(self,root,cached): load("res://scripts/land/skin.gd").cover(self,root)
+	else: root.set_meta("region_cache_geometry",true)
+	load("res://scripts/land/features/water.gd").surface(self, root)
 	for b in bridges: load("res://scripts/land/bridge.gd").build(self, b, root)
 	if order.get("dress", true):
-		load("res://scripts/land/dress.gd").dress(self, root); load("res://scripts/land/wayside.gd").build(self, root)
+		var sown := {}
+		if not cached.is_empty() and root.has_meta("region_cache_geometry"):
+			sown = proof.scatter(self,cached)
+			if not sown.is_empty():root.set_meta("region_cache_scatter",true)
+		load("res://scripts/land/dress.gd").dress(self,root,sown); load("res://scripts/land/wayside.gd").build(self,root)
 		load("res://scripts/land/mist.gd").build(self, root, order.get("mist", {"pillars": 0.24, "peaks": 0.20, "range": 0.20}.get(order.get("form", ""), 0.0) if order.get("form", "") is String else 0.0))
 	for how in _after: how.call(root)
 	root.set_meta("land", self)
