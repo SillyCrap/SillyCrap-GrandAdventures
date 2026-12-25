@@ -30,6 +30,7 @@ var boarding_reach := BOARD          # wharves with a gangway may board from its
 var beat_name := "dolphin_ride"      # what the narrator says as it takes off
 var cutscene := 0.0                  # > 0: letterbox bars and a big moment, this long (Mount Gloom's)
 var main
+var _freight_only := false          # one fixed scenic berth, never a passenger service
 var _departure_bob := 0.0
 var _dock_age := DOCK_TURN
 var _circuit := false
@@ -47,6 +48,7 @@ var _berth_offset := Callable()
 
 func build(main_, dock: Vector3, summit: Vector3, dock_land: Vector3, summit_land: Vector3) -> DolphinFerry:
 	main = main_
+	_freight_only = dock.is_equal_approx(summit) and dock_land.is_equal_approx(summit_land)
 	name = "DolphinFerry"
 	stops = [dock, summit]
 	lands = [dock_land, summit_land]
@@ -271,7 +273,21 @@ func _anim_in(n: Node) -> AnimationPlayer:
 	return null
 
 
+func _ready() -> void:
+	# Godot enables script callbacks on entering the tree. Scenic cargo
+	# callers may have disabled physics while still assembling detached docks.
+	if _freight_only:
+		set_physics_process(false)
+
+
 func _physics_process(dt: float) -> void:
+	if _freight_only:
+		set_physics_process(false)
+		return
+	# Real ferries are assembled detached, then Main registers them. Do not
+	# advance service or advertise boarding until the authority exists.
+	if not is_instance_valid(main):
+		return
 	if face:
 		face.attentive = flying < 0.0 or flying > 0.84
 	if flying < 0.0:
@@ -326,7 +342,7 @@ func _physics_process(dt: float) -> void:
 
 ## Would she take somebody from the saddle at [at], just now? (The berth's lights ask: buildings/berth_signal.gd)
 func boards(at: Vector3) -> bool:
-	return flying < 0.0 and is_physics_processing() and (_circuit or at_stop == 0) and global_position.distance_to(at) < 3.0 and (not _open.is_valid() or _open.call(at_stop))
+	return not _freight_only and is_instance_valid(main) and is_inside_tree() and flying < 0.0 and is_physics_processing() and (_circuit or at_stop == 0) and global_position.distance_to(at) < 3.0 and (not _open.is_valid() or _open.call(at_stop))
 
 
 ## How long till she's off, if she keeps to a timetable.
