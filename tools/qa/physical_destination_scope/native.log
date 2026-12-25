@@ -1,0 +1,24 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PHYSICAL DEST PASS actual native authored passenger gangway body
+PHYSICAL DEST PASS actual authored overlook floor belongs to baked cave
+PHYSICAL DEST actual bob 0.0 rows [{ "allowed": true, "seat": 1, "reason": "ready", "root": (298.463, 37.91, -101.1631), &"floor_y": 37.310001373291, &"stratum": "cloud" }, { "allowed": true, "seat": 2, "reason": "ready", "root": (295.537, 37.91, -101.1631), &"floor_y": 37.310001373291, &"stratum": "cloud" }, { "allowed": true, "seat": 3, "reason": "ready", "root": (298.463, 37.91, -103.6369), &"floor_y": 37.310001373291, &"stratum": "cloud" }, { "allowed": true, "seat": 4, "reason": "ready", "root": (295.537, 37.91, -103.6369), &"floor_y": 37.310001373291, &"stratum": "cloud" }, { "allowed": true, "seat": 5, "reason": "ready", "root": (297.0, 37.91, -102.4), &"floor_y": 37.310001373291, &"stratum": "cloud" }]
+PHYSICAL DEST PASS five real circuit dismount feet + full body drop at bob 0.0
+PHYSICAL DEST PASS destination recomputed from moving provider frame
+PHYSICAL DEST actual bob 2.2 rows [{ "allowed": true, "seat": 1, "reason": "ready", "root": (298.463, 40.11, -101.1631), &"floor_y": 39.5100021362305, &"stratum": "cloud" }, { "allowed": true, "seat": 2, "reason": "ready", "root": (295.537, 40.11, -101.1631), &"floor_y": 39.5100021362305, &"stratum": "cloud" }, { "allowed": true, "seat": 3, "reason": "ready", "root": (298.463, 40.11, -103.6369), &"floor_y": 39.5100021362305, &"stratum": "cloud" }, { "allowed": true, "seat": 4, "reason": "ready", "root": (295.537, 40.11, -103.6369), &"floor_y": 39.5100021362305, &"stratum": "cloud" }, { "allowed": true, "seat": 5, "reason": "ready", "root": (297.0, 40.11, -102.4), &"floor_y": 39.5100021362305, &"stratum": "cloud" }]
+PHYSICAL DEST PASS five real circuit dismount feet + full body drop at bob 2.2
+PHYSICAL DEST PASS destination recomputed from moving provider frame
+PHYSICAL DEST actual bob -2.2 rows [{ "allowed": true, "seat": 1, "reason": "ready", "root": (298.463, 35.71, -101.1631), &"floor_y": 35.1100006103516, &"stratum": "cloud" }, { "allowed": true, "seat": 2, "reason": "ready", "root": (295.537, 35.71, -101.1631), &"floor_y": 35.1100006103516, &"stratum": "cloud" }, { "allowed": true, "seat": 3, "reason": "ready", "root": (298.463, 35.71, -103.6369), &"floor_y": 35.1100006103516, &"stratum": "cloud" }, { "allowed": true, "seat": 4, "reason": "ready", "root": (295.537, 35.71, -103.6369), &"floor_y": 35.1100006103516, &"stratum": "cloud" }, { "allowed": true, "seat": 5, "reason": "ready", "root": (297.0, 35.71, -102.4), &"floor_y": 35.1100006103516, &"stratum": "cloud" }]
+PHYSICAL DEST PASS five real circuit dismount feet + full body drop at bob -2.2
+PHYSICAL DEST PASS destination recomputed from moving provider frame
+PHYSICAL DEST mixed { "allowed": true, "reason": "ready", "rows": [{ "allowed": true, "seat": 1, "reason": "ready", "root": (298.463, 35.71, -101.1631), &"floor_y": 35.1100006103516, &"stratum": "cloud" }, { "allowed": true, "seat": 5, "reason": "ready", "root": (-181.0, -48.91791, -182.0), &"floor_y": -49.5179061889648, &"stratum": "cave" }] }
+PHYSICAL DEST PASS two distinct seats, actual cloud and cave independent providers
+PHYSICAL DEST PASS all-seat reservation denies pending cave even with genuine native floor
+PHYSICAL DEST PASS cave cannot masquerade as cloud provider
+PHYSICAL DEST PASS same XZ wrong elevation rejected
+PHYSICAL DEST PASS unowned mine transit rejected
+PHYSICAL DEST PASS actual obstruction rejects full-body root and group release
+PHYSICAL DEST PASS obstruction removal permits fresh live revalidation
+PHYSICAL DEST PASS duplicate seat denied
+PHYSICAL DEST PASS retired provider never admits stale route record
+PHYSICAL DEST scope 17/17
