@@ -1,0 +1,9 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS disposable data home
+BUILDING_PROXY_WRITTEN ToadstoolTeahouse b35454ffbb35136ba6d30371a530f3bef7fe1326c5117f90c51239b814052423
+REGION_ROUTE bog { "stamp": "54cce46a36403065fca4d154753dea106b85afdd9cdc6f90e2e78bccd3ac6d8b", "total": 40, "hits": 40 } eligible=["ToadstoolTeahouse"]
+PASS native actual region route support sampled
+PASS writer normal stock
+PASS every actual eligible name writes exactly one proxy + sidecar
+EXPANDED_REGION_STREAM_QA bog 4/4

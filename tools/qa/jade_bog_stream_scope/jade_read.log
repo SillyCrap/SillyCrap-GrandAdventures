@@ -1,0 +1,41 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS disposable data home
+REGION_ROUTE jade { "stamp": "75a2c6e030a996751f376e6b49a1ba8881a658302d14a6aadebcf48e80ab90c2", "total": 95, "hits": 95 } eligible=["HillHouse1", "HillHouse2", "LanternWorkshop", "HillTeahouse", "HillHouse3"]
+PASS native actual region route support sampled
+PASS actual stock region reference
+PASS actual root metadata/placement unchanged
+PASS actual native route collider and hit positions/normal exact while proxy-only
+PASS required opening/story/honey owner untouched Walls
+PASS required opening/story/honey owner untouched GateHouse
+PASS required opening/story/honey owner untouched Bakery
+PASS required opening/story/honey owner untouched FixAHoof
+PASS required opening/story/honey owner untouched Bookstall
+PASS required opening/story/honey owner untouched BootShop
+PASS required opening/story/honey owner untouched Streets
+PASS required opening/story/honey owner untouched TownHall
+PASS required opening/story/honey owner untouched GoldenHall
+PASS required opening/story/honey owner untouched PeachPagoda
+PASS required opening/story/honey owner untouched HoneyShop
+PASS only eligible audited actual roots cold
+PASS actual cold exact skyline HillHouse1
+PASS actual safe admission waits physical owner HillHouse1
+PASS actual original geometry/material/collision/door/floor parity HillHouse1
+PASS actual cold exact skyline HillHouse2
+PASS actual safe admission waits physical owner HillHouse2
+PASS actual original geometry/material/collision/door/floor parity HillHouse2
+PASS actual cold exact skyline LanternWorkshop
+PASS actual safe admission waits physical owner LanternWorkshop
+PASS actual original geometry/material/collision/door/floor parity LanternWorkshop
+PASS actual cold exact skyline HillTeahouse
+PASS actual safe admission waits physical owner HillTeahouse
+PASS actual original geometry/material/collision/door/floor parity HillTeahouse
+PASS actual cold exact skyline HillHouse3
+PASS actual safe admission waits physical owner HillHouse3
+PASS actual original geometry/material/collision/door/floor parity HillHouse3
+PASS all sampled original story/boardwalk support unchanged after owner admission
+EXPANDED_REGION_STREAM_QA jade 33/33
+WARNING: 8 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2609)
+ERROR: 2 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

@@ -1,0 +1,23 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS disposable data home
+REGION_ROUTE bog { "stamp": "54cce46a36403065fca4d154753dea106b85afdd9cdc6f90e2e78bccd3ac6d8b", "total": 40, "hits": 40 } eligible=["ToadstoolTeahouse"]
+PASS native actual region route support sampled
+PASS actual stock region reference
+PASS actual root metadata/placement unchanged
+PASS actual native route collider and hit positions/normal exact while proxy-only
+PASS required transport/frog/landmark owner untouched EastWalk
+PASS required transport/frog/landmark owner untouched CaveWalk
+PASS required transport/frog/landmark owner untouched SpurWalk
+PASS required transport/frog/landmark owner untouched GoldenPagoda
+PASS required transport/frog/landmark owner untouched LilyPagoda
+PASS required transport/frog/landmark owner untouched MirrorPavilion
+PASS required transport/frog/landmark owner untouched HoneyPotExchange
+PASS required transport/frog/landmark owner untouched RollingWorks
+PASS required transport/frog/landmark owner untouched TeaStall
+PASS only eligible audited actual roots cold
+PASS actual cold exact skyline ToadstoolTeahouse
+PASS actual safe admission waits physical owner ToadstoolTeahouse
+PASS actual original geometry/material/collision/door/floor parity ToadstoolTeahouse
+PASS all sampled original story/boardwalk support unchanged after owner admission
+EXPANDED_REGION_STREAM_QA bog 19/19

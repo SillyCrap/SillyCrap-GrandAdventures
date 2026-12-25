@@ -12,10 +12,10 @@ var land: Node3D
 var made := {}                       # what jade_town.gd and jade_yard.gd built, by name
 
 
-func build(_level) -> Node3D:
+func build(_level,stream_options:Dictionary={}) -> Node3D:
 	name = "JadeValley"
 	land = LAND.land().build(); land.name = "JadeLand"; add_child(land); HoneyBog.no_shade(land)
-	made = TOWN.build(self, LAND.ground_y)
+	made = TOWN.build(self, LAND.ground_y,stream_options)
 	add_child(SkyLanterns.new().build(Vector3(-119.0, LAND.TOWN, -76.0)).with_near_spill(1))
 	return self
 

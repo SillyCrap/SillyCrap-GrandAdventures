@@ -11,6 +11,7 @@ const PLACE := "valley"
 const STONE := {"flag": Color("8f918c"), "quoin": Color("a09c90")}
 
 ## name, where the middle is, which way it faces (degrees: 0 looks south, 90 east, 180 north), what it is
+const STREAM_HOUSES := ["HillHouse1", "HillHouse2", "HillHouse3", "HillTeahouse", "LanternWorkshop"]
 const HOUSES := [
 	["GoldenHall", Vector2(-119.6, -111.6), 0.0, {"style": "temple", "shape": "plain", "seed": 5, "bays": 7, "deep": 3, "bay": 2.75, "storeys": 2, "high": 3.8, "tiles": "gold", "roof": "hip", "porch": 1.9, "base": 1.5, "rich": 1.0, "lit": 0.9, "age": 0.25, "yard": 0.0, "name": "THE GOLDEN HALL"}],
 	["PeachPagoda", LAND.PAGODA, 20.0, {"style": "pagoda", "seed": 8, "sides": 8, "storeys": 7, "tiles": "green", "bay": 2.0, "high": 2.7, "shrink": 0.09, "base": 0.8, "lit": 0.8, "rich": 0.8, "age": 0.3}],
@@ -74,14 +75,27 @@ static func plots() -> Array:
 	out.append_array(load("res://scripts/world/jade_yard.gd").bare()); return out
 
 
-static func build(parent: Node3D, ground: Callable) -> Dictionary:
+static func build(parent: Node3D, ground: Callable, stream_options:Dictionary={}) -> Dictionary:
 	var made := {}; var corners := []; for p in LAND.WALL: corners.append(Vector3(p.x, LAND.TOWN, p.y))
 	made.Walls = RAMPART.put(parent, corners, {"high": 5.4, "bed": ground, "gates": GATES, "tops": [LOOKOUT], "place": PLACE, "seed": 2, "stairs": [{"at": Vector2(-101.0, -72.0), "way": 1}, {"at": Vector2(-139.4, -116.0), "way": 1}, {"at": Vector2(-100.3, -117.6), "way": -1}]}); made.Walls.name = "CityWall"
 	for h in HOUSES:
 		var o: Dictionary = h[3].duplicate(true); o["place"] = PLACE; if h[1].x < -99.0: o["pieces"] = {"path": "none"}.merged(o.get("pieces", {}), true)      # (the street comes right up to the door)
 		var at: Vector2 = h[1]; var turn := deg_to_rad(h[2]); var p := MAKER.roll(o); var span := _span(MAKER.plot(p), at, turn, ground)
 		var y := lerpf(span.x, span.y, 0.7); if y - span.x > 0.1: o["legs"] = maxf(p.legs, p.base + y - span.x + 0.3)
-		var b: Node3D = MAKER.make(o); b.name = h[0]; b.position = Vector3(at.x, y, at.y); b.rotation.y = turn; parent.add_child(b); made[h[0]] = b
+		var candidate:bool=h[0] in STREAM_HOUSES
+		var author:bool=candidate and "--building-stream-proxy-write" in OS.get_cmdline_user_args() and "--building-stream-proxy-write-jade" in OS.get_cmdline_user_args()
+		var enabled:bool=candidate and stream_options.get("runtime_admission",false) and stream_options.get("jade_admission",false)
+		var stream=load("res://scripts/world/building_stream_owner.gd") if author or enabled else null
+		var b:Node3D
+		if enabled:b=stream.create(o,true,stream_options.get("verified_proxy_provider",Callable()))
+		else:
+			b=MAKER.make(o)
+			if author:
+				var built:Dictionary=MAKER._kept.get(var_to_str(MAKER.roll(o)),{})
+				if not built.is_empty() and stream._eligible(b.get_meta("order"),built):
+					if stream.write_proxy(o,b.get_meta("order"),built):print("BUILDING_PROXY_WRITTEN ",h[0]," ",stream._key_for(o))
+					else:push_warning("Eligible building proxy could not be authored: "+str(h[0]))
+		b.name=h[0];b.position=Vector3(at.x,y,at.y);b.rotation.y=turn;parent.add_child(b);made[h[0]]=b
 	var streets := Node3D.new(); streets.name = "Streets"; parent.add_child(streets)
 	PAVING.street(streets, GATE_STREET, 6.4, ground, {"name": "GateStreet", "seed": 1, "size": 1.25, "place": PLACE}); PAVING.street(streets, MARKET, 7.2, ground, {"name": "MarketStreet", "seed": 2, "place": PLACE}); PAVING.street(streets, WATER_LANE, 3.0, ground, {"name": "WaterLane", "seed": 3, "size": 0.8, "place": PLACE})
 	PAVING.square(streets, PackedVector2Array(SQUARE), ground, {"name": "HoneycombSquare", "seed": 4, "stones": "comb", "size": 1.35, "rings": [2.6, 6.2], "ring": Vector2(-119.6, -95.8), "place": PLACE}); made.Streets = streets

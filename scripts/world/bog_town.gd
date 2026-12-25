@@ -24,6 +24,7 @@ const WALKS := {
 const ROCKER := preload("res://scripts/props/rocking_chair.gd")
 
 ## The old buildings, from before the frogs: name, where the middle is, which way they face (degrees; 0 looks south), what they are.
+const STREAM_HOUSES := ["ToadstoolTeahouse"]
 const HOUSES := [
 	["GoldenPagoda", LAND.PAGODA, 90.0, {"style": "pagoda", "seed": 4, "storeys": 9, "sides": 8, "tiles": "gold", "rich": true, "bay": 2.05, "shrink": 0.085, "high": 2.6, "balcony": false, "base": 0.6, "lit": 0.95, "age": 0.2,
 		"colours": {"wall": Color("d9a648"), "post": Color("9a2c1c"), "trim": Color("c08a2e"), "trim2": Color("b5431f"), "door": Color("7a1f14"), "cloth": Color("b8862c"), "roof": Color("cf9430"), "ridge": Color("b87a20")}}],
@@ -55,7 +56,7 @@ const DOCKS := [
 const TEA := Vector2(-193.7, -106.9)               # Auntie Ribbit's, by the steps up to the teahouse
 
 
-static func build(parent: Node3D, ground: Callable) -> Dictionary:
+static func build(parent: Node3D, ground: Callable, stream_options:Dictionary={}) -> Dictionary:
 	var made := {}; var lines := {}; var gaps := {}
 	for name in WALKS: lines[name] = _line(name, ground); gaps[name] = WALKS[name][1].get("open", []).duplicate()
 	var joins := []                                                              # where something comes up against a walk, there's no rope
@@ -71,7 +72,20 @@ static func build(parent: Node3D, ground: Callable) -> Dictionary:
 		var p := MAKER.roll(o); var span := _span(MAKER.plot(p), at, turn, ground)
 		if h[0] in OVER: y = DECK - p.base + 0.02; o["legs"] = y + p.base - span.x + 0.4; o["pieces"] = {"steps": "none", "yard": "none", "street": "none", "plant": "none", "path": "none", "spout": "none"}
 		else: y = lerpf(span.x, span.y, 0.75); o["legs"] = maxf(p.legs, p.base + y - span.x + 0.3)
-		var b: Node3D = MAKER.make(o); b.name = h[0]; b.position = Vector3(at.x, y, at.y); b.rotation.y = turn; parent.add_child(b); made[h[0]] = b
+		var candidate:bool=h[0] in STREAM_HOUSES
+		var author:bool=candidate and "--building-stream-proxy-write" in OS.get_cmdline_user_args() and "--building-stream-proxy-write-bog" in OS.get_cmdline_user_args()
+		var enabled:bool=candidate and stream_options.get("runtime_admission",false) and stream_options.get("bog_admission",false)
+		var stream=load("res://scripts/world/building_stream_owner.gd") if author or enabled else null
+		var b:Node3D
+		if enabled:b=stream.create(o,true,stream_options.get("verified_proxy_provider",Callable()))
+		else:
+			b=MAKER.make(o)
+			if author:
+				var built:Dictionary=MAKER._kept.get(var_to_str(MAKER.roll(o)),{})
+				if not built.is_empty() and stream._eligible(b.get_meta("order"),built):
+					if stream.write_proxy(o,b.get_meta("order"),built):print("BUILDING_PROXY_WRITTEN ",h[0]," ",stream._key_for(o))
+					else:push_warning("Eligible building proxy could not be authored: "+str(h[0]))
+		b.name=h[0];b.position=Vector3(at.x,y,at.y);b.rotation.y=turn;parent.add_child(b);made[h[0]]=b
 		if h[0] in OVER: var l := FROG.lounge(p.bay * 0.62, hash(h[0]) % 90, false, PLACE); l.name = h[0] + "Lounge"; l.position = Vector3(at.x, y + p.base, at.y); l.rotation.y = turn; parent.add_child(l); made[l.name] = l
 	for h in HUTS:
 		var o: Dictionary = h[4].duplicate(true); o["style"] = "frog"; o["place"] = PLACE; var at: Vector2 = h[1]; var turn := deg_to_rad(h[2]); var size: float = o.get("size", 4.5); var y: float; var span := _span(Rect2(-size, -size, size * 2.0, size * 2.0 + 2.0), at, turn, ground)

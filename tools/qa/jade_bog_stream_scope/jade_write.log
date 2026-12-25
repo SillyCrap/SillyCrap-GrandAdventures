@@ -1,0 +1,17 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS disposable data home
+BUILDING_PROXY_WRITTEN HillHouse1 2ca3e0e1ae3964165efc3ca04d7df441d4d87ce3f9425b5e08c0b9ad867b265a
+BUILDING_PROXY_WRITTEN HillHouse2 314444a8f902afcab5bfdb574ade81f82fb7dd4bd6d4f9fa02d795ea9a54b8b5
+BUILDING_PROXY_WRITTEN LanternWorkshop 35737630b02b577cc93d9a5053b6a26a6439581e0b019323d58b605a7d7d119c
+BUILDING_PROXY_WRITTEN HillTeahouse 4018ab9c73e561edbe40d1feaaaf7e973a3c2227fa993eff7b7ea114f2c61cd6
+BUILDING_PROXY_WRITTEN HillHouse3 a4dce315af246adc9fc50b7f575bdaa036e64c4db1bc04b163a1a726a27e0d38
+REGION_ROUTE jade { "stamp": "75a2c6e030a996751f376e6b49a1ba8881a658302d14a6aadebcf48e80ab90c2", "total": 95, "hits": 95 } eligible=["HillHouse1", "HillHouse2", "LanternWorkshop", "HillTeahouse", "HillHouse3"]
+PASS native actual region route support sampled
+PASS writer normal stock
+PASS every actual eligible name writes exactly one proxy + sidecar
+EXPANDED_REGION_STREAM_QA jade 4/4
+WARNING: 8 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2609)
+ERROR: 2 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)
