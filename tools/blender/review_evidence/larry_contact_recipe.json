@@ -1,0 +1,236 @@
+{
+  "source": "larry_rigged.glb (verified authoring derivative)",
+  "source_sha256": "3c4797fc6f98ed2973f8749268c7e54544773fcc43054e2b4621d6d270740a4f",
+  "output_sha256": "b9c3d3b89f6d2fae8b3489952af79aa0002dfa6c53ab70c3dcd5cb302d171a27",
+  "bones": 33,
+  "triangles": 26957,
+  "textures_and_triangle_counts_preserved": true,
+  "profile": {
+    "stance_fraction": 0.62,
+    "amplitude": 0.105,
+    "lift": 0.086,
+    "crouch": 0.032,
+    "bounce": 0.006,
+    "sway": 0.005,
+    "toe_roll_degrees": 8
+  },
+  "root_in_place": true,
+  "floor_z": -0.9515156745910645,
+  "solver_target_max_error_m": 2.5506679368948475e-7,
+  "solver_clamped_targets": 0,
+  "baseline_feet": {
+    "front_l": {
+      "knee_flex_deg": [
+        1.282831935924926,
+        14.041090523041074
+      ],
+      "hip_to_hoof_m": [
+        0.46198388715122224,
+        0.4654102079642888
+      ],
+      "upper_bone_deg_from_rest": [
+        0,
+        21.168943605951213
+      ],
+      "sole_floor_error_m": [
+        -0.017288804054260254,
+        0.0477253794670105
+      ],
+      "max_stance_floor_error_m": 0.02941286563873291,
+      "max_swing_clearance_m": 0.0477253794670105,
+      "max_target_ankle_error_m": null,
+      "max_root_translation_m": 0
+    },
+    "front_r": {
+      "knee_flex_deg": [
+        1.075564082588777,
+        13.900398871422567
+      ],
+      "hip_to_hoof_m": [
+        0.46205270755119754,
+        0.46541886555187995
+      ],
+      "upper_bone_deg_from_rest": [
+        0,
+        18.772440254510716
+      ],
+      "sole_floor_error_m": [
+        -0.009887516498565674,
+        0.055707335472106934
+      ],
+      "max_stance_floor_error_m": 0.055707335472106934,
+      "max_swing_clearance_m": 0.029204964637756348,
+      "max_target_ankle_error_m": null,
+      "max_root_translation_m": 0
+    },
+    "back_l": {
+      "knee_flex_deg": [
+        9.958918682556233,
+        33.81824050540327
+      ],
+      "hip_to_hoof_m": [
+        0.44551958478703785,
+        0.4636998981682261
+      ],
+      "upper_bone_deg_from_rest": [
+        0,
+        19.970674000984392
+      ],
+      "sole_floor_error_m": [
+        -0.0008459687232971191,
+        0.03931689262390137
+      ],
+      "max_stance_floor_error_m": 0.037735044956207275,
+      "max_swing_clearance_m": 0.03931689262390137,
+      "max_target_ankle_error_m": null,
+      "max_root_translation_m": 0
+    },
+    "back_r": {
+      "knee_flex_deg": [
+        9.958899045762369,
+        33.958908251359674
+      ],
+      "hip_to_hoof_m": [
+        0.4453548387218418,
+        0.4636999702217123
+      ],
+      "upper_bone_deg_from_rest": [
+        0,
+        19.970694491551903
+      ],
+      "sole_floor_error_m": [
+        -0.005729198455810547,
+        0.05699115991592407
+      ],
+      "max_stance_floor_error_m": 0.03409409523010254,
+      "max_swing_clearance_m": 0.05699115991592407,
+      "max_target_ankle_error_m": null,
+      "max_root_translation_m": 0
+    }
+  },
+  "new_feet": {
+    "front_l": {
+      "knee_flex_deg": [
+        34.57604999381618,
+        81.77101791320348
+      ],
+      "hip_to_hoof_m": [
+        0.35317762641329326,
+        0.4446239690676199
+      ],
+      "upper_bone_deg_from_rest": [
+        0.7569224175944593,
+        38.90458675766338
+      ],
+      "sole_floor_error_m": [
+        0,
+        0.08487117290496826
+      ],
+      "max_stance_floor_error_m": 2.980232238769531e-7,
+      "max_swing_clearance_m": 0.08487117290496826,
+      "max_target_ankle_error_m": 2.6656007498500226e-7,
+      "max_root_translation_m": 0,
+      "stance_virtual_world_sole_y_max_drift_m": 0.011322331375486994
+    },
+    "front_r": {
+      "knee_flex_deg": [
+        36.11662989696382,
+        81.91113241383712
+      ],
+      "hip_to_hoof_m": [
+        0.35281020208138547,
+        0.4427441991505469
+      ],
+      "upper_bone_deg_from_rest": [
+        0.34998588334318204,
+        38.92551104218571
+      ],
+      "sole_floor_error_m": [
+        -1.7881393432617188e-7,
+        0.08599942922592163
+      ],
+      "max_stance_floor_error_m": 1.7881393432617188e-7,
+      "max_swing_clearance_m": 0.08599942922592163,
+      "max_target_ankle_error_m": 2.457562461863554e-7,
+      "max_root_translation_m": 0,
+      "stance_virtual_world_sole_y_max_drift_m": 0.01075319844703121
+    },
+    "back_l": {
+      "knee_flex_deg": [
+        35.37880212696778,
+        83.22846416886831
+      ],
+      "hip_to_hoof_m": [
+        0.34932755245807473,
+        0.4436542767002784
+      ],
+      "upper_bone_deg_from_rest": [
+        0.23738826720439132,
+        39.28469361516376
+      ],
+      "sole_floor_error_m": [
+        -5.960464477539063e-8,
+        0.08599972724914551
+      ],
+      "max_stance_floor_error_m": 2.980232238769531e-7,
+      "max_swing_clearance_m": 0.08599972724914551,
+      "max_target_ankle_error_m": 2.388837865275353e-7,
+      "max_root_translation_m": 0,
+      "stance_virtual_world_sole_y_max_drift_m": 0.010232462467951009
+    },
+    "back_r": {
+      "knee_flex_deg": [
+        29.480059514448005,
+        82.96266735731727
+      ],
+      "hip_to_hoof_m": [
+        0.35003392001758915,
+        0.4502751706778446
+      ],
+      "upper_bone_deg_from_rest": [
+        0.19077408040869226,
+        37.9556924819356
+      ],
+      "sole_floor_error_m": [
+        -5.960464477539063e-8,
+        0.08487117290496826
+      ],
+      "max_stance_floor_error_m": 2.384185791015625e-7,
+      "max_swing_clearance_m": 0.08487117290496826,
+      "max_target_ankle_error_m": 2.1490760299348766e-7,
+      "max_root_translation_m": 0,
+      "stance_virtual_world_sole_y_max_drift_m": 0.010613772574733421
+    }
+  },
+  "new_pose_quality": {
+    "idle_Armature": {
+      "edge_ratio_p99": 1.01628,
+      "edge_fraction_above_2x": 0.00002,
+      "edge_ratio_max": 2.20315,
+      "loop_position_error": 0,
+      "peak_vertex_movement": 0.07032568261315598,
+      "severe_edges_ratio_gt2_growth_gt_1cm": 0,
+      "max_edge_growth_m": 0.0059458210415418225
+    },
+    "walk_contact": {
+      "edge_ratio_p99": 1.08423,
+      "edge_fraction_above_2x": 0.000061,
+      "edge_ratio_max": 2.55798,
+      "loop_position_error": 0,
+      "peak_vertex_movement": 0.21199797339234566,
+      "severe_edges_ratio_gt2_growth_gt_1cm": 0,
+      "max_edge_growth_m": 0.027800115844809813
+    }
+  },
+  "roundtrip": {
+    "idle_Armature": [
+      1,
+      60
+    ],
+    "walk_Armature": [
+      1,
+      30
+    ]
+  },
+  "note": "Analytic actual fitted two-joint solve. In-place treadmill feet cancel virtual forward travel during stance, no absolute world translation; toe roll moves contact within sole. No extra joints invented; preserve original mesh/materials/idle."
+}

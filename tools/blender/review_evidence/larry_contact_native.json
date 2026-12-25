@@ -1,0 +1,97 @@
+{
+  "input": "larry_contact_walk.glb",
+  "sha256": "b9c3d3b89f6d2fae8b3489952af79aa0002dfa6c53ab70c3dcd5cb302d171a27",
+  "frame_samples": {
+    "idle": 60,
+    "walk": 30
+  },
+  "floor_z": -0.9515156745910645,
+  "quality": {
+    "idle": {
+      "severe_edges_per_frame_max": 0,
+      "severe_unique_all_frames": 0,
+      "max_edge_growth_m": 0.005945870652794838,
+      "root_translation_max_m": 0,
+      "seam_max_vertex_error_m": 0
+    },
+    "walk": {
+      "severe_edges_per_frame_max": 0,
+      "severe_unique_all_frames": 0,
+      "max_edge_growth_m": 0.027799995616078377,
+      "root_translation_max_m": 0,
+      "seam_max_vertex_error_m": 0
+    }
+  },
+  "feet": {
+    "front_l": {
+      "knee_flex_deg": [
+        34.57603633343784,
+        81.77103157358182
+      ],
+      "hip_to_hoof_m": [
+        0.3531775247388749,
+        0.44462388737705505
+      ],
+      "hoof_rotation_from_bind_deg": [
+        0,
+        7.928155739470641
+      ],
+      "max_sampled_stance_floor_error_m": 2.980232238769531e-7,
+      "max_swing_clearance_m": 0.08487123250961304,
+      "stance_virtual_y_drift_m": 0.01132248366900096
+    },
+    "front_r": {
+      "knee_flex_deg": [
+        36.11662989696382,
+        81.91115290440463
+      ],
+      "hip_to_hoof_m": [
+        0.3528101693071382,
+        0.4427443305984831
+      ],
+      "hoof_rotation_from_bind_deg": [
+        0,
+        7.840529535061255
+      ],
+      "max_sampled_stance_floor_error_m": 4.76837158203125e-7,
+      "max_swing_clearance_m": 0.0859992504119873,
+      "stance_virtual_y_drift_m": 0.01075293022612972
+    },
+    "back_l": {
+      "knee_flex_deg": [
+        35.37881237225153,
+        83.22845733867915
+      ],
+      "hip_to_hoof_m": [
+        0.34932767000888176,
+        0.44365429663127404
+      ],
+      "hoof_rotation_from_bind_deg": [
+        0,
+        7.840529535061255
+      ],
+      "max_sampled_stance_floor_error_m": 4.172325134277344e-7,
+      "max_swing_clearance_m": 0.08599936962127686,
+      "stance_virtual_y_drift_m": 0.010232522072595784
+    },
+    "back_r": {
+      "knee_flex_deg": [
+        29.480039023880494,
+        82.96265369693893
+      ],
+      "hip_to_hoof_m": [
+        0.3500339531433714,
+        0.45027518305216385
+      ],
+      "hoof_rotation_from_bind_deg": [
+        0,
+        7.928352961182925
+      ],
+      "max_sampled_stance_floor_error_m": 1.7881393432617188e-7,
+      "max_swing_clearance_m": 0.08487087488174438,
+      "stance_virtual_y_drift_m": 0.010613959974653864
+    }
+  },
+  "bones": 33,
+  "zero_weight_vertices": 0
+}
