@@ -1,0 +1,4 @@
+ERROR: Pages in use exist at exit in PagedAllocator: N20RasterizerSceneDummy21GeometryInstanceDummyE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:170)
+/bin/bash: line 7:     5 Segmentation fault      timeout 245 "$p/final-linux/GrandAdventures.x86_64" --headless -- --cache-release-smoke --startup-profile
+SHIPPED_WALL_S 51.425
