@@ -1,0 +1,22 @@
+{
+  "bell_post": {
+    "glb_sha": "6f6eff421075514c5727e1547d47de709c77052d70d286938ce116d44b5639a9",
+    "texture": "bell_post_k_docks.jpg",
+    "texture_sha": "f96ba9ed8a4e0fb295ea09cafc74cd56e2115ac756354ae1262d112dd6349fc0"
+  },
+  "stall_red": {
+    "glb_sha": "ff9b3a5a0ac110c7037c80db46feee7b9a6e2cfbb40047ccd961af5f9284783a",
+    "texture": "stall_red_k_town_market.jpg",
+    "texture_sha": "dcff722b502407180f217383f36b1edb38974eba72fcfb3841b18f0b6b380adf"
+  },
+  "stall_veg": {
+    "glb_sha": "9e07991af621a6effa54da597bea29eb0061c82cb8378c0ea283a63651f44c44",
+    "texture": "stall_veg_k_town_market.jpg",
+    "texture_sha": "dcff722b502407180f217383f36b1edb38974eba72fcfb3841b18f0b6b380adf"
+  },
+  "bridge_stone": {
+    "glb_sha": "41297ffe330525e5ca3830ab1616ba3bbf65f753108a2b830288f9b479fdf92b",
+    "texture": "bridge_stone_Meshy_AI_Winter_Stone_Path_Tileset_20261216_texture.jpg",
+    "texture_sha": "9a1a11e521fbedd17dca4926d8d1d4eee961b7d047bff339bcb5d9cb921b8acd"
+  }
+}

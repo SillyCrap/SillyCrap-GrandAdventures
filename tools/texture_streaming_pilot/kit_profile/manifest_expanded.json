@@ -1,0 +1,62 @@
+{
+  "dock_gate": {
+    "glb_sha": "9ed56420036d56957f03e0838a2535f5a9fa6d317ce2ad63eef957b8ac525245",
+    "texture": "dock_gate_k_docks.jpg",
+    "texture_sha": "f96ba9ed8a4e0fb295ea09cafc74cd56e2115ac756354ae1262d112dd6349fc0"
+  },
+  "dock_shop": {
+    "glb_sha": "31114ec4e62151cb6c5283cf45177ddc4fb5c09220305bcc3cec266606bf254b",
+    "texture": "dock_shop_k_docks.jpg",
+    "texture_sha": "f96ba9ed8a4e0fb295ea09cafc74cd56e2115ac756354ae1262d112dd6349fc0"
+  },
+  "cliff_gate": {
+    "glb_sha": "2e60616d9e388f4c34ca9ad7efba355dfeea429e19417136add8cae902a677e0",
+    "texture": "cliff_gate_k_cliff_gorge.jpg",
+    "texture_sha": "af1ab531c26e902871787dff863bf2824a7dbed00b8d34829437a8513a78f01d"
+  },
+  "cliff_house": {
+    "glb_sha": "2fc2c107c625aa50d88843426de0616c3de5c24dd790c0011597ec6c777afe90",
+    "texture": "cliff_house_k_cliff_gorge.jpg",
+    "texture_sha": "af1ab531c26e902871787dff863bf2824a7dbed00b8d34829437a8513a78f01d"
+  },
+  "cliff_stairs": {
+    "glb_sha": "237b930c52f9868a4701c08fe844be225e0512c9b0123020c7cf8a08989d4ce9",
+    "texture": "cliff_stairs_k_cliff_gorge.jpg",
+    "texture_sha": "af1ab531c26e902871787dff863bf2824a7dbed00b8d34829437a8513a78f01d"
+  },
+  "cliff_balcony": {
+    "glb_sha": "fe46136b9613111df19c4ff89671022b7d76ff89e3598e4399981c64b393f501",
+    "texture": "cliff_balcony_k_cliff_gorge.jpg",
+    "texture_sha": "af1ab531c26e902871787dff863bf2824a7dbed00b8d34829437a8513a78f01d"
+  },
+  "well": {
+    "glb_sha": "bce15235f8c9132df609968f9c66c631f459cd9fb928bf9cce4add69e95bf75f",
+    "texture": "well_k_town_market.jpg",
+    "texture_sha": "dcff722b502407180f217383f36b1edb38974eba72fcfb3841b18f0b6b380adf"
+  },
+  "wall_stone": {
+    "glb_sha": "1663c94f356e93337a0526b48e7d23df77e94383205a9e6a313658d7ae7f81f8",
+    "texture": "wall_stone_Meshy_AI_Snowbound_Pagoda_Builder_Set_20261216_texture.jpg",
+    "texture_sha": "22d16b1b43866b9630bd799aef815df6f2cda93ffcaf620018fa67df71b001b9"
+  },
+  "pavilion": {
+    "glb_sha": "a21d27fd04d4a09ef6de0cb985265bdb1c07837bd19207e66a0c303a013b14b5",
+    "texture": "pavilion_k_sunny_side_town.jpg",
+    "texture_sha": "450e3a471b5b62110b6084fc6333b06fcbfd027b99249d1a361886a97ccb7f59"
+  },
+  "base_stone": {
+    "glb_sha": "ebe63eae87ad3f77fa32866d2858ae78f695c2295b27ed715430843955d7b9c1",
+    "texture": "base_stone_Meshy_AI_Snowbound_Pagoda_Builder_Set_20261216_texture.jpg",
+    "texture_sha": "22d16b1b43866b9630bd799aef815df6f2cda93ffcaf620018fa67df71b001b9"
+  },
+  "stairs_stone": {
+    "glb_sha": "580fb23b76ceab0a32bbf3a7c318dd7cdb91ffe306dd0f95e508e60bb7d47618",
+    "texture": "stairs_stone_Meshy_AI_Winter_Stone_Path_Tileset_20261216_texture.jpg",
+    "texture_sha": "9a1a11e521fbedd17dca4926d8d1d4eee961b7d047bff339bcb5d9cb921b8acd"
+  },
+  "bridge_wood": {
+    "glb_sha": "ab072f4d667d29085b87499348465ae59d6fa398dbe92573686bf29314dbef3a",
+    "texture": "bridge_wood_Meshy_AI_Winter_Stone_Path_Tileset_20261216_texture.jpg",
+    "texture_sha": "9a1a11e521fbedd17dca4926d8d1d4eee961b7d047bff339bcb5d9cb921b8acd"
+  }
+}
