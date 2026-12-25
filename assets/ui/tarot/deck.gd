@@ -1,5 +1,5 @@
 extends RefCounted
-## Authentic current Tarot folder; no placeholder or invented card 16.
+## Authentic current Tarot folder; all direct faces -1 through 24; Archive excluded.
 const BACK_PATH := "res://assets/ui/tarot/back.jpg"
 const BACK_THUMB_PATH := "res://assets/ui/tarot/thumb_back.jpg"
 const CARDS := [
@@ -104,6 +104,12 @@ const CARDS := [
     "title": "The Devil",
     "face": "res://assets/ui/tarot/face_15.jpg",
     "thumb": "res://assets/ui/tarot/thumb_15.jpg"
+  },
+  {
+    "id": 16,
+    "title": "The Ruin",
+    "face": "res://assets/ui/tarot/face_16.jpg",
+    "thumb": "res://assets/ui/tarot/thumb_16.jpg"
   },
   {
     "id": 17,

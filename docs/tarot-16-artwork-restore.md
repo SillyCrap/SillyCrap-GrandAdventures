@@ -1,0 +1,7 @@
+# Card 16 artwork restoration
+
+The owner supplied the authentic #16 **The Ruin** card. The existing 3:4 deck layout, holographic display, shuffle and shared reverse are unchanged. The face is 1536×2048 quality95/4:4:4 JPEG, using lossless entropy optimization on the Lanczos derivative. The thumbnail is 192×256. Both are derived from the exact supplied owner artwork and the original source remains untouched. Runtime SHA256: face 337c105213202f8a4ded1cf4dffd086ced704292e182366bb555e30aaa81b72c; thumbnail a44caccfd4be2b651512873467634ef1eab86bdb03676b81631a1ac5ae88d136.
+
+The GDScript and JSON deck catalogs now contain all 26 numbered cards -1 through24 in order. No card is granted by inclusion. Default generic locked art conceals title and face, TAROTALL preview cannot award keys, revoking it relocks unowned art, real earned IDs remain per seat. No changes to Tarot chain authority, cheat encounter eligibility, sign-in, story Mayor, rewards, saves or activation. The #16 corrupted Mayor boss remains unavailable in runtime; it is distinct from normal Mayor.
+
+Headless native Godot 4.8 isolated fixture exercised actual carousel source and catalog using the two authentic JPEG textures without touching the project import cache (only unrelated styling helper was a fixture shim): 20/20 lock/order/canvas/preview/ownership and neighbor-thumbnail checks. The full existing Tarot test expectations were updated from 25 to26 and #16-specific lock/preview/revoke/per-seat checks were added. Full game/rendered controller regression remains pending.

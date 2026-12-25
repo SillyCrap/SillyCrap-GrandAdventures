@@ -33,7 +33,7 @@ func _run() -> void:
 	b.populate(second)
 	await process_frame
 	await process_frame
-	check(a.cards.size()==25,"25 authentic current faces")
+	check(a.cards.size()==26,"26 authentic current faces")
 	# Verify actual displayed source canvases are 3:4, not just equal UI buttons.
 	for entry in a.cards:
 		for side in ["face","thumb"]:
@@ -80,16 +80,27 @@ func _run() -> void:
 		check(a.preview.texture==locked and a.caption.text.begins_with("Card %s • Locked"%entry.id),"locked face numbered only")
 		check(a.primary_card.tooltip_text=="Card %s • Locked"%entry.id,"no locked title tooltip")
 		a.next_button.pressed.emit()
-	check(ids==[-1,0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,17,18,19,20,21,22,23,24],"correct current deck IDs")
+	check(ids==[-1,0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24],"correct current deck IDs")
 	check(a.selected_index==0,"next wraps to first")
 	a.previous_button.pressed.emit()
-	check(a.selected_index==24,"previous wraps to final")
+	check(a.selected_index==a.cards.size()-1,"previous wraps to final")
 	a.set_access([0],false)
 	a.cycle(2)
 	check(a.selected_index==1 and a.preview.texture!=locked and a.caption.text==a.cards[1].title,"owned face visible")
 	check(b.preview.texture==locked and b.selected_index==0,"player state private")
 	a.cycle(-1)
 	check(a.preview.texture==locked,"unobtained neighbor locked")
+	# #16 is authentic owner art now, but never unlocked merely by catalog inclusion.
+	a._select(ids.find(16))
+	check(a.preview.texture==locked and a.caption.text.begins_with("Card 16 • Locked"),"new #16 stays locked")
+	check(a.primary_card.tooltip_text=="Card 16 • Locked" and a.obtained_ids==[0],"#16 locked title and inventory remain private")
+	a.set_access([],true)
+	check(a.preview.texture!=locked and a.caption.text=="The Ruin" and a.obtained_ids.is_empty(),"TAROTALL reveals #16 art without awarding")
+	a.set_access([],false)
+	check(a.preview.texture==locked and not a._is_revealed(a.selected_index),"revoke cheat relocks #16")
+	a.set_access([16],false)
+	check(a.preview.texture!=locked and a.caption.text=="The Ruin" and b.obtained_ids.is_empty(),"earned #16 is seat-private")
+	a._select(0)
 	a.set_access([],true)
 	for i in a.cards.size():
 		check(a.preview.texture!=null and a.preview.texture!=locked,"full face art %d"%i)
@@ -130,7 +141,7 @@ func _run() -> void:
 	wheel.position=point
 	wheel.button_index=MOUSE_BUTTON_WHEEL_RIGHT
 	wheel.pressed=true
-	check(a.handle_pointer(wheel) and a.selected_index==posmod(old_index+1,25),"horizontal wheel moves one card")
+	check(a.handle_pointer(wheel) and a.selected_index==posmod(old_index+1,a.cards.size()),"horizontal wheel moves one card")
 	wheel.position=Vector2(-50,-50)
 	check(not a.handle_pointer(wheel),"wheel outside deck unhandled")
 	await create_timer(.30,true).timeout
@@ -149,7 +160,7 @@ func _run() -> void:
 	drag.index=2
 	drag.position=point-Vector2(40,0)
 	old_index=a.selected_index
-	check(a.handle_pointer(drag) and a.selected_index==posmod(old_index+1,25),"left drag moves to next card")
+	check(a.handle_pointer(drag) and a.selected_index==posmod(old_index+1,a.cards.size()),"left drag moves to next card")
 	touch.pressed=false
 	touch.position=drag.position
 	check(a.handle_pointer(touch) and not a.showing_back,"swipe release cannot flip card")

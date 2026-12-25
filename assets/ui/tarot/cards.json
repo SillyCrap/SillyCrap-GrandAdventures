@@ -105,6 +105,12 @@
       "thumb": "res://assets/ui/tarot/thumb_15.jpg"
     },
     {
+      "id": 16,
+      "title": "The Ruin",
+      "face": "res://assets/ui/tarot/face_16.jpg",
+      "thumb": "res://assets/ui/tarot/thumb_16.jpg"
+    },
+    {
       "id": 17,
       "title": "The Star",
       "face": "res://assets/ui/tarot/face_17.jpg",
