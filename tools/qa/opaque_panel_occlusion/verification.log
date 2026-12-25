@@ -1,0 +1,42 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS Alf farm shed proportions actual opaque exterior shell count
+PASS Alf farm shed proportions original glass and furnished rooms present
+PASS Alf farm shed proportions actual authored physics body retained
+PASS Alf farm shed proportions native shell triangle arrays exactly match authored solid panel boxes/insets
+PASS Alf farm shed proportions exact original plaster shader, no displacement/alpha/depth bypass
+PASS Alf farm shed proportions native window apertures never blocked by inset proxies
+PASS Alf farm shed proportions candidate crossings from exterior imply native wall mesh hit
+PASS gate: real root and both local current SubViewports all in full visible aperture-safe range
+PASS gate: incomplete camera inventory fails closed
+PASS gate: distant P2 beyond original draw range disables shared occluder
+PASS gate: near original fade threshold remains disabled
+PASS gate: all seats strictly inside source full-alpha range may pass
+PASS gate: P2 camera layer exclusion disables proxy for everyone
+PASS gate: hidden ancestor rejects
+PASS gate: off-frustum P2 conservatively disables shared occluder
+PASS gate: camera inside owner bounds disables possible backface/inside-wall false cull
+PASS gate: stale prior player camera cannot stand in for leased cinematic camera
+PASS gate: real far cinematic camera disables shared proxy
+PASS gate: all actual cameras near again requalify
+PASS gate: source mesh replacement invalidates original geometry proof
+PASS Alf farm shed proportions collision geometry/layers untouched
+PASS Alf farm shed proportions pane/interior visibility unchanged
+INVENTORY Alf farm shed proportions: 8 candidate panels, 1 native shell meshes, 26 existing range assignments
+PASS Wind Bell three-storey home proportions actual opaque exterior shell count
+PASS Wind Bell three-storey home proportions original glass and furnished rooms present
+PASS Wind Bell three-storey home proportions actual authored physics body retained
+PASS Wind Bell three-storey home proportions native shell triangle arrays exactly match authored solid panel boxes/insets
+PASS Wind Bell three-storey home proportions exact original plaster shader, no displacement/alpha/depth bypass
+PASS Wind Bell three-storey home proportions native window apertures never blocked by inset proxies
+PASS Wind Bell three-storey home proportions candidate crossings from exterior imply native wall mesh hit
+PASS Wind Bell three-storey home proportions collision geometry/layers untouched
+PASS Wind Bell three-storey home proportions pane/interior visibility unchanged
+INVENTORY Wind Bell three-storey home proportions: 22 candidate panels, 3 native shell meshes, 66 existing range assignments
+PASS Medusa solid style is explicitly a different template; never inferred
+PASS actual existing distance ranges prove persistent proxy unsafe without per-view lifetime coupling
+PASS negative control: every genuine aperture ray would be falsely blocked by the physics envelope used as occlusion
+PASS positive control: native ray tests actually hit the inset wall proxies
+OPAQUE PANEL QA 35 PASS; 30 inset geometric candidates, 450 aperture rays, 1456 exterior ray probes (1380 proxy hits; 450 collider false blocks); 4 finite-range native shells; min 621.129821777344m; NO RUNTIME OCCLUDER, GPU OR FPS CLAIM
+
+Exit 0, no ERROR/WARNING in final fixture log. Test SHA256 aa353f58057c32df7805af02af16df3df700f88186f4dce99752f97854f436e6
