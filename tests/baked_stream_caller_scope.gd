@@ -167,6 +167,23 @@ func run():
 	distant.queue_free();await spin(2)
 	empty.seats[0].requires_here=true
 	check(bake.build_stream_candidate(catalogue,empty)==null,"host claiming out-of-bake physical owner fails closed")
+	# Registration-only pins keep exact native pad footprints, not a broad
+	# active-seat lead or a camera/far-decor focus.
+	var reg:=active.duplicate(true)
+	reg.seats=[{"slot":1,"at":Vector3(1000,0,0),"requires_here":false}]
+	reg.cameras=[]
+	reg.pins=[{"reason":"native checkpoint registration","at":point(0),"requires_here":true,"registration_only":true}]
+	var reg_world:=bake.build_stream_candidate(catalogue,reg)
+	var reg_rt=reg_world.get_node("BakedCellStream")
+	check(reg_rt.initial_keys().size()==1 and reg_rt.initial_keys().has("native-fixture:grid_0") and not reg_rt.initial_focus.has(point(0)),"registration-only pin exact cell, no neighboring lead or visual focus")
+	root.add_child(reg_world);await spin(6)
+	check(reg_rt.initial_ready() and hit(reg_world,0) and not hit(reg_world,10),"registration physical readiness without nearby unrequested collision")
+	reg_world.queue_free();await spin(2)
+	reg.pins[0].requires_here=false
+	check(bake.build_stream_candidate(catalogue,reg)==null,"registration must name actual owned provider")
+	reg.pins=[]
+	reg.seats[0].registration_only=true
+	check(bake.build_stream_candidate(catalogue,reg)==null,"active seat cannot forego lead by registration-only flag")
 	bake._stream_geometry_changed=true
 	full=bake.build_streamed_or_full(source,true)
 	check(full.get_node_or_null("Ground")!=null and not full.has_meta("cell_stream"),"runtime-cut geometry invalidates source certificate and falls back")

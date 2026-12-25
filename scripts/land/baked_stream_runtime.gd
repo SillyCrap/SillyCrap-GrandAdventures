@@ -97,7 +97,7 @@ func _select_active(active: Dictionary, selected: Array[String], admit: Array) -
 	for row:Variant in seats:
 		if not row is Dictionary:return false
 		var slot:=int(row.get("slot",0))
-		if slot<1 or slot>5 or slots.has(slot):return false
+		if slot<1 or slot>5 or slots.has(slot) or row.get("registration_only",false):return false
 		slots[slot]=true
 		if not _active_entry(row,selected,admit):return false
 	for row:Variant in pins:
@@ -112,12 +112,16 @@ func _select_active(active: Dictionary, selected: Array[String], admit: Array) -
 func _active_entry(row: Dictionary, selected: Array[String], admit: Array) -> bool:
 	var p:Variant=row.get("at")
 	var owns:Variant=row.get("requires_here")
-	if not p is Vector3 or not p.is_finite() or not owns is bool:return false
-	initial_focus.append(p)
+	var registration:Variant=row.get("registration_only",false)
+	if not p is Vector3 or not p.is_finite() or not owns is bool or not registration is bool or (registration and not owns):return false
+	# Exact native checkpoint registration pins only. These must not
+	# manufacture a physical prefetch halo or a visual camera interest. The one-metre
+	# registration footprint covers the real 1.10m body/edge probes.
+	if not registration:initial_focus.append(p)
 	if owns:
 		if interested(p,0.).is_empty():return false
 		admit.append(p)
-		for key in interested(p,_lead):
+		for key in interested(p,1.0 if registration else _lead):
 			if not selected.has(key):selected.append(key)
 	else:
 		for key in _anisotropic_interest(p):
