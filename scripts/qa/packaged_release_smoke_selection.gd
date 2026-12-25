@@ -3,6 +3,7 @@ extends RefCounted
 ## picker and ordinary queued fresh-adventure flow are used, never a direct
 ## start, fake provider or gameplay/save override. The launcher must create
 ## a brand-new disposable XDG profile and an external nonce marker first.
+const MODES=preload("res://scripts/world/stream_mode_scope.gd")
 const MARKER=".gad_cache_release_smoke"
 const SELECT_LOG="user://packaged_cache_smoke_selection.log"
 var _log:FileAccess
@@ -52,8 +53,8 @@ func select(main:Node,package:RefCounted)->bool:
 	var seats:=0
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--cache-release-smoke-seats="):seats=int(arg.get_slice("=",1))
-	if seats==0:seats=2 if 2 in scope.get("tested_seats",[]) else 1
-	if seats not in [1,2] or not seats in scope.get("tested_seats",[]):return _fail("requested fresh local roster not certified")
+	if seats==0:seats=2 if MODES.permits(scope,"offline_fresh",2) else 1
+	if seats not in [1,2] or not MODES.permits(scope,"offline_fresh",seats):return _fail("requested fresh local roster not certified")
 	var tree=main.get_tree();var deadline=Time.get_ticks_msec()+120000
 	while not (is_instance_valid(main._title_front) and main._title_front.visible and not main._title_loading):
 		if Time.get_ticks_msec()>deadline:return _fail("actual title not visible")

@@ -5,6 +5,7 @@ extends RefCounted
 ## draft authority flags on, and never reads a mutable release user:// file.
 const PREP=preload("res://scripts/land/high_prepared_generation.gd")
 const LOWER=preload("res://scripts/world/lower_slopes.gd")
+const MODES=preload("res://scripts/world/stream_mode_scope.gd")
 const LOWER_DRAFT:="user://lower-actual-authoring.draft.res"
 const HIGH_DRAFT:="user://high-actual-authoring.draft.res"
 const PREPARED:="user://high-prepared-audit.prepared-draft.res"
@@ -112,8 +113,8 @@ func _cert_ok(c:Dictionary,manifest:Dictionary,low:Dictionary,high:Dictionary,pr
 	if c.lower_survey_digest!=low.survey_digest or c.high_survey_digest!=high.survey_digest or c.prepared_fingerprint!=prepared.identity.fingerprint:return false
 	if not _hash_valid(c.native_report_sha) or FileAccess.get_sha256(REPORT)!=c.native_report_sha or c.host_contract!="physical_xyz_terrain_scatter_transport_and_checkpoint_v1":return false
 	var scope=c.scope
-	if not scope is Dictionary or not scope.has_all(["supported_modes","unsupported_modes","tested_seats","tested_routes","owner_registry","checkpoint_registry_sha"]) or not scope.supported_modes is Array or scope.supported_modes.is_empty() or not scope.unsupported_modes is Array or not scope.tested_routes is Array or scope.tested_routes.is_empty() or not scope.owner_registry is Dictionary or scope.owner_registry.is_empty() or not _hash_valid(scope.checkpoint_registry_sha):return false
-	if not scope.tested_seats is Array or scope.tested_seats.is_empty():return false
+	if not scope is Dictionary or not scope.has_all(["supported_modes","unsupported_modes","tested_seats","tested_mode_seats","tested_routes","owner_registry","checkpoint_registry_sha"]) or not scope.supported_modes is Array or scope.supported_modes.is_empty() or not scope.unsupported_modes is Array or not scope.tested_routes is Array or scope.tested_routes.is_empty() or not scope.owner_registry is Dictionary or scope.owner_registry.is_empty() or not _hash_valid(scope.checkpoint_registry_sha):return false
+	if not MODES.valid(scope):return false
 	for seat in scope.tested_seats:
 		if not seat is int or seat<1 or seat>5:return false
 	if not scope.unsupported_modes.has("lan_host") or not scope.unsupported_modes.has("lan_guest") or not scope.unsupported_modes.has("unknown_checkpoint"):return false
@@ -126,7 +127,7 @@ func _cert_ok(c:Dictionary,manifest:Dictionary,low:Dictionary,high:Dictionary,pr
 	if FileAccess.get_sha256(REGISTRY)!=scope.checkpoint_registry_sha:return false
 	var registry=inspect_registry(ResourceLoader.load(REGISTRY,"Resource",ResourceLoader.CACHE_MODE_IGNORE),c.source_commit)
 	if registry.is_empty():return false
-	if "offline_continue" in scope.supported_modes and 1 in scope.tested_seats and registry.companion_returns.is_empty():return false
+	if MODES.permits(scope,"offline_continue",1) and registry.companion_returns.is_empty():return false
 	for route in scope.tested_routes:
 		if not route is String or route.is_empty():return false
 	if not scope.owner_registry.has_all(["lower","high"]) or scope.owner_registry.lower!=low.source_sha or scope.owner_registry.high!=high.source_sha:return false
@@ -156,5 +157,5 @@ func add_to_manifest(manifest:Dictionary,stage:String,copy_exact:Callable,host_c
 		if not copy_exact.call(paths[key],stage,REL[key],manifest) or manifest.artifacts.get(REL[key],{}).get("sha256","")!=FileAccess.get_sha256(paths[key]):return false
 	# JSON manifest stores only fixed scalar identity. Complete typed plans,
 	# probe vectors, cut identity and active config live in verified .res files.
-	manifest["terrain_stream"]={"source_commit":c.source_commit,"host_contract":c.host_contract,"host_certified":true,"native_report_sha":c.native_report_sha,"checkpoint_registry_sha":c.scope.checkpoint_registry_sha,"scope_digest":PREP._hash(c.scope),"supported_modes":c.scope.supported_modes,"unsupported_modes":c.scope.unsupported_modes,"tested_seats":c.scope.tested_seats,"tested_routes":c.scope.tested_routes,"owner_registry":c.scope.owner_registry,"lower":low,"high":high,"prepared_fingerprint":p.identity.fingerprint,"prepared_components":p.components,"paths":REL,"author_source_sha":FileAccess.get_sha256("res://tools/land/shipped_terrain_stream.gd")}
+	manifest["terrain_stream"]={"source_commit":c.source_commit,"host_contract":c.host_contract,"host_certified":true,"native_report_sha":c.native_report_sha,"checkpoint_registry_sha":c.scope.checkpoint_registry_sha,"scope_digest":PREP._hash(c.scope),"supported_modes":c.scope.supported_modes,"unsupported_modes":c.scope.unsupported_modes,"tested_seats":c.scope.tested_seats,"tested_mode_seats":c.scope.tested_mode_seats,"tested_routes":c.scope.tested_routes,"owner_registry":c.scope.owner_registry,"lower":low,"high":high,"prepared_fingerprint":p.identity.fingerprint,"prepared_components":p.components,"paths":REL,"author_source_sha":FileAccess.get_sha256("res://tools/land/shipped_terrain_stream.gd")}
 	return true

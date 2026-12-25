@@ -6,6 +6,7 @@ extends RefCounted
 const PACKAGE=preload("res://scripts/land/cache/package_cache.gd")
 const PREP=preload("res://scripts/land/high_prepared_generation.gd")
 const FINE=preload("res://scripts/visual/how_fine.gd")
+const MODES=preload("res://scripts/world/stream_mode_scope.gd")
 const CONTRACT="physical_xyz_terrain_scatter_transport_and_checkpoint_v1"
 const COMBINED="combined_physical_xyz_terrain_cave_building_v1"
 const LOWER="res://assets/land/lower_slopes.res"
@@ -59,9 +60,10 @@ func _registry_ok(r:Dictionary,source:String)->bool:
 func _active_ok(a:Variant)->bool:
 	return a is Dictionary and a.get("schema",0)==1 and a.get("host_verified",false)==true and a.get("seats") is Array and a.get("pins") is Array and a.get("cameras") is Array and _hash_valid(PREP._hash(a))
 func _scope_ok(s:Variant,terrain:Dictionary,combined:Dictionary)->bool:
-	if not s is Dictionary or not s.has_all(["supported_modes","unsupported_modes","tested_seats","tested_routes","owner_registry","checkpoint_registry_sha"]):return false
+	if not s is Dictionary or not s.has_all(["supported_modes","unsupported_modes","tested_seats","tested_mode_seats","tested_routes","owner_registry","checkpoint_registry_sha"]):return false
 	if not _hash_valid(s.checkpoint_registry_sha) or PREP._hash(s)!=terrain.get("scope_digest","") or terrain.get("scope_digest")!=combined.get("scope_digest"):return false
-	for name in ["supported_modes","unsupported_modes","tested_seats","tested_routes","owner_registry"]:
+	if not MODES.matches_manifest(s,terrain) or not MODES.matches_manifest(s,combined):return false
+	for name in ["tested_routes","owner_registry"]:
 		if s[name]!=terrain.get(name) or s[name]!=combined.get(name):return false
 	if not s.supported_modes is Array or s.supported_modes.is_empty() or not s.unsupported_modes is Array or not s.tested_seats is Array or s.tested_seats.is_empty() or not s.tested_routes is Array or s.tested_routes.is_empty() or not s.owner_registry is Dictionary:return false
 	for mode in ["lan_host","lan_guest","unknown_checkpoint"]:
@@ -189,7 +191,7 @@ func open(lite:bool,plain:bool,handheld:int)->bool:
 	_scope=c.scope.duplicate(true)
 	if _artifact_sha(PATHS.registry)!=_scope.checkpoint_registry_sha or terrain.get("checkpoint_registry_sha")!=_scope.checkpoint_registry_sha:return _reject("checkpoint registry bytes mismatch")
 	_registry=_load(PATHS.registry,"checkpoint_registry_v1")
-	if not _registry_ok(_registry,source) or ("offline_continue" in _scope.supported_modes and 1 in _scope.tested_seats and _registry.companion_returns.is_empty()):return _reject("checkpoint registry mismatch")
+	if not _registry_ok(_registry,source) or (MODES.permits(_scope,"offline_continue",1) and _registry.companion_returns.is_empty()):return _reject("checkpoint registry mismatch")
 	if _artifact_sha(PATHS.lower)!=c.get("lower_draft_sha") or _artifact_sha(PATHS.high)!=c.get("high_draft_sha") or _artifact_sha(PATHS.prepared)!=c.get("prepared_sha") or c.get("prepared_fingerprint")!=terrain.get("prepared_fingerprint"):return _reject("terrain artifact identity mismatch")
 	if FileAccess.get_sha256(LOWER)!=_scope.owner_registry.lower or FileAccess.get_sha256(PREP.SOURCE)!=_scope.owner_registry.high:return _reject("original terrain identity mismatch")
 	if not terrain.get("lower") is Dictionary or not terrain.get("high") is Dictionary or not _hash_valid(c.get("lower_survey_digest")) or not _hash_valid(c.get("high_survey_digest")) or not _hash_valid(c.get("prepared_fingerprint")):return _reject("invalid signed survey identity")
