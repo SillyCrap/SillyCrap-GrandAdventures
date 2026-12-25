@@ -6,6 +6,8 @@ extends RefCounted
 const LAND := preload("res://scripts/world/lantern_land.gd")
 const MAKER := preload("res://scripts/buildings/building_maker.gd")
 const STREAM_HOUSES := ["LanternInn", "NoodleHouse", "HillTeahouse"]
+# Separate opt-in broadening after actual per-root native certification.
+const STREAM_HOUSES_EXTRA := ["BoozeShop", "DumplingShop", "MilkBar", "MusicShop", "HatShop", "WeedShop", "GloveShop", "CanalHouse", "HillHouse1", "HillHouse2", "HillHouse3", "LanternMaker"]
 const PAVING := preload("res://scripts/buildings/paving.gd")
 const PLACE := {"snow": 0.72, "cold": 0.6, "green": 0.30, "wet": 0.12, "mud": 0.10, "water": 0.4}
 const CLEARED := {"snow": 0.30, "cold": 0.6, "green": 0.2, "wet": 0.25, "mud": 0.1}          # (somebody sweeps the streets)
@@ -72,9 +74,9 @@ static func _make_house(h:Array,ground:Callable,stream_options:Dictionary={}) ->
 	var o:Dictionary=h[3].duplicate(true);o["place"]=PLACE;if h[4]<2.0:o["pieces"]={"path":"none"}.merged(o.get("pieces",{}),true)
 	var at:Vector2=h[1];var turn:=deg_to_rad(h[2]);var p:=MAKER.roll(o);var span:Vector2=load("res://scripts/world/jade_town.gd")._span(MAKER.plot(p),at,turn,ground)
 	var y:float=h[4]+0.10;if y-span.x>0.1:o["legs"]=maxf(p.legs,p.base+y-span.x+0.3)
-	var candidate:bool=h[0] in STREAM_HOUSES
-	var author:bool=candidate and "--building-stream-proxy-write" in OS.get_cmdline_user_args()
-	var enabled:bool=candidate and stream_options.get("runtime_admission",false)
+	var extra:bool=h[0] in STREAM_HOUSES_EXTRA
+	var author:bool=(h[0] in STREAM_HOUSES or extra and "--building-stream-proxy-write-expanded" in OS.get_cmdline_user_args()) and "--building-stream-proxy-write" in OS.get_cmdline_user_args()
+	var enabled:bool=(h[0] in STREAM_HOUSES or extra and stream_options.get("expanded_admission",false)) and stream_options.get("runtime_admission",false)
 	var stream=load("res://scripts/world/building_stream_owner.gd") if author or enabled else null
 	var b:Node3D
 	if enabled:
@@ -83,7 +85,9 @@ static func _make_house(h:Array,ground:Callable,stream_options:Dictionary={}) ->
 		b=MAKER.make(o)
 		if author:
 			var built:Dictionary=MAKER._kept.get(var_to_str(MAKER.roll(o)),{})
-			if not built.is_empty():stream.write_proxy(o,b.get_meta("order"),built)
+			if not built.is_empty() and stream._eligible(b.get_meta("order"),built):
+				if stream.write_proxy(o,b.get_meta("order"),built):print("BUILDING_PROXY_WRITTEN ",h[0]," ",stream._key_for(o))
+				else:push_warning("Eligible building proxy could not be authored: "+str(h[0]))
 	b.name=h[0];b.position=Vector3(at.x,y,at.y);b.rotation.y=turn
 	return b
 

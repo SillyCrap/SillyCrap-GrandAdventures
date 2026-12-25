@@ -1,0 +1,104 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS disposable data home
+PASS actual original expanded town contract
+PASS all authored layout/metadata/ties/yard placements unchanged
+PASS all exact eligible named roots and only those start cold
+PASS actual far-only LanternInn
+PASS original exact skyline LanternInn
+PASS actual far-only NoodleHouse
+PASS original exact skyline NoodleHouse
+PASS actual far-only BoozeShop
+PASS original exact skyline BoozeShop
+PASS actual far-only DumplingShop
+PASS original exact skyline DumplingShop
+PASS actual far-only MilkBar
+PASS original exact skyline MilkBar
+PASS actual far-only MusicShop
+PASS original exact skyline MusicShop
+PASS actual far-only HatShop
+PASS original exact skyline HatShop
+PASS actual far-only WeedShop
+PASS original exact skyline WeedShop
+PASS actual far-only GloveShop
+PASS original exact skyline GloveShop
+PASS actual far-only CanalHouse
+PASS original exact skyline CanalHouse
+PASS actual far-only LanternMaker
+PASS original exact skyline LanternMaker
+PASS actual far-only HillHouse1
+PASS original exact skyline HillHouse1
+PASS actual far-only HillTeahouse
+PASS original exact skyline HillTeahouse
+PASS actual far-only HillHouse2
+PASS original exact skyline HillHouse2
+PASS actual far-only HillHouse3
+PASS original exact skyline HillHouse3
+PASS ineligible or pinned owner resident LanternPagoda
+PASS ineligible or pinned owner resident WestGate
+PASS real budget preserves proxy LanternInn
+PASS actual swept bounds wait registered full owner LanternInn
+PASS exact original live geometry/material/door/collider/floor LanternInn
+PASS one physical load and now-admitted actor LanternInn
+PASS real budget preserves proxy NoodleHouse
+PASS actual swept bounds wait registered full owner NoodleHouse
+PASS exact original live geometry/material/door/collider/floor NoodleHouse
+PASS one physical load and now-admitted actor NoodleHouse
+PASS real budget preserves proxy BoozeShop
+PASS actual swept bounds wait registered full owner BoozeShop
+PASS exact original live geometry/material/door/collider/floor BoozeShop
+PASS one physical load and now-admitted actor BoozeShop
+PASS real budget preserves proxy DumplingShop
+PASS actual swept bounds wait registered full owner DumplingShop
+PASS exact original live geometry/material/door/collider/floor DumplingShop
+PASS one physical load and now-admitted actor DumplingShop
+PASS real budget preserves proxy MilkBar
+PASS actual swept bounds wait registered full owner MilkBar
+PASS exact original live geometry/material/door/collider/floor MilkBar
+PASS one physical load and now-admitted actor MilkBar
+PASS real budget preserves proxy MusicShop
+PASS actual swept bounds wait registered full owner MusicShop
+PASS exact original live geometry/material/door/collider/floor MusicShop
+PASS one physical load and now-admitted actor MusicShop
+PASS real budget preserves proxy HatShop
+PASS actual swept bounds wait registered full owner HatShop
+PASS exact original live geometry/material/door/collider/floor HatShop
+PASS one physical load and now-admitted actor HatShop
+PASS real budget preserves proxy WeedShop
+PASS actual swept bounds wait registered full owner WeedShop
+PASS exact original live geometry/material/door/collider/floor WeedShop
+PASS one physical load and now-admitted actor WeedShop
+PASS real budget preserves proxy GloveShop
+PASS actual swept bounds wait registered full owner GloveShop
+PASS exact original live geometry/material/door/collider/floor GloveShop
+PASS one physical load and now-admitted actor GloveShop
+PASS real budget preserves proxy CanalHouse
+PASS actual swept bounds wait registered full owner CanalHouse
+PASS exact original live geometry/material/door/collider/floor CanalHouse
+PASS one physical load and now-admitted actor CanalHouse
+PASS real budget preserves proxy LanternMaker
+PASS actual swept bounds wait registered full owner LanternMaker
+PASS exact original live geometry/material/door/collider/floor LanternMaker
+PASS one physical load and now-admitted actor LanternMaker
+PASS real budget preserves proxy HillHouse1
+PASS actual swept bounds wait registered full owner HillHouse1
+PASS exact original live geometry/material/door/collider/floor HillHouse1
+PASS one physical load and now-admitted actor HillHouse1
+PASS real budget preserves proxy HillTeahouse
+PASS actual swept bounds wait registered full owner HillTeahouse
+PASS exact original live geometry/material/door/collider/floor HillTeahouse
+PASS one physical load and now-admitted actor HillTeahouse
+PASS real budget preserves proxy HillHouse2
+PASS actual swept bounds wait registered full owner HillHouse2
+PASS exact original live geometry/material/door/collider/floor HillHouse2
+PASS one physical load and now-admitted actor HillHouse2
+PASS real budget preserves proxy HillHouse3
+PASS actual swept bounds wait registered full owner HillHouse3
+PASS exact original live geometry/material/door/collider/floor HillHouse3
+PASS one physical load and now-admitted actor HillHouse3
+PASS one original full pack read per actual admitted owner
+EXPANDED_LANTERN_QA eligible=["LanternInn", "NoodleHouse", "BoozeShop", "DumplingShop", "MilkBar", "MusicShop", "HatShop", "WeedShop", "GloveShop", "CanalHouse", "LanternMaker", "HillHouse1", "HillTeahouse", "HillHouse2", "HillHouse3"] 97/97
+WARNING: 8 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2609)
+ERROR: 2 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)
