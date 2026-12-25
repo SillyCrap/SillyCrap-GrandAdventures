@@ -1,0 +1,23 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+LARRY LOCAL PASS actual original lower resource/cells and full-Main native probes
+LARRY LOCAL PASS actual isolated host guard bound to actual lower cells
+LARRY LOCAL PASS certified original terrain/decor at exact observed stall
+LARRY LOCAL actual stall result { "motion": (0.0, -0.015, 0.0), "safe_fraction": 0.0, "blocked": true, "reason": "unknown", "requests": [], "current_unready": false } motion (-0.048784, -0.015, -0.115088)
+LARRY LOCAL footprint (-62.01036, -17.56703, -20.44196) floor_hit (-62.01036, -18.10859, -20.44196) normal (-0.354668, 0.795666, -0.491047) expected_lower true ready true state { "state": "ready", "keys": ["lower_slopes.res:082e9b243cdac5e668020b9776d0d5465af613df3ab42fb3c94611e1ab0af151:compact_55@-80.001,-48.140,-32.000,0.207"] }
+LARRY LOCAL footprint (-62.56036, -17.56703, -20.44196) floor_hit (-62.56036, -18.35376, -20.44196) normal (-0.354668, 0.795666, -0.491047) expected_lower true ready true state { "state": "ready", "keys": ["lower_slopes.res:082e9b243cdac5e668020b9776d0d5465af613df3ab42fb3c94611e1ab0af151:compact_55@-80.001,-48.140,-32.000,0.207"] }
+LARRY LOCAL footprint (-61.46036, -17.56703, -20.44196) floor_hit (-61.46036, -17.72807, -20.44196) normal (-0.403884, 0.867403, -0.290672) expected_lower true ready true state { "state": "ready", "keys": ["lower_slopes.res:082e9b243cdac5e668020b9776d0d5465af613df3ab42fb3c94611e1ab0af151:compact_55@-80.001,-48.140,-32.000,0.207"] }
+LARRY LOCAL footprint (-62.01036, -17.56703, -20.99196) floor_hit (-62.01036, -18.44803, -20.99196) normal (-0.354668, 0.795666, -0.491047) expected_lower true ready true state { "state": "ready", "keys": ["lower_slopes.res:082e9b243cdac5e668020b9776d0d5465af613df3ab42fb3c94611e1ab0af151:compact_55@-80.001,-48.140,-32.000,0.207"] }
+LARRY LOCAL footprint (-62.01036, -17.56703, -19.89196) floor_hit (-62.01036, -17.82268, -19.89196) normal (-0.209063, 0.972884, -0.09894) expected_lower true ready true state { "state": "ready", "keys": ["lower_slopes.res:082e9b243cdac5e668020b9776d0d5465af613df3ab42fb3c94611e1ab0af151:compact_55@-80.001,-48.140,-32.000,0.207"] }
+LARRY LOCAL footprint (-62.56036, -17.56703, -20.99196) floor_hit (inf, inf, inf) normal (0.0, 0.0, 0.0) expected_lower true ready true state { "state": "unknown", "keys": ["lower_slopes.res:082e9b243cdac5e668020b9776d0d5465af613df3ab42fb3c94611e1ab0af151:compact_55@-80.001,-48.140,-32.000,0.207"] }
+LARRY LOCAL footprint (-62.56036, -17.56703, -19.89196) floor_hit (-62.56036, -18.0451, -19.89196) normal (-0.389564, 0.873953, -0.290597) expected_lower true ready true state { "state": "ready", "keys": ["lower_slopes.res:082e9b243cdac5e668020b9776d0d5465af613df3ab42fb3c94611e1ab0af151:compact_55@-80.001,-48.140,-32.000,0.207"] }
+LARRY LOCAL footprint (-61.46036, -17.56703, -20.99196) floor_hit (-61.46036, -18.03975, -20.99196) normal (-0.536788, 0.717992, -0.44311) expected_lower true ready true state { "state": "ready", "keys": ["lower_slopes.res:082e9b243cdac5e668020b9776d0d5465af613df3ab42fb3c94611e1ab0af151:compact_55@-80.001,-48.140,-32.000,0.207"] }
+LARRY LOCAL footprint (-61.46036, -17.56703, -19.89196) floor_hit (-61.46036, -17.56903, -19.89196) normal (-0.420287, 0.902735, -0.091806) expected_lower true ready true state { "state": "ready", "keys": ["lower_slopes.res:082e9b243cdac5e668020b9776d0d5465af613df3ab42fb3c94611e1ab0af151:compact_55@-80.001,-48.140,-32.000,0.207"] }
+LARRY LOCAL PASS exact observed Larry slope footprint reproduces false block
+LARRY LOCAL PASS actual authored target floor ready
+LARRY LOCAL PASS wrong vertical stratum/destination remains rejected
+LARRY LOCAL 6/6
+WARNING: 8 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2609)
+ERROR: 2 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

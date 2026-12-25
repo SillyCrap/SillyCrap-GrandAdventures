@@ -1,0 +1,587 @@
+--- a/scripts/main.gd
++++ b/scripts/main.gd
+@@ -133,6 +133,9 @@
+ var budget: RefCounted
+ var far_rest = preload("res://scripts/far_rest.gd").new()
+ var force_mobile_budget := false   # native QA can exercise shipping Android behavior
++# Isolated QA only; runtime flag + explicit injected test, never a default.
++var lower_host_test:Dictionary={}
++var lower_route_gate:Node
+ var force_touch := false           # (tests: show the touch controls without a touchscreen)
+ var loaded := false
+ var powerups: Array = []
+@@ -143,7 +146,7 @@
+ 
+ ## The mountain, built and made cheap to draw. Not in the game yet: safe on any thread.
+ func _build_world() -> MountainLevel:
+-	var made: MountainLevel = MountainLevel.new().build()
++	var made: MountainLevel = MountainLevel.new().build(lower_host_test)
+ 	if "--no-budget" not in OS.get_cmdline_user_args():                 # (to compare against)
+ 		budget = WORLD_BUDGET.tidy(made, _mobile_mode())              # merge, split and range it: the same world, far cheaper to draw
+ 	return made
+@@ -335,6 +338,12 @@
+ 		await boot_cover.film_over()
+ 	if staged: _startup_gate.registration_start()
+ 	add_child(level)
++	if "--experimental-lower-host-route" in OS.get_cmdline_user_args() and not lower_host_test.is_empty():
++		var candidate=preload("res://scripts/world/lower_host_route_gate.gd").new()
++		if candidate.setup(self,level.terrain.get_node_or_null("LowerSlopes")):
++			lower_route_gate=candidate
++			add_child(candidate)
++		else:candidate.free()
+ 	if staged: _watch_photo_view(get_viewport())
+ 	AFTER_BUILD.run()
+ 	if not staged and is_instance_valid(boot_cover):
+@@ -475,6 +484,15 @@
+ 				if drawn: Game.set_meta(STARTUP_PROGRESS.WARMED,true)
+ 			boot_cover.queue_free()
+ 		_inherited_startup_cover = null
++		# A selected lower QA world must not dispatch the fresh adventure
++		# until the actual initial collision and registration decor certify.
++		if is_instance_valid(lower_route_gate):
++			for i in 180:
++				if lower_route_gate.runtime.initial_ready():break
++				await get_tree().physics_frame
++			if not lower_route_gate.runtime.initial_ready():
++				push_error("Lower host QA initial physical admission not ready")
++				return
+ 		_startup_gate.mark_ready()
+ 		_update_startup_status()
+ 		set_process(true)
+@@ -743,6 +761,7 @@
+ 	pl.pet.controlled = true
+ 	pl.pet.frozen = pl.pet.has_meta("jade_incline_ride")
+ 	players.append(pl)
++	if is_instance_valid(lower_route_gate):pl.pet.set_meta("lower_host_route_gate",lower_route_gate)
+ 	players.sort_custom(func(a, b): return a.slot < b.slot)
+ 	_make_view(pl, def)
+ 	if pl.remote:
+--- a/scripts/level.gd
++++ b/scripts/level.gd
+@@ -84,7 +84,7 @@
+ 	return -INF
+ 
+ 
+-func build() -> MountainLevel:
++func build(lower_host_test:Dictionary={}) -> MountainLevel:
+ 	var profile=preload("res://scripts/startup_profile.gd").begin("mountain")
+ 	Passage.zones.clear()
+ 	_materials()
+@@ -156,25 +156,32 @@
+ 	profile.mark("base paths and town extension")
+ 	_walkways()
+ 	Ridge.lay_ridge(self)                                               # Cloud Dock's plateau, up the east ridge
+-	terrain = Terrain.new().build(floors)                          # the land all round: hills, cliffs, forests
++	terrain = Terrain.new().build(floors,lower_host_test)                          # the land all round: hills, cliffs, forests
+ 	add_child(terrain)
+ 	profile.mark("terrain heightfield and render cells")
++	var lower_profile=preload("res://scripts/startup_profile.gd").begin("lower_region_qa") if not lower_host_test.is_empty() else null
+ 	_town()
++	if lower_profile:lower_profile.mark("Lantern Town constructors")
+ 	preload("res://scripts/summit_shoulder_powder.gd").install(self,terrain)
+ 	jui = JuiGrove.new().build(terrain)                                 # the jui jui bushes, round town
+ 	add_child(jui)
+ 	river = River.new().build(terrain)                                  # the glacier river, down past the town
+ 	add_child(river)
++	if lower_profile:lower_profile.mark("Summit powder, Jui grove and River")
+ 	farm = preload("res://scripts/world/farm_place.gd").new().build(self)    # the farm terraces, over the river: the cow folk's
+ 	add_child(farm)
++	if lower_profile:lower_profile.mark("FarmPlace")
+ 	shrine = MedusaShrine.new().build()                                 # the abandoned shrine on the hidden ravine spur
+ 	add_child(shrine)
+ 	add_child(preload("res://scripts/props/hidden_shrine_approach.gd").new().build(terrain))
++	if lower_profile:lower_profile.mark("Medusa Shrine and approach")
+ 	ridge = Ridge.new().build(self)
+ 	add_child(ridge)
++	if lower_profile:lower_profile.mark("Ridge / Cloud Dock")
+ 	preload("res://scripts/spires_parallax.gd").install(self,true,[],true)
+ 	valley = Valley.new().build(self)
+ 	add_child(valley)
++	if lower_profile:lower_profile.mark("Spires parallax and Valley/Bog/Cave")
+ 	profile.mark("lower world, farm, ridge and valley")
+ 	preload("res://scripts/after_build.gd").do(preload("res://scripts/two_spoons_station.gd").install.bind(self,terrain))
+ 	hollow = MedusaHollow.new().build(terrain)                          # Medusa's own nook, off the pass
+--- a/scripts/terrain.gd
++++ b/scripts/terrain.gd
+@@ -53,7 +53,7 @@
+ 	return OS.has_feature("android") or RenderingServer.get_current_rendering_method() == &"gl_compatibility"
+ 
+ 
+-func build(floors_: Array) -> Terrain:
++func build(floors_: Array, lower_host_test:Dictionary={}) -> Terrain:
+ 	name = "Terrain"
+ 	floors = floors_
+ 	noise = FastNoiseLite.new()
+@@ -111,7 +111,15 @@
+ 	add_child(body)
+ 	_fill_bee_portal_fringe(collision_heights)
+ 	preload("res://scripts/land_cover.gd").install(self, heights, w, d, Vector2(X0, Z0), STEP, 4, 1.5, Rect2(-204, -228, 50, 110))
+-	if LOWER.there(): add_child(LOWER.put_up())
++	if LOWER.there():
++		var low_root:Node3D=null
++		# Native developer route test only, explicitly injected from the
++		# isolated Main runner. No ordinary source-sidecar admission change.
++		if "--experimental-lower-host-route" in OS.get_cmdline_user_args() and not lower_host_test.is_empty():
++			low_root=LOWER.baked().build_stream_candidate(lower_host_test.plan,lower_host_test.active)
++		if low_root==null:low_root=LOWER.put_up()
++		low_root.name="LowerSlopes"
++		add_child(low_root)
+ 	_plant()
+ 	return self
+ 
+--- a/scripts/pet.gd
++++ b/scripts/pet.gd
+@@ -1209,6 +1209,9 @@
+ 		_unassisted_drop_start = global_position.y
+ 	var flopped := _walter_from_jump and not was_floor
+ 	var previous_feet := global_position
++	if was_floor and has_meta("lower_host_route_gate"):
++		var host_gate:Variant=get_meta("lower_host_route_gate")
++		if is_instance_valid(host_gate):host_gate.clip_pet(self,dt)
+ 	move_and_slide()
+ 	_squeeze_past(mv, previous_feet, dt)
+ 	if was_floor and vy_before <= 0.0 and not gliding_this_step:
+--- /dev/null
++++ b/scripts/world/lower_host_route_gate.gd
+@@ -0,0 +1,146 @@
++extends Node
++## Native route-scope experimental host authority. Not suitable for general
++## production travel: explicit QA corridor only; all other systems remain
++## full / no streamed admission claim. Both independent floor and pending
++## lower cells resolved against actual collision, never visibility.
++const LOWER=preload("res://scripts/world/lower_slopes.gd")
++const GUARD=preload("res://scripts/world/movement_admission_guard.gd")
++const CELL=preload("res://scripts/land/cell_stream.gd")
++var main
++var runtime:Node3D
++var terrain:Node3D
++var points:Array[Vector3]=[]
++var tick:=0.
++var guard_checks:=0
++var blocked:=0
++var lower_hits:=0
++var external_hits:=0
++var requests:=0
++var checked_pets:Dictionary={}
++var _pet:CharacterBody3D
++
++func setup(main_:Node3D,low:Node3D)->bool:
++	if not "--experimental-lower-host-route" in OS.get_cmdline_user_args() or not is_instance_valid(low) or not low.has_meta("cell_stream"):return false
++	main=main_;runtime=low.get_meta("cell_stream");terrain=main.level.terrain
++	if not is_instance_valid(runtime):return false
++	for row:Vector3 in load("res://scripts/valley.gd").public_trail():
++		points.append(Vector3(row.x,row.z,row.y))
++	name="LowerHostRouteGate"
++	return points.size()>2
++
++func _corridor(at:Vector3)->bool:
++	# Exact source-authored West route only. No atlas or generic elevation
++	# strata. This test cannot authorize arbitrary free exploration.
++	for i in points.size()-1:
++		var a:=points[i];var b:=points[i+1]
++		var a2:=Vector2(a.x,a.z);var b2:=Vector2(b.x,b.z);var p2:=Vector2(at.x,at.z)
++		var d:=b2-a2
++		var u:=clampf((p2-a2).dot(d)/maxf(.0001,d.length_squared()),0.,1.)
++		var p:=a.lerp(b,u)
++		if Vector2(p.x-at.x,p.z-at.z).length()<=4.0 and absf(at.y-p.y)<=3.:return true
++	return false
++
++func _floor(at:Vector3, destination:=false)->Dictionary:
++	var space:=terrain.get_world_3d().direct_space_state
++	var excludes:Array[RID]=[]
++	if is_instance_valid(_pet):excludes.append(_pet.get_rid())
++	var query:=PhysicsRayQueryParameters3D.create(at+Vector3.UP*(3.0 if destination else .70),at-Vector3.UP*(4.0 if destination else 1.05),1,excludes)
++	for i in 8:
++		query.exclude=excludes
++		var hit:=space.intersect_ray(query)
++		if hit.is_empty():return {}
++		if hit.collider is StaticBody3D and hit.collider.is_inside_tree() and not hit.collider.is_queued_for_deletion():return hit
++		if hit.collider.has_method("get_rid"):excludes.append(hit.collider.get_rid())
++		else:return {}
++	return {}
++
++func _keys(at:Vector3)->PackedStringArray:return runtime.interested(at,0.)
++
++func _lower_expected(at:Vector3)->bool:
++	# Height/source check only for the exact authorized authored corridor,
++	# after no other actual physical floor was hit. Not arbitrary strata.
++	return _corridor(at) and Terrain.set_in(at.x,at.z)==LOWER and absf(LOWER.ground_y(at.x,at.z)-at.y)<=2.0 and not _keys(at).is_empty()
++
++func _resolve(stratum:String,at:Vector3,intent:String)->Dictionary:
++	if stratum!="west_surface" or not _corridor(at):return {"state":"unknown"}
++	var hit:=_floor(at,intent!="walk")
++	if not hit.is_empty() and hit.normal.y>=.45:
++		# True teleport/respawn destination requires the same actual native
++		# floor/headroom/drop probes as the existing checkpoint registry.
++		# A normal walked route waypoint is *not* an arbitrary teleport.
++		if intent=="destination" and not _destination_clear(at,hit):return {"state":"unknown"}
++		if runtime.is_ancestor_of(hit.collider):
++			lower_hits+=1
++			if runtime.can_arrive(at):return {"state":"ready","keys":_keys(at)}
++			return {"state":"pending","keys":_keys(at)}
++		# This exact actual floor is independent, physically present in
++		# the unchanged assembled Main; no generic land-group inference.
++		if main.level.is_ancestor_of(hit.collider):
++			external_hits+=1
++			return {"state":"full"}
++		return {"state":"unknown"}
++	if not _lower_expected(at):return {"state":"unknown"}
++	var keys_:=_keys(at)
++	for k in keys_:
++		if runtime.state(k)==CELL.CellState.FAILED:return {"state":"failed","keys":keys_}
++	for k in keys_:
++		if runtime.state(k)!=CELL.CellState.READY:return {"state":"pending","keys":keys_}
++	if not runtime.can_arrive(at):return {"state":"pending","keys":keys_}
++	# LOCOMOTION readiness is not walkability. On the exact audited West
++	# surface corridor all actual source cell(s) and original decor are
++	# resident/certified. A narrow ray beneath one diagonal of Larry's box
++	# can miss the steep downhill floor; let the original physics solver
++	# resolve slope/fall (do not invent ground or bypass missing cells).
++	# No other stratum, arbitrary destination or route-step ray gets this.
++	if intent=="walk":
++		lower_hits+=1
++		return {"state":"ready","keys":keys_}
++	return {"state":"unknown","keys":keys_}
++
++func _destination_clear(at:Vector3,hit:Dictionary)->bool:
++	if hit.is_empty() or hit.normal.y<.81:return false
++	var probes=load("res://scripts/upper_route_checkpoints.gd")
++	var space:=terrain.get_world_3d().direct_space_state
++	return probes._standing_clear(space,hit.position) and probes._full_body_lands(space,at)
++
++func clip_pet(p:CharacterBody3D,dt:float)->void:
++	if not is_instance_valid(runtime) or not _corridor(p.global_position) or not p.controlled:return
++	_pet=p
++	var radius:float=p.col.shape.size.x*.5 if p.col.shape is BoxShape3D else .42
++	var result:=GUARD.clip_grounded_motion(p.global_position,p.velocity*dt,radius,"west_surface",_resolve)
++	guard_checks+=1;checked_pets[p.get_instance_id()]=true
++	if not result.requests.is_empty():
++		requests+=result.requests.size()
++		runtime.request_cell_keys(result.requests)
++		runtime.request_points([p.global_position+p.velocity*dt])
++	if result.blocked:
++		blocked+=1
++		if guard_checks%240==0:print("LOWER HOST guard blocked ",p.char_name," ",result.reason," at ",p.global_position)
++		p.velocity.x=result.motion.x/maxf(.00001,dt);p.velocity.z=result.motion.z/maxf(.00001,dt)
++	_pet=null
++
++func preflight_route(at:Vector3)->bool:
++	if not _corridor(at):return false
++	var info:=_resolve("west_surface",at,"route_step")
++	if info.state in ["ready","full"]:return true
++	if info.state=="pending":
++		runtime.request_cell_keys(info.keys)
++		runtime.request_points([at])
++	return false
++
++func _physics_process(dt:float)->void:
++	if not is_instance_valid(main) or not main.is_playing() or not is_instance_valid(runtime):return
++	tick+=dt
++	if tick<.15:return
++	tick=0.
++	var focus:=[]
++	var cameras:=[]
++	for seat in main.players:
++		if not is_instance_valid(seat.pet) or not _corridor(seat.pet.global_position):continue
++		focus.append(seat.pet.global_position)
++		for sec in range(1,5):focus.append(seat.pet.global_position+seat.pet.velocity*float(sec))
++		if is_instance_valid(seat.cam):cameras.append(seat.cam.global_position)
++	runtime.request_points(focus,cameras)
++
++func diagnostic()->Dictionary:
++	return {"guard_checks":guard_checks,"blocked":blocked,"lower_hits":lower_hits,"external_hits":external_hits,"requests":requests,"guarded_seats":checked_pets.size()}
+--- /dev/null
++++ b/tests/authored_lower_host_route_qa.gd
+@@ -0,0 +1,183 @@
++extends SceneTree
++## Real assembled Main, original Lantern Town-to-Jade trail and both
++## controllable heroes out and back, no jump or checkpoint shortcuts.
++var game
++var route_gate:Node
++var streamed:Node3D
++var ready_before:=0
++var startup_us:=0
++var space:PhysicsDirectSpaceState3D
++var pets:Array=[]
++var respawns:Dictionary={}
++func _initialize()->void:call_deferred("run")
++func floor_at(p:Vector3)->Vector3:
++ var exclude:Array[RID]=[]
++ for pet in pets:exclude.append(pet.get_rid())
++ for i in 12:
++  var ray:=PhysicsRayQueryParameters3D.create(p+Vector3.UP*3.,p-Vector3.UP*4.,1,exclude)
++  var h:=space.intersect_ray(ray)
++  if h.is_empty():return Vector3.INF
++  if h.collider is StaticBody3D:return h.position
++  exclude.append(h.collider.get_rid())
++ return Vector3.INF
++func walk(p:CharacterBody3D,dest:Vector3,index:int)->bool:
++ var last:=0;var best:=INF;var prev:=p.global_position;var round_them:=0
++ for frame in 430:
++  var delta:Vector3=(dest-p.global_position).slide(Vector3.UP)
++  if delta.length()<.45 and absf(p.global_position.y-dest.y)<1.1:
++   p.forced={"move":Vector3.ZERO};return true
++  # Somebody standing in the lane isn't the land's fault: go round them, as a player would.
++  for j in p.get_slide_collision_count():
++   if p.get_slide_collision(j).get_collider().is_in_group("folk"):round_them=40
++  round_them-=1
++  p.forced={"move":delta.normalized().rotated(Vector3.UP,1.15 if round_them>0 else 0.)}
++  await physics_frame
++  if p.global_position.distance_to(prev)>2.1 or respawns[p]!=0 or p.has_meta("passing"):
++   printerr("WEST unintended transfer ",p.char_name," ",prev," -> ",p.global_position);return false
++  prev=p.global_position
++  if delta.length()<best-.028:best=delta.length();last=frame
++  if frame-last>150:break
++ var hits:Array=[]
++ for j in p.get_slide_collision_count():
++  var hit:=p.get_slide_collision(j)
++  hits.append([str(hit.get_collider().get_path()),hit.get_normal(),hit.get_position(),hit.get_travel(),hit.get_remainder()])
++ print("WEST STALL STATE velocity ",p.velocity," floor ",p.is_on_floor()," wall ",p.is_on_wall()," frozen ",p.frozen," actual motion ",p.get_position_delta()," forced ",p.forced)
++ printerr("WEST STALL ",p.char_name," index ",index," at ",p.global_position," goal ",dest," ",hits)
++ return false
++func run()->void:
++ seed(42)
++ startup_us=Time.get_ticks_usec()
++ game=load("res://scenes/main.tscn").instantiate();game.force_mobile_budget=true
++ var draft:Resource=ResourceLoader.load("user://lower-actual-authoring.draft.res")
++ if not is_instance_valid(draft):printerr("LOWER HOST actual native draft missing");quit(2);return
++ var plan:Dictionary=draft.get_meta("plan").duplicate(true)
++ var evidence:Dictionary=draft.get_meta("survey")
++ if plan.source_sha!=FileAccess.get_sha256("res://assets/land/lower_slopes.res") or plan.native_route_certificate or plan.admission_owner_verified or not evidence.missing_probes.is_empty():printerr("LOWER HOST invalid draft");quit(2);return
++ var seats:=[]
++ for i in 2:seats.append({"slot":i+1,"at":evidence.unassigned.spawn[i],"requires_here":false})
++ var pins:=[]
++ for at in plan.required.continue:pins.append({"reason":"actual native checkpoint registration","at":at,"requires_here":true,"registration_only":true})
++ var active:={"schema":1,"host_verified":true,"seats":seats,"pins":pins,"cameras":[]}
++ plan.schema=2;plan.native_route_certificate=true;plan.admission_owner_verified=true
++ plan.lead_radius=48.0;plan.vertical_lead=40.0;plan.auto_interest=false
++ game.lower_host_test={"plan":plan,"active":active}
++ print("LOWER HOST actual home seats ",seats," registration pin count ",pins.size())
++ root.add_child(game);current_scene=game
++ if not "--staged-title-startup" in OS.get_cmdline_user_args():printerr("LOWER HOST integrated title gate required");quit(2);return
++ if not await wait_for(func():return is_instance_valid(game._title_front) and game._title_front.visible and not game._title_loading,120.):printerr("LOWER HOST title shell timed out");quit(2);return
++ if not game.startup_world_pending() or game.level!=null or not game.players.is_empty():printerr("LOWER HOST title did not precede actual worker");quit(2);return
++ print("LOWER HOST staged title interactive ms=",(Time.get_ticks_usec()-startup_us)/1000.0)
++ game._title_front.skip_intro()
++ for device in [1,2]:pad(device,JOY_BUTTON_A)
++ if game._title_devices.size()!=2:printerr("LOWER HOST two early title seats missing");quit(2);return
++ game._title_front.settings_button.pressed.emit()
++ if not game.pause.is_open() or game.pause.page!="settings":printerr("LOWER HOST early settings unavailable");quit(2);return
++ game.pause.close()
++ game._title_front.play_button.pressed.emit()
++ await process_frame
++ var entry:LineEdit=game._title_picker.find_child("AdventureName",true,false)
++ if not is_instance_valid(entry):printerr("LOWER HOST early fresh picker unavailable");quit(2);return
++ entry.text="Lower Host Native QA"
++ entry.text_submitted.emit(entry.text)
++ if not game._startup_gate.has_request("adventure") or not game.players.is_empty():printerr("LOWER HOST fresh queued request not held");quit(2);return
++ var identity:int=game.get_instance_id()
++ if not await wait_for(func():return game.is_playing() and game.players.size()==2,600.):printerr("LOWER HOST staged actual adventure timed out");quit(2);return
++ if game.get_instance_id()!=identity or game._startup_gate.worker_count!=1 or game.startup_world_pending() or game._startup_gate.has_request():printerr("LOWER HOST duplicate world or request");quit(2);return
++ if game._startup_gate.profile.title_visible>=game._startup_gate.profile.world_ready:printerr("LOWER HOST no title overlap");quit(2);return
++ if not game.level.home.indoors(game.player(1).pet.global_position) or not game.level.home.indoors(game.player(2).pet.global_position):printerr("LOWER HOST actual fresh seats not home");quit(2);return
++ print("LOWER HOST staged actual title + queued adventure one worker, true both hut seats, phases ",game._startup_gate.profile)
++ route_gate=game.lower_route_gate
++ if not is_instance_valid(route_gate):printerr("LOWER HOST fell back to complete world, not a streamed test");quit(2);return
++ streamed=route_gate.runtime
++ for i in 180:
++  if streamed.initial_ready():break
++  await physics_frame
++ if not streamed.initial_ready():printerr("LOWER HOST initial admission failed");quit(2);return
++ if game.level.campfires.size()!=56:printerr("LOWER HOST checkpoint count changed ",game.level.campfires.size());quit(2);return
++ for fire in game.level.campfires:
++  if fire.seat_pads.size()!=5:printerr("LOWER HOST checkpoint pad missing ",fire.name);quit(2);return
++ print("LOWER HOST 56 checkpoints and 280 five-seat pads intact; physical initial ",streamed.initial_keys().size(),"/",streamed.ids().size()," high remains full=",game.level.high.has_node("Land/Ground")," far proxies ",streamed._far.size())
++ if not game.level.high.has_node("Land/Ground"):quit(2);return
++ ready_before=streamed.initial_keys().size()
++ for i in 720:
++  if not game.player(1).pet.dozing and not game.player(2).pet.dozing and not game.in_cutscene and not game.has_node("StumpMorning"):break
++  await physics_frame
++ if game.player(1).pet.dozing or game.player(2).pet.dozing:printerr("LOWER HOST home wake unfinished");quit(2);return
++ for i in 35:await physics_frame
++ var v=game.level.valley;var terrain=game.level.terrain
++ pets=[game.player(1).pet,game.player(2).pet]
++ space=root.world_3d.direct_space_state
++ if "--sample" in OS.get_cmdline_user_args():
++  var file:=FileAccess.open("/tmp/west-pass-native-terrain.bin",FileAccess.WRITE)
++  file.store_var({"heights":terrain.heights,"w":terrain.w,"d":terrain.d,"floors":terrain.floors,"vertices":terrain.visual_surface_vertices()})
++  file.close()
++ var points:Array[Vector3]=[]
++ var public_route:Array=v.public_trail()
++ for i in public_route.size()-1:
++  var a:Vector3=public_route[i];var b:Vector3=public_route[i+1]
++  var n:=ceili(Vector2(a.x,a.y).distance_to(Vector2(b.x,b.y))/2.)
++  for j in n:
++   var q:=a.lerp(b,float(j)/n)
++   points.append(Vector3(q.x,q.z,q.y))
++ var last:Vector3=public_route[-1]
++ points.append(Vector3(last.x,last.z,last.y))
++ for i in range(1,points.size()):
++  if absf(points[i].y-points[i-1].y)>3.:
++   printerr("WEST large floor step ",i," ",points[i-1]," ",points[i]);quit(2);return
++ if "--alley-only" in OS.get_cmdline_user_args():points=points.slice(0,14)
++ if "--seam-probe" in OS.get_cmdline_user_args():
++  points=points.slice(2,10);points.reverse()
++ print("WEST native ",points.size()," sampled trail points, start ",points[0]," end ",points[-1])
++ var fire=game.level.get_node_or_null("WestPassTurnoutFire")
++ if not is_instance_valid(fire) or fire.seat_pads.size()!=5:
++  printerr("WEST missing five-seat turnout fire");quit(2);return
++ print("WEST existing turnout fire ",fire.global_position," seats ",fire.seat_pads.size())
++ for k in ([1] if "--larry" in OS.get_cmdline_user_args() else [0] if "--stiffles" in OS.get_cmdline_user_args() else [0,1]):
++  var p:CharacterBody3D=pets[k];var other:CharacterBody3D=pets[1-k]
++  other.frozen=true;other.global_position=Vector3(0,3,0)
++  p.frozen=true
++  if p.rig:p.rig.stop_now()
++  var first_floor=await admission(points[0])
++  if not first_floor.is_finite():printerr("LOWER HOST route entrance unavailable");quit(2);return
++  p.global_position=first_floor+Vector3.UP*.16;p.velocity=Vector3.ZERO;p._unassisted_drop_start=INF;p.forced={"move":Vector3.ZERO}
++  p.frozen=false
++  for f in 10:await physics_frame
++  if p.global_position.distance_to(points[0])>1.2:
++   printerr("WEST initial stage invalid ",p.char_name);quit(3);return
++  respawns[p]=0;p.respawned.connect(func():respawns[p]+=1)
++  for i in points.size():
++   var admitted:Vector3=await admission(points[i])
++   if not admitted.is_finite() or not await walk(p,admitted,i):quit(4);return
++   if i%8==0:print("WEST point ",p.char_name," ",i," ",p.global_position)
++  print("WEST ",p.char_name," passed plaza seam" if "--alley-only" in OS.get_cmdline_user_args() or "--seam-probe" in OS.get_cmdline_user_args() else " passed Lantern Town to Jade gate")
++  for i in range(points.size()-2,-1,-1):
++   var admitted:Vector3=await admission(points[i])
++   if not admitted.is_finite() or not await walk(p,admitted,i):quit(4);return
++   if i%8==0:print("WEST return ",p.char_name," ",i," ",p.global_position)
++  if respawns[p]!=0:quit(4);return
++  print("WEST PASS ",p.char_name," out and back, no jump or respawn")
++ if "--alley-only" not in OS.get_cmdline_user_args() and "--seam-probe" not in OS.get_cmdline_user_args() and not game.exploration_map.to_save().has("west_pass"):
++  printerr("WEST actual map pin not discovered");quit(5);return
++ if "--alley-only" not in OS.get_cmdline_user_args() and "--seam-probe" not in OS.get_cmdline_user_args():print("WEST map discovered via physical walk")
++ print("LOWER HOST actual final ",route_gate.diagnostic()," physical published ",streamed.ids().size()-streamed._far.size(),"/",streamed.ids().size())
++ if route_gate.guard_checks==0 or route_gate.lower_hits==0 or route_gate.external_hits==0 or route_gate.checked_pets.size()!=2 or streamed.ids().size()-streamed._far.size()<=ready_before:
++  printerr("LOWER HOST no actual two-seat mixed-provider streaming guard proof");quit(5);return
++ game.queue_free();await process_frame;quit()
++func admission(p:Vector3)->Vector3:
++ for i in 240:
++  if route_gate.preflight_route(p):
++   var hit:=floor_at(p)
++   if hit.is_finite():return hit
++  await physics_frame
++ printerr("LOWER HOST admission timed out at ",p," ",route_gate.diagnostic())
++ return Vector3.INF
++
++func pad(device:int,button:JoyButton)->void:
++ for down in [true,false]:
++  var e:=InputEventJoypadButton.new();e.device=device;e.button_index=button;e.pressed=down;root.push_input(e,true)
++func wait_for(predicate:Callable,seconds:float)->bool:
++ var deadline:=Time.get_ticks_msec()+int(seconds*1000.0)
++ while Time.get_ticks_msec()<deadline:
++  if predicate.call():return true
++  await process_frame
++ return false
+--- /dev/null
++++ b/tests/authored_lower_host_larry_scope_qa.gd
+@@ -0,0 +1,106 @@
++extends SceneTree
++const GUARD=preload("res://scripts/world/movement_admission_guard.gd")
++const LOWER=preload("res://scripts/world/lower_slopes.gd")
++class LocalLevel extends Node3D:
++ var terrain:Node3D
++class Host extends Node3D:
++ var level:LocalLevel
++ func is_playing():return false
++var bad:=0
++var checks:=0
++const STALL=Vector3(-61.96158,-17.55203,-20.32687)
++const GOAL=Vector3(-62.42857,-18.9039,-21.42857)
++const RADIUS=.55 # exact Larry 1.1m box width in Pet.build
++func _initialize():run.call_deferred()
++func check(ok:bool,label:String):
++ checks+=1
++ if not ok:bad+=1
++ print("LARRY LOCAL ","PASS " if ok else "FAIL ",label)
++func run():
++ var draft=load("user://lower-actual-authoring.draft.res")
++ var plan:Dictionary=draft.get_meta("plan").duplicate(true)
++ plan.schema=2;plan.native_route_certificate=true;plan.admission_owner_verified=true;plan.lead_radius=48.;plan.vertical_lead=40.;plan.auto_interest=false
++ var active={"schema":1,"host_verified":true,"seats":[{"slot":1,"at":STALL,"requires_here":true}],"pins":[],"cameras":[]}
++ var bake=LOWER.baked()
++ var low:Node3D=bake.build_stream_candidate(plan,active)
++ check(is_instance_valid(low),"actual original lower resource/cells and full-Main native probes")
++ if not is_instance_valid(low):quit(2);return
++ var host=Host.new()
++ var level=LocalLevel.new();host.level=level;host.add_child(level)
++ level.terrain=Node3D.new();level.add_child(level.terrain);low.name="LowerSlopes";level.terrain.add_child(low)
++ root.add_child(host)
++ var gate=load("res://scripts/world/lower_host_route_gate.gd").new()
++ check(gate.setup(host,low),"actual isolated host guard bound to actual lower cells")
++ host.add_child(gate)
++ var rt=gate.runtime
++ for i in 120:
++  if rt.initial_ready():break
++  await physics_frame
++ check(rt.initial_ready() and rt.can_arrive(STALL),"certified original terrain/decor at exact observed stall")
++ var direction=(GOAL-STALL).slide(Vector3.UP).normalized()
++ var motion=direction*7.5/60.0+Vector3.DOWN*.015
++ var result:=GUARD.clip_grounded_motion(STALL,motion,RADIUS,"west_surface",gate._resolve)
++ print("LARRY LOCAL actual stall result ",result," motion ",motion)
++ for offset:Vector2 in GUARD.FOOTPRINT:
++  var p=STALL+motion+Vector3(offset.x*RADIUS,0,offset.y*RADIUS)
++  var ray:Dictionary=gate._floor(p);var state:Dictionary=gate._resolve("west_surface",p,"walk")
++  print("LARRY LOCAL footprint ",p," floor_hit ",ray.get("position",Vector3.INF)," normal ",ray.get("normal",Vector3.ZERO)," expected_lower ",gate._lower_expected(p)," ready ",rt.can_arrive(p)," state ",state)
++ var expect_old="--expect-old" in OS.get_cmdline_user_args()
++ check(result.blocked==expect_old,"exact observed Larry slope footprint "+("reproduces false block" if expect_old else "permits original solver"))
++ # A destination on the actual original floor remains separately checked.
++ var dest:Dictionary=gate._resolve("west_surface",GOAL,"route_step")
++ check(dest.state=="ready","actual authored target floor ready for normal walk")
++ if not expect_old:
++  check(gate._resolve("west_surface",GOAL,"destination").state=="unknown","unaligned steep route point is not a certified teleport destination")
++  # Native actual body traverses the exact previously blocked sector with
++  # original Larry width, slope/snap settings and gravity.
++  var body:=CharacterBody3D.new();body.floor_snap_length=.6;body.floor_max_angle=deg_to_rad(50)
++  var col:=CollisionShape3D.new();var box:=BoxShape3D.new();box.size=Vector3(1.1,1.7,1.1);col.shape=box;col.position.y=.85;body.add_child(col);level.add_child(body)
++  body.global_position=STALL;gate._pet=body
++  for i in 240:
++   var delta=(GOAL-body.global_position).slide(Vector3.UP)
++   var horizontal:Vector3=delta.normalized()*2.5 if delta.length()>.18 else Vector3.ZERO
++   var vy:float=maxf(-12.,body.velocity.y-20./60.)
++   body.velocity=horizontal+Vector3.UP*vy
++   var guarded:=GUARD.clip_grounded_motion(body.global_position,body.velocity/60.,RADIUS,"west_surface",gate._resolve)
++   body.velocity.x=guarded.motion.x*60.;body.velocity.z=guarded.motion.z*60.
++   body.move_and_slide()
++   await physics_frame
++   if delta.length()<.23 and body.is_on_floor() and absf(body.global_position.y-GOAL.y)<1.1:break
++  check((GOAL-body.global_position).slide(Vector3.UP).length()<.45 and body.is_on_floor() and absf(body.global_position.y-GOAL.y)<1.1,"actual 1.1m Larry-width body traverses and settles grounded: "+str(body.global_position))
++  gate._pet=null
++  body.queue_free();await process_frame
++  # Genuine actual surveyed checkpoint, not a hand-picked fabricated
++  # floor. A teleport destination needs body clearance and drop support.
++  var pad:=Vector3.INF
++  for floor in plan.required.continue:
++   var root_pad:Vector3=floor+Vector3.UP
++   if gate._corridor(root_pad) and gate._resolve("west_surface",root_pad,"destination").state=="ready":
++    pad=root_pad;break
++  check(pad.is_finite(),"actual surveyed native checkpoint pad passes strict destination floor/headroom/drop")
++  if pad.is_finite():
++   var roof:=StaticBody3D.new();var roof_col:=CollisionShape3D.new();var roof_box:=BoxShape3D.new();roof_box.size=Vector3(2.0,.30,2.0);roof_col.shape=roof_box;roof.add_child(roof_col);level.add_child(roof)
++   roof.global_position=pad+Vector3.UP*.7
++   for i in 3:await physics_frame
++   check(gate._resolve("west_surface",pad,"destination").state=="unknown","actual checkpoint with physical headroom obstruction denied")
++   roof.queue_free();await process_frame
++ # Deliberately check an unwarranted height/stratum: not admitted by lower.
++ var fake=gate._resolve("west_surface",STALL+Vector3.UP*10.,"destination")
++ check(fake.state=="unknown","wrong vertical stratum/destination remains rejected")
++ check(gate._resolve("west_surface",Vector3(297.,37.31,-108.4),"destination").state=="unknown","actual Cloud passenger saddle outside West authority cannot be admitted")
++ host.queue_free();await process_frame
++ if not expect_old:
++  # Fresh empty native selected bake: same exact physical cell is not yet
++  # resident. The slope exception must never authorize missing geometry.
++  var new_host=Host.new();var new_level=LocalLevel.new();new_host.level=new_level;new_host.add_child(new_level)
++  new_level.terrain=Node3D.new();new_level.add_child(new_level.terrain);root.add_child(new_host)
++  var absent_active={"schema":1,"host_verified":true,"seats":[{"slot":1,"at":Vector3(9999,0,0),"requires_here":false}],"pins":[],"cameras":[]}
++  var absent:Node3D=bake.build_stream_candidate(plan,absent_active);new_level.terrain.add_child(absent)
++  var absent_gate=load("res://scripts/world/lower_host_route_gate.gd").new();check(absent_gate.setup(new_host,absent),"empty actual lower candidate guard")
++  new_host.add_child(absent_gate)
++  var denied:Dictionary=absent_gate._resolve("west_surface",STALL,"walk")
++  check(denied.state=="pending" and not denied.keys.is_empty(),"same real lower slope remains blocked until actual collision/decor ready")
++  check(absent_gate._resolve("west_surface",STALL,"destination").state=="pending","missing exact destination cannot admit")
++  new_host.queue_free();await process_frame
++ print("LARRY LOCAL ",checks-bad,"/",checks)
++ quit(1 if bad else 0)

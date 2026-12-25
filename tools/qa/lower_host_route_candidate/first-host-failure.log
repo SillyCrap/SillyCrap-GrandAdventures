@@ -1,0 +1,13 @@
+LOWER HOST actual home seats [{ "slot": 1, "at": (-288.05, -27.6, -15.35), "requires_here": false }, { "slot": 2, "at": (-287.3, -27.3, -18.05), "requires_here": false }] registration pin count 15
+LOWER HOST 56 checkpoints and 280 five-seat pads intact; physical initial 5/129 high remains full=true far proxies 124
+WEST native 74 sampled trail points, start (-9.5, 0.0, 0.95) end (-100.6, -31.55, -57.5)
+WEST existing turnout fire (-78.754, -30.19466, -41.666) seats 5
+WEST PASS Stiffles out and back, no jump or respawn
+WEST point Larry 0 (-9.060536, 0.280255, 0.951339)
+WEST point Larry 8 (-21.29729, -0.696708, 1.954327)
+WEST point Larry 16 (-29.73842, -2.848432, -5.668209)
+WEST point Larry 24 (-43.43994, -7.382126, -4.119298)
+WEST point Larry 32 (-56.21613, -13.65771, -12.02105)
+LOWER HOST guard blocked Larry unknown at (-61.96158, -17.55203, -20.32687)
+WEST STALL STATE velocity (0.0, 0.0, 0.0) floor true wall false frozen false actual motion (0.0, 0.0, 0.0) forced { "move": (-0.390269, 0.0, -0.920701) }
+WEST STALL Larry index 38 at (-61.96158, -17.55203, -20.32687) goal (-62.42857, -18.9039, -21.42857) [["/root/Main/@Node3D@44359/Terrain/LowerSlopes/BakedCellStream/StreamCell_3/Ground", (-0.420287, 0.902735, -0.091806), (-61.41868, -17.53808, -19.77842), (0.0, -0.00042, 0.0), (0.0, -0.007913, 0.0)]]

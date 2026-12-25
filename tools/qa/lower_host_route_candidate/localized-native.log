@@ -1,0 +1,27 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+LARRY LOCAL PASS actual original lower resource/cells and full-Main native probes
+LARRY LOCAL PASS actual isolated host guard bound to actual lower cells
+LARRY LOCAL PASS certified original terrain/decor at exact observed stall
+LARRY LOCAL actual stall result { "motion": (-0.048784, -0.015, -0.115088), "safe_fraction": 1.0, "blocked": false, "reason": "ready", "requests": [], "current_unready": false } motion (-0.048784, -0.015, -0.115088)
+LARRY LOCAL footprint (-62.01036, -17.56703, -20.44196) floor_hit (-62.01036, -18.10859, -20.44196) normal (-0.354668, 0.795666, -0.491047) expected_lower true ready true state { "state": "ready", "keys": ["lower_slopes.res:082e9b243cdac5e668020b9776d0d5465af613df3ab42fb3c94611e1ab0af151:compact_55@-80.001,-48.140,-32.000,0.207"] }
+LARRY LOCAL footprint (-62.56036, -17.56703, -20.44196) floor_hit (-62.56036, -18.35376, -20.44196) normal (-0.354668, 0.795666, -0.491047) expected_lower true ready true state { "state": "ready", "keys": ["lower_slopes.res:082e9b243cdac5e668020b9776d0d5465af613df3ab42fb3c94611e1ab0af151:compact_55@-80.001,-48.140,-32.000,0.207"] }
+LARRY LOCAL footprint (-61.46036, -17.56703, -20.44196) floor_hit (-61.46036, -17.72807, -20.44196) normal (-0.403884, 0.867403, -0.290672) expected_lower true ready true state { "state": "ready", "keys": ["lower_slopes.res:082e9b243cdac5e668020b9776d0d5465af613df3ab42fb3c94611e1ab0af151:compact_55@-80.001,-48.140,-32.000,0.207"] }
+LARRY LOCAL footprint (-62.01036, -17.56703, -20.99196) floor_hit (-62.01036, -18.44803, -20.99196) normal (-0.354668, 0.795666, -0.491047) expected_lower true ready true state { "state": "ready", "keys": ["lower_slopes.res:082e9b243cdac5e668020b9776d0d5465af613df3ab42fb3c94611e1ab0af151:compact_55@-80.001,-48.140,-32.000,0.207"] }
+LARRY LOCAL footprint (-62.01036, -17.56703, -19.89196) floor_hit (-62.01036, -17.82268, -19.89196) normal (-0.209063, 0.972884, -0.09894) expected_lower true ready true state { "state": "ready", "keys": ["lower_slopes.res:082e9b243cdac5e668020b9776d0d5465af613df3ab42fb3c94611e1ab0af151:compact_55@-80.001,-48.140,-32.000,0.207"] }
+LARRY LOCAL footprint (-62.56036, -17.56703, -20.99196) floor_hit (inf, inf, inf) normal (0.0, 0.0, 0.0) expected_lower true ready true state { "state": "ready", "keys": ["lower_slopes.res:082e9b243cdac5e668020b9776d0d5465af613df3ab42fb3c94611e1ab0af151:compact_55@-80.001,-48.140,-32.000,0.207"] }
+LARRY LOCAL footprint (-62.56036, -17.56703, -19.89196) floor_hit (-62.56036, -18.0451, -19.89196) normal (-0.389564, 0.873953, -0.290597) expected_lower true ready true state { "state": "ready", "keys": ["lower_slopes.res:082e9b243cdac5e668020b9776d0d5465af613df3ab42fb3c94611e1ab0af151:compact_55@-80.001,-48.140,-32.000,0.207"] }
+LARRY LOCAL footprint (-61.46036, -17.56703, -20.99196) floor_hit (-61.46036, -18.03975, -20.99196) normal (-0.536788, 0.717992, -0.44311) expected_lower true ready true state { "state": "ready", "keys": ["lower_slopes.res:082e9b243cdac5e668020b9776d0d5465af613df3ab42fb3c94611e1ab0af151:compact_55@-80.001,-48.140,-32.000,0.207"] }
+LARRY LOCAL footprint (-61.46036, -17.56703, -19.89196) floor_hit (-61.46036, -17.56903, -19.89196) normal (-0.420287, 0.902735, -0.091806) expected_lower true ready true state { "state": "ready", "keys": ["lower_slopes.res:082e9b243cdac5e668020b9776d0d5465af613df3ab42fb3c94611e1ab0af151:compact_55@-80.001,-48.140,-32.000,0.207"] }
+LARRY LOCAL PASS exact observed Larry slope footprint permits original solver
+LARRY LOCAL PASS actual authored target floor ready for normal walk
+LARRY LOCAL PASS unaligned steep route point is not a certified teleport destination
+LARRY LOCAL PASS actual 1.1m Larry-width body traverses and settles grounded: (-62.37098, -18.19378, -21.29253)
+LARRY LOCAL PASS actual surveyed native checkpoint pad passes strict destination floor/headroom/drop
+LARRY LOCAL PASS actual checkpoint with physical headroom obstruction denied
+LARRY LOCAL PASS wrong vertical stratum/destination remains rejected
+LARRY LOCAL PASS actual Cloud passenger saddle outside West authority cannot be admitted
+LARRY LOCAL PASS empty actual lower candidate guard
+LARRY LOCAL PASS same real lower slope remains blocked until actual collision/decor ready
+LARRY LOCAL PASS missing exact destination cannot admit
+LARRY LOCAL 14/14
