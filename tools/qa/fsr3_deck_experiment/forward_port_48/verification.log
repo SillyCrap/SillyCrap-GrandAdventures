@@ -1,0 +1,148 @@
+=== 4.8 port conflict summary ===
+Applied patch to 'doc/classes/RenderingServer.xml' with conflicts.
+Applied patch to 'doc/classes/Viewport.xml' with conflicts.
+Applied patch to 'editor/scene/3d/node_3d_editor_plugin.cpp' with conflicts.
+Applied patch to 'scene/main/viewport.cpp' with conflicts.
+Applied patch to 'servers/rendering/renderer_rd/effects/SCsub' with conflicts.
+Applied patch to 'servers/rendering/renderer_rd/effects/ffx/ffx_common.h' with conflicts.
+Applied patch to 'servers/rendering/renderer_rd/effects/ffx/fsr1.h' with conflicts.
+error: patch failed: servers/rendering/renderer_rd/effects/fsr.cpp:1
+error: servers/rendering/renderer_rd/effects/fsr.cpp: patch does not apply
+error: patch failed: servers/rendering/renderer_rd/effects/fsr2.cpp:1
+error: servers/rendering/renderer_rd/effects/fsr2.cpp: patch does not apply
+Applied patch to 'servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp' with conflicts.
+Applied patch to 'servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h' with conflicts.
+Applied patch to 'servers/rendering/renderer_rd/renderer_scene_render_rd.cpp' with conflicts.
+error: patch failed: servers/rendering/renderer_rd/shaders/effects/fsr_upscale.glsl:1
+error: servers/rendering/renderer_rd/shaders/effects/fsr_upscale.glsl: patch does not apply
+Applied patch to 'servers/rendering/renderer_rd/storage_rd/render_scene_buffers_rd.cpp' with conflicts.
+Applied patch to 'servers/rendering/renderer_rd/storage_rd/render_scene_buffers_rd.h' with conflicts.
+Applied patch to 'servers/rendering/renderer_viewport.cpp' with conflicts.
+Applied patch to 'servers/rendering/rendering_device.cpp' with conflicts.
+Applied patch to 'servers/rendering/rendering_server.cpp' with conflicts.
+Applied patch to 'servers/rendering/rendering_server.h' with conflicts.
+Applied patch to 'servers/rendering/storage/render_scene_buffers.cpp' with conflicts.
+Applied patch to 'servers/rendering/storage/render_scene_buffers.h' with conflicts.
+Applied patch to 'thirdparty/README.md' with conflicts.
+Applied patch to 'thirdparty/amd-ffx/gpu/ffx_core.h' with conflicts.
+Applied patch to 'thirdparty/amd-ffx/gpu/fsr2/ffx_fsr2_callbacks_glsl.h' with conflicts.
+error: patch failed: thirdparty/amd-fsr2/shaders/ffx_fsr2_compute_luminance_pyramid_pass.glsl:1
+error: thirdparty/amd-fsr2/shaders/ffx_fsr2_compute_luminance_pyramid_pass.glsl: patch does not apply
+error: thirdparty/amd-fsr2/shaders/ffx_fsr2_force16_begin.h: does not exist in index
+error: thirdparty/amd-fsr2/shaders/ffx_fsr2_force16_end.h: does not exist in index
+error: patch failed: thirdparty/amd-fsr2/shaders/ffx_fsr2_upsample.h:1
+error: thirdparty/amd-fsr2/shaders/ffx_fsr2_upsample.h: patch does not apply
+=== forward_port_probe.log ===
+scons: Reading SConscript files ...
+WARNING: The screen reader support driver requires dependencies to be installed.
+You can install them by running `python misc/scripts/install_accesskit.py`.
+See the documentation for more information:
+	https://docs.godotengine.org/en/latest/engine_details/development/compiling/compiling_for_linuxbsd.html#compiling-with-accesskit-support
+Alternatively, disable this driver by compiling with `accesskit=no` explicitly.
+Building for platform "linuxbsd", architecture "x86_64", target "template_debug".
+scons: done reading SConscript files.
+scons: Building targets ...
+Generating servers/rendering/renderer_rd/shaders/effects/ffx/fsr3upscaler/fsr3upscaler_accumulate_pass.glsl.gen.h ...
+Generating servers/rendering/renderer_rd/shaders/effects/ffx/fsr3upscaler/fsr3upscaler_autogen_reactive_pass.glsl.gen.h ...
+Generating servers/rendering/renderer_rd/shaders/effects/ffx/fsr3upscaler/fsr3upscaler_debug_view_pass.glsl.gen.h ...
+Generating servers/rendering/renderer_rd/shaders/effects/ffx/fsr3upscaler/fsr3upscaler_luma_instability_pass.glsl.gen.h ...
+Generating servers/rendering/renderer_rd/shaders/effects/ffx/fsr3upscaler/fsr3upscaler_luma_pyramid_pass.glsl.gen.h ...
+Generating servers/rendering/renderer_rd/shaders/effects/ffx/fsr3upscaler/fsr3upscaler_prepare_inputs_pass.glsl.gen.h ...
+Generating servers/rendering/renderer_rd/shaders/effects/ffx/fsr3upscaler/fsr3upscaler_prepare_reactivity_pass.glsl.gen.h ...
+Generating servers/rendering/renderer_rd/shaders/effects/ffx/fsr3upscaler/fsr3upscaler_rcas_pass.glsl.gen.h ...
+Generating servers/rendering/renderer_rd/shaders/effects/ffx/fsr3upscaler/fsr3upscaler_shading_change_pass.glsl.gen.h ...
+Generating servers/rendering/renderer_rd/shaders/effects/ffx/fsr3upscaler/fsr3upscaler_shading_change_pyramid_pass.glsl.gen.h ...
+Generating servers/rendering/renderer_rd/shaders/canvas_sdf.glsl.gen.h ...
+Generating servers/rendering/renderer_rd/shaders/tex_blit.glsl.gen.h ...
+Generating core/extension/gdextension_interface.gen.h ...
+Generating core/object/gdvirtual.gen.h ...
+Compiling servers/rendering/renderer_rd/effects/ffx/fsr3_upscaler.cpp ...
+Compiling servers/rendering/renderer_rd/effects/ffx/ffx_common.cpp ...
+servers/rendering/renderer_rd/effects/ffx/ffx_common.cpp: In function 'FfxErrorCode unregister_resources_rd(FfxInterface*, FfxCommandList, FfxUInt32)':
+servers/rendering/renderer_rd/effects/ffx/ffx_common.cpp:296:69: error: cannot bind rvalue reference of type 'LocalVector<unsigned int>&&' to lvalue of type 'LocalVector<unsigned int>'
+  296 |         LocalVector<uint32_t> dynamic_list_copy = scratch.resources.dynamic_list;
+      |                                                   ~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~
+In file included from ./core/variant/dictionary.h:34,
+                 from ./core/variant/variant.h:63,
+                 from ./core/object/property_info.h:34,
+                 from ./core/object/method_info.h:33,
+                 from ./core/object/gdtype.h:33,
+                 from ./core/object/object.h:34,
+                 from ./core/object/worker_thread_pool.h:33,
+                 from ./servers/rendering/rendering_device.h:33,
+                 from ./servers/rendering/renderer_rd/pipeline_deferred_rd.h:33,
+                 from servers/rendering/renderer_rd/effects/ffx/ffx_common.h:33,
+                 from servers/rendering/renderer_rd/effects/ffx/ffx_common.cpp:31:
+./core/templates/local_vector.h:386:35: note:   initializing argument 1 of 'LocalVector<T, U, force_trivial, tight>::LocalVector(LocalVector<T, U, force_trivial, tight>&&) [with T = unsigned int; U = unsigned int; bool force_trivial = false; bool tight = false]'
+  386 |         LocalVector(LocalVector &&p_from) {
+      |                     ~~~~~~~~~~~~~~^~~~~~
+scons: *** [bin/obj/servers/rendering/renderer_rd/effects/ffx/ffx_common.linuxbsd.template_debug.x86_64.o] Error 1
+scons: building terminated because of errors.
+INFO: Time elapsed: 00:00:02.03
+=== forward_port_probe_fixed.log ===
+scons: Reading SConscript files ...
+Building for platform "linuxbsd", architecture "x86_64", target "template_debug".
+scons: done reading SConscript files.
+scons: Building targets ...
+scons: `bin/obj/servers/rendering/renderer_rd/effects/ffx/fsr3_upscaler.linuxbsd.template_debug.x86_64.o' is up to date.
+Compiling servers/rendering/renderer_rd/effects/ffx/ffx_common.cpp ...
+scons: done building targets.
+INFO: Time elapsed: 00:00:01.46
+=== forward_port_facade.log ===
+scons: Reading SConscript files ...
+Building for platform "linuxbsd", architecture "x86_64", target "template_debug".
+scons: done reading SConscript files.
+scons: Building targets ...
+Compiling servers/rendering/renderer_rd/effects/ffx/fsr3_adapter.cpp ...
+Generating servers/rendering/renderer_rd/shaders/effects/fsr2/fsr2_accumulate_pass.glsl.gen.h ...
+Generating servers/rendering/renderer_rd/shaders/effects/fsr2/fsr2_autogen_reactive_pass.glsl.gen.h ...
+Generating servers/rendering/renderer_rd/shaders/effects/fsr2/fsr2_compute_luminance_pyramid_pass.glsl.gen.h ...
+Generating servers/rendering/renderer_rd/shaders/effects/fsr2/fsr2_depth_clip_pass.glsl.gen.h ...
+Generating servers/rendering/renderer_rd/shaders/effects/fsr2/fsr2_lock_pass.glsl.gen.h ...
+Generating servers/rendering/renderer_rd/shaders/effects/fsr2/fsr2_rcas_pass.glsl.gen.h ...
+Generating servers/rendering/renderer_rd/shaders/effects/fsr2/fsr2_reconstruct_previous_depth_pass.glsl.gen.h ...
+Generating servers/rendering/renderer_rd/shaders/effects/fsr2/fsr2_tcr_autogen_pass.glsl.gen.h ...
+Compiling servers/rendering/renderer_rd/effects/ffx/fsr3_facade_header_probe.cpp ...
+In file included from servers/rendering/renderer_rd/effects/ffx/fsr3_adapter.cpp:1:
+servers/rendering/renderer_rd/effects/ffx/fsr3_adapter.h:19:17: error: field 'jitter' has incomplete type 'Vector2'
+   19 |         Vector2 jitter;
+      |                 ^~~~~~
+In file included from ./core/math/projection.h:33,
+                 from servers/rendering/renderer_rd/effects/ffx/fsr3_adapter.h:3:
+./core/math/vector3.h:38:8: note: forward declaration of 'struct Vector2'
+   38 | struct Vector2;
+      |        ^~~~~~~
+scons: *** [bin/obj/servers/rendering/renderer_rd/effects/ffx/fsr3_adapter.linuxbsd.template_debug.x86_64.o] Error 1
+scons: building terminated because of errors.
+INFO: Time elapsed: 00:00:01.96
+=== forward_port_facade_fixed.log ===
+scons: Reading SConscript files ...
+Building for platform "linuxbsd", architecture "x86_64", target "template_debug".
+scons: done reading SConscript files.
+scons: Building targets ...
+Compiling servers/rendering/renderer_rd/effects/ffx/fsr3_adapter.cpp ...
+Compiling servers/rendering/renderer_rd/effects/ffx/fsr3_facade_header_probe.cpp ...
+scons: done building targets.
+INFO: Time elapsed: 00:00:02.06
+=== forward_port_stock_fsr2.log ===
+scons: Reading SConscript files ...
+Building for platform "linuxbsd", architecture "x86_64", target "template_debug".
+scons: done reading SConscript files.
+scons: Building targets ...
+Compiling thirdparty/amd-fsr2/ffx_assert.cpp ...
+Compiling thirdparty/amd-fsr2/ffx_fsr2.cpp ...
+Compiling servers/rendering/renderer_rd/effects/fsr2.cpp ...
+scons: done building targets.
+INFO: Time elapsed: 00:00:02.62
+=== forward_port_sdk_coexistence.log ===
+ffxAssertReport
+ffxAssertSetPrintingCallback
+ld: /tmp/tmp.jK3ZG4Tnsx/new_ffx_assert.o: in function `ffxAssertSetPrintingCallback':
+ffx_assert.cpp:(.text+0x0): multiple definition of `ffxAssertSetPrintingCallback'; /tmp/tmp.jK3ZG4Tnsx/stock_assert.o:ffx_assert.cpp:(.text+0x0): first defined here
+ld: /tmp/tmp.jK3ZG4Tnsx/new_ffx_assert.o: in function `ffxAssertReport':
+ffx_assert.cpp:(.text+0x16): multiple definition of `ffxAssertReport'; /tmp/tmp.jK3ZG4Tnsx/stock_assert.o:ffx_assert.cpp:(.text+0x16): first defined here
+0000000000000016 T ffxAssertReport
+0000000000004896 T ffxFsr2ContextCreate
+000000000000ac6e T ffxFsr3UpscalerContextCreate
+00000000000055ef T fsr3_private_AssertReport
+renderer relocatable link PASS (not full engine)
