@@ -1,0 +1,35 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS disposable data home
+ACTUAL_TOWN_CONTRACT { "metadata": "018835b3a6172b7634b3b2afbb2d0705948810c7aea5a3b9fde1379b48590a29", "decor": "9743c8636fdd975155baadda80b7d84b9201d8c4d17f573aada680e0b83d2548", "skyline": { "LanternInn": "b9f886a758343d76b146d3739fb3bab00d8bf45e65662171a67f115010dd881e", "NoodleHouse": "b6ebc1223d92d8e839f42b1fe6bcfa2b279797f52227d15368c4883ff9a3b7d9", "HillTeahouse": "65858bf106da204ad1f231265533740f11003c5af16e6230f323d9c9d9a606d8" }, "buildings": 17, "yard_instances": 76 }
+PASS actual original town contract available
+PASS all exact original actual town roof ties/metadata/placed geometry/yard decoration contract
+PASS only three reviewed source owners opt in
+PASS actual production caller true far-only LanternInn
+PASS actual production caller true far-only NoodleHouse
+PASS actual production caller true far-only HillTeahouse
+PASS untested actual owner remains stock BoozeShop
+PASS untested actual owner remains stock DumplingShop
+PASS untested actual owner remains stock MilkBar
+PASS untested actual owner remains stock MusicShop
+PASS untested actual owner remains stock HatShop
+PASS untested actual owner remains stock WeedShop
+PASS untested actual owner remains stock GloveShop
+PASS untested actual owner remains stock CanalHouse
+PASS untested actual owner remains stock LanternMaker
+PASS untested actual owner remains stock HillHouse1
+PASS untested actual owner remains stock HillHouse2
+PASS untested actual owner remains stock HillHouse3
+PASS untested actual owner remains stock LanternPagoda
+PASS untested actual owner remains stock WestGate
+PASS real WorldBudget retains owner-specific skyline LanternInn
+PASS real WorldBudget retains owner-specific skyline NoodleHouse
+PASS real WorldBudget retains owner-specific skyline HillTeahouse
+PASS actual host sweep separated by elevation not blocked
+PASS seat zero cannot bypass without actual NPC
+PASS actual two-seat physical swept bounds queue separate owners
+PASS two actual source callers independently register exact native bodies
+PASS third unrelated owner still cold
+PASS same actor swept bounds open only after native physics
+PASS native authored actual floors remain in full region
+ACTUAL_TOWN_STREAM_QA 31/31

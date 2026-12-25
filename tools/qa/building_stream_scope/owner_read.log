@@ -1,0 +1,48 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS disposable data home
+PASS writer reference available
+PASS valid far-only authored proxy LanternInn
+PASS no near mesh/body/doors instantiated LanternInn
+PASS exact original far skyline mesh LanternInn
+PASS valid far-only authored proxy NoodleHouse
+PASS no near mesh/body/doors instantiated NoodleHouse
+PASS exact original far skyline mesh NoodleHouse
+PASS valid far-only authored proxy HillTeahouse
+PASS no near mesh/body/doors instantiated HillTeahouse
+PASS exact original far skyline mesh HillTeahouse
+PASS no full pack read or procedural near geometry before admission
+PASS same XZ high unrelated elevation does not load lower owner
+PASS unverified remote denied
+PASS wrong-altitude named portal denied
+PASS movement sweep to cold authored door held
+PASS real door reservation stays pending until physics
+PASS lower shop actual native body registered
+PASS other seat/owner still far-only
+PASS held movement permitted only after body registration
+PASS actual higher town terrace/interior elevation differs
+PASS seat two upper floor cold admission pending
+PASS upper floor whole intact owner native ready
+PASS independent lower/upper seats; unrelated NoodleHouse still unloaded
+PASS second lower shop portal pending
+PASS second lower shop native ready
+PASS whole building exact authored arrays/UVs/materials/door/body/placement LanternInn
+PASS actual authored ground-interior and upper floor native ray parity LanternInn
+PASS both real interior ground and upper floor physical surfaces LanternInn
+PASS one full load only LanternInn
+PASS whole building exact authored arrays/UVs/materials/door/body/placement NoodleHouse
+PASS actual authored ground-interior and upper floor native ray parity NoodleHouse
+PASS both real interior ground and upper floor physical surfaces NoodleHouse
+PASS one full load only NoodleHouse
+PASS whole building exact authored arrays/UVs/materials/door/body/placement HillTeahouse
+PASS actual authored ground-interior and upper floor native ray parity HillTeahouse
+PASS both real interior ground and upper floor physical surfaces HillTeahouse
+PASS one full load only HillTeahouse
+PASS original dynamic door exists
+PASS actual original door swings
+PASS live damage and owner state retained across seats
+PASS only 3 selected full packs read
+PASS valid far proxy remains cheap with missing full checksum
+PASS corrupt full pack fails closed to original procedural native body
+PASS invalid far proxy falls back to original whole building
+BUILDING_STREAM_QA 45/45

@@ -1,0 +1,17 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS disposable data home
+AUTHORED LanternInn walk_in true levels [{ "floor": 1, "part": 0, "at": [X: (1.0, 0.0, 0.0), Y: (0.0, 1.0, 0.0), Z: (0.0, 0.0, 1.0), O: (0.0, 5.135462, 0.0)], "half": (5.59296, 3.00096), "sides": 0, "deck": true, "inside": true }] sockets ["steps", "door", "inside", "landing_1", "balcony_1", "chimney"]
+PASS write separate original far proxy LanternInn
+AUTHORED RAYS LanternInn [[0, (-10.94445, 0.9, -13.55123), (-10.94445, 0.9, -13.55123)], [1, (-10.6, 5.235462, -13.0), (-10.6, 5.235462, -13.0)], [1, (-9.016659, 5.235462, -13.10471), (-9.016659, 5.235462, -13.10471)]]
+AUTHORED NoodleHouse walk_in true levels [{ "floor": 1, "part": 0, "at": [X: (1.0, 0.0, 0.0), Y: (0.0, 1.0, 0.0), Z: (0.0, 0.0, 1.0), O: (0.0, 4.548697, 0.0)], "half": (3.67104, 3.46304), "sides": 0, "deck": true, "inside": false }] sockets ["steps", "door", "inside", "stairs", "stairs_top", "sign", "chimney"]
+PASS write separate original far proxy NoodleHouse
+AUTHORED RAYS NoodleHouse [[0, (6.6, 0.9, -13.4), (6.6, 0.9, -13.4)], [1, (6.6, 4.648697, -13.4), (6.6, 4.648697, -13.4)], [1, (7.388338, 4.648697, -12.41494), (7.388338, 4.648697, -12.41494)], [1, (5.811662, 4.648697, -14.38506), (5.811662, 4.648697, -14.38506)], [1, (7.835183, 4.648697, -14.27553), (7.835183, 4.648697, -14.27553)]]
+AUTHORED HillTeahouse walk_in true levels [{ "floor": 1, "part": 0, "at": [X: (1.0, 0.0, 0.0), Y: (0.0, 1.0, 0.0), Z: (0.0, 0.0, 1.0), O: (0.0, 5.094822, 0.0)], "half": (4.53696, 3.14496), "sides": 0, "deck": true, "inside": false }] sockets ["steps", "door", "inside", "stairs", "stairs_top", "sign", "chimney"]
+PASS write separate original far proxy HillTeahouse
+AUTHORED RAYS HillTeahouse [[0, (-31.4496, 6.3, 30.97732), (-31.4496, 6.3, 30.97732)], [1, (-30.8, 10.59482, 31.0), (-30.8, 10.59482, 31.0)], [1, (-29.97465, 10.59482, 29.89389), (-29.97465, 10.59482, 29.89389)], [1, (-31.62535, 10.59482, 32.10611), (-31.62535, 10.59482, 32.10611)], [1, (-31.69541, 10.59482, 29.60681), (-31.69541, 10.59482, 29.60681)]]
+BUILDING_STREAM_QA 4/4
+WARNING: 8 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2609)
+ERROR: 2 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

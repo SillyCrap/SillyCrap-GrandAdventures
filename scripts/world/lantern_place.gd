@@ -23,10 +23,10 @@ var pots: Array = []
 var statues: Array = []
 
 
-func build(level) -> Node3D:
+func build(level,stream_options:Dictionary={}) -> Node3D:
 	name = "LanternTown"
 	land = LAND.land().build(); land.name = "LanternLand"; add_child(land)
-	made = TOWN.build(self, LAND.ground_y)
+	made = TOWN.build(self, LAND.ground_y,stream_options)
 	var pond := POND.build(on(Vector2(-31.4, 58.6), 0.0), Vector2(4.1, 3.3)); pond.rotation.y = 0.3; add_child(pond)
 	snowman = Snowman.new().build(on(Vector2(-5.4, 49.6))); add_child(snowman)
 	for p in POTS: var s := Smashable.new().build(on(p[1]), p[0], 1.0 + 0.2 * sin(p[1].x * 3.1)); add_child(s); pots.append(s)

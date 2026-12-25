@@ -1,0 +1,7 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS disposable data home
+ACTUAL_TOWN_CONTRACT { "metadata": "018835b3a6172b7634b3b2afbb2d0705948810c7aea5a3b9fde1379b48590a29", "decor": "9743c8636fdd975155baadda80b7d84b9201d8c4d17f573aada680e0b83d2548", "skyline": { "LanternInn": "b9f886a758343d76b146d3739fb3bab00d8bf45e65662171a67f115010dd881e", "NoodleHouse": "b6ebc1223d92d8e839f42b1fe6bcfa2b279797f52227d15368c4883ff9a3b7d9", "HillTeahouse": "65858bf106da204ad1f231265533740f11003c5af16e6230f323d9c9d9a606d8" }, "buildings": 17, "yard_instances": 76 }
+PASS writer stock town remains entirely resident
+PASS audited actual caller authored exactly 3 separate proxies
+ACTUAL_TOWN_STREAM_QA 3/3

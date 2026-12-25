@@ -5,6 +5,7 @@ extends RefCounted
 
 const LAND := preload("res://scripts/world/lantern_land.gd")
 const MAKER := preload("res://scripts/buildings/building_maker.gd")
+const STREAM_HOUSES := ["LanternInn", "NoodleHouse", "HillTeahouse"]
 const PAVING := preload("res://scripts/buildings/paving.gd")
 const PLACE := {"snow": 0.72, "cold": 0.6, "green": 0.30, "wet": 0.12, "mud": 0.10, "water": 0.4}
 const CLEARED := {"snow": 0.30, "cold": 0.6, "green": 0.2, "wet": 0.25, "mud": 0.1}          # (somebody sweeps the streets)
@@ -64,13 +65,33 @@ static func plots() -> Array:
 	out.append_array(load("res://scripts/world/lantern_yard.gd").bare()); return out
 
 
-static func build(parent: Node3D, ground: Callable) -> Dictionary:
+# Only these reviewed buildings have no immediate Near/Body/door consumers.
+# Their actual joins are strings only, relying on exact order/size/tie metadata.
+# Host admission must be wired before passing runtime_admission=true.
+static func _make_house(h:Array,ground:Callable,stream_options:Dictionary={}) -> Node3D:
+	var o:Dictionary=h[3].duplicate(true);o["place"]=PLACE;if h[4]<2.0:o["pieces"]={"path":"none"}.merged(o.get("pieces",{}),true)
+	var at:Vector2=h[1];var turn:=deg_to_rad(h[2]);var p:=MAKER.roll(o);var span:Vector2=load("res://scripts/world/jade_town.gd")._span(MAKER.plot(p),at,turn,ground)
+	var y:float=h[4]+0.10;if y-span.x>0.1:o["legs"]=maxf(p.legs,p.base+y-span.x+0.3)
+	var candidate:bool=h[0] in STREAM_HOUSES
+	var author:bool=candidate and "--building-stream-proxy-write" in OS.get_cmdline_user_args()
+	var enabled:bool=candidate and stream_options.get("runtime_admission",false)
+	var stream=load("res://scripts/world/building_stream_owner.gd") if author or enabled else null
+	var b:Node3D
+	if enabled:
+		b=stream.create(o,true,stream_options.get("verified_proxy_provider",Callable()))
+	else:
+		b=MAKER.make(o)
+		if author:
+			var built:Dictionary=MAKER._kept.get(var_to_str(MAKER.roll(o)),{})
+			if not built.is_empty():stream.write_proxy(o,b.get_meta("order"),built)
+	b.name=h[0];b.position=Vector3(at.x,y,at.y);b.rotation.y=turn
+	return b
+
+
+static func build(parent: Node3D, ground: Callable, stream_options:Dictionary={}) -> Dictionary:
 	var made := {}
 	for h in HOUSES + [PAGODA, WEST_GATE]:
-		var o: Dictionary = h[3].duplicate(true); o["place"] = PLACE; if h[4] < 2.0: o["pieces"] = {"path": "none"}.merged(o.get("pieces", {}), true)
-		var at: Vector2 = h[1]; var turn := deg_to_rad(h[2]); var p := MAKER.roll(o); var span: Vector2 = load("res://scripts/world/jade_town.gd")._span(MAKER.plot(p), at, turn, ground)
-		var y: float = h[4] + 0.10; if y - span.x > 0.1: o["legs"] = maxf(p.legs, p.base + y - span.x + 0.3)
-		var b: Node3D = MAKER.make(o); b.name = h[0]; b.position = Vector3(at.x, y, at.y); b.rotation.y = turn; parent.add_child(b); made[h[0]] = b
+		var b:=_make_house(h,ground,stream_options);parent.add_child(b);made[h[0]]=b
 	var streets := Node3D.new(); streets.name = "Streets"; parent.add_child(streets); made.Streets = streets
 	PAVING.square(streets, PackedVector2Array(SQUARE), ground, {"name": "LanternSquare", "seed": 4, "stones": "slabs", "size": 0.85, "rings": [2.4, 5.4], "ring": Vector2(4, 2), "place": CLEARED, "missing": 0.03})
 	PAVING.street(streets, CANAL_STREET, 6.6, ground, {"name": "CanalStreet", "seed": 2, "size": 0.72, "place": CLEARED, "missing": 0.03})
