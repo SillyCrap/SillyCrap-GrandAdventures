@@ -14,6 +14,7 @@ class_name BuildingMaker
 ##   metas          "size" (Vector3), "order" (every choice made: change one and make() it again), "sockets" (named spots)
 
 const SHAPE := preload("res://scripts/buildings/shape.gd")
+const BAKE := preload("res://scripts/buildings/assembly_bake.gd")
 const PIECES := preload("res://scripts/buildings/pieces.gd")
 const GOODS := preload("res://scripts/buildings/goods.gd")
 const STIR := preload("res://scripts/buildings/stir.gd")               # (who's brushing past what hangs)
@@ -102,6 +103,13 @@ static func make(order := {}) -> Node3D:
 	var plan := roll(order)
 	var key := var_to_str(plan) if plan.finishes.is_empty() else ""
 	if key == "" or not _kept.has(key):
+		var bake_key:=""
+		if key!="" and BAKE.active():
+			bake_key=BAKE.key(plan,PIECES,FINE.lite,FINE.plain_materials())
+			var cached:=BAKE.read(bake_key,_bake_materials)
+			if not cached.is_empty():
+				_kept[key]=cached.built
+				return _node(cached.order,cached.built)
 		var near = _put_together(plan, false)
 		var far = _put_together(plan, true, null, near.chosen)
 		var fin := finishes(plan)
@@ -111,7 +119,14 @@ static func make(order := {}) -> Node3D:
 		if key == "":
 			return _node(plan, built)
 		_kept[key] = built
+		if not bake_key.is_empty() and BAKE.writing(): BAKE.store(bake_key,built,plan,_bake_materials(plan))
 	return _node(plan, _kept[key])
+
+
+## Resolve the current shared, animation-aware materials, never saved shader
+## instances. Imported source materials are resolved separately by exact path.
+static func _bake_materials(plan:Dictionary) -> Dictionary:
+	return {"surface":surface(plan),"glass":glass(),"shade":shade(),"glassware":glassware()}
 
 
 ## Fill in everything an order leaves out. (Look at what comes back, change what you like, and make() that.)

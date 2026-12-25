@@ -18,6 +18,7 @@ const MORE := ["path", "spout", "buttress", "roof_weight", "dock"]
 ## slot -> name -> {make, styles ([] = any), weight}
 static var _all := {}
 static var _looked := false
+static var _bake_revision := 0 # invalidate the optional immutable assembly signature on registrations
 
 
 static func register(slot: String, name: String, make: Callable, about := {}) -> void:
@@ -26,6 +27,7 @@ static func register(slot: String, name: String, make: Callable, about := {}) ->
 	var p := {"name": name, "slot": slot, "make": make, "styles": [], "weight": 1.0}
 	p.merge(about, true)
 	_all[slot][name] = p
+	_bake_revision += 1
 
 
 ## Every piece that'd do for [slot] in this [style].
