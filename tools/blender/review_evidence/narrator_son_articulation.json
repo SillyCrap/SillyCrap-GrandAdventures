@@ -1,0 +1,441 @@
+{
+  "before": {
+    "file": "narrator_son_rigged.glb",
+    "sha256": "78470a4807f419dfc68039b10c4d73101e4f954e5430f3330719849385d85e37",
+    "bones": 53,
+    "body_vertices": 220338,
+    "rest_sole_markers": {
+      "l": [
+        0.2920284867286682,
+        -0.11409851163625717,
+        0.006546913180500269
+      ],
+      "r": [
+        -0.2596212327480316,
+        -0.06742382049560547,
+        0.007754368241876364
+      ]
+    },
+    "rest_sole_min_z": {
+      "l": 0.000035991841286886483,
+      "r": 0.0002490332117304206
+    },
+    "actions": {
+      "idle": {
+        "frame_range": [
+          1,
+          60
+        ],
+        "root_motion_m": 0,
+        "pelvis_z_range_m": 0.011401,
+        "pelvis_x_range_m": 0,
+        "metrics": {
+          "l": {
+            "knee_flex_degrees": {
+              "min": 36.461722,
+              "max": 36.461722,
+              "range": 0
+            },
+            "elbow_flex_degrees": {
+              "min": 28.084283,
+              "max": 28.084312,
+              "range": 0.000029
+            },
+            "hip_ankle_distance": {
+              "min": 0.574836,
+              "max": 0.574836,
+              "range": 0
+            },
+            "stance_contact_y_line_rmse_m": 0,
+            "stance_contact_x_drift_m": 0,
+            "stance_contact_z_range_m": 0.011401,
+            "stance_contact_y_travel_m": 0,
+            "stance_ground_min_delta_m": 0.020489,
+            "stance_actual_rest_min_delta_m": 0.027,
+            "swing_max_sole_z_m": 0.044949,
+            "sole_count": 1294,
+            "ankle_loop_error_m": 0,
+            "wrist_loop_error_m": 0
+          },
+          "r": {
+            "knee_flex_degrees": {
+              "min": 36.461712,
+              "max": 36.461712,
+              "range": 0
+            },
+            "elbow_flex_degrees": {
+              "min": 20.48957,
+              "max": 20.489599,
+              "range": 0.000029
+            },
+            "hip_ankle_distance": {
+              "min": 0.574837,
+              "max": 0.574837,
+              "range": 0
+            },
+            "stance_contact_y_line_rmse_m": 0,
+            "stance_contact_x_drift_m": 0,
+            "stance_contact_z_range_m": 0.011401,
+            "stance_contact_y_travel_m": 0,
+            "stance_ground_min_delta_m": 0.019495,
+            "stance_actual_rest_min_delta_m": 0.027,
+            "swing_max_sole_z_m": 0.046157,
+            "sole_count": 1398,
+            "ankle_loop_error_m": 0,
+            "wrist_loop_error_m": 0
+          }
+        }
+      },
+      "walk": {
+        "frame_range": [
+          1,
+          30
+        ],
+        "root_motion_m": 0,
+        "pelvis_z_range_m": 0.022751,
+        "pelvis_x_range_m": 0.01519,
+        "metrics": {
+          "l": {
+            "knee_flex_degrees": {
+              "min": 36.461718,
+              "max": 47.261518,
+              "range": 10.799799
+            },
+            "elbow_flex_degrees": {
+              "min": 27.376708,
+              "max": 28.913519,
+              "range": 1.536811
+            },
+            "hip_ankle_distance": {
+              "min": 0.554481,
+              "max": 0.574836,
+              "range": 0.020355
+            },
+            "stance_contact_y_line_rmse_m": 0.082913,
+            "stance_contact_x_drift_m": 0.005082,
+            "stance_contact_z_range_m": 0.058363,
+            "stance_contact_y_travel_m": -0.017121,
+            "stance_ground_min_delta_m": 0.007126,
+            "stance_actual_rest_min_delta_m": 0.013637,
+            "swing_max_sole_z_m": 0.091126,
+            "sole_count": 1294,
+            "ankle_loop_error_m": 0,
+            "wrist_loop_error_m": 0
+          },
+          "r": {
+            "knee_flex_degrees": {
+              "min": 36.461712,
+              "max": 47.198202,
+              "range": 10.73649
+            },
+            "elbow_flex_degrees": {
+              "min": 19.78935,
+              "max": 21.470671,
+              "range": 1.681321
+            },
+            "hip_ankle_distance": {
+              "min": 0.554615,
+              "max": 0.574837,
+              "range": 0.020221
+            },
+            "stance_contact_y_line_rmse_m": 0.081639,
+            "stance_contact_x_drift_m": 0.007834,
+            "stance_contact_z_range_m": 0.043362,
+            "stance_contact_y_travel_m": 0.037852,
+            "stance_ground_min_delta_m": 0.010824,
+            "stance_actual_rest_min_delta_m": 0.01833,
+            "swing_max_sole_z_m": 0.090822,
+            "sole_count": 1398,
+            "ankle_loop_error_m": 0,
+            "wrist_loop_error_m": 0
+          }
+        }
+      }
+    }
+  },
+  "after": {
+    "file": "narrator_son_articulation_v4.glb",
+    "sha256": "c366f3e9e24a45e31e77709eb57f38c37aa6e4be2ab1ae70d8b0d881185ab958",
+    "bones": 53,
+    "body_vertices": 223115,
+    "rest_sole_markers": {
+      "l": [
+        0.29202064871788025,
+        -0.11400481313467026,
+        0.0065572080202400684
+      ],
+      "r": [
+        -0.2595054805278778,
+        -0.06702738255262375,
+        0.007767786271870136
+      ]
+    },
+    "rest_sole_min_z": {
+      "l": 0.000035829973057843745,
+      "r": 0.000248942116741091
+    },
+    "actions": {
+      "idle": {
+        "frame_range": [
+          1,
+          60
+        ],
+        "root_motion_m": 0,
+        "pelvis_z_range_m": 0.011401,
+        "pelvis_x_range_m": 0,
+        "metrics": {
+          "l": {
+            "knee_flex_degrees": {
+              "min": 36.461718,
+              "max": 36.461718,
+              "range": 0
+            },
+            "elbow_flex_degrees": {
+              "min": 28.084305,
+              "max": 28.084334,
+              "range": 0.000029
+            },
+            "hip_ankle_distance": {
+              "min": 0.574837,
+              "max": 0.574837,
+              "range": 0
+            },
+            "stance_contact_y_line_rmse_m": 0,
+            "stance_contact_x_drift_m": 0,
+            "stance_contact_z_range_m": 0.011401,
+            "stance_contact_y_travel_m": 0,
+            "stance_ground_min_delta_m": 0.020479,
+            "stance_actual_rest_min_delta_m": 0.027,
+            "swing_max_sole_z_m": 0.04496,
+            "sole_count": 1301,
+            "ankle_loop_error_m": 0,
+            "wrist_loop_error_m": 0
+          },
+          "r": {
+            "knee_flex_degrees": {
+              "min": 36.461701,
+              "max": 36.461701,
+              "range": 0
+            },
+            "elbow_flex_degrees": {
+              "min": 20.489637,
+              "max": 20.489668,
+              "range": 0.000031
+            },
+            "hip_ankle_distance": {
+              "min": 0.574837,
+              "max": 0.574837,
+              "range": 0
+            },
+            "stance_contact_y_line_rmse_m": 0,
+            "stance_contact_x_drift_m": 0,
+            "stance_contact_z_range_m": 0.011401,
+            "stance_contact_y_travel_m": 0,
+            "stance_ground_min_delta_m": 0.019481,
+            "stance_actual_rest_min_delta_m": 0.027,
+            "swing_max_sole_z_m": 0.04617,
+            "sole_count": 1412,
+            "ankle_loop_error_m": 0,
+            "wrist_loop_error_m": 0
+          }
+        }
+      },
+      "walk": {
+        "frame_range": [
+          1,
+          30
+        ],
+        "root_motion_m": 0,
+        "pelvis_z_range_m": 0.016896,
+        "pelvis_x_range_m": 0.042276,
+        "metrics": {
+          "l": {
+            "knee_flex_degrees": {
+              "min": 24.588894,
+              "max": 57.973013,
+              "range": 33.384119
+            },
+            "elbow_flex_degrees": {
+              "min": 28.145724,
+              "max": 57.082374,
+              "range": 28.93665
+            },
+            "hip_ankle_distance": {
+              "min": 0.529435,
+              "max": 0.591325,
+              "range": 0.06189
+            },
+            "stance_contact_y_line_rmse_m": 0,
+            "stance_contact_x_drift_m": 0.000001,
+            "stance_contact_z_range_m": 0.000002,
+            "stance_contact_y_travel_m": 0.175508,
+            "stance_ground_min_delta_m": -0.006521,
+            "stance_actual_rest_min_delta_m": 0,
+            "swing_max_sole_z_m": 0.084798,
+            "sole_count": 1301,
+            "ankle_loop_error_m": 0,
+            "wrist_loop_error_m": 0
+          },
+          "r": {
+            "knee_flex_degrees": {
+              "min": 24.617728,
+              "max": 57.910128,
+              "range": 33.2924
+            },
+            "elbow_flex_degrees": {
+              "min": 20.491442,
+              "max": 49.428136,
+              "range": 28.936694
+            },
+            "hip_ankle_distance": {
+              "min": 0.529596,
+              "max": 0.591293,
+              "range": 0.061697
+            },
+            "stance_contact_y_line_rmse_m": 0,
+            "stance_contact_x_drift_m": 0.000001,
+            "stance_contact_z_range_m": 0.000002,
+            "stance_contact_y_travel_m": 0.175508,
+            "stance_ground_min_delta_m": -0.007519,
+            "stance_actual_rest_min_delta_m": 0,
+            "swing_max_sole_z_m": 0.079681,
+            "sole_count": 1412,
+            "ankle_loop_error_m": 0,
+            "wrist_loop_error_m": 0
+          }
+        }
+      }
+    }
+  },
+  "asset_identity": {
+    "before": {
+      "path": "narrator_son_rigged.glb",
+      "images": [
+        {
+          "name": "Meshy_AI_Xiao_Bao_the_Feral_Mountain_Brat_20261224_texture",
+          "mime": "image/png",
+          "size": [
+            2048,
+            2048
+          ],
+          "decoded_sha256": "039a9ee2a958d8c90cf70cf1ddbdbdb792918f2c5ca58742d4d518ce281b0c11",
+          "bytes_sha256": "4b0f11fe2095627fd544cfb2fb20d95db0df6c081052e38581aacb902b5e3c0a"
+        }
+      ],
+      "meshes": [
+        {
+          "name": "XiaoBao_OwnerSurface",
+          "morphs": [],
+          "primitive_vertices": [
+            220338
+          ],
+          "primitive_triangles": [
+            219960
+          ]
+        }
+      ],
+      "skin_joint_counts": [
+        53
+      ],
+      "animations": [
+        "idle",
+        "walk"
+      ]
+    },
+    "after": {
+      "path": "narrator_son_articulation_v4.glb",
+      "images": [
+        {
+          "name": "Meshy_AI_Xiao_Bao_the_Feral_Mountain_Brat_20261224_texture",
+          "mime": "image/png",
+          "size": [
+            2048,
+            2048
+          ],
+          "decoded_sha256": "039a9ee2a958d8c90cf70cf1ddbdbdb792918f2c5ca58742d4d518ce281b0c11",
+          "bytes_sha256": "4b0f11fe2095627fd544cfb2fb20d95db0df6c081052e38581aacb902b5e3c0a"
+        }
+      ],
+      "meshes": [
+        {
+          "name": "XiaoBao_OwnerSurface",
+          "morphs": [],
+          "primitive_vertices": [
+            223115
+          ],
+          "primitive_triangles": [
+            219960
+          ]
+        }
+      ],
+      "skin_joint_counts": [
+        53
+      ],
+      "animations": [
+        "idle",
+        "walk"
+      ]
+    },
+    "exact_texture_pixel_hashes": true,
+    "morph_names_match": true,
+    "skin_joint_counts_match": true,
+    "triangle_counts_match": true
+  },
+  "retake": {
+    "source": "narrator_son_rigged.glb",
+    "source_sha256": "78470a4807f419dfc68039b10c4d73101e4f954e5430f3330719849385d85e37",
+    "output": "narrator_son_articulation_v4.glb",
+    "output_sha256": "c366f3e9e24a45e31e77709eb57f38c37aa6e4be2ab1ae70d8b0d881185ab958",
+    "bone_count": 53,
+    "source_vertex_count": 220338,
+    "zero_weight_count": 0,
+    "pose_quality": {
+      "idle": {
+        "edge_ratio_p99": 1.07266,
+        "edge_fraction_above_2x": 0.000005,
+        "edge_ratio_max": 3.05074,
+        "loop_position_error": 0,
+        "peak_vertex_movement": 0.0694683728578302,
+        "severe_edges_ratio_gt2_growth_gt_1cm": 0,
+        "max_edge_growth_m": 0.0098273613004018
+      },
+      "walk": {
+        "edge_ratio_p99": 1.10377,
+        "edge_fraction_above_2x": 0.000042,
+        "edge_ratio_max": 4.81086,
+        "loop_position_error": 0,
+        "peak_vertex_movement": 0.1833515626447506,
+        "severe_edges_ratio_gt2_growth_gt_1cm": 1,
+        "max_edge_growth_m": 0.02209333897838392
+      }
+    },
+    "roundtrip": {
+      "idle_Armature": [
+        1,
+        60
+      ],
+      "walk_Armature": [
+        1,
+        30
+      ]
+    },
+    "quality_scale": 1,
+    "exact_edge_repaired_vertices": 10,
+    "shoulder_gain": 1,
+    "localized_right_shoulder_repair": true,
+    "stance_fraction": 0.58,
+    "clip_ranges": {
+      "idle": [
+        1,
+        60
+      ],
+      "walk": [
+        1,
+        30
+      ]
+    },
+    "fps": 30,
+    "original_models_untouched": true
+  },
+  "production_ready": false
+}
