@@ -11,6 +11,7 @@ var lean_v := Vector2.ZERO
 var stiff := 9.0
 var phase := 0.0
 var drop_t := 0.0
+const DECORATIVE_PHYSICS := preload("res://scripts/visual/asset_physics.gd")
 const SHED := preload("res://scripts/land/shed.gd")
 var coat: ShaderMaterial                 # its own paint, once it's been hit: how much snow's on it
 var white := FULL
@@ -77,15 +78,23 @@ func upgrade_summit() -> void:
 	set_meta("base_triangles",model.get_meta("full_triangles",0))
 	set_meta("needle_cards",model.get_meta("individual_cards",0))
 
+func reset_decorative_sway() -> void:
+	lean = Vector2.ZERO
+	lean_v = Vector2.ZERO
+	if is_instance_valid(top):
+		top.rotation = Vector3.ZERO
+
+
 func _process(dt: float) -> void:
 	var wind = get_node_or_null("/root/Wind")
-	var w: Vector3 = wind.at(global_position) if wind else Vector3.ZERO
 	var t := Time.get_ticks_msec() / 1000.0
-	var flutter := 1.0 + 0.25 * sin(t * 2.3 + phase) + 0.15 * sin(t * 5.1 + phase * 2.0)
-	var push := Vector2(w.x, w.z) * 0.012 * flutter * (h / 4.0)
-	lean_v += (push * stiff - lean * stiff - lean_v * 2.2) * dt
-	lean += lean_v * dt
-	top.rotation = Vector3(lean.y, 0, -lean.x)
+	if DECORATIVE_PHYSICS.enabled():
+		var w: Vector3 = wind.at(global_position) if wind else Vector3.ZERO
+		var flutter := 1.0 + 0.25 * sin(t * 2.3 + phase) + 0.15 * sin(t * 5.1 + phase * 2.0)
+		var push := Vector2(w.x, w.z) * 0.012 * flutter * (h / 4.0)
+		lean_v += (push * stiff - lean * stiff - lean_v * 2.2) * dt
+		lean += lean_v * dt
+		top.rotation = Vector3(lean.y, 0, -lean.x)
 	if not coming.is_empty(): _come_down(dt)
 	elif coat and white < FULL and t - shaken_at > 60.0: _whiten(minf(white + dt / 40.0, FULL))      # (and it snows on it again)
 	# a strong gust shakes snow off the branches now and then
@@ -112,7 +121,9 @@ func get_hit(dir: Vector3, hard := 1.0, _who: Node = null) -> void: knock(dir * 
 
 ## It swings, its snow comes down (some of it; hit it again, or hard, and the rest does), and a twig or two.
 func knock(shove: Vector3) -> void:
-	shaken_at = Time.get_ticks_msec() / 1000.0; lean_v += Vector2(shove.x, shove.z) * 2.2; var at := global_position; SHED.twigs(self, at, _crown(), shove, h / 6.0)
+	shaken_at = Time.get_ticks_msec() / 1000.0
+	if DECORATIVE_PHYSICS.enabled(): lean_v += Vector2(shove.x, shove.z) * 2.2
+	var at := global_position; SHED.twigs(self, at, _crown(), shove, h / 6.0)
 	var sfx := get_node_or_null("/root/Sfx"); if sfx: sfx.play("thud", at + Vector3.UP, -8.0, 0.8)
 	load("res://scripts/effects/bits.gd").of(self).burst(at + Vector3.UP * h * 0.45, "needle", Color("3f5f3c"), 9, Vector3.UP, Vector3.ONE * 1.2, 1.5)
 	if white < 0.05: return

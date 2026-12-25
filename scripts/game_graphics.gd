@@ -35,6 +35,8 @@ const OPTIONS := {
 	"ambient_occlusion": [0, 1],
 	"indirect_light": [0, 1],
 	"debanding": [0, 1],
+	"asset_physics": [0, 1],
+	"snow_footprints": [0, 1],
 }
 
 # Track only material lifetimes. High textures are referenced solely by the

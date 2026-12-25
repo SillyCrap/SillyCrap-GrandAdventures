@@ -46,6 +46,27 @@ func run() -> void:
 	var script:Script=load("res://scripts/pause_scope.gd")
 	var one=script.new();root.add_child(one);host.menus[1]=one;one.setup_scope(host,1,p1.area)
 	var two=script.new();root.add_child(two);host.menus[2]=two;two.setup_scope(host,2,p2.area)
+	var ap = preload("res://scripts/visual/asset_physics.gd")
+	var fp = preload("res://scripts/visual/snow_footprints.gd")
+	expect(saves.get_setting("asset_physics")==0 and saves.get_setting("snow_footprints")==0,"fresh default both OFF")
+	saves.apply_settings(false)
+	expect(not ap.enabled() and not fp.enabled(),"fresh backend both OFF")
+	one.remembered_focus=one.graphics_buttons.asset_physics
+	two.remembered_focus=two.graphics_buttons.snow_footprints
+	await frames()
+	tap(1,JOY_BUTTON_DPAD_RIGHT)
+	expect(fp.enabled() and not ap.enabled(),"P2 D-pad independently enables footprints")
+	expect(one.graphics_buttons.snow_footprints.text.ends_with("On") and two.graphics_buttons.snow_footprints.text.ends_with("On"),"both menu labels update")
+	expect(one.remembered_focus==one.graphics_buttons.asset_physics and two.remembered_focus==two.graphics_buttons.snow_footprints,"focus isolated")
+	saves.load_settings()
+	saves.apply_settings(false)
+	expect(fp.enabled() and not ap.enabled(),"mixed setting survives reload")
+	tap(0,JOY_BUTTON_DPAD_RIGHT)
+	expect(fp.enabled() and ap.enabled(),"P1 independently enables asset physics")
+	tap(1,JOY_BUTTON_DPAD_LEFT)
+	expect(ap.enabled() and not fp.enabled(),"P2 disables only footprints")
+	saves.set_setting("asset_physics",123)
+	expect(not ap.enabled(),"invalid asset physics fails off")
 	one.remembered_focus=one.graphics_buttons.frame_limit
 	two.remembered_focus=two.graphics_buttons.anisotropy
 	await frames()

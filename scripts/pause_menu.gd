@@ -141,8 +141,10 @@ const GRAPHICS_CHOICES := {
 	"ambient_occlusion": ["Ambient Occlusion", [0, 1], ["Off", "On"]],
 	"indirect_light": ["Indirect Light (SSIL)", [0, 1], ["Off", "On"]],
 	"debanding": ["Debanding", [0, 1], ["Off", "On"]],
+	"asset_physics": ["Asset Physics", [0, 1], ["Off", "On"]],
+	"snow_footprints": ["Snow Footprints", [0, 1], ["Off", "On"]],
 }
-const GRAPHICS_ADVANCED := ["frame_limit", "vsync", "scaling_filter", "anisotropy", "mesh_detail", "bloom", "ambient_occlusion", "indirect_light", "debanding"]
+const GRAPHICS_ADVANCED := ["frame_limit", "vsync", "scaling_filter", "anisotropy", "mesh_detail", "bloom", "ambient_occlusion", "indirect_light", "debanding", "asset_physics", "snow_footprints"]
 const GRAPHICS_PAGES := ["graphics", "graphics_advanced"]
 
 var graphics_buttons := {}
@@ -2185,6 +2187,8 @@ func _graphics_page(advanced := false) -> Control:
 			"ambient_occlusion": button.tooltip_text = "Adds shading in contact creases and corners. Screen-space, not a gameplay change."
 			"indirect_light": button.tooltip_text = "Forward+ screen-space bounce light. More realistic lighting at increased GPU cost."
 			"debanding": button.tooltip_text = "Reduces visible steps in color gradients; Forward+ / Mobile renderer."
+			"asset_physics": button.tooltip_text = "Decorative tree and grass bending. Collision, attacks and player physics are unchanged."
+			"snow_footprints": button.tooltip_text = "Show lasting hoof marks, scoot grooves and ground prints. Snow contact and traction are unchanged."
 		button.gui_input.connect(func(event: InputEvent):
 			var dir := int(event.is_action_pressed("ui_right")) - int(event.is_action_pressed("ui_left"))
 			if dir != 0 and not button.disabled:

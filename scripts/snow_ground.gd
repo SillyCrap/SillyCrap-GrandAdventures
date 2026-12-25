@@ -54,11 +54,12 @@ uniform float depth = 0.14;
 uniform vec3 fresh : source_color = vec3(0.84, 0.87, 0.95);
 uniform vec3 packed_col : source_color = vec3(0.55, 0.62, 0.8);
 global uniform vec3 wind;
+global uniform bool snow_footprints_enabled;
 varying vec3 world_pos;
 varying vec2 track_slope;
 
 vec2 uv_at(vec2 xz) { return (xz - bounds.xy) / bounds.zw; }
-vec3 trail_at(vec2 xz) {
+vec3 raw_trail_at(vec2 xz) {
 	highp vec2 uv = uv_at(xz);
 	// Remote terraces use the same snow finish. A hoof or broom on the
 	// edge of town must never stretch a track across another hillside.
@@ -74,6 +75,10 @@ vec3 trail_at(vec2 xz) {
 	highp float layer = page.y * ceil(page_layout.x / page_layout.z) + page.x;
 	highp vec2 local_uv = (pixel - page * page_layout.zw + 1.0) / (page_layout.zw + 2.0);
 	return texture(trail_pages, vec3(local_uv, layer)).rgb;
+}
+vec3 trail_at(vec2 xz) {
+	vec3 t = raw_trail_at(xz);
+	return snow_footprints_enabled ? t : vec3(0.0, 0.0, t.b);
 }
 float hash(highp vec2 p) {
 	highp vec3 f = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
@@ -110,7 +115,7 @@ void vertex() {
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	VERTEX.y += height_at(world_pos.xz, trail_at(world_pos.xz));
 	track_slope = vec2(0.0);
-	if (smooth_compat_tracks) {
+	if (smooth_compat_tracks && snow_footprints_enabled) {
 		vec2 p = world_pos.xz;
 		const float reach = 0.24;
 		track_slope = vec2(

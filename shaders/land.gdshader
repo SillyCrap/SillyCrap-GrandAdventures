@@ -16,6 +16,7 @@ uniform sampler2DArray tread_pages : filter_linear, repeat_disable;      // who'
 uniform sampler2D tread_where : filter_nearest, repeat_enable;
 uniform bool trodden = false;
 global uniform float tread_now;
+global uniform bool snow_footprints_enabled;
 varying highp vec3 at;
 varying vec3 lay;
 varying vec2 more;
@@ -53,7 +54,7 @@ void fragment() {
 
 	// Footprints.
 	float print = 0.0, rim = 0.0; vec2 dip = vec2(0.0);
-	if (trodden && far < 0.12 && inside < 0.5) { highp vec2 cell = floor(at.xz / 16.0); float page = texelFetch(tread_where, ivec2(mod(cell, 64.0)), 0).r * 255.0 - 1.0;
+	if (snow_footprints_enabled && trodden && far < 0.12 && inside < 0.5) { highp vec2 cell = floor(at.xz / 16.0); float page = texelFetch(tread_where, ivec2(mod(cell, 64.0)), 0).r * 255.0 - 1.0;
 		if (page > -0.5) { float over = mix(200.0, 110.0, smoothstep(0.2, 0.5, mud)); const float e = 0.055; float soft = clamp(max(snow * 1.4, mud * 1.3), 0.15, 1.0); highp vec3 look = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz); float p = pressed(at.xz, page, cell, over); highp vec2 z = at.xz + look.xz / max(look.y, 0.35) * dent(p) * 0.10 * soft; p = pressed(z, page, cell, over); float h = dent(p); dip = vec2(dent(pressed(z + vec2(e, 0.0), page, cell, over)) - h, dent(pressed(z + vec2(0.0, e), page, cell, over)) - h) * soft * 2.1 * (1.0 - smoothstep(0.05, 0.12, far)); print = max(-h, 0.0) * soft; rim = max(h, 0.0) * soft; } }
 
 	vec3 w = pow(abs(normalize(mix(n, face, 0.5))), vec3(5.0)); w /= w.x + w.y + w.z; bool east = w.x > w.y && w.x > w.z, top = !east && w.y > w.z;

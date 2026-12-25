@@ -5,6 +5,7 @@ class_name SnowFx
 ##   landings and charges, clumps falling from trees, and breath clouds in the cold air.
 ## Pets find it in the "snowfx" group. Pieces are recycled from pools, so it never grows without limit.
 
+const PRINT_SETTING := preload("res://scripts/visual/snow_footprints.gd")
 const MAX_PRINTS := 260
 const MAX_PUFFS := 24
 const PRINT_LIFE := 14.0
@@ -314,7 +315,20 @@ func groove(at: Vector3, facing: Vector3, up := Vector3.UP) -> void:
 	_mark(at, facing, true, 1.0, up)
 
 
+func clear_decorative_prints() -> void:
+	mark_times.clear()
+	mark_shapes.clear()
+	mark_xf.clear()
+	_next_print = 0
+	_fade_clock = 0.0
+	if marks:
+		marks.visible_instance_count = 0
+	set_process(false)
+
+
 func _mark(at: Vector3, facing: Vector3, scoot: bool, scale_: float, normal: Vector3) -> void:
+	if not PRINT_SETTING.enabled():
+		return
 	var up := normal.normalized() if normal.y > .25 else Vector3.UP
 	var dir := facing.slide(up)
 	if dir.length_squared() < .0001:

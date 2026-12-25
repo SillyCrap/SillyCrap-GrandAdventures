@@ -24,6 +24,7 @@ static func get_setting(key: String):
 		load_settings()
 	return settings.get(key, DEFAULTS.get(key))
 
+
 static func set_setting(key: String, value) -> void:
 	if settings.is_empty():
 		load_settings()
@@ -35,6 +36,8 @@ static func set_setting(key: String, value) -> void:
 			GameGraphics.apply_texture_detail(settings[key])
 		elif key == "fluid_refraction":
 			preload("res://scripts/surface_optics.gd").apply(int(settings[key]) == 1)
+		elif key in ["asset_physics", "snow_footprints"]:
+			_apply_decorative_graphics()
 		elif key in ["frame_limit", "vsync"]:
 			GameGraphics.display_settings()
 		else:
@@ -47,6 +50,7 @@ static func set_setting(key: String, value) -> void:
 		cf.set_value("game", k, settings[k])
 	cf.save(SETTINGS)
 
+
 static func load_settings() -> void:
 	settings = DEFAULTS.duplicate()
 	for key: String in GameGraphics.OPTIONS:
@@ -57,7 +61,15 @@ static func load_settings() -> void:
 			var value = cf.get_value("game", k, settings[k])
 			settings[k] = GameGraphics.clean_value(k, value) if k in GameGraphics.OPTIONS else value
 
+
+static func _apply_decorative_graphics() -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	preload("res://scripts/visual/asset_physics.gd").apply(tree, int(get_setting("asset_physics")) == 1)
+	preload("res://scripts/visual/snow_footprints.gd").apply(tree, int(get_setting("snow_footprints")) == 1)
+
+
 static func apply_settings(apply_window := true) -> void:
+	_apply_decorative_graphics()
 	GameGraphics.display_settings()
 	_bus("Master", settings.master)
 	_bus("SFX", settings.effects)
@@ -71,9 +83,11 @@ static func apply_settings(apply_window := true) -> void:
 		if not settings.fullscreen:
 			GameGraphics.apply_output_resolution(settings.output_resolution)
 
+
 static func _bus(name_: String, v: float) -> void:
 	var i := AudioServer.get_bus_index(name_)
 	if i >= 0:
 		AudioServer.set_bus_volume_db(i, linear_to_db(maxf(v, 0.0001)))
 		AudioServer.set_bus_mute(i, v <= 0.001)
+
 

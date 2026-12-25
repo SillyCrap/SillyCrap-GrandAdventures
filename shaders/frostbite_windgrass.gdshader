@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_lambert, shadows_disabled;
 global uniform vec3 wind;
+global uniform bool asset_physics_enabled;
 varying float tip;
 varying float frost;
 varying float blade_tint;
@@ -9,6 +10,7 @@ void vertex() {
 	// Anchors are at UV.y = 0. This keeps roots planted while the upper blades
 	// sweep downwind; patch positions stagger gusts without CPU updates.
 	tip = UV.y;
+	if (asset_physics_enabled) {
 	vec3 at = MODEL_MATRIX[3].xyz;
 	float phase = at.x*.91 + at.z*.48;
 	float gust = .72 + .28 * sin(TIME*2.1-phase*.67);
@@ -17,6 +19,7 @@ void vertex() {
 	bend *= min(1.,.33/max(.001,length(bend)));
 	vec3 here = transpose(mat3(MODEL_MATRIX))*bend;
 	VERTEX += here*tip*tip;
+	}
 	frost = INSTANCE_CUSTOM.x;
 	blade_tint = UV2.x;
 }

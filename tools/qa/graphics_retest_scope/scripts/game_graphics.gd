@@ -12,6 +12,8 @@ const OUTPUT_MODES := {
 }
 enum AA { OFF, MSAA_2X, MSAA_4X, FXAA, SMAA, TAA }
 const AA_LABELS := ["Off", "MSAA 2×", "MSAA 4×", "FXAA", "SMAA", "TAA"]
+# Preserve the existing on-disk 0/1 IDs. FSR2 is the engine's native temporal upscaler.
+enum FILTER { BILINEAR, FSR1, FSR2 }
 static var _automatic_window_size := Vector2i.ZERO
 static var _set_resolution := false
 
@@ -26,13 +28,15 @@ const OPTIONS := {
 	"fluid_refraction": [0, 1],
 	"frame_limit": [0, 30, 40, 45, 60, 90, 120, 144, 165, 240],
 	"vsync": [0, 1],
-	"scaling_filter": [0, 1],
+	"scaling_filter": [0, 1, 2],
 	"anisotropy": [0, 1, 2, 3, 4],
 	"mesh_detail": [0, 1, 2, 4],
 	"bloom": [0, 1],
 	"ambient_occlusion": [0, 1],
 	"indirect_light": [0, 1],
 	"debanding": [0, 1],
+	"asset_physics": [0, 1],
+	"snow_footprints": [0, 1],
 }
 
 # Track only material lifetimes. High textures are referenced solely by the
@@ -127,6 +131,10 @@ static func aa_choices(renderer: StringName, handheld := false) -> Array[int]:
 
 
 static func available_aa() -> Array[int]:
+	# FSR 2.2 already performs temporal AA, including at native resolution.
+	# Keep the saved AA preference intact for when the user leaves FSR2.
+	if temporal_aa_active():
+		return [AA.OFF]
 	return aa_choices(RenderingServer.get_current_rendering_method(), OS.has_feature("android") or OS.has_feature("ios"))
 
 
@@ -229,11 +237,57 @@ static func supports_screen_reflections() -> bool:
 
 
 static func scaling_filter_choices(renderer: StringName, percent: int) -> Array:
-	return [0, 1] if percent < 100 and supports_effect("scaling_filter", renderer) else [0]
+	if not supports_effect("scaling_filter", renderer) or percent > 100:
+		return [FILTER.BILINEAR]
+	# FSR1 is spatial and has no effect at native size. FSR2 at 100% is
+	# a real native-resolution temporal AA solution; don't disable that choice.
+	return [FILTER.BILINEAR, FILTER.FSR1, FILTER.FSR2] if percent < 100 else [FILTER.BILINEAR, FILTER.FSR2]
+
+
+static func effective_scaling_filter(renderer: StringName, percent: int, chosen: int) -> int:
+	return chosen if chosen in scaling_filter_choices(renderer, percent) else FILTER.BILINEAR
+
+
+static func temporal_aa_active() -> bool:
+	return effective_scaling_filter(RenderingServer.get_current_rendering_method(),
+		effective_render_scale(SaveGame.get_setting("render_scale")), SaveGame.get_setting("scaling_filter")) == FILTER.FSR2
+
+
+static func scaling_filter_label(renderer: StringName, percent: int, chosen: int) -> String:
+	match effective_scaling_filter(renderer, percent, chosen):
+		FILTER.FSR1: return "FSR 1"
+		FILTER.FSR2: return "FSR 2.2 (native AA)" if percent == 100 else "FSR 2.2 (temporal)"
+	if not supports_effect("scaling_filter", renderer):
+		return "Bilinear (FSR unavailable)"
+	if percent > 100:
+		return "Bilinear (SSAA)"
+	if percent == 100 and chosen == FILTER.FSR1:
+		return "Bilinear (FSR1 <100%)"
+	return "Bilinear"
 
 
 static func available_scaling_filter() -> Array:
 	return scaling_filter_choices(RenderingServer.get_current_rendering_method(), effective_render_scale(SaveGame.get_setting("render_scale")))
+
+
+## This is the actual Godot viewport setter used by both the desktop root
+## and every local player view. A supplied renderer is the live renderer in
+## production; the pure capability matrix also permits isolated native QA.
+static func apply_resolution_scaling(viewport: Viewport, percent: int, renderer: StringName, chosen: int) -> int:
+	var filter := effective_scaling_filter(renderer, percent, chosen)
+	var mode := Viewport.SCALING_3D_MODE_BILINEAR
+	match filter:
+		FILTER.FSR1: mode = Viewport.SCALING_3D_MODE_FSR
+		FILTER.FSR2: mode = Viewport.SCALING_3D_MODE_FSR2
+	# Leave an upscaler before setting an above-native scale. Enter an
+	# upscaler only after the new scale is set. Avoid redundant writes.
+	if mode == Viewport.SCALING_3D_MODE_BILINEAR and viewport.scaling_3d_mode != mode:
+		viewport.scaling_3d_mode = mode
+	if not is_equal_approx(viewport.scaling_3d_scale, float(percent) / 100.0):
+		viewport.scaling_3d_scale = float(percent) / 100.0
+	if viewport.scaling_3d_mode != mode:
+		viewport.scaling_3d_mode = mode
+	return filter
 
 
 static func can_set_vsync() -> bool:
@@ -292,25 +346,16 @@ static func local_shadow_atlas(viewport: Viewport, shadows: int, compact: bool) 
 static func viewport_settings(viewport: Viewport, percent: int, shadows: int, compact := false, aa := AA.OFF) -> void:
 	if not is_instance_valid(viewport):
 		return
-	# FSR 1 is spatial only. Native/above-native use bilinear;
-	# the saved FSR preference resumes when scale is lowered again.
 	var render_percent := effective_render_scale(percent)
 	var renderer := RenderingServer.get_current_rendering_method()
-	var filter := int(SaveGame.get_setting("scaling_filter"))
-	var scale_mode := Viewport.SCALING_3D_MODE_FSR if filter == 1 and 1 in scaling_filter_choices(renderer, render_percent) else Viewport.SCALING_3D_MODE_BILINEAR
-	# Move down to the new scale before requesting an upscaler, but leave
-	# FSR before increasing above native (the engine otherwise coerces it).
-	if scale_mode == Viewport.SCALING_3D_MODE_BILINEAR:
-		viewport.scaling_3d_mode = scale_mode
-	viewport.scaling_3d_scale = float(render_percent) / 100.0
-	viewport.scaling_3d_mode = scale_mode
+	var filter := apply_resolution_scaling(viewport, render_percent, renderer, int(SaveGame.get_setting("scaling_filter")))
 	viewport.anisotropic_filtering_level = int(SaveGame.get_setting("anisotropy")) as Viewport.AnisotropicFiltering
 	# Mesh LOD threshold is in viewport pixels; zero forces original meshes.
 	# Authored distance visibility/far-dormant logic is intentionally unchanged.
 	viewport.mesh_lod_threshold = float(SaveGame.get_setting("mesh_detail"))
 	viewport.use_debanding = SaveGame.get_setting("debanding") != 0 and supports_effect("debanding", renderer)
 	local_shadow_atlas(viewport,shadows,compact)
-	var active := aa if aa in available_aa() else AA.OFF
+	var active := aa if filter != FILTER.FSR2 and aa in aa_choices(renderer, OS.has_feature("android") or OS.has_feature("ios")) else AA.OFF
 	viewport.msaa_3d = Viewport.MSAA_2X if active == AA.MSAA_2X else (Viewport.MSAA_4X if active == AA.MSAA_4X else Viewport.MSAA_DISABLED)
 	viewport.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if active == AA.FXAA else (Viewport.SCREEN_SPACE_AA_SMAA if active == AA.SMAA else Viewport.SCREEN_SPACE_AA_DISABLED)
 	viewport.use_taa = active == AA.TAA
