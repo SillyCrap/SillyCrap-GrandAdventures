@@ -1,0 +1,25 @@
+{
+  "character": "tarot_12_dread_chord_alpaca",
+  "authority": "Owner explicit correction December 25: upside down and floating, spookier",
+  "canonical_orientation": "upside_down",
+  "canonical_locomotion": "airborne hover only, no ground contact or walking feet",
+  "idle_frames": [
+    1,
+    60
+  ],
+  "walk_compatibility_frames": [
+    1,
+    30
+  ],
+  "walk_meaning": "in-place suspended hover travel, not a ground walk",
+  "fps": 30,
+  "root_horizontal_drift_allowed": false,
+  "rigid_accessory": "guitar_prop separate, original source component, no claimed grip/attachment yet",
+  "canonical_model_sha256": "f152a83acf9ea80c3dc46184273737f5adc9c57d4a7759d2cabca889b573adab",
+  "source_upright_review_sha256": "ae9d4af7af3472029485206f015023de68db32d42f381896d0696ca5f9c200f4",
+  "supersedes": "previous upright provisional authoring review derivative; never select as preferred runtime orientation",
+  "native_script": "tools/blender/rig_inverted_hover.py",
+  "production_ready": false,
+  "quality_gate": "First inverted hover passed fresh native sampled poses and rigid guitar proof; owner requests more ragdoll effect, final motion pending.",
+  "next_owner_motion_feedback": "More ragdoll effect while upside down: hanging neck and limbs with delayed, gravity-driven swaying and flexible joints."
+}

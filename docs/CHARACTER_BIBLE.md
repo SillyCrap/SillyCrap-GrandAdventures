@@ -102,3 +102,5 @@ The Tarot form of Alf must remain **upside down and floating**. The owner explic
 
 
 **Owner motion feedback, Dec 25:** Actual preview walk cycles must have visible natural elbow, knee and hock flexion, not just whole-limb swing. Use anatomically correct planted-foot push-off/recovery and weight transfer, shoulder/hip counter-motion for the individual character. Preserve intentional animal anatomy and floating creatures such as Tarot #12. These are articulation goals for the Blender authoring review, not permission to replace existing unique gameplay moves with generic loops.
+
+**Follow-up owner feedback:** The upside-down Tarot Alpaca should feel like a loose suspended ragdoll: gravity-driven hanging neck and limbs, joint flexion and delayed secondary sway, not stiff posing. The first inverted hover preview is an initial approved-direction candidate only; keep exact guitar and prioritize visible independent limb motion.

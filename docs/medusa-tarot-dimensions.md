@@ -132,3 +132,5 @@ The first physical card pickup is connected to actual Medusa in her canonical Ho
 
 
 **Owner-confirmed Dec 25, #12:** Keep the Tarot Alpaca upside down and floating, not grounded or upright. The idle and locomotion should have eerie suspended drift. The compatibility clip may retain the `walk` name but must represent hovering rather than leg steps. Further combat/guitar attachment is a separate authored task.
+
+**Owner follow-up after the actual hover preview:** Add more ragdoll motion to the upside-down Alpaca. Limbs and neck hang loosely under gravity and lag the body sway; no upright posture and no ordinary walk. Original separate guitar remains unaltered.

@@ -1,0 +1,126 @@
+{
+  "source_candidate_sha256": "ae9d4af7af3472029485206f015023de68db32d42f381896d0696ca5f9c200f4",
+  "output_sha256": "f152a83acf9ea80c3dc46184273737f5adc9c57d4a7759d2cabca889b573adab",
+  "bone_count": 24,
+  "source_triangles": 1797598,
+  "roundtrip_triangles": 1797598,
+  "zero_weight_vertices": 0,
+  "texture_pixels_identical": true,
+  "native_mesh_coordinates_uv_unchanged": true,
+  "canonical_intent": "upside down, entirely airborne, idle breathing and hover travel (walk compatibility), no human/animal footfall cycle",
+  "source_upright_head_minus_feet_m": 1.5275310277938843,
+  "inverted_rest_feet_minus_head_m": 1.3483762741088867,
+  "source_height_m": 1.8858411312103271,
+  "ground_reference_z": 0,
+  "whole_rig_transform_matrix": [
+    [
+      -1,
+      0,
+      -8.742277657347586e-8,
+      0
+    ],
+    [
+      0,
+      1,
+      0,
+      0
+    ],
+    [
+      8.742277657347586e-8,
+      0,
+      -1,
+      1.3776695728302002
+    ],
+    [
+      0,
+      0,
+      0,
+      1
+    ]
+  ],
+  "roundtrip_actions": {
+    "idle_Armature": [
+      1,
+      60
+    ],
+    "walk_Armature": [
+      1,
+      30
+    ]
+  },
+  "native_pose_quality": {
+    "idle": {
+      "frames_checked": 13,
+      "minimum_head_below_both_feet_m": 1.3269346952438354,
+      "minimum_ground_clearance_m": 0.3871427665869134,
+      "root_horizontal_drift_m": 2.3283064365386963e-10,
+      "root_vertical_hover_travel_m": 0.06777000427246094,
+      "loop_position_error_m": 0,
+      "peak_vertex_movement_m": 0.15349743747745653,
+      "severe_edges_peak": 0,
+      "severe_edges_unique": 0,
+      "max_edge_growth_m": 0.001282569020986557,
+      "max_edge_ratio_p99": 1.016156554222107
+    },
+    "walk": {
+      "frames_checked": 16,
+      "minimum_head_below_both_feet_m": 1.3174718618392944,
+      "minimum_ground_clearance_m": 0.35891186502692984,
+      "root_horizontal_drift_m": 2.3283064365386963e-10,
+      "root_vertical_hover_travel_m": 0.11981034278869629,
+      "loop_position_error_m": 0,
+      "peak_vertex_movement_m": 0.21371302729381994,
+      "severe_edges_peak": 0,
+      "severe_edges_unique": 0,
+      "max_edge_growth_m": 0.0017106467857956886,
+      "max_edge_ratio_p99": 1.02152681350708
+    }
+  },
+  "emitted_pose_quality": {
+    "idle": {
+      "frames_checked": 13,
+      "minimum_head_below_both_feet_m": 1.3269344568252563,
+      "minimum_ground_clearance_m": 0.38714252816833494,
+      "root_horizontal_drift_m": 1.862645149230957e-9,
+      "root_vertical_hover_travel_m": 0.06777000427246094,
+      "loop_position_error_m": 0,
+      "peak_vertex_movement_m": 0.15349747635172528,
+      "severe_edges_peak": 0,
+      "severe_edges_unique": 0,
+      "max_edge_growth_m": 0.0012825671583414078,
+      "max_edge_ratio_p99": 1.0161560773849487
+    },
+    "walk": {
+      "frames_checked": 16,
+      "minimum_head_below_both_feet_m": 1.31747168302536,
+      "minimum_ground_clearance_m": 0.3589118650269325,
+      "root_horizontal_drift_m": 3.725290298461914e-9,
+      "root_vertical_hover_travel_m": 0.11981034278869629,
+      "loop_position_error_m": 0,
+      "peak_vertex_movement_m": 0.21371307342019794,
+      "severe_edges_peak": 0,
+      "severe_edges_unique": 0,
+      "max_edge_growth_m": 0.0017106300219893456,
+      "max_edge_ratio_p99": 1.0215286016464233
+    }
+  },
+  "production_ready": false,
+  "rigid_surface": {
+    "protected_bone": "guitar_prop",
+    "source_rigid_uv_split_vertices": 150066,
+    "output_rigid_uv_split_vertices": 150070,
+    "source_rigid_unique_positions": 121057,
+    "output_rigid_unique_positions": 121057,
+    "rigid_triangle_count": 242214,
+    "all_triangle_count": 1797598,
+    "rigid_unique_position_max_bidirectional_error_m": 3.378532369424647e-7,
+    "rigid_triangle_connectivity_exact_by_source_vertex_id": true,
+    "triangle_corner_uv_exact": true,
+    "triangle_corner_uv_max_delta": 0,
+    "accessory_weights_all_exact_single_bone": true,
+    "original_material_texture_pixels_identical": true,
+    "bone_count": 24,
+    "source_sha256": "c7ddb5dee4c03582403c0aa69d92310ce314f38f38bb7f67df5a12e6eb5594c7",
+    "output_sha256": "f152a83acf9ea80c3dc46184273737f5adc9c57d4a7759d2cabca889b573adab"
+  }
+}
