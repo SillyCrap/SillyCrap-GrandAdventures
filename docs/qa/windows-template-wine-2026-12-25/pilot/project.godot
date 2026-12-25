@@ -1,0 +1,7 @@
+config_version=5
+[application]
+config/name="GAD Windows Template Headless QA"
+run/main_scene="res://probe.tscn"
+config/features=PackedStringArray("4.8", "Forward Plus")
+[rendering]
+renderer/rendering_method="gl_compatibility"

@@ -1,0 +1,1 @@
+Windows PE artifact: 104406984 bytes; SHA256 4ebd2c2d146d31bedc99173c86dc9adae31c2d2055a90506898bc0d82b7837e9; PE32+ x86-64 GUI; embedded GDPC length3004; exporter exit0; Wine PE exit134; independent cmd exit134; no program scene receipt.
