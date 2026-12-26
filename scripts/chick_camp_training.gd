@@ -1,6 +1,8 @@
 extends StaticBody3D
 ## Real optional obstacles, training terraces and a seat-independent local
 ## hurdle timeboard. Through routes never require a jump or special move.
+signal trial_started(body:Pet)
+signal trial_finished(body:Pet, seconds:float)
 const PLAN:=preload("res://scripts/chick_camp_training_landform.gd")
 const CAMP:=preload("res://scripts/chick_camp_landform.gd")
 var batch:=preload("res://scripts/visual/timber_batch.gd").new(16.)
@@ -397,6 +399,7 @@ func _gate_entered(body:Node3D,index:int)->void:
 	var id:int=body.get_instance_id()
 	if index==0:
 		_runs[id]={"next":1,"start":_clock}
+		trial_started.emit(body)
 		return
 	if not _runs.has(id):return
 	var data:Dictionary=_runs[id]
@@ -409,6 +412,7 @@ func _gate_entered(body:Node3D,index:int)->void:
 	if elapsed<.5 or elapsed>90.:return
 	var seat:int=int(body.prefix.trim_prefix("p").trim_suffix("_"))
 	scores[seat]=minf(float(scores.get(seat,INF)),elapsed)
+	trial_finished.emit(body,elapsed)
 	_timeboard.text="HURDLE TRIAL\nP%d  %.2fs  BEST %.2fs"%[seat,elapsed,scores[seat]]
 
 func _process(delta:float)->void:

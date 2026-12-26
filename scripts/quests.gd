@@ -22,6 +22,10 @@ const JOBS := {
 		"ask": "Wind took my hat. Last I saw, it was going over the Spires. Find it? Two gold.",
 		"find": true, "done": "My hat! Smells of gorge. Lovely. Two gold, as promised.",
 		"wait": "Over the Spires, it went. Up past the rope bridges."},
+	"cheeks_drill": {"giver":"Cheeks","to":"Cheeks","pay":2,"chance":65,"trial":true,
+		"ask":"Cadet! Cross all three training hurdles in order, then report back. Two gold if you finish the drill!",
+		"done":"Not completely hopeless! Squad, salute. Two gold for finishing the drill.",
+		"wait":"Start at the hurdle trial board, cross all three logs, then back to me."},
 }
 
 # The Queen is a conversation, not a new requirement for reaching the summit.
@@ -38,6 +42,9 @@ var carrier_seat := {}               # job -> preferred controller slot, not a c
 var hat_recovered := false
 var hat_delivered := false  # durable reveal milestone; no replay when returning
 var _hat_visual: Node3D
+var trial_done := false
+var _trial_course: Node3D
+var _trial_started_pet := 0
 const HAT_LOAD_RADIUS := 12.0
 const HAT_KEEP_RADIUS := 22.0
 var carrier := {}                    # job -> the pet doing it
@@ -69,6 +76,7 @@ func setup(main_) -> Quests:
 	for k in JOBS:
 		state[k] = ""
 	_place_hat.call_deferred()
+	_connect_trial.call_deferred()
 	rocco_job=ROCCO_JOB.new().setup(main_)
 	add_child(rocco_job)
 	return self
@@ -86,6 +94,33 @@ func _place_hat() -> void:
 	props["hat"] = hat
 
 
+func _connect_trial() -> void:
+	if not is_instance_valid(main) or not is_instance_valid(main.level):return
+	var course=main.level.get_node_or_null("CheeksChickCamp/CheeksTrainingTerraces")
+	if not is_instance_valid(course) or _trial_course==course:return
+	_trial_course=course
+	_trial_course.trial_started.connect(_on_trial_started)
+	_trial_course.trial_finished.connect(_on_trial_finished)
+
+func _on_trial_started(p:Pet) -> void:
+	if main.guest or not main.is_playing() or state.get("cheeks_drill")!="on" or trial_done:return
+	var owner=CARRIER_SEATS.pet_for(main,carrier_seat.get("cheeks_drill",1))
+	if p==owner and p.controlled and not p.puppet:
+		_trial_started_pet=p.get_instance_id()
+
+func _on_trial_finished(p:Pet, _seconds:float) -> void:
+	if main.guest or not main.is_playing() or state.get("cheeks_drill")!="on" or trial_done:return
+	if p.get_instance_id()!=_trial_started_pet or p!=CARRIER_SEATS.pet_for(main,carrier_seat.get("cheeks_drill",1)):return
+	if not schedule.set_phase("cheeks_drill",carrier_seat.get("cheeks_drill",1),0,1,true):return
+	trial_done=true
+	_trial_started_pet=0
+	_note("Training complete: report back to Cheeks.",p)
+
+func trial_target():
+	if trial_done:return main.folk.by_name.get("Cheeks")
+	if is_instance_valid(_trial_course):return _trial_course.get_node_or_null("HurdleGate0")
+	return null
+
 func to_save() -> Dictionary:
 	var out := {"_schedule": schedule.to_save()}
 	for k in JOBS:
@@ -94,6 +129,7 @@ func to_save() -> Dictionary:
 	if out.has("hat") and state["hat"] == "on":
 		out["hat"]["recovered"] = hat_recovered
 		out["hat"]["delivered"] = hat_delivered
+	if out.has("cheeks_drill") and state["cheeks_drill"]=="on":out["cheeks_drill"]["trial_done"]=trial_done
 	return out
 
 
@@ -106,6 +142,8 @@ func restore(value) -> void:
 	carrier_seat.clear()
 	hat_recovered = false
 	hat_delivered = false
+	trial_done=false
+	_trial_started_pet=0
 	_clear_hat_visual()
 	done_count = 0
 	for k in JOBS:
@@ -119,6 +157,8 @@ func restore(value) -> void:
 				hat_recovered = recovered is bool and recovered
 				var delivered = saved.get("delivered", false)
 				hat_delivered = hat_recovered or (delivered is bool and delivered)
+			elif k=="cheeks_drill":
+				trial_done=saved.get("trial_done",false)==true and schedule.accepted(k).get("phase",0)==1
 		elif state[k] == "done":
 			done_count += 1
 	_refresh_hat()
@@ -210,7 +250,7 @@ func _process(dt: float) -> void:
 					_pick_up_hat(p)
 				elif pressed and to and p.global_position.distance_to(to.global_position) < REACH:
 					_seen[p] = p.last_interact_t
-					if carrier.get(k) == p and (not j.get("find", false) or hat_recovered):
+					if carrier.get(k) == p and (not j.get("find", false) or hat_recovered) and (not j.get("trial",false) or trial_done):
 						_finish(k, p, to)
 					elif giver and to == giver:
 						giver.say(j.wait)
@@ -266,6 +306,12 @@ func _take(k: String, p, giver) -> void:
 	carrier_seat[k] = seat
 	_sync_carriers()
 	giver.say(j.ask)
+	if k=="cheeks_drill":
+		_connect_trial()
+		_trial_started_pet=0
+		giver.play_act()
+		_note("New job: finish Cheeks’ hurdle drill (2 gold)",p)
+		return
 	Narrator.tell(p, "job_" + k, p)
 	_refresh_hat()
 	_note("New job: " + ("carry the honey to Abbot Gyal (%d gold)" if k == "delivery" else "find Old Wen's hat at the Spires (%d gold)") % j.pay, p)
@@ -289,13 +335,16 @@ func _pick_up_hat(p) -> void:
 
 func _finish(k: String, p, to) -> void:
 	var j: Dictionary = JOBS[k]
+	if k=="cheeks_drill" and (not trial_done or schedule.accepted(k).get("phase",0)!=1):return
+	if k=="cheeks_drill" and schedule.complete(k,carrier_seat.get(k,1),true,not main.guest)!=j.pay:return
 	state[k] = "done"
 	# Close the original offer claim before credit. Legacy accepted jobs
 	# intentionally retain their existing carrier-seat fallback on reload.
-	schedule.complete(k,carrier_seat.get(k,1),true,not main.guest)
+	if k!="cheeks_drill":schedule.complete(k,carrier_seat.get(k,1),true,not main.guest)
 	done_count += 1
 	to.say(j.done)
-	Narrator.tell(p, "job_%s_done" % k, p)
+	if k=="cheeks_drill":to.play_act()
+	else:Narrator.tell(p, "job_%s_done" % k, p)
 	carrier.erase(k)
 	carrier_seat.erase(k)
 	if k == "delivery":

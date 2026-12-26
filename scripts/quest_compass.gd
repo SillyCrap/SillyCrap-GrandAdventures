@@ -3,7 +3,7 @@ extends Node3D
 ## no HUD. Consumable stock is separate from permanent story discoveries;
 ## it only points at genuine active objectives.
 const ROCCO := preload("res://scripts/rocco_bell_quest.gd")
-const IDS := ["opening", "story", "delivery", "hat", "rocco", "tarot_medusa"]
+const IDS := ["opening", "story", "delivery", "hat", "cheeks_drill", "rocco", "tarot_medusa"]
 var main
 var _selected := {}
 var _pending := {}
@@ -202,6 +202,8 @@ func _target(slot: int, quest_id: String):
 				if main.quests.hat_recovered:
 					return main.folk.by_name.get("Old Wen")
 				return main.quests.props.get("hat")
+		"cheeks_drill":
+			if main.quests.state.get("cheeks_drill")=="on":return main.quests.trial_target()
 		"rocco":
 			var job = main.quests.rocco_job
 			if is_instance_valid(job):
@@ -234,7 +236,7 @@ func _quest_active(id: String, slot: int) -> bool:
 			return Game.opening_chapter.enrolled() and not Game.opening_chapter.complete()
 		"story":
 			return is_instance_valid(main.story) and not main.story.beaten
-		"delivery", "hat":
+		"delivery", "hat", "cheeks_drill":
 			return is_instance_valid(main.quests) and main.quests.state.get(id) == "on"
 		"rocco":
 			if is_instance_valid(main.quests):
