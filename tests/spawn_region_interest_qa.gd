@@ -14,8 +14,8 @@ func run()->void:
  check(not I.production_enabled(PackedStringArray([I.REFERENCE_FLAG]),true,true),"explicit diagnostic reference remains possible")
  check(I.production_enabled(PackedStringArray([I.QA_FLAG]),false,false),"native source exercises production path")
  check(I.select({},{"kind":"adventure","data":{"fresh":true,"host":true}},true).is_empty(),"LAN host stays on safe existing path")
- var keys={"west_switchback_dock":Vector3i(1,2,3),"bear_wharf":Vector3i(4,5,6),"bear_watch_terrace":Vector3i(7,8,9)}
- var pads={Vector3i(1,2,3):[],Vector3i(4,5,6):[],Vector3i(7,8,9):[]}
+ var keys={"west_switchback_dock":Vector3i(1,2,3),"bear_wharf":Vector3i(4,5,6),"bear_watch_terrace":Vector3i(7,8,9),"three_lantern_city":Vector3i(10,11,12)}
+ var pads={Vector3i(1,2,3):[],Vector3i(4,5,6):[],Vector3i(7,8,9):[],Vector3i(10,11,12):[]}
  check(I.certified_site_keys({"pads":pads,"deferred_harbor_site_keys":keys})==keys,"seal binds each exact deferred key")
  check(I.certified_site_keys({"pads":pads}).is_empty(),"old seal cannot skip exact registry")
  var fresh:Dictionary=I.select({},{"kind":"adventure","data":{"fresh":true}},true)

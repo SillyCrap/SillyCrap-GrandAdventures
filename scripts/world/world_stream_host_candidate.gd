@@ -356,6 +356,8 @@ func selected_dispatch_ready()->bool:
   var sealed:Dictionary=verified_package.registry()
   var original:Dictionary=game.get("_checkpoint_site_pads")
   var cold:Array=main.level.passenger_network.cold_checkpoint_sites() if is_instance_valid(main.level.passenger_network) else []
+  var city=main.level.high.get_node_or_null("Three Lantern City")
+  if is_instance_valid(city):cold.append_array(city.cold_checkpoint_sites())
   var omitted:=[]
   if not cold.is_empty():
    var sites=preload("res://scripts/world/spawn_region_interest.gd").certified_site_keys(sealed)

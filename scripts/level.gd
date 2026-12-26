@@ -241,7 +241,7 @@ func _build_hollow() -> void:
 
 
 func _build_high(streamed:Dictionary) -> void:
-	high = HighMountain.new().build(self,streamed.get("high",{}))                                # the real mountain, on up from Summit Camp
+	high = HighMountain.new().build(self,streamed.get("high",{}),streamed.get("spawn_interest",{}))                                # the real mountain, on up from Summit Camp
 	add_child(high)
 
 

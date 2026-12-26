@@ -11,7 +11,7 @@ const WINDOW_SPILL := preload("res://scripts/visual/dusk_spill.gd")
 
 ## A sweeping hip roof over a [w] x [d] building: eaves [overhang] out, [rise] high, the corners curling up by
 ## [lift]. Tiles on top, dark wood underneath. Its origin is the middle of the eaves.
-static func roof(w: float, d: float, rise: float, overhang := 0.9, lift := 0.55, tiles: Material = null) -> Node3D:
+static func roof(w: float, d: float, rise: float, overhang := 0.9, lift := 0.55, tiles: Material = null, resolution:=Vector2i(14,7)) -> Node3D:
 	var root := Node3D.new()
 	var W := w + overhang * 2.0
 	var D := d + overhang * 2.0
@@ -24,8 +24,8 @@ static func roof(w: float, d: float, rise: float, overhang := 0.9, lift := 0.55,
 	]
 	var top := SurfaceTool.new(); top.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var under := SurfaceTool.new(); under.begin(Mesh.PRIMITIVE_TRIANGLES)
-	const NU := 14
-	const NV := 7
+	var NU:=clampi(resolution.x,3,14)
+	var NV:=clampi(resolution.y,2,7)
 	for f in faces:
 		var grid := []
 		for j in NV + 1:

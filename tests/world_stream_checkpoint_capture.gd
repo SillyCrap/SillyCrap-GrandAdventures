@@ -69,7 +69,7 @@ static func capture(main:Node3D,source_commit:String)->Dictionary:
   home_owners.append("independent:"+String(main.level.get_path_to(home)))
  var companion_returns:={}
  var deferred_harbor_site_keys:={}
- var harbor_sites=preload("res://scripts/world/spawn_region_interest.gd").PORT_SITES
+ var harbor_sites=preload("res://scripts/world/spawn_region_interest.gd").DEFERRED_SITES
  for fire in main.level.campfires:
   var center:Vector3=fire.checkpoint_position()
   var key:=Vector3i((center*10.).round())

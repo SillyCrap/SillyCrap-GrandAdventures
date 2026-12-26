@@ -458,7 +458,7 @@ func _ready() -> void:
 	if val and is_instance_valid(val.bog): preload("res://scripts/world/frogs.gd").on(self, val.bog)      # (the rest of the Ralphs: only for show, so they aren't in [all])
 	_high_lake_sellers()
 	if main.level.high and main.level.high.has_node("Three Lantern City"):
-		add_child(preload("res://scripts/snow_city_locals.gd").new().build(self,main.level.high.get_node("Three Lantern City"),main.level.high))
+		install_snow_city_locals(main.level.high.get_node("Three Lantern City"))
 	var freight=main.level.find_child("MountGloomWharf",true,false)
 	if freight!=null:
 		add_child(preload("res://scripts/brassworks_crew.gd").new().build(self,freight))
@@ -483,6 +483,10 @@ func _ready() -> void:
 			break
 	# Append named dimensional researchers after existing resident indices.
 	load("res://scripts/rider_waite_guides_actor.gd").install(self)
+
+func install_snow_city_locals(city:Node)->void:
+	if not is_instance_valid(city) or not city.is_resident() or has_node("ThreeLanternCityLocals"):return
+	add_child(preload("res://scripts/snow_city_locals.gd").new().build(self,city,main.level.high))
 
 func _high_lake_sellers() -> void:
 	var high=main.level.high

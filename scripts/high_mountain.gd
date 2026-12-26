@@ -79,7 +79,7 @@ var plants := 0
 static var _noise: FastNoiseLite
 
 
-func build(level,streamed:Dictionary={}) -> HighMountain:
+func build(level,streamed:Dictionary={},spawn_interest:Dictionary={}) -> HighMountain:
 	name = "HighMountain"
 	terrain = level.terrain
 	w = int((X1 - X0) / STEP) + 1
@@ -104,7 +104,8 @@ func build(level,streamed:Dictionary={}) -> HighMountain:
 	towns = ClimbTowns.new().build(level,self)                                      # Lantern Pass, the monastery
 	add_child(towns)
 	add_child(FORTRESS.new().build(self))
-	add_child(load("res://scripts/snow_city.gd").new().build(self))
+	var city=load("res://scripts/snow_city.gd").new()
+	add_child(city.prepare(self,spawn_interest))
 	add_child(preload("res://scripts/snowy_ridge_outpost.gd").new().build(self))
 	alf_farm = AlfFarm.new().build(self)
 	add_child(alf_farm)

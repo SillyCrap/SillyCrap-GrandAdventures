@@ -25,6 +25,81 @@ var blocks:Array=[]
 var links:Array=[]
 ## Store fronts face the winding alleys, each with its own footprint.
 const SHOP_NAMES:=["Ginger Steam Tea","Golden Honey Buns","Jade Thread & Silk","Lucky Pie Cart","Snowdrop Noodles","Lantern Maker","Little Paw Pottery","Warm Wool & Boots","Mountain Paper & Ink","Clover Dumplings","Bell Chime Traders","Amber Hot Chocolate","Mooncake Bakery","Snow Finch Apothecary","Honey Rice Kitchen","Red Cedar Gifts","Mountain Mugs","Tea & Trail Wraps","Lucky Warming House","Heavenly Candied Nuts"]
+# Exact city identity/arrival remains mounted even while the detailed
+# buildings, rooms, shops, lifts, local residents and collision are cold.
+var _resident:=false
+var _building:=false
+var _proxy:Node3D
+var _poll:=0.
+const LEAD_XZ:=110.
+const LEAD_Y:=50.
+static func point_near(at:Vector3)->bool:
+ return at.is_finite() and at.y>=44.-LEAD_Y and at.y<=80.+LEAD_Y and PLAN.BOUNDS.grow(LEAD_XZ).has_point(Vector2(at.x,at.z))
+func is_resident()->bool:return _resident
+func cold_checkpoint_sites()->Array:return [] if is_resident() else ["three_lantern_city"]
+func prepare(ground:Node,interest:Dictionary)->Node3D:
+ if interest.is_empty() or Array(interest.get("points",[])).any(func(at):return point_near(at)):return build(ground)
+ name="Three Lantern City";terrain=ground
+ _arrival_anchor()
+ _proxy=_vista_proxy();add_child(_proxy)
+ return self
+func _arrival_anchor()->void:
+ if has_node("Arrival"):return
+ var arrival:=Node3D.new();arrival.name="Arrival";arrival.position=PLAN.ORIGIN;add_child(arrival)
+func _vista_proxy()->Node3D:
+ var far:=Node3D.new();far.name="CityVistaProxy"
+ var pieces=BATCH.new(32.)
+ var palette:Array[Material]=[]
+ for c in [Color("#e7d4b4"),Color("#cbc7b9"),Color("#b8c6c6"),Color("#e0bba1")]:
+  var mat:=StandardMaterial3D.new();mat.albedo_color=c;mat.roughness=.9;palette.append(mat)
+ var lots:Array=PLAN.lots()
+ for i in lots.size():
+  var lot:Array=lots[i];var a:Vector4=lot[0];var at:=_lot_fit(lot);var axis:=Basis(Vector3.UP,deg_to_rad(lot[2]))
+  var style:int=posmod(i+int(lot[5]),4);var floors:int=3+posmod(i*5+int(lot[5]),3)
+  if lot[3]==1:floors=maxi(3,floors-1)
+  var sw:=a.z;var sd:=a.w
+  for k in floors:
+   var ww:=a.z;var dd:=a.w
+   if k>=2 and style==1 and k==floors-1:ww*=.73;dd*=.82
+   if k>=2 and style==3 and k>=floors-2:ww*=.87;dd*=.91
+   sw=ww;sd=dd
+   var y:=float(k)*BLOCK.LEVEL
+   pieces.box(at+Vector3.UP*(y+BLOCK.LEVEL*.5),Vector3(ww,BLOCK.LEVEL-.08,dd),palette[style],axis)
+   pieces.box(at+Vector3.UP*y,Vector3(ww+.07,.18,dd+.07),dark,axis)
+   for x in [-.23,.23]:
+    pieces.box(at+axis*Vector3(x*ww,y+1.5,dd*.5+.04),Vector3(ww*.19,.95,.06),glow,axis)
+  var tile:String=["green","grey","red","grey"][style];var rise:=1.55+float(style%3)*.40
+  var roof:Node3D
+  if style==2:
+   roof=Architecture.roof(sd,sw,rise,.74,.50,Mats.roof(tile),Vector2i(5,3));roof.rotation.y=PI*.5+deg_to_rad(lot[2])
+  else:
+   roof=Architecture.roof(sw,sd,rise,.82,.64,Mats.roof(tile),Vector2i(5,3));roof.rotation.y=deg_to_rad(lot[2])
+  roof.position=at+Vector3.UP*(float(floors)*BLOCK.LEVEL+.12);far.add_child(roof)
+  for mesh in roof.find_children("*","MeshInstance3D",true,false):mesh.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ pieces.install(far,"CityVista",false)
+ return far
+func _process(dt:float)->void:
+ if _resident or _building or not is_instance_valid(_proxy):return
+ _poll-=dt
+ if _poll>0.:return
+ _poll=.25
+ var host=get_tree().root.get_node_or_null("Main")
+ if not is_instance_valid(host) or not host.is_playing():return
+ for pet in host.all_pets():
+  if is_instance_valid(pet) and not pet.roster_dormant and point_near(pet.global_position):
+   _building=true
+   _hydrate.call_deferred(host)
+   return
+func _hydrate(host:Node)->void:
+ if not is_instance_valid(host) or not is_inside_tree():return
+ build(terrain)
+ if is_instance_valid(_proxy):_proxy.queue_free();_proxy=null
+ await get_tree().physics_frame
+ await get_tree().physics_frame
+ if not is_instance_valid(host) or not is_inside_tree():return
+ await load("res://scripts/upper_route_checkpoints.gd").install(host.level,["three_lantern_city"])
+ if is_instance_valid(host.folk):host.folk.install_snow_city_locals(self)
+ _building=false
 func build(ground:Node)->Node3D:
  name="Three Lantern City";terrain=ground
  body=StaticBody3D.new();body.name="CitySolidFoundations";add_child(body)
@@ -54,8 +129,9 @@ func build(ground:Node)->Node3D:
  _street_furniture()
  _plant_courtyards()
  # Arrival anchor: clean native paving, not a building or lift car.
- var arrival:=Node3D.new();arrival.name="Arrival";arrival.position=PLAN.ORIGIN;add_child(arrival)
+ _arrival_anchor()
  batch.install(self,"CityTimberStoneAndLanterns")
+ _resident=true
  return self
 func ORIGIN_X()->float:return 82.
 func _seat(p:Vector2)->Vector3:return Vector3(p.x,terrain.land_face_y(p.x,p.y),p.y)

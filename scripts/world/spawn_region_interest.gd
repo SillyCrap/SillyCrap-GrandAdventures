@@ -6,6 +6,7 @@ const FLAG:="--experimental-spawn-local-harbors" # legacy source QA only
 const REFERENCE_FLAG:="--full-world-startup-reference"
 const QA_FLAG:="--spawn-local-production-qa"
 const PORT_SITES:=["west_switchback_dock","bear_wharf","bear_watch_terrace"]
+const DEFERRED_SITES:=["west_switchback_dock","bear_wharf","bear_watch_terrace","three_lantern_city"]
 
 static func production_enabled(args:PackedStringArray,exported:bool,interactive:bool)->bool:
  if "--no-thread" in args or REFERENCE_FLAG in args:return false
@@ -15,9 +16,9 @@ static func production_enabled(args:PackedStringArray,exported:bool,interactive:
 # native registry key. The old complete-world certificate remains intact.
 static func certified_site_keys(registry:Dictionary)->Dictionary:
  var sites=registry.get("deferred_harbor_site_keys",{})
- if not sites is Dictionary or sites.size()!=PORT_SITES.size():return {}
+ if not sites is Dictionary or sites.size()!=DEFERRED_SITES.size():return {}
  var keys:=[]
- for site in PORT_SITES:
+ for site in DEFERRED_SITES:
   var key=sites.get(site)
   if not key is Vector3i or key in keys or not registry.get("pads",{}).has(key):return {}
   keys.append(key)
