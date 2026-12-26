@@ -271,8 +271,41 @@ static func things(ground: Callable) -> Dictionary:
 	hold.free(); return {"homes": all, "one": one, "many": where.size()}
 
 
+## This decorative city has no traversable streaming requirement. Keep its
+## original near/plain hill cell pairs resident, with one common distance
+## origin per pair and conservative frustum bounds. The buried terrain
+## occlusion proxy of Lantern Town must not make the distant hill disappear
+## while its buildings remain. Only its own ground meshes bypass occlusion;
+## normal depth testing, frustum culling and near/plain LOD stay enabled.
+static func _keep_vista_ground(land: Node3D, cells: Array) -> int:
+	# Skin.show publishes near and far consecutively. Some baked pairs
+	# deliberately share the exact same mesh resource, so a mesh-keyed
+	# dictionary would silently lose one of the two nodes.
+	var nodes: Array[MeshInstance3D] = []
+	for c in land.get_children():
+		if c is MeshInstance3D and c.mesh != null:
+			nodes.append(c)
+	if nodes.size() != cells.size() * 2:
+		return 0
+	var pairs := 0
+	for i in cells.size():
+		var q: Array = cells[i]
+		var near := nodes[i * 2]
+		var far := nodes[i * 2 + 1]
+		if q.size() < 2 or near.mesh != q[0] or far.mesh != q[1]:
+			continue
+		var bounds := near.mesh.get_aabb().merge(far.mesh.get_aabb())
+		near.custom_aabb = bounds
+		far.custom_aabb = bounds
+		near.ignore_occlusion_culling = true
+		far.ignore_occlusion_culling = true
+		pairs += 1
+	return pairs
+
+
 static func put_up() -> Node3D:
 	var it: Resource = load(FILE); var root := Node3D.new(); root.name = "ValleyCity"; var land: Node3D = it.build(); land.name = "Hill"; root.add_child(land); var paint: Material = MAKER.surface(MAKER.roll(LOOK))
+	_keep_vista_ground(land, it.cells)
 	for body in land.find_children("*", "CollisionObject3D", true, false): body.free()                              # (nobody gets there)
 	for k in it.notes.homes.size():
 		var q: Array = it.notes.homes[k]; var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.mesh = q[2] if load("res://scripts/visual/how_fine.gd").lite else q[0]; mm.instance_count = q[1].size() / 16; mm.buffer = q[1]
