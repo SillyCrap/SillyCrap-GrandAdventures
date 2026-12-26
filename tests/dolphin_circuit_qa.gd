@@ -110,6 +110,7 @@ func landed_on(actor, berth: int) -> bool:
 
 
 func run() -> void:
+	for slot in range(1,6):root.get_node("Game").add_gold(36,slot)
 	world = PortWorld.new()
 	world.name = "ShuttleQAFixture"
 	root.add_child(world)

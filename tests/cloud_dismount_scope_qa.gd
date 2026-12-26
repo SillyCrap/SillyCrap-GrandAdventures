@@ -16,6 +16,7 @@ func run()->void:
  var dock:=StaticBody3D.new();dock.position=p.BEAR_LAND-Vector3.UP*.3;w.add_child(dock)
  var s:=CollisionShape3D.new();var box:=BoxShape3D.new();box.size=Vector3(9,.6,7.6);s.shape=box;dock.add_child(s)
  var f=load("res://scripts/props/dolphin_ferry.gd").new().build_circuit(w,saddles,lands,{"berth_yaws":yaws,"berth_offset":func(i):return h.bob_offset() if i==0 else Vector3.ZERO,"dwell":1000.,"start_stop":3,"cruise_speed":36.,"arc_heights":[145.,200.,185.,175.],"mid_offsets":[Vector3(-70,0,0),Vector3(70,0,-35),Vector3(0,0,-70),Vector3(182,0,0)],"air_leads":[220.,215.,230.,215.]});w.add_child(f)
+ root.get_node("Game").restore_wallets({"1":{"gold":24},"2":{"gold":24}})
  var failures:=0
  for phase in [0.,.25,.5,.75]:
   var pets:Array=[]

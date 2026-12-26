@@ -279,6 +279,7 @@ func run()->void:
  while game.pause==null or not game.is_processing():await process_frame
  print("MAIN READY wall seconds ",(Time.get_ticks_msec()-boot_start)/1000.)
  game.start(1,0)
+ for slot in [1,2]:root.get_node("Game").add_gold(36,slot)
  await spin(15)
  if not check(game.is_playing() and game.players.size()==2,"two local actual heroes playing"):quit(1);return
  var pets:Array=[game.player(1).pet,game.player(2).pet]

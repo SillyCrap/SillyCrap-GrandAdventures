@@ -3003,6 +3003,7 @@ func test_up_the_ridge_to_cloud_dock() -> void:
 
 
 func test_the_dolphin_ferry_flies_you_to_west_switchback() -> void:
+	root.get_node("Game").add_gold(6,1) # fare-funded physical ferry regression
 	var f = lv.ridge.ferry
 	check(f != null and f.main != null, "a dolphin ferry waits off the end of the cargo dock")
 	park(l)

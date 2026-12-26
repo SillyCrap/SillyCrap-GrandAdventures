@@ -32,6 +32,7 @@ static func on(parent: Node3D, at: Transform3D, saddle_: Vector3, order := {}, p
 	var it = load("res://scripts/buildings/berth_signal.gd").new(); it.name = "BerthSignal"; it.saddle = saddle_; it.transform = at
 	if post: it.add_child(load("res://scripts/buildings/building_maker.gd").piece("dock", "signal", Vector3(0.6, 4.0, 0.6), order.merged({"style": "dock", "seed": 1}), 90.0))
 	it._make(); it.add_to_group("berth_signal"); parent.add_child(it, true)
+	if int(order.get("fare",0))>0:it._fare_plaque(int(order.fare))
 	return it
 
 
@@ -39,6 +40,20 @@ static func beside(parent: Node3D, berth: Transform3D, order := {}) -> Node3D:
 	var it := on(parent, berth, berth.origin, order); it._seek = true; it.visible = false
 	return it
 
+
+func _fare_plaque(price:int)->void:
+	# Two-sided wooden ticket plaque on the existing post, no obstruction.
+	var plaque:=MeshInstance3D.new()
+	var timber:=BoxMesh.new();timber.size=Vector3(1.12,.48,.10)
+	timber.material=Mats.dark_wood();plaque.mesh=timber
+	plaque.position=Vector3(0,1.74,0);plaque.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(plaque)
+	for side in [-1.,1.]:
+		var label:=Label3D.new();label.text="%d GOLD\nPER PLAYER"%price
+		label.position=Vector3(0,1.74,side*.057);label.rotation.y=0. if side>0. else PI
+		label.font_size=28;label.pixel_size=.0035;label.outline_size=3
+		label.modulate=Color("#f9d890");label.double_sided=false;label.visibility_range_end=36.
+		add_child(label)
 
 func _make() -> void:
 	for k in [false, true]:

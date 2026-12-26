@@ -6,7 +6,7 @@ func run()->void:
  game.force_mobile_budget=true
  root.add_child(game);current_scene=game
  while game.pause==null or not game.is_processing():await process_frame
- game.start(1,0);await spin(12)
+ game.start(1,0);root.get_node("Game").add_gold(24,1);root.get_node("Game").add_gold(24,2);await spin(12)
  var net=game.level.passenger_network
  var boat=net.ferries[0]
  net.ferries[1].set_physics_process(false)

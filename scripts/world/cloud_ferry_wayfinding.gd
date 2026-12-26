@@ -1,6 +1,6 @@
 extends RefCounted
 ## Cloud Dock's physical passenger route is on the FAR floating island.
-## These are in-world signs only, with no new collision or fare mechanic.
+## These in-world signs advertise the actual DolphinFerry fare; no collision changes.
 ## Cargo dolphins remain scenic. Attach the real signal to the exact
 ## built passenger gangway's existing signal post; no ground search.
 
@@ -28,9 +28,9 @@ static func island_pier(kind: String, pier: Node3D, gangway: Node3D,
 		width: float, length: float) -> void:
 	if kind == "Passengers":
 		_notice(pier, Vector3(-5.0, 0, 3.0), "PASSENGER FERRY",
-			"West Switchback next.\nWait for GREEN; walk onto saddle.")
+			"West Switchback next. 6 gold/player.\nWait for GREEN; walk onto saddle.")
 		_notice(gangway, Vector3(-2.6, 0, length - 2.5), "BOARD HERE",
-			"Green = walk on.\nDeparts automatically. No button.", PI * 0.5)
+			"6 gold/player. GREEN = walk on.\nDeparts automatically. No button.", PI * 0.5)
 		passenger_signal(gangway, width, length)
 	else:
 		_notice(pier, Vector3(-4.6, 0, 2.0), "FREIGHT ONLY",

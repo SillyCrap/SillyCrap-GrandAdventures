@@ -42,6 +42,7 @@ func run()->void:
 	current_scene=game
 	while game.pause==null or not game.is_processing():await process_frame
 	game.call("start",1,0)
+	for slot in [1,2]:root.get_node("Game").add_gold(12,slot)
 	for i in 8:await physics_frame
 	var goat:CharacterBody3D=game.get("stiffles")
 	var llama:CharacterBody3D=game.get("larry")

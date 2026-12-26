@@ -26,6 +26,7 @@ func run() -> void:
 	await spin(8)
 	var level: Node3D = game.level
 	var g := root.get_node("Game")
+	for slot in [1,2]:g.add_gold(12,slot)
 	for row in SITES:
 		if not require(level.has_node(row[0]),"Validated new fire did not install: "+row[0]):
 			return

@@ -280,6 +280,7 @@ func verify_shops()->bool:
 # same native seat/provider check; both heroes then physically walk aboard
 # and fly the genuine Bear→moving Cloud leg. Never claim mountain-to-dock walk.
 func verify_ferry()->bool:
+ for slot in [1,2]:root.get_node("Game").add_gold(6,slot)
  var net=game.level.passenger_network
  var boat=net.ferries[0];net.ferries[1].set_physics_process(false)
  boat.set_physics_process(false)

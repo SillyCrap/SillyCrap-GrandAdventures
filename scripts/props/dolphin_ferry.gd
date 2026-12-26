@@ -15,6 +15,7 @@ const SEATS_COOP := [
 ]
 const SKY_INTEREST=preload("res://scripts/world/sky_point_interest.gd")
 const SKY_REVEAL=preload("res://scripts/world/sky_cloud_reveal.gd")
+const FARE := 6                     # gold per actual controlled passenger, each leg
 const BOARD := 3.0                   # how close to the deck's middle counts as aboard
 
 var stops: Array = []                # where it waits at each end (the saddle)
@@ -53,6 +54,8 @@ var _visual_poll:=0.0
 var _body_yaw:=0.0
 var _visual_clock:=0.0
 var _saddle_visuals:Array[Node3D]=[]
+var _fare_sign:Label3D
+var _fare_notice:Dictionary={} # seat -> next notice time; no repeated denial spam
 
 
 func build(main_, dock: Vector3, summit: Vector3, dock_land: Vector3, summit_land: Vector3) -> DolphinFerry:
@@ -303,10 +306,22 @@ func _ready() -> void:
 	# callers may have disabled physics while still assembling detached docks.
 	if _freight_only:
 		set_physics_process(false)
+	else:
+		_fare_sign=Label3D.new()
+		_fare_sign.name="PassengerFare";_fare_sign.visible=false
+		_fare_sign.text="PASSENGER FERRY\n%d GOLD / PLAYER"%FARE
+		_fare_sign.position=Vector3(0,2.8,-1.8)
+		_fare_sign.font_size=42;_fare_sign.pixel_size=.010
+		_fare_sign.modulate=Color("#f2d291");_fare_sign.outline_size=8
+		_fare_sign.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+		_fare_sign.visibility_range_end=34.
+		add_child(_fare_sign)
 
 
 func _process(dt:float)->void:
 	_visual_clock+=dt
+	if is_instance_valid(_fare_sign):
+		_fare_sign.visible=flying<0. and is_instance_valid(main) and (not _circuit and at_stop==0 or _circuit) and (not _open.is_valid() or _open.call(at_stop))
 	_visual_poll-=dt
 	if _visual_poll>0.0:return
 	_visual_poll=.20
@@ -372,7 +387,7 @@ func _physics_process(dt: float) -> void:
 			riders.remove_at(i)
 			continue
 		if _circuit and (pet.fainted or pet.puppet or pet.roster_dormant or not pet.frozen \
-				or pet.get_meta("dolphin_ride", null) != self):
+				or not pet.has_meta("dolphin_ride") or pet.get_meta("dolphin_ride") != self):
 			# A leaving/respawned pet must never get pulled back into the
 			# air after Main recovers it, or stay frozen on an obsolete seat.
 			_release_passenger(pet)
@@ -428,10 +443,7 @@ func _wait_at_dock(dt: float) -> void:
 				# the story gate checks their ticket. Put them on the safe dock.
 				_set_on_dock(pet, Vector3.ZERO)
 				continue
-			if aboard.size() < SEATS_COOP.size():
-				aboard.append(pet)
-			elif _circuit:
-				_set_on_dock(pet, Vector3.ZERO)
+			aboard.append(pet)
 	if not aboard.is_empty():
 		_take_off(aboard)
 	elif _circuit:
@@ -562,19 +574,101 @@ func set_travel_guard(guard:Callable)->bool:
 	return true
 
 
+## The host's real controlled seat pays, regardless of selected hero or
+## whether its input came from local controller or network. No guest-local
+## debit, dormant duplicate, or AI can spend another player's wallet.
+func _fare_seat(p:Pet)->int:
+	if not is_instance_valid(main) or not is_instance_valid(p) or not p.controlled or p.puppet or p.roster_dormant:return 0
+	if "guest" in main and main.guest:return 0
+	if main.has_method("is_playing") and not main.is_playing():return 0
+	var game:=get_node_or_null("/root/Game")
+	if not is_instance_valid(game):return 0
+	var seat:int=game.wallet_owner(p)
+	if seat<1:return 0
+	# Full gameplay has actual Player records. Standalone native fixtures
+	# use real Pet prefixes and Game wallets without a title/seat manager.
+	if "players" in main:
+		for pl in main.players:
+			if pl.pet==p and not pl.leaving and pl.slot==seat:return seat
+		return 0
+	return seat
+
+func _reject_fare(p:Pet,seat:int)->void:
+	if seat>0:
+		var now:=Time.get_ticks_msec()
+		if now>=int(_fare_notice.get(seat,0)):
+			_fare_notice[seat]=now+2500
+			var game:=get_node_or_null("/root/Game")
+			var message:="Ferry fare: %d gold. You have %d."%[FARE,game.gold_for(seat) if is_instance_valid(game) else 0]
+			# Player speech is already replicated from host to LAN guests.
+			if p.speech:p.speech.say(message)
+			if main.has_method("folk_note"):main.folk_note(message,p.global_position)
+	_set_on_dock(p,Vector3.ZERO)
+
+## One departure transaction, after story/port admission and before actual
+## takeoff. Only accepted, funded player seats are reserved with the
+## travel guard. An unowned solo buddy may accompany its paid friend;
+## it never initiates an otherwise free ferry.
 func _take_off(aboard: Array) -> void:
+	if _freight_only or flying>=0. or not is_instance_valid(main):return
+	if "guest" in main and main.guest:return
+	var game:=get_node_or_null("/root/Game")
+	if not is_instance_valid(game):return
+	var paid:Dictionary={}
+	var admitted:Array=[]
+	var companions:Array=[]
+	for candidate in aboard:
+		if not is_instance_valid(candidate) or not candidate is Pet or not candidate.can_return_to_checkpoint():continue
+		var p:Pet=candidate
+		var seat:=_fare_seat(p)
+		if seat==0:
+			if not p.controlled and not p.puppet and not p.roster_dormant:companions.append(p)
+			else:_set_on_dock(p,Vector3.ZERO)
+			continue
+		if paid.get(seat)==p:continue
+		if paid.has(seat) or admitted.size()>=SEATS_COOP.size():
+			_set_on_dock(p,Vector3.ZERO);continue
+		if game.gold_for(seat)<FARE:
+			_reject_fare(p,seat);continue
+		paid[seat]=p;admitted.append(p)
+	for p:Pet in companions:
+		if admitted.size()<SEATS_COOP.size() and is_instance_valid(p.friend) and paid.values().has(p.friend):
+			# Only canonical solo followers in Main, not an arbitrary
+			# uncontrolled actor that happens to name another player.
+			if not "players" in main or main.players.size()==1 and p in [main.stiffles,main.larry]:
+				admitted.append(p);continue
+		_set_on_dock(p,Vector3.ZERO)
+	if admitted.is_empty():
+		if _circuit:
+			if _travel_guard.is_valid():_travel_guard.call("cancel",self,at_stop,_next_stop(at_stop),[])
+			_begin_flight()
+		return
 	var planned:Array=[]
-	for i in aboard.size():
-		var p:Pet=aboard[i]
+	for i in admitted.size():
+		var p:Pet=admitted[i]
 		var local: Vector3 = global_transform.affine_inverse() * p.global_position
 		local = Vector3(clampf(local.x, -0.7, 0.7), 0.35, clampf(local.z, -0.8, 0.8))
-		if aboard.size()==2:
+		if admitted.size()==2:
 			local=SEATS_TWO[i]
-		elif aboard.size()>2 and i<SEATS_COOP.size():
+		elif admitted.size()>2 and i<SEATS_COOP.size():
 			local=SEATS_COOP[i]
 		planned.append([p,local])
 	if _travel_guard.is_valid() and not _travel_guard.call("reserve",self,at_stop,_next_stop(at_stop),planned):
 		return
+	# If a wallet changed synchronously during admission, abort the entire
+	# departure and restore every earlier debit. No fare survives a failed
+	# reservation; no asynchronous prepayment or cancellation ledger.
+	var charged:Array[int]=[]
+	for seat:int in paid:
+		if _fare_seat(paid[seat])!=seat or not game.spend_gold(FARE,seat):
+			for prior:int in charged:game.add_gold(FARE,prior)
+			if _travel_guard.is_valid():_travel_guard.call("cancel",self,at_stop,_next_stop(at_stop),planned)
+			return
+		charged.append(seat)
+	# Flight/custody now begin in this same synchronous call. Once the
+	# ride departs, leaving/fainting is ordinary rider release, not a refund.
+	aboard=admitted
+
 	_begin_flight()
 	rides += 1
 	riders.clear()
@@ -588,7 +682,7 @@ func _take_off(aboard: Array) -> void:
 		riders.append([p, local])
 		p.frozen = true
 		if p.speech:
-			p.speech.say(["WHEEEE!", "Hold on to something!", "I'm on a DOLPHIN!", "Don't look down don't look down"][randi() % 4])
+			p.speech.say("Paid %d gold. WHEEEE!"%FARE if paid.values().has(p) else "WHEEEE!")
 	var s = get_node_or_null("/root/Sfx")
 	if s:
 		s.play("whoosh", global_position, 0.0, 0.7)
@@ -608,7 +702,7 @@ func _land() -> void:
 		rotation=Vector3(0,_dock_face(_next_stop(at_stop)),0)
 		for r in riders:
 			var p=r[0]
-			if is_instance_valid(p) and not p.is_queued_for_deletion() and p.get_meta("dolphin_ride",null)==self:
+			if is_instance_valid(p) and not p.is_queued_for_deletion() and p.has_meta("dolphin_ride") and p.get_meta("dolphin_ride")==self:
 				p.global_position=global_transform*r[1]
 				p.velocity=Vector3.ZERO
 		return
@@ -623,7 +717,7 @@ func _land() -> void:
 	if is_instance_valid(body):body.rotation.y=_body_yaw
 	for r: Array in riders:
 		var pet = r[0]
-		if not is_instance_valid(pet) or pet.get_meta("dolphin_ride", null) != self:
+		if not is_instance_valid(pet) or not pet.has_meta("dolphin_ride") or pet.get_meta("dolphin_ride") != self:
 			continue
 		_release_passenger(pet)
 		if not pet.is_queued_for_deletion() and not (_circuit and (pet.fainted or pet.roster_dormant or pet.puppet)):
@@ -648,7 +742,7 @@ func _set_on_dock(pet: Pet, seat: Vector3) -> void:
 
 
 func _release_passenger(pet) -> void:
-	if is_instance_valid(pet) and pet.get_meta("dolphin_ride", null) == self:
+	if is_instance_valid(pet) and pet.has_meta("dolphin_ride") and pet.get_meta("dolphin_ride") == self:
 		pet.remove_meta("dolphin_ride")
 		pet.frozen = false
 

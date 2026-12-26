@@ -80,6 +80,7 @@ func run()->void:
  root.add_child(game);current_scene=game
  while game.pause==null or not game.is_processing():await process_frame
  game.start(1,0)
+ for slot in [1,2]:root.get_node("Game").add_gold(36,slot)
  await spin(8)
  var level:Node=game.level
  var network=level.get("passenger_network")

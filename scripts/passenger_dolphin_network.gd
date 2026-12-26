@@ -122,7 +122,7 @@ func _add_berth_fx(i:int)->void:
  var berth:=Transform3D(Basis(Vector3.UP,yaws[i]),saddles[i])*Transform3D(Basis.IDENTITY,Vector3(0,0,-19.0))
  preload("res://scripts/buildings/downdraft.gd").on(self,berth,Vector2(11.0,16.4),0.8,i==2)
  if i!=0:
-  preload("res://scripts/buildings/berth_signal.gd").beside(self,Transform3D(Basis(Vector3.UP,yaws[i]),saddles[i]),{"snow":0.0 if i==2 else 0.6})
+  preload("res://scripts/buildings/berth_signal.gd").beside(self,Transform3D(Basis(Vector3.UP,yaws[i]),saddles[i]),{"snow":0.0 if i==2 else 0.6,"fare":DolphinFerry.FARE})
 
 # The true routes exist on the timetable even when no player is near their
 # geometry. Each port's original builder runs at most once, near a seat or

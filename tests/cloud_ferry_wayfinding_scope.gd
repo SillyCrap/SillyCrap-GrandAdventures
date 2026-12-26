@@ -4,7 +4,6 @@ extends SceneTree
 ## Pet in the isolated run is an explicit controller/CharacterBody fixture;
 ## the full authored docks and their approach routes still require Main QA.
 
-const WAYFIND := preload("res://scripts/world/cloud_ferry_wayfinding.gd")
 const CLOUD_SADDLE := Vector3(297,37.31,-108.4)
 const CLOUD_LANDING := Vector3(297,37.31,-102.4)
 const GANGWAY_ORIGIN := Vector3(297,37.31,-90.0) # PIERS.Passengers back + 14.2 m
@@ -21,10 +20,6 @@ class Host extends Node3D:
 	var pets: Array = []
 	var narrator = null
 	func all_pets() -> Array: return pets
-
-class TestPet extends Pet:
-	func _ready() -> void:
-		set_physics_process(false)
 
 func _initialize() -> void:
 	run.call_deferred()
@@ -51,6 +46,12 @@ func add_capsule(p: CharacterBody3D) -> void:
 	p.add_child(shape)
 
 func run() -> void:
+	var WAYFIND=load("res://scripts/world/cloud_ferry_wayfinding.gd")
+	var ferry_type=load("res://scripts/props/dolphin_ferry.gd")
+	var capsule_pet:=GDScript.new()
+	capsule_pet.source_code="extends \"res://scripts/pet.gd\"\nfunc _ready(): set_physics_process(false)"
+	assert(capsule_pet.reload()==OK)
+	root.get_node("Game").restore_wallets({"1":{"gold":30},"2":{"gold":30}})
 	var world := Host.new()
 	root.add_child(world)
 	var island := Node3D.new()
@@ -85,7 +86,7 @@ func run() -> void:
 	WAYFIND.mainland(freight_pier,freight_gangway)
 	check(freight_pier.get_child(1).get_meta("detail").contains("Cross BOTH"),"mainland directs players over both bridges")
 	check(gangway.get_node("FerryWayfinding").get_meta("detail").contains("No button"),"actual auto boarding instructions")
-	var ferry := DolphinFerry.new().build_circuit(world,PackedVector3Array(SADDLES),PackedVector3Array(LANDINGS),
+	var ferry = ferry_type.new().build_circuit(world,PackedVector3Array(SADDLES),PackedVector3Array(LANDINGS),
 		{"berth_yaws":YAW,"arc_heights":[145.,200.,185.,175.],"mid_offsets":[Vector3(-70,0,0),Vector3(70,0,-35),Vector3(0,0,-70),Vector3(182,0,0)],
 		"air_leads":[220.,215.,230.,215.],"cruise_speed":36.,"dwell":11.,"berth_offset":func(i):return Vector3.UP*bob if i==0 else Vector3.ZERO})
 	check(ferry != null,"actual four-stop route coordinates accepted")
@@ -94,7 +95,8 @@ func run() -> void:
 	for i in 2:
 		# Full project Pet is a real actor; create a separate native shape
 		# only for the isolated fixture (no hero mesh needed for this proof).
-		var pet := TestPet.new()
+		var pet = capsule_pet.new()
+		pet.controlled=true;pet.prefix="p%d_"%(i+1)
 		world.add_child(pet)
 		add_capsule(pet)
 		kids.append(pet)
@@ -136,7 +138,7 @@ func run() -> void:
 			ferry._release_passenger(p)
 		ferry.riders.clear()
 	# Explicitly non-passenger legacy player-visible freight dolphin.
-	var cargo := DolphinFerry.new().build(null,Vector3(58,32,-99.5),Vector3(58,32,-99.5),Vector3(58,32,-99.5),Vector3(58,32,-99.5))
+	var cargo = ferry_type.new().build(null,Vector3(58,32,-99.5),Vector3(58,32,-99.5),Vector3(58,32,-99.5),Vector3(58,32,-99.5))
 	world.add_child(cargo)
 	cargo.set_physics_process(false)
 	check(not cargo.boards(cargo.global_position),"mainland static cargo does not pretend to take fares")
