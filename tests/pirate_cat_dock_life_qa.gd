@@ -34,19 +34,20 @@ func run() -> void:
 	if not cloth.visible or dock._crew_action!=&"special" or dock.get_node("OutboundFreightDolphin").position.x<=17.:
 		printerr("Cat did not signal during the actual launch");quit(10); return
 	var in_launch: Vector3 = dock.get_node("OutboundFreightDolphin").position
-	visitor.global_position=dock.global_position+Vector3(-40,1.5,0)
+	visitor.global_position=dock.global_position+Vector3(-65,1.5,0)
 	for i in 35: await process_frame
-	var frozen: float = dock._launch_time
-	for i in 25: await process_frame
-	if worker.visible or dock._crew_anim.active or frozen!=dock._launch_time:
-		printerr("Mobile cat/flight did not pause outside its budget");quit(11); return
+	var cold_clock:float=dock._launch_time
+	for i in 25:await process_frame
+	if is_instance_valid(dock.get_node_or_null("FreightWatchCat")) or dock._launch_time==cold_clock:
+		printerr("Mobile cat must release but freight point must advance");quit(11);return
 	visitor.global_position=dock.global_position+Vector3(-22,1.5,0)
-	for i in 35: await process_frame
-	if not worker.visible or dock._launch_time<=frozen or dock.get_node("OutboundFreightDolphin").position.x<in_launch.x:
-		printerr("Dock crew timeline restarted after a visitor returned");quit(12); return
+	for i in 35:await process_frame
+	worker=dock.get_node_or_null("FreightWatchCat")
+	if not is_instance_valid(worker) or not worker.visible or dock._launch_time<=cold_clock or dock.get_node("OutboundFreightDolphin").position.x<in_launch.x:
+		printerr("Dock crew timeline restarted after a visitor returned");quit(12);return
 	if not worker.find_children("*","CollisionObject3D",true,false).is_empty():
 		printerr("Scenic cat blocks the dock");quit(13); return
-	print("LIFE PASS: lazy P2 wake, visual pennant matches actual flight, outside Android range suspends, returns without resetting, no crew colliders")
+	print("LIFE PASS: lazy P2 wake, visual pennant matches actual flight, outside Android range releases visual and advances schedule, returns without resetting, no crew colliders")
 	for slot in [1,2]:
 		var p: CharacterBody3D = game.player(slot).pet
 		var other: CharacterBody3D = game.player(3-slot).pet

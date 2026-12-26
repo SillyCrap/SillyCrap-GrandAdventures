@@ -1,6 +1,8 @@
 extends Node3D
 ## The Cat Burglar landmark is a foot spur, never a ferry stop.
 ## At the quiet east bend between Summit Camp and Lantern Pass. Part II is not installed.
+const SKY_INTEREST=preload("res://scripts/world/sky_point_interest.gd")
+const SKY_REVEAL=preload("res://scripts/world/sky_cloud_reveal.gd")
 const ANCHOR := Vector3(176.,43.70,-336.)
 const RAMP := Vector2(172.5,-336.)
 const WIDTH := 2.65
@@ -18,7 +20,7 @@ const SWITCHBACK := [Vector3(147.7,43.24,-336.),Vector3(152.,45.59,-337.),
 	Vector3(168.8,42.64,-336.),Vector3(172.5,42.85,-336.)]
 const DECK := Rect2(0.,-4.8,14.,9.6)
 const CARGO_SHED := preload("res://scripts/visual/cargo_shed_interior.gd")
-const FILL := preload("res://assets/models/kit/cliff_house.glb")
+const FILL := "res://assets/models/kit/cliff_house.glb"
 const CAT := "res://assets/models/folk/cat_honey.glb"
 const DOLPHIN := "res://assets/models/sky/dolphin_seraphic.glb"
 const WOOD := [Color("#705039"),Color("#836048"),Color("#916d4f"),Color("#604431")]
@@ -278,7 +280,7 @@ func _piers() -> void:
 	_beam(Vector3(10.,-2.28,5.1),Vector3(15.78,-2.28,5.1),.23,FRAME)
 
 func _warehouse() -> void:
-	var house := FILL.instantiate() as Node3D
+	var house := (load(FILL) as PackedScene).instantiate() as Node3D
 	house.name = "CatCargoShed"
 	house.position = Vector3(4.75,.04,-3.16)
 	house.scale = Vector3.ONE*4.15
@@ -416,6 +418,10 @@ func _flag(at: Vector3,h: float) -> void:
 	_piece(spot,Vector3(.012,.265,.35),Color("#d9c59b"))
 
 func _process(delta: float) -> void:
+	# Freight is a scheduled scenery point, never a passenger or a local
+	# art-dependent clock. Captain/crew still sleep offscreen.
+	_launch_time=fposmod(_launch_time+delta,37.)
+	_move_dolphin(_launch_time)
 	_check_time -= delta
 	if _check_time <= 0.:
 		_check_time = .41
@@ -433,31 +439,35 @@ func _process(delta: float) -> void:
 			if _captain.get_child_count()==0:
 				var captain_art:PackedScene=load(CAPTAIN)
 				if captain_art:_captain.add_child(captain_art.instantiate());_captain_idle=_local_cycle(_captain,&"idle")
-			if _fly.get_child_count()==0:
-				var freight_art:PackedScene=load(DOLPHIN)
-				if freight_art:_fly.add_child(freight_art.instantiate());_freight_anim=_local_cycle(_fly,&"fly")
 		else:
-			_captain_idle=null;_freight_anim=null
-			for a:Node in [_captain,_fly]:
-				for child:Node in a.get_children():child.free()
+			_captain_idle=null
+			for child:Node in _captain.get_children():child.free()
 			if is_instance_valid(_crew):_crew.free();_crew=null;_crew_anim=null;_crew_rig=null;_signal=null;_crew_action=&""
 		_captain.visible=_watching
 		if _captain_idle: _captain_idle.active=_watching
-		if _freight_anim: _freight_anim.active=_watching and _fly.visible
-		if not _watching:_fly.visible=false
+		var views:Array[Camera3D]=[]
+		if is_instance_valid(game) and game.get("players") is Array:views=SKY_INTEREST.cameras(game)
+		var pin:=is_instance_valid(game) and game.get("players") is Array and SKY_INTEREST.any_near(game,_fly.global_position,30.)
+		var wanted:bool=_launch_time<30. and (pin or SKY_INTEREST.any_view(views,_fly.global_position,10. if _freight_anim else 6.,400.))
+		if wanted and _fly.get_child_count()==0:
+			var freight_art:PackedScene=load(DOLPHIN)
+			if freight_art:
+				_fly.add_child(freight_art.instantiate());_freight_anim=_local_cycle(_fly,&"fly")
+				if not pin:SKY_REVEAL.put(self,views,_fly.global_position,5.)
+				_move_dolphin(_launch_time)
+		elif not wanted and _fly.get_child_count()>0:
+			_freight_anim=null
+			for child:Node in _fly.get_children():child.free()
 		if _watching and not is_instance_valid(_crew): _dockhand()
 		if is_instance_valid(_crew):
 			_crew.visible = _watching
 			# Skinning and clip advance both stop once the last local seat leaves.
 			if _crew_anim: _crew_anim.active = _watching
 	if not _watching: return
-	# Captain and freight are advanced only by the dock's local residency
-	# clock; neither accumulates time while the last viewing seat is away.
+	# The captain's idle and local dockhand visuals are local-only.
 	if _captain_idle: _captain_idle.advance(delta)
 	_mooring_pulse=fposmod(_mooring_pulse+delta*.63,TAU)
 	_moored_ship.position.y=MOORED_HULL.y+sin(_mooring_pulse)*.095
-	_launch_time = fmod(_launch_time+delta,37.)
-	_move_dolphin(_launch_time)
 	_watch_freight(_launch_time,delta)
 
 ## Duplicate just this local clip so another ferry/cat never acquires the
@@ -486,7 +496,7 @@ func _move_dolphin(t: float) -> void:
 		# Exact path and takeoff time are unchanged. While waiting, a slower
 		# suspended stroke; outbound, the original fly clip beats a little
 		# faster including its weighted fin tips and fluke. No hidden advance.
-		_freight_anim.active = _watching and _fly.visible
+		_freight_anim.active = _fly.visible
 		if _freight_anim.active:
 			var length:=_freight_anim.get_animation(&"fly").length
 			var phase:=fposmod(t*.47+maxf(0.,t-6.)*.25,maxf(.01,length))
