@@ -1234,3 +1234,5 @@ Owner follow-ups, **09:38–09:39 CST:** an actual `Activate` button belongs ins
 ## Dec 26 — v0.5.3 replacement export
 - [x] All four replacement files locally built and checked against exact current gameplay source; native full reference 122/122; actual default hut starts with 8 exact remote checkpoint groups cold. Android signed same test ID/key; enemy rigs/animations present in all exported platform files. [Build evidence and limits](V053_REPLACEMENT_BUILD_EVIDENCE.md).
 - [ ] Publish verified replacement tag and downloads; actual device crash/FPS test remains separate, not a development blocker. Update legacy all-resident diagnostic for intentional cold regions. Continue side jobs and shops after release.
+
+- [x] Replacement v0.5.3 published 11:28 CST with exact target d0f2f30 and all five remote digests verified. [Release](https://github.com/SillyCrap/SillyCrap-GrandAdventures/releases/tag/v0.5.3). Physical Android/Deck/Windows tests now separate; continue scheduled side jobs/shops, no additional build until requested.
