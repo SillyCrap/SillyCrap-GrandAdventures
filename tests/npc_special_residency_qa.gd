@@ -39,14 +39,17 @@ func _go()->void:
  host.add_child(shop);shop.set_process(false)
  var attendant=shop._actor("badger_patrol",shop,Vector3.ZERO,0.0,1.12,"StationAttendant")
  expect(is_instance_valid(attendant) and attendant.get_child_count()==0,"station logical anchor is not a cold imported model")
- host.players=[{"pet":hero,"cam":null,"remote":false,"leaving":false}];host.pets=[hero]
+ var camera:=Camera3D.new();camera.far=1000.;host.add_child(camera);camera.current=true
+ host.players=[{"pet":hero,"cam":null,"vp":root,"remote":false,"leaving":false}];host.pets=[hero]
  hero.position=Vector3(0,0,2)
  flock._process(.5)
  expect(flock.birds.all(func(e):return e.node.has_meta("penguin_skeleton")),"all 18 authentic mini penguin rigs mounted near player")
  var flock_old:WeakRef=weakref(flock.birds[0].node.get_meta("penguin"))
+ camera.position=hero.position;camera.look_at(ferry.global_position,Vector3.FORWARD)
  ferry._process(.5)
  expect(is_instance_valid(ferry.body) and is_instance_valid(ferry.anim) and is_instance_valid(ferry.face),"near ferry restores authentic rig, fly animation and blink")
  var ferry_old:WeakRef=weakref(ferry.body)
+ camera.look_at(sky.whales[0].node.global_position)
  sky._visual_tick()
  expect(sky.whales.any(func(d):return is_instance_valid(d.body)),"near scenic dolphins have authentic fly rigs")
  tarn._process(.5)
@@ -54,12 +57,13 @@ func _go()->void:
  shop._process(.5)
  expect(attendant.get_child_count()==1 and attendant.find_child("AnimationPlayer",true,false)!=null,"near station restores actual officer and animated idle")
  hero.position=Vector3(2400,0,2400)
+ camera.position=hero.position
  flock._process(.5);sky._visual_tick();ferry._process(.5);tarn._process(.5);shop._process(.5)
  expect(flock.birds.all(func(e):return e.node.get_child_count()==0) and flock_old.get_ref()==null,"flock actual rig nodes released outside view")
  expect(sky.whales.all(func(d):return d.body==null) and sky.far.all(func(d):return d.body==null),"all distant scenic dolphin rigs released while logical routes remain")
  expect(ferry.body==null and ferry_old.get_ref()==null and ferry.get_node_or_null("Saddle")!=null,"remote ferry body freed; saddle collision untouched")
  expect(tarn.bird==null and attendant.get_child_count()==0,"pond and station release actual imported meshes")
- hero.position=Vector3(0,0,1);ferry._process(.5);flock._process(.5);tarn._process(.5);shop._process(.5)
+ hero.position=Vector3(0,0,1);camera.position=hero.position;camera.look_at(ferry.global_position,Vector3.FORWARD);ferry._process(.5);flock._process(.5);tarn._process(.5);shop._process(.5)
  expect(is_instance_valid(ferry.body) and flock.birds[0].node.has_meta("penguin_skeleton") and is_instance_valid(tarn.bird) and attendant.get_child_count()==1,"local return restores original imported models")
  print("SPECIAL NPC RESULT ",passed,"/",passed+failed)
  host.free();quit(1 if failed>0 else 0)

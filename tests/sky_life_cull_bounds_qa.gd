@@ -3,8 +3,10 @@ const SKY:=preload("res://scripts/sky_life.gd")
 const REF:=preload("res://tests/sky_life_cull_reference.gd")
 const OLD_BOX:=AABB(Vector3(-400,-50,-400),Vector3(800,200,800))
 class WindFixture extends Node:
-	var gust:=Vector3(3.8,0,-2.1)
-	func at(_p:Vector3)->Vector3:return gust
+	var stress_wind:=Vector3(3.8,0,-2.1)
+	var gust:=0.0
+	func at(_p:Vector3)->Vector3:return stress_wind
+	func strength()->float:return stress_wind.length()
 var count:=0
 var failures:=0
 func check(ok:bool,message:String)->void:
@@ -56,7 +58,10 @@ func box_can_be_visible(cam:Camera3D,box:AABB)->bool:
 		if outside:return false
 	return true
 func _run()->void:
+	var live_wind:=root.get_node_or_null("Wind")
+	if is_instance_valid(live_wind):live_wind.name="OriginalWindForQA"
 	var wind:=WindFixture.new();wind.name="Wind";root.add_child(wind)
+	check(root.get_node("Wind")==wind,"both source and reference actually sample deterministic stress wind")
 	var old:=REF.new().build()
 	var new:=SKY.new().build()
 	root.add_child(old);root.add_child(new)
@@ -74,8 +79,8 @@ func _run()->void:
 		var dt:=.023+float(i%11)*.055
 		# Deliberately push the lanterns across far corners with varying,
 		# deterministic wind (including a stress case beyond old bounds).
-		wind.gust=Vector3(3.0+sin(i*.018)*5.0,0,-1.7)
-		if i>150:wind.gust=Vector3(40.0,0,8.0)
+		wind.stress_wind=Vector3(3.0+sin(i*.018)*5.0,0,-1.7)
+		if i>150:wind.stress_wind=Vector3(40.0,0,8.0)
 		if i==11:old.out_k=7;new.out_k=7
 		if i==44:old.out_k=-1;new.out_k=-1
 		old._step(dt);new._step(dt)
@@ -115,7 +120,7 @@ func _run()->void:
 	print("Initial bird AABB %.1f%% of original, lantern AABB %.1f%%. Conservative camera candidates %d -> %d over %d views, %d removed; no rendered-FPS claim."%[100*bird_initial/OLD_BOX.get_volume(),100*lamp_initial/OLD_BOX.get_volume(),old_count,new_count,views,removed])
 	# CPU headless cost check including the actual SkyLife _step functions.
 	# Dummy renderer timings are not graphical frame/FPS measurements.
-	wind.gust=Vector3(3.8,0,-2.1)
+	wind.stress_wind=Vector3(3.8,0,-2.1)
 	var old_us:Array[int]=[];var new_us:Array[int]=[]
 	for pass_i in 5:
 		var start:=Time.get_ticks_usec()

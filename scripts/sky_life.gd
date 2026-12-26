@@ -16,6 +16,8 @@ const FLOCKS := [   # centre of the loop, radii (x, z), height, speed (rad/s), b
 	[Vector3(0, 0, -160), Vector2(140, 50), 70.0, -0.035, 9],
 	[Vector3(-120, 0, -40), Vector2(40, 90), 48.0, 0.05, 6],
 ]
+const SKY_INTEREST=preload("res://scripts/world/sky_point_interest.gd")
+const SKY_REVEAL=preload("res://scripts/world/sky_cloud_reveal.gd")
 const SCENIC_POSE := preload("res://scripts/visual/walter_scenic_pose.gd")
 const CLOSE_BIRD := "res://assets/models/folk/walter.glb"
 const LANTERNS := 60
@@ -31,6 +33,10 @@ var bounds_refreshes := 0 # instrumentation/tests; no frame-rate claim
 
 var penguins: MultiMeshInstance3D
 var lanterns: MultiMeshInstance3D
+var _bird_data:Array[Color]=[]
+var _point_visible:Array[bool]=[]
+var _visibility_clock:=0.0
+var _last_view_count:=0
 var birds: Array = []              # where each penguin is (the MultiMesh is write-only headless)
 var flocks: Array = []             # {centre, radii, h, speed, n, a}
 var lights: Array = []             # {pos, rise, phase}
@@ -55,7 +61,10 @@ func build() -> SkyLife:
 		count += f[4]
 	penguins = _instances(penguin_mesh(), count, bird_material())
 	for i in count:
-		penguins.multimesh.set_instance_custom_data(i, Color(rng.randf(), rng.randf_range(0.85, 1.2), 0, 0))
+		var custom:=Color(rng.randf(),rng.randf_range(0.85,1.2),0,0)
+		_bird_data.append(custom)
+		_point_visible.append(false)
+		penguins.multimesh.set_instance_custom_data(i,custom)
 	add_child(penguins)
 	lanterns = _instances(lantern_mesh(), LANTERNS, _lantern_shader())
 	for i in LANTERNS:
@@ -109,7 +118,18 @@ func _step(dt: float) -> void:
 	t += dt
 	var bird_low := Vector3(INF, INF, INF); var bird_high := -bird_low
 	var k := 0
+	var drawn:=0
+	var host:=get_tree().root.get_node_or_null("Main") if is_inside_tree() else null
+	var preview:=not is_instance_valid(host)
+	var views:Array[Camera3D]=[]
+	if not preview:views=SKY_INTEREST.cameras(host)
+	_visibility_clock-=dt
+	var survey:=_visibility_clock<=0.0 or _last_view_count!=views.size() or dt==0.
+	if survey:
+		_visibility_clock=.15
+		_last_view_count=views.size()
 	for f in flocks:
+		var formation_drawn:=0
 		f.a += f.speed * dt
 		var lead := _loop(f, f.a)
 		var ahead := _loop(f, f.a + signf(f.speed) * 0.02)
@@ -122,13 +142,25 @@ func _step(dt: float) -> void:
 			var side: float = 0.0 if i == 0 else (1.0 if i % 2 == 1 else -1.0)
 			var at: Vector3 = lead - fwd * row * 2.6 + right * side * row * 2.2
 			at.y += sin(t * 0.7 + i * 1.3) * 0.4 - row * 0.3
-			bird_low = bird_low.min(at); bird_high = bird_high.max(at)
 			var size := 0.0 if k == out_k else 2.2
-			penguins.multimesh.set_instance_transform(k, Transform3D(b.scaled(Vector3.ONE * size), at))
+			# Stable logical point IDs and animation seeds never depend on camera.
+			# Only actual visible points occupy the submitted MultiMesh prefix.
+			if survey and not preview:_point_visible[k]=SKY_INTEREST.any_view(views,to_global(at),_bird_draw_radius+4.,500.)
+			if preview or (_point_visible[k] and size>0.):
+				bird_low=bird_low.min(at);bird_high=bird_high.max(at)
+				penguins.multimesh.set_instance_transform(drawn,Transform3D(b.scaled(Vector3.ONE*size),at))
+				penguins.multimesh.set_instance_custom_data(drawn,_bird_data[k])
+				drawn+=1
+				formation_drawn+=1
 			if birds.size() <= k:
 				birds.append(at)
 			birds[k] = at
 			k += 1
+		if not preview:
+			if formation_drawn>0 and not f.get("was_visible",false) and t>=float(f.get("next_reveal",0.)):
+				if is_instance_valid(SKY_REVEAL.put(self,views,to_global(lead),6.)):f.next_reveal=t+5.
+			f.was_visible=formation_drawn>0
+	penguins.multimesh.visible_instance_count=drawn
 	_refresh_bounds(penguins, bird_low, bird_high, _bird_draw_radius)
 	_straggler(dt)
 	var w = get_node_or_null("/root/Wind") if is_inside_tree() else null
@@ -198,27 +230,49 @@ func straggle(at = null, slide = null) -> bool:
 	var low := MeshInstance3D.new(); low.mesh = penguin_mesh(); low.material_override = penguins.material_override
 	low.scale = Vector3.ONE * 2.2
 	n.add_child(low)
-	var full: Node3D = null
-	var wing_cycle: AnimationPlayer = null
-	var anatomy = SCENIC_POSE.new()
-	if ResourceLoader.exists(CLOSE_BIRD):
-		full = (load(CLOSE_BIRD) as PackedScene).instantiate()
-		full.scale = Vector3.ONE * 0.55
-		full.rotation = Vector3(PI * 0.42, PI, 0)                    # belly down, beak forward
-		full.visible = false
-		n.add_child(full)
-		n.set_meta("penguin", full)
-		anatomy.setup(full)
-		for geo in full.find_children("*","GeometryInstance3D",true,false):
-			geo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		for anim in full.find_children("*","AnimationPlayer",true,false):
-			if anim.has_animation("flap"):
-				wing_cycle = anim
-				wing_cycle.active = false
-				break
-	straggler = {"node": n, "low": low, "full": full, "wing_cycle": wing_cycle, "anatomy": anatomy, "vel": Vector3(0, -2, 0), "target": at, "tumble": 1.6,
-		"dive": slide, "stage": "fly", "t": 0.0}
+	straggler = {"node": n, "low": low, "full": null, "wing_cycle": null, "anatomy": null, "vel": Vector3(0,-2,0), "target": at, "tumble":1.6,"dive":slide,"stage":"fly","t":0.0}
+	_straggler_visual(straggler, main,0.)
 	return true
+
+func _mount_straggler(e:Dictionary)->void:
+	if is_instance_valid(e.full) or not ResourceLoader.exists(CLOSE_BIRD):return
+	var n:Node3D=e.node
+	var full:Node3D=(load(CLOSE_BIRD) as PackedScene).instantiate()
+	full.scale=Vector3.ONE*.55
+	full.rotation=Vector3(PI*.42,PI,0)
+	n.add_child(full)
+	n.set_meta("penguin",full)
+	e.full=full
+	e.anatomy=SCENIC_POSE.new()
+	e.anatomy.setup(full)
+	for geo in full.find_children("*","GeometryInstance3D",true,false):geo.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for anim in full.find_children("*","AnimationPlayer",true,false):
+		if anim.has_animation("flap"):
+			e.wing_cycle=anim
+			anim.active=false
+			break
+
+func _straggler_visual(e:Dictionary,main,dt:float)->void:
+	var n:Node3D=e.node
+	var near:=_nearest(main,n.global_position)
+	# Real local gameplay near the drop/slide stays visually present;
+	# pure distant points retain only their inexpensive original far mesh.
+	var close:=not is_instance_valid(main) or near<(72. if is_instance_valid(e.full) else 60.)
+	if close:
+		_mount_straggler(e)
+	elif is_instance_valid(e.full):
+		var old:Node3D=e.full
+		e.wing_cycle=null;e.anatomy=null;e.full=null
+		if n.has_meta("penguin"):n.remove_meta("penguin")
+		old.free()
+	var views:Array[Camera3D]=[]
+	if is_instance_valid(main):views=SKY_INTEREST.cameras(main)
+	var in_view:=not is_instance_valid(main) or SKY_INTEREST.any_view(views,n.global_position,7.,500.)
+	e.low.visible=not is_instance_valid(e.full) and (in_view or near<24.)
+	if is_instance_valid(e.full):
+		e.full.visible=true
+		_flight_flap(e,e.stage in ["fly","up"])
+	went_close=went_close or is_instance_valid(e.full)
 
 
 static func _spot(s) -> Vector3:
@@ -249,6 +303,7 @@ func _straggler(dt: float) -> void:
 	var e := straggler
 	var n: Node3D = e.node
 	if e.stage != "fly":
+		_straggler_visual(e,_main(),dt)
 		_sliding(e, n, dt)
 		return
 	var to: Vector3 = e.target - n.global_position
@@ -291,18 +346,10 @@ func _straggler(dt: float) -> void:
 		if e.full:
 			e.full.rotation.z = sin(t * 24.0) * 0.4
 	n.global_position += e.vel * dt
-	# up close it's the real thing; far off, the cheap one
-	var main = _main()
-	var near := 1e9
-	if main:
-		for pl in main.players:
-			near = minf(near, pl.pet.global_position.distance_to(n.global_position))
-	var close := near < 60.0 and e.full != null
-	e.low.visible = not close
-	if e.full:
-		e.full.visible = close
-		_flight_flap(e,close)
-	went_close = went_close or close
+	# Advance the same point before issuing the local visual lease.
+	var main=_main()
+	var near:=_nearest(main,n.global_position)
+	_straggler_visual(e,main,dt)
 	if to.length() < 0.8 or (e.tumble <= 0.0 and e.vel.dot(to) < 0.0 and to.length() < 3.0):
 		_crash(main, near)
 

@@ -6,6 +6,8 @@ class_name Flock
 ## head) and bursts into a puff of feathers. A new one rejoins the flock a bit later.
 
 const COUNT := 18
+const SKY_INTEREST=preload("res://scripts/world/sky_point_interest.gd")
+const SKY_REVEAL=preload("res://scripts/world/sky_cloud_reveal.gd")
 var birds: Array = []               # {node, vel, crash_at (Vector3 or null), gone}
 var centre := Vector3.ZERO
 var t := 0.0
@@ -40,6 +42,7 @@ func build(at: Vector3, things_to_hit: Array) -> Flock:
 var _penguin: PackedScene
 var _visual_active:=false
 var _visual_poll:=0.0
+var _cold_elapsed:=0.0
 func _bird(b:Node3D=null) -> Node3D:
 	if b==null:b=Node3D.new()
 	if _penguin == null:
@@ -81,39 +84,48 @@ func _bird(b:Node3D=null) -> Node3D:
 	return b
 
 
+func _release_bird(n:Node3D)->void:
+	for k:String in ["penguin","penguin_skeleton","penguin_flippers","penguin_flight_trim"]:
+		if n.has_meta(k):n.remove_meta(k)
+	for child:Node in n.get_children():child.free()
+
 func _wake_flock()->void:
-	if _visual_active:return
 	for e:Dictionary in birds:
-		_bird(e.node)
+		if e.node.get_child_count()==0:_bird(e.node)
 	_visual_active=true
-	# The visible instances, not this scene handle, own their native mesh.
 	_penguin=null
 
 func _release_flock()->void:
-	if not _visual_active:return
-	for e:Dictionary in birds:
-		var n:Node3D=e.node
-		for k:String in ["penguin","penguin_skeleton","penguin_flippers","penguin_flight_trim"]:
-			if n.has_meta(k):n.remove_meta(k)
-		for child:Node in n.get_children():child.free()
+	for e:Dictionary in birds:_release_bird(e.node)
 	_visual_active=false
 	_penguin=null
-	if is_instance_valid(song):song.free();song=null
 
 func _ready()->void:
 	if get_tree().root.get_node_or_null("Main")==null:_wake_flock()
 
-func _flock_near()->bool:
-	var main=get_tree().root.get_node_or_null("Main")
-	# Actual world has seats; standalone scenic QA has no Main.
-	if not is_instance_valid(main):return true
-	if main.players.is_empty():return false
-	var reach:=180.0 if _visual_active else 150.0
-	for p in main.all_pets():
-		if is_instance_valid(p) and p.visible and p.global_position.distance_squared_to(to_global(centre))<reach*reach:return true
-	for seat in main.players:
-		if is_instance_valid(seat.cam) and seat.cam.global_position.distance_squared_to(to_global(centre))<reach*reach:return true
-	return false
+func _refresh_visual_points()->void:
+	var host=get_tree().root.get_node_or_null("Main")
+	if not is_instance_valid(host):
+		_wake_flock()
+		return
+	var views:=SKY_INTEREST.cameras(host)
+	var mounted:=0
+	var reveal_done:=false
+	for e:Dictionary in birds:
+		var n:Node3D=e.node
+		var resident:=n.get_child_count()>0
+		var near:=SKY_INTEREST.any_near(host,n.global_position,24.)
+		var wanted:bool=e.gone<=0. and (near or SKY_INTEREST.any_view(views,n.global_position,9. if resident else 4.,180. if resident else 150.))
+		if wanted:
+			if not resident:
+				_bird(n)
+				# Small distant flock wisps, never on a nearby player.
+				if not near and not reveal_done:
+					reveal_done=is_instance_valid(SKY_REVEAL.put(n,views,n.global_position,3.))
+			mounted+=1
+		elif resident:_release_bird(n)
+	_visual_active=mounted>0
+	_penguin=null
 
 
 var song: Node3D                    # birdsong rides along with the flock
@@ -123,22 +135,30 @@ func _process(dt: float) -> void:
 	t += dt
 	_visual_poll-=dt
 	if _visual_poll<=0.0:
-		_visual_poll=.4
-		if _flock_near():_wake_flock()
-		else:_release_flock()
+		_visual_poll=.20
+		_refresh_visual_points()
+	# The flock point schedule does not stop with its visuals. Near birds
+	# retain the original full update; cold roots advance at a low fixed rate.
 	if not _visual_active:
-		# Keep the world clock; no hidden O(N²) steering, skeleton flaps or
-		# bird particles in a distant district. Recenter beyond draw reach.
-		return
-	if song == null:
+		_cold_elapsed+=dt
+		if _cold_elapsed<.14:return
+		dt=_cold_elapsed
+		_cold_elapsed=0.
+	else:
+		dt+=_cold_elapsed
+		_cold_elapsed=0.
+	var host=get_tree().root.get_node_or_null("Main")
+	var listen:=not is_instance_valid(host) or SKY_INTEREST.any_near(host,to_global(centre),70.)
+	if listen and song == null:
 		song = Node3D.new(); add_child(song)
 		var s = get_node_or_null("/root/Sfx")
-		if s:
-			s.loop_at("birds_loop", song, -17.0)
-	var mid := Vector3.ZERO
-	for e in birds:
-		mid += e.node.position
-	song.position = mid / max(1, birds.size())
+		if s:s.loop_at("birds_loop", song, -17.0)
+	elif not listen and is_instance_valid(song):
+		song.free();song=null
+	if is_instance_valid(song):
+		var mid := Vector3.ZERO
+		for e in birds:mid += e.node.position
+		song.position = mid / max(1, birds.size())
 	# the flock's goal: a slow loop round the village with a bit of wander
 	var goal := centre + Vector3(sin(t * 0.13) * 14.0, 7.0 + sin(t * 0.31) * 2.0, cos(t * 0.11) * 12.0)
 	var wind = get_node_or_null("/root/Wind")
@@ -211,8 +231,8 @@ func _process(dt: float) -> void:
 							var wave:float = sin(phase) * (.13 if k==4 else .18)
 							var sway:float = cos(phase*.73) * .06
 							sk.set_bone_pose_rotation(trim[k],sk.get_bone_rest(trim[k]).basis.get_rotation_quaternion() * Quaternion(Vector3.FORWARD,wave) * Quaternion(Vector3.UP,sway))
-		n.get_node("L").rotation.z = flap
-		n.get_node("R").rotation.z = -flap
+		if n.has_node("L"):n.get_node("L").rotation.z = flap
+		if n.has_node("R"):n.get_node("R").rotation.z = -flap
 
 
 ## Send one bird off course into something.
@@ -231,6 +251,12 @@ func divert() -> bool:
 func _poof(e: Dictionary) -> void:
 	var n: Node3D = e.node
 	crashes += 1
+	var host=get_tree().root.get_node_or_null("Main")
+	if is_instance_valid(host) and not SKY_INTEREST.any_near(host,n.global_position,60.) and not SKY_INTEREST.any_view(SKY_INTEREST.cameras(host),n.global_position,3.,150.):
+		n.visible=false
+		e.crash_at=null
+		e.gone=randf_range(3.,6.)
+		return
 	var p := CPUParticles3D.new()
 	p.one_shot = true; p.explosiveness = 0.95; p.amount = 16; p.lifetime = 2.6
 	p.local_coords = false
