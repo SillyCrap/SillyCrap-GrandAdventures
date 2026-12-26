@@ -215,6 +215,7 @@ static func save(main, path := "") -> bool:
 		"rocco_bell_quest": main.quests.rocco_job.to_save() if main.quests and main.quests.rocco_job else 0,
 		"rocco_bell_carrier": main.quests.rocco_job.carrier_seat if main.quests and main.quests.rocco_job else 1,
 		"side_jobs": main.quests.to_save() if main.quests else {},
+		"shop_stock": main.folk.shop_stock_to_save() if main.get("folk") else {},
 		"ice_smashed": main.level.ice == null or not is_instance_valid(main.level.ice) or main.level.ice.get("broken") == true,
 	}
 	if not path.is_empty():
@@ -258,6 +259,8 @@ static func load_into(main, path := "") -> bool:
 		main.quests.restore(data.get("side_jobs",{}))
 		if main.quests.rocco_job:
 			main.quests.rocco_job.restore(int(data.get("rocco_bell_quest",0)),data.get("rocco_bell_carrier",1))
+	if main.get("folk"):
+		main.folk.restore_shop_stock(data.get("shop_stock",{}))
 	HONEY_PICKUPS.restore(main,data)
 	g.restore_wallets(data.get("wallets"),int(data.get("gold",0)),int(data.get("honey",0)))
 	g.restore_tarot(data.get("tarot_cards"))

@@ -143,6 +143,8 @@ const SHOP := {
 ## Who sells what (and the sign over their shop).
 const SIGNS := {"milk": ["MILK BAR", Color(0.95, 0.95, 1.0)], "gloves": ["GLOVES", Color(0.25, 0.35, 0.85)],
 	"song": ["MUSIC", Color(0.6, 0.3, 0.85)], "eggs": ["EGGS", Color(1.0, 0.85, 0.3)], "insult": ["INSULTS", Color(0.3, 0.65, 0.25)]}
+const SHOP_STOCK := preload("res://scripts/shop_stock.gd")
+var shop_stock = SHOP_STOCK.new()
 var sales := 0                       # things bought (tests)
 var stolen := 0                      # honey the cats have nicked (tests)
 var recovered := 0                   # honey knocked back out of them
@@ -195,9 +197,36 @@ static func line(role: String) -> String:
 	return pick(arr)
 
 
+func _configure_shop_stock() -> void:
+	var rows := {}
+	var plan = load("res://scripts/high_lake_market_plan.gd")
+	for vendor in plan.VENDORS:
+		var seller: String = vendor[0]
+		var what: String = vendor[3]
+		var item: Dictionary = SHOP[what]
+		var key: String = SHOP_STOCK.item_key(seller,what)
+		rows[key] = {"shop":seller,"item":what,"price":item.price,"capacity":6 if item.price==1 else 4,"restock":180.0,"stealable":what!="market_map"}
+	# Early Lantern stalls are limited merchandise, but initially protected
+	# from theft so ordinary early combat resources aren't unavailable by chance.
+	for row in [["Honey Fern","honey"],["Noodles","noodles"]]:
+		var what: String = row[1]
+		rows[SHOP_STOCK.item_key(row[0],what)] = {"shop":row[0],"item":what,"price":SHOP[what].price,"capacity":6,"restock":180.0,"stealable":false}
+	shop_stock.configure(rows,randi_range(1,2147483647))
+
+
+func shop_stock_to_save() -> Dictionary:
+	return shop_stock.to_save()
+
+
+func restore_shop_stock(value: Variant) -> void:
+	if value is Dictionary and not value.is_empty() and not shop_stock.restore(value):
+		_configure_shop_stock()
+
+
 func setup(main_) -> Folk:
 	main = main_
 	name = "Folk"
+	_configure_shop_stock()
 	return self
 
 
@@ -601,12 +630,39 @@ func sell(keeper: Npc, customer: Node3D) -> bool:
 	return sell_as(keeper, keeper.extra.get("calls", ""), customer)
 
 
+func shop_pitch(keeper: Npc, what: String) -> String:
+	var item: Dictionary = SHOP.get(what,{})
+	if item.is_empty(): return ""
+	var status: Dictionary = shop_stock.status(SHOP_STOCK.item_key(keeper.char_name,what))
+	if not status.is_empty() and status.quantity == 0:
+		if status.cause == "thief":
+			return "That rotten Thief Cat took every one! Back in %d seconds." % status.seconds
+		return "Sold out! Back in %d seconds." % status.seconds
+	return item.pitch + " (B to buy)"
+
+
 func sell_as(keeper: Npc, what: String, customer: Node3D) -> bool:
 	var item: Dictionary = SHOP.get(what, {})
 	var g = get_node_or_null("/root/Game")
-	if item.is_empty() or g == null:
+	if item.is_empty() or g == null or (main and main.guest):
 		return false
-	if not g.spend_gold(item.price,g.wallet_owner(customer)):
+	var id: String = SHOP_STOCK.item_key(keeper.char_name,what)
+	var seat: int = g.wallet_owner(customer)
+	var status: Dictionary = shop_stock.status(id)
+	var paid: bool
+	if not status.is_empty():
+		var player = main.player(seat) if main != null else null
+		var eligible: bool = is_instance_valid(customer) and player != null and not player.leaving and player.pet == customer and customer.get("controlled") == true and not keeper.hidden_for_player and keeper.is_inside_tree() and customer.is_inside_tree() and keeper.global_position.distance_to(customer.global_position) <= 4.0 and main.is_playing()
+		var result: String = shop_stock.purchase(id,seat,eligible,true,func(price:int,owner:int):return g.spend_gold(price,owner))
+		if result == "sold_out":
+			keeper.say(shop_pitch(keeper,what))
+			return false
+		if result not in ["ok","no_gold"]:
+			return false
+		paid = result == "ok"
+	else:
+		paid = g.spend_gold(item.price,seat)
+	if not paid:
 		keeper.say(pick(["Come back with %d gold, love." % item.price, "No gold, no %s." % item.item.to_lower(), "That's %d gold, friend." % item.price]))
 		return false
 	sales += 1
@@ -720,6 +776,8 @@ func _process(dt: float) -> void:
 		_request_bear_gate(_bear_gate_map_complete and local)
 	if main and main.guest:
 		return                                                          # (the host's townsfolk do the thinking)
+	if main and main.is_playing():
+		shop_stock.advance(dt,true,true)
 	_mischief(dt)
 	_replacements(dt)
 	_small_talk(dt)

@@ -1856,7 +1856,7 @@ func _serve(what: String, reach := 3.4) -> void:
 	if customer and not item.is_empty():
 		if not extra.get("greeted", false):
 			extra["greeted"] = true
-			say(item.pitch + " (B to buy)")
+			say(folk.shop_pitch(self,what))
 		var paid_at: float = customer.last_interact_t
 		if paid_at > extra.get("paid_at_" + str(Game.wallet_owner(customer)), -1.0) and customer.power_t - paid_at < 0.25:
 			extra["paid_at_" + str(Game.wallet_owner(customer))] = paid_at
