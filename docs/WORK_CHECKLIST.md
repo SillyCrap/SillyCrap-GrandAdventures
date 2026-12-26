@@ -1230,3 +1230,7 @@ Owner follow-ups, **09:38–09:39 CST:** an actual `Activate` button belongs ins
 
 ## Dec 26 — local outdoor snow encounters
 - [x] West Pass verified shoulder, default-enabled actual local-first encounter, 13/13 live fresh-hut/real Pet entry, snow clawing emergence and complete solo pack clear. Four geographically independent high-road regions retain nine authored windows and safe exclusions; distant preflight waits for local collision. [Evidence and remaining route scope](TRAIL_ENCOUNTERS_DEC26.md). More intertown corridors, expanded baked regression and real device play remain pending. No release yet.
+
+## Dec 26 — v0.5.3 replacement export
+- [x] All four replacement files locally built and checked against exact current gameplay source; native full reference 122/122; actual default hut starts with 8 exact remote checkpoint groups cold. Android signed same test ID/key; enemy rigs/animations present in all exported platform files. [Build evidence and limits](V053_REPLACEMENT_BUILD_EVIDENCE.md).
+- [ ] Publish verified replacement tag and downloads; actual device crash/FPS test remains separate, not a development blocker. Update legacy all-resident diagnostic for intentional cold regions. Continue side jobs and shops after release.
