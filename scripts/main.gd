@@ -2407,6 +2407,10 @@ func impact(at: Vector3, reach := 10.0) -> void:
 ## and whoever heads towards the middle of the screen squeezes the bubble back on their side.
 var blob_push := Vector4.ZERO
 func _blob(dt: float) -> void:
+	# Android staged/main-thread construction can yield a frame before the
+	# split-screen canvas and its material are registered. Keep the loader
+	# responsive without evaluating a layout that does not yet exist.
+	if not is_instance_valid(screens) or not is_instance_valid(blob_mat):return
 	var five = player(5)
 	var on_big := players.filter(func(pl): return not pl.remote and (cast == null or not cast.is_cast(pl.slot)))
 	var active: bool = five != null and on_big.has(five) and on_big.size() > 1
