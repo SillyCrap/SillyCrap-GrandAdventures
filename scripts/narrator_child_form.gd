@@ -16,5 +16,7 @@ static func desired_for(main,game)->String:
 	if chain!=null and chain.has_method("active_encounter_card") and chain.active_encounter_card(1)>0:
 		return SON
 	# There is no live Doc/Marty quest authority in the current source.
-	# Do not infer one from the mansion, pickup, or a journal preview.
+	# Do not infer one from a pickup or journal preview. The mansion’s owner-
+	# approved alternating cosmetic glitch is handled on the one live actor,
+	# not by granting an active dimension quest.
 	return DAUGHTER

@@ -7,10 +7,40 @@ const CITY=preload("res://scripts/snow_city_plan.gd")
 const FORT=preload("res://scripts/wind_bell_fortress.gd")
 const MONASTERY=preload("res://scripts/frostbite_monastery_plan.gd")
 const CAMP=preload("res://scripts/chick_camp_landform.gd")
+# These destinations are narrator-only: they do not grant safety from enemy encounters,
+# map discoveries, ferry access, mine access, or checkpoints.
+const EXTRA_IDS:=["cloud_dock","west_switchback_dock","gloom_wharf","bear_wharf","pirate_docks","jade_mine","cliffworks","honeyvein_lower","ash_adit","old_survey_walk","golden_chasm"]
+# Original Canal Street overlook: LanternYard.EDGE is the railing at z=58.6..61.6.
+const MANSION=preload("res://scripts/scary_mansion_plan.gd")
+const DOCK_LAND=preload("res://scripts/world/dock_land.gd")
+const OG_LOOKOUT:=Rect2(-8.0,49.0,17.0,13.0)
+const EXTRA_FLOORS:=[
+	# Both bobbing islands and the two non-passenger service quays.
+	["cloud_dock",Vector3(206.,34.62,-75.),44.,8.],
+	["cloud_dock",Vector3(310.,37.31,-65.),55.,8.],
+	["bear_wharf",Vector3(19.,195.45,-946.2),18.,5.],
+	["bear_wharf",Vector3(115.,204.7,-947.3),18.,5.],
+	["gloom_wharf",Vector3(-217.,172.43,-882.),17.,5.],
+	["bear_wharf",Vector3(-47.475,192.67,-945.237),12.,4.],
+	["west_switchback_dock",Vector3(-188.,84.,-502.5),12.,5.],
+	["jade_mine",Vector3(-170.349,159.864,-801.3704),14.,5.],
+	["jade_mine",Vector3(-221.42,172.,-903.4),12.,5.],
+	["honeyvein_lower",Vector3(-102.,-215.,-123.),15.,6.],
+	["cliffworks",Vector3(-194.8002,193.8882,-780.7477),12.,6.],
+	["ash_adit",Vector3(-39.35,-195.,-197.),14.,6.],
+	["old_survey_walk",Vector3(261.615,-213.442,-191.964),10.,4.],
+	["golden_chasm",Vector3(296.625,-196.0345,-329.716),10.,4.],
+	["pirate_docks",Vector3(180.,43.70,-337.3),12.,4.],
+]
 
 static func town_at(map,at:Vector3,only:="",
 		margin:=0.)->String:
 	if map==null or not at.is_finite():return ""
+	# Prefer the specifically requested sub-destinations before the surrounding town.
+	var extra:=_extra_at(map,at,only,margin)
+	if not extra.is_empty():return extra
+	# A sub-destination inside a broad town must trigger a real salute/reappearance.
+	if not only.is_empty() and not _extra_at(map,at,"",0.).is_empty():return ""
 	var atlas:String=map.snow_travel_town(at,only,margin)
 	if not atlas.is_empty():return atlas
 	var p:=Vector2(at.x,at.z)
@@ -40,3 +70,46 @@ static func _polygon(p:Vector2,points:Array,margin:float)->bool:
 	for i in poly.size():
 		if p.distance_to(Geometry2D.get_closest_point_to_segment(p,poly[i],poly[(i+1)%poly.size()]))<=margin:return true
 	return false
+
+static func _extra_at(map,at:Vector3,only:String,margin:float)->String:
+	var p:=Vector2(at.x,at.z)
+	# Mainland Cloud Dock is a long multi-level wharf, not one circular map pin.
+	if (only.is_empty() or only=="cloud_dock") and at.y>=27.-margin and at.y<=41.+margin and _polygon(p,DOCK_LAND.EDGE,margin):return "cloud_dock"
+	if (only.is_empty() or only=="original_lookout") and at.y>=-3.-margin and at.y<=6.+margin and OG_LOOKOUT.grow(margin).has_point(p):return "original_lookout"
+	# The mansion has vertically stacked floors within one authored estate.
+	if (only.is_empty() or only=="haunted_mansion") and MANSION.FOOT.grow(4.+margin).has_point(p) and at.y>=MANSION.CENTER.y-1.-margin and at.y<=MANSION.CENTER.y+MANSION.FLOOR_H*4.5+margin:return "haunted_mansion"
+	# Match the actual underground shaft and exchange chamber, rather than
+	# treating every point below the mountain as the mine.
+	if only.is_empty() or only=="jade_mine":
+		var entry:=JadeMine.INSIDE
+		var edge:=entry.z-JadeMine.SHAFT
+		var in_shaft:=absf(at.x-entry.x)<=5.+margin and at.z<=entry.z+margin and at.z>=edge-margin
+		var in_hall:=absf(at.x-entry.x)<=JadeMine.HALL+margin and at.z<=edge+margin and at.z>=edge-2.*JadeMine.HALL-margin
+		if absf(at.y-entry.y)<=8.+margin and (in_shaft or in_hall):return "jade_mine"
+	var best:=INF
+	var found:=""
+	for row in EXTRA_FLOORS:
+		var id:String=row[0]
+		if not only.is_empty() and id!=only:continue
+		var score:=_near(at,row[1],row[2],row[3],margin)
+		if score<best:best=score;found=id
+	# Passenger arrivals can be on a separate floating island/elevation from
+	# the original harbor pin. Keep both physical locations eligible.
+	for entry in map._sites():
+		var id:String=entry.id
+		if not id in EXTRA_IDS or (not only.is_empty() and only!=id):continue
+		var center:Vector3=map._real_anchors.get(id,entry.at)
+		var radius:float=entry.r
+		var height:float=entry.h
+		var score:=_near(at,center,radius,height,margin)
+		if score<best:best=score;found=id
+		if map._passenger_arrivals.has(id):
+			score=_near(at,map._passenger_arrivals[id],maxf(radius,19.),maxf(height,5.),margin)
+			if score<best:best=score;found=id
+	return found
+
+static func _near(at:Vector3,center:Vector3,radius:float,height:float,margin:float)->float:
+	var dxz:=Vector2(at.x-center.x,at.z-center.z).length()
+	var dy:=absf(at.y-center.y)
+	if dxz>radius+margin or dy>height+margin:return INF
+	return dxz/radius+dy/height*.35

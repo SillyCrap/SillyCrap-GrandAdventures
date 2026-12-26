@@ -52,5 +52,15 @@ func run():
  assert(spots.arrival_walkable(space,player,dest,excludes,allowed))
  assert(excludes.is_empty())
  count+=3
+ # Exact short checkpoint-top tolerance: a supported visible spot on the
+ # neighboring floor is valid even if a hypothetical walk starts above it.
+ player.position=Vector3(0,.58,0)
+ for k in 3:await physics_frame
+ assert(spots.visible_arrival(space,player,dest,excludes))
+ assert(not spots.visible_arrival(space,player,Vector3(7,2,0),excludes))
+ wall.position=Vector3(3,0,0)
+ for k in 3:await physics_frame
+ assert(not spots.visible_arrival(space,player,dest,excludes))
+ count+=3
  print("DAUGHTER ARRIVAL PATH PASS ",count,"/",count,": exact player-size self-block reproduction and source-only path exemption; other player, target clearance, world walls and town guards retained")
  quit()

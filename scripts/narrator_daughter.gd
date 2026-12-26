@@ -38,6 +38,7 @@ var town_scan:=0.
 var seen_town:=""
 var inside_old:=false
 var destination_retry:=0.
+var distant_same_town:=0.
 var walk_target:=Vector3.INF
 var roam_wait:=0.
 var stall:=0.
@@ -62,6 +63,13 @@ var current_form:=FORM.DAUGHTER
 var pending_form:=""
 var pending_model:Dictionary={}
 var form_retry:=0.0
+# Mansion instability is a cosmetic form lease, never a quest or second actor.
+var mansion_wait:=8.0
+var mansion_glitch:=-1.0
+var mansion_swapped:=false
+var mansion_scene_cache:Dictionary={}
+const GLITCH_HALF:=.24
+const GLITCH_DURATION:=.58
 var pause_motion:=false
 var asset_failure_reason:=""
 var arrival_blocked_reason:=""
@@ -90,10 +98,11 @@ func _ready()->void:
 func arrival_status()->Dictionary:
 	return {"available":available,"form":current_form,"phase":travel.phase,"town":travel.town,"observed":seen_town,"asset_failure":asset_failure_reason,"arrival_blocker":arrival_blocked_reason}
 
-func _load_form(path:String)->Dictionary:
+func _load_form(path:String,mansion_cache:=false)->Dictionary:
 	asset_failure_reason=""
 	if not ResourceLoader.exists(path):asset_failure_reason="missing rig: "+path;return {}
-	var packed:=load(path) as PackedScene
+	var packed:PackedScene=mansion_scene_cache.get(path) if mansion_cache else null
+	if packed==null:packed=load(path) as PackedScene
 	if packed==null:asset_failure_reason="rig failed to load: "+path;return {}
 	var candidate:=packed.instantiate() as Node3D
 	if candidate==null:asset_failure_reason="rig is not a Node3D: "+path;return {}
@@ -117,6 +126,7 @@ func _load_form(path:String)->Dictionary:
 	if a.size.y<1.5 or a.size.y>2.3:
 		asset_failure_reason="invalid model height: "+path
 		candidate.free();return {}
+	if mansion_cache:mansion_scene_cache[path]=packed
 	return {"model":candidate,"anim":player,"bounds":a}
 
 func _prepare_exact_actor()->bool:
@@ -140,6 +150,8 @@ func _install_form(source:Dictionary,form:String)->void:
 	face_overlay.clear()
 	_clear_giggle()
 	if is_instance_valid(model):
+		# Release temporary shader overrides before detaching the old rig.
+		_set_shadow(0.)
 		# Persistent ink/speech retain their original private-city layer.
 		# Only old visual-model entries are invalidated on form replacement.
 		for g in original_layers.keys():
@@ -176,6 +188,43 @@ func _discard_pending_form()->void:
 
 func _exit_tree()->void:
 	_discard_pending_form()
+
+func _tick_mansion_glitch(dt:float)->bool:
+	# No form swap during a story camera lease or existing travel transition.
+	var inside:bool=story_owner.is_empty() and travel.phase==TRAVEL.Phase.PRESENT and travel.town=="haunted_mansion" and seen_town=="haunted_mansion"
+	if mansion_glitch<0.:
+		if not inside:
+			mansion_scene_cache.clear();mansion_wait=8.;return false
+		mansion_wait-=dt
+		if mansion_wait>0.:return true
+		_discard_pending_form()
+		pending_form=FORM.SON if current_form==FORM.DAUGHTER else FORM.DAUGHTER
+		pending_model=_load_form(SON_RIG if pending_form==FORM.SON else EXACT_RIG,true)
+		if pending_model.is_empty():
+			_discard_pending_form();mansion_wait=5.;return true
+		mansion_glitch=0.;mansion_swapped=false
+		walk_target=Vector3.INF;body.velocity=Vector3.ZERO;speech.visible=false
+		_play("idle")
+	mansion_glitch+=dt
+	if not mansion_swapped and mansion_glitch>=GLITCH_HALF:
+		_set_shadow(1.)
+		var next:=pending_model
+		var form:=pending_form
+		pending_model={};pending_form=""
+		_install_form(next,form)
+		_set_shadow(1.);_play("idle")
+		mansion_swapped=true
+	if mansion_glitch>=GLITCH_DURATION:
+		_set_shadow(0.)
+		mansion_glitch=-1.;mansion_wait=rng.randf_range(7.,13.)
+		roam_wait=1.
+		return true
+	# Abrupt ink pulses at the midpoint give the appearance of a glitch,
+	# while the full shadow layer conceals the actual rig replacement.
+	var amount:=clampf(mansion_glitch/GLITCH_HALF if not mansion_swapped else 1.-(mansion_glitch-GLITCH_HALF)/(GLITCH_DURATION-GLITCH_HALF),0.,1.)
+	var pulse:=.14*sin(mansion_glitch*TAU*17.)
+	_set_shadow(clampf(amount+pulse,0.,1.))
+	return true
 
 func _tick_form(dt:float,p)->void:
 	# Existing story camera lease stays authoritative until its scene ends.
@@ -278,7 +327,11 @@ func _physics_process(dt:float)->void:
 		return
 	if travel.phase==TRAVEL.Phase.PRESENT:arrival_blocked_reason=""
 	elif seen_town.is_empty():arrival_blocked_reason="waiting_for_P1_town"
-	_tick_form(dt,p)
+	var mansion_override:=_tick_mansion_glitch(dt)
+	if not mansion_override:_tick_form(dt,p)
+	if mansion_glitch>=0.:
+		_ground_stop(dt)
+		return
 	if pause_motion:
 		pause_motion=false
 		if not current_anim.is_empty() and travel.phase!=TRAVEL.Phase.WAITING:anim.play(current_anim)
@@ -291,6 +344,13 @@ func _physics_process(dt:float)->void:
 		else:
 			seen_town="" if story_departing else "story:"+story_owner
 			inside_old=not story_departing and travel.town==seen_town
+	# A fast P1 can cross a long town while the walker is still far behind.
+	# After a sustained separation, reuse the existing shadow travel rather
+	# than teleporting a visible model or creating a second child.
+	if story_owner.is_empty() and travel.phase==TRAVEL.Phase.PRESENT and seen_town==travel.town and body.global_position.distance_to(p.global_position)>32.:
+		distant_same_town+=dt
+		if distant_same_town>=5.:_begin_departure(p);distant_same_town=0.
+	else:distant_same_town=0.
 	var event:String=travel.tick(dt,seen_town,inside_old)
 	match event:
 		"depart":_begin_departure(p)
@@ -402,24 +462,27 @@ func _destination(p,town:String)->Vector3:
 		return Vector3.INF
 	if not p.is_on_floor():return Vector3.INF
 	var best:=Vector3.INF
+	var visible_fallback:=Vector3.INF
 	var offset:=rng.randf_range(0.,TAU)
-	var radii:=[7.0,9.5,5.0,12.0,4.25]
+	var radii:=[4.35,5.5,7.0,9.5,12.0]
 	var first:=rng.randi_range(0,radii.size()-1)
 	var checked_paths:=0
 	for ring in 2:
 		var radius:float=radii[(first+ring)%radii.size()]
-		for j in 8:
-			var angle:=offset+TAU*float(j)/8.
+		for j in 16:
+			var angle:=offset+TAU*float(j)/16.
 			var sample:Vector3=p.global_position+Vector3(cos(angle)*radius,0.,sin(angle)*radius)
 			var point:=spots.floor_at(_space(),sample,_exclude())
 			if not point.is_finite() or not _in_town(point,town) or not spots.separated(point,p,_players()) or not _resident_clear(point):continue
-			if checked_paths>=3:return best
+			if checked_paths>=4:return best if best.is_finite() else visible_fallback
 			checked_paths+=1
-			if not spots.arrival_walkable(_space(),p,point,_exclude(),func(v):return _in_town(v,town)):continue
-			if not _onscreen(point):
+			if not spots.arrival_walkable(_space(),p,point,_exclude(),func(v):return _in_town(v,town)):
+				if not visible_fallback.is_finite() and spots.visible_arrival(_space(),p,point,_exclude()):visible_fallback=point
+				continue
+			if _onscreen(point):
 				return point
 			if not best.is_finite():best=point
-	return best # visible shadow-in if no concealed safe spot; never pop in.
+	return best if best.is_finite() else visible_fallback # same-level safe shadow-in; no visible teleport.
 
 func _onscreen(where:Vector3)->bool:
 	for c in get_tree().get_nodes_in_group("player_cam"):
@@ -503,7 +566,7 @@ func can_prepare_story()->bool:
 ## Exclusive asynchronous lease for separately-authored opening/cutscene beats.
 ## The caller waits for story_ready; neither quest progress nor speaker names change.
 func story_claim(stage_id:String,at:Vector3)->bool:
-	if not available or stage_id.is_empty() or story_departing or (not story_owner.is_empty() and story_owner!=stage_id):return false
+	if not available or mansion_glitch>=0. or stage_id.is_empty() or story_departing or (not story_owner.is_empty() and story_owner!=stage_id):return false
 	if current_form!=FORM.DAUGHTER and stage_id.get_slice(":",0) in ["meet_queen","meet_mayor","cave_reveal"]:return false
 	var p=_seat1(true)
 	if p==null:return false

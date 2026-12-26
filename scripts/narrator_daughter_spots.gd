@@ -52,3 +52,16 @@ func separated(point:Vector3,seat1:Node3D,players:Array)->bool:
 	for p in players:
 		if is_instance_valid(p) and p.visible and point.distance_to(p.global_position)<MIN_PLAYER_SEP:return false
 	return true
+
+## Arrival is a shadow materialization, not an actual walk from P1. If P1 is
+## standing on a checkpoint bowl or small step, the hypothetical route can
+## reject its first sample despite a valid nearby floor. Require same-level
+## unobstructed eye contact in that case, while retaining destination floor,
+## capsule, occupancy and town checks in the caller.
+func visible_arrival(space:PhysicsDirectSpaceState3D,source:CharacterBody3D,end:Vector3,exclude:Array[RID])->bool:
+	if not is_instance_valid(source) or absf(source.global_position.y-end.y)>.95:return false
+	if Vector2(source.global_position.x-end.x,source.global_position.z-end.z).length()>8.:return false
+	var ray_exclude:Array[RID]=exclude.duplicate()
+	ray_exclude.append(source.get_rid())
+	var ray:=PhysicsRayQueryParameters3D.create(source.global_position+Vector3.UP*.9,end+Vector3.UP*1.25,1,ray_exclude)
+	return space.intersect_ray(ray).is_empty()
