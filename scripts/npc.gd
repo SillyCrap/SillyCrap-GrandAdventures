@@ -329,6 +329,12 @@ func release_visual() -> void:
 	queen_wing_lines=null;queen_honey_fx=null;_queen_wing_clock=null;_queen_body_motion=null
 	if is_instance_valid(alt):alt.free()
 	alt=null
+	if role=="herder":
+		var stick=extra.get("stick_node")
+		if is_instance_valid(stick):
+			if stick.get_parent() is BoneAttachment3D:stick.get_parent().free()
+			else:stick.free()
+		extra.erase("stick_node");extra.erase("stick")
 	model.free();model=null
 	model_root.visible=false
 	cur_anim=_visual_resume_clip
@@ -1371,63 +1377,48 @@ var whacks := 0                     # (tests)
 ## He potters from bush to bush, puffing his pipe. Anyone who comes in among the jui jui (a player, a
 ## cat after a berry) gets chased off with his stick: up it goes, WHACK, over they go.
 func _herder() -> Vector3:
-	var grove = extra.get("grove")
-	if grove == null:
-		return Vector3.ZERO
+	var grove=extra.get("grove")
+	if not is_instance_valid(grove):return Vector3.ZERO
+	var region:String=grove.guard_region(self)
+	if not grove.guard_ready(region):return Vector3.ZERO
 	_stick()
-	var foe = _alive(extra.get("foe"))
-	if foe == null or not grove.guarded(foe.global_position) and clock > extra.get("chase_until", 0.0):
-		if foe != null:
-			say(Folk.pick(["And STAY out!", "Hrmph. Thieves.", "Go on! Git!"]))
-			extra.erase("foe")
-		foe = _herder_foe(grove)
-		if foe:
-			extra["foe"] = foe
-			var nb: Array = grove.nearest(foe.global_position)
-			if global_position.distance_to(foe.global_position) > 12.0 and nb[0] != null:
-				var out: Vector3 = foe.global_position - nb[0]; out.y = 0        # he's been hiding IN the bush
-				global_position = nb[0] + (out.normalized() if out.length() > 0.1 else Vector3.RIGHT) * 0.7 + Vector3.UP * 0.4
-				velocity = Vector3.ZERO
-				grove.gust(nb[0])
-				Anime.emote(self, "shock", 1.0)
-			Anime.emote(self, "anger", 1.4)
-			say(Folk.pick(["HEY! Get away from my jui jui!", "OI! Those are MINE!", "Thief! THIEF!"]))
-	if foe:
-		if grove.guarded(foe.global_position):
-			extra["chase_until"] = clock + 2.5                         # (chases you out a little way)
-		var to: Vector3 = foe.global_position - global_position; to.y = 0
-		if to.length() < 1.5:
-			facing = atan2(to.x, to.z)
-			if clock > extra.get("next_whack", 0.0):
-				extra["next_whack"] = clock + 1.6
-				play_act()
-				whacks += 1
-				var dir: Vector3 = to.normalized()
-				get_tree().create_timer(0.42, false).timeout.connect(func(): _whack(foe, dir))
-			state = "idle"
-			return Vector3.ZERO
-		state = "walk"
-		_hop_if_stuck()
-		return to.normalized() * speed * 1.7
-	# no trouble: off round the bushes, a while at each
-	var i: int = extra.get("bush_i", 0)
-	var at: Vector3 = grove.bushes[i % grove.bushes.size()] + Vector3(1.2, 0, 0.8)
-	var to2 := at - global_position; to2.y = 0
-	if to2.length() > 12.0:                                              # in one bush, out of the next
-		grove.gust(grove.bushes[i % grove.bushes.size()])
-		global_position = at + Vector3.UP * 0.4
-		velocity = Vector3.ZERO
-		return Vector3.ZERO
-	if to2.length() > 1.0:
-		state = "walk"
-		_hop_if_stuck()
-		return to2.normalized() * speed * 0.6
-	if not extra.has("tend_until"):
-		extra["tend_until"] = clock + randf_range(8.0, 16.0)
-	state = "idle"
-	if clock > extra["tend_until"]:
-		extra.erase("tend_until")
-		extra["bush_i"] = (i + 1 + randi() % 2) % grove.bushes.size()
+	var foe=_alive(extra.get("foe"))
+	var still_guarded:bool=is_instance_valid(foe) and grove.guarded(foe.global_position,region)
+	if is_instance_valid(foe) and (not grove.local_chase(self,foe,region,true) or not still_guarded and clock>extra.get("chase_until",0.0)):
+		say(Folk.pick(["And STAY out!","Hrmph. Thieves.","Go on! Git!"]))
+		extra.erase("foe");foe=null
+	if foe==null:
+		foe=_herder_foe(grove,region)
+		if is_instance_valid(foe):
+			extra["foe"]=foe
+			say(Folk.pick(["HEY! Get away from my jui jui!","OI! Those are MINE!","Thief! THIEF!"]))
+			Anime.emote(self,"anger",1.4)
+	if is_instance_valid(foe):
+		if grove.guarded(foe.global_position,region):extra["chase_until"]=clock+2.5
+		var to:Vector3=foe.global_position-global_position;to.y=0
+		facing=atan2(to.x,to.z)
+		if to.length()<1.5:
+			if clock>extra.get("next_whack",0.0):
+				extra["next_whack"]=clock+1.6
+				play_act();whacks+=1
+				var dir:=to.normalized()
+				get_tree().create_timer(.42,false).timeout.connect(func():_whack(foe,dir))
+			state="idle";return Vector3.ZERO
+		if not grove.safe_step(self,to):
+			extra.erase("foe");state="idle";return Vector3.ZERO
+		state="walk";return to.normalized()*speed*1.7
+	# Actual local tending stroll. Region changes belong to the grove's
+	# visibility scheduler; this role never teleports or hops across ledges.
+	var points:Array=grove.guard_points(region)
+	if points.is_empty():return Vector3.ZERO
+	var i:int=extra.get("bush_i",0)%points.size()
+	var to2:Vector3=points[i]-global_position;to2.y=0
+	if to2.length()>1.0 and grove.safe_step(self,to2):
+		state="walk";return to2.normalized()*speed*.6
+	state="idle"
+	if not extra.has("tend_until"):extra["tend_until"]=clock+randf_range(8.,16.)
+	if clock>extra["tend_until"]:
+		extra.erase("tend_until");extra["bush_i"]=(i+1)%points.size()
 	return Vector3.ZERO
 
 
@@ -1444,7 +1435,7 @@ func _hop_if_stuck() -> void:
 
 
 ## Whoever's in among the bushes: a player, or a cat after the berries.
-func _herder_foe(grove) -> Node3D:
+func _herder_foe(grove,region:String) -> Node3D:
 	var best: Node3D = null; var bd := INF
 	var who: Array = folk.pets() if folk else []
 	if folk:
@@ -1452,7 +1443,7 @@ func _herder_foe(grove) -> Node3D:
 			if n.role == "cat" and not n.hidden_for_player:
 				who.append(n)
 	for p in who:
-		if not grove.guarded(p.global_position):
+		if not is_instance_valid(p) or not p.visible or not grove.local_chase(self,p,region):
 			continue
 		var d: float = p.global_position.distance_to(global_position)
 		if d < bd:
@@ -1461,8 +1452,9 @@ func _herder_foe(grove) -> Node3D:
 
 
 func _whack(foe, dir: Vector3) -> void:
-	if not is_instance_valid(foe) or foe.global_position.distance_to(global_position) > 2.3:
-		return
+	if not is_instance_valid(foe) or foe.global_position.distance_to(global_position) > 2.3:return
+	var grove=extra.get("grove")
+	if is_instance_valid(grove) and not grove.local_chase(self,foe,grove.guard_region(self),true):return
 	Sfx.play("punch", foe.global_position + Vector3.UP, -2.0, 0.8, 0.2)
 	if foe is Pet:
 		foe.knocked(dir * 1.1)
@@ -1476,13 +1468,14 @@ func _whack(foe, dir: Vector3) -> void:
 
 ## His stick, in his right hand (it comes up with the arm on a whack).
 func _stick() -> void:
-	if extra.has("stick"):
+	if is_instance_valid(extra.get("stick_node")):
 		return
 	extra["stick"] = true
 	var skel := _find_skeleton(model)
 	var stick := MeshInstance3D.new(); var cm := CylinderMesh.new()
 	cm.top_radius = 0.018; cm.bottom_radius = 0.025; cm.height = 0.75
 	cm.material = Mats.wood(); stick.mesh = cm
+	extra["stick_node"]=stick
 	if skel and skel.find_bone("forearm.R") >= 0:
 		var ba := BoneAttachment3D.new()
 		ba.bone_name = "forearm.R"
@@ -1514,7 +1507,7 @@ func berry_run() -> bool:
 	var grove = folk.main.level.jui if folk and folk.main and folk.main.level else null
 	if grove == null:
 		return false
-	var nb: Array = grove.nearest(global_position)
+	var nb: Array = grove.nearest(global_position,"legacy")
 	if nb[0] == null or nb[1] > 70.0:
 		return false
 	extra["berry_run"] = "go"

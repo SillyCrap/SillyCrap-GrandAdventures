@@ -1823,8 +1823,14 @@ func test_jui_jui_the_herder_and_the_cats() -> void:
 	var b: Vector3 = g.bushes[1]
 	var knocked := [false]
 	s.rig.ragdoll_started.connect(func(): knocked[0] = true)
-	h.global_position = b + Vector3(-30.0, 2.0, 0)                        # (far off: he pops out of the bush)
 	put(s, b + Vector3(1.6, 0.6, 1.6))
+	await frames(30)
+	# Regional guard travel is offscreen only, no visible teleport.
+	h.extra["grove_region"] = "lantern_1"
+	h.extra.erase("foe")
+	h.global_position = g.guard_station("lantern_1") + Vector3.UP * 0.05
+	h.velocity = Vector3.ZERO
+	h.ensure_visual()
 	for i in 60 * 10:
 		await physics_frame
 		if knocked[0]:

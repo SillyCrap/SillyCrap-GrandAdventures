@@ -628,6 +628,7 @@ func _ready() -> void:
 			pu.monitoring = false
 			pu.gone_until = randf_range(8.0, 70.0)
 	REGIONAL_POWER_UPS.install(self)
+	level.jui.activate(self) # local regional grove/berry leases after original pickups
 	level.flock.targets.append_array([stiffles, larry])             # a bird to the head, now and then
 	level.summit.reached.connect(_check_summit)
 	Game.honey_changed.connect(func(_c, _t): _update_wallet_labels())

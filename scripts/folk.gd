@@ -479,6 +479,7 @@ func _ready() -> void:
 		var h := _add({"name": "Ja-Wu", "role": "herder", "model": "jui_herder", "height": 1.15,
 			"at": grove.bushes[0] + Vector3(1.5, 0.2, 0), "voice": "ram", "pitch": 1.35, "speed": 1.5, "roam": 2.0})
 		h.extra["grove"] = grove
+		h.extra["grove_region"] = "lantern_0" # one persistent named hermit, never clones
 	# Casey's beer bottle, on a rope
 	var booze := Booze.new().build(by_name["Casey"])
 	by_name["Casey"].extra["booze"] = booze
@@ -825,7 +826,7 @@ func _process(dt: float) -> void:
 			continue
 		var best: Npc = null; var bd := 9.0
 		for n in all:
-			if (n.stream_visual and not n.has_visual()) or n.hidden_for_player or n.power != "" or n.listening_to != null or n.speech.speaking() or n.extra.has("seek") or n.role in ["bear", "queenbee", "chick", "medusa", "gomez", "cop", "yak", "dimension_guide"] \
+			if (n.stream_visual and not n.has_visual()) or n.hidden_for_player or n.power != "" or n.listening_to != null or n.speech.speaking() or n.extra.has("seek") or n.role in ["bear", "queenbee", "chick", "medusa", "gomez", "cop", "yak", "dimension_guide", "herder"] \
 					or n.extra.get("job", "") in ["jump", "turn"] or n.extra.has("hide_seek_mode") \
 					or n.state in ["play", "listen", "harass", "flung"] or n.listening_to != null:
 				continue

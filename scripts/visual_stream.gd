@@ -32,6 +32,9 @@ static func distance_at(actor:Npc,eyes:PackedVector3Array)->float:
 # and safe reactions; farther visual leases belong only to actual views.
 static func wanted(actor:Npc,pets:PackedVector3Array,views:Array[Camera3D],resident:bool)->bool:
 	if actor.hidden_for_player:return false
+	if actor.role=="herder" and not actor.puppet:
+		var grove=actor.extra.get("grove")
+		if is_instance_valid(grove) and not grove.guard_ready(grove.guard_region(actor)):return false
 	for eye:Vector3 in pets:
 		if eye.distance_squared_to(actor.global_position)<pow(PIN_KEEP if resident else INTERACTION_PIN,2.):return true
 	if actor.extra.has("opening_story_target") and not pets.is_empty():return true

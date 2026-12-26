@@ -8,6 +8,8 @@ class_name PowerUp
 const RESPAWN := 25.0
 const BAD_CHANCE := 0.3             # how often a jui jui's a bad one
 const FALL := 2.6                   # seconds tumbling down on the wind
+var grove_id := ""                  # ordinary local grove lease (not fixed regional powers)
+var grove_wind:=Vector3.ZERO
 var fixed_kind := ""                # Regional player-only berry; respawns as the same power.
 var kind := ""                      # "" a plain berry; else the power a bad jui jui gives
 var orb: Node3D
@@ -117,8 +119,9 @@ func blow_in(where = null) -> void:
 	var wind := Vector3(1, 0, 0.3).normalized()
 	fall_from = spot + Vector3(0, 9.0, 0) - wind * 8.0
 	if grove:
-		wind = grove.wind
-		var nb: Array = grove.nearest(spot)
+		wind = grove.wind_at(spot)
+		if not grove_id.is_empty():grove_wind=Wind.at(spot)
+		var nb: Array = grove.nearest(spot, grove_id if not grove_id.is_empty() else "legacy")
 		if nb[0] != null and nb[1] < 14.0:
 			fall_from = nb[0] + Vector3(0, JuiGrove.HEIGHT * 0.8, 0)
 			grove.gust(nb[0])
@@ -126,6 +129,7 @@ func blow_in(where = null) -> void:
 			fall_from = spot + Vector3(0, 9.0, 0) - wind * 8.0
 	falling = 0.0
 	visible = true
+	if not grove_id.is_empty():set_deferred("monitoring",false)
 	global_position = fall_from
 
 
@@ -134,13 +138,14 @@ func _tumble(dt: float) -> void:
 	var k := minf(falling, 1.0)
 	var arc := fall_from.lerp(spot, k)
 	arc.y += sin(k * PI) * 1.5 * (1.0 - k)                                # lifted on the gust, then drops
-	arc += Vector3(sin(k * 9.0), 0, cos(k * 7.0)) * 0.4 * (1.0 - k)      # fluttering
+	arc += Vector3(sin(k * 9.0), 0, cos(k * 7.0)) * 0.4 * (1.0 - k)
+	if not grove_id.is_empty():arc+=grove_wind.limit_length(2.2)*sin(PI*k)*.35      # local gust flutter
 	global_position = arc
 	orb.rotation = Vector3(k * 11.0, k * 7.0, 0)
 	if falling >= 1.0:
 		falling = -1.0
 		orb.rotation = Vector3.ZERO
-		if fixed_kind.is_empty():
+		if fixed_kind.is_empty() and grove_id.is_empty():
 			_settle()
 		else:
 			global_position = spot # Reuse measured shelf, never snap to a roof above it.
@@ -181,6 +186,7 @@ func _on_body(b: Node) -> void:
 ## Officer Brock takes it off the ground (and eats it): it does nothing to him, and it's gone a while.
 var confiscated := 0
 func confiscate(who: Node3D) -> void:
+	if not grove_id.is_empty() and (not is_instance_valid(main) or main.guest or not main.is_playing()):return
 	if not visible or falling >= 0.0:
 		return
 	confiscated += 1
@@ -195,6 +201,7 @@ func confiscate(who: Node3D) -> void:
 
 
 func take(who: Node3D) -> void:
+	if not grove_id.is_empty() and (not is_instance_valid(main) or main.guest or not main.is_playing()):return
 	if not fixed_kind.is_empty() and (not who is Pet or not who.controlled or who.puppet):
 		return
 	if not visible or falling >= 0.0:
