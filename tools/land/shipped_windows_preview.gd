@@ -138,3 +138,7 @@ func add_to_manifest(manifest:Dictionary,stage:String,copy_exact:Callable,spec_p
 	# Same pure verifier as Windows runtime. An invalid preview stage stays
 	# unsigned, not an accidental ordinary or native-certified package.
 	return not preview.inspect(manifest).is_empty()
+
+## v0.5.3 source-only Windows review: the Linux reference and Windows build
+## share byte-identical gameplay scripts. The target commit carries only this
+## review note; the existing exact delta, byte and certificate guards remain.
