@@ -19,7 +19,6 @@ var active_boss:Node
 var _drops:Dictionary={}
 var _intro_t:=0.
 var _intro_pending:=false
-var _remote_notice_at:Dictionary={}
 const COURT:=Rect2(-16.5,-17.5,33.,35.5)
 
 static func install(manor: Node3D) -> Area3D:
@@ -96,7 +95,7 @@ func _owner_slot(main: Node,body: Node) -> int:
 	if slot<=0:return 0
 	# Main.player returns a Player wrapper, not directly a Pet.
 	var owner=main.player(slot)
-	if owner==null or owner.pet!=body or owner.slot!=slot or owner.remote or owner.leaving:
+	if owner==null or owner.pet!=body or owner.slot!=slot or owner.leaving or (owner.remote and not _remote_owner(main,slot,body)):
 		return 0
 	return slot
 
@@ -119,17 +118,16 @@ func _inside(pet:Pet)->bool:
 	var at:Vector3=_manor.to_local(pet.global_position)
 	return at.y>-.8 and at.y<4.8 and COURT.has_point(Vector2(at.x,at.z))
 
-func _supported()->bool:
-	# Boss is a real local collision body, not a network proxy. Do not
-	# start an invisible collision encounter with connected remote seats.
-	var main:=_main()
-	if not is_instance_valid(main):return false
-	for pl in main.players:
-		if pl.remote and not pl.leaving:return false
-	return true
+func _remote_owner(main:Node,slot:int,actor:Node)->bool:
+	var net=main.get("net")
+	return is_instance_valid(net) and net.has_method("tarot_remote_owner") and net.tarot_remote_owner(slot,actor)
+
+func _fresh_owner(main:Node,slot:int,actor:Node)->bool:
+	var owner=main.player(slot)
+	return owner!=null and (not owner.remote or (_remote_owner(main,slot,actor) and main.net.snow_remote_ready(slot)))
 
 func _start(main:Node,slot:int,body:Pet,first:bool)->bool:
-	if is_instance_valid(active_boss) or not _supported() or not _inside(body) or body.menu_input_blocked:return false
+	if is_instance_valid(active_boss) or not _inside(body) or body.menu_input_blocked or not _fresh_owner(main,slot,body):return false
 	var boss=LIVE_BOSS.new()
 	if not boss.setup_live(main,slot,body,self):boss.free();return false
 	# Spawn inside the open lower court, never inside the card, pillars
@@ -159,12 +157,7 @@ func _accept(main:Node,body:Node)->bool:
 	if Vector2(offset.x,offset.z).length()>1.65 or absf(offset.y)>3.5:return false
 	var slot:=_owner_slot(main,body)
 	if slot==0 or body.menu_input_blocked or is_instance_valid(active_boss):return false
-	if not _supported():
-		var now:=Time.get_ticks_msec()
-		if now>=int(_remote_notice_at.get(slot,0)):
-			_remote_notice_at[slot]=now+5000
-			_note(main,slot,"The mansion Tarot battle is local co-op only for now.")
-		return false
+	if not _fresh_owner(main,slot,body):return false
 	var game:=get_node_or_null("/root/Game")
 	if game==null:return false
 	var chain=game.tarot_progression
@@ -208,7 +201,7 @@ func boss_lost(boss:Node)->void:
 func boss_victory(boss:Node)->void:
 	if boss!=active_boss or not boss.seal_live():return
 	var reward:=load("res://scripts/tarot_reward_popup.gd") if ResourceLoader.exists("res://scripts/tarot_reward_popup.gd") else null
-	if reward:reward.show_for(_main(),boss.slot,2)
+	if reward and not _main().player(boss.slot).remote:reward.show_for(_main(),boss.slot,2)
 	_note(_main(),boss.slot,"Moldfang defeated! You found Tarot #2. Take it to Medusa in her Hollow.")
 	_guide_line(_main(),"Marty","That was a real dimensional beast! Take its next card to Medusa.")
 
@@ -219,7 +212,10 @@ func boss_finished(boss:Node)->void:
 
 func _available(main: Node)->bool:
 	if not _valid_manor():return false
-	if not is_instance_valid(main) or not main.is_playing() or main.get("guest")!=false:return true
+	if not is_instance_valid(main) or not main.is_playing():return true
+	if main.get("guest")==true:
+		var net=main.get("net")
+		return is_instance_valid(net) and net.has_method("tarot_replica") and net.guest_tarot_entry.is_empty() and not is_instance_valid(net.tarot_replica())
 	if is_instance_valid(active_boss):return false
 	var g:=get_node_or_null("/root/Game")
 	if g==null:return true
@@ -231,7 +227,9 @@ func _available(main: Node)->bool:
 
 func _physics_process(dt: float)->void:
 	var main:=_main()
-	if not is_instance_valid(main) or not main.is_playing() or main.get("guest")!=false:return
+	if not is_instance_valid(main) or not main.is_playing():return
+	if main.get("guest")==true:
+		_guest_drop(main);return
 	var g:=get_node_or_null("/root/Game")
 	if g==null:return
 	var chain=g.tarot_progression
@@ -243,7 +241,7 @@ func _physics_process(dt: float)->void:
 	if is_instance_valid(active_boss):
 		var boss=active_boss
 		if boss.defeated:return
-		if not is_instance_valid(boss.player) or _owner_slot(main,boss.player)!=boss.slot or not _supported():
+		if not is_instance_valid(boss.player) or _owner_slot(main,boss.player)!=boss.slot:
 			if is_instance_valid(boss.player) and boss.player.death_active:boss_lost(boss)
 			else:boss_finished(boss)
 		elif not _inside(boss.player):
@@ -259,7 +257,7 @@ func _physics_process(dt: float)->void:
 			var drop:Array=state.get("drop",[HOME.x,HOME.z])
 			_drop_card(slot,Vector3(float(drop[0]),0.,float(drop[1])))
 			var area:Area3D=_drops[slot]
-			if area.overlaps_body(owner.pet) and owner.pet.global_position.distance_to(area.global_position)<2.7 and _supported() and not owner.pet.menu_input_blocked:
+			if area.overlaps_body(owner.pet) and owner.pet.global_position.distance_to(area.global_position)<2.7 and _fresh_owner(main,slot,owner.pet) and not owner.pet.menu_input_blocked:
 				if chain.reclaim_first(slot,SOURCE,g):
 					_remove_drop(slot);_start(main,slot,owner.pet,false);return
 		elif _drops.has(slot):_remove_drop(slot)
@@ -267,6 +265,19 @@ func _physics_process(dt: float)->void:
 			if _start(main,slot,owner.pet,false):return
 	for body in get_overlapping_bodies():
 		if body is Pet and _accept(main,body):return
+
+func _guest_drop(main:Node)->void:
+	var net=main.get("net")
+	if not is_instance_valid(net) or not net.has_method("tarot_replica") or net.my_slot<=0:return
+	var state:Dictionary=net.guest_tarot_entry
+	var slot:int=net.my_slot
+	for other in _drops.keys():
+		if int(other)!=slot:_remove_drop(int(other))
+	if state.get("phase")=="dropped":
+		var xy:Array=state.get("drop",[HOME.x,HOME.z])
+		_drop_card(slot,Vector3(float(xy[0]),0.,float(xy[1])))
+		if _drops.has(slot):_drops[slot].set_deferred("monitoring",false)
+	else:_remove_drop(slot)
 
 func _process(delta: float)->void:
 	_clock+=delta

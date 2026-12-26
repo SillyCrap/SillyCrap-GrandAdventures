@@ -1422,8 +1422,9 @@ func _inventory_page() -> Control:
 
 func _refresh_tarot() -> void:
 	if not is_instance_valid(tarot_album): return
-	# Guest ownership is withheld until an authoritative network sync exists.
-	var owned: Array = [] if main.guest else Game.tarot_for(by_slot)
+	# Guest only sees the authenticated host projection for its own seat.
+	var owned:Array=Game.tarot_for(by_slot) if not main.guest else []
+	if main.guest and main.net and main.net.get("guest_tarot_cards") is Array:owned=main.net.guest_tarot_cards
 	tarot_album.set_access(owned,DEV_CHEATS.tarot_preview(main,by_slot))
 	_refresh_practice_controls()
 

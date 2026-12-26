@@ -125,8 +125,10 @@ static func snapshot(main, slot: int) -> Dictionary:
 		var chart: Dictionary=main.exploration_map.snapshot(slot)
 		for place: Dictionary in chart.get("entries",[]):
 			if place.id==chart.get("marker_id",""): state.where=place.title; break
-	# Host holds campaign quest progress. The guest receives only its own wallet.
-	if guest:return state
+	# Host holds campaign progress; guest receives only its own wallet and Tarot.
+	if guest:
+		if main.net and main.net.get("guest_tarot_entry") is Dictionary and main.net.get("guest_tarot_cards") is Array:state.tarot=tarot_projection(main.net.guest_tarot_entry,main.net.guest_tarot_cards)
+		return state
 	state.opening=opening_snapshot(main,slot)
 	state.tarot=tarot_snapshot(slot)
 	if not quests:return state
@@ -209,10 +211,12 @@ static func opening_snapshot(main, slot: int) -> Dictionary:
 ## and arena hooks are still dormant in the assembled game, so show only
 ## that recorded progress, never an unimplemented destination or reward.
 static func tarot_snapshot(slot: int) -> Dictionary:
-	var entry: Dictionary=Game.tarot_progression.state(slot)
+	return tarot_projection(Game.tarot_progression.state(slot),Game.tarot_for(slot))
+
+static func tarot_projection(entry:Dictionary,cards:Array)->Dictionary:
 	if entry.is_empty():return {}
 	var id:int=int(entry.get("card",0))
-	if id not in Game.tarot_for(slot) and entry.get("phase")!="dropped":return {}
+	if id not in cards and entry.get("phase")!="dropped":return {}
 	var phase:String=entry.get("phase","")
 	var sealed:Array=entry.get("sealed",[])
 	var detail: String="Bring Tarot #%d to Medusa in her hidden Hollow. Interact to activate the key."%id

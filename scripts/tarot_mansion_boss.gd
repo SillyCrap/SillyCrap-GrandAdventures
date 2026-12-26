@@ -15,6 +15,8 @@ var base_model_scale:=Vector3.ONE
 var rift:MeshInstance3D
 var rift_mat:StandardMaterial3D
 var rift_light:OmniLight3D
+var wire_id:=0
+var marker_serial:=0
 var clean_hits:=0
 var next_damage_at:=0.
 var guard_age:=-1.
@@ -36,6 +38,7 @@ func setup_live(owner:Node,seat:int,pet:Pet,controller:Node)->bool:
  encounter=ENCOUNTER.new()
  if not encounter.begin(owner,seat,1,ENTRANCE):return false
  battle=encounter.battle_model()
+ wire_id=encounter.identity()
  name="MoldfangMansionBoss"
  base_model_scale=model.scale
  model.scale=base_model_scale*.06
@@ -58,7 +61,7 @@ func _rift()->void:
  add_child(motes);motes.emitting=true
 
 func accept_player_ram(source:Node3D,direction:Vector3,force:float,epoch:int)->bool:
- if emerge_left>0. or elapsed<next_damage_at:return false
+ if emerge_left>0. or elapsed<next_damage_at or not _remote_ready():return false
  var hp_before:float=battle.snapshot().health if battle else 0.
  var accepted:bool=super.accept_player_ram(source,direction,force,epoch)
  if accepted and battle.snapshot().health<hp_before:
@@ -98,6 +101,10 @@ func _begin_guard()->void:
  model.rotation.y=atan2(guard_axis.x,guard_axis.z)
  _play("Caustic_Fumigation_Preview")
  anim.seek(.19,true);anim.pause()
+ _build_guard_visual()
+ _label()
+
+func _build_guard_visual()->void:
  var tool:=SurfaceTool.new();tool.begin(Mesh.PRIMITIVE_TRIANGLES)
  var angle:=atan2(guard_axis.x,guard_axis.z);var half:=acos(.25);var radius:=body_radius+.6
  for i in 24:
@@ -111,7 +118,6 @@ func _begin_guard()->void:
  guard_mat=StandardMaterial3D.new();guard_mat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA;guard_mat.cull_mode=BaseMaterial3D.CULL_DISABLED
  guard_mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED;guard_mat.emission_enabled=true;guard_mat.emission=Color("#72baff")
  guard_mat.albedo_color=Color(.47,.72,1.,.17);guard_mesh.material_override=guard_mat;add_child(guard_mesh)
- _label()
 
 func _guard_step(dt:float)->bool:
  if guard_age<0.:return false
@@ -129,7 +135,10 @@ func _guard_step(dt:float)->bool:
 
 func _marker(point:Vector2,radius:float,duration:float,color:Color)->void:
  super._marker(point,radius,duration,color)
- if color.g<=color.r or markers.is_empty():return
+ if markers.is_empty():return
+ marker_serial+=1
+ markers[-1].set_meta("tarot_wire",[marker_serial,0,point,Vector2.ZERO,radius,color])
+ if color.g<=color.r:return
  # Original world smoke texture, rendered as low-count soft billboards;
  # the floor marker remains the exact damaging radius, not a giant hitbox.
  var cloud:=CPUParticles3D.new();cloud.name="LiveSporeCloud"
@@ -146,14 +155,41 @@ func _marker(point:Vector2,radius:float,duration:float,color:Color)->void:
  var dm:=StandardMaterial3D.new();dm.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED;dm.albedo_color=Color("#a4ff55");dm.emission_enabled=true;dm.emission=Color("#75f526");dot.material=dm;spores.mesh=dot
  markers[-1].add_child(spores);spores.position.y=.6
 
+func _cone_marker(point:Vector2,direction:Vector2,radius:float,duration:float)->void:
+ var previous:=markers.size()
+ super._cone_marker(point,direction,radius,duration)
+ if markers.size()>previous:
+  marker_serial+=1
+  markers[-1].set_meta("tarot_wire",[marker_serial,1,point,direction,radius,Color(1,.36,.1,.36)])
+
+## Small visual-only, per-interest snapshot. No attack claim travels from peer.
+func network_row(viewer_slot:int)->Array:
+ var fx:Array=[]
+ for i in mini(markers.size(),6):
+  if is_instance_valid(markers[i]) and markers[i].has_meta("tarot_wire"):
+   var row:Array=markers[i].get_meta("tarot_wire").duplicate()
+   row.append(marker_times[i]);fx.append(row)
+ var st:Dictionary=battle.snapshot()
+ return [wire_id,slot,global_position,model.rotation.y,str(anim.assigned_animation),anim.current_animation_position,anim.speed_scale,anim.is_playing(),model.scale,st.health,player_hits if viewer_slot==slot else -1,emerge_left,guard_age,guard_axis,defeated,fx,hit_popup.text if hit_time>0. else "",hit_time]
+ 
 func _authority_context()->bool:
  return is_instance_valid(director) and director.active_boss==self and is_instance_valid(main) and main.is_playing() and not main.guest
+
+func _remote_owner()->bool:
+ var net=main.get("net")
+ return is_instance_valid(net) and net.has_method("tarot_remote_owner") and net.tarot_remote_owner(slot,player)
+
+func _remote_ready()->bool:
+ var seat=main.player(slot) if is_instance_valid(main) else null
+ if seat==null:return false
+ if not seat.remote:return true
+ return _remote_owner() and main.net.tarot_actor_ready(slot,self)
 
 func _valid_player()->bool:
  if not is_instance_valid(main) or not is_instance_valid(player) or not player.can_return_to_checkpoint() or main.guest:return false
  var seat=main.player(slot)
  var game=main.get_node_or_null("/root/Game")
- return seat!=null and not seat.remote and not seat.leaving and seat.pet==player and game!=null and game.wallet_owner(player)==slot
+ return seat!=null and not seat.leaving and (not seat.remote or _remote_owner()) and seat.pet==player and game!=null and game.wallet_owner(player)==slot
 
 func _label()->void:
  if not is_instance_valid(label) or battle==null:return
@@ -188,6 +224,7 @@ func _player_hit(event:Dictionary)->void:
 
 func _physics_process(dt:float)->void:
  if not _authority_context():return
+ if not defeated and not _remote_ready():return
  elapsed+=dt
  if emerge_left>0.:
   emerge_left=maxf(0.,emerge_left-dt)

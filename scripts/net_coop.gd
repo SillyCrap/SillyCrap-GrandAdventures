@@ -17,7 +17,7 @@ const PORT := 47810
 const FIND_PORT := 47811            # where hosts answer discovery queries
 const BEACON_PORT := 47812          # passive announcements, independent of host/listener binding
 const MAGIC := "SillyCrapGA"
-const PROTO := 5
+const PROTO := 6
 const MAX_GUESTS := 4
 const JOIN_TIMEOUT_MS := 12000
 const INPUT_STALE_MS := 650
@@ -36,6 +36,7 @@ var _lobby_id := ""                 # collapses alternate interface replies for 
 var _bound_warning := ""
 var _presence: PRESENCE_PANEL
 var found := {}                     # "ip" -> {name, players, seen}
+var incompatible_builds:Dictionary={}
 var guests := {}                    # host: peer id -> {slot, jumps, actions, last}
 var my_slot := 0                    # client: which player we are in the host's world
 var my_pet_name := ""
@@ -53,6 +54,17 @@ var _speech_revisions := {}
 var _snow_replicas := {}
 var _snow_revisions := {}
 var _snow_stamp := 0
+# One shared, nearby Tarot visual lease and seat-private ownership projection.
+var _tarot_stamp:=0
+var _tarot_actor:Node3D
+var _tarot_revision:=-1
+var _tarot_id:=0
+var _tarot_private_revision:=-1
+var guest_tarot_cards:Array=[]
+var guest_tarot_entry:Dictionary={}
+var _tarot_reward_pending:=false
+const TAROT_INTEREST:=54.
+const TAROT_RELEASE:=70.
 # Optional per-victim cosmetic event on the existing authenticated snapshot.
 # No additional RPC signature; older clients silently ignore row[10].
 var _lens_hooks := {}
@@ -83,7 +95,7 @@ func _ready() -> void:
 	multiplayer.peer_disconnected.connect(_on_peer_gone)
 	multiplayer.connected_to_server.connect(func(): status = "Connected! Waiting for the host...")
 	multiplayer.connection_failed.connect(func(): status = "Couldn't reach that game."; stop())
-	multiplayer.server_disconnected.connect(func(): status = "The host left."; stop())
+	multiplayer.server_disconnected.connect(func(): status = "The host disconnected before welcome. Make sure both devices use the same build." if my_slot<=0 else "The host left."; stop())
 	if is_instance_valid(main.get("hud")):
 		_presence=PRESENCE_PANEL.new()
 		main.hud.add_child(_presence)
@@ -407,6 +419,7 @@ func _send_snapshot() -> void:
 			rpc_id(id,"_death_pose",death[0],death[1],snapshots,death[2])
 	# Ordinary snow fights share host authority; send their own small visual rows.
 	_sync_snow_enemies()
+	_sync_tarot_mansion()
 	# Queue every guest's essential state before lower-priority NPC packets.
 	for id in guests:
 		for say in speech:
@@ -501,6 +514,9 @@ func join(address: String) -> bool:
 		return false
 	if main.has_mirror_assignments():
 		status = "Choose different characters before joining LAN play."
+		return false
+	if incompatible_builds.has(address) and Time.get_ticks_msec()-int(incompatible_builds[address])<5000:
+		status="Different game build. Update both devices to the same version before joining."
 		return false
 	stop_looking()
 	var client := ENetMultiplayerPeer.new()
@@ -796,6 +812,7 @@ func stop() -> void:
 	for id in _lens_hooks.keys(): _unbind_lens_victim(id)
 	_lens_last_seen=0
 	_clear_snow_replicas()
+	_clear_tarot_guest()
 	if peer:
 		peer.close()
 	multiplayer.multiplayer_peer = null
@@ -867,6 +884,7 @@ func _process(dt: float) -> void:
 				_presence.update_party([],1)
 		Mode.CLIENT:
 			_sample_edges()
+			_try_tarot_reward()
 			if my_slot == 0 and join_deadline_ms > 0 and Time.get_ticks_msec() >= join_deadline_ms:
 				status = "No reply from the host. Check the address and make sure both devices use the same build."
 				stop()
@@ -881,6 +899,8 @@ func _process(dt: float) -> void:
 				ask_t = 1.5
 				_send(JSON.stringify({"game": MAGIC, "v": PROTO, "ask": true}))
 			_hear(false)
+			for ip in incompatible_builds.keys():
+				if Time.get_ticks_msec()-int(incompatible_builds[ip])>5000:incompatible_builds.erase(ip)
 			for ip in found.keys():
 				if Time.get_ticks_msec() - found[ip].seen > 5000:
 					found.erase(ip)
@@ -907,8 +927,13 @@ func _read_discovery(socket: PacketPeerUDP, hosting: bool) -> void:
 		if pkt.size()>768:
 			continue
 		var d = JSON.parse_string(pkt.get_string_from_utf8())
-		if not (d is Dictionary and d.get("game", "") == MAGIC and d.get("v", 0) == PROTO):
+		if not (d is Dictionary and d.get("game", "") == MAGIC):continue
+		if d.get("v",0)!=PROTO:
+			if not hosting and d.get("ask",false)!=true and typeof(d.get("name"))==TYPE_STRING and d.get("port",PORT)==PORT:
+				incompatible_builds[ip]=Time.get_ticks_msec()
+				found.erase(ip);invited.erase(ip)
 			continue
+		incompatible_builds.erase(ip)
 		if d.get("ask", false) == true:
 			if hosting and port>0:
 				# Legacy builds ask from FIND_PORT. Current guests use an
@@ -1049,3 +1074,154 @@ func _clear_snow_replicas() -> void:
 			actor.queue_free()
 	_snow_replicas.clear()
 	_snow_revisions.clear()
+
+
+# ------------------------------------------------------------------ first Tarot mansion LAN authority
+func tarot_remote_owner(slot:int,actor:Node)->bool:
+	if mode!=Mode.HOST or not is_instance_valid(actor):return false
+	var pl=main.player(slot)
+	if pl==null or not pl.remote or pl.leaving or pl.pet!=actor:return false
+	for g in guests.values():
+		if int(g.slot)==slot:return true
+	return false
+
+func tarot_actor_ready(slot:int,actor:Node)->bool:
+	if not is_instance_valid(actor) or not tarot_remote_owner(slot,actor.player) or not snow_remote_ready(slot):return false
+	for g in guests.values():
+		if int(g.slot)!=slot:continue
+		var known:Dictionary=g.get("tarot_known",{})
+		return known.get("id",0)==actor.wire_id and bool(known.get("ready",false))
+	return false
+
+func _tarot_pickup()->Node:
+	var level=main.get("level") if is_instance_valid(main) else null
+	return level.get_node_or_null("ScaryMansion/SporeRotAlchemistTarot") if is_instance_valid(level) and level is Node else null
+
+func tarot_replica()->Node3D:
+	return _tarot_actor if is_instance_valid(_tarot_actor) and not _tarot_actor.is_queued_for_deletion() else null
+
+func _sync_tarot_mansion()->void:
+	if mode!=Mode.HOST:return
+	var game=get_node_or_null("/root/Game")
+	var pickup:=_tarot_pickup()
+	var actor=pickup.active_boss if is_instance_valid(pickup) else null
+	if is_instance_valid(actor) and actor.is_queued_for_deletion():actor=null
+	_tarot_stamp+=1
+	for id in guests:
+		var g:Dictionary=guests[id]
+		var slot:int=g.slot
+		var pl=main.player(slot)
+		if pl==null or pl.leaving or not is_instance_valid(pl.pet):continue
+		# Reliable projection only on changes. On first admission, already
+		# owned card #2 is an inventory sync, not a second reward ceremony.
+		var cards:Array=game.tarot_for(slot) if game else []
+		var entry:Dictionary=game.tarot_progression.state(slot) if game else {}
+		var private_state:Array=[cards,entry]
+		var previous:Array=g.get("tarot_private",[])
+		if previous!=private_state:
+			var rewarded:bool=previous.size()==2 and 2 not in previous[0] and 2 in cards and entry.get("sealed",[]).has(1)
+			g.tarot_private=private_state.duplicate(true)
+			rpc_id(id,"_tarot_private",slot,_tarot_stamp,cards,entry,rewarded)
+		var known:Dictionary=g.get("tarot_known",{})
+		var aid:int=actor.wire_id if is_instance_valid(actor) else 0
+		var radius:=TAROT_RELEASE if not known.is_empty() else TAROT_INTEREST
+		var near:bool=aid>0 and actor.global_position.distance_to(pl.pet.global_position)<=radius
+		if not known.is_empty() and (not near or int(known.id)!=aid):
+			rpc_id(id,"_tarot_remove",int(known.id),_tarot_stamp)
+			_tarot_stamp+=1
+			known={}
+		if near:
+			var row:Array=actor.network_row(slot)
+			if known.is_empty():
+				known={"id":aid,"stamp":_tarot_stamp,"ready":false,"sent":Time.get_ticks_msec()}
+				rpc_id(id,"_tarot_spawn",aid,_tarot_stamp,row)
+			elif known.ready:
+				rpc_id(id,"_tarot_pose",aid,_tarot_stamp,row)
+			elif Time.get_ticks_msec()-int(known.sent)>=1000:
+				known.sent=Time.get_ticks_msec()
+				rpc_id(id,"_tarot_spawn",aid,int(known.stamp),row)
+		g.tarot_known=known
+
+@rpc("authority","reliable")
+func _tarot_spawn(id:int,stamp:int,row:Array)->void:
+	if not is_guest() or id<=0 or row.size()!=18 or row[0]!=id:return
+	if stamp<=_tarot_revision:
+		if id==_tarot_id and is_instance_valid(tarot_replica()):rpc_id(1,"_tarot_ready",id,stamp)
+		return
+	var pickup:=_tarot_pickup()
+	if not is_instance_valid(pickup):return # wait for native mansion and retry
+	var old=tarot_replica()
+	if is_instance_valid(old):old.hide();old.queue_free()
+	var replica=load("res://scripts/tarot_mansion_replica.gd").new()
+	if not replica.setup_replica():replica.free();return
+	pickup.get_parent().add_child(replica,true)
+	replica.set_physics_process(false)
+	if not replica.apply_row(row,stamp):
+		replica.queue_free();return
+	_tarot_actor=replica;_tarot_id=id;_tarot_revision=stamp
+	rpc_id(1,"_tarot_ready",id,stamp)
+
+@rpc("any_peer","reliable")
+func _tarot_ready(id:int,stamp:int)->void:
+	var sender:=multiplayer.get_remote_sender_id()
+	if mode!=Mode.HOST or not guests.has(sender):return
+	var known:Dictionary=guests[sender].get("tarot_known",{})
+	if not known.is_empty() and int(known.id)==id and int(known.stamp)==stamp:known.ready=true
+
+@rpc("authority","unreliable_ordered")
+func _tarot_pose(id:int,stamp:int,row:Array)->void:
+	if not is_guest() or id!=_tarot_id or stamp<=_tarot_revision or row.size()!=18 or row[0]!=id:return
+	var actor=tarot_replica()
+	if is_instance_valid(actor) and actor.apply_row(row,stamp):_tarot_revision=stamp
+
+@rpc("authority","reliable")
+func _tarot_remove(id:int,stamp:int)->void:
+	if not is_guest() or stamp<=_tarot_revision:return
+	# A late remove can never delete a newer actor or its lease.
+	if id==_tarot_id:
+		var actor=tarot_replica()
+		if is_instance_valid(actor):actor.hide();actor.queue_free()
+		_tarot_actor=null;_tarot_id=0
+	_tarot_revision=stamp
+
+@rpc("authority","reliable")
+func _tarot_private(slot:int,stamp:int,cards:Array,entry:Dictionary,rewarded:bool)->void:
+	if not is_guest() or slot!=my_slot or stamp<=_tarot_private_revision or cards.size()>26:return
+	var clean:Array=[]
+	for card in cards:
+		if not card is int or card< -1 or card>24 or card in clean:return
+		clean.append(card)
+	var validated:Dictionary={}
+	if not entry.is_empty():
+		var card:int=int(entry.get("card",0))
+		var phase:String=str(entry.get("phase",""))
+		var sealed:Variant=entry.get("sealed",[])
+		if card not in [1,2] or phase not in ["found","activated","dropped"] or not sealed is Array or (card==1 and not sealed.is_empty()) or (card==2 and sealed!=[1]):return
+		if phase=="dropped":
+			if card!=1 or 1 in clean:return
+			var at:Variant=entry.get("drop",[0.,-10.])
+			if not at is Array or at.size()!=2 or not (at[0] is float or at[0] is int) or not (at[1] is float or at[1] is int) or not is_finite(float(at[0])) or not is_finite(float(at[1])) or absf(float(at[0]))>16.5 or absf(float(at[1]))>17.5:return
+			validated["drop"]=[float(at[0]),float(at[1])]
+		elif card not in clean:return
+		validated.merge({"card":card,"phase":phase,"sealed":sealed.duplicate()})
+	_tarot_private_revision=stamp
+	var prior_phase:String=str(guest_tarot_entry.get("phase",""))
+	var had_first:bool=1 in guest_tarot_cards
+	var newly_earned:bool=rewarded and 2 not in guest_tarot_cards and 2 in clean and validated.get("sealed",[]).has(1)
+	guest_tarot_cards=clean;guest_tarot_entry=validated
+	if main.is_playing() and main.has_method("_flash"):
+		if validated.get("phase")=="dropped" and prior_phase!="dropped":main._flash("Tarot #1 dropped. Return to the mansion to reclaim it.")
+		elif 1 in clean and not had_first and validated.get("card")==1:main._flash("Tarot #1 reclaimed!" if prior_phase=="dropped" else "Tarot #1 awakened! Moldfang is coming.")
+	if newly_earned:_tarot_reward_pending=true
+	_try_tarot_reward()
+
+func _try_tarot_reward()->void:
+	if not _tarot_reward_pending or not is_guest() or not main.is_playing():return
+	var script:=load("res://scripts/tarot_reward_popup.gd")
+	if script and script.show_for(main,1,2):_tarot_reward_pending=false
+
+func _clear_tarot_guest()->void:
+	var actor=tarot_replica()
+	if is_instance_valid(actor):actor.hide();actor.queue_free()
+	_tarot_actor=null;_tarot_id=0;_tarot_revision=-1;_tarot_private_revision=-1
+	guest_tarot_cards.clear();guest_tarot_entry.clear();_tarot_reward_pending=false

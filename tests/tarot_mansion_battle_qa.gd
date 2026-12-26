@@ -92,10 +92,10 @@ func run():
 	await ticks(5)
 	check(game.tarot_for(1).is_empty() and not is_instance_valid(pickup.active_boss),"no eager encounter or card")
 	host.players[1].remote=true
-	place(p,Vector3(0,.08,-10));await ticks(4)
-	check(not is_instance_valid(pickup.active_boss) and game.tarot_for(1).is_empty(),"connected remote seat prevents unreplicated collision boss")
-	host.players[1].remote=false
-	await ticks(5)
+	place(p2,Vector3(0,.08,-10));await ticks(4)
+	check(not is_instance_valid(pickup.active_boss) and game.tarot_for(2).is_empty(),"unmapped remote seat cannot acquire")
+	place(p2,Vector3(8,.06,14));host.players[1].remote=false
+	place(p,Vector3(0,.08,-10));await ticks(5)
 	var boss=pickup.active_boss
 	check(is_instance_valid(boss) and game.tarot_for(1)==[1] and game.tarot_for(2).is_empty(),"real LowerCourt collision grants #1 and starts exact boss")
 	if not is_instance_valid(boss):quit(2);return

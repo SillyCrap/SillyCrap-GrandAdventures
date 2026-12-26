@@ -22,7 +22,13 @@ func _can_control() -> bool:
 	if not is_instance_valid(_actor) or not _actor is Pet or not is_instance_valid(_game) or not _main.has_method("player"):
 		return false
 	var owner=_main.player(_slot)
-	return owner!=null and owner.slot==_slot and owner.pet==_actor and not owner.remote and not owner.leaving and _game.wallet_owner(_actor)==_slot and _same_encounter()
+	return owner!=null and owner.slot==_slot and owner.pet==_actor and not owner.leaving and (not owner.remote or _remote_owner(_main,_slot,_actor)) and _game.wallet_owner(_actor)==_slot and _same_encounter()
+
+static func _remote_owner(main:Node,slot:int,actor:Node)->bool:
+	var net=main.get("net")
+	return is_instance_valid(net) and net.has_method("tarot_remote_owner") and net.tarot_remote_owner(slot,actor)
+
+func identity()->int:return _token
 
 func begin(main: Node, slot: int, card: int, entrance: String) -> bool:
 	if _battle!=null or not is_instance_valid(main) or not main.is_inside_tree() or main.get("guest")!=false or not main.has_method("player") or not main.has_method("is_playing") or not main.is_playing():
@@ -31,7 +37,8 @@ func begin(main: Node, slot: int, card: int, entrance: String) -> bool:
 	if game==null or not game.has_method("wallet_owner"):
 		return false
 	var owner=main.player(slot)
-	if owner==null or owner.slot!=slot or owner.remote or owner.leaving:return false
+	if owner==null or owner.slot!=slot or owner.leaving:return false
+	if owner.remote and not _remote_owner(main,slot,owner.pet):return false
 	var actor: Node=owner.pet
 	if not is_instance_valid(actor) or not actor is Pet or game.wallet_owner(actor)!=slot:
 		return false
