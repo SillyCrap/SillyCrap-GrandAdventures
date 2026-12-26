@@ -510,6 +510,13 @@ const STREAM_HOST=preload("res://scripts/world/world_stream_host_candidate.gd")
 func _physics_process(dt: float) -> void:
 	if stream_visual and not has_visual():
 		clock+=dt
+		if role=="ratkid" and extra.get("hide_seek_mode","")=="return":
+			# No rig/body is resident or visible; let this child's logical
+			# schedule finish its return rather than freeze behind a stall.
+			global_position=home+Vector3.UP*.05
+			velocity=Vector3.ZERO
+			hide_seek_clear()
+			state="idle"
 		if puppet and net_pos!=Vector3.INF:global_position=net_pos
 		elif is_instance_valid(riding):
 			global_position=riding.global_position
@@ -547,7 +554,9 @@ func _physics_process(dt: float) -> void:
 			return
 		riding = null
 	var want := Vector3.ZERO
-	if role in ["queenbee","mayor_chuanshan"] and extra.has("opening_story_target"):
+	if role=="ratkid" and extra.has("hide_seek_mode"):
+		want = _hide_seek_want()
+	elif role in ["queenbee","mayor_chuanshan"] and extra.has("opening_story_target"):
 		want = _opening_story_want()
 	elif state == "flung":
 		spin += dt * 14.0
@@ -2386,6 +2395,54 @@ func _set_carry(on: bool) -> void:
 		model_root.add_child(crate)
 		extra["crate"] = crate
 	crate.visible = on
+
+
+## Quest-owned route for the original children only. Their regular tag
+## and snowman schedules resume on reaching the street rendezvous.
+func hide_seek_ignore(other:PhysicsBody3D)->void:
+	# A child shouldn't be able to get stuck forever against a seeker or
+	# another small child in the same narrow public entrance. Keep terrain,
+	# fences, stairs and all other physics live. Remove only our exceptions.
+	if other==self or not is_instance_valid(other) or other in get_collision_exceptions():return
+	add_collision_exception_with(other)
+	var own:Array=extra.get("hide_seek_exceptions",[])
+	own.append(weakref(other));extra["hide_seek_exceptions"]=own
+
+func hide_seek_clear()->void:
+	for ref in extra.get("hide_seek_exceptions",[]):
+		var other=ref.get_ref()
+		if is_instance_valid(other):remove_collision_exception_with(other)
+	for key in ["hide_seek_mode","hide_seek_path","hide_seek_spot","hide_seek_return_after","hide_seek_exceptions"]:
+		extra.erase(key)
+
+func _hide_seek_want() -> Vector3:
+	var mode:String=extra.get("hide_seek_mode","")
+	if mode=="hidden":
+		var spot:Vector3=extra["hide_seek_spot"]
+		var back:Vector3=(spot-global_position).slide(Vector3.UP)
+		state="idle"
+		if back.length()>.35:
+			state="walk"
+			return back.normalized()*speed
+		return Vector3.ZERO
+	if mode=="return" and clock<extra.get("hide_seek_return_after",0.0):
+		state="idle"
+		return Vector3.ZERO
+	var route:Array=extra.get("hide_seek_path",[])
+	while not route.is_empty():
+		var d:Vector3=(route[0]-global_position).slide(Vector3.UP)
+		if d.length()>.32:
+			state="walk"
+			return d.normalized()*minf(speed*1.7,d.length()*5.0)
+		route.pop_front()
+	if mode=="hiding":
+		extra["hide_seek_mode"]="hidden"
+		extra["hide_seek_spot"]=global_position
+		state="idle"
+	else:
+		hide_seek_clear()
+		state="idle"
+	return Vector3.ZERO
 
 
 func _ratkid() -> Vector3:

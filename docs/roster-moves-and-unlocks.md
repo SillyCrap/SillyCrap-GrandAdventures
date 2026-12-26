@@ -46,3 +46,5 @@ Design draft, not implemented unless marked. The [current roster](../scripts/cha
 
 
 **Owner direction, Dec 26: optional puzzle accessibility.** Side quests and optional puzzles may deliberately favor a particular starter's movement or smaller body, and switching characters can be part of the puzzle. At least one of Stiffles or Larry must be capable of completing every such puzzle. Preserve the owning numbered seat, collected objective proof, cargo and reward across character changes; never make a non-starter unlock or a special power-up mandatory. Keep the existing baseline all-roster accessibility for required travel and story progression, and verify the intended starter physically reaches the objective.
+
+**Live optional kids' job: Hide and seek.** Tiny, Bean and Dot hide behind genuine existing Canal Street market stalls. Search in any order, use a smaller starter if a tight corner needs it; the same seat's progress survives swapping Larry to Stiffles. Two gold, no individual map markers. [Implementation and native route evidence](KIDS_HIDE_SEEK_DEC26.md).

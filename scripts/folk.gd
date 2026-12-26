@@ -623,7 +623,7 @@ func _mischief(dt: float) -> void:
 	var near: Array = []
 	for nm in ["Carl", "Cheeks", "Ralph", "Tiny"]:
 		var n: Npc = by_name.get(nm)
-		if n == null or n.hidden_for_player or n.listening_to != null:
+		if n == null or n.hidden_for_player or n.listening_to != null or n.extra.has("hide_seek_mode"):
 			continue
 		for p in pets():
 			if p.global_position.distance_to(n.global_position) < 18.0:
@@ -637,6 +637,7 @@ func _mischief(dt: float) -> void:
 	if who.char_name == "Tiny":
 		gang = [by_name["Tiny"], by_name["Bean"], by_name["Dot"]]
 	for n in gang:
+		if n.extra.has("hide_seek_mode"):continue
 		n.extra["mischief_until"] = n.clock + 14.0
 		n.extra["next_run"] = 0.0
 		n.extra["cool"] = 0.0
@@ -825,7 +826,7 @@ func _process(dt: float) -> void:
 		var best: Npc = null; var bd := 9.0
 		for n in all:
 			if (n.stream_visual and not n.has_visual()) or n.hidden_for_player or n.power != "" or n.listening_to != null or n.speech.speaking() or n.extra.has("seek") or n.role in ["bear", "queenbee", "chick", "medusa", "gomez", "cop", "yak", "dimension_guide"] \
-					or n.extra.get("job", "") in ["jump", "turn"] \
+					or n.extra.get("job", "") in ["jump", "turn"] or n.extra.has("hide_seek_mode") \
 					or n.state in ["play", "listen", "harass", "flung"] or n.listening_to != null:
 				continue
 			var d: float = n.global_position.distance_to(pu.global_position)

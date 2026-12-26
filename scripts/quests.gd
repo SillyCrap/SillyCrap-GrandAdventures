@@ -13,6 +13,8 @@ const SIDE_JOB_SCHEDULE := preload("res://scripts/side_job_schedule.gd")
 const ROCCO_JOB := preload("res://scripts/rocco_bell_quest.gd")
 const CARRIER_SEATS := preload("res://scripts/quest_carrier_seats.gd")
 const REACH := 3.0
+const HIDE_SEEK := preload("res://scripts/quest_hide_seek.gd")
+const HIDE_JOB := "kids_hide_seek"
 const MILK_JOB := "carl_milk_run"
 const SNOWMAN_JOB := "tiny_snowman"
 # Three distinct street-facing sides of the real relocated snowman.
@@ -21,6 +23,10 @@ const SNOWMAN_JOB := "tiny_snowman"
 const SNOWMAN_PATS := [Vector2(.75,-1.70),Vector2(1.85,0),Vector2(.75,1.70)]
 const SNOWMAN_PAT_REACH := .65
 const JOBS := {
+	"kids_hide_seek": {"giver":"Tiny","to":"Tiny","pay":2,"chance":80,
+		"ask":"Hide and seek! Count to ten. Find all three of us behind the Canal Street market stalls! Two gold if you can.",
+		"done":"You found us all! You win!",
+		"wait":"No peeking! Look behind the market stalls."},
 	"carl_milk_run": {"giver":"Auntie Clover","to":"Carl","pay":2,"chance":70,"carry":"milk_pail",
 		"ask":"Carl's warm milk stall is running low. Take this sealed pail to his counter in Lantern Town, please. Two gold.",
 		"done":"Milk delivered! Two gold for the trip.",
@@ -58,6 +64,14 @@ var hat_recovered := false
 var hat_delivered := false  # durable reveal milestone; no replay when returning
 var _hat_visual: Node3D
 var _milk_anchor:Node3D
+var hide_mask:=0
+var _hide_routes:Array=[]
+var _hide_layout:Array=[]
+var _hide_started:=false
+var _hide_ready:=false
+var _hide_restore:=false
+var _hide_plan_retry_ms:=0
+var _hide_plan_cycle:=-1
 var trial_done := false
 var _trial_course: Node3D
 var _trial_started_pet := 0
@@ -257,6 +271,9 @@ func to_save() -> Dictionary:
 	for k in JOBS:
 		if state[k] != "":
 			out[k] = {"stage": state[k], "seat": carrier_seat.get(k, 1)}
+	if out.has(HIDE_JOB) and state[HIDE_JOB]=="on":
+		out[HIDE_JOB]["found_mask"]=hide_mask
+		out[HIDE_JOB]["layout"]=_hide_layout.duplicate()
 	if out.has("hat") and state["hat"] == "on":
 		out["hat"]["recovered"] = hat_recovered
 		out["hat"]["delivered"] = hat_delivered
@@ -273,6 +290,7 @@ func restore(value) -> void:
 		_configure_schedule()
 	_clear_crate()
 	_clear_milk()
+	_hide_reset()
 	carrier.clear()
 	carrier_seat.clear()
 	hat_recovered = false
@@ -293,6 +311,15 @@ func restore(value) -> void:
 				hat_recovered = recovered is bool and recovered
 				var delivered = saved.get("delivered", false)
 				hat_delivered = hat_recovered or (delivered is bool and delivered)
+			elif k==HIDE_JOB:
+				var record:Dictionary=schedule.accepted(HIDE_JOB)
+				var mask=int(saved.get("found_mask",0))
+				if record.is_empty() or record.get("seat",0)!=carrier_seat[k] or mask<0 or mask>6 or HIDE_SEEK.count(mask)!=record.get("phase",-1):
+					state[k]="";carrier_seat.erase(k)
+				else:
+					hide_mask=mask;_hide_restore=true
+					var layout=saved.get("layout",[])
+					if layout is Array and layout.size()==3:_hide_layout=layout.duplicate()
 			elif k=="cheeks_drill":
 				trial_done=saved.get("trial_done",false)==true and schedule.accepted(k).get("phase",0)==1
 			elif k==SNOWMAN_JOB:
@@ -346,6 +373,144 @@ func _sync_hat_visual(dt: float) -> void:
 		hat_delivered = true
 
 
+func _hide_pet()->Pet:
+	var seat:int=carrier_seat.get(HIDE_JOB,0)
+	if seat<1 or seat>5:return null
+	var pl=main.player(seat)
+	if pl==null or pl.remote or pl.leaving or not is_instance_valid(pl.pet) or not pl.pet.controlled or pl.pet.puppet or pl.pet.fainted:return null
+	return pl.pet
+
+func _hide_offer_ready()->bool:
+	var sm=_snowman()
+	if not is_instance_valid(sm):return false
+	for i in 3:
+		var kid=HIDE_SEEK.kid(main,i)
+		if not is_instance_valid(kid) or kid.hidden_for_player or kid.extra.has("hide_seek_mode") or kid.global_position.distance_to(sm.global_position)>3.5:return false
+	if _hide_routes.size()==3 and _hide_plan_cycle==schedule.cycle():return true
+	if Time.get_ticks_msec()<_hide_plan_retry_ms:return false
+	_hide_plan_retry_ms=Time.get_ticks_msec()+1000
+	_hide_plan_cycle=schedule.cycle()
+	var plan:Dictionary=HIDE_SEEK.choose(main,schedule._seed+schedule.cycle())
+	_hide_routes=plan.get("routes",[]);_hide_layout=plan.get("layout",[])
+	return _hide_routes.size()==3
+
+func _hide_reset()->void:
+	hide_mask=0;_hide_routes=[];_hide_layout=[];_hide_started=false;_hide_ready=false;_hide_restore=false
+	_hide_plan_retry_ms=0;_hide_plan_cycle=-1
+	if not is_instance_valid(main) or not is_instance_valid(main.folk):return
+	for i in 3:
+		var kid=HIDE_SEEK.kid(main,i)
+		if is_instance_valid(kid) and kid.extra.has("hide_seek_mode"):
+			# A real save load can reuse Main. Restore the real NPC home
+			# first, then admit only the saved un-found hiding children.
+			HIDE_SEEK.clear_actor(kid)
+			kid.global_position=kid.home+Vector3.UP*.05
+			kid.velocity=Vector3.ZERO;kid.state="idle"
+
+func _hide_begin(restored:bool)->void:
+	if _hide_routes.size()!=3:return
+	for i in 3:
+		var kid=HIDE_SEEK.kid(main,i)
+		if not is_instance_valid(kid):return
+		if hide_mask&(1<<i):continue
+		var way:Array=_hide_routes[i].duplicate()
+		if restored:
+			# Scene admission after loading a saved game: reconstitute the
+			# exact logical hiding position, not a second copy of the child.
+			kid.global_position=way[-1]+Vector3.UP*.035
+			HIDE_SEEK.assign(kid,[],"hidden")
+			kid.extra["hide_seek_spot"]=way[-1]
+		else:
+			# Actual children run along the public street and behind the stall.
+			HIDE_SEEK.assign(kid,HIDE_SEEK.leave_snowman(kid,_snowman().global_position,way),"hiding")
+	_hide_started=true
+	_hide_actor_clearance()
+
+func _hide_actor_clearance()->void:
+	# Only the three playing children get these body-to-body exceptions;
+	# no terrain or prop collisions are disabled. Recheck real local seats
+	# after a join or character switch, and preserve prior exceptions.
+	for i in 3:
+		var kid=HIDE_SEEK.kid(main,i)
+		if not is_instance_valid(kid) or not kid.extra.has("hide_seek_mode"):continue
+		for j in 3:
+			var other=HIDE_SEEK.kid(main,j)
+			if is_instance_valid(other) and other!=kid:kid.hide_seek_ignore(other)
+		for pet in main.all_pets():
+			if is_instance_valid(pet):kid.hide_seek_ignore(pet)
+
+func _hide_tick()->void:
+	if state.get(HIDE_JOB)!="on":return
+	if not _hide_started:
+		if not is_instance_valid(_snowman()):return
+		if Time.get_ticks_msec()<_hide_plan_retry_ms:return
+		_hide_plan_retry_ms=Time.get_ticks_msec()+1000
+		var claim:Dictionary=schedule.accepted(HIDE_JOB)
+		var plan:Dictionary=HIDE_SEEK.choose(main,schedule._seed+int(claim.get("cycle",0)),_hide_layout)
+		_hide_routes=plan.get("routes",[]);_hide_layout=plan.get("layout",[])
+		if _hide_routes.size()!=3:return
+		_hide_begin(_hide_restore)
+	if _hide_ready:return
+	_hide_actor_clearance()
+	for i in 3:
+		if hide_mask&(1<<i):continue
+		var kid=HIDE_SEEK.kid(main,i)
+		if not is_instance_valid(kid):return
+		# No model or collision is resident after everyone leaves town.
+		# The logical schedule can reach its destination while unloaded.
+		if kid.extra.get("hide_seek_mode","")=="hiding" and not kid.has_visual():
+			var nearby:=false
+			for p in main.all_pets():
+				if is_instance_valid(p) and p.controlled and p.global_position.distance_to(kid.global_position)<40.0:nearby=true
+			if not nearby:
+				kid.global_position=_hide_routes[i][-1]
+				HIDE_SEEK.assign(kid,[],"hidden")
+				kid.extra["hide_seek_spot"]=_hide_routes[i][-1]
+		if kid.extra.get("hide_seek_mode","")!="hidden":return
+	_hide_ready=true
+	var p=_hide_pet()
+	if is_instance_valid(p):_note("Ready or not! Find the three hidden kids.",p)
+
+func hide_objective()->String:
+	return "Search behind the Canal Street market stalls. Find Tiny, Bean and Dot (%d/3). Some tight corners may favor a smaller hero."%HIDE_SEEK.count(hide_mask)
+
+func hide_target(slot:int):
+	# Compass guides to the search neighborhood, never a hiding child.
+	if state.get(HIDE_JOB)=="on" and carrier_seat.get(HIDE_JOB,0)==slot:return _snowman()
+	return null
+
+func _hide_find(p:Pet)->bool:
+	if not _hide_ready or p!=_hide_pet() or Game.wallet_owner(p)!=carrier_seat.get(HIDE_JOB,0):return false
+	for i in 3:
+		if hide_mask&(1<<i):continue
+		var kid=HIDE_SEEK.kid(main,i)
+		if not HIDE_SEEK.can_find(p,kid):continue
+		var phase:int=HIDE_SEEK.count(hide_mask)
+		var seat:int=carrier_seat[HIDE_JOB]
+		if not schedule.set_phase(HIDE_JOB,seat,phase,phase+1,not main.guest):return false
+		hide_mask|=1<<i
+		kid.ensure_visual()
+		kid.say(["Oh, you got me!","I thought I was invisible!","Found me! Good spotting!"][i])
+		kid.play_act()
+		Anime.emote(kid,"shock",1.1)
+		var path:Array=_hide_routes[i].duplicate();path.reverse()
+		HIDE_SEEK.assign(kid,path,"return")
+		kid.extra["hide_seek_return_after"]=kid.clock+.95
+		_hide_actor_clearance()
+		_note("Found %s! %d/3."%[HIDE_SEEK.KIDS[i],phase+1],p)
+		if phase==2:
+			# Claim closed before reward; no remote or repeated input payout.
+			if schedule.complete(HIDE_JOB,seat,true,not main.guest)!=2:return false
+			state[HIDE_JOB]="done";done_count+=1
+			carrier.erase(HIDE_JOB);carrier_seat.erase(HIDE_JOB)
+			Game.add_gold(2,seat)
+			Anime.emote(p,"sparkle",1.1)
+			_note("Hide and seek: all three found! +2 gold.",p)
+			Sfx.play("bell",p.global_position,-4.0,1.6,0.0)
+		return true
+	return false
+
+
 func _milk_seat_pet()->Pet:
 	var slot:int=carrier_seat.get(MILK_JOB,0)
 	if slot<1 or slot>5:return null
@@ -396,7 +561,7 @@ func _sync_carriers() -> void:
 	for k in JOBS:
 		if state[k] != "on":
 			continue
-		var p: Pet = _snowman_seat_pet() if k==SNOWMAN_JOB else (_milk_seat_pet() if k==MILK_JOB else CARRIER_SEATS.pet_for(main, carrier_seat.get(k, 1)))
+		var p: Pet = _snowman_seat_pet() if k==SNOWMAN_JOB else (_milk_seat_pet() if k==MILK_JOB else (_hide_pet() if k==HIDE_JOB else CARRIER_SEATS.pet_for(main, carrier_seat.get(k, 1))))
 		carrier[k] = p
 		if k==MILK_JOB:
 			var pail=props.get(k)
@@ -430,6 +595,7 @@ func _process(dt: float) -> void:
 	schedule.advance(dt,true,true)
 	_sync_snowman_anchor()
 	rocco_job.step(dt,_seen)
+	_hide_tick()
 	for p in main.all_pets():
 		if not is_instance_valid(p) or not p.controlled or p.puppet or p.fainted:
 			continue
@@ -439,10 +605,14 @@ func _process(dt: float) -> void:
 			var giver = main.folk.by_name.get(j.giver)
 			var to = main.folk.by_name.get(j.to)
 			if state[k] == "" and pressed and is_instance_valid(giver) and not giver.hidden_for_player and p.global_position.distance_to(giver.global_position) < REACH \
-					and schedule.offer(j.giver, true, true) == k and (k!=SNOWMAN_JOB or _snowman_offer_ready(giver)):
+					and schedule.offer(j.giver, true, true) == k and (k!=SNOWMAN_JOB or _snowman_offer_ready(giver)) and (k!=HIDE_JOB or _hide_offer_ready()):
 				_seen[p] = p.last_interact_t
 				_take(k, p, giver)
 			elif state[k] == "on":
+				if k==HIDE_JOB:
+					if pressed and _seen.get(p,-1.0)!=p.last_interact_t and _hide_find(p):
+						_seen[p]=p.last_interact_t
+					continue
 				if k==MILK_JOB:
 					if not pressed or _seen.get(p,-1.0)==p.last_interact_t or not _milk_can_deliver(p):continue
 					_seen[p]=p.last_interact_t
@@ -512,6 +682,9 @@ func _queen_conversation() -> void:
 func _take(k: String, p, giver) -> void:
 	var j: Dictionary = JOBS[k]
 	var seat := CARRIER_SEATS.owner(main, p)
+	if k==HIDE_JOB:
+		var pl=main.player(seat)
+		if pl==null or pl.remote or pl.leaving or pl.pet!=p or _hide_routes.size()!=3:return
 	if k==MILK_JOB:
 		var pl=main.player(seat)
 		if pl==null or pl.remote or pl.leaving or pl.pet!=p:return
@@ -523,8 +696,16 @@ func _take(k: String, p, giver) -> void:
 	state[k] = "on"
 	carrier_seat[k] = seat
 	_sync_carriers()
-	if k in [SNOWMAN_JOB,MILK_JOB]:giver.ensure_visual()
+	if k in [SNOWMAN_JOB,MILK_JOB,HIDE_JOB]:giver.ensure_visual()
 	giver.say(j.ask)
+	if k==HIDE_JOB:
+		hide_mask=0
+		_hide_started=false
+		_hide_ready=false
+		giver.play_act()
+		_hide_begin(false)
+		_note("Hide and seek: find Tiny, Bean and Dot (2 gold)",p)
+		return
 	if k==MILK_JOB:
 		_milk_counter()
 		giver.play_act()
