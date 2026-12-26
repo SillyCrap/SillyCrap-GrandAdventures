@@ -210,7 +210,6 @@ func setup(kind, player_prefix: String) -> void:
 		preload("res://scripts/visual/belton_boxer_skin.gd").install(model)
 	if who!="super_slug":
 		Anime.toonify(model)                                       # cel shading and an ink outline
-	preload("res://scripts/hero_surface_budget.gd").apply(model,who)
 	model_root.add_child(model)
 	_fit_model()
 	box.size.y = body_h * 0.9
@@ -218,7 +217,7 @@ func setup(kind, player_prefix: String) -> void:
 	box_h = box.size.y
 	if def.get("tint", Color.WHITE) != Color.WHITE:
 		_tint(model, def.tint)
-	preload("res://scripts/hero_surface_budget.gd").attach_coat_detail(model, who)
+	preload("res://scripts/hero_surface_budget.gd").apply(model, who)
 	anim = _find_anim(model)
 	if who in ["ralph", "gomez"]:
 		preload("res://scripts/visual/frog_dog_gait.gd").apply(anim,_find_skeleton(model),who)
@@ -268,6 +267,11 @@ func _install_stiffles_run() -> void:
 		return
 	if _stiffles_gait_library == null:
 		_stiffles_gait_library = anim.get_animation_library(&"").duplicate() as AnimationLibrary
+		# His slow, sleepy breathing otherwise stops on the final frame.
+		var idle := _stiffles_gait_library.get_animation(&"idle").duplicate() as Animation
+		idle.loop_mode = Animation.LOOP_LINEAR
+		_stiffles_gait_library.remove_animation(&"idle")
+		_stiffles_gait_library.add_animation(&"idle", idle)
 		_stiffles_gait_library.remove_animation(&"walk")
 		_stiffles_gait_library.add_animation(&"walk",preload("res://animations/walk/stiffles_player_contact.res"))
 		_stiffles_gait_library.remove_animation(&"run")
@@ -466,6 +470,8 @@ func _ready() -> void:
 		elif who == "larry":
 			preload("res://scripts/props/scarf_cloth.gd").attach(self, model, sk)
 		face_pose = preload("res://scripts/face_pose.gd").on_model(model, float(get_instance_id() % 71) * 0.075, who, self)
+		if who == "stiffles":
+			preload("res://scripts/visual/stiffles_expression.gd").attach(sk, self)
 	var voice_path := "res://assets/sounds/%s_tap.wav" % who
 	var tap: AudioStream = load(voice_path) if ResourceLoader.exists(voice_path) else _folk_take()
 	speech = Speech.new().setup(body_h, tap, voice_pitch)

@@ -116,7 +116,11 @@ func _springs(who: String, detached_scarf: bool) -> void:
 	if (who=="casey" and sk.find_bone("casey_tail_tip")>=0) or who=="belton":
 		chains.pop_front() # Their dedicated modifiers already own the tail.
 	if who == "stiffles":
-		chains.append(["bell", "bell", 0.1, 0.7, 0.25, 1.6])
+		# The jaw pins the tongue root. Let all three links lag and flop,
+		# including during a fall. This is independent of eye and lip acting.
+		chains[1] = ["tongue", "tongue_3", .053, .88, .35, 1.12]
+		# Centre of the brass shell in the actual bell bind frame.
+		chains.append(["bell", "bell", .181, 2.35, .44, 1.1])
 	else:
 		if not detached_scarf:
 			chains.append(["scarf", "scarf", 0.29, 0.91, 0.49, 1.35])
@@ -129,12 +133,26 @@ func _springs(who: String, detached_scarf: bool) -> void:
 		springs.set_end_bone_name(i, c[1])
 		springs.set_extend_end_bone(i, true)
 		springs.set_end_bone_direction(i, SpringBoneSimulator3D.BONE_DIRECTION_FROM_PARENT)
+		if who == "stiffles" and c[0] in ["bell", "tongue"]:
+			# Both terminal bones point down their own +Y axis. Extending
+			# the line from the head to the horn swings the wrong lever.
+			springs.set_end_bone_direction(i, SkeletonModifier3D.BONE_DIRECTION_PLUS_Y)
 		springs.set_end_bone_length(i, c[2])
 		springs.set_stiffness(i, c[3])
 		springs.set_drag(i, c[4])
 		springs.set_gravity(i, c[5])
 		springs.set_gravity_direction(i, Vector3.DOWN)
 		springs.set_radius(i, 0.02)
+		if who == "stiffles" and c[0] == "tongue" and springs.get_joint_count(i) == 3:
+			# A firmer root keeps the tongue over the lower teeth. The free
+			# tip carries through after a head turn or a stop.
+			springs.set_individual_config(i, true)
+			for joint in 3:
+				springs.set_joint_gravity_direction(i, joint, Vector3.DOWN)
+				springs.set_joint_stiffness(i, joint, [4.6, 1.4, .74][joint])
+				springs.set_joint_drag(i, joint, [.53, .31, .23][joint])
+				springs.set_joint_gravity(i, joint, [.34, .82, 1.12][joint])
+				springs.set_joint_radius(i, joint, .012)
 		if c[0] == "scarf" and sk.find_bone("chest") >= 0:
 			springs.set_end_bone_direction(i, SkeletonModifier3D.BONE_DIRECTION_PLUS_Y)
 			var guard := SpringBoneCollisionSphere3D.new()
