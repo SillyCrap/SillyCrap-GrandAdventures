@@ -20,6 +20,7 @@ var _destination_pins := {}
 var scatter_stream:Node3D
 var initial_focus:Array=[]
 var _auto_interest := false
+var _last_publication_frame := -1
 
 
 # Plan is a native dictionary from an audited sidecar. Required groups pin
@@ -252,9 +253,11 @@ func _physics_process(dt: float) -> void:
 	if _auto_interest and _tick>=.15:
 		_tick=0.
 		_collect_interest()
-	# One real terrain cell per frame; renderer/physics registration is not
-	# a worker-free operation. Keep existing geometry/collision intact.
-	if not _requested.is_empty():
+	# Physics can catch up with several ticks per rendered frame. Upload
+	# at most one cell per process frame, not once per physics tick.
+	var frame := Engine.get_process_frames()
+	if not _requested.is_empty() and _last_publication_frame != frame:
+		_last_publication_frame = frame
 		var key: String = _requested[0]
 		_requested.remove_at(0)
 		if publish(key) and _far.has(key):

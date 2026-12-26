@@ -8,6 +8,11 @@ extends Node
 ##   A pet's meta "underfoot" says how fast it can go there (pet.gd), and is_on(p) whether the land's looking after its footprints.
 
 const TREAD := preload("res://scripts/land/tread.gd")
+const WATER := preload("res://scripts/land/features/water.gd")
+const LIQUID := preload("res://scripts/liquid/liquid.gd")
+const CONTACT_DORMANT := &"far_rest_land_contact_dormant"
+const PHYSICS_SETTING := preload("res://scripts/visual/asset_physics.gd")
+const PRINT_SETTING := preload("res://scripts/visual/snow_footprints.gd")
 static var _me: Node
 var at := PackedVector3Array()
 var off := PackedVector3Array()
@@ -83,6 +88,12 @@ static func _near_land(where: Vector3, entries: Array) -> bool:
 	return false
 
 
+## Only FarRest's explicitly sleeping actors may skip contact work.
+## A body externally woken before the next FarRest tick immediately resumes.
+static func _contact_active(p:Node) -> bool:
+	return p is CharacterBody3D and p.is_visible_in_tree() and not (p.get_meta(CONTACT_DORMANT,false) and not p.is_physics_processing())
+
+
 func _physics_process(dt: float) -> void:
 	var m := load("res://scripts/land/plants.gd").paint() as ShaderMaterial; var most := 0.0; var k := 0; _t += dt; var look := _t > 0.10; TREAD.one().turn(dt)
 	if look: _t = 0.0
@@ -92,7 +103,7 @@ func _physics_process(dt: float) -> void:
 	if not things.is_empty():
 		var proximity: Array = []
 		for p in get_tree().get_nodes_in_group("pet") + get_tree().get_nodes_in_group("folk"):
-			if not p is CharacterBody3D or not p.is_visible_in_tree(): continue
+			if not _contact_active(p): continue
 			var tall: float = p.body_h if "body_h" in p else p.height if "height" in p else 1.2; var where: Vector3 = p.global_position
 			if proximity.is_empty(): proximity = _proximity_snapshot(things)
 			var near := _near_land(where, proximity)
@@ -103,8 +114,8 @@ func _physics_process(dt: float) -> void:
 			var wet := false
 			for t in things:
 				if t.land.rivers.is_empty() and t.land.lakes.is_empty(): continue
-				var q: Vector2 = load("res://scripts/land/features/water.gd").depth(t.land, t.to_local(where))
-				if q.x > 0.06: wet = true; load("res://scripts/liquid/liquid.gd").wade(p, q.x, "water", t.to_global(Vector3(0, q.y, 0)).y, dt)
+				var q: Vector2 = WATER.depth(t.land, t.to_local(where))
+				if q.x > 0.06: wet = true; LIQUID.wade(p, q.x, "water", t.to_global(Vector3(0, q.y, 0)).y, dt)
 			if not wet:
 				if p.has_meta(&"wading"): p.remove_meta(&"wading")
 				_tread(p, tall, dt)
@@ -133,11 +144,13 @@ func _tread(p: CharacterBody3D, tall: float, dt: float) -> void:
 	if u.is_empty():
 		if p.has_meta(&"underfoot"): p.remove_meta(&"underfoot")
 		s[0] = 0.0; s[2] = 0.0; return
+	var make_traces := PRINT_SETTING.enabled() or PHYSICS_SETTING.enabled()
 	var mud: float = u.mud * (1.0 - u.snow); p.set_meta(&"underfoot", 1.0 - 0.42 * smoothstep(0.3, 0.8, mud) - 0.16 * smoothstep(0.5, 1.0, u.snow)); var tread = TREAD.one(); var way := flat.limit_length(4.0) / 4.0; var ahead := flat.normalized() if flat.length() > 0.3 else Vector2(0, 1); var fx := get_tree().get_first_node_in_group("snowfx"); var sfx = get_tree().root.get_node_or_null("Sfx"); var slide: bool = p.get("scooting") == true
 	if s[2] >= 0.2:                                                              # their way through: a trough in the snow, a parting in the grass
-		s[2] = 0.0; tread.press(where, tall * (0.34 if slide else 0.20), 0.85 if slide else 0.34, way)
+		s[2] = 0.0
+		if make_traces:tread.press(where, tall * (0.34 if slide else 0.20), 0.85 if slide else 0.34, way)
 	if landed:
-		tread.press(where, tall * (0.26 + 0.22 * hard), 0.75 + 0.25 * hard, Vector2.ZERO)
+		if make_traces:tread.press(where, tall * (0.26 + 0.22 * hard), 0.75 + 0.25 * hard, Vector2.ZERO)
 		if mud > 0.35:
 			_splat(p, where, 5 + int(9 * hard), 1.4 + 2.2 * hard)
 			if sfx: sfx.play("squish", where, -4.0, 0.7)
@@ -146,7 +159,7 @@ func _tread(p: CharacterBody3D, tall: float, dt: float) -> void:
 	if s[0] < stride: return
 	s[0] = 0.0; s[1] = not s[1]; var foot := where + Vector3(ahead.y, 0, -ahead.x) * tall * (0.12 if s[1] else -0.12); u.things.trod(foot, tall)
 	if slide: return
-	tread.press(foot, tall * 0.085, 1.0, way, 1.35)
+	if make_traces:tread.press(foot, tall * 0.085, 1.0, way, 1.35)
 	if mud > 0.35:
 		if sfx: sfx.play("squish", foot, -15.0 if flat.length() < 4.0 else -9.0, randf_range(0.65, 0.9))
 		_splat(p, foot, 1 if flat.length() < 4.0 else 4, 0.8 + flat.length() * 0.18)

@@ -83,6 +83,9 @@ func setup(level:Node3D)->bool:
  var fine=preload("res://scripts/visual/how_fine.gd")
  build_profile={"lite":fine.lite,"plain":fine.plain_materials(),"handheld":fine.handheld}
  if is_instance_valid(verified_package) and not verified_package.verify_live_owners(level,building_owners,cave_owners):return false
+ # The host is the sole author of combined interest, even for a source
+ # plan that was authored with standalone auto-interest enabled.
+ for runtime in runtimes:runtime._auto_interest=false
  name="WorldStreamHostCandidate"
  process_physics_priority=-100
  return runtimes.size()==2
@@ -167,7 +170,10 @@ func _check_box(box:AABB,actor:CharacterBody3D=null)->bool:
    rt.request_cell_keys(missing);allowed=false
   if is_instance_valid(rt.scatter_stream) and not rt.scatter_stream.sweep_ready(box):
    allowed=false
-  if not missing.is_empty():rt.request_points([at])
+  # Exact collision requests above are sufficient for an actor sweep. Broad
+  # scenery prefetch belongs exclusively to the live player/camera union in
+  # _physics_process; otherwise every distant blocked NPC repeats the region
+  # scan and replaces the pending visual proxy queue.
  var owner_allowed:=_owners_ready(box,actor)
  if not owner_allowed:owner_waits+=1
  allowed=allowed and owner_allowed
@@ -423,19 +429,29 @@ func _physics_process(dt:float)->void:
  for id in actor_cold_wait.keys():
   var row:Dictionary=actor_cold_wait[id]
   if not is_instance_valid(row.actor.get_ref()) or not is_instance_valid(row.owner.get_ref()):actor_cold_wait.erase(id)
- var points:Array=[]
- var cameras:Array=[]
+ var points:Dictionary={}
+ var cameras:Dictionary={}
  for p in get_tree().get_nodes_in_group("pet"):
   if not p is CharacterBody3D or ("roster_dormant" in p and p.roster_dormant) or ("puppet" in p and p.puppet):continue
-  points.append(p.global_position)
-  for t in [1.,2.,4.]:points.append(p.global_position+p.velocity*t)
+  _interest_points(points,p)
  var main=get_parent()
  for seat in main.players:
   if is_instance_valid(seat.pet):
-   points.append(seat.pet.global_position)
-   for t in [1.,2.,4.]:points.append(seat.pet.global_position+seat.pet.velocity*t)
-  if is_instance_valid(seat.cam):cameras.append(seat.cam.global_position)
- for rt in runtimes:rt.request_points(points,cameras)
+   _interest_points(points,seat.pet)
+  if is_instance_valid(seat.cam):cameras[seat.cam.global_position]=true
+  # Use the actual active cutscene/player camera as well as its controller.
+  if "vp" in seat and is_instance_valid(seat.vp):
+   var camera:Camera3D=seat.vp.get_camera_3d()
+   if is_instance_valid(camera):cameras[camera.global_position]=true
+ for rt in runtimes:rt.request_points(points.keys(),cameras.keys())
+
+static func _interest_points(points:Dictionary,body:CharacterBody3D)->void:
+ var origin:=body.global_position
+ if not origin.is_finite():return
+ points[origin]=true
+ for t in [1.,2.,4.]:
+  var predicted:Vector3=origin+body.velocity*t
+  if predicted.is_finite():points[predicted]=true
 
 # Keep the actual signed build's profile immutable until an ordinary reload.
 # Other graphics settings remain independent and apply immediately.

@@ -19,6 +19,7 @@ var _bins := {}
 var _wide_keys := []
 var _max_far := 0.0
 var _attaching := {}
+var _last_publication_frame := -1
 
 
 func configure(land, sown: Dictionary, terrain: Node3D, all: Array) -> bool:
@@ -215,13 +216,19 @@ func request_points(points:Array,lead:float,visual_points:Array=[])->void:
 func _physics_process(dt:float)->void:
 	if not is_instance_valid(_things):return
 	_tick+=dt
-	var order:=_wanted.keys();order.sort_custom(func(a,b):return _wanted[a]<_wanted[b])
-	for key in order:
-		if _deps_ready(_rows[key]):
-			_publish(key);_wanted.erase(key);_proxy_wanted.erase(key);break
-	var visible:=_proxy_wanted.keys();visible.sort_custom(func(a,b):return _proxy_wanted[a]<_proxy_wanted[b])
-	if not visible.is_empty():
-		var key:String=visible[0];_make_proxy(key);_proxy_wanted.erase(key)
+	# Catch-up physics ticks share the same render frame. Reserve a maximum
+	# of one physical batch and one far proxy publication for this frame;
+	# certification below still runs at physics cadence.
+	var frame:=Engine.get_process_frames()
+	if _last_publication_frame!=frame:
+		_last_publication_frame=frame
+		var order:=_wanted.keys();order.sort_custom(func(a,b):return _wanted[a]<_wanted[b])
+		for key in order:
+			if _deps_ready(_rows[key]):
+				_publish(key);_wanted.erase(key);_proxy_wanted.erase(key);break
+		var visible:=_proxy_wanted.keys();visible.sort_custom(func(a,b):return _proxy_wanted[a]<_proxy_wanted[b])
+		if not visible.is_empty():
+			var key:String=visible[0];_make_proxy(key);_proxy_wanted.erase(key)
 	# One actual body count per frame, not per shape. Check the original
 	# Things shape insertion indices remain registered before admission.
 	var waiting:=false

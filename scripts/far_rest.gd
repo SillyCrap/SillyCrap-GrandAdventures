@@ -4,6 +4,7 @@ extends RefCounted
 ## things that only sway or flicker (lanterns, fires, trees, rope bridges) hold still where nobody can see them do it.
 ## Everything stays loaded and solid. Works for any number of players, here or joined over the network.
 
+const CONTACT_DORMANT := &"far_rest_land_contact_dormant"
 const FOLK_REST := 92.0              # further than this from everyone: rest
 const FOLK_WAKE := 78.0
 const VISUAL_REST_MARGIN := 50.0 # beyond furthest draw range (plus node offset/fade)
@@ -137,6 +138,9 @@ func tick(main, dt: float, now := false) -> void:
 			if n.routine.is_empty() or there or away > draw_end:          # (on the way somewhere, in sight: let them walk)
 				_folk[n] = [maxf(0.0, n.extra.get("stop_until", 0.0) - n.clock) if there else 0.0, there]
 				n.set_physics_process(false)
+			# The actor takes no steps while physically resting. LandLife
+			# must not perform expensive terrain/water/tread work for it.
+			n.set_meta(CONTACT_DORMANT,true)
 		# Root body/physics/visibility stay exactly as before; only imported
 		# visual rig work is suspended beyond max draw range and wake buffer.
 		if not _folk.has(n) or not _can_visual_rest(n):
@@ -249,6 +253,7 @@ func _wake(n) -> void:
 	_folk.erase(n)
 	_offscreen_visual.erase(n)
 	_visual.resume(n)
+	n.remove_meta(CONTACT_DORMANT)
 	n.set_physics_process(true)
 
 
@@ -290,6 +295,7 @@ func wake_all() -> void:
 	_visual.resume_all()
 	for n in _folk.keys():
 		if is_instance_valid(n):
+			n.remove_meta(CONTACT_DORMANT)
 			n.set_physics_process(true)
 	_folk.clear()
 	for it in _props:

@@ -41,12 +41,77 @@ static func dir(a: float) -> Vector3: return Vector3(sin(a), 0, cos(a))
 
 static func house() -> Node3D:
 	var root := MAKER.own("stump house", ORDER, _draw_house, 130.0); root.name = "StumpHouse"; var at: Dictionary = root.get_meta("sockets")
+	_install_wall_occluder(root)
 	var fire := FIRE.make(0.95, 0.72, 7.0); fire.position = at.fire; fire.rotation.y = HEARTH + PI; root.add_child(fire); root.add_child(SMOKE.new().build(at.chimney, "chimney"))
 	var lamp := OmniLight3D.new(); lamp.name = "Lamp"; lamp.light_color = Color(1.0, 0.77, 0.53); lamp.light_energy = 1.9; lamp.omni_range = 7.5; lamp.omni_attenuation = 1.2; lamp.position = at.lamp; lamp.distance_fade_enabled = true; lamp.distance_fade_begin = 26.0; lamp.distance_fade_length = 8.0; root.add_child(lamp)
 	for l: OmniLight3D in [lamp, fire.light]:                                      # these throw proper shadows, where there's the power for it
 		l.shadow_enabled = not FINE.lite; l.distance_fade_shadow = 13.0; l.omni_shadow_mode = OmniLight3D.SHADOW_CUBE if RenderingServer.get_current_rendering_method() == "gl_compatibility" else OmniLight3D.SHADOW_DUAL_PARABOLOID; l.shadow_bias = 0.05; l.shadow_blur = 1.6
 	for q in PICTURES: var m := _crayon(q[1], q[2]); m.transform = _picture_at(q) * Transform3D(Basis.IDENTITY, Vector3(0, 0, 0.012)); root.add_child(m)
 	return root
+
+
+## The house is opaque even from inside. Only the fixed cob wall and
+## window masonry contribute to occlusion, never the breakable glazing
+## or swinging door. Inset thin boxes remain between both actual wall
+## skins (the maximum documented lump is .16m). Nothing collidable or
+## visible is added, and a view through every original opening remains.
+static func _wall_occluder_boxes() -> Array:
+	var boxes: Array = []
+	var half := asin(1.75 * 0.5 / WALL)
+	var door_half := asin((DOOR.x + 0.3) * 0.5 / WALL)
+	var gaps := [[-door_half, door_half]]
+	for a: float in WINDOWS:
+		gaps.append([a - half, a + half])
+	gaps.sort_custom(func(a,b): return a[0] < b[0])
+	for i in gaps.size():
+		var lo: float = gaps[i][1]
+		var hi: float = gaps[(i+1)%gaps.size()][0] + (TAU if i == gaps.size()-1 else 0.0)
+		var n := maxi(1, ceili((hi-lo)/0.09))
+		for j in n:
+			var a := lerpf(lo,hi,float(j)/n)
+			var b := lerpf(lo,hi,float(j+1)/n)
+			var mid := (a+b)*0.5
+			var top := minf(roof(a,WALL),minf(roof(mid,WALL),roof(b,WALL)))-0.34
+			# Stay between the inner smooth skin and the outer low-LOD
+			# chord too, whose .4-radian segment is slightly inset.
+			var radius := WALL-0.095
+			var width := 2.0*radius*tan((b-a)*0.5)-0.025
+			if width>0.02 and top>0.11:
+				boxes.append([Transform3D(Basis(Vector3.UP,mid),dir(mid)*radius+Vector3(0,(top+0.06)*0.5,0)),Vector3(width,top-0.06,0.02)])
+	# Exact static boxes from _window(), inset on every edge. Leave the
+	# entire pane opening clear, including the removable wooden bars.
+	for a:float in WINDOWS:
+		var mid := dir(a)*WALL*cos(half)
+		var high := roof(a,WALL)-0.2
+		var basis := Basis(Vector3.UP,a)
+		var wide := 1.75+0.06
+		var side := (wide-1.24)*0.5
+		var parts := [[Vector3(0,0.475,0),Vector3(wide,0.95,THICK)],
+			[Vector3(0,(high+2.02)*0.5,0),Vector3(wide,high-2.02,THICK)],
+			[Vector3(-(wide-side)*0.5,(0.95+2.02)*0.5,0),Vector3(side,2.02-0.95,THICK)],
+			[Vector3((wide-side)*0.5,(0.95+2.02)*0.5,0),Vector3(side,2.02-0.95,THICK)]]
+		for part in parts:
+			var size:Vector3=part[1]-Vector3.ONE*0.06
+			if minf(size.x,minf(size.y,size.z))>0.02:
+				boxes.append([Transform3D(basis,mid+basis*part[0]),size])
+	return boxes
+
+
+static func _install_wall_occluder(root:Node3D) -> void:
+	var vertices := PackedVector3Array()
+	var indices := PackedInt32Array()
+	var box := BoxOccluder3D.new()
+	for row in _wall_occluder_boxes():
+		box.size=row[1]
+		var base:=vertices.size()
+		for v:Vector3 in box.get_vertices():vertices.append(row[0]*v)
+		for i:int in box.get_indices():indices.append(base+i)
+	var hull:=ArrayOccluder3D.new()
+	hull.set_arrays(vertices,indices)
+	var instance:=OccluderInstance3D.new()
+	instance.name="FixedCobWallOcclusion"
+	instance.occluder=hull
+	root.add_child(instance)
 
 
 const PICTURES := [[-0.43, Rect2(0.03, 0.36, 0.36, 0.58), 0.62, 0.06], [0.43, Rect2(0.66, 0.02, 0.34, 0.66), 0.50, -0.07]]      # each other, drawn by each other: where, which bit of the sign, how wide, how straight
