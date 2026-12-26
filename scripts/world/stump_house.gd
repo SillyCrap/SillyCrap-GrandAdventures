@@ -164,7 +164,14 @@ static func _wall(s, a0: float, a1: float) -> void:
 	s.sheet(out, "wall"); s.open = false; s.sheet(in_, "wall", true); s.open = true
 	var bits := maxi(1, int((a1 - a0) / 0.34))
 	for i in bits:
-		var a := lerpf(a0, a1, (i + 0.5) / bits); s.at = Transform3D(Basis(Vector3.UP, a), dir(a) * WALL); s.solid(Vector3((a1 - a0) / bits * WALL + 0.12, 2.9, THICK), Vector3(0, 1.45, 0))
+		var lo := lerpf(a0, a1, float(i) / bits)
+		var hi := lerpf(a0, a1, float(i + 1) / bits)
+		var a := (lo + hi) * 0.5
+		# Seal the cob wall up to its visible eaves. The former fixed
+		# 2.9m box stopped short of the sloped upper wall.
+		var top := maxf(roof(lo, WALL), maxf(roof(a, WALL), roof(hi, WALL))) - 0.18
+		s.at = Transform3D(Basis(Vector3.UP, a), dir(a) * WALL)
+		s.solid(Vector3((a1 - a0) / bits * WALL + 0.12, top, THICK), Vector3(0, top * 0.5, 0))
 	s.at = Transform3D.IDENTITY
 
 
@@ -197,7 +204,13 @@ static func _window(s, size: Vector3, r, look) -> void:
 
 ## Six fat boards on iron straps, rounded off at the top corners, on one set of hinges.
 static func _door(s, size: Vector3) -> void:
-	PIECES._doorway(s, size, DOOR.x, DOOR.y); var here: Transform3D = s.at; var out: bool = s.open; s.open = false
+	PIECES._doorway(s, size, DOOR.x, DOOR.y)
+	# Doorway builds the visual lintel but leaves its center uncollided.
+	# A flying penguin must hit the lintel, without blocking the actual door.
+	var lintel := size.y - DOOR.y
+	if lintel > 0.0:
+		s.solid(Vector3(size.x, lintel, size.z), Vector3(0, DOOR.y + lintel * 0.5, 0))
+	var here: Transform3D = s.at; var out: bool = s.open; s.open = false
 	for k in [-1.0, 1.0]: s.tri(Vector3(k * DOOR.x * 0.5, DOOR.y, size.z * 0.5 + 0.03) if k < 0 else Vector3(DOOR.x * 0.5 - 0.3, DOOR.y, size.z * 0.5 + 0.03), Vector3(-DOOR.x * 0.5, DOOR.y - 0.3, size.z * 0.5 + 0.03) if k < 0 else Vector3(DOOR.x * 0.5, DOOR.y - 0.3, size.z * 0.5 + 0.03), Vector3(-DOOR.x * 0.5 + 0.3, DOOR.y, size.z * 0.5 + 0.03) if k < 0 else Vector3(DOOR.x * 0.5, DOOR.y, size.z * 0.5 + 0.03), "wood")
 	s.at = here * Transform3D(Basis.IDENTITY, Vector3(-DOOR.x * 0.5 + 0.06, 0.03, 0.0)); var drawn: Dictionary = s.begin(); var w := DOOR.x - 0.13; var h := DOOR.y - 0.12
 	for k in 6: s.box(Vector3(w / 6.0 - 0.012, h, 0.08), Vector3(w * (k + 0.5) / 6.0, h * 0.5, 0), "door")

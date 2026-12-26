@@ -1,0 +1,7 @@
+# Stump House flight collision — owner report Dec 25
+
+Owner reported Walter could fly through walls at the new spawn. Native actual `StumpHouse.house()` and the real selectable Walter body (0.60 × 0.765 × 0.60m, appropriate live collision mask) reproduced a gap through the visible doorway lintel: an actual horizontal box sweep at ten upper-door heights 2.30–3.00m passed unblocked before the fix. The ordinary wall collision also used a fixed 2.9 m box despite the cob render wall following a higher curved eave. The builder generated visible lintel geometry but no central solid; windows/door leaf were separate.
+
+Fix in `scripts/world/stump_house.gd` only: extend each wall's collision to its actual local curved eave height, and add the missing lintel box over the real door aperture. Preserve door hinge, genuine opening, breakable panes, roof, interior, authored source art, checkpoint and flight mechanics. Does not remove/disable collision for streaming or change other buildings.
+
+Native actual Godot 4.8 `tests/stump_wall_flight_qa.gd` passed **25/25**, including upper/lower cob rays, actual lintel ray, real Walter box sweeps from both sides at 2.45–2.80m, all five original pane colliders. Existing `tests/stump_house_qa.gd` passed **10/10** (actual door walk in, bed/hay, roof bounce constraints, pane break). The exact user flight trajectory on published hardware has not been played back; this fixes a concrete reproduced collision gap. No release change.
