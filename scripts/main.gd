@@ -124,6 +124,7 @@ const SILLYPAD_SEATS := preload("res://scripts/sillypad_seat_map.gd")
 const TITLE_VACANT := -2
 var cast: Cast                     # a player's view on their own phone / Steam Deck (SillyPad second screen)
 const MOBILE_BUDGET := preload("res://scripts/mobile_play_budget.gd")
+const MOBILE_STARTUP_GUARD := preload("res://scripts/mobile_startup_guard.gd")
 const STARTUP_PROGRESS := preload("res://scripts/startup_progress.gd")
 const STAGED_TITLE_GATE := preload("res://scripts/startup_title_gate.gd")
 var _startup_gate := STAGED_TITLE_GATE.new()
@@ -146,6 +147,7 @@ var _windows_preview_distribution:=false
 var _windows_preview_notice:=""
 var _android_preview_distribution:=false
 var _android_preview_notice:=""
+var _android_interrupted_stage:=""
 const STREAM_FINE=preload("res://scripts/visual/how_fine.gd")
 const STREAM_PACKAGE=preload("res://scripts/land/cache/package_cache.gd")
 const WORLD_STREAM_HOST=preload("res://scripts/world/world_stream_host_candidate.gd")
@@ -165,6 +167,28 @@ func _build_world() -> MountainLevel:
 	made.set_meta("actual_stream_configured",not streamed.is_empty())
 	if "--no-budget" not in OS.get_cmdline_user_args():                 # (to compare against)
 		budget = WORLD_BUDGET.tidy(made, _mobile_mode())              # merge, split and range it: the same world, far cheaper to draw
+	return made
+
+
+# On Android, constructing rendering/physics nodes on a detached worker
+# can cross driver thread boundaries. Retain one world and the same bakes,
+# but build each shared phase on the main thread between visible frames.
+func _build_world_on_main() -> MountainLevel:
+	_android_interrupted_stage=""
+	MOBILE_STARTUP_GUARD.begin()
+	MOBILE_STARTUP_GUARD.mark("Preparing terrain streaming")
+	AFTER_BUILD.hold_main_during_construction(true)
+	await get_tree().process_frame
+	var streamed:Dictionary=WORLD_STREAM_HOST.prepare(world_stream_candidate) if not world_stream_candidate.is_empty() else {}
+	var made:=MountainLevel.new()
+	await made.build_on_main(streamed,get_tree(),func(label:String):
+		if is_instance_valid(_startup_status):_startup_status.text="Preparing "+label+"…")
+	made.set_meta("actual_stream_configured",not streamed.is_empty())
+	MOBILE_STARTUP_GUARD.mark("Optimizing world geometry")
+	await get_tree().process_frame
+	if "--no-budget" not in OS.get_cmdline_user_args():
+		budget=WORLD_BUDGET.tidy(made,_mobile_mode())
+	AFTER_BUILD.hold_main_during_construction(false)
 	return made
 
 
@@ -255,6 +279,8 @@ func _update_startup_status() -> void:
 		if WORLD_STREAM_HOST.package_suppressed_for_session:message="Android streaming test • ordinary world fallback"
 		elif startup_world_pending():message=_android_preview_notice+"\n"+message
 		else:message=_android_preview_notice
+		if not _android_interrupted_stage.is_empty() and _startup_gate.phase==STAGED_TITLE_GATE.Phase.SHELL:
+			message+="\nPrevious attempt stopped at: "+_android_interrupted_stage
 	_startup_status.text = message
 
 
@@ -338,6 +364,8 @@ func _ready() -> void:
 	_android_preview_distribution=ANDROID_PREVIEW.requested() or ANDROID_PREVIEW.distribution_hint()
 	if _android_preview_distribution:
 		_android_preview_notice="Android streaming hardware test • provisional, not device-verified" if ANDROID_PREVIEW.requested() else "Android streaming preview • ordinary launch (profile unsupported)"
+		_android_interrupted_stage=MOBILE_STARTUP_GUARD.previous_stage()
+
 	var packaged:=STREAM_PACKAGE.requested() and OS.has_feature("template") and not "--no-thread" in OS.get_cmdline_user_args()
 	var staged := ("--staged-title-startup" in OS.get_cmdline_user_args() or packaged) and "--no-thread" not in OS.get_cmdline_user_args()
 	if staged:
@@ -385,7 +413,10 @@ func _ready() -> void:
 			var lite:=STREAM_FINE.lite;var plain:=STREAM_FINE.plain_materials();var handheld:=STREAM_FINE.handheld
 			_building_apart=true
 			get_tree().auto_accept_quit=false
-			if worker.start(func():return candidate.open(lite,plain,handheld))==OK:
+			if MOBILE_STARTUP_GUARD.enabled():
+				await get_tree().process_frame
+				if candidate.open(lite,plain,handheld):_world_stream_package=candidate
+			elif worker.start(func():return candidate.open(lite,plain,handheld))==OK:
 				while worker.is_alive():await get_tree().process_frame
 				if worker.wait_to_finish():
 					_world_stream_package=candidate
@@ -437,7 +468,9 @@ func _ready() -> void:
 			await get_tree().process_frame
 			await get_tree().process_frame
 		_startup_gate.start_build()
-	if (is_instance_valid(boot_cover) or staged) and not "--no-thread" in OS.get_cmdline_user_args():
+	if MOBILE_STARTUP_GUARD.enabled():
+		level = await _build_world_on_main()
+	elif (is_instance_valid(boot_cover) or staged) and not "--no-thread" in OS.get_cmdline_user_args():
 		level = await _build_apart(boot_cover) # Real mountain construction overlaps the movie.
 	else:
 		level = _build_world()
@@ -450,6 +483,7 @@ func _ready() -> void:
 		await boot_cover.show_phase(1, "Mountain built • preparing the adventure…")
 		await boot_cover.film_over()
 	if staged: _startup_gate.registration_start()
+	MOBILE_STARTUP_GUARD.mark("Registering mountain scene")
 	add_child(level)
 	if not world_stream_candidate.is_empty() and not level.get_meta("actual_stream_configured",false):
 		# Immutable preflight rejected before any partial provider was constructed.
@@ -493,6 +527,7 @@ func _ready() -> void:
 		exploration_map.set_anchor("medusa_shrine", level.shrine.courtyard)
 	if level.valley:
 		exploration_map.set_anchor("bee_cave", Valley.MOUTH + Vector3(0, 0, 0.6))
+	MOBILE_STARTUP_GUARD.mark("Creating initial heroes")
 	stiffles = _pet(Characters.of(1), Vector3(1.6, 0.6, 4.0))
 	larry = _pet(Characters.of(2), Vector3(-1.6, 0.6, 4.0))
 	stiffles.friend = larry
@@ -522,6 +557,7 @@ func _ready() -> void:
 	add_child(day)
 	for p in [stiffles, larry]:
 		p.event.connect(narrator.on_event.bind(p))
+	MOBILE_STARTUP_GUARD.mark("Creating town residents")
 	folk = Folk.new().setup(self)                                    # everybody else on the mountain
 	add_child(folk)
 	quests = Quests.new().setup(self)                                # odd jobs for gold (scripts/quests.gd)
@@ -531,6 +567,7 @@ func _ready() -> void:
 	story.build()
 	add_child(quest_compass.setup(self))
 	story.map_changed.connect(func(n): if map_label: map_label.text = "Map  %d / %d" % [n, Story.PIECES])
+	MOBILE_STARTUP_GUARD.mark("Decorating roads and settlements")
 	dressing = Dressing.new().build(self)                           # the kit packs' furniture, round the mountain
 	add_child(dressing)
 	dressing.lay()
@@ -588,6 +625,7 @@ func _ready() -> void:
 		add_child(pause)
 	touch = TouchControls.new().setup(self)                         # phones and tablets with no controller
 	add_child(touch)
+	MOBILE_STARTUP_GUARD.mark("Setting up cast and quest actors")
 	cast = Cast.new().setup(self)
 	add_child(cast)
 	if not staged:
@@ -621,7 +659,7 @@ func _ready() -> void:
 		await get_tree().physics_frame
 		await get_tree().process_frame
 		if is_instance_valid(boot_cover):
-			if not Game.has_meta(STARTUP_PROGRESS.WARMED) and "--skip-shader-warmup" not in OS.get_cmdline_user_args():
+			if not MOBILE_STARTUP_GUARD.enabled() and not Game.has_meta(STARTUP_PROGRESS.WARMED) and "--skip-shader-warmup" not in OS.get_cmdline_user_args():
 				var drawn := await boot_cover.draw_material_sample(get_viewport(),[Terrain.material(),Mats.wood(),Mats.lantern_paper()])
 				if drawn: Game.set_meta(STARTUP_PROGRESS.WARMED,true)
 			boot_cover.queue_free()
@@ -632,7 +670,7 @@ func _ready() -> void:
 		_refresh_menu_pause()
 		_dispatch_startup_request()
 	elif is_instance_valid(boot_cover):
-		if not Game.has_meta(STARTUP_PROGRESS.WARMED) and "--skip-shader-warmup" not in OS.get_cmdline_user_args():
+		if not MOBILE_STARTUP_GUARD.enabled() and not Game.has_meta(STARTUP_PROGRESS.WARMED) and "--skip-shader-warmup" not in OS.get_cmdline_user_args():
 			await boot_cover.show_phase(4, "Preparing nearby graphics…")
 			var drawn := await boot_cover.draw_material_sample(get_viewport(), [Terrain.material(), Mats.wood(), Mats.lantern_paper()])
 			if drawn:
@@ -766,6 +804,15 @@ func start(extra = 0, device := 0, lobby: Array = []) -> void:
 	far_rest.tick(self,0.0,true)
 	if _mobile_mode():
 		_mobile_title_weather()
+	if MOBILE_STARTUP_GUARD.enabled():
+		MOBILE_STARTUP_GUARD.mark("First gameplay frames")
+		_finish_mobile_startup.call_deferred()
+
+func _finish_mobile_startup() -> void:
+	# Don't announce success until the first actual selected player frames.
+	for frame in range(3):await get_tree().process_frame
+	if state==State.PLAYING and not players.is_empty():MOBILE_STARTUP_GUARD.complete()
+
 
 
 # ------------------------------------------------------------------ network play (see NetCoop)

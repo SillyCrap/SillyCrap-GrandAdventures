@@ -84,8 +84,47 @@ func drawn_ground_y(x: float, z: float) -> float:
 	return -INF
 
 
+const MOBILE_STARTUP_GUARD = preload("res://scripts/mobile_startup_guard.gd")
+# Both desktop's established detached build and Android's frame-yielding
+# main-thread build execute the same exact ordered construction operations.
+func _construction_steps(streamed:Dictionary) -> Array:
+	return [
+		["base paths and town extension", _build_base_paths],
+		["terrain heightfield and render cells", _build_terrain.bind(streamed)],
+		["Lantern Town", _build_lantern.bind(streamed)],
+		["river and grove", _build_river],
+		["farm terraces", _build_farm],
+		["shrine and ridge", _build_lower_approaches],
+		["Jade Valley, queen cave and Honey Bog", _build_valley.bind(streamed)],
+		["hollow and goat shrine", _build_hollow],
+		["high mountain and towns", _build_high.bind(streamed)],
+		["mansion, docks, club and mine", _build_upper_venues],
+		["gloom and honey route", _build_gloom],
+		["harbor and ferries", _build_ferries],
+		["stump home and boundary", _build_home],
+		["final details and paths", _build_details],
+	]
+
 func build(streamed:Dictionary={}) -> MountainLevel:
 	var profile=preload("res://scripts/startup_profile.gd").begin("mountain")
+	for phase in _construction_steps(streamed):
+		phase[1].call()
+		profile.mark(phase[0])
+	return self
+
+func build_on_main(streamed:Dictionary, tree:SceneTree, status:Callable=Callable()) -> MountainLevel:
+	assert(OS.get_thread_caller_id()==OS.get_main_thread_id())
+	var profile=preload("res://scripts/startup_profile.gd").begin("mountain")
+	for phase in _construction_steps(streamed):
+		MOBILE_STARTUP_GUARD.mark("Building "+str(phase[0]))
+		if status.is_valid():status.call(str(phase[0]))
+		await tree.process_frame
+		phase[1].call()
+		profile.mark(phase[0])
+	return self
+
+
+func _build_base_paths() -> void:
 	Passage.zones.clear()
 	_materials()
 	Crag.clear = [AABB(Vector3(-15.0, TERRACE_TOP - 1.0, CLIFF_Z - 0.5), Vector3(30.0, SHELF_TOP - TERRACE_TOP + 3.0, 4.0)),   # (the rock path)
@@ -153,51 +192,81 @@ func build(streamed:Dictionary={}) -> MountainLevel:
 	town_ext = TownExt.new()                                       # the valley city, cliff temples, the sky
 	add_child(town_ext)
 	town_ext.build(self)
-	profile.mark("base paths and town extension")
+
+
+func _build_terrain(streamed:Dictionary) -> void:
 	_walkways()
 	Ridge.lay_ridge(self)                                               # Cloud Dock's plateau, up the east ridge
 	terrain = Terrain.new().build(floors,streamed.get("low"))                          # the land all round: hills, cliffs, forests
 	add_child(terrain)
-	profile.mark("terrain heightfield and render cells")
+
+
+func _build_lantern(streamed:Dictionary) -> void:
 	_town(streamed.get("building_options",{}))
+
+
+func _build_river() -> void:
 	preload("res://scripts/summit_shoulder_powder.gd").install(self,terrain)
 	jui = JuiGrove.new().build(terrain)                                 # the jui jui bushes, round town
 	add_child(jui)
 	river = River.new().build(terrain)                                  # the glacier river, down past the town
 	add_child(river)
+
+
+func _build_farm() -> void:
 	farm = preload("res://scripts/world/farm_place.gd").new().build(self)    # the farm terraces, over the river: the cow folk's
 	add_child(farm)
+
+
+func _build_lower_approaches() -> void:
 	shrine = MedusaShrine.new().build()                                 # the abandoned shrine on the hidden ravine spur
 	add_child(shrine)
 	add_child(preload("res://scripts/props/hidden_shrine_approach.gd").new().build(terrain))
 	ridge = Ridge.new().build(self)
 	add_child(ridge)
 	preload("res://scripts/spires_parallax.gd").install(self,true,[],true)
+
+
+func _build_valley(streamed:Dictionary) -> void:
 	valley = Valley.new().build(self,streamed.get("cave_artifact"),streamed.get("cave_host_verified",false),streamed.get("building_options",{}))
 	add_child(valley)
-	profile.mark("lower world, farm, ridge and valley")
+
+
+func _build_hollow() -> void:
 	preload("res://scripts/after_build.gd").do(preload("res://scripts/two_spoons_station.gd").install.bind(self,terrain))
 	hollow = MedusaHollow.new().build(terrain)                          # Medusa's own nook, off the pass
 	add_child(hollow)
 	goat_shrine = GoatShrine.new().build(self)                          # Stiffles' secret shrine, up its pillar
 	add_child(goat_shrine)
+
+
+func _build_high(streamed:Dictionary) -> void:
 	high = HighMountain.new().build(self,streamed.get("high",{}))                                # the real mountain, on up from Summit Camp
 	add_child(high)
-	profile.mark("high mountain and towns")
+
+
+func _build_upper_venues() -> void:
 	preload("res://scripts/pirate_cat_docks.gd").install(self,high)
 	preload("res://scripts/boots_pants_club.gd").install(self,high)
 	preload("res://scripts/scary_mansion.gd").install(self,high)
 	mine = JadeMine.new().build(self)                                   # the rockfall, and the way on: the jadeite mine
 	add_child(mine)
-	profile.mark("mansion, docks, club and mine")
+
+
+func _build_gloom() -> void:
 	preload("res://scripts/route_landmarks.gd").install(self,terrain,high)
 	gloom = MountGloom.new().build(self, BearWharf.SADDLE, BearWharf.LAND, true)                                # and out the other side, Mount Gloom
 	add_child(gloom)
 	add_child(preload("res://scripts/golden_honey_route.gd").new().build(self))
+
+
+func _build_ferries() -> void:
 	add_child(BearWharf.new().build(high))
 	passenger_network=load("res://scripts/passenger_dolphin_network.gd").new().build(self)
 	add_child(passenger_network)
-	profile.mark("gloom, honey route, harbor and ferries")
+
+
+func _build_home() -> void:
 	_rockfall()
 	preload("res://scripts/after_build.gd").do(Valley.cave_layers.bind(mine))                              # (no sunshine down the mine)
 	_guru(Vector3(10.6, TERRACE_TOP, -32.0))                            # Stiffles, meditating, where she used to be
@@ -223,6 +292,9 @@ func build(streamed:Dictionary={}) -> MountainLevel:
 	wall(Vector3(-205, -39, -250), Vector3(-190, 300, -235))
 	wall(Vector3(-190, -60, -250), Vector3(10, 300, -235))
 	wall(Vector3(57, -60, -250), Vector3(170, 300, -235))
+
+
+func _build_details() -> void:
 	_trees()
 	_details()
 	load("res://scripts/summit_waystation.gd").attach(self,snow_ground)
@@ -233,8 +305,6 @@ func build(streamed:Dictionary={}) -> MountainLevel:
 	add_child(open_water)
 	preload("res://scripts/after_build.gd").do(open_water.install.bind(self))
 	preload("res://scripts/camera_walls.gd").install(self)
-	profile.mark("final details, paths, camera collision")
-	return self
 
 
 func _materials() -> void:
