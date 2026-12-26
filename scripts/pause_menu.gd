@@ -2473,7 +2473,7 @@ func _net_page() -> Control:
 	_net_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(_net_rule)
 	var hb := _button("Host a game on this network", col, func():
-		if main.net and main.net.host():
+		if main.net and main.request_network_host(by_slot):
 			_ui_sound("select", -8.0, 1.1)
 		_net_refresh())
 	hb.name = "HostButton"
@@ -2575,7 +2575,8 @@ func _net_refresh() -> void:
 	_net_info.text = "NEARBY GAMES  /  JOIN A FRIEND" if title_online else "Games on your network:"
 	var host_button := pages.net.find_child("HostButton", true, false) as Button
 	host_button.visible = not title_online
-	host_button.disabled = not net_off
+	host_button.disabled = not net_off or (not title_online and by_slot!=1)
+	host_button.text = "Save & host (reload at checkpoint)" if main.requires_lan_reload() else "Host a game on this network"
 	_net_host_fresh.visible = title_online
 	_net_host_fresh.disabled = not net_off
 	_net_host_load.visible = title_online

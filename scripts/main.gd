@@ -152,6 +152,7 @@ var _android_interrupted_stage:=""
 const STREAM_FINE=preload("res://scripts/visual/how_fine.gd")
 const STREAM_PACKAGE=preload("res://scripts/land/cache/package_cache.gd")
 const WORLD_STREAM_HOST=preload("res://scripts/world/world_stream_host_candidate.gd")
+const LAN_HANDOFF=preload("res://scripts/world/lan_host_handoff.gd")
 const STREAM_SELECTION=preload("res://scripts/world/world_stream_title_selection.gd")
 const WINDOWS_PREVIEW=preload("res://scripts/world/windows_preview_scope.gd")
 const ANDROID_PREVIEW=preload("res://scripts/world/android_preview_scope.gd")
@@ -344,6 +345,7 @@ func _reveal_staged_title(cover: STARTUP_PROGRESS) -> void:
 	_update_startup_status()
 	set_process_input(true)
 	_startup_gate.title_visible()
+	_resume_lan_host()
 
 
 func _physical_stream_refused(reason:String)->void:
@@ -684,6 +686,7 @@ func _ready() -> void:
 		_title_front.show()
 		set_process(true)
 		set_process_input(true)
+	if not staged: _resume_lan_host()
 	if DisplayServer.get_name() == "headless" and "--cache-release-smoke" in OS.get_cmdline_user_args():
 		await load("res://scripts/qa/packaged_release_smoke.gd").new().run(self)
 
@@ -2097,6 +2100,53 @@ func _open_title_online() -> void:
 	_title_front.set_menu_active(false)
 	pause.closed.connect(_title_unmodal, CONNECT_ONE_SHOT)
 	pause.open(1, true, _title_menu_device(), "net")
+
+
+## LAN has never been certified for a partial offline world. Explicit
+## Host from the pause menu saves and resumes that same slot through the
+## existing title host path; never announce a host that rejects every seat.
+func requires_lan_reload() -> bool:
+	return bool(world_stream_decision.get("stream",false))
+
+
+func request_network_host(seat: int) -> bool:
+	if not is_instance_valid(net) or seat!=1 or net.mode!=NetCoop.Mode.OFF:
+		return false
+	if not requires_lan_reload():
+		return net.host()
+	if state!=State.PLAYING or guest or in_cutscene or LAN_HANDOFF.pending():
+		net.status="Finish the current scene before hosting."
+		return false
+	if has_mirror_assignments():
+		net.status="Choose different characters before starting LAN play."
+		return false
+	if not LAN_HANDOFF.stage(SaveGame.active_slot(),players,Characters.MAX_PLAYERS,func(): return SaveGame.save(self)):
+		net.status="Could not safely save and prepare this roster for LAN. Your current adventure is still open."
+		return false
+	net.status="Saved. Reloading this adventure at its checkpoints to host LAN…"
+	_reload_for_lan_host.call_deferred()
+	return true
+
+
+func _reload_for_lan_host() -> void:
+	if not LAN_HANDOFF.pending(): return
+	if pause: pause.close()
+	if get_tree().reload_current_scene()!=OK:
+		LAN_HANDOFF.cancel()
+		net.status="Could not reopen the adventure. Your save was kept."
+		_flash(net.status)
+
+
+func _resume_lan_host() -> void:
+	if not LAN_HANDOFF.pending() or state!=State.TITLE or not is_instance_valid(_title_front): return
+	var request:=LAN_HANDOFF.take()
+	if not SaveGame.activate_slot(str(request.slot_id)) or not SaveGame.exists():
+		_flash("The saved host adventure is unavailable. Select a save from Online Co-op.")
+		return
+	_title_devices.assign(request.devices)
+	_title_refresh()
+	_title_host_picker=true
+	_pick_title_adventure(str(request.slot_id),false)
 
 
 func _host_title_adventure(fresh: bool) -> void:

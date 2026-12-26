@@ -81,6 +81,9 @@ func _ready() -> void:
 # ------------------------------------------------------------------ hosting
 
 func host() -> bool:
+	if main.has_method("requires_lan_reload") and main.requires_lan_reload():
+		status = "This streamed adventure must be saved and reopened for LAN hosting."
+		return false
 	if main.has_method("startup_world_pending") and main.startup_world_pending():
 		status = "The mountain is still preparing. Hosting starts only when the world is ready."
 		return false
@@ -167,14 +170,16 @@ func _on_peer_connected(id: int) -> void:
 	var slot: int = main.free_slot()
 	# A host must retain the primary seat; never assign it to a guest.
 	if main.player(1) == null:
-		_reject_peer(id)
+		_reject_peer(id,false)
 		return
 	if slot < 1:
 		_reject_peer(id)
 		return
 	var pl = main.join(slot, 300 + slot)                              # (a pretend device: they're over the network)
 	if pl == null:
-		_reject_peer(id)
+		# A free seat rejected for another reason is an admission failure,
+		# not lack of capacity. Never pretend the lobby is full.
+		_reject_peer(id,false)
 		return
 	pl.remote = true
 	pl.view.visible = false
@@ -185,8 +190,8 @@ func _on_peer_connected(id: int) -> void:
 	main._flash("P%d joined over the network!" % slot)
 
 
-func _reject_peer(id: int) -> void:
-	rpc_id(id, "_full")
+func _reject_peer(id: int, full := true) -> void:
+	if full: rpc_id(id, "_full")
 	var connection := peer
 	get_tree().create_timer(0.5).timeout.connect(func():
 		if peer == connection and mode == Mode.HOST and multiplayer.get_peers().has(id):
@@ -384,6 +389,9 @@ func look() -> void:
 
 
 func join(address: String) -> bool:
+	if main.has_method("requires_lan_reload") and main.requires_lan_reload():
+		status = "Save and return to Online Co-op on the title screen to join a friend."
+		return false
 	if main.has_method("startup_world_pending") and main.startup_world_pending():
 		status = "The mountain is still preparing. Select the connection from the title menu."
 		return false
