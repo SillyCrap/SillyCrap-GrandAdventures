@@ -65,13 +65,15 @@ func run() -> void:
 			if not need(saver.save(game), "save with all three items held"): return
 			var saved = JSON.parse_string(FileAccess.get_file_as_string("user://save.json"))
 			if not need(saved.side_jobs.hat.recovered and saved.side_jobs.hat.seat == 2 and saved.side_jobs.delivery.seat == 2
-					and saved.rocco_bell_quest == 2 and saved.rocco_bell_carrier == 2,
+					and saved.rocco_bell_quest == 2 and saved.rocco_bell_carrier == 2
+					and saved.side_jobs._schedule.accepted.delivery.seat == 2 and saved.side_jobs._schedule.accepted.hat.seat == 2,
 					"json persisted exact dispositions and seats"): return
 		"finish":
 			q._process(.0)
 			if not need(game.loaded and q.state["delivery"] == "on" and q.state["hat"] == "on" and q.hat_recovered
 					and not q.props["hat"].visible and q.props["delivery"].get_parent() == p.model_root
-					and rocco.stage == 2 and not rocco.cache.visible and rocco.carried_prop.get_parent() == p.model_root,
+					and rocco.stage == 2 and not rocco.cache.visible and rocco.carried_prop.get_parent() == p.model_root
+					and q.schedule.accepted("delivery").seat == 2 and q.schedule.accepted("hat").seat == 2,
 					"clean reload reconstructs held items and moves provisional props back to original seat"): return
 			if not need(p1.model_root.get_node_or_null("QuestCrate") == null and p1.model_root.get_node_or_null("RoccosClapperCarried") == null,
 					"seat reassignment didn't duplicate props"): return
@@ -82,16 +84,16 @@ func run() -> void:
 			if not need(p != original_pet and q.props["delivery"].get_parent() == p.model_root and rocco.carried_prop.get_parent() == p.model_root,
 					"same seat owns items after changing characters"): return
 			press(q,p,abbot)
-			if not need(q.state["delivery"] == "done" and q.hat_recovered and root.get_node("Game").gold == balance+6,
-					"Bo paid six without dropping Wen's hat"): return
+			if not need(q.state["delivery"] == "done" and q.hat_recovered and root.get_node("Game").gold == balance+4,
+					"Bo paid four without dropping Wen's hat"): return
 			press(q,p,wen)
 			press(q,p,rocco.referee)
 			if not need(q.state["hat"] == "done" and q.done_count == 2 and rocco.stage == 3 and rocco.clapper.visible
-					and root.get_node("Game").gold == balance+15 and not q.props.has("delivery") and rocco.carried_prop == null,
+					and root.get_node("Game").gold == balance+9 and not q.props.has("delivery") and rocco.carried_prop == null,
 					"one payout for each returned item"): return
 			if not need(saver.save(game), "save completed rewards"): return
 		"replay":
-			if not need(game.loaded and balance == 15 and q.done_count == 2 and rocco.stage == 3 and rocco.clapper.visible,
+			if not need(game.loaded and balance == 9 and q.done_count == 2 and rocco.stage == 3 and rocco.clapper.visible,
 					"fresh reload restores both completed jobs and bell"): return
 			for target in [bo, abbot, wen, q.props["hat"], rocco.cache, rocco.referee]:
 				press(q,p,target)

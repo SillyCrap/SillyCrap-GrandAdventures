@@ -7,17 +7,18 @@ class_name Quests
 ##    monastery. You carry it on your back the whole way.
 ##  - Old Wen's hat: he's lost it at the Spires (the wind took it). Find it, bring it back.
 
+const SIDE_JOB_SCHEDULE := preload("res://scripts/side_job_schedule.gd")
 const ROCCO_JOB := preload("res://scripts/rocco_bell_quest.gd")
 const CARRIER_SEATS := preload("res://scripts/quest_carrier_seats.gd")
 const REACH := 3.0
 const JOBS := {
-	"delivery": {"giver": "Innkeeper Bo", "to": "Abbot Gyal", "pay": 6,
-		"ask": "The monks are out of honey again. Carry a crate up to the Abbot? Six gold, and don't eat it.",
+	"delivery": {"giver": "Innkeeper Bo", "to": "Abbot Gyal", "pay": 4,
+		"ask": "The monks are out of honey again. Carry a crate up to the Abbot? Four gold, and don't eat it.",
 		"carry": "crate", "done": "Honey! The Abbot thanks you. The Abbot also counts it. ...All there. Here.",
 		"wait": "The monastery's up past the Spires. Mind the crate."},
-	"hat": {"giver": "Old Wen", "to": "Old Wen", "pay": 4,
-		"ask": "Wind took my hat. Last I saw, it was going over the Spires. Find it? Four gold.",
-		"find": true, "done": "My hat! Smells of gorge. Lovely. Four gold, as promised.",
+	"hat": {"giver": "Old Wen", "to": "Old Wen", "pay": 2,
+		"ask": "Wind took my hat. Last I saw, it was going over the Spires. Find it? Two gold.",
+		"find": true, "done": "My hat! Smells of gorge. Lovely. Two gold, as promised.",
 		"wait": "Over the Spires, it went. Up past the rope bridges."},
 }
 
@@ -42,11 +43,23 @@ var queen_turns := 0
 var _queen_press_time := -10.0
 var _queen_clock := 0.0
 var rocco_job: Node
+var schedule = SIDE_JOB_SCHEDULE.new()
+
+
+func _configure_schedule() -> void:
+	var rows := {}
+	for id in JOBS:
+		var j: Dictionary = JOBS[id]
+		# Existing authored one-time jobs remain reliably available. New
+		# approved side jobs can opt into deterministic rotating offers.
+		rows[id] = {"giver": j.giver, "pay": j.pay, "chance": j.get("chance", 100), "repeat": false}
+	schedule.configure(rows, randi_range(1, 2147483647))
 
 
 func setup(main_) -> Quests:
 	main = main_
 	name = "Quests"
+	_configure_schedule()
 	for k in JOBS:
 		state[k] = ""
 	_place_hat.call_deferred()
@@ -72,7 +85,7 @@ func _place_hat() -> void:
 
 
 func to_save() -> Dictionary:
-	var out := {}
+	var out := {"_schedule": schedule.to_save()}
 	for k in JOBS:
 		if state[k] != "":
 			out[k] = {"stage": state[k], "seat": carrier_seat.get(k, 1)}
@@ -83,6 +96,8 @@ func to_save() -> Dictionary:
 
 func restore(value) -> void:
 	var jobs: Dictionary = value if value is Dictionary else {}
+	if not schedule.restore(jobs.get("_schedule", {})):
+		_configure_schedule()
 	_clear_crate()
 	carrier.clear()
 	carrier_seat.clear()
@@ -135,16 +150,21 @@ func _process(dt: float) -> void:
 	_sync_carriers()
 	_queen_clock += dt
 	_queen_conversation()
+	# Ordinary side-job offers and gold are owned by offline play or host.
+	if main.guest:
+		return
+	schedule.advance(dt,true,true)
 	rocco_job.step(dt,_seen)
 	for p in main.all_pets():
-		if not is_instance_valid(p):
+		if not is_instance_valid(p) or not p.controlled or p.puppet or p.fainted:
 			continue
 		var pressed: bool = p.power_t - p.last_interact_t < 0.2 and _seen.get(p, -1.0) != p.last_interact_t
 		for k in JOBS:
 			var j: Dictionary = JOBS[k]
 			var giver = main.folk.by_name.get(j.giver)
 			var to = main.folk.by_name.get(j.to)
-			if state[k] == "" and pressed and giver and p.global_position.distance_to(giver.global_position) < REACH:
+			if state[k] == "" and pressed and is_instance_valid(giver) and not giver.hidden_for_player and p.global_position.distance_to(giver.global_position) < REACH \
+					and schedule.offer(j.giver, true, true) == k:
 				_seen[p] = p.last_interact_t
 				_take(k, p, giver)
 			elif state[k] == "on":
@@ -202,8 +222,11 @@ func _queen_conversation() -> void:
 
 func _take(k: String, p, giver) -> void:
 	var j: Dictionary = JOBS[k]
+	var seat := CARRIER_SEATS.owner(main, p)
+	if not schedule.accept(k,seat,true,not main.guest):
+		return
 	state[k] = "on"
-	carrier_seat[k] = CARRIER_SEATS.owner(main, p)
+	carrier_seat[k] = seat
 	_sync_carriers()
 	giver.say(j.ask)
 	Narrator.tell(p, "job_" + k, p)
@@ -235,6 +258,9 @@ func _pick_up_hat(p) -> void:
 func _finish(k: String, p, to) -> void:
 	var j: Dictionary = JOBS[k]
 	state[k] = "done"
+	# Close the original offer claim before credit. Legacy accepted jobs
+	# intentionally retain their existing carrier-seat fallback on reload.
+	schedule.complete(k,carrier_seat.get(k,1),true,not main.guest)
 	done_count += 1
 	to.say(j.done)
 	Narrator.tell(p, "job_%s_done" % k, p)

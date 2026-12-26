@@ -5,7 +5,7 @@ enum Stage { OFFER, FIND, RETURN, DONE }
 const CARRIER_SEATS := preload("res://scripts/quest_carrier_seats.gd")
 const CACHE_XZ := Vector2(17.4,-912.6)
 const BELL_XZ := Vector2(13.0,-926.3)
-const PAY := 5
+const PAY := 3
 const TALK_RANGE := 3.15
 const PICK_RANGE := 1.80
 
@@ -157,7 +157,7 @@ func _talk(p: Pet) -> void:
 		Stage.OFFER:
 			stage=Stage.FIND
 			Narrator.tell(p, "job_bell", p)
-			referee.say("No clapper, no ding. The wind blew it onto the east shelf. Look for my red ribbon. Five gold if you bring it back.")
+			referee.say("No clapper, no ding. The wind blew it onto the east shelf. Look for my red ribbon. Three gold if you bring it back.")
 			_note("Rocco's Missing Bell: look for a red ribbon on the east shelf.",p)
 			_refresh()
 		Stage.FIND:
@@ -192,7 +192,7 @@ func _finish(p: Pet) -> void:
 	var game:=get_node_or_null("/root/Game")
 	if game!=null:
 		game.add_gold(PAY,game.wallet_owner(p))
-	_note("Rocco's Missing Bell complete: +5 gold.",p)
+	_note("Rocco's Missing Bell complete: +3 gold.",p)
 	_refresh()
 	if is_instance_valid(ring_animation):
 		ring_animation.play("restored_ring")
