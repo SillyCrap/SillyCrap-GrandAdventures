@@ -445,7 +445,7 @@ func _set_city_layers(inside:bool)->void:
 	city_layer=inside
 	for n in body.find_children("*","GeometryInstance3D",true,false):
 		var g:=n as GeometryInstance3D
-		if g==speech.bubble or g==speech.label:continue
+		if g==speech.bubble or g==speech.label or g.has_meta("speech_pull_visual"):continue
 		if not original_layers.has(g):original_layers[g]=g.layers
 		g.layers=BEE_VIEW.MASK if inside else original_layers[g]
 	speech.set("city_mask",BEE_VIEW.MASK if inside else 0)

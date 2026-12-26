@@ -31,6 +31,13 @@ var reaction_kind := ""
 var reaction_started := -100.0
 var reaction_until := -100.0
 var last_call := -100.0
+var _fit_by_camera := {}
+var _view_motion := {}
+const PULL_IN_SECONDS := .34
+const PULL_OUT_SECONDS := .18
+var _text_half_size := Vector2.ZERO
+const FIT_HIDE_PAD := 1.0
+const FIT_SHOW_PAD := 8.0
 const REACTION_MARKS := ["sweat", "anger", "sparkle", "shock", "hearts", "zzz", "dizzy"]
 const CALL_COOLDOWN := 1.15
 const REACTION_COOLDOWN := 1.3
@@ -112,6 +119,9 @@ func say(what: String, ambient := false, emotion := "") -> void:
 	until = now + (1.6 + what.length() * 0.055) / sqrt(pace)
 	var font := label.font if label.font else ThemeDB.fallback_font
 	var h := font.get_multiline_string_size(what, HORIZONTAL_ALIGNMENT_CENTER, label.width, label.font_size).y * label.pixel_size
+	_text_half_size = Vector2(label.width * label.pixel_size, h) * 0.5
+	if not visible:
+		_clear_view_motion()
 	# Constant width and type size. Only the background height fits more lines.
 	bubble.scale = Vector3(label.width * label.pixel_size + .22, (h + .14) / .8, 1)
 	bubble.position = Vector3(0, label.position.y - 0.08 * bubble.scale.y, -0.01)
@@ -146,6 +156,7 @@ func speaking() -> bool:
 func _process(dt: float) -> void:
 	clock += dt
 	if not visible:
+		if not _view_motion.is_empty():_clear_view_motion()
 		return
 	_presentation()
 	var now := clock
@@ -188,14 +199,291 @@ func _local_layers() -> int:
 	return layers
 
 
+## City-specific dialogue may override this access gate; camera layers
+## below only select a private seat if the seat can already see that city.
+func _speech_access_mask() -> int:
+	return 0
+
+
+## Use the camera actually rendering each gameplay viewport, including a
+## temporary cutscene camera replacing the normal grouped camera. Do not
+## allocate a helper viewport or let a remote/dormant render target count.
+func _active_speech_cameras() -> Array[Camera3D]:
+	var found: Array[Camera3D] = []
+	if not is_inside_tree():
+		return found
+	for node in get_tree().get_nodes_in_group("player_cam"):
+		if not node is Camera3D:
+			continue
+		var viewport: Viewport = node.get_viewport()
+		if viewport is SubViewport and viewport.render_target_update_mode == SubViewport.UPDATE_DISABLED:
+			continue
+		var camera := viewport.get_camera_3d()
+		if is_instance_valid(camera) and not found.has(camera):
+			found.append(camera)
+	if found.is_empty() and get_tree().get_nodes_in_group("player_cam").is_empty():
+		var camera := get_viewport().get_camera_3d()
+		if is_instance_valid(camera):
+			found.append(camera)
+	return found
+
+
+## Native perspective/orthographic projection of the billboard's four
+## camera-facing corners, with inherited scale and real viewport bounds.
+## A center-in-frustum check alone would leave half a bubble on screen.
+func _quad_inside(camera: Camera3D, center: Vector3, half: Vector2, bounds: Rect2) -> bool:
+	var view := camera.get_camera_transform()
+	var right := view.basis.x.normalized()
+	var up := view.basis.y.normalized()
+	for dx in [-1.0, 1.0]:
+		for dy in [-1.0, 1.0]:
+			var corner: Vector3 = center + right * (half.x * dx) + up * (half.y * dy)
+			# Reject near/far clipping as well as projected edge clipping.
+			var depth := -view.basis.z.normalized().dot(corner - view.origin)
+			if depth <= camera.near or depth >= camera.far or camera.is_position_behind(corner):
+				return false
+			var pixel := camera.unproject_position(corner)
+			if not pixel.is_finite() or not bounds.has_point(pixel):
+				return false
+	return true
+
+
+func _fits_camera(camera: Camera3D) -> bool:
+	var rect := camera.get_viewport().get_visible_rect()
+	if rect.size.x < 4.0 or rect.size.y < 4.0:
+		return false
+	var id := camera.get_instance_id()
+	var was_fit := bool(_fit_by_camera.get(id, false))
+	# Fully visible text stays until a corner touches the 1px inner edge;
+	# a hidden bubble needs a small recovery margin to avoid flicker.
+	var pad := FIT_HIDE_PAD if was_fit else minf(FIT_SHOW_PAD, minf(rect.size.x, rect.size.y) * .04)
+	var inside := rect.grow(-pad)
+	var bg := bubble.global_transform.basis.get_scale().abs()
+	var label_scale := label.global_transform.basis.get_scale().abs()
+	var mesh_half := Vector2(bg.x, bg.y) * .5  # unit QuadMesh, scaled as authored in say()
+	var text_half := _text_half_size
+	# Native label AABB captures actual long unbroken lines when available,
+	# while the cached font measurement is valid even in the first frame.
+	var aabb := label.get_aabb()
+	text_half.x = maxf(text_half.x, maxf(absf(aabb.position.x), absf(aabb.end.x)))
+	text_half.y = maxf(text_half.y, maxf(absf(aabb.position.y), absf(aabb.end.y)))
+	text_half *= Vector2(label_scale.x, label_scale.y)
+	var fit := _quad_inside(camera, bubble.global_position, mesh_half, inside) and _quad_inside(camera, label.global_position, text_half, inside)
+	_fit_by_camera[id] = fit
+	return fit
+
+
+## Transient draw nodes are private to one camera; settled speech returns
+## to the original shared draw with the union of readable seat layers.
+func _drop_pull(state: Dictionary) -> void:
+	for key in ["pull_bg", "pull_text"]:
+		var n = state.get(key)
+		if is_instance_valid(n):
+			n.hide()
+			n.queue_free()
+		state.erase(key)
+
+
+func _clear_view_motion() -> void:
+	for state in _view_motion.values():
+		_drop_pull(state)
+	_view_motion.clear()
+	_fit_by_camera.clear()
+
+
+func _pull_nodes(state: Dictionary) -> void:
+	if is_instance_valid(state.get("pull_bg")):
+		return
+	var bg := bubble.duplicate() as MeshInstance3D
+	var words := label.duplicate() as Label3D
+	bg.name = "SpeechPullBackground"
+	words.name = "SpeechPullText"
+	bg.set_meta("speech_pull_visual", true)
+	words.set_meta("speech_pull_visual", true)
+	bg.material_override = (bubble.mesh as QuadMesh).material.duplicate()
+	add_child(bg)
+	add_child(words)
+	state.pull_bg = bg
+	state.pull_text = words
+
+
+func _depth(camera: Camera3D, world: Vector3) -> float:
+	var view := camera.get_camera_transform()
+	return -view.basis.z.normalized().dot(world - view.origin)
+
+
+func _screen_radius(camera: Camera3D, center: Vector2) -> Vector2:
+	var half := bubble.global_transform.basis.get_scale().abs() * .5
+	var basis := camera.get_camera_transform().basis
+	var across := camera.unproject_position(bubble.global_position + basis.x.normalized() * half.x)
+	var above := camera.unproject_position(bubble.global_position + basis.y.normalized() * half.y)
+	return Vector2(maxf(12., absf(across.x-center.x)), maxf(12., absf(above.y-center.y)))
+
+
+## Begin beyond the nearest viewport edge, not at a different player or a
+## magic world coordinate. On exit use the last displayed position even
+## when the look-away puts the actual character behind the lens.
+func _offscreen_edge(rect: Rect2, center: Vector2, radius: Vector2) -> Vector2:
+	var p := center.clamp(rect.position, rect.end)
+	var d := [p.x-rect.position.x, rect.end.x-p.x, p.y-rect.position.y, rect.end.y-p.y]
+	var side := d.find(d.min())
+	match side:
+		0: return Vector2(rect.position.x-radius.x-12., p.y)
+		1: return Vector2(rect.end.x+radius.x+12., p.y)
+		2: return Vector2(p.x, rect.position.y-radius.y-12.)
+		_: return Vector2(p.x, rect.end.y+radius.y+12.)
+
+
+func _draw_pull(camera: Camera3D, mask: int, state: Dictionary, screen: Vector2, alpha: float) -> void:
+	_pull_nodes(state)
+	var bg: MeshInstance3D = state.pull_bg
+	var words: Label3D = state.pull_text
+	var depth := clampf(float(state.depth), camera.near+.05, camera.far-.05)
+	var world := camera.project_position(screen, depth)
+	var offset := world-bubble.global_position
+	# Keep the canonical authored text offset, scale, style and line wrapping.
+	var bt := bubble.global_transform
+	var lt := label.global_transform
+	bt.origin += offset
+	lt.origin += offset
+	bg.global_transform = bt
+	words.global_transform = lt
+	bg.layers = mask
+	words.layers = mask
+	words.text = label.text
+	words.width = label.width
+	var color := label.modulate
+	color.a *= alpha
+	words.modulate = color
+	var mat := bg.material_override as StandardMaterial3D
+	mat.no_depth_test = (bubble.mesh as QuadMesh).material.no_depth_test
+	mat.albedo_color = Color(1.,1.,1.,alpha)
+	words.no_depth_test = label.no_depth_test
+	bg.visible = alpha > .01
+	words.visible = alpha > .01
+	state.anchor = screen
+
+
+func _camera_motion(camera: Camera3D, mask: int, state: Dictionary, fit: bool) -> bool:
+	var phase: String = str(state.get("phase", "hidden"))
+	var rect := camera.get_viewport().get_visible_rect()
+	var center := camera.unproject_position(bubble.global_position) if fit else Vector2.ZERO
+	if phase == "hidden":
+		if not fit:return false
+		state.phase = "in"
+		state.since = clock
+		state.depth = _depth(camera,bubble.global_position)
+		state.radius = _screen_radius(camera,center)
+		state.edge = _offscreen_edge(rect,center,state.radius)
+		state.anchor = state.edge
+		phase = "in"
+	elif not fit and phase in ["in","steady"]:
+		state.phase = "out"
+		state.since = clock
+		state.start = state.anchor
+		state.edge = _offscreen_edge(rect,state.anchor,state.radius)
+		phase = "out"
+	if phase == "in":
+		var t := clampf((clock-float(state.since))/PULL_IN_SECONDS,0.,1.)
+		if t >= 1.:
+			_drop_pull(state)
+			state.phase = "steady"
+			state.anchor = center
+			return fit
+		# Elastic ease, a slight over-travel and perpendicular damped wobble
+		# on entry. The destination itself must be fully readable.
+		var edge: Vector2 = state.edge
+		var ease_out := 1.-pow(1.-t,3.)
+		var progress := ease_out + sin(t*PI)*.055*t
+		var across := (center-edge).normalized().orthogonal()
+		var toward := edge.lerp(center,progress) + across*sin(t*TAU*1.5)*5.*(1.-t)
+		if progress>1.:
+			# Small elastic over-travel is constrained to the readable seat
+			# interior. A bubble near the opposite edge cannot wobble out.
+			var radius:Vector2=state.radius
+			var safe_min:=rect.position+radius+Vector2.ONE
+			var safe_max:=rect.end-radius-Vector2.ONE
+			if safe_min.x<safe_max.x and safe_min.y<safe_max.y:
+				toward=toward.clamp(safe_min,safe_max)
+		state.depth = _depth(camera,bubble.global_position)
+		state.radius = _screen_radius(camera,center)
+		_draw_pull(camera,mask,state,toward,smoothstep(0.,.32,t))
+		return false
+	if phase == "out":
+		var t := clampf((clock-float(state.since))/PULL_OUT_SECONDS,0.,1.)
+		if t >= 1.:
+			_drop_pull(state)
+			state.phase = "hidden"
+			return false
+		var start:Vector2 = state.start
+		var edge:Vector2 = state.edge
+		# Pull quickly across the nearest edge, fading as it goes. A clipped
+		# sliver cannot remain parked; it is recycled after at most .18 s.
+		var progress := smoothstep(0.,1.,t)
+		var along := (edge-start).normalized().orthogonal()
+		_draw_pull(camera,mask,state,start.lerp(edge,progress)+along*sin(t*PI)*3.,1.-smoothstep(0.,1.,t))
+		return false
+	state.anchor = center
+	state.depth = _depth(camera,bubble.global_position)
+	state.radius = _screen_radius(camera,center)
+	return fit
+
+
+func _fitted_speech_layers(base_layers: int) -> int:
+	var access := _speech_access_mask()
+	var cameras := _active_speech_cameras()
+	if cameras.is_empty():
+		_clear_view_motion()
+		# No camera in some isolated model/editor tests. Keep text data
+		# unchanged; there is no viewport where a partial image can render.
+		return (access if access != 0 else base_layers) if not is_inside_tree() or get_tree().get_nodes_in_group("player_cam").is_empty() else 0
+	var admitted := 0
+	var active_ids: Array[int] = []
+	for camera in cameras:
+		var id := camera.get_instance_id()
+		active_ids.append(id)
+		var private_mask := camera.cull_mask & LOCAL_LAYERS.PRIVATE_MASK
+		# Main gives each seat exactly one reserved layer. An unsplit
+		# editor/title camera may enable all layers; use its shared lane.
+		if private_mask!=0 and (private_mask & (private_mask-1))!=0:private_mask=0
+		var mask := private_mask if private_mask != 0 else (access if access != 0 else 1)
+		# Never animate into an unauthorized secret-city camera, even on
+		# the exit frame. This is an access gate, not a fit/visibility test.
+		if (access != 0 and (camera.cull_mask & access) == 0) or (camera.cull_mask & mask) == 0:
+			if _view_motion.has(id):_drop_pull(_view_motion[id])
+			_view_motion.erase(id)
+			_fit_by_camera.erase(id)
+			continue
+		var eligible := access != 0 or (base_layers & camera.cull_mask) != 0
+		var fit := eligible and _fits_camera(camera)
+		if not eligible:_fit_by_camera.erase(id)
+		var state: Dictionary = _view_motion.get(id,{})
+		if fit or not state.is_empty():
+			if _camera_motion(camera,mask,state,fit):
+				admitted |= mask
+			_view_motion[id] = state
+	for id in _view_motion.keys():
+		if not active_ids.has(id):
+			_drop_pull(_view_motion[id])
+			_view_motion.erase(id)
+	for id in _fit_by_camera.keys():
+		if not active_ids.has(id):
+			_fit_by_camera.erase(id)
+	return admitted
+
+
 func _presentation() -> void:
 	var spatial := not peripheral or not peripheral_mode()
 	var layers := _local_layers() if animal_dialogue or (ambient_line and spatial) else 1
-	bubble.layers = layers
-	label.layers = layers
-	bubble.visible = spatial and layers != 0
-	label.visible = spatial and layers != 0
+	if not spatial and not _view_motion.is_empty():_clear_view_motion()
+	var fitted := _fitted_speech_layers(layers) if spatial else 0
+	bubble.layers = fitted
+	label.layers = fitted
+	bubble.visible = spatial and fitted != 0
+	label.visible = spatial and fitted != 0
 	if reaction:
+		# Emotion marks and voice keep their existing nearby-seat policy.
+		# Fitting a readable bubble is presentation only, not dialogue state.
 		reaction.layers = layers
 		reaction.visible = layers != 0 and clock < reaction_until
 
