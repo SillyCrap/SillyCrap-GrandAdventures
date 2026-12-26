@@ -13,6 +13,18 @@ var _previous_target := Vector3.INF
 var _current_target := Vector3.INF
 var _rail_burst := 0.0
 var _rail_feel := 0.0
+# Rail travel is a moving reference frame, not a sprint. Keep the pivot
+# carried with the rider rather than letting walking lag stretch it back
+# several metres through nearby mine walls at express speed.
+var _rail_body: AnimatableBody3D
+var _rail_shuttle: Node3D
+var _rail_grace := 0.0
+var _rail_mix := 0.0
+var _rail_follow_at := Vector3.INF
+var _rail_manual := false
+var _rail_pitch_before := -.1
+var _rail_restore_pitch := false
+const RAIL_CONTACT_GRACE := .14
 ## Only the camera someone's looking through steers its pet.
 var active := true
 var menu_input_blocked := false
@@ -365,6 +377,7 @@ func _local_view(blend: float, bog: float, cliff := 0.0, gloomy := 0.0, mine := 
 func follow(t: Pet) -> void:
 	target = t
 	_ride = null; _ride_mix = 0.0; _ride_restore_pitch = false
+	_reset_rail()
 	_reset_target_sample(t.global_position)
 	if VIEWS[view][1] < 0.0:
 		pivot_h = t.body_h * 0.85                                       # (the new pet's ear height)
@@ -384,6 +397,7 @@ func shake(seconds: float) -> void:
 
 func snap() -> void:
 	if target:
+		_reset_rail()
 		_reset_target_sample(target.global_position)
 		global_position = target.global_position + Vector3(0, pivot_h, 0)
 		yaw = atan2(-target.facing.x, -target.facing.z)
@@ -403,10 +417,11 @@ func _reset_target_sample(at: Vector3) -> void:
 func _physics_process(_dt: float) -> void:
 	if not is_instance_valid(target):
 		return
-	_rail_burst=_contact_rail_burst()
+	_rail_burst=_contact_rail_burst(_dt)
 	var at := target.global_position
 	# Over 27 m/s is still continuous platform motion at 60 Hz, not a teleport.
-	var max_step_sq:=.74*.74 if _rail_burst>.01 else MAX_SAMPLE_STEP_SQ
+	# Use the actual deck, not its speed-line threshold, for sampling.
+	var max_step_sq:=.74*.74 if is_instance_valid(_rail_body) else MAX_SAMPLE_STEP_SQ
 	if not _current_target.is_finite() or _current_target.distance_squared_to(at) > max_step_sq:
 		_reset_target_sample(at)       # respawn, scripted move or fast correction: do not sweep through walls
 		return
@@ -414,24 +429,91 @@ func _physics_process(_dt: float) -> void:
 	_current_target = at
 
 
-var _waterfall_shuttle: Node3D
+func _reset_rail() -> void:
+	_rail_body = null
+	_rail_shuttle = null
+	_rail_grace = 0.0
+	_rail_mix = 0.0
+	_rail_feel = 0.0
+	_rail_burst = 0.0
+	_rail_follow_at = Vector3.INF
+	_rail_manual = false
+	_rail_restore_pitch = false
 
-func _contact_rail_burst() -> float:
-	_waterfall_shuttle=null
-	if not target.is_on_floor() or target.fainted or target.frozen:
+
+func _contact_rail_burst(dt: float) -> float:
+	var body: AnimatableBody3D
+	if target.is_on_floor() and not target.fainted and not target.frozen:
+		for i in target.get_slide_collision_count():
+			var hit:=target.get_slide_collision(i)
+			if hit.get_normal().dot(Vector3.UP)<.65:
+				continue
+			var deck:=hit.get_collider() as AnimatableBody3D
+			if is_instance_valid(deck) and deck.name==&"RollingOreWagon" and deck.get_parent().has_method("anime_intensity"):
+				body=deck
+				break
+	if is_instance_valid(body):
+		if body != _rail_body:
+			_rail_follow_at=Vector3.INF
+			_rail_manual=false
+			_rail_pitch_before=pitch
+			_rail_restore_pitch=false
+		_rail_body=body
+		_rail_shuttle=body.get_parent()
+		_rail_grace=RAIL_CONTACT_GRACE
+	elif is_instance_valid(_rail_body) and not target.fainted and not target.frozen:
+		# A platform contact may disappear for a tick at a lip or while
+		# changing slope. Keep only the rider still physically in its basin.
+		_rail_grace=maxf(0.,_rail_grace-dt)
+		var local:=_rail_body.to_local(target.global_position)
+		if _rail_grace>0. and absf(local.x)<1.05 and absf(local.z)<1.84 and absf(local.y-.68)<.36:
+			return float(_rail_shuttle.anime_intensity())
+	if not is_instance_valid(body):
+		if is_instance_valid(_rail_body):
+			_rail_restore_pitch=not _rail_manual
+		_rail_body=null
+		_rail_shuttle=null
+		_rail_follow_at=Vector3.INF
+		_rail_grace=0.0
 		return 0.0
-	for i in target.get_slide_collision_count():
-		var hit:=target.get_slide_collision(i)
-		if hit.get_normal().dot(Vector3.UP)<.65:
-			continue
-		var body:=hit.get_collider() as AnimatableBody3D
-		if is_instance_valid(body) and body.name==&"RollingOreWagon":
-			var shuttle:=body.get_parent()
-			if is_instance_valid(shuttle) and shuttle.has_method("anime_intensity"):
-				if shuttle.has_meta("waterfall_show") and bool(shuttle.get("is_traveling")):
-					_waterfall_shuttle=shuttle
-				return float(shuttle.anime_intensity())
-	return 0.0
+	return float(_rail_shuttle.anime_intensity())
+
+
+## When riding hands-free, use the cart's actual direction of travel; the
+## pet's stance may be sideways from boarding, which is not travel heading.
+## Reverse journeys are explicit; do not flip at the stationary arrival.
+func _rail_shot(dt: float, on_rail: bool, aimed: bool, has_grip: bool) -> void:
+	if aimed or has_grip:
+		if on_rail:_rail_manual=true
+		_rail_restore_pitch=false
+		return
+	if not on_rail:
+		if _rail_restore_pitch:
+			pitch=lerpf(pitch,_rail_pitch_before,1.-exp(-dt*5.0))
+			if absf(pitch-_rail_pitch_before)<.002:
+				pitch=_rail_pitch_before
+				_rail_restore_pitch=false
+		return
+	if _rail_manual or idle_look<.45 or not bool(_rail_shuttle.get("is_traveling")):
+		return
+	var dir:=_rail_body.global_basis.z * (1.0 if int(_rail_shuttle.get("current_stop"))==0 else -1.0)
+	var goal_yaw:=atan2(-dir.x,-dir.z)
+	var goal_pitch:=clampf(_rail_pitch_before,-.26,-.08)
+	# Preserve the authored waterfall reveal, but blend it into one shot
+	# instead of composing two competing yaw controls each render frame.
+	if _rail_shuttle.has_meta("waterfall_show") and _rail_shuttle.has_meta("waterfall_section"):
+		var section:Vector2=_rail_shuttle.get_meta("waterfall_section")
+		var z:=target.global_position.z
+		var blend:float=smoothstep(section.x,section.x+8.,z)*(1.-smoothstep(section.y-8.,section.y,z))
+		if blend>.01:
+			var focus:Vector3=_rail_shuttle.get_meta("waterfall_show")
+			var sight:=focus-(target.global_position+Vector3.UP*pivot_h)
+			goal_yaw=lerp_angle(goal_yaw,atan2(-sight.x,-sight.z),blend*.72)
+			goal_pitch=lerpf(goal_pitch,clampf(atan2(sight.y,Vector2(sight.x,sight.z).length()),-.14,.22),blend)
+	# Exponential ease with a capped angular speed prevents abrupt turns at
+	# sharp curves or the 180-degree transition onto the opposite journey.
+	yaw+=clampf(angle_difference(yaw,goal_yaw)*(1.-exp(-dt*2.4)),-dt*2.1,dt*2.1)
+	pitch=lerpf(pitch,goal_pitch,1.-exp(-dt*2.0))
 
 
 func _target_for_render() -> Vector3:
@@ -519,30 +601,24 @@ func _process(dt: float) -> void:
 			if absf(pitch-_ride_pitch_before)<.002:
 				pitch = _ride_pitch_before
 				_ride_restore_pitch = false
-	# Moving and left alone a while: ease round behind independent movement,
-	# but never steer camera-relative rear/side input or the ferry view.
+	# Walking recenter never competes with the ride's own tangent camera.
 	var flat := Vector2(target.velocity.x, target.velocity.z)
+	var on_rail:=is_instance_valid(_rail_body) and not is_instance_valid(_ride)
+	_rail_mix=lerpf(_rail_mix,1.0 if on_rail else 0.0,1.-exp(-dt*8.0))
 	var can_recenter := _can_recenter(dt)
-	if not is_instance_valid(_ride) and idle_look > RECENTER_AFTER and flat.length() > 2.0 and can_recenter:
+	if not on_rail and _rail_mix<.05 and not is_instance_valid(_ride) and idle_look > RECENTER_AFTER and flat.length() > 2.0 and can_recenter:
 		var behind := atan2(-target.facing.x, -target.facing.z)
 		yaw = lerp_angle(yaw, behind, minf(1.0, 0.9 * dt))
-	# Brief, per-seat framing on the open trestle. Looking manually or
-	# leaving the wagon immediately restores the player's normal camera.
-	if not aimed and not has_grip and idle_look>.45 and is_instance_valid(_waterfall_shuttle) and not is_instance_valid(_ride):
-		var scene:Vector2=_waterfall_shuttle.get_meta("waterfall_section")
-		var z:=target.global_position.z
-		var blend:float=smoothstep(scene.x,scene.x+8.,z)*(1.-smoothstep(scene.y-8.,scene.y,z))
-		if blend>.01:
-			var focus:Vector3=_waterfall_shuttle.get_meta("waterfall_show")
-			var dir:=focus-(target.global_position+Vector3.UP*pivot_h)
-			var horizontal:=Vector2(dir.x,dir.z)
-			yaw=lerp_angle(yaw,atan2(-dir.x,-dir.z),1.-exp(-dt*1.65*blend))
-			pitch=lerpf(pitch,clampf(atan2(dir.y,horizontal.length()),-.14,.22),1.-exp(-dt*1.40*blend))
-	var want := _target_for_render() + Vector3(0, pivot_h + _ride_mix*2.8, 0)
-	if VIEWS[view][0] == "Adventure":                                    # looking a little ahead of where they're going
-		ahead = ahead.lerp(Vector3(flat.x, 0, flat.y) * AHEAD, minf(1.0, 2.0 * dt))
+	if not is_instance_valid(_ride):
+		_rail_shot(dt,on_rail,aimed,has_grip)
+	var render_at:=_target_for_render()
+	var want := render_at + Vector3(0, pivot_h + _ride_mix*2.8 + _rail_mix*.24, 0)
+	if VIEWS[view][0] == "Adventure":
+		# Platform impulses aren't ordinary running input. The existing
+		# rail speed feel adds its own FOV & line effect below.
+		ahead = ahead.lerp(Vector3(flat.x, 0, flat.y) * AHEAD * (1.-_rail_mix), minf(1.0, 2.0 * dt))
 		want += ahead
-		_speed_feel(dt, flat.length())
+		_speed_feel(dt, flat.length()*(1.-_rail_mix))
 	else:
 		cam.fov = VIEWS[view][5]
 	_floor_rush(dt,not is_instance_valid(_ride))
@@ -557,7 +633,20 @@ func _process(dt: float) -> void:
 	# spring-arm origin there rather than dragging it through the dock wall.
 	if handed_off:
 		global_position = want
+	elif on_rail:
+		# Carry the camera's *existing* smoothed offset with the interpolated
+		# rider position. Smooth only changes to that offset; do not lag a
+		# 27 m/s train by the ordinary walking time constant.
+		if _rail_follow_at.is_finite():
+			var travel:=render_at-_rail_follow_at
+			if travel.length()<=maxf(1.0,dt*36.0+.55):
+				global_position += travel
+			else:
+				global_position = want
+		_rail_follow_at=render_at
+		global_position=global_position.lerp(want,1.-exp(-dt*16.0))
 	else:
+		_rail_follow_at=Vector3.INF
 		global_position = global_position.lerp(want, minf(1.0, (22.0 if is_instance_valid(_ride) else 10.0) * dt))
 	_gusts(dt)
 	_apply()
@@ -697,7 +786,10 @@ func _see_past() -> void:
 func _apply() -> void:
 	_see_past()
 	rotation = Vector3(pitch, yaw, 0)
-	arm.spring_length = 5.9 if target.bubble_visit else distance + _ride_mix * 18.0  # same collision-aware arm, wider only for this rider
+	# Keep the express view compact inside the mine. The normal collision
+	# sweeps still shorten this length further against real walls.
+	var rail_distance:=lerpf(distance,minf(distance,3.25),_rail_mix)
+	arm.spring_length = 5.9 if target.bubble_visit else rail_distance + _ride_mix * 18.0
 	var lens_shift := 1.0 - _ride_mix
 	if shake_t > 0.0:
 		shake_t = maxf(0.0, shake_t - get_process_delta_time())
@@ -790,7 +882,10 @@ func _place_eye(dt: float) -> void:
 	var chest := _target_for_render() + Vector3.UP * clampf(target.body_h * 0.55, 0.35, 1.1)
 	var pivot := _reach_out(space, chest, global_position)
 	var right := global_basis.x.normalized()
-	var aside := _reach_out(space, pivot, pivot + right * side)
+	# Over-the-shoulder offset squeezes against tunnel sides at bends;
+	# blend toward the deck center, preserving all world collision sweeps.
+	var rail_side:=side*lerpf(1.0,.15,_rail_mix)
+	var aside := _reach_out(space, pivot, pivot + right * rail_side)
 	var got := (aside - pivot).dot(right)
 	_eye_side = got if absf(got) < absf(_eye_side) or not is_finite(_eye_side) else move_toward(_eye_side, got, dt * 2.0)
 	var from := pivot + right * _eye_side
