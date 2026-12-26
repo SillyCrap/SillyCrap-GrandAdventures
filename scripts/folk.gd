@@ -345,7 +345,7 @@ func _ready() -> void:
 		cat.extra["next_steal"] = randf_range(25.0, 45.0)
 		cat.alt_model("cat_honey")
 	# the farm terraces across the river: the cow folk, and the four who were there before them
-	if main and main.level and main.level.get("farm"): load("res://scripts/world/farm_folk.gd").build(self, main.level.farm)
+	if main and main.level and main.level.get("farm"): install_farm_folk(main.level.farm)
 	# Cloud Dock, up the ridge: the dockmaster, her porters, and the rats under the boardwalk
 	if main and main.level and main.level.get("ridge"): install_dock_folk(main.level.ridge)
 	# goats: the faithful, kneeling round Stiffles' secret shrine; and mountain goats out all over the climb
@@ -483,6 +483,10 @@ func _ready() -> void:
 			break
 	# Append named dimensional researchers after existing resident indices.
 	load("res://scripts/rider_waite_guides_actor.gd").install(self)
+
+func install_farm_folk(farm:Node)->void:
+	if not is_instance_valid(farm) or not farm.is_resident() or by_name.has("Dozy Lu"):return
+	load("res://scripts/world/farm_folk.gd").build(self,farm)
 
 func install_dock_folk(ridge:Node)->void:
 	if not is_instance_valid(ridge) or not ridge.is_resident() or by_name.has("Dockmaster Wu"):return

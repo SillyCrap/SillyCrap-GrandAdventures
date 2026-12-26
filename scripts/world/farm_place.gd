@@ -39,6 +39,71 @@ class Shore extends RefCounted:
 static func on(p: Vector2, up := 0.0) -> Vector3: return Vector3(p.x, FARM.ground_y(p.x, p.y) + up, p.y)
 
 
+var _resident:=false
+var _building:=false
+var _poll:=0.
+var _level:Node
+var _proxy:Node3D
+const VISTA_BATCH=preload("res://scripts/visual/timber_batch.gd")
+static func point_near(at:Vector3)->bool:
+	return at.is_finite() and at.y>=-42. and at.y<=82. and FARM.BOX.grow(85.).has_point(Vector2(at.x,at.z))
+func is_resident()->bool:return _resident
+func cold_checkpoint_sites()->Array:return [] if _resident else ["east_terraces","glacier_overlook"]
+func prepare(level:Node,interest:Dictionary)->Node3D:
+	_level=level
+	if interest.is_empty() or Array(interest.get("points",[])).any(func(at):return point_near(at)):return build(level)
+	name="FarmTerraces"
+	_proxy=_vista();add_child(_proxy)
+	return self
+func _vista()->Node3D:
+	var far:=Node3D.new();far.name="FarmTerracesVista"
+	var timbers=VISTA_BATCH.new(32.)
+	var material:=StandardMaterial3D.new();material.albedo_color=Color("#cdbb97");material.roughness=.9
+	var rows:Array=HOUSES.duplicate(true)
+	rows.append(["Barn",BARN[0],BARN[1],{"bays":3,"deep":2,"bay":2.8,"high":3.9,"storeys":1,"tiles":"grey"},FARM.BARN[2]])
+	for row:Array in rows:
+		var at:=Vector3(row[1].x,row[4]+.06,row[1].y);var plan:Dictionary=row[3];var axis:=Basis(Vector3.UP,deg_to_rad(row[2]))
+		var w:float=float(plan.get("bays",2))*float(plan.get("bay",2.4))
+		var d:float=float(plan.get("deep",2))*float(plan.get("bay",2.4))
+		var floors:int=int(plan.get("storeys",1));var h:float=float(plan.get("high",2.95))
+		if row[0]=="Barn":w=8.4;d=6.6
+		for i in floors:
+			timbers.box(at+Vector3.UP*(h*(float(i)+.5)),Vector3(w,h-.08,d),material,axis)
+			timbers.box(at+Vector3.UP*(h*float(i)),Vector3(w+.15,.18,d+.15),Mats.dark_wood(),axis)
+		var tile:String=plan.get("tiles","grey")
+		var finish:Material
+		if tile=="thatch":
+			# Same authored BuildingMaker thatch pigment, far silhouette only.
+			var thatch:=StandardMaterial3D.new();thatch.albedo_color=Color("a08a5c");thatch.roughness=.95;finish=thatch
+		else:finish=Mats.roof(tile)
+		var roof:=Architecture.roof(w,d,1.5,.72,.45,finish,Vector2i(5,3))
+		roof.position=at+Vector3.UP*h*floors;roof.rotation.y=deg_to_rad(row[2]);far.add_child(roof)
+		for mesh in roof.find_children("*","MeshInstance3D",true,false):mesh.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	timbers.install(far,"FarmVista",false)
+	return far
+func _process(dt:float)->void:
+	if _resident or _building or not is_instance_valid(_proxy):return
+	_poll-=dt
+	if _poll>0.:return
+	_poll=.25
+	var host=get_tree().root.get_node_or_null("Main")
+	if not is_instance_valid(host) or not host.is_playing():return
+	for pet in host.all_pets():
+		if is_instance_valid(pet) and not pet.roster_dormant and point_near(pet.global_position):
+			_building=true
+			_hydrate.call_deferred(host)
+			return
+func _hydrate(host:Node)->void:
+	if not is_instance_valid(host) or not is_inside_tree():return
+	build(_level)
+	if is_instance_valid(_proxy):_proxy.queue_free();_proxy=null
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	if not is_instance_valid(host) or not is_inside_tree():return
+	await load("res://scripts/upper_route_checkpoints.gd").install(host.level,["east_terraces","glacier_overlook"])
+	if is_instance_valid(host.folk):host.folk.install_farm_folk(self)
+	_building=false
+
 func build(_level: Node, live := true) -> Node3D:
 	name = "FarmTerraces"; var land = FARM.land(); var ground: Node3D = land.build() if live else null
 	if ground: ground.name = "FarmLand"; add_child(ground)
@@ -53,6 +118,7 @@ func build(_level: Node, live := true) -> Node3D:
 	_flume(); _bridge(); _fences(); _gate(); _bell()
 	if live: load("res://scripts/tarn_shore_life.gd").add_to(self, Shore.new(), PackedVector3Array(), Vector3(102.1, FARM.LAKE, -21.6), Vector2(12.0, 12.0), Vector3(FARM.LOOKOUT[0].x, FARM.LOOKOUT[2], FARM.LOOKOUT[0].y))      # the penguin that lives by the lake
 	load("res://scripts/world/farm_fields.gd").build(self, land)
+	_resident=true
 	return self
 
 

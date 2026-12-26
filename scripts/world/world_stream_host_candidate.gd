@@ -359,6 +359,7 @@ func selected_dispatch_ready()->bool:
   var city=main.level.high.get_node_or_null("Three Lantern City")
   if is_instance_valid(city):cold.append_array(city.cold_checkpoint_sites())
   if is_instance_valid(main.level.ridge):cold.append_array(main.level.ridge.cold_checkpoint_sites())
+  if is_instance_valid(main.level.farm):cold.append_array(main.level.farm.cold_checkpoint_sites())
   var omitted:=[]
   if not cold.is_empty():
    var sites=preload("res://scripts/world/spawn_region_interest.gd").certified_site_keys(sealed)

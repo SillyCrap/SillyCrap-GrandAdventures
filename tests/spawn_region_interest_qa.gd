@@ -14,8 +14,8 @@ func run()->void:
  check(not I.production_enabled(PackedStringArray([I.REFERENCE_FLAG]),true,true),"explicit diagnostic reference remains possible")
  check(I.production_enabled(PackedStringArray([I.QA_FLAG]),false,false),"native source exercises production path")
  check(I.select({},{"kind":"adventure","data":{"fresh":true,"host":true}},true).is_empty(),"LAN host stays on safe existing path")
- var keys={"west_switchback_dock":Vector3i(1,2,3),"bear_wharf":Vector3i(4,5,6),"bear_watch_terrace":Vector3i(7,8,9),"three_lantern_city":Vector3i(10,11,12),"cloud_dock":Vector3i(13,14,15),"medusa_shrine":Vector3i(16,17,18)}
- var pads={Vector3i(1,2,3):[],Vector3i(4,5,6):[],Vector3i(7,8,9):[],Vector3i(10,11,12):[],Vector3i(13,14,15):[],Vector3i(16,17,18):[]}
+ var keys={"west_switchback_dock":Vector3i(1,2,3),"bear_wharf":Vector3i(4,5,6),"bear_watch_terrace":Vector3i(7,8,9),"three_lantern_city":Vector3i(10,11,12),"cloud_dock":Vector3i(13,14,15),"medusa_shrine":Vector3i(16,17,18),"east_terraces":Vector3i(19,20,21),"glacier_overlook":Vector3i(22,23,24)}
+ var pads={Vector3i(1,2,3):[],Vector3i(4,5,6):[],Vector3i(7,8,9):[],Vector3i(10,11,12):[],Vector3i(13,14,15):[],Vector3i(16,17,18):[],Vector3i(19,20,21):[],Vector3i(22,23,24):[]}
  check(I.certified_site_keys({"pads":pads,"deferred_harbor_site_keys":keys})==keys,"seal binds each exact deferred key")
  check(I.certified_site_keys({"pads":pads}).is_empty(),"old seal cannot skip exact registry")
  var fresh:Dictionary=I.select({},{"kind":"adventure","data":{"fresh":true}},true)

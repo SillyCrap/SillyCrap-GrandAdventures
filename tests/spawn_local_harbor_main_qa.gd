@@ -43,11 +43,23 @@ func run()->void:
  check(ridge._proxy.find_children("*","CollisionObject3D",true,false).is_empty(),"mainland dock vista has no false collision")
  check(not game.folk.by_name.has("Dockmaster Wu"),"seven dockhand residents not instantiated cold")
  check(not is_instance_valid(game.level.find_child("CloudDockApproachFire",true,false)) and not is_instance_valid(game.level.find_child("HiddenShrineSpurFire",true,false)),"cold mainland and shrine checkpoint not registered")
+ var farm=game.level.farm
+ check(not farm.is_resident() and farm.made.is_empty() and is_instance_valid(farm._proxy),"East Terraces far landscape only at hut")
+ check(farm._proxy.find_children("*","CollisionObject3D",true,false).is_empty(),"farm proxy has no collision")
+ check(not game.folk.by_name.has("Dozy Lu") and not is_instance_valid(game.level.find_child("EastTerracesFire",true,false)),"farm local actors and checkpoint cold")
  for i in 720:
   if not p.dozing and not game.in_cutscene and not game.has_node("StumpMorning"):break
   await physics_frame
+ var base=game.level.campfires[0]
+ root.get_node("Game").set_checkpoint(base.checkpoint_position(),1);p.respawn()
+ check(await wait_for(func():return farm.is_resident() and not farm._building,75.),"actual old town checkpoint approached East Terraces")
+ check(farm.made.has("Barn") and farm.made.has("Bell") and farm.made.has("Haystack") and farm.has_node("FarmLand"),"full original farm buildings, bell, haystack, terrain")
+ check(game.folk.by_name.has("Dozy Lu") and game.folk.by_name.has("Butter Bean") and game.folk.by_name.has("Brother Bo"),"actual farm cow routines and named residents present")
+ var farm_fire=game.level.find_child("EastTerracesFire",true,false)
+ check(is_instance_valid(farm_fire) and farm_fire.seat_pads.size()==5,"actual East Terraces checkpoint registered")
  var fire=game.level.find_child("GlacierOverlookSpurFire",true,false)
  if not is_instance_valid(fire):printerr("actual approach checkpoint absent");quit(3);return
+ check(fire.seat_pads.size()==5,"actual Glacier Overlook checkpoint registered")
  root.get_node("Game").set_checkpoint(fire.checkpoint_position(),1)
  p.respawn()
  check(await wait_for(func():return n.is_port_ready(0) and ridge.is_resident() and not ridge._building,75.),"actual neighboring player checkpoint wakes mainland and Cloud Island")

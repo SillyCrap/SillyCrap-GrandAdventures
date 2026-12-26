@@ -6,7 +6,7 @@ const FLAG:="--experimental-spawn-local-harbors" # legacy source QA only
 const REFERENCE_FLAG:="--full-world-startup-reference"
 const QA_FLAG:="--spawn-local-production-qa"
 const PORT_SITES:=["west_switchback_dock","bear_wharf","bear_watch_terrace"]
-const DEFERRED_SITES:=["west_switchback_dock","bear_wharf","bear_watch_terrace","three_lantern_city","cloud_dock","medusa_shrine"]
+const DEFERRED_SITES:=["west_switchback_dock","bear_wharf","bear_watch_terrace","three_lantern_city","cloud_dock","medusa_shrine","east_terraces","glacier_overlook"]
 
 static func production_enabled(args:PackedStringArray,exported:bool,interactive:bool)->bool:
  if "--no-thread" in args or REFERENCE_FLAG in args:return false

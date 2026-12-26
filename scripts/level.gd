@@ -93,7 +93,7 @@ func _construction_steps(streamed:Dictionary) -> Array:
 		["terrain heightfield and render cells", _build_terrain.bind(streamed)],
 		["Lantern Town", _build_lantern.bind(streamed)],
 		["river and grove", _build_river],
-		["farm terraces", _build_farm],
+		["farm terraces", _build_farm.bind(streamed.get("spawn_interest",{}))],
 		["shrine and ridge", _build_lower_approaches.bind(streamed.get("spawn_interest",{}))],
 		["Jade Valley, queen cave and Honey Bog", _build_valley.bind(streamed)],
 		["hollow and goat shrine", _build_hollow],
@@ -213,8 +213,8 @@ func _build_river() -> void:
 	add_child(river)
 
 
-func _build_farm() -> void:
-	farm = preload("res://scripts/world/farm_place.gd").new().build(self)    # the farm terraces, over the river: the cow folk's
+func _build_farm(interest:Dictionary={}) -> void:
+	farm = preload("res://scripts/world/farm_place.gd").new().prepare(self,interest)    # the farm terraces, over the river: the cow folk's
 	add_child(farm)
 
 
