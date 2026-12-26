@@ -1,8 +1,44 @@
 extends CharacterBody3D
 ## Actual owner-supplied Pom-Eye / General Pom-Kai. Local pack members use
 ## Pet.get_hit / Pet.knocked; no new economy, player HUD or narrative reward.
-const EYE := preload("res://assets/models/folk/snow_enemies/pom_eye/pom_eye.gltf")
-const GENERAL := preload("res://assets/models/folk/snow_enemies/general_pom_kai/general_pom_kai.gltf")
+const EYE_PATH := "res://assets/models/folk/snow_enemies/pom_eye/pom_eye.gltf"
+const GENERAL_PATH := "res://assets/models/folk/snow_enemies/general_pom_kai/general_pom_kai.gltf"
+const MODEL_PATHS := [EYE_PATH,GENERAL_PATH]
+static var _warm_users:Dictionary={}
+static var _warm_requests:Dictionary={}
+static var _warm_scenes:Dictionary={}
+
+## Actual approach directors retain only the two authored scenes while at
+## least one real local player is near an encounter. Never preload at boot.
+static func prefetch_for(owner:Node,wanted:bool)->void:
+ if wanted:_warm_users[owner.get_instance_id()]=weakref(owner)
+ else:_warm_users.erase(owner.get_instance_id())
+ for id in _warm_users.keys():
+  if not is_instance_valid(_warm_users[id].get_ref()):_warm_users.erase(id)
+ for path in _warm_requests.keys():
+  var status:=ResourceLoader.load_threaded_get_status(path)
+  if status==ResourceLoader.THREAD_LOAD_LOADED or status==ResourceLoader.THREAD_LOAD_FAILED:
+   var scene:=ResourceLoader.load_threaded_get(path) as PackedScene
+   _warm_requests.erase(path)
+   if scene and not _warm_users.is_empty():_warm_scenes[path]=scene
+  elif status==ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:_warm_requests.erase(path)
+ if _warm_users.is_empty():
+  _warm_scenes.clear()
+  return
+ for path in MODEL_PATHS:
+  if not _warm_scenes.has(path) and not _warm_requests.has(path):
+   if ResourceLoader.load_threaded_request(path,"PackedScene")==OK:_warm_requests[path]=true
+
+static func _model_scene(big:bool)->PackedScene:
+ var path:String=GENERAL_PATH if big else EYE_PATH
+ if _warm_scenes.has(path):return _warm_scenes[path]
+ if _warm_requests.has(path):
+  var warmed:=ResourceLoader.load_threaded_get(path) as PackedScene
+  _warm_requests.erase(path)
+  if warmed:
+   if not _warm_users.is_empty():_warm_scenes[path]=warmed
+   return warmed
+ return load(path) as PackedScene
 const COMMANDER_LIDS := preload("res://scripts/commander_blink_driver.gd")
 const POM_EYE_LIDS := preload("res://scripts/pom_eye_eyelids.gd")
 const GENERAL_SECONDARY := preload("res://scripts/general_secondary_motion.gd")
@@ -98,7 +134,7 @@ func build(owner_: Node3D, zone: String, at: Vector3, is_commander: bool, roster
  body_shape.shape=shape
  body_shape.position.y=shape.height*.5
  add_child(body_shape)
- mesh_root=(GENERAL if commander else EYE).instantiate()
+ mesh_root=_model_scene(commander).instantiate()
  mesh_root.scale=Vector3.ONE*scale_visual
  # Start below the snow and rise over the short burst with no hitbox.
  mesh_root.position.y=-emerge_depth

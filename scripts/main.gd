@@ -429,6 +429,13 @@ func _ready() -> void:
 			world_stream_decision=STREAM_SELECTION.decide(_startup_gate.peek_request(),world_stream_selection.certificate,world_stream_selection.registry,world_stream_candidate,Game,world_stream_selection.get("verified",false))
 			world_stream_candidate=world_stream_decision.config
 			print("WORLD STREAM TITLE decision ",world_stream_decision.get("reason","")," partial=",world_stream_decision.get("stream",false))
+		# A chosen adventure no longer needs the title's heavy 3D world.
+		# Release it before detached construction and the peak registration
+		# allocation; do not change when the world builds or save dispatches.
+		if _startup_gate.has_request("adventure") and is_instance_valid(_title_front):
+			_title_front.release_loading_theater()
+			await get_tree().process_frame
+			await get_tree().process_frame
 		_startup_gate.start_build()
 	if (is_instance_valid(boot_cover) or staged) and not "--no-thread" in OS.get_cmdline_user_args():
 		level = await _build_apart(boot_cover) # Real mountain construction overlaps the movie.
@@ -2071,6 +2078,9 @@ func _pick_title_adventure(id: String, fresh: bool) -> void:
 			_title_unmodal()
 			return
 		_update_startup_status()
+		# Also covers the case where the ordinary background builder began
+		# before the user committed their selection.
+		if is_instance_valid(_title_front):_title_front.release_loading_theater.call_deferred()
 		return
 	# Do not detach Main while the viewport is dispatching this input. The
 	# initial world is already pristine, so no second scene load is needed.

@@ -2,8 +2,8 @@ extends Node3D
 ## Owner-supplied model meshes with explicit anatomical skeletons. Geometry,
 ## UVs and color remain the actual originals. The cave form uses a muscular
 ## snail foot and arms; the grown form has its own biped limbs and baked milk.
-const SMALL := preload("res://assets/models/folk/mountain_snail.glb")
-const SUPER := preload("res://assets/models/folk/super_slug.glb")
+const SMALL_PATH := "res://assets/models/folk/mountain_snail.glb"
+const SUPER_PATH := "res://assets/models/folk/super_slug.glb"
 var actual: Node3D
 var rig: Skeleton3D
 var elbows: Array[Node3D] = []
@@ -13,8 +13,10 @@ var age := 0.
 var grown := false
 
 func build(super_form: bool) -> Node3D:
+	if is_instance_valid(actual):return self
 	grown=super_form
-	actual=(SUPER if grown else SMALL).instantiate()
+	var pack:PackedScene=load(SUPER_PATH if grown else SMALL_PATH)
+	actual=pack.instantiate()
 	actual.name="OriginalGoldenRingSlug" if grown else "OriginalMountainSnail"
 	add_child(actual)
 	for shape: MeshInstance3D in actual.find_children("*","MeshInstance3D",true,false):
@@ -39,6 +41,16 @@ func build(super_form: bool) -> Node3D:
 			mount.position=Vector3(0,-.337,0)
 			elbows.append(mount)
 	return self
+
+## Ring encounter may drop the visual far away without touching its state.
+## The playable form keeps its ordinary lifecycle; no rig data is edited.
+func unload_visual()->void:
+	if is_instance_valid(actual):actual.queue_free()
+	actual=null
+	rig=null
+	elbows.clear()
+	bone_ids.clear()
+
 
 func _rotate(bone: String, axis: Vector3, angle:float)->void:
 	if bone_ids.has(bone):

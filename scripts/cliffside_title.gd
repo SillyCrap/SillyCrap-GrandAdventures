@@ -37,6 +37,7 @@ var _menu: VBoxContainer
 var _focus_order: Array[Button] = []
 var _camera: Camera3D
 var _stage: SubViewport
+var _loading_caption:Label
 var _theater: SubViewportContainer
 var _veil: ColorRect
 var _trail_rule: ColorRect
@@ -231,6 +232,7 @@ func refresh_menu(has_save: bool, slots: PackedInt32Array) -> void:
 func set_menu_active(active: bool) -> void:
 	_input_enabled = active
 	_menu.visible = active and _intro_done
+	if is_instance_valid(_loading_caption):_loading_caption.visible=not active
 	if is_instance_valid(_focus_mascot):
 		_focus_mascot.set_active(_menu.visible)
 	if _menu.visible and is_visible_in_tree():
@@ -512,6 +514,52 @@ func _update_rendering() -> void:
 			var anim := _anim(actor)
 			if anim:
 				anim.pause()
+
+## After the user has selected a specific adventure there is no reason
+## to keep a second 3D world, animated actors and render targets alive
+## throughout campaign construction. Keep the title's controls available
+## for a failed request, but replace the scenery with a tiny loading view.
+func release_loading_theater()->void:
+	if not is_instance_valid(_stage) or not is_instance_valid(_theater):return
+	_stage.render_target_update_mode=SubViewport.UPDATE_DISABLED
+	_stage.process_mode=Node.PROCESS_MODE_DISABLED
+	_viewport_shown=false
+	set_process(false)
+	set_menu_active(false)
+	if is_instance_valid(_theme):_theme.stop()
+	var backdrop:=ColorRect.new()
+	backdrop.name="AdventureLoadingBackdrop"
+	backdrop.color=Color("#141b26")
+	backdrop.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	backdrop.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	add_child(backdrop)
+	move_child(backdrop,0)
+	_loading_caption=Label.new()
+	_loading_caption.text="Preparing your adventure…"
+	_loading_caption.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	_loading_caption.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+	_loading_caption.add_theme_font_size_override("font_size",26)
+	_loading_caption.add_theme_color_override("font_color",IVORY)
+	_loading_caption.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	_loading_caption.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	backdrop.add_child(_loading_caption)
+	_theater.hide()
+	_theater.queue_free()
+	_theater=null
+	_stage=null
+	_camera=null
+	if _peak_ground:TREAD.one()._paints.erase(_peak_ground)
+	_peak_ground=null
+	_summit_land=null
+	_wind_marks=null
+	_creek_material=null
+	_pennant_fabric=null
+	_motes.clear()
+	_letter_perches.clear()
+	_rock_states.clear()
+	_powder_puffs.clear()
+	_landing_dust.clear()
+
 
 func _create_theater() -> void:
 	_theater = SubViewportContainer.new()

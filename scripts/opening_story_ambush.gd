@@ -183,11 +183,20 @@ func _physics_process(dt: float) -> void:
  if not _playing() or chapter==null or chapter.stage()!="initial_ambush":
   if group.active:_reset_attempt(OPENING_ID)
   group.occupants.clear();previous.clear()
+  ENEMY.prefetch_for(self,false)
   return
  clock+=dt
  # Inactive without the live preflight. Never choose a random
  # replacement or silently create invisible combat in the home sanctuary.
- if site.is_empty() or not surveyed or not is_instance_valid(current_ground):return
+ if site.is_empty() or not surveyed or not is_instance_valid(current_ground):
+  ENEMY.prefetch_for(self,false)
+  return
+ var warm_near:=false
+ for seat in main.players:
+  if seat.remote or seat.leaving or not is_instance_valid(seat.pet):continue
+  var at:Vector3=seat.pet.global_position
+  if site.bounds.grow(65.).has_point(Vector2(at.x,at.z)) and absf(at.y-float(site.base_y))<55.:warm_near=true
+ ENEMY.prefetch_for(self,warm_near)
  # Preflight was qualified before title enrollment; actual pack positions
  # are still independently revalidated against current props/folk/players.
  var occupants:={}

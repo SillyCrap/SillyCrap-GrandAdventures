@@ -71,6 +71,10 @@ func setup(main_: Node3D, qa_seed: int = -1) -> Node3D:
 			"selection_tries":0,"retry_at":0.0,"diagnostic":"awaiting_first_play"}
 	return self
 
+func _exit_tree()->void:
+	ENEMY.prefetch_for(self,false)
+
+
 func _playing() -> bool:
 	return main.state == 1 and not main.guest and (main.net == null or main.net.mode == 0)
 
@@ -128,6 +132,7 @@ func _physics_process(dt: float) -> void:
 			_reset_attempt(id)
 			zones[id].occupants.clear()
 		previous.clear()
+		ENEMY.prefetch_for(self,false)
 		return
 	clock += dt
 	Game.snow_observe_travel(main, dt)
@@ -137,6 +142,7 @@ func _physics_process(dt: float) -> void:
 		var p: Node3D = seat.pet
 		current[seat.slot] = {"pet": p, "at": p.global_position,
 			"eligible": is_local_player(p)}
+	var warm_near := false
 	for id in zones:
 		var group: Dictionary = zones[id]
 		if id == LOWLAND.KEY and not LOWLAND.story_allows(Game.get("opening_chapter")):
@@ -163,6 +169,10 @@ func _physics_process(dt: float) -> void:
 			if group.stretch.is_empty() and not group.pending_rearm:
 				_select_stretch(id)
 		if group.stretch.is_empty(): continue
+		var approach:Rect2=group.stretch.bounds.grow(65.)
+		for seat in current.values():
+			var at:Vector3=seat.at
+			if approach.has_point(Vector2(at.x,at.z)) and (not group.stretch.has("base_y") or absf(at.y-float(group.stretch.base_y))<55.):warm_near=true
 		var before: Dictionary = group.occupants
 		var occupants := {}
 		var entry: Node3D = null
@@ -195,6 +205,7 @@ func _physics_process(dt: float) -> void:
 		# Rearming while another player is still inside never spawns under them.
 		elif before.is_empty() and entry != null and Game.snow_zone_ready(id) and not group.pending_rearm:
 			_spawn(id, entry)
+	ENEMY.prefetch_for(self,warm_near)
 	previous = current
 
 func pack_for(id: String) -> Array:

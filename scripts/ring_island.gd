@@ -20,6 +20,10 @@ var occupied := false
 var awards := 0
 var playing_cue := false
 var save_interval := 0.
+var _model_wanted := false
+var _far_seconds := 0.
+const MODEL_ENTER := 105.0
+const MODEL_EXIT := 125.0
 
 
 func build(token: Node3D) -> Node3D:
@@ -27,8 +31,8 @@ func build(token: Node3D) -> Node3D:
 	ring = token
 	origin = ring.position
 	add_child(actor)
-	actor.add_child(small.build(false))
-	actor.add_child(big.build(true))
+	actor.add_child(small)
+	actor.add_child(big)
 	actor.add_child(glow)
 	glow.position.y=.92
 	glow.omni_range=5.
@@ -76,8 +80,9 @@ func restore(state: Dictionary) -> void:
 
 func _physics_process(dt: float) -> void:
 	var game = get_tree().root.get_node_or_null("Main")
-	if not game or game.guest:
-		return
+	if not game:return
+	_update_model_residency(game,dt)
+	if game.guest:return
 	var count := 0
 	for seat in game.players:
 		var pet = seat.pet
@@ -124,6 +129,39 @@ func _physics_process(dt: float) -> void:
 	_pose(dt)
 
 
+## Keep authentic visuals close to actual player/camera positions. A cold
+## cavern still has its original geometry, ring, save and occupied clock.
+func _update_model_residency(game:Node,dt:float)->void:
+	var reach:=MODEL_EXIT if _model_wanted else MODEL_ENTER
+	var at:=actor.global_position
+	var wanted:=false
+	for seat in game.players:
+		if seat.leaving:continue
+		if is_instance_valid(seat.pet) and seat.pet.global_position.distance_to(at)<reach:wanted=true
+		if "vp" in seat and is_instance_valid(seat.vp):
+			var cam:Camera3D=seat.vp.get_camera_3d()
+			if is_instance_valid(cam) and cam.global_position.distance_to(at)<reach:wanted=true
+	if wanted:
+		_far_seconds=0.
+		_model_wanted=true
+		_ensure_form()
+	elif _model_wanted:
+		_far_seconds+=dt
+		if _far_seconds>=4.0:
+			_model_wanted=false
+			small.unload_visual()
+			big.unload_visual()
+
+func _ensure_form()->void:
+	if not _model_wanted:return
+	if clock.reveal_fraction()<.5:
+		if not is_instance_valid(small.actual):small.build(false)
+		if is_instance_valid(big.actual):big.unload_visual()
+	else:
+		if not is_instance_valid(big.actual):big.build(true)
+		if is_instance_valid(small.actual):small.unload_visual()
+
+
 func _pose(dt: float) -> void:
 	var start := Clock.ARRIVAL_SECONDS-Clock.COUNTDOWN_SECONDS
 	var run := clampf((clock.watched_seconds-start)/Clock.COUNTDOWN_SECONDS,0.,1.)
@@ -149,6 +187,7 @@ func _pose(dt: float) -> void:
 	glow.light_energy=.34+run*(1.-r)*1.5+flash*8.
 	if r>=.5 and r<.72 and not big.visible:
 		sparks.restart()
+	_ensure_form()
 	small.visible=r<.5
 	big.visible=not small.visible
 	small.scale=Vector3.ONE*(.57+.31*r)
