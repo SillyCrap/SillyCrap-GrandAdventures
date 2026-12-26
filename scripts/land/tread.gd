@@ -13,36 +13,63 @@ const AROUND := 64
 const FORGET := 215.0                     # seconds (it can only count to 256)
 
 static var _me: RefCounted
+static var _creation_lock := Mutex.new()
 var pages := []                           # [square, bytes, changed, last pressed, how far it's been swept]
 var _of := {}
-var _images: Array[Image] = []
 var _tex: Texture2DArray
 var _where: ImageTexture
 var _table: Image
-var _paints: Array = []
+var _paints: Array = [] # only until the first press binds the texture array
+var _binding_lock := Mutex.new()
 var now := 0.0
 
 
 static func one() -> RefCounted:
-	if _me == null: _me = new()
+	_creation_lock.lock()
+	if _me == null:
+		_me = new()
+	_creation_lock.unlock()
 	return _me
 
 
 ## A material that wants to know.
 static func tell(m: ShaderMaterial) -> void:
 	var t = one()
-	if m in t._paints: return
-	t._paints.append(m)
-	if t._tex: t._hand(m)
+	# A detached land builder can register a material while the title
+	# stamps its first prints. Never publish a partly initialized atlas.
+	t._binding_lock.lock()
+	var ready: bool = t._tex != null
+	if not ready and not m in t._paints:
+		t._paints.append(m)
+	t._binding_lock.unlock()
+	if ready:
+		t._hand(m)
 
 
-func _hand(m: ShaderMaterial) -> void: m.set_shader_parameter("tread_pages", _tex); m.set_shader_parameter("tread_where", _where); m.set_shader_parameter("trodden", true)
+func _hand(m: ShaderMaterial) -> void:
+	m.set_shader_parameter("tread_pages", _tex)
+	m.set_shader_parameter("tread_where", _where)
+	m.set_shader_parameter("trodden", true)
 
 
 func _start() -> void:
-	for i in PAGES: _images.append(Image.create(PX, PX, false, Image.FORMAT_RGBA8))
-	_tex = Texture2DArray.new(); _tex.create_from_images(_images); _table = Image.create(AROUND, AROUND, false, Image.FORMAT_R8); _where = ImageTexture.create_from_image(_table)
-	for m in _paints: _hand(m)
+	# Only the GPU needs all layers up front. They start identical, and the
+	# CPU already has authoritative bytes for every occupied square.
+	var blank := Image.create(PX, PX, false, Image.FORMAT_RGBA8)
+	var layers: Array[Image] = []
+	layers.resize(PAGES)
+	layers.fill(blank)
+	var atlas := Texture2DArray.new()
+	atlas.create_from_images(layers)
+	_table = Image.create(AROUND, AROUND, false, Image.FORMAT_R8)
+	_where = ImageTexture.create_from_image(_table)
+	_binding_lock.lock()
+	_tex = atlas
+	var pending := _paints
+	_paints = []
+	_binding_lock.unlock()
+	for m in pending:
+		_hand(m)
 
 
 func _page(c: Vector2i) -> int:
@@ -85,7 +112,13 @@ func turn(dt: float) -> void:
 			if b[k * 4] > 0 and fposmod(now - b[k * 4 + 1], 256.0) > FORGET: b[k * 4] = 0; page[2] = true
 			k = (k + 1) % (PX * PX)
 		page[4] = k; page[1] = b
-		if page[2] and sent < 6: page[2] = false; sent += 1; _images[i].set_data(PX, PX, false, Image.FORMAT_RGBA8, b); _tex.update_layer(_images[i], i)
+		if page[2] and sent < 6:
+			page[2] = false
+			sent += 1
+			# Each upload owns its snapshot until the renderer is finished.
+			# Never modify an Image that an earlier frame may still use.
+			var layer := Image.create_from_data(PX, PX, false, Image.FORMAT_RGBA8, b)
+			_tex.update_layer(layer, i)
 
 
 ## How hard it's pressed there now (0 if nobody's been).
