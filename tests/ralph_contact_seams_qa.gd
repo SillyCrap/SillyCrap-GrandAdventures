@@ -66,34 +66,41 @@ func check_ralph_contact(owner)->void:
  var w:PackedFloat32Array=arrays[Mesh.ARRAY_WEIGHTS]
  var width:=int(j.size()/v.size())
  var tip:=sk.find_bone("gesture_tip.L")
- var head:=sk.find_bone("head")
  var tip_count:=0
  var tip_sum:=0.
- var cigar_count:=0
- var cigar_good:=0
  for i in v.size():
   var p:=v[i]
-  var tip_region:=p.x<-.26 and p.x>-.37 and p.y>.793 and p.z>.15
-  var cigar_region:=p.z>.24 and p.y>.735 and p.y<.795 and p.x>-.18 and p.x<.25
-  if not tip_region and not cigar_region:continue
-  var tip_weight:=0.
-  var head_weight:=0.
+  if not (p.x<-.26 and p.x>-.37 and p.y>.793 and p.z>.15):continue
+  tip_count+=1
   for c in width:
-   var bind:=j[i*width+c]
-   var b:=sk.find_bone(mesh.skin.get_bind_name(bind))
-   if b==tip:tip_weight+=w[i*width+c]
-   if b==head:head_weight+=w[i*width+c]
-  if tip_region:tip_count+=1;tip_sum+=tip_weight
-  if cigar_region:
-   cigar_count+=1
-   if head_weight>.995:cigar_good+=1
+   if sk.find_bone(mesh.skin.get_bind_name(j[i*width+c]))==tip:tip_sum+=w[i*width+c]
  check(tip_count>=30 and tip_sum/maxf(1.,float(tip_count))>.85,"articulated raised finger tip %d vertices, mean %.3f"%[tip_count,tip_sum/maxf(1.,float(tip_count))])
- check(cigar_count>=80 and cigar_good==cigar_count,"rigid head-held cigar core %d/%d"%[cigar_good,cigar_count])
+ # These are now real independent head attachments, no longer part of surface 0.
+ for pair in [["RalphRolledHoneyWeed","rolled_honey_weed"],["Ralph_CompleteSpectacles","spectacles.prop"]]:
+  var part:=owner.model.find_child(pair[0],true,false) as MeshInstance3D
+  var bone:=sk.find_bone(pair[1])
+  check(part!=null and bone>=0 and sk.get_bone_parent(bone)==sk.find_bone("head"),pair[0]+" head mount")
+  if part==null:continue
+  var total:=0
+  var rigid:=0
+  for surface in part.mesh.get_surface_count():
+   var a:=part.mesh.surface_get_arrays(surface)
+   var binds:PackedInt32Array=a[Mesh.ARRAY_BONES]
+   var influences:PackedFloat32Array=a[Mesh.ARRAY_WEIGHTS]
+   var count:int=a[Mesh.ARRAY_VERTEX].size()
+   var stride:=int(binds.size()/count)
+   for k in count:
+    var amount:=0.
+    for index in range(k*stride,(k+1)*stride):
+     if sk.find_bone(part.skin.get_bind_name(binds[index]))==bone:amount+=influences[index]
+    total+=1
+    if amount>.995:rigid+=1
+  check(total>=80 and rigid==total,pair[0]+" rigid %d/%d"%[rigid,total])
 
 func run()->void:
  var scene:=Node3D.new()
  root.add_child(scene)
- for spec in [["Ralph","ralph",22,"special","gesture_finger.L"]]:
+ for spec in [["Ralph","ralph",25,"special","gesture_finger.L"]]:
   var pet=load("res://scripts/pet.gd").new()
   pet.setup(Characters.named(spec[0]),"p1_")
   pet.process_mode=Node.PROCESS_MODE_DISABLED

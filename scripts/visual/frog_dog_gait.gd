@@ -1,8 +1,65 @@
 extends RefCounted
-## Playable-only gaits for Ralph and Gomez. Bake once against the imported
-## rest pose, so NPC clips, collisions, and the animation state machine stay untouched.
+## Paired frog hops and playable Gomez's lope. Bake once on each compatible
+## native library, preserving all role-specific actions and the locomotion state machine.
 
 static var _libraries: Dictionary = {}
+static var _grounded: Dictionary = {}
+
+# Blender sole fit on the ordinary Ralph mesh, in local metres. Each web
+# fans in a different direction. X is pitch, Y is bank about Godot -Z,
+# Z is the height of the ankle pivot above the whole sole.
+const SOLE := [Vector3(-.042, .031, .041), Vector3(.370, .167, .045)]
+const HOP_DISTANCE := Vector2(.80, 1.23)
+
+
+static func ground_ralph(player: AnimationPlayer, sk: Skeleton3D, npc: bool) -> bool:
+	if not player or not sk or sk.find_bone("gesture_tip.L") < 0 or not player.has_animation_library(&""):
+		return false
+	for side in ["L", "R"]:
+		var foot := sk.find_bone("foot." + side)
+		var toe := sk.find_bone("webbed_toes." + side)
+		if foot < 0 or toe < 0 or sk.get_bone_parent(toe) != foot:
+			return false
+		var expected := Vector3(-.16 if side == "L" else .16, .04, .02)
+		if sk.get_bone_global_rest(foot).origin.distance_to(expected) > .0001:
+			return false
+	if npc:
+		apply(player, sk, "ralph")
+	var source := player.get_animation_library(&"")
+	if not source.has_animation("idle"):
+		return false
+	# Bog residents extend the library with fishing, floating and perch poses.
+	var role_key := [source, npc]
+	if not _grounded.has(role_key):
+		# Idle retains his breathing, shoulders, face and rude hand pose.
+		var idle := source.get_animation("idle").duplicate() as Animation
+		var prefix := String(player.get_node(player.root_node).get_path_to(sk)) + ":"
+		for i in 2:
+			var name := "foot.L" if i == 0 else "foot.R"
+			var path := NodePath(prefix + name)
+			var track := idle.find_track(path, Animation.TYPE_ROTATION_3D)
+			if track >= 0:
+				idle.remove_track(track)
+			track = idle.add_track(Animation.TYPE_ROTATION_3D)
+			idle.track_set_path(track, path)
+			var foot := sk.find_bone(name)
+			var shin := sk.get_bone_global_rest(sk.get_bone_parent(foot)).basis.orthonormalized()
+			var local := shin.inverse() * _flat(i) * sk.get_bone_global_rest(foot).basis.orthonormalized()
+			for time in [0., idle.length]:
+				idle.rotation_track_insert_key(track, time, local.get_rotation_quaternion())
+		var library := source.duplicate() as AnimationLibrary
+		library.remove_animation(&"idle")
+		library.add_animation(&"idle", idle)
+		_grounded[role_key] = library
+	player.remove_animation_library(&"")
+	player.add_animation_library(&"", _grounded[role_key])
+	return true
+
+
+static func _flat(side: int) -> Basis:
+	var sole: Vector3 = SOLE[side]
+	return Basis(Vector3.FORWARD, sole.y) * Basis(Vector3.RIGHT, sole.x)
+
 
 static func apply(player: AnimationPlayer, skeleton: Skeleton3D, model_key: String) -> void:
 	if player == null or skeleton == null or model_key not in ["ralph", "gomez"] \
@@ -84,9 +141,13 @@ static func _bake(source: Animation, skeleton: Skeleton3D, frog: bool, fast: boo
 		var hip := probe.get_bone_rest(hips).origin
 		if frog:
 			# Both feet land, coil down, then kick out and rise as a pair.
-			var air := pow(sin(PI * clampf((u - .44) / .56, 0.0, 1.0)), 1.65)
-			var coil := pow(sin(PI * clampf(u / .46, 0.0, 1.0)), 2.0)
-			hip += Vector3(0.0, -.038 * coil + air * (.056 if fast else .038), -.021 * coil)
+			var support := .25 if fast else .29
+			var air := pow(sin(PI * clampf((u - support) / (1.0 - support), 0., 1.)), 2.)
+			var coil := pow(sin(PI * clampf(u / support, 0.0, 1.0)), 2.0)
+			# The imported wrapper turns the hip axes. Squat in model space.
+			var parent := probe.get_bone_global_rest(probe.get_bone_parent(hips)).basis
+			var rise := -.048 - .014 * coil + air * (.102 if fast else .085)
+			hip += parent.inverse() * Vector3(0., rise, -.013 * coil)
 			_rotate(probe, torso, Vector3.RIGHT, .16 * coil + .08 * air)
 			_rotate(probe, head, Vector3.RIGHT, -.12 * coil - .06 * air)
 		else:
@@ -102,17 +163,33 @@ static func _bake(source: Animation, skeleton: Skeleton3D, frog: bool, fast: boo
 		for side in 2:
 			var leg := legs[side]
 			var phase := u if frog else fposmod(u + .5 * side, 1.0)
-			var duty := (.44 if fast else .50) if frog else (.49 if fast else .60)
+			var duty := (.25 if fast else .29) if frog else (.49 if fast else .60)
 			var swing := clampf((phase - duty) / (1.0 - duty), 0.0, 1.0)
-			var step := (.132 if fast else .095) if frog else (.135 if fast else .095)
+			var step := (HOP_DISTANCE.y if fast else HOP_DISTANCE.x) * duty * .5 if frog else (.135 if fast else .095)
 			var foot := probe.get_bone_global_rest(leg.z).origin
 			var ground_speed := -2.0 * step / duty
 			var tangent := ground_speed * (1.0 - duty)
 			var smooth := swing * swing * (3.0 - 2.0 * swing)
 			foot.z += step + ground_speed * phase if phase <= duty else -step + tangent * swing + (2.0 * step - tangent) * smooth
-			foot.y += pow(sin(PI * swing), 2.0) * ((.131 if fast else .107) if frog else (.110 if fast else .079))
+			var flight := pow(sin(PI * swing), 2.0)
+			if frog:
+				# The wide web blends into a bent shin. Its forward half
+				# rises on touchdown unless the ankle settles into it.
+				var front := smoothstep(-.45, .70, (foot.z - .02) / step)
+				var settle := .0005 if side == 0 else -.008 * front
+				foot.y = SOLE[side].z + settle * (1. - flight) + flight * (.150 if fast else .117)
+			else:
+				foot.y += flight * (.110 if fast else .079)
 			_plant(probe, leg, foot)
 			var toe := toe_bones[side]
+			if frog:
+				# Match the measured sole during support and let the tips curl as
+				# the feet leave the ground. Both ankles move on the same beat.
+				var parent := _pose(probe, leg.y).basis.orthonormalized()
+				var rest := probe.get_bone_global_rest(leg.z).basis.orthonormalized()
+				var level := _flat(side)
+				var tuck := Basis(Vector3.RIGHT, .14 * sin(TAU * swing) * flight)
+				probe.set_bone_pose_rotation(leg.z, (parent.inverse() * tuck * level * rest).get_rotation_quaternion())
 			if toe >= 0:
 				_rotate(probe,toe,Vector3.BACK,(1.0 if side==0 else -1.0)*sin(PI*swing)*(.12 if fast else .085))
 			var arm := arm_bones[side]

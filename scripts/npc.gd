@@ -58,6 +58,7 @@ var path_i := 0
 var ahead: Npc = null               # walking single file behind this one
 var extra := {}
 var _brock_patrol := false
+var _ralph_hop := false
 var riding: Node3D = null           # sat on something that carries them (Officer Brock on his wagon)
 var puppet := false                 # (network guest) moved by the host's game
 var net_pos := Vector3.INF
@@ -186,6 +187,8 @@ func setup(def: Dictionary, folk_) -> Npc:
 		walk_style = TOWN_WALK.STYLES[model_key]
 	preload("res://scripts/character_walk.gd").apply(anim, model_key)
 	preload("res://scripts/basic_motion.gd").apply(anim, _find_skeleton(model), model_key, "npc")
+	if model_key == "ralph" and role in ["ralph", "frog"]:
+		_ralph_hop = preload("res://scripts/visual/frog_dog_gait.gd").ground_ralph(anim, _find_skeleton(model), true)
 	if anim:
 		for a in ["idle", "walk", "run", "sit"]:
 			if anim.has_animation(a):
@@ -319,7 +322,11 @@ func _drive_anim(flat: float, dt: float) -> void:
 		cur_anim = want
 	if want in ["walk", "run"]:
 		var rate := clampf(flat / stride * walk_style.x, 0.4, 2.2) if want == "walk" else clampf(flat / (stride * 1.6), 0.6, 2.5)
-		if _brock_patrol and state != "flung":
+		if _ralph_hop and state != "flung":
+			var distances := preload("res://scripts/visual/frog_dog_gait.gd").HOP_DISTANCE
+			var sweep := distances.x if want == "walk" else distances.y
+			rate = clampf(flat * anim.get_animation(want).length / (sweep * height), .15, 2.5)
+		elif _brock_patrol and state != "flung":
 			var sweep := 0.66 if want == "walk" else 1.03
 			rate = clampf(flat * anim.get_animation(want).length / (sweep * height), 0.12, 2.5)
 		elif brock_patrol and want == "walk":
@@ -2522,9 +2529,9 @@ func _animate(dt: float) -> void:
 		var sway := sin(cycle)
 		bob = lerpf(bob, (1.0 - absf(sway)) * height * walk_style.z, amount)
 		roll = lerpf(roll, sway * walk_style.y, amount * (0.34 if gait == "stagger" else 1.0))
-	# His baked pelvis drives the bounce and lean. Rocking the root
-	# a second time would pull the planted paw off the street.
-	if _brock_patrol and not alt.visible and state in ["walk", "idle"] and cur_anim in ["walk", "run", "idle"] and fall <= 0.0 and flinch <= 0.0 and power == "" and clock >= extra.get("laugh_until", 0.0):
+	# Both fitted gaits already include pelvis bounce and lean. Adding
+	# the generic motion again lifts their planted feet off the ground.
+	if (_ralph_hop or (_brock_patrol and not alt.visible)) and state in ["walk", "idle"] and cur_anim in ["walk", "run", "idle"] and fall <= 0.0 and flinch <= 0.0 and power == "" and clock >= extra.get("laugh_until", 0.0):
 		bob = 0.0
 		roll = 0.0
 		pitch = 0.0

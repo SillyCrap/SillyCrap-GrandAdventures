@@ -129,6 +129,7 @@ var tilt := 0.0
 static var _stiffles_gait_library: AnimationLibrary
 var gait_rate := 1.0
 var gait_phase := 0.0
+var _ralph_hop := false
 var was_recovering := false
 # power-ups (see Powers)
 var power := ""
@@ -454,6 +455,8 @@ func _ready() -> void:
 			_casey_overdrive.name = "CaseyOverdrive"
 			sk.add_child(_casey_overdrive)
 		preload("res://scripts/basic_motion.gd").apply(anim,sk,who,"playable")
+		if who == "ralph":
+			_ralph_hop = preload("res://scripts/visual/frog_dog_gait.gd").ground_ralph(anim, sk, false)
 		var detached_scarf := (model.find_child("LarryDetachedScarf",true,false) as MeshInstance3D) if who == "larry" else null
 		rig = PetRig.new().setup(self, sk, who, detached_scarf != null)
 		add_child(rig)
@@ -2279,6 +2282,7 @@ func _animate(dt: float) -> void:
 		and butt <= 0.0 and glide <= 0.0 and squish_t <= 0.0 and not winding and charging <= 0.0 \
 		and not scooting and not (rig and rig.ragdolling)
 	var walter_gait := who == "walter"
+	var frog_gait := _ralph_hop and on_ground and charging <= 0.0
 	# Keep the short Cheeks foot cycle continuous when crossing the run threshold.
 	var chick_gait := who == "cheeks" and on_ground and charging<=0.0
 	var bovine_gait := who == "carl" and is_instance_valid(_carl_jump) and on_ground
@@ -2454,7 +2458,13 @@ func _animate(dt: float) -> void:
 		want = stand
 	var stride := want == "walk" or want == "run"
 	var was_stride := cur_anim == "walk" or cur_anim == "run"
-	if walter_gait and stride:
+	if frog_gait and stride:
+		var distances := preload("res://scripts/visual/frog_dog_gait.gd").HOP_DISTANCE
+		var sweep := distances.x if want == "walk" else distances.y
+		var rate := clampf(flat_speed * anim.get_animation(want).length / (sweep * model.scale.x), .45, 3.1)
+		gait_rate = lerpf(gait_rate, rate, 1.0 - exp(-14.0 * dt))
+		spd = gait_rate
+	elif walter_gait and stride:
 		# Walter uses short steps and a weight transfer, not the llama's gait.
 		# Faster animation is bounded so the web never becomes an unreadable blur.
 		var base_speed := .65 if want=="walk" else 2.10
@@ -2485,8 +2495,8 @@ func _animate(dt: float) -> void:
 	if want != cur_anim:
 		var quick := want in ["air", "leap", "headbutt", "crouch", "held"] or cur_anim in ["air", "crouch"]
 		var blend := 0.08 if quick else 0.25
-		var recover_stride := (normal_gait or casey_gait or walter_gait or chick_gait or bovine_gait or belton_gait) and stride and cur_anim == "crouch"
-		if casey_gait or walter_gait or chick_gait or bovine_gait:
+		var recover_stride := (normal_gait or casey_gait or walter_gait or frog_gait or chick_gait or bovine_gait or belton_gait) and stride and cur_anim == "crouch"
+		if casey_gait or walter_gait or frog_gait or chick_gait or bovine_gait:
 			if stride and was_stride:
 				gait_phase=fposmod(anim.current_animation_position/maxf(.01,anim.current_animation_length),1.0)
 				blend=.22
@@ -2514,11 +2524,11 @@ func _animate(dt: float) -> void:
 				blend = 0.14 if llama else 0.21
 		cur_anim = want
 		anim.play(want, blend)
-		if (normal_gait or casey_gait or walter_gait or chick_gait or bovine_gait or belton_gait) and stride and (was_stride or recover_stride):
+		if (normal_gait or casey_gait or walter_gait or frog_gait or chick_gait or bovine_gait or belton_gait) and stride and (was_stride or recover_stride):
 			# Continue roughly where the hoof cycle left off rather than
 			# restarting every threshold crossing. Blend keeps the pose continuous.
 			anim.seek(gait_phase * anim.get_animation(want).length, false)
-	if (normal_gait or casey_gait or walter_gait or chick_gait or bovine_gait or belton_gait) and stride:
+	if (normal_gait or casey_gait or walter_gait or frog_gait or chick_gait or bovine_gait or belton_gait) and stride:
 		gait_phase = fposmod(anim.current_animation_position / maxf(0.01,anim.current_animation_length),1.0)
 	anim.speed_scale = spd
 	if want == "air" or want == "leap" or (want == "special" and glide > 0.0):   # held at the pose for where they are in the jump
