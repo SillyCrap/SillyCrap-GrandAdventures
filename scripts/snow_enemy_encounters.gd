@@ -503,7 +503,8 @@ func accept_enemy_strike(actor: Node3D, target: Node3D, direction: Vector3, forc
 	if left == 0:
 		# This is the same controlled, per-seat checkpoint recovery as a
 		# fatal fall. Pet.faint() is for removing departing players, not death.
-		target.respawn()
+		if target.has_method("die"):target.die(direction.normalized()*force)
+		else:target.respawn()
 	else:
 		target.knocked(direction.normalized()*force)
 	return true

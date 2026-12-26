@@ -76,6 +76,7 @@ var frame_offset := Vector2.ZERO        # leaning the view off-centre (player 5'
 
 func setup(t: Pet, player_prefix: String) -> PetCamera:
 	target = t
+	if not t.camera_rebase.is_connected(snap):t.camera_rebase.connect(snap)
 	process_physics_priority = 100
 	prefix = player_prefix
 	arm = SpringArm3D.new()
@@ -375,7 +376,9 @@ func _local_view(blend: float, bog: float, cliff := 0.0, gloomy := 0.0, mine := 
 
 ## Point at another pet (solo play, switching).
 func follow(t: Pet) -> void:
+	if is_instance_valid(target) and target.camera_rebase.is_connected(snap):target.camera_rebase.disconnect(snap)
 	target = t
+	if not t.camera_rebase.is_connected(snap):t.camera_rebase.connect(snap)
 	_ride = null; _ride_mix = 0.0; _ride_restore_pitch = false
 	_reset_rail()
 	_reset_target_sample(t.global_position)

@@ -61,6 +61,16 @@ var puppet := false
 var net_pos := Vector3.INF
 var net_yaw := 0.0
 var net_anim := ""
+signal camera_rebase
+const DEATH_RAGDOLL := preload("res://scripts/death_ragdoll.gd")
+var death_active := false
+var death_serial := 0
+var death_age := 0.0
+var death_rig:Node3D
+var _net_death_serial := 0
+var _net_death_stamp := -1
+var _net_death_active := false
+
 ## Which way their camera looks (radians about Y; 0 looks down -Z). Set by their PetCamera.
 var view_yaw := 0.0
 
@@ -358,6 +368,7 @@ func _fade(n: Node, a: float) -> void:
 
 ## Shot (with a cartoon shotgun) for leaving: down they go, limp, and fade away.
 func faint() -> void:
+	_cancel_death()
 	fainted = true
 	controlled = false
 	forced = {}
@@ -375,6 +386,7 @@ func set_roster_dormant(dormant: bool) -> void:
 		return
 	roster_dormant = dormant
 	if dormant:
+		_cancel_death()
 		_recovery_shake_left = 0.0
 		_pit_recovery.reset()
 		_unassisted_drop_start = INF
@@ -415,6 +427,7 @@ func set_roster_dormant(dormant: bool) -> void:
 
 ## Back again (Stiffles and Larry return as sidekicks): standing, solid, with a poof.
 func revive(at: Vector3) -> void:
+	_cancel_death()
 	_recovery_shake_left = 0.0
 	_cancel_walter_flight()
 	_unassisted_drop_start = INF
@@ -572,6 +585,7 @@ func _puppet_step(dt: float) -> void:
 	var before := global_position
 	global_position = global_position.lerp(net_pos, minf(1.0, dt * 14.0)) if global_position.distance_to(net_pos) < 6.0 else net_pos
 	model_root.rotation.y = lerp_angle(model_root.rotation.y, net_yaw, minf(1.0, dt * 14.0))
+	if death_active:return
 	if anim and net_anim != "" and net_anim != cur_anim and anim.has_animation(net_anim):
 		cur_anim = net_anim
 		anim.play(net_anim, 0.15)
@@ -792,9 +806,9 @@ func _check_solo_progress(dir: Vector3, gap: float) -> bool:
 func _can_penguin_rescue() -> bool:
 	# Use the actual local P1 seat, not merely a player count. LAN uses the
 	# existing follow code (including while a host is alone awaiting a guest).
-	if who != "larry" or controlled or puppet or fainted or frozen or not is_instance_valid(friend):
+	if who != "larry" or controlled or puppet or fainted or frozen or death_active or not is_instance_valid(friend):
 		return false
-	if friend.puppet or friend.bubble_visit or friend.frozen or friend.fainted or not friend.controlled:
+	if friend.puppet or friend.bubble_visit or friend.frozen or friend.fainted or friend.death_active or not friend.controlled:
 		return false
 	var game := get_tree().root.get_node_or_null("Main")
 	if not is_instance_valid(game) or game.guest or game.players.size() != 1:
@@ -1017,6 +1031,9 @@ var _stream_respawn_pending:=false
 
 func _physics_process(dt: float) -> void:
 	puzzle_move_intent=Vector3.ZERO
+	if death_active and not puppet:
+		_death_step(dt)
+		return
 	if _stream_respawn_pending:
 		respawn()
 		if _stream_respawn_pending:return
@@ -1064,7 +1081,7 @@ func _physics_process(dt: float) -> void:
 		return
 	if rig and rig.step(dt):
 		_follow_ragdoll()
-		_animate(dt)
+		if not death_active:_animate(dt)
 		return
 	var inp := Powers.steer(self, _read_input(), dt)
 	var mv: Vector3 = inp.move
@@ -1289,8 +1306,7 @@ func _physics_process(dt: float) -> void:
 	if not was_floor and vy_before < -HARD_LANDING_SPEED and _fatal_drop_at(global_position.y) \
 			and _landed_on_solid_world():
 		event.emit("fall")
-		respawn()
-		_animate(dt)
+		die()
 		return
 
 	for i in get_slide_collision_count():
@@ -1379,12 +1395,12 @@ func _physics_process(dt: float) -> void:
 			rig.ragdoll(Vector3.ZERO, Vector3(randf_range(-5, 5), randf_range(-3, 3), randf_range(-5, 5)), 10.0)
 			event.emit("fall")
 	if global_position.y < Valley.fall_limit(global_position):
-		respawn()
+		die()
 	elif not controlled or power != "" or not can_return_to_checkpoint() or _on_ride_surface(self):
 		_pit_recovery.reset()
 	elif _pit_recovery.step(self, dt):
-		respawn()
-	_animate(dt)
+		die()
+	if not death_active:_animate(dt)
 
 
 func _cancel_walter_flight() -> void:
@@ -2028,6 +2044,7 @@ func _whiff(from: Vector3) -> void:
 
 
 func _keel_over() -> void:
+	if death_active:return
 	if rig:
 		rig.ragdoll(-facing * 1.2 + Vector3.UP * 1.5, Vector3(facing.z, 0, -facing.x) * 2.0, 2.5)
 	Anime.emote(self, "dizzy", 2.0)
@@ -2050,6 +2067,7 @@ func fade(k: float) -> void:
 ## Knocked over along [dir]. Ordinarily that's a topple where they stand; [big] (a power-up: gloves, a giant)
 ## really sends them.
 func knocked(dir: Vector3, big := false) -> void:
+	if death_active:return
 	if frozen and has_meta("dolphin_ride") and not fainted:
 		return
 	if rig:
@@ -2070,6 +2088,7 @@ func knocked(dir: Vector3, big := false) -> void:
 
 ## A door's come back at them (scripts/buildings/swing_door.gd): sent backwards, or right off their feet if it was going.
 func swatted(dir: Vector3, fast: float) -> void:
+	if death_active:return
 	if frozen or fainted or has_meta("dolphin_ride"):
 		return
 	winding = false; charging = 0.0; butt = 0.0
@@ -2083,6 +2102,7 @@ func swatted(dir: Vector3, fast: float) -> void:
 
 ## Something big has blown at them (the cave's sneeze: scripts/world/bog_sneeze.gd): off their feet, or a few steps back.
 func gusted(dir: Vector3, fast: float) -> void:
+	if death_active:return
 	if frozen or fainted or puppet or has_meta("dolphin_ride"):
 		return
 	winding = false; charging = 0.0; butt = 0.0; dir = (dir * Vector3(1, 0, 1)).normalized()
@@ -2118,10 +2138,10 @@ func _follow_ragdoll() -> void:
 			and hit.normal.y >= .60 and h.y - float(hit.position.y) < 1.35 and _fatal_drop_at(hit.position.y):
 		# The void-flail may turn on before the floor comes into view.
 		event.emit("fall")
-		respawn()
+		die()
 		return
 	if global_position.y < Valley.fall_limit(global_position):
-		respawn()
+		die()
 
 
 ## This event comes after the ragdoll stand-up blend, never on an ordinary landing.
@@ -2219,6 +2239,7 @@ func _bounce_off(other: Pet) -> void:
 
 
 func squish() -> void:
+	if death_active:return
 	squash = 0.55
 	squish_t = 0.5
 	play_sound("hey", 0.9)
@@ -2228,6 +2249,7 @@ func squish() -> void:
 
 ## Something flat and heavy has come down on them (scripts/props/touchy_sign.gd): a pancake for [secs], and then they pop up again.
 func flattened(secs := 1.4) -> void:
+	if death_active:return
 	if frozen or fainted or pancake or has_meta("dolphin_ride"):
 		return
 	if rig and rig.ragdolling:
@@ -2256,12 +2278,122 @@ func _allow_carl_jump() -> bool:
 
 
 func can_return_to_checkpoint() -> bool:
-	return not bubble_visit and not puppet and not fainted and not roster_dormant and not frozen \
+	return not death_active and not bubble_visit and not puppet and not fainted and not roster_dormant and not frozen \
 		and not has_meta("passing") and not has_meta("dolphin_ride") and not has_meta("jade_cart_ride") \
 		and not has_meta("jade_incline_ride")
 
 
+## Actual lethal death is not the menu's instant checkpoint-return tool.
+## It goes limp once, ignores further input/damage, then uses the same
+## safe per-seat admission and checkpoint location as before.
+func die(impact:=Vector3.ZERO)->bool:
+	if death_active or not can_return_to_checkpoint():return false
+	var sk:=_find_skeleton(model)
+	death_active=true
+	death_serial+=1
+	death_age=0.
+	var old_world:Dictionary={}
+	if rig and is_instance_valid(sk):
+		for n in rig.bodies:
+			var body:PhysicalBone3D=rig.bodies[n]
+			var ix:=sk.find_bone(n)
+			if ix>=0 and is_instance_valid(body) and body.global_transform.is_finite():old_world[ix]=body.global_transform
+		rig.stop_now()
+	# Cancel only movement/presentation state, not wallet/checkpoint/world
+	# clock or another seat's recovery. Original attached props remain.
+	_cancel_walter_flight()
+	_cancel_cheeks_assist()
+	if _carl_jump:_carl_jump.cancel()
+	if _casey_arc>=0.:_casey_end_swing()
+	if is_instance_valid(_penguin_recovery):
+		_penguin_recovery.queue_free()
+		_penguin_recovery=null
+	if scooting:_scoot(false)
+	winding=false;charging=0.;butt=0.;glide=0.
+	snow_ram_kind="";_snow_slug_ram_until=-1.
+	squash=0.;squish_t=0.;pancake=false;shoved_t=0.
+	_recovery_shake_left=0.
+	_checkpoint_jump=false
+	_unassisted_drop_start=INF
+	_pit_recovery.reset()
+	model_root.scale=Vector3.ONE*maxf(power_scale,.4)
+	var inherited:=velocity
+	velocity=Vector3.ZERO
+	col.set_deferred("disabled",true)
+	if is_instance_valid(sk):
+		death_rig=DEATH_RAGDOLL.new().setup(self,sk)
+		add_child(death_rig)
+		var push:=impact.slide(Vector3.UP).limit_length(1.5)*2.6+Vector3.UP*.8 if impact.length()>.01 else Vector3.ZERO
+		if not death_rig.build_physics(push,inherited,old_world):
+			death_rig.stop();death_rig=null
+	return true
+
+func _death_step(dt:float)->void:
+	death_age+=dt
+	power_t+=dt # time still advances; expired effects clean up on return
+	velocity=Vector3.ZERO
+	if is_instance_valid(death_rig):
+		var anchor:Vector3=death_rig.anchor()
+		if anchor.is_finite() and death_age<DEATH_RAGDOLL.DURATION:
+			global_position=anchor-Vector3.UP*body_h*.38
+	if death_age<DEATH_RAGDOLL.DURATION:return
+	if is_instance_valid(death_rig):death_rig.hold()
+	# While streaming waits for the real registered floor, retain just a
+	# frozen corpse pose. No physical bones remain running offscreen.
+	_complete_respawn()
+
+func _cancel_death()->void:
+	if is_instance_valid(death_rig):death_rig.stop()
+	death_rig=null
+	if death_active:
+		cur_anim=""
+		if not puppet and is_instance_valid(col):col.set_deferred("disabled",false)
+	death_active=false
+	death_age=0.
+	_net_death_active=false
+
+## Monotonic authority snapshot state. A late packet from a previous
+## corpse cannot reanimate it after the checkpoint return.
+func apply_network_death_state(serial:int,active:bool)->void:
+	if not puppet or serial<_net_death_serial:return
+	if serial==_net_death_serial and not _net_death_active and active:return
+	if serial!=_net_death_serial:
+		_cancel_death()
+		_net_death_serial=serial
+		_net_death_stamp=-1
+	if active:
+		death_active=true
+		_net_death_active=true
+	elif _net_death_active:
+		_cancel_death()
+		if net_pos.is_finite():global_position=net_pos
+		camera_rebase.emit()
+
+func apply_network_death_pose(serial:int,stamp:int,data:PackedByteArray)->bool:
+	if not puppet or not _net_death_active or serial!=_net_death_serial or stamp<=_net_death_stamp:return false
+	if not is_instance_valid(death_rig):
+		var sk:=_find_skeleton(model)
+		if not is_instance_valid(sk):return false
+		death_rig=DEATH_RAGDOLL.new().setup(self,sk,true)
+		add_child(death_rig)
+	if not death_rig.receive_packet(data):return false
+	_net_death_stamp=stamp
+	return true
+
+func reset_network_death()->void:
+	if puppet:_cancel_death()
+	_net_death_serial=0
+	_net_death_stamp=-1
+	_net_death_active=false
+
+func death_pose_packet()->PackedByteArray:
+	return death_rig.packet() if death_active and not puppet and is_instance_valid(death_rig) else PackedByteArray()
+
 func respawn() -> void:
+	if death_active:return
+	_complete_respawn()
+
+func _complete_respawn() -> void:
 	var admitted_target:=Vector3.INF
 	if is_instance_valid(STREAM_HOST.active):
 		var side := -1.0 if who == "larry" else 1.0
@@ -2274,6 +2406,7 @@ func respawn() -> void:
 			_stream_respawn_pending=not admitted_target.is_finite()
 		if _stream_respawn_pending:return
 		_stream_respawn_pending=false
+	_cancel_death()
 	if _cheeks_air:
 		_cheeks_air.enter(CHEEKS_AIR.Beat.REST)
 	if _cheeks_assist_age >= 0.0 or is_instance_valid(_baby_cheeks):
@@ -2298,6 +2431,7 @@ func respawn() -> void:
 	for k in 8:
 		_puff(Color(1, 1, 1, 0.9), 0.5)
 	respawned.emit()
+	camera_rebase.emit()
 
 
 func celebrate() -> void:

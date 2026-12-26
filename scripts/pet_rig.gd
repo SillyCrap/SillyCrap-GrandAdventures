@@ -25,6 +25,7 @@ var recovering := false
 var rag_t := 0.0
 var rag_min := 1.4
 var rest_t := 0.0
+var _recovery_tween:Tween
 
 const RAGDOLL_LAYER := 8            # physics layer 4: ragdoll parts (they collide with the world only)
 
@@ -249,6 +250,7 @@ func _ragdoll(who: String) -> void:
 
 ## Go limp: [push] is added to every part's speed (m/s), [spin] to their turning (rad/s).
 func ragdoll(push: Vector3, spin := Vector3.ZERO, at_least := 1.4) -> void:
+	if pet.death_active:return
 	# The ferry owns the passenger transform. Detached physical bones would
 	# otherwise fall independently in flight and pull the player into the void
 	# on arrival. A genuine leave/faint is deliberately still permitted.
@@ -281,6 +283,8 @@ func ragdoll(push: Vector3, spin := Vector3.ZERO, at_least := 1.4) -> void:
 
 
 func stop_now() -> void:
+	if _recovery_tween and _recovery_tween.is_valid():_recovery_tween.kill()
+	_recovery_tween=null
 	if not ragdolling:
 		return
 	_take_down()
@@ -291,6 +295,7 @@ func stop_now() -> void:
 func _take_down() -> void:
 	if sim:
 		sim.physical_bones_stop_simulation()
+		if sim.get_parent():sim.get_parent().remove_child(sim)
 		sim.queue_free()
 		sim = null
 	bodies.clear()
@@ -329,9 +334,11 @@ func step(dt: float) -> bool:
 func _get_up() -> void:
 	recovering = true
 	var tw := create_tween()
+	_recovery_tween=tw
 	tw.set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 	tw.tween_property(sim, "influence", 0.0, 0.45).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	tw.tween_callback(func():
+		_recovery_tween=null
 		_take_down()
 		ragdolling = false
 		recovering = false

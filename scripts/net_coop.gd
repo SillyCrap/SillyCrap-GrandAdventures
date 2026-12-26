@@ -285,10 +285,17 @@ func _send_snapshot() -> void:
 		_presence.update_party(party,1)
 	var pets: Array = []
 	var speech: Array = []
+	var deaths: Array=[]
+	var death_states:Dictionary={}
 	for p in main.all_pets():
 		if not is_instance_valid(p):
 			continue
 		pets.append([p.char_name, p.global_position, p.model_root.rotation.y, p.cur_anim, p.visible, ""])
+		if p.has_method("death_pose_packet"):
+			death_states[p.char_name]=[p.death_serial,p.death_active]
+			if p.death_active:
+				var packet:PackedByteArray=p.death_pose_packet()
+				if not packet.is_empty():deaths.append([p.char_name,p.death_serial,packet])
 		if p.speech and p.speech.until > p.speech.clock:
 			speech.append([p.char_name,_bounded_speech(p.speech.text)])
 	# Append lobby presence to the first actor record.
@@ -317,7 +324,14 @@ func _send_snapshot() -> void:
 		if not rows.is_empty():
 			rows[0].append(g.honey_for(slot) if g else 0)
 			rows[0].append(cold.state() if cold else [])                 # (what the bee cave's up to: world/bog_sneeze.gd)
+		for row in rows:
+			row.resize(10)
+			row[9]=death_states.get(row[0],[0,false])
 		rpc_id(id,"_snapshot", rows, [], main.weather.kind if main.weather else "snow", g.gold_for(slot) if g else 0, carts)
+		# Each short corpse packet stands alone; no oversized combined
+		# multi-seat player snapshot. Guest visual only, no RigidBody3D.
+		for death in deaths:
+			rpc_id(id,"_death_pose",death[0],death[1],snapshots,death[2])
 	# Ordinary snow fights share host authority; send their own small visual rows.
 	_sync_snow_enemies()
 	# Queue every guest's essential state before lower-priority NPC packets.
@@ -507,6 +521,8 @@ func _snapshot(pets: Array, _folk_unused: Array, weather: String, gold: int, car
 				gone.erase(before[0])
 		p.puppet = true
 		p.net_pos = e[1]; p.net_yaw = e[2]; p.net_anim = e[3]
+		if e.size()>9 and e[9] is Array and e[9].size()==2:
+			p.apply_network_death_state(int(e[9][0]),bool(e[9][1]))
 		p.visible = e[4]
 		_speak(p.speech, e[5])
 	for look in gone:
@@ -526,6 +542,17 @@ func _snapshot(pets: Array, _folk_unused: Array, weather: String, gold: int, car
 		else:
 			# An old host sends its shared total, not a personal wallet.
 			g.restore_wallets({})
+
+
+## Death pose replication is separate from ordinary control snapshots.
+## Host alone simulates; guest accepts only its current active serial.
+@rpc("authority", "unreliable_ordered")
+func _death_pose(character:String,serial:int,stamp:int,data:PackedByteArray)->void:
+	if not is_guest() or data.size()>1200:return
+	for pet in main.all_pets():
+		if is_instance_valid(pet) and pet.char_name==character:
+			pet.apply_network_death_pose(serial,stamp,data)
+			return
 
 
 ## The same host is authoritative, but each small datagram stands alone.
@@ -648,6 +675,8 @@ func stop() -> void:
 	if main and main.is_inside_tree():
 		main._refresh_menu_pause()
 		if was==Mode.CLIENT:
+			for pet in main.all_pets():
+				if is_instance_valid(pet) and pet.has_method("reset_network_death"):pet.reset_network_death()
 			main.stop_being_guest()
 
 
