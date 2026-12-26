@@ -455,6 +455,21 @@ func safe_movement(actor: Node3D, aim: Vector3) -> bool:
 	if hit.is_empty() or absf(hit.position.y-at.y) > .68: return false
 	return _empty(hit.position, actor.commander, [actor.get_rid()])
 
+# Attacks may approach their own eligible target closely; actual body
+# move_and_slide still resolves the player's collision. Only the predictive
+# capsule test excludes that one target, never walls or others.
+func safe_combat_advance(actor:Node3D, aim:Vector3, target:Node3D) -> bool:
+	var data:Dictionary=zones[actor.zone_id].stretch
+	if data.is_empty() or not is_instance_valid(target) or not is_local_player(target):return false
+	if not zones[actor.zone_id].occupants.has(_seat(target)):return false
+	var at:=actor.global_position
+	var ahead:=at+aim.normalized()*.38
+	var bounds:Rect2=data.bounds
+	if not bounds.grow(-.35).has_point(Vector2(ahead.x,ahead.z)) or not _away_from_checkpoint(ahead):return false
+	var hit:=_ground(ahead,1.0)
+	if hit.is_empty() or absf(hit.position.y-at.y)>.68:return false
+	return _empty(hit.position,actor.commander,[actor.get_rid(),target.get_rid()])
+
 func clear_strike(actor: Node3D, target: Node3D) -> bool:
 	var q := PhysicsRayQueryParameters3D.create(actor.global_position+Vector3.UP*.6,target.global_position+Vector3.UP*.6,1,[actor.get_rid(),target.get_rid()])
 	return get_world_3d().direct_space_state.intersect_ray(q).is_empty()

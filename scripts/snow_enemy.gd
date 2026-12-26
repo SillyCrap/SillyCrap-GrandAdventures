@@ -128,6 +128,22 @@ var roll_yaw := 0.0
 var roll_hit_checked := false
 var roll_stopped := false
 var roll_pivot := Vector3(0.,.65,0.)
+var roll_radius := .50
+var roll_previous_center := Vector3.INF
+# Two exact rigid staff source vertices from general_pom_kai_motion_contact.json.
+# Their 1.91239 m source length remains the actual shaft length after skinning.
+const STAFF_BASE_VERTEX := Vector3(-.554970502853,0.,.061747647822)
+const STAFF_TIP_VERTEX := Vector3(-.678474545479,1.898501753807,.255868375302)
+const STAFF_CONTACT_RADIUS := .10
+var staff_mesh:MeshInstance3D
+var staff_skeleton:Skeleton3D
+var staff_bone := -1
+var staff_bind := -1
+var staff_started := -10.0
+var staff_yaw := 0.0
+var staff_previous:Array[Vector3]=[]
+var staff_hit_checked := false
+var staff_origin := Vector3.ZERO
 var roll_attack_count := 0
 var staff_direction := Vector3.ZERO
 var staff_swing_count := 0
@@ -244,7 +260,9 @@ func _ready() -> void:
   anim.seek(0.0,true)
   anim.pause()
   mesh_root.position.y=0.0
- if commander:_sync_commander_fx_attachments()
+ if commander:
+  _sync_commander_fx_attachments()
+  _fit_staff_contact()
  else:_fit_roll_pivot()
  if is_instance_valid(puff):puff.emitting=true
  if opening_stone_emergence:OPENING_FISSURE.install(self,emerge_duration)
@@ -515,7 +533,12 @@ func _fit_roll_pivot() -> void:
    largest=mi
  if is_instance_valid(largest):
   var center:=mesh_root.to_local(largest.to_global(largest.get_aabb().get_center()))
-  if center.is_finite() and center.y>.12:roll_pivot=center
+  if center.is_finite() and center.y>.12:
+   roll_pivot=center
+   var box:=largest.get_aabb()
+   # Exclude the much longer tail extent by taking the actual shorter
+   # body axes. The rolling sphere is not the oversized whole-model box.
+   roll_radius=minf(box.size.x,box.size.y)*.5*scale_visual
 
 func _roll_live() -> bool:
  return not commander and clock-roll_started < ROLL_WINDUP+ROLL_TRAVEL+ROLL_RECOVERY
@@ -528,9 +551,77 @@ func _begin_roll(direction:Vector3) -> void:
  roll_origin=global_position
  roll_hit_checked=false
  roll_stopped=false
+ roll_previous_center=Vector3.INF
  roll_attack_count+=1
  windup_until=clock+ROLL_WINDUP+ROLL_TRAVEL
  _play("attack")
+
+func _target_shape(player:Node3D) -> CollisionShape3D:
+ for child in player.get_children():
+  if child is CollisionShape3D and not child.disabled and (child.shape is BoxShape3D or child.shape is CapsuleShape3D):return child
+ return null
+
+func _roll_touches_player(player:Node3D) -> bool:
+ var col:=_target_shape(player)
+ if not is_instance_valid(col):return false
+ var center:=mesh_root.to_global(roll_pivot)
+ var from:=roll_previous_center if roll_previous_center.is_finite() else center
+ var inv:=col.global_transform.affine_inverse()
+ # Real body-sized sphere versus the actual oriented hero collision box.
+ # Sample the short continuous step; no broad circular strike range.
+ for i in 4:
+  var q:=inv*from.lerp(center,float(i)/3.)
+  if col.shape is BoxShape3D:
+   var half:Vector3=(col.shape as BoxShape3D).size*.5
+   var nearest:=q.clamp(-half,half)
+   if q.distance_squared_to(nearest)<=pow(roll_radius+.035,2):return true
+  else:
+   var capsule:=col.shape as CapsuleShape3D
+   var span:=maxf(0.,capsule.height*.5-capsule.radius)
+   var axis_pt:=Vector3(0.,clampf(q.y,-span,span),0.)
+   if q.distance_squared_to(axis_pt)<=pow(roll_radius+capsule.radius+.035,2):return true
+ return false
+
+func _fit_staff_contact() -> void:
+ for sk in mesh_root.find_children("*","Skeleton3D",true,false):
+  var bone:int=sk.find_bone("staff")
+  if bone<0:continue
+  for m in mesh_root.find_children("*","MeshInstance3D",true,false):
+   if not is_instance_valid(m.skin) or m.get_node_or_null(m.skeleton)!=sk:continue
+   for i in m.skin.get_bind_count():
+    var b:int=m.skin.get_bind_bone(i)
+    if b<0:b=sk.find_bone(m.skin.get_bind_name(i))
+    if b==bone:
+     staff_mesh=m;staff_skeleton=sk;staff_bone=bone;staff_bind=i
+     return
+
+func _staff_segment() -> Array[Vector3]:
+ if not is_instance_valid(staff_mesh) or not is_instance_valid(staff_skeleton) or staff_bind<0:return []
+ staff_skeleton.force_update_all_bone_transforms()
+ var pose:=staff_skeleton.get_bone_global_pose(staff_bone)*staff_mesh.skin.get_bind_pose(staff_bind)
+ return [staff_mesh.to_global(pose*STAFF_BASE_VERTEX),staff_mesh.to_global(pose*STAFF_TIP_VERTEX)]
+
+func _staff_touches_player(player:Node3D,current:Array[Vector3]) -> bool:
+ var col:=_target_shape(player)
+ if not is_instance_valid(col) or current.size()!=2:return false
+ var inv:=col.global_transform.affine_inverse()
+ var prior:=staff_previous if staff_previous.size()==2 else current
+ # Sweep only between consecutive sampled rigid source shaft poses,
+ # including both endpoints and three intermediate segment positions.
+ for i in 5:
+  var t:=float(i)/4.
+  var a:=inv*prior[0].lerp(current[0],t)
+  var b:=inv*prior[1].lerp(current[1],t)
+  if col.shape is BoxShape3D:
+   var half:Vector3=(col.shape as BoxShape3D).size*.5
+   var box:=AABB(-half,half*2.).grow(STAFF_CONTACT_RADIUS)
+   if box.intersects_segment(a,b)!=null:return true
+  else:
+   var capsule:=col.shape as CapsuleShape3D
+   var span:=maxf(0.,capsule.height*.5-capsule.radius)
+   var close:=Geometry3D.get_closest_points_between_segments(a,b,Vector3(0.,-span,0.),Vector3(0.,span,0.))
+   if close.size()==2 and close[0].distance_squared_to(close[1])<=pow(capsule.radius+STAFF_CONTACT_RADIUS,2):return true
+ return false
 
 func _roll_step(dt:float) -> Vector3:
  var elapsed:=clock-roll_started
@@ -545,17 +636,19 @@ func _roll_step(dt:float) -> Vector3:
  var aim:=roll_direction*ROLL_SPEED
  var traveled:float=(global_position-roll_origin).slide(Vector3.UP).length()
  var left:=ROLL_MAX_DISTANCE-traveled
- if left<=.03 or not controller.safe_movement(self,aim):roll_stopped=true
+ var safe_motion:bool=controller.safe_combat_advance(self,aim,target) if controller.has_method("safe_combat_advance") else controller.safe_movement(self,aim)
+ if left<=.03 or not safe_motion:roll_stopped=true
  if is_instance_valid(target):
   var delta:=target.global_position-global_position
   var flat:=delta.slide(Vector3.UP)
   # No homing, no rear/side hits, and only one damage marker.
   var front:=flat.length()<.1 or roll_direction.dot(flat.normalized())>.55
-  if front and flat.length()<=reach+.13 and absf(delta.y)<.9 and not roll_hit_checked:
+  if front and flat.length()<=reach+.13 and absf(delta.y)<.9 and not roll_hit_checked and _roll_touches_player(target):
    roll_hit_checked=true
    if controller.accept_enemy_strike(self,target,delta,attack_force):
     if is_instance_valid(dimensional_fx):dimensional_fx.pulse(.65)
-  if front and flat.length()<=1.23:roll_stopped=true
+  if front and _roll_touches_player(target):roll_stopped=true
+ roll_previous_center=mesh_root.to_global(roll_pivot)
  if roll_stopped:return Vector3.ZERO
  return roll_direction*minf(ROLL_SPEED,maxf(0.,left/dt))
 
@@ -571,12 +664,42 @@ func _roll_visual() -> void:
  mesh_root.basis=pose.scaled(Vector3.ONE*scale_visual)
  mesh_root.position=yaw_basis*(roll_pivot*scale_visual)-pose*(roll_pivot*scale_visual)
 
+func _staff_live() -> bool:
+ return commander and clock-staff_started<1.0
+
 func _begin_staff_swing(direction:Vector3) -> void:
  staff_direction=direction.slide(Vector3.UP).normalized()
+ staff_yaw=atan2(staff_direction.x,staff_direction.z)
+ staff_started=clock
+ staff_origin=global_position
+ staff_previous.clear()
+ staff_hit_checked=false
  staff_swing_count+=1
- windup_until=clock+.74
- mesh_root.rotation.y=atan2(staff_direction.x,staff_direction.z)
+ windup_until=clock+.80
  _play("attack")
+
+func _staff_step() -> Vector3:
+ var elapsed:=clock-staff_started
+ # Swing the genuine shaft through a short whole-body pivot, preserving
+ # the original source arm and staff clip. Turn toward the player only at
+ # anticipation; the sweep thereafter is committed, not a homing turret.
+ var angle:float=-.42*smoothstep(0.,.40,elapsed)+1.82*smoothstep(.43,.73,elapsed)-1.40*smoothstep(.79,1.,elapsed)
+ mesh_root.rotation.y=staff_yaw+angle
+ var points:=_staff_segment()
+ if elapsed>=.64 and elapsed<=.80 and not staff_hit_checked and is_instance_valid(target):
+  var delta:=target.global_position-global_position
+  if _staff_touches_player(target,points) and controller.accept_enemy_strike(self,target,delta,attack_force):
+   staff_hit_checked=true
+   if is_instance_valid(dimensional_fx):dimensional_fx.pulse(.65)
+ staff_previous=points
+ if elapsed>=.80 and windup_until>0.:
+  windup_until=0.
+  cooldown_until=clock+.70
+  ready_at=clock+3.20
+ if elapsed>=.50 and elapsed<.73 and not staff_hit_checked and (global_position-staff_origin).slide(Vector3.UP).length()<.30:
+  var advance:=staff_direction*2.15
+  if controller.has_method("safe_combat_advance") and controller.safe_combat_advance(self,advance,target):return advance
+ return Vector3.ZERO
 
 func _eye_begin_attack(d:Vector3) -> void:
  eye_attack_at=clock
@@ -717,11 +840,13 @@ func _physics_process(dt: float) -> void:
   velocity.x=0.0;velocity.z=0.0;velocity.y-=18.0*dt
   move_and_slide()
   return
- if windup_until<=0.0 and not _roll_live():target=controller.closest_target(zone_id,global_position)
+ if windup_until<=0.0 and not _roll_live() and not _staff_live():target=controller.closest_target(zone_id,global_position)
  var aim:=Vector3.ZERO
  if _roll_live():
   aim=_roll_step(dt)
   _roll_visual()
+ elif _staff_live():
+  aim=_staff_step()
  elif is_instance_valid(target):
   var delta:=target.global_position-global_position
   var d:=delta.slide(Vector3.UP)
@@ -817,6 +942,8 @@ func take_ram(source: Node3D, direction: Vector3, epoch: int) -> bool:
  else:
   life=maximum_life-hits_taken
   windup_until=0.0
+  staff_started=-10.0
+  staff_previous.clear()
   stagger_until=clock+.38
   cooldown_until=clock+.70
   ready_at=clock+1.65
@@ -828,6 +955,8 @@ func take_ram(source: Node3D, direction: Vector3, epoch: int) -> bool:
 func defeat(direction: Vector3) -> void:
  if life<=0:return
  life=0
+ staff_started=-10.0
+ staff_previous.clear()
  windup_until=0.0
  if not commander:_eye_cancel_attack()
  velocity=Vector3.ZERO
