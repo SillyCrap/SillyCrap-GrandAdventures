@@ -1,8 +1,8 @@
 extends Node3D
 class_name PetCamera
 ## A third-person camera behind one pet. The right stick (or Q/E, [ ]) turns it; when the player
-## is moving and leaves the camera alone, it swings round behind the pet by itself. A spring arm keeps it
-## from going through rock.
+## is moving independently and leaves the camera alone, it eases behind the pet. Camera-relative
+## rear/sideways movement keeps the chosen view; a spring arm keeps it from going through rock.
 
 var target: Pet
 # The body advances only at physics ticks; sample after its movement, then use
@@ -38,6 +38,8 @@ var pending_drag := Vector2.ZERO       # a drag to turn by (touch: your finger; 
 const DRAG_YAW := 0.0065               # (radians per pixel dragged)
 const DRAG_PITCH := 0.0045
 const RECENTER_AFTER := 2.5            # leave the camera where you put it this long before easing back behind them
+const STEER_SETTLE := 0.25            # wait for residual velocity/facing after releasing rear or side input
+var _steer_hold := 0.0
 var shake_t := 0.0
 var arm: SpringArm3D
 var cam: Camera3D
@@ -367,6 +369,10 @@ func follow(t: Pet) -> void:
 	if VIEWS[view][1] < 0.0:
 		pivot_h = t.body_h * 0.85                                       # (the new pet's ear height)
 	yaw = atan2(-t.facing.x, -t.facing.z)
+	# A switched pet may replace an old one without changing the group count.
+	# Refresh exclusion RIDs before the first sweep from the new target.
+	_eye_crowd = -1
+	_steer_hold = 0.0
 	if wind_fx:
 		wind_fx.target = t
 
@@ -383,6 +389,8 @@ func snap() -> void:
 		yaw = atan2(-target.facing.x, -target.facing.z)
 		_apply()
 		_eye_reach = INF; _eye_side = INF
+		_eye_crowd = -1
+		_steer_hold = 0.0
 		if is_inside_tree() and cam:
 			_place_eye(0.0)
 
@@ -432,6 +440,27 @@ func _target_for_render() -> Vector3:
 	if not _current_target.is_finite() or not _current_target.is_equal_approx(at):
 		_reset_target_sample(at)
 	return _previous_target.lerp(_current_target, Engine.get_physics_interpolation_fraction())
+
+
+## Pet._read_input uses view_yaw to turn left-stick / keyboard / touch
+## intent into world movement, and facing is that movement direction. Feeding
+## that facing straight back into yaw during a held rear or sideways move forms
+## a feedback loop (at 180 degrees the shortest-angle turn can alternate sign).
+## Hold the view for a camera-relative strafe/backpedal; genuine world-space
+## movement and straight forward play retain the existing auto-follow.
+func _can_recenter(dt: float) -> bool:
+	if not target.controlled or not target.forced.is_empty():
+		_steer_hold = 0.0
+		return true
+	var steering := Vector2.ZERO if target.menu_input_blocked else Input.get_vector(prefix + "left", prefix + "right", prefix + "up", prefix + "down")
+	# InputMap already applies the movement deadzone, including touch input.
+	if steering != Vector2.ZERO and (steering.y >= 0.0 or absf(steering.x) >= 0.001):
+		_steer_hold = STEER_SETTLE
+		return false
+	# Input can release between physics ticks, leaving the old rear-facing
+	# velocity for another render. Don't turn for that stale one-frame sample.
+	_steer_hold = maxf(0.0, _steer_hold - dt)
+	return _steer_hold <= 0.0
 
 
 func sync_bee_latis_view() -> void:
@@ -490,9 +519,11 @@ func _process(dt: float) -> void:
 			if absf(pitch-_ride_pitch_before)<.002:
 				pitch = _ride_pitch_before
 				_ride_restore_pitch = false
-	# Moving and left alone a while: ease round behind them, except on a ride.
+	# Moving and left alone a while: ease round behind independent movement,
+	# but never steer camera-relative rear/side input or the ferry view.
 	var flat := Vector2(target.velocity.x, target.velocity.z)
-	if not is_instance_valid(_ride) and idle_look > RECENTER_AFTER and flat.length() > 2.0:
+	var can_recenter := _can_recenter(dt)
+	if not is_instance_valid(_ride) and idle_look > RECENTER_AFTER and flat.length() > 2.0 and can_recenter:
 		var behind := atan2(-target.facing.x, -target.facing.z)
 		yaw = lerp_angle(yaw, behind, minf(1.0, 0.9 * dt))
 	# Brief, per-seat framing on the open trestle. Looking manually or

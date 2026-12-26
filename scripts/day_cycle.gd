@@ -6,7 +6,11 @@ class_name DayCycle
 
 const DUSK_SPILL := preload("res://scripts/visual/dusk_spill.gd")
 const DAYLIGHT := preload("res://scripts/visual/daylight_grade.gd")
-const LENGTH := 420.0               # seconds in a day
+const LENGTH := 1200.0              # 20-minute midnight-sun orbit (was seven minutes)
+# Keep the adventure clock continuous, but do not dirty the shared light,
+# sky shader and global/environment state at display-frame frequency.
+# At this speed each 10 Hz sun step is only 0.03 degrees of azimuth.
+const VISUAL_INTERVAL := 0.1
 const HIGH := 38.0                  # the sun's highest (degrees above the horizon)
 const LOW := 0.45                    # ...and lowest: just about touching the peaks, then back up
 const START := 0.12                 # (a game starts mid-morning)
@@ -21,6 +25,7 @@ var _last_spill := -1.0
 var _last_glass := -1.0
 var _cloud_cover := -1.0
 var _sky: ShaderMaterial
+var _visual_elapsed := 0.0
 const NOON_KEY := Color(1.0, 0.96, 0.90)
 const DUSK_KEY := Color(1.0, 0.71, 0.54)
 
@@ -61,17 +66,26 @@ func dusk() -> float:
 func _process(dt: float) -> void:
 	if main == null or not main.is_playing():
 		return
-	advance(dt / LENGTH)
+	advance(dt / LENGTH, false)
+	_visual_elapsed += dt
+	if _visual_elapsed + 0.000001 >= VISUAL_INTERVAL:
+		var elapsed := _visual_elapsed
+		_visual_elapsed = 0.0
+		_apply(elapsed)
 
 
-func advance(dt_frac: float) -> void:
+## Explicit advances (including authored time changes) update immediately.
+## Only normal frame processing is throttled; no world time is discarded.
+func advance(dt_frac: float, apply_visual := true) -> void:
 	t = fposmod(t + dt_frac, 1.0)
 	if t > 0.45 and t < 0.55:
 		_dipped = true                                                # it's been right down low...
 	if _dipped and t > 0.6:                                           # ...and now it's climbing again
 		_dipped = false
 		next_day()
-	_apply()
+	if apply_visual:
+		_visual_elapsed = 0.0
+		_apply()
 
 
 func next_day() -> void:
@@ -91,7 +105,13 @@ func next_day() -> void:
 		main.narrator.beat("nextday")
 
 
-func _apply() -> void:
+## Keep the original weather ease expressed at a 60 Hz reference rate.
+## With a 10 Hz visual tick, transitions still take the same real time.
+static func _ease_weight(weight_at_60: float, seconds: float) -> float:
+	return 1.0 - pow(1.0 - weight_at_60, maxf(seconds, 0.0) * 60.0)
+
+
+func _apply(elapsed := 1.0 / 60.0) -> void:
 	var e := elevation()
 	var g := dusk()
 	var warm: float = main.weather.sunny if main.weather else 0.0          # round on the sunny side
@@ -99,13 +119,15 @@ func _apply() -> void:
 	var weather_kind: String = main.weather.kind if main.weather else "snow"
 	var sun_tilt := Basis.from_euler(Vector3(deg_to_rad(-e), deg_to_rad(az), 0.0))
 	if main.sun:
-		main.sun.rotation_degrees = Vector3(-e, az, 0)
+		var rotation := Vector3(-e, az, 0)
+		if not main.sun.rotation_degrees.is_equal_approx(rotation):
+			main.sun.rotation_degrees = rotation
 		var authored_key: Color=NOON_KEY.lerp(Color(1.0,0.93,0.78),warm*.4).lerp(DUSK_KEY,g)
 		main.sun.light_color=DAYLIGHT.key_color(authored_key,weather_kind,warm)
 	light = lerpf(1.0, 0.47, g)
 	if main.sun:
 		var base: float = main.weather.now()[4] if main.weather else 1.05
-		main.sun.light_energy = lerpf(main.sun.light_energy, DAYLIGHT.sun(base * light), 0.05)   # (eases: weather changes roll in)
+		main.sun.light_energy = lerpf(main.sun.light_energy, DAYLIGHT.sun(base * light), _ease_weight(.05, elapsed))   # (eases: weather changes roll in)
 	if _sky:
 		_sky.set_shader_parameter(&"sun_dir", sun_tilt.z)
 		_sky.set_shader_parameter(&"dusk", g)
@@ -114,7 +136,7 @@ func _apply() -> void:
 			"blizzard": target_cover = .99
 			"clear": target_cover = .03
 			"diamond": target_cover = .13
-		_cloud_cover = target_cover if _cloud_cover < 0.0 else lerpf(_cloud_cover, target_cover, .065)
+		_cloud_cover = target_cover if _cloud_cover < 0.0 else lerpf(_cloud_cover, target_cover, _ease_weight(.065, elapsed))
 		_sky.set_shader_parameter(&"overcast", _cloud_cover)
 		RenderingServer.global_shader_parameter_set(&"alpine_cloud_sun_weather",
 			Vector4(sun_tilt.z.x, sun_tilt.z.y, sun_tilt.z.z, _cloud_cover))
@@ -131,5 +153,5 @@ func _apply() -> void:
 		DUSK_SPILL.apply(get_tree(),spill)
 		_last_spill=spill
 	if main.env:
-		DAYLIGHT.apply(main.env,weather_kind,warm,g,.075)
+		DAYLIGHT.apply(main.env,weather_kind,warm,g,_ease_weight(.075,elapsed))
 		main.env.fog_light_color = Color(0.59, 0.68, 0.80).lerp(Color(0.58, 0.42, 0.51), g)
