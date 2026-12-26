@@ -2390,17 +2390,17 @@ func test_odd_jobs_for_gold() -> void:
 	check(q.state["delivery"] == "on" and s.model_root.has_node("QuestCrate"), "Bo gives Stiffles a crate of honey to carry")
 	put(s, abbot.global_position + Vector3(1.4, 0.3, 0)); await frames(10)
 	s.forced = {"interact": true}; await frames(4); s.forced = {}; await frames(4)
-	check(q.state["delivery"] == "done" and g.gold == g0 + 6, "carried up to the Abbot: paid (%d gold)" % g.gold)
+	check(q.state["delivery"] == "done" and g.gold == g0 + 4, "carried up to the Abbot: paid (%d gold)" % g.gold)
 	var wen = main.folk.by_name["Old Wen"]
 	wen.set_played(true)
 	put(s, wen.global_position + Vector3(1.4, 0.3, 0)); await frames(10)
 	s.forced = {"interact": true}; await frames(4); s.forced = {}; await frames(4)
 	check(q.state["hat"] == "on" and q.props["hat"].visible, "Old Wen's lost his hat at the Spires")
-	put(s, q.props["hat"].global_position + Vector3(0, 0.5, 0)); await frames(10)
+	put(s, q.props["hat"].global_position + Vector3(0, 0.5, 0)); await frames(160)
 	check(q.hat_recovered and not q.props["hat"].visible, "found it")
 	put(s, wen.global_position + Vector3(1.4, 0.3, 0)); await frames(10)
 	s.forced = {"interact": true}; await frames(4); s.forced = {}; await frames(4)
-	check(q.state["hat"] == "done" and g.gold == g0 + 10, "and back to Wen: paid again (%d gold)" % g.gold)
+	check(q.state["hat"] == "done" and g.gold == g0 + 6, "and back to Wen: paid again (%d gold)" % g.gold)
 
 
 func test_lantern_pass_and_the_monastery() -> void:

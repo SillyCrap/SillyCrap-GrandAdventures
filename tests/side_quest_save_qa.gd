@@ -49,12 +49,28 @@ func run() -> void:
 	var p = game.join(2,1).pet
 	match phase:
 		"take":
-			if not need(not saver.exists() and q.state["delivery"] == "" and q.state["hat"] == "" and rocco.stage == 0,
+			if not need(not saver.exists() and q.state["delivery"] == "" and q.state["hat"] == "" and rocco.stage == 0 and q.props["hat"].get_child_count()==0,
 					"clean adventure starts from offers"): return
 			press(q,p,bo)
 			press(q,p,wen)
-			if not need(q.state["delivery"] == "on" and q.state["hat"] == "on" and q.props["hat"].visible,
+			if not need(q.state["delivery"] == "on" and q.state["hat"] == "on" and q.props["hat"].visible and q.props["hat"].get_child_count()==0,
 					"both jobs accepted from real offers"): return
+			p.global_position = q.props["hat"].global_position+Vector3(0,0,5)
+			q._process(.05)
+			if not need(is_instance_valid(q._hat_visual) and is_instance_valid(q._hat_visual.cat) and not q.hat_delivered,
+					"actual nearby thief visual starts with unreleased hat"): return
+			p.global_position = q.props["hat"].global_position+Vector3(0,0,30)
+			q._process(.05)
+			if not need(not is_instance_valid(q._hat_visual) and q.props["hat"].get_child_count()==0 and not q.hat_delivered,
+					"moving away before drop removes real art/courier without advancing quest"): return
+			p.global_position=q.props["hat"].global_position+Vector3(0,0,5)
+			q._process(.65)
+			q._process(.65)
+			if not need(q.hat_delivered and not q.hat_recovered, "nearby drop completes independently of pickup"): return
+			p.global_position=q.props["hat"].global_position+Vector3(0,0,30)
+			q._process(.05)
+			if not need(q.props["hat"].get_child_count()==0 and q.hat_delivered,
+					"leaving after drop removes resolved visual only"): return
 			p.global_position = q.props["hat"].global_position
 			q._process(.65)
 			press(q,p,rocco.referee)
@@ -64,7 +80,7 @@ func run() -> void:
 					"hat recovered and crate/clapper visible on P2"): return
 			if not need(saver.save(game), "save with all three items held"): return
 			var saved = JSON.parse_string(FileAccess.get_file_as_string("user://save.json"))
-			if not need(saved.side_jobs.hat.recovered and saved.side_jobs.hat.seat == 2 and saved.side_jobs.delivery.seat == 2
+			if not need(saved.side_jobs.hat.recovered and saved.side_jobs.hat.delivered and saved.side_jobs.hat.seat == 2 and saved.side_jobs.delivery.seat == 2
 					and saved.rocco_bell_quest == 2 and saved.rocco_bell_carrier == 2
 					and saved.side_jobs._schedule.accepted.delivery.seat == 2 and saved.side_jobs._schedule.accepted.hat.seat == 2,
 					"json persisted exact dispositions and seats"): return

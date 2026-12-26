@@ -7,6 +7,8 @@ class_name Quests
 ##    monastery. You carry it on your back the whole way.
 ##  - Old Wen's hat: he's lost it at the Spires (the wind took it). Find it, bring it back.
 
+const PROP_ART := preload("res://scripts/quest_prop_art.gd")
+const THIEF_DROP := preload("res://scripts/quest_thief_drop.gd")
 const SIDE_JOB_SCHEDULE := preload("res://scripts/side_job_schedule.gd")
 const ROCCO_JOB := preload("res://scripts/rocco_bell_quest.gd")
 const CARRIER_SEATS := preload("res://scripts/quest_carrier_seats.gd")
@@ -34,6 +36,10 @@ var main
 var state := {}                      # job -> "" (not taken), "on", "done"
 var carrier_seat := {}               # job -> preferred controller slot, not a character model
 var hat_recovered := false
+var hat_delivered := false  # durable reveal milestone; no replay when returning
+var _hat_visual: Node3D
+const HAT_LOAD_RADIUS := 12.0
+const HAT_KEEP_RADIUS := 22.0
 var carrier := {}                    # job -> the pet doing it
 var props := {}                      # job -> what's on their back / the thing to find
 var done_count := 0                  # (tests)
@@ -74,11 +80,7 @@ func _place_hat() -> void:
 		return
 	var at: Vector3 = tw._pad("spire_c")[0] + Vector3(2.5, 0.35, 1.5)    # the far spire, by the edge
 	var hat := Node3D.new(); hat.name = "WensHat"; hat.position = at
-	var brim := MeshInstance3D.new(); var bm := CylinderMesh.new(); bm.top_radius = 0.42; bm.bottom_radius = 0.42; bm.height = 0.04
-	var straw := StandardMaterial3D.new(); straw.albedo_color = Color(0.82, 0.68, 0.38); bm.material = straw
-	brim.mesh = bm; hat.add_child(brim)
-	var top := MeshInstance3D.new(); var tm := CylinderMesh.new(); tm.top_radius = 0.0; tm.bottom_radius = 0.26; tm.height = 0.3
-	tm.material = straw; top.mesh = tm; top.position.y = 0.16; hat.add_child(top)
+	# A transform-only logical anchor supports the compass even while no visual exists.
 	hat.visible = state.get("hat") == "on" and not hat_recovered      # saved state can load before placement
 	main.level.add_child(hat)
 	props["hat"] = hat
@@ -91,6 +93,7 @@ func to_save() -> Dictionary:
 			out[k] = {"stage": state[k], "seat": carrier_seat.get(k, 1)}
 	if out.has("hat") and state["hat"] == "on":
 		out["hat"]["recovered"] = hat_recovered
+		out["hat"]["delivered"] = hat_delivered
 	return out
 
 
@@ -102,6 +105,8 @@ func restore(value) -> void:
 	carrier.clear()
 	carrier_seat.clear()
 	hat_recovered = false
+	hat_delivered = false
+	_clear_hat_visual()
 	done_count = 0
 	for k in JOBS:
 		var saved = jobs.get(k)
@@ -112,6 +117,8 @@ func restore(value) -> void:
 			if k == "hat":
 				var recovered = saved.get("recovered", false)
 				hat_recovered = recovered is bool and recovered
+				var delivered = saved.get("delivered", false)
+				hat_delivered = hat_recovered or (delivered is bool and delivered)
 		elif state[k] == "done":
 			done_count += 1
 	_refresh_hat()
@@ -121,6 +128,35 @@ func _refresh_hat() -> void:
 	var hat = props.get("hat")
 	if is_instance_valid(hat):
 		hat.visible = state["hat"] == "on" and not hat_recovered
+		if not hat.visible:
+			_clear_hat_visual()
+
+
+func _clear_hat_visual() -> void:
+	if is_instance_valid(_hat_visual):
+		CARRIER_SEATS.free_prop(_hat_visual)
+	_hat_visual = null
+
+
+func _sync_hat_visual(dt: float) -> void:
+	var anchor = props.get("hat")
+	var p = carrier.get("hat")
+	if main.guest or not is_instance_valid(anchor) or not anchor.visible or not is_instance_valid(p):
+		_clear_hat_visual()
+		return
+	var radius := HAT_KEEP_RADIUS if is_instance_valid(_hat_visual) else HAT_LOAD_RADIUS
+	if p.global_position.distance_squared_to(anchor.global_position) > radius*radius:
+		_clear_hat_visual()
+		return
+	if not is_instance_valid(_hat_visual):
+		_hat_visual = THIEF_DROP.new()
+		_hat_visual.name = "NearbyHatDrop"
+		anchor.add_child(_hat_visual)
+		_hat_visual.setup(PROP_ART.hat(),p.global_position,hat_delivered)
+	# Only the reveal's completed drop is persisted. Leaving early unloads
+	# the whole presentation; returning after completion just finds the item.
+	if _hat_visual.step(dt):
+		hat_delivered = true
 
 
 func _clear_crate() -> void:
@@ -148,6 +184,7 @@ func _process(dt: float) -> void:
 	if main == null or main.folk == null or not main.is_playing():
 		return
 	_sync_carriers()
+	_sync_hat_visual(dt)
 	_queen_clock += dt
 	_queen_conversation()
 	# Ordinary side-job offers and gold are owned by offline play or host.
@@ -168,7 +205,7 @@ func _process(dt: float) -> void:
 				_seen[p] = p.last_interact_t
 				_take(k, p, giver)
 			elif state[k] == "on":
-				if j.get("find", false) and carrier.get(k) == p and props.has(k) and props[k].visible \
+				if j.get("find", false) and carrier.get(k) == p and props.has(k) and props[k].visible and hat_delivered and is_instance_valid(_hat_visual) and _hat_visual.can_pick_up() \
 						and p.global_position.distance_to(props[k].global_position) < 1.6:
 					_pick_up_hat(p)
 				elif pressed and to and p.global_position.distance_to(to.global_position) < REACH:
@@ -235,14 +272,9 @@ func _take(k: String, p, giver) -> void:
 
 
 func _make_crate(p: Pet) -> void:
-	var crate := MeshInstance3D.new(); crate.name = "QuestCrate"; var bm := BoxMesh.new(); bm.size = Vector3(0.5, 0.4, 0.5)
-	bm.material = Mats.wood(); crate.mesh = bm
-	crate.position = Vector3(0, p.body_h + 0.2, 0)
+	var crate := PROP_ART.crate()
+	crate.position = Vector3(0, p.body_h, 0)
 	p.model_root.add_child(crate)
-	var jar := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = 0.12; cm.bottom_radius = 0.14; cm.height = 0.2
-	var honey := StandardMaterial3D.new(); honey.albedo_color = Color(1.0, 0.7, 0.15); honey.emission_enabled = true
-	honey.emission = Color(0.8, 0.45, 0.05); honey.emission_energy_multiplier = 0.4; cm.material = honey
-	jar.mesh = cm; jar.position = Vector3(0, 0.28, 0); crate.add_child(jar)
 	props["delivery"] = crate
 
 

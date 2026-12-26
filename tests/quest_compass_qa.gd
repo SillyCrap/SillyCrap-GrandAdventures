@@ -71,7 +71,7 @@ func run() -> void:
 	if not need(c.select_quest(2,"delivery") and direction(c,2,game.folk.by_name.get("Abbot Gyal")) and c.selected_quest(1)=="story","second local player separately points at accepted delivery"): return
 	if not need(c.select_quest(2,"hat") and direction(c,2,q.props["hat"]),"hat quest points to physical hat"): return
 	p2.global_position = q.props["hat"].global_position
-	q._process(.65)
+	for i in 4: q._process(.65)
 	if not need(q.hat_recovered and direction(c,2,game.folk.by_name.get("Old Wen")),"hat recovery retargets actual giver"): return
 	if not need(c.select_quest(2,"rocco") and direction(c,2,r.cache),"Rocco points to actual clapper cache"): return
 	r._pickup(p2)
