@@ -228,10 +228,13 @@ func _wagon_and_attendant() -> void:
 	var model = Kit.place(wagon,"honey_wagon",Vector3.ZERO,PI*.5,4.)
 	if model:
 		model.name = "AuthoredHoneyPatrolWagon"
-	var attendant := _actor("badger",self,Vector3(2.51,-.72,3.05),.52,1.12,"StationAttendant")
+	var attendant := _actor("badger_patrol",self,Vector3(2.51,-.72,3.05),.52,1.12,"StationAttendant")
 	if attendant:
 		_ground(attendant,.004)
-		_station_stance(attendant)
+		var player := attendant.find_child("AnimationPlayer", true, false) as AnimationPlayer
+		if player and player.has_animation("idle"):
+			player.get_animation("idle").loop_mode = Animation.LOOP_LINEAR
+			player.play("idle")
 	_actor("yak",wagon,Vector3(0,0,3.45),0.,1.52,"WagonDraft")
 
 func _actor(asset: String, parent: Node3D, at: Vector3, yaw: float, size: float, label: String) -> Node3D:
@@ -245,28 +248,6 @@ func _actor(asset: String, parent: Node3D, at: Vector3, yaw: float, size: float,
 	parent.add_child(node)
 	_ground(node)
 	return node
-
-func _station_stance(attendant: Node3D) -> void:
-	var rig := attendant.find_children("*","Skeleton3D",true,false)
-	if rig.is_empty(): return
-	var skeleton := rig[0] as Skeleton3D
-	# Raise the torso out of the sculpt's crouch without moving the planted
-	# paws. The station pose does not modify the rig resource or Brock's gait.
-	var shifts := {
-		"hips": Vector3(0,.105,-.055), "spine": Vector3(0,.12,-.025),
-		"chest": Vector3(0,.125,.055), "head": Vector3(0,.14,.10),
-		"upperarm.L": Vector3(0,.12,.065), "upperarm.R": Vector3(0,.12,.065),
-		"forearm.L": Vector3(-.015,.015,-.065), "forearm.R": Vector3(.015,.015,-.065),
-		"thigh.L": Vector3(0,.10,-.05), "thigh.R": Vector3(0,.10,-.05),
-		"shin.L": Vector3(0,.04,-.025), "shin.R": Vector3(0,.04,-.025),
-	}
-	var poses: Array[Transform3D] = []
-	for i in skeleton.get_bone_count():
-		var pose := skeleton.get_bone_global_pose(i)
-		pose.origin += shifts.get(skeleton.get_bone_name(i),Vector3.ZERO)
-		poses.append(pose)
-	for i in poses.size():
-		skeleton.set_bone_global_pose(i,poses[i])
 
 func _ground(node: Node3D, clearance := .035) -> void:
 	var at := node.global_position

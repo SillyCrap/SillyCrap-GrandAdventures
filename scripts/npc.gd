@@ -57,6 +57,7 @@ var path: Array = []                # a loop of spots they walk round (with thei
 var path_i := 0
 var ahead: Npc = null               # walking single file behind this one
 var extra := {}
+var _brock_patrol := false
 var riding: Node3D = null           # sat on something that carries them (Officer Brock on his wagon)
 var puppet := false                 # (network guest) moved by the host's game
 var net_pos := Vector3.INF
@@ -136,7 +137,12 @@ func setup(def: Dictionary, folk_) -> Npc:
 	# Named dimensional guides alone opt into the owner-sourced external glTF variants.
 	var ext := "gltf" if role == "dimension_guide" and def.get("model_ext","") == "gltf" else "glb"
 	var path := "res://assets/models/folk/%s.%s" % [def.model, ext]
-	if def.model == "goat":
+	if role == "cop" and def.model == "badger" and char_name == "Officer Brock":
+		var patrol_path := "res://assets/models/folk/badger_patrol.glb"
+		if ResourceLoader.exists(patrol_path):
+			path = patrol_path
+			_brock_patrol = true
+	elif def.model == "goat":
 		path = "res://assets/models/stiffles.glb"                     # (goats: Stiffles' kin, each a little different)
 	elif def.model == "llama":
 		path = "res://assets/models/larry.glb"                         # Anonymous Larry kin, not player avatars
@@ -188,6 +194,14 @@ func setup(def: Dictionary, folk_) -> Npc:
 			anim.play("idle")
 			cur_anim = "idle"
 			anim.seek(randf() * anim.get_animation("idle").length, true)                                 # (not everyone breathing in step)
+	if _brock_patrol:
+		# Preserve the genuine seated sculpt. Give its idle a distinct name
+		# for the existing animation snapshot so guests use the same seat.
+		alt_model("badger")
+		var seated := alt_anim.get_animation_library(&"").duplicate() as AnimationLibrary
+		seated.add_animation(&"sit", alt_anim.get_animation(&"idle"))
+		alt_anim.remove_animation_library(&"")
+		alt_anim.add_animation_library(&"", seated)
 	col = CollisionShape3D.new()
 	var cap := CapsuleShape3D.new()
 	cap.radius = clampf(height * 0.28, 0.12, 1.0)
@@ -248,10 +262,26 @@ func hold(move: String, secs: float) -> void:
 var next_fidget := 0.0
 var fidgets := 0                    # (tests)
 
+func _brock_seat(seated: bool) -> void:
+	if alt.visible == seated:
+		return
+	anim.stop()
+	_swap(seated)
+	act_until = 0.0
+	anim.speed_scale = 1.0
+
+
 ## The rig's cycle for how they're moving (the walk speeds up and slows with them).
 func _drive_anim(flat: float, dt: float) -> void:
 	if anim == null:
 		return
+	if _brock_patrol:
+		_brock_seat(is_instance_valid(riding))
+		if alt.visible:
+			if cur_anim != "sit" or not anim.is_playing():
+				anim.play("sit")
+				cur_anim = "sit"
+			return
 	if clock < act_until and state != "flung":                       # a one-off move playing out
 		return
 	var want := "idle"
@@ -289,7 +319,10 @@ func _drive_anim(flat: float, dt: float) -> void:
 		cur_anim = want
 	if want in ["walk", "run"]:
 		var rate := clampf(flat / stride * walk_style.x, 0.4, 2.2) if want == "walk" else clampf(flat / (stride * 1.6), 0.6, 2.5)
-		if brock_patrol and want == "walk":
+		if _brock_patrol and state != "flung":
+			var sweep := 0.66 if want == "walk" else 1.03
+			rate = clampf(flat * anim.get_animation(want).length / (sweep * height), 0.12, 2.5)
+		elif brock_patrol and want == "walk":
 			var clip_time := anim.get_animation("walk").length
 			rate = clampf(flat * clip_time / (0.66 * height), 0.12, 2.2)
 		# Ease in and out of steps when roaming speeds fluctuate. Leave
@@ -374,6 +407,8 @@ func _physics_process(dt: float) -> void:
 		if net_pos != Vector3.INF:
 			global_position = global_position.lerp(net_pos, minf(1.0, dt * 12.0)) if global_position.distance_to(net_pos) < 6.0 else net_pos
 			model_root.rotation.y = lerp_angle(model_root.rotation.y, facing, minf(1.0, dt * 10.0))
+			if _brock_patrol and not net_anim.is_empty():
+				_brock_seat(net_anim == "sit")
 			if anim and net_anim != "" and net_anim != cur_anim and anim.has_animation(net_anim):
 				cur_anim = net_anim
 				anim.play(net_anim, 0.2)
@@ -1493,11 +1528,26 @@ func ice_cream(on: bool) -> void:
 		var hm := StandardMaterial3D.new(); hm.albedo_color = Color(1.0, 0.82, 0.35); sm.material = hm
 		scoop.mesh = sm; scoop.position.y = 0.09
 		c.add_child(scoop)
-		c.position = Vector3(height * 0.2, height * 0.42, height * 0.3)
-		model_root.add_child(c)
+		if _brock_patrol:
+			var sk := _find_skeleton(model)
+			var grip := BoneAttachment3D.new()
+			grip.name = "ConeGrip"
+			grip.bone_name = "paw_digits.R"
+			sk.add_child(grip)
+			# Cancel the authored joint roll, retain the wrist's actual swing.
+			var joint := sk.get_bone_global_rest(sk.find_bone(grip.bone_name))
+			c.transform = Transform3D(joint.basis.inverse(), joint.basis.inverse() * Vector3(.006, .046, .008))
+			c.scale /= height
+			grip.add_child(c)
+		else:
+			c.position = Vector3(height * 0.2, height * 0.42, height * 0.3)
+			model_root.add_child(c)
 		extra["cone"] = c
 	elif not on and c != null:
-		c.queue_free()
+		if c.get_parent() is BoneAttachment3D:
+			c.get_parent().queue_free()
+		else:
+			c.queue_free()
 		extra.erase("cone")
 
 
@@ -2472,6 +2522,12 @@ func _animate(dt: float) -> void:
 		var sway := sin(cycle)
 		bob = lerpf(bob, (1.0 - absf(sway)) * height * walk_style.z, amount)
 		roll = lerpf(roll, sway * walk_style.y, amount * (0.34 if gait == "stagger" else 1.0))
+	# His baked pelvis drives the bounce and lean. Rocking the root
+	# a second time would pull the planted paw off the street.
+	if _brock_patrol and not alt.visible and state in ["walk", "idle"] and cur_anim in ["walk", "run", "idle"] and fall <= 0.0 and flinch <= 0.0 and power == "" and clock >= extra.get("laugh_until", 0.0):
+		bob = 0.0
+		roll = 0.0
+		pitch = 0.0
 	model_root.rotation = Vector3(pitch, facing + yaw_wig, roll)
 	if state == "flung" or power == "honey":
 		model_root.rotation.x += spin if state == "flung" else 0.0
