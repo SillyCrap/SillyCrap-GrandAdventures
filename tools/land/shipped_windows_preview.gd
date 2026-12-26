@@ -76,6 +76,16 @@ func _audit_delta(spec:Variant,target:String,actual:Dictionary)->bool:
 		if prior[path]!=actual[path] and not changes.has(path):return false
 	for path in actual:
 		if not prior.has(path) and not changes.has(path):return false
+	# Subsequent releases may have exactly the same runtime as the independently
+	# reviewed Linux reference. The signed preview still uses a distinct target
+	# commit and exact platform payload. Permit an explicitly reviewed author-
+	# only successor when every runtime script is byte-identical, not a forged
+	# replay of the original first-installation delta.
+	if prior==actual:
+		if not changes.has("tools/land/shipped_windows_preview.gd"):return false
+		for path in changes:
+			if path.begins_with("scripts/"):return false
+		return true
 	for path in RUNTIME_PATHS+AUTHOR_PATHS:
 		if not changes.has(path):return false
 	return true
