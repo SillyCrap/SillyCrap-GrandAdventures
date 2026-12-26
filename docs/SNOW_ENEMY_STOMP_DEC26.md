@@ -1,0 +1,22 @@
+# Harmless snow-enemy crown bounce and stun — December 26
+
+Owner direction: when a player steps onto a snow enemy, it throws them off, and the enemy is briefly stunned. This is a new optional way to interrupt an attack, not a kill, new attack button, or free damage.
+
+## Native gameplay
+
+- Only a real `Pet.move_and_slide()` contact on the existing Pom-Eye/General Pom-Kai fitted capsule's upper hemisphere counts: solved upward normal >= .74, collision point near the actual crown, downward/grounded approach, prior feet above the contact, and an actual floor contact. Dropping onto a crown or walking down from a shoulder-height ledge qualifies; running into the side, passing near in the air, upward contact and nonexistent collision indices do not. No enlarged hitbox or proximity trigger.
+- The admitted controlled player is pushed outward at 5.6 m/s and upward at 6.0 m/s, through existing velocity/brief shove and bounce handling, without damage or teleport. It cancels competing special movement for the launch and suppresses ordinary ram credit from the same crown-contact tick. Every playable body uses the same contact rule (including the rigless slug).
+- The enemy interrupts the current scratch/pounce/medium roll/staff swing, plays its authentic hit action with readable depth-tested dizzy stars, and cannot move/strike for 1.4 seconds. Gravity and actual floor support continue. The deadline is separate from an ordinary damage stagger, cannot refresh from repeated contacts during the stun, and is not shortened by a deliberate follow-up attack. The player receives no health penalty, enemy loses no life, no ram epoch or campaign clear is granted. Real attacks after the stun still use the existing damage rules.
+- Emergence, retreat and defeat never enable the new contact. The director retains ordinary occupied-route, physically present, checkpoint/town, host/offline gameplay and peer-ACK admission guards. No eligibility expansion or encounter tuning.
+- LAN guests send only control packets: the host's controlled avatar must make the same actual collision. Existing twelve-field actor pose snapshots carry a `stunned` visual phase (mapped to the existing impact FX plus stars); guests retain collisionless replicas with no stun/damage authority and clear stars on newer authoritative recovery. No arbitrary new RPC or hit/position claims.
+
+## Verification (native Godot 4.8, local headless source overlay)
+
+- `tests/snow_enemy_top_contact_qa.gd`: **70/70**, zero script errors. Actual native ordinary director creates the complete three-enemy pack on the surveyed flat test floor. All 13 original playable bodies (0.85–1.75 m including Walter and rigless Super Slug) physically land on alternating round and commander capsules; launch, actual travel, fixed recovery and unchanged HP/seat health/campaign state verified for each. A real no-jump step off a crown-height solid ledge also triggers. Side, near-air, emergence, nonexistent index, repeat, retreat, dead and replica-negative paths tested. Controlled test setup initially positions the hero above the contact then runs normal falling/slide physics; not a claim about each character's path to the crown in the complete mountain.
+- `tests/snow_enemy_stomp_lan_qa.sh`: **12/12 host + 9/9 guest**, genuine two-process ENet, fresh controls and enemy admission ACK. Host remote avatar's actual body contact produces one stun and upward/outward trajectory. Guest sees synchronized original hit pose/stars, cannot spoof gameplay, then sees authoritative recovery. This uses existing lean wire fixture player bodies; full playable geometry covered by the local fixture.
+- Existing `tests/snow_enemy_roll_staff_qa.gd`: **11/11**, actual medium roll/close staff hit and lateral dodge behavior retained. Survey-floor fixture emits the same unrelated unsupported far-world window warnings.
+- Existing `tests/snow_enemy_lan_wire_qa.sh`: **22/22 host + 19/19 guest**, real existing actor admission, attacks, hit/HP, clear, retirement, lease and reconnect replication unchanged.
+
+No complete mountain/device playtest, GPU capture, export or new release performed. This is source to include in the later combined post-animation update.
+
+Integration retake: merged only the three Pet contact hunks onto the current exact narrator-size movement-intent/Astra source, preserving all previous changes. Re-ran the native local real-body test in the isolate with merged Pet: **70/70**, no errors; earlier wire and combat regression evidence unchanged.

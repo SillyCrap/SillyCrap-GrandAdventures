@@ -1237,6 +1237,12 @@ func _physics_process(dt: float) -> void:
 	var previous_feet := global_position
 	if is_instance_valid(STREAM_HOST.active) and not STREAM_HOST.motion(self,velocity*dt,col.shape.size.x*.5,body_h):return
 	move_and_slide()
+	# An actual downward crown contact has priority over the ordinary
+	# ram/landing callbacks. A stomp is a throw and stun, never free damage.
+	var snow_top_contact := _snow_enemy_top_contact(previous_feet, vy_before)
+	if snow_top_contact == 2:
+		_animate(dt)
+		return
 	_squeeze_past(mv, previous_feet, dt)
 	if was_floor and vy_before <= 0.0 and not gliding_this_step:
 		_step_rise += STEP_UP.over(self, flat_before, col.shape.size.x * 0.5, dt)
@@ -1287,7 +1293,10 @@ func _physics_process(dt: float) -> void:
 				velocity.y = minf(back * (most.x if inp.hold else 1.0), jump_v * most.y); bounced = true; squash = -0.12      # (hold jump and you go higher every time, like you're not meant to)
 				jumps = 1 if can_double else 0; glide_used = false; event.emit("bed")
 		if o != null and o.has_method("get_hit") and not (o is Pet):
-			_hit_folk(o, flat_before.length())
+			# A denied/repeated genuine crown landing cannot be converted
+			# into a normal attack by the shared contact loop.
+			if snow_top_contact == 0 or not o.has_method("accept_player_stomp"):
+				_hit_folk(o, flat_before.length())
 		elif o is Pet and c.get_normal().y > 0.6 and vy_before < -3.0:
 			_bounce_off(o as Pet)
 		elif o != null and o.has_method("smash") and (o is HoneyPot or o is Smashable) and c.get_normal().y > 0.6 and vy_before < -3.0:
@@ -1762,6 +1771,62 @@ var _snow_slug_ram_until := -1.0
 func _snow_ram_begin(kind: String) -> void:
 	snow_ram_epoch += 1
 	snow_ram_kind = kind
+## Native slide contacts only. 0 = no real top contact, 1 = denied
+## crown contact (no free ram either), 2 = accepted and physically bucked.
+func _snow_enemy_top_contact(previous_feet: Vector3, approach_y: float) -> int:
+	if not controlled or puppet or not can_return_to_checkpoint() or approach_y > .05 or not is_on_floor():
+		return 0
+	var saw_top := false
+	for i in get_slide_collision_count():
+		var hit := get_slide_collision(i)
+		for k in hit.get_collision_count():
+			var enemy := hit.get_collider(k) as Node3D
+			if not is_instance_valid(enemy) or not enemy.has_method("is_player_top_contact"):
+				continue
+			if not enemy.is_player_top_contact(self,i,k,previous_feet,approach_y):
+				continue
+			saw_top = true
+			if not enemy.accept_player_stomp(self,i,k,previous_feet,approach_y):
+				continue
+			var away := (global_position-enemy.global_position).slide(Vector3.UP)
+			if away.length_squared() < .0144:
+				away = -facing.slide(Vector3.UP)
+			if away.length_squared() < .01:
+				away = Vector3.BACK
+			_snow_enemy_buck(away.normalized())
+			return 2
+	return 1 if saw_top else 0
+
+
+func _snow_enemy_buck(away: Vector3) -> void:
+	# Same physical launch approach as our other harmless shove/bounces,
+	# including rigless characters. Never respawn, debit health or ragdoll.
+	winding = false
+	charging = 0.0
+	butt = 0.0
+	glide = 0.0
+	if scooting:
+		_scoot(false)
+	if _casey_arc >= 0.0:
+		_casey_end_swing()
+	if _cheeks_assist_age >= 0.0:
+		_cancel_cheeks_assist()
+	_cancel_walter_flight()
+	snow_ram_kind = ""
+	shoved_t = maxf(shoved_t,.42)
+	sliding = 0.0
+	velocity = away * 5.6 + Vector3.UP * 6.0
+	bounced = true
+	coyote = 0.0
+	buffer = 0.0
+	squash = -.15
+	land_t = 0.0
+	_unassisted_drop_start = INF
+	_pit_recovery.reset()
+	play_sound("hey",1.1)
+	_fx("whoosh",-8.0,1.2,.15)
+
+
 func _hit_folk(o: Node, speed_: float) -> void:
 	# Only this actual slide contact path (and Casey's actual swept bottle
 	# contact below) grants encounter damage. A passive collision cannot.

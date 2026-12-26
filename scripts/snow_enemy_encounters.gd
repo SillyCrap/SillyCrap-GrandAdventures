@@ -451,9 +451,19 @@ func accept_player_ram(actor: Node3D, source: Node3D, direction: Vector3, force:
 	if actor.life <= 0: actor_defeated(actor)
 	return true
 
+## Same host/seat/visibility admission as rams, but no life, hit ledger
+## or campaign clear mutation. Guests send inputs only; this reads the
+## authoritative host Pet's actual solved collision, not a guest RPC.
+func accept_player_stomp(actor:Node3D,source:CharacterBody3D,slide:int,contact:int,previous_feet:Vector3,approach_y:float) -> bool:
+	var id:String=actor.zone_id
+	if not _belongs(actor,id) or actor.network_replica or actor.emerge_left>0. or actor.burrow_left>0. or not is_local_player(source):return false
+	if not _enemy_seen_by_remote(actor,source) or not zones[id].occupants.has(_seat(source)) or not _physically_present(source,id,true):return false
+	if not actor.is_player_top_contact(source,slide,contact,previous_feet,approach_y):return false
+	return actor.take_stomp()
+
 func accept_enemy_strike(actor: Node3D, target: Node3D, direction: Vector3, force: float) -> bool:
 	var id: String = actor.zone_id
-	if not _belongs(actor,id) or actor.emerge_left > 0.0 or not is_local_player(target): return false
+	if not _belongs(actor,id) or actor.emerge_left > 0.0 or actor.burrow_left>0. or actor.is_stomp_stunned() or not is_local_player(target): return false
 	var slot := _seat(target)
 	var group: Dictionary = zones[id]
 	if not _enemy_seen_by_remote(actor,target) or not group.occupants.has(slot) or not _physically_present(target,id,true): return false

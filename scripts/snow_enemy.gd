@@ -57,6 +57,15 @@ var maximum_life := 2
 var hits_taken := 0
 var ram_epochs := {}
 var stagger_until := 0.0
+# Stomps are harmless throws, not ram damage. A separate stun deadline
+# cannot be shortened by a follow-up deliberate hit or refreshed every tick.
+const STOMP_SECONDS := 1.4
+const TOP_NORMAL := .74
+var stomp_until := 0.0
+var stomp_count := 0
+var crown_collision: CollisionShape3D
+var _stomp_marker: Sprite3D
+var _stomp_visual_on := false
 var zone_id := ""
 var retire_after_defeat := false
 # Retreat is visual only. The encounter ledger and its hit permissions
@@ -175,10 +184,10 @@ func build(owner_: Node3D, zone: String, at: Vector3, is_commander: bool, roster
  var shape:=CapsuleShape3D.new()
  shape.radius=.40 if commander else .37
  shape.height=1.72 if commander else 1.05
- var body_shape:=CollisionShape3D.new()
- body_shape.shape=shape
- body_shape.position.y=shape.height*.5
- add_child(body_shape)
+ crown_collision=CollisionShape3D.new()
+ crown_collision.shape=shape
+ crown_collision.position.y=shape.height*.5
+ add_child(crown_collision)
  mesh_root=_model_scene(commander).instantiate()
  mesh_root.scale=Vector3.ONE*scale_visual
  # Start below the snow and rise over the short burst with no hitbox.
@@ -761,8 +770,63 @@ func _eye_spring(dt:float, aim:Vector3) -> void:
  var rear:=global_transform.basis.inverse()*eye_lunge_direction*(-lean_back)
  mesh_root.position.x=rear.x;mesh_root.position.z=rear.z
 
+func is_stomp_stunned() -> bool:
+ return life>0 and emerge_left<=0. and burrow_left<=0. and clock<stomp_until
+
+## Validate the exact solved collision from the player's real native slide.
+## A near-air pass, side glance, underside or climbing into the capsule is
+## never a top contact. Previous feet are sampled before move_and_slide.
+func is_player_top_contact(source:CharacterBody3D, slide:int, contact:int, previous_feet:Vector3, approach_y:float) -> bool:
+ if not is_instance_valid(source) or not is_instance_valid(crown_collision) or not previous_feet.is_finite() or not is_finite(approach_y):return false
+ if approach_y>.05 or not source.is_on_floor() or slide<0 or slide>=source.get_slide_collision_count():return false
+ var hit:=source.get_slide_collision(slide)
+ if contact<0 or contact>=hit.get_collision_count() or hit.get_collider(contact)!=self:return false
+ if hit.get_collider_shape(contact)!=crown_collision or hit.get_normal(contact).y<TOP_NORMAL:return false
+ var at:=hit.get_position(contact)
+ var top:float=(crown_collision.shape as CapsuleShape3D).height*.5
+ # Upper hemisphere only, relative to the actual fitted collision shape.
+ if crown_collision.to_local(at).y<top-.16:return false
+ return previous_feet.y>=at.y-.08 and source.global_position.y>=at.y-.10
+
+func accept_player_stomp(source:CharacterBody3D, slide:int, contact:int, previous_feet:Vector3, approach_y:float) -> bool:
+ if network_replica or not is_instance_valid(controller):return false
+ return controller.accept_player_stomp(self,source,slide,contact,previous_feet,approach_y)
+
+func _set_stomp_visual(active:bool) -> void:
+ if _stomp_visual_on==active:return
+ _stomp_visual_on=active
+ if not active:
+  if is_instance_valid(_stomp_marker):_stomp_marker.hide();_stomp_marker.queue_free()
+  _stomp_marker=null
+  return
+ _stomp_marker=Anime.emote(self,"dizzy",STOMP_SECONDS)
+ if is_instance_valid(_stomp_marker):
+  # Unlike a general comic bubble, the star must not show through a mine wall.
+  _stomp_marker.no_depth_test=false
+  _stomp_marker.position.y=(crown_collision.shape as CapsuleShape3D).height+.32
+
+func take_stomp() -> bool:
+ if network_replica or life<=0 or emerge_left>0. or burrow_left>0. or is_stomp_stunned():return false
+ stomp_until=clock+STOMP_SECONDS
+ stomp_count+=1
+ target=null
+ windup_until=0.
+ staff_started=-10.
+ staff_previous.clear()
+ staff_hit_checked=true
+ if not commander:_eye_cancel_attack()
+ velocity=Vector3(0.,minf(velocity.y,0.),0.)
+ cooldown_until=maxf(cooldown_until,stomp_until+.20)
+ ready_at=maxf(ready_at,stomp_until+.35)
+ if is_instance_valid(dimensional_fx):dimensional_fx.set_phase("impact")
+ _play("hit")
+ _set_stomp_visual(true)
+ return true
+
 func begin_retreat(floor_y: float) -> void:
  if burrow_left > 0.0:return
+ stomp_until=0.
+ _set_stomp_visual(false)
  # Stop becoming a target or triggering a ram while the rig sinks.
  target=null
  windup_until=0.0
@@ -790,6 +854,7 @@ func _physics_process(dt: float) -> void:
   _snow_step(dt)
   return
  clock+=dt
+ if _stomp_visual_on and not is_stomp_stunned():_set_stomp_visual(false)
  if burrow_left>0.0:
   # The original visible pose descends into the same real snow surface.
   # No attack, movement, ramming, reset credit, or new gameplay collision.
@@ -846,7 +911,7 @@ func _physics_process(dt: float) -> void:
    hide()
    if retire_after_defeat:queue_free()
   return
- if clock<stagger_until:
+ if clock<stagger_until or is_stomp_stunned():
   velocity.x=0.0;velocity.z=0.0;velocity.y-=18.0*dt
   move_and_slide()
   return
@@ -967,6 +1032,8 @@ func take_ram(source: Node3D, direction: Vector3, epoch: int) -> bool:
 func defeat(direction: Vector3) -> void:
  if network_replica or life<=0:return
  life=0
+ stomp_until=0.
+ _set_stomp_visual(false)
  staff_started=-10.0
  staff_previous.clear()
  windup_until=0.0
@@ -989,7 +1056,7 @@ func network_row() -> Array:
  var clip:String=anim.assigned_animation if is_instance_valid(anim) else ""
  var elapsed:float=anim.current_animation_position if is_instance_valid(anim) and clip!="" else 0.
  return [global_position,mesh_root.transform,clip,elapsed,life,maximum_life,visible,
-  emerge_left,burrow_left,dimensional_fx.phase if is_instance_valid(dimensional_fx) else "",
+  emerge_left,burrow_left,"stunned" if is_stomp_stunned() else (dimensional_fx.phase if is_instance_valid(dimensional_fx) else ""),
   anim.is_playing() if is_instance_valid(anim) else false, shed_done]
 
 
@@ -1031,8 +1098,13 @@ func apply_network_row(row:Array, revision:int) -> bool:
    var elapsed:=clampf(float(row[3]),0.,anim.get_animation(clip).length)
    if first or not bool(row[10]) or absf(anim.current_animation_position-elapsed)>.13:anim.seek(elapsed,true)
  if bool(row[11]) and not shed_done:_release_crown_snow()
- if is_instance_valid(dimensional_fx) and str(row[9])!="" and dimensional_fx.phase!=str(row[9]):
-  dimensional_fx.set_phase(str(row[9]))
+ # Preserve the existing twelve-field wire schema. The host's visual
+ # phase conveys the harmless stun; replicas never gain gameplay contact.
+ var phase:=str(row[9])
+ _set_stomp_visual(phase=="stunned" and life>0 and emerge_left<=0. and burrow_left<=0.)
+ if phase=="stunned":phase="impact"
+ if is_instance_valid(dimensional_fx) and phase!="" and dimensional_fx.phase!=phase:
+  dimensional_fx.set_phase(phase)
  if is_instance_valid(dimensional_fx) and emerge_left>0.:dimensional_fx.update_emergence(global_position.y)
  if burrow_left>0. and not was_burrowing and is_instance_valid(puff):
   puff.restart()
