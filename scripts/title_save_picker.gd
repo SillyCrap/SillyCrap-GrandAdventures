@@ -15,6 +15,11 @@ var _status: Label
 var _editing_id := ""
 var _deleting_id := ""
 var _choices: Array[Control] = []
+var _focus_rows: Array[Array] = []
+var _center: CenterContainer
+var _keyboard_base_px := 0
+var _keyboard_shift := 0.0
+var _keyboard_inset := 0.0
 
 
 func _ready() -> void:
@@ -25,11 +30,11 @@ func _ready() -> void:
 	_shade.color = Color(.039,.038,.035,.61)
 	add_child(_shade)
 	_shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var center := CenterContainer.new()
-	add_child(center)
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_center = CenterContainer.new()
+	add_child(_center)
+	_center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var panel := PanelContainer.new()
-	center.add_child(panel)
+	_center.add_child(panel)
 	var margin := MarginContainer.new()
 	panel.add_child(margin)
 	for side in ["top","bottom","left","right"]:
@@ -106,10 +111,9 @@ func open_load() -> void:
 			var fresh := not bool(data.get("has_save",false))
 			var unavailable := fresh and id == "legacy"
 			var suffix := "  ·  Unreadable" if unavailable else ("  ·  New" if fresh else "")
-			# Stack a full-width, selectable save name above compact actions.
-			# Long names remain readable, and narrow/mobile title screens fit.
-			var record := VBoxContainer.new()
-			record.add_theme_constant_override("separation",4)
+			# Keep actions beside their save, in the same directional focus row.
+			var record := HBoxContainer.new()
+			record.add_theme_constant_override("separation",6)
 			_rows.add_child(record)
 			var entry := _button(str(data["name"]) + suffix,record,func(): _choose(id,fresh))
 			entry.tooltip_text = str(data["name"]) + suffix
@@ -118,13 +122,14 @@ func open_load() -> void:
 			if unavailable:
 				entry.disabled = true
 				_choices.erase(entry)
-			var actions := HBoxContainer.new()
-			actions.add_theme_constant_override("separation",8)
-			record.add_child(actions)
+			var rename: Button = null
 			if id != "legacy":
-				_small_button("Rename",actions,_open_rename.bind(id,str(data["name"])))
-			_small_button("Delete",actions,_open_delete.bind(id,str(data["name"])))
-	_button("Back", _stack, dismiss)
+				rename = _small_button("Rename",record,_open_rename.bind(id,str(data["name"])))
+			var remove := _small_button("Delete",record,_open_delete.bind(id,str(data["name"])))
+			_focus_rows.append([null if unavailable else entry,rename,remove])
+	var back := _button("Back", _stack, dismiss)
+	_focus_rows.append([back,null,null])
+	_link_focus_rows()
 	show()
 	_focus_if_current.call_deferred(weakref(_choices[0]))
 
@@ -195,6 +200,12 @@ func _reset(heading: String) -> void:
 		_stack.remove_child(child)
 		child.queue_free()
 	_choices.clear()
+	_focus_rows.clear()
+	_keyboard_base_px = DisplayServer.window_get_size().y
+	_keyboard_inset = 0.0
+	_keyboard_shift = 0.0
+	_center.offset_top = 0
+	_center.offset_bottom = 0
 	_name_box = null
 	_editing_id = ""
 	_deleting_id = ""
@@ -229,8 +240,8 @@ func _button(text: String, parent: Control, callback: Callable) -> Button:
 
 func _small_button(text: String, parent: Control, callback: Callable) -> Button:
 	var button := _button(text,parent,callback)
-	button.custom_minimum_size = Vector2(0,42)
-	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	button.custom_minimum_size = Vector2(72,46)
+	button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	button.add_theme_font_size_override("font_size",20)
 	for state in ["normal","hover","focus","pressed","disabled"]:
 		var compact := theme.get_stylebox(state,"Button").duplicate() as StyleBoxFlat
@@ -265,10 +276,96 @@ func dismiss() -> void:
 		dismissed.emit()
 
 
+func _direction_target(focus: Control, direction: Vector2i) -> Control:
+	for row_index in _focus_rows.size():
+		var row: Array = _focus_rows[row_index]
+		var column := row.find(focus)
+		if column < 0: continue
+		if direction.x != 0:
+			var next_col := column + direction.x
+			while next_col >= 0 and next_col < row.size():
+				if is_instance_valid(row[next_col]): return row[next_col]
+				next_col += direction.x
+			return focus
+		var next_row := row_index + direction.y
+		if next_row < 0 or next_row >= _focus_rows.size(): return focus
+		var other: Array = _focus_rows[next_row]
+		if is_instance_valid(other[column]): return other[column]
+		for delta in range(1,other.size()):
+			for next_col in [column-delta,column+delta]:
+				if next_col >= 0 and next_col < other.size() and is_instance_valid(other[next_col]):
+					return other[next_col]
+		return focus
+	return focus
+
+
+func _link_focus_rows() -> void:
+	for row in _focus_rows:
+		for entry in row:
+			if not is_instance_valid(entry): continue
+			for pair in [["focus_neighbor_left",Vector2i.LEFT],["focus_neighbor_right",Vector2i.RIGHT],["focus_neighbor_top",Vector2i.UP],["focus_neighbor_bottom",Vector2i.DOWN]]:
+				var target := _direction_target(entry,pair[1])
+				if is_instance_valid(target): entry.set(pair[0],entry.get_path_to(target))
+
+
+func navigate_direction(direction: Vector2i) -> void:
+	if _choices.is_empty(): return
+	var focus := get_viewport().gui_get_focus_owner()
+	if not _choices.has(focus):
+		_choices[0].grab_focus()
+		return
+	if not _focus_rows.is_empty():
+		var target := _direction_target(focus,direction)
+		if is_instance_valid(target): target.grab_focus()
+	elif direction.y != 0:
+		var index := _choices.find(focus)
+		_choices[posmod(index+direction.y,_choices.size())].grab_focus()
+
+
 func navigate(step: int) -> void:
-	if not _choices.is_empty():
-		var index := _choices.find(get_viewport().gui_get_focus_owner())
-		_choices[posmod(index+step,_choices.size())].grab_focus()
+	navigate_direction(Vector2i(0,step))
+
+
+# The keyboard reports physical pixels. If the OS already shrinks the window,
+# only the portion not accommodated by resizing is subtracted.
+static func keyboard_inset(keyboard_px: int, base_px: int, window_px: int, canvas_height: float) -> float:
+	if keyboard_px <= 0 or window_px <= 0: return 0.0
+	var covered := maxi(0,keyboard_px-maxi(0,base_px-window_px))
+	return clampf(float(covered)*canvas_height/float(window_px),0.0,maxf(0.0,canvas_height-56.0))
+
+
+func _fit_keyboard(keyboard_px: int, window_px: int) -> void:
+	if not is_instance_valid(_center): return
+	var height := get_viewport_rect().size.y
+	if keyboard_px <= 0:
+		_keyboard_base_px = window_px
+		_keyboard_shift = 0.0
+		_keyboard_inset = 0.0
+		_center.offset_top = 0
+		_center.offset_bottom = 0
+		return
+	var inset := keyboard_inset(keyboard_px,_keyboard_base_px,window_px,height)
+	if not is_equal_approx(inset,_keyboard_inset):
+		_keyboard_inset = inset
+		_keyboard_shift = 0.0
+		_center.offset_bottom = -inset
+		_center.offset_top = 0
+		return # wait for the container's actual resized layout
+	if not is_instance_valid(_name_box): return
+	var allowed := height-inset-8.0
+	var field_bottom := _name_box.get_global_rect().end.y
+	# If the panel's minimum size exceeds the remaining area, shift it above
+	# the keyboard anyway; the text field, not the panel centre, is the priority.
+	var next_shift := maxf(0.0,_keyboard_shift+field_bottom-allowed)
+	if not is_equal_approx(next_shift,_keyboard_shift):
+		_keyboard_shift = next_shift
+		_center.offset_top = -_keyboard_shift
+		_center.offset_bottom = -inset-_keyboard_shift
+
+
+func _process(_delta: float) -> void:
+	if visible and (OS.has_feature("android") or OS.has_feature("ios")):
+		_fit_keyboard(DisplayServer.virtual_keyboard_get_height() if is_instance_valid(_name_box) else 0,DisplayServer.window_get_size().y)
 
 
 func activate_focused() -> void:

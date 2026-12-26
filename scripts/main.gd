@@ -89,6 +89,7 @@ var _title_picker: TITLE_SAVE_PICKER
 var _title_devices: Array[int] = []
 var _title_focus_device := -1
 var _title_axis := 0
+var _title_axis_x := 0
 var _title_loading := false
 var _inherited_startup_cover: CanvasLayer # Boot keeps its video alive while Main loads.
 var _startup_root_draw_suspended := false
@@ -2033,7 +2034,13 @@ func _title_input(e: InputEvent) -> void:
 			_title_axis = int(signf(e.axis_value))
 		get_viewport().set_input_as_handled()
 		return
-	if e is InputEventJoypadMotion and e.axis == JOY_AXIS_LEFT_Y:
+	if picking and e is InputEventJoypadMotion and e.axis == JOY_AXIS_LEFT_X:
+		if absf(e.axis_value) < .31:
+			_title_axis_x = 0
+		elif absf(e.axis_value) > .56 and int(signf(e.axis_value)) != _title_axis_x:
+			_title_axis_x = int(signf(e.axis_value))
+			_title_picker.navigate_direction(Vector2i(_title_axis_x,0))
+	elif e is InputEventJoypadMotion and e.axis == JOY_AXIS_LEFT_Y:
 		if absf(e.axis_value) < .31:
 			_title_axis = 0
 		elif absf(e.axis_value) > .56 and int(signf(e.axis_value)) != _title_axis:
@@ -2045,6 +2052,10 @@ func _title_input(e: InputEvent) -> void:
 		match e.button_index:
 			JOY_BUTTON_DPAD_UP: menu.navigate(-1)
 			JOY_BUTTON_DPAD_DOWN: menu.navigate(1)
+			JOY_BUTTON_DPAD_LEFT:
+				if picking: _title_picker.navigate_direction(Vector2i.LEFT)
+			JOY_BUTTON_DPAD_RIGHT:
+				if picking: _title_picker.navigate_direction(Vector2i.RIGHT)
 			JOY_BUTTON_A, JOY_BUTTON_START: menu.activate_focused()
 			JOY_BUTTON_B, JOY_BUTTON_BACK:
 				if picking:
@@ -2065,6 +2076,7 @@ func _open_title_saves(fresh: bool) -> void:
 	if state != State.TITLE or _title_loading:
 		return
 	_title_front.set_menu_active(false)
+	_title_axis_x = 0
 	if fresh:
 		_title_picker.open_new()
 	else:
