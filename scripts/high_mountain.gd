@@ -574,18 +574,6 @@ func _plant() -> void:
 				at.y=h-(km[0] as Mesh).get_aabb().position.y*scale-.053
 			transforms.append(Transform3D((e[0] as Basis).scaled(Vector3.ONE * scale), at))
 		plants += transforms.size()
-		# The approach spans several valleys. Let each viewport reject
-		# off-camera trees and boulders just as it does for the shrubs.
-		if Terrain._foliage_cells_supported():
-			preload("res://scripts/pine_render_chunks.gd").add_to(self, km[0], transforms, "Plants_" + kind, 160.0)
-			continue
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.mesh = km[0]
-		mm.instance_count = transforms.size()
-		for i in transforms.size():
-			mm.set_instance_transform(i, transforms[i])
-		var mmi := MultiMeshInstance3D.new()
-		mmi.multimesh = mm
-		mmi.name = "Plants_" + kind
-		add_child(mmi)
+		# Keep the original broad horizontal cells, with independent elevation
+		# cells so the mountain's stacked ledges do not render as one grove.
+		preload("res://scripts/pine_render_chunks.gd").add_to(self, km[0], transforms, "Plants_" + kind, 160.0, 48.0)

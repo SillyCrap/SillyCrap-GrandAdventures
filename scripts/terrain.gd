@@ -47,10 +47,9 @@ var rocks: Node3D
 var plants := 0                     # (tests)
 
 
-## Extend foliage cells to desktop Compatibility/fallback. Land surface
-## cells work on every renderer; Forward+ foliage keeps its existing batching.
+## Spatial static foliage instances work on every renderer.
 static func _foliage_cells_supported() -> bool:
-	return OS.has_feature("android") or RenderingServer.get_current_rendering_method() == &"gl_compatibility"
+	return true
 
 
 func build(floors_: Array, streamed_low:Node3D=null) -> Terrain:
@@ -620,10 +619,7 @@ func _slope_up(x: float, z: float) -> float:
 ## snowy bushes, boulders and rocks; round on the sunny side it's blossom, bamboo, flowering bushes and grass
 ## and flower patches among the pines; and along the edges of the paths, stones. Kept off the paths and streets,
 ## the river, the gorges, the shrine and the valley's clearings.
-# Keep the same assets and exact transforms. The artwork spans both sides of
-# town, so Android uses local 48 m bounds, not a fake distance cutoff.
-const CULLED_SCATTER := [&"cherry_tree", &"bamboo", &"flower_bush",
-	&"rocks_a", &"rocks_b", &"rocks_c", &"rocks_d", &"grass_patch", &"flower_patch"]
+# Keep the same assets and exact transforms in elevation-aware cells on every renderer.
 var extras := {}                   # kit name -> scenery node (one batch or a group of cells)
 func _plant() -> void:
 	var rng := RandomNumberGenerator.new(); rng.seed = 33
@@ -727,18 +723,13 @@ func _plant() -> void:
 		for e in more[kit]:
 			xfs.append(Transform3D((e[0] as Basis).scaled(Vector3.ONE * (km[1] as float) * e[1]), e[2]))
 		xfs = _glacier_fit_batch(km[0],xfs,jade_surface,kit in ["cherry_tree","bamboo","flower_bush"],kit in ["grass_patch","flower_patch"])
-		if StringName(kit) in CULLED_SCATTER:
-			extras[kit] = _ground_cover(km[0], xfs, kit)
-		else:
-			extras[kit] = _instances(km[0], xfs, false)
+		extras[kit] = _ground_cover(km[0], xfs, kit)
 		extra_n += xfs.size()
 	plants = pine_xf.size() + bush_xf.size() + rock_xf.size() + extra_n
 
 
 func _ground_cover(mesh: Mesh, xfs: Array, label: String) -> Node3D:
-	if _foliage_cells_supported() and not xfs.is_empty():
-		return preload("res://scripts/pine_render_chunks.gd").add_to(self, mesh, xfs, label)
-	return _instances(mesh, xfs, false)
+	return preload("res://scripts/pine_render_chunks.gd").add_to(self, mesh, xfs, label)
 
 
 ## A kit piece's mesh, for planting by the hundred: [mesh, scale for 1 m tall], or [] if it isn't there.
@@ -1036,11 +1027,7 @@ func _seat_jade_verge(xf: Transform3D, bounds: AABB,
 
 
 func _pine_grove(mesh: Mesh, transforms: Array, label: String) -> Node3D:
-	if _foliage_cells_supported():
-		return preload("res://scripts/pine_render_chunks.gd").add_to(self, mesh, transforms, label)
-	var grove := _instances(mesh, transforms, false)
-	grove.name = label
-	return grove
+	return preload("res://scripts/pine_render_chunks.gd").add_to(self, mesh, transforms, label)
 
 
 static func _pine_width_per_height(mesh: Mesh, unit_height: float) -> float:
@@ -1048,23 +1035,14 @@ static func _pine_width_per_height(mesh: Mesh, unit_height: float) -> float:
 	return maxf(0.01, maxf(box.size.x, box.size.z) * unit_height)
 
 
-func _instances(mesh: Mesh, xfs: Array, plain := true) -> MultiMeshInstance3D:
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = mesh
-	mm.instance_count = xfs.size()
-	for i in xfs.size():
-		mm.set_instance_transform(i, xfs[i])
-	var mi := MultiMeshInstance3D.new()
-	mi.multimesh = mm
-	if plain:                                                                 # (the made-here meshes: vertex colours)
-		var m := StandardMaterial3D.new()
-		m.vertex_color_use_as_albedo = true
-		m.roughness = 0.95
-		m.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
-		mi.material_override = m
-	add_child(mi)
-	return mi
+func _instances(mesh: Mesh, xfs: Array, plain := true) -> Node3D:
+	var material: StandardMaterial3D = null
+	if plain: # authored fallback mesh uses vertex colors
+		material = StandardMaterial3D.new()
+		material.vertex_color_use_as_albedo = true
+		material.roughness = 0.95
+		material.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
+	return preload("res://scripts/pine_render_chunks.gd").add_to(self, mesh, xfs, "Scenery", 48.0, 48.0, material)
 
 
 ## A snowy pine, 1 m tall (scaled up): a trunk and three tiers, each with snow on top.

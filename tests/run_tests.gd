@@ -1021,7 +1021,7 @@ func test_water_splashes_and_honey_drips() -> void:
 	check(main.sun.light_cull_mask & (1 << (lv.valley.CAVE_LAYER - 1)) == 0, "no sunshine in the bee cave: its own warm light")
 	var p := 0
 	for k in lv.terrain.extras:
-		p += lv.terrain.extras[k].multimesh.instance_count
+		p += preload("res://scripts/pine_render_chunks.gd").instance_count(lv.terrain.extras[k])
 	check(lv.terrain.extras.has("cherry_tree") and lv.terrain.extras.has("rocks_a") and p > 300,
 		"the land's filled out: blossom and bamboo round the sunny side, rocks and stones everywhere (%d)" % p)
 
