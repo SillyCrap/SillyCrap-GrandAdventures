@@ -1,0 +1,98 @@
+RECORDED ANIMAL VOICE ASSETS — LICENSES
+The following individual sound files are separately licensed. No license applies to unrelated game software by inclusion of these assets.
+All derived assets retain the recording license; CC BY-SA applies to the badger audio derivative only. Each derivative was trimmed, downmixed to mono, gently high-pass filtered and level matched at the preserved native rate.
+
+Single Goat Bleating 2x — Kinoton
+License: CC0-1.0 https://creativecommons.org/publicdomain/zero/1.0/
+Original: https://freesound.org/people/Kinoton/sounds/581240/
+Files: goat_bleat_a.wav, goat_bleat_b.wav
+
+Goats - Billy Goat Bleat — TheKingOfGeeks360
+License: CC0-1.0 https://creativecommons.org/publicdomain/zero/1.0/
+Original: https://freesound.org/people/TheKingOfGeeks360/sounds/825399/
+Files: goat_goofy.wav
+
+Alpacca makes a noise whilst scratching his throat.wav — mayanespirit
+License: CC0-1.0 https://creativecommons.org/publicdomain/zero/1.0/
+Original: https://freesound.org/people/mayanespirit/sounds/201983/
+Files: alpaca_coo.wav, alpaca_coo_b.wav, alpaca_stutter.wav
+
+Camelids - Llama; Burst — TheKingOfGeeks360
+License: CC0-1.0 https://creativecommons.org/publicdomain/zero/1.0/
+Original: https://freesound.org/people/TheKingOfGeeks360/sounds/871455/
+Files: llama_burst.wav
+
+horse snort.wav — bruno.auzet
+License: CC0-1.0 https://creativecommons.org/publicdomain/zero/1.0/
+Original: https://freesound.org/people/bruno.auzet/sounds/538697/
+Files: horse_snort_a.wav, horse_snort_b.wav, horse_snort_c.wav
+
+Equus caballus observation 359710238 — Tristan Jobin
+License: CC-BY-4.0 https://creativecommons.org/licenses/by/4.0/
+Original: https://www.inaturalist.org/observations/359710238
+Files: horse_call_native.wav
+
+Cow - Moo 2 - 96kHz.wav — JarredGibb
+License: CC0-1.0 https://creativecommons.org/publicdomain/zero/1.0/
+Original: https://freesound.org/people/JarredGibb/sounds/233129/
+Files: cow_moo.wav
+
+Bos taurus observation 364182468 — Ashwin A
+License: CC-BY-4.0 https://creativecommons.org/licenses/by/4.0/
+Original: https://www.inaturalist.org/observations/364182468
+Files: cow_call_native.wav
+
+Cow - Breath Multiple 1 - 96kHz.wav — JarredGibb
+License: CC0-1.0 https://creativecommons.org/publicdomain/zero/1.0/
+Original: https://freesound.org/people/JarredGibb/sounds/233137/
+Files: cow_huff.wav, cow_huff_b.wav
+
+Bovines - Cattle; Loud Bellow from Hereford Bull — TheKingOfGeeks360
+License: CC0-1.0 https://creativecommons.org/publicdomain/zero/1.0/
+Original: https://freesound.org/people/TheKingOfGeeks360/sounds/827111/
+Files: bull_bellow.wav
+
+Chicks very young.wav — AGFX
+License: CC0-1.0 https://creativecommons.org/publicdomain/zero/1.0/
+Original: https://freesound.org/people/AGFX/sounds/43380/
+Files: chick_peeps_a.wav, chick_peeps_b.wav, chick_peeps_c.wav
+
+Small Frog Croaks — clif_creates
+License: CC0-1.0 https://creativecommons.org/publicdomain/zero/1.0/
+Original: https://freesound.org/people/clif_creates/sounds/802737/
+Files: frog_croak_a.wav, frog_croak_b.wav, frog_croak_c.wav
+
+Aptenodytes patagonicus observation 107786677 — steve b
+License: CC0-1.0 https://creativecommons.org/publicdomain/zero/1.0/
+Original: https://www.inaturalist.org/observations/107786677
+Files: penguin_call_a.wav, penguin_call_b.wav
+
+Aptenodytes patagonicus observation 107786503 — steve b
+License: CC0-1.0 https://creativecommons.org/publicdomain/zero/1.0/
+Original: https://www.inaturalist.org/observations/107786503
+Files: penguin_call_c.wav
+
+Cat08_Meow(Chirp) — Jacko_2026
+License: CC-BY-4.0 https://creativecommons.org/licenses/by/4.0/
+Original: https://freesound.org/people/Jacko_2026/sounds/754473/
+Files: cat_chirp.wav, cat_chirp_b.wav
+
+Pearl Light snoring while purring — Sadiquecat
+License: CC0-1.0 https://creativecommons.org/publicdomain/zero/1.0/
+Original: https://freesound.org/people/Sadiquecat/sounds/752419/
+Files: cat_snore.wav
+
+European Badger (Meles meles) (W1CDR0001490 BD4) — Aubrey John Williams / British Library
+License: CC-BY-SA-4.0 https://creativecommons.org/licenses/by-sa/4.0/
+Original: https://commons.wikimedia.org/wiki/File:European_Badger_(Meles_meles)_(W1CDR0001490_BD4).ogg
+Files: badger_grumble.wav, badger_short.wav
+
+Wolf howls — U.S. Fish and Wildlife Service
+License: PD-USGov-FWS https://commons.wikimedia.org/wiki/Template:PD-USGov-FWS
+Original: https://commons.wikimedia.org/wiki/File:Wolf_howls.ogg
+Files: wolf_howl.wav
+
+Sheep bleating — earthcalling; trimmed by Dcoetzee
+License: PD https://creativecommons.org/publicdomain/mark/1.0/
+Original: https://commons.wikimedia.org/wiki/File:Sheep_bleating.ogg
+Files: sheep_bleat.wav, sheep_bleat_b.wav

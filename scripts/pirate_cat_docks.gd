@@ -162,6 +162,7 @@ func _ship_quay() -> void:
 	add_child(_captain)
 	_captain.hide()
 	_captain_speech=SPEECH.new().setup(1.05,Folk.voice("cat"),1.15)
+	_captain_speech.species_bank="cat"
 	_captain_speech.name="CaptainDialogue"
 	_captain_speech.position+=CAPTAIN_FEET
 	add_child(_captain_speech)

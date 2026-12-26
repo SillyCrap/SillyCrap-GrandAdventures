@@ -12,6 +12,8 @@ func check(ok: bool, message: String) -> void:
 		push_error(message)
 
 func is_cat(call: AudioStream) -> bool:
+	return call != null and call.resource_path in ["res://assets/sfx/species/cat_chirp.wav", "res://assets/sfx/species/cat_chirp_b.wav", "res://assets/sfx/species/cat_snore.wav"]
+func is_legacy_cat(call: AudioStream) -> bool:
 	return call != null and call.resource_path in ["res://assets/sfx/voices/cat_1.wav", "res://assets/sfx/voices/cat_2.wav"]
 
 func run() -> void:
@@ -23,11 +25,13 @@ func run() -> void:
 	root.add_child(scene)
 	current_scene = scene
 	for i in range(5):
-		check(is_cat(folk.voice("cat")), "Cat call not loaded from verified WAV")
+		check(is_legacy_cat(folk.voice("cat")), "Original licensed cat call not preserved")
 	check(chars.species_voice("goat", "ram") == "goat", "Goat remapping failed")
-	check(chars.species_voice("belton", "belton") == "carl", "Bull remapping failed")
-	for species in ["badger", "yak", "alf", "llama"]:
-		check(chars.species_voice(species, "ram").is_empty(), "Unrecorded species gets unrelated animal sound")
+	check(chars.species_voice("belton", "belton") == "bull", "Bull remapping failed")
+	check(chars.species_voice("yak","ram").is_empty(),"Unrecorded yak gets no unrelated animal sound")
+	check(chars.species_voice("badger","rat")=="badger","Badger actual source not mapped")
+	check(chars.species_voice("alf","rat")=="alpaca","Alpaca actual source not mapped")
+	check(chars.species_voice("llama","rat")=="llama","Llama actual source not mapped")
 	check(chars.species_voice("rat", "rat") == "rat", "Rat voice wrongly replaced")
 	check(chars.species_voice("medusa", "medusa") == "medusa", "Supernatural voice was remapped")
 	var pairs := [["cat_frantic", "rat"], ["cat_honey", "gomez"], ["cat_frantic", "cat"]]
@@ -48,7 +52,7 @@ func run() -> void:
 	chef.setup(chef_def, "p1_")
 	chef.process_mode = Node.PROCESS_MODE_DISABLED
 	scene.add_child(chef)
-	check(chef.folk_voice == "cat" and chef.speech != null and chef.speech.streams.size() == 2, "Playable Chef did not load both takes")
+	check(chef.folk_voice == "cat" and chef.speech != null and chef.speech.species_bank == "cat" and chef.speech.streams.is_empty(), "Playable Chef did not load both takes")
 	chef.speech.say("Found it!")
 	check(is_cat(chef.speech.voice.stream) and chef.speech.syllables == 0, "Playable Chef speech missed actual meow")
 	check(chef.speech.reaction_kind == "sparkle", "Playable Chef reaction regressed")

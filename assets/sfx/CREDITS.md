@@ -1,6 +1,6 @@
 # Sound credits
 
-All recordings are CC0 (public domain) from OpenGameArt.org, trimmed, split and normalised for the game.
+Most legacy effects are CC0 from OpenGameArt.org; other sources and licenses are credited below. Recordings are trimmed, split and level matched for the game.
 
 | Files | Source | Author |
 |---|---|---|
@@ -48,3 +48,6 @@ All recordings are CC0 (public domain) from OpenGameArt.org, trimmed, split and 
 - Derived calls: trim source at 0.25s (1.30s duration) and 3.67s (1.18s duration), 70Hz high-pass, very short boundary fades, mono PCM 16-bit at 32kHz (original is narrowband 8kHz). No synthetic dialogue or pitch-altered rat samples.
 - `cat_1.wav` SHA-256 `37f024c3c16f1dde70b19323bbdde918d783f3677962d52f856b9db478d72c59`; `cat_2.wav` SHA-256 `47a278a74c0595fbe723e8799d16399c233d3357dc90ea5d34758be052c815f8`.
 - Known unsuitable legacy dialogue mappings: dog sound for badger, sheep bleat for yak/goat/anonymous llama, camel groan for alpaca Alf, and yak imitation for bull Belton. Goat uses the existing recorded goat call; Belton uses cattle calls with his existing deeper pitch. Badger, yak, ordinary llama and Alf use translated text/emotion marks without mismatched calls until genuine recordings are available. Their non-dialogue special action sounds are not replaced. Player Larry and Stiffles retain established nonverbal signature assets; Larry asset provenance should be reviewed separately.
+
+## Species sound retrofit (Dec 26)
+Genuine animal recordings only. See [species voice credits](../../docs/species-voice-credits.md) for per-source author, license and derived filenames. Original available source bytes, exact SHA-256 and production trim parameters are retained under tools/audio_sources/species_calls/ (not runtime imported). Freesound public HQ previews are identified as compressed source copies, not lossless masters; no upsampling or fabricated HD. Individual British Library badger derivatives are CC BY-SA 4.0; this asset license does not relicense unrelated game code.

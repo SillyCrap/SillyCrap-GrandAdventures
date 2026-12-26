@@ -36,6 +36,8 @@ var alt_face_pose: SkeletonModifier3D
 var speech: Speech
 var voice: AudioStream
 var voice_pitch := 1.0
+const SPECIES_VOICE := preload("res://scripts/species_voices.gd")
+var species_bank := ""
 var voice_name := ""
 var target := Vector3.ZERO
 var wait_until := 0.0
@@ -171,9 +173,11 @@ func setup(def: Dictionary, folk_) -> Npc:
 	if stream_visual and not has_visual():col.disabled=true
 	floor_snap_length = 0.4
 	voice_name = Characters.species_voice(str(def.model), str(def.get("voice", "")))
-	voice = Folk.voice(voice_name)
+	species_bank = SPECIES_VOICE.bank_for(str(def.model),role)
+	voice = SPECIES_VOICE.choose(species_bank,"talk",true) if not species_bank.is_empty() else Folk.voice(voice_name)
 	voice_pitch = def.get("pitch", 1.0)
 	speech = Speech.new().setup(height, voice, voice_pitch)
+	speech.species_bank = species_bank
 	speech.whole = true                                        # one real call per line, not typewriter babble
 	add_child(speech)
 	speech.line_started.connect(_face_speaking)
@@ -452,7 +456,7 @@ func _stand_in(c: Color) -> Node3D:
 func say(line: String, ambient := false) -> void:
 	if line == "" or hidden_for_player or (stream_visual and not has_visual()):
 		return
-	speech.stream = Folk.voice(voice_name)                     # a different take each time
+	if species_bank.is_empty():speech.stream = Folk.voice(voice_name) # legacy/non-animal banks remain separate
 	speech.say(line, ambient)
 	said.emit(line)
 	next_line = clock + randf_range(12.0, 26.0)                # (quieter town: they don't chatter non-stop)
@@ -2161,9 +2165,12 @@ func get_hit(dir: Vector3, force: float, by: Node3D = null) -> void:
 
 ## Their own voice, squeezed into a yelp.
 func _yelp(force: float) -> void:
-	var v := Folk.voice(voice_name)
+	var v := SPECIES_VOICE.choose(species_bank,"surprise") if not species_bank.is_empty() else Folk.voice(voice_name)
 	if v:
-		Sfx.play_stream(v, global_position + Vector3.UP * height, -3.0, voice_pitch * randf_range(1.1, 1.3) - force * 0.1, "Voice")
+		if species_bank.is_empty():
+			Sfx.play_stream(v, global_position + Vector3.UP * height, -3.0, voice_pitch * randf_range(1.1, 1.3) - force * 0.1, "Voice")
+		else:
+			Sfx.play_stream(v, global_position + Vector3.UP * height, -6.0, voice_pitch * randf_range(1.1, 1.3) - force * 0.1, "Voice", 22.0, 3.5)
 
 
 ## Back on their feet: how they take it depends who they are.

@@ -11,8 +11,8 @@ const STARTERS := [
 	{"name": "Stiffles", "model": "stiffles", "kit": "goat", "tint": Color(1, 1, 1), "jump": 11.2, "follow_jump": 9.4, "color": Color(0.95, 0.75, 0.3)},
 	{"name": "Larry", "model": "larry", "kit": "llama", "tint": Color(1, 1, 1), "jump": 8.8, "follow_jump": 10.6, "color": Color(0.85, 0.25, 0.25)},
 	{"name": "Carl", "model": "carl", "folk": true, "height": 1.35, "voice": "carl", "pitch": 1.05, "kit": "llama", "jump": 7.3, "follow_jump": 11.8, "color": Color(0.35, 0.55, 0.95)},
-	{"name": "Belton", "model": "belton", "folk": true, "height": 1.55, "voice": "carl", "pitch": 0.9, "kit": "goat", "jump": 6.4, "follow_jump": 12.5, "color": Color(0.55, 0.3, 0.2)},
-	{"name": "Alf", "model": "alf", "folk": true, "height": 1.45, "voice": "", "pitch": 1.15, "kit": "llama", "jump": 9.0, "follow_jump": 10.8, "color": Color(0.7, 0.4, 0.95)},
+	{"name": "Belton", "model": "belton", "folk": true, "height": 1.55, "voice": "bull", "pitch": 0.9, "kit": "goat", "jump": 6.4, "follow_jump": 12.5, "color": Color(0.55, 0.3, 0.2)},
+	{"name": "Alf", "model": "alf", "folk": true, "height": 1.45, "voice": "alpaca", "pitch": 1.15, "kit": "llama", "jump": 9.0, "follow_jump": 10.8, "color": Color(0.7, 0.4, 0.95)},
 	{"name": "Casey", "model": "casey", "folk": true, "height": 1.75, "voice": "casey", "pitch": 0.95, "kit": "llama", "jump": 8.1, "follow_jump": 11.3, "color": Color(0.85, 0.6, 0.3)},
 	{"name": "Cheeks", "model": "cheeks", "folk": true, "height": 1.05, "voice": "chick", "pitch": 0.62, "kit": "goat", "jump": 6.15, "follow_jump": 13.4, "color": Color(1.0, 0.85, 0.2)},
 	{"name": "Walter", "model": "walter", "folk": true, "height": 0.85, "voice": "walter", "pitch": 1.0, "kit": "llama", "jump": 4.7, "follow_jump": 0.0, "color": Color(0.3, 0.75, 0.85)},
@@ -29,18 +29,26 @@ static var ALL := STARTERS.duplicate()
 
 ## Ordinary species take precedence over old region-specific placeholder voices.
 ## Do not replace a missing animal recording with an unrelated animal sound.
-## Player Larry/Stiffles distinct nonverbal assets and supernatural guide voices
-## are intentionally not remapped here.
+## The species voice bank selects genuine clips for the player heroes, while
+## supernatural guide voices are intentionally not remapped here.
 static func species_voice(model: String, authored: String) -> String:
 	match model:
 		"cat", "cat_frantic", "cat_honey", "pirate_cat", "thief_cat":
 			return "cat"
 		"goat":
 			return "goat"
-		"belton", "carl":
+		"carl":
 			return "carl"
-		"badger", "yak", "alf", "llama":
-			return "" # TODO genuinely recorded species calls
+		"belton":
+			return "bull"
+		"badger":
+			return "badger"
+		"alf":
+			return "alpaca"
+		"llama":
+			return "llama"
+		"yak":
+			return "" # genuine yak recording still unavailable
 	return authored
 
 

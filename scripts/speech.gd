@@ -23,6 +23,8 @@ var pace := 1.0                     # how they talk: Larry 1.4 (quick: pops up f
 var clock := 0.0                    # game time
 
 
+const SPECIES_VOICE := preload("res://scripts/species_voices.gd")
+var species_bank := ""
 const LOCAL_LAYERS := preload("res://scripts/props/lantern_air.gd")
 var ambient_line := false
 var animal_dialogue := true             # human-like narrator/guide presentation explicitly opts out
@@ -130,15 +132,23 @@ func say(what: String, ambient := false, emotion := "") -> void:
 	# Animal dialogue is a single natural species call, never rapid syllable
 	# samples. No call is invented for a species without a suitable recording.
 	syllables = 0
+	var selected_emotion := emotion if emotion in REACTION_MARKS else infer_reaction(what)
 	if animal_dialogue:
 		# A new line must never inherit a different line's emotional mark.
 		reaction_until = now
-		_start_reaction(emotion if emotion in REACTION_MARKS else infer_reaction(what))
+		_start_reaction(selected_emotion)
 		_presentation()
 	if animal_dialogue or whole:
-		var st: AudioStream = streams.pick_random() if not streams.is_empty() else stream
+		var st: AudioStream
+		if animal_dialogue and not species_bank.is_empty():
+			st = SPECIES_VOICE.choose(species_bank,SPECIES_VOICE.dialogue_group(selected_emotion),true)
+		else:
+			st = streams.pick_random() if not streams.is_empty() else stream
 		if st and (not animal_dialogue or now - last_call >= CALL_COOLDOWN) and _near_local_view():
 			voice.stream = st
+			if animal_dialogue and not species_bank.is_empty():
+				voice.volume_db = -5.0 # comfortable close dialogue; source RMS capped at -18 dBFS
+				if AudioServer.get_bus_index("Voice") >= 0: voice.bus = "Voice"
 			voice.pitch_scale = pitch * randf_range(0.93, 1.07) * lerpf(1.0, pace, 0.35)
 			voice.play()
 			last_call = now

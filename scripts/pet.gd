@@ -35,6 +35,9 @@ const ALF_GUITAR := preload("res://scripts/props/alf_performance.gd")
 
 var who := "stiffles"          # which body (model, voice)
 var def: Dictionary = {}        # their Characters entry
+const SPECIES_VOICE := preload("res://scripts/species_voices.gd")
+var species_bank := ""
+var _last_species_cue_ms := -10000
 var folk_voice := ""            # a townsperson's voice (assets/sfx/voices), when they're not Stiffles or Larry
 var voice_pitch := 1.0
 var char_name := "Stiffles"
@@ -172,6 +175,7 @@ func setup(kind, player_prefix: String) -> void:
 	who = def.model
 	char_name = def.name
 	folk_voice = def.get("voice", "") if def.get("folk", false) else ""
+	species_bank = SPECIES_VOICE.bank_for(who)
 	voice_pitch = def.get("pitch", 1.0)
 	kit = def.kit
 	prefix = player_prefix
@@ -475,20 +479,22 @@ func _ready() -> void:
 		if who == "stiffles":
 			preload("res://scripts/visual/stiffles_expression.gd").attach(sk, self)
 	var voice_path := "res://assets/sounds/%s_tap.wav" % who
-	var tap: AudioStream = load(voice_path) if ResourceLoader.exists(voice_path) else _folk_take()
+	var tap: AudioStream = SPECIES_VOICE.choose(species_bank,"talk",true) if not species_bank.is_empty() else (load(voice_path) if ResourceLoader.exists(voice_path) else _folk_take())
 	speech = Speech.new().setup(body_h, tap, voice_pitch)
+	speech.species_bank = species_bank
 	speech.peripheral = true                                   # phone banter uses the local view, not the action lane
 	speech.whole = true                                         # a real bleat / hum per line, not babble
 	speech.pace = 1.4 if who == "larry" else 0.7                # Larry's quick about it; Stiffles can't be bothered
-	for n in ["hey", "happy", "hello"]:
-		var vp := "res://assets/sounds/%s_%s.wav" % [who, n]
-		if ResourceLoader.exists(vp):
-			speech.streams.append(load(vp))
-	if folk_voice != "":                                       # a townsperson: their own takes
-		for i in range(1, 6):
-			var fp := "res://assets/sfx/voices/%s_%d.wav" % [folk_voice, i]
-			if ResourceLoader.exists(fp):
-				speech.streams.append(load(fp))
+	if species_bank.is_empty():
+		for n in ["hey", "happy", "hello"]:
+			var vp := "res://assets/sounds/%s_%s.wav" % [who, n]
+			if ResourceLoader.exists(vp):
+				speech.streams.append(load(vp))
+		if folk_voice != "":                                       # a townsperson: their own takes
+			for i in range(1, 6):
+				var fp := "res://assets/sfx/voices/%s_%d.wav" % [folk_voice, i]
+				if ResourceLoader.exists(fp):
+					speech.streams.append(load(fp))
 	add_child(speech)
 	if face_pose:
 		speech.line_started.connect(face_pose.speaking)
@@ -535,6 +541,16 @@ func _folk_take() -> AudioStream:
 func play_sound(name_: String, pitch := 1.0) -> void:
 	if roster_dormant:
 		return
+	var cue := SPECIES_VOICE.action_group(name_)
+	if not species_bank.is_empty() and not cue.is_empty():
+		var now := Time.get_ticks_msec()
+		if now-_last_species_cue_ms < 300:return
+		var take := SPECIES_VOICE.choose(species_bank,cue)
+		var sfx = get_node_or_null("/root/Sfx")
+		if take and sfx:
+			_last_species_cue_ms=now
+			sfx.play_stream(take,global_position+Vector3.UP*body_h*.8,-7.,pitch*voice_pitch,"Voice",22.0,3.5)
+		return # do not fall through to mismatched or unverified old calls
 	var path := "res://assets/sounds/%s.wav" % name_
 	if not ResourceLoader.exists(path):
 		path = "res://assets/sounds/%s_%s.wav" % [who, name_]
