@@ -37,9 +37,6 @@ func _ready() -> void:
 	if not is_instance_valid(_game):
 		return
 	_radius = 26.0 if OS.has_feature("mobile") or _game.force_mobile_budget else 41.0
-	var scene := load(MODEL) as PackedScene
-	if scene == null:
-		return
 	var space := get_world_3d().direct_space_state
 	for pair: Array in POCKETS:
 		var surveyed := _fit(space,pair[0],pair[1])
@@ -49,6 +46,24 @@ func _ready() -> void:
 			break
 	if feet.size() != 2:
 		return
+	var snow := StandardMaterial3D.new()
+	snow.albedo_color = Color("#e4f2f8")
+	snow.roughness = .96
+	ball = MeshInstance3D.new()
+	ball.name = "SharedSnowball"
+	ball.mesh = _snow_mesh(.115,12,5,snow)
+	ball.visibility_range_end = _radius+8.
+	ball.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(ball)
+	_make_puff(snow)
+	ready_yard = true
+	set_process(true)
+
+
+func _wake_cast()->void:
+	if not actors.is_empty():return
+	var scene:=load(MODEL) as PackedScene
+	if scene==null:return
 	for i in 2:
 		var child := scene.instantiate() as Node3D
 		child.name = "SnowballChick%d" % (i+1)
@@ -68,18 +83,11 @@ func _ready() -> void:
 					anims.append(player)
 					break
 			player.active = false
-	var snow := StandardMaterial3D.new()
-	snow.albedo_color = Color("#e4f2f8")
-	snow.roughness = .96
-	ball = MeshInstance3D.new()
-	ball.name = "SharedSnowball"
-	ball.mesh = _snow_mesh(.115,12,5,snow)
-	ball.visibility_range_end = _radius+8.
-	ball.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(ball)
-	_make_puff(snow)
-	ready_yard = true
-	set_process(true)
+
+func _release_cast()->void:
+	anims.clear()
+	for actor:Node3D in actors:actor.free()
+	actors.clear()
 
 
 static func _fit(space: PhysicsDirectSpaceState3D,a: Vector2,b: Vector2) -> PackedVector3Array:
@@ -143,16 +151,18 @@ func _process(dt: float) -> void:
 		var near := false
 		var anchor := to_global((feet[0]+feet[1])*.5)
 		for pl in _game.players:
-			if not pl.remote and not pl.leaving and is_instance_valid(pl.pet) and pl.pet.global_position.distance_squared_to(anchor) <= _radius*_radius:
+			if not pl.leaving and is_instance_valid(pl.pet) and pl.pet.global_position.distance_squared_to(anchor)<=pow(_radius+(7.0 if active else 0.0),2):
 				near = true
 				break
 		if active != near:
-			active = near
-			visible = near
+			if near:_wake_cast()
+			active=near and actors.size()==2
+			visible=active
 			for anim in anims:
 				anim.active = near
 			if not near:
 				puff.emitting = false
+				_release_cast()
 	if active:
 		_animate(dt)
 

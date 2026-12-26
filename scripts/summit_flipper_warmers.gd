@@ -87,7 +87,7 @@ func _process(dt: float) -> void:
 		_poll = .24
 		var near := false
 		for seat in _game.players:
-			if not seat.remote and not seat.leaving and is_instance_valid(seat.pet) and seat.pet.global_position.distance_squared_to(global_position) < distance_limit*distance_limit:
+			if not seat.leaving and is_instance_valid(seat.pet) and seat.pet.global_position.distance_squared_to(global_position)<pow(distance_limit+(8.0 if active else 0.0),2):
 				near = true
 				break
 		if active != near:
@@ -97,6 +97,10 @@ func _process(dt: float) -> void:
 			visible = active
 			for clip in clips:
 				clip.active = active
+			if not near:
+				clips.clear()
+				for bird:Node3D in warmers:bird.free()
+				warmers.clear()
 	if not active: return
 	clock += dt
 	for i in mini(2,clips.size()):

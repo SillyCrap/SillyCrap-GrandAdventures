@@ -3,7 +3,7 @@ extends Node3D
 ## loop, and settles on the same bedrock shelf. Reuses the existing penguin
 ## art and real phase-driven weighted bones, one mesh ripple, no AI bodies, lights or sound.
 const SCENIC_POSE := preload("res://scripts/visual/walter_scenic_pose.gd")
-const PENGUIN := preload("res://assets/models/folk/walter.glb")
+const PENGUIN := "res://assets/models/folk/walter.glb"
 const LOOK_IN := 24.0
 const LOOK_OUT := 29.0
 const WATER_LAP := 8.4
@@ -83,8 +83,11 @@ static func _shelf(terrain, source: PackedVector3Array, pool: Vector3, radii: Ve
 	return []
 
 
-func _make() -> void:
-	bird = PENGUIN.instantiate() as Node3D
+func _wake_bird() -> void:
+	if is_instance_valid(bird):return
+	var source:=load(PENGUIN) as PackedScene
+	if source==null:return
+	bird=source.instantiate() as Node3D
 	bird.name = "TarnPenguin"
 	bird.scale = Vector3.ONE*.64
 	bird.process_mode = Node.PROCESS_MODE_DISABLED
@@ -94,6 +97,8 @@ func _make() -> void:
 	anatomy.setup(bird)
 	# The authored model feet are already at the base, as in the hub rig.
 	bird.position = shelf
+
+func _make() -> void:
 	var disk := TorusMesh.new()
 	disk.inner_radius = .29
 	disk.outer_radius = .319
@@ -123,7 +128,11 @@ func _process(dt: float) -> void:
 				active = true
 				break
 		visible = active
-	if not active:
+		if active:_wake_bird()
+		elif is_instance_valid(bird):
+			bird.free();bird=null
+			anatomy=SCENIC_POSE.new()
+	if not active or not is_instance_valid(bird):
 		return
 	time = fmod(time+dt,PERIOD)
 	var direction := into

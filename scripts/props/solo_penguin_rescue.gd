@@ -2,8 +2,8 @@ extends Node3D
 ## A brief, visible recovery flight for Larry. Three full-resolution Walter rigs,
 ## each gripping a separate point on the saddle. The craft has no collision.
 
-const PENGUIN := preload("res://assets/models/folk/walter_mini.glb")
-const CLOSE_PENGUIN := preload("res://assets/models/folk/walter_playable.glb")
+const PENGUIN := "res://assets/models/folk/walter_mini.glb"
+const CLOSE_PENGUIN := "res://assets/models/folk/walter_playable.glb"
 const WING_SHADER := """
 shader_type spatial;
 render_mode cull_disabled;
@@ -100,12 +100,12 @@ func _clear_leg(actor: CharacterBody3D, world: PhysicsDirectSpaceState3D,
 
 func deploy() -> void:
 	for i in 3:
-		var penguin := CLOSE_PENGUIN.instantiate() as Node3D
+		var penguin := (load(CLOSE_PENGUIN) as PackedScene).instantiate() as Node3D
 		var skeletons := penguin.find_children("*","Skeleton3D",true,false)
 		var sk: Skeleton3D = skeletons[0] if not skeletons.is_empty() else null
 		if sk == null:
 			penguin.free()
-			penguin = PENGUIN.instantiate() as Node3D
+			penguin = (load(PENGUIN) as PackedScene).instantiate() as Node3D
 		else:
 			for a: AnimationPlayer in penguin.find_children("*","AnimationPlayer",true,false):
 				a.stop()

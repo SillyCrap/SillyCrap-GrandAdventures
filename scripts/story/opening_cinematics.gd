@@ -118,16 +118,21 @@ func can_prepare_story() -> bool:
 			return false
 	if mouthpiece.has_method("can_prepare_story") and not mouthpiece.can_prepare_story():
 		return false
+	# Verify both identities before acquiring any story rig. Missing authentic
+	# Mayor must not make the Queen resident at the title.
+	for name_ in ["Queen Bee","Mayor Chuanshan"]:
+		var candidate=main.folk.by_name.get(name_)
+		if not is_instance_valid(candidate) or not candidate.has_method("authentic_visual_available") or not candidate.authentic_visual_available():return false
 	for name_ in ["Queen Bee", "Mayor Chuanshan"]:
 		var actor = main.folk.by_name.get(name_)
 		if not is_instance_valid(actor) or not actor.get_script() or actor.get_script().resource_path != "res://scripts/npc.gd":
-			return false
-		if not is_instance_valid(actor.model) or not is_instance_valid(actor.anim) or not actor.anim.has_animation("idle"):
 			return false
 		if name_ == "Queen Bee" and (actor.role != "queenbee" or actor.char_name != name_):
 			return false
 		if name_ == "Mayor Chuanshan" and (actor.role != "mayor_chuanshan" or actor.char_name != name_ or actor.get_meta("owner_source_id", "") != "mayor_chuanshan"):
 			return false
+		actor.ensure_visual()
+		if not is_instance_valid(actor.model) or not is_instance_valid(actor.anim) or not actor.anim.has_animation("idle"):return false
 	return true
 
 func _physics_process(dt: float) -> void:

@@ -28,7 +28,7 @@ func build(at: Vector3, things_to_hit: Array) -> Flock:
 	feather_mat.vertex_color_use_as_albedo = true
 	feather_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	for i in COUNT:
-		var b := _bird()
+		var b := Node3D.new()
 		add_child(b)
 		b.position = centre + Vector3(randf_range(-6, 6), randf_range(-2, 2), randf_range(-6, 6))
 		birds.append({"node": b, "vel": Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)).normalized() * 5.0,
@@ -37,9 +37,11 @@ func build(at: Vector3, things_to_hit: Array) -> Flock:
 
 
 ## A little flying penguin (Walter's lot), flapping; plain birds if the model's missing.
-static var _penguin: PackedScene
-func _bird() -> Node3D:
-	var b := Node3D.new()
+var _penguin: PackedScene
+var _visual_active:=false
+var _visual_poll:=0.0
+func _bird(b:Node3D=null) -> Node3D:
+	if b==null:b=Node3D.new()
 	if _penguin == null:
 		var path := "res://assets/models/folk/walter_mini_rigged.glb"
 		if not ResourceLoader.exists(path):
@@ -79,11 +81,55 @@ func _bird() -> Node3D:
 	return b
 
 
+func _wake_flock()->void:
+	if _visual_active:return
+	for e:Dictionary in birds:
+		_bird(e.node)
+	_visual_active=true
+	# The visible instances, not this scene handle, own their native mesh.
+	_penguin=null
+
+func _release_flock()->void:
+	if not _visual_active:return
+	for e:Dictionary in birds:
+		var n:Node3D=e.node
+		for k:String in ["penguin","penguin_skeleton","penguin_flippers","penguin_flight_trim"]:
+			if n.has_meta(k):n.remove_meta(k)
+		for child:Node in n.get_children():child.free()
+	_visual_active=false
+	_penguin=null
+	if is_instance_valid(song):song.free();song=null
+
+func _ready()->void:
+	if get_tree().root.get_node_or_null("Main")==null:_wake_flock()
+
+func _flock_near()->bool:
+	var main=get_tree().root.get_node_or_null("Main")
+	# Actual world has seats; standalone scenic QA has no Main.
+	if not is_instance_valid(main):return true
+	if main.players.is_empty():return false
+	var reach:=180.0 if _visual_active else 150.0
+	for p in main.all_pets():
+		if is_instance_valid(p) and p.visible and p.global_position.distance_squared_to(to_global(centre))<reach*reach:return true
+	for seat in main.players:
+		if is_instance_valid(seat.cam) and seat.cam.global_position.distance_squared_to(to_global(centre))<reach*reach:return true
+	return false
+
+
 var song: Node3D                    # birdsong rides along with the flock
 
 
 func _process(dt: float) -> void:
 	t += dt
+	_visual_poll-=dt
+	if _visual_poll<=0.0:
+		_visual_poll=.4
+		if _flock_near():_wake_flock()
+		else:_release_flock()
+	if not _visual_active:
+		# Keep the world clock; no hidden O(N²) steering, skeleton flaps or
+		# bird particles in a distant district. Recenter beyond draw reach.
+		return
 	if song == null:
 		song = Node3D.new(); add_child(song)
 		var s = get_node_or_null("/root/Sfx")

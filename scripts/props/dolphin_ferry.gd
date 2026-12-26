@@ -46,6 +46,9 @@ var _ride_duration := FLIGHT
 var _can_board := Callable()
 var _open := Callable()               # is that stop open yet, never mind who's asking (nothing: they all are)
 var _berth_offset := Callable()
+var _visual_phase_seed:=1.1
+var _visual_poll:=0.0
+var _body_yaw:=0.0
 
 
 func build(main_, dock: Vector3, summit: Vector3, dock_land: Vector3, summit_land: Vector3) -> DolphinFerry:
@@ -130,21 +133,25 @@ func build_circuit(main_, saddles: PackedVector3Array, landings: PackedVector3Ar
 
 func _build_dolphin(dock_x: float) -> void:
 	add_to_group("dolphin"); set_meta("wingspan", SIZE * 1.6)               # (docks feel it go by: buildings/downdraft.gd)
+	_visual_phase_seed=1.1 if dock_x>=0.0 else 3.6
+	_saddle()
+
+func _mount_body()->void:
+	if is_instance_valid(body):return
 	var path := "res://assets/models/sky/dolphin_seraphic.glb"
 	if ResourceLoader.exists(path):
 		body = (load(path) as PackedScene).instantiate()
 		body.scale = Vector3.ONE * SIZE
-		body.rotation.y = 0.0                                      # imported nose points +Z, along the saddle
+		body.rotation.y=_body_yaw
 		body.position.y = -SIZE * 0.9                               # (its back just under the saddle)
 		Anime.toonify(body, 0.008 / SIZE)
 		add_child(body)
-		face = preload("res://scripts/props/dolphin_expression.gd").attach(body, 1.1 if dock_x >= 0.0 else 3.6)
+		face = preload("res://scripts/props/dolphin_expression.gd").attach(body,_visual_phase_seed)
 		anim = _anim_in(body)
 		if anim and anim.has_animation("fly"):
 			anim.get_animation("fly").loop_mode = Animation.LOOP_LINEAR
 			anim.play("fly")
 			anim.speed_scale = 0.4
-	_saddle()
 
 
 ## A saddle of crates and a rope harness on its back.
@@ -276,10 +283,33 @@ func _anim_in(n: Node) -> AnimationPlayer:
 
 
 func _ready() -> void:
+	# Standalone rig QA retains its eager visual; actual mountain fetches
+	# the body only near a viewer, while route/collider remains authoritative.
+	if get_tree().root.get_node_or_null("Main")==null:_mount_body()
 	# Godot enables script callbacks on entering the tree. Scenic cargo
 	# callers may have disabled physics while still assembling detached docks.
 	if _freight_only:
 		set_physics_process(false)
+
+
+func _process(dt:float)->void:
+	_visual_poll-=dt
+	if _visual_poll>0.0:return
+	_visual_poll=.35
+	var host=get_tree().root.get_node_or_null("Main")
+	if not is_instance_valid(host):return
+	if host.players.is_empty() and riders.is_empty():return
+	var close:=not riders.is_empty()
+	var reach:=590.0 if is_instance_valid(body) else 510.0
+	for pet in host.all_pets():
+		if is_instance_valid(pet) and pet.visible and pet.global_position.distance_squared_to(global_position)<reach*reach:close=true;break
+	if not close:
+		for pl in host.players:
+			if is_instance_valid(pl.cam) and pl.cam.global_position.distance_squared_to(global_position)<reach*reach:close=true;break
+	if close:_mount_body()
+	elif is_instance_valid(body):
+		anim=null;face=null
+		body.free();body=null
 
 
 func _physics_process(dt: float) -> void:
@@ -361,11 +391,9 @@ func _wait_at_dock(dt: float) -> void:
 	var bob := 0.0 if _circuit else sin(now * 1.1) * 0.15 * smoothstep(0.0, 0.9, _dock_age)
 	position = dock_saddle(at_stop) + Vector3(0, bob, 0)
 	rotation.y = _dock_face(at_stop)
-	if body:
-		# The legacy return flips only its artwork on the existing
-		# symmetrical collider. A circuit instead turns during flight.
-		body.rotation.y = 0.0 if _circuit else PI * (1.0 - smoothstep(0.12, DOCK_TURN, _dock_age))
-		cradle.rotation.y = body.rotation.y
+	_body_yaw=0.0 if _circuit else PI*(1.0-smoothstep(0.12,DOCK_TURN,_dock_age))
+	cradle.rotation.y=_body_yaw
+	if is_instance_valid(body):body.rotation.y=_body_yaw
 	if anim:
 		anim.speed_scale = lerpf(anim.speed_scale, 0.4, 1.0 - exp(-dt * 3.5))
 	if cooldown > 0.0:
@@ -576,9 +604,9 @@ func _land() -> void:
 	position = dock_saddle(at_stop)
 	rotation = Vector3(0, _dock_face(at_stop), 0)
 	_dock_age = 0.0
-	if body:
-		body.rotation.y = 0.0 if _circuit else PI
-		cradle.rotation.y = body.rotation.y
+	_body_yaw=0.0 if _circuit else PI
+	cradle.rotation.y=_body_yaw
+	if is_instance_valid(body):body.rotation.y=_body_yaw
 	for r: Array in riders:
 		var pet = r[0]
 		if not is_instance_valid(pet) or pet.get_meta("dolphin_ride", null) != self:

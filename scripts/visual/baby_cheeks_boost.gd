@@ -4,7 +4,7 @@ const RUN_TIME := 0.15
 const CONTACT_TIME := 0.23
 const FEATHER_TIME := 0.43
 const MOTION := preload("res://scripts/visual/cheeks_air_motion.gd")
-const CHICK := preload("res://assets/models/folk/chick.glb")
+const CHICK := "res://assets/models/folk/chick.glb"
 var owner_pet: Node3D
 var side := Vector3.RIGHT
 var model: Node3D
@@ -28,7 +28,7 @@ func setup(pet: Node3D, heading: Vector3, floor_y: float) -> void:
 func _ready() -> void:
 	name = "BabyCheeksBoost"
 	# Own the presentation only; the current real chick squad is never touched.
-	model = CHICK.instantiate() as Node3D
+	model = (load(CHICK) as PackedScene).instantiate() as Node3D
 	model.scale = Vector3.ONE * 0.57
 	add_child(model)
 	var players := model.find_children("*", "AnimationPlayer")

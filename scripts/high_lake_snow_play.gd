@@ -285,6 +285,11 @@ func _ell(parent:Node3D,pos:Vector3,radii:Vector3,mat:Material,tilt:=0.)->void:
 
 func _ready()->void:
 	_game=get_tree().root.get_node_or_null("Main")
+	_running=false
+	set_process(true)
+
+func _wake_cast()->void:
+	if not kids.is_empty():return
 	var scene:=load(CHILD_SCENE) as PackedScene
 	if not scene:return
 	for i in 2:
@@ -310,7 +315,14 @@ func _ready()->void:
 	add_child(snowball)
 	set_meta("playing_children",kids.size())
 	_build_thief()
-	set_process(true)
+
+func _release_cast()->void:
+	for child:Node3D in kids:child.free()
+	kids.clear();clips.clear()
+	for child in [snowball,mallow,hand_block]:
+		if is_instance_valid(child):child.free()
+	snowball=null;mallow=null;hand_block=null;mallow_clip=null;_gait=""
+	if is_instance_valid(wall_block):wall_block.show()
 
 func _process(dt:float)->void:
 	_polled-=dt
@@ -319,18 +331,20 @@ func _process(dt:float)->void:
 		var close:=not is_instance_valid(_game)
 		if is_instance_valid(_game):
 			for slot in _game.players:
-				if is_instance_valid(slot.pet) and not slot.remote and not slot.leaving and slot.pet.global_position.distance_squared_to(_ground(YARD))<42.*42.:
+				if is_instance_valid(slot.pet) and not slot.leaving and slot.pet.global_position.distance_squared_to(_ground(YARD))<pow(50. if _running else 42.,2):
 					close=true
 					break
 		_running=close
+		if close:_wake_cast()
+		elif not kids.is_empty():_release_cast()
 		for i in kids.size():
 			kids[i].visible=close
 			if is_instance_valid(clips[i]):clips[i].active=close
-		snowball.visible=close
+		if is_instance_valid(snowball):snowball.visible=close
 		if is_instance_valid(mallow):
 			mallow.visible=close
 			if is_instance_valid(mallow_clip):mallow_clip.active=close
-	if not _running:
+	if not _running or kids.size()<2 or not is_instance_valid(snowball):
 		if is_instance_valid(hand_block):hand_block.hide()
 		return
 	var old:=_heist_time

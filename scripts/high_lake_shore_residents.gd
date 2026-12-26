@@ -33,6 +33,7 @@ var _game:Node
 var _actors:Array[Node3D]=[]
 var _clips:Array[AnimationPlayer]=[]
 var _active:Array[bool]=[]
+var _away_for:Array[float]=[]
 var _routes:Array=[]
 var _next_track:Array[float]=[]
 var _distance:Array[float]=[]
@@ -58,6 +59,7 @@ func build(terrain)->Node3D:
 		_actors.append(actor)
 		_clips.append(null)
 		_active.append(false)
+		_away_for.append(0.0)
 		_next_track.append(0.)
 		var route:Array=info[5]
 		_routes.append(route)
@@ -180,11 +182,17 @@ func _process(dt:float)->void:
 			var close:=not is_instance_valid(_game)
 			if is_instance_valid(_game):
 				for slot in _game.players:
-					if not slot.remote and not slot.leaving and is_instance_valid(slot.pet) and slot.pet.global_position.distance_squared_to(_actors[i].global_position)<39.*39.:
+					if not slot.leaving and is_instance_valid(slot.pet) and slot.pet.global_position.distance_squared_to(_actors[i].global_position)<pow(48. if _active[i] else 39.,2):
 						close=true
 						break
 			_active[i]=close
-			if close:_fit(i)
+			if close:
+				_away_for[i]=0.;_fit(i)
+			else:
+				_away_for[i]+=.37
+				if _away_for[i]>=2.0 and _actors[i].get_child_count()>0:
+					_clips[i]=null
+					for child:Node in _actors[i].get_children():child.free()
 			_actors[i].visible=close
 			if is_instance_valid(_clips[i]):
 				_clips[i].active=close

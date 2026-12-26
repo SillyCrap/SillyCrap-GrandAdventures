@@ -12,6 +12,9 @@ const TIMBER := Color("#4d3525")
 const BRASS := Color("#b9894b")
 var terrain: Node
 var _mats := {}
+var _actor_leases:Array=[]
+var _actor_survey:=0.0
+var _actor_near:=false
 
 static func install(level: Node3D, ground: Node) -> Node3D:
 	if level.has_node("TwoSpoonsIceCream"):
@@ -231,16 +234,14 @@ func _wagon_and_attendant() -> void:
 	var attendant := _actor("badger_patrol",self,Vector3(2.51,-.72,3.05),.52,1.12,"StationAttendant")
 	if attendant:
 		_ground(attendant,.004)
-		var player := attendant.find_child("AnimationPlayer", true, false) as AnimationPlayer
-		if player and player.has_animation("idle"):
-			player.get_animation("idle").loop_mode = Animation.LOOP_LINEAR
-			player.play("idle")
+
 	_actor("yak",wagon,Vector3(0,0,3.45),0.,1.52,"WagonDraft")
 
 func _actor(asset: String, parent: Node3D, at: Vector3, yaw: float, size: float, label: String) -> Node3D:
-	var scene := load("res://assets/models/folk/%s.glb" % asset) as PackedScene
-	if scene == null: return null
-	var node := scene.instantiate() as Node3D
+	var path:="res://assets/models/folk/%s.glb"%asset
+	if not ResourceLoader.exists(path):return null
+	var node:=Node3D.new()
+	_actor_leases.append([node,path])
 	node.name = label
 	node.scale = Vector3.ONE * size
 	node.rotation.y = yaw
@@ -248,6 +249,31 @@ func _actor(asset: String, parent: Node3D, at: Vector3, yaw: float, size: float,
 	parent.add_child(node)
 	_ground(node)
 	return node
+
+
+## The wagon, custody and shop are always logical. Their two actor visuals
+## are a local lease, independent of the wagon's persistent art/collision.
+func _process(dt:float)->void:
+	_actor_survey-=dt
+	if _actor_survey>0.0:return
+	_actor_survey=.4
+	var close:=false
+	var radius:=110.0 if _actor_near else 90.0
+	for p in get_tree().get_nodes_in_group("pet"):
+		if p.visible and p.global_position.distance_squared_to(global_position)<radius*radius:close=true;break
+	_actor_near=close
+	for row:Array in _actor_leases:
+		var node:Node3D=row[0]
+		if not is_instance_valid(node):continue
+		if close and node.get_child_count()==0:
+			var packed:=load(row[1]) as PackedScene
+			if packed==null:continue
+			node.add_child(packed.instantiate())
+			if node.name=="StationAttendant":
+				var player:=node.find_child("AnimationPlayer",true,false) as AnimationPlayer
+				if is_instance_valid(player) and player.has_animation("idle"):player.get_animation("idle").loop_mode=Animation.LOOP_LINEAR;player.play("idle")
+		elif not close:
+			for child:Node in node.get_children():child.free()
 
 func _ground(node: Node3D, clearance := .035) -> void:
 	var at := node.global_position

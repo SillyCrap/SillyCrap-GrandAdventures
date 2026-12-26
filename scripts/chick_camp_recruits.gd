@@ -27,8 +27,9 @@ func setup(main_:Node,platoons:Array)->Node:
 		for recruit in group["members"]:
 			recruits.append(recruit)
 			recruit.collision_layer=0
-			for mesh:MeshInstance3D in recruit.model_root.find_children("*","MeshInstance3D",true,false):
-				mesh.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			recruit.on_visual_ready(func(model):
+				for mesh:MeshInstance3D in model.find_children("*","MeshInstance3D",true,false):
+					mesh.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
 	_set_awake(false)
 	return self
 

@@ -5,7 +5,7 @@ const ANCHOR := Vector3(176.,43.70,-336.)
 const RAMP := Vector2(172.5,-336.)
 const WIDTH := 2.65
 const SHIP := preload("res://scripts/pirate_reserved_ship.gd")
-const CAPTAIN := preload("res://assets/models/folk/cat_frantic.glb")
+const CAPTAIN := "res://assets/models/folk/cat_frantic.glb"
 const SPEECH := preload("res://scripts/speech.gd")
 const REPLY := "Another time Meowtee"
 const QUAY_JADE := Color("#324f48")
@@ -19,8 +19,8 @@ const SWITCHBACK := [Vector3(147.7,43.24,-336.),Vector3(152.,45.59,-337.),
 const DECK := Rect2(0.,-4.8,14.,9.6)
 const CARGO_SHED := preload("res://scripts/visual/cargo_shed_interior.gd")
 const FILL := preload("res://assets/models/kit/cliff_house.glb")
-const CAT := preload("res://assets/models/folk/cat_honey.glb")
-const DOLPHIN := preload("res://assets/models/sky/dolphin_seraphic.glb")
+const CAT := "res://assets/models/folk/cat_honey.glb"
+const DOLPHIN := "res://assets/models/sky/dolphin_seraphic.glb"
 const WOOD := [Color("#705039"),Color("#836048"),Color("#916d4f"),Color("#604431")]
 const FRAME := Color("#493526")
 const IRON := Color("#303334")
@@ -81,13 +81,12 @@ func _make() -> void:
 	_sign("CAT BURGLAR DOCKS",Vector3(2.4,1.55,-2.79),-PI*.5,.0095)
 	_beam(Vector3(2.49,.0,-2.79),Vector3(2.49,1.62,-2.79),.16,FRAME)
 	_sign("FREIGHT ONLY  ·  NO PASSENGERS",Vector3(12.95,1.27,2.6),-PI*.5,.006)
-	_fly = DOLPHIN.instantiate() as Node3D
+	_fly = Node3D.new()
 	_fly.name = "OutboundFreightDolphin"
 	_fly.scale = Vector3.ONE*2.7
 	_fly.add_to_group("dolphin"); _fly.set_meta("wingspan", 12.0)
 	preload("res://scripts/buildings/downdraft.gd").on(self, Transform3D(Basis.IDENTITY, Vector3(7.0, 0.0, -4.6)), Vector2(13.6, 9.2), 0.7)
 	add_child(_fly)
-	_freight_anim = _local_cycle(_fly, &"fly")
 	_move_dolphin(0.)
 	_flush()
 
@@ -153,14 +152,12 @@ func _ship_quay() -> void:
 		_beam(middle,end,.056,ROPE)
 	_moored_ship=SHIP.new().build(MOORED_HULL)
 	add_child(_moored_ship)
-	_captain=CAPTAIN.instantiate() as Node3D
+	_captain=Node3D.new()
 	_captain.name="ReservedBerthCaptain"
 	_captain.position=CAPTAIN_FEET
 	_captain.rotation.y=PI
 	_captain.scale=Vector3.ONE*.90
 	add_child(_captain)
-	_captain_idle = _local_cycle(_captain,&"idle")
-	if _captain_idle: _captain_idle.active = false
 	_captain.hide()
 	_captain_speech=SPEECH.new().setup(1.05,null,1.15)
 	_captain_speech.name="CaptainDialogue"
@@ -295,7 +292,7 @@ func _warehouse() -> void:
 
 func _dockhand() -> void:
 	# One anonymous crew member, not another named cat or the story companion.
-	_crew = CAT.instantiate() as Node3D
+	_crew = (load(CAT) as PackedScene).instantiate() as Node3D
 	_crew.name = "FreightWatchCat"
 	_crew.position = AT_CRATE
 	_crew.rotation.y = 1.0
@@ -422,18 +419,32 @@ func _process(delta: float) -> void:
 	_check_time -= delta
 	if _check_time <= 0.:
 		_check_time = .41
+		var was_watching:=_watching
 		_watching = false
 		var game := get_tree().current_scene
 		_check_reserved_captain(game)
 		if game and game.get("players") is Array:
-			var radius := MOBILE_WATCH_RADIUS if game.call("_mobile_mode") else WATCH_RADIUS
+			var radius := (MOBILE_WATCH_RADIUS if game.call("_mobile_mode") else WATCH_RADIUS)+(12.0 if was_watching else 0.0)
 			for seat in game.players:
-				if not seat.remote and not seat.leaving and is_instance_valid(seat.pet) and seat.pet.global_position.distance_squared_to(global_position) < radius*radius:
+				if not seat.leaving and is_instance_valid(seat.pet) and seat.pet.global_position.distance_squared_to(global_position) < radius*radius:
 					_watching = true
 					break
+		if _watching:
+			if _captain.get_child_count()==0:
+				var captain_art:PackedScene=load(CAPTAIN)
+				if captain_art:_captain.add_child(captain_art.instantiate());_captain_idle=_local_cycle(_captain,&"idle")
+			if _fly.get_child_count()==0:
+				var freight_art:PackedScene=load(DOLPHIN)
+				if freight_art:_fly.add_child(freight_art.instantiate());_freight_anim=_local_cycle(_fly,&"fly")
+		else:
+			_captain_idle=null;_freight_anim=null
+			for a:Node in [_captain,_fly]:
+				for child:Node in a.get_children():child.free()
+			if is_instance_valid(_crew):_crew.free();_crew=null;_crew_anim=null;_crew_rig=null;_signal=null;_crew_action=&""
 		_captain.visible=_watching
 		if _captain_idle: _captain_idle.active=_watching
 		if _freight_anim: _freight_anim.active=_watching and _fly.visible
+		if not _watching:_fly.visible=false
 		if _watching and not is_instance_valid(_crew): _dockhand()
 		if is_instance_valid(_crew):
 			_crew.visible = _watching

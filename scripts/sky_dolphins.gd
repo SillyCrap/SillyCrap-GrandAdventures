@@ -28,20 +28,7 @@ func build() -> SkyDolphins:
 		var w := Node3D.new()
 		w.name = "Dolphin%d" % (i + 1); w.add_to_group("dolphin"); w.set_meta("wingspan", SCALE * 1.6)
 		add_child(w)
-		var body := (load(MODELS[i]) as PackedScene).instantiate() as Node3D
-		body.scale = Vector3.ONE * SCALE
-		body.rotation.y = PI                                    # (the model faces -Y/+Z; look_at points -Z)
-		body.position.y = -SCALE * 0.4
-		Anime.toonify(body)
-		w.add_child(body)
-		var face := preload("res://scripts/props/dolphin_expression.gd").attach(body, 0.8 + i * 2.4)
-		var ap := _anim_in(body)
-		if ap and ap.has_animation("fly"):
-			ap.get_animation("fly").loop_mode = Animation.LOOP_LINEAR
-			ap.play("fly")
-			ap.speed_scale = 0.55
-			ap.seek(i * 1.3, true)
-		var e := {"node": w, "anim": ap, "face": face, "centre": Vector3(0, 0, 40) + Vector3(rng.randf_range(-40, 40), 0, rng.randf_range(-40, 40)),
+		var e := {"node":w,"anim":null,"face":null,"body":null,"model":MODELS[i],"visual_scale":SCALE,"vertical":-SCALE*.4,"face_seed":.8+i*2.4,"pose_seed":i*1.3,"centre": Vector3(0, 0, 40) + Vector3(rng.randf_range(-40, 40), 0, rng.randf_range(-40, 40)),
 			"radius": Vector2(210.0 + i * 60.0, 150.0 + i * 40.0), "a": rng.randf() * TAU, "dir": 1.0 if i == 0 else -1.0,
 			"alt": HIGH + i * 25.0, "pass_t": rng.randf_range(90.0, 150.0) + i * 70.0, "low": 0.0}
 		e.steam = _steam()
@@ -73,19 +60,8 @@ func _far_pods() -> void:
 			var flyer := Node3D.new()
 			flyer.name = "FarDolphin%d_%d" % [k, j]
 			add_child(flyer)
-			var body := (load(model) as PackedScene).instantiate() as Node3D
-			body.scale = Vector3.ONE * SCALE * rng.randf_range(0.6, 0.8)
-			body.rotation.y = PI   # imported nose points +Z; our oriented wrapper travels along -Z
-			Anime.toonify(body)
-			flyer.add_child(body)
-			preload("res://scripts/props/dolphin_expression.gd").attach(body, 1.4 + k * 1.71 + j * 2.3)
-			var ap := _anim_in(body)
-			if ap and ap.has_animation("fly"):
-				ap.get_animation("fly").loop_mode = Animation.LOOP_LINEAR
-				ap.play("fly")
-				ap.seek(fmod(rng.randf() * 2.0, ap.get_animation("fly").length), true)
-			# Draw the former per-flyer seed values in their old order. This
-			# preserves the RNG sequence for the town swoop scheduler.
+			var visual_scale:=SCALE*rng.randf_range(.6,.8)
+			var pose_seed:=rng.randf()*2.0
 			var angle := rng.randf() * TAU
 			var rate := (0.012 + rng.randf() * 0.006) * (1.0 if k % 2 == 0 else -1.0)
 			var lift_phase := rng.randf() * TAU
@@ -94,7 +70,53 @@ func _far_pods() -> void:
 				pod["rate"] = rate
 				pod["lift_phase"] = lift_phase
 				_pods.append(pod)
-			far.append({"node": flyer, "anim": ap, "pod": pod, "slot": j, "lift": 0.0})
+			far.append({"node":flyer,"anim":null,"face":null,"body":null,"model":model,"visual_scale":visual_scale,"vertical":0.0,"face_seed":1.4+k*1.71+j*2.3,"pose_seed":pose_seed,"pod":pod,"slot":j,"lift":0.0})
+
+
+var _visual_poll:=0.0
+func _mount_whale(e:Dictionary)->void:
+	if is_instance_valid(e.body):return
+	var packed:=load(e.model) as PackedScene
+	if packed==null:return
+	var body:=packed.instantiate() as Node3D
+	body.scale=Vector3.ONE*float(e.visual_scale)
+	body.rotation.y=PI
+	body.position.y=float(e.vertical)
+	Anime.toonify(body)
+	e.node.add_child(body)
+	e.body=body
+	e.face=preload("res://scripts/props/dolphin_expression.gd").attach(body,float(e.face_seed))
+	var ap:=_anim_in(body)
+	e.anim=ap
+	if ap and ap.has_animation("fly"):
+		ap.get_animation("fly").loop_mode=Animation.LOOP_LINEAR
+		ap.play("fly")
+		ap.speed_scale=.55
+		ap.seek(fposmod(float(e.pose_seed)+t*.5,maxf(.01,ap.get_animation("fly").length)),true)
+
+func _release_whale(e:Dictionary)->void:
+	if not is_instance_valid(e.body):return
+	e.anim=null;e.face=null
+	var body:Node3D=e.body
+	e.body=null
+	body.free()
+
+func _visual_tick()->void:
+	var host:=get_tree().root.get_node_or_null("Main")
+	if not is_instance_valid(host):return
+	var eyes:=PackedVector3Array()
+	if not host.players.is_empty():
+		for p in host.all_pets():
+			if is_instance_valid(p) and p.visible:eyes.append(p.global_position)
+		for pl in host.players:
+			if is_instance_valid(pl.cam):eyes.append(pl.cam.global_position)
+	for e:Dictionary in whales+far:
+		var reach:=780.0 if is_instance_valid(e.body) else 670.0
+		var close:=false
+		for eye:Vector3 in eyes:
+			if eye.distance_squared_to(e.node.global_position)<reach*reach:close=true;break
+		if close:_mount_whale(e)
+		else:_release_whale(e)
 
 
 func _far_course(pod: Dictionary, angle: float) -> Vector3:
@@ -159,10 +181,16 @@ func _land(p: Vector3) -> float:
 
 
 func _ready() -> void:
+	if get_tree().root.get_node_or_null("Main")==null:
+		for e:Dictionary in whales+far:_mount_whale(e)
 	_step(0.0)
 
 
 func _process(dt: float) -> void:
+	_visual_poll-=dt
+	if _visual_poll<=0.0:
+		_visual_poll=.55
+		_visual_tick()
 	_step(dt)
 
 
@@ -213,11 +241,16 @@ func _step(dt: float) -> void:
 			ap.speed_scale = lerpf(0.30, 0.64, inverse_lerp(0.13, 0.77, _stroke_rate(i * 2.3)))
 		if e.face:
 			e.face.attentive = lowness > 0.28
-		if e.low > 0.0 and lowness > 0.28 and not e.get("narrated", false) and t >= float(e.get("narration_probe", 0.0)):
+		if is_instance_valid(e.body) and e.low > 0.0 and lowness > 0.28 and not e.get("narrated", false) and t >= float(e.get("narration_probe", 0.0)):
 			e.narration_probe = t + 0.35
 			e.narrated = Narrator.offer_dolphin(w)
 		# steam pours off the hot body; sweat rains from the belly when it's low
 		var steam: CPUParticles3D = e.steam
+		var visual_on:=is_instance_valid(e.body)
+		steam.emitting=visual_on
+		if not visual_on:
+			e.rain.emitting=false;e.shadow.visible=false
+			continue
 		steam.global_position = at - fwd * SCALE * 0.65              # off the tail, so it trails behind (you see the whale)
 		steam.direction = -fwd + Vector3(0, 0.3, 0)
 		var rain: CPUParticles3D = e.rain
@@ -225,6 +258,7 @@ func _step(dt: float) -> void:
 		rain.emitting = lowness > 0.4
 		# its shadow on the ground (a soft dark oval, bigger and fainter the higher it is)
 		var sh: MeshInstance3D = e.shadow
+		sh.visible=true
 		var ground := _ground_y(at)
 		sh.global_position = Vector3(at.x, ground + 0.08, at.z)
 		sh.rotation.y = atan2(fwd.x, fwd.z)
