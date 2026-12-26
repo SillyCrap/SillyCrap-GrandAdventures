@@ -81,6 +81,11 @@ class Frog extends LOCAL.Resident:
 	func doing() -> String: return "" if day.is_empty() else now()[0]
 
 	func _physics_process(dt: float) -> void:
+		if stream_visual and not has_visual():
+			clock+=dt
+			if is_instance_valid(tie):tie.visible=false
+			return
+		if is_instance_valid(tie):tie.visible=true
 		if day.is_empty(): super(dt); _notice(dt); return
 		clock += dt; t += dt; var s: Array = now(); var to: Vector3 = s[2]; var before := global_position; velocity = Vector3.ZERO; state = "idle"
 		match s[0]:
@@ -200,6 +205,7 @@ class Frog extends LOCAL.Resident:
 		return null
 
 	func _tied() -> void:
+		if not is_instance_valid(bones) or toe<0:return
 		var end := bones.global_transform * bones.get_bone_global_pose(toe).origin; var way := end - tied_to
 		if way.length() > 0.1: var b := Basis.looking_at(-way.normalized()) * Basis.from_scale(Vector3(1, 1, way.length() / 2.6)); tie.global_transform = Transform3D(b, tied_to - b.y * 3.0)
 
@@ -291,8 +297,11 @@ static func swimmer(points: Array) -> Array:
 func _make(w: Array) -> void:
 	var o: Dictionary = w[4]; var walk: Array = o.get("walk", []); var at: Vector3 = w[3][0][2] if not w[3].is_empty() else walk[0]
 	var n := Frog.new(); n.bog = self; n.setup({"name": w[0], "role": LOCAL.RESIDENT_ROLE, "model": o.get("as", "ralph"), "height": w[1], "at": at, "voice": o.get("as", "ralph"), "pitch": w[2], "gait": "walk" if o.has("as") else "hop", "roam": 0.0, "speed": 0.95, "vary": true}, folk)
-	n.name = String(w[0]).validate_node_name().replace(" ", ""); n.remove_from_group("folk"); n.add_to_group(&"wader"); n.collision_layer = 0; n.bones = n._find_skeleton(n.model)
-	if not o.has("as"): POSES.apply(n.anim, n.bones)
+	n.name = String(w[0]).validate_node_name().replace(" ", ""); n.remove_from_group("folk"); n.add_to_group(&"wader"); n.collision_layer = 0
+	n.on_visual_ready(func(m):
+		n.bones=n._find_skeleton(m)
+		if not o.has("as"):POSES.apply(n.anim,n.bones)
+		if o.has("tied") and is_instance_valid(n.bones):n.toe=n.bones.find_bone("foot.R"))
 	n.lines.assign(o.get("says", _some_lines(hash(w[0])))); n.goods = o.get("goods", ""); n.day = w[3]; n.began = at; n.t = _dice.randf_range(0.0, 6.0) if n.day.size() < 2 else 0.0; n.next_rude = _dice.randf_range(3.0, 12.0); n.extra["next_puff"] = _dice.randf_range(1.0, 9.0)
 	if not n.day.is_empty() and n.day[0].size() > 3: n.facing = n.day[0][3]
 	for p: Vector3 in walk + walk.slice(1, -1): n.routine.append([p, "view", 2.5])
@@ -300,10 +309,11 @@ func _make(w: Array) -> void:
 	if o.has("as"): n.smokes = false; n.next_rude = INF                                 # (that's a frog thing)
 	var roll := Node3D.new(); n.model_root.add_child(roll); n.extra["blunt"] = roll      # (it's already in their mouth: this only says there's smoke)
 	add_child(n); n.position = at; frogs.append(n)
-	for m: MeshInstance3D in n.model.find_children("*", "MeshInstance3D", true, false):
-		m.visibility_range_end = FINE.reach(105.0)
-		if FINE.lite: m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	if o.has("tied"): n.toe = n.bones.find_bone("foot.R"); n.tied_to = o.tied; n.tie = MAKER.own("toe rope", {"style": "frog", "seed": 1, "place": "marsh"}, _draw_rope, 40.0); n.tie.top_level = true; n.add_child(n.tie)
+	n.on_visual_ready(func(model):
+		for m:MeshInstance3D in model.find_children("*","MeshInstance3D",true,false):
+			m.visibility_range_end=FINE.reach(105.0)
+			if FINE.lite:m.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+	if o.has("tied"): n.tied_to = o.tied; n.tie = MAKER.own("toe rope", {"style": "frog", "seed": 1, "place": "marsh"}, _draw_rope, 40.0); n.tie.top_level = true; n.add_child(n.tie)
 	if o.has("rocks"): n.rocks = o.rocks; o.rocks.sitter = n
 	if o.has("rod"): var rod := MAKER.own("honey rod", {"style": "frog", "seed": 1, "place": "marsh"}, _draw_rod, 45.0); rod.scale = Vector3.ONE * w[1]; n.model_root.add_child(rod)
 	if o.has("lute"): var j := MAKER.own("frog lute", {"style": "frog", "seed": 1, "place": "marsh"}, _draw_lute, 45.0); j.scale = Vector3.ONE * w[1] * 0.62; j.position = Vector3(0.03, 0.26, 0.24) * w[1]; j.rotation = Vector3(-0.5, 0.0, 1.12); n.model_root.add_child(j); _tune(n)

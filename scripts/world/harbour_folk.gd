@@ -53,6 +53,7 @@ class Hand extends LOCAL.Resident:
 	func now() -> Array: return day[step]
 
 	func _physics_process(dt: float) -> void:
+		if stream_visual and not has_visual():clock+=dt;return
 		clock += dt; velocity = Vector3.ZERO; state = "idle"; var lean := 0.0; var roll := 0.0; var up := 0.0; extra["at_stop"] = true
 		if ring >= 0: _queue(dt)
 		elif day.is_empty(): return
@@ -195,9 +196,11 @@ func _make(w: Array) -> void:
 		if late < n.now()[1]: n.t = late; break
 		late -= n.now()[1]; n.began = n.now()[2] if n.now()[0] != "fly" else n.began; n.step = (n.step + 1) % n.day.size()
 	if o.has("box"): var b := MAKER.own("carried crate", {"style": "dock", "seed": 2, "place": PLACE.PLACE}, func(s, r, _look, _p): load("res://scripts/buildings/harbour.gd")._box(s, Vector3(0, 0.26, 0), Vector3(0.62, 0.50, 0.50), r), 40.0); b.position = Vector3(0, 0.36, 0.40); n.model_root.add_child(b); for c in b.find_children("*", "CollisionObject3D", true, false): c.free()
-	if o.has("sleeps"): var z := Timer.new(); z.wait_time = 3.6; z.autostart = true; n.add_child(z); z.timeout.connect(func(): if n.visible and not n.speech.speaking(): load("res://scripts/anime.gd").emote(n, "zzz", 1.8))
-	for m: MeshInstance3D in n.model.find_children("*", "MeshInstance3D", true, false):
-		m.visibility_range_end = FINE.reach(110.0); if FINE.lite: m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if o.has("sleeps"): var z := Timer.new(); z.wait_time = 3.6; z.autostart = true; n.add_child(z); z.timeout.connect(func(): if n.visible and n.has_visual() and not n.speech.speaking(): load("res://scripts/anime.gd").emote(n, "zzz", 1.8))
+	n.on_visual_ready(func(model):
+		for m:MeshInstance3D in model.find_children("*","MeshInstance3D",true,false):
+			m.visibility_range_end=FINE.reach(110.0)
+			if FINE.lite:m.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
 	_feet.call_deferred(n); hands.append(n); _sleep(n, not awake)
 
 

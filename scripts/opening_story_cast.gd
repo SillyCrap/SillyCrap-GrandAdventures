@@ -32,7 +32,7 @@ func _offline() -> bool:
 func _actor(who: String):
 	if not is_instance_valid(main) or not is_instance_valid(main.folk):return null
 	var a=main.folk.by_name.get(who)
-	if not is_instance_valid(a) or not a is CharacterBody3D or not a.get_script() or a.get_script().resource_path!="res://scripts/npc.gd" or not is_instance_valid(a.model):return null
+	if not is_instance_valid(a) or not a is CharacterBody3D or not a.get_script() or a.get_script().resource_path!="res://scripts/npc.gd" or not a.authentic_visual_available():return null
 	if who==QUEEN_ID:
 		return a if a.role=="queenbee" and a.char_name==QUEEN_ID else null
 	if who==MAYOR_ID:

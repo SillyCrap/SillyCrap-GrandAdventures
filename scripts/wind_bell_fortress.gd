@@ -809,8 +809,9 @@ func _populate(host: Node) -> void:
 		n.extra["routine_reach"]=.46
 		n.set_meta("windbell_cow",true)
 		n.next_line=INF
-		COW_FINISH.apply(n.model,look)
-		COW_FINISH.attach_job_wear(n.model,entry.job,look)
+		n.on_visual_ready(func(m):
+			COW_FINISH.apply(m,look)
+			COW_FINISH.attach_job_wear(m,entry.job,look))
 		casts.append(n)
 
 func _wall(a:Vector3,b:Vector3,h:float) -> void:

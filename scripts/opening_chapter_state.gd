@@ -255,11 +255,11 @@ func complete_ambush(main, game, director, token: int) -> bool:
 func _canonical_actor(main, actor, beat: String) -> bool:
 	if not is_instance_valid(actor) or not actor is Node3D or not actor.get_script() or actor.get_script().resource_path!="res://scripts/npc.gd" or not main.folk:return false
 	if beat in [QUEEN,REVEAL]:
-		return main.folk.by_name.get("Queen Bee")==actor and actor.role=="queenbee" and actor.char_name=="Queen Bee" and is_instance_valid(actor.model)
+		return main.folk.by_name.get("Queen Bee")==actor and actor.role=="queenbee" and actor.char_name=="Queen Bee" and actor.authentic_visual_available()
 	if beat==MAYOR:
 		# Actual owner-source importer/rig must set this ID, never the old
 		# generic ram Mayor Ping. The named 3D source is now being verified.
-		return main.folk.by_name.get("Mayor Chuanshan")==actor and actor.char_name=="Mayor Chuanshan" and actor.role=="mayor_chuanshan" and actor.get_meta("owner_source_id","")=="mayor_chuanshan" and is_instance_valid(actor.model)
+		return main.folk.by_name.get("Mayor Chuanshan")==actor and actor.char_name=="Mayor Chuanshan" and actor.role=="mayor_chuanshan" and actor.get_meta("owner_source_id","")=="mayor_chuanshan" and actor.authentic_visual_available()
 	return false
 
 func _in_scene_region(main, p, actor, beat: String) -> bool:

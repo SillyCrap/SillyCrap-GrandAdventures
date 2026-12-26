@@ -18,15 +18,19 @@ static func install(folk_node:Node)->Array[Npc]:
 		if not ResourceLoader.exists(source_path):
 			push_warning("Exact Rider–Waite guide model missing; no replacement: "+String(row.id));continue
 		# Exact authored variant only. Stage no stock stand-in if asset is unavailable.
-		var packed:=load(source_path) as PackedScene
-		if packed==null:continue
 		var guide=actor_script.new()
 		var at:=manor.to_global(row.local)
 		guide.setup({"name":row.name,"role":PLAN.ROLE,"model":row.model,"model_ext":"gltf",
 			"height":row.height,"at":at,"voice":"","speed":0.,"roam":0.,"face":0.,"vary":false},folk_node)
 		# Verify setup really instantiated the exact scene/clip trio before registration.
-		if guide.model==null or guide.model.scene_file_path!=source_path or guide.anim==null 				or not guide.anim.has_animation("idle") or not guide.anim.has_animation("fidget") 				or not guide.anim.has_animation("mouth_gesture"):
+		if not guide.stream_visual and (guide.model==null or guide.model.scene_file_path!=source_path or guide.anim==null 				or not guide.anim.has_animation("idle") or not guide.anim.has_animation("fidget") 				or not guide.anim.has_animation("mouth_gesture")):
 			guide.free();push_warning("Rider–Waite exact guide scene or clips unavailable: "+String(row.id));continue
+		guide.on_visual_ready(func(m):
+			if m.scene_file_path!=source_path or not is_instance_valid(guide.anim) or not guide.anim.has_animation("idle") or not guide.anim.has_animation("fidget") or not guide.anim.has_animation("mouth_gesture"):
+				guide.model_root.hide()
+				guide.set_meta("guide_visual_invalid",true)
+				push_warning("Exact dimensional guide clip validation failed: "+String(row.id))
+			else:guide.remove_meta("guide_visual_invalid"))
 		guide.spec=row.duplicate(true)
 		guide.name=String(row.id)
 		guide.set_meta("stable_character_id",row.id)
@@ -41,6 +45,7 @@ static func install(folk_node:Node)->Array[Npc]:
 func _think(_dt:float)->Vector3:
 	# Stationed dimensional information guides; no unverified sliding or generic walk.
 	state="idle"
+	if has_meta("guide_visual_invalid"):return Vector3.ZERO
 	var visitor:=_nearest_pet(PLAN.TALK_RANGE)
 	if visitor==null:
 		last_visitor_id=0;return Vector3.ZERO

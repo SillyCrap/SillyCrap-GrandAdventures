@@ -61,6 +61,7 @@ class Cow extends "res://scripts/mountain_locals.gd".Resident:
 		load("res://scripts/anime.gd").emote(self, "shock", 1.0)
 
 	func _physics_process(dt: float) -> void:
+		if stream_visual and not has_visual():clock+=dt;return
 		if _tip >= 0.0: clock += dt; _fall(dt); return
 		if sleeper and clock > awake_until:
 			for p in folk.pets():
@@ -160,8 +161,10 @@ static func _cow(folk: Node, n: Cow, title: String, height: float, pitch: float,
 	var round_ := []; for q in stops: round_.append([FARM_AT(q[0]), q[1], q[2], q[3]])
 	n.setup({"name": title, "role": "cowfolk", "model": "carl", "height": height, "at": round_[0][0], "voice": "carl", "pitch": pitch, "roam": 0.0, "speed": 1.05, "vary": false}, folk)
 	n.lines.assign(words); n.routine = round_; n.collision_layer = 0; n.facing = round_[0][3]; n.next_line = INF; n.extra["routine_reach"] = 0.46
-	folk.add_child(n); folk.all.append(n); folk.by_name[title] = n; FINISH.apply(n.model, look)
-	if job != "": FINISH.attach_job_wear(n.model, job, look)
+	folk.add_child(n); folk.all.append(n); folk.by_name[title] = n
+	n.on_visual_ready(func(m):
+		FINISH.apply(m,look)
+		if job!="":FINISH.attach_job_wear(m,job,look))
 	return n
 
 

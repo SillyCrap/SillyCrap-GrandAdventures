@@ -530,7 +530,7 @@ func _farm_scene() -> void:
 	farm_alf = _farm_actor({"name": "Alf", "role": "farm_alf", "model": "alf", "height": 1.45,
 		"at": at, "voice": "alf", "pitch": 1.15, "speed": 1.48, "roam": 2.0})
 	farm_alf.name = "AlfFarmNPC"
-	preload("res://scripts/alf_field_kit.gd").dress(farm_alf.model)
+	farm_alf.on_visual_ready(func(m):preload("res://scripts/alf_field_kit.gd").dress(m))
 	farm_alf.extra["farm_plot"] = weeds
 	for i in 2:
 		var p := Vector2(206.7, -637.0) if i == 0 else Vector2(207.7, -626.8)
@@ -723,7 +723,7 @@ func _process(dt: float) -> void:
 			continue
 		var best: Npc = null; var bd := 9.0
 		for n in all:
-			if n.hidden_for_player or n.power != "" or n.listening_to != null or n.speech.speaking() or n.extra.has("seek") or n.role in ["bear", "queenbee", "chick", "medusa", "gomez", "cop", "yak", "dimension_guide"] \
+			if (n.stream_visual and not n.has_visual()) or n.hidden_for_player or n.power != "" or n.listening_to != null or n.speech.speaking() or n.extra.has("seek") or n.role in ["bear", "queenbee", "chick", "medusa", "gomez", "cop", "yak", "dimension_guide"] \
 					or n.extra.get("job", "") in ["jump", "turn"] \
 					or n.state in ["play", "listen", "harass", "flung"] or n.listening_to != null:
 				continue

@@ -134,6 +134,7 @@ const AFTER_BUILD := preload("res://scripts/after_build.gd")
 const WORLD_BUDGET := preload("res://scripts/world_budget.gd")
 var budget: RefCounted
 var far_rest = preload("res://scripts/far_rest.gd").new()
+var npc_visual_stream = preload("res://scripts/visual_stream.gd").new()
 var force_mobile_budget := false   # native QA can exercise shipping Android behavior
 var force_touch := false           # (tests: show the touch controls without a touchscreen)
 var loaded := false
@@ -655,6 +656,7 @@ func _ready() -> void:
 	_set_frozen(true)
 	far_rest.gather(level)
 	far_rest.tick(self,0.0,true)
+	npc_visual_stream.tick(self,0.0,true)
 	if staged:
 		# Give deferred physics and checkpoint surveys their actual frames,
 		# while retaining the same already-built mountain.
@@ -806,6 +808,7 @@ func start(extra = 0, device := 0, lobby: Array = []) -> void:
 				p.global_position = Game.checkpoint + Vector3(-1.5,0.5,1.98)
 	starting = false
 	far_rest.tick(self,0.0,true)
+	npc_visual_stream.tick(self,0.0,true)
 	if _mobile_mode():
 		_mobile_title_weather()
 	if MOBILE_STARTUP_GUARD.enabled():
@@ -1300,6 +1303,7 @@ func _process(dt: float) -> void:
 					get_tree().reload_current_scene()
 	_speed_lines(dt)
 	_blob(dt)
+	npc_visual_stream.tick(self,dt)
 	far_rest.tick(self,dt)
 	if _mobile_mode():
 		_mobile_title_weather()

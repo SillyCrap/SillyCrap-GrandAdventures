@@ -147,11 +147,80 @@ func setup(def: Dictionary, folk_) -> Npc:
 		path = "res://assets/models/stiffles.glb"                     # (goats: Stiffles' kin, each a little different)
 	elif def.model == "llama":
 		path = "res://assets/models/larry.glb"                         # Anonymous Larry kin, not player avatars
-	if ResourceLoader.exists(path):
-		model = (load(path) as PackedScene).instantiate()
+	_visual_path=path
+	_visual_def=def.duplicate()
+	_variety(def)
+	# Production worlds opt in automatically. Standalone rig/actor QA retains
+	# eager behavior, without introducing platform-dependent gameplay.
+	var owner_main=folk.get("main") if folk!=null else null
+	stream_visual=owner_main!=null and owner_main.get_script()!=null and owner_main.get_script().resource_path=="res://scripts/main.gd"
+	stream_visual=bool(def.get("stream_visual",stream_visual))
+	if def.get("resident_visual",false):stream_visual=false
+	if stream_visual:
+		add_to_group(&"streaming_npc_visual")
+		model_root.visible=false
+	else:
+		mount_visual(load(path) as PackedScene if ResourceLoader.exists(path) else null)
+	col = CollisionShape3D.new()
+	var cap := CapsuleShape3D.new()
+	cap.radius = clampf(height * 0.28, 0.12, 1.0)
+	cap.height = maxf(height, cap.radius * 2.0)
+	col.shape = cap
+	col.position.y = cap.height * 0.5
+	add_child(col)
+	if stream_visual and not has_visual():col.disabled=true
+	floor_snap_length = 0.4
+	voice_name = def.get("voice", "rat")
+	voice = Folk.voice(voice_name)
+	voice_pitch = def.get("pitch", 1.0)
+	speech = Speech.new().setup(height, voice, voice_pitch)
+	speech.whole = true                                        # one real call per line, not typewriter babble
+	add_child(speech)
+	speech.line_started.connect(_face_speaking)
+	speech.voice_beat.connect(_face_voice)
+	facing = randf() * TAU
+	phase = randf() * TAU
+	next_line = randf_range(5.0, 16.0)
+	next_fidget = randf_range(4.0, 22.0)                              # (not all at once)
+	state = def.get("state", "idle")
+	if def.has("face"):
+		facing = def.face
+		extra["face"] = def.face
+	if def.has("calls"):
+		extra["calls"] = def.calls
+	return self
+
+
+## Persistent simulation actor; only its imported presentation has a lease.
+var stream_visual := false
+var _visual_path := ""
+var _visual_def: Dictionary = {}
+var _visual_ready_callbacks: Array[Callable] = []
+var _alt_key := ""
+var _use_alt := false
+var _visual_resume_clip := ""
+var _visual_resume_phase := 0.0
+var _visual_resume_clock := 0.0
+
+func visual_path() -> String:return _visual_path
+func has_visual() -> bool:return is_instance_valid(model)
+func authentic_visual_available() -> bool:return not _visual_path.is_empty() and ResourceLoader.exists(_visual_path)
+
+## Regional clothing/finish authors register recipes, not retained meshes.
+## Immediately applies on eager QA; re-applies once for every new visual lease.
+func on_visual_ready(callback: Callable) -> void:
+	_visual_ready_callbacks.append(callback)
+	if has_visual():callback.call(model)
+
+func mount_visual(bundle: PackedScene) -> void:
+	if has_visual():return
+	model_root.visible=true
+	var def:Dictionary=_visual_def
+	var path:String=_visual_path
+	if bundle != null:
+		model = bundle.instantiate()
 	else:
 		model = _stand_in(def.get("color", Color(0.7, 0.6, 0.5)))
-	_variety(def)
 	model.scale = Vector3.ONE * height                 # the models are made 1 m tall; this is their size
 	if def.model == "goat":                            # (Stiffles' model: 1.05 m tall, sitting on its middle)
 		model.scale = Vector3.ONE * height / 1.05
@@ -200,38 +269,68 @@ func setup(def: Dictionary, folk_) -> Npc:
 	if _brock_patrol:
 		# Preserve the genuine seated sculpt. Give its idle a distinct name
 		# for the existing animation snapshot so guests use the same seat.
-		alt_model("badger")
-		var seated := alt_anim.get_animation_library(&"").duplicate() as AnimationLibrary
-		seated.add_animation(&"sit", alt_anim.get_animation(&"idle"))
-		alt_anim.remove_animation_library(&"")
-		alt_anim.add_animation_library(&"", seated)
-	col = CollisionShape3D.new()
-	var cap := CapsuleShape3D.new()
-	cap.radius = clampf(height * 0.28, 0.12, 1.0)
-	cap.height = maxf(height, cap.radius * 2.0)
-	col.shape = cap
-	col.position.y = cap.height * 0.5
-	add_child(col)
-	floor_snap_length = 0.4
-	voice_name = def.get("voice", "rat")
-	voice = Folk.voice(voice_name)
-	voice_pitch = def.get("pitch", 1.0)
-	speech = Speech.new().setup(height, voice, voice_pitch)
-	speech.whole = true                                        # one real call per line, not typewriter babble
-	add_child(speech)
-	speech.line_started.connect(_face_speaking)
-	speech.voice_beat.connect(_face_voice)
-	facing = randf() * TAU
-	phase = randf() * TAU
-	next_line = randf_range(5.0, 16.0)
-	next_fidget = randf_range(4.0, 22.0)                              # (not all at once)
-	state = def.get("state", "idle")
-	if def.has("face"):
-		facing = def.face
-		extra["face"] = def.face
-	if def.has("calls"):
-		extra["calls"] = def.calls
-	return self
+		_mount_alt("badger")
+		if is_instance_valid(alt_anim) and alt_anim.has_animation("idle"):
+			var seated := alt_anim.get_animation_library(&"").duplicate() as AnimationLibrary
+			seated.add_animation(&"sit", alt_anim.get_animation(&"idle"))
+			alt_anim.remove_animation_library(&"")
+			alt_anim.add_animation_library(&"", seated)
+	elif not _alt_key.is_empty():
+		_mount_alt(_alt_key)
+	if _use_alt:
+		_swap(true)
+	# Keep exact source variants and the actor's recorded logical appearance.
+	for cb:Callable in _visual_ready_callbacks:
+		if cb.is_valid():cb.call(model)
+	if is_instance_valid(anim):
+		var clip:=net_anim if puppet and not net_anim.is_empty() else _visual_resume_clip
+		if not clip.is_empty() and anim.has_animation(clip):
+			anim.play(clip)
+			cur_anim=clip
+			var length_:float=anim.get_animation(clip).length
+			if length_>0.0:anim.seek(fposmod(_visual_resume_phase+maxf(0.0,clock-_visual_resume_clock),length_),true)
+	if stream_visual:
+		model_root.rotation.y=facing
+		# The draw envelope matches the conservative distance policy used
+		# by FarRest; near rig/skin/texture fidelity is not modified.
+		for g:GeometryInstance3D in model_root.find_children("*","GeometryInstance3D",true,false):
+			if g.visibility_range_end<=0.0:
+				g.visibility_range_end=maxf(135.0,height*75.0)
+				g.visibility_range_end_margin=5.0
+		if is_instance_valid(col):col.set_deferred("disabled",hidden_for_player)
+
+## Scripting that absolutely requires a visual (e.g. a cinematic's cast)
+## may synchronously acquire it, never a remote/ordinary background scan.
+func ensure_visual() -> void:
+	if not has_visual():mount_visual(load(_visual_path) as PackedScene if authentic_visual_available() else null)
+
+func can_release_visual() -> bool:
+	if not stream_visual or not has_visual():return false
+	if hidden_for_player:return true
+	return power=="" and listening_to==null and victim==null and not state in ["flung","down","play","listen","harass","follow"] and not extra.has("opening_story_target") and not extra.has("grudge") and not extra.has("seek") and not extra.get("carrying",false) and not speech.speaking() and clock>=act_until
+
+func release_visual() -> void:
+	if not can_release_visual():return
+	if is_instance_valid(anim):
+		_visual_resume_clip=String(anim.current_animation)
+		_visual_resume_phase=anim.current_animation_position
+		_visual_resume_clock=clock
+	# Remove visual-only props that are parented to the imported rig; root
+	# props (e.g. parcels) remain with identity for LAN snapshots.
+	if is_instance_valid(guitar_visual):
+		guitar_visual.free()
+		guitar_visual=null
+	face_pose=null;alt_face_pose=null
+	anim=null;main_anim=null;alt_anim=null
+	queen_wing_lines=null;queen_honey_fx=null;_queen_wing_clock=null;_queen_body_motion=null
+	if is_instance_valid(alt):alt.free()
+	alt=null
+	model.free();model=null
+	model_root.visible=false
+	cur_anim=_visual_resume_clip
+	if is_instance_valid(col):col.set_deferred("disabled",true)
+	# Keep wake decisions independent of model resources. No global PackedScene
+	# cache holds the imported character after the last resident lease ends.
 
 
 func _find_anim(n: Node) -> AnimationPlayer:
@@ -266,6 +365,7 @@ var next_fidget := 0.0
 var fidgets := 0                    # (tests)
 
 func _brock_seat(seated: bool) -> void:
+	if not is_instance_valid(alt) or not is_instance_valid(anim):return
 	if alt.visible == seated:
 		return
 	anim.stop()
@@ -278,7 +378,7 @@ func _brock_seat(seated: bool) -> void:
 func _drive_anim(flat: float, dt: float) -> void:
 	if anim == null:
 		return
-	if _brock_patrol:
+	if _brock_patrol and is_instance_valid(alt):
 		_brock_seat(is_instance_valid(riding))
 		if alt.visible:
 			if cur_anim != "sit" or not anim.is_playing():
@@ -350,7 +450,7 @@ func _stand_in(c: Color) -> Node3D:
 
 
 func say(line: String, ambient := false) -> void:
-	if line == "" or hidden_for_player:
+	if line == "" or hidden_for_player or (stream_visual and not has_visual()):
 		return
 	speech.stream = Folk.voice(voice_name)                     # a different take each time
 	speech.say(line, ambient)
@@ -408,13 +508,20 @@ func _tracks() -> void:
 const STREAM_HOST=preload("res://scripts/world/world_stream_host_candidate.gd")
 
 func _physics_process(dt: float) -> void:
+	if stream_visual and not has_visual():
+		clock+=dt
+		if puppet and net_pos!=Vector3.INF:global_position=net_pos
+		elif is_instance_valid(riding):
+			global_position=riding.global_position
+			facing=riding.global_rotation.y+extra.get("ride_yaw",0.0)
+		return
 	if is_instance_valid(STREAM_HOST.active) and not puppet and not hidden_for_player and not STREAM_HOST.motion(self,velocity*dt,maxf(.46,height*.35),height):return
 	clock += dt
 	if puppet:
 		if net_pos != Vector3.INF:
 			global_position = global_position.lerp(net_pos, minf(1.0, dt * 12.0)) if global_position.distance_to(net_pos) < 6.0 else net_pos
 			model_root.rotation.y = lerp_angle(model_root.rotation.y, facing, minf(1.0, dt * 10.0))
-			if _brock_patrol and not net_anim.is_empty():
+			if _brock_patrol and is_instance_valid(alt) and not net_anim.is_empty():
 				_brock_seat(net_anim == "sit")
 			if anim and net_anim != "" and net_anim != cur_anim and anim.has_animation(net_anim):
 				cur_anim = net_anim
@@ -1044,7 +1151,7 @@ func _play_tune() -> void:
 
 
 func start_guitar(secs := 10.0, ambient := false, manual := true) -> void:
-	if role == "alf" and not guitar_visual:
+	if role == "alf" and not guitar_visual and has_visual():
 		guitar_visual = ALF_GUITAR.make_for(self,model)
 	state = "play"
 	state_until = clock + secs
@@ -1535,7 +1642,7 @@ func ice_cream(on: bool) -> void:
 		var hm := StandardMaterial3D.new(); hm.albedo_color = Color(1.0, 0.82, 0.35); sm.material = hm
 		scoop.mesh = sm; scoop.position.y = 0.09
 		c.add_child(scoop)
-		if _brock_patrol:
+		if _brock_patrol and has_visual():
 			var sk := _find_skeleton(model)
 			var grip := BoneAttachment3D.new()
 			grip.name = "ConeGrip"
@@ -1578,6 +1685,10 @@ var alt_anim: AnimationPlayer
 var main_anim: AnimationPlayer
 
 func alt_model(model_name: String) -> void:
+	_alt_key=model_name
+	if has_visual():_mount_alt(model_name)
+
+func _mount_alt(model_name: String) -> void:
 	var path := "res://assets/models/folk/%s.glb" % model_name
 	if not ResourceLoader.exists(path):
 		return
@@ -1597,6 +1708,7 @@ func alt_model(model_name: String) -> void:
 
 
 func _swap(to_alt: bool) -> void:
+	_use_alt=to_alt
 	if alt == null:
 		return
 	alt.visible = to_alt
@@ -1961,6 +2073,7 @@ func _peck(mark: Node3D, dir: Vector3) -> void:
 
 ## Sent flying (by Belton's fist, a punch, a giant's foot...).
 func fling(v: Vector3, line_ := "") -> void:
+	if stream_visual and not has_visual():return
 	if folk and folk.has_method("witness"):
 		folk.witness(self, "fight")
 	velocity = v
@@ -1974,6 +2087,7 @@ func fling(v: Vector3, line_ := "") -> void:
 ## Hit by [by] (a head-butt, a charge, a punch...) along [dir], [force] 0.3 a nudge .. 1+ a proper wallop.
 ## A light hit: a flinch, a yelp, a shove. A big one: sent flying, flat on their back, stars, up again.
 func get_hit(dir: Vector3, force: float, by: Node3D = null) -> void:
+	if stream_visual and not has_visual():return
 	if hidden_for_player or state == "down":
 		return
 	hits += 1
@@ -2531,7 +2645,7 @@ func _animate(dt: float) -> void:
 		roll = lerpf(roll, sway * walk_style.y, amount * (0.34 if gait == "stagger" else 1.0))
 	# Both fitted gaits already include pelvis bounce and lean. Adding
 	# the generic motion again lifts their planted feet off the ground.
-	if (_ralph_hop or (_brock_patrol and not alt.visible)) and state in ["walk", "idle"] and cur_anim in ["walk", "run", "idle"] and fall <= 0.0 and flinch <= 0.0 and power == "" and clock >= extra.get("laugh_until", 0.0):
+	if (_ralph_hop or (_brock_patrol and is_instance_valid(alt) and not alt.visible)) and state in ["walk", "idle"] and cur_anim in ["walk", "run", "idle"] and fall <= 0.0 and flinch <= 0.0 and power == "" and clock >= extra.get("laugh_until", 0.0):
 		bob = 0.0
 		roll = 0.0
 		pitch = 0.0
@@ -2567,7 +2681,7 @@ func set_played(on: bool) -> void:
 	hidden_for_player = on
 	visible = not on
 	process_mode = Node.PROCESS_MODE_DISABLED if on else Node.PROCESS_MODE_INHERIT
-	col.set_deferred("disabled", on)
+	col.set_deferred("disabled", on or (stream_visual and not has_visual()))
 
 
 ## Ground contact: every so often, check they're not stood under a floor they got squeezed beneath (a crowd at

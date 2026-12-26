@@ -127,6 +127,15 @@ func tick(main, dt: float, now := false) -> void:
 		if not _ranged.has(n):
 			_ranged[n] = _limit_view(n)
 		var away := _away(n.global_position, eyes)
+		if n.stream_visual and n.has_visual():
+			# A newly mounted lease must not inherit obsolete child-node handles.
+			if not _ranged.has(n) or n.get_meta("npc_visual_range_refresh",true):
+				_ranged[n]=_limit_view(n)
+				n.set_meta("npc_visual_range_refresh",false)
+		elif n.stream_visual:
+			_visual.resume(n)
+			_offscreen_visual.erase(n)
+			n.set_meta("npc_visual_range_refresh",true)
 		var draw_end:float=_ranged[n]
 		if _folk.has(n):
 			if away < FOLK_WAKE or n.extra.has("opening_story_target") or n.puppet:

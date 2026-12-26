@@ -53,7 +53,8 @@ func build(folk:Node,city:Node,terrain:Node)->Node:
   meditators.append(actor);residents.append(actor)
  for n in residents:
   n.collision_layer=0
-  for m:MeshInstance3D in n.model_root.find_children("*","MeshInstance3D",true,false):m.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+  n.on_visual_ready(func(model):
+   for m:MeshInstance3D in model.find_children("*","MeshInstance3D",true,false):m.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
  _set_awake(false)
  return self
 func _process(dt:float)->void:
