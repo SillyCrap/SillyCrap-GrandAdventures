@@ -8,6 +8,7 @@ const FOLK_REST := 92.0              # further than this from everyone: rest
 const FOLK_WAKE := 78.0
 const VISUAL_REST_MARGIN := 50.0 # beyond furthest draw range (plus node offset/fade)
 const VISUAL_WAKE_MARGIN := 35.0 # enough headroom for fast local traversal
+const OFFSCREEN_VIEW_PAD := 26.0 # conservative camera turn / off-screen shadow allowance
 const EYE_RESCAN_DISTANCE := 16.0 # force a scan on teleport/camera cut, not each frame
 const FOLK_SEEN := 135.0             # (their models aren't drawn past this; a giant's are, further)
 const PROPS := {
@@ -31,6 +32,7 @@ var _folk_in := 0.0
 var _ranged := {}                    # actual furthest visual draw range incl. mesh offsets
 var _visual=preload("res://scripts/far_animation_rest.gd").new()
 var _last_eyes:=PackedVector3Array()
+var _offscreen_visual:Dictionary={} # resting NPC -> expanded AABB relative to actor feet
 var decorative_particles = preload("res://scripts/visual/decorative_particle_rest.gd").new()
 var panel_runtime: Node
 const PANEL_RUNTIME := preload("res://scripts/visual/opaque_panel_runtime.gd")
@@ -82,8 +84,14 @@ func tick(main, dt: float, now := false) -> void:
 	# Explicitly opted-in continuous waterfall particles only; wake on each
 	# local camera update, no NPC/physics ownership changes.
 	var particle_eyes := eyes.duplicate()
+	var snapshot := {"complete": false, "cameras": []}
+	if is_instance_valid(panel_runtime):
+		snapshot = panel_runtime.camera_snapshot()
+	var views := _frusta(snapshot)
+	# Direction changes, not just player position changes, must wake rigs
+	# immediately. Never hide the mesh or change its shadow/collision state.
+	_wake_offscreen(views)
 	if decorative_particles.enabled and is_instance_valid(panel_runtime):
-		var snapshot: Dictionary = panel_runtime.camera_snapshot()
 		if snapshot.complete:
 			for camera: Camera3D in snapshot.cameras:
 				particle_eyes.append(camera.get_camera_transform().origin)
@@ -109,7 +117,7 @@ func tick(main, dt: float, now := false) -> void:
 	_folk_in = 0.4
 	_visual.prune()
 	for stale in _ranged.keys():
-		if not is_instance_valid(stale):_ranged.erase(stale);_folk.erase(stale)
+		if not is_instance_valid(stale):_ranged.erase(stale);_folk.erase(stale);_offscreen_visual.erase(stale)
 	if not is_instance_valid(main.folk):
 		return
 	for n in main.folk.all:
@@ -132,9 +140,10 @@ func tick(main, dt: float, now := false) -> void:
 		# Root body/physics/visibility stay exactly as before; only imported
 		# visual rig work is suspended beyond max draw range and wake buffer.
 		if not _folk.has(n) or not _can_visual_rest(n):
+			_offscreen_visual.erase(n)
 			_visual.resume(n)
 		elif _visual.sleeping(n):
-			if away<=draw_end+VISUAL_WAKE_MARGIN:_visual.resume(n)
+			if not _offscreen_visual.has(n) and away<=draw_end+VISUAL_WAKE_MARGIN:_visual.resume(n)
 		elif away>draw_end+VISUAL_REST_MARGIN:
 			# New outfits/effects since initial registration may have a
 			# longer actual draw range. Reinspect before suspending.
@@ -143,6 +152,60 @@ func tick(main, dt: float, now := false) -> void:
 			if away<=draw_end+VISUAL_REST_MARGIN:continue
 			var visual_root=n.get("model_root") as Node3D
 			if is_instance_valid(visual_root):_visual.suspend(n,visual_root)
+		elif away>FOLK_REST and not views.is_empty():
+			var visual_root=n.get("model_root") as Node3D
+			if not is_instance_valid(visual_root):continue
+			var bounds:=_actor_bounds(n,visual_root)
+			if not _possibly_seen(bounds,views):
+				_visual.suspend(n,visual_root)
+				_offscreen_visual[n]=AABB(bounds.position-n.global_position,bounds.size)
+
+
+## All actual world viewports must be known. No camera inventory means
+## fail-open, including cutscenes and newly added split-screen views.
+static func _frusta(snapshot:Dictionary)->Array:
+	var views:Array=[]
+	if not snapshot.get("complete",false):return views
+	for camera:Camera3D in snapshot.get("cameras",[]):
+		if not is_instance_valid(camera):return []
+		var planes:=camera.get_frustum()
+		if planes.size()!=6:return []
+		views.append(planes)
+	return views
+
+## True if *any* camera could see any portion of these conservative bounds.
+## Plane check uses the closest AABB corner, never just the actor's pivot.
+static func _possibly_seen(box:AABB,views:Array)->bool:
+	if views.is_empty():return true
+	for planes:Array in views:
+		var separated:=false
+		for plane:Plane in planes:
+			var corner:=box.position
+			for axis in 3:
+				if plane.normal[axis]<0.0:corner[axis]+=box.size[axis]
+			if plane.distance_to(corner)>0.0:
+				separated=true;break
+		if not separated:return true
+	return false
+
+static func _actor_bounds(n:Node3D,visual_root:Node3D)->AABB:
+	var half:=maxf(3.0,float(n.get("height"))*2.0)
+	var box:=AABB(n.global_position-Vector3.ONE*half,Vector3.ONE*half*2.0)
+	for g:GeometryInstance3D in visual_root.find_children("*","GeometryInstance3D",true,false):
+		var part:=g.custom_aabb if g.custom_aabb.has_volume() else g.get_aabb()
+		if part.has_volume():box=box.merge(g.global_transform*part)
+	return box.grow(OFFSCREEN_VIEW_PAD)
+
+func _wake_offscreen(views:Array)->void:
+	for n in _offscreen_visual.keys():
+		if not is_instance_valid(n) or not _visual.sleeping(n):
+			_offscreen_visual.erase(n);continue
+		var box:AABB=_offscreen_visual[n]
+		box.position+=n.global_position
+		if not _folk.has(n) or not _can_visual_rest(n) or _possibly_seen(box,views):
+			_offscreen_visual.erase(n)
+			_visual.resume(n)
+
 
 func _eyes_changed(eyes:PackedVector3Array)->bool:
 	if eyes.size()!=_last_eyes.size():return true
@@ -184,6 +247,7 @@ func _carry_on(n, away: float, eyes: PackedVector3Array, dt: float, draw_end:=FO
 
 func _wake(n) -> void:
 	_folk.erase(n)
+	_offscreen_visual.erase(n)
 	_visual.resume(n)
 	n.set_physics_process(true)
 
@@ -221,6 +285,7 @@ static func _away(at: Vector3, eyes: PackedVector3Array) -> float:
 
 
 func wake_all() -> void:
+	_offscreen_visual.clear()
 	decorative_particles.wake_all()
 	_visual.resume_all()
 	for n in _folk.keys():
@@ -234,6 +299,7 @@ func wake_all() -> void:
 
 
 func resting_visual_nodes()->int:return _visual.sleeping_nodes()
+func offscreen_resting_actors()->int:return _offscreen_visual.size()
 
 func resting() -> Vector2i:
 	return Vector2i(_folk.size(), _props.reduce(func(n, it): return n + int(it[3]), 0))

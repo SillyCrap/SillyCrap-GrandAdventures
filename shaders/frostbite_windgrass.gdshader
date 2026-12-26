@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_lambert, shadows_disabled;
 global uniform vec3 wind;
+#include "res://shaders/wind_exposure.gdshaderinc"
 global uniform bool asset_physics_enabled;
 varying float tip;
 varying float frost;
@@ -15,7 +16,7 @@ void vertex() {
 	float phase = at.x*.91 + at.z*.48;
 	float gust = .72 + .28 * sin(TIME*2.1-phase*.67);
 	float leaf = sin(TIME*3.4+phase+UV.x*2.4)*.037;
-	vec3 bend = wind * (.025 + gust*.023) + vec3(leaf,0.,leaf*.53);
+	vec3 bend = wind * (local_wind_exposure(at, TIME) / 0.28) * (.025 + gust*.023) + vec3(leaf,0.,leaf*.53);
 	bend *= min(1.,.33/max(.001,length(bend)));
 	vec3 here = transpose(mat3(MODEL_MATRIX))*bend;
 	VERTEX += here*tip*tip;

@@ -15,6 +15,7 @@ uniform sampler2D tread_where : filter_nearest, repeat_enable;
 uniform bool trodden = false;
 uniform vec4 usual = vec4(0.0);      // instead of INSTANCE_CUSTOM, for one that isn't in a multimesh of ours (phones make that up if it isn't given)
 global uniform vec3 wind;
+#include "res://shaders/wind_exposure.gdshaderinc"
 global uniform bool asset_physics_enabled;
 global uniform float tread_now;
 varying vec4 own;
@@ -26,7 +27,8 @@ void vertex() {
 	highp vec3 root = MODEL_MATRIX[3].xyz; own = usual.w > 0.0 ? usual : INSTANCE_CUSTOM; float high = max(VERTEX.y - root.y, 0.0); float stiff = own.w; float bend = UV2.x, loose = UV2.y;
 	if (loose > 1.5) { float deep = smoothstep(COLOR.r, COLOR.r + 0.20, own.y); if (deep < 0.02) VERTEX = root; else VERTEX.y += (loose - 2.0) * (0.25 + 0.75 * deep) * length(MODEL_MATRIX[1].xyz); loose = 0.35; }      // (snow lying on a bough. COLOR.r: how little snow the tree can have on it before this heap's gone; the top ones go first)
 	if (asset_physics_enabled) {
-	float blow = length(wind.xz); vec2 way = blow > 0.01 ? wind.xz / blow : vec2(1.0, 0.0);
+	vec2 local_wind = wind.xz * (local_wind_exposure(root, TIME) / 0.28);
+	float blow = length(local_wind); vec2 way = blow > 0.01 ? local_wind / blow : vec2(1.0, 0.0);
 	// Gusts cross the land as waves: neighbours lean one after another.
 	float wave = vn(root.xz * 0.09 - way * TIME * (0.6 + blow * 0.16)); float push = blow * (0.35 + 1.3 * wave * wave); float sway = sin(TIME * (1.1 + 1.6 * (1.0 - stiff)) + root.x * 0.7 + root.z * 0.5 + own.x * 6.0);
 	float lean = bend * high * (push * 0.045 + sway * 0.012 * (0.4 + push * 0.25)) * mix(1.0, 0.24, stiff); vec3 go = vec3(way.x, 0.0, way.y) * lean;
