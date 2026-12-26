@@ -175,5 +175,7 @@ func measure(player:AnimationPlayer,s:Skeleton3D,feet:Array,floor_y:float,key:St
    lo[f]=minf(lo[f],y);hi[f]=maxf(hi[f],y)
    if absf(y-floor_y)<=.015:support[f]+=1
  var contact=0.0;var lift=INF
- for f in feet.size():contact=maxf(contact,absf(lo[f]-floor_y));lift=minf(lift,hi[f]-lo[f])
+ # Swing clearance is height above the actual rest floor, not peak-to-peak
+ # travel: a foot that sinks under the floor must not earn extra clearance.
+ for f in feet.size():contact=maxf(contact,absf(lo[f]-floor_y));lift=minf(lift,hi[f]-floor_y)
  return {"contact":contact,"lift":lift,"lows":lo,"highs":hi,"floor_y":floor_y,"samples":[feet[0].size(),feet[1].size()],"support_fraction":float(support.min())/120}

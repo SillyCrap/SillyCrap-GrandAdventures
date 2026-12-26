@@ -5,6 +5,7 @@ extends RefCounted
 const APPROVED := {
 	"playable/larry": "res://animations/basic/playable_larry.res",
 	"npc/yak": "res://animations/basic/npc_yak.res",
+	"npc/rat": "res://animations/basic/npc_rat.res",
 }
 static var _libraries: Dictionary = {}
 static var _cache_mutex := Mutex.new()
