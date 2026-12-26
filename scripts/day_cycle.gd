@@ -6,10 +6,15 @@ class_name DayCycle
 
 const DUSK_SPILL := preload("res://scripts/visual/dusk_spill.gd")
 const DAYLIGHT := preload("res://scripts/visual/daylight_grade.gd")
-const LENGTH := 1200.0              # 20-minute midnight-sun orbit (was seven minutes)
+const LENGTH := 2400.0              # 40 active minutes, with 30 in daylight
+# The authored dusk grade begins below 14 degrees. This sinusoid maps the
+# elapsed-time crossings 0.375 and 0.625 to the existing solar dusk edges.
+# It yields 10 minutes of sunset/rise total, with no velocity discontinuity.
+const DUSK_ELEVATION := 14.0
+const DAYLIGHT_BIAS := 0.7118854176435808
 # Keep the adventure clock continuous, but do not dirty the shared light,
 # sky shader and global/environment state at display-frame frequency.
-# At this speed each 10 Hz sun step is only 0.03 degrees of azimuth.
+# Peak azimuth movement at a nominal 10 Hz tick is about 0.026 degrees.
 const VISUAL_INTERVAL := 0.1
 const HIGH := 38.0                  # the sun's highest (degrees above the horizon)
 const LOW := 0.45                    # ...and lowest: just about touching the peaks, then back up
@@ -26,6 +31,10 @@ var _last_glass := -1.0
 var _cloud_cover := -1.0
 var _sky: ShaderMaterial
 var _visual_elapsed := 0.0
+# Wall-clock phase is separate from the authored solar phase t. Cache the
+# inverse only when a tool explicitly changes t; no per-frame inversion.
+var _clock_phase := -1.0
+var _clock_solar_t := -1.0
 const NOON_KEY := Color(1.0, 0.96, 0.90)
 const DUSK_KEY := Color(1.0, 0.71, 0.54)
 
@@ -55,18 +64,41 @@ func setup(main_, hud: CanvasLayer) -> DayCycle:
 
 ## How high the sun is (degrees): high at t 0, lowest at t 0.5.
 func elevation() -> float:
-	return lerpf(LOW, HIGH, (cos(t * TAU) + 1.0) * 0.5)
+	return elevation_at(t)
+
+
+static func elevation_at(solar_t: float) -> float:
+	return lerpf(LOW, HIGH, (cos(solar_t * TAU) + 1.0) * 0.5)
+
+
+## Monotonic, periodic phase warp: slow at the brightest point, faster at
+## low sun. The derivative is continuous and remains strictly positive.
+static func solar_phase_at(elapsed_t: float) -> float:
+	return elapsed_t - DAYLIGHT_BIAS * sin(elapsed_t * TAU) / TAU
+
+
+static func clock_phase_at(solar_t: float) -> float:
+	var target := clampf(solar_t, 0.0, 1.0)
+	var lo := 0.0
+	var hi := 1.0
+	for i in 40:
+		var middle := (lo + hi) * 0.5
+		if solar_phase_at(middle) < target:
+			lo = middle
+		else:
+			hi = middle
+	return (lo + hi) * 0.5
 
 
 ## How golden it is: 0 most of the day, 1 at the low point.
 func dusk() -> float:
-	return 1.0 - smoothstep(LOW, 14.0, elevation())
+	return 1.0 - smoothstep(LOW, DUSK_ELEVATION, elevation())
 
 
 func _process(dt: float) -> void:
 	if main == null or not main.is_playing():
 		return
-	advance(dt / LENGTH, false)
+	advance_time(dt, false)
 	_visual_elapsed += dt
 	if _visual_elapsed + 0.000001 >= VISUAL_INTERVAL:
 		var elapsed := _visual_elapsed
@@ -74,18 +106,48 @@ func _process(dt: float) -> void:
 		_apply(elapsed)
 
 
-## Explicit advances (including authored time changes) update immediately.
-## Only normal frame processing is throttled; no world time is discarded.
+## Normal elapsed time advances the warped solar phase. Immediate visual
+## submission is for authored tools and tests, not the real frame loop.
+func advance_time(seconds: float, apply_visual := true) -> void:
+	if _clock_phase < 0.0 or t != _clock_solar_t:
+		_clock_phase = clock_phase_at(t)
+	var unwrapped := _clock_phase + seconds / LENGTH
+	var wraps := floori(unwrapped)
+	_clock_phase = fposmod(unwrapped, 1.0)
+	_advance_solar(solar_phase_at(_clock_phase), wraps)
+	_clock_solar_t = t
+	if apply_visual:
+		_visual_elapsed = 0.0
+		_apply(seconds)
+
+
+## Explicit solar-phase advances stay immediate and maintain the original
+## phase semantics for tools, authored views and tests that write t.
 func advance(dt_frac: float, apply_visual := true) -> void:
-	t = fposmod(t + dt_frac, 1.0)
-	if t > 0.45 and t < 0.55:
-		_dipped = true                                                # it's been right down low...
-	if _dipped and t > 0.6:                                           # ...and now it's climbing again
-		_dipped = false
-		next_day()
+	var unwrapped := t + dt_frac
+	_advance_solar(fposmod(unwrapped, 1.0), floori(unwrapped))
+	_clock_phase = -1.0
 	if apply_visual:
 		_visual_elapsed = 0.0
 		_apply()
+
+
+func _advance_solar(next_t: float, wraps: int) -> void:
+	var before := t
+	var end := next_t + float(wraps)
+	t = next_t
+	if end < before:
+		_dipped = t > 0.45 and t < 0.55
+		return
+	# Check crossed intervals rather than one sampled endpoint. A long frame
+	# may cross the low point and dawn together; emit exactly once per orbit.
+	for orbit in range(wraps + 1):
+		var edge := float(orbit)
+		if end > edge + 0.45 and before < edge + 0.55:
+			_dipped = true
+		if _dipped and end > edge + 0.6 and before <= edge + 0.6:
+			_dipped = false
+			next_day()
 
 
 func next_day() -> void:
