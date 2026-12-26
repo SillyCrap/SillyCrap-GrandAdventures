@@ -105,6 +105,9 @@ func trial(game,n:int,baked:=false)->void:
 	var recorded_hits:Dictionary={}
 	var lowest_health:Dictionary={}
 	var simultaneous:=0
+	var dodge_until:=-1
+	var dodge_dir:=Vector3.ZERO
+	var tactical_dodges:=0
 	var generals_seen:=0
 	var rolls_seen:=0
 	var staff_seen:=0
@@ -138,6 +141,26 @@ func trial(game,n:int,baked:=false)->void:
 				var marker:Vector2=edge+axis*3.0+side*float(i%2)
 				aim(p,Vector3(marker.x,p.global_position.y,marker.y))
 				continue
+			# Watch actual enemy telegraphs (not hidden future attacks).
+			# Move sideways with normal sprint control, then close and
+			# strike during visible recovery. Keep the route bounds.
+			var incoming:=false
+			for attacker in alive:
+				if attacker.target!=p or attacker.windup_until<=0.0 or attacker.global_position.distance_to(p.global_position)>4.25:continue
+				incoming=true
+				if f>=dodge_until and p.charging<=0. and p.butt<=0. and not p.scooting:
+					var direction:Vector3=(attacker.global_position-p.global_position).slide(Vector3.UP).normalized()
+					var lateral:=direction.cross(Vector3.UP)
+					if not selected.bounds.grow(-.8).has_point(Vector2(p.global_position.x+lateral.x*2.4,p.global_position.z+lateral.z*2.4)):lateral=-lateral
+					if not selected.bounds.grow(-.8).has_point(Vector2(p.global_position.x+lateral.x*2.4,p.global_position.z+lateral.z*2.4)):
+						lateral=(Vector3(selected.center.x,p.global_position.y,selected.center.y)-p.global_position).normalized()
+					dodge_dir=lateral
+					dodge_until=f+22
+					tactical_dodges+=1
+				break
+			if f<dodge_until:
+				p.forced={"move":dodge_dir,"action":false,"action_held":false,"sprint":true}
+				continue
 			var options:=alive.duplicate()
 			options.sort_custom(func(a,b):return a.global_position.distance_to(p.global_position)<b.global_position.distance_to(p.global_position))
 			var enemy:Node3D=options[0] if n==1 else alive[i%alive.size()]
@@ -163,7 +186,7 @@ func trial(game,n:int,baked:=false)->void:
 				aim(p,enemy.global_position)
 			elif enemy.windup_until>0.0 and enemy.target==p and distance<1.8 and p.facing.dot(unit)<.35:
 				aim(p,p.global_position+unit.cross(Vector3.UP)*2.0)
-			elif distance<2.25 and p.facing.dot(unit)>.45 and p.is_on_floor():
+			elif distance<2.25 and p.facing.dot(unit)>.45 and p.is_on_floor() and not incoming and not enemy.is_evading():
 				aim(p,enemy.global_position,true,p.kit=="llama" and p.who!="casey")
 			else:
 				aim(p,enemy.global_position)
@@ -172,7 +195,7 @@ func trial(game,n:int,baked:=false)->void:
 	if cleared_frame>=0:
 		for k in recorded_hits:hits+=recorded_hits[k]
 		print("ROSTER_CLEAR character=",character.model," roster=",n," baked=",baked," seconds=",float(cleared_frame-start_frame)/60.," respawns=",respawns[0]," observed_hits=",hits," minimum_health=",lowest_health," pack=",peak_live," roll_telegraphs=",rolls_seen," staff_telegraphs=",staff_seen)
-		print("DIFFICULTY tier=",tier," generals=",generals_seen," pack=",peak_live," concurrent=",simultaneous)
+		print("TACTICS tier=",tier," generals=",generals_seen," pack=",peak_live," concurrent=",simultaneous," player_dodges=",tactical_dodges)
 		if respawns[0]!=0 or hits!=peak_live*2+generals_seen or generals_seen!=tier or peak_live>5 or simultaneous>1:failures+=1
 	else:
 		print("ROSTER_INCOMPLETE character=",character.model," roster=",n," baked=",baked," after_seconds=",45.," respawns=",respawns[0]," roll_telegraphs=",rolls_seen," staff_telegraphs=",staff_seen," hit_counts=",recorded_hits)

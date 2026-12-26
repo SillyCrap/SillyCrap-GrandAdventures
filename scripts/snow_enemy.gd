@@ -160,6 +160,81 @@ var staff_origin := Vector3.ZERO
 var roll_attack_count := 0
 var staff_direction := Vector3.ZERO
 var staff_swing_count := 0
+# Physical, finite evasions; never invulnerability. One gesture per
+# attacker, modest enemy-local cooldown and a punishable planted recovery.
+const EVADE_COOLDOWN := 2.7
+const EVADE_RECOVERY := .55
+var evade_started := -10.0
+var evade_until := -10.0
+var evade_recover_until := -10.0
+var evade_next := 0.0
+var evade_dir := Vector3.ZERO
+var evade_face := Vector3.ZERO
+var evade_origin := Vector3.ZERO
+var evade_travel := 0.0
+var evade_count := 0
+var evade_epochs:Dictionary={}
+
+func is_evading()->bool:
+ return life>0 and clock<evade_until
+
+func _cancel_evasion()->void:
+ evade_until=-10.
+ evade_recover_until=-10.
+ evade_dir=Vector3.ZERO
+
+func _try_evasion()->bool:
+ if network_replica or life<=0 or emerge_left>0. or burrow_left>0. or clock<evade_next or clock<evade_recover_until or clock<cooldown_until or clock<eye_finish_at or not is_on_floor() or windup_until>0. or _roll_live() or _staff_live() or is_stomp_stunned():return false
+ if not controller.has_method("visible_threat"):return false
+ var threat:Dictionary=controller.visible_threat(self)
+ if threat.is_empty():return false
+ var player:Node3D=threat.player
+ var id:=player.get_instance_id()
+ if int(evade_epochs.get(id,-1))>=int(threat.epoch):return false
+ # A committed visible threat provokes one decision, even if there is
+ # no safe lane. No expensive repeated ray tests every frame.
+ evade_epochs[id]=threat.epoch
+ var toward:Vector3=threat.toward
+ var side:=toward.cross(Vector3.UP)
+ if (evade_count+int(absf(origin.x*3.+origin.z*7.)))%2==0:side=-side
+ var length:=1.45 if commander else 1.65
+ var choices:Array=[
+  (side*.82-toward*.57).normalized(),(-side*.82-toward*.57).normalized()] if commander else [side,-side]
+ for choice in choices:
+  var direction:Vector3=choice
+  if not controller.safe_evasion(self,direction,length):continue
+  evade_dir=direction
+  evade_face=toward
+  evade_origin=global_position
+  evade_travel=length
+  evade_started=clock
+  evade_until=clock+(.40 if commander else .37)
+  evade_recover_until=evade_until+EVADE_RECOVERY
+  ready_at=minf(ready_at,evade_recover_until)
+  evade_next=clock+EVADE_COOLDOWN
+  evade_count+=1
+  # Genuine low hop for the rounded eye; general keeps feet/support.
+  if not commander:velocity.y=2.2
+  _play("walk" if commander else "run")
+  if is_instance_valid(puff):
+   puff.restart();puff.emitting=true
+  return true
+ return false
+
+func _evade_step(dt:float)->Vector3:
+ var traveled:float=(global_position-evade_origin).slide(Vector3.UP).length()
+ var left:=maxf(0.,evade_travel-traveled)
+ if left<.04 or not controller.safe_movement(self,evade_dir):
+  evade_until=clock
+  velocity.x=0.;velocity.z=0.
+  return Vector3.ZERO
+ # Eye turns into the side hop; general keeps its staff between the
+ # hero and the diagonal retreat, using authored legs and coat motion.
+ var face:=evade_face.lerp(evade_dir,.72 if commander else .90).normalized()
+ mesh_root.rotation.y=lerp_angle(mesh_root.rotation.y,atan2(face.x,face.z),minf(1.,dt*18.))
+ _play("walk" if commander else "run")
+ return evade_dir*minf(5.0 if commander else 6.1,left/maxf(dt,.001))
+
 var opening_stone_emergence := false
 const OPENING_FISSURE := preload("res://scripts/opening_ambush_fissure.gd")
 
@@ -211,7 +286,7 @@ func build(owner_: Node3D, zone: String, at: Vector3, is_commander: bool, roster
   emerge_left=emerge_duration
   eye_source_emerge=not commander and emerge_duration>1.20
   commander_source_emerge=commander and _embedded_commander_emerge(anim.get_animation("emerge"))
-  ready_at=maxf(1.8,emerge_duration+.55)
+  ready_at=maxf(1.70,emerge_duration+.40)
  _snow_puff()
  _head_snow()
  if eye_source_emerge:_eye_claw_snow()
@@ -643,7 +718,7 @@ func _roll_step(dt:float) -> Vector3:
   if windup_until>0.:
    windup_until=0.
    cooldown_until=roll_started+ROLL_WINDUP+ROLL_TRAVEL+ROLL_RECOVERY
-   ready_at=clock+2.1
+   ready_at=clock+1.40
   roll_hit_checked=true
   return Vector3.ZERO
  var aim:=roll_direction*ROLL_SPEED
@@ -708,7 +783,7 @@ func _staff_step() -> Vector3:
  if elapsed>=.80 and windup_until>0.:
   windup_until=0.
   cooldown_until=clock+.70
-  ready_at=clock+3.20
+  ready_at=clock+1.85
  if elapsed>=.50 and elapsed<.73 and not staff_hit_checked and (global_position-staff_origin).slide(Vector3.UP).length()<.30:
   var advance:=staff_direction*2.15
   if controller.has_method("safe_combat_advance") and controller.safe_combat_advance(self,advance,target):return advance
@@ -809,6 +884,7 @@ func take_stomp() -> bool:
  if network_replica or life<=0 or emerge_left>0. or burrow_left>0. or is_stomp_stunned():return false
  stomp_until=clock+STOMP_SECONDS
  stomp_count+=1
+ _cancel_evasion()
  target=null
  windup_until=0.
  staff_started=-10.
@@ -825,6 +901,7 @@ func take_stomp() -> bool:
 
 func begin_retreat(floor_y: float) -> void:
  if burrow_left > 0.0:return
+ _cancel_evasion()
  stomp_until=0.
  _set_stomp_visual(false)
  # Stop becoming a target or triggering a ram while the rig sinks.
@@ -848,6 +925,27 @@ func begin_retreat(floor_y: float) -> void:
 
 func _attack_window(duration:float)->bool:
  return not controller.has_method("claim_attack_window") or controller.claim_attack_window(self,target,duration)
+
+## When a different member holds this target's attack lane, don't pile
+## up on one point or idle at striking distance. Use a small, grounded
+## flanking walk with the existing body animation. Never damage, sprint,
+## or leave the verified trail while setting up the next attack.
+func _wait_for_attack_lane(toward:Vector3,dt:float)->Vector3:
+ if toward.length()<2.45:
+  _play("idle")
+  return Vector3.ZERO
+ var face:=toward.normalized()
+ var side:=face.cross(Vector3.UP)
+ if int(absf(origin.x*3.+origin.z*7.))%2==0:side=-side
+ for step in [side,-side]:
+  var aim:Vector3=(step+face*.14).normalized()*(1.65 if commander else 2.05)
+  if controller.safe_movement(self,aim):
+   var look:=face.lerp(aim.normalized(),.60).normalized()
+   mesh_root.rotation.y=lerp_angle(mesh_root.rotation.y,atan2(look.x,look.z),minf(1.,dt*12.))
+   _play("walk")
+   return aim
+ _play("idle")
+ return Vector3.ZERO
 
 func _physics_process(dt: float) -> void:
  if network_replica:
@@ -918,9 +1016,15 @@ func _physics_process(dt: float) -> void:
   velocity.x=0.0;velocity.z=0.0;velocity.y-=18.0*dt
   move_and_slide()
   return
- if windup_until<=0.0 and not _roll_live() and not _staff_live():target=controller.closest_target(zone_id,global_position)
+ if windup_until<=0.0 and not _roll_live() and not _staff_live() and not is_evading():target=controller.closest_target(zone_id,global_position)
+ if not is_evading() and clock>=evade_recover_until:_try_evasion()
  var aim:=Vector3.ZERO
- if _roll_live():
+ if is_evading():
+  aim=_evade_step(dt)
+ elif clock<evade_recover_until:
+  velocity.x=0.;velocity.z=0.
+  _play("idle") # planted, counterattackable pause; no evasive chain
+ elif _roll_live():
   aim=_roll_step(dt)
   _roll_visual()
  elif _staff_live():
@@ -950,7 +1054,7 @@ func _physics_process(dt: float) -> void:
    if clock>=windup_until:
     windup_until=0.0
     cooldown_until=clock+.70
-    ready_at=clock+(3.20 if commander else 2.25)
+    ready_at=clock+(1.85 if commander else 1.45)
     if d.length()<reach and absf(delta.y)<1.25 and (not commander or d.length()<.10 or staff_direction.dot(d.normalized())>.43):
      if controller.accept_enemy_strike(self,target,d,attack_force) and is_instance_valid(dimensional_fx):dimensional_fx.pulse(.65)
   elif clock>=cooldown_until:
@@ -958,10 +1062,10 @@ func _physics_process(dt: float) -> void:
    # range for accepting damage is unchanged and still checked at .48s.
    if not commander and clock>=ready_at and d.length()>=ROLL_MIN and d.length()<=ROLL_MAX and is_on_floor() and absf(delta.y)<.85 and controller.safe_movement(self,d):
     if _attack_window(ROLL_WINDUP+ROLL_TRAVEL+ROLL_RECOVERY):_begin_roll(d)
-    else:_play("idle")
+    else:aim=_wait_for_attack_lane(d,dt)
    elif not commander and clock>=ready_at and d.length()<=2.05 and is_on_floor() and absf(delta.y)<.75 and controller.safe_movement(self,d):
     if _attack_window(.93):_eye_begin_attack(d)
-    else:_play("idle")
+    else:aim=_wait_for_attack_lane(d,dt)
    elif d.length()>(reach*.95 if commander else 1.20):
     aim=d.normalized()*pace
     if not controller.safe_movement(self,aim):aim=Vector3.ZERO
@@ -969,9 +1073,9 @@ func _physics_process(dt: float) -> void:
    elif clock>=ready_at:
     if commander:
      if _attack_window(1.0):_begin_staff_swing(d)
-     else:_play("idle")
+     else:aim=_wait_for_attack_lane(d,dt)
     elif _attack_window(.93):_eye_begin_attack(d)
-    else:_play("idle")
+    else:aim=_wait_for_attack_lane(d,dt)
    else:
     _play("idle")
   else:
@@ -987,7 +1091,7 @@ func _physics_process(dt: float) -> void:
    mesh_root.position=Vector3.ZERO
    roll_started=-10.
   _eye_spring(dt,aim)
- var accel:=40.0 if _roll_live() else 10.0
+ var accel:=65.0 if is_evading() else 40.0 if _roll_live() or clock<evade_recover_until else 10.0
  velocity.x=move_toward(velocity.x,aim.x,dt*accel)
  velocity.z=move_toward(velocity.z,aim.z,dt*accel)
  velocity.y-=18.0*dt
@@ -1021,6 +1125,7 @@ func take_ram(source: Node3D, direction: Vector3, epoch: int) -> bool:
  if life<=0 or epoch<=int(ram_epochs.get(id,0)):return false
  ram_epochs[id]=epoch
  hits_taken+=1
+ _cancel_evasion()
  if hits_taken>=maximum_life:
   defeat(direction)
  else:
@@ -1030,7 +1135,7 @@ func take_ram(source: Node3D, direction: Vector3, epoch: int) -> bool:
   staff_previous.clear()
   stagger_until=clock+.38
   cooldown_until=clock+.70
-  ready_at=clock+1.65
+  ready_at=clock+1.10
   if not commander:_eye_cancel_attack()
   if is_instance_valid(dimensional_fx):dimensional_fx.set_phase("impact")
   _play("hit")
@@ -1039,6 +1144,7 @@ func take_ram(source: Node3D, direction: Vector3, epoch: int) -> bool:
 func defeat(direction: Vector3) -> void:
  if network_replica or life<=0:return
  life=0
+ _cancel_evasion()
  stomp_until=0.
  _set_stomp_visual(false)
  staff_started=-10.0

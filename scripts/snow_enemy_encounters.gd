@@ -473,7 +473,7 @@ func accept_player_stomp(actor:Node3D,source:CharacterBody3D,slide:int,contact:i
 ## This is not a global pack lock: different co-op seats may be attacked.
 func claim_attack_window(actor:Node3D,target:Node3D,duration:float) -> bool:
 	var id:String=actor.zone_id
-	if not _belongs(actor,id) or actor.network_replica or actor.emerge_left>0. or actor.burrow_left>0. or actor.is_stomp_stunned() or not is_local_player(target):return false
+	if not _belongs(actor,id) or actor.network_replica or actor.emerge_left>0. or actor.burrow_left>0. or actor.is_stomp_stunned() or actor.is_evading() or actor.clock<actor.evade_recover_until or not is_local_player(target):return false
 	var slot:=_seat(target)
 	var group:Dictionary=zones[id]
 	if not group.occupants.has(slot) or not _physically_present(target,id,true) or not _enemy_seen_by_remote(actor,target):return false
@@ -489,7 +489,7 @@ func claim_attack_window(actor:Node3D,target:Node3D,duration:float) -> bool:
 
 func accept_enemy_strike(actor: Node3D, target: Node3D, direction: Vector3, force: float) -> bool:
 	var id: String = actor.zone_id
-	if not _belongs(actor,id) or actor.emerge_left > 0.0 or actor.burrow_left>0. or actor.is_stomp_stunned() or not is_local_player(target): return false
+	if not _belongs(actor,id) or actor.emerge_left > 0.0 or actor.burrow_left>0. or actor.is_stomp_stunned() or actor.is_evading() or actor.clock<actor.evade_recover_until or not is_local_player(target): return false
 	var slot := _seat(target)
 	var group: Dictionary = zones[id]
 	if not _enemy_seen_by_remote(actor,target) or not group.occupants.has(slot) or not _physically_present(target,id,true): return false
@@ -515,6 +515,59 @@ func can_body_check(source: Node3D) -> bool:
 	var opening := main.get_node_or_null("OpeningStoryAmbush")
 	if is_instance_valid(opening) and opening != self and opening.has_method("can_body_check") and opening.can_body_check(source): return true
 	return false
+
+## Enemy perception sees the hero's already visible physical attack
+## state, facing and travel velocity. Never inspect raw input or guest
+## prediction; only current authoritative eligible occupants.
+func visible_threat(actor:Node3D) -> Dictionary:
+	var id:String=actor.zone_id
+	if not _belongs(actor,id) or actor.network_replica:return {}
+	var best:Dictionary={}
+	var distance:=5.0
+	for seat in zones[id].occupants:
+		var p:Node3D=zones[id].occupants[seat]
+		if not is_local_player(p) or not _physically_present(p,id,true) or not _enemy_seen_by_remote(actor,p):continue
+		if not p is CharacterBody3D or not p.has_method("_snow_ram_begin"):continue
+		var delta:Vector3=actor.global_position-p.global_position
+		var flat:=delta.slide(Vector3.UP)
+		var gap:=flat.length()
+		if gap<1.35 or gap>=distance or absf(delta.y)>.55:continue
+		var face:Vector3=p.facing.slide(Vector3.UP).normalized()
+		if face.dot(flat.normalized())<.66:continue
+		var winding:bool=p.winding
+		var bottle:bool=p.snow_ram_kind=="bottle" and p._casey_arc>=0.
+		var committed:bool=(p.snow_ram_kind=="charge" and p.charging>0.) or (p.snow_ram_kind=="butt" and p.butt>0.) or (p.snow_ram_kind=="scoot" and p.scooting) or (p.snow_ram_kind=="glide" and p.glide>0.) or (p.snow_ram_kind=="slug_check" and p.power_t<p._snow_slug_ram_until)
+		var moving:Vector3=p.velocity.slide(Vector3.UP)
+		if not winding and not bottle and (not committed or moving.dot(flat.normalized())<2.0):continue
+		# A visual pawing windup leads into the next real ram epoch;
+		# do not dodge both the telegraph and its committed continuation.
+		var epoch:int=p.snow_ram_epoch+(1 if winding else 0)
+		if epoch<=0:continue
+		distance=gap
+		best={"player":p,"epoch":epoch,"toward":-flat.normalized()}
+	return best
+
+## Entire dodge path, not just its endpoint. All intermediate capsule
+## placements must pass the same actual terrain, boundary and solid checks
+## as standard pursuit. Never teleport, phase through a friend or cross a
+## protected area. Pick one short direction, not a homing flee path.
+func safe_evasion(actor:Node3D,direction:Vector3,travel:float) -> bool:
+	var data:Dictionary=zones[actor.zone_id].stretch
+	if data.is_empty():return false
+	var at:=actor.global_position
+	var steps:=maxi(1,ceili(travel/.36))
+	var previous_y:=at.y
+	for i in range(1,steps+1):
+		var ahead:=at+direction.normalized()*travel*float(i)/steps
+		if not data.bounds.grow(-.35).has_point(Vector2(ahead.x,ahead.z)) or not _away_from_checkpoint(ahead):return false
+		var hit:=_ground(ahead,1.0)
+		if hit.is_empty() or absf(float(hit.position.y)-previous_y)>.40 or not _empty(hit.position,actor.commander,[actor.get_rid()]):return false
+		previous_y=float(hit.position.y)
+	# One enemy evasion at a time around a single threatened hero. Other
+	# members may attack or reposition; no synchronized endless retreat.
+	for other in zones[actor.zone_id].pack:
+		if other!=actor and is_instance_valid(other) and other.life>0 and other.is_evading() and other.global_position.distance_to(at)<5.0:return false
+	return true
 
 func closest_target(id: String, at: Vector3) -> Node3D:
 	var best: Node3D = null
