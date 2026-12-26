@@ -54,6 +54,8 @@ func run()->void:
 	place(llama,start+Vector3(.66,.38,0))
 	for i in 4200:
 		await physics_frame
+		for rider in [goat,llama]:
+			if not ferry.fare_offer_id(rider).is_empty():ferry.accept_fare(rider)
 		if ferry.get("at_stop")==1 and not goat.has_meta("dolphin_ride"):break
 	if ferry.get("rides") < 1 or ferry.get("at_stop") != 1 or goat.has_meta("dolphin_ride") or llama.has_meta("dolphin_ride"):
 		push_error("Cloud Dock ferry did not deliver both riders")

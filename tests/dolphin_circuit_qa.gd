@@ -4,6 +4,9 @@ extends SceneTree
 class PortWorld extends Node3D:
 	var pets: Array = []
 	var narrator = null
+	# Explicit fare consent from the isolated test seat, not production auto-pay.
+	func ferry_offer(boat,pet):return boat.accept_fare(pet)
+	func ferry_close_offer(_boat,_pet):pass
 	func all_pets() -> Array:
 		return pets
 

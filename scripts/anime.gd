@@ -73,7 +73,7 @@ static func emote(who: Node3D, kind: String, secs := 1.4) -> Sprite3D:
 	s.no_depth_test = true
 	s.render_priority = 8
 	s.shaded = false
-	var side: float = {"dizzy": 0.0, "sweat": 0.35, "anger": 0.3, "sparkle": 0.0, "shock": 0.0, "hearts": 0.0, "zzz": 0.3}.get(kind, 0.0)
+	var side: float = {"dizzy": 0.0, "sweat": 0.35, "anger": 0.3, "cop_tsk": 0.67, "sparkle": 0.0, "shock": 0.0, "hearts": 0.0, "zzz": 0.3}.get(kind, 0.0)
 	s.position = Vector3(side * h, h * 1.05 + 0.25, 0)
 	s.set_meta("emote", kind)
 	who.add_child(s)
@@ -119,6 +119,25 @@ static func emote_texture(kind: String) -> Texture2D:
 						var along := p.dot(d); var across := absf(p.dot(Vector2(-d.y, d.x)))
 						if along > 6.0 and along < 26.0 and across < 5.0 - (along - 6.0) * 0.12:
 							c = Color(0.95, 0.15, 0.15)
+				"cop_tsk":                                           # wordless disapproving little cartoon officer
+					var bubble := Vector2(p.x,p.y+1.)
+					if bubble.length()<29.5: c=ink
+					if bubble.length()<27.5: c=Color("#fff1d0")
+					if p.y>21. and p.y<31. and absf(p.x+12.+(p.y-22.)*.6)<(31.-p.y)*.8:c=ink
+					var face := Vector2(p.x,p.y-3.)
+					if face.length()<20.3:c=ink
+					if face.length()<18.8:c=Color("#e4bd8a")
+					# Peaked navy cap, gold badge, scowled eyelids and tsk mouth.
+					if p.y>=-25. and p.y<=-11. and absf(p.x)<18.-absf(p.y+17.)*.40:c=Color("#284566")
+					if p.y>=-14. and p.y<=-9. and absf(p.x)<21.:c=ink
+					if absf(p.x)<3.2 and absf(p.y+20.)<3.5:c=Color("#e2b65e")
+					for side:float in [-1.,1.]:
+						var q:=Vector2(p.x-side*8.,p.y+1.)
+						if q.length()<5.2:c=Color("#fff5e6")
+						if absf(q.x)<2.1 and absf(q.y)<3.2:c=ink
+						if absf(q.x)<6.1 and absf(q.y+3.+side*q.x*.5)<1.4:c=ink
+					if absf(p.x)<3.2 and absf(p.y-12.+absf(p.x)*.24)<1.1:c=ink
+					if Vector2(p.x-15.,p.y-8.).length()<3. or Vector2(p.x-21.,p.y-4.).length()<2.:c=Color("#b86d50")
 				"sparkle":                                          # a four-point star
 					var a2 := absf(p.x) * absf(p.y)
 					if a2 < 22.0 and p.length() < 30.0 or p.length() < 5.0:

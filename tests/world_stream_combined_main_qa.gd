@@ -25,6 +25,8 @@ func floor_at(p:Vector3)->Vector3:
 func walk(p:CharacterBody3D,dest:Vector3,index:int)->bool:
  var last:=0;var best:=INF;var prev:=p.global_position;var round_them:=0
  for frame in 430:
+  for boat in game.level.passenger_network.ferries:
+   if not boat.fare_offer_id(p).is_empty():boat.accept_fare(p) # explicit fixture input
   var delta:Vector3=(dest-p.global_position).slide(Vector3.UP)
   if delta.length()<.45 and absf(p.global_position.y-dest.y)<1.1:
    p.forced={"move":Vector3.ZERO};return true
@@ -303,6 +305,8 @@ func verify_ferry()->bool:
  for i in 2:
   var dest:Vector3=boat.dock_saddle(3)+axis*(.65 if i==0 else -.65)
   if not await walk(pets[i],dest,3000+i):return false
+ for rider in pets:
+  if not boat.fare_offer_id(rider).is_empty():boat.accept_fare(rider)
  boat.cooldown=.05
  for i in 240:
   if boat.flying>=0.:break

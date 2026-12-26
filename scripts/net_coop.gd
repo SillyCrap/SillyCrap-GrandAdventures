@@ -254,7 +254,7 @@ func _input_from(mx: float, mz: float, hold: bool, held: bool, n_jumps: int, n_a
 	g.actions = maxi(n_actions, g.actions)
 	g.interactions = maxi(n_interactions, g.interactions)
 	g.signatures = maxi(n_signatures, g.signatures)
-	if blocked:
+	if blocked or (main.has_method("ferry_input_blocked") and main.ferry_input_blocked(g.slot)):
 		_clear_remote_input(pl)
 		return
 	var f := {"move": Vector3(mx, 0, mz).limit_length(1.0), "hold": hold, "action_held": held, "sprint": sprint}
@@ -397,7 +397,9 @@ func _send_snapshot() -> void:
 			row.resize(12)
 			row[11]=powers.get(row[0],"")
 		var gold_director=main.get_node_or_null("RareGoldDirector")
-		if not rows.is_empty():rows[0].append(gold_director.network_rows_for(victim) if is_instance_valid(gold_director) else [])
+		if not rows.is_empty():
+			rows[0].append(gold_director.network_rows_for(victim) if is_instance_valid(gold_director) else [])
+			rows[0].append(main.ferry_wire_offer(victim) if is_instance_valid(victim) and main.has_method("ferry_wire_offer") else [])
 		rpc_id(id,"_snapshot", rows, [], main.weather.kind if main.weather else "snow", g.gold_for(slot) if g else 0, carts)
 		# Each short corpse packet stands alone; no oversized combined
 		# multi-seat player snapshot. Guest visual only, no RigidBody3D.
@@ -580,6 +582,8 @@ func _snapshot(pets: Array, _folk_unused: Array, weather: String, gold: int, car
 	var gold_director=main.get_node_or_null("RareGoldDirector")
 	if is_instance_valid(gold_director) and not pets.is_empty() and pets[0].size()>12 and pets[0][12] is Array:
 		gold_director.apply_remote(pets[0][12])
+	if main.has_method("ferry_receive_offer") and not pets.is_empty() and pets[0].size()>13 and pets[0][13] is Array:
+		main.ferry_receive_offer(pets[0][13])
 	var gone := _gone_pets(pets.map(func(e): return e[0]))
 	for e in pets:
 		var p: Pet = by_name.get(e[0])
@@ -754,6 +758,31 @@ func _send_input() -> void:
 	var sprinting := Input.is_action_pressed("p1_sprint") or TouchControls.active
 	var m := (right * v.x - fwd * v.y) * (1.0 if sprinting else Pet.WALK)
 	rpc_id(1, "_input_from", m.x, m.z, Input.is_action_pressed("p1_jump"), Input.is_action_pressed("p1_action"), jumps, actions, sprinting, interactions, signatures, false)
+
+
+## Seat-private consent response; only the host's current pending
+## opaque ferry nonce for this sender's authoritative Pet can transition.
+func reply_ferry_fare(offer_id:String,accept:bool)->void:
+	if is_guest() and not offer_id.is_empty() and offer_id.length()<=256:
+		rpc_id(1,"_ferry_reply",offer_id,accept,[jumps,actions,interactions,signatures])
+
+@rpc("any_peer","reliable")
+func _ferry_reply(offer_id:String,accept:bool,edge_ack:Array)->void:
+	var sender:=multiplayer.get_remote_sender_id()
+	if mode!=Mode.HOST or not guests.has(sender) or offer_id.is_empty() or offer_id.length()>256:return
+	var pl=main.player(guests[sender].slot)
+	if pl==null or not pl.remote or pl.leaving or not is_instance_valid(pl.pet):return
+	if edge_ack.size()!=4:return
+	for n in edge_ack:
+		if not n is int or n<0 or n>2147483647:return
+	if main.has_method("ferry_remote_reply") and main.ferry_remote_reply(pl.pet,offer_id,accept):
+		# Reliable reply also acknowledges every earlier guest gameplay edge.
+		# A delayed pre-modal input datagram cannot replay after the release gate.
+		var g:Dictionary=guests[sender]
+		for i in 4:
+			var key:String=["jumps","actions","interactions","signatures"][i]
+			g[key]=maxi(int(g[key]),int(edge_ack[i]))
+		_clear_remote_input(pl)
 
 
 func pick(char_name: String) -> void:

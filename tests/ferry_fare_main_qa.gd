@@ -36,6 +36,8 @@ func run():
 	stage(p2,boat.dock_saddle(0)+Vector3(.75,.38,0))
 	await frames(24)
 	check(p1.is_on_floor() and p2.is_on_floor(),"two real players stand on actual Cloud saddle")
+	check(not boat.fare_offer_id(p1).is_empty() and not boat.fare_offer_id(p2).is_empty(),"actual independent local and remote fare offers")
+	boat.accept_fare(p1);boat.accept_fare(p2)
 	boat.cooldown=.02
 	await frames(12)
 	check(boat.riders.size()==1 and boat.riders[0][0]==p1 and p1.frozen and not p2.frozen,"actual ferry admits local player and ejects unfunded remote")
@@ -52,6 +54,7 @@ func run():
 	stage(p1,boat.dock_saddle(0)+Vector3(-.75,.38,0))
 	stage(p2,boat.dock_saddle(0)+Vector3(.75,.38,0))
 	await frames(24)
+	boat.accept_fare(p1);boat.accept_fare(p2)
 	boat.cooldown=.02;await frames(12)
 	check(boat.riders.size()==1 and boat.riders[0][0]==p2 and p2.frozen and not p1.frozen,"funded remote now actually boards, unfunded host remains")
 	check(g.gold_for(1)==0 and g.gold_for(2)==0,"remote charged from its own seat purse")

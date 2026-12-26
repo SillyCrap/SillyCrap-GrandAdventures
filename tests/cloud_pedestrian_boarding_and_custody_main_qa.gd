@@ -46,6 +46,8 @@ func walk_pair(pets:Array,targets:Array,label:String)->bool:
   for j in 2:
    if done[j]:continue
    var p:CharacterBody3D=pets[j]
+   for boat in game.level.passenger_network.ferries:
+    if not boat.fare_offer_id(p).is_empty():boat.accept_fare(p) # explicit fixture input
    var d:Vector2=targets[j]-Vector2(p.global_position.x,p.global_position.z)
    if d.length()<.22:
     p.set("forced",{"move":Vector3.ZERO});done[j]=true;continue
@@ -154,6 +156,8 @@ func cloud_test(pets:Array)->bool:
  var rides_before:int=boat.rides
  for i in 720:
   await physics_frame
+  for rider in pets:
+   if not boat.fare_offer_id(rider).is_empty():boat.accept_fare(rider)
   if boat.flying>=0.:break
  if not check(boat.flying>=0. and boat.rides==rides_before+1 and boat.riders.size()==2 and pets.all(func(p):return p.has_meta("dolphin_ride") and p.frozen),"automatic departure accepted both genuine riders"):return false
  var from:Vector3=boat.global_position

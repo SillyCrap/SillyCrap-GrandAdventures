@@ -30,6 +30,8 @@ func run()->void:
   for j in 2:place(pets[j],origin+axis*(.78 if j==0 else -.78))
   await spin(12)
   if not await walk_pair(pets,offsets(boat.dock_saddle(3),axis,.65),"return ferry real boarding"):quit(2);return
+  for rider in pets:
+   if not boat.fare_offer_id(rider).is_empty():boat.accept_fare(rider)
   boat.cooldown=.05
   for i in 30:
    await physics_frame

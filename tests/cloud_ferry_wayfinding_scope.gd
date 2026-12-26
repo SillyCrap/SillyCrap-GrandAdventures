@@ -19,6 +19,9 @@ var checks := 0
 class Host extends Node3D:
 	var pets: Array = []
 	var narrator = null
+	# Explicit fare consent from the isolated test seat, not production auto-pay.
+	func ferry_offer(boat,pet):return boat.accept_fare(pet)
+	func ferry_close_offer(_boat,_pet):pass
 	func all_pets() -> Array: return pets
 
 func _initialize() -> void:
@@ -85,7 +88,7 @@ func run() -> void:
 	check(freight_pier.get_child(0).get_meta("heading")=="FREIGHT ONLY","freight labels explicit")
 	WAYFIND.mainland(freight_pier,freight_gangway)
 	check(freight_pier.get_child(1).get_meta("detail").contains("Cross BOTH"),"mainland directs players over both bridges")
-	check(gangway.get_node("FerryWayfinding").get_meta("detail").contains("No button"),"actual auto boarding instructions")
+	check(gangway.get_node("FerryWayfinding").get_meta("detail").contains("Accept fare"),"actual confirmation boarding instructions")
 	var ferry = ferry_type.new().build_circuit(world,PackedVector3Array(SADDLES),PackedVector3Array(LANDINGS),
 		{"berth_yaws":YAW,"arc_heights":[145.,200.,185.,175.],"mid_offsets":[Vector3(-70,0,0),Vector3(70,0,-35),Vector3(0,0,-70),Vector3(182,0,0)],
 		"air_leads":[220.,215.,230.,215.],"cruise_speed":36.,"dwell":11.,"berth_offset":func(i):return Vector3.UP*bob if i==0 else Vector3.ZERO})

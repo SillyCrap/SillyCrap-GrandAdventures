@@ -42,6 +42,8 @@ func run() -> void:
 	place(pets[1],departure+Vector3(.66,.38,0))
 	for _i in 4200:
 		await physics_frame
+		for rider in pets:
+			if not ferry.fare_offer_id(rider).is_empty():ferry.accept_fare(rider)
 		if ferry.at_stop == 1 and not pets[0].has_meta("dolphin_ride"): break
 	if not require(ferry.rides > 0 and ferry.at_stop == 1 and not pets[0].has_meta("dolphin_ride") and not pets[1].has_meta("dolphin_ride"),"Actual ferry failed"):
 		return

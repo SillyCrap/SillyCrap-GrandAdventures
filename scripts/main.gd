@@ -734,6 +734,7 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST and _building_apart:
 		_leave_mid_build()
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST and pause:
+		if state==State.PLAYING and not local_split_menu_mode() and is_instance_valid(_ferry_fare_gate) and _ferry_fare_gate.consume_back(1):return
 		# Android can mirror a controller B press as this device-less Back
 		# notification. Only the actual per-device event may navigate a
 		# split-screen menu; touch still has its own pause controls.
@@ -1041,6 +1042,7 @@ func leave(pl: Player) -> void:
 
 
 func _gone(pl: Player) -> void:
+	if is_instance_valid(_ferry_fare_gate):_ferry_fare_gate.remove_seat(pl.slot)
 	if cast:
 		cast.stop(pl, true)
 	var own_menu := menu_for(pl.slot)
@@ -1149,7 +1151,7 @@ func taken() -> Array:
 ## Explicit local picks may match; auto-joins still use distinct defaults.
 func play_as(pl: Player, n: String) -> bool:
 	var def := Characters.named(n)
-	if pl == null or def.is_empty() or pl.leaving or pl.pet.dozing or pl.pet.bubble_visit or pl.pet.has_meta("jade_incline_ride"):
+	if pl == null or def.is_empty() or pl.leaving or ferry_input_blocked(pl.slot) or pl.pet.dozing or pl.pet.bubble_visit or pl.pet.has_meta("jade_incline_ride"):
 		return false
 	var occupied := players.any(func(other): return other != pl and other.pet.char_name == n)
 	if occupied and not local_split_menu_mode():
@@ -1288,13 +1290,13 @@ func _process(dt: float) -> void:
 				if pl.dark and pl.pet:
 					var want := 0.0 if pl.pet.has_meta("jade_incline_ride") else Passage.darkness(pl.pet.global_position)
 					pl.dark.color.a = lerpf(pl.dark.color.a, want, minf(1.0, dt * 10.0))
-			if not guest and players.size() == 1 and not players[0].leaving and not menu_for(players[0].slot) and Input.is_action_just_pressed("p%d_swap" % players[0].slot) \
+			if not guest and players.size() == 1 and not players[0].leaving and not menu_for(players[0].slot) and not ferry_input_blocked(players[0].slot) and Input.is_action_just_pressed("p%d_swap" % players[0].slot) \
 					and players[0].pet.char_name in ["Stiffles","Larry"]:
 				_drive(larry if players[0].pet.char_name == "Stiffles" else stiffles)
 			if not guest and Input.is_action_just_pressed("p2_jump") and player(2) == null and players.size() < Characters.MAX_PLAYERS:
 				join(2, -1)                                       # player 2 on the keyboard (arrows, Period)
 			for pl in players.duplicate():
-				if pl.remote or pl.leaving or menu_for(pl.slot):
+				if pl.remote or pl.leaving or menu_for(pl.slot) or ferry_input_blocked(pl.slot):
 					continue
 				if Input.is_action_just_pressed("p%d_start" % pl.slot) 						and Engine.get_process_frames() > int(menu_start_guard.get(pl.slot, -1)):
 					open_menu(pl.slot)                                 # Start: pause (that player's menu)
@@ -1338,10 +1340,12 @@ func _input(e: InputEvent) -> void:
 	if state == State.TITLE:
 		_title_input(e)
 		return
+	if is_instance_valid(_ferry_fare_gate) and _ferry_fare_gate.owns_event(e):
+		get_viewport().set_input_as_handled();return
 	# Player cameras live in separate SubViewports. The root gets the desktop
 	# mouse, while the view containers ignore pointer picking for the HUD.
 	if e is InputEventMouseMotion:
-		if state == State.PLAYING and (e.button_mask & MOUSE_BUTTON_MASK_RIGHT) != 0 and not menu_for(1):
+		if state == State.PLAYING and (e.button_mask & MOUSE_BUTTON_MASK_RIGHT) != 0 and not menu_for(1) and not ferry_input_blocked(1):
 			var keyboard := player(1)
 			if keyboard != null and not keyboard.remote and not keyboard.leaving and is_instance_valid(keyboard.cam) and keyboard.cam.active:
 				keyboard.cam.pending_drag += e.relative
@@ -2623,6 +2627,26 @@ func pass_through(p: Pet, to: Vector3, look := Vector3.ZERO) -> void:
 var menus := {}
 var menu_start_guard := {}
 var _menu_leave_guard := {}
+var _ferry_fare_gate:Node
+func _ferry_gate()->Node:
+	if not is_instance_valid(_ferry_fare_gate):
+		_ferry_fare_gate=preload("res://scripts/ferry_fare_gate.gd").new().setup(self)
+		add_child(_ferry_fare_gate)
+	return _ferry_fare_gate
+
+func ferry_offer(ferry:Node,pet:Pet)->bool:
+	return _ferry_gate().offer(ferry,pet)
+func ferry_close_offer(ferry:Node,pet:Pet)->void:
+	if is_instance_valid(_ferry_fare_gate):_ferry_fare_gate.close_offer(ferry,pet)
+func ferry_input_blocked(slot:int)->bool:
+	return is_instance_valid(_ferry_fare_gate) and _ferry_fare_gate.blocks(slot)
+func ferry_wire_offer(pet:Pet)->Array:
+	return _ferry_fare_gate.wire_offer(pet) if is_instance_valid(_ferry_fare_gate) else []
+func ferry_receive_offer(row:Array)->void:
+	if not row.is_empty() or is_instance_valid(_ferry_fare_gate):_ferry_gate().apply_wire(row)
+func ferry_remote_reply(pet:Pet,id:String,accept:bool)->bool:
+	return is_instance_valid(_ferry_fare_gate) and _ferry_fare_gate.reply_remote(pet,id,accept)
+
 
 
 ## Input consumption only stops event propagation. The movement loop still
@@ -2636,6 +2660,7 @@ func consume_menu_back(slot: int) -> void:
 			owner.note.text = ""
 
 func open_menu(slot: int) -> void:
+	if ferry_input_blocked(slot):return
 	var owner := player(slot)
 	if owner and owner.remote:
 		return # Host-side keyboard/controller events never open a guest menu.
@@ -2678,7 +2703,8 @@ func _refresh_menu_pause() -> void:
 		p.menu_input_blocked = false
 	for pl in players:
 		var own_menu := menu_for(pl.slot)
-		if pl.pet and own_menu:
+		var blocks:bool=own_menu!=null or ferry_input_blocked(pl.slot)
+		if pl.pet and blocks:
 			pl.pet.menu_input_blocked = true
 			# Releasing action into a pause must not launch a queued headbutt.
 			pl.pet.winding = false
@@ -2688,8 +2714,8 @@ func _refresh_menu_pause() -> void:
 			if pl.note and not pl.leaving:
 				pl.note.text = ""
 		if is_instance_valid(pl.cam):
-			pl.cam.menu_input_blocked = own_menu != null
-			if own_menu:
+			pl.cam.menu_input_blocked = blocks
+			if blocks:
 				pl.cam.pending_drag = Vector2.ZERO
 	# Title co-op must poll LAN discovery, ENet and the connection deadline.
 	# The title already freezes the campaign actors separately.

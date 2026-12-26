@@ -622,6 +622,11 @@ func _fx(name_: String, db := 0.0, pitch := 1.0, bass := 0.0) -> void:
 func _read_input() -> Dictionary:
 	if dozing or pancake:
 		return {"move": Vector3.ZERO, "jump": false, "hold": false, "action": false, "action_held": false, "interact": false}
+	# Physical/forced remote input must respect the same per-seat modal
+	# ownership as local actions; never let a confirm edge become an attack.
+	if menu_input_blocked:
+		for edge in ["jump","action","interact","signature"]:forced.erase(edge)
+		return {"move": Vector3.ZERO, "jump": false, "hold": false, "action": false, "action_held": false, "interact": false,"signature":false,"sprint":false}
 	if not forced.is_empty():
 		var f := forced.duplicate()
 		forced.erase("jump"); forced.erase("action"); forced.erase("interact"); forced.erase("signature")      # presses are one-shot; move and hold stay
@@ -631,8 +636,6 @@ func _read_input() -> Dictionary:
 			"sprint": f.get("sprint",false)}
 	if not controlled:
 		return _follow()
-	if menu_input_blocked:
-		return {"move": Vector3.ZERO, "jump": false, "hold": false, "action": false, "action_held": false, "interact": false}
 	var v := Input.get_vector(prefix + "left", prefix + "right", prefix + "up", prefix + "down")
 	var fwd := Vector3(-sin(view_yaw), 0, -cos(view_yaw))
 	var right := Vector3(cos(view_yaw), 0, -sin(view_yaw))
@@ -2086,7 +2089,7 @@ func fade(k: float) -> void:
 ## really sends them.
 func knocked(dir: Vector3, big := false) -> void:
 	if death_active:return
-	if frozen and has_meta("dolphin_ride") and not fainted:
+	if frozen and (has_meta("dolphin_ride") or has_meta("ferry_fare_denial")) and not fainted:
 		return
 	if rig:
 		if big:

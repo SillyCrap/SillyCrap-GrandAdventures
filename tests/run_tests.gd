@@ -3013,7 +3013,9 @@ func test_the_dolphin_ferry_flies_you_to_west_switchback() -> void:
 	var dock: Vector3 = f.dock_saddle(0)
 	f.cooldown=0.2
 	var before: int=f.rides
-	put(s, dock + Vector3(0, 0.6, 0)); await frames(30)
+	put(s, dock + Vector3(0, 0.6, 0)); await frames(8)
+	if not f.fare_offer_id(s).is_empty():f.accept_fare(s)
+	await frames(22)
 	check(f.flying >= 0.0 and f.rides == before+1, "hop on its back and away it goes")
 	var top := 0.0
 	for i in 60 * 45:

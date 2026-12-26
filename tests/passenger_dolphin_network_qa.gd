@@ -26,6 +26,8 @@ func walk_pair(pets:Array,targets:Array,caption:String)->bool:
   for j in 2:
    if done[j]:continue
    var p:CharacterBody3D=pets[j]
+   for boat in game.level.passenger_network.ferries:
+    if not boat.fare_offer_id(p).is_empty():boat.accept_fare(p) # explicit fixture input
    var d:Vector2=targets[j]-Vector2(p.global_position.x,p.global_position.z)
    if d.length()<.25:
     p.set("forced",{"move":Vector3.ZERO})
@@ -112,6 +114,8 @@ func run()->void:
   # Both independently walk onto the saddle (not teleported to ride).
   if not await walk_pair(pets,offsets(saddle,axis,.65),"walk from dock %d aboard"%leg):
    quit(2);return
+  for rider in pets:
+   if not boat.fare_offer_id(rider).is_empty():boat.accept_fare(rider)
   boat.cooldown=.05
   for i in 8000:
    await physics_frame

@@ -59,7 +59,7 @@ func _layout() -> void:
 
 
 func _process(dt: float) -> void:
-	var want: bool = main.is_playing() and (wanted() or main.get("force_touch") == true)
+	var want: bool = main.is_playing() and (wanted() or main.get("force_touch") == true) and not (main.has_method("ferry_input_blocked") and main.ferry_input_blocked(1))
 	active = want
 	if want != shown:
 		shown = want
@@ -92,7 +92,7 @@ func _axis(a: String, strength: float) -> void:
 
 
 func _input(e: InputEvent) -> void:
-	if not shown or buttons.is_empty() or not main.is_playing():
+	if not shown or buttons.is_empty() or not main.is_playing() or (main.has_method("ferry_input_blocked") and main.ferry_input_blocked(1)):
 		return
 	if e is InputEventScreenTouch:
 		_touch(e.index, e.position, e.pressed and not e.canceled)

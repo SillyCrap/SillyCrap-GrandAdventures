@@ -4,6 +4,9 @@ extends SceneTree
 class PortWorld extends Node3D:
  var pets: Array=[]
  var narrator=null
+ # Explicit fare consent from the isolated test seat, not production auto-pay.
+ func ferry_offer(boat,pet):return boat.accept_fare(pet)
+ func ferry_close_offer(_boat,_pet):pass
  func all_pets()->Array:return pets
 func _initialize()->void:run.call_deferred()
 func run()->void:
@@ -32,6 +35,7 @@ func run()->void:
    if not a.is_on_floor():failures+=1
   f._begin_flight();var duration:float=f._ride_duration;f.flying=-1.
   h._bob_clock=fposmod(phase*24.-duration,24.);h.set_bob_phase(h._bob_clock/24.)
+  for actor in pets:f._offer_player(actor)
   f._take_off(pets)
   if f.riders.size()!=2:failures+=1
   for i in ceili(duration*60.)+4:

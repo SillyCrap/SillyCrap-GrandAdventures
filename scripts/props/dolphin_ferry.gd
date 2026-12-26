@@ -15,6 +15,8 @@ const SEATS_COOP := [
 ]
 const SKY_INTEREST=preload("res://scripts/world/sky_point_interest.gd")
 const SKY_REVEAL=preload("res://scripts/world/sky_cloud_reveal.gd")
+const OFFER_TIMEOUT:=8.0            # bounded wait for explicit seat decision
+const DISMOUNT_GRACE:=2.4            # a declined/timed-out passenger can leave voluntarily
 const FARE := 6                     # gold per actual controlled passenger, each leg
 const BOARD := 3.0                   # how close to the deck's middle counts as aboard
 
@@ -56,6 +58,11 @@ var _visual_clock:=0.0
 var _saddle_visuals:Array[Node3D]=[]
 var _fare_sign:Label3D
 var _fare_notice:Dictionary={} # seat -> next notice time; no repeated denial spam
+var _fare_offers:Dictionary={} # seat -> actor, nonce, pending/accepted/declined/insufficient
+var _offer_clock:=0.0
+var _offer_serial:=0
+var _fare_gag:Node3D
+var _fare_gag_seats:Dictionary={} # at most one choreographed denial per seat per leg
 
 
 func build(main_, dock: Vector3, summit: Vector3, dock_land: Vector3, summit_land: Vector3) -> DolphinFerry:
@@ -309,7 +316,7 @@ func _ready() -> void:
 	else:
 		_fare_sign=Label3D.new()
 		_fare_sign.name="PassengerFare";_fare_sign.visible=false
-		_fare_sign.text="PASSENGER FERRY\n%d GOLD / PLAYER"%FARE
+		_fare_sign.text="PASSENGER FERRY\n%d GOLD / PLAYER • CONFIRM"%FARE
 		_fare_sign.position=Vector3(0,2.8,-1.8)
 		_fare_sign.font_size=42;_fare_sign.pixel_size=.010
 		_fare_sign.modulate=Color("#f2d291");_fare_sign.outline_size=8
@@ -403,52 +410,69 @@ func _physics_process(dt: float) -> void:
 
 ## Would she take somebody from the saddle at [at], just now? (The berth's lights ask: buildings/berth_signal.gd)
 func boards(at: Vector3) -> bool:
-	return not _freight_only and is_instance_valid(main) and is_inside_tree() and flying < 0.0 and is_physics_processing() and (_circuit or at_stop == 0) and global_position.distance_to(at) < 3.0 and (not _open.is_valid() or _open.call(at_stop))
+	return not _freight_only and is_instance_valid(main) and is_inside_tree() and flying < 0.0 and not is_instance_valid(_fare_gag) and is_physics_processing() and (_circuit or at_stop == 0) and global_position.distance_to(at) < 3.0 and (not _open.is_valid() or _open.call(at_stop))
 
 
 ## How long till she's off, if she keeps to a timetable.
 func goes_in() -> float:
-	return maxf(cooldown, 0.0) if _circuit else INF
+	return maxf(cooldown,_fare_gag.remaining() if is_instance_valid(_fare_gag) else 0.) if _circuit else INF
 
 
 func _wait_at_dock(dt: float) -> void:
+	_offer_clock+=maxf(0.,dt)
 	cooldown -= dt
 	_dock_age = minf(DOCK_TURN, _dock_age + dt)
 	var now := Time.get_ticks_msec() / 1000.0
-	# Circuit gangways need a flush floor: the legacy idle bob can
-	# leave a tiny but impassable vertical step at a real boarding pier.
+	# Circuit gangways need a flush floor, even during a fare gag.
 	var bob := 0.0 if _circuit else sin(now * 1.1) * 0.15 * smoothstep(0.0, 0.9, _dock_age)
 	position = dock_saddle(at_stop) + Vector3(0, bob, 0)
 	rotation.y = _dock_face(at_stop)
 	_body_yaw=0.0 if _circuit else PI*(1.0-smoothstep(0.12,DOCK_TURN,_dock_age))
 	cradle.rotation.y=_body_yaw
 	if is_instance_valid(body):body.rotation.y=_body_yaw
-	if anim:
-		anim.speed_scale = lerpf(anim.speed_scale, 0.4, 1.0 - exp(-dt * 3.5))
-	if cooldown > 0.0:
+	if anim:anim.speed_scale = lerpf(anim.speed_scale, 0.4, 1.0 - exp(-dt * 3.5))
+	if is_instance_valid(_fare_gag):
+		if not _fare_gag.advance(dt):return
+		_fare_gag.queue_free();_fare_gag=null
+		# A legacy one-way shuttle stays if no one boards. Give its next
+		# actual visit a fresh gag opportunity after a short idle.
+		if not _circuit:cooldown=maxf(cooldown,.35)
+	# Legacy empty return is not a boarding opportunity.
+	if not _circuit and at_stop==1:
+		_close_all_fare_offers()
+		if cooldown<=0.:_begin_flight()
 		return
-	if not _circuit and at_stop == 1:
-		_begin_flight()
+	if "guest" in main and main.guest:
+		if cooldown<=0. and _circuit:_begin_flight()
 		return
-	var aboard: Array = []
-	if is_instance_valid(main):
-		for pet in main.all_pets():
-			if not is_instance_valid(pet) or not pet.can_return_to_checkpoint():
-				continue
-			var d: Vector3 = pet.global_position - global_position
-			if Vector2(d.x, d.z).length() >= boarding_reach or d.y <= -0.6 or d.y >= 2.5:
-				continue
-			if _circuit and _can_board.is_valid() and not _can_board.call(pet, at_stop, _next_stop(at_stop)):
-				# Someone may walk onto the unlocked physical saddle before
-				# the story gate checks their ticket. Put them on the safe dock.
-				_set_on_dock(pet, Vector3.ZERO)
-				continue
-			aboard.append(pet)
-	if not aboard.is_empty():
-		_take_off(aboard)
+	var aboard:Array=[]
+	for pet in main.all_pets():
+		if not _on_saddle(pet):continue
+		if _circuit and _can_board.is_valid() and not _can_board.call(pet,at_stop,_next_stop(at_stop)):
+			_close_fare_for(pet)
+			if cooldown<=0.:_set_on_dock(pet,Vector3.ZERO)
+			continue
+		aboard.append(pet)
+	# Open the dedicated confirmation when the player actually walks
+	# aboard, not when the service eventually reaches its timer.
+	_update_fare_offers(aboard)
+	var refused:=_expired_denials(aboard)
+	if not refused.is_empty():
+		# Reject on explicit insufficient acceptance, or ONLY after a
+		# declined/expired offer has had time to dismount voluntarily.
+		if _start_fare_gag(refused):return
+		for row:Array in refused:_reject_fare(row[0],row[1],row[2])
+		aboard=aboard.filter(func(p):return _on_saddle(p))
+	if cooldown>0.:return
+	for row:Dictionary in _fare_offers.values():
+		if row.state in ["pending","declined"]:return # bounded by timeout/grace
+	if not aboard.is_empty():_take_off(aboard)
 	elif _circuit:
+		_close_all_fare_offers()
 		if _travel_guard.is_valid():_travel_guard.call("cancel",self,at_stop,_next_stop(at_stop),[])
 		_begin_flight()
+	elif not _circuit:
+		_fare_gag_seats.clear()
 
 
 func _port_offset(stop:int)->Vector3:
@@ -574,6 +598,121 @@ func set_travel_guard(guard:Callable)->bool:
 	return true
 
 
+func fare_cost()->int:return FARE
+
+func _on_saddle(p)->bool:
+	if not is_instance_valid(p) or not p is Pet or not p.is_inside_tree() or not p.can_return_to_checkpoint():return false
+	var d:Vector3=p.global_position-global_position
+	return Vector2(d.x,d.z).length()<boarding_reach and d.y>-.6 and d.y<2.5
+
+func _offer_for(p:Pet)->Dictionary:
+	var seat:=_fare_seat(p)
+	var row:Dictionary=_fare_offers.get(seat,{})
+	return row if not row.is_empty() and row.pet==p and row.port==at_stop else {}
+
+## Opaque unique pending token, also checked by the Main/network modal
+## before sending a reply to the authoritative ferry.
+func fare_offer_id(p:Pet)->String:
+	var row:=_offer_for(p)
+	return str(row.id) if not row.is_empty() and row.state=="pending" else ""
+
+func _close_modal(p)->void:
+	if is_instance_valid(main) and is_instance_valid(p) and main.has_method("ferry_close_offer"):
+		main.ferry_close_offer(self,p)
+
+func _close_fare_for(p)->void:
+	for seat:int in _fare_offers.keys():
+		var row:Dictionary=_fare_offers[seat]
+		if row.pet==p:
+			_fare_offers.erase(seat)
+			_close_modal(p)
+
+func _close_all_fare_offers()->void:
+	var rows:=_fare_offers.values()
+	_fare_offers.clear()
+	for row:Dictionary in rows:_close_modal(row.pet)
+
+func _offer_player(p:Pet)->void:
+	var seat:=_fare_seat(p)
+	if seat<=0 or _fare_offers.has(seat):return
+	_offer_serial+=1
+	var row:Dictionary={"pet":p,"port":at_stop,"id":"%s:%d:%d:%d"%[str(get_path()),at_stop,seat,_offer_serial],"state":"pending","until":_offer_clock+OFFER_TIMEOUT}
+	_fare_offers[seat]=row
+	# Closed/missing UI is fail-closed. No fallback automatic consent.
+	if not main.has_method("ferry_offer") or main.ferry_offer(self,p)!=true:
+		if row.state=="pending":_fare_offers.erase(seat)
+
+func _update_fare_offers(aboard:Array)->void:
+	for seat:int in _fare_offers.keys():
+		var row:Dictionary=_fare_offers[seat]
+		var p=row.pet
+		if not is_instance_valid(p) or not aboard.has(p) or _fare_seat(p)!=seat or row.port!=at_stop:
+			_fare_offers.erase(seat);_close_modal(p);continue
+		if row.state=="pending" and _offer_clock>=float(row.until):
+			row.state="declined";row.until=_offer_clock+DISMOUNT_GRACE
+			_close_modal(p)
+	for p:Pet in aboard:
+		if _fare_seat(p)>0:_offer_player(p)
+
+## No debit on the UI gesture. Funded explicit consent is remembered only
+## for this exact physical seat/berth visit, then charged at real departure.
+func accept_fare(p:Pet)->bool:
+	var row:=_offer_for(p)
+	if row.is_empty() or row.state!="pending" or flying>=0. or not _on_saddle(p):return false
+	if _circuit and _can_board.is_valid() and not _can_board.call(p,at_stop,_next_stop(at_stop)):return false
+	var game:=get_node_or_null("/root/Game")
+	if not is_instance_valid(game):return false
+	row.state="accepted" if game.gold_for(_fare_seat(p))>=FARE else "insufficient"
+	row.until=_offer_clock
+	_close_modal(p)
+	return true
+
+func decline_fare(p:Pet)->bool:
+	var row:=_offer_for(p)
+	if row.is_empty() or row.state!="pending" or flying>=0. or not _on_saddle(p):return false
+	row.state="declined";row.until=_offer_clock+DISMOUNT_GRACE
+	_close_modal(p)
+	return true
+
+func _expired_denials(aboard:Array)->Array:
+	var result:Array=[]
+	for seat:int in _fare_offers.keys():
+		var row:Dictionary=_fare_offers[seat]
+		if aboard.has(row.pet) and (row.state=="insufficient" or row.state=="declined" and _offer_clock>=float(row.until)):
+			result.append([row.pet,seat,row.state])
+			_fare_offers.erase(seat)
+			_close_modal(row.pet)
+	return result
+
+## Production provider: exact ordinary canonical story identity and
+## authorized imported rig only. Never use Mayor Ping or Tarot #16.
+func _denial_spec()->Dictionary:
+	if not is_instance_valid(main) or not "folk" in main or not is_instance_valid(main.folk):return {}
+	var mayor=main.folk.by_name.get("Mayor Chuanshan")
+	if not is_instance_valid(mayor) or mayor.role!="mayor_chuanshan" or mayor.char_name!="Mayor Chuanshan" or mayor.get_meta("owner_source_id","")!="mayor_chuanshan" or not mayor.authentic_visual_available():return {}
+	var path:String=mayor.visual_path()
+	if "tarot" in path.to_lower():return {}
+	return {"path":path,"height":mayor.height,"turn":float(mayor._visual_def.get("turn",0.)),"identity":"Mayor Chuanshan"}
+
+func _start_fare_gag(rows:Array)->bool:
+	if rows.is_empty() or is_instance_valid(_fare_gag):return false
+	var fresh:Array=rows.filter(func(row):return not _fare_gag_seats.has(int(row[1])))
+	if fresh.is_empty():return false
+	var spec:=_denial_spec()
+	if spec.is_empty():return false
+	_mount_body()
+	var gag=load("res://scripts/props/ferry_fare_denial.gd").new()
+	gag.name="FareDenial";add_child(gag)
+	if not gag.begin(self,spec,fresh):
+		gag.queue_free();return false
+	_fare_gag=gag
+	for row:Array in fresh:
+		_fare_gag_seats[int(row[1])]=true
+		_fare_notice_only(row[0],row[1],row[2])
+	for row:Array in rows:
+		if not fresh.has(row):_reject_fare(row[0],row[1],row[2])
+	return true
+
 ## The host's real controlled seat pays, regardless of selected hero or
 ## whether its input came from local controller or network. No guest-local
 ## debit, dormant duplicate, or AI can spend another player's wallet.
@@ -593,30 +732,34 @@ func _fare_seat(p:Pet)->int:
 		return 0
 	return seat
 
-func _reject_fare(p:Pet,seat:int)->void:
+func _fare_notice_only(p:Pet,seat:int,reason:String)->void:
 	if seat>0:
 		var now:=Time.get_ticks_msec()
 		if now>=int(_fare_notice.get(seat,0)):
 			_fare_notice[seat]=now+2500
 			var game:=get_node_or_null("/root/Game")
-			var message:="Ferry fare: %d gold. You have %d."%[FARE,game.gold_for(seat) if is_instance_valid(game) else 0]
+			var message:="Ferry fare: %d gold. You have %d."%[FARE,game.gold_for(seat) if is_instance_valid(game) else 0] if reason!="declined" else "No fare paid. Next ferry!"
 			# Player speech is already replicated from host to LAN guests.
 			if p.speech:p.speech.say(message)
 			if main.has_method("folk_note"):main.folk_note(message,p.global_position)
-	_set_on_dock(p,Vector3.ZERO)
+
+func _reject_fare(p:Pet,seat:int,reason:String="insufficient")->void:
+	_fare_notice_only(p,seat,reason)
+	_set_on_dock(p,SEATS_COOP[clampi(seat-1,0,4)] if seat>0 else Vector3.ZERO)
 
 ## One departure transaction, after story/port admission and before actual
 ## takeoff. Only accepted, funded player seats are reserved with the
 ## travel guard. An unowned solo buddy may accompany its paid friend;
 ## it never initiates an otherwise free ferry.
 func _take_off(aboard: Array) -> void:
-	if _freight_only or flying>=0. or not is_instance_valid(main):return
+	if _freight_only or flying>=0. or is_instance_valid(_fare_gag) or not is_instance_valid(main):return
 	if "guest" in main and main.guest:return
 	var game:=get_node_or_null("/root/Game")
 	if not is_instance_valid(game):return
 	var paid:Dictionary={}
 	var admitted:Array=[]
 	var companions:Array=[]
+	var denied:Array=[]
 	for candidate in aboard:
 		if not is_instance_valid(candidate) or not candidate is Pet or not candidate.can_return_to_checkpoint():continue
 		var p:Pet=candidate
@@ -625,12 +768,22 @@ func _take_off(aboard: Array) -> void:
 			if not p.controlled and not p.puppet and not p.roster_dormant:companions.append(p)
 			else:_set_on_dock(p,Vector3.ZERO)
 			continue
+		var offer:=_offer_for(p)
+		if offer.is_empty() or offer.state!="accepted":
+			# Direct/internal call cannot bypass explicit per-seat consent.
+			# If no prompt can be shown, do not leave someone standing on
+			# a moving empty vessel. An active modal is left untouched.
+			if offer.is_empty():_set_on_dock(p,SEATS_COOP[clampi(seat-1,0,4)])
+			continue
 		if paid.get(seat)==p:continue
 		if paid.has(seat) or admitted.size()>=SEATS_COOP.size():
 			_set_on_dock(p,Vector3.ZERO);continue
 		if game.gold_for(seat)<FARE:
-			_reject_fare(p,seat);continue
+			denied.append([p,seat,"insufficient"]);_close_fare_for(p);continue
 		paid[seat]=p;admitted.append(p)
+	if not denied.is_empty():
+		if _start_fare_gag(denied):return
+		for row:Array in denied:_reject_fare(row[0],row[1],row[2])
 	for p:Pet in companions:
 		if admitted.size()<SEATS_COOP.size() and is_instance_valid(p.friend) and paid.values().has(p.friend):
 			# Only canonical solo followers in Main, not an arbitrary
@@ -639,7 +792,9 @@ func _take_off(aboard: Array) -> void:
 				admitted.append(p);continue
 		_set_on_dock(p,Vector3.ZERO)
 	if admitted.is_empty():
-		if _circuit:
+		# No one accepted; the regular dock tick handles the empty leg.
+		if _circuit and not aboard.any(func(p):return _on_saddle(p) and _fare_seat(p)>0):
+			_close_all_fare_offers()
 			if _travel_guard.is_valid():_travel_guard.call("cancel",self,at_stop,_next_stop(at_stop),[])
 			_begin_flight()
 		return
@@ -660,7 +815,7 @@ func _take_off(aboard: Array) -> void:
 	# reservation; no asynchronous prepayment or cancellation ledger.
 	var charged:Array[int]=[]
 	for seat:int in paid:
-		if _fare_seat(paid[seat])!=seat or not game.spend_gold(FARE,seat):
+		if _fare_seat(paid[seat])!=seat or _offer_for(paid[seat]).get("state","")!="accepted" or not game.spend_gold(FARE,seat):
 			for prior:int in charged:game.add_gold(FARE,prior)
 			if _travel_guard.is_valid():_travel_guard.call("cancel",self,at_stop,_next_stop(at_stop),planned)
 			return
@@ -668,6 +823,7 @@ func _take_off(aboard: Array) -> void:
 	# Flight/custody now begin in this same synchronous call. Once the
 	# ride departs, leaving/fainting is ordinary rider release, not a refund.
 	aboard=admitted
+	_close_all_fare_offers()
 
 	_begin_flight()
 	rides += 1
@@ -707,6 +863,7 @@ func _land() -> void:
 				p.velocity=Vector3.ZERO
 		return
 	var departed:=at_stop
+	_fare_gag_seats.clear()
 	flying = -1.0
 	at_stop = _next_stop(at_stop)
 	position = dock_saddle(at_stop)
@@ -748,6 +905,8 @@ func _release_passenger(pet) -> void:
 
 
 func _exit_tree() -> void:
+	_close_all_fare_offers()
+	if is_instance_valid(_fare_gag):_fare_gag.cancel(is_instance_valid(main) and main.is_inside_tree())
 	if _travel_guard.is_valid():_travel_guard.call("cancel",self,at_stop,_next_stop(at_stop),riders)
 	for rider: Array in riders:
 		_release_passenger(rider[0])
