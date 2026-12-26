@@ -1853,10 +1853,29 @@ func _drop_honey() -> void:
 func _serve(what: String, reach := 3.4) -> void:
 	var customer := _nearest_pet(reach)                                    # (at the counter, or bounced back off it)
 	var item: Dictionary = Folk.SHOP.get(what, {})
+	var fresh_map_buyer := false
+	# A nearby idle seat must not steal another local player's map purchase.
+	# Still use the original contact radius and same fresh-input debounce.
+	if what == "market_map" and is_instance_valid(folk.main) and is_instance_valid(folk.main.quest_compass):
+		var buyer: Node3D = null
+		var distance := reach
+		for pet in _pets():
+			var slot := Game.wallet_owner(pet)
+			if not folk.main.quest_compass.can_buy_fragment(slot,pet):continue
+			var press: float = pet.last_interact_t
+			if press <= extra.get("paid_at_" + str(slot), -1.0) or pet.power_t - press < 0.0 or pet.power_t - press >= .25:continue
+			var d: float = pet.global_position.distance_to(global_position)
+			if d < distance:
+				buyer=pet
+				distance=d
+		if buyer:
+			customer=buyer
+			fresh_map_buyer=true
 	if customer and not item.is_empty():
 		if not extra.get("greeted", false):
 			extra["greeted"] = true
 			say(folk.shop_pitch(self,what))
+		if what == "market_map" and not fresh_map_buyer:return
 		var paid_at: float = customer.last_interact_t
 		if paid_at > extra.get("paid_at_" + str(Game.wallet_owner(customer)), -1.0) and customer.power_t - paid_at < 0.25:
 			extra["paid_at_" + str(Game.wallet_owner(customer))] = paid_at

@@ -137,7 +137,7 @@ const SHOP := {
 	"market_lantern": {"treat":"market_glow","price":2,"item":"Pocket lantern","pitch":"Two gold. A little light for the road."},
 	"market_cider": {"treat":"warm","price":1,"item":"Hot ginger cider","pitch":"One gold for a cider. It'll warm up parts you didn't know were cold."},
 	"market_rice_cake": {"treat":"happy","price":2,"item":"Honey rice cake","pitch":"Hot honey rice cakes. The sticky bit is the point. Two gold."},
-	"market_map": {"treat":"happy","price":2,"item":"Pocket trail map","pitch":"Two gold for a pocket trail map. The doodle in the corner isn't to scale."},
+	"market_map": {"treat":"map_fragment","price":2,"item":"Pocket trail map","pitch":"Two gold for a pocket trail map. Use the fragment from your inventory to guide an active quest."},
 	"market_ceramic": {"treat":"warm","price":3,"item":"Warm glazed mug","pitch":"A warm glazed mug straight from the kiln. Three gold."},
 }
 ## Who sells what (and the sign over their shop).
@@ -206,6 +206,9 @@ func _configure_shop_stock() -> void:
 		var item: Dictionary = SHOP[what]
 		var key: String = SHOP_STOCK.item_key(seller,what)
 		rows[key] = {"shop":seller,"item":what,"price":item.price,"capacity":6 if item.price==1 else 4,"restock":180.0,"stealable":what!="market_map"}
+	# City map sellers exist logically even when the city's geometry is cold.
+	for seller in load("res://scripts/snow_city_locals.gd").map_vendor_names():
+		rows[SHOP_STOCK.item_key(seller,"market_map")] = {"shop":seller,"item":"market_map","price":SHOP.market_map.price,"capacity":4,"restock":180.0,"stealable":false}
 	# Early Lantern stalls are limited merchandise, but initially protected
 	# from theft so ordinary early combat resources aren't unavailable by chance.
 	for row in [["Honey Fern","honey"],["Noodles","noodles"]]:
@@ -219,8 +222,18 @@ func shop_stock_to_save() -> Dictionary:
 
 
 func restore_shop_stock(value: Variant) -> void:
-	if value is Dictionary and not value.is_empty() and not shop_stock.restore(value):
-		_configure_shop_stock()
+	if not value is Dictionary or value.is_empty(): return
+	if shop_stock.restore(value): return
+	# Migrate older catalogs by adding ONLY newly tracked city map stalls.
+	# Do not reset otherwise valid stock timers just because of this addition.
+	var old = value.get("state")
+	if old is Dictionary:
+		var migrated: Dictionary = value.duplicate(true)
+		for seller in load("res://scripts/snow_city_locals.gd").map_vendor_names():
+			var id: String = SHOP_STOCK.item_key(seller,"market_map")
+			if not old.has(id): migrated.state[id] = {"quantity":4,"until":0.0,"cause":""}
+		if shop_stock.restore(migrated): return
+	_configure_shop_stock()
 
 
 func setup(main_) -> Folk:
@@ -649,11 +662,17 @@ func shop_pitch(keeper: Npc, what: String) -> String:
 func sell_as(keeper: Npc, what: String, customer: Node3D) -> bool:
 	var item: Dictionary = SHOP.get(what, {})
 	var g = get_node_or_null("/root/Game")
-	if item.is_empty() or g == null or (main and main.guest):
+	if item.is_empty() or g == null or not is_instance_valid(keeper) or (main and main.guest):
 		return false
 	var id: String = SHOP_STOCK.item_key(keeper.char_name,what)
 	var seat: int = g.wallet_owner(customer)
 	var status: Dictionary = shop_stock.status(id)
+	var is_map := what == "market_map"
+	# A map must originate from a real protected vendor, never the old
+	# unstocked fallback. Check exact identity and numbered local owner
+	# before a gold or stock mutation.
+	if is_map and (status.is_empty() or by_name.get(keeper.char_name) != keeper or not keeper.visible or not is_instance_valid(main) or not is_instance_valid(main.quest_compass) or not main.quest_compass.can_buy_fragment(seat,customer)):
+		return false
 	var paid: bool
 	if not status.is_empty():
 		var player = main.player(seat) if main != null else null
@@ -670,6 +689,8 @@ func sell_as(keeper: Npc, what: String, customer: Node3D) -> bool:
 	if not paid:
 		keeper.say(pick(["Come back with %d gold, love." % item.price, "No gold, no %s." % item.item.to_lower(), "That's %d gold, friend." % item.price]))
 		return false
+	if is_map:
+		main.quest_compass.credit_purchase(seat)
 	sales += 1
 	if item.has("power"):
 		Powers.grant(customer, item.power, main)
@@ -684,6 +705,11 @@ func sell_as(keeper: Npc, what: String, customer: Node3D) -> bool:
 ## What you get for your gold at the shops that don't sell power-ups.
 func _treat(kind: String, seller: Npc, who: Node3D, g) -> void:
 	match kind:
+		"map_fragment":
+			seller.say("One usable map fragment. Pick a quest from your inventory!")
+			Anime.emote(who, "sparkle", 1.4)
+			if who.has_method("play_sound"): who.play_sound("happy")
+			if main.has_method("_show_local_notice"): main._show_local_notice(main.player(g.wallet_owner(who)), "Map fragment purchased")
 		"happy":
 			seller.say(pick(["Enjoy!", "Good, right?", "Come again!"]))
 			Anime.emote(who, "hearts", 1.6)

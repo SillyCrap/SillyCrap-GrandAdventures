@@ -39,7 +39,7 @@ func run() -> void:
 	m.folk.set_process(false)
 	var ledger = m.folk.shop_stock
 	var id := "Mugsy::market_tea"
-	check(ledger._catalog.size()==14 and ledger.status(id).quantity==6,"actual catalog of 14 existing physical vendors")
+	check(ledger._catalog.size()==14+load("res://scripts/snow_city_locals.gd").map_vendor_names().size() and ledger.status(id).quantity==6,"existing physical vendors plus city map stalls")
 	check(not m.folk.sell_as(mugsy,"market_tea",p2) and g.gold_for(2)==10,"remote sale denied")
 	p2.global_position = mugsy.global_position + Vector3(.5,0,0)
 	p2.power_t += 1.0

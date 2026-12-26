@@ -12,6 +12,18 @@ var vendors:Array=[]
 var meditators:Array=[]
 var awake:=false
 var poll:=0.
+# Names and merchandise use precisely the same authored shop ordering as
+# the city builder, even before this region comes into residency.
+static func map_vendor_names() -> Array[String]:
+ var names: Array[String]=[]
+ var titles: Array=load("res://scripts/snow_city.gd").SHOP_NAMES
+ var i:=0
+ for lot in PLAN.lots():
+  if lot[3]!=1:continue
+  if GOODS[i%GOODS.size()]=="market_map":
+   names.append(titles[i%titles.size()]+" Keeper")
+  i+=1
+ return names
 func build(folk:Node,city:Node,terrain:Node)->Node:
  name="ThreeLanternCityLocals";host=folk.main
  for i in city.vendor_spots.size():

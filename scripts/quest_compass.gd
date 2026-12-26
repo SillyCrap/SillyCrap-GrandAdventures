@@ -10,6 +10,9 @@ var _pending := {}
 var _markers := {}
 var _clock := 0.0
 var _stocks := {}
+# Lifetime purchased credits belong to numbered seats; they never discover story scraps.
+const MAX_PURCHASED := 2147483647
+var _purchased := {}
 var _credited := 0
 var _collected := {}
 var _pickups := {}
@@ -38,6 +41,20 @@ func _credit(slot: int) -> void:
 	if slot >= 1 and slot <= 5:
 		_stocks[slot] = available_fragments(slot) + 1
 
+# Called only by the real vendor transaction, after authenticating its buyer.
+func can_buy_fragment(slot: int, customer) -> bool:
+	return slot >= 1 and slot <= 5 and _owner_slot(customer) == slot and customer is Pet and Game.wallet_owner(customer) == slot and not customer.fainted and not customer.roster_dormant and customer.bubble_visit == null and int(_purchased.get(slot, 0)) < MAX_PURCHASED
+
+func credit_purchase(slot: int) -> void:
+	if slot >= 1 and slot <= 5 and int(_purchased.get(slot, 0)) < MAX_PURCHASED:
+		_purchased[slot] = int(_purchased.get(slot, 0)) + 1
+		_credit(slot)
+
+func _safe_count(value: Variant, cap: int) -> int:
+	if not (value is int or value is float) or not is_finite(float(value)) or value != floor(value):
+		return 0
+	return int(clampf(float(value), 0.0, float(cap)))
+
 func credit_story(index: int, collector) -> void:
 	if index >= 0 and index < 3 and not (_credited & (1 << index)):
 		_credited |= 1 << index
@@ -52,9 +69,11 @@ func to_save() -> Dictionary:
 		if not id.is_empty():
 			tracked[str(slot)] = id
 	var stocks := {}
+	var purchased := {}
 	for slot in range(1,6):
 		stocks[str(slot)] = available_fragments(slot)
-	return {"stocks": stocks, "credited": _credited, "collected": _collected.keys(), "tracked": tracked}
+		purchased[str(slot)] = int(_purchased.get(slot, 0))
+	return {"stocks": stocks, "purchased": purchased, "credited": _credited, "collected": _collected.keys(), "tracked": tracked}
 
 func restore(data, legacy_mask: int) -> void:
 	for slot in _selected.keys():
@@ -63,6 +82,7 @@ func restore(data, legacy_mask: int) -> void:
 	_collected.clear()
 	_credited = legacy_mask & 7
 	_stocks.clear()
+	_purchased.clear()
 	if data is Dictionary and (data.has("stock") or data.has("stocks")):
 		_credited |= int(data.get("credited", 0)) & 7
 		var taken = data.get("collected", [])
@@ -76,11 +96,15 @@ func restore(data, legacy_mask: int) -> void:
 				credits += 1
 		var stocks = data.get("stocks", {})
 		if stocks is Dictionary and data.has("stocks"):
-			# Bound total holdings to finite pickups, migrating in seat order.
+			# Purchased credits are strictly seat-local. Only the finite world
+			# pickup allowance is pooled when migrating old saves in seat order.
+			var bought = data.get("purchased", {})
 			for slot in range(1,6):
-				var amount := clampi(int(stocks.get(str(slot),stocks.get(slot,0))), 0, credits)
+				var paid := _safe_count(bought.get(str(slot), bought.get(slot, 0)), MAX_PURCHASED) if bought is Dictionary else 0
+				_purchased[slot] = paid
+				var amount := _safe_count(stocks.get(str(slot),stocks.get(slot,0)), credits + paid)
 				_stocks[slot] = amount
-				credits -= amount
+				credits -= maxi(0, amount - paid)
 		else:
 			# Previous campaign-wide inventory belongs to primary seat only.
 			_stocks[1] = clampi(int(data.get("stock", 0)), 0, credits)
