@@ -688,6 +688,10 @@ func _think(dt: float) -> Vector3:
 		"ratkid": return _ratkid()
 		"ram": return _ram(dt)
 		"gomez":
+			# The same B press is a job interaction OR a chestnut purchase, never both.
+			if is_instance_valid(folk) and is_instance_valid(folk.main) and is_instance_valid(folk.main.get("quests")):
+				for p in _pets():
+					folk.main.quests.gomez_stall_press(p,self)
 			_serve(extra.get("sells", ""), 3.0)
 			return _sit_by("Gomez")
 		"bear":

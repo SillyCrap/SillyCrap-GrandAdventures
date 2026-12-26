@@ -1097,8 +1097,11 @@ func _crates(at: Vector3) -> void:
 	add_child(b)
 
 
+var gomez_barrel: StaticBody3D
+
 func _barrel_fire(at: Vector3) -> void:
 	var b := StaticBody3D.new(); b.position = at
+	b.name = "GomezBarrelFire"; gomez_barrel = b
 	var m := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = 0.32; cm.bottom_radius = 0.3; cm.height = 0.85
 	var mat := StandardMaterial3D.new(); mat.albedo_color = Color(0.3, 0.2, 0.15); mat.metallic = 0.6; mat.roughness = 0.6
 	cm.material = mat; m.mesh = cm; m.position.y = 0.42
@@ -1107,7 +1110,7 @@ func _barrel_fire(at: Vector3) -> void:
 	cs.shape = sh; cs.position.y = 0.45
 	b.add_child(cs)
 	b.add_child(Smoke.new().build(Vector3(0, 0.85, 0), "embers"))
-	var f := CPUParticles3D.new()
+	var f := CPUParticles3D.new(); f.name = "BarrelFlames"
 	f.amount = 24; f.lifetime = 0.6; f.direction = Vector3.UP; f.spread = 12
 	f.initial_velocity_min = 0.8; f.initial_velocity_max = 1.6; f.gravity = Vector3(0, 1, 0)
 	f.scale_amount_min = 0.15; f.scale_amount_max = 0.3
@@ -1116,7 +1119,7 @@ func _barrel_fire(at: Vector3) -> void:
 	fm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES; fm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	q.material = fm; f.mesh = q; f.position.y = 0.85
 	b.add_child(f)
-	var lt := OmniLight3D.new(); lt.light_color = Color(1, 0.55, 0.25); lt.light_energy = 1.4; lt.omni_range = 5.0
+	var lt := OmniLight3D.new(); lt.name = "WarmLight"; lt.light_color = Color(1, 0.55, 0.25); lt.light_energy = 1.4; lt.omni_range = 5.0
 	lt.position.y = 1.3
 	b.add_child(lt)
 	add_child(b)

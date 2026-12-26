@@ -16,6 +16,8 @@ const REACH := 3.0
 const SIZE_HINT:=preload("res://scripts/puzzle_size_hint.gd")
 const HIDE_SEEK := preload("res://scripts/quest_hide_seek.gd")
 const HIDE_JOB := "kids_hide_seek"
+const GOMEZ_JOB := "gomez_barrel"
+const GOMEZ_FUEL := preload("res://scripts/quest_gomez_barrel.gd")
 const MILK_JOB := "carl_milk_run"
 const SNOWMAN_JOB := "tiny_snowman"
 # Three distinct street-facing sides of the real relocated snowman.
@@ -24,6 +26,10 @@ const SNOWMAN_JOB := "tiny_snowman"
 const SNOWMAN_PATS := [Vector2(.75,-1.70),Vector2(1.85,0),Vector2(.75,1.70)]
 const SNOWMAN_PAT_REACH := .65
 const JOBS := {
+	"gomez_barrel": {"giver":"Gomez","to":"Gomez","pay":1,"chance":75,
+		"ask":"Fire's running low, pal. Fetch the split logs by the cart and bring them to my barrel. One gold.",
+		"done":"Best fire in town again! Here's your gold, pal.",
+		"wait":"Logs by the cart, then bring them to the barrel, friend."},
 	"kids_hide_seek": {"giver":"Tiny","to":"Tiny","pay":2,"chance":80,
 		"ask":"Hide and seek! Count to ten. Find all three of us behind the Canal Street market stalls! Two gold if you can.",
 		"done":"You found us all! You win!",
@@ -65,6 +71,9 @@ var hat_recovered := false
 var hat_delivered := false  # durable reveal milestone; no replay when returning
 var _hat_visual: Node3D
 var _milk_anchor:Node3D
+var _gomez_anchor:Node3D
+var _gomez_anchor_phase:=-1
+var _gomez_fuel_fx:Node3D
 var size_hint=SIZE_HINT.new()
 var hide_mask:=0
 var _hide_routes:Array=[]
@@ -292,6 +301,8 @@ func restore(value) -> void:
 		_configure_schedule()
 	_clear_crate()
 	_clear_milk()
+	_clear_gomez()
+	CARRIER_SEATS.free_prop(_gomez_fuel_fx);_gomez_fuel_fx=null
 	_hide_reset()
 	carrier.clear()
 	carrier_seat.clear()
@@ -324,6 +335,10 @@ func restore(value) -> void:
 					if layout is Array and layout.size()==3:_hide_layout=layout.duplicate()
 			elif k=="cheeks_drill":
 				trial_done=saved.get("trial_done",false)==true and schedule.accepted(k).get("phase",0)==1
+			elif k==GOMEZ_JOB:
+				var record:Dictionary=schedule.accepted(k)
+				if record.is_empty() or record.get("seat",0)!=carrier_seat[k] or gomez_phase()<0 or gomez_phase()>2:
+					state[k]="";carrier_seat.erase(k)
 			elif k==SNOWMAN_JOB:
 				var record: Dictionary=schedule.accepted(k)
 				if record.is_empty() or record.get("seat",0)!=carrier_seat[k] or snowman_phase()<0 or snowman_phase()>SNOWMAN_PATS.size():
@@ -338,6 +353,7 @@ func restore(value) -> void:
 			done_count += 1
 	_refresh_hat()
 	_sync_snowman_anchor()
+	_sync_gomez()
 
 
 func _refresh_hat() -> void:
@@ -558,6 +574,117 @@ func _hide_find(p:Pet)->bool:
 	return false
 
 
+# Original Gomez, actual chestnut-stall cart and the existing barrel are
+# required. A selected playable Gomez never duplicates the NPC or claims himself.
+func _gomez_actor():
+	if not is_instance_valid(main) or not is_instance_valid(main.folk):return null
+	var g=main.folk.by_name.get("Gomez")
+	return g if is_instance_valid(g) and g.role=="gomez" and g.extra.get("sells","")=="chestnuts" and not g.hidden_for_player else null
+
+func _gomez_ready()->bool:
+	return ResourceLoader.exists(GOMEZ_FUEL.WOOD) and is_instance_valid(_gomez_actor()) and is_instance_valid(main.folk.gomez_barrel) and is_instance_valid(main.level) and is_instance_valid(main.level.town) and main.level.town.has_node(GOMEZ_FUEL.CART)
+
+func gomez_phase()->int:
+	return int(schedule.accepted(GOMEZ_JOB).get("phase",-1))
+
+func _gomez_pet()->Pet:
+	var slot:int=carrier_seat.get(GOMEZ_JOB,0)
+	if slot<1 or slot>5:return null
+	var pl=main.player(slot)
+	return pl.pet if pl!=null and not pl.remote and not pl.leaving and is_instance_valid(pl.pet) and pl.pet.controlled and not pl.pet.puppet and not pl.pet.fainted else null
+
+func _clear_gomez()->void:
+	CARRIER_SEATS.free_prop(props.get(GOMEZ_JOB));props.erase(GOMEZ_JOB)
+	CARRIER_SEATS.free_prop(_gomez_anchor);_gomez_anchor=null;_gomez_anchor_phase=-1
+
+func _sync_gomez()->void:
+	var phase:=gomez_phase()
+	if state.get(GOMEZ_JOB)!="on" or phase<0 or phase>2:
+		_clear_gomez();return
+	var p:=_gomez_pet()
+	var cargo=props.get(GOMEZ_JOB)
+	if is_instance_valid(cargo) and (phase!=1 or p==null or cargo.get_parent()!=p.model_root):
+		CARRIER_SEATS.free_prop(cargo);props.erase(GOMEZ_JOB);cargo=null
+	if phase==1 and p!=null and not is_instance_valid(cargo):
+		cargo=GOMEZ_FUEL.firewood()
+		cargo.position=Vector3(.0,p.body_h*.84,-.22)
+		p.model_root.add_child(cargo);props[GOMEZ_JOB]=cargo
+	if _gomez_anchor_phase==phase and is_instance_valid(_gomez_anchor):return
+	CARRIER_SEATS.free_prop(_gomez_anchor);_gomez_anchor=null;_gomez_anchor_phase=-1
+	if phase==2 or not is_instance_valid(main.level):return
+	_gomez_anchor=Node3D.new()
+	_gomez_anchor.name="GomezFirewoodPickup" if phase==0 else "GomezBarrelApproach"
+	main.level.add_child(_gomez_anchor)
+	_gomez_anchor.global_position=GOMEZ_FUEL.point(GOMEZ_FUEL.SUPPLY if phase==0 else GOMEZ_FUEL.DELIVERY)
+	if phase==0:_gomez_anchor.add_child(GOMEZ_FUEL.firewood(.64))
+	_gomez_anchor_phase=phase
+
+func gomez_target(slot:int):
+	if state.get(GOMEZ_JOB)!="on" or carrier_seat.get(GOMEZ_JOB,0)!=slot:return null
+	if gomez_phase()==2:return _gomez_actor()
+	return _gomez_anchor if is_instance_valid(_gomez_anchor) else null
+
+func gomez_objective()->String:
+	match gomez_phase():
+		0:return "Collect split logs beside the cart near Gomez’s chestnut stall."
+		1:return "Deliver the fuel beside Gomez’s warm barrel."
+		2:return "Report to Gomez for your one gold."
+	return "Help refill Gomez’s barrel fire."
+
+func _gomez_contact(p:Pet,at:Node3D,reach:float)->bool:
+	if not is_instance_valid(at) or p.global_position.distance_to(at.global_position)>reach:return false
+	var exclude:Array[RID]=[p.get_rid()]
+	if at is CollisionObject3D:exclude.append(at.get_rid())
+	var ray:=PhysicsRayQueryParameters3D.create(p.global_position+Vector3.UP*.64,at.global_position+Vector3.UP*.64,1,exclude)
+	return p.get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
+
+func _gomez_consume(p:Pet,giver)->void:
+	_seen[p]=p.last_interact_t
+	# Share the shop's per-seat debounce even when Quests handled B first.
+	if is_instance_valid(giver):
+		giver.extra["paid_at_"+str(Game.wallet_owner(p))]=p.last_interact_t
+
+# Called from both the real NPC shop and quest update, with a single
+# shared input stamp. A successful quest interaction never buys chestnuts.
+func gomez_stall_press(p:Pet,giver)->bool:
+	if main.guest or not main.is_playing() or not is_instance_valid(p) or p.fainted or p.roster_dormant or p.bubble_visit!=null:return false
+	if p.power_t-p.last_interact_t<0.0 or p.power_t-p.last_interact_t>=.2 or _seen.get(p,-1.0)==p.last_interact_t:return false
+	var seat:int=Game.wallet_owner(p)
+	var pl=main.player(seat) if seat>=1 and seat<=5 else null
+	if pl==null or pl.remote or pl.leaving or pl.pet!=p:return false
+	var actual=_gomez_actor()
+	if state.get(GOMEZ_JOB)=="":
+		if giver!=actual or not _gomez_ready() or not _gomez_contact(p,actual,REACH) or schedule.offer("Gomez",true,true)!=GOMEZ_JOB:return false
+		_take(GOMEZ_JOB,p,actual)
+		if state.get(GOMEZ_JOB)!="on":return false
+		_gomez_consume(p,actual);return true
+	if state.get(GOMEZ_JOB)!="on" or _gomez_pet()!=p or not is_instance_valid(main.folk.gomez_barrel):return false
+	var phase:=gomez_phase()
+	_sync_gomez()
+	if phase in [0,1] and _gomez_contact(p,_gomez_anchor,1.1):
+		if phase==0 and (_gomez_anchor.get_child_count()!=1 or _gomez_anchor.get_child(0).get_meta("fuel_source","")!=GOMEZ_FUEL.WOOD):return false
+		if phase==1 and (not is_instance_valid(props.get(GOMEZ_JOB)) or _gomez_anchor.global_position.distance_to(main.folk.gomez_barrel.global_position)>3.1):return false
+		if not schedule.set_phase(GOMEZ_JOB,seat,phase,phase+1,true):return false
+		_gomez_consume(p,actual)
+		p.play_sound("tap")
+		if phase==1:
+			_gomez_fuel_fx=props.get(GOMEZ_JOB)
+			props.erase(GOMEZ_JOB)
+			GOMEZ_FUEL.fuel_throw(_gomez_fuel_fx,main.level,main.folk.gomez_barrel)
+			Anime.emote(p,"sparkle",1.1)
+			if is_instance_valid(actual):
+				actual.ensure_visual();actual.play_act()
+		_sync_gomez()
+		_note(gomez_objective(),p)
+		return true
+	if is_instance_valid(actual) and _gomez_contact(p,actual,REACH):
+		_gomez_consume(p,actual)
+		if phase==2:_finish(GOMEZ_JOB,p,actual)
+		else:actual.say(JOBS[GOMEZ_JOB].wait)
+		return true
+	return false
+
+
 func _milk_seat_pet()->Pet:
 	var slot:int=carrier_seat.get(MILK_JOB,0)
 	if slot<1 or slot>5:return null
@@ -608,7 +735,7 @@ func _sync_carriers() -> void:
 	for k in JOBS:
 		if state[k] != "on":
 			continue
-		var p: Pet = _snowman_seat_pet() if k==SNOWMAN_JOB else (_milk_seat_pet() if k==MILK_JOB else (_hide_pet() if k==HIDE_JOB else CARRIER_SEATS.pet_for(main, carrier_seat.get(k, 1))))
+		var p: Pet = _gomez_pet() if k==GOMEZ_JOB else (_snowman_seat_pet() if k==SNOWMAN_JOB else (_milk_seat_pet() if k==MILK_JOB else (_hide_pet() if k==HIDE_JOB else CARRIER_SEATS.pet_for(main, carrier_seat.get(k, 1)))))
 		carrier[k] = p
 		if k==MILK_JOB:
 			var pail=props.get(k)
@@ -633,6 +760,7 @@ func _process(dt: float) -> void:
 	if main == null or main.folk == null or not main.is_playing():
 		return
 	_sync_carriers()
+	_sync_gomez()
 	_sync_hat_visual(dt)
 	_queen_clock += dt
 	_queen_conversation()
@@ -649,6 +777,9 @@ func _process(dt: float) -> void:
 			continue
 		var pressed: bool = p.power_t - p.last_interact_t < 0.2 and _seen.get(p, -1.0) != p.last_interact_t
 		for k in JOBS:
+			if k==GOMEZ_JOB:
+				gomez_stall_press(p,_gomez_actor())
+				continue
 			var j: Dictionary = JOBS[k]
 			var giver = main.folk.by_name.get(j.giver)
 			var to = main.folk.by_name.get(j.to)
@@ -730,6 +861,9 @@ func _queen_conversation() -> void:
 func _take(k: String, p, giver) -> void:
 	var j: Dictionary = JOBS[k]
 	var seat := CARRIER_SEATS.owner(main, p)
+	if k==GOMEZ_JOB:
+		var pl=main.player(seat) if seat>=1 and seat<=5 else null
+		if pl==null or pl.remote or pl.leaving or pl.pet!=p or giver!=_gomez_actor() or not _gomez_ready():return
 	if k==HIDE_JOB:
 		var pl=main.player(seat)
 		if pl==null or pl.remote or pl.leaving or pl.pet!=p or _hide_routes.size()!=3:return
@@ -744,8 +878,12 @@ func _take(k: String, p, giver) -> void:
 	state[k] = "on"
 	carrier_seat[k] = seat
 	_sync_carriers()
-	if k in [SNOWMAN_JOB,MILK_JOB,HIDE_JOB]:giver.ensure_visual()
+	if k in [SNOWMAN_JOB,MILK_JOB,HIDE_JOB,GOMEZ_JOB]:giver.ensure_visual()
 	giver.say(j.ask)
+	if k==GOMEZ_JOB:
+		_sync_gomez();giver.play_act()
+		_note("New job: bring split logs to Gomez’s barrel (1 gold)",p)
+		return
 	if k==HIDE_JOB:
 		hide_mask=0
 		_hide_started=false
@@ -796,11 +934,12 @@ func _finish(k: String, p, to) -> void:
 	if k=="cheeks_drill" and (not trial_done or schedule.accepted(k).get("phase",0)!=1):return
 	if k==SNOWMAN_JOB and (state.get(k)!="on" or not _snowman_owner(p) or snowman_phase()!=SNOWMAN_PATS.size() or not is_instance_valid(to) or to!=main.folk.by_name.get("Tiny") or p.global_position.distance_to(to.global_position)>=REACH):return
 	if k==MILK_JOB and (state.get(k)!="on" or not _milk_can_deliver(p)):return
-	if k in ["cheeks_drill",SNOWMAN_JOB,MILK_JOB] and schedule.complete(k,carrier_seat.get(k,1),true,not main.guest)!=j.pay:return
+	if k==GOMEZ_JOB and (state.get(k)!="on" or _gomez_pet()!=p or gomez_phase()!=2 or to!=_gomez_actor() or not _gomez_contact(p,to,REACH)):return
+	if k in ["cheeks_drill",SNOWMAN_JOB,MILK_JOB,GOMEZ_JOB] and schedule.complete(k,carrier_seat.get(k,1),true,not main.guest)!=j.pay:return
 	state[k] = "done"
 	# Close the original offer claim before credit. Legacy accepted jobs
 	# intentionally retain their existing carrier-seat fallback on reload.
-	if k not in ["cheeks_drill",SNOWMAN_JOB,MILK_JOB]:schedule.complete(k,carrier_seat.get(k,1),true,not main.guest)
+	if k not in ["cheeks_drill",SNOWMAN_JOB,MILK_JOB,GOMEZ_JOB]:schedule.complete(k,carrier_seat.get(k,1),true,not main.guest)
 	done_count += 1
 	if k==MILK_JOB:
 		# Carl's NPC never duplicates a selected hero. The real counter
@@ -809,12 +948,13 @@ func _finish(k: String, p, to) -> void:
 			to.ensure_visual();to.say(j.done);to.play_act()
 		Anime.emote(p,"sparkle",1.1)
 	else:
-		if k==SNOWMAN_JOB:to.ensure_visual()
+		if k in [SNOWMAN_JOB,GOMEZ_JOB]:to.ensure_visual()
 		to.say(j.done)
-		if k in ["cheeks_drill",SNOWMAN_JOB]:to.play_act()
+		if k in ["cheeks_drill",SNOWMAN_JOB,GOMEZ_JOB]:to.play_act()
 		else:Narrator.tell(p, "job_%s_done" % k, p)
 	if k==SNOWMAN_JOB:_clear_snowman_anchor()
 	if k==MILK_JOB:_clear_milk()
+	if k==GOMEZ_JOB:_clear_gomez()
 	carrier.erase(k)
 	carrier_seat.erase(k)
 	if k == "delivery":

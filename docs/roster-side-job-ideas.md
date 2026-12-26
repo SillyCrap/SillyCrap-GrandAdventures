@@ -14,7 +14,7 @@ Owner economy: 1–4 gold per completed job, mostly 1–2. Ordinary jobs do not 
 | Walter | Air Mail: retrieve a dropped delivery satchel from a safe lower ledge accessible on foot too. | 2 | Waddle, wing spread, failed landing gag. |
 | Granny Ram | Wind Chime Rescue: return the missing striker to the real local chime. | 1 | Gentle reach and satisfying wind-responsive chime. |
 | Ralph | Missing Mug: recover his mug from the bog-side workshop (no deep-water mandatory route). | 1 | Laugh/cough, rude gesture and exaggerated stumble. |
-| Gomez | Barrel Delivery: help repair or fetch a liner for his warm barrel. | 1 | Slow lean, tail shift, disappointed shrug then contented grin. |
+| Gomez | **Implemented:** Barrel Delivery: collect existing firewood by cart, carry to his original warm barrel, toss it into the fire, then report to his chestnut stall. | 1 | Existing act gesture, log toss and actual fire/light warmth. |
 | Chef Whiskers | Soup Emergency: retrieve two safe ingredients before the chef's next pot cycle. | 2 | Frantic stir, flour/honey splat, delighted recover. |
 | Super Slug | Ring Check: help recover a misplaced trinket after the normal story unlock. | 1 | Ring fixation, short flex/squirm and protective curl; never replaces ring quest. |
 
