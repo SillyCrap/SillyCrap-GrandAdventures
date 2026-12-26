@@ -4,8 +4,9 @@ class_name Pet
 ## their player's camera ([view_yaw]); they turn to face where they're going.
 ##   Stiffles: a high jump and a second jump in the air. ACTION: tap = a quick head-butt (smashes ice);
 ##             hold = lower the head and paw the snow, let go = CHARGE (smashes boulders, bowls everyone over).
-##   Larry:    the fastest runner, a lower jump. ACTION: in the air = fart-powered glide, Superman style;
+##   Larry:    the fastest runner, a lower jump. ACTION: in the air = fart-powered glide, all four feet forward;
 ##             hold on the ground = speed butt-scoot (low enough to slide under logs); tap = a hop and a glide.
+##             signature = dodge sideways on the ground, towards the stick. Gloves replace Action with a jab.
 ##   Either one landing on the other bounces off much higher, and squishes them.
 
 signal checkpoint_contact(strike: bool)
@@ -121,7 +122,7 @@ var pancake := false                    # something flat has come down on them: 
 var dozing := false                     # asleep, or still in the honey: they stay where they are (stump_morning.gd, honey_arrival.gd)
 var celebrating := false
 var in_air_t := 0.0
-var trail_t := 0.0
+var _glide_trail: SmokePlume
 
 var rig: PetRig
 var speech: Speech
@@ -137,6 +138,10 @@ var scooting := false
 var scoot_t := 0.0
 const SCOOT_SPEED := 10.5
 const SCOOT_HEIGHT := 0.62
+var _larry_pose := ""
+var _larry_until := -1.0
+var _dodge_ready := -1.0
+var _dodge_side := -1.0
 # the snow
 var fx: SnowFx
 var ground: SnowGround
@@ -416,6 +421,9 @@ func set_roster_dormant(dormant: bool) -> void:
 		held_before = false
 		scooting = false
 		scoot_t = 0.0
+		_stop_glide_trail()
+		_larry_pose = ""
+		_dodge_ready = -1.0
 		butt = 0.0
 		glide = 0.0
 		_cancel_walter_flight()
@@ -454,8 +462,7 @@ func revive(at: Vector3) -> void:
 	global_position = at
 	velocity = Vector3.ZERO
 	set_fade(0.0)
-	for k in 8:
-		_puff(Color(1, 1, 1, 0.9), 0.5)
+	SmokePlume.burst_at(self, global_position + Vector3.UP*body_h*.32, Vector3.UP, "return")
 
 
 func _ready() -> void:
@@ -506,6 +513,8 @@ func _ready() -> void:
 		face_pose = preload("res://scripts/face_pose.gd").on_model(model, float(get_instance_id() % 71) * 0.075, who, self)
 		if who == "stiffles":
 			preload("res://scripts/visual/stiffles_expression.gd").attach(sk, self)
+		elif who == "larry":
+			preload("res://scripts/visual/larry_expression.gd").attach(sk, self)
 	var voice_path := "res://assets/sounds/%s_tap.wav" % who
 	var tap: AudioStream = SPECIES_VOICE.choose(species_bank,"talk",true) if not species_bank.is_empty() else (load(voice_path) if ResourceLoader.exists(voice_path) else _folk_take())
 	speech = Speech.new().setup(body_h, tap, voice_pitch)
@@ -1047,7 +1056,51 @@ func _ground_ahead(dir: Vector3) -> bool:
 const STREAM_HOST=preload("res://scripts/world/world_stream_host_candidate.gd")
 var _stream_respawn_pending:=false
 
+## The hit itself still belongs to Powers.punch. Replay the lead hoof even
+## when another glove press arrives during the previous jab's recovery.
+func begin_larry_jab() -> bool:
+	if who != "larry" or not anim or not anim.has_animation("larry_jab") or not is_on_floor() \
+			or glide > 0 or scooting or squish_t > 0 or not can_return_to_checkpoint():
+		return false
+	_larry_pose = "larry_jab"
+	_larry_until = power_t + anim.get_animation(_larry_pose).length
+	if cur_anim == _larry_pose:
+		anim.seek(0.0, true)
+	return true
+
+
+## Drive a sidestep through normal acceleration, terrain speed and wall
+## collision. There is no displacement track, teleport or damage immunity.
+func _larry_step(inp: Dictionary, mv: Vector3, on_floor: bool) -> float:
+	if power_t >= _larry_until:
+		_larry_pose = ""
+	var press := bool(inp.get("signature",false))
+	if _larry_pose.is_empty() and not press:
+		return 0.0
+	if not on_floor or not controlled or menu_input_blocked or not can_return_to_checkpoint() \
+			or celebrating or dozing or pancake or squish_t > 0 or shoved_t > 0 or sliding > 0 \
+			or scooting or glide > 0 or inp.jump or buffer > 0 or inp.action or _on_ride_surface(self):
+		_larry_pose = ""
+		return 0.0
+	if _larry_pose == "larry_jab":
+		return 0.0
+	if _larry_pose.is_empty():
+		if power_t < _dodge_ready or inp.get("interact",false) or not anim or not anim.has_animation("larry_dodge_l"):
+			return 0.0
+		var side := mv.dot(Vector3(facing.z,0,-facing.x))
+		_dodge_side = signf(side) if absf(side) > .18 else -_dodge_side
+		_larry_pose = "larry_dodge_l" if _dodge_side > 0 else "larry_dodge_r"
+		_larry_until = power_t + anim.get_animation(_larry_pose).length
+		_dodge_ready = power_t + .82
+	var phase := 1.0 - (_larry_until-power_t)/anim.get_animation(_larry_pose).length
+	return _dodge_side * 6.0 * sin(PI*clampf(phase,0,1))
+
+
 func _physics_process(dt: float) -> void:
+	if is_instance_valid(_glide_trail) and (glide <= 0 or frozen or fainted or roster_dormant or (rig and rig.ragdolling)):
+		_stop_glide_trail()
+	if not _larry_pose.is_empty() and (not can_return_to_checkpoint() or (rig and rig.ragdolling)):
+		_larry_pose = ""
 	puzzle_move_intent=Vector3.ZERO
 	if death_active and not puppet:
 		_death_step(dt)
@@ -1156,6 +1209,7 @@ func _physics_process(dt: float) -> void:
 		target = mv * WALTER_FLAP_SPEED if mv.length() > .14 else Vector3.ZERO
 		accel = 28.0
 	if glide > 0.0 and mv.dot(facing) < -0.5:
+		_stop_glide_trail()
 		glide = 0.0                                          # pulled back: stop gliding, drop (to land somewhere small)
 	if glide > 0.0:
 		target = facing * (GLIDE_SPEED if _spire_wind_speed <= 0.0 else _spire_wind_speed)
@@ -1178,6 +1232,11 @@ func _physics_process(dt: float) -> void:
 			facing = facing.slerp(mv.normalized(), minf(1.0, 2.2 * dt)).normalized()
 		target = facing * SCOOT_SPEED
 		accel = 30.0
+	var dodge := _larry_step(inp, mv, on_floor) if who == "larry" else 0.0
+	var sidestepping := _larry_pose.begins_with("larry_dodge")
+	if sidestepping:
+		target = Vector3(facing.z, 0.0, -facing.x) * dodge
+		accel = 90.0
 	if squish_t > 0.0:
 		target *= 0.2
 	if on_floor and butt <= 0.0:
@@ -1188,7 +1247,7 @@ func _physics_process(dt: float) -> void:
 	var flat := Vector2(velocity.x, velocity.z).move_toward(Vector2(target.x, target.z), accel * dt)
 	velocity.x = flat.x
 	velocity.z = flat.y
-	if mv.length() > 0.25 and butt <= 0.0 and glide <= 0.0 and not winding and charging <= 0.0 and not scooting and sliding <= 0.0:
+	if mv.length() > 0.25 and butt <= 0.0 and glide <= 0.0 and not winding and charging <= 0.0 and not scooting and sliding <= 0.0 and not sidestepping:
 		facing = mv.normalized()
 
 	# Walter gets one brief, steerable flutter per launch, never a permanent flight mode.
@@ -1202,10 +1261,8 @@ func _physics_process(dt: float) -> void:
 	elif glide > 0.0:
 		glide -= dt
 		velocity.y = lerpf(velocity.y, 0.8, minf(1.0, 8.0 * dt))
-		trail_t -= dt
-		if trail_t <= 0.0:
-			trail_t = 0.06
-			_puff(Color(0.62, 0.85, 0.35, 0.8) if _spire_wind_speed <= 0.0 else Color(.80,.92,1.,.62), 0.35)
+		if is_instance_valid(_glide_trail):
+			_glide_trail.global_transform = Transform3D(Basis(Quaternion(Vector3.UP, -facing.normalized())), _exhaust())
 	else:
 		velocity.y -= (WALTER_FLOP_GRAVITY if _walter_from_jump else GRAVITY) * dt
 
@@ -2044,8 +2101,7 @@ func _idle_fart() -> void:
 	idle_farts += 1
 	next_idle_fart = still_t + randf_range(30.0, 45.0)
 	play_sound("fart", randf_range(0.8, 1.0))
-	for k in 8:
-		_puff(Color(0.62, 0.85, 0.35, 0.9), 0.9)
+	SmokePlume.burst_at(self, _exhaust(), -facing+Vector3.UP*.22, "fart").surge(.8)
 	event.emit("idle_fart")
 	var f := friend
 	if f and is_instance_valid(f) and not f.fainted and f.global_position.distance_to(global_position) < 4.5:
@@ -2245,8 +2301,7 @@ func _action(on_floor: bool) -> void:
 		play_sound("fart", randf_range(0.9, 1.15))
 		event.emit("glide")
 		_fx("whoosh", -10.0, 0.8, 0.25)
-		for k in 6:
-			_puff(Color(0.62, 0.85, 0.35, 0.9), 0.6)
+		_start_glide_trail(false)
 
 
 func _bounce_off(other: Pet) -> void:
@@ -2294,6 +2349,7 @@ func start_spire_wind_glide(heading: Vector3, air_speed: float, seconds: float) 
 	glide = seconds
 	glide_used = true
 	_spire_wind_speed = air_speed
+	_start_glide_trail(true)
 
 
 func _allow_carl_jump() -> bool:
@@ -2347,6 +2403,8 @@ func die(impact:=Vector3.ZERO,hard_contact:=false,region:="")->bool:
 		_penguin_recovery.queue_free()
 		_penguin_recovery=null
 	if scooting:_scoot(false)
+	_stop_glide_trail()
+	_larry_pose = ""
 	winding=false;charging=0.;butt=0.;glide=0.
 	snow_ram_kind="";_snow_slug_ram_until=-1.
 	squash=0.;squish_t=0.;pancake=false;shoved_t=0.
@@ -2379,11 +2437,15 @@ func _death_step(dt:float)->void:
 		var anchor:Vector3=death_rig.anchor()
 		if anchor.is_finite() and death_age<DEATH_RAGDOLL.DURATION and not death_impact_shown:
 			global_position=anchor-Vector3.UP*body_h*.38
-	if not death_impact_kind.is_empty() and not death_impact_shown and death_age>=IMPACT_LIMP_MIN:
+	# Larry's normal fall is physical for the entire interval. Give his
+	# hard hits time to tumble before the existing bubble/region finish.
+	var limp_min := .96 if who == "larry" else IMPACT_LIMP_MIN
+	var limp_max := 1.12 if who == "larry" else IMPACT_LIMP_MAX
+	if not death_impact_kind.is_empty() and not death_impact_shown and death_age>=limp_min:
 		var contact:bool=_death_impact_grounded or (is_instance_valid(death_rig) and death_rig.impact_contact())
 		# A hard lethal strike already proved real contact; if its corpse
 		# falls away from all support, finish the same visual in midair.
-		if contact or death_age>=IMPACT_LIMP_MAX:_transform_death_impact()
+		if contact or death_age>=limp_max:_transform_death_impact()
 	if death_age<DEATH_RAGDOLL.DURATION:return
 	if is_instance_valid(death_rig):death_rig.hold()
 	# While streaming waits for the real registered floor, retain just a
@@ -2447,6 +2509,18 @@ func _cancel_death(keep_impact:=false)->void:
 	_death_impact_grounded=false
 	if death_active:
 		cur_anim=""
+		if who == "larry" and anim and anim.has_animation("idle"):
+			# stop() restores the pre-impact pose. Clear the seat offset
+			# and flight bank before rendering the checkpoint frame.
+			_larry_pose = ""
+			model.rotation.x = 0.0
+			lean = 0.0
+			tilt = 0.0
+			model_root.rotation.x = 0.0
+			model_root.rotation.z = 0.0
+			anim.speed_scale = 1.0
+			anim.play("idle",0.0)
+			anim.advance(0.0)
 		if not puppet and is_instance_valid(col):col.set_deferred("disabled",false)
 	death_active=false
 	death_age=0.
@@ -2539,8 +2613,10 @@ func _complete_respawn() -> void:
 	global_position = admitted_target if admitted_target.is_finite() else (Game.checkpoint_spawn_for(Game.input_slot(prefix)) if controlled else Game.checkpoint+Vector3(off,.5,1.5))
 	velocity = Vector3.ZERO
 	glide = 0.0; butt = 0.0; _spire_wind_speed = 0.0
-	for k in 8:
-		_puff(Color(1, 1, 1, 0.9), 0.5)
+	_larry_pose = ""
+	_dodge_ready = -1.0
+	_stop_glide_trail()
+	SmokePlume.burst_at(self, global_position + Vector3.UP*body_h*.32, Vector3.UP, "return")
 	respawned.emit()
 	camera_rebase.emit()
 
@@ -2614,7 +2690,8 @@ func _animate(dt: float) -> void:
 	if _cheeks_air:
 		_cheeks_air.step(dt, on_ground and velocity.y < 0.8, flat_speed > 2.4, _can_cheeks_assist())
 	_guitar_tick(on_ground,flat_speed,dt)
-	var normal_gait := hero and on_ground and not frozen and not fainted and not celebrating \
+	var acting := llama and on_ground and not _larry_pose.is_empty() and power_t < _larry_until
+	var normal_gait := hero and not acting and on_ground and not frozen and not fainted and not celebrating \
 		and butt <= 0.0 and glide <= 0.0 and squish_t <= 0.0 and not winding and charging <= 0.0 \
 		and not scooting and not (rig and rig.ragdolling)
 	var walter_gait := who == "walter"
@@ -2649,6 +2726,13 @@ func _animate(dt: float) -> void:
 	var tilt_want := clampf(accel * 0.008, -0.14, 0.14) if on_ground else 0.0
 	var roll_response := 8.0
 	var pitch_response := 6.0
+	if llama and glide > 0:
+		roll_goal = clampf(-yaw_rate*.18,-.32,.32)
+		roll_response = 10.0
+	elif llama and (scooting or acting):
+		tilt_want = 0.0
+		roll_goal = clampf(roll_goal,-.055,.055) if scooting else 0.0
+		pitch_response = 16.0
 	if normal_gait:
 		var roll_gain := 0.013 if llama else 0.016
 		roll_goal = clampf(-yaw_rate * flat_speed * roll_gain,-0.23,0.23)
@@ -2697,7 +2781,10 @@ func _animate(dt: float) -> void:
 		var wind = get_node_or_null("/root/Wind")
 		if wind:
 			rig.springs.external_force = wind.at(global_position) * 0.06
-	model.rotation.x = lerpf(model.rotation.x, deg_to_rad(-14.0) if glide > 0.0 else (deg_to_rad(-8.0) if walter_flight > 0.0 else 0.0), minf(1.0, 8.0 * dt))
+	var flight_pitch := -14.0 if glide > 0.0 else (-8.0 if walter_flight > 0.0 else 0.0)
+	if llama and glide > 0.0:
+		flight_pitch = -3.0 - 9.0*smoothstep(1.0,6.0,velocity.y)
+	model.rotation.x = lerpf(model.rotation.x, deg_to_rad(flight_pitch), minf(1.0, 8.0 * dt))
 	if _carl_jump:
 		_carl_jump.step(dt,on_ground)
 	squash = lerpf(squash, 0.0, minf(1.0, 9.0 * dt)) if squish_t <= 0.0 else squash
@@ -2718,7 +2805,7 @@ func _animate(dt: float) -> void:
 	var want := "idle"
 	var spd := 1.0
 	var moving := Vector2(velocity.x, velocity.z).length() > 0.4 or not is_on_floor()
-	if moving or celebrating or butt > 0.0 or glide > 0.0 or squish_t > 0.0 or winding or charging > 0.0 or scooting or (rig and rig.ragdolling):
+	if moving or acting or celebrating or butt > 0.0 or glide > 0.0 or squish_t > 0.0 or winding or charging > 0.0 or scooting or (rig and rig.ragdolling):
 		idle_t = 0.0; fidget = ""
 	else:
 		idle_t += dt
@@ -2760,11 +2847,14 @@ func _animate(dt: float) -> void:
 	elif sliding > 0.0:
 		want = "sit"
 	elif scooting:
-		want = "scoot"; spd = clampf(Vector2(velocity.x, velocity.z).length() / 4.0, 1.0, 3.0)
+		want = "scoot"
+		spd = clampf(flat_speed/SCOOT_SPEED,.68,1.3) if llama else clampf(flat_speed/4.0,1.0,3.0)
 	elif walter_flight > 0.0:
 		want = "flap"; spd = 1.62
 	elif glide > 0.0:
 		want = "leap"
+	elif acting:
+		want = _larry_pose
 	elif butt > 0.0:
 		want = "headbutt"; spd = 2.0
 	elif bubble_visit:
@@ -2858,6 +2948,11 @@ func _animate(dt: float) -> void:
 				blend = 0.11 if llama else 0.16
 			elif was_stride and want == "idle":
 				blend = 0.14 if llama else 0.21
+		if llama:
+			if want.begins_with("larry_"):
+				blend = .035
+			elif want in ["scoot","leap"] or cur_anim in ["scoot","leap"] or cur_anim.begins_with("larry_"):
+				blend = .095
 		cur_anim = want
 		anim.play(want, blend)
 		if (normal_gait or casey_gait or walter_gait or frog_gait or chick_gait or bovine_gait or belton_gait) and stride and (was_stride or recover_stride):
@@ -2867,7 +2962,7 @@ func _animate(dt: float) -> void:
 	if (normal_gait or casey_gait or walter_gait or frog_gait or chick_gait or bovine_gait or belton_gait) and stride:
 		gait_phase = fposmod(anim.current_animation_position / maxf(0.01,anim.current_animation_length),1.0)
 	anim.speed_scale = spd
-	if want == "air" or want == "leap" or (want == "special" and glide > 0.0):   # held at the pose for where they are in the jump
+	if want == "air" or (want == "leap" and not llama) or (want == "special" and glide > 0.0):   # held at the pose for where they are in the jump
 		var length := anim.current_animation_length
 		var phase := 0.5 if glide > 0.0 else clampf(0.5 - velocity.y / (2.0 * jump_v), 0.0, 1.0)
 		anim.speed_scale = 0.0
@@ -2878,7 +2973,7 @@ func _animate(dt: float) -> void:
 func _look() -> void:
 	if rig == null:
 		return
-	if rig.ragdolling or glide > 0.0 or butt > 0.0 or celebrating:
+	if rig.ragdolling or glide > 0.0 or butt > 0.0 or celebrating or not _larry_pose.is_empty():
 		rig.look_at_point(null)
 		return
 	var at = null
@@ -2895,25 +2990,54 @@ func _look() -> void:
 	rig.look_at_point(at)
 
 
+func _exhaust() -> Vector3:
+	if who == "larry" and rig and rig.sk:
+		var tail := rig.sk.find_bone("tail")
+		if tail >= 0:
+			return rig.sk.to_global(rig.sk.get_bone_global_pose(tail).origin) - facing*.22 - Vector3.UP*.065
+	return global_position - facing*.5 + Vector3.UP*body_h*.45
+
+
+func _start_glide_trail(wind: bool) -> void:
+	_stop_glide_trail()
+	_glide_trail = SmokePlume.burst_at(self, _exhaust(), -facing, "fart flight")
+	# Each launch has its own clock. Never modify the shared preset.
+	_glide_trail.how = _glide_trail.how.merged({"burst": glide},true)
+	if wind:
+		_glide_trail.tint = Color(.80,.92,1.)
+	else:
+		_glide_trail.surge(1.06)
+
+
+func _stop_glide_trail() -> void:
+	if is_instance_valid(_glide_trail):
+		_glide_trail.running = false
+	_glide_trail = null
+
+
+# The remaining contact flashes share geometry but fade independently.
+static var _puff_sphere: SphereMesh
+
 func _puff(col: Color, size: float, at := Vector3.INF) -> void:
+	var parent := get_parent()
+	if parent == null:
+		return
+	if not _puff_sphere:
+		_puff_sphere = SphereMesh.new()
 	var p := MeshInstance3D.new()
-	var m := SphereMesh.new()
-	m.radius = size * 0.5; m.height = size
+	p.mesh = _puff_sphere
+	p.scale = Vector3.ONE * size
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = col
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.material = mat
-	p.mesh = m
-	var parent := get_parent()
-	if parent == null:
-		return
+	p.material_override = mat
 	parent.add_child(p)
 	var back := -facing * (0.7 if who == "larry" else 0.5)
 	p.global_position = at if at.is_finite() else global_position + back + Vector3(randf_range(-0.2, 0.2), body_h * 0.45 + randf_range(-0.2, 0.2), randf_range(-0.2, 0.2))
 	var tw := p.create_tween()
 	tw.set_parallel(true)
-	tw.tween_property(p, "scale", Vector3.ONE * 2.2, 0.7)
+	tw.tween_property(p, "scale", Vector3.ONE * (2.2*size), 0.7)
 	tw.tween_property(mat, "albedo_color:a", 0.0, 0.7)
 	tw.tween_property(p, "position:y", p.position.y + 0.6, 0.7)
 	tw.chain().tween_callback(p.queue_free)

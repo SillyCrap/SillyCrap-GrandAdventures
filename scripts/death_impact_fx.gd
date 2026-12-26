@@ -1,7 +1,7 @@
 extends Node3D
 ## Local cartoon one-shot, entirely cosmetic. Reuses the world's honey
 ## palette/drop finish, Bubble World's soap film, and dimensional jade
-## ink palette; smoke uses the existing soft depth-tested mist technique.
+## ink palette; smoke shares the wind plume billow texture and falloff.
 ## No rigid bodies, shadows, weather, thunder, continuous emission or
 ## gameplay objects. One analytic mesh batch per moving component.
 const FILM=preload("res://shaders/bubble_film.gdshader")
@@ -10,28 +10,6 @@ const WATER=preload("res://scripts/water_fx.gd")
 const JADE_BORES=preload("res://scripts/jade_bores.gd")
 const KINDS:=["honey","smoke","bubbles","jadeite"]
 const LIFE:=1.12
-const SMOKE_SHADER:="""
-shader_type spatial;
-render_mode unshaded, cull_disabled, blend_mix, depth_draw_never, shadows_disabled, skip_vertex_transform;
-varying vec4 particle_tint;
-float hash2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
-float noise2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash2(i),hash2(i+vec2(1,0)),f.x),mix(hash2(i+vec2(0,1)),hash2(i+vec2(1,1)),f.x),f.y);}
-void vertex(){
- vec3 center=MODELVIEW_MATRIX[3].xyz;
- vec2 size=vec2(length(MODELVIEW_MATRIX[0].xyz),length(MODELVIEW_MATRIX[1].xyz));
- VERTEX=center+vec3(VERTEX.xy*size,0.);
- particle_tint=COLOR;
-}
-void fragment(){
- vec2 p=(UV-.5)*2.;
- float a=atan(p.y,p.x);
- float edge=length(p)+.09*sin(a*6.+1.0)+.07*sin(a*9.-2.);
- float cloud=(1.-smoothstep(.39,1.0,edge))*(.70+.30*noise2(p*7.4));
- float shade=smoothstep(-.65,.7,p.y+.15*noise2(p*4.0));
- ALBEDO=mix(particle_tint.rgb*.65,particle_tint.rgb*1.30+vec3(.04),shade);
- ALPHA=cloud*particle_tint.a*.86;
-}
-"""
 const HONEY_POOL_SHADER:="""
 shader_type spatial;
 render_mode cull_disabled, blend_mix, depth_draw_never, shadows_disabled;
@@ -106,6 +84,7 @@ func _batch(mesh:Mesh,count:int,colors:=false)->MultiMeshInstance3D:
  var mm:=MultiMesh.new()
  mm.transform_format=MultiMesh.TRANSFORM_3D
  mm.use_colors=colors
+ mm.use_custom_data=kind=="smoke"
  mm.mesh=mesh
  mm.instance_count=count
  batch.multimesh=mm
@@ -149,7 +128,11 @@ func _honey()->void:
 
 func _smoke()->void:
  var quad:=QuadMesh.new();quad.size=Vector2(1.,1.)
- var mat:=ShaderMaterial.new();var sh:=Shader.new();sh.code=SMOKE_SHADER;mat.shader=sh;quad.material=mat
+ var mat:=ShaderMaterial.new()
+ mat.shader=SmokePlume.SHADER
+ mat.set_shader_parameter("billow",SmokePlume.BILLOW)
+ mat.set_shader_parameter("self_light",.16)
+ quad.material=mat
  globs=_batch(quad,16,true)
  for i in globs.multimesh.instance_count:
   var a:=TAU*float(i)/globs.multimesh.instance_count+_rng.randf_range(-.14,.14)
@@ -268,7 +251,10 @@ func _update(t:float)->void:
    "smoke":
     p+=row.v*(1.-exp(-2.0*t))*.68+Vector3.UP*t*.43*size_factor
     p.x+=.08*sin(t*5.+row.phase)*size_factor
-    scale_*=.68+1.18*smoothstep(0.,.75,t)
+    # The shared shader expects the radius in column X and the lighting
+    # offset in column Z. Keep the same seeded burst and network timing.
+    scale_*=.5*(.68+1.18*smoothstep(0.,.75,t))
+    mm.set_instance_custom_data(i,Color(t/LIFE,float(i)/mm.instance_count,row.phase+t*.74,0.))
     var alpha:=smoothstep(0.,.055,t)*(1.-smoothstep(.26,1.10,t))
     var tint:Color=row.tint;tint.a=alpha;mm.set_instance_color(i,tint)
    "bubbles":

@@ -1,6 +1,6 @@
 extends RefCounted
 ## A playable llama's support pattern, baked onto Larry's original pad joints.
-## Animation only. Keeps his props, scoot, leap and glide clips out of this override.
+## The imported GLB stays untouched. Install the action set on the private library.
 const LEGS := ["BL","FL","BR","FR"]
 const KEYS := 96
 static var _cache: Dictionary = {}
@@ -20,6 +20,12 @@ static func apply(player: AnimationPlayer, sk: Skeleton3D, figure: Node3D = null
 			if clip:
 				next.remove_animation(key)
 				next.add_animation(key,clip)
+		if sk.get_bone_count() == 32 and sk.find_bone("mug") >= 0:
+			var actions := preload("res://animations/basic/larry_actions.res") as AnimationLibrary
+			for key in actions.get_animation_list():
+				if next.has_animation(key):
+					next.remove_animation(key)
+				next.add_animation(key, actions.get_animation(key))
 		_cache[lib]=next
 	player.remove_animation_library(&"")
 	player.add_animation_library(&"",_cache[lib])

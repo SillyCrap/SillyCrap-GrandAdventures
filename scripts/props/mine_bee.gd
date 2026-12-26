@@ -260,17 +260,9 @@ func fart() -> void:
 		voice.stream = fart_sound
 		voice.pitch_scale = randf_range(0.6, 0.9)
 		voice.play()
-	var p := CPUParticles3D.new()
-	p.one_shot = true; p.emitting = true; p.amount = 26; p.lifetime = 2.6; p.explosiveness = 0.85
-	var q := SphereMesh.new(); q.radius = 0.35; q.height = 0.6; q.radial_segments = 8; q.rings = 4
-	var m := StandardMaterial3D.new(); m.albedo_color = Color(0.55, 0.85, 0.25, 0.35); m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	q.material = m; p.mesh = q
-	p.direction = Vector3(0, -0.3, 0); p.spread = 90.0; p.initial_velocity_min = 0.4; p.initial_velocity_max = 1.4
-	p.gravity = Vector3(0, 0.15, 0); p.scale_amount_min = 0.8; p.scale_amount_max = 2.2
-	p.position = position + Vector3(0, -0.4, 0)
-	get_parent().add_child(p)
-	get_tree().create_timer(3.0, false).timeout.connect(p.queue_free)
+	var plume := SmokePlume.burst_at(get_parent(), global_position-Vector3.UP*.4, Vector3.DOWN, "fart")
+	plume.tint = Color(.55,.85,.25)
+	plume.surge(1.0)
 	var mn = get_tree().root.get_node_or_null("Main")
 	if mn and mn.has_method("all_pets"):
 		for pet in mn.all_pets():

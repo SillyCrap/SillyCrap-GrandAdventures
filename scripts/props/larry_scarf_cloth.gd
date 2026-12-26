@@ -243,8 +243,11 @@ func _sew(a:int,b:int,stiffness:float) -> void:
 func _update_anchors() -> void:
 	var from_skeleton := source.global_transform.affine_inverse()*rig.global_transform
 	var to_skeleton := from_skeleton.affine_inverse()
-	_pose_n = from_skeleton*rig.get_bone_global_pose(_neck)*_neck_rest_inv*to_skeleton
-	_pose_c = from_skeleton*rig.get_bone_global_pose(_chest)*_chest_rest_inv*to_skeleton
+	var collapse = actor.get("death_rig")
+	var neck_pose: Transform3D = collapse.attachment_pose(_neck) if is_instance_valid(collapse) else rig.get_bone_global_pose(_neck)
+	var chest_pose: Transform3D = collapse.attachment_pose(_chest) if is_instance_valid(collapse) else rig.get_bone_global_pose(_chest)
+	_pose_n = from_skeleton*neck_pose*_neck_rest_inv*to_skeleton
+	_pose_c = from_skeleton*chest_pose*_chest_rest_inv*to_skeleton
 	_pose_c.origin /= _asset_scale
 	_pose_n.origin /= _asset_scale
 	_pose_ci = _pose_c.affine_inverse()

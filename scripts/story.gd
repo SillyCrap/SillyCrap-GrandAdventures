@@ -171,34 +171,23 @@ func honey_smoke(who: Pet) -> void:
 	if h == null:
 		return
 	sniffs += 1
-	var p := CPUParticles3D.new()
-	p.amount = 60; p.lifetime = 1.3
-	p.gravity = Vector3.ZERO
-	p.initial_velocity_min = 4.5; p.initial_velocity_max = 6.0
-	p.spread = 6.0
-	p.damping_min = 1.0; p.damping_max = 2.0
-	p.scale_amount_min = 0.6; p.scale_amount_max = 1.2
-	var curve := Curve.new(); curve.add_point(Vector2(0, 0.3)); curve.add_point(Vector2(0.3, 1.0)); curve.add_point(Vector2(1, 0.0))
-	p.scale_amount_curve = curve
-	var q := SphereMesh.new(); q.radius = 0.16; q.height = 0.32; q.radial_segments = 8; q.rings = 4
-	var m := StandardMaterial3D.new(); m.albedo_color = Color(1.0, 0.85, 0.45, 0.55)
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	q.material = m
-	p.mesh = q
-	p.position = Vector3(0, who.body_h * 0.8, 0)
+	var p := SmokePlume.new().build(Vector3.UP * who.body_h * .8, "map scent")
 	who.add_child(p)
+	# Bind the updates to the plume. A pickup or despawn can remove the
+	# target before the last turn. Stop emission without a dangling callback.
+	var target: WeakRef = weakref(h)
 	var aim := func():
-		if is_instance_valid(h) and is_instance_valid(p):
-			var dir: Vector3 = h.global_position - p.global_position
-			dir = dir.normalized() if dir.length() > 0.1 else Vector3.FORWARD
-			sniff_dir = dir
-			p.direction = p.global_transform.basis.inverse() * dir             # (in its own turn)
+		var honey := target.get_ref() as Node3D
+		if not is_instance_valid(honey) or not honey.is_inside_tree() or not honey.visible:
+			p.running = false
+			return
+		var dir := honey.global_position - p.global_position
+		sniff_dir = dir.normalized() if dir.length() > .1 else Vector3.FORWARD
+		p.global_basis = Basis(Quaternion(Vector3.UP,sniff_dir))
 	aim.call()
-	p.emitting = true
-	for k in 8:                                                         # (keeps pointing as you move)
-		get_tree().create_timer(k * 0.5, false).timeout.connect(aim)
-	get_tree().create_timer(4.0, false).timeout.connect(func(): if is_instance_valid(p): p.emitting = false)
-	get_tree().create_timer(5.5, false).timeout.connect(func(): if is_instance_valid(p): p.queue_free())
+	var steering := p.create_tween().set_loops(7)
+	steering.tween_interval(.5)
+	steering.tween_callback(aim)
 
 
 func _take(a: Area3D, who: Pet) -> void:
