@@ -303,15 +303,46 @@ static func _keep_vista_ground(land: Node3D, cells: Array) -> int:
 	return pairs
 
 
+## The houses and landmark meshes belong to the same scenic skyline as
+## the hill. A coarse terrain occluder must not erase either half of that
+## vista. Use exact transformed baked bounds rather than relying on a
+## MultiMesh AABB inferred before publication. This also keeps the authored
+## front/back batches together under WorldBudget.tidy. Frustum and ordinary
+## depth culling remain active, and none of these meshes casts a shadow.
+static func _home_bounds(mesh: Mesh, buffer: PackedFloat32Array) -> AABB:
+	var bounds := AABB()
+	var shape := mesh.get_aabb()
+	for k in range(0, buffer.size(), 16):
+		var at := Transform3D(
+			Vector3(buffer[k], buffer[k+4], buffer[k+8]),
+			Vector3(buffer[k+1], buffer[k+5], buffer[k+9]),
+			Vector3(buffer[k+2], buffer[k+6], buffer[k+10]),
+			Vector3(buffer[k+3], buffer[k+7], buffer[k+11]))
+		var box := at * shape
+		bounds = box if k == 0 else bounds.merge(box)
+	return bounds
+
+
+static func _keep_vista_building(node: GeometryInstance3D, bounds: AABB) -> void:
+	node.custom_aabb = bounds
+	node.ignore_occlusion_culling = true
+
+
 static func put_up() -> Node3D:
 	var it: Resource = load(FILE); var root := Node3D.new(); root.name = "ValleyCity"; var land: Node3D = it.build(); land.name = "Hill"; root.add_child(land); var paint: Material = MAKER.surface(MAKER.roll(LOOK))
 	_keep_vista_ground(land, it.cells)
 	for body in land.find_children("*", "CollisionObject3D", true, false): body.free()                              # (nobody gets there)
 	for k in it.notes.homes.size():
 		var q: Array = it.notes.homes[k]; var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.mesh = q[2] if load("res://scripts/visual/how_fine.gd").lite else q[0]; mm.instance_count = q[1].size() / 16; mm.buffer = q[1]
-		var n := MultiMeshInstance3D.new(); n.name = "Homes%d" % k; n.multimesh = mm; n.material_override = paint; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; root.add_child(n)
+		var bounds := _home_bounds(mm.mesh, mm.buffer)
+		mm.custom_aabb = bounds
+		var n := MultiMeshInstance3D.new(); n.name = "Homes%d" % k; n.multimesh = mm; n.material_override = paint; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_keep_vista_building(n, bounds)
+		root.add_child(n)
 	for k in it.notes.one.size():
-		var q: Array = it.notes.one[k]; var n := MeshInstance3D.new(); n.name = "Piece%d" % k; n.mesh = q[0]; n.transform = q[1]; n.material_override = paint; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; root.add_child(n)
+		var q: Array = it.notes.one[k]; var n := MeshInstance3D.new(); n.name = "Piece%d" % k; n.mesh = q[0]; n.transform = q[1]; n.material_override = paint; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_keep_vista_building(n, n.mesh.get_aabb())
+		root.add_child(n)
 	load("res://scripts/land/features/water.gd").rebuilt(it.notes.water, root); root.set_meta("homes", it.notes.many)
 	if not load("res://scripts/visual/how_fine.gd").lite: _smokes(it.notes.homes, root)
 	return root

@@ -1,6 +1,6 @@
 extends RefCounted
 ## A breadcrumb route from the plaza to the Bee Cave. Signs are off the
-## footway; inlaid chevrons follow the actual path rather than the camera.
+## footway; inlaid chevrons are reserved for the later Bee Cave approach.
 
 # Junction, rearward view vector, outgoing vector, destination, subtitle.
 const SIGNS := [
@@ -13,12 +13,10 @@ const SIGNS := [
 	[Vector2(-152.6,-96.9), Vector2(1,-0.1), Vector2(-1,-0.1), "HONEY BOG", "MIND THE SMOKE"],
 	[Vector2(-168.6,-130.2), Vector2(0.9,0.4), Vector2(-1,-0.2), "BEE CAVE", "BLESS YOU"],
 ]
+## Owner requested a clean road down West Pass toward Jade Valley. Keep all
+## standing signs and the separate cave approach marks; only the five ground
+## chevrons on this one descent are removed.
 const TURNS := [
-	[Vector2(-23.7,-5.55), Vector2(-1,-0.07)],
-	[Vector2(-34.3,-5.12), Vector2(-1,0.19)],
-	[Vector2(-51.1,-7.1), Vector2(-0.90,-0.38)],
-	[Vector2(-60.0,-16.8), Vector2(-0.57,-0.83)],
-	[Vector2(-67.0,-31.5), Vector2(-0.54,-0.83)],
 	[Vector2(-150.9,-104.0),Vector2(-0.15,-1)],
 	[Vector2(-156.4,-118.6),Vector2(-0.54,-0.84)],
 	[Vector2(-173.6,-132.1),Vector2(-0.95,-0.32)],
