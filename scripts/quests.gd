@@ -13,6 +13,12 @@ const SIDE_JOB_SCHEDULE := preload("res://scripts/side_job_schedule.gd")
 const ROCCO_JOB := preload("res://scripts/rocco_bell_quest.gd")
 const CARRIER_SEATS := preload("res://scripts/quest_carrier_seats.gd")
 const REACH := 3.0
+const SNOWMAN_JOB := "tiny_snowman"
+# Three distinct street-facing sides of the real relocated snowman.
+# The 0.65m interaction disks do not overlap; the piles sit outside the
+# kids' 1m orbit and the stall/retaining fence behind the play spot.
+const SNOWMAN_PATS := [Vector2(.75,-1.70),Vector2(1.85,0),Vector2(.75,1.70)]
+const SNOWMAN_PAT_REACH := .65
 const JOBS := {
 	"delivery": {"giver": "Innkeeper Bo", "to": "Abbot Gyal", "pay": 4,
 		"ask": "The monks are out of honey again. Carry a crate up to the Abbot? Four gold, and don't eat it.",
@@ -22,6 +28,10 @@ const JOBS := {
 		"ask": "Wind took my hat. Last I saw, it was going over the Spires. Find it? Two gold.",
 		"find": true, "done": "My hat! Smells of gorge. Lovely. Two gold, as promised.",
 		"wait": "Over the Spires, it went. Up past the rope bridges."},
+	"tiny_snowman": {"giver":"Tiny","to":"Tiny","pay":1,"chance":72,"snowman":true,
+		"ask":"Help us pack Mister Carrot! Pat the loose snow on all three sides, then come back to me. One gold!",
+		"done":"Mister Carrot looks brilliant! One gold, like we promised. Bean, DON'T touch him!",
+		"wait":"Pack the three little piles of snow around Mister Carrot, then come and see me."},
 	"cheeks_drill": {"giver":"Cheeks","to":"Cheeks","pay":2,"chance":65,"trial":true,
 		"ask":"Cadet! Cross all three training hurdles in order, then report back. Two gold if you finish the drill!",
 		"done":"Not completely hopeless! Squad, salute. Two gold for finishing the drill.",
@@ -45,6 +55,8 @@ var _hat_visual: Node3D
 var trial_done := false
 var _trial_course: Node3D
 var _trial_started_pet := 0
+var _snowman_anchor: Node3D
+var _snowman_anchor_phase := -1
 const HAT_LOAD_RADIUS := 12.0
 const HAT_KEEP_RADIUS := 22.0
 var carrier := {}                    # job -> the pet doing it
@@ -121,6 +133,119 @@ func trial_target():
 	if is_instance_valid(_trial_course):return _trial_course.get_node_or_null("HurdleGate0")
 	return null
 
+## The original three rat kids still build and periodically knock down this
+## exact snowman. A job never replaces, resets or takes control of their prop.
+func _snowman():
+	if is_instance_valid(main) and is_instance_valid(main.level) and is_instance_valid(main.level.town):
+		var sm = main.level.town.snowman
+		if is_instance_valid(sm) and sm.is_inside_tree():
+			return sm
+	return null
+
+
+func _snowman_offer_ready(giver) -> bool:
+	var sm = _snowman()
+	return is_instance_valid(sm) and sm.progress < .99 and is_instance_valid(giver) and giver.char_name=="Tiny" and giver.role=="ratkid" and not giver.hidden_for_player
+
+
+func snowman_phase() -> int:
+	var claim: Dictionary = schedule.accepted(SNOWMAN_JOB)
+	return int(claim.get("phase",-1))
+
+
+func _snowman_seat_pet() -> Pet:
+	var seat: int = int(carrier_seat.get(SNOWMAN_JOB,0))
+	if seat<1 or seat>5:return null
+	var pl=main.player(seat)
+	if pl==null or pl.remote or pl.leaving or not is_instance_valid(pl.pet) or not pl.pet.controlled or pl.pet.puppet:
+		return null
+	return pl.pet
+
+
+func _snowman_owner(p: Pet) -> bool:
+	return is_instance_valid(p) and p==_snowman_seat_pet() and not p.fainted and Game.wallet_owner(p)==carrier_seat.get(SNOWMAN_JOB,0)
+
+
+func _clear_snowman_anchor() -> void:
+	CARRIER_SEATS.free_prop(_snowman_anchor)
+	_snowman_anchor=null
+	_snowman_anchor_phase=-1
+
+
+func _sync_snowman_anchor() -> void:
+	if state.get(SNOWMAN_JOB)!="on":
+		if is_instance_valid(_snowman_anchor):_clear_snowman_anchor()
+		return
+	var phase: int = snowman_phase()
+	var sm = _snowman() if phase>=0 and phase<SNOWMAN_PATS.size() else null
+	if not is_instance_valid(sm):
+		if is_instance_valid(_snowman_anchor):_clear_snowman_anchor()
+		return
+	if is_instance_valid(_snowman_anchor) and _snowman_anchor.get_parent()==sm and _snowman_anchor_phase==phase:
+		return
+	_clear_snowman_anchor()
+	_snowman_anchor=Node3D.new()
+	_snowman_anchor.name="TinySnowmanPat"
+	sm.add_child(_snowman_anchor)
+	var xz: Vector2=SNOWMAN_PATS[phase]
+	var spot: Vector3=sm.global_position+Vector3(xz.x,0,xz.y)
+	spot.y=main.level.terrain.ground_y(spot.x,spot.z)+.02
+	_snowman_anchor.global_position=spot
+	_snowman_anchor_phase=phase
+	# A small loose pile using the exact snowman's native snow material
+	# marks the next physical pat. No extra snowman or collision volume.
+	for item in [[Vector3(-.15,.055,0),Vector3(.32,.20,.34)],[Vector3(.09,.075,.055),Vector3(.45,.24,.37)],[Vector3(.05,.042,-.14),Vector3(.23,.15,.27)]]:
+		var clump:=MeshInstance3D.new()
+		clump.mesh=sm.balls[0].mesh
+		clump.position=item[0];clump.scale=item[1]
+		clump.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		clump.visibility_range_end=18.0
+		_snowman_anchor.add_child(clump)
+
+
+func snowman_target(slot: int):
+	if state.get(SNOWMAN_JOB)!="on" or carrier_seat.get(SNOWMAN_JOB,0)!=slot:return null
+	if snowman_phase()==SNOWMAN_PATS.size():return main.folk.by_name.get("Tiny")
+	_sync_snowman_anchor()
+	return _snowman_anchor
+
+
+func snowman_objective() -> String:
+	var phase:=snowman_phase()
+	if phase==SNOWMAN_PATS.size():return "Report back to Tiny by Mister Carrot."
+	return "Pat the next loose snow pile beside Mister Carrot (%d/3)." % maxi(0,phase)
+
+
+## The ledger is the single authority. Each pat changes exactly one phase,
+## belongs to the original seat even after character switches, and requires
+## a fresh local interact at the distinct physical pile (not just at Tiny).
+func _snowman_pat(p: Pet) -> bool:
+	if not _snowman_owner(p):return false
+	var phase:=snowman_phase()
+	if phase<0 or phase>=SNOWMAN_PATS.size():return false
+	var sm=_snowman()
+	_sync_snowman_anchor()
+	if not is_instance_valid(sm) or not is_instance_valid(_snowman_anchor):return false
+	var delta:=p.global_position-_snowman_anchor.global_position
+	if Vector2(delta.x,delta.z).length()>SNOWMAN_PAT_REACH or absf(delta.y)>.85:return false
+	var seat: int=carrier_seat[SNOWMAN_JOB]
+	if not schedule.set_phase(SNOWMAN_JOB,seat,phase,phase+1,not main.guest):return false
+	# Shared live construction: each contribution packs one third, and the
+	# last pat completes even if Bean knocked it down between visits.
+	sm.work(maxf(.34,1.0-sm.progress) if phase==SNOWMAN_PATS.size()-1 else .34)
+	var fx=get_tree().get_first_node_in_group("snowfx")
+	if fx:fx.puff(sm.global_position+Vector3.UP*(.28+.3*phase),.68)
+	p.play_sound("tap")
+	var kid=main.folk.by_name.get(["Tiny","Bean","Dot"][phase])
+	if is_instance_valid(kid) and kid.global_position.distance_to(sm.global_position)<4.0:
+		kid.ensure_visual()
+		kid.play_act()
+		kid.say(["Pack it tight!","That one sticks!","Mister Carrot!"][phase])
+	_sync_snowman_anchor()
+	_note("Snowman: %s" % snowman_objective(),p)
+	return true
+
+
 func to_save() -> Dictionary:
 	var out := {"_schedule": schedule.to_save()}
 	for k in JOBS:
@@ -130,6 +255,9 @@ func to_save() -> Dictionary:
 		out["hat"]["recovered"] = hat_recovered
 		out["hat"]["delivered"] = hat_delivered
 	if out.has("cheeks_drill") and state["cheeks_drill"]=="on":out["cheeks_drill"]["trial_done"]=trial_done
+	if out.has(SNOWMAN_JOB) and state[SNOWMAN_JOB]=="on":
+		var sm=_snowman()
+		if is_instance_valid(sm):out[SNOWMAN_JOB]["snow_progress"]=sm.progress
 	return out
 
 
@@ -145,6 +273,7 @@ func restore(value) -> void:
 	trial_done=false
 	_trial_started_pet=0
 	_clear_hat_visual()
+	_clear_snowman_anchor()
 	done_count = 0
 	for k in JOBS:
 		var saved = jobs.get(k)
@@ -159,9 +288,20 @@ func restore(value) -> void:
 				hat_delivered = hat_recovered or (delivered is bool and delivered)
 			elif k=="cheeks_drill":
 				trial_done=saved.get("trial_done",false)==true and schedule.accepted(k).get("phase",0)==1
+			elif k==SNOWMAN_JOB:
+				var record: Dictionary=schedule.accepted(k)
+				if record.is_empty() or record.get("seat",0)!=carrier_seat[k] or snowman_phase()<0 or snowman_phase()>SNOWMAN_PATS.size():
+					state[k]="";carrier_seat.erase(k) # fail closed, never mint a claim on load
+				else:
+					var sm=_snowman()
+					var growth=saved.get("snow_progress",0.0)
+					if is_instance_valid(sm) and (growth is float or growth is int) and is_finite(float(growth)):
+						sm.work(maxf(0.0,clampf(float(growth),0.0,1.0)-sm.progress))
+
 		elif state[k] == "done":
 			done_count += 1
 	_refresh_hat()
+	_sync_snowman_anchor()
 
 
 func _refresh_hat() -> void:
@@ -208,7 +348,7 @@ func _sync_carriers() -> void:
 	for k in JOBS:
 		if state[k] != "on":
 			continue
-		var p := CARRIER_SEATS.pet_for(main, carrier_seat.get(k, 1))
+		var p: Pet = _snowman_seat_pet() if k==SNOWMAN_JOB else CARRIER_SEATS.pet_for(main, carrier_seat.get(k, 1))
 		carrier[k] = p
 		if k != "delivery":
 			continue
@@ -231,6 +371,7 @@ func _process(dt: float) -> void:
 	if main.guest:
 		return
 	schedule.advance(dt,true,true)
+	_sync_snowman_anchor()
 	rocco_job.step(dt,_seen)
 	for p in main.all_pets():
 		if not is_instance_valid(p) or not p.controlled or p.puppet or p.fainted:
@@ -241,10 +382,19 @@ func _process(dt: float) -> void:
 			var giver = main.folk.by_name.get(j.giver)
 			var to = main.folk.by_name.get(j.to)
 			if state[k] == "" and pressed and is_instance_valid(giver) and not giver.hidden_for_player and p.global_position.distance_to(giver.global_position) < REACH \
-					and schedule.offer(j.giver, true, true) == k:
+					and schedule.offer(j.giver, true, true) == k and (k!=SNOWMAN_JOB or _snowman_offer_ready(giver)):
 				_seen[p] = p.last_interact_t
 				_take(k, p, giver)
 			elif state[k] == "on":
+				if k==SNOWMAN_JOB:
+					if not pressed or _seen.get(p,-1.0)==p.last_interact_t or not _snowman_owner(p):continue
+					if _snowman_pat(p):
+						_seen[p]=p.last_interact_t
+					elif is_instance_valid(to) and p.global_position.distance_to(to.global_position)<REACH:
+						_seen[p]=p.last_interact_t
+						if snowman_phase()==SNOWMAN_PATS.size():_finish(k,p,to)
+						else:to.say(j.wait)
+					continue
 				if j.get("find", false) and carrier.get(k) == p and props.has(k) and props[k].visible and hat_delivered and is_instance_valid(_hat_visual) and _hat_visual.can_pick_up() \
 						and p.global_position.distance_to(props[k].global_position) < 1.6:
 					_pick_up_hat(p)
@@ -300,12 +450,21 @@ func _queen_conversation() -> void:
 func _take(k: String, p, giver) -> void:
 	var j: Dictionary = JOBS[k]
 	var seat := CARRIER_SEATS.owner(main, p)
+	if k==SNOWMAN_JOB:
+		var pl=main.player(seat)
+		if pl==null or pl.remote or pl.leaving or pl.pet!=p or not _snowman_offer_ready(giver):return
 	if not schedule.accept(k,seat,true,not main.guest):
 		return
 	state[k] = "on"
 	carrier_seat[k] = seat
 	_sync_carriers()
+	if k==SNOWMAN_JOB:giver.ensure_visual()
 	giver.say(j.ask)
+	if k==SNOWMAN_JOB:
+		_sync_snowman_anchor()
+		giver.play_act()
+		_note("New job: pack snow on Mister Carrot with Tiny (1 gold)",p)
+		return
 	if k=="cheeks_drill":
 		_connect_trial()
 		_trial_started_pet=0
@@ -336,15 +495,18 @@ func _pick_up_hat(p) -> void:
 func _finish(k: String, p, to) -> void:
 	var j: Dictionary = JOBS[k]
 	if k=="cheeks_drill" and (not trial_done or schedule.accepted(k).get("phase",0)!=1):return
-	if k=="cheeks_drill" and schedule.complete(k,carrier_seat.get(k,1),true,not main.guest)!=j.pay:return
+	if k==SNOWMAN_JOB and (state.get(k)!="on" or not _snowman_owner(p) or snowman_phase()!=SNOWMAN_PATS.size() or not is_instance_valid(to) or to!=main.folk.by_name.get("Tiny") or p.global_position.distance_to(to.global_position)>=REACH):return
+	if k in ["cheeks_drill",SNOWMAN_JOB] and schedule.complete(k,carrier_seat.get(k,1),true,not main.guest)!=j.pay:return
 	state[k] = "done"
 	# Close the original offer claim before credit. Legacy accepted jobs
 	# intentionally retain their existing carrier-seat fallback on reload.
-	if k!="cheeks_drill":schedule.complete(k,carrier_seat.get(k,1),true,not main.guest)
+	if k not in ["cheeks_drill",SNOWMAN_JOB]:schedule.complete(k,carrier_seat.get(k,1),true,not main.guest)
 	done_count += 1
+	if k==SNOWMAN_JOB:to.ensure_visual()
 	to.say(j.done)
-	if k=="cheeks_drill":to.play_act()
+	if k in ["cheeks_drill",SNOWMAN_JOB]:to.play_act()
 	else:Narrator.tell(p, "job_%s_done" % k, p)
+	if k==SNOWMAN_JOB:_clear_snowman_anchor()
 	carrier.erase(k)
 	carrier_seat.erase(k)
 	if k == "delivery":

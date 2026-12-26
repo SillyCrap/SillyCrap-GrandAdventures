@@ -1506,7 +1506,7 @@ func _track_quest_page() -> Control:
 	var col:VBoxContainer=p.find_child("List",true,false);col.custom_minimum_size=Vector2(590,0)
 	col.add_child(p.get_meta("title"))
 	_track_note=ADVENTURE.note("Choose an active quest. Using it consumes one map fragment.",20,ADVENTURE.TEAL);col.add_child(_track_note)
-	for key in ["opening","story","delivery","hat","cheeks_drill","rocco","tarot_medusa"]:
+	for key in ["opening","story","delivery","hat","cheeks_drill","tiny_snowman","rocco","tarot_medusa"]:
 		var b:=_button("",col,_choose_track.bind(key));ADVENTURE.button_style(b,ADVENTURE.TEAL);_track_buttons[key]=b;b.hide()
 	_track_back=_button("Back to Inventory",col,_back);ADVENTURE.button_style(_track_back,ADVENTURE.BLUE)
 	return p
@@ -1514,7 +1514,7 @@ func _track_quest_page() -> Control:
 func _compass(): return main.get("quest_compass") if main else null
 func _refresh_track_chooser()->void:
 	var compass=_compass()
-	var labels:Dictionary={"opening":"Opening chapter","story":"The lost honey","delivery":"Honey for the monks","hat":"Old Wen's missing hat","cheeks_drill":"Cheeks’ hurdle drill","rocco":"Rocco's missing bell clapper","tarot_medusa":"Tarot • visit Medusa"}
+	var labels:Dictionary={"opening":"Opening chapter","story":"The lost honey","delivery":"Honey for the monks","hat":"Old Wen's missing hat","cheeks_drill":"Cheeks’ hurdle drill","tiny_snowman":"Tiny’s snowman","rocco":"Rocco's missing bell clapper","tarot_medusa":"Tarot • visit Medusa"}
 	var count:=0
 	var selected:String=compass.saved_quest(by_slot) if compass else ""
 	var active:String=compass.selected_quest(by_slot) if compass else ""
@@ -1573,7 +1573,7 @@ func _journal_page() -> Control:
 	col.add_child(side_group);_journal_groups.side=side_group
 	side_group.add_child(ADVENTURE.section("ACCEPTED SIDE JOBS",ADVENTURE.TEAL))
 	_quest_empty=ADVENTURE.note("No accepted side jobs. Talk to villagers as you explore.",19); side_group.add_child(_quest_empty)
-	for id in ["delivery","hat","cheeks_drill","rocco"]:
+	for id in ["delivery","hat","cheeks_drill","tiny_snowman","rocco"]:
 		_quest_cards[id]=ADVENTURE.card(side_group,"quest","",ADVENTURE.TEAL)
 		_quest_cards[id].panel.hide()
 	var tarot_group:=VBoxContainer.new()
@@ -1660,7 +1660,7 @@ func _refresh_adventure() -> void:
 		if chosen=="story": objective+=" • Compass active"
 		elif saved=="story": objective+=" • Guide waiting"
 		ADVENTURE.update(_quest_cards.story,objective,status)
-		for id in ["delivery","hat","cheeks_drill","rocco"]: _quest_cards[id].panel.hide()
+		for id in ["delivery","hat","cheeks_drill","tiny_snowman","rocco"]: _quest_cards[id].panel.hide()
 		_quest_empty.visible=snap.jobs.is_empty()
 		_quest_empty.text="Quest progress is held by the host." if guest else "No accepted side jobs. Talk to villagers as you explore."
 		for job: Dictionary in snap.jobs:

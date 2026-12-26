@@ -25,7 +25,8 @@ Owner economy: 1–4 gold per completed job, mostly 1–2. Ordinary jobs do not 
 | Ringside Rocco | **Live:** Missing Clapper | 3 | Actual Thief Cat brings a detailed brass clapper/ribbon to the east shelf; local loading, durable delivery, one-time payout and restored bell. |
 | Officer Brock / Moo Shu | Station milk/snowman assistance | 2 | Distinct from bribery arrest; no repeat money farming. |
 | Rusty, adult rat workers | Sort three locally reachable workshop parcels | 1 | Real named worker, carried prop and short nod. |
-| Pip, Squeak, Nib | Jump rope turn-taking or snowman repair | 1 | Existing safe play spot, no stealing rewards between children/players. |
+| Pip, Squeak, Nib | Jump rope turn-taking | 1 | Concept; existing safe play spot. |
+| Tiny, Bean, Dot | **Live:** Help Tiny’s snowman | 1 | Actual three distinct snow pats and original child rigs, seat-owned save/compass, once only; Bean and Tiny keep original knockdown/rebuild gag. |
 | Cheeks' ten chicks | Mini drill cleanup | 1 | Group squad task, cannot pay ten times for one drill. |
 | Tiny Queen Bee | Royal delivery cleanup after authored conversation | 2 | Not the Tarot queen or required honey pot. |
 | Medusa | Optional prop/mirror sorting at ordinary shrine | 1 | Separate from required Tarot chain. |

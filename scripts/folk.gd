@@ -312,10 +312,15 @@ func _ready() -> void:
 		"pitch": 1.15, "roam": 0.12, "face": honey_at[1], "calls": "honey"})
 	_add({"name": "Noodles", "role": "keeper", "model": "rat", "height": 0.9, "at": noodles_at[0], "voice": "rat",
 		"pitch": 0.95, "roam": 0.12, "face": noodles_at[1], "calls": "noodles"})
-	# a gang of rat kids who run up and play tag with whoever's about
+	# The original three kids follow their existing snowman to its nearby
+	# walkable verge, so none starts inside the soup stall or its back rail.
+	var snowman_centre:Vector3=main.level.town.snowman.global_position
 	for k in 3:
+		var angle:float=k*TAU/3.0
+		var foot:=snowman_centre+Vector3(cos(angle),0,sin(angle))
+		foot.y=main.level.terrain.ground_y(foot.x,foot.z)+.035
 		var kid := _add({"name": ["Tiny", "Bean", "Dot"][k], "role": "ratkid", "model": "ratkid", "height": 0.48 + k * 0.03,
-			"at": Vector3(-6.5 + k * 1.0, 0.1, 48.3), "voice": "rat", "pitch": 1.35 + k * 0.08, "roam": 4.0, "speed": 1.6})
+			"at": foot, "voice": "rat", "pitch": 1.35 + k * 0.08, "roam": 4.0, "speed": 1.6})
 		kid.extra["job"] = "snowman"                                    # (and tag, when they're feeling naughty)
 		kid.extra["slot"] = k * TAU / 3.0
 	# everyone's daily round

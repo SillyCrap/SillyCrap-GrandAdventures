@@ -16,6 +16,9 @@ const POTS := [["pot", Vector2(-7.0, 12.4)], ["vase", Vector2(-3.3, -11.3)], ["v
 
 var land: Node3D
 var made := {}                       # what lantern_town.gd and the others built, by name
+# The old (-5.4,49.6) position was inside the soup stall. Keep the
+# same prop and its three children on the adjacent tested snowy verge.
+const SNOWMAN_AT := Vector2(-2.9,52.7)
 var snowman: Snowman
 var sky: SkyLanterns
 var flock: Flock
@@ -28,7 +31,7 @@ func build(level,stream_options:Dictionary={}) -> Node3D:
 	land = LAND.land().build(); land.name = "LanternLand"; add_child(land)
 	made = TOWN.build(self, LAND.ground_y,stream_options)
 	var pond := POND.build(on(Vector2(-31.4, 58.6), 0.0), Vector2(4.1, 3.3)); pond.rotation.y = 0.3; add_child(pond)
-	snowman = Snowman.new().build(on(Vector2(-5.4, 49.6))); add_child(snowman)
+	snowman = Snowman.new().build(on(SNOWMAN_AT)); add_child(snowman)
 	for p in POTS: var s := Smashable.new().build(on(p[1]), p[0], 1.0 + 0.2 * sin(p[1].x * 3.1)); add_child(s); pots.append(s)
 	_statue("gomez", Vector2(-11.3, -1.5), 262.0, 1.6); _statue("gomez", Vector2(-10.9, 4.1), 282.0, 1.6); _statue("belton", Vector2(2.7, -4.3), 20.0, 2.2, "OUR HERO")
 	sky = SkyLanterns.new().build(Vector3(0, 0, 2)).with_near_spill(); add_child(sky)
