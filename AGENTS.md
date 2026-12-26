@@ -1,5 +1,7 @@
 # Working on Grand Adventures
 
+- **Latest owner handoff (Dec 25 8:19 PM CST): Astra is taking over character animation/story polish.** Start with [Astra character handoff](docs/ASTRA_CHARACTER_HANDOFF.md) for current cast personalities, actual runtime integration, exact source blockers, and the owner's explicit separate Tarot roster rule. Dot has paused overlapping animation work. Do not mix roles or prematurely release v0.5.2.
+
 - Owner workflow (Dec 24): Dot owns gameplay frameworks, connective systems, storyboard and AI continuity; Astra will revamp animation/story presentation; Claude handles active world reconstruction. Before story or animation changes read the [storyboard and gameplay handoff](docs/ASTRA_STORYBOARD_HANDOFF.md), which separates approved beats, drafted presentation and verified runtime state. Coordinate rather than duplicate ongoing agents; retain active state/authority and original source assets.
 
 - Before any creative or gameplay decision, read the owner-directed [design bible](docs/DESIGN_BIBLE.md) and [character bible](docs/CHARACTER_BIBLE.md). These preserve exact character identities, personalities and newest story/UX decisions across AI collaborators. Check live code and the checklist for actual implementation; do not implement drafts as canon. When the owner corrects a trait or major rule, update the appropriate bible with the dated decision instead of relying on chat memory.

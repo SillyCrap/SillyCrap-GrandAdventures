@@ -1,5 +1,7 @@
 # Character bible — Stiffles & Larry
 
+**Latest handoff (Dec 25, 8:19 PM CST): Astra is taking over character animation and story polish.** Read [Astra character handoff](ASTRA_CHARACTER_HANDOFF.md) first for the latest personalities, roster boundaries, actual runtime status and source blockers. Owner explicitly says never mix Tarot with ordinary characters/capture beasts. Stiffles and Larry cannot talk; the narrator-child is their mouthpiece. Card #16 art is now verified and present; corrupted Mayor #16 is NOT the ordinary mayor. v0.5.1 is last published; v0.5.2 is pending. Earlier historical entries retain their dates and should not override this update.
+
 **Owner direction / continuity reference, updated Dec 22, 2026 (CST).** Read this before changing dialogue, AI routines, animations, playable moves, roster cards, jobs or home locations. This is a characterization reference, not a list of implemented features or permission to add mechanics. The owner's latest explicit direction takes precedence over old concepts. Verify playable status and actual ability implementation in [characters.gd](../scripts/characters.gd), [roster moves and unlocks](roster-moves-and-unlocks.md), [rig acceptance](roster-rig-acceptance.md) and [WORK_CHECKLIST](WORK_CHECKLIST.md). Don't "normalize" a character into a generic townsperson.
 
 ## Primary source
