@@ -115,7 +115,7 @@ func build(_level: Node, live := true) -> Node3D:
 	var cart := MAKER.own("hay cart", {"style": "workshop", "seed": 4, "place": PLACE, "colours": WOOD}, _cart, 70.0); cart.name = "HayCart"; cart.position = on(Vector2(66.8, 40.6), 0.0); cart.rotation.y = 0.5; add_child(cart)
 	var stack := MAKER.own("haystack", {"style": "workshop", "seed": 2, "place": PLACE}, _haystack, 90.0); stack.name = "Haystack"; stack.position = on(Vector2(67.4, 46.4) + Vector2(1.6, 0.4), -0.05); add_child(stack); made["Haystack"] = stack
 	for q in [Vector2(97.6, 41.0), Vector2(57.6, 50.0)]: var small := MAKER.own("haystack", {"style": "workshop", "seed": 2, "place": PLACE}, _haystack, 90.0); small.position = on(q, -0.05); small.scale = Vector3.ONE * 0.8; add_child(small)
-	_flume(); _bridge(); _fences(); _gate(); _bell()
+	_flume(); _bridge(); _knoll_stairs(land); _fences(); _gate(); _bell()
 	if live: load("res://scripts/tarn_shore_life.gd").add_to(self, Shore.new(), PackedVector3Array(), Vector3(102.1, FARM.LAKE, -21.6), Vector2(12.0, 12.0), Vector3(FARM.LOOKOUT[0].x, FARM.LOOKOUT[2], FARM.LOOKOUT[0].y))      # the penguin that lives by the lake
 	load("res://scripts/world/farm_fields.gd").build(self, land)
 	_resident=true
@@ -273,11 +273,58 @@ func _bridge() -> void:
 	var b = load("res://scripts/props/rope_bridge.gd").new().build(ROPE[0], ROPE[1], 1.1, true); b.name = "GorgeBridge"; add_child(b); made["Bridge"] = b
 
 
+## The pavilion approach is authored as a stair road, but its bare wayside
+## option deliberately disables generic roadside dressing (including steps).
+## Install the same native stone stair builder here on the live, exact grade;
+## no edit to the certified terrain or road plan is needed. Worn local stone,
+## low risers and two continuous timber rails replace the exposed steep track.
+func _knoll_stairs(land) -> Node3D:
+	var road: Dictionary = {}
+	for candidate: Dictionary in land.roads:
+		if candidate.kind == "stairs" and candidate.line.at[0].distance_to(Vector2(76.0, 9.0)) < 0.5:
+			road = candidate
+			break
+	if road.is_empty():
+		return null
+	var stair := Node3D.new(); stair.name = "PavilionStoneStair"; add_child(stair)
+	var line = road.line
+	load("res://scripts/land/wayside.gd")._steps(land, stair, road, 0, line.at.size() - 1)
+	# Unlike the old pitched fence modules, these timber posts stand upright
+	# in the actual verge. Each beam shares the previous post endpoint, with
+	# one solid side guard and two continuous handrail heights per span.
+	var rail := StaticBody3D.new(); rail.name = "PavilionStairRail"; stair.add_child(rail)
+	var wood := Mats.dark_wood()
+	for side: float in [-1.0, 1.0]:
+		var points: Array[Vector3] = []
+		for k in line.at.size():
+			var p: Vector2 = line.at[k] + side * line.way(k).orthogonal() * (float(road.half) + 0.04)
+			var floor_y: float = land.height(p.x, p.y)
+			var top := maxf(floor_y + 0.98, line.y[k] + 1.23)
+			var bottom := minf(floor_y, line.y[k]) - 0.19
+			var hand := Vector3(p.x, top, p.y)
+			points.append(hand)
+			var post := Architecture._box(rail, Vector3(0.17, top - bottom, 0.17), Vector3(p.x, (top + bottom) * 0.5, p.y), wood)
+			post.name = "UprightPost"; post.set_meta("foot", bottom)
+		for k in points.size() - 1:
+			var a := points[k]; var b := points[k + 1]
+			for drop: float in [0.04, 0.46]:
+				var beam := Architecture._box(rail, Vector3(0.12, a.distance_to(b) + 0.06, 0.12), a.lerp(b, 0.5) - Vector3.UP * drop, wood)
+				beam.basis = Basis(Quaternion(Vector3.UP, (b-a).normalized()))
+			# A vertical guard follows the grade, so no tilted collider intrudes
+			# into the 2.4m clear walking width. Overlapping spans close the ends.
+			var run := Vector3(b.x-a.x, 0, b.z-a.z).normalized()
+			var shape := BoxShape3D.new(); shape.size = Vector3(0.15, 1.05 + absf(b.y-a.y), Vector2(a.x-b.x, a.z-b.z).length() + 0.10)
+			var hard := CollisionShape3D.new(); hard.shape = shape
+			hard.transform = Transform3D(Basis(Vector3.UP.cross(run), Vector3.UP, run), a.lerp(b, 0.5) - Vector3.UP * 0.55)
+			rail.add_child(hard)
+	return stair
+
+
 func _fences() -> void:
 	var line := func(pts: Array, gate := "") -> void: var path := PackedVector3Array(); for p in pts: path.append(on(p, -0.02)); MAKER.fence(self, path, "rails", gate, 1.05, {"style": "house", "seed": 8, "place": PLACE, "colours": WOOD})
 	line.call([Vector2(46.8, 24.6), Vector2(46.9, 18.2)])
 	line.call([Vector2(64.5, 45.0), Vector2(64.5, 50.5), Vector2(70.4, 50.5)]); line.call([Vector2(71.0, 38.3), Vector2(76.4, 38.3)])
-	line.call([Vector2(73.0, 7.0), Vector2(73.0, 11.0), Vector2(73.0, 14.4), Vector2(79.0, 14.4)]); line.call([Vector2(99.0, 28.4), Vector2(99.0, 32.6), Vector2(99.0, 36.8)])
+	line.call([Vector2(73.0, 11.0), Vector2(73.0, 14.4), Vector2(79.0, 14.4)]); line.call([Vector2(99.0, 28.4), Vector2(99.0, 32.6), Vector2(99.0, 36.8)])
 
 
 ## "Where the lane comes up from town.": two posts, a beam with horns on, and the sign.

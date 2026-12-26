@@ -27,7 +27,10 @@ const YARDS := [DAIRY, BARN, TOP, LOW, HIGH, KNOLL, LANDING, LOOKOUT]
 const STREAM := [Vector2(88.4, 13.2), Vector2(83.0, 17.8), Vector2(76.4, 21.6), Vector2(71.0, 27.0), Vector2(65.0, 31.4), Vector2(58.0, 33.6), Vector2(50.0, 36.4), Vector2(43.0, 38.2), Vector2(39.4, 39.4)]
 const GORGE := [Vector2(94.0, -17.6), Vector2(89.0, -14.6), Vector2(85.0, -11.4), Vector2(79.6, -7.2), Vector2(72.0, -6.6), Vector2(64.0, -7.6), Vector2(56.0, -7.6), Vector2(50.0, -6.8), Vector2(46.0, -6.2)]
 const LANE := [Vector2(40.2, 26.6), Vector2(47.4, 27.4), Vector2(54.6, 30.0), Vector2(60.2, 30.2), Vector2(62.6, 34.0), Vector2(62.0, 39.0), Vector2(64.6, 42.0)]
-const LANE_UP := [Vector2(80.6, 41.6), Vector2(85.4, 37.6), Vector2(88.6, 31.6), Vector2(87.8, 25.4), Vector2(85.6, 19.8), Vector2(82.8, 13.0)]
+## Cross below the upper cataract. The old diagonal put the upstream lip through
+## the timber deck even though its centreline was above the downstream water.
+## These waypoints retain the exact barn/top-yard endpoints and the same wood span.
+const LANE_UP := [Vector2(80.6, 41.6), Vector2(85.4, 37.6), Vector2(88.6, 31.6), Vector2(87.8, 25.4), Vector2(84.0, 22.0), Vector2(80.0, 18.5), Vector2(80.5, 14.0), Vector2(82.8, 13.0)]
 const LEAT := [Vector2(97.6, -13.8), Vector2(94.8, -8.6), Vector2(92.2, -3.6)]
 const LOW_WAY := [Vector2(39.8, 47.0), Vector2(43.2, 46.6), Vector2(46.2, 45.9)]
 const CLIFF_PATH := [Vector2(62.4, -20.8), Vector2(58.0, -25.0), Vector2(55.4, -31.0), Vector2(57.0, -37.2), Vector2(54.0, -43.0), Vector2(52.5, -47.6)]
