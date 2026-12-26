@@ -74,6 +74,22 @@ func run() -> void:
 			p.global_position = q.props["hat"].global_position
 			q._process(.65)
 			press(q,p,rocco.referee)
+			if not need(rocco.stage==1 and rocco.cache.get_child_count()==1 and not rocco.cache_delivered and rocco.clapper==null,"Rocco logical anchor and empty bell only after distant offer"):return
+			p.global_position=rocco.cache.global_position+Vector3(0,0,5)
+			q._process(.05)
+			if not need(is_instance_valid(rocco._cache_drop) and is_instance_valid(rocco._cache_drop.cat) and not rocco.cache_delivered,"actual summit courier carrying clapper"):return
+			p.global_position=rocco.cache.global_position+Vector3(0,0,30)
+			q._process(.05)
+			if not need(rocco._cache_drop==null and rocco.cache.get_child_count()==1 and not rocco.cache_delivered,"early departure clears undelivered clapper visuals"):return
+			p.global_position=rocco.cache.global_position+Vector3(0,0,5)
+			q._process(.65);q._process(.65)
+			if not need(rocco.cache_delivered and not rocco._cache_drop.can_pick_up(),"drop persisted before cat exits"):return
+			p.global_position=rocco.cache.global_position+Vector3(0,0,30)
+			q._process(.05)
+			if not need(rocco.cache_delivered and rocco._cache_drop==null,"delivered clapper clears art when far"):return
+			p.global_position=rocco.cache.global_position
+			q._process(.1)
+			if not need(rocco._cache_drop.can_pick_up() and rocco._cache_drop.cat==null,"return after drop does not repeat courier"):return
 			press(q,p,rocco.cache)
 			if not need(q.hat_recovered and not q.props["hat"].visible and rocco.stage == 2 and not rocco.cache.visible
 					and q.props["delivery"].get_parent() == p.model_root and rocco.carried_prop.get_parent() == p.model_root,
@@ -81,7 +97,7 @@ func run() -> void:
 			if not need(saver.save(game), "save with all three items held"): return
 			var saved = JSON.parse_string(FileAccess.get_file_as_string("user://save.json"))
 			if not need(saved.side_jobs.hat.recovered and saved.side_jobs.hat.delivered and saved.side_jobs.hat.seat == 2 and saved.side_jobs.delivery.seat == 2
-					and saved.rocco_bell_quest == 2 and saved.rocco_bell_carrier == 2
+					and saved.rocco_bell_quest == 2 and saved.rocco_bell_carrier == 2 and saved.rocco_bell_delivered
 					and saved.side_jobs._schedule.accepted.delivery.seat == 2 and saved.side_jobs._schedule.accepted.hat.seat == 2,
 					"json persisted exact dispositions and seats"): return
 		"finish":

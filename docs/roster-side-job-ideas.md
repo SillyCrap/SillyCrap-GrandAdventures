@@ -10,7 +10,7 @@ Owner economy: 1–4 gold per completed job, mostly 1–2. Ordinary jobs do not 
 | Belton | Gloves Off: recover two practice pads and set them at his training post. | 2 | Boxer shoulder roll, mitt catch, proud nod. |
 | Alf | Band Practice: collect a missing guitar pick/bridge part from a short field route, then assist his rehearsal. | 2 | Upside-down guitar performance, happy sway. |
 | Casey | Runaway Rope Jug: return the escaped jug from a marked safe track. | 2 | Tipsy stagger, rope swing, triumphant hiccup. |
-| Cheeks | Ten-Hut!: help complete a short squad drill course. | 3 | Megaphone, synchronized chicks' salute; no actual combat required. |
+| Cheeks | **Live:** Hurdle Drill: complete the existing three hurdles in order and report back. | 2 | Existing training course and act, persisted seat-owned completion. |
 | Walter | Air Mail: retrieve a dropped delivery satchel from a safe lower ledge accessible on foot too. | 2 | Waddle, wing spread, failed landing gag. |
 | Granny Ram | Wind Chime Rescue: return the missing striker to the real local chime. | 1 | Gentle reach and satisfying wind-responsive chime. |
 | Ralph | Missing Mug: recover his mug from the bog-side workshop (no deep-water mandatory route). | 1 | Laugh/cough, rude gesture and exaggerated stumble. |
@@ -22,7 +22,7 @@ Owner economy: 1–4 gold per completed job, mostly 1–2. Ordinary jobs do not 
 | --- | --- | ---: | --- |
 | Innkeeper Bo / Abbot Gyal | Existing monastic honey delivery | 4 | Existing actual job, one-time; preserve physical crate/seat. |
 | Old Wen | Existing windblown hat retrieval | 2 | Existing actual job, one-time; preserve recovered flag. |
-| Ringside Rocco | Existing missing clapper | 3 | Existing actual job, one-time; preserve bell and carrier. |
+| Ringside Rocco | **Live:** Missing Clapper | 3 | Actual Thief Cat brings a detailed brass clapper/ribbon to the east shelf; local loading, durable delivery, one-time payout and restored bell. |
 | Officer Brock / Moo Shu | Station milk/snowman assistance | 2 | Distinct from bribery arrest; no repeat money farming. |
 | Rusty, adult rat workers | Sort three locally reachable workshop parcels | 1 | Real named worker, carried prop and short nod. |
 | Pip, Squeak, Nib | Jump rope turn-taking or snowman repair | 1 | Existing safe play spot, no stealing rewards between children/players. |

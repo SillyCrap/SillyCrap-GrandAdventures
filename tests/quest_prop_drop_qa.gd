@@ -38,6 +38,17 @@ func run():
 	v.step(1.3)
 	await process_frame
 	check(v.cat==null and v.can_pick_up() and is_instance_valid(hat),"courier freed after exit, quest prop remains")
+	var clapper=art.clapper_drop()
+	check(clapper.has_meta("locally_authored_brass_clapper") and clapper.has_node("CastBrassClapper/OpenHingeEye") and clapper.has_node("WovenRedRibbon"),"cast hinge ring, turned bulb and draped ribbon")
+	check(clapper.get_node("CastBrassClapper").material_override.normal_texture!=null and clapper.get_node("WovenRedRibbon").material_override.normal_texture!=null,"existing brass and cloth PBR maps retained")
+	var courier=drop.new();world.add_child(courier)
+	courier.position=Vector3(0,0,-4)
+	courier.setup(clapper,Vector3(0,0,0),false)
+	check(is_instance_valid(courier.cat) and not courier.can_pick_up(),"clapper uses same actual courier")
+	courier.step(1.2)
+	check(courier.released and not courier.can_pick_up(),"clapper durable while courier exits")
+	courier.step(1.3);await process_frame
+	check(courier.can_pick_up() and clapper.get_node("CastBrassClapper").rotation.z>1.5,"authored local clapper lay retained after drop")
 	var restored=drop.new()
 	world.add_child(restored)
 	restored.setup(art.hat(),Vector3(0,0,5),true)

@@ -214,6 +214,7 @@ static func save(main, path := "") -> bool:
 		"explored_places": main.exploration_map.to_save() if main.get("exploration_map") else [],
 		"rocco_bell_quest": main.quests.rocco_job.to_save() if main.quests and main.quests.rocco_job else 0,
 		"rocco_bell_carrier": main.quests.rocco_job.carrier_seat if main.quests and main.quests.rocco_job else 1,
+		"rocco_bell_delivered": main.quests.rocco_job.cache_delivered if main.quests and main.quests.rocco_job else false,
 		"side_jobs": main.quests.to_save() if main.quests else {},
 		"shop_stock": main.folk.shop_stock_to_save() if main.get("folk") else {},
 		"ice_smashed": main.level.ice == null or not is_instance_valid(main.level.ice) or main.level.ice.get("broken") == true,
@@ -258,7 +259,7 @@ static func load_into(main, path := "") -> bool:
 	if main.quests:
 		main.quests.restore(data.get("side_jobs",{}))
 		if main.quests.rocco_job:
-			main.quests.rocco_job.restore(int(data.get("rocco_bell_quest",0)),data.get("rocco_bell_carrier",1))
+			main.quests.rocco_job.restore(int(data.get("rocco_bell_quest",0)),data.get("rocco_bell_carrier",1),data.get("rocco_bell_delivered",false))
 	if main.get("folk"):
 		main.folk.restore_shop_stock(data.get("shop_stock",{}))
 	HONEY_PICKUPS.restore(main,data)

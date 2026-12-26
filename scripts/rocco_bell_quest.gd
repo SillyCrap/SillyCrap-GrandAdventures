@@ -8,6 +8,10 @@ const BELL_XZ := Vector2(13.0,-926.3)
 const PAY := 3
 const TALK_RANGE := 3.15
 const PICK_RANGE := 1.80
+const PROP_ART := preload("res://scripts/quest_prop_art.gd")
+const THIEF_DROP := preload("res://scripts/quest_thief_drop.gd")
+const LOAD_RADIUS:=12.
+const KEEP_RADIUS:=22.
 
 var stage: int = Stage.OFFER
 var main
@@ -24,6 +28,8 @@ var ring_animation: AnimationPlayer
 var ring_count := 0
 var reward_count := 0
 var _credit_delay := 0.0
+var cache_delivered:=false
+var _cache_drop:Node3D
 var _brass: Material
 var _dark: Material
 
@@ -39,9 +45,11 @@ func to_save() -> int:
 	return stage
 
 
-func restore(value: int, seat = 1) -> void:
+func restore(value: int, seat = 1, delivered = false) -> void:
 	stage = clampi(value,Stage.OFFER,Stage.DONE)
 	carrier_seat = CARRIER_SEATS.read_slot(seat)
+	cache_delivered=stage>=Stage.RETURN or (stage==Stage.FIND and delivered is bool and delivered)
+	_clear_cache_visual()
 	_clear_carried()
 	carrier = null
 	if cache != null:
@@ -65,7 +73,7 @@ func _sync_carrier() -> void:
 	carried_prop.name = "RoccosClapperCarried"
 	p.model_root.add_child(carried_prop)
 	carried_prop.position = Vector3(.22,p.body_h*.85,-.10)
-	_make_clapper(carried_prop,Vector3.ZERO).rotation.z = .58
+	PROP_ART.clapper_mesh(carried_prop,Vector3.ZERO).rotation.z = .58
 
 
 func _place() -> void:
@@ -92,34 +100,61 @@ func _place() -> void:
 	bell.position=Vector3(0,1.66,0)
 	stand.add_child(bell)
 	_make_bell(bell)
-	clapper = _make_clapper(bell,Vector3(0,-.40,0))
-	clapper.name = "RecoveredClapper"
+	# Restored clapper is created only when returned. The empty bell is
+	# part of the actual local landmark, not a hidden quest prop.
 	_make_animation(stand)
 	prompt = _label(stand,Vector3(0,2.16,0),Color(.98,.85,.61))
 	cache=Node3D.new()
 	cache.name="RoccosWindblownClapper"
 	main.level.add_child(cache)
 	cache.global_position=Vector3(CACHE_XZ.x,high.ground_y(CACHE_XZ.x,CACHE_XZ.y)+.18,CACHE_XZ.y)
-	_make_clapper(cache,Vector3(0,.06,0)).rotation.z=1.10
-	# The red ribbon belongs to his bell hinge and is readable on white snow.
-	var ribbon := _material(Color(.58,.13,.10),.96,0.0)
-	_box(cache,Vector3(.17,-.03,.03),Vector3(.37,.032,.10),ribbon).rotation.y=.35
-	_box(cache,Vector3(.37,-.01,.10),Vector3(.11,.028,.045),ribbon).rotation.y=.71
 	clue = _label(cache,Vector3(0,.74,0),Color(.95,.83,.53))
 	_refresh()
 
 
 func _refresh() -> void:
 	cache.visible=stage==Stage.FIND
-	clapper.visible=stage==Stage.DONE
+	if stage==Stage.DONE and not is_instance_valid(clapper):
+		clapper=PROP_ART.clapper_mesh(bell,Vector3(0,-.40,0),_brass)
+		clapper.name="RecoveredClapper"
+	elif stage!=Stage.DONE and is_instance_valid(clapper):
+		clapper.get_parent().remove_child(clapper);clapper.queue_free();clapper=null
+	if stage!=Stage.FIND:_clear_cache_visual()
 	prompt.hide()
 	clue.hide()
 
+
+func _clear_cache_visual()->void:
+	if is_instance_valid(_cache_drop):
+		if _cache_drop.get_parent():_cache_drop.get_parent().remove_child(_cache_drop)
+		_cache_drop.queue_free()
+	_cache_drop=null
+
+func _sync_cache_visual(dt:float)->void:
+	if main.guest or stage!=Stage.FIND or not is_instance_valid(cache):
+		_clear_cache_visual();return
+	var nearest:Pet
+	var radius:=KEEP_RADIUS if is_instance_valid(_cache_drop) else LOAD_RADIUS
+	var distance:=radius*radius
+	for pl in main.players:
+		var p:Pet=pl.pet
+		if not is_instance_valid(p) or not p.controlled or p.puppet or p.fainted:continue
+		var d:=p.global_position.distance_squared_to(cache.global_position)
+		if d<distance:distance=d;nearest=p
+	if not is_instance_valid(nearest):
+		_clear_cache_visual();return
+	if not is_instance_valid(_cache_drop):
+		_cache_drop=THIEF_DROP.new()
+		_cache_drop.name="NearbyClapperDrop"
+		cache.add_child(_cache_drop)
+		_cache_drop.setup(PROP_ART.clapper_drop(),nearest.global_position,cache_delivered)
+	if _cache_drop.step(dt):cache_delivered=true
 
 func step(_dt: float, seen: Dictionary) -> void:
 	if not is_instance_valid(referee) or not is_instance_valid(cache):
 		return
 	_credit_delay=maxf(0.0,_credit_delay-_dt)
+	_sync_cache_visual(_dt)
 	if stage==Stage.RETURN:
 		_sync_carrier()
 	prompt.hide()
@@ -132,14 +167,14 @@ func step(_dt: float, seen: Dictionary) -> void:
 		var clue_dist:=p.global_position.distance_to(cache.global_position)
 		var pressed: bool=p.power_t-p.last_interact_t<.20 and seen.get(p,-1.0)!=p.last_interact_t
 		if stage==Stage.FIND and clue_dist<6.5:
-			clue.text="Pick up the bell clapper" if clue_dist<PICK_RANGE else "Red ribbon"
+			clue.text="Pick up the bell clapper" if clue_dist<PICK_RANGE and is_instance_valid(_cache_drop) and _cache_drop.can_pick_up() else ("Red ribbon" if cache_delivered else "Watch the Thief Cat")
 			clue.show()
 		if dist<7.0 and stage!=Stage.DONE and not referee.speech.speaking():
 			prompt.text=["Talk to Ringside Rocco","Ask Rocco for a hint","Return the bell clapper",""][stage]
 			prompt.show()
 		if not pressed or _credit_delay>0.0:
 			continue
-		if stage==Stage.FIND and clue_dist<PICK_RANGE:
+		if stage==Stage.FIND and clue_dist<PICK_RANGE and cache_delivered and is_instance_valid(_cache_drop) and _cache_drop.can_pick_up():
 			seen[p]=p.last_interact_t
 			_pickup(p)
 			break
@@ -157,7 +192,7 @@ func _talk(p: Pet) -> void:
 		Stage.OFFER:
 			stage=Stage.FIND
 			Narrator.tell(p, "job_bell", p)
-			referee.say("No clapper, no ding. The wind blew it onto the east shelf. Look for my red ribbon. Three gold if you bring it back.")
+			referee.say("No clapper, no ding. The wind knocked it loose and that cat ran off with it. Look for my red ribbon on the east shelf. Three gold if you bring it back.")
 			_note("Rocco's Missing Bell: look for a red ribbon on the east shelf.",p)
 			_refresh()
 		Stage.FIND:
@@ -170,6 +205,7 @@ func _talk(p: Pet) -> void:
 
 
 func _pickup(p: Pet) -> void:
+	if stage!=Stage.FIND or not cache_delivered or not is_instance_valid(_cache_drop) or not _cache_drop.can_pick_up():return
 	_credit_delay=.58
 	stage=Stage.RETURN
 	carrier_seat = CARRIER_SEATS.owner(main, p)
@@ -258,30 +294,6 @@ func _make_bell(parent: Node3D) -> void:
 	metal.cull_mode=BaseMaterial3D.CULL_DISABLED
 	mi.material_override=metal
 	parent.add_child(mi)
-
-
-func _make_clapper(parent: Node3D, at: Vector3) -> MeshInstance3D:
-	var rod:=MeshInstance3D.new()
-	var head:=CylinderMesh.new()
-	head.top_radius=.040
-	head.bottom_radius=.065
-	head.height=.30
-	head.radial_segments=14
-	rod.mesh=head
-	rod.material_override=_brass
-	rod.position=at
-	parent.add_child(rod)
-	var sphere:=MeshInstance3D.new()
-	var s:=SphereMesh.new()
-	s.radius=.081
-	s.height=.15
-	s.radial_segments=12
-	s.rings=6
-	sphere.mesh=s
-	sphere.material_override=_brass
-	sphere.position.y=-.118
-	rod.add_child(sphere)
-	return rod
 
 
 static func _label(parent: Node3D,at: Vector3,col: Color) -> Label3D:

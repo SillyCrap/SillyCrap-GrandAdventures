@@ -123,3 +123,64 @@ static func crate()->Node3D:
 	jar.add_child(label)
 	root.set_meta("wood_source",CRATE)
 	return root
+
+## Cast bell clapper: real hollow hinge eye, turned shaft, collar grooves
+## and rounded striking bulb. A continuous lathed mesh replaces the
+## former cylinder/sphere. Attachments are local to the same mesh root.
+static func clapper_mesh(parent:Node3D,at:Vector3,metal:Material=null)->MeshInstance3D:
+	if metal==null:
+		var brass:=_material(Color(.66,.40,.13),.46,.82)
+		# Existing project PBR brass, not a new external texture.
+		var stem:="res://assets/shared/world_detail/bog_props/honey_brew_still_brass_"
+		brass.albedo_texture=load(stem+"Color.jpg") as Texture2D
+		brass.normal_enabled=true
+		brass.normal_texture=load(stem+"Normal.jpg") as Texture2D
+		brass.roughness_texture=load(stem+"Roughness.png") as Texture2D
+		brass.normal_scale=.32
+		metal=brass
+	var rod:=_lathe(parent,"CastBrassClapper",[
+		Vector2(.001,-.206),Vector2(.035,-.201),Vector2(.065,-.185),
+		Vector2(.080,-.158),Vector2(.083,-.128),Vector2(.073,-.097),
+		Vector2(.053,-.073),Vector2(.034,-.065),Vector2(.027,-.048),
+		Vector2(.029,.066),Vector2(.039,.080),Vector2(.039,.09),
+		Vector2(.031,.094),Vector2(.031,.098),Vector2(.040,.101),
+		Vector2(.040,.110),Vector2(.027,.118),Vector2(.025,.155),
+		Vector2(.019,.166),Vector2(.001,.166)
+	],48,metal)
+	rod.position=at
+	var eye:=MeshInstance3D.new()
+	eye.name="OpenHingeEye"
+	var ring:=TorusMesh.new()
+	ring.inner_radius=.024;ring.outer_radius=.050
+	ring.rings=40;ring.ring_segments=12
+	eye.mesh=ring;eye.material_override=metal;eye.position.y=.179;eye.rotation.x=PI*.5
+	rod.add_child(eye)
+	return rod
+
+static func clapper_drop()->Node3D:
+	var root:=Node3D.new()
+	root.name="RoccosClapperArt"
+	var bell_part:=clapper_mesh(root,Vector3(0,.09,0))
+	bell_part.rotation.z=PI*.5
+	# An uneven fabric ribbon trails from the genuine hinge eye.
+	# Keep it under the quest prop's wrapper so the thief can carry/drop
+	# the whole item without changing authored local orientation.
+	var fabric:=_material(Color(.69,.16,.10),.90)
+	fabric.albedo_texture=load(WOOL+"color.webp") as Texture2D
+	fabric.normal_enabled=true
+	fabric.normal_texture=load(WOOL+"normal.webp") as Texture2D
+	fabric.roughness_texture=load(WOOL+"roughness.webp") as Texture2D
+	fabric.cull_mode=BaseMaterial3D.CULL_DISABLED
+	var st:=SurfaceTool.new();st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rows:=PackedVector3Array([Vector3(-.18,.10,0),Vector3(-.22,.065,.035),Vector3(-.27,.022,.08),Vector3(-.34,.015,.10),Vector3(-.42,.012,.055),Vector3(-.49,.018,.10)])
+	for i in range(rows.size()-1):
+		for corner in [[i,-1.],[i+1,-1.],[i+1,1.],[i,-1.],[i+1,1.],[i,1.]]:
+			var index:int=corner[0];var side:float=corner[1]
+			var width:=lerpf(.035,.021,float(index)/float(rows.size()-1))
+			st.set_uv(Vector2((side+1.)*.5,float(index)/float(rows.size()-1)))
+			st.add_vertex(rows[index]+Vector3(0,.009*side*sin(index*1.9),side*width))
+	st.generate_normals();st.generate_tangents()
+	var ribbon:=MeshInstance3D.new()
+	ribbon.name="WovenRedRibbon";ribbon.mesh=st.commit();ribbon.material_override=fabric;root.add_child(ribbon)
+	root.set_meta("locally_authored_brass_clapper",true)
+	return root
