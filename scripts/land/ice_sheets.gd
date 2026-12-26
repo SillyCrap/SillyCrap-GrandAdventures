@@ -98,12 +98,40 @@ func _physics_process(dt: float) -> void:
 	_t += dt; _awake -= dt
 	if _awake < -0.5: _awake = 0.5 if _near() else 0.0
 	if _awake <= 0.0: return                                                        # (nobody about to see)
-	var riders := []
-	for g in ["pet", "folk"]:
-		for p in get_tree().get_nodes_in_group(g): if p is CharacterBody3D and not riders.has(p): riders.append(p)
+	# The same crowd used to be visited twice per sheet. Conservative bounds
+	# cover the exact _ride test for every live plate, including moved rivers.
+	# The extra centimetre protects inclusive edges from round-off.
+	var low := Vector3(INF, INF, INF)
+	var high := -low
+	for s in sheets:
+		if s.gone > 0.0:
+			continue
+		var center: Vector3 = s.body.global_position
+		var reach: float = s.size * 1.3 + 0.01
+		low = low.min(center - Vector3(reach, 0.31, reach))
+		high = high.max(center + Vector3(reach, 0.71, reach))
+	var riders := {}
+	var nearby: Array[CharacterBody3D] = []
+	if low.is_finite():
+		var bounds := AABB(low, high - low)
+		for group in [&"pet", &"folk"]:
+			for p in get_tree().get_nodes_in_group(group):
+				if not p is CharacterBody3D or riders.has(p):
+					continue
+				riders[p] = true
+				if bounds.has_point(p.global_position) and p.is_on_floor():
+					nearby.append(p)
 	for s in sheets:
 		if s.gone > 0.0: s.gone -= dt; (_back(s) if s.gone <= 0.0 else null); continue
-		_ride(s, riders, dt); _place(s, dt)
+		_ride(s, nearby, dt)
+		# Preserve landing timing. Previously the first live sheet read the
+		# old velocity, then every sheet rewrote the same history. Do this
+		# once, at the original point, including airborne and distant bodies.
+		if not riders.is_empty():
+			for p: CharacterBody3D in riders:
+				p.set_meta(&"ice_fell", 0.0 if p.is_on_floor() else p.velocity.y)
+			riders.clear()
+		_place(s, dt)
 
 
 func _near() -> bool:
@@ -122,7 +150,6 @@ func _ride(s: Dictionary, riders: Array, dt: float) -> void:
 		var tall: float = p.body_h if "body_h" in p else p.height if "height" in p else 1.2; var heavy := tall * tall * 0.42; load_ += heavy; pull += Vector2(q.x, q.z) * heavy; var was: float = p.get_meta(&"ice_fell", 0.0)
 		if was < -4.0:                                                              # (just landed)
 			s.dipping -= heavy * -was * 0.10 / area; s.tipping += Vector2(q.x, q.z) * heavy * -was * 0.05 / area; if heavy * -was > 5.0 + 9.0 * area * s.thick: shatter(s); break
-	for p in riders: p.set_meta(&"ice_fell", p.velocity.y if not p.is_on_floor() else 0.0)
 	var to := (pull / area * 0.16).limit_length(0.30); s.tipping += ((to - s.tip) * 14.0 - s.tipping * 2.6) * dt; s.tip += s.tipping * dt; s.dipping += ((-minf(load_ / area * 0.10, s.thick * 0.8) - s.dip) * 22.0 - s.dipping * 3.4) * dt; s.dip += s.dipping * dt
 
 
