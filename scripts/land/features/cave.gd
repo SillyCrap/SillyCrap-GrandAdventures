@@ -116,7 +116,7 @@ static func lining(land, it: Dictionary) -> Node3D:
 	for t in range(0, idx.size(), 3): var a := v[idx[t]]; var nn := (v[idx[t + 2]] - a).cross(v[idx[t + 1]] - a); for q in 3: normals[idx[t + q]] += nn
 	for i in normals.size(): normals[i] = normals[i].normalized()
 	arrays[Mesh.ARRAY_NORMAL] = normals; mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays); var m := MeshInstance3D.new(); m.mesh = mesh; m.material_override = land.skin(it.kind, true); root.add_child(m)
-	var body := StaticBody3D.new(); var shape := CollisionShape3D.new(); var solid := ConcavePolygonShape3D.new(); solid.backface_collision = true; solid.set_faces(mesh.get_faces()); shape.shape = solid; body.add_child(shape); body.add_to_group("land"); root.add_child(body)
+	var body := StaticBody3D.new(); var shape := CollisionShape3D.new(); var solid := ConcavePolygonShape3D.new(); solid.backface_collision = true; solid.set_faces(preload("res://scripts/land/collision_faces.gd").extract(mesh)); shape.shape = solid; body.add_child(shape); body.add_to_group("land"); root.add_child(body)
 	_rubble(land, it, root); return root
 
 

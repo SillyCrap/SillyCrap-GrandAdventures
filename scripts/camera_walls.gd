@@ -23,7 +23,7 @@ static func install(level: Node3D) -> int:
 			if wanted and m is ShaderMaterial and ("ALPHA" in m.shader.code or "blend_" in m.shader.code):      # (that's the water)
 				wanted = false
 		if wanted:
-			var faces: PackedVector3Array = n.mesh.get_faces()
+			var faces: PackedVector3Array = preload("res://scripts/land/collision_faces.gd").extract(n.mesh)
 			if faces.size() >= 3:
 				n.add_child(body(faces))
 				done += 1

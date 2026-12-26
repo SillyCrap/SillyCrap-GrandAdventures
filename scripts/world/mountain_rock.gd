@@ -19,7 +19,7 @@ static func put_up(high, admission_ready := false, active_interest: Dictionary =
 	for j in high.d: for i in high.w: high.heights[j * high.w + i] = n[(high.fine_z + j * 2) * it.w + high.fine_x + i * 2]
 	var land: Node3D = it.build_streamed_or_full(FILE,admission_ready,active_interest); high.add_child(land); high.add_child(bowl.rock(it.land().skin())); load("res://scripts/world/hollow_cloud.gd").put(high); high.set_meta("land", it.land())
 	var body := StaticBody3D.new(); body.name = "RockAroundMine"; body.add_to_group("land"); var m := MeshInstance3D.new(); m.mesh = it.notes.mouths; m.material_override = it.land().skin(); body.add_child(m)
-	var shape := CollisionShape3D.new(); var solid := ConcavePolygonShape3D.new(); solid.set_faces(m.mesh.get_faces()); shape.shape = solid; body.add_child(shape); high.add_child(body)
+	var shape := CollisionShape3D.new(); var solid := ConcavePolygonShape3D.new(); solid.set_faces(preload("res://scripts/land/collision_faces.gd").extract(m.mesh)); shape.shape = solid; body.add_child(shape); high.add_child(body)
 	if not load("res://scripts/world/lower_slopes.gd").there(): high.add_child(load("res://scripts/land_seam.gd").new().build(high.terrain, high))      # (the lower slopes begin on the very points this land ends on)
 	if DisplayServer.get_name() != "headless":
 		var under := n.duplicate(); for z in range(high.fine_z + 381, it.d): for x in range(int((-220.0 - it.from.x) / 2.0), int((160.0 - it.from.x) / 2.0) + 1): under[z * it.w + x] = -300.0      # (the town's own land's there)

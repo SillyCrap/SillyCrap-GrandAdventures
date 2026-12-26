@@ -442,7 +442,7 @@ func _attach(st: SurfaceTool,label: String,finish: Material,solid: bool) -> void
 	add_child(visual)
 	if solid:
 		var geom := ConcavePolygonShape3D.new()
-		geom.set_faces(mesh.get_faces());geom.backface_collision=true
+		geom.set_faces(preload("res://scripts/land/collision_faces.gd").extract(mesh));geom.backface_collision=true
 		var body := StaticBody3D.new()
 		body.name=label+"Collision"
 		var shape := CollisionShape3D.new()

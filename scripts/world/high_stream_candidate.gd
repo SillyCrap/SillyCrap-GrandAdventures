@@ -108,7 +108,7 @@ static func install_built(high,built:Dictionary)->bool:
  load("res://scripts/world/hollow_cloud.gd").put(high);high.set_meta("land",it.land())
  var body:=StaticBody3D.new();body.name="RockAroundMine";body.add_to_group("land")
  var mesh:=MeshInstance3D.new();mesh.mesh=it.notes.mouths;mesh.material_override=it.land().skin();body.add_child(mesh)
- var shape:=CollisionShape3D.new();var solid:=ConcavePolygonShape3D.new();solid.set_faces(mesh.mesh.get_faces());shape.shape=solid;body.add_child(shape);high.add_child(body)
+ var shape:=CollisionShape3D.new();var solid:=ConcavePolygonShape3D.new();solid.set_faces(preload("res://scripts/land/collision_faces.gd").extract(mesh.mesh));shape.shape=solid;body.add_child(shape);high.add_child(body)
  if not load("res://scripts/world/lower_slopes.gd").there():high.add_child(load("res://scripts/land_seam.gd").new().build(high.terrain,high))
  if DisplayServer.get_name()!="headless":
   var under:=n.duplicate()

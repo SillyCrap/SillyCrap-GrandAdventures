@@ -31,7 +31,7 @@ static func cover(land, root: Node3D) -> void:
 ## A cell's two meshes, put up: the near one, and the plain one beyond [side] times a few.
 static func show(root: Node3D, body: StaticBody3D, made: Array, skin: Material, side: float) -> void:
 	var near := MeshInstance3D.new(); near.mesh = made[0]; near.material_override = skin; root.add_child(near)
-	var shape := CollisionShape3D.new(); var solid := ConcavePolygonShape3D.new(); solid.set_faces(made[0].get_faces()); shape.shape = solid; body.add_child(shape)
+	var shape := CollisionShape3D.new(); var solid := ConcavePolygonShape3D.new(); solid.set_faces(preload("res://scripts/land/collision_faces.gd").extract(made[0])); shape.shape = solid; body.add_child(shape)
 	var far := MeshInstance3D.new(); far.mesh = made[1]; far.material_override = skin; far.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; root.add_child(far); var room := FINE.swap(side * 2.6, side * 1.4); near.visibility_range_end = room; far.visibility_range_begin = room
 
 
