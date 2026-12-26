@@ -267,7 +267,7 @@ func _quest_active(id: String, slot: int) -> bool:
 		"tarot_medusa":
 			if main.net and main.net.mode!=NetCoop.Mode.OFF:return false
 			var entry:Dictionary=Game.tarot_progression.state(slot)
-			return entry.get("phase","")=="found" and int(entry.get("card",0)) in Game.tarot_for(slot)
+			return entry.get("phase","")=="found" and int(entry.get("card",0))>1 and int(entry.get("card",0)) in Game.tarot_for(slot)
 		"opening":
 			return Game.opening_chapter.enrolled() and not Game.opening_chapter.complete()
 		"story":

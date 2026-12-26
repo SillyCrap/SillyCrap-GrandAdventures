@@ -105,6 +105,15 @@ func award_tarot(slot: int, id: int) -> bool:
 	_tarot_by_seat[slot] = cards
 	return true
 
+## Only a failed first mansion battle can drop an owned card.
+func drop_mansion_tarot(slot:int)->bool:
+	if slot<1 or slot>CHECKPOINT_PADS.size():return false
+	var cards:=tarot_for(slot)
+	if 1 not in cards:return false
+	cards.erase(1)
+	_tarot_by_seat[slot]=cards
+	return true
+
 func tarot_save() -> Dictionary:
 	var result := {}
 	for slot in range(1,CHECKPOINT_PADS.size()+1):

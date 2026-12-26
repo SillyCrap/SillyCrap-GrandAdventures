@@ -6,12 +6,13 @@ extends RefCounted
 const FIRST := 1
 const FIRST_SOURCE := "rider_waite"
 const ACTIVATION_SOURCE := "medusas_hollow"
-const FIRST_ENTRANCE := "honey_bog_brewers_spur"
+const FIRST_ENTRANCE := "rider_waite"
 const AVAILABLE_ENCOUNTERS := {1: FIRST_ENTRANCE}
 const AVAILABLE_NEXT := {1: 2}
 const SEATS := 5
 const PHASE_FOUND := "found"
 const PHASE_ACTIVATED := "activated"
+const PHASE_DROPPED := "dropped"
 var _entries: Dictionary = {}
 var _encounters: Dictionary = {}
 # Runtime identity survives reset/restore monotonicity, never save it.
@@ -37,12 +38,33 @@ func find_first(slot: int, source: String, game) -> bool:
 
 func activate(slot: int, card: int, source: String, game) -> bool:
 	var entry := state(slot)
-	if entry.is_empty() or source != ACTIVATION_SOURCE or card != entry.card:
+	if entry.is_empty() or card != entry.card or source != (FIRST_SOURCE if card==FIRST else ACTIVATION_SOURCE):
 		return false
 	if entry.phase != PHASE_FOUND or card not in game.tarot_for(slot):
 		return false
 	entry.phase = PHASE_ACTIVATED
 	_entries[slot] = entry
+	return true
+
+## Death removes only the unsealed first key. A dropped card is still
+## an unfinished mansion objective, not a lost or completed quest.
+func drop_first(slot:int,game,local:=Vector2(0,-10))->bool:
+	var entry:=state(slot)
+	if entry.get("card")!=FIRST or entry.get("phase")!=PHASE_ACTIVATED or not entry.sealed.is_empty():return false
+	if not game.drop_mansion_tarot(slot):return false
+	entry.phase=PHASE_DROPPED
+	entry["drop"]=[local.x,local.y] if local.is_finite() and absf(local.x)<=16.5 and absf(local.y)<=17.5 else [0.,-10.]
+	_entries[slot]=entry
+	_encounters.erase(slot)
+	return true
+
+func reclaim_first(slot:int,source:String,game)->bool:
+	var entry:=state(slot)
+	if source!=FIRST_SOURCE or entry.get("card")!=FIRST or entry.get("phase")!=PHASE_DROPPED:return false
+	if FIRST not in game.tarot_for(slot) and not game.award_tarot(slot,FIRST):return false
+	entry.phase=PHASE_ACTIVATED
+	entry.erase("drop")
+	_entries[slot]=entry
 	return true
 
 func start_encounter(slot: int, card: int, entrance: String, game) -> bool:
@@ -129,9 +151,9 @@ func restore(data: Variant, game) -> void:
 		var sealed: Variant = entry.get("sealed")
 		if card != 1 and card != 2:
 			continue
-		if not (card is int or card is float) or not (phase == PHASE_FOUND or phase == PHASE_ACTIVATED):
+		if not (card is int or card is float) or not (phase == PHASE_FOUND or phase == PHASE_ACTIVATED or (card==FIRST and phase==PHASE_DROPPED)):
 			continue
-		if not sealed is Array or int(card) not in game.tarot_for(slot):
+		if not sealed is Array or (phase!=PHASE_DROPPED and int(card) not in game.tarot_for(slot)):
 			continue
 		# Only the implemented first encounter can have been sealed.
 		if int(card) == FIRST and not sealed.is_empty():
@@ -139,3 +161,8 @@ func restore(data: Variant, game) -> void:
 		if int(card) == 2 and (sealed.size() != 1 or not (sealed[0] is int or sealed[0] is float) or float(sealed[0]) != 1.0 or FIRST not in game.tarot_for(slot)):
 			continue
 		_entries[slot] = {"card": int(card), "phase": phase, "sealed": [1] if int(card)==2 else []}
+		if phase==PHASE_DROPPED:
+			if FIRST in game.tarot_for(slot):game.drop_mansion_tarot(slot)
+			var at:Variant=entry.get("drop",[0.,-10.])
+			if not at is Array or at.size()!=2 or not (at[0] is int or at[0] is float) or not (at[1] is int or at[1] is float) or not is_finite(float(at[0])) or not is_finite(float(at[1])) or absf(float(at[0]))>16.5 or absf(float(at[1]))>17.5:at=[0.,-10.]
+			_entries[slot]["drop"]=[float(at[0]),float(at[1])]

@@ -92,10 +92,10 @@ func run():
 	var ink_id:=actor.ink_fx.get_instance_id()
 	var speech_id:=actor.speech.get_instance_id()
 	var chain=Game.tarot_progression
-	check(chain.find_first(2,"rider_waite",Game) and chain.activate(2,1,"medusas_hollow",Game) and chain.start_encounter(2,1,"honey_bog_brewers_spur",Game),"actual P2 active Tarot context")
+	check(chain.find_first(2,"rider_waite",Game) and chain.activate(2,1,"rider_waite",Game) and chain.start_encounter(2,1,"rider_waite",Game),"actual P2 active Tarot context")
 	for i in 180:await frame()
 	check(actor.current_form==FORM.DAUGHTER and actor.model.get_instance_id()==daughter_model_id and actor.body.get_instance_id()==body_id,"P2 cannot switch the visible actor")
-	check(chain.find_first(1,"rider_waite",Game) and chain.activate(1,1,"medusas_hollow",Game) and chain.start_encounter(1,1,"honey_bog_brewers_spur",Game),"actual P1 active Tarot context")
+	check(chain.find_first(1,"rider_waite",Game) and chain.activate(1,1,"rider_waite",Game) and chain.start_encounter(1,1,"rider_waite",Game),"actual P1 active Tarot context")
 	check(await settle(FORM.SON),"male context changes through physical travel state")
 	check(saw_departure and saw_out and invisible_switch and forms==[FORM.SON],"salute and genuine ink-out observed, model switch only fully hidden")
 	check(actor.body.get_instance_id()==body_id and actor.ink_fx.get_instance_id()==ink_id and actor.speech.get_instance_id()==speech_id and actor.model.get_instance_id()!=daughter_model_id,"same body, speech and ink identity; only visual form replaced")

@@ -98,7 +98,8 @@ func run()->void:
  var state=root.get_node("Game")
  if tarot_trial:
   for slot in [1,2]:
-   if not state.tarot_progression.find_first(slot,"rider_waite",state):
+   var chain=state.tarot_progression
+   if not (chain.find_first(slot,"rider_waite",state) and chain.activate(slot,1,"rider_waite",state) and chain.start_encounter(slot,1,"rider_waite",state) and chain.encounter_defeated(slot,1) and chain.seal(slot,1,state)):
     printerr("HOLLOW Tarot scenario could not set up genuine earned key");quit(6);return
    state.add_gold(6,slot)
  var other_pets:Array=pets.duplicate()
@@ -135,9 +136,9 @@ func run()->void:
      printerr("HOLLOW premature activation");quit(6);return
     p.forced={"move":Vector3.ZERO,"interact":true}
     for i in 20:await physics_frame
-    if state.tarot_progression.state(slot).phase!="activated" or state.gold_for(slot)!=before_gold or state.tarot_progression.state(2 if slot==1 else 1)!=before_other:
-     printerr("HOLLOW physical Tarot activation failed ",p.char_name," distance=",p.global_position.distance_to(med.global_position)," state=",state.tarot_progression.state(slot));quit(6);return
-    print("HOLLOW PASS real Tarot activation via Pet input ",p.char_name," at ",p.global_position)
+    if state.tarot_progression.state(slot).phase!="found" or state.gold_for(slot)!=before_gold or state.tarot_progression.state(2 if slot==1 else 1)!=before_other:
+     printerr("HOLLOW physical held Tarot handoff failed ",p.char_name," distance=",p.global_position.distance_to(med.global_position)," state=",state.tarot_progression.state(slot));quit(6);return
+    print("HOLLOW PASS real held Tarot handoff via Pet input ",p.char_name," at ",p.global_position)
   print("HOLLOW PASS ",p.char_name," walked Jade pass to Medusa and back")
   p.forced={"move":Vector3.ZERO}
  game.queue_free();await process_frame;quit(0)

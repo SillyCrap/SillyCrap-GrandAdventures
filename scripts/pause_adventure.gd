@@ -212,11 +212,14 @@ static func tarot_snapshot(slot: int) -> Dictionary:
 	var entry: Dictionary=Game.tarot_progression.state(slot)
 	if entry.is_empty():return {}
 	var id:int=int(entry.get("card",0))
-	if id not in Game.tarot_for(slot):return {}
+	if id not in Game.tarot_for(slot) and entry.get("phase")!="dropped":return {}
 	var phase:String=entry.get("phase","")
 	var sealed:Array=entry.get("sealed",[])
 	var detail: String="Bring Tarot #%d to Medusa in her hidden Hollow. Interact to activate the key."%id
 	var status: String="Visit Medusa"
+	if id==2 and phase=="found":detail="Take Tarot #2 to Medusa in her hidden Hollow. The next summoning is not open yet."
+	if id==1:
+		return {"detail":"Return to Rider–Waite mansion and reclaim the dropped card." if phase=="dropped" else "Defeat Moldfang in Rider–Waite mansion. You may leave and return, but Moldfang recovers.", "status":"Recover dropped Tarot #1" if phase=="dropped" else "Mansion battle"}
 	if phase=="activated":
 		status="Activated"
 		var destination: String={1:"Honey Bog's brewing spur",3:"the Queen's cave"}.get(id,"its assigned entrance")

@@ -49,6 +49,11 @@ func begin(main: Node, slot: int, card: int, entrance: String) -> bool:
 	_reported=false
 	return true
 
+## The same authority-bound battle model drives the production actor's
+## presentation. The connector alone reports and seals verified victory.
+func battle_model():
+	return _battle
+
 func snapshot() -> Dictionary:
 	if _battle==null:return {}
 	return _battle.snapshot()

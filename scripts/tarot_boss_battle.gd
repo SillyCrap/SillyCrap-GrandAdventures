@@ -1,14 +1,14 @@
 extends RefCounted
-## CONCEPT-ONLY combat tuning. Names derive from owner card artwork; timings,
-## range, damage and attack cadence are proposed and unit-tested, not live.
+## Combat timing core. #1 is live through the mansion adapter; #2/3
+## remain practice/config only until their real campaign entrances exist.
 ## Evaluate only observations sampled by authoritative local collision/world.
 const WINDUP := "windup"
 const RECOVERY := "recovery"
 const DEFEATED := "defeated"
 const ATTACKS := {
 	1: [
-		{"id":"toxic_brew","motion":"Toxic_Brew_Preview","windup":1.1,"recovery":1.3,"pattern":"ground_pool","radius":2.2,"damage":16,"duration":3.6},
-		{"id":"caustic_fumigation","motion":"Caustic_Fumigation_Preview","windup":1.5,"recovery":2.1,"pattern":"nearby_cloud","radius":4.0,"damage":22,"duration":1.0}
+		{"id":"toxic_brew","motion":"Toxic_Brew_Preview","windup":1.25,"recovery":1.25,"pattern":"ground_pool","radius":2.65,"damage":16,"duration":4.1},
+		{"id":"caustic_fumigation","motion":"Caustic_Fumigation_Preview","windup":1.05,"recovery":1.45,"pattern":"directed_lunge","radius":3.35,"damage":22,"duration":0.0}
 	],
 	2: [
 		{"id":"venomous_gaze","motion":"Venomous_Gaze_Preview","windup":1.7,"recovery":1.5,"pattern":"look_or_hide","radius":9.0,"damage":24,"duration":0.0},
@@ -82,21 +82,29 @@ func _hit_event(id: String, damage: int) -> Dictionary:
 ## Returns requested presentation/damage events, never directly deducts health
 ## or grants a card or Honey Pot. Pool markers are captured at windup, strike aim
 ## is frozen at windup; movement and looking away can avoid the intended effects.
+## Guard can pause attack timing without freezing already-spawned hazards.
+func step_persistent(delta:float,obs:Dictionary)->Array[Dictionary]:
+	var events:Array[Dictionary]=[]
+	if not _live or not is_finite(delta) or delta<0.0 or delta>.25 or not _valid_observation(obs):return events
+	var player:Vector2=obs.player_pos
+	# Persistent Brew pool has a fixed world target; emit one contact request per
+	# pool, not one hit per frame. Real gameplay adapter may add status/tick rules.
+	for pool in _pools:
+		pool.left=maxf(0.0,float(pool.left)-delta)
+		if pool.left>0.0 and not pool.hit and bool(obs.get("ground_contact",true)) and player.distance_to(pool.position)<=pool.radius:
+			pool.hit=true
+			events.append(_hit_event(str(pool.get("attack","toxic_brew")),int(pool.damage)))
+	for i in range(_pools.size()-1,-1,-1):
+		if _pools[i].left<=0.0:_pools.remove_at(i)
+	return events
+
 func step(delta: float, obs: Dictionary) -> Array[Dictionary]:
 	var events: Array[Dictionary]=[]
 	if not _live or not is_finite(delta) or delta<0.0 or delta>.25 or not _valid_observation(obs):
 		return events
 	var boss: Vector2=obs.boss_pos
 	var player: Vector2=obs.player_pos
-	# Persistent Brew pool has a fixed world target; emit one contact request per
-	# pool, not one hit per frame. Real gameplay adapter may add status/tick rules.
-	for pool in _pools:
-		pool.left=maxf(0.0,float(pool.left)-delta)
-		if pool.left>0.0 and not pool.hit and player.distance_to(pool.position)<=pool.radius:
-			pool.hit=true
-			events.append(_hit_event(str(pool.get("attack","toxic_brew")),int(pool.damage)))
-	for i in range(_pools.size()-1,-1,-1):
-		if _pools[i].left<=0.0:_pools.remove_at(i)
+	events.append_array(step_persistent(delta,obs))
 	if _phase=="idle":
 		_phase=WINDUP
 		_time=float(_attack().windup)

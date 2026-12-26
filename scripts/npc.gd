@@ -137,8 +137,8 @@ func setup(def: Dictionary, folk_) -> Npc:
 	add_to_group("folk")
 	model_root = Node3D.new()
 	add_child(model_root)
-	# Named dimensional guides alone opt into the owner-sourced external glTF variants.
-	var ext := "gltf" if role == "dimension_guide" and def.get("model_ext","") == "gltf" else "glb"
+	# Named authentic owner-sourced rigs may have an equivalent external glTF resource.
+	var ext := "gltf" if role in ["dimension_guide","mayor_chuanshan"] and def.get("model_ext","") == "gltf" else "glb"
 	var path := "res://assets/models/folk/%s.%s" % [def.model, ext]
 	if role == "cop" and def.model == "badger" and char_name == "Officer Brock":
 		var patrol_path := "res://assets/models/folk/badger_patrol.glb"
@@ -218,6 +218,9 @@ func on_visual_ready(callback: Callable) -> void:
 
 func mount_visual(bundle: PackedScene) -> void:
 	if has_visual():return
+	# Canonical Mayor must never masquerade as the placeholder ram or a
+	# generic stand-in when the owner-source rig is missing/unavailable.
+	if role=="mayor_chuanshan" and bundle==null:return
 	model_root.visible=true
 	var def:Dictionary=_visual_def
 	var path:String=_visual_path
@@ -706,7 +709,7 @@ func _think(dt: float) -> Vector3:
 			return _sit_by("Bear")
 		"queenbee": return _wander(0.6)
 		"dockhand": return _dock_work()
-		"local": return _walk_authored_route(0.78) if extra.has("walking_route") else _wander(0.45)
+		"local", "mayor_chuanshan": return _walk_authored_route(0.78) if extra.has("walking_route") else _wander(0.45)
 		"cowfolk": return _routine(0.86)
 		"frog": return _bog_frog()
 		"goat":
@@ -1941,7 +1944,7 @@ func _medusa() -> Vector3:
 		if waiting_card>0:
 			if extra.get(greeting_key,0)!=waiting_card:
 				extra[greeting_key]=waiting_card
-				say("I know that card. Interact to activate Tarot #%d, darling."%waiting_card)
+				say("You brought me Moldfang’s card. Keep it safe, darling. We have more work ahead." if waiting_card==2 else "I know that card. Interact to activate Tarot #%d, darling."%waiting_card)
 			return Vector3.ZERO
 		if not extra.get("greeted", false):
 			extra["greeted"] = true

@@ -19,12 +19,12 @@ static func pending_card(main, medusa: Node3D, pet: Node3D) -> int:
 	if slot<1 or seat==null or seat.pet!=pet or seat.slot!=slot or seat.remote or seat.leaving:return 0
 	var entry:Dictionary=Game.tarot_progression.state(slot)
 	var card:int=int(entry.get("card",0))
-	if entry.get("phase","")!=CHAIN.PHASE_FOUND or card not in Game.tarot_for(slot):return 0
+	if card==CHAIN.FIRST or entry.get("phase","")!=CHAIN.PHASE_FOUND or card not in Game.tarot_for(slot):return 0
 	return card
 
 static func consume_interact(main, medusa: Node3D, pet: Node3D) -> int:
 	var card:=pending_card(main,medusa,pet)
-	if card<=0:return 0
+	if card<=0 or card==2:return 0 # Next battle held for first-mansion playtest; no spend or activation.
 	var slot:int=Game.wallet_owner(pet)
 	var pressed:float=pet.last_interact_t
 	var key: String="paid_at_"+str(slot)

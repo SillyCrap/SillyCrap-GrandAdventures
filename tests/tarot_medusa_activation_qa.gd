@@ -58,55 +58,23 @@ func run():
 	game.add_gold(8,1);game.add_gold(7,2)
 	p1.power_t=10.;p2.power_t=10.
 	check(game.tarot_progression.find_first(1,"rider_waite",game) and game.tarot_progression.find_first(2,"rider_waite",game),"Both independent seats own actual #1 from mansion")
-	check(activation.pending_card(main,med,p1)==1 and activation.pending_card(main,med,p2)==1,"Both actual local owners eligible at canonical Medusa")
+	check(activation.pending_card(main,med,p1)==0 and activation.pending_card(main,med,p2)==0,"First card no longer activates at Medusa")
+	for slot in [1,2]:
+		var chain=game.tarot_progression
+		check(chain.activate(slot,1,"rider_waite",game) and chain.start_encounter(slot,1,"rider_waite",game) and chain.encounter_defeated(slot,1) and chain.seal(slot,1,game),"Test fixture establishes sealed first encounter for seat %d"%slot)
+	check(activation.pending_card(main,med,p1)==2 and activation.pending_card(main,med,p2)==2,"Real Medusa recognizes second card handoff")
 	var compass=load("res://scripts/quest_compass.gd").new().setup(main);compass.process_mode=Node.PROCESS_MODE_DISABLED;main.add_child(compass)
 	compass.credit_story(0,p1);compass.credit_story(1,p2)
-	check(compass.can_track(1,"tarot_medusa") and compass.can_track(2,"tarot_medusa"),"Only actual owned found cards have a physical Medusa objective")
-	check(compass.select_quest(1,"tarot_medusa") and compass.selected_quest(1)=="tarot_medusa" and compass.available_fragments(1)==0 and compass.available_fragments(2)==1,"Actual physical guide consumes exactly one fragment from the selected seat")
-	check(compass.target_position(1,"tarot_medusa")==med.global_position and compass._markers[1].visible,"Actual guide aims at true Medusa, not a placeholder location")
+	check(compass.can_track(1,"tarot_medusa") and compass.can_track(2,"tarot_medusa"),"Medusa remains physical next objective")
+	check(compass.select_quest(1,"tarot_medusa") and compass.available_fragments(1)==0 and compass.available_fragments(2)==1,"Guide spends selected seat fragment only")
+	check(compass.target_position(1,"tarot_medusa")==med.global_position,"Physical guide aims at canonical Medusa")
+	p1.last_interact_t=10.;p2.last_interact_t=10.
 	med._medusa()
-	check(game.tarot_progression.state(1).phase=="found" and game.tarot_progression.state(2).phase=="found","Proximity alone never activates")
-	p1.last_interact_t=9.
-	check(activation.consume_interact(main,med,p1)==0,"Stale interact ignored")
-	p1.last_interact_t=10.1
-	check(activation.consume_interact(main,med,p1)==0,"Future interact rejected")
-	p1.last_interact_t=10.
-	p1.menu_input_blocked=true
-	check(activation.consume_interact(main,med,p1)==0,"Paused player cannot activate")
-	p1.menu_input_blocked=false;p1.set_meta("dev_encounter_practice",true)
-	check(activation.consume_interact(main,med,p1)==0,"Practice visit cannot progress normal Tarot")
-	p1.remove_meta("dev_encounter_practice")
-	main.in_cutscene=true
-	check(activation.consume_interact(main,med,p1)==0,"Cutscene blocks unrelated interaction")
-	main.in_cutscene=false;main.guest=true
-	check(activation.consume_interact(main,med,p1)==0,"Guest cannot activate")
-	main.guest=false;main.players[0].remote=true
-	check(activation.consume_interact(main,med,p1)==0,"Remote seat cannot activate")
-	main.players[0].remote=false
-	var at:=p1.global_position;p1.global_position+=Vector3(0,0,10)
-	check(activation.consume_interact(main,med,p1)==0,"Far away cannot activate")
-	p1.global_position=at
-	med.home+=Vector3(0,0,10)
-	check(activation.consume_interact(main,med,p1)==0,"Wrong Medusa location rejected")
-	med.home=hollow.home
-	med._medusa() # Actual Npc dispatch; P2 is closer, P1's own interact still works.
-	check(game.tarot_progression.state(1).phase=="activated" and game.tarot_progression.state(2).phase=="found","Actual Medusa dispatch activates only pressing seat")
-	check(main.notices==[[1,"Tarot #1 activated"]] and game.gold_for(1)==8 and game.gold_for(2)==7,"Seat-specific notice; no gold/weather charged")
-	check(game.tarot_save()=={"1":[1],"2":[1],"3":[],"4":[],"5":[]} or (game.tarot_for(1)==[1] and game.tarot_for(2)==[1]),"No next card was granted")
-	check(game.tarot_progression.active_encounter_card(1)==0 and game.tarot_progression.required_pot_entitlements(1).is_empty(),"Activation alone is not a fight or reward")
-	compass._update(1,0.)
-	check(compass.saved_quest(1)=="" and not compass._markers.has(1) and not compass.can_track(1,"tarot_medusa") and compass.can_track(2,"tarot_medusa"),"Paid physical objective ends only for activated seat; other owner retains quest")
-
-	p2.global_position=med.global_position+Vector3(0,0,12)
-	med._medusa()
-	check(game.gold_for(1)==8,"Same press cannot also purchase weather on following tick")
-	p2.global_position=med.global_position+Vector3(0,0,1.3);p2.last_interact_t=10.
-	med._medusa()
-	check(game.tarot_progression.state(2).phase=="activated" and game.gold_for(2)==7,"Second seat can activate independently")
-	var state=game.tarot_progression.save_state()
-	game.tarot_progression.restore(state,game)
-	check(game.tarot_progression.state(1).phase=="activated" and game.tarot_progression.state(2).phase=="activated","Activation survives actual chain persistence")
+	check(game.tarot_progression.state(1).phase=="found" and game.tarot_progression.state(2).phase=="found","Second-card activation held pending playtest")
+	check(game.gold_for(1)==8 and game.gold_for(2)==7,"Next-card interaction never charges weather")
+	check(game.tarot_for(1)==[1,2] and game.tarot_for(2)==[1,2],"Exactly earned cards retained")
+	check(game.tarot_progression.active_encounter_card(1)==0 and game.tarot_progression.active_encounter_card(2)==0,"No new boss activated")
 	var journal=load("res://scripts/pause_adventure.gd")
-	check(journal.tarot_snapshot(1).status=="Activated" and journal.tarot_snapshot(1).detail.contains("not connected"),"Journal reports actual activation but not invented portal")
+	check(journal.tarot_snapshot(1).status=="Visit Medusa" and journal.tarot_snapshot(1).detail.contains("not open yet"),"Journal accurately holds next summoning")
 	main.queue_free();await process_frame
-	print("MEDUSA ACTIVATION %d passed / %d failed"%[passed,failed]);quit(1 if failed else 0)
+	print("MEDUSA HANDOFF %d passed / %d failed"%[passed,failed]);quit(1 if failed else 0)

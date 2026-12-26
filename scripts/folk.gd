@@ -441,11 +441,14 @@ func _ready() -> void:
 	var val = main.level.valley if main and main.level and "valley" in main.level else null
 	if val:
 		var vy: float = val.Y
-		for d in [["Mayor Ping", "ram", 1.1, Vector2(-123.0, -99.4), "ram", 0.95], ["Noodle Seller Fu", "rat", 0.95, Vector2(-116.2, -64.6), "rat", 1.0],
+		# The authentic owner-supplied ordinary Mayor replaces the provisional
+		# ram at the same authored location and same network actor index.
+		_add_jade_mayor(Vector3(-123.0,main.level.terrain.ground_y(-123.0,-99.4)+.15,-99.4))
+		for d in [["Noodle Seller Fu", "rat", 0.95, Vector2(-116.2, -64.6), "rat", 1.0],
 				["Mei Mei", "ratkid", 0.58, Vector2(-132.6, -73.4), "rat", 1.5], ["Bao", "ratkid", 0.55, Vector2(-124.6, -73.2), "rat", 1.45],
 				["Captain Hu", "belton", 1.4, Vector2(-103.4, -60.3), "belton", 0.85], ["Forest Monk Jin", "gomez", 1.15, Vector2(-116.6, -128.0), "gomez", 0.8]]:
 			_add({"name": d[0], "role": "local", "model": d[1], "height": d[2], "at": Vector3(d[3].x, main.level.terrain.ground_y(d[3].x, d[3].y) + 0.15, d[3].y),
-				"voice": d[4], "pitch": d[5], "roam": 4.0 if d[0] == "Mayor Ping" else 1.2, "speed": 0.9})
+				"voice": d[4], "pitch": d[5], "roam": 1.2, "speed": 0.9})
 		# Beats of their own (walking_routes.gd). Who they are, and the order they're made in, stay as they are: the network's snapshot goes by that.
 		for walk in [["Captain Hu", WALKING_ROUTES.GATE], ["Bao", WALKING_ROUTES.ROUND], ["Mei Mei", WALKING_ROUTES.SLIDE], ["Forest Monk Jin", WALKING_ROUTES.GARDEN]]:
 			WALKING_ROUTES.assign(by_name[walk[0]], walk[1], main.level.terrain, true)
@@ -945,6 +948,16 @@ func _bog_frog(def: Array, valley_y: float) -> void:
 	frog.path_i = 1
 	frog.collision_layer = 0 # Cosmetic neighbors: keep the scenery/floor mask, but never block player passage.
 	frog.extra["next_bog_reaction"] = 3.0 + float(absi(hash(def[0])) % 80) * 0.1
+
+
+# Canonical normal character. The separate corrupted Tarot #16 never
+# participates in this registry/role/asset path.
+func _add_jade_mayor(at:Vector3)->Npc:
+	var ext:="glb" if ResourceLoader.exists("res://assets/models/folk/mayor_chuanshan.glb") else "gltf"
+	var mayor:=_add({"name":"Mayor Chuanshan","role":"mayor_chuanshan","model":"mayor_chuanshan","model_ext":ext,
+		"height":1.15,"at":at,"voice":"","pitch":1.0,"roam":4.0,"speed":.9,"turn":0.0,"vary":false})
+	mayor.set_meta("owner_source_id","mayor_chuanshan")
+	return mayor
 
 
 func _add(def: Dictionary) -> Npc:

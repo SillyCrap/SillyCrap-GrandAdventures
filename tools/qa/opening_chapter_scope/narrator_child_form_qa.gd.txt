@@ -33,9 +33,9 @@ func run():
 	var chain=Game.tarot_progression
 	check(FORM.desired_for(main,Game)==FORM.DAUGHTER,"ordinary context starts female")
 	check(chain.find_first(1,"rider_waite",Game) and FORM.desired_for(main,Game)==FORM.DAUGHTER,"mere card discovery cannot switch form")
-	check(chain.activate(1,1,"medusas_hollow",Game) and FORM.desired_for(main,Game)==FORM.DAUGHTER,"activation alone without real encounter remains ordinary")
-	check(chain.find_first(2,"rider_waite",Game) and chain.activate(2,1,"medusas_hollow",Game) and chain.start_encounter(2,1,"honey_bog_brewers_spur",Game) and FORM.desired_for(main,Game)==FORM.DAUGHTER,"actual P2 dimension battle cannot drive P1 identity")
-	check(chain.start_encounter(1,1,"honey_bog_brewers_spur",Game) and chain.active_encounter_card(1)==1 and FORM.desired_for(main,Game)==FORM.SON,"actual active P1 battle selects male form")
+	check(chain.activate(1,1,"rider_waite",Game) and FORM.desired_for(main,Game)==FORM.DAUGHTER,"activation alone without real encounter remains ordinary")
+	check(chain.find_first(2,"rider_waite",Game) and chain.activate(2,1,"rider_waite",Game) and chain.start_encounter(2,1,"rider_waite",Game) and FORM.desired_for(main,Game)==FORM.DAUGHTER,"actual P2 dimension battle cannot drive P1 identity")
+	check(chain.start_encounter(1,1,"rider_waite",Game) and chain.active_encounter_card(1)==1 and FORM.desired_for(main,Game)==FORM.SON,"actual active P1 battle selects male form")
 	main.players[0].remote=true
 	check(FORM.desired_for(main,Game)==FORM.DAUGHTER,"remote P1 cannot drive local form")
 	main.players[0].remote=false;main.players[0].leaving=true
@@ -48,7 +48,7 @@ func run():
 	var save=chain.save_state()
 	chain.restore(save,Game)
 	check(chain.active_encounter_card(2)==0 and FORM.desired_for(main,Game)==FORM.DAUGHTER,"restore removes ephemeral encounters, not private cards")
-	Game.reset();check(chain.find_first(1,"rider_waite",Game) and chain.activate(1,1,"medusas_hollow",Game) and chain.start_encounter(1,1,"honey_bog_brewers_spur",Game),"actual new encounter after reset")
+	Game.reset();check(chain.find_first(1,"rider_waite",Game) and chain.activate(1,1,"rider_waite",Game) and chain.start_encounter(1,1,"rider_waite",Game),"actual new encounter after reset")
 	chain.abandon_encounter(1)
 	check(FORM.desired_for(main,Game)==FORM.DAUGHTER,"abandon clears male form request")
 	main.queue_free();await get_tree().process_frame

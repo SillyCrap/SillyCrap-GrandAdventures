@@ -153,6 +153,9 @@ func _valid_player() -> bool:
 	var game=main.get_node_or_null("/root/Game")
 	return seat!=null and not seat.remote and not seat.leaving and seat.pet==player and game!=null and game.wallet_owner(player)==slot
 
+func _authority_context()->bool:
+	return get_tree().root.get_node_or_null("Main")==main and main.state==1
+
 func get_hit(_direction: Vector3, _force: float, _source: Node) -> void:
 	# Pet calls accept_player_ram for real deliberate slide/swept bottle hits.
 	pass
@@ -176,12 +179,13 @@ func _deliberate_attack() -> bool:
 
 func accept_player_ram(source: Node3D, direction: Vector3, force: float, epoch: int) -> bool:
 	if defeated or not is_inside_tree() or not _valid_player() or source!=player or not is_finite(force) or force<.89 or force>1.41 or epoch<=last_ram or epoch<=0 or epoch!=player.snow_ram_epoch:return false
-	if get_tree().root.get_node_or_null("Main")!=main or main.state!=1 or player.menu_input_blocked or (main.has_method("menu_for") and main.menu_for(slot)!=null) or not _deliberate_attack():return false
+	if not _authority_context() or player.menu_input_blocked or (main.has_method("menu_for") and main.menu_for(slot)!=null) or not _deliberate_attack():return false
 	var toward:=global_position-player.global_position;toward.y=0.0
 	if toward.length()>body_radius+2.2 or (not toward.is_zero_approx() and direction.normalized().dot(toward.normalized())<.25) or not _clear_sight():return false
 	last_ram=epoch
+	if _guard_contact(source,direction,force):return true
 	var before:float=battle.snapshot().health
-	defeated=battle.receive_verified_hit(clampf(force,0.8,1.4)*18.0)
+	defeated=_apply_verified_hit(_ram_damage(force))
 	_hit_feedback(roundi(before-float(battle.snapshot().health)))
 	if not defeated and battle.snapshot().phase=="idle" and _play("Stagger_Preview"):
 		stagger_left=anim.get_animation(_clip("Stagger_Preview")).length
@@ -193,6 +197,20 @@ func accept_player_ram(source: Node3D, direction: Vector3, force: float, epoch: 
 		_clear_markers()
 	_label()
 	return true
+
+func _guard_contact(_source:Node3D,_direction:Vector3,_force:float)->bool:return false
+
+func _ram_damage(force:float)->float:return clampf(force,0.8,1.4)*18.0
+
+func _apply_verified_hit(damage:float)->bool:
+	return battle.receive_verified_hit(damage)
+
+func _player_hit(_event:Dictionary)->void:
+	player_hits-=1
+	if player_hits<=0:
+		# Practice health only; production override invokes real death.
+		player_hits=3;player.velocity=Vector3.ZERO;player.global_position=global_position+Vector3(0,.35,9)
+	_label()
 
 func _clear_markers() -> void:
 	for m in markers:
@@ -217,9 +235,11 @@ func _cone_marker(point: Vector2,direction: Vector2,radius: float,duration: floa
 	var m:=MeshInstance3D.new();m.mesh=tool.commit();var mat:=StandardMaterial3D.new();mat.albedo_color=Color(1,.36,.1,.36);mat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA;mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED;mat.cull_mode=BaseMaterial3D.CULL_DISABLED;m.material_override=mat
 	add_child(m);m.global_position=Vector3(point.x,global_position.y+.08,point.y);markers.append(m);marker_times.append(duration)
 
+func _hazard_contact_allowed()->bool:return true
+
 func _physics_process(delta: float) -> void:
 	if battle==null:return
-	var suspended: bool=not _valid_player() or main.state!=1 or player.menu_input_blocked or (main.has_method("menu_for") and main.menu_for(slot)!=null)
+	var suspended: bool=not _valid_player() or not _authority_context() or player.menu_input_blocked or (main.has_method("menu_for") and main.menu_for(slot)!=null)
 	if suspended or player.global_position.distance_to(global_position)>21.0:
 		if anim.is_playing() and not clip_paused:anim.pause();clip_paused=true
 		return
@@ -248,7 +268,7 @@ func _physics_process(delta: float) -> void:
 		if marker_times[i]<=0.0:markers[i].queue_free();markers.remove_at(i);marker_times.remove_at(i)
 	var b:=Vector2(global_position.x,global_position.z);var p:=Vector2(player.global_position.x,player.global_position.z)
 	if model and b.distance_to(p)>.01 and battle.snapshot().phase not in [BATTLE.WINDUP,BATTLE.RECOVERY]:model.rotation.y=atan2(p.x-b.x,p.y-b.y)
-	var events: Array[Dictionary]=battle.step(minf(delta,.25),{"boss_pos":b,"player_pos":p,"player_facing":Vector2(player.facing.x,player.facing.z),"clear_sight":_clear_sight()})
+	var events: Array[Dictionary]=battle.step(minf(delta,.25),{"boss_pos":b,"player_pos":p,"player_facing":Vector2(player.facing.x,player.facing.z),"clear_sight":_clear_sight(),"ground_contact":_hazard_contact_allowed()})
 	for e in events:
 		match e.kind:
 			"telegraph":
@@ -261,9 +281,4 @@ func _physics_process(delta: float) -> void:
 			"spawn_pool": _marker(e.position,e.radius,e.duration,Color(.55,.95,.12,.38))
 			"resolve": _resolve_motion(str(e.attack))
 			"player_hit_request":
-				player_hits-=1
-				if player_hits<=0:
-					# Separate private practice health; never call Pet.respawn()
-					# or the normal checkpoint/story/damage authority.
-					player_hits=3;player.velocity=Vector3.ZERO;player.global_position=global_position+Vector3(0,.35,9)
-				_label()
+				_player_hit(e)

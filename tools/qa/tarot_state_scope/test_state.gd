@@ -106,7 +106,7 @@ func _run() -> void:
 	check(chain.find_first(1,chain.FIRST_SOURCE,game),"mansion find -> inventory")
 	check(chain.find_first(2,chain.FIRST_SOURCE,game),"second seat first found")
 	check(not chain.start_encounter(1,1,chain.FIRST_ENTRANCE,game),"inactive key")
-	check(chain.activate(1,1,chain.ACTIVATION_SOURCE,game),"real Medusa activates")
+	check(chain.activate(1,1,chain.FIRST_SOURCE,game),"mansion activates first card")
 	check(not chain.start_encounter(1,1,"wrong",game),"wrong entrance")
 	check(chain.start_encounter(1,1,chain.FIRST_ENTRANCE,game),"start designated entrance")
 	check(not chain.seal(1,1,game),"no seal before combat defeat")
