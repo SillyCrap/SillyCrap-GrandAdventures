@@ -1520,7 +1520,7 @@ func berry_run() -> bool:
 func _berry_games() -> Vector3:
 	var other: Npc = null
 	for n in folk.all:
-		if n.role == "cat" and n != self and not n.hidden_for_player:
+		if n.role == "cat" and n != self and not n.hidden_for_player and not n.extra.has("rare_grove_visit"):
 			other = n
 	if extra.get("berry_run", "") == "go":                               # creeping in for one
 		var to: Vector3 = extra["bush"] - global_position; to.y = 0
@@ -1757,6 +1757,24 @@ func _cat() -> Vector3:
 			return Vector3.ZERO
 		state = "walk"
 		return to.normalized() * speed * 1.6
+	# Purrcy's optional grove outing never interrupts existing honey
+	# theft/carrying or the original town berry chase. It stays on its
+	# native local lane until the independent director can return him unseen.
+	if extra.has("rare_grove_visit") and not extra.has("mark"):
+		var visit:Dictionary=extra.rare_grove_visit
+		var grove=visit.grove
+		state="idle"
+		if not is_instance_valid(grove) or not grove.guard_ready(visit.id):return Vector3.ZERO
+		if clock<float(visit.pause_until):return Vector3.ZERO
+		var toward:Vector3=(visit.points[int(visit.leg)]-global_position).slide(Vector3.UP)
+		if toward.length()<.40:
+			visit.leg=1-int(visit.leg);visit.pause_until=clock+1.25
+			play_act()
+			return Vector3.ZERO
+		if grove.safe_step(self,toward):
+			state="walk"
+			return toward.normalized()*speed*.75
+		return Vector3.ZERO
 	var mark = _alive(extra.get("mark"))
 	if mark == null:
 		if clock < extra.get("next_steal", 30.0):

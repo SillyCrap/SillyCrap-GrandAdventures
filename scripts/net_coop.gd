@@ -396,6 +396,8 @@ func _send_snapshot() -> void:
 				row.append(lens_event)
 			row.resize(12)
 			row[11]=powers.get(row[0],"")
+		var gold_director=main.get_node_or_null("RareGoldDirector")
+		if not rows.is_empty():rows[0].append(gold_director.network_rows_for(victim) if is_instance_valid(gold_director) else [])
 		rpc_id(id,"_snapshot", rows, [], main.weather.kind if main.weather else "snow", g.gold_for(slot) if g else 0, carts)
 		# Each short corpse packet stands alone; no oversized combined
 		# multi-seat player snapshot. Guest visual only, no RigidBody3D.
@@ -575,6 +577,9 @@ func _snapshot(pets: Array, _folk_unused: Array, weather: String, gold: int, car
 	var by_name := {}
 	for p in main.all_pets():
 		by_name[p.char_name] = p
+	var gold_director=main.get_node_or_null("RareGoldDirector")
+	if is_instance_valid(gold_director) and not pets.is_empty() and pets[0].size()>12 and pets[0][12] is Array:
+		gold_director.apply_remote(pets[0][12])
 	var gone := _gone_pets(pets.map(func(e): return e[0]))
 	for e in pets:
 		var p: Pet = by_name.get(e[0])

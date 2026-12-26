@@ -662,6 +662,7 @@ func _ready() -> void:
 	# Local-only deterministic snow encounters; all world terrain, seats' controls,
 	# checkpoint registry, dressing and atlas anchors have been assembled.
 	add_child(preload("res://scripts/snow_enemy_encounters.gd").new().setup(self))
+	add_child(preload("res://scripts/rare_gold_director.gd").new().setup(self))
 	# Dedicated one-off story director; local chapter authority stays separate
 	# from the reusable snow zones and never enrolls at ordinary world boot.
 	add_child(preload("res://scripts/opening_story_ambush.gd").new().configure(self))
