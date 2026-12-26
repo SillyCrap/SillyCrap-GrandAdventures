@@ -503,7 +503,10 @@ func accept_enemy_strike(actor: Node3D, target: Node3D, direction: Vector3, forc
 	if left == 0:
 		# This is the same controlled, per-seat checkpoint recovery as a
 		# fatal fall. Pet.faint() is for removing departing players, not death.
-		if target.has_method("die"):target.die(direction.normalized()*force)
+		# A genuine committed General staff sweep is the heavy kit;
+		# medium Pom-Eye roll/scratch keep ordinary full ragdoll.
+		var heavy:bool=actor.commander and actor._staff_live() and force>=1.0
+		if target.has_method("die"):target.die(direction.normalized()*force,heavy,id)
 		else:target.respawn()
 	else:
 		target.knocked(direction.normalized()*force)

@@ -292,7 +292,7 @@ func _send_snapshot() -> void:
 			continue
 		pets.append([p.char_name, p.global_position, p.model_root.rotation.y, p.cur_anim, p.visible, ""])
 		if p.has_method("death_pose_packet"):
-			death_states[p.char_name]=[p.death_serial,p.death_active]
+			death_states[p.char_name]=p.network_death_state()
 			if p.death_active:
 				var packet:PackedByteArray=p.death_pose_packet()
 				if not packet.is_empty():deaths.append([p.char_name,p.death_serial,packet])
@@ -521,8 +521,11 @@ func _snapshot(pets: Array, _folk_unused: Array, weather: String, gold: int, car
 				gone.erase(before[0])
 		p.puppet = true
 		p.net_pos = e[1]; p.net_yaw = e[2]; p.net_anim = e[3]
-		if e.size()>9 and e[9] is Array and e[9].size()==2:
-			p.apply_network_death_state(int(e[9][0]),bool(e[9][1]))
+		if e.size()>9 and e[9] is Array and e[9].size()>=2:
+			var death:Array=e[9]
+			p.apply_network_death_state(int(death[0]),bool(death[1]))
+			if death.size()==7 and bool(death[1]) and death[3] is Vector3 and death[4] is Vector3 and death[6] is Vector3:
+				p.apply_network_death_impact(int(death[0]),str(death[2]),death[3],death[4],int(death[5]),death[6])
 		p.visible = e[4]
 		_speak(p.speech, e[5])
 	for look in gone:

@@ -62,7 +62,22 @@ var net_pos := Vector3.INF
 var net_yaw := 0.0
 var net_anim := ""
 signal camera_rebase
+signal hard_screen_impact(push: Vector3)
 const DEATH_RAGDOLL := preload("res://scripts/death_ragdoll.gd")
+const DEATH_IMPACT := preload("res://scripts/death_impact_fx.gd")
+const HARD_FATAL_SPEED := 34.0
+const HARD_FATAL_DROP := 22.0
+const IMPACT_LIMP_MIN := .36
+const IMPACT_LIMP_MAX := .78
+var death_impact_kind := ""
+var death_impact_origin := Vector3.INF
+var death_impact_direction := Vector3.FORWARD
+var death_impact_surface := Vector3.ZERO
+var death_impact_seed := 0
+var death_impact_shown := false
+var death_impact_fx:Node3D
+var _death_impact_grounded := false
+
 var death_active := false
 var death_serial := 0
 var death_age := 0.0
@@ -1306,7 +1321,8 @@ func _physics_process(dt: float) -> void:
 	if not was_floor and vy_before < -HARD_LANDING_SPEED and _fatal_drop_at(global_position.y) \
 			and _landed_on_solid_world():
 		event.emit("fall")
-		die()
+		var hard:=vy_before<=-HARD_FATAL_SPEED and _unassisted_drop_start-global_position.y>=HARD_FATAL_DROP
+		die(Vector3.ZERO,hard)
 		return
 
 	for i in get_slide_collision_count():
@@ -1388,6 +1404,7 @@ func _physics_process(dt: float) -> void:
 			play_sound("hey", 0.8)
 		elif glide > 0.0 and is_on_wall() and flat_before.length() > 7.0:   # flew into the rock
 			glide = 0.0
+			hard_screen_impact.emit(-facing * 5.0 + Vector3.UP * 3.0)
 			rig.ragdoll(-facing * 5.0 + Vector3.UP * 3.0, Vector3(facing.z, 0, -facing.x) * 5.0)
 			play_sound("hey", 0.85)
 			event.emit("splat")
@@ -1922,6 +1939,7 @@ func _charge_hit(o: Object, speed_: float, at := Vector3.INF, normal := Vector3.
 		o.shake()
 	charging = 0.0
 	if speed_ > 9.0 and rig:                                     # solid rock (or a tree): BONK
+		hard_screen_impact.emit(-facing * 4.0 + Vector3.UP * 3.0)
 		rig.ragdoll(-facing * 4.0 + Vector3.UP * 3.0, Vector3(facing.z, 0, -facing.x) * 4.0, 1.0)
 		play_sound("hey", 0.75)
 		event.emit("bonk")
@@ -2072,9 +2090,11 @@ func knocked(dir: Vector3, big := false) -> void:
 		return
 	if rig:
 		if big:
+			hard_screen_impact.emit(dir * 8.0 + Vector3.UP * 4.5)
 			rig.ragdoll(dir * 8.0 + Vector3.UP * 4.5, Vector3(dir.z, 0, -dir.x) * 7.0)
 		else:
 			var d := dir.normalized() if dir.length() > 0.01 else Vector3.FORWARD
+			if dir.length() > 1.2: hard_screen_impact.emit(d * 2.4 + Vector3.UP * 2.0)
 			rig.ragdoll(d * 2.4 + Vector3.UP * 2.0, Vector3(d.z, 0, -d.x) * 3.0)
 	squash = 0.3
 	play_sound("hey", 0.85)
@@ -2093,6 +2113,7 @@ func swatted(dir: Vector3, fast: float) -> void:
 		return
 	winding = false; charging = 0.0; butt = 0.0
 	if fast > 5.4:
+		if rig: hard_screen_impact.emit(dir.normalized() * 2.4 + Vector3.UP * 2.0)
 		knocked(dir * 1.1)
 	else:
 		shoved_t = 0.42; velocity = Vector3(dir.x, 0, dir.z) * clampf(fast * 1.5, 4.0, 8.0) + Vector3.UP * 2.4
@@ -2286,12 +2307,26 @@ func can_return_to_checkpoint() -> bool:
 ## Actual lethal death is not the menu's instant checkpoint-return tool.
 ## It goes limp once, ignores further input/damage, then uses the same
 ## safe per-seat admission and checkpoint location as before.
-func die(impact:=Vector3.ZERO)->bool:
+func die(impact:=Vector3.ZERO,hard_contact:=false,region:="")->bool:
 	if death_active or not can_return_to_checkpoint():return false
 	var sk:=_find_skeleton(model)
 	death_active=true
 	death_serial+=1
 	death_age=0.
+	if is_instance_valid(death_impact_fx):death_impact_fx.queue_free()
+	death_impact_fx=null
+	death_impact_kind=DEATH_IMPACT.kind_for(who,global_position,region) if hard_contact else ""
+	death_impact_origin=Vector3.INF
+	death_impact_surface=Vector3.ZERO
+	death_impact_direction=impact.slide(Vector3.UP).normalized() if impact.length()>.01 else facing
+	death_impact_seed=absi((who.hash()+death_serial*104729) % 2147483647)
+	death_impact_shown=false
+	# A severe fall's solved floor impact is already actual contact.
+	_death_impact_grounded=hard_contact and impact.length()<=.01
+	# The camera-contact option is separately scoped: only a genuine
+	# hard directional lethal strike may arm it, never fallback falls.
+	if hard_contact and impact.length()>.01 and has_signal("hard_screen_impact"):
+		emit_signal("hard_screen_impact",impact.normalized()*maxf(5.,impact.length()*4.0))
 	var old_world:Dictionary={}
 	if rig and is_instance_valid(sk):
 		for n in rig.bodies:
@@ -2324,6 +2359,11 @@ func die(impact:=Vector3.ZERO)->bool:
 		death_rig=DEATH_RAGDOLL.new().setup(self,sk)
 		add_child(death_rig)
 		var push:=impact.slide(Vector3.UP).limit_length(1.5)*2.6+Vector3.UP*.8 if impact.length()>.01 else Vector3.ZERO
+		if hard_contact and impact.length()>.01:
+			# The directional heavy hit launches the genuine corpse, not a
+			# camera-space animation. Its bounded impulse matches the
+			# camera's optional physical-contact candidate.
+			push=impact.normalized()*maxf(5.,impact.length()*4.)+Vector3.UP*.8
 		if not death_rig.build_physics(push,inherited,old_world):
 			death_rig.stop();death_rig=null
 	return true
@@ -2334,17 +2374,74 @@ func _death_step(dt:float)->void:
 	velocity=Vector3.ZERO
 	if is_instance_valid(death_rig):
 		var anchor:Vector3=death_rig.anchor()
-		if anchor.is_finite() and death_age<DEATH_RAGDOLL.DURATION:
+		if anchor.is_finite() and death_age<DEATH_RAGDOLL.DURATION and not death_impact_shown:
 			global_position=anchor-Vector3.UP*body_h*.38
+	if not death_impact_kind.is_empty() and not death_impact_shown and death_age>=IMPACT_LIMP_MIN:
+		var contact:bool=_death_impact_grounded or (is_instance_valid(death_rig) and death_rig.impact_contact())
+		# A hard lethal strike already proved real contact; if its corpse
+		# falls away from all support, finish the same visual in midair.
+		if contact or death_age>=IMPACT_LIMP_MAX:_transform_death_impact()
 	if death_age<DEATH_RAGDOLL.DURATION:return
 	if is_instance_valid(death_rig):death_rig.hold()
 	# While streaming waits for the real registered floor, retain just a
 	# frozen corpse pose. No physical bones remain running offscreen.
 	_complete_respawn()
 
-func _cancel_death()->void:
+## A separately validated physical hit on this seat's own camera may
+## claim the pending hard-death presentation before any splat is shown.
+func claim_screen_death()->bool:
+	if not death_active or death_impact_kind.is_empty() or death_impact_shown:return false
+	death_impact_kind=""
+	return true
+
+func _transform_death_impact()->void:
+	if puppet or not death_active or death_impact_kind.is_empty() or death_impact_shown:return
+	var at:Vector3=death_rig.anchor() if is_instance_valid(death_rig) else global_position+Vector3.UP*body_h*.3
+	# Place the amber puddle at actual floor if one is near the collapsing
+	# body. Other bursts also start at the surface, not a future checkpoint.
+	var query:=PhysicsRayQueryParameters3D.create(at+Vector3.UP*.20,at-Vector3.UP*.85,1,[get_rid()])
+	var ground:=get_world_3d().direct_space_state.intersect_ray(query)
+	var normal:=Vector3.ZERO
+	if not ground.is_empty() and ground.collider is StaticBody3D and ground.normal.y>.35:
+		normal=ground.normal
+		at=ground.position+normal*.025
+	death_impact_origin=at
+	if is_instance_valid(death_rig):death_rig.hold()
+	_show_death_impact(death_impact_kind,at,death_impact_direction,death_impact_seed,normal)
+
+func _show_death_impact(kind_:String,at:Vector3,heading:Vector3,seed_:int,normal:=Vector3.ZERO)->void:
+	if death_impact_shown or not death_active or not kind_ in DEATH_IMPACT.KINDS or not at.is_finite():return
+	death_impact_kind=kind_
+	death_impact_origin=at
+	death_impact_direction=heading
+	death_impact_seed=seed_
+	death_impact_surface=normal
+	death_impact_shown=true
+	if is_instance_valid(model):model.hide()
+	if is_instance_valid(death_impact_fx):death_impact_fx.queue_free()
+	death_impact_fx=DEATH_IMPACT.new().setup(kind_,at,heading,body_h,seed_,normal)
+	add_child(death_impact_fx)
+	death_impact_fx.global_position=at
+	# Short existing local positional Foley only; never global thunder.
+	var audio=get_node_or_null("/root/Sfx")
+	if audio:
+		match kind_:
+			"honey":audio.play("plop",at,-4.,.72)
+			"smoke":audio.play("whoosh",at,-8.,.88)
+			"bubbles":audio.play("pop",at,-5.,1.15)
+			"jadeite":audio.play("pop",at,-8.,1.55)
+
+func _cancel_death(keep_impact:=false)->void:
 	if is_instance_valid(death_rig):death_rig.stop()
 	death_rig=null
+	if death_impact_shown and is_instance_valid(model):model.show()
+	if not keep_impact and is_instance_valid(death_impact_fx):death_impact_fx.queue_free()
+	death_impact_fx=null
+	death_impact_kind=""
+	death_impact_origin=Vector3.INF
+	death_impact_surface=Vector3.ZERO
+	death_impact_shown=false
+	_death_impact_grounded=false
 	if death_active:
 		cur_anim=""
 		if not puppet and is_instance_valid(col):col.set_deferred("disabled",false)
@@ -2365,9 +2462,20 @@ func apply_network_death_state(serial:int,active:bool)->void:
 		death_active=true
 		_net_death_active=true
 	elif _net_death_active:
-		_cancel_death()
+		_cancel_death(true)
 		if net_pos.is_finite():global_position=net_pos
 		camera_rebase.emit()
+
+func apply_network_death_impact(serial:int,kind_:String,at:Vector3,heading:Vector3,seed_:int,normal:=Vector3.ZERO)->bool:
+	if not puppet or not _net_death_active or serial!=_net_death_serial or death_impact_shown or not kind_ in DEATH_IMPACT.KINDS or not at.is_finite() or not heading.is_finite() or not normal.is_finite():return false
+	_show_death_impact(kind_,at,heading,seed_,normal)
+	return death_impact_shown
+
+func network_death_state()->Array:
+	var state_:Array=[death_serial,death_active]
+	if death_active and death_impact_shown:
+		state_.append_array([death_impact_kind,death_impact_origin,death_impact_direction,death_impact_seed,death_impact_surface])
+	return state_
 
 func apply_network_death_pose(serial:int,stamp:int,data:PackedByteArray)->bool:
 	if not puppet or not _net_death_active or serial!=_net_death_serial or stamp<=_net_death_stamp:return false
@@ -2387,7 +2495,7 @@ func reset_network_death()->void:
 	_net_death_active=false
 
 func death_pose_packet()->PackedByteArray:
-	return death_rig.packet() if death_active and not puppet and is_instance_valid(death_rig) else PackedByteArray()
+	return death_rig.packet() if death_active and not puppet and not death_impact_shown and is_instance_valid(death_rig) else PackedByteArray()
 
 func respawn() -> void:
 	if death_active:return
@@ -2406,7 +2514,7 @@ func _complete_respawn() -> void:
 			_stream_respawn_pending=not admitted_target.is_finite()
 		if _stream_respawn_pending:return
 		_stream_respawn_pending=false
-	_cancel_death()
+	_cancel_death(true)
 	if _cheeks_air:
 		_cheeks_air.enter(CHEEKS_AIR.Beat.REST)
 	if _cheeks_assist_age >= 0.0 or is_instance_valid(_baby_cheeks):

@@ -171,6 +171,9 @@ func build_physics(push:Vector3,velocity_:Vector3,old_world:Dictionary)->bool:
   body.linear_damp=.35;body.angular_damp=1.6
   body.can_sleep=false
   body.continuous_cd=true
+  if not pet.death_impact_kind.is_empty() and spec.kind in ["core","head"]:
+   body.contact_monitor=true
+   body.max_contacts_reported=2
   var material:=PhysicsMaterial.new();material.friction=.8;material.bounce=.08;body.physics_material_override=material
   var collision:=CollisionShape3D.new()
   var capsule:=CapsuleShape3D.new()
@@ -209,6 +212,16 @@ func build_physics(push:Vector3,velocity_:Vector3,old_world:Dictionary)->bool:
   joints.append(joint)
  enable_pose()
  return true
+
+## Hard death only: central physical-body contact with actual world
+## support; cosmetic shapes never create another gameplay hit.
+func impact_contact()->bool:
+ for i in bodies:
+  var body:RigidBody3D=bodies[i]
+  if not is_instance_valid(body) or not body.contact_monitor:continue
+  for other in body.get_colliding_bodies():
+   if other is StaticBody3D and not other is AnimatableBody3D:return true
+ return false
 
 func anchor()->Vector3:
  var body:RigidBody3D=bodies.get(anchor_bone)

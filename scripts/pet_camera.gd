@@ -58,6 +58,8 @@ var cam: Camera3D
 var ahead := Vector3.ZERO
 const LANTERN_AIR = preload("res://scripts/props/lantern_air.gd")
 const BEE_VIEW := preload("res://scripts/bee_latis_view_access.gd")
+const SCREEN_IMPACT := preload("res://scripts/screen_impact.gd")
+var _screen_impact: Control
 const BANTER := preload("res://scripts/companion_banter.gd")
 var _banter: CanvasLayer
 var _banter_check := 0.0
@@ -96,6 +98,13 @@ func setup(t: Pet, player_prefix: String) -> PetCamera:
 	_eye_query.shape = _eye_probe
 	set_view(int(SaveGame.get_setting("camera")))
 	_snowfall()
+	# The CanvasLayer belongs to this camera SubViewport only.
+	var lens := CanvasLayer.new()
+	lens.layer = 12
+	add_child(lens)
+	_screen_impact = SCREEN_IMPACT.new().setup(target,cam,self)
+	lens.add_child(_screen_impact)
+	_screen_impact.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	return self
 
 
@@ -376,6 +385,7 @@ func _local_view(blend: float, bog: float, cliff := 0.0, gloomy := 0.0, mine := 
 
 ## Point at another pet (solo play, switching).
 func follow(t: Pet) -> void:
+	if is_instance_valid(_screen_impact): _screen_impact.bind_target(t)
 	if is_instance_valid(target) and target.camera_rebase.is_connected(snap):target.camera_rebase.disconnect(snap)
 	target = t
 	if not t.camera_rebase.is_connected(snap):t.camera_rebase.connect(snap)
@@ -399,6 +409,7 @@ func shake(seconds: float) -> void:
 
 
 func snap() -> void:
+	if is_instance_valid(_screen_impact): _screen_impact.rebase()
 	if target:
 		_reset_rail()
 		_reset_target_sample(target.global_position)
