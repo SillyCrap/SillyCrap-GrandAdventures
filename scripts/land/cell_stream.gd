@@ -75,6 +75,10 @@ func configure(generation: String, cells: Array, material: Material, side: float
 				var bin:=Vector2i(x,z)
 				if not _bins.has(bin):_bins[bin]=[]
 				_bins[bin].append(key)
+	# Each bin was filled once in sorted ID order. A single-bin query can
+	# borrow its packed array without hashing, copying or sorting it again.
+	for bin in _bins:
+		_bins[bin] = PackedStringArray(_bins[bin])
 	return true
 
 
@@ -108,6 +112,8 @@ func interested(point: Vector3, radius: float) -> PackedStringArray:
 func _near_ids(point:Vector3,radius:float)->PackedStringArray:
 	var x0:=floori((point.x-radius)/BIN);var x1:=floori((point.x+radius)/BIN)
 	var z0:=floori((point.z-radius)/BIN);var z1:=floori((point.z+radius)/BIN)
+	if x0 == x1 and z0 == z1 and _wide_ids.is_empty():
+		return _bins.get(Vector2i(x0,z0), PackedStringArray())
 	if (x1-x0+1)*(z1-z0+1)>4096:return _sorted_ids
 	var found:={}
 	for key in _wide_ids:found[key]=true

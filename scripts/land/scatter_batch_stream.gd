@@ -91,6 +91,10 @@ static func _distance3d(box:AABB,at:Vector3)->float:
 func _near_rows(at:Vector3,radius:float)->Array:
 	var x0:=floori((at.x-radius)/BIN);var x1:=floori((at.x+radius)/BIN)
 	var z0:=floori((at.z-radius)/BIN);var z1:=floori((at.z+radius)/BIN)
+	# Callers only iterate this list. No deduplication is needed for one
+	# bin unless a very wide batch also covers it.
+	if x0 == x1 and z0 == z1 and _wide_keys.is_empty():
+		return _bins.get(Vector2i(x0,z0), [])
 	if (x1-x0+1)*(z1-z0+1)>4096:return _rows.keys()
 	var out:={}
 	for key in _wide_keys:out[key]=true
@@ -196,9 +200,11 @@ func request_points(points:Array,lead:float,visual_points:Array=[])->void:
 	# request_cell_keys or make a Things collision body by themselves.
 	for p in visual_points:
 		if not p is Vector3 or not p.is_finite():continue
+		# The physical pass included the entire visual radius at this position.
+		if p in points:continue
 		for key in _near_rows(p,_max_far):
 			var row:Dictionary=_rows[key]
-			if row.state==BatchState.MISSING:
+			if row.state==BatchState.MISSING and not is_instance_valid(row.proxy):
 				visual_rank[key]=minf(visual_rank.get(key,INF),_distance3d(row.bounds,p))
 	for key in physical_rank:
 		var row:Dictionary=_rows[key]
@@ -213,6 +219,25 @@ func request_points(points:Array,lead:float,visual_points:Array=[])->void:
 			_proxy_wanted[key]=distance
 
 
+# Only one entry from each queue can be published per rendered frame.
+# Keep the nearest eligible entry in one pass. Never wait on a nearer
+# blocked row if another one already has all its physical providers.
+func _next_batch(queue: Dictionary, physical: bool) -> String:
+	var best := INF
+	var selected := ""
+	for key in queue:
+		var distance: float = queue[key]
+		if distance >= best:
+			continue
+		if physical and not _deps_ready(_rows[key]):
+			continue
+		selected = key
+		best = distance
+		if best == 0.0:
+			break # distances are non-negative, including exact sweeps
+	return selected
+
+
 func _physics_process(dt:float)->void:
 	if not is_instance_valid(_things):return
 	_tick+=dt
@@ -222,13 +247,15 @@ func _physics_process(dt:float)->void:
 	var frame:=Engine.get_process_frames()
 	if _last_publication_frame!=frame:
 		_last_publication_frame=frame
-		var order:=_wanted.keys();order.sort_custom(func(a,b):return _wanted[a]<_wanted[b])
-		for key in order:
-			if _deps_ready(_rows[key]):
-				_publish(key);_wanted.erase(key);_proxy_wanted.erase(key);break
-		var visible:=_proxy_wanted.keys();visible.sort_custom(func(a,b):return _proxy_wanted[a]<_proxy_wanted[b])
+		var key := _next_batch(_wanted, true)
+		if not key.is_empty():
+			_publish(key)
+			_wanted.erase(key)
+			_proxy_wanted.erase(key)
+		var visible := _next_batch(_proxy_wanted, false)
 		if not visible.is_empty():
-			var key:String=visible[0];_make_proxy(key);_proxy_wanted.erase(key)
+			_make_proxy(visible)
+			_proxy_wanted.erase(visible)
 	# One actual body count per frame, not per shape. Check the original
 	# Things shape insertion indices remain registered before admission.
 	var waiting:=false
