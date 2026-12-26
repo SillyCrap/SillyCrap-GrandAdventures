@@ -1,6 +1,6 @@
-# Astra character & animation handoff — Dec 25, 2026, 8:19 PM CST
+# Astra & Dot character animation handoff — Dec 26, 2026, 6:26 AM CST
 
-**Owner direction: Astra is taking over.** Dot has stopped its overlapping animation implementation/check loop. This is the authoritative current handoff for the character pass; read the linked source files on latest `main`. Last integrated runtime work before handoff: Larry and ordinary Yak; v0.5.2 is NOT published. This is not approval of new story canon or a claim that every reviewed rig is in production.
+**Latest owner direction:** v0.5.2 performance preview is published (all five release assets checksum-verified; Windows/Android hardware testing pending). Jeff asked Dot to continue all-character animation using the standalone headless Blender Python workflow. Astra's ongoing ANIM-CAST work is not overwritten: check the latest main, coordinate with its current on-foot/character work, and preserve existing unique actions, geometry, fur, source masters and story state. Do not mix ordinary, capture and Tarot variants. Larry and ordinary Yak are integrated; the remainder of the review pass is not automatically a runtime replacement. This does not approve new story canon.
 
 ## Read these first
 - [Character Bible](CHARACTER_BIBLE.md): owner-authored personalities, behaviors, visual identity and home towns; newest dated corrections override older entries.
