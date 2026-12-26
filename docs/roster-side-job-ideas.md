@@ -8,7 +8,7 @@ Owner economy: 1–4 gold per completed job, mostly 1–2. Ordinary jobs do not 
 | Larry | Wrong Lunchbox: retrieve his honey bucket from a short safe downhill path. | 2 | Impatient pack shake and comic butt-scoot escape; no speaking. |
 | Carl | Milk Run: carry honey milk to Quiet Terrace and return a dropped pail. | 2 | Tail swish, head tilt; hearts only for Stiffles/Larry. |
 | Belton | Gloves Off: recover two practice pads and set them at his training post. | 2 | Boxer shoulder roll, mitt catch, proud nod. |
-| Alf | Band Practice: collect a missing guitar pick/bridge part from a short field route, then assist his rehearsal. | 2 | Upside-down guitar performance, happy sway. |
+| Alf | **Implemented:** Band Practice: join the original public upside-down guitar performance and respond to three actual cues, then report back. | 2 | Authentic guitar note callback, sparkle timing, existing animal reaction. |
 | Casey | Runaway Rope Jug: return the escaped jug from a marked safe track. | 2 | Tipsy stagger, rope swing, triumphant hiccup. |
 | Cheeks | **Live:** Hurdle Drill: complete the existing three hurdles in order and report back. | 2 | Existing training course and act, persisted seat-owned completion. |
 | Walter | Air Mail: retrieve a dropped delivery satchel from a safe lower ledge accessible on foot too. | 2 | Waddle, wing spread, failed landing gag. |

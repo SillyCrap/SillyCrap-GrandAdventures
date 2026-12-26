@@ -1165,6 +1165,8 @@ func _play_tune() -> void:
 		guitar_visual.tap_note()
 	elif randf() < 0.08:
 		play_act()
+	if role=="alf" and is_instance_valid(folk) and is_instance_valid(folk.main) and is_instance_valid(folk.main.get("quests")):
+		folk.main.quests.alf_rehearsal_note(self)
 
 
 func start_guitar(secs := 10.0, ambient := false, manual := true) -> void:

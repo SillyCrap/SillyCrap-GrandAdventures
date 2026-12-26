@@ -16,6 +16,9 @@ const REACH := 3.0
 const SIZE_HINT:=preload("res://scripts/puzzle_size_hint.gd")
 const HIDE_SEEK := preload("res://scripts/quest_hide_seek.gd")
 const HIDE_JOB := "kids_hide_seek"
+const ALF_JOB := "alf_band_practice"
+const ALF_RESPONSE_WINDOW := .60
+const ALF_CUE_GAP := 1.35
 const GRANNY_JOB := "granny_chimes"
 const GRANNY_BANK_ORDER := [2,1,0]
 const GOMEZ_JOB := "gomez_barrel"
@@ -28,6 +31,10 @@ const SNOWMAN_JOB := "tiny_snowman"
 const SNOWMAN_PATS := [Vector2(.75,-1.70),Vector2(1.85,0),Vector2(.75,1.70)]
 const SNOWMAN_PAT_REACH := .65
 const JOBS := {
+	"alf_band_practice":{"giver":"Alf","to":"Alf","pay":2,"chance":75,
+		"ask":"Wanna help with band practice, man? Stay close and tap along when my guitar sparkles. Three cues, then talk to me. Two gold.",
+		"done":"Right on! That was music, man. Two gold for band practice.",
+		"wait":"Stay close to my street performance and tap along on three sparkles."},
 	"granny_chimes":{"giver":"Granny Ram","to":"Granny Ram","pay":1,"chance":75,
 		"ask":"Would you help check the chimes at my lane, dearie? Ring the north end, the middle and then the south end. One gold.",
 		"done":"All three ringing beautifully. Thank you, dearie. A gold for your trouble.",
@@ -108,6 +115,11 @@ var _queen_press_time := -10.0
 var _queen_clock := 0.0
 var rocco_job: Node
 var schedule = SIDE_JOB_SCHEDULE.new()
+# Only transient rhythm windows. The accepted phase lives in the durable
+# side-job ledger; no half-finished timing cue can survive a save/reload.
+var _alf_cue_until := -1.0
+var _alf_last_cue := -100.0
+var _alf_cue_actor: Node3D
 
 
 func _configure_schedule() -> void:
@@ -311,6 +323,7 @@ func restore(value) -> void:
 	_clear_milk()
 	_clear_gomez()
 	_clear_granny()
+	_clear_alf_cue()
 	CARRIER_SEATS.free_prop(_gomez_fuel_fx);_gomez_fuel_fx=null
 	_hide_reset()
 	carrier.clear()
@@ -344,6 +357,10 @@ func restore(value) -> void:
 					if layout is Array and layout.size()==3:_hide_layout=layout.duplicate()
 			elif k=="cheeks_drill":
 				trial_done=saved.get("trial_done",false)==true and schedule.accepted(k).get("phase",0)==1
+			elif k==ALF_JOB:
+				var record:Dictionary=schedule.accepted(k)
+				if record.is_empty() or record.get("seat",0)!=carrier_seat[k] or alf_phase()<0 or alf_phase()>3:
+					state[k]="";carrier_seat.erase(k)
 			elif k==GRANNY_JOB:
 				var record:Dictionary=schedule.accepted(k)
 				if record.is_empty() or record.get("seat",0)!=carrier_seat[k] or granny_phase()<0 or granny_phase()>3:
@@ -590,6 +607,96 @@ func _hide_find(p:Pet)->bool:
 
 # Granny's original role, her actual 11-bell chime lane, and its three
 # distinct surveyed approach points. No stolen clapper or new NPC.
+# Alf's existing street performance (never the farm double or paid song
+# merchant). Respond to real strums; no new instrument, notes or music asset.
+func _alf_actor():
+	if not is_instance_valid(main) or not is_instance_valid(main.folk):return null
+	var actor=main.folk.by_name.get("Alf")
+	return actor if is_instance_valid(actor) and actor.role=="alf" and actor!=main.folk.get("farm_alf") and not actor.hidden_for_player else null
+
+func _alf_busk_ready(actor)->bool:
+	if not is_instance_valid(actor) or actor!=_alf_actor() or actor.state!="play" or actor.extra.get("guitar_override",false) or not actor.extra.get("at_stop",false):return false
+	if actor.routine.is_empty():return false
+	var stop:Array=actor.routine[actor.routine_i % actor.routine.size()]
+	if stop.size()<3 or stop[1]!="busk" or actor.global_position.distance_to(stop[0])>2.2:return false
+	return is_instance_valid(actor.guitar_visual) and is_instance_valid(actor.guitar_visual.prop)
+
+func _alf_pet()->Pet:
+	var seat:int=carrier_seat.get(ALF_JOB,0)
+	if seat<1 or seat>5:return null
+	var pl=main.player(seat)
+	return pl.pet if pl!=null and not pl.remote and not pl.leaving and is_instance_valid(pl.pet) and pl.pet.controlled and not pl.pet.puppet and not pl.pet.fainted and not pl.pet.death_active else null
+
+func alf_phase()->int:
+	return int(schedule.accepted(ALF_JOB).get("phase",-1))
+
+func _clear_alf_cue()->void:
+	_alf_cue_until=-1.0
+	_alf_last_cue=-100.0
+	_alf_cue_actor=null
+
+func alf_target(slot:int):
+	if state.get(ALF_JOB)!="on" or carrier_seat.get(ALF_JOB,0)!=slot:return null
+	return _alf_actor()
+
+func alf_objective()->String:
+	if alf_phase()==3:return "Report back to Alf at his Lantern Town busking spot."
+	return "At Alf’s street performance, press Interact on three guitar sparkles (%d/3)." % maxi(0,alf_phase())
+
+func _alf_contact(p:Pet,actor)->bool:
+	if not is_instance_valid(actor) or p.global_position.distance_to(actor.global_position)>REACH:return false
+	var exclude:Array[RID]=[p.get_rid()]
+	if actor is CollisionObject3D:exclude.append(actor.get_rid())
+	var ray:=PhysicsRayQueryParameters3D.create(p.global_position+Vector3.UP*.64,actor.global_position+Vector3.UP*.64,1,exclude)
+	return p.get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
+
+# Invoked only after Alf's original Tune.cue() produces an actual note
+# and drives his existing inverted guitar-animation beat.
+func alf_rehearsal_note(actor)->void:
+	if main.guest or not main.is_playing() or state.get(ALF_JOB)!="on" or alf_phase()<0 or alf_phase()>=3 or not _alf_busk_ready(actor):return
+	var p:=_alf_pet()
+	if not is_instance_valid(p) or not _alf_contact(p,actor):return
+	if actor.clock<_alf_last_cue+ALF_CUE_GAP:return
+	_alf_last_cue=actor.clock
+	_alf_cue_until=actor.clock+ALF_RESPONSE_WINDOW
+	_alf_cue_actor=actor
+	Anime.emote(actor,"sparkle",ALF_RESPONSE_WINDOW)
+
+func _alf_consume_press(p:Pet)->void:
+	# Quest runs only during public busking, never at the merchant stand.
+	# Do not poison the merchant's own per-customer purchase debounce.
+	_seen[p]=p.last_interact_t
+
+func alf_band_press(p:Pet,actor)->bool:
+	if main.guest or not main.is_playing() or not is_instance_valid(p) or p.fainted or p.death_active or p.roster_dormant or p.bubble_visit!=null:return false
+	if p.power_t-p.last_interact_t<0.0 or p.power_t-p.last_interact_t>=.2 or _seen.get(p,-1.0)==p.last_interact_t:return false
+	var seat:int=Game.wallet_owner(p)
+	var pl=main.player(seat) if seat>=1 and seat<=5 else null
+	if pl==null or pl.remote or pl.leaving or pl.pet!=p or not _alf_busk_ready(actor) or not _alf_contact(p,actor):return false
+	if state.get(ALF_JOB)=="":
+		if schedule.offer("Alf",true,true)!=ALF_JOB:return false
+		_take(ALF_JOB,p,actor)
+		if state.get(ALF_JOB)!="on":return false
+		_alf_consume_press(p)
+		return true
+	if state.get(ALF_JOB)!="on" or _alf_pet()!=p:return false
+	_alf_consume_press(p)
+	var phase:=alf_phase()
+	if phase==3:
+		_finish(ALF_JOB,p,actor)
+		return true
+	# Presses outside the current real visual beat cannot auto-complete
+	# when the next cue arrives, and one cue can advance only one phase.
+	if phase<0 or _alf_cue_actor!=actor or actor.clock>_alf_cue_until:return true
+	if not schedule.set_phase(ALF_JOB,seat,phase,phase+1,true):return true
+	_alf_cue_until=-1.0
+	_alf_cue_actor=null
+	p.play_sound("tap")
+	Anime.emote(p,"sparkle",.65)
+	_note(alf_objective(),p)
+	return true
+
+
 func _granny_actor():
 	if not is_instance_valid(main) or not is_instance_valid(main.folk):return null
 	var granny=main.folk.by_name.get("Granny Ram")
@@ -896,6 +1003,9 @@ func _process(dt: float) -> void:
 			continue
 		var pressed: bool = p.power_t - p.last_interact_t < 0.2 and _seen.get(p, -1.0) != p.last_interact_t
 		for k in JOBS:
+			if k==ALF_JOB:
+				if alf_band_press(p,_alf_actor()):pressed=false
+				continue
 			if k==GRANNY_JOB:
 				granny_stall_press(p,_granny_actor())
 				continue
@@ -983,6 +1093,9 @@ func _queen_conversation() -> void:
 func _take(k: String, p, giver) -> void:
 	var j: Dictionary = JOBS[k]
 	var seat := CARRIER_SEATS.owner(main, p)
+	if k==ALF_JOB:
+		var pl=main.player(seat) if seat>=1 and seat<=5 else null
+		if pl==null or pl.remote or pl.leaving or pl.pet!=p or not _alf_busk_ready(giver) or not _alf_contact(p,giver):return
 	if k==GRANNY_JOB:
 		var pl=main.player(seat) if seat>=1 and seat<=5 else null
 		if pl==null or pl.remote or pl.leaving or pl.pet!=p or giver!=_granny_actor() or not is_instance_valid(_granny_lane()):return
@@ -1003,8 +1116,12 @@ func _take(k: String, p, giver) -> void:
 	state[k] = "on"
 	carrier_seat[k] = seat
 	_sync_carriers()
-	if k in [SNOWMAN_JOB,MILK_JOB,HIDE_JOB,GOMEZ_JOB,GRANNY_JOB]:giver.ensure_visual()
+	if k in [SNOWMAN_JOB,MILK_JOB,HIDE_JOB,GOMEZ_JOB,GRANNY_JOB,ALF_JOB]:giver.ensure_visual()
 	giver.say(j.ask)
+	if k==ALF_JOB:
+		_clear_alf_cue()
+		_note("New job: Alf’s band practice (2 gold)",p)
+		return
 	if k==GRANNY_JOB:
 		_sync_granny();_granny_gesture(giver)
 		_note("New job: check Granny’s three chime banks (1 gold)",p)
@@ -1063,13 +1180,14 @@ func _finish(k: String, p, to) -> void:
 	if k=="cheeks_drill" and (not trial_done or schedule.accepted(k).get("phase",0)!=1):return
 	if k==SNOWMAN_JOB and (state.get(k)!="on" or not _snowman_owner(p) or snowman_phase()!=SNOWMAN_PATS.size() or not is_instance_valid(to) or to!=main.folk.by_name.get("Tiny") or p.global_position.distance_to(to.global_position)>=REACH):return
 	if k==MILK_JOB and (state.get(k)!="on" or not _milk_can_deliver(p)):return
+	if k==ALF_JOB and (state.get(k)!="on" or _alf_pet()!=p or alf_phase()!=3 or not _alf_busk_ready(to) or not _alf_contact(p,to)):return
 	if k==GRANNY_JOB and (state.get(k)!="on" or _granny_pet()!=p or granny_phase()!=3 or to!=_granny_actor() or not _granny_contact(p,to,REACH)):return
 	if k==GOMEZ_JOB and (state.get(k)!="on" or _gomez_pet()!=p or gomez_phase()!=2 or to!=_gomez_actor() or not _gomez_contact(p,to,REACH)):return
-	if k in ["cheeks_drill",SNOWMAN_JOB,MILK_JOB,GOMEZ_JOB,GRANNY_JOB] and schedule.complete(k,carrier_seat.get(k,1),true,not main.guest)!=j.pay:return
+	if k in ["cheeks_drill",SNOWMAN_JOB,MILK_JOB,GOMEZ_JOB,GRANNY_JOB,ALF_JOB] and schedule.complete(k,carrier_seat.get(k,1),true,not main.guest)!=j.pay:return
 	state[k] = "done"
 	# Close the original offer claim before credit. Legacy accepted jobs
 	# intentionally retain their existing carrier-seat fallback on reload.
-	if k not in ["cheeks_drill",SNOWMAN_JOB,MILK_JOB,GOMEZ_JOB,GRANNY_JOB]:schedule.complete(k,carrier_seat.get(k,1),true,not main.guest)
+	if k not in ["cheeks_drill",SNOWMAN_JOB,MILK_JOB,GOMEZ_JOB,GRANNY_JOB,ALF_JOB]:schedule.complete(k,carrier_seat.get(k,1),true,not main.guest)
 	done_count += 1
 	if k==MILK_JOB:
 		# Carl's NPC never duplicates a selected hero. The real counter
@@ -1078,15 +1196,17 @@ func _finish(k: String, p, to) -> void:
 			to.ensure_visual();to.say(j.done);to.play_act()
 		Anime.emote(p,"sparkle",1.1)
 	else:
-		if k in [SNOWMAN_JOB,GOMEZ_JOB,GRANNY_JOB]:to.ensure_visual()
+		if k in [SNOWMAN_JOB,GOMEZ_JOB,GRANNY_JOB,ALF_JOB]:to.ensure_visual()
 		to.say(j.done)
 		if k in ["cheeks_drill",SNOWMAN_JOB,GOMEZ_JOB]:to.play_act()
 		elif k==GRANNY_JOB:_granny_gesture(to)
+		elif k==ALF_JOB:Anime.emote(to,"hearts",1.0)
 		else:Narrator.tell(p, "job_%s_done" % k, p)
 	if k==SNOWMAN_JOB:_clear_snowman_anchor()
 	if k==MILK_JOB:_clear_milk()
 	if k==GOMEZ_JOB:_clear_gomez()
 	if k==GRANNY_JOB:_clear_granny()
+	if k==ALF_JOB:_clear_alf_cue()
 	carrier.erase(k)
 	carrier_seat.erase(k)
 	if k == "delivery":
