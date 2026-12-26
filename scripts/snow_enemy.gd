@@ -175,6 +175,126 @@ var evade_travel := 0.0
 var evade_count := 0
 var evade_epochs:Dictionary={}
 
+# A single encounter berry belongs to a physically approaching contender.
+# A guest receives the host's visual state only, never a pickup authority.
+const POWER_VIS=preload("res://scripts/snow_enemy_power_visual.gd")
+const PUNCH_WINDUP:=.46
+const PUNCH_OUT:=.20
+const PUNCH_RECOVER:=.58
+const PUNCH_RADIUS:=.245
+var contest_kind:=""
+var contest_at:=Vector3.ZERO
+var contest_until:=0.
+var contest_visual:Node3D
+var buff_kind:=""
+var buff_until:=0.
+var buff_visual:Node3D
+var buff_age:=0.
+var punch_started:=-10.
+var punch_dir:=Vector3.BACK
+var punch_side:=0
+var punch_checked:=false
+var punch_previous:=Vector3.INF
+var punch_count:=0
+var _net_punch_age:=-1.
+var contest_interrupted_until:=0.
+func punch_live()->bool:
+ return punch_started>=0. and clock-punch_started<PUNCH_WINDUP+PUNCH_OUT+PUNCH_RECOVER
+func offer_power(kind:String,at:Vector3)->void:
+ contest_kind=kind;contest_at=at;contest_until=clock+10.
+ _refresh_power_visual()
+func clear_contest()->void:
+ contest_kind=""
+ _refresh_power_visual()
+func _grant_enemy_power(kind:String)->void:
+ clear_contest()
+ buff_kind=kind;buff_until=clock+float(Powers.TIME[kind]);buff_age=0.
+ ready_at=maxf(ready_at,clock+.5)
+ _refresh_power_visual()
+ Sfx.play("bell",global_position,-10.,1.2)
+func _clear_buff()->void:
+ buff_kind="";punch_started=-10.;_net_punch_age=-1.
+ _refresh_power_visual()
+func _interrupt_contest()->void:
+ contest_interrupted_until=clock+1.0
+ punch_started=-10.;punch_previous=Vector3.INF
+func _refresh_power_visual()->void:
+ if contest_kind=="":
+  if is_instance_valid(contest_visual):contest_visual.free()
+  contest_visual=null
+ elif not is_instance_valid(contest_visual):
+  contest_visual=POWER_VIS.pickup(contest_kind)
+  add_child(contest_visual);contest_visual.top_level=true
+  contest_visual.global_position=contest_at
+ if buff_kind=="":
+  if is_instance_valid(buff_visual):buff_visual.free()
+  buff_visual=null
+ elif not is_instance_valid(buff_visual):
+  buff_visual=POWER_VIS.glove_rig() if buff_kind=="gloves" else POWER_VIS.honey_aura()
+  add_child(buff_visual)
+func _power_pose(dt:float)->void:
+ buff_age+=dt
+ if is_instance_valid(contest_visual):
+  contest_visual.global_position=contest_at
+  contest_visual.rotation.y+=dt*1.2
+ if not is_instance_valid(buff_visual):return
+ var yaw:float=mesh_root.rotation.y
+ buff_visual.rotation.y=yaw
+ if buff_kind=="honey":
+  for i in buff_visual.get_child_count():
+   var a:=buff_age*4.+i*TAU/5.
+   var child:=buff_visual.get_child(i) as Node3D
+   child.position=Vector3(cos(a)*.68,.72+sin(a*2.)*.28,sin(a)*.68)
+  return
+ var age:=_net_punch_age if network_replica else clock-punch_started if punch_live() else -1.
+ if network_replica and _net_punch_age>=0.:_net_punch_age+=dt
+ for i in buff_visual.get_child_count():
+  var h:=buff_visual.get_child(i) as Node3D
+  var sign_:= -1. if i==0 else 1.
+  var pose:=Vector3(sign_*.73,.61+sin(buff_age*5.+i)*.055,.14)
+  if age>=0. and age<PUNCH_WINDUP+PUNCH_OUT+PUNCH_RECOVER and i==punch_side:
+   if age<PUNCH_WINDUP:
+    var k:=smoothstep(0.,PUNCH_WINDUP,age)
+    pose=pose.lerp(Vector3(sign_*.85,.76,-.36),k)
+   else:
+    var t:=age-PUNCH_WINDUP
+    var k:=smoothstep(0.,PUNCH_OUT*.65,t) if t<PUNCH_OUT else 1.-smoothstep(0.,PUNCH_RECOVER,t-PUNCH_OUT)
+    pose=pose.lerp(Vector3(sign_*.20,.66,1.65),k)
+  h.position=pose
+func _begin_punch(dir:Vector3)->void:
+ punch_started=clock;punch_dir=dir.normalized();punch_side=punch_count%2
+ punch_count+=1;punch_checked=false;punch_previous=Vector3.INF
+ mesh_root.rotation.y=atan2(dir.x,dir.z)
+ _play("idle")
+ Sfx.play("whoosh",global_position,-14.,.8)
+func _punch_step(dt:float)->void:
+ _power_pose(dt)
+ if not is_instance_valid(target) or not is_instance_valid(buff_visual) or buff_visual.get_child_count()<2:return
+ var age:=clock-punch_started
+ var h:=buff_visual.get_child(punch_side) as Node3D
+ var center:=h.global_position
+ var from:=punch_previous if punch_previous.is_finite() else center
+ punch_previous=center
+ if age<PUNCH_WINDUP or age>PUNCH_WINDUP+PUNCH_OUT or punch_checked:return
+ var col:=_target_shape(target)
+ if not is_instance_valid(col):return
+ var inv:=col.global_transform.affine_inverse()
+ for i in 5:
+  var q:=inv*from.lerp(center,float(i)/4.)
+  var touch:=false
+  if col.shape is BoxShape3D:
+   var half:Vector3=col.shape.size*.5
+   touch=q.distance_squared_to(q.clamp(-half,half))<=PUNCH_RADIUS*PUNCH_RADIUS
+  else:
+   var cap:=col.shape as CapsuleShape3D
+   var span:=maxf(0.,cap.height*.5-cap.radius)
+   touch=q.distance_squared_to(Vector3(0.,clampf(q.y,-span,span),0.))<=pow(PUNCH_RADIUS+cap.radius,2.)
+  if touch:
+   punch_checked=true
+   if controller.accept_enemy_strike(self,target,punch_dir,1.3):
+    Sfx.play("punch",center,0.,.92)
+   return
+
 func is_evading()->bool:
  return life>0 and clock<evade_until
 
@@ -894,6 +1014,7 @@ func take_stomp() -> bool:
  velocity=Vector3(0.,minf(velocity.y,0.),0.)
  cooldown_until=maxf(cooldown_until,stomp_until+.20)
  ready_at=maxf(ready_at,stomp_until+.35)
+ _interrupt_contest()
  if is_instance_valid(dimensional_fx):dimensional_fx.set_phase("impact")
  _play("hit")
  _set_stomp_visual(true)
@@ -902,6 +1023,7 @@ func take_stomp() -> bool:
 func begin_retreat(floor_y: float) -> void:
  if burrow_left > 0.0:return
  _cancel_evasion()
+ clear_contest();_clear_buff()
  stomp_until=0.
  _set_stomp_visual(false)
  # Stop becoming a target or triggering a ram while the rig sinks.
@@ -953,8 +1075,12 @@ func _physics_process(dt: float) -> void:
   global_position=global_position.lerp(_network_position,minf(1.,dt*22.))
   mesh_root.transform=mesh_root.transform.interpolate_with(_network_mesh,minf(1.,dt*22.))
   _snow_step(dt)
+  _power_pose(dt)
   return
  clock+=dt
+ if buff_kind!="" and clock>=buff_until:_clear_buff()
+ if contest_kind!="" and clock>=contest_until:clear_contest()
+ if not punch_live():_power_pose(dt)
  if _stomp_visual_on and not is_stomp_stunned():_set_stomp_visual(false)
  if burrow_left>0.0:
   # The original visible pose descends into the same real snow surface.
@@ -1016,14 +1142,26 @@ func _physics_process(dt: float) -> void:
   velocity.x=0.0;velocity.z=0.0;velocity.y-=18.0*dt
   move_and_slide()
   return
- if windup_until<=0.0 and not _roll_live() and not _staff_live() and not is_evading():target=controller.closest_target(zone_id,global_position)
- if not is_evading() and clock>=evade_recover_until:_try_evasion()
+ if windup_until<=0.0 and not _roll_live() and not _staff_live() and not punch_live() and not is_evading():target=controller.closest_target(zone_id,global_position)
+ if not is_evading() and clock>=evade_recover_until and contest_kind=="" and not punch_live():_try_evasion()
  var aim:=Vector3.ZERO
  if is_evading():
   aim=_evade_step(dt)
  elif clock<evade_recover_until:
   velocity.x=0.;velocity.z=0.
   _play("idle") # planted, counterattackable pause; no evasive chain
+ elif punch_live():
+  _punch_step(dt)
+  if clock-punch_started>=PUNCH_WINDUP+PUNCH_OUT+PUNCH_RECOVER-dt:
+   ready_at=clock+.50;cooldown_until=clock+.5
+ elif contest_kind!="" and clock>=contest_interrupted_until and windup_until<=0. and not _roll_live() and not _staff_live():
+  var to_berry:= (contest_at-global_position).slide(Vector3.UP)
+  if to_berry.length()>.32:
+   aim=to_berry.normalized()*pace*.90
+   if not controller.safe_movement(self,aim):aim=Vector3.ZERO
+   mesh_root.rotation.y=lerp_angle(mesh_root.rotation.y,atan2(to_berry.x,to_berry.z),minf(1.,dt*10.))
+   _play("run" if aim.length()>2.5 else "walk" if aim.length()>.1 else "idle")
+  else:_play("idle")
  elif _roll_live():
   aim=_roll_step(dt)
   _roll_visual()
@@ -1060,14 +1198,17 @@ func _physics_process(dt: float) -> void:
   elif clock>=cooldown_until:
    # Deliberate bounded pounce begins from just outside existing reach;
    # range for accepting damage is unchanged and still checked at .48s.
-   if not commander and clock>=ready_at and d.length()>=ROLL_MIN and d.length()<=ROLL_MAX and is_on_floor() and absf(delta.y)<.85 and controller.safe_movement(self,d):
+   if buff_kind=="gloves" and clock>=ready_at and d.length()<=2.05 and absf(delta.y)<.8 and is_on_floor():
+    if _attack_window(PUNCH_WINDUP+PUNCH_OUT+PUNCH_RECOVER):_begin_punch(d)
+    else:aim=_wait_for_attack_lane(d,dt)
+   elif not commander and clock>=ready_at and d.length()>=ROLL_MIN and d.length()<=ROLL_MAX and is_on_floor() and absf(delta.y)<.85 and controller.safe_movement(self,d):
     if _attack_window(ROLL_WINDUP+ROLL_TRAVEL+ROLL_RECOVERY):_begin_roll(d)
     else:aim=_wait_for_attack_lane(d,dt)
    elif not commander and clock>=ready_at and d.length()<=2.05 and is_on_floor() and absf(delta.y)<.75 and controller.safe_movement(self,d):
     if _attack_window(.93):_eye_begin_attack(d)
     else:aim=_wait_for_attack_lane(d,dt)
    elif d.length()>(reach*.95 if commander else 1.20):
-    aim=d.normalized()*pace
+    aim=d.normalized()*pace*(1.32 if buff_kind=="honey" else 1.)
     if not controller.safe_movement(self,aim):aim=Vector3.ZERO
     _play("run" if aim.length()>2.5 else "walk" if aim.length()>.1 else "idle")
    elif clock>=ready_at:
@@ -1125,6 +1266,7 @@ func take_ram(source: Node3D, direction: Vector3, epoch: int) -> bool:
  if life<=0 or epoch<=int(ram_epochs.get(id,0)):return false
  ram_epochs[id]=epoch
  hits_taken+=1
+ _interrupt_contest()
  _cancel_evasion()
  if hits_taken>=maximum_life:
   defeat(direction)
@@ -1145,6 +1287,7 @@ func defeat(direction: Vector3) -> void:
  if network_replica or life<=0:return
  life=0
  _cancel_evasion()
+ clear_contest();_clear_buff()
  stomp_until=0.
  _set_stomp_visual(false)
  staff_started=-10.0
@@ -1170,7 +1313,7 @@ func network_row() -> Array:
  var elapsed:float=anim.current_animation_position if is_instance_valid(anim) and clip!="" else 0.
  return [global_position,mesh_root.transform,clip,elapsed,life,maximum_life,visible,
   emerge_left,burrow_left,"stunned" if is_stomp_stunned() else (dimensional_fx.phase if is_instance_valid(dimensional_fx) else ""),
-  anim.is_playing() if is_instance_valid(anim) else false, shed_done]
+  anim.is_playing() if is_instance_valid(anim) else false, shed_done,[contest_kind,contest_at,buff_kind,buff_age,clock-punch_started if punch_live() else -1.,punch_side]]
 
 
 func make_network_replica() -> void:
@@ -1185,7 +1328,7 @@ func make_network_replica() -> void:
 ## Always supplied by host; stale reordered UDP rows never resurrect an
 ## actor. The first reliable row installs pose immediately before exposure.
 func apply_network_row(row:Array, revision:int) -> bool:
- if not network_replica or revision<=_network_revision or row.size()!=12:return false
+ if not network_replica or revision<=_network_revision or row.size()!=13:return false
  if not row[0] is Vector3 or not row[1] is Transform3D or not row[0].is_finite() or not row[1].is_finite():return false
  var first:=_network_revision<0
  var was_burrowing:=burrow_left>0.
@@ -1211,8 +1354,18 @@ func apply_network_row(row:Array, revision:int) -> bool:
    var elapsed:=clampf(float(row[3]),0.,anim.get_animation(clip).length)
    if first or not bool(row[10]) or absf(anim.current_animation_position-elapsed)>.13:anim.seek(elapsed,true)
  if bool(row[11]) and not shed_done:_release_crown_snow()
- # Preserve the existing twelve-field wire schema. The host's visual
+ # Preserve existing base fields; append bounded power visual state. The host's visual
  # phase conveys the harmless stun; replicas never gain gameplay contact.
+ var power=row[12]
+ if power is Array and power.size()==6 and power[1] is Vector3 and power[1].is_finite():
+  var next_contest:=str(power[0]);var next_buff:=str(power[2])
+  if next_contest!=contest_kind:clear_contest()
+  if next_buff!=buff_kind:_clear_buff()
+  contest_kind=next_contest if next_contest in ["gloves","honey"] else ""
+  contest_at=power[1]
+  buff_kind=next_buff if next_buff in ["gloves","honey"] else ""
+  buff_age=float(power[3]);_net_punch_age=float(power[4]);punch_side=clampi(int(power[5]),0,1)
+  _refresh_power_visual()
  var phase:=str(row[9])
  _set_stomp_visual(phase=="stunned" and life>0 and emerge_left<=0. and burrow_left<=0.)
  if phase=="stunned":phase="impact"

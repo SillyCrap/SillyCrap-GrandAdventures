@@ -247,6 +247,14 @@ static func steer(p: Pet, inp: Dictionary, _dt: float) -> Dictionary:
 ## A punch from [who] towards [dir]: whoever's just in front goes flying.
 static func punch(who: Node3D, dir: Vector3) -> Node3D:
 	var best: Node3D = null; var bd := 2.0
+	if who is Pet and who.power=="gloves":
+		for e in who.get_tree().get_nodes_in_group("snow_ambush_enemy"):
+			if not is_instance_valid(e) or e.network_replica or e.life<=0 or e.emerge_left>0.:continue
+			var delta:Vector3=e.global_position-who.global_position
+			if absf(delta.y)>.75:continue
+			delta.y=0.
+			if delta.length()<bd and (delta.length()<.6 or delta.normalized().dot(dir)>.2):
+				bd=delta.length();best=e
 	for o in _everyone(who):
 		var d: Vector3 = o.global_position - who.global_position; d.y = 0
 		if d.length() < bd and (d.length() < 0.6 or d.normalized().dot(dir) > 0.2):
@@ -266,7 +274,9 @@ static func punch(who: Node3D, dir: Vector3) -> Node3D:
 		return null
 	var push := (best.global_position - who.global_position); push.y = 0
 	push = push.normalized() if push.length() > 0.01 else dir
-	knock(best, push, 1.3, who)
+	if best.is_in_group("snow_ambush_enemy"):
+		if not best.controller.has_method("accept_player_glove") or not best.controller.accept_player_glove(best,who,dir):return null
+	else:knock(best, push, 1.3, who)
 	Sfx.play("punch", best.global_position + Vector3.UP * 0.5, 2.0, 0.85, 0.4)
 	return best
 

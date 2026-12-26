@@ -345,10 +345,12 @@ func _send_snapshot() -> void:
 	var speech: Array = []
 	var deaths: Array=[]
 	var death_states:Dictionary={}
+	var powers:Dictionary={}
 	for p in main.all_pets():
 		if not is_instance_valid(p):
 			continue
 		pets.append([p.char_name, p.global_position, p.model_root.rotation.y, p.cur_anim, p.visible, ""])
+		powers[p.char_name]=p.power
 		if p.has_method("death_pose_packet"):
 			death_states[p.char_name]=p.network_death_state()
 			if p.death_active:
@@ -392,6 +394,8 @@ func _send_snapshot() -> void:
 			# Personal data: no other guest receives this victim event.
 			if not lens_event.is_empty() and is_instance_valid(victim) and row[0]==victim.char_name:
 				row.append(lens_event)
+			row.resize(12)
+			row[11]=powers.get(row[0],"")
 		rpc_id(id,"_snapshot", rows, [], main.weather.kind if main.weather else "snow", g.gold_for(slot) if g else 0, carts)
 		# Each short corpse packet stands alone; no oversized combined
 		# multi-seat player snapshot. Guest visual only, no RigidBody3D.
@@ -591,6 +595,12 @@ func _snapshot(pets: Array, _folk_unused: Array, weather: String, gold: int, car
 			p.apply_network_death_state(int(death[0]),bool(death[1]))
 			if death.size()==7 and bool(death[1]) and death[3] is Vector3 and death[4] is Vector3 and death[6] is Vector3:
 				p.apply_network_death_impact(int(death[0]),str(death[2]),death[3],death[4],int(death[5]),death[6])
+		if e.size()>11:
+			var kind:=str(e[11])
+			if kind in ["","honey","gloves","giant"] and kind!=p.power:
+				Powers._gloves_off(p.model_root)
+				p.power=kind
+				if kind=="gloves":Powers._gloves_on(p.model_root,p.body_h,p.model,p.who)
 		p.visible = e[4]
 		if e.size()>10 and e[10] is Array:
 			_receive_lens_event(p,e[10])
@@ -949,7 +959,7 @@ func _sync_snow_enemies() -> void:
 
 @rpc("authority","reliable")
 func _snow_spawn(actor_id:int, stamp:int, zone:String, origin:Vector3, commander:bool, row:Array) -> void:
-	if not is_guest() or row.size()!=12:return
+	if not is_guest() or row.size()!=13:return
 	if stamp<=int(_snow_revisions.get(actor_id,-1)):
 		if is_instance_valid(_snow_replicas.get(actor_id)):rpc_id(1,"_snow_ready",actor_id,stamp)
 		return

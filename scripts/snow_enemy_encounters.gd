@@ -84,6 +84,10 @@ var previous: Dictionary = {}
 var clock := 0.0
 var rng := RandomNumberGenerator.new()
 var entry_rng := RandomNumberGenerator.new()
+var power_rng:=RandomNumberGenerator.new()
+# Test fixtures may explicitly enable this independent roll; genuine Main always uses it.
+var qa_power_chance:=-1.
+var power_offered_at:=-10.
 var _qa_force_chance := false
 const PREFLIGHT_LEAD_XZ:=90.
 const PREFLIGHT_LEAD_Y:=55.
@@ -110,9 +114,11 @@ func setup(main_: Node3D, qa_seed: int = -1, qa_force_chance := false) -> Node3D
 	if qa_seed < 0:
 		rng.randomize()
 		entry_rng.randomize()
+		power_rng.randomize()
 	else:
 		rng.seed = qa_seed
 		entry_rng.seed = qa_seed + 1000003
+		power_rng.seed=qa_seed+2000003
 	# Deterministic fixture-only opt-in to exercise actual combat on every
 	# scripted test entry. Never force odds in a real Main adventure.
 	_qa_force_chance = qa_seed>=0 and qa_force_chance and (main.get_script()==null or main.get_script().resource_path!="res://scripts/main.gd")
@@ -337,6 +343,7 @@ func _physics_process(dt: float) -> void:
 			continue
 		if group.active:
 			_scale_pack(id)
+			_tick_contest(id)
 			for slot in occupants:
 				if not group.health.has(slot): group.health[slot] = 3
 		# Rearming while another player is still inside never spawns under them.
@@ -351,6 +358,85 @@ func _physics_process(dt: float) -> void:
 				group.diagnostic="entry_chance_skipped"
 	ENEMY.prefetch_for(self,warm_near)
 	previous = current
+
+## The rare contest is a new temporary local berry, never a world
+## collectible. Pick from supported walkable positions, not player feet.
+func _offer_contest(id:String,group:Dictionary)->void:
+	group.power_decided=true
+	var chance:=qa_power_chance if qa_power_chance>=0. else (0. if _qa_force_chance else .42)
+	if clock-power_offered_at<14. or power_rng.randf()>=chance:return
+	var contenders:Array=group.pack.filter(func(a):return is_instance_valid(a) and a.life>0 and a.emerge_left<=0. and not a.is_stomp_stunned())
+	if contenders.is_empty():return
+	var a:Node3D=contenders[power_rng.randi_range(0,contenders.size()-1)]
+	var target:=closest_target(id,a.global_position)
+	if target==null:return
+	var data:Dictionary=group.stretch
+	var bounds:Rect2=data.bounds
+	var toward:Vector3=(target.global_position-a.global_position).slide(Vector3.UP).normalized()
+	if toward.length_squared()<.1:return
+	var side:=toward.cross(Vector3.UP)
+	var kind:="honey" if a.commander or power_rng.randf()<.35 else "gloves"
+	for offset in [side*2.25+toward*1.15,-side*2.25+toward*1.15,toward*2.85+side*1.4,toward*2.85-side*1.4]:
+		var probe:Vector3=a.global_position+offset
+		if not bounds.grow(-.65).has_point(Vector2(probe.x,probe.z)) or not _away_from_checkpoint(probe):continue
+		var ground:=_ground(probe,1.5)
+		if ground.is_empty():continue
+		var spot:Vector3=ground.position
+		if absf(spot.y-a.global_position.y)>.65 or not _supported_path(a.global_position,spot) or not _empty(spot,a.commander,[a.get_rid()]):continue
+		var close:=false
+		for p in group.occupants.values():
+			if is_instance_valid(p) and p.global_position.distance_to(spot)<1.65:close=true
+		if close:continue
+		a.offer_power(kind,spot)
+		power_offered_at=clock
+		return
+func _berry_contact(body:Node3D,at:Vector3)->bool:
+	if body.global_position.distance_to(at)>1.15:return false
+	var col:CollisionShape3D
+	for c in body.get_children():
+		if c is CollisionShape3D and not c.disabled:col=c;break
+	if col==null:return false
+	var point:=at+Vector3.UP*.30
+	var q:=col.global_transform.affine_inverse()*point
+	var touches:=false
+	if col.shape is BoxShape3D:
+		var half:Vector3=col.shape.size*.5
+		touches=q.distance_squared_to(q.clamp(-half,half))<=.42*.42
+	elif col.shape is CapsuleShape3D:
+		var cap:=col.shape as CapsuleShape3D
+		var span:=maxf(0.,cap.height*.5-cap.radius)
+		touches=q.distance_squared_to(Vector3(0.,clampf(q.y,-span,span),0.))<=pow(cap.radius+.42,2.)
+	if not touches:return false
+	var ray:=PhysicsRayQueryParameters3D.create(body.global_position+Vector3.UP*.35,point,1,[body.get_rid()])
+	return get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
+func _tick_contest(id:String)->void:
+	var group:Dictionary=zones[id]
+	if not group.get("power_decided",true) and clock>=float(group.get("power_due",INF)):_offer_contest(id,group)
+	for actor in group.pack:
+		if not is_instance_valid(actor) or actor.life<=0 or actor.contest_kind=="":continue
+		var at:Vector3=actor.contest_at
+		var kind:String=actor.contest_kind
+		# Same-tick ties favor a physically eligible player, in seat order.
+		var slots:Array=group.occupants.keys();slots.sort()
+		for slot in slots:
+			var player:Node3D=group.occupants[slot]
+			if not is_local_player(player) or not _enemy_seen_by_remote(actor,player) or not _physically_present(player,id,true) or player.power==kind or not _berry_contact(player,at):continue
+			actor.clear_contest()
+			player.chew()
+			Powers.grant(player,kind,main)
+			return
+		if actor.emerge_left<=0. and actor.burrow_left<=0. and not actor.is_stomp_stunned() and actor.clock>=actor.contest_interrupted_until and actor.clock>=actor.stagger_until and actor.windup_until<=0. and not actor._roll_live() and not actor._staff_live() and _berry_contact(actor,at):
+			actor._grant_enemy_power(kind)
+			return
+## Existing glove action (one legal timed jab) can interrupt a snow enemy,
+## never an arbitrary generic get_hit or guest RPC.
+func accept_player_glove(actor:Node3D,player:Pet,dir:Vector3)->bool:
+	if player.power!="gloves" or player.power_t<float(player.get_meta("snow_glove_ready",0.)):return false
+	if absf(actor.global_position.y-player.global_position.y)>.75:return false
+	player._snow_ram_begin("glove")
+	if not accept_player_ram(actor,player,dir,1.3,player.snow_ram_epoch):return false
+	player.set_meta("snow_glove_ready",player.power_t+.55)
+	return true
 
 func _other_pack_close(id:String)->bool:
 	var data:Dictionary=zones[id].stretch
@@ -483,7 +569,7 @@ func claim_attack_window(actor:Node3D,target:Node3D,duration:float) -> bool:
 	# remains in flight. Never admit a second overlapping attack then.
 	for other in group.pack:
 		if other==actor or not is_instance_valid(other) or other.life<=0 or other.target!=target:continue
-		if other.windup_until>0. or other._roll_live() or other._staff_live():return false
+		if other.windup_until>0. or other._roll_live() or other._staff_live() or other.punch_live():return false
 	group.attack_after[slot]=clock+duration+ATTACK_BREATH
 	return true
 
@@ -493,7 +579,7 @@ func accept_enemy_strike(actor: Node3D, target: Node3D, direction: Vector3, forc
 	var slot := _seat(target)
 	var group: Dictionary = zones[id]
 	if not _enemy_seen_by_remote(actor,target) or not group.occupants.has(slot) or not _physically_present(target,id,true): return false
-	if target.global_position.distance_to(actor.global_position) > actor.reach + 0.15 or not clear_strike(actor,target): return false
+	if target.global_position.distance_to(actor.global_position) > (2.5 if actor.punch_live() else actor.reach + .15) or not clear_strike(actor,target): return false
 	if clock < float(group.hit_after.get(slot,0.0)): return false
 	var left := int(group.health.get(slot,3))
 	if left <= 0: return false
@@ -505,11 +591,11 @@ func accept_enemy_strike(actor: Node3D, target: Node3D, direction: Vector3, forc
 		# fatal fall. Pet.faint() is for removing departing players, not death.
 		# A genuine committed General staff sweep is the heavy kit;
 		# medium Pom-Eye roll/scratch keep ordinary full ragdoll.
-		var heavy:bool=actor.commander and actor._staff_live() and force>=1.0
+		var heavy:bool=((actor.commander and actor._staff_live()) or actor.punch_live()) and force>=1.0
 		if target.has_method("die"):target.die(direction.normalized()*force,heavy,id)
 		else:target.respawn()
 	else:
-		target.knocked(direction.normalized()*force)
+		target.knocked(direction.normalized()*force,actor.punch_live())
 	return true
 
 func can_body_check(source: Node3D) -> bool:
@@ -1003,6 +1089,8 @@ func _spawn(id: String, player: Node3D) -> bool:
 	group.active=true
 	group.max_players=_roster_count()
 	group.attack_after={}
+	group.power_decided=false
+	group.power_due=clock+3.4
 	for slot in group.occupants:group.health[slot]=3
 	for i in pack_size(data):
 		var enemy:=ENEMY.new().build(self,id,picked[i],pack_commander(data,i),group.max_players)
