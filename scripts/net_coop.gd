@@ -53,6 +53,12 @@ var _speech_revisions := {}
 var _snow_replicas := {}
 var _snow_revisions := {}
 var _snow_stamp := 0
+# Optional per-victim cosmetic event on the existing authenticated snapshot.
+# No additional RPC signature; older clients silently ignore row[10].
+var _lens_hooks := {}
+var _lens_sequence := 0
+var _lens_last_seen := 0
+const LENS_EVENT_MS := 520
 const SNOW_INTEREST_RADIUS := 70.0
 const SNOW_RELEASE_RADIUS := 100.0
 var status := ""
@@ -191,6 +197,7 @@ func _on_peer_connected(id: int) -> void:
 	main._layout(false)
 	pl.pet.forced = _neutral_input()
 	guests[id] = {"slot": slot, "jumps": 0, "actions": 0, "interactions": 0, "signatures": 0, "last": Time.get_ticks_msec(), "blocked":true, "snow_known":{}}
+	_bind_lens_victim(id,pl.pet)
 	rpc_id(id, "_welcome", slot, pl.pet.char_name)
 	main._flash("P%d joined over the network!" % slot)
 
@@ -216,6 +223,7 @@ func _clear_remote_input(pl) -> void:
 
 
 func _on_peer_gone(id: int) -> void:
+	_unbind_lens_victim(id)
 	if mode == Mode.HOST and guests.has(id):
 		var pl = main.player(guests[id].slot)
 		if pl:
@@ -264,6 +272,7 @@ func _pick(char_name: String) -> void:
 		var pl = main.player(guests[id].slot)
 		if pl and main.play_as(pl, char_name):
 			pl.pet.forced = _neutral_input()
+			_bind_lens_victim(id,pl.pet)
 			rpc_id(id, "_welcome", pl.slot, char_name)
 
 
@@ -278,6 +287,55 @@ func _online_party() -> Array:
 			result.append([slot,pl.pet.char_name])
 	return result
 
+
+func _bind_lens_victim(id:int, pet:Pet)->void:
+	var old:Dictionary=_lens_hooks.get(id,{})
+	if old.get("pet") == pet:
+		return
+	_unbind_lens_victim(id)
+	if not is_instance_valid(pet):
+		return
+	var callback:=_record_lens_hit.bind(id,pet)
+	pet.hard_screen_impact.connect(callback)
+	_lens_hooks[id]={"pet":pet,"callback":callback}
+
+func _unbind_lens_victim(id:int)->void:
+	var old:Dictionary=_lens_hooks.get(id,{})
+	var pet:Pet=old.get("pet")
+	if is_instance_valid(pet) and pet.hard_screen_impact.is_connected(old.callback):
+		pet.hard_screen_impact.disconnect(old.callback)
+	_lens_hooks.erase(id)
+	if guests.has(id):
+		guests[id].erase("lens_event")
+
+# Called only by actual host Pet hard-hit gameplay, never an RPC from a client.
+func _record_lens_hit(push:Vector3,id:int,pet:Pet)->void:
+	if mode!=Mode.HOST or not guests.has(id) or not is_instance_valid(pet):
+		return
+	var pl=main.player(guests[id].slot)
+	if not is_instance_valid(pl) or not pl.remote or pl.leaving or pl.pet!=pet or pet.puppet:
+		return
+	if not push.is_finite() or push.length()<2.0 or not pet.global_position.is_finite():
+		return
+	_lens_sequence+=1
+	guests[id].lens_event={"id":_lens_sequence,"push":push.limit_length(25.0),"origin":pet.global_position,
+		"fatal":pet.death_active,"serial":pet.death_serial,"stamp":Time.get_ticks_msec()}
+
+func _lens_snapshot(id:int,pet:Pet)->Array:
+	if not guests.has(id) or not is_instance_valid(pet):
+		return []
+	var g:Dictionary=guests[id]
+	var event:Dictionary=g.get("lens_event",{})
+	if event.is_empty():
+		return []
+	var age:=Time.get_ticks_msec()-int(event.stamp)
+	# Short repeated delivery withstands ordinary packet loss. A cursor on the
+	# receiving guest makes this one-shot; no extra world/rig packets.
+	if age>LENS_EVENT_MS or event.fatal!=pet.death_active or event.serial!=pet.death_serial \
+		or (not pet.death_active and (not pet.rig or not pet.rig.ragdolling)):
+		g.erase("lens_event")
+		return []
+	return [event.id,event.push,event.origin,event.fatal,event.serial,age]
 
 func _send_snapshot() -> void:
 	var party := _online_party()
@@ -320,6 +378,10 @@ func _send_snapshot() -> void:
 	var cold = get_tree().get_first_node_in_group(&"cave_cold")
 	for id in guests:
 		var slot := int(guests[id].slot)
+		var victim_seat=main.player(slot)
+		var victim:Pet=victim_seat.pet if is_instance_valid(victim_seat) and victim_seat.remote and not victim_seat.leaving else null
+		_bind_lens_victim(id,victim)
+		var lens_event:=_lens_snapshot(id,victim)
 		var rows := pets.duplicate(true)
 		if not rows.is_empty():
 			rows[0].append(g.honey_for(slot) if g else 0)
@@ -327,6 +389,9 @@ func _send_snapshot() -> void:
 		for row in rows:
 			row.resize(10)
 			row[9]=death_states.get(row[0],[0,false])
+			# Personal data: no other guest receives this victim event.
+			if not lens_event.is_empty() and is_instance_valid(victim) and row[0]==victim.char_name:
+				row.append(lens_event)
 		rpc_id(id,"_snapshot", rows, [], main.weather.kind if main.weather else "snow", g.gold_for(slot) if g else 0, carts)
 		# Each short corpse packet stands alone; no oversized combined
 		# multi-seat player snapshot. Guest visual only, no RigidBody3D.
@@ -527,6 +592,8 @@ func _snapshot(pets: Array, _folk_unused: Array, weather: String, gold: int, car
 			if death.size()==7 and bool(death[1]) and death[3] is Vector3 and death[4] is Vector3 and death[6] is Vector3:
 				p.apply_network_death_impact(int(death[0]),str(death[2]),death[3],death[4],int(death[5]),death[6])
 		p.visible = e[4]
+		if e.size()>10 and e[10] is Array:
+			_receive_lens_event(p,e[10])
 		_speak(p.speech, e[5])
 	for look in gone:
 		main.HONEY_SWAP.swap(look, null)
@@ -546,6 +613,31 @@ func _snapshot(pets: Array, _folk_unused: Array, weather: String, gold: int, car
 			# An old host sends its shared total, not a personal wallet.
 			g.restore_wallets({})
 
+
+# Only a row from the authenticated authority _snapshot can dispatch here.
+# Validate the actual current local seat and character, not another puppet.
+func _receive_lens_event(p:Pet,row:Array)->void:
+	if not is_guest() or row.size()!=6 or not is_instance_valid(p) or p.char_name!=my_pet_name:
+		return
+	var local=main.player(1)
+	if not is_instance_valid(local) or local.remote or local.leaving or local.pet!=p or not is_instance_valid(local.cam):
+		return
+	if not ("_screen_impact" in local.cam) or not is_instance_valid(local.cam._screen_impact):
+		return
+	if not (row[0] is int and row[1] is Vector3 and row[2] is Vector3 and row[3] is bool and row[4] is int and row[5] is int):
+		return
+	var seq:int=row[0]
+	var push:Vector3=row[1]
+	var origin:Vector3=row[2]
+	var age:int=row[5]
+	if seq<=0 or seq<_lens_last_seen or age<0 or age>LENS_EVENT_MS or not push.is_finite() or push.length()>25.01 or not origin.is_finite():
+		return
+	if row[3]!=p.death_active or row[4]!=p._net_death_serial:
+		return
+	var first:=seq>_lens_last_seen
+	if first:
+		_lens_last_seen=seq
+	local.cam._screen_impact.remote_event(seq,push,origin,row[3],age,first)
 
 ## Death pose replication is separate from ordinary control snapshots.
 ## Host alone simulates; guest accepts only its current active serial.
@@ -657,6 +749,8 @@ func pick(char_name: String) -> void:
 # ------------------------------------------------------------------
 
 func stop() -> void:
+	for id in _lens_hooks.keys(): _unbind_lens_victim(id)
+	_lens_last_seen=0
 	_clear_snow_replicas()
 	if peer:
 		peer.close()

@@ -19,6 +19,13 @@ var rebased := false
 var impacts := 0
 var initial_impulse := Vector3.ZERO
 var first_sample := false
+var remote_pending := false
+var remote_seq := 0
+var remote_origin := Vector3.INF
+var remote_last_pos := Vector3.INF
+var remote_has_motion := false
+var remote_pose_id := 0
+var remote_impact := false
 
 func setup(p: Pet, cam: Camera3D, owner: Node3D) -> Control:
 	eye = cam
@@ -37,13 +44,15 @@ func bind_target(p: Pet) -> void:
 	if is_instance_valid(target):
 		target.hard_screen_impact.connect(arm)
 	pending = 0.0
+	remote_pending = false
+	remote_seq = 0
 	age = -1.0
 	hide()
 
-func _eligible() -> bool:
+func _eligible(remote:=false) -> bool:
 	return is_instance_valid(target) and is_instance_valid(eye) and eye.is_inside_tree() and eye.current \
 		and is_instance_valid(camera_owner) and camera_owner.active and not camera_owner.menu_input_blocked \
-		and target.controlled and not target.puppet and not target.frozen and not target.fainted \
+		and ((target.puppet if remote else target.controlled and not target.puppet)) and not target.frozen and not target.fainted \
 		and not target.bubble_visit and not target.has_meta("passing") and not target.has_meta("dolphin_ride") \
 		and not target.has_meta("jade_cart_ride") and not target.has_meta("jade_incline_ride")
 
@@ -71,11 +80,51 @@ func arm(push: Vector3) -> void:
 		return
 	if not body.is_finite() or eye.is_position_behind(body):
 		return
+	remote_pending = false
 	initial_eye = t
 	initial_impulse = actual_push
 	last_body = body
 	first_sample = true
 	pending = WINDOW
+
+# Host-authenticated victim-only event. No local ragdoll, forced movement, or
+# death initiation. Sample the actual replicated body, not predicted animation.
+func remote_event(seq:int,push:Vector3,origin:Vector3,fatal:bool,age_ms:int,first:bool)->void:
+	if first:
+		remote_seq=seq
+		remote_pending=false
+		if not _eligible(true) or cooldown>0.0 or age>=0.0 or age_ms>300:
+			return
+		if not target.net_pos.is_finite() or target.net_pos.distance_to(origin)>2.0 or target.global_position.distance_to(origin)>2.0:
+			return
+		var body:=_torso()
+		var t:=eye.global_transform
+		var toward:=t.origin-body
+		if not body.is_finite() or toward.length()<.2 or push.dot(toward.normalized())<MIN_SPEED or eye.is_position_behind(body):
+			return
+		initial_eye=t
+		initial_impulse=push
+		last_body=body
+		first_sample=true
+		remote_pending=true
+		remote_origin=origin
+		remote_last_pos=origin
+		remote_has_motion=false
+		remote_pose_id=target.death_rig.get_instance_id() if is_instance_valid(target.death_rig) else 0
+		pending=minf(.85,maxf(.0,WINDOW+ .15-float(age_ms)/1000.0))
+	if not remote_pending or remote_seq!=seq or pending<=0.0:
+		return
+	# The authoritative position must also advance in the impulse direction.
+	# Large snapshot corrections/respawns invalidate the whole candidate.
+	var pos:=target.net_pos
+	if not pos.is_finite() or pos.distance_to(remote_last_pos)>1.5 or pos.distance_to(remote_origin)>4.0 or target.death_active!=fatal:
+		remote_pending=false
+		pending=0.0
+		return
+	remote_last_pos=pos
+	var d:=pos-remote_origin
+	if d.length()>.035 and d.dot(push.normalized())>.035:
+		remote_has_motion=true
 
 ## Intersect the swept torso center with a slab at the physical lens plus
 ## the torso radius. Both endpoints use the SAME lens transform: moving a
@@ -114,10 +163,17 @@ func _physics_process(dt: float) -> void:
 	if pending <= 0.0:
 		return
 	pending -= dt
-	if not _eligible():
+	if not _eligible(remote_pending):
 		pending = 0.0
+		remote_pending = false
 		return
 	var current := _torso()
+	if remote_pending:
+		var pose_id:=target.death_rig.get_instance_id() if is_instance_valid(target.death_rig) else 0
+		if pose_id!=remote_pose_id:
+			# The new replicated corpse anchor is not movement by itself.
+			remote_pose_id=pose_id
+			first_sample=true
 	if first_sample:
 		first_sample = false
 		last_body = current
@@ -126,12 +182,20 @@ func _physics_process(dt: float) -> void:
 	last_body = current
 	if uv.is_finite():
 		pending = 0.0
-		if target.death_active and target.has_method("claim_screen_death") and not target.claim_screen_death():
+		var replica:=remote_pending
+		remote_pending=false
+		if replica and not remote_has_motion:
+			return
+		# Guest lens is local presentation; never claim/suppress authoritative
+		# world splat or modify the host's actual death state.
+		if not replica and target.death_active and target.has_method("claim_screen_death") and not target.claim_screen_death():
 			return # a world splat already happened; never stack two death gags
+		remote_impact=replica
 		_begin(uv,target.death_active)
 
 func rebase() -> void:
 	pending = 0.0
+	remote_pending = false
 	if age >= 0.0 and lethal:
 		rebased = true # real checkpoint camera rebase, not an invented death/teleport
 		age = maxf(age,.85)
