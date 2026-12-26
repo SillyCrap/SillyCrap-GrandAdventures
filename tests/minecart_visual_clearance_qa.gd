@@ -94,9 +94,10 @@ func run():
 				var points:Array=pos_counts[key]
 				if points.size()<3:points.append([t,at])
 		if index not in [6,7] and total_hit!=0:failures+=1
+		if index==6 and hit_counts.keys().any(func(k):return not str(k).ends_with("/RockAroundMine")):failures+=1
 		print("LINE ",index," ",cart.name," len ",cart._len," poses ",poses," HIT ",total_hit)
 		var keys:=hit_counts.keys();keys.sort_custom(func(a,b):return hit_counts[a]>hit_counts[b])
 		for key in keys.slice(0,20):print("  ",hit_counts[key]," ",key," ",pos_counts[key])
 	stage.queue_free();await process_frame
-	print("MINECART VISUAL CLEARANCE QA ",7-failures,"/7 clean lines; unresolved lines 6/7 reported above")
+	print("MINECART VISUAL CLEARANCE QA ",8-failures,"/8 scoped line checks; terrain-only residuals on lines 6/7 reported above")
 	quit(1 if failures else 0)

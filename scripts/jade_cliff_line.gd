@@ -610,7 +610,14 @@ func _mouth_footway(wood: SurfaceTool,iron: SurfaceTool,collision: PackedVector3
 		var b := acrosses[j+1]
 		var forward := (q-p).normalized()
 		if j%3==0 and p.y-_visible_ground(p.x,p.z)>1.35:
-			_approach_bents(wood,p,a,forward)
+			if j==15:
+				# Bridge the Falls Arcade crossing with a continuous overhead
+				# timber span, rather than posts descending through the wagon.
+				for side:float in [-1.,1.]:
+					for k in range(j-3,j+3):
+						_beam(wood,centers[k]+acrosses[k]*side*1.17-Vector3.UP*.32,centers[k+1]+acrosses[k+1]*side*1.17-Vector3.UP*.32,.32,.48,Color(.31,.20,.12))
+			else:
+				_approach_bents(wood,p,a,forward)
 		_q(wood,p-a*1.55,q-b*1.55,p+a*1.55,q+b*1.55,Color(0.48,0.35,0.23))
 		_floor(collision,p-a*1.55,q-b*1.55,p+a*1.55,q+b*1.55)
 		if j%2==1:
