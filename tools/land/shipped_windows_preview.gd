@@ -138,3 +138,5 @@ func add_to_manifest(manifest:Dictionary,stage:String,copy_exact:Callable,spec_p
 	# Same pure verifier as Windows runtime. An invalid preview stage stays
 	# unsigned, not an accidental ordinary or native-certified package.
 	return not preview.inspect(manifest).is_empty()
+
+# v0.5.3 replacement: a fresh independently reviewed Linux reference with the exact deferred-site checkpoint registry; runtime scripts unchanged.
