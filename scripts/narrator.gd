@@ -11,7 +11,7 @@ class_name Narrator
 ## Somewhere new is never skipped; a quip about a fall or a bonk is, if he's busy (it'd be stale by the time he got to it).
 
 const LINES := preload("res://scripts/narrator_lines.gd").LINES
-const AGAIN := {"blob1": 120.0, "blob2": 120.0, "blob3": 120.0, "blob4": 120.0, "fall": 45.0, "bonk": 40.0, "idle": 90.0, "knocked": 50.0, "doored": 70.0, "dived": 90.0,
+const AGAIN := {"hint_puzzle_size": 75.0, "blob1": 120.0, "blob2": 120.0, "blob3": 120.0, "blob4": 120.0, "fall": 45.0, "bonk": 40.0, "idle": 90.0, "knocked": 50.0, "doored": 70.0, "dived": 90.0,
 	"hint_map0": 1.0, "hint_map1": 1.0, "hint_map2": 1.0, "hint_summit": 1.0, "hint_far": 1.0,     # (the guide
 	"hint_nudge": 1.0, "hint_sigh": 1.0, "hint_sulk": 1.0}                                          # paces these)
 const AREAS := ["terrace", "cliff", "ice", "chasm", "summit_way", "farm", "terraces_top", "shrine", "cloud_dock", "sky_harbour", "jade_valley",
@@ -99,6 +99,18 @@ static func tell(from: Node, beat_: String, about = null) -> bool:
 	if from == null or not from.is_inside_tree() or not is_instance_valid(here) or not here.is_inside_tree():
 		return false
 	return here.beat(beat_, about, "", from)
+
+
+## Unlike ambient quips, this is a proved size-sensitive puzzle block.
+## Do not queue it behind a story line, and never name a selected hero.
+static func hint_puzzle_size(who:Node3D)->bool:
+	if not is_instance_valid(here) or not is_instance_valid(who) or not who.is_inside_tree():return false
+	if not is_instance_valid(here.main) or not here.main.is_playing() or here._opening_voice_owner!=null or here.clock<here.busy_until or not here.queue.is_empty() or not here.local_queue.is_empty():return false
+	for seat in here.main.players:
+		if seat.pet!=who or seat.remote or seat.leaving or here.main.menu_for(seat.slot):continue
+		if here.clock<float(here.local_panels.get(seat.slot,{}).get("until",0.)):return false
+		return here.beat("hint_puzzle_size",who,"",who)
+	return false
 
 
 ## A dolphin only gets a line while a local human is actually looking at its model.

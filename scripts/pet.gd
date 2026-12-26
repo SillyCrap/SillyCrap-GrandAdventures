@@ -51,6 +51,8 @@ var friend: Pet
 ## Tests (and the follow AI) drive it with this instead of the controls:
 ## {move: Vector3 (world, flat), jump, hold, action}.
 var forced := {}
+# Read-only movement intent for explicitly enrolled contextual puzzles.
+var puzzle_move_intent:=Vector3.ZERO
 ## (network guest) This pet's being moved by the host's game: glide to where it says, do what it says.
 var puppet := false
 var net_pos := Vector3.INF
@@ -998,6 +1000,7 @@ const STREAM_HOST=preload("res://scripts/world/world_stream_host_candidate.gd")
 var _stream_respawn_pending:=false
 
 func _physics_process(dt: float) -> void:
+	puzzle_move_intent=Vector3.ZERO
 	if _stream_respawn_pending:
 		respawn()
 		if _stream_respawn_pending:return
@@ -1052,6 +1055,7 @@ func _physics_process(dt: float) -> void:
 	mv.y = 0.0
 	if mv.length() > 1.0:
 		mv = mv.normalized()
+	if controlled and not menu_input_blocked:puzzle_move_intent=mv
 	var on_floor := is_on_floor()
 	var gliding_this_step := glide > 0.0 or walter_flight > 0.0
 	if walter_flight > 0.0 and (not controlled or not can_return_to_checkpoint() or _on_ride_surface(self)):

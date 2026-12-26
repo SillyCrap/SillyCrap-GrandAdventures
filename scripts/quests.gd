@@ -13,6 +13,7 @@ const SIDE_JOB_SCHEDULE := preload("res://scripts/side_job_schedule.gd")
 const ROCCO_JOB := preload("res://scripts/rocco_bell_quest.gd")
 const CARRIER_SEATS := preload("res://scripts/quest_carrier_seats.gd")
 const REACH := 3.0
+const SIZE_HINT:=preload("res://scripts/puzzle_size_hint.gd")
 const HIDE_SEEK := preload("res://scripts/quest_hide_seek.gd")
 const HIDE_JOB := "kids_hide_seek"
 const MILK_JOB := "carl_milk_run"
@@ -64,6 +65,7 @@ var hat_recovered := false
 var hat_delivered := false  # durable reveal milestone; no replay when returning
 var _hat_visual: Node3D
 var _milk_anchor:Node3D
+var size_hint=SIZE_HINT.new()
 var hide_mask:=0
 var _hide_routes:Array=[]
 var _hide_layout:Array=[]
@@ -471,8 +473,53 @@ func _hide_tick()->void:
 	var p=_hide_pet()
 	if is_instance_valid(p):_note("Ready or not! Find the three hidden kids.",p)
 
+func _hide_size_context(p:Pet)->Dictionary:
+	var starter_sizes:Array=[]
+	var exclude:Array[RID]=[]
+	var gates:Array=[]
+	if is_instance_valid(p):
+		for starter in [main.stiffles,main.larry]:
+			if is_instance_valid(starter) and is_instance_valid(starter.col) and starter.col.shape is BoxShape3D:starter_sizes.append(starter.col.shape.size)
+		# This survey runs only after sustained actual wall contact, at a
+		# bounded interval. Never scan the roster during ordinary walking.
+		for actor in main.folk.all:
+			if is_instance_valid(actor) and actor.global_position.distance_to(p.global_position)<3.:exclude.append(actor.get_rid())
+		for pet in main.all_pets():
+			if pet!=p and is_instance_valid(pet) and pet.global_position.distance_to(p.global_position)<3.:exclude.append(pet.get_rid())
+			# Nearby samples of the actual selected hiding approach, not a
+		# map-wide guess. The helper verifies world collision for both
+		# actual starter sizes before accepting any sample.
+		for i in _hide_routes.size():
+			if hide_mask&(1<<i):continue
+			var route:Array=_hide_routes[i]
+			for j in range(1,route.size()):
+				var a:Vector3=route[j-1];var b:Vector3=route[j]
+				var along:Vector3=(b-a).slide(Vector3.UP)
+				var length:=along.length()
+				if length<.05:continue
+				var direction:=along/length
+				var t:=clampf((p.global_position-a).dot(direction)/length,0.,1.)
+				for offset:float in [-.25,0.,.25,.50]:
+					var pt:Vector3=a.lerp(b,clampf(t+offset/length,0.,1.))
+					if (pt-p.global_position).slide(Vector3.UP).length()<.83:gates.append({"at":pt,"dir":direction})
+	return {"starters":starter_sizes,"exclude":exclude,"gates":gates}
+
+func _hide_puzzle_size_hint(dt:float)->void:
+	# Only an active owner, after the children hid, near an unfound
+	# actual target. No quip about random walls elsewhere in town.
+	if state.get(HIDE_JOB)!="on":return
+	var p=_hide_pet()
+	var slot:int=carrier_seat.get(HIDE_JOB,0)
+	var nearby:=false
+	if is_instance_valid(p) and _hide_ready:
+		for i in 3:
+			var kid=HIDE_SEEK.kid(main,i)
+			if (hide_mask&(1<<i))==0 and is_instance_valid(kid) and p.global_position.distance_to(kid.global_position)<7.5:nearby=true
+	size_hint.observe(p,slot,HIDE_JOB,nearby,dt,_hide_size_context.bind(p),Narrator.hint_puzzle_size)
+
+
 func hide_objective()->String:
-	return "Search behind the Canal Street market stalls. Find Tiny, Bean and Dot (%d/3). Some tight corners may favor a smaller hero."%HIDE_SEEK.count(hide_mask)
+	return "Search behind the Canal Street market stalls. Find Tiny, Bean and Dot (%d/3)."%HIDE_SEEK.count(hide_mask)
 
 func hide_target(slot:int):
 	# Compass guides to the search neighborhood, never a hiding child.
@@ -596,6 +643,7 @@ func _process(dt: float) -> void:
 	_sync_snowman_anchor()
 	rocco_job.step(dt,_seen)
 	_hide_tick()
+	_hide_puzzle_size_hint(dt)
 	for p in main.all_pets():
 		if not is_instance_valid(p) or not p.controlled or p.puppet or p.fainted:
 			continue
