@@ -38,14 +38,25 @@ func run()->void:
  check(n.ferries.size()==2 and n.saddles.size()==4 and n.landings.size()==4,"logical routes intact")
  check(is_instance_valid(n._far_island_proxy) and n._far_island_proxy.get_child_count()>0 and n._far_island_proxy.find_children("*","CollisionObject3D",true,false).is_empty(),"authored island light silhouette without collision")
  check(n.cold_checkpoint_sites().size()==3,"cold port checkpoint registrations deferred")
+ var ridge=game.level.ridge
+ check(not ridge.is_resident() and ridge.place==null and is_instance_valid(ridge._proxy),"mainland dock and detailed cliff scenery cold")
+ check(ridge._proxy.find_children("*","CollisionObject3D",true,false).is_empty(),"mainland dock vista has no false collision")
+ check(not game.folk.by_name.has("Dockmaster Wu"),"seven dockhand residents not instantiated cold")
+ check(not is_instance_valid(game.level.find_child("CloudDockApproachFire",true,false)) and not is_instance_valid(game.level.find_child("HiddenShrineSpurFire",true,false)),"cold mainland and shrine checkpoint not registered")
  for i in 720:
   if not p.dozing and not game.in_cutscene and not game.has_node("StumpMorning"):break
   await physics_frame
- var fire=game.level.find_child("CloudDockApproachFire",true,false)
+ var fire=game.level.find_child("GlacierOverlookSpurFire",true,false)
  if not is_instance_valid(fire):printerr("actual approach checkpoint absent");quit(3);return
  root.get_node("Game").set_checkpoint(fire.checkpoint_position(),1)
  p.respawn()
- check(await wait_for(func():return n.is_port_ready(0),45.),"actual player checkpoint wakes Cloud Dock")
+ check(await wait_for(func():return n.is_port_ready(0) and ridge.is_resident() and not ridge._building,75.),"actual neighboring player checkpoint wakes mainland and Cloud Island")
+ check(is_instance_valid(ridge.place) and is_instance_valid(ridge.place.made.MainGangway) and not is_instance_valid(ridge._proxy),"full authored mainland boardwalk and quay replace proxy")
+ check(game.folk.by_name.has("Dockmaster Wu") and game.folk.by_name.has("Lookout Lu"),"actual dockhand routines installed on hydration")
+ var dock_fire=game.level.find_child("CloudDockApproachFire",true,false)
+ check(is_instance_valid(dock_fire) and dock_fire.seat_pads.size()==5,"actual mainland physical checkpoint registered")
+ var shrine_fire=game.level.find_child("HiddenShrineSpurFire",true,false)
+ check(is_instance_valid(shrine_fire) and shrine_fire.seat_pads.size()==5,"actual shrine spur five-pad checkpoint registered")
  check(is_instance_valid(n.island_harbor) and not is_instance_valid(n._far_island_proxy),"authored island replaces far proxy")
  check(is_instance_valid(n.island_harbor.place.made.get("PassengersGangway")) and not n.island_harbor.place.made.PassengersGangway.find_children("*","CollisionShape3D",true,false).is_empty(),"actual passenger gangway includes collision shapes")
  check(not n.is_port_ready(1) and not n.is_port_ready(2) and not n.is_port_ready(3),"other port groups remain cold")

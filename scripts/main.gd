@@ -554,6 +554,7 @@ func _ready() -> void:
 	var excluded_harbor_sites:Array=level.passenger_network.cold_checkpoint_sites() if is_instance_valid(level.passenger_network) else []
 	var sky_city=level.high.get_node_or_null("Three Lantern City")
 	if is_instance_valid(sky_city):excluded_harbor_sites.append_array(sky_city.cold_checkpoint_sites())
+	if is_instance_valid(level.ridge):excluded_harbor_sites.append_array(level.ridge.cold_checkpoint_sites())
 	preload("res://scripts/upper_route_checkpoints.gd").install(level,[],excluded_harbor_sites)
 	add_child(bubble_world)
 	bubble_world.setup(self)

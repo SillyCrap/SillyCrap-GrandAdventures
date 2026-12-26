@@ -347,7 +347,7 @@ func _ready() -> void:
 	# the farm terraces across the river: the cow folk, and the four who were there before them
 	if main and main.level and main.level.get("farm"): load("res://scripts/world/farm_folk.gd").build(self, main.level.farm)
 	# Cloud Dock, up the ridge: the dockmaster, her porters, and the rats under the boardwalk
-	if main and main.level and main.level.get("ridge"): load("res://scripts/world/dock_folk.gd").build(self, main.level.ridge.place)
+	if main and main.level and main.level.get("ridge"): install_dock_folk(main.level.ridge)
 	# goats: the faithful, kneeling round Stiffles' secret shrine; and mountain goats out all over the climb
 	var gs = main.level.get("goat_shrine") if main and main.level else null
 	var tints := [0.85, 1.0, 1.15, 0.9, 1.1, 0.95]
@@ -483,6 +483,10 @@ func _ready() -> void:
 			break
 	# Append named dimensional researchers after existing resident indices.
 	load("res://scripts/rider_waite_guides_actor.gd").install(self)
+
+func install_dock_folk(ridge:Node)->void:
+	if not is_instance_valid(ridge) or not ridge.is_resident() or by_name.has("Dockmaster Wu"):return
+	load("res://scripts/world/dock_folk.gd").build(self,ridge.place)
 
 func install_snow_city_locals(city:Node)->void:
 	if not is_instance_valid(city) or not city.is_resident() or has_node("ThreeLanternCityLocals"):return

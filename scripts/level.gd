@@ -94,7 +94,7 @@ func _construction_steps(streamed:Dictionary) -> Array:
 		["Lantern Town", _build_lantern.bind(streamed)],
 		["river and grove", _build_river],
 		["farm terraces", _build_farm],
-		["shrine and ridge", _build_lower_approaches],
+		["shrine and ridge", _build_lower_approaches.bind(streamed.get("spawn_interest",{}))],
 		["Jade Valley, queen cave and Honey Bog", _build_valley.bind(streamed)],
 		["hollow and goat shrine", _build_hollow],
 		["high mountain and towns", _build_high.bind(streamed)],
@@ -218,11 +218,11 @@ func _build_farm() -> void:
 	add_child(farm)
 
 
-func _build_lower_approaches() -> void:
+func _build_lower_approaches(interest:Dictionary={}) -> void:
 	shrine = MedusaShrine.new().build()                                 # the abandoned shrine on the hidden ravine spur
 	add_child(shrine)
 	add_child(preload("res://scripts/props/hidden_shrine_approach.gd").new().build(terrain))
-	ridge = Ridge.new().build(self,false)
+	ridge = Ridge.new().build(self,false,interest)
 	add_child(ridge)
 	preload("res://scripts/spires_parallax.gd").install(self,true,[],true)
 
