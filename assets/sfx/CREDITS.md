@@ -40,3 +40,11 @@ All recordings are CC0 (public domain) from OpenGameArt.org, trimmed, split and 
 - Liquid Bottle Drink Set (Casey's swigs), qubodup: https://opengameart.org/content/liquid-bottle-drink-set
 - Goat Bah (Stiffles' voice), BlastwaveFx.com, CC BY 3.0: https://soundbible.com/619-Goat-Bah.html
 - Billy Goat Bleat (Stiffles' voice), Mike Koenig, CC BY 3.0: https://soundbible.com/852-Billy-Goat-Bleat.html
+
+## Genuine cat dialogue calls
+
+- `voices/cat_1.wav`, `voices/cat_2.wav`: Heismark, [Meow of a pleading cat](https://commons.wikimedia.org/wiki/File:Meow_of_a_pleading_cat.oga), original work dated 8 October 2010. Released by its creator into the public domain worldwide (unconditional reuse grant where public-domain release is not possible).
+- [Original source recording](https://upload.wikimedia.org/wikipedia/commons/6/6b/Meow_of_a_pleading_cat.oga), retained without alteration at `tools/audio_sources/meow_pleading_cat_heismark.oga`. SHA-256 `fdbfa1c5d5f7f18b5713bd58d50387a008133ca5e84606757898228b3521a2ff`.
+- Derived calls: trim source at 0.25s (1.30s duration) and 3.67s (1.18s duration), 70Hz high-pass, very short boundary fades, mono PCM 16-bit at 32kHz (original is narrowband 8kHz). No synthetic dialogue or pitch-altered rat samples.
+- `cat_1.wav` SHA-256 `37f024c3c16f1dde70b19323bbdde918d783f3677962d52f856b9db478d72c59`; `cat_2.wav` SHA-256 `47a278a74c0595fbe723e8799d16399c233d3357dc90ea5d34758be052c815f8`.
+- Known unsuitable legacy dialogue mappings: dog sound for badger, sheep bleat for yak/goat/anonymous llama, camel groan for alpaca Alf, and yak imitation for bull Belton. Goat uses the existing recorded goat call; Belton uses cattle calls with his existing deeper pitch. Badger, yak, ordinary llama and Alf use translated text/emotion marks without mismatched calls until genuine recordings are available. Their non-dialogue special action sounds are not replaced. Player Larry and Stiffles retain established nonverbal signature assets; Larry asset provenance should be reviewed separately.

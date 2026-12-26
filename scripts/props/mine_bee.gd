@@ -68,7 +68,7 @@ func build(at: Vector3, name_: String, seed_: int) -> MineBee:
 		for i in rig.get_bone_count():
 			_joint[rig.get_bone_name(i)] = i
 	model.position.y = -0.6
-	speech = Speech.new().setup(0.9, null, 1.4)
+	speech = Speech.new().setup(0.9, Folk.voice("queenbee"), 1.4)
 	add_child(speech)
 	voice = AudioStreamPlayer3D.new(); voice.unit_size = 4.0; voice.max_distance = 30.0
 	add_child(voice)

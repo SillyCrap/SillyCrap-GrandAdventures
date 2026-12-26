@@ -170,7 +170,7 @@ func setup(def: Dictionary, folk_) -> Npc:
 	add_child(col)
 	if stream_visual and not has_visual():col.disabled=true
 	floor_snap_length = 0.4
-	voice_name = def.get("voice", "rat")
+	voice_name = Characters.species_voice(str(def.model), str(def.get("voice", "")))
 	voice = Folk.voice(voice_name)
 	voice_pitch = def.get("pitch", 1.0)
 	speech = Speech.new().setup(height, voice, voice_pitch)
