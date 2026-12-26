@@ -25,6 +25,23 @@ const STRETCHES := {
 	],
 	"snow_spires_approach": [
 		{"key":"spires_lower_ridge","bounds":Rect2(-108.,-566.,25.,15.),"center":Vector2(-96.,-558.2),"axis":Vector2(70.,-18.),"jitter":Vector2(-1.5,1.5)}
+	],
+	# Verified on the actual baked route floor. The explicit keys alone
+	# may cross the coarse lake-wide development boundary, never other
+	# sanctuary polygons. Full runtime structure/terrain preflight remains.
+	"snow_high_ridge_approach": [
+		{"key":"ridge_south_east","bounds":Rect2(112.4713,-715.7592,14.25736,9.518458),"center":Vector2(119.6,-711.),"axis":Vector2(-62.,-30.),"jitter":Vector2.ZERO,"narrow_stagger":true},
+		{"key":"ridge_south_turn","bounds":Rect2(100.0713,-721.7592,14.25736,9.518458),"center":Vector2(107.2,-717.),"axis":Vector2(-62.,-30.),"jitter":Vector2.ZERO,"narrow_stagger":true}
+	],
+	"snow_manor_road_approach": [
+		{"key":"ridge_manor_public_bend","bounds":Rect2(46.86103,-738.903,14.27795,5.005874),"center":Vector2(54.,-736.4),"axis":Vector2(-80.,-7.),"jitter":Vector2.ZERO,"narrow_stagger":true}
+	],
+	"snow_mine_approach": [
+		{"key":"mine_public_lower","bounds":Rect2(-110.8303,-743.4575,14.46051,6.314954),"center":Vector2(-103.6,-740.3),"axis":Vector2(-16.,-3.),"jitter":Vector2.ZERO,"narrow_stagger":true},
+		{"key":"mine_public_middle","bounds":Rect2(-127.6237,-750.6876,14.44735,6.175172),"center":Vector2(-120.4,-747.6),"axis":Vector2(-17.,-3.),"jitter":Vector2.ZERO,"narrow_stagger":true},
+		{"key":"mine_public_upper","bounds":Rect2(-146.2641,-757.7916,14.12817,9.983188),"center":Vector2(-139.2,-752.8),"axis":Vector2(-13.,-7.),"jitter":Vector2.ZERO,"narrow_stagger":true},
+		{"key":"mine_public_turn","bounds":Rect2(-158.3974,-770.892,11.59471,13.38391),"center":Vector2(-152.6,-764.2),"axis":Vector2(-7.,-9.),"jitter":Vector2.ZERO,"narrow_stagger":true}
+
 	]
 }
 # Conservative authored site envelopes (world X/Z). Runtime checks cover
@@ -42,11 +59,16 @@ const SAFE_EXCLUSIONS := [
 	Rect2(118.,-640.,94.,86.), # Boots & Pants
 	Rect2(173.,-662.,57.,57.), # Alf farm proper
 	Rect2(132.,-643.,44.,35.), # farm deck spur
-	Rect2(-177.,-937.,366.,222.), # lake / high bridges
+	Rect2(-177.,-937.,366.,222.), # lake / high bridges: exact certified public trail pockets exempt below
+	Rect2(-26.,-951.,52.,52.), # Bear Peak ring, summit pad and town
+	Rect2(-100.,-783.,36.,30.), # Frostbite campus
+	Rect2(-68.,-886.,29.,22.), # covered market passage
 	Rect2(-109.,-445.,52.,54.), # Lantern Pass pad
 ]
+const LAKE_WIDE_EXCLUSION:=Rect2(-177.,-937.,366.,222.)
+const LAKE_PUBLIC_KEYS:=["ridge_south_east","ridge_south_turn","ridge_manor_public_bend","mine_public_lower","mine_public_middle","mine_public_upper","mine_public_turn"]
 const EXIT_MARGIN := 1.0
-const CHECKPOINT_BUFFER := 23.0
+const CHECKPOINT_BUFFER := 15.0
 const HIT_INTERVAL := 1.0
 const MAX_PREFLIGHT_TRIES := 3
 const PREFLIGHT_RETRY_SECONDS := 2.0
@@ -63,8 +85,8 @@ var _qa_force_chance := false
 const PREFLIGHT_LEAD_XZ:=90.
 const PREFLIGHT_LEAD_Y:=55.
 # Height is the actual world elevation, not the drawn map's UV.
-const LOW_CHANCE := .20
-const SUMMIT_CHANCE := .55
+const LOW_CHANCE := .35
+const SUMMIT_CHANCE := .70
 const SUMMIT_ELEVATION := 180.0
 
 static func encounter_chance(elevation: float) -> float:
@@ -94,10 +116,12 @@ func setup(main_: Node3D, qa_seed: int = -1, qa_force_chance := false) -> Node3D
 	available_stretches = STRETCHES.duplicate(true)
 	var lowland := LOWLAND.actual_windows(main)
 	if not lowland.is_empty(): available_stretches[LOWLAND.KEY] = lowland
+	var camper:=LOWLAND.actual_camper_windows(main)
+	if not camper.is_empty():available_stretches[LOWLAND.CAMP_KEY]=camper
 	for id in available_stretches:
 		zones[id] = {"occupants": {}, "pack": [], "retreating": [], "health": {}, "hit_after": {}, "active": false, "max_players": 0,
 			"stretch": {}, "last_stretch": "", "selection_started": false, "selection_order": [], "pending_rearm": false,
-			"selection_tries":0,"retry_at":0.0,"interest_at":0.0,"entry_rolls":0,"last_chance":0.0,"last_roll":-1.0,"diagnostic":"awaiting_first_play"}
+			"selection_tries":0,"retry_at":0.0,"interest_at":0.0,"selection_rolls":0,"entry_rolls":0,"last_chance":0.0,"last_roll":-1.0,"diagnostic":"awaiting_first_play"}
 	return self
 
 func _exit_tree()->void:
@@ -117,24 +141,61 @@ func _near_candidates(id:String,seats:Dictionary)->Array:
 				valid.append(data);break
 	return valid
 
+static func approach_distance(data:Dictionary,seats:Dictionary)->float:
+	var best:=INF
+	var box:Rect2=data.bounds
+	for seat in seats.values():
+		if not seat.get("eligible",false):continue
+		var at:Vector3=seat.at
+		var p:=Vector2(at.x,at.z)
+		best=minf(best,p.distance_to(p.clamp(box.position,box.end)))
+	return best
+
+func _forget_selection(group:Dictionary)->void:
+	group.stretch={}
+	group.selection_order=[]
+	group.selection_started=false
+	group.selection_tries=0
+	group.retry_at=0.
+	group.interest_at=clock
+	group.diagnostic="awaiting_route_approach"
+
 func _production_local_preflight()->bool:
 	return main.get_script()!=null and main.get_script().resource_path=="res://scripts/main.gd" and not main.get("_spawn_region_interest").is_empty()
 
 func _playing() -> bool:
-	return main.state == 1 and not main.guest and (main.net == null or main.net.mode == 0)
+	return main.state == 1 and not main.guest and (main.net == null or main.net.mode == 0 or (main.net.mode == 1 and main.net.has_method("snow_actor_ready")))
 
 func _seat(p: Node3D) -> int:
 	if not is_instance_valid(p): return 0
 	for seat in main.players:
-		if seat.pet == p and not seat.remote and not seat.leaving:
+		if seat.pet == p and not seat.leaving and (not seat.remote or (main.net and main.net.mode == 1)):
 			return seat.slot
 	return 0
 
 func is_local_player(p: Node3D) -> bool:
 	if not _playing() or _seat(p) == 0: return false
 	var slot := _seat(p)
+	if not _remote_ready(slot): return false
 	return p.controlled and not p.menu_input_blocked and p.can_return_to_checkpoint() \
 		and (not main.has_method("menu_for") or not main.menu_for(slot))
+
+# Remote avatars are the authoritative host-side controlled bodies. Guests
+# must have fresh unblocked input; clients never run the director.
+func _remote_ready(slot: int) -> bool:
+	for seat in main.players:
+		if seat.slot == slot and seat.remote:
+			return is_instance_valid(main.net) and main.net.snow_remote_ready(slot)
+	return true
+
+
+func _enemy_seen_by_remote(actor:Node3D, source:Node3D) -> bool:
+	var slot := _seat(source)
+	for seat in main.players:
+		if seat.slot == slot and seat.remote:
+			return is_instance_valid(main.net) and main.net.snow_actor_ready(slot, actor)
+	return true
+
 
 func _physically_present(p: Node3D, id: String, was_inside: bool) -> bool:
 	if not is_instance_valid(p) or p.roster_dormant or p.puppet: return false
@@ -183,14 +244,14 @@ func _physics_process(dt: float) -> void:
 	Game.snow_observe_travel(main, dt)
 	var current := {}
 	for seat in main.players:
-		if seat.remote or seat.leaving or not is_instance_valid(seat.pet): continue
+		if seat.leaving or (seat.remote and (main.net == null or main.net.mode != 1)) or not is_instance_valid(seat.pet): continue
 		var p: Node3D = seat.pet
 		current[seat.slot] = {"pet": p, "at": p.global_position,
 			"eligible": is_local_player(p)}
 	var warm_near := false
 	for id in zones:
 		var group: Dictionary = zones[id]
-		if id == LOWLAND.KEY and not LOWLAND.story_allows(Game.get("opening_chapter")):
+		if id in [LOWLAND.KEY,LOWLAND.CAMP_KEY] and not LOWLAND.story_allows(Game.get("opening_chapter")):
 			if group.active: _reset_attempt(id)
 			group.occupants.clear()
 			group.diagnostic = "opening_story_reserved"
@@ -200,6 +261,16 @@ func _physics_process(dt: float) -> void:
 			# must also defer selection until the regional ledger rearms.
 			group.pending_rearm = true
 		if Game.snow_zone_ready(id):
+			# Approach-directed selection rather than a random distant window.
+			# Keep a roll/active attempt sticky throughout this visit; after
+			# the whole party leaves the region, choose on the next approach.
+			if _production_local_preflight() and not group.pending_rearm and not group.active and group.occupants.is_empty() and not group.stretch.is_empty() and clock>=float(group.interest_at):
+				group.interest_at=clock+.5
+				var nearby:=_near_candidates(id,current)
+				if nearby.is_empty():
+					_forget_selection(group)
+				elif group.selection_rolls==group.entry_rolls and approach_distance(group.stretch,current)>25. and nearby.any(func(window):return approach_distance(window,current)<12.):
+					_forget_selection(group)
 			# A clear reselects only after the travel ledger rearms AND the
 			# previous stretch is physically empty. An incomplete reset
 			# retains the current stretch, independent of the seat roster.
@@ -228,7 +299,7 @@ func _physics_process(dt: float) -> void:
 							if not _surface_near(Vector3(uv.x,0.,uv.y)).is_empty():grounded.append(candidate)
 						if grounded.is_empty():
 							group.diagnostic="awaiting_native_road"
-						else:_select_stretch(id,grounded)
+						else:_select_stretch(id,grounded,current)
 				else:_select_stretch(id)
 		if group.stretch.is_empty(): continue
 		var approach:Rect2=group.stretch.bounds.grow(65.)
@@ -268,12 +339,23 @@ func _physics_process(dt: float) -> void:
 		elif before.is_empty() and entry != null and Game.snow_zone_ready(id) and not group.pending_rearm:
 			# Once per genuine fresh traversal. A missed roll never rerolls
 			# under someone walking, fighting, jumping or pausing inside.
-			if _roll_entry(id,entry.global_position.y):
+			if _other_pack_close(id):
+				group.diagnostic="neighbor_encounter_active"
+			elif _roll_entry(id,entry.global_position.y):
 				_spawn(id, entry)
 			else:
 				group.diagnostic="entry_chance_skipped"
 	ENEMY.prefetch_for(self,warm_near)
 	previous = current
+
+func _other_pack_close(id:String)->bool:
+	var data:Dictionary=zones[id].stretch
+	if data.is_empty():return false
+	var region:Rect2=data.bounds
+	for other in zones:
+		if other==id or not zones[other].active or zones[other].stretch.is_empty():continue
+		if region.grow(4.).intersects(zones[other].stretch.bounds):return true
+	return false
 
 func pack_for(id: String) -> Array:
 	return zones[id].pack if zones.has(id) else []
@@ -341,7 +423,7 @@ func actor_defeated(actor: Node3D) -> void:
 func _roster_count() -> int:
 	var count := 0
 	for seat in main.players:
-		if not seat.remote and not seat.leaving and is_instance_valid(seat.pet) and seat.pet.controlled and not seat.pet.roster_dormant:
+		if not seat.leaving and (not seat.remote or (main.net and main.net.mode == 1)) and is_instance_valid(seat.pet) and seat.pet.controlled and not seat.pet.roster_dormant:
 			count += 1
 	return clampi(count,1,5)
 
@@ -357,7 +439,7 @@ func _scale_pack(id: String) -> void:
 func accept_player_ram(actor: Node3D, source: Node3D, direction: Vector3, force: float, epoch: int) -> bool:
 	var id: String = actor.zone_id
 	if epoch <= 0 or force < 0.9 or not _belongs(actor,id) or actor.emerge_left > 0.0 or not is_local_player(source): return false
-	if not zones[id].occupants.has(_seat(source)): return false
+	if not _enemy_seen_by_remote(actor,source) or not zones[id].occupants.has(_seat(source)): return false
 	if not _physically_present(source,id,true): return false
 	var delta := actor.global_position - source.global_position
 	if absf(delta.y) > 1.6 or delta.length() > 3.0: return false
@@ -374,7 +456,7 @@ func accept_enemy_strike(actor: Node3D, target: Node3D, direction: Vector3, forc
 	if not _belongs(actor,id) or actor.emerge_left > 0.0 or not is_local_player(target): return false
 	var slot := _seat(target)
 	var group: Dictionary = zones[id]
-	if not group.occupants.has(slot) or not _physically_present(target,id,true): return false
+	if not _enemy_seen_by_remote(actor,target) or not group.occupants.has(slot) or not _physically_present(target,id,true): return false
 	if target.global_position.distance_to(actor.global_position) > actor.reach + 0.15 or not clear_strike(actor,target): return false
 	if clock < float(group.hit_after.get(slot,0.0)): return false
 	var left := int(group.health.get(slot,3))
@@ -452,7 +534,7 @@ static func _streamed_floor(land:Node3D,hit:Dictionary)->bool:
 	return is_instance_valid(rt) and rt.owns_ready_floor(hit.collider,hit.position)
 
 func _using_lowland(at: Vector3) -> bool:
-	return available_stretches.has(LOWLAND.KEY) and LOWLAND.near(at)
+	return (available_stretches.has(LOWLAND.KEY) or available_stretches.has(LOWLAND.CAMP_KEY)) and LOWLAND.near(at)
 
 func _lowland_owner(at: Vector3) -> Node3D:
 	return LOWLAND.ground_owner(main,at)
@@ -539,7 +621,7 @@ func _occupied_stretch(data: Dictionary) -> bool:
 	if data.is_empty(): return false
 	var bounds: Rect2 = data.bounds.grow(EXIT_MARGIN)
 	for seat in main.players:
-		if seat.remote or seat.leaving or not is_instance_valid(seat.pet): continue
+		if seat.leaving or (seat.remote and (main.net == null or main.net.mode != 1)) or not is_instance_valid(seat.pet): continue
 		var p: Node3D = seat.pet
 		if p.roster_dormant or p.puppet: continue
 		var at := p.global_position
@@ -554,7 +636,7 @@ func _occupied_stretch(data: Dictionary) -> bool:
 		return true
 	return false
 
-func _select_stretch(id: String, candidates:Array=[]) -> void:
+func _select_stretch(id: String, candidates:Array=[],seats:Dictionary={}) -> void:
 	var group: Dictionary = zones[id]
 	if group.selection_order.is_empty() and group.stretch.is_empty() and group.selection_started:
 		# A streamed/just-registered world may not expose its physics floor
@@ -579,8 +661,13 @@ func _select_stretch(id: String, candidates:Array=[]) -> void:
 		_shuffle(valid)
 		# When rearmed, choose a different road band if one exists.
 		# Never force a reroll each frame just because a player is there.
-		if valid.any(func(data):return data.key!=group.last_stretch):
-			valid=valid.filter(func(data):return data.key!=group.last_stretch)
+		if seats.is_empty():
+			if valid.any(func(data):return data.key!=group.last_stretch):
+				valid=valid.filter(func(data):return data.key!=group.last_stretch)
+		else:
+			# Random jitter/tie order is retained, but don't send the player
+			# to a window they never cross just to avoid the last window.
+			valid.sort_custom(func(a,b):return approach_distance(a,seats)<approach_distance(b,seats))
 		group.selection_order = valid
 		if valid.is_empty():
 			group.retry_at=clock+PREFLIGHT_RETRY_SECONDS
@@ -593,6 +680,7 @@ func _select_stretch(id: String, candidates:Array=[]) -> void:
 		if _occupied_stretch(data): continue
 		group.stretch = data.duplicate(true)
 		group.last_stretch = data.key
+		group.selection_rolls=group.entry_rolls
 		group.selection_order = []
 		group.diagnostic = "selected_waiting_for_entry"
 		return
@@ -633,29 +721,38 @@ func _ordered_fixed_anchors(data: Dictionary, entrant: Vector2) -> Array:
 		return a.dot(axis)*sign_>b.dot(axis)*sign_ if is_equal_approx(da,db) else da<db)
 	return anchors
 
+static func pack_size(data:Dictionary)->int:
+	return clampi(int(data.get("pack_count",3)),1,3)
+
+static func pack_commander(data:Dictionary,index:int)->bool:
+	return pack_size(data)>1 and index==pack_size(data)-1
+
 func _formation(data: Dictionary, entrant: Vector3, center: Vector2, angular_offset: float, preflight := false, bystanders: Array[Vector3] = []) -> Array[Vector3]:
 	var axis: Vector2 = data.axis.normalized()
 	var c: Vector2 = data.center
 	var sign_ := 1.0 if (Vector2(entrant.x,entrant.z)-c).dot(axis)<0.0 else -1.0
 	axis=axis.rotated(angular_offset)
 	var side:=Vector2(-axis.y,axis.x)
+	var count:=pack_size(data)
 	var samples: Array = [center-side*1.5,center+side*1.5,center+axis*sign_*1.8]
 	# A narrow actual snow shoulder cannot support a side-by-side
 	# formation. Stagger the same 2+1 group along the validated road;
 	# all three still pass native support, snow and body-clearance checks.
 	if data.get("narrow_stagger",false):
 		samples=[center-axis*sign_*2.15-side*.2,center+side*.2,center+axis*sign_*2.15-side*.2]
+	if count==2:samples=[center-axis*sign_*1.2,center+axis*sign_*1.2]
+	elif count==1:samples=[center]
 	var locations: Array[Vector3] = []
 	var exclude: Array[RID] = []
 	if preflight:exclude = _exclude_actors()
-	for i in 3:
+	for i in count:
 		var sample: Vector2 = samples[i]
 		if not data.bounds.grow(-.5).has_point(sample): break
 		var hit := _surface_near(Vector3(sample.x,entrant.y,sample.y))
 		if hit.is_empty(): break
 		var grounded: Vector3 = hit.position
 		if LOWLAND.is_window(data) and not _lowland_snowy(grounded): break
-		if not _away_from_checkpoint(grounded) or not _empty(grounded,i==2,exclude): break
+		if not _away_from_checkpoint(grounded) or not _empty(grounded,pack_commander(data,i),exclude): break
 		var distance:=entrant.distance_to(grounded)
 		if distance<3.6 or distance>12.0 or not _supported_path(grounded,entrant): break
 		if not preflight:
@@ -674,7 +771,11 @@ func _stretch_supported(data: Dictionary) -> bool:
 	var bounds: Rect2 = data.bounds
 	if LOWLAND.is_window(data) and not LOWLAND.authored_safe(data):return false
 	for excluded in SAFE_EXCLUSIONS:
+		if excluded==LAKE_WIDE_EXCLUSION and data.key in LAKE_PUBLIC_KEYS:continue
 		if bounds.grow(EXIT_MARGIN).intersects(excluded):return false
+	return _survey_stretch_supported(data)
+
+func _survey_stretch_supported(data: Dictionary) -> bool:
 	# The lowland road also needs two contiguous, clear escape lanes.
 	if LOWLAND.is_window(data) and not _lowland_escape_lanes(data):return false
 	# Validate actual centerline from either direction plus a complete
@@ -702,7 +803,7 @@ func _stretch_supported(data: Dictionary) -> bool:
 	for entry in ends:
 		var found:=false
 		for center in _ordered_fixed_anchors(data,Vector2(entry.x,entry.z)):
-			if _formation(data,entry,center,0.0,true).size()==3:
+			if _formation(data,entry,center,0.0,true).size()==pack_size(data):
 				found=true;break
 		if not found:return false
 	return true
@@ -750,13 +851,13 @@ func _spawn(id: String, player: Node3D) -> bool:
 		var center:=e1.lerp(e2,rng.randf())+side*rng.randf_range(-.65,.65)
 		if center.distance_to(entrant)<5.0 or center.distance_to(entrant)>10.5:continue
 		picked=_formation(data,player.global_position,center,rng.randf_range(-.20,.20),false,bystanders)
-		if picked.size()==3:break
-	if picked.size()!=3:
+		if picked.size()==pack_size(data):break
+	if picked.size()!=pack_size(data):
 		var anchors:=_ordered_fixed_anchors(data,entrant)
 		for center in anchors:
 			picked=_formation(data,player.global_position,center,0.0,false,bystanders)
-			if picked.size()==3:break
-	if picked.size()!=3:
+			if picked.size()==pack_size(data):break
+	if picked.size()!=pack_size(data):
 		group.diagnostic="entry_crowd_or_clearance_blocked"
 		return false
 	_clear_retreats(group)
@@ -764,8 +865,8 @@ func _spawn(id: String, player: Node3D) -> bool:
 	group.active=true
 	group.max_players=_roster_count()
 	for slot in group.occupants:group.health[slot]=3
-	for i in 3:
-		var enemy:=ENEMY.new().build(self,id,picked[i],i==2,group.max_players)
+	for i in pack_size(data):
+		var enemy:=ENEMY.new().build(self,id,picked[i],pack_commander(data,i),group.max_players)
 		add_child(enemy,true)
 		group.pack.append(enemy)
 	return true

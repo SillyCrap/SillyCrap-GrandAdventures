@@ -17,7 +17,7 @@ const PORT := 47810
 const FIND_PORT := 47811            # where hosts answer discovery queries
 const BEACON_PORT := 47812          # passive announcements, independent of host/listener binding
 const MAGIC := "SillyCrapGA"
-const PROTO := 4
+const PROTO := 5
 const MAX_GUESTS := 4
 const JOIN_TIMEOUT_MS := 12000
 const INPUT_STALE_MS := 650
@@ -50,6 +50,11 @@ var signatures := 0
 var _last_pressed := {}
 var _folk_revisions := {}
 var _speech_revisions := {}
+var _snow_replicas := {}
+var _snow_revisions := {}
+var _snow_stamp := 0
+const SNOW_INTEREST_RADIUS := 70.0
+const SNOW_RELEASE_RADIUS := 100.0
 var status := ""
 var join_deadline_ms := 0                    # for the menu
 var ask_t := 0.0
@@ -185,7 +190,7 @@ func _on_peer_connected(id: int) -> void:
 	pl.view.visible = false
 	main._layout(false)
 	pl.pet.forced = _neutral_input()
-	guests[id] = {"slot": slot, "jumps": 0, "actions": 0, "interactions": 0, "signatures": 0, "last": Time.get_ticks_msec()}
+	guests[id] = {"slot": slot, "jumps": 0, "actions": 0, "interactions": 0, "signatures": 0, "last": Time.get_ticks_msec(), "blocked":true, "snow_known":{}}
 	rpc_id(id, "_welcome", slot, pl.pet.char_name)
 	main._flash("P%d joined over the network!" % slot)
 
@@ -232,6 +237,7 @@ func _input_from(mx: float, mz: float, hold: bool, held: bool, n_jumps: int, n_a
 	if not is_finite(mx) or not is_finite(mz):
 		return
 	g.last = Time.get_ticks_msec()
+	g.blocked = blocked
 	# Consume cumulative edges monotonically; do not replay a dropped action
 	# on reopening a menu or overwrite one not yet consumed by physics.
 	var fresh := {"jump": n_jumps > g.jumps, "action": n_actions > g.actions,
@@ -312,6 +318,8 @@ func _send_snapshot() -> void:
 			rows[0].append(g.honey_for(slot) if g else 0)
 			rows[0].append(cold.state() if cold else [])                 # (what the bee cave's up to: world/bog_sneeze.gd)
 		rpc_id(id,"_snapshot", rows, [], main.weather.kind if main.weather else "snow", g.gold_for(slot) if g else 0, carts)
+	# Ordinary snow fights share host authority; send their own small visual rows.
+	_sync_snow_enemies()
 	# Queue every guest's essential state before lower-priority NPC packets.
 	for id in guests:
 		for say in speech:
@@ -619,6 +627,7 @@ func pick(char_name: String) -> void:
 # ------------------------------------------------------------------
 
 func stop() -> void:
+	_clear_snow_replicas()
 	if peer:
 		peer.close()
 	multiplayer.multiplayer_peer = null
@@ -689,7 +698,7 @@ func _process(dt: float) -> void:
 		Mode.CLIENT:
 			_sample_edges()
 			if my_slot == 0 and join_deadline_ms > 0 and Time.get_ticks_msec() >= join_deadline_ms:
-				status = "No reply from the host. Check the address and try again."
+				status = "No reply from the host. Check the address and make sure both devices use the same build."
 				stop()
 				return
 			input_t -= dt
@@ -750,3 +759,123 @@ func _read_discovery(socket: PacketPeerUDP, hosting: bool) -> void:
 		if not invited.has(ip):
 			invited[ip] = true
 			host_found.emit(ip, found[ip].name)
+
+# ------------------------------------------------------------------ shared ordinary trail encounters
+
+func snow_remote_ready(slot:int) -> bool:
+	if mode!=Mode.HOST:return false
+	for g in guests.values():
+		if int(g.slot)==slot:
+			return not g.get("blocked",true) and Time.get_ticks_msec()-int(g.last)<=INPUT_STALE_MS
+	return false
+
+
+func snow_actor_ready(slot:int, actor:Node) -> bool:
+	if not snow_remote_ready(slot) or not is_instance_valid(actor):return false
+	for g in guests.values():
+		if int(g.slot)!=slot:continue
+		var known:Dictionary=g.get("snow_known",{})
+		var entry:Dictionary=known.get(actor.get_instance_id(),{})
+		return bool(entry.get("ready",false))
+	return false
+
+
+func _sync_snow_enemies() -> void:
+	if mode!=Mode.HOST:return
+	var director=main.get_node_or_null("SnowEnemyEncounters")
+	var actors:Dictionary={}
+	if is_instance_valid(director):
+		for actor in director.get_children():
+			# Includes retreating and defeat-animation actors that have been
+			# removed from the active pack; never sends opening story actors.
+			if actor.has_method("network_row") and not actor.network_replica and not actor.is_queued_for_deletion():
+				actors[actor.get_instance_id()]=actor
+	_snow_stamp+=1
+	for id in guests:
+		var g:Dictionary=guests[id]
+		var pl=main.player(int(g.slot))
+		if pl==null or not is_instance_valid(pl.pet):continue
+		var known:Dictionary=g.get("snow_known",{})
+		var nearby:Dictionary={}
+		for actor_id in actors:
+			var actor:Node3D=actors[actor_id]
+			var radius:=SNOW_RELEASE_RADIUS if known.has(actor_id) else SNOW_INTEREST_RADIUS
+			if actor.global_position.distance_to(pl.pet.global_position)<=radius:nearby[actor_id]=actor
+		for actor_id in known.keys():
+			if not nearby.has(actor_id):
+				rpc_id(id,"_snow_remove",actor_id,_snow_stamp)
+				known.erase(actor_id)
+		for actor_id in nearby:
+			var actor=nearby[actor_id]
+			var row:Array=actor.network_row()
+			if not known.has(actor_id):
+				known[actor_id]={"stamp":_snow_stamp,"ready":false,"sent":Time.get_ticks_msec()}
+				rpc_id(id,"_snow_spawn",actor_id,_snow_stamp,actor.zone_id,actor.origin,actor.commander,row)
+			elif known[actor_id].ready:
+				rpc_id(id,"_snow_pose",actor_id,_snow_stamp,row)
+			elif Time.get_ticks_msec()-int(known[actor_id].sent)>=1000:
+				# A title join may still be constructing its local world.
+				# Re-send idempotent admission, never enable damage without ACK.
+				known[actor_id].sent=Time.get_ticks_msec()
+				rpc_id(id,"_snow_spawn",actor_id,int(known[actor_id].stamp),actor.zone_id,actor.origin,actor.commander,row)
+		g.snow_known=known
+
+
+@rpc("authority","reliable")
+func _snow_spawn(actor_id:int, stamp:int, zone:String, origin:Vector3, commander:bool, row:Array) -> void:
+	if not is_guest() or row.size()!=12:return
+	if stamp<=int(_snow_revisions.get(actor_id,-1)):
+		if is_instance_valid(_snow_replicas.get(actor_id)):rpc_id(1,"_snow_ready",actor_id,stamp)
+		return
+	var director=main.get_node_or_null("SnowEnemyEncounters")
+	if not is_instance_valid(director):return
+	var old=_snow_replicas.get(actor_id)
+	if is_instance_valid(old):old.queue_free()
+	var script=load("res://scripts/snow_enemy.gd")
+	if script==null:return
+	var actor=script.new().build(director,zone,origin,commander,1)
+	actor.make_network_replica()
+	director.add_child(actor,true)
+	if not actor.apply_network_row(row,stamp):
+		actor.queue_free()
+		return
+	_snow_replicas[actor_id]=actor
+	_snow_revisions[actor_id]=stamp
+	rpc_id(1,"_snow_ready",actor_id,stamp)
+
+
+@rpc("any_peer","reliable")
+func _snow_ready(actor_id:int, stamp:int) -> void:
+	var id:=multiplayer.get_remote_sender_id()
+	if mode!=Mode.HOST or not guests.has(id):return
+	var known:Dictionary=guests[id].get("snow_known",{})
+	if known.has(actor_id) and int(known[actor_id].stamp)==stamp:
+		known[actor_id].ready=true
+
+
+@rpc("authority","unreliable")
+func _snow_pose(actor_id:int, stamp:int, row:Array) -> void:
+	if not is_guest() or stamp<=int(_snow_revisions.get(actor_id,-1)):return
+	var actor=_snow_replicas.get(actor_id)
+	if is_instance_valid(actor) and actor.apply_network_row(row,stamp):
+		_snow_revisions[actor_id]=stamp
+
+
+@rpc("authority","reliable")
+func _snow_remove(actor_id:int, stamp:int) -> void:
+	if not is_guest() or stamp<=int(_snow_revisions.get(actor_id,-1)):return
+	_snow_revisions[actor_id]=stamp
+	var actor=_snow_replicas.get(actor_id)
+	if is_instance_valid(actor):
+		actor.hide()
+		actor.queue_free()
+	_snow_replicas.erase(actor_id)
+
+
+func _clear_snow_replicas() -> void:
+	for actor in _snow_replicas.values():
+		if is_instance_valid(actor):
+			actor.hide()
+			actor.queue_free()
+	_snow_replicas.clear()
+	_snow_revisions.clear()

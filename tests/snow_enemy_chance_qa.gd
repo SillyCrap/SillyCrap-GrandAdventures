@@ -35,14 +35,14 @@ func run()->void:
  var at:=ground(d,edge-axis*1.5)
  var elevation:float=at.y
  var chance:float=DIRECTOR.encounter_chance(elevation)
- check(is_equal_approx(DIRECTOR.encounter_chance(-20.),.20) and is_equal_approx(DIRECTOR.encounter_chance(90.),.375) and is_equal_approx(DIRECTOR.encounter_chance(192.),.55),"height increases odds 20–55 percent")
+ check(is_equal_approx(DIRECTOR.encounter_chance(-20.),.35) and is_equal_approx(DIRECTOR.encounter_chance(90.),.525) and is_equal_approx(DIRECTOR.encounter_chance(192.),.70),"height increases odds 35–70 percent")
  var lottery:=RandomNumberGenerator.new();lottery.seed=751
  var low:=0;var high_count:=0
  for i in 10000:
   var r:=lottery.randf()
   if r<DIRECTOR.encounter_chance(0.):low+=1
   if r<DIRECTOR.encounter_chance(180.):high_count+=1
- check(absf(float(low)/10000.-.20)<.02 and absf(float(high_count)/10000.-.55)<.02,"seeded sample probabilities match intended tuning")
+ check(absf(float(low)/10000.-.35)<.02 and absf(float(high_count)/10000.-.70)<.02,"seeded sample probabilities match intended tuning")
  # Choose deterministic RNG states for one genuine miss, then a hit.
  var miss_seed:=0;var hit_seed:=0
  for seed_ in range(1,500):

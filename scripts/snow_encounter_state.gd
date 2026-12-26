@@ -2,7 +2,7 @@ extends RefCounted
 ## Host-local shared clearance cooldowns. Live enemy occupancy/partial attempts
 ## belong to the director, never the save. A cleared zone receives exactly two
 ## qualified distinct-settlement arrivals before becoming eligible on fresh entry.
-const ZONES := ["snow_east_approach", "snow_west_approach", "snow_lowland_west_pass", "snow_upper_east_approach", "snow_spires_approach"]
+const ZONES := ["snow_east_approach", "snow_west_approach", "snow_lowland_west_pass", "snow_upper_east_approach", "snow_spires_approach", "snow_high_ridge_approach", "snow_manor_road_approach", "snow_mine_approach", "snow_camper_approach"]
 const REQUIRED_TRAVELS := 2
 const ARRIVAL_DWELL := 0.65
 const MIN_ROUTE_DISTANCE := 18.0
@@ -114,10 +114,18 @@ func observe(main, game, dt: float) -> void:
 	_clock += 1
 	var seen := {}
 	for pl in main.players:
-		if pl == null or pl.leaving or pl.remote or not is_instance_valid(pl.pet):
+		if pl == null or pl.leaving or not is_instance_valid(pl.pet):
 			continue
 		var pet = pl.pet
 		var slot: int = pl.slot
+		if pl.remote:
+			# Only an admitted, fresh, unblocked authoritative host avatar
+			# may contribute. Pauses, disconnects and missing transport
+			# invalidate its journey instead of inventing travel credit.
+			var net = main.get("net")
+			if not is_instance_valid(net) or net.mode!=1 or not net.has_method("snow_remote_ready") or not net.snow_remote_ready(slot):
+				_journeys.erase(slot)
+				continue
 		if main.player(slot) != pl or game.wallet_owner(pet) != slot:
 			continue
 		if not pet is CharacterBody3D or not pet.can_return_to_checkpoint() or not pet.global_position.is_finite():

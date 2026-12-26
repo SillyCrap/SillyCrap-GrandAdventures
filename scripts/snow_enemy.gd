@@ -46,6 +46,10 @@ const POM_EYE_SECONDARY := preload("res://scripts/pom_eye_secondary_motion.gd")
 const COMMANDER_SNOW_FIT := preload("res://scripts/commander_snow_fit.gd")
 const DIMENSION_ANIME_FX := preload("res://scripts/dimension_anime_fx.gd")
 static var commander_snow_meshes:Array[ArrayMesh]=[]
+var network_replica := false
+var _network_revision := -1
+var _network_position := Vector3.ZERO
+var _network_mesh := Transform3D.IDENTITY
 var controller: Node3D
 var commander := false
 var life := 2
@@ -779,6 +783,12 @@ func begin_retreat(floor_y: float) -> void:
   puff.emitting=true
 
 func _physics_process(dt: float) -> void:
+ if network_replica:
+  # Visual interpolation only; never move_and_slide or run AI/damage.
+  global_position=global_position.lerp(_network_position,minf(1.,dt*22.))
+  mesh_root.transform=mesh_root.transform.interpolate_with(_network_mesh,minf(1.,dt*22.))
+  _snow_step(dt)
+  return
  clock+=dt
  if burrow_left>0.0:
   # The original visible pose descends into the same real snow surface.
@@ -920,6 +930,7 @@ func _physics_process(dt: float) -> void:
 # Pet's real slide-contact _hit_folk branch supplies deliberate ram authority.
 # Generic swipes, explosions, NPC bumps, or direct get_hit calls never win.
 func accept_player_ram(source: Node3D, direction: Vector3, force: float, epoch: int) -> bool:
+ if network_replica:return false
  return is_instance_valid(controller) and controller.accept_player_ram(self,source,direction,force,epoch)
 
 func get_hit(_direction: Vector3, _force: float, _source: Node3D=null) -> void:
@@ -933,6 +944,7 @@ func set_roster_size(roster_size: int) -> void:
  life=maximum_life-hits_taken
 
 func take_ram(source: Node3D, direction: Vector3, epoch: int) -> bool:
+ if network_replica:return false
  var id:=source.get_instance_id()
  if life<=0 or epoch<=int(ram_epochs.get(id,0)):return false
  ram_epochs[id]=epoch
@@ -953,7 +965,7 @@ func take_ram(source: Node3D, direction: Vector3, epoch: int) -> bool:
  return true
 
 func defeat(direction: Vector3) -> void:
- if life<=0:return
+ if network_replica or life<=0:return
  life=0
  staff_started=-10.0
  staff_previous.clear()
@@ -971,3 +983,58 @@ func defeat(direction: Vector3) -> void:
 
 
 
+
+## Host visual state. One small Variant row per actor; no arbitrary resource paths.
+func network_row() -> Array:
+ var clip:String=anim.assigned_animation if is_instance_valid(anim) else ""
+ var elapsed:float=anim.current_animation_position if is_instance_valid(anim) and clip!="" else 0.
+ return [global_position,mesh_root.transform,clip,elapsed,life,maximum_life,visible,
+  emerge_left,burrow_left,dimensional_fx.phase if is_instance_valid(dimensional_fx) else "",
+  anim.is_playing() if is_instance_valid(anim) else false, shed_done]
+
+
+func make_network_replica() -> void:
+ network_replica=true
+ collision_layer=0
+ collision_mask=0
+ for item in find_children("*","CollisionShape3D",true,false):
+  item.disabled=true
+ remove_from_group("snow_ambush_enemy")
+
+
+## Always supplied by host; stale reordered UDP rows never resurrect an
+## actor. The first reliable row installs pose immediately before exposure.
+func apply_network_row(row:Array, revision:int) -> bool:
+ if not network_replica or revision<=_network_revision or row.size()!=12:return false
+ if not row[0] is Vector3 or not row[1] is Transform3D or not row[0].is_finite() or not row[1].is_finite():return false
+ var first:=_network_revision<0
+ var was_burrowing:=burrow_left>0.
+ _network_revision=revision
+ _network_position=row[0]
+ _network_mesh=row[1]
+ if first:
+  global_position=_network_position
+  mesh_root.transform=_network_mesh
+ life=int(row[4])
+ maximum_life=int(row[5])
+ visible=bool(row[6])
+ emerge_left=float(row[7])
+ burrow_left=float(row[8])
+ if is_instance_valid(anim):
+  var clip:=str(row[2])
+  if anim.has_animation(clip):
+   if anim.assigned_animation!=clip:
+    _play(clip)
+   if bool(row[10]):
+    if not anim.is_playing():anim.play(clip)
+   else:anim.pause()
+   var elapsed:=clampf(float(row[3]),0.,anim.get_animation(clip).length)
+   if first or not bool(row[10]) or absf(anim.current_animation_position-elapsed)>.13:anim.seek(elapsed,true)
+ if bool(row[11]) and not shed_done:_release_crown_snow()
+ if is_instance_valid(dimensional_fx) and str(row[9])!="" and dimensional_fx.phase!=str(row[9]):
+  dimensional_fx.set_phase(str(row[9]))
+ if is_instance_valid(dimensional_fx) and emerge_left>0.:dimensional_fx.update_emergence(global_position.y)
+ if burrow_left>0. and not was_burrowing and is_instance_valid(puff):
+  puff.restart()
+  puff.emitting=true
+ return true

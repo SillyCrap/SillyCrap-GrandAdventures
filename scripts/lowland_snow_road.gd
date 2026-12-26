@@ -2,6 +2,14 @@ extends RefCounted
 ## Ordinary lowland road for real adventures, NOT the scripted Jade-town opening.
 ## Jade Valley/Bog are mild/green; do not emit snow bursts there.
 const KEY := "snow_lowland_west_pass"
+const CAMP_KEY := "snow_camper_approach"
+# Dusty the Wanderer's tent at (-44,-13.5) is protected. This surveyed
+# West Pass shoulder is just downhill from the tent and before the mild
+# green valley. One Pom-Eye fits without blocking the narrow trail.
+const CAMP_CORRIDOR:=Rect2(-62.,-19.5,15.,17.)
+const CAMP_WINDOWS:=[
+	{"key":"dusty_tent_downhill","bounds":Rect2(-58.31869,-15.66935,8.199122,9.089313),"center":Vector2(-54.21913,-11.12469),"axis":Vector2(-8.,-10.),"jitter":Vector2.ZERO,"surface":"lowland_camper","narrow_stagger":true,"lane_offsets":[-.67,.68],"pack_count":1}
+]
 const FLAG := "--experimental-lowland-snow"
 const ROUTE_A := Vector3(-42.0,-3.5,-7.0) # Valley.TRAIL stores x,z,y
 const ROUTE_B := Vector3(-53.0,-8.0,-12.0)
@@ -31,16 +39,19 @@ static func windows(route: Array) -> Array:
 
 
 static func is_window(data: Dictionary) -> bool:
-	return data.get("surface","") == "lowland_west_pass"
+	return data.get("surface","") in ["lowland_west_pass","lowland_camper"]
 
 
 static func near(at: Vector3) -> bool:
-	return at.is_finite() and CORRIDOR.has_point(Vector2(at.x,at.z))
+	return at.is_finite() and (CORRIDOR.has_point(Vector2(at.x,at.z)) or CAMP_CORRIDOR.has_point(Vector2(at.x,at.z)))
 
 
 static func authored_safe(data: Dictionary) -> bool:
 	if not is_window(data): return false
 	var bounds: Rect2 = data.bounds
+	if data.get("surface","")=="lowland_camper":
+		var tent:=Vector2(-44.,-13.5)
+		return CAMP_CORRIDOR.encloses(bounds.grow(1.)) and tent.distance_to(tent.clamp(bounds.position,bounds.end))>=5.3 and not bounds.grow(2.).intersects(OPENING) and not bounds.grow(2.).intersects(JADE_TOWN)
 	return CORRIDOR.encloses(bounds.grow(1.5)) and not bounds.grow(2.0).intersects(OPENING) \
 		and not bounds.grow(2.0).intersects(JADE_TOWN)
 
@@ -61,6 +72,17 @@ static func actual_windows(main: Node3D) -> Array:
 	if not actual_host(main): return []
 	var valley: Script = load("res://scripts/valley.gd")
 	return windows(valley.pass_trail())
+
+
+static func camper_windows(route:Array)->Array:
+	for i in route.size()-1:
+		if route[i]==Vector3(-53.,-8.,-12.) and route[i+1]==Vector3(-61.,-18.,-17.6):
+			return CAMP_WINDOWS.duplicate(true)
+	return []
+
+static func actual_camper_windows(main:Node3D)->Array:
+	if not actual_host(main):return []
+	return camper_windows(load("res://scripts/valley.gd").pass_trail())
 
 
 static func story_allows(chapter) -> bool:

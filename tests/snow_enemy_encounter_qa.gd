@@ -209,7 +209,7 @@ func travel_gate(main,d,p,game)->void:
 	await enter(d,p)
 	check(d.pack_for(EAST).size()==3,"later entry remains available after retreat")
 	main.net=DummyNet.new();main.net.mode=1;d._physics_process(.016)
-	check(d.pack_for(EAST).is_empty() and game.snow_zone_ready(EAST),"mid-attempt online transition removes unsynchronized pack without clearing")
+	check(d.pack_for(EAST).is_empty() and game.snow_zone_ready(EAST),"mid-attempt unsupported fake-host transition removes unsynchronized pack without clearing")
 	main.net.mode=0;await outside(d,p)
 
 func scale_trials(main,d,p,game) -> void:
@@ -287,7 +287,7 @@ func run() -> void:
 	check(d.pack_for(EAST).is_empty(),"frozen player cannot trigger")
 	p.frozen=false;await outside(d,p)
 	main.net.mode=1;await enter(d,p)
-	check(d.pack_for(EAST).is_empty(),"online encounter disabled")
+	check(d.pack_for(EAST).is_empty(),"unsupported fake host without replica transport remains disabled")
 	main.net.mode=0;await outside(d,p)
 	var data:Dictionary=d.selected_stretch(EAST)
 	var edge:Vector2=d._axis_edge(data,-1.)

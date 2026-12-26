@@ -1,5 +1,7 @@
 # Entry-triggered, spatially randomized snow ambushes — owner rules, Dec 23
 
+**Dec 26 update:** Earlier offline-only network restrictions and original placement/density descriptions below are historical. The current shared host transport and route expansion are documented in [LAN synchronization](snow-enemy-lan.md) and [route density](SNOW_ROUTE_DENSITY_DEC26.md). The authored safety, personal health, clear/retreat and travel rules remain in effect.
+
 This replaces the older unhooked random-timer prototype described in `docs/snow-enemy-source-and-pack-qa.md`. It does not replace either authentic owner-supplied Pom-Eye or General Pom-Kai model, texture, rig, or animation source.
 
 ## Play rule

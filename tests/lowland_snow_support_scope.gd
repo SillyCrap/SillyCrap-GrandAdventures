@@ -20,7 +20,7 @@ class Host extends Node3D:
 	func _ready():add_child(level)
 class Land extends RefCounted:
 	var g
-class Story extends RefCounted:
+class StoryFixture extends RefCounted:
 	var now: String
 	func stage():return now
 var checks:=0
@@ -54,7 +54,7 @@ func run():
 	check(ROAD.windows([source[0],source[1],Vector3(-53,-9,-12)]).is_empty(),"changed authored route withholds candidate")
 	var data:Dictionary=candidates[0]
 	check(not data.bounds.grow(2).intersects(ROAD.OPENING) and not data.bounds.grow(2).intersects(ROAD.JADE_TOWN),"disjoint opening and Jade town")
-	var story:=Story.new();story.now="initial_ambush"
+	var story:=StoryFixture.new();story.now="initial_ambush"
 	check(not ROAD.story_allows(story),"opening ambush reserves ordinary lowland pack")
 	story.now="dormant"
 	check(ROAD.story_allows(story),"dormant opening doesn't grant story enrollment or prevent ordinary route")
