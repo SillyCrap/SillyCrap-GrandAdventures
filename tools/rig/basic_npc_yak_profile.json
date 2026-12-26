@@ -1,0 +1,50 @@
+{
+  "model_key": "yak",
+  "cast_name": "Moo Shu",
+  "candidate_sha256": "e603ec65ccede19bd0be2cb2051b4a5259743bb06846cb52f13770df4bd70c42",
+  "idle_bones": [
+    "neck",
+    "head",
+    "tail"
+  ],
+  "walk_bones": [
+    "root",
+    "hips",
+    "chest",
+    "neck",
+    "head",
+    "tail",
+    "frontupper.L",
+    "frontlower.L",
+    "frontfetlock.L",
+    "frontupper.R",
+    "frontlower.R",
+    "frontfetlock.R",
+    "backupper.L",
+    "backlower.L",
+    "backfetlock.L",
+    "backupper.R",
+    "backlower.R",
+    "backfetlock.R"
+  ],
+  "feet": [
+    [
+      "frontfetlock.L"
+    ],
+    [
+      "frontfetlock.R"
+    ],
+    [
+      "backfetlock.L"
+    ],
+    [
+      "backfetlock.R"
+    ]
+  ],
+  "max_contact": 0.04,
+  "contact_allowance": 0.003,
+  "min_lift": 0.025,
+  "lift_allowance": 0.004,
+  "idle_allowance": 0.001,
+  "min_support": 0.54
+}

@@ -2,8 +2,12 @@ extends RefCounted
 ## Native-authoring-only idle/walk deltas. Apply once, after the role's
 ## existing gait override. All unselected pose tracks and every other action
 ## stay owned by the original animation library. No runtime retarget solver.
-const APPROVED := {"playable/larry": "res://animations/basic/playable_larry.res"}
+const APPROVED := {
+	"playable/larry": "res://animations/basic/playable_larry.res",
+	"npc/yak": "res://animations/basic/npc_yak.res",
+}
 static var _libraries: Dictionary = {}
+static var _cache_mutex := Mutex.new()
 
 static func apply(player: AnimationPlayer, skeleton: Skeleton3D, model_key: String, role: String) -> bool:
 	var path: String = APPROVED.get(role + "/" + model_key, "")
@@ -14,6 +18,7 @@ static func apply(player: AnimationPlayer, skeleton: Skeleton3D, model_key: Stri
 		return false
 	var original := player.get_animation_library(&"")
 	var cache_key := [original, payload]
+	_cache_mutex.lock()
 	if not _libraries.has(cache_key):
 		var replacement := original.duplicate() as AnimationLibrary
 		for action in [&"idle", &"walk"]:
@@ -29,8 +34,10 @@ static func apply(player: AnimationPlayer, skeleton: Skeleton3D, model_key: Stri
 			replacement.remove_animation(action)
 			replacement.add_animation(action, clip)
 		_libraries[cache_key] = replacement
+	var cached: AnimationLibrary = _libraries[cache_key]
+	_cache_mutex.unlock()
 	player.remove_animation_library(&"")
-	player.add_animation_library(&"", _libraries[cache_key])
+	player.add_animation_library(&"", cached)
 	return true
 
 static func compatible(player: AnimationPlayer, skeleton: Skeleton3D, model_key: String, role: String, payload: AnimationLibrary) -> bool:

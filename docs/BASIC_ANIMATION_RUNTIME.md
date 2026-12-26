@@ -28,3 +28,18 @@ godot --headless --path . --script tests/basic_motion_qa.gd
 ```
 
 Use fresh disposable XDG data/config/cache for QA. Author tool runs the original Pet setup and captures the original role library before `_ready` so it is also reproducible after the runtime hook. Do not replace the exact runtime asset with a candidate if it fails the original rig, contact, clip/path, or action-identity tests. Other character profiles remain pending explicit enrolled native QA; existing stock idle/walk continues until verified. Character-specific movement systems (e.g. Casey upgraded playable rig, Carl jump, Walter wing dynamics, Stiffles contact, Cheeks/chef specials, HoneySlug procedural, snow/flight/cinematic actors) must be integrated in their own role and maintain their original behavior.
+
+
+## Actual ordinary Yak (Moo Shu) — native runtime
+
+Only the ordinary NPC model key `yak` is enrolled, never a playable or Tarot role. Source and authored placement remain unchanged, including Moo Shu's existing stationary routine (`roam=0`). Original rig 18 joints, reviewed Blender candidate SHA-256 `e603ec65ccede19bd0be2cb2051b4a5259743bb06846cb52f13770df4bd70c42` (one extra wrapper; maximum native mapped rest error 4.005e-6). Native original-role author confirms 80/80, weighted soles sampled through actual original skin; idle head, neck and tail only, identical foot contact to stock. Walk retains original cadence and leg articulation, minimum 1.5 cm sole support fraction improves 54.17% → 85.83%; minimum swing lift .02856 → .02949 m; maximum contact error .00407 → .00497 m. Native delta `animations/basic/npc_yak.res`, 29,629 B, SHA-256 `809fb43ec0336917f5a1af1b4d6770e6d00d5e7922e1e7c6c8d16525d37f724a`. No mesh/texture/bind change.
+
+Actual `Npc.setup` applies the guarded role delta after the original `CharacterWalk.apply`; a mutex protects shared replacement library creation. Actual two NPC instances use independent skeletons; all unselected keys and other actions retained; canonical authored placement/state/roam unchanged; explicit native walk/idle/run/act and existing network puppet animation selector verified. Native NPC runtime **83/83**, existing Larry native regression **155/155**, both exit 0. These are scoped actual Godot tests with exact production NPC/Pet/folk/CharacterWalk sources; not a full-world route or network hardware claim.
+
+```bash
+godot --headless --path . --script tools/rig/author_basic_npc.gd -- /absolute/path/to/reviewed_yak.glb tools/rig/basic_npc_yak_profile.json /absolute/new/output/npc_yak.res
+godot --headless --path . --script tests/basic_npc_motion_qa.gd
+godot --headless --path . --script tests/basic_motion_qa.gd
+```
+
+Use fresh disposable XDG data/config/cache. Rat and Bear remain candidates until their own exact native authoring and runtime checks pass. Tarot roster remains separate per owner clarification.

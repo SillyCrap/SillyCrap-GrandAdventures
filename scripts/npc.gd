@@ -179,6 +179,7 @@ func setup(def: Dictionary, folk_) -> Npc:
 	if has_walk_style:
 		walk_style = TOWN_WALK.STYLES[model_key]
 	preload("res://scripts/character_walk.gd").apply(anim, model_key)
+	preload("res://scripts/basic_motion.gd").apply(anim, _find_skeleton(model), model_key, "npc")
 	if anim:
 		for a in ["idle", "walk", "run", "sit"]:
 			if anim.has_animation(a):
