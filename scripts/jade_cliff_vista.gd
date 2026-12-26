@@ -2,6 +2,7 @@ extends Node3D
 ## Cliffworks' distant lookouts: Walter's flock and Gloom's high dolphins.
 ## Volcano now owns the crater plume, including its fallout. No collision.
 
+const AIR_ROUTE=preload("res://scripts/world/walter_air_routes.gd")
 const BIRDS := 5
 const FLOCK_GROUP := "gloom_cart_sky_penguins"
 const FLIGHT_CENTER := Vector3(-287.0,213.0,-828.5)
@@ -62,7 +63,10 @@ func _install_gliders() -> void:
 	_gliders.multimesh = mm
 	_gliders.material_override = SkyLife.bird_material()
 	_gliders.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_gliders.custom_aabb=AABB(FLIGHT_CENTER-Vector3(55,24,59),Vector3(110,48,118))
+	var sky_bounds:=AABB(AIR_ROUTE.point(6,0.),Vector3.ZERO)
+	for i in AIR_ROUTE.SAMPLES:
+		sky_bounds=sky_bounds.expand(AIR_ROUTE.point(6,TAU*i/AIR_ROUTE.SAMPLES))
+	_gliders.custom_aabb=sky_bounds.grow(16.)
 	add_child(_gliders)
 	bird_positions.resize(BIRDS)
 	_rejoin.resize(BIRDS)
@@ -307,8 +311,7 @@ func _process(delta: float) -> void:
 
 
 func _flight(a: float) -> Vector3:
-	return FLIGHT_CENTER+Vector3(cos(a)*FLIGHT_RADIUS.x,
-		4.9*sin(a*2.0+0.81)+2.9*cos(a),sin(a)*FLIGHT_RADIUS.y)
+	return AIR_ROUTE.point(6,a)
 
 
 func _update_vista() -> void:

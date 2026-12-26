@@ -39,7 +39,9 @@ func build(level,stream_options:Dictionary={}) -> Node3D:
 		for n in houses(): var big: Vector3 = n.get_meta("size", Vector3.ZERO); if big.y > 6.5 and big.x > 5.0: n.add_child(WindFx.ridge(Vector3(-big.x * 0.28, big.y, 0), Vector3(big.x * 0.28, big.y, 0)))
 	var hit := []                                                               # (what a stray bird might fly into)
 	for n in houses(): var top: float = (n.get_meta("size", Vector3(6, 6, 5)) as Vector3).y; for w in [Vector3(-1.6, 2.4, 2.8), Vector3(1.4, 3.4, 2.8), Vector3(0, top * 0.8, 1.0)]: hit.append(n.transform * w)
-	flock = Flock.new().build(Vector3(0, 0, 0), hit); add_child(flock)
+	var ground_query:Callable=level.terrain.ground_y if level and is_instance_valid(level.terrain) else LAND.ground_y
+	var roof_floor:=Flock.safe_floor(ground_query,made.values())
+	flock = Flock.new().build(Vector3(0, 0, 0), hit,roof_floor); add_child(flock)
 	return self
 
 

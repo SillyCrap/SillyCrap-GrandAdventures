@@ -10,6 +10,27 @@ const SKY_INTEREST=preload("res://scripts/world/sky_point_interest.gd")
 const SKY_REVEAL=preload("res://scripts/world/sky_cloud_reveal.gd")
 var birds: Array = []               # {node, vel, crash_at (Vector3 or null), gone}
 var centre := Vector3.ZERO
+var flight_floor:=NAN
+const FLIGHT_RADIUS:=32.
+# Authored building geometry replaces a guessed village height. Called once.
+static func safe_floor(ground:Callable,houses:Array)->float:
+	var roof:=-INF
+	for x in range(-36,37,2):
+		for z in range(-36,37,2):roof=maxf(roof,float(ground.call(float(x),float(z))))
+	for house in houses:
+		if not is_instance_valid(house):continue
+		var size:Vector3=house.get_meta("size",Vector3.ZERO)
+		roof=maxf(roof,house.position.y+size.y)
+		for geo in house.find_children("*","MeshInstance3D",true,false):
+			if geo.mesh==null:continue
+			var xf:Transform3D=geo.transform
+			var node:Node=geo.get_parent()
+			while node!=house and node is Node3D:
+				xf=node.transform*xf;node=node.get_parent()
+			var bounds:AABB=house.transform*xf*geo.mesh.get_aabb()
+			if Rect2(-36.,-36.,72.,72.).intersects(Rect2(bounds.position.x,bounds.position.z,bounds.size.x,bounds.size.z)):
+				roof=maxf(roof,bounds.end.y)
+	return maxf(43.,roof+4.0)
 var t := 0.0
 var next_crash := 6.0
 var crashes := 0
@@ -18,8 +39,10 @@ var wing_mat: StandardMaterial3D
 var feather_mat: StandardMaterial3D
 
 
-func build(at: Vector3, things_to_hit: Array) -> Flock:
+func build(at: Vector3, things_to_hit: Array, roof_floor:=NAN) -> Flock:
 	centre = at
+	flight_floor=roof_floor
+	if is_finite(flight_floor):centre.y=maxf(centre.y,flight_floor+3.)
 	targets = things_to_hit
 	wing_mat = StandardMaterial3D.new()
 	wing_mat.albedo_color = Color(0.15, 0.13, 0.14)
@@ -198,12 +221,31 @@ func _process(dt: float) -> void:
 			var steer := (goal - n.position).normalized() * 2.2 + sep * 2.5
 			if k > 0:
 				steer += (align / k - v) * 0.6 + ((coh / k) - n.position) * 0.5
+			if is_finite(flight_floor):
+				var off:= (n.position-centre).slide(Vector3.UP)
+				if off.length()>24.:steer-=off.normalized()*minf(4.,(off.length()-24.)*.7)
+				if n.position.y<flight_floor+3.:steer.y+=minf(4.,(flight_floor+3.-n.position.y)*1.5)
 			v += (steer + w) * dt * 2.0
 			v = v.limit_length(7.0)
 			if v.length() < 3.0:
 				v = v.normalized() * 3.0
-		e.vel = v
-		n.position += v * dt
+		var proposed:Vector3=n.position+v*dt
+		if is_finite(flight_floor):
+			if e.crash_at!=null:
+				var q:=PhysicsRayQueryParameters3D.create(to_global(n.position),to_global(proposed),1)
+				var hit:=get_world_3d().direct_space_state.intersect_ray(q)
+				if not hit.is_empty():
+					n.global_position=hit.position+hit.normal*.08;_poof(e);continue
+			else:
+				var horizontal:Vector3=(proposed-centre).slide(Vector3.UP)
+				if horizontal.length()>FLIGHT_RADIUS:
+					var rim:=centre+horizontal.limit_length(FLIGHT_RADIUS)
+					proposed.x=rim.x;proposed.z=rim.z
+					v-=horizontal.normalized()*maxf(0.,v.dot(horizontal.normalized()))
+				if proposed.y<flight_floor:
+					proposed.y=flight_floor;v.y=maxf(.5,v.y)
+			e.vel = v
+		n.position = proposed
 		if v.length() > 0.1:
 			n.look_at(n.position + v, Vector3.UP)
 		var flap := sin(t * 22.0 + e.phase) * 0.9                  # wings

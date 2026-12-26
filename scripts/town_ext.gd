@@ -22,7 +22,7 @@ func build(level_) -> TownExt:
 	_skyline()
 	_cliff_temples()
 	_mountain_paths()
-	sky = SkyLife.new().build()
+	sky = SkyLife.new().build(true)
 	add_child(sky)
 	dolphins = SkyDolphins.new().build()
 	add_child(dolphins)

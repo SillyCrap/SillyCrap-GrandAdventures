@@ -16,6 +16,8 @@ const FLOCKS := [   # centre of the loop, radii (x, z), height, speed (rad/s), b
 	[Vector3(0, 0, -160), Vector2(140, 50), 70.0, -0.035, 9],
 	[Vector3(-120, 0, -40), Vector2(40, 90), 48.0, 0.05, 6],
 ]
+const AIR_ROUTE=preload("res://scripts/world/walter_air_routes.gd")
+var authored_routes:=false
 const SKY_INTEREST=preload("res://scripts/world/sky_point_interest.gd")
 const SKY_REVEAL=preload("res://scripts/world/sky_cloud_reveal.gd")
 const SCENIC_POSE := preload("res://scripts/visual/walter_scenic_pose.gd")
@@ -52,13 +54,19 @@ var released := 0                  # lanterns let go so far (tests)
 var rng := RandomNumberGenerator.new()
 
 
-func build() -> SkyLife:
+func build(world_routes:=false) -> SkyLife:
 	name = "SkyLife"
 	rng.seed = 7
+	authored_routes=world_routes
 	var count := 0
-	for f in FLOCKS:
-		flocks.append({"centre": f[0], "radii": f[1], "h": f[2], "speed": f[3], "n": f[4], "a": rng.randf() * TAU})
-		count += f[4]
+	for i in FLOCKS.size():
+		var f:Array=FLOCKS[i]
+		var row:Dictionary={"centre": f[0], "radii": f[1], "h": f[2], "speed": f[3], "n": f[4], "a": rng.randf() * TAU}
+		if world_routes:
+			var r:Array=AIR_ROUTE.ROUTES[i]
+			row.merge({"route":i,"speed":r[3],"n":r[4],"label":r[0]},true)
+		flocks.append(row)
+		count += int(row.n)
 	penguins = _instances(penguin_mesh(), count, bird_material())
 	for i in count:
 		var custom:=Color(rng.randf(),rng.randf_range(0.85,1.2),0,0)
@@ -208,6 +216,7 @@ func straggle(at = null, slide = null) -> bool:
 		if main == null or main.players.is_empty():
 			return false
 		var who: Node3D = main.players[randi() % main.players.size()].pet
+		if authored_routes and not AIR_ROUTE.allowed(who.global_position,16.):return false
 		var from := birds[_tail_bird()] as Vector3
 		var flat := Vector3(who.global_position.x - from.x, 0, who.global_position.z - from.z).normalized()
 		at = who.global_position - flat * 9.0                            # touch down short of them
@@ -223,6 +232,14 @@ func straggle(at = null, slide = null) -> bool:
 		spots.sort_custom(func(a, b): return _spot(a).distance_to(near) < _spot(b).distance_to(near))
 		at = _spot(spots[randi() % mini(3, spots.size())])
 	var k := _tail_bird()
+	if authored_routes:
+		var index:=0;var nearest:=INF
+		for f in flocks:
+			var tail:=index+int(f.n)-1
+			var gap:=to_global(birds[tail]).distance_to(at)
+			if gap<nearest:nearest=gap;k=tail
+			index+=int(f.n)
+		if nearest>180. or not AIR_ROUTE.allowed_segment(to_global(birds[k]),at,16.):return false # no distant cross-mountain or sanctuary pursuit
 	out_k = k
 	var n := Node3D.new(); n.name = "Straggler"
 	add_child(n)
@@ -303,6 +320,8 @@ func _straggler(dt: float) -> void:
 	var e := straggler
 	var n: Node3D = e.node
 	if e.stage != "fly":
+		if authored_routes and not AIR_ROUTE.allowed(n.global_position+e.vel*dt):
+			straggler={};n.queue_free();rejoin=2.;return
 		_straggler_visual(e,_main(),dt)
 		_sliding(e, n, dt)
 		return
@@ -345,7 +364,17 @@ func _straggler(dt: float) -> void:
 			n.look_at(n.global_position + e.vel, Vector3.UP)
 		if e.full:
 			e.full.rotation.z = sin(t * 24.0) * 0.4
-	n.global_position += e.vel * dt
+	var proposed:Vector3=n.global_position+e.vel*dt
+	if authored_routes:
+		if not AIR_ROUTE.allowed(proposed):
+			straggler={};n.queue_free();rejoin=2.;return
+		var q:=PhysicsRayQueryParameters3D.create(n.global_position,proposed,1)
+		var hit:=n.get_world_3d().direct_space_state.intersect_ray(q)
+		if not hit.is_empty():
+			n.global_position=hit.position+hit.normal*.16
+			_crash(_main(),_nearest(_main(),n.global_position))
+			return
+	n.global_position = proposed
 	# Advance the same point before issuing the local visual lease.
 	var main=_main()
 	var near:=_nearest(main,n.global_position)
@@ -469,6 +498,7 @@ func _crash(main, _near: float) -> void:
 
 
 func _loop(f: Dictionary, a: float) -> Vector3:
+	if f.has("route"):return AIR_ROUTE.point(int(f.route),a)
 	return f.centre + Vector3(cos(a) * f.radii.x, f.h + sin(a * 2.0) * 4.0, sin(a) * f.radii.y)
 
 
