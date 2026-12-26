@@ -223,7 +223,16 @@ func make_floor(parent:Node3D)->void:
 
 func create_enemy(c:Controller)->Node3D:
  var e:Node3D=ENEMY.new().build(c,"snow_east_approach",Vector3.ZERO,false,1)
- c.add_child(e);return e
+ c.add_child(e);e.ready_at=INF;return e
+
+func ready_scratch(e:Node3D,player:Node3D)->void:
+ # The new medium roll is tested separately. Approach normally to the
+ # original scratch range while leaving only the readiness timer closed.
+ for i in 200:
+  await frame()
+  if e.emerge_left<=0. and e.is_on_floor() and e.global_position.distance_to(player.global_position)<=2.05:
+   e.ready_at=e.clock
+   return
 
 func run()->void:
  ENEMY=load("res://scripts/snow_enemy.gd")
@@ -244,6 +253,7 @@ func run()->void:
  var samples:Array=[]
  var rise:=0.;var travel:=0.;var min_scale:=1.;var max_scale:=1.;var launch:=Vector3.ZERO
  var actual_strike:=false;var attack_seen:=false;var follow:=false;var landed:=false
+ await ready_scratch(e,player)
  for i in 235:
   await frame()
   if e.eye_attack_at>=0.:
@@ -316,7 +326,7 @@ func run()->void:
   quit(1 if fail else 0);return
  # Dodge away during the same real .48s windup, no retargeting/extra damage.
  e.queue_free();await physics_frame; c.strikes=0;c.markers.clear();c.strike_distances.clear();player.global_position=Vector3(0,0.025,4.6);player.velocity=Vector3.ZERO
- e=create_enemy(c);var dodged:=false
+ e=create_enemy(c);await ready_scratch(e,player);var dodged:=false
  for i in 220:
   await physics_frame
   if e.eye_attack_at>=0. and not dodged and e.clock-e.eye_attack_at>.11:
@@ -325,7 +335,7 @@ func run()->void:
  check(dodged and c.strikes==0,"moving out of range during visible anticipation dodges safely")
  # A ram in flight must cancel the marker and fall to ground, not freeze.
  e.queue_free();await physics_frame;player.global_position=Vector3(0,.025,4.6);player.velocity=Vector3.ZERO
- e=create_enemy(c);var defeated_air:=false
+ e=create_enemy(c);await ready_scratch(e,player);var defeated_air:=false
  for i in 220:
   await physics_frame
   if e.eye_airborne and e.global_position.y>.12:

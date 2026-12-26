@@ -112,6 +112,25 @@ var eye_leap_fired := false
 var eye_airborne := false
 var eye_lunge_direction := Vector3.ZERO
 var eye_spring_phase := 0.0
+# Medium roll is a separate committed ground attack; the close scratch
+# and weighted pounce still use their original native action and timing.
+const ROLL_MIN := 2.10
+const ROLL_MAX := 3.85
+const ROLL_WINDUP := .34
+const ROLL_TRAVEL := .55
+const ROLL_RECOVERY := .60
+const ROLL_SPEED := 5.4
+const ROLL_MAX_DISTANCE := 2.65
+var roll_started := -10.0
+var roll_direction := Vector3.ZERO
+var roll_origin := Vector3.ZERO
+var roll_yaw := 0.0
+var roll_hit_checked := false
+var roll_stopped := false
+var roll_pivot := Vector3(0.,.65,0.)
+var roll_attack_count := 0
+var staff_direction := Vector3.ZERO
+var staff_swing_count := 0
 var opening_stone_emergence := false
 const OPENING_FISSURE := preload("res://scripts/opening_ambush_fissure.gd")
 
@@ -226,6 +245,7 @@ func _ready() -> void:
   anim.pause()
   mesh_root.position.y=0.0
  if commander:_sync_commander_fx_attachments()
+ else:_fit_roll_pivot()
  if is_instance_valid(puff):puff.emitting=true
  if opening_stone_emergence:OPENING_FISSURE.install(self,emerge_duration)
 
@@ -481,6 +501,83 @@ func _snow_step(dt: float) -> void:
    piece.queue_free()
    shed_chunks.remove_at(i)
 
+func _fit_roll_pivot() -> void:
+ # Derive the actual round body's rotation center from the original
+ # visible mesh in its own coordinates, not a substitute sphere.
+ var largest:MeshInstance3D
+ var volume:=0.
+ for item in mesh_root.find_children("*","MeshInstance3D",true,false):
+  var mi:=item as MeshInstance3D
+  var box:=mi.get_aabb()
+  var v:=box.size.x*box.size.y*box.size.z
+  if v>volume:
+   volume=v
+   largest=mi
+ if is_instance_valid(largest):
+  var center:=mesh_root.to_local(largest.to_global(largest.get_aabb().get_center()))
+  if center.is_finite() and center.y>.12:roll_pivot=center
+
+func _roll_live() -> bool:
+ return not commander and clock-roll_started < ROLL_WINDUP+ROLL_TRAVEL+ROLL_RECOVERY
+
+func _begin_roll(direction:Vector3) -> void:
+ _eye_cancel_attack()
+ roll_started=clock
+ roll_direction=direction.slide(Vector3.UP).normalized()
+ roll_yaw=atan2(roll_direction.x,roll_direction.z)
+ roll_origin=global_position
+ roll_hit_checked=false
+ roll_stopped=false
+ roll_attack_count+=1
+ windup_until=clock+ROLL_WINDUP+ROLL_TRAVEL
+ _play("attack")
+
+func _roll_step(dt:float) -> Vector3:
+ var elapsed:=clock-roll_started
+ if elapsed<ROLL_WINDUP:return Vector3.ZERO
+ if elapsed>=ROLL_WINDUP+ROLL_TRAVEL:
+  if windup_until>0.:
+   windup_until=0.
+   cooldown_until=roll_started+ROLL_WINDUP+ROLL_TRAVEL+ROLL_RECOVERY
+   ready_at=clock+2.1
+  roll_hit_checked=true
+  return Vector3.ZERO
+ var aim:=roll_direction*ROLL_SPEED
+ var traveled:float=(global_position-roll_origin).slide(Vector3.UP).length()
+ var left:=ROLL_MAX_DISTANCE-traveled
+ if left<=.03 or not controller.safe_movement(self,aim):roll_stopped=true
+ if is_instance_valid(target):
+  var delta:=target.global_position-global_position
+  var flat:=delta.slide(Vector3.UP)
+  # No homing, no rear/side hits, and only one damage marker.
+  var front:=flat.length()<.1 or roll_direction.dot(flat.normalized())>.55
+  if front and flat.length()<=reach+.13 and absf(delta.y)<.9 and not roll_hit_checked:
+   roll_hit_checked=true
+   if controller.accept_enemy_strike(self,target,delta,attack_force):
+    if is_instance_valid(dimensional_fx):dimensional_fx.pulse(.65)
+  if front and flat.length()<=1.23:roll_stopped=true
+ if roll_stopped:return Vector3.ZERO
+ return roll_direction*minf(ROLL_SPEED,maxf(0.,left/dt))
+
+func _roll_visual() -> void:
+ var elapsed:=clock-roll_started
+ var phase:=clampf((elapsed-ROLL_WINDUP)/ROLL_TRAVEL,0.,1.)
+ # One short cartoon tumble around the measured body center. Only this
+ # visual subtree rotates; collision, floor and authoritative hit stay
+ # on the original upright CharacterBody3D.
+ var pitch:=TAU*smoothstep(0.,1.,phase)
+ var yaw_basis:=Basis(Vector3.UP,roll_yaw)
+ var pose:=yaw_basis*Basis(Vector3.RIGHT,pitch)
+ mesh_root.basis=pose.scaled(Vector3.ONE*scale_visual)
+ mesh_root.position=yaw_basis*(roll_pivot*scale_visual)-pose*(roll_pivot*scale_visual)
+
+func _begin_staff_swing(direction:Vector3) -> void:
+ staff_direction=direction.slide(Vector3.UP).normalized()
+ staff_swing_count+=1
+ windup_until=clock+.74
+ mesh_root.rotation.y=atan2(staff_direction.x,staff_direction.z)
+ _play("attack")
+
 func _eye_begin_attack(d:Vector3) -> void:
  eye_attack_at=clock
  eye_finish_at=clock+.93
@@ -490,6 +587,13 @@ func _eye_begin_attack(d:Vector3) -> void:
  _play("attack")
 
 func _eye_cancel_attack() -> void:
+ if _roll_live() and is_instance_valid(mesh_root):
+  mesh_root.rotation=Vector3(0.,roll_yaw,0.)
+  mesh_root.position=Vector3.ZERO
+ roll_started=-10.
+ roll_direction=Vector3.ZERO
+ roll_hit_checked=false
+ roll_stopped=false
  eye_attack_at=-10.0
  eye_finish_at=-10.0
  eye_leap_fired=false
@@ -613,12 +717,15 @@ func _physics_process(dt: float) -> void:
   velocity.x=0.0;velocity.z=0.0;velocity.y-=18.0*dt
   move_and_slide()
   return
- if windup_until<=0.0:target=controller.closest_target(zone_id,global_position)
+ if windup_until<=0.0 and not _roll_live():target=controller.closest_target(zone_id,global_position)
  var aim:=Vector3.ZERO
- if is_instance_valid(target):
+ if _roll_live():
+  aim=_roll_step(dt)
+  _roll_visual()
+ elif is_instance_valid(target):
   var delta:=target.global_position-global_position
   var d:=delta.slide(Vector3.UP)
-  if d.length()>0.10:
+  if d.length()>0.10 and (not commander or windup_until<=0.0):
    mesh_root.rotation.y=lerp_angle(mesh_root.rotation.y,atan2(d.x,d.z),minf(1.0,dt*12.0))
   if windup_until>0.0:
    if not commander and not eye_leap_fired and clock-eye_attack_at>=EYE_LEAP_AT:
@@ -641,21 +748,22 @@ func _physics_process(dt: float) -> void:
     windup_until=0.0
     cooldown_until=clock+.70
     ready_at=clock+(3.20 if commander else 2.25)
-    if d.length()<reach and absf(delta.y)<1.25:
+    if d.length()<reach and absf(delta.y)<1.25 and (not commander or d.length()<.10 or staff_direction.dot(d.normalized())>.43):
      if controller.accept_enemy_strike(self,target,d,attack_force) and is_instance_valid(dimensional_fx):dimensional_fx.pulse(.65)
   elif clock>=cooldown_until:
    # Deliberate bounded pounce begins from just outside existing reach;
    # range for accepting damage is unchanged and still checked at .48s.
-   if not commander and clock>=ready_at and d.length()<=2.05 and is_on_floor() and absf(delta.y)<.75 and controller.safe_movement(self,d):
+   if not commander and clock>=ready_at and d.length()>=ROLL_MIN and d.length()<=ROLL_MAX and is_on_floor() and absf(delta.y)<.85 and controller.safe_movement(self,d):
+    _begin_roll(d)
+   elif not commander and clock>=ready_at and d.length()<=2.05 and is_on_floor() and absf(delta.y)<.75 and controller.safe_movement(self,d):
     _eye_begin_attack(d)
-   elif d.length()>(reach*.80 if commander else 1.20):
+   elif d.length()>(reach*.95 if commander else 1.20):
     aim=d.normalized()*pace
     if not controller.safe_movement(self,aim):aim=Vector3.ZERO
     _play("run" if aim.length()>2.5 else "walk" if aim.length()>.1 else "idle")
    elif clock>=ready_at:
     if commander:
-     windup_until=clock+.74
-     _play("attack")
+     _begin_staff_swing(d)
     else:_eye_begin_attack(d)
    else:
     _play("idle")
@@ -666,9 +774,15 @@ func _physics_process(dt: float) -> void:
   windup_until=0.0
   if not commander:_eye_cancel_attack()
   _play("idle")
- if not commander:_eye_spring(dt,aim)
- velocity.x=move_toward(velocity.x,aim.x,dt*10.0)
- velocity.z=move_toward(velocity.z,aim.z,dt*10.0)
+ if not commander and not _roll_live():
+  if roll_started>-9.:
+   mesh_root.rotation=Vector3(0.,roll_yaw,0.)
+   mesh_root.position=Vector3.ZERO
+   roll_started=-10.
+  _eye_spring(dt,aim)
+ var accel:=40.0 if _roll_live() else 10.0
+ velocity.x=move_toward(velocity.x,aim.x,dt*accel)
+ velocity.z=move_toward(velocity.z,aim.z,dt*accel)
  velocity.y-=18.0*dt
  move_and_slide()
  if not commander and eye_airborne and is_on_floor():eye_airborne=false
