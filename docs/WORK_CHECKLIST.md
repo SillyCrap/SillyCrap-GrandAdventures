@@ -1236,3 +1236,7 @@ Owner follow-ups, **09:38–09:39 CST:** an actual `Activate` button belongs ins
 - [ ] Publish verified replacement tag and downloads; actual device crash/FPS test remains separate, not a development blocker. Update legacy all-resident diagnostic for intentional cold regions. Continue side jobs and shops after release.
 
 - [x] Replacement v0.5.3 published 11:28 CST with exact target d0f2f30 and all five remote digests verified. [Release](https://github.com/SillyCrap/SillyCrap-GrandAdventures/releases/tag/v0.5.3). Physical Android/Deck/Windows tests now separate; continue scheduled side jobs/shops, no additional build until requested.
+
+## Dec 26 — side jobs after v0.5.3
+- [x] [Roster-specific optional job concepts](roster-side-job-ideas.md) for all 13 regular playable identities plus named support. Concepts only pending lore review. Owner reward cap 1–4 gold, mostly 1–2.
+- [x] Pure host/offline deterministic offer/claim ledger implemented and native tested **22/22**: persistent clock/seed, unloaded giver and guest fail-closed, one offer per identity/cycle, one seat, actual objective proof, no double payout, cooldown, save/JSON round-trip, stable 30/60 FPS clock. Live legacy enrollment and existing reward tuning are being tested separately; no claim new jobs active yet.
