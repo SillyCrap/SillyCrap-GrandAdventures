@@ -70,6 +70,9 @@ const LAKE_PUBLIC_KEYS:=["ridge_south_east","ridge_south_turn","ridge_manor_publ
 const EXIT_MARGIN := 1.0
 const CHECKPOINT_BUFFER := 15.0
 const HIT_INTERVAL := 1.0
+const MAX_PACK_SIZE := 5
+const MAX_GENERALS := 3
+const ATTACK_BREATH := .38
 const MAX_PREFLIGHT_TRIES := 3
 const PREFLIGHT_RETRY_SECONDS := 2.0
 const MAX_ENTRY_SPEED := 55.0 # exceeds any authored normal ram/scoot
@@ -119,7 +122,7 @@ func setup(main_: Node3D, qa_seed: int = -1, qa_force_chance := false) -> Node3D
 	var camper:=LOWLAND.actual_camper_windows(main)
 	if not camper.is_empty():available_stretches[LOWLAND.CAMP_KEY]=camper
 	for id in available_stretches:
-		zones[id] = {"occupants": {}, "pack": [], "retreating": [], "health": {}, "hit_after": {}, "active": false, "max_players": 0,
+		zones[id] = {"occupants": {}, "pack": [], "retreating": [], "health": {}, "hit_after": {}, "attack_after": {}, "active": false, "max_players": 0,
 			"stretch": {}, "last_stretch": "", "selection_started": false, "selection_order": [], "pending_rearm": false,
 			"selection_tries":0,"retry_at":0.0,"interest_at":0.0,"selection_rolls":0,"entry_rolls":0,"last_chance":0.0,"last_roll":-1.0,"diagnostic":"awaiting_first_play"}
 	return self
@@ -328,6 +331,7 @@ func _physics_process(dt: float) -> void:
 			if not occupants.has(slot):
 				group.health.erase(slot)
 				group.hit_after.erase(slot)
+				if group.has("attack_after"):group.attack_after.erase(slot)
 		if occupants.is_empty():
 			if group.active: _retreat_attempt(id)
 			continue
@@ -397,6 +401,7 @@ func _end_attempt(id: String, bury: bool) -> void:
 	group.max_players = 0
 	group.health.clear()
 	group.hit_after.clear()
+	if group.has("attack_after"):group.attack_after.clear()
 	if not group.stretch.is_empty() and not group.pending_rearm:group.diagnostic="selected_waiting_for_entry"
 
 func _belongs(actor: Node3D, id: String) -> bool:
@@ -415,6 +420,7 @@ func actor_defeated(actor: Node3D) -> void:
 	zones[id].pending_rearm = true
 	zones[id].health.clear()
 	zones[id].hit_after.clear()
+	if zones[id].has("attack_after"):zones[id].attack_after.clear()
 	Game.snow_zone_cleared(id)
 	# Let the authentic defeat animation finish before recycling nodes.
 	for enemy in zones[id].pack: enemy.retire_after_defeat = true
@@ -460,6 +466,26 @@ func accept_player_stomp(actor:Node3D,source:CharacterBody3D,slide:int,contact:i
 	if not _enemy_seen_by_remote(actor,source) or not zones[id].occupants.has(_seat(source)) or not _physically_present(source,id,true):return false
 	if not actor.is_player_top_contact(source,slide,contact,previous_feet,approach_y):return false
 	return actor.take_stomp()
+
+## Host-only per-seat attack lane. A committed attack has its full
+## anticipation, impact and a readable escape beat. Other attackers can
+## pursue/turn but cannot begin another windup against that same seat.
+## This is not a global pack lock: different co-op seats may be attacked.
+func claim_attack_window(actor:Node3D,target:Node3D,duration:float) -> bool:
+	var id:String=actor.zone_id
+	if not _belongs(actor,id) or actor.network_replica or actor.emerge_left>0. or actor.burrow_left>0. or actor.is_stomp_stunned() or not is_local_player(target):return false
+	var slot:=_seat(target)
+	var group:Dictionary=zones[id]
+	if not group.occupants.has(slot) or not _physically_present(target,id,true) or not _enemy_seen_by_remote(actor,target):return false
+	if not group.has("attack_after"):group.attack_after={}
+	if clock<float(group.attack_after.get(slot,0.)):return false
+	# A teammate may leave/re-enter while an old committed animation
+	# remains in flight. Never admit a second overlapping attack then.
+	for other in group.pack:
+		if other==actor or not is_instance_valid(other) or other.life<=0 or other.target!=target:continue
+		if other.windup_until>0. or other._roll_live() or other._staff_live():return false
+	group.attack_after[slot]=clock+duration+ATTACK_BREATH
+	return true
 
 func accept_enemy_strike(actor: Node3D, target: Node3D, direction: Vector3, force: float) -> bool:
 	var id: String = actor.zone_id
@@ -732,10 +758,43 @@ func _ordered_fixed_anchors(data: Dictionary, entrant: Vector2) -> Array:
 	return anchors
 
 static func pack_size(data:Dictionary)->int:
-	return clampi(int(data.get("pack_count",3)),1,3)
+	return clampi(int(data.get("pack_count",3)),1,MAX_PACK_SIZE)
 
 static func pack_commander(data:Dictionary,index:int)->bool:
-	return pack_size(data)>1 and index==pack_size(data)-1
+	return index>=pack_size(data)-clampi(int(data.get("general_count",1 if pack_size(data)>1 else 0)),0,mini(MAX_GENERALS,pack_size(data)-1))
+
+## Location sets the maximum tier; actual ground elevation sets the
+## difficulty within it. Explicit one-eye camper pocket and scripted
+## story preflight retain their authored composition.
+static func general_limit(id:String,elevation:float)->int:
+	var route_cap:=1
+	if id in ["snow_west_approach","snow_spires_approach"]:route_cap=2
+	elif id in ["snow_upper_east_approach","snow_high_ridge_approach","snow_manor_road_approach","snow_mine_approach"]:route_cap=3
+	var height_cap:=1 if elevation<65. else 2 if elevation<125. else 3
+	return mini(route_cap,height_cap)
+
+static func encounter_layouts(data:Dictionary,id:String,elevation:float,roll:float)->Array[Dictionary]:
+	var result:Array[Dictionary]=[]
+	if data.has("pack_count"):
+		result.append(data.duplicate(true))
+		return result
+	var limit:=general_limit(id,elevation)
+	# Chance remains one separate roll per entry. Once selected, a single
+	# formation draw allows lighter patrols at every elevation.
+	var desired:=limit
+	if limit>1 and roll<.22:desired=1
+	elif limit==3 and roll<.52:desired=2
+	for generals in range(desired,0,-1):
+		var layout:=data.duplicate(true)
+		layout.general_count=generals
+		layout.pack_count=generals+2
+		result.append(layout)
+		# Constrained snow shoulders may fit one eye plus the same generals.
+		if generals>1:
+			var compact:=layout.duplicate(true)
+			compact.pack_count=generals+1
+			result.append(compact)
+	return result
 
 func _formation(data: Dictionary, entrant: Vector3, center: Vector2, angular_offset: float, preflight := false, bystanders: Array[Vector3] = []) -> Array[Vector3]:
 	var axis: Vector2 = data.axis.normalized()
@@ -750,6 +809,13 @@ func _formation(data: Dictionary, entrant: Vector3, center: Vector2, angular_off
 	# all three still pass native support, snow and body-clearance checks.
 	if data.get("narrow_stagger",false):
 		samples=[center-axis*sign_*2.15-side*.2,center+side*.2,center+axis*sign_*2.15-side*.2]
+	if count>3:
+		if data.get("narrow_stagger",false):
+			samples=[]
+			for i in count:
+				samples.append(center+axis*sign_*(float(i)-float(count-1)*.5)*1.65+side*(.18 if i%2==0 else -.18))
+		else:
+			samples=[center-side*1.5,center+side*1.5,center+axis*sign_*1.8,center-axis*sign_*1.8,center]
 	if count==2:samples=[center-axis*sign_*1.2,center+axis*sign_*1.2]
 	elif count==1:samples=[center]
 	var locations: Array[Vector3] = []
@@ -763,6 +829,7 @@ func _formation(data: Dictionary, entrant: Vector3, center: Vector2, angular_off
 		var grounded: Vector3 = hit.position
 		if LOWLAND.is_window(data) and not _lowland_snowy(grounded): break
 		if not _away_from_checkpoint(grounded) or not _empty(grounded,pack_commander(data,i),exclude): break
+		if locations.any(func(at):return at.distance_to(grounded)<1.35):break
 		var distance:=entrant.distance_to(grounded)
 		if distance<3.6 or distance>12.0 or not _supported_path(grounded,entrant): break
 		if not preflight:
@@ -853,27 +920,32 @@ func _spawn(id: String, player: Node3D) -> bool:
 		if folk is Node3D and is_instance_valid(folk) and folk.is_visible_in_tree():
 			var at: Vector3 = folk.global_position
 			if near_bounds.has_point(Vector2(at.x,at.z)):bystanders.append(at)
-	# Random where, never when: sample continuous along-road and modest
-	# cross-road variation only after this genuine fresh boundary entry.
-	# The deterministic surveyed fallback still prevents an unlucky RNG
-	# choice causing no encounter or unsafe placement.
-	for attempt in 18:
-		var center:=e1.lerp(e2,rng.randf())+side*rng.randf_range(-.65,.65)
-		if center.distance_to(entrant)<5.0 or center.distance_to(entrant)>10.5:continue
-		picked=_formation(data,player.global_position,center,rng.randf_range(-.20,.20),false,bystanders)
-		if picked.size()==pack_size(data):break
-	if picked.size()!=pack_size(data):
-		var anchors:=_ordered_fixed_anchors(data,entrant)
-		for center in anchors:
-			picked=_formation(data,player.global_position,center,0.0,false,bystanders)
-			if picked.size()==pack_size(data):break
-	if picked.size()!=pack_size(data):
+	# One composition draw, then descending safe alternatives only. Never
+	# spawn a partial unsafe formation or reroll under an existing player.
+	var layouts:=encounter_layouts(data,id,player.global_position.y,rng.randf())
+	var chosen:Dictionary={}
+	for layout in layouts:
+		for attempt in 18:
+			var center:=e1.lerp(e2,rng.randf())+side*rng.randf_range(-.65,.65)
+			if center.distance_to(entrant)<5.0 or center.distance_to(entrant)>10.5:continue
+			picked=_formation(layout,player.global_position,center,rng.randf_range(-.20,.20),false,bystanders)
+			if picked.size()==pack_size(layout):break
+		if picked.size()!=pack_size(layout):
+			for center in _ordered_fixed_anchors(layout,entrant):
+				picked=_formation(layout,player.global_position,center,0.0,false,bystanders)
+				if picked.size()==pack_size(layout):break
+		if picked.size()==pack_size(layout):
+			chosen=layout
+			break
+	if chosen.is_empty():
 		group.diagnostic="entry_crowd_or_clearance_blocked"
 		return false
+	data=chosen
 	_clear_retreats(group)
 	group.diagnostic="active"
 	group.active=true
 	group.max_players=_roster_count()
+	group.attack_after={}
 	for slot in group.occupants:group.health[slot]=3
 	for i in pack_size(data):
 		var enemy:=ENEMY.new().build(self,id,picked[i],pack_commander(data,i),group.max_players)

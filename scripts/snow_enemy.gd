@@ -846,6 +846,9 @@ func begin_retreat(floor_y: float) -> void:
   puff.restart()
   puff.emitting=true
 
+func _attack_window(duration:float)->bool:
+ return not controller.has_method("claim_attack_window") or controller.claim_attack_window(self,target,duration)
+
 func _physics_process(dt: float) -> void:
  if network_replica:
   # Visual interpolation only; never move_and_slide or run AI/damage.
@@ -954,17 +957,21 @@ func _physics_process(dt: float) -> void:
    # Deliberate bounded pounce begins from just outside existing reach;
    # range for accepting damage is unchanged and still checked at .48s.
    if not commander and clock>=ready_at and d.length()>=ROLL_MIN and d.length()<=ROLL_MAX and is_on_floor() and absf(delta.y)<.85 and controller.safe_movement(self,d):
-    _begin_roll(d)
+    if _attack_window(ROLL_WINDUP+ROLL_TRAVEL+ROLL_RECOVERY):_begin_roll(d)
+    else:_play("idle")
    elif not commander and clock>=ready_at and d.length()<=2.05 and is_on_floor() and absf(delta.y)<.75 and controller.safe_movement(self,d):
-    _eye_begin_attack(d)
+    if _attack_window(.93):_eye_begin_attack(d)
+    else:_play("idle")
    elif d.length()>(reach*.95 if commander else 1.20):
     aim=d.normalized()*pace
     if not controller.safe_movement(self,aim):aim=Vector3.ZERO
     _play("run" if aim.length()>2.5 else "walk" if aim.length()>.1 else "idle")
    elif clock>=ready_at:
     if commander:
-     _begin_staff_swing(d)
-    else:_eye_begin_attack(d)
+     if _attack_window(1.0):_begin_staff_swing(d)
+     else:_play("idle")
+    elif _attack_window(.93):_eye_begin_attack(d)
+    else:_play("idle")
    else:
     _play("idle")
   else:

@@ -116,7 +116,7 @@ func enter(d:Node3D,p:Traveller,id:String,data:Dictionary,direction:int)->bool:
   var pos:=at_ground(d,edge+axis*(-1.5+.4*j))
   if not pos.is_finite():return false
   p.global_position=pos;await spin(1);d._physics_process(1./60.)
-  if d.pack_for(id).size()==3:return true
+  if not d.pack_for(id).is_empty():return true
  return false
 func run():
  game=root.get_node("Game")
@@ -159,7 +159,7 @@ func run():
       var entered:bool=await enter(d,stage.pet,id,data,direction)
       check(entered,id+" original native entry direction "+str(direction))
       if entered:
-       check(d.pack_for(id).all(func(e):return not d._ground(e.global_position,1.).is_empty() and d._away_from_checkpoint(e.global_position)),"all three enemies exact physical safe original source")
+       check(d.pack_for(id).all(func(e):return not d._ground(e.global_position,1.).is_empty() and d._away_from_checkpoint(e.global_position)),"all members exact physical safe original source")
        stage.pet.global_position=Vector3(0,50,-220);await spin(1);d._physics_process(1./60.)
        check(d.pack_for(id).is_empty() and d.selected_stretch(id).center==data.center,"retreat resets without reroll")
     var data:Dictionary=d.selected_stretch(EAST)

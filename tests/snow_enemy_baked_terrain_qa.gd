@@ -112,7 +112,7 @@ func enter_stretch(d,p,id:String,data:Dictionary,direction:int)->bool:
 		var pos:=at_ground(d,uv)
 		if d._ground(pos,1.5).is_empty():return false
 		await frame(d,p,pos)
-		if d.pack_for(id).size()==3:return true
+		if not d.pack_for(id).is_empty():return true
 	return false
 
 func validate_pack(d,p,id:String,data:Dictionary)->void:
@@ -126,8 +126,13 @@ func validate_pack(d,p,id:String,data:Dictionary)->void:
 		check(d._supported_path(e.global_position,p.global_position),"supported approach/pursuit line")
 		check(data.bounds.has_point(Vector2(e.global_position.x,e.global_position.z)),"spawn stays in selected road window")
 		positions.append(e.global_position)
-	check(positions[0].distance_to(positions[1])>2.0 and positions[0].distance_to(positions[2])>1.5 and positions[1].distance_to(positions[2])>1.5,"complete pack has clear separated positions")
-	check(not pack[0].commander and not pack[1].commander and pack[2].commander,"two Pom-Eyes and one Commander")
+	var separated:=true
+	for i in positions.size():
+		for j in range(i+1,positions.size()):
+			separated=separated and positions[i].distance_to(positions[j])>=1.35
+	check(separated,"complete pack has clear separated positions")
+	var generals:=pack.filter(func(a):return a.commander).size()
+	check(generals>=1 and generals<=DIRECTOR.general_limit(id,p.global_position.y) and pack.size()<=5 and pack.size()-generals in [1,2],"ordinary eyes and bounded location/elevation generals")
 
 func run()->void:
 	DIRECTOR=load("res://scripts/snow_enemy_encounters.gd")
@@ -187,12 +192,12 @@ func run()->void:
 				if not entered:continue
 				validate_pack(d,p,id,data)
 				var pack:Array=d.pack_for(id)
-				anchors[str(pack[2].global_position.snapped(Vector3(.1,.1,.1)))]=true
+				anchors[str(pack.back().global_position.snapped(Vector3(.1,.1,.1)))]=true
 				var live_key:String=data.key+str(direction)
 				if not live_done.has(live_key):
 					live_done[live_key]=true
 					var center:=Vector3.ZERO
-					for e in pack:center+=e.global_position/3.
+					for e in pack:center+=e.global_position/float(pack.size())
 					if rendering and not (id+"_shot") in live_done:
 						live_done[id+"_shot"]=true
 						cam.look_at_from_position(center+Vector3(3.8,4.8,6.5),center+Vector3.UP*.8)
@@ -200,10 +205,10 @@ func run()->void:
 						await create_timer(.36).timeout;await snapshot(id,"clawing")
 						await create_timer(.38).timeout;await snapshot(id,"rising")
 						await create_timer(.24).timeout;await snapshot(id,"shedding")
-						await create_timer(maxf(.35,maxf(pack[0].emerge_duration,pack[2].emerge_duration)-.88)).timeout;await snapshot(id,"ready")
+						await create_timer(maxf(.35,maxf(pack[0].emerge_duration,pack.back().emerge_duration)-.88)).timeout;await snapshot(id,"ready")
 						if OS.get_environment("SNOW_VISUAL_ONLY")=="1":quit(0);return
-					else:await create_timer(maxf(pack[0].emerge_duration,pack[2].emerge_duration)+.12).timeout
-					check(p.knocks==0 and pack[0].shed_done and pack[2].shed_done and pack[0].emerge_left==0.0 and pack[2].emerge_left==0.0,"visible complete emergence before combat")
+					else:await create_timer(maxf(pack[0].emerge_duration,pack.back().emerge_duration)+.12).timeout
+					check(p.knocks==0 and pack[0].shed_done and pack.back().shed_done and pack[0].emerge_left==0.0 and pack.back().emerge_left==0.0,"visible complete emergence before combat")
 					var initial:Vector3=pack[0].global_position
 					var telegraph:=false
 					var first_hit:=-1.
