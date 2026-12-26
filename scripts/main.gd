@@ -157,6 +157,8 @@ const LAN_HANDOFF=preload("res://scripts/world/lan_host_handoff.gd")
 const STREAM_SELECTION=preload("res://scripts/world/world_stream_title_selection.gd")
 const WINDOWS_PREVIEW=preload("res://scripts/world/windows_preview_scope.gd")
 const ANDROID_PREVIEW=preload("res://scripts/world/android_preview_scope.gd")
+const SPAWN_REGION_INTEREST=preload("res://scripts/world/spawn_region_interest.gd")
+var _spawn_region_interest:Dictionary={}
 var powerups: Array = []
 const REGIONAL_POWER_UPS := preload("res://scripts/regional_power_ups.gd")
 const POWER_SPOTS := [Vector3(-7, 0, 0.2), Vector3(7.6, 0, 5), Vector3(3.6, 0, -8), Vector3(-9.6, 0, 8.6), Vector3(10.2, 0, -0.6),
@@ -166,8 +168,9 @@ const POWER_SPOTS := [Vector3(-7, 0, 0.2), Vector3(7.6, 0, 5), Vector3(3.6, 0, -
 ## The mountain, built and made cheap to draw. Not in the game yet: safe on any thread.
 func _build_world() -> MountainLevel:
 	var streamed:Dictionary=load("res://scripts/world/world_stream_host_candidate.gd").prepare(world_stream_candidate) if not world_stream_candidate.is_empty() else {}
+	if not _spawn_region_interest.is_empty():streamed["spawn_interest"]=_spawn_region_interest
 	var made: MountainLevel = MountainLevel.new().build(streamed)
-	made.set_meta("actual_stream_configured",not streamed.is_empty())
+	made.set_meta("actual_stream_configured",streamed.has("low") and streamed.has("high"))
 	if "--no-budget" not in OS.get_cmdline_user_args():                 # (to compare against)
 		budget = WORLD_BUDGET.tidy(made, _mobile_mode())              # merge, split and range it: the same world, far cheaper to draw
 	return made
@@ -183,10 +186,11 @@ func _build_world_on_main() -> MountainLevel:
 	AFTER_BUILD.hold_main_during_construction(true)
 	await get_tree().process_frame
 	var streamed:Dictionary=WORLD_STREAM_HOST.prepare(world_stream_candidate) if not world_stream_candidate.is_empty() else {}
+	if not _spawn_region_interest.is_empty():streamed["spawn_interest"]=_spawn_region_interest
 	var made:=MountainLevel.new()
 	await made.build_on_main(streamed,get_tree(),func(label:String):
 		if is_instance_valid(_startup_status):_startup_status.text="Preparing "+label+"…")
-	made.set_meta("actual_stream_configured",not streamed.is_empty())
+	made.set_meta("actual_stream_configured",streamed.has("low") and streamed.has("high"))
 	MOBILE_STARTUP_GUARD.mark("Optimizing world geometry")
 	await get_tree().process_frame
 	if "--no-budget" not in OS.get_cmdline_user_args():
@@ -464,6 +468,8 @@ func _ready() -> void:
 			world_stream_decision=STREAM_SELECTION.decide(_startup_gate.peek_request(),world_stream_selection.certificate,world_stream_selection.registry,world_stream_candidate,Game,world_stream_selection.get("verified",false))
 			world_stream_candidate=world_stream_decision.config
 			print("WORLD STREAM TITLE decision ",world_stream_decision.get("reason","")," partial=",world_stream_decision.get("stream",false))
+		if SPAWN_REGION_INTEREST.FLAG in OS.get_cmdline_user_args():
+			while not _startup_gate.has_request():await get_tree().process_frame
 		# A chosen adventure no longer needs the title's heavy 3D world.
 		# Release it before detached construction and the peak registration
 		# allocation; do not change when the world builds or save dispatches.
@@ -472,6 +478,7 @@ func _ready() -> void:
 			await get_tree().process_frame
 			await get_tree().process_frame
 		_startup_gate.start_build()
+	_spawn_region_interest=SPAWN_REGION_INTEREST.select(world_stream_decision,_startup_gate.peek_request() if staged else {},SPAWN_REGION_INTEREST.FLAG in OS.get_cmdline_user_args())
 	if MOBILE_STARTUP_GUARD.enabled():
 		level = await _build_world_on_main()
 	elif (is_instance_valid(boot_cover) or staged) and not "--no-thread" in OS.get_cmdline_user_args():
@@ -540,7 +547,8 @@ func _ready() -> void:
 		_set_frozen(true)
 	level.campfires[0].light_up()
 	Game.set_checkpoint(level.campfires[0].checkpoint_position())
-	preload("res://scripts/upper_route_checkpoints.gd").install(level)
+	var excluded_harbor_sites:Array=level.passenger_network.cold_checkpoint_sites() if is_instance_valid(level.passenger_network) else []
+	preload("res://scripts/upper_route_checkpoints.gd").install(level,[],excluded_harbor_sites)
 	add_child(bubble_world)
 	bubble_world.setup(self)
 	sfx = AudioStreamPlayer.new()

@@ -100,7 +100,7 @@ func _construction_steps(streamed:Dictionary) -> Array:
 		["high mountain and towns", _build_high.bind(streamed)],
 		["mansion, docks, club and mine", _build_upper_venues],
 		["gloom and honey route", _build_gloom],
-		["harbor and ferries", _build_ferries],
+		["harbor and ferries" if streamed.get("spawn_interest",{}).is_empty() else "local passenger route shell", _build_ferries.bind(streamed.get("spawn_interest",{}))],
 		["stump home and boundary", _build_home],
 		["final details and paths", _build_details],
 	]
@@ -260,9 +260,9 @@ func _build_gloom() -> void:
 	add_child(preload("res://scripts/golden_honey_route.gd").new().build(self))
 
 
-func _build_ferries() -> void:
-	add_child(BearWharf.new().build(high))
-	passenger_network=load("res://scripts/passenger_dolphin_network.gd").new().build(self)
+func _build_ferries(spawn_interest:Dictionary={}) -> void:
+	if spawn_interest.is_empty():add_child(BearWharf.new().build(high))
+	passenger_network=load("res://scripts/passenger_dolphin_network.gd").new().build(self,spawn_interest)
 	add_child(passenger_network)
 
 

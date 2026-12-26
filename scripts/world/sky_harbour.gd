@@ -73,6 +73,29 @@ func build(_terrain: Node = null, live := true) -> Node3D:
 	return self
 
 
+## The actual published low-detail rock blocks, never collision or
+## props. Preserve floating mountain silhouettes until the real port is ready.
+static func far_only()->Node3D:
+	var proxy:=Node3D.new()
+	proxy.name="CloudIslandVistaProxy"
+	for k in ["a","b"]:
+		var blocks:Array=load(AT+k+"_light.res").get_meta("blocks")
+		for q in blocks:
+			var m:=MeshInstance3D.new();m.mesh=q[0];m.material_override=paint()
+			m.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			proxy.add_child(m)
+	var names:Array=plan().crumbs.keys()
+	var light:Array=load(AT+"crumbs_light.res").get_meta("blocks")
+	for i in names.size():
+		if i>=light.size():break
+		var q:Array=plan().crumbs[names[i]]
+		var m:=MeshInstance3D.new();m.mesh=light[i][0];m.material_override=paint()
+		m.position=Vector3(q[0],q[1],q[2])
+		m.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		proxy.add_child(m)
+	return proxy
+
+
 func _mover(called: String) -> AnimatableBody3D: var b := AnimatableBody3D.new(); b.name = called; b.sync_to_physics = false; b.add_to_group("land"); add_child(b); return b
 
 

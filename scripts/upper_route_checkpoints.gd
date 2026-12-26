@@ -106,7 +106,7 @@ const PAD_LAYOUTS := {
 const EDGE_SAMPLES := [Vector2(.38, 0), Vector2(-.38, 0), Vector2(0, .38), Vector2(0, -.38)]
 
 
-static func install(level: Node3D) -> void:
+static func install(level: Node3D, only_sites:Array=[], excluded_sites:Array=[]) -> void:
 	# Wait for the assembled floors, including deferred terrain spurs and decks.
 	if not is_instance_valid(level) or not level.is_inside_tree():
 		return
@@ -119,6 +119,7 @@ static func install(level: Node3D) -> void:
 		return
 	var space := level.get_world_3d().direct_space_state
 	for row: Array in LEGACY:
+		if (not only_sites.is_empty() and not row[0] in only_sites) or row[0] in excluded_sites:continue
 		for fire in level.campfires:
 			if fire.global_position.distance_to(row[1]) > .12:
 				continue
@@ -130,6 +131,7 @@ static func install(level: Node3D) -> void:
 			fire.set_meta("checkpoint_site", row[0])
 			break
 	for row: Array in SITES:
+		if (not only_sites.is_empty() and not row[3] in only_sites) or row[3] in excluded_sites:continue
 		if level.has_node(row[0]):
 			continue
 		# Suppress a redundant visible brazier only after the nearby retained
