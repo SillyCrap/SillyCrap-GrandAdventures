@@ -132,11 +132,11 @@ static func snapshot(main, slot: int) -> Dictionary:
 	if not quests:return state
 	var jobs: Array = state.jobs
 	var cargo: Array = state.cargo
-	for id in ["delivery","hat","cheeks_drill","tiny_snowman"]:
+	for id in ["delivery","hat","cheeks_drill","tiny_snowman","carl_milk_run"]:
 		var stage: String=quests.state.get(id,"")
 		if stage.is_empty(): continue # Not accepted: no unrevealed destination.
 		var assigned: int=quests.carrier_seat.get(id,1)
-		var carrier := assigned if id=="tiny_snowman" else _carrier_slot(main,assigned)
+		var carrier := assigned if id in ["tiny_snowman","carl_milk_run"] else _carrier_slot(main,assigned)
 		var carrying := "Player %d (covering Player %d)"%[carrier,assigned] if carrier!=assigned else "Player %d"%carrier
 		var title: String="Honey for the monks" if id=="delivery" else ("Cheeks’ hurdle drill" if id=="cheeks_drill" else "Old Wen's missing hat")
 		var objective: String="Carry Bo's honey crate to Abbot Gyal." if id=="delivery" else ("Return the recovered hat to Old Wen." if quests.hat_recovered else "Recover Wen's windblown hat at the Spires.")
@@ -144,9 +144,13 @@ static func snapshot(main, slot: int) -> Dictionary:
 		if id=="tiny_snowman":
 			title="Tiny’s snowman"
 			objective=quests.snowman_objective()
+		if id=="carl_milk_run":
+			title="Carl’s milk run"
+			objective="Deliver Auntie Clover’s sealed milk pail to Carl’s warm milk stall."
 		jobs.append({"id":id,"title":title,"detail":"Reward collected." if stage=="done" else "%s • Next: %s"%[carrying,objective],"status":"Completed" if stage=="done" else "Active"})
 		if stage=="on" and carrier==slot:
 			if id=="delivery": cargo.append("Bo's honey crate")
+			elif id=="carl_milk_run":cargo.append("Clover’s sealed milk pail")
 			elif id=="hat" and quests.hat_recovered: cargo.append("Old Wen's hat")
 	var bell=quests.rocco_job
 	if is_instance_valid(bell) and bell.stage>0:

@@ -13,6 +13,7 @@ const SIDE_JOB_SCHEDULE := preload("res://scripts/side_job_schedule.gd")
 const ROCCO_JOB := preload("res://scripts/rocco_bell_quest.gd")
 const CARRIER_SEATS := preload("res://scripts/quest_carrier_seats.gd")
 const REACH := 3.0
+const MILK_JOB := "carl_milk_run"
 const SNOWMAN_JOB := "tiny_snowman"
 # Three distinct street-facing sides of the real relocated snowman.
 # The 0.65m interaction disks do not overlap; the piles sit outside the
@@ -20,6 +21,10 @@ const SNOWMAN_JOB := "tiny_snowman"
 const SNOWMAN_PATS := [Vector2(.75,-1.70),Vector2(1.85,0),Vector2(.75,1.70)]
 const SNOWMAN_PAT_REACH := .65
 const JOBS := {
+	"carl_milk_run": {"giver":"Auntie Clover","to":"Carl","pay":2,"chance":70,"carry":"milk_pail",
+		"ask":"Carl's warm milk stall is running low. Take this sealed pail to his counter in Lantern Town, please. Two gold.",
+		"done":"Milk delivered! Two gold for the trip.",
+		"wait":"Take the sealed pail to Carl's warm milk stall in Lantern Town."},
 	"delivery": {"giver": "Innkeeper Bo", "to": "Abbot Gyal", "pay": 4,
 		"ask": "The monks are out of honey again. Carry a crate up to the Abbot? Four gold, and don't eat it.",
 		"carry": "crate", "done": "Honey! The Abbot thanks you. The Abbot also counts it. ...All there. Here.",
@@ -52,6 +57,7 @@ var carrier_seat := {}               # job -> preferred controller slot, not a c
 var hat_recovered := false
 var hat_delivered := false  # durable reveal milestone; no replay when returning
 var _hat_visual: Node3D
+var _milk_anchor:Node3D
 var trial_done := false
 var _trial_course: Node3D
 var _trial_started_pet := 0
@@ -266,6 +272,7 @@ func restore(value) -> void:
 	if not schedule.restore(jobs.get("_schedule", {})):
 		_configure_schedule()
 	_clear_crate()
+	_clear_milk()
 	carrier.clear()
 	carrier_seat.clear()
 	hat_recovered = false
@@ -339,6 +346,47 @@ func _sync_hat_visual(dt: float) -> void:
 		hat_delivered = true
 
 
+func _milk_seat_pet()->Pet:
+	var slot:int=carrier_seat.get(MILK_JOB,0)
+	if slot<1 or slot>5:return null
+	var pl=main.player(slot)
+	if pl==null or pl.remote or pl.leaving or not is_instance_valid(pl.pet) or not pl.pet.controlled or pl.pet.puppet or pl.pet.fainted:return null
+	return pl.pet
+
+func _milk_owner(p:Pet)->bool:
+	return is_instance_valid(p) and p==_milk_seat_pet() and Game.wallet_owner(p)==carrier_seat.get(MILK_JOB,0)
+
+func _clear_milk()->void:
+	CARRIER_SEATS.free_prop(props.get(MILK_JOB))
+	props.erase(MILK_JOB)
+	CARRIER_SEATS.free_prop(_milk_anchor)
+	_milk_anchor=null
+
+func _milk_counter():
+	if state.get(MILK_JOB)!="on" or not is_instance_valid(main.level) or not is_instance_valid(main.level.town):return null
+	var stand=main.level.town.made.get("Stall_milk")
+	if not is_instance_valid(stand):return null
+	if not is_instance_valid(_milk_anchor):
+		_milk_anchor=Node3D.new()
+		_milk_anchor.name="CarlMilkDeliveryCounter"
+		main.level.add_child(_milk_anchor)
+	# Customer-facing front of the existing stall, on the street.
+	var at:Vector3=stand.to_global(Vector3(0.,0.,2.5))
+	at.y=load("res://scripts/world/lantern_land.gd").ground_y(at.x,at.z)+.05
+	_milk_anchor.global_position=at
+	return _milk_anchor
+
+func milk_target(slot:int):
+	if slot!=carrier_seat.get(MILK_JOB,0):return null
+	return _milk_counter()
+
+func _milk_can_deliver(p:Pet)->bool:
+	if not _milk_owner(p) or not is_instance_valid(props.get(MILK_JOB)):return false
+	var target=_milk_counter()
+	if not is_instance_valid(target) or p.global_position.distance_to(target.global_position)>1.8:return false
+	var ray:=PhysicsRayQueryParameters3D.create(p.global_position+Vector3.UP*.7,target.global_position+Vector3.UP*.7,1,[p.get_rid()])
+	return p.get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
+
 func _clear_crate() -> void:
 	CARRIER_SEATS.free_prop(props.get("delivery"))
 	props.erase("delivery")
@@ -348,8 +396,17 @@ func _sync_carriers() -> void:
 	for k in JOBS:
 		if state[k] != "on":
 			continue
-		var p: Pet = _snowman_seat_pet() if k==SNOWMAN_JOB else CARRIER_SEATS.pet_for(main, carrier_seat.get(k, 1))
+		var p: Pet = _snowman_seat_pet() if k==SNOWMAN_JOB else (_milk_seat_pet() if k==MILK_JOB else CARRIER_SEATS.pet_for(main, carrier_seat.get(k, 1)))
 		carrier[k] = p
+		if k==MILK_JOB:
+			var pail=props.get(k)
+			if is_instance_valid(pail) and p!=null and pail.get_parent()==p.model_root:continue
+			CARRIER_SEATS.free_prop(pail);props.erase(k)
+			if p!=null:
+				pail=PROP_ART.milk_pail()
+				pail.position=Vector3(.42,p.body_h*.82,-.12)
+				p.model_root.add_child(pail);props[k]=pail
+			continue
 		if k != "delivery":
 			continue
 		var crate = props.get(k)
@@ -386,6 +443,11 @@ func _process(dt: float) -> void:
 				_seen[p] = p.last_interact_t
 				_take(k, p, giver)
 			elif state[k] == "on":
+				if k==MILK_JOB:
+					if not pressed or _seen.get(p,-1.0)==p.last_interact_t or not _milk_can_deliver(p):continue
+					_seen[p]=p.last_interact_t
+					_finish(k,p,to)
+					continue
 				if k==SNOWMAN_JOB:
 					if not pressed or _seen.get(p,-1.0)==p.last_interact_t or not _snowman_owner(p):continue
 					if _snowman_pat(p):
@@ -450,6 +512,9 @@ func _queen_conversation() -> void:
 func _take(k: String, p, giver) -> void:
 	var j: Dictionary = JOBS[k]
 	var seat := CARRIER_SEATS.owner(main, p)
+	if k==MILK_JOB:
+		var pl=main.player(seat)
+		if pl==null or pl.remote or pl.leaving or pl.pet!=p:return
 	if k==SNOWMAN_JOB:
 		var pl=main.player(seat)
 		if pl==null or pl.remote or pl.leaving or pl.pet!=p or not _snowman_offer_ready(giver):return
@@ -458,8 +523,13 @@ func _take(k: String, p, giver) -> void:
 	state[k] = "on"
 	carrier_seat[k] = seat
 	_sync_carriers()
-	if k==SNOWMAN_JOB:giver.ensure_visual()
+	if k in [SNOWMAN_JOB,MILK_JOB]:giver.ensure_visual()
 	giver.say(j.ask)
+	if k==MILK_JOB:
+		_milk_counter()
+		giver.play_act()
+		_note("New job: deliver the sealed pail to Carl’s milk stall (2 gold)",p)
+		return
 	if k==SNOWMAN_JOB:
 		_sync_snowman_anchor()
 		giver.play_act()
@@ -496,17 +566,26 @@ func _finish(k: String, p, to) -> void:
 	var j: Dictionary = JOBS[k]
 	if k=="cheeks_drill" and (not trial_done or schedule.accepted(k).get("phase",0)!=1):return
 	if k==SNOWMAN_JOB and (state.get(k)!="on" or not _snowman_owner(p) or snowman_phase()!=SNOWMAN_PATS.size() or not is_instance_valid(to) or to!=main.folk.by_name.get("Tiny") or p.global_position.distance_to(to.global_position)>=REACH):return
-	if k in ["cheeks_drill",SNOWMAN_JOB] and schedule.complete(k,carrier_seat.get(k,1),true,not main.guest)!=j.pay:return
+	if k==MILK_JOB and (state.get(k)!="on" or not _milk_can_deliver(p)):return
+	if k in ["cheeks_drill",SNOWMAN_JOB,MILK_JOB] and schedule.complete(k,carrier_seat.get(k,1),true,not main.guest)!=j.pay:return
 	state[k] = "done"
 	# Close the original offer claim before credit. Legacy accepted jobs
 	# intentionally retain their existing carrier-seat fallback on reload.
-	if k not in ["cheeks_drill",SNOWMAN_JOB]:schedule.complete(k,carrier_seat.get(k,1),true,not main.guest)
+	if k not in ["cheeks_drill",SNOWMAN_JOB,MILK_JOB]:schedule.complete(k,carrier_seat.get(k,1),true,not main.guest)
 	done_count += 1
-	if k==SNOWMAN_JOB:to.ensure_visual()
-	to.say(j.done)
-	if k in ["cheeks_drill",SNOWMAN_JOB]:to.play_act()
-	else:Narrator.tell(p, "job_%s_done" % k, p)
+	if k==MILK_JOB:
+		# Carl's NPC never duplicates a selected hero. The real counter
+		# accepts the pail when he is away or the player is Carl.
+		if is_instance_valid(to) and not to.hidden_for_player and to.global_position.distance_to(p.global_position)<4.:
+			to.ensure_visual();to.say(j.done);to.play_act()
+		Anime.emote(p,"sparkle",1.1)
+	else:
+		if k==SNOWMAN_JOB:to.ensure_visual()
+		to.say(j.done)
+		if k in ["cheeks_drill",SNOWMAN_JOB]:to.play_act()
+		else:Narrator.tell(p, "job_%s_done" % k, p)
 	if k==SNOWMAN_JOB:_clear_snowman_anchor()
+	if k==MILK_JOB:_clear_milk()
 	carrier.erase(k)
 	carrier_seat.erase(k)
 	if k == "delivery":

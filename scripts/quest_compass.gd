@@ -3,7 +3,7 @@ extends Node3D
 ## no HUD. Consumable stock is separate from permanent story discoveries;
 ## it only points at genuine active objectives.
 const ROCCO := preload("res://scripts/rocco_bell_quest.gd")
-const IDS := ["opening", "story", "delivery", "hat", "cheeks_drill", "tiny_snowman", "rocco", "tarot_medusa"]
+const IDS := ["opening", "story", "delivery", "hat", "cheeks_drill", "tiny_snowman", "carl_milk_run", "rocco", "tarot_medusa"]
 var main
 var _selected := {}
 var _pending := {}
@@ -206,6 +206,8 @@ func _target(slot: int, quest_id: String):
 			if main.quests.state.get("cheeks_drill")=="on":return main.quests.trial_target()
 		"tiny_snowman":
 			if is_instance_valid(main.quests):return main.quests.snowman_target(slot)
+		"carl_milk_run":
+			if is_instance_valid(main.quests):return main.quests.milk_target(slot)
 		"rocco":
 			var job = main.quests.rocco_job
 			if is_instance_valid(job):
@@ -240,7 +242,7 @@ func _quest_active(id: String, slot: int) -> bool:
 			return is_instance_valid(main.story) and not main.story.beaten
 		"delivery", "hat", "cheeks_drill":
 			return is_instance_valid(main.quests) and main.quests.state.get(id) == "on"
-		"tiny_snowman":
+		"tiny_snowman", "carl_milk_run":
 			return is_instance_valid(main.quests) and main.quests.state.get(id)=="on" and main.quests.carrier_seat.get(id,0)==slot
 		"rocco":
 			if is_instance_valid(main.quests):

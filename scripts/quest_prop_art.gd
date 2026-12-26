@@ -184,3 +184,50 @@ static func clapper_drop()->Node3D:
 	ribbon.name="WovenRedRibbon";ribbon.mesh=st.commit();ribbon.material_override=fabric;root.add_child(ribbon)
 	root.set_meta("locally_authored_brass_clapper",true)
 	return root
+
+## Auntie Clover's sealed dairy pail. It uses the actual existing wooden
+## bucket asset; add a fitted lid, cloth cover and sealed label so it reads
+## as a milk delivery, not another generic crate.
+static func milk_pail()->Node3D:
+	var root:=Node3D.new()
+	root.name="CarlMilkPail"
+	var path:="res://assets/shared/world_detail/wooden_bucket_02.glb"
+	var packed:=load(path) as PackedScene
+	if packed==null:return root
+	var bucket:=packed.instantiate() as Node3D
+	var box:=Kit._bounds(bucket)
+	if box.size.length_squared()<=.0001:
+		bucket.free();return root
+	var scale_:=.44/maxf(box.size.x,box.size.z)
+	bucket.scale=Vector3.ONE*scale_
+	bucket.position=-Vector3(box.get_center().x,box.position.y,box.get_center().z)*scale_
+	root.add_child(bucket)
+	# Original bucket GLB has a 0.352m upper rim and two separate
+	# side-handle meshes, both below the rim. Fit the lid to the
+	# measured imported upper bound, not an assumed handle height.
+	var cover_height:=box.size.y*scale_
+	var cream:=_material(Color(.96,.87,.64),.85)
+	cream.albedo_texture=load(WOOL+"color.webp") as Texture2D
+	cream.normal_enabled=true
+	cream.normal_texture=load(WOOL+"normal.webp") as Texture2D
+	cream.roughness_texture=load(WOOL+"roughness.webp") as Texture2D
+	cream.cull_mode=BaseMaterial3D.CULL_DISABLED
+	var lid:=_lathe(root,"DairyClothCover",[
+		Vector2(.001,cover_height+.026),Vector2(.15,cover_height+.026),
+		Vector2(.223,cover_height+.013),Vector2(.225,cover_height-.008),
+		Vector2(.215,cover_height-.032),Vector2(.001,cover_height-.032)
+	],64,cream,true)
+	var twine:=_material(Color(.46,.28,.13),.94)
+	_lathe(root,"TwineSeal",[Vector2(.215,cover_height-.024),Vector2(.222,cover_height-.02),Vector2(.222,cover_height-.009),Vector2(.215,cover_height-.007)],64,twine)
+	var badge:=Label3D.new()
+	badge.text="DAIRY"
+	badge.name="CloverMilkTag"
+	badge.font_size=32
+	badge.pixel_size=.0016
+	badge.modulate=Color(.96,.83,.57)
+	badge.outline_size=4
+	badge.position=Vector3(0,cover_height*.5,.226)
+	root.add_child(badge)
+	root.set_meta("wood_source",path)
+	root.set_meta("measured_rim_height",cover_height)
+	return root
