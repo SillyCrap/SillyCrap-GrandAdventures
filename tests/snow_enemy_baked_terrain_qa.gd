@@ -156,7 +156,7 @@ func run()->void:
 	for seed in range(1,17):
 		game.reset()
 		p.position=Vector3(0.,50.,-220.)
-		var d:Node3D=DIRECTOR.new().setup(main,seed);main.add_child(d);d.set_physics_process(false)
+		var d:Node3D=DIRECTOR.new().setup(main,seed,true);main.add_child(d);d.set_physics_process(false)
 		await physics_frame
 		var start:=Time.get_ticks_usec()
 		d._physics_process(1./60.)
@@ -292,7 +292,7 @@ func run()->void:
 	var saved:Dictionary=game.snow_encounters.save_state()
 	last_d.queue_free();await physics_frame
 	game.snow_encounters.restore(saved)
-	var reload:Node3D=DIRECTOR.new().setup(main,999);main.add_child(reload);reload.set_physics_process(false)
+	var reload:Node3D=DIRECTOR.new().setup(main,999,true);main.add_child(reload);reload.set_physics_process(false)
 	await outside_all(reload,p)
 	check(reload.selected_stretch(EAST).is_empty() and not game.snow_zone_ready(EAST),"save/reload cannot reroll a cleared region")
 	print("SNOW_RANDOM_BAKED_QA PASS=",checks," FAIL=",fail)

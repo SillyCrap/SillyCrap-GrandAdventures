@@ -34,7 +34,7 @@ func run()->void:
   var sun:=DirectionalLight3D.new();sun.rotation_degrees=Vector3(-48,-35,0);sun.light_energy=.62;sun.shadow_enabled=true;main.add_child(sun)
   scene_cam=Camera3D.new();main.add_child(scene_cam);scene_cam.current=true;scene_cam.fov=38.
  await physics_frame;await physics_frame
- var director=load("res://scripts/snow_enemy_encounters.gd").new().setup(main,1)
+ var director=load("res://scripts/snow_enemy_encounters.gd").new().setup(main,1,true)
  main.add_child(director);director.set_physics_process(false)
  await physics_frame;director._physics_process(1./60.)
  var id:="snow_east_approach";var data:Dictionary=director.selected_stretch(id)

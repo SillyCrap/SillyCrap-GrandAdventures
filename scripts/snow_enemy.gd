@@ -55,6 +55,12 @@ var ram_epochs := {}
 var stagger_until := 0.0
 var zone_id := ""
 var retire_after_defeat := false
+# Retreat is visual only. The encounter ledger and its hit permissions
+# are reset immediately by the owning ordinary director.
+const BURROW_SECONDS := .64
+var burrow_left := 0.0
+var burrow_from := 0.0
+var burrow_to := 0.0
 var snow_cap: BoneAttachment3D
 var cap_attachments:Array[BoneAttachment3D]=[]
 var commander_fx_skeleton:Skeleton3D
@@ -524,8 +530,39 @@ func _eye_spring(dt:float, aim:Vector3) -> void:
  var rear:=global_transform.basis.inverse()*eye_lunge_direction*(-lean_back)
  mesh_root.position.x=rear.x;mesh_root.position.z=rear.z
 
+func begin_retreat(floor_y: float) -> void:
+ if burrow_left > 0.0:return
+ # Stop becoming a target or triggering a ram while the rig sinks.
+ target=null
+ windup_until=0.0
+ velocity=Vector3.ZERO
+ set_deferred("collision_layer",0)
+ set_deferred("collision_mask",0)
+ remove_from_group("snow_ambush_enemy")
+ if not is_instance_valid(mesh_root):
+  queue_free()
+  return
+ burrow_left=BURROW_SECONDS
+ burrow_from=mesh_root.position.y
+ burrow_to=minf(burrow_from,-emerge_depth-maxf(0.,global_position.y-floor_y))
+ if is_instance_valid(anim):anim.pause()
+ if is_instance_valid(puff):
+  puff.position.y=floor_y-global_position.y+.06
+  puff.restart()
+  puff.emitting=true
+
 func _physics_process(dt: float) -> void:
  clock+=dt
+ if burrow_left>0.0:
+  # The original visible pose descends into the same real snow surface.
+  # No attack, movement, ramming, reset credit, or new gameplay collision.
+  burrow_left=maxf(0.,burrow_left-dt)
+  if is_instance_valid(mesh_root):
+   mesh_root.position.y=lerpf(burrow_from,burrow_to,smoothstep(0.,1.,1.-burrow_left/BURROW_SECONDS))
+  if burrow_left==0.0:
+   hide()
+   queue_free()
+  return
  if not is_instance_valid(controller) or not controller._playing():
   queue_free()
   return

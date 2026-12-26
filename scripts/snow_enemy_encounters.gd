@@ -54,21 +54,44 @@ var available_stretches: Dictionary = {}
 var previous: Dictionary = {}
 var clock := 0.0
 var rng := RandomNumberGenerator.new()
+var entry_rng := RandomNumberGenerator.new()
+var _qa_force_chance := false
+# Height is the actual world elevation, not the drawn map's UV.
+const LOW_CHANCE := .20
+const SUMMIT_CHANCE := .55
+const SUMMIT_ELEVATION := 180.0
 
-func setup(main_: Node3D, qa_seed: int = -1) -> Node3D:
+static func encounter_chance(elevation: float) -> float:
+	return lerpf(LOW_CHANCE,SUMMIT_CHANCE,clampf(elevation/SUMMIT_ELEVATION,0.,1.))
+
+func _roll_entry(id: String, elevation: float) -> bool:
+	var group: Dictionary = zones[id]
+	group.entry_rolls += 1
+	group.last_chance=encounter_chance(elevation)
+	group.last_roll=entry_rng.randf()
+	return _qa_force_chance or float(group.last_roll)<float(group.last_chance)
+
+func setup(main_: Node3D, qa_seed: int = -1, qa_force_chance := false) -> Node3D:
 	main = main_
 	high = main.level.high
 	name = "SnowEnemyEncounters"
 	add_to_group("snow_enemy_encounter_director")
-	if qa_seed < 0: rng.randomize()
-	else: rng.seed = qa_seed
+	if qa_seed < 0:
+		rng.randomize()
+		entry_rng.randomize()
+	else:
+		rng.seed = qa_seed
+		entry_rng.seed = qa_seed + 1000003
+	# Deterministic fixture-only opt-in to exercise actual combat on every
+	# scripted test entry. Never force odds in a real Main adventure.
+	_qa_force_chance = qa_seed>=0 and qa_force_chance and (main.get_script()==null or main.get_script().resource_path!="res://scripts/main.gd")
 	available_stretches = STRETCHES.duplicate(true)
 	var lowland := LOWLAND.actual_windows(main)
 	if not lowland.is_empty(): available_stretches[LOWLAND.KEY] = lowland
 	for id in available_stretches:
-		zones[id] = {"occupants": {}, "pack": [], "health": {}, "hit_after": {}, "active": false, "max_players": 0,
+		zones[id] = {"occupants": {}, "pack": [], "retreating": [], "health": {}, "hit_after": {}, "active": false, "max_players": 0,
 			"stretch": {}, "last_stretch": "", "selection_started": false, "selection_order": [], "pending_rearm": false,
-			"selection_tries":0,"retry_at":0.0,"diagnostic":"awaiting_first_play"}
+			"selection_tries":0,"retry_at":0.0,"entry_rolls":0,"last_chance":0.0,"last_roll":-1.0,"diagnostic":"awaiting_first_play"}
 	return self
 
 func _exit_tree()->void:
@@ -196,7 +219,7 @@ func _physics_process(dt: float) -> void:
 				group.health.erase(slot)
 				group.hit_after.erase(slot)
 		if occupants.is_empty():
-			if group.active: _reset_attempt(id)
+			if group.active: _retreat_attempt(id)
 			continue
 		if group.active:
 			_scale_pack(id)
@@ -204,7 +227,12 @@ func _physics_process(dt: float) -> void:
 				if not group.health.has(slot): group.health[slot] = 3
 		# Rearming while another player is still inside never spawns under them.
 		elif before.is_empty() and entry != null and Game.snow_zone_ready(id) and not group.pending_rearm:
-			_spawn(id, entry)
+			# Once per genuine fresh traversal. A missed roll never rerolls
+			# under someone walking, fighting, jumping or pausing inside.
+			if _roll_entry(id,entry.global_position.y):
+				_spawn(id, entry)
+			else:
+				group.diagnostic="entry_chance_skipped"
 	ENEMY.prefetch_for(self,warm_near)
 	previous = current
 
@@ -214,10 +242,31 @@ func pack_for(id: String) -> Array:
 func remaining_hits(id: String, slot: int) -> int:
 	return int(zones[id].health.get(slot, 3)) if zones.has(id) else 3
 
-func _reset_attempt(id: String) -> void:
-	var group: Dictionary = zones[id]
-	for actor in group.pack:
+func _clear_retreats(group: Dictionary) -> void:
+	for actor in group.get("retreating",[]):
 		if is_instance_valid(actor):
+			actor.hide()
+			actor.queue_free()
+	group.retreating = []
+
+func _reset_attempt(id: String) -> void:
+	_end_attempt(id,false)
+
+func _retreat_attempt(id: String) -> void:
+	_end_attempt(id,true)
+
+func _end_attempt(id: String, bury: bool) -> void:
+	var group: Dictionary = zones[id]
+	_clear_retreats(group)
+	for actor in group.pack:
+		if not is_instance_valid(actor): continue
+		# Only on an actual exit from ordinary trail play, and only on a
+		# known safe surface. A teardown/story transition remains immediate.
+		var ground: Dictionary = _ground(actor.global_position, 3.5, false) if bury and actor.life > 0 else {}
+		if not ground.is_empty():
+			actor.begin_retreat(float(ground.position.y))
+			group.retreating.append(actor)
+		else:
 			actor.hide()
 			actor.set_physics_process(false)
 			actor.set_deferred("collision_layer", 0)
@@ -503,7 +552,7 @@ func encounter_status() -> Dictionary:
 		if not _playing():reason="offline_local_play_only"
 		elif group.active:reason="active"
 		elif group.pending_rearm:reason="cleared_travel_cooldown"
-		report[id]={"reason":reason,"selected":group.last_stretch if not group.stretch.is_empty() else "","attempts":group.selection_tries,"occupants":group.occupants.size(),"pack":group.pack.size()}
+		report[id]={"reason":reason,"selected":group.last_stretch if not group.stretch.is_empty() else "","attempts":group.selection_tries,"occupants":group.occupants.size(),"pack":group.pack.size(),"entry_rolls":group.entry_rolls,"last_chance":group.last_chance,"last_roll":group.last_roll}
 	return report
 
 func _axis_edge(data: Dictionary, sign_: float) -> Vector2:
@@ -651,6 +700,7 @@ func _spawn(id: String, player: Node3D) -> bool:
 	if picked.size()!=3:
 		group.diagnostic="entry_crowd_or_clearance_blocked"
 		return false
+	_clear_retreats(group)
 	group.diagnostic="active"
 	group.active=true
 	group.max_players=_roster_count()

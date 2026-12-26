@@ -270,7 +270,7 @@ func run() -> void:
 	var p:=seat(main,1,Vector3(100,.025,-276.))
 	game.set_checkpoint(Vector3(64.,.025,-250.),1)
 	game.set_checkpoint(Vector3(64.,.025,-245.),2)
-	var d: Node3D = DIRECTOR.new().setup(main,317)
+	var d: Node3D = DIRECTOR.new().setup(main,317,true)
 	main.add_child(d);d.set_physics_process(false)
 	await physics_frame
 	# Already in the volume on load: no synthetic entry.

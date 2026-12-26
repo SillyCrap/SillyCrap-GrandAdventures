@@ -137,7 +137,7 @@ func run():
    check(rt.initial_ready(),"actual pinned high cell geometry and decor ready")
    print("SNOW OWNER native initial ",rt.initial_keys().size(),"/343 exact snow support cell keys ",rt.get_meta("eager_snow_support_keys",[]).size()," exact batch keys ",rt.get_meta("eager_snow_support_batches",[]).size())
   else:await spin(5)
-  var d=director_script.new().setup(stage.main,1);stage.main.add_child(d);d.set_physics_process(false);await spin(3)
+  var d=director_script.new().setup(stage.main,1,true);stage.main.add_child(d);d.set_physics_process(false);await spin(3)
   var support:=sample(d)
   if not streamed:snapshots.support=support
   else:check(support==snapshots.support,"all 27 original base/jitter endpoints have identical native support with exact original decor")
@@ -145,7 +145,7 @@ func run():
   d.queue_free();await spin(2)
   for seed in range(1,17):
    game.reset();stage.pet.position=Vector3(0,50,-220)
-   d=director_script.new().setup(stage.main,seed);stage.main.add_child(d);d.set_physics_process(false);await spin(1)
+   d=director_script.new().setup(stage.main,seed,true);stage.main.add_child(d);d.set_physics_process(false);await spin(1)
    d._physics_process(1./60.)
    var chosen:={"east":d.selected_stretch(EAST),"west":d.selected_stretch(WEST),"rng":d.rng.state,"status":d.encounter_status()}
    if not streamed:snapshots[seed]=chosen

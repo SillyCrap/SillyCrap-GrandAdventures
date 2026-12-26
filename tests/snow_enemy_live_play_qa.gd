@@ -73,7 +73,7 @@ func trial(game,n:int,baked:=false)->void:
 		if not is_instance_valid(p.rig):
 			printerr("LIVE HERO RIG MISSING ",slot);failures+=1;return
 	for i in range(6):await physics_frame
-	var d:Node3D=DIRECTOR.new().setup(m,317);m.add_child(d)
+	var d:Node3D=DIRECTOR.new().setup(m,317,true);m.add_child(d)
 	await physics_frame;await physics_frame
 	var selected:Dictionary=d.selected_stretch(EAST)
 	if selected.is_empty():
