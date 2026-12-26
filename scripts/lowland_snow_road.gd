@@ -1,5 +1,5 @@
 extends RefCounted
-## Opt-in ordinary lowland road, NOT the scripted Jade-town opening.
+## Ordinary lowland road for real adventures, NOT the scripted Jade-town opening.
 ## Jade Valley/Bog are mild/green; do not emit snow bursts there.
 const KEY := "snow_lowland_west_pass"
 const FLAG := "--experimental-lowland-snow"
@@ -17,9 +17,16 @@ static func windows(route: Array) -> Array:
 		if route[i] != ROUTE_A or route[i+1] != ROUTE_B: continue
 		var a := Vector2(ROUTE_A.x,ROUTE_A.y)
 		var b := Vector2(ROUTE_B.x,ROUTE_B.y)
+		# Native source lane survey found the negative shoulder and nominal
+		# center cut through the cliff. Positive offsets .65,1,1.45,2m
+		# remained contiguous with <=.33m step. This is a new candidate,
+		# not a relaxed clearance tolerance or guessed floor.
+		var side := (b-a).normalized().orthogonal()
+		var shift := side*1.32
+		a+=shift;b+=shift
 		var box := Rect2(Vector2(minf(a.x,b.x),minf(a.y,b.y)),Vector2(absf(a.x-b.x),absf(a.y-b.y))).grow_individual(0.,1.5,0.,1.5)
 		return [{"key":"lantern_west_pass_snow_road","bounds":box,"center":a.lerp(b,.5),
-			"axis":b-a,"jitter":Vector2.ZERO,"surface":"lowland_west_pass"}]
+			"axis":b-a,"jitter":Vector2.ZERO,"surface":"lowland_west_pass","narrow_stagger":true,"lane_offsets":[-.67,.68]}]
 	return []
 
 
@@ -39,7 +46,9 @@ static func authored_safe(data: Dictionary) -> bool:
 
 
 static func flag_enabled() -> bool:
-	return FLAG in OS.get_cmdline_user_args()
+	var args:=OS.get_cmdline_user_args()
+	if "--full-world-startup-reference" in args:return FLAG in args
+	return OS.has_feature("template") or DisplayServer.get_name()!="headless" or "--spawn-local-production-qa" in args or FLAG in args
 
 
 static func actual_host(main: Node3D) -> bool:

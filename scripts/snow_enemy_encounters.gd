@@ -12,14 +12,18 @@ const STRETCHES := {
 	"snow_east_approach": [
 		{"key":"summit_south_slope","bounds":Rect2(50.,-262.6071,18.,13.),"center":Vector2(59.,-256.1071),"axis":Vector2(56.,-30.),"jitter":Vector2(0.,4.)},
 		{"key":"summit_upper_turn","bounds":Rect2(60.,-270.,23.,17.),"center":Vector2(72.,-263.),"axis":Vector2(60.,-28.),"jitter":Vector2(-2.,3.)},
-		{"key":"city_north_approach","bounds":Rect2(83.,-286.,35.,23.),"center":Vector2(100.,-276.),"axis":Vector2(60.,-28.),"jitter":Vector2(-4.,4.)},
+		{"key":"city_north_approach","bounds":Rect2(83.,-286.,35.,23.),"center":Vector2(100.,-276.),"axis":Vector2(60.,-28.),"jitter":Vector2(-4.,4.)}
+	],
+	"snow_upper_east_approach": [
 		{"key":"upper_east_footpath","bounds":Rect2(136.1091,-678.,16.,20.),"center":Vector2(144.1091,-668.),"axis":Vector2(-18.,-55.),"jitter":Vector2(-2.,2.)},
 		{"key":"upper_east_mid_climb","bounds":Rect2(132.1818,-690.,16.,20.),"center":Vector2(140.1818,-680.),"axis":Vector2(-18.,-55.),"jitter":Vector2(-2.,2.)},
 		{"key":"upper_east_switchback","bounds":Rect2(128.2545,-702.,16.,20.),"center":Vector2(136.2545,-692.),"axis":Vector2(-18.,-55.),"jitter":Vector2(-2.,2.)}
 	],
 	"snow_west_approach": [
 		{"key":"lantern_west_bend","bounds":Rect2(-137.,-451.,15.,14.),"center":Vector2(-129.5,-444.9),"axis":Vector2(-50.,-34.),"jitter":Vector2(0.,1.5)},
-		{"key":"west_ridge_approach","bounds":Rect2(-152.9286,-480.5,13.,17.),"center":Vector2(-146.4286,-472.),"axis":Vector2(-18.,-56.),"jitter":Vector2(-2.,1.)},
+		{"key":"west_ridge_approach","bounds":Rect2(-152.9286,-480.5,13.,17.),"center":Vector2(-146.4286,-472.),"axis":Vector2(-18.,-56.),"jitter":Vector2(-2.,1.)}
+	],
+	"snow_spires_approach": [
 		{"key":"spires_lower_ridge","bounds":Rect2(-108.,-566.,25.,15.),"center":Vector2(-96.,-558.2),"axis":Vector2(70.,-18.),"jitter":Vector2(-1.5,1.5)}
 	]
 }
@@ -56,6 +60,8 @@ var clock := 0.0
 var rng := RandomNumberGenerator.new()
 var entry_rng := RandomNumberGenerator.new()
 var _qa_force_chance := false
+const PREFLIGHT_LEAD_XZ:=90.
+const PREFLIGHT_LEAD_Y:=55.
 # Height is the actual world elevation, not the drawn map's UV.
 const LOW_CHANCE := .20
 const SUMMIT_CHANCE := .55
@@ -91,12 +97,28 @@ func setup(main_: Node3D, qa_seed: int = -1, qa_force_chance := false) -> Node3D
 	for id in available_stretches:
 		zones[id] = {"occupants": {}, "pack": [], "retreating": [], "health": {}, "hit_after": {}, "active": false, "max_players": 0,
 			"stretch": {}, "last_stretch": "", "selection_started": false, "selection_order": [], "pending_rearm": false,
-			"selection_tries":0,"retry_at":0.0,"entry_rolls":0,"last_chance":0.0,"last_roll":-1.0,"diagnostic":"awaiting_first_play"}
+			"selection_tries":0,"retry_at":0.0,"interest_at":0.0,"entry_rolls":0,"last_chance":0.0,"last_roll":-1.0,"diagnostic":"awaiting_first_play"}
 	return self
 
 func _exit_tree()->void:
 	ENEMY.prefetch_for(self,false)
 
+
+static func point_near_window(data:Dictionary,at:Vector3,height:float)->bool:
+	return at.is_finite() and is_finite(height) and absf(at.y-height)<=PREFLIGHT_LEAD_Y and data.bounds.grow(PREFLIGHT_LEAD_XZ).has_point(Vector2(at.x,at.z))
+
+func _near_candidates(id:String,seats:Dictionary)->Array:
+	var valid:Array=[]
+	for data in available_stretches[id]:
+		var center:Vector2=data.center
+		var base:float=main.level.terrain.ground_y(center.x,center.y) if LOWLAND.is_window(data) else high.land_face_y(center.x,center.y)
+		for seat in seats.values():
+			if point_near_window(data,seat.at,base):
+				valid.append(data);break
+	return valid
+
+func _production_local_preflight()->bool:
+	return main.get_script()!=null and main.get_script().resource_path=="res://scripts/main.gd" and not main.get("_spawn_region_interest").is_empty()
 
 func _playing() -> bool:
 	return main.state == 1 and not main.guest and (main.net == null or main.net.mode == 0)
@@ -190,7 +212,24 @@ func _physics_process(dt: float) -> void:
 				group.diagnostic = "rearmed_waiting_preflight"
 				group.pending_rearm = false
 			if group.stretch.is_empty() and not group.pending_rearm:
-				_select_stretch(id)
+				if _production_local_preflight():
+					if clock<float(group.interest_at):continue
+					group.interest_at=clock+.25
+					var nearby:=_near_candidates(id,current)
+					if nearby.is_empty():
+						# No costly preflight or exhausted retry budget while
+						# the physical region is far away/unconstructed.
+						group.selection_started=false;group.selection_tries=0;group.selection_order=[];group.retry_at=0.
+						group.diagnostic="awaiting_route_approach"
+					else:
+						var grounded:Array=[]
+						for candidate in nearby:
+							var uv:Vector2=candidate.center
+							if not _surface_near(Vector3(uv.x,0.,uv.y)).is_empty():grounded.append(candidate)
+						if grounded.is_empty():
+							group.diagnostic="awaiting_native_road"
+						else:_select_stretch(id,grounded)
+				else:_select_stretch(id)
 		if group.stretch.is_empty(): continue
 		var approach:Rect2=group.stretch.bounds.grow(65.)
 		for seat in current.values():
@@ -515,7 +554,7 @@ func _occupied_stretch(data: Dictionary) -> bool:
 		return true
 	return false
 
-func _select_stretch(id: String) -> void:
+func _select_stretch(id: String, candidates:Array=[]) -> void:
 	var group: Dictionary = zones[id]
 	if group.selection_order.is_empty() and group.stretch.is_empty() and group.selection_started:
 		# A streamed/just-registered world may not expose its physics floor
@@ -528,7 +567,7 @@ func _select_stretch(id: String) -> void:
 		group.selection_tries += 1
 		group.diagnostic = "checking_support"
 		var valid: Array = []
-		for data in available_stretches[id]:
+		for data in (available_stretches[id] if candidates.is_empty() else candidates):
 			# Randomize the trigger window itself, within this surveyed
 			# road band. Verify the shifted window like any base layout.
 			var shifted: Dictionary = data.duplicate(true)
@@ -601,6 +640,11 @@ func _formation(data: Dictionary, entrant: Vector3, center: Vector2, angular_off
 	axis=axis.rotated(angular_offset)
 	var side:=Vector2(-axis.y,axis.x)
 	var samples: Array = [center-side*1.5,center+side*1.5,center+axis*sign_*1.8]
+	# A narrow actual snow shoulder cannot support a side-by-side
+	# formation. Stagger the same 2+1 group along the validated road;
+	# all three still pass native support, snow and body-clearance checks.
+	if data.get("narrow_stagger",false):
+		samples=[center-axis*sign_*2.15-side*.2,center+side*.2,center+axis*sign_*2.15-side*.2]
 	var locations: Array[Vector3] = []
 	var exclude: Array[RID] = []
 	if preflight:exclude = _exclude_actors()
@@ -669,7 +713,7 @@ func _lowland_escape_lanes(data: Dictionary) -> bool:
 	var a := _axis_edge(data,-1.)
 	var b := _axis_edge(data,1.)
 	var count := maxi(2,ceili(a.distance_to(b)/.65))
-	for off in [-1.45,1.45]:
+	for off in data.get("lane_offsets",[-1.45,1.45]):
 		var y := INF
 		for i in range(count+1):
 			var q := a.lerp(b,float(i)/count)+side*float(off)

@@ -3,6 +3,7 @@ extends SceneTree
 var DIRECTOR:Script
 const EAST="snow_east_approach"
 const WEST="snow_west_approach"
+const REGIONS=[EAST,WEST,"snow_upper_east_approach","snow_spires_approach"]
 class Level:
 	extends RefCounted
 	var high:Node3D
@@ -148,8 +149,11 @@ func run()->void:
 		var sun:=DirectionalLight3D.new();sun.rotation_degrees=Vector3(-55,-30,0);sun.light_energy=.85;main.add_child(sun)
 		cam=Camera3D.new();main.add_child(cam);cam.make_current();cam.fov=38.
 	await physics_frame;await physics_frame
-	var keys:Dictionary={EAST:{},WEST:{}}
-	var windows:Dictionary={EAST:{},WEST:{}}
+	var keys:Dictionary={}
+	var windows:Dictionary={}
+	for region in REGIONS:
+		keys[region]={}
+		windows[region]={}
 	var anchors:Dictionary={}
 	var live_done:Dictionary={}
 	var last_d:Node3D
@@ -164,8 +168,8 @@ func run()->void:
 		if seed==1:
 			var rng_before:int=d.rng.state
 			for tick in 300:d._physics_process(1./60.)
-			check(d.pack_for(EAST).is_empty() and d.pack_for(WEST).is_empty() and d.rng.state==rng_before,"waiting outside never spawns or rolls a random timer")
-		for id in [EAST,WEST]:
+			check(REGIONS.all(func(region):return d.pack_for(region).is_empty()) and d.rng.state==rng_before,"waiting outside never spawns or rolls a random timer")
+		for id in REGIONS:
 			var data:Dictionary=d.selected_stretch(id)
 			check(not data.is_empty(),"seed %d has safe selected regional stretch %s"%[seed,id])
 			if data.is_empty():continue
@@ -218,9 +222,9 @@ func run()->void:
 		if seed<16:
 			d.queue_free();await physics_frame
 		else:last_d=d
-	for id in [EAST,WEST]:
+	for id in REGIONS:
 		print("VARIATION ",id," distinct road bands=",keys[id].size()," distinct windows=",windows[id].size())
-		check(keys[id].size()>=2 and windows[id].size()>=3,"regional random selection varies across eligible road stretches/windows")
+		check(keys[id].size()>=mini(2,DIRECTOR.STRETCHES[id].size()) and windows[id].size()>=3,"regional random selection varies across eligible road stretches/windows")
 	print("FORMATION_VARIATION distinct commander positions ",anchors.size())
 	check(anchors.size()>=12,"randomized actual spawn anchors vary within selected areas")
 	# Clear/rearm contract uses the same actual Game region ID, not a
