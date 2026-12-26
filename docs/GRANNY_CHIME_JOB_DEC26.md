@@ -1,0 +1,26 @@
+# Granny Ram's wind chimes — optional one-gold side job
+
+**Quest ID:** granny_chimes. Existing owner-approved role: Granny Ram listens to her wind chime, gently wanders near Lantern Town and sells lucky charms. The authored walk-in Granny Ram's Charm Lane has eleven red-thread, brass, wood and wool chimes beneath its existing lintel. This small maintenance activity does not invent a missing item, a new character, a lore event, or another bell-clapper retrieval.
+
+- The standard deterministic five-active-minute side-job scheduler offers the one-shot job at a 75% chance. Requires actual local Granny Ram (never the playable duplicate), the original functioning chime lane, and the numbered local claimant. Reward is **1 gold**.
+- Interact with her as the original seller. In order, walk under the north, middle and south banks of the existing lintel and press B within the distinct .67m interaction radius to test each. The journal names the physical bank and progress (0/3 through 3/3); an already purchased/collected map fragment can activate the existing paid physical compass toward the exact next bank, then toward Granny. Return to the actual Granny for the reward. No passive or repeat payout. Her authentic subtle fidget plays on acceptance and thanks; no inappropriate combat act.
+- Only the real claimed Pet's fresh B and clear contact to the exact supported point can advance the phase. Nonowners, guests, remote, fainted and dormant pets cannot claim/advance. If she becomes selected as a playable character, reward waits until the real NPC returns. SaveGame's existing schedule and side job ledger preserve phase, controller seat and paid guide. No global save schema change.
+- The original chestnut/charm transaction framework stays intact. The same B stamp is either a job interaction or a charm purchase, never both. After completion, existing charm sales still cost two gold and retain their original optional 2–4 gold lucky rebate (40% chance). Nothing in this task changes the main story, Tarot progression, prices, pickups, or terrain.
+- Chime art is the original 11 hangings, split into three local pivot banks while preserving every rest vertex, normal, UV, material and silhouette. Original collective body-entered sway/sound remains independent; each bank's own job ring uses the existing chime sample and a short real tween, returns to its stock pose, and has no new collision or permanent effects. No new imported asset, no external music. Only one actual quest anchor is created under the current bank, and no HUD clutter added. Named and held banks remain preserved by the existing WorldBudget merger.
+
+## Native QA
+
+The actual native Main test drives real Pet B input, authored terrain and porch with Larry then Stiffles after a player-seat switch, actual NPC behavior and SaveGame. Isolated user data should be used:
+
+    LIGHT_WORLD=1 godot --headless --path . --fixed-fps 60 --script res://tests/granny_chime_job_qa.gd -- --skip-shader-warmup --startup-profile
+
+Geometry parity fixture compares candidate with original 9418bbd931f6d4357b8731e8aacca54280926066 source. For a disposable checkout, retrieve the exact baseline in the fixture path before invoking:
+
+    git show 9418bbd931f6d4357b8731e8aacca54280926066:scripts/trail_markets.gd > tests/granny_chime_baseline_fixture.gd
+    godot --headless --path . --fixed-fps 60 --script res://tools/qa/granny_chimes/parity.gd
+
+Native scoped parity **5/5**: 1,088 original triangles matched new geometry/material signatures, max rest-position error 0.000003822 m (single-precision transformation), normals/UV exact, identical collision-node count and sensor, actual north bank moved independently then returned to its original pose. The initial strict quantized-string comparison hit a rounding boundary; geometric matching confirmed the actual numerical tolerance.
+
+No new build/release. Source fingerprint/normal bake authority reseal still applies at the next combined release; no terrain or placement change. Rendered and actual hardware review remain outstanding.
+
+**Actual native Main:** retake **33/33, exit 0** with no warnings/errors. All 1,088 chime triangles remained attached to their three real animated banks after full world budgeting. Larry physically walked from Granny to the first bank; actual B rang north only, then old bank presses could not advance. The real SaveGame restored phase, seat and paid world compass; P2 switched to Stiffles and physically walked to the other two banks and back to the actual moving Granny. Each rang exactly once, ambient whole-lintel sway still triggered, and early or nonowner payout failed. The all-tested phase separately survived save/load; owner received exactly +1 gold, no repeat payout. The actual completed-save shop approach moved within 1.33 m: P2 wallet 4→2, original sale counter 0→1 and paid input stamp matched. The staged test's final assertion accepts the original optional lucky cashback outcomes (2, 4, 5 or 6 gold after a single sale from four gold), while still demanding an actual sale and matching stamp. The observed native run satisfied that assertion as well. No further full retake required; no gameplay source changed after the actual run.

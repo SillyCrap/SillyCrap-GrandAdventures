@@ -12,7 +12,7 @@ Owner economy: 1–4 gold per completed job, mostly 1–2. Ordinary jobs do not 
 | Casey | Runaway Rope Jug: return the escaped jug from a marked safe track. | 2 | Tipsy stagger, rope swing, triumphant hiccup. |
 | Cheeks | **Live:** Hurdle Drill: complete the existing three hurdles in order and report back. | 2 | Existing training course and act, persisted seat-owned completion. |
 | Walter | Air Mail: retrieve a dropped delivery satchel from a safe lower ledge accessible on foot too. | 2 | Waddle, wing spread, failed landing gag. |
-| Granny Ram | Wind Chime Rescue: return the missing striker to the real local chime. | 1 | Gentle reach and satisfying wind-responsive chime. |
+| Granny Ram | **Implemented:** Lintel Chime Check: physically ring three existing banks near her charm stall, then return. | 1 | Gentle native fidget; independently sway and sound the real chimes. |
 | Ralph | Missing Mug: recover his mug from the bog-side workshop (no deep-water mandatory route). | 1 | Laugh/cough, rude gesture and exaggerated stumble. |
 | Gomez | **Implemented:** Barrel Delivery: collect existing firewood by cart, carry to his original warm barrel, toss it into the fire, then report to his chestnut stall. | 1 | Existing act gesture, log toss and actual fire/light warmth. |
 | Chef Whiskers | Soup Emergency: retrieve two safe ingredients before the chef's next pot cycle. | 2 | Frantic stir, flour/honey splat, delighted recover. |

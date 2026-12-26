@@ -2588,6 +2588,9 @@ func _walter() -> Vector3:
 # ---------------------------------------------------------------- the old ram and her wind chime
 
 func _ram(dt: float) -> Vector3:
+	# Granny's own job press is never the same press as buying charms.
+	if char_name=="Granny Ram" and is_instance_valid(folk) and is_instance_valid(folk.main) and is_instance_valid(folk.main.get("quests")):
+		for p in _pets():folk.main.quests.granny_stall_press(p,self)
 	_serve(extra.get("sells", ""), 2.6)
 	var gusty := Wind.strength()
 	if gusty > 3.0 and randf() < dt * (gusty - 2.5) * 0.45:          # the chime rings as the wind picks up

@@ -13,6 +13,10 @@ var scarlet := Fittings._finish(Color("c94239"),.93)
 var brass := Fittings._finish(Color("e9ae42"),.42,.43)
 var chimes: Node3D
 var swing: Tween
+const CHIME_BANK_X := [-1.456,0.0,1.456]
+var chime_banks: Array[Node3D] = []
+var bank_swing: Array[Tween] = [null,null,null]
+var bank_rings := [0,0,0]
 
 
 static func install(level: Node3D) -> void:
@@ -98,24 +102,34 @@ func _wool_shop() -> void:
 			var p := Vector3(x,1.175+j*.276,-.91)
 			art.round_piece(p,.145,.76,dyes[(i+j+1)%4],1.,Basis(Vector3.RIGHT,PI*.5))
 			art.round_piece(p+Vector3.BACK*.39,.057,.04,linen,1.,Basis(Vector3.RIGHT,PI*.5))
-	# Alternating knot charms and brass wind bells hang from a single rail.
-	chimes = Fittings.new()
+	# Preserve all eleven original bells, hanging threads and materials at
+	# their exact authored locations. Split the visual batch into three
+	# local pivot banks so the actual sets can be tested independently.
+	chimes = Node3D.new()
 	add_child(chimes)
 	chimes.name = "LintelChimes"
 	chimes.position = Vector3(0,3.52,1.64)
-	chimes.set_process(false)
+	for i in 3:
+		var bank:=Fittings.new()
+		bank.name=["SouthChimes","MiddleChimes","NorthChimes"][i]
+		bank.position.x=CHIME_BANK_X[i]
+		chimes.add_child(bank)
+		bank.set_process(false)
+		chime_banks.append(bank)
 	for i in 11:
-		var x := (i-5)*.416
-		var y := -.28-.22*absf(x)
-		chimes.box(Vector3(x,y*.5,0),Vector3(.022,-y,.022),scarlet)
+		var group:=0 if i<4 else (1 if i<7 else 2)
+		var bank=chime_banks[group]
+		var x:float = (i-5)*.416-CHIME_BANK_X[group]
+		var y := -.28-.22*absf((i-5)*.416)
+		bank.box(Vector3(x,y*.5,0),Vector3(.022,-y,.022),scarlet)
 		if i%2:
-			chimes.box(Vector3(x,y,0),Vector3(.19,.19,.055),scarlet,Basis(Vector3.BACK,PI/4))
-			chimes.round_piece(Vector3(x,y,.033),.065,.045,brass,1.,Basis(Vector3.RIGHT,PI/2))
+			bank.box(Vector3(x,y,0),Vector3(.19,.19,.055),scarlet,Basis(Vector3.BACK,PI/4))
+			bank.round_piece(Vector3(x,y,.033),.065,.045,brass,1.,Basis(Vector3.RIGHT,PI/2))
 		else:
-			chimes.round_piece(Vector3(x,y,0),.132,.174,brass,.48)
-			chimes.round_piece(Vector3(x,y-.103,0),.052,.09,Mats.dark_wood())
-		chimes.round_piece(Vector3(x,y-.204,0),.035,.18,dyes[i%3],.5)
-	chimes.flush("LuckyKnots")
+			bank.round_piece(Vector3(x,y,0),.132,.174,brass,.48)
+			bank.round_piece(Vector3(x,y-.103,0),.052,.09,Mats.dark_wood())
+		bank.round_piece(Vector3(x,y-.204,0),.035,.18,dyes[i%3],.5)
+	for bank in chime_banks:bank.flush("LuckyKnots")
 	var sensor := Area3D.new()
 	sensor.collision_layer = 0
 	sensor.collision_mask = 0xffff
@@ -136,6 +150,25 @@ func _ring(body: Node3D) -> void:
 	swing = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	for angle in [.33,-.24,.14,-.07,0.]:
 		swing.tween_property(chimes,"rotation:x",angle,.32)
+
+
+# The real local approach below each existing bank remains on the same
+# surveyed walkable porch. No new collider or floating marker geometry.
+func chime_job_point(index:int)->Vector3:
+	if index<0 or index>=chime_banks.size() or not is_instance_valid(chime_banks[index]):return Vector3.INF
+	return to_global(Vector3(CHIME_BANK_X[index],.03,.70))
+
+func ring_job_bank(index:int)->bool:
+	if index<0 or index>=chime_banks.size() or not is_instance_valid(chime_banks[index]):return false
+	var bank:=chime_banks[index]
+	if is_instance_valid(bank_swing[index]) and bank_swing[index].is_running():return false
+	bank_rings[index]+=1
+	Sfx.play_stream(Folk.voice("chime"),bank.global_position,-12.,[.95,1.05,1.18][index])
+	var tween:=bank.create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	bank_swing[index]=tween
+	for angle in [.34,-.23,.13,-.06,0.]:
+		tween.tween_property(bank,"rotation:x",angle,.23)
+	return true
 
 
 func _roast_house() -> void:
