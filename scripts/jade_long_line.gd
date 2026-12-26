@@ -86,7 +86,11 @@ func build(knots: Array, tint: Color, trim := 0, ash := false, open_stations := 
 						detail.beam(mark-Vector3.UP*.3,mark+Vector3.UP*.47,.13,.16,IRON)
 						glow.box(mark+Vector3.UP*.5,Vector3(.13,.14,.17),accent)
 				else:
-					_bent(detail,glow,p,right,forward,frame)
+					# The steep Cliffworks funicular uses a raised, level cabin.
+					# Move only the affected overhead yoke and signal, fitting
+					# the original rock profile and leaving the railway intact.
+					var lift_yoke := .98 if knots==Plan.CLIFF and p.x< -176. and p.z> -714. else 0.0
+					_bent(detail,glow,p,right,forward,frame,lift_yoke)
 				frame += 1
 				next_frame += 8.3
 			distance += span
@@ -136,15 +140,15 @@ func _strip(paint: RefCounted,a: Vector3,b: Vector3,c: Vector3,d: Vector3) -> vo
 	faces.append_array(PackedVector3Array([a,c,b,b,c,d]))
 
 
-func _bent(timber: RefCounted,glass: RefCounted,p: Vector3,right: Vector3,forward: Vector3,i: int) -> void:
+func _bent(timber: RefCounted,glass: RefCounted,p: Vector3,right: Vector3,forward: Vector3,i: int,raise_yoke := 0.0) -> void:
 	var up := Vector3.UP
 	var basis := Basis.looking_at(forward)
 	for sign_ in [-1.,1.]:
 		var side: Vector3 = right*sign_
 		var base := p+side*2.99
-		timber.box(base+up*1.98,Vector3(.25,4.28,.33),OAK,basis)
-		timber.beam(base+up*2.75,base-side*1.16+up*4.02,.19,.19,OAK)
-		for h in [.38,2.92,3.88]:
+		timber.box(base+up*(1.98+raise_yoke*.5),Vector3(.25,4.28+raise_yoke,.33),OAK,basis)
+		timber.beam(base+up*2.75,base-side*1.16+up*(4.02+raise_yoke),.19,.19,OAK)
+		for h in [.38,2.92,3.88+raise_yoke]:
 			timber.box(base+up*h,Vector3(.29,.16,.37),IRON,basis)
 		if sign_ == (1. if i%2 else -1.):
 			var lamp := base-side*.4+up*2.54
@@ -156,9 +160,9 @@ func _bent(timber: RefCounted,glass: RefCounted,p: Vector3,right: Vector3,forwar
 				var tip := foot-side*(.31+j*.115)+up*(.74+sin(j*1.74)*.48+j*.26)
 				timber.beam(foot,tip,.35,.38,accent.darkened(.34))
 				glass.beam(tip.lerp(foot,.19),tip,.29,.33,accent)
-	timber.beam(p-right*3.4+up*3.94,p+right*3.4+up*3.94,.32,.26,OAK)
+	timber.beam(p-right*3.4+up*(3.94+raise_yoke),p+right*3.4+up*(3.94+raise_yoke),.32,.26,OAK)
 	for s in [-1.,1.]:
-		var tip: Vector3 = p+up*3.92+forward*.21*s
+		var tip: Vector3 = p+up*(3.92+raise_yoke)+forward*.21*s
 		glass.beam(tip-right*.26+up*.11,tip,.06,.06,accent)
 		glass.beam(tip,tip-right*.26-up*.11,.06,.06,accent)
 

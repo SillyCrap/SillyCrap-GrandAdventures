@@ -6,6 +6,10 @@ extends Node3D
 const FINISH := preload("res://scripts/jade_worksite_finishes.gd")
 const CONTACT := preload("res://scripts/jade_wheel_contact.gd")
 const SEAT_Y := 0.68
+# A horizontal funicular cabin needs clearance over the rising rail, not
+# merely at its centre. Keep its floor level and articulate the suspension.
+const BASIN_HALF_LENGTH := 1.78
+const CHASSIS_CLEARANCE := 0.38
 const MAX_SPEED := 17.5
 const DESCENT_SPEED := 27.0
 const ACCEL := 5.8
@@ -50,16 +54,19 @@ var _incoming: Array[int] = []
 var _cart: AnimatableBody3D
 var _boarding: Area3D
 var _wheels: Array[Node3D] = []
+var _lift_struts: Array[MeshInstance3D] = []
 var _path_ix := 0
 var _frame := Basis.IDENTITY
 var _level_deck := false
+var _grade_clearance := false
 
 
-func build(route: PackedVector3Array, station_a: Vector3 = Vector3.INF, station_b: Vector3 = Vector3.INF, level_deck: bool = false) -> Node3D:
+func build(route: PackedVector3Array, station_a: Vector3 = Vector3.INF, station_b: Vector3 = Vector3.INF, level_deck: bool = false, grade_clearance: bool = false) -> Node3D:
 	name = "JadeShuttleCart"
 	top_level = true
 	process_physics_priority = -45
 	_level_deck = level_deck
+	_grade_clearance = level_deck and grade_clearance
 	for p: Vector3 in route:
 		if not p.is_finite() or (not _path.is_empty() and p.distance_squared_to(_path[-1]) < 0.0004):
 			continue
@@ -395,6 +402,18 @@ func _sample(meters: float) -> Vector3:
 	return _path[i].lerp(_path[i+1],clampf((cursor-_marks[i])/(_marks[i+1]-_marks[i]),0.0,1.0))
 
 
+## True rail height under the level cabin's longitudinal footprint.
+## Ceiling and track checks use the same native sampled route as movement.
+## No credit to a visual-only offset: the actual physics basin moves together.
+func clearance_lift(meters: float, at: Vector3, facing: Vector3) -> float:
+	if not _grade_clearance:
+		return 0.0
+	var reach := BASIN_HALF_LENGTH / maxf(.45, facing.slide(Vector3.UP).length())
+	var a := _sample(maxf(0.0, meters - reach))
+	var b := _sample(minf(_len, meters + reach))
+	return maxf(0.0, maxf(a.y, b.y) - at.y - CHASSIS_CLEARANCE)
+
+
 func _pose(wheel_delta: float) -> void:
 	var at := _sample(_distance)
 	var ahead := _sample(minf(_len,_distance+0.44))
@@ -406,13 +425,27 @@ func _pose(wheel_delta: float) -> void:
 		# the collision floor here can lift a rider off the moving platform.
 		var deck_forward := Vector3(facing.x,0.0,facing.z).normalized() if _level_deck else facing
 		_frame = Basis.looking_at(deck_forward,Vector3.UP,true).orthonormalized()
-	_cart.transform = Transform3D(_frame,at)
+	var lift := clearance_lift(_distance, at, facing)
+	_cart.transform = Transform3D(_frame,at+Vector3.UP*lift)
 	if _cart.is_inside_tree():
 		_cart.force_update_transform()
-	for wheel in _wheels:
-		# Axle heights follow the rails without tilting the standing deck.
+	var run_scale := maxf(.45, facing.slide(Vector3.UP).length())
+	for i in _wheels.size():
+		var wheel := _wheels[i]
+		# Sample the actual rail at each axle. Cabin elevation never lifts
+		# wheels off the rails; they move inside articulated visual struts.
 		if _level_deck:
-			wheel.position.y = 0.31 + wheel.position.z * facing.y
+			if not _grade_clearance:
+				wheel.position.y = 0.31 + wheel.position.z * facing.y
+			else:
+				var rail := _sample(clampf(_distance + wheel.position.z/run_scale,0.0,_len))
+				wheel.position.y = 0.31+rail.y-at.y-lift
+				var arm := _lift_struts[i]
+				var bottom := wheel.position.y+.1
+				var top := .53
+				arm.visible = lift>.02 and top-bottom>.04
+				arm.position = Vector3(wheel.position.x,(bottom+top)*.5,wheel.position.z)
+				arm.scale.y = maxf(.04,top-bottom)
 		wheel.rotate_x(wheel_delta / 0.30)
 
 
@@ -442,6 +475,10 @@ func _wagon() -> void:
 			wheel.position = Vector3(s*0.72,0.31,z)
 			_cart.add_child(wheel)
 			_wheels.append(wheel)
+			if _grade_clearance:
+				var arm := _plate(_cart, Vector3(wheel.position.x,.46,wheel.position.z),Vector3(.14,1.0,.20),iron)
+				arm.visible = false
+				_lift_struts.append(arm)
 			var flange := _cylinder(wheel,Vector3.ZERO,0.31,0.114,iron)
 			flange.rotation.z = PI * 0.5
 			var rim := _cylinder(wheel,Vector3(s*0.067,0,0),0.244,0.087,trim)

@@ -373,7 +373,9 @@ func _chamber() -> void:
 	var lbl := Label3D.new(); lbl.text = "MINE HONEY BOOZE"; lbl.font_size = 40; lbl.pixel_size = 0.006
 	lbl.modulate = Color(1.0, 0.8, 0.35); lbl.outline_size = 8; lbl.position = table + Vector3(0, 1.9, 0); lbl.rotation.y = PI * 0.5
 	add_child(lbl)
-	for p in [c + Vector3(-HALL + 3.0, 1.2, 0.0), c + Vector3(3.0, 1.0, HALL - 3.0)]:   # honey to find
+	# Keep the first pot accessible beside the Honeyvein portal but outside the
+	# swept wagon basin. Its old position (z=-122) stood right on Line 1.
+	for p in [c + Vector3(-HALL + 3.0, 1.2, -5.15), c + Vector3(3.0, 1.0, HALL - 3.0)]:   # honey to find
 		add_child(HoneyPot.new().build(p))
 	# Keep the hall's four local lights. Bounce the jade off the deposits
 	# and pick out the gantry and raised platforms in lantern light.

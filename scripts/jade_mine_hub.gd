@@ -100,10 +100,12 @@ func build(owner, high: HighMountain) -> Node3D:
 func _exchange_hall() -> void:
 	# An actual working junction, not three arrows in an empty cube. The
 	# branch ends around the central jade seam remain shared pedestrian space.
+	# The SE mineral pillar hugs the rear wall rather than projecting into the
+	# moving Cliffworks wagon envelope on z=-107.
 	var shell := SurfaceTool.new()
 	shell.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var blocks: Array[Vector3] = [Vector3(-58,-205,-132),Vector3(-57,-205,-112),
-		Vector3(-22,-205,-130),Vector3(-27,-205,-105),Vector3(-33,-205,-139),Vector3(-49,-205,-140)]
+		Vector3(-22,-205,-130),Vector3(-27,-205,-102),Vector3(-33,-205,-139),Vector3(-49,-205,-140)]
 	for i in blocks.size():
 		var at:=blocks[i]
 		var height:=10.1+float(i%3)*1.75
@@ -188,7 +190,7 @@ func _shuttle(floor_points: PackedVector3Array, i: int) -> void:
 	var rail_points := floor_points.duplicate()
 	for j in rail_points.size():
 		rail_points[j].y += 0.065 if i < 3 or i == 5 else 0.0
-	var cart := CART.new().build(rail_points,Vector3.INF,Vector3.INF,true)
+	var cart := CART.new().build(rail_points,Vector3.INF,Vector3.INF,true,i==1)
 	cart.name="JadeLineCart%d"%i
 	if i == 3:
 		cart.enable_dispatch(cliff.lower_board,cliff.middle_board_in)
