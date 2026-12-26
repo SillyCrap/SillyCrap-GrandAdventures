@@ -1,0 +1,24 @@
+# Offline minecart terrain aperture: release-pack gate
+
+This is a tested candidate, NOT yet installed under assets/land/high_mountain.res. It follows the already-merged local mine geometry and camera fixes. Source raw high land SHA256 f4a529990cebd6ed3b344cffdfb0288acff387acc299ba16dd2caa18d1f14711 is deliberately pinned. Do not replace it without regenerating the exact prepared high physical stream certificate/package. Do not disable the existing source/hash/route authority checks. The authored survey grid only spans x=-260..260; two measured West Survey route intrusions are outside that domain, so a `jade_bores.gd` cut-window change alone cannot repair them.
+
+## Engineering choice
+Initial native local `BakedLand.press` test would lower one mountain area 87.73 metres; rejected. The candidate instead cuts a tight aperture through intersecting rock triangles along five measured route windows (four West Survey and one Falls Arcade near d171–178.5m). Near and plain terrain/native collision meshes share this cut. All triangles outside local envelopes remain original except two cells where the stock runtime Bee-lantis cut had already lowered the rock into the rider volume: use the exact original prepared native mesh for just the affected surfaces, preserve raw height/scatter/etc and allow the normal production `ours();press()` to run. No loader change. The actual local visual and ride tests explicitly call the existing Bee-lantis `press` on the candidate raw resource before building the native scene; the cuts survive that path. Repeated `press` on a prepared-only resource is not assumed idempotent; do not pass the raw candidate off as an already-certified prepared generation.
+
+Subdivided boundary vertices interpolate original normals, tangents, colors and UV channels. The candidate keeps every original ground grid height, material layer, lookup map, order, foliage/scatter buffer, dimension, written author survey and open map byte-equivalent in typed native comparison. 11 near/plain surfaces and mouth apron changed, not entire mountains. Original near/plain in those 11 surfaces 20,055 triangles -> 47,484 (+27,429), and mouth 61,005 -> 61,579 (+574). A much finer 53.9k additional-triangle candidate was rejected in favor of lower overhead. No rail, cabin, door, path, terrain height-grid, quest, natural skyline, or random scatter schedule changed by this candidate. Localized extra tessellation is a real cost; no rendered FPS claim.
+
+## Reproduction / staged candidate
+All commands Godot 4.8 native, isolated XDG user-data/cache/config. Author refuses any destination under the project and refuses any other source SHA. OUTPUT is an absolute isolated path outside the project, e.g. /tmp/minecart-aperture-candidate.res. Never replace production asset during QA.
+
+```
+LIGHT_WORLD=1 godot --headless --fixed-fps 60 --path . --script res://tools/land/minecart_aperture_author.gd -- "$OUTPUT"
+LIGHT_WORLD=1 godot --headless --fixed-fps 60 --path . --script res://tests/minecart_aperture_fidelity_qa.gd -- "$OUTPUT"
+LIGHT_WORLD=1 godot --headless --fixed-fps 60 --path . --script res://tests/minecart_aperture_candidate_qa.gd -- "$OUTPUT"
+LIGHT_WORLD=1 godot --headless --fixed-fps 60 --path . --script res://tests/minecart_aperture_ride_qa.gd -- "$OUTPUT" 6
+LIGHT_WORLD=1 godot --headless --fixed-fps 60 --path . --script res://tests/minecart_aperture_ride_qa.gd -- "$OUTPUT" 7
+```
+
+Candidate exact SHA256 449aea177cc6b68f2e0a4042627b3ee7d9b83ed94b360c31358de4e946e479a0, Git blob c292dbe67cf21e203b0665c49f223e23c08706f8. Nine authored route lines, 11,376 rider-volume samples, zero intersections against production mine mesh and actual native candidate prepared near/apron meshes. Prior remaining baseline was 6 Falls, 42 Survey West; all other lines unchanged at zero. Real round-trip rider fixtures cover native moving collider, original route coordinates, actual local terrain collisions, Stiffles, no mid-route position override.
+
+## For any eventual combined release
+Regenerate actual high survey, prepared generation, sidecar and host/native terrain certificate using the candidate as the NEW raw source, following docs/HIGH_PREPARED_GENERATION.md and tools/land/shipped_terrain_stream.gd. The current high package is bound to old raw bytes, old cut fingerprint and native prepared digest; do not re-label it to match. First check full Main and Android local spawn admission, all walk/checkpoint routes, distant seat/stream transitions, quality-specific BeeBowl trees, collision and actual mine ride geometry. Ordinary source-tested native local rides are not hardware certification or permission to ship stale packed terrain. Do not change candidate or add/remove terrain geometry in parallel with a new release pack; do not silently fall back to slower complete mountain and claim new streaming is finished.
