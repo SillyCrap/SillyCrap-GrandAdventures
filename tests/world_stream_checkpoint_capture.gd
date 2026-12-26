@@ -68,16 +68,20 @@ static func capture(main:Node3D,source_commit:String)->Dictionary:
   # Real authored dozing/wake owner, not a fabricated standable floor.
   home_owners.append("independent:"+String(main.level.get_path_to(home)))
  var companion_returns:={}
+ var deferred_harbor_site_keys:={}
+ var harbor_sites=preload("res://scripts/world/spawn_region_interest.gd").PORT_SITES
  for fire in main.level.campfires:
   var center:Vector3=fire.checkpoint_position()
   var key:=Vector3i((center*10.).round())
   if not pads.has(key):continue
+  var site=fire.get_meta("checkpoint_site","")
+  if site in harbor_sites:deferred_harbor_site_keys[site]=key
   var original:=center+Vector3(-1.5,.5,1.98)
   var owner:=_pad_owner(main,host,original,false)
   if not owner.is_empty():companion_returns[key]={"at":original,"owner":owner}
  return {"schema":1,"source_commit":source_commit,"engine_hash":Engine.get_version_info().hash,"actual_native_host_verified":false,
   "pads":pads,"owners":owners,"missing":missing,"home_points":home_points,"home_owners":home_owners,"companion_returns":companion_returns,
-  "original_registered_groups":raw.size(),"actual_verified_pad_groups":pads.size()}
+  "original_registered_groups":raw.size(),"actual_verified_pad_groups":pads.size(),"deferred_harbor_site_keys":deferred_harbor_site_keys}
 
 static func write_draft(main:Node3D,source_commit:String)->Dictionary:
  var registry:=capture(main,source_commit)

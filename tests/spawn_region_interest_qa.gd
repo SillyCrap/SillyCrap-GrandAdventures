@@ -8,6 +8,16 @@ func check(ok:bool,label:String)->void:
  print("PASS " if ok else "FAIL ",label)
 func run()->void:
  var I=load("res://scripts/world/spawn_region_interest.gd")
+ check(I.production_enabled(PackedStringArray(),true,false),"exported game defaults on without user flags")
+ check(I.production_enabled(PackedStringArray(),false,true),"interactive editor defaults on without user flags")
+ check(not I.production_enabled(PackedStringArray(),false,false),"headless reference authoring is unchanged")
+ check(not I.production_enabled(PackedStringArray([I.REFERENCE_FLAG]),true,true),"explicit diagnostic reference remains possible")
+ check(I.production_enabled(PackedStringArray([I.QA_FLAG]),false,false),"native source exercises production path")
+ check(I.select({},{"kind":"adventure","data":{"fresh":true,"host":true}},true).is_empty(),"LAN host stays on safe existing path")
+ var keys={"west_switchback_dock":Vector3i(1,2,3),"bear_wharf":Vector3i(4,5,6),"bear_watch_terrace":Vector3i(7,8,9)}
+ var pads={Vector3i(1,2,3):[],Vector3i(4,5,6):[],Vector3i(7,8,9):[]}
+ check(I.certified_site_keys({"pads":pads,"deferred_harbor_site_keys":keys})==keys,"seal binds each exact deferred key")
+ check(I.certified_site_keys({"pads":pads}).is_empty(),"old seal cannot skip exact registry")
  var fresh:Dictionary=I.select({},{"kind":"adventure","data":{"fresh":true}},true)
  check(fresh.get("schema")==1 and I.required(fresh.points).is_empty(),"fresh authentic home requires no harbor construction")
  check(I.select({},{"kind":"adventure","data":{"fresh":false}},true).is_empty(),"unknown saved checkpoint fails closed")

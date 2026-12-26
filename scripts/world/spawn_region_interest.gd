@@ -2,7 +2,26 @@ extends RefCounted
 ## Startup construction interest uses selected actual seat positions,
 ## not the title camera. Horizontal and vertical bounds are independent.
 ## Unknown save/mode is refused rather than guessing a physical return.
-const FLAG:="--experimental-spawn-local-harbors"
+const FLAG:="--experimental-spawn-local-harbors" # legacy source QA only
+const REFERENCE_FLAG:="--full-world-startup-reference"
+const QA_FLAG:="--spawn-local-production-qa"
+const PORT_SITES:=["west_switchback_dock","bear_wharf","bear_watch_terrace"]
+
+static func production_enabled(args:PackedStringArray,exported:bool,interactive:bool)->bool:
+ if "--no-thread" in args or REFERENCE_FLAG in args:return false
+ return exported or interactive or QA_FLAG in args or FLAG in args
+
+# A compiled package must identify each deferred group by exact original
+# native registry key. The old complete-world certificate remains intact.
+static func certified_site_keys(registry:Dictionary)->Dictionary:
+ var sites=registry.get("deferred_harbor_site_keys",{})
+ if not sites is Dictionary or sites.size()!=PORT_SITES.size():return {}
+ var keys:=[]
+ for site in PORT_SITES:
+  var key=sites.get(site)
+  if not key is Vector3i or key in keys or not registry.get("pads",{}).has(key):return {}
+  keys.append(key)
+ return sites
 const HORIZONTAL_LEAD:=105.
 const VERTICAL_LEAD:=48.
 const PORT_ANCHORS:=[
@@ -22,7 +41,7 @@ static func select(decision:Dictionary,request:Dictionary,enabled:bool)->Diction
   if not companion.is_empty():
    if not companion.get("at") is Vector3 or not companion.at.is_finite():return {}
    points.append(companion.at)
- elif request.get("kind","")=="adventure" and request.get("data",{}).get("fresh",false):
+ elif request.get("kind","")=="adventure" and request.get("data",{}).get("fresh",false) and not request.get("data",{}).get("host",false):
   # Authentic fresh-game home source, not a guessed player save location.
   points.append(load("res://scripts/world/stump_home.gd").FIRE)
  if points.is_empty():return {}

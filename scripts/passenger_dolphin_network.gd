@@ -97,10 +97,10 @@ func build(level:Node,spawn_interest:Dictionary={})->Node3D:
  return self
 
 func _build_boats(level:Node,cloud_old:DolphinFerry,gloom_old:DolphinFerry)->void:
- cloud_old.get_parent().remove_child(cloud_old)
- cloud_old.free()
- gloom_old.get_parent().remove_child(gloom_old)
- gloom_old.free()
+ for retired:DolphinFerry in [cloud_old,gloom_old]:
+  if not is_instance_valid(retired):continue
+  if retired.get_parent():retired.get_parent().remove_child(retired)
+  retired.free()
  for origin in [0,2]:
   var boat:DolphinFerry=DolphinFerry.new().build_circuit(null,saddles,landings,{
     "arc_heights":ARCS,"mid_offsets":MID_OFFSETS,"berth_yaws":yaws,

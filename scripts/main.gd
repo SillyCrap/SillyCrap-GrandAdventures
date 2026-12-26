@@ -375,7 +375,8 @@ func _ready() -> void:
 		_android_interrupted_stage=MOBILE_STARTUP_GUARD.previous_stage()
 
 	var packaged:=STREAM_PACKAGE.requested() and OS.has_feature("template") and not "--no-thread" in OS.get_cmdline_user_args()
-	var staged := ("--staged-title-startup" in OS.get_cmdline_user_args() or packaged) and "--no-thread" not in OS.get_cmdline_user_args()
+	var spawn_local:=SPAWN_REGION_INTEREST.production_enabled(OS.get_cmdline_user_args(),OS.has_feature("template"),DisplayServer.get_name()!="headless")
+	var staged := ("--staged-title-startup" in OS.get_cmdline_user_args() or packaged or spawn_local) and "--no-thread" not in OS.get_cmdline_user_args()
 	if staged:
 		_startup_gate.enable()
 		_title_loading = true
@@ -468,7 +469,7 @@ func _ready() -> void:
 			world_stream_decision=STREAM_SELECTION.decide(_startup_gate.peek_request(),world_stream_selection.certificate,world_stream_selection.registry,world_stream_candidate,Game,world_stream_selection.get("verified",false))
 			world_stream_candidate=world_stream_decision.config
 			print("WORLD STREAM TITLE decision ",world_stream_decision.get("reason","")," partial=",world_stream_decision.get("stream",false))
-		if SPAWN_REGION_INTEREST.FLAG in OS.get_cmdline_user_args():
+		if spawn_local:
 			while not _startup_gate.has_request():await get_tree().process_frame
 		# A chosen adventure no longer needs the title's heavy 3D world.
 		# Release it before detached construction and the peak registration
@@ -478,7 +479,10 @@ func _ready() -> void:
 			await get_tree().process_frame
 			await get_tree().process_frame
 		_startup_gate.start_build()
-	_spawn_region_interest=SPAWN_REGION_INTEREST.select(world_stream_decision,_startup_gate.peek_request() if staged else {},SPAWN_REGION_INTEREST.FLAG in OS.get_cmdline_user_args())
+	# Do not invalidate the complete-world sealed checkpoint census. A new
+	# native-authored registry identifies the three exact deferred site keys.
+	if world_stream_decision.get("stream",false) and is_instance_valid(_world_stream_package) and SPAWN_REGION_INTEREST.certified_site_keys(_world_stream_package.registry()).is_empty():spawn_local=false
+	_spawn_region_interest=SPAWN_REGION_INTEREST.select(world_stream_decision,_startup_gate.peek_request() if staged else {},spawn_local)
 	if MOBILE_STARTUP_GUARD.enabled():
 		level = await _build_world_on_main()
 	elif (is_instance_valid(boot_cover) or staged) and not "--no-thread" in OS.get_cmdline_user_args():

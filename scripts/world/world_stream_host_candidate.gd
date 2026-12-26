@@ -355,8 +355,19 @@ func selected_dispatch_ready()->bool:
  if is_instance_valid(verified_package):
   var sealed:Dictionary=verified_package.registry()
   var original:Dictionary=game.get("_checkpoint_site_pads")
-  if main.level.campfires.size()!=56 or original.size()!=int(sealed.get("original_registered_groups",-1)):return false
+  var cold:Array=main.level.passenger_network.cold_checkpoint_sites() if is_instance_valid(main.level.passenger_network) else []
+  var omitted:=[]
+  if not cold.is_empty():
+   var sites=preload("res://scripts/world/spawn_region_interest.gd").certified_site_keys(sealed)
+   if sites.is_empty():return false
+   for site in cold:
+    if not sites.has(site):return false
+    var key:Vector3i=sites[site]
+    if original.has(key) or key in omitted:return false
+    omitted.append(key)
+  if main.level.campfires.size()!=56-omitted.size() or original.size()!=int(sealed.get("original_registered_groups",-1))-omitted.size():return false
   for key in sealed.pads:
+   if key in omitted:continue
    if not original.has(key) or original[key].size()!=sealed.pads[key].size():return false
    for i in original[key].size():
     if not original[key][i].is_equal_approx(sealed.pads[key][i]):return false

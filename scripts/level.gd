@@ -222,7 +222,7 @@ func _build_lower_approaches() -> void:
 	shrine = MedusaShrine.new().build()                                 # the abandoned shrine on the hidden ravine spur
 	add_child(shrine)
 	add_child(preload("res://scripts/props/hidden_shrine_approach.gd").new().build(terrain))
-	ridge = Ridge.new().build(self)
+	ridge = Ridge.new().build(self,false)
 	add_child(ridge)
 	preload("res://scripts/spires_parallax.gd").install(self,true,[],true)
 
@@ -255,7 +255,7 @@ func _build_upper_venues() -> void:
 
 func _build_gloom() -> void:
 	preload("res://scripts/route_landmarks.gd").install(self,terrain,high)
-	gloom = MountGloom.new().build(self, BearWharf.SADDLE, BearWharf.LAND, true)                                # and out the other side, Mount Gloom
+	gloom = MountGloom.new().build(self, BearWharf.SADDLE, BearWharf.LAND, true,false)                                # and out the other side, Mount Gloom
 	add_child(gloom)
 	add_child(preload("res://scripts/golden_honey_route.gd").new().build(self))
 

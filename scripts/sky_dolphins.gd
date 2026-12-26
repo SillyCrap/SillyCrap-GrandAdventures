@@ -5,6 +5,8 @@ class_name SkyDolphins
 ## one comes down for a low, slow pass over the town: its shadow sweeps across the snow, the air hums, and
 ## anyone underneath gets rained on (they sweat). Not playable; not to be messed with.
 
+const SKY_INTEREST=preload("res://scripts/world/sky_point_interest.gd")
+const SKY_REVEAL=preload("res://scripts/world/sky_cloud_reveal.gd")
 const MODELS := ["res://assets/models/sky/dolphin_seraphic.glb", "res://assets/models/sky/dolphin_angelwing.glb"]
 const SCALE := 20.0                 # the models are 1 m tall, ~1.4 m long: this makes them ~28 m long
 const HIGH := 110.0                 # cruising height above the town
@@ -104,18 +106,14 @@ func _release_whale(e:Dictionary)->void:
 func _visual_tick()->void:
 	var host:=get_tree().root.get_node_or_null("Main")
 	if not is_instance_valid(host):return
-	var eyes:=PackedVector3Array()
-	if not host.players.is_empty():
-		for p in host.all_pets():
-			if is_instance_valid(p) and p.visible:eyes.append(p.global_position)
-		for pl in host.players:
-			if is_instance_valid(pl.cam):eyes.append(pl.cam.global_position)
+	var views:=SKY_INTEREST.cameras(host)
 	for e:Dictionary in whales+far:
-		var reach:=780.0 if is_instance_valid(e.body) else 670.0
-		var close:=false
-		for eye:Vector3 in eyes:
-			if eye.distance_squared_to(e.node.global_position)<reach*reach:close=true;break
-		if close:_mount_whale(e)
+		var resident:=is_instance_valid(e.body)
+		var radius:float=float(e.visual_scale)*1.6+(12.0 if resident else 5.0)
+		var at:Vector3=e.node.global_position+Vector3.UP*float(e.vertical)*.5
+		if SKY_INTEREST.any_view(views,at,radius,780.0 if resident else 670.0):
+			_mount_whale(e)
+			if not resident and is_instance_valid(e.body):SKY_REVEAL.put(e.node,views,at,float(e.visual_scale)*1.2)
 		else:_release_whale(e)
 
 
@@ -189,7 +187,7 @@ func _ready() -> void:
 func _process(dt: float) -> void:
 	_visual_poll-=dt
 	if _visual_poll<=0.0:
-		_visual_poll=.55
+		_visual_poll=.20
 		_visual_tick()
 	_step(dt)
 
@@ -248,6 +246,18 @@ func _step(dt: float) -> void:
 		var steam: CPUParticles3D = e.steam
 		var visual_on:=is_instance_valid(e.body)
 		steam.emitting=visual_on
+		# under it on a low pass: a hum in the bones, and the rain
+		if main and lowness > 0.4:
+			for pl in main.players:
+				var p: Node3D = pl.pet
+				var flat := Vector2(p.global_position.x - at.x, p.global_position.z - at.z).length()
+				if flat < 14.0 and t > float(p.get_meta("rained_until", -1.0)):
+					p.set_meta("rained_until", t + 6.0)
+					rained_on += 1
+					Anime.emote(p, "sweat", 1.6)
+					var s = get_node_or_null("/root/Sfx")
+					if s:
+						s.rumble(0.3)
 		if not visual_on:
 			e.rain.emitting=false;e.shadow.visible=false
 			continue
@@ -266,18 +276,6 @@ func _step(dt: float) -> void:
 		var k := clampf(1.0 - height / 140.0, 0.0, 1.0)
 		sh.scale = Vector3.ONE * lerpf(1.6, 1.0, k)
 		(sh.material_override as StandardMaterial3D).albedo_color.a = 0.08 + 0.42 * k * k
-		# under it on a low pass: a hum in the bones, and the rain
-		if main and lowness > 0.4:
-			for pl in main.players:
-				var p: Node3D = pl.pet
-				var flat := Vector2(p.global_position.x - at.x, p.global_position.z - at.z).length()
-				if flat < 14.0 and t > float(p.get_meta("rained_until", -1.0)):
-					p.set_meta("rained_until", t + 6.0)
-					rained_on += 1
-					Anime.emote(p, "sweat", 1.6)
-					var s = get_node_or_null("/root/Sfx")
-					if s:
-						s.rumble(0.3)
 		if dt > 0.0 and prev.distance_to(at) > 50.0:
 			steam.restart()
 

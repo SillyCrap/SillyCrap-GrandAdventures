@@ -16,11 +16,12 @@ static func lay_ridge(level) -> void:
 	level.ground(Vector3(PEAK[0], PEAK[4], PEAK[1]), Vector3(PEAK[2], PEAK[4], PEAK[3]))
 
 
-func build(level) -> Ridge:
+func build(level, legacy_ferry:=true) -> Ridge:
 	name = "Ridge"
 	place = preload("res://scripts/world/dock_place.gd").new().build(level); add_child(place)
 	tower = place.made.Lookout; dock = place.made.Main; crane = place.made.get("Crane")
-	var berth := Vector3(58.0, PEAK[4] + 0.15, PEAK[1] - 9.0)                # (the passenger network puts its own dolphins in this one's place: passenger_dolphin_network.gd)
-	ferry = DolphinFerry.new().build(null, berth, Vector3(2.0, MountainLevel.SUMMIT.y + 17.0, -172.0), Vector3(58.0, PEAK[4], PEAK[1] + 1.5), Vector3(4.0, MountainLevel.SUMMIT.y, -171.0))
-	add_child(ferry)
+	if legacy_ferry:
+		var berth := Vector3(58.0, PEAK[4] + 0.15, PEAK[1] - 9.0)                # (the passenger network puts its own dolphins in this one's place: passenger_dolphin_network.gd)
+		ferry = DolphinFerry.new().build(null, berth, Vector3(2.0, MountainLevel.SUMMIT.y + 17.0, -172.0), Vector3(58.0, PEAK[4], PEAK[1] + 1.5), Vector3(4.0, MountainLevel.SUMMIT.y, -171.0))
+		add_child(ferry)
 	return self

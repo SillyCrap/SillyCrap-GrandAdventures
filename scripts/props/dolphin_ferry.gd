@@ -13,6 +13,8 @@ const SEATS_COOP := [
 	Vector3(-1.10,.35,-.93),Vector3(1.10,.35,-.93),
 	Vector3(-1.10,.35,.93),Vector3(1.10,.35,.93),Vector3(0,.35,0),
 ]
+const SKY_INTEREST=preload("res://scripts/world/sky_point_interest.gd")
+const SKY_REVEAL=preload("res://scripts/world/sky_cloud_reveal.gd")
 const BOARD := 3.0                   # how close to the deck's middle counts as aboard
 
 var stops: Array = []                # where it waits at each end (the saddle)
@@ -49,6 +51,8 @@ var _berth_offset := Callable()
 var _visual_phase_seed:=1.1
 var _visual_poll:=0.0
 var _body_yaw:=0.0
+var _visual_clock:=0.0
+var _saddle_visuals:Array[Node3D]=[]
 
 
 func build(main_, dock: Vector3, summit: Vector3, dock_land: Vector3, summit_land: Vector3) -> DolphinFerry:
@@ -135,6 +139,12 @@ func _build_dolphin(dock_x: float) -> void:
 	add_to_group("dolphin"); set_meta("wingspan", SIZE * 1.6)               # (docks feel it go by: buildings/downdraft.gd)
 	_visual_phase_seed=1.1 if dock_x>=0.0 else 3.6
 	_saddle()
+	for child:Node in get_children():
+		if child is MeshInstance3D or child==cradle:_saddle_visuals.append(child)
+
+func _set_saddle_visible(on:bool)->void:
+	for node in _saddle_visuals:
+		if is_instance_valid(node):node.visible=on
 
 func _mount_body()->void:
 	if is_instance_valid(body):return
@@ -152,6 +162,8 @@ func _mount_body()->void:
 			anim.get_animation("fly").loop_mode = Animation.LOOP_LINEAR
 			anim.play("fly")
 			anim.speed_scale = 0.4
+			anim.seek(fposmod(_visual_phase_seed+_visual_clock*.4,maxf(.01,anim.get_animation("fly").length)),true)
+		_set_saddle_visible(true)
 
 
 ## A saddle of crates and a rope harness on its back.
@@ -286,6 +298,7 @@ func _ready() -> void:
 	# Standalone rig QA retains its eager visual; actual mountain fetches
 	# the body only near a viewer, while route/collider remains authoritative.
 	if get_tree().root.get_node_or_null("Main")==null:_mount_body()
+	else:_set_saddle_visible(false)
 	# Godot enables script callbacks on entering the tree. Scenic cargo
 	# callers may have disabled physics while still assembling detached docks.
 	if _freight_only:
@@ -293,21 +306,22 @@ func _ready() -> void:
 
 
 func _process(dt:float)->void:
+	_visual_clock+=dt
 	_visual_poll-=dt
 	if _visual_poll>0.0:return
-	_visual_poll=.35
+	_visual_poll=.20
 	var host=get_tree().root.get_node_or_null("Main")
 	if not is_instance_valid(host):return
-	if host.players.is_empty() and riders.is_empty():return
-	var close:=not riders.is_empty()
-	var reach:=590.0 if is_instance_valid(body) else 510.0
-	for pet in host.all_pets():
-		if is_instance_valid(pet) and pet.visible and pet.global_position.distance_squared_to(global_position)<reach*reach:close=true;break
-	if not close:
-		for pl in host.players:
-			if is_instance_valid(pl.cam) and pl.cam.global_position.distance_squared_to(global_position)<reach*reach:close=true;break
-	if close:_mount_body()
-	elif is_instance_valid(body):
+	var pinned:=not riders.is_empty() or SKY_INTEREST.any_near(host,global_position,30.)
+	var views:=SKY_INTEREST.cameras(host)
+	var resident:=is_instance_valid(body)
+	var radius:=32.0+(12.0 if resident else 5.0)
+	var wanted:=pinned or SKY_INTEREST.any_view(views,global_position-Vector3.UP*8.,radius,590.0 if resident else 510.0)
+	if wanted:
+		_mount_body()
+		if not resident and is_instance_valid(body) and not pinned:SKY_REVEAL.put(self,views,global_position-Vector3.UP*7.,26.)
+	elif resident:
+		_set_saddle_visible(false)
 		anim=null;face=null
 		body.free();body=null
 
