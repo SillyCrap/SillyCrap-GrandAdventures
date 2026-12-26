@@ -80,10 +80,15 @@ func run()->void:
   var base=stock.get_animation(key);var original=base.duplicate() as Animation;var source=src.get_animation(key);var delta=Animation.new()
   delta.length=base.length;delta.loop_mode=Animation.LOOP_LINEAR
   var prefix=""
-  for tr in base.get_track_count():
-   var p=base.track_get_path(tr)
-   if p.get_subname_count()==1 and p.get_subname(0)==&"root":prefix=String(p).get_slice(":",0);break
-  check(not prefix.is_empty(),"exact native root track")
+  var animation_root=dst.get_node_or_null(dst.root_node)
+  if animation_root!=null:
+   for tr in base.get_track_count():
+    var p=base.track_get_path(tr)
+    var target_path=String(p).get_slice(":",0)
+    if p.get_subname_count()==1 and t.find_bone(p.get_subname(0))>=0 and animation_root.get_node_or_null(NodePath(target_path))==t:
+     prefix=target_path;break
+  check(not prefix.is_empty(),"exact native skeleton track path")
+  if failures:await done(npc,candidate);return
   var slots={}
   for name in profile[String(key)+"_bones"]:
    check(mappings.has(name),"profile selected original "+name)

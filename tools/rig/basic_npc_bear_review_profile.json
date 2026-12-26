@@ -1,0 +1,45 @@
+{
+  "model_key": "bear",
+  "cast_name": "The Bear",
+  "candidate_sha256": "f25e04185bab0104d9df54d0afe99f7df00b16f82c502319d35a5c28e4756da2",
+  "idle_bones": [
+    "spine",
+    "chest",
+    "head"
+  ],
+  "walk_bones": [
+    "root",
+    "hips",
+    "spine",
+    "chest",
+    "head",
+    "upperarm.L",
+    "forearm.L",
+    "thigh.L",
+    "shin.L",
+    "foot.L",
+    "toe_pad.L",
+    "glove.L",
+    "upperarm.R",
+    "forearm.R",
+    "thigh.R",
+    "shin.R",
+    "foot.R",
+    "toe_pad.R",
+    "glove.R"
+  ],
+  "feet": [
+    [
+      "toe_pad.L"
+    ],
+    [
+      "toe_pad.R"
+    ]
+  ],
+  "max_contact": 0.04,
+  "contact_allowance": 0.003,
+  "min_lift": 0.02,
+  "lift_allowance": 0.004,
+  "idle_allowance": 0.001,
+  "min_support": 0.54
+}

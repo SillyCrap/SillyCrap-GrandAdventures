@@ -1,0 +1,51 @@
+{
+  "model_key": "rat",
+  "cast_name": "Rusty",
+  "candidate_sha256": "cbfaf12dc7c63dc60521481508dce0f870e8bbd7edd556194a0186a0694582c2",
+  "idle_bones": [
+    "spine",
+    "chest",
+    "head",
+    "tail",
+    "tail.mid",
+    "tail.tip"
+  ],
+  "walk_bones": [
+    "root",
+    "hips",
+    "spine",
+    "chest",
+    "head",
+    "tail",
+    "tail.mid",
+    "tail.tip",
+    "upperarm.L",
+    "forearm.L",
+    "thigh.L",
+    "shin.L",
+    "foot.L",
+    "toe_pad.L",
+    "wrist.L",
+    "upperarm.R",
+    "forearm.R",
+    "thigh.R",
+    "shin.R",
+    "foot.R",
+    "toe_pad.R",
+    "wrist.R"
+  ],
+  "feet": [
+    [
+      "toe_pad.L"
+    ],
+    [
+      "toe_pad.R"
+    ]
+  ],
+  "max_contact": 0.04,
+  "contact_allowance": 0.003,
+  "min_lift": 0.02,
+  "lift_allowance": 0.004,
+  "idle_allowance": 0.001,
+  "min_support": 0.54
+}
