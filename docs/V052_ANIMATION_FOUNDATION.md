@@ -2,6 +2,9 @@
 
 Owner: “Once all animations are in place we are going to post it as v0.5.2.” Follow-up: “I'm going to have Astra go crazy with it tomorrow. Today is get the basics in place.”
 
+## Owner clarification — Dec 25
+Tarot bosses and their corrupted/alternate-dimensional variants are a separate roster, not substitutes for ordinary playable characters, townsfolk, or capture beasts. Keep source, rig profiles, review previews, runtime selectors, progression and combat actions separate. A similarly named or visually related Tarot variant (including corrupted Mayor #16, Feral Honey-Thief #18, Tarot Larry and others) must never fill a missing ordinary-role asset. Keep unidentified variants unassigned until their identity is verified. Separate reviews do not imply ordinary gameplay enrollment.
+
 ## Scope for today
 - Basic authentic rig, natural idle/grounded walk or appropriate airborne/coil locomotion, visible leg/arm articulation, whole-foot support and basic prop attachment. Preserve original source art/texture, all original attacks/run/sprint/flight/salute/shadow and gameplay rules.
 - Review derivatives remain separate from production until actual compatible integration. Existing Godot runtime overrides may replace generic walk resources; inspect final authored animation selection for each rig. Use Blender native exports and native Godot animation resource/import API, never hand-write bone/skin/key data into GLB/TS(A)CN/TRES.
