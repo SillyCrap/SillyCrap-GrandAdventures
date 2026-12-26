@@ -292,32 +292,49 @@ func building_payload(key:String,version:int,source:String)->Dictionary:
 ## Attached owner identity, not merely artifact availability. The actual
 ## authored scene may have changed a placement or fallen back to ordinary
 ## generation; such a mismatch cannot grant partial adventure dispatch.
+# The actual owner has a different signed payload on Android/plain mobile.
+# Use the exact metadata namespace from prepare(), not desktop evidence.
+static func live_cave_payload_matches(artifact:Resource,proof:Variant,mobile:bool,owner_mobile:bool)->bool:
+	if artifact==null or mobile!=owner_mobile or not proof is Dictionary:return false
+	var payload=artifact.get_meta("queen_cave_mobile_stream" if mobile else "queen_cave_stream",{})
+	if not payload is Dictionary or not payload.has_all(["faces_sha","sources"]) or not proof.has_all(["faces_sha","sources"]):return false
+	if not payload.faces_sha is String or payload.faces_sha.length()!=64 or not payload.sources is Dictionary or payload.sources.is_empty():return false
+	return proof.faces_sha==payload.faces_sha and proof.sources==payload.sources
+
+var live_owner_reason:=""
+
+func _live_owner_refused(reason:String)->bool:
+	live_owner_reason=reason
+	return false
+
 func verify_live_owners(level:Node3D,buildings:Array,caves:Array)->bool:
-	if not is_verified_for_stream() or not is_instance_valid(level) or not level.is_inside_tree() or level.get_script()==null or level.get_script().resource_path!="res://scripts/level.gd" or buildings.size()!=_owner_rows.size() or buildings.size()!=21 or caves.size()!=1:return false
+	live_owner_reason=""
+	if not is_verified_for_stream() or not is_instance_valid(level) or not level.is_inside_tree() or level.get_script()==null or level.get_script().resource_path!="res://scripts/level.gd" or buildings.size()!=_owner_rows.size() or buildings.size()!=21 or caves.size()!=1:return _live_owner_refused("provider/profile census: %d buildings, %d caves"%[buildings.size(),caves.size()])
 	var seen={};var bake=load("res://scripts/buildings/assembly_bake.gd")
 	for n in buildings:
-		if not is_instance_valid(n) or not n is Node3D or not level.is_ancestor_of(n) or n.get_script()==null or n.get_script().resource_path!="res://scripts/world/building_stream_owner.gd":return false
+		if not is_instance_valid(n) or not n is Node3D or not level.is_ancestor_of(n) or n.get_script()==null or n.get_script().resource_path!="res://scripts/world/building_stream_owner.gd":return _live_owner_refused("building owner identity")
 		var region=n.get_parent()
-		if not is_instance_valid(region) or not REGIONS.has(str(region.name)) or not level.is_ancestor_of(region):return false
+		if not is_instance_valid(region) or not REGIONS.has(str(region.name)) or not level.is_ancestor_of(region):return _live_owner_refused("building region identity")
 		var authentic=level.get("town")
 		if str(region.name)!="LanternTown":
 			var valley=level.get("valley")
-			if not is_instance_valid(valley):return false
+			if not is_instance_valid(valley):return _live_owner_refused("valley identity")
 			authentic=valley.get("jade") if str(region.name)=="JadeValley" else valley.get("bog")
-		if authentic!=region:return false
+		if authentic!=region:return _live_owner_refused("authored region identity")
 		var id=str(region.name)+"/"+str(n.name)
-		if seen.has(id) or not _owner_rows.has(id):return false
+		if seen.has(id) or not _owner_rows.has(id):return _live_owner_refused("unknown or duplicate building "+id)
 		seen[id]=true
 		var expected=_owner_rows[id];var order=n.get_meta("order",null)
-		if str(region.get_parent().get_path_to(n))!=expected.relative_path or n.global_transform!=expected.transform or n.get("_key")!=expected.key or not order is Dictionary or not bake.pure(order) or bake._digest(order)!=expected.plan_sha:return false
+		if str(region.get_parent().get_path_to(n))!=expected.relative_path or n.global_transform!=expected.transform or n.get("_key")!=expected.key or not order is Dictionary or not bake.pure(order) or bake._digest(order)!=expected.plan_sha:return _live_owner_refused("building transform/key/plan "+id)
 		var record=_keys[expected.key];var box:Variant=n.get("_local_bounds")
-		if not box is AABB or int(n.get("_expected_shapes"))!=int(record.shapes):return false
+		if not box is AABB or int(n.get("_expected_shapes"))!=int(record.shapes):return _live_owner_refused("building shape count "+id)
 		var reported=record.get("bounds",[]);var exact=[box.position.x,box.position.y,box.position.z,box.size.x,box.size.y,box.size.z]
-		if not reported is Array or reported.size()!=6:return false
+		if not reported is Array or reported.size()!=6:return _live_owner_refused("building bound record "+id)
 		for i in 6:
-			if not is_equal_approx(float(reported[i]),float(exact[i])):return false
+			if not is_equal_approx(float(reported[i]),float(exact[i])):return _live_owner_refused("building bound "+id)
 	var cave=caves[0]
-	if not is_instance_valid(cave) or not cave is Node3D or not level.is_ancestor_of(cave) or cave.get_script()==null or cave.get_script().resource_path!="res://scripts/world/queen_cave_stream_owner.gd":return false
-	var actual=cave.get("cave");var proof=cave.get("_proof");var payload=_base.cave_artifact.get_meta("queen_cave_stream",{})
-	if not is_instance_valid(actual) or not level.is_ancestor_of(actual) or cave.get_parent()!=actual or actual.transform!=Transform3D(Basis.IDENTITY,load("res://scripts/bee_cave_passage.gd").CHAMBER):return false
-	return proof is Dictionary and proof.get("faces_sha")==payload.get("faces_sha") and proof.get("sources")==payload.get("sources")
+	if not is_instance_valid(cave) or not cave is Node3D or not level.is_ancestor_of(cave) or cave.get_script()==null or cave.get_script().resource_path!="res://scripts/world/queen_cave_stream_owner.gd":return _live_owner_refused("cave owner identity")
+	var actual=cave.get("cave");var proof=cave.get("_proof")
+	if not is_instance_valid(actual) or not level.is_ancestor_of(actual) or cave.get_parent()!=actual or actual.transform!=Transform3D(Basis.IDENTITY,load("res://scripts/bee_cave_passage.gd").CHAMBER):return _live_owner_refused("original cave transform")
+	if not live_cave_payload_matches(_base.cave_artifact,proof,_profile.get("lite",false),cave.get("_mobile_profile")):return _live_owner_refused("cave profile/source/face proof")
+	return true

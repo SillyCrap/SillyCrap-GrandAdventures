@@ -22,6 +22,8 @@ var actor_cold_wait:={}
 var cached_cold_denials:=0
 var cached_motion:=0
 var admitted:=false
+var setup_failure:=""
+var initial_blocker:=""
 var building_owners:Array[Node3D]=[]
 var cave_owners:Array[Node3D]=[]
 var owner_waits:=0
@@ -69,12 +71,15 @@ static func prepare(config:Dictionary)->Dictionary:
  return {"low":low,"high":high,"building_options":config.get("building_options",{}),"cave_artifact":config.get("cave_artifact"),"cave_host_verified":config.get("cave_host_verified",false)}
 
 func setup(level:Node3D)->bool:
+ setup_failure=""
  var low:Node3D=level.terrain.get_node_or_null("LowerSlopes")
  var high:Node3D=level.high.get_node_or_null("Land")
  for root in [low,high]:
-  if not is_instance_valid(root) or not root.has_meta("cell_stream"):return false
+  if not is_instance_valid(root) or not root.has_meta("cell_stream"):
+   setup_failure="original terrain root missing";return false
   var runtime:Node3D=root.get_meta("cell_stream")
-  if not is_instance_valid(runtime):return false
+  if not is_instance_valid(runtime):
+   setup_failure="original terrain runtime missing";return false
   runtimes.append(runtime)
  for owner in level.get_tree().get_nodes_in_group("building_stream_owner"):
   if level.is_ancestor_of(owner):building_owners.append(owner)
@@ -82,7 +87,8 @@ func setup(level:Node3D)->bool:
   if level.is_ancestor_of(owner):cave_owners.append(owner)
  var fine=preload("res://scripts/visual/how_fine.gd")
  build_profile={"lite":fine.lite,"plain":fine.plain_materials(),"handheld":fine.handheld}
- if is_instance_valid(verified_package) and not verified_package.verify_live_owners(level,building_owners,cave_owners):return false
+ if is_instance_valid(verified_package) and not verified_package.verify_live_owners(level,building_owners,cave_owners):
+  setup_failure=verified_package.live_owner_reason;return false
  # The host is the sole author of combined interest, even for a source
  # plan that was authored with standalone auto-interest enabled.
  for runtime in runtimes:runtime._auto_interest=false
@@ -127,15 +133,23 @@ func selected_dependencies_ready()->bool:
  return ready
 
 func initial_ready()->bool:
- if runtimes.size()!=2:return false
- if not selected_dependencies_ready():return false
- if not registration_owners_ready():return false
- for r in runtimes:
-  if not r.initial_ready():return false
+ initial_blocker=""
+ if runtimes.size()!=2:
+  initial_blocker="terrain owner count";return false
+ if not selected_dependencies_ready():
+  initial_blocker="selected spawn collision";return false
+ if not registration_owners_ready():
+  initial_blocker="checkpoint support collision";return false
+ for i in runtimes.size():
+  var r:Node3D=runtimes[i]
+  if not r.initial_ready():
+   initial_blocker="lower terrain readiness" if i==0 else "upper terrain readiness";return false
   var scatter:Node3D=r.scatter_stream
-  if not is_instance_valid(scatter):return false
+  if not is_instance_valid(scatter):
+   initial_blocker="terrain scatter owner";return false
   for key in r.get_meta("eager_snow_support_batches",[]):
-   if not scatter._rows.has(key) or int(scatter._rows[key].state)!=3:return false # BatchState.READY
+   if not scatter._rows.has(key) or int(scatter._rows[key].state)!=3:
+    initial_blocker="snow road scatter support";return false # BatchState.READY
  return true
 
 func admit()->void:

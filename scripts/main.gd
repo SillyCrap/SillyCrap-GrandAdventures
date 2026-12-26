@@ -283,7 +283,7 @@ func _update_startup_status() -> void:
 		else:
 			message=_windows_preview_notice
 	if _android_preview_distribution:
-		if WORLD_STREAM_HOST.package_suppressed_for_session:message="Android streaming test • ordinary world fallback"
+		if WORLD_STREAM_HOST.package_suppressed_for_session:message="Android streaming test • ordinary world fallback\nReason: "+WORLD_STREAM_HOST.package_suppression_reason
 		elif startup_world_pending():message=_android_preview_notice+"\n"+message
 		else:message=_android_preview_notice
 		if not _android_interrupted_stage.is_empty() and _startup_gate.phase==STAGED_TITLE_GATE.Phase.SHELL:
@@ -355,6 +355,7 @@ func _reveal_staged_title(cover: STARTUP_PROGRESS) -> void:
 
 func _physical_stream_refused(reason:String)->void:
 	push_error("World stream refused: "+reason)
+	MOBILE_STARTUP_GUARD.mark("Stream refused: "+reason)
 	if not is_instance_valid(_world_stream_package):return # source QA reports actual blocker
 	if "--cache-release-smoke" in OS.get_cmdline_user_args():
 		get_tree().quit(1)
@@ -512,16 +513,18 @@ func _ready() -> void:
 			_android_preview_notice="Android streaming preview • native preflight rejected, ordinary world"
 			_update_startup_status()
 	if not world_stream_candidate.is_empty():
+		MOBILE_STARTUP_GUARD.mark("Verifying physical world owners")
 		var h=WORLD_STREAM_HOST.new()
 		h.verified_package=_world_stream_package
 		if h.setup(level):
 			world_stream_host=h;add_child(h)
 			h.selected_decision=world_stream_decision
+			MOBILE_STARTUP_GUARD.mark("Waiting for physical world certification")
 			for frame in 900:
 				if h.initial_ready():break
 				await get_tree().physics_frame
 			if not h.initial_ready():
-				_physical_stream_refused("initial native provider certification")
+				_physical_stream_refused("initial native provider certification: "+h.initial_blocker)
 				return
 			h.admit()
 			if _windows_preview_distribution:
@@ -531,8 +534,9 @@ func _ready() -> void:
 				_android_preview_notice="Android streaming test • native startup passed, provisional"
 				_update_startup_status()
 		else:
+			var reason: String=h.setup_failure
 			h.free()
-			_physical_stream_refused("actual owner census")
+			_physical_stream_refused("actual owner census: "+reason)
 			return
 	if staged: _watch_photo_view(get_viewport())
 	AFTER_BUILD.run()

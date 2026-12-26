@@ -57,6 +57,15 @@ func run():
 	var owner=c.rock_stream
 	check(is_instance_valid(owner),"actual owner integrated into original Queen cave constructor")
 	if not is_instance_valid(owner):quit(1);return
+	var verifier=load("res://scripts/world/verified_world_stream_package.gd")
+	check(verifier.live_cave_payload_matches(artifact,owner._proof,false,owner._mobile_profile),"actual exact native owner profile/source/face proof passes compiled-world verifier")
+	check(not verifier.live_cave_payload_matches(artifact,owner._proof,true,owner._mobile_profile),"opposite profile fails closed instead of substituting cave payload")
+	check(not verifier.live_cave_payload_matches(artifact,{},false,owner._mobile_profile),"empty proof refused")
+	var changed:Dictionary=owner._proof.duplicate(true);changed.faces_sha="0".repeat(64)
+	check(not verifier.live_cave_payload_matches(artifact,changed,false,owner._mobile_profile),"altered face checksum refused")
+	var changed_source:Dictionary=owner._proof.duplicate(true);changed_source.sources={}
+	check(not verifier.live_cave_payload_matches(artifact,changed_source,false,owner._mobile_profile),"altered source identity refused")
+
 	root.add_child(valley);await pause_frames(4)
 	check(owner.status().state==owner_script.State.COLD and owner.status().near_resource_loads==0 and owner.status().near_blocks==0 and owner.status().proxy_blocks==18 and owner.status().physical_shape_count==1,"actual cold hall proxy and resident entrance only; no deep shape or high hall resource")
 	check(not ResourceLoader.has_cached(at+"rock_hall.res"),"source high hall still not decoded after actual live cave construction")
