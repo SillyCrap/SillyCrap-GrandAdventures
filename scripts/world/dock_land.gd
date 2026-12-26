@@ -137,6 +137,12 @@ static func wall(p: Vector2) -> float:
 
 ## Level with the land all round, and in underneath it at the very edge.
 static func _meets(p: Vector2) -> Vector2:
+	# The rear of the main wharf (z=-73) meets the public yard. The old
+	# cliff shaping left a narrow, deep trench here. Fit two final grid
+	# rows to the walking level, after land features/weathering, just as
+	# the existing stair meets do. Do not raise land under the outer deck.
+	var shore := (1.0 - smoothstep(13.0, 14.0, absf(p.x - 60.0))) * smoothstep(-73.35, -73.0, p.y) * (1.0 - smoothstep(-72.0, -71.6, p.y))
+	if shore > 0.0: return Vector2(31.94, shore)
 	var to := _edge(p); var up_ := UP[1] - UP[0]; var flat := Vector2(up_.x, up_.z); var t := (p - Vector2(UP[0].x, UP[0].z)).dot(flat) / flat.length_squared()
 	if t > 0.5 and t < 1.04:                                                    # (the lookout's steps are cut into its shelf)
 		var off := absf((p - Vector2(UP[0].x, UP[0].z)).dot(flat.orthogonal().normalized())); if off < 2.2: return Vector2(lerpf(UP[0].y, UP[1].y, minf(t, 1.0)) - 0.14, 1.0 - smoothstep(1.4, 2.2, off))
