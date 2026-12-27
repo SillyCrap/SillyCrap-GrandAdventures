@@ -43,6 +43,16 @@ var game
 var chapter
 var seat
 var hero
+# Genuine canonical Stiffles/Larry already present in the party. A second
+# local controlled seat stays live; only an autonomous nearby buddy can
+# borrow a reversible presentation hold.
+var scene_companions: Array[Node3D] = []
+var companion_leases := {}
+var companion_shot_mode := -1
+var party_framed_beats := {}
+var party_shot_count := 0
+var companion_reaction_pending := false
+var companion_reaction_count := 0
 var presenter
 var daughter
 var beat := ""
@@ -174,6 +184,7 @@ func _physics_process(dt: float) -> void:
 			_skip_current_scene()
 			return
 	shot_time += dt
+	_tick_companion_reaction()
 	var departing: bool = BEATS[beat][shot][4] == "departure"
 	var advance := shot_time >= shot_duration
 	if departing:
@@ -302,7 +313,50 @@ func _still_valid() -> bool:
 func _transporting(p) -> bool:
 	return p.bubble_visit or p.has_meta("passing") or p.has_meta("dolphin_ride") or p.has_meta("jade_cart_ride") or p.has_meta("jade_incline_ride")
 
+func _available_companion(p:Node3D,owned:=false)->bool:
+	if not is_instance_valid(p) or p==hero or not p.get_script() or p.get_script().resource_path!="res://scripts/pet.gd" or not p.is_visible_in_tree():return false
+	if not p.who in ["stiffles","larry"] or p.roster_dormant or p.puppet or p.fainted or p.death_active or p.dozing or _transporting(p):return false
+	if p.global_position.distance_to(hero.global_position)>5.4 or absf(p.global_position.y-hero.global_position.y)>1.45:return false
+	return p.is_on_floor() and (not p.frozen or (owned and p.get_meta("opening_companion_token",0)==token))
+
+func _collect_companions()->void:
+	scene_companions.clear()
+	for property in ["stiffles","larry"]:
+		if not property in main:continue
+		var p=main.get(property)
+		if is_instance_valid(p) and _available_companion(p):
+			scene_companions.append(p)
+
+func _hold_companions()->void:
+	for p in scene_companions:
+		if not _available_companion(p) or p.controlled or not p.forced.is_empty():continue
+		companion_leases[p]={"frozen":p.frozen,"fidget":""}
+		p.set_meta("opening_companion_token",token)
+		p.frozen=true
+
+func _release_companions()->void:
+	for p in companion_leases:
+		if not is_instance_valid(p) or p.get_meta("opening_companion_token",0)!=token:continue
+		p.remove_meta("opening_companion_token")
+		if not p.fainted and not p.death_active and not _transporting(p) and not p.dozing and not p.roster_dormant:
+			p.frozen=bool(companion_leases[p].frozen)
+		var clip:String=companion_leases[p].fidget
+		if not clip.is_empty() and p.fidget==clip:
+			p.fidget="";p.fidget_t=0.
+	companion_leases.clear()
+	scene_companions.clear()
+
+func _companion_points()->Array:
+	var result:Array=[]
+	for p in scene_companions:
+		if not _available_companion(p,true):continue
+		var fallback:Vector3=p.global_position+Vector3.UP*clampf(p.body_h*.68,.35,1.7)
+		var head:=_find_head(p)
+		result.append({"actor":p,"point":_head_point(head[0],head[1],fallback),"feet":p.global_position+Vector3.UP*.12})
+	return result
+
 func _start_camera() -> void:
+	_collect_companions()
 	controller = seat.cam
 	original = seat.vp.get_camera_3d()
 	if not is_instance_valid(original) or original != seat.cam.cam or not is_instance_valid(daughter.body):
@@ -340,6 +394,7 @@ func _start_camera() -> void:
 	old_cam_block = seat.cam.menu_input_blocked
 	hero.set_meta("opening_cinematic_token", token)
 	hero.frozen = true
+	_hold_companions()
 	controller.set_meta("opening_cinematic_token", token)
 	controller.menu_input_blocked = true
 	var d_info := _find_head(daughter.body)
@@ -386,6 +441,8 @@ func _start_camera() -> void:
 		_draw_camera()
 
 func _next_shot() -> void:
+	companion_shot_mode=-1
+	companion_reaction_pending=false
 	shot += 1
 	shot_time = 0.0
 	camera_retry_frames = 0
@@ -432,6 +489,13 @@ func _next_shot() -> void:
 		if daughter.has_method("story_expression"):
 			daughter.story_expression(lease,"smile",0.42,2.1)
 	elif not speaker.is_empty():
+		# The original bee recordings are insect calls, not human dialogue.
+		# Normal Mayor has no verified armadillo call yet: subtitles only,
+		# never substitute a ram/human voice.
+		if "role" in presenter and presenter.role=="queenbee" and "voice" in presenter:
+			var buzz=presenter.voice
+			var sfx=get_node_or_null("/root/Sfx")
+			if buzz and sfx:sfx.play_stream(buzz,presenter.global_position+Vector3.UP*presenter.height,-8.,1.0,"Voice",22.,3.5)
 		if is_instance_valid(queen_expression):
 			queen_expression.cue(line, shot_duration, String(row[4]))
 		elif presenter.has_method("_face_speaking"):
@@ -454,6 +518,29 @@ func _next_shot() -> void:
 				hero.fidget_t = minf(2.0, hero.anim.get_animation(clip).length)
 				own_fidget = clip
 				break
+		# Silent heroes answer with their authentic animal sounds/reactions.
+		if hero.has_method("play_sound"):hero.play_sound("tap",.95)
+		# Give the spoken/nonverbal reaction its own beat: Larry answers
+		# the goat rather than competing with him in the same audio frame.
+		companion_reaction_pending=not companion_leases.is_empty()
+
+func _tick_companion_reaction()->void:
+	if not companion_reaction_pending or shot_time<.40:return
+	companion_reaction_pending=false
+	for p in companion_leases:
+		if not _available_companion(p,true) or p.controlled:continue
+		var options:Array=["sniff","shake"] if p.who=="larry" else ["yawn","sniff"]
+		if beat=="meet_mayor":options=["startled","shake"] if p.who=="larry" else ["shake","sniff"]
+		if is_instance_valid(p.anim):
+			for clip in options:
+				if p.anim.has_animation(clip):
+					p.fidget=clip;p.fidget_t=minf(1.35,p.anim.get_animation(clip).length)
+					companion_leases[p].fidget=clip
+					break
+		# The genuine llama has a spit/snort burst in its surprise bank,
+		# not a 'happy' recording. Never substitute another species.
+		p.play_sound("hey" if p.who=="larry" else "happy",.94)
+		companion_reaction_count+=1
 
 func _daughter_line(fallback: String) -> String:
 	if beat == "meet_queen":
@@ -519,6 +606,11 @@ func _draw_camera(probe_kind: String = "") -> bool:
 	look.y = 0.0
 	if not probing and look.length() > 0.25:
 		hero.facing = look.normalized()
+		for p in companion_leases:
+			if not _available_companion(p,true) or p.controlled:continue
+			var to:Vector3=(hero.global_position+look)-p.global_position
+			to.y=0.
+			if to.length()>.25:p.facing=to.normalized()
 	if not probing and (own_listen or beat == "cave_reveal"):
 		var toward: Vector3 = (CAVE_HALL_LOOK if beat == "cave_reveal" and kind == "cave" else hero.global_position) - presenter.global_position
 		if Vector2(toward.x,toward.z).length_squared() > 0.15:
@@ -610,7 +702,36 @@ func _draw_camera(probe_kind: String = "") -> bool:
 		hall_dir = hall_dir.normalized()
 		offset = hall_dir*1.75 + Vector3(-hall_dir.z,0,hall_dir.x)*1.45 + Vector3.UP*0.35
 		front = hall_dir
-	var eye := _cave_eye(h,phase,fov) if kind == "cave" else _safe_eye(pivot, offset, focus, fov, target_checks, frame_points, front)
+	# Prefer a genuine two-hero composition when both canonical bodies
+	# are physically near. Neither a player nor the camera is moved to
+	# fake their presence; preserve the original safe shot as fallback.
+	var eye:=Vector3.INF
+	var companions:=_companion_points() if kind in ["pair","group","hero"] else []
+	if not companions.is_empty() and (probing or companion_shot_mode!=0):
+		var party_checks:=target_checks.duplicate()
+		var party_points:Array[Vector3]=frame_points.duplicate()
+		var party_focus:=focus
+		for row in companions:
+			party_checks.append({"actor":row.actor,"point":row.point})
+			party_points.append(row.point);party_points.append(row.feet)
+			party_focus+=row.point.lerp(row.feet,.32)
+		party_focus/=float(companions.size()+1)
+		var party_fov:=maxf(fov,60. if aspect>1. else 68.)
+		var span:=0.0
+		for point in party_points:span=maxf(span,point.distance_to(party_focus))
+		var room:=span*1.25/maxf(.25,tan(deg_to_rad(party_fov*.5))*minf(1.,aspect))
+		var party_offset:=side*maxf(3.6,room)+axis*(.20 if kind!="hero" else -.55)+Vector3.UP*.60
+		eye=_safe_eye(party_focus,party_offset,party_focus,party_fov,party_checks,party_points,Vector3.ZERO)
+		if eye.is_finite():
+			focus=party_focus;pivot=party_focus;fov=party_fov
+			target_checks=party_checks;frame_points=party_points
+			if not probing and companion_shot_mode!=1:
+				party_shot_count+=1
+				party_framed_beats[beat]=true
+				companion_shot_mode=1
+		elif not probing:companion_shot_mode=0
+	if not eye.is_finite():
+		eye=_cave_eye(h,phase,fov) if kind=="cave" else _safe_eye(pivot,offset,focus,fov,target_checks,frame_points,front)
 	if eye == Vector3.INF and kind == "presenter" and beat == "cave_reveal":
 		# Real small Queen can stand beside the lip/hero. Use a clear
 		# source-fitted alternate medium portrait rather than forcing the lens
@@ -712,6 +833,10 @@ func _visible_actor_bounds(at: Vector3) -> Dictionary:
 	var actors: Array = [hero,presenter,daughter.body,main.folk.by_name.get("Queen Bee"),main.folk.by_name.get("Mayor Chuanshan")]
 	for pl in main.players:
 		actors.append(pl.pet)
+	# The original autonomous Stiffles/Larry companions are not reflected
+	# in Main.players. Include them in actual occlusion geometry as well.
+	for property in ["stiffles","larry"]:
+		if property in main:actors.append(main.get(property))
 	for actor in main.folk.by_name.values():
 		if is_instance_valid(actor) and actor is Node3D and actor.global_position.distance_to(at) < 9.0:
 			actors.append(actor)
@@ -1017,6 +1142,7 @@ func _end(complete: bool) -> void:
 	call_deferred("_finish", complete, old_token, old_beat, old_actor)
 
 func _restore() -> void:
+	companion_reaction_pending=false
 	if is_instance_valid(scene_voice):
 		scene_voice.stop_and_release()
 		scene_voice.queue_free()
@@ -1046,6 +1172,7 @@ func _restore() -> void:
 	if is_instance_valid(overlay):
 		overlay.queue_free()
 		overlay = null
+	_release_companions()
 	if is_instance_valid(hero) and hero.get_meta("opening_cinematic_token", 0) == token:
 		hero.remove_meta("opening_cinematic_token")
 		if not hero.fainted and hero.forced.is_empty() and not _transporting(hero) and not hero.dozing and not hero.roster_dormant:

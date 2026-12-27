@@ -118,11 +118,23 @@ func _claim_actor(a) -> void:
 	a.roam=0.
 	a.velocity=Vector3.ZERO
 
+func _party_bodies()->Array:
+	var out:Array=[]
+	for seat in main.players:
+		if is_instance_valid(seat.pet) and not out.has(seat.pet):out.append(seat.pet)
+	# The canonical autonomous buddy is a genuine physical party body even
+	# when it has no dedicated player seat. Keep opening movers clear of it
+	# using the same reversible per-actor exceptions, not global collision.
+	for property in ["stiffles","larry"]:
+		if not property in main:continue
+		var p=main.get(property)
+		if is_instance_valid(p) and not p.roster_dormant and not p.puppet and not out.has(p):out.append(p)
+	return out
+
 func _sync_seat_exceptions(a) -> void:
 	var prior:Dictionary=_saved.get(a.get_instance_id(),{})
 	if prior.is_empty():return
-	for seat in main.players:
-		var p=seat.pet
+	for p in _party_bodies():
 		if is_instance_valid(p) and p is PhysicsBody3D and p not in a.get_collision_exceptions():
 			a.add_collision_exception_with(p);prior.exceptions.append(p)
 
@@ -146,8 +158,8 @@ func _release_actor(a, keep_here := false) -> void:
 func _excluded(a) -> Array[RID]:
 	var out:Array[RID]=[]
 	if is_instance_valid(a):out.append(a.get_rid())
-	for p in main.players:
-		if is_instance_valid(p.pet) and p.pet is CollisionObject3D:out.append(p.pet.get_rid())
+	for p in _party_bodies():
+		if is_instance_valid(p) and p is CollisionObject3D:out.append(p.get_rid())
 	for cast in [_queen(),_mayor()]:
 		if is_instance_valid(cast) and not out.has(cast.get_rid()):out.append(cast.get_rid())
 	return out
@@ -171,6 +183,22 @@ func _floor(a, desired: Vector3, room := true) -> Vector3:
 	check.transform=Transform3D(Basis.IDENTITY,at+Vector3.UP*(height_*.5+.07+hover))
 	if not get_world_3d().direct_space_state.intersect_shape(check,1).is_empty():return Vector3.INF
 	return at
+
+## On the authentic cave descent a narrow 79-degree triangle edge sits
+## between two ordinary walkable surfaces. A centre-only ray can call
+## the moving body's support invalid even when its real capsule spans
+## the edge. Accept two opposite physical support rays inside its footprint
+## only for existing moving actors; destination and staging remain strict.
+func _local_support(a, desired:Vector3)->Vector3:
+	var center:=_floor(a,desired,false)
+	if center.is_finite() or a.gait=="hover":return center
+	var radius:=clampf(float(a.height)*.23,.10,.40)
+	for axis in [Vector3.RIGHT,Vector3.FORWARD]:
+		var one:=_floor(a,desired+axis*radius,false)
+		var two:=_floor(a,desired-axis*radius,false)
+		if one.is_finite() and two.is_finite() and absf(one.y-two.y)<.35 and absf(one.y-desired.y)<.45 and absf(two.y-desired.y)<.45:
+			return one if absf(one.y-desired.y)<absf(two.y-desired.y) else two
+	return Vector3.INF
 
 func _safe_near(a, desired: Vector3) -> Vector3:
 	for off in [Vector2.ZERO,Vector2(.65,0),Vector2(-.65,0),Vector2(0,.65),Vector2(0,-.65),Vector2(1.15,0),Vector2(-1.15,0)]:
@@ -209,7 +237,7 @@ func _add_job(a, path: Array, first := 0, wait_for_player := true) -> void:
 	if not is_instance_valid(a) or path.is_empty():return
 	_claim_actor(a)
 	_jobs[a.get_instance_id()]={"actor":a,"path":path.duplicate(),"next":clampi(first,0,path.size()-1),"target":Vector3.INF,
-		"done":false,"wait_player":wait_for_player,"last":a.global_position,"stall":0.,"retry":0.,"blocked_time":0.,"elapsed":0.}
+		"done":false,"wait_player":wait_for_player,"last":a.global_position,"stall":0.,"retry":0.,"blocked_time":0.,"elapsed":0.,"yield_target":Vector3.INF,"yield_elapsed":0.}
 
 func _nearest_waypoint(path: Array, at: Vector3) -> int:
 	var best:=INF;var index:=0
@@ -287,6 +315,34 @@ func _apply_stage(stage: String) -> void:
 				_add_job(q,path,0,false)
 			if m!=null and _saved.has(m.get_instance_id()):_release_actor(m,true)
 
+## A stationary hero can otherwise deadlock a real escort forever: the
+## Queen is near the hero, has a clear route ahead, but the old hold rule
+## never released. Select an actual short supported sidestep away from
+## the party and then resume the unchanged authored destination.
+func _yield_point(a, p:Node3D, target:Vector3, floor_at:Vector3)->Vector3:
+	var forward:Vector3=(target-a.global_position).slide(Vector3.UP).normalized()
+	if forward.length_squared()<.5:return Vector3.INF
+	var side:=forward.cross(Vector3.UP).normalized()
+	if side.dot((p.global_position-a.global_position).slide(Vector3.UP))>0.:side=-side
+	var others:=_party_bodies()
+	for direction in [side,-side]:
+		for distance in [1.25,1.7]:
+			var step:Vector3=direction*distance
+			# Both sample points must have real nearby ground and body room.
+			var mid:=_floor(a,floor_at+step*.5,true)
+			var end:=_floor(a,floor_at+step,true)
+			if not mid.is_finite() or not end.is_finite() or absf(mid.y-floor_at.y)>.38 or absf(end.y-mid.y)>.38:continue
+			var clear:=true
+			for party in others:
+				if not is_instance_valid(party) or not party.is_visible_in_tree():continue
+				var from_party:Vector3=(party.global_position-a.global_position).slide(Vector3.UP)
+				# Move away from any immediately neighbouring body; don't
+				# force a cast face through a controlled or autonomous pet.
+				if from_party.length()<1.1 and step.dot(from_party)>0.01:clear=false;break
+				if Vector2(end.x-party.global_position.x,end.z-party.global_position.z).length()<1.15:clear=false;break
+			if clear:return end
+	return Vector3.INF
+
 func _step_job(job: Dictionary, p: Node3D, dt: float) -> void:
 	var a=job.actor
 	if not is_instance_valid(a) or job.done:return
@@ -311,15 +367,25 @@ func _step_job(job: Dictionary, p: Node3D, dt: float) -> void:
 			blocker="Story route point needs clearance: "+str(job.path[job.next])
 			job.retry=.75;_hold(a);return
 	var target:Vector3=job.target
-	# Remain nonblocking on the shared narrow route, but wait instead of
-	# deliberately walking a model through the controlled hero.
-	if is_instance_valid(p) and a.global_position.distance_to(p.global_position)<.95 and (target-a.global_position).dot(p.global_position-a.global_position)>0.:
-		_hold(a);return
 	var hover:=float(a.extra.get("hover",.55)) if a.gait=="hover" else 0.
-	var local_floor:=_floor(a,a.global_position-Vector3.UP*hover,false)
+	var local_floor:=_local_support(a,a.global_position-Vector3.UP*hover)
 	if not local_floor.is_finite():
 		blocker="Story actor has no verified supporting floor."
 		job.retry=.75;_hold(a);return
+	var yield_at:Vector3=job.get("yield_target",Vector3.INF)
+	if yield_at.is_finite():
+		job.yield_elapsed+=dt
+		if ROUTE.near(a.global_position,yield_at,.35,1.65) or job.yield_elapsed>2.2:
+			job.yield_target=Vector3.INF;job.yield_elapsed=0.
+		else:
+			_direct(a,yield_at,local_floor.y,2.0);return
+	# Remain nonblocking, even when a stationary hero is right in the
+	# authored route. Give a real side step priority over indefinite hold.
+	if is_instance_valid(p) and a.global_position.distance_to(p.global_position)<.95 and (target-a.global_position).dot(p.global_position-a.global_position)>0.:
+		job.yield_target=_yield_point(a,p,target,local_floor);job.yield_elapsed=0.
+		if (job.yield_target as Vector3).is_finite():_direct(a,job.yield_target,local_floor.y,2.0)
+		else:job.retry=.35;_hold(a)
+		return
 	if ROUTE.near(a.global_position,target,.72,1.65):
 		escort_waypoint.emit(a.char_name,target,job.next)
 		job.next+=1;job.target=Vector3.INF;job.stall=0.

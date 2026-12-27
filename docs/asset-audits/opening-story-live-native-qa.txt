@@ -1,0 +1,132 @@
+Actual title 6/6
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+CITY GUILD BLOCKS 64 connected compounds 14 accessible stairs 6
+OPENING TITLE PASS both actual canonical presenters
+OPENING TITLE PASS genuine daughter's story rig and native presenter readiness
+OPENING TITLE PASS actual built ambush certificate: verified_current_world
+GOLDEN_ROUTE fitted from (-192.1502, 192.7757, -777.4478) and (-211.0685, 172.0, -904.4068)
+Opening chapter: ready
+OPENING ACTUAL STATE initial_ambush enrolled=true blocker= certificate=verified_current_world
+OPENING TITLE PASS actual local fresh title enrolls chapter
+OPENING TITLE PASS real two original heroes continuity single-seat
+OPENING TITLE PASS actual cast staged and real world certificate active
+OPENING TITLE QA 6/6
+Actual fresh ambush/Queen run (prior Mayor blocker)
+STORY LIVE PASS fresh actual chapter
+STORY LIVE PASS outside route grounded
+COMBAT 300 stage=initial_ambush pos=(-127.4751, -31.49042, -57.18192) alive=[3]
+STORY LIVE PASS actual entry spawned authored snow pack
+STORY LIVE PASS actual player headbutt defeats opening pack
+SCENE CAMERA meet_queen p=(-119.4018, -31.48069, -86.75804) buddy=(-119.3621, -31.47698, -81.68362) companion=1
+STORY LIVE PASS meet_queen real active P1 camera
+STORY LIVE PASS daughter introduction appeared in actual caption
+STORY LIVE PASS meet_queen P2 input does not skip
+STORY LIVE PASS meet_queen restored hero and companion
+STORY LIVE PASS meet_queen actual gameplay camera restored
+SCENE FRAME meet_queen hero pair framed true count=2
+STORY LIVE PASS meet_queen real both-hero composition
+SCENE TIMEOUT meet_mayor stage=meet_mayor cast= camera=<null> token=0 failures=0
+Actual post-Queen save replay and natural Mayor
+STORY LIVE PASS genuine saved post-Queen stage resumes via title
+STORY LIVE PASS actual previously blocked Queen chooses supported sidestep
+STORY LIVE PASS actual Queen reaches Mayor anchor without relocating stationary hero
+YIELD RETEST queen=(-118.6398, -31.04715, -99.13712) player=(-117.3422, -31.47998, -98.58208) job={ 8097506640239: { "actor": queenbee_Queen Bee:<CharacterBody3D#8097506640239>, "path": [(-119.4, -31.55, -90.0), (-116.6, -31.55, -95.6), (-118.7, -31.55, -101.3)], "next": 2, "target": (-118.7, -31.4764, -101.3), "done": false, "wait_player": false, "last": (-118.6372, -31.04848, -99.04382), "stall": 0.03333333333333, "retry": 0.0, "blocked_time": 0.0, "elapsed": 1.16666666666667, "yield_target": (inf, inf, inf), "yield_elapsed": 0.0 } }
+SCENE CAMERA meet_mayor p=(-117.3422, -31.47998, -98.58208) buddy=(-118.8, -31.4691, -94.4) companion=1
+STORY LIVE PASS meet_mayor real active P1 camera
+STORY LIVE PASS meet_mayor P2 input does not skip
+STORY LIVE PASS meet_mayor restored hero and companion
+STORY LIVE PASS meet_mayor actual gameplay camera restored
+SCENE FRAME meet_mayor hero pair framed true count=2
+STORY LIVE PASS meet_mayor real both-hero composition
+CAVE ARRIVAL cave_reveal (-181.0634, -49.51423, -181.4061) cast=
+SCENE TIMEOUT cave_reveal stage=cave_reveal cast=Story actor has no verified supporting floor. camera=<null> token=0 failures=0
+Actual baked edge negative and motion proof
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+CAVE EDGE central=(inf, inf, inf) adjacent actual=(-181.547, -49.05037, -174.4938)
+CAVE EDGE SAFE single-side-only rejection 426 accepted=0
+CAVE EDGE WALK true pos=(-179.7358, -49.53559, -181.0701) max_step=0.04503970220685 job={ 300094064451: { "actor": mayor_chuanshan_Mayor Chuanshan:<CharacterBody3D#300094064451>, "path": [(-181.6, -49.45, -176.5), (-179.5, -49.45, -181.7)], "next": 2, "target": (inf, inf, inf), "done": true, "wait_player": false, "last": (-179.7589, -49.53593, -181.0032), "stall": 0.0, "retry": 0.0, "blocked_time": 0.0, "elapsed": 2.89999999999999, "yield_target": (inf, inf, inf), "yield_elapsed": 0.0 } }
+Actual post-Mayor saved title and natural cave
+STORY LIVE PASS genuine saved post-Mayor stage resumes via title
+CAVE ARRIVAL cave_reveal (-181.0626, -49.51416, -181.4149) cast=
+STORY LIVE PASS actual physical journey grants ordered cave arrival
+SCENE CAMERA cave_reveal p=(-181.0626, -49.51416, -181.4149) buddy=(-177.2361, -49.51902, -179.2199) companion=1
+STORY LIVE PASS cave_reveal real active P1 camera
+STORY LIVE PASS cave_reveal P2 input does not skip
+STORY LIVE PASS cave_reveal restored hero and companion
+STORY LIVE PASS cave_reveal actual gameplay camera restored
+SCENE FRAME cave_reveal hero pair framed true count=2
+STORY LIVE PASS cave_reveal real both-hero composition
+STORY LIVE PASS actual chapter save
+STORY LIVE PASS actual saved final opening stage
+STORY LIVE QA 9/9
+Final genuine companion reaction
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+OPENING REACTION PASS actual canonical Pet bodies grounded
+OPENING REACTION PASS genuine autonomous buddy scene lease
+OPENING REACTION PASS silent until the lead animal's reaction beat breathes
+OPENING REACTION PASS actual delayed original llama cue, not missing happy or substitute
+OPENING REACTION PASS reaction fires once, never per-frame spam
+OPENING REACTION PASS never drive another controlled player's gesture/audio
+OPENING REACTION PASS abort releases cue and actual autonomous lease
+OPENING PARTY REACTION 7/7
+WARNING: 10 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2609)
+ERROR: 3 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)
+Final director native
+PASS test doubles and missing authentic Mayor cannot enroll a fresh story
+PASS missing authentic daughter never claims or freezes
+PASS unstaged cast never claims
+PASS scene claims and freezes only after scheduled cast readiness
+PASS only P1 camera made current
+PASS P2 untouched
+PASS seat-local subtitle
+PASS slow live camera movement within shot
+PASS actual moving actor silhouette near lens triggers safe reframe
+PASS dynamic camera does not hide or freeze independent player
+PASS real recorded father line extends opener without clipping
+PASS father aside is subtitle-only before Queen conversation
+PASS daughter greets the player in her own medium shot before Queen speaks
+PASS real separate female greeting stream selected
+PASS distinct presenter shot and face cue
+PASS speaker and draft text visible
+PASS actual native Queen jaw moves within restrained envelope
+PASS reaction cut occurs
+PASS native Stiffles yawn reaction plays
+PASS actual model head anchors resolved
+PASS daughter greeting and separate mouthpiece quip called once each
+PASS local pause cancels without progression
+PASS camera and body restored and daughter released
+PASS cancelled scene retries
+PASS external cutscene interrupts without advancing
+PASS external camera owner preserved
+PASS explicit original camera reactivation cancels instead of seizing it back
+PASS explicit completion advances exactly once
+PASS completion restores playable camera and body
+PASS no hero teleportation
+PASS no retained temporary camera
+PASS fully blocked camera fails closed and restores
+PASS held entry interact does not skip
+PASS release arms skip latch
+PASS real action skip advances once after release
+PASS skip frees the actual recorded voice lane
+PASS cave group shot waits for same exclusive claim
+PASS actual cave coordinate reveal aims at source hall
+PASS cave closure starts genuine departure API
+PASS departure stays on screen until controller confirms
+PASS departure confirmation permits final cave cut
+PASS new recorded closing narration follows actual daughter departure
+PASS real closing title follows the narrator's final line
+PASS cave completes only after final reveal and departure
+PASS cave returns to same place and playable camera
+PASS all blocked source court lenses refuse before freeze and do not grant completion
+PASS blocked cave gives one transient seat-local movement cue
+PASS unchanged blocked point does not auto-reclaim and refreeze
+PASS opening move cue clears when actual local menu opens
+PASS physical move out of blocked point permits a new legitimate claim
+PASS retry still restores P1 safely on normal menu abort
+Queen native jaw angular delta: 0.05999 rad, 40 frames
+OPENING CINEMATICS SCOPE: 51/51
