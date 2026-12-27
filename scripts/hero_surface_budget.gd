@@ -3,10 +3,12 @@ extends RefCounted
 ## Several other skinned meshes use the same base material (eyes, tongue,
 ## bell). Larry's second body surface has a separate neck patch and UV layout.
 const BODIES := {
+	"carl": "Meshy_AI_Carl_the_Champion_Cow_20261215_texture",
 	"stiffles": "Meshy_AI_Goofy_Goat_with_Bell_20261214_texture",
 	"larry": "Meshy_AI_Llama_Squad_Adventurer_20261214_texture",
 }
 const TUNING := {
+	"carl": Vector2(1.0, .38),
 	"stiffles": Vector2(.85, .42),
 	"larry": Vector2(.19, .41),
 }
@@ -24,7 +26,8 @@ static func apply(model: Node3D, key: String) -> void:
 	var base := body.get_active_material(0) as BaseMaterial3D
 	if base == null or not base.normal_enabled or base.normal_texture == null:
 		return
-	if base.normal_texture.resource_path != "res://assets/models/%s_%s_0_character_normal.png" % [key, key]:
+	var folder := "res://assets/models/folk/" if key == "carl" else "res://assets/models/"
+	if base.normal_texture.resource_path != folder + "%s_%s_0_character_normal.png" % [key, key]:
 		return
 	var tune: Vector2 = TUNING[key]
 	body.lod_bias = tune.x

@@ -1,4 +1,48 @@
-# Carl's playable jump
-Carl is the bovine character, not a horse or llama (the roster's `llama` key only selects a controls kit). For anatomy reference, see the authors' original [dairy cow gait kinematics study](https://www.journalofdairyscience.org/article/S0022-0302%2813%2900228-2/fulltext), which measures hind stifle, hock and fetlock separately. The movement uses successive joint flexion/extension as a baseline, not the real animal motion for a backflip.
+# Carl’s playable motion
 
-The imported model has a 14-bone skeleton with an upper and lower bone per leg, which is insufficient for independently articulating the lower leg and toe. Playable Carl adds a carpus or hock and fetlock per leg, with original lower-leg weights split through two narrow bands. This is local to playable instances, no replacement asset or NPC rig change. First press: plant the forefeet cosmetically and sweep the hind hooves back, sample higher footing when approaching real ledges; the collider keeps its normal hop. Second press continues the held rear extension into the spin, with a brief foreleg compression and push before the air tuck. Then tuck through forward rotation, open the hind legs, fold the forelegs, then pivot down from the hind-hoof line. Existing neck, head and tail joints follow through with a damped rebound, while left/right air tuck timing and free-foreleg settling are staggered. The fore plant and hind catch stay constrained rather than using a real ragdoll. The imported mesh already has weights through hips and chest, so chest curl/opening changes the visible back without reweighting or shifting the rear under it. In mid-flip the four hooves fan out; two planted rear hooves take a compensated knee/hock cushion before the body rolls down onto the front hooves. Original jump impulses, puppet behavior, collision, and body/camera transforms are unchanged. A ceiling or early platform can shorten the visual rather than pause a player in mid-air.
+Carl is the male cow. The llama kit only selects his controls. The resident keeps his own routine. His little blue bird and bouquet belong to the original model.
+
+## What to look for
+
+- The walk uses a four-beat footfall pattern. The faster gait pairs diagonals. The player scales clip speed with travel and model size. Returning to a shorter clip clears the extra leg tracks.
+- On the first jump, each front pad stays level over available ground. Carl dips, flings his rear hooves up at slightly different times and lowers them early on a tap. At a ledge he can release the plant.
+- During a double jump the hind legs extend, the spine curls, the forelegs tuck and the bird flaps clear. Carl opens for a rear-hoof catch, flexes his hocks and rolls back onto all four hooves. The bird bounces back into the nest. Shortening the jump also shortens the flip.
+- Test a hard turn or a sudden stop. The ribbon, ear tag, bell, clapper, flowers and tail should settle at different rates. The cheek and bouquet use the jaw. The eyes look up during the flip and narrow on impact.
+
+The player still controls jump impulses, steering, collisions and camera height. Each seat has a private pose and coat material and shares the imported meshes and gait clips. The resident gets facial and accessory movement without the playable jump. No Tarot or capture models are involved.
+
+## Source and rebuild
+
+The pre-fit source has 31 joints and nine embedded clips. The Blender pass adds four carpi or hocks, four fetlocks, two ears, two eyes and two bird wings. It closes the opened nest and bird seams, adds support around the legs, fits the skin weights and gives the tail 56 small tapered locks. All seven parts and the painted coat survive. See the [bovine gait reference](https://www.journalofdairyscience.org/article/S0022-0302%2813%2900228-2/fulltext) for the distinction between stifle, hock and fetlock.
+
+The shipped asset is ready to import. For an authoring pass, work in a clean checkout with Blender 4.3 and Godot 4.8. Save the original outside the project. The Blender tool checks its digest and rejects identical input and output paths.
+
+```sh
+work=$(mktemp -d)
+model=assets/models/folk/carl.glb
+git show bb7ba44625f9ff88a87534c24b10b5133b549297:$model > "$work/original.glb"
+godot --headless --editor --import
+godot --headless -s tools/rig/bake_carl_gaits.gd
+CARL_CAPTURE="$work/poses.json" godot --headless --fixed-fps 60 -s tests/carl_motion_qa.gd
+blender -b --factory-startup --python-exit-code 1 -P tools/rig/clean_carl.py -- "$work/original.glb" "$work/fitted.glb" "$work/poses.json"
+cp "$work/fitted.glb" "$model"
+godot --headless --editor --import
+godot --headless -s tools/rig/bake_hero_grooms.gd -- --carl-only --write
+godot --headless --editor --import
+```
+
+For a new rest rig, first pass `--stage` in place of the pose filename to make an unfitted intermediate, then import that candidate and record the poses. The capture uses the live modifier stack. A new capture can vary with idle timing. Keep authoring files outside the export.
+
+## Verification
+
+Run these from the project root after import. Use a disposable local save for the Main scene test.
+
+```sh
+godot --headless --fixed-fps 60 -s tests/carl_contact_probe.gd
+godot --headless --fixed-fps 60 -s tests/carl_motion_qa.gd
+godot --headless --fixed-fps 60 -s tests/carl_jump_qa.gd
+godot --headless --fixed-fps 60 -s tests/roster_moves_qa.gd
+SNOW_ROSTER_MODEL=carl godot --headless --fixed-fps 60 -s tests/snow_enemy_playable_roster_qa.gd
+```
+
+The contact probe samples skinned sole vertices across 64 positions per gait. The 510-frame motion test measures world-space sole markers on a flat pad, the two catches, the bird’s return, transitions, accessories, coat switching and resident isolation. The Main scene test uses two local Carls, transport and respawn. Check uneven ground, fur filtering, shadows and split-screen cost in device builds separately.

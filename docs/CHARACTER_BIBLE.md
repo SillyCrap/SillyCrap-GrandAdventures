@@ -8,6 +8,10 @@
 
 The owner's [original Mountain Mayhem game notes, Dec 15](https://docs.google.com/document/d/18TdeoPIeYurbz3GlvVsjcmS8AK4LRx1nlRCZO290QNI/edit) have the original cast table and story. The [newer Stiffles and Larry Notes](https://docs.google.com/document/d/1-EOwoRv-wqQNJbUlGNNLoB0JtDEt_mJDeaPrVdlg8JQ/edit) introduce Tarot, the mansion, unique gold traits and inventory. This bible reconciles those notes, direct owner instructions through Dec 22, the existing picker blurbs and verified runtime roster. Older notes describing initial NPC-only characters and a Lantern Town start are superseded by the current source and newer owner direction; do not mistake every old proposal for current behavior. Preserve the art proportions and distinctive rigs.
 
+## Cast animation direction (owner, Dec 26, 2026 CST)
+
+Keep each character’s established design and individual brand of silliness. Use anime timing in poses, reactions, facial expressions and effects across the cast. Give cloth and carried objects a sense of weight when the character turns, stops or lands. Carl’s exaggerated first jump and full flip are intentional. The tiny bird can briefly leave his head during the double jump and come back on landing.
+
 ## Playable characters
 
 The runtime currently defines twelve starter roster entries and a conditional Super Slug. Current default local seats: P1 Stiffles, P2 Larry, P3 Carl, P4 Belton, P5 Alf. Future unlock tasks are design drafts, not a reason to lock today's selection. Local mirror picks are deliberately allowed; guest/LAN picks must obey host authority and the existing identity restriction.

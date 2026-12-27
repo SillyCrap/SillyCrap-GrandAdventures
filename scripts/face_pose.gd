@@ -40,6 +40,10 @@ static func on_model(model: Node3D, offset: float, key := "", actor: Node3D = nu
 	pose.name = "FacePose"
 	pose.head = sk.find_bone("head")
 	pose.jaw = sk.find_bone("jaw")
+	if key == "carl" and sk.find_bone("carl_wing.L") >= 0:
+		# The stems already share his lower jaw. Use the actual rig for
+		# speech instead of rebuilding his body and bouquet as morphs.
+		pose.jaw = sk.find_bone("carl_jaw")
 	var walter_articulated := key == "walter" and sk.find_bone("walter_jaw") >= 0 and sk.find_bone("walter_tongue") >= 0
 	if pose.jaw >= 0:
 		pose.jaw_rest = sk.get_bone_rest(pose.jaw).basis.orthonormalized().get_rotation_quaternion()
@@ -59,6 +63,8 @@ static func on_model(model: Node3D, offset: float, key := "", actor: Node3D = nu
 	pose.owner_actor = actor
 	pose.active = false
 	sk.add_child(pose)
+	if key == "carl" and actor is CharacterBody3D:
+		preload("res://scripts/visual/carl_motion.gd").attach(sk, actor, offset)
 	if walter_articulated:
 		preload("res://scripts/visual/walter_beak_motion.gd").attach(sk,actor,pose)
 	if key in ["stiffles","larry"] and actor:
@@ -199,7 +205,8 @@ func _apply_mouth(amount: float, weight: float, side: float) -> void:
 	if jaw < 0 or weight < 0.001:
 		return
 	var sk := get_skeleton()
-	var target := jaw_rest * Quaternion(Vector3.RIGHT, 0.028 + amount * 0.27) * Quaternion(Vector3.FORWARD, side)
+	var opening := .009 + amount * .131 if character == "carl" else .028 + amount * .27
+	var target := jaw_rest * Quaternion(Vector3.RIGHT, opening) * Quaternion(Vector3.FORWARD, side)
 	sk.set_bone_pose_rotation(jaw, sk.get_bone_pose_rotation(jaw).slerp(target, weight * 0.87).normalized())
 
 
