@@ -192,8 +192,7 @@ func run()->void:
 	for i in names.size():
 		var seller:Node3D=folk.by_name.get(names[i])
 		if not is_instance_valid(seller):check(false,"vendor "+names[i]+" installed");continue
-		var at:=MARKET.customer(MARKET.MARKET_SELLERS[i])
-		at.y=MARKET.DECK_Y+.06
+		var at:Vector3=MARKET.vendor_site(i).customer+Vector3.UP*.06
 		var touch:=world.intersect_ray(PhysicsRayQueryParameters3D.create(at+Vector3.UP*1.5,at-Vector3.UP*1.8,1))
 		if not touch.is_empty():at.y=touch.position.y+.06
 		var sales:int=folk.sales

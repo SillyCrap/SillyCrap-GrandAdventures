@@ -6,8 +6,8 @@ const DIR:="res://assets/models/cosmetics/"
 const IDS:=["lantern_party_balloon","walter_cloud_helmet","ralph_squeak_boots"]
 const CATALOG:={
  "lantern_party_balloon":{"character":"stiffles","label":"Lantern Party Balloon","vendor":"Noodles","region":"Lantern Town","price":5,"assets":["lantern_party_balloon.glb"]},
- "walter_cloud_helmet":{"character":"walter","label":"Cloud-Pilot Helmet","vendor":"Pipkin","region":"High Lake Market","price":7,"assets":["walter_cloud_helmet.glb"]},
- "ralph_squeak_boots":{"character":"ralph","label":"Squeaky Bog Boots","vendor":"Mittens McSpool","region":"High Lake Market","price":6,"assets":["ralph_squeak_boot_left.glb","ralph_squeak_boot_right.glb"]}
+ "walter_cloud_helmet":{"character":"walter","label":"Cloud-Pilot Helmet","vendor":"Pipkin","region":"Cloud Dock","price":7,"assets":["walter_cloud_helmet.glb"]},
+ "ralph_squeak_boots":{"character":"ralph","label":"Squeaky Bog Boots","vendor":"Mittens McSpool","region":"Jade Valley","price":6,"assets":["ralph_squeak_boot_left.glb","ralph_squeak_boot_right.glb"]}
 }
 const RANGE:=4.0
 var _owned:Dictionary={}

@@ -573,19 +573,20 @@ func install_snow_city_locals(city:Node)->void:
 
 func _high_lake_sellers() -> void:
 	var high=main.level.high
-	if high==null or not high.has_node("HighLakeAdventure/HighLakeSnowJungleShops"):return
+	var has_high_lake:bool=high!=null and high.has_node("HighLakeAdventure/HighLakeSnowJungleShops")
 	var plan=load("res://scripts/high_lake_market_plan.gd")
 	var defs:Array=plan.VENDORS
 	for j in defs.size():
-		var index:int=plan.MARKET_SELLERS[j]
 		var spec:Array=defs[j]
-		var row:Array=plan.counter(index)
-		var at:Vector3=plan.seller(index)
-		at.y=plan.DECK_Y+.014
+		# Relocated merchants remain known even if their district geometry is
+		# cold. Visual streaming still loads their model only near players.
+		if by_name.has(spec[0]) or (not has_high_lake and not plan.RELOCATED.has(spec[0])):continue
+		var site:Dictionary=plan.vendor_site(j)
 		var merchant:=_add({"name":spec[0],"role":"keeper","model":spec[1],"voice":spec[2],"calls":spec[3],
-			"height":spec[4],"at":at,"face":float(row[1]),"roam":.18,"speed":.72,"vary":false})
+			"height":spec[4],"at":site.seller,"face":site.face,"roam":.18,"speed":.72,"vary":false})
 		merchant.collision_layer=0 # Vendors do not pinch controller travel.
-		merchant.set_meta("high_lake_merchant",true)
+		merchant.set_meta("high_lake_merchant",true) # stock/work-animation behavior, independent of location
+		merchant.set_meta("retail_region",site.region)
 		merchant.extra["market_index"]=j
 		# Awake near customers: the stock-specific stall routines use each
 		# species' rig rather than waiting for the generic 9–20s idle fidget.

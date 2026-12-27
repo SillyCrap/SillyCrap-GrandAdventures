@@ -1,5 +1,5 @@
 extends SceneTree
-## Actual authored lowland market, native high-market porch collision, and authenticated ENet viewers.
+## Actual authored lowland market, native Jade/Cloud Dock collision, and authenticated ENet viewers.
 var role:String
 var sync_dir:String
 var board
@@ -123,13 +123,13 @@ func wait_for(c:Callable,seconds:=18.):
 	return c.call()
 func make_board():
 	board=Board.new();board.name="Board";root.add_child(board);board.add_child(board.level)
-	var low:=Node3D.new();low.name="LanternTown";board.level.add_child(low)
-	low.add_child(LAND.land().build())
-	load("res://scripts/world/lantern_town.gd").build(low,LAND.ground_y)
-	# Actual high-market porch geometry and exact native baked terrain in
-	# the local scope. LAN scenario uses the actual Lantern site only.
-	if role=="local":build_high()
+	# Local scope includes authentic lower world build. LAN uses the
+	# original standalone Lantern Town geometry for its own sign case.
+	if role=="local":build_lower()
 	else:
+		var low:=Node3D.new();low.name="LanternTown";board.level.add_child(low)
+		low.add_child(LAND.land().build())
+		load("res://scripts/world/lantern_town.gd").build(low,LAND.ground_y)
 		var high:=FlatHigh.new();board.add_child(high);board.level.high=high
 	board.join(1)
 	net=load("res://scripts/net_coop.gd").new().setup(board);board.net=net;board.add_child(net)
@@ -145,7 +145,7 @@ func _ready():pass
 			var spec=plan.VENDORS[j]
 			if spec[0]!=name_:continue
 			var index:int=plan.MARKET_SELLERS[j]
-			var at:Vector3=plan.seller(index);at.y=plan.DECK_Y+.014
+			var at:Vector3=plan.vendor_site(j).seller
 			var merchant=board.folk._add({"name":spec[0],"role":"keeper","model":spec[1],"voice":spec[2],"calls":spec[3],"height":spec[4],"at":at,"roam":.18,"speed":.72,"vary":false})
 			merchant.set_process(false);merchant.set_physics_process(false)
 	var noodles_at:Array=load("res://scripts/world/lantern_yard.gd").seller("noodles")
@@ -171,20 +171,17 @@ const HELMET:="walter_cloud_helmet"
 const BOOTS:="ralph_squeak_boots"
 const KEY:="Noodles::lantern_party_balloon"
 
-func build_high():
-	var high=load("res://scripts/high_mountain.gd").new();high.name="HighMountain";board.level.high=high;board.level.add_child(high)
-	high.w=int((high.X1-high.X0)/high.STEP)+1;high.d=int((high.Z1-high.Z0)/high.STEP)+1
-	high.rock=load(ROCK.FILE);high.rock.ours();high.fine=high.rock.h;high.fine_x=roundi((high.X0-high.rock.from.x)/high.rock.step);high.fine_z=roundi((high.Z0-high.rock.from.y)/high.rock.step)
-	var land:=Node3D.new();land.name="Land";high.add_child(land)
-	var body:=StaticBody3D.new();body.name="Ground";land.add_child(body);body.add_to_group("land")
-	var it=high.rock.land();var count:=0
-	var bounds:=Rect2(-90.,-880.,32.,40.)
-	for q in high.rock.cells:
-		var a:AABB=q[0].get_aabb()
-		if not Rect2(a.position.x,a.position.z,a.size.x,a.size.z).intersects(bounds):continue
-		SKIN.show(land,body,q,it.skin(),SKIN.CELL*high.rock.step);count+=1
-	high.add_child(load("res://scripts/props/high_lake_shops.gd").new().build(high))
-	print("ACTUAL HIGH SHOPS + ",count," NATIVE TERRAIN CELLS")
+func build_lower():
+	# Actual authored lower districts after relocation.
+	var level=load("res://scripts/level.gd").new()
+	level.name="LowerDistrictScope";board.add_child(level)
+	level._build_base_paths();level._build_terrain({});level._build_lantern({})
+	level._build_river();level._build_farm({});level._build_lower_approaches({})
+	level._build_valley({})
+	for node in level.find_children("*","Node",true,false):
+		node.set_process(false);node.set_physics_process(false)
+	var flat:=FlatHigh.new();board.add_child(flat);board.level.high=flat
+	print("ACTUAL JADE VALLEY AND CLOUD DOCK")
 
 func actual_theft(ledger)->bool:
 	var catalog:Dictionary=ledger._catalog.duplicate(true)
@@ -218,7 +215,7 @@ func local_checks(g):
 	var p=board.player(1).pet
 	var ledger=board.folk.shop_stock
 	var space:PhysicsDirectSpaceState3D=board.get_world_3d().direct_space_state
-	# All three exact native locations tested on original ground/porches.
+	# All three exact native locations tested on original ground/counters.
 	for id in W.IDS:
 		var site:Transform3D=SIG.location(id)
 		var fit:Dictionary=SIG.supported(space,site)

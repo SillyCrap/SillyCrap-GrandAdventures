@@ -102,6 +102,7 @@ func run()->void:
  check(is_instance_valid(traffic),"real market crowd present")
  if not is_instance_valid(traffic):quit(1);return
  for spec in M.VENDORS:
+  if M.RELOCATED.has(spec[0]):continue # regional routines exercised by shop distribution QA
   var n=game.folk.by_name.get(spec[0])
   check(is_instance_valid(n) and n.anim!=null and n.collision_layer==0,"rigged nonblocking merchant "+String(spec[0]))
   if is_instance_valid(n) and n.anim!=null:
@@ -132,7 +133,7 @@ func run()->void:
  for d in shoppers:
   var ok:bool=d.moves>=6 and d.late>=4 and d.gestures>=2 and d.distance>1.
   check(ok,"%s genuine moving leg poses=%d late=%d fidget poses=%d distance=%.2f"%( [d.n.name,d.moves,d.late,d.gestures,d.distance]))
- check(sellers.size()==12,"all twelve production merchants retained")
+ check(sellers.size()==M.VENDORS.size()-M.RELOCATED.size(),"all retained High Lake merchants have original work loops")
  for d in sellers:
   var count:int=d.n.extra.get("market_work_count",0)
   check(d.gestures>=3 and count>=1 and d.near>10 and d.n.is_on_floor(),"%s actual work poses=%d rounds=%d nearby=%d grounded=%s"%[d.n.char_name,d.gestures,count,d.near,d.n.is_on_floor()])

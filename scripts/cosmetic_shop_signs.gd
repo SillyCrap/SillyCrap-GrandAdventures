@@ -62,14 +62,11 @@ static func location(id:String)->Transform3D:
   var at:=Vector3(xz.x,0.,xz.y)+basis*Vector3(2.03,0.,1.28)
   at.y=LAND.ground_y(at.x,at.z)
   return Transform3D(basis,at)
- # Actual named market shop floors, not the moving merchant origin. Sign
- # is near the porch's outer front corner; its centre walking lane/steps
- # stay clear. Width is .907m and the floor is at DECK_Y, not PAD_Y.
- var index:=6 if id=="walter_cloud_helmet" else 5
- var row:=PLAN.counter(index)
- var base:Vector3=row[0];base.y=PLAN.DECK_Y
- var basis:=Basis(Vector3.UP,float(row[1]))
- return Transform3D(basis,base+basis*Vector3(1.77,0.,2.08))
+ # Relocated sellers retain catalogue IDs and public state; the sign
+ # travels with their new fixed surveyed counter, not the walking NPC.
+ var name_:String=WARDROBE.CATALOG[id].vendor
+ var site:Dictionary=PLAN.RELOCATED[name_]
+ return Transform3D(Basis(Vector3.UP,float(site.face)),site.sign)
 
 ## Check three actual post/floor samples and the complete sign envelope
 ## against existing native world collision before mounting. When the

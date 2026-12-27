@@ -38,6 +38,16 @@ const VENDORS := [
 	["Wrong-Way Ren","cat_frantic","gomez","market_map",1.11],
 	["Kiln Mei","gomez","gomez","market_ceramic",1.18],
 ]
+# Existing authoritative merchant names, stock keys and roster order are
+# permanent. Only their location moved; empty old High Lake buildings
+# remain in the scene. Each destination is an original public counter.
+const RELOCATED := {
+	"Mugsy":{"region":"Cloud Dock cliff walk","counter":"Hanging Teapot","seller":Vector3(115.6,32.56,-87.15),"face":0.,"customer":Vector3(115.6,32.56,-84.85001)},
+	"Pipkin":{"region":"Cloud Dock","counter":"Chandlery","seller":Vector3(60.1,32.02774,-59.972),"face":-PI*0.5,"customer":Vector3(58.7,32.0343,-59.972),"sign":Vector3(60.1,32.03598,-60.822)},
+	"Mittens McSpool":{"region":"Jade Valley","counter":"BootShop","seller":Vector3(-115.1191,-31.26947,-51.9495),"face":deg_to_rad(178.),"customer":Vector3(-115.0423,-31.49718,-54.14816),"sign":Vector3(-115.9197,-31.50525,-53.37831)},
+	"Auntie Ginger":{"region":"Lantern Pass","counter":"Red stall","seller":Vector3(-76.2,68.99969,-402.3),"face":PI,"customer":Vector3(-76.2,68.99969,-403.3)},
+	"Juniper":{"region":"The Spires","counter":"WestHoneyMarket","seller":Vector3(-18.51491,106.3,-584.9559),"face":.2783,"customer":Vector3(-17.77316,106.3,-582.3597)}
+}
 const SELLER_LOCAL := Vector3(0.,0.,.22)
 const WALK_OFFSET := 3.71
 # The lake-facing lane leaves a clear turning pocket between each
@@ -140,6 +150,18 @@ static func customer(index:int) -> Vector3:
 	var row:=counter(index)
 	var local:=SELLER_LOCAL.z+2.34 if index<8 else 2.43
 	return Vector3(row[0])+Basis(Vector3.UP,float(row[1])).z*local
+
+## Authoritative locations (indexed by existing VENDORS order, not by
+## buildings). Source porch transforms above remain for architecture.
+static func vendor_site(j:int)->Dictionary:
+	var name_:String=VENDORS[j][0]
+	if RELOCATED.has(name_):return RELOCATED[name_]
+	var index:int=MARKET_SELLERS[j]
+	var at:Vector3=seller(index)
+	at.y=DECK_Y+.014
+	var buyer:Vector3=customer(index)
+	buyer.y=DECK_Y
+	return {"region":"High Lake Market","counter":counter(index)[2],"seller":at,"face":float(counter(index)[1]),"customer":buyer}
 
 ## The sidewalks are short, uneven contour curves. Put the sidewalk bends,
 ## crossings and walkers on the same sampled centerline.

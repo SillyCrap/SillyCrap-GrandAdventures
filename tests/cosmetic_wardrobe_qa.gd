@@ -142,7 +142,7 @@ func _ready():pass
 			var spec=plan.VENDORS[j]
 			if spec[0]!=name_:continue
 			var index:int=plan.MARKET_SELLERS[j]
-			var at:Vector3=plan.seller(index);at.y=plan.DECK_Y+.014
+			var at:Vector3=plan.vendor_site(j).seller
 			var merchant=board.folk._add({"name":spec[0],"role":"keeper","model":spec[1],"voice":spec[2],"calls":spec[3],"height":spec[4],"at":at,"roam":.18,"speed":.72,"vary":false})
 			merchant.set_process(false);merchant.set_physics_process(false)
 	var noodles_at:Array=load("res://scripts/world/lantern_yard.gd").seller("noodles")
