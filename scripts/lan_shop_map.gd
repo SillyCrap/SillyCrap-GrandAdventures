@@ -5,6 +5,7 @@ const RANGE:=7.0
 const MAX_ROWS:=8
 const STOCK:=preload("res://scripts/shop_stock.gd")
 const COMPASS:=preload("res://scripts/quest_compass.gd")
+const WARDROBE:=preload("res://scripts/cosmetic_wardrobe.gd")
 
 static func nearby(main,pet) -> Array:
 	var out:Array=[]
@@ -13,6 +14,9 @@ static func nearby(main,pet) -> Array:
 	var ledger=folk.shop_stock
 	for key in ledger._catalog:
 		var item:Dictionary=ledger._catalog[key]
+		# Dedicated per-character wardrobe projection keeps these rows out of
+		# the bounded ordinary shop/map list.
+		if WARDROBE.CATALOG.has(item.item):continue
 		var npc=folk.by_name.get(item.shop)
 		if not is_instance_valid(npc) or not npc.is_inside_tree() or not npc.visible or npc.hidden_for_player:continue
 		var d:float=npc.global_position.distance_to(pet.global_position)

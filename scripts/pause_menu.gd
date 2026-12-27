@@ -36,6 +36,10 @@ var fieldbook_inventory_right: VBoxContainer
 var fieldbook_resources: GridContainer
 const DEV_CHEATS := preload("res://scripts/dev_cheats.gd")
 const TAROT_ALBUM := preload("res://scripts/tarot_inventory.gd")
+const WARDROBE:=preload("res://scripts/cosmetic_wardrobe.gd")
+var _wardrobe_buttons:Dictionary={}
+var _wardrobe_note:Label
+var _wardrobe_result:=""
 var tarot_album
 var dev_tarot_activate: Button
 var dev_beast_choice: Button
@@ -1406,9 +1410,19 @@ func _inventory_page() -> Control:
 	_inventory.power=ADVENTURE.card(col,"power","Power-up",ADVENTURE.GREEN,"Nothing active; power-ups are temporary.")
 	_inventory.cargo=ADVENTURE.card(col,"cargo","Quest cargo",ADVENTURE.TEAL,"Nothing carried by this player.")
 	_inventory.nearby_shop=ADVENTURE.card(col,"gold","Nearby vendor",ADVENTURE.HONEY,"Walk to a counter to see its stock.")
+	col.add_child(ADVENTURE.section("WARDROBE • COSMETIC ONLY",ADVENTURE.VIOLET))
+	_wardrobe_note=ADVENTURE.note("Visit a wardrobe counter to buy; use Inventory to equip or remove.",16,ADVENTURE.DIM)
+	col.add_child(_wardrobe_note)
+	_wardrobe_buttons.clear()
+	for id in WARDROBE.IDS:
+		var fit_button:=_button(WARDROBE.CATALOG[id].label,col,_wardrobe_action.bind(id))
+		fit_button.name="Wardrobe_"+id
+		fit_button.add_theme_font_size_override("font_size",18)
+		ADVENTURE.button_style(fit_button,ADVENTURE.VIOLET)
+		fit_button.hide()
+		_wardrobe_buttons[id]=fit_button
 	col.add_child(ADVENTURE.section("PLANNED COLLECTIONS • COMING LATER",ADVENTURE.VIOLET))
 	var planned := GridContainer.new(); planned.columns=2; planned.add_theme_constant_override("h_separation",8); planned.add_theme_constant_override("v_separation",6); col.add_child(planned)
-	ADVENTURE.card(planned,"outfit","Outfits",ADVENTURE.VIOLET)
 	ADVENTURE.card(planned,"pet","Pal pets",ADVENTURE.VIOLET)
 	ADVENTURE.card(planned,"dungeon","Dungeon loot",ADVENTURE.VIOLET)
 	var page_spacer:=Control.new();page_spacer.mouse_filter=Control.MOUSE_FILTER_IGNORE;page_spacer.size_flags_vertical=Control.SIZE_EXPAND_FILL;col.add_child(page_spacer)
@@ -1473,9 +1487,68 @@ func _refresh_practice_controls() -> void:
 func _link_inventory_practice_controls() -> void:
 	if not is_instance_valid(tarot_album) or not is_instance_valid(tarot_album.flip_button):return
 	var controls: Array[Control]=[tarot_album.flip_button]
-	for button: Control in [dev_tarot_activate,dev_beast_choice,dev_beast_activate,dev_capture_demo,dev_test_restart,dev_test_return,_fragment_use,_fragment_stop,_inventory_back]:
+	var candidates:Array=[dev_tarot_activate,dev_beast_choice,dev_beast_activate,dev_capture_demo,dev_test_restart,dev_test_return,_fragment_use,_fragment_stop]
+	candidates.append_array(_wardrobe_buttons.values());candidates.append(_inventory_back)
+	for button: Control in candidates:
 		if is_instance_valid(button) and button.visible and (not button is BaseButton or not button.disabled):controls.append(button)
 	for i in controls.size()-1:_link_vertical(controls[i],controls[i+1])
+
+func _wardrobe_rows()->Array:
+	if main.guest:
+		return main.net.guest_wardrobe if is_instance_valid(main.net) else []
+	return Game.wardrobe.projection(main,by_slot)
+
+func _refresh_wardrobe()->void:
+	if not is_instance_valid(_wardrobe_note):return
+	var pl=main.player(by_slot)
+	var who_:String=pl.pet.who if pl!=null and is_instance_valid(pl.pet) else ""
+	var rows:=_wardrobe_rows()
+	var has_look:=false
+	var note:="New outfits are being fitted to each character."
+	for i in WARDROBE.IDS.size():
+		var id:String=WARDROBE.IDS[i]
+		var info:Dictionary=WARDROBE.CATALOG[id]
+		var button:Button=_wardrobe_buttons[id]
+		button.visible=who_==info.character
+		if not button.visible:continue
+		has_look=true
+		note="%s • %s • cosmetic, no stat changes."%[info.vendor,info.region]
+		var row:Array=rows[i] if rows.size()==WARDROBE.IDS.size() else []
+		button.disabled=true
+		button.text=info.label
+		if row.size()!=7:
+			note+=" Waiting for host.";continue
+		if row[1]:
+			button.disabled=false
+			button.text=("Remove • " if row[2] else "Equip • ")+info.label
+		elif row[3] and row[4]>0:
+			button.disabled=false
+			button.text="Buy & equip • %s • %dg"%[info.label,info.price]
+		elif row[3] and row[5]!="":
+			button.text="%s • %ds restock"%[info.label,row[6]]
+			note+=" Thief Cat took it all!" if row[5]=="thief" else " Sold out."
+		else:
+			button.text="%s • %dg"%[info.label,info.price]
+			note+=" Visit this counter to buy."
+		if main.guest and main.net._wardrobe_serial!=main.net._wardrobe_ack:button.disabled=true
+	if has_look:
+		var result:String=main.net.guest_wardrobe_result if main.guest and is_instance_valid(main.net) else _wardrobe_result
+		if not result.is_empty():note+=" "+WARDROBE.result_label(result)
+	_wardrobe_note.text=note
+
+func _wardrobe_action(id:String)->void:
+	if page!="inventory" or not WARDROBE.CATALOG.has(id):return
+	var rows:=_wardrobe_rows()
+	var index:int=WARDROBE.IDS.find(id)
+	if rows.size()!=WARDROBE.IDS.size():return
+	var action:String="toggle" if rows[index][1] else "buy"
+	if main.guest:
+		if is_instance_valid(main.net):main.net.request_wardrobe(id,action)
+	else:
+		_wardrobe_result=Game.wardrobe.request(main,Game,by_slot,id,action)
+		var pl=main.player(by_slot)
+		if pl!=null and is_instance_valid(pl.pet):pl.pet.cosmetic_wearable.auto_update(pl.pet,0.)
+	_refresh_wardrobe();_link_inventory_practice_controls()
 
 func _cycle_dev_beast(direction: int) -> void:
 	if not is_instance_valid(dev_beast_choice) or not dev_beast_choice.visible or dev_beast_ids.is_empty():return
@@ -1636,6 +1709,7 @@ func _refresh_adventure() -> void:
 		ADVENTURE.update(_inventory.fragments,"Waiting for host" if not map_ready else summary,"—" if not map_ready else str(stock))
 		_fragment_use.disabled=not map_ready or stock<1 or compass==null
 		_fragment_stop.visible=not chosen.is_empty()
+		_refresh_wardrobe()
 		# Both landscape pages and the compact vertical menu keep Back reachable.
 		_link_inventory_practice_controls()
 		var power_name: String={"honey":"Honey Rush","gloves":"Boxing Gloves","giant":"Giant Mode"}.get(snap.power,"None")
@@ -1647,7 +1721,7 @@ func _refresh_adventure() -> void:
 		if shops.is_empty():ADVENTURE.update(_inventory.nearby_shop,"Walk to a counter to see its stock.","")
 		else:
 			var store:Array=shops[0]
-			var goods:Dictionary=Folk.SHOP.get(store[1],{})
+			var goods:Dictionary=Folk.SHOP.get(store[1],{"item":WARDROBE.CATALOG.get(store[1],{}).get("label",store[1])})
 			var description:String="%s • %s • %d gold" %[store[0],goods.get("item",store[1]),store[2]]
 			if store[3]==0:description+=" • %s; back in %ds"%["Thief Cat took it all" if store[5]=="thief" else "Sold out",store[6]]
 			ADVENTURE.update(_inventory.nearby_shop,description,"%d / %d"%[store[3],store[4]])

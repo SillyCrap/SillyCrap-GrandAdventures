@@ -72,6 +72,13 @@ var _opening_leases:Dictionary={}
 var _police_revision:=-1
 # One shared, nearby Tarot visual lease and seat-private ownership projection.
 const MAP_WIRE:=preload("res://scripts/lan_shop_map.gd")
+const WARDROBE:=preload("res://scripts/cosmetic_wardrobe.gd")
+var guest_wardrobe:Array=[]
+var guest_worn:Dictionary={}
+var guest_wardrobe_result:=""
+var _wardrobe_revision:=-1
+var _wardrobe_serial:=0
+var _wardrobe_ack:=0
 var guest_nearby_shops:Array=[]
 var _map_revision:=-1
 var _map_request_serial:=0
@@ -497,7 +504,9 @@ func _send_snapshot() -> void:
 	_sync_snow_enemies()
 	_sync_tarot_mansion()
 	_sync_side_jobs()
-	if snapshots%4==0:_sync_lan_shop_map()
+	if snapshots%4==0:
+		_sync_lan_shop_map()
+		_sync_wardrobe()
 	_sync_police()
 	_sync_bubble_world()
 	_sync_bear_world_state()
@@ -769,6 +778,7 @@ func _snapshot(pets: Array, _folk_unused: Array, weather: String, gold: int, car
 				if not p.death_active:p.model_root.scale=Vector3.ONE*p.power_scale
 				if not kind.is_empty() and p.char_name==my_pet_name and main.has_method("powered_up"):main.powered_up(p,kind)
 		p.visible = e[4]
+		p.set_meta(&"cosmetic_remote_id",guest_worn.get(p.who,""))
 		if e.size()>10 and e[10] is Array:
 			_receive_lens_event(p,e[10])
 		_speak(p.speech, e[5])
@@ -991,6 +1001,7 @@ func stop() -> void:
 	_clear_tarot_guest()
 	_clear_side_guest()
 	_clear_lan_shop_map()
+	_clear_wardrobe_guest()
 	_clear_bubble_guest()
 	_clear_opening_guest()
 	for id in _opening_leases.keys():_release_opening_guest(id)
@@ -1569,6 +1580,66 @@ func _clear_lan_shop_map()->void:
 	guest_nearby_shops.clear()
 	_map_revision=-1;_map_request_serial=0;_map_ack=0
 	if is_instance_valid(main) and is_instance_valid(main.get("quest_compass")):main.quest_compass.clear_remote_view()
+
+## Wardrobe is independent of the movement packet and only sends a changed
+## bounded value projection. Ownership and nearby stock are private, visible
+## worn item IDs are public; the host never accepts a guest's seat or price.
+func _sync_wardrobe(only_peer:int=0)->void:
+	if mode!=Mode.HOST or not main.is_playing():return
+	var g=get_node_or_null("/root/Game")
+	if g==null:return
+	var worn:Dictionary=g.wardrobe.worn(main)
+	for id in guests:
+		if only_peer!=0 and id!=only_peer:continue
+		var guest_row:Dictionary=guests[id]
+		var slot:int=guest_row.slot
+		var rows:Array=g.wardrobe.projection(main,slot)
+		var ack:int=guest_row.get("wardrobe_ack",0)
+		var result:String=guest_row.get("wardrobe_result","")
+		var projection:Array=[rows,worn,ack,result]
+		if projection==guest_row.get("wardrobe_projection",[]):continue
+		guest_row["wardrobe_projection"]=projection.duplicate(true)
+		var rev:int=int(guest_row.get("wardrobe_revision",0))+1
+		guest_row["wardrobe_revision"]=rev
+		rpc_id(id,"_wardrobe_state",slot,rev,rows,worn,ack,result)
+
+@rpc("authority","reliable")
+func _wardrobe_state(slot:int,rev:int,rows:Array,worn:Dictionary,ack:int,result:String)->void:
+	if not is_guest() or slot!=my_slot or rev<=_wardrobe_revision or ack<0 or ack>_wardrobe_serial or not WARDROBE.validate_view(rows,worn):return
+	if result not in ["","ok","unavailable","already_owned","too_far","sold_out","no_gold","busy"]:return
+	_wardrobe_revision=rev;_wardrobe_ack=ack;guest_wardrobe=rows.duplicate(true);guest_worn=worn.duplicate()
+	guest_wardrobe_result=result
+	for p in main.all_pets():
+		if is_instance_valid(p) and p.puppet:p.set_meta(&"cosmetic_remote_id",guest_worn.get(p.who,""))
+
+func request_wardrobe(id:String,action:String)->bool:
+	if not is_guest() or _wardrobe_revision<0 or _wardrobe_serial!=_wardrobe_ack or not WARDROBE.CATALOG.has(id) or action not in ["buy","toggle"]:return false
+	_wardrobe_serial+=1
+	rpc_id(1,"_wardrobe_request",_wardrobe_serial,id,action)
+	return true
+
+@rpc("any_peer","reliable")
+func _wardrobe_request(serial:int,id:String,action:String)->void:
+	var sender:=multiplayer.get_remote_sender_id()
+	if mode!=Mode.HOST or not guests.has(sender) or id.length()>64 or action not in ["buy","toggle"]:return
+	var guest_row:Dictionary=guests[sender]
+	if serial<1 or serial>2147483647 or serial!=int(guest_row.get("wardrobe_ack",0))+1:return
+	guest_row["wardrobe_ack"]=serial
+	var slot:int=guest_row.slot
+	var pl=main.player(slot)
+	var g=get_node_or_null("/root/Game")
+	var result:="unavailable"
+	if g!=null and pl!=null and pl.remote and not pl.leaving:
+		result=g.wardrobe.request(main,g,slot,id,action)
+	guest_row["wardrobe_result"]=result
+	_sync_wardrobe(sender)
+
+func _clear_wardrobe_guest()->void:
+	guest_wardrobe.clear();guest_worn.clear();guest_wardrobe_result=""
+	_wardrobe_serial=0;_wardrobe_ack=0;_wardrobe_revision=-1
+	if is_instance_valid(main):
+		for p in main.all_pets():
+			if is_instance_valid(p):p.remove_meta(&"cosmetic_remote_id")
 
 # Regional presentation only: host owns the existing patrol actors and
 # their state, guest sees the same wagon/paid gag without executing gameplay.

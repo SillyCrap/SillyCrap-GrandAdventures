@@ -144,6 +144,7 @@ const SHOP := {
 const SIGNS := {"milk": ["MILK BAR", Color(0.95, 0.95, 1.0)], "gloves": ["GLOVES", Color(0.25, 0.35, 0.85)],
 	"song": ["MUSIC", Color(0.6, 0.3, 0.85)], "eggs": ["EGGS", Color(1.0, 0.85, 0.3)], "insult": ["INSULTS", Color(0.3, 0.65, 0.25)]}
 const SHOP_STOCK := preload("res://scripts/shop_stock.gd")
+const WARDROBE:=preload("res://scripts/cosmetic_wardrobe.gd")
 var shop_stock = SHOP_STOCK.new()
 var sales := 0                       # things bought (tests)
 var stolen := 0                      # honey the cats have nicked (tests)
@@ -214,6 +215,7 @@ func _configure_shop_stock() -> void:
 	for row in [["Honey Fern","honey"],["Noodles","noodles"]]:
 		var what: String = row[1]
 		rows[SHOP_STOCK.item_key(row[0],what)] = {"shop":row[0],"item":what,"price":SHOP[what].price,"capacity":6,"restock":180.0,"stealable":false}
+	rows.merge(WARDROBE.stock_rows())
 	shop_stock.configure(rows,randi_range(1,2147483647))
 
 
@@ -232,6 +234,9 @@ func restore_shop_stock(value: Variant) -> void:
 		for seller in load("res://scripts/snow_city_locals.gd").map_vendor_names():
 			var id: String = SHOP_STOCK.item_key(seller,"market_map")
 			if not old.has(id): migrated.state[id] = {"quantity":4,"until":0.0,"cause":""}
+		# Preserve all existing timers while admitting new wearable stock.
+		for id in WARDROBE.stock_rows():
+			if not old.has(id):migrated.state[id]={"quantity":3,"until":0.0,"cause":""}
 		if shop_stock.restore(migrated): return
 	_configure_shop_stock()
 
@@ -676,7 +681,10 @@ func shop_pitch(keeper: Npc, what: String) -> String:
 		if status.cause == "thief":
 			return "That rotten Thief Cat took every one! Back in %d seconds." % status.seconds
 		return "Sold out! Back in %d seconds." % status.seconds
-	return item.pitch + " (B to buy)"
+	var pitch:String=item.pitch+" (B to buy)"
+	for id in WARDROBE.IDS:
+		if WARDROBE.CATALOG[id].vendor==keeper.char_name:pitch+=" • Wearables in Inventory."
+	return pitch
 
 
 func sell_as(keeper: Npc, what: String, customer: Node3D) -> bool:

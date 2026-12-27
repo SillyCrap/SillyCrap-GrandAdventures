@@ -186,6 +186,7 @@ var _cheeks_air: CHEEKS_AIR
 var _baby_cheeks: BABY_CHEEKS
 var _cheeks_assist_age := -1.0
 var _cheeks_boost_air := false
+var cosmetic_wearable:=preload("res://scripts/cosmetic_wearable.gd").new()
 var model_root: Node3D
 var model: Node3D
 var face_pose: SkeletonModifier3D
@@ -608,11 +609,13 @@ func play_sound(name_: String, pitch := 1.0) -> void:
 
 const GUEST_PRESENTER_META:=&"experimental_lan_guest_presenter"
 func _puppet_step(dt: float) -> void:
+	var old_feet:=global_position
 	var presenter:Variant=get_meta(GUEST_PRESENTER_META) if has_meta(GUEST_PRESENTER_META) else null
 	if is_instance_valid(presenter) and presenter.get_script()!=null and presenter.get_script().resource_path=="res://scripts/world/lan_guest_stream_presenter.gd":
 		presenter.present_actor(self,dt)
-		return
-	_puppet_step_ordinary(dt)
+	else:
+		_puppet_step_ordinary(dt)
+	cosmetic_wearable.grounded_step(self,old_feet,dt,true)
 
 func _puppet_step_ordinary(dt: float) -> void:
 	if net_pos == Vector3.INF:
@@ -1108,6 +1111,7 @@ func _larry_step(inp: Dictionary, mv: Vector3, on_floor: bool) -> float:
 
 
 func _physics_process(dt: float) -> void:
+	cosmetic_wearable.auto_update(self,dt)
 	if is_instance_valid(_casey_dust) and (not can_return_to_checkpoint() or (rig and rig.ragdolling)):
 		_stop_casey_dust()
 	if not moves.clip.is_empty() and (not can_return_to_checkpoint() or (rig and rig.ragdolling)):
@@ -1486,6 +1490,7 @@ func _physics_process(dt: float) -> void:
 			checkpoint_contact.emit(false)
 			if bubble_visit:
 				return
+	cosmetic_wearable.grounded_step(self,previous_feet,dt)
 	_snow_trail(dt)
 	if rig:
 		if not was_floor and is_on_floor() and vy_before < -HARD_LANDING_SPEED:   # a hard but survivable drop: tumble and get up

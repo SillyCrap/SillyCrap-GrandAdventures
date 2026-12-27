@@ -198,6 +198,7 @@ static func save(main, path := "") -> bool:
 		"gold": g.gold,
 		"wallets": g.wallet_save(honey_state[HONEY_PICKUPS.POUCH_CREDIT_BY_SEAT]),
 		"tarot_cards": g.tarot_save(),
+		"cosmetic_wardrobe":g.wardrobe.to_save(),
 		"tarot_progression": g.tarot_progression.save_state(),
 		"snow_encounters": g.snow_encounters.save_state(),
 		"rare_gold": g.rare_gold.save_state(),
@@ -266,6 +267,7 @@ static func load_into(main, path := "") -> bool:
 	HONEY_PICKUPS.restore(main,data)
 	g.restore_wallets(data.get("wallets"),int(data.get("gold",0)),int(data.get("honey",0)))
 	g.restore_tarot(data.get("tarot_cards"))
+	g.wardrobe.restore(data.get("cosmetic_wardrobe"))
 	g.tarot_progression.restore(data.get("tarot_progression"),g)
 	g.snow_encounters.restore(data.get("snow_encounters"))
 	g.rare_gold.restore(data.get("rare_gold"))
