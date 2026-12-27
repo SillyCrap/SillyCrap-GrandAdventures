@@ -85,22 +85,55 @@ static func install(main) -> void:
 	if not is_instance_valid(main) or main.guest or not main.is_inside_tree():
 		return
 	var space: PhysicsDirectSpaceState3D = main.get_world_3d().direct_space_state
+	var missing:Array=[]
 	for row: Array in SITES:
-		var at := _shelf(space, row[2], row[3])
-		if not at.is_finite():
-			continue
-		var pu := PowerUp.new().build(at, main, row[1])
-		pu.name = "RegionalBerry" + row[0]
-		# The fight pit is a deliberate power-up playground. Its fixed
-		# pickups display the same existing ability icon above the berry,
-		# allowing competitors to choose their route. It hides with the
-		# berry and returns unchanged when the normal respawn completes.
-		if String(row[0]).begins_with("Pit"):
-			pu.icon.texture=PowerUp.icon_texture(row[1])
-			pu.icon.pixel_size=.007
-			pu.icon.billboard=BaseMaterial3D.BILLBOARD_ENABLED
-			pu.icon.position=Vector3.UP*.92
-			pu.icon.visible=true
-		pu.add_to_group("regional_powerup")
-		main.add_child(pu)
-		main.powerups.append(pu)
+		if not _install_one(main,space,row):missing.append(row)
+	if missing.is_empty():return
+	# An initially cold physical region is NOT a failed permanent spawn.
+	# Retry only one unresolved, nearby authored shelf per second. Never
+	# touch an existing pickup, its current power, drop or respawn timer.
+	var timer:=Timer.new()
+	timer.name="RegionalBerrySiteRetry";timer.wait_time=1.;timer.process_callback=Timer.TIMER_PROCESS_PHYSICS
+	main.add_child(timer)
+	timer.timeout.connect(func():
+		if main.guest:
+			timer.stop();timer.queue_free();return
+		if not main.is_playing():return
+		var nearby:Array=[]
+		for row in missing:
+			for pl in main.players:
+				if pl.leaving or not is_instance_valid(pl.pet):continue
+				var at:Vector3=pl.pet.global_position
+				if absf(at.y-row[2].y)<28. and at.distance_to(row[2])<72.:
+					nearby.append(row);break
+		if nearby.is_empty():return
+		# Rotate failed nearby candidates: one unavailable shelf cannot
+		# prevent another valid point in the same district being retried.
+		var row:Array=nearby[0]
+		missing.erase(row)
+		if not _install_one(main,main.get_world_3d().direct_space_state,row):missing.append(row)
+		if missing.is_empty():timer.stop();timer.queue_free()
+	)
+	timer.start()
+
+
+static func _install_one(main,space:PhysicsDirectSpaceState3D,row:Array)->bool:
+	if not is_instance_valid(main) or main.guest:return false
+	var key:="RegionalBerry"+String(row[0])
+	if main.get_node_or_null(key)!=null:return true
+	var at := _shelf(space, row[2], row[3])
+	if not at.is_finite():return false
+	var pu := PowerUp.new().build(at, main, row[1])
+	pu.name = key
+	# The fight pit is a deliberate power-up playground. Its fixed
+	# pickups display the same existing ability icon above the berry.
+	if String(row[0]).begins_with("Pit"):
+		pu.icon.texture=PowerUp.icon_texture(row[1])
+		pu.icon.pixel_size=.007
+		pu.icon.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+		pu.icon.position=Vector3.UP*.92
+		pu.icon.visible=true
+	pu.add_to_group("regional_powerup")
+	main.add_child(pu)
+	main.powerups.append(pu)
+	return true

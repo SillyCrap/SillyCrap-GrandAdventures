@@ -127,6 +127,7 @@ static func snapshot(main, slot: int) -> Dictionary:
 			if place.id==chart.get("marker_id",""): state.where=place.title; break
 	# Host holds campaign progress; guest receives only its own wallet and Tarot.
 	if guest:
+		if main.net and main.net.get("guest_opening") is Dictionary:state.opening=main.net.guest_opening
 		if main.net and main.net.get("guest_tarot_entry") is Dictionary and main.net.get("guest_tarot_cards") is Array:state.tarot=tarot_projection(main.net.guest_tarot_entry,main.net.guest_tarot_cards)
 		if main.net and main.net.get("guest_side_jobs") is Array:
 			state.jobs=main.net.guest_side_jobs;state.cargo=main.net.guest_side_cargo
@@ -215,7 +216,7 @@ static func opening_snapshot(main, slot: int) -> Dictionary:
 			1:objective="Follow the road with the group to the Queen's cave."
 			2:objective="Walk through the cave passage to the overlook."
 	if stage==OPENING.AMBUSH:objective="Enter Jade Valley's gate street and defeat the entire ambush."
-	if not chapter.world_certified(main) or (main.net!=null and main.net.mode!=0):
+	if not chapter.world_certified(main) or (main.net!=null and main.net.mode not in [0,1]):
 		return {"detail":"Saved step %d: %s Waiting for the world and story cast."%[ordinal,objective],"status":"Paused"}
 	var lead := "You lead the group." if slot==1 else "Follow Player 1's lead."
 	return {"detail":objective+" "+lead,"status":"%d / 5"%ordinal}

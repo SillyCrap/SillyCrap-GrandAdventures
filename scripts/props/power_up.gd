@@ -25,6 +25,15 @@ var eaten_plain := 0
 var falling := -1.0                 # >= 0: tumbling in, this far through
 var fall_from := Vector3.ZERO
 var main
+# Stable physical source identity; guest replicas never enter main.powerups.
+var lan_origin:=Vector3.ZERO
+var lan_replica:=false
+var _lan_goal:=Vector3.INF
+var _lan_falling:=false
+var _lan_event:=0
+var _lan_eater:=""
+var _lan_event_kind:=""
+var _lan_event_at:=-INF
 
 static var _icons := {}
 
@@ -33,6 +42,7 @@ func build(at: Vector3, main_, regional_kind := "") -> PowerUp:
 	main = main_
 	position = at
 	spot = at
+	lan_origin = at
 	base_y = at.y
 	fixed_kind = regional_kind
 	if fixed_kind.is_empty():
@@ -95,6 +105,15 @@ func _tint(n: Node, c: Color) -> void:
 
 
 func _process(dt: float) -> void:
+	if lan_replica:
+		if _lan_goal.is_finite():
+			global_position=global_position.lerp(_lan_goal,minf(1.,dt*15.)) if _lan_falling else _lan_goal
+		return
+	if is_instance_valid(main) and main.guest:
+		# Initial scene copies cannot respawn/eat while awaiting host rows.
+		if monitoring:set_deferred("monitoring",false)
+		visible=false
+		return
 	t += dt
 	if falling >= 0.0:
 		_tumble(dt)
@@ -186,10 +205,12 @@ func _on_body(b: Node) -> void:
 ## Officer Brock takes it off the ground (and eats it): it does nothing to him, and it's gone a while.
 var confiscated := 0
 func confiscate(who: Node3D) -> void:
+	if lan_replica or (is_instance_valid(main) and main.guest):return
 	if not grove_id.is_empty() and (not is_instance_valid(main) or main.guest or not main.is_playing()):return
 	if not visible or falling >= 0.0:
 		return
 	confiscated += 1
+	_record_lan_consume(who,"confiscate")
 	if who is Npc and who.role == "cop":
 		who.confiscated += 1
 		who.play_act()
@@ -201,6 +222,9 @@ func confiscate(who: Node3D) -> void:
 
 
 func take(who: Node3D) -> void:
+	if lan_replica or (is_instance_valid(main) and main.guest) or not is_instance_valid(who):return
+	if who is Pet and (who.puppet or who.roster_dormant or who.fainted or who.death_active):return
+	if who is Npc and who.puppet:return
 	if not grove_id.is_empty() and (not is_instance_valid(main) or main.guest or not main.is_playing()):return
 	if not fixed_kind.is_empty() and (not who is Pet or not who.controlled or who.puppet):
 		return
@@ -215,6 +239,7 @@ func take(who: Node3D) -> void:
 	if who is Pet and who.power != "" and who.power == kind:
 		return
 	taken += 1
+	_record_lan_consume(who,kind if bad() else "plain")
 	visible = false
 	set_deferred("monitoring", false)
 	gone_until = t + RESPAWN
@@ -267,3 +292,43 @@ static func icon_texture(k: String) -> Texture2D:
 			img.set_pixel(x, y, c)
 	_icons[k] = ImageTexture.create_from_image(img)
 	return _icons[k]
+
+func _record_lan_consume(who:Node3D,k:String)->void:
+	if not (who is Pet or who is Npc):return
+	_lan_event=Time.get_ticks_usec()
+	_lan_eater=who.char_name
+	_lan_event_kind=k
+	_lan_event_at=t
+
+func lan_key()->String:
+	if not grove_id.is_empty():return "grove:"+grove_id
+	if not fixed_kind.is_empty():return "fixed:"+String(name)
+	return "legacy:%d:%d:%d"%[roundi(lan_origin.x*100.),roundi(lan_origin.y*100.),roundi(lan_origin.z*100.)]
+
+func lan_row()->Array:
+	var recent:=_lan_event>0 and t-_lan_event_at<=1.0
+	if not visible and not recent:return []
+	return ["p",lan_key(),global_position,kind,fixed_kind,icon.visible,orb.rotation,berry.scale,visible,falling>=0.,
+		_lan_event if recent else 0,_lan_eater if recent else "",_lan_event_kind if recent else ""]
+
+# Original visual model and icon; remove every physics source, group and
+# registration. The caller never inserts this presentation into main.powerups.
+func make_lan_replica()->void:
+	lan_replica=true
+	monitoring=false;monitorable=false;collision_layer=0;collision_mask=0
+	if is_in_group("powerup"):remove_from_group("powerup")
+	for n in get_children():
+		if n is CollisionShape3D:n.free()
+	shimmer.emitting=false
+
+func apply_lan_row(row:Array,first:bool)->void:
+	if not lan_replica:return
+	_lan_goal=row[2];_lan_falling=row[9]
+	if first or not _lan_falling or global_position.distance_to(_lan_goal)>3.:global_position=_lan_goal
+	if kind!=row[3]:kind=row[3];_look()
+	fixed_kind=row[4]
+	icon.visible=row[5]
+	if icon.visible and not fixed_kind.is_empty() and icon.texture==null:
+		icon.texture=icon_texture(fixed_kind);icon.pixel_size=.007;icon.billboard=BaseMaterial3D.BILLBOARD_ENABLED;icon.position=Vector3.UP*.92
+	orb.rotation=row[6];berry.scale=row[7];visible=row[8]
+	shimmer.emitting=visible and bad()

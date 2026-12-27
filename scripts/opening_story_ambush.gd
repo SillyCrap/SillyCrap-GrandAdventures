@@ -193,7 +193,7 @@ func _physics_process(dt: float) -> void:
   return
  var warm_near:=false
  for seat in main.players:
-  if seat.remote or seat.leaving or not is_instance_valid(seat.pet):continue
+  if seat.leaving or not is_instance_valid(seat.pet) or (seat.remote and (not is_instance_valid(main.net) or not main.net.has_method("quest_remote_owner") or not main.net.quest_remote_owner(seat.slot,seat.pet))):continue
   var at:Vector3=seat.pet.global_position
   if site.bounds.grow(65.).has_point(Vector2(at.x,at.z)) and absf(at.y-float(site.base_y))<55.:warm_near=true
  ENEMY.prefetch_for(self,warm_near)
@@ -201,7 +201,7 @@ func _physics_process(dt: float) -> void:
  # are still independently revalidated against current props/folk/players.
  var occupants:={}
  for seat in main.players:
-  if seat.remote or seat.leaving or not is_instance_valid(seat.pet):continue
+  if seat.leaving or not is_instance_valid(seat.pet) or (seat.remote and (not is_instance_valid(main.net) or not main.net.has_method("quest_remote_owner") or not main.net.quest_remote_owner(seat.slot,seat.pet))):continue
   var p:Node3D=seat.pet
   if _physically_present(p,OPENING_ID,group.occupants.has(seat.slot)):occupants[seat.slot]=p
  group.occupants=occupants

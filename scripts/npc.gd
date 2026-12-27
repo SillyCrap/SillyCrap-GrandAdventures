@@ -258,6 +258,7 @@ func mount_visual(bundle: PackedScene) -> void:
 	face_pose = preload("res://scripts/face_pose.gd").on_model(model, float(String(char_name).hash() % 157) * 0.04, model_key, self)
 	if model_key == "jui_herder":
 		preload("res://scripts/visual/jawu_pipe_contact.gd").attach(model, anim)
+		if role=="herder":_stick() # same stick on the real guest replica, no new hermit
 	has_walk_style = TOWN_WALK.STYLES.has(model_key)
 	if has_walk_style:
 		walk_style = TOWN_WALK.STYLES[model_key]
@@ -1455,11 +1456,13 @@ func _herder_foe(grove,region:String) -> Node3D:
 
 
 func _whack(foe, dir: Vector3) -> void:
+	if puppet:return
 	if not is_instance_valid(foe) or foe.global_position.distance_to(global_position) > 2.3:return
 	var grove=extra.get("grove")
 	if is_instance_valid(grove) and not grove.local_chase(self,foe,grove.guard_region(self),true):return
 	Sfx.play("punch", foe.global_position + Vector3.UP, -2.0, 0.8, 0.2)
 	if foe is Pet:
+		if is_instance_valid(grove) and grove.has_method("record_lan_whack"):grove.record_lan_whack(foe)
 		foe.knocked(dir * 1.1)
 		if folk and folk.main:
 			folk.main.react(foe, "OUCH!!", Color(0.9, 0.3, 0.2))

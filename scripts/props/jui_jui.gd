@@ -33,6 +33,9 @@ var _poll:=0.0
 var _t:=0.0
 var _serial:=0
 var transfers:=0
+var _lan_whack:Array=[]
+var _lan_whack_at:=-INF
+
 
 func build(terrain:Terrain)->JuiGrove:
 	name="JuiGrove"
@@ -299,18 +302,17 @@ func _process(dt:float)->void:
 	if not is_instance_valid(main) or not main.is_playing():return
 	_clock+=dt;_t+=dt
 	_poll-=dt
-	if _poll<=0.:
+	if _poll<=0. and not main.guest:
 		_poll=POLL
 		var eyes:=_seats()
 		var views:=INTEREST.cameras(main)
 		for id:String in regions:
 			var row:Dictionary=regions[id]
-			if _wanted(row,eyes,views):
+			if _wanted(row,eyes,views) or _remote_view_wanted(row):
 				_mount(id)
 				row.wind=Wind.at(row.center)
 				if not row.legacy and row.visual:
-					if main.guest:_release_berry(row,false)
-					elif not is_instance_valid(row.berry):_mount_berry(id)
+					if not is_instance_valid(row.berry):_mount_berry(id)
 			else:_release(id)
 		var h=main.folk.by_name.get("Ja-Wu") if is_instance_valid(main.folk) else null
 		if is_instance_valid(h):
@@ -416,3 +418,70 @@ static func berry_model(size := .3)->Node3D:
 	var mat:=StandardMaterial3D.new();mat.albedo_color=Color(.75,.15,.12);sm.material=mat
 	mi.mesh=sm
 	return mi
+
+# Host cannot see a remote camera; admit only the same finite skyline sphere
+# near the real remote player and overlapping elevation band. No whole-map lease.
+func _remote_view_wanted(row:Dictionary)->bool:
+	var reach:=VIEW_KEEP if row.visual else VIEW
+	for pl in main.players:
+		if pl.remote and not pl.leaving and is_instance_valid(pl.pet):
+			var p:Vector3=pl.pet.global_position
+			if absf(p.y-row.center.y)<=32. and p.distance_squared_to(row.center)<=reach*reach:return true
+	return false
+
+func lan_grove_rows(focus:Vector3)->Array:
+	var out:Array=[]
+	for id:String in regions:
+		var row:Dictionary=regions[id]
+		if not row.visual or absf(focus.y-row.center.y)>32. or focus.distance_to(row.center)>VIEW_KEEP:continue
+		# Exact host survey positions; authored legacy positions already exist.
+		var points:PackedVector3Array=[]
+		var shake:PackedFloat32Array=[]
+		for b:StaticBody3D in row.bodies:
+			if not is_instance_valid(b):continue
+			points.append(b.global_position)
+			shake.append(clampf(_t-float(b.get_meta("gust",-99.)),0.,3.))
+		out.append(["g",id,points,row.wind,shake])
+	if not _lan_whack.is_empty() and _clock-_lan_whack_at<=1.0 and focus.distance_to(_lan_whack[3])<55.:
+		out.append(_lan_whack.duplicate())
+	return out
+
+func record_lan_whack(foe:Node3D)->void:
+	if not is_instance_valid(main) or main.guest or not main.is_playing() or not foe is Pet or foe.puppet:return
+	_lan_whack=["h",Time.get_ticks_usec(),foe.char_name,foe.global_position]
+	_lan_whack_at=_clock
+
+func apply_lan_layout(rows:Dictionary)->void:
+	if not is_instance_valid(main) or not main.guest:return
+	for id:String in regions:
+		var row:Dictionary=regions[id]
+		# If an already-running local scene became a guest, remove its
+		# previous authoritative berry before accepting presentation leases.
+		if not row.legacy and is_instance_valid(row.berry):_release_berry(row,false)
+		if not rows.has(id):
+			_release(id)
+			continue
+		var sample:Array=rows[id]
+		var locations:PackedVector3Array=sample[2]
+		if locations.size()!=row.spec.size():continue
+		# Remote view consumes original host-supported geometry, never
+		# recomputes or collides with a guest-local regional placement.
+		var acceptable:=true
+		for i in locations.size():
+			if not locations[i].is_finite() or locations[i].distance_to(row.spec[i])>2.:acceptable=false;break
+		if not acceptable:continue
+		if not row.visual:
+			if not row.legacy:
+				for i in locations.size():
+					var b:=_body(to_local(locations[i]),id,i)
+					b.collision_layer=0;b.collision_mask=0
+					add_child(b);row.bodies.append(b)
+				row.points.assign(Array(locations))
+			for i in row.bodies.size():
+				var b:StaticBody3D=row.bodies[i]
+				_mount_art(b,i if not row.legacy else nodes.find(b))
+			row.visual=true
+		row.wind=sample[3]
+		for i in row.bodies.size():
+			var b:StaticBody3D=row.bodies[i]
+			b.set_meta("gust",_t-float(sample[4][i]))

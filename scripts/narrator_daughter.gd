@@ -55,6 +55,10 @@ var materials:Array=[]
 var original_layers:Dictionary={}
 var city_layer:=false
 var shadow_active:=false
+var network_shadow:=0.0
+var network_point:=Vector3.INF
+var network_facing:=0.0
+var network_speech_revision:=-1
 var ink_fx:Node3D
 var current_anim:=""
 var face_overlay=FACE_OVERLAY.new()
@@ -281,6 +285,7 @@ func _collect_materials()->void:
 		materials.append({"mesh":m,"override":m.material_override,"rows":rows})
 
 func _set_shadow(amount:float)->void:
+	network_shadow=amount
 	if amount>.001:
 		face_overlay.clear()
 		_clear_giggle()
@@ -316,6 +321,13 @@ func _seat1(story_mode:=false):
 
 func _physics_process(dt:float)->void:
 	if not available:return
+	if main.guest:
+		# Host drives the single identity; interpolate only visual motion.
+		if body.visible and network_point.is_finite():
+			body.global_position=body.global_position.lerp(network_point,minf(1.,dt*14.))
+			facing=lerp_angle(facing,network_facing,minf(1.,dt*14.));model.rotation.y=facing
+			if not shadow_active:face_overlay.tick(dt)
+		return
 	var p=_seat1(not story_owner.is_empty())
 	if p==null:
 		arrival_blocked_reason="waiting_for_eligible_P1"
@@ -653,3 +665,57 @@ func story_release(stage_id:String)->bool:
 		var id:=_town_for(p,p.global_position)
 		if not id.is_empty() and _in_town(body.global_position,id):travel.town=id
 	return true
+
+
+## Host's exact logical actor; guest presentation does not acquire story claims.
+func opening_network_row(p:Node3D)->Array:
+	if not available or not is_instance_valid(body) or not body.visible or not is_instance_valid(p) or p.global_position.distance_to(body.global_position)>75.:return []
+	return [body.global_position,facing,current_form,current_anim,network_shadow,anim.current_animation_position if anim.is_playing() else 0.,city_layer,
+		[face_overlay.shape,face_overlay.strength,face_overlay.duration,face_overlay.elapsed] if face_overlay.active else [],
+		giggle.elapsed if is_instance_valid(giggle) and giggle.running else -1.,
+		[speech.revision,speech.text.left(300),speech.ambient_line] if speech.speaking() and p.global_position.distance_to(body.global_position)<18. else []]
+
+func apply_opening_network_row(row:Array)->void:
+	if not main.guest or not available:return
+	if row.size()!=10:
+		body.hide();anim.pause();face_overlay.clear();_clear_giggle();network_point=Vector3.INF;speech.until=speech.clock;speech.hide();return
+	if not row[0] is Vector3 or not row[0].is_finite() or not is_finite(float(row[1])) or row[2] not in [FORM.DAUGHTER,FORM.SON] or row[3] not in ["idle","walk","salute",""] or not is_finite(float(row[4])) or not is_finite(float(row[5])):return
+	if current_form!=row[2]:
+		body.hide()
+		var source:=_load_form(SON_RIG if row[2]==FORM.SON else EXACT_RIG)
+		if source.is_empty():return
+		_install_form(source,row[2])
+	network_point=row[0];network_facing=float(row[1])
+	if not body.visible or body.global_position.distance_to(network_point)>5.:
+		body.global_position=network_point;facing=network_facing;model.rotation.y=facing
+	if city_layer!=bool(row[6]):_set_city_layers(bool(row[6]))
+	_set_shadow(clampf(float(row[4]),0.,1.))
+	var clip:String=row[3]
+	if clip!="" and anim.has_animation(clip):
+		if current_anim!=clip or not body.visible:
+			_play(clip);anim.seek(clampf(float(row[5]),0.,anim.get_animation(clip).length),true)
+		elif absf(anim.current_animation_position-float(row[5]))>.36:
+			anim.seek(clampf(float(row[5]),0.,anim.get_animation(clip).length),true)
+	if not shadow_active:
+		if row[7] is Array and row[7].size()==4:
+			var shape:String=str(row[7][0])
+			var duration:=clampf(float(row[7][2]),.35,3.)
+			var elapsed:=clampf(float(row[7][3]),0.,duration)
+			if not face_overlay.active or face_overlay.shape!=shape or elapsed+.15<face_overlay.elapsed:
+				face_overlay.begin(shape,clampf(float(row[7][1]),0.,1.),duration)
+			if face_overlay.active:face_overlay.elapsed=elapsed
+		else:face_overlay.clear()
+		var pulse:=float(row[8])
+		if pulse>=0. and pulse<GIGGLE.LENGTH:
+			if not giggle.running or pulse+.15<giggle.elapsed:giggle.begin()
+			if giggle.running:giggle.elapsed=pulse
+		else:_clear_giggle()
+	if row[9] is Array and row[9].size()==3:
+		if int(row[9][0])>network_speech_revision:
+			network_speech_revision=int(row[9][0]);speech.say(str(row[9][1]).left(300),bool(row[9][2]))
+	else:speech.until=speech.clock;speech.hide()
+	body.show()
+
+func clear_opening_network_row()->void:
+	if not available:return
+	body.hide();anim.pause();_set_shadow(0.);face_overlay.clear();_clear_giggle();network_point=Vector3.INF;network_speech_revision=-1;speech.until=speech.clock;speech.hide()

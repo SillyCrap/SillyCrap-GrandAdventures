@@ -40,6 +40,11 @@ var incompatible_builds:Dictionary={}
 var guests := {}                    # host: peer id -> {slot, jumps, actions, last}
 var my_slot := 0                    # client: which player we are in the host's world
 var my_pet_name := ""
+var _jui_revision:=-1
+var _jui_pending_revision:=-1
+var _jui_pending_parts:={}
+var _jui_pending_count:=0
+var _jui_view
 var snapshots := 0                  # received (client) / sent (host): tests and the menu
 var announce_t := 0.0
 var send_t := 0.0
@@ -54,6 +59,11 @@ var _speech_revisions := {}
 var _snow_replicas := {}
 var _snow_revisions := {}
 var _snow_stamp := 0
+var guest_opening:Dictionary={}
+var _opening_revision:=-1
+var _opening_stamp:=0
+var _opening_view:Node
+var _opening_leases:Dictionary={}
 var _police_revision:=-1
 # One shared, nearby Tarot visual lease and seat-private ownership projection.
 const MAP_WIRE:=preload("res://scripts/lan_shop_map.gd")
@@ -254,6 +264,7 @@ func _clear_remote_input(pl) -> void:
 
 
 func _on_peer_gone(id: int) -> void:
+	_release_opening_guest(id)
 	_unbind_lens_victim(id)
 	if mode == Mode.HOST and guests.has(id):
 		var pl = main.player(guests[id].slot)
@@ -285,7 +296,7 @@ func _input_from(mx: float, mz: float, hold: bool, held: bool, n_jumps: int, n_a
 	g.actions = maxi(n_actions, g.actions)
 	g.interactions = maxi(n_interactions, g.interactions)
 	g.signatures = maxi(n_signatures, g.signatures)
-	if blocked or pl.pet.has_meta(&"two_spoons_custody") or (main.has_method("ferry_input_blocked") and main.ferry_input_blocked(g.slot)):
+	if blocked or pl.pet.has_meta("opening_lan_hold") or pl.pet.has_meta(&"two_spoons_custody") or (main.has_method("ferry_input_blocked") and main.ferry_input_blocked(g.slot)):
 		_clear_remote_input(pl)
 		return
 	var f := {"move": Vector3(mx, 0, mz).limit_length(1.0), "hold": hold, "action_held": held, "sprint": sprint}
@@ -301,7 +312,7 @@ func _pick(char_name: String) -> void:
 	var id := multiplayer.get_remote_sender_id()
 	if mode == Mode.HOST and guests.has(id):
 		var pl = main.player(guests[id].slot)
-		if pl and main.play_as(pl, char_name):
+		if pl and not pl.pet.has_meta("opening_lan_hold") and main.play_as(pl, char_name):
 			pl.pet.forced = _neutral_input()
 			_bind_lens_victim(id,pl.pet)
 			rpc_id(id, "_welcome", pl.slot, char_name)
@@ -444,6 +455,8 @@ func _send_snapshot() -> void:
 	_sync_police()
 	_sync_bubble_world()
 	_sync_bear_world_state()
+	_sync_opening_story()
+	_sync_jui_powerups()
 	# Queue every guest's essential state before lower-priority NPC packets.
 	for id in guests:
 		for say in speech:
@@ -673,6 +686,11 @@ func _snapshot(pets: Array, _folk_unused: Array, weather: String, gold: int, car
 				Powers._gloves_off(p.model_root)
 				p.power=kind
 				if kind=="gloves":Powers._gloves_on(p.model_root,p.body_h,p.model,p.who)
+				# Visual-only giant scale and original local cut-in. No
+				# call to Powers.grant, collider change or guest expiry.
+				p.power_scale=Powers.GIANT if kind=="giant" else 1.0
+				if not p.death_active:p.model_root.scale=Vector3.ONE*p.power_scale
+				if not kind.is_empty() and p.char_name==my_pet_name and main.has_method("powered_up"):main.powered_up(p,kind)
 		p.visible = e[4]
 		if e.size()>10 and e[10] is Array:
 			_receive_lens_event(p,e[10])
@@ -864,6 +882,9 @@ func stop() -> void:
 	_clear_side_guest()
 	_clear_lan_shop_map()
 	_clear_bubble_guest()
+	_clear_opening_guest()
+	for id in _opening_leases.keys():_release_opening_guest(id)
+	_clear_jui_guest()
 	if peer:
 		peer.close()
 	multiplayer.multiplayer_peer = null
@@ -1029,12 +1050,12 @@ func snow_actor_ready(slot:int, actor:Node) -> bool:
 
 func _sync_snow_enemies() -> void:
 	if mode!=Mode.HOST:return
-	var director=main.get_node_or_null("SnowEnemyEncounters")
 	var actors:Dictionary={}
-	if is_instance_valid(director):
+	for director in [main.get_node_or_null("SnowEnemyEncounters"),main.get_node_or_null("OpeningStoryAmbush")]:
+		if not is_instance_valid(director):continue
 		for actor in director.get_children():
 			# Includes retreating and defeat-animation actors that have been
-			# removed from the active pack; never sends opening story actors.
+			# removed from the active pack, including authentic opening stone pack.
 			if actor.has_method("network_row") and not actor.network_replica and not actor.is_queued_for_deletion():
 				actors[actor.get_instance_id()]=actor
 	_snow_stamp+=1
@@ -1080,7 +1101,7 @@ func _snow_spawn(actor_id:int, stamp:int, zone:String, origin:Vector3, commander
 	if is_instance_valid(old):old.queue_free()
 	var script=load("res://scripts/snow_enemy.gd")
 	if script==null:return
-	var actor=script.new().build(director,zone,origin,commander,1)
+	var actor=script.new().build(director,zone,origin,commander,1,zone=="opening_lowland_approach")
 	actor.make_network_replica()
 	director.add_child(actor,true)
 	if not actor.apply_network_row(row,stamp):
@@ -1519,3 +1540,113 @@ func _bubble_end(slot:int,id:int,at:Vector3,facing:Vector3)->void:
 func _clear_bubble_guest()->void:
 	_bubble_pending.clear();_bubble_seen=0
 	if is_instance_valid(main) and is_instance_valid(main.get("bubble_world")):main.bubble_world.clear_guest_visit()
+
+## Shared chapter journal and one nearby presentation. Host P1 is the
+## sole scene authority. A remote seat may watch only when physically
+## near the actual lead at scene admission, never from across the map.
+func _release_opening_guest(id:int)->void:
+	var record:Dictionary=_opening_leases.get(id,{})
+	var p=record.get("pet")
+	if is_instance_valid(p) and p.get_meta("opening_lan_hold",0)==record.get("token",-1):
+		p.remove_meta("opening_lan_hold")
+		if not p.fainted and not p.death_active and not p.bubble_visit and not p.has_meta("dolphin_ride") and not p.has_meta("jade_cart_ride") and not p.has_meta("jade_incline_ride"):
+			p.frozen=bool(record.get("old_frozen",false))
+		if guests.has(id):_clear_remote_input(main.player(guests[id].slot))
+	_opening_leases.erase(id)
+
+func _sync_opening_story()->void:
+	if mode!=Mode.HOST:return
+	var director=main.get_node_or_null("OpeningCinematics")
+	var daughter=main.get_node_or_null("NarratorDaughter")
+	var present:bool=is_instance_valid(director) and director.token>0 and not director.pending and director.camera_committed and is_instance_valid(director.camera) and is_instance_valid(director.hero)
+	var token:int=director.token if present else 0
+	_opening_stamp+=1
+	for id in guests:
+		var g:Dictionary=guests[id]
+		var slot:int=g.slot
+		var pl=main.player(slot)
+		if not is_instance_valid(pl) or not is_instance_valid(pl.pet) or not quest_remote_owner(slot,pl.pet):
+			_release_opening_guest(id);continue
+		var p=pl.pet
+		if _opening_leases.has(id) and (token!=int(_opening_leases[id].token) or _opening_leases[id].pet!=p or p.fainted or p.death_active):
+			_release_opening_guest(id)
+		if token>0 and int(g.get("opening_admitted",0))!=token:
+			g.opening_admitted=token
+			if p.can_return_to_checkpoint() and p.is_on_floor() and snow_remote_ready(slot) and not p.frozen and p.global_position.distance_to(director.hero.global_position)<=7.5 and absf(p.global_position.y-director.hero.global_position.y)<=1.7:
+				_opening_leases[id]={"token":token,"pet":p,"old_frozen":p.frozen}
+				p.set_meta("opening_lan_hold",token);p.frozen=true;_clear_remote_input(pl)
+		var scene:Array=[]
+		if _opening_leases.has(id):
+			var montage:String=director.montage_phase() if director.has_method("montage_phase") else ""
+			var animal_cues:Array=[]
+			if director.caption_speaker=="Queen Bee" and is_instance_valid(director.presenter):
+				animal_cues.append(["Queen Bee","insect"])
+			var rows:Array=director.BEATS.get(director.beat,[])
+			if director.shot>=0 and director.shot<rows.size() and rows[director.shot][4]=="reaction" and is_instance_valid(director.hero.anim):
+				animal_cues.append([director.hero.char_name,"tap"])
+				if not director.companion_reaction_pending and director.shot_time>=.40:
+					for companion in director.companion_leases:
+						if is_instance_valid(companion) and not str(director.companion_leases[companion].get("fidget","")).is_empty():
+							animal_cues.append([companion.char_name,"hey" if companion.who=="larry" else "happy"])
+			scene=[token,director.beat,director.shot,director.camera.global_transform,director.camera.fov,director.caption_speaker,director.caption_line,director.shot_time,director.shot_duration,montage,animal_cues]
+		var journal:Dictionary=load("res://scripts/pause_adventure.gd").opening_snapshot(main,slot)
+		var child:Array=daughter.opening_network_row(p) if is_instance_valid(daughter) else []
+		var lifecycle:Array=[token if not scene.is_empty() else 0,director.shot if not scene.is_empty() else -1,not child.is_empty(),child[2] if not child.is_empty() else "",journal]
+		if g.get("opening_lifecycle",[])!=lifecycle:
+			g.opening_lifecycle=lifecycle
+			rpc_id(id,"_opening_state",_opening_stamp,journal,child,scene)
+		elif snapshots%2==0:
+			rpc_id(id,"_opening_pose",_opening_stamp,journal,child,scene)
+
+@rpc("authority","reliable")
+func _opening_state(stamp:int,journal:Dictionary,child:Array,scene:Array)->void:
+	_receive_opening(stamp,journal,child,scene)
+
+@rpc("authority","unreliable_ordered")
+func _opening_pose(stamp:int,journal:Dictionary,child:Array,scene:Array)->void:
+	_receive_opening(stamp,journal,child,scene)
+
+func _receive_opening(stamp:int,journal:Dictionary,child:Array,scene:Array)->void:
+	if not is_guest() or stamp<=_opening_revision:return
+	_opening_revision=stamp
+	guest_opening=journal
+	var daughter=main.get_node_or_null("NarratorDaughter")
+	if is_instance_valid(daughter):daughter.apply_opening_network_row(child)
+	if scene.size()==11 and not is_instance_valid(_opening_view):
+		_opening_view=load("res://scripts/story/opening_lan_view.gd").new().setup(main);add_child(_opening_view)
+	if is_instance_valid(_opening_view):_opening_view.apply(scene)
+
+func _clear_opening_guest()->void:
+	guest_opening={};_opening_revision=-1
+	if is_instance_valid(_opening_view):_opening_view.clear();_opening_view.queue_free();_opening_view=null
+	var daughter=main.get_node_or_null("NarratorDaughter")
+	if is_instance_valid(daughter) and main.guest:daughter.clear_opening_network_row()
+
+# All chunks of a bounded monotonic frame must arrive before replacing
+# guest art leases; a missing packet cannot erase a whole grove or berry.
+func _sync_jui_powerups()->void:
+	if mode!=Mode.HOST or snapshots%2!=0 or not main.get("powerups") is Array:return
+	var projection=load("res://scripts/jui_power_lan.gd")
+	for id in guests:
+		var seat=main.player(int(guests[id].slot))
+		if not is_instance_valid(seat) or seat.leaving or not is_instance_valid(seat.pet):continue
+		var chunks:Array=projection.packets(main,seat.pet.global_position)
+		for i in chunks.size():rpc_id(id,"_jui_snapshot",snapshots,i,chunks.size(),chunks[i])
+
+@rpc("authority","unreliable")
+func _jui_snapshot(stamp:int,index:int,total:int,rows:Array)->void:
+	if not is_guest() or stamp<=_jui_revision or stamp<_jui_pending_revision or total<1 or total>24 or index<0 or index>=total or var_to_bytes(rows).size()>950:return
+	if stamp>_jui_pending_revision:
+		_jui_pending_revision=stamp;_jui_pending_count=total;_jui_pending_parts.clear()
+	if total!=_jui_pending_count:return
+	_jui_pending_parts[index]=rows
+	if _jui_pending_parts.size()!=total:return
+	var all:Array=[]
+	for i in total:all.append_array(_jui_pending_parts[i])
+	if _jui_view==null:_jui_view=load("res://scripts/jui_power_lan.gd").new()
+	_jui_view.apply(main,all)
+	_jui_revision=stamp;_jui_pending_parts.clear()
+
+func _clear_jui_guest()->void:
+	if _jui_view!=null:_jui_view.clear(main)
+	_jui_view=null;_jui_revision=-1;_jui_pending_revision=-1;_jui_pending_parts.clear();_jui_pending_count=0

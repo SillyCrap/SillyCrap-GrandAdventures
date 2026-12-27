@@ -212,7 +212,7 @@ func _process(_dt: float) -> void:
 		_end(false)
 
 func _try_begin() -> void:
-	if not main.is_playing() or main.in_cutscene or main.guest or (main.net != null and main.net.mode != 0):
+	if not main.is_playing() or main.in_cutscene or main.guest or (main.net != null and main.net.mode not in [0,1]):
 		return
 	chapter = game.opening_chapter
 	if chapter == null:
@@ -284,7 +284,7 @@ func _try_begin() -> void:
 	_end(false)
 
 func _still_valid() -> bool:
-	if not is_instance_valid(main) or not main.is_playing() or main.guest or main.in_cutscene or (main.net != null and main.net.mode != 0):
+	if not is_instance_valid(main) or not main.is_playing() or main.guest or main.in_cutscene or (main.net != null and main.net.mode not in [0,1]):
 		return false
 	if not is_instance_valid(hero) or not is_instance_valid(presenter) or not is_instance_valid(daughter) or main.folk == null:
 		return false

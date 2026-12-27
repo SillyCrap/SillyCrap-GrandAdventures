@@ -27,7 +27,7 @@ static func install(main_) -> Node3D:
 	return c
 
 func _offline() -> bool:
-	return is_instance_valid(main) and not main.guest and (main.net==null or main.net.mode==0)
+	return is_instance_valid(main) and not main.guest and (main.net==null or main.net.mode in [0,1])
 
 func _actor(who: String):
 	if not is_instance_valid(main) or not is_instance_valid(main.folk):return null
@@ -421,13 +421,13 @@ func _physics_process(dt: float) -> void:
 	if not main.is_playing():return
 	if not _offline() or not chapter.world_certified(main):
 		# Runtime authority was lost. Preserve the saved pending stage,
-		# but never leave collision/FarRest leases in a host/guest world.
+		# but never leave collision/FarRest leases in a guest/uncertified world.
 		# Release at the current physical position; a valid later title
 		# load may explicitly restage, never a visible gameplay teleport.
 		for entry in _saved.values():
 			if is_instance_valid(entry.actor):_release_actor(entry.actor,true)
 		_jobs.clear();_prepared=false;_stage_seen=""
-		blocker="Opening cast authority unavailable; reload a validated local adventure."
+		blocker="Opening cast authority unavailable; reload a validated host or local adventure."
 		return
 	var stage: String=chapter.stage()
 	if stage!=_stage_seen:_apply_stage(stage)

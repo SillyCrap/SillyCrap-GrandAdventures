@@ -1,9 +1,10 @@
 extends RefCounted
 ## Explicit title selection only. No story start from direct programmatic
-## Main.start(), network joins or ordinary save discovery.
+## Main.start(), guest joins or ordinary save discovery. The host title
+## is the same explicit authority entry point as local fresh/resume.
 static func prepare(main, fresh: bool) -> Dictionary:
-	if not is_instance_valid(main) or main.is_playing() or main.guest or (main.net!=null and main.net.mode!=0):
-		return {"ready":false,"reason":"not_local_title"}
+	if not is_instance_valid(main) or main.is_playing() or main.guest or (main.net!=null and main.net.mode not in [0,1]):
+		return {"ready":false,"reason":"not_authority_title"}
 	var game=main.get_node_or_null("/root/Game")
 	if game==null:return {"ready":false,"reason":"game_unavailable"}
 	var chapter=game.opening_chapter

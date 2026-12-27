@@ -122,7 +122,7 @@ func invalidate_world_certificate() -> void:
 ## Not saved; a restored unfinished chapter rechecks this world.
 func certify_ambush(main, director) -> bool:
 	_clear_certificate()
-	if not is_instance_valid(main) or main.guest or (main.net!=null and main.net.mode!=0):return false
+	if not is_instance_valid(main) or main.guest or (main.net!=null and main.net.mode not in [0,1]):return false
 	if not _authored_director(main,director) or not director.has_method("preflight_actual_world"):return false
 	if not director.preflight_actual_world():return false
 	_certified_world=weakref(main)
@@ -166,7 +166,7 @@ func restore(data: Variant) -> void:
 	_change(s,int(l))
 
 func _offline_playing(main) -> bool:
-	return is_instance_valid(main) and main.is_playing() and not main.guest and (main.net==null or main.net.mode==0)
+	return is_instance_valid(main) and main.is_playing() and not main.guest and (main.net==null or main.net.mode in [0,1])
 
 func _owner(main, game, for_claim := false):
 	if not _offline_playing(main):return null
