@@ -21,11 +21,10 @@ var _peak:=0.
 var _air_time:=0.
 var _jump_stock:=0
 var _last_pos:=Vector3.INF
-var _scan_pet:Pet
-var _scan_rope:JumpRope
-var _scan_mid:=Vector3.INF
-var _scan_left:=0.
-var _lanes:Array[Vector3]=[]
+# Each eligible seat has a different body/clearance. Alternating private
+# offer snapshots must not invalidate everyone's survey every frame.
+var _scan_clock:=0.
+var _scan_cache:Dictionary={}
 func setup(owner):
 	q=owner;main=q.main;return self
 func actor(label:="Pip"):
@@ -68,18 +67,24 @@ func _support(p:Pet,r:JumpRope,nominal:Vector3)->Vector3:
 	if not space.intersect_shape(scan,1).is_empty():return Vector3.INF
 	return floor
 func lanes(p:Pet,r:JumpRope)->Array[Vector3]:
-	if not is_instance_valid(r):return []
+	if not is_instance_valid(r) or not is_instance_valid(p):return []
 	var mid:=midpoint(r)
-	if _scan_pet!=p or _scan_rope!=r or mid.distance_to(_scan_mid)>.20:
-		_scan_left=0.;_scan_pet=p;_scan_rope=r;_scan_mid=mid
-	if _scan_left>0.:return _lanes
-	_scan_left=.8;_lanes.clear()
+	var shape_size:Vector3=p.col.shape.size if p.col.shape is BoxShape3D else Vector3.ZERO
+	var shape_key:Variant=[shape_size,p.body_h,p.jump_v,p.collision_mask]
+	var key:=p.get_instance_id()
+	for old in _scan_cache.keys():
+		var item:Dictionary=_scan_cache[old]
+		if item.until<=_scan_clock or not is_instance_valid(item.pet) or not is_instance_valid(item.rope):_scan_cache.erase(old)
+	var cached:Dictionary=_scan_cache.get(key,{})
+	if not cached.is_empty() and cached.rope==r and mid.distance_to(cached.mid)<=.20 and cached.shape==shape_key:return cached.lanes
+	var result:Array[Vector3]=[]
 	var axis:Vector3=(r.end_b.global_position-r.end_a.global_position).slide(Vector3.UP).normalized()
 	var side:=axis.cross(Vector3.UP).normalized()
 	for sign_ in [-1.,1.]:
 		var at:=_support(p,r,mid+side*LANE_OFFSET*sign_)
-		if at.is_finite():_lanes.append(at)
-	return _lanes
+		if at.is_finite():result.append(at)
+	_scan_cache[key]={"pet":p,"rope":r,"mid":mid,"shape":shape_key,"until":_scan_clock+.8,"lanes":result}
+	return result
 func offer_ready(p:Pet,pip)->bool:
 	return pip==actor() and not lanes(p,rope(pip)).is_empty()
 func phase()->int:return int(q.schedule.accepted(ID).get("phase",-1))
@@ -89,13 +94,13 @@ func objective()->String:
 func _clear_attempt()->void:
 	_cue_end=-1.;_jumping=false;_peak=0.;_air_time=0.;_lane=Vector3.INF;_home=Vector3.INF;_last_pos=Vector3.INF
 func suspend()->void:
-	_clear_attempt();_owner=null;_rope=null;_was_floor=false;_last_turn=-1;_scan_left=0.
+	_clear_attempt();_owner=null;_rope=null;_was_floor=false;_last_turn=-1;_scan_cache.clear()
 func _bad_motion(p:Pet)->bool:
 	# No knockback, second boost, free flight, stairs or proxy poses
 	# can become a completed jump. Actual single grounded jump must land.
 	return p.glide>0. or p.walter_flight>0. or p.shoved_t>0. or p.frozen
 func step(dt:float)->void:
-	_scan_left=maxf(0.,_scan_left-dt)
+	_scan_clock+=dt
 	if q.state.get(ID)!="on" or phase()>=GOAL:
 		if is_instance_valid(_owner):suspend()
 		return

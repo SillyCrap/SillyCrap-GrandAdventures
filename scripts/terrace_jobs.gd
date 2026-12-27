@@ -21,6 +21,8 @@ var jug:Node3D
 var _survey_left:=0.
 var _surveyed:=-1
 var _survey_deck:Node3D
+var _survey_results:Dictionary={}
+var _pickup_retry:=0.
 func setup(owner)->Node:
 	q=owner;main=q.main;market=MARKET.new().setup(owner);patrol_job=PATROL.new().setup(owner);rope_job=ROPE.new().setup(owner);name="TerraceSideJobs";return self
 func _actor(id:String):
@@ -47,14 +49,17 @@ func _ground(deck:Node3D,index:int)->Vector3:
 		var above:=PhysicsRayQueryParameters3D.create(hit.position+Vector3.UP*.13,hit.position+Vector3.UP*1.5,1)
 		if not space.intersect_ray(above).is_empty():return Vector3.INF
 	return result
-func _survey()->int:
+func _survey(p:Pet=null,giver:Node3D=null)->int:
 	var deck:=_deck()
-	if deck!=_survey_deck:_survey_deck=deck;_survey_left=0.;_surveyed=-1
+	if deck!=_survey_deck or _survey_left<=0.:
+		_survey_deck=deck;_survey_left=1.;_survey_results.clear()
+	_surveyed=-1
 	if not is_instance_valid(deck):return -1
-	if _survey_left>0.:return _surveyed
-	_survey_left=1.;_surveyed=-1
+	if is_instance_valid(giver) and giver.global_position.distance_to(deck.global_position)>=22.:return -1
 	for i in DECK_SPOTS.size():
-		if _ground(deck,i).is_finite():_surveyed=i;break
+		if is_instance_valid(p) and p.global_position.distance_to(deck.to_global(DECK_SPOTS[i]))>24.:continue
+		if not _survey_results.has(i):_survey_results[i]=_ground(deck,i).is_finite()
+		if _survey_results[i]:_surveyed=i;break
 	return _surveyed
 func offer_ready(id:String,p:Pet,giver)->bool:
 	if id==ROPE.ID:return rope_job.offer_ready(p,giver)
@@ -62,7 +67,7 @@ func offer_ready(id:String,p:Pet,giver)->bool:
 	if id in MARKET.IDS:return market.offer_ready(id,p,giver)
 	if giver!=_actor(id) or not is_instance_valid(giver):return false
 	if id==WALTER:return giver.extra.get("fly","")=="" and not giver.path.is_empty() and giver.path.size()>=3
-	return ResourceLoader.exists(JUG) and _survey()>=0 and giver.global_position.distance_to(_deck().global_position)<22.
+	return ResourceLoader.exists(JUG) and _survey(p,giver)>=0
 func phase(id:String)->int:return int(q.schedule.accepted(id).get("phase",-1))
 func title(id:String)->String:
 	if id==ROPE.ID:return rope_job.title()
@@ -114,6 +119,7 @@ func reserves_walter_press(p:Pet)->bool:
 	if seat<=0:return false
 	return (q._can_offer(WALTER) and q.schedule.offer("Walter",true,true)==WALTER and offer_ready(WALTER,p,a)) or (q.state.get(WALTER)=="on" and q._job_pet(WALTER)==p)
 func _clear_jug()->void:
+	_pickup_retry=0.
 	CARRIER.free_prop(jug);jug=null
 	CARRIER.free_prop(q.props.get(CASEY));q.props.erase(CASEY)
 func reset_job(id:String)->void:
@@ -126,6 +132,7 @@ static func jug_art()->Node3D:
 	return scene.instantiate() as Node3D if scene!=null else null
 func step(dt:float)->void:
 	market.step(dt);patrol_job.step(dt);rope_job.step(dt)
+	_pickup_retry=maxf(0.,_pickup_retry-dt)
 	_survey_left=maxf(0.,_survey_left-dt)
 	# Native actor already animates flap, hop, flop and brush. Nothing
 	# here invents a flight, launches a player or duplicates Walter.
@@ -151,6 +158,8 @@ func step(dt:float)->void:
 		if not expected.is_finite() or p.global_position.distance_to(expected)>24.:
 			_clear_jug();return
 		if not is_instance_valid(jug):
+			if _pickup_retry>0.:return
+			_pickup_retry=.5
 			var at:=_ground(deck,jug_spot)
 			if not at.is_finite():return
 			jug=jug_art()

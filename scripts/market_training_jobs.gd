@@ -19,6 +19,8 @@ var creel:Node3D
 var _surveyed:=-1
 var _survey_left:=0.
 var _survey_yards:Node3D
+var _survey_results:Dictionary={}
+var _pickup_retry:=0.
 var _cue_left:=0.
 var _gap:=.8
 var _cue_pet:Pet
@@ -55,14 +57,19 @@ func ground(yards:Node3D,i:int)->Vector3:
 	if at.y<LAND.water_y(x)+.25:return Vector3.INF
 	var floor:=_support(yards,at,[Vector3.ZERO,Vector3(.42,0,0),Vector3(-.42,0,0),Vector3(0,0,.42),Vector3(0,0,-.42)])
 	return floor+Vector3.UP*.02 if floor.is_finite() else Vector3.INF
-func _survey()->int:
+func _survey(p:Pet=null,giver:Node3D=null)->int:
 	var yards:=_yards()
-	if _survey_yards!=yards:_survey_left=0.;_surveyed=-1;_survey_yards=yards
+	if _survey_yards!=yards or _survey_left<=0.:
+		_survey_left=1.;_survey_results.clear();_survey_yards=yards
+	_surveyed=-1
 	if not is_instance_valid(yards):return -1
-	if _survey_left>0.:return _surveyed
-	_survey_left=1.;_surveyed=-1
 	for i in SPOTS.size():
-		if ground(yards,i).is_finite():_surveyed=i;break
+		var x:Vector2=SPOTS[i]
+		var expected:=Vector3(x.x,LAND.ground_y(x.x,x.y),x.y)
+		if is_instance_valid(p) and p.global_position.distance_to(expected)>24.:continue
+		if is_instance_valid(giver) and giver.global_position.distance_to(expected)>=30.:continue
+		if not _survey_results.has(i):_survey_results[i]=ground(yards,i).is_finite()
+		if _survey_results[i]:_surveyed=i;break
 	return _surveyed
 func _train(a)->bool:
 	if not is_instance_valid(a) or a.routine.is_empty() or not a.extra.get("at_stop",false):return false
@@ -76,9 +83,7 @@ func _contact(p:Pet,a:Node3D,reach:=3.)->bool:
 func offer_ready(id:String,p:Pet,a)->bool:
 	if not is_instance_valid(a) or a!=actor(id):return false
 	if id==BELTON:return _train(a)
-	if not ResourceLoader.exists(CREEL) or _survey()<0:return false
-	var spot:Vector2=SPOTS[_surveyed]
-	return Vector2(a.global_position.x,a.global_position.z).distance_to(spot)<30.
+	return ResourceLoader.exists(CREEL) and _survey(p,a)>=0
 func phase(id:String)->int:return int(q.schedule.accepted(id).get("phase",-1))
 func title(id:String)->String:return "Ralph’s missing fishing trap" if id==RALPH else "Belton’s footwork drill"
 func objective(id:String)->String:
@@ -87,6 +92,7 @@ func objective(id:String)->String:
 	return "At Belton’s usual training stop by the glove stall, stay a few steps back and dodge on his spark (RB / C / Dodge button; move for context moves). %d/3."%maxi(0,phase(id))
 func has_cargo(id:String)->bool:return id==RALPH and q.state[id]=="on" and phase(id)==1
 func _clear_creel()->void:
+	_pickup_retry=0.
 	CARRIER.free_prop(creel);creel=null
 	CARRIER.free_prop(q.props.get(RALPH));q.props.erase(RALPH)
 func _clear_cue()->void:
@@ -126,6 +132,8 @@ func _step_creel()->void:
 		if p.global_position.distance_squared_to(Vector3(x.x,LAND.ground_y(x.x,x.y),x.y))>24.*24.:
 			_clear_creel();return
 		if not is_instance_valid(creel):
+			if _pickup_retry>0.:return
+			_pickup_retry=.5
 			var at:=ground(yards,creel_spot)
 			if not at.is_finite():return
 			creel=creel_art()
@@ -204,6 +212,7 @@ func _step_training(dt:float)->void:
 	q._wire_cue(Game.wallet_owner(p),"belton",a.global_position,phase(BELTON))
 	q._note("Belton: Dodge on the spark!",p)
 func step(dt:float)->void:
+	_pickup_retry=maxf(0.,_pickup_retry-dt)
 	_survey_left=maxf(0.,_survey_left-dt)
 	_step_creel();_step_training(dt)
 func reserves_press(p:Pet,what:String)->bool:
