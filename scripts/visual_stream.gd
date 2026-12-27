@@ -1,12 +1,18 @@
 extends RefCounted
 ## Real imported visual leases. The CharacterBody, names, routines, dialogue,
-## quest targets and network actor slots remain intact. One pending resource
-## path and at most two model instances per tick, independent of platform.
+## quest targets and network actor slots remain intact. At most two model
+## instances mount per tick. Two independent resource paths may load on a
+## sufficiently resourced desktop; constrained platforms retain one.
 const GROUP:=&"streaming_npc_visual"
 const POINT_INTEREST=preload("res://scripts/world/sky_point_interest.gd")
 const INTERACTION_PIN:=32.0
 const PIN_KEEP:=40.0
 const REQUESTS:=1
+const DESKTOP_REQUESTS:=2
+const REQUEST_CORES:=8
+const REQUEST_AVAILABLE_BYTES:=4*1024*1024*1024
+const REQUEST_BUDGET_POLL:=2.0
+const FINE:=preload("res://scripts/visual/how_fine.gd")
 const MOUNTS:=2
 const RELEASES:=4
 const POLL:=0.20
@@ -18,6 +24,24 @@ var until:=0.0
 var mounted:=0
 var released:=0
 var failed:Dictionary={} # path -> wall-clock retry deadline
+var request_limit:=REQUESTS
+var _budget_left:=0.0
+
+## Runtime policy uses actual available RAM, not total installed memory.
+## Missing/unknown information, handheld/mobile or low memory stay at the
+## proven single path. Existing in-flight work drains after a downgrade;
+## no cancellation of shared engine resource requests.
+static func request_budget(cores:int,available_bytes:int,constrained:bool)->int:
+	return DESKTOP_REQUESTS if not constrained and cores>=REQUEST_CORES and available_bytes>=REQUEST_AVAILABLE_BYTES else REQUESTS
+
+func _refresh_budget(host,dt:float)->void:
+	_budget_left-=maxf(0.,dt)
+	if _budget_left>0.:return
+	_budget_left=REQUEST_BUDGET_POLL
+	var memory:=OS.get_memory_info()
+	var available:int=int(memory.get("available",memory.get("free",0)))
+	var constrained:bool=OS.has_feature("mobile") or OS.has_feature("android") or OS.has_feature("ios") or OS.has_feature("web") or OS.get_environment("SteamDeck")=="1" or FINE.lite or FINE.plain_materials() or (host.has_method("_mobile_mode") and host._mobile_mode())
+	request_limit=request_budget(OS.get_processor_count(),available,constrained)
 
 static func reach(actor:Npc,buffer:float)->float:
 	return maxf(135.0,actor.height*75.0)+buffer
@@ -56,6 +80,7 @@ func tick(host,dt:float,force:=false)->void:
 			var actual:Camera3D=seat.vp.get_camera_3d()
 			if is_instance_valid(actual):eyes.append(actual.global_position)
 	if not eyes.is_empty():
+		_refresh_budget(host,dt)
 		for pet in host.all_pets():
 			if is_instance_valid(pet) and pet.visible:eyes.append(pet.global_position);pets.append(pet.global_position)
 	var actual:Camera3D=host.get_viewport().get_camera_3d()
@@ -86,6 +111,10 @@ func tick(host,dt:float,force:=false)->void:
 			failed[path]=Time.get_ticks_msec()+10000
 			requests.erase(path)
 			continue
+		# Retain a completed loader lease when another ready path has
+		# already used this frame's mount allowance. Do not fetch/drop/
+		# re-request the second resource merely because both finished.
+		if count>=MOUNTS and not eyes.is_empty():continue
 		var resource:=ResourceLoader.load_threaded_get(path) as PackedScene
 		requests.erase(path)
 		if resource==null:
@@ -113,7 +142,7 @@ func tick(host,dt:float,force:=false)->void:
 		elif ResourceLoader.has_cached(path):
 			var resource:=ResourceLoader.load(path,"PackedScene") as PackedScene
 			if resource!=null:n.mount_visual(resource);mounted+=1;count+=1
-		elif requests.size()<REQUESTS:
+		elif requests.size()<request_limit:
 			var err:=ResourceLoader.load_threaded_request(path,"PackedScene",false)
 			if err==OK:
 				requests[path]=true;failed.erase(path)
@@ -121,7 +150,7 @@ func tick(host,dt:float,force:=false)->void:
 		if count>=MOUNTS:break
 
 func report(host)->Dictionary:
-	var r:={"resident":0,"logical":0,"mounted":mounted,"released":released,"pending":requests.size(),"failed":failed.keys()}
+	var r:={"resident":0,"logical":0,"mounted":mounted,"released":released,"pending":requests.size(),"request_limit":request_limit,"failed":failed.keys()}
 	for n in host.get_tree().get_nodes_in_group(GROUP):
 		if not n is Npc:continue
 		r.logical+=1
