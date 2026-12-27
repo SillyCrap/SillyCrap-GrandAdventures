@@ -32,6 +32,7 @@ var verified_package:RefCounted
 var build_profile:Dictionary={}
 var material_deferred_notice:=false
 const SITES=preload("res://scripts/upper_route_checkpoints.gd")
+const SEATS=preload("res://scripts/world/lan_stream_seats.gd")
 
 static func _refuse(reason:String)->Dictionary:
  if "--cache-release-smoke" in OS.get_cmdline_user_args() or "--startup-profile" in OS.get_cmdline_user_args():
@@ -196,6 +197,7 @@ func _check_box(box:AABB,actor:CharacterBody3D=null)->bool:
 
 static func motion(body:CharacterBody3D,delta:Vector3,radius:float,height:float)->bool:
  if not is_instance_valid(active):return true
+ if SEATS.assigned(active.get_parent(),body) and not active._actor_verified(body):return false
  var id:=body.get_instance_id()
  active.actor_ids[id]=true
  var a:=body.global_position;var b:=a+delta
@@ -281,20 +283,23 @@ func _companion_floor(body:CharacterBody3D,target:Vector3)->bool:
  return _native_full_body_lands(space,target,exclusion)
 
 func _seat_for_actor(actor:CharacterBody3D)->int:
- for pl in get_parent().players:
-  if pl.pet==actor and not pl.remote and not pl.leaving:return pl.slot
- return 0
+ return SEATS.slot_for(get_parent(),actor)
 
 func _actor_verified(actor:CharacterBody3D)->bool:
- return is_instance_valid(actor) and actor.is_inside_tree() and not actor.is_queued_for_deletion() and get_parent().is_ancestor_of(actor) and not ("puppet" in actor and actor.puppet)
+ if not is_instance_valid(actor) or not actor.is_inside_tree() or actor.is_queued_for_deletion() or not get_parent().is_ancestor_of(actor) or ("puppet" in actor and actor.puppet) or ("roster_dormant" in actor and actor.roster_dormant):return false
+ # An assigned remote Pet without live host authority is not an ambient NPC.
+ return not SEATS.assigned(get_parent(),actor) or _seat_for_actor(actor)>0
 
 func _local_interest(actor:CharacterBody3D,seat:int,owner:Node3D,cave:bool)->bool:
- if seat>0 or (actor in [get_parent().stiffles,get_parent().larry] and not get_parent().players.is_empty()):return true
- for pl in get_parent().players:
-  if pl.remote or pl.leaving or not is_instance_valid(pl.pet):continue
+ var main=get_parent()
+ if seat>0:return true
+ if actor in [main.stiffles,main.larry] and not SEATS.assigned(main,actor) and not main.players.is_empty():return true
+ for pl in main.players:
+  var pet:=SEATS.actor(main,pl)
+  if pet==null:continue
   if cave:
-   if owner._touches(AABB(pl.pet.global_position-Vector3.ONE,Vector3.ONE*2.),owner._approach):return true
-  elif owner.requires_point(pl.pet.global_position,12.):return true
+   if owner._touches(AABB(pet.global_position-Vector3.ONE,Vector3.ONE*2.),owner._approach):return true
+  elif owner.requires_point(pet.global_position,12.):return true
  return false
 
 func _remember_cold_wait(actor:CharacterBody3D,owner:Node3D,cave:bool)->void:
@@ -344,13 +349,12 @@ func _floor_owner(hit:Dictionary)->bool:
  # this one assembled Main, not an atlas pin or a generic group.
  return get_parent().level.is_ancestor_of(b)
 
-# Current live local actor, exact original named portal, owner authenticated
+# Current live host-authoritative actor, exact original named portal, owner authenticated
 # by attached Level registry. Acquires physical publication, never teleports.
 func request_actual_portal(actor:CharacterBody3D,owner:Node3D,socket_name:String,at:Vector3)->bool:
  if not admitted or not is_instance_valid(actor) or not building_owners.has(owner):return false
- for pl in get_parent().players:
-  if pl.pet==actor and not pl.remote and not pl.leaving:return owner.request_portal(pl.slot,socket_name,at,true)
- return false
+ var seat:=_seat_for_actor(actor)
+ return seat>0 and owner.request_portal(seat,socket_name,at,true)
 
 func _owner_name(hit:Dictionary)->String:
  if not _floor_owner(hit):return ""
@@ -458,29 +462,19 @@ func _physics_process(dt:float)->void:
  for id in actor_cold_wait.keys():
   var row:Dictionary=actor_cold_wait[id]
   if not is_instance_valid(row.actor.get_ref()) or not is_instance_valid(row.owner.get_ref()):actor_cold_wait.erase(id)
- var points:Dictionary={}
- var cameras:Dictionary={}
- for p in get_tree().get_nodes_in_group("pet"):
-  if not p is CharacterBody3D or ("roster_dormant" in p and p.roster_dormant) or ("puppet" in p and p.puppet):continue
-  _interest_points(points,p)
  var main=get_parent()
- for seat in main.players:
-  if is_instance_valid(seat.pet):
-   _interest_points(points,seat.pet)
-  if is_instance_valid(seat.cam):cameras[seat.cam.global_position]=true
-  # Use the actual active cutscene/player camera as well as its controller.
-  if "vp" in seat and is_instance_valid(seat.vp):
-   var camera:Camera3D=seat.vp.get_camera_3d()
-   if is_instance_valid(camera):cameras[camera.global_position]=true
+ var interest:=SEATS.collect(main)
+ var points:Dictionary=interest.points
+ var cameras:Dictionary=interest.cameras
+ for p in get_tree().get_nodes_in_group("pet"):
+  if not p is CharacterBody3D or not _actor_verified(p) or SEATS.assigned(main,p):continue
+  # Preserve live ordinary companion/escort gameplay; an invalid remote
+  # seat cannot masquerade as ambient Pet interest.
+  _interest_points(points,p)
  for rt in runtimes:rt.request_points(points.keys(),cameras.keys())
 
 static func _interest_points(points:Dictionary,body:CharacterBody3D)->void:
- var origin:=body.global_position
- if not origin.is_finite():return
- points[origin]=true
- for t in [1.,2.,4.]:
-  var predicted:Vector3=origin+body.velocity*t
-  if predicted.is_finite():points[predicted]=true
+ SEATS.row_points(points,body)
 
 # Keep the actual signed build's profile immutable until an ordinary reload.
 # Other graphics settings remain independent and apply immediately.
