@@ -1228,6 +1228,7 @@ func play_as(pl: Player, n: String) -> bool:
 	p.prefix = "p%d_" % pl.slot
 	p.controlled = true
 	p.frozen = false
+	p.adopt_injury_health(old)
 	pl.cam.follow(p)
 	pl.cam.arm.add_excluded_object(p.get_rid())
 	pl.tag.text = "P%d  %s" % [pl.slot, p.char_name]

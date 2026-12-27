@@ -245,7 +245,7 @@ static func steer(p: Pet, inp: Dictionary, _dt: float) -> Dictionary:
 
 
 ## A punch from [who] towards [dir]: whoever's just in front goes flying.
-static func punch(who: Node3D, dir: Vector3) -> Node3D:
+static func punch(who: Node3D, dir: Vector3, target_only:Node3D=null) -> Node3D:
 	var best: Node3D = null; var bd := 2.0
 	if who is Pet and who.power=="gloves":
 		for e in who.get_tree().get_nodes_in_group("snow_ambush_enemy"):
@@ -256,6 +256,7 @@ static func punch(who: Node3D, dir: Vector3) -> Node3D:
 			if delta.length()<bd and (delta.length()<.6 or delta.normalized().dot(dir)>.2):
 				bd=delta.length();best=e
 	for o in _everyone(who):
+		if target_only!=null and o!=target_only:continue
 		var d: Vector3 = o.global_position - who.global_position; d.y = 0
 		if d.length() < bd and (d.length() < 0.6 or d.normalized().dot(dir) > 0.2):
 			bd = d.length(); best = o
@@ -265,6 +266,7 @@ static func punch(who: Node3D, dir: Vector3) -> Node3D:
 		tw.tween_property(who.model_root, "position:z", 0.0, 0.12)
 	Sfx.play("whoosh", who.global_position, -10.0, 1.6)
 	preload("res://scripts/land/life.gd").swipe(who.get_tree(), who.global_position + dir * 0.9 + Vector3.UP * 0.5, dir, 1.3)      # (a tree or a bush gets it too)
+	if best == null and target_only!=null:return null
 	if best == null:                                                 # nobody there: a pot will do
 		for o in who.get_tree().get_nodes_in_group("smashable"):
 			var d2: Vector3 = o.global_position - who.global_position; d2.y = 0
@@ -276,15 +278,16 @@ static func punch(who: Node3D, dir: Vector3) -> Node3D:
 	push = push.normalized() if push.length() > 0.01 else dir
 	if best.is_in_group("snow_ambush_enemy"):
 		if not best.controller.has_method("accept_player_glove") or not best.controller.accept_player_glove(best,who,dir):return null
-	else:knock(best, push, 1.3, who)
+	else:knock(best, push, 1.3, who,true,"gloves" if target_only!=null and who is Npc else "")
 	Sfx.play("punch", best.global_position + Vector3.UP * 0.5, 2.0, 0.85, 0.4)
 	return best
 
 
 ## Send [o] flying along [dir] ([force] 1 = a good punch). [by] might get what's coming to them.
-static func knock(o: Node3D, dir: Vector3, force: float, by: Node3D = null, impact_haptics := true) -> void:
+static func knock(o: Node3D, dir: Vector3, force: float, by: Node3D = null, impact_haptics := true, town_kind:String="") -> void:
 	if o is Pet:
-		(o as Pet).knocked(dir * force, by != null and "power" in by and by.power != "")
+		if not (by is Npc and not town_kind.is_empty() and by.townfolk_damage(o,dir,force,town_kind)):
+			(o as Pet).knocked(dir * force, by != null and "power" in by and by.power != "")
 	elif o.has_method("get_hit"):
 		o.get_hit(dir, force * 1.2, by)                              # flinch or flat on their back, then they react
 	var main = o.get_tree().root.get_node_or_null("Main") if o.is_inside_tree() else null
@@ -303,7 +306,9 @@ static func stomp(who: Node3D) -> void:
 	for o in _everyone(who):
 		var d: Vector3 = o.global_position - who.global_position; d.y = 0
 		if d.length() < 1.3:
-			knock(o, d.normalized() if d.length() > 0.01 else Vector3.FORWARD, 0.6, who, false)
+			var direction:=d.normalized() if d.length()>.01 else Vector3.FORWARD
+			if who is Npc and not who.townfolk_contact(o,direction,1.3,-1.):continue
+			knock(o,direction,.6,who,false,"giant" if who is Npc else "")
 
 
 ## Everybody who could be punched or stomped on (but not [who]).

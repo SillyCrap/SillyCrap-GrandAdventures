@@ -21,6 +21,7 @@ signal respawned
 signal event(kind: String)
 
 const SEAT_MARKERS := preload("res://scripts/player_seat_markers.gd")
+const INJURY_ORBIT := preload("res://scripts/visual/injury_orbit.gd")
 const CHECKPOINT_HITBOX := preload("res://scripts/props/checkpoint_hitbox.gd")
 const GRAVITY := 30.0
 const FATAL_DROP := 14.0            # metres below the takeoff surface; hops and short falls still survive
@@ -98,6 +99,98 @@ var double_v := 9.5
 var _bounce_launch_base := 11.5
 var can_double := true
 var body_h := 1.05
+var _injury_sources: Dictionary = {}
+var _injury_effect: INJURY_ORBIT
+var _injury_event_source: StringName = &""
+var _injury_serial := 0
+var _injury_remote_serial := -1
+
+## Presentation only; encounter directors continue owning actual health.
+## Accepted hurt events re-trigger the transient effect, not idle refreshes.
+func get_injury_health(source: StringName) -> int:
+	return int(_injury_sources.get(source,3))
+
+func set_injury_health(remaining: int, source: StringName) -> void:
+	if puppet or source.is_empty() or remaining<0 or remaining>3:return
+	if remaining>=3:
+		clear_injury_health(source)
+		return
+	if remaining<=0:
+		_injury_sources.erase(source)
+		_cancel_injury_event()
+		return
+	if not controlled or death_active or fainted or roster_dormant:return
+	_injury_sources[source]=remaining
+	var heads:=remaining
+	for hp in _injury_sources.values():heads=mini(heads,int(hp))
+	_injury_serial+=1
+	_injury_event_source=source
+	_begin_injury_event(heads,INJURY_ORBIT.DURATION)
+
+func clear_injury_health(source: StringName) -> void:
+	_injury_sources.erase(source)
+	if _injury_event_source==source or _injury_sources.is_empty():
+		_cancel_injury_event()
+
+func clear_all_injury_health() -> void:
+	_injury_sources.clear()
+	_cancel_injury_event()
+
+func _cancel_injury_event() -> void:
+	if is_instance_valid(_injury_effect):
+		if not _injury_effect.is_queued_for_deletion():_injury_effect.stop()
+		if not puppet:_injury_serial+=1
+	_injury_effect=null
+	_injury_event_source=&""
+
+func _begin_injury_event(heads: int,left: float) -> void:
+	if not is_instance_valid(model_root) or death_active or heads not in [1,2] or left<=0.0:return
+	if not is_instance_valid(_injury_effect) or _injury_effect.is_queued_for_deletion():
+		_injury_effect=INJURY_ORBIT.new()
+		_injury_effect.setup(self)
+		model_root.add_child(_injury_effect)
+	_injury_effect.restart(heads,left)
+
+func injury_orbit_active() -> bool:
+	return is_instance_valid(_injury_effect) and not _injury_effect.is_queued_for_deletion() and _injury_effect.remaining>0.0 and not death_active
+
+## Character changes preserve seat-owned feedback, including remaining
+## lifetime, but never restart a finished effect or leave it on sidekicks.
+func adopt_injury_health(old: Pet) -> void:
+	if puppet or not is_instance_valid(old) or old==self:return
+	var count:=old._injury_effect.count if old.injury_orbit_active() else 0
+	var left:=old._injury_effect.remaining if count>0 else 0.0
+	var source:=old._injury_event_source
+	var sources:=old._injury_sources.duplicate()
+	clear_all_injury_health()
+	old.clear_all_injury_health()
+	if old.death_active or old.fainted:return
+	_injury_sources=sources
+	if count>0:
+		_injury_serial+=1
+		_injury_event_source=source
+		_begin_injury_event(count,left)
+
+## Replicate a bounded transient event in authenticated host actor rows.
+## Same serial can shorten an effect, never restart it from idle snapshots.
+func network_injury_event() -> Array:
+	if not controlled or puppet or not injury_orbit_active():
+		return [_injury_serial,0,0.0]
+	return [_injury_serial,_injury_effect.count,_injury_effect.remaining]
+
+func apply_network_injury_event(row: Variant) -> bool:
+	if not puppet or not row is Array or row.size()!=3 or not row[0] is int or not row[1] is int or not (row[2] is float or row[2] is int):return false
+	var serial:int=row[0];var number:int=row[1];var left:=float(row[2])
+	if serial<0 or serial<_injury_remote_serial or number<0 or number>2 or not is_finite(left) or left<0.0 or left>INJURY_ORBIT.DURATION+.001:return false
+	if serial==_injury_remote_serial:
+		if number==0 or left<=0.0 or death_active:_cancel_injury_event()
+		elif injury_orbit_active():_injury_effect.remaining=minf(_injury_effect.remaining,left)
+		return true
+	_injury_remote_serial=serial
+	_cancel_injury_event()
+	if number>0 and left>0.0 and not death_active:
+		_begin_injury_event(number,left)
+	return true
 ## Which way they face, flat (unit).
 var facing := Vector3(0, 0, -1)
 
@@ -2421,6 +2514,7 @@ func can_return_to_checkpoint() -> bool:
 ## safe per-seat admission and checkpoint location as before.
 func die(impact:=Vector3.ZERO,hard_contact:=false,region:="")->bool:
 	if death_active or not can_return_to_checkpoint():return false
+	clear_all_injury_health()
 	var sk:=_find_skeleton(model)
 	death_active=true
 	moves.clear(true)
@@ -2555,6 +2649,7 @@ func _show_death_impact(kind_:String,at:Vector3,heading:Vector3,seed_:int,normal
 			"jadeite":audio.play("pop",at,-8.,1.55)
 
 func _cancel_death(keep_impact:=false)->void:
+	clear_all_injury_health()
 	if is_instance_valid(death_rig):death_rig.stop()
 	death_rig=null
 	if death_impact_shown and is_instance_valid(model):model.show()

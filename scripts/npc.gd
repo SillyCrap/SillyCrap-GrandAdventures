@@ -11,6 +11,7 @@ class_name Npc
 const FARM_CAPER := preload("res://scripts/farm_cat_caper.gd")
 const TOWN_WALK := preload("res://scripts/town_walk_style.gd")
 const ALF_GUITAR := preload("res://scripts/props/alf_performance.gd")
+const TOWN_COMBAT := preload("res://scripts/townfolk_combat.gd")
 const QUEEN_ULTRA_COLOR := "res://assets/models/folk/queenbee_ultra_albedo.png"
 const QUEEN_ULTRA_FINISH := "res://assets/models/folk/queenbee_ultra_roughness.png"
 
@@ -1472,7 +1473,8 @@ func _whack(foe, dir: Vector3) -> void:
 	Sfx.play("punch", foe.global_position + Vector3.UP, -2.0, 0.8, 0.2)
 	if foe is Pet:
 		if is_instance_valid(grove) and grove.has_method("record_lan_whack"):grove.record_lan_whack(foe)
-		foe.knocked(dir * 1.1)
+		if not townfolk_damage(foe,dir,1.1,"herder"):
+			foe.knocked(dir * 1.1)
 		if folk and folk.main:
 			folk.main.react(foe, "OUCH!!", Color(0.9, 0.3, 0.2))
 			if folk.main.narrator:
@@ -2343,8 +2345,10 @@ func _powered(dt: float) -> Vector3:
 						o.fling(d.normalized() * 4.0 + Vector3.UP * 3.0, Powers._pick(Powers.FLUNG_LINES))
 						o.hold_grudge(self)
 					elif "velocity" in o:
-						o.velocity += d.normalized() * 4.0 + Vector3.UP * 2.0
-						o.squash = 0.2
+						var rush := Vector3(velocity.x,0.,velocity.z)
+						if not (o is Pet and townfolk_damage(o,rush.normalized(),.7,"honey")):
+							o.velocity += d.normalized() * 4.0 + Vector3.UP * 2.0
+							o.squash = 0.2
 					Sfx.play("squish", global_position, -6.0, 1.2)
 			spin += dt * 6.0
 			var home_pull := (home - global_position) * 0.05; home_pull.y = 0
@@ -2382,14 +2386,31 @@ func _powered(dt: float) -> Vector3:
 		if clock > extra.get("next_punch", 0.0):
 			extra["next_punch"] = clock + (0.9 if power == "gloves" else 1.4)
 			play_act()
-			if power == "gloves":
-				Powers.punch(self, to2.normalized())
-			else:                                                     # no gloves: a shove
-				Powers.knock(foe, to2.normalized(), 0.45, self)
-				Sfx.play("punch", foe.global_position, -6.0, 1.2)
+			var aim:=to2.normalized()
+			var gloved:=power=="gloves"
+			# Contact lands in the committed act, not upon proximity or
+			# selecting a target. A step sideways, wall or lost grudge avoids it.
+			get_tree().create_timer(.34,false).timeout.connect(func():_town_punch(foe,aim,gloved))
 			squash = -0.2
 		return Vector3.ZERO
 	return to2.normalized() * speed * 2.0
+
+
+## Shared physical contact for delayed town punches and powered stomps.
+func townfolk_contact(mark, aim:Vector3, reach:float, cone:float=.55)->bool:
+	return TOWN_COMBAT.contact(self,mark,aim,reach,cone)
+
+func townfolk_damage(mark,aim:Vector3,force:float,kind:String)->bool:
+	return mark is Pet and TOWN_COMBAT.damage(self,mark,aim,force,kind)
+
+func _town_punch(foe,aim:Vector3,gloved:bool)->void:
+	if state!="fight" or not townfolk_contact(foe,aim,1.3):return
+	if gloved:
+		if power!="gloves" or power_t>power_until or (extra.get("foe")!=foe and extra.get("grudge")!=foe):return
+		Powers.punch(self,aim,foe)
+	elif power=="" and extra.get("grudge")==foe and clock<=float(extra.get("grudge_until",0.)):
+		Powers.knock(foe,aim,.45,self,true,"grudge")
+		Sfx.play("punch",foe.global_position,-6.,1.2)
 
 
 # ---------------------------------------------------------------- the rats: grown-ups work, kids play

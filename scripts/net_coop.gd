@@ -438,11 +438,13 @@ func _send_snapshot() -> void:
 	var deaths: Array=[]
 	var death_states:Dictionary={}
 	var powers:Dictionary={}
+	var injury_events:Dictionary={}
 	for p in main.all_pets():
 		if not is_instance_valid(p):
 			continue
 		pets.append([p.char_name, p.global_position, p.model_root.rotation.y, p.cur_anim, p.visible, ""])
 		powers[p.char_name]=p.power
+		injury_events[p.char_name]=p.network_injury_event() if p.has_method("network_injury_event") else [0,0,0.0]
 		if p.has_method("death_pose_packet"):
 			death_states[p.char_name]=p.network_death_state()
 			if p.death_active:
@@ -497,6 +499,9 @@ func _send_snapshot() -> void:
 		if not rows.is_empty():
 			rows[0].append(gold_director.network_rows_for(victim) if is_instance_valid(gold_director) else [])
 			rows[0].append(main.ferry_wire_offer(victim) if is_instance_valid(victim) and main.has_method("ferry_wire_offer") else [])
+		for row in rows:
+			row.resize(15)
+			row[14]=injury_events.get(row[0],[0,0,0.0])
 		rpc_id(id,"_snapshot", rows, [], main.weather.kind if main.weather else "snow", g.gold_for(slot) if g else 0, carts)
 		# Each short corpse packet stands alone; no oversized combined
 		# multi-seat player snapshot. Guest visual only, no RigidBody3D.
@@ -768,6 +773,8 @@ func _snapshot(pets: Array, _folk_unused: Array, weather: String, gold: int, car
 			p.apply_network_death_state(int(death[0]),bool(death[1]))
 			if death.size()==7 and bool(death[1]) and death[3] is Vector3 and death[4] is Vector3 and death[6] is Vector3:
 				p.apply_network_death_impact(int(death[0]),str(death[2]),death[3],death[4],int(death[5]),death[6])
+		if not is_instance_valid(guest_gate):
+			p.apply_network_injury_event(e[14] if e.size()>14 else [0,0,0.0])
 		if e.size()>11:
 			var kind:=str(e[11])
 			if kind in ["","honey","gloves","giant"] and kind!=p.power:

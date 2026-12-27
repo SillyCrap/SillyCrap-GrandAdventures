@@ -204,9 +204,12 @@ func _physics_process(dt: float) -> void:
   if seat.leaving or not is_instance_valid(seat.pet) or (seat.remote and (not is_instance_valid(main.net) or not main.net.has_method("quest_remote_owner") or not main.net.quest_remote_owner(seat.slot,seat.pet))):continue
   var p:Node3D=seat.pet
   if _physically_present(p,OPENING_ID,group.occupants.has(seat.slot)):occupants[seat.slot]=p
+ var before:Dictionary=group.occupants
  group.occupants=occupants
  for slot in group.health.keys():
-  if not occupants.has(slot):group.health.erase(slot);group.hit_after.erase(slot)
+  if not occupants.has(slot):
+   _clear_slot_injury_feedback(OPENING_ID,slot,before.get(slot))
+   group.health.erase(slot);group.hit_after.erase(slot)
  if occupants.is_empty():
   if group.active:_reset_attempt(OPENING_ID)
   return
@@ -267,6 +270,6 @@ func actor_defeated(actor: Node3D) -> void:
  if chapter==null or not chapter.complete_ambush(main,Game,self,story_token):
   _reset_attempt(id)
   return
- story_token=0;zones[id].active=false;zones[id].health.clear();zones[id].hit_after.clear()
+ story_token=0;zones[id].active=false;_clear_group_injury_feedback(id);zones[id].health.clear();zones[id].hit_after.clear()
  for member in zones[id].pack:member.retire_after_defeat=true
  zones[id].pack=[]

@@ -241,6 +241,9 @@ func _start(id: String,at: Vector3,p: Pet,arena_id:="",is_retry:=false) -> bool:
 	return true
 
 func _retire() -> void:
+	if not site.is_empty() and is_instance_valid(story) and is_instance_valid(story.main):
+		for p in story.main.all_pets():
+			if is_instance_valid(p) and p.has_method("clear_injury_health"):p.clear_injury_health(&"checkpoint_bear")
 	if not site.is_empty() and is_instance_valid(story) and is_instance_valid(story.bear):
 		var b: Npc=story.bear
 		b.extra.erase("checkpoint_bear_controller")
@@ -322,10 +325,14 @@ func tick(dt: float) -> void:
 			for p in party:
 				var off: Vector3=p.global_position-b.global_position
 				if absf(off.y)>1.6 or off.slide(Vector3.UP).length()>2.8 or not _clear_line(p,b):continue
-				var n:=int(damage.get(p,0))+1
-				damage[p]=n
+				var slot:=Game.input_slot(p.prefix)
+				# Actual seat survives roster swaps. A real recovery cleared
+				# that source; returning to a surviving party starts healthy.
+				if p.get_injury_health(&"checkpoint_bear")==3:damage.erase(slot)
+				var n:=int(damage.get(slot,0))+1
+				damage[slot]=n
+				p.set_injury_health(maxi(0,3-n),&"checkpoint_bear")
 				if n>=3:
-					var slot:=Game.input_slot(p.prefix)
 					if p.die(off.normalized()*5.0,false,"checkpoint_bear"):killed[slot]=true
 				else:p.knocked(off.normalized()*1.6)
 			story.main.feel(b.global_position,.75,8.0)

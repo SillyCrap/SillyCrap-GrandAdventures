@@ -135,6 +135,7 @@ func setup(main_: Node3D, qa_seed: int = -1, qa_force_chance := false) -> Node3D
 	return self
 
 func _exit_tree()->void:
+	for id in zones:_clear_group_injury_feedback(id)
 	ENEMY.prefetch_for(self,false)
 
 
@@ -362,6 +363,7 @@ func _physics_process(dt: float) -> void:
 		group.occupants = occupants
 		for slot in group.health.keys():
 			if not occupants.has(slot):
+				_clear_slot_injury_feedback(id,slot,before.get(slot))
 				group.health.erase(slot)
 				group.hit_after.erase(slot)
 				if group.has("attack_after"):group.attack_after.erase(slot)
@@ -484,6 +486,22 @@ func pack_for(id: String) -> Array:
 func remaining_hits(id: String, slot: int) -> int:
 	return int(zones[id].health.get(slot, 3)) if zones.has(id) else 3
 
+func _injury_source(id: String) -> StringName:
+	return StringName("snow:"+id)
+
+func _clear_slot_injury_feedback(id: String, slot: int, prior: Variant=null) -> void:
+	if is_instance_valid(prior) and prior.has_method("clear_injury_health"):prior.clear_injury_health(_injury_source(id))
+	if is_instance_valid(main) and main.has_method("player"):
+		var seat=main.player(slot)
+		if seat!=null and is_instance_valid(seat.pet) and seat.pet!=prior and seat.pet.has_method("clear_injury_health"):
+			seat.pet.clear_injury_health(_injury_source(id))
+
+func _clear_group_injury_feedback(id: String) -> void:
+	if not zones.has(id):return
+	var group: Dictionary=zones[id]
+	for slot in group.health.keys():
+		_clear_slot_injury_feedback(id,int(slot),group.occupants.get(slot))
+
 func _clear_retreats(group: Dictionary) -> void:
 	for actor in group.get("retreating",[]):
 		if is_instance_valid(actor):
@@ -516,6 +534,7 @@ func _end_attempt(id: String, bury: bool) -> void:
 	group.pack = []
 	group.active = false
 	group.max_players = 0
+	_clear_group_injury_feedback(id)
 	group.health.clear()
 	group.hit_after.clear()
 	if group.has("attack_after"):group.attack_after.clear()
@@ -535,6 +554,7 @@ func actor_defeated(actor: Node3D) -> void:
 		if not is_instance_valid(enemy): return
 	zones[id].active = false
 	zones[id].pending_rearm = true
+	_clear_group_injury_feedback(id)
 	zones[id].health.clear()
 	zones[id].hit_after.clear()
 	if zones[id].has("attack_after"):zones[id].attack_after.clear()
@@ -616,6 +636,7 @@ func accept_enemy_strike(actor: Node3D, target: Node3D, direction: Vector3, forc
 	if left <= 0: return false
 	left -= 1
 	group.health[slot] = left
+	if target.has_method("set_injury_health"):target.set_injury_health(left,_injury_source(id))
 	group.hit_after[slot] = clock + HIT_INTERVAL
 	if left == 0:
 		# This is the same controlled, per-seat checkpoint recovery as a

@@ -78,6 +78,8 @@ func refresh() -> void:
 		# and tall Casey are not placed using the same fixed offset).
 		var speaking: bool = is_instance_valid(pet.speech) and pet.speech.visible
 		var height: float = pet.body_h + (.92 if speaking else .30)
+		if pet.has_method("injury_orbit_active") and pet.injury_orbit_active():
+			height=maxf(height,pet.body_h*maxf(.4,float(pet.power_scale))+.99)
 		if not is_equal_approx(tag.position.y,height):
 			tag.position.y = height
 

@@ -2,6 +2,8 @@
 
 **Latest owner direction:** v0.5.2 performance preview is published (all five release assets checksum-verified; Windows/Android hardware testing pending). Jeff asked Dot to continue all-character animation using the standalone headless Blender Python workflow. Astra's ongoing ANIM-CAST work is not overwritten: check the latest main, coordinate with its current on-foot/character work, and preserve existing unique actions, geometry, fur, source masters and story state. Do not mix ordinary, capture and Tarot variants. Larry and ordinary Yak are integrated; the remainder of the review pass is not automatically a runtime replacement. This does not approve new story canon.
 
+**Owner correction (Dec 27): do not remove intentional quirks as mistakes.** Read the [protected quirks list in the Character Bible](CHARACTER_BIBLE.md#owner-protected-character-quirks--dec-27-2026-cst) before every model/rig/animation overhaul; preserve signature oddities and exact props. Resolve real bugs without generic normalization.
+
 ## Read these first
 - [Character Bible](CHARACTER_BIBLE.md): owner-authored personalities, behaviors, visual identity and home towns; newest dated corrections override older entries.
 - [Playable moves and unlocks](roster-moves-and-unlocks.md): distinguish live moves from proposed/practice unlocks.

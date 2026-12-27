@@ -1,5 +1,7 @@
 # Working on Grand Adventures
 
+- **Owner directive (Dec 27): protect intentional character quirks.** Read the dated [protected quirks in the Character Bible](docs/CHARACTER_BIBLE.md#owner-protected-character-quirks--dec-27-2026-cst) and original character reference before each animation/rig/model change. Odd poses, signature gags, props and exaggerated motions are not automatically mistakes; preserve intentional traits while repairing actual glitches. Document new owner-approved quirks and coordinate with Astra, Dot and Claude.
+
 - **Latest owner direction (Dec 26 6:34 AM CST): Astra owns animation; Dot owns the Android adventure-loading crash.** v0.5.2 is published, but Jeff confirmed the Android app still closes during adventure loading. Dot's animation work is paused; Rusty, Larry and Yak native basics are integrated on main. Coordinate with Astra, keep its character work separate, and do not touch the ordinary/Tarot/capture roster while fixing Android startup. Windows and Android hardware acceptance is not yet verified.
 
 - Owner workflow (Dec 24): Dot owns gameplay frameworks, connective systems, storyboard and AI continuity; Astra will revamp animation/story presentation; Claude handles active world reconstruction. Before story or animation changes read the [storyboard and gameplay handoff](docs/ASTRA_STORYBOARD_HANDOFF.md), which separates approved beats, drafted presentation and verified runtime state. Coordinate rather than duplicate ongoing agents; retain active state/authority and original source assets.

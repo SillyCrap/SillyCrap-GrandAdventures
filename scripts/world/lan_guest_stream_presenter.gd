@@ -230,6 +230,7 @@ func accept_row(net:Node,p:CharacterBody3D,row:Array,revision:int,spawned:bool)-
 	var r:=_remember(p)
 	if int(r.revision)==revision:return false # duplicate actor row
 	r.revision=revision;r.target=row[1];r.ready_revision=0;r.death=[]
+	r.injury=row[14].duplicate() if row.size()>14 and row[14] is Array else [0,0,0.0]
 	if row.size()>9 and row[9] is Array and row[9].size()>=2 and row[9][0] is int and row[9][1] is bool:r.death=row[9].duplicate(true)
 	if not r.pose.is_empty() and (r.death.is_empty() or not bool(r.death[1]) or int(r.pose.serial)!=int(r.death[0])):r.pose.clear()
 	if spawned or not r.presented:_hide(p,r)
@@ -281,11 +282,14 @@ func _remote_ready(p:CharacterBody3D,at:Vector3)->bool:
 
 func _apply_death(p:CharacterBody3D,r:Dictionary)->void:
 	var death:Array=r.death
-	if death.is_empty():return
+	if death.is_empty():
+		if p.has_method("apply_network_injury_event"):p.apply_network_injury_event(r.get("injury",[0,0,0.0]))
+		return
 	# Death return may set global_position directly and emit camera rebase.
 	# This is deliberately invoked only AFTER the exact target is ready.
 	var before:bool=p.death_active
 	p.apply_network_death_state(int(death[0]),bool(death[1]))
+	if p.has_method("apply_network_injury_event"):p.apply_network_injury_event(r.get("injury",[0,0,0.0]))
 	if before or p.death_active:death_steps+=1
 	if death.size()==7 and bool(death[1]) and death[3] is Vector3 and death[3].is_finite() and death[3].distance_to(r.target)<MAX_INTERPOLATION and death[4] is Vector3 and death[6] is Vector3:
 		p.apply_network_death_impact(int(death[0]),str(death[2]),death[3],death[4],int(death[5]),death[6])

@@ -213,6 +213,7 @@ func _player_hit(event:Dictionary)->void:
  if not _hazard_contact_allowed() or (event.attack!="toxic_brew" and not _clear_sight()):return
  hit_after=elapsed+.85
  player_hits-=1
+ player.set_injury_health(maxi(0,player_hits),&"tarot_mansion")
  var push:Vector3=(player.global_position-global_position).slide(Vector3.UP).normalized()
  if push.length_squared()<.1:push=-player.facing
  if player_hits<=0:
@@ -260,13 +261,21 @@ func _physics_process(dt:float)->void:
   _begin_guard();return
  super._physics_process(dt)
 
+func _clear_live_injury()->void:
+ if is_instance_valid(player):player.clear_injury_health(&"tarot_mansion")
+ if is_instance_valid(main) and main.has_method("player"):
+  var seat=main.player(slot)
+  if seat!=null and is_instance_valid(seat.pet) and seat.pet!=player:seat.pet.clear_injury_health(&"tarot_mansion")
+
 func abandon_live()->void:
+ _clear_live_injury()
  if encounter!=null:encounter.abandon()
  _clear_markers()
 
 func seal_live()->bool:
  if settled or encounter==null or not defeated:return false
  settled=encounter.seal(player)
+ if settled:_clear_live_injury()
  return settled
 
 func _hit_feedback(amount:int)->void:
