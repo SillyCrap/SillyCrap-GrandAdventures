@@ -63,9 +63,33 @@ static func write_draft(main:Node3D,source_commit:String,profile:Dictionary,obse
  for item in observed_routes:
   if not item is String or item.is_empty():return fail("invalid actual scope labels")
  var mode:String=main.world_stream_decision.mode
+ var local_count:int=main.world_stream_decision.get("seats",[]).size()
+ if local_count<1 or local_count>5:return fail("invalid actual title local count")
+ var pairs:Array=[]
+ var net=main.get("net")
+ if mode=="lan_host":
+  if net==null or net.mode!=NetCoop.Mode.HOST:return fail("no real authenticated LAN host")
+  var actual_local:=0;var actual_remote:=0
+  for pl in main.players:
+   if pl.leaving:return fail("leaving actor not an accepted roster")
+   if not pl.remote:actual_local+=1;continue
+   if not net.quest_remote_owner(pl.slot,pl.pet):return fail("remote seat has no peer authority")
+   var connected:=false
+   for peer in net.guests:
+    if net.guests[peer].slot==pl.slot and peer in main.multiplayer.get_peers():connected=true
+   if not connected:return fail("remote seat is not connected")
+   actual_remote+=1
+  if actual_local!=local_count or actual_local+actual_remote>5:return fail("actual connected roster mismatch")
+  pairs=[[actual_local,actual_local+actual_remote]]
+ elif mode=="lan_guest":
+  if net==null or not net.is_guest() or local_count!=1 or net.my_slot<=0:return fail("no actual authenticated guest seat")
+ elif main.players.size()!=local_count:return fail("offline roster does not match title")
  var matrix:={}
- matrix[mode]=[main.players.size()]
- var scope={"tested_mode_seats":matrix,"supported_modes":[mode],"unsupported_modes":["lan_host","lan_guest","unknown_checkpoint","sparse_local_roster","dynamic_local_roster"],"tested_seats":[main.players.size()],"tested_routes":observed_routes.duplicate(),"owner_registry":{"lower":low.source_sha,"high":high.source_sha,"queen_hall":FileAccess.get_sha256("user://queen_cave_mobile_stream_exact.res" if h.build_profile.lite else CAVE),"building_proxy_certificate":""},"checkpoint_registry_sha":FileAccess.get_sha256(REGISTRY)}
+ matrix[mode]=[local_count]
+ var unsupported=["lan_host","lan_guest","unknown_checkpoint","sparse_local_roster","dynamic_local_roster"]
+ unsupported.erase(mode)
+ var scope={"tested_mode_seats":matrix,"supported_modes":[mode],"unsupported_modes":unsupported,"tested_seats":[local_count],"tested_routes":observed_routes.duplicate(),"owner_registry":{"lower":low.source_sha,"high":high.source_sha,"queen_hall":FileAccess.get_sha256("user://queen_cave_mobile_stream_exact.res" if h.build_profile.lite else CAVE),"building_proxy_certificate":""},"checkpoint_registry_sha":FileAccess.get_sha256(REGISTRY)}
+ if not pairs.is_empty():scope["tested_lan_host_rosters"]=pairs
  var draft:={"schema":1,"actual_native_host_verified":false,"source_commit":source_commit,"engine_hash":Engine.get_version_info().hash,"profile":profile.duplicate(true),"host_contract":CONTRACT,
   "scope":scope,"lower_active":lower_active,"high_active":high_active,"lower_draft_sha":low.file_sha,"high_draft_sha":high.file_sha,"prepared_sha":FileAccess.get_sha256(READY),
   "lower_survey_digest":low.survey_digest,"high_survey_digest":high.survey_digest,"prepared_fingerprint":meta.identity.fingerprint,"native_report_sha":report_sha,

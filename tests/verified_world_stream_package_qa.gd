@@ -13,7 +13,7 @@ func run():
 	check(a.building_source().is_empty() and a.building_proxy("0".repeat(64))==null and a.building_payload("0".repeat(64),3,"0".repeat(64)).is_empty(),"no unchecked deferred building payload")
 	check(not a.verify_prepared(Resource.new()),"unverified loaded prepared resource cannot authorize runtime cut")
 	check(not a.selection({},null).stream,"unverified title request chooses original ordinary world")
-	check(not a.permits_mode("lan_host",1) and not a.permits_mode("lan_guest",1),"schema support alone cannot activate unverified LAN package")
+	check(not a.permits_mode("lan_host",1) and not a.permits_mode("lan_guest",1) and not a.permits_lan_host_roster(1,2),"schema support alone cannot activate unverified LAN package")
 	var typed={"engine_hash":Engine.get_version_info().hash,"engine_string":Engine.get_version_info().string,"game_version":"0.5.1","os":"Linux","arch":"x86_64","features":[],"lite":false,"plain":false,"handheld":-1}
 	var decoded=JSON.parse_string(JSON.stringify(typed))
 	check(typed.handheld is int and decoded.handheld is float and typed!=decoded,"actual JSON roundtrip reproduces native dictionary profile mismatch")

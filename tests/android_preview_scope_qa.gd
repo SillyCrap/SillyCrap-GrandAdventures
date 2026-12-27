@@ -47,7 +47,7 @@ func _run():
  check(load("res://tests/android_reference_pair_qa.gd")!=null and load("res://tests/android_reference_solo_qa.gd")!=null and load("res://tests/android_reference_writer_qa.gd")!=null,"actual mobile reference writer and both route wrappers parse")
  # Portable schema only; actual package/certificate bytes still required.
  var lan=m.duplicate(true)
- var scope={"supported_modes":["offline_fresh","lan_host","lan_guest"],"unsupported_modes":["unknown_checkpoint"],"tested_seats":[1,2],"tested_mode_seats":{"offline_fresh":[1,2],"lan_host":[1],"lan_guest":[1]}}
+ var scope={"supported_modes":["offline_fresh","lan_host","lan_guest"],"unsupported_modes":["unknown_checkpoint"],"tested_seats":[1,2],"tested_mode_seats":{"offline_fresh":[1,2],"lan_host":[1],"lan_guest":[1]},"tested_lan_host_rosters":[[1,2]]}
  for key in scope:
   lan[SCOPE.MARKER].linux_source_evidence.terrain_stream[key]=scope[key]
   lan[SCOPE.MARKER].linux_source_evidence.physical_stream_profile[key]=scope[key]

@@ -54,6 +54,7 @@ func run():
 	lan.unsupported_modes=["unknown_checkpoint"]
 	lan.tested_mode_seats["lan_host"]=[1,2]
 	lan.tested_mode_seats["lan_guest"]=[1]
+	lan["tested_lan_host_rosters"]=[[1,2],[2,3]]
 	check(S.valid(lan),"explicit canonical separately tested LAN host and guest rows")
 	check(S.permits(lan,"lan_host",2) and S.permits(lan,"lan_guest",1),"mode-specific LAN rows accepted by schema")
 	check(not S.permits(lan,"lan_guest",2) and not S.permits(lan,"lan_host",3),"LAN matrix never infers missing seat counts")
@@ -72,6 +73,20 @@ func run():
 	lan_view.tested_mode_seats.lan_guest=[1.,2.]
 	check(not S.matches_manifest(lan,lan_view),"strict manifest rejects additional guest seats")
 	check(not S.permits(policy,"lan_host",1) and not S.permits(policy,"lan_guest",1),"legacy offline-only signature never authorizes LAN")
+	check(S.permits_lan_host_roster(lan,1,2) and S.permits_lan_host_roster(lan,2,3),"exact connected host roster pairs authorized")
+	check(not S.permits_lan_host_roster(lan,1,3) and not S.permits_lan_host_roster(lan,2,2),"local count is not total network count")
+	invalid=lan.duplicate(true);invalid.erase("tested_lan_host_rosters")
+	check(not S.valid(invalid),"LAN host without actual roster proof refused")
+	invalid=lan.duplicate(true);invalid.tested_lan_host_rosters=[[2,3],[1,2]]
+	check(not S.valid(invalid),"noncanonical or duplicate LAN pairs refused")
+	invalid=lan.duplicate(true);invalid.tested_lan_host_rosters=[[1,2],[2,6]]
+	check(not S.valid(invalid),"total outside seat capacity refused")
+	invalid=lan.duplicate(true);invalid.tested_lan_host_rosters=[[1,2]]
+	check(not S.valid(invalid),"each tested local host seat count has actual roster evidence")
+	lan_view=JSON.parse_string(JSON.stringify(lan))
+	check(S.matches_manifest(lan,lan_view),"exact local/total pairs survive signed JSON")
+	lan_view.tested_lan_host_rosters[0]=[1,3]
+	check(not S.matches_manifest(lan,lan_view),"changed total roster pair rejected")
 	print("STREAM_MODE_SCOPE_QA ",good,"/",good+bad)
 	await process_frame
 	var sfx=root.get_node_or_null("Sfx")

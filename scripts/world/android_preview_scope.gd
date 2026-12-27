@@ -121,6 +121,13 @@ static func inspect(m:Dictionary)->Dictionary:
     if not _integer(seat):return {}
     list.append(int(seat))
    native.tested_mode_seats[mode]=list
+  if scope.has("tested_lan_host_rosters"):
+   var pairs=scope.tested_lan_host_rosters
+   if not pairs is Array:return {}
+   native["tested_lan_host_rosters"]=[]
+   for pair in pairs:
+    if not pair is Array or pair.size()!=2 or not _integer(pair[0]) or not _integer(pair[1]):return {}
+    native.tested_lan_host_rosters.append([int(pair[0]),int(pair[1])])
   if not MODES.matches_manifest(native,scope) or not MODES.matches_manifest(native,ref.physical_stream_profile):return {}
  var cave:Variant=ref.cave_owners.get("queen_hall",{})
  if not cave is Dictionary:return {}

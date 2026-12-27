@@ -276,6 +276,8 @@ func base_config()->Dictionary:
 func registry()->Dictionary:return _registry.duplicate(true) if is_verified_for_stream() else {}
 func permits_mode(mode:String,count:int)->bool:
 	return is_verified_for_stream() and MODES.permits(_scope,mode,count)
+func permits_lan_host_roster(local:int,total:int)->bool:
+	return is_verified_for_stream() and MODES.permits_lan_host_roster(_scope,local,total)
 func selection(request:Dictionary,game)->Dictionary:
 	if not is_verified_for_stream():return {"stream":false,"reason":error,"config":{}}
 	var scope=_scope.duplicate(true);scope.schema=1;scope.host_contract=CONTRACT

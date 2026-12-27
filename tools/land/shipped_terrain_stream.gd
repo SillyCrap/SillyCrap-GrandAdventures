@@ -157,4 +157,5 @@ func add_to_manifest(manifest:Dictionary,stage:String,copy_exact:Callable,host_c
 	# JSON manifest stores only fixed scalar identity. Complete typed plans,
 	# probe vectors, cut identity and active config live in verified .res files.
 	manifest["terrain_stream"]={"source_commit":c.source_commit,"host_contract":c.host_contract,"host_certified":true,"native_report_sha":c.native_report_sha,"checkpoint_registry_sha":c.scope.checkpoint_registry_sha,"scope_digest":PREP._hash(c.scope),"supported_modes":c.scope.supported_modes,"unsupported_modes":c.scope.unsupported_modes,"tested_seats":c.scope.tested_seats,"tested_mode_seats":c.scope.tested_mode_seats,"tested_routes":c.scope.tested_routes,"owner_registry":c.scope.owner_registry,"lower":low,"high":high,"prepared_fingerprint":p.identity.fingerprint,"prepared_components":p.components,"paths":REL,"author_source_sha":FileAccess.get_sha256("res://tools/land/shipped_terrain_stream.gd")}
+	if c.scope.has("tested_lan_host_rosters"):manifest["terrain_stream"]["tested_lan_host_rosters"]=c.scope.tested_lan_host_rosters
 	return true
