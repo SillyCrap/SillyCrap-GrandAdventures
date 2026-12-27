@@ -14,12 +14,14 @@ const REQUEST_AVAILABLE_BYTES:=4*1024*1024*1024
 const REQUEST_BUDGET_POLL:=2.0
 const FINE:=preload("res://scripts/visual/how_fine.gd")
 const MOUNTS:=2
+const CHEF_ALT:="res://assets/models/folk/cat_honey.glb"
 const RELEASES:=4
 const POLL:=0.20
 const WAKE_PAD:=45.0
 const RELEASE_PAD:=85.0
 var requests:Dictionary={}
 var survey:Array=[]
+var chef_alt_survey:Array=[]
 var until:=0.0
 var mounted:=0
 var released:=0
@@ -64,6 +66,7 @@ func _close_host()->void:
 		if _lease_owner(path)==self:_lease_owners[path]=null
 	requests.clear()
 	survey.clear()
+	chef_alt_survey.clear()
 
 func _bind_host(host)->bool:
 	if _closed:return false
@@ -154,6 +157,7 @@ func tick(host,dt:float,force:=false)->void:
 	if force or until<=0.0:
 		until=POLL
 		survey=[]
+		chef_alt_survey=[]
 		var removed:=0
 		for item in host.get_tree().get_nodes_in_group(GROUP):
 			if not item is Npc or not item.stream_visual:continue
@@ -163,13 +167,19 @@ func tick(host,dt:float,force:=false)->void:
 				if removed<RELEASES and not wanted(n,pets,views,true) and n.can_release_visual():
 					n.release_visual()
 					released+=1;removed+=1
+				elif not eyes.is_empty() and n.chef_alt_wanted() and wanted(n,pets,views,true):
+					chef_alt_survey.append([n,away])
 			elif not eyes.is_empty() and wanted(n,pets,views,false):
 				survey.append([n,away])
 		survey.sort_custom(func(a,b):return a[1]<b[1])
+		chef_alt_survey.sort_custom(func(a,b):return a[1]<b[1])
 	# Treat the completion as a single lease on the loader, not a permanent
 	# cache. Poll before get, never block the main frame on a pending request.
 	var count:=0
-	for path:String in requests.keys():
+	# A hidden carry dependency never jumps ahead of a ready visible model.
+	var paths:=requests.keys()
+	if paths.has(CHEF_ALT):paths.erase(CHEF_ALT);paths.append(CHEF_ALT)
+	for path:String in paths:
 		var status:=ResourceLoader.load_threaded_get_status(path)
 		if status==ResourceLoader.THREAD_LOAD_IN_PROGRESS:continue
 		if status!=ResourceLoader.THREAD_LOAD_LOADED:
@@ -191,6 +201,8 @@ func tick(host,dt:float,force:=false)->void:
 			if not is_instance_valid(n) or n.has_visual() or n.hidden_for_player or n.visual_path()!=path:continue
 			if eyes.is_empty() or not wanted(n,pets,views,false):continue
 			n.mount_visual(resource);count+=1;mounted+=1
+		if path==CHEF_ALT:
+			count+=_install_chef_alts(resource,pets,views,MOUNTS-count)
 		# No resource stored here; instances share actual imported resources
 		# while any are alive. Cache hits use ResourceLoader's own weak cache.
 	if count>=MOUNTS or eyes.is_empty():return
@@ -213,6 +225,35 @@ func tick(host,dt:float,force:=false)->void:
 		elif requests.size()<request_limit:
 			_begin_request(path,host.get_tree())
 		if count>=MOUNTS:break
+	# Low-priority dependency: only after the ordinary visible demand scan.
+	# Uses the same adaptive request cap and shared orphan lease lifecycle.
+	if count<MOUNTS and not eyes.is_empty() and not chef_alt_survey.is_empty():
+		_request_chef_alt(host,pets,views,MOUNTS-count)
+
+func _chef_alt_needed(n:Npc,pets:PackedVector3Array,views:Array[Camera3D])->bool:
+	return is_instance_valid(n) and n.chef_alt_wanted() and wanted(n,pets,views,true)
+
+func _install_chef_alts(bundle:PackedScene,pets:PackedVector3Array,views:Array[Camera3D],limit:int)->int:
+	var installed:=0
+	for row in chef_alt_survey:
+		if installed>=limit:break
+		var n:Npc=row[0]
+		if not _chef_alt_needed(n,pets,views):continue
+		n.mount_chef_alt(bundle)
+		if is_instance_valid(n.alt):installed+=1
+	return installed
+
+func _request_chef_alt(host,pets:PackedVector3Array,views:Array[Camera3D],limit:int)->void:
+	if not chef_alt_survey.any(func(row):return _chef_alt_needed(row[0],pets,views)):return
+	if failed.has(CHEF_ALT) and Time.get_ticks_msec()<int(failed[CHEF_ALT]):return
+	if requests.has(CHEF_ALT):return
+	if _lease_owners.has(CHEF_ALT):
+		if requests.size()<request_limit:_begin_request(CHEF_ALT,host.get_tree())
+	elif ResourceLoader.has_cached(CHEF_ALT):
+		var resource:=ResourceLoader.load(CHEF_ALT,"PackedScene") as PackedScene
+		if resource!=null:_install_chef_alts(resource,pets,views,limit)
+	elif requests.size()<request_limit:
+		_begin_request(CHEF_ALT,host.get_tree())
 
 func report(host)->Dictionary:
 	var r:={"resident":0,"logical":0,"mounted":mounted,"released":released,"pending":requests.size(),"request_limit":request_limit,"failed":failed.keys()}

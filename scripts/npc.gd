@@ -290,7 +290,7 @@ func mount_visual(bundle: PackedScene) -> void:
 			seated.add_animation(&"sit", alt_anim.get_animation(&"idle"))
 			alt_anim.remove_animation_library(&"")
 			alt_anim.add_animation_library(&"", seated)
-	elif not _alt_key.is_empty():
+	elif not _alt_key.is_empty() and not _deferred_chef_alt():
 		_mount_alt(_alt_key)
 	if _use_alt:
 		_swap(true)
@@ -1713,13 +1713,39 @@ var main_anim: AnimationPlayer
 
 func alt_model(model_name: String) -> void:
 	_alt_key=model_name
-	if has_visual():_mount_alt(model_name)
+	if has_visual() and not _deferred_chef_alt():_mount_alt(model_name)
 
-func _mount_alt(model_name: String) -> void:
+# Only these two ordinary thieves have a hidden second carry body. The
+# visible idle rig is independent; Brock's seated body and other variants
+# retain their existing eager semantics.
+func _deferred_chef_alt()->bool:
+	return stream_visual and role=="cat" and _alt_key=="cat_honey" and _visual_def.get("model")=="cat_frantic"
+
+func chef_alt_wanted()->bool:
+	if not _deferred_chef_alt() or not has_visual() or is_instance_valid(alt) or hidden_for_player:return false
+	if _use_alt or extra.get("carrying",false):return true
+	if puppet:return false
+	# A live target or imminent authored theft interval predicts the carry
+	# animation, rather than loading a hidden jar whenever a town is visited.
+	if is_instance_valid(extra.get("mark")):return true
+	return not extra.has("rare_grove_visit") and not extra.has("berry_run") and not extra.has("chase") and clock>=float(extra.get("next_steal",30.0))-4.0
+
+func mount_chef_alt(bundle:PackedScene=null)->void:
+	if not _deferred_chef_alt() or not has_visual() or is_instance_valid(alt):return
+	_mount_alt(_alt_key,bundle)
+	if is_instance_valid(alt):
+		for g:GeometryInstance3D in alt.find_children("*","GeometryInstance3D",true,false):
+			if g.visibility_range_end<=0.0:
+				g.visibility_range_end=maxf(135.0,height*75.0)
+				g.visibility_range_end_margin=5.0
+
+func _mount_alt(model_name: String,bundle:PackedScene=null) -> void:
 	var path := "res://assets/models/folk/%s.glb" % model_name
 	if not ResourceLoader.exists(path):
 		return
-	alt = (load(path) as PackedScene).instantiate()
+	if bundle==null:bundle=load(path) as PackedScene
+	if bundle==null:return
+	alt = bundle.instantiate()
 	alt.scale = Vector3.ONE * height
 	Anime.toonify(alt)
 	alt.visible = false
@@ -1736,6 +1762,10 @@ func _mount_alt(model_name: String) -> void:
 
 func _swap(to_alt: bool) -> void:
 	_use_alt=to_alt
+	# Actual immediate theft (or restored carrying) must show its real jar
+	# model before animation/state changes. A missed prefetch may still
+	# synchronously load here, never on ordinary appearance.
+	if to_alt and not is_instance_valid(alt):mount_chef_alt()
 	if alt == null:
 		return
 	alt.visible = to_alt
