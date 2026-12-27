@@ -13,6 +13,8 @@ const SIDE_JOB_SCHEDULE := preload("res://scripts/side_job_schedule.gd")
 const ROCCO_JOB := preload("res://scripts/rocco_bell_quest.gd")
 const CARRIER_SEATS := preload("res://scripts/quest_carrier_seats.gd")
 const REACH := 3.0
+const LOCAL_RADIUS:=22.0
+const OFFER_REFRESH:=.15
 const SIZE_HINT:=preload("res://scripts/puzzle_size_hint.gd")
 const HIDE_SEEK := preload("res://scripts/quest_hide_seek.gd")
 const HIDE_JOB := "kids_hide_seek"
@@ -125,6 +127,7 @@ var rocco_job: Node
 var schedule = SIDE_JOB_SCHEDULE.new()
 var anti:Node
 var offer_art:Node3D
+var _offer_refresh_left:=0.0
 # Only transient rhythm windows. The accepted phase lives in the durable
 # side-job ledger; no half-finished timing cue can survive a save/reload.
 var _alf_cue_until := -1.0
@@ -242,7 +245,7 @@ func _clear_snowman_anchor() -> void:
 	_snowman_anchor_phase=-1
 
 
-func _sync_snowman_anchor() -> void:
+func _sync_snowman_anchor(local_art:=true) -> void:
 	if state.get(SNOWMAN_JOB)!="on":
 		if is_instance_valid(_snowman_anchor):_clear_snowman_anchor()
 		return
@@ -252,6 +255,7 @@ func _sync_snowman_anchor() -> void:
 		if is_instance_valid(_snowman_anchor):_clear_snowman_anchor()
 		return
 	if is_instance_valid(_snowman_anchor) and _snowman_anchor.get_parent()==sm and _snowman_anchor_phase==phase:
+		_snowman_local_art(sm,local_art)
 		return
 	_clear_snowman_anchor()
 	_snowman_anchor=Node3D.new()
@@ -262,6 +266,15 @@ func _sync_snowman_anchor() -> void:
 	spot.y=main.level.terrain.ground_y(spot.x,spot.z)+.02
 	_snowman_anchor.global_position=spot
 	_snowman_anchor_phase=phase
+	_snowman_local_art(sm,local_art)
+
+
+func _snowman_local_art(sm,local_art:bool)->void:
+	if not is_instance_valid(_snowman_anchor):return
+	if not local_art:
+		for child in _snowman_anchor.get_children():CARRIER_SEATS.free_prop(child)
+		return
+	if _snowman_anchor.get_child_count()>0:return
 	# A small loose pile using the exact snowman's native snow material
 	# marks the next physical pat. No extra snowman or collision volume.
 	for item in [[Vector3(-.15,.055,0),Vector3(.32,.20,.34)],[Vector3(.09,.075,.055),Vector3(.45,.24,.37)],[Vector3(.05,.042,-.14),Vector3(.23,.15,.27)]]:
@@ -276,7 +289,7 @@ func _sync_snowman_anchor() -> void:
 func snowman_target(slot: int):
 	if state.get(SNOWMAN_JOB)!="on" or carrier_seat.get(SNOWMAN_JOB,0)!=slot:return null
 	if snowman_phase()==SNOWMAN_PATS.size():return main.folk.by_name.get("Tiny")
-	_sync_snowman_anchor()
+	_sync_snowman_anchor(_near_any(_quest_seat_pets(),_snowman(),LOCAL_RADIUS))
 	return _snowman_anchor
 
 
@@ -411,8 +424,8 @@ func restore(value) -> void:
 			completed_seats[k]=CARRIER_SEATS.read_slot(saved.get("seat",1))
 			done_count += 1
 	_refresh_hat()
-	_sync_snowman_anchor()
-	_sync_gomez()
+	_sync_snowman_anchor(false)
+	_sync_gomez(false)
 	_sync_granny()
 	if is_instance_valid(anti):anti.restore(jobs.get("_anti",{}))
 
@@ -514,9 +527,12 @@ func _hide_actor_clearance()->void:
 		for pet in main.all_pets():
 			if is_instance_valid(pet):kid.hide_seek_ignore(pet)
 
-func _hide_tick()->void:
+func _hide_tick(local_pets=null)->void:
 	if state.get(HIDE_JOB)!="on":return
+	if local_pets==null:local_pets=_quest_seat_pets()
+	var local:=_hide_area(local_pets)
 	if not _hide_started:
+		if not local:return
 		if not is_instance_valid(_snowman()):return
 		if Time.get_ticks_msec()<_hide_plan_retry_ms:return
 		_hide_plan_retry_ms=Time.get_ticks_msec()+1000
@@ -526,7 +542,7 @@ func _hide_tick()->void:
 		if _hide_routes.size()!=3:return
 		_hide_begin(_hide_restore)
 	if _hide_ready:return
-	_hide_actor_clearance()
+	if local:_hide_actor_clearance()
 	for i in 3:
 		if hide_mask&(1<<i):continue
 		var kid=HIDE_SEEK.kid(main,i)
@@ -535,8 +551,8 @@ func _hide_tick()->void:
 		# The logical schedule can reach its destination while unloaded.
 		if kid.extra.get("hide_seek_mode","")=="hiding" and not kid.has_visual():
 			var nearby:=false
-			for p in main.all_pets():
-				if is_instance_valid(p) and p.controlled and p.global_position.distance_to(kid.global_position)<40.0:nearby=true
+			for p in local_pets:
+				if _near_node(p,kid,40.0):nearby=true
 			if not nearby:
 				kid.global_position=_hide_routes[i][-1]
 				HIDE_SEEK.assign(kid,[],"hidden")
@@ -843,7 +859,7 @@ func _clear_gomez()->void:
 	CARRIER_SEATS.free_prop(props.get(GOMEZ_JOB));props.erase(GOMEZ_JOB)
 	CARRIER_SEATS.free_prop(_gomez_anchor);_gomez_anchor=null;_gomez_anchor_phase=-1
 
-func _sync_gomez()->void:
+func _sync_gomez(local_art:=true)->void:
 	var phase:=gomez_phase()
 	if state.get(GOMEZ_JOB)!="on" or phase<0 or phase>2:
 		_clear_gomez();return
@@ -855,15 +871,22 @@ func _sync_gomez()->void:
 		cargo=GOMEZ_FUEL.firewood()
 		cargo.position=Vector3(.0,p.body_h*.84,-.22)
 		p.model_root.add_child(cargo);props[GOMEZ_JOB]=cargo
-	if _gomez_anchor_phase==phase and is_instance_valid(_gomez_anchor):return
+	if _gomez_anchor_phase==phase and is_instance_valid(_gomez_anchor):
+		_gomez_local_art(phase,local_art);return
 	CARRIER_SEATS.free_prop(_gomez_anchor);_gomez_anchor=null;_gomez_anchor_phase=-1
 	if phase==2 or not is_instance_valid(main.level):return
 	_gomez_anchor=Node3D.new()
 	_gomez_anchor.name="GomezFirewoodPickup" if phase==0 else "GomezBarrelApproach"
 	main.level.add_child(_gomez_anchor)
 	_gomez_anchor.global_position=GOMEZ_FUEL.point(GOMEZ_FUEL.SUPPLY if phase==0 else GOMEZ_FUEL.DELIVERY)
-	if phase==0:_gomez_anchor.add_child(GOMEZ_FUEL.firewood(.64))
 	_gomez_anchor_phase=phase
+	_gomez_local_art(phase,local_art)
+
+func _gomez_local_art(phase:int,local_art:bool)->void:
+	if not is_instance_valid(_gomez_anchor) or phase!=0:return
+	if local_art and _gomez_anchor.get_child_count()==0:_gomez_anchor.add_child(GOMEZ_FUEL.firewood(.64))
+	elif not local_art:
+		for child in _gomez_anchor.get_children():CARRIER_SEATS.free_prop(child)
 
 func gomez_target(slot:int):
 	if state.get(GOMEZ_JOB)!="on" or carrier_seat.get(GOMEZ_JOB,0)!=slot:return null
@@ -999,86 +1022,132 @@ func _sync_carriers() -> void:
 			_make_crate(p)
 
 
+## Seat interest comes exclusively from genuine controlled local seats
+## and host-authenticated remote owners. No camera, guest puppet or wandering
+## unselected companion can activate a physical quest.
+func _quest_seat_pets()->Array:
+	var pets:Array=[]
+	for pl in main.players:
+		if CARRIER_SEATS.eligible(main,pl.pet):pets.append(pl.pet)
+	return pets
+
+static func _near_node(p:Node3D,n,reach:float)->bool:
+	return is_instance_valid(p) and is_instance_valid(n) and p.global_position.distance_squared_to(n.global_position)<=reach*reach
+
+static func _near_any(pets:Array,n,reach:float)->bool:
+	for p in pets:
+		if _near_node(p,n,reach):return true
+	return false
+
+func _hide_area(pets:Array)->bool:
+	if _near_any(pets,_snowman(),40.0):return true
+	for i in 3:
+		if _near_any(pets,HIDE_SEEK.kid(main,i),40.0):return true
+	return false
+
+func _gomez_area(pets:Array)->bool:
+	if _near_any(pets,_gomez_actor(),LOCAL_RADIUS):return true
+	if is_instance_valid(_gomez_anchor):return _near_any(pets,_gomez_anchor,LOCAL_RADIUS)
+	var phase:=gomez_phase()
+	if phase==0:
+		var at:=GOMEZ_FUEL.point(GOMEZ_FUEL.SUPPLY)
+		for p in pets:
+			if p.global_position.distance_squared_to(at)<=LOCAL_RADIUS*LOCAL_RADIUS:return true
+	return false
+
+func _hat_contact(p:Pet)->void:
+	var anchor=props.get("hat")
+	if state.get("hat")=="on" and carrier.get("hat")==p and is_instance_valid(anchor) and anchor.visible and hat_delivered and is_instance_valid(_hat_visual) and _hat_visual.can_pick_up() and _near_node(p,anchor,1.6):
+		_pick_up_hat(p)
+
+# One physical press may be consumed only once; gate each actual action
+# by its giver or current real objective before invoking specialized logic.
+func _local_press(p:Pet)->void:
+	for k in JOBS:
+		if not _fresh(p):return
+		var j:Dictionary=JOBS[k]
+		var giver=main.folk.by_name.get(j.giver)
+		var local_giver:=_near_node(p,giver,REACH)
+		if k_is_anti(k):
+			if local_giver:anti.press(k,p)
+			continue
+		if k==ALF_JOB:
+			if local_giver:alf_band_press(p,_alf_actor())
+			continue
+		if k==GRANNY_JOB:
+			if local_giver or (state[k]=="on" and _near_node(p,_granny_anchor,REACH)):granny_stall_press(p,_granny_actor())
+			continue
+		if k==GOMEZ_JOB:
+			if local_giver or (state[k]=="on" and _near_node(p,_gomez_anchor,REACH)):gomez_stall_press(p,_gomez_actor())
+			continue
+		if local_giver and _can_offer(k) and not giver.hidden_for_player and _offer_ready(k,p,giver):
+			_seen[p]=p.last_interact_t
+			_take(k,p,giver)
+			continue
+		if state[k]!="on":continue
+		var to=main.folk.by_name.get(j.to)
+		if k==HIDE_JOB:
+			if p==_hide_pet() and _hide_area([p]) and _hide_find(p):_seen[p]=p.last_interact_t
+			continue
+		if k==MILK_JOB:
+			if _milk_owner(p) and _near_node(p,_milk_counter(),1.8) and _milk_can_deliver(p):
+				_seen[p]=p.last_interact_t
+				_finish(k,p,to)
+			continue
+		if k==SNOWMAN_JOB:
+			if not _snowman_owner(p):continue
+			if _near_node(p,_snowman_anchor,REACH) and _snowman_pat(p):
+				_seen[p]=p.last_interact_t
+			elif _near_node(p,to,REACH):
+				_seen[p]=p.last_interact_t
+				if snowman_phase()==SNOWMAN_PATS.size():_finish(k,p,to)
+				else:to.say(j.wait)
+			continue
+		if not _near_node(p,to,REACH):continue
+		_seen[p]=p.last_interact_t
+		if carrier.get(k)==p and (not j.get("find",false) or hat_recovered) and (not j.get("trial",false) or trial_done):
+			_finish(k,p,to)
+		elif giver and to==giver: giver.say(j.wait)
+
+
 func _process(dt: float) -> void:
 	if main == null or main.folk == null or not main.is_playing() or main.guest or main.get("in_cutscene")==true:
 		if is_instance_valid(offer_art) and not (is_instance_valid(main) and main.guest):offer_art.clear()
+		_offer_refresh_left=0.
 		return
-	_sync_carriers()
-	_sync_gomez()
-	_sync_granny()
-	_sync_hat_visual(dt)
+	var pets:=_quest_seat_pets()
+	# Lightweight durable clock, expiry and cargo ownership continue even
+	# away from objectives. Only local presentation/interaction is leased.
 	_queen_clock += dt
-	_queen_conversation()
-	# Ordinary side-job offers and gold are owned by offline play or host.
-	if main.guest:
-		return
 	schedule.advance(dt,true,true)
 	var active_seats:Array=[]
 	for pl in main.players:
-		if not pl.leaving and CARRIER_SEATS.eligible(main,pl.pet) and not pl.pet.menu_input_blocked:active_seats.append(pl.slot)
+		if pl.pet in pets and not pl.pet.menu_input_blocked:active_seats.append(pl.slot)
 	for id in schedule.expire(dt,active_seats):
 		_reset_job(id,true)
+	_sync_carriers()
+	if state.get(GOMEZ_JOB)=="on" or is_instance_valid(_gomez_anchor) or props.has(GOMEZ_JOB):_sync_gomez(_gomez_area(pets))
+	if state.get(GRANNY_JOB)=="on" or is_instance_valid(_granny_anchor):_sync_granny()
+	if state.get("hat")=="on" or is_instance_valid(_hat_visual):_sync_hat_visual(dt)
+	if state.get(SNOWMAN_JOB)=="on" or is_instance_valid(_snowman_anchor):_sync_snowman_anchor(_near_any(pets,_snowman(),LOCAL_RADIUS))
 	anti.step(dt)
-	_update_offer_art()
-	_sync_snowman_anchor()
-	rocco_job.step(dt,_seen)
-	_hide_tick()
-	_hide_puzzle_size_hint(dt)
-	for p in main.all_pets():
-		if not CARRIER_SEATS.eligible(main,p,true):
-			continue
-		for k in JOBS:
-			var pressed:bool=_fresh(p)
-			if k_is_anti(k):
-				anti.press(k,p)
-				continue
-			if k==ALF_JOB:
-				alf_band_press(p,_alf_actor())
-				continue
-			if k==GRANNY_JOB:
-				granny_stall_press(p,_granny_actor())
-				continue
-			if k==GOMEZ_JOB:
-				gomez_stall_press(p,_gomez_actor())
-				continue
-			var j: Dictionary = JOBS[k]
-			var giver = main.folk.by_name.get(j.giver)
-			var to = main.folk.by_name.get(j.to)
-			if _can_offer(k) and pressed and is_instance_valid(giver) and not giver.hidden_for_player and p.global_position.distance_to(giver.global_position) < REACH \
-					and _offer_ready(k,p,giver):
-				_seen[p] = p.last_interact_t
-				_take(k, p, giver)
-			elif state[k] == "on":
-				if k==HIDE_JOB:
-					if pressed and _seen.get(p,-1.0)!=p.last_interact_t and _hide_find(p):
-						_seen[p]=p.last_interact_t
-					continue
-				if k==MILK_JOB:
-					if not pressed or _seen.get(p,-1.0)==p.last_interact_t or not _milk_can_deliver(p):continue
-					_seen[p]=p.last_interact_t
-					_finish(k,p,to)
-					continue
-				if k==SNOWMAN_JOB:
-					if not pressed or _seen.get(p,-1.0)==p.last_interact_t or not _snowman_owner(p):continue
-					if _snowman_pat(p):
-						_seen[p]=p.last_interact_t
-					elif is_instance_valid(to) and p.global_position.distance_to(to.global_position)<REACH:
-						_seen[p]=p.last_interact_t
-						if snowman_phase()==SNOWMAN_PATS.size():_finish(k,p,to)
-						else:to.say(j.wait)
-					continue
-				if j.get("find", false) and carrier.get(k) == p and props.has(k) and props[k].visible and hat_delivered and is_instance_valid(_hat_visual) and _hat_visual.can_pick_up() \
-						and p.global_position.distance_to(props[k].global_position) < 1.6:
-					_pick_up_hat(p)
-				elif pressed and to and p.global_position.distance_to(to.global_position) < REACH:
-					_seen[p] = p.last_interact_t
-					if carrier.get(k) == p and (not j.get("find", false) or hat_recovered) and (not j.get("trial",false) or trial_done):
-						_finish(k, p, to)
-					elif giver and to == giver:
-						giver.say(j.wait)
+	_queen_conversation(pets)
+	rocco_job.step(dt,_seen,pets)
+	if state.get(HIDE_JOB)=="on":
+		_hide_tick(pets)
+		_hide_puzzle_size_hint(dt)
+	for p in pets:
+		if not CARRIER_SEATS.eligible(main,p,true):continue
+		# Automatic hat pickup remains a real local contact, not a press.
+		if state.get("hat")=="on":_hat_contact(p)
+		if _fresh(p):_local_press(p)
+	_offer_refresh_left-=dt
+	if _offer_refresh_left<=0.:
+		_offer_refresh_left=OFFER_REFRESH
+		_update_offer_art()
 
 
-func _queen_conversation() -> void:
+func _queen_conversation(local_pets=null) -> void:
 	var valley: Valley = main.level.valley if main.level else null
 	if valley == null or not is_instance_valid(valley.queen_prompt):
 		return
@@ -1087,6 +1156,8 @@ func _queen_conversation() -> void:
 	prompt.hide()
 	if queen == null or queen.hidden_for_player or queen.global_position.distance_to(valley.nest) > 4.6:
 		return
+	if local_pets==null:local_pets=_quest_seat_pets()
+	if not _near_any(local_pets,queen,8.0):return
 	var ready := _queen_clock - _queen_press_time > 0.52
 	for pl in main.players:
 		var p: Pet = pl.pet
@@ -1307,8 +1378,8 @@ func network_visual_rows(viewer:Pet,slot:int)->Array:
 		if rocco_job.stage==3 and is_instance_valid(rocco_job.clapper) and rocco_job.clapper.global_position.distance_to(viewer.global_position)<30.:
 			rows.append(["rocco:bell","rocco_restored",Vector3(0,-.40,0),"",null])
 	if carrier_seat.get("hat",0)==slot and state.get("hat")=="on":_wire_drop(rows,"drop:hat","hat",_hat_visual,viewer)
-	if carrier_seat.get(SNOWMAN_JOB,0)==slot and state.get(SNOWMAN_JOB)=="on":_wire_prop(rows,"snowman:pat","snow_pat",_snowman_anchor,viewer)
-	if carrier_seat.get(GOMEZ_JOB,0)==slot and state.get(GOMEZ_JOB)=="on" and gomez_phase()==0:
+	if carrier_seat.get(SNOWMAN_JOB,0)==slot and state.get(SNOWMAN_JOB)=="on" and is_instance_valid(_snowman_anchor) and _snowman_anchor.get_child_count()>0:_wire_prop(rows,"snowman:pat","snow_pat",_snowman_anchor,viewer)
+	if carrier_seat.get(GOMEZ_JOB,0)==slot and state.get(GOMEZ_JOB)=="on" and gomez_phase()==0 and is_instance_valid(_gomez_anchor) and _gomez_anchor.get_child_count()>0:
 		_wire_prop(rows,"gomez:pickup","logs_pickup",_gomez_anchor,viewer)
 	var sm=_snowman()
 	if is_instance_valid(sm) and sm.global_position.distance_to(viewer.global_position)<30.:

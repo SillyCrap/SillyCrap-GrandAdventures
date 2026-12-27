@@ -183,6 +183,23 @@ func run():
   check(offer("tiny_snowman"),"deterministic real Tiny offer")
   check(await click(p,near(host.folk.by_name.Tiny,Vector3(0,0,1.2)),"snow_start") and q.state.tiny_snowman=="on" and q.carrier_seat.tiny_snowman==2,"real remote B accepts Tiny")
   check(await wait_for(func():return exists("snow_seen")),"guest actual private journal and nearby loose snow pile")
+  var pat=q._snowman_anchor
+  var away:Vector3=q.rocco_job.cache.global_position+Vector3(0,0,-8)
+  var remaining:float=q.schedule.remaining("tiny_snowman")
+  p1.global_position=away;p.global_position=away+Vector3(2,0,0)
+  q._process(.25)
+  check(q._snowman_anchor==pat and pat.get_child_count()==0 and q.snowman_target(2)==pat and pat.get_child_count()==0,"both seats away unload snow objective art but compass retains same point")
+  check(q.schedule.remaining("tiny_snowman")<remaining and q.state.tiny_snowman=="on" and q.carrier_seat.tiny_snowman==2,"away accepted clock and remote claim remain live")
+  mark("snow_away")
+  check(await wait_for(func():return exists("snow_away_seen")),"guest nearby art actually releases after leaving area")
+  p1.global_position=pat.global_position;p1.power_t+=.31;p1.last_interact_t=p1.power_t
+  q._process(.05)
+  check(pat.get_child_count()==3 and q.snowman_phase()==0 and game.gold_for(1)==9,"local seat alone remounts area but cannot act on guest's quest")
+  p1.global_position=away;p.global_position=pat.global_position
+  q._process(.05)
+  check(pat.get_child_count()==3 and q.snowman_phase()==0,"remote seat alone keeps original local objective resident")
+  mark("snow_back")
+  check(await wait_for(func():return exists("snow_back_seen")),"guest actual snow art remounts without duplicate")
   for i in 3:
    q._sync_snowman_anchor()
    check(await click(p,q._snowman_anchor.global_position,"snow_"+str(i)) and q.snowman_phase()==i+1,"remote native snow pat %d"%i)
@@ -196,6 +213,12 @@ func run():
   check(await click(p,q._milk_counter().global_position,"milk_finish") and q.state.carl_milk_run=="done" and game.gold_for(2)==3,"remote actual counter delivery pays two")
   check(offer("gomez_barrel"),"deterministic Gomez offer")
   check(await click(p,near(host.folk.by_name.Gomez,Vector3(-.85,0,0)),"logs_start") and q.state.gomez_barrel=="on","remote Gomez job accepted")
+  var logs=q._gomez_anchor
+  p1.global_position=away;p.global_position=away
+  q._process(.20)
+  check(q.gomez_phase()==0 and q._gomez_anchor==logs and logs.get_child_count()==0 and q.gomez_target(2)==logs,"distant authored fuel geometry releases, logical optional map target persists")
+  p.global_position=logs.global_position;q._process(.05)
+  check(logs.get_child_count()==1 and logs.get_child(0).get_meta("fuel_source","")!="","remote approach remounts exactly one authentic split-log asset")
   q._sync_gomez()
   check(await click(p,q._gomez_anchor.global_position,"logs_pickup") and q.gomez_phase()==1,"remote real logs pickup")
   check(await wait_for(func():return exists("logs_seen")),"guest sees carried authentic firewood")
@@ -262,6 +285,15 @@ func run():
   check(await click(p,near(rocco.referee),"rocco_done") and rocco.stage==3 and game.gold_for(2)==16,"remote restored bell three-gold reward")
   check(offer("kids_hide_seek"),"deterministic hide-and-seek offer")
   check(await click(p,near(host.folk.by_name.Tiny,Vector3(0,0,1.2)),"hide_start") and q.state.kids_hide_seek=="on" and q._hide_routes.size()==3,"remote actual authored three hiding routes")
+  var hide_save=q.to_save()
+  p1.global_position=away;p.global_position=away
+  q.restore(hide_save)
+  var before_hide:float=q.schedule.remaining("kids_hide_seek")
+  q._process(.25);q._process(.25)
+  check(q.state.kids_hide_seek=="on" and not q._hide_started and q._hide_routes.is_empty() and q._hide_plan_retry_ms==0 and q.schedule.remaining("kids_hide_seek")<before_hide,"loaded far-away hide quest keeps logical clock without surveying routes")
+  p.global_position=host.folk.by_name.Tiny.global_position+Vector3(0,0,1.2)
+  q._process(.05)
+  check(q._hide_started and q._hide_routes.size()==3,"remote approach restores actual saved hide route survey")
   # Advance the real NPC route mode along native validated paths; scoped
   # fixture disables unrelated town AI, not the route or actual contact.
   for i in 3:
@@ -280,6 +312,18 @@ func run():
   check(q.state.kids_hide_seek=="done" and game.gold_for(2)==18 and game.gold_for(1)==9,"remote hide-and-seek two-gold reward, host unchanged")
   mark("done")
   check(await wait_for(func():return exists("final_seen")),"guest final private completion and wallet confirmed")
+  # New local owner after completed remote jobs: use an actual B stamp,
+  # then a test-shortened countdown rather than waiting 20 minutes.
+  for i in 620:q.schedule.advance(1.,true,true)
+  check(offer("gomez_barrel"),"local repeat offer after ordinary cooldown")
+  p1.global_position=near(host.folk.by_name.Gomez,Vector3(-.85,0,0))
+  p1.power_t+=.31;p1.last_interact_t=p1.power_t
+  q._process(.02)
+  check(q.state.gomez_barrel=="on" and q.carrier_seat.gomez_barrel==1,"local real press can accept nearby job after remote completion")
+  p1.global_position=away
+  if q.state.gomez_barrel=="on":q.schedule._accepted["gomez_barrel"].remaining=.02
+  q._process(.05)
+  check(q.state.gomez_barrel=="" and not is_instance_valid(q._gomez_anchor) and game.gold_for(1)==9,"away local quest expires with no reward or retained prop")
  else:
   check(await wait_for(func():return exists("server")),"server ready");check(net.join("127.0.0.1"),"native guest connects")
   check(await wait_for(func():return net.is_guest()),"guest welcome")
@@ -292,6 +336,8 @@ func run():
    Input.action_press("p1_interact");await create_timer(.14).timeout;Input.action_release("p1_interact");await create_timer(.14).timeout
    if tag=="snow_start":
     check(await wait_for(func():return net.guest_side_jobs.any(func(j):return j.id=="tiny_snowman") and is_instance_valid(net._side_visual) and net._side_visual.live.has("snowman:pat")),"private journal + actual loose snow visual");mark("snow_seen")
+    check(await wait_for(func():return exists("snow_away") and not net._side_visual.live.has("snowman:pat")),"remote visual lease retired away, private journal still present");mark("snow_away_seen")
+    check(await wait_for(func():return exists("snow_back") and net._side_visual.live.has("snowman:pat")),"same remote local visual lease restored");mark("snow_back_seen")
    elif tag=="milk_start":
     check(await wait_for(func():return "Clover’s sealed milk pail" in net.guest_side_cargo and is_instance_valid(net._side_visual) and net._side_visual.live.has("cargo:carl_milk_run")),"guest pail art/cargo");mark("milk_seen")
    elif tag=="logs_pickup":

@@ -40,7 +40,7 @@ func _process(dt:float)->void:
 		if not is_instance_valid(actor) or not actor.has_visual() or actor.hidden_for_player or not actor.is_visible_in_tree() or not actor.model.is_visible_in_tree():
 			label.hide();label.queue_free();live.erase(key);continue
 		var anchor:Vector3=actor.model.global_position+Vector3.UP*(actor.height+.38)
-		var skeleton=label.get_meta("head_skeleton",null)
+		var skeleton=label.get_meta("head_skeleton") if label.has_meta("head_skeleton") else null
 		if is_instance_valid(skeleton):
 			var head:Vector3=skeleton.global_transform*skeleton.get_bone_global_pose(int(label.get_meta("head_bone"))).origin
 			anchor=Vector3(head.x,maxf(anchor.y,head.y+actor.height*.36),head.z)

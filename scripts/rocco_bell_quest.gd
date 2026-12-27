@@ -158,17 +158,24 @@ func offer_available()->bool:
 	var w:Dictionary=q.schedule.window("Ringside Rocco")
 	return w.open and absi(("%d|Rocco|%s"%[q.schedule._seed,w.index]).hash())%100<80
 
-func step(_dt: float, seen: Dictionary) -> void:
+func step(_dt: float, seen: Dictionary, eligible_pets=null) -> void:
 	if main.guest or not is_instance_valid(referee) or not is_instance_valid(cache):
 		return
 	_credit_delay=maxf(0.0,_credit_delay-_dt)
-	_sync_cache_visual(_dt)
+	if eligible_pets==null:
+		eligible_pets=[]
+		for pl in main.players:
+			if CARRIER_SEATS.eligible(main,pl.pet):eligible_pets.append(pl.pet)
+	var local:Array=[]
+	for p in eligible_pets:
+		if p.global_position.distance_squared_to(referee.global_position)<=KEEP_RADIUS*KEEP_RADIUS or p.global_position.distance_squared_to(cache.global_position)<=KEEP_RADIUS*KEEP_RADIUS:local.append(p)
+	if local.is_empty():_clear_cache_visual()
+	elif stage==Stage.FIND or is_instance_valid(_cache_drop):_sync_cache_visual(_dt)
 	if stage==Stage.RETURN:
 		_sync_carrier()
 	prompt.hide()
 	clue.hide()
-	for pl in main.players:
-		var p: Pet=pl.pet
+	for p:Pet in local:
 		if not CARRIER_SEATS.eligible(main,p,true):
 			continue
 		var dist:=p.global_position.distance_to(referee.global_position)
