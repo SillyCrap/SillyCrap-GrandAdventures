@@ -2,12 +2,18 @@ extends RefCounted
 ## Value-only catalogue and per-seat/per-character wardrobe. All gold/stock
 ## requests pass through the real host's numbered living Pet and vendor.
 const STOCK:=preload("res://scripts/shop_stock.gd")
+const BOG:=preload("res://scripts/bog_retail_sites.gd")
 const DIR:="res://assets/models/cosmetics/"
-const IDS:=["lantern_party_balloon","walter_cloud_helmet","ralph_squeak_boots"]
+const IDS:=["lantern_party_balloon","walter_cloud_helmet","ralph_squeak_boots","bog_moss_mantle","bog_honey_medallion","bog_cattail_hatpin","bog_frog_kettle","bog_lilypad_parasol"]
 const CATALOG:={
- "lantern_party_balloon":{"character":"stiffles","label":"Lantern Party Balloon","vendor":"Noodles","region":"Lantern Town","price":5,"assets":["lantern_party_balloon.glb"]},
- "walter_cloud_helmet":{"character":"walter","label":"Cloud-Pilot Helmet","vendor":"Pipkin","region":"Cloud Dock","price":7,"assets":["walter_cloud_helmet.glb"]},
- "ralph_squeak_boots":{"character":"ralph","label":"Squeaky Bog Boots","vendor":"Mittens McSpool","region":"Jade Valley","price":6,"assets":["ralph_squeak_boot_left.glb","ralph_squeak_boot_right.glb"]}
+ "lantern_party_balloon":{"character":"stiffles","slot":"back","label":"Lantern Party Balloon","vendor":"Noodles","region":"Lantern Town","price":5,"assets":["lantern_party_balloon.glb"]},
+ "walter_cloud_helmet":{"character":"walter","slot":"head","label":"Cloud-Pilot Helmet","vendor":"Pipkin","region":"Cloud Dock","price":7,"assets":["walter_cloud_helmet.glb"]},
+ "ralph_squeak_boots":{"character":"ralph","slot":"feet","label":"Squeaky Bog Boots","vendor":"Mittens McSpool","region":"Jade Valley","price":6,"assets":["ralph_squeak_boot_left.glb","ralph_squeak_boot_right.glb"]},
+ "bog_moss_mantle":{"character":"stiffles","slot":"back","label":"Moss Mantle","vendor":BOG.EXCHANGE,"region":"Honey Bog","price":4,"assets":["stiffles_bog_moss_mantle.glb"],"fit":[["stiffles_bog_moss_mantle.glb","hips",Vector3(0,.075,-.35)]]},
+ "bog_honey_medallion":{"character":"stiffles","slot":"neck","label":"Honey Medallion","vendor":BOG.EXCHANGE,"region":"Honey Bog","price":2,"assets":["stiffles_bog_honey_medallion.glb"],"fit":[["stiffles_bog_honey_medallion.glb","neck",Vector3(0,.033,.205)]]},
+ "bog_cattail_hatpin":{"character":"stiffles","slot":"head","label":"Cattail Hatpin","vendor":BOG.EXCHANGE,"region":"Honey Bog","price":3,"assets":["stiffles_bog_cattail_hatpin.glb"],"fit":[["stiffles_bog_cattail_hatpin.glb","head",Vector3(-.16,.59,.646)]]},
+ "bog_frog_kettle":{"character":"larry","slot":"back","label":"Frog Kettle","vendor":BOG.TEA,"region":"Honey Bog","price":3,"assets":["larry_bog_frog_kettle.glb"],"fit":[["larry_bog_frog_kettle.glb","hips",Vector3(.24,.05,-.23)]]},
+ "bog_lilypad_parasol":{"character":"ralph","slot":"back","label":"Lily-Pad Parasol","vendor":BOG.EXCHANGE,"region":"Honey Bog","price":4,"assets":["ralph_bog_lilypad_parasol.glb"],"fit":[["ralph_bog_lilypad_parasol.glb","chest",Vector3(.10,.58,-.244)]]}
 }
 const RANGE:=4.0
 var _owned:Dictionary={}
@@ -39,6 +45,7 @@ static func player_pet(main,slot:int):
 static func near_vendor(main,pet,id:String)->bool:
  if not CATALOG.has(id) or not is_instance_valid(main.get("folk")) or not is_instance_valid(pet):return false
  var name_:String=CATALOG[id].vendor
+ if BOG.SITES.has(name_):return BOG.near(main,pet,name_,RANGE)
  var npc=main.folk.by_name.get(name_)
  return is_instance_valid(npc) and npc.is_inside_tree() and npc.visible and not npc.hidden_for_player and npc.global_position.distance_to(pet.global_position)<=RANGE
 
@@ -48,13 +55,48 @@ func reset()->void:
 func owns(slot:int,id:String)->bool:
  return id in _owned.get(slot,[])
 
+## Character-specific fit slots, stable catalogue ordering. Legacy
+## single-fit saves and callers retain their existing item-string form.
+const SLOTS:=["head","neck","back","feet","hands","waist","tail"]
+static func character_ids(character:String)->Array:
+ var out:Array=[]
+ for id in IDS:
+  if CATALOG[id].character==character:out.append(id)
+ return out
+
+func equipped_ids(slot:int,character:String)->Array:
+ var by_char:Dictionary=_equipped.get(slot,{})
+ var fit:Dictionary=by_char.get(character,{})
+ var out:Array=[]
+ for id in character_ids(character):
+  if fit.get(CATALOG[id].slot)==id:out.append(id)
+ return out
+
 func equipped(slot:int,character:String)->String:
- return str(_equipped.get(slot,{}).get(character,""))
+ var items:=equipped_ids(slot,character)
+ return str(items[0]) if not items.is_empty() else ""
+
+func _set_fit(slot:int,id:String,remove:=false)->void:
+ var info:Dictionary=CATALOG[id]
+ var by_char:Dictionary=_equipped.get(slot,{})
+ var fit:Dictionary=by_char.get(info.character,{})
+ if remove:
+  if fit.get(info.slot)==id:fit.erase(info.slot)
+ else:fit[info.slot]=id
+ if fit.is_empty():by_char.erase(info.character)
+ else:by_char[info.character]=fit
+ _equipped[slot]=by_char
 
 func to_save()->Dictionary:
  var rows:Dictionary={}
  for slot in range(1,6):
-  rows[str(slot)]={"owned":_owned.get(slot,[]).duplicate(),"equipped":_equipped.get(slot,{}).duplicate()}
+  var saved_fit:Dictionary={}
+  for character in _equipped.get(slot,{}):
+   var fit:Dictionary=_equipped[slot][character]
+   var items:=equipped_ids(slot,character)
+   if items.size()==1:saved_fit[character]=items[0]
+   elif not items.is_empty():saved_fit[character]=fit.duplicate()
+  rows[str(slot)]={"owned":_owned.get(slot,[]).duplicate(),"equipped":saved_fit}
  return rows
 
 func restore(data:Variant)->void:
@@ -69,13 +111,12 @@ func restore(data:Variant)->void:
    for id in IDS:
     if id in raw:owned.append(id)
   _owned[slot]=owned
-  var fit:Dictionary={}
   raw=row.get("equipped",{})
-  if raw is Dictionary:
-   for id in owned:
-    var character:String=CATALOG[id].character
-    if raw.get(character)==id:fit[character]=id
-  _equipped[slot]=fit
+  if not raw is Dictionary:continue
+  for id in owned:
+   var item:Dictionary=CATALOG[id]
+   var char_fit:Variant=raw.get(item.character)
+   if (char_fit is String and char_fit==id) or (char_fit is Dictionary and char_fit.get(item.slot)==id):_set_fit(slot,id)
 
 ## The caller can't nominate another character or vendor, choose a price,
 ## provide a balance, or grant an outfit. Purchase auto-equips; re-equip is free.
@@ -88,10 +129,7 @@ func request(main,g,slot:int,id:String,action:String)->String:
  if _busy.has(slot):return "busy"
  if action=="toggle":
   if not owns(slot,id):return "unavailable"
-  var fit:Dictionary=_equipped.get(slot,{})
-  if fit.get(info.character)==id:fit.erase(info.character)
-  else:fit[info.character]=id
-  _equipped[slot]=fit
+  _set_fit(slot,id,id in equipped_ids(slot,info.character))
   return "ok"
  if owns(slot,id):return "already_owned"
  if not near_vendor(main,pet,id):return "too_far"
@@ -101,24 +139,23 @@ func request(main,g,slot:int,id:String,action:String)->String:
  if result=="ok":
   var owned:Array=_owned.get(slot,[])
   owned.append(id);_owned[slot]=owned
-  var fit:Dictionary=_equipped.get(slot,{})
-  fit[info.character]=id;_equipped[slot]=fit
+  _set_fit(slot,id)
  _busy.erase(slot)
  return result
 
-## Private ownership/stock; all three rows in fixed order. Public worn item
-## projection uses character IDs only, never another seat's inventory.
+## Private current-character stock/ownership only. The host never
+## projects other characters' inventories or global catalogue quantities.
 func projection(main,slot:int)->Array:
  var out:Array=[]
  var pet=player_pet(main,slot)
- for id in IDS:
+ if not is_instance_valid(pet):return out
+ var fits:=equipped_ids(slot,pet.who)
+ for id in character_ids(pet.who):
   var info:Dictionary=CATALOG[id]
   var status:Dictionary={}
-  var nearby:=false
-  if is_instance_valid(pet) and pet.who==info.character and assets_present(id):
-   nearby=near_vendor(main,pet,id)
-   if nearby:status=main.folk.shop_stock.status(STOCK.item_key(info.vendor,id))
-  out.append([id,owns(slot,id),equipped(slot,info.character)==id,nearby,int(status.get("quantity",0)),str(status.get("cause","")),int(status.get("seconds",0))])
+  var nearby:bool=assets_present(id) and near_vendor(main,pet,id)
+  if nearby:status=main.folk.shop_stock.status(STOCK.item_key(info.vendor,id))
+  out.append([id,owns(slot,id),id in fits,nearby,int(status.get("quantity",0)),str(status.get("cause","")),int(status.get("seconds",0))])
  return out
 
 func worn(main)->Dictionary:
@@ -127,21 +164,47 @@ func worn(main)->Dictionary:
  for slot in range(1,6):
   var row=main.player(slot)
   if row==null or row.leaving or not is_instance_valid(row.pet) or not row.pet.controlled or row.pet.puppet:continue
-  var id:=equipped(slot,row.pet.who)
-  if CATALOG.has(id) and CATALOG[id].character==row.pet.who:out[row.pet.who]=id
+  var ids:=equipped_ids(slot,row.pet.who)
+  if ids.size()==1:out[row.pet.who]=ids[0]
+  elif not ids.is_empty():out[row.pet.who]=ids
+ return out
+
+static func visual_ids(value:Variant,character:String)->Array:
+ var raw:Array=[value] if value is String and not value.is_empty() else value if value is Array else []
+ var out:Array=[]
+ var used:Dictionary={}
+ for id in raw:
+  if not id is String or not CATALOG.has(id):continue
+  var info:Dictionary=CATALOG[id]
+  if info.character!=character or used.has(info.slot):continue
+  used[info.slot]=true;out.append(id)
  return out
 
 static func validate_view(rows:Variant,worn_:Variant)->bool:
- if not rows is Array or rows.size()!=IDS.size() or not worn_ is Dictionary or worn_.size()>IDS.size():return false
- for i in IDS.size():
-  var row:Variant=rows[i]
-  if not row is Array or row.size()!=7 or row[0]!=IDS[i] or not row[1] is bool or not row[2] is bool or not row[3] is bool or not row[4] is int or not row[5] is String or not row[6] is int:return false
+ if not rows is Array or rows.size()>20 or not worn_ is Dictionary or worn_.size()>5:return false
+ var ids:Array=[]
+ var character:=""
+ var equipped_slots:Dictionary={}
+ for row in rows:
+  if not row is Array or row.size()!=7 or not row[0] is String or not CATALOG.has(row[0]) or row[0] in ids or not row[1] is bool or not row[2] is bool or not row[3] is bool or not row[4] is int or not row[5] is String or not row[6] is int:return false
+  var c:String=CATALOG[row[0]].character
+  if character.is_empty():character=c
+  if c!=character:return false
+  ids.append(row[0])
+  if row[2]:
+   var slot_:String=CATALOG[row[0]].slot
+   if equipped_slots.has(slot_):return false
+   equipped_slots[slot_]=true
   if row[2] and not row[1] or row[4]<0 or row[4]>3 or row[5] not in ["","sold_out","thief"] or row[6]<0 or row[6]>180:return false
   if not row[3] and (row[4]!=0 or row[5]!="" or row[6]!=0):return false
   if row[4]>0 and (row[5]!="" or row[6]!=0):return false
- for character in worn_:
-  var id:Variant=worn_[character]
-  if not CATALOG.has(id) or CATALOG[id].character!=character:return false
+ if not ids.is_empty() and ids!=character_ids(character):return false
+ for c in worn_:
+  if not c is String:return false
+  var raw:Variant=worn_[c]
+  if not raw is String and not raw is Array:return false
+  var valid:=visual_ids(raw,c)
+  if valid.is_empty() or valid.size()!=(1 if raw is String else raw.size()):return false
  return true
 
 static func result_label(result:String)->String:

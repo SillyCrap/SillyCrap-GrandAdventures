@@ -8,7 +8,7 @@ const FIT:={
  "ralph_squeak_boots":[["ralph_squeak_boot_left.glb","foot.L",Vector3(-.16,.04,.02)],["ralph_squeak_boot_right.glb","foot.R",Vector3(.16,.04,.02)]]
 }
 const META:=&"cosmetic_wearable_mounts"
-var _requested:=""
+var _requested:Array=[]
 var _mounts:Array[Node3D]=[]
 var _sway:Node3D
 var _rotor:Node3D
@@ -36,15 +36,16 @@ func clear()->void:
  _squeak=null
 
 func auto_update(pet,dt:float)->void:
- var id:=""
+ var ids:Array=[]
  if pet.puppet:
-  id=str(pet.get_meta(&"cosmetic_remote_id",""))
+  ids=WARDROBE.visual_ids(pet.get_meta(&"cosmetic_remote_id",""),pet.who)
  elif pet.controlled and not pet.roster_dormant:
-  id=Game.wardrobe.equipped(Game.input_slot(pet.prefix),pet.who)
- if not pet.visible or not pet.model_root.visible or pet.roster_dormant:id=""
- if id!=_requested:
-  _requested=id;clear();pet._meshes.clear()
-  if WARDROBE.CATALOG.has(id) and WARDROBE.CATALOG[id].character==pet.who:mount(pet,id)
+  ids=Game.wardrobe.equipped_ids(Game.input_slot(pet.prefix),pet.who)
+ if not pet.visible or not pet.model_root.visible or pet.roster_dormant:ids=[]
+ if ids!=_requested:
+  _requested=ids.duplicate();clear();pet._meshes.clear()
+  for id in ids:
+   if WARDROBE.CATALOG.has(id) and WARDROBE.CATALOG[id].character==pet.who:mount(pet,id)
  if _mounts.is_empty():return
  var show_:bool=pet.visible and not pet.death_active and not pet.roster_dormant
  for attachment in _mounts:
@@ -67,18 +68,32 @@ func auto_update(pet,dt:float)->void:
 
 func mount(pet,id:String)->bool:
  var sk:Skeleton3D=pet._find_skeleton(pet.model)
- if not is_instance_valid(sk) or not FIT.has(id):return false
+ if not is_instance_valid(sk):return false
+ var pieces:Array=FIT.get(id,WARDROBE.CATALOG.get(id,{}).get("fit",[]))
+ if pieces.is_empty():return false
+ # Validate whole gear before any attachment, so a missing boot/bone
+ # cannot clear unrelated equipped slots.
+ var scenes:Array[Node3D]=[]
+ for piece in pieces:
+  if sk.find_bone(piece[1])<0:
+   for mesh in scenes:mesh.free()
+   return false
+  var parsed:=_scene(WARDROBE.DIR+piece[0])
+  if parsed==null:
+   for mesh in scenes:mesh.free()
+   return false
+  scenes.append(parsed)
  # Asset is authored in original rest-model axes about an explicit point.
  # Convert through the actual nested skeleton/model transform and bind rest
  # before constructing BoneAttachment3D children. Bone orientation varies.
- for piece in FIT[id]:
+ for i in pieces.size():
+  var piece:Array=pieces[i]
   var index:=sk.find_bone(piece[1])
-  if index<0:clear();return false
-  var mesh:=_scene(WARDROBE.DIR+piece[0])
-  if not is_instance_valid(mesh):clear();return false
+  var mesh:=scenes[i]
   var mount_node:=BoneAttachment3D.new()
   mount_node.name="Cosmetic_"+str(piece[1]).replace(".","_")
   mount_node.bone_idx=index
+  mount_node.set_meta("cosmetic_item",id)
   sk.add_child(mount_node)
   _mounts.append(mount_node)
   var authored:Transform3D=sk.global_transform.affine_inverse()*pet.model.global_transform*Transform3D(Basis.IDENTITY,piece[2])
@@ -96,7 +111,7 @@ func mount(pet,id:String)->bool:
 ## Actual grounded travel, separate from footprints (land/water have their
 ## own footprint systems). Silence in the air, menu, ragdoll, teleport, idle.
 func grounded_step(pet,before:Vector3,_dt:float,network:=false)->void:
- if _requested!="ralph_squeak_boots" or _mounts.size()!=2 or pet.menu_input_blocked or pet.fainted or pet.death_active or pet.rig and pet.rig.ragdolling:
+ if not "ralph_squeak_boots" in _requested or _mounts.size()<2 or pet.menu_input_blocked or pet.fainted or pet.death_active or pet.rig and pet.rig.ragdolling:
   _distance=0.;return
  if network:
   if not pet.puppet or pet.net_anim not in ["walk","run"]:_distance=0.;return

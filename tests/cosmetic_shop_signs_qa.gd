@@ -301,7 +301,7 @@ func run():
 		# signage; use the host's already authenticated destination.
 		p.global_position=p.net_pos;poll()
 		check(not row(BALLOON).is_empty() and not is_instance_valid(poster(BALLOON)) and p.who=="walter","wrong-character local viewer sees real clear sale sign")
-		check(not net.guest_wardrobe[0][1] and not net.guest_wardrobe[0][3],"private character-specific inventory remains separate")
+		check(net.guest_wardrobe.all(func(row):return row[0]!=BALLOON),"private character-specific inventory remains separate")
 		mark("initial")
 		check(await wait_for(func():return exists("stolen") and net.guest_wardrobe_notices.get(BALLOON,false)),"authenticated public theft status")
 		poll();var r:=row(BALLOON)

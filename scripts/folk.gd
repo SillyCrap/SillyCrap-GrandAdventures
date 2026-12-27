@@ -692,7 +692,9 @@ func shop_pitch(keeper: Npc, what: String) -> String:
 		return "Sold out! Back in %d seconds." % status.seconds
 	var pitch:String=item.pitch+" (B to buy)"
 	for id in WARDROBE.IDS:
-		if WARDROBE.CATALOG[id].vendor==keeper.char_name:pitch+=" • Wearables in Inventory."
+		if WARDROBE.CATALOG[id].vendor==keeper.char_name:
+			pitch+=" • Wearables in Inventory."
+			break
 	return pitch
 
 

@@ -1611,7 +1611,7 @@ func _sync_wardrobe(only_peer:int=0)->void:
 func _wardrobe_state(slot:int,rev:int,rows:Array,worn:Dictionary,ack:int,result:String,notices:Dictionary)->void:
 	if not is_guest() or slot!=my_slot or rev<=_wardrobe_revision or ack<0 or ack>_wardrobe_serial or not WARDROBE.validate_view(rows,worn) or not COSMETIC_SIGNS.valid_stolen_state(notices):return
 	if result not in ["","ok","unavailable","already_owned","too_far","sold_out","no_gold","busy"]:return
-	_wardrobe_revision=rev;_wardrobe_ack=ack;guest_wardrobe=rows.duplicate(true);guest_worn=worn.duplicate()
+	_wardrobe_revision=rev;_wardrobe_ack=ack;guest_wardrobe=rows.duplicate(true);guest_worn=worn.duplicate(true)
 	guest_wardrobe_result=result;guest_wardrobe_notices=notices.duplicate()
 	for p in main.all_pets():
 		if is_instance_valid(p) and p.puppet:p.set_meta(&"cosmetic_remote_id",guest_worn.get(p.who,""))

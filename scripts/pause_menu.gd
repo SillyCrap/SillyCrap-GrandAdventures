@@ -1505,19 +1505,22 @@ func _refresh_wardrobe()->void:
 	var rows:=_wardrobe_rows()
 	var has_look:=false
 	var note:="New outfits are being fitted to each character."
-	for i in WARDROBE.IDS.size():
-		var id:String=WARDROBE.IDS[i]
+	var lookup:Dictionary={}
+	for row in rows:
+		if row is Array and row.size()==7:lookup[row[0]]=row
+	var visiting:=""
+	var sold_out:=false
+	for id in WARDROBE.IDS:
 		var info:Dictionary=WARDROBE.CATALOG[id]
 		var button:Button=_wardrobe_buttons[id]
-		button.visible=who_==info.character
+		button.visible=who_==info.character and WARDROBE.assets_present(id)
 		if not button.visible:continue
 		has_look=true
-		note="%s • %s • cosmetic, no stat changes."%[info.vendor,info.region]
-		var row:Array=rows[i] if rows.size()==WARDROBE.IDS.size() else []
+		var row:Array=lookup.get(id,[])
 		button.disabled=true
 		button.text=info.label
-		if row.size()!=7:
-			note+=" Waiting for host.";continue
+		if row.size()!=7:continue
+		if row[3]:visiting="%s • %s"%[info.vendor,info.region]
 		if row[1]:
 			button.disabled=false
 			button.text=("Remove • " if row[2] else "Equip • ")+info.label
@@ -1526,22 +1529,25 @@ func _refresh_wardrobe()->void:
 			button.text="Buy & equip • %s • %dg"%[info.label,info.price]
 		elif row[3] and row[5]!="":
 			button.text="%s • %ds restock"%[info.label,row[6]]
-			note+=" Thief Cat took it all!" if row[5]=="thief" else " Sold out."
+			sold_out=sold_out or row[5]=="thief"
 		else:
-			button.text="%s • %dg"%[info.label,info.price]
-			note+=" Visit this counter to buy."
+			button.text="%s • %dg • %s"%[info.label,info.price,info.region]
 		if main.guest and main.net._wardrobe_serial!=main.net._wardrobe_ack:button.disabled=true
 	if has_look:
+		note=(visiting+" • " if visiting!="" else "Visit the indicated counter to buy. " )+"Cosmetic only. Fit by slot; owned items equip free."
+		if rows.is_empty() and main.guest:note+=" Waiting for host."
+		if sold_out:note+=" Thief Cat took some stock!"
 		var result:String=main.net.guest_wardrobe_result if main.guest and is_instance_valid(main.net) else _wardrobe_result
 		if not result.is_empty():note+=" "+WARDROBE.result_label(result)
 	_wardrobe_note.text=note
 
 func _wardrobe_action(id:String)->void:
 	if page!="inventory" or not WARDROBE.CATALOG.has(id):return
-	var rows:=_wardrobe_rows()
-	var index:int=WARDROBE.IDS.find(id)
-	if rows.size()!=WARDROBE.IDS.size():return
-	var action:String="toggle" if rows[index][1] else "buy"
+	var row:Array=[]
+	for candidate in _wardrobe_rows():
+		if candidate is Array and candidate.size()==7 and candidate[0]==id:row=candidate;break
+	if row.is_empty():return
+	var action:String="toggle" if row[1] else "buy"
 	if main.guest:
 		if is_instance_valid(main.net):main.net.request_wardrobe(id,action)
 	else:
