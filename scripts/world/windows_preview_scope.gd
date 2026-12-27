@@ -15,7 +15,10 @@ const HOST_PATH="terrain_stream/host_admission.res"
 const BUILDING_PATH="building_proxies/owner_certificate.res"
 
 static func requested()->bool:
- return OS.has_feature("template") and OS.get_name()=="Windows" and OS.has_feature("x86_64") and FLAG in OS.get_cmdline_user_args()
+ # Normal launch of an actual preview distribution automatically selects
+ # it. This marker is only a hint; PackageCache must still verify every
+ # byte and the signed platform/reference contract before admission.
+ return OS.has_feature("template") and OS.get_name()=="Windows" and OS.has_feature("x86_64") and (FLAG in OS.get_cmdline_user_args() or distribution_hint())
 
 # UI/updater distinction ONLY; not permission. The actual signed package
 # reader still verifies every byte and the explicit launch selection.

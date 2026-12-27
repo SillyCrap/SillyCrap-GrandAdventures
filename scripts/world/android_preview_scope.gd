@@ -5,6 +5,7 @@ extends RefCounted
 ## profile and imported bytes. This is only a view of immutable Linux reference
 ## evidence inside a distinct Android target package.
 const PREP=preload("res://scripts/land/high_prepared_generation.gd")
+const MODES=preload("res://scripts/world/stream_mode_scope.gd")
 const FEATURE="android_physical_preview"
 const MARKER="android_physical_preview"
 const CONTRACT="android_arm64_lite_plain_hardware_preview_v1"
@@ -93,17 +94,34 @@ static func inspect(m:Dictionary)->Dictionary:
  for key in ["terrain_stream","physical_stream_profile","building_proxy_owners","cave_owners"]:
   if not ref[key] is Dictionary:return {}
  if ref.terrain_stream.get("source_commit")!=ref.source_commit or ref.physical_stream_profile.get("source_commit")!=ref.source_commit:return {}
- # Only the exact minimal mobile reference scope; unsupported modes use the
- # ordinary world. No inferred mode/seat cross-product.
+ # Older signed mobile references have only the minimal independently
+ # observed fresh solo/pair scope. Expanded LAN reference packages must
+ # carry both complete exact matrices, not guess a seat/mode cross-product.
  var matrix:Variant=ref.terrain_stream.get("tested_mode_seats",{})
- if not matrix is Dictionary or matrix.size()!=1 or not matrix.has("offline_fresh") or not matrix.offline_fresh is Array:return {}
- var seats:Array=matrix.offline_fresh
- if seats.is_empty() or seats.size()>2:return {}
- var last:=0
- for seat in seats:
-  if not _integer(seat) or int(seat)<=last or int(seat)>2:return {}
-  last=int(seat)
- if ref.physical_stream_profile.get("tested_mode_seats")!=matrix:return {}
+ if not matrix is Dictionary or ref.physical_stream_profile.get("tested_mode_seats")!=matrix:return {}
+ if matrix.size()==1 and matrix.has("offline_fresh"):
+  var seats:Variant=matrix.offline_fresh
+  if not seats is Array or seats.is_empty() or seats.size()>2:return {}
+  var last:=0
+  for seat in seats:
+   if not _integer(seat) or int(seat)<=last or int(seat)>2:return {}
+   last=int(seat)
+ else:
+  var scope=ref.terrain_stream
+  if not scope.has_all(["supported_modes","unsupported_modes","tested_seats","tested_mode_seats"]):return {}
+  var native={"supported_modes":scope.supported_modes,"unsupported_modes":scope.unsupported_modes,"tested_seats":[],"tested_mode_seats":{}}
+  if not scope.tested_seats is Array:return {}
+  for seat in scope.tested_seats:
+   if not _integer(seat):return {}
+   native.tested_seats.append(int(seat))
+  for mode in matrix:
+   if not mode is String or not matrix[mode] is Array:return {}
+   var list:Array=[]
+   for seat in matrix[mode]:
+    if not _integer(seat):return {}
+    list.append(int(seat))
+   native.tested_mode_seats[mode]=list
+  if not MODES.matches_manifest(native,scope) or not MODES.matches_manifest(native,ref.physical_stream_profile):return {}
  var cave:Variant=ref.cave_owners.get("queen_hall",{})
  if not cave is Dictionary:return {}
  for row in [ref.terrain_stream,ref.building_proxy_owners,cave]:

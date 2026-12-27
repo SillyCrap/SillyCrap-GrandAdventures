@@ -45,6 +45,21 @@ func _run():
  check(SCOPE.inspect(wrong).is_empty(),"refuse native-certified outer manifest fields")
  check(load("res://scripts/world/verified_world_stream_package.gd")!=null and load("res://scripts/main.gd")!=null and load("res://tools/land/shipped_android_preview.gd")!=null and load("res://tools/land/shipped_cave_artifact.gd")!=null,"actual runtime/Main/author scripts parse")
  check(load("res://tests/android_reference_pair_qa.gd")!=null and load("res://tests/android_reference_solo_qa.gd")!=null and load("res://tests/android_reference_writer_qa.gd")!=null,"actual mobile reference writer and both route wrappers parse")
+ # Portable schema only; actual package/certificate bytes still required.
+ var lan=m.duplicate(true)
+ var scope={"supported_modes":["offline_fresh","lan_host","lan_guest"],"unsupported_modes":["unknown_checkpoint"],"tested_seats":[1,2],"tested_mode_seats":{"offline_fresh":[1,2],"lan_host":[1],"lan_guest":[1]}}
+ for key in scope:
+  lan[SCOPE.MARKER].linux_source_evidence.terrain_stream[key]=scope[key]
+  lan[SCOPE.MARKER].linux_source_evidence.physical_stream_profile[key]=scope[key]
+ check(not SCOPE.inspect(lan).is_empty(),"explicit tested host/guest matrix may appear in immutable portable reference")
+ var wire=JSON.parse_string(JSON.stringify(lan))
+ check(not SCOPE.inspect(wire).is_empty(),"exact portable LAN matrix survives JSON numeric conversion")
+ wrong=lan.duplicate(true);wrong[SCOPE.MARKER].linux_source_evidence.physical_stream_profile.tested_mode_seats.lan_guest=[1,2]
+ check(SCOPE.inspect(wrong).is_empty(),"reject mismatch of exact guest count")
+ wrong=lan.duplicate(true);wrong[SCOPE.MARKER].linux_source_evidence.terrain_stream.unsupported_modes.append("lan_host");wrong[SCOPE.MARKER].linux_source_evidence.physical_stream_profile.unsupported_modes.append("lan_host")
+ check(SCOPE.inspect(wrong).is_empty(),"reject contradictory LAN host classification")
+ wrong=lan.duplicate(true);wrong[SCOPE.MARKER].linux_source_evidence.terrain_stream.erase("tested_seats")
+ check(SCOPE.inspect(wrong).is_empty(),"reject incomplete LAN reference matrix")
  var bake=load("res://scripts/buildings/assembly_bake.gd")
  var imports=_imports(bake,true)
  var mobile_count:=0
