@@ -2382,7 +2382,7 @@ func _graphics_page(advanced := false) -> Control:
 		ADVENTURE.button_style(more, ADVENTURE.BLUE)
 		var neural_lab := _button("Neural Rendering • Experimental  ›", col, _open_neural_rendering)
 		neural_lab.name = "Graphics_neural_rendering"
-		neural_lab.tooltip_text = "Try learned materials, lighting and smoke on isolated scenery, photographic materials, animated Larry, or honey steam. Normal adventure rendering stays unchanged."
+		neural_lab.tooltip_text = "Try learned materials, lighting and smoke on isolated scenery, photographic materials, animated Larry, or honey steam, or run a local inference-device test. Normal adventure rendering stays unchanged."
 		frame_test_button = _button("Run Frame Test", col, _run_frame_test)
 		_button("Back to Settings", col, _back)
 	return p
@@ -2562,6 +2562,9 @@ func _open_neural_rendering() -> void:
 	var volume_button := _button("Smoke / Honey Steam", selector, _select_neural_experiment.bind("volume"))
 	volume_button.name = "NeuralVolume"
 	volume_button.custom_minimum_size = Vector2(245, 44)
+	var device_button := _button("Inference Device Test", selector, _select_neural_experiment.bind("device"))
+	device_button.name = "NeuralDeviceTest"
+	device_button.custom_minimum_size = Vector2(245, 44)
 	pages["graphics_neural"] = pane
 	root_box.add_child(pane)
 	_track_focus(pane)
@@ -2587,6 +2590,8 @@ func _select_neural_experiment(experiment: String, focus_content := true) -> voi
 		path = "res://scripts/visual/photo_neural_lab.gd"
 	elif experiment == "volume":
 		path = "res://scripts/visual/neural_volume_lab.gd"
+	elif experiment == "device":
+		path = "res://scripts/visual/neural_device_lab.gd"
 	var lab: Control = load(path).new()
 	lab.name = "NeuralExperimentContent"
 	col.add_child(lab)
@@ -2600,6 +2605,8 @@ func _select_neural_experiment(experiment: String, focus_content := true) -> voi
 	photo_button.text = "✓ Photo scenery" if experiment == "photo" else "Photo scenery"
 	var volume_button := col.find_child("NeuralVolume", true, false) as Button
 	volume_button.text = "✓ Smoke / Honey Steam" if experiment == "volume" else "Smoke / Honey Steam"
+	var device_button := col.find_child("NeuralDeviceTest", true, false) as Button
+	device_button.text = "✓ Inference Device Test" if experiment == "device" else "Inference Device Test"
 	if focus_content:
 		_fit_to_player()
 		var focus := _first_focus(lab)

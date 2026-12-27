@@ -1,0 +1,17 @@
+{
+  "width": 120,
+  "height": 180,
+  "feature_count": 23,
+  "output_channels": 2,
+  "trajectory": [
+    0.2,
+    -1,
+    1.0,
+    7.0,
+    0.12
+  ],
+  "time": 2.17,
+  "honey": true,
+  "sample_sha256": "4c4c54bd9da60cab31e6b3f5d1a5fffdbd756c53fc28d10f52a8c938c628d6c5",
+  "model_sha256": "47f325b783f17b6dd95400ef9f5f2e665b3f50b2a01d4db72c52722fafefded5"
+}
