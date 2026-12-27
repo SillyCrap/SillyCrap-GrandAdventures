@@ -10,6 +10,7 @@ const MAYOR_GESTURE := preload("res://scripts/story/opening_mayor_gesture.gd")
 const CAPTION_LAYOUT := preload("res://scripts/story/opening_caption_layout.gd")
 const VOICE_LINES := preload("res://scripts/story/opening_voice_lines.gd").LINES
 const SCENE_VOICE := preload("res://scripts/story/opening_scene_voice.gd")
+const EARLY_CAVE := preload("res://scripts/story/early_cave_theft.gd")
 const BEAR_MONTAGE := preload("res://scripts/story/opening_bear_montage.gd")
 const BEATS := {
 	"precombat": [
@@ -127,6 +128,8 @@ var own_listen := false
 var own_fidget := ""
 var neutral_skip := false
 var queen_skip_hold := 0.0
+var early_cave:Node3D
+var early_cave_blocked_at:=Vector3.INF
 var queen_cover:ColorRect
 var queen_other_covers:Array[ColorRect]=[]
 var queen_covered:=false
@@ -186,6 +189,9 @@ func can_prepare_story() -> bool:
 
 func _physics_process(dt: float) -> void:
 	if not is_instance_valid(main):
+		return
+	if beat==EARLY_CAVE.BEAT and token>0:
+		_tick_early_cave(dt)
 		return
 	if beat=="precombat" and token>0:
 		_tick_precombat(dt)
@@ -264,6 +270,9 @@ func _process(_dt: float) -> void:
 	if is_instance_valid(cave_move_cue) and (not is_instance_valid(main) or not main.is_playing() or main.menu_for(1) != null or main.player(1) == null):
 		_clear_cave_move_cue()
 	# Solo menu can pause physics; cleanup immediately without a physics query.
+	if beat==EARLY_CAVE.BEAT and token>0:
+		if get_tree().paused or not _early_cave_valid():_end_early_cave(false)
+		return
 	if beat=="precombat" and token>0:
 		if get_tree().paused or not _precombat_valid():_end_precombat()
 		return
@@ -423,6 +432,61 @@ func _end_precombat()->void:
 	_restore()
 	token=0;beat="";pending=false;camera_committed=false;seat=null;hero=null;presenter=null;daughter=null;cooldown=.6
 
+func _begin_early_cave()->bool:
+	var pl=main.player(1)
+	if pl==null or not is_instance_valid(pl.pet) or not is_instance_valid(pl.cam) or not is_instance_valid(pl.vp) or pl.vp.get_camera_3d()!=pl.cam.cam or main.menu_for(1)!=null or not pl.pet.forced.is_empty():return false
+	if early_cave_blocked_at.is_finite() and pl.pet.global_position.distance_to(early_cave_blocked_at)<.8:return false
+	var visual=EARLY_CAVE.new()
+	add_child(visual)
+	var cave=main.level.valley.cave_chamber
+	if not visual.survey(cave,pl.pet,cave.hall.get_node("WaxThrone")) or not visual.mount():
+		visual.queue_free();early_cave_blocked_at=pl.pet.global_position;return false
+	var claimed:int=chapter.begin_early_cave(main,game,self)
+	if claimed<=0:visual.queue_free();return false
+	early_cave=visual;token=claimed;beat=EARLY_CAVE.BEAT
+	seat=pl;hero=pl.pet;controller=pl.cam;original=pl.vp.get_camera_3d()
+	start_at=hero.global_position;old_frozen=hero.frozen;old_cam_block=controller.menu_input_blocked
+	hero.frozen=true;hero.set_meta("opening_cinematic_token",token)
+	controller.menu_input_blocked=true;controller.set_meta("opening_cinematic_token",token)
+	_collect_companions();_hold_companions()
+	camera=Camera3D.new();camera.name="OpeningEarlyCaveCamera";camera.cull_mask=original.cull_mask|EARLY_CAVE.MASK
+	camera.environment=original.environment;camera.attributes=original.attributes;camera.near=original.near;camera.far=original.far;camera.keep_aspect=original.keep_aspect
+	seat.vp.add_child(camera);camera.global_transform=visual.pose_at(0.);camera.fov=visual.fov_at(0.);camera.make_current();camera_committed=true
+	_build_overlay();hint.text=""
+	time=0.;shot=0;shot_time=0.;shot_duration=visual.finish;neutral_skip=false
+	# No human animal dialogue or ambient narrator. Existing real chamber
+	# ambience plays; a species call is scoped to the private cinematic lane.
+	scene_voice=SCENE_VOICE.new();add_child(scene_voice);scene_voice.setup(main)
+	var q=main.folk.by_name.get("Queen Bee")
+	if is_instance_valid(q) and q.voice:scene_voice.cue_nonverbal(q.voice,1.)
+	caption_speaker="Queen Bee";caption_line="[alarm buzz]";_layout()
+	return true
+
+func _early_cave_valid()->bool:
+	return is_instance_valid(early_cave) and is_instance_valid(hero) and is_instance_valid(seat) and main.is_playing() and not main.guest and not main.in_cutscene and main.menu_for(1)==null and main.player(1)==seat and seat.pet==hero and not hero.fainted and not hero.death_active and not _transporting(hero) and hero.frozen and hero.global_position.distance_to(start_at)<1.6 and chapter==game.opening_chapter and chapter.scene_claimed(EARLY_CAVE.BEAT) and is_instance_valid(camera) and seat.vp.get_camera_3d()==camera
+
+func _tick_early_cave(dt:float)->void:
+	if pending:return
+	if not _early_cave_valid():_end_early_cave(false);return
+	time+=dt;shot_time=time
+	early_cave.sample(time)
+	camera.global_transform=early_cave.pose_at(time);camera.fov=early_cave.fov_at(time)
+	if time>1.2 and not caption_line.is_empty():
+		caption_speaker="";caption_line="";shot=1;_layout()
+	if time>=early_cave.finish:_end_early_cave(true)
+
+func _end_early_cave(completed:bool)->void:
+	if token==0 or pending:return
+	pending=true
+	var old_token:=token
+	if is_instance_valid(early_cave):early_cave.hide();early_cave.queue_free()
+	early_cave=null
+	_restore()
+	if completed and chapter.complete_early_cave(main,game,self,old_token):early_cave_blocked_at=Vector3.INF
+	else:
+		chapter.abort(main,old_token);early_cave_blocked_at=start_at
+	token=0;beat="";pending=false;camera_committed=false;seat=null;hero=null;presenter=null;daughter=null;cooldown=1.5
+
 func _try_begin() -> void:
 	if not main.is_playing() or main.in_cutscene or main.guest or (main.net != null and main.net.mode not in [0,1]):
 		return
@@ -430,6 +494,8 @@ func _try_begin() -> void:
 	if chapter == null:
 		return
 	var stage: String = chapter.stage()
+	if chapter.has_method("early_cave_eligible") and chapter.early_cave_eligible(main,game):
+		if _begin_early_cave():return
 	if not BEATS.has(stage):
 		return
 	var cast = main.get_node_or_null("OpeningStoryCast")
@@ -1628,6 +1694,7 @@ func _finish(complete: bool, old_token: int, old_beat: String, old_actor) -> voi
 	daughter = null
 
 func _exit_tree() -> void:
+	if beat==EARLY_CAVE.BEAT:_end_early_cave(false);return
 	if beat=="precombat":_end_precombat();return
 	_clear_cave_move_cue()
 	if token != 0:

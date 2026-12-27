@@ -2,6 +2,7 @@ extends Node
 ## Read-only projection of host P1's actual validated cinematic lens.
 ## No chapter claim, movement, teleport or guest save write.
 const CAPTIONS=preload("res://scripts/story/opening_caption_layout.gd")
+const EARLY_CAVE=preload("res://scripts/story/early_cave_theft.gd")
 const VOICE=preload("res://scripts/story/opening_scene_voice.gd")
 var main
 var seat
@@ -15,6 +16,8 @@ var hint:Label
 var voice:Node
 var montage:Control
 var token:=0
+var early_cave:Node3D
+var early_time:=0.
 var shot:=-1
 var last_tick:=0
 var old_block:=false
@@ -41,7 +44,7 @@ func setup(world)->Node:
 	return self
 
 func apply(row:Array)->void:
-	if row.size()!=11:
+	if row.size() not in [11,12] or (row.size()==12 and str(row[1])!=EARLY_CAVE.BEAT):
 		clear();return
 	var pl=main.player(1)
 	if not is_instance_valid(pl) or not is_instance_valid(pl.pet) or not is_instance_valid(pl.cam) or not is_instance_valid(pl.vp) or not is_instance_valid(pl.view) or main.menu_for(1)!=null:
@@ -51,12 +54,19 @@ func apply(row:Array)->void:
 		clear()
 		seat=pl;original=pl.vp.get_camera_3d()
 		if original!=pl.cam.cam:return
+		if str(row[1])==EARLY_CAVE.BEAT:
+			if row.size()!=12:return
+			var visual=EARLY_CAVE.new();main.add_child(visual)
+			if not visual.accept_packet(row[11]) or not visual.mount():visual.queue_free();return
+			early_cave=visual
+			early_time=maxf(0.,float(row[7]));early_cave.sample(early_time)
 		token=int(row[0]);held_pet=pl.pet;held_cam=pl.cam
 		if str(row[1])=="meet_queen":_warm_montage()
 		old_block=pl.pet.menu_input_blocked;old_cam_block=pl.cam.menu_input_blocked
 		pl.pet.set_meta("opening_lan_view",token);pl.cam.set_meta("opening_lan_view",token)
 		pl.pet.menu_input_blocked=true;pl.cam.menu_input_blocked=true
 		camera=Camera3D.new();camera.name="OpeningGuestCamera";camera.cull_mask=original.cull_mask
+		if is_instance_valid(early_cave):camera.cull_mask|=EARLY_CAVE.MASK
 		camera.environment=original.environment;camera.attributes=original.attributes
 		camera.near=original.near;camera.far=original.far;camera.keep_aspect=original.keep_aspect
 		pl.vp.add_child(camera);camera.global_transform=row[3];camera.fov=float(row[4]);camera.make_current()
@@ -68,6 +78,8 @@ func apply(row:Array)->void:
 		hint=Label.new();hint.text="Host leads this scene";hint.mouse_filter=Control.MOUSE_FILTER_IGNORE;hint.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT;overlay.add_child(hint)
 		voice=VOICE.new();add_child(voice);voice.setup(main)
 	last_tick=Time.get_ticks_msec()
+	if is_instance_valid(early_cave):
+		early_time=maxf(early_time,float(row[7]));early_cave.sample(early_time)
 	camera.global_transform=row[3];camera.fov=float(row[4])
 	if shot!=int(row[2]):
 		shot=int(row[2]);animal_seen.clear();speaker=str(row[5]).left(100);line=str(row[6]).left(500)
@@ -201,6 +213,8 @@ func _process(dt:float)->void:
 	if token==0:_retire_montage();return
 	if not main.guest or not is_instance_valid(seat) or main.player(1)!=seat or main.menu_for(1)!=null or Time.get_ticks_msec()-last_tick>1700:
 		clear();return
+	if is_instance_valid(early_cave):
+		early_time=minf(early_cave.finish,early_time+dt);early_cave.sample(early_time)
 	montage_time=minf(montage_duration,montage_time+dt)
 	acting_time+=dt
 	_sync_acting()
@@ -208,6 +222,8 @@ func _process(dt:float)->void:
 	_layout()
 
 func clear()->void:
+	if is_instance_valid(early_cave):early_cave.hide();early_cave.queue_free()
+	early_cave=null;early_time=0.
 	_hide_montage();_retire_montage();_clear_acting()
 	if is_instance_valid(cave_drip):cave_drip.stop();cave_drip.queue_free()
 	cave_drip=null;private_env=null

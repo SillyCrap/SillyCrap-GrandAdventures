@@ -12,12 +12,14 @@ const MAYOR := "meet_mayor"
 const JOURNEY := "walk_to_cave"
 const REVEAL := "cave_reveal"
 const COMPLETE := "opening_complete"
+const EARLY_CAVE := "early_cave_theft"
 const STAGES := [DORMANT,LEGACY,AMBUSH,QUEEN,MAYOR,JOURNEY,REVEAL,COMPLETE]
 const MAX_SAMPLE_SPEED := 55.
 const MAX_SAMPLE_DT := .15
 signal changed(stage: String, route_leg: int)
 
 var _stage := DORMANT
+var _early_cave_seen:=false
 # 0: still in town, 1: genuine town exit, 2: came to real cave mouth.
 # Cave tunnel proof is deliberately ephemeral after a checkpoint load.
 var _route_leg := 0
@@ -103,6 +105,7 @@ func _change(value: String, leg := 0) -> void:
 	changed.emit(_stage,_route_leg)
 
 func reset() -> void:
+	_early_cave_seen=false
 	_clear_certificate()
 	_serial+=1
 	_change(DORMANT)
@@ -141,9 +144,12 @@ func begin_new_adventure() -> bool:
 	return true
 
 func save_state() -> Dictionary:
-	return {"version":VERSION,"stage":_stage,"route_leg":_route_leg}
+	var data:Dictionary={"version":VERSION,"stage":_stage,"route_leg":_route_leg}
+	if _early_cave_seen:data["early_cave_seen"]=true
+	return data
 
 func restore(data: Variant) -> void:
+	_early_cave_seen=false
 	_clear_certificate()
 	_serial+=1
 	# Legacy and malformed saves do not pretend the new chapter was completed,
@@ -163,6 +169,7 @@ func restore(data: Variant) -> void:
 	if s!=JOURNEY and int(l)!=0:
 		_change(LEGACY)
 		return
+	_early_cave_seen=data.get("early_cave_seen",false) is bool and data.get("early_cave_seen",false)
 	_change(s,int(l))
 
 func _offline_playing(main) -> bool:
@@ -252,6 +259,28 @@ func complete_ambush(main, game, director, token: int) -> bool:
 	_change(QUEEN)
 	return true
 
+## One optional early story glimpse, never a honey reward or normal chapter
+## step. Only the authoritative real Main and certified opening can claim it.
+func early_cave_eligible(main,game)->bool:
+	if _early_cave_seen or _stage not in [AMBUSH,QUEEN] or not _claim.is_empty() or not world_certified(main):return false
+	var p=_owner(main,game,true)
+	if p==null or p.has_meta("dev_encounter_practice") or not ROUTE.near(p.global_position,ROUTE.CAVE_OVERLOOK,4.8,1.8):return false
+	if not is_instance_valid(main.level) or not is_instance_valid(main.level.valley):return false
+	var cave=main.level.valley.cave_chamber
+	return is_instance_valid(cave) and is_instance_valid(cave.hall) and is_instance_valid(cave.hall.get_node_or_null("WaxThrone"))
+
+func begin_early_cave(main,game,director)->int:
+	if not early_cave_eligible(main,game) or main.get_node_or_null("OpeningCinematics")!=director:return 0
+	return _new_claim(main,EARLY_CAVE,_owner(main,game,true))
+
+func complete_early_cave(main,game,director,token:int)->bool:
+	if _early_cave_seen or _stage not in [AMBUSH,QUEEN] or not _matches(main,token,EARLY_CAVE) or main.get_node_or_null("OpeningCinematics")!=director:return false
+	var p=_owner(main,game)
+	if p==null or p.get_instance_id()!=int(_claim.seat_actor):return false
+	_early_cave_seen=true;_claim.clear()
+	changed.emit(_stage,_route_leg)
+	return true
+
 func _canonical_actor(main, actor, beat: String) -> bool:
 	if not is_instance_valid(actor) or not actor is Node3D or not actor.get_script() or actor.get_script().resource_path!="res://scripts/npc.gd" or not main.folk:return false
 	if beat in [QUEEN,REVEAL]:
@@ -306,7 +335,7 @@ func _reset_motion() -> void:
 
 func _respawned(actor_id: int) -> void:
 	if _motion.get("actor",0)==actor_id:_reset_motion()
-	if _claim.get("seat_actor",0)==actor_id and _claim.get("kind","") in [QUEEN,MAYOR,REVEAL]:
+	if _claim.get("seat_actor",0)==actor_id and _claim.get("kind","") in [QUEEN,MAYOR,REVEAL,EARLY_CAVE]:
 		_claim.clear()
 
 func _route_milestone(leg: int) -> void:
@@ -322,14 +351,14 @@ func observe(main, game, dt: float) -> void:
 	var playing_owner=_owner(main,game)
 	if playing_owner==null:
 		_reset_motion()
-		if _claim.get("kind","") in [QUEEN,MAYOR,REVEAL]:_claim.clear()
+		if _claim.get("kind","") in [QUEEN,MAYOR,REVEAL,EARLY_CAVE]:_claim.clear()
 		return
 	if playing_owner.has_meta("dev_encounter_practice"):return
 	var actor_id:int=playing_owner.get_instance_id()
 	var reset_track:=_respawned.bind(actor_id)
 	if playing_owner.has_signal("respawned") and not playing_owner.respawned.is_connected(reset_track):
 		playing_owner.respawned.connect(reset_track)
-	if not _claim.is_empty() and _claim.get("kind","") in [QUEEN,MAYOR,REVEAL] and _claim.get("seat_actor",0)!=actor_id:
+	if not _claim.is_empty() and _claim.get("kind","") in [QUEEN,MAYOR,REVEAL,EARLY_CAVE] and _claim.get("seat_actor",0)!=actor_id:
 		_claim.clear()
 	if _claim.get("kind","")==AMBUSH:
 		for old in _claim.get("members",[]):

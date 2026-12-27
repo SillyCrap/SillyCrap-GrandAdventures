@@ -1847,7 +1847,7 @@ func _sync_opening_story()->void:
 		if present and _opening_leases.has(id):
 			var montage:String=director.montage_phase() if director.has_method("montage_phase") else ""
 			var animal_cues:Array=[]
-			if director.caption_speaker=="Queen Bee" and is_instance_valid(director.presenter):
+			if director.caption_speaker=="Queen Bee" and (is_instance_valid(director.presenter) or director.beat=="early_cave_theft"):
 				animal_cues.append(["Queen Bee","insect"])
 			var rows:Array=director.BEATS.get(director.beat,[])
 			if director.shot>=0 and director.shot<rows.size() and rows[director.shot][4]=="reaction" and is_instance_valid(director.hero.anim):
@@ -1863,6 +1863,10 @@ func _sync_opening_story()->void:
 		var lifecycle:Array=[token if not scene.is_empty() else 0,director.shot if not scene.is_empty() else -1,not child.is_empty(),child[2] if not child.is_empty() else "",journal]
 		if g.get("opening_lifecycle",[])!=lifecycle:
 			g.opening_lifecycle=lifecycle
+			# The complete sampled path is larger than one network datagram.
+			# Send it only with reliable lifecycle transitions; frequent
+			# unreliable camera/time updates carry the ordinary compact row.
+			if not scene.is_empty() and director.beat=="early_cave_theft" and is_instance_valid(director.early_cave):scene.append(director.early_cave.packet())
 			rpc_id(id,"_opening_state",_opening_stamp,journal,child,scene)
 		elif snapshots%2==0:
 			rpc_id(id,"_opening_pose",_opening_stamp,journal,child,scene)
@@ -1877,11 +1881,14 @@ func _opening_pose(stamp:int,journal:Dictionary,child:Array,scene:Array)->void:
 
 func _receive_opening(stamp:int,journal:Dictionary,child:Array,scene:Array)->void:
 	if not is_guest() or stamp<=_opening_revision:return
+	# Compact pose datagrams may overtake the first reliable source
+	# path. Do not consume their revision until that actor is mounted.
+	if scene.size()==11 and str(scene[1])=="early_cave_theft" and (not is_instance_valid(_opening_view) or _opening_view.token!=int(scene[0]) or not is_instance_valid(_opening_view.early_cave)):return
 	_opening_revision=stamp
 	guest_opening=journal
 	var daughter=main.get_node_or_null("NarratorDaughter")
 	if is_instance_valid(daughter):daughter.apply_opening_network_row(child)
-	if scene.size()==11 and not is_instance_valid(_opening_view):
+	if scene.size() in [11,12] and not is_instance_valid(_opening_view):
 		_opening_view=load("res://scripts/story/opening_lan_view.gd").new().setup(main);add_child(_opening_view)
 	if is_instance_valid(_opening_view):_opening_view.apply(scene)
 	var staging_token:int=int(journal.get("queen_staging_token",0))

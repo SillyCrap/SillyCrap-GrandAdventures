@@ -167,6 +167,9 @@ func _snowfall() -> void:
 	var layer := LANTERN_AIR.private_layer(prefix)
 	cam.cull_mask = (cam.cull_mask & ~LANTERN_AIR.PRIVATE_MASK) | layer
 	cam.set_cull_mask_value(BEE_VIEW.LAYER, false)
+	# Layer 19 is reserved for the cave theft cinematic only. Ordinary
+	# split-seat and LAN play cameras must never see its private props.
+	cam.set_cull_mask_value(19,false)
 	# Tighter staggered depth bands read denser without more active flakes.
 	flakes = _flakes(252, Vector3(11.5, 1.9, 11.5), 0.061, 1.22)
 	flakes.position.y = 6.6
