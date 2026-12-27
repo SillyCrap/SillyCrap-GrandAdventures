@@ -98,6 +98,7 @@ func _on_body(b: Node) -> void:
 	if b is Pet and Game.wallet_owner(b)>0 and not broken:
 		broken = true
 		remove_from_group("honey")
+		Game.record_finite_pot(collectible_id)
 		(b as Pet).event.emit("honey")
 		Game.add_honey(Game.wallet_owner(b))
 		queue_free()

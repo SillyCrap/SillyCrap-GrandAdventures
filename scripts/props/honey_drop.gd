@@ -54,6 +54,8 @@ func _process(dt: float) -> void:
 func _on_body(b: Node) -> void:
 	if b is Pet and Game.wallet_owner(b)>0 and not collected:
 		collected = true
+		if not collectible_id.is_empty():
+			Game.record_finite_pot(collectible_id)
 		if is_in_group("authored_honey_drop"):
 			remove_from_group("authored_honey_drop")
 		(b as Pet).play_sound("happy", 1.15)

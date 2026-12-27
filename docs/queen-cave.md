@@ -17,7 +17,7 @@ All places are metres from the middle of the hall, `Valley.CAVE` = (-181, -58.5,
 | Queen's seat | `QUEEN_CAVE.nest()`, about (-3.1, 9.5, -7.7) | `WaxThrone`, facing south-east (`COURT.FACES`) |
 | Behind the throne | (-5.9, 8.1, -8.9) | You can walk round it on the west side |
 | Short bridge | (-5.2, 8.1, -10.8) to (-8.6, 8.4, -24.4) | `BridgeToTheOldHive`: from the turtle to the sealed gate |
-| Sealed gate | (-13.9, 8.3, -32.7) | `GrandBeeLatisGate`, the grand way into Bee-lantis: see below. Opens after the bear's been fed (`story.beaten`) |
+| Sealed gate | (-13.9, 8.3, -32.7) | `GrandBeeLatisGate`, the grand way into Bee-lantis: see below. Opens only after every ordinary and checkpoint-Bear honey pot has been collected |
 | Turtle's nose | (10.2, 2.7, 6.4) | He's smoking `TheBigOne`. Seen best from the south-east |
 | West shore | (-24, 0.5, 5) | The checkpoint, with its five pads |
 | Rolling floor | (-31.5, 0.6, -3) | `RollingFloor`: where it's rolled; has seats (`sockets`) |
@@ -30,8 +30,8 @@ The ways that are kept clear, as lines of points: `cave_chamber.spots.get_meta("
 ## What already works
 
 - **Talking to her:** within 4 m of her and up on the turtle (`quests.gd`, `_queen_conversation`). She tells you about the bear, then about the map; after the bear she says her stores are safe. From down by the honey she doesn't hear you.
-- **The bear:** the pantry's raided until `story.beaten`, then the shelves fill up again and the gate can open.
-- **The gate:** sealed with a big lump of wax until `story.beaten`. Then the seal bursts and the two leaves slide into the rock, if somebody's near enough to see it (40 m); otherwise it's simply open when you get there.
+- **The bear:** the pantry's raided until `story.beaten`, then the shelves fill up again; the gate has a separate all-pot requirement.
+- **The gate:** sealed with a big lump of wax until all 85 unique ordinary and checkpoint-Bear honey-pot receipts are collected. Then the seal bursts and the two leaves slide into the rock, if somebody's near enough to see it (40 m); otherwise it's simply open when you get there.
 - **Honey:** you can wade in it. It's slow going, and you can always get out again.
 - **Weather and light:** no snow, wind or sun in here; the cave's own look comes in as you go down.
 - **The narrator** has a beat for finding the place (`bee_cave`).

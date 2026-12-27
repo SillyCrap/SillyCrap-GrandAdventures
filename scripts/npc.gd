@@ -1800,14 +1800,15 @@ func _cat() -> Vector3:
 	if extra.get("carrying", false):                               # off home with it, fast
 		var to := den - global_position; to.y = 0
 		if to.length() < 1.0:
+			var returned := _return_authored_honey()
 			extra.erase("stolen_authored_honey")
 			extra.erase("stolen_honey_anchor")
 			extra.erase("stolen_from_pouch")
 			extra["carrying"] = false
 			_swap(false)
 			extra["next_steal"] = clock + randf_range(35.0, 60.0)
-			say(Folk.pick(["Mmm. Stolen honey tastes best.", "*lick lick*", "All mine."]))
-			chew()
+			say("Oops. Must have dropped it!" if returned else Folk.pick(["Mmm. Stolen honey tastes best.", "*lick lick*", "All mine."]))
+			if not returned:chew()
 			return Vector3.ZERO
 		state = "walk"
 		return to.normalized() * speed * 1.6
@@ -1880,6 +1881,23 @@ func _cat() -> Vector3:
 		return Vector3.ZERO
 	state = "walk"
 	return to2.normalized() * speed * (0.7 if to2.length() > 6.0 else 1.3)   # sneaking, then the pounce
+
+
+## The thief can consume pouch honey, never make a required authored ID
+## permanently inaccessible. Recover that same already-stolen item at
+## its exact recorded native origin if the chase reached the den first.
+func _return_authored_honey() -> bool:
+	var id:=str(extra.get("stolen_authored_honey",""))
+	var safe:Variant=extra.get("stolen_honey_anchor")
+	if id.is_empty() or not safe is Vector3 or not safe.is_finite():return false
+	for existing in get_tree().get_nodes_in_group("authored_honey_drop"):
+		if existing is HoneyDrop and existing.collectible_id==id and not existing.collected and not existing.is_queued_for_deletion():return true
+	var parent:=get_parent() as Node3D
+	if not is_instance_valid(parent):return false
+	var recovered:=HoneyDrop.new().build(parent.to_local(safe),id)
+	recovered.persistence_fallback_world=safe
+	parent.add_child(recovered)
+	return true
 
 
 func _steal_target() -> Node3D:
@@ -2188,6 +2206,9 @@ func fling(v: Vector3, line_ := "") -> void:
 ## Hit by [by] (a head-butt, a charge, a punch...) along [dir], [force] 0.3 a nudge .. 1+ a proper wallop.
 ## A light hit: a flinch, a yelp, a shove. A big one: sent flying, flat on their back, stars, up again.
 func get_hit(dir: Vector3, force: float, by: Node3D = null) -> void:
+	if extra.has("checkpoint_bear_controller"):
+		extra["checkpoint_bear_controller"].receive_hit(self,dir,force,by)
+		return
 	if stream_visual and not has_visual():return
 	if hidden_for_player or state == "down":
 		return
@@ -2673,6 +2694,8 @@ func _ram(dt: float) -> Vector3:
 ## The bear, awake and furious (Story runs the fight; here's how he moves): a lumbering charge at whoever
 ## Story picked (bowling over anyone in the way), otherwise turning to face the nearest.
 func _bear_fight() -> Vector3:
+	if extra.has("checkpoint_bear_controller"):
+		return extra["checkpoint_bear_controller"].bear_want(self)
 	if extra.has("charge_aim"):
 		facing = lerp_angle(facing, float(extra["charge_aim"]), 0.15)
 		state = "idle"

@@ -22,8 +22,8 @@ static func capture(main: Node) -> Dictionary:
 			snapshot[n.collectible_id] = "pot"
 			var point := _legacy_point(n.collectible_id, n.authored_world_site)
 			legacy.append([point.x, point.y])
-	# A thief who already made it back to the den consumed the honey. If the
-	# chase was still active, restore one loose drop at the original pot.
+	# An authored ID remains recoverable at its original site even when the thief
+	# reaches the den. An active chase preserves one loose drop at the recorded origin.
 	for n in main.get_tree().get_nodes_in_group("folk"):
 		if not main.is_ancestor_of(n) or n.get("role") != "cat":
 			continue

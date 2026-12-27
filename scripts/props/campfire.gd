@@ -160,6 +160,14 @@ func _physics_process(_delta: float) -> void:
 
 
 func _activate_checkpoint(pet: Pet) -> void:
+	var main = get_tree().root.get_node_or_null("Main")
+	if main and main.get("story") and not main.story.checkpoint_bear.contact(self,pet):
+		return
+	commit_bear_checkpoint(pet)
+
+## Actual stored kettle change and ignition, called only after an authorised
+## physical revisit or the local victory that cleared this specific kettle.
+func commit_bear_checkpoint(pet: Pet) -> void:
 	var new_for_them: bool = Game.set_checkpoint(checkpoint_position(),Game.input_slot(pet.prefix))
 	# Only first arrival at this fire plays the ignition/chatter again.
 	if new_for_them and lit:

@@ -44,7 +44,7 @@ func _process(dt: float) -> void:
 	var game := get_tree().root.get_node_or_null("Main")
 	if not game or not game.get("story"):
 		return
-	var allowed: bool = game.story.beaten
+	var allowed: bool = game.story.honey_gate_unlocked()
 	_open(dt, allowed)
 	if allowed == is_instance_valid(road):
 		return

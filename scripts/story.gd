@@ -36,11 +36,14 @@ var _bear_tell: StringName = &""
 var _bear_tell_left := 0.0
 var _bear_charge_target := Vector3.ZERO
 var _guest_bear_initialized := false
+var checkpoint_bear := preload("res://scripts/checkpoint_bear.gd").new()
+var _guest_honey_gate := false
 
 
 func setup(main_) -> Story:
 	main = main_
 	name = "Story"
+	checkpoint_bear.setup(self)
 	map_changed.connect(_update_bear_gate)
 	return self
 
@@ -97,6 +100,7 @@ func _piece(at: Vector3) -> Area3D:
 
 ## Back to the start: the map's lost again (the pieces back where they were hidden), the bear asleep.
 func reset() -> void:
+	checkpoint_bear.restore({})
 	for p in pieces:
 		if is_instance_valid(p):
 			p.queue_free()
@@ -235,20 +239,35 @@ func network_bear_state() -> Array:
 	if not _authority():
 		return []
 	var opened: bool = is_instance_valid(main.get("folk")) and main.folk.has_method("bear_gate_is_open") and main.folk.bear_gate_is_open()
-	return [_scraps, opened, fight, beaten, hunger]
+	return [_scraps, opened, fight, beaten, hunger, honey_gate_unlocked(), Game.finite_pot_receipts_to_save(), checkpoint_bear.receipts.keys()]
 
 
 ## A guest may have joined from an already played local adventure. Rebuild
 ## only the map-piece nodes on first projection, then keep them as visual
 ## props. All collection, boss motion, honey spending and rewards are host-only.
 func apply_network_bear_state(row: Array) -> bool:
-	if not is_instance_valid(main) or not main.guest or row.size() != 5:
+	if not is_instance_valid(main) or not main.guest or row.size() not in [5,6,8]:
 		return false
 	if not (row[0] is int and row[1] is bool and row[2] is bool and row[3] is bool and row[4] is int):
 		return false
+	if row.size()>=6 and not row[5] is bool:return false
+	if row.size()==8:
+		if not row[6] is Array or not row[7] is Array:return false
+		if row[6].size()>Game.finite_pot_ids().size() or row[7].size()>checkpoint_bear.required_ids().size():return false
+		for id in row[6]:
+			if not id is String or not Game.finite_pot_ids().has(id):return false
+		for id in row[7]:
+			if not id is String or not checkpoint_bear.required_ids().has(id):return false
 	var mask: int = row[0]
 	if mask < 0 or mask >= (1 << PIECES) or row[4] < 0 or row[4] > BEAR_HUNGER or (row[3] and (row[2] or row[4] != 0)):
 		return false
+	_guest_honey_gate = row.size()>=6 and row[5]
+	if row.size()==8:
+		Game.restore_finite_pot_receipts(row[6])
+		checkpoint_bear.restore({"rewarded":row[7]})
+		# Only host-confirmed collection removes an authored guest prop.
+		for prop in get_tree().get_nodes_in_group("honey"):
+			if prop.get("collectible_id") in row[6]:prop.queue_free()
 	var watching_fight := _guest_bear_initialized and fight and not beaten
 	if not _guest_bear_initialized:
 		for old in pieces:
@@ -288,7 +307,9 @@ func apply_network_bear_state(row: Array) -> bool:
 
 ## Everyone's at the top: with the map, the bear wakes (and that's the real ending).
 func at_summit() -> bool:
-	if not _authority() or beaten or not has_map():
+	if not _authority():return false
+	if checkpoint_bear.has_pending() or not checkpoint_bear.site.is_empty():return true
+	if beaten or not has_map():
 		return false
 	if not fight:
 		_start_fight()
@@ -377,6 +398,12 @@ func _win() -> void:
 		Anime.emote(qb, "sparkle", 3.0)
 	main.bear_beaten()
 
+
+func honey_gate_unlocked() -> bool:
+	return checkpoint_bear.all_rewarded() and Game.all_finite_pots_collected() if _authority() else _guest_honey_gate
+
+func _physics_process(dt: float) -> void:
+	checkpoint_bear.tick(dt)
 
 func _process(dt: float) -> void:
 	_flutter()

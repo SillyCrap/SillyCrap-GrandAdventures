@@ -1773,8 +1773,22 @@ func _refresh_adventure() -> void:
 	elif page=="journal":
 		var objective: String="Next: find the torn map fragments."
 		var status: String="%d / %d"%[snap.found,snap.parts]
-		if guest: objective="Host progress isn't synced to guests yet."; status="Host"
-		elif snap.beaten: objective="The bear is defeated; Bee-lantis can be explored."; status="Completed"
+		var honey_progress: String = ""
+		if is_instance_valid(main.story):
+			var ordinary: int = Game.finite_pot_receipts_to_save().size()
+			var battle: int = main.story.checkpoint_bear.receipts.size()
+			var total: int = Game.finite_pot_ids().size() + main.story.checkpoint_bear.required_ids().size()
+			honey_progress = "%d / %d honey pots" % [ordinary + battle, total]
+		if is_instance_valid(main.story) and main.story.honey_gate_unlocked():
+			objective="All honey pots recovered; Bee-Lantis can be explored."
+			status="Completed"
+		elif guest:
+			objective="Recover every honey pot to open Bee-Lantis."
+			status=honey_progress
+		elif is_instance_valid(main.story) and main.story.checkpoint_bear.has_pending():
+			objective="Defeat the Bear before another kettle can be unlocked."
+			status=honey_progress
+		elif snap.beaten: objective="The summit Bear is defeated. Recover every honey pot to open Bee-Lantis."; status=honey_progress
 		elif snap.fight: objective="Next: feed the bear honey until he falls asleep."; status="%d left"%snap.hunger
 		elif snap.found>=snap.parts: objective="Next: find the bear at the summit with the completed map."; status="Active"
 		var compass=_compass()

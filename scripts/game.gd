@@ -26,6 +26,40 @@ var rare_gold := preload("res://scripts/rare_gold_state.gd").new()
 var opening_chapter := preload("res://scripts/opening_chapter_state.gd").new()
 var _gold_by_seat: Dictionary = {}
 var _honey_by_seat: Dictionary = {}
+var _finite_pot_receipts: Dictionary = {}
+var _finite_required_ids: Array = []
+
+func finite_pot_ids() -> Array:
+	if not _finite_required_ids.is_empty():return _finite_required_ids
+	var path:="res://scripts/finite_honey_sites.gd"
+	if not ResourceLoader.exists(path):return []
+	var catalogue=load(path)
+	_finite_required_ids=catalogue.required_ids()
+	return _finite_required_ids
+
+func record_finite_pot(id: String) -> bool:
+	var main=get_tree().root.get_node_or_null("Main")
+	if main and main.get("guest")==true:return false
+	if _finite_pot_receipts.has(id) or not finite_pot_ids().has(id):return false
+	_finite_pot_receipts[id]=true
+	return true
+
+func all_finite_pots_collected() -> bool:
+	var ids:=finite_pot_ids()
+	if ids.is_empty():return false
+	for id in ids:
+		if not _finite_pot_receipts.has(id):return false
+	return true
+
+func finite_pot_receipts_to_save() -> Array:
+	return _finite_pot_receipts.keys()
+
+func restore_finite_pot_receipts(items: Variant) -> void:
+	_finite_pot_receipts.clear()
+	if not items is Array:return
+	for id in items:
+		if id is String and finite_pot_ids().has(id):_finite_pot_receipts[id]=true
+
 var honey: int:
 	get: return _wallet_total(_honey_by_seat)
 	set(value): _honey_by_seat = {1: maxi(0,value)}
@@ -52,6 +86,7 @@ func _ready() -> void:
 
 
 func reset() -> void:
+	_finite_pot_receipts.clear()
 	honey = 0
 	honey_total = 0
 	gold = 0

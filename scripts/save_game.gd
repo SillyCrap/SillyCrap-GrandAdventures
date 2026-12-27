@@ -206,6 +206,8 @@ static func save(main, path := "") -> bool:
 		"gold_cooldowns": gold_cooldowns,
 		"weather": main.weather.kind if main.weather else "snow",
 		"honey_left": honey_state[HONEY_PICKUPS.LEGACY_KEY],
+		"finite_pot_receipts":g.finite_pot_receipts_to_save(),
+		"checkpoint_bear":main.story.checkpoint_bear.save_state() if main.get("story") else {},
 		HONEY_PICKUPS.KEY: honey_state[HONEY_PICKUPS.KEY],
 		"checkpoint": [g.checkpoint.x, g.checkpoint.y, g.checkpoint.z],
 		"seat_checkpoints": g.secondary_checkpoints_to_save(),
@@ -256,6 +258,7 @@ static func load_into(main, path := "") -> bool:
 		main.story.restore_map(int(data.get("story_map_scraps",0)))
 		var ending = data.get("bear_ending_completed", false)
 		main.story.restore_bear_ending(ending is bool and ending)
+		main.story.checkpoint_bear.restore(data.get("checkpoint_bear",{}))
 	if main.get("quest_compass"):
 		main.quest_compass.restore(data.get("quest_compass_inventory"), main.story.save_map() if main.get("story") else 0)
 	if main.quests:
@@ -264,6 +267,7 @@ static func load_into(main, path := "") -> bool:
 			main.quests.rocco_job.restore(int(data.get("rocco_bell_quest",0)),data.get("rocco_bell_carrier",1),data.get("rocco_bell_delivered",false))
 	if main.get("folk"):
 		main.folk.restore_shop_stock(data.get("shop_stock",{}))
+	g.restore_finite_pot_receipts(data.get("finite_pot_receipts",[]))
 	HONEY_PICKUPS.restore(main,data)
 	g.restore_wallets(data.get("wallets"),int(data.get("gold",0)),int(data.get("honey",0)))
 	g.restore_tarot(data.get("tarot_cards"))

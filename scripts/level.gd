@@ -299,6 +299,7 @@ func _build_details() -> void:
 	_details()
 	load("res://scripts/summit_waystation.gd").attach(self,snow_ground)
 	_pockets()
+	load("res://scripts/finite_honey_sites.gd").install(self)
 	preload("res://scripts/trail_markets.gd").install(self)
 	_far_mountains()
 	var open_water: Node3D=load("res://scripts/world_water_contact.gd").new()

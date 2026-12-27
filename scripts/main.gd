@@ -1303,7 +1303,7 @@ func _checkpoint_notice(slot: int, _pos: Vector3) -> void:
 	if local_split_menu_mode():
 		_show_local_notice(pl,"Checkpoint updated")
 	else:
-		_flash("Campfire! (checkpoint)")
+		_flash("Kettle! (checkpoint)")
 
 
 func _show_local_notice(pl: Player, message: String) -> void:

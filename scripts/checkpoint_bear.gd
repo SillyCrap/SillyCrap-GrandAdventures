@@ -1,0 +1,407 @@
+extends RefCounted
+## One normal Boxing Bear, loaned from the summit ring for genuine checkpoint encounters.
+const ROUTES := preload("res://scripts/upper_route_checkpoints.gd")
+const HITS := 5
+const RANGE := 24.0
+var story
+var receipts: Dictionary = {}
+var pending: Dictionary = {} # one campaign-wide unresolved kettle
+var proposed_slots: Dictionary = {}
+var retry_slot := 0
+var retrying := false
+var active_retry_slot := 0
+var killed: Dictionary = {} # actual Bear-caused lethal seat receipts, not rewards
+var last: Dictionary = {}
+var site := ""
+var anchor := Vector3.ZERO
+var hp := 0
+var cooldown := 0.0
+var tell := -1.0
+var strike_pending := false
+var landed := false
+var hit_at: Dictionary = {}
+var damage: Dictionary = {}
+var action_seen: Dictionary = {}
+var original: Dictionary = {}
+var clock := 0.0
+var queued: Array = []
+var landing_rise := 1.6
+static var _ids: Array[String] = []
+
+func setup(owner) -> void:
+	story = owner
+
+static func required_ids() -> Array[String]:
+	if not _ids.is_empty():return _ids
+	var ids: Array[String] = []
+	for row in ROUTES.LEGACY:
+		ids.append(str(row[0]))
+	for row in ROUTES.SITES:
+		if not Game.SHARED_CHECKPOINT_CENTERS.has(str(row[3])):
+			ids.append(str(row[3]))
+	_ids=ids
+	return _ids
+
+func all_rewarded() -> bool:
+	for id in required_ids():
+		if not receipts.has(id):
+			return false
+	return not required_ids().is_empty()
+
+func has_pending() -> bool:
+	return not pending.is_empty()
+
+func save_state() -> Dictionary:
+	return {"rewarded":receipts.keys(),"pending":pending.keys(),"proposed_slots":proposed_slots.keys(),"retry_slot":retry_slot if retry_slot>0 else active_retry_slot}
+
+func restore(data: Variant) -> void:
+	_retire()
+	receipts.clear()
+	pending.clear()
+	proposed_slots.clear()
+	killed.clear()
+	retry_slot=0
+	active_retry_slot=0
+	last.clear()
+	queued.clear()
+	if not data is Dictionary:return
+	for kind in ["rewarded","pending"]:
+		var items = data.get(kind,[])
+		if not items is Array:continue
+		for id in items:
+			if id is String and required_ids().has(id):
+				if kind=="rewarded":receipts[id]=true
+				elif not receipts.has(id) and pending.is_empty():pending[id]=true
+	if has_pending():
+		var slots=data.get("proposed_slots",[])
+		if slots is Array:
+			for slot in slots:
+				if (slot is int or slot is float) and int(slot)>=1 and int(slot)<=5:proposed_slots[int(slot)]=true
+		var saved_retry=data.get("retry_slot",0)
+		if (saved_retry is int or saved_retry is float) and int(saved_retry)>=1 and int(saved_retry)<=5:retry_slot=int(saved_retry)
+
+func _eligible(p: Pet) -> bool:
+	if not is_instance_valid(p) or not p.controlled or not p.can_return_to_checkpoint():return false
+	var main=story.main
+	var slot:=Game.input_slot(p.prefix)
+	var pl=main.player(slot)
+	if pl==null or pl.leaving or pl.pet!=p:return false
+	return not pl.remote or (main.net and main.net.quest_remote_owner(slot,p) and main.net.snow_remote_ready(slot))
+
+func _genuine_contact(p: Pet) -> bool:
+	var sample: Dictionary=last.get(p,{})
+	if sample.is_empty() or clock-float(sample.get("since",0.0))<.35:return false
+	var prev: Vector3=sample.pos
+	var step: Vector3=p.global_position-prev
+	return step.length()<=1.5 and (step.slide(Vector3.UP).length()>=.002 or float(sample.get("moved",0.0))>=clock-.12)
+
+## Return true only for an already-cleared kettle and genuine crossing.
+## A new kettle is an unresolved proposal: no save, pad switch or ignition.
+func contact(fire: Campfire,p: Pet) -> bool:
+	if not story._authority() or not story.main.is_playing() or not _eligible(p):return false
+	var id:=str(fire.get_meta("checkpoint_site",""))
+	if not required_ids().has(id) or fire.seat_pads.size()!=5:return false
+	if not story.main.level.campfires.has(fire):return false
+	if not _genuine_contact(p):return false
+	if receipts.has(id):return true
+	if has_pending() and not pending.has(id):
+		story.main._flash("Defeat the Bear before the next kettle can be unlocked.")
+		return false
+	if not has_pending():
+		pending[id]=true
+		proposed_slots.clear()
+	var slot:=Game.input_slot(p.prefix)
+	proposed_slots[slot]=true
+	if retry_slot>0 and story.main.player(retry_slot)==null:retry_slot=0
+	if retry_slot>0 or site==id or not queued.is_empty():return false
+	queued.append({"id":id,"arena":id,"at":fire.global_position,"pet":p,"expires":clock+90.0,"next":clock,"retry":false})
+	if id=="chasm_bell_tower":story.main._flash("The Bear challenges you at a crossing bank.")
+	elif id=="boots_old_turnout":story.main._flash("The Bear challenges you at the bottom of the lookout ramp.")
+	return false
+
+func _fire_for(id: String) -> Campfire:
+	for f in story.main.level.campfires:
+		if is_instance_valid(f) and str(f.get_meta("checkpoint_site",""))==id:return f
+	return null
+
+func _last_kettle(slot: int) -> Campfire:
+	var saved:=Game.checkpoint_for(slot)
+	for f in story.main.level.campfires:
+		if is_instance_valid(f) and f.seat_pads.size()==5 and required_ids().has(str(f.get_meta("checkpoint_site",""))) and f.checkpoint_position().distance_to(saved)<.12:return f
+	return null
+
+## Wait for actual Pet death/streaming respawn at the still-owned old kettle.
+## The same pending challenge moves its arena, not the proposed reward ID.
+func _queue_retry() -> void:
+	if not has_pending() or retry_slot<=0 or not site.is_empty() or not queued.is_empty():return
+	var pl=story.main.player(retry_slot)
+	if pl==null or pl.leaving:retry_slot=0;return
+	var p: Pet=pl.pet
+	if not _eligible(p):return
+	var old:=_last_kettle(retry_slot)
+	if old==null:return # do not invent a new saved position
+	var spawn:=Game.checkpoint_spawn_for(retry_slot)
+	if not spawn.is_finite() or p.global_position.distance_to(spawn)>5.0:return
+	var arena_id:=str(old.get_meta("checkpoint_site",""))
+	var reward_id:=str(pending.keys()[0])
+	queued.append({"id":reward_id,"arena":arena_id,"at":old.global_position,"pet":p,"expires":clock+90.0,"next":clock,"retry":true})
+	if arena_id=="chasm_bell_tower":story.main._flash("The Bear follows! Meet him at a crossing bank.")
+	elif arena_id=="boots_old_turnout":story.main._flash("The Bear follows! Meet him at the bottom of the lookout ramp.")
+	else:story.main._flash("The Bear followed you back to your last kettle!")
+func _floor(p: Vector3,low:=1.4) -> Dictionary:
+	var b: Npc=story.bear
+	var q:=PhysicsRayQueryParameters3D.create(p+Vector3.UP*1.1,p+Vector3.DOWN*low,1,[b.get_rid()])
+	return b.get_world_3d().direct_space_state.intersect_ray(q)
+
+func _landing(at: Vector3,p: Pet,id:="") -> Vector3:
+	var b: Npc=story.bear
+	var space:=b.get_world_3d().direct_space_state
+	# The tower and old club turnout are compact landings. Their
+	# adjacent trail shoulder may sit below the checkpoint's own floor.
+	var constrained:=id in ["boots_old_turnout","chasm_bell_tower"]
+	landing_rise=.8 if constrained else 1.6
+	# These shoulders connect to existing authored player routes: both
+	# Chasm crossing bank feet (native public-chasm walk test), and the
+	# former-club ramp's surveyed terrain entrance. Do not select a
+	# random lower surface merely because it lies under the fire.
+	var entrances: Array[Vector3]=[at]
+	if id=="chasm_bell_tower":
+		entrances=[Vector3(-3.42,8.4,-100),Vector3(-3.42,8.4,-137)]
+	elif id=="boots_old_turnout":
+		var high=story.main.level.high
+		if not is_instance_valid(high):return Vector3.INF
+		entrances=[Vector3(95.2,high.land_face_y(95.2,-372.35),-372.35)]
+	var rings: Array = [1.5,2.5,3.8,5.5,7.0,9.0] if constrained else [4.8,7.0,10.0,14.0,18.0]
+	for entrance in entrances:
+		for ring in rings:
+			for angle in range(16):
+				var phi:=float(angle)*TAU/16.0
+				var point:=entrance+Vector3(cos(phi),0,sin(phi))*float(ring)
+				var floor:=_floor(point)
+				if floor.is_empty() or floor.normal.y<.85:continue
+				var pos: Vector3=floor.position+Vector3.UP*.04
+				if pos.distance_to(p.global_position)>RANGE or pos.distance_to(p.global_position)<3.5:continue
+				var clear:=true
+				for around in [Vector3.LEFT,Vector3.RIGHT,Vector3.FORWARD,Vector3.BACK]:
+					var edge:=_floor(pos+around*.9)
+					if edge.is_empty() or edge.normal.y<.8 or absf(edge.position.y-pos.y)>.32:clear=false;break
+				if not clear:continue
+				var shape:=CapsuleShape3D.new()
+				shape.radius=.9;shape.height=3.0
+				var query:=PhysicsShapeQueryParameters3D.new()
+				query.shape=shape;query.collision_mask=1;query.exclude=[b.get_rid()]
+				for height in [0.0,landing_rise*.5,landing_rise]:
+					query.transform=Transform3D(Basis.IDENTITY,pos+Vector3.UP*(1.53+height))
+					if not space.intersect_shape(query,1).is_empty():clear=false;break
+				if not clear:continue
+				for other in story.main.all_pets():
+					if is_instance_valid(other) and other.global_position.distance_to(pos)<3.5:clear=false;break
+				if clear and (not constrained or _connected_shoulder(entrance,pos)):return pos
+	return Vector3.INF
+
+
+func _connected_shoulder(from: Vector3,to: Vector3) -> bool:
+	var b: Npc=story.bear
+	var floor:=_floor(from)
+	if floor.is_empty():return false
+	var prior: Vector3=floor.position
+	var extent:=ceili(from.distance_to(to)/.45)
+	var shape:=CapsuleShape3D.new()
+	shape.radius=.42;shape.height=1.5
+	var q:=PhysicsShapeQueryParameters3D.new()
+	q.shape=shape;q.collision_mask=1;q.exclude=[b.get_rid()]
+	for i in range(1,extent+1):
+		var sample:=from.lerp(to,float(i)/extent)
+		floor=_floor(sample)
+		if floor.is_empty() or floor.normal.y<.73 or absf(floor.position.y-prior.y)>.42:return false
+		prior=floor.position
+		q.transform=Transform3D(Basis.IDENTITY,prior+Vector3.UP*.81)
+		if not b.get_world_3d().direct_space_state.intersect_shape(q,1).is_empty():return false
+	return true
+
+func _start(id: String,at: Vector3,p: Pet,arena_id:="",is_retry:=false) -> bool:
+	var b: Npc=story.bear
+	if not is_instance_valid(b) or not _eligible(p):return false
+	var arena:=id if arena_id.is_empty() else arena_id
+	var pos:=_landing(at,p,arena)
+	if not pos.is_finite():return false
+	if arena in ["boots_old_turnout","chasm_bell_tower"] and (p.global_position.distance_to(pos)>11.0 or absf(p.global_position.y-pos.y)>2.0):return false
+	original={"home":b.home,"position":b.global_position,"facing":b.facing,"state":b.state}
+	site=id;anchor=at;hp=HITS;landed=false;cooldown=2.0;tell=-1.0;strike_pending=false
+	retrying=is_retry;active_retry_slot=Game.input_slot(p.prefix) if is_retry else 0;retry_slot=0;killed.clear()
+	hit_at.clear();damage.clear();action_seen.clear()
+	b.ensure_visual()
+	b.home=pos
+	b.extra["checkpoint_bear_controller"]=self
+	b.extra["fight"]=true;b.extra["pose"]="idle";b.state="idle"
+	b.global_position=pos+Vector3.UP*landing_rise;b.velocity=Vector3.ZERO
+	b.hold("special",1.0)
+	Anime.emote(b,"anger",1.5)
+	story.main._flash("The Bear challenges this kettle! Win the Queen's honey pot.")
+	return true
+
+func _retire() -> void:
+	if not site.is_empty() and is_instance_valid(story) and is_instance_valid(story.bear):
+		var b: Npc=story.bear
+		b.extra.erase("checkpoint_bear_controller")
+		b.extra["fight"]=false;b.extra["pose"]="sleep"
+		b.home=original.get("home",b.home)
+		b.global_position=original.get("position",b.home)
+		b.facing=float(original.get("facing",b.facing))
+		b.state="sleep";b.velocity=Vector3.ZERO;b.act_until=0.0
+	site="";hp=0;original.clear();retrying=false;active_retry_slot=0
+
+func _participants() -> Array[Pet]:
+	var out: Array[Pet]=[]
+	for p in story.main.all_pets():
+		if p is Pet and _eligible(p) and p.global_position.distance_to(anchor)<RANGE:
+			out.append(p)
+	return out
+
+func tick(dt: float) -> void:
+	if not story._authority() or not story.main.is_playing():
+		last.clear()
+		return
+	clock+=dt
+	_queue_retry()
+	for item in queued.duplicate():
+		if clock>item.expires or not _eligible(item.pet) or item.pet.global_position.distance_to(item.at)>RANGE or receipts.has(item.id):
+			queued.erase(item)
+		elif site.is_empty() and not story.fight and clock>=item.next:
+			item.next=clock+.5
+			if _start(item.id,item.at,item.pet,item.arena,item.retry):
+				queued.erase(item)
+				break
+	for p in story.main.all_pets():
+		if not p is Pet or not _eligible(p):
+			last.erase(p);continue
+		var old: Dictionary=last.get(p,{})
+		var since: float=old.get("since",clock)
+		var moved: float=old.get("moved",-100.0)
+		if not old.is_empty():
+			var delta: Vector3=p.global_position-old.pos
+			if delta.length()>1.5:since=clock;moved=-100.0
+			elif delta.slide(Vector3.UP).length()>.002:moved=clock
+		last[p]={"pos":p.global_position,"since":since,"moved":moved}
+	if site.is_empty():return
+	var b: Npc=story.bear
+	var party:=_participants()
+	if party.is_empty() or not is_instance_valid(b) or b.global_position.distance_to(anchor)>RANGE+4.0:
+		# A surviving nearby teammate keeps the actual fight. Only once no
+		# live participant remains do Bear-caused deaths reset the same
+		# challenge at a real previous kettle.
+		if party.is_empty() and not killed.is_empty():
+			var slots:=killed.keys()
+			slots.sort()
+			retry_slot=int(slots[0])
+			for slot in slots:
+				if proposed_slots.has(slot):
+					retry_slot=int(slot);break
+		_retire()
+		killed.clear()
+		return
+	if not landed:
+		landed=b.is_on_floor()
+		return
+	for p in party:
+		var stamp: float=p.last_action_t
+		if stamp!=float(action_seen.get(p,-10.0)) and p.power_t-stamp<.15:
+			action_seen[p]=stamp
+			receive_hit(b,Vector3.ZERO,1.0,p)
+			if site.is_empty():return
+	cooldown-=dt
+	if tell>=0.0:
+		tell-=dt
+		if tell<0.0:
+			if not strike_pending:
+				b.play_act()
+				tell=.21
+				strike_pending=true
+				return
+			strike_pending=false
+			for p in party:
+				var off: Vector3=p.global_position-b.global_position
+				if absf(off.y)>1.6 or off.slide(Vector3.UP).length()>2.8 or not _clear_line(p,b):continue
+				var n:=int(damage.get(p,0))+1
+				damage[p]=n
+				if n>=3:
+					var slot:=Game.input_slot(p.prefix)
+					if p.die(off.normalized()*5.0,false,"checkpoint_bear"):killed[slot]=true
+				else:p.knocked(off.normalized()*1.6)
+			story.main.feel(b.global_position,.75,8.0)
+			cooldown=2.4
+	elif cooldown<=0.0:
+		for p in party:
+			if p.global_position.distance_to(b.global_position)<3.3:
+				tell=.65;b.hold("crouch",.65);Anime.emote(b,"anger",.7);break
+
+func _clear_line(p: Pet,b: Npc) -> bool:
+	var ray:=PhysicsRayQueryParameters3D.create(b.global_position+Vector3.UP*1.1,p.global_position+Vector3.UP*.7,1,[b.get_rid(),p.get_rid()])
+	return b.get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
+
+func bear_want(b: Npc) -> Vector3:
+	b.state="idle"
+	if not landed or tell>=0.0:return Vector3.ZERO
+	var closest: Pet=null
+	var dist:=INF
+	for p in _participants():
+		var d:=p.global_position.distance_to(b.global_position)
+		if d<dist:closest=p;dist=d
+	if closest==null:return Vector3.ZERO
+	var to:=closest.global_position-b.global_position
+	b.facing=lerp_angle(b.facing,atan2(to.x,to.z),.10)
+	if dist<2.4 or absf(to.y)>1.6:return Vector3.ZERO
+	var direction:=to.slide(Vector3.UP).normalized()
+	var ahead:=b.global_position+direction*1.3
+	var floor:=_floor(ahead)
+	if floor.is_empty() or floor.normal.y<.8 or absf(floor.position.y-b.global_position.y)>.5:return Vector3.ZERO
+	if ahead.distance_to(anchor)>RANGE-2.0:return Vector3.ZERO
+	b.state="walk"
+	return direction*2.6
+
+func receive_hit(b: Npc,_direction: Vector3,force: float,by: Node3D) -> void:
+	if site.is_empty() or not landed or not by is Pet or force<.7 or not _eligible(by):return
+	if by.global_position.distance_to(anchor)>RANGE or absf(by.global_position.y-b.global_position.y)>1.6:return
+	if by.global_position.distance_to(b.global_position)>3.2 or not _clear_line(by,b):return
+	if clock-float(hit_at.get(by,-100.0))<.65:return
+	hit_at[by]=clock;hp-=1
+	b.squash=.13
+	if hp>0:
+		story.main._flash("Bear: %d hits remaining" % hp)
+		return
+	var won_site:=site
+	var winner_fire:=_fire_for(won_site)
+	var commit_here:=not retrying and is_instance_valid(winner_fire)
+	var party:=_participants()
+	_reward_visual(b.global_position)
+	receipts[won_site]=true
+	pending.erase(won_site)
+	# Never move a player forward after a retry at their old kettle.
+	# Only physical proposers who are still local to the original battle
+	# can establish it immediately. Everyone else may actually revisit.
+	if commit_here:
+		for p in party:
+			if proposed_slots.has(Game.input_slot(p.prefix)) and p.global_position.distance_to(winner_fire.global_position)<RANGE:
+				winner_fire.commit_bear_checkpoint(p)
+	proposed_slots.clear();killed.clear();retry_slot=0;queued.clear()
+	_retire()
+	story.main._flash("Honey pot won for the Queen! (%d/%d kettle pots)" % [receipts.size(),required_ids().size()])
+
+
+## Visible, non-collectible presentation of the actual existing honey jar.
+## Its award is the single campaign receipt, not a second wallet pickup.
+func _reward_visual(at: Vector3) -> void:
+	var path:="res://assets/models/props/honey_jar.glb"
+	if not ResourceLoader.exists(path):return
+	var packed:=load(path) as PackedScene
+	if packed==null:return
+	var jar:=packed.instantiate() as Node3D
+	if jar==null:return
+	story.main.add_child(jar)
+	jar.global_position=at+Vector3.UP*1.7
+	jar.scale=Vector3.ONE*.75
+	var tween:=jar.create_tween().set_parallel(true)
+	tween.tween_property(jar,"position",jar.position+Vector3.UP*1.5,1.3)
+	tween.tween_property(jar,"rotation:y",jar.rotation.y+TAU,1.3)
+	tween.chain().tween_property(jar,"scale",Vector3.ONE*.001,.35)
+	tween.chain().tween_callback(jar.queue_free)
