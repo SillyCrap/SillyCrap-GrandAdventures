@@ -40,7 +40,7 @@ func enrolled() -> bool:return _stage not in [DORMANT,LEGACY]
 func objective() -> String:
 	match _stage:
 		AMBUSH:return "Get through Jade Valley’s gate street."
-		QUEEN:return "Meet the Queen Bee in Jade Valley."
+		QUEEN:return "Enter Jade Valley and meet the Queen Bee."
 		MAYOR:return "Meet Mayor Chuanshan in Jade Valley."
 		JOURNEY:return "Travel with the group to the Queen's cave."
 		REVEAL:return "Take in the Queen's cave."
@@ -264,7 +264,7 @@ func _canonical_actor(main, actor, beat: String) -> bool:
 
 func _in_scene_region(main, p, actor, beat: String) -> bool:
 	if beat==QUEEN:
-		return ROUTE.near(p.global_position,ROUTE.QUEEN_ANCHOR,5.,3.) and ROUTE.near(actor.global_position,ROUTE.QUEEN_ANCHOR,5.,3.)
+		return ROUTE.queen_gate(p.global_position) and ROUTE.queen_gate(actor.global_position) and ROUTE.near(p.global_position,actor.global_position,ROUTE.QUEEN_GATE_RADIUS,2.5)
 	if beat==MAYOR:
 		return ROUTE.near(p.global_position,ROUTE.MAYOR_ANCHOR,5.,3.) and ROUTE.near(actor.global_position,ROUTE.MAYOR_ANCHOR,5.,3.)
 	if beat==REVEAL:
@@ -278,6 +278,9 @@ func _in_scene_region(main, p, actor, beat: String) -> bool:
 ## controller stages the actual actor and optional daughter before claiming,
 ## releases camera/input on cancellation, then calls complete_scene only
 ## after all authored beats for this scene (or explicit user skip).
+func scene_claimed(beat:String)->bool:
+	return not _claim.is_empty() and _claim.get("kind","")==beat
+
 func begin_scene(main, game, actor, beat: String) -> int:
 	if not world_certified(main) or beat not in [QUEEN,MAYOR,REVEAL] or _stage!=beat or not _claim.is_empty():return 0
 	var p=_owner(main,game,true)

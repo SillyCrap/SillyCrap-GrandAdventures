@@ -83,7 +83,7 @@ func run()->void:
 	var queen=cast._queen()
 	queen.global_position=Vector3(-117.7038,-30.82377,-98.30505);queen.velocity=Vector3.ZERO
 	var path:Array=route.ESCORT_TO_MAYOR.duplicate();path[-1]=cast._mayor_queen_spot()
-	cast._add_job(queen,path,2,false)
+	cast._add_job(queen,path,path.size()-1,false)
 	var origin:Vector3=p.global_position
 	var yielded:=false
 	for i in 720:

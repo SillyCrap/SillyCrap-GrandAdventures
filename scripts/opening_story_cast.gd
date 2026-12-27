@@ -16,6 +16,7 @@ var _stage_seen := ""
 var _saved := {}
 var _jobs := {}
 var _prepared := false
+var _queen_gate_goal:=Vector3.INF
 
 static func install(main_) -> Node3D:
 	var existing=main_.get_node_or_null("OpeningStoryCast")
@@ -282,7 +283,7 @@ func _apply_stage(stage: String) -> void:
 			_add_job(actor,path,_forward_waypoint(path,actor.global_position),true)
 		if q==null or m==null:blocker="The actual opening cast is not available."
 		return
-	_stage_seen=stage;_jobs.clear();blocker=""
+	_stage_seen=stage;_jobs.clear();blocker="";_queen_gate_goal=Vector3.INF
 	if not chapter.enrolled():return
 	if not _prepared and stage!=STATE.COMPLETE:
 		# Do not surprise a playing player with a visible teleport; title
@@ -295,7 +296,11 @@ func _apply_stage(stage: String) -> void:
 		STATE.MAYOR:
 			if q!=null:
 				var path:=ROUTE.ESCORT_TO_MAYOR.duplicate();path[-1]=_mayor_queen_spot()
-				_add_job(q,path,_nearest_waypoint(path,q.global_position),false)
+				# After entrance conversation, return via the actual junction
+				# before following the known MarketStreet route to the Mayor.
+				if not ROUTE.near(q.global_position,ROUTE.QUEEN_ANCHOR,2.,2.5):
+					path.push_front(ROUTE.QUEEN_GATE_JUNCTION)
+				_add_job(q,path,0,false)
 			if m!=null:_hold(m)
 			else:blocker="Waiting for the authentic Mayor model."
 		STATE.JOURNEY,STATE.REVEAL:
@@ -409,12 +414,35 @@ func ready_for_scene(beat: String) -> bool:
 	var q=_queen();var m=_mayor()
 	match beat:
 		STATE.QUEEN:
-			return q!=null and ROUTE.near(q.global_position,ROUTE.QUEEN_ANCHOR,2.,2.5)
+			var pl=main.player(1)
+			return q!=null and pl!=null and not pl.remote and not pl.leaving and is_instance_valid(pl.pet) and ROUTE.queen_gate(pl.pet.global_position) and ROUTE.queen_gate(q.global_position) and ROUTE.near(q.global_position,pl.pet.global_position,ROUTE.QUEEN_GATE_RADIUS,2.5)
 		STATE.MAYOR:
 			return q!=null and m!=null and ROUTE.near(q.global_position,_mayor_queen_spot(),2.2,2.5) and ROUTE.near(m.global_position,ROUTE.MAYOR_ANCHOR,2.,2.5)
 		STATE.REVEAL:
 			return q!=null and m!=null and ROUTE.near(q.global_position,_queen_overlook(),2.2,2.5) and ROUTE.near(m.global_position,_mayor_overlook(),2.2,2.5)
 	return false
+
+## Once the real ambush has cleared, meet the entering crew on the gate
+## road. Do not move or freeze P1. Keep Queen's initial station away from
+## the enemy pack, then navigate real support/clearance through the junction.
+func _approach_queen_gate(p:Node3D)->void:
+	var q=_queen()
+	if q==null:return
+	if chapter.scene_claimed(STATE.QUEEN) or not ROUTE.queen_gate(p.global_position) or not p.is_on_floor():
+		_jobs.erase(q.get_instance_id());_queen_gate_goal=Vector3.INF;_hold(q);return
+	if ROUTE.near(q.global_position,p.global_position,ROUTE.QUEEN_GATE_RADIUS-.4,2.5):
+		_jobs.erase(q.get_instance_id());_queen_gate_goal=Vector3.INF;_hold(q);return
+	var goal:=ROUTE.queen_gate_approach(p.global_position)
+	if _queen_gate_goal.is_finite() and goal.distance_to(_queen_gate_goal)<2.9 and _jobs.has(q.get_instance_id()):return
+	var path:Array=[]
+	if q.global_position.z<-59.6:path.append(ROUTE.QUEEN_GATE_JUNCTION)
+	var side:=signf(q.global_position.x-goal.x)
+	if absf(q.global_position.x-goal.x)>3.:
+		goal.x=clampf(goal.x+side*2.8,-136.5,-104.)
+		goal=ROUTE.queen_gate_approach(goal)
+	path.append(goal)
+	_queen_gate_goal=goal
+	_add_job(q,path,0,false)
 
 func _physics_process(dt: float) -> void:
 	chapter.observe(main,game,dt)
@@ -436,6 +464,7 @@ func _physics_process(dt: float) -> void:
 		return
 	var pl=main.player(1);var p: Node3D=pl.pet if pl!=null and not pl.remote and not pl.leaving and is_instance_valid(pl.pet) else null
 	if p==null:return
+	if stage==STATE.QUEEN:_approach_queen_gate(p)
 	for job in _jobs.values():_step_job(job,p,dt)
 
 func _exit_tree() -> void:

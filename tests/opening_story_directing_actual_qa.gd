@@ -136,9 +136,13 @@ func run()->void:
 	check(spawned,"actual entry spawned authored snow pack")
 	check(game.opening_chapter.stage()=="meet_queen","actual player headbutt defeats opening pack")
 	if game.opening_chapter.stage()!="meet_queen":quit(1);return
-	for at in [Vector3(-119.2,-31.55,-58.5),Vector3(-118.8,-31.55,-70.),Vector3(-119.5,-31.55,-80.),Vector3(-119.4,-31.55,-87.)]:
-		if not await walk(at):quit(1);return
+	# The Queen arrives at the real entrance after this clear. Do not
+	# walk to the former market trigger; the hero waits at the gate.
+	var gate_at:Vector3=p.global_position
 	if not await scene("meet_queen","meet_mayor"):quit(1);return
+	check(p.global_position.distance_to(gate_at)<2.,"Queen scene triggers at the gate, not the market")
+	for at in [route.QUEEN_GATE_JUNCTION,route.QUEEN_ANCHOR,Vector3(-118.8,-31.55,-70.),Vector3(-119.5,-31.55,-80.),route.MARKET_WAYPOINT]:
+		if not await walk(at):quit(1);return
 	var save_mid=load("res://scripts/save_game.gd")
 	save_mid.save(main,"user://opening_story_mayor_resume.json")
 	# Stage names and cast escort advance from real walking.
