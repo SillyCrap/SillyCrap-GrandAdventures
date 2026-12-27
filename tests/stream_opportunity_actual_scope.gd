@@ -75,7 +75,7 @@ func run()->void:
 	# a rescan boundary. Compare every exact visual set and the next
 	# selected actual nearest key (deterministic lexical tie).
 	for i in 11:
-		var points:Array=[west+Vector3(.23*i,.05*i,-.14*i),high+Vector3(.12*i,-.08*i,.03*i)]
+		var points:Array=[west+Vector3(2.3*i,.05*i,-1.4*i),high+Vector3(1.2*i,-.08*i,.3*i)]
 		var cameras:Array=[points[0]+Vector3(0.,2.5,4.+.04*i)]
 		var expected:=previous(scatter,rt,points,cameras,48.)
 		rt.request_points(points,cameras)
@@ -153,7 +153,7 @@ func run()->void:
 		for fast in ([true,false] if pass_i%2==0 else [false,true]):
 			var cold_start:=Time.get_ticks_usec()
 			for j in 6:
-				var q:Array=points.map(func(p):return p+Vector3(float(j%2)*5.,0,0))
+				var q:Array=points.map(func(p):return p+Vector3(float(j%2)*20.,0,0))
 				if fast:rt.request_points(q,cameras)
 				else:previous(scatter,rt,q,cameras,48.)
 			(new_cold if fast else old_cold).append((Time.get_ticks_usec()-cold_start)/6000.)
@@ -170,7 +170,7 @@ func run()->void:
 		rt.request_points(moved,cameras)
 		var exact_live:=previous(scatter,rt,moved,cameras,48.)
 		check(not scatter._proxy_wanted.has(next) and same(exact_live.proxy.keys(),scatter._proxy_wanted.keys()),"sub-margin cache with resident proxy state still has exact pending visual set")
-	print("STREAM OPPORTUNITY actual cold >2m rebuild median ",old_cold[2]," -> ",new_cold[2]," ms/query")
+	print("STREAM OPPORTUNITY actual cold >16m rebuild median ",old_cold[2]," -> ",new_cold[2]," ms/query")
 	print("STREAM OPPORTUNITY actual moving current-union median ",old_times[3]," -> ",new_times[3]," ms/query; identical stationary union ",stationary_us/1000.," ms/query (no publication/GPU included)")
 	print("STREAM OPPORTUNITY ",checked-failed,"/",checked)
 	scatter.free();rt.free();quit(int(failed>0))

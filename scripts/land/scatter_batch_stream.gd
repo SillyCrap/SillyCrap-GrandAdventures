@@ -13,7 +13,7 @@ var _paints := {}
 var _things: Node3D
 var _wanted := {}
 var _exact_wanted:Dictionary={}
-const VISUAL_RESCAN_MARGIN:=2.0
+const VISUAL_RESCAN_MARGIN:=16.0
 var _visual_anchors:Array=[]
 var _visual_live:Array=[]
 var _visual_boundary:Dictionary={}
@@ -130,23 +130,31 @@ func _near_rows(at:Vector3,radius:float)->Array:
 # Buckets are disjoint; within each bucket only duplicate bin members
 # need deduplication. A band's radius rounds UP from every exact original
 # far range plus cache margin, so it cannot omit any eligible row.
-func _near_visual_rows(at:Vector3)->Array:
+# Visit each broadphase bucket only once for the entire live point union.
+# Adjacent predicted points usually overlap most bins.
+func _near_visual_union(points:Array)->Array:
 	var candidates:Array=[]
+	if points.is_empty():return candidates
 	for band in _visual_bins:
 		var radius:float=float(band)*VISUAL_BAND
-		var x0:=floori((at.x-radius)/BIN);var x1:=floori((at.x+radius)/BIN)
-		var z0:=floori((at.z-radius)/BIN);var z1:=floori((at.z+radius)/BIN)
 		var index:Dictionary=_visual_bins[band]
 		if index.is_empty() and _visual_wide[band].is_empty():continue
 		var found:Dictionary={}
 		for key in _visual_wide[band]:found[key]=true
-		if (x1-x0+1)*(z1-z0+1)>4096:
-			for bin in index:
-				for key in index[bin]:found[key]=true
-		else:
+		var visited:Dictionary={}
+		for at:Vector3 in points:
+			var x0:=floori((at.x-radius)/BIN);var x1:=floori((at.x+radius)/BIN)
+			var z0:=floori((at.z-radius)/BIN);var z1:=floori((at.z+radius)/BIN)
+			if (x1-x0+1)*(z1-z0+1)>4096:
+				for bin in index:
+					for key in index[bin]:found[key]=true
+				break
 			for z in range(z0,z1+1):
 				for x in range(x0,x1+1):
-					for key in index.get(Vector2i(x,z),[]):found[key]=true
+					var bin:=Vector2i(x,z)
+					if visited.has(bin):continue
+					visited[bin]=true
+					for key in index.get(bin,[]):found[key]=true
 		candidates.append_array(found.keys())
 	return candidates
 
@@ -289,12 +297,13 @@ func request_points(points:Array,lead:float,visual_points:Array=[])->void:
 		else:_exact_wanted.erase(key)
 
 
-# Distance from a fixed AABB is 1-Lipschitz. If all corresponding actual
-# view/lead points moved <=2m, rows farther than 2m outside the original
-# threshold cannot enter, and rows >2m inside at least one point cannot
-# leave. Cache only visual membership; recheck every possibly crossing
-# row exactly. New seat/camera counts, jumps, turns, or >2m drift rescan.
-# Do not enlarge the real visibility radius or ever request collision here.
+# The minimum distance to a fixed AABB over corresponding points is
+# 1-Lipschitz under their maximum drift. A conservative 16m cache envelope
+# amortizes normal movement and changing velocity predictions. It is NOT
+# visibility range: entry/exit at each original far threshold remains exact.
+# A seat/camera count change or larger drift resamples the current union.
+# Only rows within the envelope around the minimum original distance can
+# change membership; a distant second point cannot force interior refresh.
 func _refresh_visual(points:Array)->void:
 	_visual_live=points.duplicate()
 	var drift_sq:=0.
@@ -311,16 +320,15 @@ func _refresh_visual(points:Array)->void:
 		_visual_drift=0.
 		_visual_boundary.clear()
 		_proxy_wanted.clear()
-		for p:Vector3 in points:
-			for key in _near_visual_rows(p):
-				var row:Dictionary=_rows[key]
-				if row.state!=BatchState.MISSING or is_instance_valid(row.proxy):continue
-				var distance_sq:=_distance_sq(row.bounds,p)
-				var far:float=row.kind.get("far",120.)+DRESS.CELL*.7
-				if distance_sq<=far*far:_proxy_wanted[key]=minf(_proxy_wanted.get(key,INF),distance_sq)
-				var low:=maxf(0.,far-VISUAL_RESCAN_MARGIN)
-				var high:=far+VISUAL_RESCAN_MARGIN
-				if distance_sq>=low*low and distance_sq<=high*high:_visual_boundary[key]=true
+		for key in _near_visual_union(points):
+			var row:Dictionary=_rows[key]
+			if row.state!=BatchState.MISSING or is_instance_valid(row.proxy):continue
+			var distance_sq:=_nearest_visual_sq(row.bounds)
+			var far:float=row.kind.get("far",120.)+DRESS.CELL*.7
+			if distance_sq<=far*far:_proxy_wanted[key]=distance_sq
+			var low:=maxf(0.,far-VISUAL_RESCAN_MARGIN)
+			var high:=far+VISUAL_RESCAN_MARGIN
+			if distance_sq>=low*low and distance_sq<=high*high:_visual_boundary[key]=true
 		return
 	_visual_drift=sqrt(drift_sq)
 	for key in _visual_boundary.keys():
