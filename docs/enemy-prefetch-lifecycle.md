@@ -1,0 +1,6 @@
+# Enemy prefetch request lifecycle (Dec 26)
+Actual native full host acceptance teardown exposed a RefCounted exit warning after original Pom-Eye threaded import completed. The original static warm requests could outlive their final encounter director; its last departure poll would not collect an in-progress request after the owner was freed. Independent native fixture reproduced the original retained actual Pom-Eye and General requests after last owner exit.
+
+Keep a short SceneTree process-frame poll only while outstanding real loader leases exist; never call get for pending work, block waiting, or request new payloads from this cleanup. Clear weak owners on tree exit, discard completed resources when no eligible warm owner remains, preserve shared scenes for remaining owners; heartbeat disconnects after drainage. Normal gameplay preload admission, authentic skeleton/action resources and encounter behavior remain unchanged. No global thread cap or spawn rules modified.
+
+Native clean retake 13/13, exit0, no warnings/errors/leaks. Real pending drain after owner exit 816ms, actual authored skeletons/animations identical, no duplicate heartbeat, no retained payload after final owner. Instant process termination cannot gracefully poll, and whole-world package closure still needs its separate proof. No release.

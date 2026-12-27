@@ -8,13 +8,13 @@ static var _warm_users:Dictionary={}
 static var _warm_requests:Dictionary={}
 static var _warm_scenes:Dictionary={}
 
-## Actual approach directors retain only the two authored scenes while at
-## least one real local player is near an encounter. Never preload at boot.
-static func prefetch_for(owner:Node,wanted:bool)->void:
- if wanted:_warm_users[owner.get_instance_id()]=weakref(owner)
- else:_warm_users.erase(owner.get_instance_id())
+## Keep the engine's threaded lease alive only while it really exists.
+## SceneTree owns this short-lived poll, not a removable encounter director.
+## No pending load is joined or retried from the cleanup heartbeat.
+static func _collect_warm_requests()->void:
  for id in _warm_users.keys():
-  if not is_instance_valid(_warm_users[id].get_ref()):_warm_users.erase(id)
+  var owner=_warm_users[id].get_ref()
+  if not is_instance_valid(owner) or not owner.is_inside_tree():_warm_users.erase(id)
  for path in _warm_requests.keys():
   var status:=ResourceLoader.load_threaded_get_status(path)
   if status==ResourceLoader.THREAD_LOAD_LOADED or status==ResourceLoader.THREAD_LOAD_FAILED:
@@ -22,12 +22,38 @@ static func prefetch_for(owner:Node,wanted:bool)->void:
    _warm_requests.erase(path)
    if scene and not _warm_users.is_empty():_warm_scenes[path]=scene
   elif status==ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:_warm_requests.erase(path)
- if _warm_users.is_empty():
-  _warm_scenes.clear()
-  return
- for path in MODEL_PATHS:
-  if not _warm_scenes.has(path) and not _warm_requests.has(path):
-   if ResourceLoader.load_threaded_request(path,"PackedScene")==OK:_warm_requests[path]=true
+ if _warm_users.is_empty():_warm_scenes.clear()
+
+static func _poll_warm_frame(tree:SceneTree)->void:
+ _collect_warm_requests()
+ if _warm_requests.is_empty():
+  var callback:=_poll_warm_frame.bind(tree)
+  if tree.process_frame.is_connected(callback):tree.process_frame.disconnect(callback)
+
+static func _watch_warm_requests(tree:SceneTree)->void:
+ if tree==null or _warm_requests.is_empty():return
+ var callback:=_poll_warm_frame.bind(tree)
+ if not tree.process_frame.is_connected(callback):tree.process_frame.connect(callback)
+
+## Actual approach directors retain only the two authored scenes while at
+## least one real local player is near an encounter. Never preload at boot.
+static func _release_warm_owner(id:int)->void:
+ _warm_users.erase(id)
+ _collect_warm_requests()
+
+static func prefetch_for(owner:Node,wanted:bool)->void:
+ if wanted and owner.is_inside_tree():
+  var id:=owner.get_instance_id()
+  _warm_users[id]=weakref(owner)
+  var callback:=_release_warm_owner.bind(id)
+  if not owner.tree_exiting.is_connected(callback):owner.tree_exiting.connect(callback,CONNECT_ONE_SHOT)
+ else:_warm_users.erase(owner.get_instance_id())
+ _collect_warm_requests()
+ if not _warm_users.is_empty():
+  for path in MODEL_PATHS:
+   if not _warm_scenes.has(path) and not _warm_requests.has(path):
+    if ResourceLoader.load_threaded_request(path,"PackedScene")==OK:_warm_requests[path]=true
+ if owner.is_inside_tree():_watch_warm_requests(owner.get_tree())
 
 static func _model_scene(big:bool)->PackedScene:
  var path:String=GENERAL_PATH if big else EYE_PATH
