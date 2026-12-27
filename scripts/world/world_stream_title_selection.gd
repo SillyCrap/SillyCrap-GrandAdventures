@@ -14,9 +14,12 @@ static func _owner_known(owner:Variant)->bool:
 
 static func decide(request:Dictionary,certificate:Dictionary,registry:Dictionary,base:Dictionary,game,verified:bool)->Dictionary:
  if not verified or certificate.get("schema",0)!=1 or certificate.get("host_contract","")!=CONTRACT:return _full("unverified_source_host_certificate")
- if request.get("kind")!="adventure" or not request.get("data") is Dictionary:return _full("unsupported_network_or_title_request")
- var r:Dictionary=request.data
- if r.get("host",true):return _full("unsupported_lan_mode")
+ if not request.get("data") is Dictionary:return _full("unsupported_network_or_title_request")
+ var joining:bool=request.get("kind")=="join"
+ if not joining and request.get("kind")!="adventure":return _full("unsupported_network_or_title_request")
+ var r:Dictionary=request.data.duplicate(true)
+ if joining:r={"fresh":true,"devices":[-1],"slot_id":"","host":false}
+ elif not r.get("host") is bool:return _full("invalid_title_request")
  if not r.get("fresh") is bool:return _full("invalid_title_request")
  if not r.get("devices") is Array or r.devices.is_empty() or r.devices.size()>5:return _full("invalid_local_roster")
  var seats:Array=[]
@@ -35,7 +38,9 @@ static func decide(request:Dictionary,certificate:Dictionary,registry:Dictionary
  var contiguous:=true
  for i in seats.size():contiguous=contiguous and seats[i]==i+1
  if not contiguous and not seats in certificate.get("tested_rosters",[]):return _full("uncertified_sparse_roster")
- var mode:String=FRESH if r.fresh else CONTINUE
+ var arrival_mode:String=FRESH if r.fresh else CONTINUE
+ var mode:String="lan_guest" if joining else ("lan_host" if r.host else arrival_mode)
+ if mode.begins_with("lan_") and not certificate.has("tested_mode_seats"):return _full("uncertified_lan_mode")
  var modes:Variant=certificate.get("supported_modes",[])
  if not modes is Array or not mode in modes:return _full("uncertified_adventure_mode")
  # Independent sets would incorrectly authorize their Cartesian product.
@@ -47,12 +52,12 @@ static func decide(request:Dictionary,certificate:Dictionary,registry:Dictionary
  if registry.get("schema",0)!=1 or not registry.get("pads") is Dictionary or not registry.get("owners") is Dictionary:return _full("unknown_checkpoint_registry")
  if not base.has_all(["lower_plan","lower_active","high_plan","high_active","prepared_path"]) or not base.lower_active is Dictionary or not base.high_active is Dictionary:return _full("incomplete_provider_configuration")
  var save=load("res://scripts/save_game.gd")
- if not r.get("slot_id") is String or r.slot_id!=save.active_slot():return _full("selected_save_changed")
+ if not joining and (not r.get("slot_id") is String or r.slot_id!=save.active_slot()):return _full("selected_save_changed")
  var positions:Array=[]
  var source_sha:=""
  var companion:Dictionary={}
- if mode==FRESH:
-  if save.exists():return _full("fresh_slot_already_contains_progress")
+ if arrival_mode==FRESH:
+  if not joining and save.exists():return _full("fresh_slot_already_contains_progress")
   var home:Variant=registry.get("home_points")
   var owners:Variant=registry.get("home_owners")
   if not home is PackedVector3Array or not owners is Array or home.size()!=5 or owners.size()!=5:return _full("unknown_exact_home_registry")
@@ -84,7 +89,7 @@ static func decide(request:Dictionary,certificate:Dictionary,registry:Dictionary
    active.seats.append({"slot":row.seat,"at":row.at,"requires_here":row.owner==name})
   if not companion.is_empty():active.pins.append({"reason":companion.reason,"at":companion.at,"requires_here":companion.owner==name})
   config[name+"_active"]=active
- return {"stream":true,"reason":"certified_selected_mode","config":config,"slot_id":r.slot_id,"mode":mode,"seats":seats,"positions":positions,"save_sha256":source_sha,"companion":companion}
+ return {"stream":true,"reason":"certified_selected_mode","config":config,"slot_id":r.slot_id,"mode":mode,"arrival_mode":arrival_mode,"seats":seats,"positions":positions,"save_sha256":source_sha,"companion":companion}
 
 ## Recheck selected bytes without loading or mutating Game. A changed save
 ## after starting the one physical build must never be dispatched into this
@@ -92,8 +97,9 @@ static func decide(request:Dictionary,certificate:Dictionary,registry:Dictionary
 static func still_selected(decision:Dictionary,game,registry:Dictionary)->bool:
  if not decision.get("stream",false):return true
  var save=load("res://scripts/save_game.gd")
+ if decision.mode=="lan_guest":return true # guest never selects or loads a local save
  if save.active_slot()!=decision.slot_id:return false
- if decision.mode==FRESH:return not save.exists()
+ if decision.get("arrival_mode",decision.mode)==FRESH:return not save.exists()
  var current:Dictionary=load("res://scripts/world/save_arrival_preview.gd").selected(decision.slot_id,decision.seats,game,Vector3.INF,registry.pads)
  if not current.ok or not current.all_have_survey or current.save_sha256!=decision.save_sha256 or current.rows.size()!=decision.positions.size():return false
  for i in current.rows.size():

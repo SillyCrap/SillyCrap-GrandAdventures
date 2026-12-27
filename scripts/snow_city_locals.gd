@@ -81,5 +81,6 @@ func _process(dt:float)->void:
 func _set_awake(active:bool)->void:
  awake=active
  for n in residents:
-  n.visible=active;n.process_mode=Node.PROCESS_MODE_INHERIT if active else Node.PROCESS_MODE_DISABLED
+  n.visible=active and (not is_instance_valid(host) or not host.get("guest") or (n.lan_snapshot_seen and n.lan_snapshot_visible))
+  n.process_mode=Node.PROCESS_MODE_INHERIT if active else Node.PROCESS_MODE_DISABLED
   if n.anim:n.anim.active=active

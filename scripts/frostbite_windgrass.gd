@@ -1,6 +1,7 @@
 extends Node3D
 ## Opaque, cosmetic pilot on the Frostbite approach. 3 culled instancing
 ## patches; never a body or a snow/land material change.
+const CELL=preload("res://scripts/land/cell_stream.gd")
 const GRASS := preload("res://shaders/frostbite_windgrass.gdshader")
 const CLUMPS := [Vector3(-46.5,-747.3,4.5),Vector3(-54.4,-748.2,4.25),Vector3(-61.5,-750.7,3.8)]
 const NORMAL_LIMIT := .86
@@ -86,7 +87,19 @@ func _plant(i: int, center: Vector3, radius: float) -> void:
 	var frosts: Array[Color] = []
 	var points := PackedVector3Array()
 	var space := get_world_3d().direct_space_state
-	var ground := mountain.get_node("Ground")
+	# The old analytic ground is a direct child, ordinary baked is
+	# Land/Ground, and physical streaming publishes exact READY cell bodies.
+	var ground:=mountain.get_node_or_null("Ground")
+	var land:=mountain.get_node_or_null("Land")
+	var runtime=land.get_meta("cell_stream") if is_instance_valid(land) and land.has_meta("cell_stream") else null
+	if not is_instance_valid(ground) and is_instance_valid(land) and not is_instance_valid(runtime):ground=land.get_node_or_null("Ground")
+	if is_instance_valid(runtime):
+		# Do not permanently bake a patch from half-published neighbors. No
+		# cosmetic request can pull in additional distant world cells.
+		var bounds:=AABB(center-Vector3(spec.z+1.,7.,spec.z+1.),Vector3(2.*spec.z+2.,14.,2.*spec.z+2.))
+		for key in runtime.interested(center,spec.z+2.):
+			if runtime.bounds(key).grow(.10).intersects(bounds) and runtime.state(key)!=CELL.CellState.READY:return
+	elif not is_instance_valid(ground):return
 	for attempt in budget*3:
 		if transforms.size()>=budget:
 			break
@@ -105,7 +118,11 @@ func _plant(i: int, center: Vector3, radius: float) -> void:
 		var q := Vector3(xz.x,mountain.land_face_y(xz.x,xz.y),xz.y)
 		var down := PhysicsRayQueryParameters3D.create(q+Vector3.UP*2.0,q-Vector3.UP*2.0,1)
 		var hit := space.intersect_ray(down)
-		if hit.is_empty() or hit.collider!=ground or float(hit.normal.y)<NORMAL_LIMIT:
+		if hit.is_empty() or float(hit.normal.y)<NORMAL_LIMIT:
+			continue
+		if is_instance_valid(runtime):
+			if not runtime.owns_ready_floor(hit.collider,hit.position):continue
+		elif hit.collider!=ground:
 			continue
 		if absf(float(hit.position.y)-q.y)>.13:
 			continue

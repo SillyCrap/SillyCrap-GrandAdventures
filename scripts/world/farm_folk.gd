@@ -54,13 +54,14 @@ class Cow extends "res://scripts/mountain_locals.gd".Resident:
 
 	## Over she goes.
 	func tip(dir: Vector3, by: Node3D = null) -> void:
-		if _tip >= 0.0: return
+		if puppet or _tip >= 0.0: return
 		dir.y = 0.0; _way = dir.normalized() if dir.length() > 0.01 else Vector3.RIGHT; _by = by; _tip = 0.0; _passed = false; _stood = model_root.transform; velocity = Vector3.ZERO; tipped += 1; hits += 1
 		if anim: anim.pause()                                                # (stiff as a board)
 		var sfx := get_node_or_null("/root/Sfx"); if sfx: sfx.play_stream(load("res://assets/audio/farm/moo_tip.ogg"), global_position + Vector3.UP, -3.0, 1.5 / height * randf_range(0.94, 1.06), "SFX", 1.0, 9.0)
 		load("res://scripts/anime.gd").emote(self, "shock", 1.0)
 
 	func _physics_process(dt: float) -> void:
+		if puppet:super(dt);return
 		if stream_visual and not has_visual():clock+=dt;return
 		if _tip >= 0.0: clock += dt; _fall(dt); return
 		if sleeper and clock > awake_until:

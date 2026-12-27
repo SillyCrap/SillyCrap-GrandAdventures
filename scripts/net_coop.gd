@@ -20,6 +20,7 @@ const MAGIC := "SillyCrapGA"
 const PROTO := 6
 const MAX_GUESTS := 4
 const JOIN_TIMEOUT_MS := 12000
+const STREAM_JOIN_TIMEOUT_MS:=45000
 const INPUT_STALE_MS := 650
 # ENet's IPv4 warning threshold is 1392 bytes. Conservative Variant body
 # budget leaves room for SceneMultiplayer headers, RPC ids and IPv6 overhead.
@@ -55,6 +56,10 @@ var interactions := 0
 var signatures := 0
 var _last_pressed := {}
 var _folk_revisions := {}
+var _folk_key_index:Dictionary={}
+var _folk_key_count:=-1
+var _folk_key_refresh_ms:=0
+var _folk_key_warned:Dictionary={}
 var _speech_revisions := {}
 var _snow_replicas := {}
 var _snow_revisions := {}
@@ -73,6 +78,9 @@ var _map_request_serial:=0
 var _map_ack:=0
 var _bubble_pending:Array=[]
 var _bubble_seen:=0
+# Source-only guest-local presentation adapter, never configured by the
+# ordinary title/Main production startup path or its offline-only package.
+var _guest_stream_presenter:RefCounted
 var _tarot_stamp:=0
 var _tarot_actor:Node3D
 var _tarot_revision:=-1
@@ -104,10 +112,22 @@ const SNOW_INTEREST_RADIUS := 70.0
 const SNOW_RELEASE_RADIUS := 100.0
 var status := ""
 var join_deadline_ms := 0                    # for the menu
+var _stream_prepare_extended:=false
 var ask_t := 0.0
 var invited := {}                   # hosts we've already popped up an invite for
 signal host_found(ip: String, name: String)
 
+
+## Actual selected LAN guest native-provider attachment; signed role/count
+## required in a shipped build, explicit source flag only for native QA.
+func configure_guest_presentation(runtimes:Array,buildings:Array=[],caves:Array=[],permit=null)->bool:
+	if mode!=Mode.OFF or is_instance_valid(_guest_stream_presenter):return false
+	var p=load("res://scripts/world/lan_guest_stream_presenter.gd").new()
+	if not p.setup(main,runtimes,buildings,caves,permit) or not p.bind_network(self):return false
+	_guest_stream_presenter=p
+	return true
+
+func guest_presentation()->RefCounted:return _guest_stream_presenter
 
 func setup(main_) -> NetCoop:
 	main = main_
@@ -133,6 +153,7 @@ func _ready() -> void:
 # ------------------------------------------------------------------ hosting
 
 func host() -> bool:
+	if main.has_method("streamed_lan_guest") and main.streamed_lan_guest():return false
 	if main.has_method("requires_lan_reload") and main.requires_lan_reload():
 		status = "This streamed adventure must be saved and reopened for LAN hosting."
 		return false
@@ -216,10 +237,17 @@ func broadcast_addresses() -> Array:
 	return out
 
 
+var _pending_stream_guests:Dictionary={}
+
 func _on_peer_connected(id: int) -> void:
 	if mode != Mode.HOST:
 		return
 	var slot: int = main.free_slot()
+	var streamed:bool=main.has_method("streamed_lan_host") and main.streamed_lan_host()
+	if streamed:
+		slot=-1
+		for i in range(2,6):
+			if main.player(i)==null and not _pending_stream_guests.values().any(func(row):return row.slot==i):slot=i;break
 	# A host must retain the primary seat; never assign it to a guest.
 	if main.player(1) == null:
 		_reject_peer(id,false)
@@ -227,12 +255,23 @@ func _on_peer_connected(id: int) -> void:
 	if slot < 1:
 		_reject_peer(id)
 		return
+	if streamed:
+		if not main.begin_stream_remote(id,slot):
+			print("LAN streamed admission refused before reservation for P",slot)
+			_reject_peer(id,false);return
+		_pending_stream_guests[id]={"slot":slot,"deadline":Time.get_ticks_msec()+STREAM_JOIN_TIMEOUT_MS-5000,"session":peer}
+		rpc_id(id,"_preparing_stream")
+		print("LAN streamed admission reserved native checkpoint for P",slot)
+		return
 	var pl = main.join(slot, 300 + slot)                              # (a pretend device: they're over the network)
 	if pl == null:
 		# A free seat rejected for another reason is an admission failure,
 		# not lack of capacity. Never pretend the lobby is full.
 		_reject_peer(id,false)
 		return
+	_finish_peer_admission(id,slot,pl)
+
+func _finish_peer_admission(id:int,slot:int,pl)->void:
 	pl.remote = true
 	pl.view.visible = false
 	main._layout(false)
@@ -264,6 +303,8 @@ func _clear_remote_input(pl) -> void:
 
 
 func _on_peer_gone(id: int) -> void:
+	if _pending_stream_guests.has(id):
+		main.cancel_stream_remote(id);_pending_stream_guests.erase(id)
 	_release_opening_guest(id)
 	_unbind_lens_victim(id)
 	if mode == Mode.HOST and guests.has(id):
@@ -413,6 +454,11 @@ func _send_snapshot() -> void:
 			var parcel: Node3D = n.extra.get("dock_parcel")
 			if is_instance_valid(parcel):
 				row.append(parcel.visible)
+			if "lan_identity" in n and not n.lan_identity.is_empty():
+				row.resize(7)
+				if row[5]==null:row[5]=false
+				# No packet can resolve an ambiguous authored identity.
+				row[6]=n.lan_identity if _folk_actor_for_key(n.lan_identity)==n else ""
 			folk.append(row)
 	var batches := _batch_folk_rows(folk)
 	var g = get_node_or_null("/root/Game")
@@ -557,6 +603,7 @@ func look() -> void:
 
 
 func join(address: String) -> bool:
+	if main.has_method("streamed_lan_host") and main.streamed_lan_host():return false
 	if main.has_method("requires_lan_reload") and main.requires_lan_reload():
 		status = "Save and return to Online Co-op on the title screen to join a friend."
 		return false
@@ -596,8 +643,9 @@ func join(address: String) -> bool:
 	_last_pressed.clear()
 	input_t=0.0
 	snapshots=0
-	_folk_revisions.clear()
+	_folk_revisions.clear();_folk_key_index.clear();_folk_key_count=-1;_folk_key_refresh_ms=0;_folk_key_warned.clear()
 	_speech_revisions.clear()
+	_stream_prepare_extended=false
 	join_deadline_ms = Time.get_ticks_msec() + JOIN_TIMEOUT_MS
 	status = "Connecting to %s..." % address
 	main._refresh_menu_pause()
@@ -613,6 +661,12 @@ func stop_looking() -> void:
 func _welcome(slot: int, char_name: String) -> void:
 	if mode != Mode.CLIENT:
 		return
+	var prior_id:=0
+	var prior_at:=Vector3.INF
+	if is_instance_valid(_guest_stream_presenter):
+		if multiplayer.get_remote_sender_id()!=1:return
+		var prior=main.player(1)
+		if is_instance_valid(prior) and is_instance_valid(prior.pet):prior_id=prior.pet.get_instance_id();prior_at=prior.pet.global_position
 	join_deadline_ms = 0
 	my_slot = slot
 	my_pet_name = char_name
@@ -628,7 +682,18 @@ func _welcome(slot: int, char_name: String) -> void:
 			pl.pet = p
 			pl.cam.follow(p)
 			pl.tag.text = "P%d  %s" % [slot,char_name]
+	if is_instance_valid(_guest_stream_presenter):_guest_stream_presenter.welcome(self,prior_id,prior_at)
 
+
+@rpc("authority", "reliable")
+func _preparing_stream()->void:
+	if mode!=Mode.CLIENT or my_slot!=0 or multiplayer.get_remote_sender_id()!=1 or join_deadline_ms<=0:return
+	# One bounded extension relative to client connection start. Repeated
+	# packets cannot keep an unreachable host alive indefinitely.
+	if not _stream_prepare_extended:
+		_stream_prepare_extended=true
+		join_deadline_ms+=STREAM_JOIN_TIMEOUT_MS-JOIN_TIMEOUT_MS
+		status="Preparing your checkpoint on the host…"
 
 @rpc("authority", "reliable")
 func _full() -> void:
@@ -641,6 +706,10 @@ func _full() -> void:
 func _snapshot(pets: Array, _folk_unused: Array, weather: String, gold: int, carts: Array) -> void:
 	if not is_guest():
 		return
+	var guest_gate:=_guest_stream_presenter
+	if is_instance_valid(guest_gate):
+		if not guest_gate.begin_packet(self,snapshots+1):return
+		pets=pets.filter(func(row):return guest_gate.valid_wire_row(row))
 	snapshots += 1
 	if _presence and not pets.is_empty():
 		var row: Array=pets[0]
@@ -663,19 +732,27 @@ func _snapshot(pets: Array, _folk_unused: Array, weather: String, gold: int, car
 	var gone := _gone_pets(pets.map(func(e): return e[0]))
 	for e in pets:
 		var p: Pet = by_name.get(e[0])
-		if p == null:
+		var spawned:=p==null
+		if spawned:
 			p = main.puppet_pet(e[0])                                 # someone joined as a townsperson
 			if p == null:
 				continue
-			p.global_position = e[1]
-			var before = gone.filter(func(look): return look.global_position.distance_to(e[1]) < 4.0)
-			if e[4]:
-				main.HONEY_SWAP.swap(null if before.is_empty() else before[0], p)      # (or somebody's changed character)
-			if not before.is_empty():
-				gone.erase(before[0])
+			# Ordinary guest appearance is unchanged. Streamed puppets
+			# cannot snap or animate their arrival into an unready region.
+			if not is_instance_valid(guest_gate):
+				p.global_position = e[1]
+				var before = gone.filter(func(look): return look.global_position.distance_to(e[1]) < 4.0)
+				if e[4]:
+					main.HONEY_SWAP.swap(null if before.is_empty() else before[0], p)
+				if not before.is_empty():
+					gone.erase(before[0])
 		p.puppet = true
 		p.net_pos = e[1]; p.net_yaw = e[2]; p.net_anim = e[3]
-		if e.size()>9 and e[9] is Array and e[9].size()>=2:
+		if is_instance_valid(guest_gate) and not guest_gate.accept_row(self,p,e,snapshots,spawned):continue
+		# A network death return has its own direct position/camera write.
+		# The streamed presenter applies that exact authority row only
+		# after the original native destination becomes ready.
+		if not is_instance_valid(guest_gate) and e.size()>9 and e[9] is Array and e[9].size()>=2:
 			var death:Array=e[9]
 			p.apply_network_death_state(int(death[0]),bool(death[1]))
 			if death.size()==7 and bool(death[1]) and death[3] is Vector3 and death[4] is Vector3 and death[6] is Vector3:
@@ -695,6 +772,7 @@ func _snapshot(pets: Array, _folk_unused: Array, weather: String, gold: int, car
 		if e.size()>10 and e[10] is Array:
 			_receive_lens_event(p,e[10])
 		_speak(p.speech, e[5])
+	if is_instance_valid(guest_gate):guest_gate.finish_packet(self,snapshots)
 	for look in gone:
 		main.HONEY_SWAP.swap(look, null)
 	# NPC records arrive independently through _folk_snapshot.
@@ -746,32 +824,60 @@ func _death_pose(character:String,serial:int,stamp:int,data:PackedByteArray)->vo
 	if not is_guest() or data.size()>1200:return
 	for pet in main.all_pets():
 		if is_instance_valid(pet) and pet.char_name==character:
-			pet.apply_network_death_pose(serial,stamp,data)
+			if is_instance_valid(_guest_stream_presenter):_guest_stream_presenter.accept_death_pose(self,pet,serial,stamp,data)
+			else:pet.apply_network_death_pose(serial,stamp,data)
 			return
 
+
+## Stable authored identity is additional to the legacy parcel wire slot.
+## Old unbound packet fixtures retain their original indexed path. A
+## streamed guest never guesses an actor from an unrelated array index.
+func _folk_actor_for_key(key:String)->Variant:
+	if key.is_empty() or not main.folk:return null
+	if _folk_key_count!=main.folk.all.size() or Time.get_ticks_msec()>=_folk_key_refresh_ms:
+		_folk_key_refresh_ms=Time.get_ticks_msec()+1000
+		_folk_key_count=main.folk.all.size();_folk_key_index.clear()
+		for actor in main.folk.all:
+			if not is_instance_valid(actor) or not "lan_identity" in actor or actor.lan_identity.is_empty():continue
+			var authored:String=actor.lan_identity
+			if _folk_key_index.has(authored):
+				if not _folk_key_warned.has(authored):
+					_folk_key_warned[authored]=true
+					push_warning("LAN ambiguous authored NPC identity: "+authored)
+				_folk_key_index[authored]=null
+			else:_folk_key_index[authored]=weakref(actor)
+	var ref:Variant=_folk_key_index.get(key)
+	if ref==null:return null
+	var actor:Variant=ref.get_ref()
+	return actor if is_instance_valid(actor) and actor.lan_identity==key else null
 
 ## The same host is authoritative, but each small datagram stands alone.
 ## A lost chunk never drops or stalls the player snapshot or other NPCs.
 @rpc("authority","unreliable")
 func _folk_snapshot(revision: int, start: int, rows: Array) -> void:
-	if not is_guest() or not main.folk or start<0 or start>=main.folk.all.size():
-		return
-	for j in mini(rows.size(),main.folk.all.size()-start):
-		var i := start+j
-		if revision<=int(_folk_revisions.get(i,-1)):
-			continue
-		var n: Npc = main.folk.all[i]
-		var e: Array = rows[j]
-		if not is_instance_valid(n) or e.size()<5:
-			continue
-		_folk_revisions[i]=revision
+	if not is_guest() or not main.folk or start<0:return
+	for j in rows.size():
+		var e:Variant=rows[j]
+		if not e is Array or e.size()<5:continue
+		var i:=start+j
+		var n:Npc
+		var revision_key:Variant=i
+		if e.size()>6 and e[6] is String:
+			revision_key=e[6]
+			n=_folk_actor_for_key(e[6])
+		else:
+			if is_instance_valid(_guest_stream_presenter) or i>=main.folk.all.size():continue
+			n=main.folk.all[i] # ordinary legacy wire fixtures
+		if not is_instance_valid(n) or revision<=int(_folk_revisions.get(revision_key,-1)):continue
+		_folk_revisions[revision_key]=revision
 		n.puppet=true
-		n.net_pos=e[0]; n.facing=e[1]; n.net_anim=e[2]
-		n.visible=e[3]
+		n.net_pos=e[0];n.facing=e[1];n.net_anim=e[2]
+		if "lan_snapshot_seen" in n:
+			n.lan_snapshot_seen=true;n.lan_snapshot_visible=bool(e[3])
+		n.visible=e[3] and n.process_mode!=Node.PROCESS_MODE_DISABLED
 		_speak(n.speech,e[4])
 		var parcel:Node3D=n.extra.get("dock_parcel")
-		if is_instance_valid(parcel):
-			parcel.visible=e.size()>5 and bool(e[5])
+		if is_instance_valid(parcel):parcel.visible=e.size()>5 and bool(e[5])
 
 
 @rpc("authority","unreliable")
@@ -795,7 +901,7 @@ func _gone_pets(sent: Array) -> Array:
 			continue
 		if sent.has(p.char_name) or main.players.any(func(pl): return pl.pet == p):
 			continue
-		var look = main.HONEY_SWAP.stand_in(p)
+		var look = null if is_instance_valid(_guest_stream_presenter) else main.HONEY_SWAP.stand_in(p)
 		if look:
 			looks.append(look)
 		main.extra_pets.erase(p)
@@ -874,6 +980,10 @@ func pick(char_name: String) -> void:
 # ------------------------------------------------------------------
 
 func stop() -> void:
+	_stream_prepare_extended=false
+	for id in _pending_stream_guests:main.cancel_stream_remote(id)
+	_pending_stream_guests.clear()
+	if is_instance_valid(_guest_stream_presenter):_guest_stream_presenter.reset_session()
 	_police_revision=-1
 	for id in _lens_hooks.keys(): _unbind_lens_victim(id)
 	_lens_last_seen=0
@@ -940,6 +1050,17 @@ func _sample_edges() -> void:
 func _process(dt: float) -> void:
 	match mode:
 		Mode.HOST:
+			for id in _pending_stream_guests.keys():
+				var row:Dictionary=_pending_stream_guests[id]
+				if row.session!=peer or not multiplayer.get_peers().has(id) or Time.get_ticks_msec()>=row.deadline:
+					main.cancel_stream_remote(id);_pending_stream_guests.erase(id);print("LAN streamed admission expired/disconnected P",row.slot);_reject_peer(id,false);continue
+				if main.poll_stream_remote(id,row.slot):
+					var pl=main.admit_stream_remote(id,row.slot)
+					_pending_stream_guests.erase(id)
+					if pl!=null:
+						print("LAN streamed admission native checkpoint ready P",row.slot)
+						_finish_peer_admission(id,row.slot,pl)
+					else:_reject_peer(id,false)
 			for g in guests.values():
 				if Time.get_ticks_msec() - int(g.last) > INPUT_STALE_MS:
 					_clear_remote_input(main.player(g.slot))
@@ -958,6 +1079,7 @@ func _process(dt: float) -> void:
 			_sample_edges()
 			_try_tarot_reward()
 			_try_bubble_entry()
+			if is_instance_valid(_guest_stream_presenter):_guest_stream_presenter.retry_bubble_return(self)
 			if my_slot == 0 and join_deadline_ms > 0 and Time.get_ticks_msec() >= join_deadline_ms:
 				status = "No reply from the host. Check the address and make sure both devices use the same build."
 				stop()
@@ -1535,6 +1657,11 @@ func _bubble_sky(slot:int,tick:int,row:Array)->void:
 func _bubble_end(slot:int,id:int,at:Vector3,facing:Vector3)->void:
 	if not is_guest() or slot!=my_slot or id<1 or id<_bubble_seen or not is_instance_valid(main.get("bubble_world")):return
 	if not _bubble_pending.is_empty() and _bubble_pending[0]==id:_bubble_pending.clear()
+	if is_instance_valid(_guest_stream_presenter):
+		# The original reliable return moves its guest Pet/camera directly.
+		# Source experiment may only apply it after real origin readiness.
+		_guest_stream_presenter.queue_bubble_return(self,slot,id,at,facing)
+		return
 	if main.bubble_world.guest_exit(id,at,facing):_bubble_seen=maxi(_bubble_seen,id)
 
 func _clear_bubble_guest()->void:

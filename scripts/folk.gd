@@ -535,17 +535,32 @@ func _ready() -> void:
 	# Append named dimensional researchers after existing resident indices.
 	load("res://scripts/rider_waite_guides_actor.gd").install(self)
 
+# Only actors actually enrolled in the authoritative Folk.all roster are
+# hidden/puppeted here. Decorative harbor/flock locals keep their local
+# visual schedules and existing special quest replicas remain distinct.
+func _guest_new_roster(start:int)->void:
+	if not is_instance_valid(main) or not main.guest:return
+	for i in range(start,all.size()):
+		var n:Npc=all[i]
+		if is_instance_valid(n):n.puppet=true;n.visible=false;n.lan_snapshot_seen=false;n.lan_snapshot_visible=false
+
 func install_farm_folk(farm:Node)->void:
 	if not is_instance_valid(farm) or not farm.is_resident() or by_name.has("Dozy Lu"):return
+	var start:=all.size()
 	load("res://scripts/world/farm_folk.gd").build(self,farm)
+	_guest_new_roster(start)
 
 func install_dock_folk(ridge:Node)->void:
 	if not is_instance_valid(ridge) or not ridge.is_resident() or by_name.has("Dockmaster Wu"):return
+	var start:=all.size()
 	load("res://scripts/world/dock_folk.gd").build(self,ridge.place)
+	_guest_new_roster(start)
 
 func install_snow_city_locals(city:Node)->void:
 	if not is_instance_valid(city) or not city.is_resident() or has_node("ThreeLanternCityLocals"):return
+	var start:=all.size()
 	add_child(preload("res://scripts/snow_city_locals.gd").new().build(self,city,main.level.high))
+	_guest_new_roster(start)
 
 func _high_lake_sellers() -> void:
 	var high=main.level.high

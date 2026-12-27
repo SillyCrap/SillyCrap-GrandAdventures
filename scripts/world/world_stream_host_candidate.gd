@@ -154,7 +154,10 @@ func initial_ready()->bool:
  return true
 
 func admit()->void:
- if initial_ready():admitted=true;active=self
+ if initial_ready():
+  admitted=true
+  if selected_decision.get("mode")!="lan_guest":active=self
+  else:set_physics_process(false)
 
 func _exit_tree()->void:
  if active==self:active=null
@@ -393,7 +396,7 @@ func selected_dispatch_ready()->bool:
    if not original.has(key) or original[key].size()!=sealed.pads[key].size():return false
    for i in original[key].size():
     if not original[key][i].is_equal_approx(sealed.pads[key][i]):return false
- if selected_decision.mode=="offline_fresh":
+ if selected_decision.get("arrival_mode",selected_decision.mode)=="offline_fresh":
   for row in positions:
    if not main.level.home.bunk(row.seat-1).is_equal_approx(row.at) or not main.level.home.indoors(row.at) or row.owner!="independent:"+String(main.level.get_path_to(main.level.home)):return false
   var c:Dictionary=selected_decision.companion

@@ -300,8 +300,14 @@ func _dispatch_startup_request() -> void:
 		# The actual selected online panel is still visible: cancel/back
 		# clears the pending request before this one-shot dispatch.
 		if pause and pause.is_open() and pause.page == "net":
-			net.join(str(queued.data.address))
+			if world_stream_decision.get("mode")=="lan_guest" and (not is_instance_valid(world_stream_host) or not world_stream_host.selected_dispatch_ready() or not net.configure_guest_presentation(world_stream_host.runtimes,world_stream_host.building_owners,world_stream_host.cave_owners,_world_stream_package)):
+				_physical_stream_refused("guest native provider or exact home registry rejected")
+				return
+			var joined:bool=net.join(str(queued.data.address))
+			print("LAN title selected join dispatched=",joined," status=",net.status)
 			pause._net_refresh()
+		else:
+			print("LAN title selected join canceled before dispatch")
 
 
 func _prepare_staged_shell(cover: STARTUP_PROGRESS) -> void:
@@ -871,6 +877,9 @@ var extra_pets: Array = []          # (guest) pets for the host's other players
 ## the pet called [char_name] in it.
 func become_guest(char_name: String) -> void:
 	guest = true
+	if folk:
+		for n in folk.all:
+			if is_instance_valid(n) and not n.lan_identity.is_empty():n.puppet=true;n.visible=false
 	Game.restore_wallets({})
 	if state == State.TITLE:
 		# A title join has exactly one local seat. Joining never opens a local
@@ -937,8 +946,26 @@ func player(slot: int) -> Player:
 	return null
 
 
+var _stream_remote_reservation=preload("res://scripts/world/lan_stream_checkpoint_reservation.gd").new()
+var _stream_remote_admission:Dictionary={}
+
+func streamed_lan_host()->bool:return world_stream_decision.get("stream",false) and world_stream_decision.get("mode")=="lan_host"
+func streamed_lan_guest()->bool:return world_stream_decision.get("stream",false) and world_stream_decision.get("mode")=="lan_guest"
+func begin_stream_remote(peer_id:int,slot:int)->bool:
+	return streamed_lan_host() and is_instance_valid(world_stream_host) and _stream_remote_reservation.reserve(world_stream_host,peer_id,slot)
+func poll_stream_remote(peer_id:int,slot:int)->bool:
+	return streamed_lan_host() and _stream_remote_reservation.ready(world_stream_host,peer_id)
+func admit_stream_remote(peer_id:int,slot:int)->Player:
+	if not poll_stream_remote(peer_id,slot):return null
+	_stream_remote_admission={"peer":peer_id,"slot":slot,"at":_stream_remote_reservation.destination(peer_id)}
+	var pl:=join(slot,300+slot)
+	_stream_remote_admission.clear();_stream_remote_reservation.release(peer_id)
+	return pl
+func cancel_stream_remote(peer_id:int)->void:_stream_remote_reservation.release(peer_id)
+
 func join(slot: int, device := -1) -> Player:
-	if world_stream_decision.get("stream",false) and (not starting or device>=300 or not slot in world_stream_decision.seats):
+	var remote_admitted:bool=streamed_lan_host() and device==300+slot and _stream_remote_admission.get("slot")==slot and _stream_remote_admission.get("at",Vector3.INF).is_finite()
+	if world_stream_decision.get("stream",false) and not remote_admitted and (not starting or device>=300 or not slot in world_stream_decision.seats):
 		_flash("Save and return to the title to change the streamed adventure's player roster safely.")
 		return null
 	if slot < 1 or slot > Characters.MAX_PLAYERS or player(slot) != null or players.size() >= Characters.MAX_PLAYERS:
@@ -969,8 +996,8 @@ func join(slot: int, device := -1) -> Player:
 		_wake_hero(pl.pet, near + Vector3(1.5, 0.5, 1.5))
 	if pl.pet.fainted:
 		pl.pet.revive(near + Vector3(1.5, 1.0, 1.5))
-	if resumes_seat:
-		pl.pet.global_position = Game.checkpoint_spawn_for(slot)
+	if resumes_seat or remote_admitted:
+		pl.pet.global_position = _stream_remote_admission.at if remote_admitted else Game.checkpoint_spawn_for(slot)
 		pl.pet.velocity = Vector3.ZERO
 	pl.pet.prefix = "p%d_" % slot
 	pl.pet.controlled = true
@@ -1003,7 +1030,7 @@ func join(slot: int, device := -1) -> Player:
 func leave(pl: Player) -> void:
 	if pl == null or pl.leaving:
 		return
-	if world_stream_decision.get("stream",false) and players.size()>1:
+	if world_stream_decision.get("stream",false) and players.size()>1 and not (streamed_lan_host() and pl.remote):
 		_flash("Save and return to the title to change the streamed adventure's player roster safely.")
 		return
 	if pl.remote:
@@ -2136,7 +2163,7 @@ func _open_title_online() -> void:
 ## Host from the pause menu saves and resumes that same slot through the
 ## existing title host path; never announce a host that rejects every seat.
 func requires_lan_reload() -> bool:
-	return bool(world_stream_decision.get("stream",false))
+	return bool(world_stream_decision.get("stream",false)) and world_stream_decision.get("mode") not in ["lan_host","lan_guest"]
 
 
 func request_network_host(seat: int) -> bool:
@@ -2228,6 +2255,11 @@ func _pick_title_adventure(id: String, fresh: bool) -> void:
 
 func _finish_title_adventure(request: Dictionary) -> void:
 	if state != State.TITLE:
+		return
+	if streamed_lan_guest():
+		# The selected guest bootstrap owns no local save. A canceled connection
+		# cannot silently repurpose it into a different selected adventure.
+		get_tree().reload_current_scene.call_deferred()
 		return
 	if startup_world_pending():
 		if not _startup_gate.has_request() and _startup_gate.queue_request("adventure",request):

@@ -241,7 +241,8 @@ func activate(main:Node)->void:
 func _stream_rider(p:Node)->int:
  if not is_instance_valid(p) or not _main.all_pets().has(p) or p.puppet:return 0
  for pl in _main.players:
-  if pl.pet==p and not pl.remote:return pl.slot
+  if pl.pet==p:
+   return preload("res://scripts/world/lan_stream_seats.gd").slot_for(_main,p)
  if _main.players.size()==1 and p in [_main.stiffles,_main.larry] and not p.roster_dormant:return 5
  return 0
 

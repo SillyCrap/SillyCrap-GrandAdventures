@@ -18,6 +18,10 @@ signal said(line: String)
 
 var role := ""
 var char_name := ""
+# Immutable authored identity, independent of runtime region construction order.
+var lan_identity:=""
+var lan_snapshot_seen:=false
+var lan_snapshot_visible:=false
 var height := 1.0
 var speed := 1.4
 var home := Vector3.ZERO
@@ -125,6 +129,9 @@ func setup(def: Dictionary, folk_) -> Npc:
 	folk = folk_
 	role = def.role
 	char_name = def.name
+	var at:Vector3=def.at
+	var q:=Vector3i((at*10.).round())
+	lan_identity=JSON.stringify([role,char_name,q.x,q.y,q.z])
 	height = def.height
 	speed = def.get("speed", 1.4)
 	roam = def.get("roam", 5.0)
@@ -524,6 +531,9 @@ const STREAM_HOST=preload("res://scripts/world/world_stream_host_candidate.gd")
 func _physics_process(dt: float) -> void:
 	if stream_visual and not has_visual():
 		clock+=dt
+		if puppet:
+			if net_pos!=Vector3.INF:global_position=net_pos
+			return
 		if role=="ratkid" and extra.get("hide_seek_mode","")=="return":
 			# No rig/body is resident or visible; let this child's logical
 			# schedule finish its return rather than freeze behind a stall.
@@ -531,8 +541,7 @@ func _physics_process(dt: float) -> void:
 			velocity=Vector3.ZERO
 			hide_seek_clear()
 			state="idle"
-		if puppet and net_pos!=Vector3.INF:global_position=net_pos
-		elif is_instance_valid(riding):
+		if is_instance_valid(riding):
 			global_position=riding.global_position
 			facing=riding.global_rotation.y+extra.get("ride_yaw",0.0)
 		return

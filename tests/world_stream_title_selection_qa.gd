@@ -37,7 +37,7 @@ func run():
  var invalid:Dictionary=matrix.duplicate(true);invalid.tested_mode_seats[S.CONTINUE]=[1,1]
  check(not S.decide(req(id,true,[1,2]),invalid,registry,base,g,true).stream,"invalid duplicate matrix count fails closed before partial")
  check(not S.decide(req(id,true,[1]),certificate,registry,base,g,true).stream,"unsupported solo before partial")
- var home_draft=ResourceLoader.load("user://high-actual-authoring.draft.res")
+ var home_draft=ResourceLoader.load("user://high-actual-authoring.draft.res") if ResourceLoader.exists("user://high-actual-authoring.draft.res") else null
  if is_instance_valid(home_draft):
   var actual:Array=home_draft.get_meta("survey").unassigned.spawn
   registry.home_points=PackedVector3Array(actual.slice(0,5))
@@ -51,10 +51,20 @@ func run():
  check(not S.decide(req(id,true,[1,-2,3]),certificate,registry,base,g,true).stream,"unsupported sparse roster before partial")
  check(not S.decide(req(id,true,[1,1]),certificate,registry,base,g,true).stream,"duplicate device rejected")
  check(not S.decide(req(id,true,[1,2],true),certificate,registry,base,g,true).stream and not S.decide({"kind":"join","data":{"address":"test"}},certificate,registry,base,g,true).stream,"LAN host and guest both choose ordinary before partial")
+ var lan:Dictionary=matrix.duplicate(true)
+ lan.supported_modes=[S.FRESH,S.CONTINUE,"lan_host","lan_guest"];lan.unsupported_modes=["unknown_checkpoint"];lan.tested_mode_seats["lan_host"]=[1,2];lan.tested_mode_seats["lan_guest"]=[1];lan["tested_lan_host_rosters"]=[[1,2],[2,3]]
+ var fresh_host:=S.decide(req(id,true,[1],true),lan,registry,base,g,true)
+ check(fresh_host.stream and fresh_host.mode=="lan_host" and fresh_host.arrival_mode==S.FRESH and fresh_host.companion.at==registry.home_points[1],"certified LAN host fresh exact original home/companion")
+ var joining:={"kind":"join","data":{"address":"127.0.0.1"}}
+ var guest:=S.decide(joining,lan,registry,base,g,true)
+ check(guest.stream and guest.mode=="lan_guest" and guest.arrival_mode==S.FRESH and guest.positions[0].at==registry.home_points[0] and guest.slot_id=="" and S.still_selected(guest,g,registry),"certified LAN guest local bootstrap never loads selected local save")
+ check(not S.decide(joining,matrix,registry,base,g,true).stream,"earlier offline-only signed matrix never authorizes LAN guest")
  var saved=save.create_slot("Continue Fixture");var sid:String=saved.id
  write_progress(sid,{"checkpoint":[low.x,low.y,low.z],"seat_checkpoints":{"2":[high.x,high.y,high.z]}})
  save.activate_slot(sid)
  var path:="user://adventures/"+sid+".json";var old_sha:=FileAccess.get_sha256(path)
+ var continued_host:=S.decide(req(sid,false,[1,2],true),lan,registry,base,g,true)
+ check(continued_host.stream and continued_host.mode=="lan_host" and continued_host.arrival_mode==S.CONTINUE and continued_host.positions[1].at==hp[1],"certified LAN Continue keeps selected registered elevation checkpoints")
  var resumed:=S.decide(req(sid,false),certificate,registry,base,g,true)
  check(resumed.stream and resumed.mode==S.CONTINUE and resumed.save_sha256==old_sha,"actual selected existing save read-only preview")
  check(resumed.positions[0].at==lp[0] and resumed.positions[1].at==hp[1] and resumed.positions[0].owner=="lower" and resumed.positions[1].owner=="high","same XZ distinct elevation registered owner by exact seat")

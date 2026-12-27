@@ -594,7 +594,15 @@ func play_sound(name_: String, pitch := 1.0) -> void:
 		s.play_stream(load(path), global_position + Vector3.UP * body_h * 0.8, -2.0, pitch, "Voice")
 
 
+const GUEST_PRESENTER_META:=&"experimental_lan_guest_presenter"
 func _puppet_step(dt: float) -> void:
+	var presenter:Variant=get_meta(GUEST_PRESENTER_META) if has_meta(GUEST_PRESENTER_META) else null
+	if is_instance_valid(presenter) and presenter.get_script()!=null and presenter.get_script().resource_path=="res://scripts/world/lan_guest_stream_presenter.gd":
+		presenter.present_actor(self,dt)
+		return
+	_puppet_step_ordinary(dt)
+
+func _puppet_step_ordinary(dt: float) -> void:
 	if net_pos == Vector3.INF:
 		return
 	var before := global_position
@@ -1049,6 +1057,11 @@ var _stream_respawn_pending:=false
 
 func _physics_process(dt: float) -> void:
 	puzzle_move_intent=Vector3.ZERO
+	# The authenticated streamed guest visual path runs before any
+	# former local recovery/ride state could move a network puppet.
+	if puppet and has_meta(GUEST_PRESENTER_META):
+		_puppet_step(dt)
+		return
 	if death_active and not puppet:
 		_death_step(dt)
 		return
