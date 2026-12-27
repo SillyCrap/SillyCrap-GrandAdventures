@@ -4,7 +4,10 @@ extends Node3D
 ## terrain providers. No reroll, asset substitution or eviction.
 const DRESS := preload("res://scripts/land/dress.gd")
 const FINE := preload("res://scripts/visual/how_fine.gd")
-enum BatchState { MISSING, PREPARED, ATTACHED, READY, FAILED }
+# SHAPE_READY: exact native scatter geometry is registered, but at least
+# one of its original terrain dependencies still needs a floor certificate.
+# It is deliberately NOT an admission-ready batch.
+enum BatchState { MISSING, PREPARED, ATTACHED, READY, FAILED, SHAPE_READY }
 var _terrain
 var _land
 var _all: Array
@@ -13,6 +16,9 @@ var _paints := {}
 var _things: Node3D
 var _wanted := {}
 var _exact_wanted:Dictionary={}
+# Only explicit native swept/arrival/snow requests wait for missing floor
+# certificates. Unclaimed optional rows do not create a per-tick backlog.
+var _support_waiting:Dictionary={}
 const VISUAL_RESCAN_MARGIN:=16.0
 var _visual_anchors:Array=[]
 var _visual_live:Array=[]
@@ -63,13 +69,24 @@ func configure(land, sown: Dictionary, terrain: Node3D, all: Array) -> bool:
 				var box:AABB=at*shape
 				if not box.position.is_finite() or not box.end.is_finite():return false
 				bounds=box if first else bounds.merge(box);first=false
+			# Numeric Things solids are fixed-height cylinders, not the
+			# drawing mesh AABB (especially short stumps and thick roots).
+			# Protect their exact full native extent in the swept-body index.
+			# Original visual AABB and terrain dependency envelope stay intact.
+			var physical_bounds:=bounds
+			var solid:Variant=k.get("solid","")
+			if not solid is String and not k.has("loose"):
+				for item in where:
+					var at:Transform3D=item[0]
+					var r:=maxf(snappedf(float(solid)*at.basis.x.length(),.05),.05)
+					physical_bounds=physical_bounds.merge(AABB(at.origin+Vector3(-r,-.3,-r),Vector3(2.*r,4.,2.*r)))
 			var deps:=PackedStringArray()
 			var radius:=Vector2(bounds.size.x,bounds.size.z).length()*.5
 			for id in terrain.interested(bounds.get_center(),radius):
 				if _overlap(bounds,terrain.bounds(id)):deps.append(id)
 			if deps.is_empty():return false
 			var key:=String(k.name)+":"+str(i)
-			staged[key]={"kind":k,"source":q,"bounds":bounds,"deps":deps,"state":BatchState.MISSING,
+			staged[key]={"kind":k,"source":q,"bounds":bounds,"physical_bounds":physical_bounds,"deps":deps,"state":BatchState.MISSING,
 				"proxy":null,"frame":-1,"shape_count":0,"retries":0,"retry_at":0.}
 	_rows=staged
 	for key in _rows:
@@ -79,16 +96,24 @@ func configure(land, sown: Dictionary, terrain: Node3D, all: Array) -> bool:
 		var band:=ceili((far+VISUAL_RESCAN_MARGIN)/VISUAL_BAND)
 		if not _visual_bins.has(band):_visual_bins[band]={};_visual_wide[band]=[]
 		var index:Dictionary=_visual_bins[band]
+		var physical_box:AABB=_rows[key].physical_bounds
+		var px0:=floori(physical_box.position.x/BIN);var px1:=floori(physical_box.end.x/BIN)
+		var pz0:=floori(physical_box.position.z/BIN);var pz1:=floori(physical_box.end.z/BIN)
+		if (px1-px0+1)*(pz1-pz0+1)>4096:_wide_keys.append(key)
+		else:
+			for pz in range(pz0,pz1+1):
+				for px in range(px0,px1+1):
+					var pbin:=Vector2i(px,pz)
+					if not _bins.has(pbin):_bins[pbin]=[]
+					_bins[pbin].append(key)
 		var x0:=floori(box.position.x/BIN);var x1:=floori(box.end.x/BIN)
 		var z0:=floori(box.position.z/BIN);var z1:=floori(box.end.z/BIN)
 		if (x1-x0+1)*(z1-z0+1)>4096:
-			_wide_keys.append(key);_visual_wide[band].append(key);_visual_row_index[key]=[band,[]];continue
+			_visual_wide[band].append(key);_visual_row_index[key]=[band,[]];continue
 		var visual_cells:Array=[]
 		for z in range(z0,z1+1):
 			for x in range(x0,x1+1):
 				var bin:=Vector2i(x,z)
-				if not _bins.has(bin):_bins[bin]=[]
-				_bins[bin].append(key)
 				if not index.has(bin):index[bin]=[]
 				index[bin].append(key);visual_cells.append(bin)
 		_visual_row_index[key]=[band,visual_cells]
@@ -288,9 +313,9 @@ func request_points(points:Array,lead:float,visual_points:Array=[])->void:
 	# Never keep speculative rows from an already departed area. Swept
 	# body demands are a separate exact queue and cannot be discarded.
 	_wanted=physical_rank
-	for key in physical_rank:
-		var row:Dictionary=_rows[key]
-		_terrain.request_prefetch_keys(row.deps,physical_rank[key])
+	# Absolute baked static transforms do not need speculative terrain body
+	# registration. Keep the original full scatter visual/interaction row;
+	# exact body, destination and snow requests still demand ALL floor deps.
 	for key in _exact_wanted.keys():
 		var row:Dictionary=_rows[key]
 		if row.state==BatchState.MISSING:_wanted[key]=-1.
@@ -373,17 +398,26 @@ func request_batch_keys(keys:PackedStringArray)->bool:
 		if not _rows.has(key):ready=false;continue
 		var row:Dictionary=_rows[key]
 		if row.state==BatchState.READY:continue
+		if row.state==BatchState.SHAPE_READY and _deps_ready(row):
+			row.state=BatchState.READY
+			_support_waiting.erase(key)
+			continue
 		ready=false
+		if row.state in [BatchState.MISSING,BatchState.ATTACHED,BatchState.SHAPE_READY]:
+			# Support may still be cold even when the original shape is
+			# registered. Exact entry must never bypass its full original deps.
+			_terrain.request_cell_keys(row.deps)
+		if row.state in [BatchState.ATTACHED,BatchState.SHAPE_READY]:_support_waiting[key]=true
 		if row.state==BatchState.MISSING:
 			_exact_wanted[key]=true
 			_wanted[key]=-1.
-			_terrain.request_cell_keys(row.deps)
 	return ready
 
 
 # Only one entry from each queue can be published per rendered frame.
-# Keep the nearest eligible entry in one pass. Never wait on a nearer
-# blocked row if another one already has all its physical providers.
+# Keep the nearest eligible entry in one pass. Exact demand requires
+# certified original terrain before native scatter publication; optional
+# static scenery can register its own shape without unrelated terrain.
 func _next_batch(queue: Dictionary, physical: bool) -> String:
 	var best := INF
 	var selected := ""
@@ -391,7 +425,7 @@ func _next_batch(queue: Dictionary, physical: bool) -> String:
 		var distance: float = queue[key]
 		if distance >= best:
 			continue
-		if physical and not _deps_ready(_rows[key]):
+		if physical and _exact_wanted.has(key) and not _deps_ready(_rows[key]):
 			continue
 		selected = key
 		best = distance
@@ -430,6 +464,12 @@ func _physics_process(dt:float)->void:
 		if not visible.is_empty() and _allow_publication("visual",false):
 			_make_proxy(visible)
 			_proxy_wanted.erase(visible)
+	# A one-shot mandatory request must finish on its own after its
+	# exact floor certificates arrive, even if the caller never polls again.
+	for key in _support_waiting.keys():
+		var row:Dictionary=_rows[key]
+		if row.state==BatchState.SHAPE_READY and _deps_ready(row):row.state=BatchState.READY
+		if row.state in [BatchState.READY,BatchState.FAILED]:_support_waiting.erase(key)
 	# One actual body count per frame, not per shape. Check the original
 	# Things shape insertion indices remain registered before admission.
 	var waiting:=false
@@ -443,7 +483,8 @@ func _physics_process(dt:float)->void:
 		var row:Dictionary=_rows[key]
 		if row.state!=BatchState.ATTACHED or Engine.get_physics_frames()<row.frame+2 or _tick<row.retry_at:continue
 		if count>=row.shape_count:
-			row.state=BatchState.READY;_attaching.erase(key)
+			row.state=BatchState.READY if _deps_ready(row) else BatchState.SHAPE_READY
+			_attaching.erase(key)
 		else:
 			row.retries+=1;row.retry_at=_tick+.25
 			if row.retries>=3:row.state=BatchState.FAILED;_attaching.erase(key)
@@ -451,16 +492,18 @@ func _physics_process(dt:float)->void:
 
 func decor_ready(at:Vector3)->bool:
 	if not at.is_finite() or not is_instance_valid(_things) or not _things.is_inside_tree():return false
+	var keys:=PackedStringArray()
 	for key in _near_rows(at,1.5):
 		var row:Dictionary=_rows[key]
-		if _distance(row.bounds,at)<=1.5 and row.state!=BatchState.READY:return false
-	return true
+		if _distance(row.bounds,at)<=1.5:keys.append(key)
+	# A real checkpoint/transport admission isn't an optional camera halo.
+	return request_batch_keys(keys)
 
 
 func status()->Dictionary:
-	var counts:={"missing":0,"prepared":0,"attached":0,"ready":0,"failed":0,"proxies":0}
+	var counts:={"missing":0,"prepared":0,"attached":0,"ready":0,"failed":0,"shape_ready":0,"proxies":0}
 	for row in _rows.values():
-		var key:String=["missing","prepared","attached","ready","failed"][row.state]
+		var key:String=["missing","prepared","attached","ready","failed","shape_ready"][row.state]
 		counts[key]+=1
 		if is_instance_valid(row.proxy):counts.proxies+=1
 	return counts
@@ -470,9 +513,9 @@ func status()->Dictionary:
 ## intersecting batch and exact terrain deps; no camera-only collision.
 func sweep_ready(box:AABB)->bool:
 	var center:=box.get_center()
-	var radius:=Vector2(box.size.x,box.size.z).length()*.5
+	var radius:=Vector2(box.size.x,box.size.z).length()*.5+.1
 	var keys:=PackedStringArray()
 	for key in _near_rows(center,radius):
 		var row:Dictionary=_rows[key]
-		if row.bounds.grow(.1).intersects(box):keys.append(key)
+		if (row.get("physical_bounds",row.bounds) as AABB).grow(.1).intersects(box):keys.append(key)
 	return request_batch_keys(keys)

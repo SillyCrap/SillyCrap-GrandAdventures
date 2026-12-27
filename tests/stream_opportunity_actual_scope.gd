@@ -31,8 +31,8 @@ func previous(scatter:Node,rt:Node,points:Array,cameras:Array,lead:float)->Dicti
 		var row:Dictionary=scatter._rows[k]
 		if physical[k]<=lead:
 			wanted[k]=true
-			for dep in row.deps:
-				if rt.state(dep)==RT.CellState.MISSING and not requested.has(dep):requested.append(dep)
+			# Static optional scatter no longer queues unrelated terrain;
+			# native exact swept demands still retain complete original deps.
 	for k in visual:
 		var row:Dictionary=scatter._rows[k]
 		if visual[k]<=float(row.kind.get("far",120.))+DRESS.CELL*.7 and not is_instance_valid(row.proxy):proxy[k]=true

@@ -53,7 +53,7 @@ func run()->void:
 	check(a.events[-1]=="aPin","real destination pin wins even if optional entry queued first")
 	a._destination_pins.clear()
 	await next_frame()
-	b._requested.clear();b.scatter_stream._wanted={"blocked":0.};b.scatter_stream._rows["blocked"]={"ready":false}
+	b._requested.clear();b.scatter_stream._wanted={"blocked":0.};b.scatter_stream._rows["blocked"]={"ready":false};b.scatter_stream._exact_wanted["blocked"]=true
 	a._requested.assign(["aFree"]);a.scatter_stream._wanted={"aFree":1.};a.scatter_stream._rows["aFree"]={}
 	sweep_frame(a,b)
 	check(a.events[-1]=="aFree" and a.scatter_stream.physical[-1]=="aFree","empty/blocked other provider never steals optional budget")
