@@ -40,7 +40,13 @@ static var _paint: ShaderMaterial
 
 func build(o: Dictionary) -> Node3D:
 	name = "LilyPads"; add_to_group(&"lily_pads"); level = o.get("level", 0.0); var r := RandomNumberGenerator.new(); r.seed = o.get("seed", 5); var free: Callable = o.get("free", func(_p): return 9.0)
-	for at: Vector2 in o.get("big", []): var b := Big.new(); add_child(b); b.start(Vector3(at.x, level + 0.08, at.y), r); big.append(b)
+	var big_positions:Array=o.get("big",[])
+	if not big_positions.is_empty():
+		var big_mesh:=_shape("big")
+		var shader:=load("res://shaders/lily_pad.gdshader") as Shader
+		for at:Vector2 in big_positions:
+			var b:=Big.new()
+			add_child(b);b.start(Vector3(at.x,level+0.08,at.y),r,big_mesh,shader);big.append(b)
 	var many := {"pad": [], "curled": [], "lotus": [], "bud": [], "leaf": []}; var laid: Array = []; var few: float = FINE.swap(1.0, 0.55)
 	for p in o.get("patches", []):
 		var want := roundi(p[2] * few); var tries := 0; var n := 0
@@ -63,9 +69,16 @@ func build(o: Dictionary) -> Node3D:
 
 
 static func paint() -> ShaderMaterial:
-	if _paint == null: _paint = ShaderMaterial.new(); _paint.shader = load("res://shaders/lily_pad.gdshader"); LIQUID.tell(_paint)
+	if _paint == null:
+		_paint=ShaderMaterial.new();_paint.shader=load("res://shaders/lily_pad.gdshader")
 	return _paint
 
+## The detached world worker only constructs private scene data. Register with
+## Liquid's live main-thread material array after nodes enter the actual tree.
+func _ready()->void:
+	for n in get_children():
+		if n is MultiMeshInstance3D and n.material_override is ShaderMaterial:
+			LIQUID.tell(n.material_override)
 
 # ---------------------------------------------------------------------------------------------- one you can stand on
 
@@ -80,10 +93,18 @@ class Big extends AnimatableBody3D:
 	var load_ := 0.0
 	var landed := 0                                # times (tests)
 
-	func start(at: Vector3, r: RandomNumberGenerator) -> void:
+	func start(at: Vector3, r: RandomNumberGenerator, mesh:Mesh, shader:Shader) -> void:
 		home = at; turn = r.randf() * TAU; position = at; name = "Big"; sync_to_physics = true; add_to_group(&"big_lily_pad")
 		var c := CollisionShape3D.new(); var s := CylinderShape3D.new(); s.radius = BIG * 0.97; s.height = 0.16; c.shape = s; c.position.y = -0.06; add_child(c)
-		var us = load("res://scripts/liquid/lily_pads.gd"); var m := MeshInstance3D.new(); m.mesh = us._shape("big"); var p: ShaderMaterial = us.paint().duplicate(); LIQUID.tell(p); p.set_shader_parameter("rides", 0.0); m.material_override = p; m.rotation.y = turn; m.visibility_range_end = FINE.reach(130.0); add_child(m)
+		# Do not duplicate the shared live material: Liquid may update it
+		# on the main thread while the detached worker is constructing.
+		var m:=MeshInstance3D.new();m.mesh=mesh
+		var p:=ShaderMaterial.new();p.shader=shader;p.set_shader_parameter("rides",0.0)
+		m.material_override=p;m.rotation.y=turn;m.visibility_range_end=FINE.reach(130.0);add_child(m)
+
+	func _ready()->void:
+		var m:=get_child(1) as MeshInstance3D
+		if m!=null and m.material_override is ShaderMaterial:LIQUID.tell(m.material_override)
 
 	func top() -> float: return global_position.y + 0.02
 
