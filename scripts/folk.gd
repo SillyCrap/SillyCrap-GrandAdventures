@@ -272,7 +272,7 @@ func _ready() -> void:
 	# Rusty's round: crates from the woodpile to the cart
 	var rusty: Npc = by_name["Rusty"]
 	rusty.extra["spots"] = [Vector3(10.2, 0, 4.4), Vector3(6.2, 0, 47.4)]          # (crates down to the street's store)
-	_crates(Vector3(11.0, 0, 4.2))
+	rusty.extra["loading_stack"] = _crates(Vector3(11.0, 0, 4.2))
 	_crates(Vector3(7.0, 0, 47.6))
 	# a second rat, working the other side of the plaza
 	var mo := _add({"name": "Mo", "role": "rat", "model": "rat", "height": 0.9, "at": Vector3(-10.0, 0.1, -4.6), "voice": "rat", "pitch": 1.0})
@@ -1117,7 +1117,7 @@ func _stall(at: Vector3, face: float, sign_text: String, col: Color) -> void:
 	add_child(b)
 
 
-func _crates(at: Vector3) -> void:
+func _crates(at: Vector3) -> StaticBody3D:
 	var b := StaticBody3D.new(); b.position = at
 	for k in 3:
 		var m := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(0.5, 0.4, 0.45); bm.material = Mats.wood()
@@ -1127,6 +1127,7 @@ func _crates(at: Vector3) -> void:
 	cs.shape = sh; cs.position.y = 0.6
 	b.add_child(cs)
 	add_child(b)
+	return b
 
 
 var gomez_barrel: StaticBody3D

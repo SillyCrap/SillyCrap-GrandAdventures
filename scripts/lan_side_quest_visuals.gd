@@ -40,6 +40,7 @@ func _snowman():
 
 func _build(kind:String,extra)->Node3D:
  match kind:
+  "rusty_crate":return load("res://scripts/rusty_loading_side_job.gd").crate_art()
   "ralph_creel":return load("res://scripts/market_training_jobs.gd").creel_art()
   "casey_jug":return load("res://scripts/terrace_jobs.gd").jug_art()
   "anti_berry":return JuiGrove.berry_model(.30)
@@ -79,7 +80,7 @@ func apply(rows:Array,stamp:int)->bool:
  var wanted:Dictionary={}
  for row in rows:
   if not row is Array or row.size()!=5 or not row[0] is String or row[0].length()>70 or row[0] in wanted or not row[1] is String or not row[2] is Vector3 or not row[2].is_finite() or not row[3] is String or row[3].length()>80:return false
-  if row[1] not in ["crate","milk","logs","logs_pickup","hat","clapper_drop","clapper_carry","thief","snow_pat","snow_progress","rocco_restored","offer","anti_parcel","anti_berry","casey_jug","ralph_creel"]:return false
+  if row[1] not in ["crate","milk","logs","logs_pickup","hat","clapper_drop","clapper_carry","thief","snow_pat","snow_progress","rocco_restored","offer","anti_parcel","anti_berry","casey_jug","ralph_creel","rusty_crate"]:return false
   if row[1]=="thief" and (not row[4] is Array or row[4].size()!=2 or not (row[4][0] is float or row[4][0] is int) or not is_finite(float(row[4][0])) or not row[4][1] is String or row[4][1].length()>32):return false
   if row[1]=="snow_progress" and (not (row[4] is float or row[4] is int) or not is_finite(float(row[4])) or row[4]<0. or row[4]>1.):return false
   if row[1]=="offer" and (not row[4] is String or row[4].length()>80):return false
@@ -117,7 +118,17 @@ func apply(rows:Array,stamp:int)->bool:
    n.name="SideQuest_"+id.replace(":","_");n.set_meta("wire_kind",kind)
    parent.add_child(n);live[id]=n
   if parent==self:
-   n.global_position=row[2]
+   if kind=="rusty_crate":
+    var previous:Vector3=n.get_meta("rusty_target",Vector3.INF)
+    if previous!=row[2]:
+     var old:Tween=n.get_meta("rusty_slide") if n.has_meta("rusty_slide") else null
+     if is_instance_valid(old):old.kill()
+     n.set_meta("rusty_target",row[2])
+     if previous.is_finite() and previous.distance_to(row[2])<.9:
+      var slide:=n.create_tween();slide.tween_property(n,"global_position",row[2],.22)
+      n.set_meta("rusty_slide",slide)
+     else:n.global_position=row[2]
+   else:n.global_position=row[2]
   else:n.position=row[2]
   if kind=="thief":
    n.rotation.y=float(row[4][0])
