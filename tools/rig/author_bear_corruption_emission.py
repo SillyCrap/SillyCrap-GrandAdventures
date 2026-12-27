@@ -1,14 +1,17 @@
 """Bake original two-tone supernatural veins on the authentic ordinary Bear UV.
 No model, skin, material or source texture is edited. Inputs are the exact
 ordinary bear.glb and its embedded texture, not Tarot #8 or Belton.
-Usage: python author_bear_corruption_emission.py bear.glb output.png
+Usage: python author_bear_corruption_emission.py bear.glb output.png [early|stage1|stage2|stage3|stage4|stage5]
+Default early is the original exact approved atlas. Stages 1–5 add progressive limb-only veins.
 Dependencies: numpy, Pillow. +Y up/+Z face.
 """
 import io, json, pathlib, struct, sys
 import numpy as np
 from PIL import Image, ImageFilter
 
-def bake(source, output):
+def bake(source, output, stage="early"):
+    if stage not in ("early","stage1","stage2","stage3","stage4","stage5"):raise ValueError("unknown corruption stage")
+    band=0 if stage=="early" else int(stage[-1])
     raw=pathlib.Path(source).read_bytes()
     n=struct.unpack_from('<I',raw,12)[0]
     gltf=json.loads(raw[20:20+n]); data=raw[20+n+8:]
@@ -109,6 +112,65 @@ def bake(source, output):
         return contour*brightness*smooth(z,minz,minz+.018)*known
     pink=np.maximum(pink,.98*eye(-.018,.855,.017,.012,.143))
     green=np.maximum(green,.98*eye(.073,.849,.016,.012,.130))
+    if band>0:
+        # Extra *narrow* limb fissures mapped onto the real gloves,
+        # wrist wraps, paw fur and ankle wraps in the measured front
+        # orthographic study. Skin UV interpolation keeps them attached
+        # to the original deformation, not floating paint/geometry.
+        def view_path(points):
+            return [((px-425.)/950.,(975.-py)/950.) for px,py in points]
+        hand_left=[
+            [(231,333),(252,353),(245,374),(278,388),(269,408),(300,430),(278,452),(251,469)],
+            [(245,374),(215,386),(227,407),(194,421)],
+            [(269,408),(309,413),(322,395)],
+            [(251,449),(220,440),(203,462),(179,455)],
+            [(252,353),(274,340),(292,356),(312,352)],
+        ]
+        hand_right=[
+            [(640,237),(667,257),(650,281),(687,294),(680,319),(707,337),(703,366),(690,389),(713,398),(690,423)],
+            [(650,281),(618,293),(634,314),(605,330)],
+            [(680,319),(716,310),(731,332)],
+            [(701,365),(665,373),(680,391),(650,409)],
+            [(667,257),(694,247),(706,268),(726,264)],
+        ]
+        # Complementary diagonal color on the feet (opposite their
+        # corresponding gloves). Branches cross real fur and wraps
+        # without bathing the whole glove or paw in emissive color.
+        foot_left=[
+            [(211,884),(198,905),(167,915),(163,935),(138,954)],
+            [(198,905),(226,914),(216,935),(240,947),(252,958)],
+            [(163,935),(185,947),(179,965)],
+            [(211,884),(185,875),(168,897)],
+            [(184,949),(198,940),(208,964)],
+        ]
+        foot_right=[
+            [(606,884),(625,906),(613,928),(643,938),(660,961)],
+            [(625,906),(650,899),(673,919),(696,925),(709,946)],
+            [(643,938),(624,952),(611,967)],
+            [(606,884),(578,876),(561,896)],
+            [(641,939),(665,950),(690,943),(703,958)],
+        ]
+        # The staged texture controls arc extent: one to five authored
+        # chains per limb, with stronger core in each new receipt band.
+        # Hand globes are positive-Z, paw routes encompass heel sides.
+        left_gate=(x<-.055)&(x>-.35)&(y>.48)&(y<.75)
+        right_gate=(x>.085)&(x<.386)&(y>.53)&(y<.82)
+        paw_left=(x<-.065)&(y<.145)
+        paw_right=(x>.065)&(y<.145)
+        hand_gate=smooth(z,-.045,.07)
+        material_weight=.78+.22*(1-luma)
+        def limb(paths,gate):
+            use=paths[:band]
+            dist=np.min([path_distance(view_path(q)) for q in use],axis=0)
+            # Antialiased narrow fault line + modest local underglow.
+            core=1-smooth(dist,.00155,.0048)
+            halo=1-smooth(dist,.0048,.0105)
+            weight=(.36,.50,.66,.82,1.)[band-1]
+            return weight*(.62*core+.10*halo)*gate*known*material_weight
+        pink=np.maximum(pink, limb(hand_left,left_gate*hand_gate))
+        green=np.maximum(green, limb(hand_right,right_gate*hand_gate))
+        green=np.maximum(green, limb(foot_left,paw_left))
+        pink=np.maximum(pink, limb(foot_right,paw_right))
     rgb=(pink[...,None]*np.array([1.,.10,.47],np.float32)
         +green[...,None]*np.array([.12,1.,.58],np.float32))
     rgb=np.clip(rgb,0,1)
@@ -121,5 +183,5 @@ def bake(source, output):
     print('Mask pixels',np.count_nonzero(np.any(out,axis=2)),'pink eye',int(np.max(out[:,:,0])),'green eye',int(np.max(out[:,:,1])))
 
 if __name__=='__main__':
-    if len(sys.argv)!=3:raise SystemExit('source bear.glb output mask.png')
-    bake(sys.argv[1],sys.argv[2])
+    if len(sys.argv) not in (3,4):raise SystemExit('source bear.glb output mask.png [early|stage1|stage2|stage3|stage4|stage5]')
+    bake(sys.argv[1],sys.argv[2],sys.argv[3] if len(sys.argv)==4 else "early")

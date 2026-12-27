@@ -2,7 +2,17 @@ extends RefCounted
 ## One normal Bear's escalating dimensional glow. The exact existing
 ## authoritative receipt set determines appearance on host and LAN guests.
 ## No separate progression counter, material mutation, damage, audio or physics.
-const MASK_PATH:="res://assets/textures/quality/bear_checkpoint_corruption_emission.png"
+# The already approved early source PNG remains untouched. At each ordered
+# receipt band, this one material swaps to a single richer limb-atlas mask.
+const MASK_PATHS:=[
+	"res://assets/textures/quality/bear_checkpoint_corruption_emission.png",
+	"res://assets/textures/quality/bear_checkpoint_corruption_stage1_emission.png",
+	"res://assets/textures/quality/bear_checkpoint_corruption_stage2_emission.png",
+	"res://assets/textures/quality/bear_checkpoint_corruption_stage3_emission.png",
+	"res://assets/textures/quality/bear_checkpoint_corruption_stage4_emission.png",
+	"res://assets/textures/quality/bear_checkpoint_corruption_stage5_emission.png",
+]
+const LIMB_STAGE_THRESHOLDS:=[.16,.35,.55,.74,.90]
 const MODEL_PATH:="res://assets/models/folk/bear.glb"
 const ENTER:=48.
 const LEAVE:=57.
@@ -15,6 +25,7 @@ var _original:Material
 var _finish:BaseMaterial3D
 var _mounts:Array[BoneAttachment3D]=[]
 var _arcs:Array[MeshInstance3D]=[]
+var _mask_stage:=-1
 var _last_count:=-1
 var _last_total:=-1
 var _last_ended:=false
@@ -26,11 +37,18 @@ var _elapsed:=POLL
 static func fraction(count:int,total:int)->float:
 	return clampf(float(count)/float(maxi(1,total-1)),0.,1.)
 
+static func emission_stage(count:int,total:int)->int:
+	var p:=fraction(count,total)
+	var stage:=0
+	for threshold in LIMB_STAGE_THRESHOLDS:
+		stage+=int(p>=threshold)
+	return stage
+
 static func visual_parameters(count:int,total:int,ended:=false)->Dictionary:
 	var p:=fraction(count,total)
-	if count<=0:return {"fraction":0.,"emission":0.,"arcs":0,"period":0.,"duration":0.}
+	if count<=0:return {"fraction":0.,"emission":0.,"arcs":0,"period":0.,"duration":0.,"mask_stage":0}
 	var energy:=.28+2.42*pow(p,.70)
-	return {"fraction":p,"emission":energy*(.22 if ended else 1.),
+	return {"fraction":p,"emission":energy*(.22 if ended else 1.),"mask_stage":emission_stage(count,total),
 		"arcs":0 if ended else 1 if p<.32 else 2 if p<.70 else 3,
 		"period":lerpf(5.5,1.4,p),"duration":lerpf(.14,.32,p)}
 
@@ -43,14 +61,18 @@ static func unique_wins(controller)->int:
 static func ordinary_bear(b)->bool:
 	return is_instance_valid(b) and b.is_inside_tree() and b.role=="bear" and b.char_name=="The Bear" and b.visual_path()==MODEL_PATH
 
-static func _mask()->Texture2D:
-	if ResourceLoader.exists(MASK_PATH,"Texture2D"):return load(MASK_PATH) as Texture2D
+static func _mask(stage:=0)->Texture2D:
+	var path:String=MASK_PATHS[clampi(stage,0,MASK_PATHS.size()-1)]
+	if ResourceLoader.exists(path,"Texture2D"):
+		var texture:=load(path) as Texture2D
+		if texture:return texture
 	# Source-only QA can read the actual authored PNG without reimporting a
 	# full checkout. Packaged Godot builds use its imported texture.
-	if FileAccess.file_exists(MASK_PATH):
-		var image:=Image.load_from_file(MASK_PATH)
+	if FileAccess.file_exists(path):
+		var image:=Image.load_from_file(path)
 		if image and not image.is_empty():return ImageTexture.create_from_image(image)
-	return null
+	# Missing derived art must not replace the authentic original model.
+	return _mask(0) if stage>0 else null
 
 func tick(story,dt:float)->void:
 	_elapsed+=dt
@@ -88,10 +110,17 @@ func apply(b,count:int,total:int,ended:=false)->bool:
 	if not ordinary_bear(b) or count<=0 or not b.has_visual():
 		clear();return false
 	var model:Node3D=b.model
+	var info:=visual_parameters(count,total,ended)
+	var wanted_stage:int=info.mask_stage
 	if not is_instance_valid(_model) or model!=_model:
 		clear()
-		if not _mount(model):return false
-	var info:=visual_parameters(count,total,ended)
+		if not _mount(model,wanted_stage):return false
+	elif _mask_stage!=wanted_stage:
+		# Change only on the six stable receipt bands, never each frame.
+		# No other staged texture is held by this actor.
+		var texture:=_mask(wanted_stage)
+		if texture:_finish.emission_texture=texture
+		_mask_stage=wanted_stage
 	if _last_count!=count or _last_total!=total or _last_ended!=ended:
 		_finish.emission_energy_multiplier=info.emission
 		_last_count=count;_last_total=total;_last_ended=ended
@@ -102,7 +131,7 @@ func apply(b,count:int,total:int,ended:=false)->bool:
 		_arcs[i].visible=visible_now
 	return true
 
-func _mount(model:Node3D)->bool:
+func _mount(model:Node3D,stage:int)->bool:
 	# The emission bake is specific to the authentic fused material atlas.
 	# Refuse a generic stand-in or a differently named future skin.
 	var mesh:MeshInstance3D
@@ -114,7 +143,7 @@ func _mount(model:Node3D)->bool:
 	if base==null or base.albedo_texture==null:return false
 	var skeleton:=_skeleton(model)
 	if skeleton==null or skeleton.find_bone("head")<0 or skeleton.find_bone("chest")<0:return false
-	var mask:=_mask()
+	var mask:=_mask(stage)
 	if mask==null:return false
 	_model=model;_mesh=mesh;_original=mesh.get_surface_override_material(0)
 	_finish=base.duplicate() as BaseMaterial3D
@@ -122,6 +151,7 @@ func _mount(model:Node3D)->bool:
 	_finish.emission=Color.WHITE
 	_finish.emission_operator=BaseMaterial3D.EMISSION_OP_MULTIPLY
 	_finish.emission_texture=mask
+	_mask_stage=stage
 	_finish.emission_energy_multiplier=0.
 	mesh.set_surface_override_material(0,_finish)
 	_make_arc(skeleton,model,"head",PINK,[
@@ -185,4 +215,4 @@ func clear()->void:
 	for attached in _mounts:
 		if is_instance_valid(attached):attached.free()
 	_mounts.clear();_arcs.clear();_model=null;_mesh=null;_finish=null;_original=null
-	_last_count=-1;_last_total=-1;_last_ended=false
+	_mask_stage=-1;_last_count=-1;_last_total=-1;_last_ended=false

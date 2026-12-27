@@ -37,6 +37,32 @@ func mesh(n)->MeshInstance3D:
 	for m in n.model.find_children("*","MeshInstance3D",true,false):
 		if m.mesh and m.mesh.get_surface_count()>0:return m as MeshInstance3D
 	return null
+## Sample the native authentic mesh's actual UV triangle interiors, rather
+## than guessing from atlas image coordinates or using a proxy model.
+func limb_samples(source:MeshInstance3D,image:Image)->Array:
+	var counts:=[0,0,0,0]
+	var arrays:Array=source.mesh.surface_get_arrays(0)
+	var verts:PackedVector3Array=arrays[Mesh.ARRAY_VERTEX]
+	var uvs:PackedVector2Array=arrays[Mesh.ARRAY_TEX_UV]
+	var indexes:PackedInt32Array=arrays[Mesh.ARRAY_INDEX]
+	var weights:=[Vector3(.33,.33,.34),Vector3(.65,.175,.175),Vector3(.175,.65,.175),Vector3(.175,.175,.65)]
+	for i in range(0,indexes.size(),3):
+		var a:int=indexes[i];var b:int=indexes[i+1];var c:int=indexes[i+2]
+		for w in weights:
+			var pos:Vector3=verts[a]*w.x+verts[b]*w.y+verts[c]*w.z
+			var uv:Vector2=uvs[a]*w.x+uvs[b]*w.y+uvs[c]*w.z
+			var region:=-1
+			if pos.y<.145 and pos.x<-.065:region=2
+			elif pos.y<.145 and pos.x>.065:region=3
+			elif pos.y>.48 and pos.y<.75 and pos.x<-.055 and pos.z>-.04:region=0
+			elif pos.y>.53 and pos.y<.82 and pos.x>.085 and pos.z>-.04:region=1
+			if region<0:continue
+			var color:=image.get_pixel(clampi(int(uv.x*image.get_width()),0,image.get_width()-1),clampi(int(uv.y*image.get_height()),0,image.get_height()-1))
+			var pink:=color.r>.14 and color.r>color.g*1.55
+			var jade:=color.g>.14 and color.g>color.r*1.55
+			if (region in [0,3] and pink) or (region in [1,2] and jade):counts[region]+=1
+	return counts
+
 func camera(at:Vector3)->Camera3D:
 	var c:=Camera3D.new();c.position=at;c.add_to_group("player_cam");root.add_child(c);c.make_current();return c
 func run():
@@ -100,7 +126,7 @@ func run():
 	check(gs.apply_network_bear_state(row) and not gs._authority(),"actual guest Story accepts validated existing host receipt projection")
 	gs._process(.2)
 	var gf:=mesh(guest.folk.by_name["The Bear"]).get_surface_override_material(0) as BaseMaterial3D
-	check(gf!=null and gf!=finish and is_equal_approx(gf.emission_energy_multiplier,finish.emission_energy_multiplier),"guest same intensity independently leased from received receipts")
+	check(gf!=null and gf!=finish and is_equal_approx(gf.emission_energy_multiplier,finish.emission_energy_multiplier) and gs._bear_corruption._mask_stage==effect._mask_stage,"guest same intensity and staged limbs independently leased from received receipts")
 	gs._bear_corruption.clear();guest.queue_free();await process_frame
 	# Dormant finale never repeats combat lightning.
 	s.beaten=true;s._process(.2)
@@ -118,6 +144,51 @@ func run():
 	check(not b.has_visual() and effect._arcs.is_empty(),"real NPC visual unload releases entire effect")
 	b.ensure_visual();s._process(.2)
 	check(b.has_visual() and effect._arcs.size()==3 and is_equal_approx(effect._finish.emission_energy_multiplier,2.7),"real NPC remount reapplies current receipt state")
+	# The exact owner-approved early bitmap is not among the new files.
+	var early_path:String=FX.MASK_PATHS[0]
+	check(FileAccess.get_sha256(early_path)=="ab2c04d4b4b0ed12308c60bfc36d9296ee6f5ec6f8ceaa13a406a2c34c39725e","approved early mask exact source SHA-256 unchanged")
+	var boundaries:=[0,9,20,31,41,50]
+	var stage_order:=true
+	var same_texture:=true
+	var all_progress_profiles:=true
+	var stable_material=effect._finish
+	var previous_stage:=-1
+	var previous_texture:Texture2D
+	var previous_counts:Array=[0,0,0,0]
+	var every_limb:=true
+	var coverage_rows:Array=[]
+	for wins in range(1,total+1):
+		var earned:Array=ids.slice(0,wins);earned.append(ids[0]);earned.append("fake_kettle")
+		ctrl.restore({"rewarded":earned});s._process(.2)
+		var stage:=0
+		for i in boundaries.size():
+			if wins>=boundaries[i]:stage=i
+		stage_order=stage_order and FX.emission_stage(wins,total)==stage and effect._mask_stage==stage and effect._finish==stable_material
+		var profile:Vector2=ctrl.combat_profile()
+		var f:float=FX.fraction(FX.unique_wins(ctrl),total)
+		all_progress_profiles=all_progress_profiles and FX.unique_wins(ctrl)==wins and is_equal_approx(profile.x,lerpf(2.6,4.1,f)) and is_equal_approx(profile.y,lerpf(1.,1.32,f))
+		var texture:Texture2D=effect._finish.emission_texture
+		if stage==previous_stage:
+			same_texture=same_texture and texture==previous_texture
+		else:
+			var coverage:Array=limb_samples(mesh(b),texture.get_image())
+			coverage_rows.append(coverage)
+			if stage>0:
+				same_texture=same_texture and texture!=previous_texture
+				for j in 4:every_limb=every_limb and coverage[j]>previous_counts[j]
+			else:
+				var raw:=Image.load_from_file(early_path)
+				var used:=texture.get_image()
+				raw.convert(Image.FORMAT_RGB8);used.convert(Image.FORMAT_RGB8)
+				check(raw.get_data()==used.get_data(),"first eight win band uses exact original early UV bitmap")
+			previous_counts=coverage
+			previous_stage=stage
+			previous_texture=texture
+	print("NATIVE LIMB UV coverage samples [left glove, right glove, left paw, right paw] ",coverage_rows)
+	check(stage_order and previous_stage==5,"all 56 real receipt counts enter exactly six requested ordered bands (9/20/31/41/50)")
+	check(all_progress_profiles,"all stage counts agree with current actual controller combat speed/cadence")
+	check(same_texture,"texture resource swapped only at a band boundary; same actor-local material throughout")
+	check(every_limb and coverage_rows.size()==6,"actual UV coverage grows independently on both gloves/wrists and both paws/ankles in every band")
 	ctrl.restore({});s._process(.2)
 	check(effect._arcs.is_empty() and not is_instance_valid(effect._finish) and not (mesh(b).get_active_material(0) as BaseMaterial3D).emission_enabled,"new adventure reset removes all corruption")
 	ctrl.restore({"rewarded":[ids[0]]});s._process(.2)

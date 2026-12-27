@@ -58,3 +58,42 @@ pulse meshes, original PBR resource isolation, 56 canonical kettle IDs,
 actual host/guest Story projection, and teardown restoration of the live
 actor. No runtime errors. This is not a new LAN protocol test; existing
 receipt transport is reused unchanged.
+
+## Owner refinement: six bands, hands and feet
+The accepted first corruption atlas is unchanged byte for byte. As the 56
+real kettle victories accumulate, later bands advance narrow fissures across
+the pink left glove/wrist, jade right glove/wrist, jade left paw/ankle and
+pink right paw/ankle. Face/body art remains the original accepted layer.
+The normalized receipt denominator is still 55, so both speed and visuals
+reach their maximum before the final challenge.
+
+| Cleared genuine kettle victories | Visual atlas band |
+|---|---|
+| 0–8 | 0: original approved early mask (zero wins has no material) |
+| 9–19 | 1: first subtle limb fissures |
+| 20–30 | 2: additional forks and brightness |
+| 31–40 | 3: additional branch extent |
+| 41–49 | 4: strong branching wrists/gloves and ankles/paws |
+| 50–56 | 5: complete complementary limb fissures |
+
+Five additional 1024px RGB masks are authored from the same exact ordinary
+Bear UV atlas; combined PNG source size ~716 KiB. The original early mask
+SHA-256 remains ab2c04d4b4b0ed12308c60bfc36d9296ee6f5ec6f8ceaa13a406a2c34c39725e.
+Each subsequent mask is pixelwise nondecreasing, retains the original
+face/body layer and adds narrow limb-only paths. Only the current stage
+texture is held by the leased material, switching at a stable threshold
+rather than loading all stages or modifying a material every frame. No new
+geometry, light, shader, combat effect, or permanent model/source change.
+Existing local lightning arcs and progressive energy stay as before.
+
+Final actual composed native QA **29/29**, no errors, on current main
+570243f19adf2328e17d3a5b7f6810c00358f4fe. Actual imported mesh triangle-UV
+samples at each stage count increasing visible matching-color pixels in
+all four regions (glove/wrist L, glove/wrist R, paw/ankle L, paw/ankle R):
+[67,37,0,0] → [230,123,102,52] → [316,189,170,181] →
+[430,257,246,226] → [531,359,342,262] → [619,385,416,358].
+All 56 wins exercise exact stage transitions, duplicate/invalid receipt
+filtering, agreement with actual boxing controller speed and cadence,
+same-material/no-reload within a band, early bitmap equality, LAN receipt
+projection, local release and teardown. Six-stage comparison is a
+source-model UV compositing study, not rendered gameplay capture.
