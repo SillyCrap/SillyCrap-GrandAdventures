@@ -69,6 +69,10 @@ const SAFE_EXCLUSIONS := [
 const LAKE_WIDE_EXCLUSION:=Rect2(-177.,-937.,366.,222.)
 const LAKE_PUBLIC_KEYS:=["ridge_south_east","ridge_south_turn","ridge_manor_public_bend","mine_public_lower","mine_public_middle","mine_public_upper","mine_public_turn"]
 const EXIT_MARGIN := 1.0
+# Spawn/roll boundaries stay narrow. An already active pack gets a bounded
+# fighting shoulder so a normal backstep, roll or knockback cannot erase it.
+const COMBAT_MARGIN := 10.0
+const COMBAT_TARGET_RADIUS := 28.0
 const CHECKPOINT_BUFFER := 15.0
 const HIT_INTERVAL := 1.0
 const MAX_PACK_SIZE := 5
@@ -223,6 +227,28 @@ func _enemy_seen_by_remote(actor:Node3D, source:Node3D) -> bool:
 	return true
 
 
+# Runtime pursuit still requires certified source ground, a clear capsule and
+# all existing protected town/checkpoint exclusions. The broader active
+# shoulder never becomes an independent spawn location.
+func _combat_bounds(id:String) -> Rect2:
+	var group:Dictionary=zones[id]
+	var box:Rect2=group.stretch.bounds
+	return box.grow(COMBAT_MARGIN if group.active else -.35)
+
+func _combat_point_safe(id:String,at:Vector3) -> bool:
+	var data:Dictionary=zones[id].stretch
+	var uv:=Vector2(at.x,at.z)
+	if not _combat_bounds(id).has_point(uv) or not _away_from_checkpoint(at):return false
+	for excluded in SAFE_EXCLUSIONS:
+		if excluded==LAKE_WIDE_EXCLUSION and data.get("key","") in LAKE_PUBLIC_KEYS:continue
+		if excluded.has_point(uv):return false
+	if LOWLAND.is_window(data):
+		# The modest pass and camper ranges are real snowy corridors, not
+		# permission to chase through the tent or into the mild Jade Valley.
+		var corridor:Rect2=LOWLAND.CAMP_CORRIDOR if data.get("surface","")=="lowland_camper" else LOWLAND.CORRIDOR
+		if not corridor.has_point(uv) or uv.distance_to(Vector2(-44.,-13.5))<5.3 or LOWLAND.OPENING.has_point(uv) or LOWLAND.JADE_TOWN.has_point(uv):return false
+	return true
+
 func _physically_present(p: Node3D, id: String, was_inside: bool) -> bool:
 	if not is_instance_valid(p) or p.roster_dormant or p.puppet: return false
 	var at := p.global_position
@@ -230,6 +256,16 @@ func _physically_present(p: Node3D, id: String, was_inside: bool) -> bool:
 	if data.is_empty(): return false
 	var bounds: Rect2 = data.bounds
 	if was_inside: bounds = bounds.grow(EXIT_MARGIN)
+	var shoulder:bool=zones[id].active and not bounds.has_point(Vector2(at.x,at.z))
+	if shoulder:
+		if not _combat_point_safe(id,at):return false
+		# Outside the authored window take no guessed floor. Existing
+		# combatants can leap over the shoulder, but roofs/voids cannot
+		# become combat residency or admit a fresh seat.
+		var floor_hit:=_ground(at,30. if was_inside else 4.,false)
+		if floor_hit.is_empty():return false
+		var h:=at.y-float(floor_hit.position.y)
+		return h>=-5. and h<=28. if was_inside else absf(h)<=3.5
 	if not bounds.has_point(Vector2(at.x,at.z)): return false
 	# Reject upper floors, exposed voids, and checkpoint buffers. A menu,
 	# ragdoll, temporary freeze or hit does not itself count as exiting.
@@ -379,8 +415,8 @@ func _physics_process(dt: float) -> void:
 		elif before.is_empty() and entry != null and Game.snow_zone_ready(id) and not group.pending_rearm:
 			# Once per genuine fresh traversal. A missed roll never rerolls
 			# under someone walking, fighting, jumping or pausing inside.
-			if _other_pack_close(id):
-				group.diagnostic="neighbor_encounter_active"
+			if _pack_budget_full(id):
+				group.diagnostic="local_pack_budget_full"
 			elif not _native_window_ready(id,group.stretch):
 				# Never roll from an incomplete native window. There is no
 				# mid-zone late spawn if a future visit has lost support.
@@ -471,14 +507,21 @@ func accept_player_glove(actor:Node3D,player:Pet,dir:Vector3)->bool:
 	player.set_meta("snow_glove_ready",player.power_t+.55)
 	return true
 
-func _other_pack_close(id:String)->bool:
+# Neighboring encounters are independent: permit two active packs near
+# the same road, and additional packs for distant split/LAN seats. A
+# small shared cap prevents the entire mountain waking simultaneously.
+func _pack_budget_full(id:String)->bool:
 	var data:Dictionary=zones[id].stretch
 	if data.is_empty():return false
 	var region:Rect2=data.bounds
+	var total:=0
+	var local:=0
 	for other in zones:
 		if other==id or not zones[other].active or zones[other].stretch.is_empty():continue
-		if region.grow(4.).intersects(zones[other].stretch.bounds):return true
-	return false
+		total+=1
+		if region.grow(COMBAT_MARGIN*2.+4.).intersects(zones[other].stretch.bounds):local+=1
+	return local>=2 or total>=mini(6,2*_roster_count())
+
 
 func pack_for(id: String) -> Array:
 	return zones[id].pack if zones.has(id) else []
@@ -706,7 +749,7 @@ func safe_evasion(actor:Node3D,direction:Vector3,travel:float) -> bool:
 	var previous_y:=at.y
 	for i in range(1,steps+1):
 		var ahead:=at+direction.normalized()*travel*float(i)/steps
-		if not data.bounds.grow(-.35).has_point(Vector2(ahead.x,ahead.z)) or not _away_from_checkpoint(ahead):return false
+		if not _combat_point_safe(actor.zone_id,ahead):return false
 		var hit:=_ground(ahead,1.0)
 		if hit.is_empty() or absf(float(hit.position.y)-previous_y)>.40 or not _empty(hit.position,actor.commander,[actor.get_rid()]):return false
 		previous_y=float(hit.position.y)
@@ -718,7 +761,7 @@ func safe_evasion(actor:Node3D,direction:Vector3,travel:float) -> bool:
 
 func closest_target(id: String, at: Vector3) -> Node3D:
 	var best: Node3D = null
-	var distance := 16.0
+	var distance := COMBAT_TARGET_RADIUS
 	if not zones.has(id) or not zones[id].active: return null
 	for slot in zones[id].occupants:
 		var p: Node3D = zones[id].occupants[slot]
@@ -805,9 +848,8 @@ func safe_movement(actor: Node3D, aim: Vector3) -> bool:
 	var id: String = actor.zone_id
 	var data: Dictionary = zones[id].stretch
 	if data.is_empty(): return false
-	var bounds: Rect2 = data.bounds
 	var ahead := at + aim.normalized()*.70
-	if not bounds.grow(-0.35).has_point(Vector2(ahead.x,ahead.z)) or not _away_from_checkpoint(ahead): return false
+	if not _combat_point_safe(id,ahead):return false
 	var hit := _ground(ahead,1.0)
 	if hit.is_empty() or absf(hit.position.y-at.y) > .68: return false
 	return _empty(hit.position, actor.commander, [actor.get_rid()])
@@ -821,8 +863,7 @@ func safe_combat_advance(actor:Node3D, aim:Vector3, target:Node3D) -> bool:
 	if not zones[actor.zone_id].occupants.has(_seat(target)):return false
 	var at:=actor.global_position
 	var ahead:=at+aim.normalized()*.38
-	var bounds:Rect2=data.bounds
-	if not bounds.grow(-.35).has_point(Vector2(ahead.x,ahead.z)) or not _away_from_checkpoint(ahead):return false
+	if not _combat_point_safe(actor.zone_id,ahead):return false
 	var hit:=_ground(ahead,1.0)
 	if hit.is_empty() or absf(hit.position.y-at.y)>.68:return false
 	return _empty(hit.position,actor.commander,[actor.get_rid(),target.get_rid()])

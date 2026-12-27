@@ -164,7 +164,13 @@ func _physically_present(p: Node3D,id: String,was_inside: bool) -> bool:
  var box:Rect2=site.bounds
  if was_inside:box=box.grow(EXIT_MARGIN)
  var at:=p.global_position
- if not box.has_point(Vector2(at.x,at.z)) or not _away_from_checkpoint(at):return false
+ if not box.has_point(Vector2(at.x,at.z)):
+  if not zones[id].active or not _combat_point_safe(id,at):return false
+  var actual:=_ground(at,30. if was_inside else 4.,false)
+  if actual.is_empty():return false
+  var h:=at.y-float(actual.position.y)
+  return h>=-5. and h<=28. if was_inside else absf(h)<=3.5
+ if not _away_from_checkpoint(at):return false
  for banned in SAFE_EXCLUSIONS:
   if banned.has_point(Vector2(at.x,at.z)):return false
  if was_inside:
