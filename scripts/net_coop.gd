@@ -472,6 +472,8 @@ func _send_snapshot() -> void:
 				# No packet can resolve an ambiguous authored identity.
 				row[6]=n.lan_identity if _folk_actor_for_key(n.lan_identity)==n else ""
 				if n.role=="bear" and n.char_name=="The Bear" and n.extra.has(BEAR_ESCAPE.KEY):row.append(n.extra[BEAR_ESCAPE.KEY])
+				if n.role=="bear" and n.char_name=="The Bear" and n.extra.has("checkpoint_bear_controller") and is_instance_valid(n.anim):
+					row.resize(9);row[8]=clampf(n.anim.speed_scale,.35,1.8)
 			folk.append(row)
 	var batches := _batch_folk_rows(folk)
 	var g = get_node_or_null("/root/Game")
@@ -897,6 +899,13 @@ func _folk_snapshot(revision: int, start: int, rows: Array) -> void:
 			n.lan_snapshot_seen=true;n.lan_snapshot_visible=bool(e[3])
 		n.visible=e[3] and n.process_mode!=Node.PROCESS_MODE_DISABLED
 		if e.size()>7 and n.role=="bear" and n.char_name=="The Bear":BEAR_ESCAPE.observe(n,e[7])
+		if n.role=="bear" and n.char_name=="The Bear":
+			if e.size()>8 and (e[8] is float or e[8] is int) and is_finite(float(e[8])):
+				n.extra["checkpoint_bear_net_rate"]=clampf(float(e[8]),.35,1.8)
+				if is_instance_valid(n.anim):n.anim.speed_scale=float(n.extra["checkpoint_bear_net_rate"])
+			elif n.extra.has("checkpoint_bear_net_rate"):
+				n.extra.erase("checkpoint_bear_net_rate")
+				if is_instance_valid(n.anim):n.anim.speed_scale=1.
 		_speak(n.speech,e[4])
 		var parcel:Node3D=n.extra.get("dock_parcel")
 		if is_instance_valid(parcel):parcel.visible=e.size()>5 and bool(e[5])

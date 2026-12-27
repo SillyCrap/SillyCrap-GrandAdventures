@@ -38,6 +38,8 @@ var _bear_charge_target := Vector3.ZERO
 var _guest_bear_initialized := false
 var checkpoint_bear := preload("res://scripts/checkpoint_bear.gd").new()
 var _guest_honey_gate := false
+# Cosmetic-only, derived from the already host-synchronized kettle receipt ledger.
+var _bear_corruption := preload("res://scripts/visual/checkpoint_bear_corruption.gd").new()
 
 
 func setup(main_) -> Story:
@@ -402,11 +404,16 @@ func _win() -> void:
 func honey_gate_unlocked() -> bool:
 	return checkpoint_bear.all_rewarded() and Game.all_finite_pots_collected() if _authority() else _guest_honey_gate
 
+func _exit_tree() -> void:
+	_bear_corruption.clear()
+
+
 func _physics_process(dt: float) -> void:
 	checkpoint_bear.tick(dt)
 
 func _process(dt: float) -> void:
 	_flutter()
+	_bear_corruption.tick(self,dt)
 	if not _authority() or not fight or bear == null or beaten:
 		return
 	fed_t = maxf(0.0, fed_t - dt)

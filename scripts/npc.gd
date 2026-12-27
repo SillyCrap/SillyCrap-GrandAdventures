@@ -272,6 +272,8 @@ func mount_visual(bundle: PackedScene) -> void:
 		walk_style = TOWN_WALK.STYLES[model_key]
 	preload("res://scripts/character_walk.gd").apply(anim, model_key)
 	preload("res://scripts/basic_motion.gd").apply(anim, _find_skeleton(model), model_key, "npc")
+	if model_key == "bear":
+		preload("res://scripts/visual/bear_boxing_motion.gd").apply(anim, _find_skeleton(model), model_key)
 	if model_key == "ralph" and role in ["ralph", "frog"]:
 		_ralph_hop = preload("res://scripts/visual/frog_dog_gait.gd").ground_ralph(anim, _find_skeleton(model), true)
 	if anim:
@@ -422,6 +424,11 @@ func _drive_anim(flat: float, dt: float) -> void:
 		want = "sit"
 	elif flat > 0.15:
 		want = "run" if flat > speed * (1.35 if cur_anim == "run" else 1.6) else "walk"   # (no flicker at the edge)
+	# The ordinary checkpoint Bear's director alone requests these
+	# looping gaits. Existing telegraph/attack act_until still wins.
+	if role=="bear" and extra.has("checkpoint_bear_controller") and state=="walk" and flat>.15:
+		var boxing_gait:=str(extra.get("checkpoint_bear_locomotion",""))
+		if boxing_gait in ["bear_boxing_shuffle","bear_gorilla_run"] and anim.has_animation(boxing_gait):want=boxing_gait
 	if state == "play" and anim.has_animation("act"):                   # Alf strumming away
 		want = "idle" if guitar_visual else "act"
 	if not anim.has_animation(want):
@@ -442,7 +449,11 @@ func _drive_anim(flat: float, dt: float) -> void:
 	if want != cur_anim or not anim.is_playing():
 		anim.play(want, 0.2)
 		cur_anim = want
-	if want in ["walk", "run"]:
+	if want in ["bear_boxing_shuffle","bear_gorilla_run"]:
+		# Match the actual escalating chase speed and smooth changes,
+		# rather than resetting the looping clip at each movement step.
+		anim.speed_scale=lerpf(anim.speed_scale,clampf(flat/2.6,.50,1.75),1.-exp(-9.*dt))
+	elif want in ["walk", "run"]:
 		var rate := clampf(flat / stride * walk_style.x, 0.4, 2.2) if want == "walk" else clampf(flat / (stride * 1.6), 0.6, 2.5)
 		if _ralph_hop and state != "flung":
 			var distances := preload("res://scripts/visual/frog_dog_gait.gd").HOP_DISTANCE
@@ -557,6 +568,8 @@ func _physics_process(dt: float) -> void:
 			if anim and net_anim != "" and net_anim != cur_anim and anim.has_animation(net_anim):
 				cur_anim = net_anim
 				anim.play(net_anim, 0.2)
+			if role=="bear" and is_instance_valid(anim) and extra.has("checkpoint_bear_net_rate"):
+				anim.speed_scale=float(extra["checkpoint_bear_net_rate"])
 			if _queen_wing_clock != null:
 				var query:=PhysicsRayQueryParameters3D.create(global_position+Vector3.UP*.056,global_position+Vector3.DOWN*.032,collision_mask,[get_rid()])
 				var ground:=get_world_3d().direct_space_state.intersect_ray(query)

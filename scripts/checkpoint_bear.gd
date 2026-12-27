@@ -19,6 +19,10 @@ var hp := 0
 var cooldown := 0.0
 var tell := -1.0
 var strike_pending := false
+var boxing_attack_index:=0
+var chase_started:=-1.0
+var fight_move_speed:=2.6
+var fight_cadence:=1.0
 var landed := false
 var hit_at: Dictionary = {}
 var damage: Dictionary = {}
@@ -44,6 +48,16 @@ static func required_ids() -> Array[String]:
 			ids.append(str(row[3]))
 	_ids=ids
 	return _ids
+
+## This progression counts only unique, authored kettle victories,
+## never attempted encounters, ordinary breakable pots or wallet honey.
+func combat_profile()->Vector2:
+	var wins:=0
+	var ids:=required_ids()
+	for id in receipts:
+		if ids.has(id):wins+=1
+	var progress:=clampf(float(wins)/maxf(1.,float(ids.size()-1)),0.,1.)
+	return Vector2(lerpf(2.6,4.1,progress),lerpf(1.0,1.32,progress))
 
 func all_rewarded() -> bool:
 	for id in required_ids():
@@ -230,7 +244,9 @@ func _start(id: String,at: Vector3,p: Pet,arena_id:="",is_retry:=false) -> bool:
 	if not pos.is_finite():return false
 	if arena in ["boots_old_turnout","chasm_bell_tower"] and (p.global_position.distance_to(pos)>11.0 or absf(p.global_position.y-pos.y)>2.0):return false
 	original={"home":b.home,"position":b.global_position,"facing":b.facing,"state":b.state}
-	site=id;anchor=at;hp=HITS;landed=false;cooldown=2.0;tell=-1.0;strike_pending=false
+	var profile:=combat_profile()
+	fight_move_speed=profile.x;fight_cadence=profile.y
+	site=id;anchor=at;hp=HITS;landed=false;cooldown=2.0/fight_cadence;tell=-1.0;strike_pending=false;boxing_attack_index=0;chase_started=-1.0
 	retrying=is_retry;active_retry_slot=Game.input_slot(p.prefix) if is_retry else 0;retry_slot=0;killed.clear()
 	hit_at.clear();damage.clear();action_seen.clear()
 	b.ensure_visual()
@@ -256,6 +272,7 @@ func _retire() -> void:
 			b.extra.erase(ESCAPE.KEY)
 			if is_instance_valid(b.model_root):b.model_root.rotation=departure.model_rotation
 		b.extra.erase("checkpoint_bear_controller")
+		b.extra.erase("checkpoint_bear_locomotion")
 		b.extra["fight"]=false;b.extra["pose"]="sleep"
 		b.home=original.get("home",b.home)
 		b.global_position=original.get("position",b.home)
@@ -319,6 +336,7 @@ func tick(dt: float) -> void:
 		return
 	if not landed:
 		landed=b.is_on_floor()
+		if landed:_boxing_hold(b,"bear_landing",.42)
 		return
 	for p in party:
 		var stamp: float=p.last_action_t
@@ -331,8 +349,16 @@ func tick(dt: float) -> void:
 		tell-=dt
 		if tell<0.0:
 			if not strike_pending:
-				b.play_act()
-				tell=.21
+				# The authored jab and hook both pass their actual contact
+				# pose at .21 seconds. No change to the combat strike clock.
+				var jab:=boxing_attack_index%2==0
+				boxing_attack_index+=1
+				if not _boxing_hold(b,"bear_boxing_jab" if jab else "bear_boxing_hook",.60 if jab else .80,fight_cadence):
+					b.play_act()
+					if is_instance_valid(b.anim) and b.anim.has_animation("act"):
+						b.anim.speed_scale=fight_cadence
+						b.act_until=b.clock+b.anim.get_animation("act").length/fight_cadence
+				tell=.21/fight_cadence
 				strike_pending=true
 				return
 			strike_pending=false
@@ -350,11 +376,25 @@ func tick(dt: float) -> void:
 					if p.die(off.normalized()*5.0,false,"checkpoint_bear"):killed[slot]=true
 				else:p.knocked(off.normalized()*1.6)
 			story.main.feel(b.global_position,.75,8.0)
-			cooldown=2.4
+			cooldown=2.4/fight_cadence
 	elif cooldown<=0.0:
 		for p in party:
 			if p.global_position.distance_to(b.global_position)<3.3:
-				tell=.65;b.hold("crouch",.65);Anime.emote(b,"anger",.7);break
+				tell=.65/fight_cadence
+				if not _boxing_hold(b,"bear_boxing_guard",.65,fight_cadence):b.hold("crouch",tell)
+				Anime.emote(b,"anger",.7/fight_cadence);break
+
+## Authored motions are visual dispatch only. A missing clip never
+## changes gameplay and no reaction cuts across a telegraph/contact.
+func _boxing_hold(b:Npc,clip:String,duration:float,rate:=1.0)->bool:
+	if not is_instance_valid(b.anim) or not b.anim.has_animation(clip):return false
+	b.hold(clip,duration/rate)
+	b.anim.speed_scale=rate
+	return true
+
+func _boxing_reaction(b:Npc,clip:String,duration:float)->void:
+	if tell>=0. or strike_pending or not departure.is_empty() or b.clock<b.act_until:return
+	_boxing_hold(b,clip,duration,fight_cadence)
 
 func _clear_line(p: Pet,b: Npc) -> bool:
 	var ray:=PhysicsRayQueryParameters3D.create(b.global_position+Vector3.UP*1.1,p.global_position+Vector3.UP*.7,1,[b.get_rid(),p.get_rid()])
@@ -362,32 +402,56 @@ func _clear_line(p: Pet,b: Npc) -> bool:
 
 func bear_want(b: Npc) -> Vector3:
 	b.state="idle"
-	if not landed or tell>=0.0:return Vector3.ZERO
+	if not landed or tell>=0.0:return _stop_chase(b)
 	var closest: Pet=null
 	var dist:=INF
 	for p in _participants():
 		var d:=p.global_position.distance_to(b.global_position)
 		if d<dist:closest=p;dist=d
-	if closest==null:return Vector3.ZERO
+	if closest==null:return _stop_chase(b)
 	var to:=closest.global_position-b.global_position
 	b.facing=lerp_angle(b.facing,atan2(to.x,to.z),.10)
-	if dist<2.4 or absf(to.y)>1.6:return Vector3.ZERO
+	if dist<2.4 or absf(to.y)>1.6:return _stop_chase(b)
 	var direction:=to.slide(Vector3.UP).normalized()
 	var ahead:=b.global_position+direction*1.3
 	var floor:=_floor(ahead)
-	if floor.is_empty() or floor.normal.y<.8 or absf(floor.position.y-b.global_position.y)>.5:return Vector3.ZERO
-	if ahead.distance_to(anchor)>RANGE-2.0:return Vector3.ZERO
+	if floor.is_empty() or floor.normal.y<.8 or absf(floor.position.y-b.global_position.y)>.5:return _stop_chase(b)
+	if ahead.distance_to(anchor)>RANGE-2.0:return _stop_chase(b)
 	b.state="walk"
-	return direction*2.6
+	if chase_started<0.:chase_started=clock
+	# Upright boxer for close approach and first half of a chase; brief
+	# knuckle-running bursts only on genuinely moving distant pursuit.
+	# Readable upright and short armored-knuckle bursts accelerate
+	# only as real kettle victories advance, bounded at late-game pace.
+	var was_burst:bool=b.extra.get("checkpoint_bear_locomotion","")=="bear_gorilla_run"
+	var burst:=fposmod((clock-chase_started)*fight_cadence,3.4)>1.7 and dist>(5.1 if was_burst else 6.) and b.velocity.slide(Vector3.UP).length()>(1.1 if was_burst else 1.4)
+	b.extra["checkpoint_bear_locomotion"]="bear_gorilla_run" if burst else "bear_boxing_shuffle"
+	return direction*minf(4.5,fight_move_speed*(1.12 if burst else 1.0))
+
+func _stop_chase(b:Npc)->Vector3:
+	chase_started=-1.
+	b.extra.erase("checkpoint_bear_locomotion")
+	return Vector3.ZERO
 
 func receive_hit(b: Npc,_direction: Vector3,force: float,by: Node3D) -> void:
 	if not departure.is_empty() or hp<=0 or site.is_empty() or not landed or not by is Pet or force<.7 or not _eligible(by):return
 	if by.global_position.distance_to(anchor)>RANGE or absf(by.global_position.y-b.global_position.y)>1.6:return
-	if by.global_position.distance_to(b.global_position)>3.2 or not _clear_line(by,b):return
-	if clock-float(hit_at.get(by,-100.0))<.65:return
+	var reach:=by.global_position.distance_to(b.global_position)
+	if reach>3.2:
+		# A genuine close attack that misses the existing reach can get a
+		# dodge pose. The original distance rejection is unmodified.
+		if reach<=4.1 and _clear_line(by,b):_boxing_reaction(b,"bear_boxing_dodge",.58)
+		return
+	if not _clear_line(by,b):return
+	if clock-float(hit_at.get(by,-100.0))<.65:
+		# Existing repeat-hit immunity is now readable as a block rather
+		# than a silent rejection; it does not grant new immunity.
+		_boxing_reaction(b,"bear_boxing_block",.48)
+		return
 	hit_at[by]=clock;hp-=1
 	b.squash=.13
 	if hp>0:
+		_boxing_reaction(b,"bear_boxing_stagger",.42)
 		story.main._flash("Bear: %d hits remaining" % hp)
 		return
 	var won_site:=site
@@ -420,6 +484,7 @@ func _begin_departure(b:Npc,party:Array)->void:
 	var end:=ESCAPE.destination(b,party)
 	departure={"from":from,"to":end,"age":0.0,"layer":b.collision_layer,"mask":b.collision_mask,"physics":b.is_physics_processing(),"visible":b.visible,"model_rotation":b.model_root.rotation if is_instance_valid(b.model_root) else Vector3.ZERO,"relocated":false}
 	hp=0;landed=false;strike_pending=false;tell=-1.0
+	b.extra.erase("checkpoint_bear_locomotion")
 	b.extra["fight"]=false;b.extra["pose"]="idle"
 	b.state="flung";b.velocity=Vector3.ZERO
 	b.set_physics_process(false);b.collision_layer=0;b.collision_mask=0

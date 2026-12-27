@@ -37,13 +37,25 @@ var side := 0.0                         # sideways shift (the over-the-shoulder 
 ## The camera setting (pause menu > Settings, a slider): [name, pivot height (< 0: the pet's ear height),
 ## pitch, distance, sideways]. Low is the default; Shoulder is right in beside the left ear.
 ## [name, pivot height (-1: their ear), pitch, distance, sideways, lens (vertical degrees)]
-## "Adventure" is the default: over the shoulder, a 35 mm-ish lens (a narrow ~38 deg instead of a wide 62), close in
-## behind with them off to the left of the frame, looking a little ahead of where they're going (like a cinematic
-## third-person adventure). The others are wider and further back.
+## "Adventure" is the default: over the shoulder, close behind with the hero off
+## center and room ahead. The inherited 38-degree authored lens remains the
+## transport base; ordinary exploration adaptively widens close planned views. The
+## five existing framing presets retain their original positions and controls.
 const VIEWS := [["Shoulder", -1.0, -0.06, 1.6, -0.55, 62.0], ["Adventure", -1.0, -0.1, 3.4, 0.75, 38.0],
 	["Low", 0.85, -0.12, 4.3, 0.0, 62.0], ["Normal", 1.3, -0.28, 5.0, 0.0, 62.0], ["High", 1.9, -0.48, 6.2, 0.0, 62.0]]
 const AHEAD := 0.3                     # (Adventure) how far ahead of them it looks, per m/s they're going
 var view := 1
+# The close lens is a projection change, not a post-process or camera-wall
+# effect. Near views have deliberate wide-angle perspective; distant views
+# use the original lens including the existing Adventure speed effect.
+const LENS_NEAR := 1.6
+const LENS_WIDE := 78.0
+const LENS_NORMAL := 62.0
+const LENS_NEUTRAL_DISTANCE := 5.0
+const LENS_FULL_FAR := 5.6
+const LENS_RATE := 42.0 # degrees/second of adaptive compensation
+var _lens_bias := 0.0
+var _lens_initialized := false
 var idle_look := 0.0
 var touch_look_held := false          # keep aim while a stationary finger is still on the look surface
 var pending_drag := Vector2.ZERO       # a drag to turn by (touch: your finger; mouse: right button held), in pixels
@@ -115,7 +127,15 @@ func set_view(i: int) -> void:
 	pivot_h = v[1] if v[1] > 0.0 else (target.body_h * 0.85 if target else 0.9)
 	pitch = v[2]; distance = v[3]; side = v[4]
 	if cam:
-		cam.fov = v[5] if v.size() > 5 else 62.0
+		var authored: float = v[5] if v.size() > 5 else 62.0
+		if not _lens_initialized:
+			_lens_bias = planned_lens(authored,distance)-authored
+			_lens_initialized = true
+		else:
+			# Keep the current optical angle as the existing framing preset
+			# changes; the next frames settle toward its own requested lens.
+			_lens_bias = clampf(cam.fov-authored,0.0,LENS_WIDE-authored)
+		cam.fov = authored+_lens_bias
 
 
 ## Snow falling round this player wherever they go: big soft flakes close by, a fine haze further out,
@@ -635,6 +655,7 @@ func _process(dt: float) -> void:
 		_speed_feel(dt, flat.length()*(1.-_rail_mix))
 	else:
 		cam.fov = VIEWS[view][5]
+	_update_exploration_lens(dt)
 	_floor_rush(dt,not is_instance_valid(_ride))
 	cam.fov = lerpf(cam.fov,65.0,_ride_mix)
 	if target.bubble_visit:
@@ -671,14 +692,15 @@ func _process(dt: float) -> void:
 	_show_peripheral_banter(dt)
 
 
-## (Adventure) The faster they go, the further back the camera pulls and the wider the lens opens, so the
-## edges stretch like an anime chase; at full tilt (a charge, a glide) speed lines streak in from the sides.
-## Walking, it settles back in close.
+## (Adventure) The faster they go, the further back the camera pulls. The
+## original speed lens still provides the far/transport baseline; the close
+## exploration lens above it gives a wide view at walking distance.
+## A charge/glide retains the authored speed-line effect.
 var rush := 0.0                        # 0 walking .. 1 flat out
 var speed_lines: MeshInstance3D
 const CLOSE := 3.0                     # walking distance
 const FAR := 5.6                       # flat-out distance
-const WIDE := 64.0                     # flat-out lens (vertical degrees; walking it's the view's own, ~38)
+const WIDE := 64.0                     # original flat-out lens (vertical degrees)
 func _speed_feel(dt: float, spd: float) -> void:
 	var top: float = target.speed if "speed" in target else 6.5
 	var want := clampf((spd - top * 0.45) / (top * 0.6), 0.0, 1.0)
@@ -689,6 +711,28 @@ func _speed_feel(dt: float, spd: float) -> void:
 	cam.fov = lerpf(VIEWS[view][5], WIDE, clampf(rush, 0.0, 1.2))
 
 	_show_speed_lines(clampf((rush-0.65)/0.45,0.0,1.0),0.0)
+
+
+## Native Camera3D rectilinear lens: near edges have a natural wide-angle
+## perspective stretch without a distortion pass, UI warp or extra viewport.
+## planned_distance is the intended dolly/preset, never the collision solution,
+## so brushing a rock or wall cannot pulse the FOV.
+static func planned_lens(authored: float, planned_distance: float) -> float:
+	var close := 1.0-smoothstep(LENS_NEAR,LENS_NEUTRAL_DISTANCE,planned_distance)
+	var wide := lerpf(LENS_NORMAL,LENS_WIDE,close)
+	var fade := 1.0-smoothstep(4.25,LENS_FULL_FAR,planned_distance)
+	return lerpf(authored,maxf(authored,wide),fade)
+
+
+func _update_exploration_lens(dt:float) -> void:
+	var authored:=cam.fov
+	# The solved rail shot is an intentional compact cinematic, not user
+	# zoom. Fade back to its original lens before rail burst/ferry/bubble
+	# overrides, without a hard jump as the player boards or dismounts.
+	var transport := maxf(_rail_mix,1.0 if is_instance_valid(_ride) else _ride_mix)
+	var desired := (planned_lens(authored,distance)-authored)*(1.0-transport)
+	_lens_bias=move_toward(_lens_bias,desired,LENS_RATE*maxf(0.0,dt))
+	cam.fov=minf(LENS_WIDE,authored+_lens_bias)
 
 
 func _floor_rush(dt: float, allow_rail: bool) -> void:
