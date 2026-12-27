@@ -1944,6 +1944,7 @@ func _serve(what: String, reach := 3.4) -> void:
 	var distance:=reach
 	for pet in _pets():
 		var slot:=Game.wallet_owner(pet)
+		if what in ["insult","gloves"] and is_instance_valid(folk.main.get("quests")) and is_instance_valid(folk.main.quests.get("terrace_jobs")) and folk.main.quests.terrace_jobs.market.reserves_press(pet,what):continue
 		if what=="flying" and is_instance_valid(folk.main.get("quests")) and is_instance_valid(folk.main.quests.get("terrace_jobs")) and folk.main.quests.terrace_jobs.reserves_walter_press(pet):continue
 		var row=folk.main.player(slot)
 		if row==null or row.pet!=pet or row.leaving or pet.roster_dormant or pet.bubble_visit!=null:continue

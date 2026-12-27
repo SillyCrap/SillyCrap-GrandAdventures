@@ -3,7 +3,9 @@ extends Node
 const CARRIER:=preload("res://scripts/quest_carrier_seats.gd")
 const WALTER:="walter_ground_school"
 const CASEY:="casey_spare_jug"
-const IDS:=[WALTER,CASEY]
+const MARKET:=preload("res://scripts/market_training_jobs.gd")
+const IDS:=[WALTER,CASEY,MARKET.RALPH,MARKET.BELTON]
+var market
 const JUG:="res://assets/shared/world_detail/bog_props/stoneware_storage_jug/stoneware_storage_jug.gltf"
 # These are actual board coordinates inside the existing tavern Deck
 # local plan (left -1.7, right 7.4, deck 3.05..7.6, top .30).
@@ -16,7 +18,7 @@ var _survey_left:=0.
 var _surveyed:=-1
 var _survey_deck:Node3D
 func setup(owner)->Node:
-	q=owner;main=q.main;name="TerraceSideJobs";return self
+	q=owner;main=q.main;market=MARKET.new().setup(owner);name="TerraceSideJobs";return self
 func _actor(id:String):
 	var a=main.folk.by_name.get(q.JOBS[id].giver)
 	var role:="walter" if id==WALTER else "casey"
@@ -51,22 +53,31 @@ func _survey()->int:
 		if _ground(deck,i).is_finite():_surveyed=i;break
 	return _surveyed
 func offer_ready(id:String,p:Pet,giver)->bool:
+	if id in MARKET.IDS:return market.offer_ready(id,p,giver)
 	if giver!=_actor(id) or not is_instance_valid(giver):return false
 	if id==WALTER:return giver.extra.get("fly","")=="" and not giver.path.is_empty() and giver.path.size()>=3
 	return ResourceLoader.exists(JUG) and _survey()>=0 and giver.global_position.distance_to(_deck().global_position)<22.
 func phase(id:String)->int:return int(q.schedule.accepted(id).get("phase",-1))
-func title(id:String)->String:return "Walter’s ground school" if id==WALTER else "Casey’s spare jug"
+func title(id:String)->String:
+	if id in MARKET.IDS:return market.title(id)
+	return "Walter’s ground school" if id==WALTER else "Casey’s spare jug"
 func objective(id:String)->String:
+	if id in MARKET.IDS:return market.objective(id)
 	if id==WALTER:
 		match phase(id):
 			0:return "Stay with Walter and watch his genuine flight practice."
 			1:return "Stay close and watch Walter’s belly-flop landing."
 		return "After Walter brushes off the snow, report back to him."
 	return "Return the spare jug to Casey." if phase(id)==1 else "Collect Casey’s spare jug on the public Tumbledown Tavern deck."
-func cargo_name(id:String)->String:return "Casey’s spare stoneware jug" if id==CASEY else ""
-func has_cargo(id:String)->bool:return id==CASEY and q.state.get(id)=="on" and phase(id)==1
-func to_save()->Dictionary:return {"jug_spot":jug_spot}
+func cargo_name(id:String)->String:
+	if id==MARKET.RALPH:return "Ralph’s bamboo fish trap"
+	return "Casey’s spare stoneware jug" if id==CASEY else ""
+func has_cargo(id:String)->bool:
+	if id in MARKET.IDS:return market.has_cargo(id)
+	return id==CASEY and q.state.get(id)=="on" and phase(id)==1
+func to_save()->Dictionary:return {"jug_spot":jug_spot,"market":market.to_save()}
 func restore(value)->void:
+	market.restore(value.get("market",{}) if value is Dictionary else {})
 	_clear_jug()
 	jug_spot=-1
 	if value is Dictionary:
@@ -95,11 +106,13 @@ func _clear_jug()->void:
 	CARRIER.free_prop(jug);jug=null
 	CARRIER.free_prop(q.props.get(CASEY));q.props.erase(CASEY)
 func reset_job(id:String)->void:
+	if id in MARKET.IDS:market.reset_job(id);return
 	if id==CASEY:_clear_jug();jug_spot=-1
 static func jug_art()->Node3D:
 	var scene:=load(JUG) as PackedScene
 	return scene.instantiate() as Node3D if scene!=null else null
 func step(dt:float)->void:
+	market.step(dt)
 	_survey_left=maxf(0.,_survey_left-dt)
 	# Native actor already animates flap, hop, flop and brush. Nothing
 	# here invents a flight, launches a player or duplicates Walter.
@@ -139,6 +152,7 @@ func step(dt:float)->void:
 	if is_instance_valid(art):
 		p.model_root.add_child(art);art.position=Vector3(.28,p.body_h*.75,-.15);q.props[CASEY]=art
 func press(id:String,p:Pet)->bool:
+	if id in MARKET.IDS:return market.press(id,p)
 	if main.guest or not main.is_playing() or main.get("in_cutscene")==true or not q._fresh(p):return false
 	var giver=_actor(id)
 	var seat:=CARRIER.owner(main,p)
@@ -179,10 +193,12 @@ func press(id:String,p:Pet)->bool:
 	Sfx.play("bell",p.global_position,-4.0,1.6,0.0)
 	return true
 func target(id:String,slot:int):
+	if id in MARKET.IDS:return market.target(id,slot)
 	if id not in IDS or q.state.get(id)!="on" or q.carrier_seat.get(id,0)!=slot:return null
 	if id==CASEY and phase(id)==0:return jug if is_instance_valid(jug) else null
 	return _actor(id)
 func wire(rows:Array,viewer:Pet,slot:int)->void:
+	market.wire(rows,viewer,slot)
 	if q.carrier_seat.get(CASEY,0)!=slot or q.state.get(CASEY)!="on":return
 	if phase(CASEY)==0:q._wire_prop(rows,"casey:jug","casey_jug",jug,viewer)
 	elif phase(CASEY)==1:

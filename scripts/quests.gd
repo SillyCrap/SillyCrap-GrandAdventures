@@ -36,6 +36,8 @@ const SNOWMAN_PATS := [Vector2(.75,-1.70),Vector2(1.85,0),Vector2(.75,1.70)]
 const SNOWMAN_PAT_REACH := .65
 const TERRACE_JOBS:=preload("res://scripts/terrace_jobs.gd")
 const JOBS := {
+	"ralph_missing_creel":{"giver":"Ralph","to":"Ralph","pay":1,"chance":72,"terrace":true,"ask":"*croaks, giggles* My fish trap is still by Canal Street. I forgot which end the fish goes in. Bring it back? One gold.","done":"*croaks, laughs* Thanks, pal!","wait":"My bamboo fish trap is beside Canal Street."},
+	"belton_footwork":{"giver":"Belton","to":"Belton","pay":2,"chance":75,"terrace":true,"ask":"*gruff snort* Feet first! Stay a few steps back. Dodge on my sparkle three times. Two gold for good footwork.","done":"*proud grunt* That's how you stay standing. Good work!","wait":"Dodge on my sparkle at the training stop."},
 	"walter_ground_school":{"giver":"Walter","to":"Walter","pay":2,"chance":68,"terrace":true,"ask":"*penguin squawk* Flight school needs a ground spotter. Watch my flaps, then my landing. Two gold if you stay close for the show.","done":"*proud chirp, brushes off snow* Excellent landing, obviously! Two gold for not laughing.","wait":"Watch the takeoff and landing, then report back."},
 	"casey_spare_jug":{"giver":"Casey","to":"Casey","pay":1,"chance":72,"terrace":true,"ask":"*wobbly horse whinny* Spare jug's on the tavern deck. The ground keeps moving. Fetch it for me? One gold.","done":"*relieved snort* There she is! Not the road, the jug. One gold.","wait":"My spare jug's on the tavern deck."},
 	"alf_honey_weed":{"giver":"Alf","to":"Alf","pay":1,"chance":45,"anti":true,"ask":"*bleats, casually points at the little honey parcel* Three gold, dude. Meet me at my smoking stop for the change.","done":"*slow approving bleat* One gold change. That's business, man.","wait":"Meet Alf at his actual smoking stop."},
@@ -393,7 +395,7 @@ func restore(value) -> void:
 				hat_delivered = hat_recovered or (delivered is bool and delivered)
 			elif k_is_terrace(k):
 				var record:Dictionary=schedule.accepted(k)
-				if record.is_empty() or record.get("seat",0)!=carrier_seat[k] or int(record.get("phase",-1)) not in ([0,1,2] if k==TERRACE_JOBS.WALTER else [0,1]):
+				if record.is_empty() or record.get("seat",0)!=carrier_seat[k] or int(record.get("phase",-1)) not in ([0,1,2,3] if k=="belton_footwork" else ([0,1,2] if k==TERRACE_JOBS.WALTER else [0,1])):
 					state[k]="";carrier_seat.erase(k)
 			elif k_is_anti(k):
 				var record:Dictionary=schedule.accepted(k)
@@ -1128,6 +1130,7 @@ func _local_press(p:Pet)->void:
 
 func _process(dt: float) -> void:
 	if main == null or main.folk == null or not main.is_playing() or main.guest or main.get("in_cutscene")==true:
+		if is_instance_valid(terrace_jobs):terrace_jobs.market.suspend()
 		if is_instance_valid(offer_art) and not (is_instance_valid(main) and main.guest):offer_art.clear()
 		_offer_refresh_left=0.
 		return
