@@ -26,6 +26,7 @@ var retry_at:=0.
 var now:=0.
 var scan_left:=0.
 var listening_since:=0.
+var android_last_state:=""
 var recognizing:=false
 var status:=""
 var panel:PanelContainer
@@ -59,6 +60,7 @@ func _ready()->void:
 	desktop.result.connect(_recognized)
 	android=ANDROID.new();add_child(android)
 	android.result.connect(_recognized);android.checked.connect(_android_support)
+	android.turn_state.connect(_android_turn_state)
 
 func _child_available()->bool:
 	if not foreground or not is_instance_valid(main) or not main.is_playing() or GATE.cinematic(main) or get_tree().paused:return false
@@ -136,10 +138,15 @@ func _process(dt:float)->void:
 		elif not recognizing:status="Waiting for quiet • microphone off"
 		_update_ui();return
 	if now<retry_at:return
-	if OS.get_name()=="Android" and android.active and now-listening_since>8.:
-		android.stop();retry_at=now+.5;status="Listening • on-device";_update_ui();return
+	if OS.get_name()=="Android" and android.active and now-listening_since>(30. if android.device_ready else 12.):
+		# Only the recognizer owns speech endpointing. Never cancel an actual
+		# spoken sentence merely because a fixed eight-second window elapsed.
+		android.stop();retry_at=now+.8;status="Speech service timed out • retrying";_update_ui();return
 	if OS.get_name()=="Android":
-		if not android.active and android.start():listening_since=now;status="Listening • on-device"
+		if not android.permission_granted():
+			_backend_unavailable("Microphone permission off. Allow it in Android app settings.");return
+		if not android.active and android.start():
+			listening_since=now;android_last_state="starting";status="Starting on-device speech…"
 	else:
 		if not capture.enabled and capture.start():status="Listening • local";listening_since=now
 	_update_ui()
@@ -166,7 +173,7 @@ func _stop_turn()->void:
 	recognizing=false
 	if is_instance_valid(reply_player):reply_player.stop();reply_player.queue_free()
 	reply_player=null;reply_until=0.;reply_form=""
-	if was_reply and is_instance_valid(child) and child.story_owner.is_empty() and "face_overlay" in child and child.face_overlay.active:child.face_overlay.clear()
+	if was_reply and is_instance_valid(child) and child.story_owner.is_empty() and "face_overlay" in child and is_instance_valid(child.face_overlay) and child.face_overlay.active:child.face_overlay.clear()
 
 func _disable()->void:
 	opted=false;enabled_backend=false;awaiting_permission=false;consent_owner_slot=0;permission_request_authorized=false;topic="";last_intent=""
@@ -220,12 +227,24 @@ func _utterance(pcm:PackedByteArray)->void:
 	if not desktop.recognize(pcm):recognizing=false;retry_at=now+.4
 	_update_ui()
 
+func _android_turn_state(state:String)->void:
+	if not opted or seat==null or not _child_available():return
+	android_last_state=state;listening_since=now
+	match state:
+		"ready":status="Listening • on-device"
+		"hearing":status="Hearing you • on-device"
+		"processing":status="Recognizing locally…"
+		"busy":status="Speech service busy • retrying"
+	_update_ui()
+
 func _recognized(words:String,problem:String)->void:
 	recognizing=false
 	if not opted or seat==null or not _child_available() or child.current_form!=form:return
 	if not problem.is_empty():_backend_unavailable(problem);return
 	if words.strip_edges().is_empty():
-		retry_at=now+.35;status="Listening • no words recognized";_update_ui();return
+		retry_at=now+(1.0 if android_last_state=="busy" else .35)
+		status="Speech service busy • retrying" if android_last_state=="busy" else "No words recognized • try again"
+		_update_ui();return
 	# No transcript logging/storage, even if recognition fails.
 	if _narrator_busy():retry_at=now+.6;return
 	_respond(words)
@@ -250,8 +269,13 @@ func _respond(words:String)->bool:
 	add_child(reply_player)
 	reply_player.stream=audio
 	if audio:
-		var narrator=main.get_node_or_null("Narrator")
-		if not is_instance_valid(narrator) or narrator.speak:reply_player.play()
+		# Narration and child conversation are separate switches. The Voice
+		# bus still respects the owner’s master/voice-volume settings.
+		reply_player.play()
+	else:
+		# Keep the exact caption; do not silently substitute a system TTS
+		# voice or speak an unrelated line if a packaged clip is missing.
+		push_warning("Missing child conversation voice clip: "+key)
 	reply_until=now+maxf(audio.get_length()+.4 if audio else 0.,2.2+line.length()*.04)
 	retry_at=reply_until+.35
 	response_count+=1

@@ -46,7 +46,15 @@ func _assemble(scene: PackedScene, poster: Texture2D) -> void:
 	_billboard(poster)
 	_roadside_wayfinding()
 	_notice()
-	preload("res://scripts/thief_cat_wanted_notice.gd").mount(self, Vector3(-.45,1.38,-2.263), PI, .70, .0)
+	# Measured on the supplied scaled rear facade: the solid plaster
+	# bays flank its middle window below the lower eave (y=1.30).
+	# Centre near the walking hero's head, with a small physical paper
+	# thickness and timber backing. Leave the roadside billboard alone.
+	var thief_notice := preload("res://scripts/thief_cat_wanted_notice.gd").mount(
+		self, Vector3(.57,.31,-1.900), PI, .70, .0
+	)
+	if thief_notice != null:
+		thief_notice.scale = Vector3.ONE * .42
 	_wagon_and_attendant()
 	_counter()
 
@@ -184,7 +192,10 @@ func _notice() -> void:
 	if art == null: return
 	var poster := Node3D.new()
 	poster.name = "TornWhereIsKarlson"
-	poster.position = Vector3(-1.38,1.36,-2.263)
+	# Opposite the middle window on the second plaster bay; the
+	# 0.48 scale keeps the original torn silhouette and lettering.
+	poster.position = Vector3(-.59,.31,-1.900)
+	poster.scale = Vector3.ONE * .48
 	poster.rotation.y = PI
 	add_child(poster)
 	_box(poster,Vector3(0,0,-.03),Vector3(.64,.86,.06),TIMBER,"RearNoticeBoard")

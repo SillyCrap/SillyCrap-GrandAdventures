@@ -3,8 +3,11 @@ extends Node
 ## network-capable recognizer or requests model download. UI-thread lifecycle.
 signal result(text:String,problem:String)
 signal checked(available:bool,why:String)
+signal turn_state(state:String)
 var generation:=0
 var active:=false
+var device_ready:=false
+var hearing:=false
 var supported:=false
 var runtime
 var activity
@@ -19,22 +22,43 @@ class Listener extends RefCounted:
 	func post(text:String,problem:String)->void:
 		var node=target.get_ref()
 		if is_instance_valid(node):node.call_deferred("_deliver",serial,text,problem)
-	func onReadyForSpeech(_params):pass
-	func onBeginningOfSpeech():pass
+	func state(value:String)->void:
+		var node=target.get_ref()
+		if is_instance_valid(node):node.call_deferred("_state",serial,value)
+	func onReadyForSpeech(_params):state("ready")
+	func onBeginningOfSpeech():state("hearing")
 	func onRmsChanged(_rms):pass
 	func onBufferReceived(_buffer):pass # never retain audio or route it over network
-	func onEndOfSpeech():pass
+	func onEndOfSpeech():state("processing")
 	func onError(code:int):
-		if code in [6,7,8]:post("","")
+		if code in [6,7]:post("","")
+		elif code==8:state("busy");post("","")
 		else:post("","On-device speech recognition unavailable (code %d)."%code)
 	func onResults(bundle):
 		if bundle==null:post("","");return
 		var words=bundle.getStringArrayList("results_recognition")
 		var confidence=bundle.getFloatArray("confidence_scores")
-		if words!=null and words.size()>0:
+		var first=null
+		if words is Array or words is PackedStringArray:
+			if not words.is_empty():first=words[0]
+		elif words!=null:
+			var iterator=words.iterator()
+			if iterator!=null and iterator.hasNext():first=iterator.next()
+		if first!=null:
 			if confidence is PackedFloat32Array and not confidence.is_empty() and confidence[0]>=0. and confidence[0]<.35:post("","")
-			else:post(str(words.get(0)).left(240),"")
+			else:
+				# Avoid ArrayList.get: JavaObject also inherits Godot Object.get.
+				# Iterator.next returns the erased Java Object, not necessarily
+				# a GDScript String. Convert via Java toString, never GDScript
+				# str(JavaObject) (which can produce only a wrapper label).
+				post(_java_text(first),"")
 		else:post("","")
+	static func _java_text(value)->String:
+		if value is String:return value.strip_edges().left(240)
+		if value is Object:
+			var actual=value.toString()
+			if actual is String:return actual.strip_edges().left(240)
+		return ""
 	func onPartialResults(_params):pass
 	func onEvent(_type,_params):pass
 	func onSegmentResults(_params):pass
@@ -68,7 +92,7 @@ func permission_granted()->bool:
 
 func start()->bool:
 	if not supported or not permission_granted() or activity==null or active:return false
-	active=true;generation+=1
+	active=true;device_ready=false;hearing=false;generation+=1
 	var serial:=generation
 	activity.runOnUiThread(runtime.createRunnableFromGodotCallable(func():_start_ui(serial)))
 	return true
@@ -101,7 +125,7 @@ func _start_ui(serial:int)->void:
 	if wrapper.get_exception()!=null:call_deferred("_deliver",serial,"","On-device speech service couldn't start.")
 
 func stop()->void:
-	generation+=1;active=false
+	generation+=1;active=false;device_ready=false;hearing=false
 	if activity!=null and runtime!=null:
 		activity.runOnUiThread(runtime.createRunnableFromGodotCallable(_release_ui))
 
@@ -109,6 +133,14 @@ func _release_ui()->void:
 	if recognizer!=null:
 		recognizer.cancel();recognizer.destroy();recognizer=null
 	proxy=null;listener=null
+
+func _state(serial:int,value:String)->void:
+	if serial!=generation or not active:return
+	match value:
+		"ready":device_ready=true
+		"hearing":device_ready=true;hearing=true
+		"processing":hearing=false
+	turn_state.emit(value)
 
 func _deliver(serial:int,text:String,problem:String)->void:
 	if serial!=generation or not active:return
