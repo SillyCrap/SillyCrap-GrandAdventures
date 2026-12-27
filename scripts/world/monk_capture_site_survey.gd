@@ -14,8 +14,8 @@ const FRINGE:=10.
 # Actual source replay is needed only for the non-pine source MultiMesh
 # transforms: headless Godot's dummy renderer returns zero transforms.
 # Fail closed if the author subsequently edits the grove planting code.
-const GROVE_SHA:="dca3da984a9e128e7b2ce75a96f6a8e2c6f536c5ee1b80689a193e34f38545c3"
-const PINE_SHA:="e39ba94120d8f034a63a2872b28a5fda7f4fd1120412deea412b82082fa9053e"
+const GROVE_SHA:="d20711b4ce37b7e7d484100333af74146b4354c1e3a921239587d5c0347ffeee"
+const PINE_SHA:="290ced30ec9233f0f5f559c24b79f1e72dab3649788ac85ff60f755aec15ae48"
 const RETURN_SITE:="lantern_pass"
 const RETURN_NAME:="LanternPassFire"
 # PREPARED_POINT is a nominated review approach X/Z, never a live spawn.
@@ -136,7 +136,9 @@ static func visual_sources(level)->Dictionary:
   if not counts.has(kind):continue
   var mesh:Mesh=kits[kind][0];var s:float=kits[kind][1]*h
   q.y-=mesh.get_aabb().position.y*s+.05
-  _visual_add(out,grove.global_transform*Transform3D(Basis(Vector3.UP,angle).scaled(Vector3.ONE*s),q),mesh)
+  var tf:=Transform3D(Basis(Vector3.UP,angle).scaled(Vector3.ONE*s),q)
+  if not parts.highway_clear(PLAN,mesh,tf):continue
+  _visual_add(out,grove.global_transform*tf,mesh)
   counts[kind]+=1
  for kind in counts:
   var node=grove.get_node_or_null("Grove_"+kind)

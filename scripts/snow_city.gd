@@ -400,10 +400,16 @@ func _monk_grove()->void:
    continue
   var kit:=Terrain.kit_mesh(kind)
   if kit.is_empty() or by_kind[kind].is_empty():continue
-  var mesh:Mesh=kit[0];var mm:=MultiMesh.new();mm.transform_format=MultiMesh.TRANSFORM_3D;mm.mesh=mesh;mm.instance_count=by_kind[kind].size()
-  for i in by_kind[kind].size():
-   var data:Array=by_kind[kind][i];var q:Vector3=data[0];var scale:float=kit[1]*data[1];q.y-=mesh.get_aabb().position.y*scale+.05
-   mm.set_instance_transform(i,Transform3D(Basis(Vector3.UP,float(data[2])).scaled(Vector3.ONE*scale),q))
+  var mesh:Mesh=kit[0];var places:Array[Transform3D]=[]
+  for data:Array in by_kind[kind]:
+   var q:Vector3=data[0];var scale:float=kit[1]*data[1];q.y-=mesh.get_aabb().position.y*scale+.05
+   var tf:=Transform3D(Basis(Vector3.UP,float(data[2])).scaled(Vector3.ONE*scale),q)
+   # Filter only after the authored seeded candidates have all been drawn.
+   # Unaffected shrubs/rocks/bamboo retain their original transforms.
+   if preload("res://scripts/monk_pine_components.gd").highway_clear(PLAN,mesh,tf):places.append(tf)
+  if places.is_empty():continue
+  var mm:=MultiMesh.new();mm.transform_format=MultiMesh.TRANSFORM_3D;mm.mesh=mesh;mm.instance_count=places.size()
+  for i in places.size():mm.set_instance_transform(i,places[i])
   var mi:=MultiMeshInstance3D.new();mi.multimesh=mm;mi.name="Grove_"+kind;grove.add_child(mi)
  grove.set_meta("pine_root_records",root_records)
  grove.set_meta("pine_root_stats",pine_stats)

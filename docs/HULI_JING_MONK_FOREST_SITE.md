@@ -1,5 +1,7 @@
 # Huli Jing — Monk forest approach survey (preparation only)
 
+**Later connector follow-up:** see [Huli Jing — Monk highway connector](HULI_JING_MONK_CONNECTOR.md) for the source-only highway vegetation clearance and continuous native walking evidence. The historical pre-fix counts and partial route limitation below describe the original preparation milestone. No portal, capture enrollment, model alias confirmation or Tarot activation resulted from the later work.
+
 The owner's **GameSideQuests.xlsx** lists Huli Jing at **Monk**. The exact registry separately maps that row to candidate imported phantom_blizzard_fox and identifies the actual Three Lantern City/StifflesMonkForest owner, not Frostbite Monastery, the old Goat Shrine or Tarot #5. **The Huli Jing ↔ Phantom Blizzard Fox alias remains unconfirmed**, and no capture is enrolled. Tarot #5 has its own different owner creature/chain despite the shared general region.
 
 ## Physical finding

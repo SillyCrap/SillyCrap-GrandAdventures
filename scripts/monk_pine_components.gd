@@ -224,13 +224,25 @@ static func _detail_card(st:SurfaceTool,start:Vector3,end:Vector3,w:float,r:Rand
 ## Preserve the authored random stream, position and height. The one
 ## fused clump is retained only on a close-to-level seat; a single actual
 ## original tree replaces a fused clump where its foot envelope can't fit.
+## The forest grew across the existing old scenic highway because the city
+## loop distance did not include that road. Preserve its authored 3.4m
+## half-width plus a little clearance from each exact placed source crown/
+## shrub footprint. Conservative horizontal AABB radius, build-time only;
+## no terrain, collision, source mesh or random stream changes.
+static func highway_clear(plan:Script,mesh:Mesh,tf:Transform3D)->bool:
+ var box:=tf*mesh.get_aabb()
+ var center:=Vector2(box.get_center().x,box.get_center().z)
+ var reach:=Vector2(box.size.x,box.size.z).length()*.5
+ return plan._road_distance(center)>=3.4+reach+.15
+
 static func plant(grove:Node3D,ground:Node,plan:Script,kind:String,candidates:Array,shrine:Vector3,records:Array,enable_detail:=true)->Dictionary:
  var kit:Array=Terrain.kit_mesh(kind)
  var parts_:Array=parts(kind)
  var buckets:Dictionary={}
- var stats:Dictionary={"accepted":0,"rejected":0,"replaced_fused":0,"detailed":0,"triangles":0,"max_burial":0.,"old_contact_samples":0,"old_float_contacts":0,"old_max_float":0.}
+ var stats:Dictionary={"accepted":0,"rejected":0,"highway_rejected":0,"replaced_fused":0,"detailed":0,"triangles":0,"max_burial":0.,"old_contact_samples":0,"old_float_contacts":0,"old_max_float":0.}
  if parts_.is_empty():return stats
  var source_scale:float=kit[1]
+ var detail_slots:=0
  for i in candidates.size():
   var entry:Array=candidates[i];var base:Vector3=entry[0]
   var scale_:float=source_scale*entry[1]
@@ -270,14 +282,20 @@ static func plant(grove:Node3D,ground:Node,plan:Script,kind:String,candidates:Ar
     stats.replaced_fused+=1
    if support.burial>.59:
     stats.rejected+=1;continue
-   var detail:bool=enable_detail and part.height*plant_scale>3.0 and near<8.0 and (i+k)%3==0 and stats.detailed<42
+   var detail:bool=enable_detail and part.height*plant_scale>3.0 and near<8.0 and (i+k)%3==0 and detail_slots<42
    var mesh:Mesh=detailed(source_kind,source_part) if detail else part.mesh
-   if detail and mesh.get_surface_count()>1:stats.detailed+=1
+   if detail and mesh.get_surface_count()>1:detail_slots+=1
    else:detail=false
+   var origin:=Vector3(p.x,support.y,p.y)
+   var placed:=Transform3D(rot.scaled(Vector3.ONE*plant_scale),origin)
+   # Consume the original detail slot even for a clipped tree, preserving
+   # every surviving tree's source/detail assignment and transform.
+   if not highway_clear(plan,mesh,placed):
+    stats.rejected+=1;stats.highway_rejected+=1;continue
+   if detail:stats.detailed+=1
    var id:="%s_%d_%s"%[source_kind,source_part,"needles" if detail else "stock"]
    if not buckets.has(id):buckets[id]={"mesh":mesh,"transforms":[]}
-   var origin:=Vector3(p.x,support.y,p.y)
-   buckets[id].transforms.append(Transform3D(rot.scaled(Vector3.ONE*plant_scale),origin))
+   buckets[id].transforms.append(placed)
    stats.accepted+=1
    stats.triangles+=part.triangles+(90 if detail else 0)
    stats.max_burial=maxf(stats.max_burial,support.burial)
