@@ -127,6 +127,9 @@ var own_listen := false
 var own_fidget := ""
 var neutral_skip := false
 var queen_skip_hold := 0.0
+var queen_cover:ColorRect
+var queen_other_covers:Array[ColorRect]=[]
+var queen_covered:=false
 var pending := false
 var failures := 0
 var chosen_yaw := 0.0
@@ -208,7 +211,7 @@ func _physics_process(dt: float) -> void:
 			_end(false)
 		elif daughter.story_ready(lease) and (restage_mode != "walk" or daughter.story_arrived(lease)):
 			ready_elapsed += dt
-			if ready_elapsed >= (0.22 if beat == "cave_reveal" else 0.0):
+			if ready_elapsed >= (0.22 if beat in ["cave_reveal","meet_queen"] else 0.0):
 				restage_mode = ""
 				_start_camera()
 		else:
@@ -430,13 +433,16 @@ func _try_begin() -> void:
 	if not BEATS.has(stage):
 		return
 	var cast = main.get_node_or_null("OpeningStoryCast")
-	if not is_instance_valid(cast) or not cast.ready_for_scene(stage):
+	if not is_instance_valid(cast):
 		return
 	var p = main.player(1)
 	if p == null or not is_instance_valid(p.pet) or not is_instance_valid(p.cam) or p.remote:
 		return
 	if main.menu_for(1) != null or p.pet.frozen or not p.pet.forced.is_empty():
 		return
+	if stage=="meet_queen":
+		if not cast.stage_queen_handoff(p.pet,p.cam.cam):return
+	if not cast.ready_for_scene(stage):return
 	# If a geometry preflight failed, leave control available. A genuine
 	# step to another position, or another hero, enables a fresh attempt.
 	if stage == "cave_reveal" and cave_blocked_hero != null and cave_blocked_hero.get_ref() == p.pet and p.pet.global_position.distance_to(cave_blocked_at) < 0.55:
@@ -463,6 +469,21 @@ func _try_begin() -> void:
 	daughter = d
 	lease = "%s:%s" % [beat, token]
 	start_at = hero.global_position
+	if beat=="meet_queen":
+		# Cut on victory, not after another trip through the district.
+		# No gameplay-visible relocation: Queen was hidden throughout the fight.
+		queen_cover=ColorRect.new();queen_cover.color=Color(0.04,0.035,0.03,1.0)
+		queen_cover.mouse_filter=Control.MOUSE_FILTER_IGNORE;queen_cover.z_index=100
+		seat.view.add_child(queen_cover);queen_cover.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		queen_covered=true
+		for nearby in main.players:
+			if nearby==seat or nearby.remote or nearby.leaving or not is_instance_valid(nearby.pet) or not is_instance_valid(nearby.view) or nearby.pet.global_position.distance_to(hero.global_position)>7.5:continue
+			var cover:=ColorRect.new();cover.color=queen_cover.color;cover.mouse_filter=Control.MOUSE_FILTER_IGNORE;cover.z_index=100
+			nearby.view.add_child(cover);cover.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);queen_other_covers.append(cover)
+		old_frozen=hero.frozen;old_cam_block=seat.cam.menu_input_blocked
+		controller=seat.cam;hero.set_meta("opening_cinematic_token",token);hero.frozen=true
+		controller.set_meta("opening_cinematic_token",token);controller.menu_input_blocked=true
+		cast.reveal_queen_handoff()
 	time = 0.0
 	ready_elapsed = 0.0
 	restage_mode = ""
@@ -491,7 +512,7 @@ func _try_begin() -> void:
 		if not hit.is_empty() and hit.normal.y > 0.7 and absf(hit.position.y-start_at.y)<1.2:
 			daughter_stage_points.append(hit.position+Vector3.UP*0.03)
 	for point in daughter_stage_points:
-		if daughter.story_claim(lease,point):
+		if (daughter.story_claim(lease,point,true) if beat=="meet_queen" else daughter.story_claim(lease,point)):
 			return
 	_end(false)
 
@@ -603,8 +624,9 @@ func _start_camera() -> void:
 				if beat=="cave_reveal":_mark_cave_geometry_blocked()
 				_end(false)
 				return
-	old_frozen = hero.frozen
-	old_cam_block = seat.cam.menu_input_blocked
+	if not queen_covered:
+		old_frozen = hero.frozen
+		old_cam_block = seat.cam.menu_input_blocked
 	hero.set_meta("opening_cinematic_token", token)
 	hero.frozen = true
 	_hold_companions()
@@ -657,6 +679,7 @@ func _start_camera() -> void:
 	_next_shot()
 	if camera != null:
 		_draw_camera()
+	if camera_committed:_clear_queen_covers()
 
 ## Two harmless traces of missing pots in actual safe floor beside Queen.
 ## Not loot, physics, objective markers or active gameplay. No trace if
@@ -1097,6 +1120,7 @@ func _draw_camera(probe_kind: String = "") -> bool:
 	if not camera_committed and seat.vp.get_camera_3d() == original:
 		camera.make_current()
 		camera_committed = seat.vp.get_camera_3d() == camera
+		if camera_committed:_clear_queen_covers()
 	return true
 
 ## Native actor collision layers may be zero during story staging. Use
@@ -1212,7 +1236,7 @@ func _restage_cave_daughter() -> bool:
 	for point in daughter_stage_points:
 		if daughter.body.global_position.distance_to(point) < 1.25:
 			continue
-		if daughter.story_claim(lease,point):
+		if (daughter.story_claim(lease,point,true) if beat=="meet_queen" else daughter.story_claim(lease,point)):
 			restage_count += 1
 			restage_mode = "claim"
 			ready_elapsed = 0.0
@@ -1512,7 +1536,15 @@ func _end(complete: bool) -> void:
 	# Defer so the originating interact button is consumed while P1 is frozen.
 	call_deferred("_finish", complete, old_token, old_beat, old_actor)
 
+func _clear_queen_covers()->void:
+	if is_instance_valid(queen_cover):queen_cover.queue_free()
+	queen_cover=null
+	for cover in queen_other_covers:
+		if is_instance_valid(cover):cover.queue_free()
+	queen_other_covers.clear()
+
 func _restore() -> void:
+	_clear_queen_covers();queen_covered=false
 	street_visual_boxes.clear()
 	if is_instance_valid(mayor_gesture):
 		mayor_gesture.active=false;mayor_gesture.queue_free()

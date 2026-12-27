@@ -45,6 +45,7 @@ var stall:=0.
 var previous_walk_dist:=INF
 var ambient_wait:=30.
 var story_owner:=""
+var story_fast:=false
 var story_point:=Vector3.INF
 var story_goal:=Vector3.INF
 var story_reached:=false
@@ -370,10 +371,13 @@ func _physics_process(dt:float)->void:
 	var event:String=travel.tick(dt,seen_town,inside_old)
 	match event:
 		"depart":_begin_departure(p)
-		"shadow_out":_set_shadow(.002)
+		"shadow_out":
+			if story_fast:travel.duration=.35
+			_set_shadow(.002)
 		"hide":
 			_set_shadow(1.);body.hide();anim.pause()
 			body.velocity=Vector3.ZERO;walk_target=Vector3.INF
+			if story_fast:travel.observed_for=TRAVEL.ENTER_DELAY;destination_retry=0.
 		"seek":
 			destination_retry-=dt
 			if destination_retry<=0.:
@@ -422,6 +426,7 @@ func _begin_departure(p)->void:
 
 func _appear(where:Vector3,p,town:String)->void:
 	if not travel.appear(town):return
+	if story_fast:travel.duration=.40
 	# Relocation only happens after complete invisibility; body never overlaps a player.
 	body.global_position=where;body.velocity=Vector3.ZERO
 	_set_city_layers(_in_private_city(p,where))
@@ -591,7 +596,7 @@ func can_prepare_story()->bool:
 
 ## Exclusive asynchronous lease for separately-authored opening/cutscene beats.
 ## The caller waits for story_ready; neither quest progress nor speaker names change.
-func story_claim(stage_id:String,at:Vector3)->bool:
+func story_claim(stage_id:String,at:Vector3,fast:=false)->bool:
 	if not available or mansion_glitch>=0. or stage_id.is_empty() or story_departing or (not story_owner.is_empty() and story_owner!=stage_id):return false
 	if current_form!=FORM.DAUGHTER and stage_id.get_slice(":",0) in ["meet_queen","meet_mayor","cave_reveal"]:return false
 	var p=_seat1(true)
@@ -601,12 +606,17 @@ func story_claim(stage_id:String,at:Vector3)->bool:
 	if story_owner==stage_id and story_point.distance_to(point)<.45:return true
 	face_overlay.clear()
 	_clear_giggle()
+	story_fast=fast
 	story_owner=stage_id;story_point=point;story_goal=Vector3.INF;story_reached=false;story_gesture_left=0.;story_departing=false
 	walk_target=Vector3.INF;town_scan=0.
 	if travel.phase==TRAVEL.Phase.PRESENT:
 		if body.global_position.distance_to(point)<1.25:
 			travel.town="story:"+stage_id;story_reached=true
-		else:_begin_departure(p)
+		else:
+			_begin_departure(p)
+			if story_fast and travel.phase==TRAVEL.Phase.SALUTE:travel.duration=.18
+	if story_fast and travel.phase==TRAVEL.Phase.WAITING:
+		travel.observed="story:"+story_owner;travel.observed_for=TRAVEL.ENTER_DELAY;destination_retry=0.
 	return true
 
 func story_ready(stage_id:String)->bool:
@@ -672,6 +682,7 @@ func story_release(stage_id:String)->bool:
 	if story_owner!=stage_id or stage_id.is_empty():return false
 	face_overlay.clear()
 	_clear_giggle()
+	story_fast=false
 	story_owner="";story_point=Vector3.INF;story_goal=Vector3.INF;story_reached=false;story_gesture_left=0.;story_departing=false;walk_target=Vector3.INF
 	town_scan=0.;roam_wait=1.5
 	var p=_seat1(true)

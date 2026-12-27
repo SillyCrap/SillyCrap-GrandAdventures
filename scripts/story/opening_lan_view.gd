@@ -107,9 +107,10 @@ func _animal_cues(cues:Array,age:float)->void:
 		if animal_seen.has(id):continue
 		if cue=="insect" and id=="Queen Bee":
 			var actor=main.folk.by_name.get(id) if main.folk else null
-			var sfx=get_node_or_null("/root/Sfx")
-			if is_instance_valid(actor) and actor.role=="queenbee" and actor.voice and sfx:
-				sfx.play_stream(actor.voice,actor.global_position+Vector3.UP*actor.height,-8.,1.,"Voice",22.,3.5)
+			if is_instance_valid(actor) and actor.role=="queenbee" and actor.voice and is_instance_valid(voice):
+				var duration:float=voice.cue_nonverbal(actor.voice,1.)
+				if voice.player.playing and age<duration:voice.player.seek(maxf(0.,age))
+				elif voice.player.playing:voice.player.stop()
 				animal_seen[id]=true
 		elif cue in ["tap","hey","happy"]:
 			for actor in main.all_pets():

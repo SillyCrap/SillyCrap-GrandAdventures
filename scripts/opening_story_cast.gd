@@ -17,6 +17,8 @@ var _saved := {}
 var _jobs := {}
 var _prepared := false
 var _queen_gate_goal:=Vector3.INF
+var _queen_waiting_hidden:=false
+var _queen_handoff_staged:=false
 
 static func install(main_) -> Node3D:
 	var existing=main_.get_node_or_null("OpeningStoryCast")
@@ -56,6 +58,8 @@ func prepare_before_play() -> bool:
 	if not _offline() or main.is_playing():return false
 	_stage_seen=""
 	_prepared=false
+	_queen_waiting_hidden=false
+	_queen_handoff_staged=false
 	_jobs.clear()
 	var stage: String=chapter.stage()
 	if not chapter.enrolled():return true
@@ -92,6 +96,9 @@ func prepare_before_play() -> bool:
 	if mayor!=null and not m_floor.is_finite():
 		blocker="Mayor stage anchor is not physically clear.";return false
 	_place_actor(queen,q_floor)
+	if stage in [STATE.AMBUSH,STATE.QUEEN]:
+		# The Queen waits out of sight until the actual three-enemy victory.
+		queen.hide();_queen_waiting_hidden=true
 	if mayor!=null:_place_actor(mayor,m_floor)
 	_prepared=true
 	return true
@@ -415,16 +422,47 @@ func ready_for_scene(beat: String) -> bool:
 	match beat:
 		STATE.QUEEN:
 			var pl=main.player(1)
-			return q!=null and pl!=null and not pl.remote and not pl.leaving and is_instance_valid(pl.pet) and ROUTE.queen_gate(pl.pet.global_position) and ROUTE.queen_gate(q.global_position) and ROUTE.near(q.global_position,pl.pet.global_position,ROUTE.QUEEN_GATE_RADIUS,2.5)
+			return q!=null and _queen_handoff_staged and pl!=null and not pl.remote and not pl.leaving and is_instance_valid(pl.pet) and ROUTE.queen_gate(pl.pet.global_position) and ROUTE.queen_gate(q.global_position) and ROUTE.near(q.global_position,pl.pet.global_position,ROUTE.QUEEN_GATE_RADIUS,2.5)
 		STATE.MAYOR:
 			return q!=null and m!=null and ROUTE.near(q.global_position,_mayor_queen_spot(),2.2,2.5) and ROUTE.near(m.global_position,ROUTE.MAYOR_ANCHOR,2.,2.5)
 		STATE.REVEAL:
 			return q!=null and m!=null and ROUTE.near(q.global_position,_queen_overlook(),2.2,2.5) and ROUTE.near(m.global_position,_mayor_overlook(),2.2,2.5)
 	return false
 
-## Once the real ambush has cleared, meet the entering crew on the gate
-## road. Do not move or freeze P1. Keep Queen's initial station away from
-## the enemy pack, then navigate real support/clearance through the junction.
+## The canonical Queen stays hidden from title entry through the actual
+## enemy fight. At the current grounded hero's gate position, stage her
+## on actual walkable, empty support, preferably outside the gameplay lens.
+## A local cinematic cover conceals staging before any cast is revealed.
+func stage_queen_handoff(p:Node3D,cam:Camera3D)->bool:
+	if _queen_handoff_staged:return true
+	var q=_queen()
+	if q==null or not _queen_waiting_hidden or not _prepared or chapter.stage()!=STATE.QUEEN or not ROUTE.queen_gate(p.global_position) or not p.is_on_floor():return false
+	var forward:=Vector3.RIGHT
+	if is_instance_valid(cam):forward=(-cam.global_basis.z).slide(Vector3.UP).normalized()
+	var offsets: Array[Vector3]=[Vector3(3.2,0,-.4),Vector3(-3.2,0,-.4),Vector3(2.5,0,1.2),Vector3(-2.5,0,1.2),Vector3(2.2,0,-1.4),Vector3(-2.2,0,-1.4), -forward*3.]
+	var fallback:=Vector3.INF
+	for offset in offsets:
+		var at:=_floor(q,p.global_position+offset,true)
+		if not at.is_finite() or not ROUTE.queen_gate(at) or not ROUTE.near(at,p.global_position,4.4,1.2):continue
+		if _party_bodies().any(func(other):return other.global_position.distance_to(at)<1.6):continue
+		if main.folk.all.any(func(other):return is_instance_valid(other) and other!=q and other.visible and other.global_position.distance_to(at)<1.25):continue
+		if not fallback.is_finite():fallback=at
+		if not is_instance_valid(cam) or not cam.is_position_in_frustum(at+Vector3.UP*.7):
+			fallback=at;break
+	if not fallback.is_finite():return false
+	_jobs.erase(q.get_instance_id())
+	_place_actor(q,fallback)
+	_queen_handoff_staged=true
+	return true
+
+func reveal_queen_handoff()->void:
+	if not _queen_handoff_staged or not _queen_waiting_hidden:return
+	var q=_queen()
+	if q!=null:q.show()
+	_queen_waiting_hidden=false
+
+## Recovery only after an interrupted scene. The first victory never
+## waits for the old gate-road walk. A visible Queen can retry naturally.
 func _approach_queen_gate(p:Node3D)->void:
 	var q=_queen()
 	if q==null:return
@@ -454,6 +492,8 @@ func _physics_process(dt: float) -> void:
 		# load may explicitly restage, never a visible gameplay teleport.
 		for entry in _saved.values():
 			if is_instance_valid(entry.actor):_release_actor(entry.actor,true)
+		if _queen_waiting_hidden and is_instance_valid(_queen()):_queen().show()
+		_queen_waiting_hidden=false;_queen_handoff_staged=false
 		_jobs.clear();_prepared=false;_stage_seen=""
 		blocker="Opening cast authority unavailable; reload a validated host or local adventure."
 		return
@@ -464,7 +504,9 @@ func _physics_process(dt: float) -> void:
 		return
 	var pl=main.player(1);var p: Node3D=pl.pet if pl!=null and not pl.remote and not pl.leaving and is_instance_valid(pl.pet) else null
 	if p==null:return
-	if stage==STATE.QUEEN:_approach_queen_gate(p)
+	if stage==STATE.QUEEN and _queen_handoff_staged:
+		if _queen_waiting_hidden:_hold(_queen())
+		else:_approach_queen_gate(p)
 	for job in _jobs.values():_step_job(job,p,dt)
 
 func _exit_tree() -> void:

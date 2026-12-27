@@ -8,6 +8,7 @@ static func cinematic(main:Node)->bool:
 	if is_instance_valid(opening) and int(opening.get("token"))>0:return true
 	var net=main.get("net") if "net" in main else null
 	if is_instance_valid(net):
+		if "_opening_stage_cover" in net and is_instance_valid(net.get("_opening_stage_cover")):return true
 		var projection=net.get("_opening_view") if "_opening_view" in net else null
 		if is_instance_valid(projection) and int(projection.get("token"))>0:return true
 	if not "players" in main:return false

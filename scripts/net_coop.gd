@@ -69,6 +69,7 @@ var guest_opening:Dictionary={}
 var _opening_revision:=-1
 var _opening_stamp:=0
 var _opening_view:Node
+var _opening_stage_cover:ColorRect
 var _opening_leases:Dictionary={}
 var _police_revision:=-1
 # One shared, nearby Tarot visual lease and seat-private ownership projection.
@@ -460,8 +461,10 @@ func _send_snapshot() -> void:
 	# NPCs interpolate at 10 Hz; the authoritative player packet stays at
 	# 20 Hz and is sent before lower-priority world details.
 	if main.folk and snapshots % 2 == 0:
+		var opening=main.get_node_or_null("OpeningCinematics")
 		for n in main.folk.all:
-			var row: Array = [n.global_position, n.facing, n.cur_anim, n.visible and not n.hidden_for_player,
+			var queen_staging:bool=n.role=="queenbee" and is_instance_valid(opening) and is_instance_valid(opening.queen_cover)
+			var row: Array = [n.global_position, n.facing, n.cur_anim, n.visible and not n.hidden_for_player and not queen_staging,
 				_bounded_speech(n.speech.text) if n.speech and n.speech.until > n.speech.clock else ""]
 			var parcel: Node3D = n.extra.get("dock_parcel")
 			if is_instance_valid(parcel):
@@ -897,6 +900,8 @@ func _folk_snapshot(revision: int, start: int, rows: Array) -> void:
 		n.net_pos=e[0];n.facing=e[1];n.net_anim=e[2]
 		if "lan_snapshot_seen" in n:
 			n.lan_snapshot_seen=true;n.lan_snapshot_visible=bool(e[3])
+		if n.role=="queenbee" and not n.visible and bool(e[3]):
+			n.global_position=e[0];n.reset_physics_interpolation()
 		n.visible=e[3] and n.process_mode!=Node.PROCESS_MODE_DISABLED
 		if e.size()>7 and n.role=="bear" and n.char_name=="The Bear":BEAR_ESCAPE.observe(n,e[7])
 		if n.role=="bear" and n.char_name=="The Bear":
@@ -1821,7 +1826,8 @@ func _sync_opening_story()->void:
 	var director=main.get_node_or_null("OpeningCinematics")
 	var daughter=main.get_node_or_null("NarratorDaughter")
 	var present:bool=is_instance_valid(director) and director.token>0 and not director.pending and director.camera_committed and is_instance_valid(director.camera) and is_instance_valid(director.hero)
-	var token:int=director.token if present else 0
+	var staging:bool=is_instance_valid(director) and director.token>0 and not director.pending and director.beat=="meet_queen" and is_instance_valid(director.queen_cover) and is_instance_valid(director.hero)
+	var token:int=director.token if present or staging else 0
 	_opening_stamp+=1
 	for id in guests:
 		var g:Dictionary=guests[id]
@@ -1838,7 +1844,7 @@ func _sync_opening_story()->void:
 				_opening_leases[id]={"token":token,"pet":p,"old_frozen":p.frozen}
 				p.set_meta("opening_lan_hold",token);p.frozen=true;_clear_remote_input(pl)
 		var scene:Array=[]
-		if _opening_leases.has(id):
+		if present and _opening_leases.has(id):
 			var montage:String=director.montage_phase() if director.has_method("montage_phase") else ""
 			var animal_cues:Array=[]
 			if director.caption_speaker=="Queen Bee" and is_instance_valid(director.presenter):
@@ -1852,6 +1858,7 @@ func _sync_opening_story()->void:
 							animal_cues.append([companion.char_name,"hey" if companion.who=="larry" else "happy"])
 			scene=[token,director.beat,director.shot,director.camera.global_transform,director.camera.fov,director.caption_speaker,director.caption_line,director.shot_time,director.shot_duration,montage,animal_cues]
 		var journal:Dictionary=load("res://scripts/pause_adventure.gd").opening_snapshot(main,slot)
+		if staging and _opening_leases.has(id):journal["queen_staging_token"]=token
 		var child:Array=daughter.opening_network_row(p) if is_instance_valid(daughter) else []
 		var lifecycle:Array=[token if not scene.is_empty() else 0,director.shot if not scene.is_empty() else -1,not child.is_empty(),child[2] if not child.is_empty() else "",journal]
 		if g.get("opening_lifecycle",[])!=lifecycle:
@@ -1877,8 +1884,21 @@ func _receive_opening(stamp:int,journal:Dictionary,child:Array,scene:Array)->voi
 	if scene.size()==11 and not is_instance_valid(_opening_view):
 		_opening_view=load("res://scripts/story/opening_lan_view.gd").new().setup(main);add_child(_opening_view)
 	if is_instance_valid(_opening_view):_opening_view.apply(scene)
+	var staging_token:int=int(journal.get("queen_staging_token",0))
+	var pl=main.player(1)
+	if staging_token>0 and is_instance_valid(pl) and is_instance_valid(pl.view) and main.menu_for(1)==null:
+		if not is_instance_valid(_opening_stage_cover):
+			_opening_stage_cover=ColorRect.new();_opening_stage_cover.color=Color(.04,.035,.03,1.)
+			_opening_stage_cover.mouse_filter=Control.MOUSE_FILTER_IGNORE;_opening_stage_cover.z_index=100
+			pl.view.add_child(_opening_stage_cover);_opening_stage_cover.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	else:_clear_opening_stage_cover()
+
+func _clear_opening_stage_cover()->void:
+	if is_instance_valid(_opening_stage_cover):_opening_stage_cover.queue_free()
+	_opening_stage_cover=null
 
 func _clear_opening_guest()->void:
+	_clear_opening_stage_cover()
 	guest_opening={};_opening_revision=-1
 	if is_instance_valid(_opening_view):_opening_view.clear();_opening_view.queue_free();_opening_view=null
 	var daughter=main.get_node_or_null("NarratorDaughter")

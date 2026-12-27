@@ -35,6 +35,7 @@ class FakeActor extends CharacterBody3D:
 	var extra := {}
 	var clock := 0.0
 	var speech_count := 0
+	var voice:AudioStream=load("res://scripts/folk.gd").voice("queenbee")
 	func _face_speaking(_line: String):
 		speech_count += 1
 class FakeController extends Node3D:
@@ -60,7 +61,7 @@ class FakeDaughter extends Node:
 	var released := 0
 	var departed := false
 	var departing := false
-	func story_claim(id: String, at: Vector3) -> bool:
+	func story_claim(id: String, at: Vector3, _fast:=false) -> bool:
 		holder = id
 		departed = false
 		departing = false
@@ -90,6 +91,8 @@ class FakeCast extends Node:
 	var staged := true
 	func ready_for_scene(_beat: String) -> bool:
 		return staged
+	func stage_queen_handoff(_p,_camera)->bool:return staged
+	func reveal_queen_handoff()->void:pass
 class FakeChapter extends RefCounted:
 	var stage_value := "meet_queen"
 	var serial := 0
@@ -229,7 +232,7 @@ func _run() -> void:
 	await _ticks(3)
 	_check(game.opening_chapter.held == 0, "unstaged cast never claims")
 	cast.staged = true
-	await _ticks(4)
+	await _ticks(20)
 	_check(director.token > 0 and p1.pet.frozen, "scene claims and freezes only after scheduled cast readiness")
 	_check(p1.vp.get_camera_3d() == director.camera, "only P1 camera made current")
 	_check(p2.vp.get_camera_3d() == p2.cam.cam and not p2.pet.frozen and not p2.cam.menu_input_blocked, "P2 untouched")
@@ -245,7 +248,7 @@ func _run() -> void:
 	var old_p2: Vector3 = p2.pet.position
 	var p2_center: Vector3 = director._actor_box(p2.pet).get_center()
 	p2.pet.position += eye_before-p2_center
-	await _ticks(4)
+	await _ticks(20)
 	_check(director.camera.global_position.distance_to(eye_before)>0.3 and not director._actor_box(p2.pet).grow(0.18).has_point(director.camera.global_position), "actual moving actor silhouette near lens triggers safe reframe")
 	_check(p2.pet.visible and not p2.pet.frozen, "dynamic camera does not hide or freeze independent player")
 	p2.pet.position = old_p2
@@ -253,18 +256,9 @@ func _run() -> void:
 	_check(director.scene_voice.last_key=="father_gate" and director.shot_duration>=director.scene_voice.player.stream.get_length()+0.24,"real recorded father line extends opener without clipping")
 	director.shot_time = director.shot_duration + 0.05
 	await _ticks(2)
-	_check(director.shot == 1 and director.caption.text.contains("Narrator"),"father aside is subtitle-only before Queen conversation")
-	director.shot_time = director.shot_duration + 0.05
-	await _ticks(2)
-	_check(director.shot == 2 and d.lines == 1 and director.caption.text.contains("Hi, Dad!"),"daughter greets the player in her own medium shot before Queen speaks")
-	director.shot_time=director.shot_duration+.05
-	await _ticks(2)
-	_check(director.scene_voice.last_key=="daughter_intro_conversation" and director.scene_voice.player.stream.get_length()>3.0,"real separate female greeting stream selected")
-	director.shot_time = director.shot_duration + 0.05
-	await _ticks(2)
-	_check(director.shot == 4 and (actor.speech_count == 1 or is_instance_valid(director.queen_expression)), "distinct presenter shot and face cue")
+	_check(director.shot == 1 and director.caption_speaker=="Queen Bee" and director.scene_voice.last_key=="queen_native_buzz","genuine Queen plea comes before conversation")
 	_check(is_instance_valid(director.pot_traces) and director.pot_traces.get_child_count()<=2 and director.pot_traces.find_children("*","PhysicsBody3D",true,false).is_empty(),"missing pot traces safe visual-only")
-	_check(director.caption.text.contains("Queen Bee") and director.caption_line=="[worried buzzing]" and director.scene_voice.player.stream==null, "Queen only buzzes, no human words or voice")
+	_check(director.caption_line=="[worried buzzing]" and director.scene_voice.player.stream!=null,"Queen plays native buzz with no spoken human words")
 	if is_instance_valid(director.queen_expression):
 		var sk: Skeleton3D = director.presenter_head
 		var jaw := sk.find_bone("QueenJaw")
@@ -276,6 +270,15 @@ func _run() -> void:
 		_check(native_jaw_frames > 5 and native_jaw_max > 0.010 and native_jaw_max < 0.18, "actual native Queen jaw moves within restrained envelope")
 	else:
 		_check(false, "authentic Queen acting rig available")
+	director.shot_time=director.shot_duration+.05
+	await _ticks(2)
+	_check(director.shot==2 and director.caption_speaker=="Narrator","recorded father introduces Daughter")
+	director.shot_time=director.shot_duration+.05
+	await _ticks(2)
+	_check(director.shot==3 and d.lines==1 and director.caption.text.contains("Hi, Dad!"),"daughter greets father in her own medium shot")
+	director.shot_time=director.shot_duration+.05
+	await _ticks(2)
+	_check(director.scene_voice.last_key=="daughter_intro_conversation" and director.scene_voice.player.stream.get_length()>3.0,"real separate female greeting stream selected")
 	director.shot_time=director.shot_duration+.05
 	await _ticks(2)
 	_check(director.shot==5 and director.caption_speaker=="Narrator's daughter" and director.scene_voice.last_key=="daughter_queen_pots" and director.scene_voice.player.stream!=null and d.lines==3,"daughter asks conversationally about missing Pots before father montage")
@@ -324,7 +327,7 @@ func _run() -> void:
 	p1.pet.menu_input_blocked = false
 	p1.cam.menu_input_blocked = false
 	director.cooldown = 0
-	await _ticks(4)
+	await _ticks(20)
 	_check(director.token > 0, "cancelled scene retries")
 	# Cancel on an external cinematic rather than overwrite its camera.
 	main.in_cutscene = true
@@ -332,7 +335,7 @@ func _run() -> void:
 	_check(game.opening_chapter.aborts == 2 and game.opening_chapter.complete == 0, "external cutscene interrupts without advancing")
 	main.in_cutscene = false
 	director.cooldown = 0
-	await _ticks(4)
+	await _ticks(20)
 	# Keep a competing camera current on cancellation.
 	var other := Camera3D.new()
 	p1.vp.add_child(other)
@@ -342,14 +345,14 @@ func _run() -> void:
 	p1.cam.cam.make_current()
 	other.queue_free()
 	director.cooldown = 0
-	await _ticks(4)
+	await _ticks(20)
 	# Another system explicitly restores the original gameplay camera.
 	# This is ownership transfer too, not permission to seize it back.
 	p1.cam.cam.make_current()
 	await _ticks(3)
 	_check(game.opening_chapter.aborts == 4 and p1.vp.get_camera_3d() == p1.cam.cam,"explicit original camera reactivation cancels instead of seizing it back")
 	director.cooldown = 0
-	await _ticks(4)
+	await _ticks(20)
 	director._end(true)
 	await _ticks(3)
 	_check(game.opening_chapter.complete == 1 and game.opening_chapter.held == 0, "explicit completion advances exactly once")
@@ -359,7 +362,7 @@ func _run() -> void:
 	# A clipped view must never show a camera embedded inside a solid.
 	game.opening_chapter.stage_value = "meet_queen"
 	director.cooldown = 0
-	await _ticks(4)
+	await _ticks(20)
 	var wall := StaticBody3D.new()
 	var wall_shape := CollisionShape3D.new()
 	var solid := BoxShape3D.new()
@@ -376,7 +379,7 @@ func _run() -> void:
 		InputMap.add_action("p1_interact")
 	Input.action_press("p1_interact")
 	director.cooldown = 0
-	await _ticks(4)
+	await _ticks(20)
 	director.time = 1.3
 	await _ticks(3)
 	_check(director.token > 0 and not director.neutral_skip, "held entry interact does not skip")
@@ -399,7 +402,7 @@ func _run() -> void:
 	action.action = "p1_interact"
 	action.pressed = true
 	Input.parse_input_event(action)
-	await _ticks(4)
+	await _ticks(68)
 	Input.action_release("p1_interact")
 	_check(game.opening_chapter.complete == 2 and director.token == 0,"real action skip advances once after release")
 	_check(not is_instance_valid(skip_voice) and director.scene_voice==null,"skip frees the actual recorded voice lane")
@@ -474,7 +477,7 @@ func _run() -> void:
 	print("Blocked retry serial ",serial_before," -> ",game.opening_chapter.serial," token ",director.token," camera ",is_instance_valid(director.camera))
 	_check(game.opening_chapter.serial > serial_before,"physical move out of blocked point permits a new legitimate claim")
 	main.menu = true
-	await _ticks(4)
+	await _ticks(20)
 	_check(director.token == 0 and p1.vp.get_camera_3d() == p1.cam.cam and not p1.pet.frozen,"retry still restores P1 safely on normal menu abort")
 	print("Queen native jaw angular delta: %.5f rad, %d frames" % [native_jaw_max,native_jaw_frames])
 	print("OPENING CINEMATICS SCOPE: %d/%d" % [n-fails,n])
