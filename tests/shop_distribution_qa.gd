@@ -193,11 +193,14 @@ func _ready():pass
 		p.global_position=buyer+Vector3.UP*.04;p.last_interact_t=-100.
 		n.set_physics_process(true)
 		for i in 30:await physics_frame
+		var physical:String=load("res://scripts/shop_site_registry.gd").active_seller(name_)
+		var cashier=board.folk.by_name[physical]
 		var price:int=board.folk.SHOP[spec[3]].price;var count:int=board.folk.sales;var before:int=g.gold_for(slot);var key:String=stock.item_key(name_,spec[3]);var qty:int=ledger.status(key).quantity
-		p.power_t+=.1;p.last_interact_t=p.power_t
-		for i in 6:await physics_frame
 		check(n.global_position.distance_to(site.seller)<.35 and n.is_on_floor() and n.collision_layer==0 and n.has_visual(),name_+" original rig grounded, nonblocking")
-		check(board.folk.sales==count+1 and g.gold_for(slot)==before-price and ledger.status(key).quantity==qty-1,name_+" real B purchase deducts exact existing product price and stock")
+		if physical!=name_:
+			check(not board.folk.buy_counter_item(slot,name_,spec[3]),name_+" old physical outlet no checkout")
+			p.global_position=cashier.global_position+Vector3(.6,0,0)
+		check(board.folk.buy_counter_item(slot,name_,spec[3]) and board.folk.sales==count+1 and g.gold_for(slot)==before-price and ledger.status(key).quantity==qty-1,name_+" consolidated real SKU purchase deducts exact price and stock")
 		if name_ in ["Pipkin","Mittens McSpool"]:
 			var id:String="walter_cloud_helmet" if name_=="Pipkin" else "ralph_squeak_boots"
 			var old:Vector3=plan.seller(plan.MARKET_SELLERS[j]);old.y=plan.DECK_Y

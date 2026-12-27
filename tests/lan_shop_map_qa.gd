@@ -129,7 +129,7 @@ func _ready():pass
 	assert(fixture.reload()==OK)
 	board.folk=fixture.new().setup(board);board.add_child(board.folk);board.folk.set_process(false)
 	var plan=load("res://scripts/high_lake_market_plan.gd")
-	for name_ in ["Wrong-Way Ren","Mugsy"]:
+	for name_ in ["Wrong-Way Ren","Mugsy","Pipkin"]:
 		for j in plan.VENDORS.size():
 			var spec=plan.VENDORS[j]
 			if spec[0]!=name_:continue
@@ -156,7 +156,7 @@ func run():
 	var g=root.get_node("Game")
 	var compass=board.quest_compass
 	var ren=board.folk.by_name["Wrong-Way Ren"]
-	var mugsy=board.folk.by_name["Mugsy"]
+	var mugsy=board.folk.by_name["Pipkin"]
 	var ledger=board.folk.shop_stock
 	var map_id="Wrong-Way Ren::market_map"
 	var tea_id="Mugsy::market_tea"
@@ -190,10 +190,10 @@ func run():
 		p1.global_position=mugsy.global_position+Vector3(.15,0,0)
 		p.global_position=mugsy.global_position+Vector3(.6,0,0)
 		mark("mugsy")
-		check(await trigger_from_peer(p,mugsy,"market_tea"),"ordinary hot cocoa remote B through same actual merchant path")
+		check(await wait_for(func():return g.gold_for(2)==11),"ordinary hot cocoa old SKU remote explicit purchase at sole Pipkin counter")
 		check(g.gold_for(2)==11 and g.gold_for(1)==14 and ledger.status(tea_id).quantity==5,"only seat 2 pays original 1 gold and ordinary stock decrements")
 		ledger._empty(tea_id,"thief")
-		check(not board.folk.sell_as(mugsy,"market_tea",p) and g.gold_for(2)==11 and "Thief Cat" in board.folk.shop_pitch(mugsy,"market_tea"),"host thief stockout retains price and no false purchase")
+		check(not board.folk.buy_counter_item(2,"Mugsy","market_tea") and not board.folk.buy_counter_item(2,"Pipkin","market_pickle") and g.gold_for(2)==11 and "Thief Cat" in board.folk.shop_pitch(mugsy,"market_tea","Mugsy"),"host thief stockout retains price and no false purchase")
 		check(await wait_for(func():return exists("thief_seen")),"guest sees authoritative theft timer")
 		for i in 180:ledger.advance(1.,true,true)
 		check(await wait_for(func():return exists("restock_seen")),"guest sees host restock")
@@ -218,10 +218,10 @@ func run():
 		mark("pointed")
 		compass.clear_quest(1)
 		check(await wait_for(func():return compass.saved_quest(1)=="" and not mark_.visible),"remote clear removes guide without refund")
-		check(await wait_for(func():return exists("mugsy") and net.guest_shop_status("Mugsy","market_tea").get("quantity",-1)==6),"ordinary nearby stock projection")
-		Input.action_press("p1_interact");await create_timer(.16).timeout;Input.action_release("p1_interact")
-		check(await wait_for(func():return net.guest_shop_status("Mugsy","market_tea").get("cause","")=="thief" and g.gold_for(2)==11),"ordinary purchase and authentic theft reason arrive")
-		check(net.guest_shop_status("Mugsy","market_tea").seconds==180 and "Thief Cat" in board.folk.shop_pitch(mugsy,"market_tea"),"guest sees exact remaining timer and existing thief pitch")
+		check(await wait_for(func():return exists("mugsy") and net.guest_shop_status("Mugsy","market_tea").get("quantity",-1)==6),"ordinary nearby stock projection at consolidated Pipkin shop")
+		check(net.request_counter_item("Mugsy","market_tea"),"actual remote explicit SKU request")
+		check(await wait_for(func():return net.guest_shop_status("Mugsy","market_tea").get("cause","")=="thief" and net.guest_shop_status("Pipkin","market_pickle").get("quantity",-1)==0 and g.gold_for(2)==11),"actual aliased purchase and whole-site theft closure arrive")
+		check(net.guest_shop_status("Mugsy","market_tea").seconds==180 and "Thief Cat" in board.folk.shop_pitch(mugsy,"market_tea","Mugsy"),"guest sees exact remaining timer and closure pitch")
 		mark("thief_seen")
 		check(await wait_for(func():return net.guest_shop_status("Mugsy","market_tea").get("quantity",-1)==6),"guest sees authoritative restock")
 		mark("restock_seen")

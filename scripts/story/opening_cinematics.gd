@@ -20,10 +20,10 @@ const BEATS := {
 	],
 	"meet_queen": [
 		["canopy", 3.2, "Narrator", VOICE_LINES["father_gate"][1], ""],
+		["presenter", 1.8, "Queen Bee", "[worried buzzing]", "plea"],
 		["daughter", 2.7, "Narrator", VOICE_LINES["father_daughter"][1], ""],
 		["greeting", 1.75, "Narrator's daughter", VOICE_LINES["daughter_hi_dad"][1], "dad_wave"],
 		["greeting", 4.3, "Narrator's daughter", VOICE_LINES["daughter_intro_conversation"][1], "intro"],
-		["presenter", 1.8, "Queen Bee", "[worried buzzing]", "plea"],
 		["greeting", 4.5, "Narrator's daughter", VOICE_LINES["daughter_queen_pots"][1], "question"],
 		["daughter", 2.9, "Narrator", VOICE_LINES["father_bear_story"][1], "story_light"],
 		["greeting", 2.2, "Narrator's daughter", VOICE_LINES["daughter_short_version"][1], "dad_deadpan"],
@@ -64,6 +64,7 @@ var main
 var precombat_pack:Array=[]
 var precombat_played:=false
 var precombat_preview_fx:Array=[]
+var street_visual_boxes:Array[AABB]=[]
 var private_env:Environment
 var cave_drip:AudioStreamPlayer
 var pot_traces:Node3D
@@ -125,6 +126,7 @@ var old_listen_until
 var own_listen := false
 var own_fidget := ""
 var neutral_skip := false
+var queen_skip_hold := 0.0
 var pending := false
 var failures := 0
 var chosen_yaw := 0.0
@@ -216,11 +218,14 @@ func _physics_process(dt: float) -> void:
 	if InputMap.has_action(action):
 		if not Input.is_action_pressed(action):
 			neutral_skip = true
-		# P1's mapped interact (keyboard, assigned pad or P1 touch), never
-		# global ui_accept/ui_cancel or the other four seat actions.
-		if neutral_skip and time > 0.9 and Input.is_action_just_pressed(action):
-			_skip_current_scene()
-			return
+		# The Queen arrives immediately after combat. A stray attack tap
+		# must not silently skip the story. P1 can still deliberately skip
+		# by holding the same mapped control, after its first release.
+		if beat=="meet_queen":
+			if _queen_skip_requested(Input.is_action_pressed(action),dt):
+				_skip_current_scene();return
+		elif neutral_skip and time > 0.9 and Input.is_action_just_pressed(action):
+			_skip_current_scene();return
 	shot_time += dt
 	_tick_companion_reaction()
 	var departing: bool = BEATS[beat][shot][4] == "departure"
@@ -245,6 +250,12 @@ func _physics_process(dt: float) -> void:
 		_draw_camera()
 	if is_instance_valid(overlay):
 		_layout()
+
+func _queen_skip_requested(pressed:bool,dt:float)->bool:
+	if not pressed or not neutral_skip or time<=.9:
+		queen_skip_hold=0.;return false
+	queen_skip_hold+=dt
+	return queen_skip_hold>=1.0
 
 func _process(_dt: float) -> void:
 	if is_instance_valid(cave_move_cue) and (not is_instance_valid(main) or not main.is_playing() or main.menu_for(1) != null or main.player(1) == null):
@@ -273,7 +284,7 @@ func begin_precombat(ambush, pack:Array, claim:int)->bool:
 	var h_info:=_find_head(hero)
 	hero_head=h_info[0];hero_head_index=h_info[1]
 	# Validate both real lens families before blocking host or guest.
-	if not _precombat_lens(true,"ridge") or not _precombat_lens(true,"hero"):
+	if not _precombat_lens(true,"ridge") or not _precombat_lens(true,"mounds") or not _precombat_lens(true,"hero"):
 		precombat_pack.clear();scene_companions.clear();beat="";token=0;seat=null;hero=null;controller=null;original=null
 		precombat_played=true
 		return false
@@ -292,7 +303,8 @@ func begin_precombat(ambush, pack:Array, claim:int)->bool:
 	seat.vp.add_child(camera)
 	_build_overlay();scene_voice=SCENE_VOICE.new();add_child(scene_voice);scene_voice.setup(main)
 	neutral_skip=false
-	_precombat_lens(false,"ridge")
+	if not _precombat_lens(false,"ridge"):
+		_end_precombat();return false
 	camera.make_current();camera_committed=true
 	return true
 
@@ -318,13 +330,14 @@ func _precombat_lens(probe:bool,kind:String)->bool:
 	var focus:=h;var offset:=axis*1.95+side*1.65+Vector3.UP*.16;var fov:=52.
 	if kind!="hero":
 		focus=h.lerp(group+Vector3.UP*.5,.47)
-		offset=-axis*(6.5-.6*progress)+side*4.4+Vector3.UP*3.5
+		offset=-axis*(6.5-.6*progress)+side*1.15+Vector3.UP*2.2
+		for enemy in precombat_pack:points.append(enemy.global_position+Vector3.UP*.20)
 		fov=65.
 		if kind=="mounds":
 			focus=group+Vector3.UP*.65
 			targets=[];points=[]
 			for enemy in precombat_pack:targets.append({"actor":null,"point":enemy.global_position+Vector3.UP*.20});points.append(enemy.global_position+Vector3.UP*.20)
-			offset=-axis*4.5+side*2.8+Vector3.UP*2.1
+			offset=-axis*4.5+side*1.0+Vector3.UP*1.8
 	else:
 		for row in _companion_points():
 			targets.append({"actor":row.actor,"point":row.point});points.append(row.point);points.append(row.feet)
@@ -332,10 +345,26 @@ func _precombat_lens(probe:bool,kind:String)->bool:
 		focus/=float(targets.size())
 		if targets.size()>1:
 			offset=axis*2.4+side*3.5+Vector3.UP*.30;fov=65.
-	chosen_yaw=0.;chosen_scale=1.
+	if probe or shot_time<=.05:chosen_yaw=0.;chosen_scale=1.
 	var eye:=_safe_eye(focus,offset,focus,fov,targets,points,Vector3.ZERO)
 	if not eye.is_finite() and targets.size()>1 and kind=="hero":
 		focus=h;eye=_safe_eye(h,axis*1.95+side*1.65+Vector3.UP*.20,h,52.,[{"actor":hero,"point":head}],[head],Vector3.ZERO);fov=52.
+	if not eye.is_finite():
+		# The West Gate entrance may not permit the wide intended shot.
+		# Seek a shorter longitudinal open-road shot without placing a
+		# camera into eaves or changing either hero's actual position.
+		var fallback_offset:=Vector3(3.8,1.5,0.)
+		var fallback_points:Array[Vector3]=[head,hero.global_position+Vector3.UP*.14]
+		var fallback_targets:Array=[{"actor":hero,"point":head}]
+		focus=h
+		fov=68.
+		if kind=="mounds":
+			focus=group+Vector3.UP*.42;fallback_points=points;fallback_targets=targets
+			fallback_offset=Vector3(4.5,2.0,0.);fov=75.
+		elif kind=="ridge":
+			focus=h.lerp(group+Vector3.UP*.5,.35);fallback_points=points;fallback_targets=targets
+			fallback_offset=Vector3(5.,2.6,0.);fov=79.
+		eye=_safe_eye(focus,fallback_offset,focus,fov,fallback_targets,fallback_points,Vector3.ZERO)
 	if not eye.is_finite():return false
 	if not probe:
 		camera.global_position=eye;camera.fov=fov;camera.look_at(focus)
@@ -364,7 +393,8 @@ func _tick_precombat(dt:float)->void:
 		if row[4]=="reaction":
 			_precombat_reaction(hero)
 			companion_reaction_pending=not companion_leases.is_empty()
-	_precombat_lens(false,BEATS.precombat[shot][0])
+	if not _precombat_lens(false,BEATS.precombat[shot][0]):
+		_end_precombat();return
 	_layout()
 
 func _precombat_reaction(p)->void:
@@ -560,16 +590,17 @@ func _start_camera() -> void:
 	# Preflight every distinct actual lens before seizing P1. Source bodies
 	# are settled, daughter is fully visible and no camera/pose is changed.
 	# Dynamic obstruction during acting still goes through the same guard.
-	if beat == "cave_reveal":
+	if beat in ["cave_reveal","meet_queen"]:
 		cave_lens_choice = -1
 		cave_lens_height = 0
-		for kind in ["group","cave","hero","daughter","presenter","departure"]:
+		var required_lenses:=["group","cave","hero","daughter","presenter","departure"] if beat=="cave_reveal" else ["canopy","presenter","daughter","greeting","hero"]
+		for kind in required_lenses:
 			chosen_yaw = 0.0
 			chosen_scale = 1.0
 			if not _draw_camera(kind):
 				if _restage_cave_daughter():
 					return
-				_mark_cave_geometry_blocked()
+				if beat=="cave_reveal":_mark_cave_geometry_blocked()
 				_end(false)
 				return
 	old_frozen = hero.frozen
@@ -620,6 +651,7 @@ func _start_camera() -> void:
 	scene_voice.setup(main)
 	time = 0.0
 	neutral_skip = false
+	queen_skip_hold=0.
 	shot = -1
 	failures = 0
 	_next_shot()
@@ -679,7 +711,7 @@ func _next_shot() -> void:
 	# Missing/muted recordings still preserve subtitles and authored pacing.
 	shot_duration = float(row[1])
 	if is_instance_valid(scene_voice):
-		var voice_seconds: float = scene_voice.cue(speaker, line)
+		var voice_seconds: float = scene_voice.cue_nonverbal(presenter.voice,1.0) if speaker=="Queen Bee" and is_instance_valid(presenter) and "voice" in presenter else scene_voice.cue(speaker, line)
 		if voice_seconds > 0.0:
 			shot_duration = maxf(shot_duration, voice_seconds + 0.25)
 		elif not scene_voice.last_key.is_empty():
@@ -710,9 +742,7 @@ func _next_shot() -> void:
 			daughter.story_play(lease, "salute")
 		elif is_instance_valid(daughter_gesture) and row[4]!="dad_deadpan":
 			daughter_gesture.cue("translate" if beat=="meet_queen" else ("encourage" if beat=="meet_mayor" else "cave"),shot_duration)
-		if not daughter.story_say(line, false):
-			_end(false)
-			return
+		daughter.story_say(line, false)
 	elif speaker == "Narrator":
 		# Recorded father aside; do not move the Queen's mouth on his line.
 		if daughter.has_method("story_expression"):
@@ -721,10 +751,6 @@ func _next_shot() -> void:
 		# The original bee recordings are insect calls, not human dialogue.
 		# Normal Mayor has no verified armadillo call yet: subtitles only,
 		# never substitute a ram/human voice.
-		if "role" in presenter and presenter.role=="queenbee" and "voice" in presenter:
-			var buzz=presenter.voice
-			var sfx=get_node_or_null("/root/Sfx")
-			if buzz and sfx:sfx.play_stream(buzz,presenter.global_position+Vector3.UP*presenter.height,-8.,1.0,"Voice",22.,3.5)
 		if is_instance_valid(queen_expression):
 			queen_expression.cue(line, shot_duration, String(row[4]))
 		elif is_instance_valid(mayor_gesture):
@@ -1170,7 +1196,7 @@ func _clear_cave_move_cue() -> void:
 	cave_move_cue = null
 
 func _restage_cave_daughter() -> bool:
-	if beat != "cave_reveal" or restage_count >= 2 or not is_instance_valid(daughter.body):
+	if beat not in ["cave_reveal","meet_queen"] or restage_count >= 2 or not is_instance_valid(daughter.body):
 		return false
 	# This occurs before camera/freeze. Prefer a short native grounded walk;
 	# an alternative authentic lease location uses her real shadow transition.
@@ -1265,8 +1291,38 @@ func _cave_eye(h: Vector3, phase: float, fov: float) -> Vector3:
 				return eye
 	return Vector3.INF
 
+## Gate Street's timber roofs/eaves are rendered even when they are not
+## part of the reduced gameplay colliders. Conservative per-mesh bounds
+## prevent an eye or sightline intersecting actual visible architecture.
+## The list is collected only around this authored opening district.
+func _refresh_street_visual_boxes(at:Vector3)->void:
+	street_visual_boxes.clear()
+	if beat not in ["precombat","meet_queen"] or not "level" in main or not is_instance_valid(main.level) or not is_instance_valid(main.level.valley):return
+	var jade=main.level.valley.jade
+	if not is_instance_valid(jade):return
+	var made:Dictionary=jade.get("made")
+	for key in ["GateHouse","Bakery","FixAHoof","Bookstall","BootShop","NoodleShop"]:
+		var structure=made.get(key)
+		if not is_instance_valid(structure):continue
+		for mesh in structure.find_children("*","MeshInstance3D",true,false):
+			if not mesh.is_visible_in_tree() or mesh.mesh==null:continue
+			var box:AABB=mesh.global_transform*mesh.get_aabb()
+			if box.grow(18.).has_point(at):street_visual_boxes.append(box.grow(.10))
+
+func _street_visual_clear(eye:Vector3,focus:Vector3,points:Array[Vector3])->bool:
+	for box in street_visual_boxes:
+		if box.grow(.20).has_point(eye):return false
+		# A combined render mesh contains empty arcade space beneath its
+		# overhang. A target already under that overhang still has a valid
+		# physical ray; do not treat the entire merged-building AABB as solid.
+		if not box.has_point(focus) and box.intersects_segment(eye,focus)!=null:return false
+		for point in points:
+			if not box.has_point(point) and box.intersects_segment(eye,point)!=null:return false
+	return true
+
 func _safe_eye(pivot: Vector3, offset: Vector3, focus: Vector3, fov: float, targets: Array, frame_points: Array[Vector3], front: Vector3) -> Vector3:
 	var space: PhysicsDirectSpaceState3D = hero.get_world_3d().direct_space_state
+	if shot_time<=.05 or street_visual_boxes.is_empty():_refresh_street_visual_boxes(pivot)
 	var shape := SphereShape3D.new()
 	shape.radius = 0.29
 	var q := PhysicsShapeQueryParameters3D.new()
@@ -1286,13 +1342,19 @@ func _safe_eye(pivot: Vector3, offset: Vector3, focus: Vector3, fov: float, targ
 	# Prefer the already-selected clean shot. A moved actor can invalidate it;
 	# only then choose a genuinely clear angle/size, never hide the actor.
 	var options := [Vector2(chosen_yaw,chosen_scale)]
-	for scale_ in [1.0,1.20,1.45]:
+	for scale_ in ([1.0,.78,1.20,.58,1.45,1.7] if beat in ["precombat","meet_queen"] else [1.0,1.20,1.45]):
 		for angle in [0.0,0.50,-0.50,1.0,-1.0,1.75,-1.75,PI]:
 			var option := Vector2(angle,scale_)
 			if not options.has(option):
 				options.append(option)
 	for option in options:
 		var candidate: Vector3 = offset.rotated(Vector3.UP,option.x)*option.y
+		if beat in ["precombat","meet_queen"] and not street_visual_boxes.is_empty():
+			# Keep a long-axis road composition rather than swinging sideways
+			# into the two rows of deep roof eaves.
+			var goal:=pivot+candidate
+			if goal.z>-60. and goal.z<-54. and goal.x>-137. and goal.x<-115.:
+				goal.z=clampf(goal.z,-58.0,-57.3);candidate=goal-pivot
 		var flat := Vector3(candidate.x,0,candidate.z).normalized()
 		if front.length_squared() > 0.2 and flat.dot(front.normalized()) < 0.24:
 			continue
@@ -1310,9 +1372,11 @@ func _safe_eye(pivot: Vector3, offset: Vector3, focus: Vector3, fov: float, targ
 		q.motion = Vector3.ZERO
 		if end.distance_to(pivot) <= 1.05 or not space.intersect_shape(q,1).is_empty():
 			continue
+		if not _street_visual_clear(end,focus,frame_points):continue
 		if not _actor_clear(end,focus,fov,actors,targets,frame_points):
 			continue
 		var sight := PhysicsRayQueryParameters3D.create(end,focus,q.collision_mask,excludes)
+		sight.hit_from_inside=true
 		if not space.intersect_ray(sight).is_empty():
 			continue
 		var clear := true
@@ -1387,7 +1451,7 @@ func _build_overlay() -> void:
 	caption.add_theme_color_override("font_color", Color(1.0,0.94,0.82))
 	overlay.add_child(caption)
 	hint = Label.new()
-	hint.text = "P1: B / G to skip"
+	hint.text = "P1: Hold B / G to skip" if beat=="meet_queen" else "P1: B / G to skip"
 	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	hint.add_theme_color_override("font_color", Color(0.82,0.75,0.66))
@@ -1449,6 +1513,7 @@ func _end(complete: bool) -> void:
 	call_deferred("_finish", complete, old_token, old_beat, old_actor)
 
 func _restore() -> void:
+	street_visual_boxes.clear()
 	if is_instance_valid(mayor_gesture):
 		mayor_gesture.active=false;mayor_gesture.queue_free()
 	mayor_gesture=null

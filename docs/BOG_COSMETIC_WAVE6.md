@@ -1,0 +1,18 @@
+# Honey Bog cosmetics - sixth original wave
+Six unique actual cosmetic shop entries for Walter and playable Chef Whiskers (cat_frantic); seven original GLB files. Sole active Bog retail checkout HoneyPotExchange, not TeaStall. Gold-only, permanent purchased ownership for that player/selected character; no restock for that buyer. No added power, light, AI, collision, flying/speed or combat ability. Original source hero assets untouched. Walter's existing Cloud Courier Helmet remains independent alternative head item, not replaced or duplicated.
+
+| Item ID | Eligible | Slot | GLB file in assets/models/cosmetics | Bone | Godot rest-model anchor X,Y,Z | Triangles / surfaces |
+|---|---|---|---|---|---|---|
+| bog_snail_hitchhiker | Walter | head | walter_bog_snail_hitchhiker.glb | head | (.035,.991,.092) | 4872 / 6 |
+| bog_windsock | Walter | back | walter_bog_windsock.glb | chest | (0,.515,-.177) | 4568 / 4 |
+| bog_leaf_sandals | Walter | feet | walter_bog_leaf_sandal_left.glb | foot.L | (-.20,.019,.015) | 1338 / 5 |
+| second piece of sandal pair | Walter | feet | walter_bog_leaf_sandal_right.glb | foot.R | (.184,.019,.037) | 1338 / 5 |
+| bog_tasting_spoon | Chef Whiskers/cat_frantic | head | chef_bog_tasting_spoon.glb | chef_hat_crown | (-.068,.882,.24) | 2520 / 5 |
+| bog_honey_apron | Chef Whiskers | waist | chef_bog_honey_apron.glb | hips | (.024,.337,.312) | 3562 / 5 |
+| bog_soup_crock | Chef Whiskers | back | chef_bog_soup_crock.glb | chest | (.09,.420,-.22) | 5268 / 6 |
+
+Walter's miniature bright green snail toy has actual curled spiral glazed shell and comedic eyestalks; tiny leaf clip on top of his genuine aviator cap, preserves original eyewear. The dorsal weather sock has an actual open tapered striped fabric tube, short bronze pole and small rear shoulder mount clear of both wing hinges; not an active wind sensor. Individually fitted leaf sandals use separate heel/toe directional proportions, shallow leaf-shaped soles with carved ridges, two soft strap loops, original orange web feet visible. Native foot and toe weighted bounds are asymmetric (left x[-.289,-.128]; right x[.104,.265] in model rest) and soles sit near ground (+.003m), no gameplay collider. Original Cloud Courier Helmet remains a different head option.
+   
+Chef Whiskers real source model roster ID cat_frantic, actual quirky detached toque mesh bone chef_hat_crown. The miniature wooden tasting spoon clips to front toque rather than replacing it, with carved bowl, amber honey bead and small herb garnish. Waist tasting apron has fitted curved pattern, original honey-stain cloth packed albedo/normal/roughness textures, red piping and embroidered little green herb; after initial studio fit curvature was revised to bring bottom hem close to body, preserving hands/coat. Glazed warm earthenware soup crock has rounded lid, open side handles, leather carrying straps and separate visible wooden ladle tied outside; fits on back clear of native curled tail and hands. No consumable effects/quest items.
+   
+All seven final native Godot 4.8 GLTFDocument import checks passed, each one material-batched visual mesh and finite bounds/local origin zero; apron embedded PBR maps verified. Compact total ~1.3MB, source tools/rig/author_bog_cosmetics_wave6.py reproducible Blender 4.3.2. Actual reference-pose combined front/back rendered studio sheet Bog-Wearables-Wave6-Preview.jpg; not gameplay or animated motion fit. Bone global pose * inverse bone global rest * specified model anchor, +Y up, +Z forward, unit scale. Recheck dynamic fit after future Astra changes especially swimming toes/fast flight, hands/apron. Ownership, authority, purchase and physical device performance separate runtime tests. No release.

@@ -49,7 +49,9 @@ func auto_update(pet,dt:float)->void:
  if _mounts.is_empty():return
  var show_:bool=pet.visible and not pet.death_active and not pet.roster_dormant
  for attachment in _mounts:
-  attachment.visible=show_
+  # Combat glove power retains visual priority; owning and fitting the
+  # purely cosmetic mitts changes no power or damage.
+  attachment.visible=show_ and not (attachment.get_meta("cosmetic_item","")=="bog_mud_mitts" and pet.power=="gloves")
  if is_instance_valid(_rotor) and show_:
   _rotor.rotate_y(dt*(4.0 if pet.walter_flight>0. or pet.net_anim=="flap" else 1.8))
  if is_instance_valid(_sway) and show_:

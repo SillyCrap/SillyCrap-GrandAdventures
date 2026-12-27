@@ -2,7 +2,7 @@ extends RefCounted
 ## Exactly one host-owned seat's guide/read-only nearby shop projection.
 ## No client-provided money, stock, coordinates, recipient seat or quest state.
 const RANGE:=7.0
-const MAX_ROWS:=8
+const MAX_ROWS:=16
 const RETAIL:=preload("res://scripts/shop_site_registry.gd")
 const STOCK:=preload("res://scripts/shop_stock.gd")
 const COMPASS:=preload("res://scripts/quest_compass.gd")
@@ -19,7 +19,7 @@ static func nearby(main,pet) -> Array:
 		# Dedicated per-character wardrobe projection keeps these rows out of
 		# the bounded ordinary shop/map list.
 		if WARDROBE.CATALOG.has(item.item):continue
-		var npc=folk.by_name.get(item.shop)
+		var npc=folk.by_name.get(RETAIL.active_seller(item.shop))
 		var d:float=INF
 		if BOG_RETAIL.SITES.has(item.shop) and BOG_RETAIL.near(main,pet,item.shop,RANGE):
 			d=BOG_RETAIL.SITES[BOG_RETAIL.active_seller(item.shop)].counter.distance_to(pet.global_position)
@@ -29,8 +29,14 @@ static func nearby(main,pet) -> Array:
 		var state:Dictionary=RETAIL.availability(ledger,item.shop,key)
 		if not state.is_empty():out.append([d,item.shop,item.item,item.price,state.quantity,state.capacity,state.cause,state.seconds])
 	out.sort_custom(func(a,b):return a[0]<b[0])
+	var choices:Dictionary={}
+	for row in out:
+		var key:String=RETAIL.active_seller(row[1])+"::"+row[2]
+		if not choices.has(key) or (choices[key][4]==0 and row[4]>0):choices[key]=row
 	var rows:Array=[]
-	for i in mini(out.size(),MAX_ROWS):rows.append(out[i].slice(1))
+	for row in choices.values():
+		if rows.size()>=MAX_ROWS:break
+		rows.append(row.slice(1))
 	return rows
 
 static func host_view(main,slot:int,ack:int)->Dictionary:

@@ -1415,7 +1415,7 @@ func _inventory_page() -> Control:
 	_inventory.cargo=ADVENTURE.card(col,"cargo","Quest cargo",ADVENTURE.TEAL,"Nothing carried by this player.")
 	_inventory.nearby_shop=ADVENTURE.card(col,"gold","Nearby vendor",ADVENTURE.HONEY,"Walk to a counter to see its stock.")
 	_counter_buttons.clear()
-	for i in 8:
+	for i in 16:
 		var purchase:=_button("Shop Item",col,_counter_action.bind(i));purchase.name="CounterItem%d"%i
 		purchase.add_theme_font_size_override("font_size",18);ADVENTURE.button_style(purchase,ADVENTURE.HONEY);purchase.hide()
 		_counter_buttons.append(purchase)

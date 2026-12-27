@@ -1,6 +1,7 @@
 extends Node
 ## Mixed animal residents work at actual open counters and circulate through
 ## the three distinct districts. Far-away city crowds sleep entirely.
+const RETAIL:=preload("res://scripts/shop_site_registry.gd")
 const PLAN:=preload("res://scripts/snow_city_plan.gd")
 const MODELS:=["rat","walter","cat_honey","ralph","ram","yak","badger","chick","ratkid","cat_frantic","jui_herder","gomez"]
 const VOICES:=["rat","walter","rat","ralph","ram","ram","gomez","chick","rat","rat","ram","gomez"]
@@ -14,24 +15,37 @@ var awake:=false
 var poll:=0.
 # Names and merchandise use precisely the same authored shop ordering as
 # the city builder, even before this region comes into residency.
-static func map_vendor_names() -> Array[String]:
- var names: Array[String]=[]
- var titles: Array=load("res://scripts/snow_city.gd").SHOP_NAMES
+static func vendor_rows()->Array:
+ var rows:Array=[]
+ var titles:Array=load("res://scripts/snow_city.gd").SHOP_NAMES
  var i:=0
  for lot in PLAN.lots():
   if lot[3]!=1:continue
-  if GOODS[i%GOODS.size()]=="market_map":
-   names.append(titles[i%titles.size()]+" Keeper")
+  rows.append([titles[i%titles.size()]+" Keeper",GOODS[i%GOODS.size()]])
   i+=1
+ return rows
+
+static func map_vendor_names() -> Array[String]:
+ var names:Array[String]=[]
+ for row in vendor_rows():
+  if row[1]=="market_map" and not row[0] in names:names.append(row[0])
  return names
+
 func build(folk:Node,city:Node,terrain:Node)->Node:
  name="ThreeLanternCityLocals";host=folk.main
+ var actual_counter
  for i in city.vendor_spots.size():
   var spot:Array=city.vendor_spots[i]
   var k:=posmod(i*5,MODELS.size())
   var actor=folk._add({"name":spot[0]+" Keeper","role":"dockhand","model":MODELS[k],"height":HEIGHTS[k],"at":spot[1],"voice":VOICES[k],"speed":1.0,"roam":0.})
-  actor.routine=[[spot[1],"sell",25.,deg_to_rad(float(spot[2])),GOODS[i%GOODS.size()]]]
+  # Preserve all physical residents, even repeated display names;
+  # only the first authentic Mountain Paper & Ink is the cashier.
+  var physical:bool=actor.char_name==RETAIL.CITY_ACTIVE and actual_counter==null
+  if physical:actual_counter=actor
+  actor.routine=[[spot[1],"sell" if physical else "view",25.,deg_to_rad(float(spot[2])),GOODS[i%GOODS.size()]]]
+  if not physical:actor.set_meta("retail_scenic",true)
   vendors.append(actor);residents.append(actor)
+ if is_instance_valid(actual_counter):folk.by_name[RETAIL.CITY_ACTIVE]=actual_counter
  for district in PLAN.DISTRICTS.size():
   var lane:Array=PLAN.DISTRICTS[district].duplicate()
   for k in range(lane.size()-2,0,-1):lane.append(lane[k])

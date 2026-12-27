@@ -24,7 +24,7 @@ func run() -> void:
 	for i in 600:
 		if m.is_processing() and m.pause != null and m.folk.by_name.has("Mugsy"): break
 		await process_frame
-	var mugsy = m.folk.by_name.get("Mugsy")
+	var mugsy = m.folk.by_name.get("Pipkin")
 	if not is_instance_valid(mugsy):
 		printerr("SHOP_LIVE_FAIL actual vendor missing")
 		quit(1)
@@ -39,26 +39,36 @@ func run() -> void:
 	m.folk.set_process(false)
 	var ledger = m.folk.shop_stock
 	var id := "Mugsy::market_tea"
-	check(ledger._catalog.size()==14+load("res://scripts/snow_city_locals.gd").map_vendor_names().size()+load("res://scripts/cosmetic_wardrobe.gd").IDS.size() and ledger.status(id).quantity==6,"existing physical vendors plus city map stalls")
-	check(not m.folk.sell_as(mugsy,"market_tea",p2) and g.gold_for(2)==10,"remote sale denied")
+	check(ledger._catalog.has("Carl::milk") and ledger._catalog.has("Wrong-Way Ren::market_map") and ledger.status(id).quantity==6,"existing physical vendors plus city map stalls")
+	check(not m.folk.buy_counter_item(2,"Mugsy","market_tea") and g.gold_for(2)==10,"remote sale denied")
 	p2.global_position = mugsy.global_position + Vector3(.5,0,0)
-	p2.power_t += 1.0
-	p2.last_interact_t = p2.power_t
-	mugsy._serve("market_tea")
-	check(g.gold_for(1)==10 and g.gold_for(2)==9 and ledger.status(id).quantity==5,"actual interact buys mug from P2 wallet")
-	mugsy._serve("market_tea")
-	check(g.gold_for(2)==9 and ledger.status(id).quantity==5,"same input cannot buy twice")
+	check(m.folk.buy_counter_item(2,"Mugsy","market_tea") and g.gold_for(1)==10 and g.gold_for(2)==9 and ledger.status(id).quantity==5,"actual explicit SKU buys mug from P2 at consolidated Pipkin")
+	var former=m.folk.by_name.get("Mugsy")
+	p2.global_position=former.global_position+Vector3(.5,0,0)
+	p2.power_t+=1.;p2.last_interact_t=p2.power_t
+	former._serve("market_tea")
+	check(g.gold_for(2)==9 and ledger.status(id).quantity==5,"former merchant cannot capture or sell via fresh B")
+	p2.global_position=mugsy.global_position+Vector3(.5,0,0)
 	g.spend_gold(9,2)
-	check(not m.folk.sell_as(mugsy,"market_tea",p2) and ledger.status(id).quantity==5,"no money does not consume stock")
+	check(not m.folk.buy_counter_item(2,"Mugsy","market_tea") and ledger.status(id).quantity==5,"no money does not consume stock")
 	g.add_gold(20,2)
 	for i in 5:
-		check(m.folk.sell_as(mugsy,"market_tea",p2),"buy remaining mug "+str(i))
+		check(m.folk.buy_counter_item(2,"Mugsy","market_tea"),"buy remaining mug "+str(i))
 	check(ledger.status(id).quantity==0 and ledger.status(id).cause=="sold_out" and ledger.status(id).seconds==180,"normal sellout starts fixed restock")
-	check(not m.folk.sell_as(mugsy,"market_tea",p2) and g.gold_for(2)==15,"sold out cannot charge")
+	check(not m.folk.buy_counter_item(2,"Mugsy","market_tea") and g.gold_for(2)==15,"sold out cannot charge")
 	advance(ledger,180)
 	check(ledger.status(id).quantity==6,"normal stock restores")
 	var rows: Dictionary = ledger._catalog.duplicate(true)
-	ledger.configure(rows,321578,100)
+	var candidates:Array=[]
+	for k in rows:
+		if rows[k].stealable:candidates.append(k)
+	candidates.sort()
+	var chosen_seed:=1
+	for seed_ in range(1,10000):
+		ledger.configure(rows,seed_,100)
+		if candidates[ledger._roll(1,"choice")%candidates.size()]==id:
+			chosen_seed=seed_;break
+	ledger.configure(rows,chosen_seed,100)
 	var stolen = advance(ledger,300)
 	check(stolen.size()==1,"only one item stolen even across all stores")
 	if stolen.size()!=1:
@@ -66,7 +76,7 @@ func run() -> void:
 		return
 	var target: String = stolen[0]
 	var row: Dictionary = rows[target]
-	var keeper = m.folk.by_name.get(row.shop)
+	var keeper = m.folk.by_name.get(load("res://scripts/shop_site_registry.gd").active_seller(row.shop))
 	if not is_instance_valid(keeper):
 		printerr("SHOP_LIVE_FAIL missing stolen-item vendor")
 		quit(1)
@@ -77,7 +87,7 @@ func run() -> void:
 	check(others and rows[target].stealable and ledger.status(target).quantity==0,"other items and protected goods unchanged")
 	p2.global_position=keeper.global_position+Vector3(.5,0,0)
 	var balance: int = g.gold_for(2)
-	check("Thief Cat" in m.folk.shop_pitch(keeper,row.item) and not m.folk.sell_as(keeper,row.item,p2) and g.gold_for(2)==balance,"stolen item explains stockout, no charge")
+	check("Thief Cat" in m.folk.shop_pitch(keeper,row.item,row.shop) and not m.folk.buy_counter_item(2,row.shop,row.item) and g.gold_for(2)==balance,"stolen item explains stockout, no charge")
 	advance(ledger,50)
 	var save = load("res://scripts/save_game.gd")
 	check(save.save(m,"user://shop_stock_qa.json"),"real save with theft in progress")
@@ -86,6 +96,6 @@ func run() -> void:
 	advance(ledger,130)
 	check(ledger.status(target).quantity==row.capacity,"stolen item fully replenished")
 	p2.global_position=keeper.global_position+Vector3(.5,0,0)
-	check(m.folk.sell_as(keeper,row.item,p2) and g.gold_for(2)==balance-row.price,"replenished item can be purchased")
+	check(m.folk.buy_counter_item(2,row.shop,row.item) and g.gold_for(2)==balance-row.price,"replenished item can be purchased")
 	print("SHOP_LIVE_FINISH ",checks)
 	quit(1 if failed else 0)

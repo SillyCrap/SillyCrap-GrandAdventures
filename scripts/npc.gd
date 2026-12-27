@@ -1311,7 +1311,7 @@ func _keeper() -> Vector3:
 	state = "idle"
 	facing = lerp_angle(facing, extra.get("face", 0.0), 0.05)
 	_serve(extra.get("calls", ""))
-	if clock > next_line and not speech.speaking():
+	if clock > next_line and not speech.speaking() and not get_meta("retail_scenic",false):
 		if has_meta("high_lake_merchant"):
 			_ambient_say(Folk.SHOP.get(extra.get("calls",""),{}).get("pitch","Shops open!"))
 		else:
@@ -1956,6 +1956,7 @@ func _serve(what: String, reach := 3.4) -> void:
 	var customer := _nearest_pet(reach)
 	var item:Dictionary=Folk.SHOP.get(what,{})
 	if item.is_empty() or not is_instance_valid(folk.main) or folk.main.guest:return
+	if not folk.is_active_counter(self,what):return
 	# Pair each actual fresh B edge with the nearest pressed eligible seat.
 	# An idle closer seat must not intercept any merchandise purchase.
 	var buyer:Node3D=null

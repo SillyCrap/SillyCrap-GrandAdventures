@@ -211,9 +211,16 @@ func _configure_shop_stock() -> void:
 		var item: Dictionary = SHOP[what]
 		var key: String = SHOP_STOCK.item_key(seller,what)
 		rows[key] = {"shop":seller,"item":what,"price":item.price,"capacity":6 if item.price==1 else 4,"restock":180.0,"stealable":what!="market_map"}
-	# City map sellers exist logically even when the city's geometry is cold.
-	for seller in load("res://scripts/snow_city_locals.gd").map_vendor_names():
-		rows[SHOP_STOCK.item_key(seller,"market_map")] = {"shop":seller,"item":"market_map","price":SHOP.market_map.price,"capacity":4,"restock":180.0,"stealable":false}
+	# All original city product keys remain logical even while cold.
+	# Older builds tracked only maps; admit existing goods using same prices.
+	for row in load("res://scripts/snow_city_locals.gd").vendor_rows():
+		var seller:String=row[0];var what:String=row[1];var info:Dictionary=SHOP[what]
+		rows[SHOP_STOCK.item_key(seller,what)]={"shop":seller,"item":what,"price":info.price,"capacity":6 if info.price==1 else 4,"restock":180.0,"stealable":what!="market_map"}
+	# Original ordinary merchandise now lives on the same authoritative
+	# shelf; song/insult/flight are individual character services.
+	for row in [["Carl","milk"],["Belton","gloves"],["Gomez","chestnuts"],["Granny Ram","charms"],["Cheeks","eggs"],["Copper Nose","market_bells"],["Cloud Cream Mei","milk"]]:
+		var info:Dictionary=SHOP[row[1]]
+		rows[SHOP_STOCK.item_key(row[0],row[1])]={"shop":row[0],"item":row[1],"price":info.price,"capacity":6 if info.price==1 else 4,"restock":180.0,"stealable":true}
 	# Early Lantern stalls are limited merchandise, but initially protected
 	# from theft so ordinary early combat resources aren't unavailable by chance.
 	for row in [["Honey Fern","honey"],["Noodles","noodles"]]:
@@ -231,19 +238,13 @@ func shop_stock_to_save() -> Dictionary:
 func restore_shop_stock(value: Variant) -> void:
 	if not value is Dictionary or value.is_empty(): return
 	if shop_stock.restore(value): return
-	# Migrate older catalogs by adding ONLY newly tracked city map stalls.
+	# Migrate older catalogs by adding ONLY newly tracked SKU keys.
 	# Do not reset otherwise valid stock timers just because of this addition.
 	var old = value.get("state")
 	if old is Dictionary:
 		var migrated: Dictionary = value.duplicate(true)
-		for seller in load("res://scripts/snow_city_locals.gd").map_vendor_names():
-			var id: String = SHOP_STOCK.item_key(seller,"market_map")
-			if not old.has(id): migrated.state[id] = {"quantity":4,"until":0.0,"cause":""}
-		# Preserve all existing timers while admitting new wearable stock.
-		for id in WARDROBE.stock_rows():
-			if not old.has(id):migrated.state[id]={"quantity":3,"until":0.0,"cause":""}
-		for id in BOG_RETAIL.ordinary_rows(SHOP):
-			if not old.has(id):migrated.state[id]={"quantity":BOG_RETAIL.ordinary_rows(SHOP)[id].capacity,"until":0.0,"cause":""}
+		for id in shop_stock._catalog:
+			if not old.has(id):migrated.state[id]={"quantity":shop_stock._catalog[id].capacity,"until":0.0,"cause":""}
 		if shop_stock.restore(migrated): return
 	_configure_shop_stock()
 
@@ -337,6 +338,7 @@ func _ready() -> void:
 	var honey_at: Array = LANTERN_YARD.seller("honey"); var noodles_at: Array = LANTERN_YARD.seller("noodles")
 	_add({"name": "Honey Fern", "role": "keeper", "model": "rat", "height": 0.86, "at": honey_at[0], "voice": "rat",
 		"pitch": 1.15, "roam": 0.12, "face": honey_at[1], "calls": "honey"})
+	by_name["Honey Fern"].set_meta("retail_scenic",true)
 	_add({"name": "Noodles", "role": "keeper", "model": "rat", "height": 0.9, "at": noodles_at[0], "voice": "rat",
 		"pitch": 0.95, "roam": 0.12, "face": noodles_at[1], "calls": "noodles"})
 	# The original three kids follow their existing snowman to its nearby
@@ -353,7 +355,10 @@ func _ready() -> void:
 	# everyone's daily round
 	for nm in ROUTINES:
 		if by_name.has(nm):
-			by_name[nm].routine = ROUTINES[nm]
+			by_name[nm].routine = ROUTINES[nm].duplicate(true)
+			if RETAIL_SITES.active_seller(nm)!=nm:
+				for stop in by_name[nm].routine:
+					if stop[1]=="sell":stop[1]="view"
 	main.level.add_child(preload("res://scripts/chick_camp.gd").new().build(main.level.high,by_name["Cheeks"]))
 	# Separate trainers and visiting cadets, not extra copies of the
 	# original ten commanded chicks. Their patrol never blocks a course.
@@ -391,7 +396,7 @@ func _ready() -> void:
 				var face: float = stop[3]
 				var counter: Vector3 = stop[0] + Vector3(sin(face), 0, cos(face)) * 0.8
 				_stall(counter, face, SIGNS[stop[4]][0], SIGNS[stop[4]][1])
-	_sign(by_name["Gomez"].home + Vector3(0.9, 2.2, 0.5), "CHESTNUTS  1g", Color(1.0, 0.6, 0.25))
+	_sign(by_name["Gomez"].home + Vector3(0.9, 2.2, 0.5), "CHESTNUT ROASTER", Color(1.0, 0.6, 0.25))
 	_sign(by_name["Granny Ram"].home + Vector3(0, 2.4, 0), "LUCKY CHARMS  2g", Color(0.85, 0.75, 1.0))
 	_sign(by_name["Walter"].home + Vector3(0, 2.2, 0), "FLYING LESSONS  2g", Color(0.6, 0.9, 1.0))
 	by_name["Gomez"].extra["sells"] = "chestnuts"
@@ -592,6 +597,7 @@ func _high_lake_sellers() -> void:
 		merchant.collision_layer=0 # Vendors do not pinch controller travel.
 		merchant.set_meta("high_lake_merchant",true) # stock/work-animation behavior, independent of location
 		merchant.set_meta("retail_region",site.region)
+		if RETAIL_SITES.active_seller(spec[0])!=spec[0]:merchant.set_meta("retail_scenic",true)
 		merchant.extra["market_index"]=j
 		# Awake near customers: the stock-specific stall routines use each
 		# species' rig rather than waiting for the generic 9–20s idle fidget.
@@ -683,10 +689,10 @@ func sell(keeper: Npc, customer: Node3D) -> bool:
 	return sell_as(keeper, keeper.extra.get("calls", ""), customer)
 
 
-func shop_pitch(keeper: Npc, what: String) -> String:
+func shop_pitch(keeper: Npc, what: String, stock_vendor:String="") -> String:
 	var item: Dictionary = SHOP.get(what,{})
 	if item.is_empty(): return ""
-	var vendor:String=BOG_RETAIL.stock_vendor(what) if keeper.char_name==BOG_RETAIL.EXCHANGE else keeper.char_name
+	var vendor:String=stock_vendor if stock_vendor!="" else BOG_RETAIL.stock_vendor(what) if keeper.char_name==BOG_RETAIL.EXCHANGE else keeper.char_name
 	var status: Dictionary = main.net.guest_shop_status(vendor,what) if main and main.guest and is_instance_valid(main.net) else RETAIL_SITES.availability(shop_stock,vendor,SHOP_STOCK.item_key(vendor,what))
 	if not status.is_empty() and status.quantity == 0:
 		if status.cause == "thief":
@@ -700,14 +706,24 @@ func shop_pitch(keeper: Npc, what: String) -> String:
 	return pitch
 
 
+## Actual one active cashier per region, never a decorative former
+## seller. Character-specific paid song/insult/flight preserve their NPCs.
+func is_active_counter(keeper,what:String)->bool:
+	if not is_instance_valid(keeper) or not SHOP.has(what) or keeper.get_meta("retail_scenic",false):return false
+	if BOG_RETAIL.SITES.has(keeper.char_name):return BOG_RETAIL.authentic_actor(main,keeper,what)
+	if RETAIL_SITES.active_seller(keeper.char_name)!=keeper.char_name or by_name.get(keeper.char_name)!=keeper:return false
+	if keeper.char_name=="Cheeks" and what=="eggs" and keeper.global_position.distance_to(CHICK_CAMP_PLAN.SELL)>3.2:return false
+	return true
+
 func sell_as(keeper: Npc, what: String, customer: Node3D, stock_vendor: String = "") -> bool:
 	var item: Dictionary = SHOP.get(what, {})
 	var g = get_node_or_null("/root/Game")
 	if item.is_empty() or g == null or not is_instance_valid(keeper) or (main and main.guest):
 		return false
 	var bog_named:bool=BOG_RETAIL.SITES.has(keeper.char_name)
-	var supplier:String=BOG_RETAIL.stock_vendor(what) if keeper.char_name==BOG_RETAIL.EXCHANGE else keeper.char_name
-	if stock_vendor!="" and stock_vendor!=supplier:return false
+	var supplier:String=stock_vendor if stock_vendor!="" else BOG_RETAIL.stock_vendor(what) if keeper.char_name==BOG_RETAIL.EXCHANGE else keeper.char_name
+	if stock_vendor!="" and RETAIL_SITES.active_seller(stock_vendor)!=keeper.char_name:return false
+	if not is_active_counter(keeper,what):return false
 	if bog_named and (keeper.char_name!=BOG_RETAIL.EXCHANGE or supplier.is_empty()):return false
 	var id: String = SHOP_STOCK.item_key(supplier,what)
 	var seat: int = g.wallet_owner(customer)
@@ -717,9 +733,12 @@ func sell_as(keeper: Npc, what: String, customer: Node3D, stock_vendor: String =
 	var player = main.player(seat) if is_instance_valid(main) else null
 	var bog_vendor:bool=BOG_RETAIL.authentic_actor(main,keeper,what) and BOG_RETAIL.near(main,customer,keeper.char_name)
 	var eligible:bool = is_instance_valid(customer) and customer is Pet and player != null and not player.leaving and player.pet == customer and customer.controlled and not customer.puppet and not customer.fainted and not customer.roster_dormant and customer.bubble_visit==null and keeper.visible and not keeper.hidden_for_player and (by_name.get(keeper.char_name)==keeper or bog_vendor) and keeper.is_inside_tree() and customer.is_inside_tree() and keeper.global_position.distance_to(customer.global_position)<=4.0 and main.is_playing()
-	if not eligible or (bog_vendor and status.is_empty()):return false
+	if not eligible:return false
+	# Only the three original character performances are unmetered. All
+	# physical goods require an authentic catalog row, including B.
+	if status.is_empty() and (stock_vendor!="" or {"Alf":"song","Ralph":"insult","Walter":"flying"}.get(keeper.char_name,"")!=what):return false
 	if RETAIL_SITES.closed_seconds(shop_stock,supplier)>0:
-		keeper.say(shop_pitch(keeper,what));return false
+		keeper.say(shop_pitch(keeper,what,supplier));return false
 	var is_map := what == "market_map"
 	# A map must originate from a real protected vendor, never the old
 	# unstocked fallback. Check exact identity and numbered local owner
@@ -730,7 +749,7 @@ func sell_as(keeper: Npc, what: String, customer: Node3D, stock_vendor: String =
 	if not status.is_empty():
 		var result: String = shop_stock.purchase(id,seat,eligible,true,func(price:int,owner:int):return g.spend_gold(price,owner))
 		if result == "sold_out":
-			keeper.say(shop_pitch(keeper,what))
+			keeper.say(shop_pitch(keeper,what,supplier))
 			return false
 		if result not in ["ok","no_gold"]:
 			return false
@@ -761,8 +780,8 @@ func buy_counter_item(slot:int,vendor:String,what:String)->bool:
 	if player==null or player.leaving or not is_instance_valid(player.pet):return false
 	var key:String=SHOP_STOCK.item_key(vendor,what)
 	if shop_stock.status(key).is_empty():return false
-	var keeper=BOG_RETAIL.find_active_actor(main) if BOG_RETAIL.SITES.has(vendor) else by_name.get(vendor)
-	if not is_instance_valid(keeper):return false
+	var keeper=BOG_RETAIL.find_active_actor(main) if BOG_RETAIL.SITES.has(vendor) else by_name.get(RETAIL_SITES.active_seller(vendor))
+	if not is_instance_valid(keeper) or not is_active_counter(keeper,what) or keeper.global_position.distance_to(player.pet.global_position)>4.0:return false
 	# Prevent any stale gameplay B edge from also purchasing at this counter.
 	player.pet.set_meta("last_shop_press",player.pet.last_interact_t)
 	return sell_as(keeper,what,player.pet,vendor)

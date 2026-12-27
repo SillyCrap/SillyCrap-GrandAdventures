@@ -1,0 +1,18 @@
+# Honey Bog cosmetics - fourth original wave
+Six character-specific shop entries, seven actual original wearable GLBs. Granny Ram and Alf each get three different accessory types; previous wardrobe waves unchanged. HoneyPotExchange is the sole Bog retail checkout, TeaStall remains social scenery. Gold purchase only, items permanently owned per purchasing player/selected character and not restocked for that buyer; cosmetic only, no gameplay effect/collision. No fake listings and no rig, cane, guitar, original texture or animation edits.
+
+| Item ID | Eligible | Slot | GLB file in assets/models/cosmetics | Bone | Godot rest-model anchor X,Y,Z | Native triangles / surfaces |
+|---|---|---|---|---|---|---|
+| bog_spectacle_chain | ram / Granny Ram | head | ram_bog_spectacle_chain.glb | spectacles.prop | (-.025,.815,.237) | 5160 / 4 |
+| bog_crochet_shawl | ram | back | ram_bog_crochet_shawl.glb | chest | (.073,.67,-.22) | 6328 / 4 |
+| bog_knitting_basket | ram | waist | ram_bog_knitting_basket.glb | hips | (.292,.447,-.22) | 9532 / 7 |
+| bog_lotus_earring | Alf | head | alf_bog_lotus_earring.glb | alf_ear.R | (.127,.956,.215) | 1932 / 4 |
+| bog_festival_anklets | Alf | feet | alf_bog_festival_anklet_left.glb | frontlower.L | (-.066,.146,.118) | 3816 / 5 |
+| second piece same item | Alf | feet | alf_bog_festival_anklet_right.glb | frontlower.R | (.065,.146,.074) | 3816 / 5 |
+| bog_mushroom_tassel | Alf | tail | alf_bog_mushroom_tassel.glb | alf_tail_tuft | (-.17,.492,-.353) | 2012 / 5 |
+
+Granny Ram: jade/honey bead spectacle chains measured against actual separately authored original glasses (Glasses source bbox X[-.129,.084], Y[-.317,-.151], Z[.780,.857] in Blender orientation). Delicate drooped chains float clear of nose and hang along sides; first left loop was tightened on neutral visual fit review. Crocheted olive wool capelet has actual original packed wool albedo/normal/roughness, curved shoulder/back shape, mauve bound trim, open yarn scallops and leaf applique. Granny's hunched back shape required a modest outward cape fit revision, keeping chime/cane/hood/arms retained and avoiding straight-through jacket geometry. Wicker basket has genuinely woven rings/ribs, colored yarn balls with visible winding threads and wood knitting needles, leather hip loop.
+   
+Alf: small decorative lotus earring on actual native right ear instead of replacing sunglasses/headband. Two individual beaded festival ankle ties measured from native left/right fore-fetlock anatomy; visibly different radii and positions, not blind mirror. Colorful little trade beads and ornamental bells do not make sounds unless separately authored later, no moves altered. A tiny carved painted mushroom charm and moss ribbon bow follows native tail tuft, away from existing guitar, pack and scarf. No actual consumable effects.
+   
+Native Godot GLTFDocument direct imports passed 7/7 final; each one material-batched mesh, positive finite native bounds, local origin zero. Capelet PBR surface all maps confirmed. Compact ~1.5MB total. Reproducible original authoring source tools/rig/author_bog_cosmetics_wave4.py (Blender 4.3.2). Actual studio combined neutral-pose renders (front/rear views) Bog-Wearables-Wave4-Preview.jpg preserve genuine character models. This is reference fit, not actual animation/gameplay footage. Runtime uses bone global pose * inverse bone global rest * specified rest-model anchor, +Y up,+Z forward, unit scale. Recheck moving fit after Astra rig changes, especially hanging jewelry/cape; ownership, persistence and rendering performance need separate runtime tests. No release.

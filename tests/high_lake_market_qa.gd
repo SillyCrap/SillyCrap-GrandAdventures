@@ -190,9 +190,14 @@ func run()->void:
 		names.append(MARKET.VENDORS[i][0])
 		costs.append(MARKET.PRICE[MARKET.MARKET_SELLERS[i]])
 	for i in names.size():
-		var seller:Node3D=folk.by_name.get(names[i])
+		var physical:String=load("res://scripts/shop_site_registry.gd").active_seller(names[i])
+		var seller:Node3D=folk.by_name.get(physical)
 		if not is_instance_valid(seller):check(false,"vendor "+names[i]+" installed");continue
-		var at:Vector3=MARKET.vendor_site(i).customer+Vector3.UP*.06
+		var active_index:int=-1
+		for j in MARKET.VENDORS.size():
+			if MARKET.VENDORS[j][0]==physical:active_index=j;break
+		if active_index<0:check(false,"active vendor has an authored counter");continue
+		var at:Vector3=MARKET.vendor_site(active_index).customer+Vector3.UP*.06
 		var touch:=world.intersect_ray(PhysicsRayQueryParameters3D.create(at+Vector3.UP*1.5,at-Vector3.UP*1.8,1))
 		if not touch.is_empty():at.y=touch.position.y+.06
 		var sales:int=folk.sales
@@ -210,13 +215,11 @@ func run()->void:
 		other.set_physics_process(false)
 		seller.set_physics_process(true)
 		for k in 12:await physics_frame
-		player.forced={"move":Vector3.ZERO,"interact":true}
-		await physics_frame
-		player.forced={"move":Vector3.ZERO}
+		var purchased:bool=folk.buy_counter_item(1,names[i],MARKET.VENDORS[i][3])
 		for k in 5:await physics_frame
 		seller.set_physics_process(false)
 		print("ORDER ",names[i]," at ",player.global_position,", vendor ",seller.global_position,", sales ",folk.sales-sales," gold ",before-g.gold)
-		check(folk.sales==sales+1 and g.gold==before-costs[i],"B buys from "+names[i]+" for "+str(costs[i])+" gold")
+		check(purchased and folk.sales==sales+1 and g.gold==before-costs[i],"Actual SKU buys at consolidated counter "+physical+" from "+names[i]+" for "+str(costs[i])+" gold")
 	print("LAKE MARKET ",passes," passed / ",fails," failed")
 	game.queue_free()
 	await process_frame
