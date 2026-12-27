@@ -6,6 +6,7 @@ const CELL=preload("res://scripts/land/cell_stream.gd")
 const LOWER=preload("res://scripts/world/lower_slopes.gd")
 const HIGH=preload("res://scripts/world/high_stream_candidate.gd")
 const SNOW_PINS=preload("res://scripts/world/snow_stream_support_pins.gd")
+const PUBLICATION_BUDGET=preload("res://scripts/land/stream_publication_budget.gd")
 const OPT:="--experimental-world-stream-host"
 static var active:Node
 static var package_suppressed_for_session:=false
@@ -68,6 +69,10 @@ static func prepare(config:Dictionary)->Dictionary:
  var rects:=SNOW_PINS.rectangles(load("res://scripts/snow_enemy_encounters.gd").STRETCHES)
  var high:=HIGH.compose(prepared,config.high_plan,config.high_active,rects,permit)
  if high.is_empty():low.free();return _refuse("actual high provider refused")
+ # Both actual providers share one optional budget. Native exact support
+ # and certification are separate from cosmetic/proximity publication.
+ var publication_budget=PUBLICATION_BUDGET.new()
+ publication_budget.bind([lrt,high.root.get_meta("cell_stream")])
  low.name="LowerSlopes"
  return {"low":low,"high":high,"building_options":config.get("building_options",{}),"cave_artifact":config.get("cave_artifact"),"cave_host_verified":config.get("cave_host_verified",false)}
 

@@ -5,6 +5,14 @@ extends "res://scripts/land/cell_stream.gd"
 
 var _initial := PackedStringArray()
 var _requested: Array[String] = []
+# Exact swept-body requests persist until publication. Camera/player-halo
+# predictions are renewable leases, not a permanent work backlog.
+var _exact_requested:Dictionary={}
+var _prefetch_requested:Dictionary={}
+var _last_points:Array=[]
+var _last_visual_points:Array=[]
+var _last_effective_points:Array=[]
+var _interest_initialized:=false
 var _probes := {}
 var _far := {}
 var _tick := 0.0
@@ -21,6 +29,8 @@ var scatter_stream:Node3D
 var initial_focus:Array=[]
 var _auto_interest := false
 var _last_publication_frame := -1
+var _optional_denied_frame:=-1
+var publication_budget:RefCounted
 
 
 # Plan is a native dictionary from an audited sidecar. Required groups pin
@@ -179,24 +189,51 @@ func initial_ready() -> bool:
 # destination pins via this common union. Positions outside this bake are
 # fine: the other runtime owns them. No eviction/reset on seat disconnect.
 func request_points(points: Array, visual_points: Array = []) -> void:
-	if is_instance_valid(scatter_stream):scatter_stream.request_points(points,_lead,visual_points)
-	var rank := {}
-	for p: Variant in points:
-		if not p is Vector3 or not p.is_finite():continue
+	_last_points=points.duplicate()
+	var previous_visual:=_last_visual_points
+	_last_visual_points=visual_points.duplicate()
+	# A transport pin remains a real physical interest even when the next
+	# host poll reports the players at their origin. No stale release.
+	var effective:Dictionary={}
+	for p in points:
+		if p is Vector3 and p.is_finite():effective[p]=true
+	for pin in _destination_pins.values():effective[pin.at]=true
+	var live_points:Array=effective.keys()
+	# Exact identical stationary union needs no spatial scan. Publication
+	# removes queued rows monotonically; exact sweeps can append anytime.
+	if _interest_initialized and _last_effective_points==live_points and previous_visual==visual_points:return
+	_interest_initialized=true
+	_last_effective_points=live_points.duplicate()
+	_prefetch_requested.clear()
+	if is_instance_valid(scatter_stream):scatter_stream.request_points(live_points,_lead,visual_points)
+	var rank:=_prefetch_requested.duplicate()
+	for p:Vector3 in live_points:
 		for key in (_anisotropic_interest(p) if _active_mode else interested(p,_lead)):
-			if state(key)==CellState.MISSING:
-				if not _requested.has(key):_requested.append(key)
-				var box := bounds(key)
-				var dx := maxf(0.,maxf(box.position.x-p.x,p.x-box.end.x))
-				var dz := maxf(0.,maxf(box.position.z-p.z,p.z-box.end.z))
-				var dy:=maxf(0.,maxf(box.position.y-p.y,p.y-box.end.y)) if _active_mode else 0.
-				rank[key]=minf(rank.get(key,INF),dx*dx+dz*dz+dy*dy)
+			if state(key)!=CellState.MISSING:continue
+			var box:=bounds(key)
+			var dx:=maxf(0.,maxf(box.position.x-p.x,p.x-box.end.x))
+			var dz:=maxf(0.,maxf(box.position.z-p.z,p.z-box.end.z))
+			var dy:=maxf(0.,maxf(box.position.y-p.y,p.y-box.end.y)) if _active_mode else 0.
+			rank[key]=minf(rank.get(key,INF),dx*dx+dz*dz+dy*dy)
+	for key in _exact_requested.keys():
+		if state(key)==CellState.MISSING:rank[key]=-1.
+		else:_exact_requested.erase(key)
 	for pin in _destination_pins.values():
-		for key in pin.keys_:rank[key]=-INF
+		for key in pin.keys_:
+			if state(key)==CellState.MISSING:rank[key]=-INF
+	_requested.assign(rank.keys())
 	_requested.sort_custom(func(a,b):
-		var da:float=rank.get(a,INF)
-		var db:float=rank.get(b,INF)
+		var da:float=rank[a]
+		var db:float=rank[b]
 		return a<b if da==db else da<db)
+
+
+# A scatter batch's ordinary lead dependencies have the same renewable
+# scope as the ranked player union. Exact sweep dependencies take the
+# existing request_cell_keys path instead.
+func request_prefetch_keys(keys_:PackedStringArray,distance_sq:float)->void:
+	for key in keys_:
+		if state(key)==CellState.MISSING:_prefetch_requested[key]=minf(_prefetch_requested.get(key,INF),distance_sq)
 
 
 func pin_initial(keys_:PackedStringArray)->bool:
@@ -211,7 +248,12 @@ func pin_initial(keys_:PackedStringArray)->bool:
 
 func request_cell_keys(keys_:PackedStringArray)->void:
 	for key in keys_:
-		if state(key)==CellState.MISSING and not _requested.has(key):_requested.append(key)
+		if state(key)!=CellState.MISSING:continue
+		if _exact_requested.has(key):continue
+		_exact_requested[key]=true
+		# Actual blocked movement outranks optional scenery immediately.
+		_requested.erase(key)
+		_requested.push_front(key)
 
 
 func can_arrive(at:Vector3,required:PackedStringArray=PackedStringArray())->bool:
@@ -224,10 +266,10 @@ func reserve_destination(owner:String,at:Vector3)->bool:
 	if owner.is_empty() or not at.is_finite():return false
 	var keys_:=interested(at,0.)
 	if keys_.is_empty():return false
+	if _destination_pins.has(owner) and _destination_pins[owner].at==at and _destination_pins[owner].keys_==keys_:return true
 	_destination_pins[owner]={"at":at,"keys_":keys_}
-	for key in keys_:
-		if state(key)==CellState.MISSING and not _requested.has(key):_requested.push_front(key)
-	request_points([at])
+	_interest_initialized=false
+	request_points(_last_points,_last_visual_points)
 	return true
 
 
@@ -238,12 +280,39 @@ func destination_ready(owner:String)->bool:
 
 
 func release_destination(owner:String)->void:
-	_destination_pins.erase(owner)
+	if not _destination_pins.erase(owner):return
+	_interest_initialized=false
+	request_points(_last_points,_last_visual_points)
 
 
 func _ready() -> void:
 	super._ready()
 	set_physics_process(_manifest_ok)
+
+
+func _next_publication()->String:
+	if _requested.is_empty():return ""
+	var key:String=_requested[0]
+	for pin in _destination_pins.values():
+		for destination_key in pin.keys_:
+			if _requested.has(destination_key):return destination_key
+	return key
+
+func _mandatory_key(key:String)->bool:
+	if _exact_requested.has(key):return true
+	for pin in _destination_pins.values():
+		if key in pin.keys_:return true
+	return false
+
+func pending_optional(kind:String)->bool:
+	if kind!="terrain":
+		return is_instance_valid(scatter_stream) and scatter_stream.pending_optional(kind)
+	if _last_publication_frame==Engine.get_process_frames():return false
+	var key:=_next_publication()
+	return not key.is_empty() and not _mandatory_key(key)
+
+func allow_publication(kind:String,mandatory:bool)->bool:
+	return not is_instance_valid(publication_budget) or publication_budget.allow(self,kind,mandatory)
 
 
 func _physics_process(dt: float) -> void:
@@ -257,13 +326,19 @@ func _physics_process(dt: float) -> void:
 	# at most one cell per process frame, not once per physics tick.
 	var frame := Engine.get_process_frames()
 	if not _requested.is_empty() and _last_publication_frame != frame:
-		_last_publication_frame = frame
-		var key: String = _requested[0]
-		_requested.remove_at(0)
-		if publish(key) and _far.has(key):
-			_far[key].hide()
-			_far[key].queue_free()
-			_far.erase(key)
+		var key:=_next_publication()
+		var mandatory:=_mandatory_key(key)
+		if mandatory or _optional_denied_frame!=frame:
+			if allow_publication("terrain",mandatory):
+				_last_publication_frame=frame
+				_requested.erase(key)
+				_exact_requested.erase(key)
+				if publish(key) and _far.has(key):
+					_far[key].hide()
+					_far[key].queue_free()
+					_far.erase(key)
+			else:_optional_denied_frame=frame
+
 	for key in attached_ids():
 		if state(key)!=CellState.ATTACHED or Engine.get_physics_frames()<_entries[key].attached_frame+2 or _clock<float(_probe_retry_at.get(key,0.)):continue
 		if not certify(key,_probes[key]) and state(key)!=CellState.FAILED:
