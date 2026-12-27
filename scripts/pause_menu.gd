@@ -130,7 +130,7 @@ var reset_prompt: Label
 var menu_buttons := {}
 var posters_back: Button
 var remembered_focus: Control
-const PAGE_PARENT := {"track_quest":"inventory","posters": "journal", "confirm": "game", "discard": "game", "graphics": "settings", "graphics_advanced": "graphics", "extras": "settings", "dev_enable": "extras", "dev_cheats": "extras"}
+const PAGE_PARENT := {"track_quest":"inventory","posters": "journal", "confirm": "game", "discard": "game", "graphics": "settings", "graphics_advanced": "graphics", "graphics_neural": "graphics", "extras": "settings", "dev_enable": "extras", "dev_cheats": "extras"}
 const GRAPHICS_CHOICES := {
 	"output_resolution": ["Output Resolution"],
 	"render_scale": ["3D Render Scale", [50, 65, 75, 85, 100, 125, 150, 200], ["50%", "65%", "75%", "85%", "100%", "125%", "150%", "200%"]],
@@ -283,7 +283,13 @@ func close() -> void:
 
 
 func _leave_page() -> void:
-	if page == "posters":
+	if page == "graphics_neural" and pages.has("graphics_neural"):
+		var preview:Control = pages["graphics_neural"]
+		pages.erase("graphics_neural")
+		fieldbook_shells.erase(preview.get_meta("flip_card"))
+		preview.hide()
+		preview.queue_free()
+	elif page == "posters":
 		_clear_posters()
 	elif page == "settings":
 		_dev_version_taps = 0
@@ -299,6 +305,9 @@ func _leave_page() -> void:
 
 
 func _back() -> void:
+	if page == "graphics_neural":
+		_show("graphics")
+		return
 	if page_flipping:
 		var switched := _flip_swapped
 		_cancel_page_flip()
@@ -402,7 +411,7 @@ func _show(which: String, from := "") -> void:
 			_char(char_i, 0)
 			focus = char_back if pick_button.disabled else pick_button
 	# Visibility is seat-specific; fit after refreshing the page’s options.
-	if visible and which in ["main", "game", "journal", "inventory", "track_quest", "settings", "extras", "graphics", "graphics_advanced"]:
+	if visible and which in ["main", "game", "journal", "inventory", "track_quest", "settings", "extras", "graphics", "graphics_advanced", "graphics_neural"]:
 		_fit_to_player()
 		if which in ["main","inventory","journal","track_quest"]:
 			_adventure_refresh=0.0
@@ -631,7 +640,7 @@ func _fit_to_player() -> void:
 		var need := list.get_combined_minimum_size().y + vertical_safe
 		k = clampf(minf(k, r.size.y / need), 0.42, 1.0)
 		k = minf(k, r.size.x / (list.get_combined_minimum_size().x + safe_x))
-		if page in ["main","inventory","journal","track_quest","chars","settings","extras","graphics","graphics_advanced"]:
+		if page in ["main","inventory","journal","track_quest","chars","settings","extras","graphics","graphics_advanced","graphics_neural"]:
 			# Fit the content itself, not a 1280-wide reference screen. This
 			# recovers useful text size in portrait, split and P5 bubble seats.
 			k = minf(1.0,minf(r.size.y / need,r.size.x / (list.get_combined_minimum_size().x + safe_x)))
@@ -890,7 +899,7 @@ func _input(e: InputEvent) -> void:
 		if e.is_pressed() and not e.is_echo():
 			_back_from_event(e)
 		return
-	if (page in ["chars", "settings", "inventory"] or page in GRAPHICS_PAGES) and e is InputEventKey and not e.is_echo() and _menu_navigation(e):
+	if (page in ["chars", "settings", "inventory"] or page in GRAPHICS_PAGES or page == "graphics_neural") and e is InputEventKey and not e.is_echo() and _menu_navigation(e):
 		get_viewport().set_input_as_handled()
 		return
 	if not (e is InputEventJoypadButton or e is InputEventJoypadMotion):
@@ -915,7 +924,7 @@ func _input(e: InputEvent) -> void:
 		remembered_focus = current
 	elif is_instance_valid(remembered_focus) and remembered_focus.is_visible_in_tree():
 		remembered_focus.grab_focus()
-	if (title_settings or page in ["chars", "settings", "inventory"] or page in GRAPHICS_PAGES) and e is InputEventJoypadMotion:
+	if (title_settings or page in ["chars", "settings", "inventory"] or page in GRAPHICS_PAGES or page == "graphics_neural") and e is InputEventJoypadMotion:
 		# Use edge-triggered stick steps on the title's modal pages too, rather
 		# than relying on the viewport's gamepad repeat and directional focus.
 		get_viewport().set_input_as_handled()
@@ -2371,6 +2380,9 @@ func _graphics_page(advanced := false) -> Control:
 		graphics_help = help
 		var more := _page_button("Advanced Graphics  ›", col, "graphics_advanced")
 		ADVENTURE.button_style(more, ADVENTURE.BLUE)
+		var neural_lab := _button("Neural Rendering • Experimental  ›", col, _open_neural_rendering)
+		neural_lab.name = "Graphics_neural_rendering"
+		neural_lab.tooltip_text = "Try a learned material and lighting renderer in an isolated rotating scene. Normal adventure rendering stays unchanged until a world model is trained."
 		frame_test_button = _button("Run Frame Test", col, _run_frame_test)
 		_button("Back to Settings", col, _back)
 	return p
@@ -2526,6 +2538,21 @@ func _refresh_graphics() -> void:
 			if next:
 				remembered_focus = next
 				next.grab_focus()
+
+
+func _open_neural_rendering() -> void:
+	if pages.has("graphics_neural") or page_flipping:
+		return
+	var pane := _panel("NEURAL RENDERING")
+	var col := pane.find_child("List", true, false) as VBoxContainer
+	col.add_child(pane.get_meta("title"))
+	var lab:Control = load("res://scripts/visual/neural_shading_lab.gd").new()
+	col.add_child(lab)
+	lab.connect("close_requested", func(): _show("graphics"))
+	pages["graphics_neural"] = pane
+	root_box.add_child(pane)
+	_track_focus(pane)
+	_show("graphics_neural")
 
 
 func _run_frame_test() -> void:

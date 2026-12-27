@@ -1,0 +1,98 @@
+[
+  {
+    "file": "snow_02_diff_4k.jpg",
+    "bytes": 4537020,
+    "sha256": "c4cc87be8833cb73ab154b32da60228e11ae20f91b5057f146d1ffe001b2edc4",
+    "license": "CC0",
+    "size": [
+      4096,
+      4096
+    ]
+  },
+  {
+    "file": "snow_02_nor_gl_4k.jpg",
+    "bytes": 17571435,
+    "sha256": "e3760b3a0b3e15663f587fab42b0ab0ae713cfa9e66abefc9651a6dcb882893d",
+    "license": "CC0",
+    "size": [
+      4096,
+      4096
+    ]
+  },
+  {
+    "file": "snow_02_rough_4k.jpg",
+    "bytes": 2395144,
+    "sha256": "befbdd0dc83673d4ffd86970f46de04de4f2a2913a1df383bdc6f9d4805351bc",
+    "license": "CC0",
+    "size": [
+      4096,
+      4096
+    ]
+  },
+  {
+    "file": "rock_surface_diff_4k.jpg",
+    "bytes": 14580727,
+    "sha256": "5bb0978697e558502e38321b3213bd6758bba620c6801a086643ac61a3aed5ab",
+    "license": "CC0",
+    "size": [
+      4096,
+      4096
+    ]
+  },
+  {
+    "file": "rock_surface_nor_gl_4k.jpg",
+    "bytes": 17555698,
+    "sha256": "1e1dc1700d984af95a9279dff2d328fda162e02264b4f6d80bc287411593fa3d",
+    "license": "CC0",
+    "size": [
+      4096,
+      4096
+    ]
+  },
+  {
+    "file": "rock_surface_rough_4k.jpg",
+    "bytes": 8169310,
+    "sha256": "4539e88f5fb397d194010c51c1481d786f82e96781af4a21bf13998cee579da5",
+    "license": "CC0",
+    "size": [
+      4096,
+      4096
+    ]
+  },
+  {
+    "file": "fine_grained_wood_col_4k.jpg",
+    "bytes": 4744081,
+    "sha256": "0c71b4505412216bbe7b2dc2b2bcfe414dfd319d13e48992cdaeb2961f44146f",
+    "license": "CC0",
+    "size": [
+      4096,
+      4096
+    ]
+  },
+  {
+    "file": "fine_grained_wood_nor_gl_4k.jpg",
+    "bytes": 3075600,
+    "sha256": "72e01bb23fd35909c98cfcd08361424b429f6bfb576dd4a97b9e69183859aead",
+    "license": "CC0",
+    "size": [
+      4096,
+      4096
+    ]
+  },
+  {
+    "file": "fine_grained_wood_rough_4k.jpg",
+    "bytes": 3094322,
+    "sha256": "abd1d509d037c404168fbb23f6cf8ac9bf61bf7dd14b4e4e91a6a022f6d14f37",
+    "license": "CC0",
+    "size": [
+      4096,
+      4096
+    ]
+  },
+  {
+    "file": "snowy_hillside_4k.exr",
+    "bytes": 81833932,
+    "sha256": "d8a3f5941a2cdb32f009526cea0926706bcd02ca85dcf01caf7faff31ca8632c",
+    "license": "CC0"
+  }
+]
