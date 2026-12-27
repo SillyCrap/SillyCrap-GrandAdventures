@@ -8,6 +8,9 @@ const GATE_CODE := "BEELANTIS"
 const TAROT_CODE := "TAROTALL"
 const TAROT_TEST_CODE := "TAROTTEST"
 const BEAST_TEST_CODE := "BEASTTEST"
+const NIU_SITE_CODE := "NIUSITE"
+const NIU_SITE_SCRIPT := "res://scripts/dev_niu_hu_site_preview.gd"
+const NIU_ID := "niu_hu_crushing_chasm"
 const ARENA := preload("res://scripts/dev_encounter_arena.gd")
 const ORIGIN := Vector3(1300, 470, -1300)
 const OVERLOOK_PATH := "res://scenes/grand_bee_latis_overlook.tscn"
@@ -22,6 +25,7 @@ var beast_test_seats := {}
 var practice_visits := {}
 var overlook: Node3D
 var visits := {}
+var niu_gate:Node3D
 
 
 static func enabled() -> bool:
@@ -72,8 +76,8 @@ static func run_code(owner, slot: int, raw: String) -> String:
 	if not available(owner, slot):
 		return "Developer codes require opt-in and offline play."
 	var code := raw.strip_edges().to_upper()
-	if code not in [ROSTER_CODE, GATE_CODE, TAROT_CODE, TAROT_TEST_CODE, BEAST_TEST_CODE]:
-		return "Unknown code. Try ROSTERALL, BEELANTIS, TAROTALL, TAROTTEST or BEASTTEST."
+	if code not in [ROSTER_CODE, GATE_CODE, TAROT_CODE, TAROT_TEST_CODE, BEAST_TEST_CODE, NIU_SITE_CODE]:
+		return "Unknown code. Try ROSTERALL, BEELANTIS, TAROTALL, TAROTTEST, BEASTTEST or NIUSITE."
 	var session = owner.get_node_or_null(SESSION_NAME)
 	if session == null:
 		session = (load("res://scripts/dev_cheats.gd") as Script).new()
@@ -89,6 +93,7 @@ static func run_code(owner, slot: int, raw: String) -> String:
 			return "Tarot preview off. Only your obtained cards are visible."
 		session.tarot_preview_seats[slot] = owner.player(slot)
 		return "Tarot preview on for this player. No keys awarded or saved."
+	if code == NIU_SITE_CODE:return session._toggle_niu_site(slot)
 	if code in [TAROT_TEST_CODE,BEAST_TEST_CODE]:
 		var mode: String="tarot" if code==TAROT_TEST_CODE else "beast"
 		return session._toggle_test(slot,mode)
@@ -108,7 +113,8 @@ func open_gate() -> String:
 func has_visitors() -> bool:
 	_prune_visits()
 	_prune_practice()
-	return not visits.is_empty() or not practice_visits.is_empty()
+	_prune_niu_gate()
+	return not visits.is_empty() or not practice_visits.is_empty() or is_instance_valid(niu_gate)
 
 
 func is_visiting(slot: int) -> bool:
@@ -123,7 +129,7 @@ func go_to_gate(slot: int) -> String:
 	var pet: Pet = seat.pet
 	if not pet.can_return_to_checkpoint():
 		return "Wait until you're on foot to visit the gate."
-	if is_visiting(slot) or practice_active(main,slot):
+	if is_visiting(slot) or practice_active(main,slot) or is_instance_valid(niu_gate):
 		return "This seat is already at the test gate."
 	visits[slot] = [seat, pet.global_position, pet.facing]
 	var pad := Vector3(float(slot - 3) * 1.12, .24, 3.85)
@@ -162,7 +168,8 @@ static func test_enabled(owner, slot: int, mode: String) -> bool:
 	return flags.get(slot,null)==owner.player(slot)
 
 static func can_activate(owner, slot: int, mode: String, identifier: Variant) -> bool:
-	return test_enabled(owner,slot,mode) and ARENA.available(mode,identifier) and not practice_active(owner,slot)
+	var session=owner.get_node_or_null(SESSION_NAME)
+	return test_enabled(owner,slot,mode) and ARENA.available(mode,identifier) and not practice_active(owner,slot) and (session==null or not is_instance_valid(session.niu_gate))
 
 static func practice_active(owner, slot: int) -> bool:
 	var session=owner.get_node_or_null(SESSION_NAME) if is_instance_valid(owner) else null
@@ -192,8 +199,9 @@ static func restart_test(owner, slot: int) -> String:
 	if not record.pet.can_return_to_checkpoint():return "Wait until you are on foot to restart."
 	var mode: String=record.mode
 	var identifier: Variant=record.identifier
+	var style:String=record.get("style","")
 	session._return_practice(slot)
-	return session._enter_practice(slot,mode,identifier)
+	return session._enter_practice(slot,mode,identifier,style)
 
 static func demo_capture(owner, slot: int) -> String:
 	var session=owner.get_node_or_null(SESSION_NAME)
@@ -213,8 +221,9 @@ func _toggle_test(slot: int, mode: String) -> String:
 	flags[slot]=main.player(slot)
 	return "%s testing on for P%d. Use the cheat-only Activate button in Inventory."%[mode.capitalize(),slot]
 
-func _enter_practice(slot: int, mode: String, identifier: Variant) -> String:
+func _enter_practice(slot: int, mode: String, identifier: Variant, style := "") -> String:
 	if is_visiting(slot):return "Return from the test gate first."
+	if not style.is_empty() and (style!="niu_site" or mode!="beast" or str(identifier)!=NIU_ID):return "Unknown private rehearsal style."
 	var seat=main.player(slot)
 	if seat==null or not is_instance_valid(seat.pet) or not seat.pet.can_return_to_checkpoint():return "Wait until you are on foot to enter a practice encounter."
 	if main.get("in_cutscene")==true:return "Finish the story scene before entering a practice encounter."
@@ -230,7 +239,8 @@ func _enter_practice(slot: int, mode: String, identifier: Variant) -> String:
 	add_child(arena)
 	if not arena.setup(main,slot,mode,identifier,seat.pet):
 		arena.queue_free();return "Could not prepare the real test asset. No progression changed."
-	practice_visits[slot]={"seat":seat,"pet":seat.pet,"position":seat.pet.global_position,"facing":seat.pet.facing,"arena":arena,"mode":mode,"identifier":identifier}
+	practice_visits[slot]={"seat":seat,"pet":seat.pet,"position":seat.pet.global_position,"facing":seat.pet.facing,"arena":arena,"mode":mode,"identifier":identifier,"style":style}
+	if style=="niu_site":load(NIU_SITE_SCRIPT).dress_chamber(arena,self,main,slot)
 	seat.pet.set_meta("dev_encounter_practice",true)
 	_move(seat,arena.global_position+Vector3(0,.35,9),Vector3.FORWARD)
 	return ""
@@ -254,12 +264,67 @@ func _prune_practice() -> void:
 		var slot:=int(key);var record: Dictionary=practice_visits[slot];var seat=main.player(slot)
 		if seat==null or seat!=record.seat or seat.leaving or not is_instance_valid(record.pet) or seat.pet!=record.pet or not available(main,slot) or not is_instance_valid(record.arena):
 			_return_practice(slot)
+		elif record.get("style","")=="niu_site" and main.players.size()!=1:
+			_return_practice(slot)
 		elif record.pet.global_position.distance_to(record.arena.global_position)>22.0:
 			# Complete the normal return instead of leaking private test position.
 			_return_practice(slot)
 
+## A temporary source-site rehearsal is opt-in, near the exact surveyed
+## shoulder, with a single offline seat. No saved entrance or combat outside.
+func _toggle_niu_site(slot:int)->String:
+	_prune_niu_gate()
+	if is_instance_valid(niu_gate):
+		if slot!=niu_gate.slot:return "Only the current rehearsal owner can close it."
+		_clear_niu_gate()
+		return "Niu Hu rehearsal entrance removed."
+	var plan=load(NIU_SITE_SCRIPT)
+	if not plan._valid_pet(main,slot) or not available(main,slot) or has_visitors():return "Use NIUSITE with one offline player on foot, outside story/other practice."
+	var seat=main.player(slot)
+	if not plan.near_site(seat.pet):return "Go to the surveyed shoulder west of original Lantern Town (X −26, Z −12). Stand 3.3–4.8 m east of it, then enter NIUSITE."
+	var level=main.get("level");var chart=main.get("exploration_map")
+	var fit:Dictionary=plan.inspect_gate(level,chart)
+	if fit.is_empty():return "Niu Hu rehearsal blocked: resident original floor, doorway or return is not clear."
+	var gate:Node3D=plan.new()
+	if not gate.setup_entrance(self,main,slot,fit):gate.free();return "Niu Hu rehearsal could not fit the verified entrance."
+	niu_gate=gate
+	add_child(gate)
+	return "Development rift ready. Resume play; approach its front and press B. No campaign progression."
+
+func _clear_niu_gate()->void:
+	if not is_instance_valid(niu_gate):niu_gate=null;return
+	var gate=niu_gate;niu_gate=null
+	if gate.get_parent()==self:remove_child(gate)
+	gate.queue_free()
+
+func _prune_niu_gate()->void:
+	if not is_instance_valid(niu_gate):niu_gate=null;return
+	if not niu_gate.entitled() or niu_gate.pet.global_position.distance_to(niu_gate.global_position)>7.:_clear_niu_gate()
+
+func _dev_niu_rift_traverse(gate:Node3D)->void:
+	if not is_instance_valid(gate):return
+	if not gate.entitled() or not gate.in_front():gate.pending=false;return
+	var slot:int=gate.slot
+	if gate.pet.menu_input_blocked or (main.has_method("menu_for") and main.menu_for(slot)!=null):gate.pending=false;return
+	if gate.mode=="exit":
+		_return_practice(slot)
+		return
+	if gate!=niu_gate:gate.pending=false;return
+	var flags_were:bool=beast_test_seats.has(slot)
+	var old=beast_test_seats.get(slot)
+	beast_test_seats[slot]=main.player(slot)
+	var message:=_enter_practice(slot,"beast",NIU_ID,"niu_site")
+	if message.is_empty():_clear_niu_gate()
+	else:
+		if flags_were:beast_test_seats[slot]=old
+		else:beast_test_seats.erase(slot)
+		gate.pending=false
+		if main.has_method("_flash"):main._flash(message)
+
 func _process(_dt: float) -> void:
-	if is_instance_valid(main):_prune_practice()
+	if is_instance_valid(main):
+		_prune_practice()
+		_prune_niu_gate()
 
 ## P1 owns the shared dev opt-in. This is a single deliberate action, and
 ## clears all transient cheats across seats without changing legitimate data.
@@ -277,6 +342,7 @@ static func disable_all(owner, slot: int) -> String:
 	return "All cheats disabled. Earned items and adventure progress kept."
 
 func _disable_all() -> void:
+	_clear_niu_gate()
 	for slot in practice_visits.keys():_return_practice(int(slot))
 	_prune_visits()
 	for slot in visits.keys():

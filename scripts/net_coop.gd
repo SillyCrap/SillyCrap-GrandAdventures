@@ -99,7 +99,7 @@ var _side_note_revision:=-1
 var _side_stamp:=0
 var _side_event_stamp:=0
 var _side_visual:Node3D
-const SIDE_IDS:=["delivery","hat","cheeks_drill","tiny_snowman","carl_milk_run","kids_hide_seek","gomez_barrel","granny_chimes","alf_band_practice","rocco","alf_honey_weed","purrcy_berry_errand","purrcy_gold_trick","walter_ground_school","casey_spare_jug","ralph_missing_creel","belton_footwork","moo_shu_patrol"]
+const SIDE_IDS:=["delivery","hat","cheeks_drill","tiny_snowman","carl_milk_run","kids_hide_seek","gomez_barrel","granny_chimes","alf_band_practice","rocco","alf_honey_weed","purrcy_berry_errand","purrcy_gold_trick","walter_ground_school","casey_spare_jug","ralph_missing_creel","belton_footwork","moo_shu_patrol","pip_rope_practice"]
 const TAROT_INTEREST:=54.
 const TAROT_RELEASE:=70.
 # Optional per-victim cosmetic event on the existing authenticated snapshot.
@@ -1505,12 +1505,12 @@ func side_job_cue(slot:int,kind:String,at:Vector3,index:int)->void:
 		if pl==null or pl.leaving or not is_instance_valid(pl.pet):continue
 		# Alf timing cue is private; public world effects (bell, snow, fuel)
 		# are visible only to spectators actually within local interest.
-		if (kind in ["alf","belton"] and peer_slot!=slot) or pl.pet.global_position.distance_to(at)>28.:continue
+		if (kind in ["alf","belton","pip"] and peer_slot!=slot) or pl.pet.global_position.distance_to(at)>28.:continue
 		rpc_id(id,"_side_cue",_side_event_stamp,kind,at,index)
 
 @rpc("authority","reliable")
 func _side_cue(stamp:int,kind:String,at:Vector3,index:int)->void:
-	if not is_guest() or stamp<=_side_cue_revision or kind not in ["alf","granny","snow","gomez","rocco","belton"] or not at.is_finite() or index<0 or index>2:return
+	if not is_guest() or stamp<=_side_cue_revision or kind not in ["alf","granny","snow","gomez","rocco","belton","pip"] or not at.is_finite() or index<0 or index>2:return
 	_side_cue_revision=stamp
 	if not main.is_playing():return
 	var visual=_side_view()

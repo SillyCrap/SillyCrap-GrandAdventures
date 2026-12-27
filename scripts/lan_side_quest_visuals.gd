@@ -133,6 +133,10 @@ func cue(kind:String,at:Vector3,index:int)->void:
    var actor=main.folk.by_name.get("Alf") if is_instance_valid(main.folk) else null
    if is_instance_valid(actor):Anime.emote(actor,"sparkle",.95)
    else:main._flash("Alf: tap on the guitar sparkle!")
+  "pip":
+   var actor=main.folk.by_name.get("Pip") if is_instance_valid(main.folk) else null
+   if is_instance_valid(actor):Anime.emote(actor,"sparkle",.65)
+   else:main._flash("Pip: Jump on the sparkle!")
   "belton":
    var actor=main.folk.by_name.get("Belton") if is_instance_valid(main.folk) else null
    if is_instance_valid(actor):Anime.emote(actor,"sparkle",1.4)

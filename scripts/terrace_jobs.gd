@@ -5,7 +5,9 @@ const WALTER:="walter_ground_school"
 const CASEY:="casey_spare_jug"
 const MARKET:=preload("res://scripts/market_training_jobs.gd")
 const PATROL:=preload("res://scripts/patrol_side_job.gd")
-const IDS:=[WALTER,CASEY,MARKET.RALPH,MARKET.BELTON,PATROL.ID]
+const ROPE:=preload("res://scripts/pip_rope_side_job.gd")
+const IDS:=[WALTER,CASEY,MARKET.RALPH,MARKET.BELTON,PATROL.ID,ROPE.ID]
+var rope_job
 var patrol_job
 var market
 const JUG:="res://assets/shared/world_detail/bog_props/stoneware_storage_jug/stoneware_storage_jug.gltf"
@@ -20,7 +22,7 @@ var _survey_left:=0.
 var _surveyed:=-1
 var _survey_deck:Node3D
 func setup(owner)->Node:
-	q=owner;main=q.main;market=MARKET.new().setup(owner);patrol_job=PATROL.new().setup(owner);name="TerraceSideJobs";return self
+	q=owner;main=q.main;market=MARKET.new().setup(owner);patrol_job=PATROL.new().setup(owner);rope_job=ROPE.new().setup(owner);name="TerraceSideJobs";return self
 func _actor(id:String):
 	var a=main.folk.by_name.get(q.JOBS[id].giver)
 	var role:="walter" if id==WALTER else "casey"
@@ -55,6 +57,7 @@ func _survey()->int:
 		if _ground(deck,i).is_finite():_surveyed=i;break
 	return _surveyed
 func offer_ready(id:String,p:Pet,giver)->bool:
+	if id==ROPE.ID:return rope_job.offer_ready(p,giver)
 	if id==PATROL.ID:return patrol_job.offer_ready(p,giver)
 	if id in MARKET.IDS:return market.offer_ready(id,p,giver)
 	if giver!=_actor(id) or not is_instance_valid(giver):return false
@@ -62,10 +65,12 @@ func offer_ready(id:String,p:Pet,giver)->bool:
 	return ResourceLoader.exists(JUG) and _survey()>=0 and giver.global_position.distance_to(_deck().global_position)<22.
 func phase(id:String)->int:return int(q.schedule.accepted(id).get("phase",-1))
 func title(id:String)->String:
+	if id==ROPE.ID:return rope_job.title()
 	if id==PATROL.ID:return patrol_job.title()
 	if id in MARKET.IDS:return market.title(id)
 	return "Walter’s ground school" if id==WALTER else "Casey’s spare jug"
 func objective(id:String)->String:
+	if id==ROPE.ID:return rope_job.objective()
 	if id==PATROL.ID:return patrol_job.objective()
 	if id in MARKET.IDS:return market.objective(id)
 	if id==WALTER:
@@ -83,7 +88,7 @@ func has_cargo(id:String)->bool:
 func to_save()->Dictionary:return {"jug_spot":jug_spot,"market":market.to_save()}
 func restore(value)->void:
 	market.restore(value.get("market",{}) if value is Dictionary else {})
-	patrol_job.suspend()
+	patrol_job.suspend();rope_job.suspend()
 	_clear_jug()
 	jug_spot=-1
 	if value is Dictionary:
@@ -112,6 +117,7 @@ func _clear_jug()->void:
 	CARRIER.free_prop(jug);jug=null
 	CARRIER.free_prop(q.props.get(CASEY));q.props.erase(CASEY)
 func reset_job(id:String)->void:
+	if id==ROPE.ID:rope_job.suspend();return
 	if id==PATROL.ID:patrol_job.suspend();return
 	if id in MARKET.IDS:market.reset_job(id);return
 	if id==CASEY:_clear_jug();jug_spot=-1
@@ -119,7 +125,7 @@ static func jug_art()->Node3D:
 	var scene:=load(JUG) as PackedScene
 	return scene.instantiate() as Node3D if scene!=null else null
 func step(dt:float)->void:
-	market.step(dt);patrol_job.step(dt)
+	market.step(dt);patrol_job.step(dt);rope_job.step(dt)
 	_survey_left=maxf(0.,_survey_left-dt)
 	# Native actor already animates flap, hop, flop and brush. Nothing
 	# here invents a flight, launches a player or duplicates Walter.
@@ -159,6 +165,7 @@ func step(dt:float)->void:
 	if is_instance_valid(art):
 		p.model_root.add_child(art);art.position=Vector3(.28,p.body_h*.75,-.15);q.props[CASEY]=art
 func press(id:String,p:Pet)->bool:
+	if id==ROPE.ID:return rope_job.press(p)
 	if id==PATROL.ID:return patrol_job.press(p)
 	if id in MARKET.IDS:return market.press(id,p)
 	if main.guest or not main.is_playing() or main.get("in_cutscene")==true or not q._fresh(p):return false
@@ -201,6 +208,7 @@ func press(id:String,p:Pet)->bool:
 	Sfx.play("bell",p.global_position,-4.0,1.6,0.0)
 	return true
 func target(id:String,slot:int):
+	if id==ROPE.ID:return rope_job.actor() if q.state.get(id)=="on" and q.carrier_seat.get(id,0)==slot else null
 	if id==PATROL.ID:return patrol_job.actor() if q.state.get(id)=="on" and q.carrier_seat.get(id,0)==slot else null
 	if id in MARKET.IDS:return market.target(id,slot)
 	if id not in IDS or q.state.get(id)!="on" or q.carrier_seat.get(id,0)!=slot:return null
