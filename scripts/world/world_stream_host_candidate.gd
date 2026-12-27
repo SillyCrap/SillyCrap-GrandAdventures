@@ -32,6 +32,7 @@ var selected_decision:Dictionary={}
 var verified_package:RefCounted
 var build_profile:Dictionary={}
 var material_deferred_notice:=false
+var _snow_window_cache:Dictionary={}
 const SITES=preload("res://scripts/upper_route_checkpoints.gd")
 const SEATS=preload("res://scripts/world/lan_stream_seats.gd")
 
@@ -59,15 +60,20 @@ static func prepare(config:Dictionary)->Dictionary:
  if "--experimental-lowland-snow" in OS.get_cmdline_user_args():
   var lowland=load("res://scripts/lowland_snow_road.gd")
   low_rects=SNOW_PINS.rectangles({lowland.KEY:lowland.windows(load("res://scripts/valley.gd").pass_trail())})
- var low_support:=SNOW_PINS.apply(low_land,low_plan,config.lower_active,low_rects,permit)
+ # Current exact local-window API replaces only eager snow pins. The
+ # original registration, transport, terrain and Bowl permits stay intact.
+ var lazy_snow:=SNOW_PINS.supports_live_requests()
+ var low_support:Dictionary={"ok":true,"active":config.lower_active,"keys":PackedStringArray(),"batches":PackedStringArray()}
+ if not lazy_snow:low_support=SNOW_PINS.apply(low_land,low_plan,config.lower_active,low_rects,permit)
  if not low_support.ok:return _refuse("eager lower snow support refused")
  var low:Node3D=low_land.build_stream_candidate(low_plan,low_support.active,permit)
  if not is_instance_valid(low):return _refuse("actual lower baked runtime refused")
  var lrt:Node3D=low.get_meta("cell_stream")
  lrt.set_meta("eager_snow_support_batches",low_support.batches)
  lrt.set_meta("eager_snow_support_keys",low_support.keys)
+ lrt.set_meta("lazy_snow_support",lazy_snow)
  var rects:=SNOW_PINS.rectangles(load("res://scripts/snow_enemy_encounters.gd").STRETCHES)
- var high:=HIGH.compose(prepared,config.high_plan,config.high_active,rects,permit)
+ var high:=HIGH.compose(prepared,config.high_plan,config.high_active,rects,permit,lazy_snow)
  if high.is_empty():low.free();return _refuse("actual high provider refused")
  # Both actual providers share one optional budget. Native exact support
  # and certification are separate from cosmetic/proximity publication.
@@ -157,6 +163,23 @@ func initial_ready()->bool:
    if not scatter._rows.has(key) or int(scatter._rows[key].state)!=3:
     initial_blocker="snow road scatter support";return false # BatchState.READY
  return true
+
+## Host-only local snow support. Actual director passes an unshifted
+## authored window after a verified player's XYZ approach. Compute all
+## original jitter/clearance bounds once, then wait for native publication.
+func lazy_snow_support()->bool:
+ return admitted and selected_decision.get("mode")!="lan_guest" and runtimes.size()==2 and bool(runtimes[0].get_meta("lazy_snow_support",false)) and bool(runtimes[1].get_meta("lazy_snow_support",false))
+
+func snow_window_ready(data:Dictionary,lowland:bool)->bool:
+ if not lazy_snow_support():return false
+ var runtime:Node3D=runtimes[0 if lowland else 1]
+ var rects:=SNOW_PINS.rectangles({"local":[data]})
+ if rects.size()!=1:return false
+ var cache_key:=str(runtime.get_instance_id())+":"+str(rects[0])
+ if not _snow_window_cache.has(cache_key):
+  _snow_window_cache[cache_key]=SNOW_PINS.live_requirements(runtime,rects)
+ return SNOW_PINS.live_request_ready(runtime,_snow_window_cache[cache_key])
+
 
 func admit()->void:
  if initial_ready():

@@ -27,7 +27,7 @@ static func expected_bowl_digest(lite:bool)->String:
   return "2a31ff7f49d40d202e0b77e73becef3b0878ab656236a8a537de12e8f54f56b5" if lite else "565cbe4d424edcc378122f4ab6a4b14ed1b84d5d4fd6dc8610d311db45666d7e"
  return "c69c3a8e90c8acdfc0e5d7abc59ef4a1a9155b2270a687772ff501c242b3b66e" if lite else "ea6e4fc7235521e112c5cc1fdc868b48203789e4e3e0eb8a61b6744dcb352017"
 ## Pure detached builder, before any live layer replacement.
-static func compose(prepared:Resource,plan:Dictionary,active:Dictionary,snow_rects:Array=[],permit:RefCounted=null)->Dictionary:
+static func compose(prepared:Resource,plan:Dictionary,active:Dictionary,snow_rects:Array=[],permit:RefCounted=null,lazy_snow:=false)->Dictionary:
  if permit!=null:
   if not preload("res://scripts/land/cell_stream.gd").stream_allowed(permit):return _refuse("signed cell permit refused")
   if not permit.verify_prepared(prepared):return _refuse("exact prepared generation refused")
@@ -76,7 +76,8 @@ static func compose(prepared:Resource,plan:Dictionary,active:Dictionary,snow_rec
   # Original native face probe midpoint, entire cell and seam pinned.
   var at:Vector3=(rays[0][0]+rays[0][1])*.5
   selected.pins.append({"reason":"original full-resident BeeBowl appended batch overlaps high source cell "+key,"at":at,"requires_here":true,"registration_only":true})
- var support:Dictionary=load("res://scripts/world/snow_stream_support_pins.gd").apply(prepared,plan,selected,snow_rects,permit)
+ var support:Dictionary={"ok":true,"active":selected,"keys":PackedStringArray(),"batches":PackedStringArray()}
+ if not lazy_snow:support=load("res://scripts/world/snow_stream_support_pins.gd").apply(prepared,plan,selected,snow_rects,permit)
  if not support.ok:return _refuse("eager snow support refused")
  var root:Node3D=prepared.build_stream_candidate(plan,support.active,permit)
  if not is_instance_valid(root):return _refuse("actual high baked runtime refused")
@@ -93,6 +94,7 @@ static func compose(prepared:Resource,plan:Dictionary,active:Dictionary,snow_rec
  var rt:Node3D=root.get_meta("cell_stream")
  rt.set_meta("eager_snow_support_batches",support.batches)
  rt.set_meta("eager_snow_support_keys",support.keys)
+ rt.set_meta("lazy_snow_support",lazy_snow)
  root.set_meta("full_resident_bowl_appended",count)
  root.set_meta("bowl_overlap_pins",pinned.size())
  root.set_meta("bowl_delta",delta.digest)

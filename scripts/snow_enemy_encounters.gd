@@ -3,6 +3,7 @@ extends Node3D
 ## A full clear alone writes campaign state; the travel ledger handles rearm.
 const ENEMY := preload("res://scripts/snow_enemy.gd")
 const LOWLAND := preload("res://scripts/lowland_snow_road.gd")
+const STREAM_SEATS:=preload("res://scripts/world/lan_stream_seats.gd")
 # Stable campaign region IDs; multiple optional authored snow-road windows
 # are independently checked against current terrain, supports, structures and
 # checkpoints. Only ONE stretch per region is selected for a clear cycle.
@@ -169,8 +170,23 @@ func _forget_selection(group:Dictionary)->void:
 	group.interest_at=clock
 	group.diagnostic="awaiting_route_approach"
 
+func _lazy_snow_host():
+	var owner=main.get("world_stream_host") if "world_stream_host" in main else null
+	if is_instance_valid(owner) and owner.has_method("lazy_snow_support") and owner.lazy_snow_support():return owner
+	return null
+
+func _native_window_ready(id:String,data:Dictionary)->bool:
+	var owner=_lazy_snow_host()
+	if owner==null:return true # ordinary world retains original validation
+	# Selected rows may already contain jitter. Always request the exact
+	# original authored envelope, not a second shift or guessed radius.
+	for authored in available_stretches[id]:
+		if authored.key==data.key:
+			return owner.snow_window_ready(authored,LOWLAND.is_window(authored))
+	return false
+
 func _production_local_preflight()->bool:
-	return main.get_script()!=null and main.get_script().resource_path=="res://scripts/main.gd" and not main.get("_spawn_region_interest").is_empty()
+	return _lazy_snow_host()!=null or main.get_script()!=null and main.get_script().resource_path=="res://scripts/main.gd" and not main.get("_spawn_region_interest").is_empty()
 
 func _playing() -> bool:
 	return main.state == 1 and not main.guest and (main.net == null or main.net.mode == 0 or (main.net.mode == 1 and main.net.has_method("snow_actor_ready")))
@@ -252,8 +268,10 @@ func _physics_process(dt: float) -> void:
 	clock += dt
 	Game.snow_observe_travel(main, dt)
 	var current := {}
+	var lazy_host=_lazy_snow_host()
 	for seat in main.players:
 		if seat.leaving or (seat.remote and (main.net == null or main.net.mode != 1)) or not is_instance_valid(seat.pet): continue
+		if lazy_host!=null and STREAM_SEATS.actor(main,seat)==null:continue
 		var p: Node3D = seat.pet
 		current[seat.slot] = {"pet": p, "at": p.global_position,
 			"eligible": is_local_player(p)}
@@ -302,6 +320,15 @@ func _physics_process(dt: float) -> void:
 						group.selection_started=false;group.selection_tries=0;group.selection_order=[];group.retry_at=0.
 						group.diagnostic="awaiting_route_approach"
 					else:
+						# A partial subset biases jitter selection and consumes
+						# retry/RNG budget while absent colliders could hide
+						# obstacles. Request every nearby original envelope.
+						var native_ready:=true
+						for candidate in nearby:
+							if not _native_window_ready(id,candidate):native_ready=false
+						if not native_ready:
+							group.diagnostic="awaiting_native_window"
+							continue
 						var grounded:Array=[]
 						for candidate in nearby:
 							var uv:Vector2=candidate.center
@@ -352,6 +379,10 @@ func _physics_process(dt: float) -> void:
 			# under someone walking, fighting, jumping or pausing inside.
 			if _other_pack_close(id):
 				group.diagnostic="neighbor_encounter_active"
+			elif not _native_window_ready(id,group.stretch):
+				# Never roll from an incomplete native window. There is no
+				# mid-zone late spawn if a future visit has lost support.
+				group.diagnostic="awaiting_native_window"
 			elif _roll_entry(id,entry.global_position.y):
 				_spawn(id, entry)
 			else:
@@ -799,8 +830,10 @@ func _shuffle(list: Array) -> void:
 func _occupied_stretch(data: Dictionary) -> bool:
 	if data.is_empty(): return false
 	var bounds: Rect2 = data.bounds.grow(EXIT_MARGIN)
+	var lazy_host=_lazy_snow_host()
 	for seat in main.players:
 		if seat.leaving or (seat.remote and (main.net == null or main.net.mode != 1)) or not is_instance_valid(seat.pet): continue
+		if lazy_host!=null and STREAM_SEATS.actor(main,seat)==null:continue
 		var p: Node3D = seat.pet
 		if p.roster_dormant or p.puppet: continue
 		var at := p.global_position

@@ -114,9 +114,15 @@ func run()->void:
  if not is_instance_valid(director):printerr("WORLD HOST missing original enemy director");await finish(2);return
  var enemy_status:Dictionary=director.encounter_status()
  printerr("WORLD HOST actual snow enemy selection ",enemy_status)
+ var lazy_snow:bool=route_gate.lazy_snow_support()
  for id in ["snow_east_approach","snow_west_approach"]:
-  if director.selected_stretch(id).is_empty() or not director._stretch_supported(director.selected_stretch(id)):
-   printerr("WORLD HOST original enemy region failed native support ",id);await finish(2);return
+  if lazy_snow:
+   # From the actual distant home, no eager road selection or chance roll.
+   # Local native envelope/entry parity is a separate scoped encounter test.
+   if not director.selected_stretch(id).is_empty() or enemy_status[id].attempts!=0 or enemy_status[id].entry_rolls!=0:
+    printerr("WORLD HOST distant snow region consumed preflight at home ",id);await finish(2);return
+  elif director.selected_stretch(id).is_empty() or not director._stretch_supported(director.selected_stretch(id)):
+   printerr("WORLD HOST original eager enemy region failed native support ",id);await finish(2);return
  pets=[game.player(1).pet,game.player(2).pet];space=root.world_3d.direct_space_state
  for p in pets:respawns[p]=0;p.respawned.connect(func():respawns[p]+=1)
  # Actual registered save/checkpoint targets, not a hand-picked arbitrary
@@ -203,7 +209,7 @@ func run()->void:
  var registry:Dictionary=capture.write_draft(game,source_commit)
  printerr("COMBINED actual checkpoint draft ",registry)
  if registry.is_empty():await finish(9);return
- var observed_routes:Array=["actual_stump_two_seat_fresh_ui","actual_west_74_point_out_and_back","actual_registered_upper_checkpoint_approach","actual_east_west_selected_native_snow_support","actual_queen_cave_mouth_to_deep_corridor","actual_lantern_jade_bog_named_portals_native","actual_bear_to_moving_cloud_two_rider_lease"]
+ var observed_routes:Array=["actual_stump_two_seat_fresh_ui","actual_west_74_point_out_and_back","actual_registered_upper_checkpoint_approach","actual_distant_snow_cold_before_approach" if lazy_snow else "actual_east_west_selected_native_snow_support","actual_queen_cave_mouth_to_deep_corridor","actual_lantern_jade_bog_named_portals_native","actual_bear_to_moving_cloud_two_rider_lease"]
  var evidence:={"source_commit":source_commit,"engine":Engine.get_version_info(),"build_profile":route_gate.build_profile,"mode":game.world_stream_decision.mode,"actual_seats":game.world_stream_decision.seats,"route_checks":observed_routes,"initial_lower":ready_before,"initial_high":high_before,"all_initial_native_fires":56,"same_cave_fire_id":initial_cave_fire,"actual_saved_sha":saved_sha,"exact_final_checkpoint_pads":[g.checkpoint_spawn_for(1),g.checkpoint_spawn_for(2)],"native_final":route_gate.diagnostic(),"source_draft_only":true}
  for path in ["user://building_stream_host_native_acceptance.log","user://world_stream_host_native_acceptance.log"]:
   var report:=FileAccess.open(path,FileAccess.WRITE)
