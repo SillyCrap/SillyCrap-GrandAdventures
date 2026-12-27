@@ -73,6 +73,8 @@ var _police_revision:=-1
 # One shared, nearby Tarot visual lease and seat-private ownership projection.
 const MAP_WIRE:=preload("res://scripts/lan_shop_map.gd")
 const WARDROBE:=preload("res://scripts/cosmetic_wardrobe.gd")
+const COSMETIC_SIGNS:=preload("res://scripts/cosmetic_shop_signs.gd")
+var guest_wardrobe_notices:Dictionary={}
 var guest_wardrobe:Array=[]
 var guest_worn:Dictionary={}
 var guest_wardrobe_result:=""
@@ -1589,6 +1591,8 @@ func _sync_wardrobe(only_peer:int=0)->void:
 	var g=get_node_or_null("/root/Game")
 	if g==null:return
 	var worn:Dictionary=g.wardrobe.worn(main)
+	var notices:=COSMETIC_SIGNS.stolen_state(main.folk.shop_stock if is_instance_valid(main.get("folk")) and "shop_stock" in main.folk else null)
+	if not COSMETIC_SIGNS.valid_stolen_state(notices):return
 	for id in guests:
 		if only_peer!=0 and id!=only_peer:continue
 		var guest_row:Dictionary=guests[id]
@@ -1596,19 +1600,19 @@ func _sync_wardrobe(only_peer:int=0)->void:
 		var rows:Array=g.wardrobe.projection(main,slot)
 		var ack:int=guest_row.get("wardrobe_ack",0)
 		var result:String=guest_row.get("wardrobe_result","")
-		var projection:Array=[rows,worn,ack,result]
+		var projection:Array=[rows,worn,ack,result,notices]
 		if projection==guest_row.get("wardrobe_projection",[]):continue
 		guest_row["wardrobe_projection"]=projection.duplicate(true)
 		var rev:int=int(guest_row.get("wardrobe_revision",0))+1
 		guest_row["wardrobe_revision"]=rev
-		rpc_id(id,"_wardrobe_state",slot,rev,rows,worn,ack,result)
+		rpc_id(id,"_wardrobe_state",slot,rev,rows,worn,ack,result,notices)
 
 @rpc("authority","reliable")
-func _wardrobe_state(slot:int,rev:int,rows:Array,worn:Dictionary,ack:int,result:String)->void:
-	if not is_guest() or slot!=my_slot or rev<=_wardrobe_revision or ack<0 or ack>_wardrobe_serial or not WARDROBE.validate_view(rows,worn):return
+func _wardrobe_state(slot:int,rev:int,rows:Array,worn:Dictionary,ack:int,result:String,notices:Dictionary)->void:
+	if not is_guest() or slot!=my_slot or rev<=_wardrobe_revision or ack<0 or ack>_wardrobe_serial or not WARDROBE.validate_view(rows,worn) or not COSMETIC_SIGNS.valid_stolen_state(notices):return
 	if result not in ["","ok","unavailable","already_owned","too_far","sold_out","no_gold","busy"]:return
 	_wardrobe_revision=rev;_wardrobe_ack=ack;guest_wardrobe=rows.duplicate(true);guest_worn=worn.duplicate()
-	guest_wardrobe_result=result
+	guest_wardrobe_result=result;guest_wardrobe_notices=notices.duplicate()
 	for p in main.all_pets():
 		if is_instance_valid(p) and p.puppet:p.set_meta(&"cosmetic_remote_id",guest_worn.get(p.who,""))
 
@@ -1635,7 +1639,8 @@ func _wardrobe_request(serial:int,id:String,action:String)->void:
 	_sync_wardrobe(sender)
 
 func _clear_wardrobe_guest()->void:
-	guest_wardrobe.clear();guest_worn.clear();guest_wardrobe_result=""
+	guest_wardrobe.clear();guest_worn.clear();guest_wardrobe_result="";guest_wardrobe_notices.clear()
+	if is_instance_valid(main) and is_instance_valid(main.get("folk")) and "cosmetic_signs" in main.folk and is_instance_valid(main.folk.cosmetic_signs):main.folk.cosmetic_signs.clear()
 	_wardrobe_serial=0;_wardrobe_ack=0;_wardrobe_revision=-1
 	if is_instance_valid(main):
 		for p in main.all_pets():

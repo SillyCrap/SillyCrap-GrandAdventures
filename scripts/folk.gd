@@ -145,6 +145,8 @@ const SIGNS := {"milk": ["MILK BAR", Color(0.95, 0.95, 1.0)], "gloves": ["GLOVES
 	"song": ["MUSIC", Color(0.6, 0.3, 0.85)], "eggs": ["EGGS", Color(1.0, 0.85, 0.3)], "insult": ["INSULTS", Color(0.3, 0.65, 0.25)]}
 const SHOP_STOCK := preload("res://scripts/shop_stock.gd")
 const WARDROBE:=preload("res://scripts/cosmetic_wardrobe.gd")
+const COSMETIC_SIGNS:=preload("res://scripts/cosmetic_shop_signs.gd")
+var cosmetic_signs:Node3D
 var shop_stock = SHOP_STOCK.new()
 var sales := 0                       # things bought (tests)
 var stolen := 0                      # honey the cats have nicked (tests)
@@ -245,6 +247,8 @@ func setup(main_) -> Folk:
 	main = main_
 	name = "Folk"
 	_configure_shop_stock()
+	cosmetic_signs=COSMETIC_SIGNS.new().setup(main_,self)
+	add_child(cosmetic_signs)
 	return self
 
 
