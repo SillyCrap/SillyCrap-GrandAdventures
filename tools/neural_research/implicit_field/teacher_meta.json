@@ -1,0 +1,65 @@
+{
+  "source": "honey_jar.glb",
+  "git_blob_sha1": "c9cb1b6febcd71fb7a84137018d15db873dabf1f",
+  "vertices": 8962,
+  "triangles": 6000,
+  "normalized_center": [
+    0.0,
+    0.0,
+    0.5
+  ],
+  "scale": 0.620891273021698,
+  "bounds": [
+    [
+      -0.8999999761581421,
+      -0.8338084816932678,
+      -0.8052939772605896
+    ],
+    [
+      0.8999999761581421,
+      0.8338084816932678,
+      0.8052939772605896
+    ]
+  ],
+  "grid_shape": [
+    128,
+    128,
+    128
+  ],
+  "angles": [
+    [
+      0,
+      15
+    ],
+    [
+      27,
+      18
+    ],
+    [
+      89,
+      12
+    ],
+    [
+      144,
+      34
+    ],
+    [
+      195,
+      8
+    ],
+    [
+      265,
+      25
+    ],
+    [
+      322,
+      5
+    ],
+    [
+      115,
+      60
+    ]
+  ],
+  "train_only_reference_view": 0,
+  "teacher": "exact original triangle BVH, source UV texture sampled offline and geometric direct light; no neural output used"
+}

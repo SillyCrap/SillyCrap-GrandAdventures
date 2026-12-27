@@ -1,0 +1,156 @@
+{
+  "summary": {
+    "iou": 0.9729301953875648,
+    "precision": 0.9729301953875648,
+    "recall": 1.0,
+    "depth_mae_normalized": 0.012246525846421719,
+    "depth_rmse_normalized": 0.05408524562205587,
+    "depth_median_normalized": 0.004071269716535296,
+    "depth_mae_meters_source_units": 0.0076037610228779084,
+    "flat_card_iou": 0.781830469017069,
+    "collision_box_iou": 0.5336398056485623,
+    "photo_coverage_mean": 0.3561197040336473
+  },
+  "frames": [
+    {
+      "iou": 0.9718074150360453,
+      "precision": 0.9718074150360453,
+      "recall": 1.0,
+      "depth_mae_normalized": 0.011076080612838268,
+      "depth_rmse_normalized": 0.03891400992870331,
+      "depth_median_normalized": 0.004445672035217285,
+      "common": 60392,
+      "predicted_pixels": 62144,
+      "teacher_pixels": 60392,
+      "view": 1,
+      "angle": [
+        27,
+        18
+      ],
+      "photo_coverage_mean": 0.7522419095039368,
+      "flat_card_iou": 0.8489121488360536,
+      "collision_box_iou": 0.5115365068609182,
+      "depth_mae_meters_source_units": 0.006877041791796101
+    },
+    {
+      "iou": 0.9731695213976489,
+      "precision": 0.9731695213976489,
+      "recall": 1.0,
+      "depth_mae_normalized": 0.010679414495825768,
+      "depth_rmse_normalized": 0.047562383115291595,
+      "depth_median_normalized": 0.0046234130859375,
+      "common": 56873,
+      "predicted_pixels": 58441,
+      "teacher_pixels": 56873,
+      "view": 2,
+      "angle": [
+        89,
+        12
+      ],
+      "photo_coverage_mean": 0.30767643451690674,
+      "flat_card_iou": 0.7141627844871072,
+      "collision_box_iou": 0.6621454850277092,
+      "depth_mae_meters_source_units": 0.006630755261439636
+    },
+    {
+      "iou": 0.9740686274509804,
+      "precision": 0.9740686274509804,
+      "recall": 1.0,
+      "depth_mae_normalized": 0.011881575919687748,
+      "depth_rmse_normalized": 0.05369601398706436,
+      "depth_median_normalized": 0.003801584243774414,
+      "common": 59613,
+      "predicted_pixels": 61200,
+      "teacher_pixels": 59613,
+      "view": 3,
+      "angle": [
+        144,
+        34
+      ],
+      "photo_coverage_mean": 0.13909010589122772,
+      "flat_card_iou": 0.7604036435077692,
+      "collision_box_iou": 0.48006861229223036,
+      "depth_mae_meters_source_units": 0.007377166798278878
+    },
+    {
+      "iou": 0.970382543595362,
+      "precision": 0.970382543595362,
+      "recall": 1.0,
+      "depth_mae_normalized": 0.011392240412533283,
+      "depth_rmse_normalized": 0.05956659093499184,
+      "depth_median_normalized": 0.003978729248046875,
+      "common": 53143,
+      "predicted_pixels": 54765,
+      "teacher_pixels": 53143,
+      "view": 4,
+      "angle": [
+        195,
+        8
+      ],
+      "photo_coverage_mean": 0.007220007479190826,
+      "flat_card_iou": 0.8110078071852019,
+      "collision_box_iou": 0.5264497850335823,
+      "depth_mae_meters_source_units": 0.007073342652307024
+    },
+    {
+      "iou": 0.9764060841881853,
+      "precision": 0.9764060841881853,
+      "recall": 1.0,
+      "depth_mae_normalized": 0.013242331333458424,
+      "depth_rmse_normalized": 0.05974559113383293,
+      "depth_median_normalized": 0.004258990287780762,
+      "common": 55206,
+      "predicted_pixels": 56540,
+      "teacher_pixels": 55206,
+      "view": 5,
+      "angle": [
+        265,
+        25
+      ],
+      "photo_coverage_mean": 0.26146623492240906,
+      "flat_card_iou": 0.8091704930013822,
+      "collision_box_iou": 0.5398591824760415,
+      "depth_mae_meters_source_units": 0.00822204795940612
+    },
+    {
+      "iou": 0.9677652957014204,
+      "precision": 0.9677652957014204,
+      "recall": 1.0,
+      "depth_mae_normalized": 0.015466905198991299,
+      "depth_rmse_normalized": 0.07298034429550171,
+      "depth_median_normalized": 0.004076480865478516,
+      "common": 52119,
+      "predicted_pixels": 53855,
+      "teacher_pixels": 52119,
+      "view": 6,
+      "angle": [
+        322,
+        5
+      ],
+      "photo_coverage_mean": 0.7122213244438171,
+      "flat_card_iou": 0.8089841772668637,
+      "collision_box_iou": 0.4907165050371905,
+      "depth_mae_meters_source_units": 0.009603266458707627
+    },
+    {
+      "iou": 0.9769118803433103,
+      "precision": 0.9769118803433103,
+      "recall": 1.0,
+      "depth_mae_normalized": 0.011987132951617241,
+      "depth_rmse_normalized": 0.046131785959005356,
+      "depth_median_normalized": 0.0033140182495117188,
+      "common": 58391,
+      "predicted_pixels": 59771,
+      "teacher_pixels": 58391,
+      "view": 7,
+      "angle": [
+        115,
+        60
+      ],
+      "photo_coverage_mean": 0.3129219114780426,
+      "flat_card_iou": 0.7201722288351041,
+      "collision_box_iou": 0.5247025628122641,
+      "depth_mae_meters_source_units": 0.007442706238209973
+    }
+  ]
+}

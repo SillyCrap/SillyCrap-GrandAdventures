@@ -1,0 +1,110 @@
+{
+  "training_patches": 84000,
+  "heldout_patches": 24000,
+  "input_file_resolution": 4096,
+  "patch_size": 8,
+  "models": {
+    "16": {
+      "linear": {
+        "rgb_psnr": 30.806415557861328,
+        "normal_rgb_psnr": 28.734189987182617,
+        "roughness_psnr": 36.83183288574219,
+        "combined_mae": 0.019665328785777092
+      },
+      "neural": {
+        "rgb_psnr": 31.292709350585938,
+        "normal_rgb_psnr": 28.956024169921875,
+        "roughness_psnr": 37.323307037353516,
+        "combined_mae": 0.01847386732697487
+      },
+      "latent_bytes_per_patch": 16,
+      "reference_bytes_per_patch": 448,
+      "Snow": {
+        "rgb_psnr": 35.27239990234375,
+        "normal_rgb_psnr": 25.647216796875,
+        "roughness_psnr": 43.18296432495117,
+        "combined_mae": 0.0213440153747797
+      },
+      "Stone": {
+        "rgb_psnr": 27.861679077148438,
+        "normal_rgb_psnr": 29.723918914794922,
+        "roughness_psnr": 34.18411636352539,
+        "combined_mae": 0.026102500036358833
+      },
+      "Wood": {
+        "rgb_psnr": 35.257225036621094,
+        "normal_rgb_psnr": 44.16080856323242,
+        "roughness_psnr": 38.97370147705078,
+        "combined_mae": 0.007975086569786072
+      }
+    },
+    "32": {
+      "linear": {
+        "rgb_psnr": 31.630470275878906,
+        "normal_rgb_psnr": 31.164854049682617,
+        "roughness_psnr": 38.643898010253906,
+        "combined_mae": 0.01611850969493389
+      },
+      "neural": {
+        "rgb_psnr": 32.18994140625,
+        "normal_rgb_psnr": 31.489553451538086,
+        "roughness_psnr": 39.06000900268555,
+        "combined_mae": 0.014915797859430313
+      },
+      "latent_bytes_per_patch": 32,
+      "reference_bytes_per_patch": 448,
+      "Snow": {
+        "rgb_psnr": 36.48250961303711,
+        "normal_rgb_psnr": 27.73261833190918,
+        "roughness_psnr": 44.825164794921875,
+        "combined_mae": 0.01737441122531891
+      },
+      "Stone": {
+        "rgb_psnr": 28.572067260742188,
+        "normal_rgb_psnr": 33.72748947143555,
+        "roughness_psnr": 35.86573791503906,
+        "combined_mae": 0.020802311599254608
+      },
+      "Wood": {
+        "rgb_psnr": 36.98854064941406,
+        "normal_rgb_psnr": 45.654510498046875,
+        "roughness_psnr": 40.91806411743164,
+        "combined_mae": 0.006570666562765837
+      }
+    },
+    "64": {
+      "linear": {
+        "rgb_psnr": 32.863983154296875,
+        "normal_rgb_psnr": 34.034156799316406,
+        "roughness_psnr": 41.57791519165039,
+        "combined_mae": 0.012595226056873798
+      },
+      "neural": {
+        "rgb_psnr": 33.622947692871094,
+        "normal_rgb_psnr": 34.34759521484375,
+        "roughness_psnr": 41.824989318847656,
+        "combined_mae": 0.011361939832568169
+      },
+      "latent_bytes_per_patch": 64,
+      "reference_bytes_per_patch": 448,
+      "Snow": {
+        "rgb_psnr": 38.54444122314453,
+        "normal_rgb_psnr": 30.312307357788086,
+        "roughness_psnr": 47.6275634765625,
+        "combined_mae": 0.01308598555624485
+      },
+      "Stone": {
+        "rgb_psnr": 29.771013259887695,
+        "normal_rgb_psnr": 37.89588928222656,
+        "roughness_psnr": 38.5126838684082,
+        "combined_mae": 0.016147973015904427
+      },
+      "Wood": {
+        "rgb_psnr": 39.534446716308594,
+        "normal_rgb_psnr": 48.626564025878906,
+        "roughness_psnr": 44.06835174560547,
+        "combined_mae": 0.004851860459893942
+      }
+    }
+  }
+}

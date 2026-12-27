@@ -1,0 +1,110 @@
+{
+  "train_pixels": 573680,
+  "validation_pixels": 796934,
+  "box_reference_coverage": [
+    [
+      490051,
+      490051
+    ],
+    [
+      552247,
+      552247
+    ],
+    [
+      660311,
+      660311
+    ]
+  ],
+  "metrics": {
+    "candidate_iou": 0.7089133601701162,
+    "visible_color_psnr": 14.406875610351562,
+    "visible_depth_mae": 0.12670226395130157
+  },
+  "proxy_triangles": 36,
+  "frames": {
+    "train": 64,
+    "heldout": 16
+  },
+  "full_composite": [
+    {
+      "frame": "frame_004",
+      "silhouette_iou": 0.7361318700089678,
+      "foreground_union_psnr": 16.16844367980957
+    },
+    {
+      "frame": "frame_009",
+      "silhouette_iou": 0.4630414585994658,
+      "foreground_union_psnr": 12.47671127319336
+    },
+    {
+      "frame": "frame_014",
+      "silhouette_iou": 0.5222795815785899,
+      "foreground_union_psnr": 17.268634796142578
+    },
+    {
+      "frame": "frame_019",
+      "silhouette_iou": 0.6022407954463578,
+      "foreground_union_psnr": 12.367822647094727
+    },
+    {
+      "frame": "frame_024",
+      "silhouette_iou": 0.6257347476521856,
+      "foreground_union_psnr": 16.46375846862793
+    },
+    {
+      "frame": "frame_029",
+      "silhouette_iou": 0.6523501386617365,
+      "foreground_union_psnr": 14.276439666748047
+    },
+    {
+      "frame": "frame_034",
+      "silhouette_iou": 0.5792153515613503,
+      "foreground_union_psnr": 15.547952651977539
+    },
+    {
+      "frame": "frame_039",
+      "silhouette_iou": 0.5409490333919157,
+      "foreground_union_psnr": 14.266508102416992
+    },
+    {
+      "frame": "frame_044",
+      "silhouette_iou": 0.6949593994178029,
+      "foreground_union_psnr": 15.807190895080566
+    },
+    {
+      "frame": "frame_049",
+      "silhouette_iou": 0.5033983162252119,
+      "foreground_union_psnr": 14.095745086669922
+    },
+    {
+      "frame": "frame_054",
+      "silhouette_iou": 0.6048692926126308,
+      "foreground_union_psnr": 17.410451889038086
+    },
+    {
+      "frame": "frame_059",
+      "silhouette_iou": 0.5794358105619798,
+      "foreground_union_psnr": 14.201644897460938
+    },
+    {
+      "frame": "frame_064",
+      "silhouette_iou": 0.5406448162579265,
+      "foreground_union_psnr": 15.341236114501953
+    },
+    {
+      "frame": "frame_069",
+      "silhouette_iou": 0.7169253510716925,
+      "foreground_union_psnr": 16.49649429321289
+    },
+    {
+      "frame": "frame_074",
+      "silhouette_iou": 0.4820537039535825,
+      "foreground_union_psnr": 13.367528915405273
+    },
+    {
+      "frame": "frame_079",
+      "silhouette_iou": 0.5070006987758482,
+      "foreground_union_psnr": 15.909448623657227
+    }
+  ]
+}

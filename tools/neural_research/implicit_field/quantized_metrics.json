@@ -1,0 +1,41 @@
+{
+  "mean_iou": 0.9729241994992676,
+  "mean_depth_mae_meters_source_units": 0.0075860644158508095,
+  "views": [
+    {
+      "view": 1,
+      "iou": 0.9718543312788658,
+      "depth_mae_meters_source_units": 0.0068875630386173725
+    },
+    {
+      "view": 2,
+      "iou": 0.9730696186288432,
+      "depth_mae_meters_source_units": 0.006611009128391743
+    },
+    {
+      "view": 3,
+      "iou": 0.9741482147234252,
+      "depth_mae_meters_source_units": 0.007371105719357729
+    },
+    {
+      "view": 4,
+      "iou": 0.9703293894244814,
+      "depth_mae_meters_source_units": 0.007030251435935497
+    },
+    {
+      "view": 5,
+      "iou": 0.9764233537911884,
+      "depth_mae_meters_source_units": 0.008214893750846386
+    },
+    {
+      "view": 6,
+      "iou": 0.9677652957014204,
+      "depth_mae_meters_source_units": 0.009579791687428951
+    },
+    {
+      "view": 7,
+      "iou": 0.9768791929466482,
+      "depth_mae_meters_source_units": 0.007407836150377989
+    }
+  ]
+}
