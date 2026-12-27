@@ -176,6 +176,7 @@ func _authorized(source: Node, allow_menu: bool = false) -> bool:
 func _deliberate_ram(epoch: int, force: float) -> bool:
 	if not is_finite(force) or force < .89 or force > 1.41 or epoch <= last_ram or epoch <= 0 or epoch != player.snow_ram_epoch: return false
 	match player.snow_ram_kind:
+		"roster": return player.moves.sweep_live
 		"charge": return player.charging > 0.0
 		"butt": return player.butt > 0.0
 		"scoot": return player.scooting

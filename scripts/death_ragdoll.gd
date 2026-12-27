@@ -204,8 +204,10 @@ func build_physics(push:Vector3,velocity_:Vector3,old_world:Dictionary)->bool:
   joint.name="DeathJoint_%d"%i
   joint.exclude_nodes_from_collision=true
   var kind:=_part_kind(String(sk.get_bone_name(i)))
-  joint.swing_span=24.0 if kind=="core" else 48.0 if kind=="neck" or kind=="head" else 54.0 if kind=="limb" else 65.0
-  joint.twist_span=12.0 if kind=="core" else 25.0 if kind=="neck" or kind=="head" else 28.0 if kind=="limb" else 35.0
+  # ConeTwistJoint3D displays degrees in the editor, but the properties
+  # are radians. Keep the authored ranges on real physics joints.
+  joint.swing_span=deg_to_rad(24.0 if kind=="core" else 48.0 if kind=="neck" or kind=="head" else 54.0 if kind=="limb" else 65.0)
+  joint.twist_span=deg_to_rad(12.0 if kind=="core" else 25.0 if kind=="neck" or kind=="head" else 28.0 if kind=="limb" else 35.0)
   add_child(joint)
   joint.global_transform=Transform3D(body.global_basis,body.global_position)
   joint.node_a=joint.get_path_to(ancestor);joint.node_b=joint.get_path_to(body)
@@ -228,6 +230,17 @@ func anchor()->Vector3:
  if is_instance_valid(body):return body.global_position
  if cached_pose.has(anchor_bone) and is_instance_valid(sk):return sk.global_transform*cached_pose[anchor_bone].origin
  return pet.global_position+Vector3.UP*pet.body_h*.4
+
+## Cloth ticks outside SkeletonModifier3D evaluation, where the skeleton
+## has its animated pose again. Read one physical or replicated anchor
+## directly, without building another full pose dictionary for each pin.
+func attachment_pose(i:int)->Transform3D:
+ var body:RigidBody3D=bodies.get(i)
+ if is_instance_valid(body):
+  var world:=Transform3D(body.global_basis.scaled_local(world_scales[i]),body.global_position)
+  return sk.global_transform.affine_inverse()*world
+ if cached_pose.has(i):return cached_pose[i]
+ return sk.get_bone_global_pose(i)
 
 func live_pose()->Dictionary:
  if not is_instance_valid(sk):return {}

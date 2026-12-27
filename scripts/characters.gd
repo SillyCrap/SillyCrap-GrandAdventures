@@ -2,8 +2,8 @@ extends RefCounted
 class_name Characters
 ## Who the players can be. Player 1 starts as Stiffles, player 2 as Larry, the rest as the next free one;
 ## anyone can change who they are from the pause menu ("Play as").
-## All characters have a second jump; Walter flaps. Goat kit has a higher first hop and X headbutt.
-## Llama kit has faster ground movement and X glide.
+## All characters have a second jump. Walter flaps. The kit preserves pace,
+## step pitch and bounce height. Pet and roster_moves select actions by model.
 ## The townsfolk play in their own bodies (assets/models/folk, made 1 m tall: [height] sizes them).
 ## Chef Whiskers uses the dock chef rig. Other cats, rats, Bear, Medusa and the Queen Bee remain NPCs.
 

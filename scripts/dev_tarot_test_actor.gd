@@ -169,6 +169,7 @@ func _clear_sight() -> bool:
 
 func _deliberate_attack() -> bool:
 	match player.snow_ram_kind:
+		"roster": return player.moves.sweep_live
 		"charge":return player.charging>0.0
 		"butt":return player.butt>0.0
 		"scoot":return player.scooting

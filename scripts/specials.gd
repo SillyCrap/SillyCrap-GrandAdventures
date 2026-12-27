@@ -1,6 +1,6 @@
 extends RefCounted
 class_name Specials
-## The townsfolk's own moves, for whoever is them: a player playing them (on X, see Pet._action), or the
+## The townsfolk's own moves, triggered by player controls or the
 ## townsfolk themselves now and then.
 ##  - Casey drinks: everyone near him chills right out. Power-ups wear off on the spot, fights stop, and
 ##    they all slow down for a bit.
@@ -204,21 +204,7 @@ static func flip(who: Node3D, main) -> void:
 
 static func weed(who: Node3D, main) -> void:
 	_say(who, "Heh. Heh heh. *puff*")
-	var cloud := CPUParticles3D.new()                                  # a big sweet golden-green cloud
-	cloud.one_shot = true; cloud.emitting = true; cloud.explosiveness = 0.6
-	cloud.amount = 40; cloud.lifetime = 4.0
-	cloud.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE; cloud.emission_sphere_radius = 1.5
-	cloud.direction = Vector3.UP; cloud.spread = 80.0; cloud.gravity = Vector3(0, 0.15, 0)
-	cloud.initial_velocity_min = 0.5; cloud.initial_velocity_max = 2.0
-	cloud.scale_amount_min = 1.5; cloud.scale_amount_max = 3.5
-	var q := QuadMesh.new(); q.size = Vector2(1, 1)
-	var mat := StandardMaterial3D.new(); mat.albedo_color = Color(0.8, 0.85, 0.45, 0.35)
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES; mat.albedo_texture = WaterFx._soft_dot()
-	q.material = mat; cloud.mesh = q
-	who.get_tree().current_scene.add_child(cloud) if who.get_tree().current_scene else who.get_parent().add_child(cloud)
-	cloud.global_position = who.global_position + Vector3.UP
-	who.get_tree().create_timer(5.0, false).timeout.connect(cloud.queue_free)
+	SmokePlume.burst_at(who,who.global_position + Vector3.UP*.76,Vector3.UP,"honey haze")
 	for o in near(main, who.global_position, 7.0, who):
 		o.set_meta("reversed_until", now() + WEED)
 		Anime.emote(o, "dizzy", 1.5)

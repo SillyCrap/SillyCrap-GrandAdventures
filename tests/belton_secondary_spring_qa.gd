@@ -27,7 +27,7 @@ func run() -> void:
 		var pet=load("res://scripts/pet.gd").new()
 		pet.setup(Characters.named("Belton"),"p%d_"%(i+1))
 		pet.controlled=true
-		pet.global_position=Vector3(-3.0+i*6.0,0.11,-14.0)
+		pet.position=Vector3(-3.0+i*6.0,0.11,-14.0)
 		pet.facing=Vector3.BACK
 		pet.forced={"move":Vector3.ZERO}
 		room.add_child(pet)

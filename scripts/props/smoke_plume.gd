@@ -29,6 +29,26 @@ static var KINDS := {
 	"queen's bowl": {"from": 0.050, "up": 0.34, "hot": 0.40, "cool": 0.12, "grow": 0.085, "mix": 0.06, "stir": 0.40, "life": 4.6, "many": 96, "thick": 0.26, "thin": 0.70, "wisp": 0.95, "seen": 30.0, "glow": 0.06, "self": 0.14, "tint": Color("ead3a0")},      # (thick, slow and close together: one trail of it)
 	"honey bowl": {"from": 0.018, "up": 0.30, "hot": 0.42, "cool": 0.18, "grow": 0.034, "mix": 0.07, "stir": 0.45, "life": 2.8, "many": 46, "thick": 0.38, "thin": 0.75, "wisp": 0.95, "seen": 20.0, "glow": 0.10, "self": 0.18, "tint": Color("f3d58e")},
 	"exhale": {"from": 0.035, "up": 1.15, "hot": 0.30, "cool": 0.8, "grow": 0.07, "mix": 0.10, "stir": 0.5, "life": 2.0, "many": 40, "thick": 0.46, "thin": 0.60, "wisp": 1.1, "seen": 19.0, "glow": 0.0, "self": 0.0, "tint": Color("dcd6c4"), "burst": 0.55},
+	# Moving exhaust is one world-space trail. The other bursts stay behind
+	# after the actor moves away. Every preset uses the existing billow atlas.
+	"fart": {"from": .39, "up": 1.5, "hot": .62, "cool": .58, "grow": .19, "mix": .14, "stir": 1.45,
+		"life": 2.2, "many": 32, "thick": .83, "thin": .61, "wisp": .94, "seen": 33., "glow": 0.,
+		"self": .16, "tint": Color(.62,.85,.35), "burst": .48},
+	"fart flight": {"from": .225, "up": 2.1, "hot": .62, "cool": .84, "grow": .31, "mix": .12, "stir": 1.25,
+		"life": .84, "many": 24, "thick": .92, "thin": .63, "wisp": .93, "seen": 45., "glow": 0.,
+		"self": .19, "tint": Color(.62,.85,.35), "burst": 1.4},
+	"return": {"from": .38, "up": .9, "hot": .54, "cool": .8, "grow": .4, "mix": .17, "stir": .95,
+		"life": .75, "many": 20, "thick": .87, "thin": .68, "wisp": 1., "seen": 35., "glow": 0.,
+		"self": .26, "tint": Color(.94,.97,1.), "burst": .18},
+	"chin skid": {"from": .14, "up": .80, "hot": .18, "cool": .76, "grow": .28, "mix": .14, "stir": .70,
+		"life": .65, "many": 14, "thick": .61, "thin": .76, "wisp": .96, "seen": 28., "glow": 0.,
+		"self": .12, "tint": Color(.77,.69,.55), "burst": INF},
+	"honey haze": {"from": .78, "up": .86, "hot": .48, "cool": .58, "grow": .15, "mix": .17, "stir": 1.06,
+		"life": 3.35, "many": 36, "thick": .68, "thin": .74, "wisp": .94, "seen": 29., "glow": .05,
+		"self": .1, "tint": Color(.8,.85,.45), "burst": 1.12},
+	"map scent": {"from": .115, "up": 6.3, "hot": .08, "cool": .55, "grow": .067, "mix": .04, "stir": .44,
+		"life": 1.3, "many": 45, "thick": .69, "thin": .58, "wisp": .87, "seen": 37., "glow": .1,
+		"self": .28, "tint": Color(1.,.83,.31), "burst": 4.},
 }
 const FINE := 1.0 / 20.0
 static var light := OS.has_feature("mobile")      # fewer puffs: for phones and the Deck (game_graphics.gd says when)
@@ -74,6 +94,18 @@ var _eye: VisibleOnScreenNotifier3D
 var _r := RandomNumberGenerator.new()
 static var _noise: FastNoiseLite
 static var _shoves: Array = []            # [where, push, reach, till (ms)]
+
+
+## A finite burst has no warm-up history, even when it starts off camera.
+## The owner controls its lifetime. Individual wisps stay in world space.
+static func burst_at(owner_node: Node, at: Vector3, axis: Vector3, preset: String) -> SmokePlume:
+	var plume := SmokePlume.new().build(at, preset)
+	plume.top_level = true
+	plume.warm = false
+	plume.basis = Basis(Quaternion(Vector3.UP, axis.normalized()))
+	plume._owed = 1.0
+	owner_node.add_child(plume)
+	return plume
 
 
 func build(at: Vector3, k := "chimney") -> SmokePlume:

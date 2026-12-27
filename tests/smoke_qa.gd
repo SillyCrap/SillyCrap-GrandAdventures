@@ -14,7 +14,13 @@ func _go() -> void:
 	var p = P.new().build(Vector3.ZERO, "chimney"); p._r.seed = 4; world.add_child(p); await _wait(120); var hi := _top(p); var c := _middle(p, 2.5, 99.0)
 	_say(p._alive > 25, "there's a plume (%d puffs)" % p._alive); _say(hi > 4.0 and Vector2(c.x, c.z).length() < 1.2, "in still air it goes up (%.1f m, %.2f to the side)" % [hi, Vector2(c.x, c.z).length()]); _say(_wide(p, 0.0, 1.0) * 1.8 < _wide(p, 3.0, 99.0), "and swells (%.2f to %.2f)" % [_wide(p, 0.0, 1.0), _wide(p, 3.0, 99.0)])
 	# A wind: it leans, more the higher it is.
-	if wind: wind.current = Vector3(4, 0, 0)
+	# The origin is now a sheltered area. Set the actual test breeze at
+	# the chimney to 4 m/s, keeping the same displacement assertion.
+	if wind:
+		wind.current = Vector3.RIGHT
+		var local_speed: float = wind.at(p.global_position).x
+		_say(local_speed > 0.0, "wind reaches the test chimney")
+		wind.current = Vector3.RIGHT * (4.0/maxf(.001,local_speed))
 	await _wait(260); var low := _middle(p, 0.0, 1.0); var high := _middle(p, 1.6, 99.0); _say(high.x > 3.0 and high.x > low.x * 2.0, "the wind leans on it (%.1f m low down, %.1f m high up)" % [low.x, high.x])
 	if wind: wind.current = Vector3.ZERO
 	p.queue_free()

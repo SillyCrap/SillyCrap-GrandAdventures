@@ -42,6 +42,22 @@ func build(super_form: bool) -> Node3D:
 			elbows.append(mount)
 	return self
 
+## The planted body stays upright. Tuck the eyestalks, bank the shell
+## and let the cape hem trail the turn. pose() resets these joints each tick.
+func shell_bank(side: float, t: float) -> void:
+	if not grown or rig == null or swig > 0.0: return
+	var bank := side * sin(PI*t)
+	var drag := side * sin(PI*smoothstep(.14,1.,t))
+	_rotate("spine",Vector3.BACK,-.38*bank)
+	_rotate("shell",Vector3.UP,.41*bank)
+	_rotate("neck",Vector3.BACK,.23*bank)
+	_rotate("tailMid",Vector3.UP,-.48*drag)
+	for suffix in [".L",".R"]:
+		_rotate("cape"+suffix,Vector3.UP,-.34*drag)
+		_rotate("capeHem"+suffix,Vector3.BACK,.51*drag)
+		_rotate("stalkMid"+suffix,Vector3.RIGHT,-.51*absf(bank))
+
+
 ## Ring encounter may drop the visual far away without touching its state.
 ## The playable form keeps its ordinary lifecycle; no rig data is edited.
 func unload_visual()->void:
@@ -77,15 +93,15 @@ func pose(dt: float,speed: float,flex := 0.,flying := false) -> void:
 	actual.rotation.x=-.12*float(flying)-.025*sip
 	actual.rotation.z=.022*sin(age*2.)*(.5+stride)
 	if grown:
-		_rotate("spine",Vector3.RIGHT,.012*sin(age*3.)-.018*flex)
-		_rotate("chest",Vector3.RIGHT,.015*sin(age*3.)-.025*flex)
+		_rotate("spine",Vector3.RIGHT,.012*sin(age*3.)-.29*flex)
+		_rotate("chest",Vector3.RIGHT,.015*sin(age*3.)-.12*flex)
 		_rotate("neck",Vector3.RIGHT,.04*sip)
 		_rotate("head",Vector3.UP,-.065*sip+.022*sin(age*1.4))
 		_rotate("jaw",Vector3.RIGHT,.09*sip+.014*sin(age*3.5))
 		# The drinking arm yields from the competing flex/stride gesture as the
 		# bottle rises. The other arm, torso, cape and legs keep their motion.
 		var free_left:=1.-sip
-		_rotate("shoulder.L",Vector3.BACK,.15*flex*free_left)
+		_rotate("shoulder.L",Vector3.BACK,.39*flex*free_left)
 		_rotate("upperarm.L",Vector3.BACK,.12*sip+.032*sin(cycle)*stride*free_left)
 		_rotate("forearm.L",Vector3.BACK,-.87*sip+.25*flex*free_left)
 		_rotate("hand.L",Vector3.BACK,-.13*sip)

@@ -122,7 +122,7 @@ static func _make_eye_surface(source: Mesh) -> ArrayMesh:
 func _process(delta: float) -> void:
 	if not is_instance_valid(_actor) or not is_visible_in_tree(): return
 	var a: AnimationPlayer = _actor.get("anim")
-	if a and a.current_animation == "sleep":
+	if _actor.get("death_active") or (a and a.current_animation == "sleep"):
 		_blink_time=-1.0
 		_set_closure(1.0)
 		return

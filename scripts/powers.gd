@@ -259,7 +259,7 @@ static func punch(who: Node3D, dir: Vector3) -> Node3D:
 		var d: Vector3 = o.global_position - who.global_position; d.y = 0
 		if d.length() < bd and (d.length() < 0.6 or d.normalized().dot(dir) > 0.2):
 			bd = d.length(); best = o
-	if who.model_root:                                               # the jab
+	if who.model_root and not (who is Pet and who.begin_larry_jab()):
 		var tw := who.create_tween()
 		tw.tween_property(who.model_root, "position:z", 0.25, 0.06)
 		tw.tween_property(who.model_root, "position:z", 0.0, 0.12)

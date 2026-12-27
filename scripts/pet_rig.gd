@@ -125,7 +125,10 @@ func _springs(who: String, detached_scarf: bool) -> void:
 	else:
 		if not detached_scarf:
 			chains.append(["scarf", "scarf", 0.29, 0.91, 0.49, 1.35])
-		chains.append(["mug", "mug", 0.08, 0.9, 0.3, 1.4])
+		if who == "larry":
+			chains.append(["mug", "mug", .27, 3.8, .47, .54])
+		else:
+			chains.append(["mug", "mug", 0.08, 0.9, 0.3, 1.4])
 	var ok := chains.filter(func(c): return sk.find_bone(c[0]) >= 0 and sk.find_bone(c[1]) >= 0)
 	springs.setting_count = ok.size()
 	for i in ok.size():
@@ -134,8 +137,8 @@ func _springs(who: String, detached_scarf: bool) -> void:
 		springs.set_end_bone_name(i, c[1])
 		springs.set_extend_end_bone(i, true)
 		springs.set_end_bone_direction(i, SpringBoneSimulator3D.BONE_DIRECTION_FROM_PARENT)
-		if who == "stiffles" and c[0] in ["bell", "tongue"]:
-			# Both terminal bones point down their own +Y axis. Extending
+		if (who == "stiffles" and c[0] in ["bell", "tongue"]) or (who == "larry" and c[0] in ["mug", "tongue"]):
+			# These terminal bones point down their own +Y axis. Extending
 			# the line from the head to the horn swings the wrong lever.
 			springs.set_end_bone_direction(i, SkeletonModifier3D.BONE_DIRECTION_PLUS_Y)
 		springs.set_end_bone_length(i, c[2])
@@ -144,7 +147,7 @@ func _springs(who: String, detached_scarf: bool) -> void:
 		springs.set_gravity(i, c[5])
 		springs.set_gravity_direction(i, Vector3.DOWN)
 		springs.set_radius(i, 0.02)
-		if who == "stiffles" and c[0] == "tongue" and springs.get_joint_count(i) == 3:
+		if who in ["stiffles", "larry"] and c[0] == "tongue" and springs.get_joint_count(i) == 3:
 			# A firmer root keeps the tongue over the lower teeth. The free
 			# tip carries through after a head turn or a stop.
 			springs.set_individual_config(i, true)

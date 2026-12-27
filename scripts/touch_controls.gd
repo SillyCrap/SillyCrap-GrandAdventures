@@ -54,8 +54,16 @@ func _layout() -> void:
 		"pause": [Vector2(sz.x - r * 0.9, r * 0.9), r * 0.6, "II"],
 	}
 	var host = main.player(1) if main else null
-	if host and host.pet.who in ["casey", "cheeks"] and not main.guest and (not main.net or main.net.mode == NetCoop.Mode.OFF):
-		buttons["signature"] = [br + Vector2(-r * 2.38, -r * 1.72), r * .78, "Swig" if host.pet.who == "casey" else "Honk"]
+	if host and host.pet and (host.pet.who == "larry" or host.pet.who in preload("res://scripts/roster_moves.gd").EVADE):
+		var label := "Dodge"
+		if stick_id < 0 or stick_now.distance_squared_to(stick_origin) < r*r*.04:
+			if host.pet.who == "super_slug":
+				label = "Milk"
+			elif host.pet.who == "cheeks":
+				label = "Honk"
+			elif host.pet.who == "casey" and not main.guest and (not main.net or main.net.mode == NetCoop.Mode.OFF):
+				label = "Swig"
+		buttons["signature"] = [br + Vector2(-r * 2.38, -r * 1.72), r * .78, label]
 
 
 func _process(dt: float) -> void:
@@ -169,7 +177,7 @@ func _draw_controls() -> void:
 		var on := held.values().has(a)
 		root.draw_circle(b[0], b[1], Color(1, 1, 1, 0.32 if on else 0.16))
 		root.draw_arc(b[0], b[1], 0, TAU, 40, Color(1, 1, 1, 0.55), 3.0)
-		var fs := int(b[1] * 0.8)
+		var fs := int(b[1] * (.59 if b[2] == "Dodge" else .8))
 		var tw := font.get_string_size(b[2], HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
 		root.draw_string(font, b[0] + Vector2(-tw.x * 0.5, fs * 0.35), b[2], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 1, 1, 0.85))
 	if stick_id >= 0:

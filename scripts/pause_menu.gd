@@ -2644,10 +2644,7 @@ const BLURBS := {
 	"Gomez": "A hobo dog with the warmest barrel in town. Used to be a sled dog. Don't ask.",
 	"Super Slug": "A very suspicious slug with an extraordinary ring.",
 }
-const KITS := {
-	"goat": "High jump + double jump\nX: headbutt (smashes ice)",
-	"llama": "Fast runner + double jump\nX: fart-glide",
-}
+const MOVE_GUIDE := preload("res://scripts/roster_moves.gd")
 const ROSTER_CARDS := preload("res://scripts/roster_cards.gd")
 var roster_cards: ROSTER_CARDS
 var char_back: Button
@@ -2851,18 +2848,8 @@ func _char(i: int, dir: int) -> void:
 	var d: Dictionary = Characters.ALL[char_i]
 	char_name_label.text = d.name
 	char_name_label.add_theme_color_override("font_color", d.color.lightened(0.32))
-	var moves: String = KITS.get(d.kit, "")
-	if d.name == "Carl": moves = "A: Rear-hoof kick · A again: Flip"
-	elif d.name == "Alf": moves = "X: Guitar (calms a crowd)"
-	elif d.name == "Chef Whiskers" and main.local_split_menu_mode(): moves = "X: Honey slap (local co-op)"
-	if d.name == "Super Slug":
-		moves = "Hold jump in the air: Fly\nRB: Sip honey milk (keyboard: C / Num 7)"
-	elif d.name == "Walter":
-		moves = "A: Belly flop\nA again: Flap and climb"
-	elif d.name == "Casey" and not main.guest and (not main.net or main.net.mode == NetCoop.Mode.OFF):
-		moves = "X: Rope-bottle swing\nRB: Swig (keyboard: C / Num 7)"
-	elif d.name == "Cheeks":
-		moves = "A: Small hop · A again: Baby Cheeks boost\nX in Chick Camp: Rally the squad\nRB: Honk (keyboard: C / Num 7)"
+	var offline: bool = not main.guest and (not main.net or main.net.mode == NetCoop.Mode.OFF)
+	var moves := MOVE_GUIDE.hint(d.model,offline)
 	roster_blurb=BLURBS.get(d.name,"")
 	roster_moves=moves
 	char_info.text=roster_blurb+("\n" if roster_layout=="compact" else "\n\n")+roster_moves
