@@ -21,6 +21,7 @@ class Villager extends CharacterBody3D:
 	var speed:=1.5
 	var routine_i:=0
 	var puppet:=false
+	var stream_visual:=false
 	var hidden_for_player:=false
 	func _physics_process(dt:float):clock+=dt
 class ContactFixtureFolk extends Node:

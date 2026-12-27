@@ -57,7 +57,11 @@ static func swipe(tree: SceneTree, where: Vector3, way: Vector3, hard := 1.0, re
 
 
 static func under(tree: SceneTree, where: Vector3) -> Dictionary:
-	for t in tree.get_nodes_in_group("land_things"):
+	return _under_things(where,tree.get_nodes_in_group("land_things"))
+
+
+static func _under_things(where:Vector3,things:Array)->Dictionary:
+	for t in things:
 		var here: Vector3 = t.to_local(where); var g = t.land.g
 		if not g.box().has_point(Vector2(here.x, here.z)) or absf(here.y - g.height(here.x, here.z)) > 1.6: continue
 		var out := {"land": t.land, "things": t, "y": t.to_global(Vector3(here.x, g.height(here.x, here.z), here.z)).y}
@@ -88,6 +92,16 @@ static func _near_land(where: Vector3, entries: Array) -> bool:
 	return false
 
 
+## The water query itself is unchanged. Only visit regions containing water
+## and cache their exact owner-thread inverse for this physics tick.
+static func _water_snapshot(things:Array)->Array:
+	var entries:Array=[]
+	for t in things:
+		if t.land.rivers.is_empty() and t.land.lakes.is_empty():continue
+		entries.append([t,t.global_transform.affine_inverse()])
+	return entries
+
+
 ## Only FarRest's explicitly sleeping actors may skip contact work.
 ## A body externally woken before the next FarRest tick immediately resumes.
 static func _contact_active(p:Node) -> bool:
@@ -102,6 +116,7 @@ func _physics_process(dt: float) -> void:
 	var things: Array = get_tree().get_nodes_in_group("land_things")
 	if not things.is_empty():
 		var proximity: Array = []
+		var water_regions:=_water_snapshot(things)
 		for p in get_tree().get_nodes_in_group("pet") + get_tree().get_nodes_in_group("folk"):
 			if not _contact_active(p): continue
 			var tall: float = p.body_h if "body_h" in p else p.height if "height" in p else 1.2; var where: Vector3 = p.global_position
@@ -112,13 +127,13 @@ func _physics_process(dt: float) -> void:
 				continue
 			if k < 8: movers[k] = Vector4(where.x, where.y + tall * 0.35, where.z, tall * 0.40); k += 1
 			var wet := false
-			for t in things:
-				if t.land.rivers.is_empty() and t.land.lakes.is_empty(): continue
-				var q: Vector2 = WATER.depth(t.land, t.to_local(where))
+			for entry in water_regions:
+				var t:Node3D=entry[0]
+				var q: Vector2 = WATER.depth(t.land,(entry[1] as Transform3D)*where)
 				if q.x > 0.06: wet = true; LIQUID.wade(p, q.x, "water", t.to_global(Vector3(0, q.y, 0)).y, dt)
 			if not wet:
 				if p.has_meta(&"wading"): p.remove_meta(&"wading")
-				_tread(p, tall, dt)
+				_tread(p, tall, dt, things)
 			if look and p.velocity.length() > 1.2:
 				for t in things:                                                  # (brushing past a bush, or a low bough: the snow comes off)
 					var i: int = t.nearest(where + Vector3.UP * 0.3, 0.5 + tall * 0.45)
@@ -133,14 +148,14 @@ func _physics_process(dt: float) -> void:
 
 
 ## Somebody's feet.
-func _tread(p: CharacterBody3D, tall: float, dt: float) -> void:
+func _tread(p: CharacterBody3D, tall: float, dt: float, things:Array) -> void:
 	if not steps.has(p): steps[p] = [0.0, false, 0.0, false, 0.0]; p.tree_exited.connect(func(): steps.erase(p), CONNECT_ONE_SHOT)
 	var s: Array = steps[p]; var v := p.velocity; var flat := Vector2(v.x, v.z); var where := p.global_position
 	if not p.is_on_floor(): s[3] = true; s[4] = minf(s[4], v.y); return
 	var landed: bool = s[3] and s[4] < -3.0; var hard := clampf(-s[4] / 12.0, 0.0, 1.0); s[3] = false; s[4] = 0.0; s[0] += flat.length() * dt; s[2] += flat.length() * dt
 	var stride := tall * (0.42 if flat.length() < 4.0 else 0.6)
 	if s[0] < stride and s[2] < 0.2 and not landed: return
-	var u := under(get_tree(), where)
+	var u := _under_things(where,things)
 	if u.is_empty():
 		if p.has_meta(&"underfoot"): p.remove_meta(&"underfoot")
 		s[0] = 0.0; s[2] = 0.0; return
