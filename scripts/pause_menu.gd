@@ -40,6 +40,10 @@ const WARDROBE:=preload("res://scripts/cosmetic_wardrobe.gd")
 var _wardrobe_buttons:Dictionary={}
 var _wardrobe_note:Label
 var _wardrobe_result:=""
+var _counter_buttons:Array[Button]=[]
+var _counter_rows:Array=[]
+var _counter_note:Label
+var _counter_result:=""
 var tarot_album
 var dev_tarot_activate: Button
 var dev_beast_choice: Button
@@ -1410,6 +1414,13 @@ func _inventory_page() -> Control:
 	_inventory.power=ADVENTURE.card(col,"power","Power-up",ADVENTURE.GREEN,"Nothing active; power-ups are temporary.")
 	_inventory.cargo=ADVENTURE.card(col,"cargo","Quest cargo",ADVENTURE.TEAL,"Nothing carried by this player.")
 	_inventory.nearby_shop=ADVENTURE.card(col,"gold","Nearby vendor",ADVENTURE.HONEY,"Walk to a counter to see its stock.")
+	_counter_buttons.clear()
+	for i in 8:
+		var purchase:=_button("Shop Item",col,_counter_action.bind(i));purchase.name="CounterItem%d"%i
+		purchase.add_theme_font_size_override("font_size",18);ADVENTURE.button_style(purchase,ADVENTURE.HONEY);purchase.hide()
+		_counter_buttons.append(purchase)
+	_counter_note=ADVENTURE.note("",15,ADVENTURE.DIM);col.add_child(_counter_note);_counter_note.hide()
+
 	col.add_child(ADVENTURE.section("WARDROBE • COSMETIC ONLY",ADVENTURE.VIOLET))
 	_wardrobe_note=ADVENTURE.note("Visit a wardrobe counter to buy; use Inventory to equip or remove.",16,ADVENTURE.DIM)
 	col.add_child(_wardrobe_note)
@@ -1488,10 +1499,36 @@ func _link_inventory_practice_controls() -> void:
 	if not is_instance_valid(tarot_album) or not is_instance_valid(tarot_album.flip_button):return
 	var controls: Array[Control]=[tarot_album.flip_button]
 	var candidates:Array=[dev_tarot_activate,dev_beast_choice,dev_beast_activate,dev_capture_demo,dev_test_restart,dev_test_return,_fragment_use,_fragment_stop]
-	candidates.append_array(_wardrobe_buttons.values());candidates.append(_inventory_back)
+	candidates.append_array(_counter_buttons);candidates.append_array(_wardrobe_buttons.values());candidates.append(_inventory_back)
 	for button: Control in candidates:
 		if is_instance_valid(button) and button.visible and (not button is BaseButton or not button.disabled):controls.append(button)
 	for i in controls.size()-1:_link_vertical(controls[i],controls[i+1])
+
+func _refresh_counter_shop(rows:Array)->void:
+	if not is_instance_valid(_counter_note):return
+	_counter_rows=rows.duplicate(true)
+	for i in _counter_buttons.size():
+		var button:Button=_counter_buttons[i]
+		button.visible=i<rows.size()
+		if not button.visible:continue
+		var row:Array=rows[i]
+		var product:String=Folk.SHOP.get(row[1],{}).get("item",row[1])
+		button.disabled=int(row[3])<=0 or (main.guest and is_instance_valid(main.net) and main.net._map_request_serial!=main.net._map_ack)
+		button.text=("Buy • %s • %dg"%[product,row[2]]) if int(row[3])>0 else "%s • %ds restock"%[product,row[6]]
+	_counter_note.visible=not rows.is_empty()
+	_counter_note.text=main.net.guest_counter_result if main.guest and is_instance_valid(main.net) else _counter_result
+	_link_inventory_practice_controls()
+
+func _counter_action(index:int)->void:
+	if page!="inventory" or index<0 or index>=_counter_rows.size():return
+	var row:Array=_counter_rows[index]
+	if main.guest:
+		if is_instance_valid(main.net):main.net.request_counter_item(row[0],row[1])
+	else:
+		_counter_result="Purchased." if main.folk.buy_counter_item(by_slot,row[0],row[1]) else "Unavailable, too far, or not enough gold."
+	var pl=main.player(by_slot)
+	var rows:Array=main.net.guest_nearby_shops if main.guest and is_instance_valid(main.net) else load("res://scripts/lan_shop_map.gd").nearby(main,pl.pet) if pl!=null and is_instance_valid(pl.pet) else []
+	_refresh_counter_shop(rows)
 
 func _wardrobe_rows()->Array:
 	if main.guest:
@@ -1520,7 +1557,7 @@ func _refresh_wardrobe()->void:
 		button.disabled=true
 		button.text=info.label
 		if row.size()!=7:continue
-		if row[3]:visiting="%s • %s"%[info.vendor,info.region]
+		if row[3]:visiting="%s • %s"%[WARDROBE.display_vendor(info.vendor),info.region]
 		if row[1]:
 			button.disabled=false
 			button.text=("Remove • " if row[2] else "Equip • ")+info.label
@@ -1728,9 +1765,10 @@ func _refresh_adventure() -> void:
 		else:
 			var store:Array=shops[0]
 			var goods:Dictionary=Folk.SHOP.get(store[1],{"item":WARDROBE.CATALOG.get(store[1],{}).get("label",store[1])})
-			var description:String="%s • %s • %d gold" %[store[0],goods.get("item",store[1]),store[2]]
+			var description:String="%s • %s • %d gold" %[WARDROBE.display_vendor(store[0]),goods.get("item",store[1]),store[2]]
 			if store[3]==0:description+=" • %s; back in %ds"%["Thief Cat took it all" if store[5]=="thief" else "Sold out",store[6]]
 			ADVENTURE.update(_inventory.nearby_shop,description,"%d / %d"%[store[3],store[4]])
+		_refresh_counter_shop(shops)
 		ADVENTURE.update(_inventory.cargo,"Carrying: "+", ".join(snap.cargo) if not snap.cargo.is_empty() else "Nothing carried by this player.")
 	elif page=="journal":
 		var objective: String="Next: find the torn map fragments."

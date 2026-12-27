@@ -32,9 +32,9 @@ func run() -> void:
 			var at: Vector3 = d[2]
 			if d[0] in ["float", "topple", "swim"] and FROGS.deep(at) < 0.33: off.append("%s where the honey's only %.2f deep" % [d[0], FROGS.deep(at)])
 			if d[0] in ["perch", "fish"]: var in_: Vector3 = at - Vector3(sin(d[3]), 0, cos(d[3])) * 0.35; if absf(floor_at(in_) - at.y) > 0.12: off.append("sat %.2f off the boards" % (at.y - floor_at(in_)))
-			if d[0] in ["stand", "sell", "hop"] and absf(floor_at(at) - at.y) > 0.16: off.append("%s %.2f off the floor" % [d[0], at.y - floor_at(at)])
+			if d[0] in ["stand", "sell", "tend", "hop"] and absf(floor_at(at) - at.y) > 0.16: off.append("%s %.2f off the floor" % [d[0], at.y - floor_at(at)])
 			if d[0] in ["loll", "strum", "sling"] and not (at.y - floor_at(at) > -0.05 and at.y - floor_at(at) < 1.1): off.append("%s %.2f over the floor" % [d[0], at.y - floor_at(at)])
-		if not n.anim.has_animation(n._pose_of()) and not n.doing() in ["stand", "sell", "hop", "leap", ""]: off.append("no pose for " + n.doing())
+		if not n.anim.has_animation(n._pose_of()) and not n.doing() in ["stand", "sell", "tend", "hop", "leap", ""]: off.append("no pose for " + n.doing())
 		check(off.is_empty(), "%s is all right where they are (%s) %s" % [n.char_name, n.doing(), "; ".join(off)])
 	# Round and round: over backwards, up again
 	var w = by["Whoopsie"]; var home_: Vector3 = w.day[0][2]; var seen := {}; var jump := 0.0; var last: Vector3 = w.global_position; w.step = 0; w.t = 7.5

@@ -53,7 +53,7 @@ func _ready() -> void: add_to_group(&"bog_frog"); _dice.seed = 77; _to_make = _w
 
 class Frog extends LOCAL.Resident:
 	const GIGGLES := ["ralph_giggle_01", "ralph_giggle_02", "ralph_giggle_03", "ralph_giggle_04"]
-	const STAYS := ["perch", "loll", "sling", "strum", "fish", "stand", "sell"]
+	const STAYS := ["perch", "loll", "sling", "strum", "fish", "stand", "sell", "tend"]
 	var bog
 	var day := []                                  # (nothing: they walk about, like anybody)
 	var step := 0
@@ -114,7 +114,7 @@ class Frog extends LOCAL.Resident:
 				global_position = to if rocks == null else rocks.seat()
 				if s.size() > 4: global_position.y = s[4].top()
 				var want: float = s[3] if s.size() > 3 else facing
-				if clock < look_until and is_instance_valid(look_at_): var d := look_at_.global_position - to; want += clampf(angle_difference(want, atan2(d.x, d.z)), -0.7, 0.7) if s[0] != "stand" and s[0] != "sell" else angle_difference(want, atan2(d.x, d.z))
+				if clock < look_until and is_instance_valid(look_at_): var d := look_at_.global_position - to; want += clampf(angle_difference(want, atan2(d.x, d.z)), -0.7, 0.7) if s[0] != "stand" and s[0] != "sell" and s[0] != "tend" else angle_difference(want, atan2(d.x, d.z))
 				facing = lerp_angle(facing, want, minf(1.0, dt * 4.0))
 				if s[0] == "sell": _serve(goods)
 		if s[0] in ["float", "topple"] or s[0] in STAYS: if t > float(s[1]) and (day.size() > 1 or not detour.is_empty()): _next(); return
@@ -135,7 +135,7 @@ class Frog extends LOCAL.Resident:
 	func _drive_anim(flat: float, dt: float) -> void:
 		if day.is_empty(): super(flat, dt); return
 		if anim == null or clock < act_until: return
-		var s: String = now()[0]; var want: String = {"stand": "idle", "sell": "idle", "hop": "air", "leap": "air", "bound": "air"}.get(s, s)
+		var s: String = now()[0]; var want: String = {"stand": "idle", "sell": "idle", "tend": "idle", "hop": "air", "leap": "air", "bound": "air"}.get(s, s)
 		if s in ["hop", "bound"] and t < 0.12: want = "crouch"
 		if want != cur_anim or not anim.is_playing(): anim.play(want, 0.12 if s in ["hop", "leap", "bound", "topple"] else 0.3); anim.speed_scale = 1.0; cur_anim = want
 
@@ -189,7 +189,7 @@ class Frog extends LOCAL.Resident:
 		if s[0] == "float": push += dir * 3.4 * force; LIQUID.splash(global_position, 0.3 * force, "honey"); hold("laugh", 2.0); _sound(GIGGLES.pick_random(), -5.0); return
 		Sfx.play("punch", global_position + Vector3.UP * height * 0.6, -6.0 + force * 4.0, 1.0, 0.2 * force)
 		var wet: Variant = _wet(s[2], dir)
-		if wet == null or s[0] in ["sling", "sell"]:
+		if wet == null or s[0] in ["sling", "sell", "tend"]:
 			squash = -0.25; flinch = 0.6; play_act()
 			if by: look_at_ = by; look_until = clock + 3.0
 			return
@@ -257,7 +257,7 @@ func _who() -> Array:
 
 func _tea_keeper()->Array:
 	var tea := spot("TeaStall", "counter")
-	return ["Auntie Ribbit", 0.94, 1.2, [["sell", 0.0, tea, toward(tea, spot("TeaStall", "customer"))]], {"goods": "market_tea", "says": ["Honey tea! It keeps your insides from freezing. The outside is your problem.", "One cup of tea. Three cups of honey. A splash of pond."]}]
+	return ["Auntie Ribbit", 0.94, 1.2, [["tend", 0.0, tea, toward(tea, spot("TeaStall", "customer"))]], {"says": ["Honey tea keeps my insides from freezing. The counter up the path supplies it.", "One cup of tea. Three cups of honey. A splash of pond."]}]
 
 func spot(what: String, socket: String) -> Vector3: var n: Node3D = bog.made[what]; return n.global_transform * (n.get_meta("sockets")[socket] as Vector3)
 static func toward(from: Vector3, to: Vector3) -> float: return atan2(to.x - from.x, to.z - from.z)
@@ -385,7 +385,7 @@ func bless(at: Vector3) -> void:
 	if not awake: return
 	var said_ := 0
 	for n in frogs:
-		if n.day.is_empty() or n.doing() == "sell": continue
+		if n.day.is_empty() or n.doing() in ["sell","tend"]: continue
 		var way: Vector3 = n.global_position - at; way.y = 0.0; var far := way.length(); var speaks := said_ < 3 and somebody(n.global_position, 40.0)
 		if speaks: said_ += 1
 		get_tree().create_timer(0.15 + far / 24.0, false).timeout.connect(func():

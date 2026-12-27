@@ -145,6 +145,7 @@ const SIGNS := {"milk": ["MILK BAR", Color(0.95, 0.95, 1.0)], "gloves": ["GLOVES
 	"song": ["MUSIC", Color(0.6, 0.3, 0.85)], "eggs": ["EGGS", Color(1.0, 0.85, 0.3)], "insult": ["INSULTS", Color(0.3, 0.65, 0.25)]}
 const SHOP_STOCK := preload("res://scripts/shop_stock.gd")
 const WARDROBE:=preload("res://scripts/cosmetic_wardrobe.gd")
+const RETAIL_SITES:=preload("res://scripts/shop_site_registry.gd")
 const BOG_RETAIL:=preload("res://scripts/bog_retail_sites.gd")
 const COSMETIC_SIGNS:=preload("res://scripts/cosmetic_shop_signs.gd")
 var cosmetic_signs:Node3D
@@ -685,25 +686,30 @@ func sell(keeper: Npc, customer: Node3D) -> bool:
 func shop_pitch(keeper: Npc, what: String) -> String:
 	var item: Dictionary = SHOP.get(what,{})
 	if item.is_empty(): return ""
-	var status: Dictionary = main.net.guest_shop_status(keeper.char_name,what) if main and main.guest and is_instance_valid(main.net) else shop_stock.status(SHOP_STOCK.item_key(keeper.char_name,what))
+	var vendor:String=BOG_RETAIL.stock_vendor(what) if keeper.char_name==BOG_RETAIL.EXCHANGE else keeper.char_name
+	var status: Dictionary = main.net.guest_shop_status(vendor,what) if main and main.guest and is_instance_valid(main.net) else RETAIL_SITES.availability(shop_stock,vendor,SHOP_STOCK.item_key(vendor,what))
 	if not status.is_empty() and status.quantity == 0:
 		if status.cause == "thief":
-			return "That rotten Thief Cat took every one! Back in %d seconds." % status.seconds
+			return "Thief Cat shut this shop! Back in %d seconds." % status.seconds
 		return "Sold out! Back in %d seconds." % status.seconds
 	var pitch:String=item.pitch+" (B to buy)"
 	for id in WARDROBE.IDS:
-		if WARDROBE.CATALOG[id].vendor==keeper.char_name:
+		if WARDROBE.display_vendor(WARDROBE.CATALOG[id].vendor)==keeper.char_name:
 			pitch+=" • Wearables in Inventory."
 			break
 	return pitch
 
 
-func sell_as(keeper: Npc, what: String, customer: Node3D) -> bool:
+func sell_as(keeper: Npc, what: String, customer: Node3D, stock_vendor: String = "") -> bool:
 	var item: Dictionary = SHOP.get(what, {})
 	var g = get_node_or_null("/root/Game")
 	if item.is_empty() or g == null or not is_instance_valid(keeper) or (main and main.guest):
 		return false
-	var id: String = SHOP_STOCK.item_key(keeper.char_name,what)
+	var bog_named:bool=BOG_RETAIL.SITES.has(keeper.char_name)
+	var supplier:String=BOG_RETAIL.stock_vendor(what) if keeper.char_name==BOG_RETAIL.EXCHANGE else keeper.char_name
+	if stock_vendor!="" and stock_vendor!=supplier:return false
+	if bog_named and (keeper.char_name!=BOG_RETAIL.EXCHANGE or supplier.is_empty()):return false
+	var id: String = SHOP_STOCK.item_key(supplier,what)
 	var seat: int = g.wallet_owner(customer)
 	var status: Dictionary = shop_stock.status(id)
 	# All purchases, even legacy unmetered treats, require the real host
@@ -712,6 +718,8 @@ func sell_as(keeper: Npc, what: String, customer: Node3D) -> bool:
 	var bog_vendor:bool=BOG_RETAIL.authentic_actor(main,keeper,what) and BOG_RETAIL.near(main,customer,keeper.char_name)
 	var eligible:bool = is_instance_valid(customer) and customer is Pet and player != null and not player.leaving and player.pet == customer and customer.controlled and not customer.puppet and not customer.fainted and not customer.roster_dormant and customer.bubble_visit==null and keeper.visible and not keeper.hidden_for_player and (by_name.get(keeper.char_name)==keeper or bog_vendor) and keeper.is_inside_tree() and customer.is_inside_tree() and keeper.global_position.distance_to(customer.global_position)<=4.0 and main.is_playing()
 	if not eligible or (bog_vendor and status.is_empty()):return false
+	if RETAIL_SITES.closed_seconds(shop_stock,supplier)>0:
+		keeper.say(shop_pitch(keeper,what));return false
 	var is_map := what == "market_map"
 	# A map must originate from a real protected vendor, never the old
 	# unstocked fallback. Check exact identity and numbered local owner
@@ -743,6 +751,21 @@ func sell_as(keeper: Npc, what: String, customer: Node3D) -> bool:
 	keeper.play_act()
 	Sfx.play("bell", keeper.global_position, -8.0, 1.4)
 	return true
+
+
+## Explicit Inventory counter choice, same authenticated physical actor and
+## stock transaction as B. Original SKU key survives changes of storefront.
+func buy_counter_item(slot:int,vendor:String,what:String)->bool:
+	if slot<1 or slot>5 or not is_instance_valid(main) or main.guest or not SHOP.has(what):return false
+	var player=main.player(slot)
+	if player==null or player.leaving or not is_instance_valid(player.pet):return false
+	var key:String=SHOP_STOCK.item_key(vendor,what)
+	if shop_stock.status(key).is_empty():return false
+	var keeper=BOG_RETAIL.find_active_actor(main) if BOG_RETAIL.SITES.has(vendor) else by_name.get(vendor)
+	if not is_instance_valid(keeper):return false
+	# Prevent any stale gameplay B edge from also purchasing at this counter.
+	player.pet.set_meta("last_shop_press",player.pet.last_interact_t)
+	return sell_as(keeper,what,player.pet,vendor)
 
 
 ## What you get for your gold at the shops that don't sell power-ups.

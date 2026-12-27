@@ -1573,13 +1573,41 @@ func _map_guide_request(serial:int,quest:String)->void:
 	MAP_WIRE.host_request(main,int(g.slot),quest)
 	_sync_lan_shop_map(sender)
 
+## Explicit nearby ordinary SKU choice. Shares the existing per-peer
+## map/shop monotonic serial and ack, so reliable replay cannot double debit.
+var guest_counter_result:=""
+func request_counter_item(vendor:String,item:String)->bool:
+	if not is_guest() or _map_request_serial!=_map_ack or vendor.length()>96 or item.length()>48:return false
+	_map_request_serial+=1
+	guest_counter_result="Waiting for host."
+	rpc_id(1,"_counter_item_request",_map_request_serial,vendor,item)
+	return true
+
+@rpc("any_peer","reliable")
+func _counter_item_request(serial:int,vendor:String,item:String)->void:
+	var sender:=multiplayer.get_remote_sender_id()
+	if mode!=Mode.HOST or not guests.has(sender) or vendor.length()>96 or item.length()>48:return
+	var row:Dictionary=guests[sender]
+	if serial<1 or serial>2147483647 or serial!=int(row.get("map_ack",0))+1:return
+	row["map_ack"]=serial
+	var slot:=int(row.slot)
+	var seat=main.player(slot)
+	var ok:bool=seat!=null and seat.remote and not seat.leaving and is_instance_valid(main.folk) and main.folk.buy_counter_item(slot,vendor,item)
+	_sync_lan_shop_map(sender)
+	rpc_id(sender,"_counter_item_feedback",slot,serial,ok)
+
+@rpc("authority","reliable")
+func _counter_item_feedback(slot:int,serial:int,ok:bool)->void:
+	if not is_guest() or slot!=my_slot or serial!=_map_request_serial:return
+	guest_counter_result="Purchased." if ok else "Unavailable, too far, or not enough gold."
+
 func guest_shop_status(seller:String,item:String)->Dictionary:
 	for row in guest_nearby_shops:
 		if row[0]==seller and row[1]==item:return {"quantity":row[3],"capacity":row[4],"cause":row[5],"seconds":row[6]}
 	return {}
 
 func _clear_lan_shop_map()->void:
-	guest_nearby_shops.clear()
+	guest_nearby_shops.clear();guest_counter_result=""
 	_map_revision=-1;_map_request_serial=0;_map_ack=0
 	if is_instance_valid(main) and is_instance_valid(main.get("quest_compass")):main.quest_compass.clear_remote_view()
 

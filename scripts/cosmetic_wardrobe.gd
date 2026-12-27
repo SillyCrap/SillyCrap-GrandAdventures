@@ -2,9 +2,10 @@ extends RefCounted
 ## Value-only catalogue and per-seat/per-character wardrobe. All gold/stock
 ## requests pass through the real host's numbered living Pet and vendor.
 const STOCK:=preload("res://scripts/shop_stock.gd")
+const RETAIL:=preload("res://scripts/shop_site_registry.gd")
 const BOG:=preload("res://scripts/bog_retail_sites.gd")
 const DIR:="res://assets/models/cosmetics/"
-const IDS:=["lantern_party_balloon","walter_cloud_helmet","ralph_squeak_boots","bog_moss_mantle","bog_honey_medallion","bog_cattail_hatpin","bog_frog_kettle","bog_lilypad_parasol"]
+const IDS:=["lantern_party_balloon","walter_cloud_helmet","ralph_squeak_boots","bog_moss_mantle","bog_honey_medallion","bog_cattail_hatpin","bog_frog_kettle","bog_lilypad_parasol","bog_reed_crown","bog_teaspoon_badge","bog_shower_cap","bog_pond_watch"]
 const CATALOG:={
  "lantern_party_balloon":{"character":"stiffles","slot":"back","label":"Lantern Party Balloon","vendor":"Noodles","region":"Lantern Town","price":5,"assets":["lantern_party_balloon.glb"]},
  "walter_cloud_helmet":{"character":"walter","slot":"head","label":"Cloud-Pilot Helmet","vendor":"Pipkin","region":"Cloud Dock","price":7,"assets":["walter_cloud_helmet.glb"]},
@@ -13,8 +14,15 @@ const CATALOG:={
  "bog_honey_medallion":{"character":"stiffles","slot":"neck","label":"Honey Medallion","vendor":BOG.EXCHANGE,"region":"Honey Bog","price":2,"assets":["stiffles_bog_honey_medallion.glb"],"fit":[["stiffles_bog_honey_medallion.glb","neck",Vector3(0,.033,.205)]]},
  "bog_cattail_hatpin":{"character":"stiffles","slot":"head","label":"Cattail Hatpin","vendor":BOG.EXCHANGE,"region":"Honey Bog","price":3,"assets":["stiffles_bog_cattail_hatpin.glb"],"fit":[["stiffles_bog_cattail_hatpin.glb","head",Vector3(-.16,.59,.646)]]},
  "bog_frog_kettle":{"character":"larry","slot":"back","label":"Frog Kettle","vendor":BOG.TEA,"region":"Honey Bog","price":3,"assets":["larry_bog_frog_kettle.glb"],"fit":[["larry_bog_frog_kettle.glb","hips",Vector3(.24,.05,-.23)]]},
- "bog_lilypad_parasol":{"character":"ralph","slot":"back","label":"Lily-Pad Parasol","vendor":BOG.EXCHANGE,"region":"Honey Bog","price":4,"assets":["ralph_bog_lilypad_parasol.glb"],"fit":[["ralph_bog_lilypad_parasol.glb","chest",Vector3(.10,.58,-.244)]]}
+ "bog_lilypad_parasol":{"character":"ralph","slot":"back","label":"Lily-Pad Parasol","vendor":BOG.EXCHANGE,"region":"Honey Bog","price":4,"assets":["ralph_bog_lilypad_parasol.glb"],"fit":[["ralph_bog_lilypad_parasol.glb","chest",Vector3(.10,.58,-.244)]]},
+ "bog_reed_crown":{"character":"larry","slot":"head","label":"Mosquito Reed Crown","vendor":BOG.TEA,"region":"Honey Bog","price":3,"assets":["larry_bog_reed_crown.glb"],"fit":[["larry_bog_reed_crown.glb","head",Vector3(-.066,.793,.51)]]},
+ "bog_teaspoon_badge":{"character":"larry","slot":"neck","label":"Teaspoon Badge","vendor":BOG.TEA,"region":"Honey Bog","price":2,"assets":["larry_bog_teaspoon_badge.glb"],"fit":[["larry_bog_teaspoon_badge.glb","neck",Vector3(.184,-.055,.445)]]},
+ "bog_shower_cap":{"character":"ralph","slot":"head","label":"Bog Shower Cap","vendor":BOG.EXCHANGE,"region":"Honey Bog","price":3,"assets":["ralph_bog_shower_cap.glb"],"fit":[["ralph_bog_shower_cap.glb","head",Vector3(.035,.944,.044)]]},
+ "bog_pond_watch":{"character":"ralph","slot":"neck","label":"Pond Watch","vendor":BOG.EXCHANGE,"region":"Honey Bog","price":3,"assets":["ralph_bog_pond_watch.glb"],"fit":[["ralph_bog_pond_watch.glb","chest",Vector3(.093,.552,.172)]]}
 }
+static func display_vendor(vendor:String)->String:
+ return RETAIL.active_seller(vendor)
+
 const RANGE:=4.0
 var _owned:Dictionary={}
 var _equipped:Dictionary={}
@@ -153,8 +161,8 @@ func projection(main,slot:int)->Array:
  for id in character_ids(pet.who):
   var info:Dictionary=CATALOG[id]
   var status:Dictionary={}
-  var nearby:bool=assets_present(id) and near_vendor(main,pet,id)
-  if nearby:status=main.folk.shop_stock.status(STOCK.item_key(info.vendor,id))
+  var nearby:bool=not owns(slot,id) and assets_present(id) and near_vendor(main,pet,id)
+  if nearby:status=RETAIL.availability(main.folk.shop_stock,info.vendor,STOCK.item_key(info.vendor,id))
   out.append([id,owns(slot,id),id in fits,nearby,int(status.get("quantity",0)),str(status.get("cause","")),int(status.get("seconds",0))])
  return out
 

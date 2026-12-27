@@ -1,0 +1,21 @@
+# One actual shop in Honey Bog, complete venue closure on theft
+
+Latest owner direction supersedes former two-shop layout. HoneyPotExchange / Mr. Sticky Fingers is the only active purchase counter in Honey Bog. Auntie Ribbit remains the original authentic scenic resident with tea, idle routines/conversation and original geometry, but her old TeaStall no longer captures a B purchase or has a retail sign. Existing old tea and Larry cosmetic SKU keys (Auntie Ribbit) remain in exact stock/save ledger; all actual purchases, nearby stock and visible seller labels resolve to sole Exchange location. Explicit ordinary purchase choices in Inventory work at actual counter, including tea SKU; original default B rice sale still works. Guest choice requests use existing shop/map authenticated monotonic serial, not client-supplied price/seat. Old protected-map rules remain. This stage does not yet consolidate other regions.
+
+The whole shop is shut for purchases whenever any actual stock item at that site has cause thief. ShopStock.purchase gate derives venue closure from actual saved ledger deadlines; no extra timer, no change to clock or individual SKU quantities. Private read-only availability shows every product as temporarily unavailable with actual longest outstanding theft timer. Ordinary sold-out never closes the store. Existing lower sign is only Bog notice, with authentic crooked windblown paper during actual theft and removal when actual restock reopens. Other products and consumables return to existing quantities. Bought permanent cosmetics remain owned per numbered player+character from real wardrobe save, never repurchasable and no longer presented as available sale stock to owner; equip/remove remains free even while venue closed. Other players retain independent ownership.
+
+Original short generic voice assets/sfx/voices/shop_oh_not_again.wav (separate root voice stage; original 1.151s PCM from existing generic Kokoro voice, no protected recording) may play only 40% of qualifying local on-camera closed-shop entries with per-site 45–70s cooldown on attempt, -16dB spatial Voice at max13m. No remote-only body, distant/offscreen, cutscene, input capture or repeat polling spam. Native source WAV decoding tested, packaged game uses imported resource.
+
+## Wave2 catalogue now part of this stage
+
+Stiffles, Larry and Ralph have three actual Bog wearables each, all at Exchange. Wave2 authentic authored assets:
+- Larry Mosquito Reed Crown/head, 3g; Teaspoon Badge/neck, 2g; prior Frog Kettle/back, 3g.
+- Ralph Bog Shower Cap/head, 3g; Pond Watch/neck, 3g; prior Lily-Pad Parasol/back, 4g. Original non-Bog squeaky boots retain independent feet slot.
+- All old IDs, render fits/paths, prices, ownership and stock keys kept; no Npc/Game/SaveGame/story/rig changes. Wave2 art is separate verified manifest with four actual GLBs and author source, no placeholder.
+
+## Exact native evidence
+
+- bog_retail_signs_qa.gd: 24/24 final, actual Bog land/shop geometry and original actor; old tea stall not retail, both real original ordinary prices at one outlet, old logical SKU preserved, one supported unobstructed sign, actual theft closure blocks even other stocked ordinary and wearable item, save/restore retains closed state, ordinary sold-out distinct, exactly 180s restock, owned permanent item not charged again and remains free to remove/equip during closure. Native source WAV decodes and on-camera local entry/cooldown/no remote-only passage verified.
+- bog_shop_lan_qa.gd: host9/9 guest8/8 real ENet exact ordinary explicit tea SKU at Exchange, numbered gold debit, repeated serial denied, other stored rice not purchasable during closure, authoritative site closure/notice and reopening.
+- bog_wardrobe_wave2_qa.gd: local24/24 (actual three each, both original/old boots remain, exact 8g/10g, same-slot replacement, old stock save migration, new ordinary Inventory control actually buys tea); real ENet host8/8 guest13/13 incl repeated authenticated cosmetic request rejected, three simultaneous slots, free removal and independent owner/wallet. Total 86 focused checks across suite.
+- Updated earlier Bog wardrobe/sign/ordinary tests to expect single physical counter; larger whole-world test not rerun. No whole-device or full Internet relay claim. No release.

@@ -1,6 +1,7 @@
 extends RefCounted
 ## Host/offline stock ledger. Generated outcomes are value-only and remain
 ## independent of a store's streamed visual/node or the thief cat's animation.
+const RETAIL:=preload("res://scripts/shop_site_registry.gd")
 const SCHEMA := 1
 const CHECK_SECONDS := 300.0
 const MAX_CLOCK := 31536000.0
@@ -100,6 +101,7 @@ func purchase(id: String, seat: int, local_eligible: bool, host_authority: bool,
 	if not host_authority or not local_eligible or seat<1 or seat>5 or not _state.has(id) or not spend.is_valid():
 		return "unavailable"
 	if _busy.has(id): return "busy"
+	if RETAIL.closed_seconds(self,_catalog[id].shop)>0:return "sold_out"
 	if _state[id].quantity <= 0: return "sold_out"
 	# Reserve synchronously before asking the real wallet. A signal emitted
 	# by spend_gold cannot reenter and buy the same last item. Refund the

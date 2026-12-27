@@ -155,7 +155,7 @@ func _ready():pass
 	board.quest_compass=load("res://scripts/quest_compass.gd").new().setup(board);board.add_child(board.quest_compass)
 
 func near(p,vendor:String):
-	p.global_position=BOG.SITES[vendor].customer+Vector3.UP*.04
+	p.global_position=BOG.SITES[BOG.active_seller(vendor)].customer+Vector3.UP*.04
 func menu(slot:int):
 	var m=load("res://scripts/pause_menu.gd").new();m.main=board;m.by_slot=slot;m.page="inventory"
 	board.add_child(m);m.set_process(false);m.add_child(m._inventory_page());m._refresh_wardrobe()
@@ -189,9 +189,9 @@ func local_checks(g):
 	check(available==first,"three genuine Bog goods visible and purchasable for Stiffles only")
 	var ledger=board.folk.shop_stock;var key:String=BOG.EXCHANGE+"::"+HAT
 	ledger._empty(key,"thief");m._refresh_wardrobe()
-	check(m._wardrobe_buttons[HAT].disabled and "restock" in m._wardrobe_buttons[HAT].text and g.wardrobe.request(board,g,1,HAT,"buy")=="sold_out","actual thief stockout disables only matching purchase")
+	check(m._wardrobe_buttons[HAT].disabled and "restock" in m._wardrobe_buttons[HAT].text and g.wardrobe.request(board,g,1,HAT,"buy")=="sold_out","actual thief stockout closes entire shop")
 	for i in 180:ledger.advance(1.,true,true)
-	check(button_buy(m,HAT),"same original restock enables actual item")
+	check(button_buy(m,HAT),"same original restock reopens shop")
 	var collision:Vector3=p.col.shape.size
 	for id in first:
 		check(button_buy(m,id),"real inventory buy button "+id)

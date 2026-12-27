@@ -6,11 +6,12 @@ const STOCK:=preload("res://scripts/shop_stock.gd")
 const PLAN:=preload("res://scripts/high_lake_market_plan.gd")
 const YARD:=preload("res://scripts/world/lantern_yard.gd")
 const LAND:=preload("res://scripts/world/lantern_land.gd")
+const RETAIL:=preload("res://scripts/shop_site_registry.gd")
 const BOG:=preload("res://scripts/bog_retail_sites.gd")
 const ART:=preload("res://scripts/thief_cat_wanted_notice.gd")
 const SIGN:="res://assets/models/cosmetics/garage_sale_sign.glb"
 # Stable surveyed sites, one per seller even when more catalogue items share it.
-const SITE_IDS:=["lantern_party_balloon","walter_cloud_helmet","ralph_squeak_boots","bog_honey_exchange","bog_honey_tea"]
+const SITE_IDS:=["lantern_party_balloon","walter_cloud_helmet","ralph_squeak_boots","bog_honey_exchange"]
 const ENTER:=23.
 const LEAVE:=28.
 const POLL:=.20
@@ -20,6 +21,9 @@ const BLOW_AWAY:=1.02
 const MASK:=1|8
 var main
 var folk
+const SHOP_GAG:="res://assets/sfx/voices/shop_oh_not_again.wav"
+var _passage:Dictionary={}
+var _gag_next:Dictionary={}
 var live:Dictionary={}
 var elapsed:=POLL
 var _guest_mode:=false
@@ -33,18 +37,8 @@ func setup(owner,retailers)->Node3D:
 ## both yield false. No ownership, positions, rewards or other player info.
 static func stolen_state(ledger)->Dictionary:
  var state:Dictionary={}
- var sellers:Dictionary={}
  for site in SITE_IDS:
-  state[site]=false
-  sellers[site_vendor(site)]=site
- if not is_instance_valid(ledger):return state
- for key in ledger._catalog:
-  var d:Dictionary=ledger._catalog[key]
-  var site:String=sellers.get(d.shop,"")
-  if site.is_empty() or state[site]:continue
-  if not BOG.SIGN_IDS.has(site) and not WARDROBE.CATALOG.has(d.item):continue
-  var row:Dictionary=ledger.status(key)
-  state[site]=row.get("quantity",-1)==0 and row.get("cause","")=="thief"
+  state[site]=RETAIL.closed_seconds(ledger,site_vendor(site))>0
  return state
 
 static func valid_stolen_state(state:Variant)->bool:
@@ -138,7 +132,7 @@ func _mount(id:String,xf:Transform3D,status:Dictionary)->void:
  root.name=("BogRetail_" if BOG.SIGN_IDS.has(id) else "GarageSale_")+id;root.set_meta("cosmetic_shop",site_vendor(id))
  add_child(root);root.global_transform=xf
  root.add_child(mesh)
- var row:Dictionary={"root":root,"marker":marker,"notice":null,"known":status.has(id),"stolen":bool(status.get(id,false)),"phase":"","age":0.,"wind":1.,"angle":[.11,-.12,.105,.12,-.11][SITE_IDS.find(id)]}
+ var row:Dictionary={"root":root,"marker":marker,"notice":null,"known":status.has(id),"stolen":bool(status.get(id,false)),"phase":"","age":0.,"wind":1.,"angle":[.11,-.12,.105,.12][SITE_IDS.find(id)]}
  live[id]=row
  # A late join or returning viewer sees the current settled state, never
  # a fabricated historical wind event.
@@ -225,6 +219,40 @@ func _release(id:String)->void:
 
 func clear()->void:
  for id in live.keys():_release(id)
+ _passage.clear()
+
+## This is a viewer-local occasional passing gag, not an NPC order,
+## inventory interaction or simulated voice on remote seats.
+func _local_visible_passer(at:Vector3)->bool:
+ if main.get("in_cutscene")==true:return false
+ for slot in range(1,6):
+  var seat=main.player(slot)
+  if seat==null or seat.remote or seat.leaving or not is_instance_valid(seat.pet):continue
+  var pet=seat.pet
+  if not pet.visible or pet.get("roster_dormant")==true or pet.get("fainted")==true or pet.global_position.distance_to(at)>10.:continue
+  var cam:Camera3D=seat.vp.get_camera_3d() if "vp" in seat and is_instance_valid(seat.vp) else get_viewport().get_camera_3d()
+  if is_instance_valid(cam) and cam.is_position_in_frustum(at+Vector3.UP*.65):return true
+ return false
+
+static func gag_clip()->AudioStream:
+ if ResourceLoader.exists(SHOP_GAG,"AudioStream"):return load(SHOP_GAG) as AudioStream
+ # Native source-only fixture: packages use the actual imported WAV.
+ if FileAccess.file_exists(SHOP_GAG):return AudioStreamWAV.load_from_file(SHOP_GAG)
+ return null
+
+func _closed_passage(id:String,at:Vector3,closed:bool)->void:
+ var entered:bool=closed and _local_visible_passer(at)
+ var previous:bool=bool(_passage.get(id,false))
+ _passage[id]=entered
+ if not entered or previous:return
+ var now:=Time.get_ticks_msec()
+ if now<int(_gag_next.get(id,0)):return
+ # Mark the attempt even when silent: threshold dancing cannot farm it.
+ _gag_next[id]=now+randi_range(45000,70000)
+ if randf()>.4:return
+ var clip:=gag_clip()
+ var audio_manager=get_node_or_null("/root/Sfx")
+ if is_instance_valid(audio_manager) and clip:audio_manager.play_stream(clip,at+Vector3.UP*.75,-16.,randf_range(.96,1.04),"Voice",13.,1.2)
 
 func poll()->void:
  if not is_instance_valid(main) or not main.is_playing():clear();return
@@ -237,11 +265,13 @@ func poll()->void:
   var vendor=folk.by_name.get(site_vendor(id))
   var present:bool=BOG.owner_ready(main,site_vendor(id)) if BOG.SIGN_IDS.has(id) else is_instance_valid(vendor) and vendor.is_inside_tree()
   var needed:bool=present and _viewer_near(at.origin,LEAVE if live.has(id) else ENTER)
-  if not needed:_release(id);continue
+  if not needed:_release(id);_passage.erase(id);continue
   if not live.has(id):
    var fit:=supported(get_world_3d().direct_space_state,at,BOG.SIGN_IDS.has(id))
    if not fit.is_empty():_mount(id,fit.transform,state)
-  if live.has(id):_sync_notice(id,live[id],state)
+  if live.has(id):
+   _sync_notice(id,live[id],state)
+   _closed_passage(id,at.origin,bool(state.get(id,false)))
 
 func _physics_process(dt:float)->void:
  elapsed+=dt

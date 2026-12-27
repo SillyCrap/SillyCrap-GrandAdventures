@@ -157,34 +157,34 @@ func run():
 	for i in 4:await physics_frame
 	var ledger=board.folk.shop_stock
 	var v:String=BOG.TEA;var data:Dictionary=BOG.SITES[v];var key:String=v+"::"+data.product
-	var merchant=cast.frogs.filter(func(n):return n.char_name==v)[0]
+	var rice:String=BOG.EXCHANGE+"::market_rice_cake"
 	if role=="host":
 		check(net.host(),"real ENet host");mark("server")
 		check(await wait_for(func():return board.player(2)!=null),"numbered guest admitted")
 		var p=board.player(2).pet;var p1=board.player(1).pet
 		g.restore_wallets({"1":{"gold":20},"2":{"gold":14}})
-		p.global_position=data.customer;p1.global_position=Vector3(100,5,0)
-		var qty:int=ledger.status(key).quantity
-		mark("at")
-		check(await trigger_from_peer(p,merchant,data.product),"remote B delivered through actual Pet/Powers/Npc")
-		check(g.gold_for(2)==13 and g.gold_for(1)==20 and ledger.status(key).quantity==qty-1,"actual remote tea sale exact existing price, seat, stock")
-		merchant._serve(data.product)
-		check(g.gold_for(2)==13 and ledger.status(key).quantity==qty-1,"no same edge duplicate purchase")
+		p.global_position=BOG.SITES[BOG.EXCHANGE].customer;p1.global_position=Vector3(100,5,0)
+		var qty:int=ledger.status(key).quantity;mark("at")
+		check(await wait_for(func():return g.gold_for(2)==13),"authenticated explicit tea purchase at physical exchange")
+		check(g.gold_for(1)==20 and ledger.status(key).quantity==qty-1,"actual separate wallet and old SKU debit")
+		check(await wait_for(func():return exists("replay")),"guest attempted repeated serial")
+		check(g.gold_for(2)==13 and ledger.status(key).quantity==qty-1,"same serial duplicate debit rejected")
 		ledger._empty(key,"thief");mark("theft")
-		check(await wait_for(func():return exists("theft_seen")),"client sees genuine public theft state and private stock")
+		check(await wait_for(func():return exists("blocked")),"guest observed whole shop closure and attempted other products")
+		check(g.gold_for(2)==13 and ledger.status(rice).quantity==4,"other stocked ordinary SKU and wardrobe blocked")
 		for i in 180:ledger.advance(1.,true,true)
-		check(await wait_for(func():return exists("restock_seen")),"client sees actual stock restored")
+		check(await wait_for(func():return exists("restock_seen")),"client sees actual whole shop reopen")
 		mark("done")
 	else:
 		check(await wait_for(func():return exists("server"),30.),"host ready")
 		check(net.join("127.0.0.1"),"actual ENet connect")
-		check(await wait_for(func():return net.is_guest() and exists("at") and net.guest_shop_status(v,data.product).get("quantity",-1)==6),"nearby existing tea is projected even from scenic merchant")
-		Input.action_press("p1_interact")
-		check(await wait_for(func():return g.gold_for(2)==13),"only host-confirmed tea debit arrives")
-		Input.action_release("p1_interact")
-		check(await wait_for(func():return net.guest_shop_status(v,data.product).get("cause","")=="thief" and net.guest_wardrobe_notices.get("bog_honey_tea",false)),"stock theft and actual sign flag arrive")
-		mark("theft_seen")
-		check(await wait_for(func():return net.guest_shop_status(v,data.product).get("quantity",-1)==6 and not net.guest_wardrobe_notices.get("bog_honey_tea",true)),"public sign clear and restocked private stock")
+		check(await wait_for(func():return net.is_guest() and exists("at") and net.guest_shop_status(v,data.product).get("quantity",-1)==6),"nearby old tea SKU at sole geographic counter projected")
+		check(net.request_counter_item(v,data.product) and await wait_for(func():return g.gold_for(2)==13 and net._map_request_serial==net._map_ack),"explicit remote request exact tea debit")
+		net.rpc_id(1,"_counter_item_request",net._map_request_serial,v,data.product);await create_timer(.20).timeout;mark("replay")
+		check(await wait_for(func():return exists("theft") and net.guest_shop_status(v,data.product).get("cause","")=="thief" and net.guest_shop_status(BOG.EXCHANGE,"market_rice_cake").get("quantity",-1)==0 and net.guest_wardrobe_notices.get("bog_honey_exchange",false)),"actual loss closes entire site; one wanted sign flag")
+		check(net.request_counter_item(BOG.EXCHANGE,"market_rice_cake") and await wait_for(func():return net._map_request_serial==net._map_ack and "Unavailable" in net.guest_counter_result),"guest cannot purchase unaffected stored rice")
+		mark("blocked")
+		check(await wait_for(func():return net.guest_shop_status(v,data.product).get("quantity",-1)==6 and not net.guest_wardrobe_notices.get("bog_honey_exchange",true)),"actual timed restock clears site")
 		mark("restock_seen")
 		check(await wait_for(func():return exists("done")),"host confirms completion")
 	net.stop()
