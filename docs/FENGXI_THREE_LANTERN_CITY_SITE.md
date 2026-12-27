@@ -1,5 +1,7 @@
 # Fengxi — Three Lantern City outer shoulder survey (preparation only)
 
+**Follow-up:** the original southern candidate remains geometry-only and disconnected. A distinct eastern outer-city candidate now has a complete native walking roundtrip for both heroes without a world edit; see [Fengxi connector follow-up](FENGXI_THREE_LANTERN_CITY_CONNECTOR.md). Prefer the explicit east review helper for later encounter planning.
+
 The owner's **GameSideQuests.xlsx** assigns Fengxi to **LanternCity**. The location registry has the direct source-name match for tusker_boar_demon_fengxi, native authentic rig/tusker_boar_demon_fengxi_rig.gltf, with the separate Jade Chrono Talisman capture device. The real owner is **Three Lantern City**, not lower Lantern Town or a home spawn. Tarot #19 shares the geographic city but is an unrelated creature and progression row; this survey never activates either roster.
 
 ## A clear static terrain pocket, not a playable entrance

@@ -202,3 +202,25 @@ static func inspect_prepared(level,chart)->Dictionary:
  var out:=inspect_pocket(level,chart,PREPARED_POINT,measure_model(),visual_sources(level))
  out.public_approach=inspect_public_approach(level,chart)
  return out
+
+## The actual original ash footway runs UNDER the elevated CalderaSecretRail.
+## A broad ray from 176m can select the rail roof instead of the lower public
+## bridge. Explicit survey only; no new floor, teleporter or route authority.
+static func ash_walk_floor(level,chart,local:Vector2)->Dictionary:
+ if not valid_level(level,chart) or not local.is_finite() or absf(local.x)>1.1 or local.y< -23.2 or local.y>31.15:return {}
+ var wharf=wharf_for(level)
+ # The source _span joint has a very short lip at local z24. A ray can
+ # contact its thin vertical seam instead of its adjacent standing top.
+ # Return the actual adjacent support position (never invented nominal Y).
+ for dz:float in [0.,.08,-.08,.16,-.16]:
+  if local.y+dz< -23.2 or local.y+dz>31.15:continue
+  var world:Vector3=wharf.to_global(Vector3(local.x,0.,local.y+dz))
+  var from:=world+Vector3.UP*1.25
+  var to:=world-Vector3.UP*2.5
+  var hit:Dictionary=level.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from,to,1))
+  if hit.is_empty() or hit.normal.y<.65:continue
+  var body=hit.collider
+  if body!=wharf.get_node_or_null("OreTransferTrestle") and body!=level.high.get_node_or_null("RockAroundMine") and body!=level.high.get_node_or_null("Land/Ground"):continue
+  hit.support_offset=dz
+  return hit
+ return {}

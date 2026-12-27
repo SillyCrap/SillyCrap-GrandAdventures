@@ -17,8 +17,11 @@ const FLOOR_NORMAL:=.81
 # plazas, buildings or the neighboring protected freight route/forest.
 const REVIEW:=Rect2(43.,-448.,126.,165.)
 const CAMP=preload("res://scripts/chick_camp_landform.gd")
+# Original southern terrain-only candidate, retained for diagnostic parity.
+# It is not a connected site. Prefer EAST_REVIEW_POINT for later review.
 const PREPARED_POINT:=Vector2(87,-293)
-const CITY_SHA:="dca3da984a9e128e7b2ce75a96f6a8e2c6f536c5ee1b80689a193e34f38545c3"
+const EAST_REVIEW_POINT:=Vector2(128,-368)
+const CITY_SHA:="d20711b4ce37b7e7d484100333af74146b4354c1e3a921239587d5c0347ffeee"
 const PLAN_SHA:="190fd3ced8585b02d9884c255cbf8f7bea85de27b3ef4ea280b1cce845927188"
 
 static func source_contract()->bool:
@@ -238,5 +241,16 @@ static func inspect_public_approach(level,chart)->Dictionary:
 static func inspect_prepared(level,chart)->Dictionary:
  if not valid_level(level,chart):return result("missing_real_city_owner")
  var r:=inspect_pocket(level,chart,PREPARED_POINT,measure_model(),visual_sources(level))
+ r.public_approach=inspect_public_approach(level,chart)
+ return r
+
+## New preferred geometry review pocket: two actual native hero roundtrips
+## on current source identified the eastern market-side shoulder as the
+## connected alternative to the isolated southern pocket. Recheck its
+## resident native floor and source transforms, not a fixed spawn height.
+## This is NOT a teleport or runtime admission primitive.
+static func inspect_eastern_review(level,chart)->Dictionary:
+ if not valid_level(level,chart):return result("missing_real_city_owner")
+ var r:=inspect_pocket(level,chart,EAST_REVIEW_POINT,measure_model(),visual_sources(level))
  r.public_approach=inspect_public_approach(level,chart)
  return r

@@ -22,3 +22,20 @@ Exact native headless Godot 4.8 tests: **34/34 mobile-like LIGHT_WORLD=1 and 34/
 `scripts/world/brassworks_capture_site_survey.gd` is a stand-alone read-only developer survey. Call `inspect_prepared(level,chart)` explicitly only with the actual resident owner, current baked/native surfaces and actual cargo/lift. It may load the detached model for bounds and make native queries; **never attach it to a recurring process, network authority, gate or automatic spawn**. It always keeps `alias_confirmed`, `return_ready`, `portal_ready` and `capture_ready` false even if `placement_ready` is true.
 
 Reproduce with `godot --headless --fixed-fps 60 --path . --script res://tests/brassworks_capture_site_survey_qa.gd` using a disposable XDG data home and either LIGHT_WORLD profile. No new capture actor, teleport, portal, boss, quest, reward, checkpoint, terrain change or release.
+
+## Continuous route follow-up (Dec 27)
+
+An expanded scoped native fixture resolves the incomplete connector above without any terrain, art, collision or travel redesign. It mounts the nine exact high baked terrain cells, native scatter, carved-mouth `RockAroundMine`, actual MountGloom/wharf and Brassworks, JadeMine with the native GoldenHoneyRoute connection, HighLakeAdventure, cargo terrace, passenger lift and the actual BasaltJadeitePassengerQuay annex. This is a stronger local fixture, not a complete live Main-world playthrough.
+
+The broad graph ray had been sampling the overhead `CalderaSecretRail` at y≈175.5–176 instead of the original lower ash footway at y≈172.84. The read-only `ash_walk_floor` query now bounds the rays to the real lower deck in the actual OreTransferTrestle chart, rejects non-walkway colliders and checks tiny neighboring native floor samples at a steep deck seam rather than fabricating a floor value. It fails closed beyond the local walk lane. The lower route traces the actual lane (local x≈0.65), then exits onto dry native ground at local z≈−17. 93 exact ash lane samples passed, with the final tail avoiding the sampled lava and original basalt/prop/rail obstacles.
+
+Actual Pet movement connects each hero's own registered BrassworksYardFire public seat pad to the exact nominated dry caldera pocket and back; the shared conservative path contains 191 grounded support waypoints. No movement jump, teleport, respawn or death was needed; all four endpoints were grounded. The actual per-frame motion maximum was 0.2484 m at 60 FPS. Native results, identical across both profiles:
+
+| Actual hero | Outbound | Return |
+| --- | ---: | ---: |
+| Stiffles (public seat 1) | 98.45 m | 98.39 m |
+| Larry (public seat 2) | 101.48 m | 101.51 m |
+
+One advisory visual-envelope contact remains around the existing checkpoint-side `BasaltJadeitePassengerQuay/.../SeatedDockJoinery` (near −169.2,172.84,−894.6); this conservative upper-body overlap is not evidence of a player-visible clipping defect or physical blockage. Both heroes physically traverse the route successfully. No such contact remains on the caldera tail. No production geometry changes were necessary.
+
+The new native `tests/brassworks_continuous_route_qa.gd` passed **40/40 desktop LIGHT_WORLD=0 and 40/40 mobile-like LIGHT_WORLD=1**, using actual Pet movement, not waypoint teleportation. Reproduce from a disposable fixture/XDG directory with `godot --headless --fixed-fps 60 --path . --script res://tests/brassworks_continuous_route_qa.gd` in each profile. This establishes continuous scoped local native approach/return feasibility, not a tested active portal, capture encounter, complete streamed Main-world journey, live traffic/NPC interaction test, LAN authority, or rendered-device clearance/performance. The owner alias remains unconfirmed, and the fail-closed `return_ready`, `portal_ready` and `capture_ready` flags intentionally remain false. Tarot #13, actual portal/capture spawn, inventory, rewards, checkpoints and world content are unchanged.
