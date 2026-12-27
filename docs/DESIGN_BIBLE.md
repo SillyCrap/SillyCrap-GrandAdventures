@@ -147,3 +147,6 @@ Ordinary snow encounters should be common enough to make the route feel alive, n
 
 
 **Dec 27 owner direction — special city beast battles:** Actual town locations from GameSideQuests may host intentionally authored alternate-dimension battles with playful environmental chaos, not everyday snow-enemy spawns. Preserve ordinary safe zones outside the special event, authentic separate capture and Tarot rosters, story gates and local/online co-op. See [location register and proposed city encounter design](ALTERNATE_DIMENSION_LOCATION_PREPARATION.md#owner-direction--battles-in-the-actual-towns-dec-27). Existing test arenas are not canonical final placements.
+
+**Later option, not current work (owner Dec 27):** Mirror versions of the existing dimension-beast locations could support full destruction physics without damaging the permanent overworld. Revisit once the overhaul is complete; preserve coordinates/identity of the existing towns and do not implement now.
+
