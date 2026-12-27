@@ -1,11 +1,15 @@
 extends SceneTree
-## Offline only. Rebuild the two ordinary heroes' normal atlases from the
+## Offline only. Rebuild the ordinary cast's normal atlases from the
 ## uncompressed GLBs. The imported scenes, current PNGs and player graphics
 ## settings are deliberately never sampled, so a second bake cannot stack fur.
 ## godot --headless --path . -s tools/rig/bake_hero_grooms.gd -- --write
 
 const SIZE := 512
-const HEROES := ["stiffles", "larry"]
+const HEROES := ["stiffles", "larry", "carl"]
+const BOVINE := ["hips", "chest", "neck", "tail", "carl_tail_mid", "carl_tail_tip",
+	"frontupper.L", "frontupper.R", "frontlower.L", "frontlower.R",
+	"backupper.L", "backupper.R", "backlower.L", "backlower.R",
+	"frontcarpus.L", "frontcarpus.R", "backhock.L", "backhock.R"]
 const FURRED := ["hips", "chest", "neck", "tail", "FL_upper", "FR_upper", "BL_upper", "BR_upper",
 	"FL_lower", "FR_lower", "BL_lower", "BR_lower"]
 var noise := FastNoiseLite.new()
@@ -69,6 +73,8 @@ func _initialize() -> void:
 		if arg.begins_with("--fiber-dir="):
 			weave = arg.trim_prefix("--fiber-dir=")
 	for key: String in HEROES:
+		if OS.get_cmdline_user_args().has("--carl-only") and key != "carl":
+			continue
 		if not bake(key, write):
 			quit(1)
 			return
@@ -128,10 +134,37 @@ func overlay(color: Color, relief: Vector2) -> Color:
 	return Color(normal.x, normal.y, normal.z)
 
 
+# Comb short hair toward the flanks, then down the legs. Below
+# the tail joint the switch hangs toward the ground, even in bind pose.
+func calf_flow(p: Vector3, n: Vector3) -> Vector3:
+	var flank := smoothstep(.19, .47, p.y)
+	var along := Vector3(.31 * p.x, -1., -.11 - 1.17 * flank)
+	if p.z < -.52:
+		along = Vector3(-.33, -1., -.23)
+	var whorl := noise.get_noise_3dv(p * 8.) * .38
+	return along.slide(n).normalized().rotated(n, whorl)
+
+
+func calf_mask(p: Vector3, c: Color) -> float:
+	# Preserve both colours of the piebald hide. Exclude pink skin,
+	# hooves, halter, the entire face, horns, metalwork and flowers.
+	var amount := smoothstep(.074, .125, p.y) * (1. - smoothstep(.58, .71, p.y))
+	amount *= 1. - smoothstep(.177, .26, p.z) * smoothstep(.36, .46, p.y)
+	amount *= 1. - smoothstep(.353, .417, p.z)
+	amount *= 1. - smoothstep(.012, .074, c.b - c.g)
+	if p.z < -.52:
+		return smoothstep(.53, .60, -p.z)
+	if p.z < -.174 and p.z > -.39 and absf(p.x + .064) < .104:
+		amount *= smoothstep(.244, .34, p.y)
+	return amount
+
+
 func bake(key: String, write: bool) -> bool:
 	var state := GLTFState.new()
 	var doc := GLTFDocument.new()
-	if doc.append_from_file("res://assets/models/%s.glb" % key, state) != OK:
+	var cow := key == "carl"
+	var path := "res://assets/models/" + ("folk/" if cow else "")
+	if doc.append_from_file(path + key + ".glb", state) != OK:
 		return false
 	var mesh := state.get_meshes()[0].mesh
 	var arrays := mesh.get_surface_arrays(0)
@@ -144,6 +177,9 @@ func bake(key: String, write: bool) -> bool:
 	var mat := mesh.get_surface_material(0) as BaseMaterial3D
 	var source := mat.normal_texture.get_image()
 	var paint := mat.albedo_texture.get_image()
+	if cow and source.get_size() == Vector2i(256, 256):
+		source = source.duplicate()
+		source.resize(SIZE, SIZE, Image.INTERPOLATE_BILINEAR)
 	if source.get_size() != Vector2i(SIZE, SIZE) or bones.size() != pos.size() * 4:
 		push_error("Hero UV or skin layout changed. Review the groom first.")
 		return false
@@ -152,9 +188,10 @@ func bake(key: String, write: bool) -> bool:
 		names.append(state.json.nodes[id].name)
 	var coat := PackedFloat32Array()
 	coat.resize(pos.size())
+	var furred := BOVINE if cow else FURRED
 	for v in pos.size():
 		for j in range(4 * v, 4 * v + 4):
-			if names[bones[j]] in FURRED:
+			if names[bones[j]] in furred:
 				coat[v] += weights[j]
 	var llama := key == "larry"
 	var standard := Image.create_from_data(SIZE, SIZE, false, source.get_format(), source.get_data())
@@ -163,7 +200,7 @@ func bake(key: String, write: bool) -> bool:
 	var field := PackedVector3Array()
 	var frame: Array[Basis] = []
 	var cover := PackedFloat32Array()
-	if not weave.is_empty():
+	if not cow and not weave.is_empty():
 		field.resize(SIZE * SIZE)
 		frame.resize(SIZE * SIZE)
 		cover.resize(SIZE * SIZE)
@@ -195,7 +232,8 @@ func bake(key: String, write: bool) -> bool:
 					continue
 				var p := pos[a] * wa + pos[b] * wb + pos[c] * wc
 				var skin := smoothstep(.15, .93, coat[a] * wa + coat[b] * wb + coat[c] * wc)
-				var strength := skin * mask(p, paint.get_pixelv(Vector2i(at * Vector2(paint.get_size()) / SIZE)), llama)
+				var colour := paint.get_pixelv(Vector2i(at * Vector2(paint.get_size()) / SIZE))
+				var strength := skin * (calf_mask(p, colour) if cow else mask(p, colour, llama))
 				if strength < .015:
 					continue
 				var n := (normals[a] * wa + normals[b] * wb + normals[c] * wc).normalized()
@@ -203,15 +241,15 @@ func bake(key: String, write: bool) -> bool:
 				var up := n.cross(tangent)
 				if up.dot(dy) > 0:
 					up = -up
-				var along := comb(p, n, llama)
-				if not weave.is_empty():
+				var along := calf_flow(p, n) if cow else comb(p, n, llama)
+				if not cow and not weave.is_empty():
 					field[y * SIZE + x] = p
 					frame[y * SIZE + x] = Basis(dx, dy, along)
 					cover[y * SIZE + x] = strength
 				var across := n.cross(along)
 				var axis := Vector2(across.dot(tangent), across.dot(up))
-				var tuft := stroke(p, along, across, 31.0 if llama else 43.0, 3 if llama else 5)
-				var hair := stroke(p, along, across, 73.0 if llama else 89.0, 4 if llama else 8)
+				var tuft := stroke(p, along, across, 61.0 if cow else (31.0 if llama else 43.0), 3 if llama or cow else 5)
+				var hair := stroke(p, along, across, 124.0 if cow else (73.0 if llama else 89.0), 4 if llama or cow else 8)
 				var original := source.get_pixel(x, y)
 				standard.set_pixel(x, y, overlay(original, axis * strength * (tuft * 1.73 + hair * 1.04)))
 				ultra.set_pixel(x, y, overlay(original, axis * strength * (tuft * 2.06 + hair * 1.94)))
@@ -220,9 +258,13 @@ func bake(key: String, write: bool) -> bool:
 	if count < 22000 or count > 184000:
 		push_error("Unexpected coat coverage")
 		return false
-	if not weave.is_empty() and not fibers(key, state, field, frame, cover, weave):
+	if not cow and not weave.is_empty() and not fibers(key, state, field, frame, cover, weave):
 		return false
-	return output(standard, "res://assets/models/%s_%s_0_character_normal.png" % [key, key], write) and \
+	if cow:
+		# The stock budget is a 256-square map. Keep it and the original
+		# painted atlas. Use the unfiltered fine strands only at Ultra.
+		standard.resize(256, 256, Image.INTERPOLATE_BILINEAR)
+	return output(standard, path + "%s_%s_0_character_normal.png" % [key, key], write) and \
 		output(ultra, "res://assets/textures/quality/%s_directional_coat_normal.png" % key, write)
 
 

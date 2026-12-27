@@ -1,6 +1,6 @@
 extends SceneTree
-## Offline source for Carl's playable clips. The same native leg/hoof skin is
-## constructed by CarlJump during Pet startup, before an animated frame.
+## Bake the in-place cycles on the actual imported hoof chains.
+const JUMP := preload("res://scripts/visual/carl_jump.gd")
 const MODEL := "res://assets/models/folk/carl.glb"
 const OUT := "res://animations/walk/"
 const SAMPLES := 64
@@ -71,21 +71,24 @@ func bake(sk: Skeleton3D, source: Animation, limbs: Array, fast: bool) -> Animat
 	return clip
 
 func pose_leg(sk: Skeleton3D, chain: PackedInt32Array, phase: float, fore: bool, fast: bool) -> void:
-	var duty := .48 if fast else .64
-	var reach := .166 if fast else .126
+	var step := JUMP.TROT if fast else JUMP.WALK
+	var duty := step.y
+	var reach := step.x
 	var swing := clampf((phase-duty)/(1.-duty),0.,1.)
 	var u := swing*swing*swing*(10.+swing*(-15.+6.*swing))
 	var tangent := -2.*reach*(1.-duty)/duty
-	var sweep := reach-2.*reach*phase/duty if phase<duty else -reach+tangent*swing+(2.*reach-tangent)*u
+	# Fade the take-off tangents before they overextend the leg.
+	var tangent_falloff := 1.0 - smoothstep(.0, .19, minf(swing, 1. - swing))
+	var sweep := reach-2.*reach*phase/duty if phase<duty else -reach+2.*reach*u+tangent*(swing-u)*tangent_falloff
 	var air := pow(sin(PI*swing),2.)
 	var d := sk.get_bone_global_rest(chain[3])
 	var rotation := Basis(Vector3.RIGHT,(.25 if fore else -.19)*air*cos(PI*swing))
-	var desired := d.origin+Vector3(0.,(.120 if fast else .076)*air,sweep)
+	var desired := d.origin+Vector3(0.,(.111 if fast else .076)*air,sweep)
 	var distal_rest := sk.get_bone_global_rest(chain[2])
 	var distal_home := desired+rotation*(distal_rest.origin-d.origin)
 	var parent := pose(sk,sk.get_bone_parent(chain[0])).basis
 	sk.set_bone_pose_position(chain[0],sk.get_bone_rest(chain[0]).origin+parent.inverse()*Vector3(
-		0.,-.022+.015*air,.25*sweep))
+		0.,-.019+.038*air,.28*sweep))
 	var start:=pose(sk,chain[0]).origin
 	var upper:=sk.get_bone_rest(chain[1]).origin.length()
 	var lower:=sk.get_bone_rest(chain[2]).origin.length()

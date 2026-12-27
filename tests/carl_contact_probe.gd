@@ -73,12 +73,12 @@ func run() -> void:
 				extrema[side]=Vector2(minf(extrema[side].x,center.y),maxf(extrema[side].y,center.y))
 				p.append(center.y)
 				var onset := float(side%2)*.5 + (.25 if side<2 else 0.0)
-				var duty := .64
+				var duty: float = helper.WALK.y
 				if gait=="run":
 					onset = float(side%2)*.5 + (.5 if side>=2 else .0)
-					duty=.48
+					duty=helper.TROT.y
 				var phase:=fposmod(float(k)/64.-onset,1.0)
-				if phase>.15 and phase<duty-.10:
+				if phase>.06 and phase<duty-.06:
 					ok=ok and absf(center.y-neutral[side])<.009
 			poses.append(p)
 		for i in 4:

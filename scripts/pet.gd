@@ -484,7 +484,7 @@ func _ready() -> void:
 		if who == "carl":
 			_carl_jump = preload("res://scripts/visual/carl_jump.gd").new()
 			_carl_jump.name = "CarlJump"
-			_carl_jump.setup(model,sk)
+			_carl_jump.setup(model,sk,self)
 			_carl_jump.install_gaits(anim)
 			sk.add_child(_carl_jump)
 		if who == "walter":
@@ -2838,6 +2838,11 @@ func _animate(dt: float) -> void:
 		_recovery_shake_left = maxf(0.0,_recovery_shake_left-dt)
 	# Visual only. Do not steer, stall, or move the standing collision body.
 	var ground_pose := _casey_overdrive.blend if is_instance_valid(_casey_overdrive) else 0.0
+	# Carl compresses through his legs. Scaling and tipping his entire
+	# model again at take-off or landing would slide the planted hooves.
+	var carl_contact: bool = _carl_jump != null and _carl_jump.phase != 0 and not pancake and squish_t <= 0.0
+	if carl_contact:
+		ground_pose = 1.0
 	model_root.rotation.z = (lean+shake)*(1.0-ground_pose)
 	model_root.rotation.x = (tilt+shake*.32)*(1.0-ground_pose)
 	if _cheeks_air:
@@ -2852,8 +2857,6 @@ func _animate(dt: float) -> void:
 	if llama and glide > 0.0:
 		flight_pitch = -3.0 - 9.0*smoothstep(1.0,6.0,velocity.y)
 	model.rotation.x = lerpf(model.rotation.x, deg_to_rad(flight_pitch), minf(1.0, 8.0 * dt))
-	if _carl_jump:
-		_carl_jump.step(dt,on_ground)
 	squash = lerpf(squash, 0.0, minf(1.0, 9.0 * dt)) if squish_t <= 0.0 else squash
 	if rig and rig.ragdolling:
 		squash = 0.0                                            # physics bodies can't be squashed
@@ -2865,8 +2868,15 @@ func _animate(dt: float) -> void:
 			velocity.y = 6.5; _fx("pop", 0.0, 0.8); _snow().puff(global_position + Vector3.UP * 0.2, 0.8); Anime.emote(self, "dizzy")
 	var s := clampf(squash, -0.3, 0.55)
 	var big: float = lerpf(model_root.scale.y / maxf(1.0 - s, 0.1), power_scale, minf(1.0, 5.0 * dt)) if not (rig and rig.ragdolling) else 1.0
-	if not pancake:
+	if carl_contact:
+		model_root.scale = Vector3.ONE * power_scale
+		squash = 0.0
+	elif not pancake:
 		model_root.scale = Vector3(1.0 + s * 0.5, 1.0 - s, 1.0 + s * 0.5) * big
+	if _carl_jump:
+		if on_ground and not moves.clip.is_empty():
+			_carl_jump.cancel()
+		_carl_jump.step(dt,on_ground)
 	if anim == null:
 		return
 	var want := "idle"
@@ -2934,6 +2944,8 @@ func _animate(dt: float) -> void:
 		want = "shake"
 	elif land_t > 0.0:
 		want = "crouch"
+	elif bovine_gait and flat_speed > (1.98 if cur_anim == "run" else 2.42):
+		want = "run"
 	elif Vector2(velocity.x, velocity.z).length() > speed * (0.55 if cur_anim == "run" else 0.72):   # (no flicker at the edge)
 		want = "run"; spd = clampf(Vector2(velocity.x, velocity.z).length() / (speed * 0.55), 0.8, 2.2)
 	elif Vector2(velocity.x, velocity.z).length() > 0.4:
@@ -2970,6 +2982,13 @@ func _animate(dt: float) -> void:
 		var rate := clampf(flat_speed/(1.65 if want=="walk" else 4.0),.64,1.75 if want=="walk" else 2.35)
 		gait_rate=lerpf(gait_rate,rate,1.0-exp(-11.0*dt))
 		spd=gait_rate
+	elif bovine_gait and stride:
+		var footfall: Vector2 = _carl_jump.TROT if want == "run" else _carl_jump.WALK
+		var stride_length := 2.0 * footfall.x * model.global_basis.z.length() / footfall.y
+		var rate := flat_speed * anim.get_animation(want).length / maxf(.01, stride_length)
+		# Let fast boots overspeed the stride instead of strobing the legs.
+		gait_rate = lerpf(gait_rate, clampf(rate, .38, 4.1), 1.0 - exp(-22.0 * dt))
+		spd = gait_rate
 	elif casey_gait and stride:
 		var body_scale := maxf(.5,model.global_basis.z.length())
 		var planted_speed := (.656 if want=="walk" else 1.025)*body_scale
