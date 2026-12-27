@@ -27,6 +27,71 @@ var failed:Dictionary={} # path -> wall-clock retry deadline
 var request_limit:=REQUESTS
 var _budget_left:=0.0
 
+# Exactly one ResourceLoader request lease per path across Main lifetimes.
+# Active managers own their own lease weakly; a departing manager leaves an
+# orphan that the next world's manager may adopt without issuing another
+# request. Only a completed/failed orphan is consumed by the SceneTree.
+static var _lease_owners:Dictionary={}
+var _bound_host_id:=0
+var _closed:=false
+
+static func _lease_owner(path:String):
+	var ref=_lease_owners.get(path)
+	return ref.get_ref() if ref is WeakRef else null
+
+static func _collect_orphan_leases(tree:SceneTree)->void:
+	for path:String in _lease_owners.keys():
+		if is_instance_valid(_lease_owner(path)):continue
+		var status:=ResourceLoader.load_threaded_get_status(path)
+		if status==ResourceLoader.THREAD_LOAD_IN_PROGRESS:continue
+		if status==ResourceLoader.THREAD_LOAD_LOADED or status==ResourceLoader.THREAD_LOAD_FAILED:
+			ResourceLoader.load_threaded_get(path)
+		_lease_owners.erase(path)
+	if _lease_owners.is_empty():
+		var callback:=_collect_orphan_leases.bind(tree)
+		if tree.process_frame.is_connected(callback):tree.process_frame.disconnect(callback)
+
+static func _watch_leases(tree:SceneTree)->void:
+	if tree==null or _lease_owners.is_empty():return
+	var callback:=_collect_orphan_leases.bind(tree)
+	if not tree.process_frame.is_connected(callback):tree.process_frame.connect(callback)
+
+func _close_host()->void:
+	# No blocking get on a departing Main; the persistent tree heartbeat
+	# drains or transfers the genuine lease after this scene is gone.
+	_closed=true
+	for path:String in requests.keys():
+		if _lease_owner(path)==self:_lease_owners[path]=null
+	requests.clear()
+	survey.clear()
+
+func _bind_host(host)->bool:
+	if _closed:return false
+	var id:int=host.get_instance_id()
+	if _bound_host_id==0:
+		_bound_host_id=id
+		host.tree_exiting.connect(_close_host,CONNECT_ONE_SHOT)
+	return _bound_host_id==id
+
+func _begin_request(path:String,tree:SceneTree)->void:
+	if _lease_owners.has(path):
+		# Do not duplicate an active manager's request. A just-departed
+		# world's request can transfer to this manager with no second load.
+		if is_instance_valid(_lease_owner(path)):return
+	else:
+		var err:=ResourceLoader.load_threaded_request(path,"PackedScene",false)
+		if err!=OK:
+			failed[path]=Time.get_ticks_msec()+10000
+			return
+	_lease_owners[path]=weakref(self)
+	requests[path]=true
+	failed.erase(path)
+	_watch_leases(tree)
+
+func _forget_request(path:String)->void:
+	requests.erase(path)
+	if _lease_owner(path)==self:_lease_owners.erase(path)
+
 ## Runtime policy uses actual available RAM, not total installed memory.
 ## Missing/unknown information, handheld/mobile or low memory stay at the
 ## proven single path. Existing in-flight work drains after a downgrade;
@@ -66,7 +131,7 @@ static func wanted(actor:Npc,pets:PackedVector3Array,views:Array[Camera3D],resid
 	return POINT_INTEREST.any_view(views,actor.global_position+Vector3.UP*actor.height*.5,radius,reach(actor,RELEASE_PAD if resident else WAKE_PAD))
 
 func tick(host,dt:float,force:=false)->void:
-	if not is_instance_valid(host) or not host.is_inside_tree():return
+	if not is_instance_valid(host) or not host.is_inside_tree() or not _bind_host(host):return
 	var eyes:=PackedVector3Array()
 	var pets:=PackedVector3Array()
 	var views:=POINT_INTEREST.cameras(host)
@@ -108,15 +173,16 @@ func tick(host,dt:float,force:=false)->void:
 		var status:=ResourceLoader.load_threaded_get_status(path)
 		if status==ResourceLoader.THREAD_LOAD_IN_PROGRESS:continue
 		if status!=ResourceLoader.THREAD_LOAD_LOADED:
+			if status==ResourceLoader.THREAD_LOAD_FAILED:ResourceLoader.load_threaded_get(path)
 			failed[path]=Time.get_ticks_msec()+10000
-			requests.erase(path)
+			_forget_request(path)
 			continue
 		# Retain a completed loader lease when another ready path has
 		# already used this frame's mount allowance. Do not fetch/drop/
 		# re-request the second resource merely because both finished.
 		if count>=MOUNTS and not eyes.is_empty():continue
 		var resource:=ResourceLoader.load_threaded_get(path) as PackedScene
-		requests.erase(path)
+		_forget_request(path)
 		if resource==null:
 			failed[path]=Time.get_ticks_msec()+10000;continue
 		for row in survey:
@@ -139,14 +205,13 @@ func tick(host,dt:float,force:=false)->void:
 			continue
 		elif requests.has(path):
 			continue
+		elif _lease_owners.has(path):
+			if requests.size()<request_limit:_begin_request(path,host.get_tree())
 		elif ResourceLoader.has_cached(path):
 			var resource:=ResourceLoader.load(path,"PackedScene") as PackedScene
 			if resource!=null:n.mount_visual(resource);mounted+=1;count+=1
 		elif requests.size()<request_limit:
-			var err:=ResourceLoader.load_threaded_request(path,"PackedScene",false)
-			if err==OK:
-				requests[path]=true;failed.erase(path)
-			else:failed[path]=Time.get_ticks_msec()+10000
+			_begin_request(path,host.get_tree())
 		if count>=MOUNTS:break
 
 func report(host)->Dictionary:
