@@ -1,0 +1,279 @@
+{
+  "teacher_source": "../character-neural/cloth_teacher_states.npz",
+  "native_frames": 540,
+  "train_frames": 360,
+  "heldout_frames": 180,
+  "precise_native_transport_max_delta": 1.7285346984863281e-06,
+  "source_vertices": 1488,
+  "full_solver_particles": 42,
+  "scope": "Neural upsampling from subsampled genuine solved cage nodes; no replacement solver, no independent rollout or collision certification.",
+  "results": {
+    "24": {
+      "solved_nodes": 24,
+      "native_pinned_nodes": 6,
+      "baseline": {
+        "cage_mean_mm": 4.8914794921875,
+        "cage_p95_mm": 27.225645065307617,
+        "cage_max_mm": 56.345149993896484,
+        "mesh_mean_mm": 2.12144136428833,
+        "mesh_p95_mm": 12.596173286437988,
+        "mesh_max_mm": 92.32221984863281,
+        "per_frame_delta_error_mm": 0.4073694050312042,
+        "all_edge_ratio_max": 1.6760505437850952,
+        "all_edge_ratio_p99": 1.2795076370239258
+      },
+      "neural": {
+        "cage_mean_mm": 1.534152626991272,
+        "cage_p95_mm": 7.882525444030762,
+        "cage_max_mm": 39.95023727416992,
+        "mesh_mean_mm": 0.815942108631134,
+        "mesh_p95_mm": 4.627168655395508,
+        "mesh_max_mm": 56.1184196472168,
+        "per_frame_delta_error_mm": 0.30582883954048157,
+        "all_edge_ratio_max": 1.4740686416625977,
+        "all_edge_ratio_p99": 1.1422624588012695
+      },
+      "learned_parameters": 29886,
+      "selected_nodes": [
+        18,
+        39,
+        5,
+        32,
+        14,
+        38,
+        20,
+        33,
+        9,
+        25,
+        16,
+        41,
+        36,
+        12,
+        19,
+        40,
+        35,
+        27,
+        30,
+        7,
+        15,
+        11,
+        17,
+        37
+      ],
+      "neural_constraint_envelope": {
+        "cage_mean_mm": 1.5196012258529663,
+        "cage_p95_mm": 7.869730472564697,
+        "cage_max_mm": 38.06083297729492,
+        "mesh_mean_mm": 0.8093034625053406,
+        "mesh_p95_mm": 4.610062599182129,
+        "mesh_max_mm": 50.92599105834961,
+        "per_frame_delta_error_mm": 0.30389297008514404,
+        "all_edge_ratio_max": 1.270000696182251,
+        "all_edge_ratio_p99": 1.1380221843719482
+      }
+    },
+    "16": {
+      "solved_nodes": 16,
+      "native_pinned_nodes": 6,
+      "baseline": {
+        "cage_mean_mm": 9.161087036132812,
+        "cage_p95_mm": 37.29087829589844,
+        "cage_max_mm": 99.00386810302734,
+        "mesh_mean_mm": 6.323069095611572,
+        "mesh_p95_mm": 30.779224395751953,
+        "mesh_max_mm": 146.3104705810547,
+        "per_frame_delta_error_mm": 0.83873450756073,
+        "all_edge_ratio_max": 1.675409197807312,
+        "all_edge_ratio_p99": 1.2698932886123657
+      },
+      "neural": {
+        "cage_mean_mm": 3.100874662399292,
+        "cage_p95_mm": 13.000514030456543,
+        "cage_max_mm": 39.582740783691406,
+        "mesh_mean_mm": 2.5155701637268066,
+        "mesh_p95_mm": 11.031360626220703,
+        "mesh_max_mm": 99.2179946899414,
+        "per_frame_delta_error_mm": 0.6674051880836487,
+        "all_edge_ratio_max": 1.7950177192687988,
+        "all_edge_ratio_p99": 1.1716915369033813
+      },
+      "learned_parameters": 26814,
+      "selected_nodes": [
+        18,
+        39,
+        5,
+        32,
+        14,
+        38,
+        20,
+        33,
+        9,
+        25,
+        16,
+        41,
+        36,
+        12,
+        19,
+        40
+      ],
+      "neural_constraint_envelope": {
+        "cage_mean_mm": 3.069150924682617,
+        "cage_p95_mm": 12.781135559082031,
+        "cage_max_mm": 39.582740783691406,
+        "mesh_mean_mm": 2.507054567337036,
+        "mesh_p95_mm": 11.008091926574707,
+        "mesh_max_mm": 100.71947479248047,
+        "per_frame_delta_error_mm": 0.6620352864265442,
+        "all_edge_ratio_max": 1.270000696182251,
+        "all_edge_ratio_p99": 1.1624830961227417
+      }
+    },
+    "12": {
+      "solved_nodes": 12,
+      "native_pinned_nodes": 6,
+      "baseline": {
+        "cage_mean_mm": 9.915718078613281,
+        "cage_p95_mm": 34.96409225463867,
+        "cage_max_mm": 88.87454986572266,
+        "mesh_mean_mm": 7.576035022735596,
+        "mesh_p95_mm": 31.586565017700195,
+        "mesh_max_mm": 139.02444458007812,
+        "per_frame_delta_error_mm": 0.9402371048927307,
+        "all_edge_ratio_max": 1.7901808023452759,
+        "all_edge_ratio_p99": 1.2866876125335693
+      },
+      "neural": {
+        "cage_mean_mm": 3.9004406929016113,
+        "cage_p95_mm": 15.717225074768066,
+        "cage_max_mm": 45.69775390625,
+        "mesh_mean_mm": 3.512576103210449,
+        "mesh_p95_mm": 14.992633819580078,
+        "mesh_max_mm": 100.03797149658203,
+        "per_frame_delta_error_mm": 0.8179866671562195,
+        "all_edge_ratio_max": 2.1136691570281982,
+        "all_edge_ratio_p99": 1.2089120149612427
+      },
+      "learned_parameters": 25278,
+      "selected_nodes": [
+        18,
+        39,
+        5,
+        32,
+        14,
+        38,
+        20,
+        33,
+        9,
+        25,
+        16,
+        41
+      ],
+      "neural_constraint_envelope": {
+        "cage_mean_mm": 3.814152956008911,
+        "cage_p95_mm": 14.950986862182617,
+        "cage_max_mm": 41.709171295166016,
+        "mesh_mean_mm": 3.462407350540161,
+        "mesh_p95_mm": 14.729569435119629,
+        "mesh_max_mm": 100.03850555419922,
+        "per_frame_delta_error_mm": 0.8031584620475769,
+        "all_edge_ratio_max": 1.27000093460083,
+        "all_edge_ratio_p99": 1.186652660369873
+      }
+    },
+    "8": {
+      "solved_nodes": 8,
+      "native_pinned_nodes": 6,
+      "baseline": {
+        "cage_mean_mm": 13.573196411132812,
+        "cage_p95_mm": 42.716102600097656,
+        "cage_max_mm": 118.69940948486328,
+        "mesh_mean_mm": 9.029759407043457,
+        "mesh_p95_mm": 36.94744110107422,
+        "mesh_max_mm": 144.9619598388672,
+        "per_frame_delta_error_mm": 1.1877596378326416,
+        "all_edge_ratio_max": 1.9434720277786255,
+        "all_edge_ratio_p99": 1.2828407287597656
+      },
+      "neural": {
+        "cage_mean_mm": 4.90075159072876,
+        "cage_p95_mm": 17.19349479675293,
+        "cage_max_mm": 45.806453704833984,
+        "mesh_mean_mm": 3.685476064682007,
+        "mesh_p95_mm": 14.732003211975098,
+        "mesh_max_mm": 105.64173889160156,
+        "per_frame_delta_error_mm": 1.0537298917770386,
+        "all_edge_ratio_max": 1.9194672107696533,
+        "all_edge_ratio_p99": 1.2584501504898071
+      },
+      "learned_parameters": 23742,
+      "selected_nodes": [
+        18,
+        39,
+        5,
+        32,
+        14,
+        38,
+        20,
+        33
+      ],
+      "neural_constraint_envelope": {
+        "cage_mean_mm": 4.8190226554870605,
+        "cage_p95_mm": 16.615928649902344,
+        "cage_max_mm": 44.94112014770508,
+        "mesh_mean_mm": 3.639125347137451,
+        "mesh_p95_mm": 14.505799293518066,
+        "mesh_max_mm": 105.92249298095703,
+        "per_frame_delta_error_mm": 1.039422631263733,
+        "all_edge_ratio_max": 1.2700011730194092,
+        "all_edge_ratio_p99": 1.2292125225067139
+      }
+    },
+    "4": {
+      "solved_nodes": 4,
+      "native_pinned_nodes": 6,
+      "baseline": {
+        "cage_mean_mm": 20.25125503540039,
+        "cage_p95_mm": 60.82581329345703,
+        "cage_max_mm": 149.19332885742188,
+        "mesh_mean_mm": 14.414344787597656,
+        "mesh_p95_mm": 53.78757858276367,
+        "mesh_max_mm": 157.75596618652344,
+        "per_frame_delta_error_mm": 1.704710841178894,
+        "all_edge_ratio_max": 1.9600613117218018,
+        "all_edge_ratio_p99": 1.357484221458435
+      },
+      "neural": {
+        "cage_mean_mm": 7.7876081466674805,
+        "cage_p95_mm": 27.706344604492188,
+        "cage_max_mm": 62.7435302734375,
+        "mesh_mean_mm": 6.392538070678711,
+        "mesh_p95_mm": 27.067827224731445,
+        "mesh_max_mm": 145.74594116210938,
+        "per_frame_delta_error_mm": 1.5957731008529663,
+        "all_edge_ratio_max": 2.0085763931274414,
+        "all_edge_ratio_p99": 1.2708830833435059
+      },
+      "learned_parameters": 22206,
+      "selected_nodes": [
+        18,
+        39,
+        5,
+        32
+      ],
+      "neural_constraint_envelope": {
+        "cage_mean_mm": 7.663504600524902,
+        "cage_p95_mm": 26.53728485107422,
+        "cage_max_mm": 62.743045806884766,
+        "mesh_mean_mm": 6.325507164001465,
+        "mesh_p95_mm": 26.682659149169922,
+        "mesh_max_mm": 145.7460174560547,
+        "per_frame_delta_error_mm": 1.567684531211853,
+        "all_edge_ratio_max": 1.270000696182251,
+        "all_edge_ratio_p99": 1.225974440574646
+      }
+    }
+  },
+  "native_teacher_all_edge_ratio_max": 1.2679202556610107,
+  "native_teacher_all_edge_ratio_p99": 1.0482890605926514,
+  "projection_note": "40 lightweight envelope passes, fixed true sparse/pinned points, original chest ellipsoid exclusion, strain limit and cap; not a replacement physics solver/certification, coarse solver still not implemented."
+}

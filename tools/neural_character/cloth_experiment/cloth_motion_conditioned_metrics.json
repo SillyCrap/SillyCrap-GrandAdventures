@@ -1,0 +1,23 @@
+{
+  "train_frames": 360,
+  "heldout_frames": 180,
+  "features": 1100,
+  "parameters": 127230,
+  "scope": "Direct motion history and animated rig target geometry, no solved cloth points supplied at inference. Entire heldout 3s trajectory. Visual surrogate only, wind/contact/new movement not demonstrated.",
+  "rigid_target_baseline": {
+    "cage_mean_mm": 71.92745971679688,
+    "mesh_mean_mm": 51.983184814453125,
+    "mesh_p95_mm": 167.41726684570312,
+    "mesh_max_mm": 295.4828796386719,
+    "last_60_mean_mesh_error_mm": 41.07133102416992,
+    "edge_ratio_max": 1.002665400505066
+  },
+  "learned_motion": {
+    "cage_mean_mm": 25.500770568847656,
+    "mesh_mean_mm": 19.34627342224121,
+    "mesh_p95_mm": 71.6910400390625,
+    "mesh_max_mm": 160.64633178710938,
+    "last_60_mean_mesh_error_mm": 19.396018981933594,
+    "edge_ratio_max": 1.270002007484436
+  }
+}

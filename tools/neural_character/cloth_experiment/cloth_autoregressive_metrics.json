@@ -1,0 +1,22 @@
+{
+  "training_frames": 356,
+  "heldout_frames": 180,
+  "scope": "Full neural autoregressive state update + geometric envelope. One native initialization only. Rig targets and motion supplied. 3-second held-out rollout; not production simulation, unknown-seed/wind/contact not verified.",
+  "one_step_teacher_forced": {
+    "cage_mean_mm": 2.364851713180542,
+    "mesh_mean_mm": 1.4485594034194946,
+    "mesh_p95_mm": 4.8414306640625,
+    "mesh_max_mm": 99.1241455078125,
+    "last_60_mean_mesh_error_mm": 1.0176572799682617,
+    "edge_ratio_max": 1.2700022459030151
+  },
+  "autoregressive": {
+    "cage_mean_mm": 23.092832565307617,
+    "mesh_mean_mm": 16.436626434326172,
+    "mesh_p95_mm": 64.46675109863281,
+    "mesh_max_mm": 148.9124298095703,
+    "last_60_mean_mesh_error_mm": 12.688068389892578,
+    "edge_ratio_max": 1.270002841949463
+  },
+  "parameters": 99964
+}

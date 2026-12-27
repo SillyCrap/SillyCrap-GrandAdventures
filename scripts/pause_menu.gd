@@ -2382,7 +2382,7 @@ func _graphics_page(advanced := false) -> Control:
 		ADVENTURE.button_style(more, ADVENTURE.BLUE)
 		var neural_lab := _button("Neural Rendering • Experimental  ›", col, _open_neural_rendering)
 		neural_lab.name = "Graphics_neural_rendering"
-		neural_lab.tooltip_text = "Try learned materials and lighting on isolated scenery or animated Larry. Normal adventure rendering stays unchanged until a world model is trained."
+		neural_lab.tooltip_text = "Try learned materials and lighting on isolated scenery, photographic materials, or animated Larry. Normal adventure rendering stays unchanged until a world model is trained."
 		frame_test_button = _button("Run Frame Test", col, _run_frame_test)
 		_button("Back to Settings", col, _back)
 	return p
@@ -2552,10 +2552,13 @@ func _open_neural_rendering() -> void:
 	col.add_child(selector)
 	var scene_button := _button("Scenery", selector, _select_neural_experiment.bind("scenery"))
 	scene_button.name = "NeuralScenery"
-	scene_button.custom_minimum_size = Vector2(205, 44)
+	scene_button.custom_minimum_size = Vector2(152, 44)
+	var photo_button := _button("Photo scenery", selector, _select_neural_experiment.bind("photo"))
+	photo_button.name = "NeuralPhoto"
+	photo_button.custom_minimum_size = Vector2(215, 44)
 	var larry_button := _button("Larry", selector, _select_neural_experiment.bind("larry"))
 	larry_button.name = "NeuralLarry"
-	larry_button.custom_minimum_size = Vector2(205, 44)
+	larry_button.custom_minimum_size = Vector2(142, 44)
 	pages["graphics_neural"] = pane
 	root_box.add_child(pane)
 	_track_focus(pane)
@@ -2574,7 +2577,11 @@ func _select_neural_experiment(experiment: String, focus_content := true) -> voi
 		# then free it before creating the new isolated experiment.
 		col.remove_child(old)
 		old.queue_free()
-	var path := "res://scripts/visual/larry_neural_lab.gd" if experiment == "larry" else "res://scripts/visual/neural_shading_lab.gd"
+	var path := "res://scripts/visual/neural_shading_lab.gd"
+	if experiment == "larry":
+		path = "res://scripts/visual/larry_neural_lab.gd"
+	elif experiment == "photo":
+		path = "res://scripts/visual/photo_neural_lab.gd"
 	var lab: Control = load(path).new()
 	lab.name = "NeuralExperimentContent"
 	col.add_child(lab)
@@ -2584,6 +2591,8 @@ func _select_neural_experiment(experiment: String, focus_content := true) -> voi
 	var larry_button := col.find_child("NeuralLarry", true, false) as Button
 	scene_button.text = "✓ Scenery" if experiment == "scenery" else "Scenery"
 	larry_button.text = "✓ Larry" if experiment == "larry" else "Larry"
+	var photo_button := col.find_child("NeuralPhoto", true, false) as Button
+	photo_button.text = "✓ Photo scenery" if experiment == "photo" else "Photo scenery"
 	if focus_content:
 		_fit_to_player()
 		var focus := _first_focus(lab)
