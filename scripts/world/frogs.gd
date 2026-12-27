@@ -225,7 +225,9 @@ func _who() -> Array:
 	var h := hammock("LazyHut"); out.append(["Sleepy Ralph", 0.96, 0.85, [["sling", 0.0, h[0], h[1]]], {"says": ["Five more minutes. ...Years.", "I'm on my break. It started in March.", "Zzz... ribbit... zzz..."]}])
 	var f := edge("SouthWalk", Vector2(-187.0, -82.6)); out.append(["Fishing Ralph", 1.05, 0.82, [["fish", 0.0, f[0], f[1]]], {"rod": true, "says": FISHING}])
 	var l := bean("GigglePavilionLounge", "seat_0"); out.append(["Beanbag Ralph", 0.9, 1.1, [["loll", 0.0, l[0], l[1]]], {}])
-	if FINE.lite: return out
+	if FINE.lite:
+		out.append(_tea_keeper()) # existing retailer also needed on lite/mobile
+		return out
 	out.append(["Oopsie", 0.84, 1.12, flopper("VillageDock", 14.0), {}])
 	l = bean("GigglePavilionLounge", "seat_1"); out.append(["Other Beanbag Ralph", 1.04, 0.9, [["loll", 0.0, l[0], l[1]]], {}])
 	l = bean("CroakingHall", "seat", true); out.append(["Banjo Ralph", 0.98, 0.9, [["strum", 0.0, l[0], l[1]]], {"lute": true, "says": ["This one's called 'Where Are My Legs'.", "I only know the one song. It's a long one.", "Requests? No."]}])
@@ -242,7 +244,7 @@ func _who() -> Array:
 	var pads: Array = bog.pads.big; var isle := Vector3(-167.0, LAND.ground_y(-167.0, -79.6), -79.6); var trip := [["stand", 7.0, isle, 1.4]]
 	for i in [1, 0, 1]: var at: Vector3 = pads[i].home; trip.append(["bound", 0.0, at]); trip.append(["stand", 1.1 if i == 1 else 4.4, at, 1.4 if i == 1 else -1.6, pads[i]])
 	trip.append(["bound", 0.0, isle]); out.append(["Hopping Ralph", 0.86, 1.15, trip, {"says": ["Don't stand still. It EATS you.", "Hop, hop, hop... what was I doing?", "The big ones hold you. For a bit. Heh."]}])
-	var tea := spot("TeaStall", "counter"); out.append(["Auntie Ribbit", 0.94, 1.2, [["sell", 0.0, tea, toward(tea, spot("TeaStall", "customer"))]], {"goods": "market_tea", "says": ["Honey tea! It keeps your insides from freezing. The outside is your problem.", "One cup of tea. Three cups of honey. A splash of pond."]}])
+	out.append(_tea_keeper())
 	var works: Node3D = made.RollingWorks; var inn := spot("RollingWorks", "in"); var side := works.global_basis.x
 	out.append(["Madame Croak", 1.2, 0.8, [["stand", 9.0, inn + side * 0.9, works.rotation.y + 2.4], ["stand", 7.0, inn + side * 0.9, works.rotation.y]], {"says": ["One for the customer, two for me. That's exactly how scales work, dear.", "No licking the scale! It already needs a bath."]}])
 	out.append(["Wax Auditor Ribbert", 0.80, 1.13, [["stand", 8.0, inn - side * 0.9, works.rotation.y - 2.2], ["stand", 11.0, inn - side * 0.9, works.rotation.y + 0.3]], {"says": ["Certified beeswax. I asked a bee. She stung the paperwork.", "The wax is official. The accounting is... amphibious."]}])
@@ -252,6 +254,10 @@ func _who() -> Array:
 	out.append(["Reed Hat Ralphie", 0.86, 1.12, [], {"walk": lane.slice(3, 6), "says": ["My hat is extremely fashionable, according to me.", "The honey tax is a spoonful for every hop."]}])
 	return out
 
+
+func _tea_keeper()->Array:
+	var tea := spot("TeaStall", "counter")
+	return ["Auntie Ribbit", 0.94, 1.2, [["sell", 0.0, tea, toward(tea, spot("TeaStall", "customer"))]], {"goods": "market_tea", "says": ["Honey tea! It keeps your insides from freezing. The outside is your problem.", "One cup of tea. Three cups of honey. A splash of pond."]}]
 
 func spot(what: String, socket: String) -> Vector3: var n: Node3D = bog.made[what]; return n.global_transform * (n.get_meta("sockets")[socket] as Vector3)
 static func toward(from: Vector3, to: Vector3) -> float: return atan2(to.x - from.x, to.z - from.z)

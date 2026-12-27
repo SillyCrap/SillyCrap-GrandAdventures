@@ -5,6 +5,7 @@ const RANGE:=7.0
 const MAX_ROWS:=8
 const STOCK:=preload("res://scripts/shop_stock.gd")
 const COMPASS:=preload("res://scripts/quest_compass.gd")
+const BOG_RETAIL:=preload("res://scripts/bog_retail_sites.gd")
 const WARDROBE:=preload("res://scripts/cosmetic_wardrobe.gd")
 
 static func nearby(main,pet) -> Array:
@@ -18,8 +19,11 @@ static func nearby(main,pet) -> Array:
 		# the bounded ordinary shop/map list.
 		if WARDROBE.CATALOG.has(item.item):continue
 		var npc=folk.by_name.get(item.shop)
-		if not is_instance_valid(npc) or not npc.is_inside_tree() or not npc.visible or npc.hidden_for_player:continue
-		var d:float=npc.global_position.distance_to(pet.global_position)
+		var d:float=INF
+		if BOG_RETAIL.SITES.has(item.shop) and BOG_RETAIL.near(main,pet,item.shop,RANGE):
+			d=BOG_RETAIL.SITES[item.shop].counter.distance_to(pet.global_position)
+		elif is_instance_valid(npc) and npc.is_inside_tree() and npc.visible and not npc.hidden_for_player:
+			d=npc.global_position.distance_to(pet.global_position)
 		if d>RANGE:continue
 		var state:Dictionary=ledger.status(key)
 		if not state.is_empty():out.append([d,item.shop,item.item,item.price,state.quantity,state.capacity,state.cause,state.seconds])

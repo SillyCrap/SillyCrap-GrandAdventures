@@ -145,6 +145,7 @@ const SIGNS := {"milk": ["MILK BAR", Color(0.95, 0.95, 1.0)], "gloves": ["GLOVES
 	"song": ["MUSIC", Color(0.6, 0.3, 0.85)], "eggs": ["EGGS", Color(1.0, 0.85, 0.3)], "insult": ["INSULTS", Color(0.3, 0.65, 0.25)]}
 const SHOP_STOCK := preload("res://scripts/shop_stock.gd")
 const WARDROBE:=preload("res://scripts/cosmetic_wardrobe.gd")
+const BOG_RETAIL:=preload("res://scripts/bog_retail_sites.gd")
 const COSMETIC_SIGNS:=preload("res://scripts/cosmetic_shop_signs.gd")
 var cosmetic_signs:Node3D
 var shop_stock = SHOP_STOCK.new()
@@ -218,6 +219,7 @@ func _configure_shop_stock() -> void:
 		var what: String = row[1]
 		rows[SHOP_STOCK.item_key(row[0],what)] = {"shop":row[0],"item":what,"price":SHOP[what].price,"capacity":6,"restock":180.0,"stealable":false}
 	rows.merge(WARDROBE.stock_rows())
+	rows.merge(BOG_RETAIL.ordinary_rows(SHOP))
 	shop_stock.configure(rows,randi_range(1,2147483647))
 
 
@@ -239,6 +241,8 @@ func restore_shop_stock(value: Variant) -> void:
 		# Preserve all existing timers while admitting new wearable stock.
 		for id in WARDROBE.stock_rows():
 			if not old.has(id):migrated.state[id]={"quantity":3,"until":0.0,"cause":""}
+		for id in BOG_RETAIL.ordinary_rows(SHOP):
+			if not old.has(id):migrated.state[id]={"quantity":BOG_RETAIL.ordinary_rows(SHOP)[id].capacity,"until":0.0,"cause":""}
 		if shop_stock.restore(migrated): return
 	_configure_shop_stock()
 
@@ -703,8 +707,9 @@ func sell_as(keeper: Npc, what: String, customer: Node3D) -> bool:
 	# All purchases, even legacy unmetered treats, require the real host
 	# registered counter and living numbered controlled Pet in reach.
 	var player = main.player(seat) if is_instance_valid(main) else null
-	var eligible:bool = is_instance_valid(customer) and customer is Pet and player != null and not player.leaving and player.pet == customer and customer.controlled and not customer.puppet and not customer.fainted and not customer.roster_dormant and customer.bubble_visit==null and keeper.visible and not keeper.hidden_for_player and by_name.get(keeper.char_name)==keeper and keeper.is_inside_tree() and customer.is_inside_tree() and keeper.global_position.distance_to(customer.global_position)<=4.0 and main.is_playing()
-	if not eligible:return false
+	var bog_vendor:bool=BOG_RETAIL.authentic_actor(main,keeper,what) and BOG_RETAIL.near(main,customer,keeper.char_name)
+	var eligible:bool = is_instance_valid(customer) and customer is Pet and player != null and not player.leaving and player.pet == customer and customer.controlled and not customer.puppet and not customer.fainted and not customer.roster_dormant and customer.bubble_visit==null and keeper.visible and not keeper.hidden_for_player and (by_name.get(keeper.char_name)==keeper or bog_vendor) and keeper.is_inside_tree() and customer.is_inside_tree() and keeper.global_position.distance_to(customer.global_position)<=4.0 and main.is_playing()
+	if not eligible or (bog_vendor and status.is_empty()):return false
 	var is_map := what == "market_map"
 	# A map must originate from a real protected vendor, never the old
 	# unstocked fallback. Check exact identity and numbered local owner
