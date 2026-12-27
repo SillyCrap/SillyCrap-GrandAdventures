@@ -190,6 +190,48 @@ class CUDAWorker:
     def close(self):
         with self.device:self.w.clear();self.cp.cuda.get_current_stream().synchronize()
 
+class TorchCUDAWorker:
+    """PyTorch optional CUDA provider, explicitly bound on its worker thread."""
+    def __init__(self,torch,device,model):
+        self.torch=torch;self.dev=torch.device(f"cuda:{int(device.handle)}")
+        with torch.cuda.device(self.dev),torch.inference_mode():
+            self.w={k:torch.as_tensor(v,device=self.dev,dtype=torch.float32) for k,v in model.w.items()}
+    def infer(self,x,b):
+        t=self.torch
+        with t.cuda.device(self.dev),t.inference_mode():
+            x=t.as_tensor(x,device=self.dev,dtype=t.float32);b=t.as_tensor(b,device=self.dev,dtype=t.float32)
+            w=self.w;z=t.relu((x-w["mu"])/w["std"]@w["p0"]+w["p1"])
+            z=t.relu(z@w["p2"]+w["p3"]);r=z@w["p4"]+w["p5"]
+            u=t.clamp((t.maximum(b[:,0],x[:,0])-.001)/.024,0,1)
+            out=t.clamp(b+r*(u*u*(3-2*u))[:,None],0,1)
+            out[:,1]=t.minimum(out[:,0],out[:,1])
+            return out.cpu().numpy()
+    def close(self):
+        with self.torch.cuda.device(self.dev):
+            self.torch.cuda.synchronize(self.dev);self.w.clear()
+
+def cuda_driver_pci_ids(count):
+    """Driver-reported stable PCI bus identity, not an inferred name/ordinal."""
+    loader=C.WinDLL if os.name=="nt" else C.CDLL
+    lib=loader("nvcuda.dll" if os.name=="nt" else "libcuda.so.1")
+    init=bind(lib,"cuInit",I,U);num=bind(lib,"cuDeviceGetCount",I,P)
+    get=bind(lib,"cuDeviceGet",I,P,I);pci=bind(lib,"cuDeviceGetPCIBusId",I,P,I,I)
+    n=I()
+    if init(0)!=0 or num(C.byref(n))!=0 or n.value!=count:
+        raise BackendError("CUDA driver enumeration mismatch; cannot safely identify selected Torch device")
+    result=[]
+    for i in range(count):
+        dev=I();buf=C.create_string_buffer(32)
+        if get(C.byref(dev),i)!=0 or pci(buf,len(buf),dev)!=0:
+            raise BackendError("CUDA driver could not resolve physical PCI identity")
+        bus=buf.value.decode().lower()
+        if not re.fullmatch(r"[0-9a-f]{4,8}:[0-9a-f]{2}:[0-9a-f]{2}\.[0-7]",bus):
+            raise BackendError("Unrecognized CUDA PCI identity")
+        # Canonical domain:bus:device.function, four hex domain chars.
+        domain,buspart,devpart=bus.split(":")
+        result.append(f"pci:{domain[-4:]}:{buspart}:{devpart}")
+    return result
+
 def pci_key(path):
     if not path:return None
     leaf=Path(path).name;sys=Path("/sys/class/drm")/leaf/"device"
@@ -202,7 +244,7 @@ def pci_key(path):
 
 class Registry:
     def __init__(self):
-        self.devices=[Device("cpu:local","numpy","Local CPU",False)];self.issues=[];self.egl=None;self.cp=None
+        self.devices=[Device("cpu:local","numpy","Local CPU",False)];self.issues=[];self.egl=None;self.cp=None;self.torch=None
         try:
             import cupy as cp
             self.cp=cp;count=cp.cuda.runtime.getDeviceCount()
@@ -222,6 +264,21 @@ class Registry:
                         continue
                     self.devices.append(Device(provider+":"+key,provider,name,True,key,i))
         except Exception as e:self.issues.append("CUDA/ROCm provider unavailable: "+str(e))
+        # Optional PyTorch CUDA provider (common pre-existing RTX environment).
+        # No install, no fallback label, no duplicate physical PCI adapter.
+        try:
+            import torch
+            if not torch.cuda.is_available() or not torch.version.cuda:
+                raise BackendError("PyTorch CUDA unavailable")
+            count=torch.cuda.device_count();keys=cuda_driver_pci_ids(count);self.torch=torch
+            # A deterministic numerical check compares full FP32 inference.
+            torch.backends.cuda.matmul.allow_tf32=False
+            for i,key in enumerate(keys):
+                if any(d.physical_key==key for d in self.devices):
+                    self.issues.append("PyTorch alias of existing physical adapter "+key+" skipped");continue
+                name=torch.cuda.get_device_properties(i).name
+                self.devices.append(Device("torch:"+key,"torch-cuda",name,True,key,i))
+        except Exception as e:self.issues.append("Optional PyTorch CUDA provider unavailable: "+str(e))
         try:
             api=EGL();self.egl=api
             q=api.ext("eglQueryDevicesEXT",U,I,P,P);arr=(P*64)();n=I()
@@ -273,6 +330,7 @@ class Registry:
         if device.backend=="numpy":return CPUWorker(model)
         if device.backend=="egl-compute":return EGLWorker(self.egl,device,model,max_batch)
         if device.backend in ("cuda","hip"):return CUDAWorker(self.cp,device,model)
+        if device.backend=="torch-cuda":return TorchCUDAWorker(self.torch,device,model)
         raise BackendError("Unsupported backend")
 
 class Scheduler:

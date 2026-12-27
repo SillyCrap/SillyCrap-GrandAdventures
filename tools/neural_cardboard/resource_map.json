@@ -1,0 +1,72 @@
+{
+  "shapes": {
+    "g0": [
+      42,
+      128,
+      "RGBAF"
+    ],
+    "g1": [
+      33,
+      128,
+      "RGBAF"
+    ],
+    "g2": [
+      33,
+      96,
+      "RGBAF"
+    ],
+    "g3": [
+      25,
+      34,
+      "RGBAF"
+    ],
+    "c0": [
+      12,
+      96,
+      "RGBAF"
+    ],
+    "c1": [
+      25,
+      96,
+      "RGBAF"
+    ],
+    "c2": [
+      25,
+      3,
+      "RGBAF"
+    ],
+    "card_1": [
+      192,
+      192,
+      "RGBA8"
+    ],
+    "card_2": [
+      192,
+      192,
+      "RGBA8"
+    ],
+    "card_3": [
+      192,
+      192,
+      "RGBA8"
+    ],
+    "descriptor": [
+      4,
+      12,
+      "RGBA8"
+    ]
+  },
+  "hashes": {
+    "g0": "caa2f1ecf4ab4a0ef7ff04c3cbd29c152f6802698f2a143268bd5e9d7ae8a391",
+    "g1": "56d05081860c716151219f4586060a8d145027c88c1826134bc06e3a7b1c83f0",
+    "g2": "f241c9605df42bac9bb8635792ccef0bdaef8fc51afd9524fd5c7cc05e9104cc",
+    "g3": "8318403bcaa7e0fa06cb093fcbf6036420aaa02993fda5268a1544c91aea5ca6",
+    "c0": "385e94c0c50d6704176dd70b2113f19da6db0059446876ae1d7b48bce83aa05b",
+    "c1": "5bac6ae7cc43f677288597e70b8ac74b99933ea55b779c98d2951a0705b4fa8c",
+    "c2": "c7b48599d0418640308e01ce494214d9838892c4c8636d2e8dcac38aa81da27d",
+    "card_1": "d332f99c0b5ea0820d59b67fa7cf32ac7bcf6ca3253c862cade20ceb6ad9c59b",
+    "card_2": "b6968846264f896669f292bc0cfdb56e043a5ecf14fe1fa083487d3156883927",
+    "card_3": "db0feb7b506977aead239a2b63941e90bca299207066dd5f8f41b5b1eb135a92",
+    "descriptor": "2920e8785504157cc3c4891c720c968ee585894c2d7650455a58fc432687c78a"
+  }
+}

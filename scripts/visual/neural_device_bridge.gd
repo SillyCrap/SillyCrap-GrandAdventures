@@ -48,8 +48,8 @@ const INSTALL_FILES:={
   "47f325b783f17b6dd95400ef9f5f2e665b3f50b2a01d4db72c52722fafefded5"
  ],
  "sidecar/backend.py": [
-  19329,
-  "723ae0f6dda377b5b2131e2d85b5a82d067e0e7f20ec96f4d5777408eb79776f"
+  22714,
+  "8689fc1436fa55118498d235c01a29b54c666deede7acaee92a0febbf4639ad3"
  ],
  "sidecar/bridge.py": [
   5130,
@@ -191,7 +191,7 @@ func _valid_rows(rows:Variant)->bool:
   if not row is Dictionary or not row.has_all(["id","backend","name","physical_gpu","physical_key"]):return false
   if not row.id is String or row.id.is_empty() or row.id.length()>256 or seen.has(row.id):return false
   if not row.name is String or row.name.length()>512 or not row.backend is String or not row.physical_gpu is bool:return false
-  if row.backend not in ["numpy","egl-compute","cuda","hip"]:return false
+  if row.backend not in ["numpy","egl-compute","cuda","hip","torch-cuda"]:return false
   if row.physical_gpu and (not row.physical_key is String or row.physical_key.is_empty() or row.backend=="numpy"):return false
   if row.id.begins_with("egl:software:") and row.physical_gpu:return false
   seen[row.id]=true

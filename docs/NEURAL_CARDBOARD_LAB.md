@@ -1,0 +1,36 @@
+# Experimental single-picture Cardboard Neural Rendering
+
+This deliberately rough opt-in Graphics experiment is a genuine renderer of three photographed source objects (honey jar, boulder and lantern post) from different cameras and light directions. It is not a gameplay replacement and does not alter world geometry, the normal render method, settings, saves or existing experiments. It does not load a detailed mesh, teacher geometry, captured target depth/ID/RGB or movie at runtime.
+
+The lab is scripts/visual/cardboard_neural_lab.gd. Open Graphics → Neural Rendering • Experimental → Cardboard (sixth selector). Default is **Original cards**, the actual three fixed source pictures placed in their projected camera-facing rectangles. Cycle the focusable mode button to **Learned**, **Neutral picture**, and **Compare**. Next view chooses an independently held-out camera, Rotate changes real camera rays around the scene, and Next light changes the actual model's light vector. Compare runs the raw and learned views side-by-side. The neutral picture diagnostic keeps the same learned model, collision geometry, view and framing while zeroing the 96 source-picture features (not a separately trained model). It illustrates actual picture dependence. Close exits to Graphics. Normal gameplay stays unchanged.
+
+## Exact model and actual inputs
+
+The original aligned model is the trained weights.npz retained in tools/neural_cardboard/authoring:
+* 162 geometric/photo features → 128 → 128 → 96 → 34. First two outputs are learned occupancy and ray-depth fraction; the other 32 feed the color network.
+* 32 latent values + 9 actual light / ray / componentwise-light-ray features → 96 → 96 → 3 RGB.
+* Native shader ray/AABB overlap uses three actual bounds extracted by the authoring workflow from the original decimated collision/shadow proxies, with exact .04m padding. These are experimental analytical bounds, not changed game collision objects. Original display is equivalent to six flat photographic triangles; no detailed mesh is used in learned mode.
+* Exact 162 input order: 9 normalized ray entry/exit/direction values, their six groups of 9 sin/cos Fourier features; rectangular card u/v and canonical picture facing; five bilinear four-channel current-card taps (center, x-3, x+3, y-3, y+3 pixels); three four-channel canonical photo projections of actual box ray entry/midpoint/exit (original source camera/view/orthographic crop); global 4×4 RGBA appearance descriptor derived from that one picture. All original photos, projection metadata, bounds and descriptor bytes are retained and hash-checked. No categorical object ID is supplied to the learned net. Nearest accepted learned occupancy is composited using learned depth within the box. This output is foreground-only over a neutral background.
+
+Model/photo arrays are native export-safe Images (seven RGBAF weight resources, three exact RGBA8 photos and one descriptor). Original float weights are packed by row into groups of four plus bias; no quantization. The shader uses actual packed dot products. Every resource is checked by dimensions/format and decoded SHA-256 before use. Default raw never allocates trained weights; neural textures and viewports are freed on return to raw or exit. At all modes, only a genuine changed camera, light, mode or visibility causes a bounded 192×120 rerender, not constant MLP work in background. This small evaluation grid is deliberately rough. It is scaled by the menu, not the game renderer.
+
+## Evidence and known limitations
+
+The offline aligned experiment used 64 training and 16 held-out complete camera/light frames. Original held-out candidate IoU .8529, visible color PSNR 19.04dB, depth MAE .0916. Full foreground composite mean held-out silhouette IoU .6436, union PSNR 16.09dB; zeroing picture inputs without retraining reduces these to .4102/13.78dB. This remains a visibly imperfect reconstruction: clipped/rough edges, distorted backside guesses, holes, blurry color and incomplete silhouettes are expected. It is only a prototype to refine gradually, not a claim of realistic 3D or a shipping speedup.
+
+Actual GLES3/llvmpipe executed the integrated native shader against the original Python reference on two 192×120 held-out cameras/lights. Raw/learned/neutral output RGB numerical MAE ≤.001314, maximum ≤.001967 (ordinary 8-bit framebuffer quantization). Independently verified all 162 actual shader feature values on 3013 hit pixels across the three source bounds, both normal and neutralized photo modes: maximum .000122, mean ≤3.41×10⁻⁷. Same exact input feature mapping and learned inference, not a filter or prerecorded frame. tools/neural_cardboard/shader_parity_metrics.json includes detailed figures.
+
+Native actual Godot headless lab fixture 36/36: all exact resource hashes, default raw and no weight allocation, native controller joypad A focus/accept (fixture explicitly maps stock ui_accept), exact shader layer bindings, all modes, camera/light changes, numerical viewport sizing, hidden-suspend, close and resource release. The complete actual production PauseMenu/controller regression on exact main 663a271f14e3afd08e639f495a63d8c62a7f07a1 is 135/135, including all 99 prior Scenery/Larry/Photo/Volume/Inference Device checks, CPU and explicit software-EGL sidecar inference, switching an in-flight device job to Cardboard and freeing its child/job files, all real Cardboard modes and controls, exact eleven resource hashes, seven shader bindings, a 640×360 split seat fit without data-grid resizing, return-to-raw/reopen/close and unchanged saved graphics/settings. The selector starts in existing Scenery; Cardboard itself starts raw and must be selected explicitly. Godot actual displayed desktop pixels remain unverified here (dummy headless display, no usable Xorg socket); actual GLES shader execution is independently verified. No RTX, native game FPS, Deck/mobile compatibility, hardware memory or performance claim. Full model shader is computationally heavy and currently evaluates only in the opted-in lab.
+
+## Reproduction
+
+Original authoring source/photos/weights/metrics are retained in tools/neural_cardboard/authoring. Training script requires the original teacher data and uncropped captures from the authoring study; those large offline files are not included in this runtime stage. Exact runtime export and numerical verification need only the frozen weights, crop cards and metadata:
+
+    python tools/neural_cardboard/authoring/export_runtime.py /tmp/card-raw
+    godot --headless --path . -s res://tools/neural_cardboard/pack_runtime.gd -- /tmp/card-raw /path/to/assets/neural_cardboard
+    CARD_RAW_DIR=/tmp/card-raw python tools/neural_cardboard/verify_gles.py
+    godot --headless --path . -s res://tests/cardboard_neural_lab_qa.gd
+
+The native exporter uses existing all_resources presets for .res; no raw binary include filters or game setting changes.
+
+Seven-lab final integrated menu regression: 167/167, preserving Cardboard as sixth, switching out an active Cardboard view to Implicit Honey Jar releases both its lab and viewport, all actual controller/raw/learned/neutral/compare and settings checks remain clean. Exact Cardboard resources and shader source remain unchanged from the standalone 36/36 and GLES evidence.
