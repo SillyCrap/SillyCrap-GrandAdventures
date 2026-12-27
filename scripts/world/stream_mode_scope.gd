@@ -2,7 +2,7 @@ extends RefCounted
 ## Strict typed authority boundary shared by compiled reader and source
 ## author. Separate supported modes / seat-count lists are informational
 ## only; their Cartesian product is never an approved roster.
-const MODES=["offline_fresh","offline_continue"]
+const MODES=["offline_fresh","offline_continue","lan_host","lan_guest"]
 static func _counts(a:Variant)->bool:
 	if not a is Array or a.is_empty():return false
 	var prior:=0
@@ -18,8 +18,13 @@ static func valid(scope:Variant)->bool:
 	for mode in MODES:
 		if modes.has(mode):canonical.append(mode)
 	if modes!=canonical or matrix.size()!=canonical.size():return false
-	for mode in ["lan_host","lan_guest","unknown_checkpoint"]:
-		if not rejected.has(mode):return false
+	# A network mode must be explicitly supported by the exact typed
+	# acceptance matrix or explicitly rejected. Legacy offline-only
+	# certificates keep their prior meaning. Unknown saved checkpoints
+	# are never admitted by a mode-count claim.
+	if not rejected.has("unknown_checkpoint"):return false
+	for mode in ["lan_host","lan_guest"]:
+		if (mode in canonical)==rejected.has(mode):return false
 	var rejected_seen={}
 	for mode in rejected:
 		if not mode is String or mode.is_empty() or mode in modes or rejected_seen.has(mode):return false

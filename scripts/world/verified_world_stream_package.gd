@@ -87,10 +87,9 @@ func _scope_ok(s:Variant,terrain:Dictionary,combined:Dictionary)->bool:
 	for name in ["tested_routes","owner_registry"]:
 		if s[name]!=terrain.get(name) or s[name]!=combined.get(name):return false
 	if not s.supported_modes is Array or s.supported_modes.is_empty() or not s.unsupported_modes is Array or not s.tested_seats is Array or s.tested_seats.is_empty() or not s.tested_routes is Array or s.tested_routes.is_empty() or not s.owner_registry is Dictionary:return false
-	for mode in ["lan_host","lan_guest","unknown_checkpoint"]:
-		if not mode in s.unsupported_modes:return false
-	for mode in s.supported_modes:
-		if not mode in ["offline_fresh","offline_continue"] or mode in s.unsupported_modes:return false
+	# The same exact scope validator is used by the author and reader.
+	# LAN is permitted only for a sealed independently tested mode/count.
+	if not MODES.valid(s):return false
 	var seen={}
 	for seat in s.tested_seats:
 		if not seat is int or seat<1 or seat>5 or seen.has(seat):return false
@@ -275,6 +274,8 @@ func base_config()->Dictionary:
 	result.building_options["verified_full_provider"]=building_payload
 	return result
 func registry()->Dictionary:return _registry.duplicate(true) if is_verified_for_stream() else {}
+func permits_mode(mode:String,count:int)->bool:
+	return is_verified_for_stream() and MODES.permits(_scope,mode,count)
 func selection(request:Dictionary,game)->Dictionary:
 	if not is_verified_for_stream():return {"stream":false,"reason":error,"config":{}}
 	var scope=_scope.duplicate(true);scope.schema=1;scope.host_contract=CONTRACT

@@ -48,6 +48,30 @@ func run():
 	check(not S.matches_manifest(policy,manifest),"JSON seat number cannot round to a valid count")
 	manifest=JSON.parse_string(JSON.stringify(policy));manifest.erase("tested_mode_seats")
 	check(not S.matches_manifest(policy,manifest),"missing signed JSON matrix rejected")
+	# Pure schema tests only: these dictionaries grant no actual authority.
+	var lan=policy.duplicate(true)
+	lan.supported_modes.append_array(["lan_host","lan_guest"])
+	lan.unsupported_modes=["unknown_checkpoint"]
+	lan.tested_mode_seats["lan_host"]=[1,2]
+	lan.tested_mode_seats["lan_guest"]=[1]
+	check(S.valid(lan),"explicit canonical separately tested LAN host and guest rows")
+	check(S.permits(lan,"lan_host",2) and S.permits(lan,"lan_guest",1),"mode-specific LAN rows accepted by schema")
+	check(not S.permits(lan,"lan_guest",2) and not S.permits(lan,"lan_host",3),"LAN matrix never infers missing seat counts")
+	invalid=lan.duplicate(true);invalid.unsupported_modes.append("lan_guest")
+	check(not S.valid(invalid),"contradictory supported and rejected LAN guest refused")
+	invalid=lan.duplicate(true);invalid.supported_modes.erase("lan_guest");invalid.tested_mode_seats.erase("lan_guest")
+	check(not S.valid(invalid),"missing explicit classification of LAN guest refused")
+	invalid=lan.duplicate(true);invalid.unsupported_modes.erase("unknown_checkpoint")
+	check(not S.valid(invalid),"unknown checkpoint remains explicitly unsupported")
+	invalid=lan.duplicate(true);invalid.tested_mode_seats.lan_host=[1,1]
+	check(not S.valid(invalid),"LAN duplicate count refused")
+	invalid=lan.duplicate(true);invalid.supported_modes=["offline_fresh","offline_continue","lan_guest","lan_host"]
+	check(not S.valid(invalid),"noncanonical mode order refused")
+	var lan_view=JSON.parse_string(JSON.stringify(lan))
+	check(S.matches_manifest(lan,lan_view),"exact LAN typed matrix survives signed JSON representation")
+	lan_view.tested_mode_seats.lan_guest=[1.,2.]
+	check(not S.matches_manifest(lan,lan_view),"strict manifest rejects additional guest seats")
+	check(not S.permits(policy,"lan_host",1) and not S.permits(policy,"lan_guest",1),"legacy offline-only signature never authorizes LAN")
 	print("STREAM_MODE_SCOPE_QA ",good,"/",good+bad)
 	await process_frame
 	var sfx=root.get_node_or_null("Sfx")

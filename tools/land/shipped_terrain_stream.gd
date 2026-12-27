@@ -117,9 +117,8 @@ func _cert_ok(c:Dictionary,manifest:Dictionary,low:Dictionary,high:Dictionary,pr
 	if not MODES.valid(scope):return false
 	for seat in scope.tested_seats:
 		if not seat is int or seat<1 or seat>5:return false
-	if not scope.unsupported_modes.has("lan_host") or not scope.unsupported_modes.has("lan_guest") or not scope.unsupported_modes.has("unknown_checkpoint"):return false
-	for mode in scope.supported_modes:
-		if not mode in ["offline_fresh","offline_continue"] or mode in scope.unsupported_modes:return false
+	# MODES.valid above requires exact, canonical, independently tested
+	# LAN mode/count rows; no implicit activation from offline evidence.
 	var ordered_seats:={}
 	for seat in scope.tested_seats:
 		if ordered_seats.has(seat):return false
