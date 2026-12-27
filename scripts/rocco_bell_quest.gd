@@ -151,6 +151,13 @@ func _sync_cache_visual(dt:float)->void:
 		_cache_drop.setup(PROP_ART.clapper_drop(),nearest.global_position,cache_delivered)
 	if _cache_drop.step(dt):cache_delivered=true
 
+func offer_available()->bool:
+	if stage!=Stage.OFFER or not is_instance_valid(referee) or referee.hidden_for_player:return false
+	var q=main.get("quests")
+	if not is_instance_valid(q):return false
+	var w:Dictionary=q.schedule.window("Ringside Rocco")
+	return w.open and absi(("%d|Rocco|%s"%[q.schedule._seed,w.index]).hash())%100<80
+
 func step(_dt: float, seen: Dictionary) -> void:
 	if main.guest or not is_instance_valid(referee) or not is_instance_valid(cache):
 		return
@@ -170,7 +177,7 @@ func step(_dt: float, seen: Dictionary) -> void:
 		if stage==Stage.FIND and clue_dist<6.5:
 			clue.text="Pick up the bell clapper" if clue_dist<PICK_RANGE and is_instance_valid(_cache_drop) and _cache_drop.can_pick_up() else ("Red ribbon" if cache_delivered else "Watch the Thief Cat")
 			clue.show()
-		if dist<7.0 and stage!=Stage.DONE and not referee.speech.speaking():
+		if dist<7.0 and stage!=Stage.DONE and (stage!=Stage.OFFER or offer_available()) and not referee.speech.speaking():
 			prompt.text=["Talk to Ringside Rocco","Ask Rocco for a hint","Return the bell clapper",""][stage]
 			prompt.show()
 		if not pressed or _credit_delay>0.0:
@@ -179,7 +186,7 @@ func step(_dt: float, seen: Dictionary) -> void:
 			seen[p]=p.last_interact_t
 			_pickup(p)
 			break
-		if dist<TALK_RANGE and stage!=Stage.DONE:
+		if dist<TALK_RANGE and stage!=Stage.DONE and (stage!=Stage.OFFER or offer_available()):
 			seen[p]=p.last_interact_t
 			_talk(p)
 			break
@@ -191,6 +198,7 @@ func _talk(p: Pet) -> void:
 	referee.facing=atan2(delta.x,delta.z)
 	match stage:
 		Stage.OFFER:
+			if not offer_available():return
 			var seat:=CARRIER_SEATS.owner(main,p)
 			if seat<=0:return
 			carrier_seat=seat;remote_claim=main.player(seat).remote

@@ -238,6 +238,14 @@ func take(who: Node3D) -> void:
 		return
 	if who is Pet and who.power != "" and who.power == kind:
 		return
+	# A current anti-job can collect an actual plain regional berry as
+	# cargo instead of eating it. The ordinary native pickup remains the
+	# only path and no extra berry/power is minted.
+	if who is Pet and not bad() and not grove_id.is_empty() and is_instance_valid(main.get("quests")) and main.quests.anti.collect_berry(who,self):
+		taken+=1
+		_record_lan_consume(who,"plain")
+		visible=false;set_deferred("monitoring",false);gone_until=t+RESPAWN
+		return
 	taken += 1
 	_record_lan_consume(who,kind if bad() else "plain")
 	visible = false

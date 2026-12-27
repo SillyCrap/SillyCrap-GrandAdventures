@@ -153,9 +153,10 @@ func new_setup():
  q=load("res://scripts/quests.gd").new().setup(host);host.quests=q;host.add_child(q);q.set_process(false)
  net=load("res://scripts/net_coop.gd").new().setup(host);host.net=net;host.add_child(net)
 func offer(id:String)->bool:
- for i in 120:
-  q.schedule._seed=i+43
-  if q.schedule.offer(q.JOBS[id].giver,true,true)==id:return true
+ for turn in 4:
+  for i in 120:
+   q.schedule._seed=i+43
+   if q.schedule.offer(q.JOBS[id].giver,true,true)==id:return true
   for j in 300:q.schedule.advance(1.,true,true)
  return false
 func click(p,at:Vector3,tag:String)->bool:
@@ -241,6 +242,14 @@ func run():
   check(q.hat_recovered and not hat.visible,"host actual revealed hat pickup")
   check(await click(p,near(host.folk.by_name["Old Wen"]),"hat_done") and q.state.hat=="done" and game.gold_for(2)==13,"remote return hat two-gold reward")
   var rocco=q.rocco_job
+  for t in 4:
+   if rocco.offer_available():break
+   for i in 120:
+    q.schedule._seed=i+43
+    if rocco.offer_available():break
+   if not rocco.offer_available():
+    for i in 300:q.schedule.advance(1.,true,true)
+  check(rocco.offer_available(),"seeded special Rocco offer")
   check(await click(p,near(rocco.referee),"rocco_start") and rocco.stage==1 and rocco.carrier_seat==2,"remote Rocco actual bell offer bound seat")
   p.global_position=rocco.cache.global_position+Vector3(0,0,5)
   q._process(.05)

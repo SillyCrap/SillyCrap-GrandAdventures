@@ -7,9 +7,10 @@ const THIEF:=preload("res://scripts/quest_thief_drop.gd")
 var main:Node
 var live:Dictionary={}
 var revision:=-1
+var offer_art:Node3D
 
 func setup(owner:Node)->Node3D:
- main=owner;name="NearbySideQuestVisuals";return self
+ main=owner;name="NearbySideQuestVisuals";offer_art=load("res://scripts/side_job_offer_art.gd").new().setup(owner);add_child(offer_art);return self
 
 func _pet(actor:String)->Node3D:
  for p in main.all_pets():
@@ -39,6 +40,11 @@ func _snowman():
 
 func _build(kind:String,extra)->Node3D:
  match kind:
+  "anti_berry":return JuiGrove.berry_model(.30)
+  "anti_parcel":
+   var scene:=load("res://assets/models/props/honey_blunt.glb") as PackedScene
+   if scene==null:return null
+   var parcel:=scene.instantiate() as Node3D;parcel.scale=Vector3.ONE*.22;return parcel
   "crate":return ART.crate()
   "milk":return ART.milk_pail()
   "logs":return FUEL.firewood()
@@ -71,15 +77,21 @@ func apply(rows:Array,stamp:int)->bool:
  var wanted:Dictionary={}
  for row in rows:
   if not row is Array or row.size()!=5 or not row[0] is String or row[0].length()>70 or row[0] in wanted or not row[1] is String or not row[2] is Vector3 or not row[2].is_finite() or not row[3] is String or row[3].length()>80:return false
-  if row[1] not in ["crate","milk","logs","logs_pickup","hat","clapper_drop","clapper_carry","thief","snow_pat","snow_progress","rocco_restored"]:return false
+  if row[1] not in ["crate","milk","logs","logs_pickup","hat","clapper_drop","clapper_carry","thief","snow_pat","snow_progress","rocco_restored","offer","anti_parcel","anti_berry"]:return false
   if row[1]=="thief" and (not row[4] is Array or row[4].size()!=2 or not (row[4][0] is float or row[4][0] is int) or not is_finite(float(row[4][0])) or not row[4][1] is String or row[4][1].length()>32):return false
   if row[1]=="snow_progress" and (not (row[4] is float or row[4] is int) or not is_finite(float(row[4])) or row[4]<0. or row[4]>1.):return false
+  if row[1]=="offer" and (not row[4] is String or row[4].length()>80):return false
   wanted[row[0]]=row
  revision=stamp
+ var offers:Array=[]
+ for row in wanted.values():
+  if row[1]=="offer":offers.append([row[4],1])
+ offer_art.apply(offers)
  for id in live.keys():
   if not wanted.has(id):_free(id)
  for id in wanted:
   var row:Array=wanted[id];var kind:String=row[1]
+  if kind=="offer":continue
   if kind=="snow_progress":
    var sm=_snowman()
    if is_instance_valid(sm) and absf(sm.progress-float(row[4]))>.001:
@@ -135,4 +147,5 @@ func cue(kind:String,at:Vector3,index:int)->void:
    if is_instance_valid(job) and is_instance_valid(job.ring_animation):
     job.ring_animation.play("restored_ring");job._strike(at,1.07)
 func clear()->void:
+ if is_instance_valid(offer_art):offer_art.clear()
  for id in live.keys():_free(id)

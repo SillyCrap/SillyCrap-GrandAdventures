@@ -4,6 +4,7 @@ extends RefCounted
 ## The caller must validate real local giver/target/objective and seat authority.
 const SCHEMA := 1
 const OFFER_SECONDS := 300.0
+const ACCEPT_SECONDS := 600.0
 const MAX_CLOCK := 31536000.0
 var _seed: int = 1
 var _clock: float = 0.0
@@ -12,6 +13,13 @@ var _by_giver: Dictionary = {}
 var _accepted: Dictionary = {}
 var _completed: Dictionary = {}
 var _claimed_cycle: Dictionary = {}
+# Unaccepted windows are derived from saved clock/seed/giver, not frame RNG.
+func window(giver:String)->Dictionary:
+	var period:=300+absi(("%d|%s|period"%[_seed,giver]).hash())%121
+	var index:=floori((_clock+.0000001)/float(period))
+	var start:=float(index*period)
+	var lifetime:=120+absi(("%d|%s|%d|expiry"%[_seed,giver,index]).hash())%101
+	return {"index":index,"open":_clock<start+lifetime,"expires":start+lifetime,"next":start+period}
 
 func configure(rows: Dictionary, campaign_seed: int) -> bool:
 	var catalog := {}
@@ -24,7 +32,7 @@ func configure(rows: Dictionary, campaign_seed: int) -> bool:
 		var pay = row.get("pay", 0)
 		var chance = row.get("chance", 50)
 		var cooldown = row.get("cooldown", 600.0)
-		if not giver is String or giver.is_empty() or not pay is int or pay < 1 or pay > 4:
+		if not giver is String or giver.is_empty() or not pay is int or pay < 0 or pay > 4 or (pay==0 and row.get("anti",false)!=true):
 			return false
 		if not chance is int or chance < 1 or chance > 100:
 			return false
@@ -66,6 +74,8 @@ func offer(giver: String, local_eligible: bool, host_authority: bool) -> String:
 	if not host_authority or not local_eligible or not _by_giver.has(giver):
 		return ""
 	if _claimed_cycle.get(giver, -1) == cycle(): return ""
+	var w:=window(giver)
+	if not w.open:return ""
 	for record in _accepted.values():
 		if record.giver == giver: return ""
 	# Filter only persisted eligibility, never the transient loaded actors/
@@ -73,15 +83,17 @@ func offer(giver: String, local_eligible: bool, host_authority: bool) -> String:
 	# jobs do not occupy a repeatable job’s future offer windows.
 	var ids: Array = _by_giver[giver].filter(func(id): return _available(id))
 	if ids.is_empty(): return ""
-	var id: String = ids[_roll(giver, "choice") % ids.size()]
-	return id if _roll(giver, "chance") % 100 < _catalog[id].chance else ""
+	var base:=absi(("%d|%s|choice"%[_seed,giver]).hash())
+	var id: String = ids[(base+int(w.index)) % ids.size()]
+	var chance:=absi(("%d|%s|%d|chance"%[_seed,giver,w.index]).hash())%100
+	return id if chance < _catalog[id].chance else ""
 
 func accept(id: String, seat: int, local_eligible: bool, host_authority: bool) -> bool:
 	if seat < 1 or seat > 5 or not _catalog.has(id): return false
 	var giver: String = _catalog[id].giver
 	if offer(giver, local_eligible, host_authority) != id: return false
 	_claimed_cycle[giver] = cycle()
-	_accepted[id] = {"seat": seat, "giver": giver, "phase": 0, "cycle": cycle()}
+	_accepted[id] = {"seat": seat, "giver": giver, "phase": 0, "cycle": cycle(), "remaining": ACCEPT_SECONDS}
 	return true
 
 func set_phase(id: String, seat: int, expected: int, next: int, host_authority: bool) -> bool:
@@ -93,11 +105,30 @@ func set_phase(id: String, seat: int, expected: int, next: int, host_authority: 
 
 func complete(id: String, seat: int, objective_verified: bool, host_authority: bool) -> int:
 	if not host_authority or not objective_verified or not _accepted.has(id): return 0
-	if _accepted[id].seat != seat: return 0
+	if _accepted[id].seat != seat or remaining(id)<=0.0: return 0
 	# Remove the claim before handing the authorized amount to the caller.
 	_accepted.erase(id)
 	_completed[id] = _clock
 	return _catalog[id].pay
+
+# The owner must actually be playing. Disconnected seats and paused
+# menus do not consume their remaining time while another seat plays.
+func remaining(id:String)->float:
+	return float(_accepted.get(id,{}).get("remaining",0.0))
+
+func expire(delta:float,active_seats:Array)->Array:
+	var expired:Array=[]
+	if not is_finite(delta) or delta<=0.:return expired
+	for id in _accepted.keys():
+		var row:Dictionary=_accepted[id]
+		if row.seat not in active_seats:continue
+		row.remaining=maxf(0.,float(row.remaining)-minf(delta,1.))
+		if row.remaining>0.000001:continue
+		_accepted.erase(id);_completed[id]=_clock;expired.append(id)
+	return expired
+
+func ready_again(id:String)->bool:
+	return _completed.has(id) and _available(id)
 
 func accepted(id: String) -> Dictionary:
 	return _accepted.get(id, {}).duplicate(true)
@@ -134,7 +165,9 @@ func restore(data: Variant) -> bool:
 		if not _whole(row.get("cycle"),0,floori((clock + 0.0000001) / OFFER_SECONDS)): return false
 		if data.claims.get(giver, -1) != row.cycle: return false
 		claimed_givers[giver] = true
-		incoming_accepted[key] = {"giver": giver, "seat": int(row.seat), "phase": int(row.phase), "cycle": int(row.cycle)}
+		var left=row.get("remaining",ACCEPT_SECONDS)
+		if not (left is int or left is float) or not is_finite(float(left)) or left<=0.0 or left>ACCEPT_SECONDS:return false
+		incoming_accepted[key] = {"giver": giver, "seat": int(row.seat), "phase": int(row.phase), "cycle": int(row.cycle),"remaining":float(left)}
 	for key in data.completed:
 		if not _catalog.has(key): return false
 		var at = data.completed[key]

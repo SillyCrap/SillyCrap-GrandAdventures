@@ -147,11 +147,12 @@ static func ordinary_jobs_projection(main,slot:int)->Dictionary:
 	var cargo:Array=[]
 	var quests=main.quests
 	if not is_instance_valid(quests):return {"jobs":jobs,"cargo":cargo}
-	for id in ["delivery","hat","cheeks_drill","tiny_snowman","carl_milk_run","kids_hide_seek","gomez_barrel","granny_chimes","alf_band_practice"]:
+	for id in ["delivery","hat","cheeks_drill","tiny_snowman","carl_milk_run","kids_hide_seek","gomez_barrel","granny_chimes","alf_band_practice","alf_honey_weed","purrcy_berry_errand","purrcy_gold_trick"]:
 		var stage: String=quests.state.get(id,"")
 		if stage.is_empty(): continue # Not accepted: no unrevealed destination.
 		var assigned: int=quests.carrier_seat.get(id,1)
 		var carrier := _carrier_slot(main,assigned,id)
+		if (stage=="done" and quests.completed_seats.get(id,1)!=slot) or (stage=="on" and assigned!=slot and carrier!=slot):continue
 		var carrying := "Player %d (covering Player %d)"%[carrier,assigned] if carrier!=assigned else "Player %d"%carrier
 		var title: String="Honey for the monks" if id=="delivery" else ("Cheeks’ hurdle drill" if id=="cheeks_drill" else "Old Wen's missing hat")
 		var objective: String="Carry Bo's honey crate to Abbot Gyal." if id=="delivery" else ("Return the recovered hat to Old Wen." if quests.hat_recovered else "Recover Wen's windblown hat at the Spires.")
@@ -174,12 +175,16 @@ static func ordinary_jobs_projection(main,slot:int)->Dictionary:
 		if id=="kids_hide_seek":
 			title="Hide and seek with the kids"
 			objective=quests.hide_objective()
-		jobs.append({"id":id,"title":title,"detail":"Reward collected." if stage=="done" else "%s • Next: %s"%[carrying,objective],"status":"Completed" if stage=="done" else "Active"})
+		if quests.k_is_anti(id):
+			if (stage=="done" and quests.completed_seats.get(id,0)!=slot) or (stage=="on" and assigned!=slot):continue
+			title=quests.anti.title(id);objective=quests.anti.objective(id)
+		jobs.append({"id":id,"title":title,"detail":(quests.anti.result(id) if quests.k_is_anti(id) else "Reward collected.") if stage=="done" else "%s • %d min left • Next: %s"%[carrying,quests.remaining_minutes(id),objective],"status":"Completed" if stage=="done" else "Active"})
 		if stage=="on" and carrier==slot:
 			if id=="delivery": cargo.append("Bo's honey crate")
 			elif id=="carl_milk_run":cargo.append("Clover’s sealed milk pail")
 			elif id=="gomez_barrel" and quests.gomez_phase()==1:cargo.append("Gomez’s split logs")
 			elif id=="hat" and quests.hat_recovered: cargo.append("Old Wen's hat")
+			elif quests.k_is_anti(id) and quests.anti.has_cargo(id):cargo.append(quests.anti.cargo_name(id))
 	var bell=quests.rocco_job
 	if is_instance_valid(bell) and bell.stage>0:
 		var objective: String="Find the red-ribbon bell clapper." if bell.stage==1 else "Return the clapper to Ringside Rocco."

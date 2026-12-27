@@ -73,6 +73,9 @@ func run() -> void:
 					"leaving after drop removes resolved visual only"): return
 			p.global_position = q.props["hat"].global_position
 			q._process(.65)
+			for i in 256:
+				if rocco.offer_available():break
+				q.schedule._seed=i+1
 			press(q,p,rocco.referee)
 			if not need(rocco.stage==1 and rocco.cache.get_child_count()==1 and not rocco.cache_delivered and rocco.clapper==null,"Rocco logical anchor and empty bell only after distant offer"):return
 			p.global_position=rocco.cache.global_position+Vector3(0,0,5)

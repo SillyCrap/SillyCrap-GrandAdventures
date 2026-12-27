@@ -67,6 +67,9 @@ func run() -> void:
 	if not need(c.available_fragments(2)==4 and c.available_fragments(1)==1,"P2's extra stock is independent"): return
 	q._take("delivery",p2,game.folk.by_name.get("Innkeeper Bo"))
 	q._take("hat",p2,game.folk.by_name.get("Old Wen"))
+	for i in 256:
+		if r.offer_available():break
+		q.schedule._seed=i+1
 	r._talk(p2)
 	if not need(c.select_quest(2,"delivery") and direction(c,2,game.folk.by_name.get("Abbot Gyal")) and c.selected_quest(1)=="story","second local player separately points at accepted delivery"): return
 	if not need(c.select_quest(2,"hat") and direction(c,2,q.props["hat"]),"hat quest points to physical hat"): return

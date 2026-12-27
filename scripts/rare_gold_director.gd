@@ -125,7 +125,7 @@ func _bush_near(grove,at:Vector3)->bool:
   if nb[0]!=null and float(nb[1])<=5.8:return true
  return false
 func _busy_cat(cat:Npc)->bool:
- if cat.hidden_for_player or cat.puppet or cat.power!="" or cat.state in ["flung","down","play","listen","harass","follow"] or cat.listening_to!=null or cat.victim!=null:return true
+ if cat.extra.has("anti_escape") or cat.hidden_for_player or cat.puppet or cat.power!="" or cat.state in ["flung","down","play","listen","harass","follow"] or cat.listening_to!=null or cat.victim!=null:return true
  if cat.extra.get("carrying",false) or cat.extra.has("berry_run") or cat.extra.has("chase") or cat.extra.has("mark") or cat.extra.has("grudge") or cat.extra.has("seek"):return true
  if is_instance_valid(cat.speech) and cat.speech.speaking():return true
  return cat.clock<cat.act_until

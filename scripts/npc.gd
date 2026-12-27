@@ -1756,6 +1756,15 @@ func _farm_cat() -> Vector3:
 ## Catch them and bonk them (a head-butt, a charge, a scoot, a punch) and they drop it.
 func _cat() -> Vector3:
 	var den: Vector3 = extra.get("den", home)
+	if extra.has("anti_escape"):
+		var flight:Dictionary=extra.anti_escape
+		var grove=flight.get("grove")
+		var toward:Vector3=(flight.get("target",global_position)-global_position).slide(Vector3.UP)
+		if clock>=flight.get("until",0.) or toward.length()<.35 or not is_instance_valid(grove) or not grove.safe_step(self,toward):
+			extra.erase("anti_escape")
+		else:
+			state="walk"
+			return toward.normalized()*speed*2.2
 	if extra.has("berry_run") or extra.has("chase"):
 		return _berry_games()
 	if extra.get("carrying", false):                               # off home with it, fast
