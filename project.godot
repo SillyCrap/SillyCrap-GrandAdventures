@@ -84,3 +84,7 @@ window_dusk={
 "type": "float",
 "value": 0.0
 }
+
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/child_mic_export/plugin.cfg")

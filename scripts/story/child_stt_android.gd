@@ -1,0 +1,119 @@
+extends Node
+## Android 12+ system on-device SpeechRecognizer only. Never uses the default
+## network-capable recognizer or requests model download. UI-thread lifecycle.
+signal result(text:String,problem:String)
+signal checked(available:bool,why:String)
+var generation:=0
+var active:=false
+var supported:=false
+var runtime
+var activity
+var wrapper
+var recognizer
+var listener
+var proxy
+
+class Listener extends RefCounted:
+	var target:WeakRef
+	var serial:int
+	func post(text:String,problem:String)->void:
+		var node=target.get_ref()
+		if is_instance_valid(node):node.call_deferred("_deliver",serial,text,problem)
+	func onReadyForSpeech(_params):pass
+	func onBeginningOfSpeech():pass
+	func onRmsChanged(_rms):pass
+	func onBufferReceived(_buffer):pass # never retain audio or route it over network
+	func onEndOfSpeech():pass
+	func onError(code:int):
+		if code in [6,7,8]:post("","")
+		else:post("","On-device speech recognition unavailable (code %d)."%code)
+	func onResults(bundle):
+		if bundle==null:post("","");return
+		var words=bundle.getStringArrayList("results_recognition")
+		var confidence=bundle.getFloatArray("confidence_scores")
+		if words!=null and words.size()>0:
+			if confidence is PackedFloat32Array and not confidence.is_empty() and confidence[0]>=0. and confidence[0]<.35:post("","")
+			else:post(str(words.get(0)).left(240),"")
+		else:post("","")
+	func onPartialResults(_params):pass
+	func onEvent(_type,_params):pass
+	func onSegmentResults(_params):pass
+	func onEndOfSegmentedSession():pass
+	func onLanguageDetection(_params):pass
+
+func check_support()->void:
+	if OS.get_name()!="Android" or not Engine.has_singleton("JavaClassWrapper") or not Engine.has_singleton("AndroidRuntime"):
+		checked.emit(false,"On-device Android speech recognition isn't available.");return
+	runtime=Engine.get_singleton("AndroidRuntime");wrapper=Engine.get_singleton("JavaClassWrapper")
+	activity=runtime.getActivity()
+	if activity==null:checked.emit(false,"Android activity unavailable.");return
+	var serial:=generation
+	activity.runOnUiThread(runtime.createRunnableFromGodotCallable(func():_check_ui(serial)))
+
+func _check_ui(serial:int)->void:
+	var version=wrapper.wrap("android.os.Build$VERSION")
+	var ok:=false
+	if version!=null and int(version.SDK_INT)>=31:
+		var klass=wrapper.wrap("android.speech.SpeechRecognizer")
+		if klass!=null:ok=bool(klass.isOnDeviceRecognitionAvailable(runtime.getApplicationContext()))
+	call_deferred("_checked",serial,ok)
+
+func _checked(serial:int,ok:bool)->void:
+	if serial!=generation:return
+	supported=ok
+	checked.emit(ok,"" if ok else "No installed on-device speech recognition service. Network recognition is disabled.")
+
+func permission_granted()->bool:
+	return "android.permission.RECORD_AUDIO" in OS.get_granted_permissions()
+
+func start()->bool:
+	if not supported or not permission_granted() or activity==null or active:return false
+	active=true;generation+=1
+	var serial:=generation
+	activity.runOnUiThread(runtime.createRunnableFromGodotCallable(func():_start_ui(serial)))
+	return true
+
+func _start_ui(serial:int)->void:
+	if generation!=serial or not active:return
+	var klass=wrapper.wrap("android.speech.SpeechRecognizer")
+	var intent_klass=wrapper.wrap("android.content.Intent")
+	if klass==null or intent_klass==null or not bool(klass.isOnDeviceRecognitionAvailable(runtime.getApplicationContext())):
+		call_deferred("_deliver",serial,"","Offline speech service disappeared.")
+		return
+	# Explicitly on-device. Never call createSpeechRecognizer (could use network).
+	recognizer=klass.createOnDeviceSpeechRecognizer(runtime.getApplicationContext())
+	if recognizer==null or wrapper.get_exception()!=null:
+		call_deferred("_deliver",serial,"","Unable to create the on-device speech service.")
+		return
+	listener=Listener.new();listener.target=weakref(self);listener.serial=serial
+	proxy=wrapper.create_proxy(listener,PackedStringArray(["android.speech.RecognitionListener"]))
+	if proxy==null:
+		recognizer.destroy();recognizer=null
+		call_deferred("_deliver",serial,"","On-device speech listener unavailable.");return
+	recognizer.setRecognitionListener(proxy)
+	var intent=intent_klass.Intent("android.speech.action.RECOGNIZE_SPEECH")
+	intent.putExtra("android.speech.extra.LANGUAGE_MODEL","free_form")
+	intent.putExtra("android.speech.extra.LANGUAGE","en-US")
+	intent.putExtra("android.speech.extra.PREFER_OFFLINE",true)
+	intent.putExtra("android.speech.extra.PARTIAL_RESULTS",false)
+	intent.putExtra("android.speech.extra.MAX_RESULTS",1)
+	recognizer.startListening(intent)
+	if wrapper.get_exception()!=null:call_deferred("_deliver",serial,"","On-device speech service couldn't start.")
+
+func stop()->void:
+	generation+=1;active=false
+	if activity!=null and runtime!=null:
+		activity.runOnUiThread(runtime.createRunnableFromGodotCallable(_release_ui))
+
+func _release_ui()->void:
+	if recognizer!=null:
+		recognizer.cancel();recognizer.destroy();recognizer=null
+	proxy=null;listener=null
+
+func _deliver(serial:int,text:String,problem:String)->void:
+	if serial!=generation or not active:return
+	stop()
+	result.emit(text,problem)
+
+func _exit_tree()->void:
+	stop()

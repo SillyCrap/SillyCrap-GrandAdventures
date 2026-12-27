@@ -10,6 +10,7 @@ class_name Narrator
 ## concerns everyone goes in the bar; what one of them found goes on that player's own view. He says both aloud.
 ## Somewhere new is never skipped; a quip about a fall or a bonk is, if he's busy (it'd be stale by the time he got to it).
 
+const VOICE_SCENE_GATE := preload("res://scripts/story/voice_scene_gate.gd")
 const LINES := preload("res://scripts/narrator_lines.gd").LINES
 const AGAIN := {"hint_puzzle_size": 75.0, "blob1": 120.0, "blob2": 120.0, "blob3": 120.0, "blob4": 120.0, "fall": 45.0, "bonk": 40.0, "idle": 90.0, "knocked": 50.0, "doored": 70.0, "dived": 90.0,
 	"hint_map0": 1.0, "hint_map1": 1.0, "hint_map2": 1.0, "hint_summit": 1.0, "hint_far": 1.0,     # (the guide
@@ -54,10 +55,12 @@ var shown := 0.0                    # how much of the line has been typed out
 var speak := true
 var player: AudioStreamPlayer        # the recorded narrator (assets/narrator/<beat>.ogg)
 # Opening cutscenes use a separate recorded dialogue lane. Suspend the
-# ordinary queue and its shared voice without losing already queued beats.
+# ordinary queue and shared voice; old commentary must not replay after a scene.
 var _opening_voice_owner: WeakRef
 var _opening_bar_was_visible := false
 var _opening_paused_player := false
+var _cinematic_suppressed:=false
+var _answer_generation:=0
 var recorded := 0
 var squishes := 0
 var still_t := 0.0
@@ -105,7 +108,7 @@ static func tell(from: Node, beat_: String, about = null) -> bool:
 ## Do not queue it behind a story line, and never name a selected hero.
 static func hint_puzzle_size(who:Node3D)->bool:
 	if not is_instance_valid(here) or not is_instance_valid(who) or not who.is_inside_tree():return false
-	if not is_instance_valid(here.main) or not here.main.is_playing() or here._opening_voice_owner!=null or here.clock<here.busy_until or not here.queue.is_empty() or not here.local_queue.is_empty():return false
+	if not is_instance_valid(here.main) or not here.main.is_playing() or here._opening_voice_owner!=null or VOICE_SCENE_GATE.cinematic(here.main) or here.clock<here.busy_until or not here.queue.is_empty() or not here.local_queue.is_empty():return false
 	for seat in here.main.players:
 		if seat.pet!=who or seat.remote or seat.leaving or here.main.menu_for(seat.slot):continue
 		if here.clock<float(here.local_panels.get(seat.slot,{}).get("until",0.)):return false
@@ -149,7 +152,7 @@ func _discard_unseen_dolphin() -> void:
 	_pending_dolphin = null
 
 func _ambient_ready() -> bool:
-	if main == null or not main.is_playing() or _opening_voice_owner != null or clock < ambient_next or clock < busy_until or not queue.is_empty() or not local_queue.is_empty():
+	if main == null or not main.is_playing() or _opening_voice_owner != null or VOICE_SCENE_GATE.cinematic(main) or clock < ambient_next or clock < busy_until or not queue.is_empty() or not local_queue.is_empty():
 		return false
 	for pl in main.players:
 		if not pl.remote and not pl.leaving and not main.menu_for(pl.slot) and is_instance_valid(pl.pet) and not pl.pet.fainted and not pl.pet.roster_dormant:
@@ -165,6 +168,7 @@ func arrived(id: String, who: Node3D) -> bool:
 ## Narrate [beat] (once; or again after a while, for the ones in AGAIN). [about] is who it's about
 ## (they answer, unless the line names someone else). [fill] goes into a %s.
 func beat(beat_: String, about = null, fill := "", from: Node = null) -> bool:
+	if _opening_voice_owner!=null or VOICE_SCENE_GATE.cinematic(main):return false
 	if not LINES.has(beat_):
 		return false
 	if beat_ in QUIPS and not _ambient_ready():
@@ -297,7 +301,10 @@ func _answer(beat_: String, about, talk: float) -> void:
 	# A level reload can remove this pet before the narrator finishes.
 	# Connecting to the speech node lets Godot disconnect it on free.
 	if is_instance_valid(who.speech):
-		get_tree().create_timer(talk * 0.85, false).timeout.connect(who.speech.say.bind(l[2]))
+		var generation:=_answer_generation
+		var target=weakref(who.speech)
+		get_tree().create_timer(talk * 0.85, false).timeout.connect(func():
+			if generation==_answer_generation and not VOICE_SCENE_GATE.cinematic(main) and _opening_voice_owner==null and is_instance_valid(target.get_ref()):target.get_ref().say(l[2]))
 
 
 func claim_opening_voice(owner: Node) -> bool:
@@ -306,16 +313,20 @@ func claim_opening_voice(owner: Node) -> bool:
 	if _opening_voice_owner != null:
 		return _opening_voice_owner.get_ref() == owner
 	_opening_voice_owner = weakref(owner)
-	_opening_bar_was_visible = is_instance_valid(bar) and bar.visible
-	if is_instance_valid(bar):
-		bar.hide()
-	for info in local_panels.values():
-		if is_instance_valid(info.get("panel")):
-			info.panel.hide()
-	_opening_paused_player = is_instance_valid(player) and player.playing and not player.stream_paused
-	if _opening_paused_player:
-		player.stream_paused = true
+	_suppress_cinematic()
 	return true
+
+func _suppress_cinematic()->void:
+	if _cinematic_suppressed:return
+	_cinematic_suppressed=true
+	_answer_generation+=1
+	queue.clear();local_queue.clear();_pending_dolphin=null
+	busy_until=clock
+	if is_instance_valid(player):player.stop();player.stream=null
+	if is_instance_valid(bar):bar.hide()
+	for info in local_panels.values():
+		if is_instance_valid(info.get("panel")):info.panel.hide()
+		info["until"]=clock
 
 func release_opening_voice(owner: Node) -> bool:
 	if _opening_voice_owner == null or _opening_voice_owner.get_ref() != owner:
@@ -324,13 +335,11 @@ func release_opening_voice(owner: Node) -> bool:
 	return true
 
 func _end_opening_voice() -> void:
-	_opening_voice_owner = null
-	if _opening_paused_player and is_instance_valid(player):
-		player.stream_paused = false
-	_opening_paused_player = false
-	if is_instance_valid(bar) and _opening_bar_was_visible:
-		bar.show()
-	_opening_bar_was_visible = false
+	_opening_voice_owner=null
+	_opening_paused_player=false
+	_opening_bar_was_visible=false
+	# No paused line or queued stale location commentary gets replayed.
+
 
 func _seat_panel(view: Control) -> Dictionary:
 	var panel := PanelContainer.new()
@@ -376,11 +385,17 @@ var _low := false
 func _process(dt: float) -> void:
 	if _opening_voice_owner != null:
 		if is_instance_valid(_opening_voice_owner.get_ref()):
+			_suppress_cinematic()
 			return
 		_end_opening_voice()
-	clock += dt
-	if main == null:
+	if main==null:return
+	if VOICE_SCENE_GATE.cinematic(main):
+		_suppress_cinematic()
 		return
+	if _cinematic_suppressed:
+		_cinematic_suppressed=false
+		ambient_next=maxf(ambient_next,clock+AMBIENT_GAP)
+	clock+=dt
 	_discard_unseen_dolphin()
 	_tick_seat_panels()
 	var low: bool = main.pause != null and main.pause.is_open()        # a menu's up: say it along the bottom, out of its way

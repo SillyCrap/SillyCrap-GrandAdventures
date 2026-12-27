@@ -1993,7 +1993,7 @@ func _settings_page() -> Control:
 	adjust_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	adjust_hint.custom_minimum_size.x = 440
 	col.add_child(adjust_hint)
-	for e in [["Narrator's voice", "narrator"], ["Opening film", "intro_film"], ["Controller rumble", "rumble"], ["Fullscreen", "fullscreen"]]:
+	for e in [["Narrator's voice", "narrator"], ["Nearby child voice conversation", "child_voice_conversation"], ["Opening film", "intro_film"], ["Controller rumble", "rumble"], ["Fullscreen", "fullscreen"]]:
 		var c := CheckButton.new()
 		c.text = e[0]
 		c.add_theme_font_size_override("font_size", 26)
@@ -2013,6 +2013,9 @@ func _settings_page() -> Control:
 		for color_name in ["font_color","font_pressed_color","font_hover_pressed_color","font_hover_color","font_focus_color"]:
 			c.add_theme_color_override(color_name,Color("#E8EAF0"))
 		var key2: String = e[1]
+		c.name = "SettingToggle_" + key2
+		if key2 == "child_voice_conversation":
+			c.tooltip_text = "Local microphone only near the narrator's child. No audio is saved or sent. Requires system microphone permission."
 		if key2 == "fullscreen" and not GameGraphics.can_set_window_resolution():
 			c.text = "Fullscreen (managed by display)"
 			c.disabled = true
@@ -2117,6 +2120,8 @@ func _sync_audio_slider(key: String) -> void:
 
 
 func _refresh_settings_sliders() -> void:
+	var voice_toggle := pages.settings.find_child("SettingToggle_child_voice_conversation", true, false) as CheckButton
+	if voice_toggle:voice_toggle.set_pressed_no_signal(bool(SaveGame.get_setting("child_voice_conversation")))
 	for slider: HSlider in settings_sliders:
 		var data: Dictionary = settings_sliders[slider]
 		if data.key == "camera":

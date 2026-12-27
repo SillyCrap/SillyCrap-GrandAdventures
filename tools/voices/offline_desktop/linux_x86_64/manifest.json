@@ -1,0 +1,21 @@
+{
+  "library": "PocketSphinx 5.0.4",
+  "arch": "linux-x86_64",
+  "files": {
+    "AUTHORS-PocketSphinx.txt": "29aea431a745401b1ef814a98097224d3e9ec04a447fe5978f22ff9b3c463885",
+    "LICENSE-CMUdict.txt": "bd4ce8e44170a5f9f481310ca85c51de3c4f851a65e679b40e603b143bd3542a",
+    "LICENSE-PocketSphinx.txt": "1c3b5c5529d7360c927aa034eea28010c59558c1f67fb722d8d8b5d69cb98a23",
+    "NOTICE.txt": "41bbceb456a7bb46a417406f4d5a1edbff1f87fb12068ccbb89c5d271816baeb",
+    "daughter-stt": "37a318a2e8aa130ad99ad0882e5a66e518ba5f62516d3faf0bbdb81588203854",
+    "model/README": "8b88de980568509c646d0527b8414beef136964391903b40996d32f737bf752e",
+    "model/feat.params": "c982c5f75e2a30c34d2c9ef1f6b129a5a00e67e3e927565076b58664cc2404c9",
+    "model/mdef": "2360f9a86889c1cfee8bd618a0269387911e5fb2920a594f506b18b8c79683b0",
+    "model/means": "832019e32cac12eb318964f96f469034acb12d0348eeddc3831831a100cb4dd4",
+    "model/noisedict": "7295b07df2c204c4f87c6782b6be1a3859d7006d4e3864181c955d6dab105a33",
+    "model/sendump": "8c9564c0d5bef69ca9d9bf1014abe162f071644cf02cf1fa8a483c3dc165a7a8",
+    "model/transition_matrices": "c1f7f28ea43177be734be1f88bd7f1b9a853d0e660f8599c67c6eaeca8bb539a",
+    "model/variances": "b00d696f85e96834fc10f8e5f06428d8c4db6bffdbe5845b6f69bf6efbc48fa5",
+    "utterances.dict": "25c95895b4c35a5c11dee74f2931619d6c3a868ea3e7f8569be22bbc38fa9e17",
+    "utterances.jsgf": "6ed1a53f3b64b62944227d784eba77f030e49cf2fee95679d9b648dc6d246bf1"
+  }
+}

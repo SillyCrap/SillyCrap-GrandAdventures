@@ -12,7 +12,7 @@ const SLOT_DIR := "user://adventures"
 const SLOT_SCHEMA := 1
 const MAX_NAME_LENGTH := 32
 const SETTINGS := "user://settings.cfg"
-const DEFAULTS := {"master": 1.0, "effects": 1.0, "voices": 1.0, "music": .8, "narrator": true, "intro_film": true, "rumble": true, "fullscreen": false, "camera": 1,
+const DEFAULTS := {"master": 1.0, "effects": 1.0, "voices": 1.0, "music": .8, "narrator": true, "child_voice_conversation": true, "child_mic_permission_requested": false, "intro_film": true, "rumble": true, "fullscreen": false, "camera": 1,
 	"camera_p1": -1, "camera_p2": -1, "camera_p3": -1, "camera_p4": -1, "camera_p5": -1,
 	"render_scale": 100, "material_quality": 0, "texture_detail": 0, "shadow_quality": 2, "reflections": 0}   # (each player's own view; -1: the shared one)
 
@@ -348,7 +348,7 @@ static func set_setting(key: String, value) -> void:
 			GameGraphics.apply_current()
 	else:
 		settings[key] = value
-		apply_settings(key == "fullscreen")
+		if key not in ["child_voice_conversation", "child_mic_permission_requested"]:apply_settings(key == "fullscreen")
 	var cf := ConfigFile.new()
 	for k in settings:
 		cf.set_value("game", k, settings[k])

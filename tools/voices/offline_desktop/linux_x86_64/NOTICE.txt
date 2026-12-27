@@ -1,0 +1,11 @@
+Offline speech recognition candidate for Grand Adventures.
+PocketSphinx 5.0.4, official CMU Sphinx source from PyPI, BSD-style licenses
+in LICENSE-PocketSphinx.txt and AUTHORS-PocketSphinx.txt. The executable
+statically links the upstream library and original local bridge recognize.c.
+Original en-US acoustic model files unchanged from official 5.0.4 wheel;
+model/README contains Alpha Cephei's redistribution terms. The small
+grammar dictionary is subset of official bundled CMUdict plus original
+pronunciation for Stiffles; full CMUdict copyright/license in
+LICENSE-CMUdict.txt. Grammar authored for this game. Nothing downloaded or
+installed on player device. Runtime ELF x86-64 requires GLIBC 2.34+ and
+standard libm/libc; no Python, external model service, or network I/O.

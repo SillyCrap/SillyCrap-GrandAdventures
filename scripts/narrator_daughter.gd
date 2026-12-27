@@ -74,6 +74,7 @@ var mansion_swapped:=false
 var mansion_scene_cache:Dictionary={}
 const GLITCH_HALF:=.24
 const GLITCH_DURATION:=.58
+var conversation:Node
 var pause_motion:=false
 var asset_failure_reason:=""
 var arrival_blocked_reason:=""
@@ -97,6 +98,9 @@ func _ready()->void:
 	# Exact static T-pose alone is intentionally not sufficient for gameplay.
 	available=_prepare_exact_actor()
 	if not available:push_warning("Narrator child unavailable: "+asset_failure_reason)
+	else:
+		conversation=load("res://scripts/story/child_conversation.gd").new().setup(main,self)
+		add_child(conversation)
 
 ## Read-only diagnostic: no new spawn, story enrollment or save mutation.
 func arrival_status()->Dictionary:
@@ -387,11 +391,20 @@ func _physics_process(dt:float)->void:
 		_set_shadow(travel.shadow_amount())
 	if travel.phase==TRAVEL.Phase.WAITING:return
 	if travel.phase==TRAVEL.Phase.PRESENT:
-		if story_owner.is_empty() and (not is_instance_valid(giggle) or not giggle.running):_roam(dt,p)
-		_walk(dt,p)
+		if is_instance_valid(conversation) and conversation.replying() and story_owner.is_empty():
+			var target:Vector3=conversation.look_target()
+			if target.is_finite():
+				var to:=target-body.global_position
+				if Vector2(to.x,to.z).length()>.2:
+					facing=lerp_angle(facing,atan2(to.x,to.z),minf(1.,dt*5.));model.rotation.y=facing
+			_ground_stop(dt)
+			_play("speak" if anim.has_animation("speak") else "idle")
+		else:
+			if story_owner.is_empty() and (not is_instance_valid(giggle) or not giggle.running):_roam(dt,p)
+			_walk(dt,p)
 	else:
 		_ground_stop(dt)
-	if (not story_owner.is_empty() and story_ready(story_owner) or is_instance_valid(giggle) and giggle.running) and not shadow_active:face_overlay.tick(dt)
+	if (not story_owner.is_empty() and story_ready(story_owner) or is_instance_valid(giggle) and giggle.running or is_instance_valid(conversation) and conversation.replying()) and not shadow_active:face_overlay.tick(dt)
 	else:face_overlay.clear()
 	if travel.phase==TRAVEL.Phase.PRESENT and story_owner.is_empty():_ambient(dt,p)
 
@@ -552,6 +565,7 @@ func _walk(dt:float,p)->void:
 		anim.speed_scale=clampf(real*anim.get_animation("walk").length/walk_stride,.55,1.5)
 
 func _ambient(dt:float,p)->void:
+	if is_instance_valid(conversation) and conversation.engaged():return
 	ambient_wait-=dt
 	if ambient_wait>0. or speech.speaking() or p.char_name!="Stiffles":return
 	var d:float=p.global_position.distance_to(body.global_position)

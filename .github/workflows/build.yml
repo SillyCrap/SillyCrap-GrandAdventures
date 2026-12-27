@@ -57,6 +57,7 @@ jobs:
           set -euo pipefail
           python3 tools/voices/record.py --check
           python3 tools/voices/record_opening.py --check
+          python3 tools/voices/record_child_chat.py --check
       - name: Import
         run: |
           set -o pipefail
@@ -102,7 +103,8 @@ jobs:
           cp assets/branding/grandadventures.png build/linux/
           cp docs/LINUX_DESKTOP_ICON.md build/linux/README.md
           chmod +x build/linux/GrandAdventures.x86_64
-          (cd build/linux && zip -q "../GrandAdventures-$VERSION-Linux-Desktop.zip" GrandAdventures.x86_64 grandadventures.png install_linux_launcher.py README.md)
+          python3 tools/voices/offline_desktop/package_linux.py build/linux
+          (cd build/linux && zip -qr "../GrandAdventures-$VERSION-Linux-Desktop.zip" GrandAdventures.x86_64 grandadventures.png install_linux_launcher.py README.md voice)
           unzip -tq "build/GrandAdventures-$VERSION-Linux-Desktop.zip"
           ls -la build/*
           test -s build/windows/GrandAdventures.exe && test -s build/linux/GrandAdventures.x86_64
