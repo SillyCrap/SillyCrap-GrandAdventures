@@ -1,6 +1,7 @@
 extends RefCounted
 ## One normal Boxing Bear, loaned from the summit ring for genuine checkpoint encounters.
 const ROUTES := preload("res://scripts/upper_route_checkpoints.gd")
+const ESCAPE := preload("res://scripts/visual/checkpoint_bear_escape.gd")
 const HITS := 5
 const RANGE := 24.0
 var story
@@ -23,6 +24,8 @@ var hit_at: Dictionary = {}
 var damage: Dictionary = {}
 var action_seen: Dictionary = {}
 var original: Dictionary = {}
+var departure:Dictionary={}
+var departure_serial:=0
 var clock := 0.0
 var queued: Array = []
 var landing_rise := 1.6
@@ -221,7 +224,7 @@ func _connected_shoulder(from: Vector3,to: Vector3) -> bool:
 
 func _start(id: String,at: Vector3,p: Pet,arena_id:="",is_retry:=false) -> bool:
 	var b: Npc=story.bear
-	if not is_instance_valid(b) or not _eligible(p):return false
+	if not departure.is_empty() or not is_instance_valid(b) or not _eligible(p):return false
 	var arena:=id if arena_id.is_empty() else arena_id
 	var pos:=_landing(at,p,arena)
 	if not pos.is_finite():return false
@@ -244,14 +247,22 @@ func _retire() -> void:
 	if not site.is_empty() and is_instance_valid(story) and is_instance_valid(story.main):
 		for p in story.main.all_pets():
 			if is_instance_valid(p) and p.has_method("clear_injury_health"):p.clear_injury_health(&"checkpoint_bear")
-	if not site.is_empty() and is_instance_valid(story) and is_instance_valid(story.bear):
+	if (not site.is_empty() or not departure.is_empty()) and is_instance_valid(story) and is_instance_valid(story.bear):
 		var b: Npc=story.bear
+		if not departure.is_empty():
+			b.visible=false
+			b.collision_layer=int(departure.layer);b.collision_mask=int(departure.mask)
+			b.set_physics_process(bool(departure.physics))
+			b.extra.erase(ESCAPE.KEY)
+			if is_instance_valid(b.model_root):b.model_root.rotation=departure.model_rotation
 		b.extra.erase("checkpoint_bear_controller")
 		b.extra["fight"]=false;b.extra["pose"]="sleep"
 		b.home=original.get("home",b.home)
 		b.global_position=original.get("position",b.home)
 		b.facing=float(original.get("facing",b.facing))
 		b.state="sleep";b.velocity=Vector3.ZERO;b.act_until=0.0
+		if not departure.is_empty():b.visible=bool(departure.visible)
+	departure.clear()
 	site="";hp=0;original.clear();retrying=false;active_retry_slot=0
 
 func _participants() -> Array[Pet]:
@@ -266,6 +277,9 @@ func tick(dt: float) -> void:
 		last.clear()
 		return
 	clock+=dt
+	if not departure.is_empty():
+		_tick_departure(dt)
+		return
 	_queue_retry()
 	for item in queued.duplicate():
 		if clock>item.expires or not _eligible(item.pet) or item.pet.global_position.distance_to(item.at)>RANGE or receipts.has(item.id):
@@ -367,7 +381,7 @@ func bear_want(b: Npc) -> Vector3:
 	return direction*2.6
 
 func receive_hit(b: Npc,_direction: Vector3,force: float,by: Node3D) -> void:
-	if site.is_empty() or not landed or not by is Pet or force<.7 or not _eligible(by):return
+	if not departure.is_empty() or hp<=0 or site.is_empty() or not landed or not by is Pet or force<.7 or not _eligible(by):return
 	if by.global_position.distance_to(anchor)>RANGE or absf(by.global_position.y-b.global_position.y)>1.6:return
 	if by.global_position.distance_to(b.global_position)>3.2 or not _clear_line(by,b):return
 	if clock-float(hit_at.get(by,-100.0))<.65:return
@@ -391,9 +405,56 @@ func receive_hit(b: Npc,_direction: Vector3,force: float,by: Node3D) -> void:
 			if proposed_slots.has(Game.input_slot(p.prefix)) and p.global_position.distance_to(winner_fire.global_position)<RANGE:
 				winner_fire.commit_bear_checkpoint(p)
 	proposed_slots.clear();killed.clear();retry_slot=0;queued.clear()
-	_retire()
+	for p in story.main.all_pets():
+		if is_instance_valid(p) and p.has_method("clear_injury_health"):p.clear_injury_health(&"checkpoint_bear")
+	_begin_departure(b,party)
 	story.main._flash("Honey pot won for the Queen! (%d/%d kettle pots)" % [receipts.size(),required_ids().size()])
 
+
+## Reward/checkpoint commits above are immediate and exactly once.
+## Only the authentic actor's presentation remains during the leap; no
+## combat collision, strike, or next encounter can race this exit.
+func _begin_departure(b:Npc,party:Array)->void:
+	departure_serial+=1
+	var from:=b.global_position
+	var end:=ESCAPE.destination(b,party)
+	departure={"from":from,"to":end,"age":0.0,"layer":b.collision_layer,"mask":b.collision_mask,"physics":b.is_physics_processing(),"visible":b.visible,"model_rotation":b.model_root.rotation if is_instance_valid(b.model_root) else Vector3.ZERO,"relocated":false}
+	hp=0;landed=false;strike_pending=false;tell=-1.0
+	b.extra["fight"]=false;b.extra["pose"]="idle"
+	b.state="flung";b.velocity=Vector3.ZERO
+	b.set_physics_process(false);b.collision_layer=0;b.collision_mask=0
+	var direction:Vector3=(end-from).slide(Vector3.UP)
+	if direction.length()>.1:b.facing=atan2(direction.x,direction.z)
+	if is_instance_valid(b.model_root):b.model_root.rotation.y=b.facing
+	b.ensure_visual()
+	b.hold("bear_escape_jump" if b.anim and b.anim.has_animation("bear_escape_jump") else "special",ESCAPE.HIDE_AT)
+	_publish_departure(b)
+
+func _publish_departure(b:Npc)->void:
+	var packet:Array=[departure_serial,departure.from,departure.to,float(departure.age)]
+	b.extra[ESCAPE.KEY]=packet
+	ESCAPE.observe(b,packet)
+
+func _tick_departure(dt:float)->void:
+	var b:Npc=story.bear
+	if not is_instance_valid(b):_retire();return
+	departure.age+=dt
+	var t:float=departure.age
+	if t<ESCAPE.HIDE_AT:
+		b.global_position=ESCAPE.trajectory(departure.from,departure.to,t)
+	elif t<ESCAPE.RELOCATE_AT:
+		# Conceal inside the sculpted cloud before any world-position return.
+		b.global_position=departure.to
+		b.visible=false
+	elif not departure.relocated:
+		b.visible=false
+		b.global_position=original.get("position",b.home)
+		b.reset_physics_interpolation()
+		departure.relocated=true
+	if t>=ESCAPE.FINISH_AT:
+		_retire()
+		return
+	_publish_departure(b)
 
 ## Visible, non-collectible presentation of the actual existing honey jar.
 ## Its award is the single campaign receipt, not a second wallet pickup.

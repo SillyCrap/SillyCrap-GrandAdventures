@@ -520,6 +520,11 @@ func _end_attempt(id: String, bury: bool) -> void:
 	_clear_retreats(group)
 	for actor in group.pack:
 		if not is_instance_valid(actor): continue
+		# A genuine kill just before a safe-zone exit still completes its
+		# grounded defeat splat; only surviving members retreat/bury.
+		if bury and actor.life<=0:
+			actor.retire_after_defeat=true
+			continue
 		# Only on an actual exit from ordinary trail play, and only on a
 		# known safe surface. A teardown/story transition remains immediate.
 		var ground: Dictionary = _ground(actor.global_position, 3.5, false) if bury and actor.life > 0 else {}

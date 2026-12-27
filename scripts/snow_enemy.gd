@@ -71,6 +71,7 @@ const GENERAL_SECONDARY := preload("res://scripts/general_secondary_motion.gd")
 const POM_EYE_SECONDARY := preload("res://scripts/pom_eye_secondary_motion.gd")
 const COMMANDER_SNOW_FIT := preload("res://scripts/commander_snow_fit.gd")
 const DIMENSION_ANIME_FX := preload("res://scripts/dimension_anime_fx.gd")
+const DEFEAT_SNOW := preload("res://scripts/effects/snow_defeat_splat.gd")
 static var commander_snow_meshes:Array[ArrayMesh]=[]
 var network_replica := false
 var _network_revision := -1
@@ -135,6 +136,11 @@ var ready_at := 1.8
 var windup_until := 0.0
 var cooldown_until := 0.0
 var defeated_until := 0.0
+var defeat_splat_at:=Vector3.INF
+var defeat_splat_normal:=Vector3.UP
+var defeat_splat_direction:=Vector3.FORWARD
+var defeat_splat_started:=-1.
+var defeat_splat_seen:=false
 var target: Node3D
 var scale_visual := 1.0
 var pace := 3.2
@@ -1149,18 +1155,28 @@ func _physics_process(dt: float) -> void:
    _play("idle")
   return
  if life<=0:
+  if not visible:
+   if retire_after_defeat:queue_free()
+   return
   # If rammed in the jump, the real capsule still settles on terrain;
   # the defeated model never freezes in midair.
   velocity.x=0.;velocity.z=0.
-  if not commander and not is_on_floor():
+  if not is_on_floor() and not defeat_splat_seen:
    velocity.y-=18.*dt
    move_and_slide()
   else:
    velocity=Vector3.ZERO
-  if clock>defeated_until-.60:
-   mesh_root.position.y=maxf(-emerge_depth,mesh_root.position.y-dt*2.2)
-  # A defeated member remains tracked until the pack clears/reset.
-  if clock>=defeated_until:
+  if not defeat_splat_seen and clock>=defeated_until-.58:
+   # Finish the authentic fall, then compress into the snow only when
+   # the real encounter-approved floor supports the fallen capsule.
+   var hit:Dictionary=controller._ground(global_position,3.5,false)
+   if not hit.is_empty() and absf(global_position.y-hit.position.y)<.24 and hit.normal.y>.40:
+    var squash:=smoothstep(defeated_until-.58,defeated_until-.30,clock)
+    mesh_root.scale=Vector3(scale_visual*(1.+.24*squash),scale_visual*(1.-.80*squash),scale_visual*(1.+.24*squash))
+    if clock>=defeated_until-.30:_splat_defeat(hit)
+  # Give at least three host snapshot intervals after the actual splat.
+  # Detached residue outlives the rig, and a retreat never enters here.
+  if (defeat_splat_seen and clock>=maxf(defeated_until,defeat_splat_started+.28)) or clock>=defeated_until+2.5:
    hide()
    if retire_after_defeat:queue_free()
   return
@@ -1325,6 +1341,8 @@ func defeat(direction: Vector3) -> void:
   mesh_root.rotation.y=atan2(direction.x,direction.z)+PI
  set_deferred("collision_layer",0)
  defeated_until=clock+1.4
+ var flat:=direction.slide(Vector3.UP)
+ defeat_splat_direction=flat.normalized() if flat.length()>.1 else Vector3.FORWARD
  if is_instance_valid(dimensional_fx):dimensional_fx.set_phase("defeat")
  _play("defeated")
 
@@ -1333,13 +1351,39 @@ func defeat(direction: Vector3) -> void:
 
 
 
+func _splat_defeat(hit:Dictionary)->void:
+ if network_replica or defeat_splat_seen or life>0:return
+ defeat_splat_at=hit.position;defeat_splat_normal=hit.normal.normalized()
+ defeat_splat_started=clock;defeat_splat_seen=true
+ mesh_root.hide()
+ DEFEAT_SNOW.spawn(get_parent(),defeat_splat_at,defeat_splat_normal,defeat_splat_direction,commander)
+
+func _splat_wire()->Array:
+ if not defeat_splat_seen or not defeat_splat_at.is_finite() or clock-defeat_splat_started>=DEFEAT_SNOW.LIFE:return []
+ return [defeat_splat_at,defeat_splat_normal,defeat_splat_direction,maxf(0.,clock-defeat_splat_started)]
+
+func _apply_splat_wire(event:Variant)->void:
+ if defeat_splat_seen or life>0 or burrow_left>0. or not event is Array or event.size()!=4:return
+ for i in 3:
+  if not event[i] is Vector3 or not event[i].is_finite():return
+ if not event[3] is float and not event[3] is int:return
+ var age:=float(event[3])
+ if age<0. or age>=DEFEAT_SNOW.LIFE or not is_finite(age):return
+ # A trusted host provides the real impact surface, not an interpolated
+ # guest actor location or a guess from the currently loaded guest floor.
+ var fx:=DEFEAT_SNOW.spawn(get_parent(),event[0],event[1],event[2],commander,age)
+ if fx==null:return
+ defeat_splat_seen=true
+ mesh_root.hide()
+
+
 ## Host visual state. One small Variant row per actor; no arbitrary resource paths.
 func network_row() -> Array:
  var clip:String=anim.assigned_animation if is_instance_valid(anim) else ""
  var elapsed:float=anim.current_animation_position if is_instance_valid(anim) and clip!="" else 0.
  return [global_position,mesh_root.transform,clip,elapsed,life,maximum_life,visible,
   emerge_left,burrow_left,"stunned" if is_stomp_stunned() else (dimensional_fx.phase if is_instance_valid(dimensional_fx) else ""),
-  anim.is_playing() if is_instance_valid(anim) else false, shed_done,[contest_kind,contest_at,buff_kind,buff_age,clock-punch_started if punch_live() else -1.,punch_side]]
+  anim.is_playing() if is_instance_valid(anim) else false, shed_done,[contest_kind,contest_at,buff_kind,buff_age,clock-punch_started if punch_live() else -1.,punch_side],_splat_wire()]
 
 
 func make_network_replica() -> void:
@@ -1354,7 +1398,7 @@ func make_network_replica() -> void:
 ## Always supplied by host; stale reordered UDP rows never resurrect an
 ## actor. The first reliable row installs pose immediately before exposure.
 func apply_network_row(row:Array, revision:int) -> bool:
- if not network_replica or revision<=_network_revision or row.size()!=13:return false
+ if not network_replica or revision<=_network_revision or row.size()!=14:return false
  if not row[0] is Vector3 or not row[1] is Transform3D or not row[0].is_finite() or not row[1].is_finite():return false
  var first:=_network_revision<0
  var was_burrowing:=burrow_left>0.
@@ -1401,4 +1445,5 @@ func apply_network_row(row:Array, revision:int) -> bool:
  if burrow_left>0. and not was_burrowing and is_instance_valid(puff):
   puff.restart()
   puff.emitting=true
+ _apply_splat_wire(row[13])
  return true

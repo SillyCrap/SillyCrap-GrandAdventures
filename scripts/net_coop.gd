@@ -25,6 +25,7 @@ const INPUT_STALE_MS := 650
 # ENet's IPv4 warning threshold is 1392 bytes. Conservative Variant body
 # budget leaves room for SceneMultiplayer headers, RPC ids and IPv6 overhead.
 const NPC_PACKET_BUDGET := 1050
+const BEAR_ESCAPE := preload("res://scripts/visual/checkpoint_bear_escape.gd")
 const PRESENCE_PANEL := preload("res://scripts/online_presence.gd")
 
 enum Mode { OFF, HOST, CLIENT }
@@ -470,6 +471,7 @@ func _send_snapshot() -> void:
 				if row[5]==null:row[5]=false
 				# No packet can resolve an ambiguous authored identity.
 				row[6]=n.lan_identity if _folk_actor_for_key(n.lan_identity)==n else ""
+				if n.role=="bear" and n.char_name=="The Bear" and n.extra.has(BEAR_ESCAPE.KEY):row.append(n.extra[BEAR_ESCAPE.KEY])
 			folk.append(row)
 	var batches := _batch_folk_rows(folk)
 	var g = get_node_or_null("/root/Game")
@@ -894,6 +896,7 @@ func _folk_snapshot(revision: int, start: int, rows: Array) -> void:
 		if "lan_snapshot_seen" in n:
 			n.lan_snapshot_seen=true;n.lan_snapshot_visible=bool(e[3])
 		n.visible=e[3] and n.process_mode!=Node.PROCESS_MODE_DISABLED
+		if e.size()>7 and n.role=="bear" and n.char_name=="The Bear":BEAR_ESCAPE.observe(n,e[7])
 		_speak(n.speech,e[4])
 		var parcel:Node3D=n.extra.get("dock_parcel")
 		if is_instance_valid(parcel):parcel.visible=e.size()>5 and bool(e[5])
@@ -1219,8 +1222,13 @@ func _sync_snow_enemies() -> void:
 			var actor=nearby[actor_id]
 			var row:Array=actor.network_row()
 			if not known.has(actor_id):
-				known[actor_id]={"stamp":_snow_stamp,"ready":false,"sent":Time.get_ticks_msec()}
+				known[actor_id]={"stamp":_snow_stamp,"ready":false,"sent":Time.get_ticks_msec(),"splat_sent":not row[13].is_empty()}
 				rpc_id(id,"_snow_spawn",actor_id,_snow_stamp,actor.zone_id,actor.origin,actor.commander,row)
+			elif not known[actor_id].get("splat_sent",false) and not row[13].is_empty():
+				# Keep defeat impact reliable even if every ordinary UDP pose
+				# in its short final animation window is dropped.
+				known[actor_id].splat_sent=true
+				rpc_id(id,"_snow_defeat_pose",actor_id,_snow_stamp,row)
 			elif known[actor_id].ready:
 				rpc_id(id,"_snow_pose",actor_id,_snow_stamp,row)
 			elif Time.get_ticks_msec()-int(known[actor_id].sent)>=1000:
@@ -1233,7 +1241,7 @@ func _sync_snow_enemies() -> void:
 
 @rpc("authority","reliable")
 func _snow_spawn(actor_id:int, stamp:int, zone:String, origin:Vector3, commander:bool, row:Array) -> void:
-	if not is_guest() or row.size()!=13:return
+	if not is_guest() or row.size()!=14:return
 	if stamp<=int(_snow_revisions.get(actor_id,-1)):
 		if is_instance_valid(_snow_replicas.get(actor_id)):rpc_id(1,"_snow_ready",actor_id,stamp)
 		return
@@ -1269,6 +1277,13 @@ func _snow_pose(actor_id:int, stamp:int, row:Array) -> void:
 	var actor=_snow_replicas.get(actor_id)
 	if is_instance_valid(actor) and actor.apply_network_row(row,stamp):
 		_snow_revisions[actor_id]=stamp
+
+
+@rpc("authority","reliable")
+func _snow_defeat_pose(actor_id:int,stamp:int,row:Array)->void:
+	# Same monotonic receiver as ordinary poses. Either channel can win;
+	# the replica's one-shot splat flag prevents replay or resurrection.
+	_snow_pose(actor_id,stamp,row)
 
 
 @rpc("authority","reliable")
