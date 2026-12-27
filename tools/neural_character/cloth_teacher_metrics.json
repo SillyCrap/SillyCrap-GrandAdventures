@@ -1,0 +1,14 @@
+{
+  "samples": 540,
+  "training": 360,
+  "heldout": 180,
+  "transport_bones": 44,
+  "cage_particles": 42,
+  "authored_scarf_vertices": 1488,
+  "max_skin_displacement": 0.279904305934906,
+  "max_weight_normalization_error": 6.103515625e-05,
+  "max_solver_displacement": 0.300000041723251,
+  "max_structural_strain": 1.20028318919426,
+  "source_sha256": "794f216ef3ed0a63903192cf0aec313a9e4b3729dd6846e04208c93b706adfb6",
+  "note": "Native solver data only, not replacement physics; heldout third trajectory."
+}

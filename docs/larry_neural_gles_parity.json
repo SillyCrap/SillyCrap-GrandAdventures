@@ -1,0 +1,20 @@
+{
+  "renderer": "llvmpipe (LLVM 19.1.7, 256 bits)",
+  "results": {
+    "full": {
+      "samples": 6144,
+      "channels": 18432,
+      "mean_abs": 0.0009777631444125058,
+      "p99_abs": 0.0019422548249656273,
+      "max_abs": 0.001960689764396839
+    },
+    "bare": {
+      "samples": 6144,
+      "channels": 18432,
+      "mean_abs": 0.0009785327351592992,
+      "p99_abs": 0.0019406897390590178,
+      "max_abs": 0.0019607023865568785
+    }
+  },
+  "note": "Offscreen GLES3 exact neural inference core against NumPy actual heldout geometry. Not native Godot GPU frame or performance."
+}

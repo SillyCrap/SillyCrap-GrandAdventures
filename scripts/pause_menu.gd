@@ -2382,7 +2382,7 @@ func _graphics_page(advanced := false) -> Control:
 		ADVENTURE.button_style(more, ADVENTURE.BLUE)
 		var neural_lab := _button("Neural Rendering • Experimental  ›", col, _open_neural_rendering)
 		neural_lab.name = "Graphics_neural_rendering"
-		neural_lab.tooltip_text = "Try a learned material and lighting renderer in an isolated rotating scene. Normal adventure rendering stays unchanged until a world model is trained."
+		neural_lab.tooltip_text = "Try learned materials and lighting on isolated scenery or animated Larry. Normal adventure rendering stays unchanged until a world model is trained."
 		frame_test_button = _button("Run Frame Test", col, _run_frame_test)
 		_button("Back to Settings", col, _back)
 	return p
@@ -2546,13 +2546,51 @@ func _open_neural_rendering() -> void:
 	var pane := _panel("NEURAL RENDERING")
 	var col := pane.find_child("List", true, false) as VBoxContainer
 	col.add_child(pane.get_meta("title"))
-	var lab:Control = load("res://scripts/visual/neural_shading_lab.gd").new()
-	col.add_child(lab)
-	lab.connect("close_requested", func(): _show("graphics"))
+	var selector := HBoxContainer.new()
+	selector.name = "NeuralExperimentSelector"
+	selector.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.add_child(selector)
+	var scene_button := _button("Scenery", selector, _select_neural_experiment.bind("scenery"))
+	scene_button.name = "NeuralScenery"
+	scene_button.custom_minimum_size = Vector2(205, 44)
+	var larry_button := _button("Larry", selector, _select_neural_experiment.bind("larry"))
+	larry_button.name = "NeuralLarry"
+	larry_button.custom_minimum_size = Vector2(205, 44)
 	pages["graphics_neural"] = pane
 	root_box.add_child(pane)
 	_track_focus(pane)
+	_select_neural_experiment("scenery", false)
 	_show("graphics_neural")
+
+
+func _select_neural_experiment(experiment: String, focus_content := true) -> void:
+	if not pages.has("graphics_neural"):
+		return
+	var pane: Control = pages["graphics_neural"]
+	var col := pane.find_child("List", true, false) as VBoxContainer
+	var old := col.get_node_or_null("NeuralExperimentContent")
+	if is_instance_valid(old):
+		# One lab viewport at a time. Stop its render/simulation immediately,
+		# then free it before creating the new isolated experiment.
+		col.remove_child(old)
+		old.queue_free()
+	var path := "res://scripts/visual/larry_neural_lab.gd" if experiment == "larry" else "res://scripts/visual/neural_shading_lab.gd"
+	var lab: Control = load(path).new()
+	lab.name = "NeuralExperimentContent"
+	col.add_child(lab)
+	lab.connect("close_requested", func(): _show("graphics"))
+	_track_focus(lab)
+	var scene_button := col.find_child("NeuralScenery", true, false) as Button
+	var larry_button := col.find_child("NeuralLarry", true, false) as Button
+	scene_button.text = "✓ Scenery" if experiment == "scenery" else "Scenery"
+	larry_button.text = "✓ Larry" if experiment == "larry" else "Larry"
+	if focus_content:
+		_fit_to_player()
+		var focus := _first_focus(lab)
+		if focus:
+			remembered_focus = focus
+			if not main.local_split_menu_mode():
+				_grab_focus_on_page.call_deferred(weakref(focus), "graphics_neural")
 
 
 func _run_frame_test() -> void:

@@ -60,7 +60,7 @@ func run()->void:
 	await frames()
 	expect(menu.page=="graphics_neural","real controller Graphics opens new lab page")
 	var pane:Control=menu.pages.graphics_neural
-	var lab:Control=pane.find_child("List",true,false).get_child(1)
+	var lab:Control=pane.find_child("NeuralExperimentContent",true,false)
 	expect(lab.viewport is SubViewport and lab.viewport.own_world_3d,"preview has isolated 3D world")
 	expect(lab.neural and not lab.sun.visible,"neural on replaces conventional lights")
 	expect(not lab.materials.is_empty(),"authentic meshes collected")
@@ -80,6 +80,28 @@ func run()->void:
 	for entry:Dictionary in lab.materials:
 		expect(entry.mesh.material_override==entry.original and entry.mesh.cast_shadow==entry.cast,"original material and shadow state restored")
 	tap(JOY_BUTTON_A);await frames();expect(lab.neural,"repeatable real neural switch")
+	# Switch experiments from the actual controller-selected selector. Only
+	# one live viewport may survive, and no source asset or save is changed.
+	var scene_ref:WeakRef=weakref(lab)
+	var larry_btn:Button=pane.find_child("NeuralLarry",true,false)
+	larry_btn.grab_focus();await frames();tap(JOY_BUTTON_A);await frames(8)
+	var larry:Control=pane.find_child("NeuralExperimentContent",true,false)
+	expect(scene_ref.get_ref()==null,"switch releases previous scenery viewport")
+	expect(larry!=null and larry.ready_for_neural,"Larry selector loads actual neural runtime")
+	expect(larry.mode==0 and larry.sun.visible,"Larry defaults to exact conventional mode")
+	expect(larry.rig.get_bone_count()==32 and larry.cloth!=null,"real rig and native cloth present in menu")
+	larry.mode_button.grab_focus();await frames();tap(JOY_BUTTON_A);await frames()
+	expect(larry.mode==1 and not larry.sun.visible,"controller enables true Full Larry neural shader")
+	tap(JOY_BUTTON_A);await frames()
+	expect(larry.mode==2,"controller cycles to actual Bare learned model")
+	tap(JOY_BUTTON_A);await frames()
+	expect(larry.mode==0 and larry.sun.visible,"controller restores original Larry renderer")
+	var larry_ref:WeakRef=weakref(larry)
+	var scene_btn:Button=pane.find_child("NeuralScenery",true,false)
+	scene_btn.grab_focus();await frames();tap(JOY_BUTTON_A);await frames(8)
+	expect(larry_ref.get_ref()==null,"switch releases Larry viewport and cloth node")
+	lab=pane.find_child("NeuralExperimentContent",true,false)
+	expect(lab.neural,"scenery experiment reopens independently")
 	var old_ref:WeakRef=weakref(lab)
 	lab.close_requested.emit()
 	await frames()
@@ -89,7 +111,7 @@ func run()->void:
 	expect(menu.pages.has("graphics_neural"),"reopen")
 	menu._back();await frames()
 	expect(menu.page=="graphics" and not menu.pages.has("graphics_neural"),"back releases scene")
-	lab=null; pane=null; b=null
+	lab=null; larry=null; larry_btn=null; scene_btn=null; pane=null; b=null
 	menu.queue_free();game.queue_free();menu=null;game=null;await frames(8)
 	print("NEURAL_LAB_RESULT ",passes,"/",passes+failures)
 	quit(1 if failures else 0)
