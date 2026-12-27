@@ -99,7 +99,7 @@ var _side_note_revision:=-1
 var _side_stamp:=0
 var _side_event_stamp:=0
 var _side_visual:Node3D
-const SIDE_IDS:=["delivery","hat","cheeks_drill","tiny_snowman","carl_milk_run","kids_hide_seek","gomez_barrel","granny_chimes","alf_band_practice","rocco","alf_honey_weed","purrcy_berry_errand","purrcy_gold_trick"]
+const SIDE_IDS:=["delivery","hat","cheeks_drill","tiny_snowman","carl_milk_run","kids_hide_seek","gomez_barrel","granny_chimes","alf_band_practice","rocco","alf_honey_weed","purrcy_berry_errand","purrcy_gold_trick","walter_ground_school","casey_spare_jug"]
 const TAROT_INTEREST:=54.
 const TAROT_RELEASE:=70.
 # Optional per-victim cosmetic event on the existing authenticated snapshot.
@@ -1452,7 +1452,7 @@ func _sync_side_jobs()->void:
 
 @rpc("authority","reliable")
 func _side_private(slot:int,stamp:int,jobs:Array,cargo:Array)->void:
-	if not is_guest() or slot!=my_slot or stamp<=_side_private_revision or jobs.size()>SIDE_IDS.size() or cargo.size()>6:return
+	if not is_guest() or slot!=my_slot or stamp<=_side_private_revision or jobs.size()>SIDE_IDS.size() or cargo.size()>10:return
 	var clean:Array=[];var ids:Array=[]
 	for row in jobs:
 		if not row is Dictionary or row.get("id") not in SIDE_IDS or row.id in ids or not row.get("title") is String or row.title.length()>90 or not row.get("detail") is String or row.detail.length()>240 or row.get("status") not in ["Active","Completed"]:return

@@ -147,7 +147,7 @@ static func ordinary_jobs_projection(main,slot:int)->Dictionary:
 	var cargo:Array=[]
 	var quests=main.quests
 	if not is_instance_valid(quests):return {"jobs":jobs,"cargo":cargo}
-	for id in ["delivery","hat","cheeks_drill","tiny_snowman","carl_milk_run","kids_hide_seek","gomez_barrel","granny_chimes","alf_band_practice","alf_honey_weed","purrcy_berry_errand","purrcy_gold_trick"]:
+	for id in ["delivery","hat","cheeks_drill","tiny_snowman","carl_milk_run","kids_hide_seek","gomez_barrel","granny_chimes","alf_band_practice","alf_honey_weed","purrcy_berry_errand","purrcy_gold_trick","walter_ground_school","casey_spare_jug"]:
 		var stage: String=quests.state.get(id,"")
 		if stage.is_empty(): continue # Not accepted: no unrevealed destination.
 		var assigned: int=quests.carrier_seat.get(id,1)
@@ -175,6 +175,8 @@ static func ordinary_jobs_projection(main,slot:int)->Dictionary:
 		if id=="kids_hide_seek":
 			title="Hide and seek with the kids"
 			objective=quests.hide_objective()
+		if quests.k_is_terrace(id):
+			title=quests.terrace_jobs.title(id);objective=quests.terrace_jobs.objective(id)
 		if quests.k_is_anti(id):
 			if (stage=="done" and quests.completed_seats.get(id,0)!=slot) or (stage=="on" and assigned!=slot):continue
 			title=quests.anti.title(id);objective=quests.anti.objective(id)
@@ -185,6 +187,7 @@ static func ordinary_jobs_projection(main,slot:int)->Dictionary:
 			elif id=="gomez_barrel" and quests.gomez_phase()==1:cargo.append("Gomez’s split logs")
 			elif id=="hat" and quests.hat_recovered: cargo.append("Old Wen's hat")
 			elif quests.k_is_anti(id) and quests.anti.has_cargo(id):cargo.append(quests.anti.cargo_name(id))
+			elif quests.k_is_terrace(id) and quests.terrace_jobs.has_cargo(id):cargo.append(quests.terrace_jobs.cargo_name(id))
 	var bell=quests.rocco_job
 	if is_instance_valid(bell) and bell.stage>0:
 		var objective: String="Find the red-ribbon bell clapper." if bell.stage==1 else "Return the clapper to Ringside Rocco."

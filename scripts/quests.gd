@@ -34,7 +34,10 @@ const SNOWMAN_JOB := "tiny_snowman"
 # kids' 1m orbit and the stall/retaining fence behind the play spot.
 const SNOWMAN_PATS := [Vector2(.75,-1.70),Vector2(1.85,0),Vector2(.75,1.70)]
 const SNOWMAN_PAT_REACH := .65
+const TERRACE_JOBS:=preload("res://scripts/terrace_jobs.gd")
 const JOBS := {
+	"walter_ground_school":{"giver":"Walter","to":"Walter","pay":2,"chance":68,"terrace":true,"ask":"*penguin squawk* Flight school needs a ground spotter. Watch my flaps, then my landing. Two gold if you stay close for the show.","done":"*proud chirp, brushes off snow* Excellent landing, obviously! Two gold for not laughing.","wait":"Watch the takeoff and landing, then report back."},
+	"casey_spare_jug":{"giver":"Casey","to":"Casey","pay":1,"chance":72,"terrace":true,"ask":"*wobbly horse whinny* Spare jug's on the tavern deck. The ground keeps moving. Fetch it for me? One gold.","done":"*relieved snort* There she is! Not the road, the jug. One gold.","wait":"My spare jug's on the tavern deck."},
 	"alf_honey_weed":{"giver":"Alf","to":"Alf","pay":1,"chance":45,"anti":true,"ask":"*bleats, casually points at the little honey parcel* Three gold, dude. Meet me at my smoking stop for the change.","done":"*slow approving bleat* One gold change. That's business, man.","wait":"Meet Alf at his actual smoking stop."},
 	"purrcy_berry_errand":{"giver":"Chef Purrcy","to":"Chef Purrcy","pay":0,"chance":50,"anti":true,"ask":"*innocent meow* Could you fetch a plain Jui Jui from this grove? Payment? Oh, surely we'll work something out.","done":"*purrs, licks paw* Thank you! Payment? What payment?","wait":"Bring Purrcy a plain Jui Jui from this grove."},
 	"purrcy_gold_trick":{"giver":"Chef Purrcy","to":"Chef Purrcy","pay":0,"chance":45,"anti":true,"ask":"*mews sweetly* Fetch me a plain Jui Jui from this grove. I just need a tiny favour.","done":"*gleeful meow, bolts away*","wait":"Bring Purrcy a plain Jui Jui from this grove."},
@@ -126,6 +129,7 @@ var _queen_clock := 0.0
 var rocco_job: Node
 var schedule = SIDE_JOB_SCHEDULE.new()
 var anti:Node
+var terrace_jobs:Node
 var offer_art:Node3D
 var _offer_refresh_left:=0.0
 # Only transient rhythm windows. The accepted phase lives in the durable
@@ -138,8 +142,10 @@ var _alf_cue_actor: Node3D
 func _job_pet(id:String)->Pet:
 	var slot:int=carrier_seat.get(id,0)
 	if slot<1 or slot>5:return null
-	var strict:bool=remote_claims.get(id,false) or id in [SNOWMAN_JOB,MILK_JOB,HIDE_JOB,GOMEZ_JOB,GRANNY_JOB,ALF_JOB] or k_is_anti(id)
+	var strict:bool=remote_claims.get(id,false) or id in [SNOWMAN_JOB,MILK_JOB,HIDE_JOB,GOMEZ_JOB,GRANNY_JOB,ALF_JOB] or k_is_anti(id) or k_is_terrace(id)
 	return CARRIER_SEATS.pet_for(main,slot,not strict)
+
+func k_is_terrace(id:String)->bool:return JOBS.get(id,{}).get("terrace",false)
 
 func k_is_anti(id:String)->bool:return JOBS.get(id,{}).get("anti",false)
 
@@ -169,6 +175,7 @@ func setup(main_) -> Quests:
 	rocco_job=ROCCO_JOB.new().setup(main_)
 	add_child(rocco_job)
 	anti=ANTI.new().setup(self);add_child(anti)
+	terrace_jobs=TERRACE_JOBS.new().setup(self);add_child(terrace_jobs)
 	offer_art=OFFER_ART.new().setup(main_);add_child(offer_art)
 	return self
 
@@ -346,6 +353,7 @@ func to_save() -> Dictionary:
 		var sm=_snowman()
 		if is_instance_valid(sm):out[SNOWMAN_JOB]["snow_progress"]=sm.progress
 	if is_instance_valid(anti):out["_anti"]=anti.to_save()
+	if is_instance_valid(terrace_jobs):out["_terrace"]=terrace_jobs.to_save()
 	return out
 
 
@@ -383,6 +391,10 @@ func restore(value) -> void:
 				hat_recovered = recovered is bool and recovered
 				var delivered = saved.get("delivered", false)
 				hat_delivered = hat_recovered or (delivered is bool and delivered)
+			elif k_is_terrace(k):
+				var record:Dictionary=schedule.accepted(k)
+				if record.is_empty() or record.get("seat",0)!=carrier_seat[k] or int(record.get("phase",-1)) not in ([0,1,2] if k==TERRACE_JOBS.WALTER else [0,1]):
+					state[k]="";carrier_seat.erase(k)
 			elif k_is_anti(k):
 				var record:Dictionary=schedule.accepted(k)
 				if record.is_empty() or record.get("seat",0)!=carrier_seat[k] or int(record.get("phase",-1)) not in [0,1]:
@@ -428,6 +440,7 @@ func restore(value) -> void:
 	_sync_gomez(false)
 	_sync_granny()
 	if is_instance_valid(anti):anti.restore(jobs.get("_anti",{}))
+	if is_instance_valid(terrace_jobs):terrace_jobs.restore(jobs.get("_terrace",{}))
 
 
 func _refresh_hat() -> void:
@@ -1068,6 +1081,9 @@ func _local_press(p:Pet)->void:
 		var j:Dictionary=JOBS[k]
 		var giver=main.folk.by_name.get(j.giver)
 		var local_giver:=_near_node(p,giver,REACH)
+		if k_is_terrace(k):
+			if local_giver or state[k]=="on":terrace_jobs.press(k,p)
+			continue
 		if k_is_anti(k):
 			if local_giver:anti.press(k,p)
 			continue
@@ -1131,6 +1147,7 @@ func _process(dt: float) -> void:
 	if state.get("hat")=="on" or is_instance_valid(_hat_visual):_sync_hat_visual(dt)
 	if state.get(SNOWMAN_JOB)=="on" or is_instance_valid(_snowman_anchor):_sync_snowman_anchor(_near_any(pets,_snowman(),LOCAL_RADIUS))
 	anti.step(dt)
+	terrace_jobs.step(dt)
 	_queen_conversation(pets)
 	rocco_job.step(dt,_seen,pets)
 	if state.get(HIDE_JOB)=="on":
@@ -1385,6 +1402,7 @@ func network_visual_rows(viewer:Pet,slot:int)->Array:
 	if is_instance_valid(sm) and sm.global_position.distance_to(viewer.global_position)<30.:
 		rows.append(["snowman:progress","snow_progress",sm.global_position,"",sm.progress])
 	anti.wire(rows,viewer,slot)
+	terrace_jobs.wire(rows,viewer,slot)
 	return rows
 
 
@@ -1395,6 +1413,7 @@ func _offer_ready(id:String,p:Pet,giver)->bool:
 	if not CARRIER_SEATS.eligible(main,p,true) or not is_instance_valid(giver) or giver.hidden_for_player or not giver.has_visual() or not giver.is_visible_in_tree() or giver.state in ["flung","down"]:return false
 	if not _can_offer(id) or schedule.offer(JOBS[id].giver,true,true)!=id:return false
 	if k_is_anti(id):return anti.offer_ready(id,p,giver)
+	if k_is_terrace(id):return terrace_jobs.offer_ready(id,p,giver)
 	match id:
 		ALF_JOB:return _alf_busk_ready(giver)
 		GRANNY_JOB:return giver==_granny_actor() and is_instance_valid(_granny_lane())
@@ -1446,6 +1465,7 @@ func _reset_job(id:String,expired:bool)->void:
 		ALF_JOB:_clear_alf_cue()
 		_:
 			if k_is_anti(id):anti.reset_job(id)
+			elif k_is_terrace(id):terrace_jobs.reset_job(id)
 	if expired and is_instance_valid(p):_note("Side job expired. No reward or refund.",p)
 
 func remaining_minutes(id:String)->int:

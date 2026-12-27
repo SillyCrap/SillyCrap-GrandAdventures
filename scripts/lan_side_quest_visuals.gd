@@ -40,6 +40,7 @@ func _snowman():
 
 func _build(kind:String,extra)->Node3D:
  match kind:
+  "casey_jug":return load("res://scripts/terrace_jobs.gd").jug_art()
   "anti_berry":return JuiGrove.berry_model(.30)
   "anti_parcel":
    var scene:=load("res://assets/models/props/honey_blunt.glb") as PackedScene
@@ -77,7 +78,7 @@ func apply(rows:Array,stamp:int)->bool:
  var wanted:Dictionary={}
  for row in rows:
   if not row is Array or row.size()!=5 or not row[0] is String or row[0].length()>70 or row[0] in wanted or not row[1] is String or not row[2] is Vector3 or not row[2].is_finite() or not row[3] is String or row[3].length()>80:return false
-  if row[1] not in ["crate","milk","logs","logs_pickup","hat","clapper_drop","clapper_carry","thief","snow_pat","snow_progress","rocco_restored","offer","anti_parcel","anti_berry"]:return false
+  if row[1] not in ["crate","milk","logs","logs_pickup","hat","clapper_drop","clapper_carry","thief","snow_pat","snow_progress","rocco_restored","offer","anti_parcel","anti_berry","casey_jug"]:return false
   if row[1]=="thief" and (not row[4] is Array or row[4].size()!=2 or not (row[4][0] is float or row[4][0] is int) or not is_finite(float(row[4][0])) or not row[4][1] is String or row[4][1].length()>32):return false
   if row[1]=="snow_progress" and (not (row[4] is float or row[4] is int) or not is_finite(float(row[4])) or row[4]<0. or row[4]>1.):return false
   if row[1]=="offer" and (not row[4] is String or row[4].length()>80):return false
