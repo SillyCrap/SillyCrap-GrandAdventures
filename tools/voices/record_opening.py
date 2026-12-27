@@ -2,8 +2,8 @@
 """Record the opening's father/daughter lines with Claude's existing Kokoro pipeline.
 
 Uses record.py unmodified, including the same voice cache, pronunciation table,
-narrator performer and loudness/encoding. The owner preferred cleaner, less
-processed dialogue and the Bella female audition. Only opening assets are written.
+narrator performer, original deeper/slower processing and loudness/encoding.
+The owner approved the existing narrator and Bella daughter voice. Only opening assets are written.
 Run `python3 tools/voices/record_opening.py` or `--check`.
 """
 import json
@@ -39,9 +39,9 @@ def lines():
 def main():
     cfg = json.loads((HERE / "voices.json").read_text())
     opening = json.loads((HERE / "opening_voices.json").read_text())
-    by_role = {role: {**cfg, "narrator": opening[role]} for role in ("narrator", "daughter")}
-    if opening["narrator"]["voice"] != cfg["narrator"]["voice"]:
-        raise ValueError("Opening narrator must retain the existing performer")
+    by_role = {"narrator": cfg, "daughter": {**cfg, "narrator": opening["daughter"]}}
+    if opening["narrator"] != cfg["narrator"]:
+        raise ValueError("Opening narrator must retain the exact original performer and processing")
     table = lines()
     book = json.loads(BOOK.read_text()) if BOOK.exists() else {}
     todo = {}

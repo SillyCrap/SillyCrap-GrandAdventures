@@ -13,6 +13,7 @@ class FakePet extends CharacterBody3D:
 	var body_h := 1.1
 	var facing := Vector3.FORWARD
 	var who := "stiffles"
+	var prefix := "p1_"
 	var anim: AnimationPlayer
 	var model: Node3D
 	var fidget := ""
@@ -255,12 +256,15 @@ func _run() -> void:
 	_check(director.shot == 1 and director.caption.text.contains("Narrator"),"father aside is subtitle-only before Queen conversation")
 	director.shot_time = director.shot_duration + 0.05
 	await _ticks(2)
-	_check(director.shot == 2 and d.lines == 1 and director.caption.text.contains("Stiffles is my favorite"),"daughter greets the player in her own medium shot before Queen speaks")
-	_check(director.scene_voice.last_key=="daughter_intro" and director.scene_voice.player.stream.get_length()>3.0,"real separate female greeting stream selected")
+	_check(director.shot == 2 and d.lines == 1 and director.caption.text.contains("Hi, Dad!"),"daughter greets the player in her own medium shot before Queen speaks")
+	director.shot_time=director.shot_duration+.05
+	await _ticks(2)
+	_check(director.scene_voice.last_key=="daughter_intro_conversation" and director.scene_voice.player.stream.get_length()>3.0,"real separate female greeting stream selected")
 	director.shot_time = director.shot_duration + 0.05
 	await _ticks(2)
-	_check(director.shot == 3 and (actor.speech_count == 1 or is_instance_valid(director.queen_expression)), "distinct presenter shot and face cue")
-	_check(director.caption.text.contains("Queen Bee"), "speaker and draft text visible")
+	_check(director.shot == 4 and (actor.speech_count == 1 or is_instance_valid(director.queen_expression)), "distinct presenter shot and face cue")
+	_check(is_instance_valid(director.pot_traces) and director.pot_traces.get_child_count()<=2 and director.pot_traces.find_children("*","PhysicsBody3D",true,false).is_empty(),"missing pot traces safe visual-only")
+	_check(director.caption.text.contains("Queen Bee") and director.caption_line=="[worried buzzing]" and director.scene_voice.player.stream==null, "Queen only buzzes, no human words or voice")
 	if is_instance_valid(director.queen_expression):
 		var sk: Skeleton3D = director.presenter_head
 		var jaw := sk.find_bone("QueenJaw")
@@ -272,15 +276,46 @@ func _run() -> void:
 		_check(native_jaw_frames > 5 and native_jaw_max > 0.010 and native_jaw_max < 0.18, "actual native Queen jaw moves within restrained envelope")
 	else:
 		_check(false, "authentic Queen acting rig available")
+	director.shot_time=director.shot_duration+.05
+	await _ticks(2)
+	_check(director.shot==5 and director.caption_speaker=="Narrator's daughter" and director.scene_voice.last_key=="daughter_queen_pots" and director.scene_voice.player.stream!=null and d.lines==3,"daughter asks conversationally about missing Pots before father montage")
+	# Actual source archive assets warm in the lead-in. This fixture
+	# fast-forwards the dialogue, so let background imports finish first.
+	var montage_script=load("res://scripts/story/opening_bear_montage.gd")
+	montage_script.warm()
+	for i in 240:
+		if montage_script.ready():break
+		await create_timer(.015).timeout
+	_check(montage_script.ready(),"authentic Bear, ring and belt resources available")
+	director.shot_time=director.shot_duration+.05
+	await _ticks(2)
+	_check(director.scene_voice.last_key=="father_bear_story","father teases Bear story")
+	director.shot_time=director.shot_duration+.05
+	await _ticks(2)
+	_check(director.scene_voice.last_key=="daughter_short_version","daughter answers Dad directly")
+	var previous_mode:=p1.vp.render_target_update_mode
+	var other_mode:=p2.vp.render_target_update_mode
+	for phase in ["champion","boxing","change"]:
+		director.shot_time = director.shot_duration + .05
+		await _ticks(2)
+		_check(director.montage_phase()==phase and is_instance_valid(director.bear_montage),"authentic private archive phase "+phase)
+		if is_instance_valid(director.bear_montage):
+			_check(director.bear_montage.source_paths.has("res://assets/models/folk/bear.glb") and director.bear_montage.stage_vp.world_3d!=p1.vp.world_3d,"normal Bear, private montage world")
+			_check(director.scene_voice.last_key=="father_bear_"+("ring" if phase=="boxing" else phase) and director.scene_voice.player.stream!=null and director.shot_duration>=director.scene_voice.player.stream.get_length()+.24,"exact recorded father cue "+phase)
+		_check(p1.vp.get_camera_3d()==director.camera and p2.vp.get_camera_3d()==p2.cam.cam and p2.vp.render_target_update_mode==other_mode,"P1 ownership and P2 independence through archive")
 	director.shot_time = director.shot_duration + .05
 	await _ticks(2)
-	_check(director.shot == 4, "reaction cut occurs")
+	_check(director.shot == 11 and director.montage_phase()=="" and director.bear_montage==null and p1.vp.render_target_update_mode==previous_mode, "reaction cut returns to actual conversation/world render")
+	director.shot_time=director.shot_duration+.05
+	await _ticks(2)
+	_check(director.scene_voice.last_key=="daughter_help_queen","daughter requests actual help after archive")
+	director.shot_time=director.shot_duration+.05
 	await _ticks(10)
 	_check(p1.pet.anim.current_animation == "yawn", "native Stiffles yawn reaction plays")
 	_check(director.hero_head_index >= 0 and director.presenter_head_index >= 0,"actual model head anchors resolved")
 	director.shot_time = 3.0
 	await _ticks(2)
-	_check(director.shot == 5 and d.lines == 2, "daughter greeting and separate mouthpiece quip called once each")
+	_check(director.shot == 14 and d.lines == 5, "daughter introduction, request and natural hero reaction called once each")
 	main.menu = true
 	await _ticks(3)
 	_check(game.opening_chapter.aborts == 1 and game.opening_chapter.complete == 0, "local pause cancels without progression")
@@ -348,6 +383,17 @@ func _run() -> void:
 	Input.action_release("p1_interact")
 	await _ticks(2)
 	_check(director.neutral_skip, "release arms skip latch")
+	# Skip specifically while the private archive is active, with the
+	# original seat still authoritative and world render temporarily paused.
+	montage_script.warm()
+	for i in 240:
+		if montage_script.ready():break
+		await create_timer(.015).timeout
+	for i in range(8):
+		director.shot_time=director.shot_duration+.05
+		await _ticks(2)
+	_check(director.montage_phase()=="champion","actual archive active before P1 skip")
+	var skip_archive=director.bear_montage
 	var skip_voice = director.scene_voice
 	var action := InputEventAction.new()
 	action.action = "p1_interact"
@@ -357,6 +403,7 @@ func _run() -> void:
 	Input.action_release("p1_interact")
 	_check(game.opening_chapter.complete == 2 and director.token == 0,"real action skip advances once after release")
 	_check(not is_instance_valid(skip_voice) and director.scene_voice==null,"skip frees the actual recorded voice lane")
+	_check(not is_instance_valid(skip_archive) and director.bear_montage==null and p1.vp.render_target_update_mode==previous_mode,"skip frees archive and restores original seat render target")
 	# Faithful source coordinates in a minimal stepped fixture, not an assembled cave.
 	game.opening_chapter.stage_value = "cave_reveal"
 	var ledge := Vector3(-181,-49.45,-182)
@@ -374,22 +421,25 @@ func _run() -> void:
 	_check(director.token > 0 and director.shot == 0, "cave group shot waits for same exclusive claim")
 	director.shot_time = director.shot_duration + 0.05
 	await _ticks(3)
+	_check(is_instance_valid(director.cave_drip) and director.cave_drip.stream.resource_path=="res://assets/sfx/drip_2.ogg" and director.scene_voice.last_key=="","actual cave reveal original drip only, narration silent")
 	_check(director.shot == 1 and -director.camera.global_basis.z.dot((director.CAVE_HALL_LOOK-director.camera.global_position).normalized()) > 0.99,"actual cave coordinate reveal aims at source hall")
 	# Run through actual sequence state and verify the departure, not an instant cut.
-	for i in 4:
+	for i in 5:
 		director.shot_time = director.shot_duration + .05
 		await _ticks(3)
-	_check(director.shot == 5 and d.departing, "cave closure starts genuine departure API")
+	_check(director.shot == 6 and d.departing, "cave closure starts genuine departure API")
 	director.shot_time = 4.0
 	await _ticks(3)
-	_check(director.shot == 5, "departure stays on screen until controller confirms")
+	_check(director.shot == 6, "departure stays on screen until controller confirms")
 	d.departed = true
 	await _ticks(3)
-	_check(director.shot == 6, "departure confirmation permits final cave cut")
+	_check(director.shot == 7, "departure confirmation permits empty spot hold")
+	director.shot_time=director.shot_duration+.05
+	await _ticks(3)
 	_check(director.scene_voice.last_key=="father_ending","new recorded closing narration follows actual daughter departure")
 	director.shot_time = director.shot_duration + .05
 	await _ticks(3)
-	_check(director.shot==7 and director.caption.text.contains("To be continued"),"real closing title follows the narrator's final line")
+	_check(director.shot==9 and director.caption.text.contains("To be continued"),"real closing title follows the narrator's final line")
 	director.shot_time = director.shot_duration + .05
 	await _ticks(3)
 	_check(game.opening_chapter.stage_value == "opening_complete" and game.opening_chapter.complete == 3, "cave completes only after final reveal and departure")

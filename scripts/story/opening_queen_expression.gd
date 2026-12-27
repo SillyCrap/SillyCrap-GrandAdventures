@@ -58,11 +58,11 @@ func _process_modification_with_delta(dt: float) -> void:
 			neck = 0.018 * emphasis
 			antenna = -0.028 * emphasis
 	if acting_style != "listen" and not text_line.is_empty():
-		var step := clampi(int(progress * text_line.length()),0,text_line.length()-1)
-		var letter := text_line.substr(step,1).to_lower()
-		var jaw := 0.0 if letter in [" ", ".", ",", "!", "?", "m", "b", "p"] else (0.060 if letter in ["a","e","i","o","u"] else 0.028)
-		var syllable := pow(0.5 + 0.5 * sin(elapsed * TAU * 3.4),1.4)
-		_add(sk,"QueenJaw",Vector3.RIGHT,env*jaw*(0.45+0.55*syllable))
+		# Animal-only buzz pulses, not hidden English phonemes. The
+		# audience hears genuine insect sound; the daughter converses.
+		var buzz := pow(.5+.5*sin(elapsed*TAU*4.1),1.4)
+		_add(sk,"QueenJaw",Vector3.RIGHT,env*(.016+.042*buzz))
+
 	_add(sk,"QueenHead",Vector3.RIGHT,env*pitch*0.29)
 	_add(sk,"QueenHead",Vector3.BACK,env*roll*0.29)
 	_add(sk,"QueenHead",Vector3.UP,env*yaw*0.29)

@@ -6,39 +6,68 @@ const CAVE_HALL_LOOK := Vector3(-182.5, -49.0, -208.5) # source turtle-court rev
 const DAUGHTER_LOOK := preload("res://scripts/story/opening_daughter_look.gd")
 const DAUGHTER_GESTURE := preload("res://scripts/story/opening_daughter_gesture.gd")
 const QUEEN_EXPRESSION := preload("res://scripts/story/opening_queen_expression.gd")
+const MAYOR_GESTURE := preload("res://scripts/story/opening_mayor_gesture.gd")
 const CAPTION_LAYOUT := preload("res://scripts/story/opening_caption_layout.gd")
 const VOICE_LINES := preload("res://scripts/story/opening_voice_lines.gd").LINES
 const SCENE_VOICE := preload("res://scripts/story/opening_scene_voice.gd")
+const BEAR_MONTAGE := preload("res://scripts/story/opening_bear_montage.gd")
 const BEATS := {
+	"precombat": [
+		["ridge", 1.2, "", "", ""],
+		["ridge", 6.5, "Narrator", VOICE_LINES["father_snow_discovery"][1], ""],
+		["mounds", 1.65, "", "", ""],
+		["hero", 2.4, "", "", "reaction"],
+	],
 	"meet_queen": [
-		["pair", 3.0, "Narrator", VOICE_LINES["father_gate"][1], ""],
+		["canopy", 3.2, "Narrator", VOICE_LINES["father_gate"][1], ""],
 		["daughter", 2.7, "Narrator", VOICE_LINES["father_daughter"][1], ""],
-		["greeting", 4.3, "Narrator's daughter", VOICE_LINES["daughter_intro"][1], "intro"],
-		["presenter", 4.4, "Queen Bee", "The bear stole my Honey Pots! I want them back. Will you help?", "plea"],
-		["hero", 1.8, "", "", "reaction"],
-		["greeting", 3.7, "Narrator's daughter", VOICE_LINES["daughter_queen_generic"][1], ""],
-		["greeting", 1.45, "", "", "giggle"],
-		["presenter", 4.6, "Queen Bee", "Right. Such enthusiasm. Meet the Mayor, then follow me to the cave.", "exasperated"],
+		["greeting", 1.75, "Narrator's daughter", VOICE_LINES["daughter_hi_dad"][1], "dad_wave"],
+		["greeting", 4.3, "Narrator's daughter", VOICE_LINES["daughter_intro_conversation"][1], "intro"],
+		["presenter", 1.8, "Queen Bee", "[worried buzzing]", "plea"],
+		["greeting", 4.5, "Narrator's daughter", VOICE_LINES["daughter_queen_pots"][1], "question"],
+		["daughter", 2.9, "Narrator", VOICE_LINES["father_bear_story"][1], "story_light"],
+		["greeting", 2.2, "Narrator's daughter", VOICE_LINES["daughter_short_version"][1], "dad_deadpan"],
+		["bear_montage", 4.0, "Narrator", VOICE_LINES["father_bear_champion"][1], "champion"],
+		["bear_montage", 4.7, "Narrator", VOICE_LINES["father_bear_ring"][1], "boxing"],
+		["bear_montage", 5.3, "Narrator", VOICE_LINES["father_bear_change"][1], "change"],
+		["presenter", 2.1, "Queen Bee", "[soft, worried buzz]", "plea"],
+		["greeting", 3.6, "Narrator's daughter", VOICE_LINES["daughter_help_queen"][1], "question"],
+		["hero", 2.4, "", "", "reaction"],
+		["hero", 4.5, "Narrator", VOICE_LINES["father_hero_volunteer"][1], "hero_aside"],
+		["greeting", 2.2, "Narrator's daughter", VOICE_LINES["daughter_find_mayor"][1], "question"],
 	],
 	"meet_mayor": [
 		["group", 3.0, "Narrator", VOICE_LINES["father_mayor"][1], ""],
-		["presenter", 4.1, "Mayor Chuanshan", "Mayor Chuanshan. First the snow creatures, now stolen honey. Wonderful.", ""],
-		["greeting", 3.5, "Narrator's daughter", VOICE_LINES["daughter_mayor_generic"][1], ""],
+		["presenter", 1.75, "Mayor Chuanshan", "[stern nod]", "mayor_nod"],
+		["greeting", 4.4, "Narrator's daughter", VOICE_LINES["daughter_mayor_conversation"][1], "question"],
+		["presenter", 1.8, "Mayor Chuanshan", "[gestures toward the cave]", "mayor_direction"],
+		["greeting", 2.1, "Narrator's daughter", VOICE_LINES["daughter_up_there"][1], "up_look"],
+		["route", 3.3, "Narrator", VOICE_LINES["father_reasonable_walk"][1], ""],
+		["greeting", 3.8, "Narrator's daughter", VOICE_LINES["daughter_not_walking"][1], "dad_deadpan"],
 		["hero", 2.0, "", "", "reaction"],
-		["presenter", 4.7, "Mayor Chuanshan", "The Queen's cave is where the pots were kept. Follow us. And don't make a mess.", ""],
+		["greeting", 4.9, "Narrator's daughter", VOICE_LINES["daughter_mayor_cave"][1], "question"],
 	],
 	"cave_reveal": [
 		["group", 3.0, "Narrator", VOICE_LINES["father_cave"][1], ""],
-		["cave", 3.6, "", "", ""],
+		["cave", 3.8, "", "", ""],
+		["presenter", 2.3, "Queen Bee", "[soft, dismayed buzzing]", "reveal"],
+		["daughter", 3.4, "Narrator's daughter", VOICE_LINES["daughter_cave_pots"][1], "question"],
 		["hero", 1.9, "", "", "reaction"],
-		["daughter", 3.3, "Narrator's daughter", VOICE_LINES["daughter_cave"][1], ""],
-		["presenter", 4.3, "Queen Bee", "The honey still flows here. But look. My Honey Pots are gone.", "reveal"],
+		["departure", 2.7, "Narrator's daughter", VOICE_LINES["daughter_catch_up"][1], "farewell"],
 		["departure", 3.4, "", "", "departure"],
-		["cave", 3.5, "Narrator", VOICE_LINES["father_ending"][1], ""],
+		["empty_spot", 1.5, "", "", ""],
+		["hero", 3.5, "Narrator", VOICE_LINES["father_ending"][1], "ending_slump"],
 		["cave", 1.8, "", "To be continued...", ""],
 	],
 }
 var main
+var precombat_pack:Array=[]
+var precombat_played:=false
+var precombat_preview_fx:Array=[]
+var private_env:Environment
+var cave_drip:AudioStreamPlayer
+var pot_traces:Node3D
+var empty_departure_at:=Vector3.INF
 var game
 var chapter
 var seat
@@ -51,6 +80,10 @@ var companion_leases := {}
 var companion_shot_mode := -1
 var party_framed_beats := {}
 var party_shot_count := 0
+var bear_montage:Control
+var montage_cut_count:=0
+var _montage_viewport_mode:=-1
+var _montage_warming:=false
 var companion_reaction_pending := false
 var companion_reaction_count := 0
 var presenter
@@ -103,6 +136,7 @@ var presenter_head: Skeleton3D
 var hero_head_index := -1
 var presenter_head_index := -1
 var queen_expression: SkeletonModifier3D
+var mayor_gesture:SkeletonModifier3D
 var daughter_look: SkeletonModifier3D
 var daughter_gesture: SkeletonModifier3D
 
@@ -148,7 +182,11 @@ func can_prepare_story() -> bool:
 func _physics_process(dt: float) -> void:
 	if not is_instance_valid(main):
 		return
+	if beat=="precombat" and token>0:
+		_tick_precombat(dt)
+		return
 	if token == 0:
+		if _montage_warming:_montage_warming=not BEAR_MONTAGE.retire()
 		cooldown = maxf(0.0, cooldown - dt)
 		if cooldown <= 0.0 and not get_tree().paused:
 			_try_begin()
@@ -200,7 +238,11 @@ func _physics_process(dt: float) -> void:
 		_next_shot()
 		if camera == null or pending:
 			return
-	_draw_camera()
+	if is_instance_valid(bear_montage):
+		bear_montage.present(montage_phase(),shot_time,shot_duration)
+		if _montage_viewport_mode>=0:seat.vp.render_target_update_mode=_montage_viewport_mode if bear_montage.needs_world() else SubViewport.UPDATE_DISABLED
+	else:
+		_draw_camera()
 	if is_instance_valid(overlay):
 		_layout()
 
@@ -208,8 +250,145 @@ func _process(_dt: float) -> void:
 	if is_instance_valid(cave_move_cue) and (not is_instance_valid(main) or not main.is_playing() or main.menu_for(1) != null or main.player(1) == null):
 		_clear_cave_move_cue()
 	# Solo menu can pause physics; cleanup immediately without a physics query.
+	if beat=="precombat" and token>0:
+		if get_tree().paused or not _precombat_valid():_end_precombat()
+		return
 	if token != 0 and not pending and (get_tree().paused or not _still_valid()):
 		_end(false)
+
+## This is presentation of an already-authenticated real opening pack.
+## Enemy physics has not ticked; each actor remains buried, hitbox disabled.
+## No new chapter claim is made and completion never awards/advances combat.
+func begin_precombat(ambush, pack:Array, claim:int)->bool:
+	if token!=0 or precombat_played or claim<=0 or pack.size()!=3 or not is_instance_valid(ambush):return false
+	var p=main.player(1)
+	if p==null or p.remote or not is_instance_valid(p.pet) or not is_instance_valid(p.cam) or p.pet.frozen or p.pet.puppet or main.menu_for(1)!=null:return false
+	if p.vp.get_camera_3d()!=p.cam.cam:return false
+	for enemy in pack:
+		if not is_instance_valid(enemy) or enemy.controller!=ambush or enemy.emerge_left<=0. or enemy.collision_layer!=0:return false
+	seat=p;hero=p.pet;controller=p.cam;original=p.cam.cam
+	beat="precombat";token=claim;precombat_pack=pack.duplicate()
+	start_at=hero.global_position;shot=0;shot_time=0.;shot_duration=1.2;time=0.
+	_collect_companions()
+	var h_info:=_find_head(hero)
+	hero_head=h_info[0];hero_head_index=h_info[1]
+	# Validate both real lens families before blocking host or guest.
+	if not _precombat_lens(true,"ridge") or not _precombat_lens(true,"hero"):
+		precombat_pack.clear();scene_companions.clear();beat="";token=0;seat=null;hero=null;controller=null;original=null
+		precombat_played=true
+		return false
+	precombat_played=true
+	old_frozen=hero.frozen;old_cam_block=controller.menu_input_blocked
+	hero.set_meta("opening_cinematic_token",token);hero.frozen=true
+	controller.set_meta("opening_cinematic_token",token);controller.menu_input_blocked=true
+	_hold_companions()
+	for enemy in precombat_pack:
+		enemy.set_physics_process(false)
+		if is_instance_valid(enemy.puff):enemy.puff.emitting=false
+		var fissure=enemy.get_node_or_null("OpeningStoneFissure")
+		if is_instance_valid(fissure):fissure.set_process(false);fissure.hide()
+	camera=Camera3D.new();camera.name="OpeningPrecombatCamera";camera.cull_mask=original.cull_mask
+	camera.environment=original.environment;camera.attributes=original.attributes;camera.near=original.near;camera.far=original.far;camera.keep_aspect=original.keep_aspect
+	seat.vp.add_child(camera)
+	_build_overlay();scene_voice=SCENE_VOICE.new();add_child(scene_voice);scene_voice.setup(main)
+	neutral_skip=false
+	_precombat_lens(false,"ridge")
+	camera.make_current();camera_committed=true
+	return true
+
+func _precombat_valid()->bool:
+	if not is_instance_valid(main) or not main.is_playing() or main.guest or main.in_cutscene or main.menu_for(1)!=null:return false
+	if main.player(1)!=seat or not is_instance_valid(hero) or not is_instance_valid(camera) or hero.fainted or hero.death_active or hero.global_position.distance_to(start_at)>1.6:return false
+	for enemy in precombat_pack:
+		if not is_instance_valid(enemy) or enemy.is_queued_for_deletion() or enemy.life<=0:return false
+	return precombat_pack.size()==3 and hero.frozen and seat.vp.get_camera_3d()==camera
+
+func _precombat_lens(probe:bool,kind:String)->bool:
+	var h:Vector3=hero.global_position+Vector3.UP*clampf(hero.body_h*.68,.35,1.7)
+	var head:=_head_point(hero_head,hero_head_index,h)
+	var group:=Vector3.ZERO
+	for enemy in precombat_pack:group+=enemy.global_position
+	group/=float(precombat_pack.size())
+	var axis:Vector3=(group-h).slide(Vector3.UP).normalized()
+	if axis.length_squared()<.1:axis=Vector3.FORWARD
+	var side:=Vector3(-axis.z,0,axis.x)
+	var progress:=0. if probe else smoothstep(0.,shot_duration,shot_time)
+	var targets:Array=[{"actor":hero,"point":head}]
+	var points:Array[Vector3]=[head,hero.global_position+Vector3.UP*.14]
+	var focus:=h;var offset:=axis*1.95+side*1.65+Vector3.UP*.16;var fov:=52.
+	if kind!="hero":
+		focus=h.lerp(group+Vector3.UP*.5,.47)
+		offset=-axis*(6.5-.6*progress)+side*4.4+Vector3.UP*3.5
+		fov=65.
+		if kind=="mounds":
+			focus=group+Vector3.UP*.65
+			targets=[];points=[]
+			for enemy in precombat_pack:targets.append({"actor":null,"point":enemy.global_position+Vector3.UP*.20});points.append(enemy.global_position+Vector3.UP*.20)
+			offset=-axis*4.5+side*2.8+Vector3.UP*2.1
+	else:
+		for row in _companion_points():
+			targets.append({"actor":row.actor,"point":row.point});points.append(row.point);points.append(row.feet)
+			focus+=row.point
+		focus/=float(targets.size())
+		if targets.size()>1:
+			offset=axis*2.4+side*3.5+Vector3.UP*.30;fov=65.
+	chosen_yaw=0.;chosen_scale=1.
+	var eye:=_safe_eye(focus,offset,focus,fov,targets,points,Vector3.ZERO)
+	if not eye.is_finite() and targets.size()>1 and kind=="hero":
+		focus=h;eye=_safe_eye(h,axis*1.95+side*1.65+Vector3.UP*.20,h,52.,[{"actor":hero,"point":head}],[head],Vector3.ZERO);fov=52.
+	if not eye.is_finite():return false
+	if not probe:
+		camera.global_position=eye;camera.fov=fov;camera.look_at(focus)
+	return true
+
+func _tick_precombat(dt:float)->void:
+	if not _precombat_valid():_end_precombat();return
+	time+=dt
+	if InputMap.has_action("p1_interact"):
+		if not Input.is_action_pressed("p1_interact"):neutral_skip=true
+		if neutral_skip and time>.9 and Input.is_action_just_pressed("p1_interact"):_end_precombat();return
+	shot_time+=dt
+	_tick_companion_reaction()
+	if shot_time>=shot_duration:
+		shot+=1;shot_time=0.
+		if shot>=BEATS.precombat.size():_end_precombat();return
+		var row:Array=BEATS.precombat[shot]
+		caption_speaker=row[2];caption_line=row[3]
+		shot_duration=maxf(float(row[1]),scene_voice.cue(row[2],row[3])+.25)
+		if row[0]=="mounds":
+			for enemy in precombat_pack:
+				# Existing source powder burst, at genuine pack locations.
+				if is_instance_valid(enemy.puff):enemy.puff.restart();enemy.puff.emitting=true
+				var fissure=enemy.get_node_or_null("OpeningStoneFissure")
+				if is_instance_valid(fissure):fissure.show();fissure.set_process(true)
+		if row[4]=="reaction":
+			_precombat_reaction(hero)
+			companion_reaction_pending=not companion_leases.is_empty()
+	_precombat_lens(false,BEATS.precombat[shot][0])
+	_layout()
+
+func _precombat_reaction(p)->void:
+	if not is_instance_valid(p.anim):return
+	var choices:Array=["startled","sniff"] if p.who=="larry" else ["yawn","sniff"]
+	for clip in choices:
+		if p.anim.has_animation(clip):
+			p.fidget=clip;p.fidget_t=minf(1.8,p.anim.get_animation(clip).length)
+			if p==hero:own_fidget=clip
+			break
+	if p.has_method("play_sound"):p.play_sound("hey" if p.who=="larry" else "tap",.95)
+
+func _end_precombat()->void:
+	if beat!="precombat":return
+	for enemy in precombat_pack:
+		if is_instance_valid(enemy) and not enemy.is_queued_for_deletion():
+			enemy.set_physics_process(true)
+			if is_instance_valid(enemy.puff):enemy.puff.restart();enemy.puff.emitting=true
+			var fissure=enemy.get_node_or_null("OpeningStoneFissure")
+			if not is_instance_valid(fissure):load("res://scripts/opening_ambush_fissure.gd").install(enemy,enemy.emerge_duration)
+			else:fissure.show();fissure.set_process(true)
+	precombat_pack.clear()
+	_restore()
+	token=0;beat="";pending=false;camera_committed=false;seat=null;hero=null;presenter=null;daughter=null;cooldown=.6
 
 func _try_begin() -> void:
 	if not main.is_playing() or main.in_cutscene or main.guest or (main.net != null and main.net.mode not in [0,1]):
@@ -245,6 +424,9 @@ func _try_begin() -> void:
 	_clear_cave_move_cue()
 	token = claimed
 	beat = stage
+	if beat=="meet_queen":
+		BEAR_MONTAGE.warm()
+		_montage_warming=true
 	seat = p
 	hero = p.pet
 	presenter = actor
@@ -407,6 +589,10 @@ func _start_camera() -> void:
 		daughter_gesture.model=daughter.model
 		daughter_gesture.name="OpeningDaughterGesture"
 		d_info[0].add_child(daughter_gesture)
+	if beat=="meet_mayor" and is_instance_valid(presenter_head) and presenter_head.find_bone("head")>=0:
+		mayor_gesture=MAYOR_GESTURE.new()
+		mayor_gesture.name="OpeningMayorNonverbalGesture"
+		presenter_head.add_child(mayor_gesture)
 	if beat != "meet_mayor" and is_instance_valid(presenter_head) and presenter_head.find_bone("QueenJaw") >= 0:
 		queen_expression = QUEEN_EXPRESSION.new()
 		queen_expression.name = "OpeningQueenSilentExpression"
@@ -440,6 +626,34 @@ func _start_camera() -> void:
 	if camera != null:
 		_draw_camera()
 
+## Two harmless traces of missing pots in actual safe floor beside Queen.
+## Not loot, physics, objective markers or active gameplay. No trace if
+## footing or native actor clearance cannot be verified.
+func _make_pot_traces()->void:
+	if beat!="meet_queen" or not is_instance_valid(presenter) or is_instance_valid(pot_traces):return
+	var path:Vector3=(hero.global_position-presenter.global_position).slide(Vector3.UP).normalized()
+	var side:=Vector3(-path.z,0,path.x)
+	var layer:int=load("res://scripts/props/lantern_air.gd").private_layer("p1_")
+	pot_traces=Node3D.new();pot_traces.name="OpeningMissingPotTraces";main.add_child(pot_traces)
+	var space:PhysicsDirectSpaceState3D=hero.get_world_3d().direct_space_state
+	var points:Array[Vector3]=[]
+	for v in [side*.95-path*.65,side*1.45-path*.65,-side*.95-path*.55,-side*1.45-path*.55]:
+		var at:Vector3=presenter.global_position+v
+		var hit:Dictionary=space.intersect_ray(PhysicsRayQueryParameters3D.create(at+Vector3.UP*.7,at-Vector3.UP*2.0,1))
+		if hit.is_empty() or hit.normal.y<.91:continue
+		if hit.position.distance_to(hero.global_position)<1.1:continue
+		if points.any(func(point):return point.distance_to(hit.position)<.55):continue
+		var occupied:=false
+		for actor in _visible_actor_bounds(hit.position):
+			if _actor_box(actor).grow(.15).has_point(hit.position+Vector3.UP*.12):occupied=true;break
+		if occupied:continue
+		points.append(hit.position)
+		var ring:=MeshInstance3D.new();var mesh:=TorusMesh.new();mesh.inner_radius=.19;mesh.outer_radius=.205;mesh.rings=24;mesh.ring_segments=8
+		ring.mesh=mesh;ring.layers=layer;ring.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var mat:=StandardMaterial3D.new();mat.albedo_color=Color(.40,.27,.08,.62);mat.roughness=.86;mat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+		ring.material_override=mat;ring.scale.y=.22;pot_traces.add_child(ring);ring.global_position=hit.position+Vector3.UP*.035
+		if points.size()>=2:break
+
 func _next_shot() -> void:
 	companion_shot_mode=-1
 	companion_reaction_pending=false
@@ -452,9 +666,14 @@ func _next_shot() -> void:
 		_end(true)
 		return
 	var row: Array = BEATS[beat][shot]
+	if beat=="meet_queen" and row[4]=="plea":_make_pot_traces()
 	var speaker: String = row[2]
 	var line: String = row[3]
-	if speaker == "Narrator's daughter" and row[4] != "intro":
+	if row[4]=="hero_aside":
+		var present_who:Array=[hero.who]
+		for p in scene_companions:present_who.append(p.who)
+		if not ("stiffles" in present_who and "larry" in present_who):line=VOICE_LINES["father_hero_fallback"][1]
+	if speaker == "Narrator's daughter" and row[4] == "reply":
 		line = _daughter_line(line)
 	# Actual clip length determines minimum readable shot duration.
 	# Missing/muted recordings still preserve subtitles and authored pacing.
@@ -467,19 +686,29 @@ func _next_shot() -> void:
 			# Retain readable pacing even if an exported build is missing a
 			# recording; never force an unrecorded substitute voice.
 			shot_duration = maxf(shot_duration, 0.8 + float(line.length())/18.0)
+	if row[0]=="bear_montage":
+		_show_bear_montage(String(row[4]))
+	else:
+		_hide_bear_montage()
+	if beat=="cave_reveal" and row[0]=="cave" and speaker=="" and line=="":
+		# Original genuine game drip, one subdued cue in the silent reveal.
+		if not is_instance_valid(cave_drip):
+			cave_drip=AudioStreamPlayer.new();cave_drip.bus="SFX";cave_drip.volume_db=-18.;add_child(cave_drip)
+		cave_drip.stream=load("res://assets/sfx/drip_2.ogg");cave_drip.play()
 	if is_instance_valid(daughter_gesture):daughter_gesture.clear()
 	caption_speaker = speaker
 	caption_line = line
 	_layout()
 	if speaker == "Narrator's daughter":
+		if is_instance_valid(queen_expression):queen_expression.cue("",shot_duration,"listen")
 		if daughter.has_method("story_expression"):
 			var expression := "smile" if row[4] == "intro" or beat == "cave_reveal" else "quip"
 			daughter.story_expression(lease, expression, 0.75, minf(2.4, float(row[1])))
 		# Give her a distinct greeting, then keep the later translation
 		# reaction separate rather than saluting on every daughter line.
-		if row[4] == "intro":
+		if row[4] in ["intro","dad_wave"]:
 			daughter.story_play(lease, "salute")
-		elif is_instance_valid(daughter_gesture):
+		elif is_instance_valid(daughter_gesture) and row[4]!="dad_deadpan":
 			daughter_gesture.cue("translate" if beat=="meet_queen" else ("encourage" if beat=="meet_mayor" else "cave"),shot_duration)
 		if not daughter.story_say(line, false):
 			_end(false)
@@ -498,20 +727,23 @@ func _next_shot() -> void:
 			if buzz and sfx:sfx.play_stream(buzz,presenter.global_position+Vector3.UP*presenter.height,-8.,1.0,"Voice",22.,3.5)
 		if is_instance_valid(queen_expression):
 			queen_expression.cue(line, shot_duration, String(row[4]))
-		elif presenter.has_method("_face_speaking"):
+		elif is_instance_valid(mayor_gesture):
+			mayor_gesture.cue(String(row[4]),shot_duration)
+		elif speaker=="Queen Bee" and presenter.has_method("_face_speaking"):
 			presenter._face_speaking(line)
 	if row[4] == "giggle" and daughter.has_method("story_giggle"):
 		daughter.story_giggle(lease)
+	if row[4]=="departure":empty_departure_at=daughter.body.global_position
 	if row[4] == "departure" and not daughter.story_depart(lease):
 		_end(false)
 		return
-	if row[4] == "reaction" and hero.anim:
+	if row[4] in ["reaction","ending_slump","hero_aside"] and hero.anim:
 		if is_instance_valid(queen_expression):queen_expression.cue("",shot_duration,"listen")
 		var choices := []
 		if hero.who == "stiffles":
-			choices = ["yawn", "sniff"] if beat == "meet_queen" else ["shake", "sniff"] if beat == "meet_mayor" else ["sniff", "startled"]
+			choices = ["yawn", "sniff"] if beat == "meet_queen" or row[4]=="ending_slump" else ["shake", "sniff"] if beat == "meet_mayor" else ["sniff", "startled"]
 		elif hero.who == "larry":
-			choices = ["sniff", "shake"] if beat == "meet_queen" else ["startled", "shake"] if beat == "meet_mayor" else ["yawn", "sniff"]
+			choices = ["startled", "sniff", "shake"] if beat == "meet_queen" else ["startled", "shake"] if beat == "meet_mayor" else ["yawn", "sniff"]
 		for clip in choices:
 			if hero.anim.has_animation(clip):
 				hero.fidget = clip
@@ -519,10 +751,14 @@ func _next_shot() -> void:
 				own_fidget = clip
 				break
 		# Silent heroes answer with their authentic animal sounds/reactions.
-		if hero.has_method("play_sound"):hero.play_sound("tap",.95)
+		if hero.has_method("play_sound") and row[4]=="reaction":hero.play_sound("hey" if hero.who=="larry" else "tap",.95)
 		# Give the spoken/nonverbal reaction its own beat: Larry answers
 		# the goat rather than competing with him in the same audio frame.
-		companion_reaction_pending=not companion_leases.is_empty()
+		companion_reaction_pending=not companion_leases.is_empty() and row[4]=="reaction"
+		if row[4] in ["hero_aside","ending_slump"]:
+			for p in companion_leases:
+				if p.who=="stiffles" and is_instance_valid(p.anim) and p.anim.has_animation("yawn"):
+					p.fidget="yawn";p.fidget_t=minf(2.,p.anim.get_animation("yawn").length);companion_leases[p].fidget="yawn"
 
 func _tick_companion_reaction()->void:
 	if not companion_reaction_pending or shot_time<.40:return
@@ -545,9 +781,9 @@ func _tick_companion_reaction()->void:
 func _daughter_line(fallback: String) -> String:
 	if beat == "meet_queen":
 		if hero.who == "stiffles":
-			return VOICE_LINES["daughter_queen_stiffles"][1]
+			return VOICE_LINES["daughter_queen_reply_stiffles"][1]
 		if hero.who == "larry":
-			return VOICE_LINES["daughter_queen_larry"][1]
+			return VOICE_LINES["daughter_queen_reply_larry"][1]
 	elif beat == "meet_mayor":
 		if hero.who == "stiffles":
 			return VOICE_LINES["daughter_mayor_stiffles"][1]
@@ -574,6 +810,9 @@ func _head_point(sk: Skeleton3D, i: int, fallback: Vector3) -> Vector3:
 func _draw_camera(probe_kind: String = "") -> bool:
 	var probing := not probe_kind.is_empty()
 	var kind: String = probe_kind if probing else BEATS[beat][shot][0]
+	if kind=="bear_montage":
+		if is_instance_valid(bear_montage):return true
+		kind="pair"
 	# A failed exhaustive lens search is expensive. Recheck at most every
 	# six physics frames while retaining the prior valid camera, then
 	# restore control within the same ~.4s failure window.
@@ -605,7 +844,7 @@ func _draw_camera(probe_kind: String = "") -> bool:
 		look = CAVE_HALL_LOOK - hero.global_position
 	look.y = 0.0
 	if not probing and look.length() > 0.25:
-		hero.facing = look.normalized()
+		hero.facing = (CAVE_HALL_LOOK-hero.global_position).slide(Vector3.UP).normalized() if hero.who=="stiffles" and BEATS[beat][shot][4]=="hero_aside" and phase<.65 else look.normalized()
 		for p in companion_leases:
 			if not _available_companion(p,true) or p.controlled:continue
 			var to:Vector3=(hero.global_position+look)-p.global_position
@@ -619,6 +858,26 @@ func _draw_camera(probe_kind: String = "") -> bool:
 	var frame_points: Array[Vector3] = [h_face,a_face,hero.global_position+Vector3.UP*0.15]
 	var front := Vector3.ZERO
 	match kind:
+		"canopy":
+			# Real canopy / buildings, no invented terrain. High initial
+			# composition tilts down toward the actual group.
+			focus=(h+a)*.5+Vector3.UP*(1.3*(1.-phase))
+			pivot=(h+a)*.5
+			offset=side*(maxf(4.7,pair_room)-phase*.5)+axis*.18+Vector3.UP*(2.5-.8*phase)
+			fov=63.
+		"route":
+			var uphill:Vector3=CAVE_HALL_LOOK-h
+			uphill.y=0.
+			uphill=uphill.normalized()
+			focus=h+uphill*7.+Vector3.UP*(.8+phase*2.1)
+			pivot=h
+			offset=-uphill*3.+side*2.25+Vector3.UP*1.3
+			target_checks=[];frame_points=[focus];fov=64.
+		"empty_spot":
+			focus=empty_departure_at+Vector3.UP*.75 if empty_departure_at.is_finite() else h
+			pivot=h
+			offset=side*(3.8+phase*.5)+axis*.3+Vector3.UP*.65
+			target_checks=[];frame_points=[focus,h_face];fov=60.
 		"group":
 			var support_name := "Queen Bee" if beat == "meet_mayor" else "Mayor Chuanshan"
 			var support = main.folk.by_name.get(support_name)
@@ -747,7 +1006,7 @@ func _draw_camera(probe_kind: String = "") -> bool:
 			eye = _safe_eye(pivot,candidate,focus,fov,target_checks,frame_points,Vector3.ZERO)
 			if eye.is_finite():
 				break
-	if eye == Vector3.INF and kind == "group":
+	if eye == Vector3.INF and kind in ["group","canopy","route","empty_spot"]:
 		# A narrow mountain ledge may physically prevent a full cast shot.
 		# Find a deliberate two-shot, then individual portraits still follow.
 		# No one is hidden and no actor is moved to force the composition.
@@ -789,11 +1048,24 @@ func _draw_camera(probe_kind: String = "") -> bool:
 		if Vector2(toward_lens.x,toward_lens.z).length_squared() > 0.15:
 			presenter.facing = lerp_angle(presenter.facing,atan2(toward_lens.x,toward_lens.z),0.18)
 	camera.environment = original.environment
+	if BEATS[beat][shot][4] in ["story_light","dad_deadpan"] and beat=="meet_queen":
+		if private_env==null:
+			var live_env:Environment=original.environment if original.environment else original.get_world_3d().environment
+			private_env=live_env.duplicate() if live_env else Environment.new()
+			private_env.adjustment_enabled=true;private_env.adjustment_brightness=.78;private_env.adjustment_contrast=1.12;private_env.adjustment_saturation=.78
+		camera.environment=private_env
 	camera.global_position = eye
 	camera.fov = fov
 	if is_instance_valid(daughter_look):
-		daughter_look.target = eye
-		daughter_look.look_enabled = kind in ["daughter", "greeting"]
+		var dad_glance:bool=BEATS[beat][shot][4] in ["dad_wave","dad_deadpan"]
+		var route_glance:bool=BEATS[beat][shot][4]=="up_look"
+		daughter_look.target = CAVE_HALL_LOOK+Vector3.UP*32. if route_glance else eye
+		daughter_look.look_enabled = dad_glance or route_glance
+		if is_instance_valid(daughter) and "facing" in daughter and is_instance_valid(daughter.body):
+			var toward:Vector3=(daughter_look.target if dad_glance or route_glance else presenter.global_position)-daughter.body.global_position
+			if Vector2(toward.x,toward.z).length()>.2:
+				daughter.facing=lerp_angle(daughter.facing,atan2(toward.x,toward.z),.09)
+				if is_instance_valid(daughter.model):daughter.model.rotation.y=daughter.facing
 	if eye.distance_to(focus) > 0.2:
 		camera.look_at(focus)
 	if not camera_committed and seat.vp.get_camera_3d() == original:
@@ -806,7 +1078,7 @@ func _draw_camera(probe_kind: String = "") -> bool:
 ## cannot silently fill the lens simply because its body is non-solid.
 func _actor_box(actor: Node3D) -> AABB:
 	var source = actor
-	if actor == daughter.body and "model" in daughter and is_instance_valid(daughter.model):
+	if is_instance_valid(daughter) and actor == daughter.body and "model" in daughter and is_instance_valid(daughter.model):
 		source = daughter.model
 	elif "model" in actor and is_instance_valid(actor.model):
 		source = actor.model
@@ -824,13 +1096,13 @@ func _actor_box(actor: Node3D) -> AABB:
 		found = true
 	if found:
 		return box.grow(0.11)
-	var height := 1.8 if actor == daughter.body else float(actor.get("height") if "height" in actor else actor.get("body_h") if "body_h" in actor else 1.0)
+	var height := 1.8 if is_instance_valid(daughter) and actor == daughter.body else float(actor.get("height") if "height" in actor else actor.get("body_h") if "body_h" in actor else 1.0)
 	var half := clampf(height*0.28,0.12,0.7)
 	return AABB(actor.global_position-Vector3(half,0.06,half),Vector3(half*2,height+0.12,half*2))
 
 func _visible_actor_bounds(at: Vector3) -> Dictionary:
 	var result := {}
-	var actors: Array = [hero,presenter,daughter.body,main.folk.by_name.get("Queen Bee"),main.folk.by_name.get("Mayor Chuanshan")]
+	var actors: Array = [hero,presenter,daughter.body if is_instance_valid(daughter) else null,main.folk.by_name.get("Queen Bee") if main.folk else null,main.folk.by_name.get("Mayor Chuanshan") if main.folk else null]
 	for pl in main.players:
 		actors.append(pl.pet)
 	# The original autonomous Stiffles/Larry companions are not reflected
@@ -1058,6 +1330,40 @@ func _safe_eye(pivot: Vector3, offset: Vector3, focus: Vector3, fov: float, targ
 		return end
 	return Vector3.INF
 
+## Read-only contract for future host-authenticated guest projection. The
+## local visual insert is never chapter authority.
+func montage_phase()->String:
+	if is_instance_valid(bear_montage) and not beat.is_empty() and shot>=0 and shot<BEATS[beat].size() and BEATS[beat][shot][0]=="bear_montage":
+		return String(BEATS[beat][shot][4])
+	return ""
+
+func _show_bear_montage(phase_:String)->void:
+	if not is_instance_valid(overlay):return
+	if not is_instance_valid(bear_montage):
+		if not BEAR_MONTAGE.ready():return # recorded caption over actual safe camera if resource unavailable
+		var visual=BEAR_MONTAGE.new()
+		overlay.add_child(visual)
+		overlay.move_child(visual,0) # subtitles, letterbox and P1 skip stay above
+		visual.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		if not visual.setup():visual.queue_free();return
+		bear_montage=visual
+		# The full archive image fills only this seat. Suspend its hidden
+		# world render target but leave current camera and all gameplay intact.
+		if is_instance_valid(seat.vp):
+			_montage_viewport_mode=seat.vp.render_target_update_mode
+			seat.vp.render_target_update_mode=SubViewport.UPDATE_DISABLED
+	bear_montage.present(phase_,0.,shot_duration)
+	montage_cut_count+=1
+
+func _hide_bear_montage()->void:
+	if is_instance_valid(bear_montage):
+		bear_montage.hide()
+		bear_montage.queue_free()
+	bear_montage=null
+	if _montage_viewport_mode>=0 and seat!=null and is_instance_valid(seat.vp):
+		seat.vp.render_target_update_mode=_montage_viewport_mode
+	_montage_viewport_mode=-1
+
 func _build_overlay() -> void:
 	caption_speaker = ""
 	caption_line = ""
@@ -1117,6 +1423,7 @@ func _layout() -> void:
 ## or combat. If skipping the cave farewell, start its genuine shadow
 ## departure before releasing the story lease so it can finish in gameplay.
 func _skip_current_scene() -> void:
+	if beat=="precombat":_end_precombat();return
 	if token == 0 or pending or not is_instance_valid(camera):
 		return
 	if beat == "cave_reveal" and not daughter.story_departed(lease):
@@ -1142,6 +1449,16 @@ func _end(complete: bool) -> void:
 	call_deferred("_finish", complete, old_token, old_beat, old_actor)
 
 func _restore() -> void:
+	if is_instance_valid(mayor_gesture):
+		mayor_gesture.active=false;mayor_gesture.queue_free()
+	mayor_gesture=null
+	_hide_bear_montage()
+	private_env=null
+	if is_instance_valid(cave_drip):cave_drip.stop();cave_drip.queue_free()
+	cave_drip=null
+	if is_instance_valid(pot_traces):pot_traces.queue_free()
+	pot_traces=null
+	if _montage_warming:_montage_warming=not BEAR_MONTAGE.retire()
 	companion_reaction_pending=false
 	if is_instance_valid(scene_voice):
 		scene_voice.stop_and_release()
@@ -1214,6 +1531,7 @@ func _finish(complete: bool, old_token: int, old_beat: String, old_actor) -> voi
 	daughter = null
 
 func _exit_tree() -> void:
+	if beat=="precombat":_end_precombat();return
 	_clear_cave_move_cue()
 	if token != 0:
 		_restore()

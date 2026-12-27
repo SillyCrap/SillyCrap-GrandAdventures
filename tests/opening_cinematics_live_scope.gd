@@ -3,13 +3,16 @@ extends SceneTree
 ## on a minimal floor fixture at the source plaza and overlook coordinates.
 ## Stage authority and cast are isolated doubles; no real Mayor model or map.
 const DIRECTOR := preload("res://scripts/story/opening_cinematics.gd")
-const DAUGHTER := preload("res://scripts/narrator_daughter.gd")
+var DAUGHTER
 const SCOPE := preload("res://tests/opening_cinematics_qa.gd")
-const QBODY := preload("res://scripts/queen_body_motion.gd")
-const SOURCE_JADE := preload("res://tests/opening_cinematics_source_jade.gd")
-const SOURCE_CAVE := preload("res://tests/opening_cinematics_source_cave.gd")
-const QWING := preload("res://scripts/queen_wing_cadence.gd")
+var QBODY
+var SOURCE_JADE
+var SOURCE_CAVE
+var QWING
+class StageSeat extends SCOPE.FakeSeat:
+	var slot:=1
 class StagePet extends SCOPE.FakePet:
+	var char_name:=""
 	func _physics_process(dt: float) -> void:
 		super._physics_process(dt)
 		if not frozen:
@@ -30,6 +33,7 @@ class StageQueen extends SCOPE.FakeActor:
 class ScopeMap extends RefCounted:
 	var _built := {}
 	var _lower_bridge := Vector3.ZERO
+	func _sites()->Array:return []
 	func snow_travel_town(_at: Vector3, _only := "", _margin := 0.0) -> String:
 		return ""
 class StageMain extends SCOPE.FakeMain:
@@ -67,9 +71,11 @@ func fit(n: Node, xf: Transform3D, acc: Array, top := false) -> void:
 	for c in n.get_children():
 		fit(c,t,acc)
 func seat(who: String, at: Vector3, show: bool) -> SCOPE.FakeSeat:
-	var pl := SCOPE.FakeSeat.new()
+	var pl := StageSeat.new()
+	pl.slot=1 if who=="stiffles" else 2
 	var pet := StagePet.new()
 	pet.who = who
+	pet.char_name=who.capitalize()
 	stage.add_child(pet)
 	pet.position = at
 	var model: Node3D = load("res://assets/models/%s.glb"%who).instantiate()
@@ -179,6 +185,13 @@ func _capture() -> void:
 			root.get_texture().get_image().save_jpg("%s/%05d.jpg" % [preview_dir,captured],0.87)
 			captured += 1
 func _run() -> void:
+	# Load runtime scripts after actual autoloads are initialized. Old
+	# compile-time fixture loads incorrectly resolved Game/Sfx/Wind.
+	DAUGHTER=load("res://scripts/narrator_daughter.gd")
+	QBODY=load("res://scripts/queen_body_motion.gd")
+	SOURCE_JADE=load("res://tests/opening_cinematics_source_jade.gd")
+	SOURCE_CAVE=load("res://tests/opening_cinematics_source_cave.gd")
+	QWING=load("res://scripts/queen_wing_cadence.gd")
 	var args := OS.get_cmdline_user_args()
 	recording = "--render" in args
 	var cave := "--cave" in args
@@ -295,7 +308,7 @@ func _run() -> void:
 		overlay_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		stage.add_child(overlay_label)
 		_capture()
-	for i in 2700:
+	for i in 5200:
 		await physics_frame
 		if actual_cave and recording:
 			RenderingServer.global_shader_parameter_set(&"liquid_now", float(i)/60.0)
@@ -324,12 +337,12 @@ func _run() -> void:
 			break
 	check(saw_camera,"actual native daughter-ready scene went live")
 	check(saw_fade,"actual ink shadow material active")
-	check(lines.size() == (1 if cave else 2),"actual silent story lines emitted exactly once per authored daughter cue")
+	check(lines.size() == (2 if cave else 6),"actual conversational lines emitted exactly once per authored daughter cue")
 	if not cave:
-		check(lines.size()==2 and lines[0].contains("Stiffles is my favorite") and lines[1].contains("subtitles"),"real daughter introduction precedes distinct translation quip")
-		check(saw_giggle and not actual_daughter.giggle.running,"real source giggle animates as separate Queen-scene reaction and clears")
+		check(lines.size()==6 and lines[0].contains("Hi, Dad") and lines[1].contains("Stiffles is my favorite") and lines[2].contains("Honey Pots") and lines[3].contains("short version") and lines[4].contains("leave her") and lines[5].contains("Mayor"),"real daughter introduces herself, asks questions and responds as a character")
+		check(not saw_giggle,"quiet comedic holds do not insert an unrequested ambient giggle")
 	check("salute" in native_gestures,"actual authored salute clip plays")
-	check(gaze_peak > 0.015 and gaze_peak < 0.29,"actual restrained daughter source head glance responds to seat lens")
+	check((gaze_peak < .015 if cave else gaze_peak > .015 and gaze_peak < .29),"native head camera glance is reserved for Dad-addressed beats, not cave group dialogue")
 	check(gesture_peak>.7,"actual independent right-hand conversation gesture plays through the cinematic")
 	print("SOURCE GAZE PEAK ",gaze_peak)
 	if source_face_available:

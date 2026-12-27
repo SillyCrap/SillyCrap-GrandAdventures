@@ -25,6 +25,15 @@ var line:=""
 var montage_phase:=""
 var montage_time:=0.
 var montage_duration:=0.
+var montage_warming:=false
+var montage_viewport_mode:=-1
+var acting:SkeletonModifier3D
+var private_env:Environment
+var cave_drip:AudioStreamPlayer
+var acting_style:=""
+var acting_speaker:=""
+var acting_time:=0.
+var acting_duration:=0.
 var animal_seen:Dictionary={}
 
 func setup(world)->Node:
@@ -43,6 +52,7 @@ func apply(row:Array)->void:
 		seat=pl;original=pl.vp.get_camera_3d()
 		if original!=pl.cam.cam:return
 		token=int(row[0]);held_pet=pl.pet;held_cam=pl.cam
+		if str(row[1])=="meet_queen":_warm_montage()
 		old_block=pl.pet.menu_input_blocked;old_cam_block=pl.cam.menu_input_blocked
 		pl.pet.set_meta("opening_lan_view",token);pl.cam.set_meta("opening_lan_view",token)
 		pl.pet.menu_input_blocked=true;pl.cam.menu_input_blocked=true
@@ -61,11 +71,30 @@ func apply(row:Array)->void:
 	camera.global_transform=row[3];camera.fov=float(row[4])
 	if shot!=int(row[2]):
 		shot=int(row[2]);animal_seen.clear();speaker=str(row[5]).left(100);line=str(row[6]).left(500)
+		_clear_acting()
+		var rows:Array=load("res://scripts/story/opening_cinematics.gd").BEATS.get(str(row[1]),[])
+		if shot>=0 and shot<rows.size():
+			acting_style=str(rows[shot][4]);acting_speaker=speaker
+			if str(row[1])=="cave_reveal" and rows[shot][0]=="cave" and speaker=="" and line=="" and float(row[7])<.5:
+				if not is_instance_valid(cave_drip):
+					cave_drip=AudioStreamPlayer.new();cave_drip.bus="SFX";cave_drip.volume_db=-18.;add_child(cave_drip)
+				cave_drip.stream=load("res://assets/sfx/drip_2.ogg");cave_drip.play()
+			camera.environment=original.environment
+			if str(row[1])=="meet_queen" and acting_style in ["story_light","dad_deadpan"]:
+				if private_env==null:
+					var live_env:Environment=original.environment if original.environment else original.get_world_3d().environment
+					private_env=live_env.duplicate() if live_env else Environment.new()
+					private_env.adjustment_enabled=true;private_env.adjustment_brightness=.78;private_env.adjustment_contrast=1.12;private_env.adjustment_saturation=.78
+				camera.environment=private_env
 		if is_instance_valid(voice):
 			var duration:float=voice.cue(speaker,line)
-			if voice.player.playing and duration>0. and float(row[7])<duration:voice.player.seek(maxf(0.,float(row[7])))
+			if voice.player.playing and duration>0.:
+				if float(row[7])<duration:voice.player.seek(maxf(0.,float(row[7])))
+				else:voice.player.stop() # expired host cue, never replay from zero
 	_animal_cues(row[10],float(row[7]))
-	montage_phase=str(row[9]);montage_time=float(row[7]);montage_duration=float(row[8])
+	montage_phase=str(row[9]);montage_duration=clampf(float(row[8]),.01,20.);montage_time=clampf(float(row[7]),0.,montage_duration)
+	acting_time=maxf(0.,float(row[7]));acting_duration=maxf(.01,float(row[8]))
+	_sync_acting()
 	_sync_montage()
 	_layout()
 
@@ -87,19 +116,78 @@ func _animal_cues(cues:Array,age:float)->void:
 				if is_instance_valid(actor) and actor.char_name==id and actor.has_method("play_sound"):
 					actor.play_sound(cue,.95 if cue=="tap" else .94);animal_seen[id]=true;break
 
+func _warm_montage()->void:
+	var path:="res://scripts/story/opening_bear_montage.gd"
+	if ResourceLoader.exists(path):
+		load(path).warm()
+		montage_warming=true
+
+func _retire_montage()->void:
+	if montage_warming and ResourceLoader.exists("res://scripts/story/opening_bear_montage.gd"):
+		montage_warming=not load("res://scripts/story/opening_bear_montage.gd").retire()
+
+func _hide_montage()->void:
+	if is_instance_valid(montage):
+		montage.hide();montage.queue_free()
+	montage=null
+	if montage_viewport_mode>=0 and is_instance_valid(seat) and is_instance_valid(seat.vp):
+		seat.vp.render_target_update_mode=montage_viewport_mode
+	montage_viewport_mode=-1
+
 func _sync_montage()->void:
-	if montage_phase.is_empty():
-		if is_instance_valid(montage):montage.queue_free();montage=null
-		return
+	if montage_phase not in ["champion","boxing","change"]:
+		_hide_montage();return
 	var path:="res://scripts/story/opening_bear_montage.gd"
 	if not ResourceLoader.exists(path):return
 	var script=load(path)
 	if not is_instance_valid(montage):
-		script.warm()
+		if not montage_warming:_warm_montage()
 		if not script.ready():return
-		montage=script.new();overlay.add_child(montage);overlay.move_child(montage,0)
-		if not montage.setup():montage.queue_free();montage=null;return
+		var visual=script.new();overlay.add_child(visual);overlay.move_child(visual,0)
+		visual.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		if not visual.setup():visual.queue_free();return
+		montage=visual
+		if is_instance_valid(seat.vp):
+			montage_viewport_mode=seat.vp.render_target_update_mode
+			seat.vp.render_target_update_mode=SubViewport.UPDATE_DISABLED
 	montage.present(montage_phase,montage_time,montage_duration)
+	if montage_viewport_mode>=0:seat.vp.render_target_update_mode=montage_viewport_mode if montage.needs_world() else SubViewport.UPDATE_DISABLED
+
+## Local cosmetic acting on the actual replicated model, not simulation.
+## Never instantiate or move a missing actor or bypass story authority.
+func _clear_acting()->void:
+	if is_instance_valid(acting):
+		acting.active=false;acting.queue_free()
+	acting=null;acting_style="";acting_speaker=""
+
+func _sync_acting()->void:
+	if is_instance_valid(acting):
+		if "look_enabled" in acting:acting.target=camera.global_position
+		return
+	if acting_time>=acting_duration:return
+	if acting_speaker=="Narrator's daughter" and acting_style in ["dad_wave","dad_deadpan"]:
+		var daughter=main.get_node_or_null("NarratorDaughter")
+		if not is_instance_valid(daughter) or not is_instance_valid(daughter.model):return
+		for node in daughter.model.find_children("*","Skeleton3D",true,false):
+			if node.find_bone("head")<0:continue
+			acting=load("res://scripts/story/opening_daughter_look.gd").new()
+			acting.actor_model=daughter.model;acting.target=camera.global_position;acting.look_enabled=true
+			node.add_child(acting);return
+		return
+	if acting_speaker not in ["Queen Bee","Mayor Chuanshan"] or main.folk==null:return
+	var actor=main.folk.by_name.get(acting_speaker)
+	if not is_instance_valid(actor):return
+	for child in actor.find_children("*","Skeleton3D",true,false):
+		var sk:Skeleton3D=child
+		if acting_speaker=="Queen Bee" and sk.find_bone("QueenJaw")>=0 and acting_style in ["plea","exasperated","reveal"]:
+			acting=load("res://scripts/story/opening_queen_expression.gd").new()
+			sk.add_child(acting);acting.cue(line,acting_duration,acting_style)
+		elif acting_speaker=="Mayor Chuanshan" and sk.find_bone("head")>=0 and acting_style in ["mayor_nod","mayor_direction"]:
+			acting=load("res://scripts/story/opening_mayor_gesture.gd").new()
+			sk.add_child(acting);acting.cue(acting_style,acting_duration)
+		if is_instance_valid(acting):
+			acting.elapsed=minf(acting_time,acting.length)
+			return
 
 func _layout()->void:
 	if not is_instance_valid(overlay):return
@@ -109,14 +197,19 @@ func _layout()->void:
 	CAPTIONS.apply(overlay,caption,hint,speaker,line,[])
 
 func _process(dt:float)->void:
-	if token==0:return
+	if token==0:_retire_montage();return
 	if not main.guest or not is_instance_valid(seat) or main.player(1)!=seat or main.menu_for(1)!=null or Time.get_ticks_msec()-last_tick>1700:
 		clear();return
-	montage_time+=dt
+	montage_time=minf(montage_duration,montage_time+dt)
+	acting_time+=dt
+	_sync_acting()
 	_sync_montage()
 	_layout()
 
 func clear()->void:
+	_hide_montage();_retire_montage();_clear_acting()
+	if is_instance_valid(cave_drip):cave_drip.stop();cave_drip.queue_free()
+	cave_drip=null;private_env=null
 	if is_instance_valid(voice):voice.stop_and_release();voice.queue_free();voice=null
 	if is_instance_valid(seat):
 		if is_instance_valid(camera) and is_instance_valid(seat.vp) and seat.vp.get_camera_3d()==camera and is_instance_valid(original):original.make_current()

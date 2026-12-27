@@ -4,6 +4,17 @@ var sizes=[Vector2(1920,1080),Vector2(1280,720),Vector2(640,720),Vector2(640,360
 var lines=[["Narrator","They'd driven the creatures out of the snow. In Jade Valley, the Queen Bee had a much stickier problem."],["Narrator","The Queen sent them to Jade Valley's mayor. He wanted a word about the missing honey."],["Narrator","They followed the Queen through the mountains. Finally, the cave where her honey had been kept."],["Narrator","That's my daughter. Somebody has to do the talking."],["Narrator's daughter","Hi! I'm his daughter. Stiffles is my favorite. I'll translate."],["Queen Bee","The bear stole my Honey Pots! I want them back. Will you help?"],["Narrator's daughter","He says yes. I know you don't get subtitles for goat."],["Queen Bee","Right. Such enthusiasm. Meet the Mayor, then follow me to the cave."],["Mayor Chuanshan","Mayor Chuanshan. First the snow creatures, now stolen honey. Wonderful."],["Narrator's daughter","We'll walk there. No dramatic shortcuts."],["Narrator's daughter","That sniff means yes. Llama subtitles are mostly guessing."],["Narrator's daughter","Come on, Stiffles. Walking isn't a fatal condition."],["Narrator's daughter","Larry can get there. The trouble is slowing him down."],["Mayor Chuanshan","The Queen's cave is where the pots were kept. Follow us. And don't make a mess."],["Narrator's daughter","For once, we arrived in one piece."],["Queen Bee","The honey still flows here. But look. My Honey Pots are gone."],["Narrator","The hunt for the Honey Pots had begun. Stiffles had been hoping for something involving less walking."],["","To be continued..."],["",""]]
 func _initialize():call_deferred("run")
 func run():
+	# Every actual production beat, including longer new Bella questions,
+	# father archive recordings and nonverbal animal stage direction.
+	var director=load("res://scripts/story/opening_cinematics.gd")
+	for beat in director.BEATS.values():
+		for row in beat:
+			var caption_row:Array=[row[2],row[3]]
+			if not lines.has(caption_row):lines.append(caption_row)
+	var voice_lines=load("res://scripts/story/opening_voice_lines.gd").LINES
+	for key in ["daughter_queen_reply_stiffles","daughter_queen_reply_larry","daughter_mayor_stiffles","daughter_mayor_larry"]:
+		var row:Array=["Narrator's daughter",voice_lines[key][1]]
+		if not lines.has(row):lines.append(row)
 	var overlay=Control.new();root.add_child(overlay)
 	for name_ in ["Top","Bottom"]:
 		var n=ColorRect.new();n.name=name_;overlay.add_child(n)

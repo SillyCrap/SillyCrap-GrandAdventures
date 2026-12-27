@@ -1,0 +1,358 @@
+Final director (native focused, camera/voice/skip):
+PASS test doubles and missing authentic Mayor cannot enroll a fresh story
+PASS missing authentic daughter never claims or freezes
+PASS unstaged cast never claims
+PASS scene claims and freezes only after scheduled cast readiness
+PASS only P1 camera made current
+PASS P2 untouched
+PASS seat-local subtitle
+PASS slow live camera movement within shot
+PASS actual moving actor silhouette near lens triggers safe reframe
+PASS dynamic camera does not hide or freeze independent player
+PASS real recorded father line extends opener without clipping
+PASS father aside is subtitle-only before Queen conversation
+PASS daughter greets the player in her own medium shot before Queen speaks
+PASS real separate female greeting stream selected
+PASS distinct presenter shot and face cue
+PASS Queen only buzzes, no human words or voice
+PASS actual native Queen jaw moves within restrained envelope
+PASS daughter asks conversationally about missing Pots before father montage
+PASS authentic Bear, ring and belt resources available
+PASS authentic private archive phase champion
+PASS normal Bear, private montage world
+PASS exact recorded father cue champion
+PASS P1 ownership and P2 independence through archive
+PASS authentic private archive phase boxing
+PASS normal Bear, private montage world
+PASS exact recorded father cue boxing
+PASS P1 ownership and P2 independence through archive
+PASS authentic private archive phase change
+PASS normal Bear, private montage world
+PASS exact recorded father cue change
+PASS P1 ownership and P2 independence through archive
+PASS reaction cut returns to actual conversation/world render
+PASS native Stiffles yawn reaction plays
+PASS actual model head anchors resolved
+PASS daughter introduction, request and natural hero reaction called once each
+PASS local pause cancels without progression
+PASS camera and body restored and daughter released
+PASS cancelled scene retries
+PASS external cutscene interrupts without advancing
+PASS external camera owner preserved
+PASS explicit original camera reactivation cancels instead of seizing it back
+PASS explicit completion advances exactly once
+PASS completion restores playable camera and body
+PASS no hero teleportation
+PASS no retained temporary camera
+PASS fully blocked camera fails closed and restores
+PASS held entry interact does not skip
+PASS release arms skip latch
+PASS actual archive active before P1 skip
+PASS real action skip advances once after release
+PASS skip frees the actual recorded voice lane
+PASS skip frees archive and restores original seat render target
+PASS cave group shot waits for same exclusive claim
+PASS actual cave coordinate reveal aims at source hall
+PASS cave closure starts genuine departure API
+PASS departure stays on screen until controller confirms
+PASS departure confirmation permits final cave cut
+PASS new recorded closing narration follows actual daughter departure
+PASS real closing title follows the narrator's final line
+PASS cave completes only after final reveal and departure
+PASS cave returns to same place and playable camera
+PASS all blocked source court lenses refuse before freeze and do not grant completion
+PASS blocked cave gives one transient seat-local movement cue
+PASS unchanged blocked point does not auto-reclaim and refreeze
+PASS opening move cue clears when actual local menu opens
+PASS physical move out of blocked point permits a new legitimate claim
+PASS retry still restores P1 safely on normal menu abort
+Queen native jaw angular delta: 0.05777 rad, 48 frames
+OPENING CINEMATICS SCOPE: 67/67
+Final actual source ring and Bear camera tests:
+BEAR ARCHIVE PASS actual three source assets asynchronously available
+BEAR ARCHIVE PASS isolated private archive, no extra audio listener
+BEAR ARCHIVE PASS authentic normal Bear/ring/belt, no Tarot substitution
+BEAR ARCHIVE PASS no gameplay actors, collisions or music in scene
+BEAR ARCHIVE PASS actual source ring mat feet and canonical Bear height
+BEAR ARCHIVE PASS actual fitted normal Bear skeleton
+ARCHIVE SHOT 0 clip idle camera (5.6, 4.75, 8.6) head (426.503, 170.4835) core (426.0675, 217.5229) native bounds (800.0, 450.0)
+BEAR ARCHIVE PASS actual head/core framed cut 0
+BEAR ARCHIVE PASS authored Bear crown within safe crop 0
+BEAR ARCHIVE PASS actual source rope/post clear head and close core cut 0
+ARCHIVE SHOT 1 clip idle camera (1.25, 3.55, 1.742) head (509.695, 134.4064) core (499.4343, 259.4086) native bounds (800.0, 450.0)
+BEAR ARCHIVE PASS actual head/core framed cut 1
+BEAR ARCHIVE PASS authored Bear crown within safe crop 1
+BEAR ARCHIVE PASS actual source rope/post clear head and close core cut 1
+ARCHIVE SHOT 2 clip act camera (1.55, 3.45, 1.75) head (401.5063, 155.5529) core (400.0, 269.645) native bounds (800.0, 450.0)
+BEAR ARCHIVE PASS actual head/core framed cut 2
+BEAR ARCHIVE PASS authored Bear crown within safe crop 2
+BEAR ARCHIVE PASS actual source rope/post clear head and close core cut 2
+ARCHIVE SHOT 3 clip special camera (-1.55, 3.45, 1.7) head (407.6677, 154.8291) core (400.0, 270.3007) native bounds (800.0, 450.0)
+BEAR ARCHIVE PASS actual head/core framed cut 3
+BEAR ARCHIVE PASS authored Bear crown within safe crop 3
+BEAR ARCHIVE PASS actual source rope/post clear head and close core cut 3
+ARCHIVE SHOT 4 clip act camera (0.2, 3.5, 1.82) head (400.0, 180.8262) core (400.0, 319.4166) native bounds (800.0, 450.0)
+BEAR ARCHIVE PASS actual head/core framed cut 4
+BEAR ARCHIVE PASS authored Bear crown within safe crop 4
+BEAR ARCHIVE PASS actual source rope/post clear head and close core cut 4
+ARCHIVE SHOT 5 clip crouch camera (0.264615, 3.196154, 1.792308) head (402.6393, 214.3471) core (400.0, 337.7941) native bounds (800.0, 450.0)
+BEAR ARCHIVE PASS actual head/core framed cut 5
+BEAR ARCHIVE PASS authored Bear crown within safe crop 5
+BEAR ARCHIVE PASS actual source rope/post clear head and close core cut 5
+BEAR ARCHIVE PASS six distinct actual camera cuts
+ACTUAL BOXING ARM DELTA 0.58059364557266
+BEAR ARCHIVE PASS actual native boxing arm movement, not static picture
+BEAR ARCHIVE PASS portrait seat resolution capped and actual head visible
+BEAR ARCHIVE PASS same normal source remains after change
+BEAR ARCHIVE PASS archive scene and private viewport freed
+BEAR ARCHIVE QA 29/29
+Final Queen nonverbal rig:
+PEAKS plea { "QueenNeck": 0.01126232743263, "QueenHead": 0.01965325698256, "QueenJaw": 0.05799448117614, "QueenAntenna.L": 0.04558180272579, "QueenAntennaMid.L": 0.02262008190155, "QueenAntennaTip.L": 0.02799097448587, "QueenAntenna.R": 0.05079140514135, "QueenAntennaMid.R": 0.02581967040896, "QueenAntennaTip.R": 0.02799097448587 } untouched=0.00069053395418
+PEAKS exasperated { "QueenNeck": 0.00959324091673, "QueenHead": 0.02734460122883, "QueenJaw": 0.05799448117614, "QueenAntenna.L": 0.07143288850784, "QueenAntennaMid.L": 0.03915949165821, "QueenAntennaTip.L": 0.02798245288432, "QueenAntenna.R": 0.0645105317235, "QueenAntennaMid.R": 0.03649594634771, "QueenAntennaTip.R": 0.02799097448587 } untouched=0.00069053395418
+PEAKS reveal { "QueenNeck": 0.01028876937926, "QueenHead": 0.01567086949944, "QueenJaw": 0.05799448117614, "QueenAntenna.L": 0.06094881147146, "QueenAntennaMid.L": 0.03434143587947, "QueenAntennaTip.L": 0.0279994904995, "QueenAntenna.R": 0.05455895140767, "QueenAntennaMid.R": 0.03204244375229, "QueenAntennaTip.R": 0.0279994904995 } untouched=0.00069053395418
+PEAKS listen { "QueenNeck": 0.00793365202844, "QueenHead": 0.02253559604287, "QueenJaw": 0.00069053395418, "QueenAntenna.L": 0.03661988303065, "QueenAntennaMid.L": 0.01966538652778, "QueenAntennaTip.L": 0.0279994904995, "QueenAntenna.R": 0.04103303328156, "QueenAntennaMid.R": 0.02202187478542, "QueenAntennaTip.R": 0.0279994904995 } untouched=0.00069053395418
+PEAKS  { "QueenNeck": 0.00961806252599, "QueenHead": 0.02734460122883, "QueenJaw": 0.05799036845565, "QueenAntenna.L": 0.07143288850784, "QueenAntennaMid.L": 0.03915340080857, "QueenAntennaTip.L": 0.02799097448587, "QueenAntenna.R": 0.06451423466206, "QueenAntennaMid.R": 0.03650901094079, "QueenAntennaTip.R": 0.02799097448587 } untouched=0.00069053395418
+QUEEN QA 47/47
+Final Mayor real rig:
+ACTUAL SILENT ACTING mayor_nod head=0.13999044895172 free arm=0.0 protected=0.0
+MAYOR CONVERSATION PASS mayor_nod bounded genuine head gesture
+MAYOR CONVERSATION PASS mayor_nod staff grip, right arm, feet, shell and tail untouched
+MAYOR CONVERSATION PASS mayor_nod appropriate free arm
+MAYOR CONVERSATION PASS mayor_nod returns to base
+ACTUAL SILENT ACTING mayor_direction head=0.11999050527811 free arm=0.12998624145985 protected=0.0
+MAYOR CONVERSATION PASS mayor_direction bounded genuine head gesture
+MAYOR CONVERSATION PASS mayor_direction staff grip, right arm, feet, shell and tail untouched
+MAYOR CONVERSATION PASS mayor_direction appropriate free arm
+MAYOR CONVERSATION PASS mayor_direction returns to base
+MAYOR CONVERSATION PASS animals have stage direction only, no English voice line
+MAYOR CONVERSATION PASS animals have stage direction only, no English voice line
+MAYOR CONVERSATION PASS animals have stage direction only, no English voice line
+MAYOR CONVERSATION PASS animals have stage direction only, no English voice line
+MAYOR CONVERSATION PASS animals have stage direction only, no English voice line
+MAYOR NONVERBAL QA 13/13
+Final caption layout:
+DIRECTOR VIEW CONTROLS 7 / 7
+PASS 747 FAIL 0
+Actual source natural Jade:
+PASS actual imported native daughter controller/rig available
+PASS actual native daughter-ready scene went live
+PASS actual ink shadow material active
+PASS actual conversational lines emitted exactly once per authored daughter cue
+PASS real daughter introduces herself, asks questions and responds as a character
+PASS real source giggle animates as separate Queen-scene reaction and clears
+PASS actual authored salute clip plays
+PASS actual restrained daughter source head glance responds to seat lens
+PASS actual independent right-hand conversation gesture plays through the cinematic
+SOURCE GAZE PEAK 0.28416329622269
+PASS actual source optional facial expression reaches bounded visible weight
+SOURCE EXPRESSION PEAK 0.75
+PASS whole scene token completes once, no abort
+PASS real camera restored and P1 playable
+PASS P2 stays independent
+PASS actual daughter lease released
+LIVE SOURCE ACTOR SCOPE 14/14; frames 0
+Actual source natural cave:
+PASS actual imported native daughter controller/rig available
+PASS actual native daughter-ready scene went live
+PASS actual ink shadow material active
+PASS actual conversational lines emitted exactly once per authored daughter cue
+PASS actual authored salute clip plays
+PASS actual restrained daughter source head glance responds to seat lens
+PASS actual independent right-hand conversation gesture plays through the cinematic
+SOURCE GAZE PEAK 0.28440257906914
+PASS actual source optional facial expression reaches bounded visible weight
+SOURCE EXPRESSION PEAK 0.99733328819275
+PASS actual authored departure finishes before cut
+PASS whole scene token completes once, no abort
+PASS real camera restored and P1 playable
+PASS P2 stays independent
+PASS actual arrival position preserved; no teleport
+PASS actual daughter lease released
+LIVE SOURCE ACTOR SCOPE 14/14; frames 0
+Production dramatic shot board:
+STORYBOARD PASS hook then Queen's inciting need → champion contrast → silent comic reaction
+STORYBOARD PASS Mayor's destination gesture causes later hike reaction
+STORYBOARD PASS actual cave observation/payoff before real departure
+STORYBOARD PASS meet_queen exact authored native voice father_gate
+STORYBOARD PASS meet_queen exact authored native voice father_daughter
+STORYBOARD PASS meet_queen exact authored native voice daughter_intro_conversation
+STORYBOARD PASS meet_queen nonverbal animal caption only
+STORYBOARD PASS meet_queen exact authored native voice daughter_queen_pots
+STORYBOARD PASS meet_queen exact authored native voice father_bear_champion
+STORYBOARD PASS meet_queen exact authored native voice father_bear_ring
+STORYBOARD PASS meet_queen exact authored native voice father_bear_change
+STORYBOARD PASS meet_queen exact authored native voice daughter_queen_reply_generic
+STORYBOARD PASS meet_queen nonverbal animal caption only
+STORYBOARD PASS meet_queen exact authored native voice daughter_queen_next
+STORYBOARD PASS meet_queen distinct authored camera lenses, not single follow camera
+SHOT BOARD meet_queen 13 shots min seconds=47.13
+STORYBOARD PASS meet_mayor exact authored native voice father_mayor
+STORYBOARD PASS meet_mayor nonverbal animal caption only
+STORYBOARD PASS meet_mayor exact authored native voice daughter_mayor_conversation
+STORYBOARD PASS meet_mayor nonverbal animal caption only
+STORYBOARD PASS meet_mayor exact authored native voice daughter_mayor_cave
+STORYBOARD PASS meet_mayor exact authored native voice daughter_mayor_hike
+STORYBOARD PASS meet_mayor distinct authored camera lenses, not single follow camera
+SHOT BOARD meet_mayor 7 shots min seconds=25.9
+STORYBOARD PASS cave_reveal exact authored native voice father_cave
+STORYBOARD PASS cave_reveal exact authored native voice daughter_cave
+STORYBOARD PASS cave_reveal nonverbal animal caption only
+STORYBOARD PASS cave_reveal exact authored native voice daughter_cave_missing
+STORYBOARD PASS cave_reveal exact authored native voice father_ending
+STORYBOARD PASS cave_reveal distinct authored camera lenses, not single follow camera
+SHOT BOARD cave_reveal 9 shots min seconds=31.75
+STORYBOARD PASS recorded voice use bound to actual authored text
+STORYBOARD QA 29/29
+Actual ENet two-process expanded retake:
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS real baked Jade terrain and exact narrator rig
+PASS real ENet host
+PASS remote seat authenticated
+PASS remote actual body grounds on baked street
+PASS actual opening stone actor remote admission ACK
+PASS remote real action reaches authoritative seat
+PASS remote actual Pet contact consumes one opening enemy hit
+PASS uncertified partial fixture cannot advance chapter
+PASS near actual remote seat held and watches lens
+PASS hold does not teleport
+PASS guest presses mapped interact during scene
+PASS remote button cannot skip or interact
+PASS next shot and real ink fade mirrored
+PASS actual archive assets warmed on host
+PASS actual host archive phase champion
+PASS authentic remote archive projected champion
+PASS actual host archive phase boxing
+PASS authentic remote archive projected boxing
+PASS actual host archive phase change
+PASS authentic remote archive projected change
+PASS actual daughter conversation and guest world target restored
+PASS expired host line not restarted on guest
+PASS guest receives native species cue once
+PASS host and guest restore original pose/input/lens
+PASS real approved son alternate form loads
+PASS same nearby child swaps actual form and mirrors ambient speech
+PASS distant remote seat stays live
+OPENING LAN host 27/27
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS real baked Jade terrain and exact narrator rig
+PASS host ready
+PASS guest joins real transport
+PASS opening remote replica arrives
+PASS authentic stone visual only
+PASS host asks real action
+PASS near remote sees actual projected camera
+PASS private camera and input lease
+PASS exact authentic daughter shadow mirrored
+PASS recorded cue and actual caption
+PASS read-only host chapter projection without guest save mutation
+PASS next host caption and shadow
+PASS host actual montage phase projected champion
+PASS real guest private full-seat archive and exact father cue champion
+PASS host actual montage phase projected boxing
+PASS real guest private full-seat archive and exact father cue boxing
+PASS host actual montage phase projected change
+PASS real guest private full-seat archive and exact father cue change
+PASS guest returns to natural Bella dialogue after archive
+PASS guest restores own cinematic world viewport and correct conversation caption
+PASS expired recorded conversational snapshot reaches guest
+PASS late snapshot does not replay expired voice
+PASS actual Pet original species cue on remote reaction
+PASS same reaction packets never replay animal sound
+PASS release lens and nearby model visibility
+PASS restore guest control
+PASS actual son rig and existing ambient line share one child
+PASS distant stage reached
+PASS far unrelated guest sees no cinema
+OPENING LAN guest 29/29
+
+
+Revised print and exact narrator correction: regenerated original approved hint decoded PCM identical SHA256 e73b48b526b94c10fb547bbbf43b60723559382873c378a0df1a699549f14276, duration 2.520385s, stamp b009cd41c3f5359c. Original config direct, 26 lines 0 pending.
+
+comic-opening_bear_montage_native_qa.log
+BEAR ARCHIVE PASS actual private live archive has original print filter
+BEAR ARCHIVE PASS red news palette and inset tied to real change cut
+BEAR ARCHIVE PASS ordinary archive returns to warm ink
+BEAR ARCHIVE QA 32/32
+
+comic-opening_storyboard_structure_qa.log
+SHOT BOARD meet_queen 13 shots min seconds=48.0
+SHOT BOARD meet_mayor 7 shots min seconds=26.4
+SHOT BOARD cave_reveal 9 shots min seconds=32.75
+STORYBOARD QA 29/29
+
+comic-opening_cinematics_qa.log
+OPENING CINEMATICS SCOPE: 67/67
+
+comic-opening_caption_layout_qa.log
+PASS 747 FAIL 0
+
+Real ENet retake, corrected audio + comic archive: host27/27, guest29/29, exit 0.
+
+
+Owner-directed retake (39 recorded lines, 0 pending; exact original narrator reference PCM verified).
+direct-opening_storyboard_structure_qa.log
+SHOT BOARD precombat 4 shots min seconds=12.3
+SHOT BOARD meet_queen 16 shots min seconds=56.95
+SHOT BOARD meet_mayor 9 shots min seconds=32.1
+SHOT BOARD cave_reveal 10 shots min seconds=34.0
+STORYBOARD QA 39/39
+director-latest-final.log
+OPENING CINEMATICS SCOPE: 72/72
+direct-opening_caption_layout_qa.log
+PASS 907 FAIL 0
+directing-montage.log
+BEAR ARCHIVE QA 32/32
+precombat-skip.log
+PRECOMBAT SKIP PASS real baked Jade street support
+PRECOMBAT SKIP PASS actual precombat accepts three genuine actors and safe lens
+PRECOMBAT SKIP PASS all actors held buried
+PRECOMBAT SKIP PASS actual original narrator asset
+PRECOMBAT SKIP PASS P1 skip releases owned camera and player
+PRECOMBAT SKIP PASS same living actor objects resume before combat
+PRECOMBAT SKIP PASS source stone emergence retained on early skip
+PRECOMBAT SKIP PASS one introductory prelude never loops on encounter retry
+PRECOMBAT SKIP QA 8/8
+directing-lan-final.log
+OPENING LAN host 30/30
+OPENING LAN guest 32/32
+directing-source-cave.log
+LIVE SOURCE ACTOR SCOPE 14/14; frames 0
+
+Final exact native scoped Jade (no script errors): LIVE SOURCE ACTOR SCOPE 14/14; frames 0
+
+Actual fresh-title Main owner-directed entire chapter:
+STORY LIVE PASS fresh actual chapter
+STORY LIVE PASS outside route grounded
+STORY LIVE PASS all actual spawned enemies remain genuinely buried/collision-disabled
+STORY LIVE PASS real precombat P1 private camera and owned freeze
+STORY LIVE PASS P2 cannot skip precombat
+STORY LIVE PASS original configured native narrator precombat line
+STORY LIVE PASS natural precombat ends in actual controls
+STORY LIVE PASS same actual enemies resume, no duplicate pack
+STORY LIVE PASS actual fresh-game continuous entry triggers precombat
+STORY LIVE PASS actual entry spawned authored snow pack
+STORY LIVE PASS actual player headbutt defeats opening pack
+STORY LIVE PASS meet_queen real active P1 camera
+STORY LIVE PASS daughter introduction appeared in actual caption
+STORY LIVE PASS meet_queen P2 input does not skip
+STORY LIVE PASS meet_queen restored hero and companion
+STORY LIVE PASS meet_queen actual gameplay camera restored
+SCENE FRAME meet_queen hero pair framed true count=2
+STORY LIVE PASS meet_queen real both-hero composition
+STORY LIVE PASS meet_mayor real active P1 camera
+STORY LIVE PASS meet_mayor P2 input does not skip
+STORY LIVE PASS meet_mayor restored hero and companion
+STORY LIVE PASS meet_mayor actual gameplay camera restored
+SCENE FRAME meet_mayor hero pair framed true count=4
+STORY LIVE PASS meet_mayor real both-hero composition
+CAVE ARRIVAL cave_reveal (-181.0648, -49.51432, -181.392) cast=
+STORY LIVE PASS cave_reveal real active P1 camera
+STORY LIVE PASS cave_reveal P2 input does not skip
+STORY LIVE PASS cave_reveal restored hero and companion
+STORY LIVE PASS cave_reveal actual gameplay camera restored
+SCENE FRAME cave_reveal hero pair framed true count=7
+STORY LIVE PASS cave_reveal real both-hero composition
+STORY LIVE PASS actual chapter save
+STORY LIVE QA 28/28

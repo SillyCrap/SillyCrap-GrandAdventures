@@ -154,6 +154,13 @@ func run():
 		var actor=load("res://scripts/snow_enemy.gd").new().build(director,EAST,p.global_position+Vector3(1.,0.,0.),false,2,true);director.add_child(actor,true);actor.set_physics_process(false);group.pack=[actor]
 		mark("spawned")
 		check(await wait_for(func():return net.snow_actor_ready(2,actor) and exists("seen")),"actual opening stone actor remote admission ACK")
+		story_director.hero=lead;story_director.token=100;story_director.beat="precombat";story_director.shot=1;story_director.shot_duration=8.;story_director.caption_speaker="Narrator";story_director.caption_line=story_director.VOICE_LINES["father_snow_discovery"][1]
+		story_director.camera=Camera3D.new();board.add_child(story_director.camera);story_director.camera.global_position=hit.position+Vector3(0.,3.,5.);story_director.camera_committed=true
+		mark("prelude")
+		check(await wait_for(func():return p.has_meta("opening_lan_hold") and exists("prelude_seen")),"near guest sees real precombat wire while pack buried")
+		check(actor.emerge_left>0. and actor.collision_layer==0 and actor.life==actor.maximum_life and story_director.token==100,"guest cannot activate/skip/hit prelude actor")
+		story_director.token=0;story_director.camera_committed=false
+		check(await wait_for(func():return not p.frozen and exists("prelude_restored")),"prelude hold releases before actual combat")
 		actor.emerge_left=0.;actor.mesh_root.position=Vector3.ZERO;actor._play("idle")
 		mark("attack")
 		check(await wait_for(func():return p.forced.get("action",false)),"remote real action reaches authoritative seat")
@@ -176,6 +183,40 @@ func run():
 		check(story_director.token==101 and not p.forced.get("interact",false),"remote button cannot skip or interact")
 		story_director.shot=1;story_director.caption_line=story_director.VOICE_LINES["father_daughter"][1];child_actor._set_shadow(.8)
 		check(await wait_for(func():return exists("next_seen")),"next shot and real ink fade mirrored")
+		# Real montage component and actual host projection fields over
+		# live ENet; the fixture advances cuts, not chapter authority.
+		var archive_script=load("res://scripts/story/opening_bear_montage.gd")
+		archive_script.warm()
+		check(await wait_for(func():return archive_script.ready()),"actual archive assets warmed on host")
+		story_director.seat=board.player(1)
+		story_director._build_overlay()
+		for phase in ["champion","boxing","change"]:
+			for i in story_director.BEATS["meet_queen"].size():
+				var row:Array=story_director.BEATS["meet_queen"][i]
+				if row[0]!="bear_montage" or row[4]!=phase:continue
+				story_director.shot=i;story_director.caption_speaker=row[2];story_director.caption_line=row[3]
+				story_director.shot_duration=row[1];story_director.shot_time=.65
+				story_director._show_bear_montage(phase)
+				check(story_director.montage_phase()==phase,"actual host archive phase "+phase)
+				check(await wait_for(func():return exists("archive_"+phase)),"authentic remote archive projected "+phase)
+				break
+		story_director._hide_bear_montage()
+		for i in story_director.BEATS["meet_queen"].size():
+			var row:Array=story_director.BEATS["meet_queen"][i]
+			if row[3]!=story_director.VOICE_LINES["daughter_find_mayor"][1]:continue
+			story_director.shot=i;story_director.caption_speaker=row[2];story_director.caption_line=row[3]
+			story_director.shot_duration=row[1];story_director.shot_time=.1
+			break
+		check(await wait_for(func():return exists("daughter_conversation_seen")),"actual daughter conversation and guest world target restored")
+		# Simulate a late snapshot of a finished line: do not restart it.
+		for i in story_director.BEATS["meet_queen"].size():
+			var row:Array=story_director.BEATS["meet_queen"][i]
+			if row[3]!=story_director.VOICE_LINES["daughter_short_version"][1]:continue
+			story_director.shot=i;story_director.caption_speaker=row[2];story_director.caption_line=row[3]
+			story_director.shot_duration=row[1];story_director.shot_time=9.
+			break
+		check(await wait_for(func():return exists("expired_seen")),"expired host line not restarted on guest")
+		if is_instance_valid(story_director.overlay):story_director.overlay.queue_free();story_director.overlay=null
 		var reaction:=-1
 		for i in story_director.BEATS[story_director.beat].size():
 			if story_director.BEATS[story_director.beat][i][4]=="reaction":reaction=i;break
@@ -203,6 +244,12 @@ func run():
 		var actor=net._snow_replicas.values()[0]
 		check(actor.network_replica and actor.opening_stone_emergence and actor.collision_layer==0 and actor.get_node_or_null("OpeningStoneFissure")!=null,"authentic stone visual only")
 		mark("seen")
+		check(await wait_for(func():return exists("prelude") and is_instance_valid(net._opening_view) and net._opening_view.token==100),"precombat native host lens received")
+		check(net._opening_view.voice.last_key=="father_snow_discovery" and actor.emerge_left>0. and actor.collision_layer==0,"exact narrator cue and buried visual, no guest combat authority")
+		Input.action_press("p1_interact");await process_frame;await process_frame;Input.action_release("p1_interact")
+		mark("prelude_seen")
+		check(await wait_for(func():return net._opening_view.token==0 and not board.player(1).pet.menu_input_blocked),"precombat projection restores controls")
+		mark("prelude_restored")
 		check(await wait_for(func():return exists("attack")),"host asks real action")
 		Input.action_press("p1_action");await process_frame;await process_frame;Input.action_release("p1_action")
 		check(await wait_for(func():return exists("scene") and is_instance_valid(net._opening_view) and net._opening_view.token==101),"near remote sees actual projected camera")
@@ -215,6 +262,20 @@ func run():
 		Input.action_press("p1_interact");await process_frame;await process_frame;Input.action_release("p1_interact");mark("skip_attempt")
 		check(await wait_for(func():return net._opening_view.shot==1 and absf(child_actor.network_shadow-.8)<.001),"next host caption and shadow")
 		mark("next_seen")
+		var prior_target:int=s.vp.render_target_update_mode
+		for phase in ["champion","boxing","change"]:
+			check(await wait_for(func():return is_instance_valid(net._opening_view.montage) and net._opening_view.montage.current_phase==phase),"host actual montage phase projected "+phase)
+			if is_instance_valid(net._opening_view.montage):
+				var m=net._opening_view.montage
+				var expected:String="father_bear_"+("ring" if phase=="boxing" else phase)
+				check(m.bear.scene_file_path=="res://assets/models/folk/bear.glb" and m.size.x>=799. and s.vp.render_target_update_mode==SubViewport.UPDATE_DISABLED and net._opening_view.voice.last_key==expected,"real guest private full-seat archive and exact father cue "+phase)
+			mark("archive_"+phase)
+		check(await wait_for(func():return net._opening_view.voice.last_key=="daughter_find_mayor" and not is_instance_valid(net._opening_view.montage)),"guest returns to natural Bella dialogue after archive")
+		check(s.vp.render_target_update_mode==prior_target and s.vp.get_camera_3d()==net._opening_view.camera and net._opening_view.caption.text.contains("Mayor"),"guest restores own cinematic world viewport and correct conversation caption")
+		mark("daughter_conversation_seen")
+		check(await wait_for(func():return net._opening_view.voice.last_key=="daughter_short_version"),"expired recorded conversational snapshot reaches guest")
+		check(not net._opening_view.voice.player.playing,"late snapshot does not replay expired voice")
+		mark("expired_seen")
 		check(await wait_for(func():return net._opening_view.animal_seen.has("Stiffles")),"actual Pet original species cue on remote reaction")
 		var actor_pet=board.puppet_pet("Stiffles")
 		var emitted:int=actor_pet._last_species_cue_ms

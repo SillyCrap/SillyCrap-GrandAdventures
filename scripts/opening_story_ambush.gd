@@ -211,6 +211,8 @@ func _physics_process(dt: float) -> void:
   if group.active:_reset_attempt(OPENING_ID)
   return
  if group.active:
+  var cinema=main.get_node_or_null("OpeningCinematics")
+  if is_instance_valid(cinema) and cinema.beat=="precombat":return
   _scale_pack(OPENING_ID)
   for slot in occupants:
    if not group.health.has(slot):group.health[slot]=3
@@ -245,6 +247,9 @@ func _spawn_opening(player: Node3D,chapter) -> bool:
  if story_token<=0:
   _reset_attempt(OPENING_ID)
   return false
+ var cinematic=main.get_node_or_null("OpeningCinematics")
+ if is_instance_valid(cinematic) and cinematic.has_method("begin_precombat"):
+  cinematic.begin_precombat(self,group.pack,story_token)
  return true
 
 func _reset_attempt(id: String) -> void:
