@@ -233,10 +233,31 @@ static func material(land, k: Dictionary) -> Material:
 
 
 ## Where all the big things go: {kind: [[which make of it, buffer, [[Transform3D, snow], ...]], ...]}. It's most of the work.
-static func sow(land) -> Dictionary:
+# This group is a blocking construction step. In Godot's default worker
+# pool, low-priority work is limited to 30% of workers (often only two on
+# an eight-thread handheld). These tasks compute only independent scatter
+# buffers, then the owner thread publishes GPU/physics resources in order.
+# Scale with logical CPUs on every platform, reserving at least two (or
+# one eighth of larger machines) for the game/rendering/OS. Never schedule
+# more workers than there are independent cells. The engine pool can also
+# restrict actual concurrency on a particular device.
+static func critical_worker_budget(cells:int, logical:int)->int:
+	if cells<=0:return 0
+	logical=maxi(1,logical)
+	var reserve:=maxi(2,ceili(logical*0.125))
+	return mini(cells,maxi(1,logical-reserve))
+
+static func critical_worker_count(cells:int)->int:
+	return critical_worker_budget(cells,OS.get_processor_count())
+
+static func sow(land, critical:=true) -> Dictionary:
 	var out := {}; var box: Rect2 = land.g.box(); var mine: Dictionary = land.order.get("put", {}); var all := chosen(land).filter(func(k): return not k.get("near", false)); var cells := []
 	for cz in ceili(box.size.y / CELL): for cx in ceili(box.size.x / CELL): cells.append(Vector2i(cx, cz))
 	for k in all: out[k.name] = []
+	# strew() / placed() read these channels. Create missing maps once on
+	# the calling owner before workers begin, never from concurrent cells.
+	if cells.is_empty():return out
+	for channel in ["road","green","snow","wet"]:land.g.layer(channel)
 	var made := []; made.resize(cells.size()); var work := func(n: int) -> void:
 		var c: Vector2i = cells[n]; var cell := Rect2(box.position + Vector2(c) * CELL, Vector2.ONE * CELL); var here := []
 		for k in all:
@@ -249,7 +270,9 @@ static func sow(land) -> Dictionary:
 				for i in range(q, where.size(), sorts): some.append_array(buffer.slice(i * 20, i * 20 + 20)); them.append(where[i])
 				here.append([k.name, (first + q) % kinds_, some, them])
 		made[n] = here
-	var job := WorkerThreadPool.add_group_task(work, cells.size()); WorkerThreadPool.wait_for_group_task_completion(job)
+	var workers:=critical_worker_count(cells.size()) if critical else -1
+	var job := WorkerThreadPool.add_group_task(work, cells.size(),workers,critical,"Land scatter buffers")
+	WorkerThreadPool.wait_for_group_task_completion(job)
 	for here in made: for q in here: out[q[0]].append([q[1], q[2], q[3]])
 	return out
 

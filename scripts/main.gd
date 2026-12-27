@@ -254,6 +254,17 @@ func request_title_network_join(address: String) -> bool:
 		return false
 	net.status = "Preparing the mountain. Your selected connection will start when it is ready."
 	_update_startup_status()
+	# A join selected after the ordinary background worker began should
+	# release the same redundant title theater as a selected adventure.
+	# Recheck the queued request on the deferred call: Back may cancel it.
+	if _startup_gate.worker_count>0:
+		_release_selected_loading_theater.call_deferred()
+	return true
+
+
+func _release_selected_loading_theater()->bool:
+	if not (_startup_gate.has_request("adventure") or _startup_gate.has_request("join")) or not is_instance_valid(_title_front):return false
+	_title_front.release_loading_theater()
 	return true
 
 
@@ -478,11 +489,10 @@ func _ready() -> void:
 			print("WORLD STREAM TITLE decision ",world_stream_decision.get("reason","")," partial=",world_stream_decision.get("stream",false))
 		if spawn_local:
 			while not _startup_gate.has_request():await get_tree().process_frame
-		# A chosen adventure no longer needs the title's heavy 3D world.
-		# Release it before detached construction and the peak registration
-		# allocation; do not change when the world builds or save dispatches.
-		if _startup_gate.has_request("adventure") and is_instance_valid(_title_front):
-			_title_front.release_loading_theater()
+		# A selected adventure OR connection no longer needs the heavy 3D
+		# title world. Release it before detached construction/registration
+		# without changing the single build or selected request dispatch.
+		if _release_selected_loading_theater():
 			await get_tree().process_frame
 			await get_tree().process_frame
 		_startup_gate.start_build()
