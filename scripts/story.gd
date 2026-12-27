@@ -35,6 +35,7 @@ var charges := 0
 var _bear_tell: StringName = &""
 var _bear_tell_left := 0.0
 var _bear_charge_target := Vector3.ZERO
+var _guest_bear_initialized := false
 
 
 func setup(main_) -> Story:
@@ -202,7 +203,7 @@ func honey_smoke(who: Pet) -> void:
 
 
 func _take(a: Area3D, who: Pet) -> void:
-	if not is_instance_valid(a) or a.is_queued_for_deletion():
+	if not _authority() or not is_instance_valid(who) or who.puppet or not is_instance_valid(a) or a.is_queued_for_deletion():
 		return
 	pieces.erase(a)
 	_scraps |= 1 << int(a.get_meta("map_index"))
@@ -236,9 +237,69 @@ func has_map() -> bool:
 	return found >= PIECES
 
 
+func _authority() -> bool:
+	return is_instance_valid(main) and not main.guest and (not main.net or main.net.mode != NetCoop.Mode.CLIENT)
+
+
+## Shared story progression/physical gate state. Only the host creates it.
+func network_bear_state() -> Array:
+	if not _authority():
+		return []
+	var opened: bool = is_instance_valid(main.get("folk")) and main.folk.has_method("bear_gate_is_open") and main.folk.bear_gate_is_open()
+	return [_scraps, opened, fight, beaten, hunger]
+
+
+## A guest may have joined from an already played local adventure. Rebuild
+## only the map-piece nodes on first projection, then keep them as visual
+## props. All collection, boss motion, honey spending and rewards are host-only.
+func apply_network_bear_state(row: Array) -> bool:
+	if not is_instance_valid(main) or not main.guest or row.size() != 5:
+		return false
+	if not (row[0] is int and row[1] is bool and row[2] is bool and row[3] is bool and row[4] is int):
+		return false
+	var mask: int = row[0]
+	if mask < 0 or mask >= (1 << PIECES) or row[4] < 0 or row[4] > BEAR_HUNGER or (row[3] and (row[2] or row[4] != 0)):
+		return false
+	var watching_fight := _guest_bear_initialized and fight and not beaten
+	if not _guest_bear_initialized:
+		for old in pieces:
+			if is_instance_valid(old):
+				old.queue_free()
+		pieces.clear()
+		# Real campaign world is Node3D; a not-yet-mounted view may
+		# still receive durable state without trying to construct terrain props.
+		if main.get("level") is Node3D:
+			build()
+			_guest_bear_initialized = true
+	_scraps = mask
+	found = 0
+	for index in PIECES:
+		if mask & (1 << index):
+			found += 1
+	for piece: Area3D in pieces:
+		if not is_instance_valid(piece):
+			continue
+		piece.visible = not bool(mask & (1 << int(piece.get_meta("map_index"))))
+		piece.set_deferred("monitoring", false)
+		piece.set_deferred("monitorable", false)
+	fight = row[2]
+	beaten = row[3]
+	hunger = row[4]
+	map_changed.emit(found)
+	if is_instance_valid(main.get("folk")) and main.folk.has_method("apply_network_bear_gate"):
+		main.folk.apply_network_bear_gate(row[1])
+	# Late joiners see durable completion but do not replay the ceremony.
+	# A guest who actually watched the live fight gets the existing local
+	# celebration UI; guest continuation is already a no-save path.
+	if watching_fight and beaten:
+		main.bear_beaten()
+	return true
+
+
+
 ## Everyone's at the top: with the map, the bear wakes (and that's the real ending).
 func at_summit() -> bool:
-	if beaten or not has_map():
+	if not _authority() or beaten or not has_map():
 		return false
 	if not fight:
 		_start_fight()
@@ -277,7 +338,7 @@ func _start_fight() -> void:
 
 ## Somebody bonks the bear. With honey: SPLAT, he eats it. Without: he shrugs it off.
 func bonk(who: Pet) -> bool:
-	if not fight or beaten or fed_t > 0.0:
+	if not _authority() or not is_instance_valid(who) or who.puppet or not fight or beaten or fed_t > 0.0:
 		return false
 	var g = get_node_or_null("/root/Game")
 	if g == null or not g.spend_honey(1,g.wallet_owner(who)):
@@ -330,7 +391,7 @@ func _win() -> void:
 
 func _process(dt: float) -> void:
 	_flutter()
-	if not fight or bear == null or beaten:
+	if not _authority() or not fight or bear == null or beaten:
 		return
 	fed_t = maxf(0.0, fed_t - dt)
 	_honey_supply(dt)

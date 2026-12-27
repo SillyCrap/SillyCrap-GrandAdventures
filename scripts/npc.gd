@@ -1884,38 +1884,34 @@ func _drop_honey() -> void:
 
 ## Minding the shop: someone at the counter gets the pitch; B (interact) buys, if they've the gold.
 func _serve(what: String, reach := 3.4) -> void:
-	var customer := _nearest_pet(reach)                                    # (at the counter, or bounced back off it)
-	var item: Dictionary = Folk.SHOP.get(what, {})
-	var fresh_map_buyer := false
-	# A nearby idle seat must not steal another local player's map purchase.
-	# Still use the original contact radius and same fresh-input debounce.
-	if what == "market_map" and is_instance_valid(folk.main) and is_instance_valid(folk.main.quest_compass):
-		var buyer: Node3D = null
-		var distance := reach
-		for pet in _pets():
-			var slot := Game.wallet_owner(pet)
-			if not folk.main.quest_compass.can_buy_fragment(slot,pet):continue
-			var press: float = pet.last_interact_t
-			if press <= extra.get("paid_at_" + str(slot), -1.0) or pet.power_t - press < 0.0 or pet.power_t - press >= .25:continue
-			var d: float = pet.global_position.distance_to(global_position)
-			if d < distance:
-				buyer=pet
-				distance=d
-		if buyer:
-			customer=buyer
-			fresh_map_buyer=true
-	if customer and not item.is_empty():
-		if not extra.get("greeted", false):
-			extra["greeted"] = true
+	var customer := _nearest_pet(reach)
+	var item:Dictionary=Folk.SHOP.get(what,{})
+	if item.is_empty() or not is_instance_valid(folk.main) or folk.main.guest:return
+	# Pair each actual fresh B edge with the nearest pressed eligible seat.
+	# An idle closer seat must not intercept any merchandise purchase.
+	var buyer:Node3D=null
+	var distance:=reach
+	for pet in _pets():
+		var slot:=Game.wallet_owner(pet)
+		var row=folk.main.player(slot)
+		if row==null or row.pet!=pet or row.leaving or pet.roster_dormant or pet.bubble_visit!=null:continue
+		if what=="market_map" and (not is_instance_valid(folk.main.quest_compass) or not folk.main.quest_compass.can_buy_fragment(slot,pet)):continue
+		var press:float=pet.last_interact_t
+		if press<=float(pet.get_meta("last_shop_press",-1.0)) or press<=extra.get("paid_at_"+str(slot),-1.0) or pet.power_t-press<0.0 or pet.power_t-press>=.25:continue
+		var d:float=pet.global_position.distance_to(global_position)
+		if d<distance:buyer=pet;distance=d
+	if customer:
+		if not extra.get("greeted",false):
+			extra["greeted"]=true
 			say(folk.shop_pitch(self,what))
-		if what == "market_map" and not fresh_map_buyer:return
-		var paid_at: float = customer.last_interact_t
-		if paid_at > extra.get("paid_at_" + str(Game.wallet_owner(customer)), -1.0) and customer.power_t - paid_at < 0.25:
-			extra["paid_at_" + str(Game.wallet_owner(customer))] = paid_at
-			extra["sold_to"] = customer
-			folk.sell_as(self, what, customer)
-	elif customer == null:
-		extra["greeted"] = false
+		if buyer:
+			# One B edge can attempt one purchase even if adjoining counters overlap.
+			buyer.set_meta("last_shop_press",buyer.last_interact_t)
+			extra["paid_at_"+str(Game.wallet_owner(buyer))]=buyer.last_interact_t
+			extra["sold_to"]=buyer
+			folk.sell_as(self,what,buyer)
+	else:
+		extra["greeted"]=false
 
 
 # ---------------------------------------------------------------- Medusa: gold for weather

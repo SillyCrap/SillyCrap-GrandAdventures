@@ -54,7 +54,15 @@ var _speech_revisions := {}
 var _snow_replicas := {}
 var _snow_revisions := {}
 var _snow_stamp := 0
+var _police_revision:=-1
 # One shared, nearby Tarot visual lease and seat-private ownership projection.
+const MAP_WIRE:=preload("res://scripts/lan_shop_map.gd")
+var guest_nearby_shops:Array=[]
+var _map_revision:=-1
+var _map_request_serial:=0
+var _map_ack:=0
+var _bubble_pending:Array=[]
+var _bubble_seen:=0
 var _tarot_stamp:=0
 var _tarot_actor:Node3D
 var _tarot_revision:=-1
@@ -63,6 +71,17 @@ var _tarot_private_revision:=-1
 var guest_tarot_cards:Array=[]
 var guest_tarot_entry:Dictionary={}
 var _tarot_reward_pending:=false
+# Ordinary side-job state: one recipient's real accepted claims only.
+var guest_side_jobs:Array=[]
+var guest_side_cargo:Array=[]
+var _side_revision:=-1
+var _side_private_revision:=-1
+var _side_cue_revision:=-1
+var _side_note_revision:=-1
+var _side_stamp:=0
+var _side_event_stamp:=0
+var _side_visual:Node3D
+const SIDE_IDS:=["delivery","hat","cheeks_drill","tiny_snowman","carl_milk_run","kids_hide_seek","gomez_barrel","granny_chimes","alf_band_practice","rocco"]
 const TAROT_INTEREST:=54.
 const TAROT_RELEASE:=70.
 # Optional per-victim cosmetic event on the existing authenticated snapshot.
@@ -266,7 +285,7 @@ func _input_from(mx: float, mz: float, hold: bool, held: bool, n_jumps: int, n_a
 	g.actions = maxi(n_actions, g.actions)
 	g.interactions = maxi(n_interactions, g.interactions)
 	g.signatures = maxi(n_signatures, g.signatures)
-	if blocked or (main.has_method("ferry_input_blocked") and main.ferry_input_blocked(g.slot)):
+	if blocked or pl.pet.has_meta(&"two_spoons_custody") or (main.has_method("ferry_input_blocked") and main.ferry_input_blocked(g.slot)):
 		_clear_remote_input(pl)
 		return
 	var f := {"move": Vector3(mx, 0, mz).limit_length(1.0), "hold": hold, "action_held": held, "sprint": sprint}
@@ -420,6 +439,11 @@ func _send_snapshot() -> void:
 	# Ordinary snow fights share host authority; send their own small visual rows.
 	_sync_snow_enemies()
 	_sync_tarot_mansion()
+	_sync_side_jobs()
+	if snapshots%4==0:_sync_lan_shop_map()
+	_sync_police()
+	_sync_bubble_world()
+	_sync_bear_world_state()
 	# Queue every guest's essential state before lower-priority NPC packets.
 	for id in guests:
 		for say in speech:
@@ -427,6 +451,29 @@ func _send_snapshot() -> void:
 		for batch in batches:
 			rpc_id(id,"_folk_snapshot",snapshots,batch[0],batch[1])
 	snapshots += 1
+
+
+## Sparse reliable shared world state. No new client input or reward path.
+func _sync_bear_world_state() -> void:
+	var story = main.get("story")
+	if mode != Mode.HOST or not is_instance_valid(story) or not story.has_method("network_bear_state"):
+		return
+	var row: Array = story.network_bear_state()
+	if row.is_empty():
+		return
+	for id in guests:
+		var g: Dictionary = guests[id]
+		if g.get("bear_world_state",[]) == row:
+			continue
+		g["bear_world_state"] = row.duplicate()
+		rpc_id(id,"_bear_world_state",row)
+
+
+@rpc("authority","reliable")
+func _bear_world_state(row: Array) -> void:
+	var story = main.get("story")
+	if is_guest() and is_instance_valid(story) and story.has_method("apply_network_bear_state"):
+		story.apply_network_bear_state(row)
 
 
 # Speech is ordinary UI text; avoid one pathological line fragmenting an
@@ -809,10 +856,14 @@ func pick(char_name: String) -> void:
 # ------------------------------------------------------------------
 
 func stop() -> void:
+	_police_revision=-1
 	for id in _lens_hooks.keys(): _unbind_lens_victim(id)
 	_lens_last_seen=0
 	_clear_snow_replicas()
 	_clear_tarot_guest()
+	_clear_side_guest()
+	_clear_lan_shop_map()
+	_clear_bubble_guest()
 	if peer:
 		peer.close()
 	multiplayer.multiplayer_peer = null
@@ -885,6 +936,7 @@ func _process(dt: float) -> void:
 		Mode.CLIENT:
 			_sample_edges()
 			_try_tarot_reward()
+			_try_bubble_entry()
 			if my_slot == 0 and join_deadline_ms > 0 and Time.get_ticks_msec() >= join_deadline_ms:
 				status = "No reply from the host. Check the address and make sure both devices use the same build."
 				stop()
@@ -1077,6 +1129,10 @@ func _clear_snow_replicas() -> void:
 
 
 # ------------------------------------------------------------------ first Tarot mansion LAN authority
+## Shared authority for all ordinary job/mapped remote seats.
+func quest_remote_owner(slot:int,actor:Node)->bool:
+	return tarot_remote_owner(slot,actor)
+
 func tarot_remote_owner(slot:int,actor:Node)->bool:
 	if mode!=Mode.HOST or not is_instance_valid(actor):return false
 	var pl=main.player(slot)
@@ -1225,3 +1281,241 @@ func _clear_tarot_guest()->void:
 	if is_instance_valid(actor):actor.hide();actor.queue_free()
 	_tarot_actor=null;_tarot_id=0;_tarot_revision=-1;_tarot_private_revision=-1
 	guest_tarot_cards.clear();guest_tarot_entry.clear();_tarot_reward_pending=false
+
+
+# ------------------------------------------------------------------ ordinary side jobs (host authority)
+func _sync_side_jobs()->void:
+	if mode!=Mode.HOST or snapshots%2!=0:return
+	var q=main.get("quests")
+	if not is_instance_valid(q) or not q.has_method("network_private"):return
+	_side_stamp+=1
+	for id in guests:
+		var g:Dictionary=guests[id];var slot:int=g.slot
+		var pl=main.player(slot)
+		if pl==null or pl.leaving or not is_instance_valid(pl.pet):continue
+		var private_state:Array=q.network_private(slot)
+		if g.get("side_private",[])!=private_state:
+			g.side_private=private_state.duplicate(true)
+			rpc_id(id,"_side_private",slot,_side_stamp,private_state[0],private_state[1])
+		# Full bounded nearby visual state; ordered datagrams can be dropped
+		# safely because the next snapshot removes/replaces old visuals.
+		var rows:Array=q.network_visual_rows(pl.pet,slot)
+		if not rows.is_empty():
+			rpc_id(id,"_side_visuals",_side_stamp,rows)
+			g.side_visual_nonempty=true
+		elif g.get("side_visual_nonempty",false):
+			rpc_id(id,"_side_visual_clear",_side_stamp)
+			g.side_visual_nonempty=false
+
+@rpc("authority","reliable")
+func _side_private(slot:int,stamp:int,jobs:Array,cargo:Array)->void:
+	if not is_guest() or slot!=my_slot or stamp<=_side_private_revision or jobs.size()>SIDE_IDS.size() or cargo.size()>6:return
+	var clean:Array=[];var ids:Array=[]
+	for row in jobs:
+		if not row is Dictionary or row.get("id") not in SIDE_IDS or row.id in ids or not row.get("title") is String or row.title.length()>90 or not row.get("detail") is String or row.detail.length()>240 or row.get("status") not in ["Active","Completed"]:return
+		ids.append(row.id);clean.append({"id":row.id,"title":row.title,"detail":row.detail,"status":row.status})
+	var goods:Array=[]
+	for item in cargo:
+		if not item is String or item.length()>90 or item in goods:return
+		goods.append(item)
+	_side_private_revision=stamp;guest_side_jobs=clean;guest_side_cargo=goods
+
+func _side_view()->Node3D:
+	if not is_instance_valid(_side_visual) or _side_visual.is_queued_for_deletion():
+		var level=main.get("level")
+		if not is_instance_valid(level) or not level is Node3D:return null
+		_side_visual=load("res://scripts/lan_side_quest_visuals.gd").new().setup(main)
+		level.add_child(_side_visual)
+	return _side_visual
+
+@rpc("authority","unreliable_ordered")
+func _side_visuals(stamp:int,rows:Array)->void:
+	if not is_guest() or stamp<=_side_revision or not main.is_playing():return
+	if rows.is_empty() and not is_instance_valid(_side_visual):_side_revision=stamp;return
+	var visual=_side_view()
+	if is_instance_valid(visual) and visual.apply(rows,stamp):_side_revision=stamp
+
+@rpc("authority","reliable")
+func _side_visual_clear(stamp:int)->void:
+	if not is_guest() or stamp<=_side_revision:return
+	_side_revision=stamp
+	if is_instance_valid(_side_visual):_side_visual.clear()
+
+func side_job_note(slot:int,line:String)->void:
+	if mode!=Mode.HOST or slot<=1 or line.is_empty():return
+	for id in guests:
+		if int(guests[id].slot)==slot:
+			_side_event_stamp+=1
+			rpc_id(id,"_side_note",slot,_side_event_stamp,line.left(200));return
+
+@rpc("authority","reliable")
+func _side_note(slot:int,stamp:int,line:String)->void:
+	if not is_guest() or slot!=my_slot or stamp<=_side_note_revision or line.length()>200:return
+	_side_note_revision=stamp
+	if main.is_playing() and main.has_method("_flash"):main._flash(line)
+
+func side_job_cue(slot:int,kind:String,at:Vector3,index:int)->void:
+	if mode!=Mode.HOST or not at.is_finite():return
+	_side_event_stamp+=1
+	for id in guests:
+		var peer_slot:int=guests[id].slot;var pl=main.player(peer_slot)
+		if pl==null or pl.leaving or not is_instance_valid(pl.pet):continue
+		# Alf timing cue is private; public world effects (bell, snow, fuel)
+		# are visible only to spectators actually within local interest.
+		if (kind=="alf" and peer_slot!=slot) or pl.pet.global_position.distance_to(at)>28.:continue
+		rpc_id(id,"_side_cue",_side_event_stamp,kind,at,index)
+
+@rpc("authority","reliable")
+func _side_cue(stamp:int,kind:String,at:Vector3,index:int)->void:
+	if not is_guest() or stamp<=_side_cue_revision or kind not in ["alf","granny","snow","gomez","rocco"] or not at.is_finite() or index<0 or index>2:return
+	_side_cue_revision=stamp
+	if not main.is_playing():return
+	var visual=_side_view()
+	if is_instance_valid(visual):visual.cue(kind,at,index)
+
+func _clear_side_guest()->void:
+	if is_instance_valid(_side_visual):
+		_side_visual.clear();_side_visual.queue_free()
+	_side_visual=null;_side_revision=-1;_side_private_revision=-1;_side_cue_revision=-1;_side_note_revision=-1
+	guest_side_jobs.clear();guest_side_cargo.clear()
+
+## Separate small reliable projection; each receiver sees only its own seat's
+## guide/stock, not the other wallets or accepted jobs. Unchanged rows omitted.
+func _sync_lan_shop_map(only_peer:int=0)->void:
+	if mode!=Mode.HOST:return
+	for id in guests:
+		if only_peer!=0 and id!=only_peer:continue
+		var g:Dictionary=guests[id]
+		var row:Dictionary=MAP_WIRE.host_view(main,int(g.slot),int(g.get("map_ack",0)))
+		if row.is_empty() or row==g.get("map_projection",{}):continue
+		g["map_projection"]=row.duplicate(true)
+		var rev:int=int(g.get("map_rev",0))+1
+		g["map_rev"]=rev
+		rpc_id(id,"_map_shop_state",int(g.slot),rev,row)
+
+@rpc("authority","reliable")
+func _map_shop_state(slot:int,rev:int,row:Dictionary)->void:
+	if not is_guest() or slot!=my_slot or rev<=_map_revision or not MAP_WIRE.validate(row):return
+	if not is_instance_valid(main.get("quest_compass")):return
+	_map_revision=rev;_map_ack=int(row.ack)
+	guest_nearby_shops=row.shops.duplicate(true)
+	main.quest_compass.apply_remote_view(row)
+
+func request_map_guide(quest:String)->bool:
+	if not is_guest() or _map_request_serial!=_map_ack or quest.length()>48:return false
+	_map_request_serial+=1
+	rpc_id(1,"_map_guide_request",_map_request_serial,quest)
+	return true
+
+@rpc("any_peer","reliable")
+func _map_guide_request(serial:int,quest:String)->void:
+	var sender:=multiplayer.get_remote_sender_id()
+	if mode!=Mode.HOST or not guests.has(sender) or quest.length()>48:return
+	var g:Dictionary=guests[sender]
+	if serial<1 or serial>2147483647 or serial!=int(g.get("map_ack",0))+1:return
+	g["map_ack"]=serial
+	MAP_WIRE.host_request(main,int(g.slot),quest)
+	_sync_lan_shop_map(sender)
+
+func guest_shop_status(seller:String,item:String)->Dictionary:
+	for row in guest_nearby_shops:
+		if row[0]==seller and row[1]==item:return {"quantity":row[3],"capacity":row[4],"cause":row[5],"seconds":row[6]}
+	return {}
+
+func _clear_lan_shop_map()->void:
+	guest_nearby_shops.clear()
+	_map_revision=-1;_map_request_serial=0;_map_ack=0
+	if is_instance_valid(main) and is_instance_valid(main.get("quest_compass")):main.quest_compass.clear_remote_view()
+
+# Regional presentation only: host owns the existing patrol actors and
+# their state, guest sees the same wagon/paid gag without executing gameplay.
+# Bounded fixed set of scene keys, no client RPC for purchase/wallet/state.
+func _sync_police()->void:
+	if mode!=Mode.HOST or snapshots%2!=0:return
+	var nodes:=get_tree().get_nodes_in_group(&"lan_police_state")
+	for id in guests:
+		var pl=main.player(int(guests[id].slot))
+		if not is_instance_valid(pl) or pl.leaving or not is_instance_valid(pl.pet):continue
+		var rows:Dictionary={}
+		for node in nodes:
+			if not is_instance_valid(node) or not node.has_method("police_network_key"):continue
+			var key:String=node.police_network_key()
+			if not key in ["hub_patrol","ridge_patrol","ridge_yard","ridge_counter","two_spoons"]:continue
+			if node.police_network_anchor().distance_to(pl.pet.global_position)<=65.:
+				rows[key]=node.police_network_state()
+		rpc_id(id,"_police_snapshot",snapshots,rows)
+
+@rpc("authority","unreliable")
+func _police_snapshot(stamp:int, rows:Dictionary)->void:
+	if not is_guest() or stamp<=_police_revision or rows.size()>5:return
+	_police_revision=stamp
+	for node in get_tree().get_nodes_in_group(&"lan_police_state"):
+		if not is_instance_valid(node) or not node.has_method("police_network_key"):continue
+		var key:String=node.police_network_key()
+		if rows.has(key) and rows[key] is Array:
+			node.apply_police_network_state(rows[key])
+		else:
+			node.clear_police_network_state()
+
+## Host owns admission, timer, bounces, pops, exact origin and ordinary
+## player movement; this extra channel only grants the guest visual lease.
+## No any_peer entry/return/timer/pop request exists.
+func _sync_bubble_world()->void:
+	if mode!=Mode.HOST or not is_instance_valid(main.get("bubble_world")):return
+	var world=main.bubble_world
+	for id in guests:
+		var g:Dictionary=guests[id]
+		var slot:int=g.slot
+		var before:Array=g.get("bubble_lease",[])
+		var row:Array=world.host_visit(slot)
+		if not before.is_empty() and (row.is_empty() or before[0]!=row[0]):
+			rpc_id(id,"_bubble_end",slot,int(before[0]),before[1],before[7])
+			g.erase("bubble_lease")
+		if row.is_empty():continue
+		if before.is_empty() or before[0]!=row[0]:
+			g["bubble_lease"]=row.duplicate(true)
+			rpc_id(id,"_bubble_begin",slot,row)
+		if snapshots%2==0:
+			var sky:Array=world.host_garden(slot)
+			if not sky.is_empty():rpc_id(id,"_bubble_sky",slot,snapshots+1,sky)
+
+func bubble_notice(slot:int)->void:
+	if mode!=Mode.HOST:return
+	for id in guests:
+		if int(guests[id].slot)==slot:
+			rpc_id(id,"_bubble_armed",slot)
+			return
+
+@rpc("authority","reliable")
+func _bubble_armed(slot:int)->void:
+	if not is_guest() or slot!=my_slot:return
+	var pl=main.player(1)
+	if pl!=null and is_instance_valid(pl.pet) and main.has_method("_show_local_notice"):
+		main._show_local_notice(pl,"One more hit for Bubble World!")
+
+@rpc("authority","reliable")
+func _bubble_begin(slot:int,row:Array)->void:
+	if not is_guest() or slot!=my_slot or row.size()!=8 or not row[0] is int or int(row[0])<=_bubble_seen:return
+	if not is_instance_valid(main.get("bubble_world")) or not main.bubble_world._valid_entry(row):return
+	_bubble_pending=row.duplicate(true)
+	_try_bubble_entry()
+
+func _try_bubble_entry()->void:
+	if not is_guest() or _bubble_pending.is_empty() or not is_instance_valid(main.get("bubble_world")):return
+	if main.bubble_world.guest_enter(_bubble_pending):
+		_bubble_seen=int(_bubble_pending[0]);_bubble_pending.clear()
+
+@rpc("authority","unreliable_ordered")
+func _bubble_sky(slot:int,tick:int,row:Array)->void:
+	if not is_guest() or slot!=my_slot or not is_instance_valid(main.get("bubble_world")):return
+	main.bubble_world.guest_update(tick,row)
+
+@rpc("authority","reliable")
+func _bubble_end(slot:int,id:int,at:Vector3,facing:Vector3)->void:
+	if not is_guest() or slot!=my_slot or id<1 or id<_bubble_seen or not is_instance_valid(main.get("bubble_world")):return
+	if not _bubble_pending.is_empty() and _bubble_pending[0]==id:_bubble_pending.clear()
+	if main.bubble_world.guest_exit(id,at,facing):_bubble_seen=maxi(_bubble_seen,id)
+
+func _clear_bubble_guest()->void:
+	_bubble_pending.clear();_bubble_seen=0
+	if is_instance_valid(main) and is_instance_valid(main.get("bubble_world")):main.bubble_world.clear_guest_visit()

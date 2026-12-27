@@ -9,6 +9,19 @@ var game
 var armed := {}
 var visits := {}
 var garden
+var _next_visit:=0
+var guest_visit:Dictionary={}
+var _guest_closed:=0
+var _guest_tick:=0
+
+func _authenticated(pl)->bool:
+	if not is_instance_valid(game) or game.guest or not game.is_playing() or pl==null or pl.leaving or not is_instance_valid(pl.pet):return false
+	var pet:Pet=pl.pet
+	if not pet.controlled or pet.puppet or Game.wallet_owner(pet)!=pl.slot or game.player(pl.slot)!=pl:return false
+	if pl.remote:
+		if not is_instance_valid(game.net) or game.net.mode!=NetCoop.Mode.HOST:return false
+		return game.net.guests.values().any(func(row):return int(row.slot)==int(pl.slot))
+	return true
 
 
 func setup(host) -> void:
@@ -19,12 +32,12 @@ func setup(host) -> void:
 
 
 func _passed(slot: int, at: Vector3) -> void:
-	if armed.has(slot) and not armed[slot].checkpoint_position().is_equal_approx(at):
+	if armed.has(slot) and (not is_instance_valid(armed[slot]) or not armed[slot].checkpoint_position().is_equal_approx(at)):
 		armed.erase(slot)
 
 
 func mountain_position(pet: Pet) -> Vector3:
-	return visits[pet].origin if visits.has(pet) else pet.global_position
+	return visits[pet].origin if visits.has(pet) else (guest_visit.origin if guest_visit.get("pet")==pet else pet.global_position)
 
 
 func contact(strike: bool, pet: Pet) -> void:
@@ -32,7 +45,7 @@ func contact(strike: bool, pet: Pet) -> void:
 		return
 	var slot := Game.input_slot(pet.prefix)
 	var pl = game.player(slot)
-	if not pl or pl.remote or pl.leaving or pl.pet != pet or pet.menu_input_blocked:
+	if not _authenticated(pl) or pl.pet != pet or pet.menu_input_blocked:
 		return
 	var hit := _strike_target(pet) if strike else _landed_brazier(pet)
 	if not hit:
@@ -44,7 +57,9 @@ func contact(strike: bool, pet: Pet) -> void:
 	Sfx.play("bell",hit.global_position,-9.0,1.55)
 	if armed.get(slot) != hit:
 		armed[slot] = hit
-		game._show_local_notice(pl,"One more hit for Bubble World!")
+		if pl.remote and game.net.has_method("bubble_notice"):
+			game.net.bubble_notice(slot)
+		elif is_instance_valid(pl.view):game._show_local_notice(pl,"One more hit for Bubble World!")
 		return
 	armed.erase(slot)
 	enter(pl)
@@ -103,12 +118,7 @@ func _veil(pl) -> ColorRect:
 	return overlay
 
 
-func enter(pl) -> void:
-	if not garden:
-		garden = Garden.new()
-		add_child(garden)
-		garden.plant()
-	var pet: Pet = pl.pet
+func _new_clock(pl)->Label:
 	var timer := Label.new()
 	timer.name = "BubbleClock"
 	timer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -120,12 +130,31 @@ func enter(pl) -> void:
 	timer.add_theme_color_override("font_outline_color",Color("302858"))
 	timer.add_theme_constant_override("outline_size",5)
 	pl.view.add_child(timer)
+	return timer
+
+func _camera_enter(pl)->void:
+	if is_instance_valid(pl.map_notice):pl.map_notice.hide()
+	if is_instance_valid(pl.route_hint):pl.route_hint.hide()
+	pl.cam.snap()
+	pl.cam.pitch = -.28
+	pl.cam.ahead = Vector3.ZERO
+
+func enter(pl) -> void:
+	if not _authenticated(pl) or not pl.pet.can_return_to_checkpoint() or visits.has(pl.pet):return
+	if not is_instance_valid(garden):
+		garden = Garden.new()
+		add_child(garden)
+		garden.plant()
+	var pet: Pet = pl.pet
+	var timer:Label=_new_clock(pl) if not pl.remote else null
+	var veil:ColorRect=_veil(pl) if not pl.remote else null
+	_next_visit+=1
 	var s := {"origin":pet.global_position, "facing":pet.facing, "pitch":pl.cam.pitch, "yaw":pl.cam.yaw,
-		"seat":pl, "remaining":DURATION, "timer":timer, "veil":_veil(pl), "last":-1,
+		"seat":pl, "remaining":DURATION, "timer":timer, "veil":veil, "last":-1,"visit_id":_next_visit,
 		"cushion":-1, "dash":0.0, "pops":0, "bounces":0, "combo":0, "chain":0.0, "best":0}
 	visits[pet] = s
 	pet.bubble_visit = self
-	Narrator.tell(pet, "bubble_world", pet)
+	if not pl.remote:Narrator.tell(pet, "bubble_world", pet)
 	pet._cancel_walter_flight()
 	pet.land_t = .0
 	pet._unassisted_drop_start = INF
@@ -143,11 +172,7 @@ func enter(pl) -> void:
 	pet.velocity = Vector3.ZERO
 	pet.global_position = CENTER + START + Vector3.RIGHT * [0,2,-2,4,-4][pl.slot-1]
 	pet.reset_physics_interpolation()
-	pl.map_notice.hide()
-	pl.route_hint.hide()
-	pl.cam.snap()
-	pl.cam.pitch = -.28
-	pl.cam.ahead = Vector3.ZERO
+	if not pl.remote:_camera_enter(pl)
 	_hud(s)
 
 
@@ -163,21 +188,28 @@ func release(pl) -> void:
 	pet.facing = s.facing
 	pet.velocity = Vector3.ZERO
 	pet.reset_physics_interpolation()
-	pl.cam.snap()
-	pl.cam.yaw = s.yaw
-	pl.cam.pitch = s.pitch
-	pl.cam.ahead = Vector3.ZERO
-	s.timer.queue_free()
-	var fade: ColorRect = s.veil
-	var t := fade.create_tween()
-	t.tween_property(fade,"modulate:a",0.0,.45)
-	t.tween_callback(fade.queue_free)
-	if visits.is_empty():
+	if not pl.remote:
+		pl.cam.snap()
+		pl.cam.yaw = s.yaw
+		pl.cam.pitch = s.pitch
+		pl.cam.ahead = Vector3.ZERO
+	_finish_hud(s)
+	if visits.is_empty() and is_instance_valid(garden):
 		garden.queue_free()
 		garden = null
 
 
+func _finish_hud(s:Dictionary)->void:
+	if is_instance_valid(s.timer):s.timer.queue_free()
+	var fade:ColorRect=s.veil
+	if is_instance_valid(fade):
+		fade.modulate.a=1.0
+		var t:=fade.create_tween()
+		t.tween_property(fade,"modulate:a",0.0,.45)
+		t.tween_callback(fade.queue_free)
+
 func _hud(s: Dictionary) -> void:
+	if not is_instance_valid(s.timer) or not is_instance_valid(s.veil):return
 	var seconds := ceili(s.remaining)
 	s.veil.modulate.a = 1.0 - smoothstep(.0,.56,minf(DURATION-s.remaining,s.remaining))
 	if s.last == seconds:
@@ -191,10 +223,11 @@ func _hud(s: Dictionary) -> void:
 
 
 func fly(pet: Pet, input: Dictionary, dt: float) -> void:
+	if game.guest or pet.puppet or not visits.has(pet):return
 	var s: Dictionary = visits[pet]
 	s.remaining -= dt
 	if s.remaining <= .00001:
-		s.veil.modulate.a = 1.0
+		if is_instance_valid(s.veil):s.veil.modulate.a = 1.0
 		release(s.seat)
 		return
 	s.chain = maxf(0.0,s.chain-dt)
@@ -270,3 +303,76 @@ func fly(pet: Pet, input: Dictionary, dt: float) -> void:
 	pet.velocity = v.limit_length(29.)
 	pet.global_position = CENTER+at
 	_hud(s)
+
+## Host sends only the actual peer's current visit. No client origin/time/
+## contacts are accepted. Ordinary Pet network snapshots own movement.
+func host_visit(slot:int)->Array:
+	var pl=game.player(slot)
+	if not _authenticated(pl) or not visits.has(pl.pet):return []
+	var s:Dictionary=visits[pl.pet]
+	return [s.visit_id,s.origin,pl.pet.global_position,pl.pet.facing,s.remaining,s.pops,s.best,s.facing]
+
+func host_garden(slot:int)->Array:
+	var row:=host_visit(slot)
+	if row.is_empty() or not is_instance_valid(garden):return []
+	return [row[0],row[4],row[5],row[6],garden.wire_state()]
+
+static func _valid_entry(row:Array)->bool:
+	return row.size()==8 and row[7] is Vector3 and row[7].is_finite() and row[7].length()<1.1 and row[0] is int and row[0]>0 and row[1] is Vector3 and row[1].is_finite() and row[1].length()<100000. and row[2] is Vector3 and row[2].is_finite() and row[2].distance_to(CENTER)<LIMIT+1. and row[3] is Vector3 and row[3].is_finite() and row[3].length()<1.1 and _valid_stats(row[4],row[5],row[6])
+
+static func _valid_stats(left,pops,best)->bool:
+	return (left is float or left is int) and is_finite(float(left)) and left>=0. and left<=DURATION and pops is int and pops>=0 and pops<100000 and best is int and best>=0 and best<=pops
+
+## Enter only on the reliable host lifecycle grant. This marks the guest
+## puppet for camera/presentation, not simulation. Same sky mesh and one
+## private clock; the host never constructs this UI for hidden remote seats.
+func guest_enter(row:Array)->bool:
+	if not is_instance_valid(game) or not game.guest or not _valid_entry(row) or int(row[0])<=_guest_closed:return false
+	if not guest_visit.is_empty():return guest_visit.visit_id==row[0]
+	var pl=game.player(1)
+	if pl==null or not is_instance_valid(pl.pet) or not pl.pet.puppet or not is_instance_valid(pl.view):return false
+	var pet:Pet=pl.pet
+	garden=Garden.new()
+	add_child(garden);garden.plant();garden.replica=true
+	guest_visit={"visit_id":row[0],"origin":row[1],"pet":pet,"seat":pl,"pitch":pl.cam.pitch,"yaw":pl.cam.yaw,
+		"remaining":float(row[4]),"pops":row[5],"best":row[6],"last":-1,"timer":_new_clock(pl),"veil":_veil(pl)}
+	_guest_tick=0
+	pet.bubble_visit=self
+	pet.net_pos=row[2];pet.global_position=row[2];pet.facing=row[3]
+	pet.reset_physics_interpolation()
+	_camera_enter(pl)
+	_hud(guest_visit)
+	return true
+
+func guest_update(tick:int,row:Array)->void:
+	if guest_visit.is_empty() or tick<=_guest_tick or row.size()!=5 or row[0]!=guest_visit.visit_id or not _valid_stats(row[1],row[2],row[3]) or not row[4] is Array:return
+	if not garden.apply_wire_state(row[4]):return
+	_guest_tick=tick
+	guest_visit.remaining=float(row[1]);guest_visit.pops=row[2];guest_visit.best=row[3]
+	guest_visit.last=-1;_hud(guest_visit)
+
+func guest_exit(id:int,at:Vector3,facing:Vector3)->bool:
+	if not is_instance_valid(game) or not game.guest or guest_visit.is_empty() or guest_visit.visit_id!=id or not at.is_finite() or at.distance_to(guest_visit.origin)>.10 or not facing.is_finite() or facing.length()>1.1:return false
+	var s:=guest_visit
+	_guest_closed=maxi(_guest_closed,id)
+	guest_visit={}
+	var p:Pet=s.pet
+	if is_instance_valid(p):
+		p.bubble_visit=null;p.net_pos=at;p.global_position=at;p.facing=facing;p.velocity=Vector3.ZERO
+		p.reset_physics_interpolation()
+		s.seat.cam.snap();s.seat.cam.yaw=s.yaw;s.seat.cam.pitch=s.pitch;s.seat.cam.ahead=Vector3.ZERO
+	_finish_hud(s)
+	if is_instance_valid(garden):garden.queue_free()
+	garden=null
+	return true
+
+func clear_guest_visit()->void:
+	if not guest_visit.is_empty():
+		var s:=guest_visit
+		if is_instance_valid(s.pet):s.pet.bubble_visit=null
+		if is_instance_valid(s.timer):s.timer.queue_free()
+		if is_instance_valid(s.veil):s.veil.queue_free()
+		guest_visit={}
+		if is_instance_valid(garden):garden.queue_free()
+		garden=null
+	_guest_closed=0;_guest_tick=0

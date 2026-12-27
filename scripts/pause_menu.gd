@@ -308,7 +308,7 @@ func _back() -> void:
 func _show(which: String, from := "") -> void:
 	if page_flipping and not _flip_swapping:
 		_cancel_page_flip()
-	if which=="track_quest" and (_compass()==null or _compass().available_fragments(by_slot)<1 or main.guest): return
+	if which=="track_quest" and (_compass()==null or _compass().available_fragments(by_slot)<1): return
 	if title_settings and which in ["extras","dev_enable","dev_cheats"]:
 		return
 	if which == "dev_cheats":
@@ -433,7 +433,7 @@ func _navigate_page(which: String, from := "") -> void:
 		return
 	if not pages.has(which) and which != "dev_cheats":
 		return
-	if which == "track_quest" and (_compass() == null or _compass().available_fragments(by_slot) < 1 or main.guest):
+	if which == "track_quest" and (_compass() == null or _compass().available_fragments(by_slot) < 1):
 		return
 	if title_settings and which in ["extras","dev_enable","dev_cheats"]:
 		return
@@ -1405,6 +1405,7 @@ func _inventory_page() -> Control:
 	col.add_child(ADVENTURE.section("THIS PLAYER",ADVENTURE.BLUE))
 	_inventory.power=ADVENTURE.card(col,"power","Power-up",ADVENTURE.GREEN,"Nothing active; power-ups are temporary.")
 	_inventory.cargo=ADVENTURE.card(col,"cargo","Quest cargo",ADVENTURE.TEAL,"Nothing carried by this player.")
+	_inventory.nearby_shop=ADVENTURE.card(col,"gold","Nearby vendor",ADVENTURE.HONEY,"Walk to a counter to see its stock.")
 	col.add_child(ADVENTURE.section("PLANNED COLLECTIONS • COMING LATER",ADVENTURE.VIOLET))
 	var planned := GridContainer.new(); planned.columns=2; planned.add_theme_constant_override("h_separation",8); planned.add_theme_constant_override("v_separation",6); col.add_child(planned)
 	ADVENTURE.card(planned,"outfit","Outfits",ADVENTURE.VIOLET)
@@ -1625,20 +1626,32 @@ func _refresh_adventure() -> void:
 		var compass=_compass()
 		var chosen:String=compass.saved_quest(by_slot) if compass else ""
 		var active:String=compass.selected_quest(by_slot) if compass else ""
-		var mask:int=main.story.save_map() if main.story and not guest else 0
+		var map_ready:bool=not guest or (compass!=null and compass.guest_ready())
+		var mask:int=compass.guest_map_mask() if guest and map_ready else (main.story.save_map() if main.story and not guest else 0)
 		for i in _fragment_slots.size(): _fragment_slots[i].modulate=Color.WHITE if mask&(1<<i) else Color(.22,.25,.28,.65)
 		var stock:int=compass.available_fragments(by_slot) if compass else 0
-		ADVENTURE.update(_inventory.map,"Host progress; not synced" if guest else "Shared permanent clues", "—" if guest else "%d / %d"%[snap.found,snap.parts])
+		ADVENTURE.update(_inventory.map,"Waiting for host" if not map_ready else "Shared permanent clues", "—" if not map_ready else "%d / 3"%[int(bool(mask&1))+int(bool(mask&2))+int(bool(mask&4))])
 		var summary:String="Find another floating fragment to track a quest." if stock==0 else "Spend one to activate a physical quest compass."
 		if not chosen.is_empty(): summary+=(" A quest is currently tracked." if chosen==active else " Your paid guide is waiting.")
-		ADVENTURE.update(_inventory.fragments,"Host stock; not synced" if guest else summary,"—" if guest else str(stock))
-		_fragment_use.disabled=guest or stock<1 or compass==null
+		ADVENTURE.update(_inventory.fragments,"Waiting for host" if not map_ready else summary,"—" if not map_ready else str(stock))
+		_fragment_use.disabled=not map_ready or stock<1 or compass==null
 		_fragment_stop.visible=not chosen.is_empty()
 		# Both landscape pages and the compact vertical menu keep Back reachable.
 		_link_inventory_practice_controls()
 		var power_name: String={"honey":"Honey Rush","gloves":"Boxing Gloves","giant":"Giant Mode"}.get(snap.power,"None")
 		ADVENTURE.update(_inventory.power,"%s • temporary, not stored"%power_name if snap.remaining>0.0 else "No active power-up. Pickups are temporary.","%ds"%ceili(snap.remaining) if snap.remaining>0.0 else "")
-		ADVENTURE.update(_inventory.cargo,"Host quest cargo; not synced" if guest else ("Carrying: "+", ".join(snap.cargo) if not snap.cargo.is_empty() else "Nothing carried by this player."))
+		var shops:Array=[]
+		var player_row=main.player(by_slot)
+		if guest and is_instance_valid(main.net):shops=main.net.guest_nearby_shops
+		elif player_row!=null and is_instance_valid(player_row.pet):shops=load("res://scripts/lan_shop_map.gd").nearby(main,player_row.pet)
+		if shops.is_empty():ADVENTURE.update(_inventory.nearby_shop,"Walk to a counter to see its stock.","")
+		else:
+			var store:Array=shops[0]
+			var goods:Dictionary=Folk.SHOP.get(store[1],{})
+			var description:String="%s • %s • %d gold" %[store[0],goods.get("item",store[1]),store[2]]
+			if store[3]==0:description+=" • %s; back in %ds"%["Thief Cat took it all" if store[5]=="thief" else "Sold out",store[6]]
+			ADVENTURE.update(_inventory.nearby_shop,description,"%d / %d"%[store[3],store[4]])
+		ADVENTURE.update(_inventory.cargo,"Carrying: "+", ".join(snap.cargo) if not snap.cargo.is_empty() else "Nothing carried by this player.")
 	elif page=="journal":
 		var objective: String="Next: find the torn map fragments."
 		var status: String="%d / %d"%[snap.found,snap.parts]
@@ -1663,7 +1676,7 @@ func _refresh_adventure() -> void:
 		ADVENTURE.update(_quest_cards.story,objective,status)
 		for id in ["delivery","hat","cheeks_drill","tiny_snowman","carl_milk_run","kids_hide_seek","gomez_barrel","granny_chimes","alf_band_practice","rocco"]: _quest_cards[id].panel.hide()
 		_quest_empty.visible=snap.jobs.is_empty()
-		_quest_empty.text="Quest progress is held by the host." if guest else "No accepted side jobs. Talk to villagers as you explore."
+		_quest_empty.text="No accepted side jobs. Talk to villagers as you explore."
 		for job: Dictionary in snap.jobs:
 			var c: Dictionary=_quest_cards[job.id]
 			c.panel.show(); c.heading.text=job.title
@@ -2843,7 +2856,7 @@ func _char(i: int, dir: int) -> void:
 		moves = "A: Belly flop\nA again: Flap and climb"
 	elif d.name == "Casey" and not main.guest and (not main.net or main.net.mode == NetCoop.Mode.OFF):
 		moves = "X: Rope-bottle swing\nRB: Swig (keyboard: C / Num 7)"
-	elif d.name == "Cheeks" and not main.guest and (not main.net or main.net.mode == NetCoop.Mode.OFF):
+	elif d.name == "Cheeks":
 		moves = "A: Small hop · A again: Baby Cheeks boost\nX in Chick Camp: Rally the squad\nRB: Honk (keyboard: C / Num 7)"
 	roster_blurb=BLURBS.get(d.name,"")
 	roster_moves=moves

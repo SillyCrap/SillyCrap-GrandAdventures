@@ -605,7 +605,7 @@ func _puppet_step(dt: float) -> void:
 		cur_anim = net_anim
 		anim.play(net_anim, 0.15)
 	var moved := Vector2(global_position.x - before.x, global_position.z - before.z).length()
-	if moved > 0.001 and global_position.distance_to(get_meta("last_press", Vector3.INF)) > 0.35:
+	if not bubble_visit and moved > 0.001 and global_position.distance_to(get_meta("last_press", Vector3.INF)) > 0.35:
 		set_meta("last_press", global_position)
 		_press(global_position, body_h * 0.24, 0.3, 0.25)                   # (the snow still gets trodden here)
 
@@ -1065,7 +1065,7 @@ func _physics_process(dt: float) -> void:
 		_casey_dust_wait = maxf(0.0,_casey_dust_wait-dt)
 		if is_instance_valid(_casey_bottle):
 			_casey_bottle.overdrive = _casey_overdrive.bottle_trail
-	if bubble_visit:
+	if bubble_visit and not puppet:
 		Powers.tick(self,dt)
 		bubble_visit.fly(self,_read_input(),dt)
 		_animate(dt)
@@ -1492,8 +1492,7 @@ func _cheeks_honk(inp: Dictionary, grounded: bool) -> void:
 	if not inp.get("signature", false) and not is_finite(_cheeks_honk_fire) and not posing:
 		return
 	var main = get_tree().get_first_node_in_group(GameGraphics.HOST_GROUP)
-	var offline: bool = main != null and not main.guest and (not main.net or main.net.mode == NetCoop.Mode.OFF)
-	var valid: bool = offline and not inp.action and grounded and controlled and not menu_input_blocked and can_return_to_checkpoint() \
+	var valid: bool = Specials.authoritative_player(self,main) and not inp.action and grounded and controlled and not menu_input_blocked and can_return_to_checkpoint() \
 		and not _on_ride_surface(self) and not (rig and rig.ragdolling) and not celebrating \
 		and butt <= 0.0 and charging <= 0.0 and not winding and squish_t <= 0.0 \
 		and Vector2(velocity.x, velocity.z).length_squared() < 1.20 and velocity.y <= 0.1

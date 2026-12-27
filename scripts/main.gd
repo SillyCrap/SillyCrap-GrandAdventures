@@ -1383,7 +1383,7 @@ func _input(e: InputEvent) -> void:
 
 
 func _check_summit() -> void:
-	if state != State.PLAYING or (story and story.beaten):
+	if guest or state != State.PLAYING or (story and story.beaten):
 		return
 	for pl in players:
 		if not pl.leaving and not level.summit.inside.has(pl.pet):

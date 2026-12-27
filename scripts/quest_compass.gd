@@ -16,6 +16,56 @@ var _purchased := {}
 var _credited := 0
 var _collected := {}
 var _pickups := {}
+# Guest state is a projection only, never written into saved stock or quest state.
+var _remote_view: Dictionary = {}
+var _guest_marker: Node3D
+
+func guest_ready() -> bool:
+	return not _remote_view.is_empty()
+
+func guest_map_mask() -> int:
+	return int(_remote_view.get("mask",0))
+
+func clear_remote_view() -> void:
+	_remote_view.clear()
+	if is_instance_valid(_guest_marker):_guest_marker.queue_free()
+	_guest_marker=null
+
+func apply_remote_view(row: Dictionary) -> void:
+	if not is_instance_valid(main) or not main.guest:return
+	_remote_view=row.duplicate(true)
+	var collected:Array=row.get("collected",[])
+	for id in _pickups.keys():
+		if id in collected:
+			_pickups[id].queue_free()
+			_pickups.erase(id)
+
+func projection_for(slot: int) -> Dictionary:
+	var options:Array[String]=[]
+	for id in IDS:
+		if _quest_active(id,slot) and target_position(slot,id).is_finite():options.append(id)
+	var chosen := saved_quest(slot)
+	var at := target_position(slot,chosen) if not chosen.is_empty() else Vector3.INF
+	return {"count":available_fragments(slot),"chosen":chosen,"target":at if at.is_finite() else null,
+		"options":options,"mask":main.story.save_map() if is_instance_valid(main.story) else 0,"collected":_collected.keys()}
+
+func _guest_local_slot(slot:int)->bool:
+	return is_instance_valid(main) and main.guest and slot==1 and is_instance_valid(main.net) and main.net.is_guest()
+
+func _seat_marker(slot:int)->void:
+	var pl=_seat(slot)
+	if pl!=null and not pl.remote and not _markers.has(slot):_markers[slot]=_make_marker(slot)
+
+func _update_guest_marker()->void:
+	var active:bool=_guest_local_slot(1) and main.is_playing() and _remote_view.get("target") is Vector3 and _remote_view.get("target").is_finite()
+	if not active:
+		if is_instance_valid(_guest_marker):_guest_marker.hide()
+		return
+	var pl=main.player(1)
+	if pl==null or pl.leaving or not is_instance_valid(pl.pet):return
+	if not is_instance_valid(_guest_marker):_guest_marker=_make_marker(1)
+	_update_marker(_guest_marker,pl.pet,_remote_view.target,1,true)
+
 # Stable IDs at actual town residents' walkable home positions. Extra slips
 # are ordinary travel paper, not the three permanent pieces of the old map.
 const PICKUP_ANCHORS := {
@@ -27,13 +77,13 @@ const PICKUP_ANCHORS := {
 }
 
 func available_fragments(slot: int = 1) -> int:
-	return int(_stocks.get(slot, 0))
+	return int(_remote_view.get("count",0)) if _guest_local_slot(slot) else (0 if is_instance_valid(main) and main.guest else int(_stocks.get(slot, 0)))
 
 func _owner_slot(body) -> int:
 	if not is_instance_valid(main) or not main.is_playing() or main.guest:
 		return 0
 	for pl in main.players:
-		if pl.pet == body and not pl.remote and not pl.leaving:
+		if pl.pet == body and not pl.leaving and body is Pet and body.controlled and not body.puppet:
 			return int(pl.slot)
 	return 0
 
@@ -46,6 +96,7 @@ func can_buy_fragment(slot: int, customer) -> bool:
 	return slot >= 1 and slot <= 5 and _owner_slot(customer) == slot and customer is Pet and Game.wallet_owner(customer) == slot and not customer.fainted and not customer.roster_dormant and customer.bubble_visit == null and int(_purchased.get(slot, 0)) < MAX_PURCHASED
 
 func credit_purchase(slot: int) -> void:
+	if not is_instance_valid(main) or main.guest:return
 	if slot >= 1 and slot <= 5 and int(_purchased.get(slot, 0)) < MAX_PURCHASED:
 		_purchased[slot] = int(_purchased.get(slot, 0)) + 1
 		_credit(slot)
@@ -56,11 +107,13 @@ func _safe_count(value: Variant, cap: int) -> int:
 	return int(clampf(float(value), 0.0, float(cap)))
 
 func credit_story(index: int, collector) -> void:
+	if not is_instance_valid(main) or main.guest:return
 	if index >= 0 and index < 3 and not (_credited & (1 << index)):
 		_credited |= 1 << index
 		_credit(_owner_slot(collector))
 
 func to_save() -> Dictionary:
+	if is_instance_valid(main) and main.guest:return {}
 	var tracked := {}
 	# Read the reserved paid selection regardless of whether that seat or its
 	# target is presently loaded. Quest completion, not absence, ends payment.
@@ -76,6 +129,7 @@ func to_save() -> Dictionary:
 	return {"stocks": stocks, "purchased": purchased, "credited": _credited, "collected": _collected.keys(), "tracked": tracked}
 
 func restore(data, legacy_mask: int) -> void:
+	if is_instance_valid(main) and main.guest:return
 	for slot in _selected.keys():
 		clear_quest(slot)
 	_pending.clear()
@@ -132,7 +186,7 @@ func _build_pickups() -> void:
 	if not is_instance_valid(main) or not is_instance_valid(main.folk):
 		return
 	for id in PICKUP_ANCHORS:
-		if _collected.has(id) or _pickups.has(id):
+		if _collected.has(id) or _pickups.has(id) or (main.guest and id in _remote_view.get("collected",[])):
 			continue
 		var npc = main.folk.by_name.get(PICKUP_ANCHORS[id])
 		if not _live(npc):
@@ -186,7 +240,7 @@ func _seat(slot: int):
 	if not is_instance_valid(main) or main.guest or not main.is_playing():
 		return null
 	var pl = main.player(slot)
-	if pl == null or pl.remote or pl.leaving or not is_instance_valid(pl.pet):
+	if pl == null or pl.leaving or not is_instance_valid(pl.pet) or not pl.pet.controlled or pl.pet.puppet:
 		return null
 	return pl
 
@@ -252,6 +306,9 @@ func _target(slot: int, quest_id: String):
 ## Opening guidance is an authored coordinate, not an invented invisible
 ## scene actor. Existing side jobs keep their real live-node targets.
 func target_position(slot: int, quest_id: String) -> Vector3:
+	if _guest_local_slot(slot):
+		var at = _remote_view.get("target")
+		return at if quest_id==_remote_view.get("chosen","") and at is Vector3 else Vector3.INF
 	if quest_id=="opening":
 		return Game.opening_chapter.guide_point(main,Game) if _seat(slot)!=null else Vector3.INF
 	var target = _target(slot,quest_id)
@@ -265,7 +322,6 @@ func _quest_active(id: String, slot: int) -> bool:
 		return false
 	match id:
 		"tarot_medusa":
-			if main.net and main.net.mode!=NetCoop.Mode.OFF:return false
 			var entry:Dictionary=Game.tarot_progression.state(slot)
 			return entry.get("phase","")=="found" and int(entry.get("card",0))>1 and int(entry.get("card",0)) in Game.tarot_for(slot)
 		"opening":
@@ -273,23 +329,28 @@ func _quest_active(id: String, slot: int) -> bool:
 		"story":
 			return is_instance_valid(main.story) and not main.story.beaten
 		"delivery", "hat", "cheeks_drill":
-			return is_instance_valid(main.quests) and main.quests.state.get(id) == "on"
+			return is_instance_valid(main.quests) and main.quests.state.get(id) == "on" and int(main.quests.carrier_seat.get(id,1))==slot
 		"tiny_snowman", "carl_milk_run", "kids_hide_seek", "gomez_barrel", "granny_chimes", "alf_band_practice":
 			return is_instance_valid(main.quests) and main.quests.state.get(id)=="on" and main.quests.carrier_seat.get(id,0)==slot
 		"rocco":
 			if is_instance_valid(main.quests):
 				var job = main.quests.rocco_job
-				return is_instance_valid(job) and job.stage in [ROCCO.Stage.FIND, ROCCO.Stage.RETURN]
+				return is_instance_valid(job) and job.carrier_seat==slot and job.stage in [ROCCO.Stage.FIND, ROCCO.Stage.RETURN]
 	return false
 
 func saved_quest(slot: int) -> String:
+	if _guest_local_slot(slot):return str(_remote_view.get("chosen",""))
 	var id: String = _selected.get(slot, _pending.get(slot, ""))
 	return id if _quest_active(id,slot) else ""
 
 func can_track(slot: int, quest_id: String) -> bool:
-	return available_fragments(slot) > 0 and quest_id in IDS and target_position(slot,quest_id).is_finite()
+	if _guest_local_slot(slot):return available_fragments(slot)>0 and quest_id in _remote_view.get("options",[])
+	return available_fragments(slot) > 0 and quest_id in IDS and _quest_active(quest_id,slot) and target_position(slot,quest_id).is_finite()
 
 func select_quest(slot: int, quest_id: String) -> bool:
+	if _guest_local_slot(slot):
+		return main.net.request_map_guide(quest_id) if can_track(slot,quest_id) else false
+	if _seat(slot)==null or not _quest_active(quest_id,slot):return false
 	if selected_quest(slot) == quest_id and quest_id != "":
 		return true
 	# Restored guide may become ready before the next process tick.
@@ -301,12 +362,13 @@ func select_quest(slot: int, quest_id: String) -> bool:
 		_stocks[slot] = available_fragments(slot) - 1
 	_pending.erase(slot)
 	_selected[slot] = quest_id
-	if not _markers.has(slot):
-		_markers[slot] = _make_marker(slot)
+	_seat_marker(slot)
 	_update(slot, 0.0)
 	return true
 
 func clear_quest(slot: int) -> void:
+	if _guest_local_slot(slot):
+		main.net.request_map_guide("");return
 	_pending.erase(slot)
 	_selected.erase(slot)
 	if _markers.has(slot):
@@ -315,13 +377,15 @@ func clear_quest(slot: int) -> void:
 		_markers.erase(slot)
 
 func selected_quest(slot: int) -> String:
-	var id: String = _selected.get(slot, "")
-	if id.is_empty() or not target_position(slot,id).is_finite():
+	var id: String = str(_remote_view.get("chosen","")) if _guest_local_slot(slot) else _selected.get(slot, "")
+	if id.is_empty() or (not _guest_local_slot(slot) and not _quest_active(id,slot)) or not target_position(slot,id).is_finite():
 		return ""
 	return id
 
 func _process(dt: float) -> void:
 	_clock += dt
+	if main.guest:
+		_update_guest_marker();return
 	if main.is_playing() and not main.guest:
 		for id in _pickups:
 			var a: Area3D = _pickups[id]
@@ -336,7 +400,7 @@ func _process(dt: float) -> void:
 			elif _seat(slot) != null and target_position(slot,id).is_finite():
 				_pending.erase(slot)
 				_selected[slot] = id
-				if not _markers.has(slot):_markers[slot] = _make_marker(slot)
+				_seat_marker(slot)
 	for slot in _selected.keys():
 		_update(slot, dt)
 
@@ -344,16 +408,23 @@ func _update(slot: int, _dt: float) -> void:
 	var pl = _seat(slot)
 	var id: String = _selected.get(slot,"")
 	var at := target_position(slot,id)
-	if pl == null or not at.is_finite():
+	if pl == null or not at.is_finite() or not _quest_active(id,slot):
 		clear_quest(slot)
 		if _quest_active(id,slot):_pending[slot]=id
 		return
-	var p = pl.pet
-	var marker: Node3D = _markers[slot]
-	marker.visible = not (p.bubble_visit != null or p.fainted or p.frozen or p.roster_dormant or p.puppet or not p.controlled or p.menu_input_blocked or p.has_meta("dev_encounter_practice"))
+	if pl.remote:
+		if _markers.has(slot):
+			_markers[slot].queue_free();_markers.erase(slot)
+		return
+	_seat_marker(slot)
+	var marker:Node3D=_markers[slot]
+	_update_marker(marker,pl.pet,at,slot,false)
+
+func _update_marker(marker:Node3D,p,at:Vector3,slot:int,guest_visual:bool)->void:
+	marker.visible = not (p.bubble_visit != null or p.fainted or p.frozen or p.roster_dormant or (not guest_visual and (p.puppet or not p.controlled)) or p.menu_input_blocked or p.has_meta("dev_encounter_practice"))
 	if not marker.visible:
 		return
-	var forward: Vector3 = p.facing
+	var forward: Vector3 = Vector3.FORWARD.rotated(Vector3.UP,p.net_yaw) if guest_visual else p.facing
 	forward.y = 0
 	forward = forward.normalized()
 	var drift := sin(_clock * 2.1 + slot * 1.37) * .065
@@ -394,8 +465,8 @@ func _make_marker(slot: int) -> Node3D:
 	sheet.size = Vector2(.60, .56)
 	var paper := StandardMaterial3D.new()
 	var first := 1
-	for i in range(main.story.PIECES):
-		if main.story.save_map() & (1 << i):
+	for i in range(3):
+		if (guest_map_mask() if main.guest else main.story.save_map()) & (1 << i):
 			first = i + 1
 			break
 	paper.albedo_texture = load("res://assets/textures/map_piece_%d.png" % first)

@@ -656,7 +656,7 @@ func sell(keeper: Npc, customer: Node3D) -> bool:
 func shop_pitch(keeper: Npc, what: String) -> String:
 	var item: Dictionary = SHOP.get(what,{})
 	if item.is_empty(): return ""
-	var status: Dictionary = shop_stock.status(SHOP_STOCK.item_key(keeper.char_name,what))
+	var status: Dictionary = main.net.guest_shop_status(keeper.char_name,what) if main and main.guest and is_instance_valid(main.net) else shop_stock.status(SHOP_STOCK.item_key(keeper.char_name,what))
 	if not status.is_empty() and status.quantity == 0:
 		if status.cause == "thief":
 			return "That rotten Thief Cat took every one! Back in %d seconds." % status.seconds
@@ -672,6 +672,11 @@ func sell_as(keeper: Npc, what: String, customer: Node3D) -> bool:
 	var id: String = SHOP_STOCK.item_key(keeper.char_name,what)
 	var seat: int = g.wallet_owner(customer)
 	var status: Dictionary = shop_stock.status(id)
+	# All purchases, even legacy unmetered treats, require the real host
+	# registered counter and living numbered controlled Pet in reach.
+	var player = main.player(seat) if is_instance_valid(main) else null
+	var eligible:bool = is_instance_valid(customer) and customer is Pet and player != null and not player.leaving and player.pet == customer and customer.controlled and not customer.puppet and not customer.fainted and not customer.roster_dormant and customer.bubble_visit==null and keeper.visible and not keeper.hidden_for_player and by_name.get(keeper.char_name)==keeper and keeper.is_inside_tree() and customer.is_inside_tree() and keeper.global_position.distance_to(customer.global_position)<=4.0 and main.is_playing()
+	if not eligible:return false
 	var is_map := what == "market_map"
 	# A map must originate from a real protected vendor, never the old
 	# unstocked fallback. Check exact identity and numbered local owner
@@ -680,8 +685,6 @@ func sell_as(keeper: Npc, what: String, customer: Node3D) -> bool:
 		return false
 	var paid: bool
 	if not status.is_empty():
-		var player = main.player(seat) if main != null else null
-		var eligible: bool = is_instance_valid(customer) and player != null and not player.leaving and player.pet == customer and customer.get("controlled") == true and not keeper.hidden_for_player and keeper.is_inside_tree() and customer.is_inside_tree() and keeper.global_position.distance_to(customer.global_position) <= 4.0 and main.is_playing()
 		var result: String = shop_stock.purchase(id,seat,eligible,true,func(price:int,owner:int):return g.spend_gold(price,owner))
 		if result == "sold_out":
 			keeper.say(shop_pitch(keeper,what))
@@ -803,13 +806,13 @@ var seek_t := 0.0
 var patrol: HoneyPatrol
 ## Now and then someone spots a power-up lying about and goes for it.
 func _process(dt: float) -> void:
-	# No new network state: only the local game (including split-screen) can
-	# unlock the gym. Track mode changes so an already-open gate doesn't
-	# disagree with the unmodified remote client's closed gate.
-	var local := bear_gym_available()
-	if local != _bear_gate_local_game:
-		_bear_gate_local_game = local
-		_request_bear_gate(_bear_gate_map_complete and local)
+	# The host owns physical admission, including a pending safe closure.
+	# A client never derives gate collision from its local map.
+	var authority := bear_gym_available()
+	if authority != _bear_gate_local_game:
+		_bear_gate_local_game = authority
+		if authority:
+			_request_bear_gate(_bear_gate_map_complete)
 	if main and main.guest:
 		return                                                          # (the host's townsfolk do the thinking)
 	if main and main.is_playing():
@@ -1213,14 +1216,21 @@ func _cave(at: Vector3) -> void:
 
 
 func bear_gym_available() -> bool:
-	var peer := multiplayer.multiplayer_peer
-	return peer == null or peer is OfflineMultiplayerPeer
+	return main != null and not main.guest and (not main.net or main.net.mode != NetCoop.Mode.CLIENT)
 
 
 func set_bear_gate(map_complete: bool) -> void:
 	_bear_gate_map_complete = map_complete
 	_bear_gate_local_game = bear_gym_available()
-	_request_bear_gate(map_complete and _bear_gate_local_game)
+	if _bear_gate_local_game:
+		_request_bear_gate(map_complete)
+
+
+## The authenticated host sends the actual open state, not just a map count.
+## Ignore local trap detection on a puppet view; the host has the real bodies.
+func apply_network_bear_gate(open: bool) -> void:
+	if main != null and main.guest:
+		_request_bear_gate(open)
 
 
 func _request_bear_gate(open: bool) -> void:
@@ -1237,8 +1247,8 @@ func bear_gate_is_open() -> bool:
 func _refresh_bear_gate() -> void:
 	if _bear_gate_requested == _bear_gate_open or not is_instance_valid(bear_gate):
 		return
-	if not _bear_gate_requested and main:
-		# A map reset (or starting a network session) must not trap a player
+	if not _bear_gate_requested and main and not main.guest:
+		# A map reset must not trap a player
 		# already inside. Wait for the vault and threshold to clear.
 		for p: Pet in main.all_pets():
 			if is_instance_valid(p) and p.visible:

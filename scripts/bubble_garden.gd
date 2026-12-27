@@ -16,6 +16,8 @@ var missing := {}
 var orbs: Array[Node3D] = []
 var squash := PackedVector2Array()
 var clock := 0.0
+var replica:=false
+var _wire_initialized:=false
 var bead := SphereMesh.new()
 var soap := ShaderMaterial.new()
 var shine := StandardMaterial3D.new()
@@ -181,10 +183,12 @@ func _path(i: int,t: float) -> Vector3:
 
 
 func press(index: int, impact: float) -> void:
+	if replica:return
 	squash[index] = Vector2(squash[index].x,-clampf(impact*.49,6.,11.))
 
 
 func pop_near(chest: Vector3) -> Vector3:
+	if replica:return Vector3.INF
 	for orb in orbs:
 		if orb.visible and chest.distance_squared_to(orb.position)<pow(orb.scale.x+.56,2.):
 			orb.hide()
@@ -226,7 +230,7 @@ func _physics_process(dt: float) -> void:
 		orbs[i].position = _path(i,clock)
 	pearls.rotation.y = clock*.087
 	for i in missing.keys():
-		if clock >= missing[i]:
+		if not replica and clock >= missing[i]:
 			pearls.multimesh.set_instance_transform(i,pearl_shapes[i])
 			missing.erase(i)
 	for i in pillows.size():
@@ -241,3 +245,41 @@ func _physics_process(dt: float) -> void:
 		squash[i] = state
 		var side := 1.-state.x*.4
 		pillows[i].scale = Vector3(side,.51*(1.+state.x),side)*pads[i].w
+
+## Small host visual snapshot. A zero orb byte denotes a pop, otherwise
+## quantized visible scale; missing pearls are indices. Physics remains host.
+func wire_state()->Array:
+	var scales:=PackedByteArray()
+	for orb in orbs:scales.append(clampi(roundi(orb.scale.x*100.),1,254) if orb.visible else 0)
+	return [clock,scales,PackedByteArray(missing.keys()),squash]
+
+func apply_wire_state(row:Array)->bool:
+	if not replica or row.size()!=4 or not (row[0] is float or row[0] is int) or not is_finite(float(row[0])) or row[0]<0. or row[0]>864000. or not row[1] is PackedByteArray or row[1].size()!=orbs.size() or not row[2] is PackedByteArray or row[2].size()>pearl_shapes.size() or not row[3] is PackedVector2Array or row[3].size()!=pads.size():return false
+	for i in row[2]:
+		if i>=pearl_shapes.size():return false
+	for v in row[3]:
+		if not v.is_finite() or absf(v.x)>2. or absf(v.y)>35.:return false
+	clock=float(row[0])
+	for i in orbs.size():
+		var orb:=orbs[i]
+		orb.position=_path(i,clock)
+		var show_orb:bool=row[1][i]>0
+		if _wire_initialized and orb.visible and not show_orb:_spray(orb.position)
+		orb.visible=show_orb
+		if show_orb:orb.scale=Vector3.ONE*float(row[1][i])*.01
+	for i in pearl_shapes.size():
+		var absent:bool=i in row[2]
+		if absent and not missing.has(i):
+			if _wire_initialized:_spray(pearls.transform*pearl_shapes[i].origin)
+			missing[i]=INF
+			pearls.multimesh.set_instance_transform(i,_ball(Vector3.ZERO,Vector3.ZERO))
+		elif not absent and missing.has(i):
+			missing.erase(i);pearls.multimesh.set_instance_transform(i,pearl_shapes[i])
+	pearls.rotation.y=clock*.087
+	squash=row[3]
+	for i in pads.size():
+		var x:=squash[i].x
+		var side:=1.-x*.4
+		pillows[i].scale=Vector3(side,.51*(1.+x),side)*pads[i].w
+	_wire_initialized=true
+	return true

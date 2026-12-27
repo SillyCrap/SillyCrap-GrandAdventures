@@ -17,10 +17,12 @@ var _clock := 0.0
 var _scan := 0.0
 var _reset_left := 0.0
 var _first := true
+var _replica_knocked:=-1
 
 static func install(outpost: Node3D, high: Node3D) -> Node3D:
 	var yard := new()
 	yard.name = "RidgeSnowYard"
+	yard.add_to_group(&"lan_police_state")
 	yard.land = high
 	outpost.add_child(yard)
 	return yard
@@ -29,6 +31,11 @@ static func install(outpost: Node3D, high: Node3D) -> Node3D:
 func _process(dt: float) -> void:
 	_scan -= dt
 	var main = get_tree().get_first_node_in_group(GameGraphics.HOST_GROUP)
+	if main!=null and main.guest:
+		if snowman!=null:
+			_clock=fposmod(_clock+dt,30.)
+			for i in _kids.size():_pose(i)
+		return
 	if _scan <= 0.0:
 		_scan = .28
 		var close := _near(main,WAKE if snowman==null else KEEP)
@@ -54,7 +61,7 @@ func _near(main, reach: float) -> bool:
 		return false
 	var at := _seat(CENTER)
 	for slot in main.players:
-		if slot.remote or slot.leaving or not is_instance_valid(slot.pet):
+		if slot.leaving or not is_instance_valid(slot.pet):
 			continue
 		if slot.pet.controlled and not slot.pet.puppet and slot.pet.global_position.distance_squared_to(at) < reach*reach:
 			return true
@@ -153,9 +160,12 @@ func _pose(i: int) -> void:
 
 func _check_contact(main) -> void:
 	for slot in main.players:
-		if slot.remote or slot.leaving or not is_instance_valid(slot.pet):
+		if slot.leaving or not is_instance_valid(slot.pet):
 			continue
 		var p = slot.pet
+		if slot.remote:
+			var net=main.get("net")
+			if not is_instance_valid(net) or not net.has_method("snow_remote_ready") or not net.snow_remote_ready(slot.slot):continue
 		if not p.controlled or p.puppet or p.fainted or p.global_position.distance_squared_to(snowman.global_position) >= 1.83:
 			continue
 		if p.charging > 0.0 or p.butt > 0.0 or (p.power_t-p.last_action_t < .15):
@@ -173,3 +183,31 @@ func crush_from_patrol() -> bool:
 
 func can_work()->bool:
 	return not is_instance_valid(patrol_lane) or not is_instance_valid(snowman) or patrol_lane.rebuild_safe(snowman.global_position)
+
+func police_network_key()->String:
+	return "ridge_yard"
+
+func police_network_anchor()->Vector3:
+	return _seat(CENTER)
+
+func police_network_state()->Array:
+	return [is_instance_valid(snowman),snowman.progress if is_instance_valid(snowman) else 0.,_reset_left,_clock,snowman.knocked if is_instance_valid(snowman) else 0]
+
+func apply_police_network_state(row:Array)->void:
+	var main=get_tree().get_first_node_in_group(GameGraphics.HOST_GROUP)
+	if main==null or not main.guest or row.size()!=5 or not row[0] is bool or not row[4] is int:return
+	for i in [1,2,3]:
+		if not (row[i] is float or row[i] is int) or not is_finite(float(row[i])):return
+	if not row[0]:clear_police_network_state();return
+	if snowman==null:_wake()
+	if not is_instance_valid(snowman):return
+	if _replica_knocked>=0 and int(row[4])>_replica_knocked:snowman.knock_down()
+	_replica_knocked=int(row[4])
+	snowman.progress=clampf(float(row[1]),0.,1.);snowman._shape()
+	_reset_left=clampf(float(row[2]),0.,2.)
+	_clock=fposmod(float(row[3]),30.)
+	for i in _kids.size():_pose(i)
+
+func clear_police_network_state()->void:
+	_replica_knocked=-1
+	if snowman!=null:_sleep()

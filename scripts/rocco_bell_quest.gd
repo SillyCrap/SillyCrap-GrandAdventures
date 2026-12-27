@@ -21,6 +21,7 @@ var clapper: MeshInstance3D
 var referee: Npc
 var carrier: Pet
 var carrier_seat := 1
+var remote_claim:=false
 var carried_prop: Node3D
 var prompt: Label3D
 var clue: Label3D
@@ -62,7 +63,7 @@ func _clear_carried() -> void:
 
 
 func _sync_carrier() -> void:
-	var p := CARRIER_SEATS.pet_for(main, carrier_seat)
+	var p := CARRIER_SEATS.pet_for(main,carrier_seat,not remote_claim)
 	carrier = p
 	if is_instance_valid(carried_prop) and p != null and carried_prop.get_parent() == p.model_root:
 		return
@@ -138,7 +139,7 @@ func _sync_cache_visual(dt:float)->void:
 	var distance:=radius*radius
 	for pl in main.players:
 		var p:Pet=pl.pet
-		if not is_instance_valid(p) or not p.controlled or p.puppet or p.fainted:continue
+		if not CARRIER_SEATS.eligible(main,p) or p!=CARRIER_SEATS.pet_for(main,carrier_seat,not remote_claim):continue
 		var d:=p.global_position.distance_squared_to(cache.global_position)
 		if d<distance:distance=d;nearest=p
 	if not is_instance_valid(nearest):
@@ -151,7 +152,7 @@ func _sync_cache_visual(dt:float)->void:
 	if _cache_drop.step(dt):cache_delivered=true
 
 func step(_dt: float, seen: Dictionary) -> void:
-	if not is_instance_valid(referee) or not is_instance_valid(cache):
+	if main.guest or not is_instance_valid(referee) or not is_instance_valid(cache):
 		return
 	_credit_delay=maxf(0.0,_credit_delay-_dt)
 	_sync_cache_visual(_dt)
@@ -161,11 +162,11 @@ func step(_dt: float, seen: Dictionary) -> void:
 	clue.hide()
 	for pl in main.players:
 		var p: Pet=pl.pet
-		if not is_instance_valid(p) or not p.controlled or p.puppet or p.fainted:
+		if not CARRIER_SEATS.eligible(main,p,true):
 			continue
 		var dist:=p.global_position.distance_to(referee.global_position)
 		var clue_dist:=p.global_position.distance_to(cache.global_position)
-		var pressed: bool=p.power_t-p.last_interact_t<.20 and seen.get(p,-1.0)!=p.last_interact_t
+		var pressed: bool=p.power_t-p.last_interact_t>=0. and p.power_t-p.last_interact_t<.20 and seen.get(p,-1.0)!=p.last_interact_t
 		if stage==Stage.FIND and clue_dist<6.5:
 			clue.text="Pick up the bell clapper" if clue_dist<PICK_RANGE and is_instance_valid(_cache_drop) and _cache_drop.can_pick_up() else ("Red ribbon" if cache_delivered else "Watch the Thief Cat")
 			clue.show()
@@ -174,7 +175,7 @@ func step(_dt: float, seen: Dictionary) -> void:
 			prompt.show()
 		if not pressed or _credit_delay>0.0:
 			continue
-		if stage==Stage.FIND and clue_dist<PICK_RANGE and cache_delivered and is_instance_valid(_cache_drop) and _cache_drop.can_pick_up():
+		if stage==Stage.FIND and p==CARRIER_SEATS.pet_for(main,carrier_seat,not remote_claim) and clue_dist<PICK_RANGE and cache_delivered and is_instance_valid(_cache_drop) and _cache_drop.can_pick_up():
 			seen[p]=p.last_interact_t
 			_pickup(p)
 			break
@@ -190,6 +191,9 @@ func _talk(p: Pet) -> void:
 	referee.facing=atan2(delta.x,delta.z)
 	match stage:
 		Stage.OFFER:
+			var seat:=CARRIER_SEATS.owner(main,p)
+			if seat<=0:return
+			carrier_seat=seat;remote_claim=main.player(seat).remote
 			stage=Stage.FIND
 			Narrator.tell(p, "job_bell", p)
 			referee.say("No clapper, no ding. The wind knocked it loose and that cat ran off with it. Look for my red ribbon on the east shelf. Three gold if you bring it back.")
@@ -205,10 +209,10 @@ func _talk(p: Pet) -> void:
 
 
 func _pickup(p: Pet) -> void:
-	if stage!=Stage.FIND or not cache_delivered or not is_instance_valid(_cache_drop) or not _cache_drop.can_pick_up():return
+	if stage!=Stage.FIND or not CARRIER_SEATS.eligible(main,p,true) or p!=CARRIER_SEATS.pet_for(main,carrier_seat,not remote_claim) or not cache_delivered or not is_instance_valid(_cache_drop) or not _cache_drop.can_pick_up():return
 	_credit_delay=.58
 	stage=Stage.RETURN
-	carrier_seat = CARRIER_SEATS.owner(main, p)
+	if not remote_claim:carrier_seat=CARRIER_SEATS.owner(main,p)
 	_sync_carrier()
 	if p.speech:
 		p.speech.say("Found the bell's ding!")
@@ -217,6 +221,8 @@ func _pickup(p: Pet) -> void:
 
 
 func _finish(p: Pet) -> void:
+	if stage!=Stage.RETURN or not CARRIER_SEATS.eligible(main,p,true) or p!=carrier:return
+	carrier_seat=CARRIER_SEATS.owner(main,p)
 	stage=Stage.DONE
 	reward_count+=1
 	Narrator.tell(p, "job_bell_done", p)
@@ -232,6 +238,8 @@ func _finish(p: Pet) -> void:
 	_refresh()
 	if is_instance_valid(ring_animation):
 		ring_animation.play("restored_ring")
+	var net=main.get("net")
+	if is_instance_valid(net) and net.has_method("side_job_cue"):net.side_job_cue(carrier_seat,"rocco",bell.global_position,0)
 	var at:=bell.global_position
 	get_tree().create_timer(.22,false).timeout.connect(_strike.bind(at,1.07))
 	get_tree().create_timer(.68,false).timeout.connect(_strike.bind(at,.88))
@@ -252,6 +260,8 @@ func _strike(at: Vector3, pitch: float) -> void:
 
 
 func _note(value: String, p: Pet) -> void:
+	var net=main.get("net")
+	if is_instance_valid(net) and net.has_method("side_job_note"):net.side_job_note(Game.wallet_owner(p),value)
 	if main.has_method("folk_note"):
 		main.folk_note(value,p.global_position)
 

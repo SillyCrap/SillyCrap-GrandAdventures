@@ -79,6 +79,8 @@ const QUEEN_RETURN := "Still sticky down here, I know. The way out is over the l
 
 var main
 var state := {}                      # job -> "" (not taken), "on", "done"
+var remote_claims:Dictionary={} # keep remote owner seat through departure/save
+var completed_seats:Dictionary={}
 var carrier_seat := {}               # job -> preferred controller slot, not a character model
 var hat_recovered := false
 var hat_delivered := false  # durable reveal milestone; no replay when returning
@@ -121,6 +123,17 @@ var _alf_cue_until := -1.0
 var _alf_last_cue := -100.0
 var _alf_cue_actor: Node3D
 
+
+func _job_pet(id:String)->Pet:
+	var slot:int=carrier_seat.get(id,0)
+	if slot<1 or slot>5:return null
+	var strict:bool=remote_claims.get(id,false) or id in [SNOWMAN_JOB,MILK_JOB,HIDE_JOB,GOMEZ_JOB,GRANNY_JOB,ALF_JOB]
+	return CARRIER_SEATS.pet_for(main,slot,not strict)
+
+func _fresh(p:Pet)->bool:
+	if not CARRIER_SEATS.eligible(main,p,true):return false
+	var age:float=p.power_t-p.last_interact_t
+	return age>=0. and age<.2 and _seen.get(p,-1.)!=p.last_interact_t
 
 func _configure_schedule() -> void:
 	var rows := {}
@@ -167,13 +180,13 @@ func _connect_trial() -> void:
 
 func _on_trial_started(p:Pet) -> void:
 	if main.guest or not main.is_playing() or state.get("cheeks_drill")!="on" or trial_done:return
-	var owner=CARRIER_SEATS.pet_for(main,carrier_seat.get("cheeks_drill",1))
-	if p==owner and p.controlled and not p.puppet:
+	var owner=_job_pet("cheeks_drill")
+	if p==owner and CARRIER_SEATS.eligible(main,p,true):
 		_trial_started_pet=p.get_instance_id()
 
 func _on_trial_finished(p:Pet, _seconds:float) -> void:
 	if main.guest or not main.is_playing() or state.get("cheeks_drill")!="on" or trial_done:return
-	if p.get_instance_id()!=_trial_started_pet or p!=CARRIER_SEATS.pet_for(main,carrier_seat.get("cheeks_drill",1)):return
+	if p.get_instance_id()!=_trial_started_pet or p!=_job_pet("cheeks_drill") or not CARRIER_SEATS.eligible(main,p,true):return
 	if not schedule.set_phase("cheeks_drill",carrier_seat.get("cheeks_drill",1),0,1,true):return
 	trial_done=true
 	_trial_started_pet=0
@@ -204,14 +217,8 @@ func snowman_phase() -> int:
 	return int(claim.get("phase",-1))
 
 
-func _snowman_seat_pet() -> Pet:
-	var seat: int = int(carrier_seat.get(SNOWMAN_JOB,0))
-	if seat<1 or seat>5:return null
-	var pl=main.player(seat)
-	if pl==null or pl.remote or pl.leaving or not is_instance_valid(pl.pet) or not pl.pet.controlled or pl.pet.puppet:
-		return null
-	return pl.pet
-
+func _snowman_seat_pet()->Pet:
+	return _job_pet(SNOWMAN_JOB)
 
 func _snowman_owner(p: Pet) -> bool:
 	return is_instance_valid(p) and p==_snowman_seat_pet() and not p.fainted and Game.wallet_owner(p)==carrier_seat.get(SNOWMAN_JOB,0)
@@ -284,6 +291,7 @@ func _snowman_pat(p: Pet) -> bool:
 	# Shared live construction: each contribution packs one third, and the
 	# last pat completes even if Bean knocked it down between visits.
 	sm.work(maxf(.34,1.0-sm.progress) if phase==SNOWMAN_PATS.size()-1 else .34)
+	_wire_cue(seat,"snow",sm.global_position,phase)
 	var fx=get_tree().get_first_node_in_group("snowfx")
 	if fx:fx.puff(sm.global_position+Vector3.UP*(.28+.3*phase),.68)
 	p.play_sound("tap")
@@ -298,10 +306,10 @@ func _snowman_pat(p: Pet) -> bool:
 
 
 func to_save() -> Dictionary:
-	var out := {"_schedule": schedule.to_save()}
+	var out := {"_schedule": schedule.to_save(), "_rocco_remote":rocco_job.remote_claim if is_instance_valid(rocco_job) else false}
 	for k in JOBS:
 		if state[k] != "":
-			out[k] = {"stage": state[k], "seat": carrier_seat.get(k, 1)}
+			out[k] = {"stage": state[k], "seat": completed_seats.get(k,1) if state[k]=="done" else carrier_seat.get(k, 1), "remote":remote_claims.get(k,false)}
 	if out.has(HIDE_JOB) and state[HIDE_JOB]=="on":
 		out[HIDE_JOB]["found_mask"]=hide_mask
 		out[HIDE_JOB]["layout"]=_hide_layout.duplicate()
@@ -328,6 +336,8 @@ func restore(value) -> void:
 	_hide_reset()
 	carrier.clear()
 	carrier_seat.clear()
+	remote_claims.clear();completed_seats.clear()
+	if is_instance_valid(rocco_job):rocco_job.remote_claim=jobs.get("_rocco_remote",false)==true
 	hat_recovered = false
 	hat_delivered = false
 	trial_done=false
@@ -341,6 +351,7 @@ func restore(value) -> void:
 		state[k] = stage if stage is String and stage in ["on", "done"] else ""
 		if state[k] == "on":
 			carrier_seat[k] = CARRIER_SEATS.read_slot(saved.get("seat", 1))
+			remote_claims[k]=saved.get("remote",false)==true
 			if k == "hat":
 				var recovered = saved.get("recovered", false)
 				hat_recovered = recovered is bool and recovered
@@ -380,6 +391,7 @@ func restore(value) -> void:
 						sm.work(maxf(0.0,clampf(float(growth),0.0,1.0)-sm.progress))
 
 		elif state[k] == "done":
+			completed_seats[k]=CARRIER_SEATS.read_slot(saved.get("seat",1))
 			done_count += 1
 	_refresh_hat()
 	_sync_snowman_anchor()
@@ -423,11 +435,7 @@ func _sync_hat_visual(dt: float) -> void:
 
 
 func _hide_pet()->Pet:
-	var seat:int=carrier_seat.get(HIDE_JOB,0)
-	if seat<1 or seat>5:return null
-	var pl=main.player(seat)
-	if pl==null or pl.remote or pl.leaving or not is_instance_valid(pl.pet) or not pl.pet.controlled or pl.pet.puppet or pl.pet.fainted:return null
-	return pl.pet
+	return _job_pet(HIDE_JOB)
 
 func _hide_offer_ready()->bool:
 	var sm=_snowman()
@@ -595,7 +603,7 @@ func _hide_find(p:Pet)->bool:
 		if phase==2:
 			# Claim closed before reward; no remote or repeated input payout.
 			if schedule.complete(HIDE_JOB,seat,true,not main.guest)!=2:return false
-			state[HIDE_JOB]="done";done_count+=1
+			state[HIDE_JOB]="done";done_count+=1;completed_seats[HIDE_JOB]=seat
 			carrier.erase(HIDE_JOB);carrier_seat.erase(HIDE_JOB)
 			Game.add_gold(2,seat)
 			Anime.emote(p,"sparkle",1.1)
@@ -622,10 +630,7 @@ func _alf_busk_ready(actor)->bool:
 	return is_instance_valid(actor.guitar_visual) and is_instance_valid(actor.guitar_visual.prop)
 
 func _alf_pet()->Pet:
-	var seat:int=carrier_seat.get(ALF_JOB,0)
-	if seat<1 or seat>5:return null
-	var pl=main.player(seat)
-	return pl.pet if pl!=null and not pl.remote and not pl.leaving and is_instance_valid(pl.pet) and pl.pet.controlled and not pl.pet.puppet and not pl.pet.fainted and not pl.pet.death_active else null
+	return _job_pet(ALF_JOB)
 
 func alf_phase()->int:
 	return int(schedule.accepted(ALF_JOB).get("phase",-1))
@@ -658,9 +663,12 @@ func alf_rehearsal_note(actor)->void:
 	if not is_instance_valid(p) or not _alf_contact(p,actor):return
 	if actor.clock<_alf_last_cue+ALF_CUE_GAP:return
 	_alf_last_cue=actor.clock
-	_alf_cue_until=actor.clock+ALF_RESPONSE_WINDOW
+	var seat:int=carrier_seat.get(ALF_JOB,0)
+	var pl=main.player(seat)
+	_alf_cue_until=actor.clock+(ALF_RESPONSE_WINDOW+.35 if pl and pl.remote else ALF_RESPONSE_WINDOW)
 	_alf_cue_actor=actor
 	Anime.emote(actor,"sparkle",ALF_RESPONSE_WINDOW)
+	_wire_cue(seat,"alf",actor.global_position,0)
 
 func _alf_consume_press(p:Pet)->void:
 	# Quest runs only during public busking, never at the merchant stand.
@@ -669,10 +677,10 @@ func _alf_consume_press(p:Pet)->void:
 
 func alf_band_press(p:Pet,actor)->bool:
 	if main.guest or not main.is_playing() or not is_instance_valid(p) or p.fainted or p.death_active or p.roster_dormant or p.bubble_visit!=null:return false
-	if p.power_t-p.last_interact_t<0.0 or p.power_t-p.last_interact_t>=.2 or _seen.get(p,-1.0)==p.last_interact_t:return false
+	if not _fresh(p):return false
 	var seat:int=Game.wallet_owner(p)
 	var pl=main.player(seat) if seat>=1 and seat<=5 else null
-	if pl==null or pl.remote or pl.leaving or pl.pet!=p or not _alf_busk_ready(actor) or not _alf_contact(p,actor):return false
+	if pl==null or pl.leaving or pl.pet!=p or not CARRIER_SEATS.eligible(main,p,true) or not _alf_busk_ready(actor) or not _alf_contact(p,actor):return false
 	if state.get(ALF_JOB)=="":
 		if schedule.offer("Alf",true,true)!=ALF_JOB:return false
 		_take(ALF_JOB,p,actor)
@@ -711,10 +719,7 @@ func granny_phase()->int:
 	return int(schedule.accepted(GRANNY_JOB).get("phase",-1))
 
 func _granny_pet()->Pet:
-	var seat:int=carrier_seat.get(GRANNY_JOB,0)
-	if seat<1 or seat>5:return null
-	var pl=main.player(seat)
-	return pl.pet if pl!=null and not pl.remote and not pl.leaving and is_instance_valid(pl.pet) and pl.pet.controlled and not pl.pet.puppet and not pl.pet.fainted else null
+	return _job_pet(GRANNY_JOB)
 
 func _clear_granny()->void:
 	CARRIER_SEATS.free_prop(_granny_anchor);_granny_anchor=null;_granny_anchor_phase=-1
@@ -766,10 +771,10 @@ func _granny_consume(p:Pet,granny)->void:
 
 func granny_stall_press(p:Pet,giver)->bool:
 	if main.guest or not main.is_playing() or not is_instance_valid(p) or p.fainted or p.roster_dormant or p.bubble_visit!=null:return false
-	if p.power_t-p.last_interact_t<0.0 or p.power_t-p.last_interact_t>=.2 or _seen.get(p,-1.0)==p.last_interact_t:return false
+	if not _fresh(p):return false
 	var seat:int=Game.wallet_owner(p)
 	var pl=main.player(seat) if seat>=1 and seat<=5 else null
-	if pl==null or pl.remote or pl.leaving or pl.pet!=p:return false
+	if pl==null or pl.leaving or pl.pet!=p or not CARRIER_SEATS.eligible(main,p,true):return false
 	var actual=_granny_actor()
 	var lane=_granny_lane()
 	if state.get(GRANNY_JOB)=="":
@@ -784,6 +789,7 @@ func granny_stall_press(p:Pet,giver)->bool:
 		# Progress depends on the authentic bank actually ringing. The
 		# ambient whole-lintel sway remains independent of these checks.
 		if not lane.ring_job_bank(GRANNY_BANK_ORDER[phase]):return false
+		_wire_cue(seat,"granny",_granny_anchor.global_position,GRANNY_BANK_ORDER[phase])
 		if not schedule.set_phase(GRANNY_JOB,seat,phase,phase+1,true):return false
 		_granny_consume(p,actual)
 		p.play_sound("tap")
@@ -813,10 +819,7 @@ func gomez_phase()->int:
 	return int(schedule.accepted(GOMEZ_JOB).get("phase",-1))
 
 func _gomez_pet()->Pet:
-	var slot:int=carrier_seat.get(GOMEZ_JOB,0)
-	if slot<1 or slot>5:return null
-	var pl=main.player(slot)
-	return pl.pet if pl!=null and not pl.remote and not pl.leaving and is_instance_valid(pl.pet) and pl.pet.controlled and not pl.pet.puppet and not pl.pet.fainted else null
+	return _job_pet(GOMEZ_JOB)
 
 func _clear_gomez()->void:
 	CARRIER_SEATS.free_prop(props.get(GOMEZ_JOB));props.erase(GOMEZ_JOB)
@@ -873,10 +876,10 @@ func _gomez_consume(p:Pet,giver)->void:
 # shared input stamp. A successful quest interaction never buys chestnuts.
 func gomez_stall_press(p:Pet,giver)->bool:
 	if main.guest or not main.is_playing() or not is_instance_valid(p) or p.fainted or p.roster_dormant or p.bubble_visit!=null:return false
-	if p.power_t-p.last_interact_t<0.0 or p.power_t-p.last_interact_t>=.2 or _seen.get(p,-1.0)==p.last_interact_t:return false
+	if not _fresh(p):return false
 	var seat:int=Game.wallet_owner(p)
 	var pl=main.player(seat) if seat>=1 and seat<=5 else null
-	if pl==null or pl.remote or pl.leaving or pl.pet!=p:return false
+	if pl==null or pl.leaving or pl.pet!=p or not CARRIER_SEATS.eligible(main,p,true):return false
 	var actual=_gomez_actor()
 	if state.get(GOMEZ_JOB)=="":
 		if giver!=actual or not _gomez_ready() or not _gomez_contact(p,actual,REACH) or schedule.offer("Gomez",true,true)!=GOMEZ_JOB:return false
@@ -896,6 +899,7 @@ func gomez_stall_press(p:Pet,giver)->bool:
 			_gomez_fuel_fx=props.get(GOMEZ_JOB)
 			props.erase(GOMEZ_JOB)
 			GOMEZ_FUEL.fuel_throw(_gomez_fuel_fx,main.level,main.folk.gomez_barrel)
+			_wire_cue(seat,"gomez",_gomez_anchor.global_position,0)
 			Anime.emote(p,"sparkle",1.1)
 			if is_instance_valid(actual):
 				actual.ensure_visual();actual.play_act()
@@ -911,11 +915,7 @@ func gomez_stall_press(p:Pet,giver)->bool:
 
 
 func _milk_seat_pet()->Pet:
-	var slot:int=carrier_seat.get(MILK_JOB,0)
-	if slot<1 or slot>5:return null
-	var pl=main.player(slot)
-	if pl==null or pl.remote or pl.leaving or not is_instance_valid(pl.pet) or not pl.pet.controlled or pl.pet.puppet or pl.pet.fainted:return null
-	return pl.pet
+	return _job_pet(MILK_JOB)
 
 func _milk_owner(p:Pet)->bool:
 	return is_instance_valid(p) and p==_milk_seat_pet() and Game.wallet_owner(p)==carrier_seat.get(MILK_JOB,0)
@@ -960,7 +960,7 @@ func _sync_carriers() -> void:
 	for k in JOBS:
 		if state[k] != "on":
 			continue
-		var p: Pet = _granny_pet() if k==GRANNY_JOB else (_gomez_pet() if k==GOMEZ_JOB else (_snowman_seat_pet() if k==SNOWMAN_JOB else (_milk_seat_pet() if k==MILK_JOB else (_hide_pet() if k==HIDE_JOB else CARRIER_SEATS.pet_for(main, carrier_seat.get(k, 1))))))
+		var p: Pet = _job_pet(k)
 		carrier[k] = p
 		if k==MILK_JOB:
 			var pail=props.get(k)
@@ -982,7 +982,7 @@ func _sync_carriers() -> void:
 
 
 func _process(dt: float) -> void:
-	if main == null or main.folk == null or not main.is_playing():
+	if main == null or main.folk == null or not main.is_playing() or main.guest:
 		return
 	_sync_carriers()
 	_sync_gomez()
@@ -999,12 +999,12 @@ func _process(dt: float) -> void:
 	_hide_tick()
 	_hide_puzzle_size_hint(dt)
 	for p in main.all_pets():
-		if not is_instance_valid(p) or not p.controlled or p.puppet or p.fainted:
+		if not CARRIER_SEATS.eligible(main,p,true):
 			continue
-		var pressed: bool = p.power_t - p.last_interact_t < 0.2 and _seen.get(p, -1.0) != p.last_interact_t
 		for k in JOBS:
+			var pressed:bool=_fresh(p)
 			if k==ALF_JOB:
-				if alf_band_press(p,_alf_actor()):pressed=false
+				alf_band_press(p,_alf_actor())
 				continue
 			if k==GRANNY_JOB:
 				granny_stall_press(p,_granny_actor())
@@ -1092,29 +1092,31 @@ func _queen_conversation() -> void:
 
 func _take(k: String, p, giver) -> void:
 	var j: Dictionary = JOBS[k]
-	var seat := CARRIER_SEATS.owner(main, p)
+	var seat := CARRIER_SEATS.owner(main,p)
+	if seat<=0 or not CARRIER_SEATS.eligible(main,p,true) or state.get(k)!="":return
 	if k==ALF_JOB:
 		var pl=main.player(seat) if seat>=1 and seat<=5 else null
-		if pl==null or pl.remote or pl.leaving or pl.pet!=p or not _alf_busk_ready(giver) or not _alf_contact(p,giver):return
+		if pl==null or pl.leaving or pl.pet!=p or not CARRIER_SEATS.eligible(main,p,true) or not _alf_busk_ready(giver) or not _alf_contact(p,giver):return
 	if k==GRANNY_JOB:
 		var pl=main.player(seat) if seat>=1 and seat<=5 else null
-		if pl==null or pl.remote or pl.leaving or pl.pet!=p or giver!=_granny_actor() or not is_instance_valid(_granny_lane()):return
+		if pl==null or pl.leaving or pl.pet!=p or not CARRIER_SEATS.eligible(main,p,true) or giver!=_granny_actor() or not is_instance_valid(_granny_lane()):return
 	if k==GOMEZ_JOB:
 		var pl=main.player(seat) if seat>=1 and seat<=5 else null
-		if pl==null or pl.remote or pl.leaving or pl.pet!=p or giver!=_gomez_actor() or not _gomez_ready():return
+		if pl==null or pl.leaving or pl.pet!=p or not CARRIER_SEATS.eligible(main,p,true) or giver!=_gomez_actor() or not _gomez_ready():return
 	if k==HIDE_JOB:
 		var pl=main.player(seat)
-		if pl==null or pl.remote or pl.leaving or pl.pet!=p or _hide_routes.size()!=3:return
+		if pl==null or pl.leaving or pl.pet!=p or not CARRIER_SEATS.eligible(main,p,true) or _hide_routes.size()!=3:return
 	if k==MILK_JOB:
 		var pl=main.player(seat)
-		if pl==null or pl.remote or pl.leaving or pl.pet!=p:return
+		if pl==null or pl.leaving or pl.pet!=p or not CARRIER_SEATS.eligible(main,p,true):return
 	if k==SNOWMAN_JOB:
 		var pl=main.player(seat)
-		if pl==null or pl.remote or pl.leaving or pl.pet!=p or not _snowman_offer_ready(giver):return
+		if pl==null or pl.leaving or pl.pet!=p or not CARRIER_SEATS.eligible(main,p,true) or not _snowman_offer_ready(giver):return
 	if not schedule.accept(k,seat,true,not main.guest):
 		return
 	state[k] = "on"
 	carrier_seat[k] = seat
+	remote_claims[k]=main.player(seat).remote
 	_sync_carriers()
 	if k in [SNOWMAN_JOB,MILK_JOB,HIDE_JOB,GOMEZ_JOB,GRANNY_JOB,ALF_JOB]:giver.ensure_visual()
 	giver.say(j.ask)
@@ -1177,6 +1179,7 @@ func _pick_up_hat(p) -> void:
 
 func _finish(k: String, p, to) -> void:
 	var j: Dictionary = JOBS[k]
+	if main.guest or state.get(k)!="on" or not CARRIER_SEATS.eligible(main,p,true) or _job_pet(k)!=p:return
 	if k=="cheeks_drill" and (not trial_done or schedule.accepted(k).get("phase",0)!=1):return
 	if k==SNOWMAN_JOB and (state.get(k)!="on" or not _snowman_owner(p) or snowman_phase()!=SNOWMAN_PATS.size() or not is_instance_valid(to) or to!=main.folk.by_name.get("Tiny") or p.global_position.distance_to(to.global_position)>=REACH):return
 	if k==MILK_JOB and (state.get(k)!="on" or not _milk_can_deliver(p)):return
@@ -1185,6 +1188,7 @@ func _finish(k: String, p, to) -> void:
 	if k==GOMEZ_JOB and (state.get(k)!="on" or _gomez_pet()!=p or gomez_phase()!=2 or to!=_gomez_actor() or not _gomez_contact(p,to,REACH)):return
 	if k in ["cheeks_drill",SNOWMAN_JOB,MILK_JOB,GOMEZ_JOB,GRANNY_JOB,ALF_JOB] and schedule.complete(k,carrier_seat.get(k,1),true,not main.guest)!=j.pay:return
 	state[k] = "done"
+	completed_seats[k]=Game.wallet_owner(p)
 	# Close the original offer claim before credit. Legacy accepted jobs
 	# intentionally retain their existing carrier-seat fallback on reload.
 	if k not in ["cheeks_drill",SNOWMAN_JOB,MILK_JOB,GOMEZ_JOB,GRANNY_JOB,ALF_JOB]:schedule.complete(k,carrier_seat.get(k,1),true,not main.guest)
@@ -1222,6 +1226,60 @@ func _finish(k: String, p, to) -> void:
 		s.play("bell", p.global_position, -4.0, 1.6, 0.0)
 
 
+func _wire_cue(slot:int,kind:String,at:Vector3,index:int)->void:
+	var net=main.get("net")
+	if is_instance_valid(net) and net.has_method("side_job_cue"):net.side_job_cue(slot,kind,at,index)
+
 func _note(text: String, p) -> void:
+	var net=main.get("net")
+	var slot:int=Game.wallet_owner(p)
+	if is_instance_valid(net) and net.has_method("side_job_note"):net.side_job_note(slot,text)
 	if main.has_method("folk_note"):
 		main.folk_note(text, p.global_position)
+
+## Guest journal/cargo is a projection of the actual host claim ledger,
+## never a second quest state machine or an automatically chosen compass.
+func network_private(slot:int)->Array:
+	var pl=main.player(slot)
+	if pl==null or pl.leaving:return [[],[]]
+	var view:Dictionary=load("res://scripts/pause_adventure.gd").ordinary_jobs_projection(main,slot)
+	var jobs:Array=[]
+	for row in view.jobs:
+		var id:String=row.id
+		if id=="rocco":
+			if is_instance_valid(rocco_job) and rocco_job.carrier_seat==slot:jobs.append(row)
+		elif JOBS.has(id):
+			if (state.get(id)=="done" and completed_seats.get(id,1)==slot) or (state.get(id)=="on" and (carrier_seat.get(id)==slot or _job_pet(id)==pl.pet)):jobs.append(row)
+	return [jobs,view.cargo]
+
+func _wire_prop(rows:Array,id:String,kind:String,n:Node3D,viewer:Pet,actor:Pet=null,extra=null)->void:
+	if not is_instance_valid(n) or not is_instance_valid(viewer) or n.global_position.distance_to(viewer.global_position)>30.:return
+	rows.append([id,kind,n.position if is_instance_valid(actor) else n.global_position,actor.char_name if is_instance_valid(actor) else "",extra])
+
+func _wire_drop(rows:Array,id:String,kind:String,drop:Node3D,viewer:Pet)->void:
+	if not is_instance_valid(drop):return
+	if is_instance_valid(drop.art):_wire_prop(rows,id,kind,drop.art,viewer)
+	if is_instance_valid(drop.cat):
+		var clip:String=str(drop.anim.assigned_animation) if is_instance_valid(drop.anim) else "idle"
+		_wire_prop(rows,id+":cat","thief",drop.cat,viewer,null,[drop.cat.global_rotation.y,clip])
+
+## Nearby authored art/pose leases. No quest target markers and no hidden
+## kid locations; the ordinary NPC snapshot moves the real children.
+func network_visual_rows(viewer:Pet,slot:int)->Array:
+	var rows:Array=[]
+	for item in [["delivery","crate"],[MILK_JOB,"milk"],[GOMEZ_JOB,"logs"]]:
+		var p:Pet=carrier.get(item[0])
+		if is_instance_valid(p) and state.get(item[0])=="on":_wire_prop(rows,"cargo:"+item[0],item[1],props.get(item[0]),viewer,p)
+	if is_instance_valid(rocco_job):
+		if rocco_job.stage==2 and is_instance_valid(rocco_job.carrier):_wire_prop(rows,"cargo:rocco","clapper_carry",rocco_job.carried_prop,viewer,rocco_job.carrier)
+		if rocco_job.carrier_seat==slot and rocco_job.stage==1:_wire_drop(rows,"drop:rocco","clapper_drop",rocco_job._cache_drop,viewer)
+		if rocco_job.stage==3 and is_instance_valid(rocco_job.clapper) and rocco_job.clapper.global_position.distance_to(viewer.global_position)<30.:
+			rows.append(["rocco:bell","rocco_restored",Vector3(0,-.40,0),"",null])
+	if carrier_seat.get("hat",0)==slot and state.get("hat")=="on":_wire_drop(rows,"drop:hat","hat",_hat_visual,viewer)
+	if carrier_seat.get(SNOWMAN_JOB,0)==slot and state.get(SNOWMAN_JOB)=="on":_wire_prop(rows,"snowman:pat","snow_pat",_snowman_anchor,viewer)
+	if carrier_seat.get(GOMEZ_JOB,0)==slot and state.get(GOMEZ_JOB)=="on" and gomez_phase()==0:
+		_wire_prop(rows,"gomez:pickup","logs_pickup",_gomez_anchor,viewer)
+	var sm=_snowman()
+	if is_instance_valid(sm) and sm.global_position.distance_to(viewer.global_position)<30.:
+		rows.append(["snowman:progress","snow_progress",sm.global_position,"",sm.progress])
+	return rows

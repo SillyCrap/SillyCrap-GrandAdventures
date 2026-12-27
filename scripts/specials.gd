@@ -87,8 +87,25 @@ static func in_chick_yard(at: Vector3, origin: Vector3) -> bool:
 	return p.x >= -22. and p.x <= 20. and p.z >= -16. and p.z <= 16. and absf(p.y) < 1.0
 
 
+## Use the current real seat, never a puppet or an orphaned remote avatar.
+## The LAN host receives its remote input through the same Pet controls.
+static func authoritative_player(who, main) -> bool:
+	if not is_instance_valid(main) or main.guest or not main.is_playing() or not is_instance_valid(who) or not who.controlled or who.puppet or who.fainted:
+		return false
+	if main.net and main.net.mode == NetCoop.Mode.CLIENT:
+		return false
+	for seat in main.players:
+		if seat.pet == who and not seat.leaving:
+			if not seat.remote:
+				return true
+			if not main.net or main.net.mode != NetCoop.Mode.HOST:
+				return false
+			return main.net.guests.values().any(func(g): return int(g.slot)==seat.slot)
+	return false
+
+
 static func player_chick_drill(who, main, grounded: bool) -> bool:
-	if main == null or main.guest or (main.net and main.net.mode != NetCoop.Mode.OFF) or not main.folk:
+	if not authoritative_player(who,main) or who.who != "cheeks" or not main.folk:
 		return false
 	var boss: Npc = main.folk.by_name.get("Cheeks")
 	if not is_instance_valid(boss) or not boss.hidden_for_player or not boss.extra.has("chick_drill_origin"):
@@ -111,7 +128,7 @@ static func player_chick_drill(who, main, grounded: bool) -> bool:
 	for chick in enrolled:
 		var active: Dictionary = chick.extra.get("player_drill",{})
 		var caller = active.get("caller")
-		if is_instance_valid(caller) and caller.controlled and not caller.fainted and caller != who \
+		if authoritative_player(caller,main) and caller != who \
 				and caller.power_t < float(active["until"]) and in_chick_yard(caller.global_position,origin):
 			return true
 	boss.victim = null

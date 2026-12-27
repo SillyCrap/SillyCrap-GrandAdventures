@@ -6,7 +6,7 @@ class Site extends Node3D:
 	func _exit_tree():terrain.free()
 class FakePet extends Node3D:
 	var controlled:=true;var puppet:=false;var fainted:=false;var frozen:=false;var menu_input_blocked:=false
-	var velocity:=Vector3.ZERO;var power_t:=10.;var last_interact_t:=-10.;var speech=null
+	var velocity:=Vector3.ZERO;var power_t:=10.;var last_interact_t:=-10.;var speech=null;var forced:Dictionary={}
 	func is_on_floor()->bool:return true
 	func can_return_to_checkpoint()->bool:return not frozen
 class RidgeLane extends Node3D:
@@ -18,8 +18,12 @@ class RidgeLane extends Node3D:
 	func _ready():add_child(wagon_root);wagon_root.position=Vector3(10,4,13)
 class Seat extends RefCounted:
 	var pet:Node3D;var remote:=false;var leaving:=false;var slot:=1
+class Peer extends Node:
+	var ready_seats:Dictionary={}
+	func snow_remote_ready(slot:int)->bool:return bool(ready_seats.get(slot,false))
 class Host extends Node:
-	var guest:=false;var players:Array=[]
+	var guest:=false;var players:Array=[];var net:Peer
+	func _ready():net=Peer.new();add_child(net)
 	func is_playing()->bool:return true
 func _initialize():run.call_deferred()
 func run():
@@ -76,17 +80,48 @@ func run():
 	assert(not b.frozen and not b.has_meta(other_service.META))
 	assert(b.global_position.distance_to(other_service.counter_point())<.5)
 	lane.running=false;other_service._physics_process(.7)
-	# Duplicate input cannot charge another gold; lost remote seat cannot enter custody.
+	# Duplicate input cannot charge another gold; stale remote seat cannot enter custody.
 	assert(not b.frozen and game.gold_for(2)==1)
 	sb.remote=true;b.power_t+=1.;b.last_interact_t=b.power_t;other_service._physics_process(.7)
 	assert(not b.frozen and game.gold_for(2)==1)
-	sb.remote=false
+	host.net.ready_seats[2]=true
+	# Fresh *authenticated* host remote Pet interaction, same real parked
+	# wagon seat and independent host wallet debit as a local player.
+	var remote_origin:=b.global_position
+	b.power_t+=1.;b.last_interact_t=b.power_t;b.forced={"interact":true,"action":true}
+	other_service._physics_process(.7)
+	assert(b.frozen and b.has_meta(other_service.META) and game.gold_for(2)==0)
+	assert(game.gold_for(1)==1 and b.forced.is_empty())
+	assert(b.global_position.is_equal_approx(lane.wagon_root.to_global(Vector3(.55,.8,0))))
+	var row:Array=other_service.police_network_state()
+	assert(row[0].contains("Bribing") and row[2]==other_service.HOLD)
+	# Guest presentation never owns release, payment or physical actor.
+	host.guest=true
+	service.apply_police_network_state(row)
+	assert(service.dialogue.visible and service.dialogue.text==row[0])
+	assert(service.milk.global_position.is_equal_approx(draft.to_global(Vector3(0,.52,.43))))
+	assert(b.frozen and b.has_meta(other_service.META) and game.gold_for(1)==1 and game.gold_for(2)==0)
+	service.apply_police_network_state(["bogus",INF,INF])
+	assert(service.dialogue.text==row[0])
+	service.clear_police_network_state()
+	assert(not service.dialogue.visible and b.frozen)
+	host.guest=false
+	b.forced={"interact":true,"action":true}
+	for i in 120:other_service._physics_process(1./60.+.0001)
+	assert(not b.frozen and not b.has_meta(other_service.META) and b.forced.is_empty())
+	assert(b.global_position.distance_to(remote_origin)<.11 and other_service.release_count==2)
+	# Remote leaving must not strand a frozen character.
+	game.add_gold(1,2);b.power_t+=1.;b.last_interact_t=b.power_t;other_service._physics_process(.7)
+	assert(b.frozen and game.gold_for(2)==0)
+	sb.leaving=true;other_service._physics_process(.017)
+	assert(not b.frozen and not b.has_meta(other_service.META))
+	sb.leaving=false;sb.remote=false;game.add_gold(1,2)
 	b.power_t+=1.;b.last_interact_t=b.power_t;other_service._physics_process(.7)
 	assert(b.frozen and game.gold_for(2)==0)
 	# Another gameplay system recovered the rider; don't move them back to custody.
 	var respawn:=Vector3(45,8,12);b.frozen=false;b.global_position=respawn
 	other_service._physics_process(.017)
 	assert(not b.has_meta(other_service.META) and b.global_position.is_equal_approx(respawn))
-	print("RIDGE COUNTER PASS: parked-time gate, separate wallet, physical cart rear, two-second release, reboarding protection, remote exclusion, cancellation")
+	print("RIDGE COUNTER PASS: parked-time gate, separate wallet, physical cart rear, two-second release, reboarding protection, stale remote rejection, fresh remote custody, guest visuals, release, cancellation")
 	print("COUNTER FIXTURE PASS: no-gold refusal, P1 paid, two-second release, P2 paid, other seat unaffected, control loss releases")
 	quit()

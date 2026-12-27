@@ -33,12 +33,15 @@ var clock := 0.0
 var loops := 0                       # (tests)
 var _len: Array = []
 var patrol_radio: AudioStreamPlayer
+var _net_valid := false
+var _net_s := 0.0
 var _radio_mix := 0.0                 # cumulative lengths along the loop
 
 
 func build(main_, cop_: Npc, yak_: Npc) -> HoneyPatrol:
 	main = main_; cop = cop_; yak = yak_
 	name = "HoneyPatrol"
+	add_to_group(&"lan_police_state")
 	var total := 0.0
 	_len = [0.0]
 	for i in LOOP.size():
@@ -121,6 +124,13 @@ func _place() -> void:
 
 
 func _physics_process(dt: float) -> void:
+	if main and main.guest:
+		if _net_valid:
+			var d:=wrapf(_net_s-s,-total()*.5,total()*.5)
+			s=fposmod(s+d*minf(1.,dt*12.),total())
+			_place()
+		_tick_radio(dt)
+		return
 	clock += dt
 	if cop == null or yak == null:
 		return
@@ -158,7 +168,7 @@ func _tick_radio(dt: float) -> void:
 	if not is_instance_valid(patrol_radio):
 		return
 	var target := 0.0
-	if phase == "patrol" and main.is_playing() and not main.guest:
+	if phase == "patrol" and main.is_playing() and (not main.guest or _net_valid):
 		# The speakers are shared, but each local seat has an independent
 		# distance check. Use one mono/stereo stream at the strongest local
 		# gain rather than stacking copies or favoring seat 1's 3D listener.
@@ -204,3 +214,27 @@ func park() -> void:
 	cop.global_position = wagon.global_position + wagon.global_basis.z * 2.2 + Vector3.UP * 0.3
 	cop.home = cop.global_position
 	cop.say(Folk.pick(["*hops down* Ice cream time.", "Quiet day. Love a quiet day.", "Let's see what the kids are up to."]))
+
+func police_network_key() -> String:
+	return "hub_patrol"
+
+func police_network_anchor() -> Vector3:
+	return wagon.global_position
+
+func police_network_state() -> Array:
+	return [fposmod(s,total()),phase]
+
+func apply_police_network_state(row:Array) -> void:
+	if not main or not main.guest or row.size()!=2 or not (row[0] is float or row[0] is int) or not is_finite(float(row[0])) or not row[1] is String or not row[1] in ["beat","boarding","patrol"]:return
+	var target:=fposmod(float(row[0]),total())
+	if not _net_valid or absf(wrapf(target-s,-total()*.5,total()*.5))>5. or row[1]!="patrol":
+		s=target
+	_net_s=target
+	phase=row[1];_net_valid=true
+	wagon.show();_place()
+
+func clear_police_network_state() -> void:
+	if not main or not main.guest:return
+	_net_valid=false
+	phase="beat"
+	wagon.hide()

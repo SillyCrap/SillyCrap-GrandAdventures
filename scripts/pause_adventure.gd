@@ -128,17 +128,29 @@ static func snapshot(main, slot: int) -> Dictionary:
 	# Host holds campaign progress; guest receives only its own wallet and Tarot.
 	if guest:
 		if main.net and main.net.get("guest_tarot_entry") is Dictionary and main.net.get("guest_tarot_cards") is Array:state.tarot=tarot_projection(main.net.guest_tarot_entry,main.net.guest_tarot_cards)
+		if main.net and main.net.get("guest_side_jobs") is Array:
+			state.jobs=main.net.guest_side_jobs;state.cargo=main.net.guest_side_cargo
 		return state
 	state.opening=opening_snapshot(main,slot)
 	state.tarot=tarot_snapshot(slot)
 	if not quests:return state
-	var jobs: Array = state.jobs
-	var cargo: Array = state.cargo
+	var ordinary:=ordinary_jobs_projection(main,slot)
+	state.jobs=ordinary.jobs;state.cargo=ordinary.cargo
+	return state
+
+
+## Lightweight projection shared by the local menu and authoritative LAN.
+## No map discovery, opening-story inspection or world asset creation here.
+static func ordinary_jobs_projection(main,slot:int)->Dictionary:
+	var jobs:Array=[]
+	var cargo:Array=[]
+	var quests=main.quests
+	if not is_instance_valid(quests):return {"jobs":jobs,"cargo":cargo}
 	for id in ["delivery","hat","cheeks_drill","tiny_snowman","carl_milk_run","kids_hide_seek","gomez_barrel","granny_chimes","alf_band_practice"]:
 		var stage: String=quests.state.get(id,"")
 		if stage.is_empty(): continue # Not accepted: no unrevealed destination.
 		var assigned: int=quests.carrier_seat.get(id,1)
-		var carrier := assigned if id in ["tiny_snowman","carl_milk_run","kids_hide_seek","gomez_barrel","granny_chimes","alf_band_practice"] else _carrier_slot(main,assigned)
+		var carrier := _carrier_slot(main,assigned,id)
 		var carrying := "Player %d (covering Player %d)"%[carrier,assigned] if carrier!=assigned else "Player %d"%carrier
 		var title: String="Honey for the monks" if id=="delivery" else ("Cheeks’ hurdle drill" if id=="cheeks_drill" else "Old Wen's missing hat")
 		var objective: String="Carry Bo's honey crate to Abbot Gyal." if id=="delivery" else ("Return the recovered hat to Old Wen." if quests.hat_recovered else "Recover Wen's windblown hat at the Spires.")
@@ -171,16 +183,17 @@ static func snapshot(main, slot: int) -> Dictionary:
 	if is_instance_valid(bell) and bell.stage>0:
 		var objective: String="Find the red-ribbon bell clapper." if bell.stage==1 else "Return the clapper to Ringside Rocco."
 		var assigned: int=bell.carrier_seat
-		var carrier := _carrier_slot(main,assigned)
+		var carrier := _carrier_slot(main,assigned,"rocco")
 		var carrying := "Player %d (covering Player %d)"%[carrier,assigned] if carrier!=assigned else "Player %d"%carrier
 		jobs.append({"id":"rocco","title":"Rocco's missing bell clapper","detail":"Reward collected." if bell.stage==3 else "%s • Next: %s"%[carrying,objective],"status":"Completed" if bell.stage==3 else "Active"})
 		if bell.stage==2 and carrier==slot: cargo.append("Rocco's bell clapper")
-	return state
+	return {"jobs":jobs,"cargo":cargo}
 
 
 ## Match the quest system's actual fallback when a saved carrier seat is absent.
-static func _carrier_slot(main, assigned: int) -> int:
-	var carrier = load("res://scripts/quest_carrier_seats.gd").pet_for(main,assigned)
+static func _carrier_slot(main, assigned: int, job:="") -> int:
+	var quests=main.quests
+	var carrier=quests._job_pet(job) if is_instance_valid(quests) and quests.JOBS.has(job) else load("res://scripts/quest_carrier_seats.gd").pet_for(main,assigned,not (job=="rocco" and quests.rocco_job.remote_claim))
 	for player in main.players:
 		if player.pet==carrier and carrier!=null: return player.slot
 	return assigned

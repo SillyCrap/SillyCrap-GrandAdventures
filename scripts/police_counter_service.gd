@@ -23,6 +23,7 @@ var _seen := {}
 var paid_count := 0
 var release_count := 0
 var milk_refills := 0
+var _replica_left := 0.0
 
 static func install(site: Node3D) -> Node3D:
 	var service := new()
@@ -46,6 +47,7 @@ static func install_ridge(post:Node3D,lane:Node3D)->Node3D:
 func _ready()->void:
 	# World construction may happen detached; global labels only after tree entry.
 	_build()
+	add_to_group(&"lan_police_state")
 
 func counter_point() -> Vector3:
 	if is_instance_valid(ridge_lane):return _ridge_point
@@ -88,9 +90,30 @@ func _eligible(p) -> bool:
 	return is_instance_valid(p) and p.controlled and not p.puppet and not p.fainted and not p.menu_input_blocked \
 		and not p.frozen and p.is_on_floor() and p.can_return_to_checkpoint()
 
+# Only the actual host seat can purchase. Remote intent is consumed by the
+# ordinary NetCoop/Pet input path; no client price, location or wallet field.
+func _remote_ready(main, pl) -> bool:
+	if not pl.remote:return true
+	var peer = main.get("net")
+	return is_instance_valid(peer) and peer.has_method("snow_remote_ready") and peer.snow_remote_ready(pl.slot)
+
+func _clear_queued(p: Node3D) -> void:
+	var forced = p.get("forced")
+	if forced is Dictionary:
+		for edge in ["jump","action","interact","signature"]:forced.erase(edge)
+
 func _physics_process(dt: float) -> void:
 	var main = _main()
-	if main==null or main.guest or not main.is_playing():
+	if main!=null and main.guest:
+		# Host snapshots drive only these local labels/props. The actual
+		# rider position and animations already arrive via Pet snapshots.
+		if is_instance_valid(_rider):_release(false)
+		_talk_left=maxf(0.,_talk_left-dt)
+		if _talk_left<=0.:dialogue.hide()
+		_replica_left=maxf(0.,_replica_left-dt)
+		_milk_pose(_replica_left)
+		return
+	if main==null or not main.is_playing():
 		_release(false)
 		return
 	_cooldown=maxf(0.,_cooldown-dt)
@@ -102,7 +125,7 @@ func _physics_process(dt: float) -> void:
 			return
 		# Leaving, swapping, or fainting cancels the gag without stranding a pet.
 		if not _rider.controlled or _rider.puppet or _rider.fainted or not _rider.frozen or not _rider.has_meta(META) \
-				or not main.players.any(func(pl):return pl.pet==_rider and not pl.leaving and not pl.remote):
+				or not main.players.any(func(pl):return pl.pet==_rider and not pl.leaving):
 			_release(false)
 			return
 		_left-=dt
@@ -111,17 +134,15 @@ func _physics_process(dt: float) -> void:
 		else:
 			_rider.global_position=_seat()
 			_rider.velocity=Vector3.ZERO
-			# The mule gets the actual milk: lift the pail to its muzzle.
-			if is_instance_valid(draft):
-				milk.global_position=draft.to_global(Vector3(0,.52,.43))
-				milk.rotation.z=.28*sin((HOLD-_left)*TAU*.75)
+			_clear_queued(_rider)
+			_milk_pose(_left)
 		return
 	if _cooldown>0.:return
 	for pl in main.players:
 		var p=pl.pet
-		if pl.remote or pl.leaving or not _eligible(p):continue
+		if pl.leaving or not _eligible(p) or not _remote_ready(main,pl):continue
 		if p.global_position.distance_to(counter_point()) > REACH:continue
-		if p.power_t-p.last_interact_t > .20 or _seen.get(p.get_instance_id(),-10.)==p.last_interact_t:continue
+		if p.power_t-p.last_interact_t > .20 or p.power_t-p.last_interact_t < 0. or _seen.get(p.get_instance_id(),-10.)==p.last_interact_t:continue
 		_seen[p.get_instance_id()]=p.last_interact_t
 		if is_instance_valid(ridge_lane) and (not ridge_lane.active or ridge_lane.running or ridge_lane.wait < HOLD+.2 or not is_instance_valid(ridge_lane.wagon_root)):
 			_say("Wait for the patrol to park for its milk break.")
@@ -134,6 +155,7 @@ func _physics_process(dt: float) -> void:
 		paid_count+=1;milk_refills+=1
 		_rider=p;_origin=p.global_position
 		p.set_meta(META,true);p.frozen=true;p.velocity=Vector3.ZERO;p.global_position=_seat()
+		_clear_queued(p)
 		_left=HOLD
 		_say("Bribing an officer? That's a two-second snow sentence!" if is_instance_valid(ridge_lane) else "Bribery! That's worse than taking a balloon on free-balloon day.")
 		if p.speech:p.speech.say("...I just ordered honey milk!")
@@ -160,6 +182,7 @@ func _release(completed: bool) -> void:
 	if p.has_meta(META):
 		var was_frozen:bool=p.frozen
 		p.remove_meta(META)
+		_clear_queued(p)
 		p.frozen=false
 		if was_frozen and not p.fainted:
 			p.global_position=_origin + Vector3.UP*.08
@@ -175,4 +198,40 @@ func _exit_tree() -> void:
 	# Main can return to title mid-gag. Don't retain a frozen local character.
 	if is_instance_valid(_rider) and _rider.has_meta(META):
 		_rider.remove_meta(META)
+		_clear_queued(_rider)
 		_rider.frozen=false
+
+# Display one bounded host-authored visual row. It never calls _release,
+# _say's purchase path, spend_gold, or changes any guest Pet/seat.
+func police_network_key() -> String:
+	return "ridge_counter" if is_instance_valid(ridge_lane) else "two_spoons"
+
+func police_network_anchor() -> Vector3:
+	return counter_point()
+
+func police_network_state() -> Array:
+	return [dialogue.text if _talk_left>0. else "",_talk_left,clampf(_left,0.,HOLD) if is_instance_valid(_rider) else 0.]
+
+func apply_police_network_state(row:Array) -> void:
+	var main=_main()
+	if main==null or not main.guest or row.size()!=3 or not row[0] is String or row[0].length()>180:return
+	for i in [1,2]:
+		if not (row[i] is float or row[i] is int) or not is_finite(float(row[i])):return
+	_talk_left=clampf(float(row[1]),0.,2.4)
+	_replica_left=clampf(float(row[2]),0.,HOLD)
+	dialogue.text=row[0]
+	dialogue.visible=_talk_left>0. and not dialogue.text.is_empty()
+	_milk_pose(_replica_left)
+
+func clear_police_network_state() -> void:
+	if not is_instance_valid(dialogue):return
+	_talk_left=0.;_replica_left=0.;dialogue.hide();_milk_pose(0.)
+
+func _milk_pose(left:float) -> void:
+	if not is_instance_valid(milk) or not is_instance_valid(draft):return
+	if left>0.:
+		milk.global_position=draft.to_global(Vector3(0,.52,.43))
+		milk.rotation.z=.28*sin((HOLD-left)*TAU*.75)
+	else:
+		milk.rotation=Vector3.ZERO
+		_rest_milk()

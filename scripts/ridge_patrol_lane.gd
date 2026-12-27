@@ -45,10 +45,13 @@ var approach: PackedVector3Array
 var _last_scan:=0.
 var _notified:=false
 var _crushed_lap:=false
+var _net_valid:=false
+var _net_s:=0.0
 
 static func install(post: Node3D, mountain: Node3D) -> Node3D:
 	var lane := new()
 	lane.name="RidgeSnowPatrolLoop"
+	lane.add_to_group(&"lan_police_state")
 	lane.transform=post.transform.affine_inverse()
 	lane.high=mountain
 	lane.yard=post.get_node("RidgeSnowYard")
@@ -259,8 +262,15 @@ func _sleep() -> void:
 	yard.cart_active=false
 
 func _physics_process(dt:float)->void:
-	_last_scan-=dt
 	var main=get_tree().get_first_node_in_group(GameGraphics.HOST_GROUP)
+	if main!=null and main.guest:
+		if _net_valid and active:
+			var d:=wrapf(_net_s-s,-total()*.5,total()*.5)
+			s=fposmod(s+d*minf(1.,dt*12.),total())
+			if not running:wait=maxf(0.,wait-dt)
+			_place()
+		return
+	_last_scan-=dt
 	if _last_scan<=0.:
 		_last_scan=.28
 		var close:bool=main!=null and main.is_playing() and yard._near(main,32. if active else 27.)
@@ -325,3 +335,32 @@ func _place()->void:
 			milk.rotation.z=.18*sin(wait*3.) if not running else 0.
 	if is_instance_valid(cone):
 		cone.position.y=.43+(.11*sin(wait*2.) if not running else 0.)
+
+func police_network_key()->String:
+	return "ridge_patrol"
+
+func police_network_anchor()->Vector3:
+	var p:=flat_at(0.)
+	p.y=floor_at(p)
+	return p
+
+func police_network_state()->Array:
+	return [active,fposmod(s,total()),running,clampf(wait,0.,DWELL)]
+
+func apply_police_network_state(row:Array)->void:
+	var main=get_tree().get_first_node_in_group(GameGraphics.HOST_GROUP)
+	if main==null or not main.guest or row.size()!=4 or not row[0] is bool or not row[2] is bool:return
+	for i in [1,3]:
+		if not (row[i] is float or row[i] is int) or not is_finite(float(row[i])):return
+	if not row[0]:clear_police_network_state();return
+	if not active:_wake()
+	if not active:return
+	var target:=fposmod(float(row[1]),total())
+	if not _net_valid or not row[2] or absf(wrapf(target-s,-total()*.5,total()*.5))>4.:s=target
+	_net_s=target;running=row[2];wait=clampf(float(row[3]),0.,DWELL);_net_valid=true
+	yard.cart_active=running
+	_place()
+
+func clear_police_network_state()->void:
+	_net_valid=false
+	if active:_sleep()
