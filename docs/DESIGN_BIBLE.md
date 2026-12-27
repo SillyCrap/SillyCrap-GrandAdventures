@@ -150,3 +150,5 @@ Ordinary snow encounters should be common enough to make the route feel alive, n
 
 **Later option, not current work (owner Dec 27):** Mirror versions of the existing dimension-beast locations could support full destruction physics without damaging the permanent overworld. Revisit once the overhaul is complete; preserve coordinates/identity of the existing towns and do not implement now.
 
+
+**Owner clarification (Dec 27, 06:08 CST):** All Tarot battles are in the actual level, at their listed locations; the optional post-overhaul mirror worlds are only for the separate dimension/capture beasts. Do not send Tarot bosses to mirror worlds or confuse the two rosters. Existing Tarot progression and release holds remain unchanged.

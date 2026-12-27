@@ -1437,3 +1437,4 @@ Supplemental physical departure checks of Walter, Belton, Moo Shu and Pip 25/25;
 
 - [ ] **DIMENSION-MIRROR-DESTRUCTION — Later, after overhaul.** Owner suggests optional mirror-world counterparts of the five dimension-beast locations for chaotic battles with destruction physics. Separate the temporary destructible world from persistent ordinary geography; design local chunk loading, bounded debris/collision lifetime, checkpoint-safe return and host-authoritative synchronized destruction. Design/implementation postponed until the overhaul is done; no current mirror-world or destruction work.
 
+**Owner clarification (Dec 27, 06:08 CST):** Tarot battles use their actual in-level locations, not mirror-world copies. Optional future mirror-world destruction applies only to the separate five dimension/capture beasts. Existing Tarot order, Moldfang battle and hold on #2 onward remain unchanged.
