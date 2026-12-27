@@ -164,7 +164,9 @@ func _lay(c: Vector2i, made: Array) -> void:
 	for i in kinds.size():
 		if made[i].is_empty(): continue
 		var k: Dictionary = kinds[i]; var far: float = k.get("far", 40.0); var swap: float = k.get("swap", 0.0); var n: int = absi(c.x * 7 + c.y * 13) % k._mesh.size(); var a := DRESS._show(DRESS.many(k._mesh[n], made[i]), k._paint, root, k.name); a.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; a.visibility_range_end = far
-		if swap > 0.0: a.visibility_range_end = swap; var b := DRESS._show(DRESS.many(k._plain[n], made[i]), k._paint, root, k.name); b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; b.visibility_range_begin = swap; b.visibility_range_end = far
+		if swap > 0.0:
+			a.visibility_range_end = swap; var b := DRESS._show(DRESS.many(k._plain[n], made[i]), k._paint, root, k.name); b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; b.visibility_range_begin = swap; b.visibility_range_end = far
+			FINE.align_lod_bounds([a,b],FINE.multimesh_lod_bounds([k._mesh[n],k._plain[n]],made[i]))
 
 
 func fill(at: Vector3) -> void:

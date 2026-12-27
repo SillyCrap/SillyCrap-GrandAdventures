@@ -256,7 +256,7 @@ func _make_proxy(key:String)->void:
 	if row.state!=BatchState.MISSING or is_instance_valid(row.proxy):return
 	var holder:=Node3D.new();holder.name="ScatterFar"
 	add_child(holder,true)
-	DRESS.put_far_proxy(_land,holder,row.kind,row.source,_paint(row.kind))
+	DRESS.put_far_proxy(_land,holder,row.kind,row.source,_paint(row.kind),row.bounds)
 	row.proxy=holder
 	_retire_visual_index(key)
 
@@ -266,7 +266,7 @@ func _publish(key:String, detached:=false)->void:
 	if row.state!=BatchState.MISSING:return
 	var holder:=Node3D.new();holder.name="ScatterBatch";holder.set_meta("scatter_batch_id",key)
 	add_child(holder,true)
-	DRESS.put_batch(_land,holder,_things,row.kind,row.source,_paint(row.kind))
+	DRESS.put_batch(_land,holder,_things,row.kind,row.source,_paint(row.kind),row.bounds)
 	if is_instance_valid(row.proxy):row.proxy.hide();row.proxy.queue_free();row.proxy=null
 	row.shape_count=_things._next_shape_index
 	row.state=BatchState.PREPARED if detached else BatchState.ATTACHED

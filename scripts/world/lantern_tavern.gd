@@ -36,6 +36,7 @@ static func _rock(all: Node3D) -> void:
 		var m := MeshInstance3D.new(); m.name = "OverhangFar" if far else "Overhang"; m.mesh = load("res://assets/models/lantern/overhang%s.res" % ("_far" if far else "")); m.material_override = skin; all.add_child(m)
 		if far: m.visibility_range_begin = room
 		else: m.visibility_range_end = room
+	FINE.align_lod_bounds([all.get_node("Overhang"), all.get_node("OverhangFar")])
 	var body := StaticBody3D.new(); body.name = "OverhangRock"; body.add_to_group("land"); var shape := CollisionShape3D.new(); shape.shape = load("res://assets/models/lantern/overhang_solid.res"); body.add_child(shape); all.add_child(body)
 
 

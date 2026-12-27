@@ -147,6 +147,8 @@ static func _stones(land, root: Node3D, what: Array, lot: PackedFloat32Array, so
 		if not plain: m.visibility_range_end = swap; near = m; continue
 		m.visibility_range_begin = swap; m.visibility_range_end = far; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; var shade = F.shade(near, m.multimesh)
 		if shade: root.add_child(shade)
+		var bounds:AABB=F.multimesh_lod_bounds([near.multimesh.mesh,m.multimesh.mesh],lot)
+		F.align_lod_bounds([near,m] if shade==null else [near,m,shade],bounds)
 
 static var _made := {}
 

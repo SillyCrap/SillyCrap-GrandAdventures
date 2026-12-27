@@ -1731,8 +1731,11 @@ static func own(key: String, order: Dictionary, draw: Callable, far_off := 60.0)
 		m.visibility_range_begin = gone if far else 0.0; m.visibility_range_end = far_off * 2.4 if far else gone
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if far else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		root.add_child(m)
-	var shade := FINE.shade(root.get_node("Near"), b.far)
-	if shade: root.add_child(shade)
+	var near := root.get_node("Near") as MeshInstance3D
+	var far := root.get_node("Far") as MeshInstance3D
+	FINE.align_lod_bounds([near, far])
+	var shade := FINE.shade(near, b.far)
+	if shade: root.add_child(shade); FINE.align_lod_bounds([shade],near.custom_aabb)
 	_body(root, b, root.get_node("Near"))
 	for d in b.doors: DOOR.hang(root, d.mesh, d.at, d.size, d.rest, gone)
 	_lights(root, b.lamps); root.set_meta("sockets", b.sockets); root.set_meta("triangles", b.triangles)
@@ -1791,8 +1794,9 @@ static func _node(p: Dictionary, built: Dictionary) -> Node3D:
 	far.visibility_range_begin = swap
 	far.visibility_range_end = maxf(420.0, size.length() * 60.0)
 	root.add_child(far)
+	FINE.align_lod_bounds([near, far])
 	var shade := FINE.shade(near, built.far)
-	if shade: root.add_child(shade)
+	if shade: root.add_child(shade); FINE.align_lod_bounds([shade],near.custom_aabb)
 	_body(root, built, near)
 	for d in built.doors: DOOR.hang(root, d.mesh, d.at, d.size, d.rest, swap)
 	_lights(root, built.lamps)

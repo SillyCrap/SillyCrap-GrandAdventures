@@ -83,9 +83,11 @@ static func _rows(all: Node3D, land, q: Dictionary, kind: String, gap: float, be
 		row += between * thin
 	for k in 3:
 		if buffers[k].is_empty(): continue
+		var lods:Array=[]
 		for plain in [false, true]:
 			var m := MultiMeshInstance3D.new(); m.name = kind.capitalize(); m.multimesh = DRESS.many(_mesh(kind, k, plain), buffers[k]); m.material_override = P.paint(); m.position = mid; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; var swap := FINE.swap(24.0, 11.0)
-			m.visibility_range_begin = swap if plain else 0.0; m.visibility_range_end = FINE.swap(95.0, 48.0) if plain else swap; all.add_child(m)
+			m.visibility_range_begin = swap if plain else 0.0; m.visibility_range_end = FINE.swap(95.0, 48.0) if plain else swap; all.add_child(m);lods.append(m)
+		FINE.align_lod_bounds(lods,FINE.multimesh_lod_bounds([_mesh(kind,k,false),_mesh(kind,k,true)],buffers[k]))
 
 
 ## A flooded field: still water from the bank to the next wall, a low ridge of mud across either end, and rice.

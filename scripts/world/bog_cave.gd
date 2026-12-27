@@ -17,7 +17,7 @@ static func build() -> Node3D:
 
 func _make() -> void:
 	var skin: Material = load("res://scripts/land/skin.gd").material(PLACE, "", false, {})
-	var near := _mesh("cave_rock", skin); var far := _mesh("cave_rock_far", skin); var room := FINE.swap(70.0, 26.0); near.visibility_range_end = room; far.visibility_range_begin = room
+	var near := _mesh("cave_rock", skin); var far := _mesh("cave_rock_far", skin); var room := FINE.swap(70.0, 26.0); near.visibility_range_end = room; far.visibility_range_begin = room; FINE.align_lod_bounds([near, far])
 	var body := StaticBody3D.new(); body.name = "Rock"; body.add_to_group("land"); var shape := CollisionShape3D.new(); shape.shape = load(AT + "cave_solid.res"); body.add_child(shape); add_child(body)
 	var wax := ShaderMaterial.new(); wax.shader = load("res://shaders/honeycomb.gdshader"); wax.set_shader_parameter("glow", 1.5); var comb := _mesh("cave_comb", wax); comb.visibility_range_end = 170.0
 	_honey(); _light(); _grow()

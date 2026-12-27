@@ -146,13 +146,34 @@ static func paint() -> Material:
 
 
 ## Both of what it looks like, near and far, block by block; and what you bump into.
+# The sculpted block exports contain the same regional pieces but not
+# necessarily in the same order. Pair overlapping boxes, not array indices.
+static func _align_rock_lods(near: Array, far: Array) -> void:
+	var candidates:Array=[]
+	for i in near.size():
+		for j in far.size():
+			var a:AABB=near[i].mesh.get_aabb()
+			var b:AABB=far[j].mesh.get_aabb()
+			if not a.intersects(b):continue
+			var overlap:=a.intersection(b).get_volume()/maxf(a.merge(b).get_volume(),0.001)
+			candidates.append([i,j,overlap,a.get_center().distance_squared_to(b.get_center())])
+	candidates.sort_custom(func(a,b):return a[2]>b[2] if a[2]!=b[2] else a[3]<b[3])
+	var used_near:Dictionary={};var used_far:Dictionary={}
+	for pair in candidates:
+		if used_near.has(pair[0]) or used_far.has(pair[1]):continue
+		used_near[pair[0]]=true;used_far[pair[1]]=true
+		FINE.align_lod_bounds([near[pair[0]],far[pair[1]]])
+
+
 func _rock(which: String) -> void:
+	var near_parts:Array=[];var far_parts:Array=[]
 	for light in ([true] if FINE.lite else [false, true]):
 		for q in load(AT + which + ("_light" if light else "") + ".res").get_meta("blocks"):
 			var m := MeshInstance3D.new(); m.name = ("Light" if light else "Rock") + which; m.mesh = q[0]; m.material_override = paint(); m.set_meta(&"kind", "Rock"); island.add_child(m)
 			if FINE.lite: continue
-			if light: m.visibility_range_begin = NEAR; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			else: m.visibility_range_end = NEAR
+			if light: m.visibility_range_begin = NEAR; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;far_parts.append(m)
+			else: m.visibility_range_end = NEAR;near_parts.append(m)
+	if not FINE.lite:_align_rock_lods(near_parts,far_parts)
 	var c := CollisionShape3D.new(); c.name = "Rock_" + which; c.shape = load(AT + which + "_solid.res"); island.add_child(c)
 
 
@@ -162,11 +183,14 @@ func _crumbs() -> void:
 	for i in names.size():
 		var q: Array = plan().crumbs[names[i]]; var mid := Vector3(q[0], q[1], q[2]); var it := Node3D.new(); it.name = "Crumb_" + str(names[i]); it.set_meta("mid", mid); it.set_meta("phase", i * 1.7); island.add_child(it); it.add_to_group("sky_crumb")
 		if names[i] != "pebble": _drift.append(it)                               # (that one's tied up)
+		var lods:Array=[]
 		for far in ([true] if FINE.lite else [false, true]):
 			var m := MeshInstance3D.new(); m.mesh = (light if far else near)[i][0]; m.material_override = paint(); it.add_child(m)
 			if FINE.lite: continue
+			lods.append(m)
 			if far: m.visibility_range_begin = 60.0; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			else: m.visibility_range_end = 60.0
+		if not FINE.lite:FINE.align_lod_bounds(lods)
 		if q[3] > 3.0: load("res://scripts/world/harbour_place.gd").wood(it, mid, q[3], i)
 
 
