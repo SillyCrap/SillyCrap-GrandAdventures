@@ -15,6 +15,17 @@ static func _refuse(reason:String)->Dictionary:
   printerr("WORLD STREAM PREFLIGHT high: "+reason)
  return {}
 
+## Exact original native Bowl bytes are compiler/platform-sensitive. The
+## Windows x86_64 values below were reproduced in both headless and actual
+## Vulkan Forward+ using the official 4.8 stable engine: all 818 full and
+## 327 lite original rows, order, variant, transform and snow bytes matched
+## the independently prepared resource; one-mm mutations changed the digest.
+## Other environments retain the existing reference and fail closed if their
+## original bytes differ. This does not relax prepared/plan/package admission.
+static func expected_bowl_digest(lite:bool)->String:
+ if OS.get_name()=="Windows" and OS.has_feature("x86_64") and String(Engine.get_version_info().get("hash",""))=="6b1d9928daae3867beddb1110a99468b4b09cf34":
+  return "2a31ff7f49d40d202e0b77e73becef3b0878ab656236a8a537de12e8f54f56b5" if lite else "565cbe4d424edcc378122f4ab6a4b14ed1b84d5d4fd6dc8610d311db45666d7e"
+ return "c69c3a8e90c8acdfc0e5d7abc59ef4a1a9155b2270a687772ff501c242b3b66e" if lite else "ea6e4fc7235521e112c5cc1fdc868b48203789e4e3e0eb8a61b6744dcb352017"
 ## Pure detached builder, before any live layer replacement.
 static func compose(prepared:Resource,plan:Dictionary,active:Dictionary,snow_rects:Array=[],permit:RefCounted=null)->Dictionary:
  if permit!=null:
@@ -31,7 +42,7 @@ static func compose(prepared:Resource,plan:Dictionary,active:Dictionary,snow_rec
  if not delta.get("ok",false):return _refuse("original bowl append identity unavailable")
  var lite:bool=load("res://scripts/visual/how_fine.gd").lite
  # Actual native audit exact original per-quality append content.
- var expected:="c69c3a8e90c8acdfc0e5d7abc59ef4a1a9155b2270a687772ff501c242b3b66e" if lite else "ea6e4fc7235521e112c5cc1fdc868b48203789e4e3e0eb8a61b6744dcb352017"
+ var expected:=expected_bowl_digest(lite)
  if delta.digest!=expected:return _refuse("original bowl append digest mismatch")
  # Exact per-quality append identity; no infer/remove unresolved rows.
  var kinds:Dictionary={}
