@@ -248,6 +248,8 @@ func _snow_swamp() -> void:
 	var mush:=ShaderMaterial.new()
 	mush.shader=preload("res://shaders/stump_swamp.gdshader")
 	mush.set_shader_parameter("mud_scan",load("res://assets/shared/world_detail/stony_dirt_path_color.webp"))
+	mush.set_shader_parameter("mud_normal",preload("res://assets/shared/world_detail/stony_dirt_path_normal.webp"))
+	mush.set_shader_parameter("mud_roughness",preload("res://assets/shared/world_detail/stony_dirt_path_roughness.webp"))
 	var water:=mush.duplicate() as ShaderMaterial
 	water.set_shader_parameter("puddle",true)
 	water.render_priority=1

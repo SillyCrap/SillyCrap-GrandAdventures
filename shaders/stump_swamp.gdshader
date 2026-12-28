@@ -5,6 +5,8 @@ uniform bool puddle = false;
 varying highp vec2 where;
 void vertex() { where = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz; }
 uniform sampler2D mud_scan : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D mud_normal : hint_normal, filter_linear_mipmap, repeat_enable;
+uniform sampler2D mud_roughness : hint_roughness_r, filter_linear_mipmap, repeat_enable;
 float h(vec2 p) {
 	vec3 q=fract(vec3(p.xyx)*.1031);
 	q+=dot(q,q.yzx+33.33);
@@ -36,6 +38,21 @@ void fragment() {
 	} else {
 		ALPHA=COLOR.a*mix(.72,.98,clay);
 		ROUGHNESS=mix(.60,.87,clay);
+		// Both land builders already unwrap their skirts in world XZ.
+		// Match the color sample exactly; no mesh tangent/UV rewrite.
+		highp vec2 scan_uv=p*.87;
+		vec2 dx=dFdx(scan_uv),dy=dFdy(scan_uv);
+		float detail=(1.0-smoothstep(.028,.105,max(length(dx),length(dy))))*smoothstep(.16,.72,COLOR.a);
+		// On distant/feathered pixels retain the original cheap clay finish.
+		if(detail>.01) {
+			vec2 rg=textureGrad(mud_normal,scan_uv,dx,dy).rg*2.0-1.0;
+			vec2 slope=rg/sqrt(max(1.0-dot(rg,rg),.18));
+			vec3 perturb=(VIEW_MATRIX*vec4(slope.x,0.0,-slope.y,0.0)).xyz;
+			perturb-=NORMAL*dot(perturb,NORMAL);
+			NORMAL=normalize(NORMAL+perturb*(.66*detail));
+			float scan_rough=textureGrad(mud_roughness,scan_uv,dx,dy).r;
+			ROUGHNESS=clamp(mix(ROUGHNESS,scan_rough*.86+.07,.55*detail),.54,.94);
+		}
 		SPECULAR=.17;
 	}
 }

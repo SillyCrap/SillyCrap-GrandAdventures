@@ -37,6 +37,8 @@ func build(terrain)->Node3D:
 	earth=ShaderMaterial.new()
 	earth.shader=preload("res://shaders/stump_swamp.gdshader")
 	earth.set_shader_parameter("mud_scan",preload("res://assets/shared/world_detail/stony_dirt_path_color.webp"))
+	earth.set_shader_parameter("mud_normal",preload("res://assets/shared/world_detail/stony_dirt_path_normal.webp"))
+	earth.set_shader_parameter("mud_roughness",preload("res://assets/shared/world_detail/stony_dirt_path_roughness.webp"))
 	earth.render_priority=2
 	var mud:=0
 	for i in SNOW_POCKETS.size():
