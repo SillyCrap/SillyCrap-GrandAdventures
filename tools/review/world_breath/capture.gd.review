@@ -1,0 +1,38 @@
+extends Node3D
+const BREATH=preload("res://scripts/dungeons/dungeon_world_breath.gd")
+var effect:CanvasLayer
+var guard:Array[Rect2]=[]
+func _mat(color:Color)->StandardMaterial3D:
+	var m=StandardMaterial3D.new();m.albedo_color=color;m.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED;return m
+func _box(at:Vector3,size_:Vector3,color:Color)->void:
+	var m=MeshInstance3D.new();var mesh=BoxMesh.new();mesh.size=size_;m.mesh=mesh;m.material_override=_mat(color);add_child(m);m.position=at
+func _ready()->void:
+	# Neutral 3D review scene, not an actual dungeon or playable character.
+	var we=WorldEnvironment.new();var env=Environment.new();env.background_mode=Environment.BG_COLOR;env.background_color=Color(.20,.25,.31);we.environment=env;add_child(we)
+	_box(Vector3(0,-.18,0),Vector3(32,.36,32),Color(.63,.55,.47))
+	for z in range(-12,13,2):
+		for x in range(-12,13,2):
+			_box(Vector3(x,.01,z),Vector3(1.94,.018,1.94),Color(.72,.63,.51) if (x/2+z/2)%2==0 else Color(.43,.35,.28))
+	for z in range(-9,10,3):
+		for sign_ in [-1,1]:
+			_box(Vector3(7.*sign_,2.7,z),Vector3(.85,5.4,.85),Color(.3,.34,.43));_box(Vector3(7.*sign_,4.9,z),Vector3(1.2,.35,1.2),Color(.75,.54,.26))
+	for x in range(-7,8):_box(Vector3(x,3.0,-9),Vector3(.96,6.0,.35),Color(.24,.36,.39) if x%2==0 else Color(.46,.31,.44))
+	# Stable native placeholder actor. Bounds are conservative incl head/prop.
+	_box(Vector3(0,.85,2.0),Vector3(.8,1.7,.7),Color(.88,.08,.13))
+	_box(Vector3(0,1.82,2.0),Vector3(.95,.46,.85),Color(.97,.82,.12))
+	_box(Vector3(.55,1.,2.),Vector3(.36,.15,.66),Color(.84,.52,.08))
+	var cam=Camera3D.new();add_child(cam);cam.position=Vector3(0,4.0,9.0);cam.look_at(Vector3(0,1.0,0));cam.current=true
+	var hud=CanvasLayer.new();hud.layer=10;add_child(hud);var indicator=ColorRect.new();indicator.position=Vector2(15,15);indicator.size=Vector2(160,35);indicator.color=Color(.04,.28,.95);indicator.mouse_filter=Control.MOUSE_FILTER_IGNORE;hud.add_child(indicator)
+	effect=BREATH.new();effect.layer=2;add_child(effect)
+	await get_tree().process_frame
+	guard=BREATH.projected_protection(cam,[AABB(Vector3(-.55,0,1.5),Vector3(1.35,2.1,1.0))])
+	assert(guard.size()==1)
+	effect.set_ground_heat_region(Rect2(0.0,.48,1.0,.52));effect.set_strength(.9)
+	var out=OS.get_cmdline_user_args()[0]
+	effect.set_enabled(false);await RenderingServer.frame_post_draw;assert(get_viewport().get_texture().get_image().save_png(out+"/baseline.png")==OK)
+	for row in [["inhale",2.0],["hold",5.0],["exhale",8.7]]:
+		effect.set_enabled(true);effect.set_process(false);effect.set_actor_protection(guard);effect.set_visual_phase(row[1]);await get_tree().process_frame;await RenderingServer.frame_post_draw
+		assert(get_viewport().get_texture().get_image().save_png(out+"/"+row[0]+".png")==OK)
+	var f=FileAccess.open(out+"/guard.json",FileAccess.WRITE)
+	f.store_string(JSON.stringify({"guard":[guard[0].position.x,guard[0].position.y,guard[0].end.x,guard[0].end.y],"hud":[15,15,175,50]}));f.close()
+	print("NATIVE WORLD BREATH CAPTURE 4 PHASES OK");get_tree().quit(0)

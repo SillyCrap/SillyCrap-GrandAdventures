@@ -1,0 +1,33 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS starts at rest inhale
+PASS smooth halfway inhale
+PASS hold starts at full inhale
+PASS full two second hold
+PASS begin exhale without jump
+PASS six second exhale
+PASS full exhale ends smoothly
+PASS cycle seamless
+PASS nonfinite phase no propagation
+PASS hidden default and noninteractive
+PASS no actor mask no effect
+PASS empty mask fails closed
+PASS offscreen invalid mask refused
+PASS conservative mask accepted
+PASS effect visible only with valid mask
+PASS valid local ground region
+PASS offscreen heat rect refused
+PASS common actual environment visual seam
+PASS no arbitrary callback on unrelated node
+PASS shader held phase actual
+PASS hold enforces environment pressure and no exhale
+PASS inhale direction is inward on view and haze
+PASS exhale direction is outward on view and haze
+PASS separate view instances do not share actor mask material
+PASS split viewport different masks retained
+PASS real material instance seam accepts existing uniform
+PASS does not invent missing uniform
+PASS mist follows breath
+PASS stale actor projection stops effect
+PASS disabled no per-frame update
+WORLD BREATH NATIVE 30/30

@@ -1,0 +1,35 @@
+{
+  "counts": {
+    "boulder": 41,
+    "cornice": 388,
+    "crag": 9,
+    "drift": 340,
+    "dry bush": 79,
+    "icicles": 14,
+    "leaning pine": 65,
+    "log": 1,
+    "pine": 173,
+    "slab": 24,
+    "snag": 11,
+    "snow bank": 331,
+    "spire": 4,
+    "stump": 4,
+    "tall pine": 6
+  },
+  "far_cells": 84,
+  "gate_origin": "(-61.75, 89.2857, -527.0)",
+  "gate_yaw": 240.0,
+  "major_scatter": 1490,
+  "near_cells": 16,
+  "return_pad": "(-64.28516, 89.25095, -527.309)",
+  "scatter_batches": 310,
+  "scope": "native graphical site composition; no Main/Pet/campaign activation; exact baked geometry/source transforms; review lighting and fixed camera; no terrain changes",
+  "small_scatter": 0,
+  "texture_layers": [
+    8,
+    8,
+    4,
+    4
+  ],
+  "threshold": "(-61.75, 89.7957, -527.0)"
+}

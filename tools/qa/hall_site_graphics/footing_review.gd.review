@@ -1,0 +1,229 @@
+extends Node3D
+## Independent native visual-only review using exact frozen native baked cells,
+## source scatter generator and buffer, gate asset, and smoke component.
+## No runtime Main/Pet, checkpoint, inventory, map or campaign state.
+const P=preload("res://scripts/land/plants.gd")
+const R=preload("res://scripts/land/rocks.gd")
+const I=preload("res://scripts/land/ice.gd")
+const FACES=preload("res://scripts/land/collision_faces.gd")
+const Gateway=preload("res://review/framed_gateway_review.gd")
+const Smoke=preload("res://scripts/dungeons/hidden_gate_smoke_trail.gd")
+const VORTEX=preload("res://shaders/dungeons/gateway_shadow_vortex.gdshader")
+const REG:=Rect2(-127,-590,76,85)
+const GATE_ORIGIN:=Vector3(-61.75,89.28569775,-527.0)
+const THRESHOLD:=Vector3(-61.75,89.79570007,-527.0)
+const RETURN_PAD:=Vector3(-64.28516,89.25095,-527.309)
+const GATE_YAW:=240.0
+const SMALL:=["grass","winter grass","flowers","plumes","fern","reeds","stones","pebbles","cobbles","litter"]
+const ROCKS:=["crag","spire","boulder","bank stone","slab","cornice","snow bank","drift","stones","pebbles","cobbles"]
+var native:Resource
+var cache:Dictionary={}
+var terrain:ShaderMaterial
+var rocks:ShaderMaterial
+var plants:ShaderMaterial
+var ice:ShaderMaterial
+var gate_root:Node3D
+var smoke:Node3D
+var camera:Camera3D
+var output:String
+var counts:Dictionary={}
+var route:Array=[]
+var all_textures:Array[Texture2DArray]=[]
+var fingerprints:Dictionary={}
+var far_cells:=0
+var near_cells:=0
+var major:=0
+var minor:=0
+var meshes:=0
+
+func _ready()->void:
+	output=OS.get_cmdline_user_args()[0] if OS.get_cmdline_user_args().size()>0 else "res://"
+	native=load("res://assets/land/high_mountain.res")
+	native.ours()
+	_make_materials()
+	_mount_land()
+	_mount_scatter()
+	_mount_gate_and_smoke()
+	_build_light()
+	var candidate:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://review/hall-site-native-candidate.json"))
+	for item:String in candidate.route:
+		var vals:=item.trim_prefix("(").trim_suffix(")").split(",")
+		route.append(Vector3(float(vals[0]),float(vals[1]),float(vals[2])))
+	camera=Camera3D.new();add_child(camera);camera.current=true;camera.fov=68;camera.near=.06;camera.far=800
+	get_viewport().msaa_3d=Viewport.MSAA_2X
+	print("SCOPED SITE VISUAL ready ",near_cells," exact near cells, ",far_cells," far cells; ",major," major / ",minor," small source scatter rows; ",meshes," batches, kinds ",counts)
+	print("EXACT gate ",gate_root.global_transform," threshold ",THRESHOLD," return ",RETURN_PAD," no gate/body/campaign mutation")
+	for i:int in range(3):await get_tree().physics_frame
+	# Focused supplemental site seating review after first capture run timed out
+	# on the slow software renderer. These are explicit visual QA viewpoints,
+	# not gameplay camera or new routes.
+	var p:=gate_root.to_global(Vector3(5.8,4.1,6.0))
+	camera.position=p;camera.fov=64;camera.look_at(THRESHOLD+Vector3.UP*1.38)
+	await _shot("05_oblique_footing_smoke_1")
+	var q:=gate_root.to_global(Vector3(6.7,3.8,-2.9))
+	camera.position=q;camera.fov=69;camera.look_at(gate_root.to_global(Vector3(0,.75,-.4)))
+	await _shot("06_rear_footing_review")
+	var evidence:Dictionary={"near_cells":near_cells,"far_cells":far_cells,"major_scatter":major,"small_scatter":minor,"scatter_batches":meshes,"counts":counts,"gate_origin":str(GATE_ORIGIN),"gate_yaw":GATE_YAW,"threshold":str(THRESHOLD),"return_pad":str(RETURN_PAD),"texture_layers":all_textures.map(func(t):return t.get_layers()),"scope":"native graphical site composition; no Main/Pet/campaign activation; exact baked geometry/source transforms; review lighting and fixed camera; no terrain changes"}
+	FileAccess.open(output+"/site-review-evidence.json",FileAccess.WRITE).store_string(JSON.stringify(evidence,"  "))
+	print("HALL SITE GRAPHICS CAPTURE COMPLETE")
+	get_tree().quit()
+
+func _array_texture(path:String,columns:int,rows:int)->Texture2DArray:
+	# Reconstruct texture array directly from source WebP atlas bytes. The
+	# production array import uses horizontal-first slice ordering.
+	var im:=Image.load_from_file(ProjectSettings.globalize_path(path))
+	assert(im!=null and im.get_width()%columns==0 and im.get_height()%rows==0)
+	var size:=Vector2i(im.get_width()/columns,im.get_height()/rows)
+	var images:Array[Image]=[]
+	for y:int in range(rows):
+		for x:int in range(columns):
+			var piece:=im.get_region(Rect2i(Vector2i(x,y)*size,size));piece.generate_mipmaps();images.append(piece)
+	var tex:=Texture2DArray.new();assert(tex.create_from_images(images)==OK);all_textures.append(tex)
+	print("Native texture array ",path," = ",columns*rows," x ",size)
+	return tex
+
+func _make_materials()->void:
+	terrain=ShaderMaterial.new();terrain.shader=load("res://shaders/land.gdshader")
+	rocks=ShaderMaterial.new();rocks.shader=load("res://shaders/land_rock.gdshader")
+	for key:String in ["ground","ground_n","close","close_n"]:
+		var is_close:=key.begins_with("close")
+		var tex:=_array_texture("res://assets/textures/land/"+key+".webp",2 if is_close else 4,2)
+		terrain.set_shader_parameter(key,tex);rocks.set_shader_parameter(key,tex)
+	for mat:ShaderMaterial in [terrain,rocks]:
+		mat.set_shader_parameter("stone",Color(.90,.97,1.06));mat.set_shader_parameter("lush",.35)
+	terrain.set_shader_parameter("snowy",.9)
+	terrain.set_shader_parameter("paved",0.)
+	terrain.set_shader_parameter("inside",0.)
+	terrain.set_shader_parameter("trodden",false)
+	plants=ShaderMaterial.new();plants.shader=load("res://shaders/land_plant.gdshader")
+	for row:Array in [["leaves","plants"],["bark","bark"],["bark_lie","bark_n"]]:
+		plants.set_shader_parameter(row[0],load("res://assets/textures/land/"+row[1]+".webp"))
+	plants.set_shader_parameter("trodden",false);plants.set_shader_parameter("stirred",false)
+	ice=ShaderMaterial.new();ice.shader=load("res://shaders/land_ice.gdshader")
+	ice.set_shader_parameter("ice_tex",load("res://assets/textures/liquid/ice.png"))
+
+func _mount_land()->void:
+	# Same 16 near source cells as actual survey; far surroundings are the
+	# source baked plain meshes, not an invented heightfield or background.
+	for pair:Array in native.cells:
+		var a:AABB=pair[0].get_aabb()
+		var bound:=Rect2(a.position.x,a.position.z,a.size.x,a.size.z)
+		var near:=REG.grow(24).intersects(bound)
+		if not near and not REG.grow(180).intersects(bound):continue
+		var node:=MeshInstance3D.new()
+		node.mesh=pair[0] if near else pair[1]
+		node.material_override=terrain
+		node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON if near else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		node.name="ExactBakedNear%02d"%near_cells if near else "ExactBakedFar%02d"%far_cells;add_child(node)
+		if near:near_cells+=1
+		else:far_cells+=1
+
+func _mesh(kind:String,seed_:int)->ArrayMesh:
+	var key:=kind+str(seed_)
+	if cache.has(key):return cache[key]
+	var m:ArrayMesh
+	match kind:
+		"crag":m=R.crag(seed_)
+		"spire":m=R.spire(seed_)
+		"boulder":m=R.boulder(seed_)
+		"bank stone":m=R.bank(seed_)
+		"slab":m=R.slab(seed_)
+		"pine":m=P.pine(seed_)
+		"tall pine":m=P.tall_pine(seed_)
+		"leaning pine":m=P.leaner(seed_)
+		"blossom":m=P.spreading(seed_,P.BLOSSOM)
+		"leafy":m=P.spreading(seed_,P.LEAFY)
+		"willow":m=P.willow(seed_)
+		"bamboo":m=P.bamboo(seed_)
+		"snag":m=P.snag(seed_)
+		"log":m=P.log_(seed_)
+		"stump":m=P.stump(seed_)
+		"bush":m=P.bush(seed_,P.BUSH if seed_%3 else P.LEAFY)
+		"dry bush":m=P.bush(seed_,P.TWIGS)
+		"vines":m=P.vines(seed_)
+		"cornice":m=R.cornice(seed_)
+		"snow bank":m=R.heap(seed_)
+		"drift":m=R.heap(seed_+5)
+		"icicles":m=I.icicles(seed_)
+		"winter grass":m=P.tuft(seed_+9,7,3,.40,.026,Color(.22,.18,.12),Color(.62,.53,.36))
+		"grass":m=P.tuft(seed_,9,3,.42,.032,Color(.105,.125,.075),Color(.36,.41,.22))
+		"flowers":m=P.stand(seed_,P.MEADOW,.62)
+		"plumes":m=P.stand(seed_,P.PLUMES,1.15)
+		"fern":m=P.fern(seed_)
+		"reeds":m=P.reeds(seed_)
+		"stones":m=R.stones(seed_)
+		"pebbles":m=R.stones(seed_+7)
+		"cobbles":m=R.cobbles(seed_)
+		"litter":m=P.flat(P.LITTER,1.3)
+		_:return null
+	cache[key]=m;return m
+
+func _mount_scatter()->void:
+	# Existing exact 20-float per-instance source buffer is retained intact:
+	# native transforms plus source instance color and snow/roughness/moss tags.
+	for kind:String in native.strewn:
+		var is_small:=kind in SMALL
+		for row:Array in native.strewn[kind]:
+			var split:=PackedFloat32Array()
+			var buffer:PackedFloat32Array=row[1]
+			var where:Array=row[2]
+			if buffer.size()!=where.size()*20:continue
+			for i:int in range(where.size()):
+				var t:Transform3D=where[i][0]
+				if not REG.grow(12.0 if is_small else 40.0).has_point(Vector2(t.origin.x,t.origin.z)):continue
+				split.append_array(buffer.slice(i*20,i*20+20))
+			if split.is_empty():continue
+			var model:=_mesh(kind,int(row[0])+30)
+			if model==null:printerr("unhandled source category ",kind);continue
+			var mm:=MultiMesh.new();mm.transform_format=MultiMesh.TRANSFORM_3D;mm.use_colors=true;mm.use_custom_data=true;mm.mesh=model;mm.instance_count=split.size()/20;mm.buffer=split
+			var inst:=MultiMeshInstance3D.new();inst.multimesh=mm;inst.material_override=rocks if kind in ROCKS else ice if kind=="icicles" else plants
+			inst.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if is_small else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			add_child(inst);meshes+=1;counts[kind]=int(counts.get(kind,0))+mm.instance_count
+			if is_small:minor+=mm.instance_count
+			else:major+=mm.instance_count
+
+func _mount_gate_and_smoke()->void:
+	gate_root=Gateway.new();add_child(gate_root);gate_root.position=GATE_ORIGIN;gate_root.rotation.y=deg_to_rad(GATE_YAW)
+	# Use real native external GLTF visual, deliberately do not create any
+	# gate collision/teleporter/controllers in this visual review.
+	var model:PackedScene=load("res://assets/models/dungeons/hidden_paifang/hidden_paifang.gltf")
+	assert(model!=null);var architecture:=model.instantiate();gate_root.add_child(architecture)
+	var membrane:=MeshInstance3D.new();var quad:=QuadMesh.new();quad.size=Vector2(3.26,3.07);membrane.mesh=quad
+	var material:=ShaderMaterial.new();material.shader=VORTEX;material.set_shader_parameter("pattern_seed",1.731);membrane.material_override=material;membrane.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	gate_root.add_child(membrane);membrane.position=Vector3(0,2.025,-.11);membrane.visibility_range_end=30.
+	gate_root.build_arcs()
+	var data:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://review/hall-site-smoke-anchors.json"))
+	smoke=Smoke.new();add_child(smoke);smoke.position=THRESHOLD
+	var anchors:=PackedVector3Array([Vector3.ZERO]);var rows:Array=data.suggested_wisps.duplicate()
+	rows.reverse()
+	for row:Dictionary in rows:
+		var q:Array=row.world
+		anchors.append(Vector3(q[0],q[1],q[2])-THRESHOLD)
+	assert(smoke.configure(anchors,3821,true))
+	print("Gate smoke native configured ",anchors.size()," exact proposed anchors")
+
+func _build_light()->void:
+	var env:=Environment.new()
+	var sky:=Sky.new();var mat:=ProceduralSkyMaterial.new();mat.sky_top_color=Color("#447db1");mat.sky_horizon_color=Color("#b7cfe5");mat.ground_horizon_color=Color("#b9cad9");sky.sky_material=mat
+	env.background_mode=Environment.BG_SKY;env.sky=sky
+	env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR;env.ambient_light_color=Color("#b9cce5");env.ambient_light_energy=.49
+	env.fog_enabled=true;env.fog_light_color=Color("#c1d3e8");env.fog_density=.0018;env.fog_sky_affect=.22
+	var world_env:=WorldEnvironment.new();world_env.environment=env;add_child(world_env)
+	var sun:=DirectionalLight3D.new();add_child(sun);sun.rotation_degrees=Vector3(-48,-135,0);sun.light_color=Color("#fff4dc");sun.light_energy=.95;sun.shadow_enabled=true;sun.directional_shadow_max_distance=95.;sun.directional_shadow_mode=DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+
+func _shot(name_:String)->void:
+	await RenderingServer.frame_post_draw
+	var image:=get_viewport().get_texture().get_image()
+	assert(image.save_png(output+"/"+name_+".png")==OK)
+	print("Native shot ",name_," ",image.get_size()," camera ",camera.global_position)
+
+func _review_pose(label:String,eye:Vector3,aim:Vector3,fov:float,variants:int)->void:
+	camera.position=eye;camera.fov=fov;camera.look_at(aim)
+	smoke.set_clue_active(true)
+	await get_tree().create_timer(.65).timeout
+	for i:int in range(variants):
+		await _shot(label+"_smoke_"+str(i+1))
+		if i<variants-1:await get_tree().create_timer(1.1).timeout
+	# Same view by native rendering with visual clue OFF; input/world unchanged.
+	smoke.set_clue_active(false);await get_tree().create_timer(.22).timeout
+	await _shot(label+"_off")

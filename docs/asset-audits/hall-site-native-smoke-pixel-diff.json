@@ -1,0 +1,75 @@
+{
+  "01_road_glimpse": {
+    "01_road_glimpse_smoke_1": {
+      "darkened_gt6": 7846,
+      "max_darkening": 104.66666666666667,
+      "mean_darkening": 27.431047667601327,
+      "bounds": [
+        542,
+        167,
+        793,
+        466
+      ]
+    },
+    "01_road_glimpse_smoke_2": {
+      "darkened_gt6": 5879,
+      "max_darkening": 87.33333333333333,
+      "mean_darkening": 16.32545217440608,
+      "bounds": [
+        551,
+        161,
+        795,
+        446
+      ]
+    }
+  },
+  "02_route": {
+    "02_route_smoke_1": {
+      "darkened_gt6": 103,
+      "max_darkening": 69.33333333333333,
+      "mean_darkening": 20.60517799352751,
+      "bounds": [
+        631,
+        355,
+        644,
+        381
+      ]
+    },
+    "02_route_smoke_2": {
+      "darkened_gt6": 214,
+      "max_darkening": 128.33333333333334,
+      "mean_darkening": 38.50934579439252,
+      "bounds": [
+        630,
+        350,
+        643,
+        383
+      ]
+    }
+  },
+  "03_gate_approach": {
+    "03_gate_approach_smoke_1": {
+      "darkened_gt6": 69,
+      "max_darkening": 11.0,
+      "mean_darkening": 8.106280193236717,
+      "bounds": [
+        0,
+        517,
+        5,
+        534
+      ]
+    },
+    "03_gate_approach_smoke_2": {
+      "darkened_gt6": 0,
+      "max_darkening": 0.0,
+      "mean_darkening": 0,
+      "bounds": null
+    },
+    "03_gate_approach_smoke_3": {
+      "darkened_gt6": 0,
+      "max_darkening": 0.0,
+      "mean_darkening": 0,
+      "bounds": null
+    }
+  }
+}

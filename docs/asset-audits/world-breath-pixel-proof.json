@@ -1,0 +1,39 @@
+{
+  "resolution": [
+    1152,
+    648
+  ],
+  "guard_pixels": [
+    541,
+    292,
+    626,
+    423
+  ],
+  "rows": [
+    {
+      "phase": "inhale",
+      "hero_max_difference": 0,
+      "hero_changed_pixels": 0,
+      "hud_max_difference": 0,
+      "world_changed_pixels": 31304,
+      "world_max_difference": 140
+    },
+    {
+      "phase": "hold",
+      "hero_max_difference": 0,
+      "hero_changed_pixels": 0,
+      "hud_max_difference": 0,
+      "world_changed_pixels": 28894,
+      "world_max_difference": 140
+    },
+    {
+      "phase": "exhale",
+      "hero_max_difference": 0,
+      "hero_changed_pixels": 0,
+      "hud_max_difference": 0,
+      "world_changed_pixels": 32759,
+      "world_max_difference": 136
+    }
+  ],
+  "scope": "actual native Godot OpenGL Compatibility Mesa software viewport; static neutral 3D fixture, not full game/Pet/HUD device"
+}

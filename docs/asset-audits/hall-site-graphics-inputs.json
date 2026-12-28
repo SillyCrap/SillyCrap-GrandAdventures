@@ -1,0 +1,177 @@
+{
+  "assets/land/high_mountain.res": {
+    "bytes": 24625954,
+    "prior_runtime_source_manifest_match": true,
+    "sha256": "f4a529990cebd6ed3b344cffdfb0288acff387acc299ba16dd2caa18d1f14711"
+  },
+  "assets/models/dungeons/hidden_paifang/hidden_paifang.bin": {
+    "bytes": 10212744,
+    "prior_runtime_source_manifest_match": false,
+    "sha256": "32e18792c8bed027e0084270dfc25e0d9db19ad95ba58c791af55961bd292739"
+  },
+  "assets/models/dungeons/hidden_paifang/hidden_paifang.gltf": {
+    "bytes": 3430,
+    "prior_runtime_source_manifest_match": false,
+    "sha256": "df39d0b65702fc912f3efc31a6713f34b0e0e15b2979443dcb4eaf97dce7dafe"
+  },
+  "assets/models/dungeons/hidden_paifang/hidden_paifang_albedo.png": {
+    "bytes": 8079238,
+    "prior_runtime_source_manifest_match": false,
+    "sha256": "d17f49cfc647cabb1bf8798492ef6b8edb6219638038b305426c1890f0a8b60a"
+  },
+  "assets/models/dungeons/hidden_paifang/hidden_paifang_metallic_roughness.png": {
+    "bytes": 1655025,
+    "prior_runtime_source_manifest_match": false,
+    "sha256": "6ae954f45ada7c6ca7dfcbb42eacaa8aa47237af3c570602b2b4addfdd104650"
+  },
+  "assets/models/dungeons/hidden_paifang/hidden_paifang_normal.png": {
+    "bytes": 11179015,
+    "prior_runtime_source_manifest_match": false,
+    "sha256": "dd899300ac0fd4b7c7d20217492ac005b73c4b51c528e48c4aca167785c5ece3"
+  },
+  "assets/textures/land/bark.webp": {
+    "bytes": 39194,
+    "prior_runtime_source_manifest_match": true,
+    "sha256": "67eb752e1dc7efbb0169585c5938a45646a38faa8e52aed99511fc69c73e1530"
+  },
+  "assets/textures/land/bark_n.webp": {
+    "bytes": 129848,
+    "prior_runtime_source_manifest_match": true,
+    "sha256": "7f32d3c80352fed05267ad9a3d30f88203164a9932c496854ad14f8bc3a4ee5d"
+  },
+  "assets/textures/land/close.webp": {
+    "bytes": 2489062,
+    "prior_runtime_source_manifest_match": true,
+    "sha256": "6c393be2a2342b8f977023df4b638ea3b3b2a50a1e65fddb876336cc5c6fce01"
+  },
+  "assets/textures/land/close_n.webp": {
+    "bytes": 3543104,
+    "prior_runtime_source_manifest_match": true,
+    "sha256": "ae622b3bcb0818af0c2735f98ccbb897da4d1211eb47ef70c64c3ff735b2171b"
+  },
+  "assets/textures/land/ground.webp": {
+    "bytes": 2943360,
+    "prior_runtime_source_manifest_match": true,
+    "sha256": "f468220f6164bcc48cd6d0ae9912be51fe1cd4618529215ef250281f38e9304b"
+  },
+  "assets/textures/land/ground_n.webp": {
+    "bytes": 3276146,
+    "prior_runtime_source_manifest_match": true,
+    "sha256": "ea1f704dd04c6ed2b203b2dce7a3379e25be9871287af04a589341b3509ca1fe"
+  },
+  "assets/textures/land/plants.webp": {
+    "bytes": 649712,
+    "prior_runtime_source_manifest_match": true,
+    "sha256": "f0b09de0bd22de31531f0cc16142809120c6bb883c3eb2c5641146ea03d080e0"
+  },
+  "assets/textures/liquid/ice.png": {
+    "bytes": 1269953,
+    "prior_runtime_source_manifest_match": true,
+    "sha256": "8d9196fe3646ddcfca7cf3ddc82d14fb890f6c200832a03f918e7b2bcf2d9104"
+  },
+  "review/framed_gateway_review.gd": {
+    "bytes": 4472,
+    "prior_runtime_source_manifest_match": false,
+    "sha256": "8c5ff08c505209db16c5ef0f83d549a566aa31818be96030e85c30ff831995f7"
+  },
+  "review/hall-site-native-candidate.json": {
+    "bytes": 2069,
+    "prior_runtime_source_manifest_match": false,
+    "sha256": "272b9f4c514b2961a0d1ae5a16481619264d2ca50206f18780cb57bf408d5493"
+  },
+  "review/hall-site-smoke-anchors.json": {
+    "bytes": 1220,
+    "prior_runtime_source_manifest_match": false,
+    "sha256": "495154bdfcedea6f40d04a98dd4574888ebbbb76169cbbd12f281024bc17320e"
+  },
+  "review/site_review.gd": {
+    "bytes": 12701,
+    "prior_runtime_source_manifest_match": false,
+    "sha256": "f87837894316014ad92029ed00183971466e8313d5b0b23c7167547500f3339b"
+  },
+  "review/site_review.tscn": {
+    "bytes": 179,
+    "prior_runtime_source_manifest_match": false,
+    "sha256": "abd368cac55a90a6b130fd5ca903ec08a11e7f894a75ced7b54c10f38a3af6f6"
+  },
+  "scripts/dungeons/hidden_gate_smoke_trail.gd": {
+    "bytes": 3856,
+    "prior_runtime_source_manifest_match": false,
+    "sha256": "41da1876607753ecb420a96087a7f7d5ffc805d9a8361bb2528a897a8df87c5e"
+  },
+  "scripts/land/baked_land.gd": {
+    "bytes": 1667,
+    "prior_runtime_source_manifest_match": false,
+    "sha256": "357b7c1a5c56f6089171a4920318410cc79af6490a4144becf74c4234775a5b8"
+  },
+  "scripts/land/collision_faces.gd": {
+    "bytes": 1290,
+    "prior_runtime_source_manifest_match": true,
+    "sha256": "7f036084b3f71c763a588b6d3eef9b20d4a1d8c1c2d7022fc82555574f7409b9"
+  },
+  "scripts/land/ice.gd": {
+    "bytes": 6908,
+    "prior_runtime_source_manifest_match": true,
+    "sha256": "b5b70177b517c31c1e3245023daeb04d9899f426f37f460e531cc4749caf221f"
+  },
+  "scripts/land/plants.gd": {
+    "bytes": 35523,
+    "prior_runtime_source_manifest_match": true,
+    "sha256": "8ab29b7d13932fdfa8adff2303fd5b40c2b04d349d05acbade5247e3bec1b794"
+  },
+  "scripts/land/rocks.gd": {
+    "bytes": 23571,
+    "prior_runtime_source_manifest_match": true,
+    "sha256": "8ce394976ed139788cfe9c9f41cca4931182a596b2a7b61a98f377d6bccee4c9"
+  },
+  "scripts/visual/how_fine.gd": {
+    "bytes": 4298,
+    "prior_runtime_source_manifest_match": true,
+    "sha256": "5f4bd6766c3eb60c75b809638b757b401a2f57c3e7081e76cc37e2eb67d0cb4a"
+  },
+  "shaders/dungeons/gateway_shadow_vortex.gdshader": {
+    "bytes": 2732,
+    "prior_runtime_source_manifest_match": false,
+    "sha256": "fbfa25dbc5b4df68d4ae2bc61baa229814e08093c4e0ec4978aae203447c8edd"
+  },
+  "shaders/dungeons/hidden_gate_smoke.gdshader": {
+    "bytes": 2159,
+    "prior_runtime_source_manifest_match": false,
+    "sha256": "f5631a5e552fd58507bc76686dbc2ae1242314053b01e995da9b875252d6d3a4"
+  },
+  "shaders/ice_light.gdshaderinc": {
+    "bytes": 2453,
+    "prior_runtime_source_manifest_match": true,
+    "sha256": "65c350ea17642cb9404b142882866e37d0825af7b551675bbd553a469fccda8f"
+  },
+  "shaders/land.gdshader": {
+    "bytes": 18117,
+    "prior_runtime_source_manifest_match": true,
+    "sha256": "296381fb4ac3a5c64afaa1d8ce9f61b0168838bef3b9a0ee6a7347c56b5661e2"
+  },
+  "shaders/land_ice.gdshader": {
+    "bytes": 2773,
+    "prior_runtime_source_manifest_match": true,
+    "sha256": "6575e423bc3b29102bac92d49f0377695b54e8e103e2fb2e7a499054bf57b84a"
+  },
+  "shaders/land_plant.gdshader": {
+    "bytes": 7979,
+    "prior_runtime_source_manifest_match": true,
+    "sha256": "f6c7734f9ec284fa09eb77c617ec90b2ba30df9b6efd0226a361fbd7b425235a"
+  },
+  "shaders/land_rock.gdshader": {
+    "bytes": 7389,
+    "prior_runtime_source_manifest_match": true,
+    "sha256": "34e3b62aa59493c57702c92afa1cc41b309e0bb3ea79a7c1d59946eadda975e0"
+  },
+  "shaders/liquid_light.gdshaderinc": {
+    "bytes": 4191,
+    "prior_runtime_source_manifest_match": true,
+    "sha256": "2ed8234f1be7b06f8f5db70db46bc1e6edcff896e48999765a790cd533691a94"
+  },
+  "shaders/wind_exposure.gdshaderinc": {
+    "bytes": 1754,
+    "prior_runtime_source_manifest_match": true,
+    "sha256": "797d9b3d3b5d6feaf7074a194e5ec3c2b5b88918939fab3981aab6a9c4c13341"
+  }
+}

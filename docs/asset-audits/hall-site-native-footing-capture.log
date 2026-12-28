@@ -1,0 +1,15 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:372)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+Native texture array res://assets/textures/land/ground.webp = 8 x (1024, 1024)
+Native texture array res://assets/textures/land/ground_n.webp = 8 x (1024, 1024)
+Native texture array res://assets/textures/land/close.webp = 4 x (1024, 1024)
+Native texture array res://assets/textures/land/close_n.webp = 4 x (1024, 1024)
+Gate smoke native configured 6 exact proposed anchors
+SCOPED SITE VISUAL ready 16 exact near cells, 84 far cells; 1490 major / 0 small source scatter rows; 310 batches, kinds { "crag": 9, "spire": 4, "boulder": 41, "slab": 24, "pine": 173, "tall pine": 6, "leaning pine": 65, "snag": 11, "log": 1, "stump": 4, "dry bush": 79, "cornice": 388, "snow bank": 331, "drift": 340, "icicles": 14 }
+EXACT gate [X: (-0.5, 0.0, 0.866025), Y: (0.0, 1.0, 0.0), Z: (-0.866025, 0.0, -0.5), O: (-61.75, 89.2857, -527.0)] threshold (-61.75, 89.7957, -527.0) return (-64.28516, 89.25095, -527.309) no gate/body/campaign mutation
+Native shot 05_oblique_footing_smoke_1 (1280, 720) camera (-69.84615, 93.3857, -524.9771)
+Native shot 06_rear_footing_review (1280, 720) camera (-62.58852, 93.0857, -519.7476)
+HALL SITE GRAPHICS CAPTURE COMPLETE
