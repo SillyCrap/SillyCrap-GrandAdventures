@@ -3,7 +3,7 @@ extends Node3D
 ## no HUD. Consumable stock is separate from permanent story discoveries;
 ## it only points at genuine active objectives.
 const ROCCO := preload("res://scripts/rocco_bell_quest.gd")
-const IDS := ["opening", "story", "delivery", "hat", "cheeks_drill", "tiny_snowman", "carl_milk_run", "kids_hide_seek", "gomez_barrel", "granny_chimes", "alf_band_practice", "alf_honey_weed", "purrcy_berry_errand", "purrcy_gold_trick", "walter_ground_school", "casey_spare_jug", "ralph_missing_creel", "belton_footwork", "moo_shu_patrol", "pip_rope_practice","rusty_loading", "rocco", "tarot_medusa"]
+const IDS := ["opening", "story", "delivery", "hat", "cheeks_drill", "tiny_snowman", "carl_milk_run", "kids_hide_seek", "bean_tag_challenge", "gomez_barrel", "granny_chimes", "alf_band_practice", "alf_honey_weed", "purrcy_berry_errand", "purrcy_gold_trick", "walter_ground_school", "casey_spare_jug", "ralph_missing_creel", "belton_footwork", "moo_shu_patrol", "pip_rope_practice","rusty_loading","wu_lunch_cover", "rocco", "tarot_medusa"]
 var main
 var _selected := {}
 var _pending := {}
@@ -208,7 +208,7 @@ func _target(slot: int, quest_id: String):
 		var med=main.folk.by_name.get("Medusa")
 		if _live(med) and med is Npc and med.role=="medusa" and med.char_name=="Medusa" and med.home.distance_to(main.level.hollow.home)<.06:return med
 		return null
-	if quest_id in ["walter_ground_school","casey_spare_jug","ralph_missing_creel","belton_footwork","moo_shu_patrol","pip_rope_practice","rusty_loading"]:
+	if quest_id in ["walter_ground_school","casey_spare_jug","ralph_missing_creel","belton_footwork","moo_shu_patrol","pip_rope_practice","rusty_loading","wu_lunch_cover"]:
 		return main.quests.terrace_jobs.target(quest_id,slot) if is_instance_valid(main.quests) else null
 	if quest_id in ["alf_honey_weed","purrcy_berry_errand","purrcy_gold_trick"]:
 		return main.quests.anti.target(quest_id,slot) if is_instance_valid(main.quests) else null
@@ -251,6 +251,8 @@ func _target(slot: int, quest_id: String):
 			if is_instance_valid(main.quests):return main.quests.gomez_target(slot)
 		"kids_hide_seek":
 			if is_instance_valid(main.quests):return main.quests.hide_target(slot)
+		"bean_tag_challenge":
+			if is_instance_valid(main.quests):return main.quests.bean_tag.target(slot)
 		"rocco":
 			var job = main.quests.rocco_job
 			if is_instance_valid(job):
@@ -287,7 +289,7 @@ func _quest_active(id: String, slot: int) -> bool:
 			return is_instance_valid(main.story) and not main.story.beaten
 		"delivery", "hat", "cheeks_drill":
 			return is_instance_valid(main.quests) and main.quests.state.get(id) == "on" and int(main.quests.carrier_seat.get(id,1))==slot
-		"tiny_snowman", "carl_milk_run", "kids_hide_seek", "gomez_barrel", "granny_chimes", "alf_band_practice","alf_honey_weed","purrcy_berry_errand","purrcy_gold_trick","walter_ground_school","casey_spare_jug","ralph_missing_creel","belton_footwork","moo_shu_patrol","pip_rope_practice","rusty_loading":
+		"tiny_snowman", "carl_milk_run", "kids_hide_seek", "bean_tag_challenge", "gomez_barrel", "granny_chimes", "alf_band_practice","alf_honey_weed","purrcy_berry_errand","purrcy_gold_trick","walter_ground_school","casey_spare_jug","ralph_missing_creel","belton_footwork","moo_shu_patrol","pip_rope_practice","rusty_loading","wu_lunch_cover":
 			return is_instance_valid(main.quests) and main.quests.state.get(id)=="on" and main.quests.carrier_seat.get(id,0)==slot
 		"rocco":
 			if is_instance_valid(main.quests):

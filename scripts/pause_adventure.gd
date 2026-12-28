@@ -142,12 +142,16 @@ static func snapshot(main, slot: int) -> Dictionary:
 
 ## Lightweight projection shared by the local menu and authoritative LAN.
 ## No map discovery, opening-story inspection or world asset creation here.
+# One ordinary job catalog order for the live projection and menu card/guide
+# creation. Rocco's special nonrepeatable job is separate below.
+const SIDE_JOB_IDS := ["delivery","hat","cheeks_drill","tiny_snowman","carl_milk_run","kids_hide_seek","bean_tag_challenge","gomez_barrel","granny_chimes","alf_band_practice","alf_honey_weed","purrcy_berry_errand","purrcy_gold_trick","walter_ground_school","casey_spare_jug","ralph_missing_creel","belton_footwork","moo_shu_patrol","pip_rope_practice","rusty_loading","wu_lunch_cover"]
+
 static func ordinary_jobs_projection(main,slot:int)->Dictionary:
 	var jobs:Array=[]
 	var cargo:Array=[]
 	var quests=main.quests
 	if not is_instance_valid(quests):return {"jobs":jobs,"cargo":cargo}
-	for id in ["delivery","hat","cheeks_drill","tiny_snowman","carl_milk_run","kids_hide_seek","gomez_barrel","granny_chimes","alf_band_practice","alf_honey_weed","purrcy_berry_errand","purrcy_gold_trick","walter_ground_school","casey_spare_jug","ralph_missing_creel","belton_footwork","moo_shu_patrol","pip_rope_practice","rusty_loading"]:
+	for id in SIDE_JOB_IDS:
 		var stage: String=quests.state.get(id,"")
 		if stage.is_empty(): continue # Not accepted: no unrevealed destination.
 		var assigned: int=quests.carrier_seat.get(id,1)
@@ -175,6 +179,9 @@ static func ordinary_jobs_projection(main,slot:int)->Dictionary:
 		if id=="kids_hide_seek":
 			title="Hide and seek with the kids"
 			objective=quests.hide_objective()
+		if id=="bean_tag_challenge":
+			title="Bean’s tag challenge"
+			objective=quests.bean_tag.objective()
 		if quests.k_is_terrace(id):
 			title=quests.terrace_jobs.title(id);objective=quests.terrace_jobs.objective(id)
 		if quests.k_is_anti(id):

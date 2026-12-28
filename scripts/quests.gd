@@ -18,6 +18,7 @@ const OFFER_REFRESH:=.15
 const SIZE_HINT:=preload("res://scripts/puzzle_size_hint.gd")
 const HIDE_SEEK := preload("res://scripts/quest_hide_seek.gd")
 const HIDE_JOB := "kids_hide_seek"
+const BEAN_TAG := preload("res://scripts/quest_bean_tag.gd")
 const ANTI := preload("res://scripts/anti_jobs.gd")
 const OFFER_ART := preload("res://scripts/side_job_offer_art.gd")
 const ALF_JOB := "alf_band_practice"
@@ -36,6 +37,14 @@ const SNOWMAN_PATS := [Vector2(.75,-1.70),Vector2(1.85,0),Vector2(.75,1.70)]
 const SNOWMAN_PAT_REACH := .65
 const TERRACE_JOBS:=preload("res://scripts/terrace_jobs.gd")
 const JOBS := {
+	"bean_tag_challenge":{"giver":"Bean","to":"Bean","pay":1,"chance":72,
+		"ask":"*mischievous squeaks* Tag! Let me catch you first, then catch me running. Twice for one gold!",
+		"done":"*delighted squeak and laugh* You caught me! One gold.",
+		"wait":"Let Bean tag you near Mister Carrot, then catch the running child with Interact."},
+	"wu_lunch_cover":{"giver":"Dockmaster Wu","to":"Dockmaster Wu","pay":2,"chance":73,"terrace":true,
+		"ask":"*grunts from her lunch break, points down the stairs* Can you tally Porter Min’s next crate run? Check the pickup, walk beside him along the lower wharf, then check his unload. Two gold when you report back.",
+		"done":"*pleased little ram snort* Pickup, carry, unload. All accounted for. Two gold. Now back to my lunch.",
+		"wait":"Check Min’s pickup, walk beside his crate run, check the unload, then report here."},
 	"rusty_loading":{"giver":"Rusty","to":"Rusty","pay":1,"chance":75,"terrace":true,"ask":"*squeaks, points at the woodpile* Too much loading! Push the loose crate toward my woodpile from behind. One gold.","done":"*grunts, pleased squeak* Union break! Good work.","wait":"Push the loose crate toward my woodpile from behind."},
 	"pip_rope_practice":{"giver":"Pip","to":"Pip","pay":1,"chance":75,"terrace":true,"ask":"*excited squeak* Skip beside us on the square side! Jump at my sparkle three times and land right where you started. One gold!","done":"*cheers, squeaks* Three clean skips!","wait":"Jump beside the rope on the sparkle and land in the same spot."},
 	"moo_shu_patrol":{"giver":"Moo Shu","to":"Moo Shu","pay":1,"chance":75,"terrace":true,"ask":"*low warm moo, bell jingle* Walk beside the wagon while I pull. Two little legs, one gold.","done":"*satisfied mrrrooo*","wait":"Stay on foot beside the moving Honey Patrol wagon."},
@@ -108,6 +117,7 @@ var _gomez_anchor:Node3D
 var _gomez_anchor_phase:=-1
 var _gomez_fuel_fx:Node3D
 var size_hint=SIZE_HINT.new()
+var bean_tag=BEAN_TAG.new()
 var hide_mask:=0
 var _hide_routes:Array=[]
 var _hide_layout:Array=[]
@@ -147,7 +157,7 @@ var _alf_cue_actor: Node3D
 func _job_pet(id:String)->Pet:
 	var slot:int=carrier_seat.get(id,0)
 	if slot<1 or slot>5:return null
-	var strict:bool=remote_claims.get(id,false) or id in [SNOWMAN_JOB,MILK_JOB,HIDE_JOB,GOMEZ_JOB,GRANNY_JOB,ALF_JOB] or k_is_anti(id) or k_is_terrace(id)
+	var strict:bool=remote_claims.get(id,false) or id in [SNOWMAN_JOB,MILK_JOB,HIDE_JOB,GOMEZ_JOB,GRANNY_JOB,ALF_JOB,BEAN_TAG.ID] or k_is_anti(id) or k_is_terrace(id)
 	return CARRIER_SEATS.pet_for(main,slot,not strict)
 
 func k_is_terrace(id:String)->bool:return JOBS.get(id,{}).get("terrace",false)
@@ -173,6 +183,7 @@ func setup(main_) -> Quests:
 	main = main_
 	name = "Quests"
 	_configure_schedule()
+	bean_tag.setup(self)
 	for k in JOBS:
 		state[k] = ""
 	_place_hat.call_deferred()
@@ -183,6 +194,10 @@ func setup(main_) -> Quests:
 	terrace_jobs=TERRACE_JOBS.new().setup(self);add_child(terrace_jobs)
 	offer_art=OFFER_ART.new().setup(main_);add_child(offer_art)
 	return self
+
+
+func _exit_tree()->void:
+	bean_tag.reset()
 
 
 func _place_hat() -> void:
@@ -235,6 +250,7 @@ func _snowman():
 
 
 func _snowman_offer_ready(giver) -> bool:
+	if state.get(BEAN_TAG.ID)=="on":return false
 	var sm = _snowman()
 	return is_instance_valid(sm) and sm.progress < .99 and is_instance_valid(giver) and giver.char_name=="Tiny" and giver.role=="ratkid" and not giver.hidden_for_player
 
@@ -373,6 +389,7 @@ func restore(value) -> void:
 	_clear_alf_cue()
 	CARRIER_SEATS.free_prop(_gomez_fuel_fx);_gomez_fuel_fx=null
 	_hide_reset()
+	bean_tag.reset()
 	carrier.clear()
 	carrier_seat.clear()
 	remote_claims.clear();completed_seats.clear()
@@ -400,11 +417,15 @@ func restore(value) -> void:
 				var record:Dictionary=schedule.accepted(k)
 				var allowed_phases:Array=[0,1]
 				if k==TERRACE_JOBS.RUSTY.ID:allowed_phases=[0,1,2,3,4]
-				elif k in ["belton_footwork",TERRACE_JOBS.ROPE.ID]:allowed_phases=[0,1,2,3]
+				elif k in ["belton_footwork",TERRACE_JOBS.ROPE.ID,TERRACE_JOBS.DOCK.ID]:allowed_phases=[0,1,2,3]
 				elif k in [TERRACE_JOBS.WALTER,TERRACE_JOBS.PATROL.ID]:allowed_phases=[0,1,2]
 				if record.is_empty() or record.get("seat",0)!=carrier_seat[k] or int(record.get("phase",-1)) not in allowed_phases:
 					state[k]="";carrier_seat.erase(k)
 			elif k_is_anti(k):
+				var record:Dictionary=schedule.accepted(k)
+				if record.is_empty() or record.get("seat",0)!=carrier_seat[k] or int(record.get("phase",-1)) not in [0,1]:
+					state[k]="";carrier_seat.erase(k)
+			elif k==BEAN_TAG.ID:
 				var record:Dictionary=schedule.accepted(k)
 				if record.is_empty() or record.get("seat",0)!=carrier_seat[k] or int(record.get("phase",-1)) not in [0,1]:
 					state[k]="";carrier_seat.erase(k)
@@ -491,6 +512,7 @@ func _hide_pet()->Pet:
 	return _job_pet(HIDE_JOB)
 
 func _hide_offer_ready()->bool:
+	if state.get(BEAN_TAG.ID)=="on":return false
 	var sm=_snowman()
 	if not is_instance_valid(sm):return false
 	for i in 3:
@@ -1111,6 +1133,9 @@ func _local_press(p:Pet)->void:
 			continue
 		if state[k]!="on":continue
 		var to=main.folk.by_name.get(j.to)
+		if k==BEAN_TAG.ID:
+			if bean_tag.press(p):_seen[p]=p.last_interact_t
+			continue
 		if k==HIDE_JOB:
 			if p==_hide_pet() and _hide_area([p]) and _hide_find(p):_seen[p]=p.last_interact_t
 			continue
@@ -1137,6 +1162,7 @@ func _local_press(p:Pet)->void:
 
 func _process(dt: float) -> void:
 	if main == null or main.folk == null or not main.is_playing() or main.guest or main.get("in_cutscene")==true:
+		bean_tag.reset()
 		if is_instance_valid(terrace_jobs):terrace_jobs.market.suspend();terrace_jobs.patrol_job.suspend();terrace_jobs.rope_job.suspend();terrace_jobs.rusty_job.suspend()
 		if is_instance_valid(offer_art) and not (is_instance_valid(main) and main.guest):offer_art.clear()
 		_offer_refresh_left=0.
@@ -1163,6 +1189,7 @@ func _process(dt: float) -> void:
 	if state.get(HIDE_JOB)=="on":
 		_hide_tick(pets)
 		_hide_puzzle_size_hint(dt)
+	if state.get(BEAN_TAG.ID)=="on":bean_tag.step(dt)
 	for p in pets:
 		if not CARRIER_SEATS.eligible(main,p,true):continue
 		# Automatic hat pickup remains a real local contact, not a press.
@@ -1230,9 +1257,10 @@ func _take(k: String, p, giver) -> void:
 	if k==GOMEZ_JOB:
 		var pl=main.player(seat) if seat>=1 and seat<=5 else null
 		if pl==null or pl.leaving or pl.pet!=p or not CARRIER_SEATS.eligible(main,p,true) or giver!=_gomez_actor() or not _gomez_ready():return
+	if k==BEAN_TAG.ID and not bean_tag.can_accept(p,giver):return
 	if k==HIDE_JOB:
 		var pl=main.player(seat)
-		if pl==null or pl.leaving or pl.pet!=p or not CARRIER_SEATS.eligible(main,p,true) or _hide_routes.size()!=3:return
+		if state.get(BEAN_TAG.ID)=="on" or pl==null or pl.leaving or pl.pet!=p or not CARRIER_SEATS.eligible(main,p,true) or _hide_routes.size()!=3:return
 	if k==MILK_JOB:
 		var pl=main.player(seat)
 		if pl==null or pl.leaving or pl.pet!=p or not CARRIER_SEATS.eligible(main,p,true):return
@@ -1246,8 +1274,12 @@ func _take(k: String, p, giver) -> void:
 	carrier_seat[k] = seat
 	remote_claims[k]=main.player(seat).remote
 	_sync_carriers()
-	if k in [SNOWMAN_JOB,MILK_JOB,HIDE_JOB,GOMEZ_JOB,GRANNY_JOB,ALF_JOB]:giver.ensure_visual()
+	if k in [SNOWMAN_JOB,MILK_JOB,HIDE_JOB,GOMEZ_JOB,GRANNY_JOB,ALF_JOB,BEAN_TAG.ID]:giver.ensure_visual()
 	giver.say(j.ask)
+	if k==BEAN_TAG.ID:
+		bean_tag.begin();giver.play_act()
+		_note("Bean’s tag challenge: catch him running twice (1 gold)",p)
+		return
 	if k==ALF_JOB:
 		_clear_alf_cue()
 		_note("New job: Alf’s band practice (2 gold)",p)
@@ -1314,12 +1346,13 @@ func _finish(k: String, p, to) -> void:
 	if k==ALF_JOB and (state.get(k)!="on" or _alf_pet()!=p or alf_phase()!=3 or not _alf_busk_ready(to) or not _alf_contact(p,to)):return
 	if k==GRANNY_JOB and (state.get(k)!="on" or _granny_pet()!=p or granny_phase()!=3 or to!=_granny_actor() or not _granny_contact(p,to,REACH)):return
 	if k==GOMEZ_JOB and (state.get(k)!="on" or _gomez_pet()!=p or gomez_phase()!=2 or to!=_gomez_actor() or not _gomez_contact(p,to,REACH)):return
-	if k in ["cheeks_drill",SNOWMAN_JOB,MILK_JOB,GOMEZ_JOB,GRANNY_JOB,ALF_JOB] and schedule.complete(k,carrier_seat.get(k,1),true,not main.guest)!=j.pay:return
+	if k==BEAN_TAG.ID and not bean_tag.can_finish(p,to):return
+	if k in ["cheeks_drill",SNOWMAN_JOB,MILK_JOB,GOMEZ_JOB,GRANNY_JOB,ALF_JOB,BEAN_TAG.ID] and schedule.complete(k,carrier_seat.get(k,1),true,not main.guest)!=j.pay:return
 	state[k] = "done"
 	completed_seats[k]=Game.wallet_owner(p)
 	# Close the original offer claim before credit. Legacy accepted jobs
 	# intentionally retain their existing carrier-seat fallback on reload.
-	if k not in ["cheeks_drill",SNOWMAN_JOB,MILK_JOB,GOMEZ_JOB,GRANNY_JOB,ALF_JOB]:schedule.complete(k,carrier_seat.get(k,1),true,not main.guest)
+	if k not in ["cheeks_drill",SNOWMAN_JOB,MILK_JOB,GOMEZ_JOB,GRANNY_JOB,ALF_JOB,BEAN_TAG.ID]:schedule.complete(k,carrier_seat.get(k,1),true,not main.guest)
 	done_count += 1
 	if k==MILK_JOB:
 		# Carl's NPC never duplicates a selected hero. The real counter
@@ -1328,9 +1361,9 @@ func _finish(k: String, p, to) -> void:
 			to.ensure_visual();to.say(j.done);to.play_act()
 		Anime.emote(p,"sparkle",1.1)
 	else:
-		if k in [SNOWMAN_JOB,GOMEZ_JOB,GRANNY_JOB,ALF_JOB]:to.ensure_visual()
+		if k in [SNOWMAN_JOB,GOMEZ_JOB,GRANNY_JOB,ALF_JOB,BEAN_TAG.ID]:to.ensure_visual()
 		to.say(j.done)
-		if k in ["cheeks_drill",SNOWMAN_JOB,GOMEZ_JOB]:to.play_act()
+		if k in ["cheeks_drill",SNOWMAN_JOB,GOMEZ_JOB,BEAN_TAG.ID]:to.play_act()
 		elif k==GRANNY_JOB:_granny_gesture(to)
 		elif k==ALF_JOB:Anime.emote(to,"hearts",1.0)
 		else:Narrator.tell(p, "job_%s_done" % k, p)
@@ -1339,6 +1372,7 @@ func _finish(k: String, p, to) -> void:
 	if k==GOMEZ_JOB:_clear_gomez()
 	if k==GRANNY_JOB:_clear_granny()
 	if k==ALF_JOB:_clear_alf_cue()
+	if k==BEAN_TAG.ID:bean_tag.reset()
 	carrier.erase(k)
 	carrier_seat.erase(k)
 	if k == "delivery":
@@ -1429,6 +1463,7 @@ func _offer_ready(id:String,p:Pet,giver)->bool:
 		GRANNY_JOB:return giver==_granny_actor() and is_instance_valid(_granny_lane())
 		GOMEZ_JOB:return _gomez_ready() and giver==_gomez_actor()
 		SNOWMAN_JOB:return _snowman_offer_ready(giver)
+		BEAN_TAG.ID:return bean_tag.offer_ready(p,giver)
 		HIDE_JOB:return _hide_offer_ready()
 		"cheeks_drill":return is_instance_valid(_trial_course)
 		"hat":return is_instance_valid(props.get("hat"))
@@ -1473,6 +1508,7 @@ func _reset_job(id:String,expired:bool)->void:
 		GOMEZ_JOB:_clear_gomez();CARRIER_SEATS.free_prop(_gomez_fuel_fx);_gomez_fuel_fx=null
 		GRANNY_JOB:_clear_granny()
 		ALF_JOB:_clear_alf_cue()
+		BEAN_TAG.ID:bean_tag.reset()
 		_:
 			if k_is_anti(id):anti.reset_job(id)
 			elif k_is_terrace(id):terrace_jobs.reset_job(id)

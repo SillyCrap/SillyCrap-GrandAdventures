@@ -1,0 +1,43 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+BEAN_PASS real random scheduler offers Bean
+BEAN_PASS exact journal projection omits unaccepted offer
+BEAN_PASS original Bean and nearby real rendezvous required
+BEAN_PASS active snowman excludes tag
+BEAN_PASS active hide-seek excludes tag
+BEAN_PASS never hijacks an ordinary chase
+BEAN_PASS explicit seat 2 claim begins ten-minute job
+BEAN_PASS owner compass target is real search area, not exact fleeing child
+BEAN_PASS exact accepted-only owner journal includes tag progress and ten-minute timer
+BEAN_PASS assigned real child chases owner
+BEAN_PASS cannot score before actual Bean contact
+BEAN_PASS actual source _play_tag tagged owner and began real flee
+BEAN_PASS native source contact incremented ordinary tag animation counter
+BEAN_PASS cannot catch before real child moved after tagging
+BEAN_PASS native fleeing character physically moved minimum distance
+BEAN_PASS foreign seat can't score an owner chase
+BEAN_PASS real static wall blocks catch
+BEAN_PASS fresh owner press catches running child once
+BEAN_PASS same physical press cannot score twice
+BEAN_PASS exact journal reflects first catch
+BEAN_PASS round returns ordinary actor state without moving home
+BEAN_PASS no early gold
+BEAN_PASS exact scheduler JSON roundtrip retains one catch and timer
+BEAN_PASS menu stops transient chase, no progress loss
+BEAN_PASS unauthenticated remote owner cannot start a chase
+BEAN_PASS authenticated replacement seat resumes actual physical tag
+BEAN_PASS second genuine flee moved before catch
+BEAN_PASS remote stale input denied
+BEAN_PASS second authenticated fresh catch completes once
+BEAN_PASS only owning seat receives exactly one gold
+BEAN_PASS exact journal retains completed receipt exclusively for owner
+BEAN_PASS no duplicate award after completion
+BEAN_PASS completion restores original behavior
+BEAN_PASS repeat follows actual cooldown and later offer window
+BEAN_PASS repeat fresh claim
+BEAN_PASS repeat starts new real chase
+BEAN_PASS another seat does not consume owner's timer
+BEAN_PASS actual 600 active seconds expires claim
+BEAN_PASS expiry clears only challenge and no reward
+BEAN_PASS guest cannot award themselves
+BEAN_FINISH 40 passed / 0 failed

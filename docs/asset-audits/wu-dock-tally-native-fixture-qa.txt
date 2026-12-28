@@ -1,0 +1,59 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS cold dock does not offer
+PASS missing original lower deck body fails closed
+PASS native body stands beside actual authored Wu point
+PASS exact source DockFolk Wu and Min identities/routes
+PASS native matching lower wharf fixture support and valid offer
+PASS not accepted means no map target
+PASS one real fresh owner interaction accepts
+PASS 10-minute private claim and genuine porter target
+PASS same press cannot repeat or mint reward
+PASS base NPC timeout at wrong stop cannot fake pickup
+PASS moving past pickup cannot tally it
+PASS real solid line obstruction prevents interaction
+PASS authorized remote non-owner cannot advance another seat claim
+PASS owner physically at exact pickup stop records check-in
+PASS real serialized accepted phase and seat restore
+PASS same XZ upper wharf cannot qualify
+PASS standing still beside moving porter cannot qualify
+PASS walking backward cannot qualify
+PASS no real visible carried parcel cannot qualify
+PASS native grounded body moves forward beside genuine loaded route
+PASS cannot tally unload before native stop
+PASS real unload advances and compass returns to original Wu
+PASS no gold before reporting to actual Wu
+PASS actual owner turn-in earns exactly two gold
+PASS replay blocked by ordinary repeat cooldown and no completed compass
+PASS unverified remote seat cannot accept
+PASS remote without current gameplay admission cannot accept
+PASS remote menu input cannot operate quest
+PASS guest world cannot grant authoritative quest
+PASS authenticated remote seat accepts private timer
+PASS disconnected or other active seat does not consume owner timer
+PASS only own active gameplay consumes timer
+PASS real timeout removes claim and guide, no reward
+PASS native body stands beside actual authored Wu point
+PASS exact source DockFolk Wu and Min identities/routes
+PASS native matching lower wharf fixture support and valid offer
+PASS not accepted means no map target
+PASS one real fresh owner interaction accepts
+PASS 10-minute private claim and genuine porter target
+PASS same press cannot repeat or mint reward
+PASS base NPC timeout at wrong stop cannot fake pickup
+PASS moving past pickup cannot tally it
+PASS real solid line obstruction prevents interaction
+PASS owner physically at exact pickup stop records check-in
+PASS real serialized accepted phase and seat restore
+PASS same XZ upper wharf cannot qualify
+PASS standing still beside moving porter cannot qualify
+PASS walking backward cannot qualify
+PASS no real visible carried parcel cannot qualify
+PASS native grounded body moves forward beside genuine loaded route
+PASS cannot tally unload before native stop
+PASS real unload advances and compass returns to original Wu
+PASS no gold before reporting to actual Wu
+PASS actual owner turn-in earns exactly two gold
+PASS replay blocked by ordinary repeat cooldown and no completed compass
+PASS remote-owned and local rewards remain separate
+DOCK TALLY SCOPED 56/56

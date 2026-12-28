@@ -1,0 +1,16 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+COMBINED PASS actual merged projection shows Bean only to owner
+COMBINED PASS actual merged projection shows Wu only to owner
+COMBINED PASS no disclosure to unrelated seat
+COMBINED PASS no random unaccepted offer in journal
+COMBINED PASS completed Wu private receipt
+COMBINED PASS exact protocol7 side receiver accepts new Wu ID
+COMBINED PASS exact protocol7 side receiver accepts new Bean ID
+COMBINED PASS wrong slot packet rejected
+COMBINED PASS stale revision rejected
+COMBINED PASS duplicate ID packet rejected
+COMBINED PASS all existing and both new IDs accepted together
+COMBINED PASS uncatalogued packet rejected
+COMBINED PASS 21 ordinary jobs and Rocco special
+COMBINED_FINISH 13 passed / 0 failed

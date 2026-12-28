@@ -7,8 +7,10 @@ const MARKET:=preload("res://scripts/market_training_jobs.gd")
 const PATROL:=preload("res://scripts/patrol_side_job.gd")
 const ROPE:=preload("res://scripts/pip_rope_side_job.gd")
 const RUSTY:=preload("res://scripts/rusty_loading_side_job.gd")
-const IDS:=[WALTER,CASEY,MARKET.RALPH,MARKET.BELTON,PATROL.ID,ROPE.ID,RUSTY.ID]
+const DOCK:=preload("res://scripts/dock_tally_side_job.gd")
+const IDS:=[WALTER,CASEY,MARKET.RALPH,MARKET.BELTON,PATROL.ID,ROPE.ID,RUSTY.ID,DOCK.ID]
 var rusty_job
+var dock_job
 var rope_job
 var patrol_job
 var market
@@ -26,7 +28,7 @@ var _survey_deck:Node3D
 var _survey_results:Dictionary={}
 var _pickup_retry:=0.
 func setup(owner)->Node:
-	q=owner;main=q.main;market=MARKET.new().setup(owner);patrol_job=PATROL.new().setup(owner);rope_job=ROPE.new().setup(owner);rusty_job=RUSTY.new().setup(owner);name="TerraceSideJobs";return self
+	q=owner;main=q.main;market=MARKET.new().setup(owner);patrol_job=PATROL.new().setup(owner);rope_job=ROPE.new().setup(owner);rusty_job=RUSTY.new().setup(owner);dock_job=DOCK.new().setup(owner);name="TerraceSideJobs";return self
 func _actor(id:String):
 	var a=main.folk.by_name.get(q.JOBS[id].giver)
 	var role:="walter" if id==WALTER else "casey"
@@ -64,6 +66,7 @@ func _survey(p:Pet=null,giver:Node3D=null)->int:
 		if _survey_results[i]:_surveyed=i;break
 	return _surveyed
 func offer_ready(id:String,p:Pet,giver)->bool:
+	if id==DOCK.ID:return dock_job.offer_ready(p,giver)
 	if id==RUSTY.ID:return rusty_job.offer_ready(p,giver)
 	if id==ROPE.ID:return rope_job.offer_ready(p,giver)
 	if id==PATROL.ID:return patrol_job.offer_ready(p,giver)
@@ -73,12 +76,14 @@ func offer_ready(id:String,p:Pet,giver)->bool:
 	return ResourceLoader.exists(JUG) and _survey(p,giver)>=0
 func phase(id:String)->int:return int(q.schedule.accepted(id).get("phase",-1))
 func title(id:String)->String:
+	if id==DOCK.ID:return dock_job.title()
 	if id==RUSTY.ID:return rusty_job.title()
 	if id==ROPE.ID:return rope_job.title()
 	if id==PATROL.ID:return patrol_job.title()
 	if id in MARKET.IDS:return market.title(id)
 	return "Walter’s ground school" if id==WALTER else "Casey’s spare jug"
 func objective(id:String)->String:
+	if id==DOCK.ID:return dock_job.objective()
 	if id==RUSTY.ID:return rusty_job.objective()
 	if id==ROPE.ID:return rope_job.objective()
 	if id==PATROL.ID:return patrol_job.objective()
@@ -129,6 +134,7 @@ func _clear_jug()->void:
 	CARRIER.free_prop(jug);jug=null
 	CARRIER.free_prop(q.props.get(CASEY));q.props.erase(CASEY)
 func reset_job(id:String)->void:
+	if id==DOCK.ID:return # only the ordinary durable phase/claim; no owned prop
 	if id==RUSTY.ID:rusty_job.reset();return
 	if id==ROPE.ID:rope_job.suspend();return
 	if id==PATROL.ID:patrol_job.suspend();return
@@ -138,7 +144,7 @@ static func jug_art()->Node3D:
 	var scene:=load(JUG) as PackedScene
 	return scene.instantiate() as Node3D if scene!=null else null
 func step(dt:float)->void:
-	market.step(dt);patrol_job.step(dt);rope_job.step(dt);rusty_job.step(dt)
+	market.step(dt);patrol_job.step(dt);rope_job.step(dt);rusty_job.step(dt);dock_job.step(dt)
 	_pickup_retry=maxf(0.,_pickup_retry-dt)
 	_survey_left=maxf(0.,_survey_left-dt)
 	# Native actor already animates flap, hop, flop and brush. Nothing
@@ -181,6 +187,7 @@ func step(dt:float)->void:
 	if is_instance_valid(art):
 		p.model_root.add_child(art);art.position=Vector3(.28,p.body_h*.75,-.15);q.props[CASEY]=art
 func press(id:String,p:Pet)->bool:
+	if id==DOCK.ID:return dock_job.press(p)
 	if id==RUSTY.ID:return rusty_job.press(p)
 	if id==ROPE.ID:return rope_job.press(p)
 	if id==PATROL.ID:return patrol_job.press(p)
@@ -225,6 +232,7 @@ func press(id:String,p:Pet)->bool:
 	Sfx.play("bell",p.global_position,-4.0,1.6,0.0)
 	return true
 func target(id:String,slot:int):
+	if id==DOCK.ID:return dock_job.target(slot)
 	if id==RUSTY.ID:return rusty_job.target(slot)
 	if id==ROPE.ID:return rope_job.actor() if q.state.get(id)=="on" and q.carrier_seat.get(id,0)==slot else null
 	if id==PATROL.ID:return patrol_job.actor() if q.state.get(id)=="on" and q.carrier_seat.get(id,0)==slot else null
