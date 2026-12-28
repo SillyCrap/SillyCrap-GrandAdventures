@@ -44,7 +44,6 @@ func _assemble(scene: PackedScene, poster: Texture2D) -> void:
 	_solid(Vector3(0,.32,1.74),Vector3(1.67,1.05,.59),"PumpFront")
 	_install_spur()
 	_billboard(poster)
-	_roadside_wayfinding()
 	_notice()
 	# Measured on the supplied scaled rear facade: the solid plaster
 	# bays flank its middle window below the lower eave (y=1.30).
@@ -176,17 +175,6 @@ func _billboard(art: Texture2D) -> void:
 	var wanted_width := minf(.70, minf(dims.x * .72, dims.y * .60))
 	preload("res://scripts/thief_cat_wanted_notice.gd").mount(board, Vector3(0,.0,-.086), PI, wanted_width, 2.3, false)
 
-func _roadside_wayfinding() -> void:
-	# At the side-spur junction, not at the storefront. Leave the real
-	# boardwalk lane collision-free and make the stop visible to hikers.
-	var at := Vector3(-154.1,terrain.ground_y(-154.1,-39.65),-39.65)
-	var marker:=Node3D.new();marker.name="TwoSpoonsTrailSign";add_child(marker);marker.global_position=at
-	_box(marker,Vector3(0,.96,0),Vector3(.14,1.92,.14),TIMBER)
-	_box(marker,Vector3(0,1.64,0),Vector3(1.70,.55,.13),TIMBER)
-	var label:=_label(marker,"2 SPOONS ICE CREAM\nHONEY MILK • SIDE SPUR",Vector3(0,1.65,.08),.004,Color("ffe7aa"))
-	label.billboard=BaseMaterial3D.BILLBOARD_ENABLED
-	label.visibility_range_end=27.
-
 func _notice() -> void:
 	var art := load(ASSET+"karlson_photo.jpg") as Texture2D
 	if art == null: return
@@ -303,7 +291,8 @@ func _label(parent: Node3D, message: String, at: Vector3, size: float, color: Co
 	return label
 
 func _counter() -> void:
-	_label(self,"2 SPOONS ICE CREAM\nHONEY MILK STOP",Vector3(.12,2.74,2.02),.004,Color("#ffe1a3"))
+	# The supplied storefront already carries its brand in the real asset.
+	# Do not float a second title in front of it.
 	var service=preload("res://scripts/police_counter_service.gd").install(self)
 	preload("res://scripts/after_build.gd").do(_register_chart.bind(service.counter_point()))
 
