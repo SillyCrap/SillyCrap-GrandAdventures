@@ -1,0 +1,15 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+Exact source starter stiffles model bounds [P: (-0.328803, -0.858131, -0.949311), S: (0.689022, 1.715096, 1.900953)]
+Exact source starter larry model bounds [P: (-0.340365, -0.951515, -0.906701), S: (0.682885, 1.901987, 1.813589)]
+Original native terrain cells 15 source game solids 112 conservative authentic visual scatter shapes 316 preserve all; no source tree/props changed
+Exact public mine spur seed nodes 141
+Real mine spur graph 2593/3351 floor/body/native preserved major visual scatter queries; ordinary soft visual overlap deferred to exact post-check. Off-road >=10m 60
+Actual original gateway [P: (-2.809999, -0.004188, -1.250392), S: (5.62, 5.364189, 3.190392)] unique plinth positions 220
+APPROACH_BOX_VISIBLE_INTERSECTION_REQUIRES_ACTUAL_BODY_TEST boulder source [X: (-0.960684, 0.090692, 1.35022), Y: (-0.547294, 1.488361, -0.489372), Z: (-1.237654, -0.728553, -0.831658), O: (-161.8083, 159.0105, -753.2239)] local [P: (-2.576192, -2.133656, 1.827578), S: (4.772019, 3.232602, 4.791097)] gate (-161.9875, 159.9713, -748.975) depth 2.025 lateral -0.4875
+GATE_BOX_VISIBLE_INTERSECTION pine source [X: (0.588273, 0.0, -0.345324), Y: (0.0, 0.68214, 0.0), Z: (0.345324, 0.0, 0.588273), O: (-161.2406, 160.1488, -747.1644)] local [P: (-4.358748, -0.169223, -5.199926), S: (6.591295, 9.034057, 6.307691)] gate (-161.9875, 159.9713, -748.975) depth 2.025 lateral -0.4875
+APPROACH_BOX_VISIBLE_INTERSECTION_REQUIRES_ACTUAL_BODY_TEST boulder source [X: (-0.960684, 0.090692, 1.35022), Y: (-0.547294, 1.488361, -0.489372), Z: (-1.237654, -0.728553, -0.831658), O: (-161.8083, 159.0105, -753.2239)] local [P: (-2.601186, -2.136662, 1.827578), S: (4.772019, 3.232602, 4.791097)] gate (-162.0125, 159.9743, -748.975) depth 2.025 lateral 0.4875
+GATE_BOX_VISIBLE_INTERSECTION pine source [X: (0.588273, 0.0, -0.345324), Y: (0.0, 0.68214, 0.0), Z: (0.345324, 0.0, 0.588273), O: (-161.2406, 160.1488, -747.1644)] local [P: (-4.383742, -0.172229, -5.199926), S: (6.591295, 9.034057, 6.307691)] gate (-162.0125, 159.9743, -748.975) depth 2.025 lateral 0.4875
+MINE_GATE_ACTUAL_PLINTH_DIAGNOSTIC scale 0.75 off-road combos 10959 unique center 7663 full plinth measured 7663 min embed 1.10346193984151 best ["(-161.9875, -748.975)", 180, 159.971332928166, 161.074794868007]
+MINE_GATE_ROUTE_FIRST scale 0.75 exact plinth support combos 2 no exact scatter overlap 0 actual policy 0 route visual clear or <=2 soft 0
+MINE_GATE_CANDIDATE_COUNT 0

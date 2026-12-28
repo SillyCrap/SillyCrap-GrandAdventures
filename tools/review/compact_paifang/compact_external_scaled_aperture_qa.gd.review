@@ -1,0 +1,70 @@
+extends SceneTree
+func _initialize() -> void:
+	call_deferred("_run")
+func _run() -> void:
+	var doc := GLTFDocument.new()
+	var state := GLTFState.new()
+	var err := doc.append_from_file("res://assets/models/dungeons/hidden_paifang/compact_paifang.gltf", state)
+	if err != OK:
+		print("GLTF failed: ", err)
+		quit(1)
+		return
+	var gate := doc.generate_scene(state)
+	root.add_child(gate)
+	var meshes := gate.find_children("*","MeshInstance3D",true,false)
+	if meshes.size() != 1:
+		print("Unexpected mesh count: ", meshes.size())
+		quit(1)
+		return
+	gate.scale=Vector3.ONE*.75
+	var mesh := meshes[0] as MeshInstance3D
+	var mat := mesh.mesh.surface_get_material(0) as StandardMaterial3D
+	var texture_checks := mat != null and mat.albedo_texture != null and mat.normal_enabled and mat.normal_texture != null and mat.roughness_texture != null
+	if not texture_checks:
+		print("FAIL native PBR binding: ", mat)
+		quit(1)
+		return
+	for tex in [mat.albedo_texture, mat.normal_texture, mat.roughness_texture]:
+		print("Native embedded PBR dimensions ", tex.get_width(), "x", tex.get_height())
+		if tex.get_width() != 4096 or tex.get_height() != 4096:
+			quit(1)
+			return
+	var arrays := mesh.mesh.surface_get_arrays(0)
+	print("Native mesh surface count ", mesh.mesh.get_surface_count()," vertices ", arrays[Mesh.ARRAY_VERTEX].size()," triangle count ", arrays[Mesh.ARRAY_INDEX].size()/3, " UV1 ", arrays[Mesh.ARRAY_TEX_UV].size(), " UV2 ", arrays[Mesh.ARRAY_TEX_UV2].size())
+	if mesh.mesh.get_surface_count()!=1 or arrays[Mesh.ARRAY_TEX_UV].size()!=arrays[Mesh.ARRAY_VERTEX].size() or arrays[Mesh.ARRAY_TEX_UV2].size()!=arrays[Mesh.ARRAY_VERTEX].size():
+		quit(1)
+		return
+	var core := StaticBody3D.new()
+	root.add_child(core)
+	core.global_transform = mesh.global_transform
+	var col := CollisionShape3D.new()
+	col.shape = mesh.mesh.create_trimesh_shape()
+	core.add_child(col)
+	var aabb := mesh.global_transform * mesh.mesh.get_aabb()
+	print("Imported structural AABB in metres ",aabb)
+	await physics_frame
+	await physics_frame
+	var space := root.world_3d.direct_space_state
+	var threshold_hit:=space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(0.,1.5,0.),Vector3(0.,-.5,0.)))
+	if threshold_hit.is_empty():print("FAIL threshold");quit(1);return
+	var threshold:float=threshold_hit.position.y
+	print("Native scaled threshold ",threshold)
+	var failed := 0
+	var checks := 0
+	# Geometry-only central aperture, not an actual mounted terrain route.
+	# Verify a conservative box (2.0m width and 2.0m vertical clearance).
+	for x in range(-5,6):
+		for y in range(0,11):
+			var from := Vector3(x*.15,threshold+.015+y*.2235,2.4)
+			var to := Vector3(x*.15,threshold+.015+y*.2235,-2.4)
+			var q := PhysicsRayQueryParameters3D.create(from,to)
+			q.hit_back_faces=true
+			var hit := space.intersect_ray(q)
+			checks+=1
+			if not hit.is_empty():
+				failed+=1
+				print("Aperture intersect: ", from, " -> ",hit.position)
+	var qside := PhysicsRayQueryParameters3D.create(Vector3(1.515,1.5,2.4),Vector3(1.515,1.5,-2.4))
+	var side := space.intersect_ray(qside)
+	print("Central opening horizontal rays clear ",checks-failed,"/",checks,"; positive pillar control hit=",not side.is_empty())
+	quit(0 if failed==0 and not side.is_empty() else 1)

@@ -1,0 +1,15 @@
+Extensions: writing cache failed ([Errno 30] Read-only file system: '/home/agent/.config/blender').
+23:07:39 | INFO: Data are loaded, start creating Blender stuff
+23:07:39 | INFO: Blender create Mesh node Cube
+23:07:39 | INFO: glTF import finished in 0.29s
+Exact candidate (-161.9875, 159.9713, -748.975)
+Exact retained triangles  pine  pairs  495
+Exact retained triangles  cornice  pairs  91
+Exact retained triangles  drift  pairs  960
+Exact candidate (-162.0125, 159.9743, -748.975)
+Exact retained triangles  pine  pairs  484
+Exact retained triangles  cornice  pairs  70
+Exact retained triangles  drift  pairs  1001
+Blender 4.3.2
+
+Blender quit

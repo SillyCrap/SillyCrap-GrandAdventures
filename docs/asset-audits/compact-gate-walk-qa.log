@@ -1,0 +1,5 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+ISOLATED COMPACT flat test floor only, not campaign terrain. Native return/face policy true threshold (0.0, 0.382505, 0.0)
+ISOLATED COMPACT MODEL BODY stiffles box (0.9, 1.543586, 0.9) walked 6.07087840512395 step_events 4 entry_policy true roundtrip true final (-0.000001, 0.000943, 2.526585)
+ISOLATED COMPACT MODEL BODY larry box (1.1, 1.711789, 1.1) walked 6.10637382417917 step_events 4 entry_policy true roundtrip true final (-0.000002, 0.000942, 2.517532)

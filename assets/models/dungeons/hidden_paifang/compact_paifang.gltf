@@ -1,0 +1,191 @@
+{
+  "asset": {
+    "generator": "Khronos glTF Blender I/O v4.3.47",
+    "version": "2.0"
+  },
+  "scene": 0,
+  "scenes": [
+    {
+      "name": "Scene",
+      "nodes": [
+        0
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "mesh": 0,
+      "name": "Compact Central Bay Paifang",
+      "translation": [
+        -4.1533331871032715,
+        0.09000000357627869,
+        0.11999999731779099
+      ]
+    }
+  ],
+  "materials": [
+    {
+      "doubleSided": true,
+      "name": "HiddenPaifang_BakedStoneSnow",
+      "normalTexture": {
+        "index": 0
+      },
+      "pbrMetallicRoughness": {
+        "baseColorTexture": {
+          "index": 1
+        },
+        "metallicFactor": 0,
+        "metallicRoughnessTexture": {
+          "index": 2
+        }
+      }
+    }
+  ],
+  "meshes": [
+    {
+      "name": "Cube",
+      "primitives": [
+        {
+          "attributes": {
+            "POSITION": 0,
+            "NORMAL": 1,
+            "TEXCOORD_0": 2,
+            "TEXCOORD_1": 3,
+            "TANGENT": 4
+          },
+          "indices": 5,
+          "material": 0
+        }
+      ]
+    }
+  ],
+  "textures": [
+    {
+      "sampler": 0,
+      "source": 0
+    },
+    {
+      "sampler": 0,
+      "source": 1
+    },
+    {
+      "sampler": 0,
+      "source": 2
+    }
+  ],
+  "images": [
+    {
+      "mimeType": "image/png",
+      "name": "HiddenPaifang_Normal",
+      "uri": "hidden_paifang_normal.png"
+    },
+    {
+      "mimeType": "image/png",
+      "name": "HiddenPaifang_BaseColor",
+      "uri": "hidden_paifang_albedo.png"
+    },
+    {
+      "mimeType": "image/png",
+      "name": "HiddenPaifang_Roughness",
+      "uri": "hidden_paifang_metallic_roughness.png"
+    }
+  ],
+  "accessors": [
+    {
+      "bufferView": 0,
+      "componentType": 5126,
+      "count": 121913,
+      "max": [
+        6.963334083557129,
+        5.27000093460083,
+        1.8200000524520874
+      ],
+      "min": [
+        1.3433337211608887,
+        -0.09418763220310211,
+        -1.370391845703125
+      ],
+      "type": "VEC3"
+    },
+    {
+      "bufferView": 1,
+      "componentType": 5126,
+      "count": 121913,
+      "type": "VEC3"
+    },
+    {
+      "bufferView": 2,
+      "componentType": 5126,
+      "count": 121913,
+      "type": "VEC2"
+    },
+    {
+      "bufferView": 3,
+      "componentType": 5126,
+      "count": 121913,
+      "type": "VEC2"
+    },
+    {
+      "bufferView": 4,
+      "componentType": 5126,
+      "count": 121913,
+      "type": "VEC4"
+    },
+    {
+      "bufferView": 5,
+      "componentType": 5125,
+      "count": 292908,
+      "type": "SCALAR"
+    }
+  ],
+  "bufferViews": [
+    {
+      "buffer": 0,
+      "byteLength": 1462956,
+      "byteOffset": 0,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteLength": 1462956,
+      "byteOffset": 1462956,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteLength": 975304,
+      "byteOffset": 2925912,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteLength": 975304,
+      "byteOffset": 3901216,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteLength": 1950608,
+      "byteOffset": 4876520,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteLength": 1171632,
+      "byteOffset": 6827128,
+      "target": 34963
+    }
+  ],
+  "samplers": [
+    {
+      "magFilter": 9729,
+      "minFilter": 9987
+    }
+  ],
+  "buffers": [
+    {
+      "uri": "compact_paifang.bin",
+      "byteLength": 7998760
+    }
+  ]
+}

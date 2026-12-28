@@ -1,0 +1,57 @@
+extends SceneTree
+const FACES=preload("res://scripts/land/collision_faces.gd")
+const STEPUP=preload("res://scripts/step_up.gd")
+const POLICY=preload("res://scripts/dungeons/dungeon_entry_policy.gd")
+var room:Node3D
+var space:PhysicsDirectSpaceState3D
+func _initialize():call_deferred("run")
+func floor_block()->void:
+ var b:=StaticBody3D.new();room.add_child(b);b.position.y=-.2
+ var shape:=BoxShape3D.new();shape.size=Vector3(10.,.4,10.)
+ var c:=CollisionShape3D.new();c.shape=shape;b.add_child(c)
+func walk_body(name_:String,size:Vector3,aperture:Node3D)->bool:
+ var b:=CharacterBody3D.new();b.collision_layer=0;b.collision_mask=1;b.floor_max_angle=deg_to_rad(50.);b.floor_snap_length=.6
+ var shape:=BoxShape3D.new();shape.size=size
+ var c:=CollisionShape3D.new();c.shape=shape;c.position.y=size.y*.5;b.add_child(c);room.add_child(b);b.global_position=Vector3(0.,.1,2.6)
+ for i in 18:await physics_frame;b.velocity=Vector3(0,-3,0);b.move_and_slide()
+ var points=[2.3,1.65,1.35,.9,.45,0.,-.3,0.,.45,.9,1.35,1.65,2.3,2.6]
+ var ok:=b.is_on_floor();var step_count:=0;var in_front:=false;var walked:=0.;var prev:=b.global_position
+ for z:float in points:
+  var arrived:=false
+  for i in range(240):
+   await physics_frame
+   var delta:=Vector2(0.-b.global_position.x,z-b.global_position.z)
+   if delta.length()<.09:arrived=true;break
+   var wish:=delta.normalized()*minf(2.4,delta.length()*30.)
+   b.velocity.x=wish.x;b.velocity.z=wish.y;b.velocity.y=-1. if b.is_on_floor() else b.velocity.y-30./60.
+   var grounded:=b.is_on_floor();b.move_and_slide()
+   if grounded and STEPUP.over(b,wish,size.x*.5,1./60.)>0.:step_count+=1
+   if POLICY.in_front(aperture,b,Vector2(1.5,2.25)):in_front=true
+   walked+=prev.distance_to(b.global_position);prev=b.global_position
+  if not arrived:ok=false;print("blocked at ",z," actual ",b.global_position);break
+ var end_clear:=b.global_position.distance_to(Vector3(0.,0.,2.6))<.25
+ print("ISOLATED COMPACT MODEL BODY ",name_," box ",size," walked ",walked," step_events ",step_count," entry_policy ",in_front," roundtrip ",ok and end_clear," final ",b.global_position)
+ b.queue_free();await process_frame
+ return ok and end_clear and in_front
+func run():
+ room=Node3D.new();root.add_child(room);floor_block()
+ var doc:=GLTFDocument.new();var state:=GLTFState.new()
+ if doc.append_from_file("res://assets/models/dungeons/hidden_paifang/compact_paifang.gltf",state)!=OK:quit(1);return
+ var model:=doc.generate_scene(state);room.add_child(model);model.scale=Vector3.ONE*.75
+ var mi:MeshInstance3D=model.find_children("*","MeshInstance3D",true,false)[0]
+ var sb:=StaticBody3D.new();room.add_child(sb)
+ var face:=ConcavePolygonShape3D.new();var triangles:=FACES.extract(mi.mesh)
+ for i in triangles.size():triangles[i]=mi.global_transform*triangles[i]
+ face.set_faces(triangles);face.backface_collision=true
+ var col:=CollisionShape3D.new();col.shape=face;sb.add_child(col)
+ await physics_frame;await physics_frame
+ space=room.get_world_3d().direct_space_state
+ var ray:=space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(0.,1.8,0.),Vector3(0.,-.5,0.),1))
+ var a:=Node3D.new();room.add_child(a);a.position=ray.position
+ var pad:=Node3D.new();room.add_child(pad);pad.position=Vector3(0.,0.,2.6)
+ var l:=POLICY.inspect_landing(pad)
+ var cleared:=not l.is_empty() and POLICY.face_clear(a,l,Vector2(1.5,2.25))
+ print("ISOLATED COMPACT flat test floor only, not campaign terrain. Native return/face policy ",cleared," threshold ",a.position)
+ var p:=await walk_body("stiffles",Vector3(.9,1.543586,.9),a)
+ var q:=await walk_body("larry",Vector3(1.1,1.711789,1.1),a)
+ quit(0 if cleared and p and q else 1)

@@ -1,0 +1,21 @@
+{
+  "source_sha256": "da98d7614eefc81d694f9a2b8828bb19dcd2d0cc630ed814e6e11aa856834129",
+  "source_bytes": 28914240,
+  "geometry_sha256": "912faf82beb68b81919785d8263fb24fce88265e6761fb77d6233644a4f80b96",
+  "geometry_bytes": 7998760,
+  "gltf_sha256": "676df1d3269e81ce6651df94facdf2db97f708858c5b7c713e565a8f6b12ba30",
+  "exact_reused_atlases": {
+    "hidden_paifang_normal.png": {
+      "bytes": 11179015,
+      "sha256": "dd899300ac0fd4b7c7d20217492ac005b73c4b51c528e48c4aca167785c5ece3"
+    },
+    "hidden_paifang_albedo.png": {
+      "bytes": 8079238,
+      "sha256": "d17f49cfc647cabb1bf8798492ef6b8edb6219638038b305426c1890f0a8b60a"
+    },
+    "hidden_paifang_metallic_roughness.png": {
+      "bytes": 1655025,
+      "sha256": "6ae954f45ada7c6ca7dfcbb42eacaa8aa47237af3c570602b2b4addfdd104650"
+    }
+  }
+}
