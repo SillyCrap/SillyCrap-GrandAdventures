@@ -1,0 +1,485 @@
+extends Node
+const MainScene=preload("res://review/shared_main.tscn")
+const Bridge=preload("res://review/cauldron_replication_net_bridge.gd")
+var review:Node3D
+var checks:int=0
+var fails:int=0
+var client_bridge:Node
+var b:CharacterBody3D
+var remote_live:bool=false
+var _ram_request:Dictionary={}
+var replica:Node3D
+var replica_guard:Node3D
+var replica_body:CharacterBody3D
+var view:SubViewport
+var host_bridge:Node
+var peer_id:int
+var packet:Dictionary={}
+func _ready()->void:run.call_deferred()
+func check(ok:bool,label:String)->void:
+	checks+=1
+	if ok:print("PASS ",label)
+	else:fails+=1;push_error("FAIL "+label)
+func ticks(n:int)->void:
+	for i:int in range(n):await get_tree().physics_frame
+func send_drive(p:CharacterBody3D,d:Vector3,ram:bool=false)->void:
+	if p==b and remote_live:
+		client_bridge.request_drive.rpc_id(1,d.x,d.z,ram)
+	else:p.drive=d;p.ram_enabled=ram
+func walk_to(p:CharacterBody3D,target:Vector3,max_ticks:int=950)->bool:
+	for i:int in range(max_ticks):
+		var delta:=target-p.global_position;delta.y=0.
+		if delta.length()<.09:
+			send_drive(p,Vector3.ZERO,bool(_ram_request.get(p,false)));await ticks(4);return true
+		send_drive(p,delta.normalized(),bool(_ram_request.get(p,false)))
+		await get_tree().physics_frame
+	send_drive(p,Vector3.ZERO,false)
+	return false
+func wait_reply(previous:int)->String:
+	for i:int in range(240):
+		if client_bridge.replies.size()>previous:return client_bridge.replies.back()
+		await get_tree().process_frame
+	return "No ENet reply"
+func switch_remote()->bool:
+	var previous:int=client_bridge.switch_replies.size()
+	client_bridge.request_roster_switch.rpc_id(1)
+	for i in range(240):
+		if client_bridge.switch_replies.size()>previous:return bool(client_bridge.switch_replies.back())
+		await get_tree().process_frame
+	return false
+func press(p:CharacterBody3D)->String:
+	if p!=b or not remote_live:return review.deliberate_local(review.game.wallet_owner(p))
+	var before:int=client_bridge.replies.size()
+	client_bridge.request_deliberate_interaction.rpc_id(1)
+	return await wait_reply(before)
+func walk_cauldron(p:CharacterBody3D,x:float,z:float)->bool:
+	return await walk_to(p,review.interior_root.to_global(Vector3(x,0.,z)))
+func route(p:CharacterBody3D,points:Array)->bool:
+	for t:Vector2 in points:
+		if not await walk_cauldron(p,t.x,t.y):return false
+	return true
+func sync_replica()->bool:
+	var before:int=client_bridge.received.size()
+	packet=host_bridge.send_snapshot(peer_id)
+	if packet.is_empty():return false
+	for i in range(240):
+		if client_bridge.received.size()>before:return client_bridge.received.back()
+		await get_tree().process_frame
+	return false
+func halt_if_failed(tag:String)->bool:
+	if fails==0:return false
+	print("HALT ",tag)
+	get_tree().quit(1);return true
+
+func run()->void:
+	review=MainScene.instantiate();get_tree().root.add_child(review);review.auto_keyboard=false
+	for i:int in 240:
+		if review.playing:break
+		await get_tree().physics_frame
+	check(review.playing,"actual mounted Cauldron session shared mode opted in")
+	if not review.playing:get_tree().quit(1);return
+	var a:CharacterBody3D=review.seats[1].pet
+	b=review.seats[2].pet
+	var c1:Vector3=review.game.checkpoint_for(1);var c2:Vector3=review.game.checkpoint_for(2)
+	check(review.controller.is_shared_mode("cauldron_of_reincarnation"),"explicit shared mode on Cauldron")
+	check(not review.controller.enable_shared_room(review,"mountain_of_knives"),"other four rooms retain one-seat default")
+	check(review.entrance_gate.structural_mesh.mesh.get_surface_count()==1 and review.exit_gate.structural_mesh.mesh.get_surface_count()==1,"authentic imported gateway and physical Cauldron")
+	check(await walk_to(a,Vector3(0,0,2.8)),"local seat actual physical gateway approach")
+	check(await press(a)=="Entered Cauldron of Reincarnation","local seat physically enters first")
+	await ticks(10)
+	var g1:Dictionary=review.controller.shared_group_snapshot("cauldron_of_reincarnation")
+	var first:=str(g1.key)
+	var v1:Dictionary=review.controller.visits.active_visit(1)
+	check(not first.is_empty() and first!=review.controller.combat_visit_key(v1) and g1.members.size()==1,"first independent transient shared group key, individual ledger unchanged")
+	var guard:Node=review.guard
+	check(is_instance_valid(guard) and guard.active and guard.visit_key==first and guard.seats.get(1)==a,"actual strict guardian singleton bound to shared group")
+	var host_root:=Node.new();host_root.name="HostPeer";get_tree().root.add_child(host_root)
+	var guest_root:=Node.new();guest_root.name="GuestPeer";get_tree().root.add_child(guest_root)
+	var host_api:=MultiplayerAPI.create_default_interface();var guest_api:=MultiplayerAPI.create_default_interface()
+	get_tree().set_multiplayer(host_api,host_root.get_path());get_tree().set_multiplayer(guest_api,guest_root.get_path())
+	var server:=ENetMultiplayerPeer.new();var client:=ENetMultiplayerPeer.new()
+	check(server.create_server(27896,4)==OK,"native ENet host")
+	host_api.multiplayer_peer=server
+	var h:=Bridge.new();h.name="Bridge";h.host=true;h.review=review;host_root.add_child(h)
+	var gc:=Bridge.new();gc.name="Bridge";guest_root.add_child(gc);client_bridge=gc
+	check(client.create_client("127.0.0.1",27896)==OK,"native ENet guest")
+	guest_api.multiplayer_peer=client
+	for i:int in 300:
+		if client.get_connection_status()==MultiplayerPeer.CONNECTION_CONNECTED and host_api.get_peers().size()==1:break
+		await get_tree().process_frame
+	var sender:int=client.get_unique_id()
+	host_bridge=h;peer_id=sender
+	check(sender>1 and host_api.get_peers().has(sender),"real admitted transport connection identity")
+	remote_live=true
+	var oldpos:=b.global_position
+	client_bridge.request_drive.rpc_id(1,1.0,0.,true);await ticks(20)
+	check(b.global_position.distance_to(oldpos)<.1 and not b.ram_enabled,"unadmitted ENet movement and ram denied")
+	check((await press(b)).begins_with("Denied"),"unadmitted B denied")
+	review.roster_candidate(2)
+	check(not await switch_remote(),"unadmitted actual ENet sender cannot swap")
+	review.net.guests[sender]={"slot":2,"blocked":false}
+	check(await walk_to(b,Vector3(0,0,2.8)),"admitted guest actual ENet movement to gateway")
+	check((await press(b))!="Entered Cauldron of Reincarnation","occupied actual physical landing pad rejects even shared room")
+	check(await walk_cauldron(a,0,6.5),"local clears landing and reaches middle bell")
+	check(await press(a)=="bell_rung" and review.interior_root._step==0,"wrong bell keeps native sluice closed")
+	check(await walk_cauldron(a,-3,8.5),"local clears central path")
+	check(await press(b)=="Entered Cauldron of Reincarnation","authenticated remote shares actual Cauldron")
+	await ticks(10)
+	var g2:Dictionary=review.controller.shared_group_snapshot("cauldron_of_reincarnation")
+	var v2:Dictionary=review.controller.visits.active_visit(2)
+	check(g2.key==first and g2.members.size()==2 and v1.visit_token!=v2.visit_token,"same group key and unique entry tokens")
+	check(review.guard==guard and guard.seats=={1:a,2:b},"same actual guardian singleton")
+	check(review.controller.shared_group_key_for(1,b).is_empty() and review.controller.shared_group_key_for(2,a).is_empty(),"impersonated identity denied")
+	check(review.save_review_position(1)==c1 and review.save_review_position(2)==c2,"original ordinary kettle leases")
+	check(not review.session.unmount_site("cauldron_of_reincarnation"),"group blocks world stream eviction")
+	view=SubViewport.new();view.world_3d=World3D.new();view.size=Vector2i(128,128);view.render_target_update_mode=SubViewport.UPDATE_DISABLED;guest_root.add_child(view)
+	replica=load("res://dungeons/cauldron_of_reincarnation.tscn").instantiate();replica.position=review.interior_root.position;view.add_child(replica)
+	replica_guard=load("res://scripts/dungeons/dungeon_enemy_encounter.gd").new();replica.add_child(replica_guard)
+	replica_body=CharacterBody3D.new();view.add_child(replica_body)
+	gc.guest_room=replica;gc.guest_guard=replica_guard;gc.guest_body=replica_body
+	h.bind_from_host.rpc_id(sender,first,2,int(v2.visit_token))
+	for i in range(240):
+		if gc.bound:break
+		await get_tree().process_frame
+	check(gc.bound and not replica_guard.authority and not replica.is_physics_processing(),"genuine ENet host lifecycle binds distinct actual Cauldron visual room")
+	check(not h.codec.bind_guest(review.interior_root,guard,first,1,int(v1.visit_token)),"host authority cannot be used as replica")
+	check(await sync_replica(),"actual initial ENet state snapshot")
+	if halt_if_failed("initial packet"):return
+	check(replica._step==0 and replica._gate.position.y==review.interior_root._gate.position.y and replica._gate.collision_layer==0 and replica.shared_group_key().is_empty() and replica.interact(2,replica_body)=="","guest actual gate presentation-only, no native interaction authority")
+	var disabled:=true
+	for node in replica.find_children("*","CollisionObject3D",true,false):
+		if node.collision_layer!=0 or node.collision_mask!=0:disabled=false
+	check(disabled,"all actual guest room collision layers disabled")
+	check(packet.hp==3 and packet.seat==2 and not packet.has("members") and not packet.has("wallet") and not packet.has("health"),"recipient-only claim eligibility and HP")
+	check(h.codec.host_packet(review.interior_root,guard,first,1,b,int(v1.visit_token)).is_empty(),"foreign actor denied other seat data")
+	check(not gc.codec.receive_host(packet,sender),"nonhost sender denied")
+	check(not gc.codec.receive_host(packet,1),"stale packet denied")
+	var malformed:=packet.duplicate(true);malformed.rev+=1;malformed.token+=1
+	check(not gc.codec.receive_host(malformed,1),"foreign token denied")
+	malformed=packet.duplicate(true);malformed.rev+=1;malformed.group+="foreign"
+	check(not gc.codec.receive_host(malformed,1),"foreign group denied")
+	malformed=packet.duplicate(true);malformed.rev+=1;malformed.seat=1
+	check(not gc.codec.receive_host(malformed,1),"foreign seat denied")
+	malformed=packet.duplicate(true);malformed.rev+=1;malformed.gate=NAN
+	check(not gc.codec.receive_host(malformed,1),"nonfinite gate denied")
+	malformed=packet.duplicate(true);malformed.rev+=1;malformed.bells.append(0.)
+	check(not gc.codec.receive_host(malformed,1),"oversized bell array denied")
+	malformed=packet.duplicate(true);malformed.rev+=1;malformed.wallet={"gold":99}
+	check(not gc.codec.receive_host(malformed,1),"extraneous wallet denied")
+	malformed=packet.duplicate(true);malformed.rev+=1;malformed.receipt=true;malformed.eligible=false
+	check(not gc.codec.receive_host(malformed,1),"contradictory private receipt denied")
+	malformed=packet.duplicate(true);malformed.rev+=1;malformed.step=3;malformed.opened=false
+	check(not gc.codec.receive_host(malformed,1),"contradictory bell puzzle gate denied")
+	malformed=packet.duplicate(true);malformed.rev+=1;malformed.breath=.1;malformed.exhale=1.
+	check(not gc.codec.receive_host(malformed,1),"impossible source breath amplitude denied")
+	malformed=packet.duplicate(true);malformed.rev+=1;malformed.complete=true
+	check(not gc.codec.receive_host(malformed,1),"fabricated complete without actual guardian rows denied")
+	check(h.codec.host_packet(replica_body,guard,first,2,b,int(v2.visit_token)).is_empty(),"foreign native room type rejected")
+	check(replica._step==0 and not gc.codec.private_receipt,"rejected packets leave native presentation and receipt unchanged")
+	review.interior_root.set_dungeon_breath(.38,1.)
+	check(await sync_replica() and absf(float(replica._flow.get_shader_parameter("chamber_pressure"))-.38)<.001 and absf(float(replica._flow.get_shader_parameter("chamber_exhale"))-float(review.interior_root._flow.get_shader_parameter("chamber_exhale")))<.001,"actual host honey source breath and purple mist replicated")
+	if halt_if_failed("replica initial"):return
+
+	check(await walk_cauldron(a,0,3.8),"local actual broad entry walkway before native body fit")
+	# Local authorized same-seat roster handoff on broad actual native floor.
+	var old_local:CharacterBody3D=a
+	var bad:CharacterBody3D=review.roster_candidate(1,.30,1.2,false)
+	check(not review.session.prepare_actor_handoff(1,a,bad),"unregistered host roster body rejected")
+	check(not review.session.prepare_actor_handoff(1,a,b),"foreign currently admitted actor rejected")
+	var huge:CharacterBody3D=review.roster_candidate(1,4.,8.)
+	check(not review.session.prepare_actor_handoff(1,a,huge),"oversized native candidate blocked by actual support/collision")
+	var next_local:CharacterBody3D=review.roster_candidate(1)
+	var prep_ok:bool=review.session.prepare_actor_handoff(1,a,next_local)
+	if not prep_ok:
+		print("HANDOFF DEBUG a=",a.global_position," floor=",a.is_on_floor()," health=",guard.health," fall=",guard.combat_falling," actors=",review.session._actors," has methods=",review.interior_root.has_method("replace_shared_member"))
+	check(prep_ok,"safe actual local candidate prepares")
+	if halt_if_failed("native fit"):return
+	# Deliberately inconsistent host roster selection attempts to reuse the
+	# same native candidate for another current seat; reservation must deny.
+	var saved_remote:Variant=review.roster_candidates.get(2)
+	review.roster_candidates[2]=next_local
+	check(not review.session.prepare_actor_handoff(2,b,next_local),"another authenticated seat cannot reserve exact pending native candidate")
+	review.roster_candidates[2]=saved_remote
+	check(not review.session.confirm_actor_handoff(1,bad),"foreign confirmation cannot replace seat")
+	check(review.session.cancel_actor_handoff(1,a),"pre-swap exact original actor can cancel")
+	check(review.session.prepare_actor_handoff(1,a,next_local),"safe exact local reprepare")
+	await ticks(7)
+	check(not review.session._pending_handoff.has(1) and review.seats[1].pet==a,"uncommitted prep expires without long-lived immunity")
+	check(review.session.prepare_actor_handoff(1,a,next_local),"valid local prepare after timeout")
+	check(not review.native_roster_swap(1,next_local,false),"visible nonretired old actor fails closed after native slot mutation")
+	check(review.controller.shared_group_key_for(1,a)==first and review.controller.shared_group_key_for(1,next_local).is_empty(),"old group binding cannot transfer until true retirement")
+	review.retire_review_body(a)
+	check(review.session.confirm_actor_handoff(1,next_local),"actual dormant old body and canonical replacement confirms")
+	a=next_local;await ticks(5)
+	check(review.controller.shared_group_key_for(1,a)==first and review.controller.shared_group_key_for(1,old_local).is_empty() and review.interior_root.shared_member_seats().has(1),"exact group member transferred, old body denied")
+	check(review.controller.visits.active_visit(1).visit_token==v1.visit_token and review.controller.shared_reward_eligible_for(1,a) and review.guard==guard and guard.seats[1]==a,"individual entry token, eligibility and actual guard unchanged")
+	check(old_local.roster_dormant and not old_local.visible and not old_local.controlled and guard.health[1]==3,"old actual canonical body retired, seat health unchanged")
+	var stale:Dictionary=review.session.route_press(a,{"interact":true,"move":Vector3.ZERO})
+	check(stale.consumed and stale.reply=="" and review.interior_root._step==0,"same-frame stale B cannot trigger extra bell")
+	if halt_if_failed("admission and local switch"):return
+	if halt_if_failed("admission"):return
+	var late:CharacterBody3D=review.seats[3].pet
+	var outsider:CharacterBody3D=review.seats[4].pet
+	var c3:Vector3=review.game.checkpoint_for(3)
+	var c4:Vector3=review.game.checkpoint_for(4)
+	check(await route(b,[Vector2(0,6.5),Vector2(4.8,11.2),Vector2(4.9,13),Vector2(9.8,13)]),"remote real physical east bridge")
+	check(await press(b)=="bell_rung" and review.interior_root._step==1,"remote low east bell starts gold path")
+	check(await sync_replica() and replica._step==1 and replica._channels[0].visible and not replica._channels[1].visible and replica._indicators[0].material_override==replica._lit,"actual low bell channel and indicator replicated")
+	check(await walk_to(late,Vector3(0,0,2.8)) and await press(late)=="Entered Cauldron of Reincarnation","third member joins during challenge")
+	await ticks(10)
+	check(await press(late)=="Returned to the exact surface pad","third may independently leave")
+	check(await walk_to(late,c3),"third clears surface pad")
+	check(await route(a,[Vector2(0,6.5)]) and await press(a)=="bell_rung" and review.interior_root._step==2,"local middle bell continues actual shared puzzle")
+	check(await sync_replica() and replica._step==2 and replica._channels[1].visible and not replica._channels[2].visible,"actual local second bell state replicated to authenticated guest")
+	check(await route(a,[Vector2(-4.8,11.2),Vector2(-4.9,13),Vector2(-9.8,13)]) and await press(a)=="bell_rung","local west bell completes actual path")
+	check(await sync_replica() and replica._opened and replica._step==3 and replica._channels[2].visible and absf(replica._gate.position.y-packet.gate)<.001,"actual opening gate fraction and final channel replicated")
+	check(replica._bells.size()==3 and absf(replica._bells[0].rotation.z-packet.bells[0])<.001,"actual source bell rotation native guest state")
+	await ticks(150)
+	# Native admission intentionally delays a guardian while a player is too near its anchor.
+	if not guard.actors.has(0):
+		check(await walk_cauldron(a,-8.9,13),"local physically clears native west spawn anchor")
+		for i in range(90):
+			if guard.actors.has(0):break
+			await get_tree().physics_frame
+		check(await walk_cauldron(a,-9.8,13),"local returns to bell island center")
+	if not guard.actors.has(1):
+		check(await walk_cauldron(b,8.9,13),"remote physically clears native east spawn anchor")
+		for i in range(90):
+			if guard.actors.has(1):break
+			await get_tree().physics_frame
+		check(await walk_cauldron(b,9.8,13),"remote returns to bell island center")
+	check(await sync_replica() and absf(replica._gate.position.y-4.5)<.01,"fully open actual gate presentation synchronized")
+	check(review.interior_root._opened,"combined physical bell sequence opens gate")
+	check(guard.actors.size()==2 and not guard.may_claim_reward(),"both real guardians alive")
+	check(replica_guard.actors.size()==2,"two actual guest native guardian replicas")
+	for id in replica_guard.actors:
+		var replica_enemy:Node3D=replica_guard.actors[id]
+		check(replica_enemy.network_replica and replica_enemy.collision_layer==0 and replica_enemy.collision_mask==0 and replica_enemy.life==guard.actors[id].life,"actual native nonauthority guardian life and collision disabled")
+	malformed=packet.duplicate(true);malformed.rev+=1;malformed.guardians[0][2][4]="fake"
+	check(not gc.codec.receive_host(malformed,1),"malformed nested guardian HP denied")
+	malformed=packet.duplicate(true);malformed.rev+=1;malformed.guardians[0][2][0]=Vector3(50000,50000,50000)
+	check(not gc.codec.receive_host(malformed,1),"guardian outside actual arena denied")
+	malformed=packet.duplicate(true);malformed.rev+=1;malformed.guardians.append(malformed.guardians[0].duplicate(true))
+	check(not gc.codec.receive_host(malformed,1),"duplicate guardian denied")
+	malformed=packet.duplicate(true);malformed.rev+=1;malformed.guardians[0][2][12][3]=NAN
+	check(not gc.codec.receive_host(malformed,1),"malformed nested native power denied")
+	if halt_if_failed("shared bells"):return
+	check(await route(a,[Vector2(-4.9,13),Vector2(-4.9,16.6),Vector2(-1.7,19.8),Vector2(0,25.4)]),"walk actual open gate to tool")
+	check(await press(a)=="" and review.game.jui_conversions.row(1).tools.is_empty(),"live guardians deny physical tool")
+	check(await route(a,[Vector2(0,20),Vector2(-4.9,16.6),Vector2(-4.9,13),Vector2(-9.8,13)]),"local returns to actual west guardian island")
+	await fight_one(a,0)
+	check(guard.actors[0].life<=0 and a.physical_rams>0 and not guard.may_claim_reward(),"local defeats one actual west guardian")
+	# Real source guardian strikes remote player before authenticated ENet
+	# roster switch. Never synthesize damage or directly mutate guardian HP.
+	var old_remote:CharacterBody3D=b
+	var injury_enemy:Node3D=guard.actors[1]
+	var attack_target_was_old:bool=false
+	for i in range(1000):
+		if injury_enemy.target==b:attack_target_was_old=true
+		if int(guard.health.get(2,0))<3:break
+		var d:=injury_enemy.global_position-b.global_position;d.y=0.
+		send_drive(b,d.normalized() if d.length()>1.0 else Vector3.ZERO,false)
+		await get_tree().physics_frame
+	send_drive(b,Vector3.ZERO,false)
+	for i in range(60):
+		if b.is_on_floor() and b.shoved_t<=0.:break
+		await get_tree().physics_frame
+	var prior_hp:int=guard.health.get(2,0)
+	check(prior_hp>0 and prior_hp<3 and not b.death_active,"real native guardian injury before guest switch")
+	var next_remote:CharacterBody3D=review.roster_candidate(2)
+	check(attack_target_was_old,"actual guardian acquired authenticated old remote body during native attack")
+	var hit_before:float=guard.hit_after[2]
+	var push_before:float=guard.push_until.get(2,0.)
+	check(await switch_remote(),"authenticated native ENet sender requests host-selected roster body")
+	b=review.seats[2].pet
+	check(b==next_remote and b!=old_remote and old_remote.roster_dormant and not old_remote.visible,"actual remote current canonical actor replaced and prior retired")
+	check(review.controller.shared_group_key_for(2,b)==first and review.controller.shared_group_key_for(2,old_remote).is_empty() and review.controller.visits.active_visit(2).visit_token==v2.visit_token,"remote same group and individual token, old body denied")
+	check(await sync_replica() and gc.codec.private_health==prior_hp,"actual remote injury and same-token handoff private state replicated")
+	check(guard.seats[2]==b and guard.health[2]==prior_hp and b.injury==prior_hp and old_remote.injury==3 and guard.hit_after[2]==hit_before and guard.push_until.get(2,0.)==push_before,"actual injury, cooldown and fall provenance preserved, old display cleared")
+	var still_old:bool=false
+	for enemy in guard.actors.values():
+		if enemy.target==old_remote:still_old=true
+	check(not still_old and not review.session._combat_seat_ready(2,old_remote) and review.session._combat_seat_ready(2,b),"old target removed, only canonical new body authenticated")
+	check(review.controller.shared_reward_eligible_for(2,b),"eligible remote claim status unchanged")
+	if halt_if_failed("actual remote injury handoff"):return
+	await fight_one(b,1)
+	check(guard.actors[1].life<=0 and b.physical_rams>0 and guard.may_claim_reward(),"remote physically defeats east guardian using authenticated ENet controls")
+	check(await sync_replica() and replica_guard.complete and replica_guard.actors[0].life==0 and replica_guard.actors[1].life==0 and not gc.codec.private_receipt,"actual native defeated guardians show, no guest receipt before own pickup")
+	if halt_if_failed("guardians"):return
+	check(await route(a,[Vector2(-9.8,13),Vector2(-4.9,13),Vector2(-4.9,16.6),Vector2(-1.7,19.8),Vector2(0,25.4)]),"local follows route to tool")
+	check(await press(a)=="cauldron_reincarnation_bell_preview" and review.game.jui_conversions.row(1).tools=={"cauldron_trial_bell":"carried"} and review.game.grants==1,"individual local physical receipt")
+	check(review.interior_root._tool.visible and await press(a)=="" and review.game.grants==1,"local cannot duplicate; remote unclaimed tool remains")
+	check(await sync_replica() and replica._tool.visible and not gc.codec.private_receipt,"local claim does not leak receipt to recipient")
+	review.roster_candidates[1]=old_local
+	check(review.deliberate_roster_local(1),"local switches back after actual claim")
+	a=review.seats[1].pet
+	await ticks(5)
+	check(a==old_local and review.interior_root.shared_claimed(1) and review.controller.visits.active_visit(1).visit_token==v1.visit_token and await press(a)=="" and review.game.grants==1,"prior body restored with same claim and no duplicate grant")
+	check(await route(a,[Vector2(0,20),Vector2(-1.7,19.8)]),"local clears reward route")
+	check(await route(b,[Vector2(9.8,13),Vector2(4.9,13),Vector2(4.8,11.2),Vector2(0,6.5),Vector2(-4.8,11.2),Vector2(-4.9,16.6),Vector2(-1.7,19.8),Vector2(0,25.4)]),"remote physically reaches the shared tool")
+	check(await press(b)=="cauldron_reincarnation_bell_preview" and review.game.jui_conversions.row(2).tools=={"cauldron_trial_bell":"carried"} and review.game.grants==2,"individual remote physical receipt")
+	check(not review.interior_root._tool.visible and await press(b)=="" and review.game.grants==2,"both claimed; no further visible reward")
+	check(await sync_replica() and gc.codec.private_receipt and gc.codec.private_eligible and not replica._tool.visible,"recipient-only native physical receipt and visibility replicated")
+	check(await walk_to(outsider,Vector3(0,0,2.8)) and await press(outsider)=="Entered Cauldron of Reincarnation","new postcompletion spectator enters")
+	await ticks(10)
+	check(not review.controller.shared_reward_eligible_for(4,outsider) and not review.interior_root._tool.visible,"fresh spectator cannot cause reward reappearance")
+	check(await walk_cauldron(outsider,0,6.5),"spectator reaches safe actual floor")
+	var old_spectator:=outsider
+	review.roster_candidate(4)
+	check(review.deliberate_roster_local(4),"late spectator authorized same-seat switch")
+	outsider=review.seats[4].pet
+	await ticks(5)
+	check(not review.controller.shared_reward_eligible_for(4,outsider) and old_spectator.roster_dormant,"same-seat swap cannot upgrade spectator")
+	check(await route(outsider,[Vector2(0,6.5),Vector2(-4.8,11.2),Vector2(-4.9,16.6),Vector2(-1.7,19.8),Vector2(0,25.4)]) and await press(outsider)=="","fresh spectator actual shrine B denied")
+	check(await walk_to(late,Vector3(0,0,2.8)) and await press(late)=="Entered Cauldron of Reincarnation","previous admitted member retries")
+	await ticks(10)
+	check(review.controller.shared_reward_eligible_for(3,late) and review.interior_root._tool.visible and review.game.grants==2,"prior participant eligible, physical tool visibility no auto grant")
+	check(await press(outsider)=="" and review.interior_root._tool.visible,"spectator cannot take another member's visible tool")
+	check(await walk_cauldron(late,0,6.5),"late member clears landing")
+	check(await walk_return(outsider) and await press(outsider)=="Returned to the exact surface pad" and await walk_to(outsider,c4),"spectator independent exit")
+	check(await route(late,[Vector2(-4.8,11.2),Vector2(-4.9,16.6),Vector2(-1.7,19.8),Vector2(0,25.4)]) and await press(late)=="cauldron_reincarnation_bell_preview","prior participant actual walk and physical receipt")
+	check(review.game.jui_conversions.row(3).tools=={"cauldron_trial_bell":"carried"} and review.game.grants==3,"separate third wallet")
+	check(await walk_return(late) and await press(late)=="Returned to the exact surface pad" and await walk_to(late,c3),"late exits independently")
+	check(await walk_return(a) and await press(a)=="Returned to the exact surface pad" and await walk_to(a,c1),"local exits independently")
+	check(guard.active and review.controller.shared_group_snapshot("cauldron_of_reincarnation").key==first and review.interior_root._opened,"remote keeps complete room and encounter")
+	check(await walk_return(b) and await press(b)=="Returned to the exact surface pad","remote exits")
+	check(review.controller.shared_group_snapshot("cauldron_of_reincarnation").is_empty() and not guard.active,"last seat resets group")
+	check(h.send_snapshot(sender).is_empty(),"departed authenticated seat cannot receive stale active room")
+	gc.codec.clear_guest()
+	check(not replica_guard.active and not gc.codec.receive_host(packet,1),"guest lifecycle clears presentation and denies old packet")
+	view.queue_free()
+	check(review.game.checkpoint_for(1)==c1 and review.game.checkpoint_for(2)==c2 and review.game.grants==3,"no new checkpoint")
+	if halt_if_failed("exit"):return
+	check(await walk_to(b,c2) and await walk_to(a,Vector3(0,0,2.8)) and await press(a)=="Entered Cauldron of Reincarnation","new actual group enters")
+	await ticks(10)
+	check(await route(a,[Vector2(0,6.5),Vector2(-4.8,11.2),Vector2(-4.9,13),Vector2(-9.8,13)]),"local enters west island")
+	check(await walk_to(b,Vector3(0,0,2.8)) and await press(b)=="Entered Cauldron of Reincarnation","remote joins new group")
+	var second:String=review.controller.shared_group_snapshot("cauldron_of_reincarnation").key
+	check(second!=first,"fresh group generation")
+	var gko:Node=review.guard
+	for i in range(180):
+		if gko.actors.has(0):break
+		await get_tree().physics_frame
+	var enemy:Node3D=gko.actors.get(0)
+	check(is_instance_valid(enemy),"genuine west enemy")
+	if is_instance_valid(enemy):
+		for attempt:int in 1800:
+			if a.death_active:break
+			var delta:=enemy.global_position-a.global_position;delta.y=0.
+			send_drive(a,delta.normalized() if delta.length()>1.0 else Vector3.ZERO,false)
+			await get_tree().physics_frame
+		send_drive(a,Vector3.ZERO,false)
+	check(a.death_active and a.combat_deaths>0 and gko.dead_seats.has(1),"actual guardian attack KO")
+	if a.death_active:
+		check(review.recover_review_checkpoint(1),"actual prior kettle recovery confirms")
+		check(a.global_position.distance_to(c1)<.2 and review.controller.visits.active_visit(1).is_empty(),"only local leaves to prior kettle")
+		check(review.controller.shared_group_snapshot("cauldron_of_reincarnation").key==second and gko.active and gko.seats.get(2)==b and not b.death_active,"remote remains active same encounter")
+		check(review.game.grants==3 and review.game.checkpoint_for(2)==c2,"no duplicate wallet or new kettle")
+	# The genuine KO tested above; same admitted body can retry. A mismatched
+	# physical native mutation must recover only its exact canonical body.
+	if not a.death_active:
+		check(await walk_cauldron(b,0,6.5),"remote clears shared entry for local KO retry")
+		check(await walk_to(a,Vector3(0,0,2.8)) and await press(a)=="Entered Cauldron of Reincarnation","prior eligible actual actor retries fresh group after KO")
+		await ticks(8)
+		check(await walk_cauldron(a,0,3.8),"local physically clears entry before failed mutation")
+		var original:CharacterBody3D=a
+		var rejected:CharacterBody3D=review.roster_candidate(1)
+		check(review.session.prepare_actor_handoff(1,original,rejected),"exact candidate prepares before deliberately invalid physical arrival")
+		check(not review.native_roster_swap(1,rejected,true,Vector3(.85,0,0)),"mispositioned actual replacement refuses handoff")
+		check(review.session._needs_recovery.has(1),"failed exact replacement uses normal prior kettle path")
+		check(review.recover_review_checkpoint(1),"actual canonical replacement reaches ordinary kettle and clears old binding")
+		a=review.seats[1].pet
+		check(a==rejected and a.global_position.distance_to(c1)<.2 and review.controller.visits.active_visit(1).is_empty() and review.controller.shared_group_key_for(1,original).is_empty(),"only failed member lease removed after actual kettle recovery")
+		check(not review.controller.shared_admission_allowed("cauldron_of_reincarnation",1,a) and review.controller.shared_group_snapshot("cauldron_of_reincarnation").key==second and gko.seats.get(2)==b and gko.active,"failed replacement cannot inherit old group eligibility; remote persists")
+	server.close();client.close()
+	print("CAULDRON ENET REPLICATION ",checks-fails,"/",checks," checks passed")
+	get_tree().quit(0 if fails==0 else 1)
+
+func walk_return(p:CharacterBody3D)->bool:
+	for pt in [Vector2(0.,20.0),Vector2(-4.9,16.6),Vector2(-4.9,11.2),Vector2(0.,6.5),Vector2(0.,1.6)]:
+		if not await walk_cauldron(p,pt.x,pt.y):return false
+	return true
+
+const GRID:=.35
+var clearance:Dictionary={}
+func local_clear(p:CharacterBody3D,at:Vector2)->bool:
+	if clearance.has(at):return clearance[at]
+	var room:Node3D=review.interior_root
+	var pos=room.to_global(Vector3(at.x,0,at.y))
+	var excludes:Array[RID]=[p.get_rid()]
+	for actor in review.guard.actors.values():
+		if is_instance_valid(actor):excludes.append(actor.get_rid())
+	var space=room.get_world_3d().direct_space_state
+	var hit:=space.intersect_ray(PhysicsRayQueryParameters3D.create(pos+Vector3.UP*.45,pos-Vector3.UP*.45,1,excludes))
+	if hit.is_empty() or absf(hit.position.y-pos.y)>.12 or hit.normal.y<.72:
+		clearance[at]=false;return false
+	var cap=CapsuleShape3D.new();cap.radius=.335;cap.height=1.25
+	var q=PhysicsShapeQueryParameters3D.new();q.shape=cap;q.collision_mask=1;q.exclude=excludes;q.transform=Transform3D(Basis.IDENTITY,hit.position+Vector3.UP*.66)
+	var ok=space.intersect_shape(q,1).is_empty();clearance[at]=ok
+	return ok
+func line_clear(p:CharacterBody3D,a:Vector2,b:Vector2)->bool:
+	for t in [.25,.50,.75,1.]:
+		if not local_clear(p,a.lerp(b,t)):return false
+	return true
+var graph_origin:=Vector2(-14.,9.4)
+func node_at(k:Vector2i)->Vector2:return graph_origin+Vector2(k)*GRID
+func graph_walk(p:CharacterBody3D,target:Vector2)->bool:
+	clearance.clear()
+	var loc:Vector3=review.interior_root.to_local(p.global_position);var src=Vector2(loc.x,loc.z)
+	var starts:Array[Vector2i]=[];var ends={}
+	for x in range(22):
+		for z in range(22):
+			var k=Vector2i(x,z);var v=node_at(k)
+			if v.distance_to(src)<.72 and local_clear(p,v) and line_clear(p,src,v):starts.append(k)
+			if v.distance_to(target)<.56 and local_clear(p,v) and line_clear(p,v,target):ends[k]=true
+	if starts.is_empty() or ends.is_empty():
+		print("review graph missing endpoints ",src," -> ",target," starts ",starts.size()," ends ",ends.size());return false
+	var seen={};var prev={};var queue:Array[Vector2i]=[]
+	starts.sort_custom(func(a,b):return node_at(a).distance_to(src)<node_at(b).distance_to(src))
+	for k in starts:seen[k]=true;prev[k]=k;queue.append(k)
+	var index=0;var end=Vector2i(-1,-1)
+	while index<queue.size():
+		var k=queue[index];index+=1
+		if ends.has(k):end=k;break
+		for offset in [Vector2i(1,0),Vector2i(-1,0),Vector2i(0,1),Vector2i(0,-1),Vector2i(1,1),Vector2i(-1,-1),Vector2i(1,-1),Vector2i(-1,1)]:
+			var n=k+offset
+			if n.x<0 or n.x>=22 or n.y<0 or n.y>=22 or seen.has(n):continue
+			if not local_clear(p,node_at(n)) or not line_clear(p,node_at(k),node_at(n)):continue
+			seen[n]=true;prev[n]=k;queue.append(n)
+	if end.x<0:print("review graph no route ",src," -> ",target," nodes ",seen.size());return false
+	var path:Array[Vector2]=[target]
+	while true:
+		path.push_front(node_at(end))
+		if prev[end]==end:break
+		end=prev[end]
+	for v in path:
+		if not await walk_cauldron(p,v.x,v.y):return false
+	return true
+func fight_one(p:CharacterBody3D,id:int)->void:
+	var guard=review.guard
+	if not is_instance_valid(guard) or not guard.actors.has(id):check(false,"missing actual guardian");return
+	var target:Node3D=guard.actors[id]
+	graph_origin=Vector2(-14.,9.4) if id==0 else Vector2(7.,9.4)
+	_ram_request[p]=true;send_drive(p,Vector3.ZERO,true)
+	await ticks(55)
+	for attempt in range(5):
+		if target.life<=0 or p.death_active or not is_instance_valid(review.guard):break
+		var t:Vector3=review.interior_root.to_local(target.global_position)
+		var goal:=Vector2(t.x,t.z)
+		var marched:=false
+		var arena:Dictionary=guard._arena_for(target)
+		for off in [Vector2(0,1.),Vector2(-1.,0),Vector2(1.,0),Vector2(0,-1.),Vector2(.7,.7),Vector2(-.7,-.7)]:
+			var probe:Vector2=goal+off
+			if not guard._point(arena,review.interior_root.to_global(Vector3(probe.x,0.,probe.y))):continue
+			if await graph_walk(p,probe):marched=true;break
+		print("actual guardian route ",id," attempt ",attempt," reached ",marched," at ",p.global_position," target ",target.global_position," life ",target.life)
+		for i in range(180):
+			if target.life<=0 or p.death_active or not is_instance_valid(review.guard):break
+			var delta:=target.global_position-p.global_position;delta.y=0.;send_drive(p,delta.normalized(),true)
+			await get_tree().physics_frame
+		send_drive(p,Vector3.ZERO,true)
+	_ram_request[p]=false;send_drive(p,Vector3.ZERO,false)
+	await ticks(10)
+	check(target.life==0 and is_instance_valid(review.guard) and not p.death_active,"actual guardian defeated by capsule slide ram "+str(id)+" contacts "+str(p.physical_rams))
+	# Native path returns to known safe bell-center landing, no teleport.
+	check(await graph_walk(p,Vector2(-9.8,13.) if id==0 else Vector2(9.8,13.)),"actual combat island safe center return")

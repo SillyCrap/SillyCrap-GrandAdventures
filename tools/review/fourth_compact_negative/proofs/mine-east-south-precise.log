@@ -1,0 +1,96 @@
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+Exact source starter stiffles model bounds [P: (-0.328803, -0.858131, -0.949311), S: (0.689022, 1.715096, 1.900953)]
+Exact source starter larry model bounds [P: (-0.340365, -0.951515, -0.906701), S: (0.682885, 1.901987, 1.813589)]
+Original native terrain cells 9 source game solids 82 conservative authentic visual scatter shapes 252 preserve all; no source tree/props changed
+Source Strata skips MINE_SPUR (mountain() iterates TRAIL only); actual TRAIL is outside domain.
+Exact public mine-east-south main trail seed nodes 127
+Real mine-east-south graph 2430/2966 floor/body/native preserved major visual scatter queries; ordinary soft visual overlap deferred to exact post-check. Off-road >=10m 89
+Actual original gateway [P: (-2.809999, -0.004188, -1.250392), S: (5.62, 5.364189, 3.190392)] unique plinth positions 220
+Spatially separated prioritized return pads 26
+TEST PAD (-72.5, -723.0) distance 14.7584266662598
+TEST PAD (-73.5, -723.0) distance 14.7227592468262
+TEST PAD (-72.5, -724.0) distance 13.7590713500977
+TEST PAD (-73.5, -724.0) distance 13.7234048843384
+TEST PAD (-74.5, -724.0) distance 13.6876764297485
+TEST PAD (-71.0, -724.5) distance 13.3129253387451
+TEST PAD (-75.5, -724.5) distance 13.1523008346558
+TEST PAD (-72.0, -725.0) distance 12.7775506973267
+TEST PAD (-73.0, -725.0) distance 12.7418823242188
+TEST PAD (-74.0, -725.0) distance 12.7061548233032
+TEST PAD (-71.0, -725.5) distance 12.3135709762573
+TEST PAD (-80.0, -725.5) distance 12.0
+TEST PAD (-72.0, -726.0) distance 11.7781953811646
+TEST PAD (-73.0, -726.0) distance 11.742527961731
+TEST PAD (-74.0, -726.0) distance 11.7067995071411
+TEST PAD (-79.0, -726.0) distance 11.5283422470093
+TEST PAD (-70.5, -726.5) distance 11.332049369812
+TEST PAD (-78.0, -726.5) distance 11.0643615722656
+TEST PAD (-80.5, -726.5) distance 11.0113573074341
+TEST PAD (-69.5, -727.0) distance 10.8680696487427
+TEST PAD (-71.5, -727.0) distance 10.7966747283936
+TEST PAD (-72.5, -727.0) distance 10.7610063552856
+TEST PAD (-79.0, -727.0) distance 10.5289859771729
+TEST PAD (-70.5, -727.5) distance 10.3326940536499
+TEST PAD (-77.0, -727.5) distance 10.1006736755371
+TEST PAD (-78.0, -727.5) distance 10.0650062561035
+MINE_EAST_SOUTH_GATE_ACTUAL_PLINTH_DIAGNOSTIC scale 0.75 off-road combos 12038 unique center 8936 full supported plinth measured 89 min supported embed 0.70788472145796 best ["(-75.34869, -722.001)", 200, 142.444836782292, 143.152721503749]
+MINE_EAST_SOUTH_GATE_ROUTE_FIRST scale 0.75 exact plinth support combos 89 no exact scatter overlap 26 actual policy 0 route visual clear or <=2 soft 0
+MINE_EAST_SOUTH_GATE_CANDIDATE_COUNT 0
