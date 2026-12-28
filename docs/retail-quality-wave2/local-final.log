@@ -1,0 +1,58 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS real stock
+PASS 45 earlier + three regional items
+PASS exact live folk model alf
+PASS exact live folk model carl
+PASS exact live folk model belton
+PASS native GLB spires_pick_case
+PASS original bone spires_pick_case
+PASS cosmetic only spires_pick_case
+PASS actual native PBR textures spires_pick_case
+PASS wrong selected character denied spires_pick_case
+PASS remote buying rejected spires_pick_case
+PASS gold only purchase spires_pick_case
+PASS permanent sold-out own spires_pick_case
+PASS seat ownership private spires_pick_case
+PASS native bone mounting spires_pick_case
+PASS actual clip moves attachment spires_pick_case
+PASS free remote equip removal spires_pick_case
+PASS free equip again spires_pick_case
+PASS only selected character catalogue spires_pick_case
+PASS native GLB jade_grooming_kit
+PASS original bone jade_grooming_kit
+PASS cosmetic only jade_grooming_kit
+PASS actual native PBR textures jade_grooming_kit
+PASS wrong selected character denied jade_grooming_kit
+PASS remote buying rejected jade_grooming_kit
+PASS gold only purchase jade_grooming_kit
+PASS permanent sold-out own jade_grooming_kit
+PASS seat ownership private jade_grooming_kit
+PASS native bone mounting jade_grooming_kit
+PASS actual clip moves attachment jade_grooming_kit
+PASS free remote equip removal jade_grooming_kit
+PASS free equip again jade_grooming_kit
+PASS only selected character catalogue jade_grooming_kit
+PASS native GLB wind_bell_anvil_charm
+PASS original bone wind_bell_anvil_charm
+PASS cosmetic only wind_bell_anvil_charm
+PASS actual native PBR textures wind_bell_anvil_charm
+PASS wrong selected character denied wind_bell_anvil_charm
+PASS remote buying rejected wind_bell_anvil_charm
+PASS actual aliased whole outlet closure
+PASS closure blocks purchase without payment
+PASS gold only purchase wind_bell_anvil_charm
+PASS permanent sold-out own wind_bell_anvil_charm
+PASS seat ownership private wind_bell_anvil_charm
+PASS native bone mounting wind_bell_anvil_charm
+PASS actual clip moves attachment wind_bell_anvil_charm
+PASS free remote equip removal wind_bell_anvil_charm
+PASS free equip again wind_bell_anvil_charm
+PASS only selected character catalogue wind_bell_anvil_charm
+PASS save roundtrip all three exact owned items
+PASS native network validation for 48 items
+PASS map consumable depletes
+PASS map replenishes permanent own unchanged
+PASS exact Folk migration adds all new stock
+PASS existing closure survives migration
+RETAIL WAVE2 SCOPED 55/55 actual models, real wardrobe/stock + Game methods; instrumented Board, not full Main.

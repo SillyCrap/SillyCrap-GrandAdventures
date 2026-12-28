@@ -1,0 +1,28 @@
+Extensions: writing cache failed ([Errno 30] Read-only file system: '/home/agent/.config/blender').
+Info: Saved "alf_spires_pick_case_master.blend"
+ART alf_spires_pick_case triangles 2644 materials 6
+ERROR Draco mesh compression is not available because library could not be found at /usr/bin/4.3/python/lib/python3.13/site-packages/libextern_draco.so
+22:45:23 | INFO: Starting glTF 2.0 export
+22:45:23 | INFO: Extracting primitive: Cube
+22:45:23 | INFO: Primitives created: 6
+22:45:23 | INFO: Finished glTF 2.0 export in 0.06290864944458008 s
+
+Extensions: writing cache failed ([Errno 30] Read-only file system: '/home/agent/.config/blender').
+Info: Saved "carl_jade_grooming_kit_master.blend"
+ART carl_jade_grooming_kit triangles 3400 materials 6
+22:45:23 | INFO: Starting glTF 2.0 export
+22:45:23 | INFO: Extracting primitive: Cube
+22:45:24 | INFO: Primitives created: 6
+22:45:24 | INFO: Finished glTF 2.0 export in 0.3295280933380127 s
+
+Extensions: writing cache failed ([Errno 30] Read-only file system: '/home/agent/.config/blender').
+Info: Saved "belton_wind_bell_anvil_charm_master.blend"
+ART belton_wind_bell_anvil_charm triangles 1954 materials 3
+22:45:24 | INFO: Starting glTF 2.0 export
+22:45:24 | INFO: Extracting primitive: Cube
+22:45:24 | INFO: Primitives created: 3
+22:45:24 | INFO: Finished glTF 2.0 export in 0.045442819595336914 s
+
+Blender 4.3.2
+
+Blender quit

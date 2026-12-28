@@ -1,0 +1,12 @@
+#!/bin/bash
+set -eu
+P=${REVIEW_DISPLAY:-39193}
+ROOT="$(cd "$(dirname "$0")" && pwd)"
+OUT="$1";SCRIPT="$2"
+mkdir -p "$OUT";OUT="$(cd "$OUT" && pwd)"
+AUTH=$(mktemp)
+xauth -f "$AUTH" add "127.0.0.1:$P" MIT-MAGIC-COOKIE-1 "$(mcookie)"
+Xorg ":$P" -config "$ROOT/review/dummy_xorg.conf" -auth "$AUTH" -noreset -listen tcp -nolisten unix -logfile "$OUT/xorg.log" > "$OUT/xorg-stdout.log" 2>&1 &
+PID=$!;trap 'kill "$PID" 2>/dev/null || true; rm -f "$AUTH"' EXIT
+sleep 2
+LP_NUM_THREADS=2 XDG_DATA_HOME="$ROOT/xdg/data" XDG_CONFIG_HOME="$ROOT/xdg/config" XDG_CACHE_HOME="$ROOT/xdg/cache" DISPLAY="127.0.0.1:$P.0" XAUTHORITY="$AUTH" godot --path "$ROOT" --rendering-method gl_compatibility --audio-driver Dummy "$SCRIPT" -- "$OUT"
