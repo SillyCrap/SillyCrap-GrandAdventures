@@ -1,0 +1,18 @@
+Info: Saved "carl_lantern_pass_bird_parasol_master.blend"
+ART carl_lantern_pass_bird_parasol triangles 3806 materials 5
+ERROR Draco mesh compression is not available because library could not be found at /usr/bin/4.3/python/lib/python3.13/site-packages/libextern_draco.so
+07:12:47 | INFO: Starting glTF 2.0 export
+07:12:47 | INFO: Extracting primitive: Pleated umbrella canopy oiled paper mesh
+07:12:47 | INFO: Primitives created: 5
+07:12:47 | INFO: Finished glTF 2.0 export in 0.07605767250061035 s
+
+Info: Saved "cheeks_wind_bell_parade_drum_master.blend"
+ART cheeks_wind_bell_parade_drum triangles 5644 materials 5
+07:12:48 | INFO: Starting glTF 2.0 export
+07:12:48 | INFO: Extracting primitive: Miniature lacquered side drum shell mesh
+07:12:48 | INFO: Primitives created: 5
+07:12:48 | INFO: Finished glTF 2.0 export in 0.051627159118652344 s
+
+Blender 4.3.2
+
+Blender quit

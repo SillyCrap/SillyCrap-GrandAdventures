@@ -1,0 +1,118 @@
+WorkerThreadPool: 9 threads, 2 max low-priority.
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+TextServer: Added interface "Dummy" (dummy)
+TextServer: Added interface "ICU / HarfBuzz / Graphite (Built-in)" (advanced)
+SDL: Init OK!
+Using "default" pen tablet driver...
+
+TextServer: Primary interface set to: "ICU / HarfBuzz / Graphite (Built-in)" (advanced).
+TextureStreaming settings: enabled=0, budget_mb=512, min_lod=0, max_lod=3
+CORE API HASH: 1042805133
+EDITOR API HASH: 4070343878
+Loading resource: res://test.gd remapped: res://test.gd
+Completed load for: 'res://test.gd' remapped 'res://test.gd' at thread -1
+SceneTreeFTI: traversal method DEFAULT
+Loaded system CA certificates
+Loading resource: res://scripts/ambient/regional_ambience.gd remapped: res://scripts/ambient/regional_ambience.gd
+Completed load for: 'res://scripts/ambient/regional_ambience.gd' remapped 'res://scripts/ambient/regional_ambience.gd' at thread -1
+AMBIENCE PASS authored anchor hut
+Loading resource: res://assets/sfx/ambience/hut_bed.ogg remapped: res://assets/sfx/ambience/hut_bed.ogg
+Loading resource: res://.godot/imported/hut_bed.ogg-d22b286cfb2e7f50c964f020eda2fe27.oggvorbisstr remapped: res://.godot/imported/hut_bed.ogg-d22b286cfb2e7f50c964f020eda2fe27.oggvorbisstr
+Completed load for: 'res://assets/sfx/ambience/hut_bed.ogg' remapped 'res://assets/sfx/ambience/hut_bed.ogg' at thread -1
+Loading resource: res://assets/sfx/ambience/hut_detail.ogg remapped: res://assets/sfx/ambience/hut_detail.ogg
+Loading resource: res://.godot/imported/hut_detail.ogg-ba0f47caca1f6f34ea45d79a6cc0aeb3.oggvorbisstr remapped: res://.godot/imported/hut_detail.ogg-ba0f47caca1f6f34ea45d79a6cc0aeb3.oggvorbisstr
+Completed load for: 'res://assets/sfx/ambience/hut_detail.ogg' remapped 'res://assets/sfx/ambience/hut_detail.ogg' at thread -1
+AMBIENCE PASS actual imported native bed and detail hut
+AMBIENCE PASS authored anchor bog
+Loading resource: res://assets/sfx/ambience/bog_bed.ogg remapped: res://assets/sfx/ambience/bog_bed.ogg
+Loading resource: res://.godot/imported/bog_bed.ogg-7d864acd163d7694a38ae3c88f2ec567.oggvorbisstr remapped: res://.godot/imported/bog_bed.ogg-7d864acd163d7694a38ae3c88f2ec567.oggvorbisstr
+Completed load for: 'res://assets/sfx/ambience/bog_bed.ogg' remapped 'res://assets/sfx/ambience/bog_bed.ogg' at thread -1
+Loading resource: res://assets/sfx/ambience/bog_detail.ogg remapped: res://assets/sfx/ambience/bog_detail.ogg
+Loading resource: res://.godot/imported/bog_detail.ogg-25629e9eae94de12d6606dd925009b8a.oggvorbisstr remapped: res://.godot/imported/bog_detail.ogg-25629e9eae94de12d6606dd925009b8a.oggvorbisstr
+Completed load for: 'res://assets/sfx/ambience/bog_detail.ogg' remapped 'res://assets/sfx/ambience/bog_detail.ogg' at thread -1
+AMBIENCE PASS actual imported native bed and detail bog
+AMBIENCE PASS authored anchor cave
+Loading resource: res://assets/sfx/ambience/cave_bed.ogg remapped: res://assets/sfx/ambience/cave_bed.ogg
+Loading resource: res://.godot/imported/cave_bed.ogg-537a1105642731c7c52afa7bca00ecfb.oggvorbisstr remapped: res://.godot/imported/cave_bed.ogg-537a1105642731c7c52afa7bca00ecfb.oggvorbisstr
+Completed load for: 'res://assets/sfx/ambience/cave_bed.ogg' remapped 'res://assets/sfx/ambience/cave_bed.ogg' at thread -1
+Loading resource: res://assets/sfx/ambience/cave_detail.ogg remapped: res://assets/sfx/ambience/cave_detail.ogg
+Loading resource: res://.godot/imported/cave_detail.ogg-a352a06dd93ed250dc80d61c14ecdc7e.oggvorbisstr remapped: res://.godot/imported/cave_detail.ogg-a352a06dd93ed250dc80d61c14ecdc7e.oggvorbisstr
+Completed load for: 'res://assets/sfx/ambience/cave_detail.ogg' remapped 'res://assets/sfx/ambience/cave_detail.ogg' at thread -1
+AMBIENCE PASS actual imported native bed and detail cave
+AMBIENCE PASS authored anchor dock
+Loading resource: res://assets/sfx/ambience/dock_bed.ogg remapped: res://assets/sfx/ambience/dock_bed.ogg
+Loading resource: res://.godot/imported/dock_bed.ogg-d9604c65d4fb5313b5bdf6c58667ef32.oggvorbisstr remapped: res://.godot/imported/dock_bed.ogg-d9604c65d4fb5313b5bdf6c58667ef32.oggvorbisstr
+Completed load for: 'res://assets/sfx/ambience/dock_bed.ogg' remapped 'res://assets/sfx/ambience/dock_bed.ogg' at thread -1
+Loading resource: res://assets/sfx/ambience/dock_detail.ogg remapped: res://assets/sfx/ambience/dock_detail.ogg
+Loading resource: res://.godot/imported/dock_detail.ogg-7580bbfd3b34e53bf3dd30c6c6689598.oggvorbisstr remapped: res://.godot/imported/dock_detail.ogg-7580bbfd3b34e53bf3dd30c6c6689598.oggvorbisstr
+Completed load for: 'res://assets/sfx/ambience/dock_detail.ogg' remapped 'res://assets/sfx/ambience/dock_detail.ogg' at thread -1
+AMBIENCE PASS actual imported native bed and detail dock
+AMBIENCE PASS authored anchor lantern
+Loading resource: res://assets/sfx/ambience/lantern_bed.ogg remapped: res://assets/sfx/ambience/lantern_bed.ogg
+Loading resource: res://.godot/imported/lantern_bed.ogg-641b8362ebf1a674ac9e693b50648ddf.oggvorbisstr remapped: res://.godot/imported/lantern_bed.ogg-641b8362ebf1a674ac9e693b50648ddf.oggvorbisstr
+Completed load for: 'res://assets/sfx/ambience/lantern_bed.ogg' remapped 'res://assets/sfx/ambience/lantern_bed.ogg' at thread -1
+Loading resource: res://assets/sfx/ambience/lantern_detail.ogg remapped: res://assets/sfx/ambience/lantern_detail.ogg
+Loading resource: res://.godot/imported/lantern_detail.ogg-2a4498139e879879598e07ed75f22298.oggvorbisstr remapped: res://.godot/imported/lantern_detail.ogg-2a4498139e879879598e07ed75f22298.oggvorbisstr
+Completed load for: 'res://assets/sfx/ambience/lantern_detail.ogg' remapped 'res://assets/sfx/ambience/lantern_detail.ogg' at thread -1
+AMBIENCE PASS actual imported native bed and detail lantern
+AMBIENCE PASS vertical separation prevents cave and dock leaking
+AMBIENCE PASS distant area not in batch
+AMBIENCE PASS title/no active adventure has no regional audio
+Loading resource: res://assets/sfx/ambience/hut_bed.ogg remapped: res://assets/sfx/ambience/hut_bed.ogg
+Loading resource: res://.godot/imported/hut_bed.ogg-d22b286cfb2e7f50c964f020eda2fe27.oggvorbisstr remapped: res://.godot/imported/hut_bed.ogg-d22b286cfb2e7f50c964f020eda2fe27.oggvorbisstr
+Completed load for: 'res://assets/sfx/ambience/hut_bed.ogg' remapped 'res://assets/sfx/ambience/hut_bed.ogg' at thread -1
+Loading resource: res://assets/sfx/ambience/hut_detail.ogg remapped: res://assets/sfx/ambience/hut_detail.ogg
+Loading resource: res://.godot/imported/hut_detail.ogg-ba0f47caca1f6f34ea45d79a6cc0aeb3.oggvorbisstr remapped: res://.godot/imported/hut_detail.ogg-ba0f47caca1f6f34ea45d79a6cc0aeb3.oggvorbisstr
+Completed load for: 'res://assets/sfx/ambience/hut_detail.ogg' remapped 'res://assets/sfx/ambience/hut_detail.ogg' at thread -1
+Loading resource: res://assets/sfx/ambience/bog_bed.ogg remapped: res://assets/sfx/ambience/bog_bed.ogg
+Loading resource: res://.godot/imported/bog_bed.ogg-7d864acd163d7694a38ae3c88f2ec567.oggvorbisstr remapped: res://.godot/imported/bog_bed.ogg-7d864acd163d7694a38ae3c88f2ec567.oggvorbisstr
+Completed load for: 'res://assets/sfx/ambience/bog_bed.ogg' remapped 'res://assets/sfx/ambience/bog_bed.ogg' at thread -1
+Loading resource: res://assets/sfx/ambience/bog_detail.ogg remapped: res://assets/sfx/ambience/bog_detail.ogg
+Loading resource: res://.godot/imported/bog_detail.ogg-25629e9eae94de12d6606dd925009b8a.oggvorbisstr remapped: res://.godot/imported/bog_detail.ogg-25629e9eae94de12d6606dd925009b8a.oggvorbisstr
+Completed load for: 'res://assets/sfx/ambience/bog_detail.ogg' remapped 'res://assets/sfx/ambience/bog_detail.ogg' at thread -1
+AMBIENCE PASS two independent local regions, remote dock excluded
+AMBIENCE PASS real local 3D loop players and inherited volume bus
+AMBIENCE PASS quiet nominal volume and user audio setting preserved
+AMBIENCE PASS inside hut dampens only applicable source
+AMBIENCE PASS actual sparse quiet spatial one-shot with long randomized cadence
+AMBIENCE PASS same anchor dedupe, old region fades out
+AMBIENCE PASS menus retire local sources
+Loading resource: res://assets/sfx/ambience/hut_bed.ogg remapped: res://assets/sfx/ambience/hut_bed.ogg
+Loading resource: res://.godot/imported/hut_bed.ogg-d22b286cfb2e7f50c964f020eda2fe27.oggvorbisstr remapped: res://.godot/imported/hut_bed.ogg-d22b286cfb2e7f50c964f020eda2fe27.oggvorbisstr
+Completed load for: 'res://assets/sfx/ambience/hut_bed.ogg' remapped 'res://assets/sfx/ambience/hut_bed.ogg' at thread -1
+Loading resource: res://assets/sfx/ambience/cave_bed.ogg remapped: res://assets/sfx/ambience/cave_bed.ogg
+Loading resource: res://.godot/imported/cave_bed.ogg-537a1105642731c7c52afa7bca00ecfb.oggvorbisstr remapped: res://.godot/imported/cave_bed.ogg-537a1105642731c7c52afa7bca00ecfb.oggvorbisstr
+Completed load for: 'res://assets/sfx/ambience/cave_bed.ogg' remapped 'res://assets/sfx/ambience/cave_bed.ogg' at thread -1
+Loading resource: res://assets/sfx/ambience/cave_detail.ogg remapped: res://assets/sfx/ambience/cave_detail.ogg
+Loading resource: res://.godot/imported/cave_detail.ogg-a352a06dd93ed250dc80d61c14ecdc7e.oggvorbisstr remapped: res://.godot/imported/cave_detail.ogg-a352a06dd93ed250dc80d61c14ecdc7e.oggvorbisstr
+Completed load for: 'res://assets/sfx/ambience/cave_detail.ogg' remapped 'res://assets/sfx/ambience/cave_detail.ogg' at thread -1
+AMBIENCE PASS guest local presentation remains independent of authority
+AMBIENCE PASS actual global cinematic lease stops all new environmental beds
+Loading resource: res://assets/sfx/ambience/dock_bed.ogg remapped: res://assets/sfx/ambience/dock_bed.ogg
+Loading resource: res://.godot/imported/dock_bed.ogg-d9604c65d4fb5313b5bdf6c58667ef32.oggvorbisstr remapped: res://.godot/imported/dock_bed.ogg-d9604c65d4fb5313b5bdf6c58667ef32.oggvorbisstr
+Completed load for: 'res://assets/sfx/ambience/dock_bed.ogg' remapped 'res://assets/sfx/ambience/dock_bed.ogg' at thread -1
+Loading resource: res://assets/sfx/ambience/dock_detail.ogg remapped: res://assets/sfx/ambience/dock_detail.ogg
+Loading resource: res://.godot/imported/dock_detail.ogg-7580bbfd3b34e53bf3dd30c6c6689598.oggvorbisstr remapped: res://.godot/imported/dock_detail.ogg-7580bbfd3b34e53bf3dd30c6c6689598.oggvorbisstr
+Completed load for: 'res://assets/sfx/ambience/dock_detail.ogg' remapped 'res://assets/sfx/ambience/dock_detail.ogg' at thread -1
+Loading resource: res://assets/sfx/ambience/lantern_bed.ogg remapped: res://assets/sfx/ambience/lantern_bed.ogg
+Loading resource: res://.godot/imported/lantern_bed.ogg-641b8362ebf1a674ac9e693b50648ddf.oggvorbisstr remapped: res://.godot/imported/lantern_bed.ogg-641b8362ebf1a674ac9e693b50648ddf.oggvorbisstr
+Completed load for: 'res://assets/sfx/ambience/lantern_bed.ogg' remapped 'res://assets/sfx/ambience/lantern_bed.ogg' at thread -1
+Loading resource: res://assets/sfx/ambience/lantern_detail.ogg remapped: res://assets/sfx/ambience/lantern_detail.ogg
+Loading resource: res://.godot/imported/lantern_detail.ogg-2a4498139e879879598e07ed75f22298.oggvorbisstr remapped: res://.godot/imported/lantern_detail.ogg-2a4498139e879879598e07ed75f22298.oggvorbisstr
+Completed load for: 'res://assets/sfx/ambience/lantern_detail.ogg' remapped 'res://assets/sfx/ambience/lantern_detail.ogg' at thread -1
+AMBIENCE PASS dock and Lantern native sources wake only when present
+AMBIENCE PASS actual opening local actor camera token suppresses ambience
+AMBIENCE PASS bubble-world and dormant roster not treated as local listener
+Loading resource: res://assets/sfx/ambience/dock_bed.ogg remapped: res://assets/sfx/ambience/dock_bed.ogg
+Loading resource: res://.godot/imported/dock_bed.ogg-d9604c65d4fb5313b5bdf6c58667ef32.oggvorbisstr remapped: res://.godot/imported/dock_bed.ogg-d9604c65d4fb5313b5bdf6c58667ef32.oggvorbisstr
+Completed load for: 'res://assets/sfx/ambience/dock_bed.ogg' remapped 'res://assets/sfx/ambience/dock_bed.ogg' at thread -1
+Loading resource: res://assets/sfx/ambience/dock_detail.ogg remapped: res://assets/sfx/ambience/dock_detail.ogg
+Loading resource: res://.godot/imported/dock_detail.ogg-7580bbfd3b34e53bf3dd30c6c6689598.oggvorbisstr remapped: res://.godot/imported/dock_detail.ogg-7580bbfd3b34e53bf3dd30c6c6689598.oggvorbisstr
+Completed load for: 'res://assets/sfx/ambience/dock_detail.ogg' remapped 'res://assets/sfx/ambience/dock_detail.ogg' at thread -1
+AMBIENCE PASS active source present before world teardown
+AMBIENCE PASS director and every remaining owned audio node freed
+AMBIENCE PASS native bed/detail stream ownership released after mixer drain
+REGIONAL AMBIENCE QA 28/28
+XR: Clearing primary interface
+XR: Removed interface "Native mobile"
+XR: Removed interface "OpenXR"

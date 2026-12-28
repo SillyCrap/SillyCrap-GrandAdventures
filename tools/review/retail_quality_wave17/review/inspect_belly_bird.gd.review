@@ -1,0 +1,24 @@
+extends SceneTree
+func _initialize():run.call_deferred()
+func run():
+ for who in ["cheeks","carl"]:
+  var d:=GLTFDocument.new();var s:=GLTFState.new();var p:String="res://assets/models/folk/"+("cheeks_playable_airhorn" if who=="cheeks" else who)+".glb"
+  print("MODEL ",who," ",d.append_from_file(p,s))
+  var n:=d.generate_scene(s);root.add_child(n);await process_frame
+  var sk=n.find_children("*","Skeleton3D",true,false)[0] as Skeleton3D
+  for i in sk.get_bone_count():print("BONE ",sk.get_bone_name(i)," ",(n.global_transform.affine_inverse()*sk.global_transform*sk.get_bone_global_rest(i)).origin)
+  for m:MeshInstance3D in n.find_children("*","MeshInstance3D",true,false):
+   if not "Meshy" in m.name:continue
+   for h in range(m.mesh.get_surface_count()):
+    var a:=m.mesh.surface_get_arrays(h);var vv:PackedVector3Array=a[Mesh.ARRAY_VERTEX]
+    var wit:Transform3D=n.global_transform.affine_inverse()*m.global_transform
+    for bounds in [[.17,.22],[.22,.27],[.27,.32]] if who=="cheeks" else [[.94,1.01]]:
+     var mi:=Vector3(INF,INF,INF);var hi:=Vector3(-INF,-INF,-INF);var count:=0
+     for v in vv:
+      var v2:Vector3=wit*v
+      if v2.y<bounds[0] or v2.y>bounds[1]:continue
+      if who=="cheeks" and abs(v2.x)>.3:continue
+      mi=mi.min(v2);hi=hi.max(v2);count+=1
+     print("SURFACE POINTS ",who," ",bounds," ",count," ",mi," ",hi)
+  n.queue_free();await process_frame
+ quit()

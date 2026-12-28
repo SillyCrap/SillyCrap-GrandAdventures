@@ -1,0 +1,63 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS real stock
+PASS 77 earlier + two regional items
+PASS exact live folk model carl
+PASS exact live folk model cheeks
+PASS native GLB lantern_pass_carl_bird_parasol
+PASS original bone head
+PASS cosmetic only carl_lantern_pass_bird_parasol.glb
+NATIVE NORMAL MATERIAL carl_lantern_pass_bird_parasol.glb Warm cream oiled umbrella rice paper strength 0.41999998688698 size 256x256 XY range 0.18823531270027
+PASS active nonflat native normal map Warm cream oiled umbrella rice paper
+NATIVE NORMAL MATERIAL carl_lantern_pass_bird_parasol.glb Hand dyed red paper panels strength 0.41999998688698 size 256x256 XY range 0.18431374430656
+PASS active nonflat native normal map Hand dyed red paper panels
+NATIVE NORMAL MATERIAL carl_lantern_pass_bird_parasol.glb Natural varnished split bamboo ribs strength 0.55000001192093 size 256x256 XY range 0.65098039805889
+PASS active nonflat native normal map Natural varnished split bamboo ribs
+NATIVE NORMAL MATERIAL carl_lantern_pass_bird_parasol.glb Small antique brass umbrella ferrule strength 0.41999998688698 size 256x256 XY range 0.32156863808632
+PASS active nonflat native normal map Small antique brass umbrella ferrule
+NATIVE NORMAL MATERIAL carl_lantern_pass_bird_parasol.glb Crimson tassel silk cord strength 0.60000002384186 size 256x256 XY range 0.68235294520855
+PASS active nonflat native normal map Crimson tassel silk cord
+PASS actual native PBR textures carl_lantern_pass_bird_parasol.glb
+PASS wrong selected character denied lantern_pass_carl_bird_parasol
+PASS remote buying rejected lantern_pass_carl_bird_parasol
+PASS actual same retailer whole outlet closure
+PASS closure blocks purchase without payment
+PASS gold only purchase lantern_pass_carl_bird_parasol
+PASS permanent sold-out own lantern_pass_carl_bird_parasol
+PASS seat ownership private lantern_pass_carl_bird_parasol
+PASS native paired bone mounting lantern_pass_carl_bird_parasol
+PASS actual clip moves attachment lantern_pass_carl_bird_parasol
+PASS free remote equip removal lantern_pass_carl_bird_parasol
+PASS free equip again lantern_pass_carl_bird_parasol
+PASS only selected character catalogue lantern_pass_carl_bird_parasol
+PASS native GLB wind_bell_cheeks_parade_drum
+PASS original bone hips
+PASS cosmetic only cheeks_wind_bell_parade_drum.glb
+NATIVE NORMAL MATERIAL cheeks_wind_bell_parade_drum.glb Deep red weathered lacquer drum shell strength 0.30000001192093 size 256x256 XY range 0.06274512410164
+PASS active nonflat native normal map Deep red weathered lacquer drum shell
+NATIVE NORMAL MATERIAL cheeks_wind_bell_parade_drum.glb Warm taut parchment drum head strength 0.40000000596046 size 256x256 XY range 0.07450982928276
+PASS active nonflat native normal map Warm taut parchment drum head
+NATIVE NORMAL MATERIAL cheeks_wind_bell_parade_drum.glb Brushed brass tension hardware strength 0.41999998688698 size 256x256 XY range 0.32156863808632
+PASS active nonflat native normal map Brushed brass tension hardware
+NATIVE NORMAL MATERIAL cheeks_wind_bell_parade_drum.glb Hand turned drumstick timber strength 0.55000001192093 size 256x256 XY range 0.65098039805889
+PASS active nonflat native normal map Hand turned drumstick timber
+NATIVE NORMAL MATERIAL cheeks_wind_bell_parade_drum.glb Dark utility belt leather strength 0.5 size 256x256 XY range 0.29411765933037
+PASS active nonflat native normal map Dark utility belt leather
+PASS actual native PBR textures cheeks_wind_bell_parade_drum.glb
+PASS wrong selected character denied wind_bell_cheeks_parade_drum
+PASS remote buying rejected wind_bell_cheeks_parade_drum
+PASS gold only purchase wind_bell_cheeks_parade_drum
+PASS permanent sold-out own wind_bell_cheeks_parade_drum
+PASS seat ownership private wind_bell_cheeks_parade_drum
+PASS native paired bone mounting wind_bell_cheeks_parade_drum
+PASS actual clip moves attachment wind_bell_cheeks_parade_drum
+PASS free remote equip removal wind_bell_cheeks_parade_drum
+PASS free equip again wind_bell_cheeks_parade_drum
+PASS only selected character catalogue wind_bell_cheeks_parade_drum
+PASS save roundtrip both exact owned items
+PASS native network validation for 79 items
+PASS map consumable depletes
+PASS map replenishes permanent own unchanged
+PASS exact Folk migration adds all new stock
+PASS existing closure survives migration
+RETAIL WAVE17 SCOPED 50/50 actual models, real wardrobe/stock + Game methods; instrumented Board, not full Main.

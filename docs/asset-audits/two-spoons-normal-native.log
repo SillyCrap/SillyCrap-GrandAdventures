@@ -1,0 +1,96 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:372)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+PASS original roadside poster retained
+PASS actual production split model imported
+PASS actual regional roof finish
+AUDIT CURRENT mesh parts 16
+PASS CURRENT tangent frame StationInterim
+MATERIAL CURRENT StationInterim normal_enabled=true strength=0.75 texture=res://assets/scenery/two_spoons/station_refined_normal.png rough=1.0
+PASS CURRENT tangent frame RebuiltConcaveRoofDeck
+SHADER CURRENT RebuiltConcaveRoofDeck map=true bump=0.25 snow=0.17 tex=(res://assets/textures/painted/tiles_n.png):<CompressedTexture2D#-9223372002713139617>
+PASS CURRENT tangent frame RebuiltCurvedEaveCapsAndRidge
+SHADER CURRENT RebuiltCurvedEaveCapsAndRidge map=true bump=0.25 snow=0.17 tex=(res://assets/textures/painted/tiles_n.png):<CompressedTexture2D#-9223372002713139617>
+PASS CURRENT tangent frame RebuiltCurvedBarrelTileRows
+SHADER CURRENT RebuiltCurvedBarrelTileRows map=true bump=0.25 snow=0.17 tex=(res://assets/textures/painted/tiles_n.png):<CompressedTexture2D#-9223372002713139617>
+PASS CURRENT tangent frame RebuiltTimberEaves
+MATERIAL CURRENT RebuiltTimberEaves normal_enabled=true strength=0.40000000596046 texture=res://assets/textures/painted/timber_n.png rough=0.81999999284744
+PASS CURRENT tangent frame RebuiltSolidTimberAwning
+MATERIAL CURRENT RebuiltSolidTimberAwning normal_enabled=true strength=0.40000000596046 texture=res://assets/textures/painted/timber_n.png rough=0.81999999284744
+PASS CURRENT tangent frame PumpPatinatedBronze
+MATERIAL CURRENT PumpPatinatedBronze normal_enabled=false strength=1.0 texture=none rough=0.46000000834465
+PASS CURRENT tangent frame PumpWarmCastBrass
+MATERIAL CURRENT PumpWarmCastBrass normal_enabled=false strength=1.0 texture=none rough=0.41999998688698
+PASS CURRENT tangent frame PumpPolishedBrassTrim
+MATERIAL CURRENT PumpPolishedBrassTrim normal_enabled=false strength=1.0 texture=none rough=0.23999999463558
+PASS CURRENT tangent frame OriginalPumpPanelA
+MATERIAL CURRENT OriginalPumpPanelA normal_enabled=false strength=1.0 texture=none rough=0.56999999284744
+PASS CURRENT tangent frame PumpEnamelGauge
+MATERIAL CURRENT PumpEnamelGauge normal_enabled=false strength=1.0 texture=none rough=0.47999998927116
+PASS CURRENT tangent frame PumpGaugeNeedleAndTicks
+MATERIAL CURRENT PumpGaugeNeedleAndTicks normal_enabled=false strength=1.0 texture=none rough=0.41999998688698
+PASS CURRENT tangent frame PumpGlazedCylinder
+MATERIAL CURRENT PumpGlazedCylinder normal_enabled=false strength=1.0 texture=none rough=0.15000000596046
+PASS CURRENT tangent frame PumpAmberHoney
+MATERIAL CURRENT PumpAmberHoney normal_enabled=false strength=1.0 texture=none rough=0.28999999165535
+PASS CURRENT tangent frame PumpBlackenedHoseRubber
+MATERIAL CURRENT PumpBlackenedHoseRubber normal_enabled=false strength=1.0 texture=none rough=0.60000002384186
+PASS CURRENT tangent frame OriginalPumpPanelB
+MATERIAL CURRENT OriginalPumpPanelB normal_enabled=false strength=1.0 texture=none rough=0.56999999284744
+PASS actual original atlas normal enabled
+PASS diagnosed actual painted panel normal missing
+PASS diagnosed actual cast brass normal missing
+PASS native rendered current_front
+PASS native rendered current_side
+PASS native rendered current_rear
+PASS native rendered current_roof
+PASS native rendered off_front
+PASS native rendered off_side
+PASS native rendered off_rear
+PASS native rendered off_roof
+PASS actual regional roof finish restored
+PASS targeted relief applied to exactly 11 intended mesh nodes
+AUDIT ENHANCED mesh parts 16
+PASS ENHANCED tangent frame StationInterim
+MATERIAL ENHANCED StationInterim normal_enabled=true strength=0.87999999523163 texture=res://assets/scenery/two_spoons/station_structural_relief_n.png rough=1.0
+PASS ENHANCED tangent frame RebuiltConcaveRoofDeck
+SHADER ENHANCED RebuiltConcaveRoofDeck map=true bump=0.38 snow=0.17 tex=(res://assets/textures/painted/tiles_n.png):<CompressedTexture2D#-9223372002713139617>
+PASS ENHANCED tangent frame RebuiltCurvedEaveCapsAndRidge
+SHADER ENHANCED RebuiltCurvedEaveCapsAndRidge map=true bump=0.38 snow=0.17 tex=(res://assets/textures/painted/tiles_n.png):<CompressedTexture2D#-9223372002713139617>
+PASS ENHANCED tangent frame RebuiltCurvedBarrelTileRows
+SHADER ENHANCED RebuiltCurvedBarrelTileRows map=true bump=0.38 snow=0.17 tex=(res://assets/textures/painted/tiles_n.png):<CompressedTexture2D#-9223372002713139617>
+PASS ENHANCED tangent frame RebuiltTimberEaves
+MATERIAL ENHANCED RebuiltTimberEaves normal_enabled=true strength=0.62000000476837 texture=res://assets/textures/painted/timber_n.png rough=0.81999999284744
+PASS ENHANCED tangent frame RebuiltSolidTimberAwning
+MATERIAL ENHANCED RebuiltSolidTimberAwning normal_enabled=true strength=0.62000000476837 texture=res://assets/textures/painted/timber_n.png rough=0.81999999284744
+PASS ENHANCED tangent frame PumpPatinatedBronze
+MATERIAL ENHANCED PumpPatinatedBronze normal_enabled=true strength=0.31999999284744 texture=res://assets/scenery/two_spoons/pump_cast_brass_n.png rough=0.46000000834465
+PASS ENHANCED tangent frame PumpWarmCastBrass
+MATERIAL ENHANCED PumpWarmCastBrass normal_enabled=true strength=0.25 texture=res://assets/scenery/two_spoons/pump_cast_brass_n.png rough=0.41999998688698
+PASS ENHANCED tangent frame PumpPolishedBrassTrim
+MATERIAL ENHANCED PumpPolishedBrassTrim normal_enabled=true strength=0.11999999731779 texture=res://assets/scenery/two_spoons/pump_cast_brass_n.png rough=0.23999999463558
+PASS ENHANCED tangent frame OriginalPumpPanelA
+MATERIAL ENHANCED OriginalPumpPanelA normal_enabled=true strength=0.72000002861023 texture=res://assets/scenery/two_spoons/pump_panel_1_relief_n.png rough=0.56999999284744
+PASS ENHANCED tangent frame PumpEnamelGauge
+MATERIAL ENHANCED PumpEnamelGauge normal_enabled=false strength=1.0 texture=none rough=0.47999998927116
+PASS ENHANCED tangent frame PumpGaugeNeedleAndTicks
+MATERIAL ENHANCED PumpGaugeNeedleAndTicks normal_enabled=false strength=1.0 texture=none rough=0.41999998688698
+PASS ENHANCED tangent frame PumpGlazedCylinder
+MATERIAL ENHANCED PumpGlazedCylinder normal_enabled=false strength=1.0 texture=none rough=0.15000000596046
+PASS ENHANCED tangent frame PumpAmberHoney
+MATERIAL ENHANCED PumpAmberHoney normal_enabled=false strength=1.0 texture=none rough=0.28999999165535
+PASS ENHANCED tangent frame PumpBlackenedHoseRubber
+MATERIAL ENHANCED PumpBlackenedHoseRubber normal_enabled=false strength=1.0 texture=none rough=0.60000002384186
+PASS ENHANCED tangent frame OriginalPumpPanelB
+MATERIAL ENHANCED OriginalPumpPanelB normal_enabled=true strength=0.72000002861023 texture=res://assets/scenery/two_spoons/pump_panel_2_relief_n.png rough=0.56999999284744
+PASS actual authentic painted panel relief enabled
+PASS actual subtle cast brass relief enabled
+PASS intentional smooth surface unchanged PumpGlazedCylinder
+PASS intentional smooth surface unchanged PumpAmberHoney
+PASS native rendered enhanced_front
+PASS native rendered enhanced_side
+PASS native rendered enhanced_rear
+PASS native rendered enhanced_roof
+NORMAL RELIEF CHECKS 56/56

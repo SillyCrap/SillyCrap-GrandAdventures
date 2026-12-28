@@ -42,6 +42,7 @@ func _assemble(scene: PackedScene, poster: Texture2D) -> void:
 	shop.position.y = 1.37
 	add_child(shop)
 	preload("res://scripts/two_spoons_roof_finish.gd").apply(shop)
+	preload("res://scripts/two_spoons_surface_detail.gd").apply(shop)
 	# The supplied shop includes a stone footing. A level box here would
 	# sit above the actual Bog floor and cut across the open storefront.
 	_solid(Vector3(0,.94,-.40),Vector3(5.03,2.15,2.82),"ShopWalls")

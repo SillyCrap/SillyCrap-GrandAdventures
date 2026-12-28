@@ -687,6 +687,7 @@ func _ready() -> void:
 	add_child(preload("res://scripts/opening_story_ambush.gd").new().configure(self))
 	load("res://scripts/opening_story_cast.gd").install(self)
 	add_child(preload("res://scripts/story/opening_cinematics.gd").new().setup(self, Game))
+	add_child(preload("res://scripts/ambient/regional_ambience.gd").new().setup(self))
 	if not staged and is_instance_valid(boot_cover):
 		await boot_cover.show_phase(3, "Checking adventures…")
 	# Keep this world pristine until an explicit save choice is made.
