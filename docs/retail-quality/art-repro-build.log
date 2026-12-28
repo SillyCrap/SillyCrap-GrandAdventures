@@ -1,0 +1,28 @@
+Extensions: writing cache failed ([Errno 30] Read-only file system: '/home/agent/.config/blender').
+Info: Saved "stiffles_lantern_noodle_sling_master.blend"
+ART stiffles_lantern_noodle_sling triangles 11390 materials 7
+ERROR Draco mesh compression is not available because library could not be found at /usr/bin/4.3/python/lib/python3.13/site-packages/libextern_draco.so
+22:21:01 | INFO: Starting glTF 2.0 export
+22:21:01 | INFO: Extracting primitive: Thick porcelain bowl mesh
+22:21:02 | INFO: Primitives created: 7
+22:21:02 | INFO: Finished glTF 2.0 export in 0.08398222923278809 s
+
+Extensions: writing cache failed ([Errno 30] Read-only file system: '/home/agent/.config/blender').
+Info: Saved "larry_jade_cloud_tag_master.blend"
+ART larry_jade_cloud_tag triangles 5596 materials 5
+22:21:02 | INFO: Starting glTF 2.0 export
+22:21:02 | INFO: Extracting primitive: Sphere
+22:21:02 | INFO: Primitives created: 5
+22:21:02 | INFO: Finished glTF 2.0 export in 0.062316179275512695 s
+
+Extensions: writing cache failed ([Errno 30] Read-only file system: '/home/agent/.config/blender').
+Info: Saved "larry_cloud_dock_spyglass_master.blend"
+ART larry_cloud_dock_spyglass triangles 7992 materials 6
+22:21:02 | INFO: Starting glTF 2.0 export
+22:21:02 | INFO: Extracting primitive: Turned wood barrel mesh
+22:21:02 | INFO: Primitives created: 6
+22:21:02 | INFO: Finished glTF 2.0 export in 0.07311415672302246 s
+
+Blender 4.3.2
+
+Blender quit

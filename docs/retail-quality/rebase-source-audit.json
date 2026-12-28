@@ -1,0 +1,82 @@
+{
+  "base": "b15b1f51f47667d084eef5fc5407676e528de097",
+  "hero_and_runtime_assets": {
+    "assets/models/cosmetics/larry_cloud_dock_spyglass.glb": {
+      "git": "f5dc5256dcd4dc0a4ce2166cd2b13952d15fa813",
+      "sha256": "734a9f4156217e812cb2bc55261a8e365e8d67d08ad1c9747b9fd52169ee2952"
+    },
+    "assets/models/cosmetics/larry_jade_cloud_tag.glb": {
+      "git": "74e942eb8b02ffde0f1341a2f7fa83707ff0e3db",
+      "sha256": "82d05b5e9e856e8ed2d1cb379b65c583cbc14db4f2a5e0a7db9ed43d149bece8"
+    },
+    "assets/models/cosmetics/stiffles_lantern_noodle_sling.glb": {
+      "git": "c600cd92b4810a8bdf7d787bffb075a5ec093fd0",
+      "sha256": "abb200c054b64415b03bba0c5026827b632831d19814b77efbc7f9e134df3583"
+    },
+    "assets/models/larry.glb": {
+      "git": "3dbefb8110b444f445e3a84041fe0ce721f129b8",
+      "sha256": "794f216ef3ed0a63903192cf0aec313a9e4b3729dd6846e04208c93b706adfb6"
+    },
+    "assets/models/stiffles.glb": {
+      "git": "ce32bff125b9b40b0ff8af0571d3b82e11116dea",
+      "sha256": "86fef9f45432daa108300cd73c334c8043e00ab289695686def5414e74234f50"
+    }
+  },
+  "native_tests": {
+    "enet_guest": 18,
+    "enet_host": 13,
+    "local": 53,
+    "map": 32
+  },
+  "prior_base": "1450d7bfca4fbd09db958674cc6936f1db594da5",
+  "source_audit": {
+    "scripts/folk.gd": {
+      "current_git": "8015473ff9024f0b591daee5bd4a2fa657292409",
+      "unchanged": true
+    },
+    "scripts/game.gd": {
+      "current_git": "e85b150bc39450734b1a9b69aa45978aabc51375",
+      "prior_git": "2608344b27ef6df1e008319bb74a86f310d4efc8"
+    },
+    "scripts/lan_shop_map.gd": {
+      "current_git": "79b59e44ec4887ca5d4b1e7a143a4ae5187171bc",
+      "unchanged": true
+    },
+    "scripts/net_coop.gd": {
+      "current_git": "173199e80adf7733022b0d4f213c2df2e49267eb",
+      "prior_git": "0b130b39668eb9c5d8cbc8b3492a38b12132d2ec"
+    },
+    "scripts/pause_menu.gd": {
+      "current_git": "964fa61c420e070216da71672112f4a4bdb869ce",
+      "prior_git": "2465e9951ec68154965f3add33f4355892fa12c9"
+    },
+    "scripts/pet.gd": {
+      "current_git": "0b6f07009f5011df3dbaf62c106dba42a4c20d14",
+      "unchanged": true
+    },
+    "scripts/quest_compass.gd": {
+      "current_git": "e69aa30775d55dcdae1ed2e67ffc061e58540d67",
+      "unchanged": true
+    },
+    "scripts/save_game.gd": {
+      "current_git": "e23525569d25fabb6e76861cf991115cf411f078",
+      "unchanged": true
+    }
+  },
+  "unchanged_game_wallet_methods": {
+    "_wallet_total": "37f5519b55e7b2d85c577b9729d6086ef7379cd1a8328e4f39d4905dec7fd1e0",
+    "add_gold": "f7926bf8dfec6ca2e0f3457d816225ecf11a72b6011622aaaf78956372eda112",
+    "gold_for": "a25977c532545254efdd9ee2bf933b138971289e88cd7ee53d95c6a35efa851d",
+    "input_slot": "a88f0697513a62fd778bcabe2531cdcaaa0c0785465d0d522ddcbd29d2c39e1f",
+    "restore_wallets": "77e68adaa4dc172026f5472c5768c3c93653d8519ecf9237023f40ea848668c7",
+    "spend_gold": "e1429d82f1cde77dff0eeb62f6f4701659a378ea43aca128773fe5e3b3c31df5",
+    "wallet_owner": "0db394c3728158cb80f62944d35184231b9a977f7765a3d3a51fbf29fc6c7ac4",
+    "wallet_save": "1f314f3b420a8772924993be0551ab8cf81e8474aee6b4a4d5d47f4698a298fe"
+  },
+  "unchanged_pause_wardrobe_methods": {
+    "_refresh_wardrobe": "cadc7d258c9bd6d0ee8a3fbecf49dbb9309964a7c7655df4e71a7653fb9efbb6",
+    "_wardrobe_action": "59991910f49fd43b28a98ade747fcbb6148f8fc80f82905583140240fb0e1ad9",
+    "_wardrobe_rows": "5167c42f2f40be515dca7bf196469e4199e4485fc6f09f1f909a861a3f6491bb"
+  },
+  "wardrobe_rpc_slice_sha256": "44a0a03ac86d5741422a0610c6f568c38c80dce631097aedaac54c6263d5bbe1"
+}

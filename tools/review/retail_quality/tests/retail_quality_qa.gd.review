@@ -1,0 +1,133 @@
+extends Node
+const H=preload("res://review/hero_adapter.gd")
+const W=preload("res://scripts/cosmetic_wardrobe.gd")
+const WEAR=preload("res://scripts/cosmetic_wearable.gd")
+const STOCK=preload("res://scripts/shop_stock.gd")
+const RETAIL=preload("res://scripts/shop_site_registry.gd")
+const MIGRATION=preload("res://review/stock_migration_scope.gd")
+var count:=0
+var fail:=0
+class Merchant extends Node3D:
+ var hidden_for_player:=false
+class FolkStub extends Node:
+ var by_name:Dictionary={}
+ var shop_stock=STOCK.new()
+class Seat:
+ var pet:Node3D
+ var leaving:=false
+class Board extends Node3D:
+ var guest:=false
+ var in_cutscene:=false
+ var playing:=true
+ var folk:FolkStub
+ var seats:Dictionary={}
+ func is_playing()->bool:return playing
+ func player(slot:int):return seats.get(slot)
+func check(ok:bool,label:String)->void:
+ count+=1;fail+=int(not ok);print("PASS " if ok else "FAIL ",label)
+func _ready()->void:run.call_deferred()
+func run()->void:
+ var board:=Board.new();add_child(board);board.folk=FolkStub.new();board.add_child(board.folk)
+ for spec in [["Noodles",Vector3(0,0,0)],["Mittens McSpool",Vector3(20,0,0)],["Pipkin",Vector3(40,0,0)],["Wrong-Way Ren",Vector3(60,0,0)]]:
+  var n:=Merchant.new();board.folk.add_child(n);n.position=spec[1];board.folk.by_name[spec[0]]=n
+ var rows:=W.stock_rows()
+ for spec in [["Tilly Fir","market_chestnut",1,6,true],["Wrong-Way Ren","market_map",2,4,false],["Mugsy","market_tea",1,6,true],["Pipkin","market_pickle",2,4,true]]:
+  rows[STOCK.item_key(spec[0],spec[1])]={"shop":spec[0],"item":spec[1],"price":spec[2],"capacity":spec[3],"restock":180.,"stealable":spec[4]}
+ check(board.folk.shop_stock.configure(rows,951,0),"real host stock configured")
+ check(W.IDS.size()==45 and W.CATALOG.size()==45,"42 previous + three distinct catalogue IDs")
+ var p1=H.new();var p2=H.new();board.add_child(p1);board.add_child(p2)
+ check(p1.load_exact("stiffles") and p2.load_exact("larry"),"actual current Stiffles and Larry import")
+ p1.seat=1;p2.seat=2;p2.prefix="p2"
+ var a:=Seat.new();a.pet=p1;board.seats[1]=a
+ var b:=Seat.new();b.pet=p2;board.seats[2]=b
+ Game._gold_by_seat={1:10,2:10}
+ var w=Game.wardrobe
+ var ids:=["lantern_noodle_sling","jade_cloud_tag","cloud_dock_spyglass"]
+ var worn=WEAR.new()
+ for id in ids:
+  var info:Dictionary=W.CATALOG[id]
+  check(W.assets_present(id),"genuine GLB source present "+id)
+  var pet=p1 if info.character=="stiffles" else p2
+  check(pet._find_skeleton(pet.model).find_bone(info.fit[0][1])>=0,"exact production bone "+id)
+  var asset:=load(W.DIR+info.assets[0]) as PackedScene
+  check(asset!=null,"native imported wearable "+id)
+  var instance:=asset.instantiate()
+  var meshes:=instance.find_children("*","MeshInstance3D",true,false)
+  check(meshes.size()==1 and instance.find_children("*","CollisionObject3D",true,false).is_empty(),"one cosmetic mesh no bodies "+id)
+  var mat_count:=0;var tex_count:=0;var norm_count:=0;var rough_count:=0
+  for mesh_ in meshes:
+   for i in mesh_.mesh.get_surface_count():
+    var m=mesh_.mesh.surface_get_material(i)
+    if m is StandardMaterial3D:
+     mat_count+=1;tex_count+=int(m.albedo_texture!=null);norm_count+=int(m.normal_texture!=null and m.normal_enabled);rough_count+=int(m.roughness_texture!=null)
+  check(mat_count>3 and tex_count>=4 and norm_count>=4 and rough_count>=4,"native actual PBR maps "+id)
+  instance.free()
+  check(w.request(board,Game,2 if info.character=="stiffles" else 1,id,"buy")=="unavailable","wrong selected character rejected "+id)
+ p1.prefix="p2_"
+ check(w.request(board,Game,1,ids[0],"buy")=="unavailable" and Game.gold_for(1)==10 and Game.gold_for(2)==10,"exact Game wallet prefix mismatch denies both seat debits")
+ p1.prefix="p1_"
+ check(not Game.spend_gold(0,1) and not Game.spend_gold(-1,1) and Game.gold_for(1)==10,"exact Game wallet rejects zero and negative debits")
+ check(w.request(board,Game,2,ids[1],"buy")=="too_far","wrong physical retailer area no debit")
+ check(w.request(board,Game,1,ids[0],"buy")=="ok" and Game.gold_for(1)==7,"real wardrobe Noodle Sling purchase")
+ check(w.request(board,Game,1,ids[0],"buy")=="already_owned" and Game.gold_for(1)==7,"owner permanent sold-out no duplicate debit")
+ check(not w.owns(2,ids[0]),"other seat does not inherit permanent ownership")
+ check(worn.mount(p1,ids[0]),"real current Stiffles mount passed")
+ var node:BoneAttachment3D=worn._mounts[0];var old:=node.global_transform
+ p1.play("walk",.38)
+ await get_tree().process_frame;await get_tree().process_frame
+ check(not node.global_transform.is_equal_approx(old),"real weighted hip follows stock walk clip")
+ worn.clear()
+ p1.position=Vector3(20,0,0)
+ check(w.request(board,Game,1,ids[0],"toggle")=="ok" and Game.gold_for(1)==7,"owned free remote-from-counters removal")
+ check(w.request(board,Game,1,ids[0],"toggle")=="ok","owned free remote-from-counters equip")
+ p2.position=Vector3(20,0,0)
+ check(w.request(board,Game,2,ids[1],"buy")=="ok" and Game.gold_for(2)==8,"Jade Valley real wardrobe request")
+ var worn2=WEAR.new();check(worn2.mount(p2,ids[1]),"real Larry neck bone tag mounted")
+ var old_neck:Transform3D=worn2._mounts[0].global_transform
+ p2.play("laugh",.49)
+ await get_tree().process_frame;await get_tree().process_frame
+ check(not worn2._mounts[0].global_transform.is_equal_approx(old_neck),"native Larry anatomy follows existing laugh clip")
+ p2.position=Vector3(40,0,0)
+ board.folk.shop_stock._empty(STOCK.item_key("Mugsy","market_tea"),"thief")
+ check(RETAIL.closed_seconds(board.folk.shop_stock,"Pipkin")==180,"aliased same physical Cloud Dock outlet closed")
+ check(w.request(board,Game,2,ids[2],"buy")=="sold_out" and Game.gold_for(2)==8,"whole-outlet theft blocks new accessory")
+ check(w.request(board,Game,2,ids[1],"toggle")=="ok" and Game.gold_for(2)==8,"owned item toggle remains free during outlet closure")
+ check(w.request(board,Game,2,ids[1],"toggle")=="ok","restore owned fit during closure")
+ for _i in range(180):board.folk.shop_stock.advance(1.,true,true)
+ check(w.request(board,Game,2,ids[2],"buy")=="ok" and Game.gold_for(2)==4,"actual theft restock reopens new cosmetic purchase")
+ check(worn2.mount(p2,ids[2]),"second visible Larry attachment same native rig")
+ check(w.equipped_ids(2,"larry")==[ids[1],ids[2]],"two different cosmetic slots coexist")
+ var save:Dictionary=w.to_save();w.reset();w.restore(save)
+ check(w.owns(1,ids[0]) and w.equipped_ids(2,"larry")==[ids[1],ids[2]],"real wardrobe save roundtrip preserves seat and char")
+ var view1:=w.projection(board,1);var view2:=w.projection(board,2)
+ check(view1.all(func(row):return W.CATALOG[row[0]].character=="stiffles"),"private Stiffles projection only")
+ check(view2.all(func(row):return W.CATALOG[row[0]].character=="larry"),"private Larry projection only")
+ check(W.validate_view(view1,w.worn(board)) and W.validate_view(view2,w.worn(board)),"new 45-item catalogue passes existing LAN wire validator")
+ check(board.folk.shop_stock.status(STOCK.item_key("Noodles",ids[0])).quantity==2,"actual existing ordinary cosmetic stock counter unchanged")
+ var mapkey:=STOCK.item_key("Wrong-Way Ren","market_map")
+ board.folk.shop_stock._empty(STOCK.item_key("Tilly Fir","market_chestnut"),"thief")
+ check(RETAIL.availability(board.folk.shop_stock,"Wrong-Way Ren",mapkey).cause=="thief","same actual alias theft closes protected map outlet")
+ check(board.folk.shop_stock.purchase(mapkey,1,true,true,func(_n,_s):return true)=="sold_out","protected map cannot buy during whole outlet theft")
+ for _i in range(180):board.folk.shop_stock.advance(1.,true,true)
+ var did:=0
+ for _i in range(4):
+  did+=int(board.folk.shop_stock.purchase(mapkey,1,true,true,func(_n,_s):return true)=="ok")
+ check(did==4 and board.folk.shop_stock.status(mapkey).quantity==0,"normal protected map consumable stock depletes")
+ for _i in range(180):board.folk.shop_stock.advance(1.,true,true)
+ check(board.folk.shop_stock.status(mapkey).quantity==4 and w.owns(1,ids[0]) and w.owns(2,ids[2]),"maps refill; permanent wardrobe owners unchanged")
+ # Exact existing Folk save migration: three newly tracked rows initialized,
+ # existing ordinary closure and paid SKU count survive by immutable keys.
+ var earlier:=rows.duplicate(true)
+ for id in ids:earlier.erase(STOCK.item_key(W.CATALOG[id].vendor,id))
+ var previous:=STOCK.new();previous.configure(earlier,145,0)
+ previous._empty(STOCK.item_key("Tilly Fir","market_chestnut"),"thief")
+ previous.purchase(STOCK.item_key("Pipkin","market_pickle"),1,true,true,func(_n,_s):return true)
+ for _i in range(17):previous.advance(1.,true,true)
+ var migrated:=MIGRATION.new();migrated.shop_stock.configure(rows,3,0)
+ migrated.restore_shop_stock(previous.to_save())
+ check(migrated.fallback_count==0,"exact Folk legacy restore migrates new SKUs without resetting")
+ check(ids.all(func(id):return migrated.shop_stock.status(STOCK.item_key(W.CATALOG[id].vendor,id)).quantity==3),"three new stock rows start at existing configured capacity")
+ check(migrated.shop_stock.status(STOCK.item_key("Tilly Fir","market_chestnut"))==previous.status(STOCK.item_key("Tilly Fir","market_chestnut")) and migrated.shop_stock.status(STOCK.item_key("Pipkin","market_pickle"))==previous.status(STOCK.item_key("Pipkin","market_pickle")),"prior theft deadline and paid stock preserved")
+ worn2.clear()
+ print("RETAIL SCOPED ",count-fail,"/",count," exact hero GLBs and real wardrobe/stock; instrumented board + wallet, NOT Main, actual vendor placement or NetCoop.")
+ get_tree().quit(int(fail>0))
