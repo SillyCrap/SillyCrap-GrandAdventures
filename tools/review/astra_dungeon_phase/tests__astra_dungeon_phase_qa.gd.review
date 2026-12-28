@@ -1,0 +1,281 @@
+extends Node
+const MainScene=preload("res://review/handoff_main.tscn")
+const Bridge=preload("res://review/hall_replication_net_bridge.gd")
+var review:Node3D
+var checks:int=0
+var fails:int=0
+var client_bridge:Node
+var b:CharacterBody3D
+var remote_live:bool=false
+var _ram_request:Dictionary={}
+func _ready()->void:run.call_deferred()
+func check(ok:bool,label:String)->void:
+	checks+=1
+	if ok:print("PASS ",label)
+	else:fails+=1;push_error("FAIL "+label)
+func ticks(n:int)->void:
+	for i:int in range(n):await get_tree().physics_frame
+func send_drive(p:CharacterBody3D,d:Vector3,ram:bool=false)->void:
+	if p==b and remote_live:
+		client_bridge.request_drive.rpc_id(1,d.x,d.z,ram)
+	else:p.drive=d;p.ram_enabled=ram
+func walk_to(p:CharacterBody3D,target:Vector3,max_ticks:int=950)->bool:
+	for i:int in range(max_ticks):
+		var delta:=target-p.global_position;delta.y=0.
+		if delta.length()<.09:
+			send_drive(p,Vector3.ZERO,bool(_ram_request.get(p,false)));await ticks(4);return true
+		send_drive(p,delta.normalized(),bool(_ram_request.get(p,false)))
+		await get_tree().physics_frame
+	send_drive(p,Vector3.ZERO,false)
+	return false
+func wait_reply(previous:int)->String:
+	for i:int in range(240):
+		if client_bridge.replies.size()>previous:return client_bridge.replies.back()
+		await get_tree().process_frame
+	return "No ENet reply"
+func press(p:CharacterBody3D)->String:
+	if p!=b or not remote_live:return review.deliberate_local(review.game.wallet_owner(p))
+	var before:int=client_bridge.replies.size()
+	client_bridge.request_deliberate_interaction.rpc_id(1)
+	return await wait_reply(before)
+func switch_remote()->bool:
+	var previous:int=client_bridge.switch_replies.size()
+	client_bridge.request_roster_switch.rpc_id(1)
+	for i in range(240):
+		if client_bridge.switch_replies.size()>previous:return bool(client_bridge.switch_replies.back())
+		await get_tree().process_frame
+	return false
+func walk_hall(p:CharacterBody3D,x:float,z:float)->bool:
+	return await walk_to(p,review.interior_root.to_global(Vector3(x,0.,z)))
+func route(p:CharacterBody3D,points:Array)->bool:
+	for t:Vector2 in points:
+		if not await walk_hall(p,t.x,t.y):return false
+	return true
+func halt_if_failed(tag:String)->bool:
+	if fails==0:return false
+	print("HALT ",tag)
+	get_tree().quit(1);return true
+
+func wire_snapshot(h:Node,gc:Node,peer:int)->Dictionary:
+	var before:int=gc.received.size()
+	var packet:Dictionary=h.send_snapshot(peer)
+	for i in range(240):
+		if gc.received.size()>before:break
+		await get_tree().process_frame
+	check(not packet.is_empty() and gc.received.size()==before+1 and gc.received.back(),"real authenticated ENet Hall snapshot accepted")
+	return packet
+func actual_optics(replica:Node3D,packet:Dictionary)->bool:
+	if packet.is_empty() or replica._angles!=packet.angles or replica._lit!=packet.lit or replica._open!=packet.open or absf(replica._door.position.y-packet.door)>.001 or replica._beams.size()!=packet.beams.size()*2:return false
+	for i in 4:
+		if absf(replica._mirrors[i].rotation.y-float(packet.angles[i])*PI/4.)>.001:return false
+	for i in packet.beams.size():
+		var row:Array=packet.beams[i];var m:MeshInstance3D=replica._beams[i*2]
+		var half:Vector3=m.basis.y*m.mesh.height*.5
+		if (m.position-half).distance_to(row[0])>.002 or (m.position+half).distance_to(row[1])>.002:return false
+		if m.material_override!=(replica._mat.gold_ray if row[2]==0 else replica._mat.violet_ray):return false
+	return true
+
+func run()->void:
+	review=MainScene.instantiate();get_tree().root.add_child(review);review.auto_keyboard=false
+	for i:int in 240:
+		if review.playing:break
+		await get_tree().physics_frame
+	check(review.playing,"actual mounted Hall session shared mode opted in")
+	if not review.playing:get_tree().quit(1);return
+	var a:CharacterBody3D=review.seats[1].pet
+	b=review.seats[2].pet
+	var c1:Vector3=review.game.checkpoint_for(1);var c2:Vector3=review.game.checkpoint_for(2)
+	check(review.controller.is_shared_mode("hall_of_mirrors"),"explicit shared mode on Hall only")
+	check(not review.controller.enable_shared_hall(review,"mountain_of_knives"),"other four rooms retain one-seat default")
+	check(review.entrance_gate.structural_mesh.mesh.get_surface_count()==1 and review.exit_gate.structural_mesh.mesh.get_surface_count()==1,"authentic imported gateway and physical Hall")
+	check(await walk_to(a,Vector3(0,0,2.8)),"local seat actual physical gateway approach")
+	check(await press(a)=="Entered Hall of Mirrors","local seat physically enters first")
+	await ticks(10)
+	var g1:Dictionary=review.controller.shared_group_snapshot("hall_of_mirrors")
+	var first:=str(g1.key)
+	var v1:Dictionary=review.controller.visits.active_visit(1)
+	check(not first.is_empty() and first!=review.controller.combat_visit_key(v1) and g1.members.size()==1,"first independent transient shared group key, individual ledger unchanged")
+	var guard:Node=review.guard
+	check(is_instance_valid(guard) and guard.active and guard.visit_key==first and guard.seats.get(1)==a,"actual strict guardian singleton bound to shared group")
+	var host_root:=Node.new();host_root.name="HostPeer";get_tree().root.add_child(host_root)
+	var guest_root:=Node.new();guest_root.name="GuestPeer";get_tree().root.add_child(guest_root)
+	var host_api:=MultiplayerAPI.create_default_interface();var guest_api:=MultiplayerAPI.create_default_interface()
+	get_tree().set_multiplayer(host_api,host_root.get_path());get_tree().set_multiplayer(guest_api,guest_root.get_path())
+	var server:=ENetMultiplayerPeer.new();var client:=ENetMultiplayerPeer.new()
+	check(server.create_server(27898,4)==OK,"native ENet host")
+	host_api.multiplayer_peer=server
+	var h:=Bridge.new();h.name="Bridge";h.host=true;h.review=review;host_root.add_child(h)
+	var gc:=Bridge.new();gc.name="Bridge";guest_root.add_child(gc);client_bridge=gc
+	check(client.create_client("127.0.0.1",27898)==OK,"native ENet guest")
+	guest_api.multiplayer_peer=client
+	for i:int in 300:
+		if client.get_connection_status()==MultiplayerPeer.CONNECTION_CONNECTED and host_api.get_peers().size()==1:break
+		await get_tree().process_frame
+	var sender:int=client.get_unique_id()
+	check(sender>1 and host_api.get_peers().has(sender),"real admitted transport connection identity")
+	remote_live=true
+	var oldpos:=b.global_position
+	client_bridge.request_drive.rpc_id(1,1.0,0.,true);await ticks(20)
+	check(b.global_position.distance_to(oldpos)<.1 and not b.ram_enabled,"unadmitted ENet movement and ram denied")
+	check((await press(b)).begins_with("Denied"),"unadmitted B denied")
+	review.roster_candidate(2)
+	check(not await switch_remote() and review.seats[2].pet==b,"actual unadmitted ENet switch denied")
+	review.net.guests[sender]={"slot":2,"blocked":false}
+	check(await walk_to(b,Vector3(0,0,2.8)),"admitted guest actual ENet movement to gateway")
+	check((await press(b))!="Entered Hall of Mirrors","occupied actual physical landing pad rejects even shared room")
+	check(await walk_hall(a,0,9.8),"local walks off shared entry pad to first central mirror")
+	check(await press(a)=="mirror_turned" and await press(a)=="mirror_turned","local member physically contributes first mirror turns")
+	check(await walk_hall(a,-2,9.8),"local member clears central path")
+	check(await press(b)=="Entered Hall of Mirrors","authenticated remote independently enters same actual Hall")
+	await ticks(10)
+	var g2:Dictionary=review.controller.shared_group_snapshot("hall_of_mirrors")
+	var v2:Dictionary=review.controller.visits.active_visit(2)
+	check(g2.key==first and g2.members.size()==2 and v1.visit_token!=v2.visit_token and first!=review.controller.combat_visit_key(v2),"same group key no overwrite, each seat has own native entry token")
+	check(review.guard==guard and guard.seats=={1:a,2:b},"same real guardian instance and admitted distinct bodies")
+	check(review.interior_root.shared_member_seats().size()==2 and review.interior_root._angles[0]==3,"first member's real puzzle turn persists after join")
+	check(review.controller.shared_group_key_for(1,b).is_empty() and review.controller.shared_group_key_for(2,a).is_empty(),"fake seat/body group receipt identities denied")
+	check(review.save_review_position(1)==c1 and review.save_review_position(2)==c2,"independent original kettle leases")
+	check(not review.session.unmount_site("hall_of_mirrors"),"occupied group prevents world stream eviction")
+
+	# Distinct guest presentation world, actual same authored Hall scene and genuine guardian.
+	var view:=SubViewport.new();view.world_3d=World3D.new();view.size=Vector2i(128,128);view.render_target_update_mode=SubViewport.UPDATE_DISABLED;guest_root.add_child(view)
+	var replica:Node3D=load("res://dungeons/hall_of_mirrors.tscn").instantiate();replica.position=review.interior_root.position;view.add_child(replica)
+	var replica_guard:Node3D=load("res://scripts/dungeons/dungeon_enemy_encounter.gd").new();replica.add_child(replica_guard)
+	var replica_body:=CharacterBody3D.new();view.add_child(replica_body)
+	gc.guest_room=replica;gc.guest_guard=replica_guard;gc.guest_body=replica_body
+	var token:int=v2.visit_token
+	h.bind_from_host.rpc_id(sender,first,2,token)
+	for i in range(240):
+		if gc.bound:break
+		await get_tree().process_frame
+	check(gc.bound and not replica_guard.authority and not replica.is_physics_processing() and not replica.visible,"real authenticated lifecycle binds actual distinct visual guest Hall hidden until first snapshot")
+	check(not h.codec.bind_guest(review.interior_root,guard,first,1,int(v1.visit_token)),"authoritative host cannot become guest visual room")
+	var packet:Dictionary=await wire_snapshot(h,gc,sender)
+	check(actual_optics(replica,packet) and replica.visible and not replica._open and replica._door.position.y<.01,"actual native guest initial unsolved mirror optics and closed portcullis")
+	check(replica._door.collision_layer==0 and replica._plates[0].collision_layer==0 and replica.shared_group_key().is_empty() and replica.interact(2,replica_body)=="","native Hall visual copy has no physics, raycast puzzle or reward authority")
+	check(packet.hp==3 and packet.seat==2 and not packet.has("health") and not packet.has("members") and not packet.has("wallet"),"only recipient health and private claim fields")
+	check(h.codec.host_packet(review.interior_root,guard,first,1,b,int(v1.visit_token)).is_empty(),"foreign host body cannot receive other seat state")
+	check(not gc.codec.receive_host(packet,sender),"actual guest sender cannot masquerade as host")
+	check(not gc.codec.receive_host(packet,1),"stale replay rejected")
+	var wire_bad:Dictionary=packet.duplicate(true);wire_bad.rev+=1;wire_bad.token+=1
+	check(not gc.codec.receive_host(wire_bad,1),"foreign visit token rejected")
+	wire_bad=packet.duplicate(true);wire_bad.rev+=1;wire_bad.group+="foreign"
+	check(not gc.codec.receive_host(wire_bad,1),"foreign group rejected")
+	wire_bad=packet.duplicate(true);wire_bad.rev+=1;wire_bad.seat=1
+	check(not gc.codec.receive_host(wire_bad,1),"other-seat packet rejected")
+	wire_bad=packet.duplicate(true);wire_bad.rev+=1;wire_bad.angles[0]=4
+	check(not gc.codec.receive_host(wire_bad,1),"invalid mirror detent rejected")
+	wire_bad=packet.duplicate(true);wire_bad.rev+=1;wire_bad.door=NAN
+	check(not gc.codec.receive_host(wire_bad,1),"nonfinite portcullis transform rejected")
+	wire_bad=packet.duplicate(true);wire_bad.rev+=1;wire_bad.door=5.5
+	check(not gc.codec.receive_host(wire_bad,1),"closed portcullis cannot claim open transform")
+	wire_bad=packet.duplicate(true);wire_bad.rev+=1;wire_bad.beams.append([Vector3.ZERO,Vector3(100,2.3,2),0])
+	check(not gc.codec.receive_host(wire_bad,1),"beam beyond authored bounds rejected")
+	wire_bad=packet.duplicate(true);wire_bad.rev+=1;wire_bad.beams[0][2]=3
+	check(not gc.codec.receive_host(wire_bad,1),"invalid beam hue rejected")
+	wire_bad=packet.duplicate(true);wire_bad.rev+=1;wire_bad.wallet={"gold":99}
+	check(not gc.codec.receive_host(wire_bad,1),"extraneous wallet rejected")
+	wire_bad=packet.duplicate(true);wire_bad.rev+=1;wire_bad.receipt=true;wire_bad.eligible=false
+	check(not gc.codec.receive_host(wire_bad,1),"inconsistent recipient receipt rejected")
+	check(actual_optics(replica,packet),"rejected packet has no native optics side effect")
+	if halt_if_failed("initial visual replication"):return
+	# Local authorized same-seat roster handoff on broad actual native floor.
+	var old_local:CharacterBody3D=a
+	var bad:CharacterBody3D=review.roster_candidate(1,.30,1.2,false)
+	check(not review.session.prepare_actor_handoff(1,a,bad),"unregistered host roster body rejected")
+	check(not review.session.prepare_actor_handoff(1,a,b),"foreign currently admitted actor rejected")
+	var huge:CharacterBody3D=review.roster_candidate(1,4.,8.)
+	check(not review.session.prepare_actor_handoff(1,a,huge),"oversized native candidate blocked by actual support/collision")
+	var next_local:CharacterBody3D=review.roster_candidate(1)
+	check(review.session.prepare_actor_handoff(1,a,next_local),"safe actual local candidate prepares")
+	# Deliberately inconsistent host roster selection attempts to reuse the
+	# same native candidate for another current seat; reservation must deny.
+	var saved_remote:Variant=review.roster_candidates.get(2)
+	review.roster_candidates[2]=next_local
+	check(not review.session.prepare_actor_handoff(2,b,next_local),"another authenticated seat cannot reserve exact pending native candidate")
+	review.roster_candidates[2]=saved_remote
+	check(not review.session.confirm_actor_handoff(1,bad),"foreign confirmation cannot replace seat")
+	check(review.session.cancel_actor_handoff(1,a),"pre-swap exact original actor can cancel")
+	check(review.session.prepare_actor_handoff(1,a,next_local),"safe exact local reprepare")
+	await ticks(7)
+	check(not review.session._pending_handoff.has(1) and review.seats[1].pet==a,"uncommitted prep expires without long-lived immunity")
+	check(review.session.prepare_actor_handoff(1,a,next_local),"valid local prepare after timeout")
+	check(not review.native_roster_swap(1,next_local,false),"visible nonretired old actor fails closed after native slot mutation")
+	check(review.controller.shared_group_key_for(1,a)==first and review.controller.shared_group_key_for(1,next_local).is_empty(),"old group binding cannot transfer until true retirement")
+	review.retire_review_body(a)
+	check(review.session.confirm_actor_handoff(1,next_local),"actual dormant old body and canonical replacement confirms")
+	a=next_local;await ticks(5)
+	check(review.controller.shared_group_key_for(1,a)==first and review.controller.shared_group_key_for(1,old_local).is_empty() and review.interior_root.shared_member_seats().has(1),"exact group member transferred, old body denied")
+	check(review.controller.visits.active_visit(1).visit_token==v1.visit_token and review.controller.shared_reward_eligible_for(1,a) and review.guard==guard and guard.seats[1]==a,"individual entry token, eligibility and actual guard unchanged")
+	check(old_local.roster_dormant and not old_local.visible and not old_local.controlled and guard.health[1]==3,"old actual canonical body retired, seat health unchanged")
+	var stale:Dictionary=review.session.route_press(a,{"interact":true,"move":Vector3.ZERO})
+	check(stale.consumed and stale.reply=="" and review.interior_root._angles[0]==3,"same-frame stale B cannot trigger extra mirror")
+	if halt_if_failed("admission and local switch"):return
+	check(await route(b,[Vector2(0,9.8),Vector2(2,12),Vector2(6.1,12)]),"remote physically traverses existing side bridge using ENet")
+	var late:CharacterBody3D=review.seats[3].pet
+	var outsider:CharacterBody3D=review.seats[4].pet
+	var c3:Vector3=review.game.checkpoint_for(3)
+	var c4:Vector3=review.game.checkpoint_for(4)
+	check(await walk_to(late,Vector3(0,0,2.8)) and await press(late)=="Entered Hall of Mirrors","third local seat physically joins while actual challenge ongoing")
+	await ticks(10)
+	check(await press(late)=="Returned to the exact surface pad","previously admitted third seat leaves before completion, no unearned grant")
+	check(review.controller.shared_group_snapshot("hall_of_mirrors").admitted.has(3) and review.game.jui_conversions.row(3).tools.is_empty(),"group retains exact original admitted actor identity across early exit")
+	check(await walk_to(late,c3),"early departure clears native surface return pad")
+	check(await press(b)=="mirror_turned" and await press(b)=="mirror_turned","admitted remote physically contributes violet mirror turns")
+	check(await route(b,[Vector2(6.55,14.1),Vector2(8,14.1),Vector2(8,20.8)]),"remote native north bridge")
+	check(await press(b)=="mirror_turned","remote turns north violet mirror")
+	check(await route(a,[Vector2(-2,14.4),Vector2(0,14.4),Vector2(0,20.8),Vector2(2,23)]),"local actual central bridge to last mirror")
+	check(await press(a)=="mirror_turned","local completes actual reflected chain")
+	await ticks(150)
+	check(review.interior_root._open and review.interior_root._lit==[true,true],"both actual puzzle beams and physical door open")
+	check(guard.actors.size()==2 and not guard.may_claim_reward(),"actual real source guardian pack while both members present")
+	packet=await wire_snapshot(h,gc,sender)
+	check(actual_optics(replica,packet) and replica._open and replica._lit==[true,true] and replica._door.position.y>5.4,"actual solved mirrored beams, both receiver lights, raised portcullis replicate")
+	check(packet.guardians.size()==2 and replica_guard.actors.size()==2,"both real guardian replicas received")
+	for item:Array in packet.guardians:
+		var visual:Node3D=replica_guard.actors[item[0]]
+		check(visual.network_replica and visual.collision_layer==0 and visual.collision_mask==0 and visual.life==item[2][4] and visual.global_position.distance_to(item[2][0])<.5,"native guardian replica has exact HP/world pose and no independent gameplay")
+	wire_bad=packet.duplicate(true);wire_bad.rev+=1;wire_bad.guardians[0][2][4]="bogus HP"
+	check(not gc.codec.receive_host(wire_bad,1),"invalid nested guardian HP rejected")
+	wire_bad=packet.duplicate(true);wire_bad.rev+=1;wire_bad.guardians[0][2][0]=Vector3(50000,50000,50000)
+	check(not gc.codec.receive_host(wire_bad,1),"foreign guardian arena rejected")
+	wire_bad=packet.duplicate(true);wire_bad.rev+=1;wire_bad.guardians[0][2][12][3]=NAN
+	check(not gc.codec.receive_host(wire_bad,1),"invalid nested power phase rejected")
+	# Scoped presentation-only exercise of the actual new host cue method.
+	# This deliberately selects each authored cue; it does not synthesize
+	# damage, determine combat ownership, or claim natural trigger timing.
+	var phase_actor:Node3D=guard.actors[0]
+	var validators:Array=[preload("res://scripts/dungeons/hall_dungeon_replication.gd"),preload("res://scripts/dungeons/dungeon_replication.gd"),preload("res://scripts/dungeons/knives_dungeon_replication.gd"),preload("res://scripts/dungeons/dragon_replication.gd"),preload("res://scripts/dungeons/cauldron_replication.gd")]
+	var old=preload("res://fixture_only/pre_astra_hall_codec.gd")
+	var slot:Dictionary=guard.spawn_slots[0]
+	var actual_room:Node3D=review.interior_root
+	check(is_instance_valid(phase_actor.mesh_root.find_child("CombatPerformance",true,false)) and is_instance_valid(phase_actor.mesh_root.find_child("CastMaterials",true,false)) and is_instance_valid(phase_actor.mesh_root.find_child("GuardHairs",true,false)),"exact authentic Astra guardian pose/coat drivers installed")
+	var life_before:int=phase_actor.life
+	for cue:String in ["guard","slip","counter"]:
+		var clip:="attack" if cue=="counter" else "run" if cue=="slip" else "idle"
+		phase_actor._play(clip,cue)
+		if cue=="counter" and is_instance_valid(phase_actor.anim):phase_actor.anim.seek(.15,true)
+		var native_row:Array=phase_actor.network_row()
+		check(native_row.size()==14 and native_row[9]==cue and native_row[2]==clip,"actual source native SnowEnemy row carries "+cue+" separate from original clip")
+		check(not old._row(native_row,actual_room,slot,guard),"actual old codec rejects published "+cue)
+		for validator in validators:
+			check(validator._row(native_row,actual_room,slot,guard),"actual revised native validator accepts "+cue+" "+validator.resource_path)
+			var forged:Array=native_row.duplicate(true);forged[9]="arbitrary_new_phase"
+			check(not validator._row(forged,actual_room,slot,guard),"strict unknown phase still rejected "+validator.resource_path)
+			forged=native_row.duplicate(true);forged[4]="malformed hp"
+			check(not validator._row(forged,actual_room,slot,guard),"strict malformed HP still rejected "+validator.resource_path)
+		var previous:int=gc.received.size()
+		var cue_packet:Dictionary=h.send_snapshot(sender)
+		for i:int in range(240):
+			if gc.received.size()>previous:break
+			await get_tree().process_frame
+		check(not cue_packet.is_empty() and gc.received.size()==previous+1 and gc.received.back(),"actual ENet Hall host packet includes accepted "+cue)
+		var visual:Node3D=replica_guard.actors[0]
+		check(visual.network_replica and visual.dimensional_fx.phase==cue and visual.anim.assigned_animation==clip and visual.life==life_before and visual.collision_layer==0 and visual.collision_mask==0,"actual guest guardian retains "+cue+" native pose, original animation, HP and no damage authority")
+		check(is_instance_valid(visual.mesh_root.find_child("CombatPerformance",true,false)) and is_instance_valid(visual.mesh_root.find_child("CastMaterials",true,false)) and is_instance_valid(visual.mesh_root.find_child("GuardHairs",true,false)),"actual updated guest native pose/coat drivers installed "+cue)
+	check(review.game.grants==0 and review.game.checkpoint_for(1)==c1 and review.game.checkpoint_for(2)==c2,"new presentation cues do not grant or modify checkpoints")
+	gc.codec.clear_guest()
+	view.queue_free()
+	client.close();server.close()
+	print("ASTRA DUNGEON PHASE COMPATIBILITY ",checks-fails,"/",checks," checks passed")
+	get_tree().quit(0 if fails==0 else 1)

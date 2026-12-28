@@ -1,0 +1,302 @@
+extends Node3D
+## Standalone playable review only. Exact committed controller, policy and
+## ledger. Review-specific Game/Net/Player adapters do not touch campaign.
+const Session=preload("res://scripts/dungeons/dungeon_session_coordinator.gd")
+const Controller=preload("res://scripts/dungeons/dungeon_portal_controller.gd")
+const Combat=preload("res://scripts/dungeons/dungeon_enemy_encounter.gd")
+const Policy=preload("res://scripts/dungeons/dungeon_entry_policy.gd")
+const Gateway=preload("res://review/framed_gateway_review.gd")
+const DUNGEON:="hall_of_mirrors"
+class ReviewHero extends CharacterBody3D:
+	var controlled:=true
+	var puppet:=false
+	var fainted:=false
+	var death_active:=false
+	var roster_dormant:=false
+	var dozing:=false
+	var bubble_visit:=false
+	var frozen:=false
+	var menu_input_blocked:=false
+	var last_interact_t:=1.0
+	var power_t:=1.0
+	var drive:=Vector3.ZERO
+	var jump_requested:=false
+	var combat:Node
+	var ram_enabled:=false
+	var ram_epoch:=0
+	var ram_after:=0.
+	var physical_rams:=0
+	var shoved_t:=0.
+	var combat_deaths:=0
+	var injury:=3
+	var injury_source:StringName=&""
+	func set_injury_health(h:int,source:StringName):injury=h;injury_source=source
+	func clear_injury_health(source:StringName):
+		if injury_source==source:injury=3;injury_source=&""
+	func gusted(dir:Vector3,fast:float):
+		if death_active or frozen or fainted or puppet:return
+		dir=(dir*Vector3(1,0,1)).normalized()
+		if fast>5.4:push_error("Unbounded combat shove")
+		elif is_on_floor():
+			shoved_t=.15+.08*fast;velocity=dir*fast*1.4+Vector3.UP*minf(.5*fast,2.4)
+		else:velocity+=dir*fast
+	func die(_impact:Vector3,_heavy:bool,_region:String)->bool:
+		if death_active:return false
+		death_active=true;combat_deaths+=1;return true
+	func can_return_to_checkpoint()->bool:return true
+	func _on_ride_surface(_pet)->bool:return false
+	func _physics_process(dt:float)->void:
+		if death_active or roster_dormant or not controlled:return
+		ram_after=maxf(0.,ram_after-dt)
+		if shoved_t>0.:shoved_t=maxf(0.,shoved_t-dt)
+		else:velocity.x=drive.x*4.;velocity.z=drive.z*4.
+		if jump_requested and is_on_floor():velocity.y=5.8
+		else:velocity.y-=9.8*dt
+		jump_requested=false
+		move_and_slide()
+		if ram_enabled and is_instance_valid(combat) and ram_after<=0.:
+			for i in get_slide_collision_count():
+				var enemy=get_slide_collision(i).get_collider()
+				if enemy not in combat.actors.values():continue
+				var direction:Vector3=(enemy.global_position-global_position).slide(Vector3.UP).normalized()
+				ram_epoch+=1;ram_after=.20
+				if combat.accept_player_ram(enemy,self,direction,1.15,ram_epoch):physical_rams+=1
+				break
+class Seat extends RefCounted:
+	var remote:=false
+	var leaving:=false
+	var pet:ReviewHero
+class ReviewNet extends Node:
+	var mode:=1
+	var guests:Dictionary={}
+	var host_actors:Dictionary={}
+	func quest_remote_owner(slot:int,actor:Node)->bool:
+		return host_actors.get(slot)==actor
+class ReviewGame extends Node:
+	var jui_conversions=preload("res://scripts/jui_conversion_state.gd").new()
+	var host_seats:Dictionary={}
+	signal wallet_changed(slot:int)
+	var grants:=0
+	func wallet_owner(actor:Node)->int:
+		for slot:int in host_seats:
+			if host_seats[slot].pet==actor:return slot
+		return 0
+	var checkpoints:Dictionary={}
+	var checkpoint_spawns:Dictionary={}
+	func checkpoint_for(slot:int)->Vector3:return checkpoints.get(slot,Vector3.INF)
+	func checkpoint_spawn_for(slot:int)->Vector3:return checkpoint_spawns.get(slot,Vector3.INF)
+var session:=Session.new()
+var controller=session.controller
+var _group_ko:Dictionary={}
+var roster_candidates:Dictionary={} # trusted native selections; no guest body IDs
+var seats:Dictionary={}
+var guest:=false
+var in_cutscene:=false
+var menu_slot:=0
+var net:ReviewNet
+var game:ReviewGame
+var surface_root:Node3D
+var interior_root:Node3D
+var entrance_gate:Node3D
+var exit_gate:Node3D
+var camera:Camera3D
+var status:Label
+var playing:=false
+var puzzle_seat:=0
+var receipt_by_seat:Dictionary={}
+var auto_keyboard:=true
+var last_reply:=""
+var world_save_positions:Dictionary={}
+var fall_recoveries:=0
+var guard:Node3D
+func is_playing()->bool:return playing
+func player(slot:int):return seats.get(slot)
+func menu_for(slot:int):return self if menu_slot==slot else null
+func _ready()->void:
+	var args:=OS.get_cmdline_user_args()
+	if "--qa" in args:auto_keyboard=false
+	build_world.call_deferred()
+func _floor(parent:Node3D,at:Vector3,size:Vector3,tint:Color)->StaticBody3D:
+	var b:=StaticBody3D.new();parent.add_child(b);b.position=at;b.collision_layer=1;b.collision_mask=0
+	var col:=CollisionShape3D.new();var shape:=BoxShape3D.new();shape.size=size;col.shape=shape;b.add_child(col)
+	var v:=MeshInstance3D.new();var mesh:=BoxMesh.new();mesh.size=size;v.mesh=mesh
+	var m:=StandardMaterial3D.new();m.albedo_color=tint;m.roughness=.9;v.material_override=m;b.add_child(v)
+	return b
+func _marker(parent:Node3D,n:String,p:Vector3)->Marker3D:
+	var node:=Marker3D.new();node.name=n;parent.add_child(node);node.position=p;return node
+func _hero(slot:int,at:Vector3,remote:bool)->Seat:
+	var pet:=ReviewHero.new();pet.name="Seat%dReviewCapsule"%slot;add_child(pet);pet.position=at;pet.collision_layer=8;pet.collision_mask=1
+	var col:=CollisionShape3D.new();var collider:=CapsuleShape3D.new();collider.radius=.32;collider.height=1.25;col.shape=collider;col.position.y=.64;pet.add_child(col)
+	var v:=MeshInstance3D.new();var mesh:=CapsuleMesh.new();mesh.radius=.29;mesh.height=1.19;v.mesh=mesh;v.position.y=.64
+	var mat:=StandardMaterial3D.new();mat.albedo_color=Color(.70,.37,.15) if slot==1 else Color(.18,.51,.70);v.material_override=mat;pet.add_child(v)
+	var s:=Seat.new();s.pet=pet;s.remote=remote;seats[slot]=s
+	return s
+# Review-only canonical roster constructor. The real host Main must
+# provide its actual roster authorization, not this test dictionary.
+func roster_candidate(slot:int,radius:float=.30,height:float=1.2,authorize:bool=true)->ReviewHero:
+	var p:=ReviewHero.new();p.name="Candidate%d"%slot;add_child(p);p.position=game.checkpoints[slot]+Vector3.UP*.08;p.controlled=false;p.roster_dormant=true;p.hide()
+	p.collision_layer=8;p.collision_mask=1
+	var col:=CollisionShape3D.new();var shape:=CapsuleShape3D.new();shape.radius=radius;shape.height=maxf(height,radius*2.);col.shape=shape;col.position.y=shape.height*.5+.02;p.add_child(col)
+	p.process_mode=Node.PROCESS_MODE_DISABLED
+	if authorize:roster_candidates[slot]=p
+	return p
+func dungeon_handoff_candidate_allowed(slot:int,old:CharacterBody3D,next:CharacterBody3D)->bool:
+	return seats.has(slot) and seats[slot].pet==old and roster_candidates.get(slot)==next
+func retire_review_body(p:ReviewHero)->void:
+	p.controlled=false;p.roster_dormant=true;p.drive=Vector3.ZERO;p.velocity=Vector3.ZERO;p.ram_enabled=false;p.hide();p.process_mode=Node.PROCESS_MODE_DISABLED
+func native_roster_swap(slot:int,next:ReviewHero,retire_old:bool=true,offset:Vector3=Vector3.ZERO)->bool:
+	var old:ReviewHero=seats[slot].pet
+	var floor:Vector3=session._pending_handoff[slot].floor
+	if retire_old:retire_review_body(old)
+	else:old.controlled=false # intentional broken host mutation, still visible/colliding
+	next.global_position=floor+Vector3.UP*.065+offset
+	next.roster_dormant=false;next.process_mode=Node.PROCESS_MODE_INHERIT;next.show();next.controlled=true;next.velocity=Vector3.ZERO;next.combat=guard
+	seats[slot].pet=next
+	if seats[slot].remote:net.host_actors[slot]=next
+	return session.confirm_actor_handoff(slot,next)
+func deliberate_roster_local(slot:int)->bool:
+	var old:ReviewHero=Policy.local_actor(self,slot)
+	var next:ReviewHero=roster_candidates.get(slot)
+	if old==null or next==null or not session.prepare_actor_handoff(slot,old,next):return false
+	return native_roster_swap(slot,next)
+func deliberate_roster_remote(sender:int)->bool:
+	var slot:=Policy.authenticated_remote_slot(self,sender)
+	var old:ReviewHero=Policy.actor_for_admitted_remote(self,sender)
+	var next:ReviewHero=roster_candidates.get(slot)
+	if slot==0 or old==null or next==null or not session.prepare_actor_handoff(slot,old,next):return false
+	return native_roster_swap(slot,next)
+func _light(at:Vector3,look:Vector3,color:Color,power:float)->void:
+	var light:=SpotLight3D.new();add_child(light);light.global_position=at;light.look_at(look);light.light_color=color;light.light_energy=power;light.spot_range=22.;light.spot_angle=48.;light.shadow_enabled=true
+func _ui()->void:
+	var canvas:=CanvasLayer.new();add_child(canvas)
+	status=Label.new();status.position=Vector2(18,16);status.add_theme_font_size_override("font_size",22);canvas.add_child(status)
+	status.text="Standalone Hall of Mirrors review (capsule test avatar)\nWASD / arrows: move | Space: jump | E/B: deliberate interact\nApproach an actual portal; no automatic overlap teleport."
+func build_world()->void:
+	net=ReviewNet.new();add_child(net)
+	game=ReviewGame.new();game.name="Game";get_tree().root.add_child(game)
+	game.checkpoints={1:Vector3(-3.,0.,5.),2:Vector3(3.,0.,5.),3:Vector3(-5.,0.,5.),4:Vector3(5.,0.,5.)}
+	game.checkpoint_spawns=game.checkpoints.duplicate(true)
+	world_save_positions=game.checkpoints.duplicate(true)
+	surface_root=Node3D.new();surface_root.name="StandaloneSurface";add_child(surface_root)
+	_floor(surface_root,Vector3(0.,-.22,2.),Vector3(13.,.44,13.),Color(.18,.23,.27))
+	entrance_gate=Gateway.new();entrance_gate.name="AuthenticPaifang";surface_root.add_child(entrance_gate)
+	if not entrance_gate.build_architecture():
+		push_error("Actual gate import failed");return
+	entrance_gate.build_arcs()
+	_marker(surface_root,"GateMarker",Vector3(0.,0.,1.2))
+	_marker(surface_root,"ReturnMarker",Vector3(0.,0.,2.8))
+	var interior_scene:=load("res://dungeons/hall_of_mirrors.tscn") as PackedScene
+	if interior_scene==null:
+		push_error("Actual Hall of Mirrors scene required");return
+	interior_root=interior_scene.instantiate();interior_root.name="ActualHallInterior";interior_root.position=Vector3(0.,0.,50.);add_child(interior_root)
+	var exit_marker:=interior_root.get_node("ExitGate") as Node3D
+	exit_gate=Gateway.new();exit_gate.name="AuthenticPaifangInterior";exit_marker.add_child(exit_gate);exit_gate.position.z=-1.2
+	if not exit_gate.build_architecture():
+		push_error("Actual exit architecture import failed");return
+	exit_gate.build_arcs()
+	var p1:=_hero(1,game.checkpoints[1]+Vector3.UP*.08,false)
+	var p2:=_hero(2,game.checkpoints[2]+Vector3.UP*.08,true)
+	_hero(3,game.checkpoints[3]+Vector3.UP*.08,false)
+	_hero(4,game.checkpoints[4]+Vector3.UP*.08,false)
+	net.host_actors[2]=p2.pet
+	game.host_seats=seats
+	game.wallet_changed.connect(func(_slot):game.grants+=1)
+	# Peer IDs are set only by actual host admission in the ENet QA adapter.
+	var env:=WorldEnvironment.new();var e:=Environment.new();e.background_mode=Environment.BG_COLOR;e.background_color=Color(.045,.055,.075);e.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR;e.ambient_light_color=Color(.28,.34,.45);e.ambient_light_energy=.65;env.environment=e;add_child(env)
+	_light(Vector3(-6.,8.,8.),Vector3(0.,2.,0.),Color(.68,.82,1.),3.7)
+	_light(Vector3(6.,6.,4.),Vector3(0.,2.,0.),Color(.76,.59,1.),2.3)
+	_light(Vector3(5.,8.,55.),Vector3(0.,2.,50.),Color(.54,.82,1.),4.)
+	camera=Camera3D.new();add_child(camera);camera.current=true;camera.fov=64.
+	_ui()
+	# Real floor collision/body state must exist BEFORE mount.
+	for i in range(10):await get_tree().physics_frame
+	playing=true
+	add_child(session)
+	if not session.configure(self,game,Callable(self,"_native_transport"),Callable(self,"_native_kettle"),Callable(self,"_make_combat"),false) or not session.adopt_reviewed_mount(DUNGEON,surface_root,interior_root) or not session.enable_shared_hall():
+		playing=false;push_error("Controller refused real physical site");return
+	var gate_marker:=surface_root.get_node("GateMarker") as Node3D
+	var enter_visual:=gate_marker.get_node("HiddenDungeonShadowPortal") as Node3D
+	var exit_visual:=exit_marker.get_node("HiddenDungeonShadowPortal") as Node3D
+	if not entrance_gate.install_frame_membrane(enter_visual,Vector3(0.,0.,1.2)) or not exit_gate.install_frame_membrane(exit_visual,Vector3(0.,0.,1.2)):
+		playing=false;push_error("Real framed vortex setup failed");return
+	if interior_root.has_signal("dungeon_finished"):interior_root.connect("dungeon_finished",_receipt)
+	print("REAL HALL REVIEW READY, exact framed asset mounted & real interior on checked floor.")
+func _receipt(slot:int,receipt:String)->void:
+	if controller.visits.active_visit(slot).is_empty():return
+	receipt_by_seat[slot]=receipt
+	print("Hall puzzle receipt (review only): ",slot," ",receipt)
+func _make_combat()->Node:
+	guard=Combat.new()
+	guard.participant_knockout.connect(func(slot:int,key:String):_group_ko[slot]=key)
+	return guard
+func _native_transport(actor:CharacterBody3D,tx:Dictionary)->bool:
+	if int(tx.actor_id)!=actor.get_instance_id():return false
+	actor.global_position=tx.target.floor+Vector3.UP*.065
+	actor.velocity=Vector3.ZERO;actor.drive=Vector3.ZERO
+	if str(tx.direction)=="hazard_recover":fall_recoveries+=1
+	return true
+func _native_kettle(actor:CharacterBody3D,slot:int)->void:
+	if game.wallet_owner(actor)!=slot:return
+	actor.global_position=game.checkpoint_spawn_for(slot)+Vector3.UP*.065
+	actor.velocity=Vector3.ZERO;actor.drive=Vector3.ZERO
+func _physics_process(_dt:float)->void:
+	if not playing or not Policy.live_host(self):return
+	for slot:int in seats:
+		var p:ReviewHero=seats[slot].pet
+		if controller.visits.active_visit(slot).is_empty():continue
+		session.owns_fall_check(p)
+		# Native fixture actor die() flag mirrors source combat integration.
+		# Deliberately leave KO pending for QA to verify independent recovery.
+func _process(dt:float)->void:
+	if not playing or not is_instance_valid(camera):return
+	var p:=seats[1].pet as CharacterBody3D
+	if auto_keyboard:
+		var x:=float(Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT))-float(Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT))
+		var z:=float(Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN))-float(Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP))
+		p.drive=Vector3(x,0.,z).normalized()
+	var target:=p.global_position+Vector3(0.,5.,7.)
+	camera.global_position=camera.global_position.lerp(target,clampf(dt*7.,0.,1.))
+	camera.look_at(p.global_position+Vector3.UP*.9)
+func _unhandled_key_input(event:InputEvent)->void:
+	if not auto_keyboard or not playing:return
+	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode==KEY_SPACE:
+		seats[1].pet.jump_requested=true
+		return
+	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode in [KEY_E,KEY_B]:
+		last_reply=deliberate_local(1);status.text="Standalone review | E/B: deliberate interact\n"+last_reply
+func _stamp(p:ReviewHero)->void:p.power_t+=1.0
+func deliberate_local(slot:int)->String:
+	var p:=Policy.local_actor(self,slot)
+	if p==null:return "Denied: local seat not eligible"
+	_stamp(p)
+	return _interact(slot,p,false,0)
+func deliberate_remote(sender:int)->String:
+	var slot:=Policy.authenticated_remote_slot(self,sender)
+	var p:=Policy.actor_for_admitted_remote(self,sender)
+	if slot==0 or p==null:return "Denied: remote sender not admitted"
+	_stamp(p)
+	return _interact(slot,p,true,sender)
+func _interact(slot:int,p:CharacterBody3D,_remote:bool,_sender:int)->String:
+	var inp:Dictionary={"interact":true,"move":Vector3.ZERO}
+	var result:Dictionary=session.route_press(p,inp)
+	if not result.consumed:return "No interactable portal in front"
+	if result.transitioned:
+		var visit=controller.visits.active_visit(slot)
+		p.combat=guard if not visit.is_empty() else null
+		if slot==1:camera.global_position=p.global_position+Vector3(0.,5.,7.)
+	return str(result.reply)
+func save_review_position(slot:int)->Vector3:return session.saved_surface_checkpoint(slot)
+func recover_review_checkpoint(slot:int)->bool:
+	if not seats.has(slot):return false
+	var p=seats[slot].pet
+	_native_kettle(p,slot)
+	var ok:=session.confirm_kettle_recovery(slot)
+	if ok:
+		p.death_active=false;p.combat=null;p.ram_enabled=false;p.injury=3
+	return ok
+func remote_drive(sender:int,move:Vector3,ram:bool)->bool:
+	var slot=Policy.authenticated_remote_slot(self,sender)
+	var p=Policy.actor_for_admitted_remote(self,sender)
+	if slot==0 or not is_instance_valid(p) or not move.is_finite():return false
+	p.drive=move.slide(Vector3.UP).limit_length(1.0);p.ram_enabled=ram
+	return true
