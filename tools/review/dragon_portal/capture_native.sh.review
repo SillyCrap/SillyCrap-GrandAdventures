@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+set -eu
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+OUT="${1:-$ROOT/shots}"
+mkdir -p "$OUT"
+OUT="$(cd "$OUT" && pwd)"
+"${GODOT:-godot}" --disable-vsync --audio-driver Dummy --rendering-method gl_compatibility --path "$ROOT" res://review/dragon_review.tscn -- --capture "$OUT"

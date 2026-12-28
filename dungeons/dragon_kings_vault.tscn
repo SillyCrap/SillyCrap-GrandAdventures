@@ -1,0 +1,8 @@
+[gd_scene load_steps=2 format=3]
+[ext_resource type="Script" path="res://scripts/dungeons/dragon_kings_vault.gd" id="1"]
+[node name="DragonKingsVault" type="Node3D"]
+script=ExtResource("1")
+[node name="EntryMarker" type="Marker3D" parent="."]
+position=Vector3(0,0,1.7)
+[node name="ExitGate" type="Marker3D" parent="."]
+position=Vector3(0,0,0)

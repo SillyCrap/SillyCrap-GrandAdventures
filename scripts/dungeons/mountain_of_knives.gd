@@ -12,6 +12,10 @@ const CLIFF=preload("res://assets/models/kit/cliff_gate.glb")
 const BOULDERS=preload("res://assets/models/kit/boulders.glb")
 const CAVE_ROCK:Mesh=preload("res://assets/models/bog/cave_rock.res")
 const CLIFF_OVERHANG:Mesh=preload("res://assets/models/lantern/overhang.res")
+const CAVE_HONEY:Mesh=preload("res://assets/models/bog/cave_honey.res")
+const HONEY_OOZE=preload("res://shaders/honey_ooze.gdshader")
+const DIMENSION_HONEY=preload("res://shaders/dungeons/knives_dimensional_honey.gdshader")
+const SMOKE_PLUME=preload("res://scripts/props/smoke_plume.gd")
 const PLANKS=preload("res://assets/textures/painted/planks.png")
 const PLANKS_N=preload("res://assets/textures/painted/planks_n.png")
 const FOOTING=preload("res://assets/textures/cloud_dock_stone/footing_albedo.webp")
@@ -43,6 +47,19 @@ var _door:StaticBody3D
 var _mat:Dictionary={}
 var batched_static_meshes:=0
 var static_material_batches:=0
+var _terrain_noise:FastNoiseLite
+var _deep_honey_pockets: Array[Vector4]=[
+	Vector4(-.7,-11.1,10.4,5.5),
+	Vector4(1.8,-15.2,23.8,6.7),
+	Vector4(-1.1,-16.8,35.2,6.9),
+	Vector4(1.2,-18.4,44.2,5.2)
+]
+var _purple_plumes: Array[Node3D]=[]
+var _honey_visuals: Array[MeshInstance3D]=[]
+var _deep_visual_count:=0
+var _dimension_breath:=0.
+var _dimension_exhale:=0.
+var _dimension_honey_mat:ShaderMaterial
 func _ready()->void:
 	_materials()
 	_cavern()
@@ -145,11 +162,14 @@ func _material(c:Color,metal:=0.,rough:=.8,glow:=0.)->StandardMaterial3D:
 	if glow>0.:m.emission_enabled=true;m.emission=c;m.emission_energy_multiplier=glow
 	return m
 func _materials()->void:
-	var rock:=_material(Color(.49,.53,.57));rock.albedo_texture=ROCK;rock.normal_enabled=true;rock.normal_texture=ROCK_N;rock.normal_scale=.52;rock.uv1_triplanar=true;rock.uv1_scale=Vector3.ONE*.55;_mat.rock=rock
+	var rock:=_material(Color(.49,.53,.57));rock.albedo_texture=ROCK;rock.normal_enabled=true;rock.normal_texture=ROCK_N;rock.normal_scale=.52;rock.uv1_triplanar=true;rock.uv1_scale=Vector3.ONE*.55;rock.cull_mode=BaseMaterial3D.CULL_DISABLED;_mat.rock=rock
 	var snow:=_material(Color(.92,.95,.99));snow.albedo_texture=SNOW;snow.uv1_triplanar=true;snow.uv1_scale=Vector3.ONE*.8;_mat.snow=snow
 	var paving:=_material(Color(.64,.66,.67));paving.albedo_texture=FOOTING;paving.normal_enabled=true;paving.normal_texture=FOOTING_N;paving.normal_scale=.38;paving.uv1_triplanar=true;paving.uv1_scale=Vector3.ONE*.65;_mat.stone=paving;_mat.bronze=_material(Color(.53,.33,.15),.62,.45);_mat.gold=_material(Color(.80,.54,.18),.66,.31);_mat.jade=_material(Color(.24,.50,.36),.42,.34)
 	_mat.dark=_material(Color(.065,.09,.09),.15,.68);var timber:=_material(Color(.58,.45,.31),.03,.83);timber.albedo_texture=PLANKS;timber.normal_enabled=true;timber.normal_texture=PLANKS_N;timber.normal_scale=.45;timber.uv1_triplanar=true;timber.uv1_scale=Vector3.ONE*.72;_mat.wood=timber;_mat.rope=_material(Color(.31,.22,.12),0.,.89)
 	_mat.ember=_material(Color(.90,.35,.12),.05,.46,.72);_mat.glow=_material(Color(.23,.66,.44),.35,.31,.25);_mat.paper=_material(Color(.74,.50,.19),0.,.86);(_mat.glow as StandardMaterial3D).cull_mode=BaseMaterial3D.CULL_DISABLED;(_mat.snow as StandardMaterial3D).cull_mode=BaseMaterial3D.CULL_DISABLED;_mat.spark=_material(Color(.93,.63,.18),.10,.35,1.4)
+	var glacial:=rock.duplicate() as StandardMaterial3D;glacial.albedo_color=Color(.38,.52,.62);glacial.roughness=.39;glacial.metallic=.10;glacial.normal_scale=.36;_mat.ice=glacial
+	var deep:=rock.duplicate() as StandardMaterial3D;deep.albedo_color=Color(.23,.26,.31);deep.roughness=.89;_mat.deep_rock=deep
+	_mat.mineral=_material(Color(.21,.40,.35),.38,.34,.08)
 func _mesh(parent:Node3D,shape:Mesh,p:Vector3,mat:Material)->MeshInstance3D:
 	var n:=MeshInstance3D.new();n.mesh=shape;n.material_override=mat;parent.add_child(n);n.position=p;n.set_meta("knives_generated_static_candidate",true);return n
 func _box(parent:Node3D,p:Vector3,size:Vector3,mat:Material,solid:=false)->MeshInstance3D:
@@ -169,47 +189,38 @@ func _link(parent:Node3D,a:Vector3,b:Vector3,r:float,mat:Material)->MeshInstance
 func _light(parent:Node3D,p:Vector3,col:Color,e:float,r:float)->void:
 	var l:=OmniLight3D.new();l.light_color=col;l.light_energy=e;l.omni_range=r;l.shadow_enabled=false;parent.add_child(l);l.position=p
 func _cavern()->void:
-	# Genuine existing textured boulder silhouettes, irregular ledges, depth.
-	for i in range(20):
-		var z:=float(i)*2.85-5.0
-		for side in [-1,1]:
-			var rock:=BOULDERS.instantiate() as Node3D;add_child(rock);rock.position=Vector3(float(side)*(10.7+sin(i*1.37)*1.4),-2.7+sin(i*.7)*2.0,z);rock.scale=Vector3(7.8,13.5,6.5)*(1.+.12*sin(i*2.2));rock.rotation.y=float(i)*1.77
-	# Claude's real fractured cave rock/overhang meshes, fitted outside the
-	# walkable ledges using original AABB centers. No placeholder cylinders.
-	for i in range(7):
-		var z:=float(i)*8.0-2.0
-		for side in [-1,1]:
-			_borrow_rock(CAVE_ROCK,Vector3(float(side)*(14.7+sin(i*2.)*.9),4.5+sin(i)*.6,z),Vector3(.19,.58,.28),float(side)*(.17+.11*sin(i)))
-			_borrow_rock(CLIFF_OVERHANG,Vector3(float(side)*(12.1+sin(i*.9)*.7),11.5+sin(i*1.5)*1.2,z+1.1),Vector3(.37,.30,.36),float(side)*(-.21+.15*cos(i)))
-	# Jagged long cavern vault with a narrow skylight slit. Real varying
-	# triangulated rock surfaces and genuine jutting overhangs, not backdrop.
-	var st:=SurfaceTool.new();st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for side in [-1,1]:
-		for i in range(14):
-			for k in range(4):
-				var pts:Array[Vector3]=[]
-				for ix in [i,i+1]:
-					for kz in [k,k+1]:
-						var f:=float(kz)/4.
-						var z:=-5.+float(ix)*3.9
-						var x:=float(side)*lerpf(15.,2.1,f)+sin(float(ix)*2.1+float(kz)*1.4)*.85
-						var y:=lerpf(10.8,17.4,f)+sin(float(ix)*1.3+float(kz)*.9)*1.2
-						pts.append(Vector3(x,y,z))
-				for v:Vector3 in [pts[0],pts[1],pts[3],pts[0],pts[3],pts[2]]:
-					st.set_uv(Vector2(v.x,v.z)*.22);st.add_vertex(v)
-	st.generate_normals();var vault:=_mesh(self,st.commit(),Vector3.ZERO,_mat.rock);vault.name="FracturedNativeCaveVault"
-	# Deep green/amber abyss with actual moving emissive mineral shader.
-	var floor:=_box(self,Vector3(0.,-7.8,22.),Vector3(31.,.4,58.),_mat.dark,true)
-	var mat:=ShaderMaterial.new();var shader:=Shader.new()
-	shader.code="""shader_type spatial;
-render_mode unshaded;
-void fragment(){vec2 q=UV*vec2(14.,28.);float a=sin(q.x*2.1+sin(q.y*1.1-TIME*.75)*2.0);float b=sin(q.y*1.8+sin(q.x*.8+TIME*.3)*1.7);float v=pow(.5+.5*a*b,5.);ALBEDO=mix(vec3(.065,.13,.10),vec3(.72,.82,.27),v);EMISSION=ALBEDO*.5;}
-"""
-	mat.shader=shader;floor.material_override=mat
-	for z:float in [4.,12.,20.,29.,38.,45.]:
-		_light(self,Vector3(-4.,-3.,z),Color(.45,.93,.3),2.5,12.)
-		_light(self,Vector3(4.,-2.8,z),Color(.95,.62,.16),2.6,12.)
-		_light(self,Vector3(0.,8.0,z),Color(.75,.84,1.),3.3,18.)
+	# The actual collision catcher remains IDENTICAL to the tested build.
+	# It is not the floor players see: layered geology extends far below.
+	var catcher:=_box(self,Vector3(0.,-7.8,22.),Vector3(31.,.4,58.),_mat.dark,true)
+	catcher.name="UnchangedInvisibleReviewCatcher";catcher.hide()
+	_terrain_noise=FastNoiseLite.new()
+	_terrain_noise.seed=29117;_terrain_noise.frequency=.095
+	_terrain_noise.fractal_type=FastNoiseLite.FRACTAL_FBM
+	_terrain_noise.fractal_octaves=4
+	_terrain_noise.fractal_lacunarity=2.15
+	_terrain_noise.fractal_gain=.54
+	_depth_terrain()
+	# Existing authentic cave rock silhouettes, fitted to broad/outside
+	# terrain layers rather than repeated regular rows bordering a box.
+	var rng:=RandomNumberGenerator.new();rng.seed=98361
+	for side:int in [-1,1]:
+		for i in range(8):
+			var z:=-7.+float(i)*8.5+rng.randf_range(-1.8,1.6)
+			var x:=float(side)*(15.2+rng.randf_range(-1.0,3.2))
+			_borrow_geo(CAVE_ROCK,Vector3(x,3.+rng.randf_range(-4.5,2.8),z),Vector3(rng.randf_range(.19,.25),rng.randf_range(.51,.75),rng.randf_range(.26,.40)),rng.randf_range(-.65,.65),_mat.rock)
+			_borrow_geo(CLIFF_OVERHANG,Vector3(float(side)*(10.7+rng.randf_range(-.7,3.2)),10.5+rng.randf_range(-1.5,3.8),z+rng.randf_range(-1.6,1.6)),Vector3(rng.randf_range(.28,.45),rng.randf_range(.30,.47),rng.randf_range(.30,.44)),rng.randf_range(-.7,.7),_mat.rock)
+			# Lower strata visible beneath natural snowbound lip rather than
+			# rows of scenery props at equal heights.
+			_borrow_geo(CAVE_ROCK,Vector3(float(side)*(11.4+rng.randf_range(.2,3.4)),-11.+rng.randf_range(-4.,1.),z+rng.randf_range(-2.,2.)),Vector3(.15+rng.randf_range(0.,.09),.37+rng.randf_range(0.,.19),.24+rng.randf_range(0.,.11)),rng.randf_range(-.55,.55),_mat.deep_rock)
+	# Closed distant irregular geography beyond the real traversable ledges.
+	for z:float in [-12.,61.]:
+		for x:float in [-11.5,.7,12.4]:
+			_borrow_geo(CAVE_ROCK,Vector3(x,3.8,z),Vector3(.30,.75,.30),PI*.5+rng.randf_range(-.32,.32),_mat.deep_rock)
+	_layered_vault()
+	_distant_cliff_temple()
+	_dimensional_honey_depth()
+	# No ambient cavern fill: only visible practical lamps, jade and
+	# the honey's localized underglow illuminate the geology.
 func _borrow_rock(mesh:Mesh,center:Vector3,scale_:Vector3,yaw:float)->void:
 	var n:=_mesh(self,mesh,Vector3.ZERO,_mat.rock)
 	n.scale=scale_;n.rotation.y=yaw;n.position=center-n.basis*mesh.get_aabb().get_center()
@@ -217,6 +228,7 @@ func _borrow_rock(mesh:Mesh,center:Vector3,scale_:Vector3,yaw:float)->void:
 	n.remove_meta("knives_generated_static_candidate")
 func _island(center:Vector3,size:Vector2)->void:
 	_box(self,center+Vector3.DOWN*.28,Vector3(size.x,.56,size.y),_mat.rock,true)
+	_precipice_beneath_ledge(center,size)
 	# Individually irregular snow dusted pavers and source rocky silhouettes.
 	for x in range(int(size.x)):
 		for z in range(int(size.y)):
@@ -332,7 +344,7 @@ func _lantern(p:Vector3)->void:
 		_link(root,Vector3(cos(a)*.16,-.35,sin(a)*.16),Vector3(cos(a)*.33,0.,sin(a)*.33),.012,_mat.gold)
 		_link(root,Vector3(cos(a)*.33,0.,sin(a)*.33),Vector3(cos(a)*.16,.35,sin(a)*.16),.012,_mat.gold)
 	_link(root,Vector3(0,-.41,0),Vector3(0,-.70,0),.026,_mat.gold)
-	_light(root,Vector3.ZERO,Color(1.,.4,.12),.8,4.)
+	_light(root,Vector3.ZERO,Color(1.,.58,.25),2.5,8.0)
 func _temple_architecture()->void:
 	# Actual repo curved Chinese roof donor models, not generic cubes.
 	for p:Vector3 in [Vector3(0.,0.,38.2),Vector3(-5.8,1.8,19.9),Vector3(6.4,1.3,39.9)]:
@@ -348,6 +360,10 @@ func _temple_architecture()->void:
 	for i in range(11):
 		var z:=4.+float(i)*3.8;var side:float=-1. if i%2==0 else 1.
 		_lantern(Vector3(side*4.65,3.8+sin(i*.7)*.6,z))
+	_lantern(Vector3(-2.3,2.25,.8))
+	_lantern(Vector3(2.5,2.25,15.8))
+	_lantern(Vector3(-2.7,2.25,28.6))
+	_lantern(Vector3(2.5,2.4,43.7))
 	# Overhead hanging paper talisman strips, original abstract engraving.
 	for z:float in [5.,19.,38.]:
 		_link(self,Vector3(-8.,6.6,z),Vector3(0.,5.8,z),.04,_mat.rope);_link(self,Vector3(0.,5.8,z),Vector3(8.,6.6,z),.04,_mat.rope)
@@ -455,3 +471,256 @@ func _snow_drift(center:Vector3,radii:Vector2,seed:int)->void:
 		for v:Vector3 in [middle,b,a]:
 			st.set_uv(Vector2(v.x,v.z));st.set_normal(Vector3.UP);st.add_vertex(v)
 	_mesh(self,st.commit(),Vector3.ZERO,_mat.snow)
+
+func _borrow_geo(mesh:Mesh,center:Vector3,scale_:Vector3,yaw:float,mat:Material)->MeshInstance3D:
+	var n:=_mesh(self,mesh,Vector3.ZERO,mat);n.scale=scale_;n.rotation.y=yaw
+	n.position=center-n.basis*mesh.get_aabb().get_center()
+	n.remove_meta("knives_generated_static_candidate")
+	n.name="AuthenticLayeredCliffSource"
+	_deep_visual_count+=1
+	return n
+
+## Natural deeply cut broken rock terrain. The actual hazard/recovery
+## collision floor is a separate invisible existing catcher, not this art.
+func _depth_y(x:float,z:float)->float:
+	var centerline:=1.7*sin((z-5.)*.095)+1.1*sin(z*.21)
+	var cross:=absf(x-centerline)
+	var y:=-23.7+pow(clampf(cross/14.,0.,1.),1.35)*15.7
+	y+=_terrain_noise.get_noise_2d(x,z)*6.8
+	y+=sin(z*.42+x*.61)*.9+sin(x*1.4-z*.61)*.46
+	# Carved organic basins in actual terrain for fitted real honey material.
+	for pool:Vector4 in _deep_honey_pockets:
+		var d:=Vector2((x-pool.x)/(pool.w*.76),(z-pool.z)/pool.w).length()
+		if d<1.30:
+			var lip:=pool.y-.65+1.35*smoothstep(.72,1.05,d)+_terrain_noise.get_noise_2d(x*1.4,z*1.4)*.37
+			y=lerpf(lip,y,smoothstep(1.02,1.30,d))
+	return y
+func _stone_vertex(st:SurfaceTool,p:Vector3)->void:
+	st.set_uv(Vector2(p.x*.24,p.z*.24+p.y*.12));st.add_vertex(p)
+func _depth_terrain()->void:
+	var st:=SurfaceTool.new();st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	const NX=44
+	const NZ=76
+	for x:int in range(NX):
+		for z:int in range(NZ):
+			var pts:Array[Vector3]=[]
+			for dx in [0,1]:
+				for dz in [0,1]:
+					var px:=-22.+float(x+dx)*44./float(NX)
+					var pz:=-14.+float(z+dz)*80./float(NZ)
+					pts.append(Vector3(px,_depth_y(px,pz),pz))
+			if (x+z)%2==0:
+				for p:Vector3 in [pts[0],pts[1],pts[3],pts[0],pts[3],pts[2]]:_stone_vertex(st,p)
+			else:
+				for p:Vector3 in [pts[0],pts[1],pts[2],pts[1],pts[3],pts[2]]:_stone_vertex(st,p)
+	st.generate_normals()
+	var floor:=_mesh(self,st.commit(),Vector3.ZERO,_mat.deep_rock);floor.name="DeepFracturedGeologicalRavine"
+	_deep_visual_count+=1
+	# Separate exact source rock shelf overhangs in the lower terrain,
+	# positioned at irregular gorge coordinates outside the bridge path.
+	var rng:=RandomNumberGenerator.new();rng.seed=80231
+	for i in range(23):
+		var side:float=-1. if i%2==0 else 1.
+		var z:=rng.randf_range(-8.,55.)
+		var x:=side*rng.randf_range(8.7,14.8)
+		var y:=_depth_y(x,z)+rng.randf_range(-.45,1.1)
+		_borrow_geo(CLIFF_OVERHANG,Vector3(x,y,z),Vector3(rng.randf_range(.13,.24),rng.randf_range(.12,.24),rng.randf_range(.15,.27)),rng.randf_range(-PI,PI),_mat.deep_rock)
+
+## Detailed strata beneath the real walkable slab: visually ties each
+## unchanged route island to the precipitous mountain instead of floaters.
+func _precipice_beneath_ledge(center:Vector3,size:Vector2)->void:
+	var radii:=size*.5
+	var rings:Array[Array]=[]
+	var heights:Array[float]=[-.31,-1.6,-3.7,-7.5,-11.8,-16.7,-22.4]
+	for ring:int in range(heights.size()):
+		var row:Array[Vector3]=[]
+		for i in range(40):
+			var a:=float(i)*TAU/40.
+			# Rounded rock rectangle at actual slab lip, steep irregular
+			# inward taper into rock field; no extra navigable platform.
+			var c:=cos(a);var sn:=sin(a)
+			var sx:=signf(c)*pow(absf(c),.43);var sz:=signf(sn)*pow(absf(sn),.43)
+			var f:=1.-float(ring)*.075
+			var rough:=.86+.18*sin(a*5.+center.z*.43+ring*.89)+.12*cos(a*9.1-ring*1.3)
+			if ring==0:rough=.98+.035*sin(a*7.+center.z)
+			var px:=center.x+sx*radii.x*f*rough
+			var pz:=center.z+sz*radii.y*f*rough
+			var py:=center.y+heights[ring]+(0. if ring==0 else .55*sin(a*3.4+ring*1.31))
+			row.append(Vector3(px,py,pz))
+		rings.append(row)
+	var st:=SurfaceTool.new();st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in range(rings.size()-1):
+		for j in range(40):
+			var k:=(j+1)%40
+			var a:Vector3=rings[i][j];var b:Vector3=rings[i+1][j];var c:Vector3=rings[i+1][k];var d:Vector3=rings[i][k]
+			for v:Vector3 in [a,b,c,a,c,d]:_stone_vertex(st,v)
+	st.generate_normals();var rock:=_mesh(self,st.commit(),Vector3.ZERO,_mat.rock)
+	rock.name="LayeredNaturalPrecipiceBelowPlayableLedge";_deep_visual_count+=1
+	# Genuine exposed fractured rock strata/scoured oversnow ledges.
+	for side:int in [-1,1]:
+		for j in range(4):
+			var z:=center.z+lerpf(-radii.y*.75,radii.y*.74,float(j)/3.)
+			var x:=center.x+float(side)*(radii.x*.89+.40*sin(j*2.+center.z))
+			var shelf_center:=Vector3(x,-1.3-.46*cos(j*1.3),z)
+			_borrow_geo(CLIFF_OVERHANG,shelf_center,Vector3(.075,.075,.09),float(side)*(.1+.2*sin(j)),_mat.rock)
+			# Frosted actual mesh-derived glacial facets, positioned below
+			# original floor edge rather than changing walkable terrain.
+			if j%2==0:_borrow_geo(CLIFF_OVERHANG,shelf_center+Vector3.UP*.17,Vector3(.055,.044,.06),float(side)*(.1+.2*sin(j)),_mat.ice)
+			var snow_center:=Vector3(center.x+float(side)*(radii.x+.16+.13*sin(j*2.)),center.y-.33,z)
+			_borrow_geo(CLIFF_OVERHANG,snow_center,Vector3(.047,.030,.060),float(side)*(.24+.22*sin(j)),_mat.snow)
+
+func _layered_vault()->void:
+	var st:=SurfaceTool.new();st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for side:int in [-1,1]:
+		for i in range(25):
+			for k in range(7):
+				var pts:Array[Vector3]=[]
+				for iz in [i,i+1]:
+					for ix in [k,k+1]:
+						var f:=float(ix)/7.
+						var z:=-14.+float(iz)*3.2
+						var x:=float(side)*lerpf(20.,2.0,pow(f,.82)) + _terrain_noise.get_noise_2d(z*1.3,float(ix)*9.+side*12.)*2.2
+						var y:=lerpf(10.2,21.2,pow(f,.65)) + _terrain_noise.get_noise_2d(z*1.4,ix*6.+side*7.)*3.1
+						pts.append(Vector3(x,y,z))
+				for v:Vector3 in [pts[0],pts[1],pts[3],pts[0],pts[3],pts[2]]:_stone_vertex(st,v)
+	st.generate_normals();var roof:=_mesh(self,st.commit(),Vector3.ZERO,_mat.rock)
+	roof.name="LayeredNaturalCaveVault";_deep_visual_count+=1
+	# Tall ice deposits and jagged hanging frozen runoff among actual
+	# source overhangs. Faceted cones are translucent-looking decorative
+	# crystals here, not substituted cliff silhouettes.
+	var rng:=RandomNumberGenerator.new();rng.seed=5212
+	for i in range(19):
+		var side:float=-1. if i%2==0 else 1.
+		var x:=side*rng.randf_range(7.8,13.8)
+		var z:=rng.randf_range(-6.,52.)
+		var h:=rng.randf_range(1.6,4.4)
+		var n:=_cyl(self,Vector3(x,12.4-h*.45,z),rng.randf_range(.3,.85),.025,h,_mat.ice,5)
+		n.rotation.z=rng.randf_range(-.24,.24)
+		n.rotation.x=rng.randf_range(-.18,.18)
+
+func _distant_cliff_temple()->void:
+	# Actual source roof donor silhouettes embedded in supported rock
+	# shelves well beyond bridge walk/jump reach. No navigation marker.
+	var shelves:Array[Vector3]=[Vector3(-12.5,4.1,12.5),Vector3(-14.1,5.6,28.5),Vector3(12.8,4.8,25.0),Vector3(14.0,6.0,44.7)]
+	for i in range(shelves.size()):
+		var at:=shelves[i]
+		_borrow_geo(CAVE_ROCK,at+Vector3.DOWN*3.9,Vector3(.14,.32,.18),.16*sin(i*2.),_mat.rock)
+		for k in range(3):
+			_box(self,at+Vector3.DOWN*(.35+float(k)*.27),Vector3(4.8+float(k)*.55,.30,3.8+float(k)*.30),_mat.rock)
+		var temple:=GATE.instantiate() if i%2==0 else CLIFF.instantiate()
+		add_child(temple);temple.position=at;temple.rotation.y=PI*.5 if at.x<0. else -PI*.5
+		temple.scale=Vector3.ONE*(9.5 if i%2==0 else 8.)
+		_box(self,at+Vector3(0.,1.4,0.),Vector3(2.7,2.8,.65),_mat.stone)
+		_light(self,at+Vector3(0.,1.1,.8),Color(1.,.59,.23),1.9,6.)
+	# Remote decorative suspended footways read as terrain-scale context,
+	# well outside the actual bridge collision and optional no-waypoint routes.
+	_scenic_bridge(shelves[0]+Vector3(1.2,0.,1.3),shelves[1]+Vector3(1.2,0.,-1.2))
+	_scenic_bridge(shelves[2]+Vector3(-1.1,0.,1.4),shelves[3]+Vector3(-1.1,0.,-1.3))
+func _scenic_bridge(a:Vector3,b:Vector3)->void:
+	var length:float=a.distance_to(b);var dir:Vector3=(b-a).normalized()
+	var across:Vector3=Vector3(-dir.z,0.,dir.x).normalized()
+	var steps:=ceili(length/.48)
+	var last:Array[Vector3]=[]
+	for i in range(steps+1):
+		var t:=float(i)/float(steps);var point:=a.lerp(b,t)-Vector3.UP*(1.2*sin(t*PI))
+		var plank:=_box(self,point,Vector3(1.5,.10,.46),_mat.wood);plank.rotation.y=atan2(dir.x,dir.z)
+		var row:Array[Vector3]=[]
+		for side:int in [-1,1]:
+			var edge:=point+across*float(side)*.70+Vector3.UP*.63;row.append(edge)
+			if i%3==0:_cyl(self,edge-Vector3.UP*.33,.035,.055,.68,_mat.rope)
+			if i>0:_link(self,last[row.size()-1],edge,.027,_mat.rope)
+		last=row
+
+func _dimensional_honey_depth()->void:
+	# Original shared honey optics and exact owner-provided Honey Bog
+	# sculpt. Purple eddies are a small shader derivative in the amber
+	# liquid; source shader, source mesh and source smoke never overwritten.
+	var mat:=ShaderMaterial.new();mat.shader=DIMENSION_HONEY;_dimension_honey_mat=mat
+	mat.set_shader_parameter("below",.48)
+	mat.set_shader_parameter("lake",.34)
+	mat.set_shader_parameter("purple_strength",.17)
+	mat.set_shader_parameter("comes",Vector2(.25,1.).normalized())
+	for pool:Vector4 in _deep_honey_pockets:
+		var st:=SurfaceTool.new();st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var rows:Array[Array]=[]
+		for ring:int in range(10):
+			var radius:=float(ring+1)/10.
+			var arr:Array[Vector3]=[]
+			for i in range(64):
+				var a:=float(i)*TAU/64.
+				var wiggle:=1.+.075*sin(a*5.+pool.z*.4)+.06*cos(a*8.-pool.z*.23)
+				var x:=pool.x+cos(a)*pool.w*.76*radius*wiggle
+				var z:=pool.z+sin(a)*pool.w*radius*wiggle
+				var y:=pool.y+(.105*sin(x*.86+z*.62)+.054*cos(x*1.15-z*.70)+.032*sin(a*5.+pool.z))*radius-.18*pow(radius,6.)
+				arr.append(Vector3(x,y,z))
+			rows.append(arr)
+		for j in range(64):
+			var k:=(j+1)%64
+			_honey_vertex(st,Vector3(pool.x,pool.y,pool.z),0.,.85)
+			_honey_vertex(st,rows[0][j],.08,.84)
+			_honey_vertex(st,rows[0][k],.08,.84)
+		for ring in range(9):
+			var under:=float(ring+1)/10.;var over:=float(ring+2)/10.
+			for j in range(64):
+				var k:=(j+1)%64
+				_honey_vertex(st,rows[ring][j],under,1.-under*.69)
+				_honey_vertex(st,rows[ring+1][j],over,1.-over*.69)
+				_honey_vertex(st,rows[ring+1][k],over,1.-over*.69)
+				_honey_vertex(st,rows[ring][j],under,1.-under*.69)
+				_honey_vertex(st,rows[ring+1][k],over,1.-over*.69)
+				_honey_vertex(st,rows[ring][k],under,1.-under*.69)
+		# Explicit upright normals and source honey vertex-color fields.
+		var honey:=_mesh(self,st.commit(),Vector3.ZERO,mat)
+		honey.name="OrganicGoldHoneyPoolPurpleEddies";honey.remove_meta("knives_generated_static_candidate");honey.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_honey_visuals.append(honey);_deep_visual_count+=1
+		# Claude's original smoke plume asset/shader/texture. Retint actual
+		# puffs purple and keep them below the bridge, not a fake whole box.
+		for s:int in [-1,1]:
+			var pos:=Vector3(pool.x+float(s)*pool.w*.32,pool.y+.20,pool.z+float(s)*pool.w*.25)
+			var plume:=SMOKE_PLUME.new().build(pos,"kiln")
+			plume.how=plume.how.duplicate(true)
+			plume.how.up=.84;plume.how.hot=.64;plume.how.life=5.0;plume.how.thick=.22;plume.how.mix=.12;plume.how.grow=.17
+			plume.tint=Color(.34,.24,.46,.26);plume.name="ClaudePurpleHoneySmokePlume"
+			add_child(plume);_purple_plumes.append(plume)
+		_light(self,Vector3(pool.x,pool.y+.40,pool.z),Color(.95,.56,.22),1.6,8.)
+		_light(self,Vector3(pool.x+2.,pool.y+.25,pool.z+1.),Color(.49,.28,.66),.6,5.5)
+	var flow:=ShaderMaterial.new();flow.shader=HONEY_OOZE
+	# Original Liquid.running(2.6) exact values from bog cave.
+	for k:String in ["speed","fold","drawn","broad","dense","backlit"]:
+		flow.set_shader_parameter(k,{"speed":7.0,"fold":2.0,"drawn":.45,"broad":2.4,"dense":4.42,"backlit":.07}[k])
+	for j in range(3):
+		var side:float=-1. if j%2==0 else 1.
+		var pos:=Vector3(side*7.2,-9.2-float(j)*1.4,12.0+float(j)*11.6)
+		var ooze:=_borrow_geo(CAVE_HONEY,pos,Vector3(.82,1.42,.78),side*.42,flow)
+		ooze.name="ExactBogCaveHoneySculptRunoff";ooze.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_honey_visuals.append(ooze)
+
+func _honey_vertex(st:SurfaceTool,p:Vector3,radius:float,depth:float)->void:
+	st.set_uv(Vector2(p.x,p.z)*.12)
+	var slope_x:=.090*cos(p.x*.86+p.z*.62)-.062*sin(p.x*1.15-p.z*.70)
+	var slope_z:=.065*cos(p.x*.86+p.z*.62)+.038*sin(p.x*1.15-p.z*.70)
+	st.set_normal(Vector3(-slope_x*radius,1.,-slope_z*radius).normalized())
+	st.set_color(Color(1.,1.,smoothstep(.80,1.0,radius),depth))
+	st.add_vertex(p)
+
+
+## Reusable dimensional inhale/hold/exhale driver calls this visual-only
+## seam; the shared phase owner controls time. Never changes collision,
+## hazard phase, actor transform, checkpoint, receipt or the camera.
+func set_dungeon_breath(pressure:float,exhaling:float)->void:
+	if not is_finite(pressure) or not is_finite(exhaling):return
+	var value:=clampf(pressure,0.,1.);var flag:=clampf(exhaling,0.,1.)
+	if absf(value-_dimension_breath)<.012 and absf(flag-_dimension_exhale)<.012:return
+	_dimension_breath=value;_dimension_exhale=flag
+	if is_instance_valid(_dimension_honey_mat):
+		_dimension_honey_mat.set_shader_parameter("dimensional_breath",_dimension_breath)
+		_dimension_honey_mat.set_shader_parameter("dimensional_exhale",_dimension_exhale)
+	for plume:Node3D in _purple_plumes:
+		if is_instance_valid(plume):
+			# Actual existing plume simulation emits along its own up vector.
+			# Inhale tilts into the deeper local ravine and slows upward flow;
+			# exhale leans toward approach, rises and loosens. Existing particle
+			# trails continue naturally. No gameplay bodies are moved.
+			plume.rotation.x=lerpf(.10+.29*value,-.12-.19*value,flag)
+			plume.how.up=lerpf(.84-.31*value,.90+.43*value,flag)
+			plume.tint=Color(.32+.05*value,.23+.04*value,.44+.06*value,.24+.08*value)

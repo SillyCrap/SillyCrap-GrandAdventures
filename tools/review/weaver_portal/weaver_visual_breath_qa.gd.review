@@ -1,0 +1,68 @@
+extends SceneTree
+var d:Node3D
+var checks:=0
+var fails:=0
+func _initialize()->void:run.call_deferred()
+func check(ok:bool,label:String)->void:
+ checks+=1
+ if ok:print("PASS ",label)
+ else:fails+=1;push_error(label)
+func ticks(n:int)->void:
+ for i in range(n):await physics_frame
+func deck_hit(i:int)->bool:
+ var mid:Vector3=d.to_global((d.START[i]+d.FINISH[i])*.5)
+ var rq:=PhysicsRayQueryParameters3D.create(mid+Vector3.UP*1.5,mid-Vector3.UP*.7,1)
+ var h:Dictionary=d.get_world_3d().direct_space_state.intersect_ray(rq)
+ return not h.is_empty() and h.collider==d._bridges[i]
+func run()->void:
+ d=load("res://dungeons/weaver_maidens_loom.tscn").instantiate();d.position=Vector3(0,0,90);root.add_child(d)
+ check(d._honey_visual_material.shader.resource_path=="res://shaders/honey_pool.gdshader","exact Claude Honey Pool shader used")
+ check(d._honey_fall_paints.size()==3,"three authored actual native honey cascades")
+ for m:ShaderMaterial in d._honey_fall_paints:check(m.shader.resource_path=="res://shaders/honey_ooze.gdshader","exact Claude Honey Ooze material")
+ var sm:ShaderMaterial=d._purple_swirl.multimesh.mesh.material
+ check(sm.shader.resource_path=="res://shaders/smoke_plume.gdshader" and sm.get_shader_parameter("billow").resource_path=="res://assets/textures/weather/smoke_billow.png","exact original smoke shader and billow atlas on purple swirls")
+ var basin:=d.find_child("NativeHoneyBasin",true,false)
+ check(basin.find_children("*","CollisionObject3D",true,false).is_empty(),"out of bounds honey art adds no collision/recovery policy")
+ check(d._scenery_workshops.size()==6,"six different visual-only distant weaving workshops")
+ for n:Node3D in d._scenery_workshops:check(n.find_children("*","CollisionObject3D",true,false).is_empty(),"distant workshop art geometry stays noninteractive")
+ var posts:=0
+ var intact:=true
+ for n:Node3D in d.find_children("*","Node3D",true,false):
+  if n.has_meta("weaver_landing_lantern"):
+   posts+=1
+   intact=intact and n.find_children("*","OmniLight3D",true,false).size()==2 and n.find_children("*","CollisionObject3D",true,false).is_empty()
+ check(posts==16 and intact,"all sixteen landing lantern fixtures have two local lights and add no collision")
+ for i in range(4):
+  check(d._bridges[i].find_children("*","OmniLight3D",true,false).size()==2,"two genuine rail lights attached to moving bridge "+str(i))
+ check(d.find_children("*","DirectionalLight3D",true,false).is_empty(),"no artificial sky or ambient directional flood inside dwelling")
+ d.begin(1)
+ for i in range(4):d._deployed[i]=true
+ await ticks(130)
+ var positions:Array[Transform3D]=[]
+ for i in range(4):
+  check(deck_hit(i),"deployed real bridge collision before breathing "+str(i));positions.append(d._bridges[i].global_transform)
+ d.set_dungeon_breath(0.,0.);await ticks(2)
+ var p0:Vector3=d._purple_swirl_positions[11]
+ var depth0:float=d._honey_visual_material.get_shader_parameter("below")
+ d.set_dungeon_breath(1.,0.);await ticks(3)
+ var p1:Vector3=d._purple_swirl_positions[11]
+ check(p1.distance_to(Vector3(-16,-5.1,-5)) < p0.distance_to(Vector3(-16,-5.1,-5))-.24,"actual purple smoke draws inward on inhale")
+ check(d._honey_visual_material.get_shader_parameter("below")>depth0+.1,"native honey optical depth responds to inhale")
+ for i in range(4):
+  check(is_equal_approx(d._mat["silk_"+str(i)].get_shader_parameter("dimension_breath"),1.),"visual enchanted cloth breath "+str(i))
+ d.set_dungeon_breath(0.,1.);await ticks(3)
+ check(d._purple_swirl_positions[11].distance_to(Vector3(-16,-5.1,-5)) > p1.distance_to(Vector3(-16,-5.1,-5))+.24,"native purple smoke expands outward on exhale")
+ for i in range(4):
+  check(deck_hit(i) and d._bridges[i].global_transform.is_equal_approx(positions[i]),"physical bridge unchanged through inhale/exhale "+str(i))
+ d.clear_dungeon_breath_override();d._clock=0.
+ await ticks(239)
+ check(d._breath_amount>.98 and d._breath_exhaling==0.,"local inhale completes over four seconds")
+ await ticks(90)
+ check(d._breath_amount>.98 and d._breath_exhaling==0.,"local holds at full lung pressure")
+ await ticks(241)
+ check(d._breath_amount<.70 and d._breath_exhaling==1.,"local six-second exhale underway")
+ await ticks(149)
+ check(d._breath_amount<.02,"local phase returns to relaxed state")
+ check(d.end(1),"visual breath cannot prevent seat release/reset")
+ print("WEAVER VISUAL BREATH ",checks-fails,"/",checks," native checks; batch stats ",d.visual_batch_stats)
+ quit(1 if fails else 0)

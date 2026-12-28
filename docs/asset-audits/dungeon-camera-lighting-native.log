@@ -1,0 +1,24 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS outdoor sun overlap blocks lease
+PASS failed isolation leaves camera intact
+PASS dedicated layer excluded from actual exterior sun
+PASS invalid combined layer refused
+PASS seat A distinct lease
+PASS dark view no ambient light
+PASS no fake sky reflection fill
+PASS no broad fog emission or ambient injection
+PASS dark background
+PASS outside view and global WorldEnvironment untouched
+PASS no duplicate active lease
+PASS seat B separate dark lease
+PASS per-camera distinct environment resources
+PASS seat A exact original restored
+PASS seat B still inside dark lease
+PASS don't overwrite newer camera system environment
+PASS release idempotent no lease
+PASS camera doesn't render isolated layer refused
+PASS prior null valid
+PASS restore exact null prior
+PASS ordinary world lighting remains unchanged
+DUNGEON CAMERA LIGHTING QA 21/21

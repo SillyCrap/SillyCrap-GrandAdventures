@@ -46,12 +46,50 @@ func run()->void:
 	var cave_clear:=true
 	for decor:MeshInstance3D in d._borrowed_rocks:
 		if gameplay_bounds.intersects(decor.global_transform*decor.get_aabb()):cave_clear=false
-	check(cave_clear and d._borrowed_rocks.size()==21,"native authored cave and overhang donor bounds do not invade physical player/camera route")
+	check(cave_clear and d._borrowed_rocks.size()==25,"native authored cave and overhang donor bounds do not invade physical player/camera route")
 	var min_radius:float=INF
 	var shell:=d.get_node("ContinuousRockBank") as MeshInstance3D
 	var verts:PackedVector3Array=shell.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
 	for v:Vector3 in verts:min_radius=minf(min_radius,Vector2(v.x,v.z-14.).length())
 	check(min_radius>17.2,"continuous actual cave skirt outside basin/playable floor radius")
+	var shore:=d.get_node("LayeredCavernShore") as MeshInstance3D
+	var shoreline:PackedVector3Array=shore.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var shore_min:float=INF
+	for v:Vector3 in shoreline:shore_min=minf(shore_min,Vector2(v.x,v.z-14.).length())
+	check(shore_min>14.0,"shore mesh stays beyond actual bell islands")
+	var covered:=true
+	for m:MeshInstance3D in d._cavern_surfaces:
+		if m.mesh==null or m.mesh.get_surface_count()!=1:covered=false
+	check(covered and d._cavern_surfaces.size()>40,"actual cavern shoreline, enclosing wall/vault and >40 sculpted flowstone rock surfaces")
+	var tinted:=true
+	for decor:Node3D in d._rock_dressing:
+		for m:MeshInstance3D in decor.find_children("*","MeshInstance3D",true,false):
+			if m.material_override!=d._cliff:tinted=false
+	check(tinted,"all authentic snowy donor geometry receives cave stone PBR, no snow material remains")
+	var liquid_assets:=true
+	for fall:MeshInstance3D in d._native_honey_falls:
+		if fall.mesh.resource_path!="res://assets/models/bog/cave_honey.res" or fall.material_override.shader.resource_path!="res://shaders/honey_ooze.gdshader":liquid_assets=false
+	check(liquid_assets and d._native_honey_falls.size()==2,"real Claude cave_honey mesh and original ooze shader are the two native waterfalls")
+	check(d._flow.shader.resource_path=="res://shaders/dungeons/cauldron_honey_pool.gdshader" and d._flow.shader.code.contains("honey_light.gdshaderinc"),"lake uses derived real game honey optics with purple current")
+	check(d._native_haze.multimesh.instance_count==48 and d._native_haze.material_override.get_shader_parameter("billow").resource_path=="res://assets/textures/weather/smoke_billow.png","native cloud reuse exact game smoke texture and actual instanced path haze")
+	var env:Environment=d.get_dungeon_camera_environment()
+	check(env!=null and env.ambient_light_source==Environment.AMBIENT_SOURCE_DISABLED and is_zero_approx(env.ambient_light_energy) and d.find_children("*","DirectionalLight3D",true,false).is_empty(),"dark camera environment has no ambient or directional/world fill")
+	check(d.find_children("*","WorldEnvironment",true,false).is_empty(),"no global dungeon environment changes another outside seat")
+	check(d._honey_underlights.size()==7 and d._local_crystal_lights.size()==6 and d._honey_underlights[0].position.y< -2.02,"actual bounded honey under-light and mineral local sources")
+	var bounded:=true
+	for lamp:OmniLight3D in d.find_children("*","OmniLight3D",true,false):
+		if lamp.omni_range>8.3:bounded=false
+	check(bounded,"actual lights all have bounded localized reach rather than global fill")
+	var before:Vector3=actor.global_position
+	var gate_before:Vector3=d._gate.position
+	d.set_dungeon_breath(1.0,0.0)
+	check(is_equal_approx(float(d._mist.get_shader_parameter("breath")),1.0) and is_equal_approx(float(d._flow.get_shader_parameter("chamber_pressure")),1.0),"external inhale/hold pressure drives native honey and haze")
+	d.set_dungeon_breath(0.5,1.0)
+	check(float(d._mist.get_shader_parameter("thick"))>.2 and is_equal_approx(float(d._flow.get_shader_parameter("chamber_exhale")),1.0),"external exhale advances subtle purple honey current and haze")
+	d.set_dungeon_breath(0.0,1.0)
+	check(is_zero_approx(float(d._flow.get_shader_parameter("chamber_exhale"))),"exhale envelope returns smoothly to neutral at cycle boundary")
+	check(actor.global_position==before and d._gate.position==gate_before,"atmosphere modifies neither character nor gate physics")
+	d.set_dungeon_breath(0.0,0.0)
 	var bridge_floor:=root.world_3d.direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(6.9,3,13),Vector3(6.9,-3,13),1))
 	var gap_floor:=root.world_3d.direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(6.9,3,16),Vector3(6.9,-3,16),1))
 	check(not bridge_floor.is_empty() and absf(bridge_floor.position.y)<0.08,"authentic stone bridge has physical dry crossing support")

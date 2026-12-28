@@ -1,0 +1,5 @@
+Review must use a new directory outside the repository
+Review must use a new directory outside the repository
+Already existing output exit=1; inside source exit=1
+Missing or changed exact repository input; revalidate: scripts/dungeons/dungeon_catalog.gd
+Changed exact dependency exit=1; output never created

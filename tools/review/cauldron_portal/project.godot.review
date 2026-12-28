@@ -8,3 +8,13 @@ window/size/viewport_height=720
 [rendering]
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
+
+[shader_globals]
+liquid_now={
+"type": "float",
+"value": 0.0
+}
+window_dusk={
+"type": "float",
+"value": 0.3
+}

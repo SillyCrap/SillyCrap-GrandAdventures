@@ -1,0 +1,23 @@
+extends SceneTree
+const Review=preload("res://review/hall_portal_review.tscn")
+func _initialize()->void:run.call_deferred()
+func shot(review:Node3D,name:String,at:Vector3,target:Vector3,out:String,fov:=66.)->void:
+	review.camera.global_position=at;review.camera.fov=fov;review.camera.look_at(target)
+	for i in range(3):await RenderingServer.frame_post_draw
+	var im:=root.get_texture().get_image()
+	if im!=null and not im.is_empty():
+		var err:=im.save_png(out.path_join(name+".png"))
+		print("actual native viewport ",name," ",im.get_width(),"x",im.get_height()," result ",err)
+func run()->void:
+	var review:=Review.instantiate();root.add_child(review);review.auto_keyboard=false
+	for i in range(230):
+		if review.playing:break
+		await physics_frame
+	if not review.playing:push_error("real native review not ready");quit(1);return
+	review.set_process(false)
+	var out:=OS.get_cmdline_user_args()[0]
+	var interior:Node3D=review.interior_root
+	await shot(review,"KnivesDeepRavineNative",interior.to_global(Vector3(3.55,5.4,5.9)),interior.to_global(Vector3(0.,-4.2,25.)),out,73.)
+	await shot(review,"KnivesHoneyBelowBridgeNative",interior.to_global(Vector3(4.6,1.4,11.8)),interior.to_global(Vector3(-1.4,-10.5,18.7)),out,70.)
+	await shot(review,"KnivesDeepHoneySwirlsNative",interior.to_global(Vector3(4.8,-3.8,21.3)),interior.to_global(Vector3(.3,-14.2,26.8)),out,72.)
+	quit()

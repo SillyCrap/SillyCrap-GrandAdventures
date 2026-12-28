@@ -21,6 +21,11 @@ const PATH_N=preload("res://assets/shared/world_detail/stony_dirt_path_normal.we
 const PATH_R=preload("res://assets/shared/world_detail/stony_dirt_path_roughness.webp")
 const VESSEL=preload("res://assets/models/dungeons/reincarnation_cauldron.glb")
 const TRIAL_BELL=preload("res://assets/models/dungeons/reincarnation_trial_bell.glb")
+const CAVE_HONEY:Mesh=preload("res://assets/models/bog/cave_honey.res")
+const REAL_SMOKE_TEXTURE=preload("res://assets/textures/weather/smoke_billow.png")
+const CAULDRON_POOL=preload("res://shaders/dungeons/cauldron_honey_pool.gdshader")
+const REAL_OOZE=preload("res://shaders/honey_ooze.gdshader")
+const CAULDRON_HAZE=preload("res://shaders/dungeons/cauldron_honey_haze.gdshader")
 const DRAGON_RELIEF=preload("res://assets/models/dungeons/reincarnation_dragon_relief.glb")
 const BOG_CAVE:Mesh=preload("res://assets/models/bog/cave_rock.res")
 const OVERHANG:Mesh=preload("res://assets/models/lantern/overhang.res")
@@ -60,10 +65,19 @@ var _gold:StandardMaterial3D
 var _lit:StandardMaterial3D
 var _dull:StandardMaterial3D
 var _flow:ShaderMaterial
+var _ooze:ShaderMaterial
+var _native_honey_falls:Array[MeshInstance3D]=[]
+var _native_haze:MultiMeshInstance3D
+var _pressure_lamp:OmniLight3D
+var _dungeon_camera_environment:Environment
+var _honey_underlights:Array[OmniLight3D]=[]
+var _local_crystal_lights:Array[OmniLight3D]=[]
 var _cliff:StandardMaterial3D
 var _masonry:StandardMaterial3D
 var _mist:ShaderMaterial
 var _borrowed_rocks:Array[MeshInstance3D]=[]
+var _cavern_surfaces:Array[MeshInstance3D]=[]
+var _flowstone:StandardMaterial3D
 
 func _ready()->void:
 	_rock=_material(Color("#756b61"),0.0,0.92)
@@ -165,8 +179,11 @@ func _rock_fit(scene:PackedScene,p:Vector3,dimensions:Vector3,ry:float)->Node3D:
 	n.scale=dimensions/bounds.size.max(Vector3.ONE*0.001);n.position=p;n.rotation.y=ry
 	return n
 
-func _point(p:Vector3,c:Color,energy:float,r:float)->void:
-	var l:=OmniLight3D.new();l.light_color=c;l.light_energy=energy;l.omni_range=r;l.shadow_enabled=false;add_child(l);l.position=p
+func _dress_rock(n:Node3D)->void:
+	for m:MeshInstance3D in n.find_children("*","MeshInstance3D",true,false):m.material_override=_cliff;m.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+func _point(p:Vector3,c:Color,energy:float,r:float)->OmniLight3D:
+	var l:=OmniLight3D.new();l.light_color=c;l.light_energy=energy;l.omni_range=r;l.shadow_enabled=false;add_child(l);l.position=p;return l
 
 func _make_stone_donors()->void:
 	var image:=CLIFF_RELIEF.get_image()
@@ -179,39 +196,25 @@ func _make_stone_donors()->void:
 			normal.set_pixel(x,y,Color(c.r,c.g,sqrt(maxf(0.0,1.-nx*nx-ny*ny))*0.5+0.5))
 			rough.set_pixel(x,y,Color(c.b,c.b,c.b))
 	normal.generate_mipmaps();rough.generate_mipmaps()
-	_cliff=_material(Color("#484344"),0.0,0.96);_cliff.albedo_texture=CLIFF_DIFF;_cliff.normal_enabled=true;_cliff.normal_texture=ImageTexture.create_from_image(normal);_cliff.roughness_texture=ImageTexture.create_from_image(rough);_cliff.uv1_triplanar=true;_cliff.uv1_scale=Vector3.ONE*0.38;_cliff.cull_mode=BaseMaterial3D.CULL_DISABLED
+	_cliff=_material(Color("#999080"),0.0,0.96);_cliff.albedo_texture=CLIFF_DIFF;_cliff.normal_enabled=true;_cliff.normal_texture=ImageTexture.create_from_image(normal);_cliff.roughness_texture=ImageTexture.create_from_image(rough);_cliff.uv1_triplanar=true;_cliff.uv1_triplanar_sharpness=2.;_cliff.uv1_world_triplanar=true;_cliff.uv1_scale=Vector3.ONE*0.33;_cliff.cull_mode=BaseMaterial3D.CULL_DISABLED
+	_flowstone=_cliff.duplicate() as StandardMaterial3D;_flowstone.albedo_color=Color("#bcad90");_flowstone.roughness=.77;_flowstone.normal_scale=.66
 	_masonry=_material(Color("#84725b"),0.0,0.83);_masonry.albedo_texture=STONE_DIFF;_masonry.normal_enabled=true;_masonry.normal_texture=STONE_NORMAL;_masonry.uv1_triplanar=true;_masonry.uv1_scale=Vector3.ONE*0.72
-	_mist=ShaderMaterial.new()
-	var m:=Shader.new();m.code="""shader_type spatial;
-	render_mode unshaded, cull_disabled, depth_draw_never, blend_add;
-	void fragment(){
-	vec2 q=UV*2.-1.;
-	float f=max(0.,1.-dot(q,q));
-	float wisps=sin(UV.y*13.+UV.x*5.-TIME*1.4)*.22+.78;
-	ALBEDO=vec3(1.,.65,.24);ALPHA=pow(f,2.7)*wisps*.13;
-	}"""
-	_mist.shader=m
+	_mist=ShaderMaterial.new();_mist.shader=CAULDRON_HAZE
+	_mist.set_shader_parameter("billow",REAL_SMOKE_TEXTURE)
+	_mist.set_shader_parameter("thick",.21)
+	_mist.set_shader_parameter("dimensional_mix",.36)
+	_mist.set_shader_parameter("secs",39.0)
 
 func _make_flow()->void:
-	var sh:=Shader.new();sh.code="""shader_type spatial;
-	render_mode cull_disabled;
-	uniform float speed=0.85;
-	varying vec3 world_pos;
-	void vertex(){world_pos=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;}
-	void fragment(){
-	vec2 q=(world_pos.xz+vec2(0.,world_pos.y*.48))*.54;
-	float t=TIME*speed;
-	q+=vec2(sin(q.y*1.7-t*.54),cos(q.x*1.4+t*.63))*.65;
-	float w=sin(q.x*5.+sin(q.y*4.2+t)*1.7-t*2.0);
-	float v=sin(q.y*6.1+sin(q.x*4.5-t)*2.4);
-	float ridges=pow(clamp((w+v)*.25+.5,0.,1.),5.);
-	float thin=pow(clamp(sin((q.x+q.y)*16.+t*.7)*.5+.5,0.,1.),7.)*.16;
-	float grain=sin(q.x*37.+q.y*21.)*sin(q.y*31.-q.x*17.);
-	float f=clamp(ridges*.75+thin+grain*.025,0.,1.);
-	ALBEDO=mix(vec3(.31,.079,.004),vec3(1.,.63,.13),f);
-	EMISSION=ALBEDO*(.55+f*2.7);ROUGHNESS=.30+f*.13;METALLIC=.22;
-	}"""
-	_flow=ShaderMaterial.new();_flow.shader=sh
+	# Claude's actual honey pool shader with restrained Cauldron purple body
+	# currents, and the original unmodified honey ooze shader/optics.
+	_flow=ShaderMaterial.new();_flow.shader=CAULDRON_POOL
+	_flow.set_shader_parameter("below",.67);_flow.set_shader_parameter("lake",1.0)
+	_flow.set_shader_parameter("comes",Vector2(.10,1.0))
+	_ooze=ShaderMaterial.new();_ooze.shader=REAL_OOZE
+	for k:String in {"speed":3.6,"fold":1.35,"drawn":.45,"broad":2.4,"dense":4.42,"backlit":.08}:
+		_ooze.set_shader_parameter(k,{"speed":3.6,"fold":1.35,"drawn":.45,"broad":2.4,"dense":4.42,"backlit":.08}[k])
+
 
 func _liquid_ribbon(points:Array[Vector3],widths:Array[float])->MeshInstance3D:
 	var surf:=SurfaceTool.new();surf.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -221,8 +224,13 @@ func _liquid_ribbon(points:Array[Vector3],widths:Array[float])->MeshInstance3D:
 		if axis.length()<0.05:axis=Vector3.RIGHT
 		var q:Array[Vector3]=[a-axis*widths[i]*.5,a+axis*widths[i]*.5,b+axis*widths[i+1]*.5,b-axis*widths[i+1]*.5]
 		for k:int in [0,2,1,0,3,2]:
-			surf.set_uv(Vector2(float(k==1 or k==2),float(i)/float(points.size()-1)+(.04 if k>=2 else 0.0)));surf.add_vertex(q[k])
-	surf.generate_normals();return _mesh(surf.commit(),Vector3.ZERO,_flow)
+			var across:float=float(k==1 or k==2)
+			var along_:float=float(i+(1 if k>=2 else 0))/float(points.size()-1)
+			surf.set_uv(Vector2(across*widths[i],along_*a.distance_to(points[-1])))
+			surf.set_uv2(Vector2(along_,absf(across*2.-1.)))
+			surf.set_color(Color(0.,0.,0.,.85));surf.add_vertex(q[k])
+	surf.generate_normals();surf.generate_tangents()
+	var n:=_mesh(surf.commit(),Vector3.ZERO,_ooze);n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;return n
 
 func _gold_basin()->void:
 	var surf:=SurfaceTool.new();surf.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -231,74 +239,213 @@ func _gold_basin()->void:
 		var a:=float(i)*TAU/96.;var b:=float(i+1)*TAU/96.
 		var ra:=1.+.025*sin(a*7.)+.018*cos(a*13.)
 		var rb:=1.+.025*sin(b*7.)+.018*cos(b*13.)
-		for v:Vector3 in [Vector3(0,-2.02,13.),Vector3(cos(b)*16.0*rb,-2.02,13.+sin(b)*17.0*rb),Vector3(cos(a)*16.0*ra,-2.02,13.+sin(a)*17.0*ra)]:
-			surf.set_uv(Vector2(v.x,v.z)*.03);surf.add_vertex(v)
-	surf.generate_normals();_mesh(surf.commit(),Vector3.ZERO,_flow)
+		for v:Vector3 in [Vector3(0,-2.02,13.),Vector3(cos(b)*20.5*rb,-2.02,13.+sin(b)*22.0*rb),Vector3(cos(a)*20.5*ra,-2.02,13.+sin(a)*22.0*ra)]:
+			surf.set_color(Color(0.,0.,0.,.92));surf.set_uv(Vector2(v.x,v.z)*.03);surf.add_vertex(v)
+	surf.generate_normals();var basin:=_mesh(surf.commit(),Vector3.ZERO,_flow);basin.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 func _borrow_rock(mesh:Mesh,center:Vector3,dimensions:Vector3,angle:float)->void:
 	var n:=_mesh(mesh,Vector3.ZERO,_cliff);n.scale=dimensions/mesh.get_aabb().size;n.rotation.y=angle
-	n.position=center-n.basis*mesh.get_aabb().get_center();_borrowed_rocks.append(n)
+	n.position=center-n.basis*mesh.get_aabb().get_center();n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;_borrowed_rocks.append(n)
+
+func _recess(a:float)->float:
+	# Three broad, naturally shadowed chambers recessed behind foreground
+	# buttresses. A fourth opens towards the old entrance side; no door illusion.
+	var recess:=0.0
+	for center:float in [0.18,PI-.22,PI/2.0]:
+		var delta:=absf(wrapf(a-center,-PI,PI))
+		recess+=7.2*exp(-pow(delta/.31,2.0))
+	return recess
+
+func _ring_surface(rows:Array[Array],material:Material,name_:String)->MeshInstance3D:
+	var surf:=SurfaceTool.new();surf.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var count:int=rows[0].size()
+	for row:int in range(rows.size()-1):
+		for j:int in range(count):
+			var k:=(j+1)%count
+			for v:Vector3 in [rows[row][j],rows[row][k],rows[row+1][k],rows[row][j],rows[row+1][k],rows[row+1][j]]:
+				surf.set_uv(Vector2(v.x+v.z,v.y)*.17);surf.add_vertex(v)
+	surf.generate_normals();var n:=_mesh(surf.commit(),Vector3.ZERO,material);n.name=name_;n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;_cavern_surfaces.append(n);return n
 
 func _cave_vault()->void:
-	# Continuous irregular sculpted retaining rock shell BEHIND the original
-	# authored rock donors. Keep its lowest radius outside the gold basin and
-	# tallest wall join overlapping the existing vault. No new collisions.
-	var shell:=SurfaceTool.new();shell.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var seams:Array[Array]=[]
-	for row:int in range(7):
-		var ring:Array[Vector3]=[];var y:=lerpf(-3.0,14.0,float(row)/6.0);var radius:=lerpf(18.5,25.4,float(row)/6.)
-		for j:int in range(96):
-			var a:=float(j)*TAU/96.
-			var f:=1.+.028*sin(a*7.0+row*.78)+.022*cos(a*13.0-row*1.05)
-			ring.append(Vector3(cos(a)*radius*f,y+.52*sin(a*9.+row*.9),14.+sin(a)*radius*f))
-		seams.append(ring)
-	for row:int in range(6):
-		for j:int in range(96):
-			var k:=(j+1)%96
-			for v:Vector3 in [seams[row][j],seams[row][k],seams[row+1][k],seams[row][j],seams[row+1][k],seams[row+1][j]]:
-				shell.set_uv(Vector2(v.x+v.z,v.y)*.2);shell.add_vertex(v)
-	shell.generate_normals()
-	var skirt:=_mesh(shell.commit(),Vector3.ZERO,_cliff)
-	skirt.name="ContinuousRockBank"
-	# Real native terrain-form cave strips and overhangs, with all playable
-	# floor geometry/zone constraints unchanged.
+	# Irregular rising bedrock shore, broad ledges, deep side/back alcoves and
+	# an enclosed continuous ribbed vault. All are decorative over existing
+	# physics; the expanding lake surface continues under these rock banks.
+	var bank:Array[Array]=[]
+	for row:int in range(8):
+		var points:Array[Vector3]=[]
+		var u:=float(row)/7.0
+		for j:int in range(128):
+			var a:=float(j)*TAU/128.
+			var r:=lerpf(15.5,25.1,u)+(.55+.8*u)*sin(a*7.0+u*3.1)+.45*cos(a*17.+u*2.2)
+			r+=_recess(a)*smoothstep(.35,1.,u)
+			var y:=lerpf(-2.24,.7,u)+1.45*sin(u*PI)*sin(a*4.8+u*5.)+.24*cos(a*13.)
+			points.append(Vector3(cos(a)*r,y,14.+sin(a)*r))
+		bank.append(points)
+	_ring_surface(bank,_flowstone,"LayeredCavernShore")
+	var shell:Array[Array]=[]
+	for row:int in range(18):
+		var u:=float(row)/17.
+		var y:=lerpf(-3.,16.0,u)
+		var points:Array[Vector3]=[]
+		for j:int in range(128):
+			var a:=float(j)*TAU/128.
+			var deform:=1.65*sin(a*5.0+u*2.8)+.9*sin(a*13.0-u*4.4)+.43*cos(a*29.0+u*6.)
+			var base:=lerpf(22.3,25.4,u)+deform
+			var r:=base+_recess(a)*(.35+.65*sin(u*PI))
+			points.append(Vector3(cos(a)*r,y+.55*sin(a*8.+u*10.)+.37*cos(a*16.-u*8.0),14.+sin(a)*r))
+		shell.append(points)
+	_ring_surface(shell,_cliff,"ContinuousRockBank")
+	# Real imported cave bank and ledge donor geometry rests through the shore
+	# and backed by the continuous rock wall, not suspended in empty space.
 	for side:float in [-1.,1.]:
 		for i:int in range(4):
-			_borrow_rock(BOG_CAVE,Vector3(side*22.0,3.8,1.+9.5*i),Vector3(9.3,14.,13.),side*.17+float(i)*.24)
-			_borrow_rock(OVERHANG,Vector3(side*21.,12.5,1.+9.5*i),Vector3(10.,8.,12.),side*.22+float(i)*.19)
+			_borrow_rock(BOG_CAVE,Vector3(side*(24.5+.6*sin(i*2.0)),3.0,1.+9.5*i),Vector3(10.2,13.0,13.6),side*.17+float(i)*.24)
+			_borrow_rock(OVERHANG,Vector3(side*(26.8+.6*cos(i*1.8)),14.8,1.+9.5*i),Vector3(9.0,8.6,13.5),side*.22+float(i)*.19)
 	for i:int in range(5):
-		_borrow_rock(BOG_CAVE,Vector3(-18.+9.*i,4.,38.8),Vector3(12.,17.,9.),float(i)*.31)
-	var vault:=SurfaceTool.new();vault.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var rings:Array[Array]=[]
-	for row:int in range(8):
-		var ring:Array[Vector3]=[];var r:=lerpf(25.,4.8,float(row)/7.)
-		for j:int in range(64):
-			var a:=float(j)*TAU/64.;var wave:=1.+.045*sin(a*7.+row*.8)+.035*cos(a*13.-row*.7)
-			ring.append(Vector3(cos(a)*r*wave,12.4+row*1.1+1.1*sin(a*5.+row),14.+sin(a)*r*wave))
-		rings.append(ring)
-	for row:int in range(7):
-		for j:int in range(64):
-			var k:=(j+1)%64
-			for v:Vector3 in [rings[row][j],rings[row+1][j],rings[row+1][k],rings[row][j],rings[row+1][k],rings[row][k]]:
-				vault.set_uv(Vector2(v.x,v.z)*.2);vault.add_vertex(v)
-	vault.generate_normals()
-	var mat:=_cliff.duplicate() as StandardMaterial3D;mat.cull_mode=BaseMaterial3D.CULL_DISABLED
-	_mesh(vault.commit(),Vector3.ZERO,mat)
+		_borrow_rock(BOG_CAVE,Vector3(-18.+9.*i,3.6,39.4),Vector3(11.6,13.8,10.),float(i)*.31)
+	var vault:Array[Array]=[]
+	for row:int in range(14):
+		var u:=float(row)/13.;var points:Array[Vector3]=[]
+		var radius:=lerpf(26.2,0.45,u)
+		for j:int in range(128):
+			var a:=float(j)*TAU/128.
+			var wave:=1.+.065*sin(a*7.+row*.66)+.048*cos(a*13.-row*.8)
+			var height:=15.0+8.2*u+1.2*sin(a*5.+u*8.)*(1.-u)+.52*cos(a*17.+row)*(1.-u)
+			points.append(Vector3(cos(a)*radius*wave,height,14.+sin(a)*radius*wave))
+		vault.append(points)
+	_ring_surface(vault,_cliff,"DeepCavernVault")
+	# Stalactite / flowstone reliefs are actual irregular tapering lofts whose
+	# upper extents meet the vault. Shore columns start below the honey.
+	for i:int in range(24):
+		var a:=float(i)*TAU/24.+.12*sin(i*3.)
+		var r:=17.6+2.8*sin(i*1.79)+1.1*cos(i*2.9)
+		var height:=16.9+1.5*sin(i*1.7)
+		var len_:=3.4+3.0*(.5+.5*sin(i*2.32))
+		_spire(Vector3(cos(a)*r,height,14.+sin(a)*r),1.05+.68*(.5+.5*cos(i*2.)),len_,-1.0,i)
+	for i:int in range(18):
+		var a:=float(i)*TAU/18.+.08*cos(i*2.0)
+		var r:=17.7+1.6*sin(i*1.68)
+		_spire(Vector3(cos(a)*r,-2.6,14.+sin(a)*r),.8+1.0*(.5+.5*sin(i*2.4)),2.1+3.3*(.5+.5*cos(i*1.8)),1.0,i+31)
+		
 
-func _vapor(pos:Vector3,scale_:float)->void:
-	for i:int in range(5):
-		var quad:=QuadMesh.new();quad.size=Vector2(1.7,2.5)*scale_
-		var p:=pos+Vector3(cos(i*2.1)*.8,float(i)*.32,sin(i*1.8)*.7)*scale_
-		var n:=_mesh(quad,p,_mist);n.rotation.y=float(i)*.71;n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+func _spire(base:Vector3,radius:float,length_:float,axis:float,seed_:int)->void:
+	var rows:Array[Array]=[]
+	for row:int in range(12):
+		var u:=float(row)/11.
+		var r:=radius*pow(1.-u,.67)*(.82+.18*sin(u*18.+seed_))+0.035
+		var points:Array[Vector3]=[]
+		for j:int in range(18):
+			var a:=float(j)*TAU/18.;var f:=1.+.21*sin(a*3.+u*6.+seed_)+.11*cos(a*7.+u*9.)
+			points.append(base+Vector3(cos(a)*r*f+.25*u*sin(seed_*.8),axis*length_*u,sin(a)*r*f+.21*u*cos(seed_*1.2)))
+		rows.append(points)
+	_ring_surface(rows,_flowstone,"NaturalFlowstone")
+
+
+func _native_honey_fall(side:float)->void:
+	# Authentic Claude original waterfall mesh: all original vertices, UV,
+	# UV2 and thickness color unchanged. Recenter original terrain-space
+	# coordinates into this room and orient original downhill +Z toward -Z.
+	var n:=_mesh(CAVE_HONEY,Vector3.ZERO,_ooze)
+	n.scale=Vector3(4.5,14.0,10.3)/CAVE_HONEY.get_aabb().size
+	n.rotation.y=PI+side*.12
+	n.position=Vector3(side*14.6,5.0,30.0)-n.basis*CAVE_HONEY.get_aabb().get_center()
+	n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_native_honey_falls.append(n)
+
+func _cavern_light_sources()->void:
+	# Seven small submerged gold/violet pools, not a screen-space color wash.
+	# The real honey shader does its own refraction and slight body light.
+	var under:Array[Vector3]=[Vector3(-8.,-2.15,6.),Vector3(8.,-2.15,6.),Vector3(-15.,-2.15,18.),Vector3(15.,-2.15,18.),Vector3(-7.5,-2.15,26.),Vector3(7.5,-2.15,26.),Vector3(0.,-2.15,32.)]
+	for i:int in range(under.size()):
+		var c:=Color("#b66aee") if i%3==0 else Color("#f2a74a")
+		var q:=under[i]
+		_honey_underlights.append(_point(q,c,.30 if i%3==0 else .42,4.4))
+	# Actual small dimensional mineral emitters embedded in the cave shore
+	# and visible from the route. Their lights stay local to rock.
+	var glow:=_material(Color("#692e88"),.13,.43,.44)
+	var centers:Array[Vector3]=[Vector3(-17.9,-1.2,7.),Vector3(17.9,-.9,8.),Vector3(-18.4,-.7,19.),Vector3(18.4,-.7,20.),Vector3(-13.7,.5,32.0),Vector3(13.7,.5,32.0)]
+	for i:int in range(centers.size()):
+		var p:=centers[i]
+		for j:int in range(4):
+			var crystal:=CylinderMesh.new();crystal.radial_segments=5;crystal.rings=1;crystal.top_radius=.015;crystal.bottom_radius=.17+.09*float(j%2);crystal.height=.48+.22*float((i+j)%3)
+			var n:=_mesh(crystal,p+Vector3(.32*sin(j*2.4),crystal.height*.30,.31*cos(j*2.4)),glow);n.rotation.z=.18*sin(j*2.8+i);n.rotation.x=.22*cos(i+j*.8);n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_local_crystal_lights.append(_point(p+Vector3.UP*.42,Color("#bc75e5"),.65,4.2))
+
+func _wall_lantern(at:Vector3,tint:Color,height:float)->void:
+	# Visible low-profile paper lamp with bronze suspension rod actually
+	# ascending to a nearby cavern flowstone/overhang; actual bounded point
+	# light lies inside its glowing body.
+	var lamp:=SphereMesh.new();lamp.radius=.40;lamp.height=.94;lamp.radial_segments=24;lamp.rings=12
+	_mesh(lamp,at,_material(tint,.0,.6,.92))
+	_disk(at+Vector3.UP*.50,.19,.15,_bronze,false)
+	_disk(at+Vector3.DOWN*.50,.15,.11,_bronze,false)
+	var suspension:=CylinderMesh.new();suspension.top_radius=.034;suspension.bottom_radius=.034;suspension.height=height
+	_mesh(suspension,at+Vector3.UP*(height*.5+.55),_bronze)
+	_point(at,tint,2.5,7.8)
+
+func _cavern_lantern_sources()->void:
+	for side:float in [-1.,1.]:
+		for i:int in range(2):
+			var z:float=8.5+15.5*i
+			# Floor-standing original game lanterns on the bank; the existing
+			# shore has no playable collision and light reach trims at 7.8m.
+			var p:=Vector3(side*16.5,-1.6,z)
+			_asset(LANTERN,p,Vector3.ONE*2.8)
+			_point(p+Vector3.UP*2.25,Color("#e5a25d") if i==0 else Color("#b07be0"),2.7,7.8)
+			# Hanging wall lamp, physically attached to original cave ceiling.
+			_wall_lantern(Vector3(side*19.0,6.8,z+1.2),Color("#e8b266") if i==0 else Color("#ac7cdf"),9.0)
+
+func _vapor(_pos:Vector3,_scale_:float)->void:
+	# Retained call sites are conceptual source positions only. Native cloud
+	# is a single instanced draw assembled once after all sources are known.
+	pass
+
+func _notification(what:int)->void:
+	if what==NOTIFICATION_TRANSFORM_CHANGED and is_instance_valid(_native_haze):
+		_mist.set_shader_parameter("mid",to_global(Vector3(0,-1.8,14.)))
+
+func _native_honey_haze()->void:
+	var paths:Array[Array]=[
+		[Vector3(-12.0,.0,25.),Vector3(-14.0,1.05,20.),Vector3(-15.5,1.3,13.),Vector3(-12.,1.05,6.),Vector3(-8.,.65,2.)],
+		[Vector3(12.,.0,25.),Vector3(14.5,1.05,20.),Vector3(16.,1.4,13.),Vector3(12.,1.05,6.),Vector3(8.,.65,2.)],
+		[Vector3(0,5.4,14),Vector3(-1.5,6.45,15),Vector3(-4.0,6.9,17),Vector3(-6.0,7.1,19),Vector3(-8.,6.7,21)],
+		[Vector3(0,5.4,14),Vector3(1.6,6.5,15),Vector3(4.0,6.8,17),Vector3(6.0,7.1,19),Vector3(8.,6.7,21)]]
+	var pic:=Image.create_empty(48,paths.size(),false,Image.FORMAT_RGBAH)
+	var mid:=Vector3(0,-1.8,14.)
+	for w:int in range(paths.size()):
+		var points:Array=paths[w]
+		for i:int in range(48):
+			var t:=float(i)/47.;var f:=t*float(points.size()-1);var idx:=mini(int(f),points.size()-2)
+			var pos:Vector3=points[idx].lerp(points[idx+1],f-float(idx))
+			var q:=pos-mid;pic.set_pixel(i,w,Color(q.x,q.y,q.z,t*18.))
+	_mist.set_shader_parameter("mid",to_global(mid));_mist.set_shader_parameter("ways",ImageTexture.create_from_image(pic))
+	var r:=RandomNumberGenerator.new();r.seed=420
+	var quad:=QuadMesh.new();quad.size=Vector2.ONE
+	var mm:=MultiMesh.new();mm.transform_format=MultiMesh.TRANSFORM_3D;mm.use_custom_data=true;mm.mesh=quad;mm.instance_count=48
+	for i:int in range(48):
+		mm.set_instance_transform(i,Transform3D(Basis(),mid))
+		mm.set_instance_custom_data(i,Color(r.randf(),(float(i)+.5)/48.,(float(i%paths.size())+.5)/float(paths.size()),r.randf_range(-.55,.55)))
+	var clouds:=MultiMeshInstance3D.new();clouds.name="NativeClaudeHoneyCloud";clouds.multimesh=mm;clouds.material_override=_mist;clouds.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	clouds.custom_aabb=AABB(Vector3(-21,-4,-4),Vector3(42,20,43));add_child(clouds);_native_haze=clouds;set_notify_transform(true)
+
 
 
 func _build()->void:
-	var env:=WorldEnvironment.new();var e:=Environment.new();e.background_mode=Environment.BG_COLOR;e.background_color=Color("#191718");e.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR;e.ambient_light_color=Color("#aaa0a3");e.ambient_light_energy=0.42;e.tonemap_mode=Environment.TONE_MAPPER_FILMIC;env.environment=e;add_child(env)
-	var sun:=DirectionalLight3D.new();sun.light_color=Color("#c2b6aa");sun.light_energy=0.86;sun.shadow_enabled=true;sun.rotation_degrees=Vector3(-51,-25,0);add_child(sun)
+	# Owner lighting direction: no sun, fake ambient or environment reflection
+	# fill. Actual lamps/artifacts and a restrained submerged honey layer light
+	# the chamber. The review camera retains normal exposure.
+	var e:=Environment.new()
+	e.background_mode=Environment.BG_COLOR;e.background_color=Color("#030205")
+	e.ambient_light_source=Environment.AMBIENT_SOURCE_DISABLED;e.ambient_light_energy=0.0
+	e.reflected_light_source=Environment.REFLECTION_SOURCE_DISABLED
+	e.tonemap_mode=Environment.TONE_MAPPER_FILMIC
+	_dungeon_camera_environment=e
 	# Full collision floor beneath gold basin; safe dry paths are at y=0.
 	_box(Vector3(0,-2.65,13),Vector3(34,1,37),_basin_rock)
 	_gold_basin()
 	_cave_vault()
+	_cavern_light_sources()
+	_cavern_lantern_sources()
 	_box(Vector3(0,-0.5,3.8),Vector3(6,1,8.6),_stone)
 	_disk(Vector3(0,-0.55,14),6.2,1.1,_stone)
 	_disk(Vector3(0,-0.21,14),4.1,0.48,_stone,false)
@@ -321,12 +468,15 @@ func _build()->void:
 					var rail:=_box((a+b)*0.5,Vector3(0.16,0.18,a.distance_to(b)),_stone,false);rail.look_at(to_global(b))
 		_asset(GATE,Vector3(side*12.4,0,13),Vector3.ONE*5.6,PI/2)
 		_asset(LANTERN,Vector3(side*10.2,0,15.4),Vector3.ONE*2.8)
-		_point(Vector3(side*10.2,2.8,15.4),Color("#ffad54"),2.5,10)
+		_point(Vector3(side*10.2,2.45,15.4),Color("#ffad54"),1.8,6.7)
+		_asset(LANTERN,Vector3(side*10.2,0,10.8),Vector3.ONE*2.3)
+		_point(Vector3(side*10.2,1.95,10.8),Color("#e6ab5a"),1.3,5.5)
 	_box(Vector3(0,-0.53,22),Vector3(5,1,10),_stone)
 	_box(Vector3(0,-0.48,27.2),Vector3(7,1,5),_stone)
 	for side:float in [-1.,1.]:
 		_box(Vector3(side*3.9,2,23),Vector3(2.8,4,5),_masonry)
-		_rock_fit(STONE_WALL,Vector3(side*3.9,0,20.45),Vector3(2.7,3.8,.45),0.)
+		var gate_veneer:=_rock_fit(STONE_WALL,Vector3(side*3.9,0,20.45),Vector3(2.7,3.8,.45),0.)
+		for m:MeshInstance3D in gate_veneer.find_children("*","MeshInstance3D",true,false):m.material_override=_masonry
 		_asset(GATE,Vector3(side*6.6,1.6,24),Vector3.ONE*6.5)
 	# Physical door seals the one dry rear passage; animate body and collision together.
 	var sh:=BoxShape3D.new();sh.size=Vector3(5,3.6,0.6)
@@ -347,7 +497,9 @@ func _build()->void:
 		_liquid_ribbon(stream,[.16,.19,.18,.22,.23,.25,.39,.51])
 	var core:=CylinderShape3D.new();core.radius=3.7;core.height=5.5;_solid(core,Vector3(0,2.75,14))
 	_disk(Vector3(0,4.72,14),3.2,0.12,_flow,false)
-	_point(Vector3(0,5.1,14),Color("#ffb62b"),8,17)
+	_pressure_lamp=_point(Vector3(0,4.9,14),Color("#ffc36b"),3.1,8.2)
+	# Small cauldron-foot light represents the glowing honey below the cast.
+	_point(Vector3(0,.20,14),Color("#d98a37"),1.8,6.5)
 	var pour:=AudioStreamPlayer3D.new();pour.stream=FLOW;pour.volume_db=-23;pour.max_distance=20;add_child(pour);pour.position=Vector3(0,4,14)
 	if DisplayServer.get_name()!="headless":pour.play()
 	for i:int in range(3):
@@ -376,7 +528,10 @@ func _build()->void:
 	# Exit token physically displayed behind the lock. No campaign inventory is touched.
 	_disk(Vector3(0,0.32,27),0.92,0.64,_stone)
 	_tool=_asset(TRIAL_BELL,Vector3(0,0.78,27),Vector3.ONE*1.2)
-	_point(Vector3(0,1.8,27),Color("#ffbd49"),3.8,7)
+	_point(Vector3(0,1.3,27),Color("#ffbd49"),.78,3.3)
+	for side:float in [-1.,1.]:
+		_asset(LANTERN,Vector3(side*2.45,0,26.0),Vector3.ONE*2.0)
+		_point(Vector3(side*2.45,1.84,26.0),Color("#ffb35c"),1.6,6.0)
 	# Four authentic sculpted rock donors mixed with boulder geometry, keeping
 	# real visual mesh bounds outside the playable platforms and camera runway.
 	for side:float in [-1.0,1.0]:
@@ -384,32 +539,34 @@ func _build()->void:
 			var p:=Vector3(side*21.0,-2,1.0+7.0*i)
 			var a:=_rock_fit(ROCKS[(i+(2 if side>0 else 0))%4],p,Vector3(8.5,13.0,8.0),float(i)*0.38)
 			_rock_dressing.append(a)
-			var top:=_rock_fit(BOULDERS,p+Vector3.UP*11.6,Vector3(8.5,-6.5,8),float(i)*0.52)
-			_rock_dressing.append(top)
+			# Old upside-down snowbound boulder caps were geometrically slab-like
+			# even after a material swap. Native cavern vault and flowstone
+			# now supply the overhead silhouette.
+			_dress_rock(a)
 			var c:=BoxShape3D.new();c.size=Vector3(4.6,12,6.4);_solid(c,p+Vector3.UP*6)
 	for i:int in range(5):
 		var p:=Vector3(-17.4+8.7*i,-2,39.0)
 		_rock_dressing.append(_rock_fit(ROCKS[(i+1)%4],p,Vector3(8.6,14.0,8.0),float(i)*0.48))
-		_rock_dressing.append(_rock_fit(BOULDERS,p+Vector3.UP*13.0,Vector3(8.5,-7.0,7.5),float(i)*0.56))
+	for decor:Node3D in _rock_dressing:_dress_rock(decor)
 	for i:int in range(5):
 		_asset(GATE,Vector3(-12+6*i,1.4,31),Vector3.ONE*8.3)
 	# Brick voussoir arches around the cavern, each built as a radial cut stone wedge.
 	for x:float in [-10.0,0.0,10.0]:
 		_arch(Vector3(x,0,29.8),3.5,4.5)
 	for side:float in [-1.0,1.0]:
-		var fall_points:Array[Vector3]=[Vector3(side*13.,9.2,28.4),Vector3(side*12.8,8.1,27.9),Vector3(side*12.3,6.6,27.5),Vector3(side*12.0,4.8,26.9),Vector3(side*11.7,2.9,26.4),Vector3(side*11.4,.6,25.8),Vector3(side*11.0,-1.4,25.2),Vector3(side*10.1,-1.98,24.3)]
-		_liquid_ribbon(fall_points,[.65,.78,.8,1.,1.1,1.35,1.7,2.65])
-		_vapor(Vector3(side*11.,-.9,25.0),1.2)
-		var edge_points:Array[Vector3]=[]
-		for v:Vector3 in fall_points:edge_points.append(v+Vector3(side*.4,.05,-.1))
-		_liquid_ribbon(edge_points,[.05,.10,.11,.14,.16,.20,.35,.45])
-		_point(Vector3(side*12,3.2,25),Color("#ffad36"),3.3,10)
+		_native_honey_fall(side)
+		_borrow_rock(OVERHANG,Vector3(side*18.3,10.9,35.5),Vector3(6.0,5.0,6.0),side*.4)
+		_borrow_rock(OVERHANG,Vector3(side*17.7,14.0,34.2),Vector3(7.1,6.8,8.2),side*.24)
+		_spire(Vector3(side*17.2,15.5,34.0),1.05,4.6,-1.0,35)
+		_point(Vector3(side*17.6,10.8,32.7),Color("#e9ae55"),.5,4.0)
+		_point(Vector3(side*12,-1.88,25),Color("#ffad36"),.65,5.0)
+	_native_honey_haze()
 	for j:int in range(9):
 		var x:float=-12.4+3.1*j
 		var y:float=6.8+0.014*x*x
 		var lamp:=SphereMesh.new();lamp.radius=0.38;lamp.height=0.87;lamp.radial_segments=24;lamp.rings=12
 		var c:=Color("#e64b24") if j%3==0 else Color("#eab543") if j%3==1 else Color("#a850d3")
-		_mesh(lamp,Vector3(x,y,9.8),_material(c,0.0,0.57,0.28))
+		_mesh(lamp,Vector3(x,y,9.8),_material(c,0.0,0.57,0.52))
 		var frames:=SurfaceTool.new();frames.begin(Mesh.PRIMITIVE_TRIANGLES)
 		# Fine vertical paper ribs, one batch for each lantern, actual geometry.
 		for rib:int in range(9):
@@ -425,14 +582,14 @@ func _build()->void:
 		_mesh(tassel,Vector3(x,y-.61,9.8),_gold)
 		_disk(Vector3(x,y+0.45,9.8),0.17,0.12,_bronze,false)
 		_disk(Vector3(x,y-0.45,9.8),0.13,0.10,_bronze,false)
-		_point(Vector3(x,y-0.25,9.8),c,1.2,6.0)
+		_point(Vector3(x,y-0.25,9.8),c,1.15,6.5)
 		if j<8:
 			var nx:=x+3.1;var ny:=6.8+.014*nx*nx
 			var a:=Vector3(x,y+.51,9.8);var b:=Vector3(nx,ny+.51,9.8)
 			var chain:=_box((a+b)*.5,Vector3(.045,.045,a.distance_to(b)),_bronze,false);chain.look_at(to_global(b))
 	for i:int in range(4):
 		var a:=Vector3(-11+7.3*i,0,5)
-		_asset(LANTERN,a,Vector3.ONE*2.4);_point(a+Vector3.UP*2,Color("#ed9345"),2.0,8)
+		_asset(LANTERN,a,Vector3.ONE*2.4);_point(a+Vector3.UP*2.0,Color("#ed9345"),1.45,6.5)
 
 func _annulus_tiles()->void:
 	# One batch of wedge-cut, bevelled flagstones over the actual solid
@@ -487,3 +644,24 @@ func fall_recovery_position(seat:int,actor:Node3D)->Variant:
 	var p:=to_local(actor.global_position)
 	if absf(p.x)>18.0 or p.z< -7.0 or p.z>34.0 or p.y>=-1.0:return null
 	return entry_position()+Vector3.UP*0.06
+
+## Driven by shared dungeon atmosphere clock (4s inhale, 2s hold, 6s
+## exhale). This seam changes only visual material parameters and the one
+## local amber lamp, never mover transforms, collisions or interaction.
+func set_dungeon_breath(pressure:float,exhaling:float)->void:
+	pressure=clampf(pressure,0.0,1.0)
+	var exhale:=clampf(exhaling,0.0,1.0)*sin(PI*(1.0-pressure))
+	if not is_instance_valid(_native_haze):return
+	_mist.set_shader_parameter("breath",pressure)
+	_mist.set_shader_parameter("thick",.185+.085*exhale)
+	_mist.set_shader_parameter("dimensional_mix",.30+.10*exhale)
+	_flow.set_shader_parameter("chamber_pressure",pressure)
+	_flow.set_shader_parameter("chamber_exhale",exhale)
+	if is_instance_valid(_pressure_lamp):_pressure_lamp.light_energy=3.1-.14*pressure+.18*exhale
+	for i:int in range(_honey_underlights.size()):
+		_honey_underlights[i].light_energy=(.42 if i%3!=0 else .30)*(1.0-.055*pressure+.09*exhale)
+
+## Active interior camera lease only. No WorldEnvironment node is attached
+## to the scene: another seat outside retains its own surface lighting.
+func get_dungeon_camera_environment()->Environment:
+	return _dungeon_camera_environment

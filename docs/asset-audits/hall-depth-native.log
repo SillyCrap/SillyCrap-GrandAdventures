@@ -1,0 +1,52 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS authored EntryMarker grounded
+VISUAL BATCH { "instances_before": 5244, "instances_after": 375, "triangles_before": 1829782, "triangles_after": 1829782 }
+PASS spatial material batches reduce actual mesh instances
+PASS visual batching preserves all triangle counts
+PASS single owner acquired; second visitor busy
+PASS unsolved native optics and physical gate shut
+PASS closed doorway is real solid collision
+PASS grounded actor is not relocated
+PASS entry position cannot rotate distant optics
+PASS walk over first bridge to central mirror (0.0, 0.000825, 9.723263)
+PASS non-owner cannot manipulate actual nearby mirror
+PASS first central mirror physical interaction
+PASS second central mirror physical interaction
+PASS one correctly aligned mirror does not open gate
+PASS walk around central plinth (2.212628, 0.000825, 9.753115)
+PASS walk onto eastern bridge approach (2.245988, 0.000822, 11.93003)
+PASS cross actual timber bridge to violet mirror (5.928926, 0.00082, 11.95755)
+PASS two violet mirror B turns
+PASS walk around violet plinth (5.95683, 0.000802, 14.03537)
+PASS align with north timber bridge (7.940139, 0.00082, 14.03537)
+PASS cross north timber bridge (7.940139, 0.000796, 20.72756)
+PASS north violet mirror B turn
+PASS violet receiver lit alone; door remains locked
+PASS walk to second gold mirror (0.075614, 0.000825, 20.75594)
+PASS north gold mirror B turn
+PASS both actual reflected ray chains open the real gate
+PASS physical portcullis raised
+PASS raised portcullis leaves real clear passage
+PASS around north gold plinth (1.929145, 0.000825, 20.75594)
+PASS approach exit shrine (1.956973, 0.000828, 26.71583)
+PASS align with real portcullis (0.083204, 0.000828, 26.74815)
+PASS walk through opened physical gate into reward shrine (0.051195, 0.00084, 29.92903)
+PASS owner collects original modeled tool receipt
+PASS one owner receipt and no recipe
+PASS no duplicate payout
+PASS return through open gate (0.051195, 0.000825, 26.88266)
+PASS avoid central mirror pedestal (-1.936845, 0.000825, 26.85083)
+PASS return around gold mirror (-1.936845, 0.000825, 20.86162)
+PASS align with central bridge (-0.073716, 0.000825, 20.86162)
+PASS return over central bridge (-0.044896, 0.000828, 14.48476)
+PASS go around central plinth (-1.917652, 0.000823, 14.45225)
+PASS return along central island (-1.94938, 0.000813, 9.867215)
+PASS align original bridge (-0.078519, 0.000822, 9.840669)
+PASS reach exit portal on real continuous floor (-0.048066, 0.000819, 1.668264)
+PASS authorized exit releases and resets for next seat
+PASS next visitor reset unsolved with tool restored
+PASS continuous native movement over 83.5254261046648m
+PASS former owner cannot request recovery
+PASS current visitor fall yields checked arrival candidate
+HALL NATIVE 48/48

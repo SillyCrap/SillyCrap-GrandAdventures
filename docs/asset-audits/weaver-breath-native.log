@@ -1,0 +1,43 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS exact Claude Honey Pool shader used
+PASS three authored actual native honey cascades
+PASS exact Claude Honey Ooze material
+PASS exact Claude Honey Ooze material
+PASS exact Claude Honey Ooze material
+PASS exact original smoke shader and billow atlas on purple swirls
+PASS out of bounds honey art adds no collision/recovery policy
+PASS six different visual-only distant weaving workshops
+PASS distant workshop art geometry stays noninteractive
+PASS distant workshop art geometry stays noninteractive
+PASS distant workshop art geometry stays noninteractive
+PASS distant workshop art geometry stays noninteractive
+PASS distant workshop art geometry stays noninteractive
+PASS distant workshop art geometry stays noninteractive
+PASS all sixteen landing lantern fixtures have two local lights and add no collision
+PASS two genuine rail lights attached to moving bridge 0
+PASS two genuine rail lights attached to moving bridge 1
+PASS two genuine rail lights attached to moving bridge 2
+PASS two genuine rail lights attached to moving bridge 3
+PASS no artificial sky or ambient directional flood inside dwelling
+PASS deployed real bridge collision before breathing 0
+PASS deployed real bridge collision before breathing 1
+PASS deployed real bridge collision before breathing 2
+PASS deployed real bridge collision before breathing 3
+PASS actual purple smoke draws inward on inhale
+PASS native honey optical depth responds to inhale
+PASS visual enchanted cloth breath 0
+PASS visual enchanted cloth breath 1
+PASS visual enchanted cloth breath 2
+PASS visual enchanted cloth breath 3
+PASS native purple smoke expands outward on exhale
+PASS physical bridge unchanged through inhale/exhale 0
+PASS physical bridge unchanged through inhale/exhale 1
+PASS physical bridge unchanged through inhale/exhale 2
+PASS physical bridge unchanged through inhale/exhale 3
+PASS local inhale completes over four seconds
+PASS local holds at full lung pressure
+PASS local six-second exhale underway
+PASS local phase returns to relaxed state
+PASS visual breath cannot prevent seat release/reset
+WEAVER VISUAL BREATH 40/40 native checks; batch stats { "instances_before": 11003, "instances_after": 884, "triangles_before": 4061958, "triangles_after": 4061958 }

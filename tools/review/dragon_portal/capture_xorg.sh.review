@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Optional Linux software raster proof; requires Xorg dummy driver and xauth.
+# Choose an unused display. Uses private auth, no existing process stopped.
+set -eu
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+OUT="${1:-$ROOT/shots}"
+mkdir -p "$OUT";OUT="$(cd "$OUT" && pwd)"
+P="${DRAGON_REVIEW_XPORT:-39169}"
+AUTH="$(mktemp)"
+xauth -f "$AUTH" add "127.0.0.1:$P" MIT-MAGIC-COOKIE-1 "$(mcookie)"
+Xorg ":$P" -config "$ROOT/review/dummy_xorg.conf" -auth "$AUTH" -noreset -listen tcp -nolisten unix -logfile "$OUT/xorg.log" > "$OUT/xorg-stdout.log" 2>&1 &
+PID=$!
+trap 'kill "$PID" 2>/dev/null || true; rm -f "$AUTH"' EXIT
+sleep 2
+kill -0 "$PID"
+LP_NUM_THREADS="${LP_NUM_THREADS:-2}" DISPLAY="127.0.0.1:$P.0" XAUTHORITY="$AUTH" bash "$ROOT/review/capture_native.sh" "$OUT"

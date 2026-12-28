@@ -1,0 +1,95 @@
+extends Node3D
+## Offline review actor; no campaign integration or authentic Pet imported.
+const VAULT=preload("res://dungeons/dragon_kings_vault.tscn")
+class Hero extends CharacterBody3D:
+ var drive:=Vector3.ZERO
+ var request_jump:=false
+ var last_interact_t:=0.
+ func _physics_process(delta:float)->void:
+  velocity.x=drive.x*4.0;velocity.z=drive.z*4.0
+  if request_jump and is_on_floor():velocity.y=5.8
+  elif not is_on_floor():velocity.y-=9.8*delta
+  else:velocity.y=-.07
+  request_jump=false
+  move_and_slide()
+var vault:Node3D
+var hero:Hero
+var camera:Camera3D
+var label:Label
+var count_receipts:=0
+var entered:=false
+var fall_count:=0
+var last_response:=""
+var qa:=false
+func _ready()->void:
+ var args:=OS.get_cmdline_user_args();qa="--qa" in args
+ var env:=Environment.new();env.background_mode=Environment.BG_COLOR;env.background_color=Color("#080c12");env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR;env.ambient_light_color=Color("#abc8cb");env.ambient_light_energy=0.
+ env.fog_enabled=true;env.fog_light_color=Color("#152126");env.fog_density=.0040
+ var w:=WorldEnvironment.new();w.environment=env;add_child(w)
+
+ vault=VAULT.instantiate();add_child(vault);vault.dungeon_finished.connect(func(_seat:int,_receipt:String):count_receipts+=1)
+ hero=Hero.new();add_child(hero);hero.collision_layer=8;hero.collision_mask=1
+ var col:=CollisionShape3D.new();var cs:=CapsuleShape3D.new();cs.radius=.30;cs.height=1.25;col.shape=cs;hero.add_child(col);col.position.y=.63
+ var skin:=MeshInstance3D.new();var capsule:=CapsuleMesh.new();capsule.radius=.29;capsule.height=1.2;skin.mesh=capsule;hero.add_child(skin);skin.position.y=.64
+ var mat:=StandardMaterial3D.new();mat.albedo_color=Color("#bd783c");skin.material_override=mat
+ camera=Camera3D.new();add_child(camera);camera.make_current();camera.fov=66.
+ var ui:=CanvasLayer.new();add_child(ui);label=Label.new();ui.add_child(label);label.position=Vector2(18,14);label.add_theme_font_size_override("font_size",19)
+ # Isolated review transport stands outside the doorway; E/B enters when within range.
+ spawn_surface()
+
+ if "--capture" in args:capture.call_deferred()
+func spawn_surface()->void:
+ hero.position=Vector3(0,.02,-.9);hero.velocity=Vector3.ZERO;entered=false
+func enter()->bool:
+ if entered or not vault.begin(1):return false
+ entered=true;hero.position=vault.entry_position()+Vector3.UP*.025;hero.velocity=Vector3.ZERO
+ return true
+func action()->String:
+ hero.last_interact_t+=1.
+ if not entered and hero.position.distance_to(vault.exit_position())<1.7:
+  return "entered" if enter() else ""
+ if entered and hero.position.distance_to(vault.exit_position())<1.5:
+  if vault.end(1):spawn_surface();return "early_exit"
+ if entered:return vault.interact(1,hero)
+ return ""
+func _physics_process(_dt:float)->void:
+ if entered and hero.position.y < -.65:
+  hero.position=vault.fall_recovery_position()+Vector3.UP*.04;hero.velocity=Vector3.ZERO;fall_count+=1
+ if qa:return
+ var v:=Vector2.ZERO
+ if Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP):v.y+=1
+ if Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN):v.y-=1
+ if Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT):v.x+=1
+ if Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT):v.x-=1
+ hero.drive=Vector3(v.x,0,v.y).normalized()
+func _unhandled_input(event:InputEvent)->void:
+ if qa:return
+ if event is InputEventKey and event.pressed and not event.echo:
+  if event.keycode==KEY_E or event.keycode==KEY_B:last_response=action()
+  if event.keycode==KEY_SPACE:hero.request_jump=true
+ if event is InputEventJoypadButton and event.pressed and event.button_index==JOY_BUTTON_B:last_response=action()
+func _process(_dt:float)->void:
+ if qa:return
+ var at:=hero.global_position
+ camera.look_at_from_position(at+Vector3(0,3.9,-6.9),at+Vector3(0,1.,4.0))
+ label.text="DRAGON KING'S VAULT  •  Offline review\nWASD / arrows | E or B interact | Space jump\n"+("Approach doorway and press E/B" if not entered else ("Open river sluice I, cross floating stones, release bridge II, take Pearl." if not vault.complete else "Pearl recovered. Return to entrance."))+"\n"+last_response
+func _frames(n:int)->void:
+ for i in n:await get_tree().physics_frame
+func capture()->void:
+ qa=true
+ await _frames(10)
+ enter()
+ var args:=OS.get_cmdline_user_args();var ix:=args.find("--capture")
+ var dir:=args[ix+1] if ix>=0 and args.size()>ix+1 else "."
+ label.hide();hero.hide()
+ for i in 4:
+  if i>=1:
+   vault.intake=true;vault.water_height=-.32;vault.float_height=0.;vault.spillway=true;vault.bridge_height=0.;vault._present()
+  var cams:Array[Vector3]=[Vector3(0,5.2,-1.4),Vector3(4.8,5.8,8.8),Vector3(-4.6,4.0,22.5),Vector3(-.4,3.0,30.8)]
+  var look:Array[Vector3]=[Vector3(0,3.1,26.),Vector3(-.8,3.7,23.0),Vector3(0,5.1,29.1),Vector3(0,1.3,34.)]
+  camera.look_at_from_position(cams[i],look[i])
+  for f in 5:await get_tree().process_frame
+  await RenderingServer.frame_post_draw
+  get_viewport().get_texture().get_image().save_jpg(dir+"/dragon-"+str(i)+".jpg",.93)
+  print("DRAGON_CAPTURE ",i)
+ get_tree().quit()

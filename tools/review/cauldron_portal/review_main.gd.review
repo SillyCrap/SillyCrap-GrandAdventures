@@ -61,6 +61,7 @@ var auto_keyboard:=true
 var last_reply:=""
 var world_save_positions:Dictionary={}
 var fall_recoveries:=0
+var atmosphere_elapsed:float=0.0
 func is_playing()->bool:return playing
 func player(slot:int):return seats.get(slot)
 func menu_for(slot:int):return self if menu_slot==slot else null
@@ -156,6 +157,15 @@ func _physics_process(_dt:float)->void:
 	fall_recoveries+=1
 	if slot==1:camera.global_position=actor.global_position+Vector3(0.,5.,7.)
 func _process(dt:float)->void:
+	# This isolated review has no campaign liquid or external breath driver.
+	# Run the shared 4/2/6 phase curve only here, without any world movement.
+	if playing:
+		atmosphere_elapsed+=dt
+		RenderingServer.global_shader_parameter_set("liquid_now",atmosphere_elapsed)
+		if puzzle_seat>0:
+			var phase:=fposmod(atmosphere_elapsed,12.)
+			var pressure:=smoothstep(0.,4.,phase) if phase<4. else 1. if phase<6. else 1.-smoothstep(6.,12.,phase)
+			interior_root.set_dungeon_breath(pressure,1. if phase>=6. else 0.)
 	if not playing or not is_instance_valid(camera):return
 	var p:=seats[1].pet as CharacterBody3D
 	if auto_keyboard:
@@ -199,11 +209,15 @@ func _interact(slot:int,p:CharacterBody3D,remote:bool,sender:int)->String:
 			puzzle_seat=slot
 			if not interior_root.begin(slot):
 				recover_review_checkpoint(slot);return "Chamber lease unavailable"
-			if slot==1:camera.global_position=p.global_position+Vector3(0.,5.,7.)
+			if slot==1:
+				camera.environment=interior_root.get_dungeon_camera_environment()
+				camera.global_position=p.global_position+Vector3(0.,5.,7.)
 			return "Entered Cauldron of Reincarnation"
 		interior_root.end(slot)
 		puzzle_seat=0
-		if slot==1:camera.global_position=p.global_position+Vector3(0.,5.,7.)
+		if slot==1:
+			camera.environment=null
+			camera.global_position=p.global_position+Vector3(0.,5.,7.)
 		return "Returned to the exact surface pad"
 	if not active.is_empty() and puzzle_seat==slot:
 		return str(interior_root.interact(slot,p))
@@ -219,4 +233,5 @@ func recover_review_checkpoint(slot:int)->bool:
 	var ok:=controller.confirm_native_checkpoint_recovery(self,game,slot)
 	if ok and puzzle_seat==slot:
 		interior_root.end(slot);puzzle_seat=0
+		if slot==1:camera.environment=null
 	return ok

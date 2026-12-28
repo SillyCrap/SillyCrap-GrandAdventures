@@ -11,12 +11,14 @@ PASS proximity/overlap alone never enters
 PASS local input cannot impersonate remote seat
 PASS fresh local deliberate entry
 PASS actual native arrival committed
+PASS local interior camera binds exclusive native dark environment
 PASS local seat discovery isolated
 PASS surface checkpoint saved while inside
 PASS other seat unchanged
 PASS occupied interior cannot stream away
 PASS early deliberate return
 PASS native floor-safe original return
+PASS outside camera returns to untouched surface environment
 PASS leaving unfinished never awards receipt
 PASS repeat visit after early exit
 PASS native walk to arrival platform basin edge
@@ -59,6 +61,7 @@ PASS other seat physically clears return pad
 admitted reply: Entered Cauldron of Reincarnation
 PASS admitted actual ENet sender enters only owned seat
 PASS host remote seat isolation
+PASS remote active visit does not darken outside local camera
 PASS remote surface checkpoint stays authoritative
 PASS active remote seat owns the physical chamber until exit
 PASS native walk to medium bell
@@ -91,4 +94,5 @@ PASS local approaches for recovery proof
 PASS local enters before recovery
 PASS native checkpoint recovery confirmed by controller
 PASS real recover clears visit only at prior pad
-CAULDRON ACTIVE PORTAL 87/87 checks passed
+PASS checkpoint recovery restores surface camera environment
+CAULDRON ACTIVE PORTAL 91/91 checks passed

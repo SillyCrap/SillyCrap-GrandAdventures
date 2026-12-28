@@ -16,3 +16,10 @@ Reproduce from root with exact files: python tools/review/cauldron_portal/build_
 
 Separate art candidate rerun: same exact committed controller and actual ENet adapter, pinned new cauldron source and genuine cave/overhang/PBR donors. 87/87 again; no portal/network/game logic change or receipt mapping. Use this review manifest only with the separate richer-art scene candidate, not the prior frozen mechanical stage.
 Visual finish rerun after the continuous stone bank and ribbed lanterns: again clean 87/87. Exact input manifest for art-finish only; independent mechanical and art-next hashes remain frozen.
+
+## Owner expanded-cavern/honey/breath candidate rerun
+Exact committed host controller unchanged. Review input manifest pins final cavern art and authentic native honey/ooze/cloud assets and derivatives. Isolated project declares existing real game's liquid_now/window_dusk shader globals and supplies local standalone shared 4/2/6 breathing math only because no actual campaign driver binds here. Native portal/ENet 87/87 pass again, underlying independent scene 62/62. Review still contains no campaign placement, actual recipe, or altered checkpoint. Normal game external shared clock will own the material-only set_dungeon_breath method.
+
+Local-light art-only rerun: pin new scene script, unchanged mechanics/markers/exact original host controller. Native interior 65/65, actual isolated portal/ENet 87/87 again. Actual separate native viewport capture verifies no ambient/daylight and bounded genuine local sources. Full Main should bind this dungeon environment per camera explicitly during active visits, restoring outside.
+
+Per-view environment lease: active local interior camera binds get_dungeon_camera_environment() after native arrival; clears on native return and checkpoint recovery. Remote P2 entry does not bind outside P1 camera. Actual production scene contains no global WorldEnvironment, so scene loading cannot darken a different seat. Native 66/66 and actual portal ENet 91/91 with added 4 camera lease assertions. Separate earlier local-light stage remains frozen.

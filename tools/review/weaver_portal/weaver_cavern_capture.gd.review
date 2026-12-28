@@ -1,0 +1,31 @@
+extends SceneTree
+var review:Node3D
+func _initialize()->void:run.call_deferred()
+func shot(label:String,p:Vector3,t:Vector3,f:float=62.)->void:
+ review.camera.global_position=review.interior_root.to_global(p);review.camera.look_at(review.interior_root.to_global(t));review.camera.fov=f
+ for i in range(3):await process_frame
+ await RenderingServer.frame_post_draw
+ var img:=root.get_texture().get_image();print(label," ",img.save_png("res://../light-review/"+label+".png"))
+func run()->void:
+ DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://../light-review/"))
+ root.size=Vector2i(1520,900);root.content_scale_mode=Window.CONTENT_SCALE_MODE_DISABLED
+ review=load("res://review/weaver_portal_review.tscn").instantiate();root.add_child(review);review.auto_keyboard=false
+ for i in range(220):
+  if review.playing:break
+  await physics_frame
+ if not review.playing:quit(1);return
+ review.set_process(false)
+ for k in [1,2]:review.seats[k].pet.hide()
+ for n:Node in review.get_children():
+  if n is CanvasLayer:n.hide()
+ for label:Label3D in review.interior_root.find_children("*","Label3D",true,false):label.hide()
+ for i in range(4):review.interior_root._deployed[i]=true;review.interior_root._amount[i]=1.
+ review.interior_root.set_dungeon_breath(.54,1.)
+ RenderingServer.global_shader_parameter_set("liquid_now",9.5)
+ for i in range(8):await physics_frame
+ await shot("Weaver-Dimensional-Cavern",Vector3(.8,8.9,16.2),Vector3(-.8,3.7,-8.0),80.)
+ await shot("Weaver-deep-honey-shafts",Vector3(7.7,6.6,18.2),Vector3(-13,1.6,-13),72.)
+ await shot("Weaver-player-eye-entry",Vector3(.2,1.7,16.8),Vector3(-6.,1.6,12.8),72.)
+ await shot("Weaver-player-eye-bridge",Vector3(-6.1,1.7,13.1),Vector3(-14.,1.8,6.8),72.)
+ await shot("Weaver-actual-jade-shuttle",Vector3(4.8,6.8,-12.4),Vector3(0,4.3,-17.1),43.)
+ quit()

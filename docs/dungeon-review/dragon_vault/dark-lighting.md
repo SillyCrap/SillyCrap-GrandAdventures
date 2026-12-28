@@ -1,0 +1,19 @@
+# Dragon King's Vault: dark, source-lit lighting
+
+Owner direction: dungeons should stay dark, lit only by real light sources, with a possible luminous layer beneath the honey. This source supersedes the brighter surroundings art review while retaining its original sculpted cavern, authentic Claude rock/honey/smoke assets, source waterfalls, distant architecture, purple eddies, and same collision. The standalone art and portal review adapter use zero ambient energy and no sun/directional fill. No production WorldEnvironment, DirectionalLight3D or arbitrary camera screen filter is installed. Other actual player views remain the responsibility of the host's per-seat environment policy.
+
+The art has actual visible light sources: warm brass ritual braziers, hanging colored lanterns, real donor lantern posts, glowing dragon eyes, small distant mineral/crystal sources, pearl and luminous water/fall impacts. Nine limited-area amber/violet Omni sources are placed just below and follow the actual liquid level, lighting neighboring stone and atmosphere without deciding water collision. The main entrance raft and hydraulic bridge carry real lanterns that move with those bodies. Water retains its golden reservoir appearance, sparse purple currents, and subtle breathing material response; emission is intentionally increased to make the glowing honey visible without ambient light. No actual physical liquid simulation, no global exposure changes, no fake broad room light. Directional/fill lighting absent only in scene; host's final per-view dark ambient policy must be applied independently.
+
+Real native QA at fixed seed/source:
+- `tests/dragon_vault_dark_lighting_qa.gd` verifies actual light type, no global environment, all nine underwater lights follow reservoir, radius and energy are locally bounded, and external breathing cannot modify gameplay water/bridge state.
+- Native scene, framed local/real ENet, breath signal, collision snapshots remain separate checks. No player models or device-specific frame rates verified. 
+- Source lighting count is not a performance measurement. Lights use bounded radii and no shadow map blanket. Further performance and physically-authored material tuning is expected after owner review.
+
+Dark art still intentionally has near-black recesses: exactly what actual local pools of light illuminate is rendered. No false claim of concept-perfect architecture or campaign activation.
+
+The darker native review uncovered reversed top-face normals on the custom paver and water surfaces (water Y=-1, average exposed pavers Y≈−0.74). Those visual face windings were corrected; the native direction test now requires water Y>0.99 and all five measured paved areas average exposed normal Y>0.70. This addresses lighting at the actual material surface instead of adding ambient or artificially brightening the screenshot.
+
+## Native final source review
+- Final real Godot source-lit art: zero ambient/directional in review, no global environment/directional/spotlight in actual dungeon scene, 79 bounded local Omni source lights including 9 under the liquid. 33/33 native dark lighting/positive surface normals checks.
+- Raw scene local gameplay 33/33, framed local and real ENet remote path 71/71, breath uniform/physical-state 11/11. All 22 original active collision shape rows unchanged, zero byte diff. Exact 55-input builder successfully verified all existing canonical source bytes plus new frozen resources.
+- Four real native viewport JPEG frames in Compatibility/Mesa llvmpipe captured from same camera scope. Capture hashes and real native logs attached in this directory; no still-image recoloring. Floors and wet path visibly read under actual colored lamp pools now, with surrounding rock intentionally falling into darkness. No global ambient lift to expose hidden areas and no claim of final scene quality or device performance.

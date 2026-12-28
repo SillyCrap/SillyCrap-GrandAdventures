@@ -1,0 +1,72 @@
+{
+  "assets/models/hive/rock_hall.res": {
+    "sha256": "fed1f1f15c042234179252cfff3a27dd393d6111d0678ea816cdce4089261433",
+    "bytes": 2584665,
+    "exact_runtime_manifest_match": true
+  },
+  "assets/models/hive/rock_down.res": {
+    "sha256": "c98bc44201e3a8c644f97a006aa5cf129086ff4822f573a8b53ce4a419d1c0fc",
+    "bytes": 121628,
+    "exact_runtime_manifest_match": true
+  },
+  "assets/models/hive/lake.res": {
+    "sha256": "3a7786587772fd4d0e4e1cba67b6f164db4f985a76c73de775b1892db57de0ad",
+    "bytes": 32184,
+    "exact_runtime_manifest_match": true
+  },
+  "assets/models/bog/cave_honey.res": {
+    "sha256": "6546f2200485f3f52c373a5cc29136633fab900954ac683aebd2826a2a9c478a",
+    "bytes": 152667,
+    "exact_runtime_manifest_match": true
+  },
+  "assets/models/kit/cliff_house.glb": {
+    "sha256": "2fc2c107c625aa50d88843426de0616c3de5c24dd790c0011597ec6c777afe90",
+    "bytes": 1650008,
+    "exact_runtime_manifest_match": true
+  },
+  "assets/models/kit/cliff_balcony.glb": {
+    "sha256": "fe46136b9613111df19c4ff89671022b7d76ff89e3598e4399981c64b393f501",
+    "bytes": 938536,
+    "exact_runtime_manifest_match": true
+  },
+  "assets/models/kit/honey_stalactites.glb": {
+    "sha256": "64d2511c2c85b885e5e0bf8fd4609e261041c0a4cba28c7221bc5119e09f330c",
+    "bytes": 718888,
+    "exact_runtime_manifest_match": true
+  },
+  "assets/textures/weather/smoke_billow.png": {
+    "sha256": "d92af326e10ceb62135b94a760baef784d00bd8d4575599b65c9b1c2148edf26",
+    "bytes": 83357,
+    "exact_runtime_manifest_match": true
+  },
+  "shaders/honey_pool.gdshader": {
+    "sha256": "b0f6aa6308a6139ec7207bc90494a169b62435b70768f687131364f2441658be",
+    "bytes": 2995,
+    "exact_runtime_manifest_match": true
+  },
+  "shaders/honey_ooze.gdshader": {
+    "sha256": "11ebdf5101ca0bb7461aa4e7787e176557d625ee0f325beb2381e9f545b4de46",
+    "bytes": 2301,
+    "exact_runtime_manifest_match": true
+  },
+  "shaders/honey_haze.gdshader": {
+    "sha256": "1e7f9710437ddaa353d7f78d57b7256e47f15abcb4f07d319a6857f9ad6db557",
+    "bytes": 4295,
+    "exact_runtime_manifest_match": true
+  },
+  "shaders/honey_light.gdshaderinc": {
+    "sha256": "d6a500cf491f206a30298a1ef878392fd887337c280fd7e99d3a8388dc9030c5",
+    "bytes": 5706,
+    "exact_runtime_manifest_match": true
+  },
+  "shaders/liquid_rings.gdshaderinc": {
+    "sha256": "b6f55133aa921344760375af98f202055b35092466ded29fb4b0fadba29c61df",
+    "bytes": 1929,
+    "exact_runtime_manifest_match": true
+  },
+  "shaders/liquid_light.gdshaderinc": {
+    "sha256": "2ed8234f1be7b06f8f5db70db46bc1e6edcff896e48999765a790cd533691a94",
+    "bytes": 4191,
+    "exact_runtime_manifest_match": true
+  }
+}

@@ -1,0 +1,191 @@
+extends SceneTree
+## Actual standalone review controller, canonical native policy and ENet transport.
+## All route walking uses real CharacterBody3D physics. Host-side remote capsule
+## movement is QA-driven, as in the other reviewed dungeons; RPC interaction
+## authentication is actual ENet. No campaign save or inventory mutation.
+const Bridge=preload("res://review/review_net_bridge.gd")
+const MainScene=preload("res://review/weaver_portal_review.tscn")
+const DUNGEON="weaver_maidens_loom"
+const NAME_="Weaver Maiden’s Loom"
+var review:Node3D
+var checks:=0
+var fails:=0
+func _initialize()->void:run.call_deferred()
+func check(ok:bool,label:String)->void:
+ checks+=1
+ if not ok:fails+=1;push_error("FAIL "+label)
+ else:print("PASS "+label)
+func ticks(n:int)->void:
+ for i in range(n):await physics_frame
+func walk_to(p:CharacterBody3D,target:Vector3,max_ticks:=600)->bool:
+ for i in range(max_ticks):
+  var delta:=target-p.global_position;delta.y=0.
+  if delta.length()<.090:
+   p.drive=Vector3.ZERO;await ticks(4)
+   return p.is_on_floor() and absf(p.global_position.y-target.y)<.43
+  p.drive=delta.normalized()*minf(1.,delta.length()*6.)
+  await physics_frame
+ p.drive=Vector3.ZERO
+ print("BLOCKED ACTUAL WALK ",p.global_position," target ",target)
+ return false
+func walk_inside(p:CharacterBody3D,point:Vector3)->bool:
+ return await walk_to(p,review.interior_root.to_global(point))
+func wait_reply(client:Node,previous:int)->String:
+ for i in range(360):
+  if client.replies.size()>previous:return client.replies.back()
+  await process_frame
+ return "No ENet reply"
+func interact(remote:=false,bridge:Node=null)->String:
+ if not remote:return review.deliberate_local(1)
+ var prev:int=bridge.replies.size()
+ bridge.request_deliberate_interaction.rpc_id(1)
+ return await wait_reply(bridge,prev)
+func deck_hit(i:int)->bool:
+ var d=review.interior_root
+ var mid:Vector3=d.to_global((d.START[i]+d.FINISH[i])*.5)
+ var rq:=PhysicsRayQueryParameters3D.create(mid+Vector3.UP*1.5,mid-Vector3.UP*.7,1)
+ var h:Dictionary=d.get_world_3d().direct_space_state.intersect_ray(rq)
+ return not h.is_empty() and h.collider==d._bridges[i]
+func fresh_state()->bool:
+ var d=review.interior_root
+ if d._owner!=0 or not d._shuttle.visible or d._finished:return false
+ for i in range(4):
+  if d._deployed[i] or d._amount[i]>.01:return false
+ return true
+func run()->void:
+ review=MainScene.instantiate();root.add_child(review);review.auto_keyboard=false
+ for i in range(240):
+  if review.playing:break
+  await physics_frame
+ check(review.playing,"canonical reviewed framed portal and genuine Weaver interior mounted")
+ if not review.playing:quit(1);return
+ var a:CharacterBody3D=review.seats[1].pet
+ var b:CharacterBody3D=review.seats[2].pet
+ var d=review.interior_root
+ check(d.scene_file_path=="res://dungeons/weaver_maidens_loom.tscn","exact corrected native interior loaded")
+ check(a.is_on_floor() and b.is_on_floor(),"both native capsule bodies grounded")
+ check(review.entrance_gate.structural_mesh.mesh.get_surface_count()==1 and review.exit_gate.structural_mesh.mesh.get_surface_count()==1,"both genuine native imported framed architecture")
+ check(review.entrance_gate.membrane.material_override.shader.resource_path=="res://shaders/dungeons/gateway_shadow_vortex.gdshader","actual rectangular animated shadow membrane")
+ var c1:Vector3=review.game.checkpoint_for(1);var c2:Vector3=review.game.checkpoint_for(2)
+ check(review.deliberate_local(1).begins_with("No interactable"),"distant deliberate input denied")
+ check(await walk_to(a,Vector3(0.,0.,2.8)),"physical local approach to surface pad")
+ await ticks(120)
+ check(review.controller.visits.active_visit(1).is_empty(),"proximity alone never enters")
+ check(review.deliberate_local(2).begins_with("Denied"),"local cannot impersonate remote seat")
+ check(review.deliberate_local(1)=="Entered "+NAME_,"fresh deliberate local enters authentic framed portal")
+ await ticks(10)
+ check(review.controller.visits.active_visit(1).get("dungeon")==DUNGEON,"local native arrival committed")
+ check(review.controller.visits.discovered_ids(1)==[DUNGEON] and review.controller.visits.discovered_ids(2).is_empty(),"discovery isolated per seat")
+ check(review.game.checkpoint_for(1)==c1 and review.save_review_position(1)==c1 and review.game.checkpoint_for(2)==c2,"surface checkpoints remain authoritative while inside")
+ check(not review.controller.unmount_if_clear(DUNGEON),"occupied interior cannot stream away")
+ check(review.deliberate_local(1)=="Returned to the exact surface pad","early deliberate return without puzzle")
+ await ticks(10)
+ check(a.global_position.distance_to(Vector3(0.,0.,2.8))<.22 and review.controller.visits.active_visit(1).is_empty(),"native safe exact exit")
+ check(review.receipt_by_seat.is_empty() and fresh_state(),"early exit earns nothing and resets all real bridges")
+ check(review.deliberate_local(1)=="Entered "+NAME_,"repeat local visit")
+ await ticks(10)
+ await fall_test(a,c1,"local")
+ await solve(a,false,null)
+ check(review.receipt_by_seat.get(1,"")==d.RECEIPT and not review.receipt_by_seat.has(2),"one local receipt, no remote reward")
+ check(await walk_return(a),"local actual reverse traversal through all four decks")
+ check(review.deliberate_local(1)=="Returned to the exact surface pad","finished local returns through framed portal")
+ await ticks(10)
+ check(review.game.checkpoint_for(1)==c1 and review.controller.visits.active_visit(1).is_empty() and fresh_state(),"local completed visit resets; original checkpoint intact")
+ # Actual host/guest connection and server-owned sender→seat lookup.
+ var host_root:=Node.new();host_root.name="HostPeer";root.add_child(host_root)
+ var guest_root:=Node.new();guest_root.name="GuestPeer";root.add_child(guest_root)
+ var server_api:=MultiplayerAPI.create_default_interface()
+ var client_api:=MultiplayerAPI.create_default_interface()
+ set_multiplayer(server_api,host_root.get_path());set_multiplayer(client_api,guest_root.get_path())
+ var server:=ENetMultiplayerPeer.new();var client:=ENetMultiplayerPeer.new()
+ var port:=27902
+ check(server.create_server(port,4)==OK,"native ENet host started")
+ server_api.multiplayer_peer=server
+ var h:=Bridge.new();h.name="Bridge";h.host=true;h.review=review;host_root.add_child(h)
+ var g:=Bridge.new();g.name="Bridge";guest_root.add_child(g)
+ check(client.create_client("127.0.0.1",port)==OK,"native ENet guest started")
+ client_api.multiplayer_peer=client
+ for i in range(720):
+  if client.get_connection_status()==MultiplayerPeer.CONNECTION_CONNECTED and server_api.get_peers().size()==1:break
+  await process_frame
+ var sender:=client.get_unique_id()
+ check(sender>1 and server_api.get_peers().has(sender),"actual ENet transport sender identified")
+ check(await walk_to(b,Vector3(0.,0.,2.8)),"remote actor physical approach to native surface pad")
+ check((await interact(true,g)).begins_with("Denied"),"unadmitted real ENet sender denied")
+ review.net.guests[sender]={"slot":2,"blocked":true}
+ check((await interact(true,g)).begins_with("Denied"),"blocked authenticated real sender denied")
+ review.net.guests[sender]={"slot":2,"blocked":false}
+ check(await interact(true,g)!="Entered "+NAME_,"occupied physical surface return pad denies entry")
+ check(await walk_to(a,Vector3(-3.,0.,5.)),"other seat physically clears landing pad")
+ check(await interact(true,g)=="Entered "+NAME_,"admitted authenticated ENet sender enters only owned remote seat")
+ await ticks(10)
+ check(review.controller.visits.active_visit(2).get("dungeon")==DUNGEON and review.controller.visits.active_visit(1).is_empty(),"remote host seat isolation")
+ check(review.game.checkpoint_for(2)==c2 and review.save_review_position(2)==c2,"remote surface checkpoint retained")
+ check(review.deliberate_local(1).begins_with("Chamber occupied"),"active remote owns physical chamber until exit")
+ check(await interact(true,g)=="Returned to the exact surface pad","authenticated remote early return")
+ await ticks(10)
+ check(not review.receipt_by_seat.has(2) and fresh_state(),"remote unfinished early exit no grant and fresh bridge reset")
+ check(await interact(true,g)=="Entered "+NAME_,"authenticated remote re-entry")
+ await ticks(10)
+ await fall_test(b,c2,"remote")
+ await solve(b,true,g)
+ check(review.receipt_by_seat.get(2,"")==d.RECEIPT,"remote genuine preview receipt after full loom solve")
+ check(await walk_return(b),"remote reverse walk across actual four decks")
+ check(await interact(true,g)=="Returned to the exact surface pad","authenticated ENet physical return")
+ await ticks(10)
+ check(review.game.checkpoint_for(2)==c2 and review.controller.visits.active_visit(2).is_empty() and fresh_state(),"remote checkpoint unchanged and physical state reset")
+ check(await walk_to(b,Vector3(3.,0.,5.)),"remote clears surface return pad")
+ check(await walk_to(a,Vector3(0.,0.,2.8)),"local approaches for explicit checkpoint recovery")
+ check(review.deliberate_local(1)=="Entered "+NAME_,"local enters before checkpoint recovery")
+ check(review.recover_review_checkpoint(1),"canonical native checkpoint recovery confirmed")
+ await ticks(10)
+ check(a.global_position.distance_to(c1)<.22 and review.controller.visits.active_visit(1).is_empty() and fresh_state(),"recovery clears visit only at original checkpoint")
+ server.close();client.close()
+ print("WEAVER ACTIVE PORTAL ",checks-fails,"/",checks," checks passed")
+ quit(0 if fails==0 else 1)
+
+func fall_test(p:CharacterBody3D,checkpoint:Vector3,label:String)->void:
+ var before:int=review.fall_recoveries
+ check(await walk_inside(p,Vector3(-3.8,0,18.0)),label+" native walk to actual unguarded cliff")
+ p.drive=Vector3.LEFT
+ for i in range(300):
+  if review.fall_recoveries>before:break
+  await physics_frame
+ p.drive=Vector3.ZERO;await ticks(12)
+ var seat:=1 if label=="local" else 2
+ check(review.fall_recoveries==before+1,label+" real fall recovered via native landing policy")
+ var dry:Vector3=review.interior_root.entry_position()
+ check(p.global_position.distance_to(dry)<.26 and p.is_on_floor(),label+" recovered to actual dry island, not invented platform")
+ check(review.controller.visits.active_visit(seat).get("dungeon")==DUNGEON and review.game.checkpoint_for(seat)==checkpoint,label+" fall retains active visit and prior surface checkpoint")
+
+func lever(p:CharacterBody3D,i:int,remote:bool,bridge:Node)->void:
+ var d=review.interior_root
+ check(not deck_hit(i),"stowed physical bridge "+str(i+1)+" absent before interaction")
+ var angle:float=d._gear_drives[i][0].rotation.x
+ check(await interact(remote,bridge)=="strand_redirected_"+str(i+1),"deliberate "+("ENet" if remote else "local")+" physical loom selector "+str(i+1))
+ await ticks(130)
+ check(d._amount[i]>.98 and deck_hit(i),"actual moving bridge "+str(i+1)+" deployed solid")
+ check(d._routes[i].visible and not d._idle_routes[i].visible and absf(d._gear_drives[i][0].rotation.x-angle)>.15,"actual redirected silk and turning gears "+str(i+1))
+
+func solve(p:CharacterBody3D,remote:bool,bridge:Node)->void:
+ # All waypoints are walked at true floor grade; no explicit jump or teleport.
+ check(await walk_inside(p,Vector3(-2,0,16.3)),"gold warp approach")
+ await lever(p,0,remote,bridge)
+ for v in [Vector3(-3.85,0,15.13),Vector3(-10.1,0,9.9),Vector3(-11.7,0,6.2)]:
+  check(await walk_inside(p,v),"gold deck and jade workshop continuous walk "+str(v))
+ await lever(p,1,remote,bridge)
+ for v in [Vector3(-9.7,0,5.6),Vector3(-4.15,1,-2.05),Vector3(-4.25,1,1.9),Vector3(3.8,1,1.9),Vector3(3.8,1,-.2)]:
+  check(await walk_inside(p,v),"jade deck and central loom continuous walk "+str(v))
+ await lever(p,2,remote,bridge)
+ for v in [Vector3(5.1,1,-3),Vector3(11.9,2,-3),Vector3(12.8,2,-5)]:
+  check(await walk_inside(p,v),"violet deck and gallery continuous walk "+str(v))
+ await lever(p,3,remote,bridge)
+ for v in [Vector3(11.9,2,-6.4),Vector3(5.15,3,-14.6),Vector3(0,3,-15.65)]:
+  check(await walk_inside(p,v),"last solid bridge and jade shuttle altar continuous walk "+str(v))
+ check(await interact(remote,bridge)==review.interior_root.RECEIPT,"actual earned jade shuttle preview")
+ check(await interact(remote,bridge)=="","duplicate completion refused")
+
+func walk_return(p:CharacterBody3D)->bool:
+ for v in [Vector3(5.15,3,-14.6),Vector3(11.9,2,-6.4),Vector3(12.3,2,-3),Vector3(5.1,1,-3),Vector3(4.9,1,1.9),Vector3(-4.25,1,1.9),Vector3(-4.15,1,-2.05),Vector3(-9.7,0,5.6),Vector3(-10.1,0,9.9),Vector3(-3.85,0,15.13),Vector3(-3.5,0,17.4),Vector3(0,0,17.4),Vector3(0,0,17.7)]:
+  if not await walk_inside(p,v):return false
+ return true

@@ -1,0 +1,36 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS entry dry floor
+PASS fresh explicit portal action
+PASS second seat denied
+PASS foreign seat denied
+PASS far interaction does not activate sluice
+PASS closed submerged route cannot be walked; actual fall recovery
+PASS walk continuously to intake
+PASS deliberate physical sluice I
+PASS same B timestamp cannot consume twice
+PASS no artificial second completion
+PASS native raft collision at z=7.2
+PASS native raft collision at z=8.0
+PASS native raft collision at z=10.0
+PASS native raft collision at z=12.0
+PASS native raft collision at z=13.2
+PASS water and collision raft rise into alignment
+PASS walk back to central embarkation
+PASS continuous grounded walk across risen bamboo/stone raft to island
+PASS raised bridge has actual empty walk corridor
+PASS walk island to sluice II
+PASS release hydraulic bridge
+PASS no reward from switches
+PASS physical bridge lowers into alignment
+PASS actual lowered bridge floor ray
+PASS reach lowered crossing
+PASS continuous actual walk across second bridge and arch
+PASS approach physical pearl
+PASS one explicit preview receipt
+PASS repeat pickup denied
+PASS walk both bridges back to entry
+PASS explicit early/finished exit resets visit
+PASS reentry resets physical puzzle
+PASS foreign exit denied
+DRAGON_NATIVE 33/33

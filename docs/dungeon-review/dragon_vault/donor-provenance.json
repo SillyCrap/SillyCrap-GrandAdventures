@@ -1,0 +1,168 @@
+{
+  "main": "65d50f5e2acb34cd897e40c69c0b72c5d44b6fe5",
+  "existing_donors": [
+    {
+      "path": "assets/models/kit/base_stone.glb",
+      "git_blob": "c680bcaabccb249aef070d35778eb0257c2abe65",
+      "verified": true
+    },
+    {
+      "path": "assets/models/kit/boulders.glb",
+      "git_blob": "a75aaeadc4ad13ad2439260fba769893c4fcb5c9",
+      "verified": true
+    },
+    {
+      "path": "assets/models/kit/bridge_stone.glb",
+      "git_blob": "3ca96610cc3a5f34e189bed9cdf0c7c94dd35cf0",
+      "verified": true
+    },
+    {
+      "path": "assets/models/kit/cliff_gate.glb",
+      "git_blob": "94e6bc0b40ab3389b965a01d3a5706821367c098",
+      "verified": true
+    },
+    {
+      "path": "assets/models/kit/dock_gate.glb",
+      "git_blob": "f187f4c53e75ca60c2064dd51a02e87c1e42a43e",
+      "verified": true
+    },
+    {
+      "path": "assets/models/kit/lantern_post.glb",
+      "git_blob": "ed7e847dbd4a6a1e7d53bbbbf9a90ecdf8632db8",
+      "verified": true
+    },
+    {
+      "path": "assets/models/kit/rocks_a.glb",
+      "git_blob": "c7947f4e1c7f794d40dd657c3d4ae4ae3390ed00",
+      "verified": true
+    },
+    {
+      "path": "assets/models/kit/rocks_b.glb",
+      "git_blob": "5db40a0a27dae6f5781db6bb6a200dc8b2bf3978",
+      "verified": true
+    },
+    {
+      "path": "assets/models/kit/rocks_c.glb",
+      "git_blob": "75ad758a389c6be2d53b6edf21b0fe6dbfdc2e5c",
+      "verified": true
+    },
+    {
+      "path": "assets/models/kit/rocks_d.glb",
+      "git_blob": "5b9d8d9eba2bc6b43dcf7cc99d8b10964fe01b85",
+      "verified": true
+    },
+    {
+      "path": "assets/models/kit/wall_stone.glb",
+      "git_blob": "809de122df4c6ab19380ec61a3ab9ecdae302ec8",
+      "verified": true
+    },
+    {
+      "path": "assets/models/dungeons/hidden_paifang/hidden_paifang.bin",
+      "git_blob": "8d0b1006bd0ecadf37bdb524541b90dd1ef38ecb",
+      "verified": true
+    },
+    {
+      "path": "assets/models/dungeons/hidden_paifang/hidden_paifang.gltf",
+      "git_blob": "2b7c9c038f6f26a226d8216bb5198d9ea5ed0771",
+      "verified": true
+    },
+    {
+      "path": "assets/models/dungeons/hidden_paifang/hidden_paifang_albedo.png",
+      "git_blob": "41fe2e8d40ddaef9bbd99d2b616fbb4c69c8221c",
+      "verified": true
+    },
+    {
+      "path": "assets/models/dungeons/hidden_paifang/hidden_paifang_metallic_roughness.png",
+      "git_blob": "26507fd1c31367ac3c0382a7af620ccf8f5fbf37",
+      "verified": true
+    },
+    {
+      "path": "assets/models/dungeons/hidden_paifang/hidden_paifang_normal.png",
+      "git_blob": "dde3dc1757da93f44ce0c18fbbaed8e62f6556cd",
+      "verified": true
+    },
+    {
+      "path": "assets/textures/painted/rock.png",
+      "git_blob": "e10dc08ae806732c8e2ac75027df1a1954c2e3b4",
+      "verified": true
+    },
+    {
+      "path": "assets/textures/painted/rock_n.png",
+      "git_blob": "f6908e287659e1c0b75a6be6b05792906fab1265",
+      "verified": true
+    }
+  ],
+  "new_original_geometry": "scripts/dungeons/dragon_kings_vault.gd",
+  "new_original_shader": "shaders/dungeons/dragon_water.gdshader",
+  "original_texture_author": "tools/asset_authoring/dragon_vault/build_vault_surfaces.py",
+  "reference_sha256": "49916910142ed0fc420a935bcc6d205065df2ca6cfdeafb80731b6506341e831",
+  "reverified_against_main": "b7a21625239a583e34baa36e557648397f2ed2b8",
+  "surrounds_revision_canonical_main": "80597836db63b19dfe4deb18e023ee85fec62220",
+  "surrounds_added_authentic_sources": [
+    {
+      "path": "assets/models/bog/cave_rock.res",
+      "git_blob": "136e31f11c89b0d5c9cc2acae91569c513a139c1",
+      "main_exact": true
+    },
+    {
+      "path": "assets/models/lantern/overhang.res",
+      "git_blob": "8159ab8cfa126a7830e581af65cba7a6ae7eb780",
+      "main_exact": true
+    },
+    {
+      "path": "assets/textures/cloud_dock_stone/headwall_albedo.webp",
+      "git_blob": "6c791a57412b69780d243d3463c04802c3cc6f98",
+      "main_exact": true
+    },
+    {
+      "path": "assets/textures/cloud_dock_stone/headwall_relief.webp",
+      "git_blob": "9bebfc4fd89a2d9578b07bfb3153f397750b44dd",
+      "main_exact": true
+    },
+    {
+      "path": "assets/textures/cloud_dock_stone/footing_albedo.webp",
+      "git_blob": "81012965452c15f367de567b90af61c476ac2b67",
+      "main_exact": true
+    },
+    {
+      "path": "assets/textures/cloud_dock_stone/footing_normal.webp",
+      "git_blob": "ba463cddeb184088d94eafeaafe3bc46ea23c5fe",
+      "main_exact": true
+    },
+    {
+      "path": "assets/textures/painted/planks.png",
+      "git_blob": "22d7b11a49cc25cdd0d4af7d97283e99c2a9232e",
+      "main_exact": true
+    },
+    {
+      "path": "assets/textures/painted/planks_n.png",
+      "git_blob": "6bc031814904d5858d078d304aa37a734b442314",
+      "main_exact": true
+    },
+    {
+      "path": "assets/models/bog/cave_honey.res",
+      "git_blob": "65dfc6d6565818741840fc614866ce26c53390d5",
+      "main_exact": true
+    },
+    {
+      "path": "assets/textures/weather/smoke_billow.png",
+      "git_blob": "6b2da861a8c9089cd16092f91366baae21e1cab3",
+      "main_exact": true
+    },
+    {
+      "path": "shaders/bee_latis_honey_fluid.gdshader",
+      "git_blob": "ea51b494ce63423740fbce1307723a537fa1e486",
+      "main_exact": true
+    },
+    {
+      "path": "shaders/smoke_plume.gdshader",
+      "git_blob": "3338e6ba0a5b7b5f0145ab10dced337c7456383c",
+      "main_exact": true
+    },
+    {
+      "path": "scripts/props/smoke_plume.gd",
+      "git_blob": "2ea26d37bd6e116b633fd891ee90a611435c4df9",
+      "main_exact": true
+    }
+  ]
+}
