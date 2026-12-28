@@ -1,0 +1,43 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS real stock
+PASS 51 earlier + two regional items
+PASS exact live folk model ralph
+PASS exact live folk model cheeks
+PASS native GLB cloud_dock_floppy_hat
+PASS original bone cloud_dock_floppy_hat
+PASS cosmetic only cloud_dock_floppy_hat
+PASS actual native PBR textures cloud_dock_floppy_hat
+PASS wrong selected character denied cloud_dock_floppy_hat
+PASS remote buying rejected cloud_dock_floppy_hat
+PASS actual aliased whole outlet closure
+PASS closure blocks purchase without payment
+PASS gold only purchase cloud_dock_floppy_hat
+PASS permanent sold-out own cloud_dock_floppy_hat
+PASS seat ownership private cloud_dock_floppy_hat
+PASS native bone mounting cloud_dock_floppy_hat
+PASS actual clip moves attachment cloud_dock_floppy_hat
+PASS free remote equip removal cloud_dock_floppy_hat
+PASS free equip again cloud_dock_floppy_hat
+PASS only selected character catalogue cloud_dock_floppy_hat
+PASS native GLB lantern_pass_parade_mantle
+PASS original bone lantern_pass_parade_mantle
+PASS cosmetic only lantern_pass_parade_mantle
+PASS actual native PBR textures lantern_pass_parade_mantle
+PASS wrong selected character denied lantern_pass_parade_mantle
+PASS remote buying rejected lantern_pass_parade_mantle
+PASS gold only purchase lantern_pass_parade_mantle
+PASS permanent sold-out own lantern_pass_parade_mantle
+PASS seat ownership private lantern_pass_parade_mantle
+PASS native bone mounting lantern_pass_parade_mantle
+PASS actual clip moves attachment lantern_pass_parade_mantle
+PASS free remote equip removal lantern_pass_parade_mantle
+PASS free equip again lantern_pass_parade_mantle
+PASS only selected character catalogue lantern_pass_parade_mantle
+PASS save roundtrip both exact owned items
+PASS native network validation for 53 items
+PASS map consumable depletes
+PASS map replenishes permanent own unchanged
+PASS exact Folk migration adds all new stock
+PASS existing closure survives migration
+RETAIL WAVE4 SCOPED 40/40 actual models, real wardrobe/stock + Game methods; instrumented Board, not full Main.

@@ -1,0 +1,20 @@
+Extensions: writing cache failed ([Errno 30] Read-only file system: '/home/agent/.config/blender').
+Info: Saved "ralph_cloud_dock_floppy_hat_master.blend"
+ART ralph_cloud_dock_floppy_hat triangles 6600 materials 5
+ERROR Draco mesh compression is not available because library could not be found at /usr/bin/4.3/python/lib/python3.13/site-packages/libextern_draco.so
+22:58:37 | INFO: Starting glTF 2.0 export
+22:58:37 | INFO: Extracting primitive: Sculpted floppy woven fisher hat mesh
+22:58:37 | INFO: Primitives created: 5
+22:58:37 | INFO: Finished glTF 2.0 export in 0.05474090576171875 s
+
+Extensions: writing cache failed ([Errno 30] Read-only file system: '/home/agent/.config/blender').
+Info: Saved "cheeks_lantern_pass_parade_mantle_master.blend"
+ART cheeks_lantern_pass_parade_mantle triangles 4132 materials 4
+22:58:37 | INFO: Starting glTF 2.0 export
+22:58:37 | INFO: Extracting primitive: Tail draped ceremonial parade mantle mesh
+22:58:37 | INFO: Primitives created: 4
+22:58:37 | INFO: Finished glTF 2.0 export in 0.054527997970581055 s
+
+Blender 4.3.2
+
+Blender quit

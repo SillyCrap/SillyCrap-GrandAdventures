@@ -1,0 +1,103 @@
+extends Node
+const H=preload("res://review/hero_adapter.gd")
+const W=preload("res://scripts/cosmetic_wardrobe.gd")
+const STOCK=preload("res://scripts/shop_stock.gd")
+const N=preload("res://review/net_wardrobe_scope.gd")
+const ID:="cloud_dock_floppy_hat"
+class Merchant extends Node3D:
+ var hidden_for_player:=false
+class Folk extends Node:
+ var by_name:Dictionary={}
+ var shop_stock=STOCK.new()
+class Seat:
+ var pet:Node3D
+ var leaving:=false
+ var remote:=false
+class Board extends Node3D:
+ var guest:=false
+ var in_cutscene:=false
+ var folk:Folk
+ var seats:Dictionary={}
+ func is_playing()->bool:return true
+ func player(s:int):return seats.get(s)
+ func all_pets()->Array:
+  var r:Array=[]
+  for s in seats.values():r.append(s.pet)
+  return r
+var passed:=0
+var failed:=0
+var role:String
+var net
+var board:Board
+func ck(ok:bool,label:String)->void:
+ passed+=int(ok);failed+=int(not ok);print("PASS " if ok else "FAIL ",label)
+func _ready()->void:run.call_deferred()
+func wait_for(pred:Callable,seconds:float=10.)->bool:
+ var end:=Time.get_ticks_msec()+int(seconds*1000)
+ while Time.get_ticks_msec()<end:
+  if pred.call():return true
+  await get_tree().create_timer(.03).timeout
+ return pred.call()
+func run()->void:
+ var args:=OS.get_cmdline_user_args();role=args[0];var port:=int(args[1]);var host:=role=="host"
+ board=Board.new();add_child(board);board.guest=not host;board.folk=Folk.new();board.add_child(board.folk)
+ var seller:=Merchant.new();board.folk.add_child(seller);seller.position=Vector3.ZERO
+ board.folk.by_name["Pipkin"]=seller
+ var rows:=W.stock_rows()
+ var tea:=STOCK.item_key("Mugsy","market_tea")
+ rows[tea]={"shop":"Mugsy","item":"market_tea","price":1,"capacity":6,"restock":180.,"stealable":true}
+ board.folk.shop_stock.configure(rows,872,0)
+ var actor:=H.new();board.add_child(actor);actor.who="ralph";actor.seat=2;actor.prefix="p2";actor.puppet=not host
+ var seat:=Seat.new();seat.pet=actor;seat.remote=true;board.seats[2]=seat
+ Game._gold_by_seat={1:10,2:10}
+ net=N.new();net.name="WardrobeWire";add_child(net);net.main=board;net.mode=N.Mode.HOST if host else N.Mode.CLIENT
+ var peer:=ENetMultiplayerPeer.new()
+ net.peer=peer
+ ck(net._protocol_token()=="SillyCrapGA:8".to_utf8_buffer(),"exact current protocol8 token")
+ ck(net._install_protocol_auth(),"exact current protocol8 authentication callbacks installed")
+ if host:
+  ck(peer.create_server(port,2)==OK,"native ENet server bound")
+  multiplayer.multiplayer_peer=peer
+  multiplayer.peer_connected.connect(func(sender:int):
+   # Fixture seat assignment, exact native protocol compatibility guard.
+   if not net._protocol_verified.has(sender):
+    peer.disconnect_peer(sender)
+    return
+   ck(net._protocol_verified.has(sender),"actual protocol8 verification before seat admission")
+   net.guests[sender]={"slot":2}
+   board.folk.shop_stock._empty(tea,"thief")
+   net._sync_wardrobe(sender))
+  ck(await wait_for(func():return not net.guests.is_empty()),"real ENet peer arrived")
+  ck(await wait_for(func():return int(net.guests.values()[0].get("wardrobe_ack",0))==1),"actual source slice got first authenticated request")
+  ck(net.guests.values()[0].wardrobe_result=="sold_out" and Game.gold_for(2)==10,"whole outlet theft rejected request without charge")
+  for i in 180:board.folk.shop_stock.advance(1.,true,true)
+  net._sync_wardrobe()
+  ck(await wait_for(func():return Game.wardrobe.owns(2,ID)),"actual RPC bought exact new model for admitted seat")
+  ck(Game.gold_for(2)==7 and Game.gold_for(1)==10 and not Game.wardrobe.owns(1,ID),"correct private seat debit/owner")
+  ck(await wait_for(func():return int(net.guests.values()[0].get("wardrobe_ack",0))>=3),"actual next request after replay")
+  ck(net.guests.values()[0].wardrobe_result=="unavailable" and Game.gold_for(2)==7,"wrong selected character not charged")
+  ck(await wait_for(func():return int(net.guests.values()[0].get("wardrobe_ack",0))==4),"actual free toggle request")
+  ck(Game.wardrobe.owns(2,ID) and Game.wardrobe.equipped_ids(2,"ralph").is_empty() and Game.gold_for(2)==7,"free remove does not lose owner")
+  await get_tree().create_timer(.7).timeout
+ else:
+  ck(peer.create_client("127.0.0.1",port)==OK,"native ENet client started")
+  multiplayer.multiplayer_peer=peer
+  ck(await wait_for(func():return net._wardrobe_revision>=0),"actual wardrobe state RPC received")
+  ck(net._protocol_verified.has(1),"actual protocol8 accepted host before private state")
+  ck(net.guest_wardrobe.all(func(row):return W.CATALOG[row[0]].character=="ralph"),"only guest selected-character rows")
+  ck(net.guest_wardrobe_notices.get("walter_cloud_helmet",false),"shared existing Cloud Dock sign closed by actual aliased theft")
+  ck(net.request_wardrobe(ID,"buy"),"actual request method sent")
+  ck(await wait_for(func():return net._wardrobe_ack==1 and net.guest_wardrobe_result=="sold_out"),"actual rejection feedback")
+  ck(await wait_for(func():return not net.guest_wardrobe_notices.get("walter_cloud_helmet",true)),"actual closure clears on real ledger restock")
+  ck(net.request_wardrobe(ID,"buy"),"guest requests new cosmetic after restock")
+  ck(await wait_for(func():return net._wardrobe_ack==2 and net.guest_wardrobe_result=="ok"),"actual new asset purchased")
+  ck(net.guest_worn.get("ralph","")==ID and not Game.wardrobe.owns(2,ID),"visible public worn item without guest authoring ownership")
+  net.rpc_id(1,"_wardrobe_request",2,ID,"buy")
+  ck(net.request_wardrobe("lantern_pass_parade_mantle","buy"),"wrong character sends distinct serial")
+  ck(await wait_for(func():return net._wardrobe_ack==3 and net.guest_wardrobe_result=="unavailable"),"actual sender resolves selected character and rejects")
+  ck(net.request_wardrobe(ID,"toggle"),"actual free toggle")
+  ck(await wait_for(func():return net._wardrobe_ack==4 and net.guest_wardrobe_result=="ok"),"authenticated free remove feedback")
+  ck(not net.guest_worn.has("ralph"),"public worn state removed")
+ print("RETAIL ENET SOURCE SLICE ",role," ",passed,"/",passed+failed," actual ENet + unmodified wardrobe RPC functions; scope admission not full Main NetCoop.")
+ multiplayer.multiplayer_peer=null
+ get_tree().quit(int(failed>0))
