@@ -1,0 +1,36 @@
+Extensions: writing cache failed ([Errno 30] Read-only file system: '/home/agent/.config/blender').
+Info: Saved "stiffles_jade_bunny_slipper_left_master.blend"
+ART stiffles_jade_bunny_slipper_left triangles 4752 materials 5
+ERROR Draco mesh compression is not available because library could not be found at /usr/bin/4.3/python/lib/python3.13/site-packages/libextern_draco.so
+23:17:58 | INFO: Starting glTF 2.0 export
+23:17:58 | INFO: Extracting primitive: Open bottom rabbit wool shoe shell mesh
+23:17:58 | INFO: Primitives created: 5
+23:17:58 | INFO: Finished glTF 2.0 export in 0.05068254470825195 s
+
+Extensions: writing cache failed ([Errno 30] Read-only file system: '/home/agent/.config/blender').
+Info: Saved "stiffles_jade_bunny_slipper_right_master.blend"
+ART stiffles_jade_bunny_slipper_right triangles 4752 materials 5
+23:17:59 | INFO: Starting glTF 2.0 export
+23:17:59 | INFO: Extracting primitive: Open bottom rabbit wool shoe shell mesh
+23:17:59 | INFO: Primitives created: 5
+23:17:59 | INFO: Finished glTF 2.0 export in 0.04810643196105957 s
+
+Extensions: writing cache failed ([Errno 30] Read-only file system: '/home/agent/.config/blender').
+Info: Saved "larry_lantern_pass_ear_sock_left_master.blend"
+ART larry_lantern_pass_ear_sock_left triangles 3448 materials 3
+23:17:59 | INFO: Starting glTF 2.0 export
+23:17:59 | INFO: Extracting primitive: Tapered shaped ear-tip knit shell mesh
+23:17:59 | INFO: Primitives created: 3
+23:17:59 | INFO: Finished glTF 2.0 export in 0.04615163803100586 s
+
+Extensions: writing cache failed ([Errno 30] Read-only file system: '/home/agent/.config/blender').
+Info: Saved "larry_lantern_pass_ear_sock_right_master.blend"
+ART larry_lantern_pass_ear_sock_right triangles 3448 materials 3
+23:17:59 | INFO: Starting glTF 2.0 export
+23:17:59 | INFO: Extracting primitive: Tapered shaped ear-tip knit shell mesh
+23:17:59 | INFO: Primitives created: 3
+23:17:59 | INFO: Finished glTF 2.0 export in 0.0983574390411377 s
+
+Blender 4.3.2
+
+Blender quit
