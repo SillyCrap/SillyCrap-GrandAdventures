@@ -19,3 +19,6 @@ godot --headless --rendering-method gl_compatibility --fixed-fps 60 --path . --s
 ```
  
 The first regression compares exact original native scope fingerprints; if genuine unrelated terrain/props change later, review and deliberately regenerate the baseline rather than weaken the test. The shrine keeper assertion must be revised by the separately approved monastery relocation, not removed without replacement. 
+
+
+**Superseding owner decision:** Sole original meditation Stiffles model subsequently relocated to the surveyed Frostbite Monastery shoulder. See [meditation relocation](GURU_MONASTERY_RELOCATION.md). The original 10/10 evidence above describes the preceding retirement-only commit; the current keeper assertion verifies Frostbite Monastery instead, with Goat Shrine original altar anchor, offerings, worshippers and lift retained.

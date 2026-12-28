@@ -2,8 +2,8 @@ extends Node3D
 class_name GoatShrine
 ## Stiffles' secret shrine: on top of a rock pillar in the hills just west of town, where the goats come to
 ## worship her. You can see the pillar from town but not how to get up it: round the back, behind the pines,
-## an old rope lift goes up and down all on its own. At the top, a gold-roofed shrine over a great statue of
-## Stiffles in meditation, candles, honey offerings (take them; she'd want you to), incense and prayer flags,
+## an old rope lift goes up and down all on its own. At the top, a gold-roofed shrine over an offering altar, candles,
+## honey offerings (take them; she'd want you to), incense and prayer flags,
 ## and goats kneeling all round, chanting.
 
 const TOP := Vector3(-31.0, 30.0, -32.0)     # the pillar's flat top (x, height, z)
@@ -14,7 +14,7 @@ const BASE_R := 3.6
 const LIFT := Vector3(-31.0, 0.0, -23.0)     # the lift's column (x, -, z)
 
 var lift: Mover
-var statue: Node3D
+var statue: Node3D                  # legacy worshipper-facing anchor: now the offering altar
 var offerings: Array = []
 
 
@@ -66,14 +66,22 @@ func build(level) -> GoatShrine:
 	add_child(statue)
 	var plinth := MeshInstance3D.new(); var pl := CylinderMesh.new(); pl.top_radius = 1.4; pl.bottom_radius = 1.6; pl.height = 0.8
 	pl.material = Mats.gold(); plinth.mesh = pl; plinth.position.y = 0.4; statue.add_child(plinth)
-	var path := "res://assets/models/props/stiffles_guru.glb"
-	if ResourceLoader.exists(path):
-		var m: Node3D = (load(path) as PackedScene).instantiate()
-		m.scale = Vector3.ONE * 3.2; m.position.y = 0.8
-		Anime.toonify(m)
-		statue.add_child(m)
-	var body := StaticBody3D.new(); var cs := CollisionShape3D.new(); var cyl := CylinderShape3D.new(); cyl.radius = 1.5; cyl.height = 4.0
-	cs.shape = cyl; cs.position.y = 2.0; body.add_child(cs); statue.add_child(body)
+	# The sole meditating Stiffles model has moved to Frostbite Monastery.
+	# Keep the shrine's historical visible gold pedestal and the exact
+	# anchor used by worshippers/checkpoint layout. It is now an offering
+	# altar: a shallow dark stone tray with a gilt lip, not a new pickup.
+	var tray:=MeshInstance3D.new();tray.name="OfferingAltarTray"
+	var dish:=CylinderMesh.new();dish.top_radius=1.04;dish.bottom_radius=.94;dish.height=.16
+	dish.material=Mats.stone();tray.mesh=dish;tray.position.y=.88;statue.add_child(tray)
+	var rim:=MeshInstance3D.new();rim.name="OfferingAltarRim"
+	var edge:=TorusMesh.new();edge.inner_radius=.91;edge.outer_radius=1.048
+	edge.material=Mats.gold();rim.mesh=edge;rim.position.y=.96;statue.add_child(rim)
+	# Collision is precisely the existing visible frustum plus the shallow
+	# tray, no four-metre invisible statue volume over the empty altar.
+	var body:=StaticBody3D.new();body.name="OfferingAltarCollision";statue.add_child(body)
+	var base_shape:=CollisionShape3D.new();base_shape.shape=pl.create_convex_shape(true,true);base_shape.position.y=plinth.position.y;body.add_child(base_shape)
+	var dish_shape:=CollisionShape3D.new();var cap:=CylinderShape3D.new();cap.radius=1.048;cap.height=.23
+	dish_shape.shape=cap;dish_shape.position.y=.915;body.add_child(dish_shape)
 	for x in [-2.6, 2.6]:                                              # the pavilion over her
 		for z in [-2.6, 2.6]:
 			var p := MeshInstance3D.new(); var ppm := BoxMesh.new(); ppm.size = Vector3(0.3, 5.2, 0.3); ppm.material = Mats.lacquer()

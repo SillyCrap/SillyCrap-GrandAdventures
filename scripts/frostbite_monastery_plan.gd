@@ -7,6 +7,10 @@ const CENTER:=Vector3(-79.,Y,-767.)
 const ROAD:=[Vector3(-134.,155.3,-750.),Vector3(-128.,159.,-759.),Vector3(-122.,165.0,-772.),Vector3(-113.,170.1,-782.),Vector3(-105.,174.2,-780.),Vector3(-99.,180.0,-769.),Vector3(-93.,184.4,-765.),Vector3(-88.,Y,-765.),Vector3(-82.,Y,-765.)]
 const CAMPUS:=Rect2(-100.,-783.,36.,30.)
 const GRADED:=Rect2(-142.,-802.,86.,65.)
+# Authored native surveyed snowy shoulder, outside the signed road, court
+# bell, five-seat kettle and fixed monk routines. Faces the courtyard.
+const GURU_SPOT:=Vector2(-72.,-763.)
+const GURU_COURT:=Vector2(-81.,-768.)
 const RESIDENTS:=[Vector2(-79.,-756.),Vector2(-83.,-769.),Vector2(-90.,-761.),Vector2(-76.,-765.),Vector2(-75.,-760.)]
 static func grade(p:Vector2,h:float)->float:
  if not GRADED.has_point(p):return h

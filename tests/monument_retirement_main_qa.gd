@@ -25,11 +25,14 @@ func run()->void:
 	check(lv.town.made.size()==35 and lv.town.houses().size()==16 and lv.town.pots.size()==18,"all original authored town placement, 16 houses and 18 pots")
 	check(is_instance_valid(lv.town.sky) and is_instance_valid(lv.town.flock) and is_instance_valid(lv.town.snowman),"actual sky, flock and snowman remain active")
 	check(lv.find_children("GuruStatue","StaticBody3D",true,false).is_empty(),"duplicate terrace statue and collider absent globally")
-	check(is_instance_valid(lv.goat_shrine) and is_instance_valid(lv.goat_shrine.statue) and lv.goat_shrine.statue.is_inside_tree(),"original Goat Shrine meditation centerpiece remains")
+	check(is_instance_valid(lv.goat_shrine) and is_instance_valid(lv.goat_shrine.statue) and lv.goat_shrine.statue.is_inside_tree(),"original Goat Shrine worshipper-facing altar anchor remains")
 	var exact_gurus:Array=[]
 	for n:Node3D in lv.find_children("*","Node3D",true,false):
 		if n.scene_file_path=="res://assets/models/props/stiffles_guru.glb":exact_gurus.append(n)
-	check(exact_gurus.size()==1 and lv.goat_shrine.statue.is_ancestor_of(exact_gurus[0]) if exact_gurus.size()==1 else false,"exactly one authentic guru model in Goat Shrine")
+	var keeper=lv.high.towns.meditation_guru
+	check(is_instance_valid(keeper) and keeper.is_inside_tree(),"Frostbite Monastery sole meditation keeper present")
+	check(exact_gurus.size()==1 and keeper.is_ancestor_of(exact_gurus[0]) if exact_gurus.size()==1 and is_instance_valid(keeper) else false,"exactly one authentic guru model in Frostbite Monastery")
+	check(lv.goat_shrine.statue.get_node_or_null("OfferingAltarTray")!=null and lv.goat_shrine.statue.get_node_or_null("OfferingAltarCollision")!=null,"original shrine anchor now visible low altar, not statue volume")
 	check(lv.goat_shrine.offerings.size()==3 and is_instance_valid(lv.goat_shrine.lift),"original honey offerings and lift remain")
 	check(is_instance_valid(lv.hollow) and lv.hollow.statues.size()>=3,"Medusa petrified story victims untouched")
 	print("MONUMENT RETIREMENT ACTUAL MAIN ",good,"/",good+bad)
