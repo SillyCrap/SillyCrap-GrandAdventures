@@ -1,4 +1,6 @@
-# Lantern Town original stone statues — local texture correction
+# Historical: Lantern Town statue texture correction (superseded)
+
+Owner clarified on Dec 28 that these were never intended as statues and requested removal. The three legacy placement calls, plinths, statue-only collisions and material override are removed from the runtime town builder. The earlier comparison below is retained only as historical evidence; its review scripts are available at main commit `3956d0bd1bb643872f349320e0f34c4d1bc0683c`, not current production guidance.
 
 Exact baseline main 7a4d7827972bc2e8fc3f99fab6b5505e3441fbc6,
 scripts/world/lantern_place.gd da4180f0758de71c258e5a8248efd9055eff71d6.
