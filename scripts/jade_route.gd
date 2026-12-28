@@ -8,6 +8,15 @@ const RED := Color("#ac4123")
 const TIMBER := Color("#603921")
 const BLACK := Color("#271e20")
 const BRASS := Color("#cd8846")
+# The real jade-exchange kettle is solid at (-40,-205,-116). Swing
+# east while passing it, inside its unchanged 2.8m checkpoint reach,
+# before rejoining the original north platform's left walking lane.
+# Ground-height points are the same route used by the native walking QA.
+const EXCHANGE_WALK := [
+	Vector3(-40,-205,-98),Vector3(-39.38,-205,-103),Vector3(-39.38,-205,-108),
+	Vector3(-38.0,-205,-113),Vector3(-38.0,-205,-118),
+	Vector3(-39.38,-205,-123),Vector3(-39.38,-205,-128),Vector3(-41.88,-205,-131),
+]
 
 
 ## Evaluate at chart cadence for each local player, even in a split party.
@@ -59,9 +68,13 @@ static func install(hub: Node3D, route: PackedVector3Array, ash: JadeAshAdit) ->
 	var entry := PAINT.new()
 	for z in [-64,-73,-82,-91,-98]:
 		_arrow(entry,Vector3(-40,-204.84,z),Vector3.FORWARD,0.67)
-	# Clear the edge of the honey beside the central seam.
-	for z in [-103,-108,-113,-118,-123,-128,-131]:
-		_arrow(entry,Vector3(-39.38,-204.88 if z > -114 else -204.95,z),Vector3.FORWARD,1.0)
+	# Lead visibly around the existing kettle, not straight into its bowl.
+	# Arrow headings follow the actual bent lane, not the world -Z axis.
+	for i in range(1,EXCHANGE_WALK.size()):
+		var p:Vector3=EXCHANGE_WALK[i]
+		var ahead:Vector3=EXCHANGE_WALK[mini(i+1,EXCHANGE_WALK.size()-1)]-EXCHANGE_WALK[i-1]
+		if i==EXCHANGE_WALK.size()-1:ahead=Vector3.FORWARD
+		_arrow(entry,p+Vector3.UP*(.12 if p.z > -114 else .05),ahead.normalized(),1.0)
 	entry.install(hub,"ExchangeAmberArrows",paint)
 	var line := PAINT.new()
 	var track := route.duplicate()

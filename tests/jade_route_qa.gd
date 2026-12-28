@@ -31,10 +31,10 @@ func _run() -> void:
 	await _frames(30)
 	var mine = main.level.mine
 	var hub = mine.line_hub
-	var path: Array[Vector3] = [
-		Vector3(-40,-205,-98),Vector3(-39.4,-205,-114),
-		Vector3(-39.4,-205,-126),Vector3(-41.88,-205,-131)
-	]
+	var path: Array[Vector3] = []
+	# Walk the actual signed route around the unchanged solid checkpoint
+	# kettle, rather than forcing the hero through the old bowl centerline.
+	path.assign(load("res://scripts/jade_route.gd").EXCHANGE_WALK)
 	for route in [hub.routes[2],hub.ash.track]:
 		for i in range(0,route.size(),4):
 			if route[i].z > hub.ash.exit.z+3.7:
