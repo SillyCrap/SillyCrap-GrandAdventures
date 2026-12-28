@@ -1,0 +1,49 @@
+{
+  "scope": "Actual Blender authoring derivative with source-backed clipped roof geometry and original carved-relief meshes/curves, non-production review; no native placement, real fog/weather, runtime geometry LOD, collision or completed dungeon claim.",
+  "donors": [
+    {
+      "source": "dock_gate.glb",
+      "cut_z": 0.425,
+      "source_faces": 21042,
+      "retained_faces": 15496,
+      "derived_dimensions": [
+        5.62,
+        1.82,
+        1.0
+      ]
+    },
+    {
+      "source": "cliff_gate.glb",
+      "cut_z": 0.365,
+      "source_faces": 7026,
+      "retained_faces": 4390,
+      "derived_dimensions": [
+        2.67,
+        1.57,
+        0.67
+      ]
+    },
+    {
+      "source": "cliff_gate.glb",
+      "cut_z": 0.365,
+      "source_faces": 7026,
+      "retained_faces": 4390,
+      "derived_dimensions": [
+        2.67,
+        1.57,
+        0.67
+      ]
+    }
+  ],
+  "objects": 424,
+  "mesh_vertices": 44072,
+  "mesh_faces": 45407,
+  "curve_objects": 160,
+  "source_sha256": {
+    "dock_gate.glb": "9ed56420036d56957f03e0838a2535f5a9fa6d317ce2ad63eef957b8ac525245",
+    "cliff_gate.glb": "2e60616d9e388f4c34ca9ad7efba355dfeea429e19417136add8cae902a677e0",
+    "rock.png": "7ee8a100327170a8bbf90f03090faddfbddf3da95a9caa7bbc9852fce047d2b4",
+    "snow.png": "0fb940aa9f8d2d493a6975ba06b5a24972824572577c1a0e1865dc1a1a25df14",
+    "portal_01_raw.png": "773f2490c97d145f7363965361390a87035c9947ee1dfd27719ac4fc4f5329a7"
+  }
+}

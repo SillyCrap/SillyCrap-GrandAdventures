@@ -1,0 +1,12 @@
+BOUNDARY_M [-4.437201023101807, -1.940000057220459, -0.02001015469431877] [4.449355125427246, 1.2512143850326538, 5.374055862426758]
+geometry 76986 76256
+ERROR Draco mesh compression is not available because library could not be found at /usr/bin/4.3/python/lib/python3.13/site-packages/libextern_draco.so
+20:58:38 | INFO: Starting glTF 2.0 export
+20:58:38 | INFO: Extracting primitive: Cube
+20:58:38 | INFO: Primitives created: 1
+20:58:38 | INFO: Finished glTF 2.0 export in 0.3098428249359131 s
+
+Blender 4.3.2
+Read blend: "<review>/gate-art-review/Framed-Gateway-Authoring-Packed.blend"
+
+Blender quit

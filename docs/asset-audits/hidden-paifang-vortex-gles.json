@@ -1,0 +1,67 @@
+{
+  "driver": "llvmpipe (LLVM 19.1.7, 256 bits)",
+  "api": "OpenGL ES 3.2 Mesa 25.0.7-2+deb13u1",
+  "egl": [
+    1,
+    5
+  ],
+  "kernel_sha256": "54241c210d99fe2025bfb553a88b85db0e3ce73ec25b1cbf7d14e5204e13647a",
+  "source_sha256": "fbfa25dbc5b4df68d4ae2bc61baa229814e08093c4e0ec4978aae203447c8edd",
+  "resolution": [
+    768,
+    768
+  ],
+  "rows": [
+    {
+      "dungeon": "Hall of Mirrors",
+      "outside_border_alpha_max": 0,
+      "dark_core_alpha_mean": 0.9803921568627451,
+      "dark_core_rgb_mean": 0.009388033282830513,
+      "pink_pixels": 162,
+      "jade_pixels": 154,
+      "temporal_changed_fraction": 0.6446024576822916,
+      "linear_transfer_mae": 0.0010508150084410377
+    },
+    {
+      "dungeon": "Mountain of Knives",
+      "outside_border_alpha_max": 0,
+      "dark_core_alpha_mean": 0.9803921568627451,
+      "dark_core_rgb_mean": 0.009381168821617169,
+      "pink_pixels": 93,
+      "jade_pixels": 111,
+      "temporal_changed_fraction": 0.6415812174479166,
+      "linear_transfer_mae": 0.0010518666883278687
+    },
+    {
+      "dungeon": "Cauldron of Reincarnation",
+      "outside_border_alpha_max": 0,
+      "dark_core_alpha_mean": 0.9803921568627451,
+      "dark_core_rgb_mean": 0.009349788427499032,
+      "pink_pixels": 128,
+      "jade_pixels": 134,
+      "temporal_changed_fraction": 0.6647237141927084,
+      "linear_transfer_mae": 0.001050347172249315
+    },
+    {
+      "dungeon": "Dragon King's Vault",
+      "outside_border_alpha_max": 0,
+      "dark_core_alpha_mean": 0.9803921568627451,
+      "dark_core_rgb_mean": 0.009342531711359212,
+      "pink_pixels": 143,
+      "jade_pixels": 145,
+      "temporal_changed_fraction": 0.6529422336154513,
+      "linear_transfer_mae": 0.0010442910480280396
+    },
+    {
+      "dungeon": "Weaver Maiden's Loom",
+      "outside_border_alpha_max": 0,
+      "dark_core_alpha_mean": 0.9803921568627451,
+      "dark_core_rgb_mean": 0.00934155107404302,
+      "pink_pixels": 102,
+      "jade_pixels": 104,
+      "temporal_changed_fraction": 0.6341162787543403,
+      "linear_transfer_mae": 0.0010453584048215842
+    }
+  ],
+  "scope": "Actual EGL GLES3 shader-kernel pixels, exact shared portable function; neutral checker composite, no engine/game/world/physical-device screenshot or frame-time claim."
+}

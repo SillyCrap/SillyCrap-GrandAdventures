@@ -1,0 +1,49 @@
+extends SceneTree
+func _initialize() -> void:
+	call_deferred("_run")
+func _run() -> void:
+	var doc := GLTFDocument.new()
+	var state := GLTFState.new()
+	var err := doc.append_from_file("res://gateway_geometry_review.glb", state)
+	if err != OK:
+		print("GLTF failed: ", err)
+		quit(1)
+		return
+	var gate := doc.generate_scene(state)
+	root.add_child(gate)
+	var meshes := gate.find_children("*","MeshInstance3D",true,false)
+	if meshes.size() != 1:
+		print("Unexpected mesh count: ", meshes.size())
+		quit(1)
+		return
+	var mesh := meshes[0] as MeshInstance3D
+	var core := StaticBody3D.new()
+	root.add_child(core)
+	core.global_transform = mesh.global_transform
+	var col := CollisionShape3D.new()
+	col.shape = mesh.mesh.create_trimesh_shape()
+	core.add_child(col)
+	var aabb := mesh.global_transform * mesh.mesh.get_aabb()
+	print("Imported structural AABB in metres ",aabb)
+	await physics_frame
+	await physics_frame
+	var space := root.world_3d.direct_space_state
+	var failed := 0
+	var checks := 0
+	# Geometry-only central aperture, not an actual mounted terrain route.
+	# Verify a conservative box (2.0m width and 2.0m vertical clearance).
+	for x in range(-5,6):
+		for y in range(5,16):
+			var from := Vector3(x*.2,y*.2,2.4)
+			var to := Vector3(x*.2,y*.2,-2.4)
+			var q := PhysicsRayQueryParameters3D.create(from,to)
+			q.hit_back_faces=true
+			var hit := space.intersect_ray(q)
+			checks+=1
+			if not hit.is_empty():
+				failed+=1
+				print("Aperture intersect: ", from, " -> ",hit.position)
+	var qside := PhysicsRayQueryParameters3D.create(Vector3(2.02,2.0,2.4),Vector3(2.02,2.0,-2.4))
+	var side := space.intersect_ray(qside)
+	print("Central opening horizontal rays clear ",checks-failed,"/",checks,"; positive pillar control hit=",not side.is_empty())
+	quit(0 if failed==0 and not side.is_empty() else 1)
