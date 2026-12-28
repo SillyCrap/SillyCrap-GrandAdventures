@@ -1,0 +1,31 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+Exact source starter stiffles model bounds [P: (-0.328803, -0.858131, -0.949311), S: (0.689022, 1.715096, 1.900953)]
+Exact source starter larry model bounds [P: (-0.340365, -0.951515, -0.906701), S: (0.682885, 1.901987, 1.813589)]
+Original native terrain cells 12 source game solids 134 conservative authentic visual scatter shapes 442 preserve all; no source tree/props changed
+Original Strata source guard strips in scope 0
+AUTHORED TREAD SCULPT original bank 321 vertex edits 191/228 scenic vertex lowering max 0.74469772338867 actual exposed snow above unchanged ground max 0.46158981323242 changed extent [P: (27.32898, 20.41208, -248.183), S: (2.669558, 0.754433, 1.824127)]
+SOURCE BANK PRESERVATION 321 exact UV true color true triangle index true original transform [X: (-0.824441, -0.113329, -0.279228), Y: (-0.13098, 0.867267, 0.034735), Z: (0.271396, 0.074289, -0.831469), O: (28.56209, 20.68841, -247.1274)]
+AUTHORED TREAD SCULPT original bank 325 vertex edits 228/228 scenic vertex lowering max 0.65788475036621 actual exposed snow above unchanged ground max 0.32205772399902 changed extent [P: (27.30648, 20.42119, -251.2077), S: (1.879789, 0.762999, 2.458023)]
+SOURCE BANK PRESERVATION 325 exact UV true color true triangle index true original transform [X: (0.131191, -0.047671, 0.674028), Y: (-0.099519, 0.677763, 0.067305), Z: (-0.668343, -0.110279, 0.122285), O: (28.20936, 20.85222, -249.9997)]
+AUTHORED TREAD SCULPT original bank 431 vertex edits 59/228 scenic vertex lowering max 1.38896912116002 actual exposed snow above unchanged ground max 0.93376922607422 changed extent [P: (23.04456, 20.76129, -255.5687), S: (1.93272, 1.453848, 2.925568)]
+SOURCE BANK PRESERVATION 431 exact UV true color true triangle index true original transform [X: (1.656934, -0.268532, -0.666873), Y: (0.465801, 1.677195, 0.481983), Z: (0.547593, -0.614141, 1.607866), O: (22.30307, 21.71086, -254.3897)]
+Exact public Summit upper climb seed nodes 110
+Real Summit upper climb graph 1651/2392 floor/body/native preserved major visual scatter queries; ordinary soft visual overlap deferred to exact post-check. Off-road >=10m 207
+EXACT_STRICT_ROUTE target (82, 73) reached true nodes 26
+EXACT_STRICT_ROUTE source triangle overlaps []
+SETTLED CANDIDATE exact compact support vertices 220 min,max relative embed -0.0000008046627, 1.11770042218268 actual gate/approach visual clearance true
+Compact native step (0.2925, 0.0, 1.5) floor 21.245044708252 source @StaticBody3D@23
+Compact native step (0.0, 0.0, 1.35) floor 21.2497005462646 source @StaticBody3D@23
+Compact native step (0.0, 0.0, 0.9) floor 21.116340637207 source @StaticBody3D@23
+Compact native step (0.0, 0.0, 0.45) floor 20.973030090332 source @StaticBody3D@23
+Compact native step (0.0, 0.0, 0.0) floor 20.829719543457 source @StaticBody3D@23
+ACTUAL ROUTE CANDIDATE (25.4875, 20.40716, -252.475) return (25.0, 21.36499, -254.5) public start (32.5, 21.01616, -242.0) route 15.6600381731987m; exact native landing and face true
+NATIVE BLOCKED stiffles target (27.5, 20.94905, -252.0) actual (27.56032, 21.07787, -251.7387)
+ACTUAL COMPACT HERO ROUNDTRIP stiffles body (0.9, 1.543586, 0.9) success false policy false movement 520 stair events 0 walked 11.8020723478403m, final (27.56032, 21.07787, -251.7387) initial settled stance (32.49654, 21.13524, -241.9988) actual settled delta 10.9194736480713 returned XY 10.9198532104492 grounded true
+NATIVE BLOCKED larry target (27.5, 20.94905, -252.0) actual (27.58671, 21.09686, -251.6382)
+ACTUAL COMPACT HERO ROUNDTRIP larry body (1.1, 1.711789, 1.1) success false policy false movement 522 stair events 0 walked 11.7300508830231m, final (27.58671, 21.09686, -251.6382) initial settled stance (32.49211, 21.16075, -241.9974) actual settled delta 10.8172311782837 returned XY 10.8182716369629 grounded true
+NATIVE SOURCE DARK SMOKE 38 live puffs, world bounds [P: (25.19862, 24.70809, -252.6718), S: (0.522654, 4.64571, 0.363602)] actual texture/shader chimney
+NATIVE VISIBILITY SAMPLE (32.5, 22.61616, -242.0) gate cue first hit <null> smoke vertical cue clear true actual source smoke puffs ray clear 37/37
+NATIVE VISIBILITY SAMPLE (37.78888, 25.44445, -244.8333) gate cue first hit <null> smoke vertical cue clear true actual source smoke puffs ray clear 37/37
+SUMMIT_UPPER_GATE_STRICT_NATIVE_ROUNDTRIP false

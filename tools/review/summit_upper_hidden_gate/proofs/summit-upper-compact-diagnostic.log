@@ -1,0 +1,67 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+Exact source starter stiffles model bounds [P: (-0.328803, -0.858131, -0.949311), S: (0.689022, 1.715096, 1.900953)]
+Exact source starter larry model bounds [P: (-0.340365, -0.951515, -0.906701), S: (0.682885, 1.901987, 1.813589)]
+Original native terrain cells 12 source game solids 134 conservative authentic visual scatter shapes 292 preserve all; no source tree/props changed
+Original Strata source guard strips in scope 0
+Exact public Summit Camp upper climb seed nodes 110
+Real Summit Camp upper climb graph 2544/3352 floor/body/native preserved major visual scatter queries; ordinary soft visual overlap deferred to exact post-check. Off-road >=10m 716
+Actual original gateway [P: (-2.809999, -0.004188, -1.250392), S: (5.62, 5.364189, 3.190392)] unique plinth positions 220
+Spatially separated prioritized return pads 28
+TEST PAD (24.0, -268.0) distance 27.0110607147217
+TEST PAD (22.0, -266.0) distance 26.1925525665283
+TEST PAD (27.0, -268.0) distance 25.5944061279297
+TEST PAD (20.0, -264.0) distance 25.3740310668945
+TEST PAD (25.0, -265.5) distance 24.3351440429688
+TEST PAD (20.0, -261.0) distance 22.7295875549316
+TEST PAD (23.5, -262.0) distance 21.9583015441895
+TEST PAD (36.0, -268.0) distance 21.3444061279297
+TEST PAD (33.5, -265.5) distance 20.3212566375732
+TEST PAD (22.5, -259.5) distance 20.2268123626709
+TEST PAD (20.0, -258.0) distance 20.0851440429688
+TEST PAD (31.5, -263.5) distance 19.5027503967285
+TEST PAD (37.0, -265.5) distance 18.6684913635254
+TEST PAD (27.5, -259.5) distance 17.8657054901123
+TEST PAD (19.5, -255.0) distance 17.676815032959
+TEST PAD (34.5, -263.0) distance 17.6453418731689
+TEST PAD (22.5, -256.0) distance 17.1416416168213
+GATE BLOCKER drift origin (21.44021, 23.17457, -257.4607) center (23.09031, 20.89778, -254.0025) yaw -2.61799383163452 depth 2.025 lateral -0.4875
+GATE BLOCKER drift origin (21.44021, 23.17457, -257.4607) center (23.5125, 20.91578, -254.2463) yaw -2.61799383163452 depth 2.025 lateral 0.0
+TEST PAD (25.5, -257.5) distance 17.0471973419189
+TEST PAD (31.0, -259.5) distance 16.2129402160645
+TEST PAD (33.5, -260.5) distance 15.9138660430908
+TEST PAD (28.5, -257.0) distance 15.1897897720337
+GATE BLOCKER drift origin (27.42099, 22.85712, -257.3788) center (27.72219, 21.41202, -254.6778) yaw 2.61799383163452 depth 2.4 lateral 0.4875
+TEST PAD (20.5, -252.5) distance 15.0008993148804
+TEST PAD (25.0, -254.5) distance 14.6388673782349
+GATE BLOCKER snow bank origin (26.48978, 20.60885, -250.0949) center (24.40969, 20.41631, -252.5025) yaw 2.61799383163452 depth 2.025 lateral 0.4875
+GATE BLOCKER snow bank origin (26.48978, 20.60885, -250.0949) center (24.22219, 20.36467, -252.1778) yaw 2.61799383163452 depth 2.4 lateral 0.4875
+GATE BLOCKER drift origin (22.30307, 21.71086, -254.3897) center (24.5125, 20.43067, -252.475) yaw -3.14159250259399 depth 2.025 lateral -0.4875
+GATE BLOCKER drift origin (22.30307, 21.71086, -254.3897) center (25.0, 20.42763, -252.475) yaw -3.14159250259399 depth 2.025 lateral 0.0
+GATE BLOCKER drift origin (22.30307, 21.71086, -254.3897) center (25.4875, 20.40716, -252.475) yaw -3.14159250259399 depth 2.025 lateral 0.4875
+GATE BLOCKER snow bank origin (26.48978, 20.60885, -250.0949) center (24.5125, 20.38958, -252.1) yaw -3.14159250259399 depth 2.4 lateral -0.4875
+GATE BLOCKER snow bank origin (26.48978, 20.60885, -250.0949) center (25.0, 20.38647, -252.1) yaw -3.14159250259399 depth 2.4 lateral 0.0
+GATE BLOCKER snow bank origin (26.48978, 20.60885, -250.0949) center (25.4875, 20.36604, -252.1) yaw -3.14159250259399 depth 2.4 lateral 0.4875
+TEST PAD (32.0, -257.0) distance 13.5370101928711
+GATE BLOCKER snow bank origin (33.25898, 22.57509, -254.4073) center (30.56531, 22.09207, -255.49) yaw 2.61799383163452 depth 2.025 lateral -0.4875
+GATE BLOCKER snow bank origin (33.25898, 22.57509, -254.4073) center (30.9875, 22.07622, -255.2463) yaw 2.61799383163452 depth 2.025 lateral 0.0
+GATE BLOCKER snow bank origin (33.25898, 22.57509, -254.4073) center (31.40969, 22.06161, -255.0025) yaw 2.61799383163452 depth 2.025 lateral 0.4875
+GATE BLOCKER snow bank origin (33.25898, 22.57509, -254.4073) center (30.37781, 21.95917, -255.1653) yaw 2.61799383163452 depth 2.4 lateral -0.4875
+GATE BLOCKER snow bank origin (33.25898, 22.57509, -254.4073) center (30.8, 21.94218, -254.9215) yaw 2.61799383163452 depth 2.4 lateral 0.0
+TEST PAD (34.5, -258.0) distance 13.2379360198975
+GATE BLOCKER snow bank origin (33.25898, 22.57509, -254.4073) center (33.4875, 22.77942, -256.2463) yaw 2.61799383163452 depth 2.025 lateral 0.0
+TEST PAD (23.5, -252.0) distance 13.1434907913208
+GATE BLOCKER drift origin (21.44021, 23.17457, -257.4607) center (21.66529, 21.0415, -253.6222) yaw 1.04719758033752 depth 2.4 lateral -0.4875
+GATE BLOCKER snow bank origin (26.48978, 20.60885, -250.0949) center (25.49745, 20.41342, -252.5903) yaw -1.04719769954681 depth 2.025 lateral -0.4875
+GATE BLOCKER snow bank origin (26.48978, 20.60885, -250.0949) center (25.82221, 20.47764, -252.7778) yaw -1.04719769954681 depth 2.4 lateral -0.4875
+GATE BLOCKER drift origin (22.30307, 21.71086, -254.3897) center (24.93469, 20.53761, -253.51) yaw -0.5235989689827 depth 2.025 lateral -0.4875
+GATE BLOCKER drift origin (22.30307, 21.71086, -254.3897) center (25.12219, 20.64273, -253.8347) yaw -0.5235989689827 depth 2.4 lateral -0.4875
+GATE BLOCKER drift origin (22.30307, 21.71086, -254.3897) center (24.7, 20.63796, -254.0785) yaw -0.5235989689827 depth 2.4 lateral 0.0
+TEST PAD (28.0, -254.0) distance 12.7814598083496
+GATE BLOCKER snow bank origin (26.48978, 20.60885, -250.0949) center (26.16529, 20.56598, -252.3778) yaw 2.09439516067505 depth 2.4 lateral 0.4875
+GATE BLOCKER snow bank origin (26.48978, 20.60885, -250.0949) center (26.56531, 20.65039, -252.49) yaw 2.61799383163452 depth 2.025 lateral -0.4875
+TEST PAD (20.0, -249.5) distance 12.5925703048706
+GATE BLOCKER drift origin (22.30307, 21.71086, -254.3897) center (22.025, 20.4795, -249.9875) yaw -1.57079637050629 depth 2.025 lateral 0.4875
+SUMMIT_UPPER_GATE_ACTUAL_PLINTH_DIAGNOSTIC scale 0.75 off-road combos 1895 unique center 1485 full supported plinth measured 26 min supported embed 0.8689403180033 best ["(26.56531, -252.49)", 150, 20.6503952182829, 21.5193355362862]
+SUMMIT_UPPER_GATE_ROUTE_FIRST scale 0.75 exact plinth support combos 26 no exact scatter overlap 0 actual policy 0 route visual clear or <=2 soft 0
+SUMMIT_UPPER_GATE_CANDIDATE_COUNT 0
