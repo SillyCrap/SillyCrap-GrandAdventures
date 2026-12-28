@@ -1,5 +1,5 @@
 {
-  "scripts/dungeons/dungeon_portal_controller.gd": "6628b46835eac831dad5f23c95cf5ec1437b9d9a7ca8fca965a8da2b509ee6f2",
+  "scripts/dungeons/dungeon_portal_controller.gd": "c437fd72e74aedb175bc67492420f64a1838eb7fe75126d073391d2fc668b8e3",
   "scripts/dungeons/dungeon_entry_policy.gd": "c6cb3d1277b168b21c65845cbf407418cc172a521ef325686ee1b2bfafb99d9c",
   "scripts/dungeons/dungeon_visit_ledger.gd": "39843c160c5d76a14876d0c424d0ce89cbccc2a0953bdf13e14155ba33e2d238",
   "scripts/dungeons/shadow_portal.gd": "414db1dd7ff83cb4041d269cb76e6df13d8dc38828bd88d1c1e202c1dec01031",

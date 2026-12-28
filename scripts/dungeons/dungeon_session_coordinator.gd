@@ -25,7 +25,7 @@ var _views:Dictionary={}
 var _room_phase:Dictionary={}
 var _needs_recovery:Dictionary={}
 var _pending_handoff:Dictionary={}
-var _shared_hall:bool=false
+var _shared_rooms:Dictionary={}
 
 ## Main supplies vetted native movement and recovery hooks. Review path
 ## cannot grant a Game wallet tool: its receipt comes only from the actual
@@ -93,15 +93,17 @@ func adopt_reviewed_mount(dungeon:String,surface:Node3D,room:Node3D)->bool:
 	_room_phase[dungeon]=0.
 	return true
 
-## Explicit Hall-first opt-in only after real native mount. Existing
+## Explicit vetted shared-room opt-in only after real native mount. Existing
 ## one-seat behavior remains default for all other rooms.
-func enable_shared_hall()->bool:
-	if not _host() or _review or _shared_hall or not _mounted.has("hall_of_mirrors"):return false
-	if not controller.enable_shared_hall(_main,"hall_of_mirrors"):return false
-	_shared_hall=true
+func enable_shared_hall()->bool:return enable_shared_room("hall_of_mirrors")
+
+func enable_shared_room(dungeon:String)->bool:
+	if not _host() or _review or _shared_rooms.has(dungeon) or not _mounted.has(dungeon):return false
+	if not controller.enable_shared_room(_main,dungeon):return false
+	_shared_rooms[dungeon]=true
 	return true
 
-func _shared(dungeon:String)->bool:return _shared_hall and dungeon=="hall_of_mirrors"
+func _shared(dungeon:String)->bool:return _shared_rooms.has(dungeon) and controller.is_shared_mode(dungeon)
 
 func room_for(dungeon:String)->Node3D:
 	return _mounted.get(dungeon,{}).get("room") as Node3D
@@ -416,7 +418,7 @@ func before_seat_detach(slot:int)->bool:
 
 func unmount_site(dungeon:String)->bool:
 	if _owners.has(dungeon) or _mounting.has(dungeon) or not _mounted.has(dungeon) or not controller.unmount_if_clear(dungeon):return false
-	var row:Dictionary=_mounted[dungeon];_mounted.erase(dungeon);_room_phase.erase(dungeon)
+	var row:Dictionary=_mounted[dungeon];_mounted.erase(dungeon);_shared_rooms.erase(dungeon);_room_phase.erase(dungeon)
 	if row.owned_room and is_instance_valid(row.room):row.room.queue_free()
 	return true
 

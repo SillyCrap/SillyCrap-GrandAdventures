@@ -1,0 +1,4 @@
+weaver old main manifest and cached isolated fixture exact:  79 source inputs; emitted review templates exact.
+dragon old main manifest and cached isolated fixture exact:  74 source inputs; emitted review templates exact.
+weaver all 79 updated exact manifest inputs and scoped emitted outputs match. Controller only changed: c437fd72e74aedb175bc67492420f64a1838eb7fe75126d073391d2fc668b8e3
+dragon all 74 updated exact manifest inputs and scoped emitted outputs match. Controller only changed: c437fd72e74aedb175bc67492420f64a1838eb7fe75126d073391d2fc668b8e3

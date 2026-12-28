@@ -1,6 +1,6 @@
 # Working on Grand Adventures
 
-- **Hall shared-room co-op source candidate:** optional Hall-only shared host group tested 99/99 in actual native local/ENet scope; ordinary one-seat path remains default and original 117/117 still passes. Other four dungeons, actual Main, real Pet/grouped switching, full-world replication and connected locations remain unverified. Canonical production catalog empty. See [shared Hall proof](docs/HALL_SHARED_GROUP_COOP_CANDIDATE.md).
+- **Hall and Cauldron optional shared-room co-op source candidates:** Hall 99/99 and Cauldron 75/75 actual scoped native local/ENet shared puzzle, combat and individual guarded receipt tests; strict exclusive default remains and all original checks retaken. Other three simultaneous rooms, actual Main, real Pet/grouped switching, full-world replication and connected locations remain unverified. Catalog empty. See [Hall](docs/HALL_SHARED_GROUP_COOP_CANDIDATE.md) and [Cauldron](docs/CAULDRON_SHARED_GROUP_COOP_CANDIDATE.md).
 
 - **Overnight dungeon guarded source integration:** see [Dec 27 native dungeon handoff](docs/DUNGEON_OVERNIGHT_DEC27.md). All five native scenes, authentic pack art, actual guard encounters, visit-specific reward checks, five personal carried/delivered tools and Doc handover are a shared verified source candidate, not a released campaign activation. No dungeon checkpoint; production catalog stays empty until actual full Main/campaign/connected-site and simultaneous co-op validation. Unapproved recipe mapping remains empty.
 

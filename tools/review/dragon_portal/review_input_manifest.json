@@ -52,7 +52,7 @@
   "scripts/dungeons/dragon_kings_vault.gd": "7d7db8c138d293912ce4576f2a37938fa46a498ad3f223663ef13dde654b78a4",
   "scripts/dungeons/dungeon_catalog.gd": "3d02f63197a7c4335a115918675395ba9931be6d2e20db19a0cddbe887f07b5c",
   "scripts/dungeons/dungeon_entry_policy.gd": "c6cb3d1277b168b21c65845cbf407418cc172a521ef325686ee1b2bfafb99d9c",
-  "scripts/dungeons/dungeon_portal_controller.gd": "6628b46835eac831dad5f23c95cf5ec1437b9d9a7ca8fca965a8da2b509ee6f2",
+  "scripts/dungeons/dungeon_portal_controller.gd": "c437fd72e74aedb175bc67492420f64a1838eb7fe75126d073391d2fc668b8e3",
   "scripts/dungeons/dungeon_reward_guard.gd": "0083915acf061c649a972ee6f3246ffc41f4ab49dfdb61557689736836a8ab7a",
   "scripts/dungeons/dungeon_tool_catalog.gd": "c2bfc73ab85d15451177225cb2f4f72bc790cb0ec1ebcabff19c8467a262f51b",
   "scripts/dungeons/dungeon_visit_ledger.gd": "39843c160c5d76a14876d0c424d0ce89cbccc2a0953bdf13e14155ba33e2d238",

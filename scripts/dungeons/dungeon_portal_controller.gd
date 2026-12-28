@@ -14,14 +14,20 @@ var _mounted: Dictionary={}
 # Seat-specific interaction timestamps prevent held/stale B and double
 # use across multiple nearby gate endpoints. Actor changes reseed the edge.
 var _seen_interaction: Dictionary={}
-# Explicit opt-in vetted Hall-only shared room mode. No campaign catalog
+# Explicit opt-in vetted Hall and Cauldron shared room modes. No campaign catalog
 # activation here. Group generation is independent of player enter tokens.
 var _shared_modes:Dictionary={}
 var _room_groups:Dictionary={}
 var _group_generation:int=0
 
+const SHARED_ROOM_ALLOWLIST:=["hall_of_mirrors","cauldron_of_reincarnation"]
+
 func enable_shared_hall(main:Node,dungeon:String)->bool:
-	if dungeon!="hall_of_mirrors" or not POLICY.live_host(main) or _mounted_live(dungeon).is_empty() or _shared_modes.has(dungeon):return false
+	if dungeon!="hall_of_mirrors":return false
+	return enable_shared_room(main,dungeon)
+
+func enable_shared_room(main:Node,dungeon:String)->bool:
+	if dungeon not in SHARED_ROOM_ALLOWLIST or not POLICY.live_host(main) or _mounted_live(dungeon).is_empty() or _shared_modes.has(dungeon):return false
 	for slot:int in range(1,6):
 		if visits.active_visit(slot).get("dungeon","")==dungeon or visits.pending_visit(slot).get("dungeon","")==dungeon:return false
 	var room:Node3D=_mounted[dungeon].interior

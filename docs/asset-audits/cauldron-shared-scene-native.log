@@ -1,0 +1,45 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS all native capsule probes grounded
+PASS explicit shared group begins
+PASS exclusive or second group cannot overwrite active group
+PASS two authenticated room member tokens
+PASS same actor and occupied seat rejected
+PASS exact key actor and token required
+PASS exclusive end or occupied abort cannot reset group
+PASS P1 real dry east bell route
+PASS P1 real dry east bell route
+PASS P1 real dry east bell route
+PASS P1 real dry east bell route
+PASS wrong seat cannot ring P1's real bell
+PASS P1 physical low east bell opens first shared channel
+PASS P2 native shared center bell approach
+PASS same timestamp on independent P2 ring accepted
+PASS old P1 timestamp cannot reset collective progress after P2
+PASS P1 actual physical route to final west bell
+PASS P1 actual physical route to final west bell
+PASS P1 actual physical route to final west bell
+PASS P1 actual physical route to final west bell
+PASS P1 actual physical route to final west bell
+PASS P1 actual physical route to final west bell
+PASS collective valid sequence opens physical gate
+PASS puzzle gate open but campaign still needs actual bound combat
+PASS native walk to visible real bell tool
+PASS native walk to visible real bell tool
+PASS native walk to visible real bell tool
+PASS native walk to visible real bell tool
+PASS strict unbound guardian denies actual physical tool; nothing emitted
+PASS controller-declared spectator is never reward eligible
+PASS spectator native entry lip approach
+PASS other seat cannot borrow actual falling actor recovery
+PASS own physics fall resolves only safe room entry without checkpoint write
+PASS wrong enter token cannot remove another seat
+PASS first eligible member leaves, shared puzzle and other eligible tool stay
+PASS only spectator left: collective puzzle preserved, no eligible tool visible
+PASS same eligible actor re-enters group with new token, collective room retained
+PASS old native entry token invalid
+PASS all members can independently leave
+PASS only last departure resets authored room for next group
+PASS empty failed admission only resets own group
+PASS no preview, early departure, or unsupported combat grants
+CAULDRON SHARED SCENE QA 42/42

@@ -112,8 +112,79 @@ func combat_reward_ready(seat:int=0,actor:Node3D=null)->bool:
 func campaign_combat_reward_ready(seat:int,actor:Node3D,visit_key:String)->bool:
 	return _reward_guard.campaign_ready(self,"cauldron_of_reincarnation",seat,actor,visit_key)
 
+## Shared Cauldron mode is a deliberate controller-owned host group. Individual
+## native enter tokens remain distinct; this key never changes on join/exit.
+var _group_key: String=""
+var _group_members:Dictionary={}
+var _group_claims:Dictionary={}
+var _group_press:Dictionary={}
+
+func begin_shared_group(key:String)->bool:
+	if _owner!=0 or not _group_key.is_empty() or key.is_empty():return false
+	_reward_guard.reset_visit(self,"cauldron_of_reincarnation")
+	_group_key=key;_group_members.clear();_group_claims.clear();_group_press.clear()
+	require_campaign_combat(key)
+	return true
+
+func abort_empty_shared_group(key:String)->bool:
+	if key!=_group_key or not _group_members.is_empty():return false
+	_reward_guard.reset_visit(self,"cauldron_of_reincarnation")
+	_group_key="";_group_claims.clear();_group_press.clear();_reset_room()
+	return true
+
+func add_shared_member(key:String,seat:int,actor:CharacterBody3D,enter_token:int,reward_eligible:bool)->bool:
+	if _group_key.is_empty() or key!=_group_key or seat<1 or seat>5 or enter_token<=0 or _group_members.has(seat) or not is_instance_valid(actor) or not actor.is_inside_tree() or actor.get_world_3d()!=get_world_3d():return false
+	for member:Dictionary in _group_members.values():
+		if int(member.actor)==actor.get_instance_id():return false
+	_group_members[seat]={"actor":actor.get_instance_id(),"token":enter_token,"reward_eligible":reward_eligible}
+	var encounter:=_reward_guard._current(self,"cauldron_of_reincarnation")
+	if is_instance_valid(encounter) and not encounter.add_group_seat(seat,actor,key):
+		_group_members.erase(seat);return false
+	_group_press.erase(seat)
+	_update_shared_tool()
+	return true
+
+func shared_member_valid(key:String,seat:int,actor:CharacterBody3D,enter_token:int)->bool:
+	var member:Dictionary=_group_members.get(seat,{})
+	return not _group_key.is_empty() and key==_group_key and not member.is_empty() and is_instance_valid(actor) and int(member.actor)==actor.get_instance_id() and int(member.token)==enter_token
+
+func shared_reward_eligible(key:String,seat:int,actor:CharacterBody3D,enter_token:int)->bool:
+	return shared_member_valid(key,seat,actor,enter_token) and bool(_group_members[seat].get("reward_eligible",false))
+
+func shared_challenge_complete(key:String)->bool:
+	return not _group_key.is_empty() and key==_group_key and _opened and combat_reward_ready()
+
+func shared_group_key()->String:return _group_key
+func shared_member_seats()->Array:return _group_members.keys().duplicate()
+func shared_claimed(seat:int)->bool:return _group_claims.has(seat)
+
+func remove_shared_member(key:String,seat:int,actor:CharacterBody3D,enter_token:int)->bool:
+	if not shared_member_valid(key,seat,actor,enter_token):return false
+	var encounter:=_reward_guard._current(self,"cauldron_of_reincarnation")
+	if is_instance_valid(encounter):encounter.remove_seat(seat)
+	_group_members.erase(seat);_group_press.erase(seat)
+	# Keep group-scoped once-only claim even if the same seat rejoins.
+	if _group_members.is_empty():
+		_reward_guard.reset_visit(self,"cauldron_of_reincarnation")
+		_group_key="";_group_claims.clear();_group_press.clear()
+		_reset_room()
+	else:_update_shared_tool()
+	return true
+
+func _update_shared_tool()->void:
+	if _group_key.is_empty():return
+	_finished=not _group_members.is_empty()
+	for slot:int in _group_members:
+		if bool(_group_members[slot].get("reward_eligible",false)) and not _group_claims.has(slot):_finished=false;break
+	if is_instance_valid(_tool):_tool.visible=not _finished
+
+func _shared_actor(seat:int,actor:Node3D)->bool:
+	if not is_instance_valid(actor):return false
+	var member:Dictionary=_group_members.get(seat,{})
+	return not _group_key.is_empty() and not member.is_empty() and int(member.actor)==actor.get_instance_id()
+
 func begin(seat:int)->bool:
-	if _owner!=0 or seat<1 or seat>5:return false
+	if _owner!=0 or seat<1 or seat>5 or not _group_key.is_empty():return false
 	_reward_guard.reset_visit(self,"cauldron_of_reincarnation")
 	_owner=seat
 	return true
@@ -122,17 +193,32 @@ func entry_position()->Vector3:return $EntryMarker.global_position
 func exit_position()->Vector3:return $ExitGate.global_position
 
 func interact(seat:int, actor:Node3D)->String:
-	if _owner!=seat or not is_instance_valid(actor) or not actor is CharacterBody3D or not actor.is_inside_tree() or not actor.is_on_floor() or actor.get_world_3d()!=get_world_3d() or _finished:return ""
+	if not is_instance_valid(actor) or not actor is CharacterBody3D:return ""
+	var grouped:=not _group_key.is_empty()
+	if (grouped and not _shared_actor(seat,actor)) or (not grouped and (_owner!=seat or _owner==0)):return ""
+	if not actor.is_inside_tree() or not actor.is_on_floor() or actor.get_world_3d()!=get_world_3d():return ""
+	# Collective bell state, independent deliberate press per admitted seat.
 	if "last_interact_t" in actor:
 		var t:=float(actor.last_interact_t)
-		if not is_finite(t) or (_last_actor==actor.get_instance_id() and t<=_last_t):return ""
-		_last_actor=actor.get_instance_id();_last_t=t
+		if not is_finite(t):return ""
+		if grouped:
+			if t<=float(_group_press.get(seat,-INF)):return ""
+			_group_press[seat]=t
+		else:
+			if _last_actor==actor.get_instance_id() and t<=_last_t:return ""
+			_last_actor=actor.get_instance_id();_last_t=t
+	if (not grouped and _finished) or (grouped and _group_claims.has(seat)):return ""
 	var p:=to_local(actor.global_position)
 	if absf(p.y)>0.75:return ""
 	if _opened:
 		if _gate.position.y>=4.1 and Vector2(p.x,p.z-27.0).length()<1.9 and _visible(actor,to_global(Vector3(0,1.4,27))):
+			if grouped and not bool(_group_members[seat].get("reward_eligible",false)):return ""
 			if not combat_reward_ready(seat,actor):return ""
-			_finished=true;_tool.hide();dungeon_finished.emit(seat,RECEIPT);return RECEIPT
+			if grouped:
+				_group_claims[seat]=true;_update_shared_tool()
+			else:_finished=true;_tool.hide()
+			dungeon_finished.emit(seat,RECEIPT)
+			return RECEIPT
 		return ""
 	for i:int in range(BELL_POS.size()):
 		var q:=BELL_POS[i]
@@ -707,18 +793,24 @@ func needs_recovery(actor:Node3D)->bool:
 	return is_instance_valid(actor) and to_local(actor.global_position).y< -1.0
 
 func end(seat:int)->bool:
-	if seat==0 or seat!=_owner:return false
+	if seat==0 or seat!=_owner or not _group_key.is_empty():return false
 	_reward_guard.reset_visit(self,"cauldron_of_reincarnation")
+	_reset_room()
+	return true
+
+func _reset_room()->void:
 	_owner=0;_step=0;_opened=false;_finished=false;_last_actor=0;_last_t=-INF
 	_gate.position.y=1.8;_tool.show()
 	for i:int in range(3):
 		_channels[i].hide();_indicators[i].material_override=_dull
 		if is_instance_valid(_bell_tweens[i]):_bell_tweens[i].kill()
 		_bells[i].rotation.z=0.0;_tones[i].stop()
-	return true
 
 func fall_recovery_position(seat:int,actor:Node3D)->Variant:
-	if _owner==0 or seat!=_owner or not is_instance_valid(actor) or not actor.is_inside_tree():return null
+	if not is_instance_valid(actor) or not actor.is_inside_tree():return null
+	if not _group_key.is_empty():
+		if not _shared_actor(seat,actor):return null
+	elif _owner==0 or seat!=_owner:return null
 	if actor.get_world_3d()!=get_world_3d():return null
 	var p:=to_local(actor.global_position)
 	if absf(p.x)>18.0 or p.z< -7.0 or p.z>34.0 or p.y>=-1.0:return null
