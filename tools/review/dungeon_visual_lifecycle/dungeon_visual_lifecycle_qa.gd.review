@@ -1,0 +1,196 @@
+extends Node
+const MainScene=preload("res://review/handoff_main.tscn")
+const Bridge=preload("res://review/lifecycle_net_bridge.gd")
+var review:Node3D
+var checks:int=0
+var fails:int=0
+var client_bridge:Node
+var b:CharacterBody3D
+var remote_live:bool=false
+var _ram_request:Dictionary={}
+func _ready()->void:run.call_deferred()
+func check(ok:bool,label:String)->void:
+	checks+=1
+	if ok:print("PASS ",label)
+	else:fails+=1;push_error("FAIL "+label)
+func ticks(n:int)->void:
+	for i:int in range(n):await get_tree().physics_frame
+func send_drive(p:CharacterBody3D,d:Vector3,ram:bool=false)->void:
+	if p==b and remote_live:
+		client_bridge.request_drive.rpc_id(1,d.x,d.z,ram)
+	else:p.drive=d;p.ram_enabled=ram
+func walk_to(p:CharacterBody3D,target:Vector3,max_ticks:int=950)->bool:
+	for i:int in range(max_ticks):
+		var delta:=target-p.global_position;delta.y=0.
+		if delta.length()<.09:
+			send_drive(p,Vector3.ZERO,bool(_ram_request.get(p,false)));await ticks(4);return true
+		send_drive(p,delta.normalized(),bool(_ram_request.get(p,false)))
+		await get_tree().physics_frame
+	send_drive(p,Vector3.ZERO,false)
+	return false
+func wait_reply(previous:int)->String:
+	for i:int in range(240):
+		if client_bridge.replies.size()>previous:return client_bridge.replies.back()
+		await get_tree().process_frame
+	return "No ENet reply"
+func press(p:CharacterBody3D)->String:
+	if p!=b or not remote_live:return review.deliberate_local(review.game.wallet_owner(p))
+	var before:int=client_bridge.replies.size()
+	client_bridge.request_deliberate_interaction.rpc_id(1)
+	return await wait_reply(before)
+func switch_remote()->bool:
+	var previous:int=client_bridge.switch_replies.size()
+	client_bridge.request_roster_switch.rpc_id(1)
+	for i in range(240):
+		if client_bridge.switch_replies.size()>previous:return bool(client_bridge.switch_replies.back())
+		await get_tree().process_frame
+	return false
+func walk_hall(p:CharacterBody3D,x:float,z:float)->bool:
+	return await walk_to(p,review.interior_root.to_global(Vector3(x,0.,z)))
+func route(p:CharacterBody3D,points:Array)->bool:
+	for t:Vector2 in points:
+		if not await walk_hall(p,t.x,t.y):return false
+	return true
+func halt_if_failed(tag:String)->bool:
+	if fails==0:return false
+	print("HALT ",tag)
+	get_tree().quit(1);return true
+
+
+func wait_count(items:Array,n:int)->bool:
+	for i in 240:
+		if items.size()>=n:return true
+		await get_tree().process_frame
+	return false
+
+func run()->void:
+	review=MainScene.instantiate();get_tree().root.add_child(review);review.auto_keyboard=false
+	for i in 240:
+		if review.playing:break
+		await get_tree().physics_frame
+	check(review.playing,"actual mounted Hall native host")
+	var a:CharacterBody3D=review.seats[1].pet;b=review.seats[2].pet
+	var c1:Vector3=review.game.checkpoint_for(1);var c2:Vector3=review.game.checkpoint_for(2)
+	check(await walk_to(a,Vector3(0,0,2.8)) and await press(a)=="Entered Hall of Mirrors","local physical committed visit")
+	await ticks(10)
+	var v1:Dictionary=review.controller.visits.active_visit(1)
+	var first:String=review.controller.shared_group_key_for(1,a)
+	check(await walk_hall(a,0.,9.8) and await press(a)=="mirror_turned","local actual mirror turn clears guest landing")
+	var host_root:=Node.new();host_root.name="HostPeer";get_tree().root.add_child(host_root)
+	var guest_root:=Node.new();guest_root.name="GuestPeer";get_tree().root.add_child(guest_root)
+	var outsider_root:=Node.new();outsider_root.name="OutsiderPeer";get_tree().root.add_child(outsider_root)
+	var ha:=MultiplayerAPI.create_default_interface();var ga:=MultiplayerAPI.create_default_interface();var oa:=MultiplayerAPI.create_default_interface()
+	get_tree().set_multiplayer(ha,host_root.get_path());get_tree().set_multiplayer(ga,guest_root.get_path());get_tree().set_multiplayer(oa,outsider_root.get_path())
+	var server:=ENetMultiplayerPeer.new();var client:=ENetMultiplayerPeer.new();var outsider:=ENetMultiplayerPeer.new()
+	check(server.create_server(27916,4)==OK,"native ENet server");ha.multiplayer_peer=server
+	var h:=Bridge.new();h.name="Bridge";h.host=true;h.review=review;host_root.add_child(h);check(h.setup_host(),"detached trusted host resolver")
+	var gc:=Bridge.new();gc.name="Bridge";guest_root.add_child(gc);client_bridge=gc
+	var oc:=Bridge.new();oc.name="Bridge";outsider_root.add_child(oc)
+	check(client.create_client("127.0.0.1",27916)==OK and outsider.create_client("127.0.0.1",27916)==OK,"two actual ENet connections")
+	ga.multiplayer_peer=client;oa.multiplayer_peer=outsider
+	for i in 300:
+		if client.get_connection_status()==MultiplayerPeer.CONNECTION_CONNECTED and outsider.get_connection_status()==MultiplayerPeer.CONNECTION_CONNECTED and ha.get_peers().size()==2:break
+		await get_tree().process_frame
+	var sender:=client.get_unique_id();var other:=outsider.get_unique_id()
+	check(sender>1 and other>1 and sender!=other and ha.get_peers().has(sender) and ha.get_peers().has(other),"two distinct authenticated transport peer identities")
+	check(gc.setup_guest(sender,2,review.get_world_3d(),v1.site,review.interior_root.global_transform) and oc.setup_guest(other,3,review.get_world_3d(),v1.site,review.interior_root.global_transform),"guest adapters exact authenticated seat and trusted admitted site transform")
+	remote_live=true
+	gc.request_visual_open.rpc_id(1);oc.request_visual_open.rpc_id(1)
+	check(await wait_count(gc.replies_open,1) and await wait_count(oc.replies_open,1) and gc.replies_open==[false] and oc.replies_open==[false] and h.denied_requests==2,"unadmitted transport cannot mount any room")
+	check(gc.visual_mounts==0 and oc.visual_mounts==0,"no visual allocation on denied requests")
+	review.net.guests[sender]={"slot":2,"blocked":false}
+	check(await walk_to(b,Vector3(0,0,2.8)) and await press(b)=="Entered Hall of Mirrors","actual authenticated ENet physical committed admission")
+	await ticks(10)
+	var v2:Dictionary=review.controller.visits.active_visit(2)
+	gc.request_visual_open.rpc_id(1)
+	check(await wait_count(gc.replies_open,2) and gc.replies_open.back(),"actual reliable authenticated visual open")
+	var first_open:Dictionary=gc.open_messages.back()
+	var first_room:Node3D=gc.lifecycle.guest_visual_room();var first_view:SubViewport=gc.lifecycle.guest_visual_view()
+	check(is_instance_valid(first_room) and is_instance_valid(first_view) and first_room.get_world_3d()!=review.get_world_3d() and not first_room.visible and first_room.scene_file_path=="res://dungeons/hall_of_mirrors.tscn","original native visual-only Hall world mounted hidden until first snapshot")
+	check(first_open.token==v2.visit_token and first_open.group==first and first_open.seat==2 and first_open.peer==sender,"exact committed group/seat/token/recipient")
+	var old_packet:Dictionary=h.emit_snapshot(sender)
+	check(await wait_count(gc.replies_snapshot,1) and gc.replies_snapshot.back() and first_room.visible and first_room._angles==review.interior_root._angles,"actual native host optic snapshot displays correct original guest room")
+	check(first_room._door.collision_layer==0 and first_room.shared_group_key().is_empty() and not first_room.is_physics_processing(),"guest has no authority or real collisions")
+	h.open_message.rpc_id(other,first_open);h.snapshot_message.rpc_id(other,old_packet)
+	check(await wait_count(oc.replies_open,2) and await wait_count(oc.replies_snapshot,1) and not oc.replies_open.back() and not oc.replies_snapshot.back() and oc.visual_mounts==0,"actual other ENet recipient cannot open or consume another's room")
+	check(h.lifecycle.host_open(other).is_empty() and h.lifecycle.host_snapshot(other).is_empty(),"unadmitted other connection denied host publication")
+	check(h.lifecycle.host_open(sender).is_empty(),"host refuses duplicate open active same visit")
+	check(not gc.lifecycle.guest_open(first_open,1) and not gc.lifecycle.guest_snapshot(old_packet,1) and not gc.lifecycle.guest_snapshot(old_packet,other),"reject stale open/snapshot and wrong sender")
+	var bogus:Dictionary=first_open.duplicate(true);bogus.epoch+=1;bogus.token+=1;bogus.site+="foreign"
+	check(not gc.lifecycle.guest_open(bogus,1),"wrong site rejected before allocation")
+	bogus=first_open.duplicate(true);bogus.epoch+=1;bogus.token+=1;bogus.transform.origin.x+=1.
+	check(not gc.lifecycle.guest_open(bogus,1),"wrong exact native transform denied")
+	bogus=first_open.duplicate(true);bogus.epoch+=1;bogus.token+=1;bogus.room="unknown_room"
+	check(not gc.lifecycle.guest_open(bogus,1),"arbitrary room never loaded")
+	check(gc.visual_mounts==1 and gc.lifecycle.guest_visual_room()==first_room,"malformed lifecycle leaves valid existing room intact")
+	# Actual host-authenticated departure while other local remains in group.
+	check(await press(b)=="Returned to the exact surface pad","guest actual independent physical exit")
+	check(h.lifecycle.host_snapshot(sender).is_empty(),"departed actual host seat cannot publish room snapshot")
+	var close1:Dictionary=h.emit_close(sender)
+	check(await wait_count(gc.replies_close,1) and gc.replies_close.back() and gc.lifecycle.guest_visual_room()==null and gc.lifecycle.guest_state().is_empty(),"reliable close clears guest lease and receipt presentation")
+	await ticks(4)
+	check(not is_instance_valid(first_room) and not is_instance_valid(first_view),"trusted close destroys guest room World3D")
+	check(not gc.lifecycle.guest_open(first_open,1) and not gc.lifecycle.guest_snapshot(old_packet,1) and not gc.lifecycle.guest_close(close1,1),"closed generation rejects every stale lifecycle message")
+	check(review.controller.shared_group_key_for(1,a)==first and review.game.checkpoint_for(1)==c1 and review.game.checkpoint_for(2)==c2,"other member and original checkpoints retained")
+	check(await walk_to(b,Vector3(0,0,2.8)) and await press(b)=="Entered Hall of Mirrors","actual same seat reenters same group with fresh token")
+	await ticks(10)
+	var newer:Dictionary=review.controller.visits.active_visit(2)
+	gc.request_visual_open.rpc_id(1)
+	check(await wait_count(gc.replies_open,3) and gc.replies_open.back(),"new committed visit reliable open")
+	var open2:Dictionary=gc.open_messages.back()
+	check(open2.epoch>first_open.epoch and open2.token>first_open.token and open2.token==newer.visit_token and open2.group==first,"new monotonic lifecycle and real new token")
+	var packet2:Dictionary=h.emit_snapshot(sender)
+	check(await wait_count(gc.replies_snapshot,2) and gc.replies_snapshot.back(),"new visit actual native state packet")
+	var second_room:Node3D=gc.lifecycle.guest_visual_room();var second_view:SubViewport=gc.lifecycle.guest_visual_view()
+	check(is_instance_valid(second_room) and second_room.visible and gc.visual_mounts==2 and second_room._angles==review.interior_root._angles,"fresh native replica retains actual group mirror state")
+	check(not gc.lifecycle.guest_close(close1,1) and not gc.lifecycle.guest_snapshot(old_packet,1) and gc.lifecycle.guest_visual_room()==second_room,"old close/UDP cannot destroy or alter new generation")
+	# Actual ordinary guardian attacks the ENet guest in the real receiver
+	# island; the host existing KO recovery transaction clears the visit.
+	check(await walk_hall(a,2.,9.8),"local clears safe center for actual guest KO route")
+	check(await route(b,[Vector2(0.,9.8),Vector2(-2.,9.8),Vector2(-2.,14.4),Vector2(0.,14.4),Vector2(0.,20.8),Vector2(-3.,22.)]),"guest physically reaches authentic guardian arena")
+	if halt_if_failed("actual guest physical KO approach"):return
+	await ticks(150)
+	var gko:Node=review.guard
+	var enemy:Node3D=gko.actors.get(0)
+	check(is_instance_valid(enemy) and not gko.may_claim_reward(),"actual native guardian spawned for guest KO")
+	if is_instance_valid(enemy):
+		for i in range(1800):
+			if b.death_active:break
+			var delta:=enemy.global_position-b.global_position;delta.y=0.
+			send_drive(b,delta.normalized() if delta.length()>1. else Vector3.ZERO,false)
+			await get_tree().physics_frame
+	send_drive(b,Vector3.ZERO,false)
+	check(b.death_active and b.combat_deaths>0 and gko.dead_seats.has(2),"actual native guardian causes authenticated guest KO")
+	if halt_if_failed("actual guardian guest injury and knockout"):return
+	check(review.recover_review_checkpoint(2),"actual host existing guest KO recovery to ordinary kettle")
+	check(review.controller.visits.active_visit(2).is_empty() and h.lifecycle.host_snapshot(sender).is_empty(),"actual KO invalidates host visual snapshot lease")
+	var close2:Dictionary=h.emit_close(sender)
+	check(await wait_count(gc.replies_close,2) and gc.replies_close.back(),"reliable host KO close accepted")
+	await ticks(4)
+	check(not is_instance_valid(second_room) and not is_instance_valid(second_view) and gc.lifecycle.guest_state().is_empty(),"actual KO closes and frees native guest world")
+	check(review.controller.shared_group_key_for(1,a)==first and review.game.checkpoint_for(1)==c1 and review.game.checkpoint_for(2)==c2 and review.game.grants==0,"actual KO leaves other member/checkpoints/wallet unchanged")
+	check(await walk_to(b,Vector3(0,0,2.8)) and await press(b)=="Entered Hall of Mirrors","actual recovered guest can physically rejoin")
+	await ticks(10)
+	gc.request_visual_open.rpc_id(1)
+	check(await wait_count(gc.replies_open,4) and gc.replies_open.back(),"reliable open newer post-KO token")
+	var open3:Dictionary=gc.open_messages.back()
+	check(open3.token>open2.token and open3.epoch>open2.epoch,"post-KO generation monotonic")
+	var packet3:Dictionary=h.emit_snapshot(sender)
+	check(await wait_count(gc.replies_snapshot,3) and gc.replies_snapshot.back(),"native post-KO current visual snapshot")
+	var third_room:Node3D=gc.lifecycle.guest_visual_room();var third_view:SubViewport=gc.lifecycle.guest_visual_view()
+	check(is_instance_valid(third_room) and third_room.visible and not gc.lifecycle.guest_close(close2,1),"old KO close cannot touch new live visual")
+	# True ENet disconnect emits actual guest server-disconnected signal and
+	# native host peer-disconnected removal from detached lease table.
+	server.disconnect_peer(sender,false)
+	for i in 500:
+		if gc.disconnected and not ha.get_peers().has(sender):break
+		await get_tree().process_frame
+	check(gc.disconnected and not ha.get_peers().has(sender),"actual ENet transport disconnect signal")
+	await ticks(4)
+	check(gc.lifecycle.guest_visual_room()==null and not is_instance_valid(third_view) and not is_instance_valid(third_room),"actual transport disconnect frees native guest world")
+	check(h.lifecycle.host_snapshot(sender).is_empty() and h.lifecycle.host_open(sender).is_empty() and h.lifecycle.host_close(sender).is_empty(),"disconnected host peer lease removed, stale mapped seat cannot reauthorize")
+	check(not gc.lifecycle.guest_open(open3,1) and not gc.lifecycle.guest_snapshot(packet3,1),"closed guest connection refuses stale messages")
+	check(review.game.checkpoint_for(1)==c1 and review.game.checkpoint_for(2)==c2 and review.game.grants==0,"visual lifecycle never changes wallet or checkpoints")
+	client.close();outsider.close();server.close()
+	print("DUNGEON VISUAL LIFECYCLE ",checks-fails,"/",checks," checks passed")
+	get_tree().quit(0 if fails==0 else 1)

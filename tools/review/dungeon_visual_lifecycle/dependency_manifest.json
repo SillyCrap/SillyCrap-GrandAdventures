@@ -1,0 +1,20 @@
+{
+  "dungeons/hall_of_mirrors.tscn": "cc11859b863fd90fbc034ebc6da819d359a44c93565db628ce8cd90a0c417bd9",
+  "scripts/dungeons/dungeon_enemy_encounter.gd": "f0d78aec76e70897449b517d1c8d15e7c7fbf1c81150e96614737aa0a1daa87b",
+  "scripts/dungeons/dungeon_portal_controller.gd": "5283f74239ea71d0fafc74018b8b60ed912d3ef71f92af7b22d4d5c494875ac7",
+  "scripts/dungeons/dungeon_session_coordinator.gd": "dedbec69e8924b388c8e0e99f35251c0e2b660a48c2272bb172fc77dfe02f687",
+  "scripts/dungeons/dungeon_visual_lifecycle.gd": "9217e6c3dfc7b7d56dbd65aa4875444de42d45306dcc5c5749294b1916163e1b",
+  "scripts/dungeons/hall_dungeon_replication.gd": "57622c8ba5bb0399c8558c95ad12f15f4f1ac2c0678837b2e2ef3e57fde20b6a",
+  "scripts/dungeons/hall_of_mirrors.gd": "e0d6da73278c6856232ac507062079b768b1641676c501026e1247fdf1ae1d03",
+  "scripts/snow_enemy.gd": "b59fd72a0013bb7834371604f81985752224bf88c4de55a5e8fb901f4261760e",
+  "tools/review/hall_group_handoff/build_handoff_review.py": "f946a46aa2285715debf9e12ea1fdfc8a948f7585055e3a003fb44ccf53351d8",
+  "tools/review/hall_group_handoff/dependency_manifest.json": "43e780a669f387273ec6177a113b4a178fabee3bdd347b11c52f69ea40cccf71",
+  "tools/review/hall_group_handoff/hall_group_handoff_qa.gd.review": "e34ba7da79de74d2eb6af03235dcf8604db29865ed55406fa178f11c4cab1645",
+  "tools/review/hall_group_handoff/hall_group_handoff_qa.tscn.review": "2b48e32c0652f74a5e0eec8ae89be2a6d2cc94c849c5e96d015cfb5d792b14df",
+  "tools/review/hall_group_handoff/handoff_main.gd.review": "1c49e04a6616b6336ad967d610433e42c8806f210287cf575f9bca5f08e83c23",
+  "tools/review/hall_group_handoff/handoff_main.tscn.review": "560d9b1c35ec3cecd6d105a5e0a46e456e993b113bf4e0d15e28bc067886c71f",
+  "tools/review/hall_group_handoff/handoff_net_bridge.gd.review": "63bad15de9be45cbfd3acf9fa560a08d773bef8fe3627019210e5d90415ff788",
+  "tools/review/hall_portal/review_input_manifest.json": "958da44657f57e6a347973c73eda3baf156ebf3bb6c21552f88b8978a1df5110",
+  "tools/review/hall_shared_group/build_shared_review.py": "8931bc7d68b4b35c5c5c96e00444f79f673e35de3aa9aa63793893a9c58fdf53",
+  "tools/review/hall_shared_group/dependency_manifest.json": "295149cdc1ca9918fc27221d15175a9831d69e08dc481f8d57ad208b7281360e"
+}

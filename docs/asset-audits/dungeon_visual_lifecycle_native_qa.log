@@ -1,0 +1,59 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+REAL HALL REVIEW READY, exact framed asset mounted & real interior on checked floor.
+PASS actual mounted Hall native host
+PASS local physical committed visit
+PASS local actual mirror turn clears guest landing
+PASS native ENet server
+PASS detached trusted host resolver
+PASS two actual ENet connections
+PASS two distinct authenticated transport peer identities
+PASS guest adapters exact authenticated seat and trusted admitted site transform
+PASS unadmitted transport cannot mount any room
+PASS no visual allocation on denied requests
+PASS actual authenticated ENet physical committed admission
+PASS actual reliable authenticated visual open
+PASS original native visual-only Hall world mounted hidden until first snapshot
+PASS exact committed group/seat/token/recipient
+PASS actual native host optic snapshot displays correct original guest room
+PASS guest has no authority or real collisions
+PASS actual other ENet recipient cannot open or consume another's room
+PASS unadmitted other connection denied host publication
+PASS host refuses duplicate open active same visit
+PASS reject stale open/snapshot and wrong sender
+PASS wrong site rejected before allocation
+PASS wrong exact native transform denied
+PASS arbitrary room never loaded
+PASS malformed lifecycle leaves valid existing room intact
+PASS guest actual independent physical exit
+PASS departed actual host seat cannot publish room snapshot
+PASS reliable close clears guest lease and receipt presentation
+PASS trusted close destroys guest room World3D
+PASS closed generation rejects every stale lifecycle message
+PASS other member and original checkpoints retained
+PASS actual same seat reenters same group with fresh token
+PASS new committed visit reliable open
+PASS new monotonic lifecycle and real new token
+PASS new visit actual native state packet
+PASS fresh native replica retains actual group mirror state
+PASS old close/UDP cannot destroy or alter new generation
+PASS local clears safe center for actual guest KO route
+PASS guest physically reaches authentic guardian arena
+PASS actual native guardian spawned for guest KO
+PASS actual native guardian causes authenticated guest KO
+PASS actual host existing guest KO recovery to ordinary kettle
+PASS actual KO invalidates host visual snapshot lease
+PASS reliable host KO close accepted
+PASS actual KO closes and frees native guest world
+PASS actual KO leaves other member/checkpoints/wallet unchanged
+PASS actual recovered guest can physically rejoin
+PASS reliable open newer post-KO token
+PASS post-KO generation monotonic
+PASS native post-KO current visual snapshot
+PASS old KO close cannot touch new live visual
+PASS actual ENet transport disconnect signal
+PASS actual transport disconnect frees native guest world
+PASS disconnected host peer lease removed, stale mapped seat cannot reauthorize
+PASS closed guest connection refuses stale messages
+PASS visual lifecycle never changes wallet or checkpoints
+DUNGEON VISUAL LIFECYCLE 55/55 checks passed

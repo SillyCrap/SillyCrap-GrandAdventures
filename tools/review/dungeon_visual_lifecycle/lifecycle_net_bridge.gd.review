@@ -1,0 +1,71 @@
+extends "res://review/handoff_net_bridge.gd"
+const Lifecycle=preload("res://scripts/dungeons/dungeon_visual_lifecycle.gd")
+const ENCOUNTER=preload("res://scripts/dungeons/dungeon_enemy_encounter.gd")
+var lifecycle:=Lifecycle.new()
+var replies_open:Array[bool]=[]
+var replies_snapshot:Array[bool]=[]
+var replies_close:Array[bool]=[]
+var open_messages:Array[Dictionary]=[]
+var expected_site:=""
+var expected_transform:Transform3D
+var visual_mounts:=0
+var disconnected:=false
+var denied_requests:=0
+func trusted_resolve(peer:int)->Dictionary:
+ if not host or not multiplayer.is_server() or not multiplayer.get_peers().has(peer) or not review.net.guests.has(peer):return {}
+ var seat:int=review.net.guests[peer].slot
+ var visit:Dictionary=review.controller.visits.active_visit(seat)
+ if visit.is_empty():return {}
+ var actor:CharacterBody3D=review.seats[seat].pet
+ return {"id":visit.dungeon,"site":visit.site,"group":review.controller.shared_group_key_for(seat,actor),"seat":seat,"token":visit.visit_token,"room":review.interior_root,"encounter":review.guard,"actor":actor}
+func trusted_site(id:String,site:String,transform:Transform3D)->bool:
+ return id=="hall_of_mirrors" and site==expected_site and transform.is_equal_approx(expected_transform)
+func trusted_make(id:String,_site:String,transform:Transform3D,key:String,seat:int,token:int)->Dictionary:
+ if id!="hall_of_mirrors" or token<=0:return {}
+ var view:=SubViewport.new();view.world_3d=World3D.new();view.size=Vector2i(128,128);view.render_target_update_mode=SubViewport.UPDATE_DISABLED;add_child(view)
+ var room:Node3D=load(Lifecycle.REGISTRY[id][0]).instantiate();room.transform=transform;view.add_child(room)
+ var guard:=ENCOUNTER.new();room.add_child(guard)
+ var body:=CharacterBody3D.new();view.add_child(body)
+ if not guard.begin_visit(key,id,false,room,{seat:body},ENCOUNTER.reviewed_arenas(id)):
+  view.queue_free();return {}
+ visual_mounts+=1
+ return {"view":view,"room":room,"encounter":guard}
+func setup_host()->bool:
+ multiplayer.peer_disconnected.connect(_host_disconnected)
+ return lifecycle.configure_host(trusted_resolve)
+func setup_guest(peer:int,seat:int,world:World3D,site:String,transform:Transform3D)->bool:
+ expected_site=site;expected_transform=transform
+ multiplayer.server_disconnected.connect(_guest_disconnected)
+ return lifecycle.configure_guest(peer,seat,world,trusted_site,trusted_make)
+func _host_disconnected(peer:int)->void:lifecycle.host_disconnect(peer)
+func _guest_disconnected()->void:
+ disconnected=true;lifecycle.guest_disconnect()
+@rpc("any_peer","call_remote","reliable")
+func request_visual_open()->void:
+ if not host or not multiplayer.is_server():return
+ var sender:=multiplayer.get_remote_sender_id()
+ var m:=lifecycle.host_open(sender)
+ if m.is_empty():
+  denied_requests+=1;open_denied.rpc_id(sender)
+ else:open_message.rpc_id(sender,m)
+@rpc("authority","call_remote","reliable")
+func open_denied()->void:
+ if not host:replies_open.append(false)
+@rpc("authority","call_remote","reliable")
+func open_message(m:Dictionary)->void:
+ if not host:
+  open_messages.append(m);replies_open.append(lifecycle.guest_open(m,multiplayer.get_remote_sender_id()))
+@rpc("authority","call_remote","reliable")
+func snapshot_message(m:Dictionary)->void:
+ if not host:replies_snapshot.append(lifecycle.guest_snapshot(m,multiplayer.get_remote_sender_id()))
+@rpc("authority","call_remote","reliable")
+func close_message(m:Dictionary)->void:
+ if not host:replies_close.append(lifecycle.guest_close(m,multiplayer.get_remote_sender_id()))
+func emit_snapshot(peer:int)->Dictionary:
+ var m:=lifecycle.host_snapshot(peer)
+ if not m.is_empty():snapshot_message.rpc_id(peer,m)
+ return m
+func emit_close(peer:int)->Dictionary:
+ var m:=lifecycle.host_close(peer)
+ if not m.is_empty():close_message.rpc_id(peer,m)
+ return m
