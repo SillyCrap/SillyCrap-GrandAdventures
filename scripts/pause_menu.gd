@@ -3,6 +3,10 @@ class_name PauseMenu
 
 const ADVENTURE := preload("res://scripts/pause_adventure.gd")
 const FIELD_BOOK := preload("res://scripts/pause_fieldbook.gd")
+const CHILD_MIC := preload("res://scripts/story/child_mic_settings.gd")
+var child_mic_toggle: CheckButton
+var child_mic_permission_button: Button
+var child_mic_help: Label
 var fieldbook_projection: ColorRect
 var fieldbook_finish: int = FIELD_BOOK.Finish.FROST
 var fieldbook_finish_clock := 0.0
@@ -206,7 +210,7 @@ func setup(main_) -> PauseMenu:
 	pages.game = _game_page()
 	pages.confirm = _confirm_page()
 	pages.discard = _discard_page()
-	pages.settings = _settings_page()
+	pages.settings = _settings_page(OS.get_name() == "Android")
 	pages.extras = _extras_page()
 	pages.dev_enable = _dev_enable_page()
 	pages.graphics = _graphics_page()
@@ -363,6 +367,10 @@ func _show(which: String, from := "") -> void:
 		"settings":
 			# Extras is an adventure-only category. The title has no cheat entry.
 			_extras_button.visible = not title_settings
+			# Start at the newly prominent microphone when entering from
+			# title or pause; returning from a subpage can follow its focus.
+			if is_instance_valid(child_mic_permission_button) and from.is_empty():
+				(pages.settings as ScrollContainer).scroll_vertical = 0
 			_refresh_settings_sliders()
 		"extras":
 			# The single visible cheat entry remains the same regardless of
@@ -644,6 +652,12 @@ func _fit_to_player() -> void:
 			# Fit the content itself, not a 1280-wide reference screen. This
 			# recovers useful text size in portrait, split and P5 bubble seats.
 			k = minf(1.0,minf(r.size.y / need,r.size.x / (list.get_combined_minimum_size().x + safe_x)))
+		if page == "settings" and is_instance_valid(child_mic_permission_button):
+			# Android Settings has a real scrolling container. Prefer
+			# readable touch targets over crushing every row into a tiny
+			# single screen; keep width fitting for splits and narrow views.
+			var width_fit := r.size.x / (list.get_combined_minimum_size().x + safe_x)
+			k = minf(1.0, minf(width_fit, maxf(.70, r.size.y / 720.0)))
 	if page == "chars":
 		var row := pages.chars.get_child(0) as Control
 		k = minf(k, r.size.x / (row.get_combined_minimum_size().x + 24.0))
@@ -2104,10 +2118,12 @@ func _return_to_title() -> void:
 	main.get_tree().reload_current_scene.call_deferred()
 
 
-func _settings_page() -> Control:
+func _settings_page(show_android_permission := false) -> Control:
 	var p := _panel("SETTINGS")
 	var col: VBoxContainer = p.find_child("List", true, false)
 	col.add_child(p.get_meta("title"))
+	# Put speech access at the top on both Title and Pause.
+	_build_child_mic_controls(col, show_android_permission)
 	_page_button("Graphics", col, "graphics")
 	_init_slider_styles()
 	for e in [["Volume", "master"], ["Music", "music"], ["Sound effects", "effects"], ["Voices", "voices"]]:
@@ -2134,38 +2150,8 @@ func _settings_page() -> Control:
 	adjust_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	adjust_hint.custom_minimum_size.x = 440
 	col.add_child(adjust_hint)
-	for e in [["Narrator's voice", "narrator"], ["Nearby child voice conversation", "child_voice_conversation"], ["Opening film", "intro_film"], ["Controller rumble", "rumble"], ["Fullscreen", "fullscreen"]]:
-		var c := CheckButton.new()
-		c.text = e[0]
-		c.add_theme_font_size_override("font_size", 26)
-		c.button_pressed = SaveGame.get_setting(e[1])
-		var normal := ADVENTURE.box(Color("#202630"), Color("#46566B"), 10, 8)
-		var hovered := ADVENTURE.box(Color("#2C3945"), Color("#6E91A4"), 10, 8)
-		var focussed := ADVENTURE.box(Color.TRANSPARENT, Color("#A1E8FF"), 10, 8)
-		focussed.draw_center = false
-		focussed.set_border_width_all(4)
-		# Button.pressed is the checked state for CheckButton. Do not
-		# make every enabled switch look like the selected controller row.
-		for state in ["normal","pressed"]:
-			c.add_theme_stylebox_override(state,normal)
-		for state in ["hover","hover_pressed"]:
-			c.add_theme_stylebox_override(state,hovered)
-		c.add_theme_stylebox_override("focus",focussed)
-		for color_name in ["font_color","font_pressed_color","font_hover_pressed_color","font_hover_color","font_focus_color"]:
-			c.add_theme_color_override(color_name,Color("#E8EAF0"))
-		var key2: String = e[1]
-		c.name = "SettingToggle_" + key2
-		if key2 == "child_voice_conversation":
-			c.tooltip_text = "Local microphone only near the narrator's child. No audio is saved or sent. Requires system microphone permission."
-		if key2 == "fullscreen" and not GameGraphics.can_set_window_resolution():
-			c.text = "Fullscreen (managed by display)"
-			c.disabled = true
-			c.focus_mode = Control.FOCUS_NONE
-		c.toggled.connect(func(on):
-			SaveGame.set_setting(key2, on)
-			if key2 == "narrator" and main.narrator:
-				main.narrator.speak = on)
-		col.add_child(c)
+	for e in [["Narrator's voice", "narrator"], ["Opening film", "intro_film"], ["Controller rumble", "rumble"], ["Fullscreen", "fullscreen"]]:
+		_settings_toggle(e[1], e[0], col)
 	_extras_button = _page_button("Extras",col,"extras")
 	_extras_button.name = "ExtrasButton"
 	_extras_button.tooltip_text = "Optional adventure tools."
@@ -2175,6 +2161,83 @@ func _settings_page() -> Control:
 	_dev_version_button.name = "GameVersion"
 	_button("Back", col, _back)
 	return p
+
+
+func _build_child_mic_controls(col: Control, show_android_permission: bool) -> void:
+	# The former long switch below the audio/camera rows was easy to
+	# miss on phones. Both settings paths call the same native builder.
+	child_mic_toggle = _settings_toggle("child_voice_conversation", CHILD_MIC.game_label(bool(SaveGame.get_setting("child_voice_conversation"))), col)
+	child_mic_toggle.tooltip_text = "Daughter and son only. Local microphone, nearby in gameplay. No audio is saved or sent. Android also needs system permission."
+	child_mic_toggle.custom_minimum_size.y = 52.0
+	if show_android_permission:
+		child_mic_permission_button = _button("", col, _request_child_mic_permission)
+		child_mic_permission_button.name = "ChildMicAndroidPermission"
+		child_mic_permission_button.add_theme_font_size_override("font_size", 24)
+		child_mic_permission_button.tooltip_text = "Request Android microphone access. This does not start listening."
+	child_mic_help = ADVENTURE.note("Daughter / son • Nearby only. Nothing saved or sent.", 16, ADVENTURE.TEAL)
+	child_mic_help.name = "ChildMicPermissionHelp"
+	child_mic_help.custom_minimum_size.x = 420.0
+	child_mic_help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	col.add_child(child_mic_help)
+	_refresh_child_mic_controls()
+
+
+func _settings_toggle(key: String, title: String, col: Control) -> CheckButton:
+	var c := CheckButton.new()
+	c.text = title
+	c.add_theme_font_size_override("font_size", 26)
+	c.button_pressed = bool(SaveGame.get_setting(key))
+	var normal := ADVENTURE.box(Color("#202630"), Color("#46566B"), 10, 8)
+	var hovered := ADVENTURE.box(Color("#2C3945"), Color("#6E91A4"), 10, 8)
+	var focussed := ADVENTURE.box(Color.TRANSPARENT, Color("#A1E8FF"), 10, 8)
+	focussed.draw_center = false
+	focussed.set_border_width_all(4)
+	# Button.pressed is checked state for a CheckButton, not row focus.
+	for state in ["normal","pressed"]:
+		c.add_theme_stylebox_override(state,normal)
+	for state in ["hover","hover_pressed"]:
+		c.add_theme_stylebox_override(state,hovered)
+	c.add_theme_stylebox_override("focus",focussed)
+	for color_name in ["font_color","font_pressed_color","font_hover_pressed_color","font_hover_color","font_focus_color"]:
+		c.add_theme_color_override(color_name,Color("#E8EAF0"))
+	c.name = "SettingToggle_" + key
+	if key == "fullscreen" and not GameGraphics.can_set_window_resolution():
+		c.text = "Fullscreen (managed by display)"
+		c.disabled = true
+		c.focus_mode = Control.FOCUS_NONE
+	c.toggled.connect(func(on):
+		SaveGame.set_setting(key, on)
+		if key == "narrator" and main.narrator:
+			main.narrator.speak = on
+		if key == "child_voice_conversation":
+			_refresh_child_mic_controls())
+	col.add_child(c)
+	return c
+
+
+func _refresh_child_mic_controls() -> void:
+	if not is_instance_valid(child_mic_toggle): return
+	var enabled := bool(SaveGame.get_setting("child_voice_conversation"))
+	child_mic_toggle.set_pressed_no_signal(enabled)
+	child_mic_toggle.text = CHILD_MIC.game_label(enabled)
+	if not is_instance_valid(child_mic_permission_button): return
+	# Merely opening this menu neither requests OS access nor records audio.
+	var state: Dictionary = CHILD_MIC.android_permission_presentation(enabled, CHILD_MIC.android_permission_granted())
+	child_mic_permission_button.text = state.label
+	child_mic_permission_button.disabled = not state.can_request
+	child_mic_permission_button.focus_mode = Control.FOCUS_ALL if state.can_request else Control.FOCUS_NONE
+	if is_instance_valid(child_mic_help) and child_mic_help.text != state.hint:
+		child_mic_help.text = state.hint
+		if page == "settings" and visible: _fit_to_player.call_deferred()
+
+
+func _request_child_mic_permission() -> void:
+	# Explicit local Settings tap only. It does not enable speech or open a
+	# recognizer. Normal proximity, cutscene, focus and menu gates still apply.
+	if OS.get_name() != "Android" or not visible or page != "settings": return
+	if not bool(SaveGame.get_setting("child_voice_conversation")): return
+	CHILD_MIC.request_android_permission()
+	_refresh_child_mic_controls()
 
 
 ## The slider's whole row is marked, including its label and numeric value.
@@ -2261,8 +2324,7 @@ func _sync_audio_slider(key: String) -> void:
 
 
 func _refresh_settings_sliders() -> void:
-	var voice_toggle := pages.settings.find_child("SettingToggle_child_voice_conversation", true, false) as CheckButton
-	if voice_toggle:voice_toggle.set_pressed_no_signal(bool(SaveGame.get_setting("child_voice_conversation")))
+	_refresh_child_mic_controls()
 	for slider: HSlider in settings_sliders:
 		var data: Dictionary = settings_sliders[slider]
 		if data.key == "camera":

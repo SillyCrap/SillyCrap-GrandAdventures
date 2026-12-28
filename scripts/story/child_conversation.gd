@@ -7,6 +7,7 @@ const DESKTOP:=preload("res://scripts/story/child_stt_desktop.gd")
 const ANDROID:=preload("res://scripts/story/child_stt_android.gd")
 const BANK:=preload("res://scripts/story/child_conversation_lines.gd")
 const GATE:=preload("res://scripts/story/voice_scene_gate.gd")
+const CHILD_MIC:=preload("res://scripts/story/child_mic_settings.gd")
 const NEAR:=5.8
 const RETAIN:=6.7
 var main:Node
@@ -45,6 +46,7 @@ var stopped_due_scene:=false
 var reply_form:=""
 var foreground:=true
 var permission_request_authorized:=false
+var resume_permission_check:=false
 
 func setup(world:Node,actor:Node)->Node:
 	main=world;child=actor;name="ChildConversation"
@@ -118,6 +120,13 @@ func _process(dt:float)->void:
 			_leave_seat()
 			if nearest!=null:_attach_seat(nearest)
 	if seat==null:return
+	if resume_permission_check:
+		resume_permission_check=false
+		# Returning from Android app settings may restore a grant while the
+		# same seat remains nearby. Recheck only an eligible existing grant;
+		# never pop another OS dialog simply on resume.
+		if OS.get_name()=="Android" and feature_enabled and not opted and not suppressed_until_leave and android.permission_granted():
+			_enable()
 	if reply_until>0. and now>=reply_until:
 		if is_instance_valid(reply_player):reply_player.stop();reply_player.queue_free()
 		reply_player=null;reply_until=0.;reply_form="";status="Mic on • local only" if opted else "Mic off"
@@ -127,7 +136,7 @@ func _process(dt:float)->void:
 		if android.permission_granted():
 			awaiting_permission=false;enabled_backend=true;status="Mic ready • on-device"
 		elif now>=retry_at:
-			awaiting_permission=false;enabled_backend=false;status="Microphone not allowed. Type or enable again."
+			_backend_unavailable("Android microphone not allowed. Tap Retry or Settings → Child microphone.")
 		_update_ui()
 		return
 	if not enabled_backend:return
@@ -144,7 +153,7 @@ func _process(dt:float)->void:
 		android.stop();retry_at=now+.8;status="Speech service timed out • retrying";_update_ui();return
 	if OS.get_name()=="Android":
 		if not android.permission_granted():
-			_backend_unavailable("Microphone permission off. Allow it in Android app settings.");return
+			_backend_unavailable("Android microphone not allowed. Tap Retry or Settings → Child microphone.");return
 		if not android.active and android.start():
 			listening_since=now;android_last_state="starting";status="Starting on-device speech…"
 	else:
@@ -181,9 +190,9 @@ func _disable()->void:
 	status="Mic off"
 	_update_ui()
 
-func _enable()->void:
-	if seat==null or not _child_available():return
-	opted=true;consent_owner_slot=seat.slot;permission_request_authorized=not bool(SaveGame.get_setting("child_mic_permission_requested"))
+func _enable(explicit_retry:=false)->void:
+	if not feature_enabled or seat==null or not _child_available():return
+	opted=true;consent_owner_slot=seat.slot;permission_request_authorized=explicit_retry or not bool(SaveGame.get_setting("child_mic_permission_requested"))
 	suppressed_until_leave=false
 	status="Checking local speech..."
 	retry_at=now+.35
@@ -205,16 +214,16 @@ func _android_support(ok:bool,why:String)->void:
 		enabled_backend=true;status="Mic on • on-device"
 	elif permission_request_authorized:
 		permission_request_authorized=false
-		# OS grants/denies on first eligible approach, never automatically.
-		SaveGame.set_setting("child_mic_permission_requested",true)
-		OS.request_permission("android.permission.RECORD_AUDIO")
+		# Only first eligible approach or an explicit local Retry tap can
+		# request access. The operating system still grants or denies it.
+		CHILD_MIC.request_android_permission()
 		awaiting_permission=true;retry_at=now+12.;status="Waiting for microphone permission"
 	else:
-		opted=false;enabled_backend=false;status="Microphone permission off. Allow it in Android app settings."
+		_backend_unavailable("Android microphone not allowed. Tap Retry or Settings → Child microphone.")
 	_update_ui()
 
 func _backend_unavailable(why:String)->void:
-	enabled_backend=false;awaiting_permission=false;recognizing=false;opted=false;consent_owner_slot=0;topic=""
+	enabled_backend=false;awaiting_permission=false;recognizing=false;opted=false;consent_owner_slot=0;permission_request_authorized=false;topic=""
 	if capture.enabled:capture.stop()
 	if android.active:android.stop()
 	status=why
@@ -318,15 +327,26 @@ func _build_ui()->void:
 
 func _update_ui()->void:
 	if not is_instance_valid(panel):return
-	toggle.text="Voice ON • Disable (F6)" if feature_enabled else "Voice OFF • Enable (F6)"
+	# Global preference, OS permission and actual listening are different.
+	# A denied/unavailable backend should offer Retry rather than falsely
+	# advertise a working microphone or invert the saved feature setting.
+	var shortcut := "" if OS.get_name()=="Android" else " (F6)"
+	if not feature_enabled:toggle.text="Enable mic"+shortcut
+	elif not opted:toggle.text="Retry mic"+shortcut
+	else:toggle.text="Disable mic"+shortcut
 	if replying():return
-	caption.text=status+" • Off in Settings" if feature_enabled and not status.is_empty() else ("Voice near child only • nothing saved" if feature_enabled else "Voice conversation off")
+	caption.text=status if feature_enabled and not status.is_empty() else ("Voice near child only • nothing saved" if feature_enabled else "Child microphone OFF • Settings")
 	caption.show()
 
 func _toggle()->void:
+	if feature_enabled and not opted:
+		# Explicit retry of a permission-denied/paused/unavailable session;
+		# don't silently turn the whole feature off.
+		if not replying():_enable(true)
+		return
 	SaveGame.set_setting("child_voice_conversation",not feature_enabled)
 	feature_enabled=not feature_enabled
-	if feature_enabled:_enable()
+	if feature_enabled:_enable(true)
 	else:_disable()
 
 func _unhandled_key_input(event:InputEvent)->void:
@@ -340,6 +360,7 @@ func _notification(what:int)->void:
 		if opted:retry_at=now+1.
 	elif what in [NOTIFICATION_APPLICATION_FOCUS_IN,NOTIFICATION_APPLICATION_RESUMED,NOTIFICATION_WM_WINDOW_FOCUS_IN]:
 		foreground=true;retry_at=now+1.
+		resume_permission_check=true
 
 func _exit_tree()->void:
 	_stop_turn()
