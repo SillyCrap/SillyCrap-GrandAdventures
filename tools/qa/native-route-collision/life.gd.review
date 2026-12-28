@@ -1,0 +1,4 @@
+extends RefCounted
+# Only unrelated snow/foliage animation callbacks are disabled in this native scope.
+static func wake(_tree):pass
+static func poke(_at,_push):pass

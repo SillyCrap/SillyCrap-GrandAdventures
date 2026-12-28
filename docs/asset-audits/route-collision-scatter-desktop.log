@@ -1,0 +1,5 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+SCATTER_SOURCE lower_slopes rows={ "stump": 30, "pine": 3 }
+SCATTER_SOURCE high_mountain rows={ "stump": 34, "pine": 3 }
+SCATTER_BOUNDS 70/70

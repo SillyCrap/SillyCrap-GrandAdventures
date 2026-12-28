@@ -32,6 +32,18 @@ func add(k: Dictionary, mm: MultiMesh, plain: MultiMesh, n: int, at: Transform3D
 		if not _shapes.has(mesh): _shapes[mesh] = mesh.create_convex_shape(true, false)
 		if k.name in ["crag", "spire"]: if not _shapes.has([mesh]): _shapes[[mesh]] = mesh.create_trimesh_shape()
 		_put(me, _shapes[[mesh]] if _shapes.has([mesh]) else _shapes[mesh], at)
+	elif k.name == "stump" and mesh != null:
+		# A cut stump is short and irregular, unlike a standing trunk.
+		# The blanket 4m trunk cylinder used to block jumps several
+		# metres above its visible top. Keep the exact original static
+		# mesh triangles and placement (including its low roots and cap).
+		var key := [mesh,"cut_stump"]
+		if not _shapes.has(key):
+			var shape := ConcavePolygonShape3D.new()
+			shape.backface_collision = true # low stump cap/root triangles can face either way
+			shape.set_faces(preload("res://scripts/land/collision_faces.gd").extract(mesh))
+			_shapes[key] = shape
+		_put(me,_shapes[key],at)
 	else:
 		var key := snappedf(float(solid) * s, 0.05)
 		if not _shapes.has(key): var c := CylinderShape3D.new(); c.radius = maxf(key, 0.05); c.height = 4.0; _shapes[key] = c

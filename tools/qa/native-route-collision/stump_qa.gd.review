@@ -1,0 +1,113 @@
+extends SceneTree
+const P=preload("res://scripts/land/plants.gd")
+const F=preload("res://scripts/land/collision_faces.gd")
+var world:Node3D
+var space:PhysicsDirectSpaceState3D
+var checks:=0
+var failed:=0
+func _initialize():call_deferred("run")
+func check(ok:bool,label:String):
+ checks+=1
+ if not ok:failed+=1;print("FAIL ",label)
+func ray(p:Vector3,hi:float,lo:float,mask:int)->Dictionary:
+ return space.intersect_ray(PhysicsRayQueryParameters3D.create(p+Vector3.UP*hi,p+Vector3.UP*lo,mask))
+func run():
+ world=Node3D.new();root.add_child(world)
+ var cls=load("res://scripts/land/things.gd")
+ if not cls:quit(2);return
+ var things=cls.new()
+ world.add_child(things)
+ var rows=[]
+ var orn_tree=[]
+ var meshes={}
+ for kind in ["lower_slopes","high_mountain"]:
+  var it=load("res://assets/land/"+kind+".res")
+  it.ours()
+  var n:=0
+  for row in it.strewn.get("stump",[]):
+   var variant:int=row[0]+int(it.order.seed)%5*10
+   if not meshes.has(variant):meshes[variant]=P.stump(variant)
+   var m:Mesh=meshes[variant]
+   for w in row[2]:
+    var xf:Transform3D=w[0]
+    var mm:=MultiMesh.new();mm.transform_format=MultiMesh.TRANSFORM_3D;mm.mesh=m;mm.instance_count=1;mm.set_instance_transform(0,xf)
+    # Exact production named kind/solid; original saved row and seed.
+    things.add({"name":"stump","solid":.42},mm,null,0,xf,float(w[1]),m)
+    var b:=StaticBody3D.new();b.collision_layer=2;b.collision_mask=0;world.add_child(b);b.transform=xf
+    var c:=CollisionShape3D.new()
+    var sh:=ConcavePolygonShape3D.new();sh.backface_collision=true;sh.set_faces(F.extract(m));c.shape=sh;b.add_child(c)
+    rows.append([kind,xf,m])
+    n+=1
+  print("AUTHENTIC_STUMPS ",kind," ",n)
+  if orn_tree.is_empty() and not it.strewn.get("pine",[]).is_empty():
+   var p=it.strewn["pine"][0]
+   var variant:int=p[0]+int(it.order.seed)%5*10
+   var xf:Transform3D=p[2][0][0];var m:Mesh=P.pine(variant)
+   var mm:=MultiMesh.new();mm.transform_format=MultiMesh.TRANSFORM_3D;mm.mesh=m;mm.instance_count=1;mm.set_instance_transform(0,xf)
+   var index:int=things.next()
+   things.add({"name":"pine","solid":.30,"trees":true},mm,null,0,xf,float(p[2][0][1]),m)
+   orn_tree=[index,xf]
+ check(rows.size()>0,"actual source placements available")
+ await physics_frame;await physics_frame
+ space=world.get_world_3d().direct_space_state
+ var tree_index:int=orn_tree[0]
+ var tree_xf:Transform3D=orn_tree[1]
+ var tree_rid:=PhysicsServer3D.body_get_shape(things.get_rid(),tree_index)
+ var tree_data:Dictionary=PhysicsServer3D.shape_get_data(tree_rid)
+ var tree_pose:=PhysicsServer3D.body_get_shape_transform(things.get_rid(),tree_index)
+ check(PhysicsServer3D.shape_get_type(tree_rid)==PhysicsServer3D.SHAPE_CYLINDER and is_equal_approx(float(tree_data.height),4.0) and is_equal_approx(float(tree_data.radius),maxf(snappedf(.3*tree_xf.basis.x.length(),.05),.05)) and tree_pose.is_equal_approx(Transform3D(Basis.IDENTITY,tree_xf.origin+Vector3.UP*1.7)),"original standing pine collider unchanged")
+ print("ORDINARY_TREE_COLLIDER radius=",tree_data.radius," height=",tree_data.height," pose=",tree_pose)
+ var mover:=CharacterBody3D.new();mover.collision_layer=0;mover.collision_mask=1;world.add_child(mover)
+ var mover_shape:=CollisionShape3D.new();var mover_box:=BoxShape3D.new();mover_shape.shape=mover_box;mover.add_child(mover_shape)
+ var move_pass:=0;var side_pass:=0;var land_pass:=0;var move_n:=0
+ var virtual:=0;var match_hits:=0;var total_rays:=0;var support_hits:=0;var max_gap:=0.
+ var report=[]
+ for row in rows:
+  var xf:Transform3D=row[1];var m:Mesh=row[2]
+  var bounds:=xf*m.get_aabb()
+  var above:=bounds.end.y+.12
+  var center:=xf.origin
+  var gap:=0.;var hit_count:=0;var virtual_count:=0
+  for dx in [-.28,0.,.28]:
+   for dz in [-.28,0.,.28]:
+    var p:=center+Vector3(dx,0,dz)*xf.basis.x.length()
+    var test:=ray(p,5.,-1.0,1);var visual:=ray(p,5.,-1.0,2)
+    total_rays+=1
+    if not visual.is_empty():support_hits+=1
+    if not test.is_empty() and (visual.is_empty() or test.position.y>visual.position.y+.08):
+     virtual+=1;virtual_count+=1
+     gap=maxf(gap,test.position.y-(visual.position.y if not visual.is_empty() else bounds.end.y))
+    if (test.is_empty() and visual.is_empty()) or (not test.is_empty() and not visual.is_empty() and absf(test.position.y-visual.position.y)<.002):
+     match_hits+=1;hit_count+=1
+  max_gap=maxf(max_gap,gap)
+  # Actual native swept body using Pet starter box widths and default body_h
+  # source contract (full asset-fitted real Pet rig is absent in this scope).
+  if move_n<24:
+   for wide in [.9,1.1]:
+    mover_box.size=Vector3(wide,1.05*.9,wide)
+    mover_shape.position.y=1.05*.45
+    var span:float=maxf(bounds.size.x,bounds.size.z)*.5+1.25
+    var start:=Vector3(center.x-span,bounds.end.y+.15,center.z)
+    mover.global_position=start
+    var hit:=mover.move_and_collide(Vector3(span*2.,0,0))
+    move_n+=1
+    if hit==null:move_pass+=1
+    # True visible side/base obstruction remains physically hittable.
+    mover.global_position=Vector3(center.x-span,center.y+.04,center.z)
+    hit=mover.move_and_collide(Vector3(span*2.,0,0))
+    if hit!=null:side_pass+=1
+    # Land on real wood cap, not the former invisible 3.7m top.
+    mover.global_position=Vector3(center.x,bounds.end.y+4.,center.z)
+    hit=mover.move_and_collide(Vector3.DOWN*5.)
+    if hit!=null and absf(mover.global_position.y-bounds.end.y)<.25:land_pass+=1
+  check(hit_count==9,"stump collision matches exact mesh "+str(center)+" matches="+str(hit_count))
+  if virtual_count>0 and report.size()<5:report.append([center,bounds.end.y-center.y,gap,virtual_count])
+ print("STUMP_COLLISION rows=",rows.size()," exact ray matches=",match_hits,"/",total_rays," actual visual support rays=",support_hits," phantom hits=",virtual," max phantom height=",max_gap," examples=",report)
+ print("NATIVE_STARTER_BOX_SWEEPS above=",move_pass,"/",move_n," base=",side_pass,"/",move_n," visible landing=",land_pass,"/",move_n)
+ check(move_pass==move_n,"clear above actual cut stump")
+ check(side_pass==move_n,"real stump remains solid at base")
+ check(land_pass==move_n,"can land on visible stump cap")
+ check(virtual==0,"no invisible solid above source geometry")
+ check(match_hits==total_rays,"every matched collision ray")
+ print("STUMP_QA ",checks-failed,"/",checks)
+ quit(0 if failed==0 else 1)

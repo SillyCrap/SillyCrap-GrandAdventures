@@ -1,0 +1,10 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+FAIL lower_slopes stump physical=[P: (106.3137, 77.93021, -218.8647), S: (2.309151, 4.004997, 2.29303)] exact=[P: (106.3137, 77.93021, -218.8647), S: (2.309151, 0.812416, 2.29303)]
+FAIL lower_slopes stump physical=[P: (-152.8895, 20.00274, -190.6467), S: (2.984802, 4.154461, 3.027985)] exact=[P: (-152.8895, 20.00274, -190.6467), S: (2.984802, 1.04875, 3.027985)]
+FAIL lower_slopes stump physical=[P: (36.68694, 22.89505, -188.3216), S: (2.364838, 4.008284, 2.263687)] exact=[P: (36.68694, 22.89505, -188.3216), S: (2.364838, 0.736305, 2.263687)]
+FAIL lower_slopes stump physical=[P: (76.23302, -41.49353, -121.4303), S: (1.839264, 4.0, 1.784714)] exact=[P: (76.23302, -41.43753, -121.4303), S: (1.839264, 0.679302, 1.784714)]
+FAIL lower_slopes stump physical=[P: (113.0732, -6.186839, -120.7579), S: (3.296745, 4.338152, 3.321083)] exact=[P: (113.0732, -6.186839, -120.7579), S: (3.296745, 1.570953, 3.321083)]
+SCATTER_SOURCE lower_slopes rows={ "stump": 30, "pine": 3 }
+SCATTER_SOURCE high_mountain rows={ "stump": 34, "pine": 3 }
+SCATTER_BOUNDS 6/70

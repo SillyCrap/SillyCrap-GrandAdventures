@@ -1,0 +1,15 @@
+extends RefCounted
+const P=preload("res://scripts/land/plants.gd")
+const CELL:=48.0
+# Configure-only review adapter for exact source native plants; no fake
+# world residency, no execution of publication or lawn code.
+static func meshes(land,k:Dictionary,_plain:=false,_how:="")->Array:
+ var out=[]
+ for i in k.kinds:
+  out.append(P.stump(i+int(land.seed_)%5*10) if k.name=="stump" else P.pine(i+int(land.seed_)%5*10,_plain,_how=="speck"))
+ return out
+static func make_things(_a,_b):return null
+static func make_lawn(_a,_b,_c=0,_d=0):return null
+static func material(_a,_b):return null
+static func put_far_proxy(_a,_b,_c,_d,_e,_f):pass
+static func put_batch(_a,_b,_c,_d,_e,_f,_g):pass

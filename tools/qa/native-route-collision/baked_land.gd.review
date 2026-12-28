@@ -1,0 +1,32 @@
+extends Resource
+# Survey decoder of original exports only; not production terrain builder.
+@export var w := 0
+@export var d := 0
+@export var step := 2.0
+@export var from := Vector2.ZERO
+@export var h := PackedFloat32Array()
+@export var lies := {}                    # what's on it: a layer's name -> 0..1 at each point
+@export var maps := {}                    # what dress.gd works out from that (how steep, the foot of a cliff...)
+@export var order := {}                   # what doesn't fit in a file (functions) is left out of it
+@export var cells: Array[Array] = []      # [near mesh, plain mesh] each
+@export var strewn := {}                  # a kind's name -> [[which make, buffer], ...], a cell's worth each
+@export var notes := {}                   # whatever else the one who made it wants kept
+
+func ours() -> void:
+	if not notes.has("open") or has_meta("ours"): return
+	var gone: PackedByteArray = notes.open; set_meta("ours", true)
+	for n in strewn:
+		var some := []
+		for q in strewn[n]:
+			var where: Array = q[2]; if where.is_empty(): some.append(q); continue
+			var each: int = q[1].size() / where.size(); var stay := PackedInt32Array()
+			for i in where.size():
+				var x := int((q[1][i * each + 3] - from.x) / step); var z := int((q[1][i * each + 11] - from.y) / step)
+				if x < 0 or z < 0 or x >= w or z >= d or gone[z * w + x] != 3: stay.append(i)
+			if stay.size() == where.size(): some.append(q); continue
+			if stay.is_empty(): continue
+			var row := PackedFloat32Array(); var spots := []; for i in stay: row.append_array(q[1].slice(i * each, (i + 1) * each)); spots.append(where[i])
+			some.append([q[0], row, spots])
+		strewn[n] = some
+
+

@@ -1,0 +1,70 @@
+extends SceneTree
+const F=preload("res://scripts/land/collision_faces.gd")
+const R=preload("res://routes.gd")
+var world:Node3D
+var space:PhysicsDirectSpaceState3D
+func _initialize():
+ call_deferred("run")
+func body(m:Mesh, name_:String)->void:
+ var b:=StaticBody3D.new();b.name=name_;world.add_child(b)
+ var cs:=CollisionShape3D.new();var sh:=ConcavePolygonShape3D.new();sh.set_faces(F.extract(m));cs.shape=sh;b.add_child(cs)
+func ray(p:Vector3,hi:=3.,lo:=3.) -> Dictionary:
+ return space.intersect_ray(PhysicsRayQueryParameters3D.create(p+Vector3.UP*hi,p-Vector3.UP*lo,1))
+func run():
+ world=Node3D.new();root.add_child(world)
+ var roads:Array=[R.TRAIL,R.MINE_SPUR]
+ var scope=[]
+ for road in roads:
+  for i in road.size()-1:
+   var a=road[i];var b=road[i+1]
+   var q:=AABB(Vector3(a.x,a.z,a.y),Vector3.ZERO).expand(Vector3(b.x,b.z,b.y)).grow(5.)
+   scope.append(q)
+ var records={}
+ for region in ["lower_slopes","high_mountain"]:
+  var land=load("res://assets/land/"+region+".res")
+  var count:=0
+  for pair in land.cells:
+   var mesh:Mesh=pair[0]
+   if scope.any(func(q):return q.intersects(mesh.get_aabb())):
+    body(mesh,region+"_"+str(count));count+=1
+  records[region]=count
+  if region=="high_mountain" and land.notes.has("mouths"):
+   body(land.notes.mouths,"RockAroundMine")
+   print("ACTUAL_MINE_MOUTHS ",land.notes.mouths.get_aabb())
+ print("MOUNTED_NATIVE_CELLS ",records)
+ await physics_frame;await physics_frame
+ space=world.get_world_3d().direct_space_state
+ var bad_rows=[]
+ for ri in roads.size():
+  var road=roads[ri]
+  var bad_total:=0;var total:=0;var missing:=0;var steep:=0;var height:=0
+  for i in road.size()-1:
+   var a0=road[i];var b0=road[i+1]
+   if ri==0 and ((a0.y==-576 and b0.y==-612) or (a0.y==-797 and b0.y==-837)):continue
+   var a:=Vector3(a0.x,a0.z,a0.y);var b:=Vector3(b0.x,b0.z,b0.y)
+   var side:Vector3=(b-a).slide(Vector3.UP).normalized().cross(Vector3.UP)
+   var N:=maxi(1,ceili(Vector2(b.x-a.x,b.z-a.z).length()*2.))
+   var misses:=0;var steeps:=0;var heights:=0;var maxoff:=0.
+   var examples=[]
+   for s in range(N+1):
+    for offset in [-1.1,0.,1.1]:
+     var p:Vector3=a.lerp(b,float(s)/N)+side*offset
+     total+=1
+     var hit:=ray(p)
+     if hit.is_empty():
+      misses+=1
+      if examples.size()<4:examples.append([p,"none"])
+      continue
+     var dy:float=hit.position.y-p.y
+     maxoff=maxf(maxoff,absf(dy))
+     if hit.normal.y<.70:
+      steeps+=1
+      if examples.size()<4:examples.append([p,"normal",hit.normal.y,dy])
+     elif absf(dy)>.75:
+      heights+=1
+      if examples.size()<4:examples.append([p,"height",dy])
+   missing+=misses;steep+=steeps;height+=heights
+   if misses+steeps+heights:
+    print("ROUTE ",ri," seg ",i," ",a," -> ",b," miss ",misses," steep ",steeps," height ",heights," maxoff ",maxoff," ex ",examples)
+  print("TOTAL route ",ri," samples ",total," missing ",missing," steep ",steep," offset>.75 ",height)
+ quit()

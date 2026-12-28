@@ -1,0 +1,80 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+AUTHENTIC_STUMPS lower_slopes 33
+AUTHENTIC_STUMPS high_mountain 35
+ORDINARY_TREE_COLLIDER radius=0.15000000596046 height=4.0 pose=[X: (1.0, 0.0, 0.0), Y: (0.0, 1.0, 0.0), Z: (0.0, 0.0, 1.0), O: (-186.8042, 31.03141, -194.0503)]
+FAIL stump collision matches exact mesh (107.4167, 78.23521, -217.6768) matches=0
+FAIL stump collision matches exact mesh (-151.4105, 20.4572, -189.181) matches=0
+FAIL stump collision matches exact mesh (37.90378, 23.20333, -187.2049) matches=0
+FAIL stump collision matches exact mesh (77.19972, -41.19353, -120.5538) matches=0
+FAIL stump collision matches exact mesh (114.7685, -5.548687, -119.1876) matches=0
+FAIL stump collision matches exact mesh (179.8585, -58.39315, -100.5773) matches=0
+FAIL stump collision matches exact mesh (216.6813, -64.33779, -98.82103) matches=0
+FAIL stump collision matches exact mesh (-133.8978, -15.21259, -6.401124) matches=0
+FAIL stump collision matches exact mesh (-215.45, 62.67834, 13.38761) matches=0
+FAIL stump collision matches exact mesh (-74.5323, 32.87935, 35.31722) matches=0
+FAIL stump collision matches exact mesh (274.8806, -75.51552, 11.62415) matches=0
+FAIL stump collision matches exact mesh (106.6936, 19.89301, 59.99672) matches=0
+FAIL stump collision matches exact mesh (140.8793, 24.04268, 61.0169) matches=0
+FAIL stump collision matches exact mesh (221.4408, -37.15379, 56.16172) matches=0
+FAIL stump collision matches exact mesh (277.3425, -82.56518, 55.39418) matches=0
+FAIL stump collision matches exact mesh (329.3593, -81.25841, 76.434) matches=0
+FAIL stump collision matches exact mesh (-182.8114, 8.945405, 114.5349) matches=1
+FAIL stump collision matches exact mesh (-55.82464, -46.01, 136.1027) matches=0
+FAIL stump collision matches exact mesh (-4.143537, -46.0, 121.8948) matches=0
+FAIL stump collision matches exact mesh (85.08263, -46.0, 138.3181) matches=0
+FAIL stump collision matches exact mesh (252.6341, -71.00085, 134.4215) matches=0
+FAIL stump collision matches exact mesh (195.0126, -56.58084, 146.7198) matches=0
+FAIL stump collision matches exact mesh (215.2311, -50.64853, 147.3921) matches=0
+FAIL stump collision matches exact mesh (231.6133, -72.95142, 168.1439) matches=0
+FAIL stump collision matches exact mesh (292.7636, -80.96729, 164.0149) matches=0
+FAIL stump collision matches exact mesh (267.6687, -80.97646, 183.007) matches=0
+FAIL stump collision matches exact mesh (316.7809, -78.18161, 167.5602) matches=0
+FAIL stump collision matches exact mesh (-277.5051, -78.22563, 196.2581) matches=0
+FAIL stump collision matches exact mesh (134.686, -82.70199, 198.282) matches=0
+FAIL stump collision matches exact mesh (248.5766, -83.93829, 194.5979) matches=0
+FAIL stump collision matches exact mesh (268.7393, -84.40369, 197.1423) matches=0
+FAIL stump collision matches exact mesh (283.418, -82.2917, 199.2148) matches=0
+FAIL stump collision matches exact mesh (308.1221, -91.3315, 204.1596) matches=0
+FAIL stump collision matches exact mesh (-229.4089, -34.92382, -1096.045) matches=0
+FAIL stump collision matches exact mesh (256.2064, -68.87476, -1106.824) matches=0
+FAIL stump collision matches exact mesh (-439.0171, -57.67444, -988.0746) matches=0
+FAIL stump collision matches exact mesh (-38.58729, 130.9397, -1016.95) matches=0
+FAIL stump collision matches exact mesh (0.164557, 108.4986, -1020.075) matches=0
+FAIL stump collision matches exact mesh (327.6725, -63.96864, -1016.655) matches=0
+FAIL stump collision matches exact mesh (-446.6446, -27.6793, -936.5914) matches=0
+FAIL stump collision matches exact mesh (-39.86589, 191.9507, -905.1082) matches=0
+FAIL stump collision matches exact mesh (103.7105, 166.6476, -841.3289) matches=0
+FAIL stump collision matches exact mesh (-342.4481, 64.81081, -760.019) matches=0
+FAIL stump collision matches exact mesh (-146.3024, 141.129, -712.3704) matches=0
+FAIL stump collision matches exact mesh (138.5309, 147.0346, -724.5054) matches=0
+FAIL stump collision matches exact mesh (-328.5475, 110.9792, -642.5812) matches=0
+FAIL stump collision matches exact mesh (79.22105, 104.5561, -675.5347) matches=0
+FAIL stump collision matches exact mesh (-264.5588, 86.6214, -627.6575) matches=0
+FAIL stump collision matches exact mesh (33.16491, 59.4104, -569.6495) matches=0
+FAIL stump collision matches exact mesh (90.81125, 57.36282, -581.7778) matches=0
+FAIL stump collision matches exact mesh (-117.1986, 89.97984, -523.8464) matches=0
+FAIL stump collision matches exact mesh (-86.34982, 91.24711, -521.7558) matches=0
+FAIL stump collision matches exact mesh (-96.92249, 90.58071, -518.0482) matches=0
+FAIL stump collision matches exact mesh (-49.4627, 91.58833, -536.3187) matches=0
+FAIL stump collision matches exact mesh (-286.8798, 27.06255, -491.0349) matches=0
+FAIL stump collision matches exact mesh (-257.7773, 13.29897, -460.5487) matches=0
+FAIL stump collision matches exact mesh (-230.1193, 19.85447, -438.4601) matches=0
+FAIL stump collision matches exact mesh (-40.39982, 74.88828, -444.207) matches=0
+FAIL stump collision matches exact mesh (8.344271, 67.5368, -436.0797) matches=0
+FAIL stump collision matches exact mesh (77.37251, 75.57401, -438.9182) matches=0
+FAIL stump collision matches exact mesh (203.082, 63.01289, -406.3896) matches=0
+FAIL stump collision matches exact mesh (287.9337, -104.7389, -409.3577) matches=0
+FAIL stump collision matches exact mesh (-437.2338, -127.8407, -293.6368) matches=0
+FAIL stump collision matches exact mesh (-6.874331, 38.44146, -301.0889) matches=0
+FAIL stump collision matches exact mesh (60.28089, 41.59514, -294.2751) matches=0
+FAIL stump collision matches exact mesh (248.2842, -60.6682, -279.9664) matches=0
+FAIL stump collision matches exact mesh (256.1205, -83.58026, -247.6227) matches=0
+FAIL stump collision matches exact mesh (263.2214, -85.27584, -237.1022) matches=0
+STUMP_COLLISION rows=68 exact ray matches=1/612 actual visual support rays=599 phantom hits=588 max phantom height=3.95245361328125 examples=[[(107.4167, 78.23521, -217.6768), 0.50741577148438, 3.72835540771484, 9], [(-151.4105, 20.4572, -189.181), 0.59428977966309, 3.52508544921875, 9], [(37.90378, 23.20333, -187.2049), 0.42802238464355, 3.52014541625977, 9], [(77.19972, -41.19353, -120.5538), 0.43531036376953, 3.48687744140625, 9], [(114.7685, -5.548687, -119.1876), 0.93280076980591, 3.3158757686615, 9]]
+NATIVE_STARTER_BOX_SWEEPS above=0/24 base=24/24 visible landing=0/24
+FAIL clear above actual cut stump
+FAIL can land on visible stump cap
+FAIL no invisible solid above source geometry
+FAIL every matched collision ray
+STUMP_QA 3/75

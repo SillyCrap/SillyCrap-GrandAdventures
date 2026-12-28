@@ -1,0 +1,5 @@
+extends Node
+## Material-only QA substitute, not a collision or geometry substitute.
+func wood()->Material:return StandardMaterial3D.new()
+func dark_wood()->Material:return StandardMaterial3D.new()
+func fiber_finish(_a:bool)->Material:return StandardMaterial3D.new()

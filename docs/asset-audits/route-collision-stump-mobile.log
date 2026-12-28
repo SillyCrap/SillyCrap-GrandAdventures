@@ -1,0 +1,8 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+AUTHENTIC_STUMPS lower_slopes 33
+AUTHENTIC_STUMPS high_mountain 35
+ORDINARY_TREE_COLLIDER radius=0.15000000596046 height=4.0 pose=[X: (1.0, 0.0, 0.0), Y: (0.0, 1.0, 0.0), Z: (0.0, 0.0, 1.0), O: (-186.8042, 31.03141, -194.0503)]
+STUMP_COLLISION rows=68 exact ray matches=612/612 actual visual support rays=599 phantom hits=0 max phantom height=0.0 examples=[]
+NATIVE_STARTER_BOX_SWEEPS above=24/24 base=24/24 visible landing=24/24
+STUMP_QA 75/75

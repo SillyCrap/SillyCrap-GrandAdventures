@@ -1,0 +1,13 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+AUTHORIZED_NATIVE_BRIDGE_SCOPE terrain_cells=8
+RAIL_MISS 0 fraction=0.0 side=-1.0 hit={  }
+RAIL_MISS 0 fraction=0.0 side=1.0 hit={  }
+RAIL_MISS 0 fraction=1.0 side=-1.0 hit={  }
+RAIL_MISS 0 fraction=1.0 side=1.0 hit={  }
+BRIDGE 0 support 1386/1386 max adjacent step=0.02763366699219 rails=78/82 examples=[]
+RAIL_MISS 1 fraction=0.0 side=-1.0 hit={  }
+RAIL_MISS 1 fraction=0.0 side=1.0 hit={  }
+RAIL_MISS 1 fraction=1.0 side=-1.0 hit={  }
+RAIL_MISS 1 fraction=1.0 side=1.0 hit={  }
+BRIDGE 1 support 1386/1386 max adjacent step=0.02764129638672 rails=78/82 examples=[]

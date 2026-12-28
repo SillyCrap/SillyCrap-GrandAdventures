@@ -1,0 +1,40 @@
+extends SceneTree
+const F=preload("res://scripts/land/collision_faces.gd")
+var space:PhysicsDirectSpaceState3D
+var world:Node3D
+func _initialize():call_deferred("run")
+func run():
+ world=Node3D.new();root.add_child(world)
+ var cells=0
+ for kind in ["lower_slopes","high_mountain"]:
+  var land=load("res://assets/land/"+kind+".res")
+  var region:=Rect2(-221,-244,383,8)
+  for pair in land.cells:
+   var m:Mesh=pair[0];var a:=m.get_aabb()
+   if not region.intersects(Rect2(a.position.x,a.position.z,a.size.x,a.size.z)):continue
+   var b:=StaticBody3D.new();b.name=kind+str(cells);world.add_child(b)
+   var c:=CollisionShape3D.new();var shape:=ConcavePolygonShape3D.new();shape.set_faces(F.extract(m));c.shape=shape;b.add_child(c);cells+=1
+ await physics_frame;await physics_frame
+ space=world.get_world_3d().direct_space_state
+ var count:=0;var missing:=0;var one_sided:=0;var clear:=0;var steps:=0;var max_step:=0.
+ var examples=[]
+ for xi in range(-219,160):
+  var x:=float(xi)+.173
+  var a:=ray(x,-240.09);var b:=ray(x,-239.91);var center:=ray(x,-240.0)
+  count+=1
+  if a.is_empty() or b.is_empty() or center.is_empty():
+   missing+=1
+   if a.is_empty()!=b.is_empty():one_sided+=1
+   if examples.size()<20:examples.append([x,"missing",a.is_empty(),center.is_empty(),b.is_empty()])
+   continue
+  if a.normal.y>.8 and b.normal.y>.8:
+   clear+=1
+   var delta=absf(a.position.y-b.position.y)
+   max_step=maxf(max_step,delta)
+   if delta>.35:
+    steps+=1
+    if examples.size()<20:examples.append([x,"step",delta])
+ print("LOWER_HIGH_NATIVE_SEAM cells=",cells," X-samples=",count," any missing=",missing," one sided=",one_sided," gentle=",clear," step>.35=",steps," max_step=",max_step," examples=",examples)
+ quit()
+func ray(x:float,z:float)->Dictionary:
+ return space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(x,300,z),Vector3(x,-250,z),1))

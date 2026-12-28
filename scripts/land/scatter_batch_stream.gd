@@ -69,13 +69,14 @@ func configure(land, sown: Dictionary, terrain: Node3D, all: Array) -> bool:
 				var box:AABB=at*shape
 				if not box.position.is_finite() or not box.end.is_finite():return false
 				bounds=box if first else bounds.merge(box);first=false
-			# Numeric Things solids are fixed-height cylinders, not the
-			# drawing mesh AABB (especially short stumps and thick roots).
-			# Protect their exact full native extent in the swept-body index.
+			# Standing numeric Things solids are fixed-height cylinders,
+			# not the drawing mesh AABB. Protect their exact native extent.
+			# Cut stumps instead use their exact original static triangles;
+			# their actual mesh bounds already describe the physical extent.
 			# Original visual AABB and terrain dependency envelope stay intact.
 			var physical_bounds:=bounds
 			var solid:Variant=k.get("solid","")
-			if not solid is String and not k.has("loose"):
+			if not solid is String and not k.has("loose") and k.name!="stump":
 				for item in where:
 					var at:Transform3D=item[0]
 					var r:=maxf(snappedf(float(solid)*at.basis.x.length(),.05),.05)

@@ -1,0 +1,60 @@
+extends SceneTree
+const P=preload("res://scripts/land/plants.gd")
+const F=preload("res://scripts/land/collision_faces.gd")
+# Native exact terrain mesh AABB read adapter. Only configure's source row
+# physical-bounds calculation is tested; no fake live streaming/authority.
+class TerrainBounds extends Node3D:
+ var boxes:Array[AABB]=[]
+ func interested(p:Vector3,_radius:float)->PackedStringArray:
+  var out:=PackedStringArray()
+  for i in boxes.size():
+   var a:=boxes[i];var r:=Rect2(a.position.x,a.position.z,a.size.x,a.size.z).grow(_radius+.01)
+   if r.has_point(Vector2(p.x,p.z)):out.append(str(i))
+  return out
+ func bounds(id:String)->AABB:return boxes[int(id)]
+class Seed extends RefCounted:
+ var seed_:int=0
+func _initialize():call_deferred("run")
+func run():
+ var cls=load("res://scripts/land/scatter_batch_stream.gd")
+ if cls==null:quit(2);return
+ var total:=0;var failed:=0;var reports=0
+ for kind in ["lower_slopes","high_mountain"]:
+  var it=load("res://assets/land/"+kind+".res");it.ours()
+  var terrain:=TerrainBounds.new()
+  for pair in it.cells:terrain.boxes.append(pair[0].get_aabb())
+  # Select actual rows whose entire original placement set has native
+  # terrain support envelope, so an absent provider doesn't become a test stand-in.
+  var data={}
+  for name_ in ["stump","pine"]:
+   var rows=[]
+   for row in it.strewn.get(name_,[]):
+    if row[2].is_empty():continue
+    if row[2].all(func(w):return not terrain.interested(w[0].origin,0.).is_empty()):rows.append(row)
+    if name_=="pine" and rows.size()>=3:break
+   if not rows.is_empty():data[name_]=rows
+  var seed:=Seed.new();seed.seed_=int(it.order.seed)
+  var scatter=cls.new()
+  var all=[{"name":"stump","solid":.42,"kinds":3},{"name":"pine","solid":.30,"kinds":5,"plain":true,"speck":true}]
+  if not scatter.configure(seed,data,terrain,all):
+   print("FAIL real source configure refused exact row set ",kind);quit(2);return
+  var counts={}
+  for row in scatter._rows.values():
+   var b:AABB=row.bounds;var physical:AABB=row.physical_bounds
+   var name_:String=row.kind.name
+   counts[name_]=int(counts.get(name_,0))+1
+   total+=1
+   var expected:=b
+   if name_=="pine":
+    for w in row.source[2]:
+     var tf:Transform3D=w[0];var radius:=maxf(snappedf(.3*tf.basis.x.length(),.05),.05)
+     expected=expected.merge(AABB(tf.origin+Vector3(-radius,-.3,-radius),Vector3(2.*radius,4.,2.*radius)))
+   if not physical.is_equal_approx(expected):
+    failed+=1
+    if reports<5:
+     print("FAIL ",kind," ",name_," physical=",physical," exact=",expected)
+     reports+=1
+  print("SCATTER_SOURCE ",kind," rows=",counts)
+  scatter.free();terrain.free()
+ print("SCATTER_BOUNDS ",total-failed,"/",total)
+ quit(0 if failed==0 else 1)

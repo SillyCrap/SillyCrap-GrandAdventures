@@ -1,0 +1,7 @@
+config_version=5
+[application]
+config/name="Hall Site Survey"
+[rendering]
+renderer/rendering_method="gl_compatibility"
+[autoload]
+Mats="*res://mats_fixture.gd"

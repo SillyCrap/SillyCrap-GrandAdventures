@@ -1,0 +1,26 @@
+extends RefCounted
+# Exact thresholds source extracted unchanged for isolated native review.
+static func thresholds(bridge) -> void:
+	var boards = preload("res://scripts/visual/timber_batch.gd").new(128.)
+	var wood := Mats.dark_wood()
+	var oak := Mats.wood()
+	var dir: Vector3 = (bridge.b-bridge.a).slide(Vector3.UP).normalized()
+	for end in [0.,1.]:
+		var p: Vector3 = bridge.point(end)
+		var away := dir if end==0. else -dir
+		var peak := p+Vector3.UP*.23
+		var low: Vector3 = bridge.point(.069 if end==0. else .931)-Vector3.UP*.18
+		for stop: Vector3 in [p-away*2.8-Vector3.UP*.15,low]:
+			var forward := (stop-peak).normalized()
+			var right := Vector3.UP.cross(forward).normalized()
+			var axes := Basis(right,forward.cross(right),forward)
+			var length:=peak.distance_to(stop)
+			var solid := BoxShape3D.new()
+			solid.size=Vector3(1.84,.21,length+.03)
+			var hit:=CollisionShape3D.new()
+			hit.shape=solid
+			hit.transform=Transform3D(axes,(stop+peak)*.5-axes.y*.105)
+			bridge.body.add_child(hit)
+			for j in 9:
+				boards.box(peak.lerp(stop,(j+.5)/9.)-axes.y*.053,Vector3(1.84,.106,length/9.-.008),wood if j%3==0 else oak,axes)
+	boards.install(bridge,"Thresholds")

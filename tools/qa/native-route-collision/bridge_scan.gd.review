@@ -1,0 +1,66 @@
+extends SceneTree
+const F=preload("res://scripts/land/collision_faces.gd")
+var world:Node3D
+var space:PhysicsDirectSpaceState3D
+func _initialize():
+ call_deferred("run")
+func body(m:Mesh)->void:
+ var b:=StaticBody3D.new();world.add_child(b)
+ var cs:=CollisionShape3D.new();var sh:=ConcavePolygonShape3D.new();sh.set_faces(F.extract(m));cs.shape=sh;b.add_child(cs)
+func ray(p:Vector3,up:=1.,down:=1.) -> Dictionary:
+ return space.intersect_ray(PhysicsRayQueryParameters3D.create(p+Vector3.UP*up,p-Vector3.UP*down,1))
+func run():
+ var RB=load("res://scripts/props/rope_bridge.gd");var TH=load("res://thresholds.gd")
+ if not RB or not TH:quit(2);return
+ world=Node3D.new();root.add_child(world)
+ # Exact production PADS used by HighMountain.build, both canonical spires bridges.
+ var pads=[[-8.0,-576.0,104.0,9.0],[55.0,-594.0,105.0,8.0],[118.0,-612.0,106.0,9.0]]
+ var bridges=[]
+ var region:=Rect2(-22,-629,158,68)
+ var land=load("res://assets/land/high_mountain.res")
+ var cells:=0
+ for pair in land.cells:
+  var m:Mesh=pair[0];var box:=m.get_aabb()
+  if region.intersects(Rect2(box.position.x,box.position.z,box.size.x,box.size.z)):
+   body(m);cells+=1
+ for i in 2:
+  var a= pads[i];var b=pads[i+1]
+  var pa:=Vector3(a[0],a[2],a[1]);var pb:=Vector3(b[0],b[2],b[1]);var dir:Vector3=(pb-pa).slide(Vector3.UP).normalized()
+  var rb=RB.new().build(pa+dir*(a[3]-1.5)+Vector3(0,.05,0),pb-dir*(b[3]-1.5)+Vector3(0,.05,0),1.2)
+  world.add_child(rb);TH.thresholds(rb);bridges.append(rb)
+  rb.set_process(false)
+ await physics_frame;await physics_frame
+ space=world.get_world_3d().direct_space_state
+ print("AUTHORIZED_NATIVE_BRIDGE_SCOPE terrain_cells=",cells)
+ for ri in bridges.size():
+  var rb=bridges[ri]
+  var direction:Vector3=(rb.b-rb.a).slide(Vector3.UP).normalized()
+  var across:Vector3=direction.cross(Vector3.UP)
+  var length:float=rb.a.distance_to(rb.b)
+  var n:=ceili(length*8.)
+  var samples:=0;var fail:=0;var max_jump:=0.;var heights=[];var examples=[]
+  var rail_samples:=0;var rail_fail:=0
+  for offset in [-.6,0.,.6]:
+   var last:=NAN
+   for i in range(-24,n+25):
+    var t:=float(i)/n
+    var p:Vector3=rb.point(clampf(t,0.,1.))+direction*(minf(t,0.)+maxf(t-1.,0.))*length+across*offset
+    var h:=ray(p,1.0,1.2);samples+=1
+    if h.is_empty():
+     fail+=1;last=NAN
+     if examples.size()<5:examples.append([p,"missing"])
+     continue
+    if not is_nan(last):max_jump=maxf(max_jump,absf(h.position.y-last))
+    last=h.position.y
+    if h.normal.y<.7:
+     fail+=1
+     if examples.size()<5:examples.append([p,"steep",h.normal.y])
+  for j in 41:
+   var p:Vector3=rb.point(float(j)/40.)
+   for side in [-1.,1.]:
+    var a:=p+Vector3.UP*.45;var b:Vector3=a+across*side*1.15
+    var h:=space.intersect_ray(PhysicsRayQueryParameters3D.create(a,b,1))
+    rail_samples+=1
+    if h.is_empty() or h.collider!=rb.body:rail_fail+=1;print("RAIL_MISS ",ri," fraction=",float(j)/40.," side=",side," hit=",h)
+  print("BRIDGE ",ri," support ",samples-fail,"/",samples," max adjacent step=",max_jump," rails=",rail_samples-rail_fail,"/",rail_samples," examples=",examples)
+ quit()
