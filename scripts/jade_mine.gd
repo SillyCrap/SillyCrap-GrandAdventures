@@ -57,9 +57,7 @@ func build(level) -> JadeMine:
 	_dirt = Mats.jade_mine_tread()
 	line_hub=preload("res://scripts/jade_mine_hub.gd").new()
 	_rock = line_hub.hall_material()
-	_host = ShaderMaterial.new()
-	_host.shader = Shader.new()
-	_host.shader.code = LODE_STONE
+	_host = _lode_finish()
 	_mouth(level)
 	_shaft()
 	_chamber()
@@ -669,6 +667,9 @@ func _cluster(at: Vector3, out: Vector3, size: float) -> void:
 const LODE_STONE := """
 shader_type spatial;
 render_mode cull_disabled;
+uniform sampler2D host_photo : source_color,filter_linear_mipmap,repeat_enable;
+uniform sampler2D host_normal : hint_normal,filter_linear_mipmap,repeat_enable;
+uniform float relief_strength : hint_range(0.0,1.0) = .58;
 varying vec3 point;
 void vertex() {
 	point = VERTEX;
@@ -683,11 +684,51 @@ void fragment() {
 	float vein = (1.0-smoothstep(0.04,0.13+aa,cut))*smoothstep(-0.6,0.45,fold+0.34*grain);
 	float fleck = (1.0-smoothstep(0.006,0.015+aa,cut))*smoothstep(0.45,0.8,grain);
 	vec3 stone = mix(vec3(0.092,0.102,0.097),vec3(0.32,0.37,0.31),0.51+0.27*fold+0.21*grain);
-	ALBEDO = mix(stone,vec3(0.08,0.55,0.36),vein);
+	// Mineral veins remain in their exact continuous original stone
+	// coordinates. Replace only the matrix's visibly periodic color
+	// with genuine weathered stone from the authored newer terrain kit.
+	// Dominant geometric plane is stable on each actual split rock
+	// facet, giving one matching color/normal lookup, not an expensive
+	// whole-scene triplanar or new geometry.
+	vec3 dp1=dFdx(p),dp2=dFdy(p);
+	vec3 side=abs(normalize(cross(dp1,dp2)));
+	vec2 rock_uv=(side.y>max(side.x,side.z) ? p.xz : (side.x>side.z ? p.zy : p.xy))*.68;
+	vec3 photo=texture(host_photo,rock_uv).rgb;
+	float mineral=dot(photo,vec3(.30,.56,.14));
+	vec3 matrix=mix(vec3(0.092,0.102,0.097),vec3(0.32,0.37,0.31),0.51+0.10*fold+0.065*grain);
+	matrix*=mix(.72,1.37,smoothstep(.15,.63,mineral));
+	matrix*=mix(vec3(1.),photo/max(mineral,.08),.12);
+	ALBEDO = mix(matrix,vec3(0.08,0.55,0.36),vein);
 	EMISSION = stone*0.18 + vein*vec3(0.035,0.29,0.13) + fleck*vec3(0.64,0.42,0.09);
-	ROUGHNESS = 0.83-0.58*vein;
+	ROUGHNESS = clamp(0.83+(mineral-.42)*.12-0.58*vein,.22,.95);
+	// Keep the source vein/glint and original self emission untouched.
+	// Recover tangent directions from the same actual projected color
+	// coordinates; suppress mineral relief on the glossy jade seams.
+	vec3 n=normalize(NORMAL);
+	vec3 d1=dFdx(VERTEX),d2=dFdy(VERTEX);
+	vec2 u1=dFdx(rock_uv),u2=dFdy(rock_uv);
+	vec3 a=cross(d2,n),b=cross(n,d1);
+	vec3 t=a*u1.x+b*u2.x;
+	vec3 bi=a*u1.y+b*u2.y;
+	float denom=max(dot(t,t),dot(bi,bi));
+	if (denom>0.00000001 && relief_strength>0.0) {
+		vec3 mapped=texture(host_normal,rock_uv).xyz*2.0-1.0;
+		float fade=1.0-smoothstep(.12,.32,length(fwidth(rock_uv)));
+		NORMAL=normalize(n+(t*mapped.x+bi*mapped.y)*inversesqrt(denom)*relief_strength*fade*(1.0-.88*vein));
+	}
 }
 """
+
+static func _lode_finish() -> ShaderMaterial:
+	var m:=ShaderMaterial.new()
+	var sh:=Shader.new()
+	sh.code=LODE_STONE
+	m.shader=sh
+	m.set_shader_parameter("host_photo",preload("res://assets/textures/cloud_dock_stone/headwall_albedo.webp"))
+	m.set_shader_parameter("host_normal",preload("res://assets/textures/cloud_dock_stone/headwall_relief.webp"))
+	m.set_shader_parameter("relief_strength",.58)
+	return m
+
 
 
 ## A great split boulder of jade.

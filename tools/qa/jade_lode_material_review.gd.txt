@@ -1,0 +1,126 @@
+extends Node3D
+const BEFORE=preload("res://ore_before.gd")
+const AFTER=preload("res://ore_after.gd")
+const CENTER:=Vector3(-40,-205,-122)
+var failures:=0
+var checks:=0
+var root:Node3D
+var cam:Camera3D
+var out:String
+func expect(ok:bool,label:String)->void:
+	checks+=1
+	if ok:print("PASS ",label)
+	else:failures+=1;push_error(label)
+func _ready()->void:run.call_deferred()
+func setup()->void:
+	var env:=WorldEnvironment.new();var e:=Environment.new()
+	e.background_mode=Environment.BG_COLOR;e.background_color=Color("#10181b")
+	e.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR;e.ambient_light_color=Color("#638071");e.ambient_light_energy=.0
+	env.environment=e;add_child(env)
+	# Exact local original Mine hall lamps retained, no test floodlight.
+	var lamps := [Vector3(-3,5,0),Vector3(7,4,7),Vector3(-9,5,11),Vector3(4,5,-12)]
+	for i in lamps.size():
+		var gl:=OmniLight3D.new()
+		gl.light_color=Color("#ffab60") if i==3 else Color("#68ffc1")
+		gl.light_energy=3.4;gl.omni_range=14.;gl.omni_attenuation=.71
+		gl.position=CENTER+lamps[i];add_child(gl)
+	var warm:=OmniLight3D.new();warm.name="SurveyLanternBounce";warm.light_color=Color("#ffce90")
+	warm.light_energy=.65;warm.omni_range=12.5;warm.position=CENTER+Vector3(0,4.2,3.)
+	warm.omni_attenuation=1.04;warm.light_cull_mask=3;add_child(warm)
+	cam=Camera3D.new();cam.fov=57.;cam.near=.10;cam.far=150.;add_child(cam);cam.make_current()
+func install(s:Script)->Node3D:
+	var n:Node3D=s.new().build();add_child(n);return n
+func shot(tag:String,p:Vector3,target:Vector3)->void:
+	cam.global_position=p;cam.look_at(target,Vector3.UP)
+	for j in 4:
+		await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+	var im:=get_viewport().get_texture().get_image()
+	expect(im!=null and not im.is_empty() and im.save_png(out.path_join(tag+".png"))==OK,"actual native image "+tag)
+func fingerprints(n:Node3D)->Dictionary:
+	var d:Dictionary={}
+	for mi:MeshInstance3D in n.find_children("*","MeshInstance3D",true,false):
+		var keys:Array=[]
+		for i in mi.mesh.get_surface_count():keys.append(hash(mi.mesh.surface_get_arrays(i)))
+		var line:=str(mi.get_parent().transform)+"|"+str(mi.transform)+"|"+str(keys)+"|"+str(mi.layers)+"|"+str(mi.cast_shadow)
+		d[line]=d.get(line,0)+1
+	for mi:MultiMeshInstance3D in n.find_children("*","MultiMeshInstance3D",true,false):
+		var xfs:Array=[]
+		for i in mi.multimesh.instance_count:xfs.append(mi.multimesh.get_instance_transform(i))
+		var line:=str(mi.transform)+"|"+str(hash(xfs))+"|"+str(mi.multimesh.instance_count)
+		d[line]=d.get(line,0)+1
+	for cs:CollisionShape3D in n.find_children("*","CollisionShape3D",true,false):
+		var prop:Variant=cs.shape.size if cs.shape is BoxShape3D else cs.shape.radius
+		var line:=str(cs.get_parent().transform)+"|"+str(cs.transform)+"|"+str(prop)+"|"+str(cs.disabled)
+		d[line]=d.get(line,0)+1
+	return d
+func ray(n:Node3D,i:int)->Dictionary:
+	var p:Vector3=n.get_node("SplitLode%d"%i).global_position
+	var q:=PhysicsRayQueryParameters3D.create(p+Vector3(0,10.,0),p+Vector3(0,-1.,0),1)
+	return n.get_world_3d().direct_space_state.intersect_ray(q)
+func same_sphere(l:Dictionary,r:Dictionary)->bool:
+	return not l.is_empty() and not r.is_empty() and l.position.is_equal_approx(r.position)
+func host_only(n:Node3D,enabled:bool)->void:
+	# Diagnostic captures with actor-independent host texture only; full
+	# source deposits and all real jade/syrup geometry remain normal in game.
+	for i in 3:
+		var x:=n.get_node("SplitLode%d"%i)
+		x.get_node("JadeFaultFace").visible=not enabled
+		x.get_node("SeepingAmberVeins").visible=not enabled
+	for m:MultiMeshInstance3D in n.find_children("*","MultiMeshInstance3D",true,false):
+		m.visible=not enabled
+func run()->void:
+	out=OS.get_cmdline_user_args()[0]
+	setup()
+	root=install(BEFORE)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var old:=fingerprints(root)
+	var hits:Array=[]
+	for i in 3:
+		var n:=root.get_node("SplitLode%d"%i)
+		expect(n.has_node("ColdHostRock") and n.has_node("JadeFaultFace") and n.has_node("SeepingAmberVeins"),"actual original split ore faces and flowing honey "+str(i))
+		hits.append(ray(root,i))
+		expect(not hits[i].is_empty(),"actual original ore collider ray "+str(i))
+	expect(root.crystals==27,"actual original 27 jade crystals")
+	var p:=CENTER+Vector3(0,11.5,24.)
+	var t:=CENTER+Vector3(-1.5,1.8,2.)
+	await shot("before_wide",p,t)
+	var c:Vector3=root.get_node("SplitLode0").global_position
+	var eye:=c+Vector3(5.3,2.7,7.4);var target:=c+Vector3(0,1.5,0)
+	await shot("before_close",eye,target)
+	await shot("before_fault",c+Vector3(-7.4,3.,-5.),target)
+	host_only(root,true)
+	await shot("before_host_only",eye,target)
+	host_only(root,false)
+	root.queue_free();await get_tree().process_frame
+	root=install(AFTER)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var after:=fingerprints(root)
+	expect(old==after,"all exact actual source geometry, 27 crystal placements, physical floor and sphere transform fingerprints unchanged")
+	print("FINGERPRINT ENTRIES ",old.size()," / ",after.size())
+	var mat:ShaderMaterial=root._host
+	expect(mat.get_shader_parameter("host_photo").resource_path.ends_with("headwall_albedo.webp") and mat.get_shader_parameter("host_normal").resource_path.ends_with("headwall_relief.webp"),"actual newer matching albedo and true normal texture")
+	expect(is_equal_approx(mat.get_shader_parameter("relief_strength"),.58),"actual normal slope strength enabled")
+	for i in 3:
+		var n:=root.get_node("SplitLode%d"%i)
+		expect(n.get_node("ColdHostRock").material_override==mat,"local host only receives shared new finish "+str(i))
+		expect(n.get_node("JadeFaultFace").material_override.normal_enabled and n.get_node("JadeFaultFace").material_override!=mat,"original true jade material retained "+str(i))
+		expect(n.get_node("SeepingAmberVeins").material_override!=mat and n.get_node("SeepingAmberVeins").material_override.shader.code.contains("TIME*3.1"),"original animated amber flow retained "+str(i))
+		expect(same_sphere(hits[i],ray(root,i)),"actual physics ray on unchanged ore sphere "+str(i))
+	expect(root.crystals==27,"same actual original gemstone count")
+	await shot("after_wide",p,t)
+	await shot("after_close",eye,target)
+	await shot("after_fault",c+Vector3(-7.4,3.,-5.),target)
+	host_only(root,true)
+	await shot("after_host_only",eye,target)
+	mat.set_shader_parameter("relief_strength",0.)
+	await shot("normal_off_host",eye,target)
+	mat.set_shader_parameter("relief_strength",.58)
+	host_only(root,false)
+	Mats.set_handheld_materials(true)
+	await shot("handheld_close",eye,target)
+	expect(after==fingerprints(root),"actual handheld material path preserves all source geometry and physical shapes")
+	print("JADE LODE MATERIAL CHECKS ",checks-failures,"/",checks)
+	get_tree().quit(1 if failures else 0)
