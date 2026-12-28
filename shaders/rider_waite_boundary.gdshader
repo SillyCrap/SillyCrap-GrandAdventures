@@ -23,12 +23,18 @@ void fragment() {
  // independent split-screen player already beyond the boundary.
  float exterior=smoothstep(1.015,1.15,length(camera_local));
  float above=smoothstep(-.97,-.70,p.y);
+ // Local dynamic fracture only from nearby exterior views. Far rim
+ // remains a recognizable authored landmark, not a global weather layer.
+ float storm=1.0-smoothstep(1.45,2.45,length(camera_local));
  float facing=abs(dot(normalize(NORMAL),normalize(VIEW)));
  float rim=pow(1.0-facing,3.7);
  float f=grain(p*5.3+vec3(.15,.17,-.21))+grain(p*17.0)*.23;
  float chrome=smoothstep(.71,.76,f)*smoothstep(-.21,.35,p.y+.14*grain(p*9.));
- float seam=(1.0-smoothstep(.008,.048,abs(f-.73)))*(.25+.75*grain(p*35.+vec3(0,TIME*.21,0)));
- float pulse=.62+.38*sin(TIME*1.5+grain(p*9.)*12.);
+ float shear=grain(p*17.0+vec3(TIME*.43,-TIME*.28,TIME*.19))*storm;
+ float seam=(1.0-smoothstep(.009,.053,abs(f-.73+(shear-.5)*.035*storm)))*(.25+.75*grain(p*35.+vec3(0,TIME*.31*storm,0)));
+ float pulse=.72+.28*sin(TIME*1.6*storm+grain(p*9.)*12.);
+ float hue=smoothstep(.30,.72,grain(p*12.0+vec3(TIME*.13*storm,0,-TIME*.09*storm)));
+ vec3 flux=mix(vec3(.94,.19,.72),vec3(.15,.84,.53),hue);
  vec3 reflected=normalize((INV_VIEW_MATRIX*vec4(reflect(-normalize(VIEW),normalize(NORMAL)),0.0)).xyz);
  float sky= smoothstep(-.35,.52,reflected.y);
  float band=grain(reflected*3.7);
@@ -38,7 +44,7 @@ void fragment() {
  METALLIC=chrome*.78;
  ROUGHNESS=mix(.35,.14,chrome);
  SPECULAR=.65;
- EMISSION=vec3(.65,.31,1.)*(rim*.62+seam*.83*pulse)+mirror*chrome*.37;
- ALPHA=clamp(.020+.25*rim+chrome*.63+seam*.18,0.,.90)*exterior*above;
+ EMISSION=flux*(rim*.48+seam*1.12*pulse)+mirror*chrome*.28;
+ ALPHA=clamp(.018+.20*rim+chrome*.48+seam*.17,0.,.75)*exterior*above;
  if (ALPHA<.005) discard;
 }

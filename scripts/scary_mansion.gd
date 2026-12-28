@@ -102,6 +102,7 @@ func _build()->void:
 	_install_windows()
 	var anomaly=preload("res://scripts/rider_waite_anomalies.gd").install(self,high)
 	add_child(load("res://scripts/rider_waite_boundary.gd").new().build(high,anomaly))
+	preload("res://scripts/mansion_dimension_storm.gd").install(self,high,anomaly)
 	add_child(preload("res://scripts/story/mansion_entry.gd").new().build(self))
 	preload("res://scripts/tarot_mansion_pickup.gd").install(self)
 

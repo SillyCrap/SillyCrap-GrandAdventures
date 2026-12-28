@@ -1,0 +1,49 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:372)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+PASS actual production four-storey mansion installed
+PASS actual authored anomaly anchors
+PASS actual pre-existing physical door aperture hit
+PASS actual native rendered before_front
+PASS actual native rendered before_gate
+PASS actual native rendered before_angle
+PASS at least four true fitted safe storm anchor discs
+STORM FIT 12 [{ "at": (-12.8, -1.5, 34.0), "radius": 2.75, "height": -0.1, "id": 0, "narrow": false, "dramatic": true }, { "at": (12.3, -1.836701, 35.5), "radius": 0.24, "height": -0.1, "id": 1, "narrow": true, "dramatic": true }, { "at": (-30.0, -1.5, 13.0), "radius": 4.35, "height": 0.58536767849349, "id": 2, "narrow": false, "dramatic": false }, { "at": (-29.0, -1.5, -16.0), "radius": 2.75, "height": 0.45155879932832, "id": 3, "narrow": false, "dramatic": false }, { "at": (-31.0, -1.5, -2.0), "radius": 4.35, "height": 0.3527307407572, "id": 4, "narrow": false, "dramatic": false }, { "at": (-28.0, -1.5, 30.0), "radius": 2.0, "height": -0.1, "id": 5, "narrow": false, "dramatic": false }, { "at": (29.0, -1.5, -15.0), "radius": 2.75, "height": 0.45155925837778, "id": 6, "narrow": false, "dramatic": false }, { "at": (30.0, -1.5, -2.0), "radius": 0.24, "height": -0.1, "id": 7, "narrow": true, "dramatic": false }, { "at": (-17.0, -1.5, -26.0), "radius": 4.35, "height": 0.58536844339798, "id": 8, "narrow": false, "dramatic": false }, { "at": (8.0, -1.5, -27.0), "radius": 4.35, "height": 0.35273169946145, "id": 9, "narrow": false, "dramatic": false }, { "at": (59.60145, -1.5, -20.35078), "radius": 0.24, "height": -0.1, "id": 10, "narrow": true, "dramatic": false }, { "at": (45.2341, -1.5, 15.41366), "radius": 0.24, "height": -0.1, "id": 11, "narrow": true, "dramatic": false }]
+PASS all original box multimesh transforms and multiplicities exact
+PASS interior original material identities and transforms exact
+PASS no new physical collision bodies
+PASS actual entry door ray/collider unchanged
+PASS actual world-metre PBR normals ExteriorFinish_stone
+PASS actual world-metre PBR normals ExteriorFinish_brick
+PASS actual world-metre PBR normals ExteriorFinish_roof
+PASS actual world-metre PBR normals ExteriorFinish_wood
+PASS actual world-metre PBR normals ExteriorFinish_timber
+PASS actual world-metre PBR normals ExteriorFinish_plaster
+PASS actual world-metre PBR normals ExteriorFinish_jade
+PASS actual world-metre PBR normals ExteriorFinish_mortar
+FINISH COUNTS { "stone": (711, 201), "brick": (189, 33), "roof": (454, 54), "wood": (1582, 936), "timber": (182, 441), "plaster": (565, 165), "jade": (8679, 782), "mortar": (28, 15) }
+PASS original actual boundary membrane retained
+PASS actual source moving rock budget Full
+PASS bounded Full animated batches
+PASS all current moving rocks outside original roads/mansion
+PASS actual lofted real rock visible at upper dome elevation
+PASS actual dark upper-dome storm wisps
+PASS actual native rendered after_front
+PASS actual native rendered after_gate
+PASS actual native rendered after_angle
+PASS all actual rocks visibly orbit/tumble across motion frames
+PASS second motion frame all rocks remain safe
+PASS 24 actual motion samples remain outside native route safety envelope
+PASS all rocks exhibit real translation over sampled trajectory, including narrow orbit
+ROCK EXCURSIONS [1.82731902599335, 2.86918091773987, 3.06642317771912, 3.79745578765869, 3.28408789634705, 4.08277797698975, 3.27237296104431, 3.63088226318359, 3.47327637672424, 6.27833414077759, 5.91265773773193, 4.65758228302002]
+PASS actual native rendered motion_second_front
+PASS wisps remain over actual safe xz discs
+PASS actual native rendered motion_second
+PASS actual Lightweight/Android reduced budgets
+PASS interior-only viewer stops exterior storm
+PASS far viewer rests all dynamic batches
+PASS actual outward-facing distant camera rests off-screen storm
+PASS no storm lights or dynamic shadow maps
+MANSION EXTERIOR CHECKS 40/40
