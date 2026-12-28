@@ -232,7 +232,8 @@ func _split_groves(n: Node) -> void:
 func _split(g: MultiMeshInstance3D) -> void:
 	var mm := g.multimesh
 	if mm == null or mm.mesh == null or _held.has(g) or g.get_script() != null or not g.get_groups().is_empty() or mm.instance_count < 8 \
-			or mm.visible_instance_count >= 0 or mm.transform_format != MultiMesh.TRANSFORM_3D or g.visibility_range_end > 0.0 or g.custom_aabb.has_volume():
+			or mm.visible_instance_count >= 0 or mm.transform_format != MultiMesh.TRANSFORM_3D or g.visibility_range_end > 0.0 or g.visibility_range_begin > 0.0 \
+			or g.custom_aabb.has_surface() or mm.custom_aabb.has_surface():
 		return
 	var buf := mm.buffer
 	var stride := 12 + (4 if mm.use_colors else 0) + (4 if mm.use_custom_data else 0)
@@ -247,26 +248,69 @@ func _split(g: MultiMeshInstance3D) -> void:
 		patches[cell].append(k)
 	if patches.size() < 2 or patches.size() > mm.instance_count / 3:
 		return
-	var first := true
+	# Prepare all exact local bounds before changing any live instance.
+	# The renderer can otherwise infer these lazily (or not at all).
+	var parts := []
 	for cell in patches:
 		var part := PackedFloat32Array()
 		for k in patches[cell]:
 			part.append_array(buf.slice(k, k + stride))
+		var bounds := _placement_bounds(mm.mesh.get_aabb(), part, stride)
+		if not bounds.has_surface(): return
+		parts.append([part,bounds])
+	var first := true
+	for row in parts:
+		var part: PackedFloat32Array = row[0]
+		var bounds: AABB = row[1]
 		var pm := MultiMesh.new()
 		pm.transform_format = MultiMesh.TRANSFORM_3D
 		pm.use_colors = mm.use_colors; pm.use_custom_data = mm.use_custom_data
 		pm.mesh = mm.mesh
-		pm.instance_count = patches[cell].size()
+		pm.instance_count = part.size() / stride
 		pm.buffer = part
+		pm.custom_aabb = bounds
 		var to := g                                                # (the first patch stays on the node everyone knows)
 		if not first:
 			to = MultiMeshInstance3D.new()
 			to.material_override = g.material_override; to.cast_shadow = g.cast_shadow; to.layers = g.layers; to.lod_bias = g.lod_bias
 			to.gi_mode = g.gi_mode
+			to.ignore_occlusion_culling = g.ignore_occlusion_culling
+			to.extra_cull_margin = g.extra_cull_margin
 			g.add_child(to)
 		to.multimesh = pm
+		to.custom_aabb = bounds
 		first = false
 	groves += 1
+
+
+## Transform the actual source mesh bounds by the original 3D instance
+## records (twelve transform floats, optionally color/custom-data after).
+## AABB is local to the MultiMesh node, not the parent/world.
+static func _placement_bounds(shape: AABB, buf: PackedFloat32Array, stride: int) -> AABB:
+	if stride < 12 or buf.is_empty() or buf.size() % stride != 0 or not shape.has_surface(): return AABB()
+	var bounds := AABB()
+	for k in range(0, buf.size(), stride):
+		var at := Transform3D(
+			Vector3(buf[k],buf[k+4],buf[k+8]),
+			Vector3(buf[k+1],buf[k+5],buf[k+9]),
+			Vector3(buf[k+2],buf[k+6],buf[k+10]),
+			Vector3(buf[k+3],buf[k+7],buf[k+11]))
+		var box := at * shape
+		if not box.position.is_finite() or not box.size.is_finite(): return AABB()
+		bounds = box if k == 0 else bounds.merge(box)
+	return bounds if bounds.has_volume() else bounds.grow(.001)
+
+
+## Godot measures visibility range to its effective local AABB center.
+## The farthest actual geometry corner is a tighter safety estimate than
+## using a padded custom AABB's full size; symmetric shader padding must
+## not inflate the existing range budget. Preserve the previous budget
+## unless actual geometry extends beyond its former conservative radius.
+static func _actual_diameter_from_center(actual: AABB, reference: AABB) -> float:
+	if not actual.has_surface() or not reference.has_surface(): return 0.0
+	var center := reference.get_center()
+	var extent := (actual.position-center).abs().max((actual.end-center).abs())
+	return 2.0 * extent.length()
 
 
 # ------------------------------------------------------------------ 3. and 4. how far off it's worth drawing
@@ -296,8 +340,10 @@ func _range_one(g: GeometryInstance3D, scale: float, pixels: float) -> void:
 	if g is MeshInstance3D:
 		if g.mesh == null or g.skin != null:
 			return
-		half = g.mesh.get_aabb().size.length() * scale
+		var actual: AABB = g.mesh.get_aabb()
+		half = actual.size.length() * scale
 		piece = g.get_meta("piece", half)
+		if g.custom_aabb.has_surface(): half = maxf(half, _actual_diameter_from_center(actual,g.custom_aabb)*scale)
 	elif g is MultiMeshInstance3D:
 		if g.multimesh == null or g.multimesh.mesh == null or g.multimesh.instance_count == 0:
 			return
@@ -306,13 +352,22 @@ func _range_one(g: GeometryInstance3D, scale: float, pixels: float) -> void:
 		if stride < 12:
 			return
 		var lo := Vector3(INF, INF, INF); var hi := -lo; var grow := 0.0
+		var shape: AABB = g.multimesh.mesh.get_aabb()
+		var actual := AABB()
 		for k in range(0, buf.size(), stride):
 			var o := Vector3(buf[k + 3], buf[k + 7], buf[k + 11])
 			lo = lo.min(o); hi = hi.max(o)
-			grow = maxf(grow, maxf(Vector3(buf[k], buf[k + 4], buf[k + 8]).length(), maxf(Vector3(buf[k + 1], buf[k + 5], buf[k + 9]).length(),
-				Vector3(buf[k + 2], buf[k + 6], buf[k + 10]).length())))
-		piece = g.multimesh.mesh.get_aabb().size.length() * grow * scale
+			var x := Vector3(buf[k], buf[k + 4], buf[k + 8])
+			var y := Vector3(buf[k + 1], buf[k + 5], buf[k + 9])
+			var z := Vector3(buf[k + 2], buf[k + 6], buf[k + 10])
+			grow = maxf(grow,maxf(x.length(),maxf(y.length(),z.length())))
+			var box := Transform3D(x,y,z,o)*shape
+			if not box.position.is_finite() or not box.size.is_finite(): return
+			actual = box if k == 0 else actual.merge(box)
+		piece = shape.size.length() * grow * scale
 		half = (hi - lo).length() * scale + piece
+		var reference: AABB = g.custom_aabb if g.custom_aabb.has_surface() else (g.multimesh.custom_aabb if g.multimesh.custom_aabb.has_surface() else actual)
+		half = maxf(half, _actual_diameter_from_center(actual,reference)*scale)
 	elif g is Label3D:
 		piece = 0.5
 	else:

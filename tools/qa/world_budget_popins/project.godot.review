@@ -1,0 +1,5 @@
+config_version=5
+[application]
+config/name="Scoped native source pop-in proof"
+[rendering]
+renderer/rendering_method="gl_compatibility"

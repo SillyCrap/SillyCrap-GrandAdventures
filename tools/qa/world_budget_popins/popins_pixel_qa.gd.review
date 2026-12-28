@@ -1,0 +1,36 @@
+extends SceneTree
+const B=preload("res://scripts/world_budget.gd")
+const R=preload("res://scripts/land/rocks.gd")
+const F=preload("res://scripts/visual/how_fine.gd")
+func _initialize()->void:
+ call_deferred("go")
+func count_orange(image:Image)->int:
+ var count:=0
+ for y in image.get_height():
+  for x in image.get_width():
+   var col:=image.get_pixel(x,y)
+   if col.r>.55 and col.g>.12 and col.g<.7 and col.b<.12:count+=1
+ return count
+func go()->void:
+ root.size=Vector2i(320,240)
+ var scene:=Node3D.new();root.add_child(scene)
+ var env:=WorldEnvironment.new();env.environment=Environment.new();env.environment.background_mode=Environment.BG_COLOR;env.environment.background_color=Color.BLACK;scene.add_child(env)
+ var n:=MeshInstance3D.new();n.mesh=R.boulder(3);var m:=StandardMaterial3D.new();m.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED;m.albedo_color=Color(1.,.32,.02);n.material_override=m;scene.add_child(n)
+ var cam:=Camera3D.new();cam.position=Vector3(0,1.6,4.5);scene.add_child(cam);cam.look_at(n.mesh.get_aabb().get_center());cam.current=true
+ # Only the QA control uses a very asymmetric authored custom bound.
+ # Same source mesh, transform, camera and material are compared.
+ var budget=B.new()
+ budget.set_ranges(n,F.lite)
+ for i in 5:
+  await process_frame
+  await RenderingServer.frame_post_draw
+ var ordinary:=count_orange(root.get_texture().get_image())
+ n.visibility_range_end=0.;n.visibility_range_end_margin=0.
+ n.custom_aabb=n.mesh.get_aabb().expand(Vector3(600.,0,0))
+ budget.set_ranges(n,F.lite)
+ for i in 5:
+  await process_frame
+  await RenderingServer.frame_post_draw
+ var changed:=count_orange(root.get_texture().get_image())
+ print("PIXELS mobile=",F.lite," original=",ordinary," asymmetric=",changed," range=",n.visibility_range_end)
+ quit(0 if ordinary>100 and changed==ordinary else 1)

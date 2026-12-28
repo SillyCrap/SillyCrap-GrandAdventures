@@ -1,0 +1,85 @@
+extends SceneTree
+const B=preload("res://scripts/world_budget.gd")
+const F=preload("res://scripts/visual/how_fine.gd")
+const R=preload("res://scripts/land/rocks.gd")
+var passed:=0
+var failed:=0
+func _initialize()->void:
+ call_deferred("go")
+func check(ok:bool, s:String)->void:
+ if ok: passed+=1;print("PASS ",s)
+ else: failed+=1;printerr("FAIL ",s)
+func make(mesh:Mesh,rows:Array[Transform3D],override:=false)->MultiMeshInstance3D:
+ var m:=MultiMesh.new();m.transform_format=MultiMesh.TRANSFORM_3D;m.use_colors=true;m.use_custom_data=true;m.mesh=mesh;m.instance_count=rows.size()
+ for i in rows.size():
+  m.set_instance_transform(i,rows[i]);m.set_instance_color(i,Color(.3+.04*i,.15,.7,1));m.set_instance_custom_data(i,Color(.2,.03*i,.85,1))
+ var n:=MultiMeshInstance3D.new();n.multimesh=m;n.ignore_occlusion_culling=override;return n
+func go()->void:
+ var scene:=Node3D.new();root.add_child(scene)
+ # Authentic production boulder mesh; chosen fixture transforms are not a campaign placement.
+ var mesh:Mesh=R.boulder(3)
+ check(mesh.get_aabb().has_volume(),"actual source boulder geometry")
+ var rows:Array[Transform3D]=[]
+ for j in 3:
+  for i in 4:
+   rows.append(Transform3D(Basis(Vector3.UP,float(i)*.7).scaled(Vector3.ONE*(.8+.1*i)),Vector3(j*46.+i*1.4,0,3+j*1.1)))
+ var n:=make(mesh,rows,true);n.extra_cull_margin=.37;scene.add_child(n)
+ var original:PackedFloat32Array=n.multimesh.buffer
+ check(original.size()==rows.size()*20,"real renderer returned all exact source instance buffer bytes")
+ print("BEFORE mm count=",n.multimesh.instance_count," visible=",n.multimesh.visible_instance_count," buffer=",original.size()," custom=",n.custom_aabb," rows=",rows.size())
+ var budget=B.tidy(scene,F.lite)
+ print("AFTER groves=",budget.groves," children=",n.get_child_count()," mesh box=",mesh.get_aabb())
+ check(budget.groves==1 and n.get_child_count()==2,"production budget actually split the 12 exact fixture transforms into 3 cells")
+ var all:Array[MultiMeshInstance3D]=[n]
+ for c in n.get_children():all.append(c)
+ var count:=0
+ for c in all:
+  var m:=c.multimesh;count+=m.instance_count
+  check(c.ignore_occlusion_culling and is_equal_approx(c.extra_cull_margin,.37),"explicit original occlusion policy and margin retained by split "+str(c.name))
+  var native_bounds:=AABB()
+  for i in m.instance_count:
+   var actual:=m.get_instance_transform(i)*mesh.get_aabb()
+   native_bounds=actual if i==0 else native_bounds.merge(actual)
+   
+   # native float32 buffer round-trip compared as exact 20-float slices
+   var found:=false
+   for j in rows.size():
+    if m.buffer.slice(i*20,i*20+20)==original.slice(j*20,j*20+20):found=true;break
+   check(found,"exact transform/color/custom data record retained")
+  check(c.custom_aabb.has_volume() and c.custom_aabb.grow(.001).encloses(native_bounds),"split geometry explicit bounds enclose every exact transformed mesh")
+  check(m.custom_aabb.has_volume() and m.custom_aabb.is_equal_approx(c.custom_aabb),"split resource matches explicit geometry bounds")
+ check(count==rows.size(),"every original instance once")
+ # Authored end=0 far-only sibling must not be split and expose new near geometry.
+ var far:=make(mesh,rows);far.visibility_range_begin=35.;scene.add_child(far)
+ var b:=B.new();b._split(far)
+ check(far.get_child_count()==0 and far.multimesh.instance_count==12 and far.visibility_range_begin==35.,"explicit far-only range is not split into visible near patches")
+ # A resource-only explicitly authored bound must remain owned by the source.
+ var bound:=make(mesh,rows);bound.multimesh.custom_aabb=mesh.get_aabb().grow(100.)
+ scene.add_child(bound);b._split(bound)
+ check(bound.get_child_count()==0 and bound.multimesh.instance_count==12,"authored MultiMesh resource bound not discarded")
+ var ordinary:=make(mesh,rows);scene.add_child(ordinary);b._split(ordinary)
+ check(not ordinary.ignore_occlusion_culling and ordinary.get_children().all(func(c):return not c.ignore_occlusion_culling),"ordinary native occlusion remains enabled")
+ var plain:=MeshInstance3D.new();plain.mesh=mesh;scene.add_child(plain)
+ b.set_ranges(plain,F.lite)
+ var old:=maxf(B.NEAREST,mesh.get_aabb().size.length()*(B.HANDHELD_PIXELS if F.lite else B.PIXELS))+mesh.get_aabb().size.length()*.5
+ check(is_equal_approx(plain.visibility_range_end,old),"ordinary exact source prop keeps existing distance budget")
+ var padded:=MeshInstance3D.new();padded.mesh=mesh;padded.custom_aabb=mesh.get_aabb().grow(80.);scene.add_child(padded)
+ b.set_ranges(padded,F.lite)
+ check(is_equal_approx(padded.visibility_range_end,old),"symmetric conservative custom bounds do not expand normal range")
+ # Test actual source mesh with explicit authored larger safety bounds:
+ # old range pass measures raw mesh size but renderer distance uses custom AABB centre.
+ var p:=MeshInstance3D.new();p.mesh=mesh
+ p.custom_aabb=mesh.get_aabb().expand(Vector3(600.,0,0));scene.add_child(p)
+ b.set_ranges(p,F.lite)
+ var box:=p.custom_aabb
+ var surface:=mesh.get_aabb().get_center()
+ var eye:=surface+Vector3(0,1.0,2.0)
+ check(eye.distance_to(box.get_center())<p.visibility_range_end,"actual geometry near eye remains inside custom-centred range")
+ # MultiMesh custom resource center may also displace the range origin.
+ var single_rows:Array[Transform3D]=[Transform3D.IDENTITY]
+ var single:=make(mesh,single_rows);scene.add_child(single)
+ single.multimesh.custom_aabb=mesh.get_aabb().expand(Vector3(600.,0,0))
+ b.set_ranges(single,F.lite)
+ check(eye.distance_to(single.multimesh.custom_aabb.get_center())<single.visibility_range_end,"near real instance survives resource-level custom range center")
+ print("POPINS mobile_profile=",F.lite," ",passed,"/",passed+failed)
+ quit(0 if failed==0 else 1)

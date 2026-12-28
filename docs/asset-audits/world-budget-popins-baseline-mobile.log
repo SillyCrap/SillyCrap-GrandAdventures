@@ -1,0 +1,40 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:372)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+PASS actual source boulder geometry
+PASS real renderer returned all exact source instance buffer bytes
+BEFORE mm count=12 visible=-1 buffer=240 custom=[P: (0.0, 0.0, 0.0), S: (0.0, 0.0, 0.0)] rows=12
+AFTER groves=1 children=2 mesh box=[P: (-0.923836, -0.394031, -0.667014), S: (1.816431, 1.260187, 1.453932)]
+PASS production budget actually split the 12 exact fixture transforms into 3 cells
+PASS explicit original occlusion policy and margin retained by split @MultiMeshInstance3D@3
+PASS exact transform/color/custom data record retained
+PASS exact transform/color/custom data record retained
+PASS exact transform/color/custom data record retained
+PASS exact transform/color/custom data record retained
+FAIL split geometry explicit bounds enclose every exact transformed mesh
+FAIL split resource matches explicit geometry bounds
+FAIL explicit original occlusion policy and margin retained by split @MultiMeshInstance3D@4
+PASS exact transform/color/custom data record retained
+PASS exact transform/color/custom data record retained
+PASS exact transform/color/custom data record retained
+PASS exact transform/color/custom data record retained
+FAIL split geometry explicit bounds enclose every exact transformed mesh
+FAIL split resource matches explicit geometry bounds
+FAIL explicit original occlusion policy and margin retained by split @MultiMeshInstance3D@5
+PASS exact transform/color/custom data record retained
+PASS exact transform/color/custom data record retained
+PASS exact transform/color/custom data record retained
+PASS exact transform/color/custom data record retained
+FAIL split geometry explicit bounds enclose every exact transformed mesh
+FAIL split resource matches explicit geometry bounds
+PASS every original instance once
+FAIL explicit far-only range is not split into visible near patches
+FAIL authored MultiMesh resource bound not discarded
+PASS ordinary native occlusion remains enabled
+PASS ordinary exact source prop keeps existing distance budget
+PASS symmetric conservative custom bounds do not expand normal range
+FAIL actual geometry near eye remains inside custom-centred range
+FAIL near real instance survives resource-level custom range center
+POPINS mobile_profile=true 20/32
