@@ -1598,8 +1598,6 @@ func _make_view(pl: Player, def: Dictionary) -> void:
 			pl.wallet_hud.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 			pl.wallet_hud.grow_horizontal = Control.GROW_DIRECTION_BOTH
 			pl.wallet_hud.offset_bottom = -18
-			for item in [pl.wallet_hud.map_label,pl.wallet_hud.gold_label,pl.wallet_hud.honey_label]:
-				item.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			pl.view.resized.connect(func():
 				if is_instance_valid(pl.wallet_hud):
 					pl.wallet_hud.offset_bottom = -maxf(18.0,pl.view.size.y*.15))
@@ -1639,6 +1637,10 @@ func _make_view(pl: Player, def: Dictionary) -> void:
 		pl.tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		pl.tag.offset_top = 40
 	screens.add_child(pl.view)
+	# SeatWallet creates its labels in _ready, after the detached player view enters the tree.
+	if not pl.remote and pl.slot == 5:
+		for item in [pl.wallet_hud.map_label,pl.wallet_hud.gold_label,pl.wallet_hud.honey_label]:
+			item.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	pl.cam.snap()
 	pl.view.position = screens.size * 0.5
 	pl.view.size = Vector2(8, 8)

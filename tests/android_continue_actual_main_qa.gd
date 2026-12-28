@@ -117,4 +117,8 @@ func read_save(route:bool)->void:
   check(g.checkpoint_spawn_for(slot).is_equal_approx(vec(expected.pads[key])),"actual registered five-pad return unchanged seat "+key)
   var player=game.player(1) if slot==1 else game.join(slot,100+slot)
   check(is_instance_valid(player) and player.pet.global_position.distance_to(vec(expected.pads[key]))<1.5,"actual resumed/spawned player near own saved pad seat "+key)
+  check(is_instance_valid(player.view) and player.view.is_inside_tree() and is_instance_valid(player.map_notice) and is_instance_valid(player.cam) and player.cam.is_inside_tree(),"actual joined saved seat has an active map view and camera "+key)
+  if slot==5:
+   var labels:Array=[player.wallet_hud.map_label,player.wallet_hud.gold_label,player.wallet_hud.honey_label] if is_instance_valid(player.wallet_hud) else []
+   check(labels.size()==3 and labels.all(func(label):return is_instance_valid(label) and label.is_inside_tree() and label.horizontal_alignment==HORIZONTAL_ALIGNMENT_CENTER),"P5 wallet labels created and centered on joined map view")
  check(FileAccess.get_sha256(path)==expected.sha,"no writes or reset of selected save during Continue")
