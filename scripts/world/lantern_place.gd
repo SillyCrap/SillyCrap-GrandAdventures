@@ -58,11 +58,33 @@ static func on(p: Vector2, up := 0.02) -> Vector3: return Vector3(p.x, LAND.grou
 func _statue(who: String, at: Vector2, turn: float, tall: float, plaque := "") -> void:
 	var b := MAKER.own("statue plinth %s" % (plaque != ""), {"style": "temple", "seed": 3, "place": TOWN.CLEARED}, _plinth.bind(plaque != ""), 70.0); b.name = "Statue_" + who; b.position = on(at, 0.0); b.rotation.y = deg_to_rad(turn); add_child(b); statues.append(b)
 	var m := (load("res://assets/models/folk/%s.glb" % who) as PackedScene).instantiate() as Node3D; m.scale = Vector3.ONE * tall; m.position.y = 0.74; b.add_child(m)
-	var stone := StandardMaterial3D.new(); stone.albedo_color = Color(0.60, 0.61, 0.64); stone.roughness = 0.95; stone.uv1_triplanar = true; var grain := Mats.painted("rock"); if grain: stone.albedo_texture = grain; stone.albedo_color = Color(0.82, 0.84, 0.88); stone.uv1_scale = Vector3.ONE * 0.8
+	var stone := _statue_material()
 	for mi in m.find_children("*", "MeshInstance3D", true, false): (mi as MeshInstance3D).material_override = stone
 	for ap in m.find_children("*", "AnimationPlayer", true, false): ap.stop()
 	if plaque != "": var l := Label3D.new(); l.text = plaque; l.font_size = 48; l.pixel_size = 0.0032; l.outline_size = 0; l.modulate = Color("2a2320"); l.position = Vector3(0, 0.40, 0.665); l.visibility_range_end = 22.0; b.add_child(l)
 	var body := StaticBody3D.new(); var cs := CollisionShape3D.new(); var sh := CylinderShape3D.new(); sh.radius = 0.36 * tall * 0.5 + 0.1; sh.height = tall; cs.shape = sh; cs.position.y = 0.74 + tall * 0.5; body.add_child(cs); b.add_child(body)
+
+
+## The two Gomez and the Hero Belton are sculpted stone, not live actors.
+## Use the current natural stone atlas, not the older striped rock tile.
+## One private material across all three, projected in actual world metres.
+static var _carved_statue_stone: StandardMaterial3D
+static func _statue_material() -> StandardMaterial3D:
+	if _carved_statue_stone==null:
+		var stone:=StandardMaterial3D.new()
+		stone.albedo_texture=preload("res://assets/textures/cloud_dock_stone/headwall_albedo.webp")
+		stone.albedo_color=Color("#e3e4e9")
+		stone.roughness=.94
+		stone.metallic_specular=.24
+		stone.normal_enabled=true
+		stone.normal_texture=preload("res://assets/textures/cloud_dock_stone/headwall_relief.webp")
+		stone.normal_scale=.56
+		stone.uv1_triplanar=true
+		stone.uv1_world_triplanar=true
+		stone.uv1_scale=Vector3.ONE*2.3
+		stone.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		_carved_statue_stone=stone
+	return _carved_statue_stone
 
 
 static func _plinth(s, _r: RandomNumberGenerator, _look, _p, plaque: bool) -> void:
