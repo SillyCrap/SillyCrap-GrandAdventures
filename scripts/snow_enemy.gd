@@ -207,6 +207,24 @@ var evade_travel := 0.0
 var evade_count := 0
 var evade_epochs:Dictionary={}
 
+# A dodge or surviving hit colours the next actual strike against its source.
+# No new attack, target change, immunity, damage or collision event.
+var _answer_target := 0
+var _answer_until := -1.
+
+func _remember_attacker(who:Node3D)->void:
+ _answer_target=who.get_instance_id() if is_instance_valid(who) else 0
+ _answer_until=clock+2.75
+
+func _can_answer()->bool:
+ return clock<_answer_until and is_instance_valid(target) and target.get_instance_id()==_answer_target
+
+func _strike_pose()->String:
+ var cue:="counter" if _can_answer() else "attack"
+ _answer_until=-1.
+ return cue
+
+
 # A single encounter berry belongs to a physically approaching contender.
 # A guest receives the host's visual state only, never a pickup authority.
 const POWER_VIS=preload("res://scripts/snow_enemy_power_visual.gd")
@@ -297,7 +315,7 @@ func _begin_punch(dir:Vector3)->void:
  punch_started=clock;punch_dir=dir.normalized();punch_side=punch_count%2
  punch_count+=1;punch_checked=false;punch_previous=Vector3.INF
  mesh_root.rotation.y=atan2(dir.x,dir.z)
- _play("idle")
+ _play("idle",_strike_pose())
  Sfx.play("whoosh",global_position,-14.,.8)
 func _punch_step(dt:float)->void:
  _power_pose(dt)
@@ -365,6 +383,7 @@ func _try_evasion()->bool:
   ready_at=minf(ready_at,evade_recover_until)
   evade_next=clock+EVADE_COOLDOWN
   evade_count+=1
+  _remember_attacker(player)
   # Genuine low hop for the rounded eye; general keeps feet/support.
   if not commander:velocity.y=2.2
   _play("walk" if commander else "run")
@@ -449,7 +468,9 @@ func build(owner_: Node3D, zone: String, at: Vector3, is_commander: bool, roster
  else:
   eye_lids=POM_EYE_LIDS.new();eye_lids.name="PomEyeIndependentLids";add_child(eye_lids);eye_lids.setup(self,mesh_root)
   eye_secondary=POM_EYE_SECONDARY.attach(mesh_root,self)
+ preload("res://scripts/visual/combat_performance.gd").attach(mesh_root,self,anim,"general_pom_kai" if commander else "pom_eye")
  dimensional_fx=DIMENSION_ANIME_FX.install(mesh_root,commander)
+ preload("res://scripts/visual/cast_material_motion.gd").install(mesh_root,self,"general_pom_kai" if commander else "pom_eye")
  if is_instance_valid(dimensional_fx):dimensional_fx.set_phase("buried")
  _play("emerge" if is_instance_valid(anim) and anim.has_animation("emerge") else "idle")
  add_to_group("snow_ambush_enemy")
@@ -543,12 +564,17 @@ func _eye_scrape_snow(side:int) -> void:
  plume.global_position=at+Vector3.UP*.045
  plume.restart();plume.emitting=true
 
-func _play(clip: String) -> void:
- # Purely visual phase follows the authored clip event. Repeated loop
- # requests must not restart the envelope or add another effect.
- if is_instance_valid(dimensional_fx) and emerge_left<=0.:
-  if clip=="attack" and dimensional_fx.phase!="attack":dimensional_fx.set_phase("attack")
-  elif clip in ["idle","walk","run"] and dimensional_fx.phase!="idle":dimensional_fx.set_phase("idle")
+func _play(clip: String, cue := "") -> void:
+ # Keep the existing clip names for feet, cape, lids and shaft sampling.
+ # The host already transmits the presentation phase in field 9.
+ if is_instance_valid(dimensional_fx) and emerge_left<=0. and not network_replica:
+  if cue=="" and clip=="attack":
+   cue="counter" if dimensional_fx.phase=="counter" else "attack"
+  elif cue=="" and clip in ["idle","walk","run"]:
+   if is_evading():cue="slip"
+   elif clock<evade_recover_until or (clip=="idle" and _can_answer()):cue="guard"
+   else:cue="idle"
+  if cue!="" and dimensional_fx.phase!=cue:dimensional_fx.set_phase(cue)
  if not is_instance_valid(anim) or not anim.has_animation(clip):
   return
  if not anim.is_playing() or anim.current_animation!=clip:
@@ -794,7 +820,7 @@ func _begin_roll(direction:Vector3) -> void:
  roll_previous_center=Vector3.INF
  roll_attack_count+=1
  windup_until=clock+ROLL_WINDUP+ROLL_TRAVEL
- _play("attack")
+ _play("attack",_strike_pose())
 
 func _target_shape(player:Node3D) -> CollisionShape3D:
  for child in player.get_children():
@@ -916,7 +942,7 @@ func _begin_staff_swing(direction:Vector3) -> void:
  staff_hit_checked=false
  staff_swing_count+=1
  windup_until=clock+.80
- _play("attack")
+ _play("attack",_strike_pose())
 
 func _staff_step() -> Vector3:
  var elapsed:=clock-staff_started
@@ -947,7 +973,7 @@ func _eye_begin_attack(d:Vector3) -> void:
  eye_leap_fired=false
  eye_lunge_direction=d.normalized()
  windup_until=clock+EYE_WINDUP
- _play("attack")
+ _play("attack",_strike_pose())
 
 func _eye_cancel_attack() -> void:
  if _roll_live() and is_instance_valid(mesh_root):
@@ -1036,6 +1062,7 @@ func take_stomp() -> bool:
  if network_replica or life<=0 or emerge_left>0. or burrow_left>0. or is_stomp_stunned():return false
  stomp_until=clock+STOMP_SECONDS
  stomp_count+=1
+ _answer_until=-1.
  _cancel_evasion()
  target=null
  windup_until=0.
@@ -1054,6 +1081,8 @@ func take_stomp() -> bool:
 
 func begin_retreat(floor_y: float) -> void:
  if burrow_left > 0.0:return
+ if is_instance_valid(dimensional_fx):dimensional_fx.set_phase("buried")
+ _answer_until=-1.
  _cancel_evasion()
  clear_contest();_clear_buff()
  stomp_until=0.
@@ -1086,7 +1115,7 @@ func _attack_window(duration:float)->bool:
 ## or leave the verified trail while setting up the next attack.
 func _wait_for_attack_lane(toward:Vector3,dt:float)->Vector3:
  if toward.length()<2.45:
-  _play("idle")
+  _play("idle","guard")
   return Vector3.ZERO
  var face:=toward.normalized()
  var side:=face.cross(Vector3.UP)
@@ -1096,9 +1125,9 @@ func _wait_for_attack_lane(toward:Vector3,dt:float)->Vector3:
   if controller.safe_movement(self,aim):
    var look:=face.lerp(aim.normalized(),.60).normalized()
    mesh_root.rotation.y=lerp_angle(mesh_root.rotation.y,atan2(look.x,look.z),minf(1.,dt*12.))
-   _play("walk")
+   _play("walk","guard")
    return aim
- _play("idle")
+ _play("idle","guard")
  return Vector3.ZERO
 
 func _physics_process(dt: float) -> void:
@@ -1314,6 +1343,7 @@ func take_ram(source: Node3D, direction: Vector3, epoch: int) -> bool:
   defeat(direction)
  else:
   life=maximum_life-hits_taken
+  _remember_attacker(source)
   windup_until=0.0
   staff_started=-10.0
   staff_previous.clear()
@@ -1328,6 +1358,7 @@ func take_ram(source: Node3D, direction: Vector3, epoch: int) -> bool:
 func defeat(direction: Vector3) -> void:
  if network_replica or life<=0:return
  life=0
+ _answer_until=-1.
  _cancel_evasion()
  clear_contest();_clear_buff()
  stomp_until=0.
@@ -1441,6 +1472,10 @@ func apply_network_row(row:Array, revision:int) -> bool:
  if phase=="stunned":phase="impact"
  if is_instance_valid(dimensional_fx) and phase!="" and dimensional_fx.phase!=phase:
   dimensional_fx.set_phase(phase)
+ # Joining midway through a swipe must not replay the charge-up flash.
+ if is_instance_valid(dimensional_fx) and phase in ["attack","counter"] and is_instance_valid(anim):
+  if anim.assigned_animation=="attack":dimensional_fx.phase_time=anim.current_animation_position
+  elif _net_punch_age>=0.:dimensional_fx.phase_time=_net_punch_age
  if is_instance_valid(dimensional_fx) and emerge_left>0.:dimensional_fx.update_emergence(global_position.y)
  if burrow_left>0. and not was_burrowing and is_instance_valid(puff):
   puff.restart()

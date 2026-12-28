@@ -4,6 +4,7 @@ extends RefCounted
 ## No separate progression counter, material mutation, damage, audio or physics.
 # The already approved early source PNG remains untouched. At each ordered
 # receipt band, this one material swaps to a single richer limb-atlas mask.
+const Arc = preload("res://scripts/visual/jade_arc.gd")
 const MASK_PATHS:=[
 	"res://assets/textures/quality/bear_checkpoint_corruption_emission.png",
 	"res://assets/textures/quality/bear_checkpoint_corruption_stage1_emission.png",
@@ -31,6 +32,8 @@ var _last_total:=-1
 var _last_ended:=false
 var _clock:=0.
 var _elapsed:=POLL
+var _envelope := {}
+var _player: AnimationPlayer
 
 ## Same normalized unique cleared-kettle fraction as Bear pursuit/cadence.
 ## Last required encounter can attain full stage before its reward.
@@ -77,7 +80,9 @@ static func _mask(stage:=0)->Texture2D:
 func tick(story,dt:float)->void:
 	_elapsed+=dt
 	_clock+=dt
-	if _elapsed<POLL:return
+	if _elapsed<POLL:
+		if is_instance_valid(_model): _animate_arcs()
+		return
 	_elapsed=0.
 	if not is_instance_valid(story.main) or not story.main.is_playing():
 		clear();return
@@ -124,12 +129,27 @@ func apply(b,count:int,total:int,ended:=false)->bool:
 	if _last_count!=count or _last_total!=total or _last_ended!=ended:
 		_finish.emission_energy_multiplier=info.emission
 		_last_count=count;_last_total=total;_last_ended=ended
-	# No full-screen flash or dynamic lights. A few cached, crossed ribbon
-	# lightning segments flicker around the actual head/shoulder bones.
-	for i in _arcs.size():
-		var visible_now:bool=i<int(info.arcs) and fposmod(_clock+float(i)*float(info.period)*.31,float(info.period))<float(info.duration)
-		_arcs[i].visible=visible_now
+	_envelope = info
+	_player = b.anim
+	_animate_arcs()
 	return true
+
+# Sample the punch every frame even though camera and receipt checks are throttled.
+func _animate_arcs()->void:
+	var attack := 0.
+	if not _last_ended and is_instance_valid(_player) and _player.is_playing() and _player.current_animation in ["bear_boxing_jab","bear_boxing_hook"]:
+		var t := _player.current_animation_position
+		attack = smoothstep(.058,.161,t)*(1.-smoothstep(.21,.35,t))
+	for i in _arcs.size():
+		var arc := _arcs[i]
+		if i>=int(_envelope.arcs):
+			arc.visible = false
+			continue
+		var u := fposmod(_clock+float(i)*float(_envelope.period)*.31,float(_envelope.period))/float(_envelope.duration)
+		var amount := maxf(smoothstep(0.,.18,u)*(1.-smoothstep(.3,1.,u)),attack*(1.-.22*i))
+		arc.visible = amount>.025
+		if arc.visible:
+			arc.material_override.albedo_color = Color(1.,1.,1.,amount)
 
 func _mount(model:Node3D,stage:int)->bool:
 	# The emission bake is specific to the authentic fused material atlas.
@@ -180,36 +200,20 @@ func _make_arc(sk:Skeleton3D,model:Node3D,bone:String,tint:Color,paths:Array)->v
 	var anchor:=Node3D.new()
 	anchor.transform=sk.get_bone_global_rest(index).affine_inverse()*sk.global_transform.affine_inverse()*model.global_transform
 	attached.add_child(anchor)
-	var material:=StandardMaterial3D.new()
-	material.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.blend_mode=BaseMaterial3D.BLEND_MODE_ADD
-	material.cull_mode=BaseMaterial3D.CULL_DISABLED
-	material.vertex_color_use_as_albedo=true
-	var mesh:=ImmediateMesh.new()
-	mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES,material)
-	for path in paths:
-		for i in path.size()-1:
-			var a:Vector3=path[i];var b:Vector3=path[i+1]
-			var d:Vector3=(b-a).normalized()
-			var side:=d.cross(Vector3.UP).normalized()
-			if side.length()<.1:side=Vector3.RIGHT
-			var other:=d.cross(side).normalized()
-			# Low-geometry colored halo + pale center; both depth-tested.
-			for layer in 2:
-				var color:=Color(tint.r,tint.g,tint.b,.24) if layer==0 else Color(tint.lerp(Color.WHITE,.47),.94)
-				var width:=.0055 if layer==0 else .00185
-				for off in [side*width,other*width]:
-					for v in [a-off,a+off,b+off,a-off,b+off,b-off]:
-						mesh.surface_set_color(color);mesh.surface_add_vertex(v)
-	mesh.surface_end()
-	var glow:=MeshInstance3D.new()
-	glow.name="CheckpointBearLightning";glow.mesh=mesh
+	var bolt := Arc.new()
+	for i in paths.size():
+		bolt.stroke(paths[i],tint,.0046 if i==0 else .0032,i>0)
+	var glow := MeshInstance3D.new()
+	glow.name = "CheckpointBearLightning"
+	glow.mesh = bolt.finish()
+	glow.material_override = Arc.material()
 	glow.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	glow.visible=false
-	anchor.add_child(glow);_arcs.append(glow)
+	anchor.add_child(glow)
+	_arcs.append(glow)
 
 func clear()->void:
+	_player = null
 	if is_instance_valid(_mesh) and is_instance_valid(_finish) and _mesh.get_surface_override_material(0)==_finish:
 		_mesh.set_surface_override_material(0,_original)
 	for attached in _mounts:

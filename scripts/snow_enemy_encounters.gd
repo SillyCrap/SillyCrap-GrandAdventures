@@ -745,6 +745,11 @@ func safe_evasion(actor:Node3D,direction:Vector3,travel:float) -> bool:
 	var data:Dictionary=zones[actor.zone_id].stretch
 	if data.is_empty():return false
 	var at:=actor.global_position
+	# Keep a deliberate dodge on the surveyed road. Combat can spill onto
+	# the wider shoulder, where a defender may still evade back onto the road.
+	var road: Rect2 = data.bounds
+	var end := at + direction.normalized() * travel
+	if not road.has_point(Vector2(end.x, end.z)): return false
 	var steps:=maxi(1,ceili(travel/.36))
 	var previous_y:=at.y
 	for i in range(1,steps+1):

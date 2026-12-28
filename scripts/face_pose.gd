@@ -63,6 +63,8 @@ static func on_model(model: Node3D, offset: float, key := "", actor: Node3D = nu
 	pose.owner_actor = actor
 	pose.active = false
 	sk.add_child(pose)
+	if key == "ralph" and actor is CharacterBody3D:
+		preload("res://scripts/visual/ralph_motion.gd").attach(sk,actor,offset)
 	if key == "carl" and actor is CharacterBody3D:
 		preload("res://scripts/visual/carl_motion.gd").attach(sk, actor, offset)
 	if walter_articulated:
@@ -238,20 +240,25 @@ func _sleep_if_done() -> void:
 
 ## A rigid head-relative point at the upper lip; deformation stays below it.
 func smoke_socket() -> Node3D:
-	if character not in ["alf", "casey"]:
+	if character not in ["alf", "casey", "ralph"]:
 		return null
-	var sk := get_skeleton()
+	# Eager residents can mount before the modifier enters the scene.
+	var sk := get_parent() as Skeleton3D
+	if not sk: return null
 	var existing := sk.get_node_or_null("SmokeLip") as Node3D
 	if existing:
 		return existing.get_child(0) as Node3D
+	var mount := sk.find_bone("rolled_honey_weed") if character=="ralph" else head
+	if mount<0:return null
 	var anchor := BoneAttachment3D.new()
 	anchor.name = "SmokeLip"
-	anchor.bone_name = sk.get_bone_name(head)
+	anchor.bone_name = sk.get_bone_name(mount)
 	sk.add_child(anchor)
 	var lip := Node3D.new()
 	anchor.add_child(lip)
 	var offset := Vector3(0.042, 0.726, 0.360) if character == "alf" else Vector3(0.041, 0.641, 0.548)
-	var bind := sk.get_bone_global_rest(head).affine_inverse()
+	if character=="ralph":offset = Vector3(.216,.762,.275)
+	var bind := sk.get_bone_global_rest(mount).affine_inverse()
 	lip.transform = bind * Transform3D(Basis.IDENTITY, offset)
 	return lip
 

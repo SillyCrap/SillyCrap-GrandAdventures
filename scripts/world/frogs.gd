@@ -120,7 +120,7 @@ class Frog extends LOCAL.Resident:
 		if s[0] in ["float", "topple"] or s[0] in STAYS: if t > float(s[1]) and (day.size() > 1 or not detour.is_empty()): _next(); return
 		_animate(dt); _notice(dt)
 		if rocks: model_root.rotation.x += rocks.lean()
-		if tie: _tied()
+		if tie and not has_meta("inverted_drifter"): _tied()
 
 	func _next() -> void:
 		var was: String = now()[0]
@@ -164,7 +164,16 @@ class Frog extends LOCAL.Resident:
 	## Who's about, and what they're up to.
 	func _notice(dt: float) -> void:
 		_scan -= dt
-		if smokes and bog.somebody(global_position, 26.0) and not doing() in ["swim", "climb", "hop", "leap", "bound", "topple"] and clock > extra.get("next_puff", 0.0): _smoking(); extra["next_puff"] = clock + randf_range(6.0, 13.0)
+		if has_meta("inverted_drifter") and doing() == "float":
+			# Save the puff for the part of the roll where the tip is clear.
+			var lap := floori(clock / 13.)
+			var beat := fposmod(clock, 13.)
+			if beat >= 3. and beat < 7. and extra.get("inverted_puff", -1) != lap \
+					and smokes and not (speech and speech.voice.playing) and bog.somebody(global_position, 26.):
+				extra["inverted_puff"] = lap
+				extra["next_puff"] = clock
+				_smoking()
+		elif smokes and bog.somebody(global_position, 26.0) and not doing() in ["swim", "climb", "hop", "leap", "bound", "topple"] and clock > extra.get("next_puff", 0.0): _smoking(); extra["next_puff"] = clock + randf_range(6.0, 13.0)
 		if _scan > 0.0: return
 		_scan = 0.12
 		if not day.is_empty():
@@ -205,7 +214,7 @@ class Frog extends LOCAL.Resident:
 		return null
 
 	func _tied() -> void:
-		if not is_instance_valid(bones) or toe<0:return
+		if not is_instance_valid(tie) or not is_instance_valid(bones) or toe<0:return
 		var end := bones.global_transform * bones.get_bone_global_pose(toe).origin; var way := end - tied_to
 		if way.length() > 0.1: var b := Basis.looking_at(-way.normalized()) * Basis.from_scale(Vector3(1, 1, way.length() / 2.6)); tie.global_transform = Transform3D(b, tied_to - b.y * 3.0)
 
@@ -220,7 +229,7 @@ func _who() -> Array:
 	# Laughs till they go over. Off the pagoda's dock, and off the village's.
 	out.append(["Whoopsie", 0.95, 0.96, flopper("PagodaDock", 9.0), {}])
 	var shop := spot("HoneyPotExchange", "counter"); out.append(["Mr. Sticky Fingers", 1.0, 0.92, [["sell", 0.0, shop, toward(shop, spot("HoneyPotExchange", "customer"))]], {"goods": "market_rice_cake", "says": ["All honey pots are full. The empty ones are also full of expectations.", "Please pay before sticking your tongue to the merchandise."]}])
-	out.append(["Moored Ralph", 1.02, 0.88, [["float", 0.0, Vector3(-184.6, TOP, -118.0), 0.35]], {"tied": Vector3(-184.45, TOP + 0.5, -115.15)}])
+	out.append(["Moored Ralph", 1.02, 0.88, [["float", 0.0, Vector3(-184.6, TOP, -118.0), 0.35]], {"inverted": true, "tied": Vector3(-184.45, TOP + 0.5, -115.15)}])
 	out.append(["Lap Ralph", 0.9, 1.0, swimmer([Vector2(-170.6, -87.9), Vector2(-162.4, -85.6), Vector2(-161.7, -81.4), Vector2(-166.6, -85.2)]), {}])
 	var h := hammock("LazyHut"); out.append(["Sleepy Ralph", 0.96, 0.85, [["sling", 0.0, h[0], h[1]]], {"says": ["Five more minutes. ...Years.", "I'm on my break. It started in March.", "Zzz... ribbit... zzz..."]}])
 	var f := edge("SouthWalk", Vector2(-187.0, -82.6)); out.append(["Fishing Ralph", 1.05, 0.82, [["fish", 0.0, f[0], f[1]]], {"rod": true, "says": FISHING}])
@@ -240,7 +249,7 @@ func _who() -> Array:
 	a = edge("CaveWalk", Vector2(-183.6, -122.4)); out.append(["Cave Ralph", 0.94, 0.98, [["perch", 0.0, a[0], a[1]]], {"says": ["It's going to sneeze. I can feel it in my knees.", "Best seat in the house. Stickiest, too."]}])
 	a = edge("WestWalk", Vector2(-193.0, -81.8)); out.append(["West Ralph", 0.82, 1.18, [["perch", 0.0, a[0], a[1]]], {}])
 	out.append(["Basin Ralph", 1.0, 0.92, swimmer([Vector2(-189.2, -84.6), Vector2(-192.2, -94.8), Vector2(-191.8, -98.2), Vector2(-190.6, -80.6)]), {}])
-	out.append(["Drifting Ralph", 0.88, 1.08, [["float", 0.0, Vector3(-172.4, TOP, -104.6)]], {}]); out.append(["Afternoon Ralph", 1.06, 0.84, [["float", 0.0, Vector3(-184.4, TOP, -108.6)]], {}])
+	out.append(["Drifting Ralph", 0.88, 1.08, [["float", 0.0, Vector3(-172.4, TOP, -104.6)]], {"inverted": true}]); out.append(["Afternoon Ralph", 1.06, 0.84, [["float", 0.0, Vector3(-184.4, TOP, -108.6)]], {}])
 	var pads: Array = bog.pads.big; var isle := Vector3(-167.0, LAND.ground_y(-167.0, -79.6), -79.6); var trip := [["stand", 7.0, isle, 1.4]]
 	for i in [1, 0, 1]: var at: Vector3 = pads[i].home; trip.append(["bound", 0.0, at]); trip.append(["stand", 1.1 if i == 1 else 4.4, at, 1.4 if i == 1 else -1.6, pads[i]])
 	trip.append(["bound", 0.0, isle]); out.append(["Hopping Ralph", 0.86, 1.15, trip, {"says": ["Don't stand still. It EATS you.", "Hop, hop, hop... what was I doing?", "The big ones hold you. For a bit. Heh."]}])
@@ -304,10 +313,18 @@ func _make(w: Array) -> void:
 	var o: Dictionary = w[4]; var walk: Array = o.get("walk", []); var at: Vector3 = w[3][0][2] if not w[3].is_empty() else walk[0]
 	var n := Frog.new(); n.bog = self; n.setup({"name": w[0], "role": LOCAL.RESIDENT_ROLE, "model": o.get("as", "ralph"), "height": w[1], "at": at, "voice": o.get("as", "ralph"), "pitch": w[2], "gait": "walk" if o.has("as") else "hop", "roam": 0.0, "speed": 0.95, "vary": true}, folk)
 	n.name = String(w[0]).validate_node_name().replace(" ", ""); n.remove_from_group("folk"); n.add_to_group(&"wader"); n.collision_layer = 0
+	if o.get("inverted",false):
+		n.set_meta("inverted_drifter",true)
 	n.on_visual_ready(func(m):
 		n.bones=n._find_skeleton(m)
 		if not o.has("as"):POSES.apply(n.anim,n.bones)
-		if o.has("tied") and is_instance_valid(n.bones):n.toe=n.bones.find_bone("foot.R"))
+		if o.get("inverted", false) and n.face_pose:
+			n.face_pose.smoke_socket()
+		if o.has("tied") and is_instance_valid(n.bones):
+			n.toe = n.bones.find_bone("foot.R")
+			# The roll is applied after physics, so sample the finished pose.
+			if o.get("inverted", false) and not n.bones.skeleton_updated.is_connected(n._tied):
+				n.bones.skeleton_updated.connect(n._tied))
 	n.lines.assign(o.get("says", _some_lines(hash(w[0])))); n.goods = o.get("goods", ""); n.day = w[3]; n.began = at; n.t = _dice.randf_range(0.0, 6.0) if n.day.size() < 2 else 0.0; n.next_rude = _dice.randf_range(3.0, 12.0); n.extra["next_puff"] = _dice.randf_range(1.0, 9.0)
 	if not n.day.is_empty() and n.day[0].size() > 3: n.facing = n.day[0][3]
 	for p: Vector3 in walk + walk.slice(1, -1): n.routine.append([p, "view", 2.5])

@@ -248,6 +248,8 @@ func mount_visual(bundle: PackedScene) -> void:
 			var scale_:float=height/maxf(a.size.y,.01)
 			model.scale=Vector3.ONE*scale_
 			model.position=Vector3(-(a.position.x+a.size.x*.5)*scale_,-a.position.y*scale_,-(a.position.z+a.size.z*.5)*scale_)
+	if def.model in ["ralph","bear"]:
+		preload("res://scripts/visual/cast_material_motion.gd").install(model,self,def.model)
 	Anime.toonify(model)
 	_tint(def)
 	if def.model == "queenbee":
@@ -274,6 +276,7 @@ func mount_visual(bundle: PackedScene) -> void:
 	preload("res://scripts/basic_motion.gd").apply(anim, _find_skeleton(model), model_key, "npc")
 	if model_key == "bear":
 		preload("res://scripts/visual/bear_boxing_motion.gd").apply(anim, _find_skeleton(model), model_key)
+		preload("res://scripts/visual/combat_performance.gd").attach(model,self,anim,model_key)
 	if model_key == "ralph" and role in ["ralph", "frog"]:
 		_ralph_hop = preload("res://scripts/visual/frog_dog_gait.gd").ground_ralph(anim, _find_skeleton(model), true)
 	if anim:
@@ -1255,6 +1258,9 @@ func _ralph() -> Vector3:
 		var p := _nearest_pet(15.0)
 		if p:
 			extra["mark"] = p
+			if p.global_position.distance_to(global_position)>2.9:
+				var giggle := load("res://assets/audio/bog/ralph_giggle_02.ogg") as AudioStream
+				if giggle:Sfx.play_stream(giggle,global_position+Vector3.UP*height*.8,-7.,voice_pitch,"Voice",18.,3.)
 			state_until = clock + 7.0
 			return Vector3.ZERO
 	if clock > extra.get("next_flip", 6.0):                          # whoever's about, from where he stands

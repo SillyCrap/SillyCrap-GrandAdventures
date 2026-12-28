@@ -1,0 +1,262 @@
+extends SceneTree
+## Godot 4.8 after import. Run with -s tools/rig/bake_battle_coats.gd -- --write
+## Rebuild from the native bodies only. Never sample a fitted or dressed instance.
+const OUT := "res://assets/models/folk/coat/"
+const COUNTS := {"bear":530,"pom_eye":590,"general_pom_kai":305}
+var rng := RandomNumberGenerator.new()
+
+func _initialize() -> void:
+	if not "--write" in OS.get_cmdline_user_args():
+		quit(2)
+		return
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
+	for key in ["bear","ralph"]:
+		if not fitted_body(key):
+			push_error("Incompatible "+key)
+			quit(1)
+			return
+	for key in COUNTS:
+		if not bake(key):
+			push_error("Cannot bake "+key)
+			quit(1)
+			return
+	quit(0)
+
+# Import the Blender surface against the original skin, in its original bind
+# order. Mesh LOD indices belong to the new topology, never the old sleeve.
+func fitted_body(key: String) -> bool:
+	var original: Node = load("res://assets/models/folk/"+key+".glb").instantiate()
+	var imported: Node = load("res://fitted_tmp/"+key+"_fitted.glb").instantiate()
+	var body := original.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	var fitted := imported.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	var out := ArrayMesh.new()
+	out.blend_shape_mode = Mesh.BLEND_SHAPE_MODE_RELATIVE
+	out.add_blend_shape("ClothSweep")
+	out.add_blend_shape("ClothLift")
+	var pixels: Image = body.mesh.surface_get_material(0).albedo_texture.get_image()
+	if pixels.is_compressed() and pixels.decompress()!=OK: return false
+	var names := PackedStringArray()
+	for j in body.skin.get_bind_count():
+		names.append(body.skin.get_bind_name(j))
+	var mapping := PackedInt32Array()
+	for k in fitted.skin.get_bind_count():
+		var j := names.find(fitted.skin.get_bind_name(k))
+		if j < 0 or not body.skin.get_bind_pose(j).is_equal_approx(fitted.skin.get_bind_pose(k)):
+			push_error("Wrong rest transform: "+fitted.skin.get_bind_name(k))
+			return false
+		mapping.append(j)
+	if mapping.size()!=names.size(): return false
+	for si in body.mesh.get_surface_count():
+		var mesh := fitted.mesh if si == 0 else body.mesh
+		var a := mesh.surface_get_arrays(si)
+		if si == 0:
+			var joints: PackedInt32Array = a[Mesh.ARRAY_BONES]
+			for i in joints.size(): joints[i] = mapping[joints[i]]
+			a[Mesh.ARRAY_BONES] = joints
+		var lods := {}
+		var levels: Array = mesh.get("_surfaces")[si].get("lods",[])
+		if a[Mesh.ARRAY_VERTEX].size() >= 65536: return false
+		for i in range(0,levels.size(),2):
+			var bytes: PackedByteArray = levels[i+1]
+			var indices := PackedInt32Array()
+			for offset in range(0,bytes.size(),2): indices.append(bytes.decode_u16(offset))
+			lods[levels[i]]=indices
+		var flags := Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS if a[Mesh.ARRAY_BONES].size()==a[Mesh.ARRAY_VERTEX].size()*8 else 0
+		var shapes := cloth_shapes(key,a,pixels,si)
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a,shapes,lods,flags)
+		if out.get_surface_count()!=si+1:return false
+		out.surface_set_name(si,body.mesh.surface_get_name(si))
+	out.set_meta("bind_names",names)
+	out.set_meta("body_name",str(body.name))
+	out.set_meta("source_indices",body.mesh.surface_get_array_index_len(0))
+	print(key, " fitted ", out.surface_get_array_index_len(0)/3," body triangles")
+	original.free()
+	imported.free()
+	return ResourceSaver.save(out,OUT+key+"_hide.res",ResourceSaver.FLAG_COMPRESS)==OK
+
+# Each physical mode is a displacement from the original surface. Share
+# weights across UV seams, pin the robe belt and towel collar, and taper
+# the motion down to zero where cloth meets the body.
+func cloth_shapes(key:String, a:Array, pixels:Image, surface:int)->Array:
+	var p:PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var uv:PackedVector2Array = a[Mesh.ARRAY_TEX_UV]
+	var mask := {}
+	var count := 0
+	for i in p.size():
+		var v := p[i]
+		var w := 0.
+		if surface==0 and key=="ralph":
+			# The robe flares between the knees and the belt.
+			var edge := Vector2(v.x,v.z+.048).length()
+			w = smoothstep(.14,.18,v.y)*(1.-smoothstep(.188,.368,v.y))*smoothstep(.117,.18,edge)
+		elif surface==0 and key=="bear":
+			var col:=pixels.get_pixelv(Vector2i(uv[i].posmod(1.)*Vector2(pixels.get_size())))
+			var ends := smoothstep(.068,.112,absf(v.x))*(1.-smoothstep(.145,.176,absf(v.x)))
+			var face := smoothstep(.065,.10,v.z)*(1.-smoothstep(.145,.19,v.z))
+			w = ends*face*smoothstep(.51,.561,v.y)*(1.-smoothstep(.582,.742,v.y))*smoothstep(.23,.51,col.g)
+		mask[v] = maxf(mask.get(v,0.),w)
+	var shapes := []
+	for mode in 2:
+		var d := []
+		d.resize(Mesh.ARRAY_MAX)
+		var offsets := PackedVector3Array()
+		offsets.resize(p.size())
+		for i in p.size():
+			var v := p[i]
+			var w:float = mask[v]
+			if mode==0 and w>.1:count+=1
+			if key=="ralph":
+				var out := Vector3(v.x,0.,v.z+.048).normalized()
+				offsets[i] = w*(Vector3(.018,.006*signf(v.x),0.) if mode==0 else .024*out+Vector3.UP*.012)
+			else:
+				offsets[i] = w*(Vector3(.012,.004*signf(v.x),0.) if mode==0 else Vector3(.0,.008,.022))
+		d[Mesh.ARRAY_VERTEX]=offsets
+		var normals := PackedVector3Array()
+		normals.resize(p.size())
+		d[Mesh.ARRAY_NORMAL]=normals
+		if a[Mesh.ARRAY_TANGENT]!=null:
+			var tangents:=PackedFloat32Array()
+			tangents.resize(p.size()*4)
+			d[Mesh.ARRAY_TANGENT]=tangents
+		shapes.append(d)
+	if surface==0:print(key," free cloth vertices ",count)
+	return shapes
+
+func strongest(row: PackedFloat32Array) -> int:
+	var best := 0
+	for i in row.size():
+		if row[i]>row[best]:best=i
+	return best
+
+func allowed(key:String, p:Vector3, joint:String, color:Color)->bool:
+	var tail := joint.begins_with("tail")
+	if key=="bear":
+		if joint.begins_with("glove") or p.y<.48: return false
+		if p.z>.095 and absf(p.x)<.15 and p.y>.70 and p.y<.95: return false
+		return color.r<.61 and color.r<color.g*1.9+.03 and color.g<.59
+	# Keep the iris, claws, pointed ears, pauldrons, helmet, cape and shaft clear.
+	var pink := color.r>.42 and color.r>color.g*1.38 and color.b>color.g*1.14
+	var gold := color.r>.42 and color.g>color.b*1.4
+	if tail: return gold
+	if not pink: return false
+	if key=="pom_eye":
+		return p.y>.29 and not (p.z>.46 and absf(p.x)<.39 and p.y>.55)
+	return joint in ["head","ear.L","ear.R","ear_tip.L","ear_tip.R"] and (absf(p.x)>.19 or p.y<1.17)
+
+func bake(key:String)->bool:
+	rng.seed=17293+int(COUNTS[key])
+	var file := "bear.glb" if key=="bear" else "snow_enemies/"+key+"/"+key+".gltf"
+	var source = load("res://assets/models/folk/"+file).instantiate()
+	var body := source.find_children("*","MeshInstance3D",true,false)[0] as MeshInstance3D
+	var mesh := body.mesh as ArrayMesh
+	var names := PackedStringArray()
+	for i in body.skin.get_bind_count(): names.append(body.skin.get_bind_name(i))
+	var pixels: Image = mesh.surface_get_material(0).albedo_texture.get_image()
+	if pixels.is_compressed() and pixels.decompress()!=OK: return false
+	if key=="bear": mesh = load(OUT+"bear_hide.res") as ArrayMesh
+	var a := mesh.surface_get_arrays(0)
+	var p:PackedVector3Array=a[Mesh.ARRAY_VERTEX]
+	var n:PackedVector3Array=a[Mesh.ARRAY_NORMAL]
+	var uv:PackedVector2Array=a[Mesh.ARRAY_TEX_UV]
+	var bone:PackedInt32Array=a[Mesh.ARRAY_BONES]
+	var weight:PackedFloat32Array=a[Mesh.ARRAY_WEIGHTS]
+	var stride:=int(bone.size()/p.size())
+	var base:=PackedVector3Array()
+	var bristle:=PackedVector3Array()
+	var stream:=PackedVector3Array()
+	var sweep_side:=PackedVector3Array()
+	var normals:=PackedVector3Array()
+	var colors:=PackedColorArray()
+	var bones:=PackedInt32Array()
+	var weights:=PackedFloat32Array()
+	var faces:=PackedInt32Array()
+	var used:={}
+	var cell:=.022 if key=="bear" else .037 if key=="pom_eye" else .019
+	# Don't plant a fixed lock on independently animated eyelids, corrective
+	# facial shapes, or loose cloth. Allow less travel than the root inset.
+	var deformations := mesh.surface_get_blend_shape_arrays(0)
+	var normalized := mesh.blend_shape_mode==Mesh.BLEND_SHAPE_MODE_NORMALIZED
+	var checked := {}
+	for _trial in 170000:
+		if used.size()==COUNTS[key]:break
+		var i:=rng.randi_range(0,p.size()-1)
+		var id:=Vector3i((p[i]/cell).floor())
+		if used.has(id) or checked.has(i):continue
+		checked[i]=true
+		var c:=pixels.get_pixel(int(fposmod(uv[i].x,1.)*pixels.get_width()),int(fposmod(uv[i].y,1.)*pixels.get_height()))
+		var row:=weight.slice(i*stride,(i+1)*stride)
+		var joint:=names[bone[i*stride+strongest(row)]]
+		if not allowed(key,p[i],joint,c):continue
+		var safe := true
+		for mode in deformations:
+			var offset: Vector3 = mode[Mesh.ARRAY_VERTEX][i]
+			if normalized: offset -= p[i]
+			if offset.length()>.10*cell:
+				safe = false
+				break
+		if not safe:continue
+		used[id]=true
+		var out:=n[i].normalized()
+		var length:=cell*rng.randf_range(1.22,2.24)
+		var sweep:=Vector3(signf(p[i].x)*.38,-1.,-.55)
+		if joint.begins_with("tail"):sweep=Vector3(.16,.75,-.4)
+		if joint.begins_with("ear") or (key=="bear" and p[i].y>.94):sweep.y=1.
+		var along:=sweep.slide(out).normalized()
+		var across:=along.cross(out).normalized()
+		var start:=base.size()
+		var root:=p[i]-out*cell*.16
+		var tilt:=rng.randf_range(-.32,.32)
+		for k in 5:
+			var u:float=[0.,0.,.51,.55,1.][k]
+			var width:float=[-.45,.45,-.33,.34,.0][k]
+			var v:=root+across*(width*cell+tilt*length*u)+length*u*(along*.84+out*(.68-.19*u))
+			base.append(v)
+			bristle.append((out*.52-along*.29)*u*u*length)
+			stream.append((Vector3.BACK*-.66-out*.13)*length*u*u)
+			sweep_side.append(Vector3.RIGHT*length*.43*u*u)
+			normals.append((out+across*width*.32).normalized())
+			var shade:float=[.61,.65,.93,.99,1.17][k]
+			colors.append(Color(c.r*shade,c.g*shade,c.b*shade))
+			# All five vertices use the exact source vertex influences.
+			bones.append_array(bone.slice(i*stride,(i+1)*stride))
+			weights.append_array(row)
+		for j in [0,2,1,1,2,3,2,4,3]:faces.append(start+j)
+	print(key," locks=",used.size()," triangles=",faces.size()/3," stride=",stride)
+	if used.size()!=COUNTS[key]:return false
+	var fur:=ArrayMesh.new()
+	fur.blend_shape_mode=Mesh.BLEND_SHAPE_MODE_RELATIVE
+	var shapes:=[]
+	for title in ["Bristle","Stream","Sway"]:
+		fur.add_blend_shape(title)
+		var d:=[]
+		d.resize(Mesh.ARRAY_MAX)
+		d[Mesh.ARRAY_VERTEX]=bristle if title=="Bristle" else stream if title=="Stream" else sweep_side
+		var normals_delta:=PackedVector3Array()
+		normals_delta.resize(base.size())
+		d[Mesh.ARRAY_NORMAL]=normals_delta
+		shapes.append(d)
+	var data:=[]
+	data.resize(Mesh.ARRAY_MAX)
+	data[Mesh.ARRAY_VERTEX]=base
+	data[Mesh.ARRAY_NORMAL]=normals
+	data[Mesh.ARRAY_COLOR]=colors
+	data[Mesh.ARRAY_BONES]=bones
+	data[Mesh.ARRAY_WEIGHTS]=weights
+	data[Mesh.ARRAY_INDEX]=faces
+	var half := PackedInt32Array()
+	for j in range(0,faces.size(),18): half.append_array(faces.slice(j,j+9))
+	fur.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data,shapes,{.012:half},Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS if stride==8 else 0)
+	if fur.get_surface_count()!=1:return false
+	var mat:=StandardMaterial3D.new()
+	mat.cull_mode=BaseMaterial3D.CULL_DISABLED
+	mat.vertex_color_use_as_albedo=true
+	mat.vertex_color_is_srgb=true
+	mat.roughness=.93
+	mat.metallic_specular=.18
+	fur.surface_set_material(0,mat)
+	fur.set_meta("body_name",str(body.name))
+	fur.set_meta("model",key)
+	fur.set_meta("bind_names",names)
+	fur.set_meta("source_indices",mesh.surface_get_array_index_len(0))
+	source.free()
+	return ResourceSaver.save(fur,OUT+key+"_coat.res",ResourceSaver.FLAG_COMPRESS)==OK
