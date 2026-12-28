@@ -64,3 +64,5 @@ Owner requested that random Jui Jui berry collections be stored. Bring 10 berrie
 
 
 **Dec 27, 20:29 CST:** Owner confirms separate hidden dungeons spread through later map areas, each with one unique Jui Jui conversion tool. The Diyu demon-underworld concept (chained talismans, ornate wheel, guardian gate, molten river, snow, bridge) is the visual target. See [design and actual current power-ups](DUNGEON_TOOL_CONVERSION_DESIGN.md). Do not cluster dungeons in early areas, mark their exits plainly, or invent reward completions. Exact map placement pending survey.
+
+**Dec 27 20:49 CST — dungeon portal placement:** use isolated, low-population places off normal roads in later mountain regions (hidden ravines, remote ledges, cave recesses as surveyed candidates only). Owner asked all agents to see this, now linked at the top of AGENTS.md. No roadside markers, no clustered town entrances, no unverified placement.
