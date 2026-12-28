@@ -2,7 +2,8 @@ extends SceneTree
 ## Godot 4.8 after import. Run with -s tools/rig/bake_battle_coats.gd -- --write
 ## Rebuild from the native bodies only. Never sample a fitted or dressed instance.
 const OUT := "res://assets/models/folk/coat/"
-const COUNTS := {"bear":530,"pom_eye":590,"general_pom_kai":305}
+const TRAVELLERS := ["gomez","belton"]
+const COUNTS := {"gomez":385,"belton":235,"bear":530,"pom_eye":590,"general_pom_kai":305}
 var rng := RandomNumberGenerator.new()
 
 func _initialize() -> void:
@@ -10,12 +11,13 @@ func _initialize() -> void:
 		quit(2)
 		return
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
-	for key in ["bear","ralph"]:
+	var new_pair := "--travellers" in OS.get_cmdline_user_args()
+	for key in (TRAVELLERS if new_pair else ["bear","ralph"]):
 		if not fitted_body(key):
 			push_error("Incompatible "+key)
 			quit(1)
 			return
-	for key in COUNTS:
+	for key in (TRAVELLERS if new_pair else ["bear","pom_eye","general_pom_kai"]):
 		if not bake(key):
 			push_error("Cannot bake "+key)
 			quit(1)
@@ -31,8 +33,9 @@ func fitted_body(key: String) -> bool:
 	var fitted := imported.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
 	var out := ArrayMesh.new()
 	out.blend_shape_mode = Mesh.BLEND_SHAPE_MODE_RELATIVE
-	out.add_blend_shape("ClothSweep")
-	out.add_blend_shape("ClothLift")
+	out.add_blend_shape("WhiskerSweep" if key=="belton" else "ClothSweep")
+	out.add_blend_shape("WhiskerLift" if key=="belton" else "ClothLift")
+	if key in TRAVELLERS:out.add_blend_shape("Brow")
 	var pixels: Image = body.mesh.surface_get_material(0).albedo_texture.get_image()
 	if pixels.is_compressed() and pixels.decompress()!=OK: return false
 	var names := PackedStringArray()
@@ -41,7 +44,17 @@ func fitted_body(key: String) -> bool:
 	var mapping := PackedInt32Array()
 	for k in fitted.skin.get_bind_count():
 		var j := names.find(fitted.skin.get_bind_name(k))
-		if j < 0 or not body.skin.get_bind_pose(j).is_equal_approx(fitted.skin.get_bind_pose(k)):
+		if j<0:return false
+		var expected := body.skin.get_bind_pose(j)
+		var exported := fitted.skin.get_bind_pose(k)
+		# Blender's leaf-bone round trip introduces up to 1.3e-5
+		# basis drift on the two toes. Always bind to the original skin.
+		var matches := expected.is_equal_approx(exported)
+		if key=="gomez" and names[j].begins_with("toe_pad."):
+			matches = expected.origin.is_equal_approx(exported.origin)
+			for axis in 3:
+				matches = matches and expected.basis[axis].distance_to(exported.basis[axis]) < .00002
+		if not matches:
 			push_error("Wrong rest transform: "+fitted.skin.get_bind_name(k))
 			return false
 		mapping.append(j)
@@ -94,9 +107,22 @@ func cloth_shapes(key:String, a:Array, pixels:Image, surface:int)->Array:
 			var ends := smoothstep(.068,.112,absf(v.x))*(1.-smoothstep(.145,.176,absf(v.x)))
 			var face := smoothstep(.065,.10,v.z)*(1.-smoothstep(.145,.19,v.z))
 			w = ends*face*smoothstep(.51,.561,v.y)*(1.-smoothstep(.582,.742,v.y))*smoothstep(.23,.51,col.g)
+		elif key=="gomez":
+			# The hanging coat flares either side of the staggered knees.
+			var flare := maxf(absf(v.x),-v.z)
+			w = smoothstep(.12,.161,v.y)*(1.-smoothstep(.21,.411,v.y))*smoothstep(.125,.195,flare)
+			w *= 1.-smoothstep(.16,.226,-v.z)*smoothstep(.086,.182,-v.x)
+			w *= 1.-smoothstep(.25,.3,-v.x)
+		elif key=="belton":
+			# White steam curls either side of the muzzle. Keep the
+			# brass nose ring and the lower jaw independent of the tips.
+			var c := pixels.get_pixelv(Vector2i(uv[i].posmod(1.)*Vector2(pixels.get_size())))
+			var edge := absf(v.x-.05)
+			w = smoothstep(.056,.111,edge)*smoothstep(.357,.421,v.z)
+			w *= smoothstep(.647,.686,v.y)*(1.-smoothstep(.723,.771,v.y))*smoothstep(.38,.69,c.g)
 		mask[v] = maxf(mask.get(v,0.),w)
 	var shapes := []
-	for mode in 2:
+	for mode in (3 if key in TRAVELLERS else 2):
 		var d := []
 		d.resize(Mesh.ARRAY_MAX)
 		var offsets := PackedVector3Array()
@@ -105,7 +131,22 @@ func cloth_shapes(key:String, a:Array, pixels:Image, surface:int)->Array:
 			var v := p[i]
 			var w:float = mask[v]
 			if mode==0 and w>.1:count+=1
-			if key=="ralph":
+			if mode==2:
+				# Inner corners up for Gomez, down for Belton. Fade below
+				# the hat and above the gaze so the irises stay put.
+				var dog := key=="gomez"
+				var edge := absf(v.x-(.082 if dog else .05))
+				var high := .781 if dog else .804
+				var brow := smoothstep(high-.036,high,v.y)*(1.-smoothstep(high,high+.047,v.y))
+				brow *= 1.-smoothstep(.044,.124,edge)
+				brow *= smoothstep(.134,.186,v.z) if dog else smoothstep(.296,.369,v.z)
+				offsets[i] = Vector3(0.,.018 if dog else -.022,.008)*brow
+			elif key=="gomez":
+				var out := Vector3(v.x,0.,v.z).normalized()
+				offsets[i] = w*(Vector3(.042,.013*signf(v.x),0.) if mode==0 else .045*out+Vector3.UP*.032)
+			elif key=="belton":
+				offsets[i] = w*(Vector3(.009,.013*signf(v.x-.05),0.) if mode==0 else Vector3(0.,.024,.012))
+			elif key=="ralph":
 				var out := Vector3(v.x,0.,v.z+.048).normalized()
 				offsets[i] = w*(Vector3(.018,.006*signf(v.x),0.) if mode==0 else .024*out+Vector3.UP*.012)
 			else:
@@ -119,7 +160,7 @@ func cloth_shapes(key:String, a:Array, pixels:Image, surface:int)->Array:
 			tangents.resize(p.size()*4)
 			d[Mesh.ARRAY_TANGENT]=tangents
 		shapes.append(d)
-	if surface==0:print(key," free cloth vertices ",count)
+	if surface==0:print(key," free material vertices ",count)
 	return shapes
 
 func strongest(row: PackedFloat32Array) -> int:
@@ -130,6 +171,15 @@ func strongest(row: PackedFloat32Array) -> int:
 
 func allowed(key:String, p:Vector3, joint:String, color:Color)->bool:
 	var tail := joint.begins_with("tail")
+	if key=="gomez":
+		if tail:return p.x<-.144 and p.z<-.163
+		if joint=="head":
+			return p.y<.788 and p.y>.626 and absf(p.x-.076)>.102 and p.z<.239
+		return joint in ["chest","spine"] and p.z>.082 and absf(p.x)<.072 and p.y<.60 and color.b>.37
+	if key=="belton":
+		if tail:return joint=="tail.tip" and p.y>.368 and p.z<-.426
+		if p.y>.68 or p.z>.325 or p.y<.38:return false
+		return joint in ["chest","upperarm.L","upperarm.R","spine"] and color.r>color.g*1.65 and color.r>.34
 	if key=="bear":
 		if joint.begins_with("glove") or p.y<.48: return false
 		if p.z>.095 and absf(p.x)<.15 and p.y>.70 and p.y<.95: return false
@@ -145,7 +195,7 @@ func allowed(key:String, p:Vector3, joint:String, color:Color)->bool:
 
 func bake(key:String)->bool:
 	rng.seed=17293+int(COUNTS[key])
-	var file := "bear.glb" if key=="bear" else "snow_enemies/"+key+"/"+key+".gltf"
+	var file := key+".glb" if key=="bear" or key in TRAVELLERS else "snow_enemies/"+key+"/"+key+".gltf"
 	var source = load("res://assets/models/folk/"+file).instantiate()
 	var body := source.find_children("*","MeshInstance3D",true,false)[0] as MeshInstance3D
 	var mesh := body.mesh as ArrayMesh
@@ -153,7 +203,7 @@ func bake(key:String)->bool:
 	for i in body.skin.get_bind_count(): names.append(body.skin.get_bind_name(i))
 	var pixels: Image = mesh.surface_get_material(0).albedo_texture.get_image()
 	if pixels.is_compressed() and pixels.decompress()!=OK: return false
-	if key=="bear": mesh = load(OUT+"bear_hide.res") as ArrayMesh
+	if key=="bear" or key in TRAVELLERS: mesh = load(OUT+key+"_hide.res") as ArrayMesh
 	var a := mesh.surface_get_arrays(0)
 	var p:PackedVector3Array=a[Mesh.ARRAY_VERTEX]
 	var n:PackedVector3Array=a[Mesh.ARRAY_NORMAL]
@@ -172,6 +222,7 @@ func bake(key:String)->bool:
 	var faces:=PackedInt32Array()
 	var used:={}
 	var cell:=.022 if key=="bear" else .037 if key=="pom_eye" else .019
+	if key in TRAVELLERS:cell=.013 if key=="gomez" else .011
 	# Don't plant a fixed lock on independently animated eyelids, corrective
 	# facial shapes, or loose cloth. Allow less travel than the root inset.
 	var deformations := mesh.surface_get_blend_shape_arrays(0)
@@ -200,6 +251,8 @@ func bake(key:String)->bool:
 		var length:=cell*rng.randf_range(1.22,2.24)
 		var sweep:=Vector3(signf(p[i].x)*.38,-1.,-.55)
 		if joint.begins_with("tail"):sweep=Vector3(.16,.75,-.4)
+		if key=="belton" and not joint.begins_with("tail"):length*=.59
+		if key=="gomez" and joint=="head":sweep=Vector3(signf(p[i].x-.076),-.46,-.65)
 		if joint.begins_with("ear") or (key=="bear" and p[i].y>.94):sweep.y=1.
 		var along:=sweep.slide(out).normalized()
 		var across:=along.cross(out).normalized()
@@ -245,7 +298,17 @@ func bake(key:String)->bool:
 	data[Mesh.ARRAY_INDEX]=faces
 	var half := PackedInt32Array()
 	for j in range(0,faces.size(),18): half.append_array(faces.slice(j,j+9))
-	fur.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data,shapes,{.012:half},Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS if stride==8 else 0)
+	var lods := {.012:half}
+	if key in TRAVELLERS:
+		# Narrow to a single tapered blade on every other root before
+		# the distance cutoff. Keep the original animated tips.
+		var far := PackedInt32Array()
+		for i in range(0,base.size(),10):
+			far.append(i)
+			far.append(i+4)
+			far.append(i+1)
+		lods[.024] = far
+	fur.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data,shapes,lods,Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS if stride==8 else 0)
 	if fur.get_surface_count()!=1:return false
 	var mat:=StandardMaterial3D.new()
 	mat.cull_mode=BaseMaterial3D.CULL_DISABLED

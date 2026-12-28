@@ -63,6 +63,8 @@ static func on_model(model: Node3D, offset: float, key := "", actor: Node3D = nu
 	pose.owner_actor = actor
 	pose.active = false
 	sk.add_child(pose)
+	if key in ["gomez","belton"] and actor is CharacterBody3D:
+		preload("res://scripts/visual/traveller_motion.gd").attach(sk,actor,key)
 	if key == "ralph" and actor is CharacterBody3D:
 		preload("res://scripts/visual/ralph_motion.gd").attach(sk,actor,offset)
 	if key == "carl" and actor is CharacterBody3D:

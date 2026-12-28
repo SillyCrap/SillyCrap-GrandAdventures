@@ -1,4 +1,4 @@
-"""Fit the ordinary Ralph and Bear skins, exporting just their new body surfaces.
+"""Fit the ordinary cast skins, exporting just their new body surfaces.
 
 Blender 4.3 background authoring. See docs/CAST_PERFORMANCE.md for the two build steps.
 Indices below identify the welded vertices of this scan, independent of UV cuts.
@@ -14,7 +14,12 @@ import sys
 import bpy
 import numpy as np
 
+TRAVELLERS = {
+    'gomez': '21e3cd2ff9bd6161603baa5a203301916c0ebde8a2081cd7da0cb4041484bcd7',
+    'belton': '187ba6b302b53e15502ec219c357167a4b793c060c1f69183e69ff6866104d35',
+}
 SOURCES = {
+    **TRAVELLERS,
     'bear': 'a850a903d67c10526a8d9daba72a17495822abb7680f8c9ae21cbcd8adb4a227',
     'ralph': '4ccde847b43261bda2b7df493ee70eb05f66e581a61c161ea993c4780fec3a43',
 }
@@ -227,6 +232,301 @@ def rebuild(p, normal, uv, w, f, names):
     return v,n,u,skin,indices
 
 
+def clean_print(v,n,u,w,f,key):
+    """Repair the printed shell in welded space without joining UV islands."""
+    points, ids = np.unique(v,axis=0,return_inverse=True)
+    tri = ids.ravel()[f]
+    # Remove the loose triangular fin and *both* sides of zero-thickness
+    # doubled faces. Keeping either side would introduce open edges.
+    keep = np.ones(len(f),bool)
+    keep[6347 if key=='gomez' else 6299] = False
+    if key=='gomez':
+        # These are the two four-face edges of the pinned collar scan.
+        for a,b in [(2408,2413),(3143,3160)]:
+            points[a] = (points[a]+points[b])*.5
+            tri[tri==b] = a
+        keep &= np.diff(np.sort(tri,axis=1),axis=1).min(1)>0
+        _, inv, counts = np.unique(np.sort(tri,axis=1),axis=0,return_inverse=True,return_counts=True)
+        keep &= counts[inv.ravel()]==1
+    tri, f = tri[keep], f[keep]
+    # Pinched corners: two closed fans touch at just one vertex. Give
+    # each its own center with a sub-millimeter inset into its own fan.
+    for a in ([2408,3143] if key=='gomez' else [3119]):
+        rows,cols = np.where(tri==a)
+        links = {tri[r,(c+1)%3]:r for r,c in zip(rows,cols)}
+        while links:
+            seed = min(links)
+            b = seed
+            fan = []
+            while b in links:
+                r = links.pop(b)
+                fan.append(r)
+                b = tri[r,(tri[r].tolist().index(a)+2)%3]
+            assert seed==b
+            if links:
+                away = points[tri[fan]].mean((0,1))-points[a]
+                faces = tri[fan]
+                faces[faces==a] = len(points)
+                tri[fan] = faces
+                points = np.vstack([points,points[a]+unit(away)*.0007])
+
+    # Collapse needle triangles in disjoint neighborhoods. Only contract
+    # short edges with two common neighbors. Preserve orientation, high
+    # curvature and the artist's separate UVs on both sides of a cut.
+    for _ in range(3):
+        corners = points[tri]
+        edges = corners[:,[1,2,0]]-corners
+        lengths = np.linalg.norm(edges,axis=2)
+        normals = np.cross(edges[:,0],edges[:,1])
+        area = np.linalg.norm(normals,axis=1)
+        aspect = lengths.max(1)**2/np.maximum(area,1.e-10)
+        around = [set() for _ in points]
+        for i,t in enumerate(tri.tolist()):
+            for j in t:
+                around[j].add(i)
+        busy = set()
+        delete = set()
+        for i in np.argsort(-aspect):
+            k = lengths[i].argmin()
+            if lengths[i,k]>.008 or (aspect[i]<6. and lengths[i,k]>.0024):
+                continue
+            a,b = tri[i,k],tri[i,(k+1)%3]
+            if a in busy or b in busy:continue
+            left = set(tri[list(around[a])].ravel())
+            right = set(tri[list(around[b])].ravel())
+            shared = around[a]&around[b]
+            if len(shared)!=2 or len(left&right)!=4:continue
+            ring = sorted((around[a]|around[b])-shared)
+            if not ring:continue
+            patch = tri[ring]
+            coords = points[patch]
+            mid = (points[a]+points[b])*.5
+            coords[(patch==a)|(patch==b)] = mid
+            new = np.cross(coords[:,1]-coords[:,0],coords[:,2]-coords[:,0])
+            if np.any((unit(new)*unit(normals[ring])).sum(1)<.84):continue
+            if np.any(np.linalg.norm(new,axis=1)<area[ring]*.19):continue
+            points[a] = mid
+            tri[ring] = np.where(patch==b,a,patch)
+            delete.update(shared)
+            busy.update(left|right)
+        rows = sorted(delete)
+        tri,f = np.delete(tri,rows,axis=0),np.delete(f,rows,axis=0)
+    # Ease nearly collinear slivers away from their longest edge. A tiny
+    # offset is enough to keep the face from flipping when a cuff bends.
+    budget = np.full(len(points),.00125)
+    rings = [[] for _ in points]
+    for i,t in enumerate(tri):
+        for a in t:
+            rings[a].append(i)
+    for _ in range(2):
+        corners = points[tri]
+        lengths = np.linalg.norm(corners[:,[1,2,0]]-corners,axis=2)
+        for i in np.argsort(lengths.max(1)):
+            k = lengths[i].argmax()
+            a,b,c = tri[i,[k,(k+1)%3,(k+2)%3]]
+            ab = points[b]-points[a]
+            mid = points[a]+ab*(ab@(points[c]-points[a]))/(ab@ab)
+            away = points[c]-mid
+            target = min(budget[c],np.linalg.norm(ab)/26.-np.linalg.norm(away))
+            if target<=0.:continue
+            block = tri[rings[c]]
+            v0 = points[block]
+            v1 = v0.copy()
+            v1[block==c] += unit(away)*target
+            def cross(q):
+                return np.cross(q[:,1]-q[:,0],q[:,2]-q[:,0])
+            before,after = cross(v0),cross(v1)
+            if np.any((before*after).sum(1)<.74*(before*before).sum(1)):continue
+            budget[c] -= target
+            points[c] += unit(away)*target
+    # Verify closed oriented edges on geometry, before expanding UV seams.
+    directed = np.column_stack([tri.ravel(),tri[:,[1,2,0]].ravel()])
+    assert len(np.unique(directed,axis=0))==len(directed)
+    assert np.all(np.unique(np.sort(directed,axis=1),axis=0,return_counts=True)[1]==2)
+    pairs, index = np.unique(np.column_stack([tri.ravel(),f.ravel()]),axis=0,return_inverse=True)
+    vertex, original = pairs.T
+    return points[vertex],n[original],u[original],w[original],index.reshape(-1,3)
+
+
+def four_weights(rig,names,p,skin):
+    """Fit the four-influence mobile skin to the eight original actions.
+
+    Eliminate the cheapest constraint at each step under a sum-to-one
+    constraint. Ranking weights by size alone can visibly shift a cuff since
+    two nearby bones often travel together while a third travels much farther.
+    """
+    xyz = np.column_stack([p[:,0],-p[:,2],p[:,1],np.ones(len(p))])
+    bones = [rig.pose.bones[name] for name in names]
+    inverse = [b.bone.matrix_local.inverted() for b in bones]
+    motions = []
+    rig.animation_data.use_nla = False
+    for action in bpy.data.actions:
+        rig.animation_data.action = action
+        for frame in np.linspace(*action.frame_range,9):
+            bpy.context.scene.frame_set(int(frame),subframe=float(frame%1))
+            motions.append([np.array(b.matrix @ inv)[:3] for b,inv in zip(bones,inverse)])
+    assert len(motions)==72
+    maps = np.array(motions)
+    basis = np.argsort(-skin,axis=1,kind='stable')[:,:8]
+    rows = np.flatnonzero(np.count_nonzero(skin,axis=1)>4)
+    for start in range(0,len(rows),192):
+        ids = rows[start:start+192]
+        k = basis[ids]
+        grid = np.arange(len(ids))
+        w = skin[ids[:,None],k]
+        # The Gram matrix measures pose error. The small regularizer also
+        # preserves controls used only by live gestures or secondary motion.
+        samples = np.einsum('fpkij,pj->pfik',maps[:,k],xyz[ids])
+        samples -= samples[:,:,:,0:1].copy()
+        gram = np.einsum('pfik,pfil->pkl',samples,samples)/len(maps)
+        inv = np.linalg.inv(gram+np.eye(8)*.00065)
+        sums = inv.sum(2)
+        inv -= sums[:,:,None]*sums[:,None,:]/sums.sum(1)[:,None,None]
+        active = np.ones_like(w,dtype=bool)
+        for _ in range(4):
+            costs = w*w / np.maximum(1.e-14,np.diagonal(inv,axis1=1,axis2=2))
+            drop = np.argmin(np.where(active,costs,np.inf),axis=1)
+            col = inv[grid,drop]
+            unit = col / col[grid,drop,None]
+            w -= unit*w[grid,drop,None]
+            inv -= unit[:,:,None]*col[:,None,:]
+            active[grid,drop] = False
+        assert w.min()>-1.e-7
+        skin[ids[:,None],k] = np.where(active,w,0.)
+    assert np.max(np.count_nonzero(skin,axis=1))<=4
+    assert np.allclose(skin.sum(1),1.)
+
+
+def fit_traveller(key, v, n, u, w, f, names, rig):
+    """Retessellate long strips on the bending sleeves and paint in bind space."""
+    dog = key == 'gomez'
+    # Mark edges by POSITION, so a UV cut gets exactly the same split on
+    # both sides. Keep each side's own UVs and split normals at the midpoint.
+    v,n,u,w,f = clean_print(v,n,u,w,f,key)
+    old = np.concatenate([f[:,[0,1]], f[:,[1,2]], f[:,[2,0]]])
+    a, b = np.unique(np.sort(old,axis=1),axis=0).T
+    x, y, z = ((v[a]+v[b])*.5).T
+    mask = (y > .31) & (y < .64) & (z > -.11) & (abs(x) > .11) if dog else (
+        (y > .34) & (y < .63) & (z > .14))
+    length = np.linalg.norm(v[a]-v[b],axis=1)
+    refine = mask & (length > (.067 if dog else .052))
+    if not dog:
+        refine |= (abs(x+.067)<.048) & (abs(z+.139)<.047) & (y<.216) & (length>.022)
+    a, b = np.array([a,b])[:,refine]
+    cuts = {(i,j):k+len(v) for k,(i,j) in enumerate(zip(a,b))}
+    tris = []
+    for tri in f.tolist():
+        work = [tri]
+        for i,j in pairwise(tri):
+            m = cuts.get((min(i,j),max(i,j)))
+            if m is None:
+                continue
+            t = next(row for row in work if i in row and j in row)
+            work.remove(t)
+            k = next(k for k in t if k not in (i,j))
+            work.extend([[i,m,k],[m,j,k]])
+        tris.extend(work)
+    f = np.array(tris)
+    def split(arr):
+        return np.concatenate([arr,(arr[a]+arr[b])*.5])
+    v, n, u, w = split(v), unit(split(n)), split(u), split(w)
+
+    p, ids = np.unique(v, axis=0, return_inverse=True)
+    ids = ids.ravel()
+    skin = np.zeros((len(p),len(names)))
+    np.add.at(skin,ids,w)
+    skin /= skin.sum(1,keepdims=True)
+    x,y,z = p.T
+    eye = np.eye(len(names))
+    def joint(name):
+        return eye[names.index(name)]
+    def between(a,b,fraction):
+        return joint(a) + (joint(b)-joint(a))*fraction[:,None]
+    def paint(amount,control):
+        skin[:] += (control-skin)*amount[:,None]
+
+    if dog:
+        # The brush curves out on his left. Keep the frayed right coat
+        # panel on the waist, including the back of the patch pocket.
+        brush = smooth(-.135,-.27,z)*smooth(.08,-.17,x)
+        brush = np.maximum(brush,smooth(-.17,-.26,x)*smooth(-.084,-.178,z))
+        hem = smooth(.126,.195,y)*smooth(.51,.36,y)*smooth(.01,-.12,z)
+        paint(hem*(1.-brush)*smooth(.089,.166,np.maximum(abs(x),-z)),between('hips','spine',smooth(.33,.51,y)))
+        # Recover the previously collapsed sleeve between lapel and cuff.
+        left = smooth(.076,.172,-x)*smooth(.364,.45,y)*smooth(.68,.50,y)
+        left *= smooth(-.14,-.02,z)*smooth(.175,.061,z)
+        paint(left,between('upperarm.L','forearm.L',smooth(.615,.474,y)))
+        paint(smooth(.76,.815,y),joint('head'))
+        for side,xx in [('L',.079-x),('R',x-.079)]:
+            # The brim is below the ear tips. Don't let ear flicks lift the hat.
+            ear = smooth(.112,.156,xx)*smooth(.837,.892,y)*smooth(.179,.135,z)
+            paint(ear,joint('ear.'+side))
+        active = smooth(.07,.16,y)*smooth(.70,.51,y)
+        active = np.maximum(active,smooth(.77,.85,y)*.42)
+    else:
+        # The bull's back leans forward. Project onto its inclined centerline
+        # to separate the belt and trunk from the jiggling underside.
+        axis = y + .62*z
+        trunk = between('hips','spine',smooth(.29,.51,axis))
+        trunk += (joint('chest')-trunk)*smooth(.45,.638,axis)[:,None]
+        # The old jiggle group reached his belt and his left forearm but
+        # missed the dangling part entirely. Return it to the pelvis first.
+        j = names.index('jiggle')
+        skin[:] += skin[:,j,None]*(trunk-joint('jiggle'))
+        lift = smooth(.15,.335,y)*smooth(.71,.576,y)*smooth(-.225,-.074,z)
+        paint(lift,trunk)
+        # The straight-on scan is asymmetric. The left wrap is in front
+        # of his belly and the right sits outside it. Grade each separately.
+        for side,cx,cz in [('L',-.144,.286),('R',.23,.218)]:
+            if side=='L':
+                outer = smooth(.087,-.015,x)*smooth(.10,.24,z)
+                end = smooth(.283,.397,z)*smooth(.15,.062,x)
+            else:
+                outer = smooth(.14,.234,x)*smooth(.041,.175,z)
+                end = smooth(.209,.319,z)*smooth(.136,.218,x)
+            outer *= smooth(.369,.475,y)*smooth(.662,.55,y)
+            end *= smooth(.593,.501,y)
+            roll = smooth(cz-.13,cz+.042,z)
+            paint(outer,between('upperarm.'+side,'forearm.'+side,roll))
+            hoof = smooth(cz+.027,cz+.133,z)
+            paint(end,between('forearm.'+side,'front_hoof.'+side,hoof))
+            ear = smooth(.108,.18,abs(x-.048))*smooth(.735,.817,y)*smooth(.878,.827,y)
+            ear *= smooth(.031,.113,z)*smooth(.369,.308,z)*smooth(.13,.035,abs(x-cx))
+            paint(ear,joint('ear.'+side))
+        neck = smooth(.088,.171,y)*smooth(.21,.064,abs(x+.067))*smooth(.186,.083,abs(z+.139))*smooth(.348,.198,y)
+        paint(neck,joint('hips'))
+        active = np.maximum(smooth(.077,.193,y)*smooth(.72,.54,y),smooth(.72,.79,y)*.25)
+
+    # Local relaxation follows the surface, not Euclidean proximity. Don't
+    # diffuse through air from a raised wrist into the muzzle. Lock the pads.
+    tri = ids[f]
+    e = np.column_stack([tri.ravel(),tri[:,[1,2,0]].ravel()])
+    a,b = np.unique(np.vstack((e,e[:,::-1])),axis=0).T
+    alpha = np.minimum(1.,.028/np.maximum(.001,np.linalg.norm(p[a]-p[b],axis=1)))
+    alpha /= np.bincount(a,alpha,minlength=len(p))[a]
+    for _ in range(7 if dog else 10):
+        mean = np.zeros_like(skin)
+        np.add.at(mean,a,skin[b]*alpha[:,None])
+        skin += (mean-skin)*(.54*active[:,None])
+    if not dog:
+        # Seed just the underside at the REAL offset pivot. Grade the neck
+        # into the hip, never blend it into either kicking rear leg.
+        detail = (abs(x+.067)<.041) & (abs(z+.139)<.043) & (y>.13) & (y<.21)
+        pivot = smooth(.106,.143,y)*smooth(.269,.195,y)*smooth(.106,.042,abs(x+.067))*smooth(.119,.042,abs(z+.139))
+        paint(pivot,joint('hips'))
+        paint(detail.astype(float),between('hips','jiggle',smooth(.211,.163,y)))
+        assert (skin[:,j]>.90).sum()>=14 and np.all(skin[y>.22,j]<1e-6)
+    keep = np.argsort(-skin,axis=1,kind='stable')
+    np.put_along_axis(skin,keep[:,8:],0.,axis=1)
+    assert skin.sum(1).min()>.88
+    skin /= skin.sum(1,keepdims=True)
+    # Keep the eight-way transfer where Gomez's coat, arms and tail
+    # overlap. Reducing that region distorts the spin and switchback.
+    if not dog:
+        four_weights(rig,names,p,skin)
+    return v,n,u,skin[ids],f
+
+
 def export_body(source, dest, key):
     data = source.read_bytes()
     if source.resolve()==dest.resolve() or hashlib.sha256(data).hexdigest()!=SOURCES[key]:
@@ -258,7 +558,9 @@ def export_body(source, dest, key):
         np.add.at(w,(np.arange(len(p))[:,None],read('JOINTS_'+k)),read('WEIGHTS_'+k))
     v,n,u = p,read('NORMAL'),read('TEXCOORD_0')
     f = read('indices').reshape(-1,3).astype(int)
-    if key == 'ralph':
+    if key in TRAVELLERS:
+        v,n,u,w,f = fit_traveller(key,v,n,u,w,f,names,rig)
+    elif key == 'ralph':
         v,n,u,w,f = rebuild(v,n,u,w,f,names)
     else:
         w = bear_weights(v,f,w,names)
@@ -331,5 +633,5 @@ def bear_weights(v,f,w,names):
 if __name__ == '__main__':
     out = Path(sys.argv[sys.argv.index('--')+1])
     out.mkdir(exist_ok=True,parents=True)
-    for key in SOURCES:
+    for key in (TRAVELLERS if '--travellers' in sys.argv else ['ralph','bear']):
         export_body(Path('assets/models/folk')/(key+'.glb'),out/(key+'_fitted.glb'),key)

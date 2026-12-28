@@ -4,6 +4,8 @@ extends RefCounted
 const VISUAL_MODIFIER_SCRIPTS := {
 	"res://scripts/face_pose.gd":true,
 	"res://scripts/visual/belton_secondary_spring.gd":true,
+	"res://scripts/visual/traveller_motion.gd":true,
+	"res://scripts/visual/cast_material_motion.gd":true,
 	"res://scripts/visual/walter_beak_motion.gd":true,
 	"res://scripts/visual/hero_ear_motion.gd":true,
 }

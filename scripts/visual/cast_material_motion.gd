@@ -34,7 +34,7 @@ static func _matches(mesh: ArrayMesh, part: MeshInstance3D) -> bool:
 
 
 static func install(model: Node3D, owner_actor: CharacterBody3D, species: String) -> bool:
-	if species not in ["ralph","bear","pom_eye","general_pom_kai"]:
+	if species not in ["ralph","bear","gomez","belton","pom_eye","general_pom_kai"]:
 		return false
 	var rigs := model.find_children("*","Skeleton3D",true,false)
 	if rigs.size()!=1: return false
@@ -42,7 +42,7 @@ static func install(model: Node3D, owner_actor: CharacterBody3D, species: String
 	if sk.has_node("CastMaterials"):return true
 	var hide_mesh: ArrayMesh
 	var fur_mesh: ArrayMesh
-	if species in ["ralph","bear"]:
+	if species in ["ralph","bear","gomez","belton"]:
 		hide_mesh = load(DIR+species+"_hide.res") as ArrayMesh
 	if species!="ralph":
 		fur_mesh = load(DIR+species+"_coat.res") as ArrayMesh
@@ -109,7 +109,7 @@ func step(dt: float, flow: Vector3, kick: Vector3, yaw_rate: float, hit: float) 
 	_fur_v += Vector3(absf(kick.y)*1.76+hit*14.,kick.z*1.65,-kick.x*1.75)
 	var steps := maxi(1,ceili(dt*120.))
 	var h := dt/steps
-	var rate := 13. if key=="bear" else 17.
+	var rate := 13. if key=="bear" else 10.5 if key=="gomez" else 22. if key=="belton" else 17.
 	for i in steps:
 		_cloth_v += ((cloth_goal-_cloth)*rate*rate-_cloth_v*1.12*rate)*h
 		_cloth += _cloth_v*h

@@ -1,4 +1,6 @@
-# Ralph, the Boxing Bear and the snow fighters
+# Cast performance and material motion
+
+## Ralph, the Boxing Bear and the snow fighters
 
 This pass applies to the ordinary Ralph, the ordinary Bear at checkpoints, Pom-Eye and General Pom-Kai. Belton is the bull. The alternate Tarot models and capture actors keep their own rigs. Keep the original source scenes, skeletons, textures, accessories and animation libraries in the project. The fitted skins and coats are derived resources.
 
@@ -47,3 +49,27 @@ SNOW_ROSTER_MODEL=ralph godot --headless --fixed-fps 60 -s tests/snow_enemy_play
 ```
 
 For device review, watch the pocket in a side view, the inverted float from the waterline, both passing gloves, and the staff in a split-screen fight. Confirm near and far fur transitions and frame pacing on the target renderer. Headless runs do not measure GPU cost.
+
+## Ordinary Gomez and Belton
+
+The player and town rigs share fitted surfaces, materials and skeleton bindings. Each instance has its own pose, cloth and fur state. The player measures the original body for centering and collision before dressing it. Only the matching ordinary NPC role installs these surfaces. Selecting a Tarot, an enemy, or the mountain Bear does not select Belton.
+
+Gomez shivers, rubs his paws and reaches for the fire during his existing barrel routine. Moving away releases the gesture. His lope, Sled Spin and Switchback have separate head, wrist, ear and tail accents. Belton keeps his square stance, feints with both cuffs forward and winds up the playable Rising Cross. His rescue jab skips that windup. Gloves still require the power-up. The guard is visual. No new damage, immunity window, controls, network messages or unlocks are introduced.
+
+Both print sources had pinched connections and an extra triangular flap. The Blender pass repairs the shell in position space, retains UV splits, subdivides long bend strips and assigns identical weights at UV seams. The fitted bodies retain all 27 wolf joints and 26 bull joints. Belton uses four influences per point fitted against the original actions. Gomez keeps eight where the moving coat, arms and tail overlap. Both coats have two reduced detail levels and a shorter draw range in the light world.
+
+Belton's existing jiggle bone has a new weighted core under the actual pelvis attachment. The bounded pendulum uses local gravity, motion of the hips and lead arm, and a landing impulse. It swings farther fore and aft than sideways. The belt, hooves and tail have separate influences. Teleports and hidden actors reset the simulation. This is a cosmetic constraint with angular stops, without per-triangle collisions.
+
+Run from the project root with the same Blender and Godot versions as above. The two flags below select just this pair. Keep the intermediate GLBs local.
+
+```sh
+blender --background --factory-startup --python-exit-code 1 --python tools/blender/fit_cast_bodies.py -- fitted_tmp --travellers
+godot --headless --editor --import
+godot --headless -s tools/rig/bake_battle_coats.gd -- --write --travellers
+godot --headless --fixed-fps 60 -s tests/traveller_motion_qa.gd
+LIGHT_WORLD=1 godot --headless --fixed-fps 60 -s tests/traveller_motion_qa.gd
+godot --headless --fixed-fps 60 -s tests/roster_moves_qa.gd -- gomez belton
+godot --headless --fixed-fps 60 -s tests/frog_dog_gait_qa.gd
+```
+
+Check a side view of the crossing cuff and nose ring, a rear view on a sudden stop and landing, and the paw spacing at the fire. The automated checks cover the imported shell, bindings, spring limits, independent seats, rest suspension, clip timing and collision dimensions. They run in isolated scenes.

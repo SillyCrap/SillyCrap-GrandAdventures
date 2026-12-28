@@ -248,7 +248,7 @@ func mount_visual(bundle: PackedScene) -> void:
 			var scale_:float=height/maxf(a.size.y,.01)
 			model.scale=Vector3.ONE*scale_
 			model.position=Vector3(-(a.position.x+a.size.x*.5)*scale_,-a.position.y*scale_,-(a.position.z+a.size.z*.5)*scale_)
-	if def.model in ["ralph","bear"]:
+	if def.model in ["ralph","bear"] or (def.model in ["gomez","belton"] and role==def.model):
 		preload("res://scripts/visual/cast_material_motion.gd").install(model,self,def.model)
 	Anime.toonify(model)
 	_tint(def)
@@ -269,6 +269,8 @@ func mount_visual(bundle: PackedScene) -> void:
 	if model_key == "jui_herder":
 		preload("res://scripts/visual/jawu_pipe_contact.gd").attach(model, anim)
 		if role=="herder":_stick() # same stick on the real guest replica, no new hermit
+	if model_key=="gomez" and role=="gomez":
+		preload("res://scripts/visual/frog_dog_gait.gd").apply(anim,_find_skeleton(model),model_key)
 	has_walk_style = TOWN_WALK.STYLES.has(model_key)
 	if has_walk_style:
 		walk_style = TOWN_WALK.STYLES[model_key]
@@ -2827,7 +2829,8 @@ func _animate(dt: float) -> void:
 			pitch = -0.12
 			yaw_wig = sin(clock * 1.5) * 0.2
 		"sit":
-			bob = sin(clock * 1.1) * 0.008 * height
+			# His shoulders shiver above stationary paws at the barrel.
+			if role!="gomez":bob = sin(clock * 1.1) * 0.008 * height
 		"sleep":                                                       # big slow breaths
 			bob = 0.0
 			squash = sin(clock * 0.9) * 0.05

@@ -335,16 +335,22 @@ func setup(kind, player_prefix: String) -> void:
 		model = (load(rig_path) as PackedScene).instantiate()
 	if def.get("folk", false):
 		model.scale = Vector3.ONE * float(def.get("height", 1.0))   # the folk are made 1 m tall
-	if who == "ralph":
-		preload("res://scripts/visual/cast_material_motion.gd").install(model,self,who)
+	# Measure these two before adding cosmetic geometry. Even a long fur
+	# tuft must not shift the actor origin or change the gameplay collider.
+	var traveller := who in ["gomez","belton"]
+	if traveller:
+		_fit_model()
+	if traveller or who == "ralph":
+		var installed := preload("res://scripts/visual/cast_material_motion.gd").install(model,self,who)
+		if not installed and who=="belton":
+			load("res://scripts/visual/belton_boxer_skin.gd").install(model)
 	if who == "ram":
 		preload("res://scripts/visual/granny_cane_skin.gd").install(model)
-	if who == "belton":
-		preload("res://scripts/visual/belton_boxer_skin.gd").install(model)
 	if who!="super_slug":
 		Anime.toonify(model)                                       # cel shading and an ink outline
 	model_root.add_child(model)
-	_fit_model()
+	if not traveller:
+		_fit_model()
 	box.size.y = body_h * 0.9
 	shape.position.y = body_h * 0.45
 	box_h = box.size.y
