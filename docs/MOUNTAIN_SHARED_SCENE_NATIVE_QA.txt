@@ -1,0 +1,37 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS new explicit shared group
+PASS cannot impersonate active group or start exclusive
+PASS two distinct trusted seats
+PASS duplicate actor refused
+PASS foreign token denied
+PASS native actual floor both bodies
+PASS seat alias denied
+PASS P1 native physical blade approach
+PASS native blade contact impacts P1 only
+PASS P1 entry recovery does not move P2
+PASS P2 native blade approach
+PASS P2 traverses actual safe blade bridge
+PASS group first bridge advances only P2 personal crossing
+PASS P2 native wind approach
+PASS P2 actual wind danger area
+PASS actual gust recovery P2 only
+PASS P2 refuge recovery cannot grant P1 traversal
+PASS P1 native retry approach
+PASS P1 actual first crossing
+PASS both seats own actual first crossings
+PASS P1 native second approach
+PASS P1 actual second safe crossing
+PASS shared portcullis opens, P2 still owes personal wind crossing
+PASS P1 native actual shrine approach
+PASS absent actual combat fails closed, fan visible
+PASS shared guard cannot downgrade
+PASS late spectator membership no reward
+PASS late spectator cannot claim or alias
+PASS independent member removal preserves shared puzzle
+PASS remaining seat ownership/personal progress retained
+PASS last member releases shared room
+PASS last exit resets physical puzzle
+PASS fresh empty group abort clean
+PASS zero synthetic receipts
+Mountain shared genuine scene 34/34 passed

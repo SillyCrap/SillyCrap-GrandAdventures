@@ -31,7 +31,7 @@ for name in ['review_main.gd','framed_gateway_review.gd','review_net_bridge.gd',
 (out/'tests').mkdir()
 shutil.copyfile(here/'knives_review_qa.gd.review',out/'tests/knives_review_qa.gd')
 shutil.copyfile(here/'capture_knives_native.gd.review',out/'tests/capture_knives_native.gd')
-for name in ['capture_environment_native.gd','knives_environment_geometry_qa.gd','knives_original_pack_qa.gd','knives_original_pack_edge_qa.gd','knives_mesh_census.gd','knives_guardian_site_qa.gd']:
+for name in ['capture_environment_native.gd','knives_environment_geometry_qa.gd','knives_original_pack_qa.gd','knives_original_pack_edge_qa.gd','knives_mesh_census.gd','knives_guardian_site_qa.gd','mountain_shared_scene_qa.gd','mountain_of_knives_native_qa.gd']:
  shutil.copyfile(here/(name+'.review'),out/'tests'/name)
 shutil.copyfile(here/'project.godot.review',out/'project.godot')
 print("Isolated review built. Native import then run standalone. No campaign edits:",out)

@@ -54,6 +54,7 @@ var _pitch:Array[float]=[]
 var _gear_drives:Array[Array]=[[],[],[],[]]
 var _shuttle:Node3D
 var _shuttle_home:Vector3
+var _safe_markers:Array[Marker3D]=[]
 var _entry:Marker3D
 var _exit:Marker3D
 var _clock:=0.0
@@ -132,13 +133,104 @@ func combat_reward_ready(seat:int=0,actor:Node3D=null)->bool:
 func campaign_combat_reward_ready(seat:int,actor:Node3D,visit_key:String)->bool:
  return _reward_guard.campaign_ready(self,"weaver_maidens_loom",seat,actor,visit_key)
 
+## Opt-in collective Weaver lease. Physical bridges, rollers and fabric are
+## one shared mechanism. Enter tokens and safe landing/press/claim state are
+## independently authenticated for every admitted actor.
+var _group_key: String=""
+var _group_members:Dictionary={}
+var _group_admitted:Dictionary={}
+var _group_claims:Dictionary={}
+var _group_press:Dictionary={}
+var _group_safe:Dictionary={}
+
+func begin_shared_group(key:String)->bool:
+ if not _built or _owner!=0 or not _group_key.is_empty() or key.is_empty():return false
+ _reward_guard.reset_visit(self,"weaver_maidens_loom")
+ _reset()
+ _group_key=key;_group_members.clear();_group_admitted.clear();_group_claims.clear();_group_press.clear();_group_safe.clear()
+ require_campaign_combat(key)
+ return true
+
+func abort_empty_shared_group(key:String)->bool:
+ if _group_key.is_empty() or key!=_group_key or not _group_members.is_empty():return false
+ _end_shared_group()
+ return true
+
+func add_shared_member(key:String,seat:int,actor:CharacterBody3D,enter_token:int,reward_eligible:bool)->bool:
+ if _group_key.is_empty() or key!=_group_key or seat<1 or seat>5 or enter_token<=0 or _group_members.has(seat) or not is_instance_valid(actor) or not actor.is_inside_tree() or actor.get_world_3d()!=get_world_3d():return false
+ var admitted:Dictionary=_group_admitted.get(seat,{})
+ if not admitted.is_empty() and int(admitted.actor)!=actor.get_instance_id():return false
+ for member:Dictionary in _group_admitted.values():
+  if int(member.actor)==actor.get_instance_id() and admitted.is_empty():return false
+ # An actor who entered before completion may retry; a fresh spectator can
+ # never promote themselves after the decks and encounter are complete.
+ var eligible:bool=bool(admitted.reward_eligible) if not admitted.is_empty() else reward_eligible and not shared_challenge_complete(key)
+ _group_members[seat]={"actor":actor.get_instance_id(),"token":enter_token,"reward_eligible":eligible}
+ var encounter:=_reward_guard._current(self,"weaver_maidens_loom")
+ if is_instance_valid(encounter) and not encounter.add_group_seat(seat,actor,key):
+  _group_members.erase(seat);return false
+ if admitted.is_empty():_group_admitted[seat]={"actor":actor.get_instance_id(),"reward_eligible":eligible}
+ _group_press[seat]=float(actor.last_interact_t) if "last_interact_t" in actor and is_finite(float(actor.last_interact_t)) else -INF
+ _group_safe[seat]=0
+ _update_shared_tool()
+ return true
+
+func shared_member_valid(key:String,seat:int,actor:CharacterBody3D,enter_token:int)->bool:
+ var member:Dictionary=_group_members.get(seat,{})
+ return not _group_key.is_empty() and key==_group_key and not member.is_empty() and is_instance_valid(actor) and actor.is_inside_tree() and actor.get_world_3d()==get_world_3d() and int(member.actor)==actor.get_instance_id() and int(member.token)==enter_token
+
+func shared_reward_eligible(key:String,seat:int,actor:CharacterBody3D,enter_token:int)->bool:
+ return shared_member_valid(key,seat,actor,enter_token) and bool(_group_members[seat].get("reward_eligible",false))
+
+func _all_strands_ready()->bool:
+ for i:int in range(4):
+  if not _deployed[i] or _amount[i]<.99:return false
+ return true
+
+func shared_challenge_complete(key:String)->bool:
+ return not _group_key.is_empty() and key==_group_key and _all_strands_ready() and combat_reward_ready()
+
+func shared_group_key()->String:return _group_key
+func shared_member_seats()->Array:return _group_members.keys().duplicate()
+func shared_claimed(seat:int)->bool:return _group_claims.has(seat)
+
+func remove_shared_member(key:String,seat:int,actor:CharacterBody3D,enter_token:int)->bool:
+ if not shared_member_valid(key,seat,actor,enter_token):return false
+ var encounter:=_reward_guard._current(self,"weaver_maidens_loom")
+ if is_instance_valid(encounter):encounter.remove_seat(seat)
+ _group_members.erase(seat);_group_press.erase(seat);_group_safe.erase(seat)
+ if _group_members.is_empty():_end_shared_group()
+ else:_update_shared_tool()
+ return true
+
+func _end_shared_group()->void:
+ _reward_guard.reset_visit(self,"weaver_maidens_loom")
+ _group_key="";_group_members.clear();_group_admitted.clear();_group_claims.clear();_group_press.clear();_group_safe.clear()
+ _reset()
+
+func _update_shared_tool()->void:
+ if _group_key.is_empty():return
+ _finished=not _group_members.is_empty()
+ for slot:int in _group_members:
+  if bool(_group_members[slot].get("reward_eligible",false)) and not _group_claims.has(slot):_finished=false;break
+ if is_instance_valid(_shuttle):_shuttle.visible=not _finished
+
+func _shared_actor(seat:int,actor:Node3D)->bool:
+ if not is_instance_valid(actor):return false
+ var member:Dictionary=_group_members.get(seat,{})
+ return not _group_key.is_empty() and not member.is_empty() and int(member.actor)==actor.get_instance_id()
+
+func _record_safe(seat:int,index:int)->void:
+ if _group_key.is_empty():_last_safe=index
+ else:_group_safe[seat]=index
+
 func begin(seat:int)->bool:
- if not _built or seat<1 or seat>5 or _owner!=0:return false
+ if not _built or seat<1 or seat>5 or _owner!=0 or not _group_key.is_empty():return false
  _reward_guard.reset_visit(self,"weaver_maidens_loom")
  _reset();_owner=seat;return true
 
 func end(seat:int)->bool:
- if seat==0 or seat!=_owner:return false
+ if seat==0 or seat!=_owner or not _group_key.is_empty():return false
  _reward_guard.reset_visit(self,"weaver_maidens_loom")
  _owner=0;_reset();return true
 
@@ -146,41 +238,71 @@ func entry_position()->Vector3:return _entry.global_position
 func exit_position()->Vector3:return _exit.global_position
 
 func fall_recovery_position(seat:int,actor:Node3D)->Variant:
- if _owner==0 or seat!=_owner or not is_instance_valid(actor) or not actor.is_inside_tree():return null
+ if not is_instance_valid(actor) or not actor.is_inside_tree():return null
+ var grouped:=not _group_key.is_empty()
+ if (grouped and not _shared_actor(seat,actor)) or (not grouped and (_owner==0 or seat!=_owner)):return null
  if actor.get_world_3d()!=get_world_3d():return null
- if _bound_actor_id!=0 and actor.get_instance_id()!=_bound_actor_id:return null
+ if not grouped and _bound_actor_id!=0 and actor.get_instance_id()!=_bound_actor_id:return null
  var p:=to_local(actor.global_position)
  if p.y>-2.0 or absf(p.x)>34.0 or absf(p.z)>33.:return null
- # Recovery returns to last actual island stood on. Never skip an unbuilt route.
+ # Recovery returns to that actor's last supported actual island. A combat
+ # knockout remains the coordinator's existing outside-checkpoint return.
  if _reward_guard.combat_fall(self,"weaver_maidens_loom",seat,actor):return null
- return entry_position()+Vector3.UP*.01 if _last_safe==0 else to_global(SITE[_last_safe]+Vector3(0,.08,2.8))
+ var safe:=int(_group_safe.get(seat,0)) if grouped else _last_safe
+ return entry_position()+Vector3.UP*.01 if safe==0 else to_global(SITE[safe]+Vector3(0,.08,2.8))
+
+## Return only the exact authored dry marker for that admitted actor's
+## current safe island; the coordinator independently ray-tests the floor,
+## capsule clearance and candidate match. No saved checkpoint mutation.
+func hazard_recovery_marker(seat:int,actor:Node3D,candidate:Vector3)->Node3D:
+ if not candidate.is_finite() or not is_instance_valid(actor) or not actor.is_inside_tree() or actor.get_world_3d()!=get_world_3d():return null
+ var grouped:=not _group_key.is_empty()
+ if (grouped and not _shared_actor(seat,actor)) or (not grouped and (_owner==0 or seat!=_owner)):return null
+ if not grouped and _bound_actor_id!=0 and actor.get_instance_id()!=_bound_actor_id:return null
+ var safe:=int(_group_safe.get(seat,0)) if grouped else _last_safe
+ if safe<0 or safe>=_safe_markers.size():return null
+ var marker:=_safe_markers[safe]
+ if not is_instance_valid(marker) or marker.global_position.distance_to(candidate)>.04:return null
+ return marker
 
 func interact(seat:int,actor:Node3D)->String:
- if _owner==0 or seat!=_owner or _finished or not is_instance_valid(actor) or not actor is CharacterBody3D:return ""
+ if not is_instance_valid(actor) or not actor is CharacterBody3D:return ""
+ var grouped:=not _group_key.is_empty()
+ if (grouped and not _shared_actor(seat,actor)) or (not grouped and (_owner==0 or seat!=_owner or _finished)):return ""
  if not actor.is_inside_tree() or actor.get_world_3d()!=get_world_3d() or not actor.is_on_floor():return ""
- if _bound_actor_id!=0 and actor.get_instance_id()!=_bound_actor_id:return ""
+ if not grouped and _bound_actor_id!=0 and actor.get_instance_id()!=_bound_actor_id:return ""
  if "last_interact_t" in actor:
   var stamp:=float(actor.last_interact_t)
-  if not is_finite(stamp) or (actor.get_instance_id()==_last_actor_id and stamp<=_last_interact_t):return ""
-  _last_actor_id=actor.get_instance_id();_last_interact_t=stamp
+  if not is_finite(stamp):return ""
+  if grouped:
+   if stamp<=float(_group_press.get(seat,-INF)):return ""
+   _group_press[seat]=stamp
+  else:
+   if actor.get_instance_id()==_last_actor_id and stamp<=_last_interact_t:return ""
+   _last_actor_id=actor.get_instance_id();_last_interact_t=stamp
+ if grouped and _group_claims.has(seat):return ""
  var p:=to_local(actor.global_position)
  for i in range(4):
   if Vector2(p.x-LEVER_POS[i].x,p.z-LEVER_POS[i].z).length()>1.85 or absf(p.y-LEVER_POS[i].y)>.75:continue
   if not _clear_actor_to(actor,to_global(LEVER_POS[i]+Vector3.UP*.85)):continue
-  # Selector is a physical valve/detent: it redirects one color and drives
-  # its corresponding loom. No collection counts or timer-only puzzles.
-  # Earlier deployed links provide true access; prevent forged teleports.
+  # Selector is a physical valve/detent, not a collection counter.
   if i>0 and _amount[i-1]<.99:return ""
   if absf(_amount[i]-(1.0 if _deployed[i] else 0.0))>.01:return "loom_in_motion"
-  # Only extend or retract from the source island. Nothing retracts under
-  # the player when they are standing at the lever on safe stone.
-  # Downstream links depend on tension from prior pulley: no chain break.
+  # Shared detents are one-way for the group: nobody can retract a bridge
+  # under another traveler on a moving deck or trap them on a later island.
+  if grouped and _deployed[i]:return "strand_tension_locked"
+  # Exclusive original remains reversible when downstream tension permits.
   if _deployed[i] and i<3 and _deployed[i+1]:return "strand_tension_locked"
-  _bound_actor_id=actor.get_instance_id();_last_safe=i;_deployed[i]=not _deployed[i]
+  if not grouped:_bound_actor_id=actor.get_instance_id()
+  _record_safe(seat,i);_deployed[i]=not _deployed[i]
   return "strand_redirected_"+str(i+1) if _deployed[i] else "strand_released_"+str(i+1)
  if Vector2(p.x,p.z+17.1).length()<1.8 and absf(p.y-3.)<.7 and _amount[3]>.99 and _clear_actor_to(actor,_shuttle.global_position):
+  if grouped and (not _all_strands_ready() or not bool(_group_members[seat].get("reward_eligible",false))):return ""
   if not combat_reward_ready(seat,actor):return ""
-  _last_safe=4;_finished=true;_shuttle.hide();dungeon_finished.emit(seat,RECEIPT);return RECEIPT
+  _record_safe(seat,4)
+  if grouped:_group_claims[seat]=true;_update_shared_tool()
+  else:_finished=true;_shuttle.hide()
+  dungeon_finished.emit(seat,RECEIPT);return RECEIPT
  return ""
 
 func _clear_actor_to(actor:CharacterBody3D,point:Vector3)->bool:
@@ -189,13 +311,15 @@ func _clear_actor_to(actor:CharacterBody3D,point:Vector3)->bool:
  return hit.is_empty() or hit.position.distance_to(point)<.65
 
 func update_safe_position(seat:int,actor:CharacterBody3D)->void:
- if seat!=_owner or not actor.is_on_floor() or actor.get_world_3d()!=get_world_3d():return
- if _bound_actor_id!=0 and actor.get_instance_id()!=_bound_actor_id:return
+ if not is_instance_valid(actor) or not actor.is_on_floor() or actor.get_world_3d()!=get_world_3d():return
+ var grouped:=not _group_key.is_empty()
+ if (grouped and not _shared_actor(seat,actor)) or (not grouped and (seat!=_owner or _owner==0)):return
+ if not grouped and _bound_actor_id!=0 and actor.get_instance_id()!=_bound_actor_id:return
  var p:=to_local(actor.global_position)
  for i in range(SITE.size()):
   if i>0 and _amount[i-1]<.98:break
   var d:=p-SITE[i]
-  if absf(d.x)<SIZE[i].x*.5-.4 and absf(d.z)<SIZE[i].y*.5-.4 and absf(d.y)<.5:_last_safe=i
+  if absf(d.x)<SIZE[i].x*.5-.4 and absf(d.z)<SIZE[i].y*.5-.4 and absf(d.y)<.5:_record_safe(seat,i)
 
 func _reset()->void:
  _finished=false;_last_actor_id=0;_bound_actor_id=0;_last_interact_t=-INF;_last_safe=0
@@ -229,6 +353,9 @@ func _physics_process(delta:float)->void:
 
 func _marker_platforms()->void:
  _entry=Marker3D.new();_entry.name="EntryMarker";add_child(_entry);_entry.position=SITE[0]+Vector3(0,.07,.7)
+ _safe_markers=[_entry]
+ for i:int in range(1,SITE.size()):
+  var safe:=Marker3D.new();safe.name="TemporaryIslandHazardMarker_"+str(i);add_child(safe);safe.position=SITE[i]+Vector3(0,.08,2.8);_safe_markers.append(safe)
  # Canonical framed doorway: dry entry pad is 1.6m directly in +Z local
  # of the rear-facing exit marker. Set site transforms before tree entry.
  _exit=Marker3D.new();_exit.name="ExitGate";add_child(_exit);_exit.position=SITE[0]+Vector3(0,.07,2.3);_exit.rotation.y=PI

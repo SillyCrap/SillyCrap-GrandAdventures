@@ -19,7 +19,7 @@
   "scripts/dimension_anime_fx.gd": "9446c5837f1b68d0768225d3de24ec6fa906bed80890740dd909cc9675340942",
   "scripts/dungeons/dungeon_enemy_encounter.gd": "73339ccb33087b767177a3aedb73e7fdc0052fa137365d588561ce4b46519725",
   "scripts/dungeons/dungeon_entry_policy.gd": "c6cb3d1277b168b21c65845cbf407418cc172a521ef325686ee1b2bfafb99d9c",
-  "scripts/dungeons/dungeon_portal_controller.gd": "c437fd72e74aedb175bc67492420f64a1838eb7fe75126d073391d2fc668b8e3",
+  "scripts/dungeons/dungeon_portal_controller.gd": "529489835ad5bb6b1f7779284b206bffe47f8ddcb8d0bee21a50c5b2cfa1c06c",
   "scripts/dungeons/dungeon_reward_guard.gd": "0083915acf061c649a972ee6f3246ffc41f4ab49dfdb61557689736836a8ab7a",
   "scripts/dungeons/dungeon_tool_catalog.gd": "c2bfc73ab85d15451177225cb2f4f72bc790cb0ec1ebcabff19c8467a262f51b",
   "scripts/dungeons/dungeon_visit_ledger.gd": "39843c160c5d76a14876d0c424d0ce89cbccc2a0953bdf13e14155ba33e2d238",
@@ -36,7 +36,7 @@
   "scripts/snow_enemy.gd": "b59fd72a0013bb7834371604f81985752224bf88c4de55a5e8fb901f4261760e",
   "scripts/snow_enemy_power_visual.gd": "a7ca3f5f84d5d45a8bec3de7d1b3ae352b439c2cd46d1c9f5f371418a59047dc",
   "scripts/visual/boxing_glove_fit.gd": "5c119833ff7d08fdfd4d86650cdc1777acdd75d802ab51565671c9de485ac4fc",
-  "scripts/dungeons/dungeon_session_coordinator.gd": "390797d56eb8ac4766d4dd79aa6c5fd97277f284a81c0d1c5cf20c65ee3fe0de",
+  "scripts/dungeons/dungeon_session_coordinator.gd": "c0235dd6df6f400ed865820e3ceab5ec2cb547b399dff6de12d12a829aa32d42",
   "scripts/dungeons/dungeon_camera_lighting.gd": "3f275c97efcfa20b295323ea05646c7fde3e039b978c0e6a46481bf12908b095",
   "scripts/dungeons/dungeon_world_breath.gd": "600a5cb3a3571c0811813b0df2c055362685a7c2008ee9c3caf6a6d65caf7d86",
   "shaders/dungeons/world_breath_view.gdshader": "a71d91ac179cc373bccf0109958161823523df6753bcd66bc0e3fad0e09fb619",
@@ -45,5 +45,5 @@
   "tools/dungeon_reward_guard_review/powers.gd.review": "cf2a23df8c492b5c67dc2847c451ff5950eb8c3e61915403105b90f2d48d189d",
   "tools/dungeon_reward_guard_review/power_up.gd.review": "63327ccd960ac76dc0e0dbce19f085798b6ad52f384cab00f30568569586662a",
   "tools/dungeon_reward_guard_review/jui_grove.gd.review": "e004367fd8cced3687de826eaf94349fbf43575012b52f74d39e00772493ed24",
-  "tools/review/hall_portal/review_input_manifest.json": "7bbbae3d4138a5c4a6203d236ba5777448afd06f1006d24895065aa93d3d30bd"
+  "tools/review/hall_portal/review_input_manifest.json": "2959668bb04c9c8a4535e3a0261e003636461ae5c57cd0a0e8e351ee44c2eb0c"
 }

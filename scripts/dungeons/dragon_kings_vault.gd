@@ -109,10 +109,95 @@ func require_campaign_combat(visit_key:String="")->void:
 func combat_reward_ready(seat:int=0,actor:Node3D=null)->bool:
  return _reward_guard.reward_ready(self,"dragon_kings_vault",seat,actor)
 func campaign_combat_reward_ready(seat:int,actor:Node3D,visit_key:String)->bool:
+ if not _group_key.is_empty():
+  if not _shared_actor(seat,actor) or visit_key!=_group_key or not bool(_group_members[seat].get("reward_eligible",false)):return false
  return _reward_guard.campaign_ready(self,"dragon_kings_vault",seat,actor,visit_key)
 
+## Shared Dragon Vault mode is a deliberate controller-owned host group. Individual
+## native enter tokens remain distinct; this key never changes on join/exit.
+var _group_key: String=""
+var _group_members:Dictionary={}
+var _group_claims:Dictionary={}
+var _group_press:Dictionary={}
+var _group_admitted:Dictionary={}
+
+func begin_shared_group(key:String)->bool:
+ if owner_seat!=0 or not _group_key.is_empty() or key.is_empty():return false
+ _reward_guard.reset_visit(self,"dragon_kings_vault")
+ _group_key=key;_group_members.clear();_group_claims.clear();_group_press.clear();_group_admitted.clear()
+ _reset()
+ require_campaign_combat(key)
+ return true
+
+func abort_empty_shared_group(key:String)->bool:
+ if key!=_group_key or not _group_members.is_empty():return false
+ _reward_guard.reset_visit(self,"dragon_kings_vault")
+ _group_key="";_group_claims.clear();_group_press.clear();_group_admitted.clear();_reset()
+ return true
+
+func add_shared_member(key:String,seat:int,actor:CharacterBody3D,enter_token:int,reward_eligible:bool)->bool:
+ if _group_key.is_empty() or key!=_group_key or seat<1 or seat>5 or enter_token<=0 or _group_members.has(seat) or not is_instance_valid(actor) or not actor.is_inside_tree() or actor.get_world_3d()!=get_world_3d():return false
+ for member:Dictionary in _group_members.values():
+  if int(member.actor)==actor.get_instance_id():return false
+ var prior:Dictionary=_group_admitted.get(seat,{})
+ if not prior.is_empty() and (int(prior.actor)!=actor.get_instance_id() or enter_token<=int(prior.token)):return false
+ for old_seat:int in _group_admitted:
+  if old_seat!=seat and int(_group_admitted[old_seat].actor)==actor.get_instance_id():return false
+ # A fresh late member cannot obtain a completed challenge's reward even
+ # if a caller misstates eligibility. An earlier eligible member retains
+ # their entitlement through a legitimate new-token return.
+ var eligible:=reward_eligible and (bool(prior.reward_eligible) if not prior.is_empty() else not shared_challenge_complete(key))
+ _group_members[seat]={"actor":actor.get_instance_id(),"token":enter_token,"reward_eligible":eligible}
+ var encounter:=_reward_guard._current(self,"dragon_kings_vault")
+ if is_instance_valid(encounter) and not encounter.add_group_seat(seat,actor,key):
+  _group_members.erase(seat);return false
+ _group_admitted[seat]={"actor":actor.get_instance_id(),"token":enter_token,"reward_eligible":eligible}
+ _group_press.erase(seat)
+ _update_shared_pearl()
+ return true
+
+func shared_member_valid(key:String,seat:int,actor:CharacterBody3D,enter_token:int)->bool:
+ var member:Dictionary=_group_members.get(seat,{})
+ return not _group_key.is_empty() and key==_group_key and not member.is_empty() and is_instance_valid(actor) and int(member.actor)==actor.get_instance_id() and int(member.token)==enter_token
+
+func shared_reward_eligible(key:String,seat:int,actor:CharacterBody3D,enter_token:int)->bool:
+ return shared_member_valid(key,seat,actor,enter_token) and bool(_group_members[seat].get("reward_eligible",false))
+
+func shared_challenge_complete(key:String)->bool:
+ return not _group_key.is_empty() and key==_group_key and intake and spillway and float_height>=-.07 and bridge_height<.08 and combat_reward_ready()
+
+func shared_group_key()->String:return _group_key
+func shared_member_seats()->Array:return _group_members.keys().duplicate()
+func shared_claimed(seat:int)->bool:return _group_claims.has(seat)
+
+func remove_shared_member(key:String,seat:int,actor:CharacterBody3D,enter_token:int)->bool:
+ if not shared_member_valid(key,seat,actor,enter_token):return false
+ var encounter:=_reward_guard._current(self,"dragon_kings_vault")
+ if is_instance_valid(encounter):encounter.remove_seat(seat)
+ _group_members.erase(seat);_group_press.erase(seat)
+ # Keep group-scoped once-only claim even if the same seat rejoins.
+ if _group_members.is_empty():
+  _reward_guard.reset_visit(self,"dragon_kings_vault")
+  _group_key="";_group_claims.clear();_group_press.clear();_group_admitted.clear()
+  _reset()
+ else:_update_shared_pearl()
+ return true
+
+func _update_shared_pearl()->void:
+ if _group_key.is_empty():return
+ complete=not _group_members.is_empty()
+ for slot:int in _group_members:
+  if bool(_group_members[slot].get("reward_eligible",false)) and not _group_claims.has(slot):complete=false;break
+ if is_instance_valid(pearl):pearl.visible=not complete
+ if is_instance_valid(pearl_light):pearl_light.visible=not complete
+
+func _shared_actor(seat:int,actor:Node3D)->bool:
+ if not is_instance_valid(actor):return false
+ var member:Dictionary=_group_members.get(seat,{})
+ return not _group_key.is_empty() and not member.is_empty() and int(member.actor)==actor.get_instance_id()
+
 func begin(seat:int)->bool:
- if owner_seat!=0 or seat<1 or seat>5:return false
+ if owner_seat!=0 or seat<1 or seat>5 or not _group_key.is_empty():return false
  _reward_guard.reset_visit(self,"dragon_kings_vault")
  owner_seat=seat;_reset()
  return true
@@ -124,9 +209,10 @@ func end(seat:int)->bool:
 func entry_position()->Vector3:return $EntryMarker.global_position
 func exit_position()->Vector3:return $ExitGate.global_position
 func fall_recovery_position(seat:int=0,actor:Node3D=null)->Variant:
- # Frozen Hall adapter callback: only owner in an actual dangerous water/fall state.
+ # Only the admitted individual in an actual dangerous water/fall state.
  if actor==null:return entry_position()
- if seat==0 or seat!=owner_seat or not is_instance_valid(actor) or not actor.is_inside_tree() or actor.get_world_3d()!=get_world_3d():return null
+ if seat==0 or not is_instance_valid(actor) or not actor.is_inside_tree() or actor.get_world_3d()!=get_world_3d():return null
+ if (not _group_key.is_empty() and not _shared_actor(seat,actor)) or (_group_key.is_empty() and seat!=owner_seat):return null
  if to_local(actor.global_position).y>=-.65:return null
  if _reward_guard.combat_fall(self,"dragon_kings_vault",seat,actor):return null
  return entry_position()
@@ -142,12 +228,20 @@ func _sight(actor:CharacterBody3D,p:Vector3)->bool:
  var ray:=PhysicsRayQueryParameters3D.create(actor.global_position+Vector3.UP*.65,at,1,[actor.get_rid()])
  return get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
 func interact(seat:int,actor:Node3D)->String:
- if owner_seat!=seat or seat==0 or complete or not is_instance_valid(actor) or not actor is CharacterBody3D:return ""
+ if not is_instance_valid(actor) or not actor is CharacterBody3D:return ""
+ var grouped:=not _group_key.is_empty()
+ if (grouped and not _shared_actor(seat,actor)) or (not grouped and (owner_seat!=seat or seat==0)):return ""
  if not actor.is_inside_tree() or actor.get_world_3d()!=get_world_3d() or not actor.is_on_floor():return ""
  if "last_interact_t" in actor:
   var t:=float(actor.last_interact_t)
-  if not is_finite(t) or (_actor_id==actor.get_instance_id() and t<=_last_time):return ""
-  _actor_id=actor.get_instance_id();_last_time=t
+  if not is_finite(t):return ""
+  if grouped:
+   if t<=float(_group_press.get(seat,-INF)):return ""
+   _group_press[seat]=t
+  else:
+   if _actor_id==actor.get_instance_id() and t<=_last_time:return ""
+   _actor_id=actor.get_instance_id();_last_time=t
+ if (not grouped and complete) or (grouped and _group_claims.has(seat)):return ""
  var p:=to_local(actor.global_position)
  if absf(p.y)>.36:return ""
  if p.distance_to(A)<1.85 and _sight(actor,A) and not intake:
@@ -159,8 +253,11 @@ func interact(seat:int,actor:Node3D)->String:
   notices[1].text="BRIDGE LOWERING"
   return "vault_spillway_released"
  if p.distance_to(PEARL)<1.65 and intake and spillway and bridge_height<.08 and _sight(actor,PEARL):
+  if grouped and not bool(_group_members[seat].get("reward_eligible",false)):return ""
   if not combat_reward_ready(seat,actor):return ""
-  complete=true;pearl.hide();pearl_light.hide()
+  if grouped:
+   _group_claims[seat]=true;_update_shared_pearl()
+  else:complete=true;pearl.hide();pearl_light.hide()
   dungeon_finished.emit(seat,RECEIPT)
   return RECEIPT
  return ""
@@ -197,8 +294,8 @@ func _present()->void:
  if rotors.size()>1:
   rotors[0].rotation.z=lerp_angle(rotors[0].rotation.z,1.6 if intake else 0.,.08)
   rotors[1].rotation.z=lerp_angle(rotors[1].rotation.z,1.6 if spillway else 0.,.08)
-  if owner_seat==0 or not intake:notices[0].text="I • OPEN RIVER"
-  if owner_seat==0 or not spillway:notices[1].text="II • RELEASE BRIDGE"
+  if (owner_seat==0 and _group_key.is_empty()) or not intake:notices[0].text="I • OPEN RIVER"
+  if (owner_seat==0 and _group_key.is_empty()) or not spillway:notices[1].text="II • RELEASE BRIDGE"
 # Host/view owner supplies continuous 0..1 inhale amount. This is local
 # presentation only: no camera, character, collision or gameplay height changes.
 func set_dimension_breath(amount:float)->void:
@@ -214,7 +311,7 @@ func _apply_dimension_breath(amount:float,exhaling:float=0.)->void:
   mat.set_shader_parameter("exhaling",dimension_exhaling)
  for mat in honey_breath_materials:mat.set_shader_parameter("flow_speed",.66+.16*dimension_breath)
 func _process(dt:float)->void:
- if not external_breath and owner_seat>0:
+ if not external_breath and (owner_seat>0 or not _group_key.is_empty()):
   breath_clock=fposmod(breath_clock+dt,12.)
   var amount:=smoothstep(0.,4.,breath_clock) if breath_clock<4. else (1. if breath_clock<6. else 1.-smoothstep(6.,12.,breath_clock))
   _apply_dimension_breath(amount,1. if breath_clock>=6. else 0.)

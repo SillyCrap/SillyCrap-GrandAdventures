@@ -1,0 +1,168 @@
+extends Node3D
+# Actual native room, authored bodies, shared controller-facing room adapter.
+# Direct group contract review; production ENet and wallet independently exercised.
+const VAULT=preload("res://dungeons/dragon_kings_vault.tscn")
+const Combat=preload("res://scripts/dungeons/dungeon_enemy_encounter.gd")
+const DUNGEON="dragon_kings_vault"
+const KEY="shared:dragon_kings_vault:review:1"
+class Hero extends CharacterBody3D:
+ var controlled=true
+ var puppet=false
+ var frozen=false
+ var fainted=false
+ var death_active=false
+ var menu_input_blocked=false
+ var last_interact_t:=0.
+ var drive:=Vector3.ZERO
+ var combat:Node
+ var ram_enabled=false
+ var ram_epoch:=0
+ var ram_after:=0.
+ var physical_rams:=0
+ var shoved_t:=0.
+ var combat_deaths:=0
+ var injury:=3
+ func set_injury_health(h:int,_source:StringName):injury=h
+ func clear_injury_health(_source:StringName):pass
+ func gusted(dir:Vector3,fast:float):
+  if death_active:return
+  dir=(dir*Vector3(1,0,1)).normalized()
+  if is_on_floor():
+   shoved_t=.15+.08*fast;velocity=dir*fast*1.4+Vector3.UP*minf(.5*fast,2.4)
+  else:velocity+=dir*fast
+ func die(_impact:Vector3,_heavy:bool,_region:String)->bool:
+  if death_active:return false
+  death_active=true;combat_deaths+=1;return true
+ func can_return_to_checkpoint()->bool:return true
+ func _physics_process(dt:float)->void:
+  if death_active:return
+  ram_after=maxf(0.,ram_after-dt)
+  if shoved_t>0.:shoved_t=maxf(0.,shoved_t-dt)
+  else:velocity.x=drive.x*4.;velocity.z=drive.z*4.
+  velocity.y-=9.8*dt
+  move_and_slide()
+  if ram_enabled and is_instance_valid(combat) and ram_after<=0.:
+   for i in get_slide_collision_count():
+    var enemy=get_slide_collision(i).get_collider()
+    if enemy not in combat.actors.values():continue
+    var direction:Vector3=(enemy.global_position-global_position).slide(Vector3.UP).normalized()
+    ram_epoch+=1;ram_after=.20
+    if combat.accept_player_ram(enemy,self,direction,1.15,ram_epoch):physical_rams+=1
+    break
+var vault:Node3D
+var guard:Node
+var heroes:Array[Hero]=[]
+var receipts:Array[int]=[]
+var falls:Dictionary={}
+var checks=0
+var fails=0
+func check(ok:bool,msg:String):
+ checks+=1
+ if not ok:fails+=1
+ print("PASS " if ok else "FAIL ",msg)
+func frames(n:int):
+ for i in n:await get_tree().physics_frame
+func _ready():run.call_deferred()
+func spawn(p:Hero,at:Vector3):
+ p.position=at+Vector3.UP*.04;p.velocity=Vector3.ZERO;p.drive=Vector3.ZERO
+func new_hero()->Hero:
+ var p=Hero.new();add_child(p);p.collision_layer=8;p.collision_mask=1
+ var cs=CapsuleShape3D.new();cs.radius=.30;cs.height=1.25
+ var col=CollisionShape3D.new();col.shape=cs;col.position.y=.63;p.add_child(col)
+ heroes.append(p);return p
+func recover():
+ for i in heroes.size():
+  var p=heroes[i]
+  if p.death_active:continue
+  var at:Variant=vault.fall_recovery_position(i+1,p)
+  if at is Vector3:
+   falls[i+1]=int(falls.get(i+1,0))+1;spawn(p,at)
+func act(seat:int,p:Hero)->String:
+ p.last_interact_t+=1.
+ return vault.interact(seat,p)
+func walk(p:Hero,to:Vector3,limit:=900)->bool:
+ for i in limit:
+  if p.death_active:break
+  var d:=to-p.position;d.y=0
+  if d.length()<.12:
+   p.drive=Vector3.ZERO;await frames(3);return p.is_on_floor()
+  p.drive=d.normalized();await get_tree().physics_frame
+ p.drive=Vector3.ZERO;print("WALK FAIL ",p.position," -> ",to," died ",p.death_active);return false
+func follow(p:Hero,points:Array)->bool:
+ for at in points:
+  if not await walk(p,at):return false
+ return true
+func fight(p:Hero,target:Node)->bool:
+ p.ram_enabled=true
+ for i in range(400):
+  if target.life<=0 or p.death_active:break
+  var d:Vector3=target.global_position-p.position;d.y=0
+  p.drive=d.normalized();await get_tree().physics_frame
+ p.ram_enabled=false;p.drive=Vector3.ZERO;await frames(8)
+ return target.life<=0
+func run():
+ vault=VAULT.instantiate();add_child(vault);vault.dungeon_finished.connect(func(seat:int,_receipt:String):receipts.append(seat))
+ var a=new_hero();var b=new_hero();var c=new_hero()
+ spawn(a,vault.entry_position()+Vector3(.45,0,0))
+ spawn(b,vault.entry_position()+Vector3(-.45,0,0))
+ spawn(c,Vector3(0,0,-.8))
+ await frames(5)
+ check(vault.begin_shared_group(KEY),"explicit shared host group")
+ check(vault.add_shared_member(KEY,1,a,10,true) and vault.add_shared_member(KEY,2,b,11,true),"distinct physical owner actors and visit tokens")
+ check(not vault.begin(3) and not vault.end(1),"exclusive begin/end blocked during group")
+ check(not vault.add_shared_member(KEY,3,a,12,true) and not vault.shared_member_valid(KEY,1,b,10),"wrong seat actor denied")
+ guard=Combat.new();vault.add_child(guard)
+ check(guard.begin_visit(KEY,DUNGEON,true,vault,{1:a,2:b},Combat.reviewed_arenas(DUNGEON)), "authentic shared encounter begins")
+ check(vault.bind_dungeon_encounter(guard,true),"strict exact real guard")
+ a.combat=guard;b.combat=guard;c.combat=guard
+ get_tree().physics_frame.connect(recover)
+ await frames(160)
+ check(guard.actors.is_empty(),"no entry ambush")
+ # B takes a deliberate real early-water fall while A remains at entry.
+ b.drive=Vector3(0,0,1);await frames(160);b.drive=Vector3.ZERO
+ check(int(falls.get(2,0))>0 and int(falls.get(1,0))==0 and vault.shared_member_valid(KEY,2,b,11),"individual water recovery preserves both visits")
+ check(await walk(a,Vector3(4.2,0,3.4)), "A reaches real sluice I")
+ check(act(1,a)=="vault_intake_open" and vault.interact(1,a)=="","A operates I once")
+ await frames(265)
+ check(absf(vault.float_height)<.025,"actual raft floats to walkable court")
+ check(await follow(b,[Vector3(0,0,4.8),Vector3(0,0,15.1),Vector3(-3.65,0,15.2)]),"B crosses authentic raft and walks to sluice II")
+ check(act(2,b)=="vault_spillway_released","B operates collective sluice II")
+ await frames(310)
+ check(absf(vault.bridge_height)<.025 and vault.intake and vault.spillway,"actual hydraulic crossing lowered")
+ check(await follow(a,[Vector3(0,0,4.8),Vector3(0,0,15.1),Vector3(0,0,17.5),Vector3(0,0,32.9)]),"A crosses both original moving supports and reaches pearl")
+ check(act(1,a)=="" and vault.pearl.visible and vault.pearl_light.visible and receipts.is_empty(),"solved physical puzzle without defeated guardians denies receipt")
+ # Real support corridor safe, side court triggers original enemies.
+ check(await follow(b,[Vector3(0,0,15.1),Vector3(2.35,0,15.1)]),"B enters real guardian arena")
+ await frames(100)
+ print("Spawned ",guard.actors.keys()," pos ",b.position," died ",b.death_active)
+ check(guard.actors.size()==2,"two real Dragon guardians awakened")
+ if guard.actors.size()!=2:get_tree().quit(1);return
+ for slot in guard.actors:
+  var enemy:Node=guard.actors[slot]
+  check(await fight(b,enemy),"B defeats actual guardian "+str(slot)+" via native slide ram contacts")
+ check(guard.may_claim_reward() and b.physical_rams>=6,"actual guard defeat and physical contact tally")
+ # Controller-like exit/rejoin of previous eligible member. Remaining member
+ # keeps real puzzle and guard; no new recovery/kettle or fresh eligibility.
+ check(await follow(b,[Vector3(0,0,15.1),Vector3(0,0,4.8),Vector3(0,0,1.6)]),"B physically returns to original gate")
+ check(vault.remove_shared_member(KEY,2,b,11),"individual B early exit")
+ spawn(b,Vector3(0,0,-.8));await frames(4)
+ check(vault.shared_challenge_complete(KEY) and guard.active and not vault.shared_member_valid(KEY,2,b,11),"A maintains solved hydraulic group and defeated guardians")
+ check(act(1,a)==vault.RECEIPT and receipts==[1],"A takes first physical receipt")
+ check(vault.add_shared_member(KEY,3,c,12,true) and not vault.shared_reward_eligible(KEY,3,c,12),"new late spectator cannot qualify even if mislabelled eligible")
+ spawn(c,vault.entry_position());await frames(4)
+ check(await follow(c,[Vector3(0,0,4.8),Vector3(0,0,15.1),Vector3(0,0,17.5),Vector3(0,0,32.9)]),"spectator physically traverses solved route")
+ check(act(3,c)=="" and not vault.campaign_combat_reward_ready(3,c,KEY) and receipts==[1],"late spectator cannot claim physical or wallet-ready receipt")
+ check(not vault.add_shared_member(KEY,2,b,11,true),"stale prior token rejected")
+ check(vault.add_shared_member(KEY,2,b,13,true) and vault.shared_reward_eligible(KEY,2,b,13),"admitted earlier member retries same actor with fresh token")
+ check(vault.pearl.visible and vault.pearl_light.visible,"pending earlier member restores visible pearl")
+ spawn(b,vault.entry_position());await frames(5)
+ check(await follow(b,[Vector3(0,0,4.8),Vector3(0,0,15.1),Vector3(0,0,17.5),Vector3(0,0,32.9)]),"B returns over unchanged native supports")
+ check(act(2,b)==vault.RECEIPT and receipts==[1,2] and not vault.pearl.visible and not vault.pearl_light.visible,"B own receipt, last eligible claim hides pearl")
+ check(act(2,b)=="" and act(1,a)=="" and receipts==[1,2],"repeat receipts denied")
+ check(vault.remove_shared_member(KEY,1,a,10) and vault.shared_challenge_complete(KEY) and guard.active,"A exits without resetting B and spectator")
+ check(vault.remove_shared_member(KEY,2,b,13) and vault.shared_challenge_complete(KEY),"B exits without resetting spectator")
+ check(vault.remove_shared_member(KEY,3,c,12) and not guard.active and vault.shared_group_key()=="" and not vault.intake and not vault.spillway and vault.pearl.visible and vault.pearl_light.visible,"final exit resets genuine hydraulic state/guard/pearl")
+ check(not vault.shared_member_valid(KEY,2,b,13) and vault.begin_shared_group("other") and not vault.combat_reward_ready(),"fresh key no stale reward")
+ check(vault.abort_empty_shared_group("other"),"empty failed entry rollback")
+ print("DRAGON_SHARED_NATIVE ",checks-fails,"/",checks)
+ get_tree().quit(1 if fails else 0)

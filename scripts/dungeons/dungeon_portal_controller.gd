@@ -14,13 +14,13 @@ var _mounted: Dictionary={}
 # Seat-specific interaction timestamps prevent held/stale B and double
 # use across multiple nearby gate endpoints. Actor changes reseed the edge.
 var _seen_interaction: Dictionary={}
-# Explicit opt-in vetted Hall and Cauldron shared room modes. No campaign catalog
+# Explicit opt-in vetted shared room modes. No campaign catalog
 # activation here. Group generation is independent of player enter tokens.
 var _shared_modes:Dictionary={}
 var _room_groups:Dictionary={}
 var _group_generation:int=0
 
-const SHARED_ROOM_ALLOWLIST:=["hall_of_mirrors","cauldron_of_reincarnation"]
+const SHARED_ROOM_ALLOWLIST:=["hall_of_mirrors","cauldron_of_reincarnation","mountain_of_knives","dragon_kings_vault","weaver_maidens_loom"]
 
 func enable_shared_hall(main:Node,dungeon:String)->bool:
 	if dungeon!="hall_of_mirrors":return false
@@ -31,7 +31,8 @@ func enable_shared_room(main:Node,dungeon:String)->bool:
 	for slot:int in range(1,6):
 		if visits.active_visit(slot).get("dungeon","")==dungeon or visits.pending_visit(slot).get("dungeon","")==dungeon:return false
 	var room:Node3D=_mounted[dungeon].interior
-	if not room.has_method("begin_shared_group") or not room.has_method("add_shared_member") or not room.has_method("shared_member_valid") or not room.has_method("remove_shared_member"):return false
+	for method:String in ["begin_shared_group","abort_empty_shared_group","add_shared_member","shared_member_valid","remove_shared_member","shared_reward_eligible","shared_challenge_complete"]:
+		if not room.has_method(method):return false
 	_shared_modes[dungeon]=true
 	return true
 

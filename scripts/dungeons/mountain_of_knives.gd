@@ -97,8 +97,103 @@ func combat_reward_ready(seat:int=0,actor:Node3D=null)->bool:
 func campaign_combat_reward_ready(seat:int,actor:Node3D,visit_key:String)->bool:
 	return _reward_guard.campaign_ready(self,"mountain_of_knives",seat,actor,visit_key)
 
+# Optional host-owned shared visit. Hazard progress is personal; a physical
+# crossing by an eligible member advances the shared route. Nobody inherits
+# a traversal or a reward receipt from another seat.
+var _group_key:String=""
+var _group_members:Dictionary={}
+var _group_claims:Dictionary={}
+
+func begin_shared_group(key:String)->bool:
+	if _owner!=0 or not _group_key.is_empty() or key.is_empty():return false
+	_reward_guard.reset_visit(self,"mountain_of_knives")
+	_group_key=key;_group_members.clear();_group_claims.clear();_clock=0.;_finished=false
+	_reset_crossings();_door.position.y=0.;_fan.show()
+	require_campaign_combat(key)
+	return true
+
+func abort_empty_shared_group(key:String)->bool:
+	if _group_key.is_empty() or key!=_group_key or not _group_members.is_empty():return false
+	_reset_shared_group()
+	return true
+
+func add_shared_member(key:String,seat:int,actor:CharacterBody3D,enter_token:int,reward_eligible:bool)->bool:
+	if _group_key.is_empty() or key!=_group_key or seat<1 or seat>5 or enter_token<=0 or _group_members.has(seat) or not is_instance_valid(actor) or not actor.is_inside_tree() or actor.get_world_3d()!=get_world_3d():return false
+	for member:Dictionary in _group_members.values():
+		if int(member.actor)==actor.get_instance_id():return false
+	_group_members[seat]={"actor":actor.get_instance_id(),"token":enter_token,"reward_eligible":reward_eligible,
+		"first_started":false,"first_cleared":false,"second_started":false,"second_cleared":false,
+		"last_position":Vector3.INF,"last_stamp":-INF,"pending_hazard":""}
+	var encounter:=_reward_guard._current(self,"mountain_of_knives")
+	if is_instance_valid(encounter) and not encounter.add_group_seat(seat,actor,key):
+		_group_members.erase(seat);return false
+	_update_shared_fan();return true
+
+func shared_member_valid(key:String,seat:int,actor:CharacterBody3D,enter_token:int)->bool:
+	var member:Dictionary=_group_members.get(seat,{})
+	return not _group_key.is_empty() and key==_group_key and not member.is_empty() and is_instance_valid(actor) and actor.is_inside_tree() and actor.get_world_3d()==get_world_3d() and int(member.actor)==actor.get_instance_id() and int(member.token)==enter_token
+
+func shared_reward_eligible(key:String,seat:int,actor:CharacterBody3D,enter_token:int)->bool:
+	return shared_member_valid(key,seat,actor,enter_token) and bool(_group_members[seat].reward_eligible)
+
+func shared_challenge_complete(key:String)->bool:
+	return not _group_key.is_empty() and key==_group_key and _first_cleared and _second_cleared and combat_reward_ready()
+
+func shared_group_key()->String:return _group_key
+func shared_member_seats()->Array:return _group_members.keys().duplicate()
+func shared_claimed(seat:int)->bool:return _group_claims.has(seat)
+
+func remove_shared_member(key:String,seat:int,actor:CharacterBody3D,enter_token:int)->bool:
+	if not shared_member_valid(key,seat,actor,enter_token):return false
+	var encounter:=_reward_guard._current(self,"mountain_of_knives")
+	if is_instance_valid(encounter):encounter.remove_seat(seat)
+	_group_members.erase(seat)
+	if _group_members.is_empty():_reset_shared_group()
+	else:_update_shared_fan()
+	return true
+
+func _reset_shared_group()->void:
+	_reward_guard.reset_visit(self,"mountain_of_knives")
+	_group_key="";_group_members.clear();_group_claims.clear()
+	_finished=false;_clock=0.;_reset_crossings();_door.position.y=0.;_fan.show()
+
+func _update_shared_fan()->void:
+	if _group_key.is_empty():return
+	_finished=not _group_members.is_empty()
+	for slot:int in _group_members:
+		if bool(_group_members[slot].reward_eligible) and not _group_claims.has(slot):_finished=false;break
+	_fan.visible=not _finished
+
+func _shared_actor(seat:int,actor:Node3D)->bool:
+	if not is_instance_valid(actor) or not actor is CharacterBody3D or not actor.is_inside_tree() or actor.get_world_3d()!=get_world_3d() or not actor.global_position.is_finite():return false
+	var member:Dictionary=_group_members.get(seat,{})
+	return not _group_key.is_empty() and not member.is_empty() and int(member.actor)==actor.get_instance_id()
+
+func _observe_shared(seat:int,actor:Node3D)->Dictionary:
+	if not _shared_actor(seat,actor):return {}
+	var m:Dictionary=_group_members[seat];var p:=to_local(actor.global_position);var result:Dictionary={}
+	if absf(p.x)>13. or p.z< -5. or p.z>48.:return result
+	if not (m.last_position as Vector3).is_finite() or p.distance_to(m.last_position)>.75:
+		m.last_position=p;m.first_started=false;m.second_started=false;return result
+	m.last_position=p
+	if blade_phase()=="danger" and _blade_area.overlaps_body(actor):
+		m.pending_hazard="blade";m.first_started=false
+		return {"recovery":entry_position(),"reason":"blade_contact"}
+	if wind_phase()=="danger" and _wind_area.overlaps_body(actor):
+		result["push_velocity"]=global_basis*Vector3(4.2,0.,0.)
+	if actor.is_on_floor() and absf(p.y)<.35 and absf(p.x)<1.5:
+		if p.z>=7.2 and p.z<=8.4:m.first_started=true
+		if m.first_started and p.z>=16.7 and p.z<=18.4:
+			m.first_cleared=true
+			if m.reward_eligible:_first_cleared=true
+		if m.first_cleared and p.z>=23.2 and p.z<=24.4:m.second_started=true
+		if m.second_started and p.z>=35.2 and p.z<=37.:
+			m.second_cleared=true
+			if m.reward_eligible:_second_cleared=true
+	return result
+
 func begin(seat:int)->bool:
-	if seat<1 or seat>5 or _owner!=0:return false
+	if seat<1 or seat>5 or _owner!=0 or not _group_key.is_empty():return false
 	_reward_guard.reset_visit(self,"mountain_of_knives")
 	_owner=seat;_clock=0.;_finished=false
 	_reset_crossings();return true
@@ -121,7 +216,7 @@ func wind_phase()->String:
 	var t:=fposmod(_clock,WIND_PERIOD)
 	return "safe" if t<4.6 else ("warning" if t<5.6 else ("danger" if t<7.5 else "reset"))
 func _physics_process(dt:float)->void:
-	if _owner!=0:_clock+=dt
+	if _owner!=0 or not _group_key.is_empty():_clock+=dt
 	var t:=fposmod(_clock,BLADE_PERIOD)
 	# Native Area3D body detection follows exactly the moving sculpted blade.
 	var x:= -3.4
@@ -142,6 +237,7 @@ func _physics_process(dt:float)->void:
 ## Called ONLY by host-authoritative active visit dispatcher. Returns actual
 ## side force and/or a native hazard recovery request, never trusts guest target.
 func observe_actor(seat:int,actor:Node3D)->Dictionary:
+	if not _group_key.is_empty():return _observe_shared(seat,actor)
 	if not _is_owner(seat,actor):return {}
 	var p:=to_local(actor.global_position)
 	var result:Dictionary={}
@@ -166,6 +262,13 @@ func observe_actor(seat:int,actor:Node3D)->Dictionary:
 		if _second_started and p.z>=35.2 and p.z<=37.:_second_cleared=true
 	return result
 func fall_recovery_position(seat:int,actor:Node3D)->Variant:
+	if not _group_key.is_empty():
+		if not _shared_actor(seat,actor):return null
+		var local_p:=to_local(actor.global_position)
+		if absf(local_p.x)>15. or local_p.z< -7. or local_p.z>49. or local_p.y>=-2.:return null
+		if _reward_guard.combat_fall(self,"mountain_of_knives",seat,actor):return null
+		var m:Dictionary=_group_members[seat];m.pending_hazard="fall";m.first_started=false;m.second_started=false
+		return $FirstRefuge.global_position+Vector3.UP*.06 if m.first_cleared else entry_position()+Vector3.UP*.06
 	if not _is_owner(seat,actor):return null
 	var p:=to_local(actor.global_position)
 	if absf(p.x)>15. or p.z< -7. or p.z>49. or p.y>=-2.:return null
@@ -174,21 +277,38 @@ func fall_recovery_position(seat:int,actor:Node3D)->Variant:
 	_first_started=false;_second_started=false
 	return $FirstRefuge.global_position+Vector3.UP*.06 if _first_cleared else entry_position()+Vector3.UP*.06
 func hazard_recovery_position(seat:int,actor:Node3D)->Variant:
+	if not _group_key.is_empty():
+		if not _shared_actor(seat,actor) or _group_members[seat].pending_hazard!="blade":return null
+		_group_members[seat].pending_hazard="";return entry_position()+Vector3.UP*.06
 	if not _is_owner(seat,actor) or _pending_hazard!="blade":return null
 	_pending_hazard="";return entry_position()+Vector3.UP*.06
 func interact(seat:int,actor:Node3D)->String:
-	if not _is_owner(seat,actor) or not actor.is_on_floor() or _finished or not _first_cleared or not _second_cleared:return ""
+	var grouped:=not _group_key.is_empty()
+	if grouped:
+		if not _shared_actor(seat,actor) or _group_claims.has(seat):return ""
+		var m:Dictionary=_group_members[seat]
+		if not m.reward_eligible or not m.first_cleared or not m.second_cleared:return ""
+	elif not _is_owner(seat,actor) or _finished:return ""
+	if not actor.is_on_floor() or not _first_cleared or not _second_cleared:return ""
 	if "last_interact_t" in actor:
 		var stamp:=float(actor.last_interact_t)
-		if not is_finite(stamp) or stamp<=_last_stamp:return ""
-		_last_stamp=stamp
+		if not is_finite(stamp):return ""
+		if grouped:
+			if stamp<=float(_group_members[seat].last_stamp):return ""
+			_group_members[seat].last_stamp=stamp
+		else:
+			if stamp<=_last_stamp:return ""
+			_last_stamp=stamp
 	var p:=to_local(actor.global_position)
 	if absf(p.y)>.7 or Vector2(p.x-FAN_POS.x,p.z-FAN_POS.z).length()>2.05:return ""
 	var ray:=PhysicsRayQueryParameters3D.create(actor.global_position+Vector3.UP*.8,to_global(FAN_POS+Vector3.UP*1.1),GEOM,[actor.get_rid()])
 	var hit:=get_world_3d().direct_space_state.intersect_ray(ray)
 	if not hit.is_empty() and hit.position.distance_to(to_global(FAN_POS+Vector3.UP*1.1))>.65:return ""
 	if not combat_reward_ready(seat,actor):return ""
-	_finished=true;_fan.hide();dungeon_finished.emit(seat,RECEIPT);return RECEIPT
+	if grouped:
+		_group_claims[seat]=true;_update_shared_fan()
+	else:_finished=true;_fan.hide()
+	dungeon_finished.emit(seat,RECEIPT);return RECEIPT
 func _material(c:Color,metal:=0.,rough:=.8,glow:=0.)->StandardMaterial3D:
 	var m:=StandardMaterial3D.new();m.albedo_color=c;m.metallic=metal;m.roughness=rough
 	if glow>0.:m.emission_enabled=true;m.emission=c;m.emission_energy_multiplier=glow

@@ -1,0 +1,211 @@
+extends Node
+const MainScene=preload("res://review/shared_main.tscn")
+const Bridge=preload("res://review/shared_net_bridge.gd")
+var review:Node3D
+var checks:int=0
+var fails:int=0
+var client_bridge:Node
+var b:CharacterBody3D
+var remote_live:bool=false
+var _ram_request:Dictionary={}
+func _ready()->void:run.call_deferred()
+func check(ok:bool,label:String)->void:
+	checks+=1
+	if ok:print("PASS ",label)
+	else:fails+=1;push_error("FAIL "+label)
+func ticks(n:int)->void:
+	for i:int in range(n):await get_tree().physics_frame
+func send_drive(p:CharacterBody3D,d:Vector3,ram:bool=false)->void:
+	if p==b and remote_live:
+		client_bridge.request_drive.rpc_id(1,d.x,d.z,ram)
+	else:p.drive=d;p.ram_enabled=ram
+func walk_to(p:CharacterBody3D,target:Vector3,max_ticks:int=950)->bool:
+	for i:int in range(max_ticks):
+		var delta:=target-p.global_position;delta.y=0.
+		if delta.length()<.09:
+			send_drive(p,Vector3.ZERO,bool(_ram_request.get(p,false)));await ticks(4);return true
+		send_drive(p,delta.normalized(),bool(_ram_request.get(p,false)))
+		await get_tree().physics_frame
+	send_drive(p,Vector3.ZERO,false)
+	return false
+func wait_reply(previous:int)->String:
+	for i:int in range(240):
+		if client_bridge.replies.size()>previous:return client_bridge.replies.back()
+		await get_tree().process_frame
+	return "No ENet reply"
+func press(p:CharacterBody3D)->String:
+	if p!=b or not remote_live:return review.deliberate_local(review.game.wallet_owner(p))
+	var before:int=client_bridge.replies.size()
+	client_bridge.request_deliberate_interaction.rpc_id(1)
+	return await wait_reply(before)
+func walk_vault(p:CharacterBody3D,x:float,z:float)->bool:
+	return await walk_to(p,review.interior_root.to_global(Vector3(x,0.,z)))
+func route(p:CharacterBody3D,points:Array)->bool:
+	for t:Vector2 in points:
+		if not await walk_vault(p,t.x,t.y):return false
+	return true
+func halt_if_failed(tag:String)->bool:
+	if fails==0:return false
+	print("HALT ",tag)
+	get_tree().quit(1);return true
+
+func run()->void:
+	review=MainScene.instantiate();get_tree().root.add_child(review);review.auto_keyboard=false
+	for i:int in 240:
+		if review.playing:break
+		await get_tree().physics_frame
+	check(review.playing,"actual mounted Dragon session shared mode opted in")
+	if not review.playing:get_tree().quit(1);return
+	var a:CharacterBody3D=review.seats[1].pet
+	b=review.seats[2].pet
+	var c1:Vector3=review.game.checkpoint_for(1);var c2:Vector3=review.game.checkpoint_for(2)
+	check(review.controller.is_shared_mode("dragon_kings_vault"),"explicit shared mode on Dragon")
+	check(not review.controller.enable_shared_room(review,"mountain_of_knives"),"other four rooms retain one-seat default")
+	check(review.entrance_gate.structural_mesh.mesh.get_surface_count()==1 and review.exit_gate.structural_mesh.mesh.get_surface_count()==1,"authentic imported gateway and physical Dragon")
+	check(await walk_to(a,Vector3(0,0,2.8)),"local seat actual physical gateway approach")
+	check(await press(a)=="Entered Dragon King's Vault","local seat physically enters first")
+	await ticks(10)
+	var g1:Dictionary=review.controller.shared_group_snapshot("dragon_kings_vault")
+	var first:=str(g1.key)
+	var v1:Dictionary=review.controller.visits.active_visit(1)
+	check(not first.is_empty() and first!=review.controller.combat_visit_key(v1) and g1.members.size()==1,"first independent transient shared group key, individual ledger unchanged")
+	var guard:Node=review.guard
+	check(is_instance_valid(guard) and guard.active and guard.visit_key==first and guard.seats.get(1)==a,"actual strict guardian singleton bound to shared group")
+	var host_root:=Node.new();host_root.name="HostPeer";get_tree().root.add_child(host_root)
+	var guest_root:=Node.new();guest_root.name="GuestPeer";get_tree().root.add_child(guest_root)
+	var host_api:=MultiplayerAPI.create_default_interface();var guest_api:=MultiplayerAPI.create_default_interface()
+	get_tree().set_multiplayer(host_api,host_root.get_path());get_tree().set_multiplayer(guest_api,guest_root.get_path())
+	var server:=ENetMultiplayerPeer.new();var client:=ENetMultiplayerPeer.new()
+	check(server.create_server(27897,4)==OK,"native ENet host")
+	host_api.multiplayer_peer=server
+	var h:=Bridge.new();h.name="Bridge";h.host=true;h.review=review;host_root.add_child(h)
+	var gc:=Bridge.new();gc.name="Bridge";guest_root.add_child(gc);client_bridge=gc
+	check(client.create_client("127.0.0.1",27897)==OK,"native ENet guest")
+	guest_api.multiplayer_peer=client
+	for i:int in 300:
+		if client.get_connection_status()==MultiplayerPeer.CONNECTION_CONNECTED and host_api.get_peers().size()==1:break
+		await get_tree().process_frame
+	var sender:int=client.get_unique_id()
+	check(sender>1 and host_api.get_peers().has(sender),"real admitted transport connection identity")
+	remote_live=true
+	var oldpos:=b.global_position
+	client_bridge.request_drive.rpc_id(1,1.0,0.,true);await ticks(20)
+	check(b.global_position.distance_to(oldpos)<.1 and not b.ram_enabled,"unadmitted ENet movement and ram denied")
+	check((await press(b)).begins_with("Denied"),"unadmitted B denied")
+	review.net.guests[sender]={"slot":2,"blocked":false}
+	check(await walk_to(b,Vector3(0,0,2.8)),"admitted guest actual ENet movement to gateway")
+	check((await press(b))!="Entered Dragon King's Vault","occupied actual physical landing pad rejects even shared room")
+	check(await walk_vault(a,4.2,3.4),"local clears arrival and physically reaches sluice I")
+	check(await press(b)=="Entered Dragon King's Vault","authenticated remote shares same actual Vault")
+	await ticks(10)
+	var g2:Dictionary=review.controller.shared_group_snapshot("dragon_kings_vault")
+	var v2:Dictionary=review.controller.visits.active_visit(2)
+	check(g2.key==first and g2.members.size()==2 and v1.visit_token!=v2.visit_token,"same group key separate visit tokens")
+	check(review.guard==guard and guard.seats=={1:a,2:b},"same actual guardian singleton")
+	check(review.controller.shared_group_key_for(1,b).is_empty() and review.controller.shared_group_key_for(2,a).is_empty(),"impersonated identity denied")
+	check(review.save_review_position(1)==c1 and review.save_review_position(2)==c2,"original ordinary kettle leases")
+	check(not review.session.unmount_site("dragon_kings_vault"),"group blocks world stream eviction")
+	check(guard.actors.is_empty(),"no entry ambush")
+	if halt_if_failed("admission"):return
+	var late:CharacterBody3D=review.seats[3].pet
+	var outsider:CharacterBody3D=review.seats[4].pet
+	var c3:Vector3=review.game.checkpoint_for(3)
+	var c4:Vector3=review.game.checkpoint_for(4)
+	var falls_before:int=review.fall_recoveries
+	send_drive(b,Vector3(0,0,1));await ticks(160);send_drive(b,Vector3.ZERO);await ticks(5)
+	check(review.fall_recoveries>falls_before and not b.death_active and review.controller.shared_group_key_for(2,b)==first and review.controller.shared_group_key_for(1,a)==first,"native water recovery moves only guest to authored temporary entry; both memberships preserved")
+	check(await press(a)=="vault_intake_open","local physically opens actual intake I")
+	await ticks(265)
+	check(absf(review.interior_root.float_height)<.025,"actual hydraulic raft becomes walkable")
+	# Remote clears initial pad before third seat can enter.
+	check(await route(b,[Vector2(0,4.8),Vector2(0,15.1),Vector2(-3.65,15.2)]),"remote crosses actual raised raft to sluice II")
+	check(await walk_to(late,Vector3(0,0,2.8)) and await press(late)=="Entered Dragon King's Vault","third participant enters while actual challenge incomplete")
+	await ticks(8)
+	check(await press(late)=="Returned to the exact surface pad" and await walk_to(late,c3),"third independently exits before completion")
+	check(await press(b)=="vault_spillway_released","remote physically operates actual spillway II")
+	await ticks(310)
+	check(absf(review.interior_root.bridge_height)<.025 and review.interior_root.intake and review.interior_root.spillway,"actual hydraulic bridge lowered")
+	check(await route(a,[Vector2(0,4.8),Vector2(0,15.1),Vector2(0,17.5),Vector2(0,32.9)]),"local walks both original moving supports to pearl")
+	check(await press(a)=="" and review.interior_root.pearl.visible and review.game.jui_conversions.row(1).tools.is_empty(),"solved hydraulics with live guardians cannot grant tool")
+	check(await route(b,[Vector2(0,15.1),Vector2(2.35,15.1)]),"remote actual guardian arena approach")
+	await ticks(120)
+	check(guard.actors.size()==2 and not guard.may_claim_reward(),"both genuine guardians emerged")
+	if halt_if_failed("actual hydraulic puzzle"):return
+	check(await route(a,[Vector2(0,17.5),Vector2(0,15.1),Vector2(2.35,15.1)]),"local walks back to actual guardian court")
+	await fight_one(a,0)
+	check(guard.actors[0].life<=0 and a.physical_rams>0 and not guard.may_claim_reward(),"local defeats first real guardian")
+	check(await walk_vault(a,0,15.1),"local clears guardian court")
+	await fight_one(b,1)
+	check(guard.actors[1].life<=0 and b.physical_rams>0 and guard.may_claim_reward(),"remote uses actual ENet physical ram to defeat second guardian")
+	if halt_if_failed("combat"):return
+	check(await route(b,[Vector2(0,15.1),Vector2(0,4.8),Vector2(0,1.6)]) and await press(b)=="Returned to the exact surface pad" and await walk_to(b,c2),"remote independently exits before reward")
+	check(review.controller.shared_group_snapshot("dragon_kings_vault").key==first and guard.active and guard.may_claim_reward(),"remaining local keeps real solved encounter")
+	check(await route(a,[Vector2(0,17.5),Vector2(0,32.9)]) and await press(a)=="dragon_vault_pearl_preview","local takes actual physical pearl")
+	check(review.game.jui_conversions.row(1).tools=={"dragon_vault_pearl":"carried"} and review.game.grants==1 and await press(a)=="","local individual wallet exactly once")
+	check(not review.interior_root.pearl.visible,"no current eligible unclaimed member keeps physical pearl hidden")
+	check(await walk_to(outsider,Vector3(0,0,2.8)) and await press(outsider)=="Entered Dragon King's Vault","fresh postcompletion spectator enters")
+	await ticks(8)
+	check(not review.controller.shared_reward_eligible_for(4,outsider) and not review.interior_root.pearl.visible,"spectator cannot cause reward reappearance")
+	check(await route(outsider,[Vector2(0,4.8),Vector2(0,15.1),Vector2(0,17.5),Vector2(0,32.9)]) and await press(outsider)=="","spectator actual shrine press denied")
+	check(await walk_to(b,Vector3(0,0,2.8)) and await press(b)=="Entered Dragon King's Vault","previous authenticated remote actor retries")
+	await ticks(8)
+	check(review.controller.shared_reward_eligible_for(2,b) and review.interior_root.pearl.visible and review.game.grants==1,"earlier remote reentry makes visible actual tool no auto grant")
+	check(await press(outsider)=="" and review.interior_root.pearl.visible and review.game.jui_conversions.row(4).tools.is_empty(),"fresh spectator cannot harvest visible eligible reward")
+	check(await route(b,[Vector2(0,4.8),Vector2(0,15.1),Vector2(0,17.5),Vector2(0,32.9)]),"remote actual route to pearl")
+	check(await press(b)=="dragon_vault_pearl_preview" and review.game.jui_conversions.row(2).tools=={"dragon_vault_pearl":"carried"} and review.game.grants==2 and await press(b)=="","remote exactly own receipt")
+	check(await walk_to(late,Vector3(0,0,2.8)) and await press(late)=="Entered Dragon King's Vault","earlier third participant reenters same group")
+	await ticks(8)
+	check(review.controller.shared_reward_eligible_for(3,late) and review.interior_root.pearl.visible and review.game.grants==2,"past third unclaimed participant eligible, no auto grant")
+	check(await route(late,[Vector2(0,4.8),Vector2(0,15.1),Vector2(0,17.5),Vector2(0,32.9)]) and await press(late)=="dragon_vault_pearl_preview","third real physical pickup")
+	check(review.game.jui_conversions.row(3).tools=={"dragon_vault_pearl":"carried"} and review.game.grants==3 and not review.interior_root.pearl.visible,"third individual wallet, no more eligible visual")
+	check(await walk_return(outsider) and await press(outsider)=="Returned to the exact surface pad" and await walk_to(outsider,c4),"spectator independently leaves")
+	check(await walk_return(late) and await press(late)=="Returned to the exact surface pad" and await walk_to(late,c3),"third independently leaves")
+	check(await walk_return(a) and await press(a)=="Returned to the exact surface pad" and await walk_to(a,c1),"local independently leaves")
+	check(guard.active and review.controller.shared_group_snapshot("dragon_kings_vault").key==first and review.interior_root.spillway,"remote retains actual completed group")
+	check(await walk_return(b) and await press(b)=="Returned to the exact surface pad","last remote independently exits")
+	check(review.controller.shared_group_snapshot("dragon_kings_vault").is_empty() and not guard.active and not review.interior_root.intake and not review.interior_root.spillway,"last visitor alone resets room")
+	check(review.game.checkpoint_for(1)==c1 and review.game.checkpoint_for(2)==c2 and review.game.grants==3,"no new checkpoint")
+	if halt_if_failed("exits"):return
+	check(await walk_to(b,c2) and await walk_to(a,Vector3(0,0,2.8)) and await press(a)=="Entered Dragon King's Vault","new actual group enters")
+	await ticks(8)
+	check(await walk_vault(a,4.2,3.4) and await press(a)=="vault_intake_open","local opens fresh intake")
+	await ticks(265)
+	check(await route(a,[Vector2(0,4.8),Vector2(0,15.1),Vector2(2.35,15.1)]),"fresh actual guard court approach")
+	check(await walk_to(b,Vector3(0,0,2.8)) and await press(b)=="Entered Dragon King's Vault","remote joins fresh group")
+	var second:String=review.controller.shared_group_snapshot("dragon_kings_vault").key
+	check(second!=first,"new group generation")
+	var gko:Node=review.guard
+	for i in range(180):
+		if gko.actors.has(0):break
+		await get_tree().physics_frame
+	var enemy:Node3D=gko.actors.get(0)
+	check(is_instance_valid(enemy),"fresh genuine guardian")
+	if is_instance_valid(enemy):
+		for attempt:int in 1800:
+			if a.death_active:break
+			var delta:=enemy.global_position-a.global_position;delta.y=0.
+			send_drive(a,delta.normalized() if delta.length()>1.0 else Vector3.ZERO,false)
+			await get_tree().physics_frame
+		send_drive(a,Vector3.ZERO,false)
+	check(a.death_active and a.combat_deaths>0 and gko.dead_seats.has(1),"actual guard attacks cause local KO")
+	if a.death_active:
+		check(review.recover_review_checkpoint(1),"actual prior kettle recovery confirms")
+		check(a.global_position.distance_to(c1)<.2 and review.controller.visits.active_visit(1).is_empty(),"only local leaves to prior kettle")
+		check(review.controller.shared_group_snapshot("dragon_kings_vault").key==second and gko.active and gko.seats.get(2)==b and not b.death_active,"remote maintains fresh group and encounter")
+		check(review.game.grants==3 and review.game.checkpoint_for(2)==c2,"no duplicate or new kettle")
+	server.close();client.close()
+	print("DRAGON SHARED GROUP ",checks-fails,"/",checks," checks passed")
+	get_tree().quit(0 if fails==0 else 1)
+
+func walk_return(p:CharacterBody3D)->bool:
+	return await route(p,[Vector2(0,17.5),Vector2(0,15.1),Vector2(0,4.8),Vector2(0,1.6)])
+
+func fight_one(p:CharacterBody3D,id:int)->void:
+	var target:Node3D=review.guard.actors[id]
+	_ram_request[p]=true
+	for i in range(500):
+		if target.life<=0 or p.death_active:break
+		var d:=target.global_position-p.global_position;d.y=0.
+		send_drive(p,d.normalized(),true);await get_tree().physics_frame
+	_ram_request[p]=false;send_drive(p,Vector3.ZERO,false);await ticks(8)
+	print("Actual native dragon fight ",id," physical contacts ",p.physical_rams," life ",target.life)

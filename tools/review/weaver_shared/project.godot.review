@@ -1,0 +1,19 @@
+config_version=5
+[application]
+config/name="Weaver Maiden’s Loom — framed portal review"
+run/main_scene="res://review/shared_main.tscn"
+[display]
+window/size/viewport_width=1440
+window/size/viewport_height=900
+[rendering]
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+
+[shader_globals]
+liquid_now={
+"type":"float",
+"value":0.0
+}
+
+[autoload]
+Sfx="*res://fixture_only/sfx.gd"

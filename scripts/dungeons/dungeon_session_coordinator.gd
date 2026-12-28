@@ -26,6 +26,7 @@ var _room_phase:Dictionary={}
 var _needs_recovery:Dictionary={}
 var _pending_handoff:Dictionary={}
 var _shared_rooms:Dictionary={}
+var _hazard_frames:Dictionary={} # transient host observation; never a checkpoint or RPC
 
 ## Main supplies vetted native movement and recovery hooks. Review path
 ## cannot grant a Game wallet tool: its receipt comes only from the actual
@@ -289,6 +290,7 @@ func _combat_actor_seen(slot:int,enemy:Node3D)->bool:
 	return is_instance_valid(encounter) and encounter.active and encounter.actors.values().has(enemy) and encounter.seats.get(slot)==pl.pet and enemy.get_world_3d()==pl.pet.get_world_3d()
 
 func _release_visit(dungeon:String,slot:int)->void:
+	_hazard_frames.erase(slot)
 	if _shared(dungeon):
 		_actors.erase(slot);_needs_recovery.erase(slot);_pending_handoff.erase(slot)
 		release_view(slot)
@@ -326,23 +328,63 @@ func confirm_kettle_recovery(slot:int)->bool:
 	_release_visit(str(row.dungeon),slot)
 	return true
 
-## Called before generic Valley/pit fall logic. Returning true means the
-## active room owns fall semantics. Combat-tagged scene fall invokes
-## native Pet.die via encounter, then waits for actual kettle confirmation.
+## The real Pet must add this native bounded side velocity to its desired
+## horizontal movement once, after normal movement forces, never accumulate
+## it over frames. The source is the host's last physical hazard observation,
+## tied to the exact admitted actor and at most one physics frame old.
+func hazard_velocity(actor:CharacterBody3D)->Vector3:
+	if not _host() or not is_instance_valid(actor) or actor.death_active:return Vector3.ZERO
+	var slot:int=_game.wallet_owner(actor)
+	var row:Dictionary=_hazard_frames.get(slot,{})
+	if row.is_empty() or int(row.actor)!=actor.get_instance_id() or _actors.get(slot,0)!=actor.get_instance_id() or controller.visits.active_visit(slot).is_empty() or _needs_recovery.has(slot):return Vector3.ZERO
+	var age:int=Engine.get_physics_frames()-int(row.frame)
+	return row.push if age>=0 and age<=1 else Vector3.ZERO
+
+## Only authored descendants of the actual mounted room can represent
+## temporary recovery landings. No client point or new saved checkpoint.
+func _hazard_marker(dungeon:String,room:Node3D,seat:int,actor:CharacterBody3D,at:Vector3)->Node3D:
+	var marker:Node3D=_mounted[dungeon].entry
+	if dungeon=="mountain_of_knives":
+		var refuge:=room.get_node_or_null(NodePath("FirstRefuge")) as Marker3D
+		if is_instance_valid(refuge) and at.distance_to(refuge.global_position)<.15:marker=refuge
+	elif room.has_method("hazard_recovery_marker"):
+		var authored:Variant=room.hazard_recovery_marker(seat,actor,at)
+		if not authored is Marker3D:return null
+		marker=authored
+	if not is_instance_valid(marker) or not room.is_ancestor_of(marker) or marker.get_world_3d()!=actor.get_world_3d() or marker.global_position.distance_to(at)>.15:return null
+	return marker
+
+## Called once per physical Pet frame before generic Valley/pit fall logic.
+## The host alone observes Mountain's actual grounded traversal, blade
+## contact and wind overlap. Other rooms retain their existing fall API.
+## Combat-tagged falls still invoke native Pet.die then ordinary kettle.
 func owns_fall_check(actor:CharacterBody3D)->bool:
 	if not _host() or not is_instance_valid(actor):return false
 	var slot:int=_game.wallet_owner(actor)
 	var row:Dictionary=controller.visits.active_visit(slot)
 	if row.is_empty() or _actors.get(slot,0)!=actor.get_instance_id():return false
-	if _needs_recovery.has(slot) or actor.death_active:return true
-	var room:=room_for(str(row.dungeon))
+	if _needs_recovery.has(slot) or actor.death_active:
+		_hazard_frames.erase(slot);return true
+	var dungeon:=str(row.dungeon)
+	var room:=room_for(dungeon)
 	if not is_instance_valid(room):
-		_recover(slot,actor);return true
-	if not room.has_method("fall_recovery_position"):return true
-	var at:Variant=room.fall_recovery_position(slot,actor)
-	if actor.death_active:return true # encounter handled lethal tagged fall
+		_hazard_frames.erase(slot);_recover(slot,actor);return true
+	var at:Variant=null
+	if dungeon=="weaver_maidens_loom" and room.has_method("update_safe_position") and actor.is_on_floor():room.update_safe_position(slot,actor)
+	var frame:int=Engine.get_physics_frames()
+	var last:Dictionary=_hazard_frames.get(slot,{})
+	if dungeon=="mountain_of_knives" and room.has_method("observe_actor") and room.has_method("hazard_recovery_position") and (last.is_empty() or int(last.frame)!=frame):
+		var observation:Dictionary=room.observe_actor(slot,actor)
+		var push:Variant=observation.get("push_velocity",Vector3.ZERO)
+		var bounded:Vector3=push.slide(Vector3.UP).limit_length(4.2) if push is Vector3 and push.is_finite() else Vector3.ZERO
+		_hazard_frames[slot]={"actor":actor.get_instance_id(),"frame":frame,"push":bounded}
+		at=room.hazard_recovery_position(slot,actor)
+	if not at is Vector3 and room.has_method("fall_recovery_position"):at=room.fall_recovery_position(slot,actor)
+	if actor.death_active:
+		_hazard_frames.erase(slot);return true # encounter handled lethal tagged fall
 	if at is Vector3 and at.is_finite():
-		var marker:Node3D=_mounted[str(row.dungeon)].entry
+		_hazard_frames.erase(slot)
+		var marker:=_hazard_marker(dungeon,room,slot,actor,at)
 		var landing:=POLICY.inspect_landing(marker,[actor.get_rid()])
 		if landing.is_empty() or at.distance_to(landing.floor)>.50 or not _actual_body_fits(actor,landing.floor):
 			_recover(slot,actor);return true

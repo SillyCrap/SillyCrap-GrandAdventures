@@ -1,0 +1,111 @@
+extends SceneTree
+const SCENE=preload("res://dungeons/mountain_of_knives.tscn")
+const POLICY=preload("res://scripts/dungeons/dungeon_entry_policy.gd")
+var room:Node3D
+var members:Dictionary={}
+var hits:Dictionary={}
+var falls:Dictionary={}
+var receipts:Array=[]
+var checks:=0
+var fail:=0
+class Hero extends CharacterBody3D:
+	var drive:=Vector3.ZERO
+	var push:=Vector3.ZERO
+	var last_interact_t:=1.
+	func _physics_process(dt:float)->void:
+		velocity.x=drive.x*4.+push.x;velocity.z=drive.z*4.+push.z;velocity.y-=9.8*dt
+		move_and_slide()
+func _initialize()->void:run.call_deferred()
+func check(ok:bool,label:String)->void:
+	checks+=1
+	if ok:print("PASS ",label)
+	else:fail+=1;push_error("FAIL "+label)
+func body(x:float,z:float)->CharacterBody3D:
+	var p:=Hero.new();root.add_child(p);p.collision_layer=8;p.collision_mask=1;p.position=room.to_global(Vector3(x,.05,z))
+	var c:=CollisionShape3D.new();var s:=CapsuleShape3D.new();s.radius=.32;s.height=1.25;c.shape=s;c.position.y=.64;p.add_child(c);return p
+func tick()->void:
+	await physics_frame
+	for slot:int in members:
+		var p:CharacterBody3D=members[slot]
+		var r:Dictionary=room.observe_actor(slot,p);p.push=r.get("push_velocity",Vector3.ZERO)
+		var blade:Variant=room.hazard_recovery_position(slot,p)
+		var fall:Variant=room.fall_recovery_position(slot,p)
+		if blade is Vector3 or fall is Vector3:
+			var target:Vector3=blade if blade is Vector3 else fall
+			var marker:Node3D=room.get_node("FirstRefuge") if target.distance_to(room.get_node("FirstRefuge").global_position)<.15 else room.get_node("EntryMarker")
+			var pad:Dictionary=POLICY.inspect_landing(marker,[p.get_rid()])
+			if pad.is_empty():push_error("hazard recovery floor unavailable");fail+=1;continue
+			p.global_position=pad.floor+Vector3.UP*.05;p.velocity=Vector3.ZERO;p.drive=Vector3.ZERO;p.push=Vector3.ZERO
+			if blade is Vector3:hits[slot]=int(hits.get(slot,0))+1
+			else:falls[slot]=int(falls.get(slot,0))+1
+func ticks(n:int)->void:
+	for i in range(n):await tick()
+func walk(slot:int,x:float,z:float,max_ticks:=600)->bool:
+	var p:CharacterBody3D=members[slot];var target:=room.to_global(Vector3(x,0.,z))
+	for i in range(max_ticks):
+		var d:=target-p.global_position;d.y=0.
+		if d.length()<.075:p.drive=Vector3.ZERO;await ticks(3);return true
+		p.drive=d.normalized();await tick()
+	p.drive=Vector3.ZERO;return false
+func phase(name:String,target:String)->void:
+	for i in range(1200):
+		if str(room.call(name))==target:return
+		await tick()
+func run()->void:
+	room=SCENE.instantiate();root.add_child(room)
+	room.dungeon_finished.connect(func(seat:int,r:String):receipts.append([seat,r]))
+	var a:=body(-1.8,1.6);var b:=body(1.8,1.6);var late:=body(2.5,2.4)
+	check(room.begin_shared_group("review:knives:1"),"new explicit shared group")
+	check(not room.begin(3) and not room.begin_shared_group("foreign"),"cannot impersonate active group or start exclusive")
+	check(room.add_shared_member("review:knives:1",1,a,101,true) and room.add_shared_member("review:knives:1",2,b,102,true),"two distinct trusted seats")
+	check(not room.add_shared_member("review:knives:1",3,a,103,true),"duplicate actor refused")
+	check(not room.shared_member_valid("review:knives:1",1,a,901) and not room.remove_shared_member("review:knives:1",2,b,901),"foreign token denied")
+	members={1:a,2:b};await ticks(12)
+	check(a.is_on_floor() and b.is_on_floor(),"native actual floor both bodies")
+	check(room.observe_actor(1,b).is_empty() and room.interact(1,b)=="" and room.hazard_recovery_position(1,b)==null,"seat alias denied")
+	check(await walk(1,0.,8.),"P1 native physical blade approach")
+	await phase("blade_phase","danger");a.drive=Vector3.FORWARD*-1
+	for i in range(165):
+		if int(hits.get(1,0))>0:break
+		await tick()
+	a.drive=Vector3.ZERO;await ticks(6)
+	check(int(hits.get(1,0))==1 and int(hits.get(2,0))==0,"native blade contact impacts P1 only")
+	check(a.global_position.distance_to(room.entry_position())<.25 and b.global_position.distance_to(room.entry_position())>1.5,"P1 entry recovery does not move P2")
+	check(await walk(2,0.,8.),"P2 native blade approach")
+	await phase("blade_phase","danger");await phase("blade_phase","safe")
+	check(await walk(2,0.,17.5),"P2 traverses actual safe blade bridge")
+	check(room._group_members[2].first_cleared and not room._group_members[1].first_cleared and room._first_cleared,"group first bridge advances only P2 personal crossing")
+	check(await walk(2,0.,23.8),"P2 native wind approach")
+	await phase("wind_phase","danger");await phase("wind_phase","safe")
+	check(await walk(2,0.,29.),"P2 actual wind danger area")
+	await phase("wind_phase","danger")
+	for i in range(320):
+		if int(falls.get(2,0))>0:break
+		await tick()
+	check(int(falls.get(2,0))==1 and int(falls.get(1,0))==0,"actual gust recovery P2 only")
+	check(b.global_position.distance_to(room.get_node("FirstRefuge").global_position)<.30 and not room._group_members[1].first_cleared,"P2 refuge recovery cannot grant P1 traversal")
+	check(await walk(1,0.,8.),"P1 native retry approach")
+	await phase("blade_phase","danger");await phase("blade_phase","safe")
+	check(await walk(1,0.,17.5),"P1 actual first crossing")
+	check(room._group_members[1].first_cleared and room._group_members[2].first_cleared,"both seats own actual first crossings")
+	check(await walk(1,0.,23.8),"P1 native second approach")
+	await phase("wind_phase","danger");await phase("wind_phase","safe")
+	check(await walk(1,0.,36.),"P1 actual second safe crossing")
+	await ticks(125)
+	check(room._door.position.y>5.6 and room._group_members[1].second_cleared and not room._group_members[2].second_cleared,"shared portcullis opens, P2 still owes personal wind crossing")
+	check(await walk(1,0.,40.),"P1 native actual shrine approach")
+	a.last_interact_t+=1
+	check(room.interact(1,a)=="" and room._fan.visible and not room.shared_challenge_complete("review:knives:1"),"absent actual combat fails closed, fan visible")
+	check(not room.bind_dungeon_encounter(null,false) and receipts.is_empty(),"shared guard cannot downgrade")
+	check(room.add_shared_member("review:knives:1",3,late,103,false) and not room.shared_reward_eligible("review:knives:1",3,late,103),"late spectator membership no reward")
+	check(room.interact(3,late)=="" and room.interact(3,a)=="","late spectator cannot claim or alias")
+	check(room.remove_shared_member("review:knives:1",1,a,101) and room._first_cleared and room._second_cleared and room._door.position.y>5.6,"independent member removal preserves shared puzzle")
+	members.erase(1);a.queue_free()
+	check(room.shared_member_valid("review:knives:1",2,b,102) and room._group_members[2].first_cleared,"remaining seat ownership/personal progress retained")
+	check(room.remove_shared_member("review:knives:1",3,late,103) and room.remove_shared_member("review:knives:1",2,b,102),"last member releases shared room")
+	members.clear()
+	check(room.shared_group_key().is_empty() and not room._first_cleared and not room._second_cleared and room._door.position.y==0. and room._fan.visible,"last exit resets physical puzzle")
+	check(room.begin_shared_group("review:knives:2") and room.abort_empty_shared_group("review:knives:2"),"fresh empty group abort clean")
+	check(receipts.is_empty(),"zero synthetic receipts")
+	print("Mountain shared genuine scene ",checks-fail,"/",checks," passed")
+	quit(0 if fail==0 else 1)

@@ -1,0 +1,5 @@
+extends RefCounted
+class_name JuiGrove
+# Unexercised source power contest dependency.
+static func berry_model(_size:float)->Node3D:
+ push_error("Unreviewed power contest called");return Node3D.new()
