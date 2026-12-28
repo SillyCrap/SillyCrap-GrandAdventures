@@ -419,11 +419,11 @@ func _ready() -> void:
 	var tints := [0.85, 1.0, 1.15, 0.9, 1.1, 0.95]
 	if gs:
 		var faithful := ["Brother Bleat", "Sister Nanny", "Kid Kidd", "Old Horns", "Billy", "Sister Grazey"]
-		# Two banks of worshippers. Leave the lift aisle, incense pots,
+		# Two banks of worshippers. Leave the ruin aisle, incense pots,
 		# brazier and all five return pads open even with everyone present.
 		for i in faithful.size():
 			var place: Vector2 = GoatShrine.KNEEL[mini(i,5-i)]
-			var at: Vector3 = gs.statue.position + Vector3(place.x if i<3 else -place.x, .3, place.y)
+			var at: Vector3 = gs.court_point(Vector3(place.x if i<3 else -place.x, .3, place.y))
 			var n := _add({"name": faithful[i], "role": "goat", "model": "goat", "height": 0.8 * tints[i], "at": at, "voice": "ram",
 				"pitch": 1.3 * tints[i], "roam": 0.26, "speed": 0.5, "state": "sit"})
 			var to: Vector3 = gs.statue.position - at

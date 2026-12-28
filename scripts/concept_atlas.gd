@@ -36,7 +36,7 @@ const RESERVED := {
 	"two_spoons": {"title":"2 Spoons Ice Cream","kind":"town","uv":Vector2(.402,.802),"parent":"jade_valley","r":4.3,"h":3.0},
 	"granny_ram": {"title":"Granny Ram’s Chime Lane","kind":"town","uv":Vector2(.475,.719),"parent":"lantern_town","r":3.6,"h":2.1},
 	"gomez_stop": {"title":"Gomez’s Warming Stop","kind":"camp","uv":Vector2(.408,.520),"parent":"lantern_pass","r":3.6,"h":2.1},
-	"goat_shrine": {"title":"Goat Shrine","kind":"shrine","uv":Vector2(.260,.703),"parent":"lantern_town","r":5.6,"h":2.0,"secret":true},
+	"goat_shrine": {"title":"Goat Shrine","kind":"shrine","uv":Vector2(.269,.249),"parent":"jade_mine","r":5.6,"h":2.0,"secret":true},
 	"chick_camp": {"title":"Cheeks’s Chick Camp","kind":"camp","uv":Vector2(.620,.435),"parent":"lantern_pass","r":8.0,"h":2.8},
 	"haunted_mansion": {"title":"Rider–Waite","kind":"town","uv":Vector2(.458,.258),"parent":"frost_spires","r":8.0,"h":4.0},
 	"boots_club": {"title":"Boots and Pants Club","kind":"town","uv":Vector2(.514,.312),"parent":"frost_spires","r":12.0,"h":6.0},

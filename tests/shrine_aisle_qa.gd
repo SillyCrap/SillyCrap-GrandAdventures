@@ -22,7 +22,7 @@ func run() -> void:
 		return
 	var shrine = game.level.goat_shrine
 	var lead = game.player(1).pet
-	lead.global_position = Vector3(-31.,30.12,-27.14)
+	lead.global_position = shrine.arrival()+Vector3.UP*.12
 	lead.forced = {"move":Vector3.ZERO}
 	var congregation := []
 	for npc in game.folk.all:
@@ -52,7 +52,7 @@ func run() -> void:
 				quit(1)
 				return
 		for i in 11:
-			query.transform.origin = Vector3(-30.88,31.02,-27.90-.245*i)
+			query.transform.origin = shrine.court_point(Vector3(.12,1.02,5.70-.245*i))
 			var block := space.intersect_shape(query,1)
 			if not block.is_empty():
 				printerr("Aisle blocked by ",block[0].collider.get_path())

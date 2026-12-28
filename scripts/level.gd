@@ -127,8 +127,7 @@ func build_on_main(streamed:Dictionary, tree:SceneTree, status:Callable=Callable
 func _build_base_paths() -> void:
 	Passage.zones.clear()
 	_materials()
-	Crag.clear = [AABB(Vector3(-15.0, TERRACE_TOP - 1.0, CLIFF_Z - 0.5), Vector3(30.0, SHELF_TOP - TERRACE_TOP + 3.0, 4.0)),   # (the rock path)
-		AABB(Vector3(GoatShrine.LIFT.x - 2.2, -2.0, GoatShrine.LIFT.z - 2.2), Vector3(4.4, GoatShrine.TOP.y + 6.0, 4.4))]     # (the goats' lift)
+	Crag.clear = [AABB(Vector3(-15.0, TERRACE_TOP - 1.0, CLIFF_Z - 0.5), Vector3(30.0, SHELF_TOP - TERRACE_TOP + 3.0, 4.0))]   # (the rock path)
 	snow_ground = SnowGround.new()
 	add_child(snow_ground)
 	# A: Lantern Town. Its land's its own (scripts/world/lantern_land.gd), set into the old: this is only how high that is, for it to meet.
@@ -236,13 +235,13 @@ func _build_hollow() -> void:
 	preload("res://scripts/after_build.gd").do(preload("res://scripts/two_spoons_station.gd").install.bind(self,terrain))
 	hollow = MedusaHollow.new().build(terrain)                          # Medusa's own nook, off the pass
 	add_child(hollow)
-	goat_shrine = GoatShrine.new().build(self)                          # Stiffles' secret shrine, up its pillar
-	add_child(goat_shrine)
 
 
 func _build_high(streamed:Dictionary) -> void:
 	high = HighMountain.new().build(self,streamed.get("high",{}),streamed.get("spawn_interest",{}))                                # the real mountain, on up from Summit Camp
 	add_child(high)
+	goat_shrine=GoatShrine.new().build(self) # secluded ruin and real bridge on native high mountain
+	add_child(goat_shrine)
 
 
 func _build_upper_venues() -> void:

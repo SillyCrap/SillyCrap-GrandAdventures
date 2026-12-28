@@ -128,8 +128,10 @@ static func inspect_pocket(level,chart,point:Vector2,box:AABB)->Dictionary:
  # not spare wilderness. Preserve its whole shaped approach and the tent.
  var shrine=load("res://scripts/goat_shrine.gd")
  var base:Vector3=shrine.BASE
- var top:Vector3=shrine.TOP
+ var top:Vector3=shrine.OLD_TOP
  if point.distance_to(Vector2(base.x,base.z))<shrine.BASE_R*1.6+radius or point.distance_to(Vector2(top.x,top.z))<shrine.R*1.25+radius:return _row_fail("ordinary_goat_shrine")
+ var ruined:Vector3=shrine.TOP
+ if point.distance_to(Vector2(ruined.x,ruined.z))<shrine.R*1.25+radius:return _row_fail("remote_goat_shrine")
  if point.distance_to(Vector2(-44.,-13.5))<5.3+radius:return _row_fail("ordinary_dusty_tent")
  # All public checkpoint pads/fires remain free of capture/portal objects.
  for fire in level.campfires:

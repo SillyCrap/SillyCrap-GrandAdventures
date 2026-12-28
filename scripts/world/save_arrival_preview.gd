@@ -3,6 +3,7 @@ extends RefCounted
 ## spawn: a streaming caller must request/certify the actual physical cells.
 ## Never use atlas pins as checkpoints or mutate Game during title selection.
 const MIGRATION := preload("res://scripts/chick_camp_landform.gd")
+const SHRINE_MIGRATION:=preload("res://scripts/world/goat_shrine_checkpoint_migration.gd")
 
 
 ## Explicit ID only, never the current active slot by implication and never
@@ -54,7 +55,7 @@ static func from_progress(progress: Dictionary, seats: Variant, game,
 	var host := _parse(progress.get("checkpoint"))
 	var host_source := "stored_primary"
 	if host.is_finite():
-		host = MIGRATION.migrate_checkpoint(host)
+		host = SHRINE_MIGRATION.migrate_checkpoint(MIGRATION.migrate_checkpoint(host))
 	elif fallback_primary.is_finite():
 		# Game.restore_checkpoints keeps the caller's current default when
 		# a legacy/malformed primary is missing. That default must be an
@@ -77,7 +78,7 @@ static func from_progress(progress: Dictionary, seats: Variant, game,
 		if seat > 1 and secondary is Dictionary:
 			var local := _parse(secondary.get(str(seat)))
 			if local.is_finite():
-				center = MIGRATION.migrate_checkpoint(local)
+				center = SHRINE_MIGRATION.migrate_checkpoint(MIGRATION.migrate_checkpoint(local))
 				source = "stored_seat"
 		# This key exactly matches Game.checkpoint_spawn_for() and its migrated
 		# historical pad aliases; preserve the full Y coordinate for strata.

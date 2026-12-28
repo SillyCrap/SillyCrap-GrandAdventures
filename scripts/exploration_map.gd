@@ -98,7 +98,7 @@ func register_landmarks(level: Node3D) -> void:
 	if _built.has("three_lantern_city"):
 		_built.three_lantern_city.links=["summit_camp","lantern_pass"]
 	if level.goat_shrine:
-		_register_arrival("goat_shrine",level.goat_shrine.TOP+Vector3.BACK*2.)
+		_register_arrival("goat_shrine",level.goat_shrine.arrival())
 	if _built.has("chasm_settlements"):
 		_lower_bridge = Vector3(level.BRIDGE_X,level.SHELF_TOP,_built.chasm_settlements.at.z)
 		_built.chasm_settlements.links = ["ice_canyon","summit_camp"]

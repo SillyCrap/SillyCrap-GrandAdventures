@@ -2373,14 +2373,12 @@ func test_the_rockfall_and_stiffles_secret_shrine() -> void:
 	check(rf != null, "a rockfall across the trail past the monastery")
 	var gs = lv.goat_shrine
 	check(gs != null and gs.offerings.size() == 3, "Stiffles' secret shrine, with honey offerings")
-	check(absf(lv.terrain.ground_y(gs.TOP.x, gs.TOP.z) - gs.TOP.y) < 0.6, "on top of its rock pillar (%.1f)" % lv.terrain.ground_y(gs.TOP.x, gs.TOP.z))
-	var y0: float = gs.lift.position.y
-	await frames(60 * 8)
-	check(gs.lift.position.y > y0 + 3.0, "the lift goes up on its own (%.1f -> %.1f)" % [y0, gs.lift.position.y])
+	check(absf(lv.high.land_face_y(gs.TOP.x,gs.TOP.z)-gs.TOP.y)<.15,"actual remote ruin is on real native high terrain")
+	check(is_instance_valid(gs.temple) and is_instance_valid(gs.crossing) and gs.crossing.has_node("AncientRopeBridge"),"old temple and real rope crossing replace the lift")
 	var goats: Array = main.folk.all.filter(func(n): return n.role == "goat")
 	check(goats.size() >= 12, "goats everywhere (%d)" % goats.size())
 	var faithful: Array = goats.filter(func(n): return n.global_position.distance_to(gs.statue.global_position) < 6.0)
-	check(faithful.size() >= 5, "kneeling round the statue (%d)" % faithful.size())
+	check(faithful.size() >= 5, "kneeling round the offering altar (%d)" % faithful.size())
 
 
 func test_odd_jobs_for_gold() -> void:

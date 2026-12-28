@@ -62,7 +62,7 @@ const SITES := [
 	["ChasmBellTowerFire", Vector3(-2.40, 12.6, -117.31), 1.32, "chasm_bell_tower", Vector3(-3.42, 12.6, -118.5)],
 	["SpiresWestHoneyMarketFire", Vector3(-8.0, 104, -577.2), 2.05, "spires_west", Vector3(-8, 104, -576)],
 	["SpiresEastCliffHomesFire", Vector3(118.0, 106, -613.2), 2.05, "spires_east", Vector3(118, 106, -612)],
-	["GoatShrineSummitFire", Vector3(-31.96, 30, -30.8), 1.7, "goat_shrine", Vector3(-30.96, 30, -30.0)],
+	["GoatShrineSummitFire", Vector3(-135.554466,137.526115,-700.042286), 1.7, "goat_shrine", Vector3(-135.243175,137.489286,-701.284501)],
 	["PitColiseumFire",preload("res://scripts/pit_coliseum_plan.gd").FIRE,2.5,"pit_coliseum"],
 ]
 const LEGACY := [
@@ -95,6 +95,7 @@ const PAD_NUDGES := {
 # The signal room is narrow, so its two outer seats use the railed bridge
 # instead of forcing the same five-across pattern onto the door.
 const PAD_LAYOUTS := {
+	"goat_shrine": [Vector2(-.215036,-1.551212),Vector2(1.033404,1.176680),Vector2(2.424629,.539975),Vector2(1.800409,-.823971),Vector2(1.176189,-2.187917)],
 	"west_switchback_dock": [Vector2(1.5,-.6),Vector2(-1.5,-.6),Vector2(-1.5,-2.1),Vector2(0.,-2.1),Vector2(1.5,-2.1)],
 	"cliffworks": [Vector2(.45,-1.5),Vector2(.45,1.5),Vector2(1.98,1.5),Vector2(1.98,0.),Vector2(1.98,-1.5)],
 	"brassworks": [Vector2(-1.5,-.45),Vector2(1.5,-.45),Vector2(1.5,-1.98),Vector2(0.,-1.98),Vector2(-1.5,-1.98)],
