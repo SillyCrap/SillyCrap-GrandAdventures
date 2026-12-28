@@ -1,0 +1,35 @@
+PASS retained authentic source triangles 20862 exact positions UV cyclic winding
+PASS physical fascia 201 exact retained faces
+PASS physical price board 3 exact retained faces
+PASS earlier roof/awning geometry exact RebuiltConcaveRoofDeck 6272
+PASS earlier roof/awning geometry exact RebuiltCurvedEaveCapsAndRidge 1344
+PASS earlier roof/awning geometry exact RebuiltCurvedBarrelTileRows 19744
+PASS earlier roof/awning geometry exact RebuiltTimberEaves 1288
+PASS earlier roof/awning geometry exact RebuiltSolidTimberAwning 260
+PASS split exact position UV winding StationInterim_AuthenticWithPumpsRebuilt 20862
+PASS split exact position UV winding RebuiltConcaveRoofDeck 6272
+PASS split exact position UV winding RebuiltCurvedEaveCapsAndRidge 1344
+PASS split exact position UV winding RebuiltCurvedBarrelTileRows 19744
+PASS split exact position UV winding RebuiltTimberEaves 1288
+PASS split exact position UV winding RebuiltSolidTimberAwning 260
+PASS split exact position UV winding PumpPatinatedBronze 1344
+PASS split exact position UV winding PumpWarmCastBrass 1472
+PASS split exact position UV winding PumpPolishedBrassTrim 4288
+PASS split exact position UV winding OriginalPumpPanelA 2
+PASS split exact position UV winding PumpEnamelGauge 256
+PASS split exact position UV winding PumpGaugeNeedleAndTicks 2368
+PASS split exact position UV winding PumpGlazedCylinder 320
+PASS split exact position UV winding PumpAmberHoney 640
+PASS split exact position UV winding PumpBlackenedHoseRubber 3136
+PASS split exact position UV winding OriginalPumpPanelB 2
+PASS pump authored source envelope [-0.5040945 -0.684      0.561    ] [ 0.09909446 -0.22        0.7497796 ]
+PASS byte-identical embedded/external texture station_refined_normal 2886528
+PASS byte-identical embedded/external texture station_source_color 1509951
+PASS byte-identical embedded/external texture station_refined_roughness 2049826
+PASS byte-identical embedded/external texture roof_tile_matched_n 7553
+PASS byte-identical embedded/external texture roof_tile_matched 71459
+PASS byte-identical embedded/external texture timber_n 84893
+PASS byte-identical embedded/external texture timber 274516
+PASS byte-identical embedded/external texture pump_a 8167
+PASS byte-identical embedded/external texture pump_b 8250
+PASS only render nodes, no collider replacement, packed bytes 11329320

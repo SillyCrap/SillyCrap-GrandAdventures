@@ -1,0 +1,41 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:372)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+PASS original roadside poster retained
+PASS actual earlier station installed
+PASS native rendered before_pump_front
+PASS native rendered before_pump_angle
+PASS actual retained station mesh imported
+PASS six authentic station meshes and ten pump material parts
+PASS actual mesh PumpGlazedCylinder
+PASS actual mesh PumpAmberHoney
+PASS actual mesh PumpWarmCastBrass
+PASS actual mesh OriginalPumpPanelA
+PASS actual mesh OriginalPumpPanelB
+PASS actual mesh PumpBlackenedHoseRubber
+NATIVE StationInterim triangles 20862
+NATIVE RebuiltConcaveRoofDeck triangles 6272
+NATIVE RebuiltCurvedEaveCapsAndRidge triangles 1344
+NATIVE RebuiltCurvedBarrelTileRows triangles 19744
+NATIVE RebuiltTimberEaves triangles 1288
+NATIVE RebuiltSolidTimberAwning triangles 260
+NATIVE PumpPatinatedBronze triangles 1344
+NATIVE PumpWarmCastBrass triangles 1472
+NATIVE PumpPolishedBrassTrim triangles 4288
+NATIVE OriginalPumpPanelA triangles 2
+NATIVE PumpEnamelGauge triangles 256
+NATIVE PumpGaugeNeedleAndTicks triangles 2368
+NATIVE PumpGlazedCylinder triangles 320
+NATIVE PumpAmberHoney triangles 640
+NATIVE PumpBlackenedHoseRubber triangles 3136
+NATIVE OriginalPumpPanelB triangles 2
+PASS actual three roof components have regional Honey Bog finish
+PASS exact local snow accumulation setting
+PASS actual source snow and tile normal maps present
+PASS native rendered after_pump_front
+PASS native rendered after_pump_angle
+PASS native rendered after_station_front
+PASS native rendered after_station_rear
+PUMP REBUILD CHECKS 19/19

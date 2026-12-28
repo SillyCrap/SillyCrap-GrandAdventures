@@ -1,0 +1,77 @@
+extends Node3D
+const ASSET="res://assets/scenery/two_spoons/"
+var camera:Camera3D
+var sun:DirectionalLight3D
+var display_model:Node3D
+var old_label:Label3D
+var checks:=0
+var fail:=0
+func expect(ok:bool,label:String)->void:
+	checks+=1
+	if not ok:fail+=1
+	print("PASS " if ok else "FAIL ",label)
+func _ready()->void:
+	run.call_deferred()
+func material(color:Color)->StandardMaterial3D:
+	var m:=StandardMaterial3D.new();m.albedo_color=color;m.roughness=.88
+	return m
+func box(parent:Node3D,at:Vector3,size_:Vector3,color:Color)->MeshInstance3D:
+	var v:=MeshInstance3D.new();var mesh:=BoxMesh.new();mesh.size=size_;v.mesh=mesh;v.material_override=material(color);v.position=at;parent.add_child(v);return v
+func setup_world()->void:
+	var env:=WorldEnvironment.new()
+	var settings:=Environment.new();settings.background_mode=Environment.BG_COLOR;settings.background_color=Color("#71897e")
+	settings.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR;settings.ambient_light_color=Color("#a6bad2");settings.ambient_light_energy=.56
+	env.environment=settings;add_child(env)
+	sun=DirectionalLight3D.new();sun.rotation_degrees=Vector3(-35,-35,0);sun.light_color=Color("#fff2da");sun.light_energy=1.20;sun.shadow_enabled=true;add_child(sun)
+	var fill:=DirectionalLight3D.new();fill.rotation_degrees=Vector3(-32,150,0);fill.light_color=Color("#cee2f2");fill.light_energy=.35;add_child(fill)
+	box(self,Vector3(0,-1.02,0),Vector3(40,.12,40),Color("#5d6458"))
+	camera=Camera3D.new();camera.fov=62;camera.near=.05;add_child(camera);camera.current=true
+	# The genuine owner's existing poster, exact authored local position and
+	# geometry from production script. No invented signage in candidate.
+	var poster:=Node3D.new();poster.position=Vector3(-3.67,1.18,1.96);poster.rotation.y=-.17;poster.name="TwoSpoonsPosterBoard";add_child(poster)
+	var art:=load(ASSET+"2_spoons_poster.jpg") as Texture2D
+	var dims:=Vector2(1.88,1.88*float(art.get_height())/art.get_width())
+	box(poster,Vector3.ZERO,Vector3(dims.x+.18,dims.y+.18,.16),Color("#4d3525"))
+	var panel:=MeshInstance3D.new();var face:=QuadMesh.new();face.size=dims;panel.mesh=face;var ink:=StandardMaterial3D.new();ink.albedo_texture=art;ink.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED;panel.material_override=ink;panel.position.z=.096;poster.add_child(panel)
+	for x in [-1.,1.]:box(poster,Vector3(x*.84,-1.30,-.10),Vector3(.17,3.4,.18),Color("#4d3525"))
+	expect(art!=null and art.get_width()>=800,"original roadside poster retained")
+func mount(path:String)->MeshInstance3D:
+	if is_instance_valid(display_model):display_model.free()
+	display_model=(load(path) as PackedScene).instantiate();display_model.name="SuppliedHoneyGasStation";display_model.scale=Vector3.ONE*3.15;display_model.position.y=1.37;add_child(display_model)
+	return display_model.find_child("StationInterim",true,false) as MeshInstance3D
+func shot(out:String,label:String,at:Vector3,target:Vector3)->void:
+	camera.position=at;camera.look_at(to_global(target),Vector3.UP)
+	for i in 4:
+		await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+	var img:=get_viewport().get_texture().get_image()
+	expect(img!=null and not img.is_empty() and img.save_png(out.path_join(label+".png"))==OK,"native rendered "+label)
+func run()->void:
+	var out:String=OS.get_cmdline_user_args()[0]
+	setup_world()
+	position=Vector3(-162,-31.15,-40)
+	rotation.y=PI*.5
+	var before:=mount(ASSET+"station_rebuilt.glb")
+	expect(before!=null,"actual earlier station installed")
+	await shot(out,"before_pump_front",Vector3(-.63,.54,4.9),Vector3(-.63,.02,2.02))
+	await shot(out,"before_pump_angle",Vector3(1.70,.66,4.8),Vector3(-.63,.04,2.03))
+	var candidate:=mount(ASSET+"station_pumps_rebuilt.gltf")
+	expect(candidate!=null,"actual retained station mesh imported")
+	var nodes=display_model.find_children("*","MeshInstance3D",true,false)
+	expect(nodes.size()==16,"six authentic station meshes and ten pump material parts")
+	for name_:String in ["PumpGlazedCylinder","PumpAmberHoney","PumpWarmCastBrass","OriginalPumpPanelA","OriginalPumpPanelB","PumpBlackenedHoseRubber"]:
+		expect(display_model.find_child(name_,true,false)!=null,"actual mesh "+name_)
+	for m:MeshInstance3D in nodes:
+		print("NATIVE ",m.name," triangles ",m.mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX].size()/3)
+	var roof_finish=preload("res://scripts/two_spoons_roof_finish.gd")
+	expect(roof_finish.apply(display_model)==3,"actual three roof components have regional Honey Bog finish")
+	var roof=display_model.find_child("RebuiltCurvedBarrelTileRows",true,false)
+	var mat:ShaderMaterial=roof.material_override
+	expect(is_equal_approx(mat.get_shader_parameter("snow"),0.17),"exact local snow accumulation setting")
+	expect(mat.get_shader_parameter("has_snow_tex")==true and mat.get_shader_parameter("has_normal_map")==true,"actual source snow and tile normal maps present")
+	await shot(out,"after_pump_front",Vector3(-.63,.54,4.9),Vector3(-.63,.02,2.02))
+	await shot(out,"after_pump_angle",Vector3(1.70,.66,4.8),Vector3(-.63,.04,2.03))
+	await shot(out,"after_station_front",Vector3(0,1.8,7.7),Vector3(0,1.25,0))
+	await shot(out,"after_station_rear",Vector3(-4,1.55,-7.5),Vector3(0,1.15,0))
+	print("PUMP REBUILD CHECKS ",checks-fail,"/",checks)
+	get_tree().quit(1 if fail else 0)
