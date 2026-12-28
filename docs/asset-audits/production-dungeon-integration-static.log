@@ -1,0 +1,51 @@
+PASS base exact Git blob scripts/dev_cheats.gd
+PASS base exact Git blob scripts/dungeons/dungeon_catalog.gd
+PASS base exact Git blob scripts/dungeons/dungeon_enemy_encounter.gd
+PASS base exact Git blob scripts/dungeons/dungeon_entry_policy.gd
+PASS base exact Git blob scripts/dungeons/dungeon_portal_controller.gd
+PASS base exact Git blob scripts/dungeons/dungeon_session_coordinator.gd
+PASS base exact Git blob scripts/dungeons/dungeon_visit_ledger.gd
+PASS base exact Git blob scripts/game.gd
+PASS base exact Git blob scripts/main.gd
+PASS base exact Git blob scripts/net_coop.gd
+PASS base exact Git blob scripts/pause_menu.gd
+PASS base exact Git blob scripts/pet.gd
+PASS base exact Git blob scripts/powers.gd
+PASS base exact Git blob scripts/save_game.gd
+PASS base exact Git blob scripts/world/lan_stream_seats.gd
+PASS base exact Git blob scripts/world/world_stream_host_candidate.gd
+PASS new bridge does not overwrite real base
+PASS detached publication contains no discoverable runtime scripts directory
+PASS only review-suffixed Godot source/project templates in package
+PASS surgical git patch applies cleanly to exact base
+PASS exact detached output scripts/dungeons/dungeon_campaign_runtime.gd
+PASS exact detached output scripts/game.gd
+PASS exact detached output scripts/main.gd
+PASS exact detached output scripts/net_coop.gd
+PASS exact detached output scripts/pet.gd
+PASS exact detached output scripts/world/lan_stream_seats.gd
+PASS review-suffixed bridge matches exact detached patch output
+PASS actual raw local and existing cumulative remote input reader unchanged
+PASS existing authenticated sender cumulative edge RPC unchanged
+PASS no new RPC declarations or trust permissions
+PASS raw B intercept before public Powers.steer timestamp
+PASS consumed B suppresses legacy steer and returns movement on real transition
+PASS Mountain wind is noncumulative desired velocity even when sliding
+PASS actual ragdoll and regular fall use room authority before ordinary death
+PASS ordinary native registered checkpoint respawn unchanged
+PASS real Pet existing checkpoint and actual arrival signal, no new kettle
+PASS empty catalog before runtime creation
+PASS only actual approved chamber bounds bypass mountain sweep, fail closed
+PASS actual no-visitor unmount before provider release
+PASS world streaming retains trusted exterior return point
+PASS existing checkpoint mutation blocked during actual dungeon lease
+PASS existing save schema and ordinary kettle serialization unchanged
+PASS host actual canonical roster reservation, not guest body ID
+PASS native preflight before actual seat mutation and actual confirmation after
+PASS adopt other native injury before retiring original body
+PASS queued roster waits for actual menu release and authenticated remote body
+PASS production LAN admission intentionally fail-closed until real room replication
+PASS per-player existing view lease only; no global environment override
+PASS source disconnect pending native departure hook, not immediate actor deletion
+PASS true canonical catalog untouched; no live site coordinates
+DETACHED PRODUCTION SOURCE 50/50 checks passed

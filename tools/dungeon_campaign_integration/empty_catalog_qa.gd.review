@@ -1,0 +1,24 @@
+extends SceneTree
+const RUNTIME=preload("res://scripts/dungeons/dungeon_campaign_runtime.gd")
+const CATALOG=preload("res://scripts/dungeons/dungeon_catalog.gd")
+class Host extends Node:
+	var guest:=false
+	func is_playing()->bool:return true
+var checks:=0
+var failures:=0
+func _initialize()->void:call_deferred("run")
+func check(ok:bool,label:String)->void:
+	checks+=1
+	if ok:print("PASS ",label)
+	else:failures+=1;push_error("FAIL "+label)
+func run()->void:
+	var host:=Host.new();host.name="Main";root.add_child(host)
+	check(CATALOG.APPROVED_SITES.is_empty(),"exact canonical approved site catalog is empty")
+	check(RUNTIME.install(host)==null,"empty catalog returns null before creating runtime")
+	check(host.get_child_count()==0 and host.get_node_or_null("DungeonCampaign")==null,"no controller or room or process child")
+	for id in CATALOG.IDS:check(not CATALOG.scene_ready(id),"unapproved room remains inert: "+id)
+	host.guest=true
+	check(RUNTIME.install(host)==null,"guest cannot create runtime")
+	check(host.get_child_count()==0,"guest tree unchanged")
+	print("PRODUCTION EMPTY CATALOG ",checks-failures,"/",checks)
+	quit(0 if failures==0 else 1)

@@ -1,0 +1,13 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS exact canonical approved site catalog is empty
+PASS empty catalog returns null before creating runtime
+PASS no controller or room or process child
+PASS unapproved room remains inert: hall_of_mirrors
+PASS unapproved room remains inert: mountain_of_knives
+PASS unapproved room remains inert: cauldron_of_reincarnation
+PASS unapproved room remains inert: dragon_kings_vault
+PASS unapproved room remains inert: weaver_maidens_loom
+PASS guest cannot create runtime
+PASS guest tree unchanged
+PRODUCTION EMPTY CATALOG 10/10

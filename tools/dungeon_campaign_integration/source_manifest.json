@@ -1,0 +1,30 @@
+{
+  "base_commit": "04960d0d5be39f055103e434e2013fe7e28e650d",
+  "base_git_blobs": {
+    "scripts/dev_cheats.gd": "0f475e99b1491813f03b8cdabad37ed335721b7a",
+    "scripts/dungeons/dungeon_catalog.gd": "17afc7c1dd27087a577dfd8cfc88d50cc2ed98e0",
+    "scripts/dungeons/dungeon_enemy_encounter.gd": "cde8f677e76276b34ba58404a91a5f2dd09f4e0f",
+    "scripts/dungeons/dungeon_entry_policy.gd": "835d5766f675d1125cf91d1ca651f56949bca8e7",
+    "scripts/dungeons/dungeon_portal_controller.gd": "b34fd596dc7973f7f56d210de4aa59bbdc4d920d",
+    "scripts/dungeons/dungeon_session_coordinator.gd": "5b32ef8058a526fb1205aa406aca49bd228e9b6a",
+    "scripts/dungeons/dungeon_visit_ledger.gd": "a6cd9bd815a271a680d838bfe0f2f8be0efb4b8c",
+    "scripts/game.gd": "e85b150bc39450734b1a9b69aa45978aabc51375",
+    "scripts/main.gd": "784caff931c4b6ce31938944153f3656041f1cbb",
+    "scripts/net_coop.gd": "173199e80adf7733022b0d4f213c2df2e49267eb",
+    "scripts/pause_menu.gd": "964fa61c420e070216da71672112f4a4bdb869ce",
+    "scripts/pet.gd": "0b6f07009f5011df3dbaf62c106dba42a4c20d14",
+    "scripts/powers.gd": "11783520a003714116c6491a40be61bc98ce66db",
+    "scripts/save_game.gd": "e23525569d25fabb6e76861cf991115cf411f078",
+    "scripts/world/lan_stream_seats.gd": "eb0f5781aad7a1de99da41766d32b6b41ed8730c",
+    "scripts/world/world_stream_host_candidate.gd": "63d816abfd763da11823e5b56d6d25cceab4fc45"
+  },
+  "candidate_git_blobs": {
+    "scripts/dungeons/dungeon_campaign_runtime.gd": "e239d5a2ab0cff8f2fa51a9e41ba206ab3c1eb20",
+    "scripts/game.gd": "744eaf2be05476bbb021ec374ee0ef57353aa7eb",
+    "scripts/main.gd": "7c95bad4a62110ef65976b15bdaa2273a83bef37",
+    "scripts/net_coop.gd": "2dcdc471198b1013da77f0557a80a68ed78aee6a",
+    "scripts/pet.gd": "f2a585470c2cc3945a92bc3a04d900276e11c643",
+    "scripts/world/lan_stream_seats.gd": "f6fc61c10603b73f8c0c0a6735e01629b0776f01"
+  },
+  "new_file": "scripts/dungeons/dungeon_campaign_runtime.gd"
+}

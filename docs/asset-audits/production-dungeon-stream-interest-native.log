@@ -1,0 +1,11 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS unchanged ordinary native actor and predicted interest
+PASS ordinary camera and actual seat identity
+PASS trusted ordinary surface return interest replaces actual interior position
+PASS interior camera/body cannot issue mountain terrain requests
+PASS actual canonical seat identity remains
+PASS departed seat no longer contributes fake interest
+PASS ordinary surface actor/camera behavior resumes when lease clears
+PASS guest cannot supply host streaming interest
+PRODUCTION STREAM INTEREST 8/8

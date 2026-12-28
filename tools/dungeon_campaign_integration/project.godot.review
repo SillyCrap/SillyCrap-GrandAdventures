@@ -1,0 +1,5 @@
+config_version=5
+[application]
+config/name="Detached production dungeon empty catalog check"
+[rendering]
+renderer/rendering_method="gl_compatibility"
