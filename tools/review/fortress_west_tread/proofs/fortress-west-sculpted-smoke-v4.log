@@ -1,0 +1,30 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+Exact source starter stiffles model bounds [P: (-0.328803, -0.858131, -0.949311), S: (0.689022, 1.715096, 1.900953)]
+Exact source starter larry model bounds [P: (-0.340365, -0.951515, -0.906701), S: (0.682885, 1.901987, 1.813589)]
+Original native terrain cells 12 source game solids 80 conservative authentic visual scatter shapes 421 preserve all; no source tree/props changed
+Original Strata source guard strips in scope 3
+AUTHORED TREAD SCULPT original bank 278 vertex edits 121/228 scenic vertex lowering max 1.09621826171875 actual exposed snow above unchanged ground max 0.48065185546875 changed extent [P: (-158.7854, 81.40628, -477.7754), S: (3.828125, 2.029274, 1.755554)]
+SOURCE BANK PRESERVATION 278 exact UV true color true triangle index true original transform [X: (0.894849, -0.440554, 0.409189), Y: (0.439893, 0.979861, 0.092973), Z: (-0.409899, 0.089791, 0.993075), O: (-156.6146, 82.60986, -477.8057)]
+AUTHORED TREAD SCULPT original bank 288 vertex edits 88/228 scenic vertex lowering max 0.84111419677734 actual exposed snow above unchanged ground max 0.570556640625 changed extent [P: (-156.0051, 80.68617, -477.7769), S: (3.185455, 1.513039, 1.170685)]
+SOURCE BANK PRESERVATION 288 exact UV true color true triangle index true original transform [X: (-1.049949, 0.378798, 0.111434), Y: (0.385707, 1.051675, 0.059227), Z: (-0.084473, 0.093753, -1.114618), O: (-154.1904, 81.59614, -477.7301)]
+AUTHORED TREAD SCULPT original bank 296 vertex edits 122/228 scenic vertex lowering max 1.18605438232422 actual exposed snow above unchanged ground max 0.54552459716797 changed extent [P: (-160.9773, 82.6454, -477.7703), S: (3.709229, 1.886459, 1.713013)]
+SOURCE BANK PRESERVATION 296 exact UV true color true triangle index true original transform [X: (-1.000398, 0.394143, 0.268339), Y: (0.406366, 1.031027, 0.000577), Z: (-0.249443, 0.098917, -1.075241), O: (-158.9125, 83.66787, -477.5971)]
+Exact public fortress-west main trail seed nodes 116
+Real fortress-west graph 1640/2312 floor/body/native preserved major visual scatter queries; ordinary soft visual overlap deferred to exact post-check. Off-road >=10m 121
+EXACT_STRICT_ROUTE target (64, 11) reached true nodes 36
+EXACT_STRICT_ROUTE source triangle overlaps []
+SETTLED CANDIDATE exact compact support vertices 220 min,max relative embed 0.0000026486814, 0.96873767860234 actual gate/approach visual clearance true
+Compact native step (0.2925, 0.0, 1.5) floor 85.1286163330078 source @StaticBody3D@11
+Compact native step (0.0, 0.0, 1.35) floor 85.0600357055664 source @StaticBody3D@11
+Compact native step (0.0, 0.0, 0.9) floor 85.0058288574219 source @StaticBody3D@11
+Compact native step (0.0, 0.0, 0.45) floor 84.9509963989258 source ActualCompactGateTriangles
+Compact native step (0.0, 0.0, 0.0) floor 84.9509963989258 source ActualCompactGateTriangles
+ACTUAL ROUTE CANDIDATE (-163.975, 84.56849, -476.9875) return (-166.0, 85.22324, -476.5) public start (-148.0, 80.38133, -476.5) route 18.8448035120964m; exact native landing and face true
+ACTUAL COMPACT HERO ROUNDTRIP stiffles body (0.9, 1.543586, 0.9) success true policy true movement 1098 stair events 1 walked 41.6994916144758m, final (-148.0795, 80.5762, -476.4983) initial settled stance (-148.033, 80.58707, -476.4829) actual settled delta 0.05010568350554 returned XY 0.07948614656925 grounded true
+ACTUAL COMPACT HERO ROUNDTRIP larry body (1.1, 1.711789, 1.1) success true policy true movement 1099 stair events 1 walked 41.5979372172151m, final (-148.069, 80.62856, -476.4982) initial settled stance (-148.0442, 80.63214, -476.4764) actual settled delta 0.0332517772913 returned XY 0.06906948983669 grounded true
+NATIVE SOURCE DARK SMOKE 38 live puffs, world bounds [P: (-164.4412, 88.83202, -477.3499), S: (0.649597, 5.071495, 0.68454)] actual texture/shader chimney
+NATIVE VISIBILITY SAMPLE (-146.1639, 80.96124, -470.7878) gate cue first hit @StaticBody3D@11:<StaticBody3D#252245451012> smoke vertical cue clear true actual source smoke puffs ray clear 37/37
+NATIVE VISIBILITY SAMPLE (-148.0, 81.98133, -476.5) gate cue first hit <null> smoke vertical cue clear true actual source smoke puffs ray clear 37/37
+NATIVE VISIBILITY SAMPLE (-149.8361, 83.00132, -482.2122) gate cue first hit <null> smoke vertical cue clear true actual source smoke puffs ray clear 37/37
+FORTRESS_GATE_STRICT_NATIVE_ROUNDTRIP true

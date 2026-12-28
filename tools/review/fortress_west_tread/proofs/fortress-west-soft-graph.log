@@ -1,0 +1,9 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+Exact source starter stiffles model bounds [P: (-0.328803, -0.858131, -0.949311), S: (0.689022, 1.715096, 1.900953)]
+Exact source starter larry model bounds [P: (-0.340365, -0.951515, -0.906701), S: (0.682885, 1.901987, 1.813589)]
+Original native terrain cells 12 source game solids 80 conservative authentic visual scatter shapes 424 preserve all; no source tree/props changed
+Original Strata source guard strips in scope 3
+Exact public fortress-west main trail seed nodes 116
+Real fortress-west graph 2242/3142 floor/body/native preserved major visual scatter queries; ordinary soft visual overlap deferred to exact post-check. Off-road >=10m 621
+Native exact major graph plus ordinary triangle overlap edge masks 2242 source soft records 12

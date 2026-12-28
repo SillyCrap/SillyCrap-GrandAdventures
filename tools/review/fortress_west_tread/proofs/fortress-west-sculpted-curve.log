@@ -1,0 +1,12 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+Exact source starter stiffles model bounds [P: (-0.328803, -0.858131, -0.949311), S: (0.689022, 1.715096, 1.900953)]
+Exact source starter larry model bounds [P: (-0.340365, -0.951515, -0.906701), S: (0.682885, 1.901987, 1.813589)]
+Original native terrain cells 12 source game solids 80 conservative authentic visual scatter shapes 421 preserve all; no source tree/props changed
+Original Strata source guard strips in scope 3
+AUTHORED TREAD SCULPT original bank 278 vertex edits 91/228 max vertical cut 0.55565185546875 changed extent [P: (-158.1732, 81.70481, -477.6875), S: (3.215927, 1.646568, 1.535675)]
+AUTHORED TREAD SCULPT original bank 288 vertex edits 60/228 max vertical cut 0.36967900567181 changed extent [P: (-155.687, 81.10423, -477.6773), S: (2.633621, 1.077446, 0.909943)]
+AUTHORED TREAD SCULPT original bank 296 vertex edits 95/228 max vertical cut 0.5984234831551 changed extent [P: (-160.8195, 83.01476, -477.6957), S: (3.412674, 1.517105, 1.466583)]
+Exact public fortress-west main trail seed nodes 116
+Real fortress-west graph 1508/2030 floor/body/native preserved major visual scatter queries; ordinary soft visual overlap deferred to exact post-check. Off-road >=10m 0
+EXACT_STRICT_ROUTE target (64, 11) reached false nodes 0
