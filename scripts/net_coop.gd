@@ -1990,7 +1990,7 @@ func _sync_opening_story()->void:
 		journal["quest_narration_ready"]=load("res://scripts/story/voice_scene_gate.gd").quest_narration_stage_ready(Game.opening_chapter)
 		if staging and _opening_leases.has(id):journal["queen_staging_token"]=token
 		var child:Array=daughter.opening_network_row(p) if is_instance_valid(daughter) else []
-		var lifecycle:Array=[token if not scene.is_empty() else 0,director.shot if not scene.is_empty() else -1,not child.is_empty(),child[2] if not child.is_empty() else "",journal]
+		var lifecycle:Array=[token if not scene.is_empty() else 0,director.shot if not scene.is_empty() else -1,not child.is_empty(),child[2] if not child.is_empty() else "",journal,child.size()==11 and float(child[10])>=0.]
 		if g.get("opening_lifecycle",[])!=lifecycle:
 			g.opening_lifecycle=lifecycle
 			# The complete sampled path is larger than one network datagram.

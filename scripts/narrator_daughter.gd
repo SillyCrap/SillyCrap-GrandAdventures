@@ -5,6 +5,9 @@ const TRAVEL=preload("res://scripts/narrator_daughter_travel.gd")
 const TOWNS=preload("res://scripts/narrator_daughter_towns.gd")
 const SPOTS=preload("res://scripts/narrator_daughter_spots.gd")
 const SHADOW=preload("res://shaders/narrator_daughter_shadow.gdshader")
+const MANSION_GLITCH=preload("res://shaders/narrator_child_mansion_glitch.gdshader")
+const MANSION_GLITCH_ALPHA=preload("res://shaders/narrator_child_mansion_glitch_alpha.gdshader")
+const VOICE_GATE=preload("res://scripts/story/voice_scene_gate.gd")
 const INK=preload("res://scripts/narrator_daughter_ink.gd")
 const STEP_UP=preload("res://scripts/step_up.gd")
 const BEE_VIEW=preload("res://scripts/bee_latis_view_access.gd")
@@ -71,6 +74,7 @@ var form_retry:=0.0
 # Mansion instability is a cosmetic form lease, never a quest or second actor.
 var mansion_wait:=8.0
 var mansion_glitch:=-1.0
+var glitch_active:=false
 var mansion_swapped:=false
 var mansion_scene_cache:Dictionary={}
 const GLITCH_HALF:=.24
@@ -91,6 +95,7 @@ static func install(main_node:Node)->Node:
 func _notification(what:int)->void:
 	# Single-player pause can stop physics ticks before the menu-input guard runs.
 	if what==NOTIFICATION_PAUSED:
+		_cancel_mansion_glitch()
 		face_overlay.clear()
 		_clear_giggle()
 
@@ -153,13 +158,15 @@ func _prepare_exact_actor()->bool:
 	body.hide();body.position=Vector3(0.,-4000.,0.);add_child(body)
 	return true
 
-## Model/rig only changes fully invisible. The existing body, travel state,
+## Ordinary travel swaps under ink; the mansion instead swaps abruptly under
+## a local dimensional interference. The existing body, travel state,
 ## quest/story lease, speech and ink remain the same physical identity.
 func _install_form(source:Dictionary,form:String)->void:
 	face_overlay.clear()
 	_clear_giggle()
 	if is_instance_valid(model):
 		# Release temporary shader overrides before detaching the old rig.
+		_set_mansion_glitch(-1.)
 		_set_shadow(0.)
 		# Persistent ink/speech retain their original private-city layer.
 		# Only old visual-model entries are invalidated on form replacement.
@@ -167,7 +174,7 @@ func _install_form(source:Dictionary,form:String)->void:
 			if not is_instance_valid(g) or model.is_ancestor_of(g):original_layers.erase(g)
 		body.remove_child(model)
 		model.queue_free()
-	materials.clear();shadow_active=false
+	materials.clear();shadow_active=false;glitch_active=false
 	model=source.model;anim=source.anim
 	var a:AABB=source.bounds
 	var scale_:float=BODY_HEIGHT/a.size.y
@@ -196,43 +203,57 @@ func _discard_pending_form()->void:
 	pending_model={};pending_form=""
 
 func _exit_tree()->void:
+	_set_mansion_glitch(-1.)
 	_discard_pending_form()
 
-func _tick_mansion_glitch(dt:float)->bool:
-	# No form swap during a story camera lease or existing travel transition.
+func _cancel_mansion_glitch()->void:
+	if mansion_glitch<0. and not glitch_active:return
+	_set_mansion_glitch(-1.)
+	mansion_glitch=-1.;mansion_swapped=false
+	_discard_pending_form()
+	mansion_wait=rng.randf_range(7.,13.)
+
+func _tick_mansion_glitch(dt:float,player=null)->bool:
+	# The mansion uses a separate, full-opacity, in-place visual lease.
+	# Cancel rather than leaving half-glitched art on a menu, exit or scene.
 	var inside:bool=story_owner.is_empty() and travel.phase==TRAVEL.Phase.PRESENT and travel.town=="haunted_mansion" and seen_town=="haunted_mansion"
+	if inside and is_instance_valid(main) and VOICE_GATE.cinematic(main):
+		_cancel_mansion_glitch()
+		return true # a private camera lease must not start another form/travel event
+	if inside and is_instance_valid(player) and not _in_town(player.global_position,"haunted_mansion"):inside=false
+	if not inside:
+		_cancel_mansion_glitch()
+		mansion_scene_cache.clear();mansion_wait=8.;return false
 	if mansion_glitch<0.:
-		if not inside:
-			mansion_scene_cache.clear();mansion_wait=8.;return false
 		mansion_wait-=dt
 		if mansion_wait>0.:return true
+		# A genuine spoken reply completes before a new instability cycle.
+		if is_instance_valid(conversation) and conversation.replying():return true
 		_discard_pending_form()
 		pending_form=FORM.SON if current_form==FORM.DAUGHTER else FORM.DAUGHTER
 		pending_model=_load_form(SON_RIG if pending_form==FORM.SON else EXACT_RIG,true)
 		if pending_model.is_empty():
 			_discard_pending_form();mansion_wait=5.;return true
 		mansion_glitch=0.;mansion_swapped=false
-		walk_target=Vector3.INF;body.velocity=Vector3.ZERO;speech.visible=false
+		walk_target=Vector3.INF;body.velocity=Vector3.ZERO
+		speech.until=speech.clock;speech.hide()
 		_play("idle")
-	mansion_glitch+=dt
+	mansion_glitch+=maxf(dt,0.)
 	if not mansion_swapped and mansion_glitch>=GLITCH_HALF:
-		_set_shadow(1.)
+		# Same physical child; instantaneous replacement of the source
+		# mesh/rig. No hidden body, shadow sink, opacity dissolve or teleport.
 		var next:=pending_model
 		var form:=pending_form
 		pending_model={};pending_form=""
 		_install_form(next,form)
-		_set_shadow(1.);_play("idle")
+		_play("idle")
 		mansion_swapped=true
 	if mansion_glitch>=GLITCH_DURATION:
-		_set_shadow(0.)
+		_set_mansion_glitch(-1.)
 		mansion_glitch=-1.;mansion_wait=rng.randf_range(7.,13.)
 		roam_wait=1.
 		return true
-	# Abrupt ink pulses at the midpoint give the appearance of a glitch,
-	# while the full shadow layer conceals the actual rig replacement.
-	var amount:=clampf(mansion_glitch/GLITCH_HALF if not mansion_swapped else 1.-(mansion_glitch-GLITCH_HALF)/(GLITCH_DURATION-GLITCH_HALF),0.,1.)
-	var pulse:=.14*sin(mansion_glitch*TAU*17.)
-	_set_shadow(clampf(amount+pulse,0.,1.))
+	_set_mansion_glitch(mansion_glitch)
 	return true
 
 func _tick_form(dt:float,p)->void:
@@ -282,14 +303,44 @@ func _collect_materials()->void:
 		for i in m.mesh.get_surface_count():
 			var orig:=m.get_active_material(i)
 			var fx:=ShaderMaterial.new();fx.shader=SHADOW
+			var glitch:=ShaderMaterial.new()
+			glitch.shader=MANSION_GLITCH_ALPHA if orig is StandardMaterial3D and orig.transparency==BaseMaterial3D.TRANSPARENCY_ALPHA else MANSION_GLITCH
 			if orig is StandardMaterial3D:
-				fx.set_shader_parameter("source_albedo",orig.albedo_texture)
-				fx.set_shader_parameter("base_tint",orig.albedo_color)
-				fx.set_shader_parameter("source_roughness",orig.roughness)
-			rows.append({"previous":m.get_surface_override_material(i),"fx":fx})
+				for mat in [fx,glitch]:
+					mat.set_shader_parameter("source_albedo",orig.albedo_texture)
+					mat.set_shader_parameter("base_tint",orig.albedo_color)
+					mat.set_shader_parameter("source_roughness",orig.roughness)
+				glitch.set_shader_parameter("source_metallic",orig.metallic)
+			rows.append({"previous":m.get_surface_override_material(i),"fx":fx,"glitch":glitch})
 		materials.append({"mesh":m,"override":m.material_override,"rows":rows})
 
+func _set_mansion_glitch(phase:float)->void:
+	if phase<0.:
+		if glitch_active:
+			for e in materials:
+				var m:MeshInstance3D=e.mesh
+				if not is_instance_valid(m):continue
+				m.material_override=e.override
+				for i in e.rows.size():m.set_surface_override_material(i,e.rows[i].previous)
+		glitch_active=false
+		return
+	if not is_instance_valid(body) or not is_instance_valid(model):return
+	if shadow_active:_set_shadow(0.)
+	if not glitch_active:
+		face_overlay.clear();_clear_giggle()
+	for e in materials:
+		var m:MeshInstance3D=e.mesh
+		if not is_instance_valid(m):continue
+		if not glitch_active:m.material_override=null
+		for i in e.rows.size():
+			var fx:ShaderMaterial=e.rows[i].glitch
+			fx.set_shader_parameter("glitch_phase",clampf(phase,0.,GLITCH_DURATION))
+			fx.set_shader_parameter("actor_origin",body.global_position)
+			if not glitch_active:m.set_surface_override_material(i,fx)
+	glitch_active=true
+
 func _set_shadow(amount:float)->void:
+	if amount>.001 and glitch_active:_set_mansion_glitch(-1.)
 	network_shadow=amount
 	if amount>.001:
 		face_overlay.clear()
@@ -331,10 +382,11 @@ func _physics_process(dt:float)->void:
 		if body.visible and network_point.is_finite():
 			body.global_position=body.global_position.lerp(network_point,minf(1.,dt*14.))
 			facing=lerp_angle(facing,network_facing,minf(1.,dt*14.));model.rotation.y=facing
-			if not shadow_active:face_overlay.tick(dt)
+			if not shadow_active and not glitch_active:face_overlay.tick(dt)
 		return
 	var p=_seat1(not story_owner.is_empty())
 	if p==null:
+		_cancel_mansion_glitch()
 		arrival_blocked_reason="waiting_for_eligible_P1"
 		face_overlay.clear()
 		_clear_giggle()
@@ -344,7 +396,7 @@ func _physics_process(dt:float)->void:
 		return
 	if travel.phase==TRAVEL.Phase.PRESENT:arrival_blocked_reason=""
 	elif seen_town.is_empty():arrival_blocked_reason="waiting_for_P1_town"
-	var mansion_override:=_tick_mansion_glitch(dt)
+	var mansion_override:=_tick_mansion_glitch(dt,p)
 	if not mansion_override:_tick_form(dt,p)
 	if mansion_glitch>=0.:
 		_ground_stop(dt)
@@ -695,33 +747,46 @@ func story_release(stage_id:String)->bool:
 ## Host's exact logical actor; guest presentation does not acquire story claims.
 func opening_network_row(p:Node3D)->Array:
 	if not available or not is_instance_valid(body) or not body.visible or not is_instance_valid(p) or p.global_position.distance_to(body.global_position)>75.:return []
-	return [body.global_position,facing,current_form,current_anim,network_shadow,anim.current_animation_position if anim.is_playing() else 0.,city_layer,
+	var row:Array=[body.global_position,facing,current_form,current_anim,network_shadow,anim.current_animation_position if anim.is_playing() else 0.,city_layer,
 		[face_overlay.shape,face_overlay.strength,face_overlay.duration,face_overlay.elapsed] if face_overlay.active else [],
 		giggle.elapsed if is_instance_valid(giggle) and giggle.running else -1.,
-		[speech.revision,speech.text.left(300),speech.ambient_line] if speech.speaking() and p.global_position.distance_to(body.global_position)<18. else []]
+		[speech.revision,speech.text.left(300),speech.ambient_line] if not glitch_active and speech.speaking() and p.global_position.distance_to(body.global_position)<18. else []]
+	# Keep ordinary snapshots byte-shape-compatible with shipped guests.
+	if glitch_active:row.append(mansion_glitch)
+	return row
 
 func apply_opening_network_row(row:Array)->void:
 	if not main.guest or not available:return
-	if row.size()!=10:
-		body.hide();anim.pause();face_overlay.clear();_clear_giggle();network_point=Vector3.INF;speech.until=speech.clock;speech.hide();return
+	if row.size() not in [10,11]:
+		_cancel_mansion_glitch();body.hide();anim.pause();face_overlay.clear();_clear_giggle();network_point=Vector3.INF;speech.until=speech.clock;speech.hide();return
 	if not row[0] is Vector3 or not row[0].is_finite() or not is_finite(float(row[1])) or row[2] not in [FORM.DAUGHTER,FORM.SON] or row[3] not in ["idle","walk","salute",""] or not is_finite(float(row[4])) or not is_finite(float(row[5])):return
+	var phase:float=-1.
+	if row.size()==11:
+		if not (row[10] is float or row[10] is int) or not is_finite(float(row[10])) or float(row[10])< -1. or float(row[10])>GLITCH_DURATION:return
+		phase=float(row[10])
+		if phase<0. and phase!=-1.:return
+		if phase>=0. and float(row[4])>.001:return # never mix ordinary ink travel with a mansion glitch
 	if current_form!=row[2]:
-		body.hide()
 		var source:=_load_form(SON_RIG if row[2]==FORM.SON else EXACT_RIG)
-		if source.is_empty():return
+		if source.is_empty():
+			_cancel_mansion_glitch();return
+		if phase<0.:body.hide()
 		_install_form(source,row[2])
 	network_point=row[0];network_facing=float(row[1])
 	if not body.visible or body.global_position.distance_to(network_point)>5.:
 		body.global_position=network_point;facing=network_facing;model.rotation.y=facing
 	if city_layer!=bool(row[6]):_set_city_layers(bool(row[6]))
-	_set_shadow(clampf(float(row[4]),0.,1.))
+	if phase>=0.:
+		_set_shadow(0.);mansion_glitch=phase;_set_mansion_glitch(phase)
+	else:
+		_cancel_mansion_glitch();_set_shadow(clampf(float(row[4]),0.,1.))
 	var clip:String=row[3]
 	if clip!="" and anim.has_animation(clip):
 		if current_anim!=clip or not body.visible:
 			_play(clip);anim.seek(clampf(float(row[5]),0.,anim.get_animation(clip).length),true)
 		elif absf(anim.current_animation_position-float(row[5]))>.36:
 			anim.seek(clampf(float(row[5]),0.,anim.get_animation(clip).length),true)
-	if not shadow_active:
+	if not shadow_active and not glitch_active:
 		if row[7] is Array and row[7].size()==4:
 			var shape:String=str(row[7][0])
 			var duration:=clampf(float(row[7][2]),.35,3.)
@@ -735,7 +800,7 @@ func apply_opening_network_row(row:Array)->void:
 			if not giggle.running or pulse+.15<giggle.elapsed:giggle.begin()
 			if giggle.running:giggle.elapsed=pulse
 		else:_clear_giggle()
-	if row[9] is Array and row[9].size()==3:
+	if not glitch_active and row[9] is Array and row[9].size()==3:
 		if int(row[9][0])>network_speech_revision:
 			network_speech_revision=int(row[9][0]);speech.say(str(row[9][1]).left(300),bool(row[9][2]))
 	else:speech.until=speech.clock;speech.hide()
@@ -743,4 +808,4 @@ func apply_opening_network_row(row:Array)->void:
 
 func clear_opening_network_row()->void:
 	if not available:return
-	body.hide();anim.pause();_set_shadow(0.);face_overlay.clear();_clear_giggle();network_point=Vector3.INF;network_speech_revision=-1;speech.until=speech.clock;speech.hide()
+	_cancel_mansion_glitch();body.hide();anim.pause();_set_shadow(0.);face_overlay.clear();_clear_giggle();network_point=Vector3.INF;network_speech_revision=-1;speech.until=speech.clock;speech.hide()
