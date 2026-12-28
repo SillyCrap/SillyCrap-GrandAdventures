@@ -6,6 +6,16 @@ const ROCK=preload("res://assets/textures/painted/rock.png")
 const ROCK_N=preload("res://assets/textures/painted/rock_n.png")
 const GATE=preload("res://assets/models/kit/dock_gate.glb")
 const CLIFF=preload("res://assets/models/kit/cliff_gate.glb")
+const RAW_CRAG_A=preload("res://assets/models/dungeons/original_rock_packs/snow_crag_a.gltf")
+const RAW_CRAG_B=preload("res://assets/models/dungeons/original_rock_packs/snow_crag_b.gltf")
+const RAW_CRAG_C=preload("res://assets/models/dungeons/original_rock_packs/snow_crag_c.gltf")
+const RAW_CRAG_D=preload("res://assets/models/dungeons/original_rock_packs/snow_crag_d.gltf")
+const RAW_CURVED_CLIFF=preload("res://assets/models/dungeons/original_rock_packs/snow_curved_cliff.gltf")
+const RAW_HONEY_OVERHANG=preload("res://assets/models/dungeons/original_rock_packs/bee_honey_overhang.gltf")
+const PACK_ROCK_A=preload("res://assets/models/kit/rocks_a.glb")
+const PACK_ROCK_B=preload("res://assets/models/kit/rocks_b.glb")
+const PACK_ROCK_C=preload("res://assets/models/kit/rocks_c.glb")
+const PACK_ROCK_D=preload("res://assets/models/kit/rocks_d.glb")
 const BOULDERS=preload("res://assets/models/kit/boulders.glb")
 # Exact existing Claude/route art, not duplicated or replaced.
 const BOG_CAVE:Mesh=preload("res://assets/models/bog/cave_rock.res")
@@ -65,6 +75,11 @@ var _external_breath:bool=false
 var _breath_pressure:float=0.0
 var _breath_exhaling:float=0.0
 var depth_donor_stats:Dictionary={}
+var _pack_rocks:Array[Mesh]=[]
+var pack_formation_count:int=0
+var raw_master_triangles:int=0
+var raw_master_modules:int=0
+var _pack_visual_bounds:Array[AABB]=[]
 var _dungeon_camera_environment:Environment
 
 
@@ -78,6 +93,7 @@ func _ready()->void:
 	_dungeon_camera_environment.reflected_light_source=Environment.REFLECTION_SOURCE_DISABLED
 	_dungeon_camera_environment.tonemap_mode=Environment.TONE_MAPPER_FILMIC
 	_make_materials()
+	_prepare_pack_rocks()
 	_build_cavern()
 	_build_platforms()
 	_build_architecture()
@@ -162,7 +178,11 @@ func _make_materials()->void:
 	normals.generate_mipmaps();roughness.generate_mipmaps()
 	var rock:=_material(Color("#77706a"));rock.albedo_texture=CLIFF_DIFF;rock.normal_enabled=true;rock.normal_texture=ImageTexture.create_from_image(normals);rock.roughness_texture=ImageTexture.create_from_image(roughness);rock.roughness=1.0
 	rock.uv1_triplanar=true;rock.uv1_scale=Vector3.ONE*0.38
+	rock.normal_scale=.93
+	rock.uv1_world_triplanar=true
 	_mat.rock=rock
+	for row:Array in [["pack_deep","#615f66",.34],["pack_lip","#867c70",.48],["pack_wet","#6c7072",.42]]:
+		var rocky:StandardMaterial3D=rock.duplicate();rocky.albedo_color=Color(row[1]);rocky.uv1_scale=Vector3.ONE*float(row[2]);rocky.cull_mode=BaseMaterial3D.CULL_DISABLED;_mat[row[0]]=rocky
 	for name_:String in ["stone","jade","wood","bronze"]:
 		var surface:StandardMaterial3D=_mat[name_]
 		surface.normal_enabled=true;surface.normal_texture=ROCK_N
@@ -292,11 +312,14 @@ func _island(center:Vector3,size:Vector2)->void:
 	_shape(self,support,center+Vector3.DOWN*.23)
 	_box(self,center+Vector3.DOWN*.28,Vector3(size.x,.38,size.y),_mat.rock)
 	_fractured_shelf(self,center,size)
-	# Irregular lip and deep layered rock strata conceal the support slab.
-	for i:int in range(16):
-		var angle:=float(i)*TAU/16.0
-		var p:=center+Vector3(cos(angle)*size.x*0.47,-2.6,sin(angle)*size.y*0.47)
-		var n:=_cyl(self,p,0.82,1.35,4.6,_mat.rock,7);n.rotation=Vector3(0.08*sin(angle*3),angle,0.12*cos(angle*5))
+	# Four exact authored terrain-pack rock shapes with jagged physical
+	# silhouettes, rotated and fitted under the native walking slab.
+	var rng:=RandomNumberGenerator.new();rng.seed=int(absf(center.x)*17.0+center.z*113.0+217.0)
+	for i:int in range(12):
+		var angle:=float(i)*TAU/12.0
+		var vx:=cos(angle);var vz:=sin(angle);var factor:=1.0/maxf(absf(vx),absf(vz))
+		var p:=center+Vector3(vx*factor*size.x*.44,-2.68,vz*factor*size.y*.44)
+		_pack_crag(self,p,Vector3(rng.randf_range(1.6,3.1),rng.randf_range(3.8,4.9),rng.randf_range(1.5,2.9)),Vector3(rng.randf_range(-.6,.6),angle+.27,rng.randf_range(-.6,.6)),i,_mat.pack_wet if i%3==0 else _mat.pack_lip)
 	for x:int in range(int(size.x)):
 		for z:int in range(int(size.y)):
 			var p:=center+Vector3(float(x)+0.5-size.x/2.0,0,float(z)+0.5-size.y/2.0)
@@ -388,6 +411,93 @@ func _build_platforms()->void:
 	_edge(Vector3(4,0,28.5),Vector3(4,0,34.5))
 	_edge(Vector3(-4,0,34.5),Vector3(4,0,34.5))
 
+## Keep the actual native source mesh shapes rather than substituting
+## cylinders; the exact cave PBR surface overrides the source snow atlas
+## only for these interior weathering variants. Source masters unchanged.
+func _prepare_pack_rocks()->void:
+	for src:PackedScene in [PACK_ROCK_A,PACK_ROCK_B,PACK_ROCK_C,PACK_ROCK_D]:
+		var instance:=src.instantiate()
+		var parts:=instance.find_children("*","MeshInstance3D",true,false)
+		assert(parts.size()==1 and parts[0].mesh!=null)
+		_pack_rocks.append(parts[0].mesh)
+		instance.free()
+
+## Fit *oriented* native mesh bounds to the approved visual extent. The
+## entire shape stays below the walkable floor or outside playable islands.
+func _pack_crag(parent:Node3D,center:Vector3,size_:Vector3,angles:Vector3,variant:int,mat:Material)->void:
+	var mesh:=_pack_rocks[posmod(variant,_pack_rocks.size())]
+	var original:=mesh.get_aabb()
+	var orientation:=Basis.from_euler(angles)
+	var oriented:=Transform3D(orientation,Vector3.ZERO)*original
+	var stretch:=Vector3(size_.x/maxf(oriented.size.x,.01),size_.y/maxf(oriented.size.y,.01),size_.z/maxf(oriented.size.z,.01))
+	var fitted_basis:=orientation.scaled(stretch)
+	var result:=Transform3D(fitted_basis,Vector3.ZERO)*original
+	var stone:=_mesh(parent,mesh,Vector3.ZERO,mat)
+	stone.transform=Transform3D(fitted_basis,center-result.get_center())
+	pack_formation_count+=1
+	_pack_visual_bounds.append(stone.transform*original)
+
+
+func pack_geometry_clearance_ok()->bool:
+	var core:=AABB(Vector3(-20.,-.10,-4.5),Vector3(40.5,4.9,40.5))
+	for box:AABB in _pack_visual_bounds:
+		if box.intersects(core):return false
+	return true
+
+## A few genuine full-topology original pack masters close to the viewer.
+## Original UVs, normals and high-resolution source atlas remain attached;
+## distant modules stay on existing lower-cost runtime shapes.
+func _raw_formation(parent:Node3D,scene:PackedScene,center:Vector3,size_:Vector3,angles:Vector3)->void:
+	var n:=scene.instantiate()
+	var parts:=n.find_children("*","MeshInstance3D",true,false)
+	assert(parts.size()==1)
+	var mesh:Mesh=parts[0].mesh
+	var source_mat:BaseMaterial3D=mesh.surface_get_material(0)
+	assert(source_mat!=null and source_mat.albedo_texture!=null)
+	var mm:BaseMaterial3D=source_mat.duplicate()
+	mm.albedo_color=Color("#b8acad")
+	mm.cull_mode=BaseMaterial3D.CULL_DISABLED
+	var original:=mesh.get_aabb()
+	var basis:=Basis.from_euler(angles)
+	var turned:=Transform3D(basis,Vector3.ZERO)*original
+	basis=basis.scaled(size_/turned.size)
+	var box:=Transform3D(basis,Vector3.ZERO)*original
+	var node:=_mesh(parent,mesh,Vector3.ZERO,mm)
+	node.transform=Transform3D(basis,center-box.get_center())
+	_pack_visual_bounds.append(node.transform*original)
+	raw_master_triangles+=int(mesh.surface_get_array_index_len(0)/3)
+	raw_master_modules+=1
+	n.free()
+
+func _build_high_detail_pack_faces(parent:Node3D)->void:
+	# Full original individual sculpted rock/cliff components, sunk into
+	# existing authentic lower-poly wall masses with no physical obstruction.
+	_raw_formation(parent,RAW_CRAG_A,Vector3(-24.7,-.1,16.8),Vector3(7.4,8.5,9.2),Vector3(.09,1.23,-.11))
+	_raw_formation(parent,RAW_CRAG_B,Vector3(24.8,-.7,17.0),Vector3(7.5,8.0,8.4),Vector3(-.05,-1.35,.12))
+	_raw_formation(parent,RAW_CRAG_C,Vector3(-25.1,-2.0,26.2),Vector3(8.0,5.8,7.5),Vector3(.12,-.66,.06))
+	_raw_formation(parent,RAW_CRAG_D,Vector3(26.3,-1.6,24.9),Vector3(8.2,7.4,8.1),Vector3(-.08,.59,-.04))
+	_raw_formation(parent,RAW_CURVED_CLIFF,Vector3(28.6,2.0,33.0),Vector3(10.8,8.5,13.2),Vector3(.08,-.65,.02))
+	# Original Bee Cave honey-drip rock overhang: top is supported by the
+	# adjacent source crag, golden stalactites point into the honey ravine.
+	_raw_formation(parent,RAW_HONEY_OVERHANG,Vector3(-25.5,.1,30.1),Vector3(9.1,6.3,8.0),Vector3(0,.88,0))
+
+
+## Real wall sconces on the newly exposed rock faces, so their source UV
+## and geological texture can be seen without increasing global ambient.
+func _mount_crag_sconces(parent:Node3D)->void:
+	for row:Array in [[-1,17.0,1.75], [1,17.0,1.65], [-1,25.8,.8], [1,25.0,1.25]]:
+		var side:int=row[0]
+		var p:=Vector3(side*20.8,float(row[2]),float(row[1]))
+		# Stone boulder's front face lies behind this anchored bracket.
+		_link(parent,p+Vector3(side*2.3,.32,0),p+Vector3(side*.35,.1,0),.065,_mat.bronze)
+		_cyl(parent,p+Vector3.UP*.48,.065,.15,.32,_mat.bronze,12)
+		_sphere(parent,p+Vector3.UP*.2,Vector3(.52,.72,.52),_mat.amber_lantern if side<0 else _mat.purple_lantern)
+		for j:int in range(6):
+			var a:=j*TAU/6.0
+			_link(parent,p+Vector3(cos(a)*.25,-.11,sin(a)*.25),p+Vector3(cos(a)*.25,.52,sin(a)*.25),.02,_mat.bronze)
+		_light(parent,p+Vector3(-side*.24,.20,0),Color("#efb77d") if side<0 else Color("#bf83ed"),2.75,7.5)
+
+
 func _borrow_rock(parent:Node3D,mesh:Mesh,center:Vector3,scale_:Vector3,yaw:float)->void:
 	var n:=_mesh(parent,mesh,Vector3.ZERO,_mat.rock)
 	n.scale=scale_;n.rotation.y=yaw
@@ -453,33 +563,24 @@ func _mount_original_cavern(parent:Node3D)->void:
 ## and irregular upper ledges. Source rock blocks are embedded into it.
 func _deep_ledge(parent:Node3D,center:Vector3,radius:Vector2,seed_:int)->void:
 	var rng:=RandomNumberGenerator.new();rng.seed=seed_
-	var count:=35;var rings:Array[Array]=[]
-	var depth:=center.y+11.8
-	for row:int in range(7):
-		var t:=float(row)/6.0
-		var row_pts:Array[Vector3]=[]
-		for j:int in range(count):
-			var a:=float(j)*TAU/count
-			var rr:=1.0-.32*t+.12*sin(a*5.0+row*.79)+rng.randf_range(-.085,.085)
-			row_pts.append(Vector3(cos(a)*radius.x*rr,-depth+t*depth+rng.randf_range(-.30,.12)*(1.0-t*.72),sin(a)*radius.y*rr))
-		rings.append(row_pts)
-	var st:=SurfaceTool.new();st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i:int in range(6):
-		for j:int in range(count):
-			var k:=(j+1)%count
-			for v:Vector3 in [rings[i][j],rings[i+1][k],rings[i+1][j],rings[i][j],rings[i][k],rings[i+1][k]]:
-				st.set_uv(Vector2(v.x+v.z,v.y)*.32);st.add_vertex(v)
-	for j:int in range(count):
-		var k:=(j+1)%count
-		for v:Vector3 in [Vector3(0,.10,0),rings[-1][j],rings[-1][k]]:
-			st.set_uv(Vector2(v.x,v.z)*.27);st.add_vertex(v)
-	st.generate_normals()
-	var m:StandardMaterial3D=_mat.rock.duplicate();m.cull_mode=BaseMaterial3D.CULL_DISABLED;m.uv1_world_triplanar=true
-	_mesh(parent,st.commit(),center,m)
-	# Two genuine source geological profiles fit halfway into the buttress,
-	# with their backs occluded by the solid built mass, not floating patches.
-	_borrow_rock(parent,BOG_CAVE,center+Vector3(-radius.x*.39,-depth*.45,radius.y*.1),Vector3(radius.x*.019,.18,radius.y*.023),seed_*.04)
-	_borrow_rock(parent,OVERHANG,center+Vector3(radius.x*.35,-depth*.37,-radius.y*.1),Vector3(radius.x*.03,.17,radius.y*.031),seed_*.02)
+	var height:=center.y+11.8
+	# Main solid native boulders overlap down to the floor under the honey.
+	# The higher tiers lean and break unevenly, leaving angled alcoves.
+	_pack_crag(parent,center-Vector3.UP*(height*.54),Vector3(radius.x*1.72,height*1.08,radius.y*1.70),Vector3(.07,rng.randf_range(-PI,PI),-.13),seed_,_mat.pack_deep)
+	_pack_crag(parent,center-Vector3.UP*(height*.18),Vector3(radius.x*1.38,height*.37,radius.y*1.40),Vector3(-.12,rng.randf_range(-PI,PI),.05),seed_+2,_mat.pack_lip)
+	# Jagged flanks break any broad flat cliff wall with differently oriented
+	# authentic source modules. Their inner portions overlap the parent rock.
+	for j:int in range(7):
+		var a:=float(j)*TAU/7.0+rng.randf_range(-.2,.2)
+		var x:=cos(a)*radius.x*.48;var z:=sin(a)*radius.y*.48
+		var y:=center.y-height*rng.randf_range(.34,.66)
+		_pack_crag(parent,Vector3(center.x+x,y,center.z+z),Vector3(radius.x*rng.randf_range(.44,.78),height*rng.randf_range(.56,.85),radius.y*rng.randf_range(.38,.64)),Vector3(rng.randf_range(-.4,.4),a+rng.randf_range(-.5,.5),rng.randf_range(-.4,.4)),seed_+j,_mat.pack_wet if j%3==0 else _mat.pack_deep)
+	# At the ruin's foot, irregular source uplifted slabs provide a true
+	# rocky ledge; architecture mesh support remains at its authored height.
+	for j:int in range(4):
+		var a:=float(j)*PI*.5+.45
+		var q:=center+Vector3(cos(a)*radius.x*.35,-1.05,sin(a)*radius.y*.36)
+		_pack_crag(parent,q,Vector3(radius.x*.54,2.1,radius.y*.53),Vector3(.05,a,.12),seed_+j+7,_mat.pack_lip)
 
 func _distant_ruin(parent:Node3D,at:Vector3,yaw:float,scale_:float,balcony:bool=false)->void:
 	var anchor:=Node3D.new();parent.add_child(anchor);anchor.position=at;anchor.rotation.y=yaw
@@ -506,7 +607,20 @@ func _borrow_honeyfall(parent:Node3D,m:ShaderMaterial,foot:Vector3,scale_:Vector
 func _mount_honey(parent:Node3D)->void:
 	# Original Queen Cave lake asset and exact native lake optical shader.
 	# This surface is strictly visual, no Liquid.sea/physics registration.
-	var m:=ShaderMaterial.new();m.resource_name="OriginalHoneyLake";m.shader=HONEY_POOL_SHADER
+	# Same exact source honey mesh and native optical equation. Add only
+	# a subtle luminous dimensional vein in the actual moving surface,
+	# sourced from existing honey shader coordinates and noise; no overlay
+	# rectangle or replacement fake lake.
+	var derivative:=Shader.new()
+	var code:=HONEY_POOL_SHADER.code
+	var shader_mark:="uniform float below = 0.0;"
+	assert(code.contains(shader_mark))
+	code=code.replace(shader_mark,"uniform float mirror_dimension_breath = 0.0;\nuniform float below = 0.0;")
+	var end_marker:="m.a = max(m.a, lake * 0.9);"
+	assert(code.contains(end_marker))
+	code=code.replace(end_marker,end_marker+"\n\t\tfloat thread = abs(sin((q.x + bend.x * 1.36) * 0.54 + sin(q.y * 0.17 + t * 0.035) * 1.6 + q.y * 0.11)); float flow = smoothstep(0.22, 0.77, hvn((q + bend) * 0.18 + 52.0)); float wispy = (1.0 - smoothstep(0.035, 0.26, thread)) * flow * smoothstep(0.04, 0.58, COLOR.a); a = mix(a, out_(vec3(0.19, 0.025, 0.34)), wispy * 0.28); l += out_(vec3(0.085, 0.012, 0.25)) * wispy * (0.48 + 0.20 * mirror_dimension_breath);")
+	derivative.code=code
+	var m:=ShaderMaterial.new();m.resource_name="OriginalHoneyLakeDimensionalVeins";m.shader=derivative
 	m.set_shader_parameter("lake",1.0);m.set_shader_parameter("below",.5);m.set_shader_parameter("comes",Vector2(.27,.96))
 	var a:=HIVE_LAKE.get_aabb()
 	_honey_surface=_mesh(parent,HIVE_LAKE,Vector3.ZERO,m)
@@ -516,11 +630,11 @@ func _mount_honey(parent:Node3D)->void:
 	var run:=ShaderMaterial.new();run.resource_name="OriginalBogCaveHoney";run.shader=HONEY_RUN_SHADER
 	for row:Array in [["speed",7.0],["fold",2.0],["drawn",.45],["broad",2.4],["dense",4.42],["backlit",.07]]:
 		run.set_shader_parameter(row[0],row[1])
-	_borrow_honeyfall(parent,run,Vector3(-23.0,RAVINE_HONEY_Y,29.0),Vector3(.67,1.08,.72),PI*.5)
-	_borrow_honeyfall(parent,run,Vector3(23.4,RAVINE_HONEY_Y,31.5),Vector3(.73,1.28,.71),-PI*.5)
+	_borrow_honeyfall(parent,run,Vector3(-25.3,RAVINE_HONEY_Y,29.8),Vector3(.67,1.08,.72),PI*.5)
+	_borrow_honeyfall(parent,run,Vector3(25.6,RAVINE_HONEY_Y,33.6),Vector3(.73,1.28,.71),-PI*.5)
 	_borrow_honeyfall(parent,run,Vector3(4.5,RAVINE_HONEY_Y,52.5),Vector3(.86,1.65,.77),PI)
 	# Genuine honey-stalactite source clusters mounted at embedded rock lips.
-	for data:Array in [[Vector3(-31,3.3,32),2.8],[Vector3(32,5.0,39),3.3],[Vector3(5,10.8,57),3.7]]:
+	for data:Array in [[Vector3(32,5.0,39),3.3],[Vector3(5,10.8,57),3.7]]:
 		var n:Node3D=HONEY_STALACTITES.instantiate();parent.add_child(n);var pivot:Vector3=data[0]
 		n.scale=Vector3.ONE*float(data[1]);n.position=pivot-Vector3.UP*.52*float(data[1])
 
@@ -563,10 +677,28 @@ func _mount_dimension_haze(parent:Node3D)->void:
 	var puff:=MultiMeshInstance3D.new();puff.multimesh=mm;puff.name="ExistingBillowPurpleRavineHaze";puff.material_override=_haze_material
 	puff.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;puff.custom_aabb=AABB(Vector3(-35,-8,-8),Vector3(70,12,75));parent.add_child(puff)
 
+## Source-pack wall outcrops and buttresses: layered foreground silhouettes
+## hide the backing geometry, and actual whole Queen cavern behind them
+## supplies natural ceiling/depth. These remain visual-only and outside the
+## protected native play volume; no collision/progression changes.
+func _build_pack_wall_outcrops(parent:Node3D)->void:
+	var rng:=RandomNumberGenerator.new();rng.seed=804
+	for side:int in [-1,1]:
+		for j:int in range(6):
+			var z:float=-2.0+j*11.0+rng.randf_range(-2.,2.)
+			var x:float=side*(31.0+rng.randf_range(-2.5,3.0)+maxf(0.,z-38.)*.11)
+			var v:=Vector3(rng.randf_range(9.,14.),rng.randf_range(14.,23.),rng.randf_range(10.,17.))
+			_pack_crag(parent,Vector3(x,4.0+rng.randf_range(-2.,3.),z),v,Vector3(rng.randf_range(-.5,.5),side*.6+j*.9,rng.randf_range(-.35,.35)),j+side,_mat.pack_deep)
+			# Offset lower wet rock strata and inset ledges, not uniform pillars.
+			_pack_crag(parent,Vector3(x-side*2.5,-4.8,z+2.4),Vector3(8.6,8.2,12.1),Vector3(-.25,j*.64,.51*side),j+3,_mat.pack_wet)
+
 func _build_cavern()->void:
 	var cavern:=Node3D.new();cavern.name="DeepCavernVisuals";add_child(cavern)
 	_deep_backing(cavern)
 	_mount_original_cavern(cavern)
+	_build_pack_wall_outcrops(cavern)
+	_build_high_detail_pack_faces(cavern)
+	_mount_crag_sconces(cavern)
 	# Multiple ancient terraces beyond the puzzle islands. All outside
 	# the playable footprint, anchored below in the true geological chamber.
 	for row:Array in [[Vector3(-33,3.5,30),Vector2(12,13),37],[Vector3(34,5.0,39),Vector2(13,10),41],[Vector3(-22,7.0,54),Vector2(11,13),73],[Vector3(14,10.5,62),Vector2(12,14),97]]:
@@ -598,9 +730,9 @@ func _build_cavern()->void:
 	# cavern flood, sky wash or overhead fill: all other light comes from
 	# visible lanterns, receivers, the portal and actual optical emitters.
 	for p:Vector3 in [Vector3(-9,-4.6,7),Vector3(9,-4.6,8),Vector3(-10,-4.6,22),Vector3(13,-4.6,20)]:
-		_light(self,p,Color("#e89348"),1.45,9.5)
+		_light(self,p,Color("#e89348"),1.72,10.5)
 	for p:Vector3 in [Vector3(-24,-4.6,32),Vector3(25,-4.6,38),Vector3(4,-4.6,51)]:
-		_light(self,p,Color("#b750df"),1.6,12.5)
+		_light(self,p,Color("#b750df"),1.9,12.5)
 
 ## Root's optional per-view world-breath driver may supply a normalized
 ## pressure and exhaling flag. This is render-only, no camera, actors,
@@ -618,6 +750,7 @@ func _apply_environment_breath()->void:
 	if is_instance_valid(_honey_surface):
 		# Tiny visual surface drift only; real catch/bridge collisions fixed.
 		_honey_surface.position.y=RAVINE_HONEY_Y-HIVE_LAKE.get_aabb().position.y+.055*_breath_pressure
+		_honey_surface.material_override.set_shader_parameter("mirror_dimension_breath",_breath_pressure)
 
 func _process(delta:float)->void:
 	if not _external_breath:

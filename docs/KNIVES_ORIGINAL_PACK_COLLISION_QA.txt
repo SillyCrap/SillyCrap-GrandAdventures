@@ -1,0 +1,4 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+Native exact collision shape count 23
+PASS visual-only breath uniforms and exhale; unchanged collision census and puzzle/owner state; 3 exact source honey meshes, 4 organic derived honey basins, 8 actual SmokePlume instances

@@ -55,7 +55,7 @@ void fragment() {
 	float curl = .5+.5*sin(q.x*3.0 + q.y*2.1 + dice*7.0 - TIME*.21);
 	col = mix(col, dimensional_tint, dimensional_mix*(.28+.72*curl));
 	ALBEDO = OUTPUT_IS_SRGB ? col : pow(col, vec3(2.2)); ROUGHNESS = 1.0;
-	EMISSION = ALBEDO * mix(0.05, 0.10, window_dusk) * (1.0 + 2.0 * wave);
+	EMISSION = ALBEDO * mix(0.075, 0.145, window_dusk) * (1.0 + 2.0 * wave);
 }
 
 void light() {

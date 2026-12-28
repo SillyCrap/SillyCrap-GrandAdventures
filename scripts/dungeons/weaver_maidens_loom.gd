@@ -18,6 +18,7 @@ const HONEY_POOL=preload("res://shaders/honey_pool.gdshader")
 const HONEY_OOZE=preload("res://shaders/honey_ooze.gdshader")
 const SMOKE_SHADER=preload("res://shaders/smoke_plume.gdshader")
 const BILLOW=preload("res://assets/textures/weather/smoke_billow.png")
+const SOURCE_HALO=preload("res://shaders/dungeons/cauldron_source_halo.gdshader")
 const SMOKE=preload("res://scripts/props/smoke_plume.gd")
 const CAVE:Mesh=preload("res://assets/models/bog/cave_rock.res")
 const OVERHANG:Mesh=preload("res://assets/models/lantern/overhang.res")
@@ -67,8 +68,36 @@ var _breath_amount:=0.
 var _breath_exhaling:=0.
 var _scenery_workshops:Array[Node3D]=[]
 var visual_batch_stats:Dictionary={}
+var _dungeon_camera_environment:Environment
+var _source_halos:Array[MeshInstance3D]=[]
+var _pack_pieces:Array[Node3D]=[]
+const PACK_ROOT:="res://assets/models/dungeons/original_rock_packs/"
+
+func get_dungeon_camera_environment()->Environment:
+ return _dungeon_camera_environment
+func _configure_camera_environment()->void:
+ var e:=Environment.new()
+ e.background_mode=Environment.BG_COLOR;e.background_color=Color("#030205")
+ e.ambient_light_source=Environment.AMBIENT_SOURCE_DISABLED;e.ambient_light_energy=0.
+ e.reflected_light_source=Environment.REFLECTION_SOURCE_DISABLED
+ e.tonemap_mode=Environment.TONE_MAPPER_FILMIC
+ e.glow_enabled=true;e.glow_intensity=.72;e.glow_strength=1.05;e.glow_bloom=0.
+ e.glow_hdr_threshold=.86;e.glow_hdr_scale=2.;e.glow_hdr_luminance_cap=8.
+ e.glow_blend_mode=Environment.GLOW_BLEND_MODE_ADDITIVE
+ e.set_glow_level(0,0.);e.set_glow_level(1,.65);e.set_glow_level(2,.32);e.set_glow_level(3,.12)
+ e.set_glow_level(4,0.);e.set_glow_level(5,0.);e.set_glow_level(6,0.)
+ e.fog_enabled=true;e.fog_light_color=Color("#28203c");e.fog_density=.004
+ _dungeon_camera_environment=e
+
+func _source_halo(parent:Node3D,p:Vector3,tint:Color,scale_:float,strength:float)->void:
+ var halo:=QuadMesh.new();halo.size=Vector2.ONE*scale_
+ var mat:=ShaderMaterial.new();mat.shader=SOURCE_HALO
+ mat.set_shader_parameter("source_tint",tint);mat.set_shader_parameter("halo_strength",strength)
+ var inst:=_mesh(parent,halo,p,mat);inst.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ _source_halos.append(inst)
 
 func _ready()->void:
+ _configure_camera_environment()
  _make_materials()
  _build_cavern()
  for i in range(SITE.size()):_island(i)
@@ -301,15 +330,36 @@ func _borrow(parent:Node3D,packed:PackedScene,center:Vector3,size:Vector3,yaw:fl
 func _rock_mesh(parent:Node3D,mesh:Mesh,p:Vector3,sz:Vector3,yaw:float)->void:
  var inst:=_mesh(parent,mesh,Vector3.ZERO,_mat.rock);var a:=mesh.get_aabb();inst.scale=sz/Vector3(maxf(.01,a.size.x),maxf(.01,a.size.y),maxf(.01,a.size.z));inst.rotation.y=yaw;inst.position=p-inst.basis*a.get_center()
 
+func _pack_piece(parent:Node3D,piece:String,center:Vector3,size:Vector3,yaw:float=0.,full_detail:bool=false)->Node3D:
+ var native:PackedScene=load(PACK_ROOT+piece+("" if full_detail else "_runtime")+".gltf")
+ var placed:=_borrow(parent,native,center,size,yaw)
+ placed.set_meta("original_pack_component",piece);placed.set_meta("complete_source_mesh",full_detail);_pack_pieces.append(placed)
+ # Native donor UV/material remains untouched. Soft warm and purple lighting is
+ # sourced from actual lamps, no procedural rock replacement or color fill.
+ return placed
+
 func _build_cavern()->void:
  var cav:=_node(self,Vector3.ZERO,"WeavingCavern")
  _cavern_wall(cav)
- # True dark fractured walls, exact native donor cave and overhang meshes.
- for i in range(30):
-  var ang:=float(i)*TAU/30.;var rr:=34.0+3.0*sin(float(i)*1.8);var x:=cos(ang)*rr;var z:=sin(ang)*rr
-  _rock_mesh(cav,CAVE,Vector3(x,5.0,z),Vector3(10.+3.*sin(i*2.),24.+5.*cos(i),13.),ang)
-  if i%2==0:_rock_mesh(cav,OVERHANG,Vector3(x*.77,14.1,z*.77),Vector3(11.,6.+2.*sin(i),13.),ang)
-  if i%3==0:_borrow(cav,ROCKS[i%ROCKS.size()],Vector3(x*.84,-4.3,z*.84),Vector3(9.,9.,9.),ang)
+ # Full source-sculpt rock walls: exact UV-preserving original Snowbound
+ # wall/stacks, staggered tangentially; far backing shell only prevents void.
+ for i in range(15):
+  var a:=float(i)*TAU/15.;var r:=35.2+1.8*sin(i*2.35);var yaw:=atan2(-cos(a),-sin(a))
+  var source: String=["snow_curved_cliff","snow_crag_a","snow_crag_b"][i%3]
+  _pack_piece(cav,source,Vector3(cos(a)*r,2.4+2.0*sin(i*1.4),sin(a)*r),Vector3(17.+2.2*sin(i),15.8+4.1*cos(i*1.7),13.),yaw)
+  # Wall brackets physically attach small lamps to rock; localized practical
+  # spots graze the authentic textured cliff face, not a broad flood.
+  if i%2==0:
+   var anchor:=Vector3(cos(a)*(r-4.1),5.9+2.3*sin(i),sin(a)*(r-4.1))
+   var mouth:=Vector3(cos(a)*(r-7.1),anchor.y-.25,sin(a)*(r-7.1))
+   _bar(cav,anchor+Vector3.UP*.85,mouth+Vector3.UP*.6,.13,_mat.darkwood)
+   _link(cav,mouth+Vector3.UP*.6,mouth+Vector3.UP*.2,.025,_mat.rope)
+   _lantern(cav,mouth,0 if i%4==0 else 2)
+   var tint:=Color("#e9b66e") if i%4==0 else Color("#b18abc")
+   _spot(cav,mouth,anchor+Vector3.UP*1.7,tint,6.5,11.,48.)
+ for i in range(6):
+  var a:=float(i)*TAU/6.+.22;var r:=27.5+2.2*cos(i*1.3);var yaw:=atan2(-cos(a),-sin(a))
+  _pack_piece(cav,"bee_honey_overhang",Vector3(cos(a)*r,15.2+2.6*sin(i),sin(a)*r),Vector3(13.7,7.5+1.8*cos(i),11.8),yaw)
  # Craggy vaulted ceiling, open central skylight in actual geometry.
  var st:=SurfaceTool.new();st.begin(Mesh.PRIMITIVE_TRIANGLES)
  for ring in range(7):
@@ -323,13 +373,11 @@ func _build_cavern()->void:
  # honey optical material on a rounded, irregular deep rock basin.
  _build_honey_basin(cav)
  _build_purple_swirl(cav)
- # Additional genuine scan relief and tapered hanging stone projections.
- for i in range(18):
-  var a:=float(i)*TAU/18.
-  var rr:=29.0+3.2*sin(i*2.1)
-  var chunk:=_borrow(cav,ROCKS[(i+1)%ROCKS.size()],Vector3(cos(a)*rr,3.0+3.1*sin(i*1.4),sin(a)*rr),Vector3(8.4+2.2*sin(i),12.2+4.2*cos(i*1.9),9.4),a)
-  for inst:MeshInstance3D in chunk.find_children("*","MeshInstance3D",true,false):inst.material_override=_mat.rock
-  _stalactite(cav,Vector3(cos(a)*(22.4+3.2*sin(i)),15.1+sin(i)*1.8,sin(a)*(22.4+3.2*sin(i))),1.5+.6*cos(i),6.0+2.1*sin(i*2.))
+ # Additional irregular rock insets below distant architecture.
+ for i in range(9):
+  var a:=float(i)*TAU/9.+.08;var r:=29.+2.4*sin(i*1.7)
+  var source:String=["snow_crag_b","snow_curved_cliff","snow_crag_a"][i%3]
+  _pack_piece(cav,source,Vector3(cos(a)*r,-2.8+2.6*sin(i*1.8),sin(a)*r),Vector3(11.4+1.2*sin(i),10.2+2.1*cos(i),9.6),atan2(-cos(a),-sin(a)))
  # No overhead ambient flood: only nearby emissive loom, lantern and honey fixtures.
  for i in range(5):_light(self,SITE[i]+Vector3(0,-3,0),Color("#ecaa5d"),.42,6.)
 
@@ -361,10 +409,10 @@ func _build_honey_basin(parent:Node3D)->void:
  _mesh(root,st.commit(),Vector3.ZERO,paint)
  # Wide irregular rocky banks conceal the distant liquid edge instead of
  # a visible square plane. Actual original scan shapes, native PBR.
- for i:int in range(27):
-  var a:=float(i)*TAU/27.;var p:=_basin_edge(a,.96)
-  var shard:=_borrow(root,ROCKS[(i+2)%ROCKS.size()],p+Vector3.UP*.6,Vector3(6.8+1.3*sin(i),4.2+1.4*cos(i),6.5),a)
-  for inst:MeshInstance3D in shard.find_children("*","MeshInstance3D",true,false):inst.material_override=_mat.rock
+ for i:int in range(15):
+  var a:=float(i)*TAU/15.;var p:=_basin_edge(a,.96)
+  var src:String=["snow_curved_cliff","snow_crag_a","snow_crag_b"][i%3]
+  _pack_piece(root,src,p+Vector3.UP*.6,Vector3(12.8+2.1*sin(i),4.4+1.4*cos(i),7.5),atan2(-cos(a),-sin(a)))
  # Two native honey optic ooze falls issue from real cliff ledges far
  # outside all playable paths. They meet the genuine honey basin.
  for d:Array in [[Vector3(-26,7,-17),Vector3(-24,-7.95,-15),Vector3(0.6,0,1.)],[Vector3(28,8.5,-12),Vector3(25,-7.95,-10),Vector3(-.8,0,.6)],[Vector3(-11,8.0,-30),Vector3(-10,-7.95,-27),Vector3(.2,0,1.)]]:
@@ -450,22 +498,20 @@ func _build_distant_workshops()->void:
  for i in range(locations.size()):
   var at:=locations[i];var n:=_node(root,at,"DistantWorkshop_"+str(i));_scenery_workshops.append(n)
   n.rotation.y=atan2(-at.x,-at.z)
-  _rock_mesh(n,CAVE,Vector3(0,-3.1,0),Vector3(10.5,8.9,9.3),i*.81)
-  _box(n,Vector3(0,-.25,0),Vector3(9.8,.5,6.4),_mat.stone)
-  _box(n,Vector3(0,-.58,0),Vector3(10.2,.22,6.7),_mat.jade_dark)
-  _borrow(n,WALL,Vector3(0,-.90,3.04),Vector3(9.1,1.2,.52))
-  # Small timber workshop with actual glazed roof, lattice and working rollers.
+  # Rock-built balcony/pagoda modules are actual authored structures with
+  # original carved timber and source masonry, not generic duplicate boxes.
+  if i%2==0:
+   _pack_piece(n,"cliff_rock_balcony",Vector3(0,0,-2.9),Vector3(10.6,9.7,9.8),0.,i==0)
+  else:
+   _pack_piece(n,"cliff_pagoda_rock",Vector3(0,1.2,-3.8),Vector3(11.6,9.4,9.3),0.)
+  _pack_piece(n,"snow_curved_cliff",Vector3(0,-4.2,0),Vector3(12.8,6.5,10.5),0.)
+  # A small actual loom annex on each ledge keeps the unique weaving theme.
+  _box(n,Vector3(0,-.25,.55),Vector3(8.2,.5,4.9),_mat.stone)
   for x in [-2.8,2.8]:
-   for z in [-1.65,1.65]:
-    _box(n,Vector3(x,1.8,z),Vector3(.31,3.6,.31),_mat.wood)
-    _box(n,Vector3(x,3.3,z),Vector3(.52,.19,.52),_mat.gold)
-  _box(n,Vector3(0,3.57,0),Vector3(6.2,.28,3.8),_mat.darkwood)
-  _box(n,Vector3(0,.48,-1.4),Vector3(5.5,.95,.16),_mat.darkwood)
-  for x in range(8):
-   _box(n,Vector3(-2.42+float(x)*.69,1.7,-1.45),Vector3(.12,1.65,.15),_mat.wood)
-  _roof(n,Vector3(0,3.68,0),7.1,4.6,1.02)
-  for x in [-2.2,2.2]:
-   _box(n,Vector3(x,1.50,0),Vector3(.28,2.85,.26),_mat.darkwood)
+   _box(n,Vector3(x,1.8,1.4),Vector3(.31,3.6,.31),_mat.wood)
+   _box(n,Vector3(x,3.3,1.4),Vector3(.52,.19,.52),_mat.gold)
+  _box(n,Vector3(0,3.57,1.4),Vector3(6.2,.28,.7),_mat.darkwood)
+  for x in [-2.2,2.2]:_box(n,Vector3(x,1.50,0),Vector3(.28,2.85,.26),_mat.darkwood)
   _roller(n,Vector3(0,2.55,-.34),.24,3.9,i%4,.55)
   _roller(n,Vector3(0,1.18,.78),.31,3.9,i%4,-.8)
   _gear(n,Vector3(2.48,1.18,.78),.57,.24,i%4,.75,18)
@@ -474,6 +520,9 @@ func _build_distant_workshops()->void:
   for x in [-4.3,4.3]:
    _bar(n,Vector3(x,-.35,2.85),Vector3(x,-5.,-1.75),.38,_mat.darkwood)
   _light(n,Vector3(0,1.8,1.9),Color("#edb579"),2.3,8.)
+  # Mounted loom lights graze original rock/stucco behind their annex.
+  _spot(n,Vector3(-3.1,2.62,1.75),Vector3(-2.0,3.1,-3.5),Color("#ffce86"),5.8,9.,48.)
+  _spot(n,Vector3(3.1,2.62,1.75),Vector3(2.0,2.0,-3.2),Color("#e4b7a5"),5.6,9.,48.)
  # Distant cloth links convey connected depth, with local lantern glow only.
  for i in range(locations.size()-1):
   var a:=locations[i]+Vector3.UP*3.9;var b:=locations[i+1]+Vector3.UP*3.9
@@ -487,9 +536,9 @@ func _vault_point(r:float,ring:int,a:float)->Vector3:
 func _island(i:int)->void:
  var p:=SITE[i];var size:=SIZE[i];var n:=_node(self,p,"StoneWorkshop_"+str(i))
  # Uneven rocky mass under the genuine solid platform; visual-only donors below it.
- var foundation:=_borrow(n,ROCKS[i%5],Vector3(0,-4.7,0),Vector3(size.x+1.6,9.,size.y+1.5),i*.82)
- for v:MeshInstance3D in foundation.find_children("*","MeshInstance3D",true,false):v.material_override=_mat.rock
- _rock_mesh(n,CAVE,Vector3(0,-7.4,0),Vector3(size.x*.70,10.,size.y*.74),i*.39)
+ var source:String=["snow_crag_a","snow_crag_b","snow_curved_cliff"][i%3]
+ _pack_piece(n,source,Vector3(0,-5.1,0),Vector3(size.x+1.6,9.,size.y+1.5),i*.82,true)
+ if i==0 or i==2 or i==4:_pack_piece(n,"bee_honey_overhang",Vector3(0,-5.8,0),Vector3(size.x*.70,8.,size.y*.74),i*.39,i==2)
  _box(n,Vector3(0,-.33,0),Vector3(size.x,.66,size.y),_mat.stone,true)
  _box(n,Vector3(0,-.65,0),Vector3(size.x+.28,.20,size.y+.28),_mat.jade_dark)
  _box(n,Vector3(0,-.93,0),Vector3(size.x-.5,.35,size.y-.5),_mat.stone)
@@ -525,6 +574,7 @@ func _lantern(parent:Node3D,p:Vector3,index:int)->void:
  _cyl(parent,p-Vector3.UP*.34,.13,.13,.08,_mat.gold)
  _link(parent,p-Vector3.UP*.37,p-Vector3.UP*.58,.023,_mat.rope)
  _light(parent,p,m.albedo_color,2.6,8.5)
+ _source_halo(parent,p,m.albedo_color,1.15,.14)
 
 func _gear(parent:Node3D,p:Vector3,r:float,width:float,index:int,dir:float,teeth:int)->Node3D:
  var rot:=_node(parent,p,"DriveWheel")
@@ -654,6 +704,7 @@ func _landing_lantern(parent:Node3D,p:Vector3,index:int)->void:
  var roof:=_cyl(post,Vector3(0,2.15,0),.14,.42,.22,_mat.ceramic,4);roof.rotation.y=PI*.25
  _cyl(post,Vector3(0,2.31,0),.06,.10,.12,_mat.gold,12)
  _light(post,Vector3(0,1.72,.04),Color("#ffd099"),4.0,7.5)
+ _source_halo(post,Vector3(0,1.72,.04),Color("#ffd099"),.95,.14)
  _light(post,Vector3(0,1.37,.06),TINT[index],.45,3.3)
 
 func _bridge(i:int)->void:
@@ -696,6 +747,7 @@ func _bridge(i:int)->void:
   _sphere(hinge,lamp,Vector3(.23,.28,.23),_mat.lantern_gold)
   _cyl(hinge,lamp+Vector3.UP*.16,.12,.17,.09,_mat.darkwood,12)
   _light(hinge,lamp,Color("#ffd19a"),2.3,4.)
+  _source_halo(hinge,lamp,Color("#ffd19a"),.72,.13)
  # Real visible silk runner along the deck, no fake collision; wood is solid.
  _ribbon(hinge,[Vector3(0,.095,-.16),Vector3(0,.095,len_*.45),Vector3(0,.095,len_-.18)],1.10,_mat["silk_"+str(i)],Vector3.RIGHT)
 

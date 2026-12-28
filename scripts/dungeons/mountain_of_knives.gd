@@ -15,6 +15,20 @@ const CLIFF_OVERHANG:Mesh=preload("res://assets/models/lantern/overhang.res")
 const CAVE_HONEY:Mesh=preload("res://assets/models/bog/cave_honey.res")
 const HONEY_OOZE=preload("res://shaders/honey_ooze.gdshader")
 const DIMENSION_HONEY=preload("res://shaders/dungeons/knives_dimensional_honey.gdshader")
+# Exact owner pack source-component modules, native glTF with authentic UV
+# and source atlas. Select reduced variants for repeated source formations.
+const PACK_ROOT:="res://assets/models/dungeons/original_rock_packs/"
+const PACK_CRAGS=[
+ preload("res://assets/models/dungeons/original_rock_packs/snow_crag_a_runtime.gltf"),
+ preload("res://assets/models/dungeons/original_rock_packs/snow_crag_b_runtime.gltf"),
+ preload("res://assets/models/dungeons/original_rock_packs/snow_crag_c_runtime.gltf"),
+ preload("res://assets/models/dungeons/original_rock_packs/snow_crag_d_runtime.gltf")
+]
+const PACK_CURVE=preload("res://assets/models/dungeons/original_rock_packs/snow_curved_cliff_runtime.gltf")
+const PACK_HONEY_HERO=preload("res://assets/models/dungeons/original_rock_packs/bee_honey_overhang.gltf")
+const PACK_HONEY=preload("res://assets/models/dungeons/original_rock_packs/bee_honey_overhang_runtime.gltf")
+const PACK_BALCONY=preload("res://assets/models/dungeons/original_rock_packs/cliff_rock_balcony_runtime.gltf")
+const PACK_PAGODA=preload("res://assets/models/dungeons/original_rock_packs/cliff_pagoda_rock_runtime.gltf")
 const SMOKE_PLUME=preload("res://scripts/props/smoke_plume.gd")
 const PLANKS=preload("res://assets/textures/painted/planks.png")
 const PLANKS_N=preload("res://assets/textures/painted/planks_n.png")
@@ -57,6 +71,7 @@ var _deep_honey_pockets: Array[Vector4]=[
 var _purple_plumes: Array[Node3D]=[]
 var _honey_visuals: Array[MeshInstance3D]=[]
 var _deep_visual_count:=0
+var _original_pack_count:=0
 var _dimension_breath:=0.
 var _dimension_exhale:=0.
 var _dimension_honey_mat:ShaderMaterial
@@ -211,7 +226,10 @@ func _cavern()->void:
 			_borrow_geo(CLIFF_OVERHANG,Vector3(float(side)*(10.7+rng.randf_range(-.7,3.2)),10.5+rng.randf_range(-1.5,3.8),z+rng.randf_range(-1.6,1.6)),Vector3(rng.randf_range(.28,.45),rng.randf_range(.30,.47),rng.randf_range(.30,.44)),rng.randf_range(-.7,.7),_mat.rock)
 			# Lower strata visible beneath natural snowbound lip rather than
 			# rows of scenery props at equal heights.
-			_borrow_geo(CAVE_ROCK,Vector3(float(side)*(11.4+rng.randf_range(.2,3.4)),-11.+rng.randf_range(-4.,1.),z+rng.randf_range(-2.,2.)),Vector3(.15+rng.randf_range(0.,.09),.37+rng.randf_range(0.,.19),.24+rng.randf_range(0.,.11)),rng.randf_range(-.55,.55),_mat.deep_rock)
+			var lower:=Vector3(float(side)*(11.4+rng.randf_range(.2,3.4)),-11.+rng.randf_range(-4.,1.),z+rng.randf_range(-2.,2.))
+			_pack_visual(PACK_CRAGS[(i+2)%PACK_CRAGS.size()],lower,Vector3(8.2,11.5,8.8),float(side)*(.25+sin(i*.9)*.45))
+			if i%2==0:
+				_pack_visual(PACK_CURVE,Vector3(float(side)*15.,-2.0+sin(i)*2.1,z),Vector3(7.8,9.,9.4),float(side)*PI*.5)
 	# Closed distant irregular geography beyond the real traversable ledges.
 	for z:float in [-12.,61.]:
 		for x:float in [-11.5,.7,12.4]:
@@ -221,6 +239,13 @@ func _cavern()->void:
 	_dimensional_honey_depth()
 	# No ambient cavern fill: only visible practical lamps, jade and
 	# the honey's localized underglow illuminate the geology.
+func _pack_visual(scene:PackedScene,center:Vector3,size:Vector3,yaw:float)->Node3D:
+	# Imported meshes are already source-normalized in centered local coordinates.
+	# No material override: preserve the actual original atlas and sculpted normals.
+	var n:=scene.instantiate() as Node3D
+	add_child(n);n.position=center;n.scale=size;n.rotation.y=yaw
+	n.set_meta("original_pack_formation",true);_original_pack_count+=1
+	return n
 func _borrow_rock(mesh:Mesh,center:Vector3,scale_:Vector3,yaw:float)->void:
 	var n:=_mesh(self,mesh,Vector3.ZERO,_mat.rock)
 	n.scale=scale_;n.rotation.y=yaw;n.position=center-n.basis*mesh.get_aabb().get_center()
@@ -241,11 +266,13 @@ func _island(center:Vector3,size:Vector2)->void:
 			var x:=float(side)*(size.x*.5-1.2+.38*sin(i*2.1))
 			var z:=-size.y*.41+float(i)*size.y*.164
 			_snow_drift(center+Vector3(x,.019,z),Vector2(.89+.24*sin(i*2.4),.60+.28*cos(i*1.7)),i+side*13)
-	for i in range(12):
-		var a:=float(i)*TAU/12.;var r:=BOULDERS.instantiate() as Node3D;add_child(r)
-		r.position=center+Vector3(cos(a)*size.x*.47,-1.75,sin(a)*size.y*.46);r.rotation.y=a*2.1;r.scale=Vector3(2.0,3.75,2.0)*(1.+.19*sin(i*2.))
-		# Snow remains on peripheral upper rocks rather than filling ravine.
-		var cap:=_cyl(self,center+Vector3(cos(a)*size.x*.48,-.30,sin(a)*size.y*.46),.68,.83,.30,_mat.snow,7);cap.rotation.z=.12*sin(a*2.)
+	# The visible rim uses four genuine separate source crags with real
+	# authored snow on their tops. Fit peaks below the unchanged deck.
+	for i in range(10):
+		var a:=float(i)*TAU/10.
+		var size_scale:=2.85+.40*sin(i*2.4+center.z)
+		var pos:=center+Vector3(cos(a)*size.x*.47,-1.3,sin(a)*size.y*.46)
+		_pack_visual(PACK_CRAGS[(i+int(center.z))%PACK_CRAGS.size()],pos,Vector3(size_scale,2.5,size_scale),a*.9)
 
 func _rope_bridge(z0:float,z1:float,width:float,wind:=false)->void:
 	var l:=z1-z0;var center:=Vector3(0.,-.13,(z1+z0)*.5)
@@ -556,18 +583,13 @@ func _precipice_beneath_ledge(center:Vector3,size:Vector2)->void:
 			for v:Vector3 in [a,b,c,a,c,d]:_stone_vertex(st,v)
 	st.generate_normals();var rock:=_mesh(self,st.commit(),Vector3.ZERO,_mat.rock)
 	rock.name="LayeredNaturalPrecipiceBelowPlayableLedge";_deep_visual_count+=1
-	# Genuine exposed fractured rock strata/scoured oversnow ledges.
+	# Real source crag profiles at cliff lips, not synthetic cylinder
+	# caps or tiny generic triangles. Recess below walkable deck.
 	for side:int in [-1,1]:
-		for j in range(4):
-			var z:=center.z+lerpf(-radii.y*.75,radii.y*.74,float(j)/3.)
-			var x:=center.x+float(side)*(radii.x*.89+.40*sin(j*2.+center.z))
-			var shelf_center:=Vector3(x,-1.3-.46*cos(j*1.3),z)
-			_borrow_geo(CLIFF_OVERHANG,shelf_center,Vector3(.075,.075,.09),float(side)*(.1+.2*sin(j)),_mat.rock)
-			# Frosted actual mesh-derived glacial facets, positioned below
-			# original floor edge rather than changing walkable terrain.
-			if j%2==0:_borrow_geo(CLIFF_OVERHANG,shelf_center+Vector3.UP*.17,Vector3(.055,.044,.06),float(side)*(.1+.2*sin(j)),_mat.ice)
-			var snow_center:=Vector3(center.x+float(side)*(radii.x+.16+.13*sin(j*2.)),center.y-.33,z)
-			_borrow_geo(CLIFF_OVERHANG,snow_center,Vector3(.047,.030,.060),float(side)*(.24+.22*sin(j)),_mat.snow)
+		for j in range(3):
+			var z:=center.z+lerpf(-radii.y*.70,radii.y*.70,float(j)/2.)
+			var x:=center.x+float(side)*(radii.x*.89+.25*sin(j*2.+center.z))
+			_pack_visual(PACK_CURVE,Vector3(x,-2.8-.37*cos(j*1.3),z),Vector3(4.,5.2,3.5),float(side)*PI*.5+.18*sin(j))
 
 func _layered_vault()->void:
 	var st:=SurfaceTool.new();st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -585,18 +607,15 @@ func _layered_vault()->void:
 				for v:Vector3 in [pts[0],pts[1],pts[3],pts[0],pts[3],pts[2]]:_stone_vertex(st,v)
 	st.generate_normals();var roof:=_mesh(self,st.commit(),Vector3.ZERO,_mat.rock)
 	roof.name="LayeredNaturalCaveVault";_deep_visual_count+=1
-	# Tall ice deposits and jagged hanging frozen runoff among actual
-	# source overhangs. Faceted cones are translucent-looking decorative
-	# crystals here, not substituted cliff silhouettes.
-	var rng:=RandomNumberGenerator.new();rng.seed=5212
-	for i in range(19):
+	# Authentic scaly overhangs + long gold honey stalactites from the
+	# original Bee Cave pack. Select one hero and lower repeated forms.
+	for i in range(8):
 		var side:float=-1. if i%2==0 else 1.
-		var x:=side*rng.randf_range(7.8,13.8)
-		var z:=rng.randf_range(-6.,52.)
-		var h:=rng.randf_range(1.6,4.4)
-		var n:=_cyl(self,Vector3(x,12.4-h*.45,z),rng.randf_range(.3,.85),.025,h,_mat.ice,5)
-		n.rotation.z=rng.randf_range(-.24,.24)
-		n.rotation.x=rng.randf_range(-.18,.18)
+		var z:=2.+float(i)*6.4+.9*sin(i*2.2)
+		var x:=side*(6.7+sin(i*.78)*1.35)
+		var mesh:PackedScene=PACK_HONEY_HERO if i==2 else PACK_HONEY
+		var size_scale:=5.6+1.5*sin(i*1.3)*sin(i*1.3)
+		_pack_visual(mesh,Vector3(x,5.6+.6*cos(i*.6),z),Vector3(size_scale,size_scale,size_scale),float(side)*(.3+.45*sin(i*.9)))
 
 func _distant_cliff_temple()->void:
 	# Actual source roof donor silhouettes embedded in supported rock
@@ -604,14 +623,12 @@ func _distant_cliff_temple()->void:
 	var shelves:Array[Vector3]=[Vector3(-12.5,4.1,12.5),Vector3(-14.1,5.6,28.5),Vector3(12.8,4.8,25.0),Vector3(14.0,6.0,44.7)]
 	for i in range(shelves.size()):
 		var at:=shelves[i]
-		_borrow_geo(CAVE_ROCK,at+Vector3.DOWN*3.9,Vector3(.14,.32,.18),.16*sin(i*2.),_mat.rock)
-		for k in range(3):
-			_box(self,at+Vector3.DOWN*(.35+float(k)*.27),Vector3(4.8+float(k)*.55,.30,3.8+float(k)*.30),_mat.rock)
-		var temple:=GATE.instantiate() if i%2==0 else CLIFF.instantiate()
-		add_child(temple);temple.position=at;temple.rotation.y=PI*.5 if at.x<0. else -PI*.5
-		temple.scale=Vector3.ONE*(9.5 if i%2==0 else 8.)
-		_box(self,at+Vector3(0.,1.4,0.),Vector3(2.7,2.8,.65),_mat.stone)
-		_light(self,at+Vector3(0.,1.1,.8),Color(1.,.59,.23),1.9,6.)
+		var pack:PackedScene=PACK_PAGODA if i%2==0 else PACK_BALCONY
+		_pack_visual(pack,at+Vector3.UP*.4,Vector3(8.1,7.3,7.4),PI*.5 if at.x<0. else -PI*.5)
+		# Rock and architecture are one actual sculpt from the pack. Visible
+		# wall lamps provide practical local light only.
+		_lantern(at+Vector3(float(-signf(at.x))*2.15,1.0,1.0))
+
 	# Remote decorative suspended footways read as terrain-scale context,
 	# well outside the actual bridge collision and optional no-waypoint routes.
 	_scenic_bridge(shelves[0]+Vector3(1.2,0.,1.3),shelves[1]+Vector3(1.2,0.,-1.2))

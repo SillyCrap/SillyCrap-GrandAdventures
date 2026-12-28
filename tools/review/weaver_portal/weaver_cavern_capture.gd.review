@@ -5,9 +5,9 @@ func shot(label:String,p:Vector3,t:Vector3,f:float=62.)->void:
  review.camera.global_position=review.interior_root.to_global(p);review.camera.look_at(review.interior_root.to_global(t));review.camera.fov=f
  for i in range(3):await process_frame
  await RenderingServer.frame_post_draw
- var img:=root.get_texture().get_image();print(label," ",img.save_png("res://../light-review/"+label+".png"))
+ var img:=root.get_texture().get_image();print(label," ",img.save_png("res://../pack-runtime-review/"+label+".png"))
 func run()->void:
- DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://../light-review/"))
+ DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://../pack-runtime-review/"))
  root.size=Vector2i(1520,900);root.content_scale_mode=Window.CONTENT_SCALE_MODE_DISABLED
  review=load("res://review/weaver_portal_review.tscn").instantiate();root.add_child(review);review.auto_keyboard=false
  for i in range(220):
@@ -15,6 +15,7 @@ func run()->void:
   await physics_frame
  if not review.playing:quit(1);return
  review.set_process(false)
+ review.camera.environment=review.interior_root.get_dungeon_camera_environment()
  for k in [1,2]:review.seats[k].pet.hide()
  for n:Node in review.get_children():
   if n is CanvasLayer:n.hide()

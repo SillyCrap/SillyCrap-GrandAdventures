@@ -1,0 +1,35 @@
+extends SceneTree
+const SCENE=preload("res://dungeons/mountain_of_knives.tscn")
+func _initialize()->void:run.call_deferred()
+func census(root_node:Node3D)->Array[String]:
+	var rows:Array[String]=[]
+	for n:Node in root_node.find_children("*","CollisionShape3D",true,false):
+		var shape:=n as CollisionShape3D
+		var parent:=shape.get_parent() as CollisionObject3D
+		var dimensions:Variant=shape.shape.size if shape.shape is BoxShape3D else str(shape.shape)
+		rows.append(str(parent.get_class())+"|"+str(parent.collision_layer)+"|"+str(parent.collision_mask)+"|"+str(shape.disabled)+"|"+str(dimensions)+"|"+str(shape.global_transform))
+	rows.sort()
+	return rows
+func run()->void:
+	var scene:=SCENE.instantiate();root.add_child(scene)
+	await physics_frame
+	var before:=census(scene)
+	var p:=FileAccess.open(OS.get_cmdline_user_args()[0],FileAccess.WRITE);p.store_string("\n".join(before)+"\n");p.close()
+	print("Native exact collision shape count ",before.size())
+	if scene.has_method("set_dungeon_breath"):
+		var material:ShaderMaterial=scene._dimension_honey_mat
+		scene.set_dungeon_breath(1.,0.)
+		assert(is_equal_approx(float(material.get_shader_parameter("dimensional_breath")),1.))
+		scene.set_dungeon_breath(.55,1.)
+		assert(is_equal_approx(float(material.get_shader_parameter("dimensional_exhale")),1.))
+		assert(is_equal_approx(float(material.get_shader_parameter("dimensional_breath")),.55))
+		assert(before==census(scene))
+		assert(not scene._first_cleared and not scene._second_cleared and not scene._finished and scene._owner==0)
+		assert(scene._honey_visuals.size()==7 and scene._purple_plumes.size()==8)
+		for i in range(4,7):
+			assert(scene._honey_visuals[i].mesh.resource_path=="res://assets/models/bog/cave_honey.res")
+			assert(scene._honey_visuals[i].material_override.shader.resource_path=="res://shaders/honey_ooze.gdshader")
+		for plume in scene._purple_plumes:
+			assert(plume.get_script().resource_path=="res://scripts/props/smoke_plume.gd")
+		print("PASS visual-only breath uniforms and exhale; unchanged collision census and puzzle/owner state; 3 exact source honey meshes, 4 organic derived honey basins, 8 actual SmokePlume instances")
+	quit()

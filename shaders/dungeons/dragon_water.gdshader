@@ -6,6 +6,7 @@ uniform float flow=.45;
 uniform float breath : hint_range(0.0,1.0)=0.;
 uniform float exhaling : hint_range(0.0,1.0)=0.;
 uniform float vertical=0.;
+uniform vec3 chamber_origin=vec3(0.);
 varying vec3 world;
 void vertex(){world=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;}
 float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
@@ -33,12 +34,26 @@ void fragment(){
  col=mix(col,mix(color_deep,color_gold,.67+.29*stripes),vertical);
  // Sparse dimensional filaments follow local golden currents; they are not
  // lava, a full-screen purple filter, or a different reservoir height.
- float violet=max(eddy(world.xz,vec2(-13.8,10.1),5.7,2.3),
-                  max(eddy(world.xz,vec2(12.9,24.2),7.1,7.6),eddy(world.xz,vec2(.7,44.4),11.5,4.1)));
- violet=max(violet,max(eddy(world.xz,vec2(-6.7,10.4),4.2,8.0),eddy(world.xz,vec2(6.9,10.6),4.8,3.0)));
+ vec2 lp=world.xz-chamber_origin.xz;
+ float violet=max(eddy(lp,vec2(-13.8,10.1),5.7,2.3),
+                  max(eddy(lp,vec2(12.9,24.2),7.1,7.6),eddy(lp,vec2(.7,44.4),11.5,4.1)));
+ violet=max(violet,max(eddy(lp,vec2(-6.7,10.4),4.2,8.0),eddy(lp,vec2(6.9,10.6),4.8,3.0)));
  violet*=1.-vertical;
  col=mix(col,vec3(.36,.13,.52),violet*(.78+.10*breath));
- ALBEDO=col; EMISSION=col*.34+f*.044+vec3(.34,.10,.65)*violet*(.40+.12*breath);
+ // Match nine actual bounded sub-surface amber/jadeite light positions.
+ float amber=0.;float purple=0.;
+ amber+=exp(-dot(lp-vec2(-8.,7.5),lp-vec2(-8.,7.5))*.10);
+ amber+=exp(-dot(lp-vec2(8.,8.4),lp-vec2(8.,8.4))*.10);
+ purple+=exp(-dot(lp-vec2(-9.4,30.1),lp-vec2(-9.4,30.1))*.11);
+ purple+=exp(-dot(lp-vec2(-15.8,22.2),lp-vec2(-15.8,22.2))*.10);
+ amber+=exp(-dot(lp-vec2(16.4,31.5),lp-vec2(16.4,31.5))*.10);
+ purple+=exp(-dot(lp-vec2(-9.5,17.5),lp-vec2(-9.5,17.5))*.105);
+ purple+=exp(-dot(lp-vec2(9.2,19.3),lp-vec2(9.2,19.3))*.105);
+ purple+=exp(-dot(lp-vec2(9.6,34.1),lp-vec2(9.6,34.1))*.105);
+ purple+=exp(-dot(lp-vec2(0.,50.2),lp-vec2(0.,50.2))*.105);
+ ALBEDO=col;
+ EMISSION=col*.18+f*.027+vec3(.34,.10,.65)*violet*(.45+.12*breath);
+ EMISSION+=(vec3(.72,.32,.046)*min(1.,amber)*.24+vec3(.34,.09,.65)*min(1.,purple)*.19)*(1.-vertical);
  NORMAL_MAP=vec3(.5+.11*a,.5+.10*b,1.);
  ROUGHNESS=mix(.36,.53,f); SPECULAR=.50; METALLIC=.05;
 }

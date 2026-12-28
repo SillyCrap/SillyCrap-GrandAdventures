@@ -1,0 +1,24 @@
+extends SceneTree
+const Scene=preload("res://dungeons/mountain_of_knives.tscn")
+func _initialize():run.call_deferred()
+func run():
+	var n=Scene.instantiate();root.add_child(n)
+	await physics_frame
+	var points:Array[Vector3]=[]
+	for x:float in [-3.4,-2.7,-1.8,0.,1.8,2.7,3.4]:
+		for z:float in [17.6,19.2,20.2,21.8]:points.append(Vector3(x,0.,z))
+	for x:float in [-4.2,-3.3,-2.8,2.8,3.3,4.2]:
+		for z:float in [38.3,40.2,42.2,43.7]:points.append(Vector3(x,0.,z))
+	var st=n.get_world_3d().direct_space_state
+	var cap=CapsuleShape3D.new();cap.radius=.40;cap.height=1.45
+	var count=0
+	for at in points:
+		var ray=PhysicsRayQueryParameters3D.create(at+Vector3.UP*1.6,at-Vector3.UP*.45,1)
+		var hit=st.intersect_ray(ray)
+		assert(not hit.is_empty())
+		assert(absf(hit.position.y)<.02)
+		var q=PhysicsShapeQueryParameters3D.new();q.shape=cap;q.transform=Transform3D(Basis.IDENTITY,at+Vector3.UP*.80);q.collision_mask=1
+		assert(st.intersect_shape(q).is_empty())
+		count+=1
+	print("Native physical guardian candidate survey ",count,"/",points.size()," supported floor/capsule-clear; refuge center 0,19.7 and altar lateral zones, no campaign positions, no activation")
+	quit()

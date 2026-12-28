@@ -20,6 +20,13 @@ PASS two genuine rail lights attached to moving bridge 1
 PASS two genuine rail lights attached to moving bridge 2
 PASS two genuine rail lights attached to moving bridge 3
 PASS no artificial sky or ambient directional flood inside dwelling
+PASS dark environment camera only, zero ambient/reflection
+PASS native camera bloom only at source highlight threshold
+PASS no global environment changes for outside seat
+PASS actual depth-tested local lamp halos use exact source shader
+PASS six exact original Bee/Cliff/Snow rock-pack component models throughout cavern
+PASS seven near hero source meshes, repeated distant assets use reduced native derivatives
+PASS actual donor UV/native materials preserved, purely visual geometry and no collision
 PASS deployed real bridge collision before breathing 0
 PASS deployed real bridge collision before breathing 1
 PASS deployed real bridge collision before breathing 2
@@ -40,4 +47,4 @@ PASS local holds at full lung pressure
 PASS local six-second exhale underway
 PASS local phase returns to relaxed state
 PASS visual breath cannot prevent seat release/reset
-WEAVER VISUAL BREATH 40/40 native checks; batch stats { "instances_before": 11003, "instances_after": 884, "triangles_before": 4061958, "triangles_after": 4061958 }
+WEAVER VISUAL BREATH 47/47 native checks; batch stats { "instances_before": 9128, "instances_after": 901, "triangles_before": 3669772, "triangles_after": 3669772 }

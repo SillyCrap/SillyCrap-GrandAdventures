@@ -1,0 +1,33 @@
+extends SceneTree
+const PATH="res://assets/models/dungeons/original_rock_packs/"
+const EXPECTED={"bee_honey_overhang":283626,"cliff_pagoda_rock":565684,"cliff_rock_balcony":249634,"cliff_rock_stairs":199908,"cliff_rock_winch":91046,"snow_crag_a":65614,"snow_crag_b":55510,"snow_curved_cliff":74012,"snow_crag_c":40270,"snow_crag_d":38758}
+func _initialize():run.call_deferred()
+func run():
+	var passed=0
+	for name in EXPECTED:
+		var root_node=(load(PATH+name+".gltf") as PackedScene).instantiate()
+		root.add_child(root_node)
+		var a=root_node.find_children("*","MeshInstance3D",true,false)
+		if root_node is MeshInstance3D:a.push_front(root_node)
+		assert(a.size()==1)
+		var m=a[0].mesh
+		var mat=m.surface_get_material(0) as StandardMaterial3D
+		var arr=m.surface_get_arrays(0)
+		var tris=arr[Mesh.ARRAY_INDEX].size()/3
+		assert(tris==EXPECTED[name],name+" wrong topology")
+		assert(abs(m.get_aabb().size[m.get_aabb().get_longest_axis_index()]-1.)<.0001)
+		assert(m.get_aabb().get_center().length()<.0001)
+		assert(arr[Mesh.ARRAY_TEX_UV].size()==arr[Mesh.ARRAY_VERTEX].size())
+		assert(arr[Mesh.ARRAY_NORMAL].size()==arr[Mesh.ARRAY_VERTEX].size())
+		assert(mat.albedo_texture.get_width()==4096 and mat.albedo_texture.get_height()==4096)
+		print("PASS exact ",name,": tris=",tris," vertices=",arr[Mesh.ARRAY_VERTEX].size()," bounds=",m.get_aabb()," atlas=",mat.albedo_texture.resource_path," ",mat.albedo_texture.get_size())
+		root_node.free();passed+=1
+	for f in ["res://assets/models/bog/cave_rock.res","res://assets/models/lantern/overhang.res"]:
+		var m=load(f) as Mesh
+		var t=0
+		for i in m.get_surface_count():
+			var ar=m.surface_get_arrays(i)
+			t+=ar[Mesh.ARRAY_INDEX].size()/3 if ar[Mesh.ARRAY_INDEX]!=null and ar[Mesh.ARRAY_INDEX].size()>0 else ar[Mesh.ARRAY_VERTEX].size()/3
+		print("EXISTING source native donor ",f," triangles=",t," bounds=",m.get_aabb())
+	print("EXACT SOURCE NATIVE MODULES ",passed,"/",EXPECTED.size())
+	quit()

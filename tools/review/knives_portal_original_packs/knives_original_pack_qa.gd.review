@@ -1,0 +1,30 @@
+extends SceneTree
+const Scene=preload("res://dungeons/mountain_of_knives.tscn")
+func _initialize():run.call_deferred()
+func run():
+	var n=Scene.instantiate();root.add_child(n);await physics_frame
+	var count=0;var tris=0;var near_overlap=0;var full=0;var lower=0;var tex_paths:Dictionary={}
+	var core=AABB(Vector3(-1.5,.03,0.),Vector3(3.,2.07,45.2))
+	for child in n.get_children():
+		if not child.has_meta("original_pack_formation"):continue
+		count+=1
+		assert(child.find_children("*","CollisionShape3D",true,false).is_empty())
+		var meshes=child.find_children("*","MeshInstance3D",true,false)
+		if child is MeshInstance3D:meshes.push_front(child)
+		assert(meshes.size()==1)
+		var m=meshes[0] as MeshInstance3D
+		var arr=m.mesh.surface_get_arrays(0)
+		var rt=m.mesh.surface_get_material(0) as StandardMaterial3D
+		assert(rt.albedo_texture.resource_path.begins_with("res://assets/models/dungeons/original_rock_packs"))
+		tex_paths[rt.albedo_texture.resource_path]=true
+		var t=arr[Mesh.ARRAY_INDEX].size()/3;tris+=t
+		if t>200000:full+=1
+		else:lower+=1
+		if (m.global_transform*m.get_aabb()).intersects(core):
+			print("PACK visual central route AABB overlap ",m.name," ",m.global_transform*m.get_aabb());near_overlap+=1
+	assert(count==n._original_pack_count and count>=70)
+	assert(full==1 and lower==count-1)
+	assert(tex_paths.size()==3)
+	assert(near_overlap==0)
+	print("PASS actual original pack isolated art: ",count," source modules; ",lower," reduced repeats, ",full," full hero overhang. ",tris," triangles across these visuals. Three source atlas textures; absent pack collision; no central walk volume overlap.")
+	quit()

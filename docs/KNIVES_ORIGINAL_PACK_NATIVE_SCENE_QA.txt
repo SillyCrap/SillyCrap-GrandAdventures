@@ -1,0 +1,37 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS auth owner accepted
+PASS other seat cannot acquire active challenge
+PASS actual entry on native floor
+PASS real entry conservative pad clearance
+PASS real safe refuge physical pad clearance
+PASS no foreign seat or premature fan receipt
+PASS native approach to first timed crossing
+PASS visibly telegraphed warning before actual danger
+PASS real blade hazard floor recovery checked
+PASS native actual moving blade contact detected
+PASS blade failure recovered to actual entry, no reward
+PASS failed hazard cannot award fan
+PASS walk to first timed crossing again
+PASS native safe-window first bridge crossed
+PASS native ledge walk to second crossing
+PASS native walk to wind region center
+PASS wind streamer warning window observed
+PASS actual ravine fall recovery checked native floor
+PASS actual native wind region supplied side push
+PASS physical gust fall recovers to reached refuge
+PASS native retry from refuge
+PASS native safe window reaches reward ledge
+PASS native physically open gate shrine crossing
+PASS actual earned jade fan preview receipt
+PASS exactly one owner preview receipt
+PASS no duplicate or foreign receipt
+PASS return through opened temple gate
+PASS physical safe return across wind bridge
+PASS walk refuge to first bridge
+PASS physical safe return across blade bridge
+PASS actual departure at original exit marker
+PASS authenticated owner releases puzzle
+PASS fresh next seat can retry
+PASS fresh visit has no automatic reward
+Mountain of Knives native 34/34 checks, measured body route 101.359m

@@ -1,0 +1,3 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+Native physical guardian candidate survey 52/52 supported floor/capsule-clear; refuge center 0,19.7 and altar lateral zones, no campaign positions, no activation

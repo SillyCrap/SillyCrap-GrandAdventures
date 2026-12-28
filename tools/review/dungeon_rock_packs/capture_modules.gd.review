@@ -1,0 +1,27 @@
+extends SceneTree
+const PATH="res://assets/models/dungeons/original_rock_packs/"
+func _initialize(): run.call_deferred()
+func _model(name:String, p:Vector3, group:Node3D):
+	var n=(load(PATH+name+".gltf") as PackedScene).instantiate()
+	group.add_child(n);n.position=p;n.rotation.y=-.65
+func run():
+	root.size=Vector2i(1280,720)
+	var scene=Node3D.new();root.add_child(scene)
+	var w=WorldEnvironment.new()
+	var e=Environment.new();e.background_mode=Environment.BG_COLOR;e.background_color=Color(.095,.12,.15);e.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR;e.ambient_light_color=Color(.65,.74,.88);e.ambient_light_energy=.75;w.environment=e;scene.add_child(w)
+	var light=DirectionalLight3D.new();scene.add_child(light);light.rotation_degrees=Vector3(-38.,-32.,0.);light.light_energy=2.0
+	var fill=DirectionalLight3D.new();scene.add_child(fill);fill.rotation_degrees=Vector3(-18.,150.,0.);fill.light_energy=.58
+	var camera=Camera3D.new();scene.add_child(camera);camera.projection=Camera3D.PROJECTION_ORTHOGONAL;camera.size=4.4;camera.position=Vector3(0.,.85,6.);camera.look_at(Vector3.ZERO);camera.current=true
+	var canvas=CanvasLayer.new();scene.add_child(canvas)
+	var label=Label.new();label.text="ACTUAL ORIGINAL PACK GEOMETRY (Godot 4.8 native)                        FAITHFUL LOWER RUNTIME VARIANT\nSame original source atlas, UVs, lighting and camera. 4K source-derived texture; exact 8K master archived.";label.add_theme_font_size_override("font_size",19);label.position=Vector2(25,12);canvas.add_child(label)
+	for j in range(3):
+		var name=["bee_honey_overhang","cliff_rock_balcony","snow_crag_a"][j]
+		var y=1.15-float(j)*1.16
+		_model(name,Vector3(-1.35,y,0.),scene)
+		_model(name+"_runtime",Vector3(1.35,y,0.),scene)
+		var l=Label.new();l.position=Vector2(17,153+j*185);l.text=["Bee stalactite / 283,626 → 42,000 tris","Cliff balcony / 249,634 → 42,000 tris","Snow crag A / 65,614 → 16,000 tris"][j];l.add_theme_font_size_override("font_size",15);canvas.add_child(l)
+	for i in range(3):await process_frame
+	await RenderingServer.frame_post_draw
+	var out=OS.get_cmdline_user_args()[0]
+	var image=root.get_texture().get_image();print("NATIVE ACTUAL MODULE VIEW ",image.get_size(), " result ",image.save_png(out))
+	quit()

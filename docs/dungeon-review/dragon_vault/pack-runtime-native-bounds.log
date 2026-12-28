@@ -1,0 +1,45 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PACK snow_crag_b_runtime center=(26.23062, 6.125942, 32.68039) scale=(11.18775, 19.72723, 10.59091) size=(0.999954, 0.624889, 0.920005) tris=15000 file=res://assets/models/dungeons/original_rock_packs/snow_crag_b_runtime.gltf::ArrayMesh_0xd7a mat=true
+PACK snow_crag_a_runtime center=(1.960195, 5.640411, 57.88914) scale=(11.23034, 22.29736, 6.353965) size=(1.000204, 0.607482, 0.835513) tris=16000 file=res://assets/models/dungeons/original_rock_packs/snow_crag_a_runtime.gltf::ArrayMesh_oroq7 mat=true
+PACK @Node3D@12 center=(-21.73357, 3.586639, 39.13805) scale=(10.60658, 23.7087, 10.39732) size=(0.999954, 0.624889, 0.920005) tris=15000 file=res://assets/models/dungeons/original_rock_packs/snow_crag_b_runtime.gltf::ArrayMesh_0xd7a mat=true
+LOD @Node3D@12 12
+LOD edge 0.00497892778367 triangles=3750
+LOD edge 0.01171428151429 triangles=1875
+LOD edge 0.02695468626916 triangles=937
+LOD edge 0.06586921960115 triangles=468
+LOD edge 0.139155626297 triangles=234
+LOD edge 0.76368963718414 triangles=144
+PACK @Node3D@16 center=(-17.12496, 5.694207, 7.274892) scale=(11.06354, 15.52303, 9.741005) size=(0.999954, 0.624889, 0.920005) tris=15000 file=res://assets/models/dungeons/original_rock_packs/snow_crag_b_runtime.gltf::ArrayMesh_0xd7a mat=true
+PACK @Node3D@19 center=(1.993524, 3.679646, -6.970439) scale=(11.28645, 16.24455, 6.652913) size=(1.000204, 0.607482, 0.835513) tris=16000 file=res://assets/models/dungeons/original_rock_packs/snow_crag_a_runtime.gltf::ArrayMesh_oroq7 mat=true
+PACK @Node3D@22 center=(19.2401, 1.530523, 10.50976) scale=(10.82449, 16.61323, 10.7603) size=(0.999954, 0.624889, 0.920005) tris=15000 file=res://assets/models/dungeons/original_rock_packs/snow_crag_b_runtime.gltf::ArrayMesh_0xd7a mat=true
+LOD @Node3D@22 12
+LOD edge 0.00497892778367 triangles=3750
+LOD edge 0.01171428151429 triangles=1875
+LOD edge 0.02695468626916 triangles=937
+LOD edge 0.06586921960115 triangles=468
+LOD edge 0.139155626297 triangles=234
+LOD edge 0.76368963718414 triangles=144
+PACK bee_honey_overhang_runtime center=(-17.99961, 10.00121, 12.90024) scale=(11.32861, 12.66479, 9.397927) size=(0.88272, 0.671152, 1.000221) tris=42000 file=res://assets/models/dungeons/original_rock_packs/bee_honey_overhang_runtime.gltf::ArrayMesh_ijutl mat=false
+PACK @Node3D@39 center=(19.49993, 11.10124, 27.20047) scale=(12.34819, 12.96279, 9.697861) size=(0.88272, 0.671152, 1.000221) tris=42000 file=res://assets/models/dungeons/original_rock_packs/bee_honey_overhang_runtime.gltf::ArrayMesh_ijutl mat=false
+PACK @Node3D@42 center=(-7.999644, 14.90139, 44.20037) scale=(11.89505, 14.60176, 10.8976) size=(0.88272, 0.671152, 1.000221) tris=42000 file=res://assets/models/dungeons/original_rock_packs/bee_honey_overhang_runtime.gltf::ArrayMesh_ijutl mat=false
+LOD @Node3D@42 10
+LOD edge 0.00338278408162 triangles=10500
+LOD edge 0.00805008132011 triangles=5250
+LOD edge 0.0187357198447 triangles=2625
+LOD edge 0.04686962813139 triangles=1312
+LOD edge 0.98319065570831 triangles=777
+PACK snow_curved_cliff_runtime center=(27.77733, -1.998919, 20.99887) scale=(15.79039, 18.57133, 7.795798) size=(0.664961, 0.290771, 1.000539) tris=18000 file=res://assets/models/dungeons/original_rock_packs/snow_curved_cliff_runtime.gltf::ArrayMesh_6evm3 mat=true
+PACK @Node3D@49 center=(-0.888558, -2.114321, 57.68098) scale=(8.85283, 9.123482, 8.331184) size=(0.999954, 0.624889, 0.920005) tris=15000 file=res://assets/models/dungeons/original_rock_packs/snow_crag_b_runtime.gltf::ArrayMesh_0xd7a mat=true
+PACK @Node3D@52 center=(-21.67869, -1.269553, 36.0828) scale=(11.82828, 14.58552, 8.670844) size=(0.664961, 0.290771, 1.000539) tris=18000 file=res://assets/models/dungeons/original_rock_packs/snow_curved_cliff_runtime.gltf::ArrayMesh_6evm3 mat=true
+LOD @Node3D@52 10
+LOD edge 0.00468593370169 triangles=4500
+LOD edge 0.01147441007197 triangles=2249
+LOD edge 0.02702867798507 triangles=1124
+LOD edge 0.08121607452631 triangles=562
+LOD edge 0.88804119825363 triangles=398
+PACK @Node3D@56 center=(-15.07913, -3.084131, 7.186016) scale=(15.25031, 19.09014, 6.494208) size=(0.664961, 0.290771, 1.000539) tris=18000 file=res://assets/models/dungeons/original_rock_packs/snow_curved_cliff_runtime.gltf::ArrayMesh_6evm3 mat=true
+PACK @Node3D@60 center=(6.156443, -3.276827, -6.003533) scale=(5.997659, 10.7224, 6.815244) size=(0.999954, 0.624889, 0.920005) tris=15000 file=res://assets/models/dungeons/original_rock_packs/snow_crag_b_runtime.gltf::ArrayMesh_0xd7a mat=true
+PACK cliff_rock_balcony_runtime center=(-22.00036, 2.299451, 19.50084) scale=(7.796738, 12.18855, 9.566749) size=(1.000418, 0.869668, 0.846683) tris=42000 file=res://assets/models/dungeons/original_rock_packs/cliff_rock_balcony_runtime.gltf::ArrayMesh_kb73h mat=false
+PACK cliff_pagoda_rock_runtime center=(22.9992, 4.895415, 29.19985) scale=(9.396265, 15.06505, 10.85011) size=(1.000397, 0.796545, 0.792619) tris=75000 file=res://assets/models/dungeons/original_rock_packs/cliff_pagoda_rock_runtime.gltf::ArrayMesh_kjhsd mat=false
+TOTAL PACK INSTANCES 16 triangles 419000

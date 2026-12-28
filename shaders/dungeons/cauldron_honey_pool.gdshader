@@ -4,6 +4,8 @@ shader_type spatial;
 render_mode blend_mix, depth_draw_always, cull_disabled, diffuse_burley, specular_schlick_ggx;
 #include "res://shaders/honey_light.gdshaderinc"
 #include "res://shaders/liquid_rings.gdshaderinc"
+uniform vec3 chamber_origin = vec3(0.);
+uniform float source_glow : hint_range(0.,1.) = .8;
 uniform float chamber_pressure : hint_range(0.,1.) = 0.;
 uniform float chamber_exhale : hint_range(0.,1.) = 0.;
 uniform float below = 0.0;                                  // how much deeper it is than what's built underneath it, m
@@ -28,7 +30,22 @@ void fragment() {
 		float filament = smoothstep(.83,.985,spiral)*smoothstep(.28,.66,hvn(dp*.53+17.0));
 		float corruption = filament*(.57+.07*chamber_pressure+.08*chamber_exhale);
 		body=mix(body*vec3(.91,.88,.83),vec3(.23,.055,.49),corruption);
-		float much = lake * smoothstep(0.03, 0.4, COLOR.a) * 0.86; a = mix(a, out_(body), much); l = mix(l, l * 0.35 + out_(body * 0.075), much); l += out_(vec3(.17,.035,.39))*filament*(.095+.035*chamber_exhale); m.rgb *= mix(vec3(1.0), vec3(0.74, 0.52, 0.26), lake); m.a = max(m.a, lake * 0.9);
+		// Actual seven submerged honey lights. Light through dense syrup fades
+		// locally, never a second global emissive plane.
+		vec2 lp=p-chamber_origin.xz;
+		float under_amber=0.0;
+		under_amber+=exp(-dot(lp-vec2(8.,6.),lp-vec2(8.,6.))*.16);
+		under_amber+=exp(-dot(lp-vec2(-15.,18.),lp-vec2(-15.,18.))*.16);
+		under_amber+=exp(-dot(lp-vec2(-7.5,26.),lp-vec2(-7.5,26.))*.16);
+		under_amber+=exp(-dot(lp-vec2(7.5,26.),lp-vec2(7.5,26.))*.16);
+		float under_purple=exp(-dot(lp-vec2(-8.,6.),lp-vec2(-8.,6.))*.19)
+			+exp(-dot(lp-vec2(15.,18.),lp-vec2(15.,18.))*.19)
+			+exp(-dot(lp-vec2(0.,32.),lp-vec2(0.,32.))*.19);
+		float lower=1.0-smoothstep(-1.8,.0,at.y-chamber_origin.y);
+		float mouth=smoothstep(3.5,4.5,at.y-chamber_origin.y);
+		float much = lake * smoothstep(0.03, 0.4, COLOR.a) * 0.86; a = mix(a, out_(body), much); l = mix(l, l * 0.35 + out_(body * 0.075), much); l += out_(vec3(.30,.07,.60))*filament*(.28+.08*chamber_exhale);
+		l+=out_(vec3(.94,.43,.045))*source_glow*(.31*min(1.0,under_amber)*lower+.24*mouth);
+		l+=out_(vec3(.39,.09,.66))*source_glow*.25*min(1.0,under_purple)*lower; m.rgb *= mix(vec3(1.0), vec3(0.74, 0.52, 0.26), lake); m.a = max(m.a, lake * 0.9);
 	}
 	ALBEDO = a; EMISSION = l; RADIANCE = m; NORMAL = v; ROUGHNESS = 0.06; SPECULAR = 0.5; BACKLIGHT = out_(vec3(0.16, 0.045, 0.002));
 }

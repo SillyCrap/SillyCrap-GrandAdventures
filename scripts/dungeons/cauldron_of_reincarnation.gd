@@ -23,6 +23,7 @@ const VESSEL=preload("res://assets/models/dungeons/reincarnation_cauldron.glb")
 const TRIAL_BELL=preload("res://assets/models/dungeons/reincarnation_trial_bell.glb")
 const CAVE_HONEY:Mesh=preload("res://assets/models/bog/cave_honey.res")
 const REAL_SMOKE_TEXTURE=preload("res://assets/textures/weather/smoke_billow.png")
+const SOURCE_HALO=preload("res://shaders/dungeons/cauldron_source_halo.gdshader")
 const CAULDRON_POOL=preload("res://shaders/dungeons/cauldron_honey_pool.gdshader")
 const REAL_OOZE=preload("res://shaders/honey_ooze.gdshader")
 const CAULDRON_HAZE=preload("res://shaders/dungeons/cauldron_honey_haze.gdshader")
@@ -70,6 +71,7 @@ var _native_honey_falls:Array[MeshInstance3D]=[]
 var _native_haze:MultiMeshInstance3D
 var _pressure_lamp:OmniLight3D
 var _dungeon_camera_environment:Environment
+var _source_halos:Array[MeshInstance3D]=[]
 var _honey_underlights:Array[OmniLight3D]=[]
 var _local_crystal_lights:Array[OmniLight3D]=[]
 var _cliff:StandardMaterial3D
@@ -182,6 +184,14 @@ func _rock_fit(scene:PackedScene,p:Vector3,dimensions:Vector3,ry:float)->Node3D:
 func _dress_rock(n:Node3D)->void:
 	for m:MeshInstance3D in n.find_children("*","MeshInstance3D",true,false):m.material_override=_cliff;m.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
+func _source_halo(p:Vector3,c:Color,diameter:float,strength:float)->void:
+	var halo:=ShaderMaterial.new();halo.shader=SOURCE_HALO
+	halo.set_shader_parameter("source_tint",c)
+	halo.set_shader_parameter("halo_strength",strength)
+	var quad:=QuadMesh.new();quad.size=Vector2.ONE*diameter
+	var n:=_mesh(quad,p,halo);n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_source_halos.append(n)
+
 func _point(p:Vector3,c:Color,energy:float,r:float)->OmniLight3D:
 	var l:=OmniLight3D.new();l.light_color=c;l.light_energy=energy;l.omni_range=r;l.shadow_enabled=false;add_child(l);l.position=p;return l
 
@@ -211,6 +221,7 @@ func _make_flow()->void:
 	_flow=ShaderMaterial.new();_flow.shader=CAULDRON_POOL
 	_flow.set_shader_parameter("below",.67);_flow.set_shader_parameter("lake",1.0)
 	_flow.set_shader_parameter("comes",Vector2(.10,1.0))
+	_flow.set_shader_parameter("chamber_origin",global_position)
 	_ooze=ShaderMaterial.new();_ooze.shader=REAL_OOZE
 	for k:String in {"speed":3.6,"fold":1.35,"drawn":.45,"broad":2.4,"dense":4.42,"backlit":.08}:
 		_ooze.set_shader_parameter(k,{"speed":3.6,"fold":1.35,"drawn":.45,"broad":2.4,"dense":4.42,"backlit":.08}[k])
@@ -359,7 +370,7 @@ func _cavern_light_sources()->void:
 	for i:int in range(under.size()):
 		var c:=Color("#b66aee") if i%3==0 else Color("#f2a74a")
 		var q:=under[i]
-		_honey_underlights.append(_point(q,c,.30 if i%3==0 else .42,4.4))
+		_honey_underlights.append(_point(q,c,.37 if i%3==0 else .50,4.4))
 	# Actual small dimensional mineral emitters embedded in the cave shore
 	# and visible from the route. Their lights stay local to rock.
 	var glow:=_material(Color("#692e88"),.13,.43,.44)
@@ -370,13 +381,15 @@ func _cavern_light_sources()->void:
 			var crystal:=CylinderMesh.new();crystal.radial_segments=5;crystal.rings=1;crystal.top_radius=.015;crystal.bottom_radius=.17+.09*float(j%2);crystal.height=.48+.22*float((i+j)%3)
 			var n:=_mesh(crystal,p+Vector3(.32*sin(j*2.4),crystal.height*.30,.31*cos(j*2.4)),glow);n.rotation.z=.18*sin(j*2.8+i);n.rotation.x=.22*cos(i+j*.8);n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_local_crystal_lights.append(_point(p+Vector3.UP*.42,Color("#bc75e5"),.65,4.2))
+		_source_halo(p+Vector3.UP*.42,Color("#bc75e5"),1.8,.20)
 
 func _wall_lantern(at:Vector3,tint:Color,height:float)->void:
 	# Visible low-profile paper lamp with bronze suspension rod actually
 	# ascending to a nearby cavern flowstone/overhang; actual bounded point
 	# light lies inside its glowing body.
 	var lamp:=SphereMesh.new();lamp.radius=.40;lamp.height=.94;lamp.radial_segments=24;lamp.rings=12
-	_mesh(lamp,at,_material(tint,.0,.6,.92))
+	_mesh(lamp,at,_material(tint,.0,.6,1.5))
+	_source_halo(at,tint,2.65,.36)
 	_disk(at+Vector3.UP*.50,.19,.15,_bronze,false)
 	_disk(at+Vector3.DOWN*.50,.15,.11,_bronze,false)
 	var suspension:=CylinderMesh.new();suspension.top_radius=.034;suspension.bottom_radius=.034;suspension.height=height
@@ -392,6 +405,7 @@ func _cavern_lantern_sources()->void:
 			var p:=Vector3(side*16.5,-1.6,z)
 			_asset(LANTERN,p,Vector3.ONE*2.8)
 			_point(p+Vector3.UP*2.25,Color("#e5a25d") if i==0 else Color("#b07be0"),2.7,7.8)
+			_source_halo(p+Vector3.UP*2.25,Color("#e5a25d") if i==0 else Color("#b07be0"),1.9,.25)
 			# Hanging wall lamp, physically attached to original cave ceiling.
 			_wall_lantern(Vector3(side*19.0,6.8,z+1.2),Color("#e8b266") if i==0 else Color("#ac7cdf"),9.0)
 
@@ -403,6 +417,7 @@ func _vapor(_pos:Vector3,_scale_:float)->void:
 func _notification(what:int)->void:
 	if what==NOTIFICATION_TRANSFORM_CHANGED and is_instance_valid(_native_haze):
 		_mist.set_shader_parameter("mid",to_global(Vector3(0,-1.8,14.)))
+		_flow.set_shader_parameter("chamber_origin",global_position)
 
 func _native_honey_haze()->void:
 	var paths:Array[Array]=[
@@ -439,6 +454,15 @@ func _build()->void:
 	e.ambient_light_source=Environment.AMBIENT_SOURCE_DISABLED;e.ambient_light_energy=0.0
 	e.reflected_light_source=Environment.REFLECTION_SOURCE_DISABLED
 	e.tonemap_mode=Environment.TONE_MAPPER_FILMIC
+	# Optional native per-camera preset only, disabled by default: live
+	# Compatibility A/B sweeps darkened the frame rather than improving
+	# source halos. Shared camera helper can opt in after renderer proof.
+	# Actual local source halos remain visible without a renderer-wide pass.
+	e.glow_enabled=false;e.glow_intensity=.72;e.glow_strength=1.05;e.glow_bloom=0.0
+	e.glow_hdr_threshold=.86;e.glow_hdr_scale=2.0;e.glow_hdr_luminance_cap=8.0
+	e.glow_blend_mode=Environment.GLOW_BLEND_MODE_ADDITIVE
+	e.set_glow_level(0,.0);e.set_glow_level(1,.65);e.set_glow_level(2,.32);e.set_glow_level(3,.12)
+	e.set_glow_level(4,.0);e.set_glow_level(5,.0);e.set_glow_level(6,.0)
 	_dungeon_camera_environment=e
 	# Full collision floor beneath gold basin; safe dry paths are at y=0.
 	_box(Vector3(0,-2.65,13),Vector3(34,1,37),_basin_rock)
@@ -469,8 +493,10 @@ func _build()->void:
 		_asset(GATE,Vector3(side*12.4,0,13),Vector3.ONE*5.6,PI/2)
 		_asset(LANTERN,Vector3(side*10.2,0,15.4),Vector3.ONE*2.8)
 		_point(Vector3(side*10.2,2.45,15.4),Color("#ffad54"),1.8,6.7)
+		_source_halo(Vector3(side*10.2,2.45,15.4),Color("#ffad54"),1.8,.27)
 		_asset(LANTERN,Vector3(side*10.2,0,10.8),Vector3.ONE*2.3)
 		_point(Vector3(side*10.2,1.95,10.8),Color("#e6ab5a"),1.3,5.5)
+		_source_halo(Vector3(side*10.2,1.95,10.8),Color("#e6ab5a"),1.75,.24)
 	_box(Vector3(0,-0.53,22),Vector3(5,1,10),_stone)
 	_box(Vector3(0,-0.48,27.2),Vector3(7,1,5),_stone)
 	for side:float in [-1.,1.]:
@@ -498,6 +524,7 @@ func _build()->void:
 	var core:=CylinderShape3D.new();core.radius=3.7;core.height=5.5;_solid(core,Vector3(0,2.75,14))
 	_disk(Vector3(0,4.72,14),3.2,0.12,_flow,false)
 	_pressure_lamp=_point(Vector3(0,4.9,14),Color("#ffc36b"),3.1,8.2)
+	_source_halo(Vector3(0,4.95,14),Color("#ffc36b"),3.9,.24)
 	# Small cauldron-foot light represents the glowing honey below the cast.
 	_point(Vector3(0,.20,14),Color("#d98a37"),1.8,6.5)
 	var pour:=AudioStreamPlayer3D.new();pour.stream=FLOW;pour.volume_db=-23;pour.max_distance=20;add_child(pour);pour.position=Vector3(0,4,14)
@@ -532,6 +559,7 @@ func _build()->void:
 	for side:float in [-1.,1.]:
 		_asset(LANTERN,Vector3(side*2.45,0,26.0),Vector3.ONE*2.0)
 		_point(Vector3(side*2.45,1.84,26.0),Color("#ffb35c"),1.6,6.0)
+		_source_halo(Vector3(side*2.45,1.84,26.0),Color("#ffb35c"),1.9,.28)
 	# Four authentic sculpted rock donors mixed with boulder geometry, keeping
 	# real visual mesh bounds outside the playable platforms and camera runway.
 	for side:float in [-1.0,1.0]:
@@ -566,7 +594,8 @@ func _build()->void:
 		var y:float=6.8+0.014*x*x
 		var lamp:=SphereMesh.new();lamp.radius=0.38;lamp.height=0.87;lamp.radial_segments=24;lamp.rings=12
 		var c:=Color("#e64b24") if j%3==0 else Color("#eab543") if j%3==1 else Color("#a850d3")
-		_mesh(lamp,Vector3(x,y,9.8),_material(c,0.0,0.57,0.52))
+		_mesh(lamp,Vector3(x,y,9.8),_material(c,0.0,0.57,1.16))
+		_source_halo(Vector3(x,y,9.8),c,2.5,.37)
 		var frames:=SurfaceTool.new();frames.begin(Mesh.PRIMITIVE_TRIANGLES)
 		# Fine vertical paper ribs, one batch for each lantern, actual geometry.
 		for rib:int in range(9):
@@ -590,6 +619,7 @@ func _build()->void:
 	for i:int in range(4):
 		var a:=Vector3(-11+7.3*i,0,5)
 		_asset(LANTERN,a,Vector3.ONE*2.4);_point(a+Vector3.UP*2.0,Color("#ed9345"),1.45,6.5)
+		_source_halo(a+Vector3.UP*2.0,Color("#ed9345"),1.85,.25)
 
 func _annulus_tiles()->void:
 	# One batch of wedge-cut, bevelled flagstones over the actual solid
@@ -659,7 +689,7 @@ func set_dungeon_breath(pressure:float,exhaling:float)->void:
 	_flow.set_shader_parameter("chamber_exhale",exhale)
 	if is_instance_valid(_pressure_lamp):_pressure_lamp.light_energy=3.1-.14*pressure+.18*exhale
 	for i:int in range(_honey_underlights.size()):
-		_honey_underlights[i].light_energy=(.42 if i%3!=0 else .30)*(1.0-.055*pressure+.09*exhale)
+		_honey_underlights[i].light_energy=(.50 if i%3!=0 else .37)*(1.0-.055*pressure+.09*exhale)
 
 ## Active interior camera lease only. No WorldEnvironment node is attached
 ## to the scene: another seat outside retains its own surface lighting.

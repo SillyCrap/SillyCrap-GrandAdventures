@@ -1,0 +1,13 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS reduced bee_honey_overhang: triangles=42000 bound size delta=0.00041141279507 center delta=0.00010615107021 tex=res://assets/models/dungeons/original_rock_packs/bee_cave_atlas_4k.jpg
+PASS reduced cliff_pagoda_rock: triangles=75000 bound size delta=0.00044204943697 center delta=0.00031381784356 tex=res://assets/models/dungeons/original_rock_packs/cliff_and_gorge_town_atlas_4k.jpg
+PASS reduced cliff_rock_balcony: triangles=42000 bound size delta=0.00068115000613 center delta=0.00012299467926 tex=res://assets/models/dungeons/original_rock_packs/cliff_and_gorge_town_atlas_4k.jpg
+PASS reduced cliff_rock_stairs: triangles=35000 bound size delta=0.00034659978701 center delta=0.00025399125298 tex=res://assets/models/dungeons/original_rock_packs/cliff_and_gorge_town_atlas_4k.jpg
+PASS reduced cliff_rock_winch: triangles=30000 bound size delta=0.00008621181041 center delta=0.0001184880457 tex=res://assets/models/dungeons/original_rock_packs/cliff_and_gorge_town_atlas_4k.jpg
+PASS reduced snow_crag_a: triangles=16000 bound size delta=0.00037362836883 center delta=0.00020173512166 tex=res://assets/models/dungeons/original_rock_packs/snowbound_village_terrain_set_atlas_4k.jpg
+PASS reduced snow_crag_b: triangles=15000 bound size delta=0.00019958234043 center delta=0.00032779917819 tex=res://assets/models/dungeons/original_rock_packs/snowbound_village_terrain_set_atlas_4k.jpg
+PASS reduced snow_curved_cliff: triangles=18000 bound size delta=0.00060840242077 center delta=0.00020179162675 tex=res://assets/models/dungeons/original_rock_packs/snowbound_village_terrain_set_atlas_4k.jpg
+PASS reduced snow_crag_c: triangles=14000 bound size delta=0.00036052963696 center delta=0.00016453562421 tex=res://assets/models/dungeons/original_rock_packs/snowbound_village_terrain_set_atlas_4k.jpg
+PASS reduced snow_crag_d: triangles=14000 bound size delta=0.00023652975506 center delta=0.00013101349759 tex=res://assets/models/dungeons/original_rock_packs/snowbound_village_terrain_set_atlas_4k.jpg
+NATIVE RUNTIME MODULES 10/10

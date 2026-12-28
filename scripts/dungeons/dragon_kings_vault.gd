@@ -30,6 +30,12 @@ const FOOT_DIFF=preload("res://assets/textures/cloud_dock_stone/footing_albedo.w
 const FOOT_NORMAL=preload("res://assets/textures/cloud_dock_stone/footing_normal.webp")
 const WOOD_DIFF=preload("res://assets/textures/painted/planks.png")
 const WOOD_NORMAL=preload("res://assets/textures/painted/planks_n.png")
+const PACK_CEILING=preload("res://assets/models/dungeons/original_rock_packs/bee_honey_overhang_runtime.gltf")
+const PACK_BALCONY=preload("res://assets/models/dungeons/original_rock_packs/cliff_rock_balcony_runtime.gltf")
+const PACK_PAGODA=preload("res://assets/models/dungeons/original_rock_packs/cliff_pagoda_rock_runtime.gltf")
+const PACK_CRAG_A=preload("res://assets/models/dungeons/original_rock_packs/snow_crag_a_runtime.gltf")
+const PACK_CRAG_B=preload("res://assets/models/dungeons/original_rock_packs/snow_crag_b_runtime.gltf")
+const PACK_CURVE=preload("res://assets/models/dungeons/original_rock_packs/snow_curved_cliff_runtime.gltf")
 const AUTHENTIC_HONEY:Mesh=preload("res://assets/models/bog/cave_honey.res")
 const AUTHENTIC_HONEY_SHADER=preload("res://shaders/bee_latis_honey_fluid.gdshader")
 const AUTHENTIC_SMOKE=preload("res://scripts/props/smoke_plume.gd")
@@ -37,6 +43,7 @@ const BILLOW=preload("res://assets/textures/weather/smoke_billow.png")
 const FALL_ART=preload("res://shaders/dungeons/dragon_fall.gdshader")
 const MIST_ART=preload("res://shaders/dungeons/dragon_mist.gdshader")
 const WATER=preload("res://shaders/dungeons/dragon_water.gdshader")
+const SOURCE_HALO=preload("res://shaders/dungeons/cauldron_source_halo.gdshader")
 const A:=Vector3(4.2,0.0,4.5)
 const B:=Vector3(-3.65,0.0,16.3)
 const PEARL:=Vector3(0.0,0.0,34.0)
@@ -59,6 +66,8 @@ var vapor_sources:Array[Node3D]=[]
 var breathing_materials:Array[ShaderMaterial]=[]
 var honey_breath_materials:Array[ShaderMaterial]=[]
 var under_honey_lights:Array[OmniLight3D]=[]
+var source_halos:Array[MeshInstance3D]=[]
+var pack_instances:Array[Node3D]=[]
 var external_breath:=false
 var breath_clock:=0.0
 var dimension_breath:=0.0
@@ -74,6 +83,7 @@ var rng:=RandomNumberGenerator.new()
 func _ready()->void:
  rng.seed=496733
  _materials()
+ set_notify_transform(true)
  _cavern()
  _courts()
  _float_route()
@@ -193,6 +203,10 @@ func _process(dt:float)->void:
   _apply_dimension_breath(amount,1. if breath_clock>=6. else 0.)
  if is_instance_valid(pearl_globe) and not complete:
   pearl_globe.rotation.y+=dt*.15
+func _notification(what:int)->void:
+ if what==NOTIFICATION_TRANSFORM_CHANGED and not m.is_empty():
+  if m.has("water"):m.water.set_shader_parameter("chamber_origin",global_position)
+
 func _mat(c:Color,metal=0.,rough=.8,emit=0.)->StandardMaterial3D:
  var a:=StandardMaterial3D.new();a.albedo_color=c;a.metallic=metal;a.roughness=rough
  if emit>0.:
@@ -239,7 +253,7 @@ func _materials()->void:
  m.jade_lamp=_mat(Color("#6bddb6"),.0,.4,.70)
  m.eyes=_mat(Color("#ffc249"),.2,.3,1.15)
  m.pearl=_mat(Color("#fff2b0"),.35,.17,.65)
- m.water=ShaderMaterial.new();m.water.shader=WATER;breathing_materials.append(m.water)
+ m.water=ShaderMaterial.new();m.water.shader=WATER;m.water.set_shader_parameter("chamber_origin",global_position);breathing_materials.append(m.water)
  var fall:ShaderMaterial=m.water.duplicate();fall.set_shader_parameter("vertical",1.);fall.set_shader_parameter("flow",1.4);fall.set_shader_parameter("color_deep",Color("#426c6a"));fall.set_shader_parameter("color_gold",Color("#bef5dc"));m.fall=fall
 func _donor(p:Node3D,scene:PackedScene,at:Vector3,scale_:Vector3,angle:float)->Node3D:
  var node:=scene.instantiate() as Node3D;p.add_child(node);node.position=at;node.scale=scale_;node.rotation.y=angle
@@ -272,6 +286,32 @@ func _torus(p:Node3D,at:Vector3,r:float,t:float,mat:Material)->MeshInstance3D:
  return _mesh(p,mesh,at,mat)
 func _light(p:Node3D,at:Vector3,c:Color,e:float,r:float)->OmniLight3D:
  var n:=OmniLight3D.new();n.light_color=c;n.light_energy=e;n.omni_range=r;p.add_child(n);n.position=at;return n
+func _source_halo(p:Node3D,at:Vector3,c:Color,diameter:float,strength:float)->void:
+ var r:=QuadMesh.new();r.size=Vector2.ONE*diameter
+ var halo:=ShaderMaterial.new();halo.shader=SOURCE_HALO
+ halo.set_shader_parameter("source_tint",c);halo.set_shader_parameter("halo_strength",strength)
+ var n:=_mesh(p,r,at,halo);n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ source_halos.append(n)
+# Fit an authored pack component to its exact inspected mesh bounds without
+# altering its UV atlas, vertex normals, material or visible sculpture.
+# Interior dry-rock derivatives use existing stone PBR to remove a snowy skin.
+func _pack_fit(parent:Node3D,scene:PackedScene,center:Vector3,size_:Vector3,yaw:float,override_:Material=null)->Node3D:
+ var part:=scene.instantiate() as Node3D
+ parent.add_child(part)
+ var bounds:=AABB()
+ var first:=true
+ for mesh_:MeshInstance3D in part.find_children("*","MeshInstance3D",true,false):
+  var local_xform:=part.global_transform.affine_inverse()*mesh_.global_transform
+  var aabb:=local_xform*mesh_.get_aabb()
+  bounds=aabb if first else bounds.merge(aabb);first=false
+  if override_!=null:mesh_.material_override=override_
+  mesh_.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ for col:CollisionObject3D in part.find_children("*","CollisionObject3D",true,false):
+  col.collision_layer=0;col.collision_mask=0
+ if not first and bounds.size.x>.001 and bounds.size.y>.001 and bounds.size.z>.001:
+  part.scale=size_/bounds.size;part.rotation.y=yaw;part.position=center-part.basis*bounds.get_center()
+ pack_instances.append(part)
+ return part
 func _rock_fit(parent:Node3D,donor:Mesh,center:Vector3,size_:Vector3,yaw:float,material:Material)->MeshInstance3D:
  var box:=donor.get_aabb();var part:=_mesh(parent,donor,Vector3.ZERO,material)
  part.scale=size_/box.size;part.rotation.y=yaw;part.position=center-part.basis*box.get_center()
@@ -431,16 +471,35 @@ func _cavern()->void:
   var a:=i*TAU/18.+.10*sin(i*2.1);var edge:=_cave_boundary(a)
   var pos:=Vector3(edge.x*.86,3.5+2.7*sin(i*1.8),21.+edge.y*.86)
   var size_:=Vector3(9.2+2.1*sin(i*1.9),14.2+4.5*cos(i*2.0),7.6+2.3*sin(i*1.2))
-  _rock_fit(self,CAVE_MESH,pos,size_,a+.65*sin(i),m.rock)
+  # Authentic master's real stratified sides and folded cliff ribs; the
+  # interior material deliberately excludes its snow (original is untouched).
+  if i in [1,4,7,11,14,17]:
+   _pack_fit(self,PACK_CRAG_A if i%2==0 else PACK_CRAG_B,pos,size_,a+.65*sin(i),m.rock)
+  else:_rock_fit(self,CAVE_MESH,pos,size_,a+.65*sin(i),m.rock)
  for i in 14:
   var a:=i*TAU/14.+.18*cos(i*1.9);var edge:=_cave_boundary(a)
   var pos:=Vector3(edge.x*.69,14.5+2.4*sin(i*1.9),21.+edge.y*.69)
-  _rock_fit(self,LEDGE_MESH,pos,Vector3(8.7+2.7*cos(i),8.2+2.8*sin(i*1.1),9.6+2.3*sin(i*1.4)),a+.6,m.ledge)
+  var span:=Vector3(8.7+2.7*cos(i),8.2+2.8*sin(i*1.1),9.6+2.3*sin(i*1.4))
+  _rock_fit(self,LEDGE_MESH,pos,span,a+.6,m.ledge)
+ # Original golden stalactite pack at three visible side-ribs and rear
+ # vault cornice, physically embedded into existing high overhangs.
+ # At each source, the emitted light sits immediately beneath the actual drips.
+ for spec in [
+  [Vector3(-18,10.0,12.9),Vector3(10.0,8.5,9.4),.46,Vector3(-15.1,6.9,11.8)],
+  [Vector3(19.5,11.1,27.2),Vector3(10.9,8.7,9.7),-.72,Vector3(16.4,8.2,25.8)],
+  [Vector3(-8.,14.9,44.2),Vector3(10.5,9.8,10.9),.26,Vector3(-7.5,11.0,42.4)]
+ ]:
+  _pack_fit(self,PACK_CEILING,spec[0],spec[1],spec[2])
+  _light(self,spec[3],Color("#e2a750"),3.5,8.2)
+  _source_halo(self,spec[3],Color("#e2a750"),1.75,.15)
  # Real talus chain covers the water boundary but leaves irregular coves open.
  for i in 20:
   var a:=i*TAU/20.+.10*sin(i*1.8);var edge:=_cave_boundary(a)
   var pos:=Vector3(edge.x*.81,-2.0+1.5*sin(i*1.9),21.+edge.y*.81)
-  _rock_fit(self,CAVE_MESH if i%3 else LEDGE_MESH,pos,Vector3(8.2+2.3*cos(i),5.4+1.4*sin(i*1.3),7.8+1.8*sin(i*1.9)),a,m.wetrock)
+  var span:=Vector3(8.2+2.3*cos(i),5.4+1.4*sin(i*1.3),7.8+1.8*sin(i*1.9))
+  if i in [0,8,12]:_pack_fit(self,PACK_CURVE,pos,span,a,m.wetrock)
+  elif i in [5,16]:_pack_fit(self,PACK_CRAG_B,pos,span,a,m.wetrock)
+  else:_rock_fit(self,CAVE_MESH if i%3 else LEDGE_MESH,pos,span,a,m.wetrock)
  # Separate real ledge strata along the far water vistas, not walls filled
  # with pushed-in little rocks. They are outside the traversable route.
  for sign_ in [-1,1]:
@@ -504,6 +563,7 @@ func _lantern(p:Node3D,at:Vector3,jade:bool)->void:
   _rod(p,at+Vector3(.23*cos(a),0,.23*sin(a)),at-Vector3.UP*.32,.014,m.gold)
  _cyl(p,at-Vector3.UP*.35,.095,.045,.2,m.gold)
  _light(p,at,Color("#78c9b5") if jade else Color("#ffac62"),2.20 if jade else 2.75,8.7)
+ _source_halo(p,at,Color("#78c9b5") if jade else Color("#ffac62"),2.05,.25)
 func _architecture()->void:
  # Far temple facade: exact curved-roof kit donor plus stone pier arch.
  for x in [-8.0,8.0]:
@@ -601,23 +661,28 @@ func _brazier(at:Vector3)->void:
   var n:=_sphere(self,at+Vector3((j-1)*.13,1.04+.08*sin(j*2),.045*sin(j)),Vector3(.23,.47+.14*sin(j),.23),m.lantern)
   n.rotation.z=.14*sin(j*2.0)
  _light(self,at+Vector3.UP*1.12,Color("#ffb765"),3.55,10.4)
+ _source_halo(self,at+Vector3.UP*1.02,Color("#ffb765"),2.45,.27)
 func _local_ritual_lights()->void:
  for p:Vector3 in [Vector3(-4.7,0,.7),Vector3(4.8,0,5.9),Vector3(-4.7,0,17.8),Vector3(4.8,0,14.7),Vector3(-5.5,0,28.1),Vector3(5.5,0,28.1),Vector3(-4.1,0,36.2),Vector3(4.3,0,36.2)]:
   _brazier(p)
  # Real limited-distance sources just under the moving glowing liquid. The
  # scene lights the nearest rock ribs, not an invisible all-room fill.
- for p:Vector3 in [Vector3(-8,0,7.5),Vector3(8,0,8.4),Vector3(-9.5,0,17.5),Vector3(9.2,0,19.3),Vector3(-9.4,0,30.1),Vector3(9.6,0,34.1),Vector3(-10.8,0,44.2),Vector3(13.4,0,47.2),Vector3(0,0,50.2)]:
+ for p:Vector3 in [Vector3(-8,0,7.5),Vector3(8,0,8.4),Vector3(-9.5,0,17.5),Vector3(9.2,0,19.3),Vector3(-9.4,0,30.1),Vector3(9.6,0,34.1),Vector3(-15.8,0,22.2),Vector3(16.4,0,31.5),Vector3(0,0,50.2)]:
   var col:=Color("#d69843") if int(absf(p.x))%3 else Color("#a86ed0")
   var lamp:=_light(self,Vector3(p.x,water_height-.16,p.z),col,4.6,12.1)
   under_honey_lights.append(lamp)
 func _beyond_vault()->void:
  # Far terraces are scenery only. Their roofs reveal distance and staggered
  # carved walkways while a true flooded channel leads beneath the giant head.
- _scenic_temple(Vector3(-22,2.8,19.5),.95,false)
- _scenic_temple(Vector3(23,4.4,29.2),1.12,true)
+ # Replace generic repeated scenic temple meshes with original owner kit
+ # structures including their sculpted supporting bedrock and UV atlas.
+ _pack_fit(self,PACK_BALCONY,Vector3(-22,2.3,19.5),Vector3(7.8,10.6,8.1),PI*.50)
+ _pack_fit(self,PACK_PAGODA,Vector3(23,4.9,29.2),Vector3(9.4,12.0,8.6),-PI*.46)
  _scenic_temple(Vector3(-15,4.6,44.3),1.20,true)
  _scenic_temple(Vector3(12.3,5.5,49.8),1.27,true)
  _scenic_temple(Vector3(0,1.1,55.8),1.48,true)
+ for entry in [[Vector3(-18.3,4.5,19.2),false],[Vector3(19.7,7.0,28.9),true]]:
+  _lantern(self,entry[0],entry[1])
  for pair in [[Vector3(-18.4,2.1,32.),-1],[Vector3(19.2,3.8,39.),1],[Vector3(-7.1,2.5,49.),-1]]:
   var p:Vector3=pair[0];var side:int=pair[1]
   _rock_fit(self,LEDGE_MESH,p-Vector3.UP*1.2,Vector3(7.7,3.7,6.8),float(side)*.5,m.rock)
@@ -643,6 +708,7 @@ func _beyond_vault()->void:
  for p:Vector3 in [Vector3(-17.5,8.9,29.4),Vector3(23.0,10.8,43.6),Vector3(-8.9,11.5,51.8)]:
   var crystal:=_sphere(self,p,Vector3(.48,.88,.36),m.jade_lamp);crystal.rotation.z=.21
   _light(self,p,Color("#9bcdb9"),1.85,6.7)
+  _source_halo(self,p,Color("#9bcdb9"),1.4,.12)
  _light(self,Vector3(20.9,4.0,43.5),Color("#e3ae5a"),3.1,10.5)
 
 func _sweep(p:Node3D,points:Array[Vector3],radii:Array[float],mat:Material)->MeshInstance3D:
@@ -753,6 +819,7 @@ func _fall(at:Vector3,w:float,floor_:float=-INF)->void:
  # bedrock from the reservoir itself. No external room fill.
  var glow:=Color("#a8d9ca") if streams.size()<=3 else Color("#e0b679")
  _light(impact,Vector3(0,.22,0),glow,2.6,5.6)
+ _source_halo(impact,Vector3(0,.22,0),glow,w*2.35,.21)
  # Native existing SmokePlume controller and billow atlas: real moving puff
  # particles, locally recolored as cool water vapor, never a scene overlay.
  var vapor=AUTHENTIC_SMOKE.new().build(Vector3(at.x,water_height+.15,at.z),"kiln")
@@ -782,4 +849,5 @@ func _altar(at:Vector3)->void:
  for i in 3:
   var ring:=_torus(pearl,Vector3.ZERO,.74+.09*i,.014,m.gold);ring.rotation=Vector3(.34+i*.62,i*.5,.55*i)
  pearl_light=_light(self,at+Vector3.UP*1.42,Color("#ffe8aa"),2.8,5.6)
+ _source_halo(pearl,Vector3.ZERO,Color("#ffe8aa"),2.6,.24)
  var l:=Label3D.new();l.text="DRAGON PEARL";l.font_size=45;l.pixel_size=.006;l.outline_size=8;l.billboard=BaseMaterial3D.BILLBOARD_ENABLED;pearl.add_child(l);l.position.y=1.03

@@ -1,0 +1,15 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS exact bee_honey_overhang: tris=283626 vertices=163264 bounds=[P: (-0.441223, -0.335682, -0.5), S: (0.882445, 0.671364, 1.0)] atlas=res://assets/models/dungeons/original_rock_packs/bee_cave_atlas_4k.jpg (4096.0, 4096.0)
+PASS exact cliff_pagoda_rock: tris=565684 vertices=346608 bounds=[P: (-0.5, -0.398216, -0.396231), S: (1.0, 0.796432, 0.792462)] atlas=res://assets/models/dungeons/original_rock_packs/cliff_and_gorge_town_atlas_4k.jpg (4096.0, 4096.0)
+PASS exact cliff_rock_balcony: tris=249634 vertices=152707 bounds=[P: (-0.5, -0.43506, -0.423196), S: (1.0, 0.87012, 0.846391)] atlas=res://assets/models/dungeons/original_rock_packs/cliff_and_gorge_town_atlas_4k.jpg (4096.0, 4096.0)
+PASS exact cliff_rock_stairs: tris=199908 vertices=125687 bounds=[P: (-0.5, -0.349289, -0.242904), S: (1.0, 0.698579, 0.485807)] atlas=res://assets/models/dungeons/original_rock_packs/cliff_and_gorge_town_atlas_4k.jpg (4096.0, 4096.0)
+PASS exact cliff_rock_winch: tris=91046 vertices=56212 bounds=[P: (-0.5, -0.411763, -0.327821), S: (1.0, 0.823525, 0.655643)] atlas=res://assets/models/dungeons/original_rock_packs/cliff_and_gorge_town_atlas_4k.jpg (4096.0, 4096.0)
+PASS exact snow_crag_a: tris=65614 vertices=39240 bounds=[P: (-0.5, -0.3038, -0.417901), S: (1.0, 0.6076, 0.835803)] atlas=res://assets/models/dungeons/original_rock_packs/snowbound_village_terrain_set_atlas_4k.jpg (4096.0, 4096.0)
+PASS exact snow_crag_b: tris=55510 vertices=32985 bounds=[P: (-0.5, -0.312541, -0.459994), S: (1.0, 0.625083, 0.919988)] atlas=res://assets/models/dungeons/original_rock_packs/snowbound_village_terrain_set_atlas_4k.jpg (4096.0, 4096.0)
+PASS exact snow_curved_cliff: tris=74012 vertices=45193 bounds=[P: (-0.332599, -0.145309, -0.5), S: (0.665198, 0.290618, 1.0)] atlas=res://assets/models/dungeons/original_rock_packs/snowbound_village_terrain_set_atlas_4k.jpg (4096.0, 4096.0)
+PASS exact snow_crag_c: tris=40270 vertices=24313 bounds=[P: (-0.435286, -0.170396, -0.5), S: (0.870571, 0.340793, 1.0)] atlas=res://assets/models/dungeons/original_rock_packs/snowbound_village_terrain_set_atlas_4k.jpg (4096.0, 4096.0)
+PASS exact snow_crag_d: tris=38758 vertices=23905 bounds=[P: (-0.5, -0.212081, -0.454715), S: (1.0, 0.424163, 0.909429)] atlas=res://assets/models/dungeons/original_rock_packs/snowbound_village_terrain_set_atlas_4k.jpg (4096.0, 4096.0)
+EXISTING source native donor res://assets/models/bog/cave_rock.res triangles=46000 bounds=[P: (-212.75, -33.75, -166.5), S: (58.422, 31.28432, 42.61909)]
+EXISTING source native donor res://assets/models/lantern/overhang.res triangles=34000 bounds=[P: (14.59442, 1.4, -32.6), S: (31.00558, 27.46621, 27.31811)]
+EXACT SOURCE NATIVE MODULES 10/10

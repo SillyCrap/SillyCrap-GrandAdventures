@@ -1,0 +1,4 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+refuge edge overlap:0
+PASS actual original pack isolated art: 84 source modules; 83 reduced repeats, 1 full hero overhang. 1960626 triangles across these visuals. Three source atlas textures; absent pack collision; no central walk volume overlap.

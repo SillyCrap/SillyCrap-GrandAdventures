@@ -1,0 +1,20 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+DONORS { "queen_cave_blocks": 22, "queen_cave_triangles": 165000, "fit_origin": "(2.45, -12.1, 26.12)", "fit_scale": "(1.12, 1.04, 1.33)" }
+PASS camera-only zero ambient dungeon environment
+PASS no global WorldEnvironment or fake reflected light fill
+PASS real Queen hall and passage blocks all preserved
+PASS actual detailed geological donor triangles
+PASS real native Queen honey lake mesh
+PASS original native optical shader with dimensional vein derivative
+PASS native authored terrain pack crags replace generic cylinders and cliff silhouettes
+PASS all fitted source rock bounding volumes remain outside protected playable core
+PASS six high-detail original authored master components preserve source topology
+PASS exact authentic smoke billow
+PASS purple smoke native variant uses source palette replacement
+PASS five real curved atmosphere paths
+PASS external inhale/hold drives actual cloud breath
+PASS subtle visual honey lift
+PASS exhale increases cloud density
+PASS external exhale returns cloud breath
+DEPTH DONOR 16/16

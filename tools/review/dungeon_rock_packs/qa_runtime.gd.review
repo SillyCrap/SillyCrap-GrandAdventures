@@ -1,0 +1,32 @@
+extends SceneTree
+const PATH="res://assets/models/dungeons/original_rock_packs/"
+const EXPECTED={"bee_honey_overhang":42000,"cliff_pagoda_rock":75000,"cliff_rock_balcony":42000,"cliff_rock_stairs":35000,"cliff_rock_winch":30000,"snow_crag_a":16000,"snow_crag_b":15000,"snow_curved_cliff":18000,"snow_crag_c":14000,"snow_crag_d":14000}
+func _initialize():run.call_deferred()
+func _mesh(name:String):
+	var node=(load(PATH+name+".gltf") as PackedScene).instantiate()
+	var a=node.find_children("*","MeshInstance3D",true,false)
+	if node is MeshInstance3D:a.push_front(node)
+	assert(a.size()==1)
+	var m=a[0].mesh
+	node.free()
+	return m
+func run():
+	var passed=0
+	for name in EXPECTED:
+		var actual=_mesh(name+"_runtime")
+		var orig=_mesh(name)
+		var mat=actual.surface_get_material(0) as StandardMaterial3D
+		var arr=actual.surface_get_arrays(0)
+		var tris=arr[Mesh.ARRAY_INDEX].size()/3
+		assert(abs(tris-EXPECTED[name])<5,name+" wrong target reduction")
+		var delta=actual.get_aabb().size.distance_to(orig.get_aabb().size)
+		var center=actual.get_aabb().get_center().distance_to(orig.get_aabb().get_center())
+		assert(delta<.018 and center<.009,name+" reduction significantly changes fit")
+		assert(arr[Mesh.ARRAY_TEX_UV].size()==arr[Mesh.ARRAY_VERTEX].size())
+		assert(arr[Mesh.ARRAY_NORMAL].size()==arr[Mesh.ARRAY_VERTEX].size())
+		assert(mat.albedo_texture.resource_path==orig.surface_get_material(0).albedo_texture.resource_path)
+		assert(mat.albedo_texture.get_width()==4096 and mat.albedo_texture.get_height()==4096)
+		print("PASS reduced ",name,": triangles=",tris," bound size delta=",delta," center delta=",center," tex=",mat.albedo_texture.resource_path)
+		passed+=1
+	print("NATIVE RUNTIME MODULES ",passed,"/",EXPECTED.size())
+	quit()

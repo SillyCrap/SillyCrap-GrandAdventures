@@ -1,0 +1,15 @@
+extends SceneTree
+const S=preload("res://dungeons/mountain_of_knives.tscn")
+func _initialize():run.call_deferred()
+func run():
+	var n=S.instantiate();root.add_child(n)
+	await physics_frame
+	var count=0;var triangles=0
+	for mesh in n.find_children("*","MeshInstance3D",true,false):
+		if not mesh.is_visible_in_tree() or mesh.mesh==null:continue
+		count+=1
+		for j in mesh.mesh.get_surface_count():
+			var ar=mesh.mesh.surface_get_arrays(j)
+			triangles+=(ar[Mesh.ARRAY_INDEX].size()/3 if ar[Mesh.ARRAY_INDEX]!=null and ar[Mesh.ARRAY_INDEX].size()!=0 else ar[Mesh.ARRAY_VERTEX].size()/3)
+	print("Visual mesh instances=",count," base total triangle census=",triangles)
+	quit()

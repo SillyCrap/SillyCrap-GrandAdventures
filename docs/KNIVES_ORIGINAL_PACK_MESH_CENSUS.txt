@@ -1,0 +1,9 @@
+Prior environment candidate
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+Visual mesh instances=422 base total triangle census=5645804
+
+New original pack candidate
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+Visual mesh instances=385 base total triangle census=4579914

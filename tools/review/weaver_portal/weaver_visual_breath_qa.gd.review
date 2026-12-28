@@ -35,6 +35,29 @@ func run()->void:
  for i in range(4):
   check(d._bridges[i].find_children("*","OmniLight3D",true,false).size()==2,"two genuine rail lights attached to moving bridge "+str(i))
  check(d.find_children("*","DirectionalLight3D",true,false).is_empty(),"no artificial sky or ambient directional flood inside dwelling")
+ var env:Environment=d.get_dungeon_camera_environment()
+ check(env!=null and env.ambient_light_source==Environment.AMBIENT_SOURCE_DISABLED and env.reflected_light_source==Environment.REFLECTION_SOURCE_DISABLED and is_zero_approx(env.ambient_light_energy),"dark environment camera only, zero ambient/reflection")
+ check(env.glow_enabled and is_zero_approx(env.glow_bloom) and env.glow_hdr_threshold>.8,"native camera bloom only at source highlight threshold")
+ check(d.find_children("*","WorldEnvironment",true,false).is_empty(),"no global environment changes for outside seat")
+ var halos_local:=true
+ for m:MeshInstance3D in d._source_halos:
+  halos_local=halos_local and m.material_override.shader.resource_path=="res://shaders/dungeons/cauldron_source_halo.gdshader" and m.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ check(halos_local and d._source_halos.size()>40,"actual depth-tested local lamp halos use exact source shader")
+ var ids:Dictionary={}
+ var full:=0
+ var clean:=true
+ var textured:=true
+ for n:Node3D in d._pack_pieces:
+  ids[n.get_meta("original_pack_component")]=true
+  if n.get_meta("complete_source_mesh"):full+=1
+  clean=clean and n.find_children("*","CollisionObject3D",true,false).is_empty()
+  for mi:MeshInstance3D in n.find_children("*","MeshInstance3D",true,false):
+   for j:int in range(mi.mesh.get_surface_count()):
+    var source:Material=mi.mesh.surface_get_material(j)
+    textured=textured and mi.material_override==null and source is StandardMaterial3D and source.albedo_texture!=null
+ check(d._pack_pieces.size()>=55 and ids.size()==6,"six exact original Bee/Cliff/Snow rock-pack component models throughout cavern")
+ check(full==7 and d._pack_pieces.size()>50,"seven near hero source meshes, repeated distant assets use reduced native derivatives")
+ check(clean and textured,"actual donor UV/native materials preserved, purely visual geometry and no collision")
  d.begin(1)
  for i in range(4):d._deployed[i]=true
  await ticks(130)

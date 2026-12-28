@@ -75,6 +75,12 @@ func run()->void:
 	var env:Environment=d.get_dungeon_camera_environment()
 	check(env!=null and env.ambient_light_source==Environment.AMBIENT_SOURCE_DISABLED and is_zero_approx(env.ambient_light_energy) and d.find_children("*","DirectionalLight3D",true,false).is_empty(),"dark camera environment has no ambient or directional/world fill")
 	check(d.find_children("*","WorldEnvironment",true,false).is_empty(),"no global dungeon environment changes another outside seat")
+	check(not env.glow_enabled and is_zero_approx(env.glow_bloom) and env.glow_hdr_threshold>.8,"Compatibility-tested default leaves native bloom off, no global blanket glow")
+	var halos_local:=true
+	for m:MeshInstance3D in d._source_halos:
+		if m.material_override.shader.resource_path!="res://shaders/dungeons/cauldron_source_halo.gdshader" or m.cast_shadow!=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:halos_local=false
+	check(halos_local and d._source_halos.size()>20,"actual source-local depth-tested lamp/mineral halos, no world-surface fill")
+	check(d._flow.shader.code.contains("under_amber") and d._flow.shader.code.contains("under_purple"),"actual native honey optics include localized submerged amber and purple body glow")
 	check(d._honey_underlights.size()==7 and d._local_crystal_lights.size()==6 and d._honey_underlights[0].position.y< -2.02,"actual bounded honey under-light and mineral local sources")
 	var bounded:=true
 	for lamp:OmniLight3D in d.find_children("*","OmniLight3D",true,false):
