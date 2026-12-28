@@ -14,7 +14,7 @@ const FRINGE:=10.
 # Actual source replay is needed only for the non-pine source MultiMesh
 # transforms: headless Godot's dummy renderer returns zero transforms.
 # Fail closed if the author subsequently edits the grove planting code.
-const GROVE_SHA:="d20711b4ce37b7e7d484100333af74146b4354c1e3a921239587d5c0347ffeee"
+const GROVE_SHA:="d4605982ea8393cce723df4b3b6a938e9e1ba0bdb6db9ba60a4dbf8b172621da"
 const PINE_SHA:="290ced30ec9233f0f5f559c24b79f1e72dab3649788ac85ff60f755aec15ae48"
 const RETURN_SITE:="lantern_pass"
 const RETURN_NAME:="LanternPassFire"

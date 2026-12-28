@@ -21,7 +21,7 @@ const CAMP=preload("res://scripts/chick_camp_landform.gd")
 # It is not a connected site. Prefer EAST_REVIEW_POINT for later review.
 const PREPARED_POINT:=Vector2(87,-293)
 const EAST_REVIEW_POINT:=Vector2(128,-368)
-const CITY_SHA:="d20711b4ce37b7e7d484100333af74146b4354c1e3a921239587d5c0347ffeee"
+const CITY_SHA:="d4605982ea8393cce723df4b3b6a938e9e1ba0bdb6db9ba60a4dbf8b172621da"
 const PLAN_SHA:="190fd3ced8585b02d9884c255cbf8f7bea85de27b3ef4ea280b1cce845927188"
 
 static func source_contract()->bool:

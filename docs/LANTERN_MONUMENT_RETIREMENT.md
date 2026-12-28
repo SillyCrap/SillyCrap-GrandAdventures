@@ -22,3 +22,6 @@ The first regression compares exact original native scope fingerprints; if genui
 
 
 **Superseding owner decision:** Sole original meditation Stiffles model subsequently relocated to the surveyed Frostbite Monastery shoulder. See [meditation relocation](GURU_MONASTERY_RELOCATION.md). The original 10/10 evidence above describes the preceding retirement-only commit; the current keeper assertion verifies Frostbite Monastery instead, with Goat Shrine original altar anchor, offerings, worshippers and lift retained.
+
+
+Later owner correction: the sole authentic statue moved again to Monk Forest near Three Lantern City, not Frostbite Monastery. See [current meditation relocation](GURU_MONASTERY_RELOCATION.md). The Frostbite evidence remains historical. The separate Goat Shrine now lies across a secluded old bridge; see [remote ruin](GOAT_SHRINE_REMOTE_RUIN.md).

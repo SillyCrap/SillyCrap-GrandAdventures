@@ -29,9 +29,13 @@ func run()->void:
 	var exact_gurus:Array=[]
 	for n:Node3D in lv.find_children("*","Node3D",true,false):
 		if n.scene_file_path=="res://assets/models/props/stiffles_guru.glb":exact_gurus.append(n)
-	var keeper=lv.high.towns.meditation_guru
-	check(is_instance_valid(keeper) and keeper.is_inside_tree(),"Frostbite Monastery sole meditation keeper present")
-	check(exact_gurus.size()==1 and keeper.is_ancestor_of(exact_gurus[0]) if exact_gurus.size()==1 and is_instance_valid(keeper) else false,"exactly one authentic guru model in Frostbite Monastery")
+	# Monk Forest is a streamed part of Three Lantern City. A remote spawn
+	# must not instantiate the sole sculpture before actual city residency.
+	var city=lv.high.get_node_or_null("Three Lantern City")
+	var keeper=city.meditation_guru if is_instance_valid(city) else null
+	var resident:bool=is_instance_valid(city) and city.is_resident()
+	check(is_instance_valid(city) and ((resident and is_instance_valid(keeper) and keeper.is_inside_tree() and keeper.get_parent()==city.get_node_or_null("StifflesMonkForest")) or (not resident and not is_instance_valid(keeper))),"Monk Forest sole keeper honors actual city residency")
+	check((resident and exact_gurus.size()==1 and is_instance_valid(keeper) and keeper.is_ancestor_of(exact_gurus[0])) or (not resident and exact_gurus.is_empty()),"authentic guru only in resident Monk Forest, never duplicate")
 	check(lv.goat_shrine.statue.get_node_or_null("OfferingAltarTray")!=null and lv.goat_shrine.statue.get_node_or_null("OfferingAltarCollision")!=null,"original shrine anchor now visible low altar, not statue volume")
 	check(lv.goat_shrine.offerings.size()==3 and is_instance_valid(lv.goat_shrine.crossing) and is_instance_valid(lv.goat_shrine.temple),"three original honey offers now at real old temple and crossing")
 	check(is_instance_valid(lv.hollow) and lv.hollow.statues.size()>=3,"Medusa petrified story victims untouched")

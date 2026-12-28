@@ -21,6 +21,7 @@ var shops:=0
 var lifts:Array=[]
 var vendor_spots:Array=[]
 var meditation_spots:Array[Vector3]=[]
+var meditation_guru:Node3D # Sole authentic keeper, only when this city is resident.
 var blocks:Array=[]
 var links:Array=[]
 ## Store fronts face the winding alleys, each with its own footprint.
@@ -125,6 +126,7 @@ func build(ground:Node)->Node3D:
  _city_sign(Vector3(83.,49.,-337.8),"THREE LANTERN CITY")
  _park()
  _monk_grove()
+ _install_monk_guru()
  add_child(preload("res://scripts/snow_city_sidewalks.gd").new().build(terrain))
  _street_furniture()
  _plant_courtyards()
@@ -449,6 +451,16 @@ func _monk_grove()->void:
   batch.box(retreat+Vector3((float(j)-2.)*.56,1.95,-1.47),Vector3(.40,.44,.065),red if j%2==0 else Mats.gold())
  _city_sign(Vector3(-46.,68.,-414.),"STIFFLES MONK FOREST")
  _city_sign(Vector3(-51.,79.,-457.),"CEDAR REST • MONK TRAIL")
+
+## This separately mounted prop leaves the seeded forest planting code
+## unchanged (the capture site replay is still exact). No duplicate on hydrate.
+func _install_monk_guru()->void:
+ if is_instance_valid(meditation_guru):return
+ var grove:=get_node_or_null("StifflesMonkForest")
+ if not is_instance_valid(grove):return
+ var keeper:=preload("res://scripts/world/monk_forest_guru.gd").build(terrain)
+ if keeper==null:return
+ grove.add_child(keeper);meditation_guru=keeper
 
 func _side_windows(house:Node3D,w:float,d:float,storeys:int,seed_:int)->void:
  # Closed homes already have real front parallax rooms. Warm frosted
