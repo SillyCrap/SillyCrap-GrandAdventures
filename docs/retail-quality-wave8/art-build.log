@@ -1,0 +1,28 @@
+Extensions: writing cache failed ([Errno 30] Read-only file system: '/home/agent/.config/blender').
+Info: Saved "alf_spires_festival_quilt_master.blend"
+ART alf_spires_festival_quilt triangles 6568 materials 9
+ERROR Draco mesh compression is not available because library could not be found at /usr/bin/4.3/python/lib/python3.13/site-packages/libextern_draco.so
+23:36:49 | INFO: Starting glTF 2.0 export
+23:36:49 | INFO: Extracting primitive: Curved patchwork festival rump blanket mesh
+23:36:49 | INFO: Primitives created: 9
+23:36:49 | INFO: Finished glTF 2.0 export in 0.13167166709899902 s
+
+Extensions: writing cache failed ([Errno 30] Read-only file system: '/home/agent/.config/blender').
+Info: Saved "gomez_jade_paw_gaiter_left_master.blend"
+ART gomez_jade_paw_gaiter_left triangles 2356 materials 5
+23:36:49 | INFO: Starting glTF 2.0 export
+23:36:49 | INFO: Extracting primitive: Patched open-toe gaiter padded sleeve mesh
+23:36:49 | INFO: Primitives created: 5
+23:36:49 | INFO: Finished glTF 2.0 export in 0.07101774215698242 s
+
+Extensions: writing cache failed ([Errno 30] Read-only file system: '/home/agent/.config/blender').
+Info: Saved "gomez_jade_paw_gaiter_right_master.blend"
+ART gomez_jade_paw_gaiter_right triangles 2356 materials 5
+23:36:50 | INFO: Starting glTF 2.0 export
+23:36:50 | INFO: Extracting primitive: Patched open-toe gaiter padded sleeve mesh
+23:36:50 | INFO: Primitives created: 5
+23:36:50 | INFO: Finished glTF 2.0 export in 0.06511211395263672 s
+
+Blender 4.3.2
+
+Blender quit

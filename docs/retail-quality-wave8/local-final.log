@@ -1,0 +1,48 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS real stock
+PASS 59 earlier + two regional items
+PASS exact live folk model alf
+PASS exact live folk model gomez
+PASS native GLB spires_alf_festival_quilt
+PASS original bone hips
+PASS cosmetic only alf_spires_festival_quilt.glb
+PASS actual native PBR textures alf_spires_festival_quilt.glb
+PASS wrong selected character denied spires_alf_festival_quilt
+PASS remote buying rejected spires_alf_festival_quilt
+PASS actual whole outlet closure from other SKU
+PASS closure blocks purchase without payment
+PASS gold only purchase spires_alf_festival_quilt
+PASS permanent sold-out own spires_alf_festival_quilt
+PASS seat ownership private spires_alf_festival_quilt
+PASS native paired bone mounting spires_alf_festival_quilt
+PASS actual clip moves attachment spires_alf_festival_quilt
+PASS free remote equip removal spires_alf_festival_quilt
+PASS free equip again spires_alf_festival_quilt
+PASS only selected character catalogue spires_alf_festival_quilt
+PASS native GLB jade_gomez_paw_gaiters
+PASS original bone foot.L
+PASS original bone foot.R
+PASS cosmetic only gomez_jade_paw_gaiter_left.glb
+PASS actual native PBR textures gomez_jade_paw_gaiter_left.glb
+PASS cosmetic only gomez_jade_paw_gaiter_right.glb
+PASS actual native PBR textures gomez_jade_paw_gaiter_right.glb
+PASS wrong selected character denied jade_gomez_paw_gaiters
+PASS remote buying rejected jade_gomez_paw_gaiters
+PASS gold only purchase jade_gomez_paw_gaiters
+PASS permanent sold-out own jade_gomez_paw_gaiters
+PASS seat ownership private jade_gomez_paw_gaiters
+PASS native paired bone mounting jade_gomez_paw_gaiters
+PASS native rest shoe lowest above original sole: 0.04529907926917
+PASS native rest shoe lowest above original sole: 0.04529908299446
+PASS actual clip moves attachment jade_gomez_paw_gaiters
+PASS free remote equip removal jade_gomez_paw_gaiters
+PASS free equip again jade_gomez_paw_gaiters
+PASS only selected character catalogue jade_gomez_paw_gaiters
+PASS save roundtrip both exact owned items
+PASS native network validation for 61 items
+PASS map consumable depletes
+PASS map replenishes permanent own unchanged
+PASS exact Folk migration adds all new stock
+PASS existing closure survives migration
+RETAIL WAVE8 SCOPED 45/45 actual models, real wardrobe/stock + Game methods; instrumented Board, not full Main.
