@@ -1,0 +1,20 @@
+Extensions: writing cache failed ([Errno 30] Read-only file system: '[read-only Blender config]').
+Info: Saved "alf_spires_harmonica_necklace_master.blend"
+ART alf_spires_harmonica_necklace triangles 4264 materials 6
+ERROR Draco mesh compression is not available because library could not be found at /usr/bin/4.3/python/lib/python3.13/site-packages/libextern_draco.so
+00:26:51 | INFO: Starting glTF 2.0 export
+00:26:51 | INFO: Extracting primitive: Cube
+00:26:51 | INFO: Primitives created: 6
+00:26:51 | INFO: Finished glTF 2.0 export in 0.08556604385375977 s
+
+Extensions: writing cache failed ([Errno 30] Read-only file system: '[read-only Blender config]').
+Info: Saved "belton_wind_bell_forge_bellows_master.blend"
+ART belton_wind_bell_forge_bellows triangles 6636 materials 5
+00:26:52 | INFO: Starting glTF 2.0 export
+00:26:52 | INFO: Extracting primitive: Inner back-fitting bellows board mesh
+00:26:52 | INFO: Primitives created: 5
+00:26:52 | INFO: Finished glTF 2.0 export in 0.0537717342376709 s
+
+Blender 4.3.2
+
+Blender quit
