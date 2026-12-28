@@ -1,0 +1,20 @@
+Extensions: writing cache failed ([Errno 30] Read-only file system: '[read-only Blender config]').
+Info: Saved "cheeks_wind_bell_egg_helmet_master.blend"
+ART cheeks_wind_bell_egg_helmet triangles 3856 materials 4
+ERROR Draco mesh compression is not available because library could not be found at /usr/bin/4.3/python/lib/python3.13/site-packages/libextern_draco.so
+00:20:27 | INFO: Starting glTF 2.0 export
+00:20:27 | INFO: Extracting primitive: Cracked actual shell helmet mesh
+00:20:27 | INFO: Primitives created: 4
+00:20:27 | INFO: Finished glTF 2.0 export in 0.06430315971374512 s
+
+Extensions: writing cache failed ([Errno 30] Read-only file system: '[read-only Blender config]').
+Info: Saved "casey_jade_carrot_corsage_master.blend"
+ART casey_jade_carrot_corsage triangles 2752 materials 5
+00:20:27 | INFO: Starting glTF 2.0 export
+00:20:27 | INFO: Extracting primitive: Cube
+00:20:27 | INFO: Primitives created: 5
+00:20:27 | INFO: Finished glTF 2.0 export in 0.173781156539917 s
+
+Blender 4.3.2
+
+Blender quit
