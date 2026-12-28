@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+set -eu
+cd "$(dirname "$0")"
+mkdir -p native-shots xdg-native/{data,cache,config}
+P=39175
+AUTH="$(mktemp)"
+xauth -f "$AUTH" add "127.0.0.1:$P" MIT-MAGIC-COOKIE-1 "$(mcookie)"
+Xorg ":$P" -config "$PWD/dummy.conf" -auth "$AUTH" -noreset -listen tcp -nolisten unix -logfile "$PWD/native-xorg.log" > native-xorg-stdout.log 2>&1 &
+XP=$!; trap 'kill "$XP" 2>/dev/null||true; rm -f "$AUTH"' EXIT
+sleep 2
+LP_NUM_THREADS=2 DISPLAY="127.0.0.1:$P.0" XAUTHORITY="$AUTH" XDG_CONFIG_HOME="$PWD/xdg-native/config" XDG_DATA_HOME="$PWD/xdg-native/data" XDG_CACHE_HOME="$PWD/xdg-native/cache" timeout 160 godot --disable-vsync --audio-driver Dummy --rendering-method gl_compatibility --resolution 1280x720 --path "$PWD/art-fixture" -s native_capture.gd -- "$PWD/native-shots" > native-render.log 2>&1

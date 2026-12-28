@@ -1,0 +1,62 @@
+{
+  "assets/models/kit/dock_gate.glb": {
+    "sha256": "9ed56420036d56957f03e0838a2535f5a9fa6d317ce2ad63eef957b8ac525245",
+    "bytes": 1218124,
+    "matches_pinned_runtime_manifest": true
+  },
+  "assets/models/kit/cliff_gate.glb": {
+    "sha256": "2e60616d9e388f4c34ca9ad7efba355dfeea429e19417136add8cae902a677e0",
+    "bytes": 655260,
+    "matches_pinned_runtime_manifest": true
+  },
+  "assets/models/kit/boulders.glb": {
+    "sha256": "300ddcf3de70e7bf6fe01ddc36343a68a31ac3ded2828b1a60a2e2b5aa880800",
+    "bytes": 525736,
+    "matches_pinned_runtime_manifest": true
+  },
+  "assets/textures/painted/rock.png": {
+    "sha256": "7ee8a100327170a8bbf90f03090faddfbddf3da95a9caa7bbc9852fce047d2b4",
+    "bytes": 370165,
+    "matches_pinned_runtime_manifest": true
+  },
+  "assets/textures/painted/rock_n.png": {
+    "sha256": "e5656335f8820d07db4c357f13966fde9b576297041ef3bba8a8cd312a1f7c14",
+    "bytes": 286237,
+    "matches_pinned_runtime_manifest": true
+  },
+  "assets/textures/painted/snow.png": {
+    "sha256": "0fb940aa9f8d2d493a6975ba06b5a24972824572577c1a0e1865dc1a1a25df14",
+    "bytes": 298879,
+    "matches_pinned_runtime_manifest": true
+  },
+  "assets/models/bog/cave_rock.res": {
+    "sha256": "83df1a8df1884d225d08fea61119d84ca5114d67a80cdc164698c525954ea76d",
+    "bytes": 946413,
+    "matches_pinned_runtime_manifest": true
+  },
+  "assets/models/lantern/overhang.res": {
+    "sha256": "405111b5bc4afc24f57e6d3dbd55e4908f8e5326ad7d7eb5355bb1ee3f4175af",
+    "bytes": 717125,
+    "matches_pinned_runtime_manifest": true
+  },
+  "assets/textures/painted/planks.png": {
+    "sha256": "40904ce573a804f9f5bf08614da5eca377895201d8f1916f2892c8a15334d861",
+    "bytes": 289065,
+    "matches_pinned_runtime_manifest": true
+  },
+  "assets/textures/painted/planks_n.png": {
+    "sha256": "0c0f77acafa6cf05a37741b870530ed8ea05eb68bdda5a4cd188e7578dbcc9ac",
+    "bytes": 125415,
+    "matches_pinned_runtime_manifest": true
+  },
+  "assets/textures/cloud_dock_stone/footing_albedo.webp": {
+    "sha256": "80e682b2a623767558043bc0b9fdd96e6169bed569da58ecb3027a5bb8b4113f",
+    "bytes": 68408,
+    "matches_pinned_runtime_manifest": true
+  },
+  "assets/textures/cloud_dock_stone/footing_normal.webp": {
+    "sha256": "713e2d6419168299eb4a5065e3a3309e164211f30ea25e1a104c079b95ecb1dc",
+    "bytes": 375030,
+    "matches_pinned_runtime_manifest": true
+  }
+}

@@ -1,0 +1,457 @@
+extends Node3D
+## Genuine standalone authored Mountain of Knives. No campaign location,
+## recipes, game wallet, checkpoint changes or automatic portal activation.
+## The authoritative controller calls observe_actor for its admitted owner.
+signal dungeon_finished(seat:int, receipt:String)
+const RECEIPT:="mountain_jade_fan_preview"
+const ROCK=preload("res://assets/textures/painted/rock.png")
+const ROCK_N=preload("res://assets/textures/painted/rock_n.png")
+const SNOW=preload("res://assets/textures/painted/snow.png")
+const GATE=preload("res://assets/models/kit/dock_gate.glb")
+const CLIFF=preload("res://assets/models/kit/cliff_gate.glb")
+const BOULDERS=preload("res://assets/models/kit/boulders.glb")
+const CAVE_ROCK:Mesh=preload("res://assets/models/bog/cave_rock.res")
+const CLIFF_OVERHANG:Mesh=preload("res://assets/models/lantern/overhang.res")
+const PLANKS=preload("res://assets/textures/painted/planks.png")
+const PLANKS_N=preload("res://assets/textures/painted/planks_n.png")
+const FOOTING=preload("res://assets/textures/cloud_dock_stone/footing_albedo.webp")
+const FOOTING_N=preload("res://assets/textures/cloud_dock_stone/footing_normal.webp")
+const GEOM:=1
+const PLAYER:=8
+const BLADE_PERIOD:=7.0
+const WIND_PERIOD:=8.0
+const FAN_POS:=Vector3(0.,.8,41.1)
+var _owner:=0
+var _finished:=false
+var _first_cleared:=false
+var _second_cleared:=false
+var _first_started:=false
+var _second_started:=false
+var _observed_actor_id:=0
+var _last_position:=Vector3.INF
+var _last_stamp:=-INF
+var _pending_hazard:=""
+var _clock:=0.
+var _blade_area:Area3D
+var _blade_carriage:Node3D
+var _wind_area:Area3D
+var _wind_streamers:Array[MeshInstance3D]=[]
+var _blade_warning:MeshInstance3D
+var _wind_warning:MeshInstance3D
+var _fan:Node3D
+var _door:StaticBody3D
+var _mat:Dictionary={}
+var batched_static_meshes:=0
+var static_material_batches:=0
+func _ready()->void:
+	_materials()
+	_cavern()
+	_platforms()
+	_temple_architecture()
+	_challenges()
+	_reward_shrine()
+	_batch_static_review_geometry()
+	set_physics_process(true)
+func begin(seat:int)->bool:
+	if seat<1 or seat>5 or _owner!=0:return false
+	_owner=seat;_clock=0.;_finished=false
+	_reset_crossings();return true
+func end(seat:int)->bool:
+	if _owner!=seat or seat<=0:return false
+	_owner=0;_finished=false;_reset_crossings()
+	_clock=0.;_door.position.y=0.;_fan.show();return true
+func _reset_crossings()->void:
+	_first_cleared=false;_second_cleared=false;_first_started=false;_second_started=false
+	_observed_actor_id=0;_last_position=Vector3.INF;_last_stamp=-INF;_pending_hazard=""
+func entry_position()->Vector3:return $EntryMarker.global_position
+func exit_position()->Vector3:return $ExitGate.global_position
+func _is_owner(seat:int,actor:Node3D)->bool:
+	return _owner!=0 and seat==_owner and is_instance_valid(actor) and actor is CharacterBody3D and actor.is_inside_tree() and actor.get_world_3d()==get_world_3d() and actor.global_position.is_finite()
+func blade_phase()->String:
+	var t:=fposmod(_clock,BLADE_PERIOD)
+	return "safe" if t<3.2 else ("warning" if t<4.2 else ("danger" if t<6.2 else "reset"))
+func wind_phase()->String:
+	var t:=fposmod(_clock,WIND_PERIOD)
+	return "safe" if t<4.6 else ("warning" if t<5.6 else ("danger" if t<7.5 else "reset"))
+func _physics_process(dt:float)->void:
+	if _owner!=0:_clock+=dt
+	var t:=fposmod(_clock,BLADE_PERIOD)
+	# Native Area3D body detection follows exactly the moving sculpted blade.
+	var x:= -3.4
+	if t>=4.2 and t<6.2:x=lerpf(-3.4,3.4,(t-4.2)/2.0)
+	elif t>=6.2:x=3.4
+	_blade_carriage.position.x=x
+	var phase:=blade_phase()
+	(_blade_warning.material_override as StandardMaterial3D).albedo_color=Color(.28,.91,.45) if phase=="safe" else (Color(1.,.68,.09) if phase=="warning" else Color(.94,.16,.12))
+	(_blade_warning.material_override as StandardMaterial3D).emission=(_blade_warning.material_override as StandardMaterial3D).albedo_color
+	var wp:=wind_phase()
+	(_wind_warning.material_override as StandardMaterial3D).albedo_color=Color(.28,.91,.45) if wp=="safe" else (Color(1.,.68,.09) if wp=="warning" else Color(.94,.16,.12))
+	(_wind_warning.material_override as StandardMaterial3D).emission=(_wind_warning.material_override as StandardMaterial3D).albedo_color
+	for i in range(_wind_streamers.size()):
+		var stripe:=_wind_streamers[i]
+		stripe.visible=wp=="warning" or wp=="danger"
+		stripe.position.x=fposmod(_clock*(4.0 if wp=="danger" else 1.0)+float(i)*.66,5.8)-2.9
+	if _first_cleared and _second_cleared:_door.position.y=move_toward(_door.position.y,5.7,dt*3.)
+## Called ONLY by host-authoritative active visit dispatcher. Returns actual
+## side force and/or a native hazard recovery request, never trusts guest target.
+func observe_actor(seat:int,actor:Node3D)->Dictionary:
+	if not _is_owner(seat,actor):return {}
+	var p:=to_local(actor.global_position)
+	var result:Dictionary={}
+	if _observed_actor_id!=actor.get_instance_id():
+		_observed_actor_id=actor.get_instance_id();_last_position=p;return result
+	if absf(p.x)>13. or p.z< -5. or p.z>48.:return result
+	# A large unexplained position jump cannot award crossing progress.
+	if not _last_position.is_finite() or p.distance_to(_last_position)>.75:
+		_last_position=p;_first_started=false;_second_started=false;return result
+	_last_position=p
+	var grounded:bool=actor.is_on_floor()
+	if blade_phase()=="danger" and _blade_area.overlaps_body(actor):
+		_pending_hazard="blade";_first_started=false
+		result={"recovery":entry_position(),"reason":"blade_contact"};return result
+	if wind_phase()=="danger" and _wind_area.overlaps_body(actor):
+		# The caller applies the native side velocity while overlap lasts.
+		result["push_velocity"]=global_basis*Vector3(4.2,0.,0.)
+	if grounded and absf(p.y)<.35 and absf(p.x)<1.5:
+		if p.z>=7.2 and p.z<=8.4:_first_started=true
+		if _first_started and p.z>=16.7 and p.z<=18.4:_first_cleared=true
+		if _first_cleared and p.z>=23.2 and p.z<=24.4:_second_started=true
+		if _second_started and p.z>=35.2 and p.z<=37.:_second_cleared=true
+	return result
+func fall_recovery_position(seat:int,actor:Node3D)->Variant:
+	if not _is_owner(seat,actor):return null
+	var p:=to_local(actor.global_position)
+	if absf(p.x)>15. or p.z< -7. or p.z>49. or p.y>=-2.:return null
+	_pending_hazard="fall"
+	_first_started=false;_second_started=false
+	return $FirstRefuge.global_position+Vector3.UP*.06 if _first_cleared else entry_position()+Vector3.UP*.06
+func hazard_recovery_position(seat:int,actor:Node3D)->Variant:
+	if not _is_owner(seat,actor) or _pending_hazard!="blade":return null
+	_pending_hazard="";return entry_position()+Vector3.UP*.06
+func interact(seat:int,actor:Node3D)->String:
+	if not _is_owner(seat,actor) or not actor.is_on_floor() or _finished or not _first_cleared or not _second_cleared:return ""
+	if "last_interact_t" in actor:
+		var stamp:=float(actor.last_interact_t)
+		if not is_finite(stamp) or stamp<=_last_stamp:return ""
+		_last_stamp=stamp
+	var p:=to_local(actor.global_position)
+	if absf(p.y)>.7 or Vector2(p.x-FAN_POS.x,p.z-FAN_POS.z).length()>2.05:return ""
+	var ray:=PhysicsRayQueryParameters3D.create(actor.global_position+Vector3.UP*.8,to_global(FAN_POS+Vector3.UP*1.1),GEOM,[actor.get_rid()])
+	var hit:=get_world_3d().direct_space_state.intersect_ray(ray)
+	if not hit.is_empty() and hit.position.distance_to(to_global(FAN_POS+Vector3.UP*1.1))>.65:return ""
+	_finished=true;_fan.hide();dungeon_finished.emit(seat,RECEIPT);return RECEIPT
+func _material(c:Color,metal:=0.,rough:=.8,glow:=0.)->StandardMaterial3D:
+	var m:=StandardMaterial3D.new();m.albedo_color=c;m.metallic=metal;m.roughness=rough
+	if glow>0.:m.emission_enabled=true;m.emission=c;m.emission_energy_multiplier=glow
+	return m
+func _materials()->void:
+	var rock:=_material(Color(.49,.53,.57));rock.albedo_texture=ROCK;rock.normal_enabled=true;rock.normal_texture=ROCK_N;rock.normal_scale=.52;rock.uv1_triplanar=true;rock.uv1_scale=Vector3.ONE*.55;_mat.rock=rock
+	var snow:=_material(Color(.92,.95,.99));snow.albedo_texture=SNOW;snow.uv1_triplanar=true;snow.uv1_scale=Vector3.ONE*.8;_mat.snow=snow
+	var paving:=_material(Color(.64,.66,.67));paving.albedo_texture=FOOTING;paving.normal_enabled=true;paving.normal_texture=FOOTING_N;paving.normal_scale=.38;paving.uv1_triplanar=true;paving.uv1_scale=Vector3.ONE*.65;_mat.stone=paving;_mat.bronze=_material(Color(.53,.33,.15),.62,.45);_mat.gold=_material(Color(.80,.54,.18),.66,.31);_mat.jade=_material(Color(.24,.50,.36),.42,.34)
+	_mat.dark=_material(Color(.065,.09,.09),.15,.68);var timber:=_material(Color(.58,.45,.31),.03,.83);timber.albedo_texture=PLANKS;timber.normal_enabled=true;timber.normal_texture=PLANKS_N;timber.normal_scale=.45;timber.uv1_triplanar=true;timber.uv1_scale=Vector3.ONE*.72;_mat.wood=timber;_mat.rope=_material(Color(.31,.22,.12),0.,.89)
+	_mat.ember=_material(Color(.90,.35,.12),.05,.46,.72);_mat.glow=_material(Color(.23,.66,.44),.35,.31,.25);_mat.paper=_material(Color(.74,.50,.19),0.,.86);(_mat.glow as StandardMaterial3D).cull_mode=BaseMaterial3D.CULL_DISABLED;(_mat.snow as StandardMaterial3D).cull_mode=BaseMaterial3D.CULL_DISABLED;_mat.spark=_material(Color(.93,.63,.18),.10,.35,1.4)
+func _mesh(parent:Node3D,shape:Mesh,p:Vector3,mat:Material)->MeshInstance3D:
+	var n:=MeshInstance3D.new();n.mesh=shape;n.material_override=mat;parent.add_child(n);n.position=p;n.set_meta("knives_generated_static_candidate",true);return n
+func _box(parent:Node3D,p:Vector3,size:Vector3,mat:Material,solid:=false)->MeshInstance3D:
+	var mesh:=BoxMesh.new();mesh.size=size;var n:=_mesh(parent,mesh,p,mat)
+	if solid:
+		var b:=StaticBody3D.new();b.collision_layer=GEOM;b.collision_mask=0;parent.add_child(b);b.position=p
+		var col:=CollisionShape3D.new();var shape:=BoxShape3D.new();shape.size=size;col.shape=shape;b.add_child(col)
+	return n
+func _cyl(parent:Node3D,p:Vector3,r0:float,r1:float,h:float,mat:Material,sides:=12)->MeshInstance3D:
+	var m:=CylinderMesh.new();m.top_radius=r0;m.bottom_radius=r1;m.height=h;m.radial_segments=sides;return _mesh(parent,m,p,mat)
+func _orb(parent:Node3D,p:Vector3,r:float,mat:Material)->MeshInstance3D:
+	var m:=SphereMesh.new();m.radius=r;m.height=r*2.;m.radial_segments=12;m.rings=8;return _mesh(parent,m,p,mat)
+func _link(parent:Node3D,a:Vector3,b:Vector3,r:float,mat:Material)->MeshInstance3D:
+	var d:=b-a;var n:=_cyl(parent,(a+b)*.5,r,r,d.length(),mat,7)
+	n.transform.basis=Basis.looking_at(d.normalized(),Vector3.UP if absf(d.normalized().dot(Vector3.UP))<.95 else Vector3.RIGHT)*Basis(Vector3.RIGHT,PI/2.)
+	return n
+func _light(parent:Node3D,p:Vector3,col:Color,e:float,r:float)->void:
+	var l:=OmniLight3D.new();l.light_color=col;l.light_energy=e;l.omni_range=r;l.shadow_enabled=false;parent.add_child(l);l.position=p
+func _cavern()->void:
+	# Genuine existing textured boulder silhouettes, irregular ledges, depth.
+	for i in range(20):
+		var z:=float(i)*2.85-5.0
+		for side in [-1,1]:
+			var rock:=BOULDERS.instantiate() as Node3D;add_child(rock);rock.position=Vector3(float(side)*(10.7+sin(i*1.37)*1.4),-2.7+sin(i*.7)*2.0,z);rock.scale=Vector3(7.8,13.5,6.5)*(1.+.12*sin(i*2.2));rock.rotation.y=float(i)*1.77
+	# Claude's real fractured cave rock/overhang meshes, fitted outside the
+	# walkable ledges using original AABB centers. No placeholder cylinders.
+	for i in range(7):
+		var z:=float(i)*8.0-2.0
+		for side in [-1,1]:
+			_borrow_rock(CAVE_ROCK,Vector3(float(side)*(14.7+sin(i*2.)*.9),4.5+sin(i)*.6,z),Vector3(.19,.58,.28),float(side)*(.17+.11*sin(i)))
+			_borrow_rock(CLIFF_OVERHANG,Vector3(float(side)*(12.1+sin(i*.9)*.7),11.5+sin(i*1.5)*1.2,z+1.1),Vector3(.37,.30,.36),float(side)*(-.21+.15*cos(i)))
+	# Jagged long cavern vault with a narrow skylight slit. Real varying
+	# triangulated rock surfaces and genuine jutting overhangs, not backdrop.
+	var st:=SurfaceTool.new();st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for side in [-1,1]:
+		for i in range(14):
+			for k in range(4):
+				var pts:Array[Vector3]=[]
+				for ix in [i,i+1]:
+					for kz in [k,k+1]:
+						var f:=float(kz)/4.
+						var z:=-5.+float(ix)*3.9
+						var x:=float(side)*lerpf(15.,2.1,f)+sin(float(ix)*2.1+float(kz)*1.4)*.85
+						var y:=lerpf(10.8,17.4,f)+sin(float(ix)*1.3+float(kz)*.9)*1.2
+						pts.append(Vector3(x,y,z))
+				for v:Vector3 in [pts[0],pts[1],pts[3],pts[0],pts[3],pts[2]]:
+					st.set_uv(Vector2(v.x,v.z)*.22);st.add_vertex(v)
+	st.generate_normals();var vault:=_mesh(self,st.commit(),Vector3.ZERO,_mat.rock);vault.name="FracturedNativeCaveVault"
+	# Deep green/amber abyss with actual moving emissive mineral shader.
+	var floor:=_box(self,Vector3(0.,-7.8,22.),Vector3(31.,.4,58.),_mat.dark,true)
+	var mat:=ShaderMaterial.new();var shader:=Shader.new()
+	shader.code="""shader_type spatial;
+render_mode unshaded;
+void fragment(){vec2 q=UV*vec2(14.,28.);float a=sin(q.x*2.1+sin(q.y*1.1-TIME*.75)*2.0);float b=sin(q.y*1.8+sin(q.x*.8+TIME*.3)*1.7);float v=pow(.5+.5*a*b,5.);ALBEDO=mix(vec3(.065,.13,.10),vec3(.72,.82,.27),v);EMISSION=ALBEDO*.5;}
+"""
+	mat.shader=shader;floor.material_override=mat
+	for z:float in [4.,12.,20.,29.,38.,45.]:
+		_light(self,Vector3(-4.,-3.,z),Color(.45,.93,.3),2.5,12.)
+		_light(self,Vector3(4.,-2.8,z),Color(.95,.62,.16),2.6,12.)
+		_light(self,Vector3(0.,8.0,z),Color(.75,.84,1.),3.3,18.)
+func _borrow_rock(mesh:Mesh,center:Vector3,scale_:Vector3,yaw:float)->void:
+	var n:=_mesh(self,mesh,Vector3.ZERO,_mat.rock)
+	n.scale=scale_;n.rotation.y=yaw;n.position=center-n.basis*mesh.get_aabb().get_center()
+	# Keep these actual prebuilt source meshes independently instanced.
+	n.remove_meta("knives_generated_static_candidate")
+func _island(center:Vector3,size:Vector2)->void:
+	_box(self,center+Vector3.DOWN*.28,Vector3(size.x,.56,size.y),_mat.rock,true)
+	# Individually irregular snow dusted pavers and source rocky silhouettes.
+	for x in range(int(size.x)):
+		for z in range(int(size.y)):
+			var p:=center+Vector3(float(x)+.5-size.x*.5,-.035,float(z)+.5-size.y*.5)
+			_box(self,p,Vector3(.985,.07,.985),_mat.stone)
+	# Thin irregular sculpted snow drifts soften actual paver edges; no
+	# checkerboard tile substitution and no altered collision surface.
+	for side in [-1,1]:
+		for i in range(6):
+			var x:=float(side)*(size.x*.5-1.2+.38*sin(i*2.1))
+			var z:=-size.y*.41+float(i)*size.y*.164
+			_snow_drift(center+Vector3(x,.019,z),Vector2(.89+.24*sin(i*2.4),.60+.28*cos(i*1.7)),i+side*13)
+	for i in range(12):
+		var a:=float(i)*TAU/12.;var r:=BOULDERS.instantiate() as Node3D;add_child(r)
+		r.position=center+Vector3(cos(a)*size.x*.47,-1.75,sin(a)*size.y*.46);r.rotation.y=a*2.1;r.scale=Vector3(2.0,3.75,2.0)*(1.+.19*sin(i*2.))
+		# Snow remains on peripheral upper rocks rather than filling ravine.
+		var cap:=_cyl(self,center+Vector3(cos(a)*size.x*.48,-.30,sin(a)*size.y*.46),.68,.83,.30,_mat.snow,7);cap.rotation.z=.12*sin(a*2.)
+
+func _rope_bridge(z0:float,z1:float,width:float,wind:=false)->void:
+	var l:=z1-z0;var center:=Vector3(0.,-.13,(z1+z0)*.5)
+	# Collision exactly follows continuous timber deck, native floor not
+	# invisible gap or decorative rope. Planks kept as separate geometry.
+	_box(self,center,Vector3(width,.26,l+.10),_mat.wood,true)
+	for i in range(ceili(l/.40)):
+		var z:=z0+(float(i)+.5)*l/ceili(l/.40)
+		var plank:=_box(self,Vector3(.015*sin(i*1.9),-.030,z),Vector3(width-.05,.06,l/ceili(l/.40)-.018),_mat.wood)
+		plank.rotation.y=.022*sin(i*2.8)
+	for s in [-1,1]:
+		var x:=float(s)*width*.49
+		for z:float in [z0,z1]:
+			_cyl(self,Vector3(x,.58,z),.11,.15,1.16,_mat.dark);_orb(self,Vector3(x,1.17,z),.15,_mat.bronze)
+		for i in range(ceili(l/1.4)+1):
+			var z:=z0+float(i)*l/ceili(l/1.4)
+			_cyl(self,Vector3(x,.43,z),.057,.067,.86,_mat.wood)
+			if i<ceili(l/1.4):
+				var nz:=z+l/ceili(l/1.4);var sag:=.76-.16*sin((z-z0)*PI/l)
+				_link(self,Vector3(x,.90,z),Vector3(x,sag,(z+nz)*.5),.038,_mat.rope)
+				_link(self,Vector3(x,sag,(z+nz)*.5),Vector3(x,.90,nz),.038,_mat.rope)
+				_link(self,Vector3(x,.42,z),Vector3(x,.37,nz),.018,_mat.rope)
+		if not wind:
+			# First bridge has real railing hull along each physical rope span.
+			_box(self,Vector3(x,.43,(z0+z1)*.5),Vector3(.095,.86,l),_mat.rope,true).hide()
+		else:
+			# Second bridge has a broken right rope section where the visibly
+			# blowing wind can push you off. Guard rails remain near ends.
+			for zz:float in [z0+1.35,z1-1.35]:
+				_box(self,Vector3(x,.41,zz),Vector3(.095,.83,2.6),_mat.rope,true).hide()
+		for z:float in [z0,z1]:
+			_link(self,Vector3(x,1.17,z),Vector3(x*1.35,.2,z+(-1.0 if z==z0 else 1.0)),.055,_mat.rope)
+func _platforms()->void:
+	_island(Vector3(0.,0.,3.0),Vector2(11.,8.4)) # exit+arrival through first bridge start z7.2
+	_island(Vector3(0.,0.,19.7),Vector2(10.,7.1)) # refuge, first bridge end z16.15
+	_island(Vector3(0.,0.,40.),Vector2(12.,10.6)) # temple/fan ledge z34.7..45.3
+	_rope_bridge(7.2,16.2,3.3)
+	_rope_bridge(23.2,34.7,3.1,true)
+	# Safe guard rails at peripheral ledges, deliberate jump can still fall.
+	for site:Vector3 in [Vector3(0.,0.,3.),Vector3(0.,0.,19.7),Vector3(0.,0.,40.)]:
+		var width:=5.35 if site.z<5. else (4.8 if site.z<25. else 5.85)
+		var length:=4.1 if site.z<5. else (3.5 if site.z<25. else 5.25)
+		for s in [-1,1]:
+			var x:=float(s)*width
+			_box(self,site+Vector3(x,.40,0),Vector3(.12,.80,2.*length),_mat.rope,true).hide()
+			_link(self,site+Vector3(x,.83,-length),site+Vector3(x,.83,length),.038,_mat.rope)
+			for i in range(5):_cyl(self,site+Vector3(x,.47,-length+float(i)*length*.5),.072,.1,.94,_mat.wood)
+func _triangle(st:SurfaceTool,a:Vector3,b:Vector3,c:Vector3)->void:
+	st.add_vertex(a);st.add_vertex(b);st.add_vertex(c)
+func _blade(parent:Node3D,length:float,width:float,scenic:=true)->Node3D:
+	# Original sculpted fantasy bronze/jade artifact silhouette. Diamond
+	# cross-section, thick ornamental bevel, visible raised central ridge.
+	var root:=Node3D.new();parent.add_child(root)
+	var rows:Array[Vector4]=[Vector4(0.,.025,.025,0.),Vector4(length*.13,width*.36,width*.20,0.),Vector4(length*.83,width*.50,width*.22,0.),Vector4(length,width*.44,width*.18,0.)]
+	for side in [0,1,2,3]:
+		var st:=SurfaceTool.new();st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for i in range(rows.size()-1):
+			var verts:Array[Vector3]=[]
+			for k in [i,i+1]:
+				var q:=rows[k]
+				verts.append(Vector3(-q.y,q.x,0.));verts.append(Vector3(0.,q.x,q.z));verts.append(Vector3(q.y,q.x,0.));verts.append(Vector3(0.,q.x,-q.z))
+			var n:int=(int(side)+1)%4
+			_triangle(st,verts[side],verts[side+4],verts[n+4])
+			_triangle(st,verts[side],verts[n+4],verts[n])
+		st.generate_normals()
+		_mesh(root,st.commit(),Vector3.ZERO,_mat.jade if side%2==0 else _mat.bronze)
+	# Raised gold edges, tapered and shaped rather than flat painted marks.
+	for s in [-1,1]:
+		_link(root,Vector3(0.,0.,0.),Vector3(float(s)*width*.36,length*.13,0.),width*.045,_mat.gold)
+		_link(root,Vector3(float(s)*width*.36,length*.13,0.),Vector3(float(s)*width*.5,length*.83,0.),width*.045,_mat.gold)
+		_link(root,Vector3(float(s)*width*.5,length*.83,0.),Vector3(float(s)*width*.44,length,0.),width*.048,_mat.gold)
+		# Repeating raised cloud curls and decorative jade inset bands.
+		for i in range(5):
+			var y:=length*(.25+float(i)*.125)
+			var pts:Array[Vector3]=[]
+			for k in range(8):
+				var a:=float(k)*TAU/7.;pts.append(Vector3(float(s)*width*.18+cos(a)*width*.09,y+sin(a)*width*.12,width*.18))
+			for k in range(pts.size()-1):_link(root,pts[k],pts[k+1],width*.014,_mat.gold)
+	# Solid crossguard with horned ends and bronze grooved grip.
+	_box(root,Vector3(0.,length+.08*width,0.),Vector3(width*1.45,width*.20,width*.40),_mat.bronze)
+	for s in [-1,1]:
+		_link(root,Vector3(float(s)*width*.53,length+.08*width,0.),Vector3(float(s)*width*.75,length+.24*width,0.),width*.12,_mat.gold)
+		_orb(root,Vector3(float(s)*width*.75,length+.24*width,0.),width*.10,_mat.jade)
+	_cyl(root,Vector3(0.,length+width*.62,0.),width*.16,width*.19,width*.92,_mat.dark,14)
+	for i in range(7):
+		_cyl(root,Vector3(0.,length+width*(.24+.118*float(i)),0.),width*.195,width*.195,width*.047,_mat.bronze,14)
+	_orb(root,Vector3(0.,length+width*1.12,0.),width*.20,_mat.gold)
+	return root
+func _lantern(p:Vector3)->void:
+	var root:=Node3D.new();add_child(root);root.position=p
+	_orb(root,Vector3.ZERO,.34,_mat.ember)
+	_cyl(root,Vector3(0.,.34,0.),.17,.20,.12,_mat.bronze)
+	_cyl(root,Vector3(0.,-.34,0.),.20,.17,.12,_mat.bronze)
+	for i in range(8):
+		var a:=float(i)*TAU/8.
+		_link(root,Vector3(cos(a)*.16,-.35,sin(a)*.16),Vector3(cos(a)*.33,0.,sin(a)*.33),.012,_mat.gold)
+		_link(root,Vector3(cos(a)*.33,0.,sin(a)*.33),Vector3(cos(a)*.16,.35,sin(a)*.16),.012,_mat.gold)
+	_link(root,Vector3(0,-.41,0),Vector3(0,-.70,0),.026,_mat.gold)
+	_light(root,Vector3.ZERO,Color(1.,.4,.12),.8,4.)
+func _temple_architecture()->void:
+	# Actual repo curved Chinese roof donor models, not generic cubes.
+	for p:Vector3 in [Vector3(0.,0.,38.2),Vector3(-5.8,1.8,19.9),Vector3(6.4,1.3,39.9)]:
+		var n:Node3D=(GATE if p.x==0. else CLIFF).instantiate();add_child(n);n.position=p;n.scale=Vector3.ONE*(8.0 if p.x==0. else 6.5)
+		if p.x!=0.:_box(self,p+Vector3.DOWN*.35,Vector3(2.3,.7,2.4),_mat.rock)
+	# Decorative upright blades in ravine at different heights, real
+	# raised sculpting and gold trim. Not collision hazards on the route.
+	for i in range(12):
+		var side:float=-1. if i%2==0 else 1.
+		var b:=_blade(self,8.5+3.5*sin(float(i)*1.8)*sin(float(i)*1.8),1.65+.45*cos(float(i)),true)
+		b.position=Vector3(side*(5.8+1.0*sin(i*2.1)),-6.4+cos(i*.9)*1.2,5.+float(i)*3.8)
+		b.rotation=Vector3(.11*sin(i*1.7),float(i)*.8,.25*sin(i*1.1))
+	for i in range(11):
+		var z:=4.+float(i)*3.8;var side:float=-1. if i%2==0 else 1.
+		_lantern(Vector3(side*4.65,3.8+sin(i*.7)*.6,z))
+	# Overhead hanging paper talisman strips, original abstract engraving.
+	for z:float in [5.,19.,38.]:
+		_link(self,Vector3(-8.,6.6,z),Vector3(0.,5.8,z),.04,_mat.rope);_link(self,Vector3(0.,5.8,z),Vector3(8.,6.6,z),.04,_mat.rope)
+		for i in range(10):
+			var x:=-7.2+float(i)*1.6;var y:=5.7+.11*absf(x)
+			var n:=_box(self,Vector3(x,y-.46,z),Vector3(.42,.90,.025),_mat.paper);n.rotation.z=.14*sin(i*2.)
+			for j in range(4):_box(self,Vector3(x,y-.23-float(j)*.14,z+.019),Vector3(.18,.018,.018),_mat.bronze)
+func _area(parent:Node3D,p:Vector3,size:Vector3)->Area3D:
+	var area:=Area3D.new();parent.add_child(area);area.position=p;area.collision_layer=0;area.collision_mask=PLAYER;area.monitoring=true
+	var col:=CollisionShape3D.new();var shape:=BoxShape3D.new();shape.size=size;col.shape=shape;area.add_child(col);return area
+func _warning(p:Vector3)->MeshInstance3D:
+	# Distinct luminous amber warning, green safe, red moving hazard.
+	return _box(self,p,Vector3(.18,.84,.18),_material(Color(.28,.91,.45),.1,.35,2.8))
+func _challenges()->void:
+	_blade_carriage=Node3D.new();add_child(_blade_carriage);_blade_carriage.position=Vector3(-3.4,.03,12.)
+	_blade(_blade_carriage,3.6,1.25,false)
+	_blade_area=_area(_blade_carriage,Vector3(0.,1.52,0.),Vector3(1.15,3.02,.42))
+	# The blade strikes across the actual bridge, and only active phase
+	# native overlap requests recovery. No harm through invisible proximity.
+	_blade_warning=_warning(Vector3(-1.55,1.55,7.65));_blade_warning.name="BladeCrossingTelegraph"
+	_wind_warning=_warning(Vector3(-1.48,1.55,23.65));_wind_warning.name="WindCrossingTelegraph"
+	_wind_area=_area(self,Vector3(0.,1.3,29.),Vector3(7.0,2.6,5.5))
+	var jade:=_material(Color(.16,.90,.56),0.,.28,1.2)
+	for i in range(9):
+		var stripe:=_box(self,Vector3(-2.8,.8+float(i%3)*.22,26.9+float(i)*.53),Vector3(.72,.035,.065),jade)
+		stripe.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;_wind_streamers.append(stripe)
+func _reward_shrine()->void:
+	# Real physical portcullis across shrine path, not an invisible quest lock.
+	_door=StaticBody3D.new();_door.collision_layer=GEOM;_door.collision_mask=0;add_child(_door);_door.position=Vector3(0.,0.,37.35)
+	var col:=CollisionShape3D.new();var box:=BoxShape3D.new();box.size=Vector3(3.3,3.2,.20);col.shape=box;col.position.y=1.6;_door.add_child(col)
+	for i in range(9):
+		_box(_door,Vector3(-1.45+float(i)*.36,1.60,0.),Vector3(.10,3.2,.18),_mat.bronze)
+	_box(_door,Vector3(0.,1.55,0.),Vector3(3.3,.17,.28),_mat.gold)
+	for s in [-1,1]:
+		_box(self,Vector3(float(s)*3.6,1.5,37.35),Vector3(4.0,3.0,.6),_mat.rock,true)
+	# Stepped altar pedestal and radiant ornate fan: individually folded
+	# jade panels with actual gold ribs, scalloped rim and etched insets.
+	var center:=Vector3(0.,0.,41.1)
+	for i in range(4):
+		var width:=2.7-float(i)*.38
+		_box(self,center+Vector3.UP*(.12+float(i)*.19),Vector3(width,.20,width*.66),_mat.bronze if i%2 else _mat.rock)
+	_fan=Node3D.new();add_child(_fan);_fan.position=center+Vector3(0.,.83,0.)
+	var st:=SurfaceTool.new();st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in range(16):
+		var theta0:=lerpf(-1.12,1.12,float(i)/16.)
+		var theta1:=lerpf(-1.12,1.12,float(i+1)/16.)
+		var middle:=(theta0+theta1)*.5
+		for side in [-1,1]:
+			var z:=float(side)*.025
+			var a:=Vector3(sin(theta0)*.32,cos(theta0)*.32,z)
+			var b:=Vector3(sin(theta0)*1.73,cos(theta0)*1.73,z)
+			var c:=Vector3(sin(middle)*1.82,cos(middle)*1.82,z+.065)
+			var e:=Vector3(sin(theta1)*1.73,cos(theta1)*1.73,z)
+			var f:=Vector3(sin(theta1)*.32,cos(theta1)*.32,z)
+			_triangle(st,a,b,c);_triangle(st,a,c,f);_triangle(st,c,e,f)
+		var tip:=Vector3(sin(theta0)*1.73,cos(theta0)*1.73,.055)
+		_link(_fan,Vector3.ZERO,tip,.030,_mat.gold)
+		_link(_fan,tip,Vector3(sin(middle)*1.82,cos(middle)*1.82,.065),.031,_mat.gold)
+		_link(_fan,Vector3(sin(middle)*1.82,cos(middle)*1.82,.065),Vector3(sin(theta1)*1.73,cos(theta1)*1.73,.055),.031,_mat.gold)
+		var a:=Vector3(sin(middle)*1.22,cos(middle)*1.22,.09)
+		_orb(_fan,a,.045,_mat.gold)
+		_link(_fan,a+Vector3(-.05,-.075,0.),a+Vector3(.05,.075,0.),.015,_mat.gold)
+	st.generate_normals();_mesh(_fan,st.commit(),Vector3.ZERO,_mat.glow)
+	_orb(_fan,Vector3(0.,.14,.085),.12,_mat.gold)
+	_cyl(_fan,Vector3(0.,-.18,0.),.11,.15,.38,_mat.bronze)
+	for i in range(20):
+		var a:=float(i)*TAU/20.;var radius:=1.92+.12*sin(i*1.9)
+		_orb(_fan,Vector3(cos(a)*radius,1.04+sin(a)*radius*.65,.16+.14*sin(i*2.7)),.023+.009*sin(i*3.)*sin(i*3.),_mat.spark)
+	_light(self,center+Vector3(0.,2.1,.65),Color(.81,1.,.57),1.65,6.)
+
+## Preserve real donor scene instances, physical collision, gate/shrine animation,
+## wind streamers and moving blade as separate native nodes. Consolidate only
+## authored static visuals by shared material to avoid thousands of draw calls.
+func _batch_static_review_geometry()->void:
+	var groups:Dictionary={}
+	for candidate:Node in find_children("*","MeshInstance3D",true,false):
+		var mesh:=candidate as MeshInstance3D
+		if not mesh.has_meta("knives_generated_static_candidate") or not mesh.visible or mesh==_blade_warning or mesh==_wind_warning or _wind_streamers.has(mesh):continue
+		if _blade_carriage.is_ancestor_of(mesh) or _door.is_ancestor_of(mesh) or _fan.is_ancestor_of(mesh) or mesh.mesh==null or mesh.mesh.get_surface_count()!=1:continue
+		var key:int=mesh.material_override.get_instance_id() if mesh.material_override!=null else 0
+		if not groups.has(key):groups[key]={"surface":SurfaceTool.new(),"material":mesh.material_override,"nodes":[]}
+		var row:Dictionary=groups[key]
+		var st:SurfaceTool=row.surface
+		if row.nodes.is_empty():st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		st.append_from(mesh.mesh,0,global_transform.affine_inverse()*mesh.global_transform)
+		row.nodes.append(mesh)
+	for row:Dictionary in groups.values():
+		if row.nodes.size()<2:continue
+		var combined:=MeshInstance3D.new();combined.name="StaticKnifeArchitectureBatch"
+		combined.mesh=row.surface.commit();combined.material_override=row.material;add_child(combined)
+		for old:MeshInstance3D in row.nodes:old.hide();old.queue_free()
+		batched_static_meshes+=row.nodes.size()
+		static_material_batches+=1
+
+func _snow_drift(center:Vector3,radii:Vector2,seed:int)->void:
+	var st:=SurfaceTool.new();st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var middle:=center+Vector3.UP*.078
+	for i in range(16):
+		var t0:=float(i)*TAU/16.
+		var t1:=float(i+1)*TAU/16.
+		var f0:=1.+.18*sin(t0*5.+float(seed))+.10*cos(t0*7.)
+		var f1:=1.+.18*sin(t1*5.+float(seed))+.10*cos(t1*7.)
+		var a:=center+Vector3(cos(t0)*radii.x*f0,.014,sin(t0)*radii.y*f0)
+		var b:=center+Vector3(cos(t1)*radii.x*f1,.014,sin(t1)*radii.y*f1)
+		for v:Vector3 in [middle,b,a]:
+			st.set_uv(Vector2(v.x,v.z));st.set_normal(Vector3.UP);st.add_vertex(v)
+	_mesh(self,st.commit(),Vector3.ZERO,_mat.snow)

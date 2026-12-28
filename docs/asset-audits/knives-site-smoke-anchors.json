@@ -1,0 +1,19 @@
+{
+ "status":"visual-only candidate; not placed or activated",
+ "site":"mountain_of_knives",
+ "world_xyz":true,
+ "map_markers":false,
+ "collision":false,
+ "origin":[-100.25,112.30182,-616.5],
+ "yaw_degrees":195,
+ "floor_offset_m":0.30,
+ "suggested_wisps":[
+  {"route_station":8,"world":[-89.5,97.26160889,-565.0],"native_floor":96.96160889,"route_lateral_m":2.5,"major_tree_rock_root_distance_m":11.740},
+  {"route_station":25,"world":[-94.5,99.13000183,-572.5],"native_floor":98.83000183,"route_lateral_m":2.121,"major_tree_rock_root_distance_m":3.526},
+  {"route_station":48,"world":[-89.5,104.10143738,-584.0],"native_floor":103.80143738,"route_lateral_m":2.5,"major_tree_rock_root_distance_m":4.110},
+  {"route_station":72,"world":[-89.5,109.18313293,-596.0],"native_floor":108.88313293,"route_lateral_m":2.5,"major_tree_rock_root_distance_m":4.648},
+  {"route_station":94,"world":[-90.5,114.30313568,-607.0],"native_floor":114.00313568,"route_lateral_m":2.5,"major_tree_rock_root_distance_m":1.699},
+  {"route_station":112,"world":[-95.0,112.99376373,-617.5],"native_floor":112.69376373,"route_lateral_m":2.5,"major_tree_rock_root_distance_m":3.527}
+ ],
+ "limitations":"Native floor ray samples and retained major roots; live wind/fog/line-of-sight, VFX volume and actual encounter coexistence still need review."
+}

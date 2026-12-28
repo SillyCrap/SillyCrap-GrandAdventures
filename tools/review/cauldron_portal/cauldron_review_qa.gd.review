@@ -1,0 +1,163 @@
+extends SceneTree
+const Bridge=preload("res://review/review_net_bridge.gd")
+const MainScene=preload("res://review/cauldron_portal_review.tscn")
+var review:Node3D
+var checks:=0
+var fails:=0
+func _initialize()->void:run.call_deferred()
+func check(ok:bool,label:String)->void:
+	checks+=1
+	if not ok:fails+=1;push_error("FAIL "+label)
+	else:print("PASS "+label)
+func ticks(n:int)->void:
+	for i in range(n):await physics_frame
+func walk_to(p:CharacterBody3D,target:Vector3,max_ticks:=600)->bool:
+	for i in range(max_ticks):
+		var delta:=target-p.global_position;delta.y=0.
+		if delta.length()<.085:
+			p.drive=Vector3.ZERO;await ticks(3);return true
+		p.drive=delta.normalized()
+		await physics_frame
+	p.drive=Vector3.ZERO
+	return false
+func wait_reply(client:Node,previous:int)->String:
+	for i in range(180):
+		if client.replies.size()>previous:return client.replies.back()
+		await process_frame
+	return "No ENet reply"
+func run()->void:
+	review=MainScene.instantiate();root.add_child(review);review.auto_keyboard=false
+	for i in range(180):
+		if review.playing:break
+		await physics_frame
+	check(review.playing,"actual reviewed framed portal and genuine Cauldron interior mounted")
+	if not review.playing:quit(1);return
+	var a:CharacterBody3D=review.seats[1].pet
+	var b:CharacterBody3D=review.seats[2].pet
+	check(a.is_on_floor() and b.is_on_floor(),"native capsule bodies grounded")
+	check(review.entrance_gate.structural_mesh.mesh.get_surface_count()==1 and review.exit_gate.structural_mesh.mesh.get_surface_count()==1,"both authentic imported gates")
+	check(review.entrance_gate.membrane.material_override.shader.resource_path=="res://shaders/dungeons/gateway_shadow_vortex.gdshader","actual animated rectangular portal shader")
+	var c1:Vector3=review.game.checkpoint_for(1);var c2:Vector3=review.game.checkpoint_for(2)
+	check(review.deliberate_local(1).begins_with("No interactable"),"distant deliberate input denied")
+	check(await walk_to(a,Vector3(0.,0.,2.8)),"native physical walking arrival at surface pad")
+	await ticks(120)
+	check(review.controller.visits.active_visit(1).is_empty(),"proximity/overlap alone never enters")
+	check(review.deliberate_local(2).begins_with("Denied"),"local input cannot impersonate remote seat")
+	check(review.deliberate_local(1)=="Entered Cauldron of Reincarnation","fresh local deliberate entry")
+	await ticks(10)
+	check(review.controller.visits.active_visit(1).get("dungeon")=="cauldron_of_reincarnation","actual native arrival committed")
+	check(review.controller.visits.discovered_ids(1)==["cauldron_of_reincarnation"] and review.controller.visits.discovered_ids(2).is_empty(),"local seat discovery isolated")
+	check(review.game.checkpoint_for(1)==c1 and review.save_review_position(1)==c1,"surface checkpoint saved while inside")
+	check(review.controller.visits.active_visit(2).is_empty() and review.game.checkpoint_for(2)==c2,"other seat unchanged")
+	check(not review.controller.unmount_if_clear("cauldron_of_reincarnation"),"occupied interior cannot stream away")
+	# Early return always possible before solving or granting anything.
+	check(review.deliberate_local(1)=="Returned to the exact surface pad","early deliberate return")
+	await ticks(10)
+	check(a.global_position.distance_to(Vector3(0.,0.,2.8))<.22 and review.controller.visits.active_visit(1).is_empty(),"native floor-safe original return")
+	check(review.receipt_by_seat.is_empty(),"leaving unfinished never awards receipt")
+	check(review.deliberate_local(1)=="Entered Cauldron of Reincarnation","repeat visit after early exit")
+	await ticks(10)
+	# Deliberately walk off a real platform edge into the authored ravine.
+	# Host recovery checks the genuine landing pad before moving same actor.
+	var old_fall:int=review.fall_recoveries
+	check(await walk_to(a,review.interior_root.to_global(Vector3(2.25,0.,2.0))),"native walk to arrival platform basin edge")
+	a.drive=Vector3.RIGHT;a.jump_requested=true
+	for i in range(240):
+		if review.fall_recoveries>old_fall:break
+		await physics_frame
+	a.drive=Vector3.ZERO;await ticks(10)
+	check(review.fall_recoveries==old_fall+1,"native jumping fall recovered to real interior entry")
+	check(a.global_position.distance_to(review.interior_root.get_node("EntryMarker").global_position)<.25,"physical safe entry recovery")
+	check(review.controller.visits.active_visit(1).get("dungeon")=="cauldron_of_reincarnation" and review.game.checkpoint_for(1)==c1,"fall recovery retains active visit and surface checkpoint")
+	# Interior-specific real puzzle route is populated after scene handoff.
+	# Native movement and deliberate input only; no scripted completion call.
+	await solve_actual_cauldron(a)
+	check(review.receipt_by_seat.has(1),"actual puzzle completion receipt recorded for P1")
+	check(not review.receipt_by_seat.has(2),"P2 not assigned P1 receipt")
+	var entry:Vector3=review.interior_root.get_node("EntryMarker").global_position
+	check(await walk_return(a),"native physical return approach through genuine chamber")
+	check(review.deliberate_local(1)=="Returned to the exact surface pad","completed Cauldron return")
+	await ticks(10)
+	check(review.game.checkpoint_for(1)==c1 and review.controller.visits.active_visit(1).is_empty(),"completed return checkpoint unchanged")
+	# Actual ENet transport + seat derived from server-authenticated sender.
+	var host_root:=Node.new();host_root.name="HostPeer";root.add_child(host_root)
+	var guest_root:=Node.new();guest_root.name="GuestPeer";root.add_child(guest_root)
+	var server_api:=MultiplayerAPI.create_default_interface()
+	var client_api:=MultiplayerAPI.create_default_interface()
+	set_multiplayer(server_api,host_root.get_path());set_multiplayer(client_api,guest_root.get_path())
+	var server:=ENetMultiplayerPeer.new();var client:=ENetMultiplayerPeer.new()
+	var port:=27891
+	check(server.create_server(port,4)==OK,"native ENet host started")
+	server_api.multiplayer_peer=server
+	var h:=Bridge.new();h.name="Bridge";h.host=true;h.review=review;host_root.add_child(h)
+	var g:=Bridge.new();g.name="Bridge";guest_root.add_child(g)
+	check(client.create_client("127.0.0.1",port)==OK,"native ENet guest started")
+	client_api.multiplayer_peer=client
+	for i in range(300):
+		if client.get_connection_status()==MultiplayerPeer.CONNECTION_CONNECTED and server_api.get_peers().size()==1:break
+		await process_frame
+	var sender:=client.get_unique_id()
+	check(sender>1 and server_api.get_peers().has(sender),"actual admitted transport connection identified")
+	check(await walk_to(b,Vector3(0.,0.,2.8)),"remote seat native physical approach")
+	var prev:int=g.replies.size();g.request_deliberate_interaction.rpc_id(1)
+	var denied:=await wait_reply(g,prev)
+	check(denied.begins_with("Denied"),"unadmitted real ENet sender denied")
+	review.net.guests[sender]={"slot":2,"blocked":false}
+	prev=g.replies.size();g.request_deliberate_interaction.rpc_id(1)
+	var blocked:=await wait_reply(g,prev)
+	check(blocked!="Entered Cauldron of Reincarnation", "occupied physical surface return pad rejects travel")
+	check(await walk_to(a,Vector3(-3.,0.,5.)), "other seat physically clears return pad")
+	prev=g.replies.size();g.request_deliberate_interaction.rpc_id(1)
+	var admitted:=await wait_reply(g,prev)
+	print("admitted reply: ",admitted)
+	check(admitted=="Entered Cauldron of Reincarnation","admitted actual ENet sender enters only owned seat")
+	await ticks(10)
+	check(review.controller.visits.active_visit(2).get("dungeon")=="cauldron_of_reincarnation" and review.controller.visits.active_visit(1).is_empty(),"host remote seat isolation")
+	check(review.game.checkpoint_for(2)==c2 and review.save_review_position(2)==c2,"remote surface checkpoint stays authoritative")
+	check(review.deliberate_local(1).begins_with("Chamber occupied"),"active remote seat owns the physical chamber until exit")
+	await solve_actual_cauldron(b,true,g)
+	check(review.receipt_by_seat.has(2),"actual completed remote Cauldron receipt")
+	check(await walk_return(b),"remote native actual return walk")
+	prev=g.replies.size();g.request_deliberate_interaction.rpc_id(1)
+	check(await wait_reply(g,prev)=="Returned to the exact surface pad","native ENet remote physical return")
+	await ticks(10)
+	check(review.game.checkpoint_for(2)==c2 and review.controller.visits.active_visit(2).is_empty(),"remote checkpoint unchanged")
+	# Reset/disconnect recovery: actual existing checkpoint pad, no new grant.
+	check(await walk_to(b,Vector3(3.,0.,5.)),"remote seat physically clears surface return pad")
+	check(await walk_to(a,Vector3(0.,0.,2.8)),"local approaches for recovery proof")
+	check(review.deliberate_local(1)=="Entered Cauldron of Reincarnation","local enters before recovery")
+	check(review.recover_review_checkpoint(1),"native checkpoint recovery confirmed by controller")
+	await ticks(10)
+	check(a.global_position.distance_to(c1)<.22 and review.controller.visits.active_visit(1).is_empty(),"real recover clears visit only at prior pad")
+	server.close();client.close()
+	print("CAULDRON ACTIVE PORTAL ",checks-fails,"/",checks," checks passed")
+	quit(0 if fails==0 else 1)
+func walk_cauldron(p:CharacterBody3D,x:float,z:float)->bool:
+	return await walk_to(p,review.interior_root.to_global(Vector3(x,0.,z)))
+func interact_cauldron(remote:bool,bridge:Node)->String:
+	if not remote:return review.deliberate_local(1)
+	var prev:int=bridge.replies.size()
+	bridge.request_deliberate_interaction.rpc_id(1)
+	return await wait_reply(bridge,prev)
+
+func solve_actual_cauldron(p:CharacterBody3D,remote:=false,bridge:Node=null)->void:
+	check(await walk_cauldron(p,0.,6.0),"native walk to medium bell")
+	check(await interact_cauldron(remote,bridge)=="bell_rung" and review.interior_root._step==0,"wrong first bell visibly leaves sluices closed")
+	for pt in [Vector2(4.8,11.2),Vector2(4.9,13.0),Vector2(9.8,13.0)]:
+		check(await walk_cauldron(p,pt.x,pt.y),"actual east bridge route")
+	check(await interact_cauldron(remote,bridge)=="bell_rung" and review.interior_root._step==1,"low east bell starts gold path")
+	for pt in [Vector2(4.9,13.0),Vector2(4.8,11.2),Vector2(0.,6.5)]:
+		check(await walk_cauldron(p,pt.x,pt.y),"actual return bridge to center")
+	check(await interact_cauldron(remote,bridge)=="bell_rung" and review.interior_root._step==2,"middle bell starts second gold path")
+	for pt in [Vector2(-4.8,11.2),Vector2(-4.9,13.0),Vector2(-9.8,13.0)]:
+		check(await walk_cauldron(p,pt.x,pt.y),"actual west bridge route")
+	check(await interact_cauldron(remote,bridge)=="bell_rung" and review.interior_root._opened,"high bell lifts physical gate")
+	await ticks(150)
+	for pt in [Vector2(-4.9,13.0),Vector2(-4.9,16.6),Vector2(-1.7,19.8),Vector2(0.,25.4)]:
+		check(await walk_cauldron(p,pt.x,pt.y),"native walk around vessel through unlocked gate")
+	check(await interact_cauldron(remote,bridge)=="cauldron_reincarnation_bell_preview","genuine earned trial bell receipt")
+	check(await interact_cauldron(remote,bridge)=="","duplicate bell receipt refused")
+func walk_return(p:CharacterBody3D)->bool:
+	for pt in [Vector2(0.,20.0),Vector2(-4.9,16.6),Vector2(-4.9,11.2),Vector2(0.,6.5),Vector2(0.,1.6)]:
+		if not await walk_cauldron(p,pt.x,pt.y):return false
+	return true

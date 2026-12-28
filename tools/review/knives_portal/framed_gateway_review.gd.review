@@ -1,0 +1,76 @@
+extends Node3D
+## Real externalized static architecture; only the review's native collision
+## is generated here. An approved production site should use optimized
+## collision and local physical placement reviewed against the world.
+const GATE_PATH = "res://assets/models/dungeons/hidden_paifang/hidden_paifang.gltf"
+const VORTEX = preload("res://shaders/dungeons/gateway_shadow_vortex.gdshader")
+var architecture: Node3D
+var structural_mesh: MeshInstance3D
+var structural_body: StaticBody3D
+var membrane: MeshInstance3D
+var bolts: Array[MeshInstance3D] = []
+var phase:=0.0
+func build_architecture() -> bool:
+	if ResourceLoader.exists(GATE_PATH,"PackedScene"):
+		var packed := load(GATE_PATH) as PackedScene
+		if packed!=null:architecture=packed.instantiate()
+	if architecture==null:
+		var doc := GLTFDocument.new()
+		var state := GLTFState.new()
+		if doc.append_from_file(GATE_PATH,state)!=OK:return false
+		architecture=doc.generate_scene(state)
+	if architecture==null:return false
+	add_child(architecture)
+	var meshes:=architecture.find_children("*","MeshInstance3D",true,false)
+	if meshes.size()!=1:return false
+	structural_mesh=meshes[0] as MeshInstance3D
+	structural_body=StaticBody3D.new();structural_body.name="NativeStructuralReviewCollision"
+	add_child(structural_body)
+	structural_body.global_transform=structural_mesh.global_transform
+	var shape:=CollisionShape3D.new();shape.shape=structural_mesh.mesh.create_trimesh_shape();structural_body.add_child(shape)
+	structural_body.collision_layer=1;structural_body.collision_mask=0
+	return true
+func install_frame_membrane(visual:Node3D, marker_offset:Vector3) -> bool:
+	# The controller still owns the render-only visual; replace its generic
+	# aperture with the inspected shape of the real sculpt. No collision here.
+	if not is_instance_valid(visual) or not "surface" in visual or not is_instance_valid(visual.surface):return false
+	membrane=visual.surface
+	var quad:=QuadMesh.new();quad.size=Vector2(3.26,3.07)
+	membrane.mesh=quad
+	membrane.position=Vector3(0.,2.025,-.11)-marker_offset
+	var m:=ShaderMaterial.new();m.shader=VORTEX;m.set_shader_parameter("pattern_seed",1.731);membrane.material_override=m
+	membrane.visibility_range_end=30.0
+	return true
+func _tube_segment(st:SurfaceTool,a:Vector3,b:Vector3,r:float)->void:
+	var axis:Vector3=(b-a).normalized()
+	var u:Vector3=axis.cross(Vector3.UP)
+	if u.length()<.1:u=axis.cross(Vector3.RIGHT)
+	u=u.normalized();var v:=axis.cross(u).normalized()
+	for i in range(6):
+		var a0:=TAU*float(i)/6.;var a1:=TAU*float(i+1)/6.
+		var r0:Vector3=(u*cos(a0)+v*sin(a0))*r
+		var r1:Vector3=(u*cos(a1)+v*sin(a1))*r
+		for point in [a+r0,b+r0,b+r1,a+r0,b+r1,a+r1]:st.add_vertex(point)
+func _arc(points:Array[Vector3],color:Color,seed:int)->void:
+	var rng:=RandomNumberGenerator.new();rng.seed=seed
+	var st:=SurfaceTool.new();st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in range(points.size()-1):
+		var a:=points[i];var b:=points[i+1];var middle:=a.lerp(b,.5)+Vector3(rng.randf_range(-.09,.09),rng.randf_range(-.085,.085),.02)
+		_tube_segment(st,a,middle,.010);_tube_segment(st,middle,b,.010)
+		if i%2==0:
+			_tube_segment(st,middle,middle+Vector3(rng.randf_range(-.23,.23),rng.randf_range(.15,.28),.02),.005)
+	st.generate_normals()
+	var node:=MeshInstance3D.new();node.mesh=st.commit()
+	var m:=StandardMaterial3D.new();m.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED;m.albedo_color=color;m.emission_enabled=true;m.emission=color;m.emission_energy_multiplier=2.8
+	node.material_override=m;node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;node.visibility_range_end=25.;add_child(node);bolts.append(node)
+func build_arcs()->void:
+	# Genuine localized geometry across the sculpted pillars; no collision.
+	_arc([Vector3(-2.25,3.5,.66),Vector3(-1.9,2.85,.8),Vector3(-1.40,2.4,.81),Vector3(-.83,2.5,.78),Vector3(-.13,2.12,.75)],Color(1.,.12,.66),21)
+	_arc([Vector3(2.,4.23,.84),Vector3(1.65,3.82,.8),Vector3(1.25,3.38,.7),Vector3(.7,2.65,.62)],Color(.08,1.,.42),51)
+	_arc([Vector3(-3.35,1.54,.58),Vector3(-2.68,1.22,.71),Vector3(-1.97,1.67,.82),Vector3(-1.26,1.25,.73),Vector3(-.82,.72,.61)],Color(.08,1.,.42),83)
+	_arc([Vector3(.26,1.65,.76),Vector3(.97,1.61,.71),Vector3(1.48,2.11,.73),Vector3(2.16,1.8,.83),Vector3(2.85,2.44,.63)],Color(1.,.12,.66),43)
+func _process(dt:float)->void:
+	phase+=dt
+	for i in range(bolts.size()):
+		var m:=bolts[i].material_override as StandardMaterial3D
+		m.emission_energy_multiplier=1.1+1.6*pow(.5+.5*sin(phase*3.0+float(i)*1.7),3.)
