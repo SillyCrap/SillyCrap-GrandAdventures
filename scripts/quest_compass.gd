@@ -1,5 +1,5 @@
 extends Node3D
-## A collected torn map, brought out as a little physical compass. Per local seat,
+## A purchased travel map, brought out as a little physical compass. Per local seat,
 ## no HUD. Consumable stock is separate from permanent story discoveries;
 ## it only points at genuine active objectives.
 const ROCCO := preload("res://scripts/rocco_bell_quest.gd")
@@ -13,6 +13,8 @@ var _stocks := {}
 # Lifetime purchased credits belong to numbered seats; they never discover story scraps.
 const MAX_PURCHASED := 2147483647
 var _purchased := {}
+# Historical acquisition records are carried only to validate pre-correction saves.
+# They never generate a new usable credit or a world pickup.
 var _credited := 0
 var _collected := {}
 var _pickups := {}
@@ -34,11 +36,6 @@ func clear_remote_view() -> void:
 func apply_remote_view(row: Dictionary) -> void:
 	if not is_instance_valid(main) or not main.guest:return
 	_remote_view=row.duplicate(true)
-	var collected:Array=row.get("collected",[])
-	for id in _pickups.keys():
-		if id in collected:
-			_pickups[id].queue_free()
-			_pickups.erase(id)
 
 func projection_for(slot: int) -> Dictionary:
 	var options:Array[String]=[]
@@ -66,15 +63,18 @@ func _update_guest_marker()->void:
 	if not is_instance_valid(_guest_marker):_guest_marker=_make_marker(1)
 	_update_marker(_guest_marker,pl.pet,_remote_view.target,1,true)
 
-# Stable IDs at actual town residents' walkable home positions. Extra slips
-# are ordinary travel paper, not the three permanent pieces of the old map.
-const PICKUP_ANCHORS := {
+# These former free-paper IDs are accepted ONLY as historical save records.
+# They are not placement anchors and never authorize a new pickup.
+const LEGACY_PICKUP_IDS := {
 	"lantern-market": "Rusty", "lantern-terrace": "Granny Ram",
 	"jade-market": "Stallkeeper Lan", "jade-camp": "Dusty the Wanderer",
 	"lantern-pass": "Lantern Seller Mei", "lantern-inn": "Innkeeper Bo",
 	"monastery": "Sister Dawa", "monastery-abbot": "Abbot Gyal",
 	"bear-summit": "Ringside Rocco",
 }
+# Keep the original name for the existing LAN wire validator. It now
+# validates historical IDs only; no code uses these as placement anchors.
+const PICKUP_ANCHORS := LEGACY_PICKUP_IDS
 
 func available_fragments(slot: int = 1) -> int:
 	return int(_remote_view.get("count",0)) if _guest_local_slot(slot) else (0 if is_instance_valid(main) and main.guest else int(_stocks.get(slot, 0)))
@@ -106,11 +106,10 @@ func _safe_count(value: Variant, cap: int) -> int:
 		return 0
 	return int(clampf(float(value), 0.0, float(cap)))
 
-func credit_story(index: int, collector) -> void:
-	if not is_instance_valid(main) or main.guest:return
-	if index >= 0 and index < 3 and not (_credited & (1 << index)):
-		_credited |= 1 << index
-		_credit(_owner_slot(collector))
+## The permanent old-map discovery remains in Story, not the usable pouch.
+## Existing Story callers deliberately cannot grant a free consumable.
+func credit_story(_index: int, _collector) -> void:
+	pass
 
 func to_save() -> Dictionary:
 	if is_instance_valid(main) and main.guest:return {}
@@ -126,7 +125,7 @@ func to_save() -> Dictionary:
 	for slot in range(1,6):
 		stocks[str(slot)] = available_fragments(slot)
 		purchased[str(slot)] = int(_purchased.get(slot, 0))
-	return {"stocks": stocks, "purchased": purchased, "credited": _credited, "collected": _collected.keys(), "tracked": tracked}
+	return {"stocks": stocks, "purchased": purchased, "credited": _credited, "collected": _collected.keys(), "tracked": tracked, "purchase_only": true}
 
 func restore(data, legacy_mask: int) -> void:
 	if is_instance_valid(main) and main.guest:return
@@ -134,15 +133,20 @@ func restore(data, legacy_mask: int) -> void:
 		clear_quest(slot)
 	_pending.clear()
 	_collected.clear()
-	_credited = legacy_mask & 7
+	_credited = 0
 	_stocks.clear()
 	_purchased.clear()
 	if data is Dictionary and (data.has("stock") or data.has("stocks")):
-		_credited |= int(data.get("credited", 0)) & 7
+		# On migration only, retain already-recorded finite credits to bound old
+		# inventory. Never invent stock from a story mask, and never enlarge
+		# the allowance behind an already migrated purchase-only save.
+		_credited = int(data.get("credited", 0)) & 7
+		if data.get("purchase_only", false) != true:
+			_credited |= legacy_mask & 7
 		var taken = data.get("collected", [])
 		if taken is Array:
 			for id in taken:
-				if id is String and PICKUP_ANCHORS.has(id):
+				if id is String and LEGACY_PICKUP_IDS.has(id):
 					_collected[id] = true
 		var credits := _collected.size()
 		for i in 3:
@@ -168,72 +172,21 @@ func restore(data, legacy_mask: int) -> void:
 				var slot := int(key)
 				if slot >= 1 and slot <= 5 and tracked[key] in IDS:
 					_pending[slot] = tracked[key]
-	else:
-		# Existing saves already found story scraps, so grant each once.
-		for i in 3:
-			if _credited & (1 << i):
-				_credit(1)
-	_refresh_pickups()
+	# Saves with no serialized guide inventory do not receive free stock merely
+	# because they already contain permanent story discoveries.
+	_clear_legacy_pickups()
 
-func _refresh_pickups() -> void:
-	for id in _pickups.keys():
-		if _collected.has(id):
-			_pickups[id].queue_free()
-			_pickups.erase(id)
-	_build_pickups.call_deferred()
-
-func _build_pickups() -> void:
-	if not is_instance_valid(main) or not is_instance_valid(main.folk):
-		return
-	for id in PICKUP_ANCHORS:
-		if _collected.has(id) or _pickups.has(id) or (main.guest and id in _remote_view.get("collected",[])):
-			continue
-		var npc = main.folk.by_name.get(PICKUP_ANCHORS[id])
-		if not _live(npc):
-			continue
-		var a := Area3D.new()
-		a.name = "TravelFragment_" + id
-		a.collision_layer = 0
-		a.collision_mask = 1
-		add_child(a)
-		a.global_position = npc.home + Vector3(0, .85, 0)
-		a.set_meta("home", a.global_position)
-		var cs := CollisionShape3D.new()
-		var sphere := SphereShape3D.new()
-		sphere.radius = .85
-		cs.shape = sphere
-		a.add_child(cs)
-		var quad := QuadMesh.new()
-		quad.size = Vector2(.68, .56)
-		var material := StandardMaterial3D.new()
-		material.albedo_texture = load("res://assets/textures/map_piece_2.png")
-		material.albedo_color = Color(.90,.78,.52)
-		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-		material.alpha_scissor_threshold = .4
-		material.cull_mode = BaseMaterial3D.CULL_DISABLED
-		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		_part(a,quad,material,Vector3.ZERO).name = "TravelPaper"
-		a.body_entered.connect(_collect.bind(id))
-		_pickups[id] = a
-
-func _collect(body, id: String) -> void:
-	if not body is Pet or not main.is_playing() or main.guest or _collected.has(id) or not _pickups.has(id):
-		return
-	var owner := _owner_slot(body)
-	if owner == 0 or body.puppet or body.fainted or body.bubble_visit != null:
-		return
-	_collected[id] = true
-	_credit(owner)
-	_pickups[id].queue_free()
-	_pickups.erase(id)
-	main._flash("Found a travel map fragment! Use it from your inventory.")
-
+func _clear_legacy_pickups() -> void:
+	for a in _pickups.values():
+		if is_instance_valid(a):
+			a.queue_free()
+	_pickups.clear()
 
 func setup(game):
 	main = game
 	name = "QuestCompass"
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	_build_pickups.call_deferred()
+	_clear_legacy_pickups()
 	return self
 
 func _seat(slot: int):
@@ -390,12 +343,6 @@ func _process(dt: float) -> void:
 	_clock += dt
 	if main.guest:
 		_update_guest_marker();return
-	if main.is_playing() and not main.guest:
-		for id in _pickups:
-			var a: Area3D = _pickups[id]
-			if _live(a):
-				a.position.y = a.get_meta("home").y + sin(_clock * 1.7 + float(id.hash() % 23)) * .12
-				a.rotation.y += dt * .65
 	if main.is_playing() and not main.guest:
 		for slot in _pending.keys():
 			var id: String = _pending[slot]

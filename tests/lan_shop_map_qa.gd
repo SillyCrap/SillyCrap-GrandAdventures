@@ -161,6 +161,7 @@ func run():
 	var map_id="Wrong-Way Ren::market_map"
 	var tea_id="Mugsy::market_tea"
 	if role=="host":
+		check(compass._pickups.is_empty() and compass.find_children("TravelFragment_*","",true,false).is_empty(),"host never spawns free travel paper")
 		check(net.host(),"real ENet host");mark("server")
 		check(await wait_for(func():return board.player(2)!=null),"real numbered guest admitted")
 		var p=board.player(2).pet
@@ -202,6 +203,7 @@ func run():
 		check(await wait_for(func():return exists("server")),"host ready")
 		check(net.join("127.0.0.1"),"actual ENet loopback connect")
 		check(await wait_for(func():return net.is_guest() and compass.guest_ready() and exists("ren")),"private projection ready")
+		check(compass._pickups.is_empty() and compass.find_children("TravelFragment_*","",true,false).is_empty(),"guest projection never spawns free travel paper")
 		check(await wait_for(func():return net.guest_shop_status("Wrong-Way Ren","market_map").get("quantity",-1)==1),"guest sees only nearby last stock before purchase")
 		check(compass.available_fragments(1)==0 and compass.available_fragments(2)==0 and compass.saved_quest(1)=="" and not is_instance_valid(compass._guest_marker),"no handholding, no other seat inventory")
 		Input.action_press("p1_interact");await create_timer(.16).timeout;Input.action_release("p1_interact")

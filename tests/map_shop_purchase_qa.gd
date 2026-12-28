@@ -57,6 +57,7 @@ func run() -> void:
 		quit(1);return
 	check(ledger.status(id).quantity==4 and not ledger._catalog[id].stealable and ledger.status(city_id).quantity==4 and not ledger._catalog[city_id].stealable,"both existing map stores are protected at 2 gold")
 	check(ledger._catalog[id].price==2 and ledger._catalog[city_id].price==2 and m.story.save_map()==0 and compass.available_fragments(2)==0,"new campaign has no discovery or usable credit")
+	check(compass._pickups.is_empty() and compass.find_children("TravelFragment_*","",true,false).is_empty(),"no free travel paper appears at town anchors")
 	check(not m.folk.sell_as(vendor,"market_map",p2) and g.gold_for(2)==20,"remote purchase denied")
 	p2.global_position=vendor.global_position+Vector3(.5,0,0)
 	m.guest=true
@@ -106,14 +107,17 @@ func run() -> void:
 	g.add_gold(2,1)
 	buy(city_vendor,p1)
 	check(compass.available_fragments(1)==1 and compass.available_fragments(2)==6 and g.gold_for(1)==0,"P1 purchased credit independently")
+	var before_story2: int=compass.available_fragments(2)
+	m.story._take(m.story.pieces[0],p2)
+	check(m.story.found==1 and compass.available_fragments(2)==before_story2 and compass._credited==0,"real story discovery never awards a consumable map")
 	var bits: int=m.story.save_map()
 	var saver=load("res://scripts/save_game.gd")
 	check(saver.save(m,"user://map-shop-purchase.json"),"real save")
 	var data=JSON.parse_string(FileAccess.get_file_as_string("user://map-shop-purchase.json"))
-	check(data.quest_compass_inventory.purchased["1"]==1 and data.quest_compass_inventory.purchased["2"]==7 and data.quest_compass_inventory.stocks["2"]==6 and data.quest_compass_inventory.tracked["2"]=="story","save records lifetime paid credits and spent guide independently")
+	check(data.quest_compass_inventory.purchased["1"]==1 and data.quest_compass_inventory.purchased["2"]==7 and data.quest_compass_inventory.stocks["2"]==6 and data.quest_compass_inventory.tracked["2"]=="story" and data.quest_compass_inventory.purchase_only,"save records lifetime paid credits and spent guide independently")
 	check(saver.load_into(m,"user://map-shop-purchase.json"),"real load")
 	check(compass.available_fragments(1)==1 and compass.available_fragments(2)==6 and compass.saved_quest(2)=="story" and g.gold_for(2)==14 and ledger.status(city_id).quantity==2 and ledger.status(id).quantity==2,"load preserves both stores, gold, inventory and paid selection")
-	check(m.story.save_map()==bits and compass._collected.is_empty(),"no story or free pickup unlocked by save")
+	check(m.story.save_map()==bits and compass._collected.is_empty() and compass._credited==0 and compass.find_children("TravelFragment_*","",true,false).is_empty(),"permanent story progress survives but no free pickup returns after save/load")
 	var clean: Dictionary=compass.to_save()
 	var forged=clean.duplicate(true)
 	forged.stocks["1"]=7
