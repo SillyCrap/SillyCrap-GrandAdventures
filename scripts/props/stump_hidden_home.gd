@@ -10,6 +10,7 @@ var stone: StandardMaterial3D
 var soot: StandardMaterial3D
 var gold: StandardMaterial3D
 var house_glass: ShaderMaterial
+var _static_detail_finishes: Array[Material] = []
 
 func build() -> Node3D:
 	name="StifflesAndLarryHiddenHome"
@@ -67,7 +68,7 @@ func _collect_for_bake(node: Node3D, frame: Transform3D,batches: Dictionary,mesh
 		if not child is Node3D: continue
 		var local: Transform3D=frame*child.transform
 		var mesh:=child as MeshInstance3D
-		if mesh and mesh.mesh and mesh.material_override in [bark,snow,oak,trim,stone,soot,gold]:
+		if mesh and mesh.mesh and (mesh.material_override in [bark,snow,oak,trim,stone,soot,gold] or mesh.material_override in _static_detail_finishes):
 			var key:Material=mesh.material_override
 			if not batches.has(key):
 				var st:=SurfaceTool.new()
@@ -258,6 +259,7 @@ func _snow_mantle(trunk:Vector3)->void:
 	cap.name="DeepScallopedStumpSnow"
 	var ice:=_paint(Color("#d3e7ed"),.25)
 	ice.metallic=.08
+	_static_detail_finishes.append(ice)  # fourteen fixed icicles share this exact opaque finish
 	for k in 14:
 		var a:=.34+float(k)*.174
 		var h:=.11+.23*pow(.5+.5*sin(k*4.31),1.5)
@@ -355,6 +357,7 @@ func _yard_details()->void:
 	# lane. Real wood grain, exposed end cuts and a crooked repair plank.
 	var endgrain:=_paint(Color("#9c805f"),.94)
 	endgrain.albedo_texture=load("res://assets/textures/painted/timber.png")
+	_static_detail_finishes.append(endgrain)  # fixed exposed cuts, not a texture or UV substitute
 	for k in 8:
 		var x:float=-3.20+float(k%4)*.325
 		var y:float=.17+floorf(float(k)/4.)*.26
@@ -412,6 +415,7 @@ func _sign() -> void:
 	var signwood:=trim.duplicate() as StandardMaterial3D
 	signwood.albedo_color=Color("#d0b68d")
 	signwood.roughness=.95
+	_static_detail_finishes.append(signwood)  # fixed sign boards; leave labels and decal separate
 	for i in 4:
 		_box(at+Vector3(.033*sin(i*1.9),(float(i)-1.5)*.232,-.048),Vector3(1.84+.11*sin(i*2.),.236,.15),
 			signwood,Vector3(0,0,.026*sin(i+1)))

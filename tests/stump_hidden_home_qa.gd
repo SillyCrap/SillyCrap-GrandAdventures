@@ -27,11 +27,26 @@ func run() -> void:
 	assert(hit.collider.name=="FrontWall")
 	var draw_count:=0
 	var bounds:=AABB()
+	var opaque_draws:Dictionary={}
+	var authored_detail_triangles:Dictionary={}
 	for mesh: MeshInstance3D in house.find_children("*","MeshInstance3D",true,false):
 		var aabb:=mesh.global_transform*mesh.get_aabb()
 		bounds=bounds.merge(aabb) if draw_count>0 else aabb
 		draw_count+=1
-	assert(draw_count<=16,"Opaque seams should stay batched")
+		var m:Material=mesh.material_override
+		if m is StandardMaterial3D and m.transparency==BaseMaterial3D.TRANSPARENCY_DISABLED:
+			opaque_draws[m]=int(opaque_draws.get(m,0))+1
+			if m.albedo_color in [Color("#d3e7ed"),Color("#9c805f"),Color("#d0b68d")]:
+				var triangles:=0
+				for surface in mesh.mesh.get_surface_count():
+					var arrays:=mesh.mesh.surface_get_arrays(surface)
+					triangles+=arrays[Mesh.ARRAY_INDEX].size()/3 if arrays[Mesh.ARRAY_INDEX]!=null and not arrays[Mesh.ARRAY_INDEX].is_empty() else arrays[Mesh.ARRAY_VERTEX].size()/3
+				authored_detail_triangles[m.albedo_color]=triangles
+	# The art pass introduced three distinct opaque finishes. Each is still
+	# one real draw instance, not one per icicle, log end or sign board.
+	assert(draw_count<=20,"Current cottage art stays within its material/overlay draw budget")
+	assert(opaque_draws.values().all(func(count):return count==1),"Opaque static finishes stay batched")
+	assert(authored_detail_triangles=={Color("#d3e7ed"):1176,Color("#9c805f"):1056,Color("#d0b68d"):48},"Exact authored detail triangles retained")
 	assert(bounds.position.x>=-8. and bounds.end.x<=8.)
 	assert(bounds.position.z>=-5.9 and bounds.end.z<=6.6)
 	print("STUMP HOME PASS: ",draw_count," visible pieces; bounds ",bounds,"; six local solid fixtures; clear front corridor")
