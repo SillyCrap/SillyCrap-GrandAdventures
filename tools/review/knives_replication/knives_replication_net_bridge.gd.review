@@ -1,0 +1,27 @@
+extends "res://review/shared_net_bridge.gd"
+const Codec=preload("res://scripts/dungeons/knives_dungeon_replication.gd")
+var codec:=Codec.new()
+var received:Array[bool]=[]
+var packets:Array[Dictionary]=[]
+var guest_room:Node3D
+var guest_guard:Node3D
+var guest_body:CharacterBody3D
+var bound:=false
+func send_snapshot(peer:int)->Dictionary:
+ if not host or not multiplayer.is_server() or not review.net.guests.has(peer):return {}
+ var seat:int=review.net.guests[peer].slot
+ var visit:Dictionary=review.controller.visits.active_visit(seat)
+ if visit.is_empty():return {}
+ var packet:=codec.host_packet(review.interior_root,review.guard,review.guard.visit_key,seat,review.seats[seat].pet,int(visit.visit_token))
+ if not packet.is_empty():snapshot_from_host.rpc_id(peer,packet)
+ return packet
+@rpc("authority","call_remote","reliable")
+func bind_from_host(key:String,seat:int,token:int)->void:
+ if host or multiplayer.get_remote_sender_id()!=1:return
+ if not guest_guard.begin_visit(key,Codec.ROOM,false,guest_room,{seat:guest_body},guest_guard.reviewed_arenas(Codec.ROOM)):return
+ bound=codec.bind_guest(guest_room,guest_guard,key,seat,token)
+@rpc("authority","call_remote","reliable")
+func snapshot_from_host(packet:Dictionary)->void:
+ if not host:
+  received.append(codec.receive_host(packet,multiplayer.get_remote_sender_id()))
+  packets.append(packet)
