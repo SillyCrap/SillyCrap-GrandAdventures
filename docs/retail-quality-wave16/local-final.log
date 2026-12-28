@@ -1,0 +1,43 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS real stock
+PASS 75 earlier + two regional items
+PASS exact live folk model ram
+PASS exact live folk model casey
+PASS native GLB lantern_pass_ram_teapot_hat
+PASS original bone head
+PASS cosmetic only ram_lantern_pass_teapot_hat.glb
+PASS actual native PBR textures ram_lantern_pass_teapot_hat.glb
+PASS wrong selected character denied lantern_pass_ram_teapot_hat
+PASS remote buying rejected lantern_pass_ram_teapot_hat
+PASS actual same retailer whole outlet closure
+PASS closure blocks purchase without payment
+PASS gold only purchase lantern_pass_ram_teapot_hat
+PASS permanent sold-out own lantern_pass_ram_teapot_hat
+PASS seat ownership private lantern_pass_ram_teapot_hat
+PASS native paired bone mounting lantern_pass_ram_teapot_hat
+PASS actual clip moves attachment lantern_pass_ram_teapot_hat
+PASS free remote equip removal lantern_pass_ram_teapot_hat
+PASS free equip again lantern_pass_ram_teapot_hat
+PASS only selected character catalogue lantern_pass_ram_teapot_hat
+PASS native GLB wind_bell_casey_tail_rosette
+PASS original bone casey_tail_mid
+PASS cosmetic only casey_wind_bell_tail_rosette.glb
+PASS actual native PBR textures casey_wind_bell_tail_rosette.glb
+PASS wrong selected character denied wind_bell_casey_tail_rosette
+PASS remote buying rejected wind_bell_casey_tail_rosette
+PASS gold only purchase wind_bell_casey_tail_rosette
+PASS permanent sold-out own wind_bell_casey_tail_rosette
+PASS seat ownership private wind_bell_casey_tail_rosette
+PASS native paired bone mounting wind_bell_casey_tail_rosette
+PASS actual clip moves attachment wind_bell_casey_tail_rosette
+PASS free remote equip removal wind_bell_casey_tail_rosette
+PASS free equip again wind_bell_casey_tail_rosette
+PASS only selected character catalogue wind_bell_casey_tail_rosette
+PASS save roundtrip both exact owned items
+PASS native network validation for 77 items
+PASS map consumable depletes
+PASS map replenishes permanent own unchanged
+PASS exact Folk migration adds all new stock
+PASS existing closure survives migration
+RETAIL WAVE16 SCOPED 40/40 actual models, real wardrobe/stock + Game methods; instrumented Board, not full Main.

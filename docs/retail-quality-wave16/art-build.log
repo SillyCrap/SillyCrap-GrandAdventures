@@ -1,0 +1,18 @@
+Info: Saved "ram_lantern_pass_teapot_hat_master.blend"
+ART ram_lantern_pass_teapot_hat triangles 4000 materials 5
+ERROR Draco mesh compression is not available because library could not be found at /usr/bin/4.3/python/lib/python3.13/site-packages/libextern_draco.so
+06:50:09 | INFO: Starting glTF 2.0 export
+06:50:09 | INFO: Extracting primitive: Sphere
+06:50:09 | INFO: Primitives created: 5
+06:50:09 | INFO: Finished glTF 2.0 export in 0.06408572196960449 s
+
+Info: Saved "casey_wind_bell_tail_rosette_master.blend"
+ART casey_wind_bell_tail_rosette triangles 2736 materials 5
+06:50:09 | INFO: Starting glTF 2.0 export
+06:50:09 | INFO: Extracting primitive: Open woven upper tail band mesh
+06:50:09 | INFO: Primitives created: 5
+06:50:09 | INFO: Finished glTF 2.0 export in 0.08963131904602051 s
+
+Blender 4.3.2
+
+Blender quit
