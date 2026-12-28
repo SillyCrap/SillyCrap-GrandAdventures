@@ -1,0 +1,8 @@
+extends CharacterBody3D
+class_name Pet
+# Uninstantiated parser-only type for ordinary director's unrelated glove
+# and power methods. Any use fails; actual full Pet is not simulated here.
+var power:=""
+var power_t:=0.
+var snow_ram_epoch:=0
+func _snow_ram_begin(_kind:String)->void:push_error("Unexpected fixture-only Pet use")

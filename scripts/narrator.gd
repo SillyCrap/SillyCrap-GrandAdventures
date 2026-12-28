@@ -17,6 +17,10 @@ const AGAIN := {"hint_puzzle_size": 75.0, "blob1": 120.0, "blob2": 120.0, "blob3
 	"hint_nudge": 1.0, "hint_sigh": 1.0, "hint_sulk": 1.0}                                          # paces these)
 const AREAS := ["terrace", "cliff", "ice", "chasm", "summit_way", "farm", "terraces_top", "shrine", "cloud_dock", "sky_harbour", "jade_valley",
 	"bee_cave", "patch", "honey_bog", "lantern_pass", "monastery", "goat_shrine", "rockfall", "mine", "gloom"]
+# Story/honey exposition and objective cues must wait until the Queen
+# introduction has actually finished. Incidental non-story gags, power
+# pickup feedback, and size-sensitive puzzle hints are not plot spoilers.
+const STORY_GATED := ["start","honey1","map1","map3","bear","bearwin","win","cat","heist","bee_cave","pot1","honey_bog","mine","at_honeyvein_lower","at_golden_chasm","at_grand_bee_latis","gloom","gloom_ride","slug"]
 const HINT_AFTER := 150.0            # this long with nothing new happening, and the narrator points the way
 const HINT_FAR := 70.0               # (sooner when they've wandered right off)
 const HINT_GAP := 75.0               # and again, crosser each time, while still nothing happens   # these can come round again, after a while
@@ -61,6 +65,8 @@ var _opening_bar_was_visible := false
 var _opening_paused_player := false
 var _cinematic_suppressed:=false
 var _answer_generation:=0
+var _story_answer_generation:=0
+var _active_beat:=""
 var recorded := 0
 var squishes := 0
 var still_t := 0.0
@@ -167,7 +173,40 @@ func arrived(id: String, who: Node3D) -> bool:
 
 ## Narrate [beat] (once; or again after a while, for the ones in AGAIN). [about] is who it's about
 ## (they answer, unless the line names someone else). [fill] goes into a %s.
+func _story_gated(beat_:String)->bool:
+	return beat_ in STORY_GATED or beat_.begins_with("job_") or (beat_.begins_with("hint_") and beat_!="hint_puzzle_size")
+
+func _story_allowed(beat_:String)->bool:
+	# The original title exposition belongs only to legacy campaigns.
+	# A resumed enrolled campaign already has the real Queen introduction,
+	# so a subsequent title/start event must not re-introduce the quest.
+	if beat_=="start" and (Game.opening_chapter.enrolled() or (is_instance_valid(main) and "guest" in main and main.get("guest")==true)):return false
+	return not _story_gated(beat_) or VOICE_SCENE_GATE.quest_narration_ready(main,Game.opening_chapter)
+
+## No deferred pre-introduction exposition. A dropped request never enters
+## said/voiced; defensive purge also prevents a previous chapter's queued
+## or in-flight subtitles/audio answering after a restore or new adventure.
+func _discard_blocked_story()->void:
+	if VOICE_SCENE_GATE.quest_narration_ready(main,Game.opening_chapter):return
+	# Cancel only story answer timers, including a non-voiced seat subtitle.
+	# Unrelated timer callbacks keep their existing generation.
+	_story_answer_generation+=1
+	if not queue.is_empty():queue=queue.filter(func(e):return _story_allowed(e[4]))
+	if not local_queue.is_empty():local_queue=local_queue.filter(func(e):return _story_allowed(e.beat))
+	for info in local_panels.values():
+		if not _story_allowed(str(info.get("beat",""))):
+			if is_instance_valid(info.get("panel")):info.panel.hide()
+			info["until"]=clock
+	if not _story_allowed(_active_beat):
+		_answer_generation+=1
+		_active_beat=""
+		busy_until=clock
+		if is_instance_valid(player):player.stop();player.stream=null
+		if is_instance_valid(bar):bar.hide()
+	progress()
+
 func beat(beat_: String, about = null, fill := "", from: Node = null) -> bool:
+	if not _story_allowed(beat_):return false
 	if _opening_voice_owner!=null or VOICE_SCENE_GATE.cinematic(main):return false
 	if not LINES.has(beat_):
 		return false
@@ -198,6 +237,7 @@ func beat(beat_: String, about = null, fill := "", from: Node = null) -> bool:
 
 
 func _seat_beat(beat_: String, source, fill: String) -> bool:
+	if not _story_allowed(beat_):return false
 	if not source is Node3D or not is_instance_valid(source):
 		return false
 	var seat = null
@@ -228,7 +268,7 @@ func _seat_beat(beat_: String, source, fill: String) -> bool:
 	local_queue.append({"slot": seat.slot, "beat": beat_, "clip": beat_ + ("_" + fill if "%s" in LINES[beat_][0] else ""),
 		"text": line, "by": clock + STALE, "pet": seat.pet})
 	if not busy and beat_ != "dolphin":                            # the words go up at once; the voice as soon as it's free
-		_caption(seat, line, clampf(2.5 + line.length() * 0.042, 3.2, 8.0))
+		_caption(seat, line, clampf(2.5 + line.length() * 0.042, 3.2, 8.0),beat_)
 	if _moves_on(beat_):
 		progress()
 	return true
@@ -238,7 +278,8 @@ func _moves_on(beat_: String) -> bool:
 	return beat_ in AREAS or beat_.begins_with("at_") or beat_ in ["map1", "map3", "bear", "dolphin_ride", "gloom_ride", "high_lake"]
 
 
-func _caption(seat, line: String, secs: float) -> void:
+func _caption(seat, line: String, secs: float, beat_:String="") -> void:
+	if not _story_allowed(beat_):return
 	var info: Dictionary = local_panels.get(seat.slot, {})
 	if not is_instance_valid(info.get("panel")):
 		info = _seat_panel(seat.view)
@@ -246,6 +287,7 @@ func _caption(seat, line: String, secs: float) -> void:
 	info.label.text = line
 	info.panel.visible = _opening_voice_owner == null
 	info["until"] = clock + secs
+	info["beat"]=beat_
 
 
 ## Next on one player's view: put the words up again if they've gone, and say them (once: the second player to
@@ -257,15 +299,17 @@ func _say_local() -> void:
 		if clock > e.by or seat == null or seat.leaving or not is_instance_valid(seat.view):
 			continue
 		var b: String = e.beat
+		if not _story_allowed(b):continue
 		if b == "dolphin":
 			_pending_dolphin = null
 		var talk: float = 2.0 + e.text.length() * 0.05
 		if not voiced.has(b) or (AGAIN.has(b) and clock - voiced[b] >= AGAIN[b]):
 			voiced[b] = clock
+			_active_beat=b
 			talk = maxf(_speak(e.clip), 0.0) + 0.5 if _clip(e.clip) else talk
 			busy_until = clock + talk
 		ambient_next = maxf(ambient_next, clock + talk + 20.0)
-		_caption(seat, e.text, talk)
+		_caption(seat, e.text, talk,b)
 		_answer(b, seat.pet, talk)
 		return
 
@@ -302,9 +346,10 @@ func _answer(beat_: String, about, talk: float) -> void:
 	# Connecting to the speech node lets Godot disconnect it on free.
 	if is_instance_valid(who.speech):
 		var generation:=_answer_generation
+		var story_generation:=_story_answer_generation
 		var target=weakref(who.speech)
 		get_tree().create_timer(talk * 0.85, false).timeout.connect(func():
-			if generation==_answer_generation and not VOICE_SCENE_GATE.cinematic(main) and _opening_voice_owner==null and is_instance_valid(target.get_ref()):target.get_ref().say(l[2]))
+			if generation==_answer_generation and (not _story_gated(beat_) or story_generation==_story_answer_generation) and _story_allowed(beat_) and not VOICE_SCENE_GATE.cinematic(main) and _opening_voice_owner==null and is_instance_valid(target.get_ref()):target.get_ref().say(l[2]))
 
 
 func claim_opening_voice(owner: Node) -> bool:
@@ -322,6 +367,7 @@ func _suppress_cinematic()->void:
 	_answer_generation+=1
 	queue.clear();local_queue.clear();_pending_dolphin=null
 	busy_until=clock
+	_active_beat=""
 	if is_instance_valid(player):player.stop();player.stream=null
 	if is_instance_valid(bar):bar.hide()
 	for info in local_panels.values():
@@ -396,6 +442,7 @@ func _process(dt: float) -> void:
 		_cinematic_suppressed=false
 		ambient_next=maxf(ambient_next,clock+AMBIENT_GAP)
 	clock+=dt
+	_discard_blocked_story()
 	_discard_unseen_dolphin()
 	_tick_seat_panels()
 	var low: bool = main.pause != null and main.pause.is_open()        # a menu's up: say it along the bottom, out of its way
@@ -417,6 +464,8 @@ func _process(dt: float) -> void:
 		return
 	if not queue.is_empty():
 		var e: Array = queue.pop_front()
+		if not _story_allowed(e[4]):return
+		_active_beat=e[4]
 		if e[4] == "dolphin":
 			_pending_dolphin = null
 		label.text = e[0]
@@ -433,6 +482,7 @@ func _process(dt: float) -> void:
 		_say_local()
 	elif bar.visible:
 		bar.visible = false
+		_active_beat=""
 
 
 ## Watch the game for beats: where they've got to, and what keeps happening.
@@ -508,6 +558,9 @@ func progress() -> void:
 ## The guide. When nothing's moved the story along for a while (or they've wandered right off), say what's next;
 ## and if that doesn't do it, again, a bit crosser each time: a nudge, a sigh, a sulk, then the hint again.
 func _guide(dt: float) -> void:
+	if not VOICE_SCENE_GATE.quest_narration_ready(main,Game.opening_chapter):
+		progress()
+		return
 	var st = main.story
 	if _guide_subject().has_meta("jade_incline_ride"):
 		return

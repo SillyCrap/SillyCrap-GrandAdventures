@@ -1,0 +1,9 @@
+extends Node
+# Scoped ordinary route fixture only; delegates clearance to original exact
+# SnowEncounterState. Not the full production Game/Save/Pet.
+var snow_encounters:=preload("res://scripts/snow_encounter_state.gd").new()
+var opening_chapter=null
+func snow_zone_ready(id:String)->bool:return snow_encounters.ready(id)
+func snow_zone_cleared(id:String)->void:snow_encounters.cleared(id)
+func snow_observe_travel(main,dt:float)->void:snow_encounters.observe(main,self,dt)
+func wallet_owner(_actor)->int:return 1

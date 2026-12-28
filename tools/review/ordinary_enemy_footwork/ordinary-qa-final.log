@@ -1,0 +1,33 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS actual ordinary director owns two genuine native source actors on authored road
+PASS emerging guardian rejects physical combat entry even from admitted seat
+PASS emerging guardian has no hero damage authority
+Stationary capsule pack footwork metres=[7.07983920630068, 9.42662798939273] moving frames=[158, 202] overlapping attack frames=0 HP=0
+PASS both actual enemies reposition meaningfully outside active attack instead of standing still
+PASS actual ordinary per-seat attacks remain staggered and non-overlapping
+PASS actual pressure path stays inside original surveyed road
+PASS stationary non-attack hero cannot provoke arbitrary dodge/block
+PASS unchanged source three-hit health ledger
+PASS actual native committed attack reaches stationary capsule with existing strike/knockback
+PASS three genuine native enemy strikes retain ordinary two shoves plus one KO
+PASS outward tactical path cannot leave surveyed road even with supported floor
+PASS existing protected checkpoint buffer rejects inward tactical movement
+EVADE preflight { "player": @CharacterBody3D@16:<CharacterBody3D#86452995592>, "epoch": 1, "toward": (0.005318, 0.0, 0.999986) } grounded=true emerge=0.0 cooldown=0.0 eye_finish=-10.0 clock=1.81666666666667 left_safe=true right_safe=true
+Actual first evade side=1.62342071533203 count=1 life=2
+PASS first actual visible committed gesture makes one physical native side dodge
+GUARD preflight { "player": @CharacterBody3D@16:<CharacterBody3D#86452995592>, "epoch": 2, "toward": (-0.006758, 0.0, 0.999977) } clock=5.93333333333332 evade_next=4.55 guard_next=0.0 recover=2.77 guard_recover=-10.0 evades=1 guard=0
+PASS next real close frontal gesture creates distinct planted guard tell
+PASS authentic existing guard pose is visible and cannot claim outgoing hit
+Blocked actual contact count=1 accepted=1 guard=1 blocks=1 life=2->2
+PASS one actual physical frontal ram deflected after tell, exact gesture consumed and HP unchanged
+PASS deflection ends guard immediately and has vulnerable nonattacking recovery
+PASS continued actual same contact cannot block or hit again
+PASS fresh actual side contact during defence cooldown is punishable
+PASS no back-to-back defence or global invulnerability
+EVADE preflight { "player": @CharacterBody3D@23:<CharacterBody3D#109018351111>, "epoch": 1, "toward": (0.005318, 0.0, 0.999986) } grounded=true emerge=0.0 cooldown=0.0 eye_finish=-10.0 clock=1.81666666666667 left_safe=true right_safe=true
+Actual first evade side=1.62342071533203 count=1 life=2
+PASS new actual source actor independently performs first dodge
+PASS new actor activates actual directional guard
+PASS actual same-attacker side ram pierces even active front guard
+ORDINARY SNOW FOOTWORK 23/23 checks passed

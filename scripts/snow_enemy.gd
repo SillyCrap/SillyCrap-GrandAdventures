@@ -206,6 +206,28 @@ var evade_origin := Vector3.ZERO
 var evade_travel := 0.0
 var evade_count := 0
 var evade_epochs:Dictionary={}
+# Deliberate defense has an anticipation and a vulnerable recovery. A
+# planted guard can deflect precisely one incoming, physically verified
+# frontal ram; no blanket invulnerability, not even during a dodge.
+const GUARD_LEAD:=.14
+const GUARD_HOLD:=.64
+const GUARD_RECOVER:=.52
+const GUARD_COOLDOWN:=4.8
+var guard_started:=-10.
+var guard_until:=-10.
+var guard_recover_until:=-10.
+var guard_next:=0.
+var guard_attacker:=0
+var guard_epoch:=0
+var guard_face:=Vector3.ZERO
+var guard_count:=0
+var guard_block_count:=0
+var _defense_probe_after:=0.
+# Stable short footwork plans; current step support is still checked every
+# physics update. Never replace the real attack lane or recovery timings.
+var _pressure_next:=0.
+var _pressure_aim:=Vector3.ZERO
+var _pressure_side:=0.
 
 # A dodge or surviving hit colours the next actual strike against its source.
 # No new attack, target change, immunity, damage or collision event.
@@ -353,9 +375,57 @@ func _cancel_evasion()->void:
  evade_recover_until=-10.
  evade_dir=Vector3.ZERO
 
+func is_guarding()->bool:
+ return life>0 and clock<guard_until
+
+func defense_recovering()->bool:
+ return is_guarding() or clock<guard_recover_until
+
+func _cancel_guard()->void:
+ guard_until=-10.
+ guard_recover_until=-10.
+ guard_attacker=0
+ guard_epoch=0
+ guard_face=Vector3.ZERO
+
+func _begin_guard(player:Node3D,epoch:int,toward:Vector3)->bool:
+ if clock<guard_next or not is_instance_valid(player) or not is_on_floor():return false
+ var distance:=global_position.distance_to(player.global_position)
+ var front:=Vector3(sin(mesh_root.rotation.y),0.,cos(mesh_root.rotation.y))
+ # The held pose must be close, readable and already facing the threat.
+ # No instant rear guard, long-range guard, or defensive leap.
+ if distance>3.25 or front.dot(toward)<.65:return false
+ guard_attacker=player.get_instance_id()
+ guard_epoch=epoch
+ guard_face=toward
+ guard_started=clock
+ guard_until=clock+GUARD_HOLD
+ guard_recover_until=guard_until+GUARD_RECOVER
+ guard_next=clock+GUARD_COOLDOWN
+ evade_next=clock+EVADE_COOLDOWN
+ guard_count+=1
+ _pressure_aim=Vector3.ZERO
+ _play("idle","guard")
+ return true
+
+func _guard_blocks(source:Node3D,direction:Vector3,epoch:int)->bool:
+ if not is_guarding() or clock<guard_started+GUARD_LEAD or not is_on_floor() or not is_instance_valid(source) or source.get_instance_id()!=guard_attacker or epoch!=guard_epoch:return false
+ var toward:Vector3=(source.global_position-global_position).slide(Vector3.UP)
+ var incoming:=direction.slide(Vector3.UP)
+ if toward.length()<.10 or incoming.length()<.10:return false
+ # A guard faces one attacker and one physical gesture only. Side/rear
+ # approaches (including that same attacker circling) are punishable.
+ return guard_face.dot(toward.normalized())>=.72 and (-guard_face).dot(incoming.normalized())>=.67
+
+func _guard_step(dt:float)->void:
+ mesh_root.rotation.y=lerp_angle(mesh_root.rotation.y,atan2(guard_face.x,guard_face.z),minf(1.,dt*14.))
+ velocity.x=0.;velocity.z=0.
+ _play("idle","guard")
+
 func _try_evasion()->bool:
- if network_replica or life<=0 or emerge_left>0. or burrow_left>0. or clock<evade_next or clock<evade_recover_until or clock<cooldown_until or clock<eye_finish_at or not is_on_floor() or windup_until>0. or _roll_live() or _staff_live() or is_stomp_stunned():return false
- if not controller.has_method("visible_threat"):return false
+ if network_replica or life<=0 or emerge_left>0. or burrow_left>0. or clock<evade_next or clock<evade_recover_until or defense_recovering() or clock<cooldown_until or clock<eye_finish_at or not is_on_floor() or windup_until>0. or _roll_live() or _staff_live() or is_stomp_stunned():return false
+ if clock<_defense_probe_after or not controller.has_method("visible_threat"):return false
+ _defense_probe_after=clock+.08
  var threat:Dictionary=controller.visible_threat(self)
  if threat.is_empty():return false
  var player:Node3D=threat.player
@@ -365,6 +435,9 @@ func _try_evasion()->bool:
  # no safe lane. No expensive repeated ray tests every frame.
  evade_epochs[id]=threat.epoch
  var toward:Vector3=threat.toward
+ # First defence remains the authentic moving evade. Alternate with a
+ # visible planted frontal defence if the actual direction is suitable.
+ if (evade_count+guard_count)%2==1 and _begin_guard(player,int(threat.epoch),toward):return true
  var side:=toward.cross(Vector3.UP)
  if (evade_count+int(absf(origin.x*3.+origin.z*7.)))%2==0:side=-side
  var length:=1.45 if commander else 1.65
@@ -390,7 +463,9 @@ func _try_evasion()->bool:
   if is_instance_valid(puff):
    puff.restart();puff.emitting=true
   return true
- return false
+ # Unsafe lateral terrain is never a teleport excuse. One close frontal
+ # threatening gesture may receive a planted readable defence instead.
+ return _begin_guard(player,int(threat.epoch),toward)
 
 func _evade_step(dt:float)->Vector3:
  var traveled:float=(global_position-evade_origin).slide(Vector3.UP).length()
@@ -572,7 +647,7 @@ func _play(clip: String, cue := "") -> void:
    cue="counter" if dimensional_fx.phase=="counter" else "attack"
   elif cue=="" and clip in ["idle","walk","run"]:
    if is_evading():cue="slip"
-   elif clock<evade_recover_until or (clip=="idle" and _can_answer()):cue="guard"
+   elif is_guarding():cue="guard"
    else:cue="idle"
   if cue!="" and dimensional_fx.phase!=cue:dimensional_fx.set_phase(cue)
  if not is_instance_valid(anim) or not anim.has_animation(clip):
@@ -1064,6 +1139,7 @@ func take_stomp() -> bool:
  stomp_count+=1
  _answer_until=-1.
  _cancel_evasion()
+ _cancel_guard()
  target=null
  windup_until=0.
  staff_started=-10.
@@ -1084,6 +1160,7 @@ func begin_retreat(floor_y: float) -> void:
  if is_instance_valid(dimensional_fx):dimensional_fx.set_phase("buried")
  _answer_until=-1.
  _cancel_evasion()
+ _cancel_guard()
  clear_contest();_clear_buff()
  stomp_until=0.
  _set_stomp_visual(false)
@@ -1109,26 +1186,54 @@ func begin_retreat(floor_y: float) -> void:
 func _attack_window(duration:float)->bool:
  return not controller.has_method("claim_attack_window") or controller.claim_attack_window(self,target,duration)
 
-## When a different member holds this target's attack lane, don't pile
-## up on one point or idle at striking distance. Use a small, grounded
-## flanking walk with the existing body animation. Never damage, sprint,
-## or leave the verified trail while setting up the next attack.
-func _wait_for_attack_lane(toward:Vector3,dt:float)->Vector3:
- if toward.length()<2.45:
-  _play("idle","guard")
+## Pressure footwork while another pack member owns the per-seat attack
+## lane, or during a noncommitted readiness pause. Prefer a bounded tangential
+## arc and a small radial correction; no direct damage or lane reservation.
+func _pressure_safe(aim:Vector3)->bool:
+ if aim.length_squared()<.01:return false
+ return controller.safe_tactical_movement(self,aim) if controller.has_method("safe_tactical_movement") else controller.safe_movement(self,aim)
+
+func _pressure_move(toward:Vector3,dt:float,retreat:bool=false)->Vector3:
+ if toward.length()<.05 or not is_on_floor():
+  _pressure_aim=Vector3.ZERO
+  _play("idle")
   return Vector3.ZERO
- var face:=toward.normalized()
- var side:=face.cross(Vector3.UP)
- if int(absf(origin.x*3.+origin.z*7.))%2==0:side=-side
- for step in [side,-side]:
-  var aim:Vector3=(step+face*.14).normalized()*(1.65 if commander else 2.05)
-  if controller.safe_movement(self,aim):
-   var look:=face.lerp(aim.normalized(),.60).normalized()
-   mesh_root.rotation.y=lerp_angle(mesh_root.rotation.y,atan2(look.x,look.z),minf(1.,dt*12.))
-   _play("walk","guard")
-   return aim
- _play("idle","guard")
- return Vector3.ZERO
+ var gap:=toward.length()
+ var face:=toward/gap
+ if _pressure_side==0.:
+  _pressure_side=1. if int(absf(origin.x*3.+origin.z*7.))%2==0 else -1.
+ # Pick one direction every short beat; recheck its current support once
+ # per tick as the actor advances. If now blocked, pause until next beat.
+ if clock>=_pressure_next:
+  _pressure_next=clock+.32
+  var side:=face.cross(Vector3.UP)*_pressure_side
+  var radial:=clampf((gap-(2.75 if commander else 2.45))*.62,-.83,.82)
+  if retreat:radial=minf(radial,-.16)
+  var speed:=2.25 if commander else 2.90
+  _pressure_aim=Vector3.ZERO
+  for sign_ in [1.,-1.]:
+   var aim:Vector3=(side*sign_+face*radial).normalized()*speed
+   if _pressure_safe(aim):
+    _pressure_aim=aim
+    if sign_<0.:_pressure_side*=-1.
+    break
+  # On a narrow road a short longitudinal step is better than piling up;
+  # never force a radial approach into a close physical target.
+  if _pressure_aim==Vector3.ZERO and absf(radial)>.22:
+   var fallback:=face*signf(radial)*speed*.70
+   if _pressure_safe(fallback):_pressure_aim=fallback
+ elif not _pressure_safe(_pressure_aim):
+  _pressure_aim=Vector3.ZERO
+ if _pressure_aim==Vector3.ZERO:
+  _play("idle")
+  return Vector3.ZERO
+ var look:=face.lerp(_pressure_aim.normalized(),.42 if commander else .70).normalized()
+ mesh_root.rotation.y=lerp_angle(mesh_root.rotation.y,atan2(look.x,look.z),minf(1.,dt*12.))
+ _play("run" if _pressure_aim.length()>2.5 else "walk")
+ return _pressure_aim
+
+func _wait_for_attack_lane(toward:Vector3,dt:float)->Vector3:
+ return _pressure_move(toward,dt)
 
 func _physics_process(dt: float) -> void:
  if network_replica:
@@ -1213,14 +1318,16 @@ func _physics_process(dt: float) -> void:
   velocity.x=0.0;velocity.z=0.0;velocity.y-=18.0*dt
   move_and_slide()
   return
- if windup_until<=0.0 and not _roll_live() and not _staff_live() and not punch_live() and not is_evading():target=controller.closest_target(zone_id,global_position)
- if not is_evading() and clock>=evade_recover_until and contest_kind=="" and not punch_live():_try_evasion()
+ if windup_until<=0.0 and not _roll_live() and not _staff_live() and not punch_live() and not is_evading() and not defense_recovering():target=controller.closest_target(zone_id,global_position)
+ if not is_evading() and clock>=evade_recover_until and not defense_recovering() and contest_kind=="" and not punch_live():_try_evasion()
  var aim:=Vector3.ZERO
  if is_evading():
   aim=_evade_step(dt)
- elif clock<evade_recover_until:
+ elif is_guarding():
+  _guard_step(dt)
+ elif clock<guard_recover_until or clock<evade_recover_until:
   velocity.x=0.;velocity.z=0.
-  _play("idle") # planted, counterattackable pause; no evasive chain
+  _play("idle","idle") # planted, counterattackable pause; no defensive chain
  elif punch_live():
   _punch_step(dt)
   if clock-punch_started>=PUNCH_WINDUP+PUNCH_OUT+PUNCH_RECOVER-dt:
@@ -1279,9 +1386,12 @@ func _physics_process(dt: float) -> void:
     if _attack_window(.93):_eye_begin_attack(d)
     else:aim=_wait_for_attack_lane(d,dt)
    elif d.length()>(reach*.95 if commander else 1.20):
-    aim=d.normalized()*pace*(1.32 if buff_kind=="honey" else 1.)
-    if not controller.safe_movement(self,aim):aim=Vector3.ZERO
-    _play("run" if aim.length()>2.5 else "walk" if aim.length()>.1 else "idle")
+    if clock<ready_at and d.length()<4.2:
+     aim=_pressure_move(d,dt)
+    else:
+     aim=d.normalized()*pace*(1.32 if buff_kind=="honey" else 1.)
+     if not controller.safe_movement(self,aim):aim=_pressure_move(d,dt)
+     else:_play("run" if aim.length()>2.5 else "walk")
    elif clock>=ready_at:
     if commander:
      if _attack_window(1.0):_begin_staff_swing(d)
@@ -1289,10 +1399,11 @@ func _physics_process(dt: float) -> void:
     elif _attack_window(.93):_eye_begin_attack(d)
     else:aim=_wait_for_attack_lane(d,dt)
    else:
-    _play("idle")
+    aim=_pressure_move(d,dt)
   else:
    if not commander and clock<eye_finish_at:_play("attack")
-   else:_play("idle")
+   elif clock<cooldown_until-.30:_play("idle","idle")
+   else:aim=_pressure_move(d,dt,true)
  else:
   windup_until=0.0
   if not commander:_eye_cancel_attack()
@@ -1336,9 +1447,21 @@ func take_ram(source: Node3D, direction: Vector3, epoch: int) -> bool:
  var id:=source.get_instance_id()
  if life<=0 or epoch<=int(ram_epochs.get(id,0)):return false
  ram_epochs[id]=epoch
+ # A verified real contact can deflect exactly one telegraphed frontal
+ # gesture. Consume its epoch as usual; preserve the actual HP/ram ledger.
+ if _guard_blocks(source,direction,epoch):
+  guard_block_count+=1
+  guard_until=clock
+  guard_recover_until=clock+GUARD_RECOVER
+  _remember_attacker(source)
+  if is_instance_valid(dimensional_fx):dimensional_fx.pulse(.72)
+  # The existing actual Pet contact path already plays the impact audio.
+  # Do not double it or add an unrelated power-contest sound.
+  return true
  hits_taken+=1
  _interrupt_contest()
  _cancel_evasion()
+ _cancel_guard()
  if hits_taken>=maximum_life:
   defeat(direction)
  else:
@@ -1360,6 +1483,7 @@ func defeat(direction: Vector3) -> void:
  life=0
  _answer_until=-1.
  _cancel_evasion()
+ _cancel_guard()
  clear_contest();_clear_buff()
  stomp_until=0.
  _set_stomp_visual(false)

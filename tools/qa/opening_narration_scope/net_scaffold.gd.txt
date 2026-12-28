@@ -1,0 +1,9 @@
+extends Node
+var main
+var guest_opening:Dictionary={}
+var guest_quest_narration_ready:=false
+var _opening_revision:=-1
+var _opening_view:Node
+var _opening_stage_cover:ColorRect
+var mode=0
+func is_guest()->bool:return main.guest

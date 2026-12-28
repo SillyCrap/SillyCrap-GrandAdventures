@@ -658,7 +658,7 @@ func accept_player_stomp(actor:Node3D,source:CharacterBody3D,slide:int,contact:i
 ## This is not a global pack lock: different co-op seats may be attacked.
 func claim_attack_window(actor:Node3D,target:Node3D,duration:float) -> bool:
 	var id:String=actor.zone_id
-	if not _belongs(actor,id) or actor.network_replica or actor.emerge_left>0. or actor.burrow_left>0. or actor.is_stomp_stunned() or actor.is_evading() or actor.clock<actor.evade_recover_until or not is_local_player(target):return false
+	if not _belongs(actor,id) or actor.network_replica or actor.emerge_left>0. or actor.burrow_left>0. or actor.is_stomp_stunned() or actor.is_evading() or actor.clock<actor.evade_recover_until or actor.defense_recovering() or not is_local_player(target):return false
 	var slot:=_seat(target)
 	var group:Dictionary=zones[id]
 	if not group.occupants.has(slot) or not _physically_present(target,id,true) or not _enemy_seen_by_remote(actor,target):return false
@@ -674,7 +674,7 @@ func claim_attack_window(actor:Node3D,target:Node3D,duration:float) -> bool:
 
 func accept_enemy_strike(actor: Node3D, target: Node3D, direction: Vector3, force: float) -> bool:
 	var id: String = actor.zone_id
-	if not _belongs(actor,id) or actor.emerge_left > 0.0 or actor.burrow_left>0. or actor.is_stomp_stunned() or actor.is_evading() or actor.clock<actor.evade_recover_until or not is_local_player(target): return false
+	if not _belongs(actor,id) or actor.emerge_left > 0.0 or actor.burrow_left>0. or actor.is_stomp_stunned() or actor.is_evading() or actor.clock<actor.evade_recover_until or actor.defense_recovering() or not is_local_player(target): return false
 	var slot := _seat(target)
 	var group: Dictionary = zones[id]
 	if not _enemy_seen_by_remote(actor,target) or not group.occupants.has(slot) or not _physically_present(target,id,true): return false
@@ -862,6 +862,25 @@ func safe_movement(actor: Node3D, aim: Vector3) -> bool:
 # Attacks may approach their own eligible target closely; actual body
 # move_and_slide still resolves the player's collision. Only the predictive
 # capsule test excludes that one target, never walls or others.
+# Noncommitted pressure stays on surveyed road, or steps back toward it
+# from an already occupied safe shoulder. Native support/empty/town and
+# checkpoint safety remain exactly the normal movement checks.
+func safe_tactical_movement(actor:Node3D,aim:Vector3)->bool:
+	if not _belongs(actor,actor.zone_id) or aim.length_squared()<.01:return false
+	var data:Dictionary=zones[actor.zone_id].stretch
+	if data.is_empty():return false
+	var road:Rect2=data.bounds
+	var at:=Vector2(actor.global_position.x,actor.global_position.z)
+	var ahead3:Vector3=actor.global_position+aim.normalized()*.70
+	var ahead:=Vector2(ahead3.x,ahead3.z)
+	if road.has_point(at):
+		if not road.has_point(ahead):return false
+	else:
+		var old_distance:=at.distance_to(at.clamp(road.position,road.end))
+		var new_distance:=ahead.distance_to(ahead.clamp(road.position,road.end))
+		if new_distance>old_distance+.02:return false
+	return safe_movement(actor,aim)
+
 func safe_combat_advance(actor:Node3D, aim:Vector3, target:Node3D) -> bool:
 	var data:Dictionary=zones[actor.zone_id].stretch
 	if data.is_empty() or not is_instance_valid(target) or not is_local_player(target):return false

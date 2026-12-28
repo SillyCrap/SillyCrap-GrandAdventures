@@ -1,4 +1,20 @@
 extends RefCounted
+const OPENING := preload("res://scripts/opening_chapter_state.gd")
+## Queen completion is the actual authoritative transition to MAYOR.
+## Legacy adventures have no new opening to complete. Dormant and unknown
+## stages remain closed; never infer progress from geography or UI text.
+static func quest_narration_stage_ready(chapter)->bool:
+	return chapter!=null and chapter.stage() in [OPENING.LEGACY,OPENING.MAYOR,OPENING.JOURNEY,OPENING.REVEAL,OPENING.COMPLETE]
+
+## A guest's local Game singleton does not own the host chapter.
+## Unknown/unreceived and disconnected sessions remain closed.
+static func quest_narration_ready(main:Node,chapter)->bool:
+	if not is_instance_valid(main):return false
+	if "guest" in main and main.get("guest")==true:
+		var net=main.get("net") if "net" in main else null
+		return is_instance_valid(net) and "guest_quest_narration_ready" in net and net.get("guest_quest_narration_ready")==true
+	return quest_narration_stage_ready(chapter)
+
 ## All actual cinematic owners use global scene flag or a private active
 ## camera different from the player's normal camera. No gameplay mutation.
 static func cinematic(main:Node)->bool:

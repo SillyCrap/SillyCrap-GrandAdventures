@@ -1,0 +1,276 @@
+extends Node
+## Actual ordinary director + native authored PomEye actors. Fixture capsule
+## inputs are deliberately visible authoritative physical movement and
+## contacts, not production Pet rig or full-world spawn/terrain proof.
+const DIRECTOR=preload("res://scripts/snow_enemy_encounters.gd")
+const ENEMY=preload("res://scripts/snow_enemy.gd")
+const ID:="snow_east_approach"
+const CENTER:=Vector3(100.,.025,-276.)
+var checks:=0
+var fails:=0
+var d:Node3D
+var m:Node3D
+var hero:CharacterBody3D
+var pack:Array[Node3D]=[]
+class Level:
+ var high:Node3D
+ var campfires:Array=[]
+class Seat:
+ var pet:CharacterBody3D
+ var slot:=1
+ var remote:=false
+ var leaving:=false
+class MainFixture extends Node3D:
+ var state:=1
+ var guest:=false
+ var net
+ var exploration_map
+ var players:Array=[]
+ var level:=Level.new()
+ var director:Node3D
+ func player(slot:int):
+  return players[0] if slot==1 and not players.is_empty() else null
+ func is_playing()->bool:return true
+ func _physics_process(dt:float)->void:
+  if is_instance_valid(director):director.clock+=dt
+class FlatHigh extends Node3D:
+ func land_face_y(_x:float,_z:float)->float:return 0.
+class Hero extends CharacterBody3D:
+ var controlled:=true
+ var menu_input_blocked:=false
+ var roster_dormant:=false
+ var puppet:=false
+ var facing:=Vector3.FORWARD
+ var winding:=false
+ var snow_ram_kind:=""
+ var snow_ram_epoch:=0
+ var charging:=0.
+ var butt:=0.
+ var scooting:=false
+ var glide:=0.
+ var _casey_arc:=-1.
+ var _snow_slug_ram_until:=-1.
+ var power_t:=0.
+ var death_active:=false
+ var injury:=3
+ var accepted:=0
+ var physical_contacts:=0
+ var knock_count:=0
+ var ko_count:=0
+ var drive:=Vector3.ZERO
+ var shove_t:=0.
+ var director:Node3D
+ func can_return_to_checkpoint()->bool:return not death_active
+ func set_injury_health(v:int,_source:StringName)->void:injury=v
+ func clear_injury_health(_source:StringName)->void:injury=3
+ # Capability marker and native fixture gesture epoch. Actual contacts must
+ # still be observed by move_and_slide and accepted by original director.
+ func _snow_ram_begin()->void:
+  snow_ram_epoch+=1
+  winding=false
+  charging=1.
+  snow_ram_kind="charge"
+ func stop()->void:
+  drive=Vector3.ZERO;charging=0.;winding=false;snow_ram_kind=""
+ func knocked(impulse:Vector3,_heavy:bool)->void:
+  knock_count+=1;shove_t=.22
+  velocity=impulse.normalized()*3.1+Vector3.UP*.5
+ func die(_impulse:Vector3,_heavy:bool,_zone:String)->bool:
+  death_active=true;ko_count+=1;stop();return true
+ func _physics_process(dt:float)->void:
+  power_t+=dt
+  if death_active:return
+  charging=maxf(0.,charging-dt)
+  if shove_t>0.:shove_t=maxf(0.,shove_t-dt)
+  else:
+   var speed:=9.8 if charging>0. else 3.8
+   velocity.x=drive.x*speed;velocity.z=drive.z*speed
+  velocity.y-=18.*dt
+  move_and_slide()
+  if charging<=0. or not is_instance_valid(director):return
+  for i in get_slide_collision_count():
+   var hit:=get_slide_collision(i)
+   var actor=hit.get_collider()
+   if not is_instance_valid(actor) or not actor.has_method("accept_player_ram"):continue
+   physical_contacts+=1
+   var delta:Vector3=(actor.global_position-global_position).slide(Vector3.UP)
+   if actor.accept_player_ram(self,delta.normalized(),1.15,snow_ram_epoch):accepted+=1
+
+func _ready()->void:run.call_deferred()
+func check(ok:bool,label:String)->void:
+ checks+=1
+ if not ok:fails+=1
+ print("PASS " if ok else "FAIL ",label)
+func ticks(n:int)->void:
+ for i in n:await get_tree().physics_frame
+func build_world(count:int)->void:
+ m=MainFixture.new();get_tree().root.add_child(m)
+ var high:=FlatHigh.new();high.name="High";m.add_child(high);m.level.high=high
+ var land:=Node3D.new();land.name="Land";high.add_child(land)
+ var g:=StaticBody3D.new();g.name="Ground";land.add_child(g)
+ var col:=CollisionShape3D.new();var box:=BoxShape3D.new();box.size=Vector3(190.,2.,180.);col.shape=box;g.position=Vector3(104,-1,-275);g.add_child(col)
+ hero=Hero.new();hero.position=CENTER;hero.collision_layer=8;hero.collision_mask=1
+ var body:=CollisionShape3D.new();var cap:=CapsuleShape3D.new();cap.radius=.32;cap.height=1.24;body.shape=cap;body.position.y=.62;hero.add_child(body);m.add_child(hero)
+ var seat:=Seat.new();seat.pet=hero;m.players.append(seat)
+ d=DIRECTOR.new().setup(m,317,true);m.add_child(d);d.set_physics_process(false);m.director=d;hero.director=d
+ # Scope: arrange a genuine two-member source PomEye pressure exercise on
+ # one exact existing authored ordinary road. No invented spawn/safe zone.
+ var group:Dictionary=d.zones[ID]
+ group.stretch=DIRECTOR.STRETCHES[ID][2].duplicate(true)
+ group.active=true;group.max_players=1;group.occupants={1:hero};group.health={1:3}
+ group.hit_after={};group.attack_after={}
+ pack.clear()
+ for i in count:
+  var at:=CENTER+Vector3(2.3 if i==0 else -2.3,0.,float(i)*.4)
+  var enemy:Node3D=ENEMY.new().build(d,ID,at,false,1);enemy.name="ActualPomEye_%d"%i
+  if count==1:enemy.ready_at=1000.
+  pack.append(enemy);d.add_child(enemy)
+ group.pack=pack.duplicate()
+ await ticks(6)
+func destroy()->void:
+ m.queue_free();await get_tree().process_frame;await get_tree().physics_frame
+func stop_hero()->void:
+ hero.stop();hero.velocity=Vector3.ZERO
+func place(enemy:Node3D,offset:Vector3)->void:
+ # Test start arrangement only; actual defence is decided and physical hit
+ # resolved through native movement, original director and real actor.
+ enemy.set_physics_process(false);hero.set_physics_process(false)
+ enemy.global_position=CENTER;enemy.origin=CENTER;enemy.velocity=Vector3.ZERO;enemy.mesh_root.rotation.y=0.
+ hero.global_position=CENTER+offset;hero.velocity=Vector3.ZERO;hero.stop();hero.facing=-offset.slide(Vector3.UP).normalized()
+ hero.set_physics_process(true)
+ enemy.ready_at=enemy.clock+30.;enemy.cooldown_until=0.
+ enemy.set_physics_process(true)
+ await ticks(3)
+func start_visible_threat(enemy:Node3D)->void:
+ hero.facing=(enemy.global_position-hero.global_position).slide(Vector3.UP).normalized()
+ hero.winding=true
+func drive_charge(dir:Vector3)->void:
+ hero.facing=dir;hero.drive=dir;hero._snow_ram_begin()
+func wait_guard(enemy:Node3D)->bool:
+ for i in 24:
+  if enemy.is_guarding():return true
+  await get_tree().physics_frame
+ return false
+func first_evasion(enemy:Node3D)->bool:
+ for frame in 240:
+  if enemy.emerge_left<=0. and enemy.is_on_floor():break
+  await get_tree().physics_frame
+ await place(enemy,Vector3(0.,0.,3.15))
+ var before:Vector3=enemy.global_position
+ start_visible_threat(enemy)
+ print("EVADE preflight ",d.visible_threat(enemy)," grounded=",enemy.is_on_floor()," emerge=",enemy.emerge_left," cooldown=",enemy.cooldown_until," eye_finish=",enemy.eye_finish_at," clock=",enemy.clock," left_safe=",d.safe_evasion(enemy,Vector3.LEFT,1.65)," right_safe=",d.safe_evasion(enemy,Vector3.RIGHT,1.65))
+ for i in 24:
+  if enemy.is_evading():break
+  await get_tree().physics_frame
+ var accepted:bool=enemy.is_evading()
+ drive_charge(Vector3.FORWARD)
+ var far:=0.
+ for i in 32:
+  await get_tree().physics_frame
+  far=maxf(far,absf(enemy.global_position.x-before.x))
+ stop_hero()
+ enemy.ready_at=enemy.clock+30. # isolated defence timing; prevent unrelated outgoing windup before next cue
+ print("Actual first evade side=",far," count=",enemy.evade_count," life=",enemy.life)
+ return accepted and enemy.evade_count==1 and far>.50
+
+func run()->void:
+ await build_world(2)
+ check(d._playing() and d._belongs(pack[0],ID) and d._belongs(pack[1],ID),"actual ordinary director owns two genuine native source actors on authored road")
+ var initial:Vector3=hero.global_position
+ var source_life:int=pack[0].life
+ check(not d.accept_player_ram(pack[0],hero,Vector3.RIGHT,1.15,1),"emerging guardian rejects physical combat entry even from admitted seat")
+ check(not d.accept_enemy_strike(pack[0],hero,Vector3.LEFT,1.),"emerging guardian has no hero damage authority")
+ var moved:=[0.,0.];var last:=[pack[0].global_position,pack[1].global_position];var overlaps:=0
+ var min_health:=3;var inside_road:=true;var footwork_frames:=[0,0]
+ var threatless:=true
+ for frame in 720:
+  await get_tree().physics_frame
+  var simultaneous:=0
+  for i in 2:
+   var e:Node3D=pack[i];var now:Vector3=e.global_position
+   var committed:bool=e.windup_until>0. or e._roll_live() or e._staff_live() or e.punch_live()
+   if committed:simultaneous+=1
+   if not committed and not e.is_evading() and not e.is_guarding() and e.emerge_left<=0. and e.life>0:
+    var delta:float=(now-last[i]).slide(Vector3.UP).length()
+    moved[i]+=delta
+    if delta>.017:footwork_frames[i]+=1
+   var road:Rect2=d.zones[ID].stretch.bounds
+   inside_road=inside_road and road.has_point(Vector2(now.x,now.z))
+   last[i]=now
+   threatless=threatless and e.evade_count==0 and e.guard_count==0
+  if simultaneous>1:overlaps+=1
+  min_health=mini(min_health,d.remaining_hits(ID,1))
+  if hero.death_active:break
+ print("Stationary capsule pack footwork metres=",moved," moving frames=",footwork_frames," overlapping attack frames=",overlaps," HP=",min_health)
+ check(moved[0]>1.8 and moved[1]>1.8 and footwork_frames[0]>25 and footwork_frames[1]>25,"both actual enemies reposition meaningfully outside active attack instead of standing still")
+ check(overlaps==0,"actual ordinary per-seat attacks remain staggered and non-overlapping")
+ check(inside_road,"actual pressure path stays inside original surveyed road")
+ check(threatless,"stationary non-attack hero cannot provoke arbitrary dodge/block")
+ check(hero.injury==d.remaining_hits(ID,1) and hero.injury>=0 and hero.injury<=3,"unchanged source three-hit health ledger")
+ check(hero.knock_count>0 or hero.ko_count>0,"actual native committed attack reaches stationary capsule with existing strike/knockback")
+ check(hero.ko_count==1 and hero.knock_count==2 and d.remaining_hits(ID,1)==0,"three genuine native enemy strikes retain ordinary two shoves plus one KO")
+ var road:Rect2=d.zones[ID].stretch.bounds
+ pack[0].global_position=Vector3(road.position.x+.18,.025,road.get_center().y)
+ check(not d.safe_tactical_movement(pack[0],Vector3.LEFT),"outward tactical path cannot leave surveyed road even with supported floor")
+ var fire:=Node3D.new();m.add_child(fire);fire.global_position=pack[0].global_position+Vector3.RIGHT
+ m.level.campfires.append(fire)
+ check(not d.safe_tactical_movement(pack[0],Vector3.RIGHT),"existing protected checkpoint buffer rejects inward tactical movement")
+ m.level.campfires.clear();fire.queue_free()
+ await destroy()
+ await build_world(1)
+ var e:Node3D=pack[0]
+ await ticks(100)
+ check(await first_evasion(e),"first actual visible committed gesture makes one physical native side dodge")
+ await ticks(210)
+ await place(e,Vector3(0.,0.,2.45))
+ e.mesh_root.rotation.y=0.;start_visible_threat(e)
+ print("GUARD preflight ",d.visible_threat(e)," clock=",e.clock," evade_next=",e.evade_next," guard_next=",e.guard_next," recover=",e.evade_recover_until," guard_recover=",e.guard_recover_until," evades=",e.evade_count," guard=",e.guard_count)
+ check(await wait_guard(e),"next real close frontal gesture creates distinct planted guard tell")
+ if not e.is_guarding():
+  print("FAILED GUARD counts evade=",e.evade_count," guard=",e.guard_count," phase=",e.dimensional_fx.phase," clock=",e.clock," yaw=",e.mesh_root.rotation.y," threat=",d.visible_threat(e))
+  get_tree().quit(1);return
+ var old_life:int=e.life;var epoch:int=hero.snow_ram_epoch+1;var before_accepted:int=hero.accepted
+ check(e.dimensional_fx.phase=="guard" and not d.claim_attack_window(e,hero,1.),"authentic existing guard pose is visible and cannot claim outgoing hit")
+ # Wait for the authored minimum visible tell, then actually collide.
+ await ticks(10)
+ drive_charge(Vector3.FORWARD)
+ for i in 32:
+  await get_tree().physics_frame
+  if e.guard_block_count>0:break
+ print("Blocked actual contact count=",hero.physical_contacts," accepted=",hero.accepted," guard=",e.guard_count," blocks=",e.guard_block_count," life=",old_life,"->",e.life)
+ check(e.guard_block_count==1 and hero.accepted==before_accepted+1 and e.life==old_life and int(e.ram_epochs.get(hero.get_instance_id(),0))==epoch,"one actual physical frontal ram deflected after tell, exact gesture consumed and HP unchanged")
+ check(not e.is_guarding() and e.defense_recovering() and not d.claim_attack_window(e,hero,1.),"deflection ends guard immediately and has vulnerable nonattacking recovery")
+ await ticks(6)
+ check(e.guard_block_count==1 and hero.accepted==before_accepted+1,"continued actual same contact cannot block or hit again")
+ stop_hero()
+ # Side punishment arranged in fixture, then real physical new gesture.
+ await place(e,Vector3(1.8,0.,0.))
+ drive_charge(Vector3.LEFT)
+ for i in 45:
+  await get_tree().physics_frame
+  if e.life<old_life:break
+ check(e.life==old_life-1 and e.guard_block_count==1,"fresh actual side contact during defence cooldown is punishable")
+ check(e.guard_next>e.clock and e.evade_next>e.clock,"no back-to-back defence or global invulnerability")
+ await destroy()
+ # New authentic actual actor: reproduce first evade and second guard,
+ # then arrange same attacker at its side while active, collide physically.
+ await build_world(1);e=pack[0];await ticks(100)
+ check(await first_evasion(e),"new actual source actor independently performs first dodge")
+ await ticks(210);await place(e,Vector3(0.,0.,2.45));e.mesh_root.rotation.y=0.;start_visible_threat(e)
+ check(await wait_guard(e),"new actor activates actual directional guard")
+ if not e.is_guarding():
+  print("FAILED GUARD counts evade=",e.evade_count," guard=",e.guard_count," phase=",e.dimensional_fx.phase," clock=",e.clock," yaw=",e.mesh_root.rotation.y," threat=",d.visible_threat(e))
+  get_tree().quit(1);return
+ await ticks(10)
+ var side_hp:int=e.life
+ # Explicit fixture placement changes approach direction, not contact,
+ # HP or guard state: the side hit is still a physical real gesture.
+ hero.global_position=e.global_position+Vector3(1.6,0.,0.);hero.velocity=Vector3.ZERO
+ drive_charge(Vector3.LEFT)
+ for i in 30:
+  await get_tree().physics_frame
+  if e.life<side_hp:break
+ check(e.life==side_hp-1 and e.guard_block_count==0,"actual same-attacker side ram pierces even active front guard")
+ await destroy()
+ print("ORDINARY SNOW FOOTWORK ",checks-fails,"/",checks," checks passed")
+ get_tree().quit(0 if fails==0 else 1)

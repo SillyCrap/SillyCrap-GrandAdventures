@@ -1,0 +1,149 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+REAL HALL REVIEW READY, exact framed asset mounted & real interior on checked floor.
+PASS actual mounted Hall session shared mode opted in
+PASS explicit shared mode on Hall only
+PASS other four rooms retain one-seat default
+PASS authentic imported gateway and physical Hall
+PASS local seat actual physical gateway approach
+PASS local seat physically enters first
+PASS first independent transient shared group key, individual ledger unchanged
+PASS actual strict guardian singleton bound to shared group
+PASS native ENet host
+PASS native ENet guest
+PASS real admitted transport connection identity
+PASS unadmitted ENet movement and ram denied
+PASS unadmitted B denied
+PASS actual unadmitted ENet switch denied
+PASS admitted guest actual ENet movement to gateway
+PASS occupied actual physical landing pad rejects even shared room
+PASS local walks off shared entry pad to first central mirror
+PASS local member physically contributes first mirror turns
+PASS local member clears central path
+PASS authenticated remote independently enters same actual Hall
+PASS same group key no overwrite, each seat has own native entry token
+PASS same real guardian instance and admitted distinct bodies
+PASS first member's real puzzle turn persists after join
+PASS fake seat/body group receipt identities denied
+PASS independent original kettle leases
+PASS occupied group prevents world stream eviction
+PASS real authenticated lifecycle binds actual distinct visual guest Hall hidden until first snapshot
+PASS authoritative host cannot become guest visual room
+PASS real authenticated ENet Hall snapshot accepted
+PASS actual native guest initial unsolved mirror optics and closed portcullis
+PASS native Hall visual copy has no physics, raycast puzzle or reward authority
+PASS only recipient health and private claim fields
+PASS foreign host body cannot receive other seat state
+PASS actual guest sender cannot masquerade as host
+PASS stale replay rejected
+PASS foreign visit token rejected
+PASS foreign group rejected
+PASS other-seat packet rejected
+PASS invalid mirror detent rejected
+PASS nonfinite portcullis transform rejected
+PASS closed portcullis cannot claim open transform
+PASS beam beyond authored bounds rejected
+PASS invalid beam hue rejected
+PASS extraneous wallet rejected
+PASS inconsistent recipient receipt rejected
+PASS rejected packet has no native optics side effect
+PASS unregistered host roster body rejected
+PASS foreign currently admitted actor rejected
+PASS oversized native candidate blocked by actual support/collision
+PASS safe actual local candidate prepares
+PASS another authenticated seat cannot reserve exact pending native candidate
+PASS foreign confirmation cannot replace seat
+PASS pre-swap exact original actor can cancel
+PASS safe exact local reprepare
+PASS uncommitted prep expires without long-lived immunity
+PASS valid local prepare after timeout
+PASS visible nonretired old actor fails closed after native slot mutation
+PASS old group binding cannot transfer until true retirement
+PASS actual dormant old body and canonical replacement confirms
+PASS exact group member transferred, old body denied
+PASS individual entry token, eligibility and actual guard unchanged
+PASS old actual canonical body retired, seat health unchanged
+PASS same-frame stale B cannot trigger extra mirror
+PASS remote physically traverses existing side bridge using ENet
+PASS third local seat physically joins while actual challenge ongoing
+PASS previously admitted third seat leaves before completion, no unearned grant
+PASS group retains exact original admitted actor identity across early exit
+PASS early departure clears native surface return pad
+PASS admitted remote physically contributes violet mirror turns
+PASS remote native north bridge
+PASS remote turns north violet mirror
+PASS local actual central bridge to last mirror
+PASS local completes actual reflected chain
+PASS both actual puzzle beams and physical door open
+PASS actual real source guardian pack while both members present
+PASS real authenticated ENet Hall snapshot accepted
+PASS actual solved mirrored beams, both receiver lights, raised portcullis replicate
+PASS both real guardian replicas received
+PASS native guardian replica has exact HP/world pose and no independent gameplay
+PASS native guardian replica has exact HP/world pose and no independent gameplay
+PASS invalid nested guardian HP rejected
+PASS foreign guardian arena rejected
+PASS invalid nested power phase rejected
+PASS exact authentic Astra guardian pose/coat drivers installed
+PASS actual source native SnowEnemy row carries guard separate from original clip
+PASS actual old codec rejects published guard
+PASS actual revised native validator accepts guard res://scripts/dungeons/hall_dungeon_replication.gd
+PASS strict unknown phase still rejected res://scripts/dungeons/hall_dungeon_replication.gd
+PASS strict malformed HP still rejected res://scripts/dungeons/hall_dungeon_replication.gd
+PASS actual revised native validator accepts guard res://scripts/dungeons/dungeon_replication.gd
+PASS strict unknown phase still rejected res://scripts/dungeons/dungeon_replication.gd
+PASS strict malformed HP still rejected res://scripts/dungeons/dungeon_replication.gd
+PASS actual revised native validator accepts guard res://scripts/dungeons/knives_dungeon_replication.gd
+PASS strict unknown phase still rejected res://scripts/dungeons/knives_dungeon_replication.gd
+PASS strict malformed HP still rejected res://scripts/dungeons/knives_dungeon_replication.gd
+PASS actual revised native validator accepts guard res://scripts/dungeons/dragon_replication.gd
+PASS strict unknown phase still rejected res://scripts/dungeons/dragon_replication.gd
+PASS strict malformed HP still rejected res://scripts/dungeons/dragon_replication.gd
+PASS actual revised native validator accepts guard res://scripts/dungeons/cauldron_replication.gd
+PASS strict unknown phase still rejected res://scripts/dungeons/cauldron_replication.gd
+PASS strict malformed HP still rejected res://scripts/dungeons/cauldron_replication.gd
+PASS actual ENet Hall host packet includes accepted guard
+PASS actual guest guardian retains guard native pose, original animation, HP and no damage authority
+PASS actual updated guest native pose/coat drivers installed guard
+PASS actual source native SnowEnemy row carries slip separate from original clip
+PASS actual old codec rejects published slip
+PASS actual revised native validator accepts slip res://scripts/dungeons/hall_dungeon_replication.gd
+PASS strict unknown phase still rejected res://scripts/dungeons/hall_dungeon_replication.gd
+PASS strict malformed HP still rejected res://scripts/dungeons/hall_dungeon_replication.gd
+PASS actual revised native validator accepts slip res://scripts/dungeons/dungeon_replication.gd
+PASS strict unknown phase still rejected res://scripts/dungeons/dungeon_replication.gd
+PASS strict malformed HP still rejected res://scripts/dungeons/dungeon_replication.gd
+PASS actual revised native validator accepts slip res://scripts/dungeons/knives_dungeon_replication.gd
+PASS strict unknown phase still rejected res://scripts/dungeons/knives_dungeon_replication.gd
+PASS strict malformed HP still rejected res://scripts/dungeons/knives_dungeon_replication.gd
+PASS actual revised native validator accepts slip res://scripts/dungeons/dragon_replication.gd
+PASS strict unknown phase still rejected res://scripts/dungeons/dragon_replication.gd
+PASS strict malformed HP still rejected res://scripts/dungeons/dragon_replication.gd
+PASS actual revised native validator accepts slip res://scripts/dungeons/cauldron_replication.gd
+PASS strict unknown phase still rejected res://scripts/dungeons/cauldron_replication.gd
+PASS strict malformed HP still rejected res://scripts/dungeons/cauldron_replication.gd
+PASS actual ENet Hall host packet includes accepted slip
+PASS actual guest guardian retains slip native pose, original animation, HP and no damage authority
+PASS actual updated guest native pose/coat drivers installed slip
+PASS actual source native SnowEnemy row carries counter separate from original clip
+PASS actual old codec rejects published counter
+PASS actual revised native validator accepts counter res://scripts/dungeons/hall_dungeon_replication.gd
+PASS strict unknown phase still rejected res://scripts/dungeons/hall_dungeon_replication.gd
+PASS strict malformed HP still rejected res://scripts/dungeons/hall_dungeon_replication.gd
+PASS actual revised native validator accepts counter res://scripts/dungeons/dungeon_replication.gd
+PASS strict unknown phase still rejected res://scripts/dungeons/dungeon_replication.gd
+PASS strict malformed HP still rejected res://scripts/dungeons/dungeon_replication.gd
+PASS actual revised native validator accepts counter res://scripts/dungeons/knives_dungeon_replication.gd
+PASS strict unknown phase still rejected res://scripts/dungeons/knives_dungeon_replication.gd
+PASS strict malformed HP still rejected res://scripts/dungeons/knives_dungeon_replication.gd
+PASS actual revised native validator accepts counter res://scripts/dungeons/dragon_replication.gd
+PASS strict unknown phase still rejected res://scripts/dungeons/dragon_replication.gd
+PASS strict malformed HP still rejected res://scripts/dungeons/dragon_replication.gd
+PASS actual revised native validator accepts counter res://scripts/dungeons/cauldron_replication.gd
+PASS strict unknown phase still rejected res://scripts/dungeons/cauldron_replication.gd
+PASS strict malformed HP still rejected res://scripts/dungeons/cauldron_replication.gd
+PASS actual ENet Hall host packet includes accepted counter
+PASS actual guest guardian retains counter native pose, original animation, HP and no damage authority
+PASS actual updated guest native pose/coat drivers installed counter
+PASS new presentation cues do not grant or modify checkpoints
+ASTRA DUNGEON PHASE COMPATIBILITY 145/145 checks passed

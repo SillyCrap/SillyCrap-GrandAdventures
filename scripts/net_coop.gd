@@ -77,6 +77,7 @@ var _snow_replicas := {}
 var _snow_revisions := {}
 var _snow_stamp := 0
 var guest_opening:Dictionary={}
+var guest_quest_narration_ready:=false # authoritative opening journal, not local Game
 var _opening_revision:=-1
 var _opening_stamp:=0
 var _opening_view:Node
@@ -1942,6 +1943,9 @@ func _sync_opening_story()->void:
 							animal_cues.append([companion.char_name,"hey" if companion.who=="larry" else "happy"])
 			scene=[token,director.beat,director.shot,director.camera.global_transform,director.camera.fov,director.caption_speaker,director.caption_line,director.shot_time,director.shot_duration,montage,animal_cues]
 		var journal:Dictionary=load("res://scripts/pause_adventure.gd").opening_snapshot(main,slot)
+		# Carry machine-readable opening authority even for a legacy save
+		# with no journal entry. Existing lifecycle delivery is reliable.
+		journal["quest_narration_ready"]=load("res://scripts/story/voice_scene_gate.gd").quest_narration_stage_ready(Game.opening_chapter)
 		if staging and _opening_leases.has(id):journal["queen_staging_token"]=token
 		var child:Array=daughter.opening_network_row(p) if is_instance_valid(daughter) else []
 		var lifecycle:Array=[token if not scene.is_empty() else 0,director.shot if not scene.is_empty() else -1,not child.is_empty(),child[2] if not child.is_empty() else "",journal]
@@ -1969,7 +1973,10 @@ func _receive_opening(stamp:int,journal:Dictionary,child:Array,scene:Array)->voi
 	# path. Do not consume their revision until that actor is mounted.
 	if scene.size()==11 and str(scene[1])=="early_cave_theft" and (not is_instance_valid(_opening_view) or _opening_view.token!=int(scene[0]) or not is_instance_valid(_opening_view.early_cave)):return
 	_opening_revision=stamp
-	guest_opening=journal
+	# Optional key: a missing/malformed value is deliberately not permission.
+	guest_quest_narration_ready=journal.get("quest_narration_ready",false) is bool and journal.get("quest_narration_ready",false)
+	guest_opening=journal.duplicate()
+	guest_opening.erase("quest_narration_ready")
 	var daughter=main.get_node_or_null("NarratorDaughter")
 	if is_instance_valid(daughter):daughter.apply_opening_network_row(child)
 	if scene.size() in [11,12] and not is_instance_valid(_opening_view):
@@ -1990,7 +1997,7 @@ func _clear_opening_stage_cover()->void:
 
 func _clear_opening_guest()->void:
 	_clear_opening_stage_cover()
-	guest_opening={};_opening_revision=-1
+	guest_opening={};guest_quest_narration_ready=false;_opening_revision=-1
 	if is_instance_valid(_opening_view):_opening_view.clear();_opening_view.queue_free();_opening_view=null
 	var daughter=main.get_node_or_null("NarratorDaughter")
 	if is_instance_valid(daughter) and main.guest:daughter.clear_opening_network_row()

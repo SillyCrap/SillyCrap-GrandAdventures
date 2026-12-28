@@ -329,7 +329,7 @@ func safe_evasion(actor:Node3D,direction:Vector3,travel:float)->bool:
  return true
 func claim_attack_window(actor:Node3D,target:Node3D,duration:float)->bool:
  if not _belongs(actor) or not _eligible(target) or not _seen(actor,target) or not _point(_arena_for(actor),target.global_position):return false
- if actor.emerge_left>0. or actor.burrow_left>0. or actor.is_stomp_stunned() or actor.is_evading() or actor.clock<actor.evade_recover_until:return false
+ if actor.emerge_left>0. or actor.burrow_left>0. or actor.is_stomp_stunned() or actor.is_evading() or actor.clock<actor.evade_recover_until or actor.defense_recovering():return false
  var slot:=_seat(target)
  if clock<float(attack_after.get(slot,0.)):return false
  for other in actors.values():
@@ -340,7 +340,7 @@ func claim_attack_window(actor:Node3D,target:Node3D,duration:float)->bool:
 
 func accept_enemy_strike(actor:Node3D,target:Node3D,direction:Vector3,force:float)->bool:
  if not _belongs(actor) or not _eligible(target) or not _seen(actor,target) or not _point(_arena_for(actor),target.global_position):return false
- if actor.emerge_left>0. or actor.burrow_left>0. or actor.is_stomp_stunned() or actor.is_evading() or actor.clock<actor.evade_recover_until:return false
+ if actor.emerge_left>0. or actor.burrow_left>0. or actor.is_stomp_stunned() or actor.is_evading() or actor.clock<actor.evade_recover_until or actor.defense_recovering():return false
  var slot:=_seat(target)
  if int(attack_owner.get(slot,-1))!=_index(actor) or clock>float(attack_after.get(slot,0.)) or clock<float(hit_after.get(slot,0.)):return false
  if target.global_position.distance_to(actor.global_position)>(2.5 if actor.punch_live() else actor.reach+.15) or not clear_strike(actor,target):return false
