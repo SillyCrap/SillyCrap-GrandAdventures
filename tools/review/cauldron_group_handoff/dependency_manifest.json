@@ -1,0 +1,9 @@
+{
+  "scripts/dungeons/cauldron_of_reincarnation.gd": "9bbe21fc514706e036c358d63e7b462abc0cb51e461a478c336902387d7fa7a4",
+  "scripts/dungeons/dungeon_camera_lighting.gd": "3f275c97efcfa20b295323ea05646c7fde3e039b978c0e6a46481bf12908b095",
+  "scripts/dungeons/dungeon_enemy_encounter.gd": "f0d78aec76e70897449b517d1c8d15e7c7fbf1c81150e96614737aa0a1daa87b",
+  "scripts/dungeons/dungeon_portal_controller.gd": "5283f74239ea71d0fafc74018b8b60ed912d3ef71f92af7b22d4d5c494875ac7",
+  "scripts/dungeons/dungeon_session_coordinator.gd": "dedbec69e8924b388c8e0e99f35251c0e2b660a48c2272bb172fc77dfe02f687",
+  "scripts/dungeons/dungeon_world_breath.gd": "600a5cb3a3571c0811813b0df2c055362685a7c2008ee9c3caf6a6d65caf7d86",
+  "shaders/dungeons/world_breath_view.gdshader": "a71d91ac179cc373bccf0109958161823523df6753bcd66bc0e3fad0e09fb619"
+}

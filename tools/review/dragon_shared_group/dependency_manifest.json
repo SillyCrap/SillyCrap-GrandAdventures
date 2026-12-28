@@ -17,13 +17,13 @@
   "scripts/commander_blink_driver.gd": "3e10a11a7ead3a7939a414b0422deaef5746029660f50c45950ea88bedd0f6a8",
   "scripts/commander_snow_fit.gd": "727bbaa455b013658cc62bf2e10e494048fd155846ff65bad15d5ebd12eaf9d5",
   "scripts/dimension_anime_fx.gd": "9446c5837f1b68d0768225d3de24ec6fa906bed80890740dd909cc9675340942",
-  "scripts/dungeons/dragon_kings_vault.gd": "ea49198baf996ceb49b854d53c111bfb435532a21566c96f0448bc3feddd29a8",
+  "scripts/dungeons/dragon_kings_vault.gd": "c815d029550e5a0574918df288a3778b76c9f4bf7d0c405ff8365f762e69507d",
   "scripts/dungeons/dungeon_camera_lighting.gd": "3f275c97efcfa20b295323ea05646c7fde3e039b978c0e6a46481bf12908b095",
-  "scripts/dungeons/dungeon_enemy_encounter.gd": "73339ccb33087b767177a3aedb73e7fdc0052fa137365d588561ce4b46519725",
+  "scripts/dungeons/dungeon_enemy_encounter.gd": "f0d78aec76e70897449b517d1c8d15e7c7fbf1c81150e96614737aa0a1daa87b",
   "scripts/dungeons/dungeon_entry_policy.gd": "c6cb3d1277b168b21c65845cbf407418cc172a521ef325686ee1b2bfafb99d9c",
-  "scripts/dungeons/dungeon_portal_controller.gd": "529489835ad5bb6b1f7779284b206bffe47f8ddcb8d0bee21a50c5b2cfa1c06c",
+  "scripts/dungeons/dungeon_portal_controller.gd": "5283f74239ea71d0fafc74018b8b60ed912d3ef71f92af7b22d4d5c494875ac7",
   "scripts/dungeons/dungeon_reward_guard.gd": "0083915acf061c649a972ee6f3246ffc41f4ab49dfdb61557689736836a8ab7a",
-  "scripts/dungeons/dungeon_session_coordinator.gd": "c0235dd6df6f400ed865820e3ceab5ec2cb547b399dff6de12d12a829aa32d42",
+  "scripts/dungeons/dungeon_session_coordinator.gd": "dedbec69e8924b388c8e0e99f35251c0e2b660a48c2272bb172fc77dfe02f687",
   "scripts/dungeons/dungeon_tool_catalog.gd": "c2bfc73ab85d15451177225cb2f4f72bc790cb0ec1ebcabff19c8467a262f51b",
   "scripts/dungeons/dungeon_visit_ledger.gd": "39843c160c5d76a14876d0c424d0ce89cbccc2a0953bdf13e14155ba33e2d238",
   "scripts/dungeons/dungeon_world_breath.gd": "600a5cb3a3571c0811813b0df2c055362685a7c2008ee9c3caf6a6d65caf7d86",
@@ -45,5 +45,5 @@
   "tools/dungeon_reward_guard_review/power_up.gd.review": "63327ccd960ac76dc0e0dbce19f085798b6ad52f384cab00f30568569586662a",
   "tools/dungeon_reward_guard_review/powers.gd.review": "cf2a23df8c492b5c67dc2847c451ff5950eb8c3e61915403105b90f2d48d189d",
   "tools/dungeon_reward_guard_review/sfx.gd.review": "9217d8a3f703eabb259394bbc9c7392d4673a2b2624049010a4b736bf23bd19a",
-  "tools/review/dragon_portal/review_input_manifest.json": "d93f75fc7b267afd3a3180a9b81d2f667c5e09e9dff3135d6912fc7a7922154e"
+  "tools/review/dragon_portal/review_input_manifest.json": "ccd27f6b39d4606b8968c5bd1512ecb8dddfb6ddd628a4d4bcd64a51c14dc146"
 }

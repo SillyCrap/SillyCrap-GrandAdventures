@@ -1,0 +1,32 @@
+extends Node
+## Standalone ENet proof adapter, not a campaign RPC. Server resolves actual
+## transport sender, never a client-provided seat/position/recipe.
+var review:Node
+var host:=false
+var replies:Array[String]=[]
+var switch_replies:Array[bool]=[]
+@rpc("any_peer","call_remote","reliable")
+func request_deliberate_interaction()->void:
+	if not host or not multiplayer.is_server() or not is_instance_valid(review):return
+	var sender:=multiplayer.get_remote_sender_id()
+	var reply:String=review.deliberate_remote(sender)
+	reply_from_host.rpc_id(sender,reply)
+@rpc("authority","call_remote","reliable")
+func reply_from_host(reply:String)->void:
+	if not host:replies.append(reply)
+
+# Scoped native QA actual ENet transport to authenticated host input only.
+@rpc("any_peer","call_remote","reliable")
+func request_drive(x:float,z:float,ram:bool)->void:
+	if not host or not multiplayer.is_server() or not is_instance_valid(review):return
+	if not is_finite(x) or not is_finite(z):return
+	review.remote_drive(multiplayer.get_remote_sender_id(),Vector3(x,0,z),ram)
+
+@rpc("any_peer","call_remote","reliable")
+func request_roster_switch()->void:
+	if not host or not multiplayer.is_server() or not is_instance_valid(review):return
+	var sender:=multiplayer.get_remote_sender_id()
+	switch_reply.rpc_id(sender,review.deliberate_roster_remote(sender))
+@rpc("authority","call_remote","reliable")
+func switch_reply(ok:bool)->void:
+	if not host:switch_replies.append(ok)

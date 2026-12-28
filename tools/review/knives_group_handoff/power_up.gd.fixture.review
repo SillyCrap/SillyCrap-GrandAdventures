@@ -1,0 +1,4 @@
+extends RefCounted
+class_name PowerUp
+static func icon_texture(_kind:String)->Texture2D:
+ push_error("Unreviewed power contest icon called");return null

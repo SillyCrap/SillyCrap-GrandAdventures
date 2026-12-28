@@ -1,0 +1,42 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+Exact source starter stiffles model bounds [P: (-0.328803, -0.858131, -0.949311), S: (0.689022, 1.715096, 1.900953)]
+Exact source starter larry model bounds [P: (-0.340365, -0.951515, -0.906701), S: (0.682885, 1.901987, 1.813589)]
+Original native terrain cells 12 source game solids 80 conservative authentic visual scatter shapes 268 preserve all; no source tree/props changed
+Original Strata source guard strips in scope 3
+Exact public fortress-west main trail seed nodes 116
+Real fortress-west graph 2242/3142 floor/body/native preserved major visual scatter queries; ordinary soft visual overlap deferred to exact post-check. Off-road >=10m 621
+Actual original gateway [P: (-2.809999, -0.004188, -1.250392), S: (5.62, 5.364189, 3.190392)] unique plinth positions 220
+Spatially separated prioritized return pads 28
+TEST PAD (-174.0, -476.5) distance 24.8717555999756
+TEST PAD (-166.0, -455.0) distance 23.834716796875
+TEST PAD (-164.0, -451.0) distance 23.154691696167
+TEST PAD (-173.0, -479.0) distance 23.154691696167
+TEST PAD (-166.0, -458.0) distance 22.9166851043701
+TEST PAD (-171.5, -475.5) distance 22.7976741790771
+TEST PAD (-163.5, -454.0) distance 21.7606582641602
+TEST PAD (-166.0, -462.0) distance 21.6926517486572
+TEST PAD (-163.5, -457.0) distance 20.8426189422607
+TEST PAD (-166.0, -465.0) distance 20.7746238708496
+TEST PAD (-161.5, -452.0) distance 20.4686164855957
+TEST PAD (-170.0, -478.5) distance 20.4516162872314
+TEST PAD (-168.5, -475.5) distance 19.9416007995605
+TEST PAD (-162.5, -459.5) distance 19.1255798339844
+TEST PAD (-163.5, -463.0) distance 19.0065784454346
+TEST PAD (-165.5, -469.5) distance 18.9215621948242
+TEST PAD (-164.0, -467.0) distance 18.2585487365723
+TEST PAD (-160.5, -456.5) distance 18.1395454406738
+TEST PAD (-165.5, -472.5) distance 18.003532409668
+TEST PAD (-159.0, -454.0) distance 17.4765205383301
+TEST PAD (-167.0, -479.0) distance 17.4425220489502
+TEST PAD (-166.0, -476.5) distance 17.2555179595947
+REJECT EXACT ROUTE VISUAL (-163.975, 84.56849, -476.9875) ret (-166.0, 85.22324, -476.5) yaw 270 route points 36 overlaps [["snow bank", "[X: (0.894849, -0.440554, 0.409189), Y: (0.439893, 0.979861, 0.092973), Z: (-0.409899, 0.089791, 0.993075), O: (-156.6146, 82.60986, -477.8057)]", "[P: (-159.1343, 81.27418, -480.0145), S: (5.027451, 2.69899, 4.473358)]"], ["snow bank", "[X: (0.318249, -0.008173, -0.995764), Y: (0.363254, 0.974297, 0.1081), Z: (0.927178, -0.37891, 0.299438), O: (-156.6626, 82.92676, -479.9948)]", "[P: (-158.2457, 82.14073, -481.9265), S: (3.35878, 1.690926, 3.924011)]"], ["snow bank", "[X: (-1.049949, 0.378798, 0.111434), Y: (0.385707, 1.051675, 0.059227), Z: (-0.084473, 0.093753, -1.114618), O: (-154.1904, 81.59614, -477.7301)]", "[P: (-156.0938, 80.53841, -479.2273), S: (3.863007, 2.313553, 2.850128)]"], ["snow bank", "[X: (-1.000398, 0.394143, 0.268339), Y: (0.406366, 1.031027, 0.000577), Z: (-0.249443, 0.098917, -1.075241), O: (-158.9125, 83.66787, -477.5971)]", "[P: (-161.1725, 82.47242, -479.5094), S: (4.589157, 2.50663, 3.912598)]"], ["drift", "[X: (0.201873, 0.220598, -1.615689), Y: (0.150309, 1.618574, 0.239773), Z: (1.623737, -0.177257, 0.178677), O: (-161.9024, 84.618, -480.7675)]", "[P: (-164.2148, 83.46687, -483.7055), S: (4.905792, 2.435776, 5.92923)]"]]
+TEST PAD (-161.0, -462.0) distance 16.9325103759766
+TEST PAD (-159.5, -459.0) distance 16.4224948883057
+TEST PAD (-163.0, -470.5) distance 16.2354869842529
+TEST PAD (-163.5, -475.5) distance 15.1814603805542
+TEST PAD (-157.5, -457.0) distance 15.1304502487183
+TEST PAD (-164.0, -478.5) distance 14.7394371032715
+FORTRESS_WEST_GATE_ACTUAL_PLINTH_DIAGNOSTIC scale 0.75 off-road combos 1832 unique center 1610 full supported plinth measured 594 min supported embed 0.23219968192279 best ["(-166.025, -451.0)", 90, 87.4743538536131, 87.7065535355359]
+FORTRESS_WEST_GATE_ROUTE_FIRST scale 0.75 exact plinth support combos 594 no exact scatter overlap 8 actual policy 1 route visual clear or <=2 soft 0
+FORTRESS_WEST_GATE_CANDIDATE_COUNT 0

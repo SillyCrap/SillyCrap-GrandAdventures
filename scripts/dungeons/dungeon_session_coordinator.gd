@@ -273,6 +273,8 @@ func _combat_seat_ready(slot:int,actor:CharacterBody3D)->bool:
 	if not _host() or not is_instance_valid(actor):return false
 	var seat=_main.player(slot)
 	var visit:Dictionary=controller.visits.active_visit(slot)
+	var prep:Dictionary=_pending_handoff.get(slot,{})
+	if bool(prep.get("grouped",false)) and Engine.get_physics_frames()-int(prep.frame)<=3:return false
 	return seat!=null and seat.pet==actor and not seat.leaving and not visit.is_empty() and _actors.get(slot,0)==actor.get_instance_id() and _game.wallet_owner(actor)==slot
 
 ## Conservative default visibility: host admitted actor in active native
@@ -398,53 +400,112 @@ func saved_surface_checkpoint(slot:int)->Vector3:
 	var saved:Vector3=controller.visits.surface_checkpoint(slot)
 	return saved if saved.is_finite() else _game.checkpoint_for(slot)
 
-## Same-seat roster swap handshake. Main's actual play_as must first
-## select/create an unowned native body, then use existing physics/camera
-## swap machinery with the *old body* removed from this chamber rather
-## than left as a companion. No new visit, checkpoint, tool or health.
+## Check native support under the actual replacement body's collision
+## footprint, not just its centre. Scope known supported Pet primitive
+## shapes (box, capsule, cylinder or sphere); unknown shape fail closed.
+func _handoff_support(actor:CharacterBody3D,floor_:Vector3,old:CharacterBody3D)->bool:
+	var space:=actor.get_world_3d().direct_space_state
+	var excludes:Array[RID]=[actor.get_rid()]
+	if is_instance_valid(old):excludes.append(old.get_rid())
+	var found:=false
+	for col in actor.get_children():
+		if not col is CollisionShape3D or col.shape==null:continue
+		var half:=Vector2.ZERO
+		if col.shape is BoxShape3D:half=Vector2(col.shape.size.x,col.shape.size.z)*.5
+		elif col.shape is CapsuleShape3D or col.shape is SphereShape3D or col.shape is CylinderShape3D:half=Vector2.ONE*col.shape.radius
+		else:return false
+		found=true
+		var center:Vector3=floor_+(col.global_position-actor.global_position).slide(Vector3.UP)
+		for sample:Vector2 in POLICY.LANDING_SAMPLES:
+			var off:Vector3=(col.global_basis.x*sample.x*half.x+col.global_basis.z*sample.y*half.y).slide(Vector3.UP)*.85
+			var at:Vector3=center+off
+			var hit:=space.intersect_ray(PhysicsRayQueryParameters3D.create(at+Vector3.UP*.70,at-Vector3.UP*.65,POLICY.FLOOR_MASK,excludes))
+			if hit.is_empty() or hit.normal.y<POLICY.MIN_NORMAL_Y or absf(hit.position.y-floor_.y)>POLICY.MAX_FLOOR_STEP:return false
+	return found
+
+## Same-seat roster switch handshake. Main must choose an actual canonical
+## unowned native body before mutation; grouped mode requires its explicit
+## host roster authorization callback and explicit room handoff methods.
+## Never create a new visit, reward, health, checkpoint or network authority.
 func prepare_actor_handoff(slot:int,old:CharacterBody3D,next:CharacterBody3D)->bool:
-	if not _host() or _pending_handoff.has(slot) or _needs_recovery.has(slot):return false
+	if not _host() or _pending_handoff.has(slot) or _needs_recovery.has(slot) or not is_instance_valid(old) or not is_instance_valid(next):return false
 	var visit:Dictionary=controller.visits.active_visit(slot)
-	if _shared(str(visit.get("dungeon",""))):return false
+	var dungeon:=str(visit.get("dungeon",""))
+	var grouped:=_shared(dungeon)
+	if grouped and dungeon not in CONTROLLER.SHARED_ROOM_ALLOWLIST:return false
 	var seat=_main.player(slot)
 	if visit.is_empty() or seat==null or seat.pet!=old or _actors.get(slot,0)!=old.get_instance_id() or not old.is_on_floor() or old.death_active:return false
-	if not is_instance_valid(next) or not next.is_inside_tree() or next==old or next.controlled or next.puppet or next.death_active or old.get_world_3d()!=next.get_world_3d():return false
+	if not next.is_inside_tree() or next==old or next.controlled or next.puppet or next.death_active or old.get_world_3d()!=next.get_world_3d():return false
 	for i:int in range(1,6):
 		var other=_main.player(i)
 		if other!=null and other.pet==next:return false
 	var ray:=PhysicsRayQueryParameters3D.create(old.global_position+Vector3.UP*.28,old.global_position-Vector3.UP*.48,POLICY.FLOOR_MASK,[old.get_rid(),next.get_rid()])
 	var hit:=old.get_world_3d().direct_space_state.intersect_ray(ray)
 	if hit.is_empty() or hit.normal.y<POLICY.MIN_NORMAL_Y or not _actual_body_fits(next,hit.position,[old.get_rid()],true):return false
-	_pending_handoff[slot]={"old":old.get_instance_id(),"new":next.get_instance_id(),"floor":hit.position,"key":_key(visit)}
+	if grouped:
+		var encounter=_encounters.get(dungeon)
+		if not is_instance_valid(encounter) or encounter.seats.get(slot)!=old or int(encounter.health.get(slot,0))<=0 or encounter.dead_seats.has(slot) or encounter.combat_falling.has(slot) or not _handoff_support(next,hit.position,old):return false
+		if not controller.prepare_shared_actor_handoff(_main,_game,slot,old,next):return false
+	_pending_handoff[slot]={"old":old.get_instance_id(),"new":next.get_instance_id(),"floor":hit.position,"key":_key(visit),"grouped":grouped,"frame":Engine.get_physics_frames()}
 	return true
 
-## Finish only after the authentic host slot/body transform swap succeeded.
-## Preserve encounter health and visit key by updating rather than recreating.
+## Finish after the actual trusted host slot/body/NetCoop roster swap.
+## A grouped transaction has bounded lifetime and exact sender identity.
+## Before returning success the real room and guardian take the new body
+## without re-admission, resetting injury, claims or visit tokens.
 func confirm_actor_handoff(slot:int,new:CharacterBody3D)->bool:
 	if not _host() or not _pending_handoff.has(slot) or not is_instance_valid(new):return false
 	var prep:Dictionary=_pending_handoff[slot]
 	var seat=_main.player(slot);var visit:Dictionary=controller.visits.active_visit(slot)
-	if seat==null or seat.pet!=new or _game.wallet_owner(new)!=slot or new.get_instance_id()!=int(prep.new) or _key(visit)!=prep.key or new.global_position.distance_to(prep.floor)>.50:return false
-	var old=instance_from_id(int(prep.old))
-	if is_instance_valid(old) and (old.controlled or (not old.roster_dormant and old.global_position.distance_to(_game.checkpoint_spawn_for(slot))>1.5)):return false
-	var excluded:Array[RID]=[]
-	if is_instance_valid(old):excluded.append(old.get_rid()) # verified old actor moved/dormant, physics sync may trail by one frame
-	if not _actual_body_fits(new,prep.floor,excluded):return false
-	var encounter=_encounters.get(str(visit.dungeon))
-	if not _review and (not is_instance_valid(encounter) or not encounter.update_seat(slot,new)):return false
-	_actors[slot]=new.get_instance_id();_seen_actor[slot]=new.get_instance_id()
-	controller._seed_edge(slot,new)
+	if seat==null or seat.pet!=new or _game.wallet_owner(new)!=slot or new.get_instance_id()!=int(prep.new) or _key(visit)!=prep.key:return false
+	var old=instance_from_id(int(prep.old)) as CharacterBody3D
+	var grouped:bool=bool(prep.get("grouped",false))
+	if grouped:
+		var delta:Vector3=new.global_position-prep.floor
+		var valid:bool=is_instance_valid(old) and controller._old_body_retired(old) and Engine.get_physics_frames()-int(prep.frame)<=3 and delta.is_finite() and Vector2(delta.x,delta.z).length()<=.15 and absf(delta.y)<=.50
+		var excluded:Array[RID]=[]
+		if is_instance_valid(old):excluded.append(old.get_rid())
+		if not valid or not _actual_body_fits(new,prep.floor,excluded) or not _handoff_support(new,prep.floor,old) or not controller.confirm_shared_actor_handoff(_main,_game,slot,old,new):
+			# After actual mutation only the exact prepared/admitted replacement
+			# may use the normal prior-kettle recovery. A foreign/replaced body
+			# cannot move or inherit a member. Caller confirms arrival later.
+			if controller.failed_handoff_recovery_allowed(_main,slot,new) and not _needs_recovery.has(slot):_recover(slot,new)
+			return false
+		_actors[slot]=new.get_instance_id();_seen_actor[slot]=new.get_instance_id();_hazard_frames.erase(slot)
+		# Same-frame held/stale B never leaks to the room or old NPC systems.
+		new.last_interact_t=float(new.power_t);controller._seed_edge(slot,new);new.last_interact_t=float(new.power_t)-10.
+	else:
+		if new.global_position.distance_to(prep.floor)>.50:return false
+		if is_instance_valid(old) and (old.controlled or (not old.roster_dormant and old.global_position.distance_to(_game.checkpoint_spawn_for(slot))>1.5)):return false
+		var excluded:Array[RID]=[]
+		if is_instance_valid(old):excluded.append(old.get_rid())
+		if not _actual_body_fits(new,prep.floor,excluded):return false
+		var encounter=_encounters.get(str(visit.dungeon))
+		if not _review and (not is_instance_valid(encounter) or not encounter.update_seat(slot,new)):return false
+		_actors[slot]=new.get_instance_id();_seen_actor[slot]=new.get_instance_id()
+		controller._seed_edge(slot,new)
 	_pending_handoff.erase(slot)
 	return true
 
-## Explicitly cancel only before native mutation; after a failed mutation
-## the caller must perform authentic prior-kettle recovery.
+## Cancel only before native mutation. Timeout also cannot leave a
+## long-lived immune actor; trusted host must recover exact replacement
+## after mutation, or restore the original body and cancel.
 func cancel_actor_handoff(slot:int,old:CharacterBody3D)->bool:
-	if not _pending_handoff.has(slot) or _pending_handoff[slot].old!=old.get_instance_id():return false
+	if not is_instance_valid(old) or not _pending_handoff.has(slot) or _pending_handoff[slot].old!=old.get_instance_id():return false
 	var seat=_main.player(slot)
 	if seat==null or seat.pet!=old:return false
+	if bool(_pending_handoff[slot].get("grouped",false)) and not controller.cancel_shared_actor_handoff(_main,slot,old):return false
 	_pending_handoff.erase(slot);return true
 
+func _physics_process(_dt:float)->void:
+	if not _host():return
+	for slot:int in _pending_handoff.keys():
+		var prep:Dictionary=_pending_handoff[slot]
+		if not bool(prep.get("grouped",false)) or Engine.get_physics_frames()-int(prep.frame)<=3:continue
+		var seat=_main.player(slot)
+		if seat==null or not is_instance_valid(seat.pet):continue
+		if seat.pet.get_instance_id()==int(prep.old):cancel_actor_handoff(slot,seat.pet)
+		elif not _needs_recovery.has(slot) and controller.failed_handoff_recovery_allowed(_main,slot,seat.pet):_recover(slot,seat.pet)
 
 func before_seat_detach(slot:int)->bool:
 	# Main must call before character replacement, leave or disconnect

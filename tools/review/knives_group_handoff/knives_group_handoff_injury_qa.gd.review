@@ -1,0 +1,408 @@
+extends Node
+const MainScene=preload("res://review/shared_main.tscn")
+const Bridge=preload("res://review/shared_net_bridge.gd")
+const DUNGEON:="mountain_of_knives"
+var review:Node3D
+var checks:int=0
+var fails:int=0
+var client_bridge:Node
+var b:CharacterBody3D
+var remote_live:bool=false
+var _ram_request:Dictionary={}
+func _ready()->void:run.call_deferred()
+func check(ok:bool,label:String)->void:
+	checks+=1
+	if ok:print("PASS ",label)
+	else:fails+=1;push_error("FAIL "+label)
+func ticks(n:int)->void:
+	for i:int in range(n):await get_tree().physics_frame
+func send_drive(p:CharacterBody3D,d:Vector3,ram:bool=false)->void:
+	if p==b and remote_live:
+		client_bridge.request_drive.rpc_id(1,d.x,d.z,ram)
+	else:p.drive=d;p.ram_enabled=ram
+func walk_to(p:CharacterBody3D,target:Vector3,max_ticks:int=950)->bool:
+	for i:int in range(max_ticks):
+		var delta:=target-p.global_position;delta.y=0.
+		if delta.length()<.09:
+			send_drive(p,Vector3.ZERO,bool(_ram_request.get(p,false)));await ticks(4);return true
+		send_drive(p,delta.normalized(),bool(_ram_request.get(p,false)))
+		await get_tree().physics_frame
+	send_drive(p,Vector3.ZERO,false)
+	return false
+func wait_reply(previous:int)->String:
+	for i:int in range(240):
+		if client_bridge.replies.size()>previous:return client_bridge.replies.back()
+		await get_tree().process_frame
+	return "No ENet reply"
+func switch_remote()->bool:
+	var previous:int=client_bridge.switch_replies.size()
+	client_bridge.request_roster_switch.rpc_id(1)
+	for i in range(240):
+		if client_bridge.switch_replies.size()>previous:return client_bridge.switch_replies.back()
+		await get_tree().process_frame
+	return false
+func press(p:CharacterBody3D)->String:
+	if p!=b or not remote_live:return review.deliberate_local(review.game.wallet_owner(p))
+	var before:int=client_bridge.replies.size()
+	client_bridge.request_deliberate_interaction.rpc_id(1)
+	return await wait_reply(before)
+func walk_knives(p:CharacterBody3D,x:float,z:float)->bool:
+	return await walk_to(p,review.interior_root.to_global(Vector3(x,0.,z)))
+func route(p:CharacterBody3D,points:Array)->bool:
+	for t:Vector2 in points:
+		if not await walk_knives(p,t.x,t.y):return false
+	return true
+func halt_if_failed(tag:String)->bool:
+	if fails==0:return false
+	print("HALT ",tag)
+	get_tree().quit(1);return true
+
+func run()->void:
+	review=MainScene.instantiate();get_tree().root.add_child(review);review.auto_keyboard=false
+	for i:int in 240:
+		if review.playing:break
+		await get_tree().physics_frame
+	check(review.playing,"actual mounted Mountain session shared mode opted in")
+	if not review.playing:get_tree().quit(1);return
+	var a:CharacterBody3D=review.seats[1].pet
+	b=review.seats[2].pet
+	var c1:Vector3=review.game.checkpoint_for(1);var c2:Vector3=review.game.checkpoint_for(2)
+	check(review.controller.is_shared_mode("mountain_of_knives"),"explicit shared mode on Mountain")
+	check(not review.controller.enable_shared_room(review,"hall_of_mirrors"),"other four rooms retain one-seat default")
+	check(review.entrance_gate.structural_mesh.mesh.get_surface_count()==1 and review.exit_gate.structural_mesh.mesh.get_surface_count()==1,"authentic imported gateway and physical Mountain")
+	check(await walk_to(a,Vector3(0,0,2.8)),"local seat actual physical gateway approach")
+	check(await press(a)=="Entered Mountain of Knives","local seat physically enters first")
+	await ticks(10)
+	var g1:Dictionary=review.controller.shared_group_snapshot("mountain_of_knives")
+	var first:=str(g1.key)
+	var v1:Dictionary=review.controller.visits.active_visit(1)
+	check(not first.is_empty() and first!=review.controller.combat_visit_key(v1) and g1.members.size()==1,"first independent transient shared group key, individual ledger unchanged")
+	var guard:Node=review.guard
+	check(is_instance_valid(guard) and guard.active and guard.visit_key==first and guard.seats.get(1)==a,"actual strict guardian singleton bound to shared group")
+	var host_root:=Node.new();host_root.name="HostPeer";get_tree().root.add_child(host_root)
+	var guest_root:=Node.new();guest_root.name="GuestPeer";get_tree().root.add_child(guest_root)
+	var host_api:=MultiplayerAPI.create_default_interface();var guest_api:=MultiplayerAPI.create_default_interface()
+	get_tree().set_multiplayer(host_api,host_root.get_path());get_tree().set_multiplayer(guest_api,guest_root.get_path())
+	var server:=ENetMultiplayerPeer.new();var client:=ENetMultiplayerPeer.new()
+	check(server.create_server(27904,4)==OK,"native ENet host")
+	host_api.multiplayer_peer=server
+	var h:=Bridge.new();h.name="Bridge";h.host=true;h.review=review;host_root.add_child(h)
+	var gc:=Bridge.new();gc.name="Bridge";guest_root.add_child(gc);client_bridge=gc
+	check(client.create_client("127.0.0.1",27904)==OK,"native ENet guest")
+	guest_api.multiplayer_peer=client
+	for i:int in 300:
+		if client.get_connection_status()==MultiplayerPeer.CONNECTION_CONNECTED and host_api.get_peers().size()==1:break
+		await get_tree().process_frame
+	var sender:int=client.get_unique_id()
+	check(sender>1 and host_api.get_peers().has(sender),"real admitted transport connection identity")
+	remote_live=true
+	var oldpos:=b.global_position
+	client_bridge.request_drive.rpc_id(1,1.0,0.,true);await ticks(20)
+	check(b.global_position.distance_to(oldpos)<.1 and not b.ram_enabled,"unadmitted ENet movement and ram denied")
+	check((await press(b)).begins_with("Denied"),"unadmitted B denied")
+	review.net.guests[sender]={"slot":2,"blocked":false}
+	check(await walk_to(b,Vector3(0,0,2.8)),"admitted guest actual ENet movement to gateway")
+	check((await press(b))!="Entered Mountain of Knives","occupied actual physical landing pad rejects even shared room")
+	check(await walk_knives(a,0,6.5),"local clears landing before first actual blade")
+	check(await press(b)=="Entered Mountain of Knives","authenticated remote shares actual Mountain")
+	await ticks(10)
+	var g2:Dictionary=review.controller.shared_group_snapshot("mountain_of_knives")
+	var v2:Dictionary=review.controller.visits.active_visit(2)
+	check(g2.key==first and g2.members.size()==2 and v1.visit_token!=v2.visit_token,"same group key and unique entry tokens")
+	check(review.guard==guard and guard.seats=={1:a,2:b},"same actual guardian singleton")
+	check(review.controller.shared_group_key_for(1,b).is_empty() and review.controller.shared_group_key_for(2,a).is_empty(),"impersonated identity denied")
+	check(review.save_review_position(1)==c1 and review.save_review_position(2)==c2,"original ordinary kettle leases")
+	check(not review.session.unmount_site("mountain_of_knives"),"group blocks world stream eviction")
+	if halt_if_failed("admission"):return
+	var late:CharacterBody3D=review.seats[3].pet
+	var outsider:CharacterBody3D=review.seats[4].pet
+	var c3:Vector3=review.game.checkpoint_for(3)
+	var c4:Vector3=review.game.checkpoint_for(4)
+	check(await walk_knives(b,1.5,5.),"remote clears shared native recovery pad")
+	# A real moving blade hits only P1. The common session observer
+	# validates its own EntryMarker, not an arbitrary client position.
+	check(await walk_knives(a,0.,8.),"local real first blade approach")
+	await wait_phase("blade_phase","warning")
+	check(review.interior_root.blade_phase()=="warning","actual blade warning")
+	await wait_phase("blade_phase","danger")
+	var before:int=int(review.recoveries_by_seat.get(1,0))
+	send_drive(a,Vector3.FORWARD*-1.)
+	for i in range(165):
+		if int(review.recoveries_by_seat.get(1,0))>before:break
+		await get_tree().physics_frame
+	send_drive(a,Vector3.ZERO)
+	await ticks(6)
+	print("blade recovery count ",before," -> ",review.recoveries_by_seat.get(1,0)," actual ",a.global_position," expected ",review.interior_root.entry_position()," phase ",review.interior_root.blade_phase())
+	check(int(review.recoveries_by_seat.get(1,0))==before+1 and a.global_position.distance_to(review.interior_root.entry_position())<.30,"native blade recovery only local to original interior entry")
+	check(review.controller.shared_group_snapshot(DUNGEON).key==first and guard.seats.get(2)==b and review.save_review_position(1)==c1 and review.save_review_position(2)==c2,"blade reset neither removes other member nor alters original kettles")
+	if halt_if_failed("blade recovery"):return
+	# Prior participant may depart, rejoin and claim only after physically
+	# making both personal crossings; no group progress is inherited.
+	check(await walk_knives(a,0.,6.5),"local clears recovery landing")
+	check(await walk_to(late,Vector3(0,0,2.8)) and await press(late)=="Entered Mountain of Knives","third eligible joins active group")
+	await ticks(10)
+	check(await press(late)=="Returned to the exact surface pad" and await walk_to(late,c3),"third independently leaves before challenge complete")
+	check(await cross_first(a,0.),"local physically clears first bridge safely")
+	check(review.interior_root._group_members[1].first_cleared and not review.interior_root._group_members[2].first_cleared,"crossing credited to actual local actor only")
+	# Actual safe standing first-refuge floor; replace a local roster body
+	# preserving individual traversal, shared state and existing combat HP.
+	var old_local:CharacterBody3D=a
+	var fake:CharacterBody3D=review.roster_candidate(1,.30,1.2,false)
+	check(not review.session.prepare_actor_handoff(1,a,fake),"unregistered replacement denied")
+	check(not review.session.prepare_actor_handoff(1,a,b),"foreign admitted actor denied")
+	var next_local:CharacterBody3D=review.roster_candidate(1)
+	var hp1:int=guard.health[1]
+	check(review.deliberate_roster_local(1),"trusted local grounded roster replacement")
+	a=review.seats[1].pet;await ticks(5)
+	check(a==next_local and a!=old_local and old_local.roster_dormant and not old_local.visible,"native old actor retired, new canonical local")
+	check(review.controller.shared_group_key_for(1,old_local).is_empty() and review.controller.shared_group_key_for(1,a)==first and review.controller.visits.active_visit(1).visit_token==v1.visit_token,"old actor denied, exact group and visit retained")
+	check(guard.seats[1]==a and guard.health[1]<=hp1 and a.injury==guard.health[1] and review.interior_root._group_members[1].first_cleared and not review.interior_root._group_members[1].second_cleared,"native first refuge crossing and existing injury preserved")
+	check(review.save_review_position(1)==c1 and review.controller.shared_reward_eligible_for(1,a),"ordinary kettle and reward eligibility unchanged")
+	if halt_if_failed("local body handoff"):return
+	check(await cross_first(b,.65),"remote authenticated movement clears own blade crossing")
+	check(review.interior_root._group_members[2].first_cleared,"remote independently earns first crossing")
+	check(await walk_knives(b,1.4,18.2),"remote moves to safe native first-refuge floor away from local")
+	var old_remote:CharacterBody3D=b
+	var next_remote:CharacterBody3D=review.roster_candidate(2)
+	var hp2:int=guard.health[2]
+	check(await switch_remote(),"actual admitted ENet sender requests host-authorized replacement")
+	b=review.seats[2].pet;await ticks(5)
+	check(b==next_remote and b!=old_remote and old_remote.roster_dormant and not old_remote.visible,"native prior remote retired; same seat owns new body")
+	check(review.controller.shared_group_key_for(2,old_remote).is_empty() and review.controller.shared_group_key_for(2,b)==first and review.controller.visits.active_visit(2).visit_token==v2.visit_token,"remote group token preserved, old actor denied")
+	check(guard.seats[2]==b and guard.health[2]<=hp2 and b.injury==guard.health[2] and review.interior_root._group_members[2].first_cleared and not review.interior_root._group_members[2].second_cleared,"remote own route/injury preserved not copied from another player")
+	check(review.save_review_position(2)==c2 and review.controller.shared_reward_eligible_for(2,b),"remote checkpoint/reward status preserved")
+	if halt_if_failed("remote body handoff"):return
+	# Real first refuge guardian is spawned only on its surveyed native floor.
+	for i in range(200):
+		if guard.actors.has(0):break
+		await get_tree().physics_frame
+	check(guard.actors.has(0) and not guard.may_claim_reward(),"actual first refuge guardian")
+	if halt_if_failed("first guardians"):return
+	await fight_one(a,0)
+	check(guard.actors[0].life<=0 and a.physical_rams>0 and not guard.may_claim_reward(),"local defeats real first refuge guardian")
+	# Deliberate real wind fall from open crossing retains that actor's
+	# validated FirstRefuge rather than the overworld kettle/entry.
+	check(await walk_knives(a,0.,23.8),"local reaches second bridge warning point")
+	await wait_phase("wind_phase","danger");await wait_phase("wind_phase","safe")
+	check(await walk_knives(a,0.,29.),"actual second crossing gust zone")
+	var wind_before:int=int(review.wind_frames_by_seat.get(1,0))
+	var fall_before:int=int(review.recoveries_by_seat.get(1,0))
+	await wait_phase("wind_phase","warning")
+	await wait_phase("wind_phase","danger")
+	for i in range(320):
+		if int(review.recoveries_by_seat.get(1,0))>fall_before:break
+		await get_tree().physics_frame
+	check(int(review.wind_frames_by_seat.get(1,0))>wind_before and int(review.recoveries_by_seat.get(1,0))==fall_before+1 and a.global_position.distance_to(review.interior_root.get_node("FirstRefuge").global_position)<.30,"native scene gust and actual own FirstRefuge recovery")
+	check(review.controller.shared_group_snapshot(DUNGEON).key==first and guard.seats.get(2)==b,"gust only resets local movement, not other member/group")
+	if halt_if_failed("gust recovery"):return
+	check(await cross_second(a,0.),"local physically clears second crossing")
+	check(not review.interior_root._group_members[2].second_cleared,"remote has not inherited local second crossing")
+	await ticks(150)
+	check(await walk_knives(a,0.,40.),"local physically approaches visible opened fan")
+	for i in range(200):
+		if guard.actors.has(1):break
+		await get_tree().physics_frame
+	check(guard.actors.has(1) and not guard.may_claim_reward(),"actual second guardian alive")
+	check(await press(a)=="" and review.interior_root._fan.visible and review.game.grants==0,"live guardian blocks actual fan reward")
+	check(await cross_second(b,.65),"remote independently traverses real wind crossing")
+	await ticks(100)
+	check(await walk_knives(b,0.65,39.0),"remote enters actual guardian arena")
+	# Let a real actual guardian strike once; the other seat stands outside
+	# the arena's protected central path. Never mutate HP or damage directly.
+	check(await walk_knives(a,0.,36.5),"local temporarily clears actual final guardian arena")
+	var injury_enemy:Node3D=guard.actors[1]
+	var before_injury:int=guard.health[2]
+	graph_origin=Vector2(-5.,37.5)
+	check(await graph_walk(b,Vector2(3.2,39.3)),"remote traverses actual final guardian floor to combat")
+	for i in range(1000):
+		if int(guard.health.get(2,0))<before_injury:break
+		var d:=injury_enemy.global_position-b.global_position;d.y=0.
+		send_drive(b,d.normalized() if d.length()>1. else Vector3.ZERO,false)
+		await get_tree().physics_frame
+	send_drive(b,Vector3.ZERO,false)
+	for i in range(60):
+		if b.is_on_floor() and b.shoved_t<=0.:break
+		await get_tree().physics_frame
+	var wounded:int=guard.health[2]
+	print("NATIVE REMOTE INJURY before ",before_injury," current ",wounded," grounded ",b.is_on_floor())
+	check(wounded>0 and wounded<before_injury and not b.death_active,"actual guardian strikes remote before roster swap")
+	var injured_old:CharacterBody3D=b
+	var injured_new:CharacterBody3D=review.roster_candidate(2)
+	var hit_before:float=guard.hit_after[2]
+	var push_before:float=guard.push_until.get(2,0.)
+	check(await switch_remote(),"real wounded remote authenticated exact roster swap")
+	b=review.seats[2].pet
+	check(b==injured_new and injured_old.roster_dormant and guard.seats[2]==b and guard.health[2]==wounded and b.injury==wounded and injured_old.injury==3,"actual injury stays exact across roster swap, old display cleared")
+	check(guard.hit_after[2]==hit_before and guard.push_until.get(2,0.)==push_before and injury_enemy.target!=injured_old,"guard cooldown/push provenance preserved, enemy cannot target retired actor")
+	check(review.interior_root._group_members[2].first_cleared and review.interior_root._group_members[2].second_cleared and review.controller.visits.active_visit(2).visit_token==v2.visit_token,"wounded remote retains actual completed personal bridges and visit")
+	if halt_if_failed("actual wounded remote handoff"):return
+	await fight_one(b,1)
+	check(guard.actors[1].life<=0 and b.physical_rams>0 and guard.may_claim_reward(),"remote defeats native second guardian via admitted ENet controls")
+	if halt_if_failed("combat"):return
+	check(await walk_knives(a,0.,40.) and await press(a)=="mountain_jade_fan_preview","local physical earned fan receipt")
+	check(review.game.jui_conversions.row(1).tools=={"knives_jade_fan":"carried"} and review.game.grants==1,"local only wallet")
+	check(review.interior_root._fan.visible and await press(a)=="" and review.game.grants==1,"duplicate local refused and remote unclaimed visible")
+	var claimed_old:CharacterBody3D=a
+	var claimed_new:CharacterBody3D=review.roster_candidate(1)
+	check(review.deliberate_roster_local(1),"claimed seat can replace roster safely beside fan")
+	a=review.seats[1].pet;await ticks(4)
+	check(a==claimed_new and claimed_old.roster_dormant and review.interior_root.shared_claimed(1) and review.interior_root._group_members[1].second_cleared,"claimed seat retains own traversal and once-only claim")
+	check(await press(a)=="" and review.game.grants==1,"roster replacement cannot duplicate guarded wallet receipt")
+	check(await walk_knives(a,0.,38.5),"local physically clears tool")
+	check(await walk_knives(b,0.,40.) and await press(b)=="mountain_jade_fan_preview","actual admitted remote physical fan")
+	check(review.game.jui_conversions.row(2).tools=={"knives_jade_fan":"carried"} and review.game.grants==2 and not review.interior_root._fan.visible,"both independent wallets and tool hidden")
+	check(await walk_to(outsider,Vector3(0,0,2.8)) and await press(outsider)=="Entered Mountain of Knives","new spectator joins completed group")
+	check(not review.controller.shared_reward_eligible_for(4,outsider) and not review.interior_root._fan.visible,"hard late spectator cannot reveal fan")
+	check(await walk_knives(outsider,0.,5.),"late spectator safe native roster platform")
+	var spectator_old:CharacterBody3D=outsider
+	var spectator_new:CharacterBody3D=review.roster_candidate(4)
+	check(review.deliberate_roster_local(4),"late spectator may change model on authenticated seat")
+	outsider=review.seats[4].pet;await ticks(4)
+	check(outsider==spectator_new and spectator_old.roster_dormant and not review.controller.shared_reward_eligible_for(4,outsider) and not review.interior_root._fan.visible,"spectator cannot become eligible after character switch")
+	check(await cross_first(outsider,0.) and await cross_second(outsider,0.) and await walk_knives(outsider,0.,40.),"late spectator physically explores actual path")
+	check(await press(outsider)=="" and review.game.grants==2,"completed route still cannot grant late spectator")
+	check(await walk_to(late,Vector3(0,0,2.8)) and await press(late)=="Entered Mountain of Knives","prior eligible member retries")
+	check(review.controller.shared_reward_eligible_for(3,late) and review.interior_root._fan.visible and review.game.grants==2 and not review.interior_root._group_members[3].first_cleared,"prior participant no auto receipt or inherited crossing")
+	check(await press(outsider)=="" and review.interior_root._fan.visible,"late spectator cannot take another member's visible fan")
+	check(await walk_knives(late,0.,6.5),"prior member clears portal landing")
+	check(await walk_return(outsider) and await press(outsider)=="Returned to the exact surface pad" and await walk_to(outsider,c4),"spectator independent physical return")
+	check(await cross_first(late,0.) and await cross_second(late,0.) and await walk_knives(late,0.,40.) and await press(late)=="mountain_jade_fan_preview","prior participant earns both own crossings and physical fan")
+	check(review.game.jui_conversions.row(3).tools=={"knives_jade_fan":"carried"} and review.game.grants==3,"third distinct wallet")
+	check(await walk_return(late) and await press(late)=="Returned to the exact surface pad" and await walk_to(late,c3),"prior participant exits independently")
+	check(await walk_return(a) and await press(a)=="Returned to the exact surface pad" and await walk_to(a,c1),"local returns independently")
+	check(guard.active and review.controller.shared_group_snapshot(DUNGEON).key==first and review.interior_root._first_cleared and review.interior_root._second_cleared,"remaining remote keeps completed puzzle and encounter")
+	check(await walk_return(b) and await press(b)=="Returned to the exact surface pad","remote actual exit")
+	check(review.controller.shared_group_snapshot(DUNGEON).is_empty() and not guard.active and review.game.grants==3,"last exit resets encounter without duplicate")
+	check(review.game.checkpoint_for(1)==c1 and review.game.checkpoint_for(2)==c2,"original kettle positions unchanged")
+	if halt_if_failed("shared exit"):return
+	check(await walk_to(b,c2) and await walk_to(a,Vector3(0,0,2.8)) and await press(a)=="Entered Mountain of Knives","new actual group enters")
+	var new_group:String=review.controller.shared_group_snapshot(DUNGEON).key
+	check(new_group!=first,"fresh group generation")
+	check(await cross_first(a,0.),"local reaches first actual guardian refuge")
+	check(await walk_to(b,Vector3(0,0,2.8)) and await press(b)=="Entered Mountain of Knives","remote joins new group")
+	var gko:Node=review.guard
+	for i in range(180):
+		if gko.actors.has(0):break
+		await get_tree().physics_frame
+	var enemy:Node3D=gko.actors.get(0)
+	check(is_instance_valid(enemy),"actual guardian present for KO")
+	if is_instance_valid(enemy):
+		for attempt:int in range(1800):
+			if a.death_active:break
+			var delta:=enemy.global_position-a.global_position;delta.y=0.
+			send_drive(a,delta.normalized() if delta.length()>1.0 else Vector3.ZERO,false)
+			await get_tree().physics_frame
+		send_drive(a,Vector3.ZERO,false)
+	check(a.death_active and a.combat_deaths>0 and gko.dead_seats.has(1),"actual guardian attack KO on local")
+	if a.death_active:
+		check(review.recover_review_checkpoint(1),"native ordinary prior kettle recovery confirms")
+		check(a.global_position.distance_to(c1)<.2 and review.controller.visits.active_visit(1).is_empty(),"only local removed to native prior kettle")
+		check(review.controller.shared_group_snapshot(DUNGEON).key==new_group and gko.active and gko.seats.get(2)==b and not b.death_active,"remote remains active same encounter")
+		check(review.game.grants==3 and review.game.checkpoint_for(2)==c2,"KO does not mint new reward or kettle")
+	server.close();client.close()
+	print("KNIVES SHARED GROUP ",checks-fails,"/",checks," checks passed")
+	get_tree().quit(0 if fails==0 else 1)
+
+func wait_phase(name:String,target:String)->void:
+	for i in range(1200):
+		if str(review.interior_root.call(name))==target:return
+		await get_tree().physics_frame
+func cross_first(p:CharacterBody3D,x:float)->bool:
+	if not await walk_knives(p,x,8.):return false
+	await wait_phase("blade_phase","danger");await wait_phase("blade_phase","safe")
+	return await walk_knives(p,x,17.5)
+func cross_second(p:CharacterBody3D,x:float)->bool:
+	if not await walk_knives(p,x,23.8):return false
+	await wait_phase("wind_phase","danger");await wait_phase("wind_phase","safe")
+	return await walk_knives(p,x,36.)
+func walk_return(p:CharacterBody3D)->bool:
+	if not await walk_knives(p,0.,35.8):return false
+	await wait_phase("wind_phase","danger");await wait_phase("wind_phase","safe")
+	if not await walk_knives(p,0.,23.5):return false
+	if not await walk_knives(p,0.,16.7):return false
+	await wait_phase("blade_phase","danger");await wait_phase("blade_phase","safe")
+	if not await walk_knives(p,0.,7.6):return false
+	return await walk_knives(p,0.,1.6)
+const GRID:=.35
+var clearance:Dictionary={}
+func local_clear(p:CharacterBody3D,at:Vector2)->bool:
+	if clearance.has(at):return clearance[at]
+	var room:Node3D=review.interior_root
+	var pos=room.to_global(Vector3(at.x,0,at.y))
+	var excludes:Array[RID]=[p.get_rid()]
+	for actor in review.guard.actors.values():
+		if is_instance_valid(actor):excludes.append(actor.get_rid())
+	var space=room.get_world_3d().direct_space_state
+	var hit:=space.intersect_ray(PhysicsRayQueryParameters3D.create(pos+Vector3.UP*.45,pos-Vector3.UP*.45,1,excludes))
+	if hit.is_empty() or absf(hit.position.y-pos.y)>.12 or hit.normal.y<.72:
+		clearance[at]=false;return false
+	var cap=CapsuleShape3D.new();cap.radius=.335;cap.height=1.25
+	var q=PhysicsShapeQueryParameters3D.new();q.shape=cap;q.collision_mask=1;q.exclude=excludes;q.transform=Transform3D(Basis.IDENTITY,hit.position+Vector3.UP*.66)
+	var ok=space.intersect_shape(q,1).is_empty();clearance[at]=ok
+	return ok
+func line_clear(p:CharacterBody3D,a:Vector2,b:Vector2)->bool:
+	for t in [.25,.50,.75,1.]:
+		if not local_clear(p,a.lerp(b,t)):return false
+	return true
+var graph_origin:=Vector2(-5.,16.5)
+func node_at(k:Vector2i)->Vector2:return graph_origin+Vector2(k)*GRID
+func graph_walk(p:CharacterBody3D,target:Vector2)->bool:
+	clearance.clear()
+	var loc:Vector3=review.interior_root.to_local(p.global_position);var src=Vector2(loc.x,loc.z)
+	var starts:Array[Vector2i]=[];var ends={}
+	for x in range(31):
+		for z in range(31):
+			var k=Vector2i(x,z);var v=node_at(k)
+			if v.distance_to(src)<.72 and local_clear(p,v) and line_clear(p,src,v):starts.append(k)
+			if v.distance_to(target)<.56 and local_clear(p,v) and line_clear(p,v,target):ends[k]=true
+	if starts.is_empty() or ends.is_empty():
+		print("review graph missing endpoints ",src," -> ",target," starts ",starts.size()," ends ",ends.size());return false
+	var seen={};var prev={};var queue:Array[Vector2i]=[]
+	starts.sort_custom(func(a,b):return node_at(a).distance_to(src)<node_at(b).distance_to(src))
+	for k in starts:seen[k]=true;prev[k]=k;queue.append(k)
+	var index=0;var end=Vector2i(-1,-1)
+	while index<queue.size():
+		var k=queue[index];index+=1
+		if ends.has(k):end=k;break
+		for offset in [Vector2i(1,0),Vector2i(-1,0),Vector2i(0,1),Vector2i(0,-1),Vector2i(1,1),Vector2i(-1,-1),Vector2i(1,-1),Vector2i(-1,1)]:
+			var n=k+offset
+			if n.x<0 or n.x>=31 or n.y<0 or n.y>=31 or seen.has(n):continue
+			if not local_clear(p,node_at(n)) or not line_clear(p,node_at(k),node_at(n)):continue
+			seen[n]=true;prev[n]=k;queue.append(n)
+	if end.x<0:print("review graph no route ",src," -> ",target," nodes ",seen.size());return false
+	var path:Array[Vector2]=[target]
+	while true:
+		path.push_front(node_at(end))
+		if prev[end]==end:break
+		end=prev[end]
+	for v in path:
+		if not await walk_knives(p,v.x,v.y):return false
+	return true
+func fight_one(p:CharacterBody3D,id:int)->void:
+	var guard=review.guard
+	if not is_instance_valid(guard) or not guard.actors.has(id):check(false,"missing actual guardian");return
+	var target:Node3D=guard.actors[id]
+	graph_origin=Vector2(-5.,16.5) if id==0 else Vector2(-5.,37.5)
+	_ram_request[p]=true;send_drive(p,Vector3.ZERO,true)
+	await ticks(55)
+	for attempt in range(5):
+		if target.life<=0 or p.death_active or not is_instance_valid(review.guard):break
+		var t:Vector3=review.interior_root.to_local(target.global_position)
+		var goal:=Vector2(t.x,t.z)
+		var marched:=false
+		var arena:Dictionary=guard._arena_for(target)
+		for off in [Vector2(0,1.),Vector2(-1.,0),Vector2(1.,0),Vector2(0,-1.),Vector2(.7,.7),Vector2(-.7,-.7)]:
+			var probe:Vector2=goal+off
+			if not guard._point(arena,review.interior_root.to_global(Vector3(probe.x,0.,probe.y))):continue
+			if await graph_walk(p,probe):marched=true;break
+		print("actual guardian route ",id," attempt ",attempt," reached ",marched," at ",p.global_position," target ",target.global_position," life ",target.life)
+		for i in range(180):
+			if target.life<=0 or p.death_active or not is_instance_valid(review.guard):break
+			var delta:=target.global_position-p.global_position;delta.y=0.;send_drive(p,delta.normalized(),true)
+			await get_tree().physics_frame
+		send_drive(p,Vector3.ZERO,true)
+	_ram_request[p]=false;send_drive(p,Vector3.ZERO,false)
+	await ticks(10)
+	check(target.life==0 and is_instance_valid(review.guard) and not p.death_active,"actual guardian defeated by capsule slide ram "+str(id)+" contacts "+str(p.physical_rams))
+	# Native path returns to known safe bell-center landing, no teleport.
+	check(await graph_walk(p,Vector2(0.,18.5) if id==0 else Vector2(0.,39.0)),"actual combat island safe center return")

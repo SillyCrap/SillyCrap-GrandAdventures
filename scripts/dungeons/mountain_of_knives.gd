@@ -143,8 +143,25 @@ func shared_group_key()->String:return _group_key
 func shared_member_seats()->Array:return _group_members.keys().duplicate()
 func shared_claimed(seat:int)->bool:return _group_claims.has(seat)
 
+# Same authenticated visit replacement; eligibility and completed physical
+# route milestones remain bound to the admitted seat, not its old model.
+func replace_shared_member(key:String,seat:int,old:CharacterBody3D,next:CharacterBody3D,enter_token:int)->bool:
+	if not shared_member_valid(key,seat,old,enter_token) or not is_instance_valid(next) or next==old or not next.is_inside_tree() or next.get_world_3d()!=get_world_3d() or not next.global_position.is_finite():return false
+	for id:int in _group_members:
+		if id!=seat and int(_group_members[id].actor)==next.get_instance_id():return false
+	var encounter:=_reward_guard._current(self,"mountain_of_knives")
+	if not is_instance_valid(encounter) or not encounter.handoff_group_seat(seat,old,next,key):return false
+	var m:Dictionary=_group_members[seat]
+	m.actor=next.get_instance_id();m.last_position=to_local(next.global_position);m.last_stamp=-INF
+	return true
+
 func remove_shared_member(key:String,seat:int,actor:CharacterBody3D,enter_token:int)->bool:
 	if not shared_member_valid(key,seat,actor,enter_token):return false
+	return remove_shared_member_identity(key,seat,actor.get_instance_id(),enter_token)
+
+func remove_shared_member_identity(key:String,seat:int,old_id:int,enter_token:int)->bool:
+	var member:Dictionary=_group_members.get(seat,{})
+	if old_id<=0 or key!=_group_key or _group_key.is_empty() or member.is_empty() or int(member.actor)!=old_id or int(member.token)!=enter_token:return false
 	var encounter:=_reward_guard._current(self,"mountain_of_knives")
 	if is_instance_valid(encounter):encounter.remove_seat(seat)
 	_group_members.erase(seat)

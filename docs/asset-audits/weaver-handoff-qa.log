@@ -1,0 +1,140 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+REAL WEAVER SHARED REVIEW READY, exact framed asset mounted & real interior on checked floor.
+PASS mounted actual Weaver, shared opt-in
+PASS explicit shared Weaver enabled
+PASS unmounted other room cannot be opted in
+PASS authored temporary island marker has native supported landing EntryMarker
+PASS authored temporary island marker has native supported landing TemporaryIslandHazardMarker_1
+PASS authored temporary island marker has native supported landing TemporaryIslandHazardMarker_2
+PASS authored temporary island marker has native supported landing TemporaryIslandHazardMarker_3
+PASS authored temporary island marker has native supported landing TemporaryIslandHazardMarker_4
+PASS local physically enters
+PASS genuine shared combat adapter bound
+PASS real ENet host
+PASS real ENet guest
+PASS real sender authenticated
+PASS unadmitted B rejected
+PASS remote ENet physical doorway approach
+PASS occupied landing denies shared entry
+PASS local clears landing to first lever
+PASS stowed bridge 1 truly absent
+PASS authenticated actual selector 1
+PASS moving bridge solid, silk and gear 1
+PASS admitted actual guest enters shared Weaver
+PASS same group and actual encounter
+PASS separate native enter tokens
+PASS foreign actor rejected
+PASS guest reaches first selector
+PASS shared bridge cannot retract beneath traveler
+PASS guest walks actual exposed entry cliff
+PASS guest native temporary fall recovery only
+PASS fall leaves group and outside kettle intact
+PASS guest clears entry for earlier participant
+PASS third eligible participant enters before completion
+PASS third independent early exit
+PASS local crosses actual deck to first guardian
+actual guardian route 0 attempt 0 reached true at (-13.5626, -0.014171, 99.53579) target (-13.58889, 0.000825, 98.61947) life 0
+PASS actual guardian defeated by physical slide ram 0 contacts 4
+Native source defeat audio hook (silent review)
+PASS actual guardian island safe lever return
+PASS local walks to unguarded first island edge after guardian defeat
+PASS local native fall restores own authored first-island marker, not entry
+PASS island fall leaves other seat and original kettle intact
+PASS unregistered host roster body rejected
+PASS foreign already-admitted body rejected
+PASS unsafe oversized body refused by real island support
+PASS exact supported island handoff prepares
+PASS foreign confirmation denied
+PASS exact original can cancel
+PASS valid local safe island reprepare
+PASS actual local trusted native body replaced
+PASS old local body retired
+PASS same group and independent token, old local body denied
+PASS health-safe island-eligibility and actual physical deck preserved
+PASS scene admission and active member identity both transferred
+PASS same-frame stale B cannot retract shared deck
+PASS local physically returns to second selector after replacement
+PASS stowed bridge 2 truly absent
+PASS authenticated actual selector 2
+PASS moving bridge solid, silk and gear 2
+PASS remote crosses first and second physical decks
+PASS remote reaches second guardian
+PASS actual second-island guardian injury before ENet handoff
+PASS actual authenticated guest requests host-selected safe native replacement
+PASS prior guest retired, exact admitted native body replaced
+PASS guest same group/token, prior body denied
+PASS actual guest injury, cooldown and fall provenance retained, old injury cleared
+PASS guest prior safe island, eligibility and real second deck retained
+PASS old guardian target removed; new canonical guest authenticated
+actual guardian route 1 attempt 0 reached true at (-1.917329, 0.980831, 91.81515) target (-2.58516, 1.000825, 90.79927) life 0
+PASS actual guardian defeated by physical slide ram 1 contacts 4
+Native source defeat audio hook (silent review)
+PASS actual guardian island safe lever return
+PASS stowed bridge 3 truly absent
+PASS authenticated actual selector 3
+PASS moving bridge solid, silk and gear 3
+PASS local crosses to third actual gallery
+PASS stowed bridge 4 truly absent
+PASS authenticated actual selector 4
+PASS moving bridge solid, silk and gear 4
+PASS remote crosses actual gallery and admits third guardian from protected landing
+PASS third genuine guardian remains alive before tool attempt
+PASS local reaches actual shuttle before final guardian defeated
+PASS physical shuttle denied while final guardian alive
+actual guardian route 2 attempt 0 reached true at (14.25985, 1.980832, 89.713) target (14.25906, 1.999742, 88.71114) life 0
+PASS actual guardian defeated by physical slide ram 2 contacts 8
+Native source defeat audio hook (silent review)
+PASS actual guardian island safe lever return
+PASS all three genuine guardians defeated and four mechanical decks solved
+Weaver puzzle receipt (review only): 1 weaver_maiden_jade_shuttle_preview
+PASS local actual individual shuttle receipt
+PASS local duplicate refused, guest/unclaimed tool remains
+PASS already-claimed member may change back to exact supported native body
+PASS claim and token retained across body changes
+PASS character replacement cannot duplicate physical receipt
+Weaver puzzle receipt (review only): 2 weaver_maiden_jade_shuttle_preview
+PASS remote actual shuttle via ENet
+PASS independent second wallet, tool hides
+PASS fresh postcompletion spectator enters
+PASS late spectator cannot resurrect reward
+PASS fresh spectator clears entry for safe native switch
+PASS spectator actual safe body swap
+PASS spectator switch cannot upgrade eligibility or reappear reward
+PASS spectator physically explores solved route, pickup denied
+PASS prior admitted participant retries
+PASS eligible retry, physical shuttle visible and no auto grant
+PASS spectator cannot take another seat's visible tool
+Weaver puzzle receipt (review only): 3 weaver_maiden_jade_shuttle_preview
+PASS third actual physical individual receipt
+PASS third wallet isolated, spectator none
+PASS spectator actual independent exit
+PASS eligible retry independent exit
+PASS local independent return
+PASS remaining guest retains collective decks and encounter
+PASS remote authentic final exit
+PASS last exit resets physical group
+PASS original outside checkpoints unchanged
+PASS fresh group begins
+PASS local approaches first new lever
+PASS stowed bridge 1 truly absent
+PASS authenticated actual selector 1
+PASS moving bridge solid, silk and gear 1
+PASS remote joins fresh group
+PASS new group identity after last exit
+PASS local reaches actual first guardian again
+PASS actual ordinary guardian attack KO
+PASS genuine original outside kettle recovery
+PASS only local KO leaves to outside
+PASS remote remains same active group and deck
+PASS no duplicate wallet or new checkpoint
+PASS guest clears interior entry for local retry
+PASS original eligible actor retries after actual KO
+PASS local clears entry to actual stable source landing
+PASS exact safe candidate prepares before deliberate wrong arrival
+PASS mispositioned actual native body handoff rejected
+PASS failed transaction requests ordinary prior kettle recovery
+PASS actual replacement reaches its original ordinary kettle
+PASS only failed replacement exits, stale old binding removed
+PASS failed replacement cannot inherit eligibility; remote group/deck persists
+WEAVER GROUP HANDOFF 127/127 checks passed

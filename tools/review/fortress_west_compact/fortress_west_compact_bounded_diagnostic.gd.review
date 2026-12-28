@@ -1,0 +1,411 @@
+extends SceneTree
+const P=preload("res://scripts/land/plants.gd")
+const R=preload("res://scripts/land/rocks.gd")
+const I=preload("res://scripts/land/ice.gd")
+const FOREST_P=preload("res://scripts/land/plants_review.gd")
+const FEET=[Vector3(-0.003,-0.141,-0.096),Vector3(-0.290,-0.051,0.104),Vector3(0.111,-0.037,0.394),Vector3(0.394,-0.021,-0.158)]
+const GROVE=[[0,FEET[0],.863],[1,FEET[1],.585],[2,FEET[2],.21],[5,FEET[3],.17]]
+const FACES=preload("res://scripts/land/collision_faces.gd")
+const REG=Rect2(-198,-482,85,64)
+var cache={}
+var gate_scale:float=.75
+var suffix:String=""
+var connected_options:Array=[]
+var tr=[]
+var native
+var world:Node3D
+var space:PhysicsDirectSpaceState3D
+func _initialize():call_deferred("run")
+func exact_mesh(kind:String,seed_:int)->ArrayMesh:
+ var key=kind+str(seed_)
+ if cache.has(key):return cache[key]
+ var m:ArrayMesh
+ match kind:
+  "crag":m=R.crag(seed_)
+  "spire":m=R.spire(seed_)
+  "boulder":m=R.boulder(seed_)
+  "bank stone":m=R.bank(seed_)
+  "slab":m=R.slab(seed_)
+  "pine":m=P.pine(seed_)
+  "tall pine":m=P.tall_pine(seed_)
+  "leaning pine":m=P.leaner(seed_)
+  "blossom":m=P.spreading(seed_,P.BLOSSOM)
+  "leafy":m=P.spreading(seed_,P.LEAFY)
+  "willow":m=P.willow(seed_)
+  "bamboo":m=P.bamboo(seed_)
+  "snag":m=P.snag(seed_)
+  "log":m=P.log_(seed_)
+  "stump":m=P.stump(seed_)
+  "bush":m=P.bush(seed_,P.BUSH if seed_%3 else P.LEAFY)
+  "dry bush":m=P.bush(seed_,P.TWIGS)
+  "vines":m=P.vines(seed_)
+  "cornice":m=R.cornice(seed_)
+  "snow bank":m=R.heap(seed_)
+  "drift":m=R.heap(seed_+5)
+  "icicles":m=I.icicles(seed_)
+  _:return null
+ cache[key]=m
+ return m
+# Exact original triangle clipping against the conservative gate/approach box.
+func clip_poly(poly:PackedVector3Array,axis:int,plane:float,sign_:float)->PackedVector3Array:
+ var out=PackedVector3Array()
+ if poly.is_empty():return out
+ var prev=poly[-1];var pv:float=(prev[axis]-plane)*sign_
+ for pt in poly:
+  var d:float=(pt[axis]-plane)*sign_
+  if (pv>=0.)!=(d>=0.):out.append(prev.lerp(pt,pv/(pv-d)))
+  if d>=0.:out.append(pt)
+  prev=pt;pv=d
+ return out
+func triangles_hit(m:Mesh,tf:Transform3D,box:AABB)->bool:
+ for surface in m.get_surface_count():
+  var arrays=m.surface_get_arrays(surface);var vs:PackedVector3Array=arrays[Mesh.ARRAY_VERTEX]
+  var index=arrays[Mesh.ARRAY_INDEX];var count=vs.size() if index==null or index.is_empty() else index.size()
+  for k in range(0,count-2,3):
+   var a:Vector3=tf*vs[k if index==null or index.is_empty() else index[k]]
+   var b:Vector3=tf*vs[k+1 if index==null or index.is_empty() else index[k+1]]
+   var c:Vector3=tf*vs[k+2 if index==null or index.is_empty() else index[k+2]]
+   var bounds=AABB(a,Vector3.ZERO).expand(b).expand(c)
+   if not bounds.grow(.0001).intersects(box):continue
+   var poly=PackedVector3Array([a,b,c])
+   for axis in 3:
+    poly=clip_poly(poly,axis,box.position[axis],1.)
+    if poly.is_empty():break
+    poly=clip_poly(poly,axis,box.end[axis],-1.)
+    if poly.is_empty():break
+   if not poly.is_empty():return true
+ return false
+func add_native_mesh(m:Mesh,xf:Transform3D)->void:
+ var body=StaticBody3D.new();world.add_child(body);body.transform=xf
+ var shape=ConcavePolygonShape3D.new();shape.set_faces(FACES.extract(m));var cs=CollisionShape3D.new();cs.shape=shape;body.add_child(cs)
+func floor_at(p:Vector2)->Dictionary:
+ return space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(p.x,240,p.y),Vector3(p.x,-150,p.y),1))
+
+# Exact b15b1f51 HighMountain.MINE_SPUR (not invented route).
+const MINE_ROAD:=[Vector2(-90,-418),Vector2(-140,-452),Vector2(-158,-508)]
+const FROST_ROAD:=[Vector2(-108,-430.24),Vector2(-109.8,-435.4),Vector2(-111,-441.8),Vector2(-108,-446.8),Vector2(-102,-447.9),Vector2(-93,-449),Vector2(-85,-461),Vector2(-76,-470),Vector2(-72,-476)]
+const MID_DOCKS=Rect2(-193,-519,49,36)
+const CITY_BOUNDS=Rect2(-96,-492,249,199)
+const GROUND_RECT=Rect2(-198,-482,85,64)
+const SITE_RECT=Rect2(-197,-480,67,57)
+const GRID=.5
+const POLICY=preload("res://scripts/dungeons/dungeon_entry_policy.gd")
+const STEPUP=preload("res://scripts/step_up.gd")
+var shapes:Array[Shape3D]=[]
+var dims={}
+var heights={}
+var seen={}
+var prev={}
+var dist={}
+var actual_solid_count=0
+var retained_visual_count=0
+func road_dist(p:Vector2,route:Array)->float:
+ var answer=INF
+ for i in range(route.size()-1):
+  answer=minf(answer,p.distance_to(Geometry2D.get_closest_point_to_segment(p,route[i],route[i+1])))
+ return answer
+func domain(p:Vector2)->bool:
+ if not GROUND_RECT.has_point(p) or MID_DOCKS.grow(4.).has_point(p) or CITY_BOUNDS.grow(4.).has_point(p):return false
+ # Avoid unmounted fortress grading/quiet terrace; only actual public
+ # high mountain road can seed near eastern protected terrain.
+ if p.x>=-124. and road_dist(p,MINE_ROAD)>3.4:return false
+ if road_dist(p,FROST_ROAD)<7. and road_dist(p,MINE_ROAD)>3.4:return false
+ return true
+func site_domain(p:Vector2)->bool:
+ if not SITE_RECT.has_point(p) or not domain(p):return false
+ if road_dist(p,MINE_ROAD)<12. or road_dist(p,FROST_ROAD)<15. or p.x>=-130.:return false
+ # Preserve exact normal combat pockets and ordinary travel.
+ for r in [Rect2(-137.,-451.,15.,14.),Rect2(-152.9286,-480.5,13.,17.)]:
+  if r.grow(6.).has_point(p):return false
+ return true
+func fit_bounds(node:Node,xf:Transform3D,acc:Array,top:=false):
+ var t=xf
+ if node is Node3D and not top:t=xf*node.transform
+ if node is MeshInstance3D:
+  var a:AABB=t*node.get_aabb();acc[0]=a if acc[0]==null else acc[0].merge(a)
+ for c in node.get_children():fit_bounds(c,t,acc)
+func model_body(name_:String,width:float)->Vector3:
+ var doc=GLTFDocument.new();var state=GLTFState.new()
+ if doc.append_from_file("res://assets/models/"+name_+".glb",state)!=OK:return Vector3.ZERO
+ var model=doc.generate_scene(state);var acc=[null];fit_bounds(model,Transform3D.IDENTITY,acc,true);model.free()
+ print("Exact source starter ",name_," model bounds ",acc[0])
+ return Vector3(width,acc[0].size.y*.9,width) if acc[0]!=null else Vector3.ZERO
+func make_body(shape:Shape3D,xf:Transform3D,name_:String,layer:int)->StaticBody3D:
+ var b=StaticBody3D.new();b.name=name_;b.collision_layer=layer;world.add_child(b);b.transform=xf
+ var cs=CollisionShape3D.new();cs.shape=shape;b.add_child(cs);return b
+func clear_at(p:Vector3)->bool:
+ var q=PhysicsShapeQueryParameters3D.new();q.collision_mask=8
+ for sh in shapes:
+  q.shape=sh;q.transform=Transform3D(Basis.IDENTITY,p+Vector3.UP*(sh.size.y*.5+.04))
+  if not space.intersect_shape(q,1).is_empty():return false
+ return true
+func point(k:Vector2i)->Vector2:return GROUND_RECT.position+Vector2(k)*GRID
+func key(p:Vector2)->Vector2i:return Vector2i(((p-GROUND_RECT.position)/GRID).round())
+func ground(k:Vector2i)->Vector3:
+ if heights.has(k):return heights[k]
+ var p=point(k);var v=Vector3.INF
+ if domain(p):
+  var h=floor_at(p)
+  if not h.is_empty() and h.normal.y>=.84 and clear_at(h.position):v=h.position
+ heights[k]=v;return v
+func mount_original_strata_guards()->void:
+ var faces=PackedVector3Array();var count=0
+ for j in range(MINE_ROAD.size()-1):
+  var i:=8+j
+  var a:Vector2=MINE_ROAD[j];var b:Vector2=MINE_ROAD[j+1]
+  var dir:=Vector3(b.x-a.x,0.,b.y-a.y).normalized()
+  var across:=Vector3(-dir.z,0.,dir.x)
+  var length:=a.distance_to(b)
+  for k in range(0,int(length)-4,9):
+   var c:=Vector3(a.x,0.,a.y)+dir*(k+4.)
+   if not GROUND_RECT.grow(10.).has_point(Vector2(c.x,c.z)):continue
+   # Exact source PADS and AlfFarm clear path alongside this region.
+   if Vector2(c.x,c.z).distance_to(Vector2(-82,-418))<30. or road_dist(Vector2(c.x,c.z),FROST_ROAD)<3.7:continue
+   var h=floor_at(Vector2(c.x,c.z))
+   if h.is_empty():continue
+   c.y=h.position.y;var seed_=53*i+k
+   var side=across*(1. if sin(seed_*3.12)>0. else -1.)
+   var bank=c+side*4.75
+   var bank_floor=floor_at(Vector2(bank.x,bank.z))
+   if bank_floor.is_empty():continue
+   var rise:float=bank_floor.position.y-c.y
+   if rise>.25 or (k%18!=0 and rise>=-1.8):continue
+   var last=Vector3.INF
+   for n in 4:
+    var seat=c+side*2.81+dir*(n-1.5)*2.06
+    var floor=floor_at(Vector2(seat.x,seat.z))
+    if floor.is_empty() or absf(floor.position.y-c.y)>1.34 or road_dist(Vector2(seat.x,seat.z),MINE_ROAD)<2.5:
+     last=Vector3.INF;continue
+    seat.y=floor.position.y
+    if last.is_finite():
+     var lip=Vector3.UP*1.04
+     var z0=last-Vector3.UP*.12;var z1=seat-Vector3.UP*.12
+     faces.append_array(PackedVector3Array([z0,z1,last+lip,last+lip,z1,seat+lip]));count+=1
+    last=seat
+ if not faces.is_empty():
+  var sh=ConcavePolygonShape3D.new();sh.backface_collision=true;sh.set_faces(faces);make_body(sh,Transform3D.IDENTITY,"SourceStrataGuardStrips",8)
+ print("Original Strata source guard strips in scope ",count)
+func scan_graph()->void:
+ var queue:Array[Vector2i]=[]
+ for i in MINE_ROAD.size()-1:
+  var a:Vector2=MINE_ROAD[i];var b:Vector2=MINE_ROAD[i+1]
+  for step in ceili(a.distance_to(b)*2.):
+   var p=a.lerp(b,float(step)/ceil(a.distance_to(b)*2.));var k=key(p)
+   if not ground(k).is_finite() or seen.has(k):continue
+   seen[k]=true;prev[k]=k;dist[k]=0.;queue.append(k)
+ print("Exact public fortress-west main trail seed nodes ",queue.size())
+ var count=0
+ while count<queue.size():
+  var k=queue[count];count+=1;var p:Vector3=ground(k)
+  for off in [Vector2i(1,0),Vector2i(-1,0),Vector2i(0,1),Vector2i(0,-1),Vector2i(1,1),Vector2i(-1,-1),Vector2i(1,-1),Vector2i(-1,1)]:
+   var next=k+off;if seen.has(next):continue
+   var v=ground(next)
+   if not v.is_finite() or absf(v.y-p.y)>tan(deg_to_rad(35))*Vector2(off).length()*GRID:continue
+   var good=true
+   for t in [.25,.5,.75]:
+    var middle=p.lerp(v,t);var at=Vector2(middle.x,middle.z);var h=floor_at(at)
+    if not domain(at) or h.is_empty() or h.normal.y<.78 or absf(h.position.y-middle.y)>.18 or not clear_at(h.position):good=false;break
+   if not good:continue
+   seen[next]=true;prev[next]=k;dist[next]=dist[k]+v.distance_to(p);queue.append(next)
+ var nodes=[]
+ for k in seen:
+  var p:Vector3=ground(k)
+  nodes.append([p.x,p.y,p.z,dist[k],prev[k].x,prev[k].y,k.x,k.y,road_dist(Vector2(p.x,p.z),MINE_ROAD)])
+ FileAccess.open("res://fortress_west_major_connected_nodes.json",FileAccess.WRITE).store_string(JSON.stringify(nodes))
+ print("Real fortress-west graph ",seen.size(),"/",heights.size()," floor/body/native preserved major visual scatter queries; ordinary soft visual overlap deferred to exact post-check. Off-road >=10m ",nodes.filter(func(row):return row[8]>=10.).size())
+func route_for(k:Vector2i)->Array:
+ if not seen.has(k):return []
+ var out=[]
+ while true:
+  out.push_front(ground(k))
+  if prev[k]==k:break
+  k=prev[k]
+ return out
+func exact_visual_route_records(route:Array)->Array:
+ var samples:Array[Vector3]=[]
+ for i in range(route.size()-1):
+  var a:Vector3=route[i];var b:Vector3=route[i+1]
+  for t in [0.,.25,.5,.75]:samples.append(a.lerp(b,t))
+ samples.append(route[-1])
+ var hits=[]
+ for thing in tr:
+  var aabb:AABB=thing[1]*thing[2].get_aabb()
+  for sample in samples:
+   var box=AABB(sample+Vector3(-.66,.035,-.66),Vector3(1.32,1.7118,1.32))
+   if not aabb.intersects(box):continue
+   if triangles_hit(thing[2],thing[1],box):
+    hits.append([thing[0],str(thing[1]),str(aabb)]);break
+ return hits
+func exact_clear(center:Vector3,basis:Basis,scale_:float,depth:float,lateral:float,original_bounds:AABB)->bool:
+ var xf=Transform3D(basis,center)
+ var gate=AABB(original_bounds.position*scale_,original_bounds.size*scale_).grow(.025)
+ var front_z:=original_bounds.end.z*scale_-.02
+ var approach=AABB(Vector3(lateral-.66,-.25,front_z),Vector3(1.32,2.65,maxf(depth-front_z+.70,.70)))
+ for thing in tr:
+  if Vector2(thing[1].origin.x,thing[1].origin.z).distance_to(Vector2(center.x,center.z))>18.:continue
+  var local:Transform3D=xf.affine_inverse()*thing[1]
+  var box:AABB=local*thing[2].get_aabb()
+  if gate.intersects(box) and triangles_hit(thing[2],local,gate):return false
+  if approach.intersects(box) and triangles_hit(thing[2],local,approach):return false
+ return true
+func scan_actual_gate()->Array:
+ var doc=GLTFDocument.new();var state=GLTFState.new()
+ if doc.append_from_file("res://assets/models/hidden_paifang_compact.glb",state)!=OK:return []
+ var model=doc.generate_scene(state);world.add_child(model)
+ var mi=model.find_children("*","MeshInstance3D",true,false)[0] as MeshInstance3D
+ var mt=mi.global_transform;var bounds:AABB=mt*mi.get_aabb();var base=[]
+ var uniq={}
+ for vertex in mi.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+  var p:Vector3=mt*vertex
+  if p.y>bounds.position.y+.065:continue
+  var k=Vector2i(roundi(p.x*20.),roundi(p.z*20.))
+  if uniq.has(k):continue
+  uniq[k]=true;base.append(p)
+ base.sort_custom(func(a,b):return Vector2(a.x,a.z).length_squared()>Vector2(b.x,b.z).length_squared())
+ print("Actual original gateway ",bounds," unique plinth positions ",base.size())
+ var candidates=[]
+ var collider=StaticBody3D.new();collider.collision_layer=0;world.add_child(collider)
+ var c=CollisionShape3D.new();collider.add_child(c)
+ var aperture=Node3D.new();world.add_child(aperture)
+ var pad=Node3D.new();world.add_child(pad)
+ for scale_:float in [.75]:
+  var terrain_ok:=0;var exact_clear_count:=0;var policy_count:=0;var route_count:=0
+  var site_count:=0;var centers:=0;var measured:=0;var min_embed:=INF;var minimum_info:Array=[]
+  var opening=Vector2(2.,3.)*scale_
+  var sh=ConcavePolygonShape3D.new();var faces=FACES.extract(mi.mesh)
+  for i in faces.size():faces[i]=(mt*faces[i])*scale_
+  sh.set_faces(faces);sh.backface_collision=true;c.shape=sh
+  var support_cache={}
+  var ordered=seen.keys()
+  ordered.sort_custom(func(a,b):return road_dist(point(a),MINE_ROAD)>road_dist(point(b),MINE_ROAD))
+  var selected:Array=[]
+  for k in ordered:
+   if road_dist(point(k),MINE_ROAD)<10.:continue
+   if not site_domain(point(k)):continue
+   var separated:=true
+   for existing in selected:
+    if point(k).distance_to(point(existing))<2.6:separated=false;break
+   if separated:selected.append(k)
+   if selected.size()>=28:break
+  print("Spatially separated prioritized return pads ",selected.size())
+  for k in selected:
+   print("TEST PAD ",point(k), " distance ",road_dist(point(k),MINE_ROAD))
+   var ret:Vector3=ground(k);var rp=Vector2(ret.x,ret.z)
+   if road_dist(rp,MINE_ROAD)<10.:continue
+   for yaw_deg in range(0,360,30):
+    var yaw=deg_to_rad(yaw_deg);var right=Vector2(cos(yaw),-sin(yaw));var front=Vector2(sin(yaw),cos(yaw))
+    var basis=Basis(Vector3.UP,yaw)
+    for depth:float in [2.7*scale_,3.2*scale_]:
+     for lateral:float in [-.65*scale_,0.,.65*scale_]:
+      var p=rp-front*depth-right*lateral
+      if not site_domain(p):continue
+      site_count+=1
+      var cache_key=str(p)+":"+str(yaw_deg)
+      if not support_cache.has(cache_key):
+       collider.collision_layer=0
+       # Only request a physics-frame sync if actual collider was mounted;
+       # source terrain and scatter otherwise stay static.
+       var ground_hit=floor_at(p)
+       if ground_hit.is_empty() or ground_hit.normal.y<.70 or absf(ret.y-ground_hit.position.y)>1.30:
+        support_cache[cache_key]=[];continue
+       # Actual source plinth vertices alone determine support; a
+       # rectangular prefilter could reject sloping ground under eaves
+       # where no stone plinth exists. Final native unchanged return and
+       # exact .54m face delta still required.
+       centers+=1
+       var low=INF;var high=-INF;var ok=true
+       for b in base:
+        var offset:Vector3=b*scale_
+        var at=Vector3(p.x,0.,p.y)+basis*offset
+        var hit=floor_at(Vector2(at.x,at.z))
+        if hit.is_empty():ok=false;break
+        low=minf(low,hit.position.y-offset.y);high=maxf(high,hit.position.y-offset.y)
+        if high-low>1.12:ok=false;break
+       if ok:
+        measured+=1
+        if high-low<min_embed:min_embed=high-low;minimum_info=[str(p),yaw_deg,low,high]
+       if not ok or high-low>1.12:support_cache[cache_key]=[];continue
+       support_cache[cache_key]=[low,high]
+      var support:Array=support_cache[cache_key]
+      if support.is_empty():continue
+      terrain_ok+=1
+      var center=Vector3(p.x,support[0],p.y)
+      if not exact_clear(center,basis,scale_,depth,lateral,bounds):continue
+      exact_clear_count+=1
+      pad.global_position=ret;pad.rotation.y=yaw
+      var landing_before=POLICY.inspect_landing(pad)
+      if landing_before.is_empty():continue
+      model.global_transform=Transform3D(basis.scaled(Vector3.ONE*scale_),center)
+      collider.global_transform=Transform3D(basis,center);collider.collision_layer=1
+      await physics_frame;await physics_frame
+      var hh=space.intersect_ray(PhysicsRayQueryParameters3D.create(center+Vector3.UP*2.4*scale_,center+Vector3.DOWN*1.3,1))
+      var passed=false;var threshold:=0.;var delta:=0.
+      if not hh.is_empty() and hh.normal.y>=.78:
+       threshold=hh.position.y;aperture.global_transform=Transform3D(basis,Vector3(center.x,threshold,center.z))
+       var ll=POLICY.inspect_landing(pad)
+       if not ll.is_empty() and POLICY.face_clear(aperture,ll,opening):
+        delta=absf(threshold-ll.floor.y);passed=delta<=.54
+      collider.collision_layer=0;await physics_frame
+      if not passed:continue
+      policy_count+=1
+      var route:=route_for(k)
+      var route_hits=exact_visual_route_records(route)
+      var major=false
+      for h in route_hits:
+       if h[0] not in ["drift","snow bank","dry bush","bush","vines"]:major=true
+      if major or route_hits.size()>2:
+       print("REJECT EXACT ROUTE VISUAL ",center," ret ",ret," yaw ",yaw_deg," route points ",route.size()," overlaps ",route_hits);continue
+      route_count+=1
+      var candidate={"scale":scale_,"yaw":yaw_deg,"center":str(center),"threshold":threshold,"return":str(ret),"support_embed":support[1]-support[0],"face_delta":delta,"depth":depth,"lateral":lateral,"route":route,"route_soft_hits":route_hits}
+      print("NATIVE ROUTE-FIRST SCALED GATE CANDIDATE ",candidate)
+      candidates.append(candidate)
+      if candidates.size()>=5:break
+     if candidates.size()>=5:break
+    if candidates.size()>=5:break
+   if candidates.size()>=5:break
+  print("FORTRESS_WEST_GATE_ACTUAL_PLINTH_DIAGNOSTIC scale ",scale_," off-road combos ",site_count," unique center ",centers," full supported plinth measured ",measured," min supported embed ",min_embed," best ",minimum_info)
+  print("FORTRESS_WEST_GATE_ROUTE_FIRST scale ",scale_," exact plinth support combos ",terrain_ok," no exact scatter overlap ",exact_clear_count," actual policy ",policy_count," route visual clear or <=2 soft ",route_count)
+  if not candidates.is_empty():break
+ model.queue_free();collider.queue_free();aperture.queue_free();pad.queue_free();await physics_frame
+ FileAccess.open("res://fortress_west_compact_bounded_candidates.json",FileAccess.WRITE).store_string(JSON.stringify(candidates))
+ return candidates
+func run():
+ native=load("res://assets/land/high_mountain.res");native.ours();world=Node3D.new();root.add_child(world)
+ for model in ["stiffles","larry"]:
+  var size=model_body(model,.9 if model=="stiffles" else 1.1)
+  if size==Vector3.ZERO:quit(2);return
+  dims[model]=size;var sh=BoxShape3D.new();sh.size=size+Vector3(.22,0,.22);shapes.append(sh)
+ var cells=0
+ for pair in native.cells:
+  var m:Mesh=pair[0];var a=m.get_aabb()
+  if REG.grow(20.).intersects(Rect2(a.position.x,a.position.z,a.size.x,a.size.z)):add_native_mesh(m,Transform3D.IDENTITY);cells+=1
+ for kind in native.strewn:
+  if kind in ["grass","winter grass","flowers","plumes","fern","reeds","stones","pebbles","cobbles","litter"]:continue
+  for row in native.strewn[kind]:
+   for item in row[2]:
+    var t:Transform3D=item[0]
+    if not REG.grow(12.).has_point(Vector2(t.origin.x,t.origin.z)):continue
+    var m=exact_mesh(kind,int(row[0])+30)
+    if not m:printerr("UNHANDLED ",kind);quit(2);return
+    tr.append([kind,t,m])
+    if kind in ["crag","spire","boulder","bank stone","slab","pine","tall pine","leaning pine","blossom","leafy","willow","bamboo","snag","log","stump"]:
+     var radius={"pine":.30,"tall pine":.42,"leaning pine":.22,"blossom":.26,"leafy":.26,"willow":.36,"bamboo":.5,"snag":.2,"stump":.42}.get(kind,0.)
+     var sh:Shape3D;var tx=t
+     if radius>0.:
+      sh=CylinderShape3D.new();sh.radius=maxf(snappedf(radius*t.basis.x.length(),.05),.05);sh.height=4.;tx=Transform3D(Basis.IDENTITY,t.origin+Vector3.UP*1.7)
+     else:sh=m.create_trimesh_shape() if kind in ["crag","spire"] else m.create_convex_shape(true,false)
+     make_body(sh,tx,"OriginalSolid_"+kind,8);actual_solid_count+=1
+    # All original major visual geometry is an independent conservative
+    # review-only blocker. Includes retained ordinary drifts, no clearance.
+    if kind not in ["drift","snow bank","dry bush","bush","vines"]:
+     var visual=ConcavePolygonShape3D.new();visual.set_faces(FACES.extract(m));visual.backface_collision=true
+     make_body(visual,t,"OriginalVisual_"+kind,8);retained_visual_count+=1
+ for i in 3:await physics_frame
+ space=world.get_world_3d().direct_space_state
+ print("Original native terrain cells ",cells," source game solids ",actual_solid_count," conservative authentic visual scatter shapes ",retained_visual_count," preserve all; no source tree/props changed")
+ mount_original_strata_guards()
+ for i in 2:await physics_frame
+ scan_graph()
+ var review_candidates=await scan_actual_gate()
+ print("FORTRESS_WEST_GATE_CANDIDATE_COUNT ",review_candidates.size())
+ quit()

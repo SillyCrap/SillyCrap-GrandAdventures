@@ -132,6 +132,24 @@ func update_seat(slot:int,body:CharacterBody3D)->bool:
  seats[slot]=body
  return true
 
+## Host-only grouped character replacement: keep the same encounter seat,
+## injury, attack lane, cooldown, knockback/fall provenance and target.
+## Do not recreate a seat or heal by swapping heroes.
+func handoff_group_seat(slot:int,old:CharacterBody3D,next:CharacterBody3D,key:String)->bool:
+ if not authority or not active or key!=visit_key or not is_instance_valid(old) or not is_instance_valid(next) or old==next or seats.get(slot)!=old or dead_seats.has(slot) or combat_falling.has(slot) or int(health.get(slot,0))<=0:return false
+ if not next.is_inside_tree() or next.get_world_3d()!=room.get_world_3d() or next.get("controlled")!=true or next.get("puppet")==true or next.get("death_active")==true or next.get("roster_dormant")==true or old.get("controlled")==true:return false
+ for id in seats:
+  if int(id)!=slot and seats[id]==next:return false
+ if old.has_method("clear_injury_health"):old.clear_injury_health(_injury_source())
+ seats[slot]=next
+ if complete:
+  if next.has_method("clear_injury_health"):next.clear_injury_health(_injury_source())
+ elif next.has_method("set_injury_health"):next.set_injury_health(int(health[slot]),_injury_source())
+ for enemy in actors.values():
+  if is_instance_valid(enemy) and enemy.target==old:enemy.target=next
+ revision+=1
+ return true
+
 func remove_seat(slot:int)->void:
  if not authority or not seats.has(slot):return
  var body=seats[slot]

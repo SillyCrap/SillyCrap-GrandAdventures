@@ -1,0 +1,9 @@
+{
+  "scripts/dungeons/dragon_kings_vault.gd": "c815d029550e5a0574918df288a3778b76c9f4bf7d0c405ff8365f762e69507d",
+  "scripts/dungeons/dungeon_enemy_encounter.gd": "f0d78aec76e70897449b517d1c8d15e7c7fbf1c81150e96614737aa0a1daa87b",
+  "scripts/dungeons/dungeon_portal_controller.gd": "5283f74239ea71d0fafc74018b8b60ed912d3ef71f92af7b22d4d5c494875ac7",
+  "scripts/dungeons/dungeon_session_coordinator.gd": "dedbec69e8924b388c8e0e99f35251c0e2b660a48c2272bb172fc77dfe02f687",
+  "tools/review/dragon_portal/review_input_manifest.json": "ccd27f6b39d4606b8968c5bd1512ecb8dddfb6ddd628a4d4bcd64a51c14dc146",
+  "tools/review/dragon_shared_group/build_shared_review.py": "367fb4e275f432869e852e34d3d92c22451e54b399c88e88d188ab1b3fe8010b",
+  "tools/review/dragon_shared_group/dependency_manifest.json": "613c7bb0e81392913450f2062fc34f5e83e751aee5a74bbed07cec8797b277b5"
+}

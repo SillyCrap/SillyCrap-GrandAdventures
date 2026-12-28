@@ -1,0 +1,21 @@
+# Mountain of Knives — optional authenticated same-seat body handoff
+
+Exact room Git 1781ac245525357ca28c4037a2f5b2165457bd37 SHA256 b71948d704cb623a8b1662cf296dd5f1fa1e1db94f1656f1a5475c9413af14f9. Final shared controller SHA5283f74239ea71d0fafc74018b8b60ed912d3ef71f92af7b22d4d5c494875ac7, coordinator dedbec69e8924b388c8e0e99f35251c0e2b660a48c2272bb172fc77dfe02f687, encounter f0d78aec76e70897449b517d1c8d15e7c7fbf1c81150e96614737aa0a1daa87b. Exact existing original pack art, collision, blade/wind timing, guardian physical contacts, aggregate puzzle, native fan and all owner rules preserved. No campaign Main, site activation, checkpoint, wallet recipe or actual hero model edit.
+
+Trusted same-seat room replacement checks exact group/member/token and native new actor identity, no foreign/duplicate actor. Only the actual current encounter may hand off existing seat. Preserve first/second started and cleared, own refuge, pending native hazard, group completion and once-only claim/eligibility; only reset observed actor sample to actual replacement position and interaction stamp. Existing coordinator handles authentic safe floor, actual roster authorization and failure recovery. Identity-based removal validates exact old instance ID/group/visit token and releases only correct member, even if old object freed, preserves group claims for remaining members. Last member reset remains exact.
+
+Native actual reviewed isolated Mountain fixture reused exact 93 source input hashes and all applicable executable inputs. Native 104/104 actual local+transport ENet group test expands previous 85/85 with local and remote authenticated replacement on real first refuge floor, old-body retirement/denial, individual crossings/group key/token/guard injury/ordinary kettle preservation, no claim duplication after replacement, late spectator cannot upgrade. Actual original blade and gust recoveries, personal traversals, real source guardian slide-contact fights, exclusive own guarded fan wallet receipts, independent exits and actual guardian-caused KO still pass.
+
+Expanded independent **111/111** rerun specifically waited for the real final PomEye guardian to wound a remote before authenticated roster replacement. Native HP went 3 to 2 while grounded; after actual host-authorized ENet switch new actor retained exactly HP2, old injury display cleared, hit cooldown and push provenance unchanged, old actor no longer guardian target, same group/visit and both actual physical bridge traversals. Actual fight then continued to real guardian defeat, original earned wallet and further shared lifecycle checks. No synthetic damage, no mocked enemy, no fake receipt. Test-only actual native CharacterBody3D roster capsule substitutions explicitly represent the host selection authorization seam, not a full game Pet/Main integration.
+
+Strict art-only mounted fail-closed original solo 63/63 on latest exact common controller; standalone never-armed physical preview 34/34 (101.359m route), direct native shared scene 34/34. All 60 art source inputs and applicable cached executable inputs verified. All native test exit0, no failures. No new cache duplicate.
+
+Run from repo root after exact reviewed main source is available:
+python tools/review/knives_group_handoff/build_shared_review.py /tmp/knives-group-handoff-review
+godot --headless --editor --path /tmp/knives-group-handoff-review --import --quit
+godot --headless --fixed-fps 60 --path /tmp/knives-group-handoff-review res://tests/knives_shared_group_qa.tscn
+godot --headless --fixed-fps 60 --path /tmp/knives-group-handoff-review res://tests/knives_group_handoff_injury_qa.tscn
+
+Separate art-only builder tools/review/knives_portal_original_packs/build_review.py retains deliberate campaign-combat exclusion and checks fail-closed. Existing production source/terrain activation remains held pending full Main integration and safe actual site.
+
+The original exact unmodified previous 85-case native group fixture was retaken using its existing source harness and new room/controller/coordinator/encounter fingerprints. Original 85/85 passed exit0. Its canonical manifest is separately repinned under tools/review/knives_shared_group/dependency_manifest.json (same 93 source hashes), no changes to previous existing harness.

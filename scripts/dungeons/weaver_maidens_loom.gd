@@ -194,8 +194,33 @@ func shared_group_key()->String:return _group_key
 func shared_member_seats()->Array:return _group_members.keys().duplicate()
 func shared_claimed(seat:int)->bool:return _group_claims.has(seat)
 
+## Exact admitted member/token body replacement. Keep the collective decks,
+## prior dry island, initial eligibility and once-only claim. Only the
+## controller's trusted native transaction can reach this encounter method.
+func replace_shared_member(key:String,seat:int,old:CharacterBody3D,next:CharacterBody3D,enter_token:int)->bool:
+ if not shared_member_valid(key,seat,old,enter_token) or not is_instance_valid(next) or next==old or not next.is_inside_tree() or next.get_world_3d()!=get_world_3d():return false
+ var admitted:Dictionary=_group_admitted.get(seat,{})
+ if admitted.is_empty() or int(admitted.actor)!=old.get_instance_id():return false
+ for id:int in _group_admitted:
+  if id!=seat and int(_group_admitted[id].actor)==next.get_instance_id():return false
+ var encounter:=_reward_guard._current(self,"weaver_maidens_loom")
+ if not is_instance_valid(encounter) or not encounter.handoff_group_seat(seat,old,next,key):return false
+ _group_members[seat].actor=next.get_instance_id()
+ _group_admitted[seat].actor=next.get_instance_id()
+ # Identity-specific deliberate edge must be freshly seeded by controller.
+ _group_press.erase(seat)
+ return true
+
 func remove_shared_member(key:String,seat:int,actor:CharacterBody3D,enter_token:int)->bool:
  if not shared_member_valid(key,seat,actor,enter_token):return false
+ return remove_shared_member_identity(key,seat,actor.get_instance_id(),enter_token)
+
+## Trusted failed native handoff recovery may have lost the actual old object.
+## Exact old identity and enter token remain mandatory; no reward eligibility
+## is transferred to the failed replacement or another actor.
+func remove_shared_member_identity(key:String,seat:int,old_id:int,enter_token:int)->bool:
+ var member:Dictionary=_group_members.get(seat,{})
+ if old_id<=0 or key!=_group_key or _group_key.is_empty() or member.is_empty() or int(member.actor)!=old_id or int(member.token)!=enter_token:return false
  var encounter:=_reward_guard._current(self,"weaver_maidens_loom")
  if is_instance_valid(encounter):encounter.remove_seat(seat)
  _group_members.erase(seat);_group_press.erase(seat);_group_safe.erase(seat)

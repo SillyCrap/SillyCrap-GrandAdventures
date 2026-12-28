@@ -1,0 +1,4 @@
+extends RefCounted
+class_name Anime
+static func emote(_body:Node3D,_kind:String,_seconds:float=1.0)->Sprite3D:
+ push_error("Unreviewed stomp animation called");return null

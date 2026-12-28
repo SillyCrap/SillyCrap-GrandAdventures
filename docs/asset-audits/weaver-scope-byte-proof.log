@@ -1,0 +1,4 @@
+portal 79 exact cached inputs, changed only ['scripts/dungeons/dungeon_portal_controller.gd', 'scripts/dungeons/weaver_maidens_loom.gd']
+shared 127 exact cached inputs, changed only ['scripts/dungeons/dungeon_enemy_encounter.gd', 'scripts/dungeons/dungeon_portal_controller.gd', 'scripts/dungeons/dungeon_session_coordinator.gd', 'scripts/dungeons/weaver_maidens_loom.gd']
+old canonical and old shared review templates are byte-identical to exact prior sources
+new handoff fixture exactly maps same 127 input sources and verified 3 new handoff/QA templates

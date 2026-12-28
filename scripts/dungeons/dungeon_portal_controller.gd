@@ -19,6 +19,7 @@ var _seen_interaction: Dictionary={}
 var _shared_modes:Dictionary={}
 var _room_groups:Dictionary={}
 var _group_generation:int=0
+var _shared_handoffs:Dictionary={} # host-authenticated transient same-seat transaction
 
 const SHARED_ROOM_ALLOWLIST:=["hall_of_mirrors","cauldron_of_reincarnation","mountain_of_knives","dragon_kings_vault","weaver_maidens_loom"]
 
@@ -74,6 +75,109 @@ func shared_reward_eligible_for(slot:int,actor:CharacterBody3D)->bool:
 	var group:Dictionary=_room_groups.get(str(visit.dungeon),{})
 	var member:Dictionary=group.members.get(slot,{})
 	return bool(member.get("reward_eligible",false)) and _mounted[str(visit.dungeon)].interior.shared_reward_eligible(key,slot,actor,int(visit.visit_token))
+
+## Host-only ownership resolution; local=0, exact unique current admitted
+## ENet peer>1, denied=-1. No RPC takes a seat/body supplied by a guest.
+static func _handoff_sender(main:Node,slot:int,actor:CharacterBody3D)->int:
+	if not POLICY.live_host(main) or not is_instance_valid(actor):return -1
+	var seat=main.player(slot)
+	if seat==null or seat.pet!=actor:return -1
+	if not seat.remote:return 0 if POLICY.local_actor(main,slot)==actor else -1
+	if not is_instance_valid(main.net):return -1
+	var found:int=-1
+	for id:Variant in main.net.guests:
+		if POLICY.authenticated_remote_slot(main,int(id))==slot and POLICY.actor_for_admitted_remote(main,int(id))==actor:
+			if found!=-1:return -1
+			found=int(id)
+	return found
+
+static func _old_body_retired(old:CharacterBody3D)->bool:
+	if not is_instance_valid(old) or old.controlled:return false
+	if not old.is_inside_tree():return true
+	# Pet.set_roster_dormant uses disabled process mode, hidden, and
+	# CollisionObject3D's native remove mode. A visible companion or live
+	# collider is NOT an acceptable old body even if its controlled flag fell.
+	return old.roster_dormant and not old.visible and old.process_mode==Node.PROCESS_MODE_DISABLED and (old.disable_mode==CollisionObject3D.DISABLE_MODE_REMOVE or old.collision_layer==0)
+
+func prepare_shared_actor_handoff(main:Node,game:Node,slot:int,old:CharacterBody3D,next:CharacterBody3D)->bool:
+	if not POLICY.live_host(main) or not is_instance_valid(game) or game!=main.get_node_or_null("/root/Game") or _shared_handoffs.has(slot) or not is_instance_valid(next) or not next.is_inside_tree() or not main.is_ancestor_of(next) or next==old or not is_instance_valid(old):return false
+	if not main.has_method("dungeon_handoff_candidate_allowed") or not bool(main.dungeon_handoff_candidate_allowed(slot,old,next)):return false
+	if game.wallet_owner(old)!=slot or game.wallet_owner(next)!=0 or next.controlled or next.puppet or next.death_active or next.get_world_3d()!=old.get_world_3d():return false
+	var sender:=_handoff_sender(main,slot,old)
+	if sender<0:return false
+	var visit:=visits.active_visit(slot);var dungeon:=str(visit.get("dungeon",""))
+	var key:=shared_group_key_for(slot,old)
+	if dungeon not in SHARED_ROOM_ALLOWLIST or key.is_empty() or not visits.pending_visit(slot).is_empty():return false
+	var mounted:=_mounted_live(dungeon);var group:Dictionary=_room_groups.get(dungeon,{})
+	if mounted.is_empty() or group.is_empty() or not mounted.interior.has_method("replace_shared_member") or not mounted.interior.has_method("remove_shared_member_identity"):return false
+	var admitted:Dictionary=group.admitted.get(slot,{})
+	if admitted.is_empty() or int(admitted.actor)!=old.get_instance_id():return false
+	# Even an earlier departed seat's identity cannot be borrowed.
+	for g:Dictionary in _room_groups.values():
+		for id:int in g.admitted:
+			if int(g.admitted[id].actor)==next.get_instance_id() and (g.key!=key or id!=slot):return false
+	for existing:Dictionary in _shared_handoffs.values():
+		if int(existing.old)==next.get_instance_id() or int(existing.new)==next.get_instance_id():return false
+	for id:int in range(1,6):
+		var other=main.player(id)
+		if other!=null and other.pet==next:return false
+	_shared_handoffs[slot]={"dungeon":dungeon,"key":key,"token":int(visit.visit_token),"old":old.get_instance_id(),"new":next.get_instance_id(),"sender":sender}
+	return true
+
+func cancel_shared_actor_handoff(main:Node,slot:int,old:CharacterBody3D)->bool:
+	var row:Dictionary=_shared_handoffs.get(slot,{})
+	if row.is_empty() or not is_instance_valid(old) or int(row.old)!=old.get_instance_id() or _handoff_sender(main,slot,old)!=int(row.sender):return false
+	_shared_handoffs.erase(slot);return true
+
+func confirm_shared_actor_handoff(main:Node,game:Node,slot:int,old:CharacterBody3D,next:CharacterBody3D)->bool:
+	var tx:Dictionary=_shared_handoffs.get(slot,{})
+	if tx.is_empty() or not is_instance_valid(next) or not is_instance_valid(old) or int(tx.old)!=old.get_instance_id() or int(tx.new)!=next.get_instance_id() or not _old_body_retired(old):return false
+	if not is_instance_valid(game) or game!=main.get_node_or_null("/root/Game") or game.wallet_owner(next)!=slot or _handoff_sender(main,slot,next)!=int(tx.sender):return false
+	for id:int in range(1,6):
+		var other=main.player(id)
+		if id!=slot and other!=null and other.pet==next:return false
+	for g:Dictionary in _room_groups.values():
+		for id:int in g.admitted:
+			if int(g.admitted[id].actor)==next.get_instance_id() and (g.key!=tx.key or id!=slot):return false
+	var visit:=visits.active_visit(slot)
+	if visit.is_empty() or int(visit.visit_token)!=int(tx.token) or visit.dungeon!=tx.dungeon or shared_group_key_for(slot,old)!=str(tx.key):return false
+	var group:Dictionary=_room_groups.get(str(tx.dungeon),{})
+	var mounted:=_mounted_live(str(tx.dungeon))
+	if group.is_empty() or mounted.is_empty() or not group.admitted.has(slot) or int(group.admitted[slot].actor)!=int(tx.old):return false
+	# Native room validates the same token and transfers the actual guard,
+	# health, target and member only. No fresh admission, claim or receipt.
+	if not mounted.interior.replace_shared_member(tx.key,slot,old,next,int(tx.token)):return false
+	group.members[slot].actor=next.get_instance_id()
+	group.admitted[slot].actor=next.get_instance_id()
+	_shared_handoffs.erase(slot);_seed_edge(slot,next)
+	return true
+
+func failed_handoff_recovery_allowed(main:Node,slot:int,next:CharacterBody3D)->bool:
+	var tx:Dictionary=_shared_handoffs.get(slot,{})
+	if tx.is_empty() or not is_instance_valid(next) or int(tx.new)!=next.get_instance_id() or _handoff_sender(main,slot,next)!=int(tx.sender):return false
+	var old=instance_from_id(int(tx.old)) as CharacterBody3D
+	return not is_instance_valid(old) or _old_body_retired(old)
+
+## Recovery of a failed *prepared* native swap. Exact new canonical body
+## must physically reach the original ordinary kettle; only then remove
+## the old original binding. No transfer of eligibility or claim.
+func _recover_failed_handoff(main:Node,game:Node,slot:int,seat,prior:Dictionary,checkpoint:Vector3)->bool:
+	var tx:Dictionary=_shared_handoffs.get(slot,{})
+	if tx.is_empty() or prior.is_empty() or not is_instance_valid(seat.pet) or seat.pet.get_instance_id()!=int(tx.new) or game.wallet_owner(seat.pet)!=slot or prior.dungeon!=tx.dungeon or int(prior.visit_token)!=int(tx.token) or not checkpoint.is_equal_approx(prior.surface_checkpoint):return false
+	if bool(seat.remote)!=(int(tx.sender)>1):return false
+	if seat.remote:
+		var net=main.net
+		if not is_instance_valid(net) or not net.guests.has(int(tx.sender)) or bool(net.guests[int(tx.sender)].get("blocked",true)) or int(net.guests[int(tx.sender)].get("slot",0))!=slot or not net.quest_remote_owner(slot,seat.pet):return false
+	var old=instance_from_id(int(tx.old)) as CharacterBody3D
+	if is_instance_valid(old) and not _old_body_retired(old):return false
+	var group:Dictionary=_room_groups.get(str(tx.dungeon),{})
+	var mounted:=_mounted_live(str(tx.dungeon))
+	if group.is_empty() or mounted.is_empty() or group.key!=tx.key or not group.members.has(slot) or int(group.members[slot].actor)!=int(tx.old) or int(group.members[slot].token)!=int(tx.token):return false
+	if not mounted.interior.remove_shared_member_identity(tx.key,slot,int(tx.old),int(tx.token)):return false
+	group.members.erase(slot)
+	if group.members.is_empty():_room_groups.erase(str(tx.dungeon))
+	_shared_handoffs.erase(slot)
+	return visits.clear_after_native_recovery(slot,checkpoint)
 
 func _join_shared_group(slot:int,actor:CharacterBody3D,visit:Dictionary)->bool:
 	var dungeon:=str(visit.dungeon);var mounted:=_mounted_live(dungeon)
@@ -216,7 +320,7 @@ func _prepare(main:Node,game:Node,dungeon:String,slot:int,p:CharacterBody3D)->Di
 	if not going_in and (current.dungeon!=dungeon or current.site!=row.site):return {}
 	if not going_in and _shared_modes.has(dungeon) and shared_group_key_for(slot,p).is_empty():return {}
 	if going_in and _shared_modes.has(dungeon) and not shared_admission_allowed(dungeon,slot,p):return {}
-	if not visits.pending_visit(slot).is_empty():return {}
+	if _shared_handoffs.has(slot) or not visits.pending_visit(slot).is_empty():return {}
 	var portal:Node3D=row.gate if going_in else row.exit_gate
 	if not POLICY.in_front(portal,p,row.opening) or not _fresh_edge(slot,p):return {}
 	var from_pad:=POLICY.inspect_landing(row.return_marker,[p.get_rid()])
@@ -242,7 +346,7 @@ func _interact_inside(main:Node,game:Node,slot:int,actor:CharacterBody3D)->Strin
 	if not POLICY.live_host(main) or game!=main.get_node_or_null("/root/Game") or not is_instance_valid(game) or not "jui_conversions" in game:return ""
 	if not game.has_method("wallet_owner") or game.wallet_owner(actor)!=slot:return ""
 	var visit:=visits.active_visit(slot)
-	if visit.is_empty() or not visits.pending_visit(slot).is_empty():return ""
+	if visit.is_empty() or _shared_handoffs.has(slot) or not visits.pending_visit(slot).is_empty():return ""
 	if not game.checkpoint_for(slot).is_equal_approx(visit.surface_checkpoint):return ""
 	var dungeon:String=visit.dungeon
 	var row:=_mounted_live(dungeon)
@@ -306,6 +410,11 @@ func confirm_native_checkpoint_recovery(main:Node,game:Node,slot:int)->bool:
 	var actual:Vector3=seat.pet.global_position
 	if not actual.is_finite() or Vector2(actual.x-pad.x,actual.z-pad.z).length()>1.0 or absf(actual.y-pad.y)>1.5:return false
 	var prior:=visits.active_visit(slot)
+	if _shared_handoffs.has(slot):
+		var tx:Dictionary=_shared_handoffs[slot]
+		if seat.pet.get_instance_id()==int(tx.new):return _recover_failed_handoff(main,game,slot,seat,prior,checkpoint)
+		if seat.pet.get_instance_id()!=int(tx.old):return false
+		_shared_handoffs.erase(slot)
 	if not visits.clear_after_native_recovery(slot,checkpoint):return false
 	return _drop_shared_group_member(slot,seat.pet,prior)
 
