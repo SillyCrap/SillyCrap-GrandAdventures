@@ -1,0 +1,58 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS real stock
+PASS 48 earlier + three regional items
+PASS exact live folk model walter
+PASS exact live folk model gomez
+PASS exact live folk model ram
+PASS native GLB spires_fish_pack
+PASS original bone spires_fish_pack
+PASS cosmetic only spires_fish_pack
+PASS actual native PBR textures spires_fish_pack
+PASS wrong selected character denied spires_fish_pack
+PASS remote buying rejected spires_fish_pack
+PASS gold only purchase spires_fish_pack
+PASS permanent sold-out own spires_fish_pack
+PASS seat ownership private spires_fish_pack
+PASS native bone mounting spires_fish_pack
+PASS actual clip moves attachment spires_fish_pack
+PASS free remote equip removal spires_fish_pack
+PASS free equip again spires_fish_pack
+PASS only selected character catalogue spires_fish_pack
+PASS native GLB lantern_pass_chestnut_tin
+PASS original bone lantern_pass_chestnut_tin
+PASS cosmetic only lantern_pass_chestnut_tin
+PASS actual native PBR textures lantern_pass_chestnut_tin
+PASS wrong selected character denied lantern_pass_chestnut_tin
+PASS remote buying rejected lantern_pass_chestnut_tin
+PASS gold only purchase lantern_pass_chestnut_tin
+PASS permanent sold-out own lantern_pass_chestnut_tin
+PASS seat ownership private lantern_pass_chestnut_tin
+PASS native bone mounting lantern_pass_chestnut_tin
+PASS actual clip moves attachment lantern_pass_chestnut_tin
+PASS free remote equip removal lantern_pass_chestnut_tin
+PASS free equip again lantern_pass_chestnut_tin
+PASS only selected character catalogue lantern_pass_chestnut_tin
+PASS native GLB wind_bell_porcelain_charm
+PASS original bone wind_bell_porcelain_charm
+PASS cosmetic only wind_bell_porcelain_charm
+PASS actual native PBR textures wind_bell_porcelain_charm
+PASS wrong selected character denied wind_bell_porcelain_charm
+PASS remote buying rejected wind_bell_porcelain_charm
+PASS actual aliased whole outlet closure
+PASS closure blocks purchase without payment
+PASS gold only purchase wind_bell_porcelain_charm
+PASS permanent sold-out own wind_bell_porcelain_charm
+PASS seat ownership private wind_bell_porcelain_charm
+PASS native bone mounting wind_bell_porcelain_charm
+PASS actual clip moves attachment wind_bell_porcelain_charm
+PASS free remote equip removal wind_bell_porcelain_charm
+PASS free equip again wind_bell_porcelain_charm
+PASS only selected character catalogue wind_bell_porcelain_charm
+PASS save roundtrip all three exact owned items
+PASS native network validation for 51 items
+PASS map consumable depletes
+PASS map replenishes permanent own unchanged
+PASS exact Folk migration adds all new stock
+PASS existing closure survives migration
+RETAIL WAVE3 SCOPED 55/55 actual models, real wardrobe/stock + Game methods; instrumented Board, not full Main.

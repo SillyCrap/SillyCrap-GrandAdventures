@@ -1,0 +1,28 @@
+Extensions: writing cache failed ([Errno 30] Read-only file system: '/home/agent/.config/blender').
+Info: Saved "walter_spires_fish_pack_master.blend"
+ART walter_spires_fish_pack triangles 4828 materials 5
+ERROR Draco mesh compression is not available because library could not be found at /usr/bin/4.3/python/lib/python3.13/site-packages/libextern_draco.so
+22:51:49 | INFO: Starting glTF 2.0 export
+22:51:49 | INFO: Extracting primitive: Sphere
+22:51:49 | INFO: Primitives created: 5
+22:51:49 | INFO: Finished glTF 2.0 export in 0.046898841857910156 s
+
+Extensions: writing cache failed ([Errno 30] Read-only file system: '/home/agent/.config/blender').
+Info: Saved "gomez_lantern_pass_chestnut_tin_master.blend"
+ART gomez_lantern_pass_chestnut_tin triangles 5684 materials 6
+22:51:49 | INFO: Starting glTF 2.0 export
+22:51:49 | INFO: Extracting primitive: Round hammered tin body mesh
+22:51:49 | INFO: Primitives created: 6
+22:51:49 | INFO: Finished glTF 2.0 export in 0.07697796821594238 s
+
+Extensions: writing cache failed ([Errno 30] Read-only file system: '/home/agent/.config/blender').
+Info: Saved "ram_wind_bell_porcelain_charm_master.blend"
+ART ram_wind_bell_porcelain_charm triangles 4384 materials 5
+22:51:50 | INFO: Starting glTF 2.0 export
+22:51:50 | INFO: Extracting primitive: Hollow porcelain bell mesh
+22:51:50 | INFO: Primitives created: 5
+22:51:50 | INFO: Finished glTF 2.0 export in 0.06887483596801758 s
+
+Blender 4.3.2
+
+Blender quit
