@@ -24,6 +24,7 @@ var snow_encounters := preload("res://scripts/snow_encounter_state.gd").new()
 var rare_gold := preload("res://scripts/rare_gold_state.gd").new()
 ## Local opening chapter; presentation/dedicated ambush producer is separate.
 var opening_chapter := preload("res://scripts/opening_chapter_state.gd").new()
+var mansion_entry := preload("res://scripts/story/mansion_entry_state.gd").new()
 var jui_conversions := preload("res://scripts/jui_conversion_state.gd").new()
 var _gold_by_seat: Dictionary = {}
 var _honey_by_seat: Dictionary = {}
@@ -114,6 +115,7 @@ func reset() -> void:
 	snow_encounters.reset()
 	rare_gold.reset()
 	opening_chapter.reset()
+	mansion_entry.reset()
 	jui_conversions.reset()
 	checkpoint = CHECKPOINT_DEFAULT
 	_seat_checkpoints.clear()

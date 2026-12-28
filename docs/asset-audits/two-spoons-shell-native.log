@@ -1,0 +1,46 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:372)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+PASS original roadside poster retained
+PASS previous actual production model imported
+PASS actual prior regional roof
+PASS actual prior production normals
+PASS native rendered before_front
+PASS native rendered before_counter
+PASS native rendered before_angle
+PASS native rendered before_rear
+PASS actual rebuilt shell imported
+PASS retained regional roof
+PASS retained actual production normal overrides
+PASS actual red/blue visual life installed
+PASS actual existing decorative honey jar source mounted
+PASS clean lower structural shell imported
+PASS real window lattice
+PASS real plaster bays
+PASS clean actual open counter
+PASS closed timber underside
+PASS calibrated active normal RebuiltLowerTimberFrame
+MATERIAL RebuiltLowerTimberFrame StationDarkSourceTimber strength=0.43000000715256
+PASS calibrated active normal RebuiltWoodWainscot
+MATERIAL RebuiltWoodWainscot StationSourceWainscot strength=0.49000000953674
+PASS calibrated active normal RebuiltLimePlasterBays
+MATERIAL RebuiltLimePlasterBays StationAuthenticLimePlaster strength=0.49000000953674
+PASS calibrated active normal RebuiltStoneFooting
+MATERIAL RebuiltStoneFooting StationWetStonePlinth strength=0.34000000357628
+PASS viscous actual honey shader and outer glass order
+PASS one local warm fill, no dynamic shadows
+PASS render-only shell no physical replacement
+PASS slow red peak phase
+PASS native rendered after_front
+PASS native rendered after_counter
+PASS native rendered after_angle
+PASS native rendered after_rear
+PASS native rendered red_beacon
+PASS slow blue alternate peak
+PASS native rendered blue_beacon
+PASS off-screen visual time rests and fill disabled
+PASS distant actual decor released and phase rests
+PASS lightweight reduces honey dynamics, jars and disables fill
+SHELL REBUILD CHECKS 36/36

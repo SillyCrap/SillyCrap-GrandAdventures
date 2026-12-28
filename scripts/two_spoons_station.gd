@@ -19,7 +19,9 @@ var _actor_near:=false
 static func install(level: Node3D, ground: Node) -> Node3D:
 	if level.has_node("TwoSpoonsIceCream"):
 		return level.get_node("TwoSpoonsIceCream")
-	var asset_path := ASSET+"station_pumps_rebuilt.gltf"
+	var asset_path := ASSET+"station_shell_rebuilt.gltf"
+	if not ResourceLoader.exists(asset_path):
+		asset_path = ASSET+"station_pumps_rebuilt.gltf"
 	if not ResourceLoader.exists(asset_path):
 		asset_path = ASSET+"station.glb"
 	var scene := load(asset_path) as PackedScene
@@ -43,6 +45,7 @@ func _assemble(scene: PackedScene, poster: Texture2D) -> void:
 	add_child(shop)
 	preload("res://scripts/two_spoons_roof_finish.gd").apply(shop)
 	preload("res://scripts/two_spoons_surface_detail.gd").apply(shop)
+	preload("res://scripts/two_spoons_station_life.gd").install(shop)
 	# The supplied shop includes a stone footing. A level box here would
 	# sit above the actual Bog floor and cut across the open storefront.
 	_solid(Vector3(0,.94,-.40),Vector3(5.03,2.15,2.82),"ShopWalls")

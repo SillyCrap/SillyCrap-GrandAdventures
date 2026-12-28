@@ -77,6 +77,9 @@ var _snow_replicas := {}
 var _snow_revisions := {}
 var _snow_stamp := 0
 var guest_opening:Dictionary={}
+var _mansion_entry_stamp:=0
+var _mansion_entry_revision:=-1
+var _mansion_entry_pending:Array=[]
 var guest_quest_narration_ready:=false # authoritative opening journal, not local Game
 var _opening_revision:=-1
 var _opening_stamp:=0
@@ -426,7 +429,7 @@ func _input_from(mx: float, mz: float, hold: bool, held: bool, n_jumps: int, n_a
 	g.actions = maxi(n_actions, g.actions)
 	g.interactions = maxi(n_interactions, g.interactions)
 	g.signatures = maxi(n_signatures, g.signatures)
-	if blocked or pl.pet.has_meta("opening_lan_hold") or pl.pet.has_meta(&"two_spoons_custody") or (main.has_method("ferry_input_blocked") and main.ferry_input_blocked(g.slot)):
+	if blocked or pl.pet.has_meta("opening_lan_hold") or pl.pet.has_meta("mansion_entry_cinematic") or pl.pet.has_meta(&"two_spoons_custody") or (main.has_method("ferry_input_blocked") and main.ferry_input_blocked(g.slot)):
 		_clear_remote_input(pl)
 		return
 	var f := {"move": Vector3(mx, 0, mz).limit_length(1.0), "hold": hold, "action_held": held, "sprint": sprint}
@@ -442,7 +445,7 @@ func _pick(char_name: String) -> void:
 	var id := multiplayer.get_remote_sender_id()
 	if mode == Mode.HOST and guests.has(id):
 		var pl = main.player(guests[id].slot)
-		if pl and not pl.pet.has_meta("opening_lan_hold") and main.play_as(pl, char_name):
+		if pl and not pl.pet.has_meta("opening_lan_hold") and not pl.pet.has_meta("mansion_entry_cinematic") and main.play_as(pl, char_name):
 			pl.pet.forced = _neutral_input()
 			_bind_lens_victim(id,pl.pet)
 			rpc_id(id, "_welcome", pl.slot, char_name)
@@ -595,6 +598,7 @@ func _send_snapshot() -> void:
 	# Ordinary snow fights share host authority; send their own small visual rows.
 	_sync_snow_enemies()
 	_sync_tarot_mansion()
+	_sync_mansion_entry()
 	_sync_side_jobs()
 	if snapshots%4==0:
 		_sync_lan_shop_map()
@@ -1112,6 +1116,7 @@ func stop() -> void:
 	_clear_wardrobe_guest()
 	_clear_bubble_guest()
 	_clear_opening_guest()
+	_clear_mansion_entry_guest()
 	for id in _opening_leases.keys():_release_opening_guest(id)
 	_clear_jui_guest()
 	_clear_jui_inventory()
@@ -1201,6 +1206,7 @@ func _process(dt: float) -> void:
 			_sample_edges()
 			_try_tarot_reward()
 			_try_bubble_entry()
+			_try_mansion_entry_state()
 			if is_instance_valid(_guest_stream_presenter):_guest_stream_presenter.retry_bubble_return(self)
 			if my_slot == 0 and join_deadline_ms > 0 and Time.get_ticks_msec() >= join_deadline_ms:
 				status = "No reply from the host. Check the address and make sure both devices use the same build."
@@ -1432,6 +1438,42 @@ func _tarot_pickup()->Node:
 
 func tarot_replica()->Node3D:
 	return _tarot_actor if is_instance_valid(_tarot_actor) and not _tarot_actor.is_queued_for_deletion() else null
+
+## Shared physical Mansion gate and one seat-private cinematic lease.
+func _mansion_entry_controller()->Node:
+	return main.level.get_node_or_null("ScaryMansion/MansionEntry") if is_instance_valid(main) and is_instance_valid(main.level) else null
+
+func _sync_mansion_entry()->void:
+	if mode!=Mode.HOST:return
+	var entry:=_mansion_entry_controller()
+	if not is_instance_valid(entry):return
+	_mansion_entry_stamp+=1
+	for id in guests:
+		var g:Dictionary=guests[id]
+		var row:Array=entry.network_row(int(g.slot))
+		if row.size()!=3:continue
+		if g.get("mansion_entry",[])!=row:
+			g.mansion_entry=row.duplicate(true)
+			rpc_id(id,"_mansion_entry_state",_mansion_entry_stamp,row)
+
+@rpc("authority","reliable")
+func _mansion_entry_state(stamp:int,row:Array)->void:
+	if not is_guest() or stamp<=_mansion_entry_revision or row.size()!=3:return
+	if not _mansion_entry_pending.is_empty() and stamp<=int(_mansion_entry_pending[0]):return
+	_mansion_entry_pending=[stamp,row.duplicate(true)]
+	_try_mansion_entry_state()
+
+func _try_mansion_entry_state()->void:
+	if not is_guest() or not main.guest or _mansion_entry_pending.is_empty():return
+	var entry:=_mansion_entry_controller()
+	if not is_instance_valid(entry):return
+	if entry.apply_remote(_mansion_entry_pending[1]):_mansion_entry_revision=int(_mansion_entry_pending[0])
+	_mansion_entry_pending.clear()
+
+func _clear_mansion_entry_guest()->void:
+	_mansion_entry_revision=-1;_mansion_entry_pending.clear()
+	var entry:=_mansion_entry_controller()
+	if is_instance_valid(entry) and main.guest:entry.clear_remote()
 
 func _sync_tarot_mansion()->void:
 	if mode!=Mode.HOST:return

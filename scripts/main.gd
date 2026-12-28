@@ -1192,7 +1192,7 @@ func taken() -> Array:
 ## Explicit local picks may match; auto-joins still use distinct defaults.
 func play_as(pl: Player, n: String) -> bool:
 	var def := Characters.named(n)
-	if pl == null or def.is_empty() or pl.leaving or ferry_input_blocked(pl.slot) or pl.pet.dozing or pl.pet.bubble_visit or pl.pet.has_meta("jade_incline_ride"):
+	if pl == null or def.is_empty() or pl.leaving or ferry_input_blocked(pl.slot) or pl.pet.dozing or pl.pet.bubble_visit or pl.pet.has_meta("jade_incline_ride") or pl.pet.has_meta("mansion_entry_cinematic") or pl.pet.has_meta("mansion_entry_view"):
 		return false
 	var occupied := players.any(func(other): return other != pl and other.pet.char_name == n)
 	if occupied and not local_split_menu_mode():

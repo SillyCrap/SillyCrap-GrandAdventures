@@ -37,7 +37,7 @@ static func cinematic(main:Node)->bool:
 			var current=pl.vp.get_camera_3d()
 			if is_instance_valid(current) and current!=control.cam:return true
 		if is_instance_valid(pet):
-			for key in ["dolphin_ride","jade_cart_ride","jade_incline_ride","opening_cinematic_token","opening_lan_view","opening_lan_hold","ferry_fare_denial"]:
+			for key in ["dolphin_ride","jade_cart_ride","jade_incline_ride","opening_cinematic_token","opening_lan_view","opening_lan_hold","mansion_entry_cinematic","mansion_entry_view","ferry_fare_denial"]:
 				if pet.has_meta(key):return true
 		if is_instance_valid(control) and "_ride" in control and is_instance_valid(control._ride):return true
 	return false

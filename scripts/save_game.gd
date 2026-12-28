@@ -203,6 +203,7 @@ static func save(main, path := "") -> bool:
 		"snow_encounters": g.snow_encounters.save_state(),
 		"rare_gold": g.rare_gold.save_state(),
 		"opening_chapter": g.opening_chapter.save_state(),
+		"mansion_entry":g.mansion_entry.save_state(),
 		"gold_cooldowns": gold_cooldowns,
 		"weather": main.weather.kind if main.weather else "snow",
 		"honey_left": honey_state[HONEY_PICKUPS.LEGACY_KEY],
@@ -291,6 +292,15 @@ static func load_into(main, path := "") -> bool:
 		main.weather.mix = 0.0
 	g.honey_changed.emit(g.honey, g.honey_total)
 	g.restore_checkpoints(data.get("checkpoint"),data.get("seat_checkpoints"))
+	# Old saves may already own an inside kettle or the Mansion Tarot.
+	# Do not shut physical gates behind an established campaign resident.
+	var inside:=false
+	for slot in range(1,6):
+		if preload("res://scripts/story/mansion_entry_state.gd").inside_checkpoint(g.checkpoint_for(slot)):inside=true
+		if not data.has("mansion_entry") and (1 in g.tarot_for(slot) or 2 in g.tarot_for(slot)):inside=true
+	g.mansion_entry.restore(data.get("mansion_entry"),inside)
+	var entry=main.level.get_node_or_null("ScaryMansion/MansionEntry")
+	if is_instance_valid(entry):entry.sync_saved_state()
 	if data.get("ice_smashed", false) and main.level.ice and is_instance_valid(main.level.ice):
 		main.level.ice.smash(true)
 	return true

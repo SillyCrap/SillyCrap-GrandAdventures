@@ -1924,7 +1924,9 @@ func _moves(inp: Dictionary, on_floor: bool, dt: float) -> void:
 			# Ungloved Slug has no inherited goat attack. A short deliberate
 			# body-check is enabled only inside an active snow encounter.
 			var director := get_tree().get_first_node_in_group("snow_enemy_encounter_director")
-			if inp.action and not inp.interact and model.swig <= 0. and power_t >= _slug_ready and director and director.can_body_check(self):
+			var gate:=get_tree().get_first_node_in_group("mansion_entry_controller")
+			var deliberate_check:bool=(is_instance_valid(director) and director.can_body_check(self)) or (is_instance_valid(gate) and gate.can_body_check(self))
+			if inp.action and not inp.interact and model.swig <= 0. and power_t >= _slug_ready and deliberate_check:
 				_slug_ready = power_t + .68
 				_snow_ram_begin("slug_check")
 				_snow_slug_ram_until = power_t + .30

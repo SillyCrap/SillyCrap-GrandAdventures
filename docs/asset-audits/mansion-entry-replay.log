@@ -1,0 +1,182 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+[   0% ] [90m[1mfirst_scan_filesystem[22m | Started Project initialization (5 steps)[39m[0m
+[   0% ] [90m[1mfirst_scan_filesystem[22m | Scanning file structure...[39m[0m
+[  16% ] [90m[1mfirst_scan_filesystem[22m | Loading global class names...[39m[0m
+[  33% ] [90m[1mfirst_scan_filesystem[22m | Verifying GDExtensions...[39m[0m
+[  50% ] [90m[1mfirst_scan_filesystem[22m | Creating autoload scripts...[39m[0m
+[  66% ] [90m[1mfirst_scan_filesystem[22m | Initializing plugins...[39m[0m
+[  83% ] [90m[1mfirst_scan_filesystem[22m | Starting file scan...[39m[0m
+[92m[ DONE ][39m [1mfirst_scan_filesystem[22m
+[0m
+[   0% ] [90m[1mupdate_scripts_classes[22m | Started Registering global classes... (24 steps)[39m[0m
+[   0% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[   4% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[   8% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  12% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  16% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  20% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  24% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  28% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  32% ] [90m[1mupdate_scripts_classes[22m | Mats[39m[0m
+[  36% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  40% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  44% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  48% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  52% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  56% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  60% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  64% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  68% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  72% ] [90m[1mupdate_scripts_classes[22m | Terrain[39m[0m
+[  76% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  80% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  84% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  88% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  92% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[92m[ DONE ][39m [1mupdate_scripts_classes[22m
+[0m
+[   0% ] [90m[1m_update_scan_actions[22m | Started Scanning actions... (15 steps)[39m[0m
+[   0% ] [90m[1m_update_scan_actions[22m | bamboo.glb[39m[0m
+[   6% ] [90m[1m_update_scan_actions[22m | bamboo_k_sunny_garden.jpg[39m[0m
+[  12% ] [90m[1m_update_scan_actions[22m | rocks_b.glb[39m[0m
+[  18% ] [90m[1m_update_scan_actions[22m | rocks_b_Meshy_AI_Snowbound_Village_Terrain_Set_20261216_texture.jpg[39m[0m
+[  25% ] [90m[1m_update_scan_actions[22m | stony_dirt_path_color.webp[39m[0m
+[  31% ] [90m[1m_update_scan_actions[22m | stony_dirt_path_normal.webp[39m[0m
+[  37% ] [90m[1m_update_scan_actions[22m | cobbles.png[39m[0m
+[  43% ] [90m[1m_update_scan_actions[22m | cobbles_n.png[39m[0m
+[  50% ] [90m[1m_update_scan_actions[22m | rock_n.png[39m[0m
+[  56% ] [90m[1m_update_scan_actions[22m | tiles.png[39m[0m
+[  62% ] [90m[1m_update_scan_actions[22m | tiles_n.png[39m[0m
+[  68% ] [90m[1m_update_scan_actions[22m | timber.png[39m[0m
+[  75% ] [90m[1m_update_scan_actions[22m | timber_n.png[39m[0m
+[  81% ] [90m[1m_update_scan_actions[22m | window_occupant_bakes.webp[39m[0m
+[  87% ] [90m[1m_update_scan_actions[22m | window_room_bakes.webp[39m[0m
+[92m[ DONE ][39m [1m_update_scan_actions[22m
+[0m
+[   0% ] [90m[1mreimport[22m | Started (Re)Importing Assets (15 steps)[39m[0m
+[   0% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[   6% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  12% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  18% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  25% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  31% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  37% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  43% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  50% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  56% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  62% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  68% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  75% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  81% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  87% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[   0% ] [90m[1mreimport[22m | Executing pre-reimport operations...[39m[0m
+[   0% ] [90m[1mreimport[22m | bamboo_k_sunny_garden.jpg[39m[0m
+[   6% ] [90m[1mreimport[22m | rocks_b_Meshy_AI_Snowbound_Village_Terrain_Set_20261216_texture.jpg[39m[0m
+[  12% ] [90m[1mreimport[22m | stony_dirt_path_color.webp[39m[0m
+[  18% ] [90m[1mreimport[22m | stony_dirt_path_normal.webp[39m[0m
+[  25% ] [90m[1mreimport[22m | cobbles.png[39m[0m
+[  31% ] [90m[1mreimport[22m | cobbles_n.png[39m[0m
+[  37% ] [90m[1mreimport[22m | rock_n.png[39m[0m
+[  43% ] [90m[1mreimport[22m | tiles.png[39m[0m
+[  50% ] [90m[1mreimport[22m | tiles_n.png[39m[0m
+[  56% ] [90m[1mreimport[22m | timber.png[39m[0m
+[  62% ] [90m[1mreimport[22m | timber_n.png[39m[0m
+[  68% ] [90m[1mreimport[22m | window_occupant_bakes.webp[39m[0m
+[  75% ] [90m[1mreimport[22m | window_room_bakes.webp[39m[0m
+[  81% ] [90m[1mreimport[22m | bamboo.glb[39m[0m
+[   0% ] [90m[1mimport[22m | Started Import Scene (104 steps)[39m[0m
+[   0% ] [90m[1mimport[22m | Importing Scene...[39m[0m
+[   1% ] [90m[1mimport[22m | Running Custom Script...[39m[0m
+[  99% ] [90m[1mimport[22m | Saving...[39m[0m
+[92m[ DONE ][39m [1mimport[22m
+[0m
+[  87% ] [90m[1mreimport[22m | rocks_b.glb[39m[0m
+[   0% ] [90m[1mimport[22m | Started Import Scene (104 steps)[39m[0m
+[   0% ] [90m[1mimport[22m | Importing Scene...[39m[0m
+[   1% ] [90m[1mimport[22m | Running Custom Script...[39m[0m
+[  99% ] [90m[1mimport[22m | Saving...[39m[0m
+[92m[ DONE ][39m [1mimport[22m
+[0m
+[  93% ] [90m[1mreimport[22m | Finalizing Asset Import...[39m[0m
+[92m[ DONE ][39m [1mreimport[22m
+[0m
+[   0% ] [90m[1mreimport[22m | Started (Re)Importing Assets (15 steps)[39m[0m
+[   0% ] [90m[1mreimport[22m | Executing post-reimport operations...[39m[0m
+[92m[ DONE ][39m [1mreimport[22m
+[0m
+[   0% ] [90m[1mloading_editor_layout[22m | Started Loading editor (5 steps)[39m[0m
+[   0% ] [90m[1mloading_editor_layout[22m | Loading editor layout...[39m[0m
+[  16% ] [90m[1mloading_editor_layout[22m | Loading docks...[39m[0m
+[92m[ DONE ][39m [1mloading_editor_layout[22m
+[0m
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS six real paired hinged AnimatableBody3D leaves
+PASS actual textured panel and physical collider GrandGateRight
+PASS actual textured panel and physical collider GrandGateLeft
+PASS actual textured panel and physical collider WestGateRight
+PASS actual textured panel and physical collider WestGateLeft
+PASS actual textured panel and physical collider EastGateRight
+PASS actual textured panel and physical collider EastGateLeft
+PASS initial physical aperture closed -12.0
+PASS initial physical aperture closed -0.7
+PASS initial physical aperture closed 0.7
+PASS initial physical aperture closed 10.4
+PASS initial physical aperture closed 11.2
+PASS actual right leaf center/hinge correct
+PASS passive collision cannot breach
+PASS zero/non-action epoch rejected
+PASS unverified remote owner rejected
+PASS verified host remote owner admitted
+PASS side door cannot shortcut central breach
+PASS wrong direction rejected
+PASS first authenticated physical front ram
+PASS same action epoch cannot count twice
+PASS first leaf creaks to eight degrees
+PASS first step leaves physical doorway blocked -12.0
+PASS first step leaves physical doorway blocked -0.7
+PASS first step leaves physical doorway blocked 0.7
+PASS first step leaves physical doorway blocked 10.4
+PASS first step leaves physical doorway blocked 11.2
+PASS second distinct native ram
+PASS second leaf creaks further to sixteen degrees
+PASS actual player-size capsule cannot slip partially open seam
+PASS native Pet source-width box blocked before breach 0.9
+PASS native Pet source-width box blocked before breach 1.1
+PASS third authenticated strike commits shared breach
+PASS final physical central and side hinges swing open
+PASS breached leaf clears actual aperture -12.0
+PASS breached leaf clears actual aperture 0.0
+PASS breached leaf clears actual aperture 10.8
+PASS physical body traverses central open doors
+PASS native Pet source-width box passes after breach 0.9
+PASS native Pet source-width box passes after breach 1.1
+PASS breach cannot duplicate
+PASS fixture probes cannot counterfeit authentic Doc/Marty
+PASS real assembled mansion overhead camera ray and sweep clearance
+CAMERA GEOMETRY POSES [[X: (-0.807792, 0.0, -0.589468), Y: (-0.439704, 0.66602, 0.602559), Z: (0.392598, 0.745934, -0.538006), O: (-21.3, 164.9, -691.9)], [X: (-0.83014, 0.0, -0.557554), Y: (-0.387463, 0.719075, 0.576892), Z: (0.400923, 0.694933, -0.596933), O: (-21.3, 164.45, -692.22)], [X: (1.0, 0.0, 0.0), Y: (0.0, 0.778981, -0.627048), Z: (0.0, 0.627048, 0.778981), O: (-24.0, 169.7, -699.9)], [X: (1.0, 0.0, 0.0), Y: (0.0, 0.784114, -0.620617), Z: (0.0, 0.620617, 0.784114), O: (-24.0, 169.26, -700.25)]]
+PASS actual camera frustum contains both planned guide positions
+PASS real independent physical instrument benches
+PASS central route to actual Tarot position unobstructed by benches
+PASS saved partial breach resumes with only one distinct hit
+PASS missing authentic guide cannot freeze player or fake cinematic
+PASS breach survives save, unplayed intro remains pending
+PASS one-shot intro completion
+PASS completed entrance persists
+PASS legacy authenticated inside kettle cannot be trapped
+PASS ordinary legacy outside save remains closed
+PASS guest cannot author breach from own collider
+PASS host-projected partial gate applied
+PASS malformed host state rejected
+PASS host-projected full breach/intro received
+PASS guest physical leaves follow host authority
+PASS guest disconnect clears projected state
+PASS real ENet host
+PASS real ENet guest
+PASS real connected ENet guest
+PASS actual NetCoop authority RPC partial breach
+PASS actual NetCoop authority RPC full gate and intro
+PASS stale packet cannot relock
+PASS actual NetCoop disconnect resets projection
+MANSION ENTRY NATIVE SCOPE 66/66

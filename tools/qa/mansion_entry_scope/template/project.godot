@@ -1,0 +1,7 @@
+config_version=5
+[application]
+config/name="Mansion Entry Native Scope"
+[autoload]
+Game="*res://fixture_game.gd"
+[rendering]
+renderer/rendering_method="gl_compatibility"

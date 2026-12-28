@@ -5,6 +5,7 @@ const PLAN=preload("res://scripts/rider_waite_guide_plan.gd")
 var spec:Dictionary={}
 var line_index:=0
 var last_visitor_id:=0
+var entry_work_next:=-1.0
 
 static func install(folk_node:Node)->Array[Npc]:
 	var installed:Array[Npc]=[]
@@ -46,6 +47,20 @@ func _think(_dt:float)->Vector3:
 	# Stationed dimensional information guides; no unverified sliding or generic walk.
 	state="idle"
 	if has_meta("guide_visual_invalid"):return Vector3.ZERO
+	# Before the first real entrance scene, work at the actual instrument
+	# station; when the director takes its second overhead shot, recognize
+	# and turn toward the actual selected player. Existing dialogue and
+	# conversion interactions resume afterward, unchanged.
+	var entry=get_tree().get_first_node_in_group("mansion_entry_controller")
+	if is_instance_valid(entry):
+		var look:Vector3=entry.guide_look(self)
+		if look.is_finite():
+			var to:=look-global_position
+			if to.length_squared()>.001:facing=atan2(to.x,to.z)
+			if entry.guide_working() and is_instance_valid(anim) and anim.has_animation("fidget") and clock>=entry_work_next:
+				hold("fidget",anim.get_animation("fidget").length)
+				entry_work_next=clock+anim.get_animation("fidget").length+2.6
+			return Vector3.ZERO
 	var visitor:=_nearest_pet(PLAN.TALK_RANGE)
 	if visitor==null:
 		last_visitor_id=0;return Vector3.ZERO

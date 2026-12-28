@@ -1,0 +1,9 @@
+extends Node
+enum Mode{OFF,HOST,CLIENT}
+var mode=Mode.OFF
+var main
+var guests:Dictionary={}
+var _mansion_entry_stamp:=0
+var _mansion_entry_revision:=-1
+var _mansion_entry_pending:Array=[]
+func is_guest()->bool:return mode==Mode.CLIENT

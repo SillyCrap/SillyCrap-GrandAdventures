@@ -1,0 +1,23 @@
+PASS exact retained original source faces 4694
+PASS actual fascia 201 exact mapped faces
+PASS actual price board 3 exact mapped faces
+PASS unchanged prior roof/pump geometry RebuiltConcaveRoofDeck 6272
+PASS unchanged prior roof/pump geometry RebuiltCurvedEaveCapsAndRidge 1344
+PASS unchanged prior roof/pump geometry RebuiltCurvedBarrelTileRows 19744
+PASS unchanged prior roof/pump geometry RebuiltTimberEaves 1288
+PASS unchanged prior roof/pump geometry RebuiltSolidTimberAwning 260
+PASS unchanged prior roof/pump geometry PumpPatinatedBronze 1344
+PASS unchanged prior roof/pump geometry PumpWarmCastBrass 1472
+PASS unchanged prior roof/pump geometry PumpPolishedBrassTrim 4288
+PASS unchanged prior roof/pump geometry OriginalPumpPanelA 2
+PASS unchanged prior roof/pump geometry PumpEnamelGauge 256
+PASS unchanged prior roof/pump geometry PumpGaugeNeedleAndTicks 2368
+PASS unchanged prior roof/pump geometry PumpGlazedCylinder 320
+PASS unchanged prior roof/pump geometry PumpAmberHoney 640
+PASS unchanged prior roof/pump geometry PumpBlackenedHoseRubber 3136
+PASS unchanged prior roof/pump geometry OriginalPumpPanelB 2
+PASS all 40 real split meshes exact positions/UV/winding; finite/no zero-area; tangents 87838 triangles
+PASS all 16 packed vs split texture payloads byte-identical
+PASS Karlson actual rear poster plane clear 49/49 sample points 0.011575073003768921 1.8055001646280289 metres behind print
+PASS Thief Cat actual rear poster plane clear 49/49 sample points 0.011575073003768921 0.030850151181221006 metres behind print
+PASS render-only no physics shape or new interaction
