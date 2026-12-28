@@ -1,0 +1,141 @@
+extends RefCounted
+## Future authoritative integration seam. Empty catalog means zero real
+## portals mount. This prepares checked travel transactions for the host's
+## authentic movement/network adapter; it does not itself move actors.
+## No Main/Game/Net/SaveGame hookup, autoactivation, reward, or RPC.
+const CATALOG:=preload("res://scripts/dungeons/dungeon_catalog.gd")
+const POLICY:=preload("res://scripts/dungeons/dungeon_entry_policy.gd")
+const PORTAL:=preload("res://scripts/dungeons/shadow_portal.gd")
+const LEDGER:=preload("res://scripts/dungeons/dungeon_visit_ledger.gd")
+var visits:=LEDGER.new()
+var _mounted: Dictionary={}
+# Seat-specific interaction timestamps prevent held/stale B and double
+# use across multiple nearby gate endpoints. Actor changes reseed the edge.
+var _seen_interaction: Dictionary={}
+
+static func _anchor(root:Node3D,path:String)->Node3D:
+	if not is_instance_valid(root) or not root.is_inside_tree() or path.is_empty():return null
+	var np:=NodePath(path)
+	if np.is_absolute():return null
+	var value:=root.get_node_or_null(np) as Node3D
+	if not is_instance_valid(value) or value==root or not root.is_ancestor_of(value):return null
+	return value
+
+static func _opening(site:Dictionary)->Vector2:
+	var opening:Variant=site.get("aperture",PORTAL.DEFAULT_APERTURE)
+	return opening if opening is Vector2 else Vector2.ZERO
+
+## Only a catalog-approved authored site with a complete genuine
+## interior PackedScene, real anchor nodes and clear native surfaces can
+## mount. The caller must keep the interior hidden from ordinary routes.
+## Scene resources are not loaded or placed on the caller's guess.
+func mount_approved(main:Node,dungeon:String,surface_root:Node3D,interior_root:Node3D)->bool:
+	if not POLICY.live_host(main) or _mounted.has(dungeon) or not CATALOG.scene_ready(dungeon):return false
+	var site:=CATALOG.approved_site(dungeon)
+	if not is_instance_valid(surface_root) or not is_instance_valid(interior_root) or not surface_root.is_inside_tree() or not interior_root.is_inside_tree():return false
+	if surface_root==interior_root or surface_root.get_world_3d()!=interior_root.get_world_3d() or interior_root.scene_file_path!=str(site.interior_scene):return false
+	if not main.is_ancestor_of(surface_root) or not main.is_ancestor_of(interior_root):return false
+	var gate:=_anchor(surface_root,str(site.surface_gate_path))
+	var return_marker:=_anchor(surface_root,str(site.surface_return_path))
+	var entry_marker:=_anchor(interior_root,str(site.interior_entry_path))
+	var exit_gate:=_anchor(interior_root,str(site.interior_exit_path))
+	if gate==null or return_marker==null or entry_marker==null or exit_gate==null:return false
+	var opening:=_opening(site)
+	var return_pad:=POLICY.inspect_landing(return_marker)
+	var entry_pad:=POLICY.inspect_landing(entry_marker)
+	if not POLICY.face_clear(gate,return_pad,opening) or not POLICY.face_clear(exit_gate,entry_pad,opening):return false
+	var entrance:=PORTAL.new()
+	var exit_portal:=PORTAL.new()
+	if not entrance.configure(dungeon,opening) or not exit_portal.configure(dungeon,opening):
+		entrance.free();exit_portal.free();return false
+	gate.add_child(entrance);exit_gate.add_child(exit_portal)
+	_mounted[dungeon]={"site":str(site.site_id),"gate":gate,"return_marker":return_marker,"entry_marker":entry_marker,"exit_gate":exit_gate,"opening":opening,"entrance":entrance,"exit_portal":exit_portal}
+	for slot:int in range(1,6):
+		var p=main.player(slot)
+		if p!=null and is_instance_valid(p.pet):_seed_edge(slot,p.pet)
+	return true
+
+func _seed_edge(slot:int,p:CharacterBody3D)->void:
+	_seen_interaction[slot]={"actor_id":p.get_instance_id(),"time":float(p.last_interact_t)}
+
+func _fresh_edge(slot:int,p:CharacterBody3D)->bool:
+	if not "last_interact_t" in p:return false
+	var current:=float(p.last_interact_t)
+	if not is_finite(current):return false
+	var seen:Dictionary=_seen_interaction.get(slot,{})
+	if seen.is_empty() or int(seen.actor_id)!=p.get_instance_id():
+		_seed_edge(slot,p);return false
+	if current<=float(seen.time):return false
+	_seed_edge(slot,p)
+	return true
+
+func _mounted_live(dungeon:String)->Dictionary:
+	if not CATALOG.scene_ready(dungeon):return {}
+	var row:Dictionary=_mounted.get(dungeon,{})
+	if row.is_empty() or str(row.site)!=str(CATALOG.approved_site(dungeon).get("site_id","")):return {}
+	for k:String in ["gate","return_marker","entry_marker","exit_gate","entrance","exit_portal"]:
+		if not is_instance_valid(row.get(k)) or not row[k].is_inside_tree():return {}
+	return row
+
+## Future dispatcher calls these only after native local B/interact, or
+## from the actual authenticated host input sender. No arbitrary client
+## slot, dungeon reward, target position or checkpoint is accepted.
+func prepare_local(main:Node,game:Node,dungeon:String,slot:int)->Dictionary:
+	var p:=POLICY.local_actor(main,slot)
+	return _prepare(main,game,dungeon,slot,p) if p!=null else {}
+
+func prepare_remote(main:Node,game:Node,dungeon:String,authenticated_sender:int)->Dictionary:
+	var slot:=POLICY.authenticated_remote_slot(main,authenticated_sender)
+	var p:=POLICY.actor_for_admitted_remote(main,authenticated_sender)
+	return _prepare(main,game,dungeon,slot,p) if slot>0 and p!=null else {}
+
+func _prepare(main:Node,game:Node,dungeon:String,slot:int,p:CharacterBody3D)->Dictionary:
+	var row:=_mounted_live(dungeon)
+	if row.is_empty() or not POLICY.live_host(main) or not is_instance_valid(game) or game!=main.get_node_or_null("/root/Game") or not game.has_method("checkpoint_for"):return {}
+	var current:Dictionary=visits.active_visit(slot)
+	var going_in:=current.is_empty()
+	if not going_in and (current.dungeon!=dungeon or current.site!=row.site):return {}
+	if not visits.pending_visit(slot).is_empty():return {}
+	var portal:Node3D=row.gate if going_in else row.exit_gate
+	if not POLICY.in_front(portal,p,row.opening) or not _fresh_edge(slot,p):return {}
+	var from_pad:=POLICY.inspect_landing(row.return_marker,[p.get_rid()])
+	var to_pad:=POLICY.inspect_landing(row.entry_marker,[p.get_rid()])
+	if not POLICY.face_clear(row.gate,from_pad,row.opening,[p.get_rid()]) or not POLICY.face_clear(row.exit_gate,to_pad,row.opening,[p.get_rid()]):return {}
+	var checkpoint:Vector3=game.checkpoint_for(slot)
+	if going_in:return visits.enter_prepare(slot,dungeon,row.site,p.get_instance_id(),to_pad,from_pad,checkpoint)
+	return visits.exit_prepare(slot,dungeon,row.site,p.get_instance_id(),from_pad,checkpoint)
+
+## Called after the native transport moved the SAME actor on the host.
+## Actual position/checkpoint must match the prepared transaction before
+## the visit publishes a discovery/return. No recipe grant.
+func confirm_native_arrival(main:Node,game:Node,slot:int,token:int)->bool:
+	if not POLICY.live_host(main) or not is_instance_valid(game) or game!=main.get_node_or_null("/root/Game"):return false
+	var seat=main.player(slot)
+	if seat==null or seat.leaving or not is_instance_valid(seat.pet):return false
+	return visits.commit_arrival(slot,token,seat.pet.get_instance_id(),seat.pet.global_position,game.checkpoint_for(slot))
+
+## A failed/aborted visit never makes an interior position an ordinary
+## checkpoint. The future native recovery caller must use Game's existing
+## per-seat pad and verify the actor is actually there before clearing.
+func confirm_native_checkpoint_recovery(main:Node,game:Node,slot:int)->bool:
+	if not POLICY.live_host(main) or not is_instance_valid(game) or game!=main.get_node_or_null("/root/Game") or not game.has_method("checkpoint_spawn_for"):return false
+	var seat=main.player(slot)
+	if seat==null or not is_instance_valid(seat.pet):return false
+	var pad:Vector3=game.checkpoint_spawn_for(slot)
+	var checkpoint:Vector3=game.checkpoint_for(slot)
+	if not pad.is_finite() or not checkpoint.is_finite():return false
+	var actual:Vector3=seat.pet.global_position
+	if not actual.is_finite() or Vector2(actual.x-pad.x,actual.z-pad.z).length()>1.0 or absf(actual.y-pad.y)>1.5:return false
+	return visits.clear_after_native_recovery(slot,checkpoint)
+
+## Never stream an occupied site away. The actual host streaming owner is
+## responsible for recovery before unloading live interior/portal nodes.
+func unmount_if_clear(dungeon:String)->bool:
+	if not _mounted.has(dungeon):return false
+	for slot:int in range(1,6):
+		if visits.active_visit(slot).get("dungeon","")==dungeon or visits.pending_visit(slot).get("dungeon","")==dungeon:return false
+	var row:Dictionary=_mounted[dungeon]
+	for key:String in ["entrance","exit_portal"]:
+		if is_instance_valid(row.get(key)):row[key].queue_free()
+	_mounted.erase(dungeon)
+	return true
