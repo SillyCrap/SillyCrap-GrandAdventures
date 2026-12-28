@@ -31,16 +31,36 @@ func build(mountain: Node = null) -> Node3D:
 	name = "WaltersPenguinTown"
 	_mountain = mountain
 	_mats = {"timber": Mats.dark_wood(), "deck": Mats.wood(), "lime": Mats.plaster(),
-		"red": Mats.lacquer(), "snow": StandardMaterial3D.new(), "honey": Mats.gold(),
+		"red": _local_lacquer(), "snow": _local_powder(), "honey": Mats.gold(),
 		"upper": Mats.roof("grey")}
-	_mats.snow.albedo_color=Color("#e1edf4")
-	_mats.snow.roughness=.94
 	for index in DISTRICTS.size():
 		_build_district(index)
 	preload("res://scripts/visual/spires_penguin_residents.gd").install(self)
 	if _mountain:
 		EAST_BRIDGE.install(self,_mountain)
 	return self
+
+## Keep the existing alpine blue-white and red paint, but give the local
+## roof shell and scaled timber pillars matching texture relief. The nearby
+## covered bridge already uses these exact shared world-detail snow maps.
+static func _local_powder() -> StandardMaterial3D:
+	var m:=Mats.world_powder_shell().duplicate() as StandardMaterial3D
+	m.albedo_color=Color("#e1edf4")
+	m.normal_scale=.40
+	m.roughness=.94
+	return m
+
+
+static func _local_lacquer() -> StandardMaterial3D:
+	var m:=Mats.lacquer().duplicate() as StandardMaterial3D
+	m.normal_texture=preload("res://assets/textures/painted/timber_n.png")
+	m.normal_enabled=true
+	m.normal_scale=.34
+	m.uv1_world_triplanar=true
+	m.uv1_scale=Vector3.ONE*.82
+	m.roughness=.48
+	m.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	return m
 
 
 func _build_district(index: int) -> void:

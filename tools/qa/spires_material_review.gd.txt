@@ -1,0 +1,140 @@
+extends Node3D
+const BEFORE=preload("res://scripts/penguin_town_first_pass_before.gd")
+const AFTER=preload("res://scripts/penguin_town_first_pass.gd")
+const GORGE=preload("res://scripts/visual/spires_gorge.gd")
+class ScopedGrade extends Node:
+	func land_face_y(x:float,z:float)->float:
+		# Actual authored Spires grade function, supplied a constant pregrade
+		# for this local art fixture only. Not live full HighMountain.
+		return GORGE.grade(x,z,106.0)
+var failures:=0
+var checks:=0
+var cam:Camera3D
+var grade:Node
+var out:String
+var root:Node3D
+func expect(ok:bool,label:String)->void:
+	checks+=1
+	if ok:print("PASS ",label)
+	else:failures+=1;push_error(label)
+func _ready()->void:run.call_deferred()
+func install(src:Script)->Node3D:
+	var town:Node3D=src.new().build(grade)
+	add_child(town)
+	return town
+func setup()->void:
+	var world:=WorldEnvironment.new();var env:=Environment.new()
+	env.background_mode=Environment.BG_COLOR;env.background_color=Color("#75879b")
+	env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR;env.ambient_light_color=Color("#a7bcdb");env.ambient_light_energy=.50
+	world.environment=env;add_child(world)
+	var sun:=DirectionalLight3D.new();sun.rotation_degrees=Vector3(-23,-58,0);sun.light_color=Color("#fff0db");sun.light_energy=1.07;sun.shadow_enabled=true
+	add_child(sun)
+	var fill:=DirectionalLight3D.new();fill.rotation_degrees=Vector3(-40,130,0);fill.light_color=Color("#bec9e0");fill.light_energy=.20;add_child(fill)
+	cam=Camera3D.new();cam.fov=57.;cam.near=.13;cam.far=260.;add_child(cam);cam.make_current()
+	grade=ScopedGrade.new();add_child(grade)
+func actual_path(t:Node3D,p:Vector3)->Vector3:
+	return t.get_node("WalterFlightLookout").to_global(p)
+func shot(label:String,p:Vector3,target:Vector3)->void:
+	cam.global_position=actual_path(root,p);cam.look_at(actual_path(root,target),Vector3.UP)
+	for j in 4:
+		await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+	var im:=get_viewport().get_texture().get_image()
+	expect(im!=null and not im.is_empty() and im.save_png(out.path_join(label+".png"))==OK,"actual native view "+label)
+func fingerprint(t:Node3D)->Dictionary:
+	var parts:Dictionary={}
+	for m:MultiMeshInstance3D in t.find_children("*","MultiMeshInstance3D",true,false):
+		var data:=m.multimesh
+		var transforms:Array=[]
+		for i in data.instance_count:transforms.append(data.get_instance_transform(i))
+		var arrs:Array=[]
+		for i in data.mesh.get_surface_count():arrs.append(data.mesh.surface_get_arrays(i))
+		parts[str(t.get_path_to(m))]=[str(m.transform),hash(transforms),hash(arrs),data.instance_count]
+	for c:CollisionShape3D in t.find_children("*","CollisionShape3D",true,false):
+		if c.shape is BoxShape3D:
+			var key:=str(t.get_path_to(c.get_parent()))+"|box|"+str(c.transform)+"|"+str(c.shape.size)+"|"+str(c.disabled)
+			parts[key]=parts.get(key,0)+1
+		elif c.shape is ConcavePolygonShape3D:
+			var key:=str(t.get_path_to(c.get_parent()))+"|trimesh|"+str(c.transform)+"|"+str(hash(c.shape.get_faces()))+"|"+str(c.disabled)
+			parts[key]=parts.get(key,0)+1
+	for m:MeshInstance3D in t.find_children("*","MeshInstance3D",true,false):
+		var arrs:Array=[]
+		for i in m.mesh.get_surface_count():arrs.append(m.mesh.surface_get_arrays(i))
+		parts[str(t.get_path_to(m))]=[str(m.transform),hash(arrs)]
+	for l:Label3D in t.find_children("*","Label3D",true,false):
+		var key:=str(t.get_path_to(l.get_parent()))+"|label|"+str(l.transform)+"|"+l.text
+		parts[key]=parts.get(key,0)+1
+	return parts
+func ray()->Dictionary:
+	var a:=actual_path(root,Vector3(3,6.,9.0))
+	var b:=actual_path(root,Vector3(3,-2.,9.0))
+	var q:=PhysicsRayQueryParameters3D.create(a,b,1)
+	return root.get_world_3d().direct_space_state.intersect_ray(q)
+func run()->void:
+	out=OS.get_cmdline_user_args()[0]
+	setup()
+	root=install(BEFORE)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var old:=fingerprint(root);var old_ray:=ray()
+	var old_shapes:=root.find_children("*","CollisionShape3D",true,false).size()
+	var old_draws:=root.find_children("*","MultiMeshInstance3D",true,false).size()+root.find_children("*","MeshInstance3D",true,false).size()
+	expect(old_shapes>300 and old_draws>20,"actual three native districts, cliff streets, original physical gorge and covered bridge built")
+	expect(not old_ray.is_empty(),"actual original gallery deck ray hit")
+	await shot("before_roofs",Vector3(2,13,20),Vector3(0,4,9.6))
+	await shot("before_close",Vector3(3,6.7,8.0),Vector3(6.85,4.4,11))
+	await shot("before_cliff",Vector3(24,-4,27),Vector3(5,-10,27))
+	await shot("before_bridge",Vector3(29,-5,-24),Vector3(16,-6,-10))
+	root.queue_free()
+	await get_tree().process_frame
+	root=install(AFTER)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var after:=fingerprint(root)
+	var mismatch:Array=[]
+	for k in old:
+		if old[k]!=after.get(k):mismatch.append(k)
+	print("fingerprint entries ",old.size()," new ",after.size()," collision shapes ",old_shapes," draws ",old_draws," mismatch ",mismatch)
+	expect(old==after,"all original actual mesh arrays, instance transforms, colliders and label transforms identical")
+	var new_ray:=ray()
+	expect(not new_ray.is_empty() and old_ray.position.is_equal_approx(new_ray.position),"exact same physical gallery floor position")
+	var shell_count:=0
+	var red_count:=0
+	var cliff_count:=0
+	var bridge_count:=0
+	for district_name:String in ["WestHoneyMarket","WalterFlightLookout","EastCliffHomes"]:
+		var district:Node=root.get_node(district_name)
+		var snow:=district.get_node("Snow") as MultiMeshInstance3D
+		var red:=district.get_node("Red") as MultiMeshInstance3D
+		var cliff:=district.get_node("Greenstone") as MeshInstance3D
+		var white:=snow.material_override as StandardMaterial3D
+		var paint:=red.material_override as StandardMaterial3D
+		var stone:=cliff.mesh.surface_get_material(0) as ShaderMaterial
+		shell_count+=snow.multimesh.instance_count
+		red_count+=red.multimesh.instance_count
+		cliff_count+=cliff.mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX].size()/3
+		expect(white.normal_enabled and white.uv1_world_triplanar and white.albedo_texture.resource_path.ends_with("snow_02_color.webp") and white.normal_texture.resource_path.ends_with("snow_02_normal.webp") and white.roughness_texture.resource_path.ends_with("snow_02_roughness.webp"),district_name+" real matched snow maps")
+		expect(paint.normal_enabled and paint.uv1_world_triplanar and paint.normal_texture.resource_path.ends_with("timber_n.png"),district_name+" actual lacquer normal map")
+		expect(stone.get_shader_parameter("grain_normal").resource_path.ends_with("headwall_relief.webp"),district_name+" real matching greenstone normal")
+		expect(stone.get_shader_parameter("snow_grain").resource_path.ends_with("snow_02_color.webp") and stone.get_shader_parameter("snow_normal").resource_path.ends_with("snow_02_normal.webp"),district_name+" source-capped cliff powder matches actual rooftop maps")
+		expect(not Mats.lacquer().normal_enabled,"original global lacquer unchanged")
+	var foundation:=root.get_node("CoveredEastWindbridge/Foundation") as MultiMeshInstance3D
+	var foundation_mat:=foundation.material_override as ShaderMaterial
+	bridge_count=foundation.multimesh.instance_count
+	expect(foundation_mat.get_shader_parameter("cut_stone")==true and foundation_mat.get_shader_parameter("grain_normal").resource_path.ends_with("headwall_relief.webp"),"actual original covered bridge masonry now has correct matching normal")
+	print("SCOPE roofs ",shell_count," red instances ",red_count," native cliff triangles ",cliff_count," bridge foundation instances ",bridge_count)
+	await shot("after_roofs",Vector3(2,13,20),Vector3(0,4,9.6))
+	await shot("after_close",Vector3(3,6.7,8.0),Vector3(6.85,4.4,11))
+	await shot("after_cliff",Vector3(24,-4,27),Vector3(5,-10,27))
+	await shot("after_bridge",Vector3(29,-5,-24),Vector3(16,-6,-10))
+	# Same exact actual cliff and camera, relief only disabled.
+	var native_stone:=GORGE.stone_finish()
+	native_stone.set_shader_parameter("relief",0.)
+	await shot("normal_off_cliff",Vector3(24,-4,27),Vector3(5,-10,27))
+	native_stone.set_shader_parameter("relief",.88)
+	Mats.set_handheld_materials(true)
+	await shot("handheld_roofs",Vector3(2,13,20),Vector3(0,4,9.6))
+	await shot("handheld_cliff",Vector3(24,-4,27),Vector3(5,-10,27))
+	expect(fingerprint(root)==after,"handheld material toggle preserves all original geometry and physics")
+	print("SPIRES MATERIAL CHECKS ",checks-failures,"/",checks)
+	get_tree().quit(1 if failures else 0)

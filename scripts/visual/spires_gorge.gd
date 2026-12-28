@@ -113,11 +113,16 @@ static func stone_finish(cut := false) -> ShaderMaterial:
 		_stone = ShaderMaterial.new()
 		_stone.shader = sh
 		_stone.set_shader_parameter("grain",preload("res://assets/textures/cloud_dock_stone/headwall_albedo.webp"))
+		_stone.set_shader_parameter("grain_normal",preload("res://assets/textures/cloud_dock_stone/headwall_relief.webp"))
+		_stone.set_shader_parameter("snow_grain",preload("res://assets/shared/world_detail/snow_02_color.webp"))
+		_stone.set_shader_parameter("snow_normal",preload("res://assets/shared/world_detail/snow_02_normal.webp"))
+		_stone.set_shader_parameter("relief",.88)
 	if not cut:
 		return _stone
 	if not _masonry:
 		_masonry = _stone.duplicate() as ShaderMaterial
 		_masonry.set_shader_parameter("cut_stone",true)
+		_masonry.set_shader_parameter("relief",.54)
 	return _masonry
 
 
@@ -131,6 +136,10 @@ const ROCK := """
 shader_type spatial;
 render_mode diffuse_burley, specular_disabled;
 uniform sampler2D grain : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D grain_normal : hint_normal, filter_linear_mipmap, repeat_enable;
+uniform sampler2D snow_grain : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D snow_normal : hint_normal, filter_linear_mipmap, repeat_enable;
+uniform float relief : hint_range(0.0,1.0) = .88;
 uniform bool cut_stone = false;
 varying vec2 stone_uv;
 varying vec2 course;
@@ -161,8 +170,37 @@ void fragment() {
 	}
 	if(!OUTPUT_IS_SRGB) {tint=pow(tint,vec3(2.2));}
 	float stone=clamp(.48+(OUTPUT_IS_SRGB ? 1.20 : 2.30)*luma,.54,1.26);
-	ALBEDO=tint*mix(stone,1.,snow);
+	// Keep source vertex facies and snow mask, replacing the solid blue-white
+	// cap fill with the same photographed powder used by the roofs. The
+	// cap lookup is only evaluated on existing snowy faces.
+	vec3 powder=vec3(1.);
+	if (snow>.01) {
+		powder=mix(vec3(1.),texture(snow_grain,stone_uv*3.8).rgb,.83);
+	}
+	ALBEDO=tint*mix(vec3(stone),powder,snow);
 	ROUGHNESS=.86;
+	// The faceted original rock and cut-stone batches have no UV tangents.
+	// Reconstruct a local view-space frame from the actual projected color
+	// coordinates and position derivatives, not a mesh rewrite or seams.
+	vec3 n=normalize(NORMAL);
+	vec3 dp1=dFdx(VERTEX),dp2=dFdy(VERTEX);
+	vec2 du1=dFdx(stone_uv),du2=dFdy(stone_uv);
+	vec3 p2perp=cross(dp2,n),p1perp=cross(n,dp1);
+	vec3 t=p2perp*du1.x+p1perp*du2.x;
+	vec3 b=p2perp*du1.y+p1perp*du2.y;
+	float denom=max(dot(t,t),dot(b,b));
+	if (denom>0.00000001) {
+		vec3 sampled=texture(grain_normal,stone_uv).xyz*2.0-1.0;
+		float visibility=1.0-smoothstep(.10,.30,length(fwidth(stone_uv)));
+		if (snow>.01) {
+			vec3 frost=texture(snow_normal,stone_uv*3.8).xyz*2.0-1.0;
+			sampled=mix(sampled,frost,snow);
+		}
+		float amount=relief*mix(1.0,.52,snow)*visibility;
+		// Normalize both original surface and tangent contribution for
+		// stable grazing light; retain the original snow cap silhouette.
+		NORMAL=normalize(n+((t*sampled.x+b*sampled.y)*inversesqrt(denom))*amount);
+	}
 }
 """
 
