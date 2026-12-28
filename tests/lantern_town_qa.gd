@@ -130,8 +130,7 @@ func edge() -> void:
 
 func rest() -> void:
 	var fire = lv.campfires[0]; check(Vector2(fire.global_position.x - 4.0, fire.global_position.z - 2.0).length() < 1.0 and fire.seat_pads.size() == 5, "a checkpoint on the square, with room for five")
-	check(lv.houses.size() >= 16, "houses you can go into (%d)" % lv.houses.size()); check(town.pots.size() >= 15, "things to smash (%d)" % town.pots.size())
-	check(town.statues.is_empty() and town.find_children("Statue_*", "Node3D", true, false).is_empty(), "legacy character statues and their plinth/collider trees stay absent")
+	check(lv.houses.size() >= 16, "houses you can go into (%d)" % lv.houses.size()); check(town.pots.size() >= 15 and town.statues.size() >= 3, "things to smash (%d), and statues (%d)" % [town.pots.size(), town.statues.size()])
 	var names := ["Casey", "Carl", "Belton", "Gomez", "Rusty", "Mo", "Ralph", "Alf", "Chef Purrcy", "Moo Shu", "Honey Fern", "Noodles", "Officer Brock", "Ja-Wu"]; var at := {}; var far := {}
 	main.stiffles.global_position = Vector3(1.0, 0.6, 5.4); main.stiffles.forced = {"move": Vector3.ZERO}
 	for n in names: far[n] = 0.0
