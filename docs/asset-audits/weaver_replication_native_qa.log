@@ -1,0 +1,57 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+REAL WEAVER SHARED REVIEW READY, exact framed asset mounted & real interior on checked floor.
+PASS mounted actual Weaver, shared opt-in
+PASS explicit shared Weaver enabled
+PASS unmounted other room cannot be opted in
+PASS authored temporary island marker has native supported landing EntryMarker
+PASS authored temporary island marker has native supported landing TemporaryIslandHazardMarker_1
+PASS authored temporary island marker has native supported landing TemporaryIslandHazardMarker_2
+PASS authored temporary island marker has native supported landing TemporaryIslandHazardMarker_3
+PASS authored temporary island marker has native supported landing TemporaryIslandHazardMarker_4
+PASS local physically enters
+PASS genuine shared combat adapter bound
+PASS real ENet host
+PASS real ENet guest
+PASS real sender authenticated
+PASS unadmitted B rejected
+PASS remote ENet physical doorway approach
+PASS occupied landing denies shared entry
+PASS local clears landing to first lever
+PASS stowed bridge 1 truly absent
+PASS authenticated actual selector 1
+PASS moving bridge solid, silk and gear 1
+PASS admitted actual guest enters shared Weaver
+PASS same group and actual encounter
+PASS separate native enter tokens
+PASS foreign actor rejected
+PASS guest reaches first selector
+PASS shared bridge cannot retract beneath traveler
+PASS authenticated reliable lifecycle binds only distinct visual guest room
+PASS cannot bind authoritative host as guest
+PASS real ENet host-to-guest snapshot
+PASS actual native guest bridge lever and silk displays match
+PASS native guest scene no independent admission/collision/reward
+PASS only recipient health and claim fields
+PASS foreign actor cannot receive other seat state
+PASS guest sender cannot impersonate host
+PASS stale replay rejected
+PASS foreign token rejected
+PASS foreign group rejected
+PASS other seat packet rejected
+PASS nonfinite bridge fraction rejected
+PASS oversize bridge payload rejected
+PASS extraneous wallet rejected
+PASS inconsistent recipient receipt rejected
+PASS actual ENet guest crosses deployed bridge
+PASS actual native guardian spawns
+PASS actual guardian snapshot transmitted and accepted
+PASS native guardian replica HP and no damage authority
+PASS native guardian first pose receives world transform
+PASS malformed nested guardian HP rejected
+PASS guardian escape outside authored arena rejected
+PASS duplicate guardian rejected
+PASS nested invalid power phase rejected
+PASS replication cannot mutate saved kettle
+PASS trusted lifecycle clears guest visuals and stale packet denied
+WEAVER REPLICATION 53/53

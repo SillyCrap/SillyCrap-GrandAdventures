@@ -1,0 +1,5 @@
+extends RefCounted
+class_name Powers
+# Fixture-only class placeholder. Power contest never enabled/exercised.
+const TIME={"gloves":8.}
+const COLOR={"gloves":Color.RED}

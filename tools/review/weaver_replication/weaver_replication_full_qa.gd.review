@@ -1,0 +1,464 @@
+extends Node
+const MainScene=preload("res://review/handoff_main.tscn")
+const Policy=preload("res://scripts/dungeons/dungeon_entry_policy.gd")
+const Bridge=preload("res://review/replication_net_bridge.gd")
+var review:Node3D
+var checks:int=0
+var fails:int=0
+var client_bridge:Node
+var b:CharacterBody3D
+var remote_live:bool=false
+var _ram_request:Dictionary={}
+func _ready()->void:run.call_deferred()
+func check(ok:bool,label:String)->void:
+	checks+=1
+	if ok:print("PASS ",label)
+	else:fails+=1;push_error("FAIL "+label)
+func ticks(n:int)->void:
+	for i:int in range(n):await get_tree().physics_frame
+func send_drive(p:CharacterBody3D,d:Vector3,ram:bool=false)->void:
+	if p==b and remote_live:
+		client_bridge.request_drive.rpc_id(1,d.x,d.z,ram)
+	else:p.drive=d;p.ram_enabled=ram
+func walk_to(p:CharacterBody3D,target:Vector3,max_ticks:int=950)->bool:
+	for i:int in range(max_ticks):
+		var delta:=target-p.global_position;delta.y=0.
+		if delta.length()<.09:
+			send_drive(p,Vector3.ZERO,bool(_ram_request.get(p,false)));await ticks(4);return true
+		send_drive(p,delta.normalized(),bool(_ram_request.get(p,false)))
+		await get_tree().physics_frame
+	send_drive(p,Vector3.ZERO,false)
+	return false
+func wait_reply(previous:int)->String:
+	for i:int in range(240):
+		if client_bridge.replies.size()>previous:return client_bridge.replies.back()
+		await get_tree().process_frame
+	return "No ENet reply"
+func press(p:CharacterBody3D)->String:
+	if p!=b or not remote_live:return review.deliberate_local(review.game.wallet_owner(p))
+	var before:int=client_bridge.replies.size()
+	client_bridge.request_deliberate_interaction.rpc_id(1)
+	return await wait_reply(before)
+func switch_remote()->bool:
+	var before:int=client_bridge.switch_replies.size()
+	client_bridge.request_roster_switch.rpc_id(1)
+	for i in range(240):
+		if client_bridge.switch_replies.size()>before:return bool(client_bridge.switch_replies.back())
+		await get_tree().process_frame
+	return false
+func walk_room(p:CharacterBody3D,v:Vector3)->bool:
+	var ok:=await walk_to(p,review.interior_root.to_global(v))
+	var valid:=ok and p.is_on_floor() and absf(review.interior_root.to_local(p.global_position).y-v.y)<.28
+	if not valid:print("walk target failed ",v," at ",review.interior_root.to_local(p.global_position)," grounded ",p.is_on_floor()," dead ",p.death_active)
+	return valid
+func route(p:CharacterBody3D,points:Array)->bool:
+	for v:Vector3 in points:
+		if not await walk_room(p,v):
+			print("route failed at ",review.interior_root.to_local(p.global_position)," -> ",v);return false
+	return true
+func halt_if_failed(tag:String)->bool:
+	if fails==0:return false
+	print("HALT ",tag);get_tree().quit(1);return true
+func deck_hit(i:int)->bool:
+	var d:Node3D=review.interior_root;var mid:Vector3=d.to_global((d.START[i]+d.FINISH[i])*.5)
+	var h:=d.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(mid+Vector3.UP*1.2,mid-Vector3.UP*.7,1))
+	return not h.is_empty() and h.collider==d._bridges[i]
+func lever(p:CharacterBody3D,i:int)->void:
+	var d:Node3D=review.interior_root;var angle:float=d._gear_drives[i][0].rotation.x
+	check(not deck_hit(i),"stowed bridge "+str(i+1)+" truly absent")
+	check(await press(p)=="strand_redirected_"+str(i+1),"authenticated actual selector "+str(i+1))
+	await ticks(130)
+	check(deck_hit(i) and d._amount[i]>.98 and d._routes[i].visible and absf(d._gear_drives[i][0].rotation.x-angle)>.15,"moving bridge solid, silk and gear "+str(i+1))
+func wait_enemy(id:int)->bool:
+	for j:int in range(350):
+		if review.guard.actors.has(id):return true
+		await get_tree().physics_frame
+	return false
+const CROSS_0=[Vector3(-3.85,0,15.13),Vector3(-10.1,0,9.9),Vector3(-11.7,0,6.2)]
+const CROSS_1=[Vector3(-9.7,0,5.6),Vector3(-4.15,1,-2.05),Vector3(-4.25,1,1.9),Vector3(3.8,1,1.9),Vector3(3.8,1,-.2)]
+const CROSS_2=[Vector3(5.1,1,-3),Vector3(11.9,2,-3),Vector3(12.8,2,-5)]
+const CROSS_3=[Vector3(11.9,2,-6.4),Vector3(5.15,3,-14.6),Vector3(0,3,-15.65)]
+const RETURN=[Vector3(5.15,3,-14.6),Vector3(11.9,2,-6.4),Vector3(12.3,2,-3),Vector3(5.1,1,-3),Vector3(4.9,1,1.9),Vector3(-4.25,1,1.9),Vector3(-4.15,1,-2.05),Vector3(-9.7,0,5.6),Vector3(-10.1,0,9.9),Vector3(-3.85,0,15.13),Vector3(-3.5,0,17.4),Vector3(0,0,17.4),Vector3(0,0,17.7)]
+func entire_route(p:CharacterBody3D)->bool:
+	return await route(p,[Vector3(-2,0,16.3)]+CROSS_0+CROSS_1+CROSS_2+CROSS_3)
+func walk_return(p:CharacterBody3D)->bool:return await route(p,RETURN)
+
+func run()->void:
+	review=MainScene.instantiate();get_tree().root.add_child(review);review.auto_keyboard=false
+	for i:int in 240:
+		if review.playing:break
+		await get_tree().physics_frame
+	check(review.playing,"mounted actual Weaver, shared opt-in")
+	if not review.playing:get_tree().quit(1);return
+	var d:Node3D=review.interior_root
+	var a:CharacterBody3D=review.seats[1].pet;b=review.seats[2].pet
+	var c:CharacterBody3D=review.seats[3].pet;var late:CharacterBody3D=review.seats[4].pet
+	var c1:Vector3=review.game.checkpoint_for(1);var c2:Vector3=review.game.checkpoint_for(2)
+	var c3:Vector3=review.game.checkpoint_for(3);var c4:Vector3=review.game.checkpoint_for(4)
+	check(review.controller.is_shared_mode("weaver_maidens_loom"),"explicit shared Weaver enabled")
+	check(not review.controller.enable_shared_room(review,"dragon_kings_vault"),"unmounted other room cannot be opted in")
+	for m:Marker3D in d._safe_markers:
+		var land:=Policy.inspect_landing(m)
+		check(not land.is_empty(),"authored temporary island marker has native supported landing "+str(m.name))
+	check(await walk_to(a,Vector3(0,0,2.8)) and await press(a)=="Entered Weaver Maiden's Loom","local physically enters")
+	await ticks(10)
+	var group:Dictionary=review.controller.shared_group_snapshot("weaver_maidens_loom");var key:String=group.key
+	var v1:Dictionary=review.controller.visits.active_visit(1)
+	var guard:Node=review.guard
+	check(guard.active and guard.visit_key==key and guard.seats.get(1)==a,"genuine shared combat adapter bound")
+	var host_root:=Node.new();host_root.name="HostPeer";get_tree().root.add_child(host_root)
+	var guest_root:=Node.new();guest_root.name="GuestPeer";get_tree().root.add_child(guest_root)
+	var host_api:=MultiplayerAPI.create_default_interface();var guest_api:=MultiplayerAPI.create_default_interface()
+	get_tree().set_multiplayer(host_api,host_root.get_path());get_tree().set_multiplayer(guest_api,guest_root.get_path())
+	var server:=ENetMultiplayerPeer.new();var client:=ENetMultiplayerPeer.new()
+	check(server.create_server(27894,4)==OK,"real ENet host")
+	host_api.multiplayer_peer=server
+	var h:=Bridge.new();h.name="Bridge";h.host=true;h.review=review;host_root.add_child(h)
+	var gc:=Bridge.new();gc.name="Bridge";guest_root.add_child(gc);client_bridge=gc
+	check(client.create_client("127.0.0.1",27894)==OK,"real ENet guest")
+	guest_api.multiplayer_peer=client
+	for i:int in range(300):
+		if client.get_connection_status()==MultiplayerPeer.CONNECTION_CONNECTED and host_api.get_peers().size()==1:break
+		await get_tree().process_frame
+	var sender:int=client.get_unique_id()
+	check(sender>1 and host_api.get_peers().has(sender),"real sender authenticated")
+	remote_live=true
+	check((await press(b)).begins_with("Denied"),"unadmitted B rejected")
+	review.net.guests[sender]={"slot":2,"blocked":false}
+	check(await walk_to(b,Vector3(0,0,2.8)),"remote ENet physical doorway approach")
+	check((await press(b))!="Entered Weaver Maiden's Loom","occupied landing denies shared entry")
+	check(await walk_room(a,Vector3(-2,0,16.3)),"local clears landing to first lever")
+	await lever(a,0)
+	check(await press(b)=="Entered Weaver Maiden's Loom","admitted actual guest enters shared Weaver")
+	await ticks(10)
+	check(review.controller.shared_group_snapshot("weaver_maidens_loom").key==key and guard.seats=={1:a,2:b},"same group and actual encounter")
+	check(review.controller.visits.active_visit(2).visit_token!=v1.visit_token,"separate native enter tokens")
+	check(d.shared_member_seats().size()==2 and not d.shared_member_valid(key,1,b,int(v1.visit_token)),"foreign actor rejected")
+	check(await walk_room(b,Vector3(-2,0,16.3)),"guest reaches first selector")
+	check(await press(b)=="strand_tension_locked" and deck_hit(0),"shared bridge cannot retract beneath traveler")
+	# Actual guest renderer in its own isolated world (same mounted native room).
+	var view:=SubViewport.new();view.world_3d=World3D.new();view.size=Vector2i(128,128);view.render_target_update_mode=SubViewport.UPDATE_DISABLED;guest_root.add_child(view)
+	var replica:Node3D=load("res://dungeons/weaver_maidens_loom.tscn").instantiate();replica.position=d.position;view.add_child(replica)
+	var replica_guard:Node3D=load("res://scripts/dungeons/dungeon_enemy_encounter.gd").new();replica.add_child(replica_guard)
+	var replica_body:=CharacterBody3D.new();view.add_child(replica_body)
+	gc.guest_room=replica;gc.guest_guard=replica_guard;gc.guest_body=replica_body
+	var token:int=review.controller.visits.active_visit(2).visit_token
+	h.bind_from_host.rpc_id(sender,key,2,token)
+	for i in range(240):
+		if gc.bound:break
+		await get_tree().process_frame
+	check(gc.bound and not replica_guard.authority and not replica.is_physics_processing(),"authenticated reliable lifecycle binds only distinct visual guest room")
+	check(not h.codec.bind_guest(d,guard,key,1,int(v1.visit_token)),"cannot bind authoritative host as guest")
+	var packet:Dictionary=h.send_snapshot(sender)
+	for i in range(240):
+		if gc.received.size()>0:break
+		await get_tree().process_frame
+	check(not packet.is_empty() and gc.received==[true],"real ENet host-to-guest snapshot")
+	check(replica._amount==d._amount and replica._deployed==d._deployed and replica._routes[0].visible and replica._bridges[0].rotation.is_equal_approx(d._bridges[0].rotation),"actual native guest bridge lever and silk displays match")
+	check(replica._bridges[0].collision_layer==0 and replica.shared_group_key().is_empty() and replica.interact(2,replica_body)=="","native guest scene no independent admission/collision/reward")
+	check(packet.hp==3 and packet.seat==2 and not packet.has("health") and not packet.has("members") and not packet.has("wallet"),"only recipient health and claim fields")
+	check(h.codec.host_packet(d,guard,key,1,b,int(v1.visit_token)).is_empty(),"foreign actor cannot receive other seat state")
+	check(not gc.codec.receive_host(packet,sender),"guest sender cannot impersonate host")
+	check(not gc.codec.receive_host(packet,1),"stale replay rejected")
+	var wire_bad:Dictionary=packet.duplicate(true);wire_bad.rev+=1;wire_bad.token+=1
+	check(not gc.codec.receive_host(wire_bad,1),"foreign token rejected")
+	wire_bad=packet.duplicate(true);wire_bad.rev+=1;wire_bad.group+="wire_bad"
+	check(not gc.codec.receive_host(wire_bad,1),"foreign group rejected")
+	wire_bad=packet.duplicate(true);wire_bad.rev+=1;wire_bad.seat=1
+	check(not gc.codec.receive_host(wire_bad,1),"other seat packet rejected")
+	wire_bad=packet.duplicate(true);wire_bad.rev+=1;wire_bad.amount[0]=NAN
+	check(not gc.codec.receive_host(wire_bad,1),"nonfinite bridge fraction rejected")
+	wire_bad=packet.duplicate(true);wire_bad.rev+=1;wire_bad.amount.append(0.)
+	check(not gc.codec.receive_host(wire_bad,1),"oversize bridge payload rejected")
+	wire_bad=packet.duplicate(true);wire_bad.rev+=1;wire_bad.wallet={"gold":99}
+	check(not gc.codec.receive_host(wire_bad,1),"extraneous wallet rejected")
+	wire_bad=packet.duplicate(true);wire_bad.rev+=1;wire_bad.receipt=true;wire_bad.eligible=false
+	check(not gc.codec.receive_host(wire_bad,1),"inconsistent recipient receipt rejected")
+	# Both actors leave the entry landing free. Third participant enters early, leaves.
+	check(await walk_room(b,Vector3(-3.8,0,18.0)),"guest walks actual exposed entry cliff")
+	var falls:int=review.fall_recoveries
+	send_drive(b,Vector3.LEFT)
+	for i:int in range(300):
+		if review.fall_recoveries>falls:break
+		await get_tree().physics_frame
+	send_drive(b,Vector3.ZERO);await ticks(12)
+	check(review.fall_recoveries==falls+1 and b.global_position.distance_to(d.entry_position())<.26,"guest native temporary fall recovery only")
+	check(review.controller.visits.active_visit(1).get("dungeon")=="weaver_maidens_loom" and review.game.checkpoint_for(2)==c2,"fall leaves group and outside kettle intact")
+	check(await walk_room(b,Vector3(-2,0,16.3)),"guest clears entry for earlier participant")
+	check(await walk_to(c,Vector3(0,0,2.8)) and await press(c)=="Entered Weaver Maiden's Loom","third eligible participant enters before completion")
+	await ticks(10)
+	check(await press(c)=="Returned to the exact surface pad" and await walk_to(c,c3),"third independent early exit")
+	if halt_if_failed("admission and fall"):return
+	# Actual guardian combat occurs on each surveyed stable island, no fake clear.
+	check(await route(a,CROSS_0) and await walk_room(a,Vector3(-13,0,8.4)) and await wait_enemy(0),"local crosses actual deck to first guardian")
+	await fight_one(a,0,Vector3(-11.7,0,6.2))
+	if halt_if_failed("first guardian"):return
+	await ticks(120)
+	check(await graph_walk_on(a,0,Vector3(-15,0,10.8)),"local walks to unguarded first island edge after guardian defeat")
+	var island_falls:int=review.fall_recoveries
+	send_drive(a,Vector3.BACK)
+	for i:int in range(300):
+		if review.fall_recoveries>island_falls:break
+		await get_tree().physics_frame
+	send_drive(a,Vector3.ZERO);await ticks(12)
+	check(review.fall_recoveries==island_falls+1 and a.global_position.distance_to(d._safe_markers[1].global_position)<.28 and a.is_on_floor(),"local native fall restores own authored first-island marker, not entry")
+	check(review.controller.visits.active_visit(2).get("dungeon")=="weaver_maidens_loom" and review.game.checkpoint_for(1)==c1 and guard.seats.get(2)==b,"island fall leaves other seat and original kettle intact")
+	# Swap on actual dry own island marker (not on moving deck).
+	var old_local:CharacterBody3D=a
+	var original_safe:int=d._group_safe.get(1,-1)
+	var original_hp:int=guard.health[1]
+	var bad:CharacterBody3D=review.roster_candidate(1,.30,1.2,false)
+	check(not review.session.prepare_actor_handoff(1,a,bad),"unregistered host roster body rejected")
+	check(not review.session.prepare_actor_handoff(1,a,b),"foreign already-admitted body rejected")
+	var huge:CharacterBody3D=review.roster_candidate(1,4.,8.)
+	check(not review.session.prepare_actor_handoff(1,a,huge),"unsafe oversized body refused by real island support")
+	var next_local:CharacterBody3D=review.roster_candidate(1)
+	check(review.session.prepare_actor_handoff(1,a,next_local),"exact supported island handoff prepares")
+	check(not review.session.confirm_actor_handoff(1,bad),"foreign confirmation denied")
+	check(review.session.cancel_actor_handoff(1,a),"exact original can cancel")
+	check(review.session.prepare_actor_handoff(1,a,next_local),"valid local safe island reprepare")
+	check(review.native_roster_swap(1,next_local),"actual local trusted native body replaced")
+	a=next_local;await ticks(5)
+	check(old_local.roster_dormant and not old_local.controlled and not old_local.visible,"old local body retired")
+	check(review.controller.shared_group_key_for(1,a)==key and review.controller.shared_group_key_for(1,old_local).is_empty() and review.controller.visits.active_visit(1).visit_token==v1.visit_token,"same group and independent token, old local body denied")
+	check(guard.seats[1]==a and guard.health[1]==original_hp and d._group_safe[1]==original_safe and review.controller.shared_reward_eligible_for(1,a) and d._deployed[0],"health-safe island-eligibility and actual physical deck preserved")
+	check(d._group_admitted[1].actor==a.get_instance_id() and d._group_members[1].actor==a.get_instance_id(),"scene admission and active member identity both transferred")
+	var stale:Dictionary=review.session.route_press(a,{"interact":true,"move":Vector3.ZERO})
+	check(stale.consumed and stale.reply=="" and d._deployed[0],"same-frame stale B cannot retract shared deck")
+	check(await graph_walk_on(a,0,Vector3(-11.7,0,6.2)),"local physically returns to second selector after replacement")
+	if halt_if_failed("per-seat island recovery"):return
+	await lever(a,1)
+	check(await route(b,CROSS_0+CROSS_1),"remote crosses first and second physical decks")
+	check(await walk_room(b,Vector3(-1.5,1,1.0)) and await wait_enemy(1),"remote reaches second guardian")
+	# Real ordinary guardian hit before authenticated guest native roster swap.
+	var old_remote:CharacterBody3D=b
+	var injury_enemy:Node3D=guard.actors[1]
+	for i:int in range(1000):
+		if int(guard.health.get(2,0))<3:break
+		var toward:=injury_enemy.global_position-b.global_position;toward.y=0.
+		send_drive(b,toward.normalized() if toward.length()>1.0 else Vector3.ZERO,false)
+		await get_tree().physics_frame
+	send_drive(b,Vector3.ZERO,false)
+	for i in range(60):
+		if b.is_on_floor() and b.shoved_t<=0.:break
+		await get_tree().physics_frame
+	var prior_hp:int=guard.health.get(2,0)
+	check(prior_hp>0 and prior_hp<3 and not b.death_active,"actual second-island guardian injury before ENet handoff")
+	var remote_safe:int=d._group_safe.get(2,-1)
+	var remote_token:int=review.controller.visits.active_visit(2).visit_token
+	var remote_next:CharacterBody3D=review.roster_candidate(2)
+	var prior_hit:float=guard.hit_after[2];var prior_push:float=guard.push_until.get(2,0.)
+	check(await switch_remote(),"actual authenticated guest requests host-selected safe native replacement")
+	b=review.seats[2].pet
+	check(b==remote_next and b!=old_remote and old_remote.roster_dormant and not old_remote.visible and not old_remote.controlled,"prior guest retired, exact admitted native body replaced")
+	check(review.controller.shared_group_key_for(2,b)==key and review.controller.shared_group_key_for(2,old_remote).is_empty() and review.controller.visits.active_visit(2).visit_token==remote_token,"guest same group/token, prior body denied")
+	check(guard.seats[2]==b and guard.health[2]==prior_hp and b.injury==prior_hp and old_remote.injury==3 and guard.hit_after[2]==prior_hit and guard.push_until.get(2,0.)==prior_push,"actual guest injury, cooldown and fall provenance retained, old injury cleared")
+	check(d._group_safe[2]==remote_safe and review.controller.shared_reward_eligible_for(2,b) and d._deployed[1],"guest prior safe island, eligibility and real second deck retained")
+	var still_old:=false
+	for enemy in guard.actors.values():
+		if enemy.target==old_remote:still_old=true
+	check(not still_old and not review.session._combat_seat_ready(2,old_remote) and review.session._combat_seat_ready(2,b),"old guardian target removed; new canonical guest authenticated")
+	if halt_if_failed("remote actual injury handoff"):return
+	await fight_one(b,1,Vector3(3.8,1,-.2))
+	if halt_if_failed("second guardian"):return
+	await lever(b,2)
+	check(await route(a,CROSS_1+CROSS_2),"local crosses to third actual gallery")
+	await lever(a,3)
+	check(await route(b,CROSS_2) and await wait_enemy(2),"remote crosses actual gallery and admits third guardian from protected landing")
+	check(guard.actors.has(2) and guard.actors[2].life>0 and not b.death_active,"third genuine guardian remains alive before tool attempt")
+	check(await route(a,CROSS_3),"local reaches actual shuttle before final guardian defeated")
+	check(await press(a)=="" and d._shuttle.visible and review.game.jui_conversions.row(1).tools.is_empty(),"physical shuttle denied while final guardian alive")
+	if halt_if_failed("pre-completion reward denial"):return
+	await fight_one(b,2,Vector3(12.8,2,-5))
+	check(guard.may_claim_reward() and d.shared_challenge_complete(key),"all three genuine guardians defeated and four mechanical decks solved")
+	packet=h.send_snapshot(sender)
+	for i in range(240):
+		if gc.received.size()>1:break
+		await get_tree().process_frame
+	check(not packet.is_empty() and gc.received.size()==2 and gc.received.back() and replica_guard.complete and replica._amount==d._amount,"actual all four solved decks and three defeated guardians replicate after same-seat body replacement")
+	check(packet.guardians.size()==3 and replica_guard.actors.size()==3 and not gc.codec.private_receipt,"all genuine defeated guardian replicas and unclaimed recipient")
+
+	if halt_if_failed("third guardian"):return
+	check(await press(a)=="weaver_maiden_jade_shuttle_preview" and review.game.jui_conversions.row(1).tools=={"weaver_jade_shuttle":"carried"} and review.game.grants==1,"local actual individual shuttle receipt")
+	check(await press(a)=="" and d._shuttle.visible,"local duplicate refused, guest/unclaimed tool remains")
+	packet=h.send_snapshot(sender)
+	for i in range(240):
+		if gc.received.size()>2:break
+		await get_tree().process_frame
+	check(not packet.is_empty() and gc.received.size()==3 and gc.received.back() and not gc.codec.private_receipt and replica._shuttle.visible,"local claim not leaked to guest, actual unclaimed shuttle still visible")
+
+	# Switch a claimed member back to its retired actual earlier body.
+	var claimed_body:CharacterBody3D=a
+	review.roster_candidates[1]=old_local
+	check(review.deliberate_roster_local(1),"already-claimed member may change back to exact supported native body")
+	a=review.seats[1].pet;await ticks(5)
+	check(a==old_local and claimed_body.roster_dormant and d.shared_claimed(1) and review.controller.visits.active_visit(1).visit_token==v1.visit_token,"claim and token retained across body changes")
+	check(await press(a)=="" and review.game.grants==1 and d._shuttle.visible,"character replacement cannot duplicate physical receipt")
+	check(await route(b,CROSS_3) and await press(b)=="weaver_maiden_jade_shuttle_preview","remote actual shuttle via ENet")
+	check(review.game.jui_conversions.row(2).tools=={"weaver_jade_shuttle":"carried"} and review.game.grants==2 and not d._shuttle.visible,"independent second wallet, tool hides")
+	packet=h.send_snapshot(sender)
+	for i in range(240):
+		if gc.received.size()>3:break
+		await get_tree().process_frame
+	check(not packet.is_empty() and gc.received.size()==4 and gc.received.back() and gc.codec.private_receipt and not replica._shuttle.visible,"real ENet recipient actual pickup claim, hides physical tool, no guest wallet grant")
+	gc.codec.clear_guest()
+	check(not replica_guard.active and not gc.codec.receive_host(packet,1),"close trusted guest lifecycle denies subsequent stale packet")
+	view.queue_free()
+
+	check(await walk_to(late,Vector3(0,0,2.8)) and await press(late)=="Entered Weaver Maiden's Loom","fresh postcompletion spectator enters")
+	await ticks(10)
+	check(not review.controller.shared_reward_eligible_for(4,late) and not d._shuttle.visible,"late spectator cannot resurrect reward")
+	check(await walk_room(late,Vector3(-2,0,16.3)),"fresh spectator clears entry for safe native switch")
+	var spectator_old:CharacterBody3D=late
+	review.roster_candidate(4)
+	check(review.deliberate_roster_local(4),"spectator actual safe body swap")
+	late=review.seats[4].pet;await ticks(5)
+	check(late!=spectator_old and spectator_old.roster_dormant and not review.controller.shared_reward_eligible_for(4,late) and not d._shuttle.visible,"spectator switch cannot upgrade eligibility or reappear reward")
+	check(await entire_route(late) and await press(late)=="","spectator physically explores solved route, pickup denied")
+	check(await walk_to(c,Vector3(0,0,2.8)) and await press(c)=="Entered Weaver Maiden's Loom","prior admitted participant retries")
+	await ticks(10)
+	check(review.controller.shared_reward_eligible_for(3,c) and d._shuttle.visible and review.game.grants==2,"eligible retry, physical shuttle visible and no auto grant")
+	check(await press(late)=="" and d._shuttle.visible,"spectator cannot take another seat's visible tool")
+	check(await entire_route(c) and await press(c)=="weaver_maiden_jade_shuttle_preview" and review.game.grants==3,"third actual physical individual receipt")
+	check(review.game.jui_conversions.row(3).tools=={"weaver_jade_shuttle":"carried"} and review.game.jui_conversions.row(4).tools.is_empty(),"third wallet isolated, spectator none")
+	if halt_if_failed("individual receipts"):return
+	check(await walk_return(late) and await press(late)=="Returned to the exact surface pad" and await walk_to(late,c4),"spectator actual independent exit")
+	check(await walk_return(c) and await press(c)=="Returned to the exact surface pad" and await walk_to(c,c3),"eligible retry independent exit")
+	check(await walk_return(a) and await press(a)=="Returned to the exact surface pad" and await walk_to(a,c1),"local independent return")
+	check(guard.active and d._all_strands_ready() and review.controller.shared_group_snapshot("weaver_maidens_loom").key==key,"remaining guest retains collective decks and encounter")
+	check(await walk_return(b) and await press(b)=="Returned to the exact surface pad","remote authentic final exit")
+	check(review.controller.shared_group_snapshot("weaver_maidens_loom").is_empty() and not guard.active and not d._deployed[0],"last exit resets physical group")
+	check(review.game.checkpoint_for(1)==c1 and review.game.checkpoint_for(2)==c2 and review.game.grants==3,"original outside checkpoints unchanged")
+	if halt_if_failed("independent exits"):return
+	# Fresh generation: real enemy attack KO; only affected participant recovers.
+	check(await walk_to(b,c2) and await walk_to(a,Vector3(0,0,2.8)) and await press(a)=="Entered Weaver Maiden's Loom","fresh group begins")
+	check(await walk_room(a,Vector3(-2,0,16.3)),"local approaches first new lever")
+	await lever(a,0)
+	check(await walk_to(b,Vector3(0,0,2.8)) and await press(b)=="Entered Weaver Maiden's Loom","remote joins fresh group")
+	var second:String=review.controller.shared_group_snapshot("weaver_maidens_loom").key
+	check(second!=key,"new group identity after last exit")
+	check(await route(a,CROSS_0) and await walk_room(a,Vector3(-13,0,8.4)) and await wait_enemy(0),"local reaches actual first guardian again")
+	var gko:Node=review.guard;var enemy:Node3D=gko.actors.get(0)
+	for attempt:int in 1800:
+		if a.death_active:break
+		var delta:=enemy.global_position-a.global_position;delta.y=0.
+		send_drive(a,delta.normalized() if delta.length()>1.0 else Vector3.ZERO,false)
+		await get_tree().physics_frame
+	send_drive(a,Vector3.ZERO,false)
+	check(a.death_active and a.combat_deaths>0 and gko.dead_seats.has(1),"actual ordinary guardian attack KO")
+	if a.death_active:
+		check(review.recover_review_checkpoint(1),"genuine original outside kettle recovery")
+		check(a.global_position.distance_to(c1)<.2 and review.controller.visits.active_visit(1).is_empty(),"only local KO leaves to outside")
+		check(review.controller.shared_group_snapshot("weaver_maidens_loom").key==second and gko.active and gko.seats.get(2)==b and not b.death_active and d._deployed[0],"remote remains same active group and deck")
+		check(review.game.grants==3 and review.game.checkpoint_for(2)==c2,"no duplicate wallet or new checkpoint")
+		# Exact failed candidate arrives at wrong physical position. Recover only
+		# registered replacement to its original ordinary outside kettle.
+		check(await walk_room(b,Vector3(-2,0,16.3)),"guest clears interior entry for local retry")
+		check(await walk_to(a,Vector3(0,0,2.8)) and await press(a)=="Entered Weaver Maiden's Loom","original eligible actor retries after actual KO")
+		await ticks(10)
+		check(await walk_room(a,Vector3(-3.2,0,17.8)),"local clears entry to actual stable source landing")
+		var failed_old:CharacterBody3D=a
+		var failed_new:CharacterBody3D=review.roster_candidate(1)
+		check(review.session.prepare_actor_handoff(1,a,failed_new),"exact safe candidate prepares before deliberate wrong arrival")
+		check(not review.native_roster_swap(1,failed_new,true,Vector3(.85,0,0)),"mispositioned actual native body handoff rejected")
+		check(review.session._needs_recovery.has(1),"failed transaction requests ordinary prior kettle recovery")
+		check(review.recover_review_checkpoint(1),"actual replacement reaches its original ordinary kettle")
+		a=review.seats[1].pet
+		check(a==failed_new and failed_old.roster_dormant and a.global_position.distance_to(c1)<.2 and review.controller.visits.active_visit(1).is_empty(),"only failed replacement exits, stale old binding removed")
+		check(not review.controller.shared_admission_allowed("weaver_maidens_loom",1,a) and review.controller.shared_group_snapshot("weaver_maidens_loom").key==second and gko.seats.get(2)==b and gko.active and d._deployed[0],"failed replacement cannot inherit eligibility; remote group/deck persists")
+	server.close();client.close()
+	print("WEAVER REPLICATION FULL ",checks-fails,"/",checks," checks passed")
+	get_tree().quit(0 if fails==0 else 1)
+
+const GRID:=.35
+var clearance:Dictionary={}
+var graph_floor:=0.0
+var graph_size:=Vector2i(30,30)
+func local_clear(p:CharacterBody3D,at:Vector2)->bool:
+	if clearance.has(at):return clearance[at]
+	var room:Node3D=review.interior_root
+	var pos=room.to_global(Vector3(at.x,graph_floor,at.y))
+	var excludes:Array[RID]=[p.get_rid()]
+	for actor in review.guard.actors.values():
+		if is_instance_valid(actor):excludes.append(actor.get_rid())
+	var space=room.get_world_3d().direct_space_state
+	var hit:=space.intersect_ray(PhysicsRayQueryParameters3D.create(pos+Vector3.UP*.45,pos-Vector3.UP*.45,1,excludes))
+	if hit.is_empty() or absf(hit.position.y-pos.y)>.12 or hit.normal.y<.72:
+		clearance[at]=false;return false
+	var cap=CapsuleShape3D.new();cap.radius=.335;cap.height=1.25
+	var q=PhysicsShapeQueryParameters3D.new();q.shape=cap;q.collision_mask=1;q.exclude=excludes;q.transform=Transform3D(Basis.IDENTITY,hit.position+Vector3.UP*.66)
+	var ok=space.intersect_shape(q,1).is_empty();clearance[at]=ok
+	return ok
+func line_clear(p:CharacterBody3D,a:Vector2,b:Vector2)->bool:
+	for t in [.25,.50,.75,1.]:
+		if not local_clear(p,a.lerp(b,t)):return false
+	return true
+var graph_origin:=Vector2(-14.,9.4)
+func node_at(k:Vector2i)->Vector2:return graph_origin+Vector2(k)*GRID
+func graph_walk(p:CharacterBody3D,target:Vector2)->bool:
+	clearance.clear()
+	var loc:Vector3=review.interior_root.to_local(p.global_position);var src=Vector2(loc.x,loc.z)
+	var starts:Array[Vector2i]=[];var ends={}
+	for x in range(graph_size.x):
+		for z in range(graph_size.x):
+			var k=Vector2i(x,z);var v=node_at(k)
+			if v.distance_to(src)<.72 and local_clear(p,v) and line_clear(p,src,v):starts.append(k)
+			if v.distance_to(target)<.56 and local_clear(p,v) and line_clear(p,v,target):ends[k]=true
+	if starts.is_empty() or ends.is_empty():
+		print("review graph missing endpoints ",src," -> ",target," starts ",starts.size()," ends ",ends.size());return false
+	var seen={};var prev={};var queue:Array[Vector2i]=[]
+	starts.sort_custom(func(a,b):return node_at(a).distance_to(src)<node_at(b).distance_to(src))
+	for k in starts:seen[k]=true;prev[k]=k;queue.append(k)
+	var index=0;var end=Vector2i(-1,-1)
+	while index<queue.size():
+		var k=queue[index];index+=1
+		if ends.has(k):end=k;break
+		for offset in [Vector2i(1,0),Vector2i(-1,0),Vector2i(0,1),Vector2i(0,-1),Vector2i(1,1),Vector2i(-1,-1),Vector2i(1,-1),Vector2i(-1,1)]:
+			var n=k+offset
+			if n.x<0 or n.x>=graph_size.x or n.y<0 or n.y>=graph_size.y or seen.has(n):continue
+			if not local_clear(p,node_at(n)) or not line_clear(p,node_at(k),node_at(n)):continue
+			seen[n]=true;prev[n]=k;queue.append(n)
+	if end.x<0:print("review graph no route ",src," -> ",target," nodes ",seen.size());return false
+	var path:Array[Vector2]=[target]
+	while true:
+		path.push_front(node_at(end))
+		if prev[end]==end:break
+		end=prev[end]
+	for v in path:
+		if not await walk_room(p,Vector3(v.x,graph_floor,v.y)):return false
+	return true
+func graph_walk_on(p:CharacterBody3D,id:int,target:Vector3)->bool:
+	var arena:Dictionary=review.guard.arenas[id]
+	graph_floor=float(arena.floor_y)
+	graph_origin=arena.bounds.position-Vector2(.8,.8)
+	graph_size=Vector2i(ceil(arena.bounds.size.x/GRID)+6,ceil(arena.bounds.size.y/GRID)+6)
+	return await graph_walk(p,Vector2(target.x,target.z))
+func fight_one(p:CharacterBody3D,id:int,return_at:Vector3)->void:
+	var guard=review.guard
+	if not is_instance_valid(guard) or not guard.actors.has(id):check(false,"missing actual guardian");return
+	var target:Node3D=guard.actors[id]
+	var arena:Dictionary=guard.arenas[id]
+	graph_floor=float(arena.floor_y)
+	graph_origin=arena.bounds.position-Vector2(.8,.8)
+	graph_size=Vector2i(ceil(arena.bounds.size.x/GRID)+6,ceil(arena.bounds.size.y/GRID)+6)
+	_ram_request[p]=true;send_drive(p,Vector3.ZERO,true)
+	await ticks(55)
+	for attempt in range(5):
+		if target.life<=0 or p.death_active or not is_instance_valid(review.guard):break
+		var t:Vector3=review.interior_root.to_local(target.global_position)
+		var goal:=Vector2(t.x,t.z)
+		var marched:=false
+		for off in [Vector2(0,1.),Vector2(-1.,0),Vector2(1.,0),Vector2(0,-1.),Vector2(.7,.7),Vector2(-.7,-.7)]:
+			var probe:Vector2=goal+off
+			if not guard._point(arena,review.interior_root.to_global(Vector3(probe.x,graph_floor,probe.y))):continue
+			if await graph_walk(p,probe):marched=true;break
+		print("actual guardian route ",id," attempt ",attempt," reached ",marched," at ",p.global_position," target ",target.global_position," life ",target.life)
+		for i in range(180):
+			if target.life<=0 or p.death_active or not is_instance_valid(review.guard):break
+			var delta:=target.global_position-p.global_position;delta.y=0.;send_drive(p,delta.normalized(),true)
+			await get_tree().physics_frame
+		send_drive(p,Vector3.ZERO,true)
+	_ram_request[p]=false;send_drive(p,Vector3.ZERO,false)
+	await ticks(10)
+	check(target.life==0 and is_instance_valid(review.guard) and not p.death_active,"actual guardian defeated by physical slide ram "+str(id)+" contacts "+str(p.physical_rams))
+	check(await graph_walk_on(p,id,return_at),"actual guardian island safe lever return")
