@@ -110,6 +110,19 @@ func begin_visit(key:String,id:String,owner_is_host:bool,room_node:Node3D,seat_b
    spawn_slots.append({"arena":ix,"at":a.anchors[j],"commander":j in a.get("commanders",[])})
  return true
 
+## Trusted room-group admission after actual native host arrival. Existing
+## guardians, health, defeat state and cooldowns are never restarted.
+func add_group_seat(slot:int,body:CharacterBody3D,key:String)->bool:
+ if not authority or not active or key!=visit_key or slot<1 or slot>MAX_SEATS or seats.has(slot) or seats.size()>=MAX_SEATS or not is_instance_valid(body) or not body.is_inside_tree() or body.get_world_3d()!=room.get_world_3d():return false
+ for prior in seats.values():
+  if prior==body:return false
+ if body.get("controlled")!=true or body.get("puppet")==true or body.get("death_active")==true:return false
+ seats[slot]=body;health[slot]=3
+ hit_after[slot]=clock+ENTRY_GRACE;attack_after[slot]=clock+ENTRY_GRACE
+ if body.has_method("set_injury_health"):body.set_injury_health(3,_injury_source())
+ revision+=1
+ return true
+
 func update_seat(slot:int,body:CharacterBody3D)->bool:
  if not authority or not active or not seats.has(slot) or not is_instance_valid(body):return false
  # Character switches keep the same seat and health; dead seat cannot

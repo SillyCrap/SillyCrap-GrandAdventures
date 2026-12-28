@@ -1,0 +1,7 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+Exact source starter stiffles model bounds [P: (-0.328803, -0.858131, -0.949311), S: (0.689022, 1.715096, 1.900953)]
+Exact source starter larry model bounds [P: (-0.340365, -0.951515, -0.906701), S: (0.682885, 1.901987, 1.813589)]
+Original native terrain cells 15 source game solids 112 conservative authentic visual scatter shapes 316 preserve all; no source tree/props changed
+Exact public mine spur seed nodes 141
+Real mine spur graph 2593/3351 floor/body/native preserved major visual scatter queries; ordinary soft visual overlap deferred to exact post-check. Off-road >=10m 60

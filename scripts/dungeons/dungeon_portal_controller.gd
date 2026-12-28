@@ -14,6 +14,105 @@ var _mounted: Dictionary={}
 # Seat-specific interaction timestamps prevent held/stale B and double
 # use across multiple nearby gate endpoints. Actor changes reseed the edge.
 var _seen_interaction: Dictionary={}
+# Explicit opt-in vetted Hall-only shared room mode. No campaign catalog
+# activation here. Group generation is independent of player enter tokens.
+var _shared_modes:Dictionary={}
+var _room_groups:Dictionary={}
+var _group_generation:int=0
+
+func enable_shared_hall(main:Node,dungeon:String)->bool:
+	if dungeon!="hall_of_mirrors" or not POLICY.live_host(main) or _mounted_live(dungeon).is_empty() or _shared_modes.has(dungeon):return false
+	for slot:int in range(1,6):
+		if visits.active_visit(slot).get("dungeon","")==dungeon or visits.pending_visit(slot).get("dungeon","")==dungeon:return false
+	var room:Node3D=_mounted[dungeon].interior
+	if not room.has_method("begin_shared_group") or not room.has_method("add_shared_member") or not room.has_method("shared_member_valid") or not room.has_method("remove_shared_member"):return false
+	_shared_modes[dungeon]=true
+	return true
+
+func is_shared_mode(dungeon:String)->bool:return _shared_modes.has(dungeon)
+
+func shared_group_key_for(slot:int,actor:CharacterBody3D)->String:
+	var visit:=visits.active_visit(slot)
+	var dungeon:=str(visit.get("dungeon",""))
+	var group:Dictionary=_room_groups.get(dungeon,{})
+	if visit.is_empty() or not _shared_modes.has(dungeon) or group.is_empty() or not is_instance_valid(actor) or visit.site!=group.site:return ""
+	var member:Dictionary=group.members.get(slot,{})
+	if member.is_empty() or int(member.actor)!=actor.get_instance_id() or int(member.token)!=int(visit.get("visit_token",0)):return ""
+	var mounted:=_mounted_live(dungeon)
+	if mounted.is_empty() or int(group.room)!=mounted.interior.get_instance_id():return ""
+	if not mounted.interior.shared_member_valid(group.key,slot,actor,int(member.token)):return ""
+	return str(group.key)
+
+func shared_group_snapshot(dungeon:String)->Dictionary:
+	# Host inspection only; no client authority or mutation.
+	return (_room_groups.get(dungeon,{}) as Dictionary).duplicate(true)
+
+## Same numerical seat may never take another admitted actor's group
+## identity. New spectators may explore a completed room, but their
+## reward eligibility is frozen false at actual committed entry.
+func shared_admission_allowed(dungeon:String,slot:int,actor:CharacterBody3D)->bool:
+	if not _shared_modes.has(dungeon):return true
+	if not is_instance_valid(actor):return false
+	var group:Dictionary=_room_groups.get(dungeon,{})
+	if group.is_empty():return true
+	var mounted:=_mounted_live(dungeon)
+	if mounted.is_empty() or int(group.room)!=mounted.interior.get_instance_id():return false
+	var admitted:Dictionary=group.admitted.get(slot,{})
+	return admitted.is_empty() or int(admitted.actor)==actor.get_instance_id()
+
+func shared_reward_eligible_for(slot:int,actor:CharacterBody3D)->bool:
+	var key:=shared_group_key_for(slot,actor)
+	if key.is_empty():return false
+	var visit:=visits.active_visit(slot)
+	var group:Dictionary=_room_groups.get(str(visit.dungeon),{})
+	var member:Dictionary=group.members.get(slot,{})
+	return bool(member.get("reward_eligible",false)) and _mounted[str(visit.dungeon)].interior.shared_reward_eligible(key,slot,actor,int(visit.visit_token))
+
+func _join_shared_group(slot:int,actor:CharacterBody3D,visit:Dictionary)->bool:
+	var dungeon:=str(visit.dungeon);var mounted:=_mounted_live(dungeon)
+	if mounted.is_empty() or not _shared_modes.has(dungeon) or int(visit.get("visit_token",0))<=0 or not shared_admission_allowed(dungeon,slot,actor):return false
+	var room:Node3D=mounted.interior
+	var group:Dictionary=_room_groups.get(dungeon,{})
+	var created:=group.is_empty()
+	if created:
+		_group_generation+=1
+		# Prefix deliberately distinct from individual dungeon:site:token.
+		var key:="shared:"+dungeon+":"+str(mounted.site)+":"+str(room.get_instance_id())+":"+str(_group_generation)
+		if not room.begin_shared_group(key):return false
+		group={"key":key,"site":mounted.site,"room":room.get_instance_id(),"members":{},"admitted":{}}
+	elif group.site!=mounted.site or int(group.room)!=room.get_instance_id():return false
+	if group.members.has(slot):return false
+	var admitted:Dictionary=group.admitted.get(slot,{})
+	var reward_eligible:bool=bool(admitted.reward_eligible) if not admitted.is_empty() else not room.shared_challenge_complete(group.key)
+	group.members[slot]={"actor":actor.get_instance_id(),"token":int(visit.visit_token),"reward_eligible":reward_eligible}
+	_room_groups[dungeon]=group
+	if not room.add_shared_member(group.key,slot,actor,int(visit.visit_token),reward_eligible):
+		group.members.erase(slot)
+		# First member entry may fail representation. Keep room fail-closed;
+		# actual original-kettle recovery must precede any post-failure retry.
+		if group.members.is_empty():
+			_room_groups.erase(dungeon)
+			if room.has_method("abort_empty_shared_group"):room.abort_empty_shared_group(group.key)
+		return false
+	if not group.admitted.has(slot):group.admitted[slot]={"actor":actor.get_instance_id(),"initial_token":int(visit.visit_token),"reward_eligible":reward_eligible}
+	return true
+
+func _drop_shared_group_member(slot:int,actor:CharacterBody3D,visit:Dictionary)->bool:
+	var dungeon:=str(visit.get("dungeon",""))
+	if not _shared_modes.has(dungeon):return true
+	var group:Dictionary=_room_groups.get(dungeon,{})
+	if group.is_empty():return true # admission failed before binding; normal recovery
+	var member:Dictionary=group.members.get(slot,{})
+	if member.is_empty():return true
+	if not is_instance_valid(actor) or int(member.actor)!=actor.get_instance_id() or int(member.token)!=int(visit.get("visit_token",0)):return false
+	var mounted:=_mounted_live(dungeon)
+	if mounted.is_empty() or int(group.room)!=mounted.interior.get_instance_id():return false
+	if not mounted.interior.remove_shared_member(group.key,slot,actor,int(member.token)):return false
+	group.members.erase(slot)
+	if group.members.is_empty():_room_groups.erase(dungeon)
+	return true
+
+
 
 static func _anchor(root:Node3D,path:String)->Node3D:
 	if not is_instance_valid(root) or not root.is_inside_tree() or path.is_empty():return null
@@ -108,6 +207,8 @@ func _prepare(main:Node,game:Node,dungeon:String,slot:int,p:CharacterBody3D)->Di
 	var current:Dictionary=visits.active_visit(slot)
 	var going_in:=current.is_empty()
 	if not going_in and (current.dungeon!=dungeon or current.site!=row.site):return {}
+	if not going_in and _shared_modes.has(dungeon) and shared_group_key_for(slot,p).is_empty():return {}
+	if going_in and _shared_modes.has(dungeon) and not shared_admission_allowed(dungeon,slot,p):return {}
 	if not visits.pending_visit(slot).is_empty():return {}
 	var portal:Node3D=row.gate if going_in else row.exit_gate
 	if not POLICY.in_front(portal,p,row.opening) or not _fresh_edge(slot,p):return {}
@@ -141,7 +242,7 @@ func _interact_inside(main:Node,game:Node,slot:int,actor:CharacterBody3D)->Strin
 	if row.is_empty() or row.site!=visit.site:return ""
 	var interior:Node3D=row.interior
 	if not interior.has_method("interact") or actor.get_world_3d()!=interior.get_world_3d() or not actor.is_on_floor() or not _fresh_edge(slot,actor):return ""
-	var key:=combat_visit_key(visit)
+	var key:=shared_group_key_for(slot,actor) if _shared_modes.has(dungeon) else combat_visit_key(visit)
 	if key.is_empty() or not interior.has_method("require_campaign_combat") or not interior.has_method("campaign_combat_reward_ready"):return ""
 	# Sticky strict mode before puzzle or final pickup interaction. This
 	# does not block ordinary lever/mirror/bell turns while guards live.
@@ -155,6 +256,7 @@ func _interact_inside(main:Node,game:Node,slot:int,actor:CharacterBody3D)->Strin
 	# Physical scene pickup already enforced combat before hiding its
 	# tool. Defense-in-depth: a preview or stale visit cannot authorize
 	# inventory even if a scene emits a recognized receipt string.
+	if _shared_modes.has(dungeon) and not shared_reward_eligible_for(slot,actor):return ""
 	if not interior.campaign_combat_reward_ready(slot,actor,key):return ""
 	if game.jui_conversions.collect_dungeon_tool(slot,dungeon,result):
 		if game.has_signal("wallet_changed"):game.wallet_changed.emit(slot)
@@ -170,8 +272,14 @@ func confirm_native_arrival(main:Node,game:Node,slot:int,token:int)->bool:
 	if not POLICY.live_host(main) or not is_instance_valid(game) or game!=main.get_node_or_null("/root/Game"):return false
 	var seat=main.player(slot)
 	if seat==null or seat.leaving or not is_instance_valid(seat.pet):return false
+	var prior:=visits.active_visit(slot)
+	var pending:=visits.pending_visit(slot)
+	if not prior.is_empty() and _shared_modes.has(str(prior.dungeon)) and shared_group_key_for(slot,seat.pet).is_empty():return false
 	if not visits.commit_arrival(slot,token,seat.pet.get_instance_id(),seat.pet.global_position,game.checkpoint_for(slot)):return false
 	var active:=visits.active_visit(slot)
+	if _shared_modes.has(str(pending.get("dungeon",""))):
+		if not active.is_empty():return _join_shared_group(slot,seat.pet,active)
+		return _drop_shared_group_member(slot,seat.pet,prior)
 	if not active.is_empty():
 		var row:=_mounted_live(str(active.dungeon))
 		if not row.is_empty() and row.interior.has_method("require_campaign_combat"):
@@ -190,16 +298,18 @@ func confirm_native_checkpoint_recovery(main:Node,game:Node,slot:int)->bool:
 	if not pad.is_finite() or not checkpoint.is_finite():return false
 	var actual:Vector3=seat.pet.global_position
 	if not actual.is_finite() or Vector2(actual.x-pad.x,actual.z-pad.z).length()>1.0 or absf(actual.y-pad.y)>1.5:return false
-	return visits.clear_after_native_recovery(slot,checkpoint)
+	var prior:=visits.active_visit(slot)
+	if not visits.clear_after_native_recovery(slot,checkpoint):return false
+	return _drop_shared_group_member(slot,seat.pet,prior)
 
 ## Never stream an occupied site away. The actual host streaming owner is
 ## responsible for recovery before unloading live interior/portal nodes.
 func unmount_if_clear(dungeon:String)->bool:
-	if not _mounted.has(dungeon):return false
+	if not _mounted.has(dungeon) or _room_groups.has(dungeon):return false
 	for slot:int in range(1,6):
 		if visits.active_visit(slot).get("dungeon","")==dungeon or visits.pending_visit(slot).get("dungeon","")==dungeon:return false
 	var row:Dictionary=_mounted[dungeon]
 	for key:String in ["entrance","exit_portal"]:
 		if is_instance_valid(row.get(key)):row[key].queue_free()
-	_mounted.erase(dungeon)
+	_mounted.erase(dungeon);_shared_modes.erase(dungeon)
 	return true

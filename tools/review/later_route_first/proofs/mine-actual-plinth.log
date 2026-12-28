@@ -1,0 +1,15 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+Exact source starter stiffles model bounds [P: (-0.328803, -0.858131, -0.949311), S: (0.689022, 1.715096, 1.900953)]
+Exact source starter larry model bounds [P: (-0.340365, -0.951515, -0.906701), S: (0.682885, 1.901987, 1.813589)]
+Original native terrain cells 15 source game solids 112 conservative authentic visual scatter shapes 316 preserve all; no source tree/props changed
+Exact public mine spur seed nodes 141
+Real mine spur graph 2593/3351 floor/body/native preserved major visual scatter queries; ordinary soft visual overlap deferred to exact post-check. Off-road >=10m 60
+Actual original gateway [P: (-4.437099, -0.004188, -1.251214), S: (8.874689, 5.364189, 3.191215)] unique plinth positions 294
+MINE_GATE_ACTUAL_PLINTH_DIAGNOSTIC scale 1.0 off-road combos 10925 unique center 4762 full plinth measured 4762 min embed 1.96676852181554 best ["(-160.1213, -753.7021)", 45, 158.651571299881, 160.618339821696]
+MINE_GATE_ROUTE_FIRST scale 1.0 exact plinth support combos 0 no exact scatter overlap 0 actual policy 0 route visual clear or <=2 soft 0
+MINE_GATE_ACTUAL_PLINTH_DIAGNOSTIC scale 0.85 off-road combos 10970 unique center 7171 full plinth measured 7171 min embed 1.60964616760612 best ["(-160.3031, -753.0218)", 45, 159.031975861639, 160.641622029245]
+MINE_GATE_ROUTE_FIRST scale 0.85 exact plinth support combos 0 no exact scatter overlap 0 actual policy 0 route visual clear or <=2 soft 0
+MINE_GATE_ACTUAL_PLINTH_DIAGNOSTIC scale 0.75 off-road combos 10959 unique center 7663 full plinth measured 7663 min embed 1.3406485337764 best ["(-159.0409, -752.2299)", 210, 159.495569087565, 160.836217621341]
+MINE_GATE_ROUTE_FIRST scale 0.75 exact plinth support combos 0 no exact scatter overlap 0 actual policy 0 route visual clear or <=2 soft 0
+MINE_GATE_CANDIDATE_COUNT 0

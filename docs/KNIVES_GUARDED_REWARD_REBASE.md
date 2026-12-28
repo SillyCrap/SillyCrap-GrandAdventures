@@ -1,17 +1,19 @@
-# Mountain of Knives — guarded reward native standalone review repin
+# Mountain of Knives — guarded reward and Hall shared-controller native standalone review repin
 
-Repins the latest original-pack standalone review to the final native shared campaign reward guard source. Original 84 source-module art placements, geometry/physics, shader, source 4K assets and actual depth/lighting unchanged. This stage only changes the isolated review metadata/builder/QA and provenance, not production gameplay.
+Repins the latest original-pack standalone review to the final native shared campaign reward guard and opt-in Hall shared controller source. Original 84 source-module art placements, geometry/physics, shader, source 4K assets and actual depth/lighting unchanged. This stage only changes the isolated review metadata/builder/QA and provenance, not production gameplay.
 
 Exact input hashes verified by the 60-path standalone builder:
 - Mountain actual guarded interior script f0bd25d13f186f79f0f97f4c78c626f5185ecb9d12c2128c91b07e25ec91fd3e.
-- Portal controller dd5c81db6c51852365bc5828bbba76a9671d2ad7b74e6f3014df065dd73f4a02.
+- Portal controller 6628b46835eac831dad5f23c95cf5ec1437b9d9a7ca8fca965a8da2b509ee6f2.
 - Visit ledger 39843c160c5d76a14876d0c424d0ce89cbccc2a0953bdf13e14155ba33e2d238.
 - Reward guard 0083915acf061c649a972ee6f3246ffc41f4ab49dfdb61557689736836a8ab7a.
-- Authentic enemy encounter 02e39a35df408d5b6df804d36c453e1ad763b743be46ab83ae4d39e31607f229.
+- Authentic enemy encounter 73339ccb33087b767177a3aedb73e7fdc0052fa137365d588561ce4b46519725.
 - Existing tool catalog c2bfc73ab85d15451177225cb2f4f72bc790cb0ec1ebcabff19c8467a262f51b.
 
 The legacy art standalone builder is intentionally no fake campaign combat/wallet. Like the Hall art-only builder revision, it verifies exact actual encounter source provenance but does not compile the separate entire combat package in this reduced scope. Mounting the real portal controller arms the real guard; both local and admitted ENet actors can navigate the original hazards and approach the actual visible fan, but the final pickup must fail closed without the required actual live encounter. It must never emit a receipt, hide the item or accept an opt-out bind. The genuine guarded combat/wallet implementation is tested in separate authenticated native combat fixtures. No substitute enemy, invented wallet, fake reward or campaign activation. Previous review snapshots retain historical manifests.
 
-Clean isolated canonical source reconstruction verifies all 60 exact inputs and produces a fresh no-cache Godot 4.8 project with the existing scoped catalog override. Actual native movement, failure recovery, safe crosses, local/ENet host authority, early and late physical return and checkpoint preservation regression recorded alongside this document.
+The existing canonical source reconstruction was repinned and all 60 exact inputs independently verified; all applicable cached native project input hashes match exactly. The scoped catalog override and excluded combat source are unchanged. No extra project/cache duplicate was generated. Actual native movement, failure recovery, safe crosses, local/ENet host authority, early and late physical return and checkpoint preservation regression recorded alongside this document.
 
-Clean native Godot 4.8 import completed without script/parse errors. Full art-only mounted guard/native route/LAN regression 63/63: both local and actual admitted ENet remote final pickup denied with fan visible, explicit downgrade denied, no award/receipt, actual original return and prior checkpoint recovery retained.
+Native headless Godot 4.8 runtime regression: both local and actual admitted ENet remote final pickup denied with fan visible, explicit downgrade denied, no award/receipt, actual original return and prior checkpoint recovery retained.
+
+The new controller's shared room policy is explicit Hall-only opt-in, not enabled for Mountain. The new actual encounter script is provenance-verified; deliberately omitted from reduced art-only executable as before. Dedicated authentic campaign combat fixtures are separate.

@@ -1,0 +1,254 @@
+extends SceneTree
+const P=preload("res://scripts/land/plants.gd")
+const R=preload("res://scripts/land/rocks.gd")
+const I=preload("res://scripts/land/ice.gd")
+const FOREST_P=preload("res://scripts/land/plants_review.gd")
+const FEET=[Vector3(-0.003,-0.141,-0.096),Vector3(-0.290,-0.051,0.104),Vector3(0.111,-0.037,0.394),Vector3(0.394,-0.021,-0.158)]
+const GROVE=[[0,FEET[0],.863],[1,FEET[1],.585],[2,FEET[2],.21],[5,FEET[3],.17]]
+const FACES=preload("res://scripts/land/collision_faces.gd")
+const REG=Rect2(118,-714,83,71)
+var cache={}
+var gate_scale:float=.75
+var suffix:String=""
+var connected_options:Array=[]
+var tr=[]
+var native
+var world:Node3D
+var space:PhysicsDirectSpaceState3D
+func _initialize():call_deferred("run")
+func exact_mesh(kind:String,seed_:int)->ArrayMesh:
+ var key=kind+str(seed_)
+ if cache.has(key):return cache[key]
+ var m:ArrayMesh
+ match kind:
+  "crag":m=R.crag(seed_)
+  "spire":m=R.spire(seed_)
+  "boulder":m=R.boulder(seed_)
+  "bank stone":m=R.bank(seed_)
+  "slab":m=R.slab(seed_)
+  "pine":m=P.pine(seed_)
+  "tall pine":m=P.tall_pine(seed_)
+  "leaning pine":m=P.leaner(seed_)
+  "blossom":m=P.spreading(seed_,P.BLOSSOM)
+  "leafy":m=P.spreading(seed_,P.LEAFY)
+  "willow":m=P.willow(seed_)
+  "bamboo":m=P.bamboo(seed_)
+  "snag":m=P.snag(seed_)
+  "log":m=P.log_(seed_)
+  "stump":m=P.stump(seed_)
+  "bush":m=P.bush(seed_,P.BUSH if seed_%3 else P.LEAFY)
+  "dry bush":m=P.bush(seed_,P.TWIGS)
+  "vines":m=P.vines(seed_)
+  "cornice":m=R.cornice(seed_)
+  "snow bank":m=R.heap(seed_)
+  "drift":m=R.heap(seed_+5)
+  "icicles":m=I.icicles(seed_)
+  _:return null
+ cache[key]=m
+ return m
+# Exact original triangle clipping against the conservative gate/approach box.
+func clip_poly(poly:PackedVector3Array,axis:int,plane:float,sign_:float)->PackedVector3Array:
+ var out=PackedVector3Array()
+ if poly.is_empty():return out
+ var prev=poly[-1];var pv:float=(prev[axis]-plane)*sign_
+ for pt in poly:
+  var d:float=(pt[axis]-plane)*sign_
+  if (pv>=0.)!=(d>=0.):out.append(prev.lerp(pt,pv/(pv-d)))
+  if d>=0.:out.append(pt)
+  prev=pt;pv=d
+ return out
+func triangles_hit(m:Mesh,tf:Transform3D,box:AABB)->bool:
+ for surface in m.get_surface_count():
+  var arrays=m.surface_get_arrays(surface);var vs:PackedVector3Array=arrays[Mesh.ARRAY_VERTEX]
+  var index=arrays[Mesh.ARRAY_INDEX];var count=vs.size() if index==null or index.is_empty() else index.size()
+  for k in range(0,count-2,3):
+   var a:Vector3=tf*vs[k if index==null or index.is_empty() else index[k]]
+   var b:Vector3=tf*vs[k+1 if index==null or index.is_empty() else index[k+1]]
+   var c:Vector3=tf*vs[k+2 if index==null or index.is_empty() else index[k+2]]
+   var bounds=AABB(a,Vector3.ZERO).expand(b).expand(c)
+   if not bounds.grow(.0001).intersects(box):continue
+   var poly=PackedVector3Array([a,b,c])
+   for axis in 3:
+    poly=clip_poly(poly,axis,box.position[axis],1.)
+    if poly.is_empty():break
+    poly=clip_poly(poly,axis,box.end[axis],-1.)
+    if poly.is_empty():break
+   if not poly.is_empty():return true
+ return false
+func add_native_mesh(m:Mesh,xf:Transform3D)->void:
+ var body=StaticBody3D.new();world.add_child(body);body.transform=xf
+ var shape=ConcavePolygonShape3D.new();shape.set_faces(FACES.extract(m));var cs=CollisionShape3D.new();cs.shape=shape;body.add_child(cs)
+func floor_at(p:Vector2)->Dictionary:
+ return space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(p.x,240,p.y),Vector3(p.x,-150,p.y),1))
+
+# Exact b15b1f51 HighMountain.MINE_SPUR (not invented route).
+# Exact b15b1f51 HighMountain main TRAIL segment beyond Alf farm.
+const MINE_ROAD:=[Vector2(118,-612),Vector2(150,-650),Vector2(132,-705),Vector2(70,-735)]
+const FROST_ROAD:=[Vector2(134,-631),Vector2(143,-628),Vector2(151,-620.5),Vector2(162,-616.9),Vector2(173,-618.2),Vector2(182,-623),Vector2(189,-628.5),Vector2(197,-633.5)]
+const ALF_CLEAR=Rect2(120.,-663.,103.,65.)
+const BOOTS_BOUNDS=Rect2(118.,-640.,94.,86.)
+const LAKE_BOUNDS=Rect2(-177.,-937.,366.,222.)
+const GROUND_RECT=Rect2(118,-714,83,71)
+const SITE_RECT=Rect2(149,-709,46,45)
+const GRID=.5
+const POLICY=preload("res://scripts/dungeons/dungeon_entry_policy.gd")
+const STEPUP=preload("res://scripts/step_up.gd")
+var shapes:Array[Shape3D]=[]
+var dims={}
+var heights={}
+var seen={}
+var prev={}
+var dist={}
+var actual_solid_count=0
+var retained_visual_count=0
+func road_dist(p:Vector2,route:Array)->float:
+ var answer=INF
+ for i in range(route.size()-1):
+  answer=minf(answer,p.distance_to(Geometry2D.get_closest_point_to_segment(p,route[i],route[i+1])))
+ return answer
+func domain(p:Vector2)->bool:
+ if not GROUND_RECT.has_point(p) or BOOTS_BOUNDS.grow(3.).has_point(p) or LAKE_BOUNDS.has_point(p):return false
+ # Keep actual farm grading/structures untouched; cross only already
+ # authored public path corridor if needed to seed the offroad region.
+ if ALF_CLEAR.has_point(p) and road_dist(p,MINE_ROAD)>3.4:return false
+ if road_dist(p,FROST_ROAD)<9.:return false
+ return true
+func site_domain(p:Vector2)->bool:
+ if not SITE_RECT.has_point(p) or not domain(p):return false
+ if road_dist(p,MINE_ROAD)<12. or road_dist(p,FROST_ROAD)<15.:return false
+ if ALF_CLEAR.grow(4.).has_point(p):return false
+ for r in [Rect2(128.2545,-702.,16.,20.),Rect2(112.4713,-715.7592,14.25736,9.518458),Rect2(100.0713,-721.7592,14.25736,9.518458)]:
+  if r.grow(5.).has_point(p):return false
+ return true
+func fit_bounds(node:Node,xf:Transform3D,acc:Array,top:=false):
+ var t=xf
+ if node is Node3D and not top:t=xf*node.transform
+ if node is MeshInstance3D:
+  var a:AABB=t*node.get_aabb();acc[0]=a if acc[0]==null else acc[0].merge(a)
+ for c in node.get_children():fit_bounds(c,t,acc)
+func model_body(name_:String,width:float)->Vector3:
+ var doc=GLTFDocument.new();var state=GLTFState.new()
+ if doc.append_from_file("res://assets/models/"+name_+".glb",state)!=OK:return Vector3.ZERO
+ var model=doc.generate_scene(state);var acc=[null];fit_bounds(model,Transform3D.IDENTITY,acc,true);model.free()
+ print("Exact source starter ",name_," model bounds ",acc[0])
+ return Vector3(width,acc[0].size.y*.9,width) if acc[0]!=null else Vector3.ZERO
+func make_body(shape:Shape3D,xf:Transform3D,name_:String,layer:int)->StaticBody3D:
+ var b=StaticBody3D.new();b.name=name_;b.collision_layer=layer;world.add_child(b);b.transform=xf
+ var cs=CollisionShape3D.new();cs.shape=shape;b.add_child(cs);return b
+func clear_at(p:Vector3)->bool:
+ var q=PhysicsShapeQueryParameters3D.new();q.collision_mask=8
+ for sh in shapes:
+  q.shape=sh;q.transform=Transform3D(Basis.IDENTITY,p+Vector3.UP*(sh.size.y*.5+.04))
+  if not space.intersect_shape(q,1).is_empty():return false
+ return true
+func point(k:Vector2i)->Vector2:return GROUND_RECT.position+Vector2(k)*GRID
+func key(p:Vector2)->Vector2i:return Vector2i(((p-GROUND_RECT.position)/GRID).round())
+func ground(k:Vector2i)->Vector3:
+ if heights.has(k):return heights[k]
+ var p=point(k);var v=Vector3.INF
+ if domain(p):
+  var h=floor_at(p)
+  if not h.is_empty() and h.normal.y>=.84 and clear_at(h.position):v=h.position
+ heights[k]=v;return v
+func mount_original_strata_guards()->void:
+ var faces=PackedVector3Array();var count=0
+ for j in range(MINE_ROAD.size()-1):
+  var i:=14+j
+  var a:Vector2=MINE_ROAD[j];var b:Vector2=MINE_ROAD[j+1]
+  var dir:=Vector3(b.x-a.x,0.,b.y-a.y).normalized()
+  var across:=Vector3(-dir.z,0.,dir.x)
+  var length:=a.distance_to(b)
+  for k in range(0,int(length)-4,9):
+   var c:=Vector3(a.x,0.,a.y)+dir*(k+4.)
+   if not GROUND_RECT.grow(10.).has_point(Vector2(c.x,c.z)):continue
+   # Exact source PADS and AlfFarm clear path alongside this region.
+   if Vector2(c.x,c.z).distance_to(Vector2(118,-612))<15. or road_dist(Vector2(c.x,c.z),FROST_ROAD)<4.3:continue
+   var h=floor_at(Vector2(c.x,c.z))
+   if h.is_empty():continue
+   c.y=h.position.y;var seed_=53*i+k
+   var side=across*(1. if sin(seed_*3.12)>0. else -1.)
+   var bank=c+side*4.75
+   var bank_floor=floor_at(Vector2(bank.x,bank.z))
+   if bank_floor.is_empty():continue
+   var rise:float=bank_floor.position.y-c.y
+   if rise>.25 or (k%18!=0 and rise>=-1.8):continue
+   var last=Vector3.INF
+   for n in 4:
+    var seat=c+side*2.81+dir*(n-1.5)*2.06
+    var floor=floor_at(Vector2(seat.x,seat.z))
+    if floor.is_empty() or absf(floor.position.y-c.y)>1.34 or road_dist(Vector2(seat.x,seat.z),MINE_ROAD)<2.5:
+     last=Vector3.INF;continue
+    seat.y=floor.position.y
+    if last.is_finite():
+     var lip=Vector3.UP*1.04
+     var z0=last-Vector3.UP*.12;var z1=seat-Vector3.UP*.12
+     faces.append_array(PackedVector3Array([z0,z1,last+lip,last+lip,z1,seat+lip]));count+=1
+    last=seat
+ if not faces.is_empty():
+  var sh=ConcavePolygonShape3D.new();sh.backface_collision=true;sh.set_faces(faces);make_body(sh,Transform3D.IDENTITY,"SourceStrataGuardStrips",8)
+ print("Original Strata source guard strips in scope ",count)
+func scan_graph()->void:
+ var queue:Array[Vector2i]=[]
+ for i in MINE_ROAD.size()-1:
+  var a:Vector2=MINE_ROAD[i];var b:Vector2=MINE_ROAD[i+1]
+  for step in ceili(a.distance_to(b)*2.):
+   var p=a.lerp(b,float(step)/ceil(a.distance_to(b)*2.));var k=key(p)
+   if not ground(k).is_finite() or seen.has(k):continue
+   seen[k]=true;prev[k]=k;dist[k]=0.;queue.append(k)
+ print("Exact current public high ridge seed nodes ",queue.size())
+ var count=0
+ while count<queue.size():
+  var k=queue[count];count+=1;var p:Vector3=ground(k)
+  for off in [Vector2i(1,0),Vector2i(-1,0),Vector2i(0,1),Vector2i(0,-1),Vector2i(1,1),Vector2i(-1,-1),Vector2i(1,-1),Vector2i(-1,1)]:
+   var next=k+off;if seen.has(next):continue
+   var v=ground(next)
+   if not v.is_finite() or absf(v.y-p.y)>tan(deg_to_rad(35))*Vector2(off).length()*GRID:continue
+   var good=true
+   for t in [.25,.5,.75]:
+    var middle=p.lerp(v,t);var at=Vector2(middle.x,middle.z);var h=floor_at(at)
+    if not domain(at) or h.is_empty() or h.normal.y<.78 or absf(h.position.y-middle.y)>.18 or not clear_at(h.position):good=false;break
+   if not good:continue
+   seen[next]=true;prev[next]=k;dist[next]=dist[k]+v.distance_to(p);queue.append(next)
+ var nodes=[]
+ for k in seen:
+  var p:Vector3=ground(k)
+  nodes.append([p.x,p.y,p.z,dist[k],prev[k].x,prev[k].y,k.x,k.y,road_dist(Vector2(p.x,p.z),MINE_ROAD)])
+ FileAccess.open("res://east_alpine_connected_nodes.json",FileAccess.WRITE).store_string(JSON.stringify(nodes))
+ print("Real upper east ridge graph ",seen.size(),"/",heights.size()," floor/body/native major visual+soft scatter queries. Off-road >=10m ",nodes.filter(func(row):return row[8]>=10.).size())
+func run():
+ native=load("res://assets/land/high_mountain.res");native.ours();world=Node3D.new();root.add_child(world)
+ for model in ["stiffles","larry"]:
+  var size=model_body(model,.9 if model=="stiffles" else 1.1)
+  if size==Vector3.ZERO:quit(2);return
+  dims[model]=size;var sh=BoxShape3D.new();sh.size=size+Vector3(.22,0,.22);shapes.append(sh)
+ var cells=0
+ for pair in native.cells:
+  var m:Mesh=pair[0];var a=m.get_aabb()
+  if REG.grow(20.).intersects(Rect2(a.position.x,a.position.z,a.size.x,a.size.z)):add_native_mesh(m,Transform3D.IDENTITY);cells+=1
+ for kind in native.strewn:
+  if kind in ["grass","winter grass","flowers","plumes","fern","reeds","stones","pebbles","cobbles","litter"]:continue
+  for row in native.strewn[kind]:
+   for item in row[2]:
+    var t:Transform3D=item[0]
+    if not REG.grow(12.).has_point(Vector2(t.origin.x,t.origin.z)):continue
+    var m=exact_mesh(kind,int(row[0])+30)
+    if not m:printerr("UNHANDLED ",kind);quit(2);return
+    tr.append([kind,t,m])
+    if kind in ["crag","spire","boulder","bank stone","slab","pine","tall pine","leaning pine","blossom","leafy","willow","bamboo","snag","log","stump"]:
+     var radius={"pine":.30,"tall pine":.42,"leaning pine":.22,"blossom":.26,"leafy":.26,"willow":.36,"bamboo":.5,"snag":.2,"stump":.42}.get(kind,0.)
+     var sh:Shape3D;var tx=t
+     if radius>0.:
+      sh=CylinderShape3D.new();sh.radius=maxf(snappedf(radius*t.basis.x.length(),.05),.05);sh.height=4.;tx=Transform3D(Basis.IDENTITY,t.origin+Vector3.UP*1.7)
+     else:sh=m.create_trimesh_shape() if kind in ["crag","spire"] else m.create_convex_shape(true,false)
+     make_body(sh,tx,"OriginalSolid_"+kind,8);actual_solid_count+=1
+    # All original major visual geometry is an independent conservative
+    # review-only blocker. Includes retained ordinary drifts, no clearance.
+    var visual=ConcavePolygonShape3D.new();visual.set_faces(FACES.extract(m));visual.backface_collision=true
+    make_body(visual,t,"OriginalVisual_"+kind,8);retained_visual_count+=1
+ for i in 3:await physics_frame
+ space=world.get_world_3d().direct_space_state
+ print("Original native terrain cells ",cells," source game solids ",actual_solid_count," conservative authentic visual scatter shapes ",retained_visual_count," preserve all; no source tree/props changed")
+ mount_original_strata_guards()
+ for i in 2:await physics_frame
+ scan_graph()
+ quit()

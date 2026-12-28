@@ -1,0 +1,38 @@
+{
+  "scripts/dungeons/dragon_kings_vault.gd": {
+    "git_blob_sha1": "b24a8f6f4057c0d4729526d159a01f025b76aeac",
+    "sha256": "7d7db8c138d293912ce4576f2a37938fa46a498ad3f223663ef13dde654b78a4"
+  },
+  "scripts/dungeons/dungeon_enemy_encounter.gd": {
+    "git_blob_sha1": "d6269060b33987c66ecc848b2d2812db351ad59e",
+    "sha256": "73339ccb33087b767177a3aedb73e7fdc0052fa137365d588561ce4b46519725"
+  },
+  "scripts/dungeons/dungeon_portal_controller.gd": {
+    "git_blob_sha1": "bc0d49ebf3e51454791d8ff61da0704340e25d26",
+    "sha256": "6628b46835eac831dad5f23c95cf5ec1437b9d9a7ca8fca965a8da2b509ee6f2"
+  },
+  "scripts/dungeons/dungeon_reward_guard.gd": {
+    "git_blob_sha1": "c61e076d76e581b73fac6d4e16c499ca66470030",
+    "sha256": "0083915acf061c649a972ee6f3246ffc41f4ab49dfdb61557689736836a8ab7a"
+  },
+  "scripts/dungeons/dungeon_session_coordinator.gd": {
+    "git_blob_sha1": "17aa1639a5f6d34420c57c279a6e9aa898348689",
+    "sha256": "a2fb5b2998dd1ac653ec20bd2e40b8473c389d470db08858e8411394e534e49c"
+  },
+  "scripts/dungeons/dungeon_tool_catalog.gd": {
+    "git_blob_sha1": "a18181aece672dcdc4b3c3a509de0ae1e3ce9baa",
+    "sha256": "c2bfc73ab85d15451177225cb2f4f72bc790cb0ec1ebcabff19c8467a262f51b"
+  },
+  "scripts/dungeons/dungeon_visit_ledger.gd": {
+    "git_blob_sha1": "a6cd9bd815a271a680d838bfe0f2f8be0efb4b8c",
+    "sha256": "39843c160c5d76a14876d0c424d0ce89cbccc2a0953bdf13e14155ba33e2d238"
+  },
+  "scripts/dungeons/hall_of_mirrors.gd": {
+    "git_blob_sha1": "3139f2cf93322154c0c99d2777b096b39b99af32",
+    "sha256": "ca69b98800801cd7ea33866dd3c3daf2696996e032615e57b3230732e6528931"
+  },
+  "scripts/dungeons/weaver_maidens_loom.gd": {
+    "git_blob_sha1": "77db0fd0b3957065c184d19a3394593bfb16c219",
+    "sha256": "fe120f633f59208f13eb3a01878fa9204f8d6793e8a6f8a09776fd94e4ba231b"
+  }
+}

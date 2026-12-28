@@ -25,6 +25,7 @@ var _views:Dictionary={}
 var _room_phase:Dictionary={}
 var _needs_recovery:Dictionary={}
 var _pending_handoff:Dictionary={}
+var _shared_hall:bool=false
 
 ## Main supplies vetted native movement and recovery hooks. Review path
 ## cannot grant a Game wallet tool: its receipt comes only from the actual
@@ -92,6 +93,16 @@ func adopt_reviewed_mount(dungeon:String,surface:Node3D,room:Node3D)->bool:
 	_room_phase[dungeon]=0.
 	return true
 
+## Explicit Hall-first opt-in only after real native mount. Existing
+## one-seat behavior remains default for all other rooms.
+func enable_shared_hall()->bool:
+	if not _host() or _review or _shared_hall or not _mounted.has("hall_of_mirrors"):return false
+	if not controller.enable_shared_hall(_main,"hall_of_mirrors"):return false
+	_shared_hall=true
+	return true
+
+func _shared(dungeon:String)->bool:return _shared_hall and dungeon=="hall_of_mirrors"
+
 func room_for(dungeon:String)->Node3D:
 	return _mounted.get(dungeon,{}).get("room") as Node3D
 
@@ -122,7 +133,7 @@ func route_press(actor:CharacterBody3D,inp:Dictionary)->Dictionary:
 	if not pending.is_empty() or _needs_recovery.has(slot) or _pending_handoff.has(slot):return _consume(actor,inp,result,"Recovering at your last kettle")
 	if not visit.is_empty():
 		target=str(visit.dungeon)
-		if not _mounted.has(target) or _owners.get(target,0)!=slot or _actors.get(slot,0)!=actor.get_instance_id():
+		if not _mounted.has(target) or (not _shared(target) and _owners.get(target,0)!=slot) or (_shared(target) and controller.shared_group_key_for(slot,actor).is_empty()) or _actors.get(slot,0)!=actor.get_instance_id():
 			return _consume(actor,inp,result,"Dungeon seat unavailable")
 	else:
 		for id:String in _mounted:
@@ -133,9 +144,11 @@ func route_press(actor:CharacterBody3D,inp:Dictionary)->Dictionary:
 		if target=="":return result # untouched: legacy NPC/shop/quest routes
 	# All B presses while inside are exclusive, and entering a real front
 	# portal is exclusive even if the room is occupied or entry denied.
-	if _owners.has(target) and int(_owners[target])!=slot:
+	if not _shared(target) and _owners.has(target) and int(_owners[target])!=slot:
 		return _consume(actor,inp,result,"Chamber occupied; wait for the other adventurer")
 	var row:Dictionary=_mounted[target]
+	if visit.is_empty() and _shared(target) and not controller.shared_admission_allowed(target,slot,actor):
+		return _consume(actor,inp,result,"That seat belonged to a different adventurer in this room")
 	if _seen_actor.get(slot,0)!=actor.get_instance_id():
 		controller._seed_edge(slot,actor);_seen_actor[slot]=actor.get_instance_id()
 	var edge_time:float=float(actor.power_t)
@@ -147,11 +160,12 @@ func route_press(actor:CharacterBody3D,inp:Dictionary)->Dictionary:
 	if not tx.is_empty():
 		var entering:=str(tx.direction)=="enter"
 		if entering:
-			if not row.room.begin(slot):
+			if not _shared(target) and not row.room.begin(slot):
 				controller.visits.cancel_pending(slot,int(tx.token))
 				return _consume(actor,inp,result,"Room currently occupied")
-			_owners[target]=slot;_actors[slot]=actor.get_instance_id()
-			if not _review:row.room.require_campaign_combat(_key(tx))
+			if not _owners.has(target):_owners[target]=slot
+			_actors[slot]=actor.get_instance_id()
+			if not _review and not _shared(target):row.room.require_campaign_combat(_key(tx))
 		var from:=actor.global_position
 		if not _actual_body_fits(actor,tx.target.floor):
 			controller.visits.cancel_pending(slot,int(tx.token))
@@ -232,17 +246,23 @@ func _begin_combat(dungeon:String,slot:int,actor:CharacterBody3D)->bool:
 	var row:Dictionary=_mounted[dungeon]
 	var visit:Dictionary=controller.visits.active_visit(slot)
 	if int(visit.get("visit_token",0))<=0 or not _combat_factory.is_valid():return false
-	var key:=_key(visit)
+	var key:=controller.shared_group_key_for(slot,actor) if _shared(dungeon) else _key(visit)
+	if key.is_empty():return false
+	var existing=_encounters.get(dungeon)
+	if _shared(dungeon) and is_instance_valid(existing):
+		# Hall's actual group admission added this seat to existing encounter.
+		return existing.active and existing.visit_key==key and existing.seats.get(slot)==actor
 	var encounter:Node=_combat_factory.call() as Node
 	if not is_instance_valid(encounter) or not encounter.has_method("begin_visit"):return false
 	row.room.add_child(encounter)
+	_encounters[dungeon]=encounter
 	# Real room-local reviewed arenas, actual admitted owner and visibility
 	# delegates come from host only. Other seats stay out of this chamber.
 	var bodies:Dictionary={slot:actor}
 	var ok:=bool(encounter.begin_visit(key,dungeon,true,row.room,bodies,encounter.reviewed_arenas(dungeon),Callable(self,"_combat_seat_ready"),Callable(self,"_combat_actor_seen")))
 	if not ok or not bool(row.room.bind_dungeon_encounter(encounter,true)):
 		if encounter.has_method("end_visit"):encounter.end_visit()
-		encounter.queue_free();return false
+		_encounters.erase(dungeon);encounter.queue_free();return false
 	_encounters[dungeon]=encounter
 	return true
 
@@ -255,12 +275,31 @@ func _combat_seat_ready(slot:int,actor:CharacterBody3D)->bool:
 ## Conservative default visibility: host admitted actor in active native
 ## chamber. Real campaign can add explicit visibility/frustum tests in
 ## the encounter adapter; no client claim grants damage or completion.
-func _combat_actor_seen(slot:int,actor:Node3D)->bool:
-	if not is_instance_valid(actor):return false
+func _combat_actor_seen(slot:int,enemy:Node3D)->bool:
+	# Encounter's source callback supplies the ENEMY, not target actor.
+	# Match authenticated seat member and actual registered enemy in its
+	# current mounted encounter. Native strike LOS/support follow separately.
+	if not is_instance_valid(enemy) or not enemy.is_inside_tree() or not enemy.visible:return false
 	var pl=_main.player(slot)
-	return _actors.has(slot) and pl!=null and pl.pet==actor
+	if pl==null or not is_instance_valid(pl.pet) or not _combat_seat_ready(slot,pl.pet):return false
+	var visit:Dictionary=controller.visits.active_visit(slot)
+	var encounter=_encounters.get(str(visit.get("dungeon","")))
+	return is_instance_valid(encounter) and encounter.active and encounter.actors.values().has(enemy) and encounter.seats.get(slot)==pl.pet and enemy.get_world_3d()==pl.pet.get_world_3d()
 
 func _release_visit(dungeon:String,slot:int)->void:
+	if _shared(dungeon):
+		_actors.erase(slot);_needs_recovery.erase(slot);_pending_handoff.erase(slot)
+		release_view(slot)
+		var remaining:Dictionary=controller.shared_group_snapshot(dungeon)
+		if not remaining.is_empty() and not remaining.members.is_empty():
+			_owners[dungeon]=int(remaining.members.keys()[0])
+			return # other member keeps same room, encounter, group key.
+		var finished_encounter=_encounters.get(dungeon)
+		if is_instance_valid(finished_encounter):
+			if finished_encounter.active:finished_encounter.end_visit()
+			finished_encounter.queue_free()
+		_encounters.erase(dungeon);_owners.erase(dungeon)
+		return
 	var encounter=_encounters.get(dungeon)
 	if is_instance_valid(encounter):
 		encounter.end_visit();encounter.queue_free()
@@ -322,6 +361,7 @@ func saved_surface_checkpoint(slot:int)->Vector3:
 func prepare_actor_handoff(slot:int,old:CharacterBody3D,next:CharacterBody3D)->bool:
 	if not _host() or _pending_handoff.has(slot) or _needs_recovery.has(slot):return false
 	var visit:Dictionary=controller.visits.active_visit(slot)
+	if _shared(str(visit.get("dungeon",""))):return false
 	var seat=_main.player(slot)
 	if visit.is_empty() or seat==null or seat.pet!=old or _actors.get(slot,0)!=old.get_instance_id() or not old.is_on_floor() or old.death_active:return false
 	if not is_instance_valid(next) or not next.is_inside_tree() or next==old or next.controlled or next.puppet or next.death_active or old.get_world_3d()!=next.get_world_3d():return false

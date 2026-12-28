@@ -1,5 +1,7 @@
 # Dungeon campaign/session coordinator — source-only integration candidate
 
+**Subsequent source update, Dec 27:** the optional Hall-only shared group described in [Hall shared group candidate](HALL_SHARED_GROUP_COOP_CANDIDATE.md) is now a native scoped candidate (99/99, plus original strict single-seat 117/117 and default coordinator 104/104). Current default remains single-seat, actual Main inactive. Other four rooms, full production group actor switching, world replication and simultaneous five-player/device checks remain blockers. The earlier group design below is historical for Hall, still the intended direction for other rooms.
+
 **No campaign activation.** Canonical DungeonCatalog.APPROVED_SITES remains empty. Recovered checkout is incomplete, so no actual Main/Pet/Powers/NetCoop/world-streaming file was modified or certified. This coordinator is explicitly provisional: single occupied seat per physical room instance. Safe independent local/LAN admission is not simultaneous cooperative room play. The owner's shared-room LAN goal remains an activation blocker. Separate strict combat source covers real receipt guard; scoped art review cannot award a production wallet tool.
 
 ## Factored mechanics
