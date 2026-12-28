@@ -17,3 +17,13 @@ The owner supplied **Diyu: The Demon Underworld** as visual concept: snow and vo
 | Giant Mode | 11s; 1.75× size with powered stomps | Demon-forged compression chamber in Furnace of Giants dungeon |
 
 The three above are the existing universal pickups; character-specific signature moves are separate. Potential additional power-ups suggested by Dot, not owner-approved or implemented: Jade Lightning, Bubble Shield, Frost Burst. Each future approved power would need its own unique dungeon and tool. Potential thematic regions suggested (not confirmed actual slots): Honey Bog or beyond, Jadeite Mine vicinity, Mount Gloom; possibilities for concealed entrances include waterfall, ruined shrine or cracked mine wall. Survey actual locations and avoid conflicting with Tarot/capture/story routes. No map-placement coordinates or actual completion claim yet.
+
+## Additional owner visual concepts (Dec 27, 20:31 CST)
+
+The owner supplied three more separate dungeon art concepts. Record their own visual identities; these aren't three rooms in one common dungeon. Preserve the hidden, later-route entrances and distinct completion tool rewards. Exact dungeon site and power mapping remain pending.
+
+- **Hall of Mirrors:** vast rocky cave, chained paper talismans and colored lanterns, bronze/gold ornate mirrors on separate stone platforms and traditional temple roofs, multiple golden and violet light beams, rope/stone bridges above an illuminated ravine, animal guardian statues. Draft interactive puzzle: physically turn the mirrors and connect light to a sealed door, allow character switching and multiplayer cooperation. No permanent markers or handholding.
+- **Mountain of Knives:** enormous upright blades along steep snowy stone platforms, elongated bridges/rope crossings over jade-green vapor and glowing abyss, demon-faced temple gate, lanterns. Central ornate jade-and-gold folding fan on pedestal. Draft: wind pulses, timed safe crossing and blade hazards; candidate fan/wind-blast conversion tool, not yet approved.
+- **Cauldron of Reincarnation:** enormous carved bronze demon-face cauldron with golden molten liquid, circular island surrounded by arched bridges, multiple bell frames and floating ornate golden bell on a pedestal, carvings, chains, cascading golden flows and temple gates. Draft: bell rhythm/sequence alters fluid/bridge access; candidate bell-derived stun/defensive tool, not yet approved.
+
+The first Diyu concept remains a distinct visual reference and may serve another separate dungeon. Do not assign precise reward tools, power categories, names beyond supplied titles, or actual world slots without owner confirmation or surveyed integration. These references are artistic directions, not existing authored in-game locations.
