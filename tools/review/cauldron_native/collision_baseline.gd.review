@@ -1,0 +1,18 @@
+extends SceneTree
+const D=preload("res://dungeons/cauldron_of_reincarnation.tscn")
+var d:Node3D
+func _initialize()->void:call_deferred("run")
+func run()->void:
+	d=D.instantiate();root.add_child(d)
+	for i in range(10):await physics_frame
+	var files:Array[String]=[]
+	for b:StaticBody3D in d.find_children("*","StaticBody3D",true,false):
+		for c:CollisionShape3D in b.find_children("*","CollisionShape3D",true,false):
+			var data:=""
+			if c.shape is BoxShape3D:data=str(c.shape.size)
+			elif c.shape is CylinderShape3D:data=str([c.shape.radius,c.shape.height])
+			else:data=c.shape.get_class()
+			files.append(str([b.collision_layer,b.collision_mask,c.global_transform,data]))
+	files.sort()
+	print("COLLIDER_SIGNATURE ",files.size()," ",("\n".join(files)).sha256_text())
+	quit()

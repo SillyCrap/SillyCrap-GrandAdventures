@@ -71,13 +71,14 @@ func run()->void:
 	# Interior-specific real puzzle route is populated after scene handoff.
 	# Native movement and deliberate input only; no scripted completion call.
 	await solve_actual_hall(a)
-	check(review.receipt_by_seat.has(1),"actual puzzle completion receipt recorded for P1")
+	check(not review.receipt_by_seat.has(1),"mounted solved P1 visit cannot emit preview receipt without combat")
+	check(review.controller.interact_local(review,review.game,1)=="","canonical wallet dispatcher fails closed: review has no campaign wallet")
 	check(not review.receipt_by_seat.has(2),"P2 not assigned P1 receipt")
 	var entry:Vector3=review.interior_root.get_node("EntryMarker").global_position
 	check(await walk_return(a),"native physical return approach through genuine chamber")
-	check(review.deliberate_local(1)=="Returned to the exact surface pad","completed Dragon Vault return")
+	check(review.deliberate_local(1)=="Returned to the exact surface pad","solved but unclaimed Dragon Vault return")
 	await ticks(10)
-	check(review.game.checkpoint_for(1)==c1 and review.controller.visits.active_visit(1).is_empty(),"completed return checkpoint unchanged")
+	check(review.game.checkpoint_for(1)==c1 and review.controller.visits.active_visit(1).is_empty(),"solved return checkpoint unchanged")
 	# Actual ENet transport + seat derived from server-authenticated sender.
 	var host_root:=Node.new();host_root.name="HostPeer";root.add_child(host_root)
 	var guest_root:=Node.new();guest_root.name="GuestPeer";root.add_child(guest_root)
@@ -115,7 +116,8 @@ func run()->void:
 	check(review.game.checkpoint_for(2)==c2 and review.save_review_position(2)==c2,"remote surface checkpoint stays authoritative")
 	check(review.deliberate_local(1).begins_with("Chamber occupied"),"active remote seat owns the physical chamber until exit")
 	await solve_actual_hall(b,true,g)
-	check(review.receipt_by_seat.has(2),"actual completed remote Dragon Vault receipt")
+	check(not review.receipt_by_seat.has(2),"fully solved ENet visit cannot emit preview receipt without combat")
+	check(review.controller.interact_remote(review,review.game,sender)=="","authenticated remote canonical wallet dispatcher rejects review without campaign wallet")
 	check(await walk_return(b),"remote native actual return walk")
 	prev=g.replies.size();g.request_deliberate_interaction.rpc_id(1)
 	check(await wait_reply(g,prev)=="Returned to the exact surface pad","native ENet remote physical return")
@@ -150,6 +152,7 @@ func solve_actual_hall(p:CharacterBody3D,remote:=false,bridge:Node=null)->void:
 	check(absf(review.interior_root.bridge.position.y)<.025,"actual lowered bridge at dry grade")
 	for pt in [Vector2(0.,17.5),Vector2(0.,31.8),Vector2(0.,32.9)]:
 		check(await walk_hall(p,pt.x,pt.y),"continuous physical bridge/arch route")
-	check(await interact_hall(remote,bridge)=="dragon_vault_pearl_preview","genuine collected pearl preview")
+	check(await interact_hall(remote,bridge)=="" and review.interior_root.pearl.visible and not review.interior_root.complete,"mounted pearl stays visible: physical vault puzzle solved, campaign combat absent")
+	check(await interact_hall(remote,bridge)=="" and review.interior_root.pearl.visible,"repeated input cannot bypass campaign guard or hide tool")
 func walk_return(p:CharacterBody3D)->bool:
 	return await walk_hall(p,0.,1.6)

@@ -1,0 +1,25 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS authenticated nearby Doc
+PASS Doc won't craft without component
+PASS no debit when recipe locked
+PASS no remote conversion
+PASS solid wall can't be used as Doc shortcut
+PASS wrong NPC cannot perform conversion
+PASS real scoped runtime converts near Doc
+PASS equips crafted charge
+PASS runtime debits exactly ten
+PASS input-blocked menu can't deploy
+PASS wild power retained while active
+PASS busy retains charge
+PASS arbitrary requested power denied
+PASS guest cannot mutate authority
+PASS cutscene blocks use
+PASS dead/frozen/ride blocked fixture
+PASS fare modal blocks use
+PASS private projection validated
+PASS equipped charge deploys away from mansion
+PASS exactly one charge consumed
+PASS second deployment denied
+PASS other seat cannot use charge
+JUI CONVERSION RUNTIME QA 22/22

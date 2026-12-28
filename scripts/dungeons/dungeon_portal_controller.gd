@@ -2,10 +2,12 @@ extends RefCounted
 ## Future authoritative integration seam. Empty catalog means zero real
 ## portals mount. This prepares checked travel transactions for the host's
 ## authentic movement/network adapter; it does not itself move actors.
-## No Main/Game/Net/SaveGame hookup, autoactivation, reward, or RPC.
+## No automatic Main activation or new reward RPC. Native authenticated
+## interior pickup dispatch records the actual recovered tool in Game wallet.
 const CATALOG:=preload("res://scripts/dungeons/dungeon_catalog.gd")
 const POLICY:=preload("res://scripts/dungeons/dungeon_entry_policy.gd")
 const PORTAL:=preload("res://scripts/dungeons/shadow_portal.gd")
+const TOOLS:=preload("res://scripts/dungeons/dungeon_tool_catalog.gd")
 const LEDGER:=preload("res://scripts/dungeons/dungeon_visit_ledger.gd")
 var visits:=LEDGER.new()
 var _mounted: Dictionary={}
@@ -29,12 +31,21 @@ static func _opening(site:Dictionary)->Vector2:
 ## interior PackedScene, real anchor nodes and clear native surfaces can
 ## mount. The caller must keep the interior hidden from ordinary routes.
 ## Scene resources are not loaded or placed on the caller's guess.
+## Canonical transient combat identity derives solely from the host's
+## committed native entry transaction. Never persist or take from RPC.
+static func combat_visit_key(visit:Dictionary)->String:
+	if not visit.get("visit_token") is int or int(visit.visit_token)<=0:return ""
+	var dungeon:=str(visit.get("dungeon",""));var site:=str(visit.get("site",""))
+	if not CATALOG.has_id(dungeon) or site.is_empty():return ""
+	return dungeon+":"+site+":"+str(visit.visit_token)
+
 func mount_approved(main:Node,dungeon:String,surface_root:Node3D,interior_root:Node3D)->bool:
 	if not POLICY.live_host(main) or _mounted.has(dungeon) or not CATALOG.scene_ready(dungeon):return false
 	var site:=CATALOG.approved_site(dungeon)
 	if not is_instance_valid(surface_root) or not is_instance_valid(interior_root) or not surface_root.is_inside_tree() or not interior_root.is_inside_tree():return false
 	if surface_root==interior_root or surface_root.get_world_3d()!=interior_root.get_world_3d() or interior_root.scene_file_path!=str(site.interior_scene):return false
 	if not main.is_ancestor_of(surface_root) or not main.is_ancestor_of(interior_root):return false
+	if not interior_root.has_method("require_campaign_combat") or not interior_root.has_method("campaign_combat_reward_ready"):return false
 	var gate:=_anchor(surface_root,str(site.surface_gate_path))
 	var return_marker:=_anchor(surface_root,str(site.surface_return_path))
 	var entry_marker:=_anchor(interior_root,str(site.interior_entry_path))
@@ -48,8 +59,10 @@ func mount_approved(main:Node,dungeon:String,surface_root:Node3D,interior_root:N
 	var exit_portal:=PORTAL.new()
 	if not entrance.configure(dungeon,opening) or not exit_portal.configure(dungeon,opening):
 		entrance.free();exit_portal.free();return false
+	# A mounted campaign room is never an isolated visual-only preview.
+	interior_root.require_campaign_combat()
 	gate.add_child(entrance);exit_gate.add_child(exit_portal)
-	_mounted[dungeon]={"site":str(site.site_id),"gate":gate,"return_marker":return_marker,"entry_marker":entry_marker,"exit_gate":exit_gate,"opening":opening,"entrance":entrance,"exit_portal":exit_portal}
+	_mounted[dungeon]={"site":str(site.site_id),"interior":interior_root,"gate":gate,"return_marker":return_marker,"entry_marker":entry_marker,"exit_gate":exit_gate,"opening":opening,"entrance":entrance,"exit_portal":exit_portal}
 	for slot:int in range(1,6):
 		var p=main.player(slot)
 		if p!=null and is_instance_valid(p.pet):_seed_edge(slot,p.pet)
@@ -73,7 +86,7 @@ func _mounted_live(dungeon:String)->Dictionary:
 	if not CATALOG.scene_ready(dungeon):return {}
 	var row:Dictionary=_mounted.get(dungeon,{})
 	if row.is_empty() or str(row.site)!=str(CATALOG.approved_site(dungeon).get("site_id","")):return {}
-	for k:String in ["gate","return_marker","entry_marker","exit_gate","entrance","exit_portal"]:
+	for k:String in ["gate","return_marker","entry_marker","exit_gate","entrance","exit_portal","interior"]:
 		if not is_instance_valid(row.get(k)) or not row[k].is_inside_tree():return {}
 	return row
 
@@ -105,14 +118,65 @@ func _prepare(main:Node,game:Node,dungeon:String,slot:int,p:CharacterBody3D)->Di
 	if going_in:return visits.enter_prepare(slot,dungeon,row.site,p.get_instance_id(),to_pad,from_pad,checkpoint)
 	return visits.exit_prepare(slot,dungeon,row.site,p.get_instance_id(),from_pad,checkpoint)
 
+## Native gameplay input dispatch: no public receipt RPC, no caller-supplied
+## reward or actor. Call portal prepare/return first; only if no travel was
+## accepted may the same deliberate input reach the occupied interior.
+func interact_local(main:Node,game:Node,slot:int)->String:
+	var actor:=POLICY.local_actor(main,slot)
+	return _interact_inside(main,game,slot,actor) if actor!=null else ""
+
+func interact_remote(main:Node,game:Node,authenticated_sender:int)->String:
+	var slot:=POLICY.authenticated_remote_slot(main,authenticated_sender)
+	var actor:=POLICY.actor_for_admitted_remote(main,authenticated_sender)
+	return _interact_inside(main,game,slot,actor) if slot>0 and actor!=null else ""
+
+func _interact_inside(main:Node,game:Node,slot:int,actor:CharacterBody3D)->String:
+	if not POLICY.live_host(main) or game!=main.get_node_or_null("/root/Game") or not is_instance_valid(game) or not "jui_conversions" in game:return ""
+	if not game.has_method("wallet_owner") or game.wallet_owner(actor)!=slot:return ""
+	var visit:=visits.active_visit(slot)
+	if visit.is_empty() or not visits.pending_visit(slot).is_empty():return ""
+	if not game.checkpoint_for(slot).is_equal_approx(visit.surface_checkpoint):return ""
+	var dungeon:String=visit.dungeon
+	var row:=_mounted_live(dungeon)
+	if row.is_empty() or row.site!=visit.site:return ""
+	var interior:Node3D=row.interior
+	if not interior.has_method("interact") or actor.get_world_3d()!=interior.get_world_3d() or not actor.is_on_floor() or not _fresh_edge(slot,actor):return ""
+	var key:=combat_visit_key(visit)
+	if key.is_empty() or not interior.has_method("require_campaign_combat") or not interior.has_method("campaign_combat_reward_ready"):return ""
+	# Sticky strict mode before puzzle or final pickup interaction. This
+	# does not block ordinary lever/mirror/bell turns while guards live.
+	interior.require_campaign_combat(key)
+	# Only genuine scene interaction code knows puzzle/arena completion,
+	# proximity, line of sight, floor and the physical asset's pickup.
+	var result:Variant=interior.interact(slot,actor)
+	if not result is String:return ""
+	var tool:=TOOLS.tool_for(dungeon,result)
+	if tool.is_empty():return result
+	# Physical scene pickup already enforced combat before hiding its
+	# tool. Defense-in-depth: a preview or stale visit cannot authorize
+	# inventory even if a scene emits a recognized receipt string.
+	if not interior.campaign_combat_reward_ready(slot,actor,key):return ""
+	if game.jui_conversions.collect_dungeon_tool(slot,dungeon,result):
+		if game.has_signal("wallet_changed"):game.wallet_changed.emit(slot)
+		return result
+	# The same authored item can be examined after a replay; permanent
+	# carried/delivered state never duplicates or reopens the tool.
+	return "tool_already_acquired"
+
 ## Called after the native transport moved the SAME actor on the host.
 ## Actual position/checkpoint must match the prepared transaction before
-## the visit publishes a discovery/return. No recipe grant.
+## the visit publishes a discovery/return. No tool or recipe grant.
 func confirm_native_arrival(main:Node,game:Node,slot:int,token:int)->bool:
 	if not POLICY.live_host(main) or not is_instance_valid(game) or game!=main.get_node_or_null("/root/Game"):return false
 	var seat=main.player(slot)
 	if seat==null or seat.leaving or not is_instance_valid(seat.pet):return false
-	return visits.commit_arrival(slot,token,seat.pet.get_instance_id(),seat.pet.global_position,game.checkpoint_for(slot))
+	if not visits.commit_arrival(slot,token,seat.pet.get_instance_id(),seat.pet.global_position,game.checkpoint_for(slot)):return false
+	var active:=visits.active_visit(slot)
+	if not active.is_empty():
+		var row:=_mounted_live(str(active.dungeon))
+		if not row.is_empty() and row.interior.has_method("require_campaign_combat"):
+			row.interior.require_campaign_combat(combat_visit_key(active))
+	return true
 
 ## A failed/aborted visit never makes an interior position an ordinary
 ## checkpoint. The future native recovery caller must use Game's existing

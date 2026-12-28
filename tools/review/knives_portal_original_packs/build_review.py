@@ -17,6 +17,10 @@ for name,sha in manifest.items():
  assert hashlib.sha256(p.read_bytes()).hexdigest()==sha,f"Changed input requires review: {name}"
 out.mkdir(parents=True)
 for name in manifest:
+ # This standalone art review verifies real source encounter provenance,
+ # but intentionally does not substitute or fake a compiled combat/wallet
+ # package. The mounted room must fail closed with absent/unbound guardian.
+ if name=='scripts/dungeons/dungeon_enemy_encounter.gd':continue
  target=out/name;target.parent.mkdir(parents=True,exist_ok=True)
  if name=='scripts/dungeons/dungeon_catalog.gd':
   # Exact, scoped authoring override only. Production catalog remains untouched.

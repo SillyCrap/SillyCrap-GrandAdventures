@@ -1,0 +1,4 @@
+extends Node
+# No power contest in fixture; deliberately fail if any exempt audio call.
+func play(_name:String,_at:Vector3,_db:float=0.,_pitch:float=1.,_bass:float=0.)->void:
+ push_error("Unreviewed power contest audio called")

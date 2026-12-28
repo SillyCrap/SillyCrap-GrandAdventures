@@ -84,12 +84,27 @@ func _ready()->void:
 	_reward_shrine()
 	_batch_static_review_geometry()
 	set_physics_process(true)
+# Isolated legacy previews retain their visual-only receipt. Campaign
+# callers must arm the same current visit before physical tool pickup.
+const DUNGEON_REWARD_GUARD=preload("res://scripts/dungeons/dungeon_reward_guard.gd")
+var _reward_guard:=DUNGEON_REWARD_GUARD.new()
+func bind_dungeon_encounter(encounter:Node,required:bool=true)->bool:
+	return _reward_guard.bind(encounter,self,"mountain_of_knives",required)
+func require_campaign_combat(visit_key:String="")->void:
+	_reward_guard.require_campaign(visit_key,self,"mountain_of_knives")
+func combat_reward_ready(seat:int=0,actor:Node3D=null)->bool:
+	return _reward_guard.reward_ready(self,"mountain_of_knives",seat,actor)
+func campaign_combat_reward_ready(seat:int,actor:Node3D,visit_key:String)->bool:
+	return _reward_guard.campaign_ready(self,"mountain_of_knives",seat,actor,visit_key)
+
 func begin(seat:int)->bool:
 	if seat<1 or seat>5 or _owner!=0:return false
+	_reward_guard.reset_visit(self,"mountain_of_knives")
 	_owner=seat;_clock=0.;_finished=false
 	_reset_crossings();return true
 func end(seat:int)->bool:
 	if _owner!=seat or seat<=0:return false
+	_reward_guard.reset_visit(self,"mountain_of_knives")
 	_owner=0;_finished=false;_reset_crossings()
 	_clock=0.;_door.position.y=0.;_fan.show();return true
 func _reset_crossings()->void:
@@ -154,6 +169,7 @@ func fall_recovery_position(seat:int,actor:Node3D)->Variant:
 	if not _is_owner(seat,actor):return null
 	var p:=to_local(actor.global_position)
 	if absf(p.x)>15. or p.z< -7. or p.z>49. or p.y>=-2.:return null
+	if _reward_guard.combat_fall(self,"mountain_of_knives",seat,actor):return null
 	_pending_hazard="fall"
 	_first_started=false;_second_started=false
 	return $FirstRefuge.global_position+Vector3.UP*.06 if _first_cleared else entry_position()+Vector3.UP*.06
@@ -171,6 +187,7 @@ func interact(seat:int,actor:Node3D)->String:
 	var ray:=PhysicsRayQueryParameters3D.create(actor.global_position+Vector3.UP*.8,to_global(FAN_POS+Vector3.UP*1.1),GEOM,[actor.get_rid()])
 	var hit:=get_world_3d().direct_space_state.intersect_ray(ray)
 	if not hit.is_empty() and hit.position.distance_to(to_global(FAN_POS+Vector3.UP*1.1))>.65:return ""
+	if not combat_reward_ready(seat,actor):return ""
 	_finished=true;_fan.hide();dungeon_finished.emit(seat,RECEIPT);return RECEIPT
 func _material(c:Color,metal:=0.,rough:=.8,glow:=0.)->StandardMaterial3D:
 	var m:=StandardMaterial3D.new();m.albedo_color=c;m.metallic=metal;m.roughness=rough

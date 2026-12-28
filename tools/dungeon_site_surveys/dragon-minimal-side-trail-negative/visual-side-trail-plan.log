@@ -1,0 +1,19 @@
+actual visual+physical-clear route start cells 4 nodes 6809 road seeds overlapping actual clear grid 98
+35 maxsoft 0 reach 309 path 0
+35 maxsoft 1 reach 2268 path 0
+35 maxsoft 2 reach 3774 path 0
+35 maxsoft 3 reach 4306 path 0
+35 maxsoft 4 reach 4388 path 0
+35 maxsoft 5 reach 4388 path 0
+45 maxsoft 0 reach 309 path 0
+45 maxsoft 1 reach 2288 path 0
+45 maxsoft 2 reach 3790 path 0
+45 maxsoft 3 reach 4322 path 0
+45 maxsoft 4 reach 4404 path 0
+45 maxsoft 5 reach 4404 path 0
+60 maxsoft 0 reach 309 path 0
+60 maxsoft 1 reach 2292 path 0
+60 maxsoft 2 reach 3794 path 0
+60 maxsoft 3 reach 4326 path 0
+60 maxsoft 4 reach 4408 path 0
+60 maxsoft 5 reach 4408 path 0

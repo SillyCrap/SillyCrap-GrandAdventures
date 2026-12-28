@@ -27,4 +27,8 @@ for name in ['review_main.gd','framed_gateway_review.gd','review_net_bridge.gd',
 (out/'tests').mkdir()
 shutil.copyfile(here/'cauldron_review_qa.gd.review',out/'tests/cauldron_review_qa.gd')
 shutil.copyfile(here/'project.godot.review',out/'project.godot')
+(out/'fixture_only').mkdir(exist_ok=True)
+for name in ['anime.gd','jui_grove.gd','power_up.gd','powers.gd','sfx.gd']:
+ shutil.copyfile(here/(name+'.fixture.review'),out/'fixture_only'/name)
+shutil.copyfile(here/'cauldron_combat_reward_qa.tscn.review',out/'tests/cauldron_combat_reward_qa.tscn')
 print("Isolated review built. Native import then run standalone. No campaign edits:",out)

@@ -21,7 +21,7 @@ for name in manifest:
  else:shutil.copyfile(repo/name,target)
 for name in ['review_main.gd','framed_gateway_review.gd','review_net_bridge.gd','weaver_portal_review.tscn']:
  target=out/'review'/name;target.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(here/(name+'.review'),target)
-(out/'tests').mkdir()
+(out/'tests').mkdir(exist_ok=True)
 shutil.copyfile(here/'weaver_portal_qa.gd.review',out/'tests/weaver_portal_qa.gd')
 for name in ['weaver_visual_breath_qa.gd','weaver_cavern_capture.gd']:
  shutil.copyfile(here/(name+'.review'),out/'tests'/name)

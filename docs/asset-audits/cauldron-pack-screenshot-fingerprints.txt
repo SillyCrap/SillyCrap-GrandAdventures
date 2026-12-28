@@ -1,0 +1,6 @@
+ea9eb7fac255c7c245b97b729c06f3c400bf9c4e05d39f3da50f5c3299da2a03  cauldron/pack-wall-final-shots/cauldron-glow-final-halos-off.png
+190cd8c40b1c083a980a7fa9bb0b7b7d28c144b86b7035ec8236d7ea8361526e  cauldron/pack-wall-final-shots/cauldron-glow-final-overview.png
+03c96411dea06a5a14cac73d54cbcea2f6df0d25be91a52b98f0056219c8b31c  cauldron/pack-wall-final-shots/cauldron-glow-final-player.png
+c7be4fbe8aac0e9e293e595c25e51584ad02cbf17e173e70f8c4e60fd2a5623a  cauldron/pack-wall-final-shots/cauldron-glow-final-side.png
+9a2fa245feabe3f2bade3089303c97209b37143473d0df142676328f8a184c1f  cauldron/pack-wall-final-shots/cauldron-pack-honey-ceiling.png
+4c7440033e2969841cda29a93fd0bb042966f2d559a9a6731863f1a76f3ee96b  cauldron/pack-wall-final-shots/cauldron-pack-wall-local-lantern.png

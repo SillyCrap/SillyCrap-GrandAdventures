@@ -1,0 +1,283 @@
+extends Node
+const Bridge=preload("res://review/review_net_bridge.gd")
+const MainScene=preload("res://review/hall_portal_review.tscn")
+var review:Node3D
+var checks:=0
+var fails:=0
+var first_visit_key:=""
+func _ready()->void:run.call_deferred()
+func check(ok:bool,label:String)->void:
+	checks+=1
+	if not ok:fails+=1;push_error("FAIL "+label)
+	else:print("PASS "+label)
+func ticks(n:int)->void:
+	for i in range(n):await get_tree().physics_frame
+func walk_to(p:CharacterBody3D,target:Vector3,max_ticks:=600)->bool:
+	for i in range(max_ticks):
+		var delta:=target-p.global_position;delta.y=0.
+		if delta.length()<.085:
+			p.drive=Vector3.ZERO;await ticks(3);return true
+		p.drive=delta.normalized()
+		await get_tree().physics_frame
+	p.drive=Vector3.ZERO
+	return false
+func wait_reply(client:Node,previous:int)->String:
+	for i in range(180):
+		if client.replies.size()>previous:return client.replies.back()
+		await get_tree().process_frame
+	return "No ENet reply"
+func run()->void:
+	review=MainScene.instantiate();get_tree().root.add_child(review);review.auto_keyboard=false
+	for i in range(180):
+		if review.playing:break
+		await get_tree().physics_frame
+	check(review.playing,"actual reviewed framed portal and genuine Hall interior mounted")
+	if not review.playing:get_tree().quit(1);return
+	var a:CharacterBody3D=review.seats[1].pet
+	var b:CharacterBody3D=review.seats[2].pet
+	check(a.is_on_floor() and b.is_on_floor(),"native capsule bodies grounded")
+	check(review.entrance_gate.structural_mesh.mesh.get_surface_count()==1 and review.exit_gate.structural_mesh.mesh.get_surface_count()==1,"both authentic imported gates")
+	check(review.entrance_gate.membrane.material_override.shader.resource_path=="res://shaders/dungeons/gateway_shadow_vortex.gdshader","actual animated rectangular portal shader")
+	var c1:Vector3=review.game.checkpoint_for(1);var c2:Vector3=review.game.checkpoint_for(2)
+	check(review.deliberate_local(1).begins_with("No interactable"),"distant deliberate input denied")
+	check(await walk_to(a,Vector3(0.,0.,2.8)),"native physical walking arrival at surface pad")
+	await ticks(120)
+	check(review.controller.visits.active_visit(1).is_empty(),"proximity/overlap alone never enters")
+	check(review.deliberate_local(2).begins_with("Denied"),"local input cannot impersonate remote seat")
+	check(review.deliberate_local(1)=="Entered Hall of Mirrors","fresh local deliberate entry")
+	await ticks(10)
+	check(review.controller.visits.active_visit(1).get("dungeon")=="hall_of_mirrors","actual native arrival committed")
+	first_visit_key=review.controller.combat_visit_key(review.controller.visits.active_visit(1))
+	check(not first_visit_key.is_empty(),"transient authenticated visit key")
+	check(review.controller.visits.discovered_ids(1)==["hall_of_mirrors"] and review.controller.visits.discovered_ids(2).is_empty(),"local seat discovery isolated")
+	check(review.game.checkpoint_for(1)==c1 and review.save_review_position(1)==c1,"surface checkpoint saved while inside")
+	check(review.controller.visits.active_visit(2).is_empty() and review.game.checkpoint_for(2)==c2,"other seat unchanged")
+	check(not review.controller.unmount_if_clear("hall_of_mirrors"),"occupied interior cannot stream away")
+	# Early return always possible before solving or granting anything.
+	check(review.deliberate_local(1)=="Returned to the exact surface pad","early deliberate return")
+	await ticks(10)
+	check(a.global_position.distance_to(Vector3(0.,0.,2.8))<.22 and review.controller.visits.active_visit(1).is_empty(),"native floor-safe original return")
+	check(review.receipt_by_seat.is_empty() and review.game.jui_conversions.row(1).tools.is_empty(),"leaving unfinished never awards receipt or tool")
+	check(review.deliberate_local(1)=="Entered Hall of Mirrors","repeat visit after early exit")
+	var fresh=review.controller.combat_visit_key(review.controller.visits.active_visit(1))
+	check(fresh!=first_visit_key and not fresh.is_empty(),"repeat same seat and room gets distinct authenticated visit token")
+	var stale=review.Combat.new();review.interior_root.add_child(stale)
+	check(stale.begin_visit(first_visit_key,"hall_of_mirrors",true,review.interior_root,{1:a},stale.reviewed_arenas("hall_of_mirrors")),"genuine old-token adapter exists")
+	check(not review.interior_root.bind_dungeon_encounter(stale,true),"same room and exact actor cannot bind stale prior visit guard")
+	stale.end_visit();stale.queue_free()
+	check(not review.interior_root.bind_dungeon_encounter(null,false),"campaign cannot silently downgrade to preview")
+	await ticks(10)
+	# Deliberately walk off a real platform edge into the authored ravine.
+	# Host recovery checks the genuine landing pad before moving same actor.
+	var old_fall:int=review.fall_recoveries
+	check(await walk_to(a,review.interior_root.to_global(Vector3(4.5,0.,1.6))),"native walk to guarded arrival platform edge")
+	a.drive=Vector3.RIGHT;a.jump_requested=true
+	for i in range(240):
+		if review.fall_recoveries>old_fall:break
+		await get_tree().physics_frame
+	a.drive=Vector3.ZERO;await ticks(10)
+	check(review.fall_recoveries==old_fall+1,"native jumping fall recovered to real interior entry")
+	check(a.global_position.distance_to(review.interior_root.get_node("EntryMarker").global_position)<.25,"physical safe entry recovery")
+	check(review.controller.visits.active_visit(1).get("dungeon")=="hall_of_mirrors" and review.game.checkpoint_for(1)==c1,"fall recovery retains active visit and surface checkpoint")
+	# Interior-specific real puzzle route is populated after scene handoff.
+	# Native movement and deliberate input only; no scripted completion call.
+	await solve_actual_hall(a)
+	if fails>0:print("HALT local failures before remote");get_tree().quit(1);return
+	check(review.receipt_by_seat.has(1) and review.game.jui_conversions.row(1).tools=={"hall_optical_tool":"carried"} and review.game.grants==1,"actual puzzle plus combat physical pickup gives P1 exactly one wallet tool")
+	check(not review.receipt_by_seat.has(2) and review.game.jui_conversions.row(2).tools.is_empty(),"P2 not assigned P1 receipt or tool")
+	var entry:Vector3=review.interior_root.get_node("EntryMarker").global_position
+	var completed_guard:Node=review.guard
+	var completed_key:String=review.controller.combat_visit_key(review.controller.visits.active_visit(1))
+	check(completed_guard.may_claim_reward(),"actual completed guard belongs to first current visit")
+	check(await walk_return(a),"native physical return approach through genuine chamber")
+	check(review.deliberate_local(1)=="Returned to the exact surface pad","completed Hall return")
+	check(not completed_guard.active and completed_guard.actors.is_empty() and review.interior_root._tool.visible,"actual completed guard and tool reset on ordinary exit before next seat")
+	await ticks(10)
+	check(review.game.checkpoint_for(1)==c1 and review.controller.visits.active_visit(1).is_empty(),"completed return checkpoint unchanged")
+	# Actual ENet transport + seat derived from server-authenticated sender.
+	var host_root:=Node.new();host_root.name="HostPeer";get_tree().root.add_child(host_root)
+	var guest_root:=Node.new();guest_root.name="GuestPeer";get_tree().root.add_child(guest_root)
+	var server_api:=MultiplayerAPI.create_default_interface()
+	var client_api:=MultiplayerAPI.create_default_interface()
+	get_tree().set_multiplayer(server_api,host_root.get_path());get_tree().set_multiplayer(client_api,guest_root.get_path())
+	var server:=ENetMultiplayerPeer.new();var client:=ENetMultiplayerPeer.new()
+	var port:=27890
+	check(server.create_server(port,4)==OK,"native ENet host started")
+	server_api.multiplayer_peer=server
+	var h:=Bridge.new();h.name="Bridge";h.host=true;h.review=review;host_root.add_child(h)
+	var g:=Bridge.new();g.name="Bridge";guest_root.add_child(g)
+	check(client.create_client("127.0.0.1",port)==OK,"native ENet guest started")
+	client_api.multiplayer_peer=client
+	for i in range(300):
+		if client.get_connection_status()==MultiplayerPeer.CONNECTION_CONNECTED and server_api.get_peers().size()==1:break
+		await get_tree().process_frame
+	var sender:=client.get_unique_id()
+	check(sender>1 and server_api.get_peers().has(sender),"actual admitted transport connection identified")
+	check(await walk_to(b,Vector3(0.,0.,2.8)),"remote seat native physical approach")
+	var prev:int=g.replies.size();g.request_deliberate_interaction.rpc_id(1)
+	var denied:=await wait_reply(g,prev)
+	check(denied.begins_with("Denied"),"unadmitted real ENet sender denied")
+	review.net.guests[sender]={"slot":2,"blocked":false}
+	prev=g.replies.size();g.request_deliberate_interaction.rpc_id(1)
+	var blocked:=await wait_reply(g,prev)
+	check(blocked!="Entered Hall of Mirrors", "occupied physical surface return pad rejects travel")
+	check(await walk_to(a,Vector3(-3.,0.,5.)), "other seat physically clears return pad")
+	prev=g.replies.size();g.request_deliberate_interaction.rpc_id(1)
+	var admitted:=await wait_reply(g,prev)
+	print("admitted reply: ",admitted)
+	check(admitted=="Entered Hall of Mirrors","admitted actual ENet sender enters only owned seat")
+	await ticks(10)
+	check(review.controller.visits.active_visit(2).get("dungeon")=="hall_of_mirrors" and review.controller.visits.active_visit(1).is_empty(),"host remote seat isolation")
+	check(review.game.checkpoint_for(2)==c2 and review.save_review_position(2)==c2,"remote surface checkpoint stays authoritative")
+	check(review.deliberate_local(1).begins_with("Chamber occupied"),"active remote seat owns the physical chamber until exit")
+	await solve_actual_hall(b,true,g)
+	check(review.receipt_by_seat.has(2) and review.game.jui_conversions.row(2).tools=={"hall_optical_tool":"carried"} and review.game.grants==2,"actual authenticated remote puzzle+combat receipt gives P2 only one tool")
+	check(await walk_return(b),"remote native actual return walk")
+	prev=g.replies.size();g.request_deliberate_interaction.rpc_id(1)
+	check(await wait_reply(g,prev)=="Returned to the exact surface pad","native ENet remote physical return")
+	await ticks(10)
+	check(review.game.checkpoint_for(2)==c2 and review.controller.visits.active_visit(2).is_empty(),"remote checkpoint unchanged")
+	# Reset/disconnect recovery: actual existing checkpoint pad, no new grant.
+	check(await walk_to(b,Vector3(3.,0.,5.)),"remote seat physically clears surface return pad")
+	check(await walk_to(a,Vector3(0.,0.,2.8)),"local approaches for recovery proof")
+	check(review.deliberate_local(1)=="Entered Hall of Mirrors","local enters before recovery")
+	check(review.controller.combat_visit_key(review.controller.visits.active_visit(1))!=completed_key and not review.interior_root.campaign_combat_reward_ready(1,a,completed_key) and not review.interior_root.combat_reward_ready(1,a),"same previously rewarded seat cannot reuse completed guard or old current token")
+	check(review.recover_review_checkpoint(1),"native checkpoint recovery confirmed by controller")
+	await ticks(10)
+	check(a.global_position.distance_to(c1)<.22 and review.controller.visits.active_visit(1).is_empty(),"real recover clears visit only at prior pad")
+	server.close();client.close()
+	print("HALL ACTIVE PORTAL ",checks-fails,"/",checks," checks passed")
+	get_tree().quit(0 if fails==0 else 1)
+func walk_hall(p:CharacterBody3D,x:float,z:float)->bool:
+	return await walk_to(p,review.interior_root.to_global(Vector3(x,0.,z)))
+func interact_hall(remote:bool,bridge:Node)->String:
+	if not remote:return review.deliberate_local(1)
+	var prev:int=bridge.replies.size()
+	bridge.request_deliberate_interaction.rpc_id(1)
+	return await wait_reply(bridge,prev)
+func solve_actual_hall(p:CharacterBody3D,remote:=false,bridge:Node=null)->void:
+	check(await walk_hall(p,0.,9.8),"walk native arrival bridge to first mirror")
+	for i in range(2):
+		check(await interact_hall(remote,bridge)=="mirror_turned","first mirror actual deliberate rotation")
+		await ticks(5)
+	for pt in [Vector2(2.0,12.0),Vector2(6.1,12.0)]:
+		check(await walk_hall(p,pt.x,pt.y),"physical central bridge path to violet mirror")
+	for i in range(2):
+		check(await interact_hall(remote,bridge)=="mirror_turned","third mirror actual deliberate rotation")
+		await ticks(5)
+	for pt in [Vector2(6.55,14.1),Vector2(8.,14.1),Vector2(8.,20.8)]:
+		check(await walk_hall(p,pt.x,pt.y),"native side bridge path")
+	check(await interact_hall(remote,bridge)=="mirror_turned","fourth mirror actual deliberate rotation")
+	await ticks(5)
+	check(await walk_hall(p,2.0,23.0),"walk physical receiver island to second mirror")
+	check(await interact_hall(remote,bridge)=="mirror_turned","second mirror actual deliberate rotation")
+	await ticks(150)
+	for pt in [Vector2(2.,25.3),Vector2(0.,26.8),Vector2(0.,31.1)]:
+		check(await walk_hall(p,pt.x,pt.y),"walk physical open portcullis route")
+	var slot:int=2 if remote else 1
+	check(await interact_hall(remote,bridge)=="" and review.interior_root._tool.visible and review.game.jui_conversions.row(slot).tools.is_empty(),"actual solved physical pickup denied while campaign encounter absent; item visible")
+	check(review.attach_review_combat(slot),"genuine current-visit authorized guardian binding")
+	check(await walk_hall(p,0.,26.8),"return through actual opened portcullis to trigger guardians")
+	await ticks(150)
+	check(review.guard.actors.size()==2 and not review.guard.may_claim_reward(),"real authored active guardian pack")
+	check(await walk_hall(p,0.,31.1),"physical approach to tool while guardians live")
+	check(await interact_hall(remote,bridge)=="" and review.interior_root._tool.visible and review.game.jui_conversions.row(slot).tools.is_empty(),"actual live guardians block physical hide and wallet grant")
+	check(await walk_hall(p,0.,26.8),"physical return to receiver combat island")
+	await fight_actual_guardians(p)
+	check(review.guard.may_claim_reward(),"real source enemies defeated in current authorized visit")
+	check(await walk_hall(p,0.,26.8) and await walk_hall(p,0.,31.1),"walk back through actual gate to physical tool")
+	check(await interact_hall(remote,bridge)=="hall_mirror_optical_tool_preview" and not review.interior_root._tool.visible,"actual earned pickup emits one legitimate receipt and hides tool")
+	check(await interact_hall(remote,bridge)=="" and review.game.jui_conversions.row(slot).tools.size()==1,"repeat deliberate pickup cannot duplicate wallet")
+func walk_return(p:CharacterBody3D)->bool:
+	for pt in [Vector2(0.,26.8),Vector2(2.,25.3),Vector2(2.,21.0),Vector2(0.,20.0),Vector2(0.,15.1),Vector2(2.,14.0),Vector2(2.,11.),Vector2(0.,9.8),Vector2(0.,1.6)]:
+		if not await walk_hall(p,pt.x,pt.y):return false
+	return true
+
+# Read-only native capsule planner for the test walker, not production AI.
+# It guides physical movement around actual receiver/camera props.
+const GRID:=.35
+var clearance:Dictionary={}
+func local_clear(p:CharacterBody3D,at:Vector2)->bool:
+	if clearance.has(at):return clearance[at]
+	var room:Node3D=review.interior_root
+	var pos=room.to_global(Vector3(at.x,0,at.y))
+	var excludes:Array[RID]=[p.get_rid()]
+	for actor in review.guard.actors.values():
+		if is_instance_valid(actor):excludes.append(actor.get_rid())
+	var space=room.get_world_3d().direct_space_state
+	var hit:=space.intersect_ray(PhysicsRayQueryParameters3D.create(pos+Vector3.UP*.45,pos-Vector3.UP*.45,1,excludes))
+	if hit.is_empty() or absf(hit.position.y-pos.y)>.12 or hit.normal.y<.72:
+		clearance[at]=false;return false
+	var cap=CapsuleShape3D.new();cap.radius=.335;cap.height=1.25
+	var q=PhysicsShapeQueryParameters3D.new();q.shape=cap;q.collision_mask=1;q.exclude=excludes;q.transform=Transform3D(Basis.IDENTITY,hit.position+Vector3.UP*.66)
+	var ok=space.intersect_shape(q,1).is_empty();clearance[at]=ok
+	return ok
+func line_clear(p:CharacterBody3D,a:Vector2,b:Vector2)->bool:
+	for t in [.25,.50,.75,1.]:
+		if not local_clear(p,a.lerp(b,t)):return false
+	return true
+func node_at(k:Vector2i)->Vector2:return Vector2(-10.5,20.)+Vector2(k)*GRID
+func graph_walk(p:CharacterBody3D,target:Vector2)->bool:
+	clearance.clear()
+	var loc:Vector3=review.interior_root.to_local(p.global_position);var src=Vector2(loc.x,loc.z)
+	var starts:Array[Vector2i]=[];var ends={}
+	for x in range(61):
+		for z in range(24):
+			var k=Vector2i(x,z);var v=node_at(k)
+			if v.distance_to(src)<.72 and local_clear(p,v) and line_clear(p,src,v):starts.append(k)
+			if v.distance_to(target)<.56 and local_clear(p,v) and line_clear(p,v,target):ends[k]=true
+	if starts.is_empty() or ends.is_empty():
+		print("review graph missing endpoints ",src," -> ",target," starts ",starts.size()," ends ",ends.size());return false
+	var seen={};var prev={};var queue:Array[Vector2i]=[]
+	starts.sort_custom(func(a,b):return node_at(a).distance_to(src)<node_at(b).distance_to(src))
+	for k in starts:seen[k]=true;prev[k]=k;queue.append(k)
+	var index=0;var end=Vector2i(-1,-1)
+	while index<queue.size():
+		var k=queue[index];index+=1
+		if ends.has(k):end=k;break
+		for offset in [Vector2i(1,0),Vector2i(-1,0),Vector2i(0,1),Vector2i(0,-1),Vector2i(1,1),Vector2i(-1,-1),Vector2i(1,-1),Vector2i(-1,1)]:
+			var n=k+offset
+			if n.x<0 or n.x>=61 or n.y<0 or n.y>=24 or seen.has(n):continue
+			if not local_clear(p,node_at(n)) or not line_clear(p,node_at(k),node_at(n)):continue
+			seen[n]=true;prev[n]=k;queue.append(n)
+	if end.x<0:print("review graph no route ",src," -> ",target," nodes ",seen.size());return false
+	var path:Array[Vector2]=[target]
+	while true:
+		path.push_front(node_at(end))
+		if prev[end]==end:break
+		end=prev[end]
+	for v in path:
+		if not await walk_hall(p,v.x,v.y):return false
+	return true
+func rear_clear(p:CharacterBody3D)->bool:
+	return await graph_walk(p,Vector2(0.,26.8))
+func fight_actual_guardians(p:CharacterBody3D)->void:
+	var guard=review.guard
+	for id in [0,1]:
+		var target:Node3D=guard.actors[id]
+		p.ram_enabled=true
+		# Choose an actual native floor stand-off near the moving source enemy.
+		# Graph only locates a physical path; all accepted ram hits still come
+		# from the body's real slide collision contact in the review actor.
+		for attempt in 4:
+			if target.life<=0 or p.death_active:break
+			var t:Vector3=review.interior_root.to_local(target.global_position)
+			var goal=Vector2(t.x,t.z)
+			var marched=false
+			for off in [Vector2(0,1.),Vector2(-1.,0),Vector2(1.,0),Vector2(0,-1.)]:
+				if await graph_walk(p,goal+off):marched=true;break
+			print("guardian ",id," actual route stand-off ",marched," at ",p.global_position," enemy ",target.global_position)
+			for i in range(180):
+				if target.life<=0 or p.death_active:break
+				var delta:=target.global_position-p.global_position;delta.y=0.
+				p.drive=delta.normalized()
+				await get_tree().physics_frame
+			p.drive=Vector3.ZERO
+		p.ram_enabled=false;p.drive=Vector3.ZERO
+		await ticks(6)
+		if id==0:
+			check(target.life==0 and not guard.may_claim_reward(),"one actually defeated, one surviving guard blocks the receipt")
+			check(await rear_clear(p),"walk clear real receiver path toward second guardian")
+	print("fight ended native contacts ",p.physical_rams," at ",p.global_position," health ",guard.health," lives ",guard.actors[0].life,",",guard.actors[1].life)
+	check(p.physical_rams>=6,"native body slide contacts dispatched actual source ram damage; contacts "+str(p.physical_rams))
+	check(await rear_clear(p),"walk actual receiver floor back to center after combat")

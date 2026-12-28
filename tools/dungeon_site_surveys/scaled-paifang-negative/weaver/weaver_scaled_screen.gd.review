@@ -1,0 +1,182 @@
+extends SceneTree
+const P=preload("res://scripts/land/plants.gd")
+const R=preload("res://scripts/land/rocks.gd")
+const I=preload("res://scripts/land/ice.gd")
+const FACES=preload("res://scripts/land/collision_faces.gd")
+const REG=Rect2(156,-355,44,50)
+var cache={}
+var gate_scale:float=0.85
+var suffix: String=""
+var tr=[]
+var native
+var world:Node3D
+var space:PhysicsDirectSpaceState3D
+func _initialize():call_deferred("run")
+func exact_mesh(kind:String,seed_:int)->ArrayMesh:
+ var key=kind+str(seed_)
+ if cache.has(key):return cache[key]
+ var m:ArrayMesh
+ match kind:
+  "crag":m=R.crag(seed_)
+  "spire":m=R.spire(seed_)
+  "boulder":m=R.boulder(seed_)
+  "bank stone":m=R.bank(seed_)
+  "slab":m=R.slab(seed_)
+  "pine":m=P.pine(seed_)
+  "tall pine":m=P.tall_pine(seed_)
+  "leaning pine":m=P.leaner(seed_)
+  "blossom":m=P.spreading(seed_,P.BLOSSOM)
+  "leafy":m=P.spreading(seed_,P.LEAFY)
+  "willow":m=P.willow(seed_)
+  "bamboo":m=P.bamboo(seed_)
+  "snag":m=P.snag(seed_)
+  "log":m=P.log_(seed_)
+  "stump":m=P.stump(seed_)
+  "bush":m=P.bush(seed_,P.BUSH if seed_%3 else P.LEAFY)
+  "dry bush":m=P.bush(seed_,P.TWIGS)
+  "vines":m=P.vines(seed_)
+  "cornice":m=R.cornice(seed_)
+  "snow bank":m=R.heap(seed_)
+  "drift":m=R.heap(seed_+5)
+  "icicles":m=I.icicles(seed_)
+  _:return null
+ cache[key]=m
+ return m
+# Exact original triangle clipping against the conservative gate/approach box.
+func clip_poly(poly:PackedVector3Array,axis:int,plane:float,sign_:float)->PackedVector3Array:
+ var out=PackedVector3Array()
+ if poly.is_empty():return out
+ var prev=poly[-1];var pv:float=(prev[axis]-plane)*sign_
+ for pt in poly:
+  var d:float=(pt[axis]-plane)*sign_
+  if (pv>=0.)!=(d>=0.):out.append(prev.lerp(pt,pv/(pv-d)))
+  if d>=0.:out.append(pt)
+  prev=pt;pv=d
+ return out
+func triangles_hit(m:Mesh,tf:Transform3D,box:AABB)->bool:
+ for surface in m.get_surface_count():
+  var arrays=m.surface_get_arrays(surface);var vs:PackedVector3Array=arrays[Mesh.ARRAY_VERTEX]
+  var index=arrays[Mesh.ARRAY_INDEX];var count=vs.size() if index==null or index.is_empty() else index.size()
+  for k in range(0,count-2,3):
+   var a:Vector3=tf*vs[k if index==null or index.is_empty() else index[k]]
+   var b:Vector3=tf*vs[k+1 if index==null or index.is_empty() else index[k+1]]
+   var c:Vector3=tf*vs[k+2 if index==null or index.is_empty() else index[k+2]]
+   var bounds=AABB(a,Vector3.ZERO).expand(b).expand(c)
+   if not bounds.grow(.0001).intersects(box):continue
+   var poly=PackedVector3Array([a,b,c])
+   for axis in 3:
+    poly=clip_poly(poly,axis,box.position[axis],1.)
+    if poly.is_empty():break
+    poly=clip_poly(poly,axis,box.end[axis],-1.)
+    if poly.is_empty():break
+   if not poly.is_empty():return true
+ return false
+func add_native_mesh(m:Mesh,xf:Transform3D)->void:
+ var body=StaticBody3D.new();world.add_child(body);body.transform=xf
+ var shape=ConcavePolygonShape3D.new();shape.set_faces(FACES.extract(m));var cs=CollisionShape3D.new();cs.shape=shape;body.add_child(cs)
+func floor_at(p:Vector2)->Dictionary:
+ return space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(p.x,240,p.y),Vector3(p.x,-150,p.y),1))
+func run():
+ gate_scale=float(OS.get_cmdline_user_args()[0]);suffix=str(int(round(gate_scale*100.)))
+ native=load("res://assets/land/high_mountain.res");native.ours()
+ world=Node3D.new();root.add_child(world)
+ var cells=0
+ for pair in native.cells:
+  var m:Mesh=pair[0];var a=m.get_aabb()
+  if REG.grow(24).intersects(Rect2(a.position.x,a.position.z,a.size.x,a.size.z)):
+   add_native_mesh(m,Transform3D.IDENTITY);cells+=1
+ for kind in native.strewn:
+  if kind in ["grass","winter grass","flowers","plumes","fern","reeds","stones","pebbles","cobbles","litter"]:continue
+  for row in native.strewn[kind]:
+   for item in row[2]:
+    var t:Transform3D=item[0]
+    if not REG.grow(12).has_point(Vector2(t.origin.x,t.origin.z)):continue
+    var m=exact_mesh(kind,int(row[0])+30)
+    if not m:printerr("UNHANDLED ",kind);continue
+    tr.append([kind,t,m])
+ print("Exact authored vegetation/rock visual mesh rows ",tr.size()," variants ",cache.size()," original cells ",cells)
+ for i in 3:await physics_frame
+ space=world.get_world_3d().direct_space_state
+ var src=[]
+ for xi in range(650,688,1):
+  for zi in range(-1380,-1335,1):
+   var p=Vector2(xi*.25,zi*.25)
+   if p.x<161.:continue
+   if p.distance_to(Geometry2D.get_closest_point_to_segment(p,Vector2(130,-290),Vector2(150,-335)))<12.:continue
+   if p.distance_to(Geometry2D.get_closest_point_to_segment(p,Vector2(150,-335),Vector2(95,-372)))<12.:continue
+   var f=floor_at(p)
+   if f.is_empty() or f.normal.y<.86:continue
+   for yaw_deg in range(250,331,5):
+    var yaw=deg_to_rad(yaw_deg)
+    var right=Vector2(cos(yaw),-sin(yaw));var front=Vector2(sin(yaw),cos(yaw))
+    var high:float=-INF;var low:float=INF;var ok=true
+    for iz in [-1.251214,-.8,0.,.8,1.4,1.940001]:
+     if not ok:break
+     for ix in [-4.437099,-3.3,-2.2,-1.1,0.,1.1,2.2,3.3,4.43759]:
+      var h=floor_at(p+right*ix*gate_scale+front*iz*gate_scale)
+      if h.is_empty() or h.normal.y<.78:ok=false;break
+      high=maxf(high,h.position.y);low=minf(low,h.position.y)
+      if high-low>1.38:ok=false;break
+    if not ok:continue
+    for depth in [2.35*gate_scale,2.6*gate_scale,2.9*gate_scale,3.2*gate_scale,3.25]:
+     for lateral in [-.65*gate_scale,0.,.65*gate_scale]:
+      var ret_at=p+front*depth+right*lateral
+      var ret=floor_at(ret_at)
+      if ret.is_empty() or ret.normal.y<.78 or absf(ret.position.y-f.position.y)>.60:continue
+      var ret_ok=true
+      for off in [Vector2(.44,0),Vector2(-.44,0),Vector2(0,.44),Vector2(0,-.44),Vector2(.31,.31),Vector2(.31,-.31),Vector2(-.31,.31),Vector2(-.31,-.31)]:
+       var h=floor_at(ret_at+off)
+       if h.is_empty() or h.normal.y<.78 or absf(h.position.y-ret.position.y)>.18:ret_ok=false;break
+      if ret_ok:src.append([high-low,0.,0.,str(p),f.position.y,yaw_deg,str(ret.position),depth,lateral])
+ print("Weaver original sealed east-fringe scaled gate terrain candidate orientations/pads ",src.size())
+ var good=[]
+ var failures={}
+ var gate_cache={}
+ var extra=[]
+ src.sort_custom(func(a,b):return a[0]<b[0])
+ for row in src:
+  var p=Vector2(float(row[3].get_slice(",",0).trim_prefix("(")),float(row[3].get_slice(",",1).trim_suffix(")")))
+  var xf=Transform3D(Basis(Vector3.UP,deg_to_rad(row[5])),Vector3(p.x,row[4],p.y))
+  var hit=[];var hit_records=[]
+  var gate=AABB(Vector3(-4.437099,-1.0,-1.251214)*gate_scale,Vector3(8.874689,6.40,3.191215)*gate_scale)
+  var approach=AABB(Vector3(float(row[8])-.66,-.65,1.940001*gate_scale),Vector3(1.32,2.7,float(row[7])-1.940001*gate_scale+.75))
+  var ck=str(row[3])+":"+str(row[5])
+  if not gate_cache.has(ck):
+   var gate_hits=[]
+   for thing in tr:
+    if Vector2(thing[1].origin.x,thing[1].origin.z).distance_to(p)>15.:continue
+    var local:Transform3D=xf.affine_inverse()*thing[1]
+    var box:AABB=local*thing[2].get_aabb()
+    if gate.intersects(box) and triangles_hit(thing[2],local,gate):gate_hits.append([thing[0],str(thing[1])])
+    if gate_hits.size()>0:break
+   for e in extra:
+    var n=e[1];var a=AABB(Vector3(n[0],n[1],n[2]),Vector3(n[3],n[4],n[5]))
+    if gate.intersects(xf.affine_inverse()*a):gate_hits.append(["authored_extra_"+e[0],str(a)])
+    if gate_hits.size()>0:break
+   gate_cache[ck]=gate_hits
+  hit=gate_cache[ck].duplicate()
+  if hit.size()>0:continue
+  for thing in tr:
+   if Vector2(thing[1].origin.x,thing[1].origin.z).distance_to(p)>15.:continue
+   var local:Transform3D=xf.affine_inverse()*thing[1]
+   var box:AABB=local*thing[2].get_aabb()
+   var h=[thing[0],str(thing[1])]
+   if approach.intersects(box) and triangles_hit(thing[2],local,approach) and h not in hit:hit.append(h)
+   if hit.size()>0:break
+  if hit.size()>0:continue
+  for e in extra:
+   var n=e[1];var a=AABB(Vector3(n[0],n[1],n[2]),Vector3(n[3],n[4],n[5]))
+   var h=["authored_extra_"+e[0],str(a)]
+   if approach.intersects(xf.affine_inverse()*a) and h not in hit:hit.append(h)
+   if hit.size()>0:break
+  if hit.size()>0:continue
+  var allowed=true
+  for h in hit:
+   if h[0] not in ["drift","snow bank","dry bush","bush"]:allowed=false;break
+  if allowed and hit.is_empty():good.append([hit.size(),row,hit])
+ print("Exact zero major scatter/ordinary-soft overlap orientation/pads ",good.size()," unique gate volumes tested ",gate_cache.size())
+ print("Exact mesh triangle gate/approach candidates ",good.size()," hits ",failures)
+ good.sort_custom(func(a,b):return a[0]<b[0] or (a[0]==b[0] and a[1][0]<b[1][0]))
+ for row in good.slice(0,15):print(row[0], " ",row[1].slice(0,7)," ",row[2])
+ FileAccess.open("res://weaver_scaled_"+suffix+"_clear.json",FileAccess.WRITE).store_string(JSON.stringify(good))
+ quit()

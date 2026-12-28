@@ -72,7 +72,7 @@ func run()->void:
 	# Interior-specific real puzzle route is populated after scene handoff.
 	# Native movement and deliberate input only; no scripted completion call.
 	await solve_actual_hall(a)
-	check(review.receipt_by_seat.has(1),"actual puzzle completion receipt recorded for P1")
+	check(review.receipt_by_seat.is_empty() and review.interior_root._tool.visible,"guarded Hall physical tool stays in room without actual combat")
 	check(not review.receipt_by_seat.has(2),"P2 not assigned P1 receipt")
 	var entry:Vector3=review.interior_root.get_node("EntryMarker").global_position
 	check(await walk_return(a),"native physical return approach through genuine chamber")
@@ -116,7 +116,7 @@ func run()->void:
 	check(review.game.checkpoint_for(2)==c2 and review.save_review_position(2)==c2,"remote surface checkpoint stays authoritative")
 	check(review.deliberate_local(1).begins_with("Chamber occupied"),"active remote seat owns the physical chamber until exit")
 	await solve_actual_hall(b,true,g)
-	check(review.receipt_by_seat.has(2),"actual completed remote Hall receipt")
+	check(review.receipt_by_seat.is_empty() and review.interior_root._tool.visible,"guarded remote Hall cannot grant receipt without actual encounter")
 	check(await walk_return(b),"remote native actual return walk")
 	prev=g.replies.size();g.request_deliberate_interaction.rpc_id(1)
 	check(await wait_reply(g,prev)=="Returned to the exact surface pad","native ENet remote physical return")
@@ -158,7 +158,7 @@ func solve_actual_hall(p:CharacterBody3D,remote:=false,bridge:Node=null)->void:
 	await ticks(150)
 	for pt in [Vector2(2.,25.3),Vector2(0.,26.8),Vector2(0.,31.1)]:
 		check(await walk_hall(p,pt.x,pt.y),"walk physical open portcullis route")
-	check(await interact_hall(remote,bridge)=="hall_mirror_optical_tool_preview","genuine earned tool preview receipt")
+	check(await interact_hall(remote,bridge)=="" and review.interior_root._open and not review.interior_root._finished,"physical optics completed; guarded tool pickup denied without actual encounter")
 func walk_return(p:CharacterBody3D)->bool:
 	for pt in [Vector2(0.,26.8),Vector2(2.,25.3),Vector2(2.,21.0),Vector2(0.,20.0),Vector2(0.,15.1),Vector2(2.,14.0),Vector2(2.,11.),Vector2(0.,9.8),Vector2(0.,1.6)]:
 		if not await walk_hall(p,pt.x,pt.y):return false

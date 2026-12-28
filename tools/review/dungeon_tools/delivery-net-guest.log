@@ -1,0 +1,17 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS actual protocol8 auth installed
+PASS guest sees only its own unlocked recipe and berries
+PASS guest sends delivery while far (host rejects)
+PASS other seat tool request harmless
+PASS guest explicit nearby Doc handover
+PASS in flight repeat denied
+PASS delivery does not consume berries or unlock unapproved recipe
+PASS repeat after acknowledgement checked by host
+PASS guest sends serial-bound craft
+PASS guest duplicate while in flight refused
+PASS guest equips crafted charge
+PASS forged kind activation refused
+PASS guest emits one equipped-charge use
+PASS guest receives exact post-use projection
+GUEST JUI LAN QA complete checks 14

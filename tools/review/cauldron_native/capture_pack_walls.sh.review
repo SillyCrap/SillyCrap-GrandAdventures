@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+set -eu
+cd "$(dirname "$0")"
+mkdir -p pack-wall-final-shots xdg-cavern/{data,cache,config}
+P=39192
+AUTH="$(mktemp)"
+xauth -f "$AUTH" add "127.0.0.1:$P" MIT-MAGIC-COOKIE-1 "$(mcookie)"
+Xorg ":$P" -config "$PWD/dummy.conf" -auth "$AUTH" -noreset -listen tcp -nolisten unix -logfile "$PWD/pack-wall-final-xorg.log" > pack-wall-final-xorg-stdout.log 2>&1 &
+XP=$!; trap 'kill "$XP" 2>/dev/null||true; rm -f "$AUTH"' EXIT
+sleep 2
+LP_NUM_THREADS=2 DISPLAY="127.0.0.1:$P.0" XAUTHORITY="$AUTH" XDG_CONFIG_HOME="$PWD/xdg-cavern/config" XDG_DATA_HOME="$PWD/xdg-cavern/data" XDG_CACHE_HOME="$PWD/xdg-cavern/cache" timeout 360 godot --disable-vsync --audio-driver Dummy --rendering-method gl_compatibility --resolution 1280x720 --path "$PWD/pack-wall-fixture" -s native_capture.gd -- "$PWD/pack-wall-final-shots" > pack-wall-final-render.log 2>&1

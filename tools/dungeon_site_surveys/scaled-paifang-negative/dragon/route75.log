@@ -1,0 +1,9 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+Native authored hero model stiffles AABB [P: (-0.328803, -0.858131, -0.949311), S: (0.689022, 1.715096, 1.900953)]
+Native authored hero model larry AABB [P: (-0.340365, -0.951515, -0.906701), S: (0.682885, 1.901987, 1.813589)]
+Native forest triangle conservative blockers 35
+Native terrain cells 28 exact scatter solids 202 original guard strips 16
+Graph reached 3867 samples / queried 4975 using both authentic model collider dimensions
+CONNECTED_SCALED_OPTIONS 0
+NO_CONNECTED_CANDIDATE

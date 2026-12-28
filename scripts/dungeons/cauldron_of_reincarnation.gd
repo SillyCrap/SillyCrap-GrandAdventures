@@ -10,12 +10,6 @@ const ROCK_N=preload("res://assets/textures/painted/rock_n.png")
 const STONE=preload("res://assets/textures/painted/cobbles.png")
 const STONE_N=preload("res://assets/textures/painted/cobbles_n.png")
 const GATE=preload("res://assets/models/kit/dock_gate.glb")
-const BOULDERS=preload("res://assets/models/kit/boulders.glb")
-const ROCKS:Array[PackedScene]=[
-	preload("res://assets/models/kit/rocks_a.glb"),
-	preload("res://assets/models/kit/rocks_b.glb"),
-	preload("res://assets/models/kit/rocks_c.glb"),
-	preload("res://assets/models/kit/rocks_d.glb")]
 const PATH=preload("res://assets/shared/world_detail/stony_dirt_path_color.webp")
 const PATH_N=preload("res://assets/shared/world_detail/stony_dirt_path_normal.webp")
 const PATH_R=preload("res://assets/shared/world_detail/stony_dirt_path_roughness.webp")
@@ -28,8 +22,17 @@ const CAULDRON_POOL=preload("res://shaders/dungeons/cauldron_honey_pool.gdshader
 const REAL_OOZE=preload("res://shaders/honey_ooze.gdshader")
 const CAULDRON_HAZE=preload("res://shaders/dungeons/cauldron_honey_haze.gdshader")
 const DRAGON_RELIEF=preload("res://assets/models/dungeons/reincarnation_dragon_relief.glb")
-const BOG_CAVE:Mesh=preload("res://assets/models/bog/cave_rock.res")
-const OVERHANG:Mesh=preload("res://assets/models/lantern/overhang.res")
+const PACK_HERO=preload("res://assets/models/dungeons/original_rock_packs/bee_honey_overhang.gltf")
+const PACK_BEE=preload("res://assets/models/dungeons/original_rock_packs/bee_honey_overhang_runtime.gltf")
+const PACK_CRAGS:Array[PackedScene]=[
+	preload("res://assets/models/dungeons/original_rock_packs/snow_crag_a_runtime.gltf"),
+	preload("res://assets/models/dungeons/original_rock_packs/snow_crag_b_runtime.gltf"),
+	preload("res://assets/models/dungeons/original_rock_packs/snow_crag_c_runtime.gltf"),
+	preload("res://assets/models/dungeons/original_rock_packs/snow_crag_d_runtime.gltf"),
+	preload("res://assets/models/dungeons/original_rock_packs/snow_curved_cliff_runtime.gltf")]
+const PACK_BALCONY=preload("res://assets/models/dungeons/original_rock_packs/cliff_rock_balcony_runtime.gltf")
+const PACK_PAGODA=preload("res://assets/models/dungeons/original_rock_packs/cliff_pagoda_rock_runtime.gltf")
+const PACK_STAIRS=preload("res://assets/models/dungeons/original_rock_packs/cliff_rock_stairs_runtime.gltf")
 const STONE_BASE=preload("res://assets/models/kit/base_stone.glb")
 const STONE_WALL=preload("res://assets/models/kit/wall_stone.glb")
 const CLIFF_DIFF=preload("res://assets/textures/cloud_dock_stone/headwall_albedo.webp")
@@ -60,7 +63,6 @@ var _last_t:float=-INF
 var _rock:StandardMaterial3D
 var _stone:StandardMaterial3D
 var _basin_rock:StandardMaterial3D
-var _rock_dressing:Array[Node3D]=[]
 var _bronze:StandardMaterial3D
 var _gold:StandardMaterial3D
 var _lit:StandardMaterial3D
@@ -77,8 +79,9 @@ var _local_crystal_lights:Array[OmniLight3D]=[]
 var _cliff:StandardMaterial3D
 var _masonry:StandardMaterial3D
 var _mist:ShaderMaterial
-var _borrowed_rocks:Array[MeshInstance3D]=[]
 var _cavern_surfaces:Array[MeshInstance3D]=[]
+var _pack_formations:Array[Node3D]=[]
+var _pack_materials:Dictionary={}
 var _flowstone:StandardMaterial3D
 
 func _ready()->void:
@@ -96,8 +99,22 @@ func _ready()->void:
 	_make_flow()
 	_build()
 
+# Isolated legacy previews retain their visual-only receipt. Campaign
+# callers must arm the same current visit before physical tool pickup.
+const DUNGEON_REWARD_GUARD=preload("res://scripts/dungeons/dungeon_reward_guard.gd")
+var _reward_guard:=DUNGEON_REWARD_GUARD.new()
+func bind_dungeon_encounter(encounter:Node,required:bool=true)->bool:
+	return _reward_guard.bind(encounter,self,"cauldron_of_reincarnation",required)
+func require_campaign_combat(visit_key:String="")->void:
+	_reward_guard.require_campaign(visit_key,self,"cauldron_of_reincarnation")
+func combat_reward_ready(seat:int=0,actor:Node3D=null)->bool:
+	return _reward_guard.reward_ready(self,"cauldron_of_reincarnation",seat,actor)
+func campaign_combat_reward_ready(seat:int,actor:Node3D,visit_key:String)->bool:
+	return _reward_guard.campaign_ready(self,"cauldron_of_reincarnation",seat,actor,visit_key)
+
 func begin(seat:int)->bool:
 	if _owner!=0 or seat<1 or seat>5:return false
+	_reward_guard.reset_visit(self,"cauldron_of_reincarnation")
 	_owner=seat
 	return true
 
@@ -114,6 +131,7 @@ func interact(seat:int, actor:Node3D)->String:
 	if absf(p.y)>0.75:return ""
 	if _opened:
 		if _gate.position.y>=4.1 and Vector2(p.x,p.z-27.0).length()<1.9 and _visible(actor,to_global(Vector3(0,1.4,27))):
+			if not combat_reward_ready(seat,actor):return ""
 			_finished=true;_tool.hide();dungeon_finished.emit(seat,RECEIPT);return RECEIPT
 		return ""
 	for i:int in range(BELL_POS.size()):
@@ -180,9 +198,6 @@ func _rock_fit(scene:PackedScene,p:Vector3,dimensions:Vector3,ry:float)->Node3D:
 		bounds=a if first else bounds.merge(a);first=false
 	n.scale=dimensions/bounds.size.max(Vector3.ONE*0.001);n.position=p;n.rotation.y=ry
 	return n
-
-func _dress_rock(n:Node3D)->void:
-	for m:MeshInstance3D in n.find_children("*","MeshInstance3D",true,false):m.material_override=_cliff;m.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 func _source_halo(p:Vector3,c:Color,diameter:float,strength:float)->void:
 	var halo:=ShaderMaterial.new();halo.shader=SOURCE_HALO
@@ -254,9 +269,55 @@ func _gold_basin()->void:
 			surf.set_color(Color(0.,0.,0.,.92));surf.set_uv(Vector2(v.x,v.z)*.03);surf.add_vertex(v)
 	surf.generate_normals();var basin:=_mesh(surf.commit(),Vector3.ZERO,_flow);basin.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
-func _borrow_rock(mesh:Mesh,center:Vector3,dimensions:Vector3,angle:float)->void:
-	var n:=_mesh(mesh,Vector3.ZERO,_cliff);n.scale=dimensions/mesh.get_aabb().size;n.rotation.y=angle
-	n.position=center-n.basis*mesh.get_aabb().get_center();n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;_borrowed_rocks.append(n)
+func _pack_formation(scene:PackedScene,center:Vector3,dimensions:Vector3,angle:float,full:bool=false,dry:bool=false)->void:
+	# The native glTF geometry and atlas are exact original/faithful lower
+	# pack variants. Cave tint multiplies (not replaces) their original albedo.
+	var n:=scene.instantiate() as Node3D;add_child(n)
+	var bounds:=AABB();var first:=true
+	for m:MeshInstance3D in n.find_children("*","MeshInstance3D",true,false):
+		var a:=n.global_transform.affine_inverse()*m.global_transform*m.get_aabb()
+		bounds=a if first else bounds.merge(a);first=false
+		m.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		for i:int in range(m.mesh.get_surface_count()):
+			var base:=m.get_active_material(i) as StandardMaterial3D
+			if base!=null:
+				var key:=str(base.get_instance_id())+":"+str(dry)
+				if not _pack_materials.has(key):
+					var mat:=base.duplicate() as StandardMaterial3D
+					if dry:mat.albedo_color*=Color(.57,.43,.31)
+					mat.roughness=.88
+					_pack_materials[key]=mat
+				m.set_surface_override_material(i,_pack_materials[key])
+	for physics:CollisionObject3D in n.find_children("*","CollisionObject3D",true,false):
+		physics.collision_layer=0;physics.collision_mask=0
+	if first or bounds.size.x<=.001 or bounds.size.y<=.001 or bounds.size.z<=.001:n.queue_free();return
+	n.scale=dimensions/bounds.size.max(Vector3.ONE*.001);n.rotation.y=angle
+	n.position=center-n.basis*bounds.get_center()
+	n.set_meta("original_pack",scene.resource_path);n.set_meta("full_topology",full);_pack_formations.append(n)
+
+func _pack_walls()->void:
+	# Layer the actual sculpted geological faces, with the unlit backing
+	# shell only closing distant gaps. Keep 14m-radius dry route/camera clear.
+	for i:int in range(14):
+		var a:=float(i)*TAU/14.;var r:=23.5+.9*sin(i*2.41)+_recess(a)*.42
+		var yaw:=atan2(-cos(a),-sin(a))+.11*sin(i*1.3)
+		_pack_formation(PACK_CRAGS[i%5],Vector3(cos(a)*r,3.1+1.1*cos(i*2.7),14.+sin(a)*r),Vector3(11.8+1.8*sin(i),11.6+2.2*cos(i*1.8),8.0),yaw,false,true)
+		_pack_formation(PACK_CRAGS[(i+2)%5],Vector3(cos(a)*(r+2.2),11.35+1.3*sin(i),14.+sin(a)*(r+2.2)),Vector3(12.6,9.0+1.4*sin(i*1.6),8.6),yaw+.3,false,true)
+	# A genuinely hanging golden stalactite source, close enough to show
+	# full original topology. Repeated shelves preserve the same 4K atlas
+	# with the already validated 42K Runtime derivative.
+	_pack_formation(PACK_HERO,Vector3(0.,14.5,17.9),Vector3(12.3,7.1,10.5),.42,true,false)
+	for i:int in range(6):
+		var a:=float(i)*TAU/6.+.34;var r:=19.6+1.3*cos(i*1.5)
+		_pack_formation(PACK_BEE,Vector3(cos(a)*r,15.2+1.6*sin(i),14.+sin(a)*r),Vector3(11.7,7.0,10.7),atan2(-cos(a),-sin(a)),false,false)
+	# Real ancient cliff alcove modules: recessed wooden balcony and pagoda
+	# remain architectural silhouettes in the larger abandoned cavern.
+	_pack_formation(PACK_BALCONY,Vector3(-22.2,5.8,19.5),Vector3(8.2,9.4,6.3),PI*.5,false,false)
+	_pack_formation(PACK_PAGODA,Vector3(22.5,6.5,24.6),Vector3(8.7,11.0,7.1),-PI*.5,false,false)
+	_pack_formation(PACK_STAIRS,Vector3(-17.6,3.3,34.7),Vector3(8.8,7.4,6.5),-.24,false,true)
+	# Actual Bee shelf supplies waterfalls' physical-looking sources.
+	for side:float in [-1.,1.]:
+		_pack_formation(PACK_BEE,Vector3(side*18.6,13.8,35.2),Vector3(8.2,5.8,6.6),side*.32,false,false)
 
 func _recess(a:float)->float:
 	# Three broad, naturally shadowed chambers recessed behind foreground
@@ -306,14 +367,6 @@ func _cave_vault()->void:
 			points.append(Vector3(cos(a)*r,y+.55*sin(a*8.+u*10.)+.37*cos(a*16.-u*8.0),14.+sin(a)*r))
 		shell.append(points)
 	_ring_surface(shell,_cliff,"ContinuousRockBank")
-	# Real imported cave bank and ledge donor geometry rests through the shore
-	# and backed by the continuous rock wall, not suspended in empty space.
-	for side:float in [-1.,1.]:
-		for i:int in range(4):
-			_borrow_rock(BOG_CAVE,Vector3(side*(24.5+.6*sin(i*2.0)),3.0,1.+9.5*i),Vector3(10.2,13.0,13.6),side*.17+float(i)*.24)
-			_borrow_rock(OVERHANG,Vector3(side*(26.8+.6*cos(i*1.8)),14.8,1.+9.5*i),Vector3(9.0,8.6,13.5),side*.22+float(i)*.19)
-	for i:int in range(5):
-		_borrow_rock(BOG_CAVE,Vector3(-18.+9.*i,3.6,39.4),Vector3(11.6,13.8,10.),float(i)*.31)
 	var vault:Array[Array]=[]
 	for row:int in range(14):
 		var u:=float(row)/13.;var points:Array[Vector3]=[]
@@ -325,6 +378,7 @@ func _cave_vault()->void:
 			points.append(Vector3(cos(a)*radius*wave,height,14.+sin(a)*radius*wave))
 		vault.append(points)
 	_ring_surface(vault,_cliff,"DeepCavernVault")
+	_pack_walls()
 	# Stalactite / flowstone reliefs are actual irregular tapering lofts whose
 	# upper extents meet the vault. Shore columns start below the honey.
 	for i:int in range(24):
@@ -408,6 +462,11 @@ func _cavern_lantern_sources()->void:
 			_source_halo(p+Vector3.UP*2.25,Color("#e5a25d") if i==0 else Color("#b07be0"),1.9,.25)
 			# Hanging wall lamp, physically attached to original cave ceiling.
 			_wall_lantern(Vector3(side*19.0,6.8,z+1.2),Color("#e8b266") if i==0 else Color("#ac7cdf"),9.0)
+	# Suspended practicals reveal the true honey-stalactite shelf itself,
+	# rather than brightening the world/black gaps or adding ambient fill.
+	_wall_lantern(Vector3(0.,10.65,17.4),Color("#f4ad59"),5.5)
+	_wall_lantern(Vector3(-13.9,10.7,17.8),Color("#c08be0"),6.1)
+	_wall_lantern(Vector3(13.9,10.7,17.8),Color("#e5b173"),6.1)
 
 func _vapor(_pos:Vector3,_scale_:float)->void:
 	# Retained call sites are conceptual source positions only. Native cloud
@@ -560,22 +619,13 @@ func _build()->void:
 		_asset(LANTERN,Vector3(side*2.45,0,26.0),Vector3.ONE*2.0)
 		_point(Vector3(side*2.45,1.84,26.0),Color("#ffb35c"),1.6,6.0)
 		_source_halo(Vector3(side*2.45,1.84,26.0),Color("#ffb35c"),1.9,.28)
-	# Four authentic sculpted rock donors mixed with boulder geometry, keeping
-	# real visual mesh bounds outside the playable platforms and camera runway.
+	# The exact original non-playable boundary colliders remain unchanged.
+	# No redundant hidden older rock meshes are instantiated: the actual
+	# source-pack formations now dress these rock banks.
 	for side:float in [-1.0,1.0]:
 		for i:int in range(5):
 			var p:=Vector3(side*21.0,-2,1.0+7.0*i)
-			var a:=_rock_fit(ROCKS[(i+(2 if side>0 else 0))%4],p,Vector3(8.5,13.0,8.0),float(i)*0.38)
-			_rock_dressing.append(a)
-			# Old upside-down snowbound boulder caps were geometrically slab-like
-			# even after a material swap. Native cavern vault and flowstone
-			# now supply the overhead silhouette.
-			_dress_rock(a)
 			var c:=BoxShape3D.new();c.size=Vector3(4.6,12,6.4);_solid(c,p+Vector3.UP*6)
-	for i:int in range(5):
-		var p:=Vector3(-17.4+8.7*i,-2,39.0)
-		_rock_dressing.append(_rock_fit(ROCKS[(i+1)%4],p,Vector3(8.6,14.0,8.0),float(i)*0.48))
-	for decor:Node3D in _rock_dressing:_dress_rock(decor)
 	for i:int in range(5):
 		_asset(GATE,Vector3(-12+6*i,1.4,31),Vector3.ONE*8.3)
 	# Brick voussoir arches around the cavern, each built as a radial cut stone wedge.
@@ -583,8 +633,6 @@ func _build()->void:
 		_arch(Vector3(x,0,29.8),3.5,4.5)
 	for side:float in [-1.0,1.0]:
 		_native_honey_fall(side)
-		_borrow_rock(OVERHANG,Vector3(side*18.3,10.9,35.5),Vector3(6.0,5.0,6.0),side*.4)
-		_borrow_rock(OVERHANG,Vector3(side*17.7,14.0,34.2),Vector3(7.1,6.8,8.2),side*.24)
 		_spire(Vector3(side*17.2,15.5,34.0),1.05,4.6,-1.0,35)
 		_point(Vector3(side*17.6,10.8,32.7),Color("#e9ae55"),.5,4.0)
 		_point(Vector3(side*12,-1.88,25),Color("#ffad36"),.65,5.0)
@@ -660,6 +708,7 @@ func needs_recovery(actor:Node3D)->bool:
 
 func end(seat:int)->bool:
 	if seat==0 or seat!=_owner:return false
+	_reward_guard.reset_visit(self,"cauldron_of_reincarnation")
 	_owner=0;_step=0;_opened=false;_finished=false;_last_actor=0;_last_t=-INF
 	_gate.position.y=1.8;_tool.show()
 	for i:int in range(3):
@@ -673,6 +722,7 @@ func fall_recovery_position(seat:int,actor:Node3D)->Variant:
 	if actor.get_world_3d()!=get_world_3d():return null
 	var p:=to_local(actor.global_position)
 	if absf(p.x)>18.0 or p.z< -7.0 or p.z>34.0 or p.y>=-1.0:return null
+	if _reward_guard.combat_fall(self,"cauldron_of_reincarnation",seat,actor):return null
 	return entry_position()+Vector3.UP*0.06
 
 ## Driven by shared dungeon atmosphere clock (4s inhale, 2s hold, 6s

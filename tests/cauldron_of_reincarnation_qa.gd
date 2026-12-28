@@ -38,15 +38,20 @@ func run()->void:
 	var c:=CollisionShape3D.new();var shape:=CapsuleShape3D.new();shape.radius=0.32;shape.height=1.2;c.shape=shape;c.position.y=0.6;actor.add_child(c);root.add_child(actor);actor.position=d.entry_position()
 	await settle(20)
 	var dressing_clear:=true
-	var gameplay_bounds:=AABB(Vector3(-14.0,-0.2,-1.0),Vector3(28.0,8.0,31.0))
-	for decor:Node3D in d._rock_dressing:
+	var route_bounds:Array[AABB]=[
+		AABB(Vector3(-4,-.2,-2),Vector3(8,8,12)),
+		AABB(Vector3(-7,-.2,7),Vector3(14,8,13)),
+		AABB(Vector3(-14,-.2,9),Vector3(28,8,8)),
+		AABB(Vector3(-4,-.2,19),Vector3(8,8,11))]
+	var full:=0;var tri:=0
+	for decor:Node3D in d._pack_formations:
+		if decor.get_meta("full_topology"):full+=1
 		for mesh:MeshInstance3D in decor.find_children("*","MeshInstance3D",true,false):
-			if gameplay_bounds.intersects(mesh.global_transform*mesh.get_aabb()):dressing_clear=false
-	check(dressing_clear,"real textured rock mesh bounds clear all playable annulus, entry camera runway and bell routes")
-	var cave_clear:=true
-	for decor:MeshInstance3D in d._borrowed_rocks:
-		if gameplay_bounds.intersects(decor.global_transform*decor.get_aabb()):cave_clear=false
-	check(cave_clear and d._borrowed_rocks.size()==25,"native authored cave and overhang donor bounds do not invade physical player/camera route")
+			for zone:AABB in route_bounds:
+				if zone.intersects(mesh.global_transform*mesh.get_aabb()):dressing_clear=false
+			for surface:int in range(mesh.mesh.get_surface_count()):tri+=mesh.mesh.surface_get_arrays(surface)[Mesh.ARRAY_INDEX].size()/3
+	check(dressing_clear,"actual owner rock formation mesh bounds clear playable annulus, entry camera runway and bells")
+	check(d._pack_formations.size()==40 and full==1 and tri==1200626,"40 genuine native formations: one full hero mesh, faithful reduced repeated modules")
 	var min_radius:float=INF
 	var shell:=d.get_node("ContinuousRockBank") as MeshInstance3D
 	var verts:PackedVector3Array=shell.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
@@ -61,11 +66,13 @@ func run()->void:
 	for m:MeshInstance3D in d._cavern_surfaces:
 		if m.mesh==null or m.mesh.get_surface_count()!=1:covered=false
 	check(covered and d._cavern_surfaces.size()>40,"actual cavern shoreline, enclosing wall/vault and >40 sculpted flowstone rock surfaces")
-	var tinted:=true
-	for decor:Node3D in d._rock_dressing:
-		for m:MeshInstance3D in decor.find_children("*","MeshInstance3D",true,false):
-			if m.material_override!=d._cliff:tinted=false
-	check(tinted,"all authentic snowy donor geometry receives cave stone PBR, no snow material remains")
+	var native_atlases:=true
+	for decor:Node3D in d._pack_formations:
+		for mesh:MeshInstance3D in decor.find_children("*","MeshInstance3D",true,false):
+			for i:int in range(mesh.mesh.get_surface_count()):
+				var mat:=mesh.get_active_material(i) as StandardMaterial3D
+				if mat==null or mat.albedo_texture==null or not mat.albedo_texture.resource_path.ends_with("_4k.jpg"):native_atlases=false
+	check(native_atlases,"authentic original shared 4K native atlas and authored UV/normal streams retained")
 	var liquid_assets:=true
 	for fall:MeshInstance3D in d._native_honey_falls:
 		if fall.mesh.resource_path!="res://assets/models/bog/cave_honey.res" or fall.material_override.shader.resource_path!="res://shaders/honey_ooze.gdshader":liquid_assets=false

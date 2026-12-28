@@ -1,6 +1,7 @@
 extends Node3D
 ## Standalone playable review only. Exact committed controller, policy and
 ## ledger. Review-specific Game/Net/Player adapters do not touch campaign.
+const Combat=preload("res://scripts/dungeons/dungeon_enemy_encounter.gd")
 const Controller=preload("res://scripts/dungeons/dungeon_portal_controller.gd")
 const Policy=preload("res://scripts/dungeons/dungeon_entry_policy.gd")
 const Gateway=preload("res://review/framed_gateway_review.gd")
@@ -18,14 +19,45 @@ class ReviewHero extends CharacterBody3D:
 	var last_interact_t:=1.0
 	var drive:=Vector3.ZERO
 	var jump_requested:=false
+	var combat:Node
+	var ram_enabled:=false
+	var ram_epoch:=0
+	var ram_after:=0.
+	var physical_rams:=0
+	var shoved_t:=0.
+	var combat_deaths:=0
+	var injury:=3
+	func set_injury_health(h:int,_source:StringName):injury=h
+	func clear_injury_health(_source:StringName):pass
+	func gusted(dir:Vector3,fast:float):
+		if death_active or frozen or fainted or puppet:return
+		dir=(dir*Vector3(1,0,1)).normalized()
+		if fast>5.4:push_error("Unbounded combat shove")
+		elif is_on_floor():
+			shoved_t=.15+.08*fast;velocity=dir*fast*1.4+Vector3.UP*minf(.5*fast,2.4)
+		else:velocity+=dir*fast
+	func die(_impact:Vector3,_heavy:bool,_region:String)->bool:
+		if death_active:return false
+		death_active=true;combat_deaths+=1;return true
 	func can_return_to_checkpoint()->bool:return true
 	func _on_ride_surface(_pet)->bool:return false
 	func _physics_process(dt:float)->void:
-		velocity.x=drive.x*4.;velocity.z=drive.z*4.
+		if death_active:return
+		ram_after=maxf(0.,ram_after-dt)
+		if shoved_t>0.:shoved_t=maxf(0.,shoved_t-dt)
+		else:velocity.x=drive.x*4.;velocity.z=drive.z*4.
 		if jump_requested and is_on_floor():velocity.y=5.8
 		else:velocity.y-=9.8*dt
 		jump_requested=false
 		move_and_slide()
+		if ram_enabled and is_instance_valid(combat) and ram_after<=0.:
+			for i in get_slide_collision_count():
+				var enemy=get_slide_collision(i).get_collider()
+				if enemy not in combat.actors.values():continue
+				var direction:Vector3=(enemy.global_position-global_position).slide(Vector3.UP).normalized()
+				ram_epoch+=1;ram_after=.20
+				if combat.accept_player_ram(enemy,self,direction,1.15,ram_epoch):physical_rams+=1
+				break
 class Seat extends RefCounted:
 	var remote:=false
 	var leaving:=false
@@ -37,10 +69,19 @@ class ReviewNet extends Node:
 	func quest_remote_owner(slot:int,actor:Node)->bool:
 		return host_actors.get(slot)==actor
 class ReviewGame extends Node:
+	var jui_conversions=preload("res://scripts/jui_conversion_state.gd").new()
+	var host_seats:Dictionary={}
+	signal wallet_changed(slot:int)
+	var grants:=0
+	func wallet_owner(actor:Node)->int:
+		for slot:int in host_seats:
+			if host_seats[slot].pet==actor:return slot
+		return 0
 	var checkpoints:Dictionary={}
 	var checkpoint_spawns:Dictionary={}
 	func checkpoint_for(slot:int)->Vector3:return checkpoints.get(slot,Vector3.INF)
 	func checkpoint_spawn_for(slot:int)->Vector3:return checkpoint_spawns.get(slot,Vector3.INF)
+var guard:Node3D
 var controller:=Controller.new()
 var seats:Dictionary={}
 var guest:=false
@@ -92,7 +133,8 @@ func _ui()->void:
 	status.text="Standalone Cauldron of Reincarnation review (capsule test avatar)\nWASD / arrows: move | Space: jump | E/B: deliberate interact\nApproach an actual portal; no automatic overlap teleport."
 func build_world()->void:
 	net=ReviewNet.new();add_child(net)
-	game=ReviewGame.new();game.name="Game";get_tree().root.add_child(game)
+	game=ReviewGame.new();game.host_seats=seats;game.name="Game";get_tree().root.add_child(game)
+	game.wallet_changed.connect(func(_slot):game.grants+=1)
 	game.checkpoints={1:Vector3(-3.,0.,5.),2:Vector3(3.,0.,5.)}
 	game.checkpoint_spawns=game.checkpoints.duplicate(true)
 	world_save_positions=game.checkpoints.duplicate(true)
@@ -146,6 +188,9 @@ func _physics_process(_dt:float)->void:
 	var slot:=puzzle_seat
 	var actor:=seats[slot].pet as ReviewHero
 	if controller.visits.active_visit(slot).is_empty():return
+	if actor.death_active:
+		recover_review_checkpoint(slot)
+		return
 	var candidate:Variant=interior_root.fall_recovery_position(slot,actor)
 	if not candidate is Vector3:return
 	var pad:=Policy.inspect_landing(interior_root.get_node("EntryMarker"),[actor.get_rid()])
@@ -214,13 +259,14 @@ func _interact(slot:int,p:CharacterBody3D,remote:bool,sender:int)->String:
 				camera.global_position=p.global_position+Vector3(0.,5.,7.)
 			return "Entered Cauldron of Reincarnation"
 		interior_root.end(slot)
+		if is_instance_valid(guard):guard.queue_free();guard=null
 		puzzle_seat=0
 		if slot==1:
 			camera.environment=null
 			camera.global_position=p.global_position+Vector3(0.,5.,7.)
 		return "Returned to the exact surface pad"
 	if not active.is_empty() and puzzle_seat==slot:
-		return str(interior_root.interact(slot,p))
+		return controller.interact_remote(self,game,sender) if remote else controller.interact_local(self,game,slot)
 	return "No interactable portal in front; approach it and press E/B"
 func save_review_position(slot:int)->Vector3:
 	# Deliberately no disk write in review. The ordinary campaign position is
@@ -230,8 +276,23 @@ func save_review_position(slot:int)->Vector3:
 func recover_review_checkpoint(slot:int)->bool:
 	if not seats.has(slot):return false
 	var seat=seats[slot];seat.pet.global_position=game.checkpoint_spawn_for(slot)+Vector3.UP*.04;seat.pet.velocity=Vector3.ZERO
+	seat.pet.death_active=false;seat.pet.shoved_t=0.;seat.pet.drive=Vector3.ZERO
 	var ok:=controller.confirm_native_checkpoint_recovery(self,game,slot)
 	if ok and puzzle_seat==slot:
 		interior_root.end(slot);puzzle_seat=0
+		if is_instance_valid(guard):guard.queue_free();guard=null
 		if slot==1:camera.environment=null
 	return ok
+# Review-only native coordinator attachment. Uses the exact controller's
+# committed token and actual admitted actor, no substitute guard class.
+func attach_review_combat(slot:int)->bool:
+	if puzzle_seat!=slot or is_instance_valid(guard):return false
+	var visit=controller.visits.active_visit(slot)
+	if visit.is_empty():return false
+	var key:=controller.combat_visit_key(visit)
+	guard=Combat.new();interior_root.add_child(guard)
+	var actor=seats[slot].pet
+	if not guard.begin_visit(key,DUNGEON,true,interior_root,{slot:actor},guard.reviewed_arenas(DUNGEON)):return false
+	interior_root.require_campaign_combat(key)
+	actor.combat=guard
+	return interior_root.bind_dungeon_encounter(guard,true)

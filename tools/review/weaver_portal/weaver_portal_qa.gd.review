@@ -86,11 +86,12 @@ func run()->void:
  await ticks(10)
  await fall_test(a,c1,"local")
  await solve(a,false,null)
- check(review.receipt_by_seat.get(1,"")==d.RECEIPT and not review.receipt_by_seat.has(2),"one local receipt, no remote reward")
+ check(review.receipt_by_seat.is_empty(),"no local or remote receipt in mounted chamber without combat")
+ check(review.controller.interact_local(review,review.game,1)=="","canonical wallet dispatcher fails closed: review has no campaign wallet")
  check(await walk_return(a),"local actual reverse traversal through all four decks")
- check(review.deliberate_local(1)=="Returned to the exact surface pad","finished local returns through framed portal")
+ check(review.deliberate_local(1)=="Returned to the exact surface pad","solved but unclaimed local returns through framed portal")
  await ticks(10)
- check(review.game.checkpoint_for(1)==c1 and review.controller.visits.active_visit(1).is_empty() and fresh_state(),"local completed visit resets; original checkpoint intact")
+ check(review.game.checkpoint_for(1)==c1 and review.controller.visits.active_visit(1).is_empty() and fresh_state(),"local solved visit resets; original checkpoint intact")
  # Actual host/guest connection and server-owned sender→seat lookup.
  var host_root:=Node.new();host_root.name="HostPeer";root.add_child(host_root)
  var guest_root:=Node.new();guest_root.name="GuestPeer";root.add_child(guest_root)
@@ -129,7 +130,8 @@ func run()->void:
  await ticks(10)
  await fall_test(b,c2,"remote")
  await solve(b,true,g)
- check(review.receipt_by_seat.get(2,"")==d.RECEIPT,"remote genuine preview receipt after full loom solve")
+ check(review.receipt_by_seat.is_empty(),"fully solved ENet visit cannot emit preview receipt without combat")
+ check(review.controller.interact_remote(review,review.game,sender)=="","authenticated remote canonical wallet dispatcher rejects review without campaign wallet")
  check(await walk_return(b),"remote reverse walk across actual four decks")
  check(await interact(true,g)=="Returned to the exact surface pad","authenticated ENet physical return")
  await ticks(10)
@@ -182,8 +184,8 @@ func solve(p:CharacterBody3D,remote:bool,bridge:Node)->void:
  await lever(p,3,remote,bridge)
  for v in [Vector3(11.9,2,-6.4),Vector3(5.15,3,-14.6),Vector3(0,3,-15.65)]:
   check(await walk_inside(p,v),"last solid bridge and jade shuttle altar continuous walk "+str(v))
- check(await interact(remote,bridge)==review.interior_root.RECEIPT,"actual earned jade shuttle preview")
- check(await interact(remote,bridge)=="","duplicate completion refused")
+ check(await interact(remote,bridge)=="" and review.interior_root._shuttle.visible and not review.interior_root._finished,"mounted jade shuttle stays visible: all four physical decks solved, campaign combat absent")
+ check(await interact(remote,bridge)=="" and review.interior_root._shuttle.visible,"repeated input cannot bypass campaign guard or hide tool")
 
 func walk_return(p:CharacterBody3D)->bool:
  for v in [Vector3(5.15,3,-14.6),Vector3(11.9,2,-6.4),Vector3(12.3,2,-3),Vector3(5.1,1,-3),Vector3(4.9,1,1.9),Vector3(-4.25,1,1.9),Vector3(-4.15,1,-2.05),Vector3(-9.7,0,5.6),Vector3(-10.1,0,9.9),Vector3(-3.85,0,15.13),Vector3(-3.5,0,17.4),Vector3(0,0,17.4),Vector3(0,0,17.7)]:

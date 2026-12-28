@@ -1,37 +1,38 @@
-extends SceneTree
+extends Node
 const Bridge=preload("res://review/review_net_bridge.gd")
 const MainScene=preload("res://review/cauldron_portal_review.tscn")
 var review:Node3D
 var checks:=0
 var fails:=0
-func _initialize()->void:run.call_deferred()
+var first_visit_key:=""
+func _ready()->void:run.call_deferred()
 func check(ok:bool,label:String)->void:
 	checks+=1
 	if not ok:fails+=1;push_error("FAIL "+label)
 	else:print("PASS "+label)
 func ticks(n:int)->void:
-	for i in range(n):await physics_frame
+	for i in range(n):await get_tree().physics_frame
 func walk_to(p:CharacterBody3D,target:Vector3,max_ticks:=600)->bool:
 	for i in range(max_ticks):
 		var delta:=target-p.global_position;delta.y=0.
 		if delta.length()<.085:
 			p.drive=Vector3.ZERO;await ticks(3);return true
 		p.drive=delta.normalized()
-		await physics_frame
+		await get_tree().physics_frame
 	p.drive=Vector3.ZERO
 	return false
 func wait_reply(client:Node,previous:int)->String:
 	for i in range(180):
 		if client.replies.size()>previous:return client.replies.back()
-		await process_frame
+		await get_tree().process_frame
 	return "No ENet reply"
 func run()->void:
-	review=MainScene.instantiate();root.add_child(review);review.auto_keyboard=false
+	review=MainScene.instantiate();get_tree().root.add_child(review);review.auto_keyboard=false
 	for i in range(180):
 		if review.playing:break
-		await physics_frame
+		await get_tree().physics_frame
 	check(review.playing,"actual reviewed framed portal and genuine Cauldron interior mounted")
-	if not review.playing:quit(1);return
+	if not review.playing:get_tree().quit(1);return
 	var a:CharacterBody3D=review.seats[1].pet
 	var b:CharacterBody3D=review.seats[2].pet
 	check(a.is_on_floor() and b.is_on_floor(),"native capsule bodies grounded")
@@ -47,6 +48,8 @@ func run()->void:
 	await ticks(10)
 	check(review.controller.visits.active_visit(1).get("dungeon")=="cauldron_of_reincarnation","actual native arrival committed")
 	check(review.camera.environment==review.interior_root.get_dungeon_camera_environment(),"local interior camera binds exclusive native dark environment")
+	first_visit_key=review.controller.combat_visit_key(review.controller.visits.active_visit(1))
+	check(not first_visit_key.is_empty(),"transient authenticated visit key")
 	check(review.controller.visits.discovered_ids(1)==["cauldron_of_reincarnation"] and review.controller.visits.discovered_ids(2).is_empty(),"local seat discovery isolated")
 	check(review.game.checkpoint_for(1)==c1 and review.save_review_position(1)==c1,"surface checkpoint saved while inside")
 	check(review.controller.visits.active_visit(2).is_empty() and review.game.checkpoint_for(2)==c2,"other seat unchanged")
@@ -56,8 +59,16 @@ func run()->void:
 	await ticks(10)
 	check(a.global_position.distance_to(Vector3(0.,0.,2.8))<.22 and review.controller.visits.active_visit(1).is_empty(),"native floor-safe original return")
 	check(review.camera.environment==null,"outside camera returns to untouched surface environment")
-	check(review.receipt_by_seat.is_empty(),"leaving unfinished never awards receipt")
+	check(review.receipt_by_seat.is_empty() and review.game.jui_conversions.row(1).tools.is_empty(),"leaving unfinished never awards receipt or tool")
 	check(review.deliberate_local(1)=="Entered Cauldron of Reincarnation","repeat visit after early exit")
+	var fresh=review.controller.combat_visit_key(review.controller.visits.active_visit(1))
+	check(fresh!=first_visit_key and not fresh.is_empty(),"repeat chamber uses distinct authenticated visit token")
+	var stale=review.Combat.new();review.interior_root.add_child(stale)
+	check(stale.begin_visit(first_visit_key,"cauldron_of_reincarnation",true,review.interior_root,{1:a},stale.reviewed_arenas("cauldron_of_reincarnation")),"actual old token encounter instantiated")
+	review.interior_root.require_campaign_combat(fresh)
+	check(not review.interior_root.bind_dungeon_encounter(stale,true),"stale visit guard cannot authorize current actor")
+	stale.end_visit();stale.queue_free()
+	check(not review.interior_root.bind_dungeon_encounter(null,false),"campaign cannot fall back to preview")
 	await ticks(10)
 	# Deliberately walk off a real platform edge into the authored ravine.
 	# Host recovery checks the genuine landing pad before moving same actor.
@@ -66,7 +77,7 @@ func run()->void:
 	a.drive=Vector3.RIGHT;a.jump_requested=true
 	for i in range(240):
 		if review.fall_recoveries>old_fall:break
-		await physics_frame
+		await get_tree().physics_frame
 	a.drive=Vector3.ZERO;await ticks(10)
 	check(review.fall_recoveries==old_fall+1,"native jumping fall recovered to real interior entry")
 	check(a.global_position.distance_to(review.interior_root.get_node("EntryMarker").global_position)<.25,"physical safe entry recovery")
@@ -74,19 +85,20 @@ func run()->void:
 	# Interior-specific real puzzle route is populated after scene handoff.
 	# Native movement and deliberate input only; no scripted completion call.
 	await solve_actual_cauldron(a)
-	check(review.receipt_by_seat.has(1),"actual puzzle completion receipt recorded for P1")
-	check(not review.receipt_by_seat.has(2),"P2 not assigned P1 receipt")
+	if fails>0:print("HALT local failures before remote");get_tree().quit(1);return
+	check(review.receipt_by_seat.has(1) and review.game.jui_conversions.row(1).tools=={"cauldron_trial_bell":"carried"} and review.game.grants==1,"actual puzzle completion physically awards carried bell P1")
+	check(not review.receipt_by_seat.has(2) and review.game.jui_conversions.row(2).tools.is_empty(),"P2 not assigned P1 receipt or tool")
 	var entry:Vector3=review.interior_root.get_node("EntryMarker").global_position
 	check(await walk_return(a),"native physical return approach through genuine chamber")
 	check(review.deliberate_local(1)=="Returned to the exact surface pad","completed Cauldron return")
 	await ticks(10)
 	check(review.game.checkpoint_for(1)==c1 and review.controller.visits.active_visit(1).is_empty(),"completed return checkpoint unchanged")
 	# Actual ENet transport + seat derived from server-authenticated sender.
-	var host_root:=Node.new();host_root.name="HostPeer";root.add_child(host_root)
-	var guest_root:=Node.new();guest_root.name="GuestPeer";root.add_child(guest_root)
+	var host_root:=Node.new();host_root.name="HostPeer";get_tree().root.add_child(host_root)
+	var guest_root:=Node.new();guest_root.name="GuestPeer";get_tree().root.add_child(guest_root)
 	var server_api:=MultiplayerAPI.create_default_interface()
 	var client_api:=MultiplayerAPI.create_default_interface()
-	set_multiplayer(server_api,host_root.get_path());set_multiplayer(client_api,guest_root.get_path())
+	get_tree().set_multiplayer(server_api,host_root.get_path());get_tree().set_multiplayer(client_api,guest_root.get_path())
 	var server:=ENetMultiplayerPeer.new();var client:=ENetMultiplayerPeer.new()
 	var port:=27891
 	check(server.create_server(port,4)==OK,"native ENet host started")
@@ -97,7 +109,7 @@ func run()->void:
 	client_api.multiplayer_peer=client
 	for i in range(300):
 		if client.get_connection_status()==MultiplayerPeer.CONNECTION_CONNECTED and server_api.get_peers().size()==1:break
-		await process_frame
+		await get_tree().process_frame
 	var sender:=client.get_unique_id()
 	check(sender>1 and server_api.get_peers().has(sender),"actual admitted transport connection identified")
 	check(await walk_to(b,Vector3(0.,0.,2.8)),"remote seat native physical approach")
@@ -119,7 +131,7 @@ func run()->void:
 	check(review.game.checkpoint_for(2)==c2 and review.save_review_position(2)==c2,"remote surface checkpoint stays authoritative")
 	check(review.deliberate_local(1).begins_with("Chamber occupied"),"active remote seat owns the physical chamber until exit")
 	await solve_actual_cauldron(b,true,g)
-	check(review.receipt_by_seat.has(2),"actual completed remote Cauldron receipt")
+	check(review.receipt_by_seat.has(2) and review.game.jui_conversions.row(2).tools=={"cauldron_trial_bell":"carried"} and review.game.grants==2,"actual remote physical pickup gives only P2 bell")
 	check(await walk_return(b),"remote native actual return walk")
 	prev=g.replies.size();g.request_deliberate_interaction.rpc_id(1)
 	check(await wait_reply(g,prev)=="Returned to the exact surface pad","native ENet remote physical return")
@@ -133,9 +145,10 @@ func run()->void:
 	await ticks(10)
 	check(a.global_position.distance_to(c1)<.22 and review.controller.visits.active_visit(1).is_empty(),"real recover clears visit only at prior pad")
 	check(review.camera.environment==null,"checkpoint recovery restores surface camera environment")
+	check(review.game.jui_conversions.row(1).tools.size()==1 and review.game.jui_conversions.row(2).tools.size()==1,"checkpoint recovery cannot award another tool")
 	server.close();client.close()
 	print("CAULDRON ACTIVE PORTAL ",checks-fails,"/",checks," checks passed")
-	quit(0 if fails==0 else 1)
+	get_tree().quit(0 if fails==0 else 1)
 func walk_cauldron(p:CharacterBody3D,x:float,z:float)->bool:
 	return await walk_to(p,review.interior_root.to_global(Vector3(x,0.,z)))
 func interact_cauldron(remote:bool,bridge:Node)->String:
@@ -159,9 +172,119 @@ func solve_actual_cauldron(p:CharacterBody3D,remote:=false,bridge:Node=null)->vo
 	await ticks(150)
 	for pt in [Vector2(-4.9,13.0),Vector2(-4.9,16.6),Vector2(-1.7,19.8),Vector2(0.,25.4)]:
 		check(await walk_cauldron(p,pt.x,pt.y),"native walk around vessel through unlocked gate")
-	check(await interact_cauldron(remote,bridge)=="cauldron_reincarnation_bell_preview","genuine earned trial bell receipt")
+	var slot:int=2 if remote else 1
+	check(await interact_cauldron(remote,bridge)=="" and review.interior_root._tool.visible and review.game.jui_conversions.row(slot).tools.is_empty(),"solved puzzle cannot emit physical receipt without bound encounter")
+	check(review.attach_review_combat(slot),"actual current-visit guardian binding")
+	for pt in [Vector2(0.,20.),Vector2(-4.9,16.6),Vector2(-4.9,13.),Vector2(-9.8,13.),Vector2(-9.8,14.3)]:
+		check(await walk_cauldron(p,pt.x,pt.y),"actual floor walk to west encounter trigger")
+	for i in range(180):
+		if review.guard.actors.has(0):break
+		await get_tree().physics_frame
+	check(review.guard.actors.has(0) and not review.guard.may_claim_reward(),"actual west guardian emerged on supported island")
+	for pt in [Vector2(-9.8,13.),Vector2(-4.9,13.),Vector2(-4.9,16.6),Vector2(-1.7,19.8),Vector2(0.,25.4)]:
+		check(await walk_cauldron(p,pt.x,pt.y),"physical route from live guardian to tool")
+	check(await interact_cauldron(remote,bridge)=="" and review.interior_root._tool.visible and review.game.jui_conversions.row(slot).tools.is_empty(),"live guardian blocks actual tool and wallet")
+	for pt in [Vector2(0.,20.),Vector2(-4.9,16.6),Vector2(-4.9,13.),Vector2(-9.8,13.)]:
+		check(await walk_cauldron(p,pt.x,pt.y),"actual walk to west combat island")
+	await fight_guardian(p,0)
+	check(review.guard.actors[0].life==0 and not review.guard.may_claim_reward(),"one defeated guardian does not permit reward")
+	for pt in [Vector2(-9.8,13.),Vector2(-4.9,13.),Vector2(-4.8,11.2),Vector2(0.,6.5),Vector2(4.8,11.2),Vector2(4.9,13.),Vector2(9.8,13.),Vector2(9.8,11.7)]:
+		check(await walk_cauldron(p,pt.x,pt.y),"actual supported route to eastern encounter")
+	for i in range(180):
+		if review.guard.actors.has(1):break
+		await get_tree().physics_frame
+	check(review.guard.actors.has(1),"actual east guardian spawned on supported island")
+	await fight_guardian(p,1)
+	check(review.guard.may_claim_reward() and p.physical_rams>=8,"all native guardian defeats via real physical contacts")
+	for pt in [Vector2(9.8,13.),Vector2(4.9,13.),Vector2(4.8,11.2),Vector2(0.,6.5),Vector2(-4.8,11.2),Vector2(-4.9,16.6),Vector2(-1.7,19.8),Vector2(0.,25.4)]:
+		check(await walk_cauldron(p,pt.x,pt.y),"native physical return to actual reward")
+	check(await interact_cauldron(remote,bridge)=="cauldron_reincarnation_bell_preview" and not review.interior_root._tool.visible,"native combat + puzzle earned physical trial bell receipt")
 	check(await interact_cauldron(remote,bridge)=="","duplicate bell receipt refused")
 func walk_return(p:CharacterBody3D)->bool:
 	for pt in [Vector2(0.,20.0),Vector2(-4.9,16.6),Vector2(-4.9,11.2),Vector2(0.,6.5),Vector2(0.,1.6)]:
 		if not await walk_cauldron(p,pt.x,pt.y):return false
 	return true
+
+const GRID:=.35
+var clearance:Dictionary={}
+func local_clear(p:CharacterBody3D,at:Vector2)->bool:
+	if clearance.has(at):return clearance[at]
+	var room:Node3D=review.interior_root
+	var pos=room.to_global(Vector3(at.x,0,at.y))
+	var excludes:Array[RID]=[p.get_rid()]
+	for actor in review.guard.actors.values():
+		if is_instance_valid(actor):excludes.append(actor.get_rid())
+	var space=room.get_world_3d().direct_space_state
+	var hit:=space.intersect_ray(PhysicsRayQueryParameters3D.create(pos+Vector3.UP*.45,pos-Vector3.UP*.45,1,excludes))
+	if hit.is_empty() or absf(hit.position.y-pos.y)>.12 or hit.normal.y<.72:
+		clearance[at]=false;return false
+	var cap=CapsuleShape3D.new();cap.radius=.335;cap.height=1.25
+	var q=PhysicsShapeQueryParameters3D.new();q.shape=cap;q.collision_mask=1;q.exclude=excludes;q.transform=Transform3D(Basis.IDENTITY,hit.position+Vector3.UP*.66)
+	var ok=space.intersect_shape(q,1).is_empty();clearance[at]=ok
+	return ok
+func line_clear(p:CharacterBody3D,a:Vector2,b:Vector2)->bool:
+	for t in [.25,.50,.75,1.]:
+		if not local_clear(p,a.lerp(b,t)):return false
+	return true
+var graph_origin:=Vector2(-14.,9.4)
+func node_at(k:Vector2i)->Vector2:return graph_origin+Vector2(k)*GRID
+func graph_walk(p:CharacterBody3D,target:Vector2)->bool:
+	clearance.clear()
+	var loc:Vector3=review.interior_root.to_local(p.global_position);var src=Vector2(loc.x,loc.z)
+	var starts:Array[Vector2i]=[];var ends={}
+	for x in range(22):
+		for z in range(22):
+			var k=Vector2i(x,z);var v=node_at(k)
+			if v.distance_to(src)<.72 and local_clear(p,v) and line_clear(p,src,v):starts.append(k)
+			if v.distance_to(target)<.56 and local_clear(p,v) and line_clear(p,v,target):ends[k]=true
+	if starts.is_empty() or ends.is_empty():
+		print("review graph missing endpoints ",src," -> ",target," starts ",starts.size()," ends ",ends.size());return false
+	var seen={};var prev={};var queue:Array[Vector2i]=[]
+	starts.sort_custom(func(a,b):return node_at(a).distance_to(src)<node_at(b).distance_to(src))
+	for k in starts:seen[k]=true;prev[k]=k;queue.append(k)
+	var index=0;var end=Vector2i(-1,-1)
+	while index<queue.size():
+		var k=queue[index];index+=1
+		if ends.has(k):end=k;break
+		for offset in [Vector2i(1,0),Vector2i(-1,0),Vector2i(0,1),Vector2i(0,-1),Vector2i(1,1),Vector2i(-1,-1),Vector2i(1,-1),Vector2i(-1,1)]:
+			var n=k+offset
+			if n.x<0 or n.x>=22 or n.y<0 or n.y>=22 or seen.has(n):continue
+			if not local_clear(p,node_at(n)) or not line_clear(p,node_at(k),node_at(n)):continue
+			seen[n]=true;prev[n]=k;queue.append(n)
+	if end.x<0:print("review graph no route ",src," -> ",target," nodes ",seen.size());return false
+	var path:Array[Vector2]=[target]
+	while true:
+		path.push_front(node_at(end))
+		if prev[end]==end:break
+		end=prev[end]
+	for v in path:
+		if not await walk_cauldron(p,v.x,v.y):return false
+	return true
+func fight_guardian(p:CharacterBody3D,id:int)->void:
+	var guard=review.guard
+	if not is_instance_valid(guard) or not guard.actors.has(id):check(false,"missing actual guardian");return
+	var target:Node3D=guard.actors[id]
+	graph_origin=Vector2(-14.,9.4) if id==0 else Vector2(7.,9.4)
+	p.ram_enabled=true
+	await ticks(55)
+	for attempt in range(5):
+		if target.life<=0 or p.death_active or not is_instance_valid(review.guard):break
+		var t:Vector3=review.interior_root.to_local(target.global_position)
+		var goal:=Vector2(t.x,t.z)
+		var marched:=false
+		var arena:Dictionary=guard._arena_for(target)
+		for off in [Vector2(0,1.),Vector2(-1.,0),Vector2(1.,0),Vector2(0,-1.),Vector2(.7,.7),Vector2(-.7,-.7)]:
+			var probe:Vector2=goal+off
+			if not guard._point(arena,review.interior_root.to_global(Vector3(probe.x,0.,probe.y))):continue
+			if await graph_walk(p,probe):marched=true;break
+		print("actual guardian route ",id," attempt ",attempt," reached ",marched," at ",p.global_position," target ",target.global_position," life ",target.life)
+		for i in range(180):
+			if target.life<=0 or p.death_active or not is_instance_valid(review.guard):break
+			var delta:=target.global_position-p.global_position;delta.y=0.;p.drive=delta.normalized()
+			await get_tree().physics_frame
+		p.drive=Vector3.ZERO
+	p.ram_enabled=false;p.drive=Vector3.ZERO
+	await ticks(10)
+	check(target.life==0 and is_instance_valid(review.guard) and not p.death_active,"actual guardian defeated by capsule slide ram "+str(id)+" contacts "+str(p.physical_rams))
+	# Native path returns to known safe bell-center landing, no teleport.
+	check(await graph_walk(p,Vector2(-9.8,13.) if id==0 else Vector2(9.8,13.)),"actual combat island safe center return")

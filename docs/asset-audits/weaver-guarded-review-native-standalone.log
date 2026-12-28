@@ -1,0 +1,78 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS admit seat1
+PASS seat ownership enforced
+PASS entry dry solid
+PASS wrong seat blocked
+PASS non-player rejected
+PASS remote selector rejected
+PASS stowed bridge 0 has no walkable crossing
+PASS stowed bridge 1 has no walkable crossing
+PASS stowed bridge 2 has no walkable crossing
+PASS stowed bridge 3 has no walkable crossing
+PASS entry selector approach walked on real collision
+PASS gold lever redirects amber warp
+PASS duplicate timestamp rejected
+PASS starts as real transition
+PASS seat-bound different actor rejected
+PASS moving gear and redirected silk 0
+PASS bridge 0 actual hinged deck reached detent
+PASS gold physical bridge collision
+PASS source lever reverses route
+PASS released bridge no crossing
+PASS redeploy from dry platform
+PASS moving gear and redirected silk 0
+PASS bridge 0 actual hinged deck reached detent
+PASS gold hinge approach walked on real collision
+PASS cross gold bridge walked on real collision
+PASS jade lever approach walked on real collision
+PASS jade selector redirects weft
+PASS moving gear and redirected silk 1
+PASS bridge 1 actual hinged deck reached detent
+PASS jade physical bridge collision
+PASS jade hinge approach walked on real collision
+PASS cross rising jade bridge walked on real collision
+PASS central loom west aisle walked on real collision
+PASS central loom front aisle walked on real collision
+PASS violet lever approach walked on real collision
+PASS violet selector powers upper bridge
+PASS moving gear and redirected silk 2
+PASS bridge 2 actual hinged deck reached detent
+PASS violet physical bridge collision
+PASS violet hinge approach walked on real collision
+PASS cross rising violet bridge walked on real collision
+PASS last gallery selector approach walked on real collision
+PASS final selector powers shuttle route
+PASS moving gear and redirected silk 3
+PASS bridge 3 actual hinged deck reached detent
+PASS last bridge actual collision
+PASS last hinge approach walked on real collision
+PASS cross last inclined bridge walked on real collision
+PASS shuttle altar approach walked on real collision
+PASS physical arrival yields one review-only shuttle receipt
+PASS duplicate completion rejected
+PASS return altar path walked on real collision
+PASS walk back shuttle bridge walked on real collision
+PASS east aisle return walked on real collision
+PASS walk back violet bridge walked on real collision
+PASS main loom return aisle east walked on real collision
+PASS main loom return aisle west walked on real collision
+PASS jade bridge return approach walked on real collision
+PASS walk back jade bridge walked on real collision
+PASS west workshop return walked on real collision
+PASS walk back gold bridge walked on real collision
+PASS gold bridge exit aisle walked on real collision
+PASS native rear exit approach walked on real collision
+PASS return to entry exit walked on real collision
+PASS wrong seat cannot reset
+PASS authentic owner ends and resets
+PASS new admitted seat begins fresh
+PASS fresh bridge 0 reset
+PASS fresh bridge 1 reset
+PASS fresh bridge 2 reset
+PASS fresh bridge 3 reset
+PASS fall recovery wrong seat rejected
+PASS authenticated fall recoveries return to dry entry
+PASS second seat exits
+VISUAL BATCH { "instances_before": 9128, "instances_after": 901, "triangles_before": 3669772, "triangles_after": 3669772 }
+WEAVER NATIVE QA: 74 passed, 0 failed

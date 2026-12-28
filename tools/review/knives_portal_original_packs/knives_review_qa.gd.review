@@ -60,7 +60,7 @@ func run()->void:
 	# Interior-specific real puzzle route is populated after scene handoff.
 	# Native movement and deliberate input only; no scripted completion call.
 	await solve_actual_hall(a)
-	check(review.receipt_by_seat.has(1),"actual puzzle completion receipt recorded for P1")
+	check(not review.receipt_by_seat.has(1),"mounted puzzle cannot emit P1 pickup before actual campaign guardians are defeated")
 	check(not review.receipt_by_seat.has(2),"P2 not assigned P1 receipt")
 	var entry:Vector3=review.interior_root.get_node("EntryMarker").global_position
 	check(await walk_return(a),"native physical return approach through genuine chamber")
@@ -104,7 +104,7 @@ func run()->void:
 	check(review.game.checkpoint_for(2)==c2 and review.save_review_position(2)==c2,"remote surface checkpoint stays authoritative")
 	check(review.deliberate_local(1).begins_with("Chamber occupied"),"active remote seat owns the physical chamber until exit")
 	await solve_actual_hall(b,true,g)
-	check(review.receipt_by_seat.has(2),"actual completed remote Knife reward receipt")
+	check(not review.receipt_by_seat.has(2),"mounted remote puzzle cannot emit actual pickup before guardians are defeated")
 	check(await walk_return(b),"remote native actual return walk")
 	prev=g.replies.size();g.request_deliberate_interaction.rpc_id(1)
 	check(await wait_reply(g,prev)=="Returned to the exact surface pad","native ENet remote physical return")
@@ -168,7 +168,7 @@ func solve_actual_hall(p:CharacterBody3D,remote:=false,bridge:Node=null)->void:
 	check(await walk_knives(p,x,36.),"second native safe crossing")
 	await ticks(125)
 	check(await walk_knives(p,x,40.),"walk through actual raised reward portcullis")
-	check(await interact_knives(remote,bridge)=="mountain_jade_fan_preview","earned actual jade fan preview receipt")
+	check(await interact_knives(remote,bridge)=="" and review.interior_root._fan.visible and not review.interior_root.bind_dungeon_encounter(null,false),"actual jade fan physically visible; mounted reward fails closed without genuine encounter")
 func walk_return(p:CharacterBody3D)->bool:
 	if not await walk_knives(p,0.,35.8):return false
 	await wait_phase("wind_phase","danger");await wait_phase("wind_phase","safe")

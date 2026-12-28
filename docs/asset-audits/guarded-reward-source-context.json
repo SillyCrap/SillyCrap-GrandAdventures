@@ -1,0 +1,54 @@
+{
+  "scripts/dungeons/cauldron_of_reincarnation.gd": {
+    "git_blob_sha1": "d9341c7efbf9282e249eff129aca3c6b93a73db7",
+    "sha256": "9387efacf558a392aa86cc5e3851acb1e19d989ff0907ca22c5a71fdbb479f7a"
+  },
+  "scripts/dungeons/dragon_kings_vault.gd": {
+    "git_blob_sha1": "b24a8f6f4057c0d4729526d159a01f025b76aeac",
+    "sha256": "7d7db8c138d293912ce4576f2a37938fa46a498ad3f223663ef13dde654b78a4"
+  },
+  "scripts/dungeons/dungeon_enemy_encounter.gd": {
+    "git_blob_sha1": "cef039ab8b46b7f14facc3ece27464ed1616702c",
+    "sha256": "02e39a35df408d5b6df804d36c453e1ad763b743be46ab83ae4d39e31607f229"
+  },
+  "scripts/dungeons/dungeon_portal_controller.gd": {
+    "git_blob_sha1": "b037bf991ae910af454579e95958739bd0482653",
+    "sha256": "dd5c81db6c51852365bc5828bbba76a9671d2ad7b74e6f3014df065dd73f4a02"
+  },
+  "scripts/dungeons/dungeon_reward_guard.gd": {
+    "git_blob_sha1": "c61e076d76e581b73fac6d4e16c499ca66470030",
+    "sha256": "0083915acf061c649a972ee6f3246ffc41f4ab49dfdb61557689736836a8ab7a"
+  },
+  "scripts/dungeons/dungeon_tool_catalog.gd": {
+    "git_blob_sha1": "a18181aece672dcdc4b3c3a509de0ae1e3ce9baa",
+    "sha256": "c2bfc73ab85d15451177225cb2f4f72bc790cb0ec1ebcabff19c8467a262f51b"
+  },
+  "scripts/dungeons/dungeon_visit_ledger.gd": {
+    "git_blob_sha1": "a6cd9bd815a271a680d838bfe0f2f8be0efb4b8c",
+    "sha256": "39843c160c5d76a14876d0c424d0ce89cbccc2a0953bdf13e14155ba33e2d238"
+  },
+  "scripts/dungeons/hall_of_mirrors.gd": {
+    "git_blob_sha1": "9be9e6e4a13be0078191f1d518d62a3d2c71b7ce",
+    "sha256": "def517430039d1af78f91f514c2b22841f0a7bdba91cd070a70cbc23b2bf27b5"
+  },
+  "scripts/dungeons/mountain_of_knives.gd": {
+    "git_blob_sha1": "cee35c91c3016d986b0c0078e427233fa066400c",
+    "sha256": "f0bd25d13f186f79f0f97f4c78c626f5185ecb9d12c2128c91b07e25ec91fd3e"
+  },
+  "scripts/dungeons/weaver_maidens_loom.gd": {
+    "git_blob_sha1": "77db0fd0b3957065c184d19a3394593bfb16c219",
+    "sha256": "fe120f633f59208f13eb3a01878fa9204f8d6793e8a6f8a09776fd94e4ba231b"
+  },
+  "scripts/game.gd": {
+    "git_blob_sha1": "e85b150bc39450734b1a9b69aa45978aabc51375",
+    "sha256": "4645f6302da0752c9a0e8baebf499ec0e3b3da85c0465e11c25a71b6e73ef4c4"
+  },
+  "scripts/jui_conversion_runtime.gd": {
+    "git_blob_sha1": "a91d3629268553639a4ef248f8420ff098d7b5a2",
+    "sha256": "d932be72ec9dde8150706d32c9ec324e967816c5aeef1508b82e33fa61ce9179"
+  },
+  "scripts/jui_conversion_state.gd": {
+    "git_blob_sha1": "ddf785cca4079e7f3a6ed4c29762ae2faa23ee2c",
+    "sha256": "d25552c339669e8c08a61dfbbece3300dff96a3d51120019ea8f354b3dcb3d2f"
+  }
+}

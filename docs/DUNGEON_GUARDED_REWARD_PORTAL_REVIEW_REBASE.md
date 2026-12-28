@@ -1,0 +1,13 @@
+# Weaver / Dragon guarded-reward preview rebase
+
+Exact source base: verified main 2b9f805d original pack art and the incoming dungeon-tool review rebase. Final native room scripts, portal controller, visit ledger, reward guard and tool catalog are pinned to exact current source hashes supplied by the guarded-reward integration owner. All art/scene/model/tool geometry unchanged. All old exact source inputs remain in the manifest; new imports are the shared reward guard and the original existing standalone Weaver regression script (verified original Git blob 5f48777d57459f4d1b91e127b48123fa771e4e49). The minimal Weaver builder adjustment uses an existing tests directory because a source-authenticated direct test is now copied by the manifest. Neither production scene nor production controller is edited.
+
+The guard dynamically loads the actual SnowEnemy encounter only in campaign-bound play. The original standalone visual challenge is deliberately unmounted, without any fake Game wallet or encounter; it can finish its genuine puzzle and emit a preview-only receipt. The canonical controller now arms every approved mount against such preview-only receipt. The framed review remains playable for navigation and puzzle operation, but intentionally does not create a fake campaign encounter or wallet. Both local and actual authenticated ENet guest traverse and solve the real physical level, then explicit pickup and repeated input are rejected with the tool still visible. Both canonical local and admitted remote wallet dispatch paths deny the no-wallet review. Ordinary return/early exit and fall recovery retain previous surface checkpoint.
+
+Fresh exact repository builders, clean Godot 4.8 native imports, and original direct preview scripts succeeded:
+- Weaver mounted framed travel, guard and actual authenticated ENet: **122/122**.
+- Weaver unchanged standalone direct puzzle/visual preview: **74/74**.
+- Dragon mounted framed travel, guard and actual authenticated ENet: **75/75**.
+- Dragon unchanged standalone direct puzzle/visual preview: **33/33**.
+
+These are intentionally NOT claims of full campaign combat, wallet grant, encounter or recipe gameplay; actual guarded campaign integration is tested separately. The auxiliary source context JSON pins exact final encounter, all room, controller/ledger/guard and wallet/catalog sources without copying unused campaign dependencies into these isolated builds. This stage contains only review manifests/templates/builder and verified logs/docs. No production scene art, encounter data, campaign save, wallet, or release mutation.

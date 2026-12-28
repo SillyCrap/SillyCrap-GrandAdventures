@@ -54,7 +54,7 @@ func commit_arrival(slot:int,token:int,actor_id:int,actual_position:Vector3,actu
 	if Vector2(offset.x,offset.z).length()>POSITION_TOLERANCE or absf(offset.y)>HEIGHT_TOLERANCE:return false
 	_pending.erase(slot)
 	if row.direction=="enter":
-		_active[slot]={"dungeon":row.dungeon,"site":row.site,"return_pad":row.return_pad.duplicate(true),"surface_checkpoint":row.surface_checkpoint}
+		_active[slot]={"dungeon":row.dungeon,"site":row.site,"visit_token":int(row.token),"return_pad":row.return_pad.duplicate(true),"surface_checkpoint":row.surface_checkpoint}
 		var seen:Array=_discovered.get(slot,[])
 		if not seen.has(row.dungeon):seen.append(row.dungeon)
 		_discovered[slot]=seen

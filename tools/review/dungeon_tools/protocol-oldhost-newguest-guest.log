@@ -1,0 +1,12 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS typed direct IP no discovery precheck
+PASS actual join() opens direct ENet
+ERROR: Condition "len < 2 || (packet[0] & CMD_MASK) != NETWORK_COMMAND_SYS || packet[1] != SYS_COMMAND_AUTH" is true. Continuing.
+   at: poll (modules/multiplayer/scene_multiplayer.cpp:97)
+ERROR: Condition "len < 2 || (packet[0] & CMD_MASK) != NETWORK_COMMAND_SYS || packet[1] != SYS_COMMAND_AUTH" is true. Continuing.
+   at: poll (modules/multiplayer/scene_multiplayer.cpp:97)
+PASS mixed protocol never enters guest adventure
+PASS mixed protocol disconnects before welcome
+PASS clear same-build refusal: Different game build or compatibility check failed. Update both devices to the same version.
+PROTOCOL QA newguest reject 5 checks

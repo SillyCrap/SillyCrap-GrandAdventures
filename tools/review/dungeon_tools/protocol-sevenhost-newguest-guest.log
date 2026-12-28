@@ -1,0 +1,8 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS typed direct IP no discovery precheck
+PASS actual join() opens direct ENet
+PASS mixed protocol never enters guest adventure
+PASS mixed protocol disconnects before welcome
+PASS clear same-build refusal: The host disconnected before welcome. Make sure both devices use the same build.
+PROTOCOL QA newguest reject 5 checks

@@ -116,6 +116,8 @@ var _inventory := {}
 const JUI_CONVERSION := preload("res://scripts/jui_conversion_runtime.gd")
 const JUI_STATE := preload("res://scripts/jui_conversion_state.gd")
 var _jui_buttons:Dictionary={}
+var _jui_tool_buttons:Dictionary={}
+var _jui_tools_note:Label
 var _jui_note:Label
 var _jui_local_result:=""
 
@@ -1451,6 +1453,13 @@ func _inventory_page() -> Control:
 	_inventory.jui=ADVENTURE.card(col,"power","Ordinary Jui Jui",ADVENTURE.GREEN,"Ten ordinary berries per crafted charge.","0")
 	_jui_note=ADVENTURE.note("Dungeon components unlock recipes; only converted charges can be equipped.",16,ADVENTURE.DIM)
 	col.add_child(_jui_note)
+	_jui_tools_note=ADVENTURE.note("No dungeon tools carried.",16,ADVENTURE.DIM)
+	col.add_child(_jui_tools_note)
+	for tool:String in JUI_STATE.TOOLS.TOOLS:
+		var delivery:=_button("Give Doc • "+JUI_STATE.TOOLS.TOOLS[tool].name,col,_jui_action.bind(tool,"deliver"))
+		delivery.name="Jui_Deliver_"+tool;delivery.add_theme_font_size_override("font_size",18)
+		ADVENTURE.button_style(delivery,ADVENTURE.VIOLET);delivery.hide()
+		_jui_tool_buttons[tool]=delivery
 	for kind in JUI_STATE.KINDS:
 		for action in ["convert","equip"]:
 			var button:=_button(JUI_STATE.LABELS[kind],col,_jui_action.bind(kind,action))
@@ -1547,7 +1556,7 @@ func _link_inventory_practice_controls() -> void:
 	if not is_instance_valid(tarot_album) or not is_instance_valid(tarot_album.flip_button):return
 	var controls: Array[Control]=[tarot_album.flip_button]
 	var candidates:Array=[dev_tarot_activate,dev_beast_choice,dev_beast_activate,dev_capture_demo,dev_test_restart,dev_test_return,_fragment_use,_fragment_stop]
-	candidates.append_array(_jui_buttons.values());candidates.append_array(_counter_buttons);candidates.append_array(_wardrobe_buttons.values());candidates.append(_inventory_back)
+	candidates.append_array(_jui_tool_buttons.values());candidates.append_array(_jui_buttons.values());candidates.append_array(_counter_buttons);candidates.append_array(_wardrobe_buttons.values());candidates.append(_inventory_back)
 	for button: Control in candidates:
 		if is_instance_valid(button) and button.visible and (not button is BaseButton or not button.disabled):controls.append(button)
 	for i in controls.size()-1:_link_vertical(controls[i],controls[i+1])
@@ -1567,11 +1576,19 @@ func _jui_refresh()->void:
 	ADVENTURE.update(_inventory.jui,"Collected from ordinary wild berries; 10 per conversion." if ready else "Waiting for host","%d"%row.berries if ready else "—")
 	var note:="Equipped: %s • LB / H (P1) / KP9 (P2) / Jui touch button."%JUI_STATE.LABELS[equipped] if equipped!="" else "No converted charge equipped."
 	if not near:note+=" Stand by Professor Chan (Doc) inside the mansion to convert."
-	if row.parts.is_empty():note+=" Recipes locked until their actual dungeon component is recovered."
+	if row.parts.is_empty():note+=" Recipes unlock only after the correct recovered tool is delivered to Doc."
 	var result:String=main.net.guest_jui_result if main.guest and is_instance_valid(main.net) else _jui_local_result
 	if pending:note+=" Awaiting host…"
 	elif not result.is_empty():note+=" "+{"ok":"Done.","unavailable":"Unavailable.","locked":"Dungeon component required.","too_far":"Move closer to Doc.","need_berries":"Collect ten berries.","no_charge":"No charge available.","busy":"Cannot use right now."}.get(result,"")
 	_jui_note.text=note
+	var statuses:Array[String]=[]
+	for tool:String in JUI_STATE.TOOLS.TOOLS:
+		var status:String=row.tools.get(tool,"")
+		var delivery:Button=_jui_tool_buttons[tool]
+		delivery.visible=status=="carried" and near
+		delivery.disabled=not ready or pending
+		if not status.is_empty():statuses.append(JUI_STATE.TOOLS.TOOLS[tool].name+(" • at Doc" if status=="delivered" else " • carried"))
+	_jui_tools_note.text="Dungeon tools: "+("None collected." if statuses.is_empty() else "\n".join(statuses))
 	for kind in JUI_STATE.KINDS:
 		var unlocked:bool=row.parts.has(kind)
 		var count:int=row.converted.get(kind,0)
@@ -1583,7 +1600,7 @@ func _jui_refresh()->void:
 		equip.text=("Remove • " if equipped==kind else "Equip • ")+JUI_STATE.LABELS[kind]+" (%d)"%count
 		equip.disabled=not ready or pending or count<=0
 		equip.visible=count>0
-	if remembered_focus in _jui_buttons.values() and (not remembered_focus.visible or remembered_focus.disabled):
+	if remembered_focus in (_jui_buttons.values()+_jui_tool_buttons.values()) and (not remembered_focus.visible or remembered_focus.disabled):
 		remembered_focus=_inventory_back
 		if visible and page=="inventory" and not main.local_split_menu_mode():remembered_focus.grab_focus.call_deferred()
 

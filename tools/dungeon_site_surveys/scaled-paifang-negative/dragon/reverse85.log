@@ -1,0 +1,7 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+Exact authored vegetation/rock visual mesh rows 1284 variants 55 original cells 28
+Route-first sampled reachable offroad return points 340
+Dragon scaled north shore candidate orientations/pads with exact forest AABB 1224
+Exact native zero-overlap orientation/pads 0 unique gate volumes tested 1224
+Exact mesh triangle gate/approach candidates 0 hits {  }

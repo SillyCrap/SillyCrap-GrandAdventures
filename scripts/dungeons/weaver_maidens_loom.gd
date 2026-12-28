@@ -119,12 +119,27 @@ func _ready()->void:
  _reset()
  set_physics_process(true)
 
+# Isolated legacy previews retain their visual-only receipt. Campaign
+# callers must arm the same current visit before physical tool pickup.
+const DUNGEON_REWARD_GUARD=preload("res://scripts/dungeons/dungeon_reward_guard.gd")
+var _reward_guard:=DUNGEON_REWARD_GUARD.new()
+func bind_dungeon_encounter(encounter:Node,required:bool=true)->bool:
+ return _reward_guard.bind(encounter,self,"weaver_maidens_loom",required)
+func require_campaign_combat(visit_key:String="")->void:
+ _reward_guard.require_campaign(visit_key,self,"weaver_maidens_loom")
+func combat_reward_ready(seat:int=0,actor:Node3D=null)->bool:
+ return _reward_guard.reward_ready(self,"weaver_maidens_loom",seat,actor)
+func campaign_combat_reward_ready(seat:int,actor:Node3D,visit_key:String)->bool:
+ return _reward_guard.campaign_ready(self,"weaver_maidens_loom",seat,actor,visit_key)
+
 func begin(seat:int)->bool:
  if not _built or seat<1 or seat>5 or _owner!=0:return false
+ _reward_guard.reset_visit(self,"weaver_maidens_loom")
  _reset();_owner=seat;return true
 
 func end(seat:int)->bool:
  if seat==0 or seat!=_owner:return false
+ _reward_guard.reset_visit(self,"weaver_maidens_loom")
  _owner=0;_reset();return true
 
 func entry_position()->Vector3:return _entry.global_position
@@ -137,6 +152,7 @@ func fall_recovery_position(seat:int,actor:Node3D)->Variant:
  var p:=to_local(actor.global_position)
  if p.y>-2.0 or absf(p.x)>34.0 or absf(p.z)>33.:return null
  # Recovery returns to last actual island stood on. Never skip an unbuilt route.
+ if _reward_guard.combat_fall(self,"weaver_maidens_loom",seat,actor):return null
  return entry_position()+Vector3.UP*.01 if _last_safe==0 else to_global(SITE[_last_safe]+Vector3(0,.08,2.8))
 
 func interact(seat:int,actor:Node3D)->String:
@@ -163,6 +179,7 @@ func interact(seat:int,actor:Node3D)->String:
   _bound_actor_id=actor.get_instance_id();_last_safe=i;_deployed[i]=not _deployed[i]
   return "strand_redirected_"+str(i+1) if _deployed[i] else "strand_released_"+str(i+1)
  if Vector2(p.x,p.z+17.1).length()<1.8 and absf(p.y-3.)<.7 and _amount[3]>.99 and _clear_actor_to(actor,_shuttle.global_position):
+  if not combat_reward_ready(seat,actor):return ""
   _last_safe=4;_finished=true;_shuttle.hide();dungeon_finished.emit(seat,RECEIPT);return RECEIPT
  return ""
 

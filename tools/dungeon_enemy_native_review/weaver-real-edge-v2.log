@@ -1,0 +1,11 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS actual Weaver host visit
+PASS no enemies at entrance
+PASS real guardian spawns on Jade Workshop's stable floor
+PASS real native enemy committed visible attack
+PASS native strike reached actual edge player and applied bounded gust
+PASS existing unguarded workshop lip physically crossed under shove and gravity
+PASS combat fall calls ordinary outside-kettle die callback
+PASS test outside checkpoint identity unchanged
+DUNGEON_WEAVER_REAL_EDGE_NATIVE 8/8

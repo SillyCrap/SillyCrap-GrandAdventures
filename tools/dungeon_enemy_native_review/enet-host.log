@@ -1,0 +1,9 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS visit role installed
+PASS actual loopback ENet server
+PASS guest-supplied completion rejected by host authority
+PASS live host pack still blocks claim despite forged client completion
+PASS host retains actual authoritative pack
+PASS real ENet host received forgery and test acknowledgement
+DUNGEON_ENEMY_ENET_HOST 6/6 passed

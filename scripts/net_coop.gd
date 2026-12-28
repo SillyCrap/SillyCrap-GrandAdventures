@@ -17,8 +17,9 @@ const PORT := 47810
 const FIND_PORT := 47811            # where hosts answer discovery queries
 const BEACON_PORT := 47812          # passive announcements, independent of host/listener binding
 const MAGIC := "SillyCrapGA"
-# RPC schema for crafted Jui Jui changes the same-build wire contract.
-const PROTO := 7
+# Private Jui inventory now includes dedicated tool states and Doc delivery.
+# Protocol8 rejects protocol6/7 at pre-admission to avoid partial sync.
+const PROTO := 8
 const PROTOCOL_AUTH_TIMEOUT := 5.0
 var _protocol_verified:Dictionary={}
 const MAX_GUESTS := 4
@@ -2056,7 +2057,7 @@ func _jui_inventory_state(slot:int,revision:int,view:Array,ack:int,result:String
 
 func request_jui(kind:String,action:String)->bool:
 	if not is_guest() or _jui_private_revision<0 or _jui_request_serial!=_jui_request_ack:return false
-	if action not in JUI_CONVERSION.ACTIONS or (kind!="" if action=="use" else kind not in JUI_STATE.KINDS):return false
+	if not JUI_CONVERSION.valid_request(kind,action):return false
 	_jui_request_serial+=1
 	rpc_id(1,"_jui_inventory_request",_jui_request_serial,kind,action)
 	return true
@@ -2064,8 +2065,8 @@ func request_jui(kind:String,action:String)->bool:
 @rpc("any_peer","reliable")
 func _jui_inventory_request(serial:int,kind:String,action:String)->void:
 	var sender:=multiplayer.get_remote_sender_id()
-	if mode!=Mode.HOST or not guests.has(sender):return
-	if action not in JUI_CONVERSION.ACTIONS or (kind!="" if action=="use" else kind not in JUI_STATE.KINDS):return
+	if mode!=Mode.HOST or not _protocol_verified.has(sender) or not guests.has(sender):return
+	if not JUI_CONVERSION.valid_request(kind,action):return
 	var entry:Dictionary=guests[sender]
 	if serial<1 or serial>2147483647 or serial!=int(entry.get("jui_ack",0))+1:return
 	entry["jui_ack"]=serial

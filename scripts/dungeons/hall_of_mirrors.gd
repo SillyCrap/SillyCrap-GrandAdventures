@@ -107,8 +107,22 @@ func _ready()->void:
 func get_dungeon_camera_environment()->Environment:
 	return _dungeon_camera_environment
 
+# Isolated legacy previews retain their visual-only receipt. Campaign
+# callers must arm the same current visit before physical tool pickup.
+const DUNGEON_REWARD_GUARD=preload("res://scripts/dungeons/dungeon_reward_guard.gd")
+var _reward_guard:=DUNGEON_REWARD_GUARD.new()
+func bind_dungeon_encounter(encounter:Node,required:bool=true)->bool:
+	return _reward_guard.bind(encounter,self,"hall_of_mirrors",required)
+func require_campaign_combat(visit_key:String="")->void:
+	_reward_guard.require_campaign(visit_key,self,"hall_of_mirrors")
+func combat_reward_ready(seat:int=0,actor:Node3D=null)->bool:
+	return _reward_guard.reward_ready(self,"hall_of_mirrors",seat,actor)
+func campaign_combat_reward_ready(seat:int,actor:Node3D,visit_key:String)->bool:
+	return _reward_guard.campaign_ready(self,"hall_of_mirrors",seat,actor,visit_key)
+
 func begin(owner_seat:int)->bool:
 	if owner_seat<1 or owner_seat>5 or _owner!=0:return false
+	_reward_guard.reset_visit(self,"hall_of_mirrors")
 	_owner=owner_seat
 	return true
 
@@ -137,6 +151,7 @@ func interact(seat:int,actor:Node3D)->String:
 		_trace_dirty=3
 		return "mirror_turned"
 	if _open and Vector2(here.x,here.z-31.1).length()<1.85 and is_instance_valid(_tool) and _clear_actor_to(actor,_tool.global_position):
+		if not combat_reward_ready(seat,actor):return ""
 		_finished=true;_tool.hide()
 		dungeon_finished.emit(seat,RECEIPT)
 		return RECEIPT
@@ -1076,6 +1091,7 @@ func _trace()->void:
 ## the unsolved optics; permanent progress belongs to campaign ledger, not here.
 func end(seat:int)->bool:
 	if _owner!=seat or seat==0:return false
+	_reward_guard.reset_visit(self,"hall_of_mirrors")
 	_owner=0;_finished=false;_open=false;_last_actor_id=0;_last_interact_t=-INF
 	_angles=[1,0,3,0];_lit=[false,false]
 	for i:int in range(_mirrors.size()):_mirrors[i].rotation.y=float(_angles[i])*PI/4.0
@@ -1089,6 +1105,7 @@ func fall_recovery_position(seat:int,actor:Node3D)->Variant:
 	if actor.get_world_3d()!=get_world_3d():return null
 	var p:=to_local(actor.global_position)
 	if absf(p.x)>26.0 or p.z < -10.0 or p.z>40.0 or p.y>=-2.0:return null
+	if _reward_guard.combat_fall(self,"hall_of_mirrors",seat,actor):return null
 	return entry_position()+Vector3.UP*0.06
 
 ## Preserve exact visual triangles while reducing procedural draw calls.

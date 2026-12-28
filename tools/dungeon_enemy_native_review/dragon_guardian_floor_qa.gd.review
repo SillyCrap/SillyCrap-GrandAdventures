@@ -1,0 +1,27 @@
+extends SceneTree
+var room: Node3D
+func _initialize():call_deferred("run")
+func run():
+ room=load("res://dungeons/dragon_kings_vault.tscn").instantiate();root.add_child(room)
+ for i in 5:await physics_frame
+ var space=room.get_world_3d().direct_space_state
+ var hits:=0;var total:=0
+ var candidates=[Vector3(3.35,0,15.0),Vector3(3.5,0,17.8),Vector3(3.8,0,16.3)]
+ for p in candidates:
+  var valid=true
+  for off in [Vector3.ZERO,Vector3(.42,0,0),Vector3(-.42,0,0),Vector3(0,0,.42),Vector3(0,0,-.42),Vector3(.30,0,.30),Vector3(-.30,0,.30),Vector3(.30,0,-.30),Vector3(-.30,0,-.30)]:
+   var at=room.to_global(p+off)
+   var q=PhysicsRayQueryParameters3D.create(at+Vector3.UP*.55,at-Vector3.UP*.55,1)
+   var h=space.intersect_ray(q)
+   total+=1
+   if not h.is_empty() and absf(h.position.y-at.y)<.16 and h.normal.y>.78:hits+=1
+   else:valid=false
+  var shape=CapsuleShape3D.new();shape.radius=.42;shape.height=1.72
+  var q=PhysicsShapeQueryParameters3D.new();q.shape=shape;q.collision_mask=1|8|(1<<22)
+  q.transform=Transform3D(Basis.IDENTITY,room.to_global(p)+Vector3.UP*(.86+.045))
+  var clear=space.intersect_shape(q,1).is_empty()
+  total+=1;if clear:hits+=1
+  else:valid=false
+  print("DRAGON SOURCE COURT ",p," supported+capsule ",valid)
+ print("DRAGON_GUARDIAN_FLOOR ",hits,"/",total)
+ quit(0 if hits==total else 1)

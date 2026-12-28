@@ -99,13 +99,8 @@ func _process(_dt: float) -> void:
 		load("res://scripts/jui_conversion_runtime.gd").request(main,self,slot,"","use")
 
 
-## Future authoritative dungeon-completion / physical-component recovery
-## producer only. No dungeon completion is currently implemented; the
-## conversion recipes remain locked until a real caller is connected.
-func award_jui_dungeon_part(slot:int,dungeon_id:String,kind:String)->bool:
-	var main=get_tree().root.get_node_or_null("Main")
-	if not is_instance_valid(main) or main.guest or not main.is_playing():return false
-	return jui_conversions.award_part(slot,dungeon_id,kind)
+## Native dungeon controller owns verified pickup dispatch. No general
+## game-level award_part wrapper remains; Doc delivery operates on carried tools.
 
 
 func reset() -> void:

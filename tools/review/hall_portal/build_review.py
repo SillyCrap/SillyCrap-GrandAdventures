@@ -17,6 +17,12 @@ for name,sha in manifest.items():
  assert hashlib.sha256(p.read_bytes()).hexdigest()==sha,f"Changed input requires review: {name}"
 out.mkdir(parents=True)
 for name in manifest:
+ # Mounted guard now blocks final tool until actual encounter completes.
+ # The art-only legacy review verifies the exact real encounter source
+ # hash, but deliberately does not compile or substitute the full combat
+ # package. Actual strict combat is a separate native fixture; this room
+ # must deny the pickup with its missing/unbound actual encounter.
+ if name=='scripts/dungeons/dungeon_enemy_encounter.gd':continue
  target=out/name;target.parent.mkdir(parents=True,exist_ok=True)
  if name=='scripts/dungeons/dungeon_catalog.gd':
   # Exact, scoped authoring override only. Production catalog remains untouched.

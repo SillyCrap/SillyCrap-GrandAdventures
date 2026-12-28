@@ -1,0 +1,106 @@
+extends SceneTree
+const PLAN=preload("res://scripts/rider_waite_guide_plan.gd")
+class Seat extends RefCounted:
+	var pet
+	var remote:=false
+	var leaving:=false
+	var cam=null
+class FolkStub extends Node:
+	var by_name:Dictionary={}
+class NetStub extends Node:
+	var guest_jui:Array=[]
+	var guest_jui_result:=""
+	var _jui_request_serial:=0
+	var _jui_request_ack:=0
+	var sent:Array=[]
+	func request_jui(kind:String,action:String)->bool:
+		sent.append([kind,action]);_jui_request_serial+=1
+		return true
+class MainStub extends Node3D:
+	var guest:=false
+	var net=null
+	var folk
+	var level
+	var in_cutscene:=false
+	var seat
+	func player(_slot:int):return seat
+	func is_playing()->bool:return true
+	func local_split_menu_mode()->bool:return false
+var good:=0
+var fail_count:=0
+func check(ok:bool,n:String)->void:
+	if ok:good+=1;print("PASS ",n)
+	else:fail_count+=1;push_error("FAIL "+n)
+func _initialize()->void:call_deferred("run")
+func run()->void:
+	var game=root.get_node("Game")
+	game.reset()
+	var main:=MainStub.new();root.add_child(main)
+	main.level=Node3D.new();main.add_child(main.level)
+	var mansion=Node3D.new();mansion.name="ScaryMansion";main.level.add_child(mansion)
+	main.folk=FolkStub.new();main.add_child(main.folk)
+	var doc=CharacterBody3D.new();doc.set_meta("stable_character_id","professor_chan_temporal_molter")
+	main.folk.add_child(doc);main.folk.by_name[PLAN.SPECS[0].name]=doc
+	var p=load("res://scripts/pet_stub.gd").new();main.add_child(p);p.position=Vector3(2,0,0)
+	main.seat=Seat.new();main.seat.pet=p
+	var menu=load("res://scripts/jui_menu_full_fixture.gd").new();root.add_child(menu);menu.setup(main)
+	for i in 10:game.jui_conversions.store_berry(1)
+	await physics_frame
+	await process_frame
+	menu._jui_refresh();menu._link_inventory_practice_controls()
+	check(menu._jui_buttons.size()==6 and menu.pages.inventory is ScrollContainer and menu.pages.inventory.follow_focus,"actual inventory builder creates Jui and focus-follow scroll page")
+	check(menu._jui_buttons.values().all(func(b):return not b.visible and b.disabled),"all locked/empty recipe rows hidden in compact inventory")
+	check(menu._inventory.jui.value.text=="10" and menu._jui_note.text.contains("Recipes unlock only"),"actual card shows stored berry count and lock explanation")
+	for size_ in [Vector2(1280,720),Vector2(640,360),Vector2(360,640),Vector2(400,225)]:
+		menu.requested_rect=Rect2(Vector2.ZERO,size_)
+		menu._fit_to_player()
+		await process_frame
+		menu._fit_to_player()
+		await process_frame
+		var spread:bool=size_.x>=990. and size_.x/maxf(1.,size_.y)>=1.35
+		check(menu.fieldbook_inventory_spread.vertical!=spread and menu.fieldbook_inventory_spine.visible==spread,"actual wide/compact layout at "+str(size_))
+		check((menu.root_box.size*menu.root_box.scale).distance_to(size_)<.1,"actual fitted menu bounds at "+str(size_))
+		print("LAYOUT size=",size_," scale=",menu.root_box.scale," list min=",menu.pages.inventory.find_child("List",true,false).get_combined_minimum_size())
+	# Compact scrolling is not merely a fitted bounds check: the actual
+	# ScrollContainer must move to a late eligible control.
+	menu.requested_rect=Rect2(0,0,640,360);menu._fit_to_player()
+	await process_frame
+	menu._fit_to_player()
+	await process_frame
+	menu.pages.inventory.ensure_control_visible(menu._inventory_back)
+	await process_frame
+	var scroll:ScrollContainer=menu.pages.inventory
+	check(scroll.scroll_vertical>0 and scroll.get_global_rect().intersects(menu._inventory_back.get_global_rect()),"compact scroll reaches the Back control")
+	game.jui_conversions.collect_dungeon_tool(1,"cauldron_of_reincarnation","cauldron_reincarnation_bell_preview")
+	menu._jui_refresh();menu._link_inventory_practice_controls()
+	var deliver:Button=menu._jui_tool_buttons["cauldron_trial_bell"]
+	check(deliver.visible and not deliver.disabled and menu._jui_tools_note.text.contains("Reincarnation Bell"),"carried tool appears at authentic Doc")
+	check(menu._fragment_use.get_node(menu._fragment_use.focus_neighbor_bottom)==deliver,"delivery participates in native focus order")
+	p.position=Vector3(10,0,0);menu._jui_refresh()
+	check(not deliver.visible and menu._jui_tools_note.text.contains("carried"),"away from Doc delivery hidden, carried inventory visible")
+	p.position=Vector3(2,0,0);menu._jui_action("cauldron_trial_bell","deliver")
+	check(not deliver.visible and menu._jui_tools_note.text.contains("at Doc") and game.jui_conversions.row(1).parts.is_empty(),"explicit handover persists, unknown recipe remains locked")
+	game.jui_conversions.award_part(1,"fixture_dungeon","honey")
+	menu._jui_refresh();menu._link_inventory_practice_controls()
+	check(menu._jui_buttons["honey:convert"].visible and not menu._jui_buttons["honey:convert"].disabled and not menu._jui_buttons["gloves:convert"].visible,"only matching component reveals enabled craft")
+	check(menu._fragment_use.get_node(menu._fragment_use.focus_neighbor_bottom)==menu._jui_buttons["honey:convert"],"existing map control links to actual eligible Jui button")
+	p.position=Vector3(10,0,0);menu._jui_refresh();menu._link_inventory_practice_controls()
+	check(menu._jui_buttons["honey:convert"].disabled and menu._fragment_use.get_node(menu._fragment_use.focus_neighbor_bottom)==menu._inventory_back,"disabled distant craft skipped by focus chain")
+	p.position=Vector3(2,0,0)
+	menu._jui_action("honey","convert")
+	check(game.jui_conversions.berries(1)==0 and menu._jui_buttons["honey:equip"].visible,"actual inventory action crafts and reveals equip")
+	menu._jui_action("honey","equip")
+	check(game.jui_conversions.row(1).equipped=="honey" and menu._jui_buttons["honey:equip"].text.begins_with("Remove"),"actual inventory equip")
+	game.jui_conversions.spend_equipped(1);menu.remembered_focus=menu._jui_buttons["honey:equip"];menu._jui_refresh()
+	check(menu.remembered_focus==menu._inventory_back and not menu._jui_buttons["honey:equip"].visible,"hidden focused equip returns to Back")
+	main.net=NetStub.new();main.add_child(main.net);main.guest=true
+	main.net.guest_jui=[{"berries":20,"parts":{"gloves":"fixture_remote"},"converted":{"gloves":2},"equipped":"gloves","tools":{}},true]
+	menu._jui_refresh()
+	check(menu._inventory.jui.value.text=="20" and menu._jui_buttons["gloves:equip"].text.begins_with("Remove") and not menu._jui_buttons["honey:convert"].visible,"guest UI projects private authoritative row, not local purse")
+	menu._jui_action("gloves","equip")
+	check(main.net.sent==[["gloves","equip"]] and menu._jui_buttons["gloves:equip"].disabled and menu._jui_buttons["gloves:convert"].disabled,"pending guest action sent once and controls block")
+	main.net.guest_jui=[]
+	menu._jui_refresh()
+	check(menu._inventory.jui.value.text=="—" and menu._jui_buttons.values().all(func(b):return not b.visible and b.disabled),"disconnect/wait hides recipe rows and no local leakage")
+	print("MERGED INVENTORY BUILDER/LAYOUT QA ",good,"/",good+fail_count)
+	quit(1 if fail_count else 0)

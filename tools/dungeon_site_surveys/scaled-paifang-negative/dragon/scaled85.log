@@ -1,0 +1,9 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+Exact authored vegetation/rock visual mesh rows 484 variants 47 original cells 15
+Dragon scaled north shore candidate orientations/pads with exact forest AABB 9484
+Exact native zero-overlap orientation/pads 3 unique gate volumes tested 978
+Exact mesh triangle gate/approach candidates 3 hits {  }
+0 [1.0533447265625, 0.0, 0.0, "(77.25, -863.0)", 169.573028564453, 0, "(76.6975, 168.9845, -860.79)"] []
+0 [1.0533447265625, 0.0, 0.0, "(77.25, -863.0)", 169.573028564453, 0, "(77.25, 168.9778, -861.0025)"] []
+0 [1.0533447265625, 0.0, 0.0, "(77.25, -863.0)", 169.573028564453, 0, "(76.6975, 169.0231, -861.0025)"] []

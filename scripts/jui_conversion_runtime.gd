@@ -4,8 +4,14 @@ extends RefCounted
 const STATE := preload("res://scripts/jui_conversion_state.gd")
 const PLAN := preload("res://scripts/rider_waite_guide_plan.gd")
 const DOC_ID := "professor_chan_temporal_molter"
-const ACTIONS := ["convert","equip","use"]
+const ACTIONS := ["convert","equip","use","deliver"]
 const RESULTS := ["","ok","unavailable","locked","too_far","need_berries","no_charge","busy"]
+
+static func valid_request(kind:String,action:String)->bool:
+	if action not in ACTIONS:return false
+	if action=="use":return kind==""
+	if action=="deliver":return STATE.TOOLS.TOOLS.has(kind)
+	return kind in STATE.KINDS
 
 static func actor_for(main, g, slot:int):
 	if not is_instance_valid(main) or main.guest or not main.is_playing() or main.get("in_cutscene")==true:return null
@@ -49,6 +55,12 @@ static func request(main,g,slot:int,kind:String,action:String)->String:
 	var p=actor_for(main,g,slot)
 	if not is_instance_valid(p) or action not in ACTIONS:return "unavailable"
 	var r:Dictionary=g.jui_conversions.row(slot)
+	if action=="deliver":
+		if not at_doc(main,p):return "too_far"
+		if r.tools.get(kind)!="carried":return "unavailable"
+		if not g.jui_conversions.deliver_tool(slot,kind):return "unavailable"
+		if g is Node and g.has_signal("wallet_changed"):g.wallet_changed.emit(slot)
+		return "ok"
 	if action=="convert":
 		if kind not in STATE.KINDS:return "unavailable"
 		if not at_doc(main,p):return "too_far"

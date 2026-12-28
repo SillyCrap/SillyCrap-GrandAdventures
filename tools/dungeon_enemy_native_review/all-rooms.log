@@ -1,0 +1,62 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS hall_of_mirrors registered exact review markers
+PASS hall_of_mirrors no spawn in actual entry
+PASS hall_of_mirrors native floor and capsule at anchor (-8.4, 0.0, 21.1)
+PASS hall_of_mirrors actual safe player trigger location
+PASS hall_of_mirrors actual ordinary SnowEnemy spawned from native support
+PASS hall_of_mirrors original enemy rig/attack on correct native island
+PASS hall_of_mirrors native floor and capsule at anchor (8.4, 0.0, 25.6)
+PASS hall_of_mirrors actual safe player trigger location
+PASS hall_of_mirrors actual ordinary SnowEnemy spawned from native support
+PASS hall_of_mirrors original enemy rig/attack on correct native island
+PASS hall_of_mirrors ongoing actors keep combat receipt blocked
+PASS mountain_of_knives registered exact review markers
+PASS mountain_of_knives no spawn in actual entry
+PASS mountain_of_knives native floor and capsule at anchor (-2.7, 0.0, 20.2)
+PASS mountain_of_knives actual safe player trigger location
+PASS mountain_of_knives actual ordinary SnowEnemy spawned from native support
+PASS mountain_of_knives original enemy rig/attack on correct native island
+PASS mountain_of_knives native floor and capsule at anchor (3.3, 0.0, 40.2)
+PASS mountain_of_knives actual safe player trigger location
+PASS mountain_of_knives actual ordinary SnowEnemy spawned from native support
+PASS mountain_of_knives original enemy rig/attack on correct native island
+PASS mountain_of_knives ongoing actors keep combat receipt blocked
+PASS cauldron_of_reincarnation registered exact review markers
+PASS cauldron_of_reincarnation no spawn in actual entry
+PASS cauldron_of_reincarnation native floor and capsule at anchor (-11.9, 0.0, 11.5)
+PASS cauldron_of_reincarnation actual safe player trigger location
+PASS cauldron_of_reincarnation actual ordinary SnowEnemy spawned from native support
+PASS cauldron_of_reincarnation original enemy rig/attack on correct native island
+PASS cauldron_of_reincarnation native floor and capsule at anchor (11.9, 0.0, 14.5)
+PASS cauldron_of_reincarnation actual safe player trigger location
+PASS cauldron_of_reincarnation actual ordinary SnowEnemy spawned from native support
+PASS cauldron_of_reincarnation original enemy rig/attack on correct native island
+PASS cauldron_of_reincarnation ongoing actors keep combat receipt blocked
+PASS dragon_kings_vault registered exact review markers
+PASS dragon_kings_vault no spawn in actual entry
+PASS dragon_kings_vault native floor and capsule at anchor (3.35, 0.0, 15.0)
+PASS dragon_kings_vault actual safe player trigger location
+PASS dragon_kings_vault actual ordinary SnowEnemy spawned from native support
+PASS dragon_kings_vault original enemy rig/attack on correct native island
+PASS dragon_kings_vault native floor and capsule at anchor (3.5, 0.0, 17.8)
+PASS dragon_kings_vault actual safe player trigger location
+PASS dragon_kings_vault actual ordinary SnowEnemy spawned from native support
+PASS dragon_kings_vault original enemy rig/attack on correct native island
+PASS dragon_kings_vault ongoing actors keep combat receipt blocked
+PASS weaver_maidens_loom registered exact review markers
+PASS weaver_maidens_loom no spawn in actual entry
+PASS weaver_maidens_loom native floor and capsule at anchor (-15.0, 0.0, 9.0)
+PASS weaver_maidens_loom actual safe player trigger location
+PASS weaver_maidens_loom actual ordinary SnowEnemy spawned from native support
+PASS weaver_maidens_loom original enemy rig/attack on correct native island
+PASS weaver_maidens_loom native floor and capsule at anchor (-2.0, 1.0, 1.0)
+PASS weaver_maidens_loom actual safe player trigger location
+PASS weaver_maidens_loom actual ordinary SnowEnemy spawned from native support
+PASS weaver_maidens_loom original enemy rig/attack on correct native island
+PASS weaver_maidens_loom native floor and capsule at anchor (15.0, 2.0, 0.0)
+PASS weaver_maidens_loom actual safe player trigger location
+PASS weaver_maidens_loom actual ordinary SnowEnemy spawned from native support
+PASS weaver_maidens_loom original enemy rig/attack on correct native island
+PASS weaver_maidens_loom ongoing actors keep combat receipt blocked
+DUNGEON_ALL_ROOMS_NATIVE 59/59

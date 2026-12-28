@@ -1,0 +1,8 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS actual host() opens direct ENet
+ERROR: Condition "len != 2" is true. Continuing.
+   at: poll (modules/multiplayer/scene_multiplayer.cpp:127)
+PASS legacy host lacks gate, may temporarily admit
+PASS legacy temporary seat is dropped when new guest rejects
+PROTOCOL QA oldhost reject 3 checks

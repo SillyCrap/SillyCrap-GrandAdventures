@@ -1,0 +1,8 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS actual protocol8 auth installed
+PASS host receives only authenticated peer before Jui transaction
+PASS host private seat ownership and exact debit
+PASS host preserves other seat and delivers actual carried tool exactly once
+PASS host applied only equipped crafted charge
+HOST JUI LAN QA complete checks 5

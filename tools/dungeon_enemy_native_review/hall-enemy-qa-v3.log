@@ -1,0 +1,45 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS local host visit
+PASS no enemies while both in actual Hall entrance
+PASS can't claim without required combat
+PASS two genuine local guardians spawned on reviewed receiver island
+PASS actual imported PomEye rig
+PASS actual original attack/emergence/death animation clips
+PASS harder guardian and co-op life scaling
+PASS emergence/unclaimed attack refused
+PASS authentic emerge starts buried
+PASS actual native SnowEnemy moved on Hall geometry
+PASS native source enemy telegraphed committed attack
+PASS live native attack calls bounded physical shove and one health decrement
+PASS shove produced solved physical body movement
+PASS combat does not write outside checkpoint
+PASS other seat in safe entrance unhurt
+PASS duplicate/unclaimed strike denied
+PASS original Hall physical edge retained
+PASS combat-tagged physical fall invokes ordinary die callback once
+PASS outside kettle identity retained after fall callback
+PASS unstruck entry player is not a combat fall
+PASS end visit cleans actors/receipt entitlement
+PASS new visit starts without old defeat credit
+PASS new required pack genuinely spawned
+PASS live native close-contact location for guardian 0
+PASS actual source SnowEnemy take_ram decreases life
+PASS duplicate ram epoch cannot double-hit
+PASS accepted distinct physical ram epoch
+PASS accepted distinct physical ram epoch
+PASS one live guardian blocks final claim
+PASS live native close-contact location for guardian 1
+PASS actual source SnowEnemy take_ram decreases life
+PASS duplicate ram epoch cannot double-hit
+PASS accepted distinct physical ram epoch
+PASS accepted distinct physical ram epoch
+PASS all actually defeated guardians permit combat side of final receipt
+PASS host snapshot contains genuine native actor rows and completion
+PASS guest scoped visit starts without authoritative actors
+PASS guest cannot spawn, grant reward or author snapshots
+PASS wrong visit rejected
+PASS authenticated transport completion accepted as presentation
+PASS guest visual completion cannot claim
+PASS stale host snapshot rejected
+DUNGEON_ENEMY_HALL_NATIVE 42/42 passed; actual original Hall+PomEye, source shaped protocol body scope

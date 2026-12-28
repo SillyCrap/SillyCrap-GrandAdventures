@@ -1,0 +1,41 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PACK FORMATIONS 40 full=1 triangles=1200626 bad=[]
+PASS 40 actual owner rock modules, one exact full hero
+PASS all native rock formations retain original 4K source atlas
+PASS all visual pack formation bounds outside route/camera volume
+PASS entry anchor (-1.65, 0.0, 4.2) actual floor + capsule
+PASS entry anchor (1.65, 0.0, 5.2) actual floor + capsule
+PASS entry supported combat bounds (-2.35, 2.2)
+PASS entry supported combat bounds (0.0, 2.2)
+PASS entry supported combat bounds (2.35, 2.2)
+PASS entry supported combat bounds (-2.35, 4.05)
+PASS entry supported combat bounds (0.0, 4.05)
+PASS entry supported combat bounds (2.35, 4.05)
+PASS entry supported combat bounds (-2.35, 5.9)
+PASS entry supported combat bounds (0.0, 5.9)
+PASS entry supported combat bounds (2.35, 5.9)
+PASS east anchor (11.9, 0.0, 11.65) actual floor + capsule
+PASS east anchor (11.9, 0.0, 14.35) actual floor + capsule
+PASS east supported combat bounds (9.65, 11.6)
+PASS east supported combat bounds (10.825, 11.6)
+PASS east supported combat bounds (12.0, 11.6)
+PASS east supported combat bounds (9.65, 13.0)
+PASS east supported combat bounds (10.825, 13.0)
+PASS east supported combat bounds (12.0, 13.0)
+PASS east supported combat bounds (9.65, 14.4)
+PASS east supported combat bounds (10.825, 14.4)
+PASS east supported combat bounds (12.0, 14.4)
+PASS west anchor (-11.9, 0.0, 11.65) actual floor + capsule
+PASS west anchor (-11.9, 0.0, 14.35) actual floor + capsule
+PASS west supported combat bounds (-12.0, 11.6)
+PASS west supported combat bounds (-10.825, 11.6)
+PASS west supported combat bounds (-9.65, 11.6)
+PASS west supported combat bounds (-12.0, 13.0)
+PASS west supported combat bounds (-10.825, 13.0)
+PASS west supported combat bounds (-9.65, 13.0)
+PASS west supported combat bounds (-12.0, 14.4)
+PASS west supported combat bounds (-10.825, 14.4)
+PASS west supported combat bounds (-9.65, 14.4)
+COLLIDER_SIGNATURE 44 16be54e6d52fa320e353b5427236a2f81edf010e64a47f030389b2e0077616c8
+CAULDRON PACK NATIVE SURVEY 36/36

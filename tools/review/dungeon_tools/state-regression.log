@@ -1,0 +1,29 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS new adventure has empty stock
+PASS invalid seats cannot collect
+PASS berries isolated by seat
+PASS berries alone cannot unlock recipe
+PASS failed recipe/source does not debit
+PASS authoritative fixture completion grants part
+PASS same dungeon cannot mint multiple parts and existing type not duplicated
+PASS different recipe or seat remains locked
+PASS ten berries convert using exact unlocked recipe
+PASS conversion is atomic and isolated
+PASS cannot craft again without ten
+PASS equip only converted charge
+PASS equip toggles off without consuming
+PASS equip again
+PASS strict wire row accepts canonical state
+PASS JSON roundtrip preserves parts, count, equipped and berries
+PASS single activation consumes only one
+PASS no double use and component persists
+PASS part can be reused without another test part
+PASS repeated valid craft/use
+PASS legacy missing row starts empty
+PASS malformed packet rejected
+PASS malformed save cannot mint charge
+PASS malformed duplicate source and fractional charge rejected
+PASS projection cannot mutate host inventory
+PASS new campaign clears all purse state
+JUI CONVERSION STATE QA 26/26

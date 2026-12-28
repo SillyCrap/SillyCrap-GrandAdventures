@@ -1,0 +1,150 @@
+extends Node
+enum Mode {OFF,HOST,CLIENT}
+const MAGIC:="SillyCrapGA"
+const PROTO := 8
+const PROTOCOL_AUTH_TIMEOUT := 5.0
+var _protocol_verified:Dictionary={}
+
+var peer:ENetMultiplayerPeer
+var status:=""
+var mode:=Mode.OFF
+var main
+var guests:Dictionary={}
+var my_slot:=0
+func is_guest()->bool:return mode==Mode.CLIENT
+func quest_remote_owner(slot:int,pet:Node)->bool:
+	var pl=main.player(slot)
+	if not pl or not pl.remote or pl.pet!=pet:return false
+	for g in guests.values():
+		if int(g.slot)==slot:return true
+	return false
+const JUI_CONVERSION := preload("res://scripts/jui_conversion_runtime.gd")
+const JUI_STATE := preload("res://scripts/jui_conversion_state.gd")
+var guest_jui:Array=[]
+var guest_jui_result:=""
+var _jui_private_revision:=-1
+var _jui_request_serial:=0
+var _jui_request_ack:=0
+# Per-seat private crafted inventory and canonical Doc proximity. Independent
+# reliable message so snapshots cannot erase/duplicate a charge, and wildcard
+# world-berry visual packets contain no private inventory.
+func _sync_jui_inventory(only_peer:int=0)->void:
+	if mode!=Mode.HOST:return
+	var game=get_node_or_null("/root/Game")
+	if game==null:return
+	for id in guests:
+		if only_peer>0 and id!=only_peer:continue
+		var entry:Dictionary=guests[id]
+		var slot:int=entry.slot
+		var view:=JUI_CONVERSION.projection(main,game,slot)
+		var ack:int=entry.get("jui_ack",0)
+		var result:String=entry.get("jui_result","")
+		var packed:Array=[view,ack,result]
+		if packed==entry.get("jui_inventory_projection",[]):continue
+		entry["jui_inventory_projection"]=packed.duplicate(true)
+		var revision:int=int(entry.get("jui_inventory_revision",0))+1
+		entry["jui_inventory_revision"]=revision
+		rpc_id(id,"_jui_inventory_state",slot,revision,view,ack,result)
+
+@rpc("authority","reliable")
+func _jui_inventory_state(slot:int,revision:int,view:Array,ack:int,result:String)->void:
+	if not is_guest() or slot!=my_slot or revision<=_jui_private_revision or ack<0 or ack>_jui_request_serial:return
+	if not JUI_CONVERSION.valid_view(view) or result not in JUI_CONVERSION.RESULTS:return
+	_jui_private_revision=revision
+	_jui_request_ack=ack
+	guest_jui=view.duplicate(true)
+	guest_jui_result=result
+
+func request_jui(kind:String,action:String)->bool:
+	if not is_guest() or _jui_private_revision<0 or _jui_request_serial!=_jui_request_ack:return false
+	if not JUI_CONVERSION.valid_request(kind,action):return false
+	_jui_request_serial+=1
+	rpc_id(1,"_jui_inventory_request",_jui_request_serial,kind,action)
+	return true
+
+@rpc("any_peer","reliable")
+func _jui_inventory_request(serial:int,kind:String,action:String)->void:
+	var sender:=multiplayer.get_remote_sender_id()
+	if mode!=Mode.HOST or not _protocol_verified.has(sender) or not guests.has(sender):return
+	if not JUI_CONVERSION.valid_request(kind,action):return
+	var entry:Dictionary=guests[sender]
+	if serial<1 or serial>2147483647 or serial!=int(entry.get("jui_ack",0))+1:return
+	entry["jui_ack"]=serial
+	var slot:int=entry.slot
+	var pl=main.player(slot)
+	var game=get_node_or_null("/root/Game")
+	var result:="unavailable"
+	if game!=null and pl!=null and pl.remote and not pl.leaving and is_instance_valid(pl.pet) and quest_remote_owner(slot,pl.pet):
+		# A remote user may craft/equip while reading their own inventory,
+		# but never activate a charge through an input-blocked modal/cutscene.
+		if action=="use" and bool(entry.get("blocked",true)):result="busy"
+		else:result=JUI_CONVERSION.request(main,game,slot,kind,action)
+	entry["jui_result"]=result
+	_sync_jui_inventory(sender)
+
+func _clear_jui_inventory()->void:
+	guest_jui.clear()
+	guest_jui_result=""
+	_jui_private_revision=-1
+	_jui_request_serial=0
+	_jui_request_ack=0
+
+func _install_protocol_auth()->bool:
+	var api=multiplayer as SceneMultiplayer
+	if api==null or (api.auth_callback.is_valid() and api.auth_callback!=_receive_protocol_auth):
+		status="Could not start the network compatibility check."
+		return false
+	_protocol_verified.clear()
+	api.auth_callback=_receive_protocol_auth
+	api.auth_timeout=PROTOCOL_AUTH_TIMEOUT
+	if not api.peer_authenticating.is_connected(_send_protocol_auth):api.peer_authenticating.connect(_send_protocol_auth)
+	if not api.peer_authentication_failed.is_connected(_protocol_auth_failed):api.peer_authentication_failed.connect(_protocol_auth_failed)
+	return true
+
+func _protocol_token()->PackedByteArray:
+	return ("%s:%d"%[MAGIC,PROTO]).to_utf8_buffer()
+
+func _send_protocol_auth(id:int)->void:
+	var api=multiplayer as SceneMultiplayer
+	if mode==Mode.OFF or api==null or peer==null:return
+	if api.send_auth(id,_protocol_token())!=OK:
+		_protocol_auth_failed(id)
+		peer.disconnect_peer(id)
+
+func _receive_protocol_auth(id:int,data:PackedByteArray)->void:
+	var api=multiplayer as SceneMultiplayer
+	if mode==Mode.OFF or api==null or peer==null:return
+	if data!=_protocol_token():
+		_protocol_auth_failed(id)
+		peer.disconnect_peer(id)
+		return
+	# complete_auth can emit peer_connected immediately when the other
+	# endpoint already completed; mark before invoking it.
+	_protocol_verified[id]=true
+	if api.complete_auth(id)!=OK:
+		_protocol_auth_failed(id)
+		peer.disconnect_peer(id)
+
+func _protocol_auth_failed(id:int)->void:
+	_protocol_verified.erase(id)
+	if mode==Mode.CLIENT and id==1 and my_slot<=0:
+		status="Different game build or compatibility check failed. Update both devices to the same version."
+		_stop_failed_protocol.call_deferred(peer)
+
+func _stop_failed_protocol(session)->void:
+	if mode==Mode.CLIENT and my_slot<=0 and peer==session:stop()
+
+func _release_protocol_auth()->void:
+	_protocol_verified.clear()
+	var api=multiplayer as SceneMultiplayer
+	if api==null or api.auth_callback!=_receive_protocol_auth:return
+	if api.peer_authenticating.is_connected(_send_protocol_auth):api.peer_authenticating.disconnect(_send_protocol_auth)
+	if api.peer_authentication_failed.is_connected(_protocol_auth_failed):api.peer_authentication_failed.disconnect(_protocol_auth_failed)
+	api.auth_callback=Callable()
+
+
+func stop()->void:
+	_release_protocol_auth()
+	if peer:peer.close()
+	multiplayer.multiplayer_peer=null
+	mode=Mode.OFF

@@ -1,0 +1,26 @@
+# Diyu tools and Professor Chan — implementation candidate
+Source baseline: exact main `1450d7bf`. Real physical tool pickups use the existing five authored scene interactions. Do not activate unreviewed campaign sites or infer a recipe from a dungeon name.
+
+| Dungeon | Permanent tool ID | Exact scene receipt |
+|---|---|---|
+| Hall of Mirrors | hall_optical_tool | hall_mirror_optical_tool_preview |
+| Mountain of Knives | knives_jade_fan | mountain_jade_fan_preview |
+| Cauldron of Reincarnation | cauldron_trial_bell | cauldron_reincarnation_bell_preview |
+| Dragon King's Vault | dragon_vault_pearl | dragon_vault_pearl_preview |
+| Weaver Maiden's Loom | weaver_jade_shuttle | weaver_maiden_jade_shuttle_preview |
+
+A receipt is not itself an award API or network request. The real host-approved portal controller first verifies an eligible native actor, authenticated local or remote ownership, a committed active dungeon visit, exact authored dungeon/site, unchanged ordinary checkpoint, mounted matching interior scene, same physics world, grounded new deliberate input. The scene's real physical interaction checks its puzzle and combat prerequisites, range, line of sight and fresh input, then returns its existing exact pickup receipt. Only this synchronous native result is translated to a persistent seat-owned tool entry. Early departure, knockout transport, unmatched receipts, unmounted or practice scenes, early interaction and stale inputs do not grant a tool. Replay cannot mint duplicate inventory. No dungeon checkpoint is created.
+
+Dispatcher contract: attempt existing authenticated portal travel first; if no transit succeeds, call `controller.interact_local(main,Game,slot)` or `controller.interact_remote(main,Game,authenticated_sender)` on the host from the existing deliberate input dispatcher. Do not allow an arbitrary client to send a receipt, tool award or target seat. Keep scene lease begin/end and actual combat gate in their native scene dispatcher; each scene must check encounter completion **before** hiding the physical tool and returning a receipt. Route fixture only; current campaign Main has no production dispatcher activation. Site approval and full production gameplay remain separate.
+
+The tool remains `carried` in that player's ordinary saved wallet across travel/save/load. In the inventory at the actual authentic Professor Chan actor in ScaryMansion (existing stable character ID, range, same-floor height, visibility and unobstructed collision ray), choose **Give Doc**. Explicit handover permanently converts only this tool's state to `delivered`; another seat cannot deliver or observe it. A repeat is rejected. Delivering an unassigned tool does not spend berries, award a power, grant another recipe, or force a mapping. No new powers are defined here. The original wild power pickup path remains immediate and untouched.
+
+The owner has not approved the five tool-to-power associations or the two potential new powers. `APPROVED_RECIPES` is deliberately empty. A future approved mapping is a source-defined one-to-one map from tool ID to existing implemented recipe kind, never a packet/save field. Already-delivered tools will derive their approved unlock on wallet restore. Ten ordinary Jui Jui per converted charge, extra equip slot and old immediate wild buffs remain unchanged. A native test injects temporary three-kind mappings solely to prove all three existing conversions, not canon.
+
+Protocol8 is intentional because protocol7 strictly rejected any fifth private row field. Same-build direct ENet pre-admission rejects 7 and 6 in either direction (legacy 6 host may briefly allocate before the 8 guest disconnects, but the 8 guest never enters its adventure). Old disk saves with no tool field restore without loss; all five tool states are bounded and unknown IDs/states rejected. Canonical dungeon recipe records never restore without delivered tool plus approved mapping. Existing legacy noncanonical recipe entries are retained for backward compatibility.
+
+## Native scope
+Godot 4.8 headless: actual Game wallet save/restore JSON 53/53; existing Jui state 26/26 and runtime 22/22; exact native inventory builder and compact layout 25/25; exact production private RPC section real ENet host 5 and guest 14 checks; direct pre-admission versions 8↔8, 8↔7 and 8↔6 all 5 pairings passed. Isolated physical Cauldron actual authored scene + exact portal controller, independent local and real ENet guest native capsule trial 92/92 checks. Other four receipt strings verified from their authored scene sources, not repeated full pickup routes here. No full production Main/Pet campaign, actual integrated combat, Windows/Deck/Android or release claim. Art candidates remain untouched. 
+
+## Final guarded integration update
+The pre-guard 92/92 isolated proof above is historical. The final exact combined scene/controller/ledger/guard source requires genuine current-visit combat before physical pickup and wallet receipt, as demonstrated by actual local and authenticated ENet Hall 117/117 and Cauldron 179/179. Both use real original guardian actors and physical combat contacts; see [overnight handoff](DUNGEON_OVERNIGHT_DEC27.md). The campaign catalog and approved recipe associations remain empty, pending full integrated play and the owner’s recipe discussion.

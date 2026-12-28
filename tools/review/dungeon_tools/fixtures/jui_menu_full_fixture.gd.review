@@ -1,0 +1,351 @@
+extends Control
+const ADVENTURE=preload("res://scripts/adventure_ui_actual.gd")
+const FIELD_BOOK=preload("res://scripts/fieldbook_stub.gd")
+const TAROT_ALBUM=preload("res://scripts/tarot_album_stub.gd")
+const WARDROBE=preload("res://scripts/wardrobe_ui_stub.gd")
+var main
+var by_slot:=1
+var page:="inventory"
+var remembered_focus:Control
+var _inventory:Dictionary={}
+var _inventory_back:Button
+var _fragment_use:Button
+var _fragment_stop:Button
+var _fragment_slots:Array=[]
+var _counter_buttons:Array=[]
+var _counter_note:Label
+var _wardrobe_buttons:Dictionary={}
+var _wardrobe_note:Label
+var root_box:Control
+var pages:Dictionary={}
+var tarot_album
+var dev_tarot_activate:Button
+var dev_beast_choice:Button
+var dev_beast_activate:Button
+var dev_capture_demo:Button
+var dev_test_restart:Button
+var dev_test_return:Button
+var dev_test_status:Label
+var fieldbook_inventory_spread:BoxContainer
+var fieldbook_inventory_left:VBoxContainer
+var fieldbook_inventory_right:VBoxContainer
+var fieldbook_inventory_spine:Control
+var fieldbook_resources:GridContainer
+var fieldbook_shells:Array=[]
+var fieldbook_spread
+var fieldbook_bearer
+var fieldbook_avatar_frame
+var fieldbook_main_spine
+var fieldbook_bearer_panel
+var fieldbook_nav
+var fieldbook_caption
+var title_settings:=false
+var fit_rect:Rect2
+var requested_rect:=Rect2(0,0,1280,720)
+var map_count=null
+var child_mic_permission_button=null
+var _plate_open:=false
+func _player_rect()->Rect2:return requested_rect
+func _layout_journal(_s:Vector2)->void:pass
+func _fit_roster_layout(_s:Vector2)->void:pass
+func _activate_practice(_s:String)->void:pass
+func _cycle_dev_beast(_step:int)->void:pass
+func _dev_capture()->void:pass
+func _restart_practice()->void:pass
+func _return_practice()->void:pass
+func _refresh_practice_controls()->void:pass
+func _stop_track()->void:pass
+func _counter_action(_i:int)->void:pass
+func _wardrobe_action(_s:String)->void:pass
+func _back()->void:pass
+func _ui_sound(_s:String,_v:float,_p:float)->void:pass
+func _page_button(s:String,c:Control,_page:String)->Button:return _button(s,c,func():pass)
+func setup(m)->void:
+	main=m
+	root_box=Control.new();add_child(root_box)
+	pages.inventory=_inventory_page();root_box.add_child(pages.inventory)
+	pages.settings=Control.new();root_box.add_child(pages.settings);pages.settings.hide()
+
+const JUI_CONVERSION := preload("res://scripts/jui_conversion_runtime.gd")
+const JUI_STATE := preload("res://scripts/jui_conversion_state.gd")
+var _jui_buttons:Dictionary={}
+var _jui_tool_buttons:Dictionary={}
+var _jui_tools_note:Label
+var _jui_note:Label
+var _jui_local_result:=""
+func _inventory_page() -> Control:
+	var p := _panel("INVENTORY")
+	var col: VBoxContainer=p.find_child("List",true,false)
+	col.custom_minimum_size=Vector2(590,0); col.add_theme_constant_override("separation",7)
+	col.add_child(p.get_meta("title"))
+	tarot_album = TAROT_ALBUM.new()
+	col.add_child(tarot_album)
+	tarot_album.populate(self)
+	dev_tarot_activate=_button("Activate Tarot Test",col,func():_activate_practice("tarot"));dev_tarot_activate.name="DevTarotActivate";ADVENTURE.button_style(dev_tarot_activate,ADVENTURE.VIOLET);dev_tarot_activate.hide()
+	# No OptionButton popup: it would steal the one native focus owner from
+	# other local controllers. A seat-owned button cycles on press or left/right.
+	dev_beast_choice=_button("‹ Creature 1/5 ›",col,_cycle_dev_beast.bind(1));dev_beast_choice.name="DevBeastPicker";dev_beast_choice.add_theme_font_size_override("font_size",20);ADVENTURE.button_style(dev_beast_choice,ADVENTURE.TEAL);dev_beast_choice.hide()
+	dev_beast_activate=_button("Activate Beast Test",col,func():_activate_practice("beast"));dev_beast_activate.name="DevBeastActivate";ADVENTURE.button_style(dev_beast_activate,ADVENTURE.VIOLET);dev_beast_activate.hide()
+	dev_capture_demo=_button("Demonstrate Capture (test only)",col,_dev_capture);dev_capture_demo.name="DevCaptureDemo";ADVENTURE.button_style(dev_capture_demo,ADVENTURE.TEAL);dev_capture_demo.hide()
+	dev_test_restart=_button("Restart Test Encounter",col,_restart_practice);dev_test_restart.name="DevEncounterRestart";ADVENTURE.button_style(dev_test_restart,ADVENTURE.VIOLET);dev_test_restart.hide()
+	dev_test_return=_button("Return to Adventure",col,_return_practice);dev_test_return.name="DevEncounterReturn";ADVENTURE.button_style(dev_test_return,ADVENTURE.HONEY);dev_test_return.hide()
+	dev_test_status=ADVENTURE.note("",16,ADVENTURE.DIM);col.add_child(dev_test_status);dev_test_status.hide()
+	tarot_album.selection_updated.connect(_refresh_practice_controls)
+	fieldbook_inventory_spread=BoxContainer.new()
+	fieldbook_inventory_spread.vertical=true
+	fieldbook_inventory_spread.add_theme_constant_override("separation",18)
+	col.add_child(fieldbook_inventory_spread)
+	fieldbook_inventory_left=VBoxContainer.new();fieldbook_inventory_left.add_theme_constant_override("separation",7);fieldbook_inventory_left.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	fieldbook_inventory_right=VBoxContainer.new();fieldbook_inventory_right.add_theme_constant_override("separation",7);fieldbook_inventory_right.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	fieldbook_inventory_spread.add_child(fieldbook_inventory_left)
+	fieldbook_inventory_spine=FIELD_BOOK.spine();fieldbook_inventory_spread.add_child(fieldbook_inventory_spine);fieldbook_inventory_spine.hide()
+	fieldbook_inventory_spread.add_child(fieldbook_inventory_right)
+	col=fieldbook_inventory_left
+	col.add_child(ADVENTURE.section("MY ADVENTURE POUCH",ADVENTURE.HONEY))
+	var resources := GridContainer.new(); resources.columns=2; resources.add_theme_constant_override("h_separation",8); resources.add_theme_constant_override("v_separation",7); col.add_child(resources)
+	fieldbook_resources=resources
+	_inventory.honey=ADVENTURE.card(resources,"honey","Honey",ADVENTURE.HONEY,"Collected from pots","0")
+	_inventory.gold=ADVENTURE.card(resources,"gold","Gold",ADVENTURE.HONEY,"Owned by this player","0")
+	col.add_child(ADVENTURE.section("MAP COLLECTION",ADVENTURE.TEAL))
+	_inventory.map=ADVENTURE.card(col,"map","Story map clues",ADVENTURE.TEAL,"Shared permanent story progress","0 / 3")
+	var scraps:=HBoxContainer.new(); scraps.add_theme_constant_override("separation",10); col.add_child(scraps)
+	for i in 3:
+		var slot:=PanelContainer.new();slot.size_flags_horizontal=Control.SIZE_EXPAND_FILL;slot.add_theme_stylebox_override("panel",ADVENTURE.box(Color("#182229"),Color("#537e70"),6,8)); scraps.add_child(slot)
+		var im:=TextureRect.new();im.texture=load("res://assets/textures/map_piece_%d.png"%(i+1));im.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;im.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;im.custom_minimum_size=Vector2(66,46);slot.add_child(im);_fragment_slots.append(im)
+	_inventory.fragments=ADVENTURE.card(col,"map","My usable map fragments",ADVENTURE.TEAL,"One consumed per new quest compass","0")
+	_inventory.fragments.icon.texture=load("res://assets/textures/map_piece_1.png")
+	_fragment_use=_page_button("Use Map Fragment (1)",col,"track_quest");ADVENTURE.button_style(_fragment_use,ADVENTURE.TEAL)
+	_fragment_stop=_button("Put Map Away (no refund)",col,_stop_track);ADVENTURE.button_style(_fragment_stop,ADVENTURE.HONEY);_fragment_stop.hide()
+	col=fieldbook_inventory_right
+	col.add_child(ADVENTURE.section("THIS PLAYER",ADVENTURE.BLUE))
+	_inventory.power=ADVENTURE.card(col,"power","Active power-up",ADVENTURE.GREEN,"Wild power-ups act immediately and cannot be stored.")
+	col.add_child(ADVENTURE.section("JUI JUI • DOC’S WORKSHOP",ADVENTURE.VIOLET))
+	_inventory.jui=ADVENTURE.card(col,"power","Ordinary Jui Jui",ADVENTURE.GREEN,"Ten ordinary berries per crafted charge.","0")
+	_jui_note=ADVENTURE.note("Dungeon components unlock recipes; only converted charges can be equipped.",16,ADVENTURE.DIM)
+	col.add_child(_jui_note)
+	_jui_tools_note=ADVENTURE.note("No dungeon tools carried.",16,ADVENTURE.DIM)
+	col.add_child(_jui_tools_note)
+	for tool:String in JUI_STATE.TOOLS.TOOLS:
+		var delivery:=_button("Give Doc • "+JUI_STATE.TOOLS.TOOLS[tool].name,col,_jui_action.bind(tool,"deliver"))
+		delivery.name="Jui_Deliver_"+tool;delivery.add_theme_font_size_override("font_size",18)
+		ADVENTURE.button_style(delivery,ADVENTURE.VIOLET);delivery.hide()
+		_jui_tool_buttons[tool]=delivery
+	for kind in JUI_STATE.KINDS:
+		for action in ["convert","equip"]:
+			var button:=_button(JUI_STATE.LABELS[kind],col,_jui_action.bind(kind,action))
+			button.name="Jui_"+kind+"_"+action
+			button.add_theme_font_size_override("font_size",18)
+			ADVENTURE.button_style(button,ADVENTURE.VIOLET)
+			button.hide() # Locked/empty recipes are explained in the note, not extra mobile rows.
+			_jui_buttons[kind+":"+action]=button
+
+	_inventory.cargo=ADVENTURE.card(col,"cargo","Quest cargo",ADVENTURE.TEAL,"Nothing carried by this player.")
+	_inventory.nearby_shop=ADVENTURE.card(col,"gold","Nearby vendor",ADVENTURE.HONEY,"Walk to a counter to see its stock.")
+	_counter_buttons.clear()
+	for i in 16:
+		var purchase:=_button("Shop Item",col,_counter_action.bind(i));purchase.name="CounterItem%d"%i
+		purchase.add_theme_font_size_override("font_size",18);ADVENTURE.button_style(purchase,ADVENTURE.HONEY);purchase.hide()
+		_counter_buttons.append(purchase)
+	_counter_note=ADVENTURE.note("",15,ADVENTURE.DIM);col.add_child(_counter_note);_counter_note.hide()
+
+	col.add_child(ADVENTURE.section("WARDROBE • COSMETIC ONLY",ADVENTURE.VIOLET))
+	_wardrobe_note=ADVENTURE.note("Visit a wardrobe counter to buy; use Inventory to equip or remove.",16,ADVENTURE.DIM)
+	col.add_child(_wardrobe_note)
+	_wardrobe_buttons.clear()
+	for id in WARDROBE.IDS:
+		var fit_button:=_button(WARDROBE.CATALOG[id].label,col,_wardrobe_action.bind(id))
+		fit_button.name="Wardrobe_"+id
+		fit_button.add_theme_font_size_override("font_size",18)
+		ADVENTURE.button_style(fit_button,ADVENTURE.VIOLET)
+		fit_button.hide()
+		_wardrobe_buttons[id]=fit_button
+	col.add_child(ADVENTURE.section("PLANNED COLLECTIONS • COMING LATER",ADVENTURE.VIOLET))
+	var planned := GridContainer.new(); planned.columns=2; planned.add_theme_constant_override("h_separation",8); planned.add_theme_constant_override("v_separation",6); col.add_child(planned)
+	ADVENTURE.card(planned,"pet","Pal pets",ADVENTURE.VIOLET)
+	ADVENTURE.card(planned,"dungeon","Dungeon loot",ADVENTURE.VIOLET)
+	var page_spacer:=Control.new();page_spacer.mouse_filter=Control.MOUSE_FILTER_IGNORE;page_spacer.size_flags_vertical=Control.SIZE_EXPAND_FILL;col.add_child(page_spacer)
+	_inventory_back=_button("Back",col,_back); _inventory_back.name="InventoryBack"; ADVENTURE.button_style(_inventory_back,ADVENTURE.BLUE)
+	if is_instance_valid(tarot_album.primary_card):
+		_link_vertical(tarot_album.primary_card,tarot_album.flip_button)
+		_link_vertical(tarot_album.flip_button,_fragment_use)
+	_link_vertical(_fragment_use,_fragment_stop); _link_vertical(_fragment_stop,_inventory_back)
+	_fragment_use.focus_neighbor_right=_fragment_use.get_path_to(_inventory_back)
+	_inventory_back.focus_neighbor_left=_inventory_back.get_path_to(_fragment_use)
+	return p
+
+func _panel(title: String) -> Control:
+	# a scrolling page (on a small screen everything's still reachable; it follows the highlighted button)
+	var page_ := ScrollContainer.new()
+	page_.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	page_.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	page_.follow_focus = true
+	var center := CenterContainer.new(); center.name = "Center"
+	center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	center.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	page_.add_child(center)
+	var col := VBoxContainer.new()
+	col.name = "List"
+	col.add_theme_constant_override("separation", 8)
+	col.custom_minimum_size = Vector2(420, 0)
+	var shell := PanelContainer.new()
+	shell.add_theme_stylebox_override("panel", ADVENTURE.carved_frame())
+	fieldbook_shells.append(shell)
+	FIELD_BOOK.decorate(shell,func():return remembered_focus)
+	center.add_child(shell)
+	shell.add_child(col)
+	var t := Label.new()
+	t.text = title
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	FIELD_BOOK.heading(t,44)
+	t.add_theme_color_override("font_color", Color("#f6d397"))
+	t.add_theme_color_override("font_outline_color", Color("#0B1020"))
+	t.add_theme_constant_override("outline_size", 0)
+	page_.set_meta("flip_card", shell)
+	page_.set_meta("title", t)
+	return page_
+
+
+func _button(text: String, into: Control, f: Callable) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.add_theme_font_size_override("font_size", 26)
+	b.custom_minimum_size = Vector2(420, 48)
+	b.pressed.connect(f)
+	b.focus_entered.connect(func():
+		remembered_focus = b
+		if visible and not title_settings:
+			_ui_sound("pop", -18.0, 1.6))
+	into.add_child(b)
+	return b
+
+
+func _link_vertical(a: Control, b: Control) -> void:
+	a.focus_neighbor_bottom=a.get_path_to(b); b.focus_neighbor_top=b.get_path_to(a)
+
+func _fit_to_player() -> void:
+	var pl = main.player(by_slot)
+	var r := _player_rect()
+	fit_rect = r
+	if is_instance_valid(fieldbook_spread) and page == "main":
+		var spread: bool = r.size.x >= 850.0 and r.size.x / maxf(1.0,r.size.y)>=1.35
+		fieldbook_spread.vertical=not spread
+		fieldbook_bearer.vertical=spread
+		fieldbook_avatar_frame.custom_minimum_size=Vector2(224.,224.) if spread else Vector2(132.,132.)
+		fieldbook_main_spine.visible=spread
+		fieldbook_bearer_panel.custom_minimum_size.x=262. if spread else 0.
+		fieldbook_nav.custom_minimum_size.x=545. if spread else 0.
+		fieldbook_nav.alignment=BoxContainer.ALIGNMENT_CENTER if spread else BoxContainer.ALIGNMENT_BEGIN
+		fieldbook_caption.text="Adventure\nPaused" if spread else "ADVENTURE PAUSED"
+		fieldbook_caption.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER if spread else HORIZONTAL_ALIGNMENT_LEFT
+	if is_instance_valid(fieldbook_inventory_spread) and page == "inventory":
+		var spread: bool = r.size.x>=990.0 and r.size.x/maxf(1.0,r.size.y)>=1.35
+		fieldbook_inventory_spread.vertical=not spread
+		fieldbook_inventory_left.custom_minimum_size.x=448. if spread else 0.
+		fieldbook_inventory_right.custom_minimum_size.x=448. if spread else 0.
+		fieldbook_resources.columns=1 if spread else 2
+		fieldbook_inventory_spine.visible=spread
+	if page == "journal":
+		_layout_journal(r.size)
+	if page == "chars":
+		_fit_roster_layout(r.size)
+	var k := clampf(minf(r.size.x / 1280.0, r.size.y / 720.0) * 1.35, 0.5, 1.0)   # (small views: the whole menu shrinks, still readable)
+	var list := pages[page].find_child("List", true, false) as Control if page != "" and pages.has(page) else null
+	if list:                                                          # and shrinks to fit everything on this page: no scrolling
+		var safe_x:=74.0 if page!="chars" else 78.0
+		var vertical_safe := 96.0 if r.size.x >= 850.0 and r.size.y >= 600.0 else 82.0
+		var need := list.get_combined_minimum_size().y + vertical_safe
+		k = clampf(minf(k, r.size.y / need), 0.42, 1.0)
+		k = minf(k, r.size.x / (list.get_combined_minimum_size().x + safe_x))
+		if page in ["main","inventory","journal","track_quest","chars","settings","extras","graphics","graphics_advanced","graphics_neural"]:
+			# Fit the content itself, not a 1280-wide reference screen. This
+			# recovers useful text size in portrait, split and P5 bubble seats.
+			k = minf(1.0,minf(r.size.y / need,r.size.x / (list.get_combined_minimum_size().x + safe_x)))
+		if page == "inventory" and (r.size.x<990.0 or r.size.y<600.0):
+			# Inventory is already a focus-following ScrollContainer. Keep
+			# compact touch/split labels readable; scroll vertically instead
+			# of shrinking every row as owned collections grow.
+			var inv_width_fit := r.size.x / (list.get_combined_minimum_size().x + safe_x)
+			k = minf(1.0, minf(inv_width_fit, maxf(.65, r.size.y / 720.0)))
+		if page == "settings" and is_instance_valid(child_mic_permission_button):
+			# Android Settings has a real scrolling container. Prefer
+			# readable touch targets over crushing every row into a tiny
+			# single screen; keep width fitting for splits and narrow views.
+			var width_fit := r.size.x / (list.get_combined_minimum_size().x + safe_x)
+			k = minf(1.0, minf(width_fit, maxf(.70, r.size.y / 720.0)))
+	if page == "chars":
+		var row := pages.chars.get_child(0) as Control
+		k = minf(k, r.size.x / (row.get_combined_minimum_size().x + 24.0))
+	elif page == "posters":
+		k = minf(k, minf(r.size.x / 620.0, r.size.y / 730.0))
+	root_box.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	root_box.position = r.position
+	root_box.scale = Vector2(k, k)
+	root_box.size = r.size / k
+	if is_instance_valid(map_count):
+		map_count.visible = not _plate_open and root_box.size.x >= 595.0
+	var cs := pages.settings.find_child("CameraPick", true, false) as HSlider
+	if cs and pl and pl.cam:
+		cs.set_value_no_signal(pl.cam.view)
+		(cs.get_parent().get_child(2) as Label).text = PetCamera.VIEWS[pl.cam.view][0]
+
+
+func _link_inventory_practice_controls() -> void:
+	if not is_instance_valid(tarot_album) or not is_instance_valid(tarot_album.flip_button):return
+	var controls: Array[Control]=[tarot_album.flip_button]
+	var candidates:Array=[dev_tarot_activate,dev_beast_choice,dev_beast_activate,dev_capture_demo,dev_test_restart,dev_test_return,_fragment_use,_fragment_stop]
+	candidates.append_array(_jui_tool_buttons.values());candidates.append_array(_jui_buttons.values());candidates.append_array(_counter_buttons);candidates.append_array(_wardrobe_buttons.values());candidates.append(_inventory_back)
+	for button: Control in candidates:
+		if is_instance_valid(button) and button.visible and (not button is BaseButton or not button.disabled):controls.append(button)
+	for i in controls.size()-1:_link_vertical(controls[i],controls[i+1])
+
+func _jui_projection()->Array:
+	if main.guest:return main.net.guest_jui if is_instance_valid(main.net) else []
+	return JUI_CONVERSION.projection(main,Game,by_slot)
+
+func _jui_refresh()->void:
+	if not is_instance_valid(_jui_note):return
+	var view:=_jui_projection()
+	var ready:=not view.is_empty() and JUI_CONVERSION.valid_view(view)
+	var row:Dictionary=view[0] if ready else JUI_STATE.empty_row()
+	var near:bool=ready and view[1]
+	var equipped:String=row.equipped
+	var pending:bool=main.guest and is_instance_valid(main.net) and main.net._jui_request_serial!=main.net._jui_request_ack
+	ADVENTURE.update(_inventory.jui,"Collected from ordinary wild berries; 10 per conversion." if ready else "Waiting for host","%d"%row.berries if ready else "—")
+	var note:="Equipped: %s • LB / H (P1) / KP9 (P2) / Jui touch button."%JUI_STATE.LABELS[equipped] if equipped!="" else "No converted charge equipped."
+	if not near:note+=" Stand by Professor Chan (Doc) inside the mansion to convert."
+	if row.parts.is_empty():note+=" Recipes unlock only after the correct recovered tool is delivered to Doc."
+	var result:String=main.net.guest_jui_result if main.guest and is_instance_valid(main.net) else _jui_local_result
+	if pending:note+=" Awaiting host…"
+	elif not result.is_empty():note+=" "+{"ok":"Done.","unavailable":"Unavailable.","locked":"Dungeon component required.","too_far":"Move closer to Doc.","need_berries":"Collect ten berries.","no_charge":"No charge available.","busy":"Cannot use right now."}.get(result,"")
+	_jui_note.text=note
+	var statuses:Array[String]=[]
+	for tool:String in JUI_STATE.TOOLS.TOOLS:
+		var status:String=row.tools.get(tool,"")
+		var delivery:Button=_jui_tool_buttons[tool]
+		delivery.visible=status=="carried" and near
+		delivery.disabled=not ready or pending
+		if not status.is_empty():statuses.append(JUI_STATE.TOOLS.TOOLS[tool].name+(" • at Doc" if status=="delivered" else " • carried"))
+	_jui_tools_note.text="Dungeon tools: "+("None collected." if statuses.is_empty() else "\n".join(statuses))
+	for kind in JUI_STATE.KINDS:
+		var unlocked:bool=row.parts.has(kind)
+		var count:int=row.converted.get(kind,0)
+		var craft:Button=_jui_buttons[kind+":convert"]
+		var equip:Button=_jui_buttons[kind+":equip"]
+		craft.text=("Convert 10 • "+JUI_STATE.LABELS[kind]) if unlocked else (JUI_STATE.LABELS[kind]+" • dungeon component locked")
+		craft.disabled=not ready or pending or not unlocked or not near or row.berries<JUI_STATE.COST
+		craft.visible=unlocked
+		equip.text=("Remove • " if equipped==kind else "Equip • ")+JUI_STATE.LABELS[kind]+" (%d)"%count
+		equip.disabled=not ready or pending or count<=0
+		equip.visible=count>0
+	if remembered_focus in (_jui_buttons.values()+_jui_tool_buttons.values()) and (not remembered_focus.visible or remembered_focus.disabled):
+		remembered_focus=_inventory_back
+		if visible and page=="inventory" and not main.local_split_menu_mode():remembered_focus.grab_focus.call_deferred()
+
+func _jui_action(kind:String,action:String)->void:
+	if page!="inventory":return
+	if main.guest:
+		if is_instance_valid(main.net):main.net.request_jui(kind,action)
+	else:_jui_local_result=JUI_CONVERSION.request(main,Game,by_slot,kind,action)
+	_jui_refresh()
+	_link_inventory_practice_controls()
+

@@ -1,0 +1,72 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS actual owner rock formation mesh bounds clear playable annulus, entry camera runway and bells
+PASS 40 genuine native formations: one full hero mesh, faithful reduced repeated modules
+PASS continuous actual cave skirt outside basin/playable floor radius
+PASS shore mesh stays beyond actual bell islands
+PASS actual cavern shoreline, enclosing wall/vault and >40 sculpted flowstone rock surfaces
+PASS authentic original shared 4K native atlas and authored UV/normal streams retained
+PASS real Claude cave_honey mesh and original ooze shader are the two native waterfalls
+PASS lake uses derived real game honey optics with purple current
+PASS native cloud reuse exact game smoke texture and actual instanced path haze
+PASS dark camera environment has no ambient or directional/world fill
+PASS no global dungeon environment changes another outside seat
+PASS Compatibility-tested default leaves native bloom off, no global blanket glow
+PASS actual source-local depth-tested lamp/mineral halos, no world-surface fill
+PASS actual native honey optics include localized submerged amber and purple body glow
+PASS actual bounded honey under-light and mineral local sources
+PASS actual lights all have bounded localized reach rather than global fill
+PASS external inhale/hold pressure drives native honey and haze
+PASS external exhale advances subtle purple honey current and haze
+PASS exhale envelope returns smoothly to neutral at cycle boundary
+PASS atmosphere modifies neither character nor gate physics
+PASS authentic stone bridge has physical dry crossing support
+PASS actual surrounding lava-basin gap remains open outside bridge
+PASS entry supported by native collision
+PASS seat 1 owns visit
+PASS no second seat takeover
+PASS locked physical gate intercepts native ray
+PASS grounded player not recovered
+PASS cannot ring from entry
+PASS authentic bell audio configured at three differentiated pitches
+PASS walk to medium bell
+PASS other seat cannot ring
+PASS wrong first note stays locked
+PASS duplicate input refused
+PASS entry to eastern cauldron annulus
+PASS annulus to eastern bridge
+PASS east bridge physical traverse
+PASS large low bell starts gold sluice
+PASS return across bridge
+PASS clear cauldron
+PASS return medium
+PASS middle note opens second channel
+PASS wrong repeated middle note resets channels
+PASS revisit low bell after mistake
+PASS retry low note
+PASS retry middle physical route
+PASS retry middle note
+PASS west annulus path
+PASS west bridge approach
+PASS west bridge physical traverse
+PASS small high bell completes sequence
+PASS physical gate raised
+PASS return west bridge
+PASS walk west behind cauldron
+PASS turn toward rear gate
+PASS physically walk under opened gate
+PASS collect physical preview bell
+PASS owner-only preview receipt
+PASS receipt not duplicated
+PASS return from rear platform
+PASS return around solid cauldron
+PASS clear vessel
+PASS physical retreat to entry/exit
+PASS wrong seat cannot end visit
+PASS owner departure resets physical puzzle
+PASS next seat may begin independent visit
+PASS wrong seat cannot recover
+PASS owner basin fall returns to safe entry
+PASS actual native floor under recovered actor
+PASS fall and second visit grant no receipt
+CAULDRON QA 69/69

@@ -6,6 +6,15 @@ const KINDS := ["honey", "gloves", "giant"]
 const LABELS := {"honey":"Honey Rush","gloves":"Boxing Gloves","giant":"Giant Mode"}
 const MAX_SEATS := 5
 const MAX_COUNT := 99999
+const TOOLS := preload("res://scripts/dungeons/dungeon_tool_catalog.gd")
+var _recipes:Dictionary={}
+
+## Production initializes from the approved source constant, not a packet,
+## save or caller at Doc. Native tests may construct an explicit fixture map.
+func _init(approved:Dictionary=TOOLS.APPROVED_RECIPES)->void:
+	for tool:String in TOOLS.TOOLS:
+		var kind:Variant=approved.get(tool)
+		if kind is String and kind in KINDS and not kind in _recipes.values():_recipes[tool]=kind
 var _by_seat: Dictionary = {}
 
 func reset() -> void:
@@ -26,7 +35,7 @@ static func _count(value: Variant) -> int:
 	return int(value)
 
 static func empty_row() -> Dictionary:
-	return {"berries":0,"parts":{},"converted":{},"equipped":""}
+	return {"berries":0,"parts":{},"converted":{},"equipped":"","tools":{}}
 
 func row(slot: int) -> Dictionary:
 	return _by_seat.get(slot,empty_row()).duplicate(true)
@@ -42,12 +51,40 @@ func store_berry(slot: int) -> bool:
 	_by_seat[slot] = r
 	return true
 
-## Authority-only producer contract. An actual dungeon controller must invoke
-## Game's guarded wrapper after verified completion and physical part recovery.
-## No dungeon producer exists yet and no UI/network request reaches this method.
-## Components are permanent conversion unlocks, not the consumable charge.
+## Authority-only native receipt producer. Controller has authenticated the
+## actor, approved mounted scene, active visit, native interaction and receipt.
+func collect_dungeon_tool(slot:int,dungeon_id:String,receipt:String)->bool:
+	if not valid_slot(slot):return false
+	var tool:=TOOLS.tool_for(dungeon_id,receipt)
+	var r:=row(slot)
+	if tool.is_empty() or r.tools.has(tool):return false
+	r.tools[tool]="carried"
+	_by_seat[slot]=r
+	return true
+
+## Delivery and conversion unlock are separate. A legitimate unassigned tool
+## is permanently recorded at Doc even while recipes remain unapproved.
+func deliver_tool(slot:int,tool:String)->bool:
+	if not valid_slot(slot) or not TOOLS.TOOLS.has(tool):return false
+	var r:=row(slot)
+	if r.tools.get(tool)!="carried":return false
+	r.tools[tool]="delivered"
+	_rebuild_parts(r)
+	_by_seat[slot]=r
+	return true
+
+func _rebuild_parts(r:Dictionary)->void:
+	for tool:String in _recipes:
+		if r.tools.get(tool)=="delivered":
+			var kind:String=_recipes[tool]
+			if not r.parts.has(kind):r.parts[kind]=TOOLS.dungeon_for(tool)
+
+## Legacy compatibility only, no gameplay producer calls this. Never create
+## a real tool's recipe here; approved recipes are earned via delivery.
 func award_part(slot: int, dungeon_id: String, kind: String) -> bool:
 	if not valid_slot(slot) or not valid_source(dungeon_id) or kind not in KINDS:return false
+	for tool:String in TOOLS.TOOLS:
+		if TOOLS.dungeon_for(tool)==dungeon_id:return false
 	var r := row(slot)
 	if r.parts.has(kind) or dungeon_id in r.parts.values():return false
 	r.parts[kind] = dungeon_id
@@ -94,11 +131,24 @@ func restore_row(slot: int, data: Variant) -> void:
 	r.berries = _count(data.get("berries"))
 	var parts: Variant = data.get("parts")
 	var charges: Variant = data.get("converted")
+	var recovered:Variant=data.get("tools")
+	if recovered is Dictionary:
+		for tool:String in TOOLS.TOOLS:
+			var status:Variant=recovered.get(tool)
+			if status is String and status in ["carried","delivered"]:r.tools[tool]=status
+	_rebuild_parts(r)
 	for kind in KINDS:
 		if not parts is Dictionary:break
 		var id: Variant = parts.get(kind)
-		if not id is String or not valid_source(id) or id in r.parts.values():continue
-		r.parts[kind] = id
+		if not id is String or not valid_source(id):continue
+		# Preserve old legacy entries, but a canonical dungeon source can only
+		# be restored by its actual delivered tool and approved mapping.
+		var canonical:=false
+		for tool:String in TOOLS.TOOLS:
+			if TOOLS.dungeon_for(tool)==id:canonical=true;break
+		if canonical and r.parts.get(kind)!=id:continue
+		if not canonical and (r.parts.has(kind) or id in r.parts.values()):continue
+		r.parts[kind]=id
 		if charges is Dictionary:
 			var count := _count(charges.get(kind))
 			if count > 0:r.converted[kind] = count
@@ -109,9 +159,9 @@ func restore_row(slot: int, data: Variant) -> void:
 static func valid_wire(data: Variant) -> bool:
 	# Normalize with exactly the same bounded rules as persistence; require
 	# equality, rather than silently accepting malicious or malformed fields.
-	if not data is Dictionary or data.size()!=4:return false
+	if not data is Dictionary or data.size()!=5:return false
 	if not data.get("berries") is int:return false
-	if not data.get("parts") is Dictionary or not data.get("converted") is Dictionary or not data.get("equipped") is String:return false
+	if not data.get("parts") is Dictionary or not data.get("converted") is Dictionary or not data.get("equipped") is String or not data.get("tools") is Dictionary:return false
 	for v in data.converted.values():
 		if not v is int:return false
 	var verifier = load("res://scripts/jui_conversion_state.gd").new()

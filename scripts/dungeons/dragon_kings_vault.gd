@@ -98,12 +98,27 @@ func _ready()->void:
  _sluice(B,"II • RELEASE BRIDGE")
  _altar(PEARL)
  _reset()
+# Isolated legacy previews retain their visual-only receipt. Campaign
+# callers must arm the same current visit before physical tool pickup.
+const DUNGEON_REWARD_GUARD=preload("res://scripts/dungeons/dungeon_reward_guard.gd")
+var _reward_guard:=DUNGEON_REWARD_GUARD.new()
+func bind_dungeon_encounter(encounter:Node,required:bool=true)->bool:
+ return _reward_guard.bind(encounter,self,"dragon_kings_vault",required)
+func require_campaign_combat(visit_key:String="")->void:
+ _reward_guard.require_campaign(visit_key,self,"dragon_kings_vault")
+func combat_reward_ready(seat:int=0,actor:Node3D=null)->bool:
+ return _reward_guard.reward_ready(self,"dragon_kings_vault",seat,actor)
+func campaign_combat_reward_ready(seat:int,actor:Node3D,visit_key:String)->bool:
+ return _reward_guard.campaign_ready(self,"dragon_kings_vault",seat,actor,visit_key)
+
 func begin(seat:int)->bool:
  if owner_seat!=0 or seat<1 or seat>5:return false
+ _reward_guard.reset_visit(self,"dragon_kings_vault")
  owner_seat=seat;_reset()
  return true
 func end(seat:int)->bool:
  if seat!=owner_seat or seat==0:return false
+ _reward_guard.reset_visit(self,"dragon_kings_vault")
  owner_seat=0;_reset()
  return true
 func entry_position()->Vector3:return $EntryMarker.global_position
@@ -113,6 +128,7 @@ func fall_recovery_position(seat:int=0,actor:Node3D=null)->Variant:
  if actor==null:return entry_position()
  if seat==0 or seat!=owner_seat or not is_instance_valid(actor) or not actor.is_inside_tree() or actor.get_world_3d()!=get_world_3d():return null
  if to_local(actor.global_position).y>=-.65:return null
+ if _reward_guard.combat_fall(self,"dragon_kings_vault",seat,actor):return null
  return entry_position()
 func _reset()->void:
  intake=false;spillway=false;complete=false;water_height=-2.75;float_height=-2.75;bridge_height=4.3
@@ -143,6 +159,7 @@ func interact(seat:int,actor:Node3D)->String:
   notices[1].text="BRIDGE LOWERING"
   return "vault_spillway_released"
  if p.distance_to(PEARL)<1.65 and intake and spillway and bridge_height<.08 and _sight(actor,PEARL):
+  if not combat_reward_ready(seat,actor):return ""
   complete=true;pearl.hide();pearl_light.hide()
   dungeon_finished.emit(seat,RECEIPT)
   return RECEIPT

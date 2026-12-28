@@ -1,0 +1,4 @@
+[gd_scene load_steps=2 format=3]
+[ext_resource type="Script" path="res://tests/hall_combat_reward_qa.gd" id="1"]
+[node name="HallCombatRewardNativeQA" type="Node"]
+script=ExtResource("1")
