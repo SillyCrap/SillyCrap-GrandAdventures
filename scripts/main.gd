@@ -56,6 +56,7 @@ class Player:
 	var lines: ColorRect            # anime speed lines when they're going fast
 	var impact: ColorRect           # the black-and-white impact frame
 	var device := -1                # the pad they use (-1: keyboard only)
+	var pad_disconnected := false   # an occupied local seat awaiting explicit pad recovery
 	var remote := false             # playing from another device over the network (no split of this screen)
 	var react_until := 0.0          # (reaction cut-ins: not too often)
 	var def: Dictionary             # who they're playing (Characters)
@@ -1411,6 +1412,18 @@ func _input(e: InputEvent) -> void:
 		return
 	if players.any(func(pl): return pl.device == e.device):
 		return
+	# A virtual phone can change native controller type (XInput -> DS4)
+	# and therefore Godot device ID. Never turn this into an extra player.
+	var waiting := _disconnected_local_seats()
+	if not waiting.is_empty():
+		var rejoin: bool = e is InputEventJoypadButton and e.pressed and e.button_index in [JOY_BUTTON_A, JOY_BUTTON_START]
+		if waiting.size()==1:
+			if (rejoin or waiting[0].slot==1 and deliberate) and _reclaim_local_pad(waiting[0],e.device):
+				get_viewport().set_input_as_handled()
+		elif rejoin:
+			_flash("Several controllers are disconnected. Use their known SillyPad seats, or save and return to the title to assign them.")
+			get_viewport().set_input_as_handled()
+		return
 	if deliberate and _claim_primary_pad(e.device):
 		# Consume the claiming edge so it cannot also join another player.
 		get_viewport().set_input_as_handled()
@@ -1919,11 +1932,14 @@ func _assign_bridge_seat(device:int,slot:int)->bool:
 		if pl.device==device and pl.slot!=slot and not pl.remote:
 			Game.bind_pad(pl.slot,-1)
 			pl.device=-1
+			pl.pad_disconnected=false # intentional known logical transfer, not a lost pad
 			if pl.slot>1 and not pl.leaving:leave(pl)
 			break
 	if target:
+		var recovering := target.pad_disconnected
 		target.device=device
-		Game.bind_pad(slot,device)
+		target.pad_disconnected=false
+		Game.bind_pad(slot,device,recovering)
 		return true
 	return join(slot,device)!=null
 
@@ -1971,19 +1987,43 @@ func _title_device_changed(device: int, connected: bool) -> void:
 		return
 	if state != State.PLAYING:
 		return
-	var primary := player(1)
-	if not connected and primary and primary.device == device:
-		Game.bind_pad(1,-1)
-		primary.device = -1
-	elif connected:
-		# A reconnect with the same ID restores its original seat. An unused
-		# controller can reclaim the unassigned host without spawning a pet.
+	if device < 0 or device >= 100:return
+	if not connected:
 		for pl in players:
 			if pl.device == device and not pl.remote and not pl.leaving:
-				Game.bind_pad(pl.slot,device)
-				return
-		if Input.get_connected_joypads().size() <= 1 and _bridge_slot(device) in [0,1]:
-			_claim_primary_pad(device)
+				# Native IDs can be reused or change after reconnect. Preserve the
+				# character and seat, not stale joypad actions or an unverified ID.
+				Game.bind_pad(pl.slot,-1,true)
+				pl.device=-1
+				pl.pad_disconnected=true
+		return
+	# Already-assigned device notification: refresh its original mapping.
+	for pl in players:
+		if pl.device == device and not pl.remote and not pl.leaving:
+			Game.bind_pad(pl.slot,device,true)
+			return
+	# Retain the original lone-host recovery, but do not take a new pad
+	# intended for a disconnected secondary, or guess among waiting seats.
+	var waiting := _disconnected_local_seats()
+	if (waiting.is_empty() or waiting.size()==1 and waiting[0].slot==1) and Input.get_connected_joypads().size() <= 1 and _bridge_slot(device) in [0,1]:
+		_claim_primary_pad(device)
+
+
+func _disconnected_local_seats() -> Array[Player]:
+	var seats: Array[Player] = []
+	for pl: Player in players:
+		if pl.pad_disconnected and pl.device < 0 and not pl.remote and not pl.leaving:
+			seats.append(pl)
+	return seats
+
+
+func _reclaim_local_pad(target:Player,device:int)->bool:
+	if device<0 or device>=100 or target==null or not target in _disconnected_local_seats():return false
+	if players.any(func(pl):return pl.device==device):return false
+	target.device=device
+	target.pad_disconnected=false
+	Game.bind_pad(target.slot,device,true)
+	return true
 
 
 func _claim_primary_pad(device: int) -> bool:
@@ -1996,8 +2036,10 @@ func _claim_primary_pad(device: int) -> bool:
 		var connected := Input.get_connected_joypads()
 		if not connected.has(device) or connected.has(primary.device):
 			return false
+	var recovering := primary.pad_disconnected or primary.device>=0
 	primary.device = device
-	Game.bind_pad(1,device)
+	primary.pad_disconnected=false
+	Game.bind_pad(1,device,recovering)
 	return true
 
 

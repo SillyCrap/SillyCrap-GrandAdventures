@@ -422,15 +422,23 @@ func setup_input() -> void:
 
 
 ## Player [slot]'s controller is now pad [device] (its old pad, if any, is let go).
-func bind_pad(slot: int, device: int) -> void:
+func bind_pad(slot: int, device: int, preserve_keyboard := false) -> void:
 	var p := "p%d_" % slot
+	var held_keys: Array[StringName] = []
 	for a in ACTIONS:
-		# Clear held input from a disconnected or previously mapped controller.
+		# Erasing a joy mapping clears the whole action in Godot. A still
+		# physically held key on the same seat must survive native hotplug.
+		if preserve_keyboard and Input.is_action_pressed(p+a):
+			for e in InputMap.action_get_events(p+a):
+				if e is InputEventKey and _held_pad_keyboard_key(e):
+					held_keys.append(StringName(p+a));break
+		# Clear stale joy input for this seat only.
 		Input.action_release(p+a)
 		for e in InputMap.action_get_events(p + a):
 			if e is InputEventJoypadButton or e is InputEventJoypadMotion:
 				InputMap.action_erase_event(p + a, e)
 	if device < 0:
+		for action in held_keys:Input.action_press(action)
 		return
 	_axis(p + "left", device, JOY_AXIS_LEFT_X, -1.0); _axis(p + "right", device, JOY_AXIS_LEFT_X, 1.0)
 	_axis(p + "up", device, JOY_AXIS_LEFT_Y, -1.0); _axis(p + "down", device, JOY_AXIS_LEFT_Y, 1.0)
@@ -447,6 +455,12 @@ func bind_pad(slot: int, device: int) -> void:
 	_btn(p + "leave", device, JOY_BUTTON_BACK)
 	_axis(p + "look_left", device, JOY_AXIS_RIGHT_X, -1.0); _axis(p + "look_right", device, JOY_AXIS_RIGHT_X, 1.0)
 	_axis(p + "look_up", device, JOY_AXIS_RIGHT_Y, -1.0); _axis(p + "look_down", device, JOY_AXIS_RIGHT_Y, 1.0)
+	for action in held_keys:Input.action_press(action)
+
+
+func _held_pad_keyboard_key(event:InputEventKey)->bool:
+	if event.physical_keycode!=0:return Input.is_physical_key_pressed(event.physical_keycode)
+	return event.keycode!=0 and Input.is_key_pressed(event.keycode)
 
 
 func _key(action: String, key: Key) -> void:
