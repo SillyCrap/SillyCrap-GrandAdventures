@@ -2,6 +2,9 @@ extends RefCounted
 ## Startup construction interest uses selected actual seat positions,
 ## not the title camera. Horizontal and vertical bounds are independent.
 ## Unknown save/mode is refused rather than guessing a physical return.
+## A mobile ordinary Continue may defer only the distant optional authored
+## regions from exact read-only saved centers; this is construction interest,
+## never authority to stream/certify or alter the actual checkpoint spawn.
 const FLAG:="--experimental-spawn-local-harbors" # legacy source QA only
 const REFERENCE_FLAG:="--full-world-startup-reference"
 const QA_FLAG:="--spawn-local-production-qa"
@@ -25,13 +28,18 @@ static func certified_site_keys(registry:Dictionary)->Dictionary:
  return sites
 const HORIZONTAL_LEAD:=105.
 const VERTICAL_LEAD:=48.
+# A missing native survey never silently changes or relocates a save. The
+# exact affected bytes can be retried via the pre-existing complete path in
+# this session; another save still receives ordinary local construction.
+static var _retry_complete:Dictionary={}
+static var retry_notice:=""
 const PORT_ANCHORS:=[
  [Vector3(55.,32.,-58.),Vector3(147.10,33.333,-72.12),Vector3(297.,37.31,-102.4)],
  [Vector3(-198.,84.,-500.),Vector3(-204.,84.,-500.)],
  [Vector3(-168.5,172.84,-908.6),Vector3(-157.,225.,-911.45)],
  [Vector3(0.,192.,-925.),Vector3(65.,205.,-966.),Vector3(-47.475,192.67,-945.237)]
 ]
-static func select(decision:Dictionary,request:Dictionary,enabled:bool)->Dictionary:
+static func select(decision:Dictionary,request:Dictionary,enabled:bool,game=null,ordinary_mobile_continue:=false)->Dictionary:
  if not enabled:return {}
  var points:=PackedVector3Array()
  if decision.get("stream",false):
@@ -45,8 +53,86 @@ static func select(decision:Dictionary,request:Dictionary,enabled:bool)->Diction
  elif request.get("kind","")=="adventure" and request.get("data",{}).get("fresh",false) and not request.get("data",{}).get("host",false):
   # Authentic fresh-game home source, not a guessed player save location.
   points.append(load("res://scripts/world/stump_home.gd").FIRE)
+ elif ordinary_mobile_continue:
+  return ordinary_continue_interest(request,game)
  if points.is_empty():return {}
  return {"schema":1,"points":points}
+
+# The ordinary Android fallback was eagerly assembling every unrelated
+# harbor/dock/farm/city for a Continue while New deferred them. Inspect all
+# stored recovery centers, even seats not yet reconnected: Game.join may
+# resume any numbered seat later. Never derive a new save or move one.
+static func ordinary_continue_interest(request:Dictionary,game)->Dictionary:
+ if request.get("kind")!="adventure" or not request.get("data") is Dictionary:return {}
+ var data:Dictionary=request.data
+ if data.get("fresh")!=false or not data.get("fresh") is bool:return {}
+ if data.get("host")!=false or not data.get("host") is bool:return {}
+ var id:Variant=data.get("slot_id")
+ if not id is String or id!=SaveGame.active_slot() or not is_instance_valid(game):return {}
+ var devices:Variant=data.get("devices")
+ if not devices is Array or devices.is_empty() or devices.size()>5:return {}
+ var seen:Dictionary={}
+ for device:Variant in devices:
+  if not device is int or device < -2:return {}
+  if device==-2:continue
+  if seen.has(device):return {}
+  seen[device]=true
+ if devices[0]==-2:return {}
+ # Use the exact same migration/record reader as a real selected Continue.
+ # Five numbered return positions are useful even when currently solo.
+ var preview:Dictionary=load("res://scripts/world/save_arrival_preview.gd").selected(id,[1,2,3,4,5],game)
+ if not preview.get("ok",false):return {}
+ if _retry_complete.get(id)==preview.save_sha256:return {}
+ var centers:=PackedVector3Array()
+ for row:Dictionary in preview.rows:
+  var center:Vector3=row.checkpoint_center
+  if not center.is_finite():return {}
+  if not centers.has(center):centers.append(center)
+ if centers.is_empty():return {}
+ var points:=centers.duplicate()
+ # The existing unowned companion returns slightly beside P1, not at
+ # an invented checkpoint. Preserve construction interest on that side.
+ points.append(preview.rows[0].checkpoint_center+Vector3(-1.5,.5,1.98))
+ if points.is_empty():return {}
+ return {"schema":1,"points":points,"centers":centers,"ordinary_continue":true,"slot_id":id,"save_sha256":preview.save_sha256}
+
+# The selected file must still be the same when the complete native
+# checkpoint survey and actual save restore follow construction. This is
+# not a general save-write API and never modifies the source record.
+static func ordinary_still_selected(interest:Dictionary)->bool:
+ if not interest.get("ordinary_continue",false):return true
+ var id:Variant=interest.get("slot_id")
+ if not id is String or id!=SaveGame.active_slot():return false
+ var path:String
+ if id==SaveGame.LEGACY_SLOT:path=SaveGame.SAVE
+ elif SaveGame._valid_id(id):path=SaveGame._slot_path(id)
+ else:return false
+ var before:Variant=interest.get("save_sha256")
+ return before is String and not before.is_empty() and FileAccess.get_sha256(path)==before
+
+# Once the original native world finishes its normal checkpoint survey,
+# every center used to omit distant geometry must have its actual pads
+# registered. Existing migrated aliases are trusted only through that
+# registry, not through a guessed distance/position. No gameplay state or
+# save is loaded before this test.
+static func ordinary_pads_ready(interest:Dictionary,game)->bool:
+ if not interest.get("ordinary_continue",false):return true
+ if not is_instance_valid(game):return false
+ var centers:Variant=interest.get("centers")
+ var registry:Variant=game.get("_checkpoint_site_pads")
+ if not centers is PackedVector3Array or centers.is_empty() or not registry is Dictionary:return false
+ for center:Vector3 in centers:
+  if not center.is_finite():return false
+  var pads:Variant=registry.get(Vector3i((center*10.).round()))
+  if not pads is PackedVector3Array or pads.size()!=game.CHECKPOINT_PADS.size():return false
+  for pad:Vector3 in pads:
+   if not pad.is_finite():return false
+ return true
+
+static func retry_on_complete_world(interest:Dictionary)->void:
+ if not ordinary_still_selected(interest) or not interest.get("ordinary_continue",false):return
+ _retry_complete[interest.slot_id]=interest.save_sha256
+ retry_notice="A saved checkpoint needs the complete world. Select the same adventure again; its save is unchanged."
 
 static func required(points:PackedVector3Array)->Array[int]:
  var result:Array[int]=[]

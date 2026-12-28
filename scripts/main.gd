@@ -299,6 +299,9 @@ func _update_startup_status() -> void:
 		else:message=_android_preview_notice
 		if not _android_interrupted_stage.is_empty() and _startup_gate.phase==STAGED_TITLE_GATE.Phase.SHELL:
 			message+="\nPrevious attempt stopped at: "+_android_interrupted_stage
+	if state==State.TITLE and not SPAWN_REGION_INTEREST.retry_notice.is_empty():
+		message+="\n"+SPAWN_REGION_INTEREST.retry_notice
+		_startup_status.show()
 	_startup_status.text = message
 
 
@@ -499,7 +502,7 @@ func _ready() -> void:
 	# Do not invalidate the complete-world sealed checkpoint census. A new
 	# native-authored registry identifies the three exact deferred site keys.
 	if world_stream_decision.get("stream",false) and is_instance_valid(_world_stream_package) and SPAWN_REGION_INTEREST.certified_site_keys(_world_stream_package.registry()).is_empty():spawn_local=false
-	_spawn_region_interest=SPAWN_REGION_INTEREST.select(world_stream_decision,_startup_gate.peek_request() if staged else {},spawn_local)
+	_spawn_region_interest=SPAWN_REGION_INTEREST.select(world_stream_decision,_startup_gate.peek_request() if staged else {},spawn_local,Game,_mobile_mode())
 	if MOBILE_STARTUP_GUARD.enabled():
 		level = await _build_world_on_main()
 	elif (is_instance_valid(boot_cover) or staged) and not "--no-thread" in OS.get_cmdline_user_args():
@@ -2294,6 +2297,22 @@ func _finish_title_adventure(request: Dictionary) -> void:
 			_title_unmodal()
 			_flash("The exact selected arrival is not ready. Your save has not been changed.")
 			return
+	# Ordinary mobile Continue deferred optional distant regions from the
+	# selected save's original checkpoint centers. A changed selection/file
+	# needs a fresh title/build, never restore into the stale region interest.
+	if _spawn_region_interest.get("ordinary_continue",false):
+		for frame in 3:
+			if SPAWN_REGION_INTEREST.ordinary_pads_ready(_spawn_region_interest,Game):break
+			await get_tree().physics_frame
+		if not SPAWN_REGION_INTEREST.ordinary_still_selected(_spawn_region_interest):
+			SPAWN_REGION_INTEREST.retry_notice="The selected adventure changed. Select it again; its save is unchanged."
+			get_tree().reload_current_scene.call_deferred()
+			return
+		if not SPAWN_REGION_INTEREST.ordinary_pads_ready(_spawn_region_interest,Game):
+			SPAWN_REGION_INTEREST.retry_on_complete_world(_spawn_region_interest)
+			MOBILE_STARTUP_GUARD.mark("Saved checkpoint survey incomplete; complete-world retry")
+			get_tree().reload_current_scene.call_deferred()
+			return
 	var fresh := bool(request.get("fresh",false))
 	var devices: Array = request.get("devices",[])
 	if devices.is_empty():
@@ -2326,6 +2345,7 @@ func _finish_title_adventure(request: Dictionary) -> void:
 			get_tree().multiplayer_poll = previous_poll
 			_title_host_error(net.status)
 			return
+	if not fresh:MOBILE_STARTUP_GUARD.mark("Restoring adventure save")
 	loaded = false if fresh else SaveGame.load_into(self)
 	if not fresh and not loaded:
 		if hosting:
@@ -2362,7 +2382,9 @@ func _finish_title_adventure(request: Dictionary) -> void:
 	var opening_status: Dictionary = preload("res://scripts/opening_story_start.gd").prepare(self,fresh)
 	print("Opening chapter: ",opening_status.get("reason","unavailable"))
 	if fresh: STUMP_MORNING.seed_home(self)
+	if not fresh:MOBILE_STARTUP_GUARD.mark("Placing saved players")
 	start(0,int(devices[0]),devices)
+	SPAWN_REGION_INTEREST.retry_notice=""
 	if _windows_preview_distribution:
 		if is_instance_valid(_startup_status):_startup_status.hide()
 		_flash("Windows streaming hardware preview active • provisional" if world_stream_decision.get("stream",false) and is_instance_valid(_world_stream_package) and _world_stream_package.windows_preview_active() else "Windows hardware preview • ordinary world fallback")
