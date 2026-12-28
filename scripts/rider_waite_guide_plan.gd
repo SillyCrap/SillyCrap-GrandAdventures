@@ -6,7 +6,7 @@ const TALK_RANGE := 3.5
 const SPECS := [
 	{"id":"professor_chan_temporal_molter","name":"Professor Chan the Temporal Molter","alias":"Doc",
 		"model":"professor_chan_temporal_molter_face_fidget","height":1.65,"local":Vector3(-6.,0.,-8.),
-		"lines":["I'm Professor Chan. I study the beasts found in alternate dimensions.","For Tarot cards and their activation, speak to Medusa."]},
+		"lines":["I'm Professor Chan. I study the beasts found in alternate dimensions.","For Tarot cards and their activation, speak to Medusa.","Bring me ten ordinary Jui Jui berries and a dungeon conversion component. Open Inventory here to convert them."]},
 	{"id":"marty_mcfly_temporal_drifter","name":"Marty McFly the Temporal Drifter","alias":"Marty",
 		"model":"marty_mcfly_temporal_drifter_face_fidget","height":1.55,"local":Vector3(6.,0.,-8.),
 		"lines":["I can provide information about beasts from alternate dimensions.","Medusa handles the Tarot cards. I'm here for beast information."]},

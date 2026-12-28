@@ -54,6 +54,14 @@ func _layout() -> void:
 		"pause": [Vector2(sz.x - r * 0.9, r * 0.9), r * 0.6, "II"],
 	}
 	var host = main.player(1) if main else null
+	# Only appear when this seat actually has an equipped crafted charge,
+	# no extra screen clutter for ordinary berries or wild powers.
+	var equipped: String=""
+	if main and main.guest and is_instance_valid(main.net):
+		if not main.net.guest_jui.is_empty():equipped=main.net.guest_jui[0].get("equipped","")
+	else:equipped=Game.jui_conversions.row(1).equipped
+	if not equipped.is_empty():
+		buttons["jui"]=[br+Vector2(-r*2.38,-r*3.8),r*.72,"Jui"]
 	if host and host.pet and (host.pet.who == "larry" or host.pet.who in preload("res://scripts/roster_moves.gd").EVADE):
 		var label := "Dodge"
 		if stick_id < 0 or stick_now.distance_squared_to(stick_origin) < r*r*.04:
@@ -159,7 +167,7 @@ func _notification(what: int) -> void:
 
 
 func _release_all() -> void:
-	for a in ["left", "right", "up", "down", "jump", "action", "signature", "interact", "swap", "look_left", "look_right", "look_up", "look_down"]:
+	for a in ["left", "right", "up", "down", "jump", "action", "signature", "jui", "interact", "swap", "look_left", "look_right", "look_up", "look_down"]:
 		if InputMap.has_action(PREFIX + a):
 			Input.action_release(PREFIX + a)
 	held.clear(); stick_id = -1

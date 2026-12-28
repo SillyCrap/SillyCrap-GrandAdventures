@@ -1,6 +1,6 @@
 extends Area3D
 class_name PowerUp
-## A jui jui berry, lying in the snow where the wind dropped it. Most are just berries (a nice snack). Now
+## A jui jui berry, lying in the snow where the wind dropped it. Controlled players store ordinary berries. Now
 ## and then it's a BAD jui jui: a darker, shimmering one, and whoever eats it (a player or anyone in town)
 ## gets its power. Once eaten, a while later another one's shaken off a bush (or blown in from somewhere
 ## up the mountain) and comes tumbling down on the wind.
@@ -238,13 +238,26 @@ func take(who: Node3D) -> void:
 		return
 	if who is Pet and who.power != "" and who.power == kind:
 		return
+	if who is Pet and not bad() and Game.wallet_owner(who)==0:return
 	# A current anti-job can collect an actual plain regional berry as
 	# cargo instead of eating it. The ordinary native pickup remains the
 	# only path and no extra berry/power is minted.
-	if who is Pet and not bad() and not grove_id.is_empty() and is_instance_valid(main.get("quests")) and main.quests.anti.collect_berry(who,self):
+	if who is Pet and not bad() and not grove_id.is_empty() and is_instance_valid(main) and is_instance_valid(main.get("quests")) and main.quests.anti.collect_berry(who,self):
 		taken+=1
 		_record_lan_consume(who,"plain")
 		visible=false;set_deferred("monitoring",false);gone_until=t+RESPAWN
+		return
+	# Store exactly one from the real consumed physical pickup, not an
+	# extra drop nor the BAD/fixed wild power. Full pouch leaves it on the ground.
+	if who is Pet and not bad():
+		var slot:=Game.wallet_owner(who)
+		if not Game.jui_conversions.store_berry(slot):return
+		taken+=1
+		eaten_plain+=1 # historical native pickup counter retained for QA
+		_record_lan_consume(who,"stored")
+		visible=false;set_deferred("monitoring",false);gone_until=t+RESPAWN
+		Sfx.play("pop",global_position,0.,.8,.3)
+		Anime.emote(who,"hearts",1.)
 		return
 	taken += 1
 	_record_lan_consume(who,kind if bad() else "plain")

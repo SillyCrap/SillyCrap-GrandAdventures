@@ -1,0 +1,123 @@
+
+--- protocol-newhost-oldguest-guest.log ---
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS typed direct IP no discovery precheck
+PASS actual join() opens direct ENet
+ERROR: Condition "len != 2" is true. Continuing.
+   at: poll (modules/multiplayer/scene_multiplayer.cpp:127)
+PASS mixed protocol never enters guest adventure
+PASS mixed protocol disconnects before welcome
+PASS clear same-build refusal: The host disconnected before welcome. Make sure both devices use the same build.
+PROTOCOL QA oldguest reject 5 checks
+
+--- protocol-newhost-oldguest-host.log ---
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS actual host() opens direct ENet
+PASS new host never allocates old remote seat
+PROTOCOL QA newhost reject 2 checks
+
+--- protocol-newnew-guest.log ---
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS typed direct IP no discovery precheck
+PASS actual join() opens direct ENet
+PASS same protocol received actual welcome
+PASS guest verified host token
+PROTOCOL QA newguest accept 4 checks
+
+--- protocol-newnew-host.log ---
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS actual host() opens direct ENet
+PASS same protocol host admits exactly one real seat
+PASS admission occurs only after exact token
+PROTOCOL QA newhost accept 3 checks
+
+--- protocol-newstreamhost-newstreamguest-guest.log ---
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS typed direct IP no discovery precheck
+PASS actual join() opens direct ENet
+PASS same protocol received actual welcome
+PASS guest verified host token
+PASS actual preparing stream welcome extends verified guest deadline
+PROTOCOL QA newstreamguest accept 5 checks
+
+--- protocol-newstreamhost-newstreamguest-host.log ---
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS actual host() opens direct ENet
+LAN streamed admission reserved native checkpoint for P2
+LAN streamed admission native checkpoint ready P2
+PASS same protocol host admits exactly one real seat
+PASS admission occurs only after exact token
+PASS stream reservation gate and delayed real admission path
+PROTOCOL QA newstreamhost accept 4 checks
+
+--- protocol-newstreamhost-oldguest-guest.log ---
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS typed direct IP no discovery precheck
+PASS actual join() opens direct ENet
+ERROR: Condition "len != 2" is true. Continuing.
+   at: poll (modules/multiplayer/scene_multiplayer.cpp:127)
+PASS mixed protocol never enters guest adventure
+PASS mixed protocol disconnects before welcome
+PASS clear same-build refusal: The host disconnected before welcome. Make sure both devices use the same build.
+PROTOCOL QA oldguest reject 5 checks
+
+--- protocol-newstreamhost-oldguest-host.log ---
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS actual host() opens direct ENet
+PASS new host never allocates old remote seat
+PASS old guest never reserves streamed checkpoint
+PROTOCOL QA newstreamhost reject 3 checks
+
+--- protocol-oldhost-newguest-guest.log ---
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS typed direct IP no discovery precheck
+PASS actual join() opens direct ENet
+ERROR: Condition "len < 2 || (packet[0] & CMD_MASK) != NETWORK_COMMAND_SYS || packet[1] != SYS_COMMAND_AUTH" is true. Continuing.
+   at: poll (modules/multiplayer/scene_multiplayer.cpp:97)
+ERROR: Condition "len < 2 || (packet[0] & CMD_MASK) != NETWORK_COMMAND_SYS || packet[1] != SYS_COMMAND_AUTH" is true. Continuing.
+   at: poll (modules/multiplayer/scene_multiplayer.cpp:97)
+PASS mixed protocol never enters guest adventure
+PASS mixed protocol disconnects before welcome
+PASS clear same-build refusal: Different game build or compatibility check failed. Update both devices to the same version.
+PROTOCOL QA newguest reject 5 checks
+
+--- protocol-oldhost-newguest-host.log ---
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS actual host() opens direct ENet
+ERROR: Condition "len != 2" is true. Continuing.
+   at: poll (modules/multiplayer/scene_multiplayer.cpp:127)
+PASS legacy host lacks gate, may temporarily admit
+PASS legacy temporary seat is dropped when new guest rejects
+PROTOCOL QA oldhost reject 3 checks
+
+--- net-auth-guest.log ---
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS actual protocol7 auth installed
+PASS guest sees only its own unlocked recipe and berries
+PASS guest sends serial-bound craft
+PASS guest duplicate while in flight refused
+PASS guest equips crafted charge
+PASS forged kind activation refused
+PASS guest emits one equipped-charge use
+PASS guest receives exact post-use projection
+GUEST JUI LAN QA complete checks 8
+
+--- net-auth-host.log ---
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS actual protocol7 auth installed
+PASS host receives only authenticated peer before Jui transaction
+PASS host private seat ownership and exact debit
+PASS host applied only equipped crafted charge
+HOST JUI LAN QA complete checks 4

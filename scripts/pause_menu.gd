@@ -113,6 +113,12 @@ var map_location: Label
 var _pause_summary: Label
 var _pause_location: Label
 var _inventory := {}
+const JUI_CONVERSION := preload("res://scripts/jui_conversion_runtime.gd")
+const JUI_STATE := preload("res://scripts/jui_conversion_state.gd")
+var _jui_buttons:Dictionary={}
+var _jui_note:Label
+var _jui_local_result:=""
+
 var _quest_cards := {}
 var _quest_empty: Label
 var _journal_filters: HBoxContainer
@@ -652,6 +658,12 @@ func _fit_to_player() -> void:
 			# Fit the content itself, not a 1280-wide reference screen. This
 			# recovers useful text size in portrait, split and P5 bubble seats.
 			k = minf(1.0,minf(r.size.y / need,r.size.x / (list.get_combined_minimum_size().x + safe_x)))
+		if page == "inventory" and (r.size.x<990.0 or r.size.y<600.0):
+			# Inventory is already a focus-following ScrollContainer. Keep
+			# compact touch/split labels readable; scroll vertically instead
+			# of shrinking every row as owned collections grow.
+			var inv_width_fit := r.size.x / (list.get_combined_minimum_size().x + safe_x)
+			k = minf(1.0, minf(inv_width_fit, maxf(.65, r.size.y / 720.0)))
 		if page == "settings" and is_instance_valid(child_mic_permission_button):
 			# Android Settings has a real scrolling container. Prefer
 			# readable touch targets over crushing every row into a tiny
@@ -1434,7 +1446,20 @@ func _inventory_page() -> Control:
 	_fragment_stop=_button("Put Map Away (no refund)",col,_stop_track);ADVENTURE.button_style(_fragment_stop,ADVENTURE.HONEY);_fragment_stop.hide()
 	col=fieldbook_inventory_right
 	col.add_child(ADVENTURE.section("THIS PLAYER",ADVENTURE.BLUE))
-	_inventory.power=ADVENTURE.card(col,"power","Power-up",ADVENTURE.GREEN,"Nothing active; power-ups are temporary.")
+	_inventory.power=ADVENTURE.card(col,"power","Active power-up",ADVENTURE.GREEN,"Wild power-ups act immediately and cannot be stored.")
+	col.add_child(ADVENTURE.section("JUI JUI • DOC’S WORKSHOP",ADVENTURE.VIOLET))
+	_inventory.jui=ADVENTURE.card(col,"power","Ordinary Jui Jui",ADVENTURE.GREEN,"Ten ordinary berries per crafted charge.","0")
+	_jui_note=ADVENTURE.note("Dungeon components unlock recipes; only converted charges can be equipped.",16,ADVENTURE.DIM)
+	col.add_child(_jui_note)
+	for kind in JUI_STATE.KINDS:
+		for action in ["convert","equip"]:
+			var button:=_button(JUI_STATE.LABELS[kind],col,_jui_action.bind(kind,action))
+			button.name="Jui_"+kind+"_"+action
+			button.add_theme_font_size_override("font_size",18)
+			ADVENTURE.button_style(button,ADVENTURE.VIOLET)
+			button.hide() # Locked/empty recipes are explained in the note, not extra mobile rows.
+			_jui_buttons[kind+":"+action]=button
+
 	_inventory.cargo=ADVENTURE.card(col,"cargo","Quest cargo",ADVENTURE.TEAL,"Nothing carried by this player.")
 	_inventory.nearby_shop=ADVENTURE.card(col,"gold","Nearby vendor",ADVENTURE.HONEY,"Walk to a counter to see its stock.")
 	_counter_buttons.clear()
@@ -1522,10 +1547,53 @@ func _link_inventory_practice_controls() -> void:
 	if not is_instance_valid(tarot_album) or not is_instance_valid(tarot_album.flip_button):return
 	var controls: Array[Control]=[tarot_album.flip_button]
 	var candidates:Array=[dev_tarot_activate,dev_beast_choice,dev_beast_activate,dev_capture_demo,dev_test_restart,dev_test_return,_fragment_use,_fragment_stop]
-	candidates.append_array(_counter_buttons);candidates.append_array(_wardrobe_buttons.values());candidates.append(_inventory_back)
+	candidates.append_array(_jui_buttons.values());candidates.append_array(_counter_buttons);candidates.append_array(_wardrobe_buttons.values());candidates.append(_inventory_back)
 	for button: Control in candidates:
 		if is_instance_valid(button) and button.visible and (not button is BaseButton or not button.disabled):controls.append(button)
 	for i in controls.size()-1:_link_vertical(controls[i],controls[i+1])
+
+func _jui_projection()->Array:
+	if main.guest:return main.net.guest_jui if is_instance_valid(main.net) else []
+	return JUI_CONVERSION.projection(main,Game,by_slot)
+
+func _jui_refresh()->void:
+	if not is_instance_valid(_jui_note):return
+	var view:=_jui_projection()
+	var ready:=not view.is_empty() and JUI_CONVERSION.valid_view(view)
+	var row:Dictionary=view[0] if ready else JUI_STATE.empty_row()
+	var near:bool=ready and view[1]
+	var equipped:String=row.equipped
+	var pending:bool=main.guest and is_instance_valid(main.net) and main.net._jui_request_serial!=main.net._jui_request_ack
+	ADVENTURE.update(_inventory.jui,"Collected from ordinary wild berries; 10 per conversion." if ready else "Waiting for host","%d"%row.berries if ready else "—")
+	var note:="Equipped: %s • LB / H (P1) / KP9 (P2) / Jui touch button."%JUI_STATE.LABELS[equipped] if equipped!="" else "No converted charge equipped."
+	if not near:note+=" Stand by Professor Chan (Doc) inside the mansion to convert."
+	if row.parts.is_empty():note+=" Recipes locked until their actual dungeon component is recovered."
+	var result:String=main.net.guest_jui_result if main.guest and is_instance_valid(main.net) else _jui_local_result
+	if pending:note+=" Awaiting host…"
+	elif not result.is_empty():note+=" "+{"ok":"Done.","unavailable":"Unavailable.","locked":"Dungeon component required.","too_far":"Move closer to Doc.","need_berries":"Collect ten berries.","no_charge":"No charge available.","busy":"Cannot use right now."}.get(result,"")
+	_jui_note.text=note
+	for kind in JUI_STATE.KINDS:
+		var unlocked:bool=row.parts.has(kind)
+		var count:int=row.converted.get(kind,0)
+		var craft:Button=_jui_buttons[kind+":convert"]
+		var equip:Button=_jui_buttons[kind+":equip"]
+		craft.text=("Convert 10 • "+JUI_STATE.LABELS[kind]) if unlocked else (JUI_STATE.LABELS[kind]+" • dungeon component locked")
+		craft.disabled=not ready or pending or not unlocked or not near or row.berries<JUI_STATE.COST
+		craft.visible=unlocked
+		equip.text=("Remove • " if equipped==kind else "Equip • ")+JUI_STATE.LABELS[kind]+" (%d)"%count
+		equip.disabled=not ready or pending or count<=0
+		equip.visible=count>0
+	if remembered_focus in _jui_buttons.values() and (not remembered_focus.visible or remembered_focus.disabled):
+		remembered_focus=_inventory_back
+		if visible and page=="inventory" and not main.local_split_menu_mode():remembered_focus.grab_focus.call_deferred()
+
+func _jui_action(kind:String,action:String)->void:
+	if page!="inventory":return
+	if main.guest:
+		if is_instance_valid(main.net):main.net.request_jui(kind,action)
+	else:_jui_local_result=JUI_CONVERSION.request(main,Game,by_slot,kind,action)
+	_jui_refresh()
+	_link_inventory_practice_controls()
 
 func _refresh_counter_shop(rows:Array)->void:
 	if not is_instance_valid(_counter_note):return
@@ -1776,10 +1844,11 @@ func _refresh_adventure() -> void:
 		_fragment_use.disabled=not map_ready or stock<1 or compass==null
 		_fragment_stop.visible=not chosen.is_empty()
 		_refresh_wardrobe()
+		_jui_refresh()
 		# Both landscape pages and the compact vertical menu keep Back reachable.
 		_link_inventory_practice_controls()
 		var power_name: String={"honey":"Honey Rush","gloves":"Boxing Gloves","giant":"Giant Mode"}.get(snap.power,"None")
-		ADVENTURE.update(_inventory.power,"%s • temporary, not stored"%power_name if snap.remaining>0.0 else "No active power-up. Pickups are temporary.","%ds"%ceili(snap.remaining) if snap.remaining>0.0 else "")
+		ADVENTURE.update(_inventory.power,"%s • temporary, not stored"%power_name if snap.remaining>0.0 else "No active power-up. Wild power-ups are immediate; crafted Jui Jui are stored separately.","%ds"%ceili(snap.remaining) if snap.remaining>0.0 else "")
 		var shops:Array=[]
 		var player_row=main.player(by_slot)
 		if guest and is_instance_valid(main.net):shops=main.net.guest_nearby_shops

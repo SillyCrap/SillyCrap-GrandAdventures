@@ -1,0 +1,12 @@
+config_version=5
+
+[application]
+config/name="JuiConversionFixture"
+
+[rendering]
+renderer/rendering_method="gl_compatibility"
+
+[autoload]
+Game="*res://scripts/game.gd"
+Wind="*res://scripts/wind_stub.gd"
+Sfx="*res://scripts/sfx_stub.gd"

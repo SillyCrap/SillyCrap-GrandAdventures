@@ -1,0 +1,134 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+[   0% ] [90m[1mfirst_scan_filesystem[22m | Started Project initialization (5 steps)[39m[0m
+[   0% ] [90m[1mfirst_scan_filesystem[22m | Scanning file structure...[39m[0m
+[  16% ] [90m[1mfirst_scan_filesystem[22m | Loading global class names...[39m[0m
+[  33% ] [90m[1mfirst_scan_filesystem[22m | Verifying GDExtensions...[39m[0m
+[  50% ] [90m[1mfirst_scan_filesystem[22m | Creating autoload scripts...[39m[0m
+[  66% ] [90m[1mfirst_scan_filesystem[22m | Initializing plugins...[39m[0m
+[  83% ] [90m[1mfirst_scan_filesystem[22m | Starting file scan...[39m[0m
+[92m[ DONE ][39m [1mfirst_scan_filesystem[22m
+[0m
+[   0% ] [90m[1mupdate_scripts_classes[22m | Started Registering global classes... (26 steps)[39m[0m
+[   0% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[   3% ] [90m[1mupdate_scripts_classes[22m | PowerUp[39m[0m
+[   7% ] [90m[1mupdate_scripts_classes[22m | Anime[39m[0m
+[  11% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  14% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  18% ] [90m[1mupdate_scripts_classes[22m | Folk[39m[0m
+[  22% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  25% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  29% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  33% ] [90m[1mupdate_scripts_classes[22m | JuiGrove[39m[0m
+[  37% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  40% ] [90m[1mupdate_scripts_classes[22m | Narrator[39m[0m
+[  44% ] [90m[1mupdate_scripts_classes[22m | Npc[39m[0m
+[  48% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  51% ] [90m[1mupdate_scripts_classes[22m | Pet[39m[0m
+[  55% ] [90m[1mupdate_scripts_classes[22m | Powers[39m[0m
+[  59% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  62% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  66% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  70% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  74% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  77% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  81% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  85% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  88% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  92% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[92m[ DONE ][39m [1mupdate_scripts_classes[22m
+[0m
+[   0% ] [90m[1mloading_editor_layout[22m | Started Loading editor (5 steps)[39m[0m
+[   0% ] [90m[1mloading_editor_layout[22m | Loading editor layout...[39m[0m
+[  16% ] [90m[1mloading_editor_layout[22m | Loading docks...[39m[0m
+[92m[ DONE ][39m [1mloading_editor_layout[22m
+[0m
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS new adventure has empty stock
+PASS invalid seats cannot collect
+PASS berries isolated by seat
+PASS berries alone cannot unlock recipe
+PASS failed recipe/source does not debit
+PASS authoritative fixture completion grants part
+PASS same dungeon cannot mint multiple parts and existing type not duplicated
+PASS different recipe or seat remains locked
+PASS ten berries convert using exact unlocked recipe
+PASS conversion is atomic and isolated
+PASS cannot craft again without ten
+PASS equip only converted charge
+PASS equip toggles off without consuming
+PASS equip again
+PASS strict wire row accepts canonical state
+PASS JSON roundtrip preserves parts, count, equipped and berries
+PASS single activation consumes only one
+PASS no double use and component persists
+PASS part can be reused without another test part
+PASS repeated valid craft/use
+PASS legacy missing row starts empty
+PASS malformed packet rejected
+PASS malformed save cannot mint charge
+PASS malformed duplicate source and fractional charge rejected
+PASS projection cannot mutate host inventory
+PASS new campaign clears all purse state
+JUI CONVERSION STATE QA 26/26
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS authenticated nearby Doc
+PASS Doc won't craft without component
+PASS no debit when recipe locked
+PASS no remote conversion
+PASS solid wall can't be used as Doc shortcut
+PASS wrong NPC cannot perform conversion
+PASS real scoped runtime converts near Doc
+PASS equips crafted charge
+PASS runtime debits exactly ten
+PASS input-blocked menu can't deploy
+PASS wild power retained while active
+PASS busy retains charge
+PASS arbitrary requested power denied
+PASS guest cannot mutate authority
+PASS cutscene blocks use
+PASS dead/frozen/ride blocked fixture
+PASS fare modal blocks use
+PASS private projection validated
+PASS equipped charge deploys away from mansion
+PASS exactly one charge consumed
+PASS second deployment denied
+PASS other seat cannot use charge
+JUI CONVERSION RUNTIME QA 22/22
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS real PowerUp dispatch stores normal berry
+PASS same hidden pickup cannot credit twice
+PASS wild bad berry grants immediate power, no stock
+PASS fixed wild regional power not storage
+PASS guest replica cannot collect
+PASS sidekick can't steal player's harvest
+PASS physical pickup numbered seat ownership
+PASS existing anti-job cargo priority, no double credit
+PASS ordinary town NPC eating remains isolated
+PASS Brock confiscation remains isolated
+PASS actual wallet save nests personal Jui row, omits empty
+PASS actual wallet JSON restores separate seats
+PASS legacy wallet restores gold/honey unchanged
+PASS actual Game input setup provides all five seats
+PASS keyboard H owns separate input
+PASS LB dedicated, signature RB retained
+PASS actual Game automatic input loop consumes equipped charge once
+JUI CONVERSION PICKUP/WALLET QA 17/17
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS guest sees only its own unlocked recipe and berries
+PASS guest sends serial-bound craft
+PASS guest duplicate while in flight refused
+PASS guest equips crafted charge
+PASS forged kind activation refused
+PASS guest emits one equipped-charge use
+PASS host private seat ownership and exact debit
+PASS host applied only equipped crafted charge
+PASS guest receives exact post-use projection
+GUEST JUI LAN QA complete checks 7
+HOST JUI LAN QA complete checks 2

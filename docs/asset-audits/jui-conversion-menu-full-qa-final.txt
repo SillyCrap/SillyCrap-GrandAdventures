@@ -1,0 +1,28 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS actual inventory builder creates Jui and focus-follow scroll page
+PASS all locked/empty recipe rows hidden in compact inventory
+PASS actual card shows stored berry count and lock explanation
+PASS actual wide/compact layout at (1280.0, 720.0)
+PASS actual fitted menu bounds at (1280.0, 720.0)
+LAYOUT size=(1280.0, 720.0) scale=(0.73695, 0.73695) list min=(944.0, 881.0)
+PASS actual wide/compact layout at (640.0, 360.0)
+PASS actual fitted menu bounds at (640.0, 360.0)
+LAYOUT size=(640.0, 360.0) scale=(0.65, 0.65) list min=(590.0, 1238.0)
+PASS actual wide/compact layout at (360.0, 640.0)
+PASS actual fitted menu bounds at (360.0, 640.0)
+LAYOUT size=(360.0, 640.0) scale=(0.542169, 0.542169) list min=(590.0, 1238.0)
+PASS actual wide/compact layout at (400.0, 225.0)
+PASS actual fitted menu bounds at (400.0, 225.0)
+LAYOUT size=(400.0, 225.0) scale=(0.60241, 0.60241) list min=(590.0, 1238.0)
+PASS compact scroll reaches the Back control
+PASS only matching component reveals enabled craft
+PASS existing map control links to actual eligible Jui button
+PASS disabled distant craft skipped by focus chain
+PASS actual inventory action crafts and reveals equip
+PASS actual inventory equip
+PASS hidden focused equip returns to Back
+PASS guest UI projects private authoritative row, not local purse
+PASS pending guest action sent once and controls block
+PASS disconnect/wait hides recipe rows and no local leakage
+MERGED INVENTORY BUILDER/LAYOUT QA 21/21

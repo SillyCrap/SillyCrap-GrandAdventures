@@ -1,0 +1,17 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS no touch Jui button for ordinary berries
+PASS equipped converted charge adds mobile button, signature retained
+PASS Jui touch target separate from jump
+PASS Jui touch target separate from action
+PASS Jui touch target separate from interact
+PASS Jui touch target separate from swap
+PASS Jui touch target separate from pause
+PASS Jui touch target separate from signature
+PASS actual TouchControls tap presses only Jui action
+PASS touch release clears action
+PASS focus/layout cleanup releases held Jui action
+PASS spent final charge removes touch button
+PASS actual berry wire accepts stored pickup event
+PASS stored pickup replica does not chew
+JUI TOUCH/WIRE QA 14/14

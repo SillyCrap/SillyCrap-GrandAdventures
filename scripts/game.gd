@@ -11,7 +11,7 @@ const CHECKPOINT_PADS := [Vector3(1.50,0.50,.45), Vector3(-1.50,0.50,.45),
 	Vector3(-1.50,0.50,1.98), Vector3(0.0,0.50,1.98), Vector3(1.50,0.50,1.98)]
 const CHECKPOINT_DEFAULT := Vector3(2,1,0)
 
-const ACTIONS := ["left", "right", "up", "down", "jump", "action", "signature", "interact", "sprint", "swap", "start", "leave", "look_left", "look_right", "look_up", "look_down"]
+const ACTIONS := ["left", "right", "up", "down", "jump", "action", "signature", "interact", "sprint", "swap", "start", "leave", "look_left", "look_right", "look_up", "look_down", "jui"]
 
 var two_player := true
 # Numbered player wallets; legacy totals remain for campaign counters only.
@@ -24,6 +24,7 @@ var snow_encounters := preload("res://scripts/snow_encounter_state.gd").new()
 var rare_gold := preload("res://scripts/rare_gold_state.gd").new()
 ## Local opening chapter; presentation/dedicated ambush producer is separate.
 var opening_chapter := preload("res://scripts/opening_chapter_state.gd").new()
+var jui_conversions := preload("res://scripts/jui_conversion_state.gd").new()
 var _gold_by_seat: Dictionary = {}
 var _honey_by_seat: Dictionary = {}
 var _finite_pot_receipts: Dictionary = {}
@@ -85,6 +86,28 @@ func _ready() -> void:
 	setup_input()
 
 
+## Independent bind: LB / H (P1) / KP9 (P2) / mobile Jui button. Local
+## input never impersonates a remote seat. Guest input has its own reliable
+## host-owned request in NetCoop.
+func _process(_dt: float) -> void:
+	for slot in range(1,CHECKPOINT_PADS.size()+1):
+		if not Input.is_action_just_pressed("p%d_jui"%slot):continue
+		var main=get_tree().root.get_node_or_null("Main")
+		if not is_instance_valid(main) or main.guest:return
+		var pl=main.player(slot)
+		if pl==null or pl.remote or pl.leaving:continue
+		load("res://scripts/jui_conversion_runtime.gd").request(main,self,slot,"","use")
+
+
+## Future authoritative dungeon-completion / physical-component recovery
+## producer only. No dungeon completion is currently implemented; the
+## conversion recipes remain locked until a real caller is connected.
+func award_jui_dungeon_part(slot:int,dungeon_id:String,kind:String)->bool:
+	var main=get_tree().root.get_node_or_null("Main")
+	if not is_instance_valid(main) or main.guest or not main.is_playing():return false
+	return jui_conversions.award_part(slot,dungeon_id,kind)
+
+
 func reset() -> void:
 	_finite_pot_receipts.clear()
 	honey = 0
@@ -96,6 +119,7 @@ func reset() -> void:
 	snow_encounters.reset()
 	rare_gold.reset()
 	opening_chapter.reset()
+	jui_conversions.reset()
 	checkpoint = CHECKPOINT_DEFAULT
 	_seat_checkpoints.clear()
 	_checkpoint_site_pads.clear()
@@ -198,17 +222,21 @@ func wallet_save(credit: Dictionary = {}) -> Dictionary:
 	var result := {}
 	for slot in range(1,CHECKPOINT_PADS.size()+1):
 		result[str(slot)] = {"gold":gold_for(slot),"honey":honey_for(slot)+int(credit.get(slot,0))}
+		var jui_row:Dictionary=jui_conversions.row(slot)
+		if jui_row!=jui_conversions.empty_row():result[str(slot)]["jui"]=jui_row
 	return result
 
 func restore_wallets(data: Variant, legacy_gold: int = 0, legacy_honey: int = 0) -> void:
 	_gold_by_seat.clear()
 	_honey_by_seat.clear()
+	jui_conversions.reset()
 	if data is Dictionary:
 		for slot in range(1,CHECKPOINT_PADS.size()+1):
 			var row: Variant = data.get(str(slot),{})
 			if row is Dictionary:
 				_gold_by_seat[slot] = _safe_wallet_count(row.get("gold",0))
 				_honey_by_seat[slot] = _safe_wallet_count(row.get("honey",0))
+				jui_conversions.restore_row(slot,row.get("jui"))
 	else:
 		_gold_by_seat[1] = maxi(0,legacy_gold)
 		_honey_by_seat[1] = maxi(0,legacy_honey)
@@ -373,6 +401,7 @@ func setup_input() -> void:
 	_key("p1_jump", KEY_SPACE); _key("p1_action", KEY_F); _key("p1_action", KEY_E)
 	_key("p1_swap", KEY_TAB); _key("p1_start", KEY_ENTER)
 	_key("p1_signature", KEY_C); _key("p2_signature", KEY_KP_7)
+	_key("p1_jui", KEY_H); _key("p2_jui", KEY_KP_9)
 	_key("p1_interact", KEY_G)                                       # talk, buy, pay (not the same as a head-butt)
 	_key("p1_sprint", KEY_SHIFT); _key("p2_sprint", KEY_KP_3); _key("p2_sprint", KEY_SEMICOLON)   # hold to run
 	_key("p2_interact", KEY_COMMA); _key("p2_interact", KEY_KP_2)
@@ -413,6 +442,7 @@ func bind_pad(slot: int, device: int) -> void:
 	_btn(p + "jump", device, JOY_BUTTON_A)
 	_btn(p + "action", device, JOY_BUTTON_X)                          # X: your move (head-butt, charge, glide, scoot)
 	_btn(p + "signature", device, JOY_BUTTON_RIGHT_SHOULDER)           # RB: character signature
+	_btn(p + "jui", device, JOY_BUTTON_LEFT_SHOULDER)                 # LB: equipped converted Jui Jui
 	_btn(p + "interact", device, JOY_BUTTON_B)                       # B: talk, buy, pay
 	_axis(p + "sprint", device, JOY_AXIS_TRIGGER_RIGHT, 1.0)          # hold RT (or click the left stick) to run
 	_btn(p + "sprint", device, JOY_BUTTON_LEFT_STICK)

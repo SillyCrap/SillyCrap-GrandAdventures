@@ -1,0 +1,11 @@
+extends CharacterBody3D
+class_name Npc
+var puppet:=false
+var role:="town"
+var hidden_for_player:=false
+var power:=""
+var char_name:="fixture_npc"
+var confiscated:=0
+func play_act()->void:pass
+func say(_s:String)->void:pass
+func chew()->void:pass
