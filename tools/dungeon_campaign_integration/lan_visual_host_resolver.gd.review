@@ -1,0 +1,33 @@
+# REVIEW FRAGMENT ONLY — exact post-production-candidate NetCoop scope.
+# This is not an active script, no call sites/RPCs installed, no site approval.
+# Invoke only from trusted host visual adapter; peer_id is actual authenticated
+# server connection ID, NEVER read from a client message/body.
+func _dungeon_visual_resolve(peer_id:int)->Dictionary:
+	if mode!=Mode.HOST or peer_id<=1 or not _protocol_verified.has(peer_id) or not multiplayer.get_peers().has(peer_id) or not guests.has(peer_id):return {}
+	var slot:int=guests[peer_id].slot
+	if slot<2 or slot>5:return {}
+	var pl=main.player(slot)
+	if pl==null or not pl.remote or pl.leaving or not is_instance_valid(pl.pet):return {}
+	var actor:Pet=pl.pet
+	if actor.puppet or actor.roster_dormant or Game.wallet_owner(actor)!=slot:return {}
+	var runtime:Node=main.dungeon_campaign
+	if not is_instance_valid(runtime) or not is_instance_valid(runtime.session):return {}
+	var session:Node=runtime.session
+	var visit:Dictionary=session.controller.visits.active_visit(slot)
+	if visit.is_empty() or session._actors.get(slot,0)!=actor.get_instance_id():return {}
+	var id:String=visit.dungeon
+	if not runtime.sites.has(id) or not session.controller.is_shared_mode(id):return {}
+	var room:Node3D=session.room_for(id)
+	var encounter:Node3D=session._encounters.get(id)
+	var key:String=session.controller.shared_group_key_for(slot,actor)
+	if key.is_empty() or not is_instance_valid(room) or not is_instance_valid(encounter) or not encounter.active or not encounter.authority or encounter.visit_key!=key or encounter.seats.get(slot)!=actor:return {}
+	return {"id":id,"site":str(visit.site),"group":key,"seat":slot,"token":int(visit.visit_token),"room":room,"encounter":encounter,"actor":actor}
+
+# Intentional: no menu/death/input-block gate in this visual resolver; actual
+# active host body may be in menu or dying, and must be presented until
+# authoritative native release. Existing interaction policy remains stricter.
+# No snapshot while same-seat body transaction is inconsistent. Don't close
+# merely on this empty result; inspect actual committed ledger transition.
+# The lifecycle adapter independently verifies exact scene, encounter source,
+# native shared member, group and token. Runtime's approved site provider,
+# production transport and visual render/camera/stream readiness are required.

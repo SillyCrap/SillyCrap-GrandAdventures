@@ -1,0 +1,20 @@
+Extensions: writing cache failed ([Errno 30] Read-only file system: '[read-only Blender config]').
+Info: Saved "ralph_cloud_dock_donut_float_belt_master.blend"
+ART ralph_cloud_dock_donut_float_belt triangles 5932 materials 7
+ERROR Draco mesh compression is not available because library could not be found at /usr/bin/4.3/python/lib/python3.13/site-packages/libextern_draco.so
+00:06:19 | INFO: Starting glTF 2.0 export
+00:06:19 | INFO: Extracting primitive: Inflatable donut shaped vinyl costume ring mesh
+00:06:19 | INFO: Primitives created: 7
+00:06:19 | INFO: Finished glTF 2.0 export in 0.09389710426330566 s
+
+Extensions: writing cache failed ([Errno 30] Read-only file system: '[read-only Blender config]').
+Info: Saved "walter_lantern_pass_skyfish_bow_tie_master.blend"
+ART walter_lantern_pass_skyfish_bow_tie triangles 2152 materials 4
+00:06:19 | INFO: Starting glTF 2.0 export
+00:06:19 | INFO: Extracting primitive: Rounded folded skyfish bow wing mesh
+00:06:19 | INFO: Primitives created: 4
+00:06:19 | INFO: Finished glTF 2.0 export in 0.05869889259338379 s
+
+Blender 4.3.2
+
+Blender quit

@@ -1,0 +1,27 @@
+{
+  "review_base": "63b0b07",
+  "existing_detached_patch_git": "a09dea231b03d206c3db85674c1c0cbee389cbaa",
+  "base_git_blobs_verified": {
+    "scripts/main.gd": "784caff931c4b6ce31938944153f3656041f1cbb",
+    "scripts/pet.gd": "0b6f07009f5011df3dbaf62c106dba42a4c20d14",
+    "scripts/net_coop.gd": "173199e80adf7733022b0d4f213c2df2e49267eb",
+    "scripts/game.gd": "e85b150bc39450734b1a9b69aa45978aabc51375",
+    "scripts/world/lan_stream_seats.gd": "eb0f5781aad7a1de99da41766d32b6b41ed8730c",
+    "scripts/pet_camera.gd": "ef023cadd4db9af8fe2860e6e9ab4985a2e24d95",
+    "scripts/world/lan_guest_stream_presenter.gd": "8478f5703aeb082b95a574c5470574449cf1ab18",
+    "scripts/world/world_stream_host_candidate.gd": "63d816abfd763da11823e5b56d6d25cceab4fc45",
+    "scripts/dungeons/dungeon_catalog.gd": "17afc7c1dd27087a577dfd8cfc88d50cc2ed98e0",
+    "scripts/dungeons/dungeon_session_coordinator.gd": "5b32ef8058a526fb1205aa406aca49bd228e9b6a",
+    "scripts/dungeons/dungeon_portal_controller.gd": "b34fd596dc7973f7f56d210de4aa59bbdc4d920d",
+    "scripts/dungeons/dungeon_visual_lifecycle.gd": "4107f9b4a391cc5d7d9c4ca801992cd33371ef4d"
+  },
+  "detached_candidate_outputs_from_existing_manifest": {
+    "scripts/main.gd": "7c95bad4a62110ef65976b15bdaa2273a83bef37",
+    "scripts/pet.gd": "f2a585470c2cc3945a92bc3a04d900276e11c643",
+    "scripts/net_coop.gd": "2dcdc471198b1013da77f0557a80a68ed78aee6a",
+    "scripts/game.gd": "744eaf2be05476bbb021ec374ee0ef57353aa7eb",
+    "scripts/world/lan_stream_seats.gd": "f6fc61c10603b73f8c0c0a6735e01629b0776f01",
+    "scripts/dungeons/dungeon_campaign_runtime.gd": "e239d5a2ab0cff8f2fa51a9e41ba206ab3c1eb20"
+  },
+  "status": "Static review only. No new patch applied or full live compile claimed. Resolver is a non-active review fragment, not an integration."
+}

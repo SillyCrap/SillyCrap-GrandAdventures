@@ -1,0 +1,43 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS real stock
+PASS 63 earlier + two regional items
+PASS exact live folk model ralph
+PASS exact live folk model walter
+PASS native GLB cloud_dock_ralph_donut_float_belt
+PASS original bone hips
+PASS cosmetic only ralph_cloud_dock_donut_float_belt.glb
+PASS actual native PBR textures ralph_cloud_dock_donut_float_belt.glb
+PASS wrong selected character denied cloud_dock_ralph_donut_float_belt
+PASS remote buying rejected cloud_dock_ralph_donut_float_belt
+PASS actual aliased whole outlet closure
+PASS closure blocks purchase without payment
+PASS gold only purchase cloud_dock_ralph_donut_float_belt
+PASS permanent sold-out own cloud_dock_ralph_donut_float_belt
+PASS seat ownership private cloud_dock_ralph_donut_float_belt
+PASS native paired bone mounting cloud_dock_ralph_donut_float_belt
+PASS actual clip moves attachment cloud_dock_ralph_donut_float_belt
+PASS free remote equip removal cloud_dock_ralph_donut_float_belt
+PASS free equip again cloud_dock_ralph_donut_float_belt
+PASS only selected character catalogue cloud_dock_ralph_donut_float_belt
+PASS native GLB lantern_pass_walter_skyfish_bow_tie
+PASS original bone chest
+PASS cosmetic only walter_lantern_pass_skyfish_bow_tie.glb
+PASS actual native PBR textures walter_lantern_pass_skyfish_bow_tie.glb
+PASS wrong selected character denied lantern_pass_walter_skyfish_bow_tie
+PASS remote buying rejected lantern_pass_walter_skyfish_bow_tie
+PASS gold only purchase lantern_pass_walter_skyfish_bow_tie
+PASS permanent sold-out own lantern_pass_walter_skyfish_bow_tie
+PASS seat ownership private lantern_pass_walter_skyfish_bow_tie
+PASS native paired bone mounting lantern_pass_walter_skyfish_bow_tie
+PASS actual clip moves attachment lantern_pass_walter_skyfish_bow_tie
+PASS free remote equip removal lantern_pass_walter_skyfish_bow_tie
+PASS free equip again lantern_pass_walter_skyfish_bow_tie
+PASS only selected character catalogue lantern_pass_walter_skyfish_bow_tie
+PASS save roundtrip both exact owned items
+PASS native network validation for 65 items
+PASS map consumable depletes
+PASS map replenishes permanent own unchanged
+PASS exact Folk migration adds all new stock
+PASS existing closure survives migration
+RETAIL WAVE10 SCOPED 40/40 actual models, real wardrobe/stock + Game methods; instrumented Board, not full Main.

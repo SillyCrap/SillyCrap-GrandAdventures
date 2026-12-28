@@ -1,0 +1,38 @@
+extends Node
+# Native scope only. Exact current production numbered-wallet methods.
+const CHECKPOINT_PADS := [Vector3(1.50,0.50,.45), Vector3(-1.50,0.50,.45),
+	Vector3(-1.50,0.50,1.98), Vector3(0.0,0.50,1.98), Vector3(1.50,0.50,1.98)]
+var wardrobe:=preload("res://scripts/cosmetic_wardrobe.gd").new()
+var _gold_by_seat:Dictionary={}
+signal wallet_changed(slot: int)
+signal gold_changed(count: int)
+var gold: int:
+	get: return _wallet_total(_gold_by_seat)
+	set(value): _gold_by_seat = {1: maxi(0,value)}
+
+func _wallet_total(wallet: Dictionary) -> int:
+	var total := 0
+	for value in wallet.values(): total += int(value)
+	return total
+
+func gold_for(slot: int) -> int:
+	return int(_gold_by_seat.get(slot,0))
+
+func wallet_owner(p: Node) -> int:
+	if not is_instance_valid(p) or p.get("controlled") != true or p.get("puppet") == true:
+		return 0
+	return input_slot(str(p.get("prefix")))
+
+func add_gold(n := 1, slot := 1) -> void:
+	if slot < 1 or slot > CHECKPOINT_PADS.size(): return
+	_gold_by_seat[slot] = maxi(0,gold_for(slot)+n)
+	gold_changed.emit(gold)
+	wallet_changed.emit(slot)
+
+func spend_gold(cost: int, slot: int) -> bool:
+	if slot < 1 or slot > CHECKPOINT_PADS.size() or cost <= 0 or gold_for(slot)<cost: return false
+	add_gold(-cost,slot)
+	return true
+
+func input_slot(prefix: String) -> int:
+	return clampi(prefix.trim_prefix("p").trim_suffix("_").to_int(),1,CHECKPOINT_PADS.size())
