@@ -20,6 +20,7 @@ TRAVELLERS = {
 }
 SOURCES = {
     **TRAVELLERS,
+    'cat_frantic': '0a2c2d9764aac0a1e9ee5b264cde351364a06800f4ffcd24a94dbd8939ac379e',
     'ram': '174af54a15c26d533a0e313fa215a3cec14f2588eb20fd65ff53bb991216a8ba',
     'bear': 'a850a903d67c10526a8d9daba72a17495822abb7680f8c9ae21cbcd8adb4a227',
     'ralph': '4ccde847b43261bda2b7df493ee70eb05f66e581a61c161ea993c4780fec3a43',
@@ -49,9 +50,9 @@ def pairwise(ring):
     return zip(ring, ring[1:] + ring[:1])
 
 
-def region(tris, rim, seed):
+def region(tris, rim, seed, other_rims=()):
     """Flood through shared welded edges but never across the selected rim."""
-    stop = {tuple(sorted(e)) for e in pairwise(rim)}
+    stop = {tuple(sorted(e)) for loop in (rim,*other_rims) for e in pairwise(loop)}
     faces = defaultdict(list)
     for i, tri in enumerate(tris.tolist()):
         for e in pairwise(tri):
@@ -240,8 +241,20 @@ def clean_print(v,n,u,w,f,key):
     # Remove the loose triangular fin and *both* sides of zero-thickness
     # doubled faces. Keeping either side would introduce open edges.
     keep = np.ones(len(f),bool)
-    fins = {'gomez':[6347], 'belton':[6299], 'ram':[2950,6104]}
+    fins = {'gomez':[6347], 'belton':[6299], 'ram':[2950,6104], 'cat_frantic':[5782,5812,11099]}
     keep[fins[key]] = False
+    if key=='cat_frantic':
+        # Pinches in the waistcoat, inner left paw and hind legs. The
+        # last contraction clears the extra fan left by the previous pass.
+        for pairs in ((), ((1588,1652),(2292,2312),(2830,2858),(2853,2863),
+                          (2863,2880),(2867,2908),(2876,2897),(2888,2924),
+                          (2902,2912),(2917,2953),(2924,2932),(2965,3036),
+                          (2967,2970),(4837,4864),(6025,6031)), ((2853,2863),(4693,4837))):
+            for a,b in pairs:
+                tri[tri==b] = a
+            tri, f = tri[keep], f[keep]
+            _,inv,counts = np.unique(np.sort(tri,axis=1),axis=0,return_inverse=True,return_counts=True)
+            keep = (counts[inv.ravel()]==1)&(np.diff(np.sort(tri,axis=1),axis=1).min(1)>0)
     if key in ('gomez','ram'):
         # Four-face edges of the two pinned scans. The last two on the
         # hood share a tip, so resolve the chain from the outside inwards.
@@ -255,7 +268,7 @@ def clean_print(v,n,u,w,f,key):
     tri, f = tri[keep], f[keep]
     # Pinched corners: two closed fans touch at just one vertex. Give
     # each its own center with a sub-millimeter inset into its own fan.
-    for a in {'gomez':[2408,3143],'belton':[3119],'ram':[943,2963]}[key]:
+    for a in {'gomez':[2408,3143],'belton':[3119],'ram':[943,2963],'cat_frantic':[1588,2292,2888,4693,5497,6025]}[key]:
         rows,cols = np.where(tri==a)
         links = {tri[r,(c+1)%3]:r for r,c in zip(rows,cols)}
         while links:
@@ -279,6 +292,10 @@ def clean_print(v,n,u,w,f,key):
         # Preserve hooves, grip surfaces, nose bridge and facial detail.
         x,y,z = points.T
         pinned = (y<.14)|(y>.70)|((np.abs(x)>.11)&(z>.066)&(y>.30))
+    if key=='cat_frantic':
+        x,y,z = points.T
+        # The brim, pupils, arm cut and feet register to other surfaces.
+        pinned = (y<.13)|(y>.53)|((x>.166)&(y>.34))
     # Collapse needle triangles in disjoint neighborhoods. Only contract
     # short edges with two common neighbors. Preserve orientation, high
     # curvature and the artist's separate UVs on both sides of a cut.
@@ -352,7 +369,10 @@ def clean_print(v,n,u,w,f,key):
     # Verify closed oriented edges on geometry, before expanding UV seams.
     directed = np.column_stack([tri.ravel(),tri[:,[1,2,0]].ravel()])
     assert len(np.unique(directed,axis=0))==len(directed)
-    assert np.all(np.unique(np.sort(directed,axis=1),axis=0,return_counts=True)[1]==2)
+    counts = np.unique(np.sort(directed,axis=1),axis=0,return_counts=True)[1]
+    # Chef has 41 edges shared with the brim cap and 14 with the two
+    # original pupil inlays. The game-side check welds all three together.
+    assert (counts==1).sum()==(55 if key=='cat_frantic' else 0) and counts.max()==2
     pairs, index = np.unique(np.column_stack([tri.ravel(),f.ravel()]),axis=0,return_inverse=True)
     vertex, original = pairs.T
     return points[vertex],n[original],u[original],w[original],index.reshape(-1,3)
@@ -580,6 +600,159 @@ def fit_granny(v,n,u,w,f,names):
     return v,n,u,skin[ids],f
 
 
+# Chef's right paw was printed against the cheek. Trace the shoulder
+# socket, then each of the small bridges along the cheek and fingers.
+CHEF_SEAMS = [
+    [5638, 5682, 5741, 5790, 5810, 5689, 5866, 5998, 6200, 6122, 6410, 6496, 6680, 6577, 6636, 6543, 6675, 6818, 6087, 6179, 6030, 6136, 6119, 6012, 6124, 6077, 6009, 5983, 5884, 5788, 5670],
+    [5811, 5815, 5817],
+    [6704, 6723, 6770],
+    [6707, 6730, 6805, 6806, 6755],
+    [6749, 6764, 6757],
+    [6750, 6833, 6996, 7072, 7001, 6989, 6962, 6941, 6926, 6891, 6823, 6767],
+    [6813, 6822, 6836],
+    [6856, 6874, 6905, 6899, 6869, 6972, 6947],
+    [6984, 7006, 7005, 7023, 7087, 7229, 7290, 7236, 7309, 7351, 7366, 7325, 7314, 7276, 7122, 7070, 7092, 7058, 7073, 7127, 7135],
+    [7012, 7036, 7031],
+    [7183, 7184, 7189],
+    [7198, 7239, 7283],
+]
+
+
+def fit_chef(v,n,u,w,f,names):
+    source = np.unique(v,axis=0)
+    start = v[f[14261]]
+    v,n,u,w,f = clean_print(v,n,u,w,f,'cat_frantic')
+    p,ids = np.unique(v,axis=0,return_inverse=True)
+    ids = ids.ravel()
+    lookup = {tuple(pos):i for i,pos in enumerate(p)}
+    seams = [[lookup[tuple(source[i])] for i in ring] for ring in CHEF_SEAMS]
+    seed, = np.flatnonzero((v[f]==start).all((1,2)))
+    arm = region(ids[f],seams[0],seed,seams[1:])
+    assert len(arm)==1067
+    parts = []
+
+    # Match both sides of every texture cut before removing the residual
+    # right arm influence from the ear, cheek and torso.
+    skin = np.zeros((len(p),len(names)))
+    np.add.at(skin,ids,w)
+    skin /= skin.sum(1,keepdims=True)
+    x,y,z = p.T
+    joints = [names.index(j+'.R') for j in ('upperarm','forearm','wrist','paw_digits')]
+    spill = skin[:,joints].sum(1)
+    skin[:,joints] = 0.
+    neck = smooth(.493,.598,y)
+    skin[:,names.index('chest')] += spill*(1.-neck)
+    skin[:,names.index('head')] += spill*neck
+    # The pupils previously inherited tongue, chest and leg motion.
+    # Both material inlays and their borders must track the skull exactly.
+    eyes = smooth(.198,.24,z)*smooth(.580,.629,y)*(1.-smooth(.715,.758,y))
+    skin *= 1.-eyes[:,None]
+    skin[:,names.index('head')] += eyes
+    skin /= skin.sum(1,keepdims=True)
+    # Carry the whole brow and cheek with the gaze. The low projection at
+    # the front is the real pink tongue, well below the old pupil weights.
+    face = np.zeros_like(skin)
+    ears = [names.index(j) for j in ('ear.L','ear.R')]
+    face[:,ears] = skin[:,ears]
+    jaw = smooth(.432,.486,y)*(1.-smooth(.534,.591,y))*smooth(.163,.242,z)
+    jaw *= 1.-smooth(.075,.123,abs(x-.067))
+    tongue = smooth(.247,.30,z)*(1.-smooth(.492,.552,y))*smooth(.426,.475,y)
+    tongue *= 1.-smooth(.025,.047,abs(x-.044))
+    face[:,names.index('jaw')] = jaw*(1.-tongue)
+    face[:,names.index('tongue')] = tongue
+    face[:,names.index('head')] = 1.-face.sum(1)
+    mask = smooth(.349,.601,y+.37*np.clip(z-.15,0.,.18))
+    mask *= 1.-smooth(.01,.78,skin[:,[names.index(j) for j in ('tail','tail.mid','tail.tip')]].sum(1))
+    mask *= smooth(-.244,-.044,z+.65*(y-.48))*smooth(.35,.46,y)
+    skin += (face-skin)*mask[:,None]
+
+    for moving,rows in [(False,np.setdiff1d(np.arange(len(f)),arm)),(True,arm)]:
+        use,index = np.unique(f[rows],return_inverse=True)
+        pv,pn,pu,pw = v[use],n[use],u[use],skin[ids[use]]
+        faces = [index.reshape(-1,3)]
+        local = {j:i for i,j in enumerate(ids[use])}
+        for k,rim in enumerate(seams):
+            # Each opening gets its own skin lining. Round the shoulder
+            # back into the socket to cover the joint as it swings.
+            ring = [local[j] for j in (rim[::-1] if moving else rim)]
+            r = pv[ring]
+            center = r.mean(0)
+            if k==0:
+                center = np.array([.157 if moving else .224,.466,.038])
+            else:
+                center += np.array([.0015 if moving else -.0015,0.,0.])
+            count = len(r)
+            mid = .53*r+.47*center
+            if k==0:mid[:,0] += -.014 if moving else .008
+            patch = np.vstack([r,mid,center])
+            fan = []
+            for a in range(count):
+                b = (a+1)%count
+                fan.extend([(a,b,count+b),(a,count+b,count+a),(count+a,count+b,2*count)])
+            fan = np.array(fan)
+            xyz = patch[fan]
+            normal = np.zeros_like(patch)
+            cross = np.cross(xyz[:,1]-xyz[:,0],xyz[:,2]-xyz[:,0])
+            for column in fan.T:np.add.at(normal,column,cross)
+            # Project a small patch of the same painted tabby fur.
+            swatch = [.623015,.520856] if k==0 else [.364405,.417567]
+            uv = swatch+(patch[:,[2,1]]-center[[2,1]])*.009
+            weights = pw[ring]
+            avg = weights.mean(0)
+            faces.append(fan+len(pv))
+            pv = np.vstack([pv,patch])
+            pn = np.vstack([pn,unit(normal)])
+            pu = np.vstack([pu,uv])
+            pw = np.vstack([pw,weights,.53*weights+.47*avg,avg])
+        if moving:
+            # Put the elbow halfway between the scan's acute fold and
+            # extension, so neither the slap nor the walk collapses it.
+            x,y,z = pv.T.copy()
+            fore = smooth(.434,.540,y+.42*(z-.109))*smooth(.205,.257,x)
+            fore = np.maximum(fore,smooth(.50,.568,y))
+            wrist = smooth(.571,.651,y)
+            digits = smooth(.646,.701,y)
+            pw[:] = 0.
+            pw[:,joints] = np.column_stack([1.-fore,fore-wrist,wrist-digits,digits])
+            assert pw.min()>-1.e-6
+            pivot = np.array([.286,.479,.106])
+            for arr,origin in ((pv,pivot),(pn,np.zeros(3))):
+                line = arr-origin
+                c,s = np.cos(1.12*fore),np.sin(1.12*fore)
+                arr[:,1] = c*line[:,1]-s*line[:,2]+origin[1]
+                arr[:,2] = s*line[:,1]+c*line[:,2]+origin[2]
+            # The paper-thin printed contact points around the socket must
+            # not weld the two independent skins back together on export.
+            pv[:,0] += .00065
+        # Ease deformation over the connected surface only. Pupil and
+        # brim borders, the toe pads and the tongue tip are fixed points.
+        patch = np.vstack(faces)
+        points,first,weld = np.unique(pv,axis=0,return_index=True,return_inverse=True)
+        weld = weld.ravel()
+        tri = weld[patch]
+        a,b = tri.ravel(),tri[:,[1,2,0]].ravel()
+        weight = 1./np.maximum(.007,np.linalg.norm(points[a]-points[b],axis=1))
+        weight /= np.bincount(a,weights=weight,minlength=len(points))[a]
+        local_skin = pw[first].copy()
+        x,y,z = points.T
+        free = smooth(.053,.115,y)*(1.-smooth(.506,.63,y+.70*np.maximum(0.,z-.18)))
+        free *= 1.-smooth(.01,.5,local_skin[:,[names.index('tail.mid'),names.index('tail.tip')]].sum(1))
+        if moving:
+            free[:] = .35
+        for _ in range(32):
+            avg = np.zeros_like(local_skin)
+            np.add.at(avg,a,local_skin[b]*weight[:,None])
+            local_skin += .60*free[:,None]*(avg-local_skin)
+        # Keep the existing eight-influence layout and exactly match UV seams.
+        np.put_along_axis(local_skin,np.argsort(-local_skin,axis=1,kind='stable')[:,8:],0.,axis=1)
+        local_skin /= local_skin.sum(1,keepdims=True)
+        pw = local_skin[weld]
+        parts.append((pv,pn,pu,pw,np.vstack(faces)))
+    body,paw = parts
+    return (*(np.vstack((body[i],paw[i])) for i in range(4)),
+            np.vstack((body[4],paw[4]+len(body[0]))))
+
+
 def export_body(source, dest, key):
     data = source.read_bytes()
     if source.resolve()==dest.resolve() or hashlib.sha256(data).hexdigest()!=SOURCES[key]:
@@ -611,7 +784,9 @@ def export_body(source, dest, key):
         np.add.at(w,(np.arange(len(p))[:,None],read('JOINTS_'+k)),read('WEIGHTS_'+k))
     v,n,u = p,read('NORMAL'),read('TEXCOORD_0')
     f = read('indices').reshape(-1,3).astype(int)
-    if key == 'ram':
+    if key == 'cat_frantic':
+        v,n,u,w,f = fit_chef(v,n,u,w,f,names)
+    elif key == 'ram':
         v,n,u,w,f = fit_granny(v,n,u,w,f,names)
     elif key in TRAVELLERS:
         v,n,u,w,f = fit_traveller(key,v,n,u,w,f,names,rig)
@@ -688,5 +863,5 @@ def bear_weights(v,f,w,names):
 if __name__ == '__main__':
     out = Path(sys.argv[sys.argv.index('--')+1])
     out.mkdir(exist_ok=True,parents=True)
-    for key in (['ram'] if '--granny' in sys.argv else TRAVELLERS if '--travellers' in sys.argv else ['ralph','bear']):
+    for key in (['cat_frantic'] if '--chef' in sys.argv else ['ram'] if '--granny' in sys.argv else TRAVELLERS if '--travellers' in sys.argv else ['ralph','bear']):
         export_body(Path('assets/models/folk')/(key+'.glb'),out/(key+'_fitted.glb'),key)

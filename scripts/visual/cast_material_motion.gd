@@ -34,7 +34,7 @@ static func _matches(mesh: ArrayMesh, part: MeshInstance3D) -> bool:
 
 
 static func install(model: Node3D, owner_actor: CharacterBody3D, species: String) -> bool:
-	if species not in ["ralph","bear","gomez","belton","ram","pom_eye","general_pom_kai"]:
+	if species not in ["ralph","bear","gomez","belton","ram","cat_frantic","pom_eye","general_pom_kai"]:
 		return false
 	var rigs := model.find_children("*","Skeleton3D",true,false)
 	if rigs.size()!=1: return false
@@ -42,7 +42,7 @@ static func install(model: Node3D, owner_actor: CharacterBody3D, species: String
 	if sk.has_node("CastMaterials"):return true
 	var hide_mesh: ArrayMesh
 	var fur_mesh: ArrayMesh
-	if species in ["ralph","bear","gomez","belton","ram"]:
+	if species in ["ralph","bear","gomez","belton","ram","cat_frantic"]:
 		hide_mesh = load(DIR+species+"_hide.res") as ArrayMesh
 	if species!="ralph":
 		fur_mesh = load(DIR+species+"_coat.res") as ArrayMesh
@@ -132,7 +132,7 @@ func _write() -> void:
 
 func _process_modification_with_delta(dt: float) -> void:
 	if dt<=0. or not is_instance_valid(actor):return
-	if dt>.12 or not actor.is_visible_in_tree():
+	if dt>.12 or not actor.is_visible_in_tree() or not get_skeleton().is_visible_in_tree():
 		if _last_anchor.is_finite():_reset()
 		return
 	var sk := get_skeleton()

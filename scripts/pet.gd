@@ -337,7 +337,7 @@ func setup(kind, player_prefix: String) -> void:
 		model.scale = Vector3.ONE * float(def.get("height", 1.0))   # the folk are made 1 m tall
 	# Measure the travellers before adding cosmetic geometry. Even a long fur
 	# tuft must not shift the actor origin or change the gameplay collider.
-	var traveller := who in ["gomez","belton","ram"]
+	var traveller := who in ["gomez","belton","ram","cat_frantic"]
 	if traveller:
 		_fit_model()
 	if traveller or who == "ralph":

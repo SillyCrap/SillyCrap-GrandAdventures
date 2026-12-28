@@ -93,3 +93,25 @@ SNOW_ROSTER_MODEL=ram godot --headless --fixed-fps 60 -s tests/snow_enemy_playab
 ```
 
 For visual review, follow the cuff and front coat seams through the largest swings, then check the chime and cane from the side during a right pivot. Some stretch remains where the original print joins the sleeve and coat. Check contact on uneven terrain in gameplay.
+
+## Chef Whiskers
+
+The playable Chef and the primary kitchen cat use the fitted body. The original GLB, painted eyes, 29 controls, removable hat crown, glove mounts and authored foot tracks are preserved. Farm cats, pirate roles and the deferred jar-carrying alternate keep their own setup.
+
+The Blender pass separates the right arm from the cheek and seals both sides of the shoulder and finger contacts. The original 1,067 arm triangles and their new lining move as a separate closed shell on the same skinned mesh. Both pupil inlays follow the head. The tongue follows the lower jaw. A relaxed elbow fold leaves room for the slap and for counter-swing opposite the planted paw. The idle pose still reaches toward the temple.
+
+The waistcoat panels and 425 clusters of fur use the existing per-actor spring solver. The crown catches local wind, overshoots on braking and settles on the brim. The extra fur costs 1,275 triangles up close and uses two distance levels before cutoff. The primary surface gains 29 triangles overall for the repair. The fitted mesh and fur share the original skin and materials across seats, with separate animation state.
+
+Rebuild just Chef with the versions listed above. Keep the temporary export local.
+
+```sh
+blender --background --factory-startup --python-exit-code 1 --python tools/blender/fit_cast_bodies.py -- fitted_tmp --chef
+godot --headless --editor --import
+godot --headless -s tools/rig/bake_battle_coats.gd -- --write --chef
+godot --headless --fixed-fps 60 -s tests/chef_motion_qa.gd
+LIGHT_WORLD=1 godot --headless --fixed-fps 60 -s tests/chef_motion_qa.gd
+godot --headless --fixed-fps 60 -s tests/roster_moves_qa.gd
+SNOW_ROSTER_MODEL=cat_frantic godot --headless --fixed-fps 60 -s tests/snow_enemy_playable_roster_qa.gd
+```
+
+Review the inside shoulder, vest and thigh from the side during a sprint and both pounces. Some stretching remains at the inner legs and back. The local contact test uses two actual player rigs and the game's existing Honey Slap. Multiplayer rules, hit timing, inventory and unlocks are unchanged.

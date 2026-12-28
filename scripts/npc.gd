@@ -248,7 +248,8 @@ func mount_visual(bundle: PackedScene) -> void:
 			var scale_:float=height/maxf(a.size.y,.01)
 			model.scale=Vector3.ONE*scale_
 			model.position=Vector3(-(a.position.x+a.size.x*.5)*scale_,-a.position.y*scale_,-(a.position.z+a.size.z*.5)*scale_)
-	if def.model in ["ralph","bear"] or (def.model in ["gomez","belton","ram"] and role==def.model):
+	var kitchen_cat: bool = def.model=="cat_frantic" and role=="cat"
+	if kitchen_cat or def.model in ["ralph","bear"] or (def.model in ["gomez","belton","ram"] and role==def.model):
 		preload("res://scripts/visual/cast_material_motion.gd").install(model,self,def.model)
 	Anime.toonify(model)
 	_tint(def)

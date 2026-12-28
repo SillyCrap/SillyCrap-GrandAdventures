@@ -3,7 +3,7 @@ extends SceneTree
 ## Rebuild from the native bodies only. Never sample a fitted or dressed instance.
 const OUT := "res://assets/models/folk/coat/"
 const TRAVELLERS := ["gomez","belton"]
-const COUNTS := {"ram":275,"gomez":385,"belton":235,"bear":530,"pom_eye":590,"general_pom_kai":305}
+const COUNTS := {"cat_frantic":425,"ram":275,"gomez":385,"belton":235,"bear":530,"pom_eye":590,"general_pom_kai":305}
 var rng := RandomNumberGenerator.new()
 
 func _initialize() -> void:
@@ -11,14 +11,15 @@ func _initialize() -> void:
 		quit(2)
 		return
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
+	var chef := "--chef" in OS.get_cmdline_user_args()
 	var granny := "--granny" in OS.get_cmdline_user_args()
 	var new_pair := "--travellers" in OS.get_cmdline_user_args()
-	for key in (["ram"] if granny else TRAVELLERS if new_pair else ["bear","ralph"]):
+	for key in (["cat_frantic"] if chef else ["ram"] if granny else TRAVELLERS if new_pair else ["bear","ralph"]):
 		if not fitted_body(key):
 			push_error("Incompatible "+key)
 			quit(1)
 			return
-	for key in (["ram"] if granny else TRAVELLERS if new_pair else ["bear","pom_eye","general_pom_kai"]):
+	for key in (["cat_frantic"] if chef else ["ram"] if granny else TRAVELLERS if new_pair else ["bear","pom_eye","general_pom_kai"]):
 		if not bake(key):
 			push_error("Cannot bake "+key)
 			quit(1)
@@ -48,14 +49,16 @@ func fitted_body(key: String) -> bool:
 		if j<0:return false
 		var expected := body.skin.get_bind_pose(j)
 		var exported := fitted.skin.get_bind_pose(k)
-		# Blender round-trips the toe pads and Granny's leg chains with
-		# up to 1.54e-5 basis drift. Always bind to the original skin.
+		# The Blender round-trip introduces tiny leg-axis drift (up to
+		# 2.61e-5 at Chef's toe pads). Always bind to the original skin.
 		var matches := expected.is_equal_approx(exported)
 		var leg := key=="ram" and names[j].get_slice(".",0) in ["thigh","shin","foot","hoof"]
-		if leg or (key=="gomez" and names[j].begins_with("toe_pad.")):
+		var chef_leg := key=="cat_frantic" and names[j].get_slice(".",0) in ["thigh","shin","foot","toe_pad"]
+		if chef_leg or leg or (key=="gomez" and names[j].begins_with("toe_pad.")):
+			var tolerance := .000027 if chef_leg and names[j].begins_with("toe_pad.") else .00002
 			matches = expected.origin.is_equal_approx(exported.origin)
 			for axis in 3:
-				matches = matches and expected.basis[axis].distance_to(exported.basis[axis]) < .00002
+				matches = matches and expected.basis[axis].distance_to(exported.basis[axis]) < tolerance
 		if not matches:
 			push_error("Wrong rest transform: "+fitted.skin.get_bind_name(k))
 			return false
@@ -68,6 +71,21 @@ func fitted_body(key: String) -> bool:
 			var joints: PackedInt32Array = a[Mesh.ARRAY_BONES]
 			for i in joints.size(): joints[i] = mapping[joints[i]]
 			a[Mesh.ARRAY_BONES] = joints
+		elif key=="cat_frantic" and si==2:
+			# The painted pupil islands were inheriting jaw, tongue,
+			# leg and paw weights. Match their new rigid head borders.
+			var joints: PackedInt32Array = a[Mesh.ARRAY_BONES]
+			var values: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]
+			var stride: int = joints.size()/a[Mesh.ARRAY_VERTEX].size()
+			var head := names.find("head")
+			if head<0:return false
+			joints.fill(0)
+			values.fill(0.)
+			for row in range(0,joints.size(),stride):
+				joints[row]=head
+				values[row]=1.
+			a[Mesh.ARRAY_BONES]=joints
+			a[Mesh.ARRAY_WEIGHTS]=values
 		var lods := {}
 		var levels: Array = mesh.get("_surfaces")[si].get("lods",[])
 		if a[Mesh.ARRAY_VERTEX].size() >= 65536: return false
@@ -109,6 +127,13 @@ func cloth_shapes(key:String, a:Array, pixels:Image, surface:int)->Array:
 			var ends := smoothstep(.068,.112,absf(v.x))*(1.-smoothstep(.145,.176,absf(v.x)))
 			var face := smoothstep(.065,.10,v.z)*(1.-smoothstep(.145,.19,v.z))
 			w = ends*face*smoothstep(.51,.561,v.y)*(1.-smoothstep(.582,.742,v.y))*smoothstep(.23,.51,col.g)
+		elif key=="cat_frantic" and surface==0:
+			# Only the lower red waistcoat panels move. The cut runs
+			# across UV islands, so resolve the strongest mask per seam.
+			var c := pixels.get_pixelv(Vector2i(uv[i].posmod(1.)*Vector2(pixels.get_size())))
+			w = smoothstep(.22,.31,v.y)*(1.-smoothstep(.35,.475,v.y))
+			w *= smoothstep(.05,.16,absf(v.x))*(1.-smoothstep(.132,.223,v.z))
+			w *= smoothstep(.06,.165,c.r-1.27*c.g)
 		elif key=="ram":
 			# The quilted hem sits off-center above her staggered hooves.
 			var edge := Vector2(v.x-.092,v.z+.126).length()
@@ -153,6 +178,9 @@ func cloth_shapes(key:String, a:Array, pixels:Image, surface:int)->Array:
 				offsets[i] = w*(Vector3(.042,.013*signf(v.x),0.) if mode==0 else .045*out+Vector3.UP*.032)
 			elif key=="belton":
 				offsets[i] = w*(Vector3(.009,.013*signf(v.x-.05),0.) if mode==0 else Vector3(0.,.024,.012))
+			elif key=="cat_frantic":
+				var flare := Vector3(v.x,0.,v.z+.035).normalized()
+				offsets[i] = w*(Vector3(.028,.008*signf(v.x),0.) if mode==0 else .03*flare+Vector3.UP*.024)
 			elif key=="ram":
 				var out := Vector3(v.x-.092,0.,v.z+.126).normalized()
 				offsets[i] = w*(Vector3(.022,.008*signf(out.x),0.) if mode==0 else .023*out+Vector3.UP*.017)
@@ -181,6 +209,13 @@ func strongest(row: PackedFloat32Array) -> int:
 
 func allowed(key:String, p:Vector3, joint:String, color:Color)->bool:
 	var tail := joint.begins_with("tail")
+	if key=="cat_frantic":
+		if tail:return p.x<-.18 and p.z<-.105
+		if joint=="head":
+			return p.y>.557 and p.y<.75 and absf(p.x-.043)>.157 and p.z<.176
+		if joint in ["upperarm.R","forearm.R"]:return p.x>.235 and p.z<.235
+		if joint.begins_with("thigh"):return p.y>.116 and p.y<.24 and p.z>-.135
+		return false
 	if key=="ram":
 		# Short cream fleece at the temples, cheeks and sock tops.
 		# Exclude the red hood, horn curls, lenses and muzzle.
@@ -214,7 +249,7 @@ func allowed(key:String, p:Vector3, joint:String, color:Color)->bool:
 
 func bake(key:String)->bool:
 	rng.seed=17293+int(COUNTS[key])
-	var file := key+".glb" if key in ["bear","ram"] or key in TRAVELLERS else "snow_enemies/"+key+"/"+key+".gltf"
+	var file := key+".glb" if key in ["bear","ram","cat_frantic"] or key in TRAVELLERS else "snow_enemies/"+key+"/"+key+".gltf"
 	var source = load("res://assets/models/folk/"+file).instantiate()
 	var body := source.find_children("*","MeshInstance3D",true,false)[0] as MeshInstance3D
 	var mesh := body.mesh as ArrayMesh
@@ -222,7 +257,7 @@ func bake(key:String)->bool:
 	for i in body.skin.get_bind_count(): names.append(body.skin.get_bind_name(i))
 	var pixels: Image = mesh.surface_get_material(0).albedo_texture.get_image()
 	if pixels.is_compressed() and pixels.decompress()!=OK: return false
-	if key in ["bear","ram"] or key in TRAVELLERS: mesh = load(OUT+key+"_hide.res") as ArrayMesh
+	if key in ["bear","ram","cat_frantic"] or key in TRAVELLERS: mesh = load(OUT+key+"_hide.res") as ArrayMesh
 	var a := mesh.surface_get_arrays(0)
 	var p:PackedVector3Array=a[Mesh.ARRAY_VERTEX]
 	var n:PackedVector3Array=a[Mesh.ARRAY_NORMAL]
@@ -241,6 +276,7 @@ func bake(key:String)->bool:
 	var faces:=PackedInt32Array()
 	var used:={}
 	var cell:=.022 if key=="bear" else .037 if key=="pom_eye" else .019
+	if key=="cat_frantic":cell=.014
 	if key=="ram":cell=.009
 	if key in TRAVELLERS:cell=.013 if key=="gomez" else .011
 	# Don't plant a fixed lock on independently animated eyelids, corrective
@@ -271,6 +307,10 @@ func bake(key:String)->bool:
 		var length:=cell*rng.randf_range(1.22,2.24)
 		var sweep:=Vector3(signf(p[i].x)*.38,-1.,-.55)
 		if joint.begins_with("tail"):sweep=Vector3(.16,.75,-.4)
+		if key=="cat_frantic":
+			length*=.90 if joint.begins_with("tail") else .58
+			if joint=="head":sweep=Vector3(signf(p[i].x-.043),-.42,-.77)
+			if joint in ["upperarm.R","forearm.R"]:sweep=Vector3(.3,-.45,-1.)
 		if key=="ram":length*=.68
 		if key=="belton" and not joint.begins_with("tail"):length*=.59
 		if key=="gomez" and joint=="head":sweep=Vector3(signf(p[i].x-.076),-.46,-.65)
@@ -320,7 +360,7 @@ func bake(key:String)->bool:
 	var half := PackedInt32Array()
 	for j in range(0,faces.size(),18): half.append_array(faces.slice(j,j+9))
 	var lods := {.012:half}
-	if key in TRAVELLERS or key=="ram":
+	if key in TRAVELLERS or key in ["ram","cat_frantic"]:
 		# Narrow to a single tapered blade on every other root before
 		# the distance cutoff. Keep the original animated tips.
 		var far := PackedInt32Array()
