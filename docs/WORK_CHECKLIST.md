@@ -1571,3 +1571,7 @@ Supplemental physical departure checks of Walter, Belton, Moo Shu and Pip 25/25;
 ### Dec 28 · Goat Shrine and Monk Forest (owner correction)
 - [x] Relocate Goat Shrine from the rope lift to a secluded later-map ruined temple and 43 m old bridge. Real Main 25/25; 525/525 floor supports, 154/154 aisle probes, both original heroes' round trips, same five-seat kettle and all 85 honey collections. Exact new narrator speech recorded with existing original voice. [Route and migration notes](GOAT_SHRINE_REMOTE_RUIN.md).
 - [x] Sole authentic meditating Stiffles belongs in Monk Forest near Three Lantern City, not Frostbite. Native scope 15/15, 2,082 real trail clearance samples, both heroes' round trips, full regional native context views. [Placement notes](GURU_MONASTERY_RELOCATION.md). No new release or real-device validation claimed.
+
+
+### Dec 28 · Map materials — dock stone normal wiring
+- [x] Snowy headwall and footing WebP finishes now bind their existing paired relief/normal maps on six map materials, including Bear East expedition harbor, circuit passenger ports, West Honeyfalls port, and the circuit dock extension. Scoped native Godot 4.8 fresh-import material parameter QA 80/80 on standard and handheld/light; original albedo, snow, roughness, literal PNG pair and explicit caller overrides unchanged. Packed RG slope is used only through the snowy shader, not a StandardMaterial normal. No geometry/collider changes, new texture assets, release, or visual hardware claim.

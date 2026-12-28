@@ -531,7 +531,15 @@ static func snowy(tex: Texture2D, scale: float, snow_amount := 0.6, tint := Colo
 			m.set_shader_parameter("hmap", load(hp))
 			m.set_shader_parameter("has_hmap", true)
 		var np := String(tex.resource_path).get_basename() + "_n.png"
-		if tex.resource_path.get_extension() == "png" and ResourceLoader.exists(np):
+		if tex.resource_path == "res://assets/textures/cloud_dock_stone/headwall_albedo.webp":
+			# The paired relief holds OpenGL normal XY in RG; B is roughness.
+			# SNOWY.normal_slope reconstructs slope from RG, not normal Z.
+			np = "res://assets/textures/cloud_dock_stone/headwall_relief.webp"
+		elif tex.resource_path == "res://assets/textures/cloud_dock_stone/footing_albedo.webp":
+			np = "res://assets/textures/cloud_dock_stone/footing_normal.webp"
+		elif tex.resource_path.get_extension() != "png":
+			np = ""
+		if not np.is_empty() and ResourceLoader.exists(np):
 			m.set_shader_parameter("detail_normal", load(np))
 			m.set_shader_parameter("has_normal_map", true)
 		if ResourceLoader.exists(PAINTED + "snow.png"):
