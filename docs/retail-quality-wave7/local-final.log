@@ -1,0 +1,48 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS real stock
+PASS 57 earlier + two regional items
+PASS exact live folk model carl
+PASS exact live folk model belton
+PASS native GLB lantern_pass_carl_romantic_bow
+PASS original bone neck
+PASS cosmetic only carl_lantern_pass_romantic_bow.glb
+PASS actual native PBR textures carl_lantern_pass_romantic_bow.glb
+PASS wrong selected character denied lantern_pass_carl_romantic_bow
+PASS remote buying rejected lantern_pass_carl_romantic_bow
+PASS actual aliased whole outlet closure
+PASS closure blocks purchase without payment
+PASS gold only purchase lantern_pass_carl_romantic_bow
+PASS permanent sold-out own lantern_pass_carl_romantic_bow
+PASS seat ownership private lantern_pass_carl_romantic_bow
+PASS native paired bone mounting lantern_pass_carl_romantic_bow
+PASS actual clip moves attachment lantern_pass_carl_romantic_bow
+PASS free remote equip removal lantern_pass_carl_romantic_bow
+PASS free equip again lantern_pass_carl_romantic_bow
+PASS only selected character catalogue lantern_pass_carl_romantic_bow
+PASS native GLB jade_belton_ringwalk_boots
+PASS original bone rear_hoof.L
+PASS original bone rear_hoof.R
+PASS cosmetic only belton_jade_ringwalk_boot_left.glb
+PASS actual native PBR textures belton_jade_ringwalk_boot_left.glb
+PASS cosmetic only belton_jade_ringwalk_boot_right.glb
+PASS actual native PBR textures belton_jade_ringwalk_boot_right.glb
+PASS wrong selected character denied jade_belton_ringwalk_boots
+PASS remote buying rejected jade_belton_ringwalk_boots
+PASS gold only purchase jade_belton_ringwalk_boots
+PASS permanent sold-out own jade_belton_ringwalk_boots
+PASS seat ownership private jade_belton_ringwalk_boots
+PASS native paired bone mounting jade_belton_ringwalk_boots
+PASS native rest shoe lowest above original sole: 0.00849923957139
+PASS native rest shoe lowest above original sole: 0.00849923957139
+PASS actual clip moves attachment jade_belton_ringwalk_boots
+PASS free remote equip removal jade_belton_ringwalk_boots
+PASS free equip again jade_belton_ringwalk_boots
+PASS only selected character catalogue jade_belton_ringwalk_boots
+PASS save roundtrip both exact owned items
+PASS native network validation for 59 items
+PASS map consumable depletes
+PASS map replenishes permanent own unchanged
+PASS exact Folk migration adds all new stock
+PASS existing closure survives migration
+RETAIL WAVE7 SCOPED 45/45 actual models, real wardrobe/stock + Game methods; instrumented Board, not full Main.

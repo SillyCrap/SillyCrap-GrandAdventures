@@ -1,0 +1,28 @@
+Extensions: writing cache failed ([Errno 30] Read-only file system: '/home/agent/.config/blender').
+Info: Saved "carl_lantern_pass_romantic_bow_master.blend"
+ART carl_lantern_pass_romantic_bow triangles 2728 materials 5
+ERROR Draco mesh compression is not available because library could not be found at /usr/bin/4.3/python/lib/python3.13/site-packages/libextern_draco.so
+23:25:16 | INFO: Starting glTF 2.0 export
+23:25:16 | INFO: Extracting primitive: Hand folded satin bow wing -1 mesh
+23:25:17 | INFO: Primitives created: 5
+23:25:17 | INFO: Finished glTF 2.0 export in 0.46800947189331055 s
+
+Extensions: writing cache failed ([Errno 30] Read-only file system: '/home/agent/.config/blender').
+Info: Saved "belton_jade_ringwalk_boot_left_master.blend"
+ART belton_jade_ringwalk_boot_left triangles 4376 materials 5
+23:25:17 | INFO: Starting glTF 2.0 export
+23:25:17 | INFO: Extracting primitive: Open bottom race red leather boot mesh
+23:25:17 | INFO: Primitives created: 5
+23:25:17 | INFO: Finished glTF 2.0 export in 0.0693812370300293 s
+
+Extensions: writing cache failed ([Errno 30] Read-only file system: '/home/agent/.config/blender').
+Info: Saved "belton_jade_ringwalk_boot_right_master.blend"
+ART belton_jade_ringwalk_boot_right triangles 4376 materials 5
+23:25:18 | INFO: Starting glTF 2.0 export
+23:25:18 | INFO: Extracting primitive: Open bottom race red leather boot mesh
+23:25:18 | INFO: Primitives created: 5
+23:25:18 | INFO: Finished glTF 2.0 export in 0.07233214378356934 s
+
+Blender 4.3.2
+
+Blender quit

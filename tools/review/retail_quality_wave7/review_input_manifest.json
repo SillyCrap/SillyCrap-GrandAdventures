@@ -1,0 +1,22 @@
+{
+  "assets/models/cosmetics/belton_jade_ringwalk_boot_left.glb": "78cc3f954a7afb50d2fcd3f97befd180cb9d96266e07c1d96cbe8fb5e68021f9",
+  "assets/models/cosmetics/belton_jade_ringwalk_boot_right.glb": "1ad16407a999a6a50fca7b598467016da21abc41194deebf3feeff41d22e2b2a",
+  "assets/models/cosmetics/carl_lantern_pass_romantic_bow.glb": "c1ceb0b263ad8f85fc5dab334cdfd39a046f20b4fb71481ab4a7d3418e74c07f",
+  "assets/models/folk/belton.glb": "187ba6b302b53e15502ec219c357167a4b793c060c1f69183e69ff6866104d35",
+  "assets/models/folk/carl.glb": "1d1614288effde8ad5d34388af58d948ecdc0c9a4064e98405f8f2c3790d4038",
+  "scripts/bog_retail_sites.gd": "f84b8c7f4d209d802c85919177740d05c0b3b983568156ac41ff72aa715d1ff9",
+  "scripts/cosmetic_shop_signs.gd": "80140b15320314858f2cbf5488802d685e17df1a05bb3857b1d9fb29967b0c1f",
+  "scripts/cosmetic_wardrobe.gd": "87e5127bba2d42a4da47a098bac1ab91f367eace7ef7ab5f63ecc11b0e3ce8c9",
+  "scripts/cosmetic_wearable.gd": "ba2591cb7afba98ce25fdb6601fe663c28e3e13712dede4e541c6a85635194a7",
+  "scripts/folk.gd": "b217b9947ae71cf4a28c389b311ed99fbec8daff7dda9b0e474a43aa785d7909",
+  "scripts/game.gd": "4645f6302da0752c9a0e8baebf499ec0e3b3da85c0465e11c25a71b6e73ef4c4",
+  "scripts/lan_shop_map.gd": "98cc08b151ba01260b549ef9456910be63642030b0fef7d209e98f953431c576",
+  "scripts/net_coop.gd": "6481864ec5c15dabfe7c9a843454f710e2e1742e4412d68422e17b2d99183f33",
+  "scripts/pause_menu.gd": "db88e2de2fdf36f4c2166a1d9ac0aced9e384e9d7af2e0a0298f8110708a81e7",
+  "scripts/pet.gd": "837922f2f43b5b84ec40d702f67388d95b0f81505db93af3dfcfe950370645e1",
+  "scripts/quest_compass.gd": "09279ae91144709b2618b3c4dae505826059d7ff8817a27fa32686d09c186330",
+  "scripts/save_game.gd": "d186555e490d83ec5362418fc4333071aefee2bd59bf713a9783b7548e489efd",
+  "scripts/shop_site_registry.gd": "58a0075e5ae2df9ebf9dc622fc45d4711de160542112aeddadb40fcd4c9a8701",
+  "scripts/shop_stock.gd": "cf048dd38c56be302261487ee416aa7beb22dd37f1c2311859f30909da21ce91",
+  "scripts/visual/belton_boxer_skin.gd": "d682a2d004975c38a55d63ad7280049f260d8073b7e4ea19a860f1436c62adab"
+}
