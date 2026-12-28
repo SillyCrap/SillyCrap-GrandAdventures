@@ -1544,7 +1544,7 @@ func test_everyone_has_a_job_and_the_land_has_shape() -> void:
 func test_pots_smash_and_come_back() -> void:
 	var t = lv.town
 	check(t.pots.size() >= 15, "pots and vases round town (%d)" % t.pots.size())
-	check(t.statues.size() >= 3, "statues: the guardian cats and the town hero")
+	check(t.statues.is_empty(), "retired Lantern Town character monuments stay absent")
 	var pot = t.pots[0]
 	park(l)
 	put(s, pot.global_position + Vector3(0, 0.3, -1.6), Vector3(0, 0, 1)); await frames(20)

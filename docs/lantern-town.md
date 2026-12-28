@@ -9,7 +9,7 @@ tavern that's as tipsy as its landlord, under a waterfall. The pictures it comes
 | Houses, the pagoda, the West Gate, streets, the humpbacked bridge | [lantern_town.gd](../scripts/world/lantern_town.gd): lists called `HOUSES`, `PAGODA`, `WEST_GATE`, `SQUARE`, `CANAL_STREET`, `LITTLE` (the footbridges). Add a line, get a building; `made["MilkBar"]` is what came of it |
 | Casey's corner | [lantern_tavern.gd](../scripts/world/lantern_tavern.gd): two leaning houses, the deck over the pool, the overhang above them (`tools/land/sculpt_overhang.py`), the flume, the still and the rope bridge. The wheel is [lantern_wheel.gd](../scripts/world/lantern_wheel.gd): the flume pours on it and it turns |
 | Market stalls, the pagoda's court, the lookout, everything standing about | [lantern_yard.gd](../scripts/world/lantern_yard.gd): `STALLS`, `THINGS`, `LANTERNS`. `seller("honey")` is where that stall's keeper stands (`scripts/folk.gd` asks) |
-| All of it together, the pots to smash, the statues, the snowman, the frozen pond | [lantern_place.gd](../scripts/world/lantern_place.gd), built by `scripts/level.gd` as `level.town` |
+| All of it together, the pots to smash, the snowman, the frozen pond | [lantern_place.gd](../scripts/world/lantern_place.gd), built by `scripts/level.gd` as `level.town` |
 | Who lives and works where | `scripts/folk.gd` (`CAST`, `PATHS`, `ROUTINES`), the honey wagon's round in `scripts/props/honey_patrol.gd` |
 
 Ways in: up from Jade Valley through the West Gate; down the big steps from the old terrace; over the stone bridge from the farm terraces, or the
@@ -26,3 +26,6 @@ joins on at the edge (`_meets`), and `scripts/terrain.gd` knows about the piece 
 Test: `tests/lantern_town_qa.gd` (`part=ways`, `hill`, `doors`, `edge`, `rest`).
 Still to do: the terrace at the top of the steps is still the old one; its own sounds; Granny Ram's shrine; Professor Spruce's three honey slugs in the
 tavern (TAVERN-GAG-01); The Bell With No Rope under the lookout.
+
+
+**Owner decision (Dec 28):** Lantern Square and the West Gate are kept open without the former two Gomez and Hero Belton statues, plinths, plaques or statue-only collision. The duplicate small terrace meditation statue is also retired; the authentic separate Goat Shrine centerpiece, worship scene, offerings, lift, and routes stay intact until the owner chooses the final monk-area location. No character models, shared materials or Medusa story victims are removed. The earlier isolated monument-material review is historical evidence, not a current live fixture.

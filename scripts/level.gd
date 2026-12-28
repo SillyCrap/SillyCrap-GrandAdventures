@@ -269,7 +269,6 @@ func _build_ferries(spawn_interest:Dictionary={}) -> void:
 func _build_home() -> void:
 	_rockfall()
 	preload("res://scripts/after_build.gd").do(Valley.cave_layers.bind(mine))                              # (no sunshine down the mine)
-	_guru(Vector3(10.6, TERRACE_TOP, -32.0))                            # Stiffles, meditating, where she used to be
 	var stump := preload("res://scripts/world/stump_home.gd"); home = stump.install(self)                                          # (somebody lives behind the bog)
 	for b in stump.edges() + [[Vector3(-235, -60, 105), Vector3(170, 300, 120)]]:
 		wall(b[0], b[1])                                            # (the edge of the world, unseen)
@@ -338,22 +337,6 @@ func _materials() -> void:
 
 
 ## Snowy ground: solid rock from deep down up to [a].y, over the rectangle a.xz .. b.xz.
-## A statue of Stiffles the goat guru, meditating, on a little plinth.
-func _guru(at: Vector3) -> void:
-	var b := StaticBody3D.new(); b.name = "GuruStatue"; b.position = at
-	var cs := CollisionShape3D.new(); var cyl := CylinderShape3D.new(); cyl.radius = 0.9; cyl.height = 2.6
-	cs.shape = cyl; cs.position.y = 1.3; b.add_child(cs)
-	var plinth := MeshInstance3D.new(); var pm := CylinderMesh.new(); pm.top_radius = 1.0; pm.bottom_radius = 1.15; pm.height = 0.5
-	pm.material = Mats.stone(); plinth.mesh = pm; plinth.position.y = 0.25; b.add_child(plinth)
-	var path := "res://assets/models/props/stiffles_guru.glb"
-	if ResourceLoader.exists(path):
-		var m: Node3D = (load(path) as PackedScene).instantiate()
-		m.scale = Vector3.ONE * 2.1; m.position.y = 0.5; m.rotation.y = PI     # (facing the town)
-		Anime.toonify(m)
-		b.add_child(m)
-	add_child(b)
-
-
 func ground(a: Vector3, b: Vector3, tapered_rim := false) -> void:
 	var top := a.y
 	floors.append([minf(a.x, b.x), minf(a.z, b.z), maxf(a.x, b.x), maxf(a.z, b.z), top])

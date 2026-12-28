@@ -1,4 +1,6 @@
-# Lantern Town original stone statues — local texture correction
+# Historical: Lantern Town statue texture correction (retired)
+
+After viewing the real native town screenshots, the owner explicitly approved removing these three decorative monuments. The current [monument retirement](LANTERN_MONUMENT_RETIREMENT.md) preserves the town, original models, source textures and other scenery. The original material review below is historical evidence only.
 
 Exact baseline main 7a4d7827972bc2e8fc3f99fab6b5505e3441fbc6,
 scripts/world/lantern_place.gd da4180f0758de71c258e5a8248efd9055eff71d6.
