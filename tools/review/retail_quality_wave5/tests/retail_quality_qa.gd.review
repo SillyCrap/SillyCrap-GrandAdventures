@@ -1,0 +1,140 @@
+extends Node
+const H=preload("res://review/hero_adapter.gd")
+const W=preload("res://scripts/cosmetic_wardrobe.gd")
+const WEAR=preload("res://scripts/cosmetic_wearable.gd")
+const STOCK=preload("res://scripts/shop_stock.gd")
+const RETAIL=preload("res://scripts/shop_site_registry.gd")
+const MIGRATION=preload("res://review/stock_migration_scope.gd")
+var count:=0
+var fail:=0
+class Merchant extends Node3D:
+ var hidden_for_player:=false
+class FolkStub extends Node:
+ var by_name:Dictionary={}
+ var shop_stock=STOCK.new()
+class Seat:
+ var pet:Node3D
+ var leaving:=false
+class Board extends Node3D:
+ var guest:=false
+ var in_cutscene:=false
+ var playing:=true
+ var folk:FolkStub
+ var seats:Dictionary={}
+ func is_playing()->bool:return playing
+ func player(slot:int):return seats.get(slot)
+func check(ok:bool,label:String)->void:
+ count+=1;fail+=int(not ok);print("PASS " if ok else "FAIL ",label)
+func _ready()->void:run.call_deferred()
+func run()->void:
+ var board:=Board.new();add_child(board);board.folk=FolkStub.new();board.add_child(board.folk)
+ var vendors:=[["Pipkin",Vector3(60.1,32.02774,-59.972)],["Mittens McSpool",Vector3(-115.1191,-31.26947,-51.9495)]]
+ for spec in vendors:
+  var n:=Merchant.new();board.folk.add_child(n);n.position=spec[1];board.folk.by_name[spec[0]]=n
+ var rows:=W.stock_rows()
+ var mapkey:=STOCK.item_key("Wrong-Way Ren","market_map")
+ var closurekey:=STOCK.item_key("Mugsy","market_tea")
+ for spec in [["Tilly Fir","market_chestnut",1,6,true],["Wrong-Way Ren","market_map",2,4,false],["Mugsy","market_tea",1,6,true]]:
+  rows[STOCK.item_key(spec[0],spec[1])]={"shop":spec[0],"item":spec[1],"price":spec[2],"capacity":spec[3],"restock":180.,"stealable":spec[4]}
+ check(board.folk.shop_stock.configure(rows,951,0),"real stock")
+ check(W.IDS.size()==55 and W.CATALOG.size()==55,"53 earlier + two Casey cosmetics")
+ var names:=[ "casey","walter","casey" ]
+ var ids:=[ "cloud_dock_casey_whirligig","jade_casey_lucky_cuffs" ]
+ var pets:Array=[]
+ var w=Game.wardrobe
+ for i in 3:
+  var pet=H.new();board.add_child(pet);pets.append(pet)
+  check(pet.load_exact(names[i]),"exact live model "+names[i])
+  pet.seat=i+1;pet.prefix="p"+str(i+1)
+  var a:=Seat.new();a.pet=pet;board.seats[i+1]=a
+ Game._gold_by_seat={1:12,2:12,3:12}
+ var pet=pets[0]
+ for i in 2:
+  var id:String=ids[i];var info:Dictionary=W.CATALOG[id]
+  check(W.assets_present(id),"native GLB "+id)
+  for piece in info.fit:
+   check(pet._find_skeleton(pet.model).find_bone(piece[1])>=0,"original bone "+piece[1])
+  for path in info.assets:
+   var asset:=load(W.DIR+path) as PackedScene
+   var instance:=asset.instantiate()
+   var meshes:=instance.find_children("*","MeshInstance3D",true,false)
+   check(meshes.size()>=1 and instance.find_children("*","CollisionObject3D",true,false).is_empty(),"cosmetic only "+path)
+   var mapped:=0
+   for mesh_ in meshes:
+    for j in mesh_.mesh.get_surface_count():
+     var m=mesh_.mesh.surface_get_material(j)
+     if m is StandardMaterial3D and m.albedo_texture!=null and m.normal_texture!=null and m.normal_enabled and m.roughness_texture!=null:mapped+=1
+   check(mapped>=3,"actual native PBR textures "+path)
+   if i==0:check(instance.find_child("Rotor",true,false) is Node3D,"real separately authored pivot node")
+   instance.free()
+  check(w.request(board,Game,2,id,"buy")=="unavailable","wrong selected character denied "+id)
+  pet.position=Vector3.ZERO
+  check(w.request(board,Game,1,id,"buy")=="too_far","remote buying rejected "+id)
+  pet.position=vendors[i][1]
+  if i==0:
+   board.folk.shop_stock._empty(closurekey,"thief")
+   check(RETAIL.closed_seconds(board.folk.shop_stock,"Pipkin")==180,"existing aliased whole outlet closure")
+   check(w.request(board,Game,1,id,"buy")=="sold_out" and Game.gold_for(1)==12,"closure blocks purchase without payment")
+   for j in 180:board.folk.shop_stock.advance(1.,true,true)
+  check(w.request(board,Game,1,id,"buy")=="ok" and Game.gold_for(1)==12-(i+1)*3,"gold only purchase "+id)
+  check(w.request(board,Game,1,id,"buy")=="already_owned" and Game.gold_for(1)==12-(i+1)*3,"permanent sold-out own "+id)
+  check(not w.owns(3,id),"second Casey seat ownership private "+id)
+  pet.position=Vector3.ZERO
+  check(w.request(board,Game,1,id,"toggle")=="ok" and Game.gold_for(1)==12-(i+1)*3,"free remote removal "+id)
+  check(w.request(board,Game,1,id,"toggle")=="ok","free equip again "+id)
+ check(w.equipped_ids(1,"casey")==ids,"two different slots coexist")
+ var worn=WEAR.new();worn.auto_update(pet,0.)
+ check(worn._mounts.size()==3 and is_instance_valid(worn._casey_spinner) and not is_instance_valid(worn._rotor),"actual wearable auto path mounts separate spinner and paired cuffs")
+ var rotor:Node3D=worn._casey_spinner;var origin:Vector3=rotor.position
+ var initial:Basis=rotor.basis
+ pet.velocity=Vector3.ZERO;worn.auto_update(pet,.1)
+ var idle_angle:=initial.get_rotation_quaternion().angle_to(rotor.basis.get_rotation_quaternion())
+ check(absf(idle_angle-.09)<.002,"idle decorative spin angular delta .09")
+ var before:Basis=rotor.basis;pet.velocity=Vector3(6,0,0);worn.auto_update(pet,.1)
+ var run_angle:=before.get_rotation_quaternion().angle_to(rotor.basis.get_rotation_quaternion())
+ check(absf(run_angle-.39)<.002 and run_angle>idle_angle,"finite speed-adaptive cosmetic angle .39; no movement modification")
+ check(pet.velocity==Vector3(6,0,0) and rotor.position.is_equal_approx(origin),"no velocity or pivot movement")
+ var cuff:BoneAttachment3D=worn._mounts[1];var old:Transform3D=cuff.global_transform
+ pet.play("run",.21);await get_tree().process_frame;await get_tree().process_frame
+ check(not old.is_equal_approx(cuff.global_transform),"native run moves actual cuff bone")
+ check(worn._mounts.size()==3 and worn._casey_spinner==rotor,"no unbounded mount creation")
+ pet.death_active=true;before=rotor.basis;worn.auto_update(pet,.3)
+ check(rotor.basis.is_equal_approx(before) and not worn._mounts[0].visible,"dead character disables visual spin and hides mounts")
+ pet.death_active=false;worn.auto_update(pet,.1)
+ check(worn._mounts[0].visible,"live actor resumes visibility")
+ var remote=pets[2];remote.puppet=true;remote.net_anim="run";remote.velocity=Vector3.ZERO
+ remote.set_meta(&"cosmetic_remote_id",ids)
+ var rw=WEAR.new();rw.auto_update(remote,0.)
+ check(rw._mounts.size()==3 and is_instance_valid(rw._casey_spinner),"remote public selected-character fit mounts actual spinner and cuffs")
+ var rr:Node3D=rw._casey_spinner;before=rr.basis;rw.auto_update(remote,.1)
+ check(absf(before.get_rotation_quaternion().angle_to(rr.basis.get_rotation_quaternion())-.29)<.002,"remote run animation fallback rotates cosmetic without physical velocity")
+ check(remote.velocity==Vector3.ZERO and not w.owns(3,ids[0]),"remote visual does not grant ownership or movement")
+ rw.clear();remote.puppet=false
+ var walter=pets[1];walter.position=vendors[0][1]
+ check(w.request(board,Game,2,"walter_cloud_helmet","buy")=="ok","old original Walter helmet purchase")
+ var wwear=WEAR.new();wwear.auto_update(walter,0.)
+ check(is_instance_valid(wwear._rotor) and not is_instance_valid(wwear._casey_spinner),"Walter existing rotor independently mounted")
+ var wrot:Node3D=wwear._rotor;before=wrot.basis
+ wwear.auto_update(walter,.1)
+ check(absf(before.get_rotation_quaternion().angle_to(wrot.basis.get_rotation_quaternion())-.18)<.002,"Walter old exact idle rate retained")
+ before=wrot.basis;walter.walter_flight=1.;wwear.auto_update(walter,.1)
+ check(absf(before.get_rotation_quaternion().angle_to(wrot.basis.get_rotation_quaternion())-.4)<.002,"Walter old exact flight rate retained")
+ check(worn._casey_spinner==rotor,"separate wearables do not overwrite each other")
+ worn.clear();wwear.clear()
+ check(not is_instance_valid(worn._casey_spinner) and not is_instance_valid(wwear._rotor),"clear resets both motion members")
+ var saved:Dictionary=w.to_save();w.reset();w.restore(saved)
+ check(w.owns(1,ids[0]) and w.owns(1,ids[1]) and w.owns(2,"walter_cloud_helmet"),"save roundtrip independent owner and both Casey fits")
+ check(w.projection(board,1).all(func(row):return W.CATALOG[row[0]].character=="casey"),"selected Casey only")
+ check(W.validate_view(w.projection(board,1),w.worn(board)),"native network validation 55 items")
+ for j in 4:board.folk.shop_stock.purchase(mapkey,1,true,true,func(_n,_s):return true)
+ check(board.folk.shop_stock.status(mapkey).quantity==0,"map consumable depletes")
+ for j in 180:board.folk.shop_stock.advance(1.,true,true)
+ check(board.folk.shop_stock.status(mapkey).quantity==4 and w.owns(1,ids[0]),"maps replenish permanent ownership unchanged")
+ var earlier:=rows.duplicate(true)
+ for id in ids:earlier.erase(STOCK.item_key(W.CATALOG[id].vendor,id))
+ var previous:=STOCK.new();previous.configure(earlier,145,0);previous._empty(closurekey,"thief")
+ var migrated:=MIGRATION.new();migrated.shop_stock.configure(rows,3,0);migrated.restore_shop_stock(previous.to_save())
+ check(migrated.fallback_count==0 and ids.all(func(id):return migrated.shop_stock.status(STOCK.item_key(W.CATALOG[id].vendor,id)).quantity==3),"exact Folk migration adds new stock")
+ check(migrated.shop_stock.status(closurekey)==previous.status(closurekey),"existing closure preserved")
+ print("RETAIL WAVE5 SCOPED ",count-fail,"/",count," actual imported models and native rotor motion, real wallet/wardrobe; not full Main.")
+ get_tree().quit(int(fail>0))

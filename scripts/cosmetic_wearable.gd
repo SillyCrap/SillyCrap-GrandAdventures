@@ -12,6 +12,7 @@ var _requested:Array=[]
 var _mounts:Array[Node3D]=[]
 var _sway:Node3D
 var _rotor:Node3D
+var _casey_spinner:Node3D
 var _distance:=0.
 var _clock:=0.
 var _squeak:AudioStreamPlayer3D
@@ -31,7 +32,7 @@ func clear()->void:
   if is_instance_valid(node):
    node.hide()
    node.queue_free()
- _mounts.clear();_sway=null;_rotor=null;_distance=0.
+ _mounts.clear();_sway=null;_rotor=null;_casey_spinner=null;_distance=0.
  if is_instance_valid(_squeak):_squeak.queue_free()
  _squeak=null
 
@@ -54,6 +55,11 @@ func auto_update(pet,dt:float)->void:
   attachment.visible=show_ and not (attachment.get_meta("cosmetic_item","")=="bog_mud_mitts" and pet.power=="gloves")
  if is_instance_valid(_rotor) and show_:
   _rotor.rotate_y(dt*(4.0 if pet.walter_flight>0. or pet.net_anim=="flap" else 1.8))
+ if is_instance_valid(_casey_spinner) and show_:
+  # Decorative finite visual motion only; no forces, speeds or new nodes per frame.
+  var travel:=Vector2(pet.velocity.x,pet.velocity.z).length()
+  if pet.puppet and pet.net_anim=="run":travel=maxf(travel,4.)
+  _casey_spinner.rotate_y(dt*(.9+clampf(travel*.5,0.,5.5)))
  if is_instance_valid(_sway) and show_:
   _clock+=dt
   # The anchor remains fixed: small elastic sway on the tether plus a
@@ -105,6 +111,7 @@ func mount(pet,id:String)->bool:
   var motion:=Node3D.new();anchor.add_child(motion);motion.add_child(mesh)
   if id=="lantern_party_balloon":_sway=motion
   if id=="walter_cloud_helmet":_rotor=mesh.find_child("Rotor",true,false) as Node3D
+  if id=="cloud_dock_casey_whirligig":_casey_spinner=mesh.find_child("Rotor",true,false) as Node3D
   for geometry in mesh.find_children("*","GeometryInstance3D",true,false):
    geometry.transparency=pet.see_through
  pet.set_meta(META,_mounts)

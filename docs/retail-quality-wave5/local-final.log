@@ -1,0 +1,61 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS real stock
+PASS 53 earlier + two Casey cosmetics
+PASS exact live model casey
+PASS exact live model walter
+PASS exact live model casey
+PASS native GLB cloud_dock_casey_whirligig
+PASS original bone hips
+PASS cosmetic only casey_cloud_dock_whirligig.glb
+PASS actual native PBR textures casey_cloud_dock_whirligig.glb
+PASS real separately authored pivot node
+PASS wrong selected character denied cloud_dock_casey_whirligig
+PASS remote buying rejected cloud_dock_casey_whirligig
+PASS existing aliased whole outlet closure
+PASS closure blocks purchase without payment
+PASS gold only purchase cloud_dock_casey_whirligig
+PASS permanent sold-out own cloud_dock_casey_whirligig
+PASS second Casey seat ownership private cloud_dock_casey_whirligig
+PASS free remote removal cloud_dock_casey_whirligig
+PASS free equip again cloud_dock_casey_whirligig
+PASS native GLB jade_casey_lucky_cuffs
+PASS original bone hindfetlock.L
+PASS original bone hindfetlock.R
+PASS cosmetic only casey_jade_lucky_cuff_left.glb
+PASS actual native PBR textures casey_jade_lucky_cuff_left.glb
+PASS cosmetic only casey_jade_lucky_cuff_right.glb
+PASS actual native PBR textures casey_jade_lucky_cuff_right.glb
+PASS wrong selected character denied jade_casey_lucky_cuffs
+PASS remote buying rejected jade_casey_lucky_cuffs
+PASS gold only purchase jade_casey_lucky_cuffs
+PASS permanent sold-out own jade_casey_lucky_cuffs
+PASS second Casey seat ownership private jade_casey_lucky_cuffs
+PASS free remote removal jade_casey_lucky_cuffs
+PASS free equip again jade_casey_lucky_cuffs
+PASS two different slots coexist
+PASS actual wearable auto path mounts separate spinner and paired cuffs
+PASS idle decorative spin angular delta .09
+PASS finite speed-adaptive cosmetic angle .39; no movement modification
+PASS no velocity or pivot movement
+PASS native run moves actual cuff bone
+PASS no unbounded mount creation
+PASS dead character disables visual spin and hides mounts
+PASS live actor resumes visibility
+PASS remote public selected-character fit mounts actual spinner and cuffs
+PASS remote run animation fallback rotates cosmetic without physical velocity
+PASS remote visual does not grant ownership or movement
+PASS old original Walter helmet purchase
+PASS Walter existing rotor independently mounted
+PASS Walter old exact idle rate retained
+PASS Walter old exact flight rate retained
+PASS separate wearables do not overwrite each other
+PASS clear resets both motion members
+PASS save roundtrip independent owner and both Casey fits
+PASS selected Casey only
+PASS native network validation 55 items
+PASS map consumable depletes
+PASS maps replenish permanent ownership unchanged
+PASS exact Folk migration adds new stock
+PASS existing closure preserved
+RETAIL WAVE5 SCOPED 58/58 actual imported models and native rotor motion, real wallet/wardrobe; not full Main.
