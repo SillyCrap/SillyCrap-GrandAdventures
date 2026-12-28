@@ -1,0 +1,105 @@
+extends Node
+const H=preload("res://review/hero_adapter.gd")
+const W=preload("res://scripts/cosmetic_wardrobe.gd")
+const WEAR=preload("res://scripts/cosmetic_wearable.gd")
+const STOCK=preload("res://scripts/shop_stock.gd")
+const RETAIL=preload("res://scripts/shop_site_registry.gd")
+const MIGRATION=preload("res://review/stock_migration_scope.gd")
+var count:=0
+var fail:=0
+class Merchant extends Node3D:
+ var hidden_for_player:=false
+class FolkStub extends Node:
+ var by_name:Dictionary={}
+ var shop_stock=STOCK.new()
+class Seat:
+ var pet:Node3D
+ var leaving:=false
+class Board extends Node3D:
+ var guest:=false
+ var in_cutscene:=false
+ var playing:=true
+ var folk:FolkStub
+ var seats:Dictionary={}
+ func is_playing()->bool:return playing
+ func player(slot:int):return seats.get(slot)
+func check(ok:bool,label:String)->void:
+ count+=1;fail+=int(not ok);print("PASS " if ok else "FAIL ",label)
+func _ready()->void:run.call_deferred()
+func run()->void:
+ var board:=Board.new();add_child(board);board.folk=FolkStub.new();board.add_child(board.folk)
+ var vendors:=[["Juniper",Vector3(-18.51491,106.3,-584.9559)],["Pipkin",Vector3(60.1,32.02774,-59.972)]]
+ for spec in vendors:
+  var n:=Merchant.new();board.folk.add_child(n);n.position=spec[1];board.folk.by_name[spec[0]]=n
+ var rows:=W.stock_rows()
+ var mapkey:=STOCK.item_key("Wrong-Way Ren","market_map")
+ var closurekey:=STOCK.item_key("Juniper","market_slush")
+ for spec in [["Tilly Fir","market_chestnut",1,6,true],["Wrong-Way Ren","market_map",2,4,false],["Juniper","market_slush",1,6,true]]:
+  rows[STOCK.item_key(spec[0],spec[1])]={"shop":spec[0],"item":spec[1],"price":spec[2],"capacity":spec[3],"restock":180.,"stealable":spec[4]}
+ check(board.folk.shop_stock.configure(rows,951,0),"real stock")
+ check(W.IDS.size()==75 and W.CATALOG.size()==75,"73 earlier + two regional items")
+ var names:=[ "stiffles","walter" ]
+ var ids:=[ "spires_stiffles_nap_pillow","cloud_dock_walter_captain_cuffs" ]
+ var pets:Array=[]
+ var w=Game.wardrobe
+ for i in 2:
+  var pet=H.new();board.add_child(pet);pets.append(pet)
+  check(pet.load_exact(names[i]),"exact live folk model "+names[i])
+  pet.seat=i+1;pet.prefix="p"+str(i+1)
+  var a:=Seat.new();a.pet=pet;board.seats[i+1]=a
+ Game._gold_by_seat={1:10,2:10,3:10}
+ for i in 2:
+  var id:String=ids[i];var info:Dictionary=W.CATALOG[id];var pet=pets[i]
+  check(W.assets_present(id),"native GLB "+id)
+  for piece in info.fit:
+   check(pet._find_skeleton(pet.model).find_bone(piece[1])>=0,"original bone "+piece[1])
+  for path in info.assets:
+   var asset:=load(W.DIR+path) as PackedScene
+   var instance:=asset.instantiate()
+   var meshes:=instance.find_children("*","MeshInstance3D",true,false)
+   check(meshes.size()==1 and instance.find_children("*","CollisionObject3D",true,false).is_empty(),"cosmetic only "+path)
+   var mapped:=0
+   for mesh_ in meshes:
+    for j in mesh_.mesh.get_surface_count():
+     var m=mesh_.mesh.surface_get_material(j)
+     if m is StandardMaterial3D and m.albedo_texture!=null and m.normal_texture!=null and m.normal_enabled and m.roughness_texture!=null:mapped+=1
+   check(mapped>=3,"actual native PBR textures "+path)
+   instance.free()
+  check(w.request(board,Game,(i+1)%2+1,id,"buy")=="unavailable","wrong selected character denied "+id)
+  check(w.request(board,Game,i+1,id,"buy")=="too_far","remote buying rejected "+id)
+  pet.position=vendors[i][1]
+  if i==0:
+   board.folk.shop_stock._empty(closurekey,"thief")
+   check(RETAIL.closed_seconds(board.folk.shop_stock,"Juniper")==180,"actual same retailer whole outlet closure")
+   check(w.request(board,Game,i+1,id,"buy")=="sold_out" and Game.gold_for(i+1)==10,"closure blocks purchase without payment")
+   for j in 180:board.folk.shop_stock.advance(1.,true,true)
+  check(w.request(board,Game,i+1,id,"buy")=="ok" and Game.gold_for(i+1)==10-info.price,"gold only purchase "+id)
+  check(w.request(board,Game,i+1,id,"buy")=="already_owned" and Game.gold_for(i+1)==10-info.price,"permanent sold-out own "+id)
+  check(not w.owns((i+1)%2+1,id),"seat ownership private "+id)
+  var worn=WEAR.new()
+  check(worn.mount(pet,id) and worn._mounts.size()==info.fit.size(),"native paired bone mounting "+id)
+  var old:Transform3D=worn._mounts[0].global_transform
+  pet.play("walk",.28)
+  await get_tree().process_frame;await get_tree().process_frame
+  check(not old.is_equal_approx(worn._mounts[0].global_transform),"actual clip moves attachment "+id)
+  var other:String="lantern_noodle_sling" if names[i]=="stiffles" else "lantern_pass_walter_skyfish_bow_tie"
+  check(worn.mount(pet,other) and worn._mounts.size()==info.fit.size()+1,"other-slot existing native accessory remains simultaneously fitted "+other)
+  worn.clear();pet.position=Vector3.ZERO
+  check(w.request(board,Game,i+1,id,"toggle")=="ok" and Game.gold_for(i+1)==10-info.price,"free remote equip removal "+id)
+  check(w.request(board,Game,i+1,id,"toggle")=="ok","free equip again "+id)
+  check(w.projection(board,i+1).all(func(row):return W.CATALOG[row[0]].character==names[i]),"only selected character catalogue "+id)
+ var saved:Dictionary=w.to_save();w.reset();w.restore(saved)
+ check(w.owns(1,ids[0]) and w.owns(2,ids[1]),"save roundtrip both exact owned items")
+ check(W.validate_view(w.projection(board,1),w.worn(board)),"native network validation for 75 items")
+ for j in 4:board.folk.shop_stock.purchase(mapkey,1,true,true,func(_n,_s):return true)
+ check(board.folk.shop_stock.status(mapkey).quantity==0,"map consumable depletes")
+ for j in 180:board.folk.shop_stock.advance(1.,true,true)
+ check(board.folk.shop_stock.status(mapkey).quantity==4 and w.owns(1,ids[0]),"map replenishes permanent own unchanged")
+ var earlier:=rows.duplicate(true)
+ for id in ids:earlier.erase(STOCK.item_key(W.CATALOG[id].vendor,id))
+ var previous:=STOCK.new();previous.configure(earlier,145,0);previous._empty(closurekey,"thief")
+ var migrated:=MIGRATION.new();migrated.shop_stock.configure(rows,3,0);migrated.restore_shop_stock(previous.to_save())
+ check(migrated.fallback_count==0 and ids.all(func(id):return migrated.shop_stock.status(STOCK.item_key(W.CATALOG[id].vendor,id)).quantity==3),"exact Folk migration adds all new stock")
+ check(migrated.shop_stock.status(closurekey)==previous.status(closurekey),"existing closure survives migration")
+ print("RETAIL WAVE15 SCOPED ",count-fail,"/",count," actual models, real wardrobe/stock + Game methods; instrumented Board, not full Main.")
+ get_tree().quit(int(fail>0))

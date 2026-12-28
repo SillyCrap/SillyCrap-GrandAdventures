@@ -1,0 +1,48 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS real stock
+PASS 73 earlier + two regional items
+PASS exact live folk model stiffles
+PASS exact live folk model walter
+PASS native GLB spires_stiffles_nap_pillow
+PASS original bone hips
+PASS cosmetic only stiffles_spires_nap_pillow.glb
+PASS actual native PBR textures stiffles_spires_nap_pillow.glb
+PASS wrong selected character denied spires_stiffles_nap_pillow
+PASS remote buying rejected spires_stiffles_nap_pillow
+PASS actual same retailer whole outlet closure
+PASS closure blocks purchase without payment
+PASS gold only purchase spires_stiffles_nap_pillow
+PASS permanent sold-out own spires_stiffles_nap_pillow
+PASS seat ownership private spires_stiffles_nap_pillow
+PASS native paired bone mounting spires_stiffles_nap_pillow
+PASS actual clip moves attachment spires_stiffles_nap_pillow
+PASS other-slot existing native accessory remains simultaneously fitted lantern_noodle_sling
+PASS free remote equip removal spires_stiffles_nap_pillow
+PASS free equip again spires_stiffles_nap_pillow
+PASS only selected character catalogue spires_stiffles_nap_pillow
+PASS native GLB cloud_dock_walter_captain_cuffs
+PASS original bone forearm.L
+PASS original bone forearm.R
+PASS cosmetic only walter_cloud_dock_captain_cuff_left.glb
+PASS actual native PBR textures walter_cloud_dock_captain_cuff_left.glb
+PASS cosmetic only walter_cloud_dock_captain_cuff_right.glb
+PASS actual native PBR textures walter_cloud_dock_captain_cuff_right.glb
+PASS wrong selected character denied cloud_dock_walter_captain_cuffs
+PASS remote buying rejected cloud_dock_walter_captain_cuffs
+PASS gold only purchase cloud_dock_walter_captain_cuffs
+PASS permanent sold-out own cloud_dock_walter_captain_cuffs
+PASS seat ownership private cloud_dock_walter_captain_cuffs
+PASS native paired bone mounting cloud_dock_walter_captain_cuffs
+PASS actual clip moves attachment cloud_dock_walter_captain_cuffs
+PASS other-slot existing native accessory remains simultaneously fitted lantern_pass_walter_skyfish_bow_tie
+PASS free remote equip removal cloud_dock_walter_captain_cuffs
+PASS free equip again cloud_dock_walter_captain_cuffs
+PASS only selected character catalogue cloud_dock_walter_captain_cuffs
+PASS save roundtrip both exact owned items
+PASS native network validation for 75 items
+PASS map consumable depletes
+PASS map replenishes permanent own unchanged
+PASS exact Folk migration adds all new stock
+PASS existing closure survives migration
+RETAIL WAVE15 SCOPED 45/45 actual models, real wardrobe/stock + Game methods; instrumented Board, not full Main.

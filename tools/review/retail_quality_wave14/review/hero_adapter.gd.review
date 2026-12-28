@@ -1,0 +1,42 @@
+extends Node3D
+## Fixture actor: actual imported original model and actual wearable mount code.
+## No production Pet movement/rig logic pretended; collision/inputs absent here.
+var who:=""
+var model:Node3D
+var model_root:Node3D
+var seat:int=1
+var controlled:=true
+var puppet:=false
+var fainted:=false
+var roster_dormant:=false
+var bubble_visit=null
+var frozen:=false
+var death_active:=false
+var see_through:=0.
+var prefix:="p1"
+var _meshes:Array=[]
+var net_anim:="idle"
+var power:=""
+var velocity:=Vector3.ZERO
+var walter_flight:=0.
+func _find_skeleton(n:Node)->Skeleton3D:
+ if n is Skeleton3D:return n
+ for child in n.get_children():
+  var found:=_find_skeleton(child)
+  if found!=null:return found
+ return null
+func load_exact(w:String)->bool:
+ who=w
+ var p:="res://assets/models/"+("folk/" if who=="carl" else "")+who+".glb"
+ if ResourceLoader.exists(p,"PackedScene"):
+  model=(load(p) as PackedScene).instantiate()
+ else:
+  var d:=GLTFDocument.new();var st:=GLTFState.new()
+  if d.append_from_file(p,st)!=OK:return false
+  model=d.generate_scene(st)
+ model_root=model
+ add_child(model)
+ return is_instance_valid(_find_skeleton(model))
+func play(clip:String,at:float)->void:
+ var ap:=model.find_children("*","AnimationPlayer",true,false)[0] as AnimationPlayer
+ ap.play(clip);ap.seek(at,true);ap.advance(0.)

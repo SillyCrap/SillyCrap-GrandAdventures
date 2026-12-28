@@ -1,0 +1,19 @@
+{
+  "native_capture.sh.review": "461609d188b695202ffd71644034c24a71ca917e65dd0acf15b0cd7610812183",
+  "project.godot.review": "de58f4940be62cf5ce544aad414ff5edf2fef476dd1ced29151417ac4cf5e4d8",
+  "review/capture_fit.gd.review": "6299c0b3004aed1abf7bbef67dd86dfad265865a022d4cde1731fda2fd2f9207",
+  "review/capture_fit.tscn.review": "f383926852990e004db490b8387ba2b92dcfc2d9fe2391a0cf6d3e066a969e19",
+  "review/dummy_xorg.conf.review": "03d1e982db912229bd537de9b428d7beeb87959c9fcaeb178f65b0dc2a2aeffc",
+  "review/game_stub.gd.review": "70b9036ed09a65d3458e164ade6e0f1ced93c818358ec276f3664c3335a92964",
+  "review/hero_adapter.gd.review": "5266e9559486ceb4c5302c3710543bf8ecc6deebc4350465b0e36e1569f09e30",
+  "review/inspect_current_bones.gd.review": "b5e42763823fc20ab29fc47600e935831c3629204704c5ad1ccc465ffbe574c0",
+  "review/inspect_wing_bounds.gd.review": "abcd51d4a476450de9e3ecc5d049ca55223745501fe65caccecb6cf9002927f0",
+  "review/inspect_wing_points.gd.review": "f53ceed471034ecd22482f96eca52f5b1b9c59b8d71b0a55aba21c4fc5720f26",
+  "review/net_wardrobe_scope.gd.review": "f4854d2a4c8c34c9e823c9142e7b76ec310e69b072ce2004c9475abc260e9747",
+  "review/shop_sign_projection_scope.gd.review": "b27ca3bec5895fdcf14f2ef64105e4e80b2e253e017bf47654891c4dd87353f8",
+  "review/stock_migration_scope.gd.review": "bd380ca3c1c5a803866ce4f0345c0009d8ffb558ac4c5adc16970a1c0647b8ae",
+  "tests/retail_enet_qa.gd.review": "c4d23e541410b19aea02535872ef3d0355afca445216e7f51628e6ee78f14f98",
+  "tests/retail_enet_qa.tscn.review": "8fce6782d1c5aabf5a0268aefaed38e9c264d4a0d319650ee2d289cb4c9a22cb",
+  "tests/retail_quality_qa.gd.review": "81ece0162986f5e08f1bbf7600d694405a7bf6ba3e1adb053fe7113500ba8205",
+  "tests/retail_quality_qa.tscn.review": "8bf79aa0c0d7de7e2b414f0ec3e521bbde7b5e038852eefd498c0c539e30ce7c"
+}

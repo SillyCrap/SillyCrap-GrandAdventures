@@ -1,0 +1,28 @@
+Extensions: writing cache failed ([Errno 30] Read-only file system: '/home/agent/.config/blender').
+Info: Saved "stiffles_spires_nap_pillow_master.blend"
+ART stiffles_spires_nap_pillow triangles 2890 materials 5
+ERROR Draco mesh compression is not available because library could not be found at /usr/bin/4.3/python/lib/python3.13/site-packages/libextern_draco.so
+05:24:38 | INFO: Starting glTF 2.0 export
+05:24:38 | INFO: Extracting primitive: Soft plump stuffed mountain rest pillow mesh
+05:24:38 | INFO: Primitives created: 5
+05:24:38 | INFO: Finished glTF 2.0 export in 0.07052779197692871 s
+
+Extensions: writing cache failed ([Errno 30] Read-only file system: '/home/agent/.config/blender').
+Info: Saved "walter_cloud_dock_captain_cuff_left_master.blend"
+ART walter_cloud_dock_captain_cuff_left triangles 2350 materials 3
+05:24:39 | INFO: Starting glTF 2.0 export
+05:24:39 | INFO: Extracting primitive: Open woven flipper captain sleeve mesh
+05:24:39 | INFO: Primitives created: 3
+05:24:39 | INFO: Finished glTF 2.0 export in 0.03890538215637207 s
+
+Extensions: writing cache failed ([Errno 30] Read-only file system: '/home/agent/.config/blender').
+Info: Saved "walter_cloud_dock_captain_cuff_right_master.blend"
+ART walter_cloud_dock_captain_cuff_right triangles 2350 materials 3
+05:24:39 | INFO: Starting glTF 2.0 export
+05:24:39 | INFO: Extracting primitive: Open woven flipper captain sleeve mesh
+05:24:39 | INFO: Primitives created: 3
+05:24:39 | INFO: Finished glTF 2.0 export in 0.050931692123413086 s
+
+Blender 4.3.2
+
+Blender quit

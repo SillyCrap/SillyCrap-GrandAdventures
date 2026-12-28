@@ -1,0 +1,21 @@
+{
+  "assets/models/cosmetics/carl_jade_ballet_wrap_left.glb": "25675591d4db56bca1dd768680eb4453a06c91715976e70844620043c354e198",
+  "assets/models/cosmetics/carl_jade_ballet_wrap_right.glb": "ad1479fce26bd8d8990b506e3581ef8eee7f2db6b0f9331bfcb674bd85cc2b7f",
+  "assets/models/cosmetics/larry_cloud_dock_emergency_chicken.glb": "738fe2419bbeb854e22b20630ceb82b86edb39ce692243141b1284c5a538b4e2",
+  "assets/models/folk/carl.glb": "1d1614288effde8ad5d34388af58d948ecdc0c9a4064e98405f8f2c3790d4038",
+  "assets/models/larry.glb": "794f216ef3ed0a63903192cf0aec313a9e4b3729dd6846e04208c93b706adfb6",
+  "scripts/bog_retail_sites.gd": "f84b8c7f4d209d802c85919177740d05c0b3b983568156ac41ff72aa715d1ff9",
+  "scripts/cosmetic_shop_signs.gd": "80140b15320314858f2cbf5488802d685e17df1a05bb3857b1d9fb29967b0c1f",
+  "scripts/cosmetic_wardrobe.gd": "1dcedeac8d7b4e0b40ffbb75e68a7ee146d1400828a32dc7f5505c331e6cd29e",
+  "scripts/cosmetic_wearable.gd": "ba2591cb7afba98ce25fdb6601fe663c28e3e13712dede4e541c6a85635194a7",
+  "scripts/folk.gd": "b217b9947ae71cf4a28c389b311ed99fbec8daff7dda9b0e474a43aa785d7909",
+  "scripts/game.gd": "4645f6302da0752c9a0e8baebf499ec0e3b3da85c0465e11c25a71b6e73ef4c4",
+  "scripts/lan_shop_map.gd": "98cc08b151ba01260b549ef9456910be63642030b0fef7d209e98f953431c576",
+  "scripts/net_coop.gd": "6481864ec5c15dabfe7c9a843454f710e2e1742e4412d68422e17b2d99183f33",
+  "scripts/pause_menu.gd": "db88e2de2fdf36f4c2166a1d9ac0aced9e384e9d7af2e0a0298f8110708a81e7",
+  "scripts/pet.gd": "837922f2f43b5b84ec40d702f67388d95b0f81505db93af3dfcfe950370645e1",
+  "scripts/quest_compass.gd": "09279ae91144709b2618b3c4dae505826059d7ff8817a27fa32686d09c186330",
+  "scripts/save_game.gd": "d186555e490d83ec5362418fc4333071aefee2bd59bf713a9783b7548e489efd",
+  "scripts/shop_site_registry.gd": "58a0075e5ae2df9ebf9dc622fc45d4711de160542112aeddadb40fcd4c9a8701",
+  "scripts/shop_stock.gd": "cf048dd38c56be302261487ee416aa7beb22dd37f1c2311859f30909da21ce91"
+}

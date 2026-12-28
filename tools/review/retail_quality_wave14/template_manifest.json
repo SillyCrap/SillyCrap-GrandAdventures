@@ -1,0 +1,17 @@
+{
+  "native_capture.sh.review": "461609d188b695202ffd71644034c24a71ca917e65dd0acf15b0cd7610812183",
+  "project.godot.review": "de58f4940be62cf5ce544aad414ff5edf2fef476dd1ced29151417ac4cf5e4d8",
+  "review/capture_fit.gd.review": "5aad82fd6c9c4c293c2d2998a9230445d71d51a48fb78925338eeb39fb152cb0",
+  "review/capture_fit.tscn.review": "f383926852990e004db490b8387ba2b92dcfc2d9fe2391a0cf6d3e066a969e19",
+  "review/dummy_xorg.conf.review": "03d1e982db912229bd537de9b428d7beeb87959c9fcaeb178f65b0dc2a2aeffc",
+  "review/game_stub.gd.review": "70b9036ed09a65d3458e164ade6e0f1ced93c818358ec276f3664c3335a92964",
+  "review/hero_adapter.gd.review": "639b9b71a8f037740bf20e11c296eb46a5adb048ce6f081a64effab4496553fc",
+  "review/inspect_current_bones.gd.review": "e86e0faa1683b131080dbddcf1ba66ebf665a9c199deaaa1f9a6658db547a6d0",
+  "review/net_wardrobe_scope.gd.review": "f4854d2a4c8c34c9e823c9142e7b76ec310e69b072ce2004c9475abc260e9747",
+  "review/shop_sign_projection_scope.gd.review": "b27ca3bec5895fdcf14f2ef64105e4e80b2e253e017bf47654891c4dd87353f8",
+  "review/stock_migration_scope.gd.review": "bd380ca3c1c5a803866ce4f0345c0009d8ffb558ac4c5adc16970a1c0647b8ae",
+  "tests/retail_enet_qa.gd.review": "12c600f7c28ee1c3a7625a591d07dcaef9dfb2f6421283f2d728329fe5343a98",
+  "tests/retail_enet_qa.tscn.review": "8fce6782d1c5aabf5a0268aefaed38e9c264d4a0d319650ee2d289cb4c9a22cb",
+  "tests/retail_quality_qa.gd.review": "e34d13016b7df6e5a5a8d69b32c84a079b4bdaa9d614e43ea61c647bf7edde37",
+  "tests/retail_quality_qa.tscn.review": "8bf79aa0c0d7de7e2b414f0ec3e521bbde7b5e038852eefd498c0c539e30ce7c"
+}

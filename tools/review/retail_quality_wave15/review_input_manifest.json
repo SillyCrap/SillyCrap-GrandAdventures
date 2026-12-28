@@ -1,0 +1,23 @@
+{
+  "assets/models/cosmetics/stiffles_lantern_noodle_sling.glb": "abb200c054b64415b03bba0c5026827b632831d19814b77efbc7f9e134df3583",
+  "assets/models/cosmetics/stiffles_spires_nap_pillow.glb": "30bb99a46c7ce84c7ae81b9b800a076813e7c0aa70b38a26a69ec6403db7a581",
+  "assets/models/cosmetics/walter_cloud_dock_captain_cuff_left.glb": "fda1a2376cac991b53f2da3c807166a5dd373a7231e0061bbc94ce8886567b0f",
+  "assets/models/cosmetics/walter_cloud_dock_captain_cuff_right.glb": "fd6fde6b86771779afc3a3fb0ca605003a06ce5644732cc5c1e0c138cc4815cd",
+  "assets/models/cosmetics/walter_lantern_pass_skyfish_bow_tie.glb": "9dbb6ef850003de11d129a12eac5be41e4eece06a7368927a51bd2fded999aa7",
+  "assets/models/folk/walter_playable.glb": "8eb3b2ad866394901e84201d61136dfca0ba6d829f2ba276a224ad73081cfbd1",
+  "assets/models/stiffles.glb": "86fef9f45432daa108300cd73c334c8043e00ab289695686def5414e74234f50",
+  "scripts/bog_retail_sites.gd": "f84b8c7f4d209d802c85919177740d05c0b3b983568156ac41ff72aa715d1ff9",
+  "scripts/cosmetic_shop_signs.gd": "80140b15320314858f2cbf5488802d685e17df1a05bb3857b1d9fb29967b0c1f",
+  "scripts/cosmetic_wardrobe.gd": "6ccb2ad44365fa7b9dd7133d1d0adc5d625d0490434c615f39282ce04ec34154",
+  "scripts/cosmetic_wearable.gd": "ba2591cb7afba98ce25fdb6601fe663c28e3e13712dede4e541c6a85635194a7",
+  "scripts/folk.gd": "b217b9947ae71cf4a28c389b311ed99fbec8daff7dda9b0e474a43aa785d7909",
+  "scripts/game.gd": "4645f6302da0752c9a0e8baebf499ec0e3b3da85c0465e11c25a71b6e73ef4c4",
+  "scripts/lan_shop_map.gd": "98cc08b151ba01260b549ef9456910be63642030b0fef7d209e98f953431c576",
+  "scripts/net_coop.gd": "6481864ec5c15dabfe7c9a843454f710e2e1742e4412d68422e17b2d99183f33",
+  "scripts/pause_menu.gd": "db88e2de2fdf36f4c2166a1d9ac0aced9e384e9d7af2e0a0298f8110708a81e7",
+  "scripts/pet.gd": "837922f2f43b5b84ec40d702f67388d95b0f81505db93af3dfcfe950370645e1",
+  "scripts/quest_compass.gd": "09279ae91144709b2618b3c4dae505826059d7ff8817a27fa32686d09c186330",
+  "scripts/save_game.gd": "d186555e490d83ec5362418fc4333071aefee2bd59bf713a9783b7548e489efd",
+  "scripts/shop_site_registry.gd": "58a0075e5ae2df9ebf9dc622fc45d4711de160542112aeddadb40fcd4c9a8701",
+  "scripts/shop_stock.gd": "cf048dd38c56be302261487ee416aa7beb22dd37f1c2311859f30909da21ce91"
+}

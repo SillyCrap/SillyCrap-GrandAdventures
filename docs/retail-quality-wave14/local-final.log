@@ -1,0 +1,48 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS real stock
+PASS 71 earlier + two regional items
+PASS exact live folk model carl
+PASS exact live folk model larry
+PASS native GLB jade_carl_ballet_wraps
+PASS original bone backfetlock.L
+PASS original bone backfetlock.R
+PASS cosmetic only carl_jade_ballet_wrap_left.glb
+PASS actual native PBR textures carl_jade_ballet_wrap_left.glb
+PASS cosmetic only carl_jade_ballet_wrap_right.glb
+PASS actual native PBR textures carl_jade_ballet_wrap_right.glb
+PASS wrong selected character denied jade_carl_ballet_wraps
+PASS remote buying rejected jade_carl_ballet_wraps
+PASS actual same retailer whole outlet closure
+PASS closure blocks purchase without payment
+PASS gold only purchase jade_carl_ballet_wraps
+PASS permanent sold-out own jade_carl_ballet_wraps
+PASS seat ownership private jade_carl_ballet_wraps
+PASS native paired bone mounting jade_carl_ballet_wraps
+PASS native ankle wrap stays clear of original sole: 0.08486688882113
+PASS native ankle wrap stays clear of original sole: 0.08486688882113
+PASS actual clip moves attachment jade_carl_ballet_wraps
+PASS free remote equip removal jade_carl_ballet_wraps
+PASS free equip again jade_carl_ballet_wraps
+PASS only selected character catalogue jade_carl_ballet_wraps
+PASS native GLB cloud_dock_larry_emergency_chicken
+PASS original bone hips
+PASS cosmetic only larry_cloud_dock_emergency_chicken.glb
+PASS actual native PBR textures larry_cloud_dock_emergency_chicken.glb
+PASS wrong selected character denied cloud_dock_larry_emergency_chicken
+PASS remote buying rejected cloud_dock_larry_emergency_chicken
+PASS gold only purchase cloud_dock_larry_emergency_chicken
+PASS permanent sold-out own cloud_dock_larry_emergency_chicken
+PASS seat ownership private cloud_dock_larry_emergency_chicken
+PASS native paired bone mounting cloud_dock_larry_emergency_chicken
+PASS actual clip moves attachment cloud_dock_larry_emergency_chicken
+PASS free remote equip removal cloud_dock_larry_emergency_chicken
+PASS free equip again cloud_dock_larry_emergency_chicken
+PASS only selected character catalogue cloud_dock_larry_emergency_chicken
+PASS save roundtrip both exact owned items
+PASS native network validation for 73 items
+PASS map consumable depletes
+PASS map replenishes permanent own unchanged
+PASS exact Folk migration adds all new stock
+PASS existing closure survives migration
+RETAIL WAVE14 SCOPED 45/45 actual models, real wardrobe/stock + Game methods; instrumented Board, not full Main.

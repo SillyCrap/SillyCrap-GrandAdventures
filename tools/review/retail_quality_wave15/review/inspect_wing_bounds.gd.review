@@ -1,0 +1,31 @@
+extends SceneTree
+func _initialize():run.call_deferred()
+func run():
+ for who in ["walter"]:
+  var d:=GLTFDocument.new();var s:=GLTFState.new();var p:String="res://assets/models/"+("folk/" if who=="walter" else "")+("walter_playable" if who=="walter" else who)+".glb"
+  print("MODEL ",who," ",d.append_from_file(p,s))
+  var n:=d.generate_scene(s);root.add_child(n);await process_frame
+  var sk=n.find_children("*","Skeleton3D",true,false)[0] as Skeleton3D
+  for i in sk.get_bone_count():print("BONE ",sk.get_bone_name(i)," ",(n.global_transform.affine_inverse()*sk.global_transform*sk.get_bone_global_rest(i)).origin)
+  for m:MeshInstance3D in n.find_children("*","MeshInstance3D",true,false):
+   if not "Meshy" in m.name:continue
+   for h in range(m.mesh.get_surface_count()):
+    var a:=m.mesh.surface_get_arrays(h);var vv:PackedVector3Array=a[Mesh.ARRAY_VERTEX]
+    var wit:Transform3D=n.global_transform.affine_inverse()*m.global_transform
+    var bones:PackedInt32Array=a[Mesh.ARRAY_BONES];var weights:PackedFloat32Array=a[Mesh.ARRAY_WEIGHTS]
+    if bones.is_empty():continue
+    var influences:int=bones.size()/vv.size()
+    for bn in ["forearm.L","forearm.R","walter_flipper_tip.L","walter_flipper_tip.R"]:
+     var idx:int=sk.find_bone(bn)
+     var mi:=Vector3(INF,INF,INF);var hi:=Vector3(-INF,-INF,-INF);var avg:=Vector3.ZERO;var nn:=0
+     for i in vv.size():
+      var w:=0.
+      for k in influences:
+       var bi:=bones[i*influences+k]
+       var name_:String=m.skin.get_bind_name(bi) if m.skin!=null and bi<m.skin.get_bind_count() else ""
+       if name_==bn or (name_.is_empty() and m.skin.get_bind_bone(bi)==idx):w+=weights[i*influences+k]
+      if w>.55:
+       var v2:Vector3=wit*vv[i];mi=mi.min(v2);hi=hi.max(v2);avg+=v2;nn+=1
+     print("WEIGHTED WING ",bn," ",nn," ",mi," ",hi," avg ",avg/maxi(nn,1))
+  n.queue_free();await process_frame
+ quit()
