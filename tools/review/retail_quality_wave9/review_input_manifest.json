@@ -1,0 +1,22 @@
+{
+  "assets/models/cosmetics/cheeks_wind_bell_parade_bootie_left.glb": "b4c357f4e8a2f084bde08e51b775072b66bfc4afcb751d1b79b2a8e28f753e07",
+  "assets/models/cosmetics/cheeks_wind_bell_parade_bootie_right.glb": "89a4e712ccb0b56a28482764850b35fb9d33bf29799939699a136abe39363619",
+  "assets/models/cosmetics/ram_lantern_pass_flower_scarflet.glb": "ed06868d572ec32cffc45c1af736f92e5dca012a685cf6ef2be76fd59bca36ba",
+  "assets/models/folk/cheeks_playable_airhorn.glb": "61a851061e99359236677ea6afa9487183b8d71a8f048aedd59dedc9d91181be",
+  "assets/models/folk/ram.glb": "174af54a15c26d533a0e313fa215a3cec14f2588eb20fd65ff53bb991216a8ba",
+  "scripts/bog_retail_sites.gd": "f84b8c7f4d209d802c85919177740d05c0b3b983568156ac41ff72aa715d1ff9",
+  "scripts/cosmetic_shop_signs.gd": "80140b15320314858f2cbf5488802d685e17df1a05bb3857b1d9fb29967b0c1f",
+  "scripts/cosmetic_wardrobe.gd": "afb462c1c6db67e053bef45ff16be1c1956de080a83678906b633df892945c2a",
+  "scripts/cosmetic_wearable.gd": "ba2591cb7afba98ce25fdb6601fe663c28e3e13712dede4e541c6a85635194a7",
+  "scripts/folk.gd": "b217b9947ae71cf4a28c389b311ed99fbec8daff7dda9b0e474a43aa785d7909",
+  "scripts/game.gd": "4645f6302da0752c9a0e8baebf499ec0e3b3da85c0465e11c25a71b6e73ef4c4",
+  "scripts/lan_shop_map.gd": "98cc08b151ba01260b549ef9456910be63642030b0fef7d209e98f953431c576",
+  "scripts/net_coop.gd": "6481864ec5c15dabfe7c9a843454f710e2e1742e4412d68422e17b2d99183f33",
+  "scripts/pause_menu.gd": "db88e2de2fdf36f4c2166a1d9ac0aced9e384e9d7af2e0a0298f8110708a81e7",
+  "scripts/pet.gd": "837922f2f43b5b84ec40d702f67388d95b0f81505db93af3dfcfe950370645e1",
+  "scripts/quest_compass.gd": "09279ae91144709b2618b3c4dae505826059d7ff8817a27fa32686d09c186330",
+  "scripts/save_game.gd": "d186555e490d83ec5362418fc4333071aefee2bd59bf713a9783b7548e489efd",
+  "scripts/shop_site_registry.gd": "58a0075e5ae2df9ebf9dc622fc45d4711de160542112aeddadb40fcd4c9a8701",
+  "scripts/shop_stock.gd": "cf048dd38c56be302261487ee416aa7beb22dd37f1c2311859f30909da21ce91",
+  "scripts/visual/granny_cane_skin.gd": "0290f6b865cb4583c8b3342c53c6a74ee4f3513d2e11e32b6226604c43070ae3"
+}

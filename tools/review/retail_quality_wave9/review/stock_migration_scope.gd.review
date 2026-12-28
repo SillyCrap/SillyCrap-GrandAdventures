@@ -1,0 +1,20 @@
+extends RefCounted
+# Exact Folk restore method, instrumented configure fallback only.
+var shop_stock=preload("res://scripts/shop_stock.gd").new()
+var fallback_count:=0
+func _configure_shop_stock()->void:
+	fallback_count+=1
+
+func restore_shop_stock(value: Variant) -> void:
+	if not value is Dictionary or value.is_empty(): return
+	if shop_stock.restore(value): return
+	# Migrate older catalogs by adding ONLY newly tracked SKU keys.
+	# Do not reset otherwise valid stock timers just because of this addition.
+	var old = value.get("state")
+	if old is Dictionary:
+		var migrated: Dictionary = value.duplicate(true)
+		for id in shop_stock._catalog:
+			if not old.has(id):migrated.state[id]={"quantity":shop_stock._catalog[id].capacity,"until":0.0,"cause":""}
+		if shop_stock.restore(migrated): return
+	_configure_shop_stock()
+

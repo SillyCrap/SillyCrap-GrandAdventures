@@ -1,0 +1,48 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS real stock
+PASS 61 earlier + two regional items
+PASS exact live folk model cheeks
+PASS exact live folk model ram
+PASS native GLB wind_bell_cheeks_parade_booties
+PASS original bone foot.L
+PASS original bone foot.R
+PASS cosmetic only cheeks_wind_bell_parade_bootie_left.glb
+PASS actual native PBR textures cheeks_wind_bell_parade_bootie_left.glb
+PASS cosmetic only cheeks_wind_bell_parade_bootie_right.glb
+PASS actual native PBR textures cheeks_wind_bell_parade_bootie_right.glb
+PASS wrong selected character denied wind_bell_cheeks_parade_booties
+PASS remote buying rejected wind_bell_cheeks_parade_booties
+PASS actual aliased whole outlet closure
+PASS closure blocks purchase without payment
+PASS gold only purchase wind_bell_cheeks_parade_booties
+PASS permanent sold-out own wind_bell_cheeks_parade_booties
+PASS seat ownership private wind_bell_cheeks_parade_booties
+PASS native paired bone mounting wind_bell_cheeks_parade_booties
+PASS native rest shoe lowest above original sole: 0.04179996624589
+PASS native rest shoe lowest above original sole: 0.03879998624325
+PASS actual clip moves attachment wind_bell_cheeks_parade_booties
+PASS free remote equip removal wind_bell_cheeks_parade_booties
+PASS free equip again wind_bell_cheeks_parade_booties
+PASS only selected character catalogue wind_bell_cheeks_parade_booties
+PASS native GLB lantern_pass_ram_flower_scarflet
+PASS original bone chest
+PASS cosmetic only ram_lantern_pass_flower_scarflet.glb
+PASS actual native PBR textures ram_lantern_pass_flower_scarflet.glb
+PASS wrong selected character denied lantern_pass_ram_flower_scarflet
+PASS remote buying rejected lantern_pass_ram_flower_scarflet
+PASS gold only purchase lantern_pass_ram_flower_scarflet
+PASS permanent sold-out own lantern_pass_ram_flower_scarflet
+PASS seat ownership private lantern_pass_ram_flower_scarflet
+PASS native paired bone mounting lantern_pass_ram_flower_scarflet
+PASS actual clip moves attachment lantern_pass_ram_flower_scarflet
+PASS free remote equip removal lantern_pass_ram_flower_scarflet
+PASS free equip again lantern_pass_ram_flower_scarflet
+PASS only selected character catalogue lantern_pass_ram_flower_scarflet
+PASS save roundtrip both exact owned items
+PASS native network validation for 63 items
+PASS map consumable depletes
+PASS map replenishes permanent own unchanged
+PASS exact Folk migration adds all new stock
+PASS existing closure survives migration
+RETAIL WAVE9 SCOPED 45/45 actual models, real wardrobe/stock + Game methods; instrumented Board, not full Main.

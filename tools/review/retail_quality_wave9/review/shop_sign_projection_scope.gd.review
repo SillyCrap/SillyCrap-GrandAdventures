@@ -1,0 +1,23 @@
+extends RefCounted
+const WARDROBE:=preload("res://scripts/cosmetic_wardrobe.gd")
+const RETAIL:=preload("res://scripts/shop_site_registry.gd")
+const BOG:=preload("res://scripts/bog_retail_sites.gd")
+const REGION_VENDORS:={"high_lake_shop":"Wrong-Way Ren","three_lantern_city_shop":RETAIL.CITY_ACTIVE,"lantern_pass_shop":"Auntie Ginger","spires_shop":"Juniper","boot_camp_shop":"Cheeks","terrace_shop":"Granny Ram","wind_bell_shop":"Copper Nose"}
+const SITE_IDS:=["lantern_party_balloon","walter_cloud_helmet","ralph_squeak_boots","bog_honey_exchange","high_lake_shop","three_lantern_city_shop","lantern_pass_shop","spires_shop","boot_camp_shop","terrace_shop","wind_bell_shop"]
+static func stolen_state(ledger)->Dictionary:
+ var state:Dictionary={}
+ for site in SITE_IDS:
+  state[site]=RETAIL.closed_seconds(ledger,site_vendor(site))>0
+ return state
+
+static func valid_stolen_state(state:Variant)->bool:
+ if not state is Dictionary or state.size()!=SITE_IDS.size():return false
+ for id in SITE_IDS:
+  if not state.get(id) is bool:return false
+ return true
+
+static func site_vendor(id:String)->String:
+ if BOG.SIGN_IDS.has(id):return BOG.SIGN_IDS[id]
+ if REGION_VENDORS.has(id):return REGION_VENDORS[id]
+ return str(WARDROBE.CATALOG[id].vendor)
+

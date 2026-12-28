@@ -1,0 +1,28 @@
+Extensions: writing cache failed ([Errno 30] Read-only file system: '[read-only Blender config]').
+Info: Saved "cheeks_wind_bell_parade_bootie_left_master.blend"
+ART cheeks_wind_bell_parade_bootie_left triangles 2020 materials 5
+ERROR Draco mesh compression is not available because library could not be found at /usr/bin/4.3/python/lib/python3.13/site-packages/libextern_draco.so
+23:58:53 | INFO: Starting glTF 2.0 export
+23:58:53 | INFO: Extracting primitive: Open bottom cadet ankle bootie mesh
+23:58:54 | INFO: Primitives created: 5
+23:58:54 | INFO: Finished glTF 2.0 export in 0.0848543643951416 s
+
+Extensions: writing cache failed ([Errno 30] Read-only file system: '[read-only Blender config]').
+Info: Saved "cheeks_wind_bell_parade_bootie_right_master.blend"
+ART cheeks_wind_bell_parade_bootie_right triangles 2020 materials 5
+23:58:54 | INFO: Starting glTF 2.0 export
+23:58:54 | INFO: Extracting primitive: Open bottom cadet ankle bootie mesh
+23:58:54 | INFO: Primitives created: 5
+23:58:54 | INFO: Finished glTF 2.0 export in 0.08181428909301758 s
+
+Extensions: writing cache failed ([Errno 30] Read-only file system: '[read-only Blender config]').
+Info: Saved "ram_lantern_pass_flower_scarflet_master.blend"
+ART ram_lantern_pass_flower_scarflet triangles 5612 materials 5
+23:58:54 | INFO: Starting glTF 2.0 export
+23:58:54 | INFO: Extracting primitive: Hand knitted short flower collar mesh
+23:58:54 | INFO: Primitives created: 5
+23:58:54 | INFO: Finished glTF 2.0 export in 0.07917642593383789 s
+
+Blender 4.3.2
+
+Blender quit

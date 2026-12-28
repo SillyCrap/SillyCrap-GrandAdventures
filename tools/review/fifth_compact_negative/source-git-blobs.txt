@@ -1,0 +1,13 @@
+2b0df6345b70073fef3f7b011469c74fac946c2e  ./scripts/bear_approach.gd
+362801650cb349d9b50b7e60694052352f948836  ./scripts/bear_east_expedition_harbor.gd
+68640f3e4f43f16750167232acba10cd5a02a351  ./scripts/bear_watch_clouds.gd
+01bc2a7817fc4ecc5fcaf00c12d0ecf45d9c688f  ./scripts/bear_watch_wind.gd
+c5875c87a401113165f98eff00ea6123a53ef3f5  ./scripts/bear_wharf.gd
+8eecf5259a302e3210d870ee2d89009222321e21  ./scripts/circuit_dock_landform.gd
+be8826cf114ba56d3618bfc30dfa6db41125c167  ./scripts/circuit_existing_dock_extension.gd
+f28be81ba0f7cd6ceff835de77bf0e0be13a9c4a  ./scripts/circuit_passenger_port.gd
+1960348fdfc0d88e17d911ef793f16c1901d91fe  ./scripts/high_mountain.gd
+8554f7e57a409a3ef111241e87e8130c844dfc5b  ./scripts/passenger_dolphin_network.gd
+d8223dc3d4ce6eb94761a91fb764055896937073  ./scripts/snow_enemy_encounters.gd
+22bd32eced645e2e9be3a0ca96b648ee2c0f5a4f  ./scripts/upper_route_checkpoints.gd
+4792906f69f5685e4468f9eee859b7fb294568ce  ./scripts/watch_terrace_scope.gd
