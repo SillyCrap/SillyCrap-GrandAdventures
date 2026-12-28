@@ -1,0 +1,409 @@
+extends SceneTree
+const P=preload("res://scripts/land/plants.gd")
+const R=preload("res://scripts/land/rocks.gd")
+const I=preload("res://scripts/land/ice.gd")
+const FACES=preload("res://scripts/land/collision_faces.gd")
+const REG=Rect2(-127,-590,76,85)
+var cache={}
+var tr=[]
+var native
+var world:Node3D
+var space:PhysicsDirectSpaceState3D
+func _initialize():call_deferred("run")
+func exact_mesh(kind:String,seed_:int)->ArrayMesh:
+ var key=kind+str(seed_)
+ if cache.has(key):return cache[key]
+ var m:ArrayMesh
+ match kind:
+  "crag":m=R.crag(seed_)
+  "spire":m=R.spire(seed_)
+  "boulder":m=R.boulder(seed_)
+  "bank stone":m=R.bank(seed_)
+  "slab":m=R.slab(seed_)
+  "pine":m=P.pine(seed_)
+  "tall pine":m=P.tall_pine(seed_)
+  "leaning pine":m=P.leaner(seed_)
+  "blossom":m=P.spreading(seed_,P.BLOSSOM)
+  "leafy":m=P.spreading(seed_,P.LEAFY)
+  "willow":m=P.willow(seed_)
+  "bamboo":m=P.bamboo(seed_)
+  "snag":m=P.snag(seed_)
+  "log":m=P.log_(seed_)
+  "stump":m=P.stump(seed_)
+  "bush":m=P.bush(seed_,P.BUSH if seed_%3 else P.LEAFY)
+  "dry bush":m=P.bush(seed_,P.TWIGS)
+  "vines":m=P.vines(seed_)
+  "cornice":m=R.cornice(seed_)
+  "snow bank":m=R.heap(seed_)
+  "drift":m=R.heap(seed_+5)
+  "icicles":m=I.icicles(seed_)
+  _:return null
+ cache[key]=m
+ return m
+# Exact original triangle clipping against the conservative gate/approach box.
+func clip_poly(poly:PackedVector3Array,axis:int,plane:float,sign_:float)->PackedVector3Array:
+ var out=PackedVector3Array()
+ if poly.is_empty():return out
+ var prev=poly[-1];var pv:float=(prev[axis]-plane)*sign_
+ for pt in poly:
+  var d:float=(pt[axis]-plane)*sign_
+  if (pv>=0.)!=(d>=0.):out.append(prev.lerp(pt,pv/(pv-d)))
+  if d>=0.:out.append(pt)
+  prev=pt;pv=d
+ return out
+func triangles_hit(m:Mesh,tf:Transform3D,box:AABB)->bool:
+ for surface in m.get_surface_count():
+  var arrays=m.surface_get_arrays(surface);var vs:PackedVector3Array=arrays[Mesh.ARRAY_VERTEX]
+  var index=arrays[Mesh.ARRAY_INDEX];var count=vs.size() if index==null or index.is_empty() else index.size()
+  for k in range(0,count-2,3):
+   var a:Vector3=tf*vs[k if index==null or index.is_empty() else index[k]]
+   var b:Vector3=tf*vs[k+1 if index==null or index.is_empty() else index[k+1]]
+   var c:Vector3=tf*vs[k+2 if index==null or index.is_empty() else index[k+2]]
+   var bounds=AABB(a,Vector3.ZERO).expand(b).expand(c)
+   if not bounds.grow(.0001).intersects(box):continue
+   var poly=PackedVector3Array([a,b,c])
+   for axis in 3:
+    poly=clip_poly(poly,axis,box.position[axis],1.)
+    if poly.is_empty():break
+    poly=clip_poly(poly,axis,box.end[axis],-1.)
+    if poly.is_empty():break
+   if not poly.is_empty():return true
+ return false
+func add_native_mesh(m:Mesh,xf:Transform3D)->void:
+ var body=StaticBody3D.new();world.add_child(body);body.transform=xf
+ var shape=ConcavePolygonShape3D.new();shape.set_faces(FACES.extract(m));var cs=CollisionShape3D.new();cs.shape=shape;body.add_child(cs)
+func floor_at(p:Vector2)->Dictionary:
+ return space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(p.x,240,p.y),Vector3(p.x,-150,p.y),1))
+const TRAIL := [Vector3(0, -191, 13), Vector3(14, -232, 18), Vector3(70, -262, 27), Vector3(130, -290, 35),
+	Vector3(150, -335, 43), Vector3(95, -372, 52), Vector3(20, -392, 60), Vector3(-55, -405, 67),
+	Vector3(-90, -418, 69), Vector3(-140, -452, 76), Vector3(-158, -508, 86), Vector3(-120, -552, 95),
+	Vector3(-50, -570, 102), Vector3(-8, -576, 104),
+	Vector3(118, -612, 106), Vector3(150, -650, 114), Vector3(132, -705, 125), Vector3(70, -735, 135),
+	Vector3(-10, -742, 143), Vector3(-24, -739, 144.4), Vector3(-40, -743, 145.5), Vector3(-45, -754, 146),
+	Vector3(-43, -765, 149), Vector3(-50, -776, 153.4),
+	Vector3(-58, -784, 156.55), Vector3(-65, -792, 159.4),
+	Vector3(-68, -797, 160.58), Vector3(-68, -837, 160.58),
+	Vector3(-67.6, -842, 160.73), Vector3(-59.2, -851, 163.6),
+	Vector3(-49.8, -866, 170), Vector3(-40.6, -876, 175.8),
+	Vector3(-31.6, -886, 183.7), Vector3(-24, -895, 188.6), Vector3(0, -908, 192)]
+
+const graph_rect=Rect2(-127,-579,78,70)
+const GRID=.5
+var heights={}
+var blocked={}
+var seen={}
+var dist={}
+var prev={}
+var solid_count=0
+var guard_count=0
+var floor_rid=[]
+var root_shapes={}
+var shapes: Array[Shape3D]=[]
+var dims={}
+func fit_bounds(node:Node,xf:Transform3D,acc:Array,top:=false):
+ var t=xf
+ if node is Node3D and not top:t=xf*node.transform
+ if node is MeshInstance3D:
+  var a:AABB=t*node.get_aabb()
+  acc[0]=a if acc[0]==null else acc[0].merge(a)
+ for c in node.get_children():fit_bounds(c,t,acc)
+func model_body(name_:String,width:float)->Vector3:
+ var doc=GLTFDocument.new();var state=GLTFState.new()
+ if doc.append_from_file("res://assets/models/"+name_+".glb",state)!=OK:return Vector3.ZERO
+ var scene=doc.generate_scene(state);var acc=[null];fit_bounds(scene,Transform3D.IDENTITY,acc,true)
+ print("Native authored hero model ",name_," AABB ",acc[0])
+ scene.free()
+ return Vector3(width,acc[0].size.y*.9,width) if acc[0]!=null else Vector3.ZERO
+func surface_y(at:Vector2)->float:
+ var gx=(at.x-native.from.x)/native.step;var gz=(at.y-native.from.y)/native.step
+ var o=int(gz)*native.w+int(gx);var s=gx-int(gx);var t=gz-int(gz);var n=native.w
+ return native.h[o]+(native.h[o+1]-native.h[o])*s+(native.h[o+n]-native.h[o])*t if s+t<=1. else native.h[o+n+1]+(native.h[o+n]-native.h[o+n+1])*(1.-s)+(native.h[o+1]-native.h[o+n+1])*(1.-t)
+func make_body(shape:Shape3D,xf:Transform3D,name_:String,layer:int)->StaticBody3D:
+ var b=StaticBody3D.new();b.name=name_;b.collision_layer=layer;world.add_child(b);b.transform=xf
+ var cs=CollisionShape3D.new();cs.shape=shape;b.add_child(cs);return b
+func nearest_road(at:Vector2)->float:
+ var best=INF
+ for i in TRAIL.size()-1:
+  var a:Vector2=Vector2(TRAIL[i].x,TRAIL[i].y);var b:Vector2=Vector2(TRAIL[i+1].x,TRAIL[i+1].y)
+  best=minf(best,at.distance_to(Geometry2D.get_closest_point_to_segment(at,a,b)))
+ return best
+func mount_rail_guards()->void:
+ # Exact Strata mountain/rail placement logic where original protected
+ # fortress/city/lake/farm checks are out of bounds. Actual raw fine data
+ # supplies production land_face_y. Other nearby geometry is not guessed.
+ var faces=PackedVector3Array()
+ for i in range(1,TRAIL.size()-1):
+  var a:Vector3=TRAIL[i];var b:Vector3=TRAIL[i+1]
+  if a.y>-507 or b.y<-580:continue
+  var length=Vector2(b.x-a.x,b.y-a.y).length()
+  var dir=Vector3(b.x-a.x,0,b.y-a.y).normalized()
+  var across=Vector3(-dir.z,0,dir.x)
+  for k in range(0,int(length)-4,9):
+   var center=Vector3(a.x,0,a.y)+dir*(k+4.)
+   if not graph_rect.grow(12.).has_point(Vector2(center.x,center.z)):continue
+   if center.z>=-507.:continue # existing fortress clear zone out of survey
+   center.y=surface_y(Vector2(center.x,center.z))
+   var sign_=1. if sin((53*i+k)*3.12)>0. else -1.
+   var side=across*sign_;var bank=center+side*4.75
+   var rise=surface_y(Vector2(bank.x,bank.z))-center.y
+   if rise>.25 or (k%18!=0 and rise>=-1.8):continue
+   var last=Vector3.INF
+   for j in 4:
+    var seat=center+side*2.81+dir*(j-1.5)*2.06
+    var foot=surface_y(Vector2(seat.x,seat.z))
+    if absf(foot-center.y)>1.34 or nearest_road(Vector2(seat.x,seat.z))<2.5:
+     last=Vector3.INF;continue
+    seat.y=foot
+    if last.is_finite():
+     var lip=Vector3.UP*1.04;var z0=last-Vector3.UP*.12;var z1=seat-Vector3.UP*.12
+     faces.append_array(PackedVector3Array([z0,z1,last+lip,last+lip,z1,seat+lip]));guard_count+=1
+    last=seat
+ if not faces.is_empty():
+  var sh=ConcavePolygonShape3D.new();sh.backface_collision=true;sh.set_faces(faces);make_body(sh,Transform3D.IDENTITY,"ExactStrataGuards",8)
+func clear_at(p:Vector3)->bool:
+ var q=PhysicsShapeQueryParameters3D.new()
+ q.collision_mask=8
+ for sh in shapes:
+  q.shape=sh
+  q.transform=Transform3D(Basis.IDENTITY,p+Vector3.UP*(sh.size.y/2.+.04))
+  if not space.intersect_shape(q,1).is_empty():return false
+ return true
+func point(k:Vector2i)->Vector2:return graph_rect.position+Vector2(k)*GRID
+func key(p:Vector2)->Vector2i:return Vector2i(((p-graph_rect.position)/GRID).round())
+func ground(k:Vector2i)->Vector3:
+ if heights.has(k):return heights[k]
+ var p=point(k);var v=Vector3.INF
+ if graph_rect.has_point(p):
+  # Actual authored ridge sidewalks/shops are outside this protected area;
+  # only use the real main road in the conservative street envelope.
+  if not Rect2(-177,-539,39,24).has_point(p) or nearest_road(p)<1.0:
+   var h=floor_at(p)
+   if not h.is_empty() and h.normal.y>=cos(deg_to_rad(50)) and clear_at(h.position):v=h.position
+ heights[k]=v;return v
+func scan_graph()->Array:
+ var queue:Array[Vector2i]=[]
+ # Multi-source graph starts from surveyed exact existing authored trail
+ # centerline (not a new checkpoint or teleport).
+ for i in TRAIL.size()-1:
+  var a=Vector2(TRAIL[i].x,TRAIL[i].y);var b=Vector2(TRAIL[i+1].x,TRAIL[i+1].y)
+  if a.y>-507 or b.y<-580:continue
+  for step in ceili(a.distance_to(b)*2.):
+   var p=a.lerp(b,float(step)/ceil(a.distance_to(b)*2.))
+   if not graph_rect.has_point(p):continue
+   var k=key(p);if not ground(k).is_finite() or seen.has(k):continue
+   seen[k]=true;prev[k]=k;dist[k]=0.;queue.append(k)
+ var count=0
+ while count<queue.size():
+  var k=queue[count];count+=1
+  var p:Vector3=ground(k)
+  for off in [Vector2i(1,0),Vector2i(-1,0),Vector2i(0,1),Vector2i(0,-1),Vector2i(1,1),Vector2i(-1,1),Vector2i(1,-1),Vector2i(-1,-1)]:
+   var next=k+off;if seen.has(next):continue
+   var v=ground(next)
+   if not v.is_finite() or absf(v.y-p.y)>tan(deg_to_rad(50))*Vector2(off).length()*GRID:continue
+   var good=true
+   for t in [.25,.5,.75]:
+    var middle=p.lerp(v,t)
+    var h=floor_at(Vector2(middle.x,middle.z))
+    if h.is_empty() or h.normal.y<cos(deg_to_rad(50)) or absf(h.position.y-middle.y)>.18 or not clear_at(h.position):good=false;break
+   if not good:continue
+   seen[next]=true;prev[next]=k;dist[next]=dist[k]+v.distance_to(p);queue.append(next)
+ print("Graph reached ",seen.size()," samples / queried ",heights.size()," using both authentic model collider dimensions")
+ for item in JSON.parse_string(FileAccess.get_file_as_string("res://scatter_final_pad.json")).slice(0,25):
+  var row=item[1];var text:String=row[6]
+  var target=Vector2(float(text.get_slice(",",0).trim_prefix("(")),float(text.get_slice(",",2).trim_suffix(")")))
+  var k=key(target)
+  if not seen.has(k):continue
+  var route=[];var end=k
+  while true:
+   route.push_front(ground(k));if prev[k]==k:break
+   k=prev[k]
+  print("RETURN route reached ",row.slice(0,7)," overlap ",item[2]," route ",route.size()," steps / ",dist[end]," m from ",route[0])
+  FileAccess.open("res://route_final_candidate.json",FileAccess.WRITE).store_string(JSON.stringify({"candidate":item,"route":route,"dimensions":dims}))
+  return route
+ print("No candidate return in graph component")
+ return []
+func walk_route(model:String,route:Array)->bool:
+ var body=CharacterBody3D.new()
+ body.name=model+"_native_source_box_envelope"
+ body.collision_layer=0;body.collision_mask=1|8
+ body.floor_max_angle=deg_to_rad(50.);body.floor_snap_length=.6
+ var shape=BoxShape3D.new();shape.size=dims[model]
+ var col=CollisionShape3D.new();col.shape=shape;col.position.y=shape.size.y*.5;body.add_child(col)
+ world.add_child(body)
+ body.global_position=route[0]+Vector3.UP*.10
+ var steps=0;var fallen=0;var walked=0.
+ for i in 18:
+  await physics_frame;body.velocity=Vector3(0,-3,0);body.move_and_slide()
+ if not body.is_on_floor():
+  printerr(model," failed initial native floor contact ",body.global_position);return false
+ var previous=body.global_position
+ var points=route.duplicate()
+ points.append(Vector3(-64.28516,89.25095,-527.309))
+ var reverse=route.duplicate();reverse.reverse();points.append_array(reverse)
+ for target in points:
+  var at=Vector2(target.x,target.z);var arrived=false
+  for i in 140:
+   await physics_frame
+   var pos=Vector2(body.global_position.x,body.global_position.z)
+   var offset=at-pos
+   if offset.length()<.10:
+    arrived=true;break
+   var v=offset.normalized()*minf(2.4,offset.length()*30.)
+   body.velocity.x=v.x;body.velocity.z=v.y
+   body.velocity.y=body.velocity.y-30./60. if not body.is_on_floor() else -1.
+   body.move_and_slide()
+   walked+=body.global_position.distance_to(previous);previous=body.global_position
+   if not body.is_on_floor():fallen+=1
+   steps+=1
+   if body.global_position.y<target.y-1.2:
+    printerr(model," fell at ",target," actual ",body.global_position);return false
+  if not arrived:
+   printerr(model," blocked at ",target," actual ",body.global_position);return false
+ print("NATIVE_BODY_PASS ",model," actual ",shape.size," ",points.size()," outbound/return stops; walked ",walked,"m, physics steps ",steps,", off-floor frames ",fallen,", final ",body.global_position)
+ body.queue_free();await process_frame
+ return true
+const POLICY=preload("res://scripts/dungeons/dungeon_entry_policy.gd")
+const STEPUP=preload("res://scripts/step_up.gd")
+var chosen:Dictionary={}
+func test_gate(route:Array)->void:
+ var data=JSON.parse_string(FileAccess.get_file_as_string("res://route_final_candidate.json"))
+ var row:Array=data.candidate[1]
+ var center=Vector2(float(row[3].get_slice(",",0).trim_prefix("(")),float(row[3].get_slice(",",1).trim_suffix(")")))
+ var ret_text:String=row[6];var return_at=Vector3(float(ret_text.get_slice(",",0).trim_prefix("(")),float(ret_text.get_slice(",",1)),float(ret_text.get_slice(",",2).trim_suffix(")")))
+ var basis=Basis(Vector3.UP,deg_to_rad(row[5]))
+ var marker=Node3D.new();world.add_child(marker);marker.global_position=return_at;marker.rotation.y=row[5]*PI/180.
+ var landing=POLICY.inspect_landing(marker)
+ print("Actual source policy landing with original terrain/solid bodies ",landing)
+ var doc=GLTFDocument.new();var state=GLTFState.new()
+ if doc.append_from_file("res://assets/models/hidden_paifang_stone_structure.glb",state)!=OK:
+  printerr("Cannot read exact gate model");return
+ var model=doc.generate_scene(state);world.add_child(model)
+ var mi=model.find_children("*","MeshInstance3D",true,false)[0] as MeshInstance3D
+ # Native actual structure bottom vertex support census. Choose the
+ # highest elevation with no floating lowest plinth vertex.
+ var base_pts=[];var ymin=(mi.global_transform*mi.get_aabb()).position.y;print("Gate local ",mi.get_aabb()," transform ",mi.global_transform," ymin ",ymin)
+ var seen_pts={}
+ var vertices=mi.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+ for v in vertices:
+  var p:Vector3=mi.global_transform*v
+  if p.y>ymin+.065:continue
+  var k=Vector2i(roundi(p.x*20.),roundi(p.z*20.))
+  if seen_pts.has(k):continue
+  seen_pts[k]=true
+  var at=Vector3(center.x,0,center.y)+basis*p
+  var f=floor_at(Vector2(at.x,at.z))
+  if f.is_empty():continue
+  base_pts.append([p,f.position.y])
+ var lowest=INF;var highest=-INF
+ for pair in base_pts:lowest=minf(lowest,pair[1]-pair[0].y);highest=maxf(highest,pair[1]-pair[0].y)
+ print("Actual stone lower-plinth supports ",base_pts.size()," nonfloating model-origin Y ",lowest," upper terrain penetration relative to footing ",highest-lowest)
+ if not is_finite(lowest):model.queue_free();return
+ model.global_transform=Transform3D(basis,Vector3(center.x,lowest,center.y))
+ var gate_body=StaticBody3D.new();gate_body.name="ExactDetachedGatewayTriangleCollider";world.add_child(gate_body);gate_body.global_transform=mi.global_transform
+ var gate_shape=ConcavePolygonShape3D.new();gate_shape.set_faces(FACES.extract(mi.mesh));gate_shape.backface_collision=true
+ var col=CollisionShape3D.new();col.shape=gate_shape;gate_body.add_child(col)
+ gate_body.collision_layer=1
+ for i in 3:await physics_frame
+ var l=POLICY.inspect_landing(marker)
+ print("Actual return after scoped gate collider mounted ",l)
+ # Measure real central access surface with exact gate mesh and source floor.
+ var approach=[]
+ for local in [Vector3(1.,0,2.35),Vector3(1.,0,2.6),Vector3(.5,0,2.3),Vector3(0,0,2.0),Vector3(0,0,1.8),Vector3(0,0,1.6),Vector3(0,0,1.4),Vector3(0,0,1.2),Vector3(0,0,1.),Vector3(0,0,.8),Vector3(0,0,.6),Vector3(0,0,.4),Vector3(0,0,.2),Vector3.ZERO]:
+  var at=model.to_global(local)
+  var ray=PhysicsRayQueryParameters3D.create(at+Vector3.UP*2.4,at+Vector3.DOWN*1.3,1)
+  var h=space.intersect_ray(ray)
+  if h.is_empty():print("NO_GATE_STEP ",local);return
+  approach.append(h.position)
+  print("GATE_STEP ",local," floor ",h.position.y," normal ",h.normal.y," collider ",h.collider.name)
+ var aperture=Node3D.new();world.add_child(aperture);aperture.global_transform=Transform3D(basis,Vector3(center.x,approach[-1].y,center.y))
+ print("Actual source face return clearance ",POLICY.face_clear(aperture,l,Vector2(2.,3.)))
+ for offset in [.65,.8,.9,1.0,1.05]:
+  for depth in [2.35,2.40,2.45,2.50,2.55,2.60,2.65]:
+   var test_at=model.to_global(Vector3(offset,0,depth))
+   var f=floor_at(Vector2(test_at.x,test_at.z))
+   if f.is_empty():continue
+   marker.global_position=f.position
+   var ll=POLICY.inspect_landing(marker)
+   if ll.is_empty() or not POLICY.face_clear(aperture,ll,Vector2(2.,3.)):continue
+   print("POLICY_PAD_OPTION ",offset," ",depth," world ",f.position," step delta ",aperture.global_position.y-f.position.y)
+ marker.global_position=return_at
+ # Test exact native shape and authentic source STEP_UP helper. No actual
+ # campaign portal, transport, recipe or player state.
+ for hero in ["stiffles","larry"]:
+  var b=CharacterBody3D.new();b.collision_layer=0;b.collision_mask=1|8;b.floor_max_angle=deg_to_rad(50.);b.floor_snap_length=.6
+  var box=BoxShape3D.new();box.size=dims[hero]
+  var c=CollisionShape3D.new();c.shape=box;c.position.y=box.size.y*.5;b.add_child(c);world.add_child(b);b.global_position=return_at+Vector3.UP*.1
+  for i in 18:await physics_frame;b.velocity=Vector3(0,-3,0);b.move_and_slide()
+  var ok=true;var movements=0;var stair=0;var admitted=false;var before_return=false
+  var both=[approach[0],approach[1],approach[2],approach[3],approach[9],approach[-1]];var back=both.duplicate();back.reverse();both.append_array(back)
+  for target in both:
+   var arrived=false
+   for i in 225:
+    await physics_frame
+    var diff=Vector2(target.x-b.global_position.x,target.z-b.global_position.z)
+    if diff.length()<.10:arrived=true;break
+    var wish=diff.normalized()*minf(2.4,diff.length()*30.)
+    b.velocity.x=wish.x;b.velocity.z=wish.y;b.velocity.y=-1. if b.is_on_floor() else b.velocity.y-30./60.
+    var grounded=b.is_on_floor();b.move_and_slide();movements+=1
+    if grounded and STEPUP.over(b,wish,box.size.x*.5,1./60.)>0.:stair+=1
+    if POLICY.in_front(aperture,b,Vector2(2.,3.)):admitted=true
+   if not arrived:
+    print("GATE_STEP_BLOCKED ",hero," at ",b.global_position," target ",target);ok=false;break
+  print("GATE_TRAVERSE ",hero," ",ok," source policy in_front ",admitted," movements ",movements," source step events ",stair," returned actual ",b.global_position)
+  b.queue_free();await process_frame
+ print("SCOPED_GATE_RESULT no real campaign portal activated; production assembled geometry still pending.")
+func run():
+ native=load("res://assets/land/high_mountain.res");native.ours()
+ world=Node3D.new();root.add_child(world)
+ for model in ["stiffles","larry"]:
+  var size=model_body(model,.9 if model=="stiffles" else 1.1)
+  if size==Vector3.ZERO:printerr("Missing model");quit(2);return
+  dims[model]=size;var sh=BoxShape3D.new();sh.size=size;shapes.append(sh)
+ var cells=0
+ for pair in native.cells:
+  var m:Mesh=pair[0];var a=m.get_aabb()
+  if REG.grow(24).intersects(Rect2(a.position.x,a.position.z,a.size.x,a.size.z)):
+   add_native_mesh(m,Transform3D.IDENTITY);cells+=1
+ for kind in native.strewn:
+  if kind not in ["crag","spire","boulder","bank stone","slab","pine","tall pine","leaning pine","blossom","leafy","willow","bamboo","snag","log","stump"]:continue
+  for row in native.strewn[kind]:
+   for item in row[2]:
+    var t:Transform3D=item[0]
+    if not REG.grow(12).has_point(Vector2(t.origin.x,t.origin.z)):continue
+    var m=exact_mesh(kind,int(row[0])+30)
+    if not m:printerr("UNHANDLED ",kind);quit(2);return
+    # Native Things collision source: same mesh-specific convex/trimesh
+    # solid, or native .05-rounded trunk cylinder.
+    var radius={"pine":.30,"tall pine":.42,"leaning pine":.22,"blossom":.26,"leafy":.26,"willow":.36,"bamboo":.5,"snag":.2,"stump":.42}.get(kind,0.)
+    var sh:Shape3D
+    if radius>0.:
+     sh=CylinderShape3D.new();sh.radius=maxf(snappedf(radius*t.basis.x.length(),.05),.05);sh.height=4.
+     t=Transform3D(Basis.IDENTITY,t.origin+Vector3.UP*1.7)
+    else:
+     sh=m.create_trimesh_shape() if kind in ["crag","spire"] else m.create_convex_shape(true,false)
+    make_body(sh,t,"Authored_"+kind,8);solid_count+=1
+ mount_rail_guards()
+ for i in 3:await physics_frame
+ space=world.get_world_3d().direct_space_state
+ print("Native terrain cells ",cells," exact scatter solids ",solid_count," original guard strips ",guard_count)
+ var rows=[]
+ for z in range(-1160,-1012):
+  for x in range(-254,-82):
+   var f=floor_at(Vector2(x*.5,z*.5))
+   if not f.is_empty():rows.append([x*.5,z*.5,f.position.y,f.normal.y])
+ var sc=[]
+ for kind in native.strewn:
+  if kind not in ["pine","tall pine","leaning pine","crag","spire","boulder","slab","dry bush","snow bank","drift"]:continue
+  for row in native.strewn[kind]:
+   for item in row[2]:
+    var t:Transform3D=item[0]
+    if Rect2(-127,-580,86,74).has_point(Vector2(t.origin.x,t.origin.z)):sc.append([kind,t.origin.x,t.origin.y,t.origin.z,t.basis.x.length()])
+ FileAccess.open("res://site_map_middle_data.json",FileAccess.WRITE).store_string(JSON.stringify({"floor":rows,"scatter":sc}))
+ var route=scan_graph()
+ if route.is_empty():quit(1);return
+ for model in ["stiffles","larry"]:
+  var ok=await walk_route(model,route)
+  if not ok:quit(1);return
+ print("Body traversal complete. Native detached visual-gate test follows.")
+ await test_gate(route)
+ quit()

@@ -14,7 +14,7 @@ func _run()->void:
 	# Native glTF exporter preserves actual authored geometry transforms.
 	var doc:=GLTFDocument.new();var state:=GLTFState.new()
 	var err:=doc.append_from_scene(hall,state)
-	print("append ",err," optics ",hall._lit)
+	print("append ",err," optics ",hall._lit," stats ",hall.visual_batch_stats)
 	if err==OK:
 		err=doc.write_to_filesystem(state,"res://hall_review.glb")
 	print("write ",err)

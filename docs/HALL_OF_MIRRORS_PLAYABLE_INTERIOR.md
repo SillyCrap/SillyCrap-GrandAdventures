@@ -72,3 +72,7 @@ A separate native exhaustive test enumerated all 256 discrete mirror-angle
 combinations using the actual collider and tracing implementation. Exactly
 one configuration lit both receivers: [3, 1, 1, 1]. This complements the
 continuous physical Input-based solution (and is not itself movement QA).
+
+## Subsequent verified art revision
+
+The current source includes the stronger [art pass](HALL_OF_MIRRORS_ART_PASS.md), reusing exact Claude cave/rock, hand-authored mirror relief, stone/wood/architecture assets. 48/48 interior (all 256 optics states), exact 90 collision shape hashes unchanged and fresh standalone framed review 81/81. See [native site survey](HALL_OF_MIRRORS_SITE_SURVEY_DEC27.md) and [windy shadow clue](HIDDEN_DUNGEON_SMOKE_TRAIL.md). Main campaign activation and actual game hardware remain pending.

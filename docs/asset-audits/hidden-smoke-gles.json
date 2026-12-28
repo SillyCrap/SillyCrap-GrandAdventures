@@ -1,0 +1,37 @@
+{
+  "driver": "llvmpipe (LLVM 19.1.7, 256 bits)",
+  "api": "OpenGL ES 3.2 Mesa 25.0.7-2+deb13u1",
+  "egl": [
+    1,
+    5
+  ],
+  "source_sha256": "f5631a5e552fd58507bc76686dbc2ae1242314053b01e995da9b875252d6d3a4",
+  "kernel_sha256": "8e69db65c98ce9357e42496b56c20200eaba48482e7400d680e65a2c76781ab4",
+  "rows": [
+    {
+      "seed": 3.4,
+      "border_max": 0,
+      "alpha_max": 119,
+      "visible_fraction": 0.4112594039351852,
+      "temporal_changed_fraction": 0.6367549189814815,
+      "linear_mae": 0.000895762746497137
+    },
+    {
+      "seed": 23.0,
+      "border_max": 0,
+      "alpha_max": 163,
+      "visible_fraction": 0.5260100188078703,
+      "temporal_changed_fraction": 0.6382016782407407,
+      "linear_mae": 0.0009214549201595555
+    },
+    {
+      "seed": 72.5,
+      "border_max": 0,
+      "alpha_max": 163,
+      "visible_fraction": 0.5118769892939815,
+      "temporal_changed_fraction": 0.6646864149305556,
+      "linear_mae": 0.0008977595492986134
+    }
+  ],
+  "scope": "Exact shared fragment kernel on Mesa EGL GLES3, checker backdrop, not actual game/world rendered frame or native vertex path."
+}

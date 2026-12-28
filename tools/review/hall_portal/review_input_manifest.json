@@ -5,7 +5,7 @@
   "scripts/dungeons/shadow_portal.gd": "414db1dd7ff83cb4041d269cb76e6df13d8dc38828bd88d1c1e202c1dec01031",
   "shaders/dungeons/shadow_portal.gdshader": "f79e5f960084c366acd86a228663ed01e3609b19de606203662fa6da3eb5ebb1",
   "shaders/dungeons/gateway_shadow_vortex.gdshader": "fbfa25dbc5b4df68d4ae2bc61baa229814e08093c4e0ec4978aae203447c8edd",
-  "scripts/dungeons/hall_of_mirrors.gd": "7e1cde5eb06003a3641d3260a8a292c85174202061dcefe2ec6de56dc388f62c",
+  "scripts/dungeons/hall_of_mirrors.gd": "0ae51dd75207d59212ee4c9625ae5ba9478491a7f828c4156d08959e4e0efc3a",
   "dungeons/hall_of_mirrors.tscn": "cc11859b863fd90fbc034ebc6da819d359a44c93565db628ce8cd90a0c417bd9",
   "assets/models/kit/cliff_gate.glb": "2e60616d9e388f4c34ca9ad7efba355dfeea429e19417136add8cae902a677e0",
   "assets/models/kit/dock_gate.glb": "9ed56420036d56957f03e0838a2535f5a9fa6d317ce2ad63eef957b8ac525245",
@@ -17,5 +17,16 @@
   "assets/models/dungeons/hidden_paifang/hidden_paifang_albedo.png": "d17f49cfc647cabb1bf8798492ef6b8edb6219638038b305426c1890f0a8b60a",
   "assets/models/dungeons/hidden_paifang/hidden_paifang_metallic_roughness.png": "6ae954f45ada7c6ca7dfcbb42eacaa8aa47237af3c570602b2b4addfdd104650",
   "assets/models/dungeons/hidden_paifang/hidden_paifang_normal.png": "dd899300ac0fd4b7c7d20217492ac005b73c4b51c528e48c4aca167785c5ece3",
-  "scripts/dungeons/dungeon_catalog.gd": "3d02f63197a7c4335a115918675395ba9931be6d2e20db19a0cddbe887f07b5c"
+  "scripts/dungeons/dungeon_catalog.gd": "3d02f63197a7c4335a115918675395ba9931be6d2e20db19a0cddbe887f07b5c",
+  "assets/models/bog/cave_rock.res": "83df1a8df1884d225d08fea61119d84ca5114d67a80cdc164698c525954ea76d",
+  "assets/models/lantern/overhang.res": "405111b5bc4afc24f57e6d3dbd55e4908f8e5326ad7d7eb5355bb1ee3f4175af",
+  "assets/models/kit/base_stone.glb": "ebe63eae87ad3f77fa32866d2858ae78f695c2295b27ed715430843955d7b9c1",
+  "assets/models/kit/wall_stone.glb": "1663c94f356e93337a0526b48e7d23df77e94383205a9e6a313658d7ae7f81f8",
+  "assets/models/kit/bridge_stone.glb": "41297ffe330525e5ca3830ab1616ba3bbf65f753108a2b830288f9b479fdf92b",
+  "assets/textures/cloud_dock_stone/headwall_albedo.webp": "e12fca912a89074d099726f00c6bf4d0087e38e6354daf805ef293a5b2f84599",
+  "assets/textures/cloud_dock_stone/headwall_relief.webp": "374baa663f6cdc429542543f1dde8a2b6b16bdf42a8484c8953b16ec5196bcc7",
+  "assets/textures/cloud_dock_stone/footing_albedo.webp": "80e682b2a623767558043bc0b9fdd96e6169bed569da58ecb3027a5bb8b4113f",
+  "assets/textures/cloud_dock_stone/footing_normal.webp": "713e2d6419168299eb4a5065e3a3309e164211f30ea25e1a104c079b95ecb1dc",
+  "assets/textures/painted/planks.png": "40904ce573a804f9f5bf08614da5eca377895201d8f1916f2892c8a15334d861",
+  "assets/textures/painted/planks_n.png": "0c0f77acafa6cf05a37741b870530ed8ea05eb68bdda5a4cd188e7578dbcc9ac"
 }

@@ -1,0 +1,39 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS no default visible clue
+PASS survey candidate anchors valid
+PASS one draw surface per sparse anchor
+PASS wisp at exact authored anchor 0
+PASS bounded crossed geometry 0
+PASS no shadow or GI contribution 0
+PASS render-only local range 0
+PASS wisp at exact authored anchor 1
+PASS bounded crossed geometry 1
+PASS no shadow or GI contribution 1
+PASS render-only local range 1
+PASS wisp at exact authored anchor 2
+PASS bounded crossed geometry 2
+PASS no shadow or GI contribution 2
+PASS render-only local range 2
+PASS wisp at exact authored anchor 3
+PASS bounded crossed geometry 3
+PASS no shadow or GI contribution 3
+PASS render-only local range 3
+PASS wisp at exact authored anchor 4
+PASS bounded crossed geometry 4
+PASS no shadow or GI contribution 4
+PASS render-only local range 4
+PASS wisp at exact authored anchor 5
+PASS bounded crossed geometry 5
+PASS no shadow or GI contribution 5
+PASS render-only local range 5
+PASS outside clue is more subtle
+PASS all visuals disappear when disabled
+PASS activation restores only visuals
+PASS nonfinite input refused
+PASS absurd direction refused
+PASS invalid candidate leaves prior valid effect intact
+PASS valid reconfigure
+PASS deterministic seed and no duplicate visuals
+PASS no leaked render children after clear
+SMOKE TRAIL QA 36/36

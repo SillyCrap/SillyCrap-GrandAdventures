@@ -1,0 +1,14 @@
+extends Node3D
+func _ready():
+	var floor_=MeshInstance3D.new();var pm=PlaneMesh.new();pm.size=Vector2(36,24);floor_.mesh=pm;var snow=StandardMaterial3D.new();snow.albedo_color=Color(.78,.83,.89);snow.roughness=1.0;floor_.material_override=snow;add_child(floor_)
+	var ep=WorldEnvironment.new();var env=Environment.new();env.background_mode=Environment.BG_COLOR;env.background_color=Color(.65,.72,.82);env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR;env.ambient_light_color=Color(.94,.97,1.0);env.ambient_light_energy=0.8;ep.environment=env;add_child(ep)
+	var light=DirectionalLight3D.new();add_child(light);light.rotation_degrees=Vector3(-45,-18,0);light.light_energy=.6
+	var trail=load("res://scripts/dungeons/hidden_gate_smoke_trail.gd").new();add_child(trail);trail.configure(PackedVector3Array([Vector3(-5,.3,0),Vector3(0,.3,-.4),Vector3(6,.3,.6),Vector3(11,.3,1.0)]),3821)
+	var cam=Camera3D.new();add_child(cam);cam.position=Vector3(1.8,5.0,11.5);cam.look_at(Vector3(1.5,.3,0));cam.current=true
+	await get_tree().create_timer(2.0).timeout
+	await RenderingServer.frame_post_draw
+	var output=OS.get_cmdline_user_args()[0]
+	var image=get_viewport().get_texture().get_image();assert(image.save_png(output+"/smoke_native_1.png")==OK)
+	await get_tree().create_timer(3.4).timeout;await RenderingServer.frame_post_draw
+	assert(get_viewport().get_texture().get_image().save_png(output+"/smoke_native_2.png")==OK)
+	print("NATIVE SMOKE CAPTURE OK ",image.get_size());get_tree().quit(0)

@@ -25,3 +25,7 @@ Native **81/81** checks passed; see `docs/asset-audits/hall-active-review-native
 ## Remaining campaign activation
 
 Map survey and actual source checkout must establish a secluded valid later-route site (not the normal road, no fabricated waypoint). Use real Main/Game/Net player controllers, trained native capsule fit, individual camera, actual checkpoint recovery and save/network adapters; integrate host-only receipt policy and confirm tool recipes with owner, then full game and device checks. This review is already active and actually traversable; campaign activation or world placement is not claimed by it.
+
+
+## Art revision, same tested puzzle and portal
+The current review builder pins the exact [refined Hall source and donor art](HALL_OF_MIRRORS_ART_PASS.md), including the reused Claude rock and stone assets. A fresh rebuilt standalone input manifest, native import and full actual local/ENet test again passed 81/81; all 90 original collision shapes are unchanged. This replaces the old builder source fingerprint, not the unchanged production catalog or the user's saved games. The actual candidate [site survey](HALL_OF_MIRRORS_SITE_SURVEY_DEC27.md) and [black smoke clue](HIDDEN_DUNGEON_SMOKE_TRAIL.md) are still scoped source, not a live campaign site.

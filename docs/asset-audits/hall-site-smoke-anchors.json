@@ -1,0 +1,18 @@
+{
+  "status": "visual-only candidate, not placed or activated",
+  "site": "hall_of_mirrors",
+  "world_xyz": true,
+  "map_markers": false,
+  "collision": false,
+  "origin": [-61.75,89.79570007,-527.0],
+  "yaw_degrees": 240,
+  "floor_offset_m": 0.30,
+  "suggested_wisps": [
+    {"route_station":5,"world":[-91.5,98.08167725,-556.5],"native_floor":97.78167725,"route_lateral_m":2.5,"major_tree_rock_root_distance_m":10.727},
+    {"route_station":15,"world":[-87.0,101.16889648,-552.0],"native_floor":100.86889648,"route_lateral_m":2.5,"major_tree_rock_root_distance_m":5.160},
+    {"route_station":29,"world":[-80.0,99.85671692,-545.0],"native_floor":99.55671692,"route_lateral_m":2.5,"major_tree_rock_root_distance_m":2.806},
+    {"route_station":44,"world":[-74.5,92.12237244,-534.5],"native_floor":91.82237244,"route_lateral_m":2.121,"major_tree_rock_root_distance_m":1.553},
+    {"route_station":57,"world":[-66.5,90.81937866,-533.0],"native_floor":90.51937866,"route_lateral_m":2.5,"major_tree_rock_root_distance_m":8.131}
+  ],
+  "limitations":"Native floor ray samples and retained root distances only; real wind, fog, terrain silhouette line-of-sight, VFX volumes and live coexistence still need full Main tests."
+}

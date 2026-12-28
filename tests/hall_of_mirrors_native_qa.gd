@@ -55,6 +55,10 @@ func _run()->void:
 	root.add_child(actor);actor.position=hall.entry_position()+Vector3.UP*0.04
 	await ticks(12)
 	check(actor.is_on_floor(),"authored EntryMarker grounded")
+	var stats:Dictionary=hall.visual_batch_stats
+	print("VISUAL BATCH ",stats)
+	check(int(stats.instances_after)<int(stats.instances_before),"spatial material batches reduce actual mesh instances")
+	check(int(stats.triangles_before)==int(stats.triangles_after),"visual batching preserves all triangle counts")
 	check(hall.begin(1) and not hall.begin(2),"single owner acquired; second visitor busy")
 	check(not hall._open and hall._lit==[false,false],"unsolved native optics and physical gate shut")
 	var locked:=PhysicsRayQueryParameters3D.create(Vector3(0,1,27.3),Vector3(0,1,30),1)

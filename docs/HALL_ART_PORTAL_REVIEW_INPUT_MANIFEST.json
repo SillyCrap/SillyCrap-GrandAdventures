@@ -1,0 +1,181 @@
+{
+  "source": "Copied separate verified Hall portal review fixture + final art candidate; exact test used Godot 4.8 compatibility headless",
+  "files": {
+    "assets/models/bog/cave_rock.res": {
+      "sha256": "83df1a8df1884d225d08fea61119d84ca5114d67a80cdc164698c525954ea76d",
+      "bytes": 946413
+    },
+    "assets/models/dungeons/hidden_paifang/hidden_paifang.bin": {
+      "sha256": "32e18792c8bed027e0084270dfc25e0d9db19ad95ba58c791af55961bd292739",
+      "bytes": 10212744
+    },
+    "assets/models/dungeons/hidden_paifang/hidden_paifang.gltf": {
+      "sha256": "df39d0b65702fc912f3efc31a6713f34b0e0e15b2979443dcb4eaf97dce7dafe",
+      "bytes": 3430
+    },
+    "assets/models/dungeons/hidden_paifang/hidden_paifang_albedo.png": {
+      "sha256": "d17f49cfc647cabb1bf8798492ef6b8edb6219638038b305426c1890f0a8b60a",
+      "bytes": 8079238
+    },
+    "assets/models/dungeons/hidden_paifang/hidden_paifang_metallic_roughness.png": {
+      "sha256": "6ae954f45ada7c6ca7dfcbb42eacaa8aa47237af3c570602b2b4addfdd104650",
+      "bytes": 1655025
+    },
+    "assets/models/dungeons/hidden_paifang/hidden_paifang_normal.png": {
+      "sha256": "dd899300ac0fd4b7c7d20217492ac005b73c4b51c528e48c4aca167785c5ece3",
+      "bytes": 11179015
+    },
+    "assets/models/kit/base_stone.glb": {
+      "sha256": "ebe63eae87ad3f77fa32866d2858ae78f695c2295b27ed715430843955d7b9c1",
+      "bytes": 454604
+    },
+    "assets/models/kit/base_stone_Meshy_AI_Snowbound_Pagoda_Builder_Set_20261216_texture.jpg": {
+      "sha256": "22d16b1b43866b9630bd799aef815df6f2cda93ffcaf620018fa67df71b001b9",
+      "bytes": 385315
+    },
+    "assets/models/kit/boulders.glb": {
+      "sha256": "300ddcf3de70e7bf6fe01ddc36343a68a31ac3ded2828b1a60a2e2b5aa880800",
+      "bytes": 525736
+    },
+    "assets/models/kit/boulders_Meshy_AI_Snowbound_Village_Terrain_Set_20261216_texture.jpg": {
+      "sha256": "3cad096f9ad1234d54b02f05f3d437f4c0bfc4c70574e7c832a2830c7b8145bd",
+      "bytes": 371268
+    },
+    "assets/models/kit/boulders_boulders_0_normal.png": {
+      "sha256": "bf2c88ce5090803ef6ce83cb08cfc16344945eb7619f540b57e618d42b4698e7",
+      "bytes": 105141
+    },
+    "assets/models/kit/boulders_boulders_0_roughness.png": {
+      "sha256": "444bbc79db7a9d2cc69654ade989c3c002ff9ba31639e83fe56ace28b9138b13",
+      "bytes": 32192
+    },
+    "assets/models/kit/bridge_stone.glb": {
+      "sha256": "41297ffe330525e5ca3830ab1616ba3bbf65f753108a2b830288f9b479fdf92b",
+      "bytes": 464380
+    },
+    "assets/models/kit/bridge_stone_Meshy_AI_Winter_Stone_Path_Tileset_20261216_texture.jpg": {
+      "sha256": "9a1a11e521fbedd17dca4926d8d1d4eee961b7d047bff339bcb5d9cb921b8acd",
+      "bytes": 337514
+    },
+    "assets/models/kit/cliff_gate.glb": {
+      "sha256": "2e60616d9e388f4c34ca9ad7efba355dfeea429e19417136add8cae902a677e0",
+      "bytes": 655260
+    },
+    "assets/models/kit/cliff_gate_k_cliff_gorge.jpg": {
+      "sha256": "af1ab531c26e902871787dff863bf2824a7dbed00b8d34829437a8513a78f01d",
+      "bytes": 388021
+    },
+    "assets/models/kit/dock_gate.glb": {
+      "sha256": "9ed56420036d56957f03e0838a2535f5a9fa6d317ce2ad63eef957b8ac525245",
+      "bytes": 1218124
+    },
+    "assets/models/kit/dock_gate_k_docks.jpg": {
+      "sha256": "f96ba9ed8a4e0fb295ea09cafc74cd56e2115ac756354ae1262d112dd6349fc0",
+      "bytes": 421686
+    },
+    "assets/models/kit/wall_stone.glb": {
+      "sha256": "1663c94f356e93337a0526b48e7d23df77e94383205a9e6a313658d7ae7f81f8",
+      "bytes": 429896
+    },
+    "assets/models/kit/wall_stone_Meshy_AI_Snowbound_Pagoda_Builder_Set_20261216_texture.jpg": {
+      "sha256": "22d16b1b43866b9630bd799aef815df6f2cda93ffcaf620018fa67df71b001b9",
+      "bytes": 385315
+    },
+    "assets/models/lantern/overhang.res": {
+      "sha256": "405111b5bc4afc24f57e6d3dbd55e4908f8e5326ad7d7eb5355bb1ee3f4175af",
+      "bytes": 717125
+    },
+    "assets/textures/cloud_dock_stone/footing_albedo.webp": {
+      "sha256": "80e682b2a623767558043bc0b9fdd96e6169bed569da58ecb3027a5bb8b4113f",
+      "bytes": 68408
+    },
+    "assets/textures/cloud_dock_stone/footing_normal.webp": {
+      "sha256": "713e2d6419168299eb4a5065e3a3309e164211f30ea25e1a104c079b95ecb1dc",
+      "bytes": 375030
+    },
+    "assets/textures/cloud_dock_stone/headwall_albedo.webp": {
+      "sha256": "e12fca912a89074d099726f00c6bf4d0087e38e6354daf805ef293a5b2f84599",
+      "bytes": 55248
+    },
+    "assets/textures/cloud_dock_stone/headwall_relief.webp": {
+      "sha256": "374baa663f6cdc429542543f1dde8a2b6b16bdf42a8484c8953b16ec5196bcc7",
+      "bytes": 444930
+    },
+    "assets/textures/painted/planks.png": {
+      "sha256": "40904ce573a804f9f5bf08614da5eca377895201d8f1916f2892c8a15334d861",
+      "bytes": 289065
+    },
+    "assets/textures/painted/planks_n.png": {
+      "sha256": "0c0f77acafa6cf05a37741b870530ed8ea05eb68bdda5a4cd188e7578dbcc9ac",
+      "bytes": 125415
+    },
+    "assets/textures/painted/rock.png": {
+      "sha256": "7ee8a100327170a8bbf90f03090faddfbddf3da95a9caa7bbc9852fce047d2b4",
+      "bytes": 370165
+    },
+    "assets/textures/painted/rock_n.png": {
+      "sha256": "e5656335f8820d07db4c357f13966fde9b576297041ef3bba8a8cd312a1f7c14",
+      "bytes": 286237
+    },
+    "dungeons/hall_of_mirrors.tscn": {
+      "sha256": "cc11859b863fd90fbc034ebc6da819d359a44c93565db628ce8cd90a0c417bd9",
+      "bytes": 323
+    },
+    "project.godot": {
+      "sha256": "92108c0e62fd88ca63078aa58bf673ba9d9a6f391e318e4d4000c7100a03eb7b",
+      "bytes": 330
+    },
+    "review/framed_gateway_review.gd": {
+      "sha256": "8c5ff08c505209db16c5ef0f83d549a566aa31818be96030e85c30ff831995f7",
+      "bytes": 4472
+    },
+    "review/hall_portal_review.tscn": {
+      "sha256": "8a8cde80598fef79e6a0c7b4ac8ce79ea05ecacfc184ec6a13881dea2dffedb1",
+      "bytes": 177
+    },
+    "review/review_main.gd": {
+      "sha256": "d0abaf8c99bc4bf6b15c766915d64e1b12a7e9c9f5842732d66e140f082e5edb",
+      "bytes": 12174
+    },
+    "review/review_net_bridge.gd": {
+      "sha256": "3cf57c3a643c4ac80ee4908b7651ee714dd2c05010ae5be2193b27cb215f3563",
+      "bytes": 646
+    },
+    "scripts/dungeons/dungeon_catalog.gd": {
+      "sha256": "18d6b105081bbe3036a4d0b36645b35982509667a7adb4c1b094a083ddc93a6d",
+      "bytes": 2471
+    },
+    "scripts/dungeons/dungeon_entry_policy.gd": {
+      "sha256": "c6cb3d1277b168b21c65845cbf407418cc172a521ef325686ee1b2bfafb99d9c",
+      "bytes": 6744
+    },
+    "scripts/dungeons/dungeon_portal_controller.gd": {
+      "sha256": "f51af20795472c7b18a1a3a814773f9458689e90cc51785e094c995b00ea7056",
+      "bytes": 8545
+    },
+    "scripts/dungeons/dungeon_visit_ledger.gd": {
+      "sha256": "b557ab107adf30b99eb6ed4742235cdd4aa3e9b36b7093186d45f76193a19e4c",
+      "bytes": 4800
+    },
+    "scripts/dungeons/hall_of_mirrors.gd": {
+      "sha256": "0ae51dd75207d59212ee4c9625ae5ba9478491a7f828c4156d08959e4e0efc3a",
+      "bytes": 43929
+    },
+    "scripts/dungeons/shadow_portal.gd": {
+      "sha256": "414db1dd7ff83cb4041d269cb76e6df13d8dc38828bd88d1c1e202c1dec01031",
+      "bytes": 1822
+    },
+    "shaders/dungeons/gateway_shadow_vortex.gdshader": {
+      "sha256": "fbfa25dbc5b4df68d4ae2bc61baa229814e08093c4e0ec4978aae203447c8edd",
+      "bytes": 2732
+    },
+    "shaders/dungeons/shadow_portal.gdshader": {
+      "sha256": "f79e5f960084c366acd86a228663ed01e3609b19de606203662fa6da3eb5ebb1",
+      "bytes": 4446
+    },
+    "tests/hall_review_qa.gd": {
+      "sha256": "41b1d581b2e98869db8f31b89a24a3ccf67193e3e43313acbb7f12ffdbed87b3",
+      "bytes": 10797
+    }
+  }
+}
