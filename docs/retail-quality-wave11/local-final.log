@@ -1,0 +1,48 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS real stock
+PASS 65 earlier + two regional items
+PASS exact live folk model gomez
+PASS exact live folk model ram
+PASS native GLB spires_gomez_drifter_mantle
+PASS original bone chest
+PASS cosmetic only gomez_spires_drifter_mantle.glb
+PASS actual native PBR textures gomez_spires_drifter_mantle.glb
+PASS wrong selected character denied spires_gomez_drifter_mantle
+PASS remote buying rejected spires_gomez_drifter_mantle
+PASS actual other-SKU whole outlet closure
+PASS closure blocks purchase without payment
+PASS gold only purchase spires_gomez_drifter_mantle
+PASS permanent sold-out own spires_gomez_drifter_mantle
+PASS seat ownership private spires_gomez_drifter_mantle
+PASS native paired bone mounting spires_gomez_drifter_mantle
+PASS actual clip moves attachment spires_gomez_drifter_mantle
+PASS free remote equip removal spires_gomez_drifter_mantle
+PASS free equip again spires_gomez_drifter_mantle
+PASS only selected character catalogue spires_gomez_drifter_mantle
+PASS native GLB jade_ram_garden_clogs
+PASS original bone hoof.L
+PASS original bone hoof.R
+PASS cosmetic only ram_jade_garden_clog_left.glb
+PASS actual native PBR textures ram_jade_garden_clog_left.glb
+PASS cosmetic only ram_jade_garden_clog_right.glb
+PASS actual native PBR textures ram_jade_garden_clog_right.glb
+PASS wrong selected character denied jade_ram_garden_clogs
+PASS remote buying rejected jade_ram_garden_clogs
+PASS gold only purchase jade_ram_garden_clogs
+PASS permanent sold-out own jade_ram_garden_clogs
+PASS seat ownership private jade_ram_garden_clogs
+PASS native paired bone mounting jade_ram_garden_clogs
+PASS native rest shoe lowest above original sole: 0.01000059675425
+PASS native rest shoe lowest above original sole: 0.01000056322664
+PASS actual clip moves attachment jade_ram_garden_clogs
+PASS free remote equip removal jade_ram_garden_clogs
+PASS free equip again jade_ram_garden_clogs
+PASS only selected character catalogue jade_ram_garden_clogs
+PASS save roundtrip both exact owned items
+PASS native network validation for 67 items
+PASS map consumable depletes
+PASS map replenishes permanent own unchanged
+PASS exact Folk migration adds all new stock
+PASS existing closure survives migration
+RETAIL WAVE11 SCOPED 45/45 actual models, real wardrobe/stock + Game methods; instrumented Board, not full Main.

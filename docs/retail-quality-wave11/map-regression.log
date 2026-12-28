@@ -1,0 +1,35 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+MAP_ONLY_PASS no free pickups even with every former anchor resident present
+MAP_ONLY_PASS new campaign cannot track without a purchase
+MAP_ONLY_PASS story callback grants no usable paper or credit
+MAP_ONLY_PASS story callbacks never grant stock
+MAP_ONLY_PASS story-only old save has no newly minted paper
+MAP_ONLY_PASS seat purchase authority 1
+MAP_ONLY_PASS seat purchase authority 2
+MAP_ONLY_PASS seat purchase authority 3
+MAP_ONLY_PASS seat purchase authority 4
+MAP_ONLY_PASS seat purchase authority 5
+MAP_ONLY_PASS foreign seat cannot buy
+MAP_ONLY_PASS purchases create only buyer stock
+MAP_ONLY_PASS purchased guide selects real available target
+MAP_ONLY_PASS guide consumes one purchase and points to quest
+MAP_ONLY_PASS physical guide exists for owning seat
+MAP_ONLY_PASS same selection spends nothing
+MAP_ONLY_PASS another seat cannot spend stocked owner's paper
+MAP_ONLY_PASS save keeps exact purchase ledger, usable count and paid guide
+MAP_ONLY_PASS new story flags do not enlarge purchase-only restore allowance
+MAP_ONLY_PASS put away clears guide without refund
+MAP_ONLY_PASS restored purchase stock bounded by paid credits, not story mask
+MAP_ONLY_PASS valid previously held old stock survives once; unknown ID rejected
+MAP_ONLY_PASS legacy recorded allowance stays fixed despite new story discoveries
+MAP_ONLY_PASS grandfathered held paper remains usable
+MAP_ONLY_PASS migration never respawns any old anchor
+MAP_ONLY_PASS pre-correction per-seat held inventory preserves ownership
+MAP_ONLY_PASS repeat load never creates new paper
+MAP_ONLY_PASS exact existing LAN wire validates legal historical pickup record
+MAP_ONLY_PASS exact existing LAN wire rejects fictitious historic IDs
+MAP_ONLY_PASS LAN projection remains valid without any free pickup history
+MAP_ONLY_PASS guest cannot mint or save host stock
+MAP_ONLY_PASS guest projection cannot spawn free pickups
+MAP_ONLY_FINISH 32 passed / 0 failed

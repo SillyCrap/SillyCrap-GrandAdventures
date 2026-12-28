@@ -1,0 +1,28 @@
+Extensions: writing cache failed ([Errno 30] Read-only file system: '[read-only Blender config]').
+Info: Saved "gomez_spires_drifter_mantle_master.blend"
+ART gomez_spires_drifter_mantle triangles 2848 materials 7
+ERROR Draco mesh compression is not available because library could not be found at /usr/bin/4.3/python/lib/python3.13/site-packages/libextern_draco.so
+00:12:50 | INFO: Starting glTF 2.0 export
+00:12:50 | INFO: Extracting primitive: Draped rear shoulder travel mantle mesh
+00:12:50 | INFO: Primitives created: 7
+00:12:50 | INFO: Finished glTF 2.0 export in 0.10432767868041992 s
+
+Extensions: writing cache failed ([Errno 30] Read-only file system: '[read-only Blender config]').
+Info: Saved "ram_jade_garden_clog_left_master.blend"
+ART ram_jade_garden_clog_left triangles 3792 materials 6
+00:12:51 | INFO: Starting glTF 2.0 export
+00:12:51 | INFO: Extracting primitive: Carved lacquer garden clog open sole mesh
+00:12:51 | INFO: Primitives created: 6
+00:12:51 | INFO: Finished glTF 2.0 export in 0.09035491943359375 s
+
+Extensions: writing cache failed ([Errno 30] Read-only file system: '[read-only Blender config]').
+Info: Saved "ram_jade_garden_clog_right_master.blend"
+ART ram_jade_garden_clog_right triangles 3792 materials 6
+00:12:51 | INFO: Starting glTF 2.0 export
+00:12:51 | INFO: Extracting primitive: Carved lacquer garden clog open sole mesh
+00:12:51 | INFO: Primitives created: 6
+00:12:51 | INFO: Finished glTF 2.0 export in 0.08525705337524414 s
+
+Blender 4.3.2
+
+Blender quit
