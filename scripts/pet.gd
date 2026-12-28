@@ -335,9 +335,9 @@ func setup(kind, player_prefix: String) -> void:
 		model = (load(rig_path) as PackedScene).instantiate()
 	if def.get("folk", false):
 		model.scale = Vector3.ONE * float(def.get("height", 1.0))   # the folk are made 1 m tall
-	# Measure these two before adding cosmetic geometry. Even a long fur
+	# Measure the travellers before adding cosmetic geometry. Even a long fur
 	# tuft must not shift the actor origin or change the gameplay collider.
-	var traveller := who in ["gomez","belton"]
+	var traveller := who in ["gomez","belton","ram"]
 	if traveller:
 		_fit_model()
 	if traveller or who == "ralph":

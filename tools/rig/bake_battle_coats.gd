@@ -3,7 +3,7 @@ extends SceneTree
 ## Rebuild from the native bodies only. Never sample a fitted or dressed instance.
 const OUT := "res://assets/models/folk/coat/"
 const TRAVELLERS := ["gomez","belton"]
-const COUNTS := {"gomez":385,"belton":235,"bear":530,"pom_eye":590,"general_pom_kai":305}
+const COUNTS := {"ram":275,"gomez":385,"belton":235,"bear":530,"pom_eye":590,"general_pom_kai":305}
 var rng := RandomNumberGenerator.new()
 
 func _initialize() -> void:
@@ -11,13 +11,14 @@ func _initialize() -> void:
 		quit(2)
 		return
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
+	var granny := "--granny" in OS.get_cmdline_user_args()
 	var new_pair := "--travellers" in OS.get_cmdline_user_args()
-	for key in (TRAVELLERS if new_pair else ["bear","ralph"]):
+	for key in (["ram"] if granny else TRAVELLERS if new_pair else ["bear","ralph"]):
 		if not fitted_body(key):
 			push_error("Incompatible "+key)
 			quit(1)
 			return
-	for key in (TRAVELLERS if new_pair else ["bear","pom_eye","general_pom_kai"]):
+	for key in (["ram"] if granny else TRAVELLERS if new_pair else ["bear","pom_eye","general_pom_kai"]):
 		if not bake(key):
 			push_error("Cannot bake "+key)
 			quit(1)
@@ -47,10 +48,11 @@ func fitted_body(key: String) -> bool:
 		if j<0:return false
 		var expected := body.skin.get_bind_pose(j)
 		var exported := fitted.skin.get_bind_pose(k)
-		# Blender's leaf-bone round trip introduces up to 1.3e-5
-		# basis drift on the two toes. Always bind to the original skin.
+		# Blender round-trips the toe pads and Granny's leg chains with
+		# up to 1.54e-5 basis drift. Always bind to the original skin.
 		var matches := expected.is_equal_approx(exported)
-		if key=="gomez" and names[j].begins_with("toe_pad."):
+		var leg := key=="ram" and names[j].get_slice(".",0) in ["thigh","shin","foot","hoof"]
+		if leg or (key=="gomez" and names[j].begins_with("toe_pad.")):
 			matches = expected.origin.is_equal_approx(exported.origin)
 			for axis in 3:
 				matches = matches and expected.basis[axis].distance_to(exported.basis[axis]) < .00002
@@ -107,6 +109,11 @@ func cloth_shapes(key:String, a:Array, pixels:Image, surface:int)->Array:
 			var ends := smoothstep(.068,.112,absf(v.x))*(1.-smoothstep(.145,.176,absf(v.x)))
 			var face := smoothstep(.065,.10,v.z)*(1.-smoothstep(.145,.19,v.z))
 			w = ends*face*smoothstep(.51,.561,v.y)*(1.-smoothstep(.582,.742,v.y))*smoothstep(.23,.51,col.g)
+		elif key=="ram":
+			# The quilted hem sits off-center above her staggered hooves.
+			var edge := Vector2(v.x-.092,v.z+.126).length()
+			w = smoothstep(.15,.204,edge)*smoothstep(.272,.321,v.y)*(1.-smoothstep(.359,.461,v.y))
+			w *= 1.-smoothstep(.093,.135,v.z)
 		elif key=="gomez":
 			# The hanging coat flares either side of the staggered knees.
 			var flare := maxf(absf(v.x),-v.z)
@@ -146,6 +153,9 @@ func cloth_shapes(key:String, a:Array, pixels:Image, surface:int)->Array:
 				offsets[i] = w*(Vector3(.042,.013*signf(v.x),0.) if mode==0 else .045*out+Vector3.UP*.032)
 			elif key=="belton":
 				offsets[i] = w*(Vector3(.009,.013*signf(v.x-.05),0.) if mode==0 else Vector3(0.,.024,.012))
+			elif key=="ram":
+				var out := Vector3(v.x-.092,0.,v.z+.126).normalized()
+				offsets[i] = w*(Vector3(.022,.008*signf(out.x),0.) if mode==0 else .023*out+Vector3.UP*.017)
 			elif key=="ralph":
 				var out := Vector3(v.x,0.,v.z+.048).normalized()
 				offsets[i] = w*(Vector3(.018,.006*signf(v.x),0.) if mode==0 else .024*out+Vector3.UP*.012)
@@ -171,6 +181,15 @@ func strongest(row: PackedFloat32Array) -> int:
 
 func allowed(key:String, p:Vector3, joint:String, color:Color)->bool:
 	var tail := joint.begins_with("tail")
+	if key=="ram":
+		# Short cream fleece at the temples, cheeks and sock tops.
+		# Exclude the red hood, horn curls, lenses and muzzle.
+		if color.g<.38 or color.g<.73*color.r:return false
+		if joint.begins_with("hoof."):return p.y>.064 and p.y<.127
+		if joint!="head" or p.z<.138 or p.z>.292:return false
+		var side := absf(p.x+.013)
+		if p.y>.89:return side<.102 and p.y<.959 and p.z>.183
+		return p.y>.697 and p.y<.86 and side>.085 and side<.15 and p.z<.262
 	if key=="gomez":
 		if tail:return p.x<-.144 and p.z<-.163
 		if joint=="head":
@@ -195,7 +214,7 @@ func allowed(key:String, p:Vector3, joint:String, color:Color)->bool:
 
 func bake(key:String)->bool:
 	rng.seed=17293+int(COUNTS[key])
-	var file := key+".glb" if key=="bear" or key in TRAVELLERS else "snow_enemies/"+key+"/"+key+".gltf"
+	var file := key+".glb" if key in ["bear","ram"] or key in TRAVELLERS else "snow_enemies/"+key+"/"+key+".gltf"
 	var source = load("res://assets/models/folk/"+file).instantiate()
 	var body := source.find_children("*","MeshInstance3D",true,false)[0] as MeshInstance3D
 	var mesh := body.mesh as ArrayMesh
@@ -203,7 +222,7 @@ func bake(key:String)->bool:
 	for i in body.skin.get_bind_count(): names.append(body.skin.get_bind_name(i))
 	var pixels: Image = mesh.surface_get_material(0).albedo_texture.get_image()
 	if pixels.is_compressed() and pixels.decompress()!=OK: return false
-	if key=="bear" or key in TRAVELLERS: mesh = load(OUT+key+"_hide.res") as ArrayMesh
+	if key in ["bear","ram"] or key in TRAVELLERS: mesh = load(OUT+key+"_hide.res") as ArrayMesh
 	var a := mesh.surface_get_arrays(0)
 	var p:PackedVector3Array=a[Mesh.ARRAY_VERTEX]
 	var n:PackedVector3Array=a[Mesh.ARRAY_NORMAL]
@@ -222,6 +241,7 @@ func bake(key:String)->bool:
 	var faces:=PackedInt32Array()
 	var used:={}
 	var cell:=.022 if key=="bear" else .037 if key=="pom_eye" else .019
+	if key=="ram":cell=.009
 	if key in TRAVELLERS:cell=.013 if key=="gomez" else .011
 	# Don't plant a fixed lock on independently animated eyelids, corrective
 	# facial shapes, or loose cloth. Allow less travel than the root inset.
@@ -251,6 +271,7 @@ func bake(key:String)->bool:
 		var length:=cell*rng.randf_range(1.22,2.24)
 		var sweep:=Vector3(signf(p[i].x)*.38,-1.,-.55)
 		if joint.begins_with("tail"):sweep=Vector3(.16,.75,-.4)
+		if key=="ram":length*=.68
 		if key=="belton" and not joint.begins_with("tail"):length*=.59
 		if key=="gomez" and joint=="head":sweep=Vector3(signf(p[i].x-.076),-.46,-.65)
 		if joint.begins_with("ear") or (key=="bear" and p[i].y>.94):sweep.y=1.
@@ -299,7 +320,7 @@ func bake(key:String)->bool:
 	var half := PackedInt32Array()
 	for j in range(0,faces.size(),18): half.append_array(faces.slice(j,j+9))
 	var lods := {.012:half}
-	if key in TRAVELLERS:
+	if key in TRAVELLERS or key=="ram":
 		# Narrow to a single tapered blade on every other root before
 		# the distance cutoff. Keep the original animated tips.
 		var far := PackedInt32Array()

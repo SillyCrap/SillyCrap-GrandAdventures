@@ -34,7 +34,7 @@ static func _matches(mesh: ArrayMesh, part: MeshInstance3D) -> bool:
 
 
 static func install(model: Node3D, owner_actor: CharacterBody3D, species: String) -> bool:
-	if species not in ["ralph","bear","gomez","belton","pom_eye","general_pom_kai"]:
+	if species not in ["ralph","bear","gomez","belton","ram","pom_eye","general_pom_kai"]:
 		return false
 	var rigs := model.find_children("*","Skeleton3D",true,false)
 	if rigs.size()!=1: return false
@@ -42,7 +42,7 @@ static func install(model: Node3D, owner_actor: CharacterBody3D, species: String
 	if sk.has_node("CastMaterials"):return true
 	var hide_mesh: ArrayMesh
 	var fur_mesh: ArrayMesh
-	if species in ["ralph","bear","gomez","belton"]:
+	if species in ["ralph","bear","gomez","belton","ram"]:
 		hide_mesh = load(DIR+species+"_hide.res") as ArrayMesh
 	if species!="ralph":
 		fur_mesh = load(DIR+species+"_coat.res") as ArrayMesh

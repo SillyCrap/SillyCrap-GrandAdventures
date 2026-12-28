@@ -20,6 +20,7 @@ TRAVELLERS = {
 }
 SOURCES = {
     **TRAVELLERS,
+    'ram': '174af54a15c26d533a0e313fa215a3cec14f2588eb20fd65ff53bb991216a8ba',
     'bear': 'a850a903d67c10526a8d9daba72a17495822abb7680f8c9ae21cbcd8adb4a227',
     'ralph': '4ccde847b43261bda2b7df493ee70eb05f66e581a61c161ea993c4780fec3a43',
 }
@@ -239,10 +240,13 @@ def clean_print(v,n,u,w,f,key):
     # Remove the loose triangular fin and *both* sides of zero-thickness
     # doubled faces. Keeping either side would introduce open edges.
     keep = np.ones(len(f),bool)
-    keep[6347 if key=='gomez' else 6299] = False
-    if key=='gomez':
-        # These are the two four-face edges of the pinned collar scan.
-        for a,b in [(2408,2413),(3143,3160)]:
+    fins = {'gomez':[6347], 'belton':[6299], 'ram':[2950,6104]}
+    keep[fins[key]] = False
+    if key in ('gomez','ram'):
+        # Four-face edges of the two pinned scans. The last two on the
+        # hood share a tip, so resolve the chain from the outside inwards.
+        pairs = [(2408,2413),(3143,3160)] if key=='gomez' else [(1430,1434),(1886,1891),(1875,1886)]
+        for a,b in pairs:
             points[a] = (points[a]+points[b])*.5
             tri[tri==b] = a
         keep &= np.diff(np.sort(tri,axis=1),axis=1).min(1)>0
@@ -251,7 +255,7 @@ def clean_print(v,n,u,w,f,key):
     tri, f = tri[keep], f[keep]
     # Pinched corners: two closed fans touch at just one vertex. Give
     # each its own center with a sub-millimeter inset into its own fan.
-    for a in ([2408,3143] if key=='gomez' else [3119]):
+    for a in {'gomez':[2408,3143],'belton':[3119],'ram':[943,2963]}[key]:
         rows,cols = np.where(tri==a)
         links = {tri[r,(c+1)%3]:r for r,c in zip(rows,cols)}
         while links:
@@ -270,6 +274,11 @@ def clean_print(v,n,u,w,f,key):
                 tri[fan] = faces
                 points = np.vstack([points,points[a]+unit(away)*.0007])
 
+    pinned = np.zeros(len(points),bool)
+    if key=='ram':
+        # Preserve hooves, grip surfaces, nose bridge and facial detail.
+        x,y,z = points.T
+        pinned = (y<.14)|(y>.70)|((np.abs(x)>.11)&(z>.066)&(y>.30))
     # Collapse needle triangles in disjoint neighborhoods. Only contract
     # short edges with two common neighbors. Preserve orientation, high
     # curvature and the artist's separate UVs on both sides of a cut.
@@ -291,7 +300,7 @@ def clean_print(v,n,u,w,f,key):
             if lengths[i,k]>.008 or (aspect[i]<6. and lengths[i,k]>.0024):
                 continue
             a,b = tri[i,k],tri[i,(k+1)%3]
-            if a in busy or b in busy:continue
+            if pinned[a] or pinned[b] or a in busy or b in busy:continue
             left = set(tri[list(around[a])].ravel())
             right = set(tri[list(around[b])].ravel())
             shared = around[a]&around[b]
@@ -314,6 +323,7 @@ def clean_print(v,n,u,w,f,key):
     # Ease nearly collinear slivers away from their longest edge. A tiny
     # offset is enough to keep the face from flipping when a cuff bends.
     budget = np.full(len(points),.00125)
+    budget[pinned] = 0.
     rings = [[] for _ in points]
     for i,t in enumerate(tri):
         for a in t:
@@ -527,6 +537,49 @@ def fit_traveller(key, v, n, u, w, f, names, rig):
     return v,n,u,skin[ids],f
 
 
+def fit_granny(v,n,u,w,f,names):
+    v,n,u,w,f = clean_print(v,n,u,w,f,'ram')
+    p,ids = np.unique(v,axis=0,return_inverse=True)
+    ids = ids.ravel()
+    skin = np.zeros((len(p),len(names)))
+    np.add.at(skin,ids,w)
+    skin /= skin.sum(1,keepdims=True)
+    x,y,z = p.T
+    # The scan assigned the frog closures and center of the quilted coat
+    # to the cane forearm. Return them to the waist before smoothing the
+    # sleeve transition. Keep the painted grip and hoof anchors untouched.
+    waist = smooth(.29,.407,y)*(1.-smooth(.545,.665,y))
+    waist *= (1.-smooth(.045,.147,x))*smooth(-.17,-.078,x)
+    waist *= (1.-smooth(.096,.137,z))
+    chest = smooth(.464,.589,y)
+    pelvis = 1.-smooth(.381,.50,y)
+    skin *= 1.-waist[:,None]
+    for name,amount in [('hips',pelvis),('chest',chest),('spine',1.-pelvis-chest)]:
+        skin[:,names.index(name)] += waist*amount
+    # Diffuse across actual edges (never by proximity through the sleeve).
+    # Inverse-length weighting treats close neighbors at a pleat as one.
+    tri = ids[f]
+    a,b = tri.ravel(),tri[:,[1,2,0]].ravel()
+    weight = 1./np.maximum(.006,np.linalg.norm(p[a]-p[b],axis=1))
+    weight /= np.bincount(a,weights=weight)[a]
+    free = smooth(.133,.245,y)*(1.-smooth(.59,.755,y))
+    free *= 1.-smooth(.012,.45,skin[:,[names.index(j) for j in
+                   ('hand_chime.L','hand_cane.R','hoof.L','hoof.R','head','jaw')]].sum(1))
+    for _ in range(24):
+        avg = np.zeros_like(skin)
+        np.add.at(avg,a,skin[b]*weight[:,None])
+        skin += .54*free[:,None]*(avg-skin)
+    # Restore a small hip bias at the low hem directly under the cane cuff.
+    rim = .1*(1.-smooth(.365,.425,y))*smooth(.09,.163,x)*smooth(.32,.37,y)
+    rim *= smooth(.012,.061,z)*(1.-smooth(.092,.120,z))
+    skin *= 1.-rim[:,None]
+    skin[:,names.index('hips')] += rim
+    cut = np.argsort(-skin,axis=1,kind='stable')[:,4:]
+    np.put_along_axis(skin,cut,0.,axis=1)
+    skin /= skin.sum(1,keepdims=True)
+    return v,n,u,skin[ids],f
+
+
 def export_body(source, dest, key):
     data = source.read_bytes()
     if source.resolve()==dest.resolve() or hashlib.sha256(data).hexdigest()!=SOURCES[key]:
@@ -558,7 +611,9 @@ def export_body(source, dest, key):
         np.add.at(w,(np.arange(len(p))[:,None],read('JOINTS_'+k)),read('WEIGHTS_'+k))
     v,n,u = p,read('NORMAL'),read('TEXCOORD_0')
     f = read('indices').reshape(-1,3).astype(int)
-    if key in TRAVELLERS:
+    if key == 'ram':
+        v,n,u,w,f = fit_granny(v,n,u,w,f,names)
+    elif key in TRAVELLERS:
         v,n,u,w,f = fit_traveller(key,v,n,u,w,f,names,rig)
     elif key == 'ralph':
         v,n,u,w,f = rebuild(v,n,u,w,f,names)
@@ -633,5 +688,5 @@ def bear_weights(v,f,w,names):
 if __name__ == '__main__':
     out = Path(sys.argv[sys.argv.index('--')+1])
     out.mkdir(exist_ok=True,parents=True)
-    for key in (TRAVELLERS if '--travellers' in sys.argv else ['ralph','bear']):
+    for key in (['ram'] if '--granny' in sys.argv else TRAVELLERS if '--travellers' in sys.argv else ['ralph','bear']):
         export_body(Path('assets/models/folk')/(key+'.glb'),out/(key+'_fitted.glb'),key)

@@ -15,7 +15,7 @@ func surface(a,key:String) -> void:
 	var mesh:ArrayMesh=mat.body.mesh
 	var hair:ArrayMesh=mat.coat.mesh
 	var skin:Skin=mat.body.skin
-	var count := 27 if dog else 26
+	var count: int = {"gomez":27,"belton":26,"ram":25}[key]
 	check(sk.get_bone_count()==count and skin.get_bind_count()==count,key+" all joints retained")
 	check(mat.body.get_active_material(0)!=null,key+" original artwork")
 	check(mat.body.skin==mat.coat.skin and mat.coat.get_node(mat.coat.skeleton)==sk,key+" shared skeleton")
@@ -28,9 +28,9 @@ func surface(a,key:String) -> void:
 	check(is_equal_approx(a.body_h,original.size.y*scale),key+" original collider height")
 	check(a.model.position.is_equal_approx(-Vector3(center.x,original.position.y,center.z)*scale),key+" original center")
 	source.free()
-	check(mesh.get_blend_shape_count()==3 and hair.get_blend_shape_count()==3,key+" material, expression and fur modes")
-	check(mesh.surface_get_array_index_len(0)<3*(8479 if dog else 7795),key+" lighter base topology")
-	check(hair.surface_get_array_index_len(0)==9*(385 if dog else 235),key+" tuft count")
+	check(mesh.get_blend_shape_count()==(2 if key=="ram" else 3) and hair.get_blend_shape_count()==3,key+" material, expression and fur modes")
+	check(mesh.surface_get_array_index_len(0)<3*int({"gomez":8479,"belton":7795,"ram":7380}[key]),key+" lighter base topology")
+	check(hair.surface_get_array_index_len(0)==9*int({"gomez":385,"belton":235,"ram":275}[key]),key+" tuft count")
 	check(hair._surfaces[0].get("lods",[]).size()==4,key+" two reduced hair levels")
 	check(mat.coat.visibility_range_end==(13. if mat.FINE.lite else 25.),key+" platform cutoff")
 	var data:=mesh.surface_get_arrays(0)
@@ -58,13 +58,13 @@ func surface(a,key:String) -> void:
 			total+=w
 			valid=valid and bind<count and bind>=0 and w>=0.
 			seam=seam and joints[j*stride+k]==bind and is_equal_approx(weights[j*stride+k],w)
-			if not dog and skin.get_bind_name(bind)==&"jiggle" and w>0.:
+			if key=="belton" and skin.get_bind_name(bind)==&"jiggle" and w>0.:
 				valid=valid and v.y>.13 and v.y<=.211 and absf(v.x+.067)<.042 and absf(v.z+.139)<.044
 				if w>.9:moving+=1
 		valid=valid and absf(total-1.)<.00024
 	check(valid,key+" valid normalized weights and localized details")
 	check(seam,key+" coincident UV splits stay together")
-	if not dog:check(moving>=14,"pendulum has a weighted core")
+	if key=="belton":check(moving>=14,"pendulum has a weighted core")
 	var directed := {}
 	var closed:=true
 	for i in range(0,faces.size(),3):
@@ -105,7 +105,7 @@ func pair(a,b,key:String) -> void:
 	for i in 120:other.step(1./60.,Vector3.ZERO,Vector3.ZERO,0.,0.)
 	check(other._cloth.length()<.001 and other._fur.length()<.001,key+" materials settle")
 	var far=load("res://scripts/far_animation_rest.gd").new()
-	var ctl=rig(a).get_node("TravellerMotion")
+	var ctl=rig(a).get_node("GrannyMotion" if key=="ram" else "TravellerMotion")
 	far.suspend(a,a.model)
 	check(not ctl.active and not m.active,key+" no offscreen work when suspended")
 	far.resume(a)

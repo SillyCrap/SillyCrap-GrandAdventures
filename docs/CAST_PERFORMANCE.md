@@ -73,3 +73,23 @@ godot --headless --fixed-fps 60 -s tests/frog_dog_gait_qa.gd
 ```
 
 Check a side view of the crossing cuff and nose ring, a rear view on a sudden stop and landing, and the paw spacing at the fire. The automated checks cover the imported shell, bindings, spring limits, independent seats, rest suspension, clip timing and collision dimensions. They run in isolated scenes.
+
+## Ordinary Granny Ram
+
+The town and player rigs keep the same 25 controls, proportions, paint and three separate prop meshes. The fitted body removes the two fins, repairs the pinches under the hood and gives coincident UV seams matching weights. The coat closures now follow the waist instead of dragging across the body with the cane. The body goes from 7,380 to 7,302 triangles. The 275 short wool tufts add 825 triangles up close, with two cheaper distance levels and the existing platform cutoff. The quilted hem has two independent deformation modes.
+
+The NPC listens when her existing chime event fires. Wind and hook acceleration swing the hanging section while its knot stays in the hand. Only the local visual simulation reads the ring count. It never emits sound or changes the shop, quest, attack, dodge or network state. The head and ears anticipate the cane sweep and rebound at contact. The glasses trail the nose bridge. The elbow corrects the fidget and right pivot when the tip dips below the rig's floor. This uses the actual cane rim and keeps the hand on the grip. It does not solve contact against arbitrary terrain.
+
+Rebuild only Granny from the project root with the same versions as above. Keep the intermediate GLB local.
+
+```sh
+blender --background --factory-startup --python-exit-code 1 --python tools/blender/fit_cast_bodies.py -- fitted_tmp --granny
+godot --headless --editor --import
+godot --headless -s tools/rig/bake_battle_coats.gd -- --write --granny
+godot --headless --fixed-fps 60 -s tests/granny_motion_qa.gd
+LIGHT_WORLD=1 godot --headless --fixed-fps 60 -s tests/granny_motion_qa.gd
+godot --headless --fixed-fps 60 -s tests/roster_moves_qa.gd
+SNOW_ROSTER_MODEL=ram godot --headless --fixed-fps 60 -s tests/snow_enemy_playable_roster_qa.gd
+```
+
+For visual review, follow the cuff and front coat seams through the largest swings, then check the chime and cane from the side during a right pivot. Some stretch remains where the original print joins the sleeve and coat. Check contact on uneven terrain in gameplay.
