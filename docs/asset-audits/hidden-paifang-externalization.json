@@ -1,0 +1,74 @@
+{
+  "scope": "Exact lossless standard glTF URI externalization, original GLB preserved",
+  "source_glb_sha256": "ad4c42477d78c6033ccb8cffbe8827db31fb8ba2ec90e00e31a691e0df75a9d7",
+  "source_glb_bytes": 31128228,
+  "geometry_bytes": 10212744,
+  "geometry_sha256": "32e18792c8bed027e0084270dfc25e0d9db19ad95ba58c791af55961bd292739",
+  "unchanged_fields": [
+    "asset",
+    "scene",
+    "scenes",
+    "nodes",
+    "materials",
+    "meshes",
+    "textures",
+    "accessors",
+    "samplers"
+  ],
+  "image_extraction": {
+    "hidden_paifang_normal.png": {
+      "bytes": 11179015,
+      "sha256": "dd899300ac0fd4b7c7d20217492ac005b73c4b51c528e48c4aca167785c5ece3",
+      "original_buffer_view": {
+        "buffer": 0,
+        "byteLength": 11179015,
+        "byteOffset": 10212744
+      }
+    },
+    "hidden_paifang_albedo.png": {
+      "bytes": 8079238,
+      "sha256": "d17f49cfc647cabb1bf8798492ef6b8edb6219638038b305426c1890f0a8b60a",
+      "original_buffer_view": {
+        "buffer": 0,
+        "byteLength": 8079238,
+        "byteOffset": 21391760
+      }
+    },
+    "hidden_paifang_metallic_roughness.png": {
+      "bytes": 1655025,
+      "sha256": "6ae954f45ada7c6ca7dfcbb42eacaa8aa47237af3c570602b2b4addfdd104650",
+      "original_buffer_view": {
+        "buffer": 0,
+        "byteLength": 1655025,
+        "byteOffset": 29471000
+      }
+    }
+  },
+  "files": {
+    "hidden_paifang.bin": {
+      "bytes": 10212744,
+      "sha256": "32e18792c8bed027e0084270dfc25e0d9db19ad95ba58c791af55961bd292739",
+      "base64_bytes": 13616992
+    },
+    "hidden_paifang.gltf": {
+      "bytes": 3430,
+      "sha256": "df39d0b65702fc912f3efc31a6713f34b0e0e15b2979443dcb4eaf97dce7dafe",
+      "base64_bytes": 4576
+    },
+    "hidden_paifang_albedo.png": {
+      "bytes": 8079238,
+      "sha256": "d17f49cfc647cabb1bf8798492ef6b8edb6219638038b305426c1890f0a8b60a",
+      "base64_bytes": 10772320
+    },
+    "hidden_paifang_metallic_roughness.png": {
+      "bytes": 1655025,
+      "sha256": "6ae954f45ada7c6ca7dfcbb42eacaa8aa47237af3c570602b2b4addfdd104650",
+      "base64_bytes": 2206700
+    },
+    "hidden_paifang_normal.png": {
+      "bytes": 11179015,
+      "sha256": "dd899300ac0fd4b7c7d20217492ac005b73c4b51c528e48c4aca167785c5ece3",
+      "base64_bytes": 14905356
+    }
+  }
+}

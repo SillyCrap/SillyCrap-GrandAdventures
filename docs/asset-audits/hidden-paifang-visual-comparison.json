@@ -1,0 +1,14 @@
+{
+  "scope": "Pixel comparison of two actual Blender Cycles renders (same scene/camera/lights/VFX, source architecture replaced only with exact final GLB reimport); offline authoring, not live engine.",
+  "resolution": [
+    1400,
+    1010
+  ],
+  "full_frame_mae": 0.009902926161885262,
+  "architectural_rectangles_mae": 0.018570885062217712,
+  "architectural_rectangles_p95": 0.05882352590560913,
+  "sha256": {
+    "Framed-Gateway-Shadow-Fog-Review.png": "d08ca6a4fad4b76522d576895bf9ec299ab7874883f8c30858e6e3f481b20085",
+    "HiddenPaifang_BakedReimport.png": "06857dc07bfbc2b12771a1f083616b281670c5cea0093a115285386d0f47c285"
+  }
+}

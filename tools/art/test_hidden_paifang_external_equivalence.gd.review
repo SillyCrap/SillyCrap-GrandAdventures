@@ -1,0 +1,88 @@
+extends SceneTree
+var checks := 0
+var failures := 0
+func _initialize() -> void:
+	call_deferred("_run")
+func check(ok: bool, description: String) -> void:
+	checks += 1
+	if not ok:
+		failures += 1
+		push_error("FAIL: " + description)
+	else:
+		print("PASS: ",description)
+func load_mesh(path: String) -> MeshInstance3D:
+	var doc := GLTFDocument.new()
+	var state := GLTFState.new()
+	var err := doc.append_from_file(path,state)
+	check(err == OK,"GLTFDocument import "+path)
+	if err != OK:
+		return null
+	var gate := doc.generate_scene(state)
+	root.add_child(gate)
+	var instances := gate.find_children("*","MeshInstance3D",true,false)
+	check(instances.size()==1,"exactly one mesh "+path)
+	if instances.size()!=1:
+		return null
+	return instances[0] as MeshInstance3D
+func compare_texture(src: Texture2D, ext: Texture2D, label: String) -> void:
+	check(src != null and ext != null,label+" textures present")
+	if src == null or ext == null:
+		return
+	var a := src.get_image()
+	var b := ext.get_image()
+	check(a != null and b != null,label+" readable native decoded pixel images")
+	if a == null or b == null:
+		return
+	var size_ok := a.get_size()==Vector2i(4096,4096) and b.get_size()==Vector2i(4096,4096)
+	check(size_ok,label+" 4096x4096")
+	check(a.get_format()==b.get_format(),label+" same native pixel format "+str(a.get_format()))
+	check(a.has_mipmaps()==b.has_mipmaps(),label+" same mipmap state")
+	check(a.get_data()==b.get_data(),label+" byte-exact native decoded image pixels ("+str(a.get_data().size())+" bytes)")
+func _run() -> void:
+	var src := load_mesh("res://HiddenPaifang_StoneStructure.glb")
+	var ext := load_mesh("res://hidden_paifang/hidden_paifang.gltf")
+	if src == null or ext == null:
+		quit(1)
+		return
+	check(src.mesh.get_surface_count()==1 and ext.mesh.get_surface_count()==1,"one surface in both")
+	check(src.global_transform==ext.global_transform,"exact scene transform")
+	check(src.mesh.get_aabb()==ext.mesh.get_aabb(),"exact local mesh AABB")
+	var a := src.mesh.surface_get_arrays(0)
+	var b := ext.mesh.surface_get_arrays(0)
+	for idx in [Mesh.ARRAY_VERTEX,Mesh.ARRAY_NORMAL,Mesh.ARRAY_TANGENT,Mesh.ARRAY_TEX_UV,Mesh.ARRAY_TEX_UV2,Mesh.ARRAY_INDEX]:
+		check(a[idx] == b[idx],"exact mesh array "+str(idx)+" size "+str(a[idx].size()))
+	check(a[Mesh.ARRAY_INDEX].size()==361500 and a[Mesh.ARRAY_VERTEX].size()==156549,"exact approved topology counts")
+	var m1 := src.mesh.surface_get_material(0) as StandardMaterial3D
+	var m2 := ext.mesh.surface_get_material(0) as StandardMaterial3D
+	check(m1 != null and m2 != null,"both imported as native StandardMaterial3D")
+	if m1 == null or m2 == null:
+		quit(1)
+		return
+	check(m1.normal_enabled and m2.normal_enabled,"both normal maps enabled")
+	check(m1.albedo_color==m2.albedo_color and m1.roughness==m2.roughness and m1.metallic==m2.metallic and m1.roughness_texture_channel==m2.roughness_texture_channel and m1.metallic_texture_channel==m2.metallic_texture_channel and m1.normal_scale==m2.normal_scale,"same native PBR settings")
+	compare_texture(m1.albedo_texture,m2.albedo_texture,"albedo")
+	compare_texture(m1.roughness_texture,m2.roughness_texture,"metallic roughness")
+	compare_texture(m1.normal_texture,m2.normal_texture,"normal")
+	var aabb := ext.global_transform * ext.mesh.get_aabb()
+	print("External asset bounds in metres ",aabb)
+	var core := StaticBody3D.new()
+	root.add_child(core)
+	core.global_transform=ext.global_transform
+	var col := CollisionShape3D.new()
+	col.shape=ext.mesh.create_trimesh_shape()
+	core.add_child(col)
+	await physics_frame
+	await physics_frame
+	var space := root.world_3d.direct_space_state
+	var clear := 0
+	for x in range(-5,6):
+		for y in range(5,16):
+			var q := PhysicsRayQueryParameters3D.create(Vector3(x*.2,y*.2,2.4),Vector3(x*.2,y*.2,-2.4))
+			q.hit_back_faces=true
+			if space.intersect_ray(q).is_empty():
+				clear+=1
+	check(clear==121,"external glTF physical aperture rays "+str(clear)+"/121")
+	var qside := PhysicsRayQueryParameters3D.create(Vector3(2.02,2.,2.4),Vector3(2.02,2.,-2.4))
+	check(not space.intersect_ray(qside).is_empty(),"positive pillar control ray")
+	print("EXTERNAL GLTF EQUIVALENCE ",checks-failures,"/",checks," checks passed; no world placement")
+	quit(0 if failures==0 else 1)

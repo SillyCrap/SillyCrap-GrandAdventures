@@ -1,0 +1,21 @@
+21:04:15 | INFO: Data are loaded, start creating Blender stuff
+21:04:15 | INFO: Blender create Mesh node Cube
+21:04:16 | INFO: glTF import finished in 0.78s
+{
+  "Main original dock tiled curled eave derivative": {
+    "matched": 46488,
+    "total": 46488
+  },
+  "Side original cliff roof derivative": {
+    "matched": 13170,
+    "total": 13170
+  },
+  "Side original cliff roof derivative.001": {
+    "matched": 13170,
+    "total": 13170
+  }
+}
+Blender 4.3.2
+Read blend: "<review>/gate-art-review/Framed-Gateway-Shadow-Fog-Master.blend"
+
+Blender quit

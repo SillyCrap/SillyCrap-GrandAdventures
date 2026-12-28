@@ -1,0 +1,97 @@
+{
+  "bytes": 31128228,
+  "triangle_count": 120500,
+  "vertices": 156549,
+  "attributes": {
+    "POSITION": 0,
+    "NORMAL": 1,
+    "TEXCOORD_0": 2,
+    "TEXCOORD_1": 3,
+    "TANGENT": 4
+  },
+  "material": "HiddenPaifang_BakedStoneSnow",
+  "bounds_min": [
+    -0.2837657630443573,
+    -0.09418763220310211,
+    -1.3712143898010254
+  ],
+  "bounds_max": [
+    8.590923309326172,
+    5.27000093460083,
+    1.8200000524520874
+  ],
+  "embedded_pbr": {
+    "base": {
+      "image": "HiddenPaifang_BaseColor",
+      "size": [
+        4096,
+        4096
+      ],
+      "mode": "RGB",
+      "byte_length": 8079238,
+      "texcoord": 0,
+      "extrema": [
+        [
+          0,
+          232
+        ],
+        [
+          0,
+          241
+        ],
+        [
+          0,
+          249
+        ]
+      ]
+    },
+    "roughness": {
+      "image": "HiddenPaifang_Roughness",
+      "size": [
+        4096,
+        4096
+      ],
+      "mode": "RGB",
+      "byte_length": 1655025,
+      "texcoord": 0,
+      "extrema": [
+        [
+          255,
+          255
+        ],
+        [
+          0,
+          224
+        ],
+        [
+          255,
+          255
+        ]
+      ]
+    },
+    "normal": {
+      "image": "HiddenPaifang_Normal",
+      "size": [
+        4096,
+        4096
+      ],
+      "mode": "RGB",
+      "byte_length": 11179015,
+      "texcoord": 0,
+      "extrema": [
+        [
+          9,
+          253
+        ],
+        [
+          1,
+          255
+        ],
+        [
+          0,
+          255
+        ]
+      ]
+    }
+  }
+}

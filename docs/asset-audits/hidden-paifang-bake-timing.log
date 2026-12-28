@@ -1,0 +1,5 @@
+selected 354 physical architecture objects
+atlas created 76986 76256 273012
+bake BaseColor elapsed 17.24 bytes 8079238
+bake Roughness elapsed 15.34 bytes 1790094
+bake Normal elapsed 13.71 bytes 11179015

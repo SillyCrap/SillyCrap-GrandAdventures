@@ -1,0 +1,41 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS: GLTFDocument import res://HiddenPaifang_StoneStructure.glb
+PASS: exactly one mesh res://HiddenPaifang_StoneStructure.glb
+PASS: GLTFDocument import res://hidden_paifang/hidden_paifang.gltf
+PASS: exactly one mesh res://hidden_paifang/hidden_paifang.gltf
+PASS: one surface in both
+PASS: exact scene transform
+PASS: exact local mesh AABB
+PASS: exact mesh array 0 size 156549
+PASS: exact mesh array 1 size 156549
+PASS: exact mesh array 2 size 626196
+PASS: exact mesh array 4 size 156549
+PASS: exact mesh array 5 size 156549
+PASS: exact mesh array 12 size 361500
+PASS: exact approved topology counts
+PASS: both imported as native StandardMaterial3D
+PASS: both normal maps enabled
+PASS: same native PBR settings
+PASS: albedo textures present
+PASS: albedo readable native decoded pixel images
+PASS: albedo 4096x4096
+PASS: albedo same native pixel format 4
+PASS: albedo same mipmap state
+PASS: albedo byte-exact native decoded image pixels (50331648 bytes)
+PASS: metallic roughness textures present
+PASS: metallic roughness readable native decoded pixel images
+PASS: metallic roughness 4096x4096
+PASS: metallic roughness same native pixel format 4
+PASS: metallic roughness same mipmap state
+PASS: metallic roughness byte-exact native decoded image pixels (50331648 bytes)
+PASS: normal textures present
+PASS: normal readable native decoded pixel images
+PASS: normal 4096x4096
+PASS: normal same native pixel format 4
+PASS: normal same mipmap state
+PASS: normal byte-exact native decoded image pixels (50331648 bytes)
+External asset bounds in metres [P: (-4.437099, -0.004188, -1.251214), S: (8.874689, 5.364189, 3.191215)]
+PASS: external glTF physical aperture rays 121/121
+PASS: positive pillar control ray
+EXTERNAL GLTF EQUIVALENCE 37/37 checks passed; no world placement

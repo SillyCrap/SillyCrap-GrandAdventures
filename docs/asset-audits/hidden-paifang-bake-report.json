@@ -1,0 +1,48 @@
+{
+  "scope": "Visual-only static structure; no VFX/placement/activation or production collision",
+  "resolution": 4096,
+  "vertices": 76986,
+  "polygons": 76256,
+  "source_uv_roof_objects": [
+    [
+      "Side original cliff roof derivative",
+      13170
+    ],
+    [
+      "Side original cliff roof derivative.001",
+      13170
+    ],
+    [
+      "Main roof seating beam",
+      384
+    ],
+    [
+      "Wing roof seating beam",
+      384
+    ],
+    [
+      "Wing roof seating beam.001",
+      384
+    ]
+  ],
+  "uv_layers": [
+    "BakeUV",
+    "SourceUV"
+  ],
+  "bounds_min_m": [
+    -4.437098979949951,
+    -1.940000057220459,
+    -0.004187628626823425
+  ],
+  "bounds_max_m": [
+    4.4375901222229,
+    1.2512143850326538,
+    5.360001087188721
+  ],
+  "sha256": {
+    "HiddenPaifang_StoneStructure.glb": "ad4c42477d78c6033ccb8cffbe8827db31fb8ba2ec90e00e31a691e0df75a9d7",
+    "HiddenPaifang_BaseColor.png": "d17f49cfc647cabb1bf8798492ef6b8edb6219638038b305426c1890f0a8b60a",
+    "HiddenPaifang_Normal.png": "dd899300ac0fd4b7c7d20217492ac005b73c4b51c528e48c4aca167785c5ece3",
+    "HiddenPaifang_Roughness.png": "bc3cd73ad7fdc83555d3854594a01da7dc38011c551dcd2bfab9de8039e14d44"
+  }
+}
