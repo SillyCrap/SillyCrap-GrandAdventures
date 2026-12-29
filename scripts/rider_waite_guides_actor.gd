@@ -2,6 +2,8 @@ extends Npc
 ## Named, nonblocking dimensional information guides. Scoped estate verification passed;
 ## assembled-world device and co-op regression still required.
 const PLAN=preload("res://scripts/rider_waite_guide_plan.gd")
+const MARTY=preload("res://scripts/story/marty_disturbance_state.gd")
+const QUEST_SEATS=preload("res://scripts/quest_carrier_seats.gd")
 var spec:Dictionary={}
 var line_index:=0
 var last_visitor_id:=0
@@ -69,7 +71,12 @@ func _think(_dt:float)->Vector3:
 	var already_greeted:bool=last_visitor_id==visitor.get_instance_id()
 	if PLAN.offer(to_visitor.length(),already_greeted,speech.speaking(),clock,next_line):
 		var before:int=speech.revision
-		say(PLAN.line(spec,line_index),true)
+		var text:=PLAN.line(spec,line_index)
+		if spec.id==MARTY.MARTY_ID:
+			var campaign=get_tree().root.get_node_or_null("Main")
+			var owner:=QUEST_SEATS.owner(campaign,visitor) if is_instance_valid(campaign) and campaign.get("players") is Array else 0
+			if owner>0:text=MARTY.dialogue_for(Game.marty_disturbance.row(owner).stage,line_index)
+		say(text,true)
 		if speech.revision>before:
 			line_index+=1
 			last_visitor_id=visitor.get_instance_id()

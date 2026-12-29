@@ -10,6 +10,7 @@ const ART=preload("res://scripts/story/marty_disturbance_trace.gd")
 const APPROACH_DISTANCE:=13.
 const LEAVE_DISTANCE:=19.
 const TRACE_RANGE:=2.6
+const TRACE_POINT:=SITE.PREPARED_POINT
 const SOLID:=1|8
 var main:Node
 var _seen:Dictionary={}
@@ -80,8 +81,24 @@ func _trace_interested()->bool:
 		var row:Dictionary=_local_guest_row() if main.guest else Game.marty_disturbance.row(pl.slot)
 		if row.stage!=STATE.STAGE_ACCEPTED:continue
 		var p:Vector3=pl.pet.global_position
-		if Vector2(p.x,p.z).distance_to(SITE.PREPARED_POINT)<(LEAVE_DISTANCE if is_instance_valid(_trace) else APPROACH_DISTANCE):return true
+		if Vector2(p.x,p.z).distance_to(TRACE_POINT)<(LEAVE_DISTANCE if is_instance_valid(_trace) else APPROACH_DISTANCE):return true
 	return false
+
+## Terrain-support recheck only: the mounting survey has already certified
+## actual empty geometry. Godot Pet bodies are also on SOLID layer 1, so
+## exclude only real current Main Pet RIDs from this downward support ray.
+## Otherwise a player standing over the visual could falsely retire it.
+func _native_trace_support()->Dictionary:
+	if not _trace_at.is_finite() or not is_instance_valid(main.get("level")):return {}
+	var world:World3D=main.level.get_world_3d()
+	if world==null:return {}
+	var bodies:Array[RID]=[]
+	for p in main.all_pets():
+		if is_instance_valid(p) and p is Pet and p.is_inside_tree() and not p.is_queued_for_deletion() and p.get_world_3d()==world:bodies.append(p.get_rid())
+	var a:=Vector3(TRACE_POINT.x,_trace_at.y+4.,TRACE_POINT.y)
+	var b:=Vector3(TRACE_POINT.x,_trace_at.y-5.,TRACE_POINT.y)
+	var ray:=PhysicsRayQueryParameters3D.create(a,b,1,bodies)
+	return world.direct_space_state.intersect_ray(ray)
 
 func _update_trace(dt:float)->void:
 	# Do not force-load terrain, or survey/instantiate a distant creature.
@@ -93,7 +110,7 @@ func _update_trace(dt:float)->void:
 		return
 	if is_instance_valid(_trace):
 		# Native terrain can stream out or change. A cold/wrong support cancels.
-		var hit:=SITE.floor_at(main.level,SITE.PREPARED_POINT,_trace_at.y)
+		var hit:=_native_trace_support()
 		if not SITE._lower_floor(main.level,hit) or absf(Vector3(hit.position).y-_trace_at.y)>.08:
 			_clear_trace()
 			return
@@ -104,7 +121,7 @@ func _update_trace(dt:float)->void:
 	_site_retry=1.0
 	if not is_instance_valid(main.get("level")) or not is_instance_valid(main.get("exploration_map")):return
 	if not SITE.valid_level(main.level,main.exploration_map):return
-	var row:=SITE.inspect_pocket(main.level,main.exploration_map,SITE.PREPARED_POINT,TRACE_BOUNDS)
+	var row:=SITE.inspect_pocket(main.level,main.exploration_map,TRACE_POINT,TRACE_BOUNDS)
 	_trace_survey_result=row.duplicate(true)
 	# The small surveyed shoulder can hold residue only, not a battle.
 	if row.get("placement_ready",false)!=true or not row.get("at") is Vector3:return

@@ -10,7 +10,7 @@ const STAGE_REPORTED := 3
 const QUEST_ID := "marty_dimensional_disturbance"
 ## Keep the field objective pending until native actual Main return and
 ## continuous walking are re-certified; acceptance/journal still work.
-const TRACE_SITE_ACTIVE := false
+const TRACE_SITE_ACTIVE := true
 const GUIDE_LINES := [
 	"Something is tearing at our world. Five creatures are slipping through from other dimensions.",
 	"Help me work out the disturbances so we can repair them. Press Interact to take the case.",

@@ -1,0 +1,48 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+CITY GUILD BLOCKS 64 connected compounds 14 accessible stairs 6
+GOLDEN_ROUTE fitted from (-192.1502, 192.7757, -777.4478) and (-211.0685, 172.0, -904.4068)
+NIU SITE PASS actual quest runtime mounted through real Main
+NIU SITE PASS actual Marty at original authentic workstation
+NIU SITE PASS unaccepted quest absent from journal
+NIU SITE PASS ordinary remote interact at spawn does not accept Marty
+NIU SITE PASS P1 physically walks actual courtyard to Marty
+NIU SITE PASS P1 fresh mapped Interact accepts only own quest
+NIU SITE PASS accepted quest and five owner-location clues visible
+NIU SITE PASS acceptance grants no economy, checkpoint or Tarot state
+NIU SITE PASS repeat talk never grants evidence
+MARTY ACTUAL TEAM RESERVE radius 6.54827547073364 tested 1331 failures/reasons { "public_road": 145, "native_lower_floor_missing_or_steep": 649, "footprint_occupied": 24, "broken_or_steep_footprint": 9, "public_checkpoint": 406, "ordinary_dusty_tent": 6, "ordinary_goat_shrine": 82, "settlement_footprint": 10 } feasible []
+NIU SITE PASS native arena geometry survey grants no capture or portal
+MARTY CURRENT LEGACY RETURN { "return_ready": true, "portal_ready": false, "site": "lantern_town", "pads": [(6.15, 1.040696, 2.45), (3.15, 1.058325, 2.45), (3.15, 1.048321, 3.98), (4.65, 1.042438, 3.98), (6.15, 1.030976, 3.98)], "center": (4.0, 0.5, 2.0) }
+MARTY CURRENT RETURN OWNER @Area3D@269 (4.0, 0.0, 2.0) (4.0, 0.5, 2.0) [(6.15, 1.040696, 2.45), (3.15, 1.058325, 2.45), (3.15, 1.048321, 3.98), (4.65, 1.042438, 3.98), (6.15, 1.030976, 3.98)]
+NIU SITE PASS existing old LanternTown five-pad return remains valid
+NIU SITE PASS live actual native west shoulder floor
+NIU SITE route graph 2835
+NIU SITE PASS native body-width old-spawn route (no fabricated teleport/path)
+MARTY TRACE ROUTE 69 (6.3, 0.032308, 3.5) -> (-25.9, -2.028943, -11.9)
+ERROR: Resource file not found: res://assets/models/folk/mayor_chuanshan_Meshy_AI_Mayor_Chuanshan_20261224_texture.png (expected type: Texture2D)
+   at: _load (core/io/resource_loader.cpp:325)
+ERROR: Can't load dependency: 'res://assets/models/folk/mayor_chuanshan_Meshy_AI_Mayor_Chuanshan_20261224_texture.png'.
+   at: parse_variant (core/io/resource_format_binary.cpp:440)
+ERROR: Failed loading resource: res://.godot/imported/mayor_chuanshan.glb-87ece747fc89d09a8a4573f20a6451fc.scn.
+   at: _load (core/io/resource_loader.cpp:317)
+ERROR: Failed loading resource: res://assets/models/folk/mayor_chuanshan.glb.
+   at: _load (core/io/resource_loader.cpp:317)
+NIU SITE PASS P1 physically walks all native route waypoints to trace
+NIU SITE FAIL physical noncollision residue appears at reverified shoulder, not capture actor
+NIU SITE PASS physical trace grants no economy, checkpoint or Tarot state
+NIU SITE FAIL P1 physically records own Niuhu residue; P2 untouched
+NIU SITE FAIL repeat trace interaction cannot fake report or capture
+NIU SITE PASS P1 walks back from trace to original route
+NIU SITE PASS P1 physically returns across the authentic courtyard
+NIU SITE PASS report grants no economy, checkpoint or Tarot state
+NIU SITE FAIL P1 reports real evidence only; capture/stabilization remains unresolved
+NIU SITE FAIL real game wallet serializes accepted investigation stage
+NIU SITE PASS P1 no false dungeon tool or Jui reward
+NIU SITE PASS P2 no false dungeon tool or Jui reward
+NIU SITE PASS Marty did not alter Tarot
+NIU SITE PASS actual gameplay save succeeds
+NIU SITE FAIL actual save reload restores only P1's reported stage
+NIU SITE PASS old save wallet missing quest defaults safely
+NIU SITE PASS strict bounded private wire rejects extra fields/floats/fake capture
+MARTY ACTUAL MAIN SUMMARY 24/30
