@@ -1,0 +1,158 @@
+EARLY PRE-AUTOLOAD NATIVE TEST FAILURE — exact original raw log excerpts; complete 5.4MB repetitive error trace retained in disposable QA source, SHA256 below
+315bbfc70c75aaf31d35b386b06b9bfa9dd4f833528e624a991d7d47a375e7aa
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+SCRIPT ERROR: Compile Error: Identifier not found: Game
+          at: GDScript::reload (res://scripts/props/honey.gd:31)
+SCRIPT ERROR: Compile Error: Identifier not found: Game
+          at: GDScript::reload (res://scripts/props/honey_drop.gd:55)
+SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
+          at: GDScript::reload (res://scripts/honey_collectible_save.gd:0)
+SCRIPT ERROR: Compile Error: Identifier not found: Game
+          at: GDScript::reload (res://scripts/props/gold_nugget.gd:83)
+SCRIPT ERROR: Compile Error: Identifier not found: Wind
+          at: GDScript::reload (res://scripts/pet.gd:2310)
+SCRIPT ERROR: Compile Error: Identifier not found: Game
+          at: GDScript::reload (res://scripts/narrator.gd:183)
+SCRIPT ERROR: Compile Error: Identifier not found: Wind
+          at: GDScript::reload (res://scripts/world/bog_sneeze.gd:155)
+SCRIPT ERROR: Compile Error: Identifier not found: Sfx
+          at: GDScript::reload (res://scripts/npc.gd:611)
+SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
+          at: GDScript::reload (res://scripts/visual/ralph_motion.gd:0)
+SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
+          at: GDScript::reload (res://scripts/face_pose.gd:0)
+SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
+          at: GDScript::reload (res://scripts/props/dolphin_expression.gd:0)
+SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
+          at: GDScript::reload (res://scripts/sky_dolphins.gd:0)
+SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
+          at: GDScript::reload (res://scripts/town_ext.gd:0)
+SCRIPT ERROR: Compile Error: Identifier not found: Wind
+          at: GDScript::reload (res://scripts/props/jui_jui.gd:313)
+SCRIPT ERROR: Compile Error: Identifier not found: Game
+          at: GDScript::reload (res://scripts/touch_controls.gd:62)
+SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
+          at: GDScript::reload (res://scripts/speech.gd:0)
+SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
+          at: GDScript::reload (res://scripts/props/dolphin_ferry.gd:0)
+SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
+          at: GDScript::reload (res://scripts/ridge.gd:0)
+SCRIPT ERROR: Compile Error: Identifier not found: Wind
+          at: GDScript::reload (res://scripts/dock_harbor_art.gd:371)
+SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
+          at: GDScript::reload (res://scripts/goat_shrine.gd:0)
+SCRIPT ERROR: Compile Error: Identifier not found: Sfx
+          at: GDScript::reload (res://scripts/folk.gd:771)
+SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
+          at: GDScript::reload (res://scripts/props/mine_bee.gd:0)
+SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
+          at: GDScript::reload (res://scripts/jade_mine.gd:0)
+SCRIPT ERROR: Compile Error: Identifier not found: Game
+          at: GDScript::reload (res://scripts/props/campfire.gd:19)
+SCRIPT ERROR: Compile Error: Identifier not found: Game
+          at: GDScript::reload (res://scripts/police_counter_service.gd:151)
+SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
+          at: GDScript::reload (res://scripts/two_spoons_station.gd:0)
+SCRIPT ERROR: Compile Error: Identifier not found: Game
+          at: GDScript::reload (res://scripts/net_coop.gd:2040)
+SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
+          at: GDScript::reload (res://scripts/dev_tarot_test_actor.gd:0)
+SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
+          at: GDScript::reload (res://scripts/tarot_mansion_boss.gd:0)
+SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
+          at: GDScript::reload (res://scripts/tarot_mansion_pickup.gd:0)
+SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
+          at: GDScript::reload (res://scripts/scary_mansion.gd:0)
+SCRIPT ERROR: Compile Error: Identifier not found: Sfx
+          at: GDScript::reload (res://scripts/trail_markets.gd:149)
+SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
+          at: GDScript::reload (res://scripts/level.gd:0)
+SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
+          at: GDScript::reload (res://scripts/terrain.gd:0)
+SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
+          at: GDScript::reload (res://scripts/contact_snow.gd:0)
+SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
+          at: GDScript::reload (res://scripts/valley.gd:0)
+SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
+          at: GDScript::reload (res://scripts/honey_bog.gd:0)
+SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
+          at: GDScript::reload (res://scripts/wind_fx.gd:0)
+SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
+          at: GDScript::reload (res://scripts/props/weed_field.gd:0)
+SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
+          at: GDScript::reload (res://scripts/alf_farm.gd:0)
+SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
+          at: GDScript::reload (res://scripts/visual/strata.gd:0)
+SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
+          at: GDScript::reload (res://scripts/visual/spires_gorge.gd:0)
+SCRIPT ERROR: Compile Error: Identifier not found: Wind
+          at: GDScript::reload (res://scripts/wind_bell_fortress.gd:1124)
+SCRIPT ERROR: Compile Error: Identifier not found: Sfx
+          at: GDScript::reload (res://scripts/ridge_main_street.gd:274)
+SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
+          at: GDScript::reload (res://scripts/snowy_ridge_outpost.gd:0)
+SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
+          at: GDScript::reload (res://scripts/high_mountain.gd:0)
+SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
+          at: GDScript::reload (res://scripts/paths.gd:0)
+SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
+          at: GDScript::reload (res://scripts/jade_bores.gd:0)
+SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
+          at: GDScript::reload (res://scripts/weather.gd:0)
+SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
+          at: GDScript::reload (res://scripts/save_game.gd:0)
+SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
+          at: GDScript::reload (res://scripts/mats.gd:0)
+SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
+          at: GDScript::reload (res://scripts/visual/closed_room.gd:0)
+SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
+          at: GDScript::reload (res://scripts/snow_city_guild_block.gd:0)
+SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
+          at: GDScript::reload (res://scripts/snow_city.gd:0)
+SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
+          at: GDScript::reload (res://scripts/story/fengxi_tabletop_mirror_review.gd:0)
+SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
+          at: GDScript::reload (res://tests/fengxi_tabletop_mirror_review_qa.gd:0)
+ERROR: Failed to load script "res://tests/fengxi_tabletop_mirror_review_qa.gd" with error "Compilation failed".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:50)
+SCRIPT ERROR: Cannot call method 'lock' on a null value.
+          at: Mats._cached (res://scripts/mats.gd:16)
+          GDScript backtrace (most recent call first):
+              [0] _cached (res://scripts/mats.gd:16)
+              [1] painted (res://scripts/mats.gd:64)
+              [2] stone_texture (res://scripts/mats.gd:137)
+              [3] _build_ground (res://scripts/story/fengxi_tabletop_mirror_review.gd:89)
+              [4] build (res://scripts/story/fengxi_tabletop_mirror_review.gd:59)
+              [5] run (res://tests/fengxi_tabletop_mirror_review_qa.gd:124)
+SCRIPT ERROR: Cannot call method 'lock' on a null value.
+          at: Mats._cached (res://scripts/mats.gd:16)
+          GDScript backtrace (most recent call first):
+              [0] _cached (res://scripts/mats.gd:16)
+              [1] stone_texture (res://scripts/mats.gd:139)
+--- omitted repeated original material-lock/null error backtraces ---
+              [3] build (res://scripts/story/fengxi_tabletop_mirror_review.gd:63)
+              [4] run (res://tests/fengxi_tabletop_mirror_review_qa.gd:124)
+FENGXI TABLETOP PASS authentic mountain and city-derived distinct giant-table board mounts
+FENGXI TABLETOP PASS review only; genuine Fengxi model exists, no actor/device/capture
+FENGXI TABLETOP PASS recognizable original city 59 authentic individual guild blocks and 11 source roads
+FENGXI TABLETOP PASS all four distinct authored original city plaza identities reproduced at correct scale
+FENGXI TABLETOP PASS actual separate review camera environment and four dramatic local light pools, no ordinary global environment
+FENGXI TABLETOP PASS actual source centres/rotations and 923 genuine original native guild structure colliders
+FENGXI TABLETOP PASS actual original chair and honey jar meshes imported at huge furniture scale
+FENGXI TABLETOP PASS native giant furniture actual measured heights 72.0 and 23.0m
+FENGXI TABLETOP PASS moving giant dice outside playfield, no fake props obstructing movement
+FENGXI TABLETOP PASS exact source terrain elevations at 858 board samples
+FENGXI TABLETOP PASS actual native triangulated board surface 838 samples, maximum delta 0.00018882751465
+FENGXI TABLETOP PASS actual closed side containment 0
+FENGXI TABLETOP PASS actual closed side containment 1
+FENGXI TABLETOP PASS actual closed side containment 2
+FENGXI TABLETOP PASS actual closed side containment 3
+FENGXI TABLETOP PASS actual native flying-player ceiling containment
+FENGXI TABLETOP PASS actual copied eastern shoulder counterpart native full hero envelope
+FENGXI TABLETOP FAIL proposed lower market eight-meter combat reserve body-clear 159/197
+FENGXI TABLETOP PASS all 88 translated original connector vertices and quarter edges fit prior measured genuine native bodies; blocked 0
+SCRIPT ERROR: Invalid call. Nonexistent function 'setup' in base 'CharacterBody3D'.
+          at: run (res://tests/fengxi_tabletop_mirror_review_qa.gd:192)
+          GDScript backtrace (most recent call first):
+              [0] run (res://tests/fengxi_tabletop_mirror_review_qa.gd:192)

@@ -1,0 +1,6 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+SCRIPT ERROR: Parse Error: There is already a variable named "n" declared in this scope.
+          at: GDScript::reload (res://tests/fengxi_tabletop_mirror_review_qa.gd:214)
+ERROR: Failed to load script "res://tests/fengxi_tabletop_mirror_review_qa.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:50)
