@@ -1,0 +1,75 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+CITY GUILD BLOCKS 64 connected compounds 14 accessible stairs 6
+GOLDEN_ROUTE fitted from (-192.1502, 192.7757, -777.4478) and (-211.0685, 172.0, -904.4068)
+DOC MAIN PASS actual local Stiffles/Larry
+DOC MAIN PASS production dungeon site owner
+DOC MAIN PASS room not eagerly mounted during startup
+DOC MAIN PASS actual authentic Doc
+DOC MAIN PASS reject distant quest acceptance
+DOC MAIN PASS actual controlled hero walks beside Doc
+DOC MAIN PASS native same-floor and LOS Doc reach
+DOC MAIN PASS explicit workshop request accepts quest
+DOC MAIN PASS seat-specific authority
+DOC MAIN PASS repeat acceptance no award
+DOC MAIN PASS no fake delivery
+DOC MAIN PASS acceptance grants no tech or recipe
+DOC MAIN PASS real Game wallet restore preserves quest
+DOC MAIN PASS Knives approved actual native terrain gate and room mounted
+DOC MAIN PASS actual full public-road native hillside approach to last original route point
+DOC MAIN PASS actual native gate-clear front detour and genuine stone stairs
+DOC MAIN PASS native grounded player at true aperture
+DOC MAIN PASS blocked surface return preflight rejects entry
+DOC MAIN PASS mapped B enters real dungeon
+DOC MAIN PASS authentic native interior arrival
+DOC MAIN PASS dark interior isolated camera and actual actor mask
+DOC MAIN PASS other local seat remains outside
+DOC MAIN PASS no dungeon checkpoint
+DOC MAIN PASS same resident Main still mounts genuine Hall while first hero visits Knives
+DOC MAIN PASS actual Larry walks full native opposite Hall route
+DOC MAIN PASS both actual local seats in different native rooms
+DOC MAIN PASS distinct private room camera masks
+DOC MAIN PASS each room independent actor census and actual directional isolation
+DOC MAIN PASS actual Larry approaches real Hall exit
+DOC MAIN PASS Hall remains functional independently while other room retains actor lease
+DOC MAIN PASS Hall exit preserves other seat original kettle and releases its visual lease
+DOC MAIN PASS native approach first timed bridge
+DOC MAIN PASS native blade cycle reaches new safe window
+DOC MAIN PASS actual safe blade bridge crossing
+DOC MAIN PASS host observed genuine first crossing
+DOC MAIN PASS actual first refuge
+KNIVES GUARD 0 0 { "visit": "shared:mountain_of_knives:diyu_knives_western_ledge:8925411919593:1", "active": true, "started": true, "complete": false, "defeated": 0, "required": 2, "health": { 1: 3 }, "failure": "" } pos (0.0, 0.000916, 19.59497)
+DOC MAIN PASS actual first refuge guardian defeated by native player attacks
+DOC MAIN PASS actual approach to wind bridge
+DOC MAIN PASS native wind cycle reaches new safe window
+DOC MAIN PASS actual wind crossing
+DOC MAIN PASS host observed genuine second crossing
+DOC MAIN PASS physical gate opened after both crossings
+DOC MAIN PASS native shrine arena approach
+KNIVES GUARD 1 0 { "visit": "shared:mountain_of_knives:diyu_knives_western_ledge:8925411919593:1", "active": true, "started": true, "complete": false, "defeated": 1, "required": 2, "health": { 1: 3 }, "failure": "" } pos (-0.000488, 0.000916, 39.29321)
+KNIVES GUARD 1 120 { "visit": "shared:mountain_of_knives:diyu_knives_western_ledge:8925411919593:1", "active": true, "started": true, "complete": false, "defeated": 1, "required": 2, "health": { 1: 3 }, "failure": "" } pos (5.307373, 0.000916, 39.06396)
+DOC MAIN PASS actual shrine guardian defeated by native player attacks
+DOC MAIN PASS both guarded arenas cleared
+DOC MAIN PASS native jade fan pickup range
+WALLET AFTER PICKUP { "berries": 0, "parts": {  }, "converted": {  }, "equipped": "", "tools": { "knives_jade_fan": "carried" }, "doc_quest": true }
+DOC MAIN PASS actual original jade fan technology collected
+DOC MAIN PASS native visible pickup notice names the actual technology
+DOC MAIN PASS other seat no unearned tool
+DOC MAIN PASS repeat pickup no duplicate
+DOC MAIN PASS native return to shrine bridge edge
+DOC MAIN PASS native return wind safe window
+DOC MAIN PASS physical westward wind bridge and refuge return
+DOC MAIN PASS native return blade edge
+DOC MAIN PASS native blade return safe window
+DOC MAIN PASS physical blade return and interior exit
+COMPLETED NATIVE EXIT (0.000732, 0.000916, 1.399414) in_front true actor true encounter { "visit": "shared:mountain_of_knives:diyu_knives_western_ledge:8925411919593:1", "active": true, "started": true, "complete": true, "defeated": 2, "required": 2, "health": { 1: 3 }, "failure": "" }
+DOC MAIN PASS actual native surface return after completed challenge
+DOC MAIN PASS no dungeon checkpoint
+DOC MAIN PASS distant delivery cannot grant
+DOC MAIN PASS physical approach carrying authentic tool
+DOC MAIN PASS actual player inventory menu opens beside Doc
+DOC MAIN PASS actual Give Doc inventory button available only near authentic guide
+DOC MAIN PASS real Give Doc inventory button delivers actual earned tool
+DOC MAIN PASS delivered tool no unapproved recipe and button no longer available
+DOC MAIN PASS actual Game wallet restore keeps delivered tool only for earning seat
+DOC KNIVES CHALLENGE 65/65

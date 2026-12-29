@@ -75,7 +75,18 @@ var _original_pack_count:=0
 var _dimension_breath:=0.
 var _dimension_exhale:=0.
 var _dimension_honey_mat:ShaderMaterial
+var _dungeon_camera_environment:Environment
+
 func _ready()->void:
+	# Actual per-view camera contract for this dark chamber. Never add a
+	# WorldEnvironment that would change another adventurer's surface view.
+	_dungeon_camera_environment=Environment.new()
+	_dungeon_camera_environment.background_mode=Environment.BG_COLOR
+	_dungeon_camera_environment.background_color=Color("#030205")
+	_dungeon_camera_environment.ambient_light_source=Environment.AMBIENT_SOURCE_DISABLED
+	_dungeon_camera_environment.ambient_light_energy=0.0
+	_dungeon_camera_environment.reflected_light_source=Environment.REFLECTION_SOURCE_DISABLED
+	_dungeon_camera_environment.tonemap_mode=Environment.TONE_MAPPER_FILMIC
 	_materials()
 	_cavern()
 	_platforms()
@@ -84,6 +95,10 @@ func _ready()->void:
 	_reward_shrine()
 	_batch_static_review_geometry()
 	set_physics_process(true)
+
+func get_dungeon_camera_environment()->Environment:
+	return _dungeon_camera_environment
+
 # Isolated legacy previews retain their visual-only receipt. Campaign
 # callers must arm the same current visit before physical tool pickup.
 const DUNGEON_REWARD_GUARD=preload("res://scripts/dungeons/dungeon_reward_guard.gd")

@@ -99,9 +99,10 @@ func run()->void:
 	for id:String in ids:
 		var identity:=CATALOG.identity_for(id)
 		check(identity.theme=="Diyu" and identity.entrance=="shadow" and identity.hidden and identity.optional and not identity.has("power_kind"),"identity is hidden optional shadow portal, not assigned power: "+id)
+		var approved:=CATALOG.approved_site(id)
 		if id=="hall_of_mirrors":
-			var approved:=CATALOG.approved_site(id)
-			check(CATALOG.scene_ready(id) and approved.get("site_id")=="diyu_hall_lantern_pass_north_ledge" and approved.get("interior_scene")=="res://dungeons/hall_of_mirrors.tscn","only authored Hall identity approved; exact physical mount still required")
+			check(CATALOG.scene_ready(id) and approved.get("site_id")=="diyu_hall_lantern_pass_north_ledge" and approved.get("interior_scene")=="res://dungeons/hall_of_mirrors.tscn","authored Hall identity approved; exact physical mount still required")
+		elif id=="mountain_of_knives":check(CATALOG.scene_ready(id) and approved.get("site_id")=="diyu_knives_western_ledge" and approved.get("interior_scene")=="res://dungeons/mountain_of_knives.tscn","authored Knives identity approved; exact physical mount still required")
 		else:check(CATALOG.approved_site(id).is_empty() and not CATALOG.scene_ready(id),"no authored ready dungeon: "+id)
 		check(not controller.mount_approved(board,id,surface_root,interior_root),"no actual activation by isolated mount: "+id)
 		var visual:=PORTAL.new()

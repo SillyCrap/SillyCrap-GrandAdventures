@@ -1,0 +1,40 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+CITY GUILD BLOCKS 64 connected compounds 14 accessible stairs 6
+GOLDEN_ROUTE fitted from (-192.1502, 192.7757, -777.4478) and (-211.0685, 172.0, -904.4068)
+DOC MAIN PASS actual local Stiffles/Larry
+DOC MAIN PASS production dungeon site owner
+DOC MAIN PASS room not eagerly mounted during startup
+DOC MAIN PASS actual authentic Doc
+DOC MAIN PASS reject distant quest acceptance
+DOC MAIN PASS actual controlled hero walks beside Doc
+DOC MAIN PASS native same-floor and LOS Doc reach
+DOC MAIN PASS explicit workshop request accepts quest
+DOC MAIN PASS seat-specific authority
+DOC MAIN PASS repeat acceptance no award
+DOC MAIN PASS no fake delivery
+DOC MAIN PASS acceptance grants no tech or recipe
+DOC MAIN PASS real Game wallet restore preserves quest
+DOC MAIN PASS Knives approved actual native terrain gate and room mounted
+DOC MAIN PASS actual full public-road native hillside approach to last original route point
+DOC MAIN PASS actual native gate-clear front detour and genuine stone stairs
+DOC MAIN PASS native grounded player at true aperture
+KNIVES TRACE actual input result { "consumed": true, "transitioned": false, "reply": "Portal entry blocked" } pos=(-100.622, 112.3046, -617.8755)
+DOC MAIN PASS blocked surface return preflight rejects entry
+KNIVES TRACE native transport moved=true confirm=true target=mountain_of_knives tx={ "token": 1, "direction": "enter", "dungeon": "mountain_of_knives", "site": "diyu_knives_western_ledge", "actor_id": 8087926808718, "target": { "floor": (2750.0, 600.0, -2398.4), "yaw": 0.0 }, "return_pad": { "floor": (-100.897, 111.9918, -618.9148), "yaw": -2.87979316711426 }, "surface_checkpoint": (4.0, 0.5, 2.0) } actor=(2750.0, 600.065, -2398.4)
+KNIVES TRACE begin combat mountain_of_knives begin=true bound=true group=shared:mountain_of_knives:diyu_knives_western_ledge:8936853980146:1 arenas=[{ "bounds": [P: (-4.6, 16.8), S: (9.2, 5.9)], "floor_y": 0.0, "anchors": [(-2.7, 0.0, 20.2)], "protected": [[P: (-1.15, 16.8), S: (2.3, 5.9)]] }, { "bounds": [P: (-4.6, 38.2), S: (9.2, 5.8)], "floor_y": 0.0, "anchors": [(3.3, 0.0, 40.2)], "protected": [[P: (-2.0, 38.2), S: (4.0, 5.8)]] }]
+KNIVES TRACE actual input result { "consumed": true, "transitioned": true, "reply": "Entered Mountain of Knives" } pos=(2750.0, 600.065, -2398.4)
+KNIVES TRACE attach view refused { "interior_mask": 512, "world_layer": 0, "hud_layer": 1, "exterior_lights": [@DirectionalLight3D@40:<DirectionalLight3D#416343394567>, FromTheRoof:<DirectionalLight3D#5969014724824>, OffTheHoney:<DirectionalLight3D#5969031502036>], "actor_bounds": [[P: (2747.0, 599.065, -2401.4), S: (6.0, 5.0, 6.0)]] } camera mask 512
+KNIVES TRACE recovery slot=1 pos=(2750.0, 600.065, -2398.4) active={ "dungeon": "mountain_of_knives", "site": "diyu_knives_western_ledge", "visit_token": 1, "return_pad": { "floor": (-100.897, 111.9918, -618.9148), "yaw": -2.87979316711426 }, "surface_checkpoint": (4.0, 0.5, 2.0) } pending={  }
+Frame 0 - res://scripts/dungeons/dungeon_session_coordinator.gd:342 in function '_recover'
+Frame 1 - res://scripts/dungeons/dungeon_campaign_runtime.gd:310 in function '_refresh_view'
+Frame 2 - res://scripts/dungeons/dungeon_campaign_runtime.gd:155 in function 'route_input'
+Frame 3 - res://scripts/pet.gd:1312 in function '_physics_process'
+KNIVES TRACE after press notice=Entered Mountain of Knives actor=(6.15, 0.865696, 2.45) visit={  }
+DOC MAIN FAIL mapped B enters real dungeon
+SCRIPT ERROR: Cannot call method 'to_local' on a previously freed instance.
+          at: run (res://tests/doc_knives_entry_trace_qa.gd:151)
+          GDScript backtrace (most recent call first):
+              [0] run (res://tests/doc_knives_entry_trace_qa.gd:151)
+              [1] tap (res://tests/doc_knives_entry_trace_qa.gd:41)
+              [2] frames (res://tests/doc_knives_entry_trace_qa.gd:16)
