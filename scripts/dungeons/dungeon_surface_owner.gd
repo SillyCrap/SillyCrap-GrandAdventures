@@ -8,17 +8,19 @@ const COMPACT_GATE_PATH:="res://assets/models/dungeons/hidden_paifang/compact_pa
 const GOLDEN_POCKET:=Vector3(264.,-216.,-174.)
 const CAULDRON_RETURN:=Vector3(-7.15,7.11219120025635,-50.)
 const CAULDRON_THRESHOLD_Y:=.38250494003295898
+const DRAGON_SHELL:=preload("res://scripts/dungeons/dragon_highlake_recess.gd")
 const WEAVER_SHELL:=preload("res://scripts/dungeons/weaver_summit_recess.gd")
 const SMOKE:=preload("res://scripts/dungeons/hidden_gate_smoke_trail.gd")
 # Dedicated chamber masks must not overlap existing world or per-seat
 # lanes. Bee-lantis cliff lighting already owns logical layer 10 (bit9),
 # so Knives uses the previously unassigned visual bit7 instead. No
 # ordinary world's camera or directional light layer is changed here.
-const ROOM_MASKS:={"hall_of_mirrors":1<<8,"mountain_of_knives":1<<7,"cauldron_of_reincarnation":1<<6,"weaver_maidens_loom":1<<5}
+const ROOM_MASKS:={"hall_of_mirrors":1<<8,"mountain_of_knives":1<<7,"cauldron_of_reincarnation":1<<6,"weaver_maidens_loom":1<<5,"dragon_kings_vault":1<<4}
 const HALL:="hall_of_mirrors"
 const KNIVES:="mountain_of_knives"
 const CAULDRON:="cauldron_of_reincarnation"
 const WEAVER:="weaver_maidens_loom"
+const DRAGON:="dragon_kings_vault"
 var main:Node
 var gates:Dictionary={}
 var prior_sun_masks:Dictionary={}
@@ -81,7 +83,7 @@ func _physics_process(dt:float)->void:
 	_watch=0.
 	# Streamed source review has evidence for Hall only.
 	var eligible:Array[String]=[HALL]
-	if not _streamed(main):eligible.append_array([KNIVES,CAULDRON,WEAVER])
+	if not _streamed(main):eligible.append_array([KNIVES,CAULDRON,WEAVER,DRAGON])
 	for id in eligible:
 		var nearest:=INF
 		var at:Vector3=CATALOG.approved_site(id).surface_world_transform.origin
@@ -169,6 +171,55 @@ func _mount_weaver(row:Dictionary)->void:
 	for at:Vector3 in [Vector3(25.,21.74018,-254.5),Vector3(28.,21.65323,-254.),Vector3(28.5,21.25162,-252.5),Vector3(28.,20.71912,-249.),Vector3(29.5,20.80745,-245.5),Vector3(32.5,21.01616,-242.)]:anchors.append(smoke.to_local(at))
 	smoke.configure(anchors,3825,true)
 
+# Original full HighMountain authored source and real HighLake scene.
+# Preserve the hidden home, shoreline, bridges and all ordinary routes.
+func _dragon_source()->Node3D:
+	if not is_instance_valid(main.level):return null
+	var high=main.level.high
+	if not is_instance_valid(high) or not is_instance_valid(high.rock) or high.rock.resource_path!="res://assets/land/high_mountain.res":return null
+	var lake:Node3D=high.get_node_or_null("HighLakeAdventure")
+	if lake==null or lake.get_script()==null or lake.get_script().resource_path!="res://scripts/high_lake_adventure.gd":return null
+	var land:Node3D=high.get_node_or_null("Land")
+	if land==null or not land.get_meta("dragon_highlake_tread_exact",false):return null
+	return land.get_node_or_null("Ground") as Node3D
+
+func _dragon_floor_ready(ground:Node3D,row:Dictionary)->bool:
+	if ground==null:return false
+	var high=main.level.high;var pose:Transform3D=row.surface_world_transform;var space:=get_world_3d().direct_space_state
+	var samples:Array[Vector3]=[]
+	for x:float in [-2.25,-1.125,0.,1.125,2.25]:
+		for z:float in [-1.28,-.64,0.,.64,1.28]:samples.append(Vector3(x,0.,z))
+	var pad:=Vector3(0.,.4913,2.4);var tread:=Vector3(-.30,.5413,3.4)
+	for x:float in [-.80,0.,.80]:
+		for z:float in [-.725,0.,.725]:samples.append(pad+Vector3(x,0.,z))
+	for x:float in [-.80,0.,.80]:
+		for z:float in [-.375,0.,.375]:samples.append(tread+Vector3(x,0.,z))
+	var initial_min:=INF;var initial_max:=-INF
+	for i in samples.size():
+		var at:=pose*samples[i];var y:float=high.land_face_y(at.x,at.z)
+		var hit:=space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(at.x,y+1.8,at.z),Vector3(at.x,y-1.2,at.z),POLICY.FLOOR_MASK))
+		if hit.is_empty() or hit.collider!=ground or hit.normal.y<.55 or absf(hit.position.y-y)>.15:return false
+		if i<25:initial_min=minf(initial_min,hit.position.y);initial_max=maxf(initial_max,hit.position.y)
+		elif i<34:
+			if hit.position.y<167.45 or hit.position.y>168.36:return false
+		elif hit.position.y<168.05 or hit.position.y>168.66:return false
+	return initial_max-initial_min<1.2
+
+func _mount_dragon(row:Dictionary)->void:
+	if not _dragon_floor_ready(_dragon_source(),row):
+		_attempted_near.erase(DRAGON);return
+	var surface=DRAGON_SHELL.new();add_child(surface)
+	if not surface.build(row.surface_world_transform.origin,Vector3(0.,.4913,2.4),PI,Vector2(1.60,1.45),.95057,Vector3.ZERO,0.):surface.queue_free();return
+	surface.name="DragonHighLakeHiddenGate";gates[DRAGON]=surface
+	await get_tree().physics_frame;await get_tree().physics_frame
+	var gate:Marker3D=surface.threshold;var ret:Marker3D=surface.return_pad;var landing:=POLICY.inspect_landing(ret)
+	if not POLICY.face_clear(gate,landing,row.aperture):_fail(DRAGON,"native source return or face blocked");return
+	if not await main.register_campaign_dungeon(DRAGON,surface,self,_prepare_room.bind(DRAGON),_residency.bind(DRAGON),_view_data.bind(DRAGON),true):_fail(DRAGON,"native chamber registration denied");return
+	var smoke:=SMOKE.new();surface.add_child(smoke);smoke.global_position=gate.global_position;var anchors:=PackedVector3Array([Vector3.ZERO])
+	# Genuine native source curve, subtle discovery trail, no map marker.
+	for at:Vector3 in [Vector3(110.25,168.4254,-860.9),Vector3(110.9,168.4949,-862.2),Vector3(112.2,168.9915,-863.175),Vector3(113.5,169.4763,-863.5),Vector3(115.125,169.6081,-862.525),Vector3(116.425,170.2938,-863.825),Vector3(117.725,170.5311,-865.125)]:anchors.append(smoke.to_local(at))
+	smoke.configure(anchors,3824,true)
+
 func mount_surveys(id:String=HALL)->void:
 	if not POLICY.live_host(main) or not deployment_allowed(main) or not is_instance_valid(main.level):return
 	if is_instance_valid(main.net) and main.net.mode!=0:return
@@ -178,6 +229,8 @@ func mount_surveys(id:String=HALL)->void:
 		_attempted_near.erase(id);return
 	if id==WEAVER:
 		await _mount_weaver(row);return
+	if id==DRAGON:
+		await _mount_dragon(row);return
 	var cauldron_source:Node3D=null
 	if id==CAULDRON:
 		cauldron_source=_cauldron_source()
@@ -267,6 +320,7 @@ func _residency(phase:String,actor:Variant,point:Vector3,id:String)->bool:
 		surface.queue_free();gates.erase(id);return true
 	if id==CAULDRON and _cauldron_source()==null:return false
 	if id==WEAVER and _weaver_source()==null:return false
+	if id==DRAGON and _dragon_source()==null:return false
 	var ret:=surface.get_node_or_null("ReturnPad") as Node3D
 	if ret==null:return false
 	if _streamed(main):

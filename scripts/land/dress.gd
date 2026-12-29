@@ -25,6 +25,7 @@ extends RefCounted
 
 const FINE := preload("res://scripts/visual/how_fine.gd")
 const SUMMIT_TREADS:=preload("res://scripts/dungeons/weaver_summit_tread_source.gd")
+const HIGHLAKE_TREAD:=preload("res://scripts/dungeons/dragon_highlake_tread_source.gd")
 const CELL := 48.0
 const SPECK := 140.0                       # where a tree turns into its outline
 static var kinds := {}
@@ -286,6 +287,9 @@ static func dress(land, root: Node3D, sown := {}, original_full_high:=false) -> 
 	if original_full_high:
 		summit_treads=SUMMIT_TREADS.plan(all,sown,func(k:Dictionary,variant:int,plain:bool):return meshes(land,k,plain)[variant])
 		root.set_meta("weaver_summit_treads_exact",summit_treads.size()==3)
+		var highlake_tread:=HIGHLAKE_TREAD.plan(all,sown,func(k:Dictionary,variant:int,plain:bool):return meshes(land,k,plain)[variant])
+		root.set_meta("dragon_highlake_tread_exact",highlake_tread.size()==4)
+		for original_pose in highlake_tread:summit_treads[original_pose]=highlake_tread[original_pose]
 	for k in all:
 		if k.get("near", false) or not sown.has(k.name): continue
 		var paint := material(land,k)
