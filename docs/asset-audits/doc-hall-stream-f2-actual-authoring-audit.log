@@ -1,0 +1,87 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+STARTUP PROFILE mountain begin
+STARTUP PROFILE mountain / base paths and town extension delta_ms=2552.737 total_ms=2552.737 engine_static_bytes=313018522
+STARTUP PROFILE terrain exact disk cache written=true
+STARTUP PROFILE mountain / terrain heightfield and render cells delta_ms=8430.791 total_ms=10983.528 engine_static_bytes=396231858
+STARTUP PROFILE mountain / Lantern Town delta_ms=16676.148 total_ms=27659.676 engine_static_bytes=522469814
+STARTUP PROFILE mountain / river and grove delta_ms=3.223 total_ms=27662.899 engine_static_bytes=522576222
+STARTUP PROFILE mountain / farm terraces delta_ms=4971.47 total_ms=32634.369 engine_static_bytes=570099690
+STARTUP PROFILE mountain / shrine and ridge delta_ms=6405.596 total_ms=39039.965 engine_static_bytes=897005756
+STARTUP PROFILE mountain / Jade Valley, queen cave and Honey Bog delta_ms=29353.927 total_ms=68393.892 engine_static_bytes=1220474800
+STARTUP PROFILE mountain / hollow and goat shrine delta_ms=21.741 total_ms=68415.633 engine_static_bytes=1222109560
+CITY GUILD BLOCKS 64 connected compounds 14 accessible stairs 6
+STARTUP PROFILE mountain / high mountain and towns delta_ms=9953.874 total_ms=78369.507 engine_static_bytes=1614855917
+STARTUP PROFILE mountain / mansion, docks, club and mine delta_ms=1124.375 total_ms=79493.882 engine_static_bytes=1676300428
+STARTUP PROFILE mountain / gloom and honey route delta_ms=302.582 total_ms=79796.464 engine_static_bytes=1683399196
+STARTUP PROFILE mountain / harbor and ferries delta_ms=6505.379 total_ms=86301.843 engine_static_bytes=1773901779
+STARTUP PROFILE mountain / stump home and boundary delta_ms=4998.47 total_ms=91300.313 engine_static_bytes=1818743807
+STARTUP PROFILE mountain / final details and paths delta_ms=1038.816 total_ms=92339.129 engine_static_bytes=1855182610
+STARTUP PROFILE world_budget begin
+STARTUP PROFILE world_budget / protect script-held instances delta_ms=691.174 total_ms=691.174 engine_static_bytes=1855674686
+STARTUP PROFILE world_budget / merge static pieces delta_ms=404.054 total_ms=1095.228 engine_static_bytes=1859745606
+STARTUP PROFILE world_budget / split foliage cells delta_ms=88.244 total_ms=1183.472 engine_static_bytes=1859745606
+STARTUP PROFILE world_budget / visibility range and lights delta_ms=120.088 total_ms=1303.56 engine_static_bytes=1859745606
+STARTUP PROFILE world_budget begin
+STARTUP PROFILE world_budget / protect script-held instances delta_ms=0.446 total_ms=0.446 engine_static_bytes=2049538694
+STARTUP PROFILE world_budget / merge static pieces delta_ms=0.977 total_ms=1.423 engine_static_bytes=2049527194
+STARTUP PROFILE world_budget / split foliage cells delta_ms=0.067 total_ms=1.49 engine_static_bytes=2049527194
+STARTUP PROFILE world_budget / visibility range and lights delta_ms=0.169 total_ms=1.659 engine_static_bytes=2049527194
+GOLDEN_ROUTE fitted from (-192.1502, 192.7757, -777.4478) and (-211.0685, 172.0, -904.4068)
+AUTHORED WORLD READY ms=122845
+AUTHORED Main ready state=0 level=@Node3D@49643 fires=56 terrain cells group=41 hero actors=true/true
+AUTHORED ferries=2 ports=2 saddles=[(297.0, 37.31, -108.4), (-204.0, 84.0, -500.0), (-157.0, 225.0, -911.45), (65.0, 205.0, -972.0)] landings=[(297.0, 37.31, -102.4), (-198.0, 84.0, -500.0), (-157.0, 225.0, -905.45), (65.0, 205.0, -966.0)]
+AUTHORED daughter status={ "available": true, "form": "daughter", "phase": 0, "town": "", "observed": "", "asset_failure": "", "arrival_blocker": "waiting_for_eligible_P1" } body=true model=true model visible=false (title idle visibility)
+AUTHORED snow director zones=["snow_east_approach", "snow_upper_east_approach", "snow_west_approach", "snow_spires_approach", "snow_high_ridge_approach", "snow_manor_road_approach", "snow_mine_approach"] title status={ "snow_east_approach": { "reason": "offline_local_play_only", "selected": "", "attempts": 0, "occupants": 0, "pack": 0, "entry_rolls": 0, "last_chance": 0.0, "last_roll": -1.0 }, "snow_upper_east_approach": { "reason": "offline_local_play_only", "selected": "", "attempts": 0, "occupants": 0, "pack": 0, "entry_rolls": 0, "last_chance": 0.0, "last_roll": -1.0 }, "snow_west_approach": { "reason": "offline_local_play_only", "selected": "", "attempts": 0, "occupants": 0, "pack": 0, "entry_rolls": 0, "last_chance": 0.0, "last_roll": -1.0 }, "snow_spires_approach": { "reason": "offline_local_play_only", "selected": "", "attempts": 0, "occupants": 0, "pack": 0, "entry_rolls": 0, "last_chance": 0.0, "last_roll": -1.0 }, "snow_high_ridge_approach": { "reason": "offline_local_play_only", "selected": "", "attempts": 0, "occupants": 0, "pack": 0, "entry_rolls": 0, "last_chance": 0.0, "last_roll": -1.0 }, "snow_manor_road_approach": { "reason": "offline_local_play_only", "selected": "", "attempts": 0, "occupants": 0, "pack": 0, "entry_rolls": 0, "last_chance": 0.0, "last_roll": -1.0 }, "snow_mine_approach": { "reason": "offline_local_play_only", "selected": "", "attempts": 0, "occupants": 0, "pack": 0, "entry_rolls": 0, "last_chance": 0.0, "last_roll": -1.0 } }
+AUTHORED pending systems ["cinematic_motion_probes", "all_authored_branch_walks", "alternate_dimension_returns", "complete_transport_sweeps"]
+AUTHORED requirement counts { "spawn": 5, "continue": 336, "transport": 10, "route": 1193, "camera": 1 }
+AUTHORED lower hash 082e9b243cdac5e668020b9776d0d5465af613df3ab42fb3c94611e1ab0af151 cells 129 missing probes 0 muted geometry false elapsed ms 345.855 max cell ms 17.385
+AUTHORED lower assigned { "spawn": 0, "continue": 12, "transport": 0, "route": 33, "camera": 1 } unassigned { "spawn": 5, "continue": 324, "transport": 10, "route": 1160, "camera": 0 }
+AUTHORED lower missing probe keys []
+AUTHORED lower draft only 0 /tmp/doc-hall-stream-drafts/data/godot/app_userdata/The Grand Adventures of Stiffles & Larry/lower-actual-authoring.draft.res
+AUTHORED high hash f4a529990cebd6ed3b344cffdfb0288acff387acc299ba16dd2caa18d1f14711 cells 343 missing probes 0 muted geometry true elapsed ms 1725.962 max cell ms 30.206
+AUTHORED high assigned { "spawn": 0, "continue": 97, "transport": 0, "route": 848, "camera": 0 } unassigned { "spawn": 5, "continue": 239, "transport": 10, "route": 345, "camera": 1 }
+AUTHORED high missing probe keys []
+AUTHORED high draft only 0 /tmp/doc-hall-stream-drafts/data/godot/app_userdata/The Grand Adventures of Stiffles & Larry/high-actual-authoring.draft.res
+AUTHORED route+pad actual first-hit ownership { "spawn": { "other:Body": 5 }, "continue": { "other:Ground": 60, "other:@StaticBody3D@80": 6, "other:@StaticBody3D@91": 6, "other:@StaticBody3D@126": 12, "other:@StaticBody3D@141": 12, "other:@StaticBody3D@252": 6, "high_bake": 97, "lower_bake": 12, "other:WalkablePort": 6, "other:@StaticBody3D@110": 6, "other:BeveledMineThreshold": 4, "other:RockAroundMine": 8, "other:OreTransferTrestle": 12, "other:BearLanding": 6, "other:WatchTerraceContinuousFloor": 6, "other:@StaticBody3D@41147": 6, "other:FrontArrivalPatio": 6, "other:LowerCourt": 6, "other:ConnectedRidgePostFloor": 1, "other:@StaticBody3D@44760": 6, "other:UpperGloomApproachSolidRamp": 6, "other:@StaticBody3D@42321": 6, "other:ContinuousDryMineRoute0": 6, "other:CliffRackWalkableDeck": 6, "other:AshWorkingFloor": 1, "other:ContinuousDryMineRoute2": 5, "other:CaveFloor": 6, "other:MainFreightDeck": 6, "other:ChasmBellTower": 6, "other:WestHoneyMarket": 2, "other:EastCliffHomes": 2 }, "transport": { "other:Saddle": 2, "other:Body": 1, "no_hit": 2, "other:WalkablePort": 2, "other:AnnexWalkAndGuards": 1, "other:CliffRackWalkableDeck": 1, "other:ContinuousDryMineRoute0": 1 }, "route": { "other:Ground": 102, "high_bake": 848, "other:HarborPlazasAndRailings": 1, "other:AshWorkingFloor": 65, "lower_bake": 33, "other:Body": 16, "no_hit": 26, "other:@StaticBody3D@31590": 11, "other:@StaticBody3D@31725": 11, "other:EastCliffHomes": 1, "other:StoneMarketSidewalkFloor": 1, "other:RockAroundMine": 9, "other:LakeTrestleWalkSupports": 3, "other:@StaticBody3D@38664": 1, "other:@StaticBody3D@38656": 1, "other:DeepArchPier": 1, "other:UpperRoadTread": 6, "other:BeveledMineThreshold": 2, "other:CaveFloor": 14, "other:@StaticBody3D@9081": 2, "other:WalkableStructure": 15, "other:@StaticBody3D@37888": 2, "other:CitySolidFoundations": 2, "other:OreTransferTrestle": 6, "other:CliffFoundation": 2, "other:TimberDeckFooting": 3, "other:@StaticBody3D@34793": 3, "other:@StaticBody3D@34760": 6 } }
+AUTHORED survey_errors=0 (drafts only; no streamed activation)
+WEST native 74 sampled trail points, start (-9.5, 0.063796, 0.95) end (-100.6, -31.47773, -57.5)
+WEST existing turnout fire (-78.754, -30.19466, -41.666) seats 5
+WEST point Stiffles 0 (-9.5, 0.162142, 0.95)
+WEST point Stiffles 8 (-21.33616, -0.731298, 1.958738)
+WEST point Stiffles 16 (-29.73205, -2.860782, -5.659855)
+WEST point Stiffles 24 (-43.48223, -7.451005, -4.132107)
+WEST point Stiffles 32 (-56.20749, -13.70221, -12.0104)
+WEST point Stiffles 40 (-63.71447, -20.55913, -24.51492)
+WEST point Stiffles 48 (-70.74236, -26.87279, -36.77477)
+WEST point Stiffles 56 (-81.79166, -31.00265, -45.42297)
+WEST point Stiffles 64 (-84.02827, -31.18967, -57.08625)
+WEST point Stiffles 72 (-98.56903, -31.25805, -57.49997)
+WEST Stiffles passed Lantern Town to Jade gate
+WEST return Stiffles 72 (-99.38859, -31.36088, -57.49999)
+WEST return Stiffles 64 (-84.56116, -31.13018, -57.40368)
+WEST return Stiffles 56 (-82.43204, -31.16264, -45.40759)
+WEST return Stiffles 48 (-71.23534, -27.23603, -37.46953)
+WEST return Stiffles 40 (-64.0162, -20.94227, -25.23648)
+WEST return Stiffles 32 (-56.70584, -14.0585, -12.63128)
+WEST return Stiffles 24 (-44.18467, -7.756386, -4.392142)
+WEST return Stiffles 16 (-30.36088, -2.909879, -5.925359)
+WEST return Stiffles 8 (-22.06031, -0.917608, 1.906583)
+WEST return Stiffles 0 (-9.867848, 0.079358, 0.96645)
+WEST PASS Stiffles out and back, no jump or respawn
+WEST point Larry 0 (-9.050335, 0.282336, 0.95133)
+WEST point Larry 8 (-21.28782, -0.694541, 1.953255)
+WEST point Larry 16 (-29.73458, -2.847973, -5.663332)
+WEST point Larry 24 (-43.43782, -7.381143, -4.118835)
+WEST point Larry 32 (-56.2143, -13.65668, -12.0188)
+WEST point Larry 40 (-63.72541, -20.50767, -24.54118)
+WEST point Larry 48 (-70.79026, -26.85128, -36.8432)
+WEST point Larry 56 (-82.00688, -31.03393, -45.54763)
+WEST point Larry 64 (-83.99311, -31.18142, -57.03259)
+WEST point Larry 72 (-98.56828, -31.24404, -57.49997)
+WEST Larry passed Lantern Town to Jade gate
+WEST return Larry 72 (-99.29153, -31.33922, -57.49999)
+WEST return Larry 64 (-84.52605, -31.122, -57.40333)
+WEST return Larry 56 (-82.42311, -31.12809, -45.38366)
+WEST STALL STATE velocity (0.0, 0.0, 0.0) floor true wall false frozen false actual motion (-3.696167, -0.942822, 1.539059) forced { "move": (0.705591, 0.0, -0.708619) }
+WEST STALL Larry index 51 at (-77.20717, -29.63161, -38.43036) goal (-74.75, -29.25159, -40.85) []

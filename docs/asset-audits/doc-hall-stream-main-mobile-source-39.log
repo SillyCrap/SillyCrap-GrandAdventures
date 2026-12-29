@@ -1,0 +1,82 @@
+SOURCE REVIEW PROFILE LIGHT_WORLD=1, not Android device
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+HALL STREAM PASS exact real false survey/prepared source artifacts loaded
+STARTUP_PROFILE startup 0.005ms
+STARTUP_PROFILE title_shell 5492.341ms
+STARTUP_PROFILE title_visible 5840.413ms
+HALL STREAM PASS actual title precedes native worker
+HALL STREAM PASS actual two local device seats
+HALL STREAM PASS selected request waits on one actual startup build
+WORLD STREAM TITLE decision certified_selected_mode partial=true
+STARTUP_PROFILE build_start 5897.180ms
+STARTUP PROFILE mountain begin
+STARTUP PROFILE mountain / base paths and town extension delta_ms=1457.923 total_ms=1457.923 engine_static_bytes=527141004
+STARTUP PROFILE terrain exact disk cache written=true
+STARTUP PROFILE mountain / terrain heightfield and render cells delta_ms=5927.373 total_ms=7385.296 engine_static_bytes=544190835
+STARTUP PROFILE mountain / Lantern Town delta_ms=16941.221 total_ms=24326.517 engine_static_bytes=671195790
+STARTUP PROFILE mountain / river and grove delta_ms=1.114 total_ms=24327.631 engine_static_bytes=671387766
+STARTUP PROFILE mountain / farm terraces delta_ms=4489.508 total_ms=28817.139 engine_static_bytes=718993422
+STARTUP PROFILE mountain / shrine and ridge delta_ms=6244.553 total_ms=35061.692 engine_static_bytes=1051047280
+STARTUP PROFILE mountain / Jade Valley, queen cave and Honey Bog delta_ms=28796.963 total_ms=63858.655 engine_static_bytes=1381300576
+STARTUP PROFILE mountain / hollow and goat shrine delta_ms=21.6 total_ms=63880.255 engine_static_bytes=1384254824
+CITY GUILD BLOCKS 64 connected compounds 14 accessible stairs 6
+STARTUP PROFILE mountain / high mountain and towns delta_ms=8812.256 total_ms=72692.511 engine_static_bytes=1635577761
+STARTUP PROFILE mountain / mansion, docks, club and mine delta_ms=3249.332 total_ms=75941.843 engine_static_bytes=1728895104
+STARTUP PROFILE mountain / gloom and honey route delta_ms=590.943 total_ms=76532.786 engine_static_bytes=1747361804
+STARTUP PROFILE mountain / harbor and ferries delta_ms=7208.59 total_ms=83741.376 engine_static_bytes=1857443051
+STARTUP PROFILE mountain / stump home and boundary delta_ms=5612.754 total_ms=89354.13 engine_static_bytes=1902757827
+STARTUP PROFILE mountain / final details and paths delta_ms=927.541 total_ms=90281.671 engine_static_bytes=1939998730
+STARTUP PROFILE world_budget begin
+STARTUP PROFILE world_budget / protect script-held instances delta_ms=528.687 total_ms=528.687 engine_static_bytes=1940551598
+STARTUP PROFILE world_budget / merge static pieces delta_ms=905.762 total_ms=1434.449 engine_static_bytes=1944752454
+STARTUP PROFILE world_budget / split foliage cells delta_ms=126.778 total_ms=1561.227 engine_static_bytes=1944752846
+STARTUP PROFILE world_budget / visibility range and lights delta_ms=429.633 total_ms=1990.86 engine_static_bytes=1944752846
+STARTUP_PROFILE detached_build_done 104307.651ms
+STARTUP_PROFILE registration_start 104307.686ms
+GOLDEN_ROUTE fitted from (-192.1502, 192.7757, -777.4478) and (-211.0685, 172.0, -904.4068)
+STARTUP PROFILE world_budget begin
+STARTUP PROFILE world_budget / protect script-held instances delta_ms=0.234 total_ms=0.234 engine_static_bytes=2160689404
+STARTUP PROFILE world_budget / merge static pieces delta_ms=1.402 total_ms=1.636 engine_static_bytes=2160677568
+STARTUP PROFILE world_budget / split foliage cells delta_ms=0.078 total_ms=1.714 engine_static_bytes=2160677568
+STARTUP PROFILE world_budget / visibility range and lights delta_ms=0.154 total_ms=1.868 engine_static_bytes=2160677568
+STARTUP_PROFILE world_ready 113536.770ms
+STARTUP_PROFILE build_count=1 phases={ "startup": 0.005, "title_shell": 5492.341, "title_visible": 5840.413, "build_start": 5897.18, "detached_build_done": 104307.651, "registration_start": 104307.686, "world_ready": 113536.77 }
+Opening chapter: ready
+HALL STREAM PASS actual original Lower/High stream providers
+HALL STREAM PASS exact selected two-seat native source authority
+HALL STREAM PASS source opt-in Hall only, no signed profile invented
+HALL STREAM PASS one world and original ordinary checkpoint count
+HALL STREAM PASS actual original StumpHome bunks
+HALL STREAM PASS actual named registered ordinary kettles
+HALL STREAM PASS real ordinary checkpoint native recovery via selected host
+HALL STREAM PASS P1 exact original source world public-road point physically resident
+HALL STREAM PASS P1 Hall mounts only after actual source floor/collision ready
+HALL STREAM PASS P1 continuous 48m actual streamed native road-to-hidden-gate route
+HALL STREAM PASS P1 grounded native actual aperture
+HALL STREAM PASS P1 actual mapped B enters real room
+HALL STREAM PASS P1 exact committed surface interest, never chamber pose
+HALL STREAM PASS P1 interior viewport not used for mountain streaming
+HALL STREAM PASS P1 actual dark room lease
+HALL STREAM PASS P1 actual committed surface native sweep remains ready
+HALL STREAM PASS P1 actual interior exit approach
+HALL STREAM PASS P1 actual B returns exact original pad
+HALL STREAM PASS P1 native view/actor isolation restored
+HALL STREAM PASS P1 original ordinary kettle still physically reachable
+HALL STREAM PASS both ordinary checkpoint values unchanged in dungeon
+HALL STREAM PASS P2 exact original source world public-road point physically resident
+HALL STREAM PASS P2 Hall mounts only after actual source floor/collision ready
+HALL STREAM PASS P2 continuous 48m actual streamed native road-to-hidden-gate route
+HALL STREAM PASS P2 grounded native actual aperture
+HALL STREAM PASS P2 actual mapped B enters real room
+HALL STREAM PASS P2 exact committed surface interest, never chamber pose
+HALL STREAM PASS P2 interior viewport not used for mountain streaming
+HALL STREAM PASS P2 actual dark room lease
+HALL STREAM PASS P2 actual committed surface native sweep remains ready
+HALL STREAM PASS P2 actual interior exit approach
+HALL STREAM PASS P2 actual blocked return safely recovers via previous native kettle
+HALL STREAM PASS P2 restored native view and ordinary kettle
+HALL STREAM PASS both ordinary checkpoint values unchanged in dungeon
+HALL STREAM PASS no orphaned native chamber visit
+HALL STREAM PHYSICAL PROVIDER DIAGNOSTIC { "checks": 1007, "waits": 176, "lower_seen": 5, "high_seen": 1095, "actor_count": 53, "cached_motion": 169356, "building_owners": 0, "cave_owners": 0, "owner_waits": 0, "cached_cold_denials": 0, "cold_wait_actors": 0 }
+HALL STREAM ACTUAL MAIN 39/39

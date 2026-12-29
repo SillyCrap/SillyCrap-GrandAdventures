@@ -15,6 +15,45 @@ var _attempted_near:=false
 var _watch:=0.0
 const DISCOVERY_RADIUS:=105.0
 const RELEASE_RADIUS:=160.0
+const SOURCE_REVIEW_FLAG:="--experimental-hall-stream-review"
+
+## Ordinary complete-world mode is the original verified production Hall.
+## Streamed local source review is explicitly opt-in and must prove actual
+## selected native providers; compiled Android/desktop packages stay closed
+## until a site-specific signed profile and device proof are supplied.
+static func _streamed(host:Node)->bool:
+	return bool(host.world_stream_decision.get("stream",false)) or is_instance_valid(host.world_stream_host)
+
+static func deployment_allowed(host:Node)->bool:
+	if not is_instance_valid(host) or host.guest:return false
+	if not _streamed(host):return true
+	if OS.has_feature("template") or not SOURCE_REVIEW_FLAG in OS.get_cmdline_user_args() or not "--experimental-world-stream-select" in OS.get_cmdline_user_args():return false
+	var native=host.world_stream_host
+	return is_instance_valid(native) and native.admitted and not is_instance_valid(native.verified_package) and native.runtimes.size()==2 and host.world_stream_decision.get("stream",false) and native.selected_decision==host.world_stream_decision and native.selected_decision.get("mode","")=="offline_fresh" and native.selected_decision.get("seats",[])==[1,2] and native.selected_dispatch_ready()
+
+## The exact originally surveyed portal apron must be resident before
+## putting native gate meshes/steps above it. Merely having a requested
+## cell is insufficient. Require actual source provider ray identity, not
+## a generic world group, precomputed floor, or another independent prop.
+func _stream_surface_ready(row:Dictionary)->bool:
+	if not _streamed(main):return true
+	if not deployment_allowed(main):return false
+	var native=main.world_stream_host
+	var pose:Transform3D=row.surface_world_transform
+	# The complete actual stone gate/approach envelope, including the two
+	# original authored stairs. Requests cold cells and waits on collision.
+	if not native.sweep(pose.origin+Vector3.DOWN*.5,pose.origin+Vector3(0,0,0),5.0,7.0):return false
+	var space:=get_world_3d().direct_space_state
+	for local:Vector3 in [Vector3(0,0,2.5),Vector3(0,0,3.7),Vector3(-.9,0,2.5),Vector3(.9,0,2.5)]:
+		var at:=pose*local
+		var ray:=PhysicsRayQueryParameters3D.create(at+Vector3.UP*2.5,at-Vector3.UP*2.5,POLICY.FLOOR_MASK)
+		var floor_hit:=space.intersect_ray(ray)
+		if floor_hit.is_empty():return false
+		var owned:=false
+		for rt in native.runtimes:
+			if rt.is_ancestor_of(floor_hit.collider) and rt.owns_ready_floor(floor_hit.collider,floor_hit.position):owned=true;break
+		if not owned:return false
+	return true
 
 static func install(host:Node)->Node:
 	var owner:Node3D=load("res://scripts/dungeons/dungeon_surface_owner.gd").new()
@@ -23,7 +62,7 @@ static func install(host:Node)->Node:
 	return owner
 
 func _physics_process(dt:float)->void:
-	if not POLICY.live_host(main) or _mounting or main.world_stream_decision.get("stream",false):return
+	if not POLICY.live_host(main) or _mounting or not deployment_allowed(main):return
 	if is_instance_valid(main.net) and main.net.mode!=0:return
 	_watch+=dt
 	if _watch<.5:return
@@ -38,15 +77,17 @@ func _physics_process(dt:float)->void:
 		if is_instance_valid(main.dungeon_campaign) and main.dungeon_campaign.sites.has(HALL) and not main.dungeon_campaign.has_visitors():main.dungeon_campaign.unmount(HALL)
 		return
 	if nearest<DISCOVERY_RADIUS and not gates.has(HALL) and not _attempted_near:
+		if not _stream_surface_ready(CATALOG.approved_site(HALL)):return # real cold source retry
 		_attempted_near=true;_mounting=true
 		await mount_surveys()
 		_mounting=false
 
 func mount_surveys()->void:
-	if not POLICY.live_host(main) or main.world_stream_decision.get("stream",false) or not is_instance_valid(main.level):return
+	if not POLICY.live_host(main) or not deployment_allowed(main) or not is_instance_valid(main.level):return
 	if is_instance_valid(main.net) and main.net.mode!=0:return
 	var row:=CATALOG.approved_site(HALL)
-	if row.is_empty():return
+	if row.is_empty() or not _stream_surface_ready(row):
+		_attempted_near=false;return
 	var surface:=Node3D.new();surface.name="HallOfMirrorsHiddenGate"
 	add_child(surface);surface.global_transform=row.surface_world_transform
 	var source:=load(GATE_PATH) as PackedScene
@@ -97,7 +138,7 @@ func _fail(id:String,reason:String)->void:
 	gates.erase(id)
 
 func _residency(phase:String,actor:Variant,point:Vector3,id:String)->bool:
-	if not is_instance_valid(main.level) or main.world_stream_decision.get("stream",false) or not point.is_finite():return false
+	if not is_instance_valid(main.level) or not point.is_finite():return false
 	var surface:Node3D=gates.get(id)
 	if not is_instance_valid(surface) or not surface.is_inside_tree():return false
 	if phase=="unmount":
@@ -105,7 +146,15 @@ func _residency(phase:String,actor:Variant,point:Vector3,id:String)->bool:
 		surface.queue_free();gates.erase(id);return true
 	var ret:=surface.get_node_or_null("ReturnPad") as Node3D
 	if ret==null:return false
-	if phase=="hold":return true # static full resident world, no streaming release
+	if _streamed(main):
+		var native=main.world_stream_host
+		if not is_instance_valid(native) or not native.admitted:return false
+		# Session's immutable committed source point drives SEATS.collect and
+		# the runtime additionally performs the actual seat-specific sweep.
+		# No room/camera creates remote mountain interest.
+		if phase=="hold":return true
+		if not deployment_allowed(main) or not native.sweep(ret.global_position,ret.global_position-Vector3.UP*.7,.75,2.2,actor as CharacterBody3D):return false
+	elif phase=="hold":return true # ordinary full resident world
 	var exclude:Array[RID]=[]
 	if is_instance_valid(actor):exclude.append(actor.get_rid())
 	return not POLICY.inspect_landing(ret,exclude).is_empty()

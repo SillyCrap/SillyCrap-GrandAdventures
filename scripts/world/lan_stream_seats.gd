@@ -45,7 +45,13 @@ static func collect(main:Node)->Dictionary:
 	for seat in main.players:
 		var pet:=actor(main,seat)
 		if pet==null:continue
-		slots[seat.slot]=pet.get_instance_id();row_points(points,pet)
+		slots[seat.slot]=pet.get_instance_id()
+		if main.has_method("dungeon_surface_interest"):
+			var source:Vector3=main.dungeon_surface_interest(int(seat.slot))
+			if source.is_finite():
+				points[source]=true
+				continue # only exact committed physical surface, never room/camera
+		row_points(points,pet)
 		# Host-side remote viewports are disabled and do not represent the
 		# remote machine's actual camera. No fabricated physics from cameras.
 		if seat.remote:continue

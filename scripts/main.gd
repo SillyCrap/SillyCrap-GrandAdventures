@@ -861,7 +861,7 @@ func start(extra = 0, device := 0, lobby: Array = []) -> void:
 	far_rest.tick(self,0.0,true)
 	# Mount secluded rooms only in the full resident local campaign. A
 	# streamed or guest/host game must have real room replication first.
-	if not guest and not world_stream_decision.get("stream",false) and not is_instance_valid(get_node_or_null("DungeonSurfaceOwner")):
+	if not guest and not is_instance_valid(get_node_or_null("DungeonSurfaceOwner")) and preload("res://scripts/dungeons/dungeon_surface_owner.gd").deployment_allowed(self):
 		preload("res://scripts/dungeons/dungeon_surface_owner.gd").install(self)
 	npc_visual_stream.tick(self,0.0,true)
 	if _mobile_mode():

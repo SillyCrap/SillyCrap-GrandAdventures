@@ -1,0 +1,65 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+HIGH PREP source notes ["written", "mouths", "open"] cells=343 base scatter=23486
+HIGH PREP PASS actual original runtime cut digest and mutation flag
+HIGH PREP PASS exact independent original preparation
+HIGH PREP PASS all post-cut grid/near+plain mesh/LOD/scatter/notes exact original runtime
+HIGH PREP generation 0eeb7bd412a033b2d88c077962c4c16902a06dbb29292299f5c7748b5ebfcc60 source f4a529990cebd6ed3b344cffdfb0288acff387acc299ba16dd2caa18d1f14711 cut segments [[(-272.6248, -28.16, -424.2275), (-272.6248, -28.16, -424.2275), 57.0], [(-283.263, -28.16, -413.3267), (-290.1512, -28.16, -429.9565), 63.0], [(-288.7518, -28.16, -437.0305), (-288.7518, -28.16, -437.0305), 62.0], [(-358.0925, -22.16, -458.0987), (-293.4594, -22.16, -503.2713), 9.5]]
+HIGH PREP original prepared digests { &"grid": "ddeda8d9390c82544d2b3054f304ee9e67fcfcc98933ab485e03862f33986a8e", &"cells": "e19bb8f03f10a0498ede15785f29ef3dc37ba7c3a3b820bba037496b3128eb08", &"scatter": "6de7039acb90dd686ce673127715e0a7420317716862077467ef7f62165f6cd2", &"notes": "ec2baade4e60f3c87953fd66b1bf97eca1627d0200aa2a15a4f88b3a74cfa82f", &"combined": "c0e75cd67b247a181d685dfab6127e920782b696c3ccae6f481e46091b763cf1" }
+HIGH PREP PASS deterministic source/code/actual cut identity
+HIGH PREP PASS approved/project sidecar outputs forbidden
+HIGH PREP PASS write separate uncertified user:// prepared draft
+HIGH PREP PASS exact save/reload all data, no runtime cut flag authority
+HIGH PREP PASS prepared artifact restores ordinary ownership cleanly, only audit metadata
+HIGH PREP PASS stale source identity and export rejected
+HIGH PREP PASS altered original geometry digest and export rejected
+HIGH PREP repeat cut mutation flag=true exact equality=false (never repeat an approved prepared cut)
+HIGH PREP PASS even repeated cut marks original mutation flag; prepared generation must skip cut only by verified identity
+HIGH PREP PASS exact original PC independent tree scatter append and geometry
+HIGH PREP quality lite=false appended trees=818 base=23486 total=24304 digest=ea6e4fc7235521e112c5cc1fdc868b48203789e4e3e0eb8a61b6744dcb352017
+HIGH PREP PASS exact original lite independent tree scatter append and geometry
+HIGH PREP quality lite=true appended trees=327 base=23486 total=23813 digest=c69c3a8e90c8acdfc0e5d7abc59ef4a1a9155b2270a687772ff501c242b3b66e
+HIGH PREP PASS original PC/mobile quality variants remain separate
+HIGH PREP PASS actual full-Main post-cut high native draft present
+HIGH PREP PASS actual original full-Main high post-cut native census
+HIGH PREP PASS all actual prepared high native collision shapes
+HIGH PREP native original cell probes 686/686 worst m=0.0
+HIGH PREP PASS all real postcut source shape-index native probes repeat
+HIGH PREP original route/pad native rays 945/945 worst m=0.00000762939453
+HIGH PREP PASS all actual lower/high independent original high-owned route/pad native rays
+HIGH PREP unresolved original tree lite=false kind=pine appended_batch=12 index=15 at=(-339.1087, 34.40972, -331.8898) snow=0.85 broad_diagnostic=ring broad_hit=(-339.1087, 39.71869, -331.8898) (not certified)
+HIGH PREP unresolved original tree lite=false kind=pine appended_batch=30 index=0 at=(-402.8229, 9.921824, -493.4628) snow=0.85 broad_diagnostic=ring broad_hit=(-402.8229, 14.19039, -493.4628) (not certified)
+HIGH PREP unresolved original tree lite=false kind=tall pine appended_batch=2 index=2 at=(-208.3386, 40.91283, -455.7785) snow=0.85 broad_diagnostic=ring broad_hit=(-208.3386, 48.49695, -455.7785) (not certified)
+HIGH PREP unresolved original tree lite=false kind=tall pine appended_batch=2 index=4 at=(-203.6066, 50.60389, -467.5204) snow=0.85 broad_diagnostic=ring broad_hit=(-203.6066, 44.56505, -467.5204) (not certified)
+HIGH PREP unresolved original tree lite=false kind=leaning pine appended_batch=9 index=2 at=(-323.8325, 53.41489, -498.9902) snow=0.0 broad_diagnostic=ring broad_hit=(-323.8325, 58.7261, -498.9902) (not certified)
+HIGH PREP unresolved original tree lite=false kind=leaning pine appended_batch=22 index=1 at=(-208.035, 27.11188, -441.3061) snow=0.0 broad_diagnostic=ring broad_hit=(-208.035, 42.35046, -441.3061) (not certified)
+HIGH PREP unresolved original tree lite=false kind=blossom appended_batch=1 index=0 at=(-354.3641, 1.991155, -450.8396) snow=0.0 broad_diagnostic=ring broad_hit=(-354.3641, 6.957708, -450.8396) (not certified)
+HIGH PREP unresolved original tree lite=false kind=blossom appended_batch=9 index=1 at=(-315.0675, 36.59386, -346.1775) snow=0.0 broad_diagnostic=ring broad_hit=(-315.0675, 50.59622, -346.1775) (not certified)
+HIGH PREP unresolved original tree lite=false kind=blossom appended_batch=9 index=2 at=(-300.875, 33.95631, -352.9221) snow=0.0 broad_diagnostic=ring broad_hit=(-300.875, 29.85452, -352.9221) (not certified)
+HIGH PREP unresolved original tree lite=false kind=blossom appended_batch=15 index=0 at=(-198.6388, 36.64685, -416.0517) snow=0.0 broad_diagnostic=ring broad_hit=(-198.6388, 48.69638, -416.0517) (not certified)
+HIGH PREP unresolved original tree lite=false kind=bush appended_batch=0 index=5 at=(-203.4319, 39.40411, -390.6867) snow=0.0 broad_diagnostic=ring broad_hit=(-203.4319, 49.82455, -390.6867) (not certified)
+HIGH PREP unresolved original tree lite=false kind=bush appended_batch=1 index=1 at=(-365.2038, 59.1935, -459.8549) snow=0.0 broad_diagnostic=ring broad_hit=(-365.2038, 50.26836, -459.8549) (not certified)
+HIGH PREP unresolved original tree lite=false kind=bush appended_batch=3 index=0 at=(-267.7473, 14.27867, -356.9344) snow=0.0 broad_diagnostic=ring broad_hit=(-267.7473, 21.14467, -356.9344) (not certified)
+HIGH PREP quality native tree provider lite=false { "ring": 547, "high": 258, "unresolved": 13 } exact Ring-only batches=78
+HIGH PREP PASS actual independent bowl Ring support requires distinct provider, lite=false
+HIGH PREP PASS native Ring-only original solid tree batch found lite=false
+HIGH PREP PASS exact original Ring-only batch separate real collision/visual and no duplicate Lawn lite=false
+HIGH PREP independent Ring batch lite=false kind=pine appended_batch=6 instances=14 native_shapes=14
+HIGH PREP unresolved original tree lite=true kind=pine appended_batch=8 index=3 at=(-339.1087, 34.52807, -331.8898) snow=0.85 broad_diagnostic=ring broad_hit=(-339.1087, 39.71869, -331.8898) (not certified)
+HIGH PREP unresolved original tree lite=true kind=pine appended_batch=22 index=0 at=(-402.8229, 9.908448, -493.4628) snow=0.85 broad_diagnostic=ring broad_hit=(-402.8229, 14.19039, -493.4628) (not certified)
+HIGH PREP unresolved original tree lite=true kind=leaning pine appended_batch=17 index=0 at=(-208.3386, 41.02313, -455.7785) snow=0.85 broad_diagnostic=ring broad_hit=(-208.3386, 48.49695, -455.7785) (not certified)
+HIGH PREP unresolved original tree lite=true kind=blossom appended_batch=0 index=3 at=(-300.875, 33.95787, -352.9221) snow=0.0 broad_diagnostic=ring broad_hit=(-300.875, 29.85452, -352.9221) (not certified)
+HIGH PREP unresolved original tree lite=true kind=blossom appended_batch=9 index=0 at=(-198.6388, 36.60477, -416.0517) snow=0.0 broad_diagnostic=ring broad_hit=(-198.6388, 48.69638, -416.0517) (not certified)
+HIGH PREP unresolved original tree lite=true kind=bush appended_batch=5 index=0 at=(-208.035, 27.11072, -441.3061) snow=0.0 broad_diagnostic=ring broad_hit=(-208.035, 42.35046, -441.3061) (not certified)
+HIGH PREP quality native tree provider lite=true { "ring": 223, "high": 98, "unresolved": 6 } exact Ring-only batches=69
+HIGH PREP PASS actual independent bowl Ring support requires distinct provider, lite=true
+HIGH PREP PASS native Ring-only original solid tree batch found lite=true
+HIGH PREP PASS exact original Ring-only batch separate real collision/visual and no duplicate Lawn lite=true
+HIGH PREP independent Ring batch lite=true kind=pine appended_batch=5 instances=3 native_shapes=3
+HIGH PREP PASS original high source unchanged
+HIGH PREP artifact draft SHA a9652481c43457fbb818e8f6693b03d9b419aba8726b1136840d86121c8f0c72 bytes 24340154 elapsed ms 24698 (not approved)
+HIGH PREP scope 26/26
+WARNING: 8 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2609)
+ERROR: 2 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)
