@@ -55,12 +55,26 @@ class GuildContext extends Node3D:
 	var terrain:RefCounted
 
 func build(high:Node)->bool:
+	if not _begin_build(high):return false
+	_build_original_city()
+	return _finish_build()
+
+func build_incremental(high:Node)->bool:
+	if not _begin_build(high):return false
+	await get_tree().process_frame
+	await _build_original_city(true)
+	await get_tree().process_frame
+	return _finish_build()
+
+func _begin_build(high:Node)->bool:
 	if _built or not is_instance_valid(high) or high.get_script()==null or high.get_script().resource_path!="res://scripts/high_mountain.gd" or not is_instance_valid(high.rock) or not high.has_method("land_face_y"):return false
 	_built=true;source_high=high;terrain=TableTerrain.new();terrain.source=high
 	name="FengxiTabletopThreeLanternCityReview"
 	board=Node3D.new();board.name="TabletopOriginalCity";add_child(board)
 	if not _build_ground():return false
-	_build_original_city()
+	return true
+
+func _finish_build()->bool:
 	_build_table_and_giant_room()
 	_build_side_skirt()
 	_build_rim()
@@ -104,7 +118,7 @@ func _lot_seat(lot:Array)->Vector3:
 			var q=p+axis*Vector3(sx*a.z*.46,0.,sz*a.w*.46)
 			p.y=maxf(p.y,ground_y(q.x,q.z))
 	return p+Vector3.UP*.07
-func _build_original_city()->void:
+func _build_original_city(incremental:=false)->void:
 	var ctx=GuildContext.new();ctx.name="AuthoredOriginalCityGuildBlocks";ctx.terrain=terrain;board.add_child(ctx)
 	var street_batch=BATCH.new(16.);var lots=PLAN.lots();var shop_index=0
 	var guild_names=["Silk Lantern Hall","Snow Cedar House","Cloud Market Court","Jade Carp Guild","Tea Terraces","Winter Silk Exchange","Bell & Bamboo Hall","Amber Lantern House"]
@@ -127,6 +141,7 @@ func _build_original_city()->void:
 				street_batch.box(Vector3(q.x,bottom+.13,q.z),Vector3(.82,.30,.82),Mats.town_footing(),axis)
 		var house=BLOCK.new().build(ctx,lot,p,i,0.,has_stair,title);house.name="CopiedGuildBlock%02d"%i
 		ctx.add_child(house);house.set_meta("original_lot_index",i);house.set_meta("original_source_position",Vector2(a.x,a.y));original_blocks.append(house);lot_ids.append(i)
+		if incremental and original_blocks.size()%4==0:await get_tree().process_frame
 	# These are exact original road sequences clipped to the tabletop
 	# extract; keep their relative winding paths and plaza alignment.
 	for source_line in [PLAN.THROUGH,PLAN.EAST_GATE,PLAN.WEST_GATE,PLAN.MIDDLE_LANE,PLAN.NORTH_GATE,PLAN.SOUTH_ROW,PLAN.MARKET_ROW,PLAN.UPPER_ROW,PLAN.HEIGHT_ROW,PLAN.WEST_ALLEY,PLAN.EAST_ALLEY]:
@@ -270,3 +285,15 @@ func _build_side_skirt()->void:
 				st.set_normal(n);st.set_uv(Vector2(v.x+v.z,v.y)*.13);st.add_vertex(v)
 	var mesh=MeshInstance3D.new();mesh.name="ActualHillsideTerrainCutFaceIntoBoard";mesh.mesh=st.commit()
 	mesh.material_override=Mats.snowy(Mats.stone_texture(),.45,.09,Color("#786f79"),false,.95,.7);board.add_child(mesh)
+
+
+var review_render_mask:int=0
+func apply_review_layer(n:Node)->void:
+	if n is GeometryInstance3D:n.layers=review_render_mask
+	if n is Light3D:n.light_cull_mask=review_render_mask
+	for child in n.get_children():apply_review_layer(child)
+func set_review_render_lease(mask:int)->bool:
+	if mask not in [1<<10,1<<11,1<<12,1<<13,1<<14]:return false
+	review_render_mask=mask;apply_review_layer(self);visible=true;return true
+func release_review_render_lease()->void:
+	visible=false;review_render_mask=0

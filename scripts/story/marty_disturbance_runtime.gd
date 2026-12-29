@@ -14,6 +14,7 @@ const TRACE_POINT:=SITE.PREPARED_POINT
 const SOLID:=1|8
 var main:Node
 var mirror:Node
+var fengxi:Node
 var _seen:Dictionary={}
 var _trace_at:=Vector3.INF
 var _trace:Node3D
@@ -32,6 +33,23 @@ func setup(owner:Node)->Node:
 func _ready()->void:
 	mirror=load("res://scripts/story/niu_mirror_visit_runtime.gd").new().setup(main,self)
 	add_child(mirror)
+
+func enable_native_fengxi_review()->bool:
+	if not OS.is_debug_build() or not _host_playing() or not mirror.active.is_empty() or main.dungeon_has_visitors():return false
+	if is_instance_valid(fengxi) and fengxi.review:return false
+	if not mirror.prepare_network():return false
+	if not is_instance_valid(fengxi):
+		fengxi=load("res://scripts/story/fengxi_mirror_visit_runtime.gd").new().setup(main,self)
+		add_child(fengxi)
+	if not fengxi.enable_native_review():return false
+	mirror.set_physics_process(false)
+	return true
+
+# Explicit review teardown requires a safe native return first; never
+# destroy an active legitimate alternate room or strand an occupied seat.
+func stop_native_fengxi_review()->bool:
+	if not is_instance_valid(fengxi):return true
+	return fengxi.stop_review()
 
 func _host_playing()->bool:
 	return is_instance_valid(main) and is_inside_tree() and get_tree().root.get_node_or_null("Main")==main and main.is_playing() and not main.guest and main.get("in_cutscene")!=true
@@ -170,6 +188,10 @@ func request_talisman_use(p:Pet,slot:int)->String:
 	if not _host_playing() or not is_instance_valid(p) or not SEATS.eligible(main,p) or SEATS.owner(main,p)!=slot:return "unavailable"
 	var row=Game.marty_disturbance.row(slot)
 	if row.stage==STATE.STAGE_UNACCEPTED or not row.has_talisman:return "no_talisman"
+	if is_instance_valid(fengxi) and fengxi.use_near(p):
+		if not p.is_on_floor() or not p.can_return_to_checkpoint() or (p.rig and p.rig.ragdolling):return "busy"
+		return fengxi.use(p,slot)
+	if is_instance_valid(fengxi) and fengxi.review:return "not_near_tear"
 	if STATE.TRACE_ID in row.stabilized_ids:return "locked"
 	if not p.is_on_floor() or not p.can_return_to_checkpoint() or (p.rig and p.rig.ragdolling):return "busy"
 	# Actual owner inventory route only after the explicitly enabled
@@ -204,6 +226,8 @@ func _physics_process(dt:float)->void:
 		_seen[id]=stamp # consume every edge, including those outside the quest
 		var age:float=p.power_t-stamp
 		var fresh:bool=is_finite(stamp) and stamp>previous and age>=0. and age<.20
+		if is_instance_valid(fengxi) and fengxi.owns(p):
+			fengxi.exit_interact(p,fresh);continue
 		if is_instance_valid(mirror) and mirror.owns(p):
 			if mirror.has_battle_owner(p):
 				if mirror.battle_actor.snapshot().awarded:_prompt(p,"Niuhu stabilized. Return through the dimensional tear.")
