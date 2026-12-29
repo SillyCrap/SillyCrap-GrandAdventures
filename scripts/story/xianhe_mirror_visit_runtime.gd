@@ -31,6 +31,7 @@ var main:Node
 var surface:Node
 var room:Node3D
 var review=false
+var battle_runtime:Node
 var prepared=false
 var preparing=false
 var active:Dictionary={}
@@ -50,6 +51,17 @@ func enable_native_review()->bool:
 	if not OS.is_debug_build() or not _local_session() or not active.is_empty() or preparing:return false
 	if not _retire_idle_copy(false):return false
 	review=true;return true
+
+func enable_native_battle_review()->bool:
+	if not review or not visit_available() or not active.is_empty() or is_instance_valid(battle_runtime):return false
+	return _ensure_battle_runtime()
+
+func _ensure_battle_runtime()->bool:
+	if is_instance_valid(battle_runtime):return true
+	var source=load("res://scripts/story/xianhe_native_live_battle_review.gd") as Script
+	if source==null:return false
+	battle_runtime=source.new().setup(self);add_child(battle_runtime)
+	return true
 
 func campaign_available()->bool:return false
 func visit_available()->bool:return (review and OS.is_debug_build() and _local_session()) or campaign_available()
@@ -79,7 +91,7 @@ func use_near(p:Pet)->bool:
 	return owns(p) or (is_instance_valid(trace) and trace_at.is_finite() and p.global_position.distance_to(trace_at)<2.6)
 
 func use(p:Pet,slot:int)->String:
-	if owns(p):return "talisman_dormant"
+	if owns(p):return battle_runtime.use(p,slot) if is_instance_valid(battle_runtime) else "talisman_dormant"
 	if not visit_available() or not _reported(slot):return "unavailable"
 	if _other_realm_active():return "busy"
 	if not _trace_supported() or not surface._near(p,trace_at,2.6):return "not_near_tear"
@@ -156,6 +168,7 @@ func _prewarm()->void:
 ## returning to an offline resident local adventure later.
 func _retire_idle_copy(keep_trace:bool)->bool:
 	if not active.is_empty() or preparing:return false
+	if is_instance_valid(battle_runtime):battle_runtime.clear();battle_runtime.queue_free();battle_runtime=null
 	if is_instance_valid(room):
 		room.get_parent().remove_child(room);room.queue_free()
 	room=null;prepared=false;_prewarm_attempted=false
@@ -255,6 +268,7 @@ func activate_device(p:Pet,slot:int,trace_at:Vector3)->bool:
 		if passive==pl or passive.leaving or passive.remote:continue
 		if not is_instance_valid(passive.cam) or not is_instance_valid(passive.cam.cam) or (passive.cam.cam.cull_mask&mask)!=0:return false
 	var campaign=campaign_available()
+	if campaign and not _ensure_battle_runtime():return false
 	if not room.set_review_render_lease(mask):return false
 	active={"actor":p,"slot":slot,"campaign":campaign,"source":source.at,"mirror_origin":dest.at,"checkpoint":Game.checkpoint_for(slot),"environment":cam.environment,"far":cam.far}
 	p.set_meta("xianhe_mirror_review",true)
@@ -298,6 +312,7 @@ func _camera_restore()->void:
 		if cam.far==420.:cam.far=active.far
 
 func _clear()->void:
+	if is_instance_valid(battle_runtime):battle_runtime.clear()
 	_camera_restore()
 	var p=active.get("actor")
 	if is_instance_valid(p):
@@ -357,6 +372,7 @@ func _physics_process(dt:float)->void:
 	if _phase=="":
 		if p.global_position.distance_to(REVIEW_ORIGIN)>260.:
 			_clear()
+		elif is_instance_valid(battle_runtime):battle_runtime.tick(p,dt)
 		return
 	var before=_transition_age;_transition_age+=dt
 	var front=clampf(_transition_age/.22,0.,1.);var back=1.-clampf((_transition_age-.22)/.35,0.,1.)
@@ -377,3 +393,4 @@ func _physics_process(dt:float)->void:
 		if _phase=="exit":_clear()
 		else:
 			_phase=""
+			if is_instance_valid(battle_runtime) and not battle_runtime.mount(p):_kettle(p)

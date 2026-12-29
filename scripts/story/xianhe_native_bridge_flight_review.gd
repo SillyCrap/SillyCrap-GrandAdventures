@@ -1,7 +1,7 @@
 extends "res://scripts/story/xianhe_native_incoming_review.gd"
 ## Original crane's actual source wingbeat transported along a certified
-## curved native stone deck. Detached candidate, never actual Main,
-## never an owner-confirmed Bridge, campaign or capture receipt.
+## Curved owner-confirmed stone deck. Detached original native review;
+## no campaign or capture receipt.
 const WINGBEAT="Xianhe — Suspended Wingbeat"
 const FLIGHT_SPEED=2.7
 const FLIGHT_TELL=.32
@@ -143,8 +143,8 @@ func _tick_descent(dt:float)->void:
   _pose(READY,0.);_refresh_receivers();motion=""
   for cue in _cues:cue.visible=false
 
-func use_talisman_review(p:Pet,token:RefCounted,wallet:Node)->bool:
- var started=super.use_talisman_review(p,token,wallet)
+func use_talisman_review(p:Pet,token:RefCounted,wallet:Node,initial_inventory:=false)->bool:
+ var started=super.use_talisman_review(p,token,wallet,initial_inventory)
  if started and is_instance_valid(device_visual):bridge_scene.apply_review_layer(device_visual)
  return started
 

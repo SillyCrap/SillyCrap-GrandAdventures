@@ -100,6 +100,11 @@ func enable_native_xianhe_review()->bool:
 	if is_instance_valid(fengxi):fengxi.set_physics_process(false)
 	return true
 
+func enable_native_xianhe_battle_review()->bool:
+	if not enable_native_xianhe_review():return false
+	if xianhe.enable_native_battle_review():return true
+	xianhe.stop_review();return false
+
 func stop_native_xianhe_review()->bool:
 	if not is_instance_valid(xianhe):return true
 	return xianhe.stop_review()
@@ -299,6 +304,10 @@ func _physics_process(dt:float)->void:
 		var age:float=p.power_t-stamp
 		var fresh:bool=is_finite(stamp) and stamp>previous and age>=0. and age<.20
 		if is_instance_valid(xianhe) and xianhe.owns(p):
+			if is_instance_valid(xianhe.battle_runtime) and is_instance_valid(xianhe.battle_runtime.actor):
+				var crane=xianhe.battle_runtime.actor
+				if crane.complete_review:_prompt(p,"Xianhe review seal complete. Return through the tear.")
+				elif crane.yielded:_prompt(p,"Xianhe has yielded. Use your Jade Chrono Talisman nearby.")
 			xianhe.exit_interact(p,fresh);continue
 		if is_instance_valid(fengxi) and fengxi.owns(p):
 			if is_instance_valid(fengxi.battle_runtime) and is_instance_valid(fengxi.battle_runtime.actor):

@@ -162,11 +162,15 @@ func _device_owned(wallet:Node)->bool:
 
 func _head()->Vector3:return sk.to_global(sk.get_bone_global_pose(sk.find_bone("head")).origin)
 
-func _device_reach(p:Pet,wallet:Node)->bool:
- return _authority(p,lease) and not p.menu_input_blocked and _device_owned(wallet) and _native_hover_clear() and p.col.global_position.distance_to(_head())<=DEVICE_REACH and _line_block(p.col.global_position,_head()).is_empty()
+## Detached source review never exempts inventory blocking. Exact live
+## subclass may allow its one authenticated initial Inventory callback;
+## all subsequent real stabilization frames use the default strict check.
+func _allow_initial_inventory_device(_p:Pet,_wallet:Node)->bool:return false
+func _device_reach(p:Pet,wallet:Node,initial_inventory:=false)->bool:
+ return _authority(p,lease) and (not p.menu_input_blocked or (initial_inventory and _allow_initial_inventory_device(p,wallet))) and _device_owned(wallet) and _native_hover_clear() and p.col.global_position.distance_to(_head())<=DEVICE_REACH and _line_block(p.col.global_position,_head()).is_empty()
 
-func use_talisman_review(p:Pet,token:RefCounted,wallet:Node)->bool:
- if not active or not yielded or complete_review or motion!="" or not _authority(p,token) or not _device_reach(p,wallet):return false
+func use_talisman_review(p:Pet,token:RefCounted,wallet:Node,initial_inventory:=false)->bool:
+ if not active or not yielded or complete_review or motion!="" or not _authority(p,token) or not _device_reach(p,wallet,initial_inventory):return false
  var pack=load(DEVICE) as PackedScene
  if pack==null:return false
  device_visual=pack.instantiate() as Node3D

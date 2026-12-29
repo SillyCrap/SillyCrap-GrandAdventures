@@ -1646,6 +1646,13 @@ func _refresh_talisman(view:Array,ready:bool,pending:bool)->void:
 				detail="Jade Chrono Talisman • Niuhu must yield. Stand nearby with a clear view to stabilize."
 				if result=="busy":detail+=" Wait for Niuhu to yield."
 				elif result=="too_far":detail+=" Move closer; keep a clear view."
+			elif is_instance_valid(runtime.xianhe) and runtime.xianhe.owns(seat.pet) and is_instance_valid(runtime.xianhe.battle_runtime) and is_instance_valid(runtime.xianhe.battle_runtime.actor):
+				var crane=runtime.xianhe.battle_runtime.actor
+				active_source=true
+				detail="Jade Chrono Talisman • Xianhe must yield. Stand nearby with a clear view of its head."
+				if crane.complete_review:detail="Jade Chrono Talisman • Native review completed. Return through the tear."
+				elif result=="busy":detail+=" Wait for Xianhe to yield."
+				elif result=="too_far":detail+=" Move closer; keep a clear view."
 			elif is_instance_valid(runtime.fengxi) and runtime.fengxi.owns(seat.pet) and is_instance_valid(runtime.fengxi.battle_runtime) and is_instance_valid(runtime.fengxi.battle_runtime.actor):
 				var beast=runtime.fengxi.battle_runtime.actor
 				active_source=true
@@ -1662,7 +1669,7 @@ func _refresh_talisman(view:Array,ready:bool,pending:bool)->void:
 		var rt=main.get_node_or_null("MartyDisturbanceRuntime")
 		if is_instance_valid(rt) and is_instance_valid(rt.mirror) and rt.mirror.SITE.CAMPAIGN_MOUNT_READY:
 			if main.guest or not rt.mirror.visit_available():dormant="Dimensional battles currently require an offline local resident adventure. Your talisman is retained."
-			elif rt.mirror.preparing or (is_instance_valid(rt.fengxi) and (rt.fengxi.preparing or rt.fengxi.campaign_available())):dormant="The dimensional realm is preparing. Try again shortly."
+			elif rt.mirror.preparing or (is_instance_valid(rt.fengxi) and (rt.fengxi.preparing or rt.fengxi.campaign_available())) or (is_instance_valid(rt.xianhe) and rt.xianhe.preparing):dormant="The dimensional realm is preparing. Try again shortly."
 			dormant+=" Your talisman is retained." if not dormant.contains("retained") else ""
 		detail+=" "+{"no_talisman":"Marty has not given you the device.","not_near_tear":"Find a nearby dimensional tear.","talisman_dormant":dormant}[result]
 	_talisman_note.text=detail
