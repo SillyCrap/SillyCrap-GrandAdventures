@@ -68,7 +68,7 @@ func settle() -> void:
 			var far0 := maxi(i - 3, 0); var far1 := mini(i + 3, w - 1); var farj0 := maxi(j - 3, 0); var farj1 := mini(j + 3, d - 1); var hollow: float = clampf(((was[j * w + far0] + was[j * w + far1] + was[farj0 * w + i] + was[farj1 * w + i]) * 0.25 - was[k]) / (g.step * 1.6), -1.0, 1.0)
 			var x: float = g.from.x + i * g.step; var z: float = g.from.y + j * g.step; var rough := noise.get_noise_2d(x * 1.6, z * 1.6); var lee := clampf((dx * wind.x + dz * wind.y) * -0.6, -0.4, 0.5); var up := (was[k] - lo) / tall
 			var cold := 0.0; var muddy := muds; var soaked := wets; var grow := grows; var off_road := 0.80
-			if weather: cold = CLIMATE.cold(x, z, was[k] + CLIMATE.PATCHY * (1.7 * rough + 0.8 * hollow + 0.7 * clampf(dz, -1.0, 1.0))); var thaw := 4.0 * cold * (1.0 - cold); muddy = maxf(muds, 0.30 * thaw); soaked = maxf(wets, 0.22 * thaw); grow = lerpf(0.95, 0.11, cold); off_road = lerpf(0.90, 0.50, cold)
+			if weather: cold = CLIMATE.cold(x, z, was[k] + CLIMATE.PATCHY * (1.7 * rough + 0.8 * hollow + 0.7 * clampf(dz, -1.0, 1.0))); var thaw := 4.0 * cold * (1.0 - cold); muddy = maxf(muds, 0.20 * thaw); soaked = maxf(wets, 0.22 * thaw); grow = lerpf(0.95, 0.11, smoothstep(0.38, 1.0, cold)); off_road = lerpf(0.90, 0.50, cold)
 			elif snows > 0.02: cold = smoothstep(line - 0.18, line + 0.18, up + 0.22 * rough)
 			var lies := cold * (1.0 - smoothstep(0.75, 1.25, steep + 0.35 * rough - 0.3 * hollow - 0.25 * lee)) * (1.0 - smoothstep(0.55, 0.95, wet[k]))
 			var deep := lies * (0.35 + 0.65 * snows) * (0.75 + 0.7 * maxf(hollow, -0.6) + 0.5 * lee + 0.4 * rough); var bank: float = banks.get(k, 0.0) * cold; deep = maxf(deep * (1.0 - off_road * road[k]), bank * 0.9 * snows); snow[k] = clampf(deep * 1.3, 0.0, 1.0)

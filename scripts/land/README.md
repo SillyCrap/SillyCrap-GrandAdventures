@@ -23,7 +23,7 @@ The same order always makes the same land. Another `seed`, another mountain.
 | `wear` `blocky` | how much rain it has had, how much the rock breaks in ledges |
 | `place` | (`snowfield`) what it is like there, as for buildings: `"valley"`, `"snowfield"`, or `["valley", {"snow": 0.4, "mud": 0.7}]` (`scripts/buildings/places.gd`) |
 | `with` | what is done to the ground, in any order (below) |
-| `climate` | true: how much snow, green and mud there is comes from where it is in the world (`climate.gd`, [the weather of the lower world](../../docs/west-pass.md)), not from `place`. For every place south of z -240 |
+| `climate` | true: how much snow, green and mud there is comes from where it is in the world (`climate.gd`, [the weather of the lower world](../../docs/west-pass.md)), not from `place`. For every place south of z -240. It brings a layer of its own, `thaw`: strongest halfway between white and green, nothing at either end. The kinds that like it are `thaw pine`, `late leaf`, `thaw bush`, `last snow` and `old grass` |
 | `floors` | `[[Vector2(x, z), radius], ...]`: where houses stand with their floor on the ground. Nothing grows or lies there |
 | `at` | the middle of it, in the world. Everything else in the order is then in the world's own metres |
 | `mend` | `func(p, h) -> h`: a last word on the bare ground, after the rain and before anything's built |

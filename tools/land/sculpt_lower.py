@@ -206,7 +206,7 @@ def layers(q):
     fl = np.pad(h, 1, mode='edge'); one = [np.abs(h - q_) / STEP for q_ in (fl[1:-1, :-2], fl[1:-1, 2:], fl[:-2, 1:-1], fl[2:, 1:-1])]; flat = np.hypot(np.minimum(one[0], one[1]), np.minimum(one[2], one[3])); rest = np.minimum(steep, 0.35 * steep + 0.65 * flat)
     snow = 1.10 - 0.62 * smooth(0.66, 1.45, rest - 0.12 * bowl) - 0.5 * smooth(1.3, 2.2, rest) + 0.05 * np.clip(bowl, -4, 4) + 0.10 * lee + 0.16 * some; snow = np.clip(snow * line, 0, 1)
     foot = ndi.maximum_filter(np.where(steep > 1.3, 1.0, 0.0), 5); scree = np.clip(smooth(0.6, 3.5, q['loose']) * 0.8 + 0.5 * foot * smooth(1.1, 0.7, steep), 0, 1) * (1 - q['road']); flow = smooth(6.2, 8.4, np.log(np.maximum(q['area'], 1))); wet = np.clip(flow * 0.55, 0, 1) * (1 - 0.6 * line)
-    green = np.clip((1.10 - 0.98 * line) * smooth(1.25, 0.6, steep) + 0.3 * (1 - 0.8 * line) * smooth(0.0, 0.4, some) * smooth(1.0, 0.5, steep), 0, 1) * (1 - 0.75 * snow)
+    late = smooth(0.38, 1.0, line); green = np.clip((1.10 - 0.98 * late) * smooth(1.25, 0.6, steep) + 0.3 * (1 - 0.8 * line) * smooth(0.0, 0.4, some) * smooth(1.0, 0.5, steep), 0, 1) * (1 - 0.75 * snow)
     return dict(snow=snow, scree=scree, wet=wet, green=green, hidden=np.clip((hidden - 0.18) * 1.5, 0, 1), steep=steep)
 
 

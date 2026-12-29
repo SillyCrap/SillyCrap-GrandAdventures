@@ -271,6 +271,20 @@ static func flat(leaf := LITTER, size := 1.2, up := 0.03) -> ArrayMesh:
 	var p := Pen.new(1, 100.0); p.spray(leaf, Vector3(0, up, size * 0.5), Vector3(0, 0, -1), Vector3.UP, size, size, 0.0, 0.0, 1); return p.done()
 
 
+## The foot of a tree, for a trunk about 0.35 thick: what it's dropped, lying round it; blades of grass that nobody's trodden on; and a ring of snow
+## (its shader has that only as high as there's snow). dress.gd puts one under every tree.
+static func foot(seed_: int) -> ArrayMesh:
+	var p := Pen.new(seed_ + 610, 1.0); var r := p.r; const RINGS := [[0.30, 0.02], [0.52, 0.15], [0.86, 0.20], [1.25, 0.12], [1.75, -0.10]]; const N := 11
+	for k in 4: var a := TAU * k / 4.0 + r.randf_range(-0.4, 0.4); var o := Vector3(cos(a), 0, sin(a)); p.spray(LITTER, o * 0.16 + Vector3.UP * (0.030 + 0.008 * k), o, Vector3.UP, r.randf_range(1.25, 1.7), r.randf_range(1.3, 1.7), 0.02, 0.0, 2, Color(0.80, 0.66, 0.48).lerp(Color(0.62, 0.56, 0.42), r.randf()))
+	for k in 16: var a := r.randf() * TAU; var q := r.randf_range(0.42, 0.95); var b := a + r.randf_range(-0.7, 0.7); p.blade(Vector3(cos(a) * q, -0.03, sin(a) * q), Vector2(cos(b), sin(b)), r.randf_range(0.16, 0.34), 0.026, r.randf_range(0.3, 0.8), 2, Color(0.115, 0.125, 0.075), Color(0.42, 0.42, 0.24))
+	var first := p.v.size(); var wob := PackedFloat32Array(); for k in N: wob.append(r.randf_range(0.78, 1.22))
+	for i in RINGS.size(): for k in N:
+		var ang := TAU * k / N; var far: float = RINGS[i][0] * lerpf(1.0, wob[k], minf(i * 0.4, 1.0)); var o := Vector3(cos(ang), 0, sin(ang)); var tip: float = [0.6, 0.35, -0.05, -0.35, -0.3][i]
+		p.point(o * far - Vector3.UP * (0.0 if i < 4 else 0.10), Vector3.UP - o * tip * -1.0, Color(0.16, 1, 1, 1), Vector2.ZERO, 2.0 + maxf(RINGS[i][1], 0.0) * lerpf(0.75, 1.3, fposmod(wob[k] * 7.0, 1.0)))
+	for i in RINGS.size() - 1: for k in N: var k1 := (k + 1) % N; var x := first + i * N + k; var y := first + i * N + k1; p.idx.append_array([x, x + N, y, y, x + N, y + N])
+	return p.done()
+
+
 ## Hanging off a ledge.
 static func vines(seed_: int) -> ArrayMesh:
 	var p := Pen.new(seed_ + 290, 1.0); var r := p.r

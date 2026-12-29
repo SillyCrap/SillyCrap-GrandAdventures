@@ -124,7 +124,7 @@ static func _steps(land, root: Node3D, road: Dictionary, a: int, b: int) -> void
 		var where: float = i + (s - due[i - a]) / maxf(due[mini(i + 1, b) - a] - due[i - a], 0.001) if i < b else float(b); var p: Vector2 = line.spot(where); var way: Vector2 = line.way(where); var up: float = line.level(minf(where + 0.4, b)) - line.level(maxf(where - 0.4, a))
 		var at := Transform3D(Basis(Vector3.UP, atan2(way.x, way.y) + (PI if up > 0.0 else 0.0)), Vector3(p.x, line.level(where) + minf(absf(up) * 0.6, 0.27) * 0.5 + 0.10, p.y) - from); var hard := CollisionShape3D.new(); hard.shape = box; hard.transform = at * Transform3D(Basis.IDENTITY, Vector3(0, -0.25, 0)); body.add_child(hard)
 		var sort := (last + r.randi_range(1, 2)) % 3; last = sort; if r.randf() < 0.5: at.basis = at.basis * Basis(Vector3.UP, PI)
-		var q := at.basis; lots[sort].append_array(PackedFloat32Array([q.x.x, q.y.x, q.z.x, at.origin.x, q.x.y, q.y.y, q.z.y, at.origin.y, q.x.z, q.y.z, q.z.z, at.origin.z, 1.0, 1.0, 1.0, 1.0, r.randf(), white_at(land, p.x, line.level(where), p.y) * r.randf_range(0.22, 0.62), 0.25 * land.place.get("wet", 0.0), 0.5 * land.place.get("green", 0.0)]))
+		var q := at.basis; lots[sort].append_array(PackedFloat32Array([q.x.x, q.y.x, q.z.x, at.origin.x, q.x.y, q.y.y, q.z.y, at.origin.y, q.x.z, q.y.z, q.z.z, at.origin.z, 1.0, 1.0, 1.0, 1.0, r.randf(), white_at(land, p.x, line.level(where), p.y) * r.randf_range(0.22, 0.62), 0.25 * land.place.get("wet", 0.0), 0.5 * land.place.get("green", 0.0) - r.randf_range(0.50, 0.85)]))      # (trodden: moss only in patches)
 	for q in 3: _stones(land, body, ["step", wide], lots[q], q, 26.0, 110.0)
 
 

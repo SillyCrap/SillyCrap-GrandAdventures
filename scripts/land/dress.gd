@@ -10,7 +10,7 @@ extends RefCounted
 ##   make    func(seed, land) -> Mesh, standing on y = 0         kinds  how many different ones to make (3)
 ##   likes   what has to be there: {layer: [none of it here, plenty here]}; [0.5, 0.2] the other way round means it keeps away. Layers:
 ##           the land's own (road wet snow green mud scree ash kept) and steep (rise over run), foot (below a cliff), brink (the top edge of a
-##           drop), shore (by water), side (beside a road), high (0 bottom .. 1 top), clump (patches), shade (hollows)
+##           drop), shore (by water), side (beside a road), high (0 bottom .. 1 top), clump (patches), shade (hollows), thaw (where the lower world's snow gives out)
 ##   per     at most this many to a square metre      apart  metres between two of them (about)      share  0..1, thin it out by hand
 ##   size    [least, most]      sink  how far it goes into the ground, times its size      lean  0 upright .. 1 square to the slope
 ##   foot    how far out it stands from its middle, times its size: on a slope it goes down till the low side's in the ground too
@@ -65,6 +65,12 @@ static func _start() -> void:
 		"snow bank": {"foot": 0.12, "lies": 1.25, "make": func(s, l): return R.heap(s), "plain": func(s, l): return R.heap(s, true), "swap": 22.0, "kinds": 4, "rock": true, "white": 3.0, "likes": {"snow": [0.2, 0.5], "side": [0.45, 0.8], "steep": [0.8, 0.4]}, "per": 0.16, "apart": 1.4, "size": [0.6, 1.3], "lean": 1.0, "far": 80.0, "loose": true, "off": 1.3},
 		"drift": {"foot": 0.15, "lies": 1.25, "make": func(s, l): return R.heap(s + 5), "plain": func(s, l): return R.heap(s + 5, true), "swap": 26.0, "kinds": 3, "rock": true, "white": 3.0, "likes": {"snow": [0.35, 0.7], "foot": [0.05, 0.4], "road": [0.12, 0.0], "steep": [0.8, 0.45]}, "per": 0.05, "apart": 2.0, "size": [0.8, 2.2], "lean": 1.0, "sink": 0.03, "far": 90.0, "loose": true, "off": 1.3},
 		"icicles": {"make": func(s, l): return load("res://scripts/land/ice.gd").icicles(s), "kinds": 4, "material": load("res://scripts/land/ice.gd").paint(), "bits": "ice", "likes": {"snow": [0.10, 0.4], "brink": [0.30, 0.6], "road": [0.3, 0.0]}, "per": 0.09, "apart": 1.3, "size": [0.6, 1.6], "out": true, "far": 70.0, "loose": true, "off": 1.0, "hang": 0.75, "sink": 0.22},
+		# where the snow gives out (only on a land with the lower world's own weather): what stands between the white woods and the green ones, so it's never a line
+		"thaw pine": {"make": func(s, l): return P.pine(s + 3), "plain": func(s, l): return P.pine(s + 3, true), "speck": func(s, l): return P.pine(s + 3, true, true), "kinds": 5, "swap": 55.0, "solid": 0.26, "likes": {"thaw": [0.12, 0.55], "steep": [1.25, 0.8], "road": [0.06, 0.0], "kept": [0.15, 0.0], "wet": [0.5, 0.2], "clump": [0.30, 0.56]}, "per": 0.026, "apart": 3.0, "size": [0.32, 0.95], "sink": 0.02, "far": 420.0, "stiff": 0.8, "trees": true},
+		"late leaf": {"make": func(s, l): return P.spreading(s, P.MAPLE), "plain": func(s, l): return P.spreading(s, P.MAPLE, true), "kinds": 3, "swap": 40.0, "solid": 0.24, "likes": {"thaw": [0.35, 0.8], "steep": [0.9, 0.5], "road": [0.06, 0.0], "kept": [0.15, 0.0], "clump": [0.50, 0.66]}, "per": 0.011, "apart": 5.0, "size": [0.6, 1.1], "far": 260.0, "stiff": 0.6, "dry": 0.78, "trees": true},
+		"thaw bush": {"make": func(s, l): return P.bush(s, [P.TWIGS, P.BUSH, P.MAPLE][s % 3]), "kinds": 6, "likes": {"thaw": [0.15, 0.6], "steep": [1.1, 0.6], "road": [0.12, 0.0], "kept": [0.3, 0.0], "clump": [0.34, 0.54]}, "per": 0.055, "apart": 1.4, "size": [0.6, 1.5], "sink": 0.04, "far": 85.0, "stiff": 0.35, "dry": 0.6, "bush": true},
+		"last snow": {"foot": 0.15, "lies": 1.1, "make": func(s, l): return R.heap(s + 11), "plain": func(s, l): return R.heap(s + 11, true), "swap": 22.0, "kinds": 3, "rock": true, "white": 3.0, "likes": {"thaw": [0.35, 0.75], "snow": [0.55, 0.30], "foot": [0.02, 0.25], "steep": [0.7, 0.4], "road": [0.10, 0.0]}, "per": 0.055, "apart": 2.0, "size": [0.45, 1.3], "lean": 1.0, "sink": 0.10, "far": 80.0, "loose": true, "off": 1.0},
+		"old grass": {"make": func(s, l): return P.tuft(s + 21, 10, 3, 0.36, 0.030, Color(0.17, 0.15, 0.10), Color(0.50, 0.45, 0.28)), "plain": func(s, l): return P.tuft(s + 21, 5, 2, 0.36, 0.055, Color(0.17, 0.15, 0.10), Color(0.50, 0.45, 0.28)), "kinds": 1, "near": true, "swap": 15.0, "likes": {"thaw": [0.05, 0.45], "snow": [0.75, 0.35], "road": [0.66, 0.34], "wet": [0.75, 0.45], "steep": [1.3, 0.8], "clump": [0.12, 0.42]}, "per": 5.0, "size": [0.6, 1.4], "far": 44.0, "stiff": 0.0, "dry": 0.45},
 		# small stuff, near by
 		"grass": {"make": func(s, l): return P.tuft(s, 9, 3, 0.42, 0.032, _blade(l, 0), _blade(l, 1)), "plain": func(s, l): return P.tuft(s, 5, 2, 0.42, 0.055, _blade(l, 0), _blade(l, 1)), "kinds": 1, "near": true, "swap": 15.0, "likes": {"green": [0.12, 0.5], "road": [0.42, 0.12], "wet": [0.75, 0.45], "steep": [1.0, 0.6]}, "per": 6.0, "size": [0.6, 1.35], "far": 44.0, "stiff": 0.0},
 		"winter grass": {"make": func(s, l): return P.tuft(s + 9, 7, 3, 0.40, 0.026, Color(0.22, 0.18, 0.12), Color(0.62, 0.53, 0.36)), "plain": func(s, l): return P.tuft(s + 9, 4, 2, 0.40, 0.045, Color(0.22, 0.18, 0.12), Color(0.62, 0.53, 0.36)), "kinds": 1, "near": true, "swap": 15.0, "likes": {"snow": [0.02, 0.18], "road": [0.4, 0.1], "wet": [0.6, 0.3], "steep": [0.9, 0.5], "clump": [0.44, 0.60]}, "per": 1.5, "size": [0.7, 1.5], "far": 40.0, "stiff": 0.1},
@@ -88,6 +94,7 @@ static func chosen(land) -> Array:
 	_start(); var out := []; var own: Dictionary = land.order.get("scatter", {}); var maps := look(land)
 	for name in kinds:
 		if own.has(name) and own[name] is bool and not own[name]: continue
+		if kinds[name].likes.has("thaw") and not land.order.get("climate", false): continue
 		var k: Dictionary = kinds[name].duplicate(); k["name"] = name
 		if own.get(name) is Dictionary: k.merge(own[name], true)
 		var wants := []; var likes: Dictionary = k.get("likes", {}).duplicate(); likes.merge(k.get("also", {}), true)
@@ -115,9 +122,9 @@ static func _axis_neighbours(n: int, reach: int, stride: int, across_x: bool) ->
 static func look(land) -> Dictionary:
 	if land.has_meta("maps"): return land.get_meta("maps")
 	var g = land.g; var w: int = g.w; var d: int = g.d; var h: PackedFloat32Array = g.h; var step: float = g.step; var out := {}; var lo := INF; var hi := -INF; var wet: PackedFloat32Array = g.layer("wet"); var road: PackedFloat32Array = g.layer("road")
-	for n in ["steep", "foot", "brink", "shore", "side", "high", "clump", "shade"]: var a := PackedFloat32Array(); a.resize(w * d); out[n] = a
+	for n in ["steep", "foot", "brink", "shore", "side", "high", "clump", "shade", "thaw"]: var a := PackedFloat32Array(); a.resize(w * d); out[n] = a
 	for v in h: lo = minf(lo, v); hi = maxf(hi, v)
-	var steep: PackedFloat32Array = out.steep; var foot: PackedFloat32Array = out.foot; var brink: PackedFloat32Array = out.brink; var shore: PackedFloat32Array = out.shore; var side: PackedFloat32Array = out.side; var high: PackedFloat32Array = out.high; var clump: PackedFloat32Array = out.clump; var shade: PackedFloat32Array = out.shade; var reach := maxi(2, roundi(5.0 / step)); var tall := maxf(hi - lo, 1.0)
+	var steep: PackedFloat32Array = out.steep; var foot: PackedFloat32Array = out.foot; var brink: PackedFloat32Array = out.brink; var shore: PackedFloat32Array = out.shore; var side: PackedFloat32Array = out.side; var high: PackedFloat32Array = out.high; var clump: PackedFloat32Array = out.clump; var shade: PackedFloat32Array = out.shade; var reach := maxi(2, roundi(5.0 / step)); var tall := maxf(hi - lo, 1.0); var thaw: PackedFloat32Array = out.thaw; var weather: bool = land.order.get("climate", false)
 	var origin: Vector2 = g.from; var noise = land.noise; var stride := DIRS.size(); var rise_step := reach * step
 	var x_far := _axis_neighbours(w, reach, 1, true); var z_far := _axis_neighbours(d, reach, w, false)
 	var x_near := _axis_neighbours(w, reach - 1, 1, true); var z_near := _axis_neighbours(d, reach - 1, w, false)
@@ -131,6 +138,7 @@ static func look(land) -> Dictionary:
 				var e := z_far[z_row + q] + x_far[x_col + q]; var rise := (h[e] - y) / rise_step; up = maxf(up, rise); down = maxf(down, -rise); sum += rise; var e2 := z_near[z_row + q] + x_near[x_col + q]; most_wet = maxf(most_wet, maxf(wet[e] * 0.7, wet[e2])); most_road = maxf(most_road, maxf(road[e] * 0.8, road[e2]))
 			foot[k] = clampf(up * 0.9 - 0.2, 0.0, 1.0); brink[k] = clampf(down * 1.1 - 0.45, 0.0, 1.0) * (1.0 - smoothstep(0.6, 1.1, steep[k])); shore[k] = clampf(most_wet * 1.25 - 0.15, 0.0, 1.0) * (1.0 - smoothstep(0.75, 0.95, wet[k])); side[k] = most_road * (1.0 - smoothstep(0.03, 0.2, road[k])); high[k] = (y - lo) / tall; shade[k] = clampf(sum * 0.35, 0.0, 1.0)
 			clump[k] = 0.5 + 0.62 * noise.get_noise_2d(x * 1.1 + 311.0, z * 1.1 - 97.0)
+			if weather: var cold := CLIMATE.cold(x, z, y); thaw[k] = 4.0 * cold * (1.0 - cold)
 	out["sheer"] = steep                     # (the same again, for things that like it steep, but not a wall: they'd only be stuck on it)
 	land.set_meta("maps", out); return out
 
@@ -162,7 +170,7 @@ static func strew(land, k: Dictionary, box: Rect2, where := [], thin := 1.0) -> 
 	if want < 0.02: return out
 	var gone: PackedByteArray = land.get_meta("open") if land.has_meta("open") else PackedByteArray()
 	var floors: Array = land.floors.filter(func(f): return box.grow(f[1]).has_point(f[0]))          # (houses: nothing grows up through the boards)
-	var r := RandomNumberGenerator.new(); r.seed = hash(Vector3i(roundi(box.position.x * 4.0), roundi(box.position.y * 4.0), k.n + land.seed_ * 7)); var side := maxi(1, ceili(sqrt(want))); var gap := box.size / side; var chance := want / (side * side); var w: int = g.w; var step: float = g.step; var from: Vector2 = g.from; var lo: float = k.size[0]; var hi: float = k.size[1]; var small: float = k.get("small", 1.0); var lean: float = k.get("lean", 0.0); var sink: float = k.get("sink", 0.0); var rock: bool = k.get("rock", false); var faces: bool = k.get("out", false); var hang: float = k.get("hang", 0.0); var lies: float = k.get("lies", 0.0); var wide: float = k.get("wide", 0.0); var snows: PackedFloat32Array = g.layer("snow"); var wets: PackedFloat32Array = g.layer("wet"); var greens: PackedFloat32Array = g.layer("green"); var cold: float = land.place.get("snow", 0.0); var weather: bool = land.order.get("climate", false); var freeze := 0.0; var room := Rect2(from, Vector2(g.w - 1, g.d - 1) * step).grow(-0.5); var wants: Array = k.wants; var off: float = k.get("off", 0.0); var foot: float = k.get("foot", 0.0); var roads: PackedFloat32Array = g.layer("road"); var aim := maxf(maxf(gap.x, gap.y) * 0.5 - float(k.get("apart", 0.0)) * 0.5, minf(gap.x, gap.y) * 0.22)
+	var r := RandomNumberGenerator.new(); r.seed = hash(Vector3i(roundi(box.position.x * 4.0), roundi(box.position.y * 4.0), k.n + land.seed_ * 7)); var side := maxi(1, ceili(sqrt(want))); var gap := box.size / side; var chance := want / (side * side); var w: int = g.w; var step: float = g.step; var from: Vector2 = g.from; var lo: float = k.size[0]; var hi: float = k.size[1]; var small: float = k.get("small", 1.0); var lean: float = k.get("lean", 0.0); var sink: float = k.get("sink", 0.0); var rock: bool = k.get("rock", false); var faces: bool = k.get("out", false); var hang: float = k.get("hang", 0.0); var tree: bool = k.get("trees", false); var lies: float = k.get("lies", 0.0); var wide: float = k.get("wide", 0.0); var snows: PackedFloat32Array = g.layer("snow"); var wets: PackedFloat32Array = g.layer("wet"); var greens: PackedFloat32Array = g.layer("green"); var cold: float = land.place.get("snow", 0.0); var weather: bool = land.order.get("climate", false); var freeze := 0.0; var room := Rect2(from, Vector2(g.w - 1, g.d - 1) * step).grow(-0.5); var wants: Array = k.wants; var off: float = k.get("off", 0.0); var foot: float = k.get("foot", 0.0); var roads: PackedFloat32Array = g.layer("road"); var aim := maxf(maxf(gap.x, gap.y) * 0.5 - float(k.get("apart", 0.0)) * 0.5, minf(gap.x, gap.y) * 0.22)
 	for j in side:
 		for i in side:
 			var luck := r.randf(); var u := r.randf_range(-1.0, 1.0); var v := r.randf_range(-1.0, 1.0); var dice := r.randf(); var turn := r.randf() * TAU; var big := r.randf()
@@ -204,6 +212,7 @@ static func strew(land, k: Dictionary, box: Rect2, where := [], thin := 1.0) -> 
 				y += air * 0.55
 			if weather: freeze = CLIMATE.cold(x, z, y); cold = 0.72 * freeze
 			var b := Basis(Quaternion(Vector3.UP, up)) * Basis(Vector3.UP, turn) if lean > 0.0 else Basis(Vector3.UP, turn); b = b.scaled(Vector3.ONE * s); y -= sink * s; var snow := clampf(maxf(snows[at] * 1.1, cold * 0.55 * smoothstep(0.05, 0.4, snows[at] + cold * 0.35)), 0.0, 1.0) * (1.0 - smoothstep(0.85, 0.97, wets[at]))
+			if weather and tree: snow = clampf(smoothstep(0.42, 0.98, freeze + 0.10 * (dice - 0.5)) * 0.95 + 0.12 * (snows[at] - 0.5) * freeze, 0.0, 1.0)      # (it slides off a tree before it's gone from the ground)
 			out.append_array(PackedFloat32Array([b.x.x, b.y.x, b.z.x, x, b.x.y, b.y.y, b.z.y, y, b.x.z, b.y.z, b.z.z, z, 1.0, 1.0, 1.0, 1.0, dice, k.get("white", snow * k.holds * lerpf(0.72, 1.18, dice) if k.has("holds") else snow), clampf(wets[at] * k.get("wet", 0.3), 0.0, 1.0) if rock else k.get("dry", clampf((0.10 + 0.75 * freeze if weather else 0.55 - greens[at] * 0.6) + 0.3 * (dice - 0.5), 0.0, 1.0)), clampf(greens[at] * 0.8 + 0.25 * (1.0 - 0.75 * freeze if weather else float(land.place.get("green", 0.0))), 0.0, 1.0) * (1.0 - snow) if rock else k.get("stiff", 0.4)]))
 			where.append([Transform3D(b, Vector3(x, y, z)), snow])
 	return out
@@ -216,6 +225,7 @@ static func placed(land, k: Dictionary, list: Array, box: Rect2, where: Array) -
 		var q: Dictionary = list[i]; var p: Vector2 = q.at; if not box.has_point(p): continue
 		var s: float = q.get("size", 1.0); var tip: Vector2 = q.get("lean", Vector2.ZERO); var b := (Basis(Vector3.RIGHT, tip.y) * Basis(Vector3.BACK, -tip.x) * Basis(Vector3.UP, q.get("turn", i * 2.4))).scaled(Vector3.ONE * s); var y: float = g.height(p.x, p.y) + q.get("up", 0.0) - float(k.get("sink", 0.0)) * s
 		var dice := fposmod(i * 0.618 + 0.3, 1.0); var snow: float = clampf(g.read(g.layer("snow"), p.x, p.y) * 1.1, 0.0, 1.0) * q.get("snow", 1.0); var wet: float = g.read(g.layer("wet"), p.x, p.y); var green: float = g.read(g.layer("green"), p.x, p.y); var rock: bool = k.get("rock", false)
+		if k.get("trees", false) and land.order.get("climate", false): snow = clampf(smoothstep(0.42, 0.98, CLIMATE.cold(p.x, p.y, y) + 0.10 * (dice - 0.5)) * 0.95 * q.get("snow", 1.0), 0.0, 1.0)
 		out.append_array(PackedFloat32Array([b.x.x, b.y.x, b.z.x, p.x, b.x.y, b.y.y, b.z.y, y, b.x.z, b.y.z, b.z.z, p.y, 1.0, 1.0, 1.0, 1.0, dice, snow, clampf(wet * k.get("wet", 0.3), 0.0, 1.0) if rock else k.get("dry", 0.4), clampf(green * 0.8 + 0.25 * land.place.get("green", 0.0) + q.get("moss", 0.0), 0.0, 1.0) * (1.0 - snow) if rock else k.get("stiff", 0.4)]))
 		where.append([Transform3D(b, Vector3(p.x, y, p.y)), snow])
 	return out
@@ -355,6 +365,23 @@ static func put_batch(land,root:Node3D,things:Node3D,k:Dictionary,q:Array,paint:
 		# original loose-snow physical source semantics. Only the draw
 		# references/index for this specific original record change.
 		things.add(k,near,low,0,where[i][0],where[i][1],physical)
+	if k.get("trees",false) and k.get("solid",0.0) is float:_feet(land,root,k,where)
+
+
+## What gathers round the foot of a tree, so that none of them just sticks out of the ground: needles and leaves, a few blades of grass, and where there's
+## snow the ring it's drifted into. It lies the way the ground does there.
+static func _feet(land,root:Node3D,k:Dictionary,where:Array)->void:
+	var some:=[PackedFloat32Array(),PackedFloat32Array()];var weather:bool=land.order.get("climate",false);var g=land.g
+	for q in where:
+		var p:Vector3=q[0].origin;var n:Vector3=g.normal(p.x,p.z)
+		if n.y<0.70:continue
+		var s:float=q[0].basis.x.length()*clampf(float(k.solid)/0.34,0.75,1.5);var dice:=fposmod(p.x*3.17+p.z*5.31,1.0);var white:float=g.read(g.layer("snow"),p.x,p.z)
+		var freeze:float=CLIMATE.cold(p.x,p.z,p.y) if weather else clampf(white*1.3,0.0,1.0);var b:=(Basis(Quaternion(Vector3.UP,n))*Basis(Vector3.UP,dice*TAU)).scaled(Vector3.ONE*s);var y:float=g.height(p.x,p.z)
+		some[0 if dice<0.5 else 1].append_array(PackedFloat32Array([b.x.x,b.y.x,b.z.x,p.x,b.x.y,b.y.y,b.z.y,y,b.x.z,b.y.z,b.z.z,p.z,1.0,1.0,1.0,1.0,dice,clampf(white*1.15,0.0,1.0),clampf(0.15+0.75*freeze,0.0,1.0),0.9]))
+	for i in 2:
+		if some[i].is_empty():continue
+		var a:=_show(many(meshes(land,{"name":"tree foot","kinds":2,"make":func(s,_l):return load("res://scripts/land/plants.gd").foot(s)},false)[i],some[i]),load("res://scripts/land/plants.gd").paint(),root,"Tree feet")
+		a.visibility_range_end=FINE.swap(46.0,12.0)+CELL*.7;a.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 # Visual-only original distant LOD for a genuinely uninstantiated batch.
