@@ -1,0 +1,36 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+XIANHE NATIVE CONTACT PASS actual separate original native controlled owner and passive rig, no campaign
+HULI ORIGINAL PAW COHORT fore.L 753
+HULI ORIGINAL PAW SOLE fore.L min -0.57004463672638 count 9
+HULI ORIGINAL PAW COHORT fore.R 1727
+HULI ORIGINAL PAW SOLE fore.R min -0.94841957092285 count 6
+HULI ORIGINAL PAW COHORT hind.L 1063
+HULI ORIGINAL PAW SOLE hind.L min -0.6421520113945 count 85
+HULI ORIGINAL PAW COHORT hind.R 1034
+HULI ORIGINAL PAW SOLE hind.R min -0.65328270196915 count 32
+HULI ORIGINAL SOURCE CONTACTS 65 690 209
+HULI NATIVE ORIGINAL NONPLANAR PAWS { "fore.L": -0.57004463672638, "fore.R": -0.94841957092285, "hind.L": -0.6421520113945, "hind.R": -0.65328270196915 } weighted complete source base min -0.95098465681076 envelope 1759 minimum actual stationary gap 0.18000000715256
+XIANHE NATIVE CONTACT PASS actual original nonplanar weighted source stationary hover clearance
+HULI ACTUAL SOURCE PHYSICAL PATCHES jaw 65 right 690 other 209 paw gaps { "fore.L": 0.56094002723694, "fore.R": 0.18256509304047, "hind.L": 0.48883265256882, "hind.R": 0.47770196199417 } whole representative hover gap 0.18000000715256
+XIANHE NATIVE CONTACT PASS actual unrelated/foreign lease and fabricated broad role denied
+HULI ACTUAL NATIVE SOURCE SURFACE bite bite_jaw t 0.54 bounds (0.116925, 1.360244, 0.378683)..(0.391917, 1.495961, 0.602169) actual body center (0.184406, 1.219656, 0.11168)
+HULI ACTUAL NATIVE SOURCE SURFACE bite bite_jaw t 0.62 bounds (0.13827, 1.341905, 0.394113)..(0.413267, 1.474164, 0.621852) actual body center (0.184406, 1.219656, 0.11168)
+HULI ACTUAL NATIVE SOURCE SURFACE bite bite_jaw t 0.7 bounds (0.153854, 1.323819, 0.404298)..(0.42912, 1.452043, 0.636272) actual body center (0.184406, 1.219656, 0.11168)
+HULI ACTUAL NATIVE SOURCE SURFACE bite bite_jaw t 0.78 bounds (0.145276, 1.331405, 0.398512)..(0.420463, 1.461692, 0.628407) actual body center (0.184406, 1.219656, 0.11168)
+HULI ACTUAL NATIVE SOURCE SURFACE bite bite_jaw t 0.84 bounds (0.139457, 1.336457, 0.394559)..(0.414555, 1.468055, 0.623062) actual body center (0.184406, 1.219656, 0.11168)
+HULI ACTUAL THREAT SEARCH bite radius 0.0 body (1.1, 1.305001, 1.1) center (0.0, 0.6525, 0.0) candidate counts { "surface": 325, "near": 5708, "target_fit": 484, "ground_fit": 484, "vertical_fit": 484 }
+XIANHE NATIVE CONTACT PASS actual unrelated native Larry approaches genuine source weighted jaw lane
+XIANHE NATIVE CONTACT PASS authentic source fox lunge warning starts
+XIANHE NATIVE CONTACT PASS actual source warning telegraph, no early injury
+XIANHE NATIVE CONTACT PASS actual passive native body overlaps true source jaw but no owner/passive injury
+XIANHE NATIVE CONTACT PASS actual original native bite marker order
+XIANHE NATIVE CONTACT PASS actual passive leaves real source strike lane
+HULI ACTUAL NATIVE SOURCE SURFACE bite bite_jaw t 0.54 bounds (0.116925, 1.360244, 0.378683)..(0.391917, 1.495961, 0.602169) actual body center (0.184406, 1.219656, 0.11168)
+HULI ACTUAL NATIVE SOURCE SURFACE bite bite_jaw t 0.62 bounds (0.13827, 1.341905, 0.394113)..(0.413267, 1.474164, 0.621852) actual body center (0.184406, 1.219656, 0.11168)
+HULI ACTUAL NATIVE SOURCE SURFACE bite bite_jaw t 0.7 bounds (0.153854, 1.323819, 0.404298)..(0.42912, 1.452043, 0.636272) actual body center (0.184406, 1.219656, 0.11168)
+HULI ACTUAL NATIVE SOURCE SURFACE bite bite_jaw t 0.78 bounds (0.145276, 1.331405, 0.398512)..(0.420463, 1.461692, 0.628407) actual body center (0.184406, 1.219656, 0.11168)
+HULI ACTUAL NATIVE SOURCE SURFACE bite bite_jaw t 0.84 bounds (0.139457, 1.336457, 0.394559)..(0.414555, 1.468055, 0.623062) actual body center (0.184406, 1.219656, 0.11168)
+HULI ACTUAL THREAT SEARCH bite radius 0.0 body (0.9, 0.945, 0.9) center (0.0, 0.4725, 0.0) candidate counts { "surface": 325, "near": 0, "target_fit": 0, "ground_fit": 0, "vertical_fit": 0 }
+XIANHE NATIVE CONTACT FAIL actual owner grounded physically approaches authored source jaw contact
+HULI ACTUAL PHANTOM CONTACT SUMMARY 9/10
