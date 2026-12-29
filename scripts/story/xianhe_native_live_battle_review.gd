@@ -18,7 +18,10 @@ func setup(owner:Node)->Node:
  visit=owner;main=owner.main
  return self
 func authorizes_native_actor(body:Node,p:Node,slot:int,token:RefCounted)->bool:
- if not OS.is_debug_build() or not is_instance_valid(visit) or visit.get_script()==null or visit.get_script().resource_path!=VISIT or visit.battle_runtime!=self or not visit.visit_available() or not visit.review or visit._phase!="" or not visit.owns(p) or not is_instance_valid(actor) or body!=actor or actor.get_script()==null or actor.get_script().resource_path!=ACTOR or token==null or token!=lease or not is_instance_valid(visit.room) or actor.get_parent()!=visit.room or slot!=int(visit.active.get("slot",0)):return false
+ if not is_instance_valid(visit) or visit.get_script()==null or visit.get_script().resource_path!=VISIT or visit.battle_runtime!=self or not visit.visit_available() or visit._phase!="" or not visit.owns(p) or not is_instance_valid(actor) or body!=actor or actor.get_script()==null or actor.get_script().resource_path!=ACTOR or token==null or token!=lease or not is_instance_valid(visit.room) or actor.get_parent()!=visit.room or slot!=int(visit.active.get("slot",0)):return false
+ if visit._campaign_visit():
+  if not visit.campaign_available() or not visit.room.CAMPAIGN_MOUNT_READY:return false
+ elif not OS.is_debug_build() or not visit.review:return false
  if not is_instance_valid(main) or main.get_script()==null or main.get_script().resource_path!="res://scripts/main.gd" or get_tree().root.get_node_or_null("Main")!=main or not p.has_meta("xianhe_mirror_review") or p.global_position.distance_to(visit.REVIEW_ORIGIN)>260.:return false
  var pl=main.player(slot)
  return pl!=null and pl.pet==p and not pl.remote and not pl.leaving and Game.wallet_owner(p)==slot and Game.marty_disturbance.row(slot).has_talisman
@@ -34,7 +37,8 @@ func mount(p:Pet)->bool:
  var candidates=[-811.,-823.,-817.]
  candidates.sort_custom(func(a,b):return visit.room.to_global(visit.room.deck_at(a)).distance_squared_to(p.global_position)>visit.room.to_global(visit.room.deck_at(b)).distance_squared_to(p.global_position))
  actor.global_position=visit.room.to_global(visit.room.deck_at(candidates[0]))
- if not actor.setup_live_review(self,visit.room,p,int(visit.active.slot),lease):
+ var made=actor.setup_campaign(self,visit.room,p,int(visit.active.slot),lease) if visit._campaign_visit() else actor.setup_live_review(self,visit.room,p,int(visit.active.slot),lease)
+ if not made:
   last_mount_failure=actor.last_setup_failure
   clear();return false
  visit.room.apply_review_layer(actor);mounted_count+=1;last_mount_failure=""

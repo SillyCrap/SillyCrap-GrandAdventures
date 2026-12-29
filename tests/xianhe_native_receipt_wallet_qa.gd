@@ -46,7 +46,7 @@ func run():
  high.w=int((high.X1-high.X0)/high.STEP)+1;high.d=int((high.Z1-high.Z0)/high.STEP)+1
  high.rock=load(ROCK.FILE);high.rock.ours();high.fine=high.rock.h;high.fine_x=roundi((high.X0-high.rock.from.x)/high.rock.step);high.fine_z=roundi((high.Z0-high.rock.from.y)/high.rock.step)
  site=load("res://scripts/story/xianhe_bridge_counterpart_review.gd").new();scope.add_child(site)
- check(site.build_review(high) and not site.CAMPAIGN_MOUNT_READY,"actual provisional original native copied stone bridge, no public Main")
+ check(site.build_review(high) and root.get_node_or_null("Main")==null,"actual original native copied stone bridge in detached scope, no public Main")
  await frames(10);space=scope.get_world_3d().direct_space_state
  owner=make_pet("stiffles",1,source_at(-827.));passive=make_pet("larry",2,source_at(-807.,-.8));await frames(30)
  site.apply_review_layer(owner);site.apply_review_layer(passive)

@@ -1,6 +1,6 @@
 extends "res://scripts/story/xianhe_native_bridge_flight_review.gd"
-## Exact actual source private owner, explicit native review only.
-## Never grants a persistent stabilization receipt.
+## Exact actual source private owner. Explicit review never mints;
+## supported resident campaign seals only a genuine native final marker.
 const RUNTIME="res://scripts/story/xianhe_native_live_battle_review.gd"
 var live:Node
 var last_setup_failure=""
@@ -8,16 +8,26 @@ var campaign_authorized=false
 var awarded=false
 
 func _scope_allowed(owner_scope:Node)->bool:
- return OS.is_debug_build() and is_inside_tree() and is_instance_valid(live) and live.get_script()!=null and live.get_script().resource_path==RUNTIME and live.actor==self and is_instance_valid(owner_scope) and get_parent()==owner_scope and owner_scope==live.visit.room and bridge_scene==owner_scope
+ return is_inside_tree() and is_instance_valid(live) and live.get_script()!=null and live.get_script().resource_path==RUNTIME and live.actor==self and is_instance_valid(owner_scope) and get_parent()==owner_scope and owner_scope==live.visit.room and bridge_scene==owner_scope and ((campaign_authorized and bridge_scene.CAMPAIGN_MOUNT_READY and live.visit._campaign_visit()) or (OS.is_debug_build() and not campaign_authorized and live.visit.review))
 
 func _authority(p:Node,token:RefCounted)->bool:
  return is_instance_valid(live) and _scope_allowed(scope) and is_instance_valid(p) and p==owner_pet and token!=null and token==lease and verify_lease.is_valid() and verify_lease.call(p,token) and live.authorizes_native_actor(self,p,owner_slot,token) and p.controlled and not p.puppet and not p.fainted and not p.death_active and not p.roster_dormant
 
 func _review_ground_allowed(owner_scope:Node,ground:StaticBody3D)->bool:
- return _scope_allowed(owner_scope) and bridge_scene.get_script()!=null and bridge_scene.get_script().resource_path=="res://scripts/story/xianhe_bridge_counterpart_review.gd" and not bridge_scene.CAMPAIGN_MOUNT_READY and ground.name=="ContinuousStoneDeck" and bridge_scene.is_native_deck(ground)
+ return _scope_allowed(owner_scope) and bridge_scene.get_script()!=null and bridge_scene.get_script().resource_path=="res://scripts/story/xianhe_bridge_counterpart_review.gd" and ground.name=="ContinuousStoneDeck" and bridge_scene.is_native_deck(ground)
 
 func setup_live_review(runtime:Node,site:Node3D,p:Pet,slot:int,token:RefCounted)->bool:
- if not OS.is_debug_build() or not is_instance_valid(runtime) or runtime.get_script()==null or runtime.get_script().resource_path!=RUNTIME or runtime.actor!=self or runtime.visit.room!=site:last_setup_failure="exact runtime";return false
+ if not OS.is_debug_build() or not is_instance_valid(runtime) or runtime.get_script()==null or runtime.get_script().resource_path!=RUNTIME or not runtime.visit.review:return false
+ campaign_authorized=false
+ return _setup_live(runtime,site,p,slot,token)
+
+func setup_campaign(runtime:Node,site:Node3D,p:Pet,slot:int,token:RefCounted)->bool:
+ if not is_instance_valid(runtime) or runtime.get_script()==null or runtime.get_script().resource_path!=RUNTIME or not is_instance_valid(site) or not site.CAMPAIGN_MOUNT_READY or not runtime.visit._campaign_visit() or not runtime.visit.campaign_available():return false
+ campaign_authorized=true
+ return _setup_live(runtime,site,p,slot,token)
+
+func _setup_live(runtime:Node,site:Node3D,p:Pet,slot:int,token:RefCounted)->bool:
+ if not is_instance_valid(runtime) or runtime.get_script()==null or runtime.get_script().resource_path!=RUNTIME or runtime.actor!=self or runtime.visit.room!=site:last_setup_failure="exact runtime";return false
  live=runtime;bridge_scene=site
  var ignored:Array[RID]=[p.get_rid()]
  var hit:Dictionary=site.native_deck_floor(global_position,ignored)

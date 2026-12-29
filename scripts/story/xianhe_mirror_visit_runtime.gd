@@ -1,5 +1,5 @@
 extends Node
-## Explicit debug native local resident review only. Separate
+## Native local resident campaign or explicit debug review. Separate
 ## private owner transition; no remote teleport, reward, new checkpoint or shared lease.
 const SITE=preload("res://scripts/story/xianhe_bridge_counterpart_review.gd")
 const STATE=preload("res://scripts/story/marty_disturbance_state.gd")
@@ -63,7 +63,7 @@ func _ensure_battle_runtime()->bool:
 	battle_runtime=source.new().setup(self);add_child(battle_runtime)
 	return true
 
-func campaign_available()->bool:return false
+func campaign_available()->bool:return SITE.CAMPAIGN_MOUNT_READY and not review and _local_session()
 func visit_available()->bool:return (review and OS.is_debug_build() and _local_session()) or campaign_available()
 func _campaign_visit()->bool:return bool(active.get("campaign",false))
 
@@ -91,12 +91,14 @@ func use_near(p:Pet)->bool:
 	return owns(p) or (is_instance_valid(trace) and trace_at.is_finite() and p.global_position.distance_to(trace_at)<2.6)
 
 func use(p:Pet,slot:int)->String:
+	if Game.marty_disturbance.has_stabilized_xianhe(slot):return "locked"
 	if owns(p):return battle_runtime.use(p,slot) if is_instance_valid(battle_runtime) else "talisman_dormant"
+	if not active.is_empty():return "busy"
 	if not visit_available() or not _reported(slot):return "unavailable"
 	if _other_realm_active():return "busy"
 	if not _trace_supported() or not surface._near(p,trace_at,2.6):return "not_near_tear"
 	if campaign_available() and not prepared:
-		warm_if_reported(0.,true)
+		if surface.reserve_xianhe_warm_focus(true):warm_if_reported(0.,true)
 		return "talisman_dormant"
 	return "ok" if activate_device(p,slot,trace_at) else "talisman_dormant"
 
@@ -111,7 +113,7 @@ func want_trace(slot:int)->bool:return _reported(slot)
 func source_interested()->bool:
 	if not visit_available():return false
 	for pl in main.players:
-		if pl.remote or pl.leaving or not is_instance_valid(pl.pet) or not _reported(pl.slot):continue
+		if pl.remote or pl.leaving or not is_instance_valid(pl.pet) or not _reported(pl.slot) or Game.marty_disturbance.has_stabilized_xianhe(pl.slot):continue
 		var p:Vector3=pl.pet.global_position
 		if Vector2(p.x,p.z).distance_to(TRACE)<(42. if is_instance_valid(trace) else 36.):return true
 	return false
@@ -120,7 +122,7 @@ func warm_if_reported(dt:float,forced:=false)->void:
 	if not visit_available():return
 	retry=maxf(0.,retry-dt)
 	for pl in main.players:
-		if pl.remote or pl.leaving or not is_instance_valid(pl.pet) or not _reported(pl.slot):continue
+		if pl.remote or pl.leaving or not is_instance_valid(pl.pet) or not _reported(pl.slot) or Game.marty_disturbance.has_stabilized_xianhe(pl.slot):continue
 		var p:Vector3=pl.pet.global_position
 		if Vector2(p.x,p.z).distance_to(TRACE)>42.:continue
 		if not is_instance_valid(trace) and retry<=0.:
@@ -136,12 +138,14 @@ func warm_if_reported(dt:float,forced:=false)->void:
 			trace=TEAR.new().build();trace.name="XianheBridgeReviewTear";main.add_child(trace);trace.global_position=trace_at;trace.global_basis=Basis(Quaternion(Vector3.UP,h.normal))
 			retry=0.
 		if is_instance_valid(trace) and not prepared and not preparing and not _prewarm_attempted and not _other_realm_active() and retry<=0.:
+			if campaign_available() and not surface.reserve_xianhe_warm_focus(forced):return
 			
 			preparing=true;_prewarm_attempted=true;_prewarm.call_deferred()
 		return
 
 func _prewarm_failed()->void:
 	prepared=false;preparing=false;_prewarm_attempted=false;retry=3.
+	if not review:surface.release_xianhe_warm_focus()
 	
 func _prewarm()->void:
 	if not visit_available():_prewarm_failed();return
@@ -177,11 +181,16 @@ func _retire_idle_copy(keep_trace:bool)->bool:
 		trace=null;trace_at=Vector3.INF;retry=0.
 	return true
 
+func release_idle_for_other()->bool:
+	if review or not _retire_idle_copy(true):return false
+	surface.release_xianhe_warm_focus();return true
+
 func prepare_network()->bool:
 	if not _retire_idle_copy(false):return false
 	var was_review=review
 	review=false
 	if was_review:surface.resume_after_native_xianhe_review()
+	elif surface._xianhe_warm_focus:surface.release_xianhe_warm_focus()
 	return true
 
 func stop_review()->bool:
@@ -240,7 +249,7 @@ func exit_interact(p:Pet,fresh:bool)->void:
 ## Called only from the exact host-owned inventory request in runtime.
 ## No B edge, no fake entitlement and no requirement to report the trace.
 func activate_device(p:Pet,slot:int,trace_at:Vector3)->bool:
-	if not _reported(slot) or _other_realm_active() or not prepared or not active.is_empty() or not is_instance_valid(room) or not SEATS.eligible(main,p) or SEATS.owner(main,p)!=slot or not p.can_return_to_checkpoint() or not p.is_on_floor():return false
+	if not _reported(slot) or Game.marty_disturbance.has_stabilized_xianhe(slot) or _other_realm_active() or not prepared or not active.is_empty() or not is_instance_valid(room) or not SEATS.eligible(main,p) or SEATS.owner(main,p)!=slot or not p.can_return_to_checkpoint() or not p.is_on_floor():return false
 	if not trace_at.is_finite() or p.global_position.distance_to(trace_at)>2.6:return false
 	# Native actual source position and counterpart x/z. Avoid arbitrary
 	# guessed spawn placement; decline if the exact correspondence fails fit.
@@ -349,9 +358,11 @@ func request_departure(p:Pet)->bool:
 
 func _physics_process(dt:float)->void:
 	if active.is_empty():
-		if not review:return
 		if not _local_session() and not preparing:prepare_network()
-		else:
+		elif campaign_available() and not source_interested() and not preparing:
+			if prepared or is_instance_valid(trace) or surface._xianhe_warm_focus:
+				if _retire_idle_copy(false):surface.release_xianhe_warm_focus()
+		elif visit_available():
 			warm_if_reported(dt)
 			if is_instance_valid(trace):trace.animate(dt)
 		return

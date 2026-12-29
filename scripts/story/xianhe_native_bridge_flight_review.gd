@@ -29,7 +29,7 @@ var descent_target=0.
 var descent_xz=Vector3.ZERO
 
 func _review_ground_allowed(owner_scope:Node,ground:StaticBody3D)->bool:
- return is_instance_valid(bridge_scene) and bridge_scene.get_parent()==owner_scope and bridge_scene==owner_scope.get_node_or_null("ProvisionalXianheHighLakeCounterpartReview") and bridge_scene.get_script()!=null and bridge_scene.get_script().resource_path=="res://scripts/story/xianhe_bridge_counterpart_review.gd" and not bridge_scene.CAMPAIGN_MOUNT_READY and ground.name=="ContinuousStoneDeck" and bridge_scene.is_native_deck(ground)
+ return is_instance_valid(bridge_scene) and bridge_scene.get_parent()==owner_scope and bridge_scene==owner_scope.get_node_or_null("ProvisionalXianheHighLakeCounterpartReview") and bridge_scene.get_script()!=null and bridge_scene.get_script().resource_path=="res://scripts/story/xianhe_bridge_counterpart_review.gd" and ground.name=="ContinuousStoneDeck" and bridge_scene.is_native_deck(ground)
 
 func setup_bridge_flight_review(owner_scope:Node,site:Node3D,p:Pet,slot:int,token:RefCounted,verify:Callable,goal:=2)->bool:
  if not OS.is_debug_build() or get_tree().root.get_node_or_null("Main")!=null or not is_instance_valid(site):return false

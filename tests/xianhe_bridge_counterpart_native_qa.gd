@@ -23,7 +23,7 @@ func run():
  if source==null or not source.can_instantiate():check(false,"actual original mirror source parses");await finish();return
  scene=source.new();scope.add_child(scene)
  var built:bool=scene.build_review(high)
- check(built and not scene.CAMPAIGN_MOUNT_READY and root.get_node_or_null("Main")==null,"actual copied original source with no live Main, candidate only")
+ check(built and root.get_node_or_null("Main")==null,"actual copied original source in detached scope with no live Main or campaign ownership")
  if not built:await finish();return
  await frames(12);space=scope.get_world_3d().direct_space_state
  print("XIANHE ORIGINAL COPIED SOURCE cells ",scene.source_cell_count," scatter ",scene.source_scatter_count," deck bodies ",scene.deck_bodies.size()," support bodies ",scene.support_bodies.size()," inverted bridge original meshes ",scene.copied_echo_count," reverse water original meshes ",scene.water_count)

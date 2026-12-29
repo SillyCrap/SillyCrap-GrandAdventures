@@ -1,7 +1,7 @@
 extends Node3D
-## Provisional High Lake stone crossing review only. Original authored
-## terrain, masonry, shops, lake and falls are copied by source builders
-## into a private detached scene. No site assignment or playable portal.
+## Independent owner-confirmed High Lake original source counterpart.
+## Campaign admission is restricted to verified local resident sessions;
+## explicit detached debug source review also remains available.
 const ROCK=preload("res://scripts/world/mountain_rock.gd")
 const SKIN=preload("res://scripts/land/skin.gd")
 const DRESS=preload("res://scripts/land/dress.gd")
@@ -11,7 +11,7 @@ const WATER=preload("res://shaders/xianhe_reverse_water_review.gdshader")
 const MEMBRANE=preload("res://shaders/xianhe_bridge_membrane_review.gdshader")
 const SOURCE_ORIGIN=Vector3(-68.,168.58,-817.)
 const SOURCE_BOUNDS=Rect2(-135.,-895.,160.,155.)
-const CAMPAIGN_MOUNT_READY=false
+const CAMPAIGN_MOUNT_READY=true
 const REVIEW_RENDER=1<<19
 const DECK_MIN=-827.
 const DECK_MAX=-807.
@@ -40,16 +40,16 @@ var render_mask=REVIEW_RENDER
 var review_environment:Environment
 
 func _valid_source(high:Node)->bool:
- return not _built and OS.is_debug_build() and is_inside_tree() and is_instance_valid(high) and high.get_script()!=null and high.get_script().resource_path=="res://scripts/high_mountain.gd" and is_instance_valid(high.rock) and high.has_method("land_face_y")
+ return not _built and is_inside_tree() and is_instance_valid(high) and high.get_script()!=null and high.get_script().resource_path=="res://scripts/high_mountain.gd" and is_instance_valid(high.rock) and high.has_method("land_face_y")
 
 func build_review(high:Node)->bool:
- if not _valid_source(high) or get_tree().root.get_node_or_null("Main")!=null:return false
+ if not OS.is_debug_build() or not _valid_source(high) or get_tree().root.get_node_or_null("Main")!=null:return false
  _build(high)
  return _build_success
 
 func build_live_review(high:Node,visit:Node)->bool:
  var world=get_tree().root.get_node_or_null("Main")
- if not _valid_source(high) or not is_instance_valid(world) or not is_instance_valid(visit) or visit.get_script()==null or visit.get_script().resource_path!="res://scripts/story/xianhe_mirror_visit_runtime.gd" or visit.main!=world or not visit.review or visit.room!=self or world.level.high!=high:return false
+ if not _valid_source(high) or not is_instance_valid(world) or not is_instance_valid(visit) or visit.get_script()==null or visit.get_script().resource_path!="res://scripts/story/xianhe_mirror_visit_runtime.gd" or visit.main!=world or not visit.visit_available() or not (visit.campaign_available() or (OS.is_debug_build() and visit.review)) or visit.room!=self or world.level.high!=high:return false
  return await _build(high,true)
 
 func _build(high:Node,incremental:=false)->bool:

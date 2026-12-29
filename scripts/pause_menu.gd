@@ -1650,7 +1650,7 @@ func _refresh_talisman(view:Array,ready:bool,pending:bool)->void:
 				var crane=runtime.xianhe.battle_runtime.actor
 				active_source=true
 				detail="Jade Chrono Talisman • Xianhe must yield. Stand nearby with a clear view of its head."
-				if crane.complete_review:detail="Jade Chrono Talisman • Native review completed. Return through the tear."
+				if crane.complete_review:detail="Jade Chrono Talisman • Xianhe stabilized. Return through the tear." if crane.awarded else "Jade Chrono Talisman • Native review completed. Return through the tear."
 				elif result=="busy":detail+=" Wait for Xianhe to yield."
 				elif result=="too_far":detail+=" Move closer; keep a clear view."
 			elif is_instance_valid(runtime.fengxi) and runtime.fengxi.owns(seat.pet) and is_instance_valid(runtime.fengxi.battle_runtime) and is_instance_valid(runtime.fengxi.battle_runtime.actor):

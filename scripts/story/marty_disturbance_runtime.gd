@@ -9,6 +9,8 @@ const SITE=preload("res://scripts/world/niu_hu_site_survey.gd")
 const ART=preload("res://scripts/story/marty_disturbance_trace.gd")
 const FENGXI_SITE=preload("res://scripts/story/fengxi_tabletop_mirror_review.gd")
 const FENGXI_SOURCE=Vector2(128.,-368.)
+const XIANHE_SITE=preload("res://scripts/story/xianhe_bridge_counterpart_review.gd")
+const XIANHE_SOURCE=Vector2(-54.,-859.)
 const APPROACH_DISTANCE:=13.
 const LEAVE_DISTANCE:=19.
 const TRACE_RANGE:=2.6
@@ -23,6 +25,7 @@ var _trace_at:=Vector3.INF
 var _trace:Node3D
 var _site_retry:=0.
 var _fengxi_warm_focus=false
+var _xianhe_warm_focus=false
 var _niu_focus_until:=0
 # Only residue, not a model-envelope authorization. Its own measured
 # geometry bounds fit well inside the surveyed original 2 m reserve.
@@ -43,7 +46,9 @@ func _ready()->void:
 # An actual owner in either remains untouched. Idle copy priority can be
 # transferred by a deliberate owned Inventory request near the other tear.
 func reserve_fengxi_warm_focus(forced:bool)->bool:
-	if is_instance_valid(xianhe) and xianhe.review:return false
+	if is_instance_valid(xianhe) and (xianhe.review or not xianhe.active.is_empty() or xianhe.preparing):return false
+	if _xianhe_warm_focus:
+		if not forced or not is_instance_valid(xianhe) or not xianhe.release_idle_for_other():return false
 	if _fengxi_warm_focus:return true
 	if not FENGXI_SITE.CAMPAIGN_MOUNT_READY or not is_instance_valid(mirror) or not mirror.active.is_empty() or mirror.preparing:return false
 	if not forced and (Time.get_ticks_msec()<_niu_focus_until or _trace_interested()):return false
@@ -65,7 +70,8 @@ func _ensure_nearby_fengxi_campaign()->void:
 				fengxi=load("res://scripts/story/fengxi_mirror_visit_runtime.gd").new().setup(main,self);add_child(fengxi);return
 
 func enable_native_fengxi_review()->bool:
-	if is_instance_valid(xianhe) and xianhe.review:return false
+	if is_instance_valid(xianhe) and (xianhe.review or not xianhe.active.is_empty() or xianhe.preparing):return false
+	if _xianhe_warm_focus and not xianhe.release_idle_for_other():return false
 	if not OS.is_debug_build() or not _host_playing() or not mirror.active.is_empty() or main.dungeon_has_visitors():return false
 	if is_instance_valid(fengxi) and (fengxi.review or not fengxi.active.is_empty() or fengxi.preparing):return false
 	if not mirror.prepare_network():return false
@@ -87,9 +93,39 @@ func stop_native_fengxi_review()->bool:
 	if not is_instance_valid(fengxi):return true
 	return fengxi.stop_review()
 
+# Third independent native source. Only one dense private capture copy
+# can own warm focus; deliberate owned use can retire another idle copy.
+func reserve_xianhe_warm_focus(forced:bool)->bool:
+	if _xianhe_warm_focus:return true
+	if not XIANHE_SITE.CAMPAIGN_MOUNT_READY or not is_instance_valid(xianhe) or not is_instance_valid(mirror) or not mirror.active.is_empty() or mirror.preparing or main.dungeon_has_visitors():return false
+	if is_instance_valid(fengxi) and (fengxi.review or not fengxi.active.is_empty() or fengxi.preparing):return false
+	if not forced and (Time.get_ticks_msec()<_niu_focus_until or _trace_interested() or (is_instance_valid(fengxi) and fengxi.source_interested())):return false
+	if is_instance_valid(fengxi) and not fengxi.prepare_network():return false
+	if not mirror.prepare_network():return false
+	mirror.set_physics_process(false)
+	if is_instance_valid(fengxi):fengxi.set_physics_process(false)
+	_xianhe_warm_focus=true;return true
+
+func release_xianhe_warm_focus()->void:
+	_xianhe_warm_focus=false
+	if is_instance_valid(mirror):mirror.set_physics_process(true)
+	if is_instance_valid(fengxi):fengxi.set_physics_process(true)
+
+func _ensure_nearby_xianhe_campaign()->void:
+	if not XIANHE_SITE.CAMPAIGN_MOUNT_READY or is_instance_valid(xianhe) or not _host_playing():return
+	if is_instance_valid(main.get("world_stream_host")) or (is_instance_valid(main.get("net")) and main.net.mode!=0):return
+	for pl in main.players:
+		if pl.remote or pl.leaving or not is_instance_valid(pl.pet):continue
+		var row=Game.marty_disturbance.row(pl.slot)
+		if row.stage>STATE.STAGE_UNACCEPTED and row.has_talisman and not Game.marty_disturbance.has_stabilized_xianhe(pl.slot):
+			var at:Vector3=pl.pet.global_position
+			if Vector2(at.x,at.z).distance_to(XIANHE_SOURCE)<36.:
+				xianhe=load("res://scripts/story/xianhe_mirror_visit_runtime.gd").new().setup(main,self);add_child(xianhe);return
+
 func enable_native_xianhe_review()->bool:
 	if not OS.is_debug_build() or not _host_playing() or not mirror.active.is_empty() or mirror.preparing or main.dungeon_has_visitors():return false
-	if is_instance_valid(xianhe) and xianhe.review:return false
+	if is_instance_valid(xianhe) and (xianhe.review or not xianhe.active.is_empty() or xianhe.preparing):return false
+	if _xianhe_warm_focus and not xianhe.release_idle_for_other():return false
 	if is_instance_valid(fengxi) and (fengxi.review or not fengxi.active.is_empty() or fengxi.preparing):return false
 	if is_instance_valid(fengxi) and not fengxi.prepare_network():return false
 	if not mirror.prepare_network():return false
@@ -110,8 +146,7 @@ func stop_native_xianhe_review()->bool:
 	return xianhe.stop_review()
 
 func resume_after_native_xianhe_review()->void:
-	if is_instance_valid(mirror):mirror.set_physics_process(true)
-	if is_instance_valid(fengxi):fengxi.set_physics_process(true)
+	release_xianhe_warm_focus()
 
 func _host_playing()->bool:
 	return is_instance_valid(main) and is_inside_tree() and get_tree().root.get_node_or_null("Main")==main and main.is_playing() and not main.guest and main.get("in_cutscene")!=true
@@ -250,10 +285,15 @@ func request_talisman_use(p:Pet,slot:int)->String:
 	if not _host_playing() or not is_instance_valid(p) or not SEATS.eligible(main,p) or SEATS.owner(main,p)!=slot:return "unavailable"
 	var row=Game.marty_disturbance.row(slot)
 	if row.stage==STATE.STAGE_UNACCEPTED or not row.has_talisman:return "no_talisman"
-	if is_instance_valid(xianhe) and xianhe.review:
-		if not xianhe.use_near(p):return "not_near_tear"
+	if is_instance_valid(xianhe) and xianhe.use_near(p):
 		if not p.is_on_floor() or not p.can_return_to_checkpoint() or (p.rig and p.rig.ragdolling):return "busy"
 		return xianhe.use(p,slot)
+	if is_instance_valid(xianhe) and xianhe.review:return "not_near_tear"
+	if XIANHE_SITE.CAMPAIGN_MOUNT_READY and Vector2(p.global_position.x,p.global_position.z).distance_to(XIANHE_SOURCE)<2.6:
+		if Game.marty_disturbance.has_stabilized_xianhe(slot):return "locked"
+		if is_instance_valid(main.get("world_stream_host")) or (is_instance_valid(main.get("net")) and main.net.mode!=0):return "talisman_dormant"
+		_ensure_nearby_xianhe_campaign()
+		if is_instance_valid(xianhe) and xianhe.campaign_available():return "talisman_dormant"
 	if is_instance_valid(fengxi) and fengxi.use_near(p):
 		if not p.is_on_floor() or not p.can_return_to_checkpoint() or (p.rig and p.rig.ragdolling):return "busy"
 		return fengxi.use(p,slot)
@@ -268,7 +308,12 @@ func request_talisman_use(p:Pet,slot:int)->String:
 	# gated native battle. No host/client capture data or public activation.
 	if is_instance_valid(mirror) and mirror.has_battle_owner(p):return mirror.request_battle_talisman(p,slot)
 	if not is_instance_valid(_trace) or not _near(p,_trace_at,TRACE_RANGE) or not SITE._lower_floor(main.level,_native_trace_support()):return "not_near_tear"
-	if is_instance_valid(fengxi) and not fengxi.active.is_empty():return "busy"
+	if (is_instance_valid(fengxi) and not fengxi.active.is_empty()) or (is_instance_valid(xianhe) and not xianhe.active.is_empty()):return "busy"
+	if _xianhe_warm_focus:
+		if not is_instance_valid(xianhe) or not xianhe.release_idle_for_other():return "talisman_dormant"
+		_niu_focus_until=Time.get_ticks_msec()+15000
+		mirror.warm_if_reported()
+		return "talisman_dormant"
 	if _fengxi_warm_focus:
 		if not is_instance_valid(fengxi) or not fengxi.release_idle_for_niu():return "talisman_dormant"
 		_niu_focus_until=Time.get_ticks_msec()+15000
@@ -291,6 +336,7 @@ func _physics_process(dt:float)->void:
 		return
 	if not _host_playing():_seen.clear();return
 	_ensure_nearby_fengxi_campaign()
+	_ensure_nearby_xianhe_campaign()
 	var guide:=_guide()
 	var live:Dictionary={}
 	for pl in main.players:
@@ -306,7 +352,7 @@ func _physics_process(dt:float)->void:
 		if is_instance_valid(xianhe) and xianhe.owns(p):
 			if is_instance_valid(xianhe.battle_runtime) and is_instance_valid(xianhe.battle_runtime.actor):
 				var crane=xianhe.battle_runtime.actor
-				if crane.complete_review:_prompt(p,"Xianhe review seal complete. Return through the tear.")
+				if crane.complete_review:_prompt(p,"Xianhe stabilized. Return through the dimensional tear." if crane.awarded else "Xianhe review seal complete. Return through the tear.")
 				elif crane.yielded:_prompt(p,"Xianhe has yielded. Use your Jade Chrono Talisman nearby.")
 			xianhe.exit_interact(p,fresh);continue
 		if is_instance_valid(fengxi) and fengxi.owns(p):
@@ -341,7 +387,7 @@ func _physics_process(dt:float)->void:
 				STATE.STAGE_ACCEPTED:
 					if fresh:_note(p,"Marty: Look around old Lantern Town for a tear." if STATE.TRACE_SITE_ACTIVE else "Marty: Reviewing the old Lantern Town approach.")
 			continue
-		if is_instance_valid(xianhe) and xianhe.review and Game.marty_disturbance.row(pl.slot).has_talisman and is_instance_valid(xianhe.trace) and _near(p,xianhe.trace_at,TRACE_RANGE):
+		if is_instance_valid(xianhe) and xianhe.visit_available() and not Game.marty_disturbance.has_stabilized_xianhe(pl.slot) and Game.marty_disturbance.row(pl.slot).has_talisman and is_instance_valid(xianhe.trace) and _near(p,xianhe.trace_at,TRACE_RANGE):
 			_prompt(p,"Dimensional tear. Use your Jade Chrono Talisman from Inventory.");continue
 		if is_instance_valid(fengxi) and not Game.marty_disturbance.has_stabilized_fengxi(pl.slot) and Game.marty_disturbance.row(pl.slot).has_talisman and is_instance_valid(fengxi.trace) and _near(p,fengxi.trace_at,TRACE_RANGE):
 			_prompt(p,"Dimensional tear. Use your Jade Chrono Talisman from Inventory.");continue
