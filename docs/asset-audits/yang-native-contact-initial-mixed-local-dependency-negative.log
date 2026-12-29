@@ -1,0 +1,86 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+SCRIPT ERROR: Parse Error: Preload file "res://scripts/dungeons/weaver_summit_tread_source.gd" does not exist.
+          at: GDScript::reload (res://scripts/land/dress.gd:27)
+          GDScript backtrace (most recent call first):
+              [0] make_pet (res://tests/xianhe_native_hover_contact_qa.gd:127)
+              [1] run (res://tests/yang_native_grounded_contact_qa.gd:10)
+              [2] frames (res://tests/xianhe_native_hover_contact_qa.gd:135)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "SUMMIT_TREADS" constant because the value doesn't have a set type.
+          at: GDScript::reload (res://scripts/land/dress.gd:27)
+          GDScript backtrace (most recent call first):
+              [0] make_pet (res://tests/xianhe_native_hover_contact_qa.gd:127)
+              [1] run (res://tests/yang_native_grounded_contact_qa.gd:10)
+              [2] frames (res://tests/xianhe_native_hover_contact_qa.gd:135)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "split" variable because the value doesn't have a set type.
+          at: GDScript::reload (res://scripts/land/dress.gd:319)
+          GDScript backtrace (most recent call first):
+              [0] make_pet (res://tests/xianhe_native_hover_contact_qa.gd:127)
+              [1] run (res://tests/yang_native_grounded_contact_qa.gd:10)
+              [2] frames (res://tests/xianhe_native_hover_contact_qa.gd:135)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "near" variable because the value doesn't have a set type.
+          at: GDScript::reload (res://scripts/land/dress.gd:345)
+          GDScript backtrace (most recent call first):
+              [0] make_pet (res://tests/xianhe_native_hover_contact_qa.gd:127)
+              [1] run (res://tests/yang_native_grounded_contact_qa.gd:10)
+              [2] frames (res://tests/xianhe_native_hover_contact_qa.gd:135)
+SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
+          at: GDScript::reload (res://scripts/world/high_stream_candidate.gd:0)
+          GDScript backtrace (most recent call first):
+              [0] make_pet (res://tests/xianhe_native_hover_contact_qa.gd:127)
+              [1] run (res://tests/yang_native_grounded_contact_qa.gd:10)
+              [2] frames (res://tests/xianhe_native_hover_contact_qa.gd:135)
+SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
+          at: GDScript::reload (res://scripts/world/world_stream_host_candidate.gd:0)
+          GDScript backtrace (most recent call first):
+              [0] make_pet (res://tests/xianhe_native_hover_contact_qa.gd:127)
+              [1] run (res://tests/yang_native_grounded_contact_qa.gd:10)
+              [2] frames (res://tests/xianhe_native_hover_contact_qa.gd:135)
+SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
+          at: GDScript::reload (res://scripts/npc.gd:0)
+          GDScript backtrace (most recent call first):
+              [0] make_pet (res://tests/xianhe_native_hover_contact_qa.gd:127)
+              [1] run (res://tests/yang_native_grounded_contact_qa.gd:10)
+              [2] frames (res://tests/xianhe_native_hover_contact_qa.gd:135)
+SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
+          at: GDScript::reload (res://scripts/walking_routes.gd:0)
+          GDScript backtrace (most recent call first):
+              [0] make_pet (res://tests/xianhe_native_hover_contact_qa.gd:127)
+              [1] run (res://tests/yang_native_grounded_contact_qa.gd:10)
+              [2] frames (res://tests/xianhe_native_hover_contact_qa.gd:135)
+SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
+          at: GDScript::reload (res://scripts/folk.gd:0)
+          GDScript backtrace (most recent call first):
+              [0] make_pet (res://tests/xianhe_native_hover_contact_qa.gd:127)
+              [1] run (res://tests/yang_native_grounded_contact_qa.gd:10)
+              [2] frames (res://tests/xianhe_native_hover_contact_qa.gd:135)
+SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
+          at: GDScript::reload (res://scripts/props/alf_tune.gd:0)
+          GDScript backtrace (most recent call first):
+              [0] make_pet (res://tests/xianhe_native_hover_contact_qa.gd:127)
+              [1] run (res://tests/yang_native_grounded_contact_qa.gd:10)
+              [2] frames (res://tests/xianhe_native_hover_contact_qa.gd:135)
+SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
+          at: GDScript::reload (res://scripts/props/alf_performance.gd:0)
+          GDScript backtrace (most recent call first):
+              [0] make_pet (res://tests/xianhe_native_hover_contact_qa.gd:127)
+              [1] run (res://tests/yang_native_grounded_contact_qa.gd:10)
+              [2] frames (res://tests/xianhe_native_hover_contact_qa.gd:135)
+SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
+          at: GDScript::reload (res://scripts/pet.gd:0)
+          GDScript backtrace (most recent call first):
+              [0] make_pet (res://tests/xianhe_native_hover_contact_qa.gd:127)
+              [1] run (res://tests/yang_native_grounded_contact_qa.gd:10)
+              [2] frames (res://tests/xianhe_native_hover_contact_qa.gd:135)
+ERROR: Failed to load script "res://scripts/pet.gd" with error "Compilation failed".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:50)
+   GDScript backtrace (most recent call first):
+       [0] make_pet (res://tests/xianhe_native_hover_contact_qa.gd:127)
+       [1] run (res://tests/yang_native_grounded_contact_qa.gd:10)
+       [2] frames (res://tests/xianhe_native_hover_contact_qa.gd:135)
+XIANHE NATIVE CONTACT PASS actual separate original native controlled owner and passive rig, no campaign
+XIANHE NATIVE CONTACT PASS actual original grounded four supported native source hoof patches
+YANG ACTUAL SOURCE PHYSICAL PATCHES hoof 62 horns 270/278 original hoof gaps { "fore_near_hoof": 0.0, "fore_far_hoof": 0.00127112865448, "hind_near_hoof": 0.00005668401718, "hind_far_hoof": 0.00086122751236 }
+XIANHE NATIVE CONTACT PASS actual unrelated/foreign lease and fabricated broad role denied
+XIANHE NATIVE CONTACT FAIL actual unrelated native Larry approaches genuine source weighted stomp lane
+YANG ACTUAL GROUNDED CONTACT SUMMARY 3/4
