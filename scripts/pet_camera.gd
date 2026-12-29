@@ -327,6 +327,10 @@ func _gusts(dt: float) -> void:
 # another is outside or in the cave. No shared sky, weather or light gets mutated.
 func _local_view(blend: float, bog: float, cliff := 0.0, gloomy := 0.0, mine := 0.0) -> void:
 	if is_instance_valid(target) and target.has_meta("dungeon_visual_lease"):return
+	# Review-only mirror owns only this real target camera. Hall lease remains ahead.
+	var mirror_env=target.get_meta("niu_mirror_review_environment") if target.has_meta("niu_mirror_review_environment") else null
+	if target.has_meta("niu_mirror_review") and mirror_env is Environment:
+		cam.environment=mirror_env;return
 	if blend <= 0.001 and bog <= 0.001 and cliff <= 0.001 and gloomy <= 0.001 and mine <= 0.001:
 		cam.environment = null
 		return

@@ -1643,7 +1643,9 @@ func _jui_action(kind:String,action:String)->void:
 	if page!="inventory":return
 	if main.guest:
 		if is_instance_valid(main.net):main.net.request_jui(kind,action)
-	else:_jui_local_result=JUI_CONVERSION.request(main,Game,by_slot,kind,action)
+	else:
+		_jui_local_result=JUI_CONVERSION.request(main,Game,by_slot,kind,action)
+		if action=="use_talisman" and _jui_local_result=="ok":close();return
 	_jui_refresh()
 	_link_inventory_practice_controls()
 

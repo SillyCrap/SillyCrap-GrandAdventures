@@ -1056,6 +1056,9 @@ func join(slot: int, device := -1) -> Player:
 func leave(pl: Player) -> void:
 	if pl == null or pl.leaving:
 		return
+	if pl.pet.has_meta("niu_mirror_review"):
+		var runtime=get_node_or_null("MartyDisturbanceRuntime")
+		if runtime==null or not is_instance_valid(runtime.mirror) or not runtime.mirror.request_departure(pl.pet):return
 	if dungeon_has_visit(pl.slot) and not dungeon_request_departure(pl.slot,not pl.remote):return
 	if world_stream_decision.get("stream",false) and players.size()>1 and not (streamed_lan_host() and pl.remote):
 		_flash("Save and return to the title to change the streamed adventure's player roster safely.")
@@ -1300,6 +1303,7 @@ func _dungeon_apply_queued_pick(pl:Player,n:String,sender:int)->void:
 
 ## Explicit local picks may match; auto-joins still use distinct defaults.
 func play_as(pl: Player, n: String) -> bool:
+	if pl!=null and is_instance_valid(pl.pet) and pl.pet.has_meta("niu_mirror_review"):return false
 	var def := Characters.named(n)
 	if pl == null or def.is_empty() or pl.leaving or ferry_input_blocked(pl.slot) or pl.pet.dozing or pl.pet.bubble_visit or pl.pet.has_meta("jade_incline_ride") or pl.pet.has_meta("mansion_entry_cinematic") or pl.pet.has_meta("mansion_entry_view"):
 		return false
@@ -1366,6 +1370,7 @@ func play_as(pl: Player, n: String) -> bool:
 ## Solo: swap between Stiffles and Larry. (They change places: you stay where you are.)
 func _drive(p: Pet) -> void:
 	var pl: Player = players[0] if not players.is_empty() else null
+	if pl!=null and is_instance_valid(pl.pet) and pl.pet.has_meta("niu_mirror_review"):return
 	if pl == null or _owned(p) or pl.pet.bubble_visit or pl.pet.has_meta("jade_incline_ride") or p.has_meta("jade_incline_ride"):
 		return
 	play_as(pl, p.char_name)

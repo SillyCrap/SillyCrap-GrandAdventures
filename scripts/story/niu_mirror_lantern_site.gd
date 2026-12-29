@@ -65,6 +65,49 @@ func build()->bool:
 	set_process(true)
 	return true
 
+func build_incremental()->bool:
+	if _built or not LOWER.there():return false
+	_built=true
+	name="NiuhuMirrorLanternTown"
+	# Production already sets the same old-land callback. Isolated native
+	# review uses the identical baked lower data rather than inventing a floor.
+	if not LAND.old.is_valid():LAND.old=LOWER.ground_y
+	_build_ground()
+	await get_tree().process_frame
+	_build_streets()
+	await get_tree().process_frame
+	# Source architecture, source foundations and rotations; no duplicated
+	# folk, shops, honey, kettle, Tarot, loot, active doors or checkpoint logic.
+	for spec in TOWN.HOUSES:
+		if spec[0] in ["LanternInn","NoodleHouse","BoozeShop","DumplingShop","WeedShop","HillHouse1"]:
+			_add_house(spec)
+			await get_tree().process_frame
+	_add_house(TOWN.WEST_GATE)
+	await get_tree().process_frame
+	_add_house(TOWN.PAGODA)
+	await get_tree().process_frame
+	var street=MAKER.own("lantern bridge", {"style":"temple","seed":3,"place":TOWN.CLEARED}, TOWN._arch,130.)
+	street.name="LanternBridge";street.position=Vector3(0.,.02,18.2);add_child(street)
+	_build_market_edges()
+	await get_tree().process_frame
+	_build_boundary()
+	await get_tree().process_frame
+	_build_membrane()
+	await get_tree().process_frame
+	_build_corruption()
+	await get_tree().process_frame
+	_build_traffic()
+	await get_tree().process_frame
+	_build_rocks()
+	await get_tree().process_frame
+	for p:Vector2 in PAD_XZ:
+		var mark=Marker3D.new();mark.name="MirrorEntry%d"%(entry_pads.size()+1);mark.position=Vector3(p.x,ground_y(p.x,p.y),p.y);add_child(mark);entry_pads.append(mark)
+	exit=Marker3D.new();exit.name="MirrorExit";exit.position=Vector3(EXIT_XZ.x,ground_y(EXIT_XZ.x,EXIT_XZ.y),EXIT_XZ.y);add_child(exit)
+	arena_center=Marker3D.new();arena_center.name="NiuhuArenaCenter";arena_center.position=Vector3(COMBAT_CENTER.x,ground_y(COMBAT_CENTER.x,COMBAT_CENTER.y),COMBAT_CENTER.y);add_child(arena_center)
+	set_process(true)
+	return true
+
+
 func ground_y(x:float,z:float)->float:
 	return LAND.ground_y(x,z) if LAND.covers(x,z) else LOWER.ground_y(x,z)
 
@@ -225,4 +268,24 @@ func review_break_building(id:String)->Node3D:
 	# Remove only the duplicate structure from the alternate scene. Its
 	# authored static collision disappears at the same moment as its mesh.
 	remove_child(source);source.queue_free();add_child(debris)
+	if review_render_mask!=0:_apply_review_layer(debris)
 	return debris
+
+## Use only the established per-seat private render bit, no world tree scan
+## or external light mutation. Before and between visits the prewarm scene
+## is hidden; only this copied room's local visual subtree receives the lease.
+var review_render_mask:=0
+func set_review_render_lease(mask:int)->bool:
+	if mask not in [1<<10,1<<11,1<<12,1<<13,1<<14]:return false
+	review_render_mask=mask
+	_apply_review_layer(self)
+	visible=true
+	return true
+
+func _apply_review_layer(node:Node)->void:
+	if node is VisualInstance3D:node.layers=review_render_mask
+	if node is Light3D:node.light_cull_mask=review_render_mask|1
+	for child in node.get_children():_apply_review_layer(child)
+
+func release_review_render_lease()->void:
+	visible=false;review_render_mask=0

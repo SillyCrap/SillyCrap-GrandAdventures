@@ -13,6 +13,7 @@ const TRACE_RANGE:=2.6
 const TRACE_POINT:=SITE.PREPARED_POINT
 const SOLID:=1|8
 var main:Node
+var mirror:Node
 var _seen:Dictionary={}
 var _trace_at:=Vector3.INF
 var _trace:Node3D
@@ -27,6 +28,10 @@ func setup(owner:Node)->Node:
 	name="MartyDisturbanceRuntime"
 	main=owner
 	return self
+
+func _ready()->void:
+	mirror=load("res://scripts/story/niu_mirror_visit_runtime.gd").new().setup(main,self)
+	add_child(mirror)
 
 func _host_playing()->bool:
 	return is_instance_valid(main) and is_inside_tree() and get_tree().root.get_node_or_null("Main")==main and main.is_playing() and not main.guest and main.get("in_cutscene")!=true
@@ -77,6 +82,7 @@ func _trace_interested()->bool:
 	if not is_instance_valid(main) or not main.is_playing() or main.get("in_cutscene")==true:return false
 	for pl in main.players:
 		if pl.leaving or not is_instance_valid(pl.pet):continue
+		if not main.guest and is_instance_valid(mirror) and mirror.has_trace_lease(pl.slot,pl.pet):return true
 		if not main.guest and not SEATS.eligible(main,pl.pet):continue
 		var row:Dictionary=_local_guest_row() if main.guest else Game.marty_disturbance.row(pl.slot)
 		if row.stage!=STATE.STAGE_ACCEPTED and not row.get("has_talisman",false):continue
@@ -167,6 +173,7 @@ func request_talisman_use(p:Pet,slot:int)->String:
 	if not is_instance_valid(_trace) or not _near(p,_trace_at,TRACE_RANGE) or not SITE._lower_floor(main.level,_native_trace_support()):return "not_near_tear"
 	# Authentic possession and actual local tear have been proven. The
 	# creature battle and realm replication are intentionally not active.
+	if is_instance_valid(mirror) and mirror.review and mirror.activate_device(p,slot,_trace_at):return "ok"
 	return "talisman_dormant"
 
 func _physics_process(dt:float)->void:
@@ -192,6 +199,8 @@ func _physics_process(dt:float)->void:
 		_seen[id]=stamp # consume every edge, including those outside the quest
 		var age:float=p.power_t-stamp
 		var fresh:bool=is_finite(stamp) and stamp>previous and age>=0. and age<.20
+		if is_instance_valid(mirror) and mirror.owns(p):
+			mirror.exit_interact(p,fresh);continue
 		if not _eligible(p):continue
 		var stage:int=Game.marty_disturbance.row(pl.slot).stage
 		if is_instance_valid(guide) and _near(p,guide.global_position,GUIDE.TALK_RANGE,guide):
