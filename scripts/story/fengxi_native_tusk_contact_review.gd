@@ -1,0 +1,313 @@
+extends StaticBody3D
+## Actual native original Fengxi grounded tusk contact in its detached
+## authentic tabletop city. Explicit local debug fixture only. Not Main,
+## no capture, stabilization, persistent receipt, device or reward.
+const SOURCE="res://assets/models/dimension_capture/beasts/tusker_boar_demon_fengxi/rig/tusker_boar_demon_fengxi_rig.gltf"
+const LIBRARY="res://assets/models/dimension_capture/beasts/tusker_boar_demon_fengxi/motion_review/fengxi_grounded_motion_review.tres"
+const MANIFEST="res://assets/models/dimension_capture/beasts/tusker_boar_demon_fengxi/motion_review/fengxi_review_motion_manifest.json"
+const ROOM="res://scripts/story/fengxi_tabletop_mirror_review.gd"
+const READY="Tusker Boar Demon Fengxi — Idle Snort"
+const HEALTH_SOURCE=&"fengxi_native_tusk_contact_review"
+const SURFACE_BIN=.05
+const SURFACE_RADIUS=.045
+const MAX_SWEEP_STEP=.025
+const MAX_HOOF_GAP=.035
+var owner_pet:Pet
+var owner_slot:int=0
+var scope:Node
+var room:Node3D
+var ground:StaticBody3D
+var lease:RefCounted
+var verify_lease:Callable
+var model:Node3D
+var anim:AnimationPlayer
+var sk:Skeleton3D
+var skin:Skin
+var v:PackedVector3Array
+var w:PackedFloat32Array
+var j:PackedInt32Array
+var stride=0
+var roles:Dictionary={}
+var hoof_patches:Dictionary={}
+var tusk_patches:Dictionary={}
+var _previous_surface:Dictionary={}
+var _cue:Array[MeshInstance3D]=[]
+var active=false
+var motion=""
+var age=0.
+var generation=0
+var marker_cursor=0
+var contact_open=false
+var used_contact=false
+var player_health=3
+var actual_strikes=0
+var actual_native_query_hits=0
+var actual_los_rejections=0
+var actual_ignored_nonowner_hits=0
+var actual_markers:Array[String]=[]
+var last_contact=Vector3.INF
+var last_tusk=""
+var last_anatomy:Array=[]
+var last_obstruction:Dictionary={}
+var last_support_gap=INF
+var source_audio_events=0
+var _torso:CollisionShape3D
+
+func setup_review(owner_scope:Node,site:Node3D,p:Pet,slot:int,token:RefCounted,verify:Callable)->bool:
+	if not OS.is_debug_build() or not is_inside_tree() or not is_instance_valid(owner_scope) or owner_scope.get_script()==null or owner_scope.get_script().resource_path=="res://scripts/main.gd" or not is_instance_valid(site) or site.get_script()==null or site.get_script().resource_path!=ROOM or site.CAMPAIGN_MOUNT_READY or not is_instance_valid(site.native_ground) or not is_instance_valid(p) or slot<1 or slot>5 or not is_instance_valid(token) or not verify.is_valid():return false
+	scope=owner_scope;room=site;ground=site.native_ground;owner_pet=p;owner_slot=slot;lease=token;verify_lease=verify
+	if not _authority(p,token) or get_parent()!=room:return false
+	var pack=load(SOURCE) as PackedScene
+	if pack==null:return false
+	model=pack.instantiate() as Node3D;add_child(model)
+	anim=model.find_children("*","AnimationPlayer",true,false)[0] as AnimationPlayer
+	sk=model.find_children("*","Skeleton3D",true,false)[0] as Skeleton3D
+	var mi=model.find_children("*","MeshInstance3D",true,false)[0] as MeshInstance3D
+	if anim==null or sk==null or mi==null or sk.get_bone_count()!=39 or not anim.has_animation(READY) or anim.get_animation_list().size()!=2:return false
+	var lib=load(LIBRARY) as AnimationLibrary
+	if lib==null or lib.get_animation_list().size()!=4:return false
+	anim.add_animation_library("FengxiReview",lib)
+	var manifest=JSON.parse_string(FileAccess.get_file_as_string(MANIFEST))
+	if not manifest is Dictionary or manifest.model_id!="tusker_boar_demon_fengxi" or manifest.source_native!=SOURCE or manifest.library!=LIBRARY or manifest.production_combat_ready or manifest.locomotion_ready or not _valid_roles(manifest.roles):return false
+	roles=manifest.roles
+	skin=mi.skin;var data=mi.mesh.surface_get_arrays(0)
+	v=data[Mesh.ARRAY_VERTEX];w=data[Mesh.ARRAY_WEIGHTS];j=data[Mesh.ARRAY_BONES];stride=w.size()/v.size()
+	if stride!=8 or data[Mesh.ARRAY_INDEX].size()/3!=179823:return false
+	_pose(READY,0.)
+	if not _map_native_surfaces():return false
+	var floor=_floor_xz(global_position)
+	if floor.is_empty() or not _source_reserve_clear(floor.position,mi.get_aabb().size):return false
+	global_position=floor.position
+	if not _seat_native_hooves():return false
+	var box=BoxShape3D.new();box.size=Vector3(.74,1.13,1.16)
+	_torso=CollisionShape3D.new();_torso.name="NativeFengxiTorsoCollision";_torso.shape=box;_torso.position=Vector3(0.,.585,-.14);add_child(_torso)
+	collision_layer=1;collision_mask=0
+	for i in 2:
+		var sphere=SphereMesh.new();sphere.radius=.085;sphere.height=.17;sphere.radial_segments=16;sphere.rings=10
+		var n=MeshInstance3D.new();n.name="ActualNativeTuskTelegraph%d"%i;n.mesh=sphere
+		var mat=StandardMaterial3D.new();mat.albedo_color=Color("#aa58e6") if i==0 else Color("#77edb3");mat.emission_enabled=true;mat.emission=mat.albedo_color;mat.emission_energy_multiplier=1.2;mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+		n.material_override=mat;n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;n.visible=false;add_child(n);_cue.append(n)
+	active=true;return true
+
+func _valid_roles(rows:Variant)->bool:
+	if not rows is Dictionary or rows.size()!=4:return false
+	var expected={"attack":["telegraph","commit","contact_on","contact_peak","contact_off","recover"],"recoil":["impact_recoil","recover"],"yield":["bow_begin","bow_settled","yielded"],"stabilize":["connection","breath_peak","review_seal","review_finish"]}
+	for name in expected:
+		var row=rows.get(name,{})
+		if not row is Dictionary or not row.has("clip") or not row.has("duration") or not row.has("markers") or not anim.has_animation(row.clip) or row.markers.size()!=expected[name].size():return false
+		var clip=anim.get_animation(row.clip);var last=-1.
+		if absf(clip.length-float(row.duration))>.0001:return false
+		for i in row.markers.size():
+			var marker=row.markers[i]
+			if not marker is Array or marker.size()!=2 or marker[0]!=expected[name][i] or not (marker[1] is float or marker[1] is int) or not is_finite(float(marker[1])) or float(marker[1])<=last or float(marker[1])>clip.length+.00001:return false
+			var at=float(marker[1]);var keyed=false
+			for tr in clip.get_track_count():
+				if clip.track_get_type(tr)!=Animation.TYPE_ROTATION_3D or clip.track_get_key_count(tr)<3:continue
+				for k in clip.track_get_key_count(tr):
+					if absf(clip.track_get_key_time(tr,k)-at)<.0001:keyed=true;break
+				if keyed:break
+			if not keyed:return false
+			last=at
+	return true
+
+func _authority(p:Node,token:RefCounted)->bool:
+	if not OS.is_debug_build() or not is_instance_valid(scope) or not is_instance_valid(room) or room.CAMPAIGN_MOUNT_READY or not is_instance_valid(p) or not p is Pet or p!=owner_pet or token!=lease or not verify_lease.is_valid() or not verify_lease.call(p,token):return false
+	if get_parent()!=room or not scope.has_method("player") or scope.get_script()==null or scope.get_script().resource_path=="res://scripts/main.gd" or get_tree().root.get_node_or_null("FengxiNativeReviewScope")!=scope:return false
+	var pl=scope.player(owner_slot)
+	return pl!=null and pl.pet==p and not pl.remote and not pl.leaving and p.controlled and not p.puppet and not p.fainted and not p.roster_dormant and not p.death_active and p.can_return_to_checkpoint()
+
+func _pose(name:String,t:float)->void:
+	anim.play(name);anim.seek(t,true);anim.pause();sk.force_update_all_bone_transforms()
+func _weighted_points(ids:PackedInt32Array)->PackedVector3Array:
+	var spans:Array[Transform3D]=[]
+	for i in skin.get_bind_count():
+		var bone=skin.get_bind_bone(i)
+		if bone<0:bone=sk.find_bone(skin.get_bind_name(i))
+		spans.append(sk.get_bone_global_pose(bone)*skin.get_bind_pose(i))
+	var out=PackedVector3Array()
+	for id in ids:
+		var p=Vector3.ZERO
+		for k in stride:
+			var weight=w[id*stride+k]
+			if weight>.0000001:p+=(spans[j[id*stride+k]]*v[id])*weight
+		out.append(sk.to_global(p))
+	return out
+func _cohort(name:String,min_weight:float)->PackedInt32Array:
+	var binds={}
+	for i in skin.get_bind_count():
+		var bone=skin.get_bind_bone(i)
+		if bone<0:bone=sk.find_bone(skin.get_bind_name(i))
+		if sk.get_bone_name(bone)==name:binds[i]=true
+	var out=PackedInt32Array()
+	for id in v.size():
+		var weight=0.
+		for k in stride:
+			if binds.has(j[id*stride+k]):weight+=w[id*stride+k]
+		if weight>=min_weight:out.append(id)
+	return out
+func _map_native_surfaces()->bool:
+	for name in ["fore_hoof.L","fore_hoof.R","hind_hoof.L","hind_hoof.R"]:
+		var ids=_cohort(name,.35)
+		if ids.size()<200:return false
+		var ys=PackedFloat32Array()
+		for id in ids:ys.append(v[id].y)
+		ys.sort();var band=ys[int(floor(ys.size()*.04))];var low=PackedInt32Array()
+		for id in ids:
+			if v[id].y<=band+.05:low.append(id)
+		if low.size()<100:return false
+		var chosen=PackedInt32Array()
+		for i in mini(120,low.size()):chosen.append(low[int(i*float(low.size()-1)/maxi(1,mini(120,low.size())-1))])
+		hoof_patches[name]=chosen
+	for name in ["tusk.L","tusk.R"]:
+		var ids=_cohort(name,.55)
+		if ids.size()<100:return false
+		var bins={}
+		for id in ids:
+			var p=v[id];var key=Vector3i(floor(p.x/SURFACE_BIN),floor(p.y/SURFACE_BIN),floor(p.z/SURFACE_BIN))
+			if not bins.has(key):bins[key]=id
+		var chosen=PackedInt32Array()
+		for id in bins.values():chosen.append(id)
+		# The actual source deliberately has asymmetric tusks. The
+		# original weighted GLTF right tip occupies only nine 5cm bins
+		# (left 132); never fabricate a mirrored collision surface.
+		if chosen.size()<6 or chosen.size()>400:return false
+		tusk_patches[name]=chosen
+	return true
+
+func _floor_xz(p:Vector3)->Dictionary:
+	var q=PhysicsRayQueryParameters3D.create(Vector3(p.x,global_position.y+1.2,p.z),Vector3(p.x,global_position.y-1.2,p.z),1,[get_rid(),owner_pet.get_rid()])
+	var hit=get_world_3d().direct_space_state.intersect_ray(q)
+	return hit if not hit.is_empty() and hit.collider==ground and hit.normal.y>=.78 else {}
+func _source_reserve_clear(floor:Vector3,size:Vector3)->bool:
+	var width=Vector2(size.x,size.z).length()+.12;var height=size.y+.12;var half=width*.5
+	var max_y=floor.y;var min_y=floor.y
+	for off:Vector2 in [Vector2(-half,-half),Vector2(half,-half),Vector2(-half,half),Vector2(half,half),Vector2(-half,0),Vector2(half,0),Vector2(0,-half),Vector2(0,half)]:
+		var hit=_floor_xz(floor+Vector3(off.x,0,off.y))
+		if hit.is_empty():return false
+		max_y=maxf(max_y,hit.position.y);min_y=minf(min_y,hit.position.y)
+	if max_y-min_y>.30 or max_y-floor.y>.18:return false
+	var box=BoxShape3D.new();box.size=Vector3(width,height,width)
+	var q=PhysicsShapeQueryParameters3D.new();q.shape=box;q.collision_mask=1|8;q.exclude=[get_rid()];q.transform=Transform3D(Basis.IDENTITY,Vector3(floor.x,max_y+height*.5+.045,floor.z))
+	return get_world_3d().direct_space_state.intersect_shape(q,1).is_empty()
+func _hoof_support_points()->Array[Vector3]:
+	var points:Array[Vector3]=[]
+	for ids in hoof_patches.values():
+		var rows=Array(_weighted_points(ids));rows.sort_custom(func(a,b):return a.y<b.y)
+		points.append(rows[int(floor(rows.size()*.04))])
+	return points
+func _seat_native_hooves()->bool:
+	model.position.y=0.;var needed=-INF
+	for p in _hoof_support_points():
+		var hit=_floor_xz(p)
+		if hit.is_empty():return false
+		needed=maxf(needed,hit.position.y-p.y)
+	if not is_finite(needed) or needed<.40 or needed>.95:return false
+	model.position.y=needed+.003
+	return _native_grounded()
+func _native_grounded()->bool:
+	last_support_gap=0.
+	for p in _hoof_support_points():
+		var f=_floor_xz(p)
+		if f.is_empty():last_support_gap=INF;return false
+		last_support_gap=maxf(last_support_gap,absf(p.y-f.position.y))
+	return last_support_gap<=MAX_HOOF_GAP
+func native_tusk_surfaces()->Dictionary:
+	var out={}
+	for name in tusk_patches:out[name]=_weighted_points(tusk_patches[name])
+	return out
+func _center(points:PackedVector3Array)->Vector3:
+	var at=Vector3.ZERO
+	for p in points:at+=p
+	return at/maxi(1,points.size())
+func _line_block(from:Vector3,to:Vector3)->Dictionary:
+	if from.distance_squared_to(to)<.00000001:return {}
+	var q=PhysicsRayQueryParameters3D.create(from,to,1|8,[get_rid(),ground.get_rid(),owner_pet.get_rid()])
+	q.hit_from_inside=true
+	return get_world_3d().direct_space_state.intersect_ray(q)
+func _native_anatomy_clear(name:String,surface:Vector3,owner_center:Vector3)->bool:
+	# Physically trace the actual original skeleton's chest/neck/head and
+	# individual tusk origin through its current weighted source surface.
+	# A real external wall can sit behind the tusk root, so checking only
+	# the protruding tip would incorrectly allow a real through-wall hit.
+	var chain:Array[Vector3]=[]
+	for bone_name in ["chest","neck","head",name]:
+		var bone=sk.find_bone(bone_name)
+		if bone<0:return false
+		chain.append(sk.to_global(sk.get_bone_global_pose(bone).origin))
+	chain.append(surface);chain.append(owner_center);last_anatomy=Array(chain)
+	for i in chain.size()-1:
+		var hit=_line_block(chain[i],chain[i+1])
+		if hit.is_empty():continue
+		last_obstruction={"segment":i,"from":chain[i],"to":chain[i+1],"hit":hit.position,"collider":str(hit.collider.get_path())}
+		return false
+	return true
+func begin_review_attack(p:Pet,token:RefCounted)->bool:
+	if not active or motion!="" or not _authority(p,token) or p.menu_input_blocked or not _native_grounded() or p.global_position.distance_to(global_position)>4.:return false
+	generation+=1;motion="attack";age=0.;marker_cursor=0;used_contact=false;contact_open=false;actual_markers.clear();_previous_surface=native_tusk_surfaces()
+	_pose(roles.attack.clip,0.);return true
+func _sound(name:String,at:Vector3)->void:
+	var f=get_node_or_null("/root/Sfx")
+	if is_instance_valid(f) and not f.streams.get(name,[]).is_empty():
+		var before=f.next;f.play_near(name,at,12.,-14.,.85)
+		if f.next!=before:source_audio_events+=1
+func _physics_process(dt:float)->void:
+	if not active:return
+	if not _authority(owner_pet,lease):abort_review();return
+	if motion!="attack":return
+	age=minf(age+dt,float(roles.attack.duration));_pose(roles.attack.clip,age)
+	var surface=native_tusk_surfaces()
+	while marker_cursor<roles.attack.markers.size() and age+.00001>=float(roles.attack.markers[marker_cursor][1]):
+		var name:String=roles.attack.markers[marker_cursor][0];marker_cursor+=1;actual_markers.append(name)
+		match name:
+			"telegraph":_sound("whoosh",_center(surface["tusk.L"]))
+			"contact_on":
+				contact_open=_native_grounded();_previous_surface=surface
+			"contact_off":contact_open=false
+			"recover":motion="";contact_open=false
+	for i in _cue.size():
+		var name=["tusk.L","tusk.R"][i];_cue[i].global_position=_center(surface[name])
+		_cue[i].visible=motion=="attack" and age>=.15 and age<1.18
+	if contact_open and not used_contact and not owner_pet.menu_input_blocked and _native_grounded():_swept_native_contact(surface)
+	_previous_surface=surface
+func _swept_native_contact(now:Dictionary)->void:
+	# Only real weighted points on actual original tusk surfaces, with a
+	# 4.5cm native shape tolerance covering a 5cm source sampling bin.
+	# Subdivide between consecutive animation frames; no radial blast.
+	var q=PhysicsShapeQueryParameters3D.new();var shape=SphereShape3D.new();shape.radius=SURFACE_RADIUS;q.shape=shape
+	q.collision_mask=owner_pet.collision_layer;q.exclude=[get_rid(),ground.get_rid()]
+	var space=get_world_3d().direct_space_state
+	for name in ["tusk.L","tusk.R"]:
+		var points:PackedVector3Array=now[name];var before:PackedVector3Array=_previous_surface.get(name,points)
+		if before.size()!=points.size():continue
+		for id in points.size():
+			var steps=maxi(1,ceili(before[id].distance_to(points[id])/MAX_SWEEP_STEP))
+			for k in steps+1:
+				var at=before[id].lerp(points[id],float(k)/steps);q.transform=Transform3D(Basis.IDENTITY,at)
+				for row in space.intersect_shape(q,32):
+					if row.collider!=owner_pet:
+						if row.collider is Pet:actual_ignored_nonowner_hits+=1
+						continue
+					actual_native_query_hits+=1
+					var center=owner_pet.col.global_position
+					if not _native_anatomy_clear(name,at,center):actual_los_rejections+=1;continue
+					if not contact_open or used_contact or not _authority(owner_pet,lease):return
+					var direction=(owner_pet.global_position-at).slide(Vector3.UP).normalized()
+					if direction.length_squared()<.001:direction=Vector3.BACK
+					var remaining=player_health-1
+					if remaining<=0:
+						# No detached fake checkpoint or wallet. Scope may
+						# review physical hit/death only, no save/return.
+						if not owner_pet.die(direction*1.8,true,"fengxi_native_contact_review"):return
+					else:
+						owner_pet.set_injury_health(remaining,HEALTH_SOURCE);owner_pet.gusted(direction,1.8)
+					player_health=remaining;used_contact=true;actual_strikes+=1;last_contact=at;last_tusk=name
+					_sound("thud",at)
+					if remaining<=0:abort_review()
+					return
+func abort_review()->void:
+	active=false;motion="";contact_open=false;used_contact=false;_previous_surface.clear()
+	collision_layer=0;collision_mask=0
+	for n in _cue:
+		if is_instance_valid(n):n.visible=false
+func snapshot()->Dictionary:
+	return {"active":active,"motion":motion,"age":age,"generation":generation,"contact_open":contact_open,"player_health":player_health,"actual_strikes":actual_strikes,"actual_native_query_hits":actual_native_query_hits,"actual_los_rejections":actual_los_rejections,"actual_ignored_nonowner_hits":actual_ignored_nonowner_hits,"markers":actual_markers.duplicate(),"last_contact":last_contact,"last_tusk":last_tusk,"last_anatomy":last_anatomy.duplicate(),"last_obstruction":last_obstruction.duplicate(),"support_gap":last_support_gap,"source_audio_events":source_audio_events,"awarded":false}
