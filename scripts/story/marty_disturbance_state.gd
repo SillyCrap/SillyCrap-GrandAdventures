@@ -1,6 +1,8 @@
 extends RefCounted
 ## Distinct, permanent seat-owned investigation ledger. Not Tarot, an ordinary
-## timed gold job, the dungeon tool ledger, or a capture entitlement.
+## timed gold job, dungeon tool ledger, playable unlock or reward.
+## Permanent personal stabilization IDs may be restored; live receipt is
+## issued only by a verified actual native actor when campaign gate is valid.
 const MARTY_ID := "marty_mcfly_temporal_drifter"
 const TRACE_ID := "niu_hu_crushing_chasm"
 const STAGE_UNACCEPTED := 0
@@ -29,10 +31,15 @@ const DEVICE_ID:="jade_chrono_talisman"
 const DEVICE_MODEL:="res://assets/models/dimension_capture/device/equipped/jade_chrono_talisman_equipped.gltf"
 var _rows:Dictionary={}
 var _devices:Dictionary={}
+var _stabilized:Dictionary={}
+const NIU_ACTOR_SCRIPT="res://scripts/story/niu_native_battle_review.gd"
 
 ## Same authentic guide's rotating spoken lines; selected from its closest
 ## actual visitor's host-authoritative stage, never a network request.
-static func dialogue_for(stage:int,index:int)->String:
+static func dialogue_for(stage:int,index:int,stabilized:Array=[])->String:
+	if TRACE_ID in stabilized:
+		var repaired=["Niuhu’s disturbance is stabilized. Four more disturbances remain.","Keep the Jade Chrono Talisman. We still need to investigate the other four tears."]
+		return String(repaired[posmod(index,repaired.size())])
 	var lines:Array
 	match stage:
 		STAGE_ACCEPTED:
@@ -46,32 +53,82 @@ static func valid_slot(slot:int)->bool:
 	return slot>=1 and slot<=5
 
 static func empty_row()->Dictionary:
-	return {"stage":STAGE_UNACCEPTED,"has_talisman":false}
+	return {"stage":STAGE_UNACCEPTED,"has_talisman":false,"stabilized_ids":[]}
+
+## Protocol11 strict private row; only Niuhu has an actual reviewed
+## completion contract. Other owner workbook beast IDs are NOT accepted
+## for receipt until those actual encounter paths are implemented/verified.
+static func valid_stabilized_ids(value:Variant)->bool:
+	return value is Array and value.size()<=1 and (value.is_empty() or (value[0] is String and value[0]==TRACE_ID))
 
 static func valid_wire(value:Variant)->bool:
-	return value is Dictionary and value.size()==2 and value.has("stage") and value.stage is int and value.stage>=STAGE_UNACCEPTED and value.stage<=STAGE_REPORTED and value.has("has_talisman") and value.has_talisman is bool and (value.stage>STAGE_UNACCEPTED or not value.has_talisman)
+	return value is Dictionary and value.size()==3 and value.has("stage") and value.stage is int and value.stage>=STAGE_UNACCEPTED and value.stage<=STAGE_REPORTED and value.has("has_talisman") and value.has_talisman is bool and value.has("stabilized_ids") and valid_stabilized_ids(value.stabilized_ids) and (value.stage>STAGE_UNACCEPTED or not value.has_talisman) and (value.stabilized_ids.is_empty() or (value.stage>STAGE_UNACCEPTED and value.has_talisman))
 
 func row(slot:int)->Dictionary:
 	if not valid_slot(slot):return empty_row()
-	return {"stage":int(_rows.get(slot,STAGE_UNACCEPTED)),"has_talisman":bool(_devices.get(slot,false))}
+	return {"stage":int(_rows.get(slot,STAGE_UNACCEPTED)),"has_talisman":bool(_devices.get(slot,false)),"stabilized_ids":[TRACE_ID] if _stabilized.get(slot,false) else []}
+
+func has_stabilized_niu(slot:int)->bool:return valid_slot(slot) and bool(_stabilized.get(slot,false))
 
 func reset()->void:
-	_rows.clear();_devices.clear()
+	_rows.clear();_devices.clear();_stabilized.clear()
 
 func restore_row(slot:int,value:Variant)->void:
 	if not valid_slot(slot):return
-	_rows.erase(slot);_devices.erase(slot)
-	# JSON numbers arrive as floats; accept only a finite integral stage.
-	if not value is Dictionary or value.size() not in [1,2] or not value.has("stage"):return
-	if value.size()==2 and (not value.has("has_talisman") or not value.has_talisman is bool):return
+	_rows.erase(slot);_devices.erase(slot);_stabilized.erase(slot)
+	# JSON numbers arrive as floats; retain backward compatible old
+	# one/two key saves. Unknown keys are not authoritative receipts.
+	if not value is Dictionary or value.size() not in [1,2,3] or not value.has("stage"):return
+	if value.size()>=2 and (not value.has("has_talisman") or not value.has_talisman is bool):return
+	if value.size()==3 and not value.has("stabilized_ids"):return
 	var stage:Variant=value.stage
 	if not (stage is int or stage is float) or not is_finite(float(stage)) or float(stage)!=floorf(float(stage)) or stage<STAGE_UNACCEPTED or stage>STAGE_REPORTED:return
 	if stage==STAGE_UNACCEPTED and value.get("has_talisman",false):return
 	if stage>STAGE_UNACCEPTED:
 		_rows[slot]=int(stage)
-		# Legacy acceptance remains progress, but its missing device is
-		# issued only by the authentic physical Marty on the next visit.
-		if value.get("has_talisman",false):_devices[slot]=true
+		# Legacy acceptance remains progress, but missing device must
+		# still be issued only by authentic physical Marty.
+		if value.get("has_talisman",false):
+			_devices[slot]=true
+			var saved_ids:Variant=value.get("stabilized_ids",[])
+			# A malformed/foreign/duplicate beast list NEVER creates
+			# ownership; preserve independently valid acceptance/device.
+			if valid_stabilized_ids(saved_ids) and TRACE_ID in saved_ids:_stabilized[slot]=true
+
+## No ID/seat supplied by a caller or client. The exact actual verified
+## native source actor consumes the single opaque completed-marker token.
+func _record_actor_receipt(game:Node,actor:Node,owner:Node,lease:RefCounted,token:RefCounted)->bool:
+	if not is_instance_valid(actor) or not actor.is_inside_tree() or actor.get_script()==null or actor.get_script().resource_path!=NIU_ACTOR_SCRIPT or not is_instance_valid(owner) or not is_instance_valid(token) or not is_instance_valid(lease):return false
+	if not is_instance_valid(game) or game.get_script()==null or game.get_script().resource_path!="res://scripts/game.gd" or game.marty_disturbance!=self:return false
+	var live_game=actor.get_tree().root.get_node_or_null("Game")
+	if game==live_game:
+		var site=load("res://scripts/story/niu_mirror_lantern_site.gd")
+		if site==null or not site.CAMPAIGN_MOUNT_READY:return false
+	elif not OS.is_debug_build() or game.is_inside_tree():return false
+	var slot:int=actor.owner_slot
+	if not valid_slot(slot) or has_stabilized_niu(slot) or row(slot).stage==STAGE_UNACCEPTED or not row(slot).has_talisman:return false
+	var receipt:String=actor.consume_verified_niu_receipt(owner,lease,token)
+	if receipt!=TRACE_ID:return false
+	_stabilized[slot]=true
+	return true
+
+## Public campaign grant remains unavailable until actual production
+## realm/roster and multiplayer/stream gates are approved. Even exact
+## debug review completion alone cannot mutate the live Game ledger.
+func record_verified_niu(actor:Node,owner:Node,lease:RefCounted,token:RefCounted)->bool:
+	var site=load("res://scripts/story/niu_mirror_lantern_site.gd")
+	if site==null or not site.CAMPAIGN_MOUNT_READY or not is_instance_valid(actor) or not actor.is_inside_tree():return false
+	var game=actor.get_tree().root.get_node_or_null("Game")
+	if not is_instance_valid(game) or game.marty_disturbance!=self:return false
+	return _record_actor_receipt(game,actor,owner,lease,token)
+
+## Explicit isolated review fixture only. A detached copy of the actual
+## Game script's wallet methods can serialize/restore the real verified
+## source receipt without touching the live autoload or campaign save.
+func record_verified_niu_disposable_fixture(game:Node,actor:Node,owner:Node,lease:RefCounted,token:RefCounted)->bool:
+	if not OS.is_debug_build() or not is_instance_valid(game) or game.is_inside_tree() or game.get_script()==null or game.get_script().resource_path!="res://scripts/game.gd" or game.marty_disturbance!=self:return false
+	if not is_instance_valid(actor) or not actor.is_inside_tree() or actor.get_tree().root.get_node_or_null("Game")==game:return false
+	return _record_actor_receipt(game,actor,owner,lease,token)
 
 ## Called only from the host's authentic physical Marty/trace interaction
 ## runtime after its identity, same-floor, distance, LOS and fresh-input gates.
@@ -109,7 +166,12 @@ static func journal_rows(value:Variant)->Array:
 		_:
 			detail="Residue reported to Marty. The disturbance is not repaired: creature stabilization remains ahead."
 	if not value.has_talisman:detail="Return to Marty for your Jade Chrono Talisman. "+detail
+	var sites="Huli Jing — Monk; Niuhu — original Lantern Town spawn; Yang Yanguai — Belton's Iron; Fengxi — Three Lantern City; Xianhe — Bridge."
+	if TRACE_ID in value.stabilized_ids:
+		detail="Niuhu’s disturbance is stabilized. Four disturbances remain; keep the Jade Chrono Talisman."
+		sites+=" Niuhu stabilized. The other four are unresolved."
+	else:sites+=" No beast has been stabilized yet."
 	return [
 		{"id":QUEST_ID,"title":"Marty: Repair the disturbances","detail":detail,"status":"Active"},
-		{"id":"marty_known_disturbances","title":"Known disturbances","detail":"Huli Jing — Monk; Niuhu — original Lantern Town spawn; Yang Yanguai — Belton's Iron; Fengxi — Three Lantern City; Xianhe — Bridge. No beast has been captured yet.","status":"Active"}
+		{"id":"marty_known_disturbances","title":"Known disturbances","detail":sites,"status":"Active"}
 	]

@@ -1643,6 +1643,8 @@ func _refresh_talisman(view:Array,ready:bool,pending:bool)->void:
 			detail="Jade Chrono Talisman • Niuhu must yield. Stand nearby with a clear view to stabilize."
 			if result=="busy":detail+=" Wait for Niuhu to yield."
 			elif result=="too_far":detail+=" Move closer; keep a clear view."
+	if "niu_hu_crushing_chasm" in view[2].stabilized_ids:
+		detail="Jade Chrono Talisman • Niuhu stabilized. Four disturbances remain; keep your personal device."
 	if pending:detail+=" Awaiting host…"
 	elif result in ["no_talisman","not_near_tear","talisman_dormant"]:
 		detail+=" "+{"no_talisman":"Marty has not given you the device.","not_near_tear":"Find a nearby dimensional tear.","talisman_dormant":"The tear is still unstable; the battle is not active."}[result]

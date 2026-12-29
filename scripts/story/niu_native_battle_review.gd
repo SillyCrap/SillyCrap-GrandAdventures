@@ -51,6 +51,9 @@ var _stamp_checked:bool=false
 var _break_receipts:Dictionary={}
 var _actual_breakaways:int=0
 var private_render_mask:int=0
+var _sealed_receipt:RefCounted
+var _sealed_generation:int=0
+var _sealed_sequence_generation:int=0
 
 ## Native contract requires actual owner/slot/lease and private fixture.
 ## Test balances are explicit, not fixed or promoted in campaign.
@@ -315,6 +318,21 @@ func _break_confirmed(room:Node,house:Node,token:int)->void:
 	var id:String=house.name
 	var debris:Node3D=room.review_break_building(id)
 	if is_instance_valid(debris):_actual_breakaways+=1
+## Opaque receipt exists only after exact native seal event with current
+## owner/device/reach/LOS and live realm lease. No arbitrary ID or slot.
+func _make_niu_receipt()->void:
+	if not active or not _authority(owner_pet,lease) or not _device_near() or not sequence.snapshot().complete_review or _sealed_receipt!=null:return
+	_sealed_receipt=RefCounted.new();_sealed_generation=generation;_sealed_sequence_generation=int(sequence.snapshot().generation)
+	# Debug native review never writes the actual Game ledger.
+	if MIRROR_SITE.CAMPAIGN_MOUNT_READY:
+		if Game.marty_disturbance.record_verified_niu(self,owner_pet,lease,_sealed_receipt):Game.wallet_changed.emit(owner_slot)
+func sealed_receipt_for_disposable_fixture()->RefCounted:
+	return _sealed_receipt if OS.is_debug_build() and not MIRROR_SITE.CAMPAIGN_MOUNT_READY else null
+func consume_verified_niu_receipt(p:Node,token_lease:RefCounted,token:RefCounted)->String:
+	if not active or not is_instance_valid(token) or token!=_sealed_receipt or generation!=_sealed_generation or int(sequence.snapshot().generation)!=_sealed_sequence_generation or not sequence.snapshot().complete_review or not _authority(p,token_lease) or not _device_near():return ""
+	_sealed_receipt=null
+	return "niu_hu_crushing_chasm"
+
 func _marker(name:String)->void:
 	match name:
 		"telegraph":
@@ -330,6 +348,7 @@ func _marker(name:String)->void:
 			_pose("yield",float(roles.yield.seconds));motion="";_clear_device()
 		return
 	_marker_count+=1
+	if name=="seal_complete":_make_niu_receipt()
 	if name in ["recover","settle","yield_hold","seal_complete"]:
 		motion="";_ring.visible=false;_clear_device()
 func _physics_process(dt:float)->void:
@@ -354,7 +373,7 @@ func _physics_process(dt:float)->void:
 
 func abort_review()->void:
 	if not active:return
-	sequence.abort(owner_pet,lease);active=false;motion="";collision_layer=0;_break_receipts.clear();_clear_device()
+	sequence.abort(owner_pet,lease);active=false;motion="";collision_layer=0;_sealed_receipt=null;_break_receipts.clear();_clear_device()
 	if is_instance_valid(_ring):_ring.visible=false
 	if is_instance_valid(owner_pet):owner_pet.clear_injury_health(HEALTH_SOURCE)
 func snapshot()->Dictionary:

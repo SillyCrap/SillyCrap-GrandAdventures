@@ -170,7 +170,7 @@ func run()->void:
  await tap(p1,1)
  check(economy()==report_economy,"report grants no economy, checkpoint or Tarot state")
  check(g.marty_disturbance.row(1).stage==3 and g.marty_disturbance.row(2).stage==0,"P1 reports real evidence only; capture/stabilization remains unresolved")
- check(g.wallet_save()["1"].get("marty_disturbance")=={"stage":3,"has_talisman":true},"real game wallet serializes accepted investigation stage and personal device")
+ check(g.wallet_save()["1"].get("marty_disturbance")=={"stage":3,"has_talisman":true,"stabilized_ids":[]},"real game wallet serializes accepted investigation stage and personal device")
  var after:Dictionary=g.wallet_save()
  for slot in ["1","2"]:
   check(after[slot].get("jui")==pre_wallet[slot].get("jui"),"P"+slot+" no false dungeon tool or Jui reward")
@@ -186,7 +186,7 @@ func run()->void:
  old_wallet["1"].erase("marty_disturbance")
  g.restore_wallets(old_wallet)
  check(g.marty_disturbance.row(1).stage==0 and g.gold_for(1)==after["1"].gold and g.honey_for(1)==after["1"].honey,"old save wallet missing quest defaults safely")
- check(LEDGER.valid_wire({"stage":3,"has_talisman":true}) and not LEDGER.valid_wire({"stage":3.0,"has_talisman":true}) and not LEDGER.valid_wire({"stage":4}) and not LEDGER.valid_wire({"stage":2,"captured":true}),"strict bounded private wire rejects extra fields/floats/fake capture")
+ check(LEDGER.valid_wire({"stage":3,"has_talisman":true,"stabilized_ids":[]}) and not LEDGER.valid_wire({"stage":3.0,"has_talisman":true,"stabilized_ids":[]}) and not LEDGER.valid_wire({"stage":4}) and not LEDGER.valid_wire({"stage":2,"captured":true}),"strict bounded private wire rejects extra fields/floats/fake capture")
  await finish_main()
 func scan_team_reserve()->void:
  # Current assembled Main geometry, five-seat battle reserve. A geometry

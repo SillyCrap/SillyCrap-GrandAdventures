@@ -11,6 +11,6 @@ func run()->void:
  await process_frame;await process_frame
  var models=preview.find_children("*","MeshInstance3D",true,false)
  print("TALISMAN PREVIEW ",ok," auth meshes ",models.size()," protocol ",net.PROTO," UI parse ",ui.can_instantiate()," runtime parse ",runtime.can_instantiate())
- var passed=ok and not models.is_empty() and net.PROTO==10 and ui.can_instantiate() and runtime.can_instantiate()
+ var passed=ok and not models.is_empty() and net.PROTO==11 and ui.can_instantiate() and runtime.can_instantiate()
  preview.queue_free();await process_frame
  quit(0 if passed else 1)

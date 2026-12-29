@@ -1,0 +1,53 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS all seats start unaccepted
+PASS report/trace unavailable before acceptance
+PASS acceptance once only for registered slot range
+PASS no unaccepted journal or cross-seat progress
+PASS accepted Niuhu disturbance report (field approach gated)
+PASS trace exactly once
+PASS no foreign report
+PASS report once, not capture
+PASS report never marks disturbance falsely repaired
+PASS five distinct owner workbook reports
+PASS new authentic acceptance gives one nonrepeatable owner device
+PASS legacy accepted save retains stage, requires actual Marty
+PASS legacy authentic issue only once and own seat
+PASS unaccepted seat cannot receive legacy issue
+PASS strict protocol11 rejects old rows, unearned and numeric bool
+PASS JSON integral float save restores only owner
+PASS reject invalid old-save record {  }
+PASS reject invalid old-save record { "stage": 4 }
+PASS reject invalid old-save record { "stage": -1 }
+PASS reject invalid old-save record { "stage": 2.2 }
+PASS reject invalid old-save record { "stage": "3" }
+PASS reject invalid old-save record { "stage": true }
+PASS reject invalid old-save record { "stage": 2, "capture": true }
+PASS reject invalid old-save record { "stage": 0, "has_talisman": true }
+PASS reject invalid old-save record { "stage": 2, "has_talisman": 1 }
+PASS reject invalid old-save record { "stage": inf }
+PASS reject invalid old-save record <null>
+PASS strict wire excludes floats/extras
+PASS old protocol10 disk row preserves stage/device with empty receipt
+PASS old protocol10 wire shape cannot pass current schema
+PASS strict private wire rejects unknown/duplicate/non-list receipt ["niu_hu_crushing_chasm", "niu_hu_crushing_chasm"]
+PASS malformed disk receipt is discarded, old valid quest/device preserved
+PASS strict private wire rejects unknown/duplicate/non-list receipt ["phantom_blizzard_fox"]
+PASS malformed disk receipt is discarded, old valid quest/device preserved
+PASS strict private wire rejects unknown/duplicate/non-list receipt [5]
+PASS malformed disk receipt is discarded, old valid quest/device preserved
+PASS strict private wire rejects unknown/duplicate/non-list receipt niu_hu_crushing_chasm
+PASS malformed disk receipt is discarded, old valid quest/device preserved
+PASS strict private wire rejects unknown/duplicate/non-list receipt { "id": "niu_hu_crushing_chasm" }
+PASS malformed disk receipt is discarded, old valid quest/device preserved
+PASS receipt without accepted personal device not wire valid
+PASS receipt without accepted personal device does not restore
+PASS receipt without accepted personal device not wire valid
+PASS receipt without accepted personal device does not restore
+PASS exact canonical Niuhu receipt accepted on strict current wire
+PASS valid personal saved receipt restores exact owner only
+PASS personal first beast stabilization leaves other four active
+PASS returned stabilized list cannot mutate actual durable row
+PASS returned dictionary not mutable storage
+PASS quest-specific Marty dialogue
+MARTY STATE SUMMARY 50/50

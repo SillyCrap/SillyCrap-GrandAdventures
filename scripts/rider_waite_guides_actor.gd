@@ -75,7 +75,7 @@ func _think(_dt:float)->Vector3:
 		if spec.id==MARTY.MARTY_ID:
 			var campaign=get_tree().root.get_node_or_null("Main")
 			var owner:=QUEST_SEATS.owner(campaign,visitor) if is_instance_valid(campaign) and campaign.get("players") is Array else 0
-			if owner>0:text=MARTY.dialogue_for(Game.marty_disturbance.row(owner).stage,line_index)
+			if owner>0:text=MARTY.dialogue_for(Game.marty_disturbance.row(owner).stage,line_index,Game.marty_disturbance.row(owner).stabilized_ids)
 		say(text,true)
 		if speech.revision>before:
 			line_index+=1

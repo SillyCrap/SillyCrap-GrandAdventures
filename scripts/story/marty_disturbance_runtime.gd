@@ -85,6 +85,7 @@ func _trace_interested()->bool:
 		if not main.guest and is_instance_valid(mirror) and mirror.has_trace_lease(pl.slot,pl.pet):return true
 		if not main.guest and not SEATS.eligible(main,pl.pet):continue
 		var row:Dictionary=_local_guest_row() if main.guest else Game.marty_disturbance.row(pl.slot)
+		if STATE.TRACE_ID in row.get("stabilized_ids",[]):continue
 		if row.stage!=STATE.STAGE_ACCEPTED and not row.get("has_talisman",false):continue
 		var p:Vector3=pl.pet.global_position
 		if Vector2(p.x,p.z).distance_to(TRACE_POINT)<(LEAVE_DISTANCE if is_instance_valid(_trace) else APPROACH_DISTANCE):return true
@@ -169,6 +170,7 @@ func request_talisman_use(p:Pet,slot:int)->String:
 	if not _host_playing() or not is_instance_valid(p) or not SEATS.eligible(main,p) or SEATS.owner(main,p)!=slot:return "unavailable"
 	var row=Game.marty_disturbance.row(slot)
 	if row.stage==STATE.STAGE_UNACCEPTED or not row.has_talisman:return "no_talisman"
+	if STATE.TRACE_ID in row.stabilized_ids:return "locked"
 	if not p.is_on_floor() or not p.can_return_to_checkpoint() or (p.rig and p.rig.ragdolling):return "busy"
 	# Actual owner inventory route only after the explicitly enabled
 	# gated native battle. No host/client capture data or public activation.
@@ -209,6 +211,9 @@ func _physics_process(dt:float)->void:
 		if not _eligible(p):continue
 		var stage:int=Game.marty_disturbance.row(pl.slot).stage
 		if is_instance_valid(guide) and _near(p,guide.global_position,GUIDE.TALK_RANGE,guide):
+			if Game.marty_disturbance.has_stabilized_niu(pl.slot):
+				if fresh:_note(p,"Marty: Niuhu is stabilized. Four more disturbances remain.")
+				continue
 			if fresh and stage!=STATE.STAGE_UNACCEPTED and Game.marty_disturbance.give_talisman_at_marty(pl.slot):
 				_changed(pl.slot);_note(p,"Marty gave you the Jade Chrono Talisman.");continue
 			match stage:
@@ -223,6 +228,7 @@ func _physics_process(dt:float)->void:
 				STATE.STAGE_ACCEPTED:
 					if fresh:_note(p,"Marty: Look around old Lantern Town for a tear." if STATE.TRACE_SITE_ACTIVE else "Marty: Reviewing the old Lantern Town approach.")
 			continue
+		if Game.marty_disturbance.has_stabilized_niu(pl.slot):continue
 		if stage>=STATE.STAGE_TRACED and Game.marty_disturbance.row(pl.slot).has_talisman and is_instance_valid(_trace) and _near(p,_trace_at,TRACE_RANGE):
 			_prompt(p,"Dimensional tear. Use your Jade Chrono Talisman from Inventory.")
 			continue

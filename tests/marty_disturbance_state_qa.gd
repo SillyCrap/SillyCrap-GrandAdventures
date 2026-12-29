@@ -8,7 +8,7 @@ func check(ok:bool,label:String)->void:
  passed+=int(ok);failed+=int(not ok);print(("PASS " if ok else "FAIL ")+label)
 func run()->void:
  var s=STATE.new()
- check(s.row(1)=={"stage":0,"has_talisman":false} and s.row(5)=={"stage":0,"has_talisman":false},"all seats start unaccepted")
+ check(s.row(1)==STATE.empty_row() and s.row(5)==STATE.empty_row(),"all seats start unaccepted")
  check(not s.investigate_niu_trace(1) and not s.report_to_marty(1),"report/trace unavailable before acceptance")
  check(s.accept(1) and not s.accept(1) and not s.accept(0) and not s.accept(6),"acceptance once only for registered slot range")
  check(s.row(2).stage==0 and STATE.journal_rows(s.row(2)).is_empty(),"no unaccepted journal or cross-seat progress")
@@ -23,14 +23,34 @@ func run()->void:
  check(s.row(3).stage==3 and not s.row(3).has_talisman and STATE.journal_rows(s.row(3))[0].detail.contains("Return to Marty"),"legacy accepted save retains stage, requires actual Marty")
  check(s.give_talisman_at_marty(3) and not s.give_talisman_at_marty(3) and s.row(3).has_talisman and not s.row(2).has_talisman,"legacy authentic issue only once and own seat")
  check(not s.give_talisman_at_marty(2),"unaccepted seat cannot receive legacy issue")
- check(not STATE.valid_wire({"stage":0,"has_talisman":true}) and not STATE.valid_wire({"stage":1}) and not STATE.valid_wire({"stage":1,"has_talisman":1}),"strict protocol10 device wire rejects old rows, unearned and numeric bool")
+ check(not STATE.valid_wire({"stage":0,"has_talisman":true}) and not STATE.valid_wire({"stage":1}) and not STATE.valid_wire({"stage":1,"has_talisman":1}),"strict protocol11 rejects old rows, unearned and numeric bool")
  var saved:Dictionary=JSON.parse_string(JSON.stringify(s.row(1)))
  s.reset();s.restore_row(1,saved)
  check(s.row(1).stage==3 and s.row(1).has_talisman and s.row(2).stage==0,"JSON integral float save restores only owner")
  for bad in [{},{"stage":4},{"stage":-1},{"stage":2.2},{"stage":"3"},{"stage":true},{"stage":2,"capture":true},{"stage":0,"has_talisman":true},{"stage":2,"has_talisman":1},{"stage":INF},null]:
   s.restore_row(1,bad)
   check(s.row(1).stage==0,"reject invalid old-save record "+str(bad))
- check(STATE.valid_wire({"stage":1,"has_talisman":true}) and not STATE.valid_wire({"stage":1.0,"has_talisman":true}) and not STATE.valid_wire({"stage":2,"capture":true}),"strict wire excludes floats/extras")
+ check(STATE.valid_wire({"stage":1,"has_talisman":true,"stabilized_ids":[]}) and not STATE.valid_wire({"stage":1.0,"has_talisman":true,"stabilized_ids":[]}) and not STATE.valid_wire({"stage":2,"capture":true}),"strict wire excludes floats/extras")
+ # Old wallet migration is separate from the strict current LAN schema.
+ s.restore_row(2,{"stage":2,"has_talisman":true})
+ check(s.row(2).stage==2 and s.row(2).has_talisman and s.row(2).stabilized_ids.is_empty(),"old protocol10 disk row preserves stage/device with empty receipt")
+ check(not STATE.valid_wire({"stage":2,"has_talisman":true}),"old protocol10 wire shape cannot pass current schema")
+ for invalid in [[STATE.TRACE_ID,STATE.TRACE_ID],["phantom_blizzard_fox"],[5],"niu_hu_crushing_chasm",{"id":STATE.TRACE_ID}]:
+  var forged={"stage":2,"has_talisman":true,"stabilized_ids":invalid}
+  check(not STATE.valid_wire(forged),"strict private wire rejects unknown/duplicate/non-list receipt "+str(invalid))
+  s.restore_row(2,forged)
+  check(s.row(2).stage==2 and s.row(2).has_talisman and s.row(2).stabilized_ids.is_empty(),"malformed disk receipt is discarded, old valid quest/device preserved")
+ for forged in [{"stage":0,"has_talisman":true,"stabilized_ids":[STATE.TRACE_ID]},{"stage":2,"has_talisman":false,"stabilized_ids":[STATE.TRACE_ID]}]:
+  check(not STATE.valid_wire(forged),"receipt without accepted personal device not wire valid")
+  s.restore_row(2,forged)
+  check(not s.has_stabilized_niu(2),"receipt without accepted personal device does not restore")
+ var saved_receipt={"stage":2,"has_talisman":true,"stabilized_ids":[STATE.TRACE_ID]}
+ check(STATE.valid_wire(saved_receipt),"exact canonical Niuhu receipt accepted on strict current wire")
+ s.restore_row(2,JSON.parse_string(JSON.stringify(saved_receipt)))
+ check(s.has_stabilized_niu(2) and not s.has_stabilized_niu(1) and not s.has_stabilized_niu(3),"valid personal saved receipt restores exact owner only")
+ check(STATE.journal_rows(s.row(2))[0].detail.contains("Four disturbances remain") and STATE.journal_rows(s.row(2))[0].status=="Active","personal first beast stabilization leaves other four active")
+ var rr=s.row(2);rr.stabilized_ids.clear()
+ check(s.has_stabilized_niu(2),"returned stabilized list cannot mutate actual durable row")
  var r:=s.row(1);r.stage=3
  check(s.row(1).stage==0,"returned dictionary not mutable storage")
  check(STATE.dialogue_for(0,0).contains("Five creatures") and STATE.dialogue_for(2,0).contains("Press Interact") and STATE.dialogue_for(3,0).contains("stabilize"),"quest-specific Marty dialogue")

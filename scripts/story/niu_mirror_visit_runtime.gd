@@ -112,7 +112,7 @@ func want_trace(slot:int)->bool:return _reported(slot)
 func warm_if_reported()->void:
 	if not review or preparing or prepared or _prewarm_attempted or not _local_session():return
 	for pl in main.players:
-		if not pl.remote and not pl.leaving and _reported(pl.slot):
+		if not pl.remote and not pl.leaving and _reported(pl.slot) and not Game.marty_disturbance.has_stabilized_niu(pl.slot):
 			_prewarm_attempted=true;preparing=true;_prewarm.call_deferred();return
 
 func _prewarm()->void:
@@ -179,7 +179,7 @@ func exit_interact(p:Pet,fresh:bool)->void:
 ## Called only from the exact host-owned inventory request in runtime.
 ## No B edge, no fake entitlement and no requirement to report the trace.
 func activate_device(p:Pet,slot:int,trace_at:Vector3)->bool:
-	if not _reported(slot) or not prepared or not active.is_empty() or not is_instance_valid(room) or not SEATS.eligible(main,p) or SEATS.owner(main,p)!=slot or not p.can_return_to_checkpoint() or not p.is_on_floor():return false
+	if not _reported(slot) or Game.marty_disturbance.has_stabilized_niu(slot) or not prepared or not active.is_empty() or not is_instance_valid(room) or not SEATS.eligible(main,p) or SEATS.owner(main,p)!=slot or not p.can_return_to_checkpoint() or not p.is_on_floor():return false
 	if not trace_at.is_finite() or p.global_position.distance_to(trace_at)>2.6:return false
 	# Native actual source position and counterpart x/z. Avoid arbitrary
 	# guessed spawn placement; decline if the exact correspondence fails fit.
