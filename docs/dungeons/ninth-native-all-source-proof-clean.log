@@ -1,0 +1,101 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+ALF actual source original tree/rock bounds 131 physical scatter 19
+ALF retain untouched ordinary snow nestled against bedded root snow bank (152.9455, 115.5676, -612.8192) source top 116.924926757812 gateway ground 116.978340148926
+ALF retain untouched ordinary snow nestled against bedded root snow bank (152.9455, 115.5676, -612.8192) source top 116.924926757812 gateway ground 116.978340148926
+ALF actual source compact base native min/max (116.1955, 116.9583) origin (147.45, 116.9783, -608.35)
+ALF actual measured source pad (1.9, 1.7) span (116.3156, 116.5088) top 116.898340148926 local to jamb -0.46250499821186
+ALF exact source side stone tread 0 at (-1.49, -0.48, 2.26) original native span (116.2737, 116.3247) top 116.498340148926
+ALF exact source side stone tread 1 at (-1.1, -0.28, 2.34) original native span (116.2976, 116.3446) top 116.698340148926
+ALF genuine original cave whole reserve { "origin": (147.45, 116.9783, -608.35), "yaw": 4.71238898038469, "pad": (0.0, -0.08, 2.4), "pad_size": (1.9, 1.7), "pad_depth": 0.74270446777344, "base_depth": 0.94286743164063, "step": (0.0, 0.0, 0.0), "step_depth": 0.0, "side_steps": [{ "at": (-1.49, -0.48, 2.26), "width": 0.47, "length": 1.48, "depth": 0.38465087890625, "name": "NativeNorthApproachStone1" }, { "at": (-1.1, -0.28, 2.34), "width": 0.4, "length": 1.46, "depth": 0.56076324462891, "name": "NativeNorthApproachStone2" }] } original candidate (147.45, 116.3354, -608.35)
+DRAGON ALF PASS actual source compact gate, real dry stone footing and entire physical rock reserve preserve original source trees, road, farm
+ALF genuine actual original rock lower band RearPlateauMassNativeSculpture 444/444 true local triangle bounds [P: (-3.036617, -2.300346, -2.44225), S: (3.783804, 7.250122, 1.842513)] native center cross-ray RearPlateauMassNativeSculpture:<StaticBody3D#400371487453>
+ALF genuine actual original rock lower band InsetRearCaveStoneNativeSculpture 440/440 true local triangle bounds [P: (-1.307192, -1.799726, -1.525353), S: (4.109687, 5.700167, 1.23809)] native center cross-ray InsetRearCaveStoneNativeSculpture:<StaticBody3D#400690254567>
+ALF genuine actual original rock lower band NorthWoodStrataNativeSculpture 306/306 true local triangle bounds [P: (-3.924554, -1.998969, -2.274321), S: (1.476141, 6.898321, 4.089386)] native center cross-ray NorthWoodStrataNativeSculpture:<StaticBody3D#401009021679>
+ALF genuine actual original rock lower band SouthStoneButtressNativeSculpture 444/444 true local triangle bounds [P: (2.632693, -1.99926, -1.194041), S: (1.251419, 6.749974, 2.518562)] native center cross-ray SouthStoneButtressNativeSculpture:<StaticBody3D#401327788791>
+ALF genuine actual original rock lower band RearNaturalOverhangNativeSculpture 0/684 true local triangle bounds [P: (-3.692838, 4.350316, -3.788646), S: (7.276631, 2.099489, 4.707846)] native center cross-ray CrownRockSeamNativeSculpture:<StaticBody3D#401914991364>
+ALF genuine actual original rock lower band CrownRockSeamNativeSculpture 0/813 true local triangle bounds [P: (-2.648585, 4.999756, -3.902501), S: (5.115882, 2.100347, 4.153191)] native center cross-ray CrownRockSeamNativeSculpture:<StaticBody3D#401914991364>
+ALF genuine actual original rock lower band FoldedLowerRoofStratumNativeSculpture 0/865 true local triangle bounds [P: (-1.76599, 4.180257, -3.757223), S: (3.7306, 1.699586, 4.824757)] native center cross-ray FoldedLowerRoofStratumNativeSculpture:<StaticBody3D#402183426828>
+DRAGON ALF PASS three genuine native original rock masses actually embedded in existing plateau
+ALF native actual source public eyes 158 visible core 0 roof 7 actual rock occlusion 60
+DRAGON ALF PASS actual original farm/road eyes core hidden by genuine natural rock recess
+DRAGON ALF PASS actual compact source gate and real native landing face
+ALF actual native return fit Stiffles contacts []
+ALF actual native return fit Larry contacts []
+DRAGON ALF PASS actual both original hero transport body shapes fit
+ALF actual public eyes 118 native route seeds 79
+ALF original native connected graph 4019 / 5217
+ALF actual cave approach nearest ANY native connected source to pad 2.19660472869873 perimeter candidate count 3 nearest [{ "key": (32, 120), "at": (143.6, 116.3202, -610.0), "gap": 2.19660472869873, "cost": 19.8007317185402 }, { "key": (32, 119), "at": (143.6, 116.2914, -610.55), "gap": 2.63487100601196, "cost": 19.2499887347221 }, { "key": (34, 118), "at": (144.7, 116.2422, -611.1), "gap": 2.77218413352966, "cost": 18.2431839704514 }]
+ALF planned adjacent visible stair contact NativeNorthApproachStone2 at (143.865, 116.3167, -609.9733) top 116.698340147734
+ALF planned adjacent visible stair contact NativeNorthApproachStone1 at (143.865, 116.3167, -609.9733) top 116.498340159655
+ALF planned adjacent visible stair contact NativeNorthApproachStone2 at (143.9975, 116.315, -609.96) top 116.698340147734
+ALF planned adjacent visible stair contact NativeNorthApproachStone1 at (143.9975, 116.315, -609.96) top 116.498340159655
+ALF planned adjacent visible stair contact NativeNorthApproachStone2 at (144.13, 116.3132, -609.9467) top 116.698340147734
+ALF planned adjacent visible stair contact NativeNorthApproachStone1 at (144.13, 116.3132, -609.9467) top 116.498340159655
+ALF planned adjacent visible stair contact NativeNorthApproachStone2 at (144.2625, 116.3115, -609.9333) top 116.698340147734
+ALF planned adjacent visible stair contact NativeNorthApproachStone1 at (144.2625, 116.3115, -609.9333) top 116.498340159655
+ALF planned adjacent visible stair contact NativeNorthApproachStone2 at (144.395, 116.3097, -609.92) top 116.698340147734
+ALF planned adjacent visible stair contact NativeNorthApproachStone1 at (144.395, 116.3097, -609.92) top 116.498340159655
+ALF planned adjacent visible stair contact NativeNorthApproachStone2 at (144.5275, 116.4983, -609.9066) top 116.698340147734
+ALF planned adjacent visible stair contact OriginalStoneReturnPad at (144.5275, 116.4983, -609.9066) top 116.898340150714
+ALF planned adjacent visible stair contact NativeNorthApproachStone2 at (144.66, 116.4983, -609.8933) top 116.698340147734
+ALF planned adjacent visible stair contact OriginalStoneReturnPad at (144.66, 116.4983, -609.8933) top 116.898340150714
+ALF planned adjacent visible stair contact NativeNorthApproachStone2 at (144.7925, 116.4983, -609.88) top 116.698340147734
+ALF planned adjacent visible stair contact OriginalStoneReturnPad at (144.7925, 116.4983, -609.88) top 116.898340150714
+ALF planned adjacent visible stair contact NativeNorthApproachStone2 at (144.925, 116.4983, -609.8666) top 116.698340147734
+ALF planned adjacent visible stair contact OriginalStoneReturnPad at (144.925, 116.4983, -609.8666) top 116.898340150714
+ALF planned adjacent visible stair contact NativeNorthApproachStone2 at (145.0575, 116.4983, -609.8533) top 116.698340147734
+ALF planned adjacent visible stair contact OriginalStoneReturnPad at (145.0575, 116.4983, -609.8533) top 116.898340150714
+ALF planned adjacent visible stair contact NativeNorthApproachStone2 at (145.19, 116.4983, -609.84) top 116.698340147734
+ALF planned adjacent visible stair contact OriginalStoneReturnPad at (145.19, 116.4983, -609.84) top 116.898340150714
+ALF planned adjacent visible stair contact NativeNorthApproachStone2 at (145.1633, 116.4983, -609.71) top 116.698340147734
+ALF planned adjacent visible stair contact OriginalStoneReturnPad at (145.1633, 116.4983, -609.71) top 116.898340150714
+ALF planned adjacent visible stair contact OriginalStoneReturnPad at (145.1367, 116.6983, -609.58) top 116.898340150714
+ALF planned adjacent visible stair contact OriginalStoneReturnPad at (145.11, 116.6983, -609.45) top 116.898340150714
+ALF planned adjacent visible stair contact OriginalStoneReturnPad at (145.1025, 116.6983, -609.3124) top 116.898340150714
+ALF planned adjacent visible stair contact NativeNorthApproachStone1 at (143.8446, 116.2926, -610.4407) top 116.498340159655
+ALF planned adjacent visible stair contact NativeNorthApproachStone1 at (143.9669, 116.2932, -610.3861) top 116.498340159655
+ALF planned adjacent visible stair contact NativeNorthApproachStone1 at (144.0892, 116.2938, -610.3315) top 116.498340159655
+ALF planned adjacent visible stair contact NativeNorthApproachStone1 at (144.2115, 116.2944, -610.2769) top 116.498340159655
+ALF planned adjacent visible stair contact NativeNorthApproachStone2 at (144.3338, 116.295, -610.2223) top 116.698340147734
+ALF planned adjacent visible stair contact NativeNorthApproachStone1 at (144.3338, 116.295, -610.2223) top 116.498340159655
+ALF planned adjacent visible stair contact NativeNorthApproachStone2 at (144.4562, 116.2956, -610.1677) top 116.698340147734
+ALF planned adjacent visible stair contact NativeNorthApproachStone1 at (144.4562, 116.2956, -610.1677) top 116.498340159655
+ALF planned adjacent visible stair contact NativeNorthApproachStone2 at (144.5785, 116.2962, -610.113) top 116.698340147734
+ALF planned adjacent visible stair contact NativeNorthApproachStone1 at (144.5785, 116.2962, -610.113) top 116.498340159655
+ALF planned adjacent visible stair contact NativeNorthApproachStone2 at (144.7008, 116.4983, -610.0584) top 116.698340147734
+ALF planned adjacent visible stair contact NativeNorthApproachStone2 at (144.8231, 116.4983, -610.0038) top 116.698340147734
+ALF planned adjacent visible stair contact NativeNorthApproachStone2 at (144.9454, 116.4983, -609.9492) top 116.698340147734
+ALF planned adjacent visible stair contact NativeNorthApproachStone2 at (145.0677, 116.4983, -609.8946) top 116.698340147734
+ALF planned adjacent visible stair contact OriginalStoneReturnPad at (145.0677, 116.4983, -609.8946) top 116.898340150714
+ALF planned adjacent visible stair contact NativeNorthApproachStone2 at (145.19, 116.4983, -609.84) top 116.698340147734
+ALF planned adjacent visible stair contact OriginalStoneReturnPad at (145.19, 116.4983, -609.84) top 116.898340150714
+ALF planned adjacent visible stair contact NativeNorthApproachStone2 at (145.1633, 116.4983, -609.71) top 116.698340147734
+ALF planned adjacent visible stair contact OriginalStoneReturnPad at (145.1633, 116.4983, -609.71) top 116.898340150714
+ALF planned adjacent visible stair contact OriginalStoneReturnPad at (145.1367, 116.6983, -609.58) top 116.898340150714
+ALF planned adjacent visible stair contact OriginalStoneReturnPad at (145.11, 116.6983, -609.45) top 116.898340150714
+ALF planned adjacent visible stair contact OriginalStoneReturnPad at (145.1025, 116.6983, -609.3124) top 116.898340150714
+ALF planned adjacent visible stair contact NativeNorthApproachStone1 at (144.896, 116.265, -610.5959) top 116.498340159655
+ALF planned adjacent visible stair contact NativeNorthApproachStone1 at (144.945, 116.2707, -610.47) top 116.498340159655
+ALF planned adjacent visible stair contact NativeNorthApproachStone1 at (144.994, 116.2764, -610.344) top 116.498340159655
+ALF planned adjacent visible stair contact NativeNorthApproachStone2 at (145.043, 116.2821, -610.218) top 116.698340147734
+ALF planned adjacent visible stair contact NativeNorthApproachStone1 at (145.043, 116.2821, -610.218) top 116.498340159655
+ALF planned adjacent visible stair contact NativeNorthApproachStone2 at (145.092, 116.2878, -610.092) top 116.698340147734
+ALF planned adjacent visible stair contact NativeNorthApproachStone1 at (145.092, 116.2878, -610.092) top 116.498340159655
+ALF planned adjacent visible stair contact NativeNorthApproachStone2 at (145.141, 116.4983, -609.9659) top 116.698340147734
+ALF planned adjacent visible stair contact NativeNorthApproachStone2 at (145.19, 116.4983, -609.84) top 116.698340147734
+ALF planned adjacent visible stair contact OriginalStoneReturnPad at (145.19, 116.4983, -609.84) top 116.898340150714
+ALF planned adjacent visible stair contact NativeNorthApproachStone2 at (145.1633, 116.4983, -609.71) top 116.698340147734
+ALF planned adjacent visible stair contact OriginalStoneReturnPad at (145.1633, 116.4983, -609.71) top 116.898340150714
+ALF planned adjacent visible stair contact OriginalStoneReturnPad at (145.1367, 116.6983, -609.58) top 116.898340150714
+ALF planned adjacent visible stair contact OriginalStoneReturnPad at (145.11, 116.6983, -609.45) top 116.898340150714
+ALF planned adjacent visible stair contact OriginalStoneReturnPad at (145.1025, 116.6983, -609.3124) top 116.898340150714
+ALF actual selected native perimeter (144.7, 116.2422, -611.1) path cost 23.7875522375107 supported transition [(144.749, 116.2479, -610.974), (144.798, 116.2536, -610.848), (144.847, 116.2593, -610.722), (144.896, 116.265, -610.5959), (144.945, 116.2707, -610.47), (144.994, 116.2764, -610.344), (145.043, 116.2821, -610.218), (145.092, 116.2878, -610.092), (145.141, 116.4983, -609.9659), (145.19, 116.4983, -609.84), (145.1633, 116.4983, -609.71), (145.1367, 116.6983, -609.58), (145.11, 116.6983, -609.45), (145.1025, 116.6983, -609.3124), (145.095, 116.8983, -609.1749), (145.0875, 116.8983, -609.0375), (145.08, 116.8983, -608.9), (145.0725, 116.8983, -608.7625), (145.065, 116.8983, -608.625), (145.0575, 116.8983, -608.4875), (145.05, 116.8983, -608.35)]
+DRAGON ALF PASS true native connected farm source path around existing ridge to physically supported stone approach
+DRAGON ALF exact original source visual triangle route contacts []
+DRAGON ALF PASS actual native source route all meaningful original visual foliage/rock/snow triangles clear
+DRAGON ALF PASS actual original Stiffles complete native approach and real gate face
+DRAGON ALF PASS actual original Stiffles complete source return
+DRAGON ALF PASS actual original Larry complete native approach and real gate face
+DRAGON ALF PASS actual original Larry complete source return
+ALF NATIVE RECESS SCOPE SUMMARY 11/11

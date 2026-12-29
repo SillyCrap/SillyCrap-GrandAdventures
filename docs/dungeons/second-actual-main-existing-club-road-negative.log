@@ -1,0 +1,17 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+CITY GUILD BLOCKS 64 connected compounds 14 accessible stairs 6
+GOLDEN_ROUTE fitted from (-192.1502, 192.7757, -777.4478) and (-211.0685, 172.0, -904.4068)
+DOC DRAGON MAIN PASS authentic Doc loaded in real resident Main
+DOC DRAGON MAIN PASS actual native entry to authentic Doc courtyard
+DOC DRAGON MAIN PASS personal Doc quest accepted only P1
+DRAGON SOURCE diagnostic actual owner DungeonSurfaceOwner:<Node3D#8471839896688> source actor (158.4792, 112.7356, -618.252) grounded true controlled true fallback false expected start (158.45, 112.5641, -618.25)
+DRAGON SOURCE diagnostic actual high /root/Main/@Node3D@51861/HighMountain original rock path res://assets/land/high_mountain.res native ground /root/Main/@Node3D@51861/HighMountain/Land/Ground farm script res://scripts/alf_farm.gd
+DRAGON SOURCE diagnostic candidate catalog { "site_id": "diyu_dragon_alf_plateau_recess", "interior_scene": "res://dungeons/dragon_kings_vault.tscn", "surface_gate_path": "Threshold", "surface_return_path": "ReturnPad", "interior_entry_path": "EntryMarker", "interior_exit_path": "ExitGate", "surface_world_transform": [X: (0.0, 0.0, 1.0), Y: (0.0, 1.0, 0.0), Z: (-1.0, 0.0, 0.0), O: (147.45, 116.9783, -608.35)], "interior_world_transform": [X: (1.0, 0.0, 0.0), Y: (0.0, 1.0, 0.0), Z: (0.0, 0.0, 1.0), O: (3250.0, 600.0, -2800.0)], "interior_bounds_local": [P: (-40.0, -10.0, -15.0), S: (80.0, 32.0, 80.0)], "aperture": (1.5, 2.25) } actual deployment true source lookup Ground:<StaticBody3D#6202352253188> prior attempted {  } active gates [] actual all pets 2
+DRAGON SOURCE diagnostic measured actual footing (147.45, 116.9783, -608.35) hit { "position": (147.45, 117.0301, -608.35), "normal": (0.006227, 0.998314, -0.057718), "face_index": -1, "collider_id": 7278208056914, "collider": SpiresClubApproach:<StaticBody3D#7278208056914>, "shape": 0, "rid": RID(370144576537625) } collider path /root/Main/@Node3D@51861/BootsAndPantsClub/SpiresClubApproach
+DRAGON SOURCE diagnostic measured actual footing (145.05, 116.8983, -608.35) hit { "position": (145.05, 117.0365, -608.35), "normal": (0.000956, 0.99836, -0.057245), "face_index": -1, "collider_id": 7278208056914, "collider": SpiresClubApproach:<StaticBody3D#7278208056914>, "shape": 0, "rid": RID(370144576537625) } collider path /root/Main/@Node3D@51861/BootsAndPantsClub/SpiresClubApproach
+DRAGON SOURCE diagnostic measured actual footing (145.19, 116.4983, -609.84) hit { "position": (145.19, 116.2992, -609.84), "normal": (0.018484, 0.99846, -0.052299), "face_index": -1, "collider_id": 6202352253188, "collider": Ground:<StaticBody3D#6202352253188>, "shape": 182, "rid": RID(151045409866392) } collider path /root/Main/@Node3D@51861/HighMountain/Land/Ground
+DRAGON SOURCE diagnostic measured actual footing (145.11, 116.6983, -609.45) hit { "position": (145.11, 116.9734, -609.45), "normal": (0.000956, 0.99836, -0.057245), "face_index": -1, "collider_id": 7278208056914, "collider": SpiresClubApproach:<StaticBody3D#7278208056914>, "shape": 0, "rid": RID(370144576537625) } collider path /root/Main/@Node3D@51861/BootsAndPantsClub/SpiresClubApproach
+DOC DRAGON MAIN FAIL actual real source owner mounts native Dragon recess
+DRAGON SOURCE diagnostic failed gate owner DungeonSurfaceOwner:<Node3D#8471839896688> P1 actual (158.4792, 112.7356, -618.252) on_floor true tried {  } mounted []
+DOC DRAGON ACTUAL MAIN SUMMARY 3/4

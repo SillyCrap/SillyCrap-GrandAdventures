@@ -1,0 +1,17 @@
+{
+  "model_id":"thunderhorn_bellwraith",
+  "owner_name":"Yang Yanguai",
+  "owner_region":"BeltonsIron",
+  "source_native":"res://assets/models/dimension_capture/beasts/thunderhorn_bellwraith/rig/thunderhorn_bellwraith_motion.gltf",
+  "library":"res://assets/models/dimension_capture/beasts/thunderhorn_bellwraith/motion_review/yang_yanguai_talisman_motion_review.tres",
+  "scope":"existing actual source grounded motion retained; independent original yielded talisman vigil derivative; no native contact, travel, selected site, campaign or receipt",
+  "location_selected":false,
+  "production_combat_ready":false,
+  "roles":{
+    "stomp":{"clip":"Thunderhorn — Warning Stomp","duration":1.6,"markers":[["telegraph",0.15],["commit",0.50],["contact_on",0.84],["contact_peak",0.94],["contact_off",1.06],["recover",1.60]]},
+    "horn":{"clip":"Thunderhorn — Horn Sweep","duration":1.6,"markers":[["telegraph",0.18],["commit",0.50],["contact_on",0.70],["contact_peak",0.86],["contact_off",1.06],["recover",1.60]]},
+    "recoil":{"clip":"Thunderhorn — Ram Recoil","duration":1.05,"markers":[["impact_recoil",0.18],["recover",1.05]]},
+    "yield":{"clip":"Thunderhorn — Yielding Kneel","duration":1.80,"markers":[["bow_begin",0.08],["bow_settled",1.44],["yielded",1.80]]},
+    "stabilize":{"clip":"YangReview/Yang Yanguai — Bell-Bound Talisman Vigil Study","duration":1.45,"markers":[["connection",0.31],["breath_peak",0.66],["review_seal",1.03],["review_finish",1.45]]}
+  }
+}

@@ -54,7 +54,7 @@ var last_obstruction:Dictionary={}
 var last_hover_gap=INF
 var audio_events=0
 func setup_review(owner_scope:Node,ground:StaticBody3D,p:Pet,slot:int,token:RefCounted,verify:Callable)->bool:
- if not OS.is_debug_build() or not is_inside_tree() or not is_instance_valid(owner_scope) or get_parent()!=owner_scope or owner_scope.get_script()==null or owner_scope.get_script().resource_path=="res://scripts/main.gd" or get_tree().root.get_node_or_null("Main")!=null or get_tree().root.get_node_or_null("XianheNativeHoverScope")!=owner_scope or not is_instance_valid(ground) or ground!=owner_scope.get_node_or_null("DisposableNativeHoverFloor") or not is_instance_valid(p) or slot<1 or slot>5 or token==null or not verify.is_valid():return false
+ if not OS.is_debug_build() or not is_inside_tree() or not is_instance_valid(owner_scope) or get_parent()!=owner_scope or owner_scope.get_script()==null or owner_scope.get_script().resource_path=="res://scripts/main.gd" or get_tree().root.get_node_or_null("Main")!=null or get_tree().root.get_node_or_null("XianheNativeHoverScope")!=owner_scope or not is_instance_valid(ground) or not _review_ground_allowed(owner_scope,ground) or not is_instance_valid(p) or slot<1 or slot>5 or token==null or not verify.is_valid():return false
  scope=owner_scope;floor_body=ground;owner_pet=p;owner_slot=slot;lease=token;verify_lease=verify
  if not _authority(p,token):return false
  var pack=load(SOURCE) as PackedScene
@@ -101,6 +101,11 @@ func setup_review(owner_scope:Node,ground:StaticBody3D,p:Pet,slot:int,token:RefC
   var mat=StandardMaterial3D.new();mat.albedo_color=Color("#80f6b9") if i==0 else Color("#bd65f2");mat.emission_enabled=true;mat.emission=mat.albedo_color;mat.emission_energy_multiplier=1.1;mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
   cue.material_override=mat;cue.visible=false;cue.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;add_child(cue);_cues.append(cue)
  active=true;return true
+## Default remains the exact isolated native laboratory floor. A separate
+## subclass may authenticate its exact copied review-only source deck;
+## the common debug/no-Main and exact owner-scope checks still apply.
+func _review_ground_allowed(owner_scope:Node,ground:StaticBody3D)->bool:
+ return ground==owner_scope.get_node_or_null("DisposableNativeHoverFloor")
 func _valid_roles(rows:Variant)->bool:
  if not rows is Dictionary or rows.size()!=5:return false
  for role in ["beak","wing"]:
