@@ -1,0 +1,50 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+CHECK true proper bounded note slot count
+CHECK true no active notes before plucking
+CHECK true notes reuse slots without unbounded allocation
+CHECK true independent second player
+CHECK true all expired
+CHECK true actual cue note rises
+CHECK true hide/cleanup
+CHECK true slug bounded 30.0 samples 7
+CHECK true mesh generated independent seats
+CHECK true release drains history
+CHECK true teleport clears old streak
+CHECK true hidden clears history
+CHECK true slug bounded 60.0 samples 13
+CHECK true mesh generated independent seats
+CHECK true release drains history
+CHECK true teleport clears old streak
+CHECK true hidden clears history
+CHECK true slug bounded 120.0 samples 14
+CHECK true mesh generated independent seats
+CHECK true release drains history
+CHECK true teleport clears old streak
+CHECK true hidden clears history
+CHECK true slug bounded 240.0 samples 14
+CHECK true mesh generated independent seats
+CHECK true release drains history
+CHECK true teleport clears old streak
+CHECK true hidden clears history
+CHECK true chef bounded 30.0 samples 4
+CHECK true mesh generated independent seats
+CHECK true release drains history
+CHECK true teleport clears old streak
+CHECK true hidden clears history
+CHECK true chef bounded 60.0 samples 8
+CHECK true mesh generated independent seats
+CHECK true release drains history
+CHECK true teleport clears old streak
+CHECK true hidden clears history
+CHECK true chef bounded 120.0 samples 8
+CHECK true mesh generated independent seats
+CHECK true release drains history
+CHECK true teleport clears old streak
+CHECK true hidden clears history
+CHECK true chef bounded 240.0 samples 8
+CHECK true mesh generated independent seats
+CHECK true release drains history
+CHECK true teleport clears old streak
+CHECK true hidden clears history
+FX QA 47/47 lite=false

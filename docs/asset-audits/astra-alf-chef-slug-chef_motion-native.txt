@@ -1,0 +1,10 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+Chef shell 7625 welded vertices, 1358 independent arm triangles
+idle finger range (0.292169, 0.687456, 0.184898) (0.300926, 0.703042, 0.214366) stride -0.03364124365993
+walk finger range (0.238568, 0.119115, -0.031544) (0.289302, 0.20073, 0.233914) stride -0.3121403488219
+run finger range (0.230783, 0.116749, -0.093068) (0.300489, 0.23379, 0.266849) stride -0.59084483702474
+moves/honey_slap finger range (-0.119576, 0.42086, 0.109067) (0.520005, 0.695643, 0.419298) stride -0.05732750789346
+moves/cat_pounce_l finger range (0.288246, 0.693443, 0.20628) (0.412379, 0.746783, 0.318267) stride 0.12862210314417
+moves/cat_pounce_r finger range (0.296695, 0.460612, 0.000634) (0.525213, 0.695246, 0.228832) stride 0.09248326538267
+CHEF MOTION QA 68/68
