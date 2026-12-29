@@ -8,15 +8,17 @@ const COMPACT_GATE_PATH:="res://assets/models/dungeons/hidden_paifang/compact_pa
 const GOLDEN_POCKET:=Vector3(264.,-216.,-174.)
 const CAULDRON_RETURN:=Vector3(-7.15,7.11219120025635,-50.)
 const CAULDRON_THRESHOLD_Y:=.38250494003295898
+const WEAVER_SHELL:=preload("res://scripts/dungeons/weaver_summit_recess.gd")
 const SMOKE:=preload("res://scripts/dungeons/hidden_gate_smoke_trail.gd")
 # Dedicated chamber masks must not overlap existing world or per-seat
 # lanes. Bee-lantis cliff lighting already owns logical layer 10 (bit9),
 # so Knives uses the previously unassigned visual bit7 instead. No
 # ordinary world's camera or directional light layer is changed here.
-const ROOM_MASKS:={"hall_of_mirrors":1<<8,"mountain_of_knives":1<<7,"cauldron_of_reincarnation":1<<6}
+const ROOM_MASKS:={"hall_of_mirrors":1<<8,"mountain_of_knives":1<<7,"cauldron_of_reincarnation":1<<6,"weaver_maidens_loom":1<<5}
 const HALL:="hall_of_mirrors"
 const KNIVES:="mountain_of_knives"
 const CAULDRON:="cauldron_of_reincarnation"
+const WEAVER:="weaver_maidens_loom"
 var main:Node
 var gates:Dictionary={}
 var prior_sun_masks:Dictionary={}
@@ -79,7 +81,7 @@ func _physics_process(dt:float)->void:
 	_watch=0.
 	# Streamed source review has evidence for Hall only.
 	var eligible:Array[String]=[HALL]
-	if not _streamed(main):eligible.append_array([KNIVES,CAULDRON])
+	if not _streamed(main):eligible.append_array([KNIVES,CAULDRON,WEAVER])
 	for id in eligible:
 		var nearest:=INF
 		var at:Vector3=CATALOG.approved_site(id).surface_world_transform.origin
@@ -124,6 +126,49 @@ func _cauldron_floor_ready(source:Node3D,row:Dictionary)->bool:
 		if not true_floor:return false
 	return true
 
+# Exact complete source-only original HighMountain. The actual authored
+# source treads must have passed all three original high/plain source
+# record validations at immutable terrain publication. Do not mount
+# against an incomplete streamed world, alternate source or unproved art.
+func _weaver_source()->Node3D:
+	if not is_instance_valid(main.level) or _streamed(main):return null
+	var high=main.level.high
+	if not is_instance_valid(high) or high.get_script()==null or high.get_script().resource_path!="res://scripts/high_mountain.gd" or not is_instance_valid(high.rock) or high.rock.resource_path!="res://assets/land/high_mountain.res":return null
+	var land:=high.get_node_or_null("Land") as Node3D
+	if land==null or not land.get_meta("weaver_summit_treads_exact",false):return null
+	return land.get_node_or_null("Ground") as Node3D
+
+func _weaver_floor_ready(ground:Node3D,row:Dictionary)->bool:
+	if ground==null:return false
+	var high=main.level.high;var space:=get_world_3d().direct_space_state;var pose:Transform3D=row.surface_world_transform
+	var pad:=Vector3(.487499,.913019,2.024994)
+	# Original source radius and local step. Reject any existing authored
+	# architectural collision covering the genuine natural approach.
+	var samples:Array[Vector3]=[Vector3.ZERO,pad,pad+Vector3(.62,0,.55),pad+Vector3(-.62,0,.55),pad+Vector3(.62,0,-.55),pad+Vector3(-.62,0,-.55)]
+	for local:Vector3 in samples:
+		var at:=pose*local;var y:float=high.land_face_y(at.x,at.z)
+		var hit:=space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(at.x,y+2.,at.z),Vector3(at.x,y-1.2,at.z),POLICY.FLOOR_MASK))
+		if hit.is_empty() or hit.collider!=ground or hit.normal.y<.76 or absf(hit.position.y-y)>.15:return false
+		if local!=Vector3.ZERO and (hit.position.y<20.95 or hit.position.y>21.71):return false
+	return true
+
+func _mount_weaver(row:Dictionary)->void:
+	if not _weaver_floor_ready(_weaver_source(),row):
+		_attempted_near.erase(WEAVER);return
+	var surface=WEAVER_SHELL.new();add_child(surface)
+	# Exact final native original source geometry, visible stone support,
+	# actual compact gate + source lower courses, no invented step.
+	if not surface.build(row.surface_world_transform.origin,Vector3(.487499,.913019,2.024994),PI,Vector2(1.55,1.45),.865312652587892,Vector3.ZERO,0.):surface.queue_free();return
+	surface.name="WeaverSummitHiddenGate";gates[WEAVER]=surface
+	await get_tree().physics_frame;await get_tree().physics_frame
+	var gate:Marker3D=surface.threshold;var ret:Marker3D=surface.return_pad;var landing:=POLICY.inspect_landing(ret)
+	if not POLICY.face_clear(gate,landing,row.aperture):_fail(WEAVER,"native source return or face blocked");return
+	if not await main.register_campaign_dungeon(WEAVER,surface,self,_prepare_room.bind(WEAVER),_residency.bind(WEAVER),_view_data.bind(WEAVER),true):_fail(WEAVER,"native chamber registration denied");return
+	var smoke:=SMOKE.new();surface.add_child(smoke);smoke.global_position=gate.global_position;var anchors:=PackedVector3Array([Vector3.ZERO])
+	# Exact native original route, not a made-up route/map marker.
+	for at:Vector3 in [Vector3(25.,21.74018,-254.5),Vector3(28.,21.65323,-254.),Vector3(28.5,21.25162,-252.5),Vector3(28.,20.71912,-249.),Vector3(29.5,20.80745,-245.5),Vector3(32.5,21.01616,-242.)]:anchors.append(smoke.to_local(at))
+	smoke.configure(anchors,3825,true)
+
 func mount_surveys(id:String=HALL)->void:
 	if not POLICY.live_host(main) or not deployment_allowed(main) or not is_instance_valid(main.level):return
 	if is_instance_valid(main.net) and main.net.mode!=0:return
@@ -131,6 +176,8 @@ func mount_surveys(id:String=HALL)->void:
 	var row:=CATALOG.approved_site(id)
 	if row.is_empty() or not _stream_surface_ready(row):
 		_attempted_near.erase(id);return
+	if id==WEAVER:
+		await _mount_weaver(row);return
 	var cauldron_source:Node3D=null
 	if id==CAULDRON:
 		cauldron_source=_cauldron_source()
@@ -219,6 +266,7 @@ func _residency(phase:String,actor:Variant,point:Vector3,id:String)->bool:
 		# Caller proved no pending or active visitor.
 		surface.queue_free();gates.erase(id);return true
 	if id==CAULDRON and _cauldron_source()==null:return false
+	if id==WEAVER and _weaver_source()==null:return false
 	var ret:=surface.get_node_or_null("ReturnPad") as Node3D
 	if ret==null:return false
 	if _streamed(main):

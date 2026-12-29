@@ -24,6 +24,7 @@ extends RefCounted
 ## An order's "scatter" changes any of it for one land: {"pine": {"share": 0.3}, "boulder": false, "fern": {"per": 0.4}}
 
 const FINE := preload("res://scripts/visual/how_fine.gd")
+const SUMMIT_TREADS:=preload("res://scripts/dungeons/weaver_summit_tread_source.gd")
 const CELL := 48.0
 const SPECK := 140.0                       # where a tree turns into its outline
 static var kinds := {}
@@ -278,13 +279,17 @@ static func sow(land, critical:=true) -> Dictionary:
 
 
 ## The big things, all over the land, and a keeper for the small ones. [sown]: where they go, if that's been worked out already.
-static func dress(land, root: Node3D, sown := {}) -> void:
+static func dress(land, root: Node3D, sown := {}, original_full_high:=false) -> void:
 	var all := chosen(land); var things := make_things(land,root)
 	if sown.is_empty(): sown = sow(land)
+	var summit_treads:Dictionary={}
+	if original_full_high:
+		summit_treads=SUMMIT_TREADS.plan(all,sown,func(k:Dictionary,variant:int,plain:bool):return meshes(land,k,plain)[variant])
+		root.set_meta("weaver_summit_treads_exact",summit_treads.size()==3)
 	for k in all:
 		if k.get("near", false) or not sown.has(k.name): continue
 		var paint := material(land,k)
-		for q in sown[k.name]: put_batch(land,root,things,k,q,paint)
+		for q in sown[k.name]: put_batch(land,root,things,k,q,paint,AABB(),summit_treads)
 	make_lawn(land,root,all)
 
 
@@ -305,10 +310,14 @@ static func make_lawn(land,root:Node3D,all:Array,stream:Node3D=null)->Node3D:
 # Exact ordinary scatter publication body, shared by full and candidate
 # builds. q = [original variant index, exact 20-float buffer, original transforms/snow].
 # Never call sow here or change the per-instance index within its batch.
-static func put_batch(land,root:Node3D,things:Node3D,k:Dictionary,q:Array,paint:Material,shared_bounds:=AABB())->void:
+static func put_batch(land,root:Node3D,things:Node3D,k:Dictionary,q:Array,paint:Material,shared_bounds:=AABB(),summit_treads:Dictionary={})->void:
 	var heap: bool = FINE.lite and k.has("white") and k.has("plain")
 	var far: float = k.get("far",120.0);var swap:float=FINE.swap(k.get("swap",0.0)) if k.has("plain") and not heap else 0.0
 	var kind:int=q[0];var some:PackedFloat32Array=q[1];var where:Array=q[2]
+	var edits:Dictionary={}
+	if k.get("loose",false) and not summit_treads.is_empty():
+		var split:=SUMMIT_TREADS.batch(k.name,some,where,summit_treads)
+		if not split.is_empty():some=split.buffer;edits=split.edits
 	var mm := many(meshes(land,k,heap)[kind],some);var a:=_show(mm,paint,root,k.name)
 	a.visibility_range_end=swap+CELL*.7 if swap>0.0 else far+CELL*.7
 	if heap:a.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -324,12 +333,22 @@ static func put_batch(land,root:Node3D,things:Node3D,k:Dictionary,q:Array,paint:
 			c.visibility_range_begin=b.visibility_range_end;c.visibility_range_end=far+CELL*.7;c.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var shade:=FINE.shade(a,null if k.has("loose") else other) if other else null
 	if shade:root.add_child(shade);lods.append(shade)
-	if lods.size()>1:
+	if lods.size()>1 or not edits.is_empty():
 		if not shared_bounds.has_volume():
 			var source_meshes:Array=lods.map(func(node):return node.multimesh.mesh)
-			shared_bounds=FINE.multimesh_lod_bounds(source_meshes,some)
+			shared_bounds=FINE.multimesh_lod_bounds(source_meshes,q[1])
 		FINE.align_lod_bounds(lods,shared_bounds)
-	for i in where.size():things.add(k,mm,other,i,where[i][0],where[i][1],meshes(land,k,k.get("rock",false) and k.has("plain"))[kind])
+	for i in where.size():
+		var physical:Mesh=meshes(land,k,k.get("rock",false) and k.has("plain"))[kind]
+		if not edits.has(i):things.add(k,mm,other,i,where[i][0],where[i][1],physical);continue
+		var edit:Dictionary=edits[i]
+		var near:=SUMMIT_TREADS.copy_visual(root,a,edit.plain if heap else edit.high,edit.original,edit.id)
+		var low:MultiMesh=null
+		if other:low=SUMMIT_TREADS.copy_visual(root,lods[1],edit.plain,edit.original,edit.id)
+		# Same list position, original exact source transform/snow and
+		# original loose-snow physical source semantics. Only the draw
+		# references/index for this specific original record change.
+		things.add(k,near,low,0,where[i][0],where[i][1],physical)
 
 
 # Visual-only original distant LOD for a genuinely uninstantiated batch.

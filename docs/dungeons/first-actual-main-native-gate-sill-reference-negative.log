@@ -1,0 +1,23 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+CITY GUILD BLOCKS 64 connected compounds 14 accessible stairs 6
+GOLDEN_ROUTE fitted from (-192.1502, 192.7757, -777.4478) and (-211.0685, 172.0, -904.4068)
+DOC WEAVER MAIN PASS authentic Doc loaded in real resident Main
+DOC WEAVER MAIN PASS actual native entry to authentic Doc courtyard
+DOC WEAVER MAIN PASS personal Doc quest accepted only P1
+SUMMIT AUTHENTIC FOOTING referenced original lower support set 220/220
+Authentic source lowest stone course actual triangles 4901 original material/UV/position streams retained
+WEAVER LIVE SOURCE actor (32.5, 21.12734, -242.0) floor true source path res://assets/land/high_mountain.res exact authored source treads true actual owner DungeonSurfaceOwner:<Node3D#8474373256351>
+DOC WEAVER MAIN PASS actual source native all-three exact original tread publication loaded
+WEAVER LIVE SOURCE actual terrain identity Ground:<StaticBody3D#6203124005149> actual native guard false
+WEAVER LIVE SOURCE actual point (25.4875, 20.82716, -252.475) original expected 20.8300259786738 native hit { "position": (25.4875, 21.20967, -252.475), "normal": (-0.008462, 0.999964, 0.0), "face_index": -1, "collider_id": 8663100159591, "collider": ExactAuthenticGateAndLowerCourses:<StaticBody3D#8663100159591>, "shape": 0, "rid": RID(615911195150391) } actual collider path /root/Main/DungeonSurfaceOwner/WeaverSummitHiddenGate/ExactAuthenticGateAndLowerCourses
+WEAVER LIVE SOURCE actual point (25.0, 21.74018, -254.5) original expected 21.365574836731 native hit { "position": (25.0, 21.74018, -254.5), "normal": (0.0, 1.0, 0.0), "face_index": -1, "collider_id": 8663184045676, "collider": NativeWeatheredStoneReturnPad:<StaticBody3D#8663184045676>, "shape": 0, "rid": RID(615919785084984) } actual collider path /root/Main/DungeonSurfaceOwner/WeaverSummitHiddenGate/NativeWeatheredStoneReturnPad
+WEAVER LIVE SOURCE actual point (24.38, 21.74018, -255.05) original expected 21.4228036124678 native hit { "position": (24.38, 21.74018, -255.05), "normal": (0.0, 1.0, 0.0), "face_index": -1, "collider_id": 8663184045676, "collider": NativeWeatheredStoneReturnPad:<StaticBody3D#8663184045676>, "shape": 0, "rid": RID(615919785084984) } actual collider path /root/Main/DungeonSurfaceOwner/WeaverSummitHiddenGate/NativeWeatheredStoneReturnPad
+WEAVER LIVE SOURCE actual point (25.62, 21.74018, -255.05) original expected 21.6263963029069 native hit { "position": (25.62, 21.74018, -255.05), "normal": (0.0, 1.0, 0.0), "face_index": -1, "collider_id": 8663184045676, "collider": NativeWeatheredStoneReturnPad:<StaticBody3D#8663184045676>, "shape": 0, "rid": RID(615919785084984) } actual collider path /root/Main/DungeonSurfaceOwner/WeaverSummitHiddenGate/NativeWeatheredStoneReturnPad
+WEAVER LIVE SOURCE actual point (24.38, 21.74018, -253.95) original expected 21.1047536837177 native hit { "position": (24.38, 21.74018, -253.95), "normal": (0.0, 1.0, 0.0), "face_index": -1, "collider_id": 8663184045676, "collider": NativeWeatheredStoneReturnPad:<StaticBody3D#8663184045676>, "shape": 0, "rid": RID(615919785084984) } actual collider path /root/Main/DungeonSurfaceOwner/WeaverSummitHiddenGate/NativeWeatheredStoneReturnPad
+WEAVER LIVE SOURCE actual point (25.62, 21.74018, -253.95) original expected 21.3083460609942 native hit { "position": (25.62, 21.74018, -253.95), "normal": (0.0, 1.0, 0.0), "face_index": -1, "collider_id": 8663184045676, "collider": NativeWeatheredStoneReturnPad:<StaticBody3D#8663184045676>, "shape": 0, "rid": RID(615919785084984) } actual collider path /root/Main/DungeonSurfaceOwner/WeaverSummitHiddenGate/NativeWeatheredStoneReturnPad
+DOC WEAVER MAIN PASS actual real source owner mounts native Weaver recess
+DOC WEAVER MAIN PASS real original Summit native Ground/Things and source scatter roster unchanged
+DOC WEAVER native walk BLOCK Stiffles actual (25.29134, 21.74111, -253.6109) goal (25.2875, 21.20967, -253.625) death false
+DOC WEAVER MAIN FAIL real Stiffles full native public off-road approach climbs authentic native source shoulder and stone landing
+DOC WEAVER ACTUAL MAIN SUMMARY 6/7

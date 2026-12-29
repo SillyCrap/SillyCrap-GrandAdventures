@@ -1,0 +1,59 @@
+Actual native original Object-key visual lease nontermination; process manually stopped130.
+Raw full native log SHA256:
+d01817051f6cd58cf88dd4d0ea2b79dc1d7548dc5db9fcb8a7e8cf37dd78170c  /tmp/doc-weaver-native-stale-geometry-baseline.log
+ 1733302 87287139 /tmp/doc-weaver-native-stale-geometry-baseline.log
+BEGIN original first 40 native lines
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+LEASETRACE SCOPE actual original actor body geometry 11
+LEASETRACE SCOPE dynamic actual epoch 0 record 12
+LEASETRACE SCOPE dynamic actual epoch 30 record 42
+LEASETRACE SCOPE dynamic actual epoch 60 record 72
+LEASETRACE SCOPE dynamic actual epoch 90 record 102
+LEASETRACE SCOPE dynamic actual epoch 120 record 132
+LEASETRACE SCOPE dynamic actual epoch 150 record 162
+LEASETRACE SCOPE pre release 191
+LEASETRACE release start 1
+LEASETRACE camera restore pre true
+LEASETRACE camera restore post
+LEASETRACE actor meta pre true
+LEASETRACE actor meta post, geometry count 191
+LEASETRACE geometry index pre 1 valid true
+LEASETRACE geometry lookup post 1 node lidmesh_L
+LEASETRACE geometry assignment post 1
+LEASETRACE geometry index pre 11 valid true
+LEASETRACE geometry lookup post 11 node @Label3D@42
+LEASETRACE geometry assignment post 11
+LEASETRACE geometry index pre 21 valid false
+LEASETRACE geometry index pre 31 valid false
+LEASETRACE geometry index pre 41 valid false
+LEASETRACE geometry index pre 51 valid false
+LEASETRACE geometry index pre 61 valid false
+LEASETRACE geometry index pre 71 valid false
+LEASETRACE geometry index pre 81 valid false
+LEASETRACE geometry index pre 91 valid false
+LEASETRACE geometry index pre 101 valid false
+LEASETRACE geometry index pre 111 valid false
+LEASETRACE geometry index pre 121 valid false
+LEASETRACE geometry index pre 131 valid false
+LEASETRACE geometry index pre 141 valid false
+LEASETRACE geometry index pre 151 valid false
+LEASETRACE geometry index pre 161 valid false
+LEASETRACE geometry index pre 171 valid false
+LEASETRACE geometry index pre 181 valid false
+LEASETRACE geometry index pre 191 valid false
+LEASETRACE geometry index pre 201 valid false
+END original first 40 native lines / BEGIN last 12 native lines
+LEASETRACE geometry index pre 17332711 valid false
+LEASETRACE geometry index pre 17332721 valid false
+LEASETRACE geometry index pre 17332731 valid false
+LEASETRACE geometry index pre 17332741 valid false
+LEASETRACE geometry index pre 17332751 valid false
+LEASETRACE geometry index pre 17332761 valid false
+LEASETRACE geometry index pre 17332771 valid false
+LEASETRACE geometry index pre 17332781 valid false
+LEASETRACE geometry index pre 17332791 valid false
+LEASETRACE geometry index pre 17332801 valid false
+LEASETRACE geometry index pre 17332811 valid false
+LEASETRACE geometry index pre 17332821 valid false
+END original final native lines (intentionally stopped after >17 million invalid iterations)

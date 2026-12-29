@@ -61,6 +61,20 @@ const APPROVED_SITES: Dictionary = {
 		"interior_bounds_local":AABB(Vector3(-40.0,-10.0,-15.0),Vector3(80.0,32.0,80.0)),
 		"aperture":Vector2(1.50,2.25),
 	},
+	# Actual original Summit shoulder compact gate with preserved eastern
+	# native path and authentic lower stone courses. Resident-local only.
+	"weaver_maidens_loom": {
+		"site_id":"diyu_weaver_summit_recess",
+		"interior_scene":"res://dungeons/weaver_maidens_loom.tscn",
+		"surface_gate_path":"Threshold",
+		"surface_return_path":"ReturnPad",
+		"interior_entry_path":"EntryMarker",
+		"interior_exit_path":"ExitGate",
+		"surface_world_transform":Transform3D(Basis(Vector3.UP,PI),Vector3(25.4875,20.82716,-252.475)),
+		"interior_world_transform":Transform3D(Basis.IDENTITY,Vector3(3500.0,600.0,-3000.0)),
+		"interior_bounds_local":AABB(Vector3(-40.0,-10.0,-35.0),Vector3(80.0,32.0,72.0)),
+		"aperture":Vector2(1.50,2.25),
+	},
 }
 
 static func has_id(id: String) -> bool:

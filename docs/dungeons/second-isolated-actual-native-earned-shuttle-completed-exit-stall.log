@@ -1,0 +1,74 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+CITY GUILD BLOCKS 64 connected compounds 14 accessible stairs 6
+GOLDEN_ROUTE fitted from (-192.1502, 192.7757, -777.4478) and (-211.0685, 172.0, -904.4068)
+DOC WEAVER MAIN PASS authentic Doc loaded in real resident Main
+DOC WEAVER MAIN PASS actual native entry to authentic Doc courtyard
+DOC WEAVER MAIN PASS personal Doc quest accepted only P1
+SUMMIT AUTHENTIC FOOTING referenced original lower support set 220/220
+Authentic source lowest stone course actual triangles 4901 original material/UV/position streams retained
+WEAVER LIVE SOURCE actor (32.5, 21.12734, -242.0) floor true source path res://assets/land/high_mountain.res exact authored source treads true actual owner DungeonSurfaceOwner:<Node3D#8474171929747>
+DOC WEAVER MAIN PASS actual source native all-three exact original tread publication loaded
+WEAVER LIVE SOURCE actual terrain identity Ground:<StaticBody3D#6202922678545> actual native guard false
+WEAVER LIVE SOURCE actual point (25.4875, 20.82716, -252.475) original expected 20.8300259786738 native hit { "position": (25.4875, 21.20967, -252.475), "normal": (-0.008462, 0.999964, 0.0), "face_index": -1, "collider_id": 8672411514641, "collider": ExactAuthenticGateAndLowerCourses:<StaticBody3D#8672411514641>, "shape": 0, "rid": RID(616117353580601) } actual collider path /root/Main/DungeonSurfaceOwner/WeaverSummitHiddenGate/ExactAuthenticGateAndLowerCourses
+WEAVER LIVE SOURCE actual point (25.0, 21.74018, -254.5) original expected 21.365574836731 native hit { "position": (25.0, 21.74018, -254.5), "normal": (0.0, 1.0, 0.0), "face_index": -1, "collider_id": 8672495400726, "collider": NativeWeatheredStoneReturnPad:<StaticBody3D#8672495400726>, "shape": 0, "rid": RID(616125943515194) } actual collider path /root/Main/DungeonSurfaceOwner/WeaverSummitHiddenGate/NativeWeatheredStoneReturnPad
+WEAVER LIVE SOURCE actual point (24.38, 21.74018, -255.05) original expected 21.4228036124678 native hit { "position": (24.38, 21.74018, -255.05), "normal": (0.0, 1.0, 0.0), "face_index": -1, "collider_id": 8672495400726, "collider": NativeWeatheredStoneReturnPad:<StaticBody3D#8672495400726>, "shape": 0, "rid": RID(616125943515194) } actual collider path /root/Main/DungeonSurfaceOwner/WeaverSummitHiddenGate/NativeWeatheredStoneReturnPad
+WEAVER LIVE SOURCE actual point (25.62, 21.74018, -255.05) original expected 21.6263963029069 native hit { "position": (25.62, 21.74018, -255.05), "normal": (0.0, 1.0, 0.0), "face_index": -1, "collider_id": 8672495400726, "collider": NativeWeatheredStoneReturnPad:<StaticBody3D#8672495400726>, "shape": 0, "rid": RID(616125943515194) } actual collider path /root/Main/DungeonSurfaceOwner/WeaverSummitHiddenGate/NativeWeatheredStoneReturnPad
+WEAVER LIVE SOURCE actual point (24.38, 21.74018, -253.95) original expected 21.1047536837177 native hit { "position": (24.38, 21.74018, -253.95), "normal": (0.0, 1.0, 0.0), "face_index": -1, "collider_id": 8672495400726, "collider": NativeWeatheredStoneReturnPad:<StaticBody3D#8672495400726>, "shape": 0, "rid": RID(616125943515194) } actual collider path /root/Main/DungeonSurfaceOwner/WeaverSummitHiddenGate/NativeWeatheredStoneReturnPad
+WEAVER LIVE SOURCE actual point (25.62, 21.74018, -253.95) original expected 21.3083460609942 native hit { "position": (25.62, 21.74018, -253.95), "normal": (0.0, 1.0, 0.0), "face_index": -1, "collider_id": 8672495400726, "collider": NativeWeatheredStoneReturnPad:<StaticBody3D#8672495400726>, "shape": 0, "rid": RID(616125943515194) } actual collider path /root/Main/DungeonSurfaceOwner/WeaverSummitHiddenGate/NativeWeatheredStoneReturnPad
+DOC WEAVER MAIN PASS actual real source owner mounts native Weaver recess
+DOC WEAVER MAIN PASS real original Summit native Ground/Things and source scatter roster unchanged
+WEAVER ACTUAL exact native standing pad support (25.2875, 21.74018, -253.875) gate sill reference (25.2875, 21.20967, -253.625) actual body support xz gap 0.25
+DOC WEAVER MAIN PASS actual gate final waypoint resolves true native stone foot support, not sill height
+DOC WEAVER MAIN PASS real Stiffles full native public off-road approach climbs authentic native source shoulder and stone landing
+DOC WEAVER MAIN PASS actual native grounded aperture before mapped B
+DOC WEAVER MAIN PASS actual P1 enters original Weaver source room via B
+DOC WEAVER MAIN PASS actual isolated native Weaver room camera and ordinary P2 unaffected
+DOC WEAVER MAIN PASS actual first thread lever native approach
+DOC WEAVER MAIN PASS actual mapped first strand and native detent
+DOC WEAVER MAIN PASS actual native gold bridge to first workshop
+WEAVER native island guard 0 tick=46 actual hp=3 stance=(-13.2, 0.0, 9.0) owner=(-12.05762, 0.0, 9.061768) target=(-15.0, 0.0, 9.0) gap=2.94303107261658 attack=false owner hp=3
+WEAVER native island guard 0 tick=90 actual hp=3 stance=(-12.89604, 0.0, 10.05371) owner=(-12.69775, 0.0, 10.04663) target=(-14.5376, 0.220947, 10.03516) gap=1.83987951278687 attack=false owner hp=3
+WEAVER native island guard 0 tick=106 actual hp=2 stance=(-12.78472, 0.0, 9.972412) owner=(-13.38892, 0.0, 9.968018) target=(-14.20947, 0.000854, 9.970703) gap=0.82056105136871 attack=false owner hp=3
+WEAVER native island guard 0 tick=135 actual hp=1 stance=(-13.19525, 0.0, 10.24246) owner=(-13.43115, 0.0, 10.08911) target=(-14.25122, 0.000916, 10.01245) gap=0.82364368438721 attack=false owner hp=3
+DOC WEAVER MAIN PASS actual native first guardian mapped attacks
+DOC WEAVER MAIN PASS actual second thread selector approach
+DOC WEAVER MAIN PASS actual mapped second strand and native detent
+DOC WEAVER MAIN PASS actual rising bridge and central workshop native crossing
+WEAVER native island guard 1 tick=0 actual hp=3 stance=(inf, inf, inf) owner=(-2.743408, 1.0, 1.708496) target=(-1.646484, 1.000854, 1.073486) gap=1.26746964454651 attack=false owner hp=2
+WEAVER native island guard 1 tick=70 actual hp=2 stance=(-2.403418, 1.0, 0.194971) owner=(-2.248047, 1.0, 0.106689) target=(-1.956787, 1.000854, -0.714355) gap=0.87117564678192 attack=false owner hp=2
+WEAVER native island guard 1 tick=90 actual hp=2 stance=(-2.228547, 1.0, 0.299867) owner=(-2.290527, 1.0, 0.171143) target=(-1.956787, 1.000854, -0.714355) gap=0.94630300998688 attack=false owner hp=2
+WEAVER native island guard 1 tick=100 actual hp=1 stance=(-2.245149, 1.0, 0.283265) owner=(-2.203857, 1.0, 0.063721) target=(-2.015381, 1.000916, -0.772949) gap=0.85763627290726 attack=false owner hp=2
+DOC WEAVER MAIN PASS actual native second guardian mapped attacks
+DOC WEAVER MAIN PASS actual third thread selector approach
+DOC WEAVER MAIN PASS actual mapped third strand and native detent
+DOC WEAVER MAIN PASS actual violet bridge and gallery
+WEAVER native island guard 2 tick=45 actual hp=3 stance=(13.44115, 2.0, -0.9) owner=(13.27466, 2.0, -2.077148) target=(15.0, 2.0, 0.0) gap=2.70024991035461 attack=false owner hp=2
+WEAVER native island guard 2 tick=90 actual hp=3 stance=(13.12861, 2.0, -0.32378) owner=(14.35303, 2.0, -1.337891) target=(13.85303, 2.206787, 0.459229) gap=1.86537849903107 attack=false owner hp=2
+WEAVER native island guard 2 tick=180 actual hp=3 stance=(inf, inf, inf) owner=(15.34229, 2.0, -2.407715) target=(12.24854, 2.000916, 0.648926) gap=4.34906196594238 attack=false owner hp=2
+WEAVER native island guard 2 tick=270 actual hp=3 stance=(15.37802, 2.0, -2.444911) owner=(16.0686, 2.0, -3.078613) target=(14.10522, 2.000916, -1.172119) gap=2.7367091178894 attack=false owner hp=1
+WEAVER native island guard 2 tick=360 actual hp=3 stance=(15.72437, 2.0, -1.435889) owner=(15.95337, 2.0, -1.636719) target=(14.16553, 2.000916, -0.535889) gap=2.09957265853882 attack=false owner hp=1
+WEAVER native island guard 2 tick=450 actual hp=3 stance=(15.70611, 2.0, -1.448834) owner=(15.62158, 2.0, -1.173584) target=(14.95996, 2.000854, -3.27417) gap=2.20231771469116 attack=false owner hp=1
+WEAVER native island guard 2 tick=540 actual hp=3 stance=(14.10033, 2.0, -1.884375) owner=(13.61304, 2.0, -1.923096) target=(15.65918, 2.000916, -0.984375) gap=2.25119876861572 attack=false owner hp=1
+WEAVER native island guard 2 tick=630 actual hp=3 stance=(14.76304, 2.0, -2.257866) owner=(14.63208, 2.0, -2.566406) target=(16.40991, 2.227539, -1.786133) gap=1.94152343273163 attack=false owner hp=1
+WEAVER native island guard 2 tick=655 actual hp=2 stance=(15.19302, 2.0, -3.122613) owner=(15.45044, 2.0, -2.589844) target=(15.96509, 2.000854, -1.780273) gap=0.95930552482605 attack=false owner hp=1
+WEAVER native island guard 2 tick=684 actual hp=1 stance=(15.38272, 2.0, -2.631006) owner=(15.51294, 2.0, -2.542725) target=(15.90771, 2.000916, -1.72168) gap=0.9110227227211 attack=false owner hp=1
+DOC WEAVER MAIN PASS actual native third guardian mapped attacks
+DOC WEAVER MAIN PASS actual fourth gallery thread selector
+DOC WEAVER MAIN PASS actual mapped fourth strand and native detent
+DOC WEAVER MAIN PASS actual final physical bridge to original Jade Shuttle
+DOC WEAVER MAIN PASS three actual original native guardians defeated
+DOC WEAVER MAIN PASS actual guarded Jade Shuttle carried only by earning actor
+DOC WEAVER MAIN PASS repeat pickup cannot mint another Shuttle
+ERROR: Condition "p_pitch_scale <= 0.0" is true.
+   at: set_pitch_scale (scene/audio/audio_stream_player_internal.cpp:304)
+   GDScript backtrace (most recent call first):
+       [0] play_stream (res://scripts/sfx.gd:155)
+       [1] play (res://scripts/sfx.gd:127)
+       [2] get_hit (res://scripts/npc.gd:2278)
+       [3] _bowl (res://scripts/sky_life.gd:476)
+       [4] _sliding (res://scripts/sky_life.gd:425)
+       [5] _straggler (res://scripts/sky_life.gd:326)
+       [6] _step (res://scripts/sky_life.gd:173)
+       [7] _process (res://scripts/sky_life.gd:122)
+DOC WEAVER MAIN PASS same native hero physically returns across all four actual raised bridges

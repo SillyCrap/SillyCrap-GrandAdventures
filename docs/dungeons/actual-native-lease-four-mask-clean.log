@@ -1,0 +1,28 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+DUNGEON NATIVE VISUAL LEASE PASS all four exact native room render leases distinct
+DUNGEON NATIVE VISUAL LEASE PASS hall_of_mirrors both actual native actors and cameras correctly isolated
+DUNGEON NATIVE VISUAL LEASE PASS hall_of_mirrors 120 actual native freed dynamic geometry objects pruned without unbounded stale object keys
+DUNGEON NATIVE VISUAL LEASE PASS hall_of_mirrors original masks of actual live dynamic and reparented geometry retained
+DUNGEON NATIVE VISUAL LEASE PASS hall_of_mirrors exact original actual camera and live actor geometry masks restored
+DUNGEON NATIVE VISUAL LEASE PASS hall_of_mirrors other actual local actor private view unchanged during return
+DUNGEON NATIVE VISUAL LEASE PASS hall_of_mirrors idempotent cleanup and other actual seat exact ordinary masks
+DUNGEON NATIVE VISUAL LEASE PASS mountain_of_knives both actual native actors and cameras correctly isolated
+DUNGEON NATIVE VISUAL LEASE PASS mountain_of_knives 120 actual native freed dynamic geometry objects pruned without unbounded stale object keys
+DUNGEON NATIVE VISUAL LEASE PASS mountain_of_knives original masks of actual live dynamic and reparented geometry retained
+DUNGEON NATIVE VISUAL LEASE PASS mountain_of_knives exact original actual camera and live actor geometry masks restored
+DUNGEON NATIVE VISUAL LEASE PASS mountain_of_knives other actual local actor private view unchanged during return
+DUNGEON NATIVE VISUAL LEASE PASS mountain_of_knives idempotent cleanup and other actual seat exact ordinary masks
+DUNGEON NATIVE VISUAL LEASE PASS cauldron_of_reincarnation both actual native actors and cameras correctly isolated
+DUNGEON NATIVE VISUAL LEASE PASS cauldron_of_reincarnation 120 actual native freed dynamic geometry objects pruned without unbounded stale object keys
+DUNGEON NATIVE VISUAL LEASE PASS cauldron_of_reincarnation original masks of actual live dynamic and reparented geometry retained
+DUNGEON NATIVE VISUAL LEASE PASS cauldron_of_reincarnation exact original actual camera and live actor geometry masks restored
+DUNGEON NATIVE VISUAL LEASE PASS cauldron_of_reincarnation other actual local actor private view unchanged during return
+DUNGEON NATIVE VISUAL LEASE PASS cauldron_of_reincarnation idempotent cleanup and other actual seat exact ordinary masks
+DUNGEON NATIVE VISUAL LEASE PASS weaver_maidens_loom both actual native actors and cameras correctly isolated
+DUNGEON NATIVE VISUAL LEASE PASS weaver_maidens_loom 120 actual native freed dynamic geometry objects pruned without unbounded stale object keys
+DUNGEON NATIVE VISUAL LEASE PASS weaver_maidens_loom original masks of actual live dynamic and reparented geometry retained
+DUNGEON NATIVE VISUAL LEASE PASS weaver_maidens_loom exact original actual camera and live actor geometry masks restored
+DUNGEON NATIVE VISUAL LEASE PASS weaver_maidens_loom other actual local actor private view unchanged during return
+DUNGEON NATIVE VISUAL LEASE PASS weaver_maidens_loom idempotent cleanup and other actual seat exact ordinary masks
+DUNGEON NATIVE VISUAL LEASE SUMMARY 25/25

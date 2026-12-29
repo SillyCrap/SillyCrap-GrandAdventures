@@ -133,7 +133,7 @@ func ours() -> void:
 func build() -> Node3D:
 	ours(); var it = land(); var root := Node3D.new(); root.name = "Land"; var body := StaticBody3D.new(); body.name = "Ground"; body.add_to_group("land"); root.add_child(body); var skin: Material = it.skin()
 	for q in cells: SKIN.show(root, body, q, skin, SKIN.CELL * step)
-	if not strewn.is_empty(): DRESS.dress(it, root, strewn)
+	if not strewn.is_empty(): DRESS.dress(it, root, strewn,resource_path=="res://assets/land/high_mountain.res")
 	root.set_meta("land", it); return root
 
 

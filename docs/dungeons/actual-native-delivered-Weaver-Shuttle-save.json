@@ -1,0 +1,911 @@
+{
+  "bear_ending_completed": false,
+  "checkpoint": [
+    4.0,
+    0.5,
+    2.0
+  ],
+  "checkpoint_bear": {
+    "pending": [],
+    "proposed_slots": [],
+    "retry_slot": 0,
+    "rewarded": []
+  },
+  "cosmetic_wardrobe": {
+    "1": {
+      "equipped": {},
+      "owned": []
+    },
+    "2": {
+      "equipped": {},
+      "owned": []
+    },
+    "3": {
+      "equipped": {},
+      "owned": []
+    },
+    "4": {
+      "equipped": {},
+      "owned": []
+    },
+    "5": {
+      "equipped": {},
+      "owned": []
+    }
+  },
+  "explored_places": [
+    "lantern_town"
+  ],
+  "finite_pot_receipts": [],
+  "gold": 0,
+  "gold_cooldowns": {},
+  "honey": 0,
+  "honey_collectibles_v2": {
+    "pot:-1100:-3200": "pot",
+    "pot:-1100:-7500": "pot",
+    "pot:-250:-12750": "pot",
+    "pot:-2980:-3170": "pot",
+    "pot:-300:-4300": "pot",
+    "pot:-3100:-3170": "pot",
+    "pot:-3220:-3170": "pot",
+    "pot:-3700:-10300": "pot",
+    "pot:-400:-6600": "pot",
+    "pot:-540:4540": "pot",
+    "pot:-5900:-12715": "pot",
+    "pot:-800:-18400": "pot",
+    "pot:-850:600": "pot",
+    "pot:-900:-13200": "pot",
+    "pot:0:-15500": "pot",
+    "pot:0:-2200": "pot",
+    "pot:0:-9400": "pot",
+    "pot:1000:-5600": "pot",
+    "pot:1100:-7500": "pot",
+    "pot:1200:-600": "pot",
+    "pot:560:3860": "pot",
+    "pot:740:-11850": "pot",
+    "pot:900:-10800": "pot",
+    "pot:stump_home": "pot",
+    "pot:trail:high_ridge": "pot",
+    "pot:trail:mine_approach": "pot",
+    "pot:trail:spires_ridge": "pot",
+    "pot:trail:upper_east": "pot",
+    "pot:trail:west_bend": "pot"
+  },
+  "honey_left": [
+    [
+      7.39999961853027,
+      -118.5
+    ],
+    [
+      -8.5,
+      6.0
+    ],
+    [
+      12.0,
+      -6.0
+    ],
+    [
+      0.0,
+      -22.0
+    ],
+    [
+      5.59999990463257,
+      38.5999984741211
+    ],
+    [
+      -5.40000009536743,
+      45.3999977111816
+    ],
+    [
+      -11.0,
+      -32.0
+    ],
+    [
+      -3.0,
+      -43.0
+    ],
+    [
+      -4.0,
+      -66.0
+    ],
+    [
+      10.0,
+      -56.0
+    ],
+    [
+      9.0,
+      -108.0
+    ],
+    [
+      -2.5,
+      -127.5
+    ],
+    [
+      -9.0,
+      -132.0
+    ],
+    [
+      0.0,
+      -155.0
+    ],
+    [
+      -8.0,
+      -184.0
+    ],
+    [
+      0.0,
+      -94.0
+    ],
+    [
+      -32.2000007629395,
+      -31.6999988555908
+    ],
+    [
+      -31.0,
+      -31.6999988555908
+    ],
+    [
+      -29.7999992370605,
+      -31.6999988555908
+    ],
+    [
+      -59.0,
+      -127.149993896484
+    ],
+    [
+      -37.0,
+      -103.0
+    ],
+    [
+      -273.834075927734,
+      -20.7778720855713
+    ],
+    [
+      11.0,
+      -75.0
+    ],
+    [
+      -11.0,
+      -75.0
+    ],
+    [
+      -130.610000610352,
+      -440.779998779297
+    ],
+    [
+      -96.9899978637695,
+      -562.049987792969
+    ],
+    [
+      134.910003662109,
+      -625.869995117188
+    ],
+    [
+      112.819999694824,
+      -709.840026855469
+    ],
+    [
+      -119.839996337891,
+      -750.75
+    ]
+  ],
+  "ice_smashed": false,
+  "mansion_entry": {
+    "hits": 0,
+    "intro_seen": false,
+    "version": 1
+  },
+  "narrated": [
+    "patrol"
+  ],
+  "opening_chapter": {
+    "route_leg": 0,
+    "stage": "not_started",
+    "version": 1
+  },
+  "quest_compass_inventory": {
+    "collected": [],
+    "credited": 0,
+    "purchase_only": true,
+    "purchased": {
+      "1": 0,
+      "2": 0,
+      "3": 0,
+      "4": 0,
+      "5": 0
+    },
+    "stocks": {
+      "1": 0,
+      "2": 0,
+      "3": 0,
+      "4": 0,
+      "5": 0
+    },
+    "tracked": {}
+  },
+  "rare_gold": {
+    "cat_visit_after": 30.0,
+    "cat_visits": 0,
+    "clock": 122.366666666661,
+    "counters": {},
+    "pending": {},
+    "seed": 514760805
+  },
+  "ring_island": {
+    "reveal_seconds": 0.0,
+    "sting_seconds": 0.0,
+    "watched_seconds": 0.0
+  },
+  "rocco_bell_carrier": 1,
+  "rocco_bell_delivered": false,
+  "rocco_bell_quest": 0,
+  "seat_checkpoints": {
+    "2": [
+      4.0,
+      0.5,
+      2.0
+    ]
+  },
+  "shop_stock": {
+    "chance": 12,
+    "clock": 122.383333333334,
+    "last_cycle": 0,
+    "schema": 1,
+    "seed": 1278253056,
+    "state": {
+      "Amber Hot Chocolate Keeper::market_tea": {
+        "cause": "",
+        "quantity": 6,
+        "until": 0.0
+      },
+      "Auntie Ginger::lantern_pass_carl_bird_parasol": {
+        "cause": "",
+        "quantity": 3,
+        "until": 0.0
+      },
+      "Auntie Ginger::lantern_pass_carl_romantic_bow": {
+        "cause": "",
+        "quantity": 3,
+        "until": 0.0
+      },
+      "Auntie Ginger::lantern_pass_chestnut_tin": {
+        "cause": "",
+        "quantity": 3,
+        "until": 0.0
+      },
+      "Auntie Ginger::lantern_pass_larry_ear_socks": {
+        "cause": "",
+        "quantity": 3,
+        "until": 0.0
+      },
+      "Auntie Ginger::lantern_pass_parade_mantle": {
+        "cause": "",
+        "quantity": 3,
+        "until": 0.0
+      },
+      "Auntie Ginger::lantern_pass_ram_flower_scarflet": {
+        "cause": "",
+        "quantity": 3,
+        "until": 0.0
+      },
+      "Auntie Ginger::lantern_pass_ram_teapot_hat": {
+        "cause": "",
+        "quantity": 3,
+        "until": 0.0
+      },
+      "Auntie Ginger::lantern_pass_walter_skyfish_bow_tie": {
+        "cause": "",
+        "quantity": 3,
+        "until": 0.0
+      },
+      "Auntie Ginger::market_cider": {
+        "cause": "",
+        "quantity": 6,
+        "until": 0.0
+      },
+      "Auntie Ribbit::bog_frog_kettle": {
+        "cause": "",
+        "quantity": 3,
+        "until": 0.0
+      },
+      "Auntie Ribbit::bog_reed_crown": {
+        "cause": "",
+        "quantity": 3,
+        "until": 0.0
+      },
+      "Auntie Ribbit::bog_teaspoon_badge": {
+        "cause": "",
+        "quantity": 3,
+        "until": 0.0
+      },
+      "Auntie Ribbit::market_tea": {
+        "cause": "",
+        "quantity": 6,
+        "until": 0.0
+      },
+      "Bell Chime Traders Keeper::market_bells": {
+        "cause": "",
+        "quantity": 4,
+        "until": 0.0
+      },
+      "Belton::gloves": {
+        "cause": "",
+        "quantity": 4,
+        "until": 0.0
+      },
+      "Bun Lu::market_rice_cake": {
+        "cause": "",
+        "quantity": 4,
+        "until": 0.0
+      },
+      "Carl::milk": {
+        "cause": "",
+        "quantity": 6,
+        "until": 0.0
+      },
+      "Cheeks::eggs": {
+        "cause": "",
+        "quantity": 6,
+        "until": 0.0
+      },
+      "Cloud Cream Mei::milk": {
+        "cause": "",
+        "quantity": 6,
+        "until": 0.0
+      },
+      "Clover Dumplings Keeper::market_rice_cake": {
+        "cause": "",
+        "quantity": 4,
+        "until": 0.0
+      },
+      "Copper Nose::market_bells": {
+        "cause": "",
+        "quantity": 4,
+        "until": 0.0
+      },
+      "Copper Nose::wind_bell_anvil_charm": {
+        "cause": "",
+        "quantity": 3,
+        "until": 0.0
+      },
+      "Copper Nose::wind_bell_belton_forge_bellows": {
+        "cause": "",
+        "quantity": 3,
+        "until": 0.0
+      },
+      "Copper Nose::wind_bell_casey_tail_rosette": {
+        "cause": "",
+        "quantity": 3,
+        "until": 0.0
+      },
+      "Copper Nose::wind_bell_cheeks_egg_helmet": {
+        "cause": "",
+        "quantity": 3,
+        "until": 0.0
+      },
+      "Copper Nose::wind_bell_cheeks_parade_booties": {
+        "cause": "",
+        "quantity": 3,
+        "until": 0.0
+      },
+      "Copper Nose::wind_bell_cheeks_parade_drum": {
+        "cause": "",
+        "quantity": 3,
+        "until": 0.0
+      },
+      "Copper Nose::wind_bell_porcelain_charm": {
+        "cause": "",
+        "quantity": 3,
+        "until": 0.0
+      },
+      "Fernwick::market_fern": {
+        "cause": "",
+        "quantity": 6,
+        "until": 0.0
+      },
+      "Ginger Steam Tea Keeper::market_cider": {
+        "cause": "",
+        "quantity": 6,
+        "until": 0.0
+      },
+      "Golden Honey Buns Keeper::market_rice_cake": {
+        "cause": "",
+        "quantity": 4,
+        "until": 0.0
+      },
+      "Gomez::chestnuts": {
+        "cause": "",
+        "quantity": 6,
+        "until": 0.0
+      },
+      "Granny Ram::charms": {
+        "cause": "",
+        "quantity": 4,
+        "until": 0.0
+      },
+      "Honey Fern::honey": {
+        "cause": "",
+        "quantity": 6,
+        "until": 0.0
+      },
+      "Honey Rice Kitchen Keeper::market_cider": {
+        "cause": "",
+        "quantity": 6,
+        "until": 0.0
+      },
+      "Jade Thread & Silk Keeper::market_wrap": {
+        "cause": "",
+        "quantity": 4,
+        "until": 0.0
+      },
+      "Juniper::market_slush": {
+        "cause": "",
+        "quantity": 6,
+        "until": 0.0
+      },
+      "Juniper::spires_alf_festival_quilt": {
+        "cause": "",
+        "quantity": 3,
+        "until": 0.0
+      },
+      "Juniper::spires_alf_harmonica_necklace": {
+        "cause": "",
+        "quantity": 3,
+        "until": 0.0
+      },
+      "Juniper::spires_fish_pack": {
+        "cause": "",
+        "quantity": 3,
+        "until": 0.0
+      },
+      "Juniper::spires_gomez_drifter_mantle": {
+        "cause": "",
+        "quantity": 3,
+        "until": 0.0
+      },
+      "Juniper::spires_pick_case": {
+        "cause": "",
+        "quantity": 3,
+        "until": 0.0
+      },
+      "Juniper::spires_stiffles_nap_pillow": {
+        "cause": "",
+        "quantity": 3,
+        "until": 0.0
+      },
+      "Kiln Mei::market_ceramic": {
+        "cause": "",
+        "quantity": 4,
+        "until": 0.0
+      },
+      "Lantern Maker Keeper::market_lantern": {
+        "cause": "",
+        "quantity": 4,
+        "until": 0.0
+      },
+      "Little Paw Pottery Keeper::market_ceramic": {
+        "cause": "",
+        "quantity": 4,
+        "until": 0.0
+      },
+      "Lucky Pie Cart Keeper::market_chestnut": {
+        "cause": "",
+        "quantity": 6,
+        "until": 0.0
+      },
+      "Mittens McSpool::jade_belton_ringwalk_boots": {
+        "cause": "",
+        "quantity": 3,
+        "until": 0.0
+      },
+      "Mittens McSpool::jade_carl_ballet_wraps": {
+        "cause": "",
+        "quantity": 3,
+        "until": 0.0
+      },
+      "Mittens McSpool::jade_casey_carrot_corsage": {
+        "cause": "",
+        "quantity": 3,
+        "until": 0.0
+      },
+      "Mittens McSpool::jade_casey_lucky_cuffs": {
+        "cause": "",
+        "quantity": 3,
+        "until": 0.0
+      },
+      "Mittens McSpool::jade_cloud_tag": {
+        "cause": "",
+        "quantity": 3,
+        "until": 0.0
+      },
+      "Mittens McSpool::jade_gomez_paw_gaiters": {
+        "cause": "",
+        "quantity": 3,
+        "until": 0.0
+      },
+      "Mittens McSpool::jade_grooming_kit": {
+        "cause": "",
+        "quantity": 3,
+        "until": 0.0
+      },
+      "Mittens McSpool::jade_ram_garden_clogs": {
+        "cause": "",
+        "quantity": 3,
+        "until": 0.0
+      },
+      "Mittens McSpool::jade_stiffles_bunny_slippers": {
+        "cause": "",
+        "quantity": 3,
+        "until": 0.0
+      },
+      "Mittens McSpool::market_wrap": {
+        "cause": "",
+        "quantity": 4,
+        "until": 0.0
+      },
+      "Mittens McSpool::ralph_squeak_boots": {
+        "cause": "",
+        "quantity": 3,
+        "until": 0.0
+      },
+      "Mooncake Bakery Keeper::market_rice_cake": {
+        "cause": "",
+        "quantity": 4,
+        "until": 0.0
+      },
+      "Mountain Paper & Ink Keeper::market_map": {
+        "cause": "",
+        "quantity": 4,
+        "until": 0.0
+      },
+      "Mr. Sticky Fingers::bog_cattail_hatpin": {
+        "cause": "",
+        "quantity": 3,
+        "until": 0.0
+      },
+      "Mr. Sticky Fingers::bog_champion_buckle": {
+        "cause": "",
+        "quantity": 3,
+        "until": 0.0
+      },
+      "Mr. Sticky Fingers::bog_crochet_shawl": {
+        "cause": "",
+        "quantity": 3,
+        "until": 0.0
+      },
+      "Mr. Sticky Fingers::bog_derby_pennant": {
+        "cause": "",
+        "quantity": 3,
+        "until": 0.0
+      },
+      "Mr. Sticky Fingers::bog_detective_magnifier": {
+        "cause": "",
+        "quantity": 3,
+        "until": 0.0
+      },
+      "Mr. Sticky Fingers::bog_festival_anklets": {
+        "cause": "",
+        "quantity": 3,
+        "until": 0.0
+      },
+      "Mr. Sticky Fingers::bog_firefly_hatlamp": {
+        "cause": "",
+        "quantity": 3,
+        "until": 0.0
+      },
+      "Mr. Sticky Fingers::bog_honey_apron": {
+        "cause": "",
+        "quantity": 3,
+        "until": 0.0
+      },
+      "Mr. Sticky Fingers::bog_honey_medallion": {
+        "cause": "",
+        "quantity": 3,
+        "until": 0.0
+      },
+      "Mr. Sticky Fingers::bog_horn_bells": {
+        "cause": "",
+        "quantity": 3,
+        "until": 0.0
+      },
+      "Mr. Sticky Fingers::bog_jade_honey_charm": {
+        "cause": "",
+        "quantity": 3,
+        "until": 0.0
+      },
+      "Mr. Sticky Fingers::bog_knitting_basket": {
+        "cause": "",
+        "quantity": 3,
+        "until": 0.0
+      },
+      "Mr. Sticky Fingers::bog_ladybug_horn_clip": {
+        "cause": "",
+        "quantity": 3,
+        "until": 0.0
+      },
+      "Mr. Sticky Fingers::bog_leaf_sandals": {
+        "cause": "",
+        "quantity": 3,
+        "until": 0.0
+      },
+      "Mr. Sticky Fingers::bog_lily_tail_bow": {
+        "cause": "",
+        "quantity": 3,
+        "until": 0.0
+      },
+      "Mr. Sticky Fingers::bog_lilypad_parasol": {
+        "cause": "",
+        "quantity": 3,
+        "until": 0.0
+      },
+      "Mr. Sticky Fingers::bog_lotus_earring": {
+        "cause": "",
+        "quantity": 3,
+        "until": 0.0
+      },
+      "Mr. Sticky Fingers::bog_marsh_medal": {
+        "cause": "",
+        "quantity": 3,
+        "until": 0.0
+      },
+      "Mr. Sticky Fingers::bog_moss_mantle": {
+        "cause": "",
+        "quantity": 3,
+        "until": 0.0
+      },
+      "Mr. Sticky Fingers::bog_mud_gaiters": {
+        "cause": "",
+        "quantity": 3,
+        "until": 0.0
+      },
+      "Mr. Sticky Fingers::bog_mud_mitts": {
+        "cause": "",
+        "quantity": 3,
+        "until": 0.0
+      },
+      "Mr. Sticky Fingers::bog_mushroom_tassel": {
+        "cause": "",
+        "quantity": 3,
+        "until": 0.0
+      },
+      "Mr. Sticky Fingers::bog_picnic_pinwheel": {
+        "cause": "",
+        "quantity": 3,
+        "until": 0.0
+      },
+      "Mr. Sticky Fingers::bog_plume_clip": {
+        "cause": "",
+        "quantity": 3,
+        "until": 0.0
+      },
+      "Mr. Sticky Fingers::bog_pond_watch": {
+        "cause": "",
+        "quantity": 3,
+        "until": 0.0
+      },
+      "Mr. Sticky Fingers::bog_rain_pack": {
+        "cause": "",
+        "quantity": 3,
+        "until": 0.0
+      },
+      "Mr. Sticky Fingers::bog_royal_moss_crown": {
+        "cause": "",
+        "quantity": 3,
+        "until": 0.0
+      },
+      "Mr. Sticky Fingers::bog_rubber_duck_hat": {
+        "cause": "",
+        "quantity": 3,
+        "until": 0.0
+      },
+      "Mr. Sticky Fingers::bog_shell_pennant": {
+        "cause": "",
+        "quantity": 3,
+        "until": 0.0
+      },
+      "Mr. Sticky Fingers::bog_shower_cap": {
+        "cause": "",
+        "quantity": 3,
+        "until": 0.0
+      },
+      "Mr. Sticky Fingers::bog_snail_hitchhiker": {
+        "cause": "",
+        "quantity": 3,
+        "until": 0.0
+      },
+      "Mr. Sticky Fingers::bog_soup_crock": {
+        "cause": "",
+        "quantity": 3,
+        "until": 0.0
+      },
+      "Mr. Sticky Fingers::bog_spectacle_chain": {
+        "cause": "",
+        "quantity": 3,
+        "until": 0.0
+      },
+      "Mr. Sticky Fingers::bog_tackle_pouch": {
+        "cause": "",
+        "quantity": 3,
+        "until": 0.0
+      },
+      "Mr. Sticky Fingers::bog_tasting_spoon": {
+        "cause": "",
+        "quantity": 3,
+        "until": 0.0
+      },
+      "Mr. Sticky Fingers::bog_windsock": {
+        "cause": "",
+        "quantity": 3,
+        "until": 0.0
+      },
+      "Mr. Sticky Fingers::market_rice_cake": {
+        "cause": "",
+        "quantity": 4,
+        "until": 0.0
+      },
+      "Mugsy::market_tea": {
+        "cause": "",
+        "quantity": 6,
+        "until": 0.0
+      },
+      "Noodles::lantern_noodle_sling": {
+        "cause": "",
+        "quantity": 3,
+        "until": 0.0
+      },
+      "Noodles::lantern_party_balloon": {
+        "cause": "",
+        "quantity": 3,
+        "until": 0.0
+      },
+      "Noodles::noodles": {
+        "cause": "",
+        "quantity": 6,
+        "until": 0.0
+      },
+      "Pipkin::cloud_dock_casey_whirligig": {
+        "cause": "",
+        "quantity": 3,
+        "until": 0.0
+      },
+      "Pipkin::cloud_dock_floppy_hat": {
+        "cause": "",
+        "quantity": 3,
+        "until": 0.0
+      },
+      "Pipkin::cloud_dock_larry_emergency_chicken": {
+        "cause": "",
+        "quantity": 3,
+        "until": 0.0
+      },
+      "Pipkin::cloud_dock_ralph_donut_float_belt": {
+        "cause": "",
+        "quantity": 3,
+        "until": 0.0
+      },
+      "Pipkin::cloud_dock_spyglass": {
+        "cause": "",
+        "quantity": 3,
+        "until": 0.0
+      },
+      "Pipkin::cloud_dock_walter_captain_cuffs": {
+        "cause": "",
+        "quantity": 3,
+        "until": 0.0
+      },
+      "Pipkin::market_pickle": {
+        "cause": "",
+        "quantity": 4,
+        "until": 0.0
+      },
+      "Pipkin::walter_cloud_helmet": {
+        "cause": "",
+        "quantity": 3,
+        "until": 0.0
+      },
+      "Snow Finch Apothecary Keeper::charms": {
+        "cause": "",
+        "quantity": 4,
+        "until": 0.0
+      },
+      "Snowdrop Noodles Keeper::noodles": {
+        "cause": "",
+        "quantity": 4,
+        "until": 0.0
+      },
+      "Tilly Fir::market_chestnut": {
+        "cause": "",
+        "quantity": 6,
+        "until": 0.0
+      },
+      "Tink Snowbell::market_bells": {
+        "cause": "",
+        "quantity": 4,
+        "until": 0.0
+      },
+      "Warm Wool & Boots Keeper::market_wrap": {
+        "cause": "",
+        "quantity": 4,
+        "until": 0.0
+      },
+      "Wick::market_lantern": {
+        "cause": "",
+        "quantity": 4,
+        "until": 0.0
+      },
+      "Wrong-Way Ren::market_map": {
+        "cause": "",
+        "quantity": 4,
+        "until": 0.0
+      }
+    }
+  },
+  "side_jobs": {
+    "_anti": {
+      "losses": {},
+      "regions": {}
+    },
+    "_rocco_remote": false,
+    "_schedule": {
+      "accepted": {},
+      "claims": {},
+      "clock": 122.383333333334,
+      "completed": {},
+      "schema": 1,
+      "seed": 60797616
+    },
+    "_terrace": {
+      "jug_spot": -1,
+      "market": {
+        "creel_spot": -1
+      },
+      "rusty": {
+        "lane": -1
+      }
+    }
+  },
+  "snow_encounters": {},
+  "story_map_scraps": 0,
+  "tarot_cards": {
+    "1": [],
+    "2": [],
+    "3": [],
+    "4": [],
+    "5": []
+  },
+  "tarot_progression": {},
+  "version": 1,
+  "wallets": {
+    "1": {
+      "gold": 0,
+      "honey": 0,
+      "jui": {
+        "berries": 0,
+        "converted": {},
+        "doc_quest": true,
+        "equipped": "",
+        "parts": {},
+        "tools": {
+          "weaver_jade_shuttle": "delivered"
+        }
+      }
+    },
+    "2": {
+      "gold": 0,
+      "honey": 0
+    },
+    "3": {
+      "gold": 0,
+      "honey": 0
+    },
+    "4": {
+      "gold": 0,
+      "honey": 0
+    },
+    "5": {
+      "gold": 0,
+      "honey": 0
+    }
+  },
+  "weather": "snow"
+}

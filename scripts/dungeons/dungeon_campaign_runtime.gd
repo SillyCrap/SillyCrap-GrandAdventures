@@ -268,26 +268,39 @@ func _view_contract(slot:int,site:Dictionary)->bool:
 func _release_visual_layers(slot:int)->void:
 	var old:Dictionary=_camera_masks.get(slot,{})
 	_camera_masks.erase(slot)
-	if is_instance_valid(old.get("cam")):old.cam.cull_mask=int(old.mask)
+	if is_instance_valid(old.get("cam")) and old.cam.cull_mask!=int(old.mask):old.cam.cull_mask=int(old.mask)
 	var lease:Dictionary=_actor_masks.get(slot,{})
 	_actor_masks.erase(slot)
 	var actor=lease.get("actor")
 	if is_instance_valid(actor):actor.remove_meta("dungeon_visual_lease")
-	for g in lease.get("geometry",{}):
-		if is_instance_valid(g):g.layers=int(lease.geometry[g])
+	# A real long-lived actor can spawn and free many temporary mesh
+	# children during dungeon combat. Do not use freed Object values as
+	# Dictionary keys during camera restoration. Stable native instance
+	# IDs retain exact original masks, with no stale strong Object key.
+	var record:Dictionary=lease.get("geometry",{})
+	for id:int in record:
+		if not is_instance_id_valid(id):continue
+		var geo=instance_from_id(id)
+		if is_instance_valid(geo) and geo is GeometryInstance3D and geo.layers!=int(record[id]):geo.layers=int(record[id])
 
 func _apply_visual_layers(slot:int,pl,mask:int)->void:
 	var camera:Camera3D=pl.cam.cam
 	var existing:Dictionary=_actor_masks.get(slot,{})
 	if not existing.is_empty() and existing.actor!=pl.pet:_release_visual_layers(slot)
 	if not _camera_masks.has(slot):_camera_masks[slot]={"cam":camera,"mask":camera.cull_mask}
-	camera.cull_mask=mask
+	if camera.cull_mask!=mask:camera.cull_mask=mask
 	if not _actor_masks.has(slot):_actor_masks[slot]={"actor":pl.pet,"geometry":{}}
-	pl.pet.set_meta("dungeon_visual_lease",true)
+	if not pl.pet.has_meta("dungeon_visual_lease"):pl.pet.set_meta("dungeon_visual_lease",true)
 	var record:Dictionary=_actor_masks[slot].geometry
+	# Preserve actual live geometry (including reparented live geometry
+	# from the original lease), but discard deleted native objects.
+	# This bounds the record over long battles and prevents stale keys.
+	for id:int in record.keys():
+		if not is_instance_id_valid(id):record.erase(id)
 	for geo:GeometryInstance3D in pl.pet.find_children("*","GeometryInstance3D",true,false):
-		if not record.has(geo):record[geo]=geo.layers
-		geo.layers=mask
+		var id:int=geo.get_instance_id()
+		if not record.has(id):record[id]=geo.layers
+		if geo.layers!=mask:geo.layers=mask
 
 func _refresh_view(slot:int)->void:
 	var pl=main.player(slot)

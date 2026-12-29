@@ -1,0 +1,9 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+AUTHORED TREAD SCULPT original bank 321 vertex edits 46/63 scenic vertex lowering max 0.66038909912109 actual exposed snow above unchanged ground max 0.37476348876953 changed extent [P: (27.32898, 20.33426, -248.3262), S: (2.669558, 0.774921, 1.942505)]
+SUMMIT plain native exact source derivation PASS 321 snow bank original high vertices 228 native plain vertices 63
+AUTHORED TREAD SCULPT original bank 325 vertex edits 63/63 scenic vertex lowering max 0.67230621337891 actual exposed snow above unchanged ground max 0.33548736572266 changed extent [P: (27.33292, 20.42945, -251.2077), S: (1.846001, 0.761446, 2.458023)]
+SUMMIT plain native exact source derivation PASS 325 snow bank original high vertices 228 native plain vertices 63
+AUTHORED TREAD SCULPT original bank 431 vertex edits 14/63 scenic vertex lowering max 1.28953948974609 actual exposed snow above unchanged ground max 0.76642608642578 changed extent [P: (23.14771, 20.79377, -255.2541), S: (1.829563, 1.173626, 2.494522)]
+SUMMIT plain native exact source derivation PASS 431 drift original high vertices 228 native plain vertices 63
+SUMMIT PLAIN NATIVE AUTHOR SUMMARY 3/3
