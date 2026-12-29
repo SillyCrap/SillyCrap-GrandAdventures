@@ -212,16 +212,21 @@ static func tall_pine(seed_: int, plain := false, speck := false) -> ArrayMesh:
 
 ## The one that hangs on at the edge of a cliff: a bent trunk, a few flat clouds of needles. 3 to 5 m.
 static func leaner(seed_: int, plain := false, speck := false) -> ArrayMesh:
-	var p := Pen.new(seed_ + 50, 4.5); var r := p.r; var line := PackedVector3Array([Vector3(0, -0.4, 0)]); var way := Vector3(0.35, 1, 0.1).normalized(); var out := Vector3(1, 0, 0)
-	for i in 11: way = (way + Vector3(0.16 * cos(i * 1.1 + 0.4), 0.05 if i % 4 else 0.35, r.randf_range(-0.22, 0.22))).normalized(); line.append(line[-1] + way * r.randf_range(0.38, 0.52))
-	p.wood(PackedVector3Array([line[0], line[4], line[8], line[11]]) if speck else line, 0.20, 0.05, 3 if speck else 5 if plain else 8)
-	for k in [4, 6, 7, 8, 10, 11]:
-		var a := (r.randf_range(-1.0, 1.0) + (PI if k % 2 else 0.0)) if k < 10 else r.randf_range(-0.6, 0.6); var arm := _line(line[k], Vector3(cos(a), 0.25, sin(a)), r.randf_range(0.8, 1.7) * (1.0 - 0.05 * k) + 0.2, 4, r, 0.2, 0.15); if not speck: p.wood(arm, 0.075, 0.03, 4)
-		for q in ([arm[-1]] if plain else [arm[-1], arm[2]]):
-			var size := r.randf_range(1.1, 1.7); p.heart = q - Vector3.UP * 0.7
-			for z in (3 if plain else 6): var b := TAU * (z + r.randf() * 0.5) / (3 if plain else 6); p.spray(PAD, q - Vector3.UP * 0.06, Vector3(cos(b), r.randf_range(0.18, 0.5), sin(b)), Vector3.UP, size * 0.72, size * 0.95, 0.25, 0.2, 1)
-			p.spray(PAD, q - Vector3.UP * 0.12, Vector3.UP + out * 0.1, Vector3(cos(a), 0, sin(a)), size * 0.42, size * 0.9, 0.0, 0.1, 1); if speck: continue
-			p.spray(PAD, q - Vector3.UP * 0.12, Vector3.UP, Vector3(-sin(a), 0, cos(a)), size * 0.42, size * 0.9, 0.0, 0.1, 1)
+	var p := Pen.new(seed_ + 50, 4.5); var r := p.r; var line := PackedVector3Array([Vector3(0, -0.4, 0)]); var way := Vector3(0.45, 1, 0.1).normalized(); var out := Vector3(1, 0, 0); var bend := r.randf() * TAU
+	for i in 11: way = (way + Vector3(0.20 * cos(i * 0.9 + 0.4), 0.05 if i % 4 else 0.30, 0.24 * cos(i * 0.8 + bend))).normalized(); line.append(line[-1] + way * r.randf_range(0.38, 0.50))
+	p.wood(PackedVector3Array([line[0], line[4], line[8], line[11]]) if speck else line, 0.21, 0.045, 3 if speck else 5 if plain else 8)
+	# where on the trunk, how long the arm, how wide the cloud on the end of it: each a third of the way round from the last, so that it isn't a column from anywhere; and the widest near the top
+	var round_ := r.randf() * TAU
+	for q in [[4, 1.75, 1.25], [6, 0.95, 0.95], [7, 1.90, 1.45], [9, 1.10, 1.30], [10, 1.55, 1.60], [11, 0.55, 1.75]]:
+		var k: int = q[0]; round_ += 2.4 + r.randf_range(-0.35, 0.35); if r.randf() < 0.16 and k in [6, 9]: continue
+		var a := round_; var arm := _line(line[k], Vector3(cos(a), 0.28, sin(a)), q[1] * r.randf_range(0.8, 1.2), 4, r, 0.2, 0.15); if not speck: p.wood(arm, 0.08 - 0.003 * k, 0.03, 4)
+		var clouds := [[arm[-1], 1.0]]; if not plain and q[1] > 1.0: clouds.append([arm[2] + Vector3(-sin(a), 0.1, cos(a)) * r.randf_range(-0.3, 0.3), 0.66])
+		for c in clouds:
+			var at: Vector3 = c[0]; var size: float = q[2] * c[1] * r.randf_range(0.88, 1.12); p.heart = at - Vector3.UP * 0.7; var many := 3 if plain else 6
+			for z in many: var b := TAU * (z + r.randf() * 0.5) / many; p.spray(PAD, at - Vector3.UP * 0.06, Vector3(cos(b), r.randf_range(0.10, 0.42), sin(b)), Vector3.UP, size * 0.80, size * 0.95, 0.25, 0.2, 1)
+			p.spray(PAD, at - Vector3.UP * 0.12, Vector3.UP + out * 0.1, Vector3(cos(a), 0, sin(a)), size * 0.36, size * 0.9, 0.0, 0.1, 1); if speck: continue
+			p.spray(PAD, at - Vector3.UP * 0.12, Vector3.UP, Vector3(-sin(a), 0, cos(a)), size * 0.36, size * 0.9, 0.0, 0.1, 1)
+	for z in (1 if plain else 3): var b := round_ + z * 2.1; p.heart = line[11] - Vector3.UP; p.spray(PAD, line[11] - Vector3.UP * 0.1, Vector3(cos(b) * 0.35, 1.0, sin(b) * 0.35), Vector3(-sin(b), 0, cos(b)), 0.62, 0.70, 0.1, 0.15, 1)      # (and its tip)
 	return p.done()
 
 

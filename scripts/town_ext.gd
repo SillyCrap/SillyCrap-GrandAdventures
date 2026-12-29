@@ -3,25 +3,20 @@ class_name TownExt
 ## What you see from Lantern Town, round about and overhead (the town itself: scripts/world/lantern_place.gd):
 ##  - the valley city: hundreds of tiled roofs stepping down into the valley and up the slopes, with a great
 ##    pagoda rising in the middle (one MultiMesh, so it's cheap);
-##  - cliff temples: orange-roofed pavilions perched on stilts along the canyon tops and the summit walls, and the paths up to them;
 ##  - the sky: far flocks, lanterns, the great dolphins and the clouds.
 
 var level
-var pavilions: Array = []
 var skyline: Node3D
-var paths: Array = []               # [points] of each mountain-side path
 var sky: SkyLife                   # far penguin flocks and sky lanterns
 var dolphins: SkyDolphins          # the great sky dolphins
 var clouds: SkyClouds              # cartoon clouds and high wisps
-var perch_gold: Node3D              # the reward at the top of the terrace path
+var perch_gold: Node3D              # the reward on the lookout over the town (canyon_place.gd puts it there)
 
 
 func build(level_) -> TownExt:
 	level = level_
 	name = "TownExt"
 	_skyline()
-	_cliff_temples()
-	_mountain_paths()
 	sky = SkyLife.new().build(true)
 	add_child(sky)
 	dolphins = SkyDolphins.new().build()
@@ -366,249 +361,6 @@ void fragment(){
 ## (scripts/world/valley_city.gd: terraces, walls, stairs and houses, worked out beforehand)
 func _skyline() -> void:
 	skyline = load("res://scripts/world/valley_city.gd").put_up(); add_child(skyline)
-
-
-# ------------------------------------------------------------------ cliff temples
-
-## A pavilion perched on a cliff: a platform on tall wooden stilts, red pillars, a railing, and one or two
-## tiers of orange glazed roof.
-func _pavilion(at: Vector3, size: float, tiers: int, stilts: float, yaw := 0.0) -> Node3D:
-	var root := Node3D.new(); root.position = at; root.rotation.y = yaw
-	var wood := Mats.dark_wood()
-	Architecture._box(root, Vector3(size + 1.0, 0.3, size + 1.0), Vector3(0, 0.15, 0), wood)
-	for sx in [-0.5, 0.5]:
-		for sz in [-0.5, 0.5]:
-			Architecture._box(root, Vector3(0.22, stilts, 0.22), Vector3(sx * size, -stilts * 0.5, sz * size), wood)
-	var y := 0.3
-	for t in tiers:
-		var s := size * (1.0 - t * 0.25)
-		for sx in [-0.5, 0.5]:
-			for sz in [-0.5, 0.5]:
-				Architecture._pillar(root, Vector3(sx * s, y, sz * s), 2.2, 0.12)
-		y += 2.2
-		var r := Architecture.roof(s, s, 0.9, 0.9, 0.6, Mats.roof("gold"))
-		r.position.y = y
-		root.add_child(r)
-		y += 0.6
-	Architecture._box(root, Vector3(size + 0.9, 0.08, 0.06), Vector3(0, 1.1, (size + 0.9) * 0.5), Mats.lacquer())
-	add_child(root)
-	pavilions.append(root)
-	return root
-
-
-func _cliff_temples() -> void:
-	var top: float = level.WALL_TOP
-	var c0: float = level.CANYON_Z0; var c1: float = level.CANYON_Z1
-	# along the canyon's rims, looking down into it
-	_pavilion(Vector3(-5.5, top + 1.5, c0 - 3.0), 3.2, 2, 6.0, PI * 0.5)
-	_pavilion(Vector3(6.0, top + 1.0, c0 - 9.0), 2.6, 1, 5.0, -PI * 0.5)
-	_pavilion(Vector3(-6.5, top + 0.5, c1 + 4.0), 2.8, 1, 4.0, PI * 0.5)
-	_pavilion(Vector3(5.0, top + 2.0, c1 + 1.5), 3.6, 2, 7.0, -PI * 0.5)
-	# above the way to the summit, on the walls either side
-	_pavilion(Vector3(-15.0, top + 0.5, -140.0), 3.0, 2, 5.0, PI * 0.5)
-	_pavilion(Vector3(15.5, top + 0.5, -158.0), 2.6, 1, 4.0, -PI * 0.5)
-	_pavilion(Vector3(-14.5, top + 1.0, -172.0), 3.4, 3, 6.0, PI * 0.5)
-
-
-# ------------------------------------------------------------------ mountain-side paths
-
-## A path of stone steps from point to point (stairs where it climbs, flagstones where it's level), with a
-## railing of carved stone "log" posts and rails along the open side. [walkable]: a smooth ramp under the steps
-## so the pets can climb it.
-func path(points: Array, width := 1.8, open_side := 1.0, walkable := true, finish := &"") -> void:
-	paths.append(points)
-	var stone := Mats.stone()
-	# Batch rigid geometry per path, so the individual flights still cull.
-	var stairs := SurfaceTool.new()
-	var rails := SurfaceTool.new()
-	stairs.begin(Mesh.PRIMITIVE_TRIANGLES)
-	rails.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var has_steps := false
-	var has_rails := false
-	var block := BoxMesh.new()
-	var post := CylinderMesh.new()
-	post.radial_segments = 10
-	post.rings = 0
-	post.top_radius = .09
-	post.bottom_radius = .10
-	post.height = 1.10
-	var bar := CylinderMesh.new()
-	bar.radial_segments = 8
-	bar.rings = 0
-	bar.top_radius = .06
-	bar.bottom_radius = .06
-	bar.height = 1.
-	for i in points.size() - 1:
-		var a: Vector3 = points[i]; var b: Vector3 = points[i + 1]
-		var flat := Vector3(b.x - a.x, 0, b.z - a.z)
-		var run := flat.length()
-		if run < 0.05:
-			continue
-		var dir := flat / run
-		var side := dir.cross(Vector3.UP) * open_side                     # the open (railed) side
-		var yaw := atan2(dir.x, dir.z)
-		var rise := b.y - a.y
-		if walkable:                                                     # the ramp you actually walk on
-			var body := StaticBody3D.new()
-			var cs := CollisionShape3D.new(); var sh := BoxShape3D.new()
-			var slope_len := sqrt(run * run + rise * rise)
-			sh.size = Vector3(width, 0.3, slope_len + 0.2)
-			cs.shape = sh
-			body.add_child(cs)
-			body.transform = Transform3D(Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, -atan2(rise, run)), (a + b) * 0.5 - Vector3(0, 0.15, 0))
-			add_child(body)
-		# The west lookout uses real timber geometry over the same walkable ramp.
-		var kit_drew := false
-		if finish == &"cliff_stairs":
-			kit_drew = _lookout_stair_finish(a, yaw, run, rise, width)
-		elif finish == &"platform_wood":
-			kit_drew = _lookout_landing_finish(a, b, yaw, run, width)
-		# the steps you see
-		var n := maxi(1, int(run / 0.5)) if absf(rise) > 0.1 else maxi(1, int(run / 1.2))
-		for k in (0 if kit_drew else n):
-			var t0 := float(k) / n; var t1 := float(k + 1) / n
-			var p0 := a.lerp(b, t0); var p1 := a.lerp(b, t1)
-			var centre := (p0+p1)*.5
-			centre.y = maxf(p0.y,p1.y)-.11
-			var dims := Vector3(width,.22,run/n+.04)
-			has_steps = true
-			stairs.append_from(block,0,Transform3D(Basis(Vector3.UP,yaw).scaled_local(dims),centre))
-		var posts := maxi(1, int(run / 1.6))
-		var prev := Vector3.ZERO
-		for k in (0 if kit_drew and finish == &"cliff_stairs" else posts + 1):
-			var p := a.lerp(b, float(k) / posts) + side * (width * .5 - .1)
-			has_rails = true
-			rails.append_from(post,0,Transform3D(Basis.IDENTITY,p+Vector3.UP*.55))
-			if k > 0:
-				var along := Basis.looking_at((p-prev).normalized(),Vector3.UP)*Basis(Vector3.RIGHT,PI*.5)
-				along = along.scaled_local(Vector3(1,p.distance_to(prev),1))
-				for h: float in [.5,.95]:
-					rails.append_from(bar,0,Transform3D(along,(p+prev)*.5+Vector3.UP*h))
-			prev = p
-		if walkable:
-			# Leave clearance at entry and exit only. Adjacent rails need
-			# to overlap where a slope changes into a landing.
-			var length := a.distance_to(b)
-			var inset := minf(.65,length*.3)
-			var start := inset if i == 0 else -.10
-			var end := inset if i == points.size()-2 else -.10
-			var rb := StaticBody3D.new()
-			var rcs := CollisionShape3D.new()
-			var rsh := BoxShape3D.new()
-			rsh.size = Vector3(.17,1.13,length-start-end)
-			rcs.shape = rsh
-			rb.add_child(rcs)
-			var centre := (a+b)*.5 + (b-a).normalized()*(start-end)*.5
-			centre += side*(width*.5-.06) + Vector3.UP*.54
-			rb.transform = Transform3D(Basis(Vector3.UP,yaw)*Basis(Vector3.RIGHT,-atan2(rise,run)),centre)
-			add_child(rb)
-	if has_steps:
-		var steps := MeshInstance3D.new()
-		steps.mesh = stairs.commit()
-		steps.material_override = stone
-		add_child(steps)
-	if has_rails:
-		var log_mat := StandardMaterial3D.new()
-		log_mat.albedo_color = Color(.74,.7,.62)
-		log_mat.roughness = .95
-		var railing := MeshInstance3D.new()
-		railing.mesh = rails.commit()
-		railing.material_override = log_mat
-		add_child(railing)
-
-
-## Fit the banked kit flight to the existing lookout ramp without importing its collision.
-## The wood mesh's +X points uphill; deform only its run, leaving the original baked UVs intact.
-func _lookout_stair_finish(a: Vector3, yaw: float, run: float, rise: float, width: float) -> bool:
-	var art := Kit.place(self, "cliff_stairs", a, yaw - PI * 0.5, 1.2590747)
-	if art == null:
-		return false
-	var instance := art.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
-	var material := instance.get_active_material(0)
-	var shell := instance.mesh.surface_get_arrays(0)
-	var positions: PackedVector3Array = shell[Mesh.ARRAY_VERTEX]
-	var normals: PackedVector3Array = shell[Mesh.ARRAY_NORMAL]
-	var tangents: PackedFloat32Array = shell[Mesh.ARRAY_TANGENT]
-	var y_scale := rise / 0.64
-	var z_scale := width / 0.36
-	for i in positions.size():
-		var v := positions[i]
-		# The last quarter of the source mesh is its level rock cap, not more stairs.
-		# Keep that cap short enough to end on the turn rather than through its deck.
-		var x_scale := run * (0.945 / 0.915 if v.x <= 0.305 else 0.095 / 0.325)
-		var local_x := (v.x + 0.61) * x_scale if v.x <= 0.305 else run * 0.945 + (v.x - 0.305) * x_scale
-		positions[i] = Vector3(local_x, (v.y - 0.06) * y_scale - 0.04, v.z * z_scale)
-		var n := normals[i]
-		normals[i] = Vector3(n.x / x_scale, n.y / y_scale, n.z / z_scale).normalized()
-		if i * 4 + 3 < tangents.size():
-			var t := Vector3(tangents[i * 4] * x_scale, tangents[i * 4 + 1] * y_scale, tangents[i * 4 + 2] * z_scale).normalized()
-			tangents[i * 4] = t.x; tangents[i * 4 + 1] = t.y; tangents[i * 4 + 2] = t.z
-	shell[Mesh.ARRAY_VERTEX] = positions
-	shell[Mesh.ARRAY_NORMAL] = normals
-	shell[Mesh.ARRAY_TANGENT] = tangents
-	var fitted := ArrayMesh.new()
-	fitted.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, shell)
-	instance.mesh = fitted
-	instance.set_surface_override_material(0, material)
-	return true
-
-
-func _lookout_landing_finish(a: Vector3, b: Vector3, yaw: float, run: float, width: float) -> bool:
-	var art := Kit.place(self, "platform_wood", (a + b) * 0.5 - Vector3.UP * 0.95, yaw, 0.8845613)
-	if art == null:
-		return false
-	# Keep the deck's top near the existing plate; its rail and walk collision are unchanged.
-	art.scale = Vector3((width + 0.04) / 0.7751409, 3.45, (run + 0.06) / 0.8845613)
-	# This dormant kit model is only used here; bring its fresh orange timber in line
-	# with the older stair without adding a material layer or another sampled texture.
-	var instance := art.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
-	var timber := instance.get_active_material(0) as BaseMaterial3D
-	if timber != null:
-		timber.albedo_color = Color(0.77, 0.74, 0.70)
-	return true
-
-
-## Stone pillars holding a path up off the ground below.
-func _piers(points: Array, below: float) -> void:
-	for p in points:
-		var h: float = p.y - below
-		if h < 0.5:
-			continue
-		var m := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(0.6, h, 0.6); bm.material = Mats.stone()
-		m.mesh = bm; m.position = Vector3(p.x, below + h * 0.5, p.z)
-		add_child(m)
-
-
-func _mountain_paths() -> void:
-	var t: float = level.TERRACE_TOP
-	# up the terrace's west wall: a switchback of steps to a little lookout perch (a gold nugget for the climb)
-	var lane1 := [Vector3(-12.9, t, -28.5), Vector3(-12.9, t + 4.6, -37.0)]
-	var lane2 := [Vector3(-10.9, t + 4.6, -38.0), Vector3(-10.9, t + 9.2, -29.6), Vector3(-10.9, t + 9.2, -28.6)]   # (starts clear of the landing's crossing)
-	path(lane1, 1.8, 1.0, true, &"cliff_stairs")                                       # (railed on the side over the terrace...)
-	path([Vector3(-13.9, t + 4.6, -38.8), Vector3(-9.8, t + 4.6, -38.8)], 3.6, -1.0, true, &"platform_wood")   # the turn: a landing, railed at the back
-	path(lane2, 2.2, -1.0)                                      # (...and this one too, once it's above the first)
-	path([Vector3(-9.3, t + 4.6, -40.4), Vector3(-9.3, t + 4.6, -37.2)], 0.4, 1.0, false)   # a rail across the landing's open end...
-	var stop := StaticBody3D.new(); stop.position = Vector3(-9.0, t + 5.2, -38.8)                    # ...that stops you, just past it
-	var scs := CollisionShape3D.new(); var ssh := BoxShape3D.new(); ssh.size = Vector3(0.2, 1.2, 3.6); scs.shape = ssh
-	stop.add_child(scs); add_child(stop)
-	_piers([lane2[1], lane2[2], lane1[1]], t)
-	var perch := _pavilion(Vector3(-11.9, t + 9.2, -27.4), 2.6, 1, 0.0, 0.0)
-	var floor_ := StaticBody3D.new(); floor_.position = Vector3(-11.9, t + 9.05, -27.4)
-	var fcs := CollisionShape3D.new(); var fsh := BoxShape3D.new(); fsh.size = Vector3(3.8, 0.3, 3.4); fcs.shape = fsh
-	floor_.add_child(fcs)
-	for wall in [[Vector3(0, 0.75, -1.75), Vector3(3.8, 1.2, 0.2)], [Vector3(1.95, 0.75, 0), Vector3(0.2, 1.2, 3.4)]]:   # railed in
-		var wcs := CollisionShape3D.new(); var wsh := BoxShape3D.new(); wsh.size = wall[1]; wcs.shape = wsh; wcs.position = wall[0]
-		floor_.add_child(wcs)
-	add_child(floor_)
-	_piers([Vector3(-11.9, t + 9.0, -27.4)], t)
-	perch_gold = GoldNugget.new().build(Vector3(-11.9, t + 9.2, -27.0))
-	add_child(perch_gold)
-	# scenery: stairways along the canyon tops between the cliff temples, and up the summit walls
-	var top: float = level.WALL_TOP
-	var c0: float = level.CANYON_Z0; var c1: float = level.CANYON_Z1
-	path([Vector3(-5.5, top + 1.5, c0 - 5.5), Vector3(-8.5, top + 0.3, c0 - 12.0), Vector3(-6.5, top + 0.5, c1 + 6.0)], 1.4, 1.0, false)
-	path([Vector3(5.0, top + 2.0, c1 + 4.0), Vector3(8.0, top + 0.3, c0 - 15.0), Vector3(6.0, top + 1.0, c0 - 11.5)], 1.4, -1.0, false)
-	path([Vector3(-15.0, top + 0.5, -143.0), Vector3(-14.0, top + 0.3, -160.0), Vector3(-14.5, top + 1.0, -169.0)], 1.4, 1.0, false)
 
 
 # ------------------------------------------------------------------ the lie of the land

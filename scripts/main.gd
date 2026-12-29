@@ -115,7 +115,7 @@ var sun: DirectionalLight3D
 var day: DayCycle
 var gold_label: Label
 const GOLD_SPOTS := [Vector3(-9.2, 0.1, 2.2), Vector3(37.8, 7.4, 5.2), Vector3(-2.6, 0.1, -9.4), Vector3(0, 1.4, 18.2), Vector3(-29.4, 5.5, 26.2),
-	Vector3(17.6, 9.7, -17.4), Vector3(-6, 2.4, -34), Vector3(6, 2.4, -40), Vector3(0, 8.4, -55), Vector3(-9, 8.4, -64)]
+	Vector3(17.6, 9.7, -17.4), Vector3(-6, 2.4, -34), Vector3(6, 2.4, -38), Vector3(0, 8.4, -55), Vector3(-9, 8.4, -64)]
 var pause: PauseMenu
 var exploration_map := ExplorationMap.new()
 var _chart_clock := 0.0

@@ -25,7 +25,7 @@ var tagged := 0
 ## Loops round town that groups walk together.
 const LANTERN_YARD := preload("res://scripts/world/lantern_yard.gd")
 const PATHS := {
-	"terrace": [Vector3(-10, 2.4, -29), Vector3(-2, 2.4, -28.5), Vector3(5, 2.4, -30), Vector3(5, 2.4, -38), Vector3(-2, 2.4, -42), Vector3(-10, 2.4, -40)],
+	"terrace": [Vector3(-10, 2.4, -29), Vector3(-2, 2.4, -28.5), Vector3(5, 2.4, -30), Vector3(5, 2.4, -37), Vector3(-2, 2.4, -38), Vector3(-10, 2.4, -37.5)],
 	"sweep_plaza": [Vector3(0, 0, 10.8), Vector3(-4.2, 0, 8), Vector3(-7.2, 0, 3.0), Vector3(-9.0, 0, -4.4), Vector3(-3.4, 0, -7.6), Vector3(3.0, 0, -7.2), Vector3(7.6, 0, -2.8), Vector3(7.4, 0, 0.6), Vector3(5.2, 0, -1.6), Vector3(0.4, 0, 0.4)],
 	"sweep_street": [Vector3(3.9, 0, 26.4), Vector3(4.4, 0, 31), Vector3(4.7, 0, 36), Vector3(5.0, 0, 41), Vector3(4.8, 0, 47), Vector3(4.5, 0, 53), Vector3(4.0, 0, 58)],
 }
@@ -414,6 +414,7 @@ func _ready() -> void:
 	if main and main.level and main.level.get("farm"): install_farm_folk(main.level.farm)
 	# Cloud Dock, up the ridge: the dockmaster, her porters, and the rats under the boardwalk
 	if main and main.level and main.level.get("ridge"): install_dock_folk(main.level.ridge)
+	if main and main.level and main.level.get("canyon"): install_canyon_folk(main.level.canyon)
 	# goats: the faithful, kneeling round Stiffles' secret shrine; and mountain goats out all over the climb
 	var gs = main.level.get("goat_shrine") if main and main.level else null
 	var tints := [0.85, 1.0, 1.15, 0.9, 1.1, 0.95]
@@ -573,6 +574,12 @@ func install_dock_folk(ridge:Node)->void:
 	if not is_instance_valid(ridge) or not ridge.is_resident() or by_name.has("Dockmaster Wu"):return
 	var start:=all.size()
 	load("res://scripts/world/dock_folk.gd").build(self,ridge.place)
+	_guest_new_roster(start)
+
+func install_canyon_folk(canyon:Node)->void:
+	if not is_instance_valid(canyon) or by_name.has("Head Judge"):return
+	var start:=all.size()
+	load("res://scripts/world/canyon_folk.gd").build(self,canyon)
 	_guest_new_roster(start)
 
 func install_snow_city_locals(city:Node)->void:

@@ -66,7 +66,7 @@ High-definition, 3D/holographic, unique fun pause menu first; keep the private i
 - **The golden pagoda in the middle of the lake will be the way into the first dungeon.** On hold: don't build the dungeon, leave its doors shut.
 - **Honey splashes.** Jump, wade, fall or throw something in and it shows. Ivy, curtains, beds, hay and snow give way to whoever touches them.
 - **Sounds: a Spyro feel** (chunky, bouncy, clean, a bit magical), all of them our own.
-- Rebuilding the world: concept art is a guide, not a plan. "You are free to rearrange everything to make it work … make it make sense."
+- Rebuilding the world: concept art is a guide, not a plan. "You are free to rearrange everything to make it work … make it make sense." And on Dec 29: "Remember concepts are just ideas. You can adjust and change however needed."
 
 
 ## Owner direction — character-dedicated settlements (Dec 23, 2026 CST)

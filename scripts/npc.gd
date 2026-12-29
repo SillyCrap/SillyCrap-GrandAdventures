@@ -1870,13 +1870,21 @@ func _cat() -> Vector3:
 			return Vector3.ZERO
 		extra["mark"] = mark
 		extra["mark_until"] = clock + 30.0
+		extra.erase("mark_gap")
 		say(Folk.pick(["Ooh, honey...", "*sniff sniff*", "Nobody's looking..."]))
 	if clock > extra.get("mark_until", 0.0):
 		if not mark is Pet: extra["out_of_reach"] = extra.get("out_of_reach", []) + [mark.get_instance_id()]      # (something's in the way: another one, next time)
 		extra.erase("mark")
-		extra["next_steal"] = clock + 20.0
+		extra["next_steal"] = clock + (6.0 if extra.get("mark_blocked", false) else 20.0)
+		extra.erase("mark_blocked")
 		return Vector3.ZERO
 	var to2: Vector3 = mark.global_position - global_position; to2.y = 0
+	if to2.length() < extra.get("mark_gap", INF) - 0.4:
+		extra["mark_gap"] = to2.length()
+		extra["mark_gap_at"] = clock
+	elif clock - extra.get("mark_gap_at", clock) > (15.0 if mark is Pet else 8.0):      # (no nearer for this long: there's a wall in the way, and nobody robs a wall)
+		extra["mark_until"] = 0.0
+		extra["mark_blocked"] = true
 	if to2.length() < 1.2:
 		extra.erase("mark")
 		extra.erase("stolen_authored_honey")

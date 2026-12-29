@@ -89,7 +89,8 @@ static func _draw(s, r: RandomNumberGenerator, _look, _p) -> void:
 	for x in [-1.0, 1.0]:
 		var rail := PackedVector3Array(); for z in zs: rail.append(Vector3(x * 0.92, top(z) + 0.13, z))
 		s.tube(rail, 0.075, "red_paint", 10); s.egg(rail[-1], Vector3(0.10, 0.10, 0.10), "gold"); s.egg(rail[0], Vector3(0.10, 0.10, 0.10), "gold")
-		var under := PackedVector3Array(); for z in zs: under.append(Vector3(x * 0.88, top(z) - 0.07, z)); s.tube(under, 0.06, "wood", 6)
+		var under := PackedVector3Array(); for z in zs: under.append(Vector3(x * 0.88, top(z) - 0.07, z))
+		s.tube(under, 0.06, "wood", 6)
 		for i in range(1, 20, 3): s.beam(under[i], rail[i], 0.05, 0.06, "red_paint")
 	for i in range(1, 20, 2): s.box(Vector3(1.75, 0.05, 0.09), Vector3(0, top(zs[i]) - 0.095, zs[i]), "wood")
 	for i in 8:                                            # (what you slide on, and its edges)
@@ -106,7 +107,9 @@ static func _draw(s, r: RandomNumberGenerator, _look, _p) -> void:
 	for x in [-1.0, 1.0]:
 		var tops := []; for t in [0.04, 0.5, 0.97]: var p := low.lerp(high, t) + Vector3(x * 0.86, -0.2, 0); s.post(p, 1.12, 0.055, "red_paint", 8); s.egg(p + Vector3(0, 1.14, 0), Vector3(0.075, 0.06, 0.075), "gold"); tops.append(p + Vector3(0, 1.02, 0))
 		s.solid(Vector3(0.1, 1.0, 0.1), tops[2] - Vector3(0, 0.4, 0))
-		for k in 2: var rope := PackedVector3Array(); for i in 9: rope.append((tops[k] as Vector3).lerp(tops[k + 1], i / 8.0) - Vector3(0, 0.22 * sin(PI * i / 8.0), 0)); s.hang(tops[k].y, 0.0, 0.2); s.tube(rope, 0.022, "rope", 6); s.unhang()
+		for k in 2:
+			var rope := PackedVector3Array(); for i in 9: rope.append((tops[k] as Vector3).lerp(tops[k + 1], i / 8.0) - Vector3(0, 0.22 * sin(PI * i / 8.0), 0))
+			s.hang(tops[k].y, 0.0, 0.2); s.tube(rope, 0.022, "rope", 6); s.unhang()
 		s.beam(Vector3(x * 1.38, HIGH + 0.55, -2.58), Vector3(x * 1.30, HIGH + 0.55, -1.9), 0.05, 0.08, "red_paint"); s.beam(Vector3(x * 0.95, HIGH + 0.55, -2.58), Vector3(x * 1.40, HIGH + 0.55, -2.58), 0.05, 0.08, "red_paint"); s.post(Vector3(x * 1.38, HIGH - 0.1, -2.56), 0.74, 0.05, "red_paint", 8)
 	# and the rule
 	s.post(Vector3(-1.62, -0.3, -3.83), 1.85, 0.05, "wood", 8); s.box(Vector3(1.02, 0.46, 0.05), Vector3(-1.62, 1.29, -3.90), "sign"); for e in [-1.0, 1.0]: s.box(Vector3(1.10, 0.05, 0.07), Vector3(-1.62, 1.29 + e * 0.235, -3.90), "gold")

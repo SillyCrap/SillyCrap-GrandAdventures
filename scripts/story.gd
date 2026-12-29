@@ -57,9 +57,7 @@ func _update_bear_gate(count: int) -> void:
 
 func build() -> void:
 	var lv = main.level
-	var t: float = lv.TERRACE_TOP
-	var y: float = lv.SHELF_TOP
-	for at in [Vector3(-11.9, t + 9.9, -27.6), Vector3(12.0, y + 0.9, -76.0), Vector3(-12.0, y + 0.7, -76.0)]:
+	for at in preload("res://scripts/world/canyon_place.gd").SCRAPS:
 		var p := _piece(at)
 		p.set_meta("hint", "hint_map%d" % pieces.size())
 		p.set_meta("map_index", pieces.size())          # (what the narrator says to point at it)

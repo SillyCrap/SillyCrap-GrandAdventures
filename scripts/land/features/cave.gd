@@ -29,7 +29,9 @@ static func cave(land, f: Dictionary) -> void:
 	if both: while out > n * 0.55 and g.height(line.at[out].x, line.at[out].y) < line.y[out] + high * 0.75: out -= 1
 	into = maxi(into, 2); out = mini(out, n - 3) if both else out
 	var swell := PackedFloat32Array(); swell.resize(n); swell.fill(1.0); var rooms: Variant = f.get("rooms", 0 if both else 1)
-	if rooms is int: var some := []; for k in rooms: some.append([lerpf(0.45, 0.86, (k + 1.0) / rooms) if rooms > 1 else 0.82, wide * land.dice.randf_range(1.5, 2.1)]); rooms = some
+	if rooms is int:
+		var some := []; for k in rooms: some.append([lerpf(0.45, 0.86, (k + 1.0) / rooms) if rooms > 1 else 0.82, wide * land.dice.randf_range(1.5, 2.1)])
+		rooms = some
 	for i in n:
 		for q in rooms: swell[i] = maxf(swell[i], 1.0 + (q[1] / wide - 1.0) * exp(-pow((line.run[i] - q[0] * line.long()) / (q[1] * 0.62), 2.0)))
 		swell[i] *= 1.0 + 0.10 * land.noise.get_noise_1d(line.run[i] * 2.6 + 9.0)

@@ -31,13 +31,11 @@ M.HORNS = [   # peaks: where, how high, how far they reach (x, z), which way the
     # the sunny side
     (146, 10, 86, 22, 24, 0.1, 4), (139, -20, 98, 15, 17, -0.2, 5), (128, 46, 66, 22, 20, -0.2, 3), (184, -20, 58, 24, 26, 0.0, 3), (168, 52, 52, 26, 24, 0.1, 3), (104, 74, 40, 20, 18, 0.0, 3), (72, 88, 14, 18, 18, 0.0, 3), (-70, 92, 22, 18, 18, 0.0, 3),
 ]
-SHELF = [(-26, -78, 14.0), (-98, -112, 12.0), (-125, -190, 12.0)]           # the climb: from z, to z, how far out its walls stand
 MOORED = [(206, 34.6, -99.4), (297, 37.3, -108.4)]                         # where its dolphins lie (scripts/world/sky_harbour.gd: FREIGHT, SADDLE)
 WINDBRIDGE = [(147.1, 33.3, -72.1), (181.4, 34.6, -60.6)]                  # and the rope bridge to it from the shore (ASHORE): the crest has a gap for it
-CANYON = (-78, -98, 3.0)
-# The gorge Cloud Dock hangs over: from the chasm the climb crosses, and from under its stream, out east to the sea of clouds. How it runs (x, z), how high
+# The gorge Cloud Dock hangs over: on from the canyon's chasm (scripts/world/canyon_land.gd), and from under its stream, out east to the sea of clouds. How it runs (x, z), how high
 # its bed is, how wide that is to either side.
-GORGE = [[(41, -118.5, -36, 4), (54, -118, -37, 5), (70, -121, -40, 8), (100, -127, -45, 12), (135, -126, -50, 17), (165, -120, -56, 26), (215, -118, -64, 44)], [(38, -98, -3, 3), (47, -106, -14, 4), (62, -116, -32, 6)]]
+GORGE = [[(44, -119, -36.5, 9), (54, -119, -37.5, 8), (70, -121, -40, 9), (100, -127, -45, 12), (135, -126, -50, 17), (165, -120, -56, 26), (215, -118, -64, 44)], [(45, -94, -5, 3), (49, -99, -19, 4), (55, -107, -30, 6), (62, -116, -36, 7)]]
 STACKS = [(101, -139, 27, 6.0), (128, -113, 15, 4.6), (143, -139, 41, 7.5), (113, -121, -6, 5.0), (162, -103, 9, 5.5)]      # and what the weather left standing in it: x, z, how high, how thick
 
 
@@ -65,7 +63,7 @@ def gorge():
     for line in GORGE:
         for (x0, z0, y0, w0), (x1, z1, y1, w1) in zip(line[:-1], line[1:]):
             t = np.clip(((x - x0) * (x1 - x0) + (z - z0) * (z1 - z0)) / ((x1 - x0) ** 2 + (z1 - z0) ** 2), 0, 1); far = np.maximum(np.hypot(x - x0 - t * (x1 - x0), z - z0 - t * (z1 - z0)) - lerp(w0, w1, t), 0)
-            rise = (1.5 + 1.7 * split + 0.9 * chip) * (1 + 1.3 * smooth(46, 26, X)); ledge = 13 * smooth(16, 26, far) * smooth(-0.1, 0.35, fbm(X, Z, 40, 521, 2)); top = np.minimum(top, lerp(y0, y1, t) + far * rise + 0.018 * far ** 2 - ledge)
+            rise = (1.5 + 1.7 * split + 0.9 * chip) * (1 + 2.4 * smooth(66, 46, X)); ledge = 13 * smooth(16, 26, far) * smooth(-0.1, 0.35, fbm(X, Z, 40, 521, 2)); top = np.minimum(top, lerp(y0, y1, t) + far * rise + 0.018 * far ** 2 - ledge)
     stack = np.full((D, W), -1e9)
     for x0, z0, y, r in STACKS:
         a = np.arctan2(Z - z0, X - x0); far = np.hypot(X - x0, Z - z0) - r * (1 + 0.24 * np.sin(3 * a + x0) + 0.16 * np.sin(5 * a + z0)); stack = np.maximum(stack, y - np.where(far > 0, 1.2 + 4.0 * np.minimum(far, 1.5) + 11 * np.maximum(far - 1.5, 0), -1.4 * np.clip(-far / r, 0, 1)) + 1.5 * chip)
@@ -105,8 +103,7 @@ def shape(at, say=print):
     for x0, z0, x1, z1, y in floors:
         r = np.hypot(np.maximum(np.maximum(x0 - X, X - x1), 0), np.maximum(np.maximum(z0 - Z, Z - z1), 0)); level = np.where(r < edge, y, level); edge = np.minimum(edge, r); floor |= r < 0.1
     ring = (leans > 0.3) & (away < 14) & (away < edge) & (trail > 12) & ~town & mine; edge = np.where(ring, away, edge); level = np.where(ring, ground, level)
-    chasm = (np.abs(X) < 13) & (Z > -125.5) & (Z < -111.5)
-    held = (touch > 0) | (ink > 0.12); held = ndi.binary_dilation(held, iterations=1); held |= ndi.binary_dilation(floor, iterations=1) | chasm; held &= mine
+    held = (touch > 0) | (ink > 0.12); held = ndi.binary_dilation(held, iterations=1); held |= ndi.binary_dilation(floor, iterations=1); held &= mine
     met = (who >= 2) & ~lends; held |= met; held |= ndi.binary_dilation(met, iterations=1) & (mine | out); held[0] |= join > -900; held |= (X <= -218) & (Z < 96) & mine; held |= mine & (X <= -196) & (Z >= -62) & (Z <= -12) & (base < 12); held &= ~wood | (touch > 0)
     pockets, n = ndi.label(~held); deep = ndi.maximum(ndi.distance_transform_edt(~held), pockets, range(1, n + 1)); held |= np.concatenate([[False], np.array(deep) * STEP < 5])[pockets] & inside
     # (the last of those is the crack that leads to the hidden wood, and the hollow it opens into: nobody builds a mountain over the way home)
@@ -142,9 +139,9 @@ def shape(at, say=print):
     goal = goal + spurs * (15 + 14 * smooth(5, 70, off)) * smooth(5, 34, far) + fbm(X, Z, 26, 55, 3) * 3.2 * smooth(4, 20, far)
     crest = 92 + 26 * fbm(X, Z, 84, 431, 3) + 16 * (ridged(X, Z, 52, 441, 2) - 0.45) - 0.95 * np.maximum(Z - 66 - 14 * fbm(X, Z, 60, 451, 2), 0) - 1.5 * np.maximum(X + 62, 0) * (Z > -44); goal = lerp(goal, np.logaddexp(goal / 8, crest / 8) * 8, leans * (X < -40) * (Z > -34))      # (the ridge south of the valleys)
     goal = np.where(leans > 0, lerp(goal, -np.logaddexp(-goal / 7, -(lean + spurs * 11 * smooth(4, 30, away)) / 7) * 7, leans), goal)
-    # the chasm doesn't stop at the climb's walls: it's a cleft that winds off into the mountain on both sides, and closes
-    bend = -118.5 + 5.5 * np.sin((np.abs(X) - 12) * 0.11) * np.sign(X) * smooth(12, 22, np.abs(X)); a = np.abs(X); wide = np.where(X > 0, np.interp(a, [12, 24, 44], [6.6, 4.6, 4.6]), np.interp(a, [12, 24, 44, 58], [6.6, 4.6, 3.0, 0.0])) + 1.2 * fbm(X, Z, 9, 71, 2); bed = np.where(X > 0, np.interp(a, [12, 40], [-40, -37]), np.interp(a, [12, 40, 58], [-40, -14, 40])); cleft = bed + np.maximum(np.abs(Z - bend) - wide, 0) * 5.0
-    slot = (a > 12) & (a < 58) & (X < 44) & (np.abs(Z - bend) < 26); goal = np.where(slot, np.minimum(goal, cleft), goal); lo = np.where(slot & free, np.minimum(lo, cleft - 1), lo); hi = np.maximum(hi, lo + 0.01)
+    # the canyon's chasm doesn't stop where its land does: in the west it's a cleft that winds on into the mountain, and closes
+    a = -X; bend = np.interp(a, [44, 50, 62], [-123.5, -121.5, -127]); wide = np.interp(a, [44, 52, 62], [2.6, 2.0, 0.0]) + 0.8 * fbm(X, Z, 9, 71, 2); bed = np.interp(a, [44, 50, 62], [-13, -6, 40]); cleft = bed + np.maximum(np.abs(Z - bend) - wide, 0) * 3.4
+    slot = (a > 43) & (a < 62) & (np.abs(Z - bend) < 24); goal = np.where(slot, np.minimum(goal, cleft), goal); lo = np.where(slot & free, np.minimum(lo, cleft - 1), lo); hi = np.maximum(hi, lo + 0.01)
     goal = np.where(free, np.maximum(goal, stack), goal)
     peak = smooth(-4, 26, up - goal + 20) * smooth(45, 90, up); bench = smooth(8, 36, far) * (1 - 0.55 * peak); goal = M.benches(goal, 0.8 * bench)
     hard = 0.6 + 0.8 * (0.5 + 0.5 * fbm(X * 0.8 + Z * 0.6, (Z * 0.8 - X * 0.6) * 2.2, 70, 61, 3)); rock = 0.5 + 0.62 * fbm(X * 0.9 + Z * 0.44, (Z * 0.9 - X * 0.44) * 1.5, 56, 77, 3)

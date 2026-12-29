@@ -42,6 +42,8 @@ func run()->void:
  while not game.is_processing() or game.pause==null:await process_frame
  game.start(1,0)
  for i in 35:await physics_frame
+ # (this is about the ground: the Bear, who drops in at every new tea fire, stays at home)
+ for id in game.story.checkpoint_bear.required_ids():game.story.checkpoint_bear.receipts[id]=true
  pets=[game.player(1).pet,game.player(2).pet]
  space=root.world_3d.direct_space_state
  if "--sample" in OS.get_cmdline_user_args():

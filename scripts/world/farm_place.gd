@@ -321,7 +321,9 @@ func _knoll_stairs(land) -> Node3D:
 
 
 func _fences() -> void:
-	var line := func(pts: Array, gate := "") -> void: var path := PackedVector3Array(); for p in pts: path.append(on(p, -0.02)); MAKER.fence(self, path, "rails", gate, 1.05, {"style": "house", "seed": 8, "place": PLACE, "colours": WOOD})
+	var line := func(pts: Array, gate := "") -> void:
+		var path := PackedVector3Array(); for p in pts: path.append(on(p, -0.02))
+		MAKER.fence(self, path, "rails", gate, 1.05, {"style": "house", "seed": 8, "place": PLACE, "colours": WOOD})
 	line.call([Vector2(46.8, 24.6), Vector2(46.9, 18.2)])
 	line.call([Vector2(64.5, 45.0), Vector2(64.5, 50.5), Vector2(70.4, 50.5)]); line.call([Vector2(71.0, 38.3), Vector2(76.4, 38.3)])
 	line.call([Vector2(73.0, 11.0), Vector2(73.0, 14.4), Vector2(79.0, 14.4)]); line.call([Vector2(99.0, 28.4), Vector2(99.0, 32.6), Vector2(99.0, 36.8)])

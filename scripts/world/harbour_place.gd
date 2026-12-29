@@ -223,7 +223,8 @@ static func _runway(s, r: RandomNumberGenerator, _look, p, long: float, rise: fl
 	s.at = s.at * Transform3D(Basis.IDENTITY, Vector3.UP * DOWN); const HALF := 1.6; var n := roundi(long / 0.34); var up := func(t: float) -> float: return rise * t * t * (1.6 - 0.6 * t)
 	for i in n: var t := (i + 0.5) / n; s.another(); s.beam(Vector3(-HALF - r.randf() * 0.12, up.call(t) - 0.03, t * long), Vector3(HALF + r.randf() * 0.12, up.call(t) - 0.03, t * long), long / n - 0.02, 0.08, "red_paint" if i >= n - 2 else ("cream" if (i / 2) % 5 == 4 else "wood"))
 	for e in [-1.0, 1.0]:
-		var under := PackedVector3Array(); for i in 7: under.append(Vector3(e * (HALF - 0.35), up.call(i / 6.0) - 0.20, i / 6.0 * long)); s.tube(under, 0.12, "bark", 9)
+		var under := PackedVector3Array(); for i in 7: under.append(Vector3(e * (HALF - 0.35), up.call(i / 6.0) - 0.20, i / 6.0 * long))
+		s.tube(under, 0.12, "bark", 9)
 		for f in feet: s.beam(Vector3(e * (HALF - 0.35), up.call(f[0]) - 0.2, f[0] * long), Vector3(e * (HALF + 0.15), f[1] - 0.6, f[0] * long), 0.20, 0.20, "bark"); s.beam(Vector3(e * (HALF - 0.3), up.call(f[0]) - 0.3, f[0] * long), Vector3(-e * (HALF - 0.1), f[1] + 0.3, f[0] * long), 0.12, 0.14, "under")
 		s.beam(Vector3(e * (HALF - 0.35), up.call(0.96) - 0.25, 0.96 * long), Vector3(e * (HALF + 0.05), feet[-1][1] + 0.9, feet[-1][0] * long), 0.20, 0.20, "bark")
 		for k in 5: var t := 0.15 + 0.2 * k; s.post(Vector3(e * (HALF + 0.10), up.call(t) - 0.1, t * long), 0.62, 0.05, "red_paint", 7); s.egg(Vector3(e * (HALF + 0.10), up.call(t) + 0.56, t * long), Vector3(0.10, 0.10, 0.10), "lantern", Basis.IDENTITY, 9, 7)

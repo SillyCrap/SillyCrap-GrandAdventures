@@ -557,7 +557,9 @@ static func _poster(s, r, what: int) -> void:
 	s.hang(h * 0.5, 0.0, 0.10); var rows := []
 	for j in 5: var y := h * (j / 4.0 - 0.5); rows.append(PackedVector3Array(range(4).map(func(i): return Vector3(w * (i / 3.0 - 0.5), y, 0.012 + (0.035 if j == 0 and i == 3 else 0.012 if j == 0 else 0.0)))))
 	s.sheet(rows, "label"); s.box(Vector3(w * 0.86, h * 0.70, 0.002), Vector3(0, h * 0.09, 0.0135), ink); s.box(Vector3(w * 0.62, 0.016, 0.002), Vector3(0, -h * 0.34, 0.0135), "dark"); s.box(Vector3(w * 0.44, 0.012, 0.002), Vector3(0, -h * 0.41, 0.0135), "dark")
-	var disc := func(x: float, y: float, rx: float, ry: float, z: float, finish: String) -> void: var ring := PackedVector3Array(); var hub := PackedVector3Array(); for i in 17: ring.append(Vector3(x + sin(TAU * i / 16.0) * rx, y + cos(TAU * i / 16.0) * ry, z)); hub.append(Vector3(x, y, z)); s.sheet([ring, hub], finish, true)
+	var disc := func(x: float, y: float, rx: float, ry: float, z: float, finish: String) -> void:
+		var ring := PackedVector3Array(); var hub := PackedVector3Array(); for i in 17: ring.append(Vector3(x + sin(TAU * i / 16.0) * rx, y + cos(TAU * i / 16.0) * ry, z)); hub.append(Vector3(x, y, z))
+		s.sheet([ring, hub], finish, true)
 	var c := h * 0.07
 	match what % 4:
 		0:                                                                    # himself

@@ -140,6 +140,11 @@ static func _meets(p: Vector2) -> Vector2:
 	var far := rim(p); var share := 1.0 - smoothstep(3.1, 6.2, far)
 	if share <= 0.0: return Vector2.ZERO
 	if p.x < -15.0 and far < 1.8 and load("res://scripts/world/pass_land.gd").rim(p) > -2.0: return Vector2(-75.0, 1.0) if far < -0.6 else Vector2(INF, lerpf(0.7, -0.04, smoothstep(0.0, 1.8, far)) + maxf(-far, 0.0) * 12.0)      # (the pass comes to meet us: in underneath it at the very edge, and past that right down out of its way)
+	if p.y < -18.0 and p.x < 27.0:                                          # (north it's the canyon's land that comes to meet us)
+		var theirs: float = load("res://scripts/world/canyon_land.gd").rim(p)
+		if theirs > 2.0 and far < -0.4: return Vector2(1.3 - maxf(-far - 0.4, 0.0) * 6.0, smoothstep(-0.4, -1.5, far))      # (well inside theirs: under it, however high the hills are that we'd have there)
+		if theirs > -2.0 and far < 1.8: return Vector2(-75.0, 1.0) if far < -5.0 else Vector2(INF, lerpf(0.7, -0.04, smoothstep(0.0, 1.8, far)) + maxf(-far - 2.6, 0.0) * 12.0)
+		var past := smoothstep(17.0, 21.0, p.x); share *= 1.0 - smoothstep(lerpf(-5.0, 1.3, past), lerpf(-1.5, 1.9, past), theirs)      # (from x 21 on the canyon stops short of us, and it's the slopes we meet)
 	var next: float = old.call(p.x, p.y)
 	if p.y < -20.0 and absf(p.x) < 15.6: next = lerpf(next, 2.36, smoothstep(15.6, 14.3, absf(p.x)))          # (the terrace's paving, and the farm's: they're laid on top of the old ground)
 	if p.x > 30.0:                                                          # (east it's the farm terraces, and they come to meet us)

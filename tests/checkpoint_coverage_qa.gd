@@ -11,15 +11,15 @@ const NEWLY_SURVEYED := {
 	"pirate_docks": Vector3(180.0,43.7,-336.0),
 	"granny_ram": Vector3(-4.85,2.4,-34.4),
 	"gomez_stop": Vector3(-85.4,69.0,-408.5),
-	"chasm_bell_tower": Vector3(-3.42,12.6,-118.5),
+	"chasm_bell_tower": Vector3(0.2,8.45,-122.3),
 	"spires_west": Vector3(-8.0,104.0,-576.0),
 	"spires_east": Vector3(118.0,106.0,-612.0),
-	"goat_shrine": Vector3(-31.0,30.0,-32.0),
+	"goat_shrine": Vector3(-135.55,137.5,-700.0),
 }
 
 const WALK_STARTS := {
 	"goat_shrine": Vector3(-30.88,30.0,-27.90),
-	"chasm_bell_tower": Vector3(-3.42,12.6,-114.70),
+	"chasm_bell_tower": Vector3(-3.6,8.45,-122.6),
 }
 
 func _initialize() -> void:
@@ -151,6 +151,9 @@ func run() -> void:
 			var lane_start: Vector3 = WALK_STARTS["goat_shrine"]
 			var lane_end := Vector3(lane_start.x,lane_start.y,-30.35)
 			found = clear_lane_into_trigger(center, row[2], lane_start, lane_end)
+		# The Needle stands in the chasm: you come in over one of its bridges.
+		if not found and row[3] == "chasm_bell_tower":
+			found = clear_lane_into_trigger(center, row[2], Vector3(-4.6, 8.15, -115.6), Vector3(-4.4, 8.40, -121.6))
 		check(found, "no capsule-clear walk-in from outside fire trigger: " + String(row[3]))
 		if found: approach_sites += 1
 		if row[3] in ["mount_gloom", "gloom_wharf", "brassworks"]:

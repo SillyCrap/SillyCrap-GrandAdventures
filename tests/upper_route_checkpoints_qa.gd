@@ -24,6 +24,8 @@ func run() -> void:
 		await process_frame
 	game.start(1,0)
 	await spin(8)
+	# (this is about fires and roads: the Bear, who drops in at every new tea fire, stays at home)
+	for id in game.story.checkpoint_bear.required_ids(): game.story.checkpoint_bear.receipts[id] = true
 	var level: Node3D = game.level
 	var g := root.get_node("Game")
 	for slot in [1,2]:g.add_gold(12,slot)

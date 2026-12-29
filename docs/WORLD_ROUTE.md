@@ -27,7 +27,7 @@ fun at each stop. `x, z, height` are targets, to be moved if the ground says so.
 | 2 | **Honey Bog and Bee Cave** | -215, -125, -32 | Where the river ends; honey leaks from the cave into it | The neighbour's cave has run dry. The bee asks for help. The last scene is here too |
 | 3 | **Jade Valley** | -105, -60, -32 | The big walled city on the only flat ground, with the river round it | First town: folk, shops, first odd jobs |
 | 4 | **Lantern Town** | 20, -10, 0 | Where the valley road meets the mountain and the snow starts | Casey's tavern, the thief cats, east to the terraces and Cloud Dock |
-| 5 | **Ice Canyon** | 0, -130, 9 | The only gap in the cliffs | The first puzzles, the survey lodges and the bell tower over the chasm |
+| 5 | **Ice Canyon** | 0, -130, 9 | The only gap in the cliffs | The first puzzles, and the [Chasm Settlements](ice-canyon.md) on a rock needle between two bridges |
 | 6 | **Great Bridge** | 40, -265, 24 | The gorge cuts the mountain in two: stone arches, a gate tower and a little town at each end, the falls behind, the ore railway slung underneath | Cross it; market on the bridge. Summit Camp becomes its south end |
 | 7 | **Three Lantern City** | 105, -400, 52 | The brewers' city, up the mountain in terraces. The Honey Brew quarter is its night market | Roofs, rope bridges, bar fights, Boots and Pants |
 | 8 | **Monk Forest** | -85, -470, 76 | Quiet, above the noise: old trees, stone Buddhas, stairs, an arched bridge | The calm before the climb; Stiffles' shrine |

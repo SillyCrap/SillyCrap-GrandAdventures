@@ -22,10 +22,7 @@ const SITES := [
 	# apron, not the two passenger boarding lanes or the mountain walk.
 	["WestSwitchbackHarborFire", Vector3(-188.0,84.0,-502.5), 3.2, "west_switchback_dock"],
 	["HiddenShrineSpurFire", Vector3(96.521, 37.135, -55.379), 2.4, "medusa_shrine"],
-	# The fire's bowl is solid: tuck it right into the shoulder, where its
-	# trigger still reaches the worn centerline. Keep all five respawn pads
-	# together on the wide, open approach, short of the ice and the bowl.
-	["IceCanyonApproachFire", Vector3(2.08, 8.4, -83.95), 2.3, "ice_canyon", Vector3(0, 8.4, -81.7)],
+	["IceCanyonApproachFire", Vector3(-4.2, 8.42, -73.0), 4.6, "ice_canyon", Vector3(-3.0, 8.42, -71.4)],          # (where the hollow narrows into the ice)
 	["WindBellFortressFire", Vector3(-72, 79, -486), 2.5, "wind_bell"],
 	["SpiresCenterFire", Vector3(54.675, 105, -594.563), 2.8, "frost_spires"],
 	["AlfsPlateauFarmFire", Vector3(197, 115.45, -633.5), 2.8, "alfs_plateau"],
@@ -41,10 +38,8 @@ const SITES := [
 	["HauntedMansionFire",Vector3(-20.5,159.,-690.),3.6,"haunted_mansion",Vector3(-21.,159.,-695.)],
 	["ThreeLanternCityFire", preload("res://scripts/snow_city_plan.gd").FIRE, 2., "three_lantern_city"],
 	["CheeksChickCampFire", preload("res://scripts/chick_camp_landform.gd").FIRE, 2.3, "chick_camp"],
-	# These two stood in the mouths of the rope bridge and walled it off at both ends. Beside the way to it, now,
-	# with a reach wide enough that crossing still lights them.
-	["SouthBankSurveyFire", Vector3(1.2, 8.4, -109.9), 4.2, "chasm_settlements"],
-	["NorthBankSurveyFire", Vector3(1.0, 8.4, -130.5), 4.6, "chasm_north_bank"],
+	["SouthBankSurveyFire", Vector3(-7.6, 8.42, -104.4), 4.6, "chasm_settlements", Vector3(-5.6, 8.42, -104.4)],                                # (beside the way to the bridges, not in it,
+	["NorthBankSurveyFire", Vector3(5.4, 8.42, -139.6), 4.6, "chasm_north_bank"],                                  # with a reach wide enough that going by lights them)
 	["SnowyRidgeOutpostFire", Vector3(-142.236, 90.91792, -533.694), 2.4, "snowy_ridge_outpost", Vector3(-140.236, 91.36907, -531.694)],
 	["CarlsQuietTerraceFire", Vector3(-104, 71.8, -456), 2.4, "carl_terrace"],
 	["BrassworksYardFire", Vector3(-169.7177, 172.84, -891.8928), 2.65, "brassworks", Vector3(-167.7177, 172.84, -893.8928)],
@@ -59,7 +54,7 @@ const SITES := [
 	["PirateDocksQuayFire", Vector3(180.0, 43.70, -337.3), 1.85, "pirate_docks", Vector3(180, 43.70, -336)],
 	["GrannyRamCharmLaneFire", Vector3(-3.46, 2.4, -34.64), 1.55, "granny_ram", Vector3(-3.13, 2.4, -34.64)],
 	["GomezWarmingStopFire", Vector3(-85.64, 69.0, -408.26), 1.65, "gomez_stop", Vector3(-85.64, 69, -407.46)],
-	["ChasmBellTowerFire", Vector3(-2.40, 12.6, -117.31), 1.32, "chasm_bell_tower", Vector3(-3.42, 12.6, -118.5)],
+	["ChasmBellTowerFire", Vector3(0.2, 8.45, -122.3), 4.8, "chasm_bell_tower"],
 	["SpiresWestHoneyMarketFire", Vector3(-8.0, 104, -577.2), 2.05, "spires_west", Vector3(-8, 104, -576)],
 	["SpiresEastCliffHomesFire", Vector3(118.0, 106, -613.2), 2.05, "spires_east", Vector3(118, 106, -612)],
 	["GoatShrineSummitFire", Vector3(-135.554466,137.526115,-700.042286), 1.7, "goat_shrine", Vector3(-135.243175,137.489286,-701.284501)],
@@ -68,15 +63,14 @@ const SITES := [
 const LEGACY := [
 	["lantern_town", Vector3(4, 0, 2), Vector3(4.65, 0, 2)],
 	["plaza_steps", Vector3(6, 2.4, -36), Vector3(6, 2.4, -36)],
-	["cliff_shelf", Vector3(8, 8.4, -60), Vector3(8, 8.4, -60)],
+	["cliff_shelf", Vector3(8, 8.4, -60), Vector3(5.8, 8.4, -60)],
 	["chasm_approach", Vector3(6, 8.4, -104), Vector3(6, 8.4, -104)],
 	["chasm_exit", Vector3(-6, 8.4, -140), Vector3(-6, 8.4, -140)],
 ]
-# Save files identify checkpoints by their old spawn-center coordinates.
-# Keep that center as an alias for the corrected Ice Canyon return pads.
-const OLD_ICE_CANYON_CENTER := Vector3(.325, 8.915, -86.437)
-const MOVED := {"BeeCaveDryFloorFire": Vector3(-181.352, -58.485, -197.51), "SouthBankSurveyFire": Vector3(-6.676, 8.415, -110.849), "NorthBankSurveyFire": Vector3(-6.6, 8.415, -128.35), "HoneyBogDryJunctionFire": Vector3(-171, -30.535, -108),
+# Save files identify checkpoints by where they stood. These have moved since (some of them twice): [every place they've stood before]
+const MOVED := {"BeeCaveDryFloorFire": Vector3(-181.352, -58.485, -197.51), "SouthBankSurveyFire": [Vector3(-6.676, 8.415, -110.849), Vector3(1.2, 8.415, -109.9)], "NorthBankSurveyFire": [Vector3(-6.6, 8.415, -128.35), Vector3(1.0, 8.415, -130.5)], "ChasmBellTowerFire": Vector3(-2.40, 12.615, -117.31), "IceCanyonApproachFire": Vector3(2.08, 8.415, -83.95), "HoneyBogDryJunctionFire": Vector3(-171, -30.535, -108),
 	"BeeCaveMouthFire": Vector3(-180.35, -29.997, -134.8), "WestPassTurnoutFire": Vector3(-76.054, -29.491, -40.066)}
+const FIRST_ICE_CANYON_CENTER := Vector3(.325, 8.915, -86.437)        # (and that one was saved by the middle of its seats)
 const SOLID := 1
 const FIVE_FEET := [
 	Vector2(1.5, 0.45), Vector2(-1.5, 0.45), Vector2(-1.5, 1.98),
@@ -94,15 +88,14 @@ const PAD_NUDGES := {
 # The signal room is narrow, so its two outer seats use the railed bridge
 # instead of forcing the same five-across pattern onto the door.
 const PAD_LAYOUTS := {
-	"west_pass": [Vector2(1.2, .2), Vector2(-.7, 1.1), Vector2(-.7, 2.4), Vector2(.55, 2.4), Vector2(1.3, 1.4)],
+	"west_pass": [Vector2(1.25, -.06), Vector2(-.7, 1.1), Vector2(-.75, 2.4), Vector2(.58, 2.4), Vector2(1.22, 1.22)],
 	"goat_shrine": [Vector2(-.215036,-1.551212),Vector2(1.033404,1.176680),Vector2(2.424629,.539975),Vector2(1.800409,-.823971),Vector2(1.176189,-2.187917)],
 	"west_switchback_dock": [Vector2(1.5,-.6),Vector2(-1.5,-.6),Vector2(-1.5,-2.1),Vector2(0.,-2.1),Vector2(1.5,-2.1)],
 	"cliffworks": [Vector2(.45,-1.5),Vector2(.45,1.5),Vector2(1.98,1.5),Vector2(1.98,0.),Vector2(1.98,-1.5)],
 	"brassworks": [Vector2(-1.5,-.45),Vector2(1.5,-.45),Vector2(1.5,-1.98),Vector2(0.,-1.98),Vector2(-1.5,-1.98)],
 	"great_wall_lakeshore": [Vector2(-.45,1.5),Vector2(-.45,-1.5),Vector2(-1.98,-1.5),Vector2(-1.98,0.),Vector2(-1.98,1.5)],
 	"great_wall_play_shore": [Vector2(-.45,1.5),Vector2(-.45,-1.5),Vector2(-1.98,-1.5),Vector2(-1.98,0.),Vector2(-1.98,1.5)],
-	"chasm_bell_tower": [Vector2(0, -3.8), Vector2(0, -1.8),
-		Vector2(-.70, 0), Vector2(0, 1.8), Vector2(0, 3.8)],
+	"chasm_bell_tower": [Vector2(-1.8, -3.0), Vector2(-2.7, -1.6), Vector2(-4.0, -1.8), Vector2(-1.2, -1.3), Vector2(-4.0, -.5)],      # (the needle's square, between the two bridges)
 }
 const EDGE_SAMPLES := [Vector2(.38, 0), Vector2(-.38, 0), Vector2(0, .38), Vector2(0, -.38)]
 
@@ -164,9 +157,9 @@ static func install(level: Node3D, only_sites:Array=[], excluded_sites:Array=[])
 			if not Game.register_restored_checkpoint_alias(row[3],fire.checkpoint_position()):
 				push_warning("Restored checkpoint alias rejected: " + String(row[0]))
 		if MOVED.has(row[0]):                                       # (a save made at the old spot comes back to the new one)
-			Game.register_checkpoint_pads(MOVED[row[0]] + fire.checkpoint_position() - fire.global_position, pads)
+			for was: Vector3 in MOVED[row[0]] if MOVED[row[0]] is Array else [MOVED[row[0]]]: Game.register_checkpoint_pads(was + fire.checkpoint_position() - fire.global_position, pads)
 		if fire.name == &"IceCanyonApproachFire":
-			Game.register_checkpoint_pads(OLD_ICE_CANYON_CENTER, pads)
+			Game.register_checkpoint_pads(FIRST_ICE_CANYON_CENTER, pads)
 		if fire.name == &"SummitCampFire":
 			fire.add_child(preload("res://scripts/summit_flipper_warmers.gd").new())
 

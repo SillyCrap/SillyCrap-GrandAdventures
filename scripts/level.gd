@@ -26,6 +26,7 @@ var boulder: Boulder
 var houses: Array[Node3D] = []
 var snow_ground: SnowGround
 var town: Node3D                     # Lantern Town (scripts/world/lantern_place.gd)
+var canyon: Node3D                   # the Ice Canyon and the Chasm Settlements (scripts/world/canyon_place.gd)
 var sky: SkyLanterns
 var flock: Flock
 var town_ext: TownExt
@@ -57,14 +58,16 @@ const START := Vector3(0, 0, 6)
 const TERRACE_TOP := 2.4
 const CLIFF_Z := -44.0
 const SHELF_TOP := 8.4
-const CANYON_Z0 := -78.0           # the canyon runs from here...
-const ICE_Z := -88.0
-const CANYON_Z1 := -98.0           # ...to here
-const CHASM_Z0 := -112.0           # the chasm's near edge
-const CHASM_Z1 := -125.0           # and far edge
-const BRIDGE_X := -7.0              # where the rope bridge crosses
-const PILLAR := Vector3(8.0, 0.0, -118.5)   # the rock pillar out in the chasm (x, -, z)
-const PATH_RISE := [Vector2(12.0, 2.4), Vector2(-12.0, 8.4)]   # the rock path: (x, height) at each end, along the cliff
+# The Ice Canyon and the Chasm Settlements (scripts/world/canyon_place.gd): the slot through the ice runs from here to there, with the block that shuts it on the way,
+const CANYON := preload("res://scripts/world/canyon_land.gd")
+const CANYON_Z0 := -72.0
+const ICE_Z := CANYON.GATE.z
+const CANYON_Z1 := -103.0
+const CHASM_Z0 := CANYON.LIP       # the chasm's near edge, where the frozen stream goes over,
+const CHASM_Z1 := -133.0           # and its far one
+const BRIDGE_X := -4.6             # the first of the two bridges
+const PILLAR := Vector3(8.8, 0.0, -118.4)    # the rock that stands out in it (x, -, z)
+const PATH_RISE := [Vector2(14.0, 2.4), Vector2(-10.8, 8.4)]   # the path up the cliff: (x, height) at each end
 const SUMMIT := Vector3(0, 13.0, -178.0)
 const WALL_TOP := 32.0
 
@@ -92,6 +95,7 @@ func _construction_steps(streamed:Dictionary) -> Array:
 		["base paths and town extension", _build_base_paths],
 		["terrain heightfield and render cells", _build_terrain.bind(streamed)],
 		["Lantern Town", _build_lantern.bind(streamed)],
+		["Ice Canyon and Chasm Settlements", _build_canyon],
 		["river and grove", _build_river],
 		["farm terraces", _build_farm.bind(streamed.get("spawn_interest",{}))],
 		["shrine and ridge", _build_lower_approaches.bind(streamed.get("spawn_interest",{}))],
@@ -127,49 +131,13 @@ func build_on_main(streamed:Dictionary, tree:SceneTree, status:Callable=Callable
 func _build_base_paths() -> void:
 	Passage.zones.clear()
 	_materials()
-	Crag.clear = [AABB(Vector3(-15.0, TERRACE_TOP - 1.0, CLIFF_Z - 0.5), Vector3(30.0, SHELF_TOP - TERRACE_TOP + 3.0, 4.0))]   # (the rock path)
 	snow_ground = SnowGround.new()
 	add_child(snow_ground)
 	# A: Lantern Town. Its land's its own (scripts/world/lantern_land.gd), set into the old: this is only how high that is, for it to meet.
 	for f in [[-18.0, -14.0, 18.0, 16.0, 0.0], [-10.0, -20.0, 10.0, -14.0, 0.8], [-10.0, -26.0, 10.0, -20.0, 1.6], [-14.0, 16.0, 14.0, 62.0, 0.0]]: floors.append(f)
-	ground(Vector3(-14, TERRACE_TOP, CLIFF_Z), Vector3(14, TERRACE_TOP, -26))
-	# (no walls round the town any more: the land rises into hills, see Terrain)
-	side_walls(-18.0, 18.0, CLIFF_Z, -26.0, 14.0)
-	# B: the cliff and the walled plateau
-	ground(Vector3(-14, SHELF_TOP, CANYON_Z0), Vector3(14, SHELF_TOP, CLIFF_Z))
-	side_walls(-18.0, 18.0, CANYON_Z0, CLIFF_Z, 14.0)
-	_rock_path()                                                        # up the cliff face, for everyone
-	# C: the ice canyon (6 m wide) with a rock arch over the ice
-	ground(Vector3(-3, SHELF_TOP, CANYON_Z1), Vector3(3, SHELF_TOP, CANYON_Z0))
-	wall(Vector3(-18, -20, CANYON_Z1), Vector3(-3, WALL_TOP + 200.0, CANYON_Z0))   # (the terrain's cliffs make the canyon)
-	wall(Vector3(3, -20, CANYON_Z1), Vector3(18, WALL_TOP + 200.0, CANYON_Z0))
-	rock(Vector3(-11, SHELF_TOP + 2.8, ICE_Z - 1.6), Vector3(11, WALL_TOP, ICE_Z + 1.6), true)   # the arch, into the walls
-	ice = IceBlock.new().build(Vector3(0, SHELF_TOP + 1.4, ICE_Z), Vector3(6.0, 2.8, 1.4))
-	add_child(ice)
-	# D: past the canyon, out onto a ledge, the chasm, the far side
-	ground(Vector3(-12, SHELF_TOP, CHASM_Z0), Vector3(12, SHELF_TOP, CANYON_Z1))
-	side_walls(-16.0, 16.0, CHASM_Z0, CANYON_Z1, 12.0)
-	side_walls(-16.0, 16.0, CHASM_Z1, CHASM_Z0, 12.0)             # the chasm's sides
-	ground(Vector3(-12, SHELF_TOP, -150), Vector3(12, SHELF_TOP, CHASM_Z1))
-	side_walls(-16.0, 16.0, -150.0, CHASM_Z1, 12.0)
-	bridge = RopeBridge.new().build(Vector3(BRIDGE_X, SHELF_TOP + 0.02, CHASM_Z0 + 0.1), Vector3(BRIDGE_X, SHELF_TOP + 0.02, CHASM_Z1 - 0.1), 0.35)
-	add_child(bridge)                                                  # the rope bridge over the chasm
-	for end in [[CHASM_Z0, -1.0], [CHASM_Z1, 1.0]]:                    # (unseen ramps from the edge down onto the deck:
-		var ramp := StaticBody3D.new()                                  #  no lip to catch on)
-		ramp.position = Vector3(BRIDGE_X, SHELF_TOP - 0.175, end[0] + end[1] * 0.8)
-		ramp.rotation.x = 0.094 * end[1]
-		var rcs := CollisionShape3D.new(); var rb := BoxShape3D.new(); rb.size = Vector3(1.8, 0.2, 1.6); rcs.shape = rb
-		ramp.add_child(rcs)
-		add_child(ramp)
-	_pillar()                                                          # and out in the middle, a treat (Larry's glide)
-	preload("res://scripts/public_chasm_landmarks.gd").install(self)
-	# E: up to the top
-	ground(Vector3(-12, 10.0, -158), Vector3(12, 10.0, -150))
-	ground(Vector3(-12, 11.5, -166), Vector3(12, 11.5, -158))
-	ground(Vector3(-12, SUMMIT.y, -190), Vector3(12, SUMMIT.y, -166), true) # weathered visual rim; same camp slab and collision
-	side_walls(-16.0, 16.0, -190.0, -150.0, 12.0)
-	wall(Vector3(-16, -20, -194), Vector3(-3, WALL_TOP, -190))          # (a gap in the back: the trail on up the mountain)
-	wall(Vector3(5, -20, -194), Vector3(16, WALL_TOP, -190))
+	# From the terrace to Summit Camp the land's its own as well (canyon_land.gd): again, only how high it is.
+	for f in [[-14.0, CLIFF_Z, 14.0, -26.0, TERRACE_TOP], [-14.0, -78.0, 14.0, CLIFF_Z, SHELF_TOP], [-3.0, -98.0, 3.0, -78.0, SHELF_TOP], [-12.0, -112.0, 12.0, -98.0, SHELF_TOP], [-12.0, -150.0, 12.0, -125.0, SHELF_TOP],
+			[-12.0, -158.0, 12.0, -150.0, 10.0], [-12.0, -166.0, 12.0, -158.0, 11.5], [-12.0, -190.0, 12.0, -166.0, SUMMIT.y]]: floors.append(f)
 	summit = Summit.new().build(HighMountain.PEAK)                      # the top: the Bear's Peak, way up the mountain
 	add_child(summit)
 
@@ -179,22 +147,14 @@ func _build_base_paths() -> void:
 		add_child(c)
 		campfires.append(c)
 	for old in [[Vector3(-7.0, 0.6, 7.6), "pot:-850:600"], [Vector3(8.2, 0.6, -8.2), "pot:1200:-600"], [Vector3(3.1, 2.6, -21.4), "pot:0:-2200"]]: add_child(HoneyPot.new().build(old[0], old[1]))      # (moved with the town; the save knows them by where they used to be)
-	for p in [Vector3(5.6, 0.6, 38.6), Vector3(-5.4, 0.6, 45.4), Vector3(-11, 3.8, -32),      # (the first two: on Canal Street, where Chef Whiskers can get at them)
-			Vector3(-3, SHELF_TOP - 2.0, CLIFF_Z + 1.0), Vector3(-4, 9.6, -66), Vector3(10, 9.6, -56),
-			Vector3(9, 9.6, -108), Vector3(-2.5, 9.2, CHASM_Z1 - 2.5),
-			Vector3(-9, 9.6, -132), Vector3(0, 11.0, -155), Vector3(-8, 14.3, -184)]:
-		add_child(HoneyPot.new().build(p))
-	# Keep the reward after the ice, but not in the only straight walking lane.
-	# Its original positional key keeps prior collection state valid.
-	add_child(HoneyPot.new().build(Vector3(-2.05, 10.6, -94), "pot:0:-9400"))
+	for p in [Vector3(5.6, 0.6, 38.6), Vector3(-5.4, 0.6, 45.4)]: add_child(HoneyPot.new().build(p))            # (on Canal Street, where Chef Whiskers can get at them. The canyon has its own: canyon_place.gd)
 
-	town_ext = TownExt.new()                                       # the valley city, cliff temples, the sky
+	town_ext = TownExt.new()                                       # the valley city, the sky
 	add_child(town_ext)
 	town_ext.build(self)
 
 
 func _build_terrain(streamed:Dictionary) -> void:
-	_walkways()
 	Ridge.lay_ridge(self)                                               # Cloud Dock's plateau, up the east ridge
 	terrain = Terrain.new().build(floors,streamed.get("low"))                          # the land all round: hills, cliffs, forests
 	add_child(terrain)
@@ -202,6 +162,10 @@ func _build_terrain(streamed:Dictionary) -> void:
 
 func _build_lantern(streamed:Dictionary) -> void:
 	_town(streamed.get("building_options",{}))
+
+
+func _build_canyon() -> void:
+	canyon = preload("res://scripts/world/canyon_place.gd").new().build(self); add_child(canyon)
 
 
 func _build_river() -> void:
@@ -293,10 +257,8 @@ func _build_home() -> void:
 
 
 func _build_details() -> void:
-	_trees()
 	_details()
 	load("res://scripts/summit_waystation.gd").attach(self,snow_ground)
-	_pockets()
 	load("res://scripts/finite_honey_sites.gd").install(self)
 	preload("res://scripts/trail_markets.gd").install(self)
 	_far_mountains()
@@ -435,14 +397,6 @@ func rock(a: Vector3, b: Vector3, arch := false) -> void:
 	add_child(Crag.arch_frost(a,b,amp))
 
 
-## The sides of a stretch of the climb: from x_left to -inner and from inner to x_right, z0 to z1. You see
-## the cliffs of the terrain there; these are just the solid bounds behind them (so no puzzle can be walked
-## round from the mountainside).
-func side_walls(x_left: float, x_right: float, z0: float, z1: float, inner: float) -> void:
-	wall(Vector3(x_left, -20, z0), Vector3(-inner, WALL_TOP + 200.0, z1))      # (tall: nobody drops in from the mountains)
-	wall(Vector3(inner, -20, z0), Vector3(x_right, WALL_TOP + 200.0, z1))
-
-
 ## Solid but unseen, corner [a] to corner [b].
 func wall(a: Vector3, b: Vector3) -> void:
 	# (the Queen's hall is deep in the mountain, right through the old edge of the world: whatever would stand in it is left out, the rest goes round)
@@ -472,65 +426,8 @@ func _town(stream_options:Dictionary={}) -> void:
 	houses.assign(town.houses()); sky = town.sky; flock = town.flock
 
 
-## The walkways people keep swept: across the plaza, up the steps and along the main way up the mountain.
-func _walkways() -> void:
-	var g := snow_ground
-	g.walkway([Vector3(0.4, TERRACE_TOP, -26.6), Vector3(0, TERRACE_TOP, -30)], 2.6)
-	g.walkway([Vector3(0, TERRACE_TOP, -30), Vector3(7, TERRACE_TOP, -37), Vector3(11, TERRACE_TOP, -41.5)], 2.0)   # to the rock path
-	g.walkway([Vector3(-8, SHELF_TOP, -47), Vector3(-2, SHELF_TOP, -54), Vector3(0, SHELF_TOP, -64), Vector3(0, SHELF_TOP, CANYON_Z0)], 2.2)
-	g.walkway([Vector3(0, SHELF_TOP, CANYON_Z0), Vector3(0, SHELF_TOP, CANYON_Z1), Vector3(0, SHELF_TOP, CHASM_Z0 + 1)], 2.0)
-	g.walkway([Vector3(0, SHELF_TOP, CHASM_Z1 - 1), Vector3(2, SHELF_TOP, -138), Vector3(0, SHELF_TOP, -150),
-		Vector3(0, 10.0, -156), Vector3(0, 11.5, -163), Vector3(0, SUMMIT.y, -170), Vector3(0, SUMMIT.y, -178)], 2.2)
-
-	# Continue the brushed tread through the uphill gap. The separate taps
-	# leave powder at both shoulders instead of a straight cut across the camp.
-	for tread: Vector2 in [Vector2(-.12,-178.0),Vector2(-.55,-179.5),Vector2(-.74,-181.1),
-			Vector2(-.71,-182.7),Vector2(-.43,-184.3),Vector2(-.13,-185.9),
-			Vector2(.25,-187.5),Vector2(.53,-189.1),Vector2(.57,-190.2)]:
-		g.sweep(Vector3(tread.x, SUMMIT.y, tread.y), 2.4 if tread.y < -184.0 else 2.1)
-
-
-func _trees(summit_detail := true) -> void:
-	var pine := StandardMaterial3D.new(); pine.albedo_color = Color(0.13, 0.32, 0.22); pine.roughness = 0.9
-	var rng := RandomNumberGenerator.new(); rng.seed = 7
-	var spots := []
-	for z in range(-30, -190, -8):                              # along both sides of the path
-		if (z < CANYON_Z0 + 3 and z > CANYON_Z1 - 3) or (z < CHASM_Z0 + 2 and z > CHASM_Z1 - 2):
-			continue
-		for side in [-1.0, 1.0]:
-			var inner := 14.0 if z > CANYON_Z0 else 12.0
-			var at := Vector3(side * rng.randf_range(inner - 3.2, inner - 1.5), _top_at(z), z + rng.randf_range(-2, 2))
-			if z < -54 and z > CANYON_Z0 - 2:
-				continue                                         # keep clear of the corner pockets and their ways in
-			if side < 0 and z > CLIFF_Z and z < -24:
-				continue                                         # (the mountain path climbs the terrace's west wall)
-			spots.append(at)
-	for at in spots:
-		add_child(PineTree.new().build(at, rng.randf_range(3.0, 5.5), pine, snow_mat, summit_detail and at.z < -165.5 and at.z > -190. and absf(at.y-SUMMIT.y)<.01))
-
-
-## The little things: rock outcrops on the walls, drifts at their feet, icicles, fences, prayer flags.
+## The little things on the plaza and at the top.
 func _details() -> void:
-	var rng := RandomNumberGenerator.new(); rng.seed = 11
-	var ice_mat := Mats.icicle()
-	var k := 0
-	for x in range(-12, 13, 4):                                    # the cliff face
-		Decor.rock(self, Vector3(x + rng.randf_range(-1, 1), rng.randf_range(3.0, 7.0), CLIFF_Z - 0.5), rng.randf_range(1.5, 2.8), rock_mat, snow_mat, k, false)   # sunk into the face: no ledges on the cliff
-		k += 1
-	# loose rocks about the plateau and the far side (solid: walk round or jump them)
-	for p in [Vector3(-6, SHELF_TOP, -52), Vector3(9, SHELF_TOP, -64), Vector3(-9, SHELF_TOP, -108), Vector3(8, SHELF_TOP, -146),
-			Vector3(-7, SUMMIT.y, -172), Vector3(-10, TERRACE_TOP, -38)]:
-		Decor.rock(self, p, rng.randf_range(1.0, 1.6), rock_mat, snow_mat, k)
-		k += 1
-	# icicles: under the arch over the ice
-	Decor.icicles(self, Vector3(-3, SHELF_TOP + 2.8, ICE_Z + 1.0), Vector3(3, SHELF_TOP + 2.8, ICE_Z + 1.0), ice_mat, rng)
-	# fences along the chasm's lip (the middle left open for the bridge and the glide)
-	Decor.fence(self, Vector3(-11.5, SHELF_TOP, CHASM_Z0 + 0.4), Vector3(BRIDGE_X - 2.0, SHELF_TOP, CHASM_Z0 + 0.4), wood_mat)
-	Decor.fence(self, Vector3(BRIDGE_X + 2.0, SHELF_TOP, CHASM_Z0 + 0.4), Vector3(-3.0, SHELF_TOP, CHASM_Z0 + 0.4), wood_mat)
-	Decor.fence(self, Vector3(3.0, SHELF_TOP, CHASM_Z0 + 0.4), Vector3(5.5, SHELF_TOP, CHASM_Z0 + 0.4), wood_mat)
-	Decor.fence(self, Vector3(10.5, SHELF_TOP, CHASM_Z0 + 0.4), Vector3(11.5, SHELF_TOP, CHASM_Z0 + 0.4), wood_mat)
-	Decor.fence(self, Vector3(-13.5, TERRACE_TOP, -27.0), Vector3(-10.5, TERRACE_TOP, -27.0), wood_mat)
-	Decor.fence(self, Vector3(10.5, TERRACE_TOP, -27.0), Vector3(13.5, TERRACE_TOP, -27.0), wood_mat)
 	# a fingerpost on the plaza: which way to everything (Medusa's not on it)
 	var post := MeshInstance3D.new(); var pbm := BoxMesh.new(); pbm.size = Vector3(0.16, 2.8, 0.16); pbm.material = wood_mat
 	post.mesh = pbm; post.position = Vector3(-5.0, 1.4, 1.0)                      # (by where you start, facing you)
@@ -543,58 +440,10 @@ func _details() -> void:
 		lab.modulate = e[2]; lab.outline_size = 8; lab.outline_modulate = Color(0.15, 0.1, 0.08)
 		lab.position = Vector3(-5.0, e[1], 1.11)
 		add_child(lab)
-	# prayer flags: over the plaza, across the canyon, at the top
+	# prayer flags: over the plaza and at the top
 	Decor.flags(self, Vector3(-13, 6.5, 0), Vector3(13, 6.5, 0))
 	Decor.flags(self, Vector3(-13, 6.5, -8), Vector3(13, 6.5, 4))
-	Decor.flags(self, Vector3(-3, SHELF_TOP + 9, CANYON_Z0 - 2), Vector3(3, SHELF_TOP + 9, CANYON_Z0 - 6))
 	Decor.flags(self, Vector3(-10, SUMMIT.y + 5, -182), Vector3(10, SUMMIT.y + 5, -186))
-
-
-## The rock path: a ledge cut into the cliff face, climbing gently from the terrace's east end to the shelf's
-## west end, with a low wall on the open side and a few boulders. Everyone can walk it, side by side.
-func _rock_path() -> void:
-	var a := Vector3(PATH_RISE[0].x, PATH_RISE[0].y, CLIFF_Z + 1.4)
-	var b := Vector3(PATH_RISE[1].x, PATH_RISE[1].y, CLIFF_Z + 1.4)
-	var run := a.distance_to(b)
-	var tilt := atan2(b.y - a.y, absf(b.x - a.x))
-	var body := StaticBody3D.new(); body.name = "RockPath"
-	body.position = (a + b) * 0.5 + Vector3(0, -1.5, 0)
-	body.rotation.z = -tilt                                             # (rising to the west)
-	var mi := MeshInstance3D.new(); var m := BoxMesh.new(); m.size = Vector3(run + 0.6, 3.0, 2.8); m.material = rock_mat
-	m.subdivide_width = 20
-	mi.mesh = m
-	body.add_child(mi)
-	var cs := CollisionShape3D.new(); var box := BoxShape3D.new(); box.size = m.size; cs.shape = box
-	body.add_child(cs)
-	var lip := MeshInstance3D.new(); var lm := BoxMesh.new(); lm.size = Vector3(run, 0.5, 0.35); lm.material = rock_mat
-	lip.mesh = lm; lip.position = Vector3(0, 1.75, 1.25)                # a low wall on the open side
-	body.add_child(lip)
-	var lcs := CollisionShape3D.new(); var lb := BoxShape3D.new(); lb.size = lm.size; lcs.shape = lb; lcs.position = lip.position
-	body.add_child(lcs)
-	add_child(body)
-	# a landing at the top, onto the shelf, and one at the bottom
-	var top := MeshInstance3D.new(); var tm := BoxMesh.new(); tm.size = Vector3(3.0, 0.3, 4.4); tm.material = rock_mat
-	top.mesh = tm; top.position = Vector3(b.x - 1.2, SHELF_TOP - 0.15, CLIFF_Z + 0.4)
-	add_child(top)
-	for k in 3:                                                        # boulders along the foot, for looks
-		Kit.place(self, "rocks_b", Vector3(lerpf(a.x, b.x, 0.2 + k * 0.3), TERRACE_TOP - 0.2, CLIFF_Z + 3.6), k * 1.7, 1.6)
-	var sign := Label3D.new(); sign.text = "UP  ->"; sign.font_size = 40; sign.pixel_size = 0.008
-	sign.modulate = Color(1.0, 0.9, 0.7); sign.outline_size = 8
-	sign.position = Vector3(a.x + 1.0, TERRACE_TOP + 1.6, CLIFF_Z + 3.0)
-	add_child(sign)
-
-
-## A rock pillar out in the chasm, flat on top, with honey and gold on it: only a glide gets you there.
-func _pillar() -> void:
-	rock(Vector3(PILLAR.x - 1.6, -20.0, PILLAR.z - 1.6), Vector3(PILLAR.x + 1.6, SHELF_TOP - 0.3, PILLAR.z + 1.6))
-	var deck := StaticBody3D.new(); deck.position = Vector3(PILLAR.x, SHELF_TOP - 0.15, PILLAR.z)
-	var dm := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(3.4, 0.3, 3.4); bm.material = wood_mat
-	dm.mesh = bm; deck.add_child(dm)
-	var dcs := CollisionShape3D.new(); var db := BoxShape3D.new(); db.size = bm.size; dcs.shape = db; deck.add_child(dcs)
-	add_child(deck)
-	add_child(HoneyPot.new().build(Vector3(PILLAR.x - 0.6, SHELF_TOP + 0.6, PILLAR.z)))
-	pillar_treat = GoldNugget.new().build(Vector3(PILLAR.x + 0.7, SHELF_TOP + 0.5, PILLAR.z + 0.4))
-	add_child(pillar_treat)
 
 
 ## The old rockfall remains a landmark beside the mine spur, not a blocker on the new lake crossing.
@@ -616,43 +465,6 @@ func _rockfall() -> void:
 	sign.modulate = Color(1.0, 0.85, 0.5); sign.outline_size = 10; sign.position = at - dir * 3.0 + Vector3(0, 3.2, 0)
 	sign.rotation.y = atan2(-dir.x, -dir.z)
 	add_child(sign)
-
-
-## Two pockets in the plateau's back corners, each with a treat: one sealed by a cracked boulder
-## (Stiffles' charge), one only reachable under a fallen log (Larry's scoot).
-func _pockets() -> void:
-	var y := SHELF_TOP
-	# east: walls round x 8..14, z -78..-70, the way in blocked by a boulder
-	rock(Vector3(7.5, y - 0.5, CANYON_Z0), Vector3(8.5, y + 5.0, -70.5))
-	rock(Vector3(8.5, y - 0.5, -71.0), Vector3(9.6, y + 5.0, -70.0))
-	rock(Vector3(12.6, y - 0.5, -71.0), Vector3(14.0, y + 5.0, -70.0))
-	boulder = Boulder.new().build(Vector3(11.1, y, -70.5), 2.7, rock_mat, snow_mat, 2)
-	add_child(boulder)
-	add_child(HoneyPot.new().build(Vector3(11, y + 1.0, -75)))
-	# west: the same, but the way in is under a fallen log, low to the ground
-	rock(Vector3(-8.5, y - 0.5, CANYON_Z0), Vector3(-7.5, y + 5.0, -70.5))
-	rock(Vector3(-9.6, y - 0.5, -71.0), Vector3(-8.5, y + 5.0, -70.0))
-	rock(Vector3(-14.0, y - 0.5, -71.0), Vector3(-12.6, y + 5.0, -70.0))
-	rock(Vector3(-12.6, y + LOG_GAP + 0.6, -71.0), Vector3(-9.6, y + 5.0, -70.0))   # rock over the log
-	var log_ := StaticBody3D.new()
-	log_.position = Vector3(-11.1, y + LOG_GAP + 0.3, -70.5)
-	var lm := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = 0.3; cm.bottom_radius = 0.32; cm.height = 3.4
-	cm.material = wood_mat; lm.mesh = cm; lm.rotation.z = PI * 0.5
-	log_.add_child(lm)
-	var cs := CollisionShape3D.new(); var bs := BoxShape3D.new(); bs.size = Vector3(3.4, 0.6, 0.8); cs.shape = bs
-	log_.add_child(cs)
-	add_child(log_)
-	Decor.drift(self, Vector3(-11.1, y + LOG_GAP + 0.65, -70.5), 3.2, snow_mat)
-	add_child(HoneyPot.new().build(Vector3(-11, y + 0.6, -75)))
-
-
-func _top_at(z: float) -> float:
-	if z > -26: return 0.0
-	if z > CLIFF_Z: return TERRACE_TOP
-	if z > -150: return SHELF_TOP
-	if z > -158: return 10.0
-	if z > -166: return 11.5
-	return SUMMIT.y
 
 
 func _far_mountains() -> void:

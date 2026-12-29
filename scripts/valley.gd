@@ -9,6 +9,7 @@ class_name Valley
 # The way down isn't built, it's the land: a trail winding down the pass from the plaza, and the valley
 # floor, both shaped into the terrain (see shape()). Trail points: (x, z, height).
 const STUMP_WOOD := preload("res://scripts/world/stump_wood.gd")
+const CANYON := preload("res://scripts/world/canyon_land.gd")
 const JADE := preload("res://scripts/world/jade_valley.gd")        # the walled town on the valley's floor
 
 const Y := -32.0                     # well down below the town: you look out over it from the pass
@@ -305,6 +306,7 @@ static func clear(x: float, z: float) -> bool:
 ## How far down you can go here before you've fallen off the world (the valley's lower than the town;
 ## the bee cave's far below everything).
 static func fall_limit(at: Vector3) -> float:
+	if CANYON.lost(at): return CANYON.fall_limit(at)                       # (a long way down, the chasm: it isn't over till you're near the bottom)
 	if ROYAL_PATH.inside(at, 3.0):
 		return ROYAL_PATH.ORIGIN.y - 8.0
 	if BeeCavePassage.protects_fall(at):

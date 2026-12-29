@@ -159,7 +159,10 @@ static func _flag(s, r, foot: Vector3, k: int) -> void:
 	s.hang(foot.y + tall, 0.05, 0.42)
 	for j in 4: rows.append(range(n + 1).map(func(i): var u: float = float(i) / n; var h: float = lerpf(1.25, 0.10, u); return top + Vector3(0.05 + 2.1 * u, -0.10 * u - h * (3 - j) / 3.0 - 0.45 * u * u, 0.16 * sin(u * 6.5 + j * 0.3) * u)))
 	s.sheet(rows, paint); s.sheet(rows.map(func(l): return l.map(func(q): return q - Vector3(0, 0, 0.012))), paint, true)
-	if not s.low: for e in 2: var f := PackedVector3Array(); for i in n + 1: f.append(rows[e * 3][i]); s.tube(f, 0.022, "gold", 4)
+	if not s.low:
+		for e in 2:
+			var f := PackedVector3Array(); for i in n + 1: f.append(rows[e * 3][i])
+			s.tube(f, 0.022, "gold", 4)
 	s.unhang()
 
 
@@ -281,7 +284,9 @@ static func _cloth(s, _r, top: Vector3, wide: float, long: float, paint: String)
 	s.beam(top - Vector3(wide * 0.62, 0, 0), top + Vector3(wide * 0.62, 0, 0), 0.07, 0.07, "gold"); s.hang(top.y, 0.0, 0.10); var n := 4 if s.low else 12
 	var rows := range(n + 1).map(func(j): var v := float(j) / n; return [-0.5, -0.25, 0.0, 0.25, 0.5].map(func(u): return top + Vector3(u * wide, -v * long - (0.35 * (0.5 - absf(u)) * 2.0 if j == n else 0.0), 0.05 + 0.05 * sin(u * 9.0 + v * 4.0) * v + LEAN * v * long)))
 	s.sheet(rows, paint, true)
-	for u in [0, 4]: var f := PackedVector3Array(); for l in rows: f.append(l[u] + Vector3(0, 0, 0.01)); s.tube(f, 0.028, "gold", 4)
+	for u in [0, 4]:
+		var f := PackedVector3Array(); for l in rows: f.append(l[u] + Vector3(0, 0, 0.01))
+		s.tube(f, 0.028, "gold", 4)
 	if not s.low:                                                                # a honey pot, sewn on in gold
 		var c := top + Vector3(0, -long * 0.42, 0.10 + LEAN * long * 0.42); s.egg(c, Vector3(0.27, 0.25, 0.03), "gold", Basis.IDENTITY, 16, 6); s.box(Vector3(0.34, 0.09, 0.05), c + Vector3(0, 0.25, 0), "gold"); s.box(Vector3(0.44, 0.06, 0.05), c + Vector3(0, 0.33, 0), "gold"); s.egg(c + Vector3(0, -0.02, 0.02), Vector3(0.13, 0.11, 0.03), paint, Basis.IDENTITY, 12, 5)
 	s.unhang()

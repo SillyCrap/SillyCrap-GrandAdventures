@@ -10,7 +10,7 @@ extends RefCounted
 ##   rail "rope" | "one" (on the right only) | "none"      open [[from, to], ...] metres along it with no rail, [from, to, -1] for the left only (1 the right)
 ##   lamps 9.0 metres from lantern to lantern (0 none)      place "marsh" (buildings/places.gd)      wander 0.25 (metres it strays by itself)      age 0..1
 ##   cliff true: it goes along a rock face (give it `bed`). Where the ground's more than REACH down a post becomes a strut back into the rock, and there's only
-##         a rail where you could fall
+##         a rail where you could fall. "heart": Vector2, the middle of a rock it winds round: the struts all go that way
 ## Its rails stop you walking off, and you can jump over them. A walk that ends against another leaves the last metre and a half open.
 
 const MAKER := preload("res://scripts/buildings/building_maker.gd")
@@ -31,10 +31,11 @@ static func lay(parent: Node, points: Array, o := {}) -> Node3D:
 				var foot := Vector3(out.x, g - 0.5, out.z)
 				if edge.y - g > REACH:
 					foot = edge - Vector3.UP * 1.4
+					var into: Vector3 = -q; if o.has("heart"): into = Vector3(o.heart.x - from.x - edge.x, 0, o.heart.y - from.z - edge.z).normalized()
 					for k in 30:
-						var at: Vector3 = edge - q * 0.22 * k - Vector3.UP * (0.5 + 0.34 * k); foot = at
+						var at: Vector3 = edge + into * 0.22 * k - Vector3.UP * (0.5 + 0.34 * k); foot = at
 						if under.call(at.x + from.x, at.z + from.z) - from.y > at.y + 0.25: break
-				feet.append(foot); feet.append(Vector3(1.0 if safe else 0.0, 0, 0))
+				feet.append(foot); feet.append(Vector3(1.0 if safe else 0.0, 1.0 if o.has("heart") and edge.y - g > REACH else 0.0, 0))
 	o = o.duplicate(); o["feet"] = feet
 	var order := {"style": "dock", "place": o.get("place", "marsh"), "seed": o.get("seed", 1)}
 	var node := MAKER.own("boardwalk %d" % hash([line, bed, o.get("wide", 2.3), o.get("rail", "rope"), o.get("open", []), o.get("lamps", 9.0), o.get("age", 0.5), feet]), order, _draw.bind(line, bed, o), 90.0)
@@ -85,7 +86,7 @@ static func _draw(s, r: RandomNumberGenerator, look: Dictionary, p, l: PackedVec
 		for e in 2:
 			var w := e * 2.0 - 1.0; var railed: bool = rail != "none" and (rail == "rope" or e == 1) and not _gap(o, run, w) and not (cliff and feet[i * 4 + e * 2 + 1].x > 0.5); var lit: bool = railed and lamps > 0.0 and run >= next and (e == k % 2); var up: float = (2.15 if lit else r.randf_range(0.98, 1.16)) if railed else r.randf_range(-0.02, 0.16)
 			var foot := l[i] + q * w * (half + 0.10 + r.randf() * 0.10); foot.y = bed[i] - 0.9; if cliff: foot = feet[i * 4 + e * 2]
-			var strut := cliff and Vector2(foot.x - l[i].x, foot.z - l[i].z).length() < half + 0.05; if strut: s.beam(l[i] + q * w * (half - 0.05) + Vector3.DOWN * 0.36, foot, 0.17, 0.17, "bark"); foot = l[i] + q * w * (half + 0.06) + Vector3.DOWN * 0.62
+			var strut := cliff and (Vector2(foot.x - l[i].x, foot.z - l[i].z).length() < half + 0.05 or feet[i * 4 + e * 2 + 1].y > 0.5); if strut: s.beam(l[i] + q * w * (half - 0.05) + Vector3.DOWN * 0.36, foot, 0.17, 0.17, "bark"); foot = l[i] + q * w * (half + 0.06) + Vector3.DOWN * 0.62
 			var top := l[i] + q * w * (half + 0.03) + Vector3.UP * up + Vector3(r.randf_range(-0.05, 0.05), 0, r.randf_range(-0.05, 0.05)); var thick := r.randf_range(0.075, 0.10)
 			s.tube(PackedVector3Array([foot, foot.lerp(top, 0.5) + Vector3(r.randf_range(-0.03, 0.03), 0, r.randf_range(-0.03, 0.03)), top]), PackedFloat32Array([thick * 1.15, thick * 1.05, thick * 0.92]), "bark", 7); var lean := (top - foot).normalized(); s.tube(PackedVector3Array([top - lean * 0.01, top + lean * 0.03, top + lean * 0.045]), PackedFloat32Array([thick * 0.92, thick * 0.6, 0.005]), "wood", 7)
 			if p.snow > 0.05 and railed: s.cushion(Vector2(thick, thick) * 1.9, top + lean * 0.03, 0.03 + 0.10 * p.snow)
@@ -95,7 +96,7 @@ static func _draw(s, r: RandomNumberGenerator, look: Dictionary, p, l: PackedVec
 				var c := foot.lerp(top, clampf((l[i].y + h - foot.y) / (top.y - foot.y), 0.0, 1.0)); var coil := PackedVector3Array()
 				for a in 11: coil.append(c + Vector3(cos(a * 1.26), 0, sin(a * 1.26)) * (thick + 0.012) + Vector3.UP * (a - 5) * 0.012)
 				s.tube(coil, 0.016, "rope", 4)
-			s.solid(Vector3(0.24, 1.1, 0.24), l[i] + q * w * (half + 0.06) + Vector3.UP * 0.5)
+			s.solid(Vector3(0.18, 1.1, 0.18), l[i] + q * w * (half + 0.09) + Vector3.UP * 0.5)      # (it doesn't stick out past the ropes: hooves catch on that)
 			if lit:
 				next = run + lamps; var arm := top - q * w * 0.42 - Vector3.UP * 0.02; s.beam(top - Vector3.UP * 0.10 + q * w * 0.12, arm, 0.07, 0.07, "wood"); s.beam(top - Vector3.UP * 0.42, top - Vector3.UP * 0.10 - q * w * 0.27, 0.05, 0.05, "wood")
 				var was: Transform3D = s.at; s.at = was * Transform3D(Basis.IDENTITY, arm - Vector3.UP * 0.05); PIECES.draw(PIECES.pick("hanging", "", r, "round_lantern"), s, Vector3(0.36, 0.55, 0.36), r, look.merged({"lantern": "lantern" if r.randf() < 0.5 else "red_lantern"}, true)); s.at = was; s.lamp(arm - Vector3.UP * 0.4)
@@ -110,4 +111,6 @@ static func _draw(s, r: RandomNumberGenerator, look: Dictionary, p, l: PackedVec
 			s.ramp(a + Vector3.UP * 0.92, b + Vector3.UP * 0.92, 0.22); s.ramp(a + Vector3.UP * 0.45, b + Vector3.UP * 0.45, 0.22)
 	var i := 0
 	while i < l.size() - 1:                                                     # what you walk on
-		var j := mini(i + 5, l.size() - 1); var way := (l[j] - l[i]).normalized() * 0.12; s.ramp(l[i] - way - Vector3.UP * 0.02, l[j] + way - Vector3.UP * 0.02, wide); i = j
+		var j := mini(i + 1, l.size() - 1); var first := Vector2(l[j].x - l[i].x, l[j].z - l[i].z)      # (as far as it's straight, or a ramp's end stands up like a kerb on the inside of the bend)
+		while j < mini(i + 5, l.size() - 1) and absf(first.angle_to(Vector2(l[j + 1].x - l[j].x, l[j + 1].z - l[j].z))) < 0.16: j += 1
+		var way := (l[j] - l[i]).normalized() * 0.12; s.ramp(l[i] - way - Vector3.UP * 0.02, l[j] + way - Vector3.UP * 0.02, wide); i = j

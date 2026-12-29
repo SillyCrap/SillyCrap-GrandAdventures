@@ -41,7 +41,7 @@ static func _start() -> void:
 	var P = load("res://scripts/land/plants.gd"); var R = load("res://scripts/land/rocks.gd")
 	kinds = {
 		# rock
-		"crag": {"wide": 2.4, "foot": 1.6, "make": func(s, l): return R.crag(s), "plain": func(s, l): return R.crag(s, true), "kinds": 5, "swap": 45.0, "rock": true, "solid": "rock", "likes": {"steep": [0.55, 0.95], "sheer": [2.0, 1.25], "road": [0.15, 0.0], "kept": [0.4, 0.1], "wet": [0.5, 0.2], "clump": [0.36, 0.66]}, "per": 0.0075, "apart": 4.0, "size": [0.7, 3.4], "small": 1.7, "sink": 0.35, "out": true, "far": 420.0},
+		"crag": {"wide": 2.4, "foot": 1.6, "make": func(s, l): return R.crag(s), "plain": func(s, l): return R.crag(s, true), "speck": func(s, l): return R.crag(s, true, true), "kinds": 5, "swap": 45.0, "rock": true, "solid": "rock", "likes": {"steep": [0.55, 0.95], "sheer": [2.0, 1.25], "road": [0.15, 0.0], "kept": [0.4, 0.1], "wet": [0.5, 0.2], "clump": [0.36, 0.66]}, "per": 0.0075, "apart": 4.0, "size": [0.7, 3.4], "small": 1.7, "sink": 0.35, "out": true, "far": 420.0},
 		"spire": {"wide": 1.6, "foot": 0.9, "make": func(s, l): return R.spire(s), "plain": func(s, l): return R.spire(s, true), "kinds": 4, "swap": 38.0, "rock": true, "solid": "rock", "likes": {"foot": [0.25, 0.7], "steep": [0.9, 0.5], "road": [0.1, 0.0], "kept": [0.3, 0.0], "wet": [0.5, 0.2], "clump": [0.40, 0.62]}, "per": 0.006, "apart": 6.0, "size": [0.5, 1.5], "lean": 0.15, "far": 260.0},
 		"boulder": {"wide": 1.2, "foot": 0.7, "make": func(s, l): return R.boulder(s), "plain": func(s, l): return R.boulder(s, true), "kinds": 6, "swap": 26.0, "rock": true, "solid": "rock", "likes": {"foot": [0.0, 0.55], "steep": [0.9, 0.55], "road": [0.12, 0.0], "kept": [0.3, 0.0], "clump": [0.3, 0.6]}, "per": 0.020, "apart": 2.6, "size": [0.35, 2.0], "small": 2.2, "lean": 0.85, "sink": 0.04, "far": 170.0},
 		"bank stone": {"wide": 0.9, "foot": 0.5, "make": func(s, l): return R.bank(s), "plain": func(s, l): return R.bank(s, true), "kinds": 4, "swap": 24.0, "rock": true, "solid": "rock", "likes": {"shore": [0.35, 0.8], "steep": [0.75, 0.40], "road": [0.1, 0.0]}, "per": 0.14, "apart": 1.5, "size": [0.3, 1.2], "small": 1.8, "lean": 0.85, "sink": 0.05, "far": 120.0, "wet": 0.6},
@@ -233,7 +233,9 @@ static func placed(land, k: Dictionary, list: Array, box: Rect2, where: Array) -
 
 static func meshes(land, k: Dictionary, plain := false, how := "") -> Array:
 	var kept: Dictionary = land.get_meta("meshes") if land.has_meta("meshes") else {}; var key := "%s %s" % [k.name, how if how != "" else str(plain)]
-	if not kept.has(key): var out := []; for i in k.get("kinds", 3): out.append(k[how if how != "" else "plain" if plain else "make"].call(i + (land.seed_ % 5) * 10, land)); kept[key] = out; land.set_meta("meshes", kept)
+	if not kept.has(key):
+		var out := []; for i in k.get("kinds", 3): out.append(k[how if how != "" else "plain" if plain else "make"].call(i + (land.seed_ % 5) * 10, land))
+		kept[key] = out; land.set_meta("meshes", kept)
 	return kept[key]
 
 
@@ -328,7 +330,7 @@ static func make_lawn(land,root:Node3D,all:Array,stream:Node3D=null)->Node3D:
 # Never call sow here or change the per-instance index within its batch.
 static func put_batch(land,root:Node3D,things:Node3D,k:Dictionary,q:Array,paint:Material,shared_bounds:=AABB(),summit_treads:Dictionary={})->void:
 	var heap: bool = FINE.lite and k.has("white") and k.has("plain")
-	var far: float = k.get("far",120.0);var swap:float=FINE.swap(k.get("swap",0.0)) if k.has("plain") and not heap else 0.0
+	var far: float = k.get("far",120.0)*(0.65 if heap else 1.0);var swap:float=FINE.swap(k.get("swap",0.0)) if k.has("plain") and not heap else 0.0
 	var kind:int=q[0];var some:PackedFloat32Array=q[1];var where:Array=q[2]
 	var edits:Dictionary={}
 	if k.get("loose",false) and not summit_treads.is_empty():

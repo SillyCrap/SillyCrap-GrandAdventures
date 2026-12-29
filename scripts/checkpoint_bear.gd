@@ -173,8 +173,8 @@ func _floor(p: Vector3,low:=1.4) -> Dictionary:
 func _landing(at: Vector3,p: Pet,id:="") -> Vector3:
 	var b: Npc=story.bear
 	var space:=b.get_world_3d().direct_space_state
-	# The tower and old club turnout are compact landings. Their
-	# adjacent trail shoulder may sit below the checkpoint's own floor.
+	# The needle's square and the old club turnout are compact landings: he comes
+	# down on solid ground nearby instead, once somebody's there.
 	var constrained:=id in ["boots_old_turnout","chasm_bell_tower"]
 	landing_rise=.8 if constrained else 1.6
 	# These shoulders connect to existing authored player routes: both
@@ -183,7 +183,7 @@ func _landing(at: Vector3,p: Pet,id:="") -> Vector3:
 	# random lower surface merely because it lies under the fire.
 	var entrances: Array[Vector3]=[at]
 	if id=="chasm_bell_tower":
-		entrances=[Vector3(-3.42,8.4,-100),Vector3(-3.42,8.4,-137)]
+		entrances=[Vector3(-1.6,8.42,-105.4),Vector3(0.6,8.42,-139.6)]
 	elif id=="boots_old_turnout":
 		var high=story.main.level.high
 		if not is_instance_valid(high):return Vector3.INF

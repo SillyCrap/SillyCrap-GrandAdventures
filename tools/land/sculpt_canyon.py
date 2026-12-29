@@ -82,6 +82,20 @@ def jam(p):
     b = np.maximum(np.maximum(np.abs(u - 2.2 + 0.4 * (up - 11)) - 2.1, np.abs(v - 0.6) - 1.9), np.abs(up - 11.0) - 1.9) + 0.10 * np.hypot(u - 2.2, up - 11.0); out = np.minimum(body, b) + jag * smooth(-0.2, 0.7, up - 2.9 + 0.4 * jag); under_ = 2.80 - up + 0.05 * noise(p, 0.8, 2, 3.0); return np.maximum(out, under_).astype(np.float32)
 
 
+FALLEN = ((-2.50, 0.95, 0.80, 0.78, 1.10, 0.80, 0.18, 0.05), (2.55, 1.00, 0.85, 0.82, 1.15, 0.82, -0.22, -0.06), (-1.25, 1.05, 2.02, 0.74, 0.48, 0.62, 0.30, 0.16), (0.30, 1.20, 2.10, 0.86, 0.56, 0.66, -0.35, -0.10), (1.62, 1.05, 2.06, 0.58, 0.52, 0.60, 0.75, 0.20),
+    (-2.45, 0.75, 2.45, 0.66, 0.58, 0.72, 0.50, -0.25), (2.55, 0.70, 2.55, 0.74, 0.62, 0.70, -0.55, 0.22), (-0.62, 0.70, 3.00, 0.78, 0.55, 0.60, 0.95, 0.12), (1.00, 0.62, 3.12, 0.80, 0.60, 0.62, 0.20, -0.18), (0.10, 0.30, 3.95, 0.66, 0.50, 0.55, 0.65, 0.25), (-1.85, 0.35, 3.45, 0.62, 0.50, 0.58, -0.30, 0.30),
+    (-2.95, 2.25, 0.18, 0.56, 0.40, 0.48, 0.60, 0.30), (2.60, 2.35, 0.14, 0.44, 0.34, 0.50, -0.40, -0.35), (3.45, 1.75, 0.22, 0.50, 0.44, 0.42, 1.10, 0.20))
+
+
+def fallen(u, v, up, p):
+    """What came down over the low cave's mouth and stopped on a log: blocks with their corners knocked off (across, out of the door, up; half as big as; turned; tipped)."""
+    out = np.full(len(u), 9.0); chip = 0.05 * noise(p, 1.5, 2, 61.0) + 0.03 * noise(p, 3.5, 1, 71.0)
+    for k, (cu, cv, cy, hu, hy, hv, turn, tip) in enumerate(FALLEN):
+        a, b, c = u - cu, v - cv, up - cy; a, b = a * np.cos(turn) + b * np.sin(turn), -a * np.sin(turn) + b * np.cos(turn); a, c = a * np.cos(tip) + c * np.sin(tip), -a * np.sin(tip) + c * np.cos(tip); h = np.array([hu, hy, hv]); q = np.abs(np.stack([a, c, b], 1)); d = q - h
+        it = np.linalg.norm(np.maximum(d, 0), axis=1) + np.minimum(d.max(1), 0); lean = 1 + 0.16 * np.sin(k * 2.1 + np.array([0.0, 2.0, 4.0])); it = np.maximum(it, ((q / h) @ lean - 2.25) * h.min() * 0.62); out = np.minimum(out, it + chip)
+    return out
+
+
 def cave(name):
     (mx, mz, r), (ix, iz) = PLAN['rooms'][name]; low = name == 'cave_b'; way = np.array([ix - mx, iz - mz]); way = way / np.hypot(*way); door = np.hypot(ix - mx, iz - mz) - 0.6
     def fn(p):
@@ -89,6 +103,7 @@ def cave(name):
         body = np.sqrt((dx / 5.6) ** 2 + (dz / 5.6) ** 2 + (np.maximum(up - 1.0, 0) / 5.4) ** 2) * 5.4 - 5.4 + 0.9 * jag; body = np.maximum(body, v - door - 0.7 + 0.30 * (up - 2) + 0.5 * jag)              # a hump of rock, with a flat face to the hollow
         room = 1.0 - np.sqrt((far / (r + 0.35)) ** 2 + (np.maximum(up - 0.6, 0) / 3.0) ** 2); wide = 1.62; tall = 3.0
         hall = np.minimum(wide + 0.10 * noise(p, 0.6, 2, 3.0) - np.abs(u) - 0.55 * np.maximum(up - 1.7, 0) ** 1.6 * 0.5, tall - up) if not low else np.minimum(1.70 - np.abs(u), 1.42 + 0.10 * noise(p, 0.6, 2, 3.0) - up)
+        if low: body = np.minimum(body, fallen(u, v - door, up, p))
         hall = np.minimum(hall, v + 0.2); return np.maximum(body, np.maximum(room * 2.6, hall) + 0.10 * jag).astype(np.float32)
     return fn, np.array([mx - 7.0, FLOOR - 0.8, mz - 7.0]), np.array([mx + 7.0, FLOOR + 7.6, mz + 7.0])
 
@@ -140,7 +155,7 @@ if __name__ == '__main__':
         if name == 'ice': keep(name, box(ice, (lo[0], FLOOR - 1.0, lo[1] + 6), (hi[0], FLOOR + 18.5, hi[1] - 4), 0.20, 1.8), ((150000, 4.0), (30000, 5.0), (26000, 6.0)), 0.5, True, least=900)
         elif name == 'jam': g = GATE; keep(name, box(jam, (g[0] - 8.5, FLOOR + 2.0, g[1] - 8.5), (g[0] + 8.5, FLOOR + 15.0, g[1] + 8.5), 0.17, 1.6), ((26000, 5.0), (5000, 6.0), (4500, 7.0)), 0.6)
         elif name == 'falls': e = PLAN['stream'][-1]; keep(name, box(falls, (e[0] - 5.5, FLOOR - 19.0, PLAN['lip'] - 6.0), (e[0] + 5.5, FLOOR + 0.2, PLAN['lip'] + 3.0), 0.11, 0.9), ((40000, 4.0), (8000, 5.0), (3000, 6.0)), 0.25, True, least=150)
-        elif name.startswith('cave'): fn, a, b = cave(name); keep(name, box(fn, a, b, 0.17, 1.5), ((26000, 5.0), (5000, 6.0), (6000, 7.0)), 0.35)
+        elif name.startswith('cave'): fn, a, b = cave(name); keep(name, box(fn, a, b, 0.13 if name == 'cave_b' else 0.17, 1.5), ((34000 if name == 'cave_b' else 26000, 5.0), (6000, 6.0), (7000, 7.0)), 0.35, least=250)
         elif name == 'needle': keep(name, box(needle, (NEEDLE[0] - 15, -44.0, NEEDLE[1] - 15), (NEEDLE[0] + 15, 23.4, NEEDLE[1] + 15), 0.30, 2.0), ((70000, 5.0), (12000, 6.0), (12000, 7.0)), 1.0)
         elif name == 'pillar': keep(name, box(pillar, (PILLAR[0] - 8, -42.0, PILLAR[1] - 8), (PILLAR[0] + 8, 9.4, PILLAR[1] + 8), 0.24, 1.8), ((26000, 5.0), (5000, 6.0), (4500, 7.0)), 1.0)
         print(name, round(time.time() - t, 1), 's', flush=True)

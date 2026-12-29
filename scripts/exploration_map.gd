@@ -15,7 +15,7 @@ const SITES := [
 	{"id": "glacier_overlook", "title": "Glacier Overlook", "kind": "lake", "at": Vector3(87.0, 33.1, -25.0), "r": 13.0, "h": 6.0, "uv": Vector2(0.878, 0.438), "links": []},
 	{"id": "cloud_dock", "title": "Cloud Dock", "kind": "dock", "at": Vector3(55, 32, -58), "r": 19.0, "h": 8.0, "uv": Vector2(0.900, 0.609), "links": ["medusa_shrine"], "ferry_links": ["west_switchback_dock"]},
 	{"id": "medusa_shrine", "title": "Hidden Shrine", "kind": "shrine", "at": Vector3(100.9, 36.2, -54), "r": 5.3, "h": 3.8, "uv": Vector2(0.936, 0.547), "links": []},
-	{"id": "ice_canyon", "title": "Ice Canyon", "kind": "ice", "at": Vector3(0, 8.4, -87), "r": 19.0, "h": 5.0, "uv": Vector2(0.560, 0.463), "links": ["summit_camp"]},
+	{"id": "ice_canyon", "title": "Ice Canyon", "kind": "ice", "at": Vector3(0.6, 8.4, -84), "r": 19.0, "h": 5.0, "uv": Vector2(0.560, 0.463), "links": ["summit_camp"]},
 	{"id": "summit_camp", "title": "Summit Camp", "kind": "camp", "at": Vector3(0, 13, -182), "r": 29.0, "h": 8.0, "uv": Vector2(0.579, 0.608), "links": ["lantern_pass", "wind_bell"]},
 	{"id": "lantern_pass", "title": "Lantern Pass", "kind": "town", "at": Vector3(-82, 69, -418), "r": 30.0, "h": 12.0, "uv": Vector2(0.435, 0.449), "links": ["frost_spires","west_switchback_dock"]},
 	{"id": "west_switchback_dock", "title": "West Switchback Harbor", "kind": "dock", "at": Vector3(-198,84,-500), "r": 15.0, "h": 5.0, "uv": Vector2(0.280,0.421), "links": ["lantern_pass"], "ferry_links": ["gloom_wharf"]},
@@ -81,7 +81,7 @@ func register_landmarks(level: Node3D) -> void:
 		["casey_tavern","LanternTown/TumbledownTavern/Deck", Vector3(1.0,.30,4.7)],
 		["three_lantern_city","HighMountain/Three Lantern City/Arrival",Vector3.ZERO],
 		["chick_camp","CheeksChickCamp", Vector3(0,0,12.0)],
-		["chasm_settlements","ChasmBellTower", Vector3.ZERO],
+		["chasm_settlements","IceCanyon", Vector3(-0.4,8.45,-123.6)],
 		["pirate_docks","PirateCatDocks", Vector3(5,0,0)],
 		["haunted_mansion","ScaryMansion",Vector3(0,0,16.0)],
 		["boots_club","BootsAndPantsClub", Vector3(5.0,0,17.0)],
@@ -188,11 +188,6 @@ func observe(slot: int, at: Vector3, footing: bool) -> bool:
 		if _passenger_arrivals.has(id):
 			var berth:Vector3=_passenger_arrivals[id]
 			if at.distance_squared_to(berth)<at.distance_squared_to(center):center=berth
-		# The lower bridge and the tower share a drawing. Follow the planks
-		# to both bank rooms without catching a landing on the prize pillar.
-		if id == "chasm_settlements" and _lower_bridge != Vector3.ZERO and at.y < center.y-2.1:
-			center = _lower_bridge
-			center.z = clampf(at.z,center.z-10.,center.z+9.)
 		var limit: float = entry["r"]
 		var dy := absf(at.y - center.y)
 		var dxz := Vector2(at.x - center.x, at.z - center.z).length()

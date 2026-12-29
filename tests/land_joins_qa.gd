@@ -25,7 +25,7 @@ func down(x: float, z: float, from: float) -> Variant:
 func run() -> void:
 	land = load("res://scripts/terrain.gd").new(); root.add_child(land)                              # (the ground alone: seconds instead of minutes)
 	land.build([load("res://scripts/ridge.gd").PEAK])
-	for k in ["bog", "jade", "lantern", "farm", "dock", "pass"]: root.add_child(load("res://scripts/world/%s_land.gd" % k).land().build())
+	for k in ["bog", "jade", "lantern", "farm", "dock", "pass", "canyon"]: root.add_child(load("res://scripts/world/%s_land.gd" % k).land().build())
 	for i in 6: await physics_frame
 	space = land.get_world_3d().direct_space_state; var T = load("res://scripts/terrain.gd")
 	var only := ""; for a in OS.get_cmdline_user_args(): if a.begins_with("only="): only = a.substr(5)            # (only=jade: just that one)

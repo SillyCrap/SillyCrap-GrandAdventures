@@ -82,4 +82,4 @@ func thief() -> void:
 			who.extra["outings"] = 0; who.extra.erase("seek"); if float(who.extra.get("next_steal", 0.0)) > who.clock + 2.0: who.extra["next_steal"] = who.clock + 1.0      # (honey, not berries: none to steal, none to run after, and no long wait between tries)
 			await physics_frame
 			if who.extra.get("carrying", false): got = true; break
-		ok(got, "%s makes off with honey (%s)" % [who.char_name, "your own" if who.extra.get("stolen_from_pouch", false) else ("a pot" if got else "he has %s" % who.extra)])
+		ok(got, "%s makes off with honey (%s)" % [who.char_name, "your own" if who.extra.get("stolen_from_pouch", false) else ("a pot" if got else "he's at %s, wants %s, gave up on %s" % [who.global_position.snappedf(0.1), who.extra["mark"].global_position.snappedf(0.1) if is_instance_valid(who.extra.get("mark")) else "nothing", who.extra.get("out_of_reach", []).map(func(i): return instance_from_id(i).global_position.snappedf(0.1) if is_instance_id_valid(i) else i)])])

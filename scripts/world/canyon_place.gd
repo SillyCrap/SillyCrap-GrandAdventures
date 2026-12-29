@@ -7,11 +7,24 @@ const MAKER := preload("res://scripts/buildings/building_maker.gd")
 const PIECES := preload("res://scripts/buildings/pieces.gd")
 const FINE := preload("res://scripts/visual/how_fine.gd")
 const AT := "res://assets/models/ice_canyon/"
+const NEEDLE := preload("res://scripts/world/canyon_needle.gd")
+const BANKS := preload("res://scripts/world/canyon_banks.gd")
+## [where, what the save calls it (where it used to be)]. The one behind the ice is what the thief had in his arms.
+const POTS := [[Vector3(-11, 3.8, -32), "pot:-1100:-3200"], [Vector3(-4.0, 7.9, -41.0), "pot:-300:-4300"], [Vector3(-4, 9.4, -65.4), "pot:-400:-6600"], [Vector3(7.6, 9.4, -51.4), "pot:1000:-5600"], [Vector3(13.4, 9.4, -109.4), "pot:900:-10800"],
+	[Vector3(-3.4, 9.4, -127.4), "pot:-250:-12750"], [Vector3(-10.4, 9.4, -140.4), "pot:-900:-13200"], [Vector3(8.6, 11.8, -155.6), "pot:0:-15500"], [Vector3(-8, 14.3, -184), "pot:-800:-18400"], [Vector3(-3.6, 9.4, -90.4), "pot:0:-9400"],
+	[Vector3(15.0, 9.4, -61.4), "pot:1100:-7500"], [Vector3(-20.2, 9.4, -59.2), "pot:-1100:-7500"], [Vector3(8.0, 9.4, -118.9), "pot:740:-11850"]]
+## The three torn pieces of the map (story.gd): on the lookout, and one in each cave.
+const SCRAPS := [Vector3(-17.6, 12.6, -30.4), Vector3(14.6, 9.4, -59.4), Vector3(-19.0, 9.2, -57.2)]
+const WIND := preload("res://scripts/world/wind_bridge.gd")
+## Over the chasm: [from, to, how far it sags, seed, what it says over the gates]
+const WIDE := [[Vector3(-4.6, 8.46, -109.8), Vector3(-4.6, 8.46, -120.6), 0.35, 3, ["THE NEEDLE", "SOUTH BANK"], [3.36, 1.45]], [Vector3(-1.2, 8.46, -126.8), Vector3(-0.2, 8.46, -136.6), 0.32, 7, ["NORTH BANK", "THE NEEDLE"], [1.30, 3.36]]]
+const NARROW := [[Vector3(-19.0, 10.3, -138.6), Vector3(-15.6, 10.95, -130.4), 0.45, false], [Vector3(18.95, 14.83, -103.2), Vector3(-4.6, 15.45, -121.9), 1.5, false]]
 const PLACE := {"rock": 0.6, "snow": 0.8, "cold": 0.9, "wind": 0.6, "green": 0.1}
 
 static var _rock: ShaderMaterial
 static var _ice: ShaderMaterial
 var made := {}
+var over: Array[PackedVector3Array] = []      # the two wide bridges: the middle of each, from the south
 
 
 static func on(p: Vector2, up := 0.0) -> Vector3: return Vector3(p.x, LAND.ground_y(p.x, p.y) + up, p.y)
@@ -19,7 +32,7 @@ static func ground(x: float, z: float) -> float: return LAND.ground_y(x, z)
 
 
 static func rock() -> ShaderMaterial:
-	if _rock == null: _rock = load("res://scripts/land/skin.gd").material(load("res://scripts/buildings/places.gd").of(PLACE), "", false, {}); _rock.set_shader_parameter("snowy", 0.7)
+	if _rock == null: _rock = load("res://scripts/land/skin.gd").material(load("res://scripts/buildings/places.gd").of(PLACE), "", false, {}); _rock.set_shader_parameter("snowy", 0.45)
 	return _rock
 
 
@@ -29,10 +42,81 @@ static func ice() -> ShaderMaterial:
 
 
 func build(level: Node, live := true) -> Node3D:
-	name = "IceCanyon"; var folk = level.folk if level and "folk" in level else null
+	name = "IceCanyon"
 	if live: var earth: Node3D = LAND.land().build(); earth.name = "CanyonLand"; add_child(earth)
-	_sculpted()
+	_sculpted(); _bridges()
+	NEEDLE.build(self, live); BANKS.build(self, live); _odds()
+	if live: _game(level)
 	return self
+
+
+## What there is to break, move and find. The level's own names for it stay (level.ice, level.bridge, level.boulder, level.pillar_treat), and every pot keeps the name the save knows it by.
+func _game(level: Node) -> void:
+	var ice_ := IceBlock.new().build(LAND.GATE + Vector3.UP * 1.80, Vector3(5.9, 3.7, 1.4)); ice_.rotation.y = atan2(LAND.THROUGH.x, LAND.THROUGH.y); add_child(ice_); level.ice = ice_
+	level.bridge = made["YurtBridge"]
+	var stone := Boulder.new().build(Vector3(10.7, LAND.HIGH - 0.10, -57.3), 3.3, rock(), level.snow_mat, 2); stone.name = "CaveBoulder"; add_child(stone); level.boulder = stone
+	for q in POTS: add_child(HoneyPot.new().build(q[0], q[1]))
+	level.pillar_treat = GoldNugget.new().build(Vector3(9.4, 8.9, -118.0)); add_child(level.pillar_treat)
+	if level.town_ext: level.town_ext.perch_gold = GoldNugget.new().build(Vector3(-18.4, 11.7, -31.6)); add_child(level.town_ext.perch_gold)
+
+
+## A log across the way into the west cave, low enough that only a llama on his belly gets under it; what's piled up on it shuts the rest. And the little things.
+const LOG := [Vector3(-14.17, 8.4, -56.46), 71.6]
+func _odds() -> void:
+	_piece("fallen log", _log, LOG[0], LOG[1], "Log", 60.0)
+	for q in [["street", "stone_lantern", Vector2(-13.2, -50.2), 0.0], ["street", "stone_lantern", Vector2(5.8, -66.6), 0.0], ["yard", "firewood", Vector2(9.0, -47.4), 100.0], ["street", "stone_lantern", Vector2(-3.6, -145.6), 0.0]]: _bit(q[0], q[1], q[2], q[3])
+	var sign_ := _piece("canyon signpost", _signpost, on(Vector2(-3.8, -67.6)), 0.0, "Signpost", 60.0)
+	for q in [["ICE", 2.02, 1.0], ["MORE ICE", 1.62, -1.0]]: NEEDLE._says(sign_, q[0], Vector3(0.45 * q[2], q[1], 0.11), 0.0030)
+	var post := _piece("canyon signpost", _signpost, on(Vector2(3.4, -134.2)), 180.0, "NorthPost", 60.0)
+	for q in [["THE BEAR (UP)", 2.02, 1.0], ["YURTS (LYING DOWN)", 1.62, -1.0]]: NEEDLE._says(post, q[0], Vector3(0.45 * q[2], q[1], 0.11), 0.0019)
+	for q in [[Vector2(-12.6, -80.0), 90.0, 2], [Vector2(15.2, -72.0), 270.0, 5], [Vector2(-15.0, -163.0), 90.0, 7]]: _hermitage(q[0], q[1], q[2])
+	var a := on(Vector2(-10.6, -80.0), 3.0); var b := on(Vector2(13.0, -72.0), 3.0); add_child(load("res://scripts/buildings/joins.gd").string(MAKER, a, b, "prayer_flags", 4, {"place": PLACE}))
+
+
+func _bit(slot: String, what: String, p: Vector2, turn: float) -> void: var n: Node3D = MAKER.piece(slot, what, Vector3.ONE, {"seed": int(absf(p.x) * 7.0) % 9, "place": PLACE}); n.position = on(p); n.rotation.y = deg_to_rad(turn); add_child(n)
+
+
+## Up on the rim: somebody's quiet place, on a stone foot of its own, with nobody in it but the wind.
+func _hermitage(p: Vector2, turn: float, dice: int) -> void:
+	var low := INF; var high := -INF; for i in 5: for j in 5: var y := ground(p.x - 2.4 + i * 1.2, p.y - 2.4 + j * 1.2); low = minf(low, y); high = maxf(high, y)
+	var top := minf(high + 0.15, low + 3.4); _piece("rim plinth %d" % roundi((top - low) * 4.0), _plinth.bind(ceilf((top - low) * 4.0) / 4.0 + 0.8), Vector3(p.x, top, p.y), turn, "Rim%d" % dice, 180.0)
+	var n: Node3D = MAKER.make({"style": "pavilion", "seed": dice, "sides": [6, 8, 0][dice % 3], "bays": 1, "deep": 1, "bay": 2.9, "storeys": 1, "tiles": ["grey", "green"][dice % 2], "place": PLACE, "base": 0.2, "yard": 0.0, "garden": 0.0, "has": {"path": false, "bank": false, "yard": false, "street": false, "guard": false}}); n.position = Vector3(p.x, top, p.y); n.rotation.y = deg_to_rad(turn); add_child(n)
+
+
+static func _plinth(s, _r, _look, p, deep: float) -> void:
+	s.box(Vector3(5.0, deep, 5.0), Vector3(0, -deep * 0.5, 0), "rubble"); s.solid(Vector3(5.0, deep, 5.0), Vector3(0, -deep * 0.5, 0)); s.box(Vector3(5.3, 0.22, 5.3), Vector3(0, -0.10, 0), "trim_stone")
+	if p.snow > 0.05: for e in [-1.0, 1.0]: s.cushion(Vector2(5.1, 0.7), Vector3(0, 0.01, e * 2.25), 0.20); s.cushion(Vector2(0.7, 3.8), Vector3(e * 2.25, 0.01, 0), 0.20)
+
+
+## The tree that came down, and the rocks and snow it caught. Under it: 0.8 m, and no more.
+static func _log(s, r: RandomNumberGenerator, _look, p) -> void:
+	const GAP := MountainLevel.LOG_GAP; var line := PackedVector3Array(); for i in 9: var t := i / 8.0; line.append(Vector3(lerpf(-2.45, 2.45, t), GAP + 0.37 + 0.05 * sin(t * 5.0) + 0.10 * t * t, 0.05 * sin(t * 7.0)))
+	s.tube(line, PackedFloat32Array([0.35, 0.345, 0.34, 0.33, 0.32, 0.31, 0.29, 0.28, 0.26]), "bark", 14); s.solid(Vector3(4.9, 0.70, 0.62), Vector3(0, GAP + 0.38, 0)); s.solid(Vector3(3.4, 1.8, 0.8), Vector3(0, GAP + 0.70 + 0.9, -0.1))
+	for i in 13:                                                                 # the bark, in long plates with cracks between them; here and there one's come off
+		var a := i / 13.0 * TAU + r.randf_range(-0.12, 0.12); var from := r.randi_range(0, 2); var to := r.randi_range(6, 8); var ridge := PackedVector3Array(); var thick := PackedFloat32Array(); var out: float = r.randf_range(0.27, 0.31)
+		for k in range(from, to + 1): var t := k / 8.0; var g := a + 0.16 * sin(t * 5.0 + i * 1.7); ridge.append(line[k] + Vector3(0, sin(g), cos(g)) * out * (1.0 - 0.24 * t)); thick.append(0.012 if k in [from, to] else r.randf_range(0.075, 0.105))
+		s.tube(ridge, thick, "bark", 6)
+	for q in [[0.3, 0.45, 0.62, -0.10], [0.72, 0.30, 0.55, 0.20]]: var a: Vector3 = line[int(q[0] * 8.0)]; s.tube(PackedVector3Array([a, a + Vector3(0.08, -0.02, q[1]), a + Vector3(q[3], 0.10, q[1] + q[2])]), PackedFloat32Array([0.11, 0.075, 0.025]), "bark", 7)      # (what's left of its branches)
+	if p.snow > 0.05: for q in [[-1.35, 0.75], [0.05, 0.9], [1.4, 0.6]]: s.cushion(Vector2(q[1], 0.30), Vector3(q[0], GAP + 0.66 + 0.02 * q[0], 0.14), 0.10)
+	for i in 6: var x := -1.4 + i * 0.52 + r.randf_range(-0.15, 0.15); s.turned(PackedVector2Array([Vector2(0, -r.randf_range(0.10, 0.20)), Vector2(0.022, -0.04), Vector2(0.036, 0.04), Vector2(0, 0.05)]), Vector3(x, GAP + 0.06, 0.06), "ice", 7)
+
+
+static func _signpost(s, _r, _look, p) -> void:
+	s.tube(PackedVector3Array([Vector3(0, -0.4, 0), Vector3(0.02, 1.2, 0), Vector3(0, 2.45, 0.02)]), PackedFloat32Array([0.10, 0.085, 0.07]), "bark", 9); s.solid(Vector3(0.24, 2.4, 0.24), Vector3(0, 1.2, 0))
+	for q in [[2.02, 1.0], [1.62, -1.0]]: var e: float = q[1]; var y: float = q[0]; s.box(Vector3(1.30, 0.30, 0.07), Vector3(0.45 * e, y, 0.06), "door", Basis(Vector3.BACK, 0.03 * e)); s.tri(Vector3(1.10 * e, y + 0.17, 0.095), Vector3(1.10 * e, y - 0.13, 0.095), Vector3(1.32 * e, y + 0.03, 0.095), "door"); s.tri(Vector3(1.10 * e, y - 0.13, 0.095), Vector3(1.10 * e, y + 0.17, 0.095), Vector3(1.32 * e, y + 0.03, 0.095), "door")
+	for y in [1.80, 1.44]: s.turned(PackedVector2Array([Vector2(0.09, -0.03), Vector2(0.115, 0), Vector2(0.09, 0.03)]), Vector3(0, y, 0), "rope", 10)
+	if p.snow > 0.05: s.cushion(Vector2(0.22, 0.22), Vector3(0, 2.46, 0.02), 0.13); s.cushion(Vector2(1.1, 0.10), Vector3(0.45, 2.17, 0.06), 0.07)
+
+
+func _piece(key: String, draw: Callable, at: Vector3, turn: float, called: String, far := 60.0, more := {}) -> Node3D:
+	var o := {"style": "dock", "seed": 5, "place": PLACE}; o.merge(more, true); var n := MAKER.own("canyon " + key, o, draw, far); n.name = called; n.position = at; n.rotation.y = deg_to_rad(turn); add_child(n); made[called] = n; return n
+
+
+## Over the chasm: the way everybody goes, by the needle, on two that are wide enough for a yak; and two narrow ones up above that bounce.
+func _bridges() -> void:
+	var body := StaticBody3D.new(); body.name = "Bridges"; body.add_to_group("land"); add_child(body); made["Bridges"] = body
+	for q in WIDE: over.append(WIND.put(body, q[0], q[1], {"wide": 3.0, "sag": q[2], "seed": q[3], "low": 0.9, "names": q[4], "back": q[5]}))
+	for i in NARROW.size(): var q: Array = NARROW[i]; var b = load("res://scripts/props/rope_bridge.gd").new(); add_child(b); b.build(q[0], q[1], q[2], true, q[3]); b.name = ["YurtBridge", "FoundryBridge"][i]; made[b.name] = b
 
 
 ## The ice and the rocks that stand on their own.

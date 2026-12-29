@@ -38,7 +38,7 @@ func ground(from: Vector3, low: float) -> Dictionary:
 
 ## The old ground under it, now and when it was surveyed; and the trails, which stay where they were.
 func written(MINE) -> void:
-	var it = MINE.baked(); var was: PackedFloat32Array = it.notes.written; var road: PackedFloat32Array = it.land().g.layer("road"); var n := 0; var off := []; var moved := []; var SET: Array = load("res://scripts/terrain.gd").SET_IN; var trails := 0; var OWN := [load("res://scripts/world/pass_land.gd"), load("res://scripts/world/farm_land.gd"), load("res://scripts/world/dock_land.gd")]
+	var it = MINE.baked(); var was: PackedFloat32Array = it.notes.written; var road: PackedFloat32Array = it.land().g.layer("road"); var n := 0; var off := []; var moved := []; var SET: Array = load("res://scripts/terrain.gd").SET_IN; var trails := 0; var OWN := [load("res://scripts/world/pass_land.gd"), load("res://scripts/world/farm_land.gd"), load("res://scripts/world/dock_land.gd"), load("res://scripts/world/canyon_land.gd")]
 	for j in it.d:
 		for i in it.w:
 			var x: float = it.from.x + i * it.step; var z: float = it.from.y + j * it.step; var k: int = j * it.w + i

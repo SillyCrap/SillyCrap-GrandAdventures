@@ -23,14 +23,7 @@ func _run() -> void:
 		"test_they_land_and_stand",
 		"test_they_walk_any_way",
 		"test_jump_heights",
-		"test_stiffles_cant_reach_the_shelf_alone",
-		"test_bouncing_off_larry_reaches_the_shelf",
-		"test_everyone_walks_the_rock_path_up_the_cliff",
-		"test_anyone_can_crack_the_ice_with_a_few_shoves",
-		"test_stiffles_headbutt_smashes_the_ice",
-		"test_stiffles_cant_cross_the_chasm",
-		"test_larry_glides_across_the_chasm",
-		"test_the_rope_bridge_over_the_chasm_and_the_pillar_treat",
+		"test_bouncing_off_larry_goes_twice_as_high",
 		"test_falling_off_goes_back_to_the_campfire",
 		"test_honey_is_counted",
 		"test_both_at_the_summit_wins",
@@ -47,12 +40,8 @@ func _run() -> void:
 		"test_the_screen_splits_for_each_count",
 		"test_leaving_pumps_fires_faints_and_closes_the_view",
 		"test_someone_else_leaving_is_gone_for_good",
-		"test_a_quick_headbutt_bonks_off_a_boulder",
-		"test_a_charge_smashes_the_boulder",
 		"test_a_charge_bowls_larry_over",
 		"test_charging_into_rock_bonks_stiffles",
-		"test_larry_scoots_under_the_log",
-		"test_nobody_standing_fits_under_the_log",
 		"test_a_tap_still_glides",
 		"test_footprints_and_grooves_in_the_snow",
 		"test_the_wind_blows_and_gusts",
@@ -104,7 +93,6 @@ func _run() -> void:
 		"test_player_five_pops_up_in_the_middle_and_can_be_squeezed",
 		"test_the_lower_street_and_the_valley_city",
 		"test_rails_block_walking_but_leave_the_crossings_open",
-		"test_the_mountain_path_climbs_to_a_perch",
 		"test_penguin_flocks_and_lanterns_fill_the_far_sky",
 		"test_everyone_picks_who_they_play",
 		"test_the_townsfolk_jump_and_do_their_own_moves",
@@ -268,16 +256,8 @@ func test_jump_heights() -> void:
 	check(lt > 1.0 and lt < 1.7, "Larry's jump: %.2f m" % lt)
 
 
-func test_stiffles_cant_reach_the_shelf_alone() -> void:
-	park(l)
-	put(s, Vector3(0, 2.6, lv.CLIFF_Z + 1.5)); await frames(20)
-	await run_jump(s, NORTH, true, false, 100)
-	await frames(30)
-	check(s.global_position.y < 5.0, "Stiffles alone stays below the shelf (y %.2f)" % s.global_position.y)
-
-
-func test_bouncing_off_larry_reaches_the_shelf() -> void:
-	put(l, Vector3(13.2, 2.8, lv.CLIFF_Z + 0.8)); await frames(30)      # Larry against the cliff (past the rock path)
+func test_bouncing_off_larry_goes_twice_as_high() -> void:
+	put(l, Vector3(0.0, 2.8, -34.0)); await frames(30)                  # (on the terrace)
 	put(s, l.global_position + Vector3(0, 4.0, 0))                       # coming down onto his back
 	var squished := [false]
 	l.squished.connect(func(): squished[0] = true)
@@ -291,109 +271,21 @@ func test_bouncing_off_larry_reaches_the_shelf() -> void:
 	await frames(20)
 	check(squished[0], "Larry got squished")
 	check(top > 8.6, "bounced high (top %.2f)" % top)
-	check(s.global_position.y > 8.2 and s.global_position.z < lv.CLIFF_Z, "Stiffles is up on the shelf (y %.1f, z %.1f)" % [s.global_position.y, s.global_position.z])
-
-
-func test_everyone_walks_the_rock_path_up_the_cliff() -> void:
-	park(s)
-	put(l, Vector3(lv.PATH_RISE[0].x + 1.5, lv.TERRACE_TOP + 0.6, lv.CLIFF_Z + 1.4)); await frames(20)
-	l.forced = {"move": Vector3(-1, 0, 0)}
-	for i in 60 * 12:
-		await physics_frame
-		if l.global_position.x < lv.PATH_RISE[1].x + 0.5:
-			break
-	l.forced = {"move": NORTH}
-	await frames(90)
-	l.forced = {}
-	check(l.global_position.y > lv.SHELF_TOP - 0.3 and l.global_position.z < lv.CLIFF_Z, "Larry walks the rock path up onto the shelf (y %.1f, z %.1f)" % [l.global_position.y, l.global_position.z])
-
-
-func test_anyone_can_crack_the_ice_with_a_few_shoves() -> void:
-	park(s)
-	put(l, Vector3(0, 8.8, lv.ICE_Z + 4.0)); await frames(20)
-	l.forced = {"move": NORTH}
-	for i in 50:
-		await physics_frame
-		if lv.ice.cracks > 0:
-			break
-	check(is_instance_valid(lv.ice) and lv.ice.cracks == 1, "one shove: it cracks, but holds")
-	for i in 60 * 6:
-		await physics_frame
-		if not is_instance_valid(lv.ice):
-			break
-	await frames(60)
-	l.forced = {}
-	check(not is_instance_valid(lv.ice), "a few more and it gives way")
-	check(l.global_position.z < lv.ICE_Z - 0.5, "and Larry goes on through (z %.1f)" % l.global_position.z)
-
-
-func test_stiffles_headbutt_smashes_the_ice() -> void:
-	park(l)
-	put(s, Vector3(0, 8.8, lv.ICE_Z + 3.5)); await frames(30)
-	await walk(s, NORTH, 40)
-	s.forced = {"move": NORTH, "action": true}
-	await frames(20)
-	check(not is_instance_valid(lv.ice), "the ice is smashed")
-	await walk(s, NORTH, 90)
-	check(s.global_position.z < lv.ICE_Z - 1.0, "and Stiffles goes on through (z %.1f)" % s.global_position.z)
-
-
-func test_stiffles_cant_cross_the_chasm() -> void:
-	park(l)
-	put(s, Vector3(0, 8.8, lv.CHASM_Z0 + 6.0)); await frames(20)
-	s.forced = {"move": NORTH}
-	while s.global_position.z > lv.CHASM_Z0 + 0.6:
-		await physics_frame
-	await run_jump(s, NORTH, true, false, 150)
-	check(not (s.global_position.z < lv.CHASM_Z1 and s.global_position.y > 8.0),
-		"Stiffles can't make it across alone (y %.1f, z %.1f)" % [s.global_position.y, s.global_position.z])
-
-
-func test_larry_glides_across_the_chasm() -> void:
-	park(s)
-	put(l, Vector3(0, 8.8, lv.CHASM_Z0 + 6.0)); await frames(20)
-	l.forced = {"move": NORTH}
-	while l.global_position.z > lv.CHASM_Z0 + 0.8:
-		await physics_frame
-	await run_jump(l, NORTH, false, true, 130)
-	await walk(l, NORTH, 30)
-	check(l.global_position.z < lv.CHASM_Z1 and l.global_position.y > 8.0,
-		"Larry glided over (y %.1f, z %.1f)" % [l.global_position.y, l.global_position.z])
-
-
-func test_the_rope_bridge_over_the_chasm_and_the_pillar_treat() -> void:
-	park(l)
-	put(s, Vector3(lv.BRIDGE_X, 8.8, lv.CHASM_Z0 + 4.0)); await frames(20)
-	await walk(s, NORTH, 300)
-	check(s.global_position.z < lv.CHASM_Z1 - 1.0 and s.global_position.y > 8.0,
-		"Stiffles walks over the rope bridge (y %.1f, z %.1f)" % [s.global_position.y, s.global_position.z])
-	park(s)
-	put(l, Vector3(lv.PILLAR.x, 8.8, lv.CHASM_Z0 + 6.0)); await frames(20)
-	l.forced = {"move": NORTH}
-	while l.global_position.z > lv.CHASM_Z0 + 0.8:
-		await physics_frame
-	l.forced = {"move": NORTH, "jump": true, "hold": true}
-	for i in 240:
-		await physics_frame
-		if i == 14:
-			l.forced = {"move": NORTH, "action": true, "hold": true}
-		if i > 14 and l.forced.get("move") == NORTH and l.global_position.z < lv.PILLAR.z + 1.2:
-			l.forced = {"move": -NORTH}                                  # (over the pillar: pull back, drop on it)
-		elif l.forced.get("move") == -NORTH and l.global_position.z > lv.PILLAR.z - 0.3:
-			l.forced = {}
-		if l.forced.is_empty() and l.is_on_floor():
-			break
-	await frames(30)
-	check(l.global_position.y > lv.SHELF_TOP - 0.5 and absf(l.global_position.z - lv.PILLAR.z) < 2.2,
-		"Larry glides out onto the pillar (y %.1f, z %.1f)" % [l.global_position.y, l.global_position.z])
 
 
 func test_falling_off_goes_back_to_the_campfire() -> void:
-	put(s, Vector3(6, 2.8, -36.0)); await frames(40)                    # lights the campfire on the terrace
+	var guard = main.story.checkpoint_bear if main.story else null      # (the Bear guards every new tea fire: he's been beaten, for this one)
+	if guard:
+		for id in guard.required_ids(): guard.receipts[id] = true
+	put(s, Vector3(0.5, 2.8, -35.0)); await frames(40)
+	await walk(s, Vector3(0.98, 0, -0.18), 60)                          # lights the campfire on the terrace (it has to be walked up to)
 	check(game().checkpoint.z < -30.0, "checkpoint moved to the campfire (z %.1f)" % game().checkpoint.z)
-	put(s, Vector3(0, 2.0, (lv.CHASM_Z0 + lv.CHASM_Z1) * 0.5))         # down the chasm
-	await frames(120)
+	put(s, Vector3(6.0, 2.0, -121.0))                                  # down the chasm
 	var back: Vector3 = game().checkpoint
+	for i in 600:                                                       # (the fall, the fainting and the way back)
+		await frames(1)
+		if s.global_position.y > 2.0 and i > 60: break
+	await frames(30)
 	check(Vector2(s.global_position.x - back.x, s.global_position.z - back.z).length() < 3.0 and s.global_position.y > 2.0,
 		"back at the campfire (%s)" % s.global_position)
 
@@ -643,25 +535,6 @@ func charge(p, dir: Vector3, wind_frames := 30) -> void:
 	p.forced = {}
 
 
-func test_a_quick_headbutt_bonks_off_a_boulder() -> void:
-	park(l)
-	put(s, Vector3(11.1, lv.SHELF_TOP + 0.2, -67.0), NORTH); await frames(20)
-	await walk(s, NORTH, 30)
-	s.forced = {"move": NORTH, "action": true}                  # a tap
-	await frames(30)
-	s.forced = {}
-	check(is_instance_valid(lv.boulder), "a tap doesn't break a boulder")
-
-
-func test_a_charge_smashes_the_boulder() -> void:
-	park(l)
-	put(s, Vector3(11.1, lv.SHELF_TOP + 0.2, -60.0), NORTH); await frames(20)
-	await charge(s, NORTH)
-	check(not is_instance_valid(lv.boulder), "a full charge smashes it")
-	await walk(s, NORTH, 60)
-	check(s.global_position.z < -72.0, "and he's into the pocket (z %.1f)" % s.global_position.z)
-
-
 func test_a_charge_bowls_larry_over() -> void:
 	put(l, Vector3(0, 0.1, -6.0)); put(s, Vector3(0, 0.1, 2.0), NORTH); await frames(20)
 	var knocked := [false]
@@ -677,29 +550,6 @@ func test_charging_into_rock_bonks_stiffles() -> void:
 	s.rig.ragdoll_started.connect(func(): bonked[0] = true)
 	await charge(s, Vector3(1, 0, 0))
 	check(bonked[0], "BONK into the terrace wall")
-
-
-func test_larry_scoots_under_the_log() -> void:
-	park(s)
-	put(l, Vector3(-11.1, lv.SHELF_TOP + 0.2, -64.0), NORTH); await frames(20)
-	l.forced = {"move": NORTH, "action": true, "action_held": true}
-	await frames(25)
-	check(l.scooting, "holding X: a butt-scoot")
-	l.forced = {"move": NORTH, "action_held": true}
-	await frames(90)
-	l.forced = {"move": NORTH}                                    # let go under the log: stays down till there's room
-	await frames(30)
-	l.forced = {}
-	await frames(30)
-	check(l.global_position.z < -72.0, "under the log and into the pocket (z %.1f)" % l.global_position.z)
-	check(not l.scooting, "and stands up inside")
-
-
-func test_nobody_standing_fits_under_the_log() -> void:
-	park(l)
-	put(s, Vector3(-11.1, lv.SHELF_TOP + 0.2, -66.0), NORTH); await frames(20)
-	await walk(s, NORTH, 150)
-	check(s.global_position.z > -70.5, "Stiffles can't get under (z %.1f)" % s.global_position.z)
 
 
 func test_a_tap_still_glides() -> void:
@@ -832,8 +682,6 @@ func test_a_building_takes_a_beating() -> void:
 func test_the_walkways_are_swept_to_stone() -> void:
 	var g = lv.snow_ground
 	check(lv.town.find_child("LanternSquare*", true, false) != null and lv.town.find_child("CanalStreet*", true, false) != null, "the square and Canal Street are paved, and swept")
-	check(g.cleared_at(Vector3(0, 8.4, -88)) > 0.8, "and the way up the mountain")
-	check(g.cleared_at(Vector3(14, 8.4, -88)) < 0.1, "but not everything beside it")
 
 
 func test_they_chatter_on_their_own() -> void:
@@ -879,7 +727,7 @@ func test_two_of_them_have_a_back_and_forth() -> void:
 func test_they_comment_on_whats_around() -> void:
 	put(s, Vector3(-26.0, lv.terrain.ground_y(-26.0, 26.2) + 0.2, 26.2)); await frames(5)                   # by the washing line
 	check(main.banter._sight_near(s) == "washing", "spots the washing")
-	put(s, Vector3(0, 8.6, lv.ICE_Z + 3.0)); await frames(5)
+	put(s, lv.CANYON.GATE + Vector3(1.8, 0.3, 2.4)); await frames(5)
 	check(main.banter._sight_near(s) == "ice", "spots the ice wall")
 
 
@@ -912,9 +760,10 @@ func test_the_narrator_sets_the_scene_and_larry_answers() -> void:
 
 func test_the_narrator_notices_where_they_get_to() -> void:
 	var n = main.narrator
-	put(s, Vector3(0, 8.8, lv.ICE_Z + 5.0)); await frames(10)
+	put(s, lv.CANYON.GATE + Vector3(2.6, 0.4, 3.6)); await frames(10)
 	check(n.said.has("ice"), "the ice wall gets a line")
-	put(s, Vector3(0, 8.8, lv.CHASM_Z0 + 4.0)); await frames(10)
+	n.queue.clear(); n.local_queue.clear(); n.busy_until = 0.0; n.ambient_next = 0.0      # (he leaves a gap between one view and the next)
+	put(s, Vector3(-1.0, 8.8, lv.CHASM_Z0 + 4.0)); await frames(10)
 	check(n.said.has("chasm"), "so does the chasm")
 	var pr: Rect2 = lv.weed.plot
 	put(s, Vector3(pr.get_center().x, lv.high.ground_y(pr.get_center().x, pr.get_center().y) + 0.8, pr.get_center().y)); await frames(10)
@@ -943,7 +792,7 @@ func test_the_narrator_points_the_way_and_gets_impatient() -> void:
 		return n.hint_said
 	n.progress()
 	check(ask.call(n.HINT_FAR) == "hint_far", "wandered right off: the narrator says the story's up the mountain")
-	put(s, Vector3(10.0, lv.SHELF_TOP + 0.8, -73.0))
+	put(s, Vector3(8.0, lv.SHELF_TOP + 0.4, -55.0))
 	n.progress()
 	check(ask.call(n.HINT_AFTER - 10.0) == "", "nothing new for a little while: no nagging yet")
 	check(ask.call(n.HINT_AFTER) == "hint_map1", "a while: a hint at the nearest map piece (the boulder pocket)")
@@ -2737,7 +2586,6 @@ func test_the_lower_street_and_the_valley_city() -> void:
 	var t = lv.town_ext
 	check(lv.houses.size() >= 16, "shops and houses round the square, along the canal and up the hill (%d)" % lv.houses.size())
 	check(t.skyline.get_meta("homes") > 100, "a valley city of roofs below (%d)" % t.skyline.get_meta("homes"))
-	check(t.pavilions.size() >= 6, "temples perched on the cliffs")
 	park(l)
 	put(s, Vector3(0, 0.3, 12), Vector3(0, 0, 1)); await frames(10)
 	await walk(s, Vector3(0, 0, 1), 60 * 5)
@@ -2858,28 +2706,14 @@ func test_rails_block_walking_but_leave_the_crossings_open() -> void:
 		put(s,middle+Vector3.UP*.3)
 		await frames(16)
 		await walk(s,Vector3.RIGHT*side,36)
-		check(absf(s.global_position.x-middle.x) < .65 and s.is_on_floor(),
-			"the chasm hand line stops a sideways walk on side %d" % int(side))
+		check(absf(s.global_position.x-middle.x) < 1.5 and s.is_on_floor(),        # (3 m wide, rail to rail)
+			"the chasm hand line stops a sideways walk on side %d (%s, the middle %s)" % [int(side), s.global_position.snappedf(.01), middle.snappedf(.01)])
 	# Deliberate jumps may clear the same hand line.
 	put(s,middle+Vector3.UP*.3)
 	await frames(16)
 	await run_jump(s,Vector3.RIGHT,false,false,29)
 	check(s.global_position.x > middle.x+1.1,"a jump clears the chasm rope")
 	# (The honey bog's boardwalks and docks: tests/honey_bog_qa.gd)
-
-
-func test_the_mountain_path_climbs_to_a_perch() -> void:
-	var t = lv.town_ext
-	check(t.paths.size() >= 5, "mountain-side paths (%d)" % t.paths.size())
-	park(l)
-	var top := 0.0
-	var legs := [[Vector3(-12.9, 2.7, -28.0), Vector3(0, 0, -1), 140], [null, Vector3(1, 0, 0), 20], [null, Vector3(0, 0, 1), 150]]
-	put(s, legs[0][0], legs[0][1]); await frames(10)
-	for leg in legs:
-		await walk(s, leg[1], leg[2])
-		await frames(20)                                   # (stop before turning, like a player would)
-		top = maxf(top, s.global_position.y)
-	check(top > lv.TERRACE_TOP + 8.0, "Stiffles climbs the steps up to the perch (%.1f m up)" % (top - lv.TERRACE_TOP))
 
 
 func test_the_midnight_sun_and_the_very_next_day() -> void:

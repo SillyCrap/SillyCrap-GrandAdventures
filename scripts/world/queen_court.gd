@@ -138,12 +138,18 @@ static func _parasol(s, _r) -> void:
 		var t := j / 7.0; var line := PackedVector3Array()
 		for i in n + 1: var a := TAU * i / n; var sag := pow(absf(sin(a * ribs * 0.5)), 0.8); var out := 2.15 * t * (1.0 - 0.055 * sag * t); line.append(Vector3(sin(a) * out, 0.16 - 0.92 * pow(t, 1.7) - 0.10 * sag * t * (1.0 - 0.3 * t), cos(a) * out))
 		rows.append(line)
-	s.sheet(rows, "cloth", true); under = rows.duplicate(); for i in under.size(): var l := PackedVector3Array(); for p in under[i]: l.append(p - Vector3(0, 0.012, 0)); under[i] = l
+	s.sheet(rows, "cloth", true); under = rows.duplicate()
+	for i in under.size():
+		var l := PackedVector3Array(); for p in under[i]: l.append(p - Vector3(0, 0.012, 0))
+		under[i] = l
 	s.sheet(under, "cloth", false); s.egg(Vector3(0, 0.22, 0), Vector3(0.10, 0.16, 0.10), "gold")
 	if not s.low:
 		var hem := [PackedVector3Array(), PackedVector3Array(), PackedVector3Array()]
 		for i in n + 1: var a := TAU * i / n; var p: Vector3 = rows[-1][i]; var wave := 0.03 * sin(a * ribs * 2.0); hem[0].append(p); hem[1].append(p + Vector3(sin(a) * (0.02 + wave), -0.15, cos(a) * (0.02 + wave))); hem[2].append(p + Vector3(sin(a) * (0.03 - wave), -0.27 - 0.05 * absf(sin(a * ribs)), cos(a) * (0.03 - wave)))
-		s.sheet(hem, "knit_gold", true); var back := []; for l in hem: var b := PackedVector3Array(); for p in l: b.append(p * Vector3(0.996, 1.0, 0.996)); back.append(b)
+		s.sheet(hem, "knit_gold", true); var back := []
+		for l in hem:
+			var b := PackedVector3Array(); for p in l: b.append(p * Vector3(0.996, 1.0, 0.996))
+			back.append(b)
 		s.sheet(back, "knit_gold", false)
 		for k in ribs:
 			var a := TAU * k / ribs; var tip := Vector3(sin(a) * 2.13, -0.76, cos(a) * 2.13); s.tube(PackedVector3Array([Vector3(sin(a) * 0.1, 0.10, cos(a) * 0.1), Vector3(sin(a) * 1.2, -0.23, cos(a) * 1.2), tip]), 0.016, "bamboo", 5)

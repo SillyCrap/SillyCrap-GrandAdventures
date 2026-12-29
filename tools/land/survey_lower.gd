@@ -19,7 +19,8 @@ func run():
 	var hf := PackedFloat32Array(); var who := PackedFloat32Array(); var ink := PackedFloat32Array(); var before := PackedFloat32Array()
 	var farm = load("res://scripts/world/farm_land.gd"); farm._land = null; farm.old = Callable()        # (the farm's hill was made without the old one under it: here it's this land that comes to meet that)
 	var dock = load("res://scripts/world/dock_land.gd"); dock._land = null; dock.old = Callable()          # (and so was Cloud Dock's shelf)
-	var west = load("res://scripts/world/pass_land.gd"); west._land = null; west.old = Callable(); var own := [farm, dock, west]          # (and the pass)
+	var west = load("res://scripts/world/pass_land.gd"); west._land = null; west.old = Callable()          # (and the pass)
+	var ice = load("res://scripts/world/canyon_land.gd"); ice._land = null; ice.old = Callable(); var own := [farm, dock, west, ice]          # (and the canyon)
 	for z in range(Z0, Z1 + 1, 2): for x in range(X0, X1 + 1, 2):       # whose: 0 nobody's, 1 the old land's and so ours now, 2.. the pieces' (5 the farm, 6 Cloud Dock, the pass and any after it), 7 still the old land's, 8 the high mountain's, 9 the hidden wood's
 		var y := -999.0; var w := 0.0; var o := -999.0
 		if x >= -220 and x <= 160 and z <= 110:
@@ -34,7 +35,7 @@ func run():
 	var row := PackedFloat32Array(); for x in range(X0, X1 + 1, 2): row.append(high.h[roundi((-240 - high.from.y) / high.step) * high.w + roundi((x - high.from.x) / high.step)] if x >= high.from.x else -999.0)
 	save("join.bin", row)
 	var names := []; var bigs := []; var few := PackedFloat32Array(); var tris := PackedVector3Array()
-	var skip := ["Terrain/", "HighMountain/", "SkyDolphins", "Parallax", "DistantRanges", "SkyClouds", "SkyLife", "Skyline", "Mountains/", "Backdrop", "MountGloom", "BearWharf", "JadeMine", "EasternVale", "StumpHome", "CameraWall", "CloudDockRange", "CumulusBanks", "FarHarborAlpineScarp", "BogLand/", "JadeLand/", "LanternLand/", "FarmLand/", "DockLand/", "PassLand/"]      # (those come up to whatever this land does)
+	var skip := ["Terrain/", "HighMountain/", "SkyDolphins", "Parallax", "DistantRanges", "SkyClouds", "SkyLife", "Skyline", "Mountains/", "Backdrop", "MountGloom", "BearWharf", "JadeMine", "EasternVale", "StumpHome", "CameraWall", "CloudDockRange", "CumulusBanks", "FarHarborAlpineScarp", "BogLand/", "JadeLand/", "LanternLand/", "FarmLand/", "DockLand/", "PassLand/", "IceCanyon/"]      # (those come up to whatever this land does)
 	for m in L.find_children("*", "GeometryInstance3D", true, false):
 		var q := str(L.get_path_to(m)); if skip.any(func(s): return q.contains(s)) or m is Label3D or m is GPUParticles3D or m is CPUParticles3D or m is Sprite3D or m.is_in_group(&"cloud_bank") or not m.is_inside_tree(): continue
 		var mesh: Mesh = m.multimesh.mesh if m is MultiMeshInstance3D and m.multimesh else m.mesh if m is MeshInstance3D else null

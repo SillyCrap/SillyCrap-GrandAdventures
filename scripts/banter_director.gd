@@ -85,8 +85,8 @@ func _sight_near(p) -> String:
 			return "honey"
 	var spots := [["gate", Vector3(-16, 0, 1.4), 5.0], ["incense", Vector3(16.9, 0, -21.8), 2.2], ["pagoda", Vector3(17, 0, -20), 6.0], ["tavern", Vector3(22.6, 0, -6.4), 5.0], ["pond", Vector3(-31.4, 0, 58.6), 6.0],
 		["washing", Vector3(-28.4, 0, 26.2), 4.0], ["washing", Vector3(-28.4, 0, 45.6), 4.0], ["bridge", Vector3(0, 0, 18.2), 4.5], ["lantern", Vector3(0, 0, 9), 6.0],
-		["ice", Vector3(0, lv.SHELF_TOP, lv.ICE_Z + 3.0), 5.0], ["log", Vector3(-11, lv.SHELF_TOP, -68), 4.0],
-		["boulder", Vector3(11, lv.SHELF_TOP, -68), 4.0], ["chasm", Vector3(0, lv.SHELF_TOP, lv.CHASM_Z0 + 2), 6.0]]
+		["ice", lv.CANYON.GATE + Vector3(1.8, 0, 2.4), 5.0], ["log", Vector3(-12.6, lv.SHELF_TOP, -55.8), 4.0],
+		["boulder", Vector3(8.6, lv.SHELF_TOP, -56.4), 4.0], ["chasm", Vector3(0, lv.SHELF_TOP, lv.CHASM_Z0 + 2), 6.0]]
 	for c in lv.campfires:
 		spots.append(["campfire", c.global_position, 4.0])
 	for s in spots:

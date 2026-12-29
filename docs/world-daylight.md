@@ -16,5 +16,5 @@ colliders are added.
 - `tests/daylight_grade_qa.gd`: builds the actual world environment,
   checks all four weather modes, dusk, and fallback behavior without the day cycle.
 - `tests/daylight_grade_views.gd -- /absolute/output`: matched clear
-  daylight, then whiteout and dusk. The fixture uses production crossing
-  meshes but does not load the whole world. No physical-device test.
+  daylight, then whiteout and dusk. It shows the Ice Canyon's bell foundry
+  on its own ground, without the rest of the world. No physical-device test.

@@ -6,6 +6,7 @@ var cam: Camera3D
 
 class ProofStage extends Node3D:
 	var snow_ground = null
+	var town_ext = null
 
 
 func _initialize() -> void:
@@ -38,20 +39,14 @@ func run() -> void:
 	var grade=load("res://scripts/visual/daylight_grade.gd")
 	var env: Environment=main.env
 	env.sky.radiance_size=Sky.RADIANCE_SIZE_64
-	var center:=Vector3(-9.85,8.40,-110.15)
-	var ground:=MeshInstance3D.new()
-	var slab:=BoxMesh.new()
-	slab.size=Vector3(24.,2.,15.)
-	slab.material=load("res://scripts/mats.gd").world_powder_shell()
-	ground.mesh=slab
-	ground.position=Vector3(0,7.4,-104.6)
-	stage.add_child(ground)
-	load("res://scripts/public_chasm_landmarks.gd").install(stage)
+	# (the foundry on the chasm's south bank, on its own ground)
+	stage.add_child(load("res://scripts/world/canyon_land.gd").land().build())
+	stage.add_child(load("res://scripts/world/canyon_place.gd").new().build(stage,false))
 	cam=Camera3D.new()
 	stage.add_child(cam)
 	cam.current=true
 	cam.fov=47.
-	cam.look_at_from_position(center+Vector3(5.65,2.06,2.52),center+Vector3(-.35,1.46,0))
+	cam.look_at_from_position(Vector3(9.5,11.6,-109.5),Vector3(20.,12.2,-103.))
 	day.t=.80
 	weather.set_kind("clear")
 	weather.apply(1.0)

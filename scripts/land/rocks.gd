@@ -165,8 +165,8 @@ static func slab(seed_: int, plain := false) -> ArrayMesh:
 
 ## Part of a cliff: blocks split off from one another, wide and narrow, each broken off at its own height, steps at their feet. It looks
 ## out along +z; its back goes in the hill. About 5 m across and up to 5 high.
-static func crag(seed_: int, plain := false) -> ArrayMesh:
-	var r := _dice(seed_ + 1600); var fine := 3 if plain else FINE.cuts(6); var l := []; var x := -2.6; var peak := r.randf_range(-1.6, 1.6); var tip := r.randf_range(-0.10, 0.10)
+static func crag(seed_: int, plain := false, speck := false) -> ArrayMesh:
+	var r := _dice(seed_ + 1600); var fine := 2 if speck else 3 if plain else FINE.cuts(6); var l := []; var x := -2.6; var peak := r.randf_range(-1.6, 1.6); var tip := r.randf_range(-0.10, 0.10)
 	while x < 2.4:
 		var wide := r.randf_range(0.7, 1.2) if r.randf() < 0.4 else r.randf_range(1.4, 2.7); var high := r.randf_range(3.4, 5.2) * (1.0 - 0.20 * absf(x + wide * 0.5 - peak)); var z := r.randf_range(-0.7, 0.3)
 		for k in r.randi_range(1, 3):

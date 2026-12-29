@@ -169,13 +169,24 @@ static func _pieces() -> GDScript: return load("res://scripts/buildings/pieces.g
 
 static func _lamp(s, r, look, p) -> void:
 	var tall: float = r.randf_range(2.5, 2.9); var tilt: float = r.randf_range(-0.05, 0.05)
-	s.box(Vector3(0.62, 0.34, 0.62), Vector3(0, 0.10, 0), "masonry"); s.box(Vector3(0.46, 0.16, 0.46), Vector3(0, 0.33, 0), "trim_stone")
+	s.box(Vector3(0.62, 0.86, 0.62), Vector3(0, -0.16, 0), "masonry"); s.box(Vector3(0.46, 0.16, 0.46), Vector3(0, 0.33, 0), "trim_stone")
 	var top := Vector3(tilt, tall, 0.0); s.tube(PackedVector3Array([Vector3(0, 0.3, 0), Vector3(tilt * 0.3, tall * 0.5, -0.02), top]), PackedFloat32Array([0.085, 0.075, 0.065]), "wood", 7)
 	var tip := top + Vector3(0, 0.16, 0.82); s.tube(PackedVector3Array([top - Vector3(0, 0.32, 0), top + Vector3(0, -0.02, 0.35), tip - Vector3(0, 0.10, 0)]), 0.045, "wood", 6); s.box(Vector3(0.08, 0.08, 0.2), tip - Vector3(0, 0.08, 0.04), "red_paint")
-	for q in [-1.0, 1.0]: s.quad(top + Vector3(-0.30, 0.02, 0.24 * q), top + Vector3(0.30, 0.02, 0.24 * q), top + Vector3(0.30, 0.20, 0), top + Vector3(-0.30, 0.20, 0), "roof"); s.quad(top + Vector3(-0.30, 0.20, 0), top + Vector3(0.30, 0.20, 0), top + Vector3(0.30, 0.02, 0.24 * q), top + Vector3(-0.30, 0.02, 0.24 * q), "roof")
-	if p.snow > 0.15: s.cushion(Vector2(0.62, 0.42), top + Vector3(0, 0.15, 0), 0.07 + 0.10 * p.snow)
+	_lamp_roof(s, top)
 	var was: Transform3D = s.at; s.at = was * Transform3D(Basis.IDENTITY, tip - Vector3(0, 0.14, 0)); s.hang(0.0, 0.0, 0.8); s.loosen("lantern"); _pieces()._hanging_round_lantern(s, Vector3.ONE, r, look.merged({"lantern": "red_lantern" if r.randf() < 0.4 else "lantern"}, true)); s.fixed(); s.unhang(); s.at = was
 	s.lamp(tip - Vector3(0, 0.6, 0)); s.solid(Vector3(0.5, 0.45, 0.5), Vector3(0, 0.2, 0)); s.solid(Vector3(0.18, tall, 0.18), Vector3(0, tall * 0.5, 0))
+
+
+## Its own little roof: a block on the post, two arms and a purlin each side to carry it, and real tiles with the ends boarded up.
+static func _lamp_roof(s, top: Vector3) -> void:
+	const LONG := 0.40; const DEEP := 0.30
+	s.box(Vector3(0.17, 0.10, 0.17), top + Vector3(0, 0.02, 0), "wood")
+	s.beam(top + Vector3(0, 0.09, -DEEP + 0.05), top + Vector3(0, 0.09, DEEP - 0.05), 0.07, 0.07, "wood")
+	for q in [-1.0, 1.0]: s.beam(top + Vector3(-LONG + 0.05, 0.125, q * 0.19), top + Vector3(LONG - 0.05, 0.125, q * 0.19), 0.05, 0.05, "wood")
+	for q in [-1.0, 1.0]:                                                       # the boards that close the ends
+		var x: float = q * (LONG - 0.09); var a := top + Vector3(x, 0.14, -0.20); var b := top + Vector3(x, 0.14, 0.20); var c := top + Vector3(x, 0.33, 0.0)
+		s.tri(a, b, c, "wood"); s.tri(b, a, c, "wood")
+	var was: Transform3D = s.at; s.at = was * Transform3D(Basis.from_scale(Vector3(LONG / 0.9, 0.44, DEEP / 0.65)), top + Vector3(0, 0.12, 0)); _pieces()._little_roof(s, 1.8, 1.3, 0.0); s.at = was
 
 
 static func _flags(s, r, look, p, wide: float, rise: float) -> void:

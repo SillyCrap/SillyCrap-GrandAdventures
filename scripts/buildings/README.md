@@ -112,7 +112,7 @@ You never have to change the maker itself.
   versions, things to bump into and sharing, for anything you like. The docks are made with it.
 
 **Made with it already, to copy or to use again:** a house with a loft, fire and beds (`scripts/world/stump_house.gd`); mud huts shaped like frogs, with a lounge and a tea
-stall (`frog_hut.gd`, or just `"style": "frog"`); walks on posts that bend, dip and have rope rails (`Boardwalk.lay(parent, points, {"bed": ground, "wide": 2.3})`, `boardwalk.gd`; along a cliff add `"cliff": true`: struts back into the rock, and a rail only where you could fall; `"open": [[6.4, 8.8]]` leaves a gap in it);
+stall (`frog_hut.gd`, or just `"style": "frog"`); walks on posts that bend, dip and have rope rails (`Boardwalk.lay(parent, points, {"bed": ground, "wide": 2.3})`, `boardwalk.gd`; along a cliff add `"cliff": true`: struts back into the rock, and a rail only where you could fall; `"open": [[6.4, 8.8]]` leaves a gap in it; round a pillar of rock add `"heart": Vector2(x, z)`, its middle, and all the struts go that way); railed decks of any shape hung on a rock face (`Ledge.put(parent, [corners in turn], height, {"bed": ground, "heart": Vector2(x, z), "open": [0, [2, 1.0, 2.6]]})`, `ledge.gd`: `open` names the edges without a rail, or a piece of one);
 docks you can swim up onto (`swim_dock.gd`); stone lanterns (`piece("street", "stone_lantern")`, three sorts, by seed), stepping stones, roots and flags (`scripts/world/bog_banks.gd`); a rope bridge between two gates (`scripts/world/wind_bridge.gd`); a crane with a wheel to run in and a lift (`scripts/world/tread_crane.gd`); a rocking chair (`scripts/props/rocking_chair.gd`).
 
 The slots: `base steps post door window wall rail bracket ridge_end finial hanging sign awning chimney yard plant vine charm sill
@@ -124,6 +124,7 @@ shingle street guard fence gate crop backyard strung room` and, for some places 
 - **Everyone fits.** Ways through are made for Casey in a hat (2.25 m). The yak stays outside, and Bear's a boss.
 - **Rocks belong on the ground**, never on roofs. Stone houses have stone roofs, not tiles.
 - **Painted look**, no black outlines. If it repeats, it needs dirt, cracks or a second version.
+- **One-line loops:** everything after the colon of `for i in 8: line.append(point(i)); s.tube(line, 0.1, "rope")` belongs to the loop, so that draws eight tubes, each a bit longer. (It cost two yurts 119,000 triangles each, and slipped into walls, bridges and huts too.) What comes after the loop goes on a line of its own. `python3 tools/check_one_line_loops.py` finds them; run it before you push.
 
 ## Looking and testing
 
@@ -146,7 +147,7 @@ godot --headless --path . --fixed-fps 60 --script res://tests/stump_house_qa.gd 
 | `places.gd` | what the ground and weather do to a building |
 | `rock.gd` | stone huts, cliff fronts, tunnel houses, jadeite |
 | `harbour.gd`, `downdraft.gd`, `berth_signal.gd` | sky docks; the wind off a dolphin's wings; red and green smoke |
-| `boardwalk.gd`, `swim_dock.gd`, `frog_hut.gd` | walks on posts, docks to climb out of the honey on, the frogs' own houses |
+| `boardwalk.gd`, `ledge.gd`, `swim_dock.gd`, `frog_hut.gd` | walks on posts, decks on a rock face, docks to climb out of the honey on, the frogs' own houses |
 | `rampart.gd`, `paving.gd` | town walls, gates, corner towers; streets and squares of real slabs |
 | `stall.gd` | market stalls: `STALL.put(parent, place, {"trade": "greens", "seed": 2, "name": "STICKY FINGERS"})`; sockets `seller` and `buyer` |
 | `joins.gd` | bridges and strings of lanterns between buildings |
