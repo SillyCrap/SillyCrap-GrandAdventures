@@ -1,0 +1,51 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+SCRIPT ERROR: Out of bounds get index '291729' (on base: 'PackedFloat32Array')
+          at: HighMountain.land_face_y (res://scripts/high_mountain.gd:383)
+          GDScript backtrace (most recent call first):
+              [0] land_face_y (res://scripts/high_mountain.gd:383)
+              [1] land_face_y (res://scripts/story/fengxi_tabletop_mirror_review.gd:52)
+              [2] ground_y (res://scripts/story/fengxi_tabletop_mirror_review.gd:89)
+              [3] _build_ground (res://scripts/story/fengxi_tabletop_mirror_review.gd:98)
+              [4] _begin_build (res://scripts/story/fengxi_tabletop_mirror_review.gd:74)
+              [5] build (res://scripts/story/fengxi_tabletop_mirror_review.gd:58)
+              [6] run (res://tests/fengxi_native_rotated_threat_locator_qa.gd:11)
+SCRIPT ERROR: Out of bounds get index '291729' (on base: 'PackedFloat32Array')
+          at: HighMountain.land_face_y (res://scripts/high_mountain.gd:383)
+          GDScript backtrace (most recent call first):
+              [0] land_face_y (res://scripts/high_mountain.gd:383)
+              [1] land_face_y (res://scripts/story/fengxi_tabletop_mirror_review.gd:52)
+              [2] ground_y (res://scripts/story/fengxi_tabletop_mirror_review.gd:89)
+              [3] _build_ground (res://scripts/story/fengxi_tabletop_mirror_review.gd:101)
+              [4] _begin_build (res://scripts/story/fengxi_tabletop_mirror_review.gd:74)
+              [5] build (res://scripts/story/fengxi_tabletop_mirror_review.gd:58)
+              [6] run (res://tests/fengxi_native_rotated_threat_locator_qa.gd:11)
+SCRIPT ERROR: Out of bounds get index '291729' (on base: 'PackedFloat32Array')
+          at: HighMountain.land_face_y (res://scripts/high_mountain.gd:383)
+          GDScript backtrace (most recent call first):
+              [0] land_face_y (res://scripts/high_mountain.gd:383)
+[... repeated native fixture invalid-height errors; full original local compressed log retained ...]
+              [5] build (res://scripts/story/fengxi_tabletop_mirror_review.gd:60)
+              [6] run (res://tests/fengxi_native_rotated_threat_locator_qa.gd:11)
+SCRIPT ERROR: Out of bounds get index '311049' (on base: 'PackedFloat32Array')
+          at: HighMountain.land_face_y (res://scripts/high_mountain.gd:383)
+          GDScript backtrace (most recent call first):
+              [0] land_face_y (res://scripts/high_mountain.gd:383)
+              [1] land_face_y (res://scripts/story/fengxi_tabletop_mirror_review.gd:52)
+              [2] ground_y (res://scripts/story/fengxi_tabletop_mirror_review.gd:89)
+              [3] _from_source (res://scripts/story/fengxi_tabletop_mirror_review.gd:92)
+              [4] _finish_build (res://scripts/story/fengxi_tabletop_mirror_review.gd:86)
+              [5] build (res://scripts/story/fengxi_tabletop_mirror_review.gd:60)
+              [6] run (res://tests/fengxi_native_rotated_threat_locator_qa.gd:11)
+FENGXI ACTUAL CONTACT PASS actual original native copied-city source, detached review
+SCRIPT ERROR: Out of bounds get index '310250' (on base: 'PackedFloat32Array')
+          at: HighMountain.land_face_y (res://scripts/high_mountain.gd:383)
+          GDScript backtrace (most recent call first):
+              [0] land_face_y (res://scripts/high_mountain.gd:383)
+              [1] land_face_y (res://scripts/story/fengxi_tabletop_mirror_review.gd:52)
+              [2] ground_y (res://scripts/story/fengxi_tabletop_mirror_review.gd:89)
+              [3] make_pet (res://tests/fengxi_native_tusk_contact_review_qa.gd:124)
+              [4] run (res://tests/fengxi_native_rotated_threat_locator_qa.gd:15)
+              [5] frames (res://tests/fengxi_native_tusk_contact_review_qa.gd:126)
+FENGXI ACTUAL CONTACT FAIL native real observed phase-relative source footing/lease fits
+FENGXI ACTUAL CONTACT SUMMARY 1/2

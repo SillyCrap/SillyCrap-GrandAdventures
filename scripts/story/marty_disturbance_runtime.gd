@@ -45,6 +45,11 @@ func enable_native_fengxi_review()->bool:
 	mirror.set_physics_process(false)
 	return true
 
+func enable_native_fengxi_battle_review()->bool:
+	if not enable_native_fengxi_review():return false
+	if fengxi.enable_native_battle_review():return true
+	fengxi.stop_review();return false
+
 # Explicit review teardown requires a safe native return first; never
 # destroy an active legitimate alternate room or strand an occupied seat.
 func stop_native_fengxi_review()->bool:
@@ -227,6 +232,10 @@ func _physics_process(dt:float)->void:
 		var age:float=p.power_t-stamp
 		var fresh:bool=is_finite(stamp) and stamp>previous and age>=0. and age<.20
 		if is_instance_valid(fengxi) and fengxi.owns(p):
+			if is_instance_valid(fengxi.battle_runtime) and is_instance_valid(fengxi.battle_runtime.actor):
+				var beast=fengxi.battle_runtime.actor
+				if beast.complete_review:_prompt(p,"Fengxi review seal complete. Return through the tear.")
+				elif beast.yielded:_prompt(p,"Fengxi has yielded. Use your Jade Chrono Talisman nearby.")
 			fengxi.exit_interact(p,fresh);continue
 		if is_instance_valid(mirror) and mirror.owns(p):
 			if mirror.has_battle_owner(p):

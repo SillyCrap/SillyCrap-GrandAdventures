@@ -1,7 +1,7 @@
 extends StaticBody3D
 ## Actual native original Fengxi grounded tusk contact in its detached
-## authentic tabletop city. Explicit local debug fixture only. Not Main,
-## no capture, stabilization, persistent receipt, device or reward.
+## authentic tabletop city. Detached scope or explicitly gated actual
+## native Main review only; no persistent capture receipt/reward.
 const SOURCE="res://assets/models/dimension_capture/beasts/tusker_boar_demon_fengxi/rig/tusker_boar_demon_fengxi_rig.gltf"
 const LIBRARY="res://assets/models/dimension_capture/beasts/tusker_boar_demon_fengxi/motion_review/fengxi_grounded_motion_review.tres"
 const MANIFEST="res://assets/models/dimension_capture/beasts/tusker_boar_demon_fengxi/motion_review/fengxi_review_motion_manifest.json"
@@ -14,6 +14,9 @@ const SURFACE_BIN=.05
 const SURFACE_RADIUS=.045
 const MAX_SWEEP_STEP=.025
 const MAX_HOOF_GAP=.035
+const LIVE_REVIEW="res://scripts/story/fengxi_native_live_battle_review.gd"
+var live_runtime:Node
+var source_native_size:Vector3
 var owner_pet:Pet
 var owner_slot:int=0
 var scope:Node
@@ -68,6 +71,16 @@ var _response_markers:Array[String]=[]
 
 func setup_review(owner_scope:Node,site:Node3D,p:Pet,slot:int,token:RefCounted,verify:Callable,goal:int=2)->bool:
 	if not OS.is_debug_build() or not is_inside_tree() or not is_instance_valid(owner_scope) or owner_scope.get_script()==null or owner_scope.get_script().resource_path=="res://scripts/main.gd" or not is_instance_valid(site) or site.get_script()==null or site.get_script().resource_path!=ROOM or site.CAMPAIGN_MOUNT_READY or not is_instance_valid(site.native_ground) or not is_instance_valid(p) or slot<1 or slot>5 or not is_instance_valid(token) or not verify.is_valid() or goal<1 or goal>10:return false
+	return _setup_body(owner_scope,site,p,slot,token,verify,goal)
+
+# Separate exact runtime authorization. Detached setup above still
+# rejects actual Main, and no public Fengxi campaign gate is changed.
+func setup_live_review(runtime:Node,site:Node3D,p:Pet,slot:int,token:RefCounted)->bool:
+	if not OS.is_debug_build() or not is_inside_tree() or not is_instance_valid(runtime) or runtime.get_script()==null or runtime.get_script().resource_path!=LIVE_REVIEW or not is_instance_valid(runtime.main) or not is_instance_valid(site) or site.get_script()==null or site.get_script().resource_path!=ROOM or site.CAMPAIGN_MOUNT_READY or not is_instance_valid(site.native_ground) or not is_instance_valid(p) or slot<1 or slot>5 or token==null:return false
+	live_runtime=runtime
+	return _setup_body(runtime.main,site,p,slot,token,runtime.verify_native_owner,6)
+
+func _setup_body(owner_scope:Node,site:Node3D,p:Pet,slot:int,token:RefCounted,verify:Callable,goal:int)->bool:
 	remaining_contacts=goal
 	scope=owner_scope;room=site;ground=site.native_ground;owner_pet=p;owner_slot=slot;lease=token;verify_lease=verify
 	if not _authority(p,token) or get_parent()!=room:return false
@@ -89,8 +102,9 @@ func setup_review(owner_scope:Node,site:Node3D,p:Pet,slot:int,token:RefCounted,v
 	if stride!=8 or data[Mesh.ARRAY_INDEX].size()/3!=179823:return false
 	_pose(READY,0.)
 	if not _map_native_surfaces():return false
+	source_native_size=mi.get_aabb().size
 	var floor=_floor_xz(global_position)
-	if floor.is_empty() or not _source_reserve_clear(floor.position,mi.get_aabb().size):return false
+	if floor.is_empty() or not _source_reserve_clear(floor.position,source_native_size):return false
 	global_position=floor.position
 	if not _seat_native_hooves():return false
 	var box=BoxShape3D.new();box.size=Vector3(.74,1.13,1.16)
@@ -126,7 +140,10 @@ func _valid_roles(rows:Variant)->bool:
 
 func _authority(p:Node,token:RefCounted)->bool:
 	if not OS.is_debug_build() or not is_instance_valid(scope) or not is_instance_valid(room) or room.CAMPAIGN_MOUNT_READY or not is_instance_valid(p) or not p is Pet or p!=owner_pet or token!=lease or not verify_lease.is_valid() or not verify_lease.call(p,token):return false
-	if get_parent()!=room or not scope.has_method("player") or scope.get_script()==null or scope.get_script().resource_path=="res://scripts/main.gd" or get_tree().root.get_node_or_null("FengxiNativeReviewScope")!=scope:return false
+	if get_parent()!=room or not scope.has_method("player") or scope.get_script()==null:return false
+	if is_instance_valid(live_runtime):
+		if scope.get_script().resource_path!="res://scripts/main.gd" or get_tree().root.get_node_or_null("Main")!=scope or not live_runtime.authorizes_native_actor(self,p,owner_slot,token):return false
+	elif scope.get_script().resource_path=="res://scripts/main.gd" or get_tree().root.get_node_or_null("FengxiNativeReviewScope")!=scope:return false
 	var pl=scope.player(owner_slot)
 	return pl!=null and pl.pet==p and not pl.remote and not pl.leaving and p.controlled and not p.puppet and not p.fainted and not p.roster_dormant and not p.death_active and p.can_return_to_checkpoint()
 
@@ -225,6 +242,37 @@ func _native_grounded()->bool:
 		if f.is_empty():last_support_gap=INF;return false
 		last_support_gap=maxf(last_support_gap,absf(p.y-f.position.y))
 	return last_support_gap<=MAX_HOOF_GAP
+# Actual live-review native full-yaw body and weighted four-hoof seating
+# for an explicitly visible dimensional reorientation (not locomotion).
+# No hit is associated with this transform and every commit is rechecked.
+func native_heading_for(target:Vector3,base:Vector3)->float:
+	if not is_instance_valid(sk):return NAN
+	var head=sk.find_bone("head")
+	if head<0:return NAN
+	var old=(sk.to_global(sk.get_bone_global_pose(head).origin)-global_position).slide(Vector3.UP)
+	var aim=(target-base).slide(Vector3.UP)
+	if old.length_squared()<.0001 or aim.length_squared()<.0001:return NAN
+	old=old.normalized();aim=aim.normalized()
+	return rotation.y+atan2(old.cross(aim).dot(Vector3.UP),old.dot(aim))
+func native_phase_fit(at:Vector3)->Dictionary:
+	if not is_instance_valid(live_runtime) or not active or motion!="" or yielded or complete_review or not _authority(owner_pet,lease) or not at.is_finite():return {}
+	var local=room.to_local(at);var center=room.to_local(room.native_arena.global_position)
+	if Vector2(local.x-center.x,local.z-center.z).length()>4.6:return {}
+	var f=_floor_xz(at)
+	if f.is_empty() or not _source_reserve_clear(f.position,source_native_size):return {}
+	return {"at":f.position}
+func native_phase_reseat(at:Vector3,yaw:float)->bool:
+	if not is_finite(yaw):return false
+	var fit=native_phase_fit(at)
+	if fit.is_empty():return false
+	var before=global_transform;var old_model=model.position
+	global_position=fit.at;rotation.y=yaw
+	_pose(READY,0.)
+	if not _seat_native_hooves():
+		global_transform=before;model.position=old_model;_native_grounded();return false
+	reset_physics_interpolation()
+	return true
+
 func native_tusk_surfaces()->Dictionary:
 	var out={}
 	for name in tusk_patches:out[name]=_weighted_points(tusk_patches[name])
@@ -321,6 +369,7 @@ func _swept_native_contact(now:Dictionary)->void:
 					if remaining<=0:abort_review()
 					return
 func abort_review()->void:
+	if is_instance_valid(live_runtime) and is_instance_valid(owner_pet):owner_pet.clear_injury_health(HEALTH_SOURCE)
 	if is_in_group("fengxi_native_battle_body_check"):remove_from_group("fengxi_native_battle_body_check")
 	active=false;motion="";contact_open=false;used_contact=false;_previous_surface.clear();_clear_device()
 	collision_layer=0;collision_mask=0
@@ -395,18 +444,21 @@ func _begin_response(role:String)->void:
 		if is_instance_valid(n):n.visible=false
 	_pose(roles[role].clip,0.)
 func _owned_review_device(wallet:Node)->bool:
-	# Explicit detached actual Game fixture only. Existing accepted device
-	# row is examined, never minted or consumed here. Live autoload and
-	# arbitrary fake object are refused; this review cannot alter a wallet.
-	return is_instance_valid(wallet) and not wallet.is_inside_tree() and wallet!=get_tree().root.get_node_or_null("Game") and wallet.get_script()!=null and wallet.get_script().resource_path=="res://scripts/game.gd" and wallet.marty_disturbance.row(owner_slot).stage>0 and wallet.marty_disturbance.row(owner_slot).has_talisman
-func _native_device_reach(p:Pet,wallet:Node)->bool:
-	if not _authority(p,lease) or p.menu_input_blocked or not _owned_review_device(wallet) or not _native_grounded():return false
+	if not is_instance_valid(wallet) or wallet.get_script()==null or wallet.get_script().resource_path!="res://scripts/game.gd":return false
+	if is_instance_valid(live_runtime):
+		# Actual personal entitlement is read only through the exact
+		# current Main review lease; this branch still never writes it.
+		if wallet!=get_tree().root.get_node_or_null("Game") or not _authority(owner_pet,lease):return false
+	elif wallet.is_inside_tree() or wallet==get_tree().root.get_node_or_null("Game"):return false
+	return wallet.marty_disturbance.row(owner_slot).stage>0 and wallet.marty_disturbance.row(owner_slot).has_talisman
+func _native_device_reach(p:Pet,wallet:Node,initial_inventory:=false)->bool:
+	if not _authority(p,lease) or (p.menu_input_blocked and not (initial_inventory and is_instance_valid(live_runtime))) or not _owned_review_device(wallet) or not _native_grounded():return false
 	var head=sk.find_bone("head")
 	if head<0:return false
 	var native_at=sk.to_global(sk.get_bone_global_pose(head).origin)
 	return p.col.global_position.distance_to(native_at)<=DEVICE_REACH and _line_block(p.col.global_position,native_at).is_empty()
-func use_talisman_review(p:Pet,token:RefCounted,wallet:Node)->bool:
-	if not active or not yielded or complete_review or motion!="" or not _authority(p,token) or not _native_device_reach(p,wallet):return false
+func use_talisman_review(p:Pet,token:RefCounted,wallet:Node,initial_inventory:=false)->bool:
+	if not active or not yielded or complete_review or motion!="" or not _authority(p,token) or not _native_device_reach(p,wallet,initial_inventory):return false
 	var pack=load(DEVICE) as PackedScene
 	if pack==null:return false
 	device_visual=pack.instantiate() as Node3D
@@ -415,6 +467,7 @@ func use_talisman_review(p:Pet,token:RefCounted,wallet:Node)->bool:
 		device_visual=null;return false
 	device_visual.name="ActualOriginalFengxiReviewTalisman";room.add_child(device_visual)
 	for body in device_visual.find_children("*","CollisionObject3D",true,false):body.collision_layer=0;body.collision_mask=0
+	if is_instance_valid(live_runtime):room.apply_review_layer(device_visual)
 	device_wallet=wallet;_seal_seen=false;_update_device_visual();_begin_response("stabilize");return true
 func _update_device_visual()->void:
 	if not is_instance_valid(device_visual):return

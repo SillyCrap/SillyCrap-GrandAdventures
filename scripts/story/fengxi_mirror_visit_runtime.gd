@@ -27,6 +27,7 @@ var main:Node
 var surface:Node
 var room:Node3D
 var review=false
+var battle_runtime:Node
 var prepared=false
 var preparing=false
 var active:Dictionary={}
@@ -45,6 +46,13 @@ func setup(owner:Node,source:Node)->Node:
 func enable_native_review()->bool:
 	if not OS.is_debug_build() or not _local_session() or not active.is_empty():return false
 	review=true;return true
+
+func enable_native_battle_review()->bool:
+	if not review or not visit_available() or not active.is_empty() or is_instance_valid(battle_runtime):return false
+	var source=load("res://scripts/story/fengxi_native_live_battle_review.gd") as Script
+	if source==null:return false
+	battle_runtime=source.new().setup(self);add_child(battle_runtime)
+	return true
 
 # Native developer review only, no public Fengxi campaign entry.
 func visit_available()->bool:return review and _local_session() and not SITE.CAMPAIGN_MOUNT_READY
@@ -72,7 +80,7 @@ func use_near(p:Pet)->bool:
 	return owns(p) or (is_instance_valid(trace) and trace_at.is_finite() and p.global_position.distance_to(trace_at)<2.6)
 
 func use(p:Pet,slot:int)->String:
-	if owns(p):return "talisman_dormant"
+	if owns(p):return battle_runtime.use(p,slot) if is_instance_valid(battle_runtime) else "talisman_dormant"
 	if not visit_available() or not _reported(slot) or _other_realm_active():return "unavailable"
 	if not _trace_supported() or not surface._near(p,trace_at,2.6):return "not_near_tear"
 	return "ok" if activate_device(p,slot,trace_at) else "talisman_dormant"
@@ -125,6 +133,7 @@ func _prewarm()->void:
 ## returning to an offline resident local adventure later.
 func prepare_network()->bool:
 	if not active.is_empty() or preparing:return false
+	if is_instance_valid(battle_runtime):battle_runtime.clear();battle_runtime.queue_free();battle_runtime=null
 	if is_instance_valid(room):
 		room.get_parent().remove_child(room);room.queue_free()
 	room=null;prepared=false;_prewarm_attempted=false
@@ -270,6 +279,7 @@ func _camera_restore()->void:
 		if cam.far==420.:cam.far=active.far
 
 func _clear()->void:
+	if is_instance_valid(battle_runtime):battle_runtime.clear()
 	_camera_restore()
 	var p=active.get("actor")
 	if is_instance_valid(p):
@@ -325,6 +335,7 @@ func _physics_process(dt:float)->void:
 	if _phase=="":
 		if p.global_position.distance_to(REVIEW_ORIGIN)>260.:
 			_clear()
+		elif is_instance_valid(battle_runtime):battle_runtime.tick(p,dt)
 		return
 	var before=_transition_age;_transition_age+=dt
 	var front=clampf(_transition_age/.22,0.,1.);var back=1.-clampf((_transition_age-.22)/.35,0.,1.)
@@ -345,3 +356,4 @@ func _physics_process(dt:float)->void:
 		if _phase=="exit":_clear()
 		else:
 			_phase=""
+			if is_instance_valid(battle_runtime) and not battle_runtime.mount(p):_kettle(p)
