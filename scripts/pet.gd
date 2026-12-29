@@ -1986,6 +1986,12 @@ func _moves(inp: Dictionary, on_floor: bool, dt: float) -> void:
 			var niu:=get_tree().get_first_node_in_group("niu_native_battle_body_check")
 			var fengxi:=get_tree().get_first_node_in_group("fengxi_native_battle_body_check")
 			var deliberate_check:bool=(is_instance_valid(director) and director.can_body_check(self)) or (is_instance_valid(gate) and gate.can_body_check(self)) or (is_instance_valid(niu) and niu.can_body_check(self)) or (is_instance_valid(fengxi) and fengxi.can_body_check(self))
+			# Detached Xianhe native contact lab only; no public realm or
+			# generalized world activation. Its actor validates exact owner lease.
+			if OS.is_debug_build() and get_tree().root.get_node_or_null("Main")==null:
+				var crane:=get_tree().get_first_node_in_group("xianhe_native_incoming_review_body_check")
+				if is_instance_valid(crane) and crane.get_script()!=null and crane.get_script().resource_path=="res://scripts/story/xianhe_native_incoming_review.gd":
+					deliberate_check=deliberate_check or crane.can_body_check(self)
 			if inp.action and not inp.interact and model.swig <= 0. and power_t >= _slug_ready and deliberate_check:
 				_slug_ready = power_t + .68
 				_snow_ram_begin("slug_check")
