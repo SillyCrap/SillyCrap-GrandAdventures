@@ -1,0 +1,28 @@
+# Shadow-Wing Crane Xianhe — independent original native suspended combat motion review
+
+Owner workbook identifies Xianhe → **Bridge**, but the intended original physical crossing remains unconfirmed (High Lake is a leading candidate only). The registry and all original locations/terrain/masters are untouched. This stage is original source-rig authored motion preparation only: no selected Bridge, grounded gait, actual flight locomotion, body-hit adapter, campaign actor, checkpoint, capture, personal receipt, reward, unlock, Tarot or Doc conversion. It does not change either proven resident-local Niuhu/Fengxi encounter.
+
+Exact direct canonical source `shadow_wing_crane_xianhe/rig/shadow_wing_crane_xianhe_motion.gltf` remains unchanged (Git blob `cdac21e027eff936efea6ca297119a84cc8a0831`, SHA256 `3c680ff5b75699e0f74175aad49bb22e18a77f5cf3275c5303c0debfba60b54d`). Original `..._rig.gltf` unchanged Git blob `bf19456c2561d93fa6b19156445dfbbf311d8fbf`; original capture location registry unchanged `ca0730ee2c9512921d59693b5d89250b558be039`. Source original four distinct clips remain: Idle Watchful Breath, Wing and Feather Preview, Watchful Neck Scan, Suspended Wingbeat. Native exact original 45 joints, eight vertex influences, 179,795 indexed triangles. Original source geometry, texture, weights, bind poses, animation master unchanged. This bird has asymmetric bent/hanging talons; this is not a manufactured ground gait.
+
+New native independent `AnimationLibrary` derivative `xianhe_hover_combat_motion_review.tres` (SHA256 `f2f48cf0e4fa0f95134739d17f68b3b29536f7851b268359212b3e6a3462452c`) created from actual original idle starting pose, exact source 40 optimized imported track paths per clip. Five newly authored controlled native curves, not duplicated/relabelled previews; ordered native marker manifest:
+
+| Native role | Authored source duration | Visual anatomy |
+| --- | ---: | --- |
+| Suspended Beak Lunge Study | 1.36 s | Compresses S-neck modestly, physically weighted visible forward beak thrust; brief original-root 1–2cm advance, not world travel. |
+| Left Wing Rake Study | 1.55 s | Original left primary wing distinctly winds up and sweeps, right counterbalances; actual asymmetric source vertices. |
+| Suspended Recoil Study | .90 s | Restrained backward neck recoil and native head yaw with weighted independent head deformation relative to original hanging talons. |
+| Yielding Long-Neck Bow Study | 1.50 s | Weighted head lowers, wings fold modestly, exact suspended yield terminal pose. |
+| Suspended Talisman Breath Study | 1.40 s | Distinct continuous settled yield and breathing marker sequence. No device mount or actual capture granted. |
+
+## Actual native audit (Godot 4.8)
+
+Final native author and dense weighted audit **27/27, both exit0, clean with no warnings/errors**. Exact generated library is byte-identical to the prior actual 27/27 motion derivative after cleanup-only harness improvement. Real imported weighted native cohorts: beak 8,333, left wing 41,164, right wing 38,467, hanging left talon 1,865/right 1,760, weighted head silhouette 57,678. All 533,268 qualifying native original weighted triangle edges (source baseline max 1.0132, zero severe) across 91 distinct authored phase samples, including every authored marker. Zero edges above 1.6 throughout accepted derivative. Actual native motion:
+
+- Beak 20 phases, max strain 1.412054; weighted visible windup-to-contact 95th-percentile 0.177127m, real mean forward advance 0.057964m along actual original beak direction (+Z). Suspended talon planar drift at most 0.01651m.
+- Wing 20 phases, max strain 1.332254; weighted left sweep 0.233562m, independent right counterbalance 0.066140m, native talon planar drift at most 0.01908m.
+- Recoil 17 phases, max strain 1.535323; actual visible weighted head 0.053055m, independent deformation after subtracting actual weighted suspended talon body movement 0.037945m, suspended body displacement approx (0.000112,0.012002,-0.012999). No rigid whole-body-only fake recoil.
+- Yield and stabilization 17 phases each; max strain 1.281942, actual weighted head vertical lower 0.042651m and visible silhouette 0.110485m. Actual original idle starts/recoveries and exact yield/stabilization beginning/end match native source within 0.003m. No source model or ground locomotion claim.
+
+First derivative was rejected, despite visible source motion: actual native beak negative windup max1.963 with 45 edges >1.6, negative recoil max2.045 with 73 edges >1.6 (25/27 exit1). The real source negative flex was adjusted, positive source thrust preserved/improved, source raw preflight used only to choose a refinement with independent actual relative recoil threshold >0.035m. Rejected raw derivative SHA256 `42daa96f83ac142ae40673d76715582e18ea0ab41766c9cb9a39a4ec095fa11b` and rejected author SHA256 `91746b4f94449b5efec8a476eedbec5aa804371ac8ab01b8137e61998abb2864` archived privately, not staged as an unusable source asset. First rejected native log SHA256 `fddfb455d1c68a56c59159a0d672553611627bc9138a867f1aed460b4060a1bd`. Prior refined native 27/27 exit0 had an engine shutdown resource warning; retained raw. Final cleanup-only harness releases AnimationPlayer/library/clip, queues model free and returns stack before deferred quit; same byte-exact derivative, actual native author and 27/27 weighted clean retake.
+
+No player contact, flying actor movement, Bridge appointment or persistent quest activation demonstrated here. Separate detached source-native weighted contact review is the next gate, then actual owner-confirmed original site, real mirror location/return, native campaign and device/receipt authorization if approved. No new release or physical render/performance claim.
