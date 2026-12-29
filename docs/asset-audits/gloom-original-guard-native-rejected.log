@@ -1,0 +1,7 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+GLOOM GUARD exact arrival=(307.9648, -194.5, -338.4527) dock end=(304.02, -194.72, -337.535) target=(303.6, -194.7, -336.8) native parked wagon=(306.8, -194.5, -340.2)
+GLOOM GUARD BODY 0.89999997615814x0.94499999284744 start=(65, 39) target=(30, 52) source blockers={ "UpperGloomApproachGuardSupport": 719, "@StaticBody3D@180": 71, "UpperGloomApproachSolidRamp": 33, "RollingOreWagon": 325, "SecretRailPlatform": 63 } valid=851
+GLOOM GUARD GRAPH body=0.89999997615814 reached=112 route length=0 route=[]
+GLOOM GUARD BODY 1.10000002384186x1.30499994754791 start=(64, 38) target=(30, 52) source blockers={ "UpperGloomApproachGuardSupport": 857, "@StaticBody3D@180": 92, "UpperGloomApproachSolidRamp": 33, "RollingOreWagon": 401, "SecretRailPlatform": 84 } valid=695
+GLOOM GUARD GRAPH body=1.10000002384186 reached=80 route length=0 route=[]

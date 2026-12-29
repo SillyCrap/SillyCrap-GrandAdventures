@@ -157,6 +157,12 @@ func catwalk(tag:String,pts:PackedVector3Array,width:float,bridge:=false,guard:=
 		if guard:
 			for k:float in [-1.,1.]:
 				if tag=="LanternLedge" and k>0.0 and a.z>-5.4 and a.z<1.7: continue
+				# The original Caldera Secret Rail connector meets the end of
+				# this east-side guard across its last three 0.60m samples.
+				# These are fully above the original 2.64m connector deck,
+				# so leave its native station opening; keep all other guards.
+				# One branch controls both visible timber and collision faces.
+				if tag=="UpperGloomApproach" and k>0.0 and i>=pts.size()-4: continue
 				var rail_a:=a+previous*w*k
 				var rail_b:=b+next*w*k
 				quad(rails,rail_a,rail_b,rail_a+Vector3.UP*.95,rail_b+Vector3.UP*.95)
