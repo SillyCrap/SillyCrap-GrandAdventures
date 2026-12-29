@@ -1992,6 +1992,14 @@ func _moves(inp: Dictionary, on_floor: bool, dt: float) -> void:
 				var crane:=get_tree().get_first_node_in_group("xianhe_native_incoming_review_body_check")
 				if is_instance_valid(crane) and crane.get_script()!=null and crane.get_script().resource_path=="res://scripts/story/xianhe_native_incoming_review.gd":
 					deliberate_check=deliberate_check or crane.can_body_check(self)
+				# Detached original Yang ram review only; exact source and live owner lease.
+				var ram:=get_tree().get_first_node_in_group("yang_native_incoming_review_body_check")
+				if is_instance_valid(ram) and ram.get_script()!=null and ram.get_script().resource_path=="res://scripts/story/yang_native_incoming_review.gd":
+					deliberate_check=deliberate_check or ram.can_body_check(self)
+				# Detached original Huli fox review only; exact source and live owner lease.
+				var fox:=get_tree().get_first_node_in_group("huli_native_incoming_review_body_check")
+				if is_instance_valid(fox) and fox.get_script()!=null and fox.get_script().resource_path=="res://scripts/story/huli_native_incoming_review.gd":
+					deliberate_check=deliberate_check or fox.can_body_check(self)
 			if inp.action and not inp.interact and model.swig <= 0. and power_t >= _slug_ready and deliberate_check:
 				_slug_ready = power_t + .68
 				_snow_ram_begin("slug_check")

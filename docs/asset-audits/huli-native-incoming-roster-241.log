@@ -1,0 +1,556 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+HULI ACTUAL START stiffles
+HULI ORIGINAL PAW COHORT fore.L 753
+HULI ORIGINAL PAW SOLE fore.L min -0.57004463672638 count 9
+HULI ORIGINAL PAW COHORT fore.R 1727
+HULI ORIGINAL PAW SOLE fore.R min -0.94841957092285 count 6
+HULI ORIGINAL PAW COHORT hind.L 1063
+HULI ORIGINAL PAW SOLE hind.L min -0.6421520113945 count 85
+HULI ORIGINAL PAW COHORT hind.R 1034
+HULI ORIGINAL PAW SOLE hind.R min -0.65328270196915 count 32
+HULI ORIGINAL SOURCE CONTACTS 65 690 209
+HULI NATIVE ORIGINAL NONPLANAR PAWS { "fore.L": -0.57004463672638, "fore.R": -0.94841957092285, "hind.L": -0.6421520113945, "hind.R": -0.65328270196915 } weighted complete source base min -0.95098465681076 envelope 1759 minimum actual stationary gap 0.18000000715256
+HULI INCOMING ACTUAL SOURCE COHORT fore.L_paw_claw 753
+HULI INCOMING ACTUAL SOURCE COHORT fore.L_lower 586
+HULI INCOMING ACTUAL SOURCE COHORT fore.R_paw_claw 1727
+HULI INCOMING ACTUAL SOURCE COHORT fore.R_lower 203
+HULI INCOMING ACTUAL SOURCE COHORT hind.L_paw_claw 1063
+HULI INCOMING ACTUAL SOURCE COHORT hind.L_lower 1104
+HULI INCOMING ACTUAL SOURCE COHORT hind.R_paw_claw 1034
+HULI INCOMING ACTUAL SOURCE COHORT hind.R_lower 2184
+XIANHE NATIVE CONTACT PASS stiffles real weighted vulnerable source and actual owner lease
+HULI ACTUAL RECEIVER COUNT 310
+XIANHE NATIVE CONTACT PASS stiffles actual original native controllable hero
+XIANHE NATIVE CONTACT PASS stiffles stale/non-contact epoch denied
+XIANHE NATIVE CONTACT PASS stiffles device is premature before actual yield
+XIANHE NATIVE CONTACT PASS actual unrelated mapped Larry contacts genuine weighted native receiver, no owner progress
+XIANHE NATIVE CONTACT PASS actual passive rig leaves private native receiver route
+XIANHE NATIVE CONTACT PASS actual source jaw attack begins before owner controlled charge
+HULI ACTUAL ROSTER TRACE stiffles tick 0 gap 2.80014801025391 kind  clip  pos (0.026261, 0.000927, 2.787802)
+HULI ACTUAL ROSTER stiffles actual kind charge epoch 1 receiver fore.R_paw_claw weighted point (0.090765, 0.181786, 0.729915)
+XIANHE NATIVE CONTACT PASS actual mapped owner charge interrupts genuine high source jaw, closes old contact
+XIANHE NATIVE CONTACT PASS stiffles first genuine mapped native move intersects actual source receiver
+XIANHE NATIVE CONTACT PASS stiffles exact own move starts genuine source recoil
+XIANHE NATIVE CONTACT PASS stiffles duplicate actual epoch denied
+XIANHE NATIVE CONTACT PASS stiffles exact native recoil markers
+HULI ACTUAL ROSTER TRACE stiffles tick 0 gap 2.76762175559998 kind charge clip  pos (0.000248, 0.000927, 2.7554)
+HULI ACTUAL ROSTER stiffles actual kind charge epoch 2 receiver fore.R_paw_claw weighted point (0.086777, 0.183445, 0.726437)
+XIANHE NATIVE CONTACT PASS stiffles second distinct actual mapped move
+XIANHE NATIVE CONTACT PASS stiffles actual second native move starts genuine yielding bow
+XIANHE NATIVE CONTACT PASS stiffles exact native yield markers, no arbitrary capture
+XIANHE NATIVE CONTACT PASS stiffles actual owner physically approaches source head
+XIANHE NATIVE CONTACT PASS stiffles live wallet/wrong lease denied
+XIANHE NATIVE CONTACT PASS stiffles actual detached owner without device denied
+XIANHE NATIVE CONTACT PASS genuine mapped native owner retreats out of device reach, cancels without capture
+XIANHE NATIVE CONTACT PASS actual detached entitlement revocation cancels before seal
+XIANHE NATIVE CONTACT PASS actual owner returns from native cancellation with restored detached device
+XIANHE NATIVE CONTACT PASS stiffles personally held original device actual scene visible
+XIANHE NATIVE CONTACT PASS stiffles native last marker without any granted capture
+XIANHE NATIVE CONTACT PASS stiffles no duplicate device completion
+XIANHE NATIVE CONTACT PASS stiffles no actual live wallet/checkpoint effects
+HULI ACTUAL START larry
+HULI ORIGINAL PAW COHORT fore.L 753
+HULI ORIGINAL PAW SOLE fore.L min -0.57004463672638 count 9
+HULI ORIGINAL PAW COHORT fore.R 1727
+HULI ORIGINAL PAW SOLE fore.R min -0.94841957092285 count 6
+HULI ORIGINAL PAW COHORT hind.L 1063
+HULI ORIGINAL PAW SOLE hind.L min -0.6421520113945 count 85
+HULI ORIGINAL PAW COHORT hind.R 1034
+HULI ORIGINAL PAW SOLE hind.R min -0.65328270196915 count 32
+HULI ORIGINAL SOURCE CONTACTS 65 690 209
+HULI NATIVE ORIGINAL NONPLANAR PAWS { "fore.L": -0.57004463672638, "fore.R": -0.94841957092285, "hind.L": -0.6421520113945, "hind.R": -0.65328270196915 } weighted complete source base min -0.95098465681076 envelope 1759 minimum actual stationary gap 0.18000000715256
+HULI INCOMING ACTUAL SOURCE COHORT fore.L_paw_claw 753
+HULI INCOMING ACTUAL SOURCE COHORT fore.L_lower 586
+HULI INCOMING ACTUAL SOURCE COHORT fore.R_paw_claw 1727
+HULI INCOMING ACTUAL SOURCE COHORT fore.R_lower 203
+HULI INCOMING ACTUAL SOURCE COHORT hind.L_paw_claw 1063
+HULI INCOMING ACTUAL SOURCE COHORT hind.L_lower 1104
+HULI INCOMING ACTUAL SOURCE COHORT hind.R_paw_claw 1034
+HULI INCOMING ACTUAL SOURCE COHORT hind.R_lower 2184
+XIANHE NATIVE CONTACT PASS larry real weighted vulnerable source and actual owner lease
+HULI ACTUAL RECEIVER COUNT 310
+XIANHE NATIVE CONTACT PASS larry actual original native controllable hero
+XIANHE NATIVE CONTACT PASS larry stale/non-contact epoch denied
+XIANHE NATIVE CONTACT PASS larry device is premature before actual yield
+HULI ACTUAL ROSTER TRACE larry tick 0 gap 2.83143782615662 kind scoot clip  pos (0.0, 0.000927, 2.816438)
+HULI ACTUAL ROSTER larry actual kind scoot epoch 1 receiver fore.R_paw_claw weighted point (0.086777, 0.183445, 0.726437)
+XIANHE NATIVE CONTACT PASS larry first genuine mapped native move intersects actual source receiver
+XIANHE NATIVE CONTACT PASS larry exact own move starts genuine source recoil
+XIANHE NATIVE CONTACT PASS larry duplicate actual epoch denied
+XIANHE NATIVE CONTACT PASS larry exact native recoil markers
+HULI ACTUAL ROSTER TRACE larry tick 0 gap 2.76955270767212 kind scoot clip  pos (0.0, 0.000927, 2.754553)
+HULI ACTUAL ROSTER larry actual kind scoot epoch 2 receiver fore.R_paw_claw weighted point (0.086777, 0.183445, 0.726437)
+XIANHE NATIVE CONTACT PASS larry second distinct actual mapped move
+XIANHE NATIVE CONTACT PASS larry actual second native move starts genuine yielding bow
+XIANHE NATIVE CONTACT PASS larry exact native yield markers, no arbitrary capture
+XIANHE NATIVE CONTACT PASS larry actual owner physically approaches source head
+XIANHE NATIVE CONTACT PASS larry live wallet/wrong lease denied
+XIANHE NATIVE CONTACT PASS larry actual detached owner without device denied
+XIANHE NATIVE CONTACT PASS larry personally held original device actual scene visible
+XIANHE NATIVE CONTACT PASS larry native last marker without any granted capture
+XIANHE NATIVE CONTACT PASS larry no duplicate device completion
+XIANHE NATIVE CONTACT PASS larry no actual live wallet/checkpoint effects
+HULI ACTUAL START carl
+HULI ORIGINAL PAW COHORT fore.L 753
+HULI ORIGINAL PAW SOLE fore.L min -0.57004463672638 count 9
+HULI ORIGINAL PAW COHORT fore.R 1727
+HULI ORIGINAL PAW SOLE fore.R min -0.94841957092285 count 6
+HULI ORIGINAL PAW COHORT hind.L 1063
+HULI ORIGINAL PAW SOLE hind.L min -0.6421520113945 count 85
+HULI ORIGINAL PAW COHORT hind.R 1034
+HULI ORIGINAL PAW SOLE hind.R min -0.65328270196915 count 32
+HULI ORIGINAL SOURCE CONTACTS 65 690 209
+HULI NATIVE ORIGINAL NONPLANAR PAWS { "fore.L": -0.57004463672638, "fore.R": -0.94841957092285, "hind.L": -0.6421520113945, "hind.R": -0.65328270196915 } weighted complete source base min -0.95098465681076 envelope 1759 minimum actual stationary gap 0.18000000715256
+HULI INCOMING ACTUAL SOURCE COHORT fore.L_paw_claw 753
+HULI INCOMING ACTUAL SOURCE COHORT fore.L_lower 586
+HULI INCOMING ACTUAL SOURCE COHORT fore.R_paw_claw 1727
+HULI INCOMING ACTUAL SOURCE COHORT fore.R_lower 203
+HULI INCOMING ACTUAL SOURCE COHORT hind.L_paw_claw 1063
+HULI INCOMING ACTUAL SOURCE COHORT hind.L_lower 1104
+HULI INCOMING ACTUAL SOURCE COHORT hind.R_paw_claw 1034
+HULI INCOMING ACTUAL SOURCE COHORT hind.R_lower 2184
+XIANHE NATIVE CONTACT PASS carl real weighted vulnerable source and actual owner lease
+HULI ACTUAL RECEIVER COUNT 310
+XIANHE NATIVE CONTACT PASS carl actual original native controllable hero
+XIANHE NATIVE CONTACT PASS carl stale/non-contact epoch denied
+XIANHE NATIVE CONTACT PASS carl device is premature before actual yield
+HULI ACTUAL ROSTER TRACE carl tick 0 gap 1.35040187835693 kind  clip  pos (0.0, 0.000927, 1.362902)
+HULI ACTUAL ROSTER carl actual kind roster epoch 1 receiver fore.L_lower weighted point (0.288444, 0.788511, 0.389541)
+XIANHE NATIVE CONTACT PASS carl first genuine mapped native move intersects actual source receiver
+XIANHE NATIVE CONTACT PASS carl exact own move starts genuine source recoil
+XIANHE NATIVE CONTACT PASS carl duplicate actual epoch denied
+XIANHE NATIVE CONTACT PASS carl exact native recoil markers
+HULI ACTUAL ROSTER TRACE carl tick 0 gap 1.34845721721649 kind roster clip moves/double_buck pos (0.0, 0.000927, 1.360957)
+HULI ACTUAL ROSTER carl actual kind roster epoch 2 receiver fore.L_lower weighted point (0.288444, 0.788511, 0.389541)
+XIANHE NATIVE CONTACT PASS carl second distinct actual mapped move
+XIANHE NATIVE CONTACT PASS carl actual second native move starts genuine yielding bow
+XIANHE NATIVE CONTACT PASS carl exact native yield markers, no arbitrary capture
+XIANHE NATIVE CONTACT PASS carl actual owner physically approaches source head
+XIANHE NATIVE CONTACT PASS carl live wallet/wrong lease denied
+XIANHE NATIVE CONTACT PASS carl actual detached owner without device denied
+XIANHE NATIVE CONTACT PASS carl personally held original device actual scene visible
+XIANHE NATIVE CONTACT PASS carl native last marker without any granted capture
+XIANHE NATIVE CONTACT PASS carl no duplicate device completion
+XIANHE NATIVE CONTACT PASS carl no actual live wallet/checkpoint effects
+HULI ACTUAL START belton
+HULI ORIGINAL PAW COHORT fore.L 753
+HULI ORIGINAL PAW SOLE fore.L min -0.57004463672638 count 9
+HULI ORIGINAL PAW COHORT fore.R 1727
+HULI ORIGINAL PAW SOLE fore.R min -0.94841957092285 count 6
+HULI ORIGINAL PAW COHORT hind.L 1063
+HULI ORIGINAL PAW SOLE hind.L min -0.6421520113945 count 85
+HULI ORIGINAL PAW COHORT hind.R 1034
+HULI ORIGINAL PAW SOLE hind.R min -0.65328270196915 count 32
+HULI ORIGINAL SOURCE CONTACTS 65 690 209
+HULI NATIVE ORIGINAL NONPLANAR PAWS { "fore.L": -0.57004463672638, "fore.R": -0.94841957092285, "hind.L": -0.6421520113945, "hind.R": -0.65328270196915 } weighted complete source base min -0.95098465681076 envelope 1759 minimum actual stationary gap 0.18000000715256
+HULI INCOMING ACTUAL SOURCE COHORT fore.L_paw_claw 753
+HULI INCOMING ACTUAL SOURCE COHORT fore.L_lower 586
+HULI INCOMING ACTUAL SOURCE COHORT fore.R_paw_claw 1727
+HULI INCOMING ACTUAL SOURCE COHORT fore.R_lower 203
+HULI INCOMING ACTUAL SOURCE COHORT hind.L_paw_claw 1063
+HULI INCOMING ACTUAL SOURCE COHORT hind.L_lower 1104
+HULI INCOMING ACTUAL SOURCE COHORT hind.R_paw_claw 1034
+HULI INCOMING ACTUAL SOURCE COHORT hind.R_lower 2184
+XIANHE NATIVE CONTACT PASS belton real weighted vulnerable source and actual owner lease
+HULI ACTUAL RECEIVER COUNT 310
+XIANHE NATIVE CONTACT PASS belton actual original native controllable hero
+XIANHE NATIVE CONTACT PASS belton stale/non-contact epoch denied
+XIANHE NATIVE CONTACT PASS belton device is premature before actual yield
+HULI ACTUAL ROSTER TRACE belton tick 0 gap 1.3477303981781 kind roster clip moves/rising_cross pos (0.0, 0.000927, 1.34773)
+HULI ACTUAL ROSTER belton actual kind roster epoch 1 receiver fore.L_lower weighted point (0.288444, 0.788511, 0.389541)
+XIANHE NATIVE CONTACT PASS belton first genuine mapped native move intersects actual source receiver
+XIANHE NATIVE CONTACT PASS belton exact own move starts genuine source recoil
+XIANHE NATIVE CONTACT PASS belton duplicate actual epoch denied
+XIANHE NATIVE CONTACT PASS belton exact native recoil markers
+HULI ACTUAL ROSTER TRACE belton tick 0 gap 1.28564119338989 kind roster clip moves/rising_cross pos (0.0, 0.000913, 1.285641)
+HULI ACTUAL ROSTER belton actual kind roster epoch 2 receiver fore.L_lower weighted point (0.288444, 0.788511, 0.389541)
+XIANHE NATIVE CONTACT PASS belton second distinct actual mapped move
+XIANHE NATIVE CONTACT PASS belton actual second native move starts genuine yielding bow
+XIANHE NATIVE CONTACT PASS belton exact native yield markers, no arbitrary capture
+XIANHE NATIVE CONTACT PASS belton actual owner physically approaches source head
+XIANHE NATIVE CONTACT PASS belton live wallet/wrong lease denied
+XIANHE NATIVE CONTACT PASS belton actual detached owner without device denied
+XIANHE NATIVE CONTACT PASS belton personally held original device actual scene visible
+XIANHE NATIVE CONTACT PASS belton native last marker without any granted capture
+XIANHE NATIVE CONTACT PASS belton no duplicate device completion
+XIANHE NATIVE CONTACT PASS belton no actual live wallet/checkpoint effects
+HULI ACTUAL START alf
+HULI ORIGINAL PAW COHORT fore.L 753
+HULI ORIGINAL PAW SOLE fore.L min -0.57004463672638 count 9
+HULI ORIGINAL PAW COHORT fore.R 1727
+HULI ORIGINAL PAW SOLE fore.R min -0.94841957092285 count 6
+HULI ORIGINAL PAW COHORT hind.L 1063
+HULI ORIGINAL PAW SOLE hind.L min -0.6421520113945 count 85
+HULI ORIGINAL PAW COHORT hind.R 1034
+HULI ORIGINAL PAW SOLE hind.R min -0.65328270196915 count 32
+HULI ORIGINAL SOURCE CONTACTS 65 690 209
+HULI NATIVE ORIGINAL NONPLANAR PAWS { "fore.L": -0.57004463672638, "fore.R": -0.94841957092285, "hind.L": -0.6421520113945, "hind.R": -0.65328270196915 } weighted complete source base min -0.95098465681076 envelope 1759 minimum actual stationary gap 0.18000000715256
+HULI INCOMING ACTUAL SOURCE COHORT fore.L_paw_claw 753
+HULI INCOMING ACTUAL SOURCE COHORT fore.L_lower 586
+HULI INCOMING ACTUAL SOURCE COHORT fore.R_paw_claw 1727
+HULI INCOMING ACTUAL SOURCE COHORT fore.R_lower 203
+HULI INCOMING ACTUAL SOURCE COHORT hind.L_paw_claw 1063
+HULI INCOMING ACTUAL SOURCE COHORT hind.L_lower 1104
+HULI INCOMING ACTUAL SOURCE COHORT hind.R_paw_claw 1034
+HULI INCOMING ACTUAL SOURCE COHORT hind.R_lower 2184
+XIANHE NATIVE CONTACT PASS alf real weighted vulnerable source and actual owner lease
+HULI ACTUAL RECEIVER COUNT 310
+XIANHE NATIVE CONTACT PASS alf actual original native controllable hero
+XIANHE NATIVE CONTACT PASS alf stale/non-contact epoch denied
+XIANHE NATIVE CONTACT PASS alf device is premature before actual yield
+HULI ACTUAL ROSTER TRACE alf tick 0 gap 1.35040187835693 kind roster clip moves/parting_hoof pos (0.0, 0.000927, 1.337902)
+HULI ACTUAL ROSTER alf actual kind roster epoch 1 receiver fore.R_paw_claw weighted point (0.042385, 0.411991, 0.652989)
+XIANHE NATIVE CONTACT PASS alf first genuine mapped native move intersects actual source receiver
+XIANHE NATIVE CONTACT PASS alf exact own move starts genuine source recoil
+XIANHE NATIVE CONTACT PASS alf duplicate actual epoch denied
+XIANHE NATIVE CONTACT PASS alf exact native recoil markers
+HULI ACTUAL ROSTER TRACE alf tick 0 gap 1.29147601127625 kind roster clip moves/parting_hoof pos (0.0, 0.000927, 1.278976)
+HULI ACTUAL ROSTER alf actual kind roster epoch 2 receiver fore.R_paw_claw weighted point (0.042385, 0.411991, 0.652989)
+XIANHE NATIVE CONTACT PASS alf second distinct actual mapped move
+XIANHE NATIVE CONTACT PASS alf actual second native move starts genuine yielding bow
+XIANHE NATIVE CONTACT PASS alf exact native yield markers, no arbitrary capture
+XIANHE NATIVE CONTACT PASS alf actual owner physically approaches source head
+XIANHE NATIVE CONTACT PASS alf live wallet/wrong lease denied
+XIANHE NATIVE CONTACT PASS alf actual detached owner without device denied
+XIANHE NATIVE CONTACT PASS alf personally held original device actual scene visible
+XIANHE NATIVE CONTACT PASS alf native last marker without any granted capture
+XIANHE NATIVE CONTACT PASS alf no duplicate device completion
+XIANHE NATIVE CONTACT PASS alf no actual live wallet/checkpoint effects
+HULI ACTUAL START casey
+HULI ORIGINAL PAW COHORT fore.L 753
+HULI ORIGINAL PAW SOLE fore.L min -0.57004463672638 count 9
+HULI ORIGINAL PAW COHORT fore.R 1727
+HULI ORIGINAL PAW SOLE fore.R min -0.94841957092285 count 6
+HULI ORIGINAL PAW COHORT hind.L 1063
+HULI ORIGINAL PAW SOLE hind.L min -0.6421520113945 count 85
+HULI ORIGINAL PAW COHORT hind.R 1034
+HULI ORIGINAL PAW SOLE hind.R min -0.65328270196915 count 32
+HULI ORIGINAL SOURCE CONTACTS 65 690 209
+HULI NATIVE ORIGINAL NONPLANAR PAWS { "fore.L": -0.57004463672638, "fore.R": -0.94841957092285, "hind.L": -0.6421520113945, "hind.R": -0.65328270196915 } weighted complete source base min -0.95098465681076 envelope 1759 minimum actual stationary gap 0.18000000715256
+HULI INCOMING ACTUAL SOURCE COHORT fore.L_paw_claw 753
+HULI INCOMING ACTUAL SOURCE COHORT fore.L_lower 586
+HULI INCOMING ACTUAL SOURCE COHORT fore.R_paw_claw 1727
+HULI INCOMING ACTUAL SOURCE COHORT fore.R_lower 203
+HULI INCOMING ACTUAL SOURCE COHORT hind.L_paw_claw 1063
+HULI INCOMING ACTUAL SOURCE COHORT hind.L_lower 1104
+HULI INCOMING ACTUAL SOURCE COHORT hind.R_paw_claw 1034
+HULI INCOMING ACTUAL SOURCE COHORT hind.R_lower 2184
+XIANHE NATIVE CONTACT PASS casey real weighted vulnerable source and actual owner lease
+HULI ACTUAL RECEIVER COUNT 310
+XIANHE NATIVE CONTACT PASS casey actual original native controllable hero
+XIANHE NATIVE CONTACT PASS casey stale/non-contact epoch denied
+XIANHE NATIVE CONTACT PASS casey device is premature before actual yield
+HULI ACTUAL ROSTER TRACE casey tick 0 gap 1.35040199756622 kind bottle clip  pos (0.0, 0.000927, 1.337902)
+HULI ACTUAL ROSTER casey actual kind bottle epoch 1 receiver tail_right_low weighted point (0.559409, 0.996394, -0.000948)
+XIANHE NATIVE CONTACT PASS casey first genuine mapped native move intersects actual source receiver
+XIANHE NATIVE CONTACT PASS casey exact own move starts genuine source recoil
+XIANHE NATIVE CONTACT PASS casey duplicate actual epoch denied
+XIANHE NATIVE CONTACT PASS casey exact native recoil markers
+HULI ACTUAL ROSTER TRACE casey tick 0 gap 1.3379020690918 kind bottle clip  pos (0.0, 0.000927, 1.337902)
+HULI ACTUAL ROSTER casey actual kind bottle epoch 2 receiver tail_right_low weighted point (0.559409, 0.996394, -0.000948)
+XIANHE NATIVE CONTACT PASS casey second distinct actual mapped move
+XIANHE NATIVE CONTACT PASS casey actual second native move starts genuine yielding bow
+XIANHE NATIVE CONTACT PASS casey exact native yield markers, no arbitrary capture
+XIANHE NATIVE CONTACT PASS casey actual owner physically approaches source head
+XIANHE NATIVE CONTACT PASS casey live wallet/wrong lease denied
+XIANHE NATIVE CONTACT PASS casey actual detached owner without device denied
+XIANHE NATIVE CONTACT PASS casey personally held original device actual scene visible
+XIANHE NATIVE CONTACT PASS casey native last marker without any granted capture
+XIANHE NATIVE CONTACT PASS casey no duplicate device completion
+XIANHE NATIVE CONTACT PASS casey no actual live wallet/checkpoint effects
+HULI ACTUAL START cheeks
+HULI ORIGINAL PAW COHORT fore.L 753
+HULI ORIGINAL PAW SOLE fore.L min -0.57004463672638 count 9
+HULI ORIGINAL PAW COHORT fore.R 1727
+HULI ORIGINAL PAW SOLE fore.R min -0.94841957092285 count 6
+HULI ORIGINAL PAW COHORT hind.L 1063
+HULI ORIGINAL PAW SOLE hind.L min -0.6421520113945 count 85
+HULI ORIGINAL PAW COHORT hind.R 1034
+HULI ORIGINAL PAW SOLE hind.R min -0.65328270196915 count 32
+HULI ORIGINAL SOURCE CONTACTS 65 690 209
+HULI NATIVE ORIGINAL NONPLANAR PAWS { "fore.L": -0.57004463672638, "fore.R": -0.94841957092285, "hind.L": -0.6421520113945, "hind.R": -0.65328270196915 } weighted complete source base min -0.95098465681076 envelope 1759 minimum actual stationary gap 0.18000000715256
+HULI INCOMING ACTUAL SOURCE COHORT fore.L_paw_claw 753
+HULI INCOMING ACTUAL SOURCE COHORT fore.L_lower 586
+HULI INCOMING ACTUAL SOURCE COHORT fore.R_paw_claw 1727
+HULI INCOMING ACTUAL SOURCE COHORT fore.R_lower 203
+HULI INCOMING ACTUAL SOURCE COHORT hind.L_paw_claw 1063
+HULI INCOMING ACTUAL SOURCE COHORT hind.L_lower 1104
+HULI INCOMING ACTUAL SOURCE COHORT hind.R_paw_claw 1034
+HULI INCOMING ACTUAL SOURCE COHORT hind.R_lower 2184
+XIANHE NATIVE CONTACT PASS cheeks real weighted vulnerable source and actual owner lease
+HULI ACTUAL RECEIVER COUNT 310
+XIANHE NATIVE CONTACT PASS cheeks actual original native controllable hero
+XIANHE NATIVE CONTACT PASS cheeks stale/non-contact epoch denied
+XIANHE NATIVE CONTACT PASS cheeks device is premature before actual yield
+HULI ACTUAL ROSTER TRACE cheeks tick 0 gap 1.34773004055023 kind roster clip moves/wing_clap pos (0.0, 0.000927, 1.34773)
+HULI ACTUAL ROSTER cheeks actual kind roster epoch 1 receiver fore.L_lower weighted point (0.288444, 0.788511, 0.389541)
+XIANHE NATIVE CONTACT PASS cheeks first genuine mapped native move intersects actual source receiver
+XIANHE NATIVE CONTACT PASS cheeks exact own move starts genuine source recoil
+XIANHE NATIVE CONTACT PASS cheeks duplicate actual epoch denied
+XIANHE NATIVE CONTACT PASS cheeks exact native recoil markers
+HULI ACTUAL ROSTER TRACE cheeks tick 0 gap 1.34773004055023 kind roster clip moves/wing_clap pos (0.0, 0.000927, 1.34773)
+HULI ACTUAL ROSTER cheeks actual kind roster epoch 2 receiver fore.L_lower weighted point (0.288444, 0.788511, 0.389541)
+XIANHE NATIVE CONTACT PASS cheeks second distinct actual mapped move
+XIANHE NATIVE CONTACT PASS cheeks actual second native move starts genuine yielding bow
+XIANHE NATIVE CONTACT PASS cheeks exact native yield markers, no arbitrary capture
+XIANHE NATIVE CONTACT PASS cheeks actual owner physically approaches source head
+XIANHE NATIVE CONTACT PASS cheeks live wallet/wrong lease denied
+XIANHE NATIVE CONTACT PASS cheeks actual detached owner without device denied
+XIANHE NATIVE CONTACT PASS cheeks personally held original device actual scene visible
+XIANHE NATIVE CONTACT PASS cheeks native last marker without any granted capture
+XIANHE NATIVE CONTACT PASS cheeks no duplicate device completion
+XIANHE NATIVE CONTACT PASS cheeks no actual live wallet/checkpoint effects
+HULI ACTUAL START walter
+HULI ORIGINAL PAW COHORT fore.L 753
+HULI ORIGINAL PAW SOLE fore.L min -0.57004463672638 count 9
+HULI ORIGINAL PAW COHORT fore.R 1727
+HULI ORIGINAL PAW SOLE fore.R min -0.94841957092285 count 6
+HULI ORIGINAL PAW COHORT hind.L 1063
+HULI ORIGINAL PAW SOLE hind.L min -0.6421520113945 count 85
+HULI ORIGINAL PAW COHORT hind.R 1034
+HULI ORIGINAL PAW SOLE hind.R min -0.65328270196915 count 32
+HULI ORIGINAL SOURCE CONTACTS 65 690 209
+HULI NATIVE ORIGINAL NONPLANAR PAWS { "fore.L": -0.57004463672638, "fore.R": -0.94841957092285, "hind.L": -0.6421520113945, "hind.R": -0.65328270196915 } weighted complete source base min -0.95098465681076 envelope 1759 minimum actual stationary gap 0.18000000715256
+HULI INCOMING ACTUAL SOURCE COHORT fore.L_paw_claw 753
+HULI INCOMING ACTUAL SOURCE COHORT fore.L_lower 586
+HULI INCOMING ACTUAL SOURCE COHORT fore.R_paw_claw 1727
+HULI INCOMING ACTUAL SOURCE COHORT fore.R_lower 203
+HULI INCOMING ACTUAL SOURCE COHORT hind.L_paw_claw 1063
+HULI INCOMING ACTUAL SOURCE COHORT hind.L_lower 1104
+HULI INCOMING ACTUAL SOURCE COHORT hind.R_paw_claw 1034
+HULI INCOMING ACTUAL SOURCE COHORT hind.R_lower 2184
+XIANHE NATIVE CONTACT PASS walter real weighted vulnerable source and actual owner lease
+HULI ACTUAL RECEIVER COUNT 310
+XIANHE NATIVE CONTACT PASS walter actual original native controllable hero
+XIANHE NATIVE CONTACT PASS walter stale/non-contact epoch denied
+XIANHE NATIVE CONTACT PASS walter device is premature before actual yield
+HULI ACTUAL ROSTER TRACE walter tick 0 gap 1.35040187835693 kind roster clip moves/belly_skid pos (0.0, 0.000927, 1.350402)
+HULI ACTUAL ROSTER walter actual kind roster epoch 1 receiver fore.R_paw_claw weighted point (0.042385, 0.411991, 0.652989)
+XIANHE NATIVE CONTACT PASS walter first genuine mapped native move intersects actual source receiver
+XIANHE NATIVE CONTACT PASS walter exact own move starts genuine source recoil
+XIANHE NATIVE CONTACT PASS walter duplicate actual epoch denied
+XIANHE NATIVE CONTACT PASS walter exact native recoil markers
+HULI ACTUAL ROSTER TRACE walter tick 0 gap 1.28692221641541 kind roster clip moves/belly_skid pos (0.0, 0.000927, 1.286922)
+HULI ACTUAL ROSTER walter actual kind roster epoch 2 receiver fore.R_paw_claw weighted point (0.042385, 0.411991, 0.652989)
+XIANHE NATIVE CONTACT PASS walter second distinct actual mapped move
+XIANHE NATIVE CONTACT PASS walter actual second native move starts genuine yielding bow
+XIANHE NATIVE CONTACT PASS walter exact native yield markers, no arbitrary capture
+XIANHE NATIVE CONTACT PASS walter actual owner physically approaches source head
+XIANHE NATIVE CONTACT PASS walter live wallet/wrong lease denied
+XIANHE NATIVE CONTACT PASS walter actual detached owner without device denied
+XIANHE NATIVE CONTACT PASS walter personally held original device actual scene visible
+XIANHE NATIVE CONTACT PASS walter native last marker without any granted capture
+XIANHE NATIVE CONTACT PASS walter no duplicate device completion
+XIANHE NATIVE CONTACT PASS walter no actual live wallet/checkpoint effects
+HULI ACTUAL START ram
+HULI ORIGINAL PAW COHORT fore.L 753
+HULI ORIGINAL PAW SOLE fore.L min -0.57004463672638 count 9
+HULI ORIGINAL PAW COHORT fore.R 1727
+HULI ORIGINAL PAW SOLE fore.R min -0.94841957092285 count 6
+HULI ORIGINAL PAW COHORT hind.L 1063
+HULI ORIGINAL PAW SOLE hind.L min -0.6421520113945 count 85
+HULI ORIGINAL PAW COHORT hind.R 1034
+HULI ORIGINAL PAW SOLE hind.R min -0.65328270196915 count 32
+HULI ORIGINAL SOURCE CONTACTS 65 690 209
+HULI NATIVE ORIGINAL NONPLANAR PAWS { "fore.L": -0.57004463672638, "fore.R": -0.94841957092285, "hind.L": -0.6421520113945, "hind.R": -0.65328270196915 } weighted complete source base min -0.95098465681076 envelope 1759 minimum actual stationary gap 0.18000000715256
+HULI INCOMING ACTUAL SOURCE COHORT fore.L_paw_claw 753
+HULI INCOMING ACTUAL SOURCE COHORT fore.L_lower 586
+HULI INCOMING ACTUAL SOURCE COHORT fore.R_paw_claw 1727
+HULI INCOMING ACTUAL SOURCE COHORT fore.R_lower 203
+HULI INCOMING ACTUAL SOURCE COHORT hind.L_paw_claw 1063
+HULI INCOMING ACTUAL SOURCE COHORT hind.L_lower 1104
+HULI INCOMING ACTUAL SOURCE COHORT hind.R_paw_claw 1034
+HULI INCOMING ACTUAL SOURCE COHORT hind.R_lower 2184
+XIANHE NATIVE CONTACT PASS ram real weighted vulnerable source and actual owner lease
+HULI ACTUAL RECEIVER COUNT 310
+XIANHE NATIVE CONTACT PASS ram actual original native controllable hero
+XIANHE NATIVE CONTACT PASS ram stale/non-contact epoch denied
+XIANHE NATIVE CONTACT PASS ram device is premature before actual yield
+HULI ACTUAL ROSTER TRACE ram tick 0 gap 1.34773051738739 kind roster clip moves/cane_sweep pos (0.0, 0.000927, 1.347731)
+HULI ACTUAL ROSTER ram actual kind roster epoch 1 receiver tail_sweeping_low weighted point (-0.356436, 0.437494, 0.547728)
+XIANHE NATIVE CONTACT PASS ram first genuine mapped native move intersects actual source receiver
+XIANHE NATIVE CONTACT PASS ram exact own move starts genuine source recoil
+XIANHE NATIVE CONTACT PASS ram duplicate actual epoch denied
+XIANHE NATIVE CONTACT PASS ram exact native recoil markers
+HULI ACTUAL ROSTER TRACE ram tick 0 gap 1.34773051738739 kind roster clip moves/cane_sweep pos (0.0, 0.000927, 1.347731)
+HULI ACTUAL ROSTER ram actual kind roster epoch 2 receiver tail_sweeping_low weighted point (-0.356436, 0.437494, 0.547728)
+XIANHE NATIVE CONTACT PASS ram second distinct actual mapped move
+XIANHE NATIVE CONTACT PASS ram actual second native move starts genuine yielding bow
+XIANHE NATIVE CONTACT PASS ram exact native yield markers, no arbitrary capture
+XIANHE NATIVE CONTACT PASS ram actual owner physically approaches source head
+XIANHE NATIVE CONTACT PASS ram live wallet/wrong lease denied
+XIANHE NATIVE CONTACT PASS ram actual detached owner without device denied
+XIANHE NATIVE CONTACT PASS ram personally held original device actual scene visible
+XIANHE NATIVE CONTACT PASS ram native last marker without any granted capture
+XIANHE NATIVE CONTACT PASS ram no duplicate device completion
+XIANHE NATIVE CONTACT PASS ram no actual live wallet/checkpoint effects
+HULI ACTUAL START ralph
+HULI ORIGINAL PAW COHORT fore.L 753
+HULI ORIGINAL PAW SOLE fore.L min -0.57004463672638 count 9
+HULI ORIGINAL PAW COHORT fore.R 1727
+HULI ORIGINAL PAW SOLE fore.R min -0.94841957092285 count 6
+HULI ORIGINAL PAW COHORT hind.L 1063
+HULI ORIGINAL PAW SOLE hind.L min -0.6421520113945 count 85
+HULI ORIGINAL PAW COHORT hind.R 1034
+HULI ORIGINAL PAW SOLE hind.R min -0.65328270196915 count 32
+HULI ORIGINAL SOURCE CONTACTS 65 690 209
+HULI NATIVE ORIGINAL NONPLANAR PAWS { "fore.L": -0.57004463672638, "fore.R": -0.94841957092285, "hind.L": -0.6421520113945, "hind.R": -0.65328270196915 } weighted complete source base min -0.95098465681076 envelope 1759 minimum actual stationary gap 0.18000000715256
+HULI INCOMING ACTUAL SOURCE COHORT fore.L_paw_claw 753
+HULI INCOMING ACTUAL SOURCE COHORT fore.L_lower 586
+HULI INCOMING ACTUAL SOURCE COHORT fore.R_paw_claw 1727
+HULI INCOMING ACTUAL SOURCE COHORT fore.R_lower 203
+HULI INCOMING ACTUAL SOURCE COHORT hind.L_paw_claw 1063
+HULI INCOMING ACTUAL SOURCE COHORT hind.L_lower 1104
+HULI INCOMING ACTUAL SOURCE COHORT hind.R_paw_claw 1034
+HULI INCOMING ACTUAL SOURCE COHORT hind.R_lower 2184
+XIANHE NATIVE CONTACT PASS ralph real weighted vulnerable source and actual owner lease
+HULI ACTUAL RECEIVER COUNT 310
+XIANHE NATIVE CONTACT PASS ralph actual original native controllable hero
+XIANHE NATIVE CONTACT PASS ralph stale/non-contact epoch denied
+XIANHE NATIVE CONTACT PASS ralph device is premature before actual yield
+HULI ACTUAL ROSTER TRACE ralph tick 0 gap 1.3477303981781 kind roster clip moves/web_spring pos (0.0, 0.000927, 1.34773)
+HULI ACTUAL ROSTER ralph actual kind roster epoch 1 receiver fore.L_lower weighted point (0.288444, 0.788511, 0.389541)
+XIANHE NATIVE CONTACT PASS ralph first genuine mapped native move intersects actual source receiver
+XIANHE NATIVE CONTACT PASS ralph exact own move starts genuine source recoil
+XIANHE NATIVE CONTACT PASS ralph duplicate actual epoch denied
+XIANHE NATIVE CONTACT PASS ralph exact native recoil markers
+HULI ACTUAL ROSTER TRACE ralph tick 0 gap 1.28671526908875 kind roster clip moves/web_spring pos (0.0, 0.000927, 1.286715)
+HULI ACTUAL ROSTER ralph actual kind roster epoch 2 receiver fore.L_lower weighted point (0.288444, 0.788511, 0.389541)
+XIANHE NATIVE CONTACT PASS ralph second distinct actual mapped move
+XIANHE NATIVE CONTACT PASS ralph actual second native move starts genuine yielding bow
+XIANHE NATIVE CONTACT PASS ralph exact native yield markers, no arbitrary capture
+XIANHE NATIVE CONTACT PASS ralph actual owner physically approaches source head
+XIANHE NATIVE CONTACT PASS ralph live wallet/wrong lease denied
+XIANHE NATIVE CONTACT PASS ralph actual detached owner without device denied
+XIANHE NATIVE CONTACT PASS ralph personally held original device actual scene visible
+XIANHE NATIVE CONTACT PASS ralph native last marker without any granted capture
+XIANHE NATIVE CONTACT PASS ralph no duplicate device completion
+XIANHE NATIVE CONTACT PASS ralph no actual live wallet/checkpoint effects
+HULI ACTUAL START gomez
+HULI ORIGINAL PAW COHORT fore.L 753
+HULI ORIGINAL PAW SOLE fore.L min -0.57004463672638 count 9
+HULI ORIGINAL PAW COHORT fore.R 1727
+HULI ORIGINAL PAW SOLE fore.R min -0.94841957092285 count 6
+HULI ORIGINAL PAW COHORT hind.L 1063
+HULI ORIGINAL PAW SOLE hind.L min -0.6421520113945 count 85
+HULI ORIGINAL PAW COHORT hind.R 1034
+HULI ORIGINAL PAW SOLE hind.R min -0.65328270196915 count 32
+HULI ORIGINAL SOURCE CONTACTS 65 690 209
+HULI NATIVE ORIGINAL NONPLANAR PAWS { "fore.L": -0.57004463672638, "fore.R": -0.94841957092285, "hind.L": -0.6421520113945, "hind.R": -0.65328270196915 } weighted complete source base min -0.95098465681076 envelope 1759 minimum actual stationary gap 0.18000000715256
+HULI INCOMING ACTUAL SOURCE COHORT fore.L_paw_claw 753
+HULI INCOMING ACTUAL SOURCE COHORT fore.L_lower 586
+HULI INCOMING ACTUAL SOURCE COHORT fore.R_paw_claw 1727
+HULI INCOMING ACTUAL SOURCE COHORT fore.R_lower 203
+HULI INCOMING ACTUAL SOURCE COHORT hind.L_paw_claw 1063
+HULI INCOMING ACTUAL SOURCE COHORT hind.L_lower 1104
+HULI INCOMING ACTUAL SOURCE COHORT hind.R_paw_claw 1034
+HULI INCOMING ACTUAL SOURCE COHORT hind.R_lower 2184
+XIANHE NATIVE CONTACT PASS gomez real weighted vulnerable source and actual owner lease
+HULI ACTUAL RECEIVER COUNT 310
+XIANHE NATIVE CONTACT PASS gomez actual original native controllable hero
+XIANHE NATIVE CONTACT PASS gomez stale/non-contact epoch denied
+XIANHE NATIVE CONTACT PASS gomez device is premature before actual yield
+HULI ACTUAL ROSTER TRACE gomez tick 0 gap 1.35040199756622 kind roster clip moves/sled_spin pos (0.0, 0.000927, 1.350402)
+HULI ACTUAL ROSTER gomez actual kind roster epoch 1 receiver fore.L_lower weighted point (0.288444, 0.788511, 0.389541)
+XIANHE NATIVE CONTACT PASS gomez first genuine mapped native move intersects actual source receiver
+XIANHE NATIVE CONTACT PASS gomez exact own move starts genuine source recoil
+XIANHE NATIVE CONTACT PASS gomez duplicate actual epoch denied
+XIANHE NATIVE CONTACT PASS gomez exact native recoil markers
+HULI ACTUAL ROSTER TRACE gomez tick 0 gap 1.35040199756622 kind roster clip moves/sled_spin pos (0.0, 0.000927, 1.350402)
+HULI ACTUAL ROSTER gomez actual kind roster epoch 2 receiver fore.L_lower weighted point (0.288444, 0.788511, 0.389541)
+XIANHE NATIVE CONTACT PASS gomez second distinct actual mapped move
+XIANHE NATIVE CONTACT PASS gomez actual second native move starts genuine yielding bow
+XIANHE NATIVE CONTACT PASS gomez exact native yield markers, no arbitrary capture
+XIANHE NATIVE CONTACT PASS gomez actual owner physically approaches source head
+XIANHE NATIVE CONTACT PASS gomez live wallet/wrong lease denied
+XIANHE NATIVE CONTACT PASS gomez actual detached owner without device denied
+XIANHE NATIVE CONTACT PASS gomez personally held original device actual scene visible
+XIANHE NATIVE CONTACT PASS gomez native last marker without any granted capture
+XIANHE NATIVE CONTACT PASS gomez no duplicate device completion
+XIANHE NATIVE CONTACT PASS gomez no actual live wallet/checkpoint effects
+HULI ACTUAL START cat_frantic
+HULI ORIGINAL PAW COHORT fore.L 753
+HULI ORIGINAL PAW SOLE fore.L min -0.57004463672638 count 9
+HULI ORIGINAL PAW COHORT fore.R 1727
+HULI ORIGINAL PAW SOLE fore.R min -0.94841957092285 count 6
+HULI ORIGINAL PAW COHORT hind.L 1063
+HULI ORIGINAL PAW SOLE hind.L min -0.6421520113945 count 85
+HULI ORIGINAL PAW COHORT hind.R 1034
+HULI ORIGINAL PAW SOLE hind.R min -0.65328270196915 count 32
+HULI ORIGINAL SOURCE CONTACTS 65 690 209
+HULI NATIVE ORIGINAL NONPLANAR PAWS { "fore.L": -0.57004463672638, "fore.R": -0.94841957092285, "hind.L": -0.6421520113945, "hind.R": -0.65328270196915 } weighted complete source base min -0.95098465681076 envelope 1759 minimum actual stationary gap 0.18000000715256
+HULI INCOMING ACTUAL SOURCE COHORT fore.L_paw_claw 753
+HULI INCOMING ACTUAL SOURCE COHORT fore.L_lower 586
+HULI INCOMING ACTUAL SOURCE COHORT fore.R_paw_claw 1727
+HULI INCOMING ACTUAL SOURCE COHORT fore.R_lower 203
+HULI INCOMING ACTUAL SOURCE COHORT hind.L_paw_claw 1063
+HULI INCOMING ACTUAL SOURCE COHORT hind.L_lower 1104
+HULI INCOMING ACTUAL SOURCE COHORT hind.R_paw_claw 1034
+HULI INCOMING ACTUAL SOURCE COHORT hind.R_lower 2184
+XIANHE NATIVE CONTACT PASS cat_frantic real weighted vulnerable source and actual owner lease
+HULI ACTUAL RECEIVER COUNT 310
+XIANHE NATIVE CONTACT PASS cat_frantic actual original native controllable hero
+XIANHE NATIVE CONTACT PASS cat_frantic stale/non-contact epoch denied
+XIANHE NATIVE CONTACT PASS cat_frantic device is premature before actual yield
+HULI ACTUAL ROSTER TRACE cat_frantic tick 0 gap 1.34773051738739 kind roster clip moves/honey_slap pos (0.0, 0.000927, 1.347731)
+HULI ACTUAL ROSTER cat_frantic actual kind roster epoch 1 receiver fore.R_paw_claw weighted point (-0.000357, 0.348624, 0.688531)
+XIANHE NATIVE CONTACT PASS cat_frantic first genuine mapped native move intersects actual source receiver
+XIANHE NATIVE CONTACT PASS cat_frantic exact own move starts genuine source recoil
+XIANHE NATIVE CONTACT PASS cat_frantic duplicate actual epoch denied
+XIANHE NATIVE CONTACT PASS cat_frantic exact native recoil markers
+HULI ACTUAL ROSTER TRACE cat_frantic tick 0 gap 1.28645884990692 kind roster clip moves/honey_slap pos (0.0, 0.000927, 1.286459)
+HULI ACTUAL ROSTER cat_frantic actual kind roster epoch 2 receiver fore.R_paw_claw weighted point (0.042385, 0.411991, 0.652989)
+XIANHE NATIVE CONTACT PASS cat_frantic second distinct actual mapped move
+XIANHE NATIVE CONTACT PASS cat_frantic actual second native move starts genuine yielding bow
+XIANHE NATIVE CONTACT PASS cat_frantic exact native yield markers, no arbitrary capture
+XIANHE NATIVE CONTACT PASS cat_frantic actual owner physically approaches source head
+XIANHE NATIVE CONTACT PASS cat_frantic live wallet/wrong lease denied
+XIANHE NATIVE CONTACT PASS cat_frantic actual detached owner without device denied
+XIANHE NATIVE CONTACT PASS cat_frantic personally held original device actual scene visible
+XIANHE NATIVE CONTACT PASS cat_frantic native last marker without any granted capture
+XIANHE NATIVE CONTACT PASS cat_frantic no duplicate device completion
+XIANHE NATIVE CONTACT PASS cat_frantic no actual live wallet/checkpoint effects
+HULI ACTUAL START super_slug
+HULI ORIGINAL PAW COHORT fore.L 753
+HULI ORIGINAL PAW SOLE fore.L min -0.57004463672638 count 9
+HULI ORIGINAL PAW COHORT fore.R 1727
+HULI ORIGINAL PAW SOLE fore.R min -0.94841957092285 count 6
+HULI ORIGINAL PAW COHORT hind.L 1063
+HULI ORIGINAL PAW SOLE hind.L min -0.6421520113945 count 85
+HULI ORIGINAL PAW COHORT hind.R 1034
+HULI ORIGINAL PAW SOLE hind.R min -0.65328270196915 count 32
+HULI ORIGINAL SOURCE CONTACTS 65 690 209
+HULI NATIVE ORIGINAL NONPLANAR PAWS { "fore.L": -0.57004463672638, "fore.R": -0.94841957092285, "hind.L": -0.6421520113945, "hind.R": -0.65328270196915 } weighted complete source base min -0.95098465681076 envelope 1759 minimum actual stationary gap 0.18000000715256
+HULI INCOMING ACTUAL SOURCE COHORT fore.L_paw_claw 753
+HULI INCOMING ACTUAL SOURCE COHORT fore.L_lower 586
+HULI INCOMING ACTUAL SOURCE COHORT fore.R_paw_claw 1727
+HULI INCOMING ACTUAL SOURCE COHORT fore.R_lower 203
+HULI INCOMING ACTUAL SOURCE COHORT hind.L_paw_claw 1063
+HULI INCOMING ACTUAL SOURCE COHORT hind.L_lower 1104
+HULI INCOMING ACTUAL SOURCE COHORT hind.R_paw_claw 1034
+HULI INCOMING ACTUAL SOURCE COHORT hind.R_lower 2184
+XIANHE NATIVE CONTACT PASS super_slug real weighted vulnerable source and actual owner lease
+HULI ACTUAL RECEIVER COUNT 310
+XIANHE NATIVE CONTACT PASS super_slug actual original native controllable hero
+XIANHE NATIVE CONTACT PASS super_slug stale/non-contact epoch denied
+XIANHE NATIVE CONTACT PASS super_slug device is premature before actual yield
+HULI ACTUAL ROSTER TRACE super_slug tick 0 gap 2.82652616500854 kind slug_check clip  pos (0.0, 0.000878, 2.726526)
+HULI ACTUAL ROSTER super_slug actual kind slug_check epoch 1 receiver fore.R_paw_claw weighted point (0.086777, 0.183445, 0.726437)
+XIANHE NATIVE CONTACT PASS super_slug first genuine mapped native move intersects actual source receiver
+XIANHE NATIVE CONTACT PASS super_slug exact own move starts genuine source recoil
+XIANHE NATIVE CONTACT PASS super_slug duplicate actual epoch denied
+XIANHE NATIVE CONTACT PASS super_slug exact native recoil markers
+HULI ACTUAL ROSTER TRACE super_slug tick 0 gap 2.76823353767395 kind slug_check clip  pos (0.0, 0.000878, 2.668234)
+HULI ACTUAL ROSTER super_slug actual kind slug_check epoch 2 receiver fore.R_paw_claw weighted point (0.086777, 0.183445, 0.726437)
+XIANHE NATIVE CONTACT PASS super_slug second distinct actual mapped move
+XIANHE NATIVE CONTACT PASS super_slug actual second native move starts genuine yielding bow
+XIANHE NATIVE CONTACT PASS super_slug exact native yield markers, no arbitrary capture
+XIANHE NATIVE CONTACT PASS super_slug actual owner physically approaches source head
+XIANHE NATIVE CONTACT PASS super_slug live wallet/wrong lease denied
+XIANHE NATIVE CONTACT PASS super_slug actual detached owner without device denied
+XIANHE NATIVE CONTACT PASS super_slug personally held original device actual scene visible
+XIANHE NATIVE CONTACT PASS super_slug native last marker without any granted capture
+XIANHE NATIVE CONTACT PASS super_slug no duplicate device completion
+XIANHE NATIVE CONTACT PASS super_slug no actual live wallet/checkpoint effects
+HULI ACTUAL INCOMING ROSTER SUMMARY 241/241
