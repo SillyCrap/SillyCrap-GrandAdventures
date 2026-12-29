@@ -1,0 +1,16 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+DRAGON actual neighboring original lower mesh cells 10 exact source scatter instances 206
+DRAGON actual original standalone source observed previous Main site (105.85, 33.45324, 1.75) actual public edge (90.55, 32.81128, -22.05)
+DRAGON original exact standalone dry farm source /root/@Node3D@37/FarmTerraces land /root/@Node3D@37/FarmTerraces/FarmLand public samples 451
+DRAGON DRY GLACIER actual source road seeds 184 public eyes 451
+DRAGON DRY GLACIER actual native graph 4709 / 7239
+DRAGON nearest genuine dry connected to south source shoulder (91.45, 23.18891, 9.25) horizontal gap 16.2360725402832
+DRAGON exact dry connection profile [{ "at": (91.45, 9.25), "floor": (91.45, 23.18891, 9.25), "clear": true }, { "at": (92.89, 8.5), "floor": (inf, inf, inf), "clear": false }, { "at": (94.32999, 7.75), "floor": (inf, inf, inf), "clear": false }, { "at": (95.77, 7.0), "floor": (inf, inf, inf), "clear": false }, { "at": (97.21, 6.25), "floor": (97.21, 31.23813, 6.25), "clear": true }, { "at": (98.64999, 5.5), "floor": (98.64999, 31.90297, 5.5), "clear": true }, { "at": (100.09, 4.75), "floor": (100.09, 32.52606, 4.75), "clear": true }, { "at": (101.53, 4.0), "floor": (101.53, 32.97415, 4.0), "clear": true }, { "at": (102.97, 3.25), "floor": (102.97, 33.21887, 3.25), "clear": true }, { "at": (104.41, 2.5), "floor": (104.41, 33.40193, 2.5), "clear": true }, { "at": (105.85, 1.75), "floor": (105.85, 33.45324, 1.75), "clear": true }]
+DRAGON genuine native source candidates 2 naturally concealed center+roof 0 rejection {  }
+DRAGON native best [{ "key": [55, 73], "floor": (79.75, 33.04713, -37.55), "road_gap": 7.29966115951538, "distance": 8.12899625301361, "visibility": { "samples": 368, "center_clear": 269, "roof_clear": 289, "hidden": false }, "native_route": [(73.9, 32.31691, -32.35), (74.55, 32.35856, -32.35), (75.2, 32.3665, -33.0), (75.85, 32.77022, -33.65), (76.5, 33.01779, -34.3), (77.14999, 33.06791, -34.95), (77.8, 33.1073, -35.6), (78.45, 33.13461, -36.25), (79.1, 33.12835, -36.9), (79.75, 33.04713, -37.55)] }, { "key": [54, 73], "floor": (79.1, 33.07124, -37.55), "road_gap": 7.19322204589844, "distance": 7.44526153802872, "visibility": { "samples": 370, "center_clear": 275, "roof_clear": 288, "hidden": false }, "native_route": [(73.9, 32.31691, -32.35), (74.55, 32.32706, -33.0), (75.2, 32.54802, -33.65), (75.85, 32.87044, -34.3), (76.5, 32.9658, -34.95), (77.14999, 33.04467, -35.6), (77.8, 33.08853, -36.25), (78.45, 33.10652, -36.9), (79.1, 33.07124, -37.55)] }]
+DRAGON GLACIER NATIVE PASS genuine dry connected original farm compact footprint candidates, no lake-bed shortcuts
+DRAGON actual original farm, dock and lower slope major visual placement bounds retained 285
+DRAGON dry footprint and native cave reserve placements 0 best []
+DRAGON GLACIER NATIVE FAIL entire small original rock reserve, true dry plinth/pad/stairs and no major original tree/rock overlap
+DRAGON GLACIER NATIVE SOURCE SCOPE SUMMARY 1/2

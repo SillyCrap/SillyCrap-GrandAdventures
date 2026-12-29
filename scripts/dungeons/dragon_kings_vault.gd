@@ -80,7 +80,26 @@ var _last_time:=-INF
 var _actor_id:=0
 var m:Dictionary
 var rng:=RandomNumberGenerator.new()
+var _dungeon_camera_environment:Environment
+
+func get_dungeon_camera_environment()->Environment:
+ return _dungeon_camera_environment
+func _configure_camera_environment()->void:
+ var e:=Environment.new()
+ e.background_mode=Environment.BG_COLOR;e.background_color=Color("#030205")
+ e.ambient_light_source=Environment.AMBIENT_SOURCE_DISABLED;e.ambient_light_energy=0.
+ e.reflected_light_source=Environment.REFLECTION_SOURCE_DISABLED
+ e.tonemap_mode=Environment.TONE_MAPPER_FILMIC
+ e.glow_enabled=true;e.glow_intensity=.72;e.glow_strength=1.05;e.glow_bloom=0.
+ e.glow_hdr_threshold=.86;e.glow_hdr_scale=2.;e.glow_hdr_luminance_cap=8.
+ e.glow_blend_mode=Environment.GLOW_BLEND_MODE_ADDITIVE
+ e.set_glow_level(0,0.);e.set_glow_level(1,.65);e.set_glow_level(2,.32);e.set_glow_level(3,.12)
+ e.set_glow_level(4,0.);e.set_glow_level(5,0.);e.set_glow_level(6,0.)
+ e.fog_enabled=true;e.fog_light_color=Color("#28203c");e.fog_density=.004
+ _dungeon_camera_environment=e
+
 func _ready()->void:
+ _configure_camera_environment()
  rng.seed=496733
  _materials()
  set_notify_transform(true)

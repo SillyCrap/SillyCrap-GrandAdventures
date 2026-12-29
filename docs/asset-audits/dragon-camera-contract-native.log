@@ -1,0 +1,11 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+PASS actual original room publishes native camera-only environment
+PASS real authored per-room Environment
+PASS no global WorldEnvironment in authored room
+PASS actual room retains its own practical lights and honey illumination
+PASS authored dark room disables broad ambient and sky light
+PASS actual native per-camera lease accepts authored source
+PASS camera receives separate dark duplicate, authored resource unchanged
+PASS other camera retains its own unrelated environment
+PASS native camera lease restores only its original owner
+DRAGON CAMERA CONTRACT 9/9

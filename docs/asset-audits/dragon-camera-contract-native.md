@@ -1,0 +1,7 @@
+# Dragon King's Vault native room camera contract
+
+Base source `235466b2dc45427370e25ad6a1cc385e797f3707`, original `scripts/dungeons/dragon_kings_vault.gd` Git blob `8ecc7715aeaf54b369642d416e1878a659cd8f08`. The original authored room had practical lights and nine native under-honey lights but no `get_dungeon_camera_environment()` contract required by actual campaign admission. Candidate adds only the existing dungeon-style camera-local Environment construction; it does not change world lights, original fixtures, honey, puzzles, guards, checkpoint, entrances, deployment gate, or tool ledger.
+
+Godot 4.8 actual original Dragon room isolated contract passed 9/9, exit 0. Native camera lease duplicates the authored Environment, disables global ambient/sky light, preserves all practical original lights and under-honey illumination, and restores only the owning camera. Other camera unchanged, no WorldEnvironment added. First test retained a preload and references until engine exit, resulting in teardown warnings; corrected test dynamically loads room, releases references, waits twelve frames. Retake `--verbose` exact actual contract clean with no WARNING/ERROR/SCRIPT ERROR. Full verbose native log retained separately in isolated review environment; tracked concise actual output below.
+
+This is source-only chamber contract certification, not a portal, genuine dungeon completion, packaged Android visual screenshot, owner mapping, or release. Dragon campaign entry must remain closed until actual source route and gameplay verified.

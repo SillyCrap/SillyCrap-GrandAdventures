@@ -1,0 +1,42 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+WEAVER NATIVE SCOPE PASS actual native Stiffles grounded original room entry
+WEAVER NATIVE SCOPE PASS room shared native owner identity
+WEAVER NATIVE SCOPE PASS actual existing three native guardian encounter
+WEAVER NATIVE SCOPE PASS actual bound room encounter guard
+WEAVER NATIVE SCOPE PASS actual native first lever approach
+WEAVER NATIVE SCOPE mapped lever 0 actual strand_redirected_1
+WEAVER NATIVE SCOPE PASS actual mapped first strand and native detent
+WEAVER NATIVE SCOPE PASS native gold bridge across to workshop
+WEAVER native island guard 0 tick=27 actual hp=3 stance=(-13.2, 0.0, 9.0) owner=(-12.05902, 0.0, 9.060824) target=(-15.0, 0.0, 9.0) gap=2.94161152839661 attack=false owner hp=3
+WEAVER native island guard 0 tick=88 actual hp=2 stance=(-12.6909, 0.0, 10.02143) owner=(-13.37858, 0.0, 9.983731) target=(-14.19923, 0.0009, 9.969758) gap=0.82077479362488 attack=false owner hp=3
+WEAVER native island guard 0 tick=90 actual hp=2 stance=(-12.6909, 0.0, 10.02143) owner=(-13.30689, 0.0, 9.987261) target=(-14.19923, 0.0009, 9.969758) gap=0.89251518249512 attack=false owner hp=3
+WEAVER native island guard 0 tick=117 actual hp=1 stance=(-12.89923, 0.0, 9.969758) owner=(-13.40612, 0.0, 9.978549) target=(-14.2409, 0.0009, 10.01143) gap=0.83542495965958 attack=false owner hp=3
+WEAVER NATIVE SCOPE PASS actual first native guardian defeated via mapped attacks
+WEAVER NATIVE SCOPE PASS actual second selector approach
+WEAVER NATIVE SCOPE mapped lever 1 actual strand_redirected_2
+WEAVER NATIVE SCOPE PASS actual mapped second strand and native detent
+WEAVER NATIVE SCOPE PASS actual rising bridge and central workshop
+WEAVER native island guard 1 tick=0 actual hp=3 stance=(inf, inf, inf) owner=(-2.743602, 1.0, 1.70673) target=(-1.538403, 1.000874, 1.151372) gap=1.32699966430664 attack=false owner hp=2
+WEAVER native island guard 1 tick=68 actual hp=2 stance=(-2.288424, 1.0, 0.328244) owner=(-2.21948, 1.0, 0.240154) target=(-1.821758, 1.0009, -0.581083) gap=0.91247659921646 attack=false owner hp=2
+WEAVER native island guard 1 tick=90 actual hp=2 stance=(-2.346757, 1.0, 0.328244) owner=(-2.24979, 1.0, 0.299533) target=(-1.821758, 1.0009, -0.581083) gap=0.97912967205048 attack=false owner hp=2
+WEAVER native island guard 1 tick=99 actual hp=1 stance=(-2.346757, 1.0, 0.328244) owner=(-2.140851, 1.0, 0.196041) target=(-1.899535, 1.0009, -0.65886) gap=0.88830745220184 attack=false owner hp=2
+WEAVER NATIVE SCOPE PASS actual second native guardian defeated via mapped attacks
+WEAVER NATIVE SCOPE PASS actual third selector approach
+WEAVER NATIVE SCOPE mapped lever 2 actual strand_redirected_3
+WEAVER NATIVE SCOPE PASS actual mapped third strand and native detent
+WEAVER NATIVE SCOPE PASS actual violet bridge and gallery
+WEAVER native island guard 2 tick=50 actual hp=3 stance=(13.44115, 2.0, -0.9) owner=(13.28107, 2.0, -2.074804) target=(15.0, 2.0, 0.0) gap=2.69435262680054 attack=false owner hp=2
+WEAVER native island guard 2 tick=90 actual hp=3 stance=(13.26163, 2.0, -0.941206) owner=(13.85899, 2.0, -1.231488) target=(14.00609, 2.227646, 0.560937) gap=1.79845082759857 attack=false owner hp=2
+WEAVER native island guard 2 tick=152 actual hp=2 stance=(14.44251, 2.0, 0.270933) owner=(13.73733, 2.0, 0.08052) target=(12.88496, 2.000874, -0.301427) gap=0.93403166532516 attack=false owner hp=2
+WEAVER native island guard 2 tick=180 actual hp=2 stance=(13.76651, 2.0, 0.195795) owner=(13.89298, 2.0, 0.121224) target=(12.85718, 2.0009, -0.329205) gap=1.12950313091278 attack=false owner hp=2
+WEAVER native island guard 2 tick=191 actual hp=1 stance=(13.76651, 2.0, 0.195795) owner=(13.52226, 2.0, -0.069967) target=(12.70242, 2.000874, -0.63476) gap=0.99554884433746 attack=false owner hp=2
+WEAVER NATIVE SCOPE PASS actual third native guardian defeated via mapped attacks
+WEAVER NATIVE SCOPE PASS actual fourth gallery selector approach
+WEAVER NATIVE SCOPE mapped lever 3 actual strand_redirected_4
+WEAVER NATIVE SCOPE PASS actual mapped fourth strand and native detent
+WEAVER NATIVE SCOPE PASS actual physical final bridge to original shuttle
+WEAVER NATIVE SCOPE PASS all three authentic native guardians defeated
+WEAVER NATIVE SCOPE PASS actual native guarded tool receipt only
+WEAVER NATIVE SCOPE PASS same native Pet physical return from original shuttle to entry
+WEAVER NATIVE SCOPE SUMMARY 22/22
