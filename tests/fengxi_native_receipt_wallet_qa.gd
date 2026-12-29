@@ -23,7 +23,7 @@ func run():
  disposable_game.marty_disturbance.restore_row(1,{"stage":1,"has_talisman":true,"stabilized_ids":[state.TRACE_ID]})
  disposable_game.marty_disturbance.restore_row(2,{"stage":1,"has_talisman":true})
  foreign_game.marty_disturbance.restore_row(1,{"stage":1,"has_talisman":true})
- check(disposable_game.marty_disturbance.has_stabilized_niu(1) and not disposable_game.marty_disturbance.has_stabilized_fengxi(1),"explicit detached prior genuine canonical Niuhu saved row, no Fengxi receipt")
+ check(disposable_game.marty_disturbance.has_stabilized_niu(1) and not disposable_game.marty_disturbance.has_stabilized_fengxi(1),"explicit detached prior genuine canonical Niu Hu saved row, no Fengxi receipt")
  await frames(18)
  lease=RefCounted.new()
  actor=load("res://scripts/story/fengxi_native_tusk_contact_review.gd").new();actor.name="FengxiExplicitNativeContactReviewOnly";site.add_child(actor);actor.global_position=center
@@ -49,7 +49,7 @@ func run():
  check(not disposable_game.marty_disturbance.record_verified_fengxi_disposable_fixture(disposable_game,actor,passive,lease,token),"actual foreign separate Pet cannot consume owner marker")
  check(not disposable_game.marty_disturbance.record_verified_fengxi_disposable_fixture(disposable_game,actor,owner,RefCounted.new(),token),"wrong actual native realm lease denies")
  check(not disposable_game.marty_disturbance.record_verified_fengxi_disposable_fixture(disposable_game,actor,owner,lease,RefCounted.new()),"arbitrary invented token denied")
- check(disposable_game.marty_disturbance.row(1).stabilized_ids==[state.TRACE_ID],"invalid requests never mint current receipt or disturb prior Niuhu")
+ check(disposable_game.marty_disturbance.row(1).stabilized_ids==[state.TRACE_ID],"invalid requests never mint current receipt or disturb prior Niu Hu")
  check(disposable_game.marty_disturbance.record_verified_fengxi_disposable_fixture(disposable_game,actor,owner,lease,token),"verified exact actual owner/device/lease/native final marker records Fengxi into SAME detached wallet")
  var both=[state.TRACE_ID,state.FENGXI_ID]
  check(disposable_game.marty_disturbance.row(1).stabilized_ids==both and disposable_game.marty_disturbance.row(1).has_talisman and disposable_game.marty_disturbance.row(2).stabilized_ids.is_empty(),"both canonical saved personal IDs, retained permanent device, no separate seat receipt")

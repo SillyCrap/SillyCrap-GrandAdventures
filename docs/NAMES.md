@@ -28,7 +28,7 @@
 | Professor Chan, "Doc" | the mansion's man of science | |
 | Marty McFly the Temporal Drifter, "Marty" | the mansion's other one | |
 | General Pom-Kai, Pom-Eye | the snow creatures, one big and many small | Pomeye, Pom Eye |
-| Niu Hu the Crushing Chasm | dimension beast. **Written two ways:** "Niu Hu" on the owner's model, "Niuhu" in the quest's lines. Leave both until the owner says which | |
+| Niu Hu the Crushing Chasm | dimension beast, "Niu Hu" for short, two words (the owner, Dec 29). Files and saved ids keep `niu_hu`/`NIUHU` as they are | Niuhu |
 | Phantom Blizzard Fox, Thunderhorn Bellwraith, Tusker Boar Demon Fengxi, Shadow-Wing Crane Xianhe | the other four dimension beasts | |
 
 ## Where

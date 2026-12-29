@@ -1,5 +1,5 @@
 extends "res://scripts/story/niu_native_battle_review.gd"
-## Independent actual original Niuhu native shared combat review. The
+## Independent actual original Niu Hu native shared combat review. The
 ## primary timeline/rig, physical authored paw stamp and real mapped
 ## native Pet contacts are the same original actor, not a generic room.
 ## No Main or network installation, live Game receipt or public gate.

@@ -405,7 +405,7 @@ func _make_niu_receipt()->void:
 		if Game.marty_disturbance.record_verified_niu(self,owner_pet,lease,_sealed_receipt):
 			_awarded=true;Game.wallet_changed.emit(owner_slot)
 			var guide_runtime=main.get_node_or_null("MartyDisturbanceRuntime")
-			if is_instance_valid(guide_runtime):guide_runtime._note(owner_pet,"Niuhu stabilized. Four disturbances remain. Return through the dimensional tear.")
+			if is_instance_valid(guide_runtime):guide_runtime._note(owner_pet,"Niu Hu stabilized. Four disturbances remain. Return through the dimensional tear.")
 func sealed_receipt_for_disposable_fixture()->RefCounted:
 	return _sealed_receipt if OS.is_debug_build() and not campaign_authorized else null
 func is_campaign_receipt_authorized(p:Node,token_lease:RefCounted)->bool:

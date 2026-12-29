@@ -1,5 +1,5 @@
 extends "res://tests/niu_native_roster_contact_qa.gd"
-## Real original weighted source Niuhu and actual distinct native hero
+## Real original weighted source Niu Hu and actual distinct native hero
 ## rigs/mapped controls in actual copied Lantern arena. Detached review
 ## only; no network membership authority or live wallet receipt.
 func _initialize():create_timer(200.).timeout.connect(quit.bind(2));run.call_deferred()

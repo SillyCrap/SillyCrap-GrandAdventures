@@ -160,7 +160,7 @@ func run()->void:
  var trace_economy:=economy()
  await tap(p1,1)
  check(economy()==trace_economy,"physical trace grants no economy, checkpoint or Tarot state")
- check(g.marty_disturbance.row(1).stage==2 and g.marty_disturbance.row(2).stage==0,"P1 physically records own Niuhu residue; P2 untouched")
+ check(g.marty_disturbance.row(1).stage==2 and g.marty_disturbance.row(2).stage==0,"P1 physically records own Niu Hu residue; P2 untouched")
  await tap(p1,1)
  check(g.marty_disturbance.row(1).stage==2,"repeat trace interaction cannot fake report or capture")
  var back:=path.duplicate();back.reverse()

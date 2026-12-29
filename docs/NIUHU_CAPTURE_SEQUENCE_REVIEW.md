@@ -1,6 +1,6 @@
-# Niuhu motion admission and capture-sequence review (not campaign)
+# Niu Hu motion admission and capture-sequence review (not campaign)
 
-Independent source-only preparation following the native mirror-site/local transition review. **No real campaign activation, combat damage, capture ownership, Jui or Tarot reward, checkpoint, network API, active UI hook, asset edit or gameplay balance is introduced.** The original 36-control native Niuhu locomotion asset is unchanged. The actual local mirror's public activation remains disabled.
+Independent source-only preparation following the native mirror-site/local transition review. **No real campaign activation, combat damage, capture ownership, Jui or Tarot reward, checkpoint, network API, active UI hook, asset edit or gameplay balance is introduced.** The original 36-control native Niu Hu locomotion asset is unchanged. The actual local mirror's public activation remains disabled.
 
 `niu_capture_motion_contract.gd` inspects the real native imported model and actual AnimationPlayer/Skeleton3D. The current native GLTF has:
 - idle breathing, 2.041667 seconds, 7 changing real skeleton bones;

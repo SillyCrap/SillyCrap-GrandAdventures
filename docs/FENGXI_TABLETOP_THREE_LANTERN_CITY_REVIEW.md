@@ -15,7 +15,7 @@ The genuine original HighMountain terrain source and original `snow_city_plan.gd
 
 ## Source integrity and remaining work
 
-Exact local and remote source hashes verified at main987a1d49b44da1944ae2f2e45e1067c99376e2d5, unchanged by later Niuhu activation / notes-only updates:
+Exact local and remote source hashes verified at main987a1d49b44da1944ae2f2e45e1067c99376e2d5, unchanged by later Niu Hu activation / notes-only updates:
 
 - snow_city_plan.gd 06665c59c8ca22ebb053da0a9a8d2ba7bf520ce4
 - snow_city.gd 4430b0dbee1fc9707e50f472b8c27c787de8f863

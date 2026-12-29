@@ -71,7 +71,7 @@ func run()->void:
 	check(battle.snapshot().sequence.complete_review and battle.snapshot().awarded and g.marty_disturbance.has_stabilized_niu(1) and g.marty_disturbance.row(1).has_talisman,"actual production final native marker commits real live personal stabilization receipt exactly once")
 	check(range(2,6).all(func(n):return not g.marty_disturbance.has_stabilized_niu(n)),"no unrelated seat credit")
 	check(battle.sealed_receipt_for_disposable_fixture()==null and not g.marty_disturbance.record_verified_niu(battle,p,lease,RefCounted.new()),"actual normal actor has no debug token and rejects fabricated repeated receipt")
-	check(LEDGER.journal_rows(g.marty_disturbance.row(1))[0].detail.contains("Four disturbances remain") and LEDGER.journal_rows(g.marty_disturbance.row(1))[0].status=="Active","actual personal journal Niuhu stabilized, four unresolved")
+	check(LEDGER.journal_rows(g.marty_disturbance.row(1))[0].detail.contains("Four disturbances remain") and LEDGER.journal_rows(g.marty_disturbance.row(1))[0].status=="Active","actual personal journal Niu Hu stabilized, four unresolved")
 	check(await near_original_return(p),"actual normal owner physically returns to counterpart tear")
 	await tap(p,1);await frames(45)
 	check(not mirror.owns(p) and p.global_position.distance_to(original)<1.2 and not is_instance_valid(mirror.battle_actor),"actual normal source exact return and actor lease cleanup")
@@ -86,12 +86,12 @@ func run()->void:
 	check(not is_instance_valid(runtime._trace),"actual already stabilized owner does not respawn original tear")
 	check(await use_inventory(1),"actual ordinary completed owner Inventory replay button")
 	var locked=main.menu_for(1)
-	check(is_instance_valid(locked) and locked._jui_local_result=="locked" and locked._talisman_note.text.contains("Niuhu stabilized"),"actual ordinary received receipt prevents replay and UI keeps permanent device")
+	check(is_instance_valid(locked) and locked._jui_local_result=="locked" and locked._talisman_note.text.contains("Niu Hu stabilized"),"actual ordinary received receipt prevents replay and UI keeps permanent device")
 	if is_instance_valid(locked):locked.close()
 	check(not mirror.owns(p) and not is_instance_valid(mirror.battle_actor) and g.marty_disturbance.row(1).has_talisman,"completed owner cannot remount realm or consume device")
 	# The precise third witness proved the ordinary checkpoint Bear can
 	# still injure/knock P1 in its real public radius while P5 visits. That
-	# is intended and not Niuhu leakage. Use a quiet native original
+	# is intended and not Niu Hu leakage. Use a quiet native original
 	# off-road flank physically outside the actual old kettle Bear range;
 	# no disabling, health reset, immunity or position override.
 	var public_p5=graph.get_point_path(graph.get_closest_point(ret.pads[4]-Vector3.UP),target)
@@ -126,7 +126,7 @@ func run()->void:
 	print("P1 BEFORE P5 ACTIVATION ",p1source," earlier ordinary route position ",p1_before_ordinary_p5_route," distance ",p1source.distance_to(p1_before_ordinary_p5_route)," P1 receipt ",g.marty_disturbance.row(1)," P5 ",g.marty_disturbance.row(5))
 	check(g.marty_disturbance.has_stabilized_niu(1) and not g.marty_disturbance.has_stabilized_niu(5) and not p.has_meta("niu_mirror_review"),"completed P1 ordinary source and separate P5 unresolved before actual activation")
 	check(p1source.distance_to(SURVEY.RETURN_FIRE)>28. and (main.story.checkpoint_bear.site.is_empty() or p1source.distance_to(main.story.checkpoint_bear.anchor)>28.),"actual P1 remains outside source real checkpoint-Bear participant radius before P5 realm")
-	check(p.get_injury_health(&"niu_native_battle_review")==3,"actual passive P1 has no Niuhu injury before P5 use")
+	check(p.get_injury_health(&"niu_native_battle_review")==3,"actual passive P1 has no Niu Hu injury before P5 use")
 	check(await _use_inventory_with_passive_trace(5,p),"actual P5 independently uses real Inventory button")
 	await frames(45)
 	check(mirror.owns(p5) and await wait_battle() and mirror._campaign_visit(),"actual P5 native campaign private realm and actor")
@@ -136,7 +136,7 @@ func run()->void:
 	print("P1 DURING P5 ACTIVE ",p.global_position," prior ",p1source," distance ",p.global_position.distance_to(p1source)," P1 receipt ",g.marty_disturbance.row(1)," P5 ",g.marty_disturbance.row(5)," lease ",mirror.owns(p)," meta ",p.has_meta("niu_mirror_review")," camera unchanged ",main.player(1).cam.cam.environment==p1_camera_before)
 	check(p.global_position.distance_to(p1source)<1. and p.global_position.distance_to(mirror.REVIEW_ORIGIN)>100. and not mirror.owns(p) and not p.has_meta("niu_mirror_review") and main.player(1).cam.cam.environment==p1_camera_before,"actual completed P1 remains at ordinary position with same camera and no private lease during independent P5 realm")
 	check(g.marty_disturbance.has_stabilized_niu(1) and not g.marty_disturbance.has_stabilized_niu(5),"actual P1 retains genuine receipt and P5 remains separately unresolved during visit")
-	check(p.get_injury_health(&"niu_native_battle_review")==3 and (main.story.checkpoint_bear.site.is_empty() or p.global_position.distance_to(main.story.checkpoint_bear.anchor)>28.),"actual passive P1 remains free from Niuhu injury and outside ordinary live Bear radius")
+	check(p.get_injury_health(&"niu_native_battle_review")==3 and (main.story.checkpoint_bear.site.is_empty() or p.global_position.distance_to(main.story.checkpoint_bear.anchor)>28.),"actual passive P1 remains free from Niu Hu injury and outside ordinary live Bear radius")
 	var p1_after=_passive_state(p)
 	print("P1 STATE DURING P5 REALM ",p1_after," before ",p1_state," actual P1 actor ",main.player(1).pet==p," P1 actual menu ",main.menu_for(1)!=null," tree paused ",paused)
 	for key in p1_state:

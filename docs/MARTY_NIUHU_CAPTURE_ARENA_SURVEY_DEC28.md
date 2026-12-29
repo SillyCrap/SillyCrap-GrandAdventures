@@ -1,6 +1,6 @@
-# Niuhu — actual current lower world survey for Marty (Dec 28)
+# Niu Hu — actual current lower world survey for Marty (Dec 28)
 
-The owner assigns Marty the dimensional disturbances; Doc receives dungeon technology. This is the distinct Niuhu capture beast at the original Lantern Town spawn, not Tarot #10, ordinary Mayor/patrol, the relocated Stump Home, or the normal Boxing Bear. Source base assembled Main exact `318448e7b27cdff735dd7b7d88659d1f19667ba0`, plus a disposable trial of the first residue flag/guide dialog. None of the surveyed areas is enrolled as a capture arena, no spawn/cache location is authored here, and no combat or capture ownership was granted by the test.
+The owner assigns Marty the dimensional disturbances; Doc receives dungeon technology. This is the distinct Niu Hu capture beast at the original Lantern Town spawn, not Tarot #10, ordinary Mayor/patrol, the relocated Stump Home, or the normal Boxing Bear. Source base assembled Main exact `318448e7b27cdff735dd7b7d88659d1f19667ba0`, plus a disposable trial of the first residue flag/guide dialog. None of the surveyed areas is enrolled as a capture arena, no spawn/cache location is authored here, and no combat or capture ownership was granted by the test.
 
 ## Existing return and actual small route
 
@@ -16,7 +16,7 @@ Current assembled native lower-world graph: **2,835** clear body-width points, *
 
 ## Larger team combat reserve
 
-Explicit read-only current Main survey; the existing Niuhu placement helper validates exact owner and native floor, not guessed atlas elevations. A conservative team-combat geometry reserve `AABB((-4.1,0,-4.1),(8.2,3.25,8.2))` yields cylindrical reserve radius **6.548275m**. This gives extra move room around the authenticated creature but is not a continuous strike/sweep certificate. Within the existing old-spawn 62m owner neighborhood, evaluated **1,331** 3m-grid centers, no qualifying placement:
+Explicit read-only current Main survey; the existing Niu Hu placement helper validates exact owner and native floor, not guessed atlas elevations. A conservative team-combat geometry reserve `AABB((-4.1,0,-4.1),(8.2,3.25,8.2))` yields cylindrical reserve radius **6.548275m**. This gives extra move room around the authenticated creature but is not a continuous strike/sweep certificate. Within the existing old-spawn 62m owner neighborhood, evaluated **1,331** 3m-grid centers, no qualifying placement:
 
 | Rejection | Centers |
 |---|---:|
@@ -34,7 +34,7 @@ The original shrine building/lift has moved/been removed; the protected original
 
 ## Asset/authority gates
 
-Authentic Niuhu native source has 36-control Idle Breathing, Raised Paw Preview, Grounded Ready Transition, Contact Walk Preview. Its 19/19 native contact preview QA is not a genuine attack, player damage, turning/motion integration or capture authorization; the model is available, but a live source-specific strike/sweep, hit/recoil/yield/capture choreography, authenticated host combat and existing checkpoint recovery need implementation. The separate Jade Chrono Talisman equipped source exists, but no approved campaign award point/device rule is assigned. Do not infer a capture entitlement from a physical residue or Tarot/dungeon receipt.
+Authentic Niu Hu native source has 36-control Idle Breathing, Raised Paw Preview, Grounded Ready Transition, Contact Walk Preview. Its 19/19 native contact preview QA is not a genuine attack, player damage, turning/motion integration or capture authorization; the model is available, but a live source-specific strike/sweep, hit/recoil/yield/capture choreography, authenticated host combat and existing checkpoint recovery need implementation. The separate Jade Chrono Talisman equipped source exists, but no approved campaign award point/device rule is assigned. Do not infer a capture entitlement from a physical residue or Tarot/dungeon receipt.
 
 The three other scoped prepared approaches (Huli Jing/Monk, Yang Yanguai/Belton's Iron, Fengxi/Three Lantern City) are not current battle arenas; two aliases still need confirmation, and Xianhe's exact bridge crossing remains unresolved. All five are reported in Marty's accepted journal, not falsely marked repaired.
 

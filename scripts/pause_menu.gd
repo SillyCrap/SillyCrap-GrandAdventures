@@ -1650,8 +1650,8 @@ func _refresh_talisman(view:Array,ready:bool,pending:bool)->void:
 		if is_instance_valid(runtime) and seat!=null:
 			if is_instance_valid(runtime.mirror) and runtime.mirror.has_battle_owner(seat.pet):
 				active_source=true
-				detail="Jade Chrono Talisman • Niuhu must yield. Stand nearby with a clear view to stabilize."
-				if result=="busy":detail+=" Wait for Niuhu to yield."
+				detail="Jade Chrono Talisman • Niu Hu must yield. Stand nearby with a clear view to stabilize."
+				if result=="busy":detail+=" Wait for Niu Hu to yield."
 				elif result=="too_far":detail+=" Move closer; keep a clear view."
 			elif is_instance_valid(runtime.xianhe) and runtime.xianhe.owns(seat.pet) and is_instance_valid(runtime.xianhe.battle_runtime) and is_instance_valid(runtime.xianhe.battle_runtime.actor):
 				var crane=runtime.xianhe.battle_runtime.actor

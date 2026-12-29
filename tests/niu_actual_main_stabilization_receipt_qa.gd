@@ -178,10 +178,10 @@ func run()->void:
 	# original live progression, to simulate loading that personal save.
 	g.restore_wallets(receipt_wallet)
 	check(g.marty_disturbance.has_stabilized_niu(1) and not g.marty_disturbance.has_stabilized_niu(2) and g.marty_disturbance.row(1).has_talisman,"actual Game wallet loader restores detached receipt only for intended owner")
-	check(LEDGER.journal_rows(g.marty_disturbance.row(1))[0].detail.contains("Four disturbances remain") and LEDGER.journal_rows(g.marty_disturbance.row(1))[0].status=="Active","actual restored journal says Niuhu stabilized and four unresolved")
+	check(LEDGER.journal_rows(g.marty_disturbance.row(1))[0].detail.contains("Four disturbances remain") and LEDGER.journal_rows(g.marty_disturbance.row(1))[0].status=="Active","actual restored journal says Niu Hu stabilized and four unresolved")
 	check(save.save(main,"user://niu_actual_stabilization_receipt_fixture.json"),"actual SaveGame writes the explicit disposable saved-row fixture")
 	var serialized=JSON.parse_string(FileAccess.get_file_as_string("user://niu_actual_stabilization_receipt_fixture.json"))
-	check(serialized is Dictionary and serialized.wallets["1"].marty_disturbance.stabilized_ids==[LEDGER.TRACE_ID] and serialized.wallets["2"].get("marty_disturbance",{}).get("stabilized_ids",[]).is_empty(),"actual saved JSON contains one correct personal Niuhu receipt only")
+	check(serialized is Dictionary and serialized.wallets["1"].marty_disturbance.stabilized_ids==[LEDGER.TRACE_ID] and serialized.wallets["2"].get("marty_disturbance",{}).get("stabilized_ids",[]).is_empty(),"actual saved JSON contains one correct personal Niu Hu receipt only")
 	g.restore_wallets(serialized.wallets)
 	check(g.marty_disturbance.has_stabilized_niu(1) and not g.marty_disturbance.has_stabilized_niu(2),"actual Game restores the explicit persisted save wallet roundtrip")
 	# Same ordinary real Lantern approach, loaded-save test placement
@@ -193,7 +193,7 @@ func run()->void:
 	check(await use_inventory(1),"actual personal Inventory device action on restored completed owner")
 	await frames(12)
 	var replay_menu=main.menu_for(1)
-	check(is_instance_valid(replay_menu) and replay_menu._jui_local_result=="locked" and replay_menu._talisman_note.text.contains("Niuhu stabilized"),"actual restored owner Inventory replay refuses with accurate personal device status")
+	check(is_instance_valid(replay_menu) and replay_menu._jui_local_result=="locked" and replay_menu._talisman_note.text.contains("Niu Hu stabilized"),"actual restored owner Inventory replay refuses with accurate personal device status")
 	check(not mirror.owns(p) and not mirror.room.visible and not is_instance_valid(mirror.battle_actor) and g.marty_disturbance.has_stabilized_niu(1) and g.marty_disturbance.row(1).has_talisman,"actual replay cannot reopen mirror, remount actor, consume device or duplicate receipt")
 	if is_instance_valid(replay_menu):replay_menu.close()
 	check(not g.marty_disturbance.has_stabilized_niu(2) and economy()==base_economy,"explicit restored test fixture creates no other-seat receipt, currency, Tarot, Jui or checkpoint change")

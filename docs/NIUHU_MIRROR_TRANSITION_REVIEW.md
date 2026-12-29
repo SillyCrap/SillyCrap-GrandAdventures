@@ -1,4 +1,4 @@
-# Niuhu mirror transition — gated real Main review
+# Niu Hu mirror transition — gated real Main review
 
 Public activation remains disabled. This adds a private, explicit native review only, not a command-line user option, creature AI, boss attack, device grant, reward, capture, or a production disconnected room. Device acquisition and honest dormant use at actual tear are already on main; the new review runtime is loaded but not enabled publicly.
 

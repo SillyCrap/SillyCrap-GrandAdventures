@@ -255,7 +255,7 @@ func run():
 	check(not detached.marty_disturbance.record_verified_niu_disposable_fixture(detached,actor,p,lease,wrong),"arbitrary locally invented token cannot consume real receipt")
 	check(not detached.marty_disturbance.has_stabilized_niu(1) and detached.marty_disturbance.row(1).has_talisman,"all false requests leave disposable owner device and progress unchanged")
 	check(detached.marty_disturbance.record_verified_niu_disposable_fixture(detached,actor,p,lease,token),"verified exact live owner/lease/device/final marker records personal receipt in detached actual Game wallet only")
-	check(detached.marty_disturbance.has_stabilized_niu(1) and not detached.marty_disturbance.has_stabilized_niu(2) and detached.marty_disturbance.row(1).stage==2 and detached.marty_disturbance.row(1).has_talisman,"Niuhu-only owner receipt, original quest stage and permanent device intact")
+	check(detached.marty_disturbance.has_stabilized_niu(1) and not detached.marty_disturbance.has_stabilized_niu(2) and detached.marty_disturbance.row(1).stage==2 and detached.marty_disturbance.row(1).has_talisman,"Niu Hu-only owner receipt, original quest stage and permanent device intact")
 	check(not detached.marty_disturbance.record_verified_niu_disposable_fixture(detached,actor,p,lease,token) and actor.sealed_receipt_for_disposable_fixture()==null,"single-use genuine marker token and no duplicate receipt")
 	var serialized=JSON.parse_string(JSON.stringify(detached.wallet_save()))
 	var loaded=game_script.new();loaded.restore_wallets(serialized)

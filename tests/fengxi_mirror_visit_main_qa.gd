@@ -164,7 +164,7 @@ func run()->void:
     await physics_frame
    check(not site.owns(p) and not p.death_active and p.global_position.distance_to(g.checkpoint_spawn_for(1))<2.,"Native ordinary kettle KO recovery")
    check(not site.room.visible and a.cam.cam.far!=420. and economy()==baseline and g.marty_disturbance.row(1)==marty_baseline,"KO owner private view release, no capture reward/checkpoint")
- check(runtime.stop_native_fengxi_review() and not site.review and not is_instance_valid(site.room) and runtime.mirror.is_physics_processing(),"explicit safe Fengxi end restores normal Niuhu review-independent readiness")
+ check(runtime.stop_native_fengxi_review() and not site.review and not is_instance_valid(site.room) and runtime.mirror.is_physics_processing(),"explicit safe Fengxi end restores normal Niu Hu review-independent readiness")
  await verify_ordinary_niu(p)
  await finish_main()
 
@@ -179,8 +179,8 @@ func verify_ordinary_niu(p)->void:
   if niu.prepared:break
   await process_frame
  print("FENGXI RETIRE NIU WARM prepared=",niu.prepared," preparing=",niu.preparing," attempted=",niu._prewarm_attempted," campaign=",niu.campaign_available()," physics=",niu.is_physics_processing()," current=",p.global_position," ledger=",g.marty_disturbance.row(1))
- check(niu.prepared and not niu.room.visible,"real ordinary Niuhu hidden source prewarm after review retirement")
- check(niu.campaign_available() and not niu.review,"real ordinary Niuhu public campaign authority restored")
+ check(niu.prepared and not niu.room.visible,"real ordinary Niu Hu hidden source prewarm after review retirement")
+ check(niu.campaign_available() and not niu.review,"real ordinary Niu Hu public campaign authority restored")
  if not niu.prepared or not niu.campaign_available():return
  var prior=SURVEY.inspect_return(lv,chart)
  if not prior.return_ready:
@@ -210,16 +210,16 @@ func verify_ordinary_niu(p)->void:
  var floor=SURVEY.floor_at(lv,runtime.TRACE_POINT)
  var graph=build_graph();var target=graph.get_closest_point(floor.position);var origin=graph.get_closest_point(p.global_position)
  var old_path=graph.get_point_path(origin,target)
- check(old_path.size()>2 and await walk(p,old_path),"real ordinary Niuhu original continuous physical route after Fengxi retirement")
+ check(old_path.size()>2 and await walk(p,old_path),"real ordinary Niu Hu original continuous physical route after Fengxi retirement")
  await frames(8)
  var old_origin=p.global_position
- check(await use_inventory(1),"ordinary live Niuhu inventory activation after Fengxi review")
+ check(await use_inventory(1),"ordinary live Niu Hu inventory activation after Fengxi review")
  await frames(65)
- check(niu.owns(p) and niu._campaign_visit() and is_instance_valid(niu.battle_actor) and niu.battle_actor.campaign_authorized,"genuine normal Niuhu production actor actually mounted after review retirement")
+ check(niu.owns(p) and niu._campaign_visit() and is_instance_valid(niu.battle_actor) and niu.battle_actor.campaign_authorized,"genuine normal Niu Hu production actor actually mounted after review retirement")
  if niu.owns(p):
   await tap(p,1);await frames(50)
- check(not niu.owns(p) and p.global_position.distance_to(old_origin)<1.5 and not g.marty_disturbance.has_stabilized_niu(1),"actual normal Niuhu physical return, no fabricated stabilization")
+ check(not niu.owns(p) and p.global_position.distance_to(old_origin)<1.5 and not g.marty_disturbance.has_stabilized_niu(1),"actual normal Niu Hu physical return, no fabricated stabilization")
  var site=runtime.fengxi
- check(runtime.enable_native_fengxi_review() and runtime.fengxi==site and site.review,"explicit Fengxi review restart after ordinary Niuhu safe return")
+ check(runtime.enable_native_fengxi_review() and runtime.fengxi==site and site.review,"explicit Fengxi review restart after ordinary Niu Hu safe return")
  check(runtime.stop_native_fengxi_review() and not site.review and runtime.mirror.is_physics_processing(),"second explicit native review retirement restores ordinary runtime")
  check(main.dungeon_prepare_network(),"idle review cleanup permits ordinary networking preparation")

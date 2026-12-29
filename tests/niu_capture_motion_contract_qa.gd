@@ -9,7 +9,7 @@ func check(ok:bool,label:String)->void:
 	print("NIU CAPTURE CONTRACT ",("PASS " if ok else "FAIL "),label)
 func run()->void:
 	var pack=load(GATE.CURRENT_SOURCE) as PackedScene
-	check(pack!=null,"actual authentic Niuhu locomotion source loads")
+	check(pack!=null,"actual authentic Niu Hu locomotion source loads")
 	var source=pack.instantiate() as Node3D
 	root.add_child(source)
 	var manifest=GATE.current_preview()

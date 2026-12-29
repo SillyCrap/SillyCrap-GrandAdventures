@@ -1,5 +1,5 @@
 extends "res://tests/fengxi_mirror_visit_main_qa.gd"
-## Focused genuine source review retirement and real normal Niuhu smoke.
+## Focused genuine source review retirement and real normal Niu Hu smoke.
 func run()->void:
  seed(42)
  SURVEY=load("res://scripts/world/lanterncity_capture_site_survey.gd")
@@ -71,7 +71,7 @@ func run()->void:
  for tick in 420:
   if not p.death_active and not site.owns(p):break
   await physics_frame
- check(not site.owns(p) and not p.death_active and p.global_position.distance_to(g.checkpoint_spawn_for(1))<2.,"actual native KO existing ordinary kettle before Niuhu smoke")
+ check(not site.owns(p) and not p.death_active and p.global_position.distance_to(g.checkpoint_spawn_for(1))<2.,"actual native KO existing ordinary kettle before Niu Hu smoke")
  check(economy()==baseline and g.marty_disturbance.row(1)==marty_baseline,"actual review retirement no unrelated receipt/economy/checkpoint")
  check(runtime.stop_native_fengxi_review() and not site.review and not is_instance_valid(site.room),"safe explicit Fengxi review retirement")
  await verify_ordinary_niu(p)

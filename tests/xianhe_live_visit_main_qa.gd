@@ -119,8 +119,8 @@ func verify_ordinary_niu(p)->void:
   if niu.prepared:break
   await process_frame
  print("XIANHE RETIRE NIU WARM prepared=",niu.prepared," preparing=",niu.preparing," attempted=",niu._prewarm_attempted," campaign=",niu.campaign_available()," physics=",niu.is_physics_processing()," current=",p.global_position," ledger=",g.marty_disturbance.row(1))
- check(niu.prepared and not niu.room.visible,"real ordinary Niuhu hidden source prewarm after review retirement")
- check(niu.campaign_available() and not niu.review,"real ordinary Niuhu public campaign authority restored")
+ check(niu.prepared and not niu.room.visible,"real ordinary Niu Hu hidden source prewarm after review retirement")
+ check(niu.campaign_available() and not niu.review,"real ordinary Niu Hu public campaign authority restored")
  if not niu.prepared or not niu.campaign_available():return
  var prior=SURVEY.inspect_return(lv,chart)
  if not prior.return_ready:
@@ -158,16 +158,16 @@ func verify_ordinary_niu(p)->void:
  var floor=SURVEY.floor_at(lv,runtime.TRACE_POINT)
  var graph=build_graph();var target=graph.get_closest_point(floor.position);var origin=graph.get_closest_point(p.global_position)
  var old_path=graph.get_point_path(origin,target)
- check(old_path.size()>2 and await walk(p,old_path),"real ordinary Niuhu original continuous physical route after Xianhe retirement")
+ check(old_path.size()>2 and await walk(p,old_path),"real ordinary Niu Hu original continuous physical route after Xianhe retirement")
  await frames(8)
  var old_origin=p.global_position
- check(await use_inventory(1),"ordinary live Niuhu inventory activation after Xianhe review")
+ check(await use_inventory(1),"ordinary live Niu Hu inventory activation after Xianhe review")
  await frames(65)
- check(niu.owns(p) and niu._campaign_visit() and is_instance_valid(niu.battle_actor) and niu.battle_actor.campaign_authorized,"genuine normal Niuhu production actor actually mounted after review retirement")
+ check(niu.owns(p) and niu._campaign_visit() and is_instance_valid(niu.battle_actor) and niu.battle_actor.campaign_authorized,"genuine normal Niu Hu production actor actually mounted after review retirement")
  if niu.owns(p):
   await tap(p,1);await frames(50)
- check(not niu.owns(p) and p.global_position.distance_to(old_origin)<1.5 and not g.marty_disturbance.has_stabilized_niu(1),"actual normal Niuhu physical return, no fabricated stabilization")
+ check(not niu.owns(p) and p.global_position.distance_to(old_origin)<1.5 and not g.marty_disturbance.has_stabilized_niu(1),"actual normal Niu Hu physical return, no fabricated stabilization")
  var site=runtime.xianhe
- check(runtime.enable_native_xianhe_review() and runtime.xianhe==site and site.review,"explicit Xianhe review restart after ordinary Niuhu safe return")
+ check(runtime.enable_native_xianhe_review() and runtime.xianhe==site and site.review,"explicit Xianhe review restart after ordinary Niu Hu safe return")
  check(runtime.stop_native_xianhe_review() and not site.review and runtime.mirror.is_physics_processing(),"second explicit Xianhe native review retirement restores ordinary runtime")
  check(main.dungeon_prepare_network(),"idle review cleanup permits ordinary networking preparation")

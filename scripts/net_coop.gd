@@ -18,7 +18,7 @@ const FIND_PORT := 47811            # where hosts answer discovery queries
 const BEACON_PORT := 47812          # passive announcements, independent of host/listener binding
 const MAGIC := "SillyCrapGA"
 # Private Jui inventory now includes dedicated tool states and Doc delivery.
-# Protocol13: strict canonical Niuhu/Fengxi/Xianhe personal stabilized_ids. Reject older versions before seat admission.
+# Protocol13: strict canonical Niu Hu/Fengxi/Xianhe personal stabilized_ids. Reject older versions before seat admission.
 const PROTO := 13
 const PROTOCOL_AUTH_TIMEOUT := 5.0
 var _protocol_verified:Dictionary={}

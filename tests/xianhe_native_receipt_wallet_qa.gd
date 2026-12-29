@@ -122,7 +122,7 @@ func run():
  disposable_game.marty_disturbance.restore_row(1,{"stage":1,"has_talisman":true,"stabilized_ids":both})
  disposable_game.marty_disturbance.restore_row(2,{"stage":1,"has_talisman":true})
  foreign_game.marty_disturbance.restore_row(1,{"stage":1,"has_talisman":true})
- check(disposable_game.marty_disturbance.row(1).stabilized_ids==both and not disposable_game.marty_disturbance.has_stabilized_xianhe(1),"old saved canonical Niuhu/Fengxi retained before genuine new native marker")
+ check(disposable_game.marty_disturbance.row(1).stabilized_ids==both and not disposable_game.marty_disturbance.has_stabilized_xianhe(1),"old saved canonical Niu Hu/Fengxi retained before genuine new native marker")
  var denied:bool=not actor.use_talisman_review(owner,lease,root.get_node("Game"))
  var started:bool=actor.use_talisman_review(owner,lease,disposable_game)
  check(denied and started,"actual detached owned original device only, no live wallet")

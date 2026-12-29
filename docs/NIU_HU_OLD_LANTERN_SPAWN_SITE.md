@@ -1,6 +1,6 @@
 # Niu Hu — original Lantern Town approach survey (preparation only)
 
-Owner's **GameSideQuests.xlsx** maps Niuhu to **Spawn Location by Latern Town**, registered as lantern_old_spawn in scripts/world/alternate_dimension_location_registry.gd. This is the separate capture creature Niu Hu the Crushing Chasm / niu_hu_crushing_chasm, not Tarot #10 (the Cop's Mule row), not a replacement for the mayor, and not Stiffles and Larry's relocated new home. Exact source main 09ad05729632e6a09cc845c14d3ce397578c2386; the registered model/character/motion, Jade Chrono Talisman, ordinary quest state and Tarot chain are untouched.
+Owner's **GameSideQuests.xlsx** maps Niu Hu to **Spawn Location by Latern Town**, registered as lantern_old_spawn in scripts/world/alternate_dimension_location_registry.gd. This is the separate capture creature Niu Hu the Crushing Chasm / niu_hu_crushing_chasm, not Tarot #10 (the Cop's Mule row), not a replacement for the mayor, and not Stiffles and Larry's relocated new home. Exact source main 09ad05729632e6a09cc845c14d3ce397578c2386; the registered model/character/motion, Jade Chrono Talisman, ordinary quest state and Tarot chain are untouched.
 
 ## Survey approach and boundaries
 

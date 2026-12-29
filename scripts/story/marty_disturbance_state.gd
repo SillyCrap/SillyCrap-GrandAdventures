@@ -24,7 +24,7 @@ const GUIDE_LINES := [
 ## not instructions to place a live actor at unreviewed coordinates.
 const REPORTED_SITES := [
 	["Huli Jing","Monk"],
-	["Niuhu","original Lantern Town spawn"],
+	["Niu Hu","original Lantern Town spawn"],
 	["Yang Yanguai","Belton's Iron"],
 	["Fengxi","Three Lantern City"],
 	["Xianhe","Bridge"]
@@ -48,20 +48,20 @@ static func dialogue_for(stage:int,index:int,stabilized:Array=[])->String:
 		var repaired=[stabilized_summary(stabilized),"Keep the Jade Chrono Talisman. We still need to investigate the remaining disturbances."]
 		return String(repaired[posmod(index,repaired.size())])
 	if TRACE_ID in stabilized and FENGXI_ID in stabilized:
-		var repaired_both=["Niuhu and Fengxi’s disturbances are stabilized. Three more disturbances remain.","Keep the Jade Chrono Talisman. We still need to investigate the other three tears."]
+		var repaired_both=["Niu Hu and Fengxi’s disturbances are stabilized. Three more disturbances remain.","Keep the Jade Chrono Talisman. We still need to investigate the other three tears."]
 		return String(repaired_both[posmod(index,repaired_both.size())])
 	if FENGXI_ID in stabilized:
 		var repaired_fengxi=["Fengxi’s disturbance is stabilized. Four more disturbances remain.","Keep the Jade Chrono Talisman. We still need to investigate the other four tears."]
 		return String(repaired_fengxi[posmod(index,repaired_fengxi.size())])
 	if TRACE_ID in stabilized:
-		var repaired=["Niuhu’s disturbance is stabilized. Four more disturbances remain.","Keep the Jade Chrono Talisman. We still need to investigate the other four tears."]
+		var repaired=["Niu Hu’s disturbance is stabilized. Four more disturbances remain.","Keep the Jade Chrono Talisman. We still need to investigate the other four tears."]
 		return String(repaired[posmod(index,repaired.size())])
 	var lines:Array
 	match stage:
 		STAGE_ACCEPTED:
-			lines=["Start near the old Lantern Town spawn. Look for Niuhu's jade and violet residue.","The residue is evidence; we're trying to repair the disturbance, not fight the normal townsfolk."] if TRACE_SITE_ACTIVE else ["The first disturbance points to the original Lantern Town spawn. I need to find a safe approach.","We're studying the disturbances, not fighting the normal townsfolk."]
+			lines=["Start near the old Lantern Town spawn. Look for Niu Hu's jade and violet residue.","The residue is evidence; we're trying to repair the disturbance, not fight the normal townsfolk."] if TRACE_SITE_ACTIVE else ["The first disturbance points to the original Lantern Town spawn. I need to find a safe approach.","We're studying the disturbances, not fighting the normal townsfolk."]
 		STAGE_TRACED:lines=["You found something! Press Interact to tell me what you saw.","Doc can examine technology. We need to work out how to stabilize the disturbances."]
-		STAGE_REPORTED:lines=["That residue confirms Niuhu's disturbance. We still have to stabilize it.","There are signs at Monk, Belton's Iron, Three Lantern City and the Bridge too."]
+		STAGE_REPORTED:lines=["That residue confirms Niu Hu's disturbance. We still have to stabilize it.","There are signs at Monk, Belton's Iron, Three Lantern City and the Bridge too."]
 		_:lines=GUIDE_LINES
 	return String(lines[posmod(index,lines.size())])
 
@@ -72,7 +72,7 @@ static func empty_row()->Dictionary:
 	return {"stage":STAGE_UNACCEPTED,"has_talisman":false,"stabilized_ids":[]}
 
 ## Protocol13 strict private row: exactly the three independently bound
-## canonical native receipt IDs, ordered Niuhu, Fengxi, Xianhe, no repeats.
+## canonical native receipt IDs, ordered Niu Hu, Fengxi, Xianhe, no repeats.
 static func valid_stabilized_ids(value:Variant)->bool:
 	if not value is Array or value.size()>3:return false
 	var order=[TRACE_ID,FENGXI_ID,XIANHE_ID]
@@ -225,14 +225,14 @@ static func stabilized_summary(ids:Array)->String:
 	if XIANHE_ID in ids:
 		if not valid_stabilized_ids(ids):return "No beast has been stabilized yet."
 		var names:Array[String]=[]
-		if TRACE_ID in ids:names.append("Niuhu")
+		if TRACE_ID in ids:names.append("Niu Hu")
 		if FENGXI_ID in ids:names.append("Fengxi")
 		names.append("Xianhe")
 		var title=names[0] if names.size()==1 else " and ".join(names) if names.size()==2 else "%s, %s and %s"%[names[0],names[1],names[2]]
 		var remaining=["Zero","One","Two","Three","Four","Five"][5-names.size()]
 		return "%s stabilized. %s disturbances remain."%[title,remaining]
-	if TRACE_ID in ids and FENGXI_ID in ids:return "Niuhu and Fengxi stabilized. Three disturbances remain."
-	if TRACE_ID in ids:return "Niuhu stabilized. Four disturbances remain."
+	if TRACE_ID in ids and FENGXI_ID in ids:return "Niu Hu and Fengxi stabilized. Three disturbances remain."
+	if TRACE_ID in ids:return "Niu Hu stabilized. Four disturbances remain."
 	if FENGXI_ID in ids:return "Fengxi stabilized. Four disturbances remain."
 	return "No beast has been stabilized yet."
 
@@ -268,20 +268,20 @@ static func journal_rows(value:Variant)->Array:
 		STAGE_ACCEPTED:
 			detail="Find a small dimensional tear around old Lantern Town. Try the Jade Chrono Talisman from your inventory. You can investigate the residue, but reporting it is not required for eventual device use." if TRACE_SITE_ACTIVE else "Marty has asked you to investigate disturbances near old Lantern Town."
 		STAGE_TRACED:
-			detail="Niuhu's residue confirmed. Return to Marty at Rider–Waite Mansion and press Interact to report it."
+			detail="Niu Hu's residue confirmed. Return to Marty at Rider–Waite Mansion and press Interact to report it."
 		_:
 			detail="Residue reported to Marty. The disturbance is not repaired: creature stabilization remains ahead."
 	if not value.has_talisman:detail="Return to Marty for your Jade Chrono Talisman. "+detail
-	var sites="Huli Jing — Monk; Niuhu — original Lantern Town spawn; Yang Yanguai — Belton's Iron; Fengxi — Three Lantern City; Xianhe — Bridge."
+	var sites="Huli Jing — Monk; Niu Hu — original Lantern Town spawn; Yang Yanguai — Belton's Iron; Fengxi — Three Lantern City; Xianhe — Bridge."
 	if XIANHE_ID in value.stabilized_ids:
 		detail=stabilized_summary(value.stabilized_ids)+" Keep the Jade Chrono Talisman."
 		sites+=" "+stabilized_summary(value.stabilized_ids)
 	elif TRACE_ID in value.stabilized_ids and FENGXI_ID in value.stabilized_ids:
-		detail="Niuhu and Fengxi’s disturbances are stabilized. Three disturbances remain; keep the Jade Chrono Talisman."
-		sites+=" Niuhu and Fengxi stabilized. The other three are unresolved."
+		detail="Niu Hu and Fengxi’s disturbances are stabilized. Three disturbances remain; keep the Jade Chrono Talisman."
+		sites+=" Niu Hu and Fengxi stabilized. The other three are unresolved."
 	elif TRACE_ID in value.stabilized_ids:
-		detail="Niuhu’s disturbance is stabilized. Four disturbances remain; keep the Jade Chrono Talisman."
-		sites+=" Niuhu stabilized. The other four are unresolved."
+		detail="Niu Hu’s disturbance is stabilized. Four disturbances remain; keep the Jade Chrono Talisman."
+		sites+=" Niu Hu stabilized. The other four are unresolved."
 	elif FENGXI_ID in value.stabilized_ids:
 		detail="Fengxi’s disturbance is stabilized. Four disturbances remain; keep the Jade Chrono Talisman."
 		sites+=" Fengxi stabilized. The other four are unresolved."

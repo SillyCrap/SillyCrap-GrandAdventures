@@ -1,7 +1,7 @@
 extends RefCounted
 ## Review-only native motion readiness audit. No campaign entry, battle,
 ## damage, capture or saved ownership API. The manifest must be trusted
-## authoring data supplied with an actual Niuhu motion derivative, never
+## authoring data supplied with an actual Niu Hu motion derivative, never
 ## a guest request. Current source locomotion is intentionally insufficient.
 const PREFIX: String = "res://assets/models/dimension_capture/beasts/niu_hu_crushing_chasm/"
 const CURRENT_SOURCE: String = PREFIX+"locomotion/niu_hu_crushing_chasm_locomotion.gltf"
@@ -46,7 +46,7 @@ static func _native_moving_bone_count(player: AnimationPlayer, skeleton: Skeleto
 static func inspect(model:Node3D, manifest:Dictionary)->Dictionary:
 	var audit:Dictionary={"ready":false,"issues":[],"roles":{}}
 	if not is_instance_valid(model) or not model.scene_file_path.begins_with(PREFIX) or not model.scene_file_path.ends_with(".gltf"):
-		audit.issues.append("Missing authentic Niuhu source scene");return audit
+		audit.issues.append("Missing authentic Niu Hu source scene");return audit
 	var players:Array[Node]=model.find_children("*","AnimationPlayer",true,false)
 	var skeletons:Array[Node]=model.find_children("*","Skeleton3D",true,false)
 	if players.size()!=1 or skeletons.size()!=1:

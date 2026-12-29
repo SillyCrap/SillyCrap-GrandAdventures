@@ -12,12 +12,12 @@ func run()->void:
  check(not s.investigate_niu_trace(1) and not s.report_to_marty(1),"report/trace unavailable before acceptance")
  check(s.accept(1) and not s.accept(1) and not s.accept(0) and not s.accept(6),"acceptance once only for registered slot range")
  check(s.row(2).stage==0 and STATE.journal_rows(s.row(2)).is_empty(),"no unaccepted journal or cross-seat progress")
- check(STATE.journal_rows(s.row(1)).size()==2 and STATE.journal_rows(s.row(1))[0].detail.contains("old Lantern Town"),"accepted Niuhu disturbance report (field approach gated)")
+ check(STATE.journal_rows(s.row(1)).size()==2 and STATE.journal_rows(s.row(1))[0].detail.contains("old Lantern Town"),"accepted Niu Hu disturbance report (field approach gated)")
  check(s.investigate_niu_trace(1) and not s.investigate_niu_trace(1) and s.row(1).stage==2,"trace exactly once")
  check(s.row(2).stage==0 and not s.report_to_marty(2),"no foreign report")
  check(s.report_to_marty(1) and not s.report_to_marty(1) and s.row(1).stage==3,"report once, not capture")
  check(STATE.journal_rows(s.row(1))[0].status=="Active" and STATE.journal_rows(s.row(1))[0].detail.contains("not repaired"),"report never marks disturbance falsely repaired")
- check(STATE.REPORTED_SITES.size()==5 and STATE.REPORTED_SITES[1][0]=="Niuhu","five distinct owner workbook reports")
+ check(STATE.REPORTED_SITES.size()==5 and STATE.REPORTED_SITES[1][0]=="Niu Hu","five distinct owner workbook reports")
  check(s.row(1).has_talisman and not s.row(2).has_talisman and not s.give_talisman_at_marty(1),"new authentic acceptance gives one nonrepeatable owner device")
  s.restore_row(3,{"stage":3})
  check(s.row(3).stage==3 and not s.row(3).has_talisman and STATE.journal_rows(s.row(3))[0].detail.contains("Return to Marty"),"legacy accepted save retains stage, requires actual Marty")
@@ -45,7 +45,7 @@ func run()->void:
   s.restore_row(2,forged)
   check(not s.has_stabilized_niu(2),"receipt without accepted personal device does not restore")
  var saved_receipt={"stage":2,"has_talisman":true,"stabilized_ids":[STATE.TRACE_ID]}
- check(STATE.valid_wire(saved_receipt),"exact canonical Niuhu receipt accepted on strict current wire")
+ check(STATE.valid_wire(saved_receipt),"exact canonical Niu Hu receipt accepted on strict current wire")
  s.restore_row(2,JSON.parse_string(JSON.stringify(saved_receipt)))
  check(s.has_stabilized_niu(2) and not s.has_stabilized_niu(1) and not s.has_stabilized_niu(3),"valid personal saved receipt restores exact owner only")
  check(STATE.journal_rows(s.row(2))[0].detail.contains("Four disturbances remain") and STATE.journal_rows(s.row(2))[0].status=="Active","personal first beast stabilization leaves other four active")
@@ -54,7 +54,7 @@ func run()->void:
  for bad_ids in [[STATE.FENGXI_ID,STATE.TRACE_ID],[STATE.FENGXI_ID,STATE.FENGXI_ID],[STATE.TRACE_ID,STATE.FENGXI_ID,"phantom_blizzard_fox"]]:
   check(not STATE.valid_stabilized_ids(bad_ids),"strict protocol13 rejects order/duplicate/unresolved ID "+str(bad_ids))
  s.restore_row(3,{"stage":1,"has_talisman":true,"stabilized_ids":[STATE.FENGXI_ID]})
- check(s.has_stabilized_fengxi(3) and not s.has_stabilized_niu(3) and s.has_stabilized_niu(2) and not s.has_stabilized_fengxi(2),"separate saved personal canonical Niuhu versus Fengxi receipt")
+ check(s.has_stabilized_fengxi(3) and not s.has_stabilized_niu(3) and s.has_stabilized_niu(2) and not s.has_stabilized_fengxi(2),"separate saved personal canonical Niu Hu versus Fengxi receipt")
  s.restore_row(4,JSON.parse_string(JSON.stringify({"stage":2,"has_talisman":true,"stabilized_ids":both})))
  check(s.row(4).stabilized_ids==both and STATE.journal_rows(s.row(4))[0].detail.contains("Three disturbances remain") and s.row(4).has_talisman,"actual both personal canonical saved IDs and dynamic remaining journal")
  var all=[STATE.TRACE_ID,STATE.FENGXI_ID,STATE.XIANHE_ID]

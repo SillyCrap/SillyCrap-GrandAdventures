@@ -1,6 +1,6 @@
 # Old Lantern Town — Niu Hu private dimension rehearsal
 
-**Developer prototype only; no campaign portal, capture, unlock, reward, or final capture rule.** Owner workbook gives Niu Hu (Niuhu) the original Lantern Town spawn location. The separate capture roster is not Tarot #10 or any ordinary NPC, and its capture device is the Jade Chrono Talisman. The current candidate is the physically surveyed old-spawn shoulder, X/Z (-26,-12); use the native survey described in NIU_HU_OLD_LANTERN_SPAWN_SITE.md. StumpHome, ordinary patrol, goat shrine, Dusty's tent, existing checkpoints and safe-town combat policy are unchanged. No source rig/animation or terrain imported asset is modified.
+**Developer prototype only; no campaign portal, capture, unlock, reward, or final capture rule.** Owner workbook gives Niu Hu (Niu Hu) the original Lantern Town spawn location. The separate capture roster is not Tarot #10 or any ordinary NPC, and its capture device is the Jade Chrono Talisman. The current candidate is the physically surveyed old-spawn shoulder, X/Z (-26,-12); use the native survey described in NIU_HU_OLD_LANTERN_SPAWN_SITE.md. StumpHome, ordinary patrol, goat shrine, Dusty's tent, existing checkpoints and safe-town combat policy are unchanged. No source rig/animation or terrain imported asset is modified.
 
 ## How to rehearse in a local developer session
 

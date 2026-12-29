@@ -320,7 +320,7 @@ const CAPTURE := [
     "capture_device": "jade_chrono_talisman"
   },
   {
-    "owner_name": "Niuhu",
+    "owner_name": "Niu Hu",
     "owner_location": "Spawn Location by Latern Town",
     "site": "lantern_old_spawn",
     "model_id": "niu_hu_crushing_chasm",

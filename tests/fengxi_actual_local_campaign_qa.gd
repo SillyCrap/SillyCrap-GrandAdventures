@@ -27,7 +27,7 @@ func run()->void:
  for tick in 1800:
   if runtime.mirror.prepared:break
   await process_frame
- check(runtime.mirror.prepared and not runtime.mirror.room.visible,"actual normal unresolved Niuhu hidden prewarm remains available before city travel")
+ check(runtime.mirror.prepared and not runtime.mirror.room.visible,"actual normal unresolved Niu Hu hidden prewarm remains available before city travel")
  var ret=SURVEY.inspect_public_approach(lv,chart)
  check(ret.approach_ready and not ret.return_ready,"authentic original city public pads source survey")
  if not ret.approach_ready:await finish_main();return
@@ -55,7 +55,7 @@ func run()->void:
   await process_frame
  check(is_instance_valid(site.trace) and site.prepared and not site.room.visible,"source-native tear and prewarmed hidden copied city")
  if not site.prepared:await finish_main();return
- check(runtime._fengxi_warm_focus and not runtime.mirror.prepared and not is_instance_valid(runtime.mirror.room) and runtime.mirror.active.is_empty(),"actual only private Fengxi dense city prewarm resident; idle normal Niuhu removed without a lease")
+ check(runtime._fengxi_warm_focus and not runtime.mirror.prepared and not is_instance_valid(runtime.mirror.room) and runtime.mirror.active.is_empty(),"actual only private Fengxi dense city prewarm resident; idle normal Niu Hu removed without a lease")
  # If the exact original route endpoint's current body support slope is
  # unsuitable for exact roundtrip seating, inspect actual native candidate
  # footing within tear reach and physically walk to it. Never teleport.
@@ -123,7 +123,7 @@ func run()->void:
  for tick in 300:
   if beast.motion=="":break
   await physics_frame
- check(beast.complete_review and beast._response_markers==["connection","breath_peak","review_seal","review_finish"] and beast.snapshot().awarded and g.marty_disturbance.has_stabilized_fengxi(1) and g.marty_disturbance.row(1).stabilized_ids==[LEDGER.FENGXI_ID] and g.marty_disturbance.row(1).has_talisman,"actual live production exact final native marker commits sole Fengxi owner receipt, Niuhu remains unresolved")
+ check(beast.complete_review and beast._response_markers==["connection","breath_peak","review_seal","review_finish"] and beast.snapshot().awarded and g.marty_disturbance.has_stabilized_fengxi(1) and g.marty_disturbance.row(1).stabilized_ids==[LEDGER.FENGXI_ID] and g.marty_disturbance.row(1).has_talisman,"actual live production exact final native marker commits sole Fengxi owner receipt, Niu Hu remains unresolved")
  check(beast.sealed_fengxi_receipt_for_disposable_fixture(g)==null and not g.marty_disturbance.record_verified_fengxi(beast,p,live.lease,RefCounted.new()),"actual production cannot issue detached replay token or fabricate an additional receipt")
  check(range(2,6).all(func(n):return not g.marty_disturbance.has_stabilized_fengxi(n) and not g.marty_disturbance.has_stabilized_niu(n)),"only actual owner earns receipt, all other seats unresolved")
  check(LEDGER.journal_rows(g.marty_disturbance.row(1))[0].detail.contains("Fengxi’s disturbance is stabilized. Four disturbances remain"),"actual personal journal reflects Fengxi only and four still unresolved")
@@ -197,7 +197,7 @@ func run()->void:
   if is_instance_valid(unsupported):unsupported.close()
   check(not site.owns(p5) and not is_instance_valid(site.battle_runtime) and g.marty_disturbance.row(5).has_talisman and not g.marty_disturbance.has_stabilized_fengxi(5),"unsupported actual local hosted profile never captures or consumes device")
   main.net.stop()
- # Prior Fengxi receipt must not lock ordinary independent Niuhu, even
+ # Prior Fengxi receipt must not lock ordinary independent Niu Hu, even
  # while P5 is still unresolved at the original city. Real old source
  # checkpoint fixture starts the route, not a guessed field position.
  var niu=runtime.mirror
@@ -210,13 +210,13 @@ func run()->void:
   var old_graph=build_graph()
   var old_path=old_graph.get_point_path(old_graph.get_closest_point(old_ret.pads[0]-Vector3.UP),old_graph.get_closest_point(floor.position))
   place(p,old_ret.pads[0]);await frames(20)
-  check(old_path.size()>2 and await walk(p,old_path),"actual completed Fengxi owner physically approaches original independent Niuhu source")
+  check(old_path.size()>2 and await walk(p,old_path),"actual completed Fengxi owner physically approaches original independent Niu Hu source")
   await frames(12)
   var niu_src=p.global_position
   var attempts=0
   while attempts<4 and not niu.owns(p):
    attempts+=1
-   check(await use_inventory(1),"actual normal unresolved Niuhu Inventory use after owned Fengxi, attempt %d"%attempts)
+   check(await use_inventory(1),"actual normal unresolved Niu Hu Inventory use after owned Fengxi, attempt %d"%attempts)
    var other_menu=main.menu_for(1)
    if is_instance_valid(other_menu):other_menu.close()
    await frames(55)
@@ -224,9 +224,9 @@ func run()->void:
     for tick in 1400:
      if niu.prepared or (not site.preparing and not runtime._fengxi_warm_focus):break
      await process_frame
-  check(niu.owns(p) and niu._campaign_visit() and is_instance_valid(niu.battle_actor) and niu.battle_actor.campaign_authorized and g.marty_disturbance.has_stabilized_fengxi(1) and not g.marty_disturbance.has_stabilized_niu(1),"actual ordinary Niuhu still mounts independently after genuine Fengxi receipt, no borrowed completion")
+  check(niu.owns(p) and niu._campaign_visit() and is_instance_valid(niu.battle_actor) and niu.battle_actor.campaign_authorized and g.marty_disturbance.has_stabilized_fengxi(1) and not g.marty_disturbance.has_stabilized_niu(1),"actual ordinary Niu Hu still mounts independently after genuine Fengxi receipt, no borrowed completion")
   if niu.owns(p):await tap(p,1);await frames(50)
-  check(not niu.owns(p) and p.global_position.distance_to(niu_src)<1.5 and g.marty_disturbance.row(1).stabilized_ids==[LEDGER.FENGXI_ID],"actual independent Niuhu ordinary native return retains only earned Fengxi receipt")
+  check(not niu.owns(p) and p.global_position.distance_to(niu_src)<1.5 and g.marty_disturbance.row(1).stabilized_ids==[LEDGER.FENGXI_ID],"actual independent Niu Hu ordinary native return retains only earned Fengxi receipt")
  await finish_main()
 
 func settle_source(p,site)->bool:

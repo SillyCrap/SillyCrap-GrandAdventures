@@ -332,7 +332,7 @@ func _physics_process(dt:float)->void:
 		# Presentation only: guest's accepted stage is host-projected.
 		var pl=main.player(1)
 		if pl!=null and is_instance_valid(pl.pet) and not pl.pet.menu_input_blocked and is_instance_valid(_trace) and _near(pl.pet,_trace_at,TRACE_RANGE):
-			_prompt(pl.pet,"Use the Jade Chrono Talisman from Inventory." if _local_guest_row().get("has_talisman",false) else "Interact: inspect Niuhu’s residue.")
+			_prompt(pl.pet,"Use the Jade Chrono Talisman from Inventory." if _local_guest_row().get("has_talisman",false) else "Interact: inspect Niu Hu’s residue.")
 		return
 	if not _host_playing():_seen.clear();return
 	_ensure_nearby_fengxi_campaign()
@@ -363,8 +363,8 @@ func _physics_process(dt:float)->void:
 			fengxi.exit_interact(p,fresh);continue
 		if is_instance_valid(mirror) and mirror.owns(p):
 			if mirror.has_battle_owner(p):
-				if mirror.battle_actor.snapshot().awarded:_prompt(p,"Niuhu stabilized. Return through the dimensional tear.")
-				elif int(mirror.battle_actor.snapshot().sequence.phase)==mirror.battle_actor.SEQUENCE.Phase.YIELDED:_prompt(p,"Niuhu has yielded. Use your Jade Chrono Talisman nearby.")
+				if mirror.battle_actor.snapshot().awarded:_prompt(p,"Niu Hu stabilized. Return through the dimensional tear.")
+				elif int(mirror.battle_actor.snapshot().sequence.phase)==mirror.battle_actor.SEQUENCE.Phase.YIELDED:_prompt(p,"Niu Hu has yielded. Use your Jade Chrono Talisman nearby.")
 			mirror.exit_interact(p,fresh);continue
 		if not _eligible(p):continue
 		var stage:int=Game.marty_disturbance.row(pl.slot).stage
@@ -383,7 +383,7 @@ func _physics_process(dt:float)->void:
 				STATE.STAGE_TRACED:
 					if fresh and Game.marty_disturbance.report_to_marty(pl.slot):
 						_changed(pl.slot);_note(p,"Marty: Residue logged. Stabilization remains.")
-					else:_prompt(p,"Interact: report Niuhu’s residue.")
+					else:_prompt(p,"Interact: report Niu Hu’s residue.")
 				STATE.STAGE_ACCEPTED:
 					if fresh:_note(p,"Marty: Look around old Lantern Town for a tear." if STATE.TRACE_SITE_ACTIVE else "Marty: Reviewing the old Lantern Town approach.")
 			continue
@@ -398,6 +398,6 @@ func _physics_process(dt:float)->void:
 		if stage==STATE.STAGE_ACCEPTED and is_instance_valid(_trace) and _near(p,_trace_at,TRACE_RANGE):
 			if fresh and Game.marty_disturbance.investigate_niu_trace(pl.slot):
 				_changed(pl.slot);_note(p,"Residue recorded. Report to Marty.")
-			else:_prompt(p,"Interact: inspect Niuhu’s residue.")
+			else:_prompt(p,"Interact: inspect Niu Hu’s residue.")
 	for id in _seen.keys():
 		if not live.has(id):_seen.erase(id);_prompts.erase(id)

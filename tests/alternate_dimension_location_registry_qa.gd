@@ -39,7 +39,7 @@ func run():
  check(LOC.tarot_for(2).status=="owner_hold" and LOC.tarot_for(0).status=="nonboss" and "never_boss" in LOC.tarot_for(0).constraints,"held second encounter and nonboss final reward")
  check("ordinary_bear_defeated_first" in LOC.tarot_for(8).constraints and "owner_character_identity_ambiguous" in LOC.tarot_for(16).constraints,"ordinary Bear gate and owner #16 ambiguity retained")
  check(LOC.tarot_for(10).site!="stump_home" and LOC.tarot_for(16).site!=LOC.tarot_for(19).site,"old Lantern spawn is not new hut, Lantern Town is not Three Lantern City")
- var capture_expected:={ "phantom_blizzard_fox":["Huli Jing","Monk",5],"niu_hu_crushing_chasm":["Niuhu","Spawn Location by Latern Town",10],"thunderhorn_bellwraith":["Yang Yanguai","BeltonsIron",13],"tusker_boar_demon_fengxi":["Fengxi","LanternCity",19],"shadow_wing_crane_xianhe":["Xianhe","Bridge",23]}
+ var capture_expected:={ "phantom_blizzard_fox":["Huli Jing","Monk",5],"niu_hu_crushing_chasm":["Niu Hu","Spawn Location by Latern Town",10],"thunderhorn_bellwraith":["Yang Yanguai","BeltonsIron",13],"tusker_boar_demon_fengxi":["Fengxi","LanternCity",19],"shadow_wing_crane_xianhe":["Xianhe","Bridge",23]}
  check(LOC.CAPTURE.size()==5,"five distinct owner capture-beast location rows")
  for id in capture_expected:
   var entry:=LOC.capture_for(id)
