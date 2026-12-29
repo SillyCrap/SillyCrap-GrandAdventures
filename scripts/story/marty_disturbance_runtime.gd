@@ -170,6 +170,9 @@ func request_talisman_use(p:Pet,slot:int)->String:
 	var row=Game.marty_disturbance.row(slot)
 	if row.stage==STATE.STAGE_UNACCEPTED or not row.has_talisman:return "no_talisman"
 	if not p.is_on_floor() or not p.can_return_to_checkpoint() or (p.rig and p.rig.ragdolling):return "busy"
+	# Actual owner inventory route only after the explicitly enabled
+	# gated native battle. No host/client capture data or public activation.
+	if is_instance_valid(mirror) and mirror.has_battle_owner(p):return mirror.request_battle_talisman(p,slot)
 	if not is_instance_valid(_trace) or not _near(p,_trace_at,TRACE_RANGE) or not SITE._lower_floor(main.level,_native_trace_support()):return "not_near_tear"
 	# Authentic possession and actual local tear have been proven. The
 	# creature battle and realm replication are intentionally not active.
@@ -200,6 +203,8 @@ func _physics_process(dt:float)->void:
 		var age:float=p.power_t-stamp
 		var fresh:bool=is_finite(stamp) and stamp>previous and age>=0. and age<.20
 		if is_instance_valid(mirror) and mirror.owns(p):
+			if mirror.has_battle_owner(p) and int(mirror.battle_actor.snapshot().sequence.phase)==mirror.battle_actor.SEQUENCE.Phase.YIELDED:
+				_prompt(p,"Niuhu has yielded. Use your Jade Chrono Talisman nearby.")
 			mirror.exit_interact(p,fresh);continue
 		if not _eligible(p):continue
 		var stage:int=Game.marty_disturbance.row(pl.slot).stage

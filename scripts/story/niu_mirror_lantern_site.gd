@@ -271,6 +271,22 @@ func review_break_building(id:String)->Node3D:
 	if review_render_mask!=0:_apply_review_layer(debris)
 	return debris
 
+## Restore only copied review breakaways after the exact owner exits.
+## No normal-world building edit or terrain changes; fresh review visit
+## receives the exact original source-derived house and native collider.
+func review_restore_breakaways()->void:
+	if CAMPAIGN_MOUNT_READY:return
+	for id:String in REVIEW_BREAKABLE:
+		var debris=get_node_or_null("MirrorBreakaway_"+id)
+		if is_instance_valid(debris):debris.queue_free()
+		if has_node(NodePath(id)):continue
+		for spec:Array in TOWN.HOUSES:
+			if spec[0]!=id:continue
+			_add_house(spec)
+			var source=get_node_or_null(NodePath(id))
+			if is_instance_valid(source) and review_render_mask!=0:_apply_review_layer(source)
+			break
+
 ## Use only the established per-seat private render bit, no world tree scan
 ## or external light mutation. Before and between visits the prewarm scene
 ## is hidden; only this copied room's local visual subtree receives the lease.

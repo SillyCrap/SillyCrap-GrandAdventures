@@ -1,6 +1,7 @@
 extends Node
 ## Gated local Main transition review. No public campaign entry, remote
 ## teleport, capture, reward, saved checkpoint mutation or shared lease.
+const BATTLE_SOURCE="res://scripts/story/niu_native_battle_review.gd"
 const SITE=preload("res://scripts/story/niu_mirror_lantern_site.gd")
 const STATE=preload("res://scripts/story/marty_disturbance_state.gd")
 const SEATS=preload("res://scripts/quest_carrier_seats.gd")
@@ -27,6 +28,10 @@ var main:Node
 var surface:Node
 var room:Node3D
 var review=false
+var battle_review=false
+var battle_actor:Node3D
+var battle_lease:RefCounted
+var _battle_next=0.
 var prepared=false
 var preparing=false
 var active:Dictionary={}
@@ -45,6 +50,56 @@ func setup(owner:Node,source:Node)->Node:
 func enable_native_review()->bool:
 	if SITE.CAMPAIGN_MOUNT_READY or not OS.is_debug_build() or not _local_session():return false
 	review=true;return true
+
+## A separate explicit debug native battle test entry. Existing travel
+## review tests and public asset/dormant campaign routing stay unchanged.
+func enable_native_battle_review()->bool:
+	if not enable_native_review():return false
+	battle_review=true;return true
+
+func _battle_authority(p:Node,token:RefCounted)->bool:
+	if not battle_review or not review or not _local_session() or _phase!="" or not owns(p) or token!=battle_lease or not is_instance_valid(room):return false
+	var pl=main.player(active.slot)
+	return pl!=null and pl.pet==p and not pl.remote and not pl.leaving and p.global_position.distance_to(REVIEW_ORIGIN)<100.
+
+func _mount_battle(p:Pet)->bool:
+	if not battle_review:return true
+	if not owns(p) or _phase!="" or is_instance_valid(battle_actor):return false
+	var actor_script=load(BATTLE_SOURCE) as Script
+	if actor_script==null:return false
+	battle_lease=RefCounted.new()
+	battle_actor=actor_script.new();battle_actor.name="NativeNiuhuBattleReview"
+	room.add_child(battle_actor)
+	battle_actor.global_position=room.arena_center.global_position+Vector3.UP*.05
+	# Explicit per-test balance, not a final campaign design. Actor native
+	# true source support and conservative envelope must be clear.
+	if not battle_actor.setup_review(main,p,active.slot,battle_lease,_battle_authority,room.native_ground,2,1.8,2.2) or not battle_actor.set_review_render_mask(room.review_render_mask):
+		battle_actor.queue_free();battle_actor=null;battle_lease=null;return false
+	_battle_next=.55;return true
+
+func has_battle_owner(p:Pet)->bool:
+	return battle_review and owns(p) and is_instance_valid(battle_actor) and _battle_authority(p,battle_lease)
+
+func request_battle_talisman(p:Pet,slot:int)->String:
+	if not has_battle_owner(p) or active.slot!=slot:return "unavailable"
+	if int(battle_actor.snapshot().sequence.phase)!=battle_actor.SEQUENCE.Phase.YIELDED:return "busy"
+	return "ok" if battle_actor.use_talisman_review(p) else "too_far"
+
+func _battle_tick(p:Pet,dt:float)->void:
+	if not has_battle_owner(p) or not battle_actor.active:return
+	_battle_next=maxf(0.,_battle_next-dt)
+	if _battle_next>0. or p.menu_input_blocked or not battle_actor.motion.is_empty() or int(battle_actor.snapshot().sequence.phase)!=battle_actor.SEQUENCE.Phase.READY:return
+	# Local review-only automatic attack on actual close, live owner.
+	# No movement/charge/targeting claims: source fast locomotion is a
+	# distinct open gate. Explicit actor-local LOS before starting.
+	if p.global_position.distance_to(battle_actor.global_position)>3.15 or not battle_actor._line_clear(battle_actor.global_position+Vector3.UP*.65,p.global_position+Vector3.UP*.65):return
+	if battle_actor.begin_attack_review():_battle_next=2.65
+
+func _clear_battle()->void:
+	if is_instance_valid(battle_actor):
+		battle_actor.abort_review();battle_actor.queue_free()
+	battle_actor=null;battle_lease=null;_battle_next=0.
+	if is_instance_valid(room) and battle_review:room.review_restore_breakaways()
 
 func _local_session()->bool:
 	return is_instance_valid(main) and main.is_inside_tree() and main.is_playing() and not main.guest and not main.in_cutscene and main.players.size()>=2 and not is_instance_valid(main.get("world_stream_host")) and (not is_instance_valid(main.get("net")) or main.net.mode==0)
@@ -196,6 +251,7 @@ func _camera_restore()->void:
 		if cam.far==95.:cam.far=active.far
 
 func _clear()->void:
+	_clear_battle()
 	_camera_restore()
 	var p=active.get("actor")
 	if is_instance_valid(p):
@@ -249,6 +305,7 @@ func _physics_process(dt:float)->void:
 	if _phase=="":
 		if p.global_position.distance_to(REVIEW_ORIGIN)>100.:
 			_clear()
+		else:_battle_tick(p,dt)
 		return
 	var before=_transition_age;_transition_age+=dt
 	var front=clampf(_transition_age/.22,0.,1.);var back=1.-clampf((_transition_age-.22)/.35,0.,1.)
@@ -267,4 +324,6 @@ func _physics_process(dt:float)->void:
 		if is_instance_valid(_overlay):_overlay.queue_free()
 		_overlay=null
 		if _phase=="exit":_clear()
-		else:_phase=""
+		else:
+			_phase=""
+			if battle_review and not _mount_battle(p):_kettle(p)

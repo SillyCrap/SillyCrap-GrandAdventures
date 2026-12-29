@@ -50,6 +50,7 @@ var _contact_finished:float=-1.
 var _stamp_checked:bool=false
 var _break_receipts:Dictionary={}
 var _actual_breakaways:int=0
+var private_render_mask:int=0
 
 ## Native contract requires actual owner/slot/lease and private fixture.
 ## Test balances are explicit, not fixed or promoted in campaign.
@@ -171,6 +172,16 @@ func begin_attack_review()->bool:
 	_stamp_at=Vector3.INF;_stamp_checked=false;_last_paw_gap=INF;_break_receipts.clear();_contact_started=-1.;_contact_finished=-1.
 	_play("attack",token);return true
 
+## Private visual lease only; keeps dynamic ring/device/actor invisible
+## to unrelated local seats. Collision layers remain independent.
+func _apply_private_layer(node:Node)->void:
+	if node is VisualInstance3D:node.layers=private_render_mask
+	if node is Light3D:node.light_cull_mask=private_render_mask|1
+	for child in node.get_children():_apply_private_layer(child)
+func set_review_render_mask(mask:int)->bool:
+	if mask not in [1<<10,1<<11,1<<12,1<<13,1<<14]:return false
+	private_render_mask=mask;_apply_private_layer(self);return true
+
 func _clear_device()->void:
 	if is_instance_valid(_device):_device.queue_free();_device=null
 func _device_bounds(node:Node,parent:Transform3D)->AABB:
@@ -194,6 +205,7 @@ func _show_device()->bool:
 	actual.scale*=scale_;actual.position-=bounds.get_center()*scale_
 	_device.add_child(actual);add_child(_device)
 	_device.global_position=owner_pet.global_position+Vector3.UP*1.3
+	if private_render_mask!=0:_apply_private_layer(_device)
 	return true
 func _line_clear(a:Vector3,b:Vector3)->bool:
 	var q=PhysicsRayQueryParameters3D.create(a,b,1|8,[get_rid(),owner_pet.get_rid(),ground.get_rid()])
@@ -342,7 +354,7 @@ func _physics_process(dt:float)->void:
 
 func abort_review()->void:
 	if not active:return
-	sequence.abort(owner_pet,lease);active=false;motion="";_break_receipts.clear();_clear_device()
+	sequence.abort(owner_pet,lease);active=false;motion="";collision_layer=0;_break_receipts.clear();_clear_device()
 	if is_instance_valid(_ring):_ring.visible=false
 	if is_instance_valid(owner_pet):owner_pet.clear_injury_health(HEALTH_SOURCE)
 func snapshot()->Dictionary:
