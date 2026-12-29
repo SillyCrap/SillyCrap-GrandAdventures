@@ -1,0 +1,7 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+HOUSE LanternInn pos (1789.4, 50.1, 1787.0) body (1789.4, 50.1, 1787.0) layer 1 native shapes 146
+NATIVE CANDIDATES LanternInn counts grid/floor/footprint/fullshape/paw/overlap/LOS [1188, 754, 313, 53, 50, 40, 40] FIRST (1789.4, 50.0658, 1793.8)
+HOUSE NoodleHouse pos (1806.6, 50.1, 1786.6) body (1806.6, 50.1, 1786.6) layer 1 native shapes 76
+NATIVE CANDIDATES NoodleHouse counts grid/floor/footprint/fullshape/paw/overlap/LOS [1188, 491, 35, 11, 10, 10, 10] FIRST (1805.0, 50.06096, 1793.8)
+HOUSE BoozeShop pos (1785.0, 50.1, 1809.8) body (1785.0, 50.1, 1809.8) layer 1 native shapes 55
+NATIVE CANDIDATES BoozeShop counts grid/floor/footprint/fullshape/paw/overlap/LOS [1188, 674, 140, 9, 8, 5, 5] FIRST (1791.0, 50.04672, 1811.8)

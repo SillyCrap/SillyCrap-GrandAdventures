@@ -1,0 +1,12 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+NATIVE NEW MOTION CONSERVATIVE ROLE NiuhuReview/Niu Hu — Grounded Paw Stamp Study swept [P: (-0.927051, -0.491783, -1.242177), S: (1.882812, 2.173658, 2.458847)]
+NATIVE NEW MOTION CONSERVATIVE ROLE NiuhuReview/Niu Hu — Recoil Head Check Study swept [P: (-0.91862, -0.491783, -1.223641), S: (1.874038, 2.129408, 2.440103)]
+NATIVE NEW MOTION CONSERVATIVE ROLE NiuhuReview/Niu Hu — Talisman Stabilization Breath Study swept [P: (-0.903817, -0.491579, -1.206243), S: (1.857032, 2.078397, 2.420476)]
+NATIVE NEW MOTION CONSERVATIVE ROLE NiuhuReview/Niu Hu — Yielding Bow Study swept [P: (-0.903794, -0.491783, -1.206191), S: (1.859453, 2.078435, 2.421475)]
+NATIVE NEW MOTION ENVELOPE [P: (-0.927051, -0.491783, -1.242177), S: (1.882812, 2.173658, 2.458847)] samples 343 vertices 138627 weights sum max error 0.00010683573782 reserve radius 1.81731760501862 height 2.0
+NIU AUTHORED MOTION CONSERVATIVE ENVELOPE PASS actual dense-source weighted bound + 25cm margin vs prior native reserve
+WARNING: 8 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2609)
+ERROR: 2 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)
