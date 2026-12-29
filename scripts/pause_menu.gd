@@ -1647,7 +1647,13 @@ func _refresh_talisman(view:Array,ready:bool,pending:bool)->void:
 		detail="Jade Chrono Talisman • Niuhu stabilized. Four disturbances remain; keep your personal device."
 	if pending:detail+=" Awaiting host…"
 	elif result in ["no_talisman","not_near_tear","talisman_dormant"]:
-		detail+=" "+{"no_talisman":"Marty has not given you the device.","not_near_tear":"Find a nearby dimensional tear.","talisman_dormant":"The tear is still unstable; the battle is not active."}[result]
+		var dormant="The tear is still unstable; the battle is not active."
+		var rt=main.get_node_or_null("MartyDisturbanceRuntime")
+		if is_instance_valid(rt) and is_instance_valid(rt.mirror) and rt.mirror.SITE.CAMPAIGN_MOUNT_READY:
+			if main.guest or not rt.mirror.visit_available():dormant="Dimensional battles currently require an offline local resident adventure. Your talisman is retained."
+			elif rt.mirror.preparing:dormant="The dimensional realm is preparing. Try again shortly."
+			dormant+=" Your talisman is retained." if not dormant.contains("retained") else ""
+		detail+=" "+{"no_talisman":"Marty has not given you the device.","not_near_tear":"Find a nearby dimensional tear.","talisman_dormant":dormant}[result]
 	_talisman_note.text=detail
 
 func _jui_action(kind:String,action:String)->void:

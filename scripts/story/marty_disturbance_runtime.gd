@@ -178,7 +178,7 @@ func request_talisman_use(p:Pet,slot:int)->String:
 	if not is_instance_valid(_trace) or not _near(p,_trace_at,TRACE_RANGE) or not SITE._lower_floor(main.level,_native_trace_support()):return "not_near_tear"
 	# Authentic possession and actual local tear have been proven. The
 	# creature battle and realm replication are intentionally not active.
-	if is_instance_valid(mirror) and mirror.review and mirror.activate_device(p,slot,_trace_at):return "ok"
+	if is_instance_valid(mirror) and mirror.visit_available() and mirror.activate_device(p,slot,_trace_at):return "ok"
 	return "talisman_dormant"
 
 func _physics_process(dt:float)->void:
@@ -205,8 +205,9 @@ func _physics_process(dt:float)->void:
 		var age:float=p.power_t-stamp
 		var fresh:bool=is_finite(stamp) and stamp>previous and age>=0. and age<.20
 		if is_instance_valid(mirror) and mirror.owns(p):
-			if mirror.has_battle_owner(p) and int(mirror.battle_actor.snapshot().sequence.phase)==mirror.battle_actor.SEQUENCE.Phase.YIELDED:
-				_prompt(p,"Niuhu has yielded. Use your Jade Chrono Talisman nearby.")
+			if mirror.has_battle_owner(p):
+				if mirror.battle_actor.snapshot().awarded:_prompt(p,"Niuhu stabilized. Return through the dimensional tear.")
+				elif int(mirror.battle_actor.snapshot().sequence.phase)==mirror.battle_actor.SEQUENCE.Phase.YIELDED:_prompt(p,"Niuhu has yielded. Use your Jade Chrono Talisman nearby.")
 			mirror.exit_interact(p,fresh);continue
 		if not _eligible(p):continue
 		var stage:int=Game.marty_disturbance.row(pl.slot).stage

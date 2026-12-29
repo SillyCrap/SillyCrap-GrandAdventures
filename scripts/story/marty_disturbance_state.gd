@@ -103,8 +103,8 @@ func _record_actor_receipt(game:Node,actor:Node,owner:Node,lease:RefCounted,toke
 	var live_game=actor.get_tree().root.get_node_or_null("Game")
 	if game==live_game:
 		var site=load("res://scripts/story/niu_mirror_lantern_site.gd")
-		if site==null or not site.CAMPAIGN_MOUNT_READY:return false
-	elif not OS.is_debug_build() or game.is_inside_tree():return false
+		if site==null or not site.CAMPAIGN_MOUNT_READY or not actor.is_campaign_receipt_authorized(owner,lease):return false
+	elif not OS.is_debug_build() or game.is_inside_tree() or actor.campaign_authorized:return false
 	var slot:int=actor.owner_slot
 	if not valid_slot(slot) or has_stabilized_niu(slot) or row(slot).stage==STAGE_UNACCEPTED or not row(slot).has_talisman:return false
 	var receipt:String=actor.consume_verified_niu_receipt(owner,lease,token)

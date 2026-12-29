@@ -20,6 +20,7 @@ var cooldown:float=0.
 var moved:bool=false
 var ready_feet:Array=[]
 var completed:int=0
+var native_audio_events:int=0
 var cancelled:int=0
 
 func setup(body:Node3D)->bool:
@@ -72,12 +73,22 @@ func _make_fx(at:Vector3)->Node3D:
 	var fx=ART.new().build();room.add_child(fx);fx.global_position=at;fx.scale=Vector3.ONE*3.0
 	fx.name="NiuhuPhaseAnticipation";actor._apply_private_layer(fx)
 	return fx
+## Existing local source SFX only; private distant realm position and
+## low-volume bounded audible radius. Never unattenuated global bass.
+func _sound(at:Vector3,db:float,pitch:float)->void:
+	if not actor.campaign_authorized:return
+	var sfx=actor.get_node_or_null("/root/Sfx")
+	if not is_instance_valid(sfx) or sfx.streams.get("whoosh",[]).is_empty():return
+	var next:int=sfx.next
+	sfx.play_near("whoosh",at+Vector3.UP*.65,18.,db,pitch)
+	if sfx.next!=next:native_audio_events+=1
 func begin()->bool:
 	if busy() or cooldown>0. or not _eligible():return false
 	var chosen=_pick()
 	if not chosen.is_finite():cooldown=.55;return false
 	origin=actor.global_position;target=chosen;moved=false;age=0.
 	origin_fx=_make_fx(origin);target_fx=_make_fx(target)
+	_sound(origin,-13.,.72)
 	return true
 func cancel()->void:
 	if not busy():return
@@ -103,6 +114,7 @@ func tick(dt:float)->void:
 		actor.global_position=fit;actor.reset_physics_interpolation()
 		actor._pose("ready",float(actor.roles.ready.seconds))
 		moved=true;completed+=1
+		_sound(target,-15.,.86)
 	if moved and age>=TELEGRAPH+DISSIPATE:cancel()
 func state()->Dictionary:
-	return {"busy":busy(),"moved":moved,"origin":origin,"target":target,"age":age,"completed":completed,"cancelled":cancelled,"cooldown":cooldown}
+	return {"busy":busy(),"moved":moved,"origin":origin,"target":target,"age":age,"completed":completed,"cancelled":cancelled,"cooldown":cooldown,"native_audio_events":native_audio_events}

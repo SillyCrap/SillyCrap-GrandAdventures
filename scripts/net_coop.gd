@@ -245,7 +245,7 @@ func dungeon_room_replication_ready()->bool:return false
 
 func host() -> bool:
 	if main.has_method("dungeon_prepare_network") and not main.dungeon_prepare_network():
-		status="Return from the dungeon before starting LAN."
+		status="Wait for preparation, or leave the dungeon or dimensional realm before starting LAN."
 		return false
 	if main.has_method("streamed_lan_guest") and main.streamed_lan_guest():return false
 	if main.has_method("requires_lan_reload") and main.requires_lan_reload():
@@ -743,7 +743,7 @@ func look() -> void:
 
 func join(address: String) -> bool:
 	if main.has_method("dungeon_prepare_network") and not main.dungeon_prepare_network():
-		status="Return from the dungeon before joining LAN."
+		status="Wait for preparation, or leave the dungeon or dimensional realm before joining LAN."
 		return false
 	if main.has_method("streamed_lan_host") and main.streamed_lan_host():return false
 	if main.has_method("requires_lan_reload") and main.requires_lan_reload():

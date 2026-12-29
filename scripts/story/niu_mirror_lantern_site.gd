@@ -20,7 +20,7 @@ const COMBAT_CENTER=Vector2(0.,1.)
 const COMBAT_RADIUS=6.54827547073364
 const PAD_XZ=[Vector2(-9.,-4.),Vector2(-9.,-2.),Vector2(-9.,0.),Vector2(-9.,2.),Vector2(-9.,-6.)]
 const EXIT_XZ=Vector2(-11.,0.)
-const CAMPAIGN_MOUNT_READY=false
+const CAMPAIGN_MOUNT_READY=true
 var entry_pads:Array[Marker3D]=[]
 var exit:Marker3D
 var arena_center:Marker3D
@@ -258,7 +258,15 @@ func _build_rocks()->void:
 ## Private isolated-scene preview hook, deliberately unavailable to a
 ## production mount until its genuine host damage/replication contract exists.
 func review_break_building(id:String)->Node3D:
-	if CAMPAIGN_MOUNT_READY or not id in REVIEW_BREAKABLE:return null
+	if not OS.is_debug_build():return null
+	return _break_copied_building(id)
+
+func campaign_break_building(id:String,actor:Node,house:Node,token:int)->Node3D:
+	if not CAMPAIGN_MOUNT_READY or not is_instance_valid(actor) or actor.get_script()==null or actor.get_script().resource_path!="res://scripts/story/niu_native_battle_review.gd" or not is_instance_valid(house) or house!=get_node_or_null(NodePath(id)) or not actor.authorizes_campaign_break(self,house,token):return null
+	return _break_copied_building(id)
+
+func _break_copied_building(id:String)->Node3D:
+	if not id in REVIEW_BREAKABLE:return null
 	var source=get_node_or_null(NodePath(id)) as Node3D
 	if source==null or not source.is_inside_tree():return null
 	var debris=BREAKAWAY.new()
@@ -275,7 +283,14 @@ func review_break_building(id:String)->Node3D:
 ## No normal-world building edit or terrain changes; fresh review visit
 ## receives the exact original source-derived house and native collider.
 func review_restore_breakaways()->void:
-	if CAMPAIGN_MOUNT_READY:return
+	if not OS.is_debug_build():return
+	_restore_copied_breakaways()
+
+func restore_campaign_breakaways(runtime:Node)->void:
+	if not CAMPAIGN_MOUNT_READY or not is_instance_valid(runtime) or runtime.get_script()==null or runtime.get_script().resource_path!="res://scripts/story/niu_mirror_visit_runtime.gd" or runtime.room!=self or not runtime._campaign_visit() or review_render_mask==0:return
+	_restore_copied_breakaways()
+
+func _restore_copied_breakaways()->void:
 	for id:String in REVIEW_BREAKABLE:
 		var debris=get_node_or_null("MirrorBreakaway_"+id)
 		if is_instance_valid(debris):debris.queue_free()

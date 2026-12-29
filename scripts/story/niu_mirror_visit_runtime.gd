@@ -49,7 +49,7 @@ func setup(owner:Node,source:Node)->Node:
 
 ## Only the native test calls this, not a command line/user setting.
 func enable_native_review()->bool:
-	if SITE.CAMPAIGN_MOUNT_READY or not OS.is_debug_build() or not _local_session():return false
+	if not OS.is_debug_build() or not _local_session() or not active.is_empty():return false
 	review=true;return true
 
 ## A separate explicit debug native battle test entry. Existing travel
@@ -62,13 +62,28 @@ func enable_engaging_battle_review()->bool:
 	if not enable_native_battle_review():return false
 	engaging_review=true;return true
 
+## Public admission is deliberately limited to the currently proven
+## offline resident local profile. Unsupported profiles keep the device;
+## there is no fallback remote relocation, fake reward or consumed item.
+func campaign_available()->bool:
+	return SITE.CAMPAIGN_MOUNT_READY and not review and _local_session()
+func visit_available()->bool:return (review and _local_session()) or campaign_available()
+func _campaign_visit()->bool:return bool(active.get("campaign",false))
+func _battle_enabled()->bool:return _campaign_visit() or (review and battle_review)
+func _stronger_battle()->bool:return _campaign_visit() or engaging_review
+func authorizes_campaign_actor(body:Node,p:Node,slot:int,token:RefCounted)->bool:
+	if not campaign_available() or not _campaign_visit() or not is_instance_valid(body) or body!=battle_actor or not is_instance_valid(room) or body.get_parent()!=room or token==null or token!=battle_lease or _phase!="" or not owns(p) or slot!=active.get("slot",0):return false
+	var pl=main.player(slot)
+	return pl!=null and pl.pet==p and not pl.remote and not pl.leaving and Game.wallet_owner(p)==slot and Game.marty_disturbance.row(slot).has_talisman
+
 func _battle_authority(p:Node,token:RefCounted)->bool:
-	if not battle_review or not review or not _local_session() or _phase!="" or not owns(p) or token!=battle_lease or not is_instance_valid(room):return false
+	if not _battle_enabled() or not visit_available() or _phase!="" or not owns(p) or token!=battle_lease or not is_instance_valid(room):return false
+	if _campaign_visit() and not authorizes_campaign_actor(battle_actor,p,active.slot,token):return false
 	var pl=main.player(active.slot)
 	return pl!=null and pl.pet==p and not pl.remote and not pl.leaving and p.global_position.distance_to(REVIEW_ORIGIN)<100.
 
 func _mount_battle(p:Pet)->bool:
-	if not battle_review:return true
+	if not _battle_enabled():return true
 	if not owns(p) or _phase!="" or is_instance_valid(battle_actor):return false
 	var actor_script=load(BATTLE_SOURCE) as Script
 	if actor_script==null:return false
@@ -78,15 +93,17 @@ func _mount_battle(p:Pet)->bool:
 	battle_actor.global_position=room.arena_center.global_position+Vector3.UP*.05
 	# Explicit per-test balance, not a final campaign design. Actor native
 	# true source support and conservative envelope must be clear.
-	var goal:int=6 if engaging_review else 2
-	var radius:float=2.35 if engaging_review else 1.8
-	var push:float=2.5 if engaging_review else 2.2
-	if not battle_actor.setup_review(main,p,active.slot,battle_lease,_battle_authority,room.native_ground,goal,radius,push) or not battle_actor.set_review_render_mask(room.review_render_mask) or (engaging_review and not battle_actor.enable_engaging_review()):
+	var stronger=_stronger_battle();var campaign=_campaign_visit()
+	var goal:int=6 if stronger else 2
+	var radius:float=2.35 if stronger else 1.8
+	var push:float=2.5 if stronger else 2.2
+	var setup_ok:bool=battle_actor.setup_campaign(main,p,active.slot,battle_lease,_battle_authority,room.native_ground,goal,radius,push) if campaign else battle_actor.setup_review(main,p,active.slot,battle_lease,_battle_authority,room.native_ground,goal,radius,push)
+	if not setup_ok or not battle_actor.set_review_render_mask(room.review_render_mask) or (stronger and not (battle_actor.enable_campaign_phase() if campaign else battle_actor.enable_engaging_review())):
 		battle_actor.queue_free();battle_actor=null;battle_lease=null;return false
 	_battle_next=.55;return true
 
 func has_battle_owner(p:Pet)->bool:
-	return battle_review and owns(p) and is_instance_valid(battle_actor) and _battle_authority(p,battle_lease)
+	return _battle_enabled() and owns(p) and is_instance_valid(battle_actor) and _battle_authority(p,battle_lease)
 
 func request_battle_talisman(p:Pet,slot:int)->String:
 	if not has_battle_owner(p) or active.slot!=slot:return "unavailable"
@@ -101,37 +118,39 @@ func _battle_tick(p:Pet,dt:float)->void:
 	# No movement/charge/targeting claims: source fast locomotion is a
 	# distinct open gate. Explicit actor-local LOS before starting.
 	var gap:float=p.global_position.distance_to(battle_actor.global_position)
-	if engaging_review and battle_actor.phase_step!=null:
+	if _stronger_battle() and battle_actor.phase_step!=null:
 		if battle_actor.phase_step.busy():return
 		if gap>3.85:
 			if battle_actor.begin_phase_step_review():_battle_next=.65
 			return
-	if gap>(3.65 if engaging_review else 3.15) or not battle_actor._line_clear(battle_actor.global_position+Vector3.UP*.65,p.global_position+Vector3.UP*.65):return
+	if gap>(3.65 if _stronger_battle() else 3.15) or not battle_actor._line_clear(battle_actor.global_position+Vector3.UP*.65,p.global_position+Vector3.UP*.65):return
 	if battle_actor.begin_attack_review():
-		_battle_next=2.25 if engaging_review and battle_actor.snapshot().sequence.remaining_review_contacts<=3 else 2.65
+		_battle_next=2.25 if _stronger_battle() and battle_actor.snapshot().sequence.remaining_review_contacts<=3 else 2.65
 
 func _clear_battle()->void:
 	if is_instance_valid(battle_actor):
 		battle_actor.abort_review();battle_actor.queue_free()
 	battle_actor=null;battle_lease=null;_battle_next=0.
-	if is_instance_valid(room) and battle_review:room.review_restore_breakaways()
+	if is_instance_valid(room) and _battle_enabled():
+		if _campaign_visit():room.restore_campaign_breakaways(self)
+		else:room.review_restore_breakaways()
 
 func _local_session()->bool:
 	return is_instance_valid(main) and main.is_inside_tree() and main.is_playing() and not main.guest and not main.in_cutscene and main.players.size()>=1 and not is_instance_valid(main.get("world_stream_host")) and (not is_instance_valid(main.get("net")) or main.net.mode==0)
 
 func _reported(slot:int)->bool:
-	return review and _local_session() and STATE.valid_slot(slot) and Game.marty_disturbance.row(slot).stage>STATE.STAGE_UNACCEPTED and Game.marty_disturbance.row(slot).has_talisman
+	return visit_available() and STATE.valid_slot(slot) and Game.marty_disturbance.row(slot).stage>STATE.STAGE_UNACCEPTED and Game.marty_disturbance.row(slot).has_talisman
 
 func want_trace(slot:int)->bool:return _reported(slot)
 
 func warm_if_reported()->void:
-	if not review or preparing or prepared or _prewarm_attempted or not _local_session():return
+	if not visit_available() or preparing or prepared or _prewarm_attempted:return
 	for pl in main.players:
 		if not pl.remote and not pl.leaving and _reported(pl.slot) and not Game.marty_disturbance.has_stabilized_niu(pl.slot):
 			_prewarm_attempted=true;preparing=true;_prewarm.call_deferred();return
 
 func _prewarm()->void:
-	if not _local_session():preparing=false;return
+	if not visit_available():preparing=false;return
 	# Broad physical exclusion only for proposed detached volume, not a
 	# repeated world census. No normal-world source is duplicated wholesale.
 	var space=main.level.get_world_3d().direct_space_state
@@ -143,9 +162,20 @@ func _prewarm()->void:
 		room.queue_free();room=null;preparing=false;return
 	await get_tree().physics_frame
 	await get_tree().physics_frame
-	prepared=is_instance_valid(room) and _local_session()
+	prepared=is_instance_valid(room) and visit_available()
 	preparing=false
 	if not prepared and is_instance_valid(room):room.queue_free();room=null
+
+## Called by existing Main LAN preparation. Never enter unsupported
+## replication while an actual private owner is visiting or native build
+## is pending. An idle hidden copy can be disposed safely and rebuilt if
+## returning to an offline resident local adventure later.
+func prepare_network()->bool:
+	if not active.is_empty() or preparing:return false
+	if is_instance_valid(room):
+		room.get_parent().remove_child(room);room.queue_free()
+	room=null;prepared=false;_prewarm_attempted=false
+	return true
 
 func owns(p:Pet)->bool:return not active.is_empty() and is_instance_valid(p) and active.get("actor")==p
 
@@ -223,7 +253,7 @@ func activate_device(p:Pet,slot:int,trace_at:Vector3)->bool:
 		if passive==pl or passive.leaving or passive.remote:continue
 		if not is_instance_valid(passive.cam) or not is_instance_valid(passive.cam.cam) or (passive.cam.cam.cull_mask&mask)!=0:return false
 	if not room.set_review_render_lease(mask):return false
-	active={"actor":p,"slot":slot,"source":source.at,"mirror_origin":dest.at,"checkpoint":Game.checkpoint_for(slot),"environment":cam.environment,"far":cam.far}
+	active={"actor":p,"slot":slot,"campaign":campaign_available(),"source":source.at,"mirror_origin":dest.at,"checkpoint":Game.checkpoint_for(slot),"environment":cam.environment,"far":cam.far}
 	p.set_meta("niu_mirror_review",true)
 	_exit_tear=TEAR.new().build();_exit_tear.name="MirrorReturnTear";_exit_tear.position=room.to_local(dest.at)-Vector3.UP*.065
 	room.add_child(_exit_tear);room._fx.append(_exit_tear);room._apply_review_layer(_exit_tear)
@@ -341,4 +371,4 @@ func _physics_process(dt:float)->void:
 		if _phase=="exit":_clear()
 		else:
 			_phase=""
-			if battle_review and not _mount_battle(p):_kettle(p)
+			if _battle_enabled() and not _mount_battle(p):_kettle(p)

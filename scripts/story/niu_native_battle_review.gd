@@ -53,6 +53,9 @@ var _break_receipts:Dictionary={}
 var _actual_breakaways:int=0
 var private_render_mask:int=0
 var phase_step:RefCounted
+var campaign_authorized=false
+var _awarded=false
+var _native_audio_events:int=0
 var _sealed_receipt:RefCounted
 var _sealed_generation:int=0
 var _sealed_sequence_generation:int=0
@@ -60,8 +63,18 @@ var _sealed_sequence_generation:int=0
 ## Native contract requires actual owner/slot/lease and private fixture.
 ## Test balances are explicit, not fixed or promoted in campaign.
 func setup_review(main_:Node,p:Pet,slot:int,lease_:RefCounted,authority:Callable,native_ground:StaticBody3D,goal:int,radius:float,push:float)->bool:
-	if not OS.is_debug_build() or not is_inside_tree() or not is_instance_valid(main_) or not is_instance_valid(p) or not is_instance_valid(native_ground) or not is_instance_valid(lease_) or not authority.is_valid() or slot<1 or slot>5 or goal<=0 or radius<=.3 or radius>4. or push<=0. or push>5.4:return false
-	main=main_;owner_pet=p;owner_slot=slot;lease=lease_;verify_lease=authority;ground=native_ground;hit_goal=goal;_ring_max=radius;_push=push
+	if not OS.is_debug_build():return false
+	return _setup_native(main_,p,slot,lease_,authority,native_ground,goal,radius,push,false)
+
+func setup_campaign(main_:Node,p:Pet,slot:int,lease_:RefCounted,authority:Callable,native_ground:StaticBody3D,goal:int,radius:float,push:float)->bool:
+	if not MIRROR_SITE.CAMPAIGN_MOUNT_READY or not is_instance_valid(main_):return false
+	var runtime=main_.get_node_or_null("MartyDisturbanceRuntime")
+	if not is_instance_valid(runtime) or not is_instance_valid(runtime.mirror) or not runtime.mirror.authorizes_campaign_actor(self,p,slot,lease_):return false
+	return _setup_native(main_,p,slot,lease_,authority,native_ground,goal,radius,push,true)
+
+func _setup_native(main_:Node,p:Pet,slot:int,lease_:RefCounted,authority:Callable,native_ground:StaticBody3D,goal:int,radius:float,push:float,as_campaign:bool)->bool:
+	if not is_inside_tree() or not is_instance_valid(main_) or not is_instance_valid(p) or not is_instance_valid(native_ground) or not is_instance_valid(lease_) or not authority.is_valid() or slot<1 or slot>5 or goal<=0 or radius<=.3 or radius>4. or push<=0. or push>5.4:return false
+	main=main_;owner_pet=p;owner_slot=slot;lease=lease_;verify_lease=authority;ground=native_ground;hit_goal=goal;_ring_max=radius;_push=push;campaign_authorized=as_campaign
 	if not _authority(owner_pet,lease):return false
 	var pack=load(MOTION.CURRENT_SOURCE) as PackedScene
 	if pack==null:return false
@@ -76,7 +89,9 @@ func setup_review(main_:Node,p:Pet,slot:int,lease_:RefCounted,authority:Callable
 	if not audit.ready:return false
 	roles=audit.roles
 	sequence=SEQUENCE.new()
-	if not sequence.arm_native_review(owner_pet,lease,_authority,hit_goal,model,manifest):return false
+	if campaign_authorized:
+		if not sequence.arm_native_campaign(owner_pet,lease,_authority,hit_goal,model,manifest):return false
+	elif not sequence.arm_native_review(owner_pet,lease,_authority,hit_goal,model,manifest):return false
 	var data:Dictionary=JSON.parse_string(FileAccess.get_file_as_string(CONTACT))
 	var mesh=model.find_children("*","MeshInstance3D",true,false)[0] as MeshInstance3D
 	skin=mesh.skin
@@ -106,6 +121,9 @@ func setup_review(main_:Node,p:Pet,slot:int,lease_:RefCounted,authority:Callable
 func _authority(p:Node,token:RefCounted)->bool:
 	if not is_instance_valid(main) or not is_instance_valid(p) or not p is Pet or p!=owner_pet or token!=lease or not verify_lease.is_valid() or not verify_lease.call(p,token):return false
 	if get_tree().root.get_node_or_null("Main")!=main or main.in_cutscene or (is_instance_valid(main.get("net")) and main.net.mode!=0):return false
+	if campaign_authorized:
+		var runtime=main.get_node_or_null("MartyDisturbanceRuntime")
+		if not MIRROR_SITE.CAMPAIGN_MOUNT_READY or not is_instance_valid(runtime) or not is_instance_valid(runtime.mirror) or not runtime.mirror.authorizes_campaign_actor(self,p,owner_slot,token):return false
 	var local=main.player(owner_slot)
 	return local!=null and local.pet==p and not local.remote and not local.leaving and not main.guest and main.state==1 and Game.wallet_owner(p)==owner_slot and p.controlled and not p.puppet and not p.fainted and not p.roster_dormant and not p.death_active and p.can_return_to_checkpoint()
 
@@ -171,7 +189,13 @@ func _play(role:String,token:int)->void:
 	if role!="attack":_ring.visible=false
 	if role!="stabilize":_clear_device()
 func enable_engaging_review()->bool:
-	if not OS.is_debug_build() or not active or phase_step!=null:return false
+	if not OS.is_debug_build() or campaign_authorized:return false
+	return _enable_phase()
+func enable_campaign_phase()->bool:
+	if not campaign_authorized or not MIRROR_SITE.CAMPAIGN_MOUNT_READY or not _authority(owner_pet,lease):return false
+	return _enable_phase()
+func _enable_phase()->bool:
+	if not active or phase_step!=null:return false
 	var step=PHASE_STEP.new()
 	if not step.setup(self):return false
 	phase_step=step;return true
@@ -298,6 +322,15 @@ func accept_player_ram(p:Node,facing:Vector3,force:float,epoch:int)->bool:
 func _draw_ring(at:Vector3,radius:float,color:Color)->void:
 	_ring.global_position=at+Vector3.UP*.045
 	_ring.scale=Vector3(radius,.12,radius);_ring_material.albedo_color=color;_ring.visible=true
+## Actual source marker cues use existing original local game effects.
+## Spatial reach/low volume; no global Sub bus or sound on fake hit.
+func _source_sound(name:String,at:Vector3,db:float,pitch:float)->void:
+	if not campaign_authorized:return
+	var sfx=get_node_or_null("/root/Sfx")
+	if not is_instance_valid(sfx) or sfx.streams.get(name,[]).is_empty():return
+	var next:int=sfx.next
+	sfx.play_near(name,at,20.,db,pitch)
+	if sfx.next!=next:_native_audio_events+=1
 func _impact_contact()->void:
 	var paw=_weighted_paw();var floor=_floor(paw.low)
 	if floor.is_empty():return
@@ -305,6 +338,7 @@ func _impact_contact()->void:
 	if _last_paw_gap>.025:return
 	_stamp_at=Vector3(paw.center.x,floor.position.y,paw.center.z);_stamp_checked=true
 	_contact_started=age
+	_source_sound("boom",_stamp_at+Vector3.UP*.18,-12.,.80)
 func _wave_contact(radius:float)->void:
 	if not _stamp_checked or not _authority(owner_pet,lease) or owner_pet.menu_input_blocked:return
 	# Native low, expanding physical overlap (actual players on ground).
@@ -332,7 +366,7 @@ func _wave_contact(radius:float)->void:
 func _wave_breakaway(radius:float)->void:
 	if not _stamp_checked or not _authority(owner_pet,lease) or not sequence.snapshot().contact_open:return
 	var room=ground.get_parent()
-	if not is_instance_valid(room) or room.get_script()!=MIRROR_SITE or room.native_ground!=ground or MIRROR_SITE.CAMPAIGN_MOUNT_READY:return
+	if not is_instance_valid(room) or room.get_script()!=MIRROR_SITE or room.native_ground!=ground:return
 	var query=PhysicsShapeQueryParameters3D.new();var shape=CylinderShape3D.new();shape.radius=radius;shape.height=.40;query.shape=shape;query.collision_mask=1|8;query.exclude=[get_rid(),ground.get_rid(),owner_pet.get_rid()]
 	query.transform=Transform3D(Basis.IDENTITY,_stamp_at+Vector3.UP*.20)
 	var space=get_world_3d().direct_space_state
@@ -356,18 +390,26 @@ func _wave_breakaway(radius:float)->void:
 func _break_confirmed(room:Node,house:Node,token:int)->void:
 	if not active or token!=generation or not _stamp_checked or not _authority(owner_pet,lease) or not is_instance_valid(room) or not is_instance_valid(house) or house.get_parent()!=room or room!=ground.get_parent() or _break_receipts.get(house.name)!=house:return
 	var id:String=house.name
-	var debris:Node3D=room.review_break_building(id)
+	var debris:Node3D=room.campaign_break_building(id,self,house,token) if campaign_authorized else room.review_break_building(id)
 	if is_instance_valid(debris):_actual_breakaways+=1
+
+func authorizes_campaign_break(room:Node,house:Node,token:int)->bool:
+	return campaign_authorized and active and token==generation and _stamp_checked and _authority(owner_pet,lease) and is_instance_valid(room) and is_instance_valid(house) and room==ground.get_parent() and house.get_parent()==room and _break_receipts.get(house.name)==house
 ## Opaque receipt exists only after exact native seal event with current
 ## owner/device/reach/LOS and live realm lease. No arbitrary ID or slot.
 func _make_niu_receipt()->void:
 	if not active or not _authority(owner_pet,lease) or not _device_near() or not sequence.snapshot().complete_review or _sealed_receipt!=null:return
 	_sealed_receipt=RefCounted.new();_sealed_generation=generation;_sealed_sequence_generation=int(sequence.snapshot().generation)
 	# Debug native review never writes the actual Game ledger.
-	if MIRROR_SITE.CAMPAIGN_MOUNT_READY:
-		if Game.marty_disturbance.record_verified_niu(self,owner_pet,lease,_sealed_receipt):Game.wallet_changed.emit(owner_slot)
+	if campaign_authorized and MIRROR_SITE.CAMPAIGN_MOUNT_READY:
+		if Game.marty_disturbance.record_verified_niu(self,owner_pet,lease,_sealed_receipt):
+			_awarded=true;Game.wallet_changed.emit(owner_slot)
+			var guide_runtime=main.get_node_or_null("MartyDisturbanceRuntime")
+			if is_instance_valid(guide_runtime):guide_runtime._note(owner_pet,"Niuhu stabilized. Four disturbances remain. Return through the dimensional tear.")
 func sealed_receipt_for_disposable_fixture()->RefCounted:
-	return _sealed_receipt if OS.is_debug_build() and not MIRROR_SITE.CAMPAIGN_MOUNT_READY else null
+	return _sealed_receipt if OS.is_debug_build() and not campaign_authorized else null
+func is_campaign_receipt_authorized(p:Node,token_lease:RefCounted)->bool:
+	return campaign_authorized and MIRROR_SITE.CAMPAIGN_MOUNT_READY and active and not _awarded and _authority(p,token_lease) and sequence.snapshot().complete_review and _device_near()
 func consume_verified_niu_receipt(p:Node,token_lease:RefCounted,token:RefCounted)->String:
 	if not active or not is_instance_valid(token) or token!=_sealed_receipt or generation!=_sealed_generation or int(sequence.snapshot().generation)!=_sealed_sequence_generation or not sequence.snapshot().complete_review or not _authority(p,token_lease) or not _device_near():return ""
 	_sealed_receipt=null
@@ -419,4 +461,4 @@ func abort_review()->void:
 	if is_instance_valid(_ring):_ring.visible=false
 	if is_instance_valid(owner_pet):owner_pet.clear_injury_health(HEALTH_SOURCE)
 func snapshot()->Dictionary:
-	return {"sequence":sequence.snapshot() if sequence!=null else {},"owner_hp":player_health,"actual_beast_hits":_physical_strikes,"actual_pet_contacts":_actual_pet_contacts,"actual_breakaways":_actual_breakaways,"native_markers":_marker_count,"real_stamp_gap":_last_paw_gap,"stamp_origin":_stamp_at,"role":motion,"age":age,"active":active,"device_visible":is_instance_valid(_device),"awarded":false}
+	return {"sequence":sequence.snapshot() if sequence!=null else {},"owner_hp":player_health,"actual_beast_hits":_physical_strikes,"actual_pet_contacts":_actual_pet_contacts,"actual_breakaways":_actual_breakaways,"native_markers":_marker_count,"real_stamp_gap":_last_paw_gap,"stamp_origin":_stamp_at,"role":motion,"age":age,"active":active,"device_visible":is_instance_valid(_device),"awarded":_awarded,"native_audio_events":_native_audio_events}

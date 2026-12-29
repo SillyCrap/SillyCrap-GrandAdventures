@@ -13,7 +13,7 @@ func _run()->void:
 	check(site.build(),"source-derived mirror builds")
 	await physics_frame;await physics_frame
 	check(site.position==Vector3(1800.,50.,1800.) and site.arena_center.global_position.distance_to(site.position)<5.,"local landmarks preserved in an isolated translated fixture, not an approved campaign transform")
-	check(not SITE.CAMPAIGN_MOUNT_READY,"campaign stays gated")
+	check(root.get_node_or_null("Main")==null and site.get_node_or_null("NativeNiuhuBattleReview")==null and site.review_render_mask==0,"standalone geometry cannot auto-mount a campaign actor or owner lease")
 	check(site.has_node("WestGate") and site.has_node("LanternInn") and site.has_node("NoodleHouse") and site.has_node("BoozeShop") and site.has_node("LanternSquare") and site.has_node("LanternBridge"),"native authored original town landmarks, not generic arena")
 	check(site.entry_pads.size()==5,"five entry pads")
 	check(site.membrane!=null and site.membrane_body!=null,"actual mansion membrane shader with native closed collision")

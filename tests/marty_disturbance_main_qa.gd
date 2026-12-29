@@ -140,7 +140,10 @@ func run()->void:
  if not is_instance_valid(runtime._trace):await finish_main();return
  check(runtime._trace.find_children("*","CollisionObject3D",true,false).is_empty(),"residue does not create blocking collision")
  check(g.marty_disturbance.row(1).stage==1,"proximity and current support alone grant no evidence")
- check(runtime.request_talisman_use(p1,1)=="talisman_dormant","actual device owner at real tear receives dormant message, not yet battle")
+ if runtime.mirror.SITE.CAMPAIGN_MOUNT_READY:
+  check(runtime.mirror.campaign_available() and not runtime.mirror.owns(p1) and not g.marty_disturbance.has_stabilized_niu(1),"actual normal local campaign is available but residue proximity alone never activates or captures; explicit Inventory route independently tested")
+ else:
+  check(runtime.request_talisman_use(p1,1)=="talisman_dormant","actual device owner at real tear receives dormant message, not yet battle")
  check(runtime.request_talisman_use(p1,2)=="unavailable","foreign seat denied device use")
  # Separate occupancy fixture after both continuous route proofs. Put the
  # unaccepted teammate where P1 was, without modifying any floor/collision.

@@ -137,7 +137,7 @@ func run():
 		await physics_frame
 		if actor.advance_review(1./60.) and actor.global_position.distance_to(blocked_pos)>.002:resumed=true;break
 	check(resumed,"genuine native source/contact body resumes after collider removal")
-	check(not SITE.CAMPAIGN_MOUNT_READY,"no combat, realm campaign, damage or capture activated")
+	check(root.get_node_or_null("Main")==null and site.get_node_or_null("NativeNiuhuBattleReview")==null and not root.get_node("Game").marty_disturbance.has_stabilized_niu(1),"standalone locomotion scope never mounts combat or awards capture")
 	scene.queue_free();await process_frame;await physics_frame;await process_frame
 	SITE.LAND.old=Callable();SITE.LAND._land=null;SITE.LOWER._it=null
 	print("NIU WALK REVIEW SUMMARY ",checks-failed,"/",checks)

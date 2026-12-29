@@ -1226,8 +1226,10 @@ func dungeon_request_departure(slot:int,local_leave:bool=false)->bool:
 func dungeon_request_all_returns()->void:
 	if is_instance_valid(dungeon_campaign):dungeon_campaign.request_all_returns()
 func dungeon_prepare_network()->bool:
+	if is_instance_valid(dungeon_campaign) and dungeon_campaign.has_visitors():return false
+	var marty=get_node_or_null("MartyDisturbanceRuntime")
+	if is_instance_valid(marty) and is_instance_valid(marty.mirror) and not marty.mirror.prepare_network():return false
 	if not is_instance_valid(dungeon_campaign):return true
-	if dungeon_campaign.has_visitors():return false
 	# No guest room-state replication yet. No live framed room remains
 	# mounted across switching into LAN. Verified surface scene stays put.
 	for id:String in dungeon_campaign.sites.keys():

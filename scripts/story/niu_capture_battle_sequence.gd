@@ -28,7 +28,17 @@ func arm_native_review(owner:Node, lease:RefCounted, authority:Callable, hit_goa
 ## Internal deterministic sequence fixture seam, never wired to UI/RPC or
 ## Main. Native review path always checks authentic motion readiness first.
 func _begin_review_sequence(owner:Node,lease:RefCounted,authority:Callable,hit_goal:int)->bool:
-	if not OS.is_debug_build() or phase!=Phase.DORMANT or not is_instance_valid(owner) or not is_instance_valid(lease) or not authority.is_valid() or hit_goal<=0:return false
+	if not OS.is_debug_build():return false
+	return _begin_native_sequence(owner,lease,authority,hit_goal)
+
+## Production actor verifies its exact live runtime and owner identity
+## before arming. This sequence has no wallet/award or RPC authority.
+func arm_native_campaign(owner:Node,lease:RefCounted,authority:Callable,hit_goal:int,model:Node3D,manifest:Dictionary)->bool:
+	if not MOTIONS.inspect(model,manifest).ready:return false
+	return _begin_native_sequence(owner,lease,authority,hit_goal)
+
+func _begin_native_sequence(owner:Node,lease:RefCounted,authority:Callable,hit_goal:int)->bool:
+	if phase!=Phase.DORMANT or not is_instance_valid(owner) or not is_instance_valid(lease) or not authority.is_valid() or hit_goal<=0:return false
 	if not authority.call(owner,lease):return false
 	_owner=owner;_lease=lease;_authority=authority;_remaining=hit_goal;phase=Phase.READY
 	return true
