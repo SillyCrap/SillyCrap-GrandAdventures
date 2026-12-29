@@ -1,0 +1,39 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+CITY GUILD BLOCKS 64 connected compounds 14 accessible stairs 6
+GOLDEN_ROUTE fitted from (-192.1502, 192.7757, -777.4478) and (-211.0685, 172.0, -904.4068)
+DOC MAIN PASS actual local Stiffles/Larry
+DOC MAIN PASS production dungeon site owner
+DOC MAIN PASS room not eagerly mounted during startup
+DOC MAIN PASS actual authentic Doc
+DOC MAIN PASS reject distant quest acceptance
+DOC MAIN PASS actual controlled hero walks beside Doc
+DOC MAIN PASS native same-floor and LOS Doc reach
+DOC MAIN PASS explicit workshop request accepts quest
+DOC MAIN PASS seat-specific authority
+DOC MAIN PASS repeat acceptance no award
+DOC MAIN PASS no fake delivery
+DOC MAIN PASS acceptance grants no tech or recipe
+DOC MAIN PASS real Game wallet restore preserves quest
+DOC MAIN PASS Hall approved actual native terrain gate and room mounted
+DOC MAIN PASS actual final approach to hidden gateway (full route in separate 37/37 test)
+DOC MAIN PASS native grounded player at true aperture
+DOC MAIN PASS blocked surface return preflight rejects entry
+DOC MAIN PASS mapped B enters real dungeon
+DOC MAIN PASS authentic native interior arrival
+DOC MAIN PASS dark interior isolated camera and actual actor mask
+DOC MAIN PASS other local seat remains outside
+DOC MAIN PASS no dungeon checkpoint
+DOC MAIN PASS first real bridge
+DOC MAIN PASS first optic alone not enough
+DOC MAIN PASS eastern bridge
+DOC MAIN PASS north bridge
+DOC MAIN FAIL one complete circuit does not unlock
+DOC MAIN PASS north gold mirror
+DOC MAIN FAIL two genuine reflected ray circuits solved
+DOC MAIN PASS actual room-native guards emerged
+LIVE GUARD TRIAL 0 { "visit": "shared:hall_of_mirrors:diyu_hall_lantern_pass_north_ledge:8578425537502:1", "active": true, "started": true, "complete": false, "defeated": 0, "required": 2, "health": { 1: 3 }, "failure": "" } position (0.252441, 0.000916, 20.79077)
+LIVE GUARD TRIAL 120 { "visit": "shared:hall_of_mirrors:diyu_hall_lantern_pass_north_ledge:8578425537502:1", "active": true, "started": true, "complete": false, "defeated": 0, "required": 2, "health": { 1: 2 }, "failure": "" } position (-6.24292, 0.000916, 21.93555)
+LIVE GUARD TRIAL 240 { "visit": "shared:hall_of_mirrors:diyu_hall_lantern_pass_north_ledge:8578425537502:1", "active": true, "started": true, "complete": false, "defeated": 1, "required": 2, "health": { 1: 2 }, "failure": "" } position (-2.296143, 0.000854, 22.75537)
+LIVE GUARD TRIAL 360 { "visit": "shared:hall_of_mirrors:diyu_hall_lantern_pass_north_ledge:8578425537502:1", "active": true, "started": true, "complete": false, "defeated": 1, "required": 2, "health": { 1: 2 }, "failure": "" } position (-1.300049, 0.000854, 23.00098)
+LIVE GUARD TRIAL 480 { "visit": "shared:hall_of_mirrors:diyu_hall_lantern_pass_north_ledge:8578425537502:1", "active": true, "started": true, "complete": false, "defeated": 1, "required": 2, "health": { 1: 2 }, "failure": "" } position (-1.300049, 0.000854, 23.00098)

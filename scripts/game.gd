@@ -98,6 +98,7 @@ func _process(_dt: float) -> void:
 		if not is_instance_valid(main) or main.guest:return
 		var pl=main.player(slot)
 		if pl==null or pl.remote or pl.leaving:continue
+		if is_instance_valid(pl.pet.dungeon_campaign) and pl.pet.dungeon_campaign.consumes_independent_edge(pl.pet):continue
 		load("res://scripts/jui_conversion_runtime.gd").request(main,self,slot,"","use")
 
 
@@ -351,6 +352,8 @@ func input_slot(prefix: String) -> int:
 func set_checkpoint(pos: Vector3, slot := 1) -> bool:
 	if slot < 1 or slot > CHECKPOINT_PADS.size() or not pos.is_finite():
 		return false
+	var main=get_tree().root.get_node_or_null("Main")
+	if is_instance_valid(main) and main.has_method("dungeon_has_visit") and main.dungeon_has_visit(slot):return false
 	# Even when the first passed fire matches P1's, freeze the seat's own copy.
 	seed_checkpoint_for(slot)
 	if checkpoint_for(slot).is_equal_approx(pos):

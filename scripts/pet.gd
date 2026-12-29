@@ -1169,6 +1169,7 @@ func _ground_ahead(dir: Vector3) -> bool:
 # ------------------------------------------------------------------ physics
 
 const STREAM_HOST=preload("res://scripts/world/world_stream_host_candidate.gd")
+var dungeon_campaign:Node # actual host Main assigns only after approved registration
 var _stream_respawn_pending:=false
 
 ## The hit itself still belongs to Powers.punch. Replay the lead hoof even
@@ -1211,6 +1212,27 @@ func _larry_step(inp: Dictionary, mv: Vector3, on_floor: bool) -> float:
 	return _dodge_side * 6.0 * sin(PI*clampf(phase,0,1))
 
 
+## Exact coordinator-vetted native floor plus original standing offset.
+## Only host bridge calls this, not a guest command or new checkpoint.
+func dungeon_transport_to(at:Vector3)->bool:
+	if not is_instance_valid(dungeon_campaign) or not controlled or puppet or death_active or not at.is_finite():return false
+	moves.clear(true)
+	if rig:rig.stop_now()
+	_cancel_walter_flight()
+	_cancel_cheeks_assist()
+	if _carl_jump:_carl_jump.cancel()
+	if _casey_arc>=0.:_casey_end_swing()
+	if scooting:_scoot(false)
+	_stop_glide_trail()
+	winding=false;charging=0.;glide=0.;butt=0.;buffer=0.;held_before=false
+	snow_ram_kind="";_snow_slug_ram_until=-1.
+	_unassisted_drop_start=INF;_pit_recovery.reset();_checkpoint_jump=false
+	velocity=Vector3.ZERO
+	global_position=at
+	reset_physics_interpolation()
+	camera_rebase.emit()
+	return global_position.is_equal_approx(at)
+
 func _physics_process(dt: float) -> void:
 	cosmetic_wearable.auto_update(self,dt)
 	if is_instance_valid(_casey_dust) and (not can_return_to_checkpoint() or (rig and rig.ragdolling)):
@@ -1233,7 +1255,9 @@ func _physics_process(dt: float) -> void:
 	if _stream_respawn_pending:
 		respawn()
 		if _stream_respawn_pending:return
-	if is_instance_valid(STREAM_HOST.active) and not frozen and not puppet and not roster_dormant and not bubble_visit and not STREAM_HOST.motion(self,velocity*dt,col.shape.size.x*.5,body_h):return
+	if is_instance_valid(dungeon_campaign) and dungeon_campaign.has_actor_lease(self):
+		if not dungeon_campaign.interior_motion_allowed(self,velocity*dt):return
+	elif is_instance_valid(STREAM_HOST.active) and not frozen and not puppet and not roster_dormant and not bubble_visit and not STREAM_HOST.motion(self,velocity*dt,col.shape.size.x*.5,body_h):return
 	if _cheeks_assist_age >= 0.0 and not _can_cheeks_assist():
 		_cancel_cheeks_assist()
 	if _carl_jump and (not _allow_carl_jump() or is_instance_valid(_penguin_recovery)):
@@ -1282,7 +1306,12 @@ func _physics_process(dt: float) -> void:
 		_follow_ragdoll()
 		if not death_active:_animate(dt)
 		return
-	var inp := Powers.steer(self, _read_input(), dt)
+	var inp := _read_input()
+	var dungeon_edge:Dictionary={}
+	if is_instance_valid(dungeon_campaign) and controlled:
+		dungeon_edge=dungeon_campaign.route_input(self,inp)
+	if dungeon_edge.get("transitioned",false):return
+	if not dungeon_edge.get("consumed",false):inp=Powers.steer(self,inp,dt)
 	var mv: Vector3 = inp.move
 	mv.y = 0.0
 	if mv.length() > 1.0:
@@ -1376,6 +1405,14 @@ func _physics_process(dt: float) -> void:
 	if shoved_t > 0.0:                                       # (sent backwards: not much they can do about it for a moment)
 		shoved_t -= dt; target *= 0.25; accel = 9.0
 	if sliding > 0.0: sliding -= dt; target = velocity; accel = 0.0
+	if is_instance_valid(dungeon_campaign):
+		var wind:Vector3=dungeon_campaign.hazard_velocity(self)
+		if wind.length_squared()>0.0:
+			# Sliding's ordinary target is previous velocity. Use fresh
+			# intended movement while wind overlaps, never add wind to
+			# previous wind-influenced velocity on successive frames.
+			if sliding>0.0:target=mv*speed;accel=28.0
+			target+=wind
 	var flat := Vector2(velocity.x, velocity.z).move_toward(Vector2(target.x, target.z), accel * dt)
 	velocity.x = flat.x
 	velocity.z = flat.y
@@ -1453,7 +1490,7 @@ func _physics_process(dt: float) -> void:
 		_unassisted_drop_start=INF
 
 	# A directed attack starts on a press, never once per held frame.
-	if controlled and on_floor and velocity.y <= .1 and inp.action and not menu_input_blocked:
+	if controlled and on_floor and velocity.y <= .1 and inp.action and not menu_input_blocked and not (is_instance_valid(dungeon_campaign) and dungeon_campaign.interior_active(self)):
 		checkpoint_contact.emit(true)
 		if bubble_visit:
 			return
@@ -1477,8 +1514,15 @@ func _physics_process(dt: float) -> void:
 		_unassisted_drop_start = global_position.y
 	var flopped := _walter_from_jump and not was_floor
 	var previous_feet := global_position
-	if is_instance_valid(STREAM_HOST.active) and not STREAM_HOST.motion(self,velocity*dt,col.shape.size.x*.5,body_h):return
+	if is_instance_valid(dungeon_campaign) and dungeon_campaign.has_actor_lease(self):
+		if not dungeon_campaign.interior_motion_allowed(self,velocity*dt):return
+	elif is_instance_valid(STREAM_HOST.active) and not STREAM_HOST.motion(self,velocity*dt,col.shape.size.x*.5,body_h):return
 	move_and_slide()
+	var room_fall:=false
+	if is_instance_valid(dungeon_campaign):
+		var before_hazard:=global_position
+		room_fall=dungeon_campaign.owns_fall_check(self)
+		if death_active or global_position.distance_to(before_hazard)>.25:return
 	# An actual downward crown contact has priority over the ordinary
 	# ram/landing callbacks. A stomp is a throw and stun, never free damage.
 	var snow_top_contact := _snow_enemy_top_contact(previous_feet, vy_before)
@@ -1513,7 +1557,7 @@ func _physics_process(dt: float) -> void:
 
 	# Recover on actual impact. Check before enabling normal impact ragdoll,
 	# otherwise a very long fall and a minor tumble feel exactly the same.
-	if not was_floor and vy_before < -HARD_LANDING_SPEED and _fatal_drop_at(global_position.y) \
+	if not room_fall and not was_floor and vy_before < -HARD_LANDING_SPEED and _fatal_drop_at(global_position.y) \
 			and _landed_on_solid_world():
 		event.emit("fall")
 		var hard:=vy_before<=-HARD_FATAL_SPEED and _unassisted_drop_start-global_position.y>=HARD_FATAL_DROP
@@ -1587,7 +1631,7 @@ func _physics_process(dt: float) -> void:
 			_press(global_position, body_h * 0.45, 0.9, 0.6)              # a crater where they landed
 	if is_on_floor() and _checkpoint_jump:
 		_checkpoint_jump = false
-		if not was_floor and vy_before < -2.0 and controlled and not menu_input_blocked:
+		if not room_fall and not was_floor and vy_before < -2.0 and controlled and not menu_input_blocked:
 			checkpoint_contact.emit(false)
 			if bubble_visit:
 				return
@@ -1604,10 +1648,13 @@ func _physics_process(dt: float) -> void:
 			rig.ragdoll(-facing * 5.0 + Vector3.UP * 3.0, Vector3(facing.z, 0, -facing.x) * 5.0)
 			play_sound("hey", 0.85)
 			event.emit("splat")
-		elif not is_on_floor() and velocity.y < -13.0 and not _ground_below(40.0):   # off the edge, nothing below: flailing
+		elif not room_fall and not is_on_floor() and velocity.y < -13.0 and not _ground_below(40.0):   # off the edge, nothing below: flailing
 			rig.ragdoll(Vector3.ZERO, Vector3(randf_range(-5, 5), randf_range(-3, 3), randf_range(-5, 5)), 10.0)
 			event.emit("fall")
-	if global_position.y < Valley.fall_limit(global_position):
+	if room_fall:
+		_unassisted_drop_start=INF
+		_pit_recovery.reset()
+	elif global_position.y < Valley.fall_limit(global_position):
 		die()
 	elif not controlled or power != "" or not can_return_to_checkpoint() or _on_ride_surface(self):
 		_pit_recovery.reset()
@@ -2378,6 +2425,9 @@ func _follow_ragdoll() -> void:
 			model_root.rotation.y = atan2(facing.x, facing.z)
 			prev_yaw = model_root.rotation.y
 	was_recovering = rig.recovering
+	if is_instance_valid(dungeon_campaign) and dungeon_campaign.owns_fall_check(self):
+		_unassisted_drop_start=INF
+		return
 	if not _tracks_fall():
 		_unassisted_drop_start = INF
 	elif not hit.is_empty() and hit.collider is StaticBody3D and not hit.collider is AnimatableBody3D \

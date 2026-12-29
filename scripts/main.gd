@@ -142,6 +142,7 @@ var loaded := false
 # Explicitly injected authoring/host QA, never enabled by a release flag alone.
 var world_stream_candidate:Dictionary={}
 var world_stream_host:Node
+var dungeon_campaign:Node # absent with current EMPTY approved catalog
 # Separate explicit selected-mode source QA, later immutable package context.
 var world_stream_selection:Dictionary={}
 var world_stream_decision:Dictionary={}
@@ -756,6 +757,10 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST and _building_apart:
 		_leave_mid_build()
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST and pause:
+		# Android may mirror the *same actual B* as a device-less Back.
+		# Dungeon-owned B wins only when the actual P1 edge is present;
+		# ordinary platform Back without an interact edge still opens pause.
+		if state==State.PLAYING and is_instance_valid(dungeon_campaign) and player(1)!=null and dungeon_campaign.consumes_independent_edge(player(1).pet):return
 		if state==State.PLAYING and not local_split_menu_mode() and is_instance_valid(_ferry_fare_gate) and _ferry_fare_gate.consume_back(1):return
 		# Android can mirror a controller B press as this device-less Back
 		# notification. Only the actual per-device event may navigate a
@@ -790,6 +795,7 @@ func _pet(def: Dictionary, at: Vector3) -> Pet:
 	p.event.connect(func(k): if k == "knocked_hard": impact(p.global_position))   # a big hit: impact frame
 	p.event.connect(func(k): _react_to(p, k))
 	p.event.connect(func(k): if folk: folk.witness(p, k))            # (Officer Brock passes comment)
+	if is_instance_valid(dungeon_campaign):dungeon_campaign.attach_pet(p)
 	return p
 
 
@@ -853,6 +859,10 @@ func start(extra = 0, device := 0, lobby: Array = []) -> void:
 				p.global_position = Game.checkpoint + Vector3(-1.5,0.5,1.98)
 	starting = false
 	far_rest.tick(self,0.0,true)
+	# Mount secluded rooms only in the full resident local campaign. A
+	# streamed or guest/host game must have real room replication first.
+	if not guest and not world_stream_decision.get("stream",false) and not is_instance_valid(get_node_or_null("DungeonSurfaceOwner")):
+		preload("res://scripts/dungeons/dungeon_surface_owner.gd").install(self)
 	npc_visual_stream.tick(self,0.0,true)
 	if _mobile_mode():
 		_mobile_title_weather()
@@ -1046,6 +1056,7 @@ func join(slot: int, device := -1) -> Player:
 func leave(pl: Player) -> void:
 	if pl == null or pl.leaving:
 		return
+	if dungeon_has_visit(pl.slot) and not dungeon_request_departure(pl.slot,not pl.remote):return
 	if world_stream_decision.get("stream",false) and players.size()>1 and not (streamed_lan_host() and pl.remote):
 		_flash("Save and return to the title to change the streamed adventure's player roster safely.")
 		return
@@ -1144,7 +1155,7 @@ func _sidekicks() -> void:
 	for p: Pet in [stiffles, larry]:
 		var seated := players.any(func(pl): return pl.pet == p)
 		var mirrored := players.any(func(pl): return pl.pet != p and pl.pet.char_name == p.char_name)
-		if not seated and (split or mirrored):
+		if not seated and (split or mirrored or dungeon_has_visitors()):
 			p.set_roster_dormant(true)
 			if level.flock:
 				level.flock.targets.erase(p)
@@ -1191,6 +1202,102 @@ func taken() -> Array:
 	return out
 
 
+## Called only by the future actual authored site owner. No automatic site
+## is registered from guesses, developer rehearsal or global world search.
+func register_campaign_dungeon(id:String,surface:Node3D,interior_parent:Node3D,frame_builder:Callable,residency:Callable,view_provider:Callable,shared:bool=false)->bool:
+	if not is_instance_valid(dungeon_campaign):
+		dungeon_campaign=load("res://scripts/dungeons/dungeon_campaign_runtime.gd").install(self)
+	if not is_instance_valid(dungeon_campaign):return false
+	return await dungeon_campaign.register_site(id,surface,interior_parent,frame_builder,residency,view_provider,shared)
+
+func dungeon_has_visit(slot:int)->bool:
+	return is_instance_valid(dungeon_campaign) and dungeon_campaign.has_visit(slot)
+func dungeon_has_visitors()->bool:
+	return is_instance_valid(dungeon_campaign) and dungeon_campaign.has_visitors()
+func dungeon_surface_interest(slot:int)->Vector3:
+	return dungeon_campaign.surface_interest(slot) if is_instance_valid(dungeon_campaign) else Vector3.INF
+func dungeon_handoff_candidate_allowed(slot:int,old:CharacterBody3D,next:CharacterBody3D)->bool:
+	return is_instance_valid(dungeon_campaign) and dungeon_campaign.authorize_candidate(slot,old,next)
+func dungeon_request_departure(slot:int,local_leave:bool=false)->bool:
+	return not is_instance_valid(dungeon_campaign) or dungeon_campaign.request_departure(slot,local_leave)
+func dungeon_request_all_returns()->void:
+	if is_instance_valid(dungeon_campaign):dungeon_campaign.request_all_returns()
+func dungeon_prepare_network()->bool:
+	if not is_instance_valid(dungeon_campaign):return true
+	if dungeon_campaign.has_visitors():return false
+	# No guest room-state replication yet. No live framed room remains
+	# mounted across switching into LAN. Verified surface scene stays put.
+	for id:String in dungeon_campaign.sites.keys():
+		if not dungeon_campaign.unmount(id):return false
+	return true
+
+func dungeon_queue_remote_pick(pl:Player,n:String,sender:int)->bool:
+	if pl==null or not pl.remote or not dungeon_has_visit(pl.slot):return false
+	if not _dungeon_pick_allowed(pl,n):return false
+	return dungeon_campaign.queue_pick(pl.slot,n,sender)
+
+func _dungeon_pick_allowed(pl:Player,n:String)->bool:
+	if pl==null or pl.leaving or not is_instance_valid(pl.pet) or Characters.named(n).is_empty() or ferry_input_blocked(pl.slot) or pl.pet.dozing or pl.pet.bubble_visit or pl.pet.has_meta("jade_incline_ride"):return false
+	if players.any(func(other):return other!=pl and other.pet.char_name==n) and not local_split_menu_mode():return false
+	return load("res://scripts/dev_cheats.gd").can_select(self,pl.slot,n)
+
+## Real deferred roster selection, after the requesting menu is closed.
+## Local and authenticated LAN use the same source Main-owned selection.
+## No guest chooses an instance or target transform. Group handoff remains
+## fail-closed if a real canonical candidate cannot be safely prepared.
+func _dungeon_apply_queued_pick(pl:Player,n:String,sender:int)->void:
+	if not dungeon_has_visit(pl.slot) or not _dungeon_pick_allowed(pl,n) or pl.pet.char_name==n:return
+	var old:Pet=pl.pet
+	var def:=Characters.named(n)
+	var canonical:Pet=stiffles if n=="Stiffles" else (larry if n=="Larry" else null)
+	var busy:bool=canonical!=null and players.any(func(other):return other!=pl and other.pet==canonical)
+	var made:=canonical==null or busy
+	var next:Pet=canonical
+	if made:
+		# A freshly selected real Pet uses the original registered ordinary
+		# kettle only as its temporary disabled construction location.
+		next=_pet(def,Game.checkpoint_spawn_for(pl.slot))
+		next.set_roster_dormant(true)
+	elif not is_instance_valid(next) or next.fainted or next.death_active or not next.roster_dormant:
+		return # a live companion or unsuitable canonical object is not borrowed
+	if not is_instance_valid(next) or next==old:return
+	dungeon_campaign.roster_reservations[pl.slot]={"old":old,"next":next}
+	var session=dungeon_campaign.session
+	if not session.prepare_actor_handoff(pl.slot,old,next):
+		dungeon_campaign.roster_reservations.erase(pl.slot)
+		if made:next.queue_free()
+		_show_local_notice(pl,"Our hero cannot change safely here.")
+		return
+	var floor_:Vector3=session._pending_handoff[pl.slot].floor
+	next.global_position=floor_+Vector3.UP*.065
+	next.facing=old.facing
+	next.velocity=Vector3.ZERO
+	next.reset_physics_interpolation()
+	next.set_roster_dormant(false)
+	next.prefix="p%d_"%pl.slot
+	next.controlled=true
+	next.frozen=false
+	next.menu_input_blocked=false
+	next.forced={}
+	# Transfer actual other injury sources BEFORE old dormant path clears
+	# them. Dungeon guard still holds its own per-seat health and target.
+	next.adopt_injury_health(old)
+	old.set_roster_dormant(true)
+	if level.flock:level.flock.targets.erase(old)
+	pl.pet=next;pl.def=def
+	pl.cam.follow(next);pl.cam.arm.add_excluded_object(next.get_rid())
+	pl.tag.text="P%d  %s"%[pl.slot,next.char_name]
+	pl.tag.add_theme_color_override("font_color",def.color)
+	if canonical==null and folk:folk.set_played(n,true)
+	dungeon_campaign.retired_bodies[pl.slot]=old
+	var ok:bool=session.confirm_actor_handoff(pl.slot,next)
+	dungeon_campaign.roster_reservations.erase(pl.slot)
+	if ok or not dungeon_has_visit(pl.slot):dungeon_campaign.finish_retired(pl.slot)
+	_sidekicks();_refresh_menu_pause()
+	if sender>1 and net:net.finish_dungeon_pick(sender,pl,ok)
+	if ok:_show_local_notice(pl,"P%d is now %s!"%[pl.slot,next.char_name])
+	else:_show_local_notice(pl,"Returning to your last kettle.")
+
 ## Explicit local picks may match; auto-joins still use distinct defaults.
 func play_as(pl: Player, n: String) -> bool:
 	var def := Characters.named(n)
@@ -1201,6 +1308,8 @@ func play_as(pl: Player, n: String) -> bool:
 		return false
 	if pl.pet.char_name == n:
 		return true
+	if dungeon_has_visit(pl.slot):
+		return not pl.remote and _dungeon_pick_allowed(pl,n) and dungeon_campaign.queue_pick(pl.slot,n)
 	var old: Pet = pl.pet
 	var at := old.global_position
 	var last: Node3D = HONEY_SWAP.stand_in(old)                    # (what the old one looks like, to pop out)
@@ -1279,7 +1388,7 @@ func _chart_walk(dt: float) -> void:
 		if pl.leaving or not is_instance_valid(pl.pet):
 			continue
 		var pet: Pet = pl.pet
-		if pet.bubble_visit or pet.has_meta("dev_encounter_practice"):
+		if pet.bubble_visit or pet.has_meta("dev_encounter_practice") or dungeon_has_visit(pl.slot):
 			pl.route_hint.hide()
 			continue
 		var tip := preload("res://scripts/jade_route.gd").hint(pet,level.mine.line_hub)
@@ -1332,9 +1441,9 @@ func _process(dt: float) -> void:
 			_chart_walk(dt)
 			for pl in players:                                    # deep in a tunnel it goes dark (Passage)
 				if pl.dark and pl.pet:
-					var want := 0.0 if pl.pet.has_meta("jade_incline_ride") else Passage.darkness(pl.pet.global_position)
+					var want := 0.0 if pl.pet.has_meta("jade_incline_ride") or dungeon_has_visit(pl.slot) else Passage.darkness(pl.pet.global_position)
 					pl.dark.color.a = lerpf(pl.dark.color.a, want, minf(1.0, dt * 10.0))
-			if not guest and players.size() == 1 and not players[0].leaving and not menu_for(players[0].slot) and not ferry_input_blocked(players[0].slot) and Input.is_action_just_pressed("p%d_swap" % players[0].slot) \
+			if not guest and players.size() == 1 and not players[0].leaving and not menu_for(players[0].slot) and not ferry_input_blocked(players[0].slot) and Input.is_action_just_pressed("p%d_swap" % players[0].slot) and not (is_instance_valid(dungeon_campaign) and dungeon_campaign.consumes_independent_edge(players[0].pet)) \
 					and players[0].pet.char_name in ["Stiffles","Larry"]:
 				_drive(larry if players[0].pet.char_name == "Stiffles" else stiffles)
 			if not guest and Input.is_action_just_pressed("p2_jump") and player(2) == null and players.size() < Characters.MAX_PLAYERS:

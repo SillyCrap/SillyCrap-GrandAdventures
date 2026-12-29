@@ -1,0 +1,7 @@
+Native terrain cells 16 exact scatter solids 152 original guard strips 12
+Actual return after scoped gate collider mounted { "floor": (-63.91506, 89.48, -528.25), "marker": (-63.91506, 89.48, -528.25), "yaw": -2.09439492225647, "support_samples": 9 }
+EXACT_BODY_RETURN stiffles lift 0.065 clear=true hits []
+EXACT_BODY_RETURN larry lift 0.065 clear=true hits []
+EXACT BOTH PAD OPTIONS 483
+GATE_TRAVERSE stiffles true source policy in_front true movements 260 source step events 5 returned actual (-63.96813, 89.48095, -528.2806)
+GATE_TRAVERSE larry true source policy in_front true movements 258 source step events 5 returned actual (-63.98104, 89.48095, -528.2881)

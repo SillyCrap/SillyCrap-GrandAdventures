@@ -1,0 +1,41 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS native indexed room
+PASS real shared group begins
+PASS real room member identity
+PASS real shared guardian encounter
+PASS real exact combat receipt binding
+PASS two real guardians in room
+LIFECYCLE PRE REMOVE 0 guards 2
+EXITTRACE ROOM remove encounter pre
+EXITTRACE GUARD end begin 2
+EXITTRACE GUARD queued bodies
+EXITTRACE ROOM removed encounter seat
+EXITTRACE ROOM reset pre
+EXITTRACE ROOM reset done
+PASS actual room member removal succeeds
+LIFECYCLE POST REMOVE 0
+PASS encounter released exact actor rows
+LIFECYCLE AFTER FRAME 0 guards 0
+PASS all original guard objects removed from native index
+PASS room reset exact original puzzle/tool
+PASS real shared group begins
+PASS real room member identity
+PASS real shared guardian encounter
+PASS real exact combat receipt binding
+PASS two real guardians in room
+PASS test fixture real guardian defeated state (not gameplay claim)
+LIFECYCLE PRE REMOVE 1 guards 2
+EXITTRACE ROOM remove encounter pre
+EXITTRACE GUARD end begin 2
+EXITTRACE GUARD queued bodies
+EXITTRACE ROOM removed encounter seat
+EXITTRACE ROOM reset pre
+EXITTRACE ROOM reset done
+PASS actual room member removal succeeds
+LIFECYCLE POST REMOVE 1
+PASS encounter released exact actor rows
+LIFECYCLE AFTER FRAME 1 guards 0
+PASS all original guard objects removed from native index
+PASS room reset exact original puzzle/tool
+DUNGEON SHARED GUARD TEARDOWN 20/20

@@ -1,0 +1,92 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+HIDDEN DUNGEON PASS exactly the five confirmed separate IDs
+HIDDEN DUNGEON PASS owner names preserved
+HIDDEN DUNGEON PASS no theme/ordinary/Tarot/capture alias: diyu
+HIDDEN DUNGEON PASS no theme/ordinary/Tarot/capture alias: niu_hu
+HIDDEN DUNGEON PASS no theme/ordinary/Tarot/capture alias: tarot_01
+HIDDEN DUNGEON PASS no theme/ordinary/Tarot/capture alias: honey_bog
+HIDDEN DUNGEON PASS no theme/ordinary/Tarot/capture alias: golden_pagoda
+HIDDEN DUNGEON PASS identity is hidden optional shadow portal, not assigned power: hall_of_mirrors
+HIDDEN DUNGEON PASS only authored Hall identity approved; exact physical mount still required
+HIDDEN DUNGEON PASS no actual activation by isolated mount: hall_of_mirrors
+HIDDEN DUNGEON PASS actual render-only portal can be authored separately: hall_of_mirrors
+HIDDEN DUNGEON PASS one local quad, no lights/labels/collision/process: hall_of_mirrors
+HIDDEN DUNGEON PASS real authored shader with renderer transfer: hall_of_mirrors
+HIDDEN DUNGEON PASS existing visual can't be silently replaced
+HIDDEN DUNGEON PASS identity is hidden optional shadow portal, not assigned power: mountain_of_knives
+HIDDEN DUNGEON PASS no authored ready dungeon: mountain_of_knives
+HIDDEN DUNGEON PASS no actual activation by isolated mount: mountain_of_knives
+HIDDEN DUNGEON PASS actual render-only portal can be authored separately: mountain_of_knives
+HIDDEN DUNGEON PASS one local quad, no lights/labels/collision/process: mountain_of_knives
+HIDDEN DUNGEON PASS real authored shader with renderer transfer: mountain_of_knives
+HIDDEN DUNGEON PASS existing visual can't be silently replaced
+HIDDEN DUNGEON PASS identity is hidden optional shadow portal, not assigned power: cauldron_of_reincarnation
+HIDDEN DUNGEON PASS no authored ready dungeon: cauldron_of_reincarnation
+HIDDEN DUNGEON PASS no actual activation by isolated mount: cauldron_of_reincarnation
+HIDDEN DUNGEON PASS actual render-only portal can be authored separately: cauldron_of_reincarnation
+HIDDEN DUNGEON PASS one local quad, no lights/labels/collision/process: cauldron_of_reincarnation
+HIDDEN DUNGEON PASS real authored shader with renderer transfer: cauldron_of_reincarnation
+HIDDEN DUNGEON PASS existing visual can't be silently replaced
+HIDDEN DUNGEON PASS identity is hidden optional shadow portal, not assigned power: dragon_kings_vault
+HIDDEN DUNGEON PASS no authored ready dungeon: dragon_kings_vault
+HIDDEN DUNGEON PASS no actual activation by isolated mount: dragon_kings_vault
+HIDDEN DUNGEON PASS actual render-only portal can be authored separately: dragon_kings_vault
+HIDDEN DUNGEON PASS one local quad, no lights/labels/collision/process: dragon_kings_vault
+HIDDEN DUNGEON PASS real authored shader with renderer transfer: dragon_kings_vault
+HIDDEN DUNGEON PASS existing visual can't be silently replaced
+HIDDEN DUNGEON PASS identity is hidden optional shadow portal, not assigned power: weaver_maidens_loom
+HIDDEN DUNGEON PASS no authored ready dungeon: weaver_maidens_loom
+HIDDEN DUNGEON PASS no actual activation by isolated mount: weaver_maidens_loom
+HIDDEN DUNGEON PASS actual render-only portal can be authored separately: weaver_maidens_loom
+HIDDEN DUNGEON PASS one local quad, no lights/labels/collision/process: weaver_maidens_loom
+HIDDEN DUNGEON PASS real authored shader with renderer transfer: weaver_maidens_loom
+HIDDEN DUNGEON PASS existing visual can't be silently replaced
+HIDDEN DUNGEON PASS five stable distinct spark seeds
+HIDDEN DUNGEON PASS failed mount leaves existing world untouched
+HIDDEN DUNGEON PASS unknown/unsafe aperture rejected without mesh
+HIDDEN DUNGEON PASS both actual native fixture bodies have floor contact
+HIDDEN DUNGEON PASS local seat cannot impersonate remote
+HIDDEN DUNGEON PASS host derives admitted remote seat from sender, unknown sender fails
+HIDDEN DUNGEON PASS remote blocked modal denied
+HIDDEN DUNGEON PASS remote actor ownership mismatch denied
+HIDDEN DUNGEON PASS local modal denies traversal
+HIDDEN DUNGEON PASS guest cannot authorize local or peer travel
+HIDDEN DUNGEON PASS cutscene denies traversal
+HIDDEN DUNGEON PASS individual ride lease denies traversal
+HIDDEN DUNGEON PASS even valid host/seat cannot prepare an unmounted dungeon
+HIDDEN DUNGEON PASS grounded hero physically in front and clear
+HIDDEN DUNGEON PASS physical walk behind gate denies entry
+HIDDEN DUNGEON PASS out-of-range hero denied
+HIDDEN DUNGEON PASS native solid wall blocks front interaction ray
+HIDDEN DUNGEON PASS clear path restores gate approach
+HIDDEN DUNGEON PASS actual nine support rays and clear standing capsule
+HIDDEN DUNGEON PASS original safe positive-facing return pad
+HIDDEN DUNGEON PASS safe floor behind tear is not a valid surface return
+HIDDEN DUNGEON PASS edge with missing support rejected
+HIDDEN DUNGEON PASS floating marker rejected
+HIDDEN DUNGEON PASS overhead collision rejects pad instead of spawning into prop
+HIDDEN DUNGEON PASS clear native floor available again
+HIDDEN DUNGEON PASS ledger rejects invalid ID even without mount
+HIDDEN DUNGEON PASS invalid seat/non-finite checkpoint reject
+HIDDEN DUNGEON PASS distinct seat transit leases with original checkpoints
+HIDDEN DUNGEON PASS preparation is not discovery/arrival
+HIDDEN DUNGEON PASS one pending visit per seat
+HIDDEN DUNGEON PASS foreign token or stale actor cannot commit
+HIDDEN DUNGEON PASS wrong checkpoint or physical position cannot commit
+HIDDEN DUNGEON PASS actual arrival commits independent seats
+HIDDEN DUNGEON PASS private per-seat discovery only after confirmed arrival
+HIDDEN DUNGEON PASS caller cannot mutate recorded return
+HIDDEN DUNGEON PASS wrong dungeon or arbitrary return position rejected
+HIDDEN DUNGEON PASS same seat may return after character switch from original verified pad
+HIDDEN DUNGEON PASS wrong actor can't confirm return
+HIDDEN DUNGEON PASS cancelled return does not erase visit
+HIDDEN DUNGEON PASS return completes one seat only
+HIDDEN DUNGEON PASS only original seat checkpoint permits recovery clear
+HIDDEN DUNGEON PASS revisit keeps one discovery identity
+HIDDEN DUNGEON PASS fixture checkpoint values never mutated
+HIDDEN DUNGEON PORTAL QA 85/85
+WARNING: 8 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2609)
+ERROR: 2 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

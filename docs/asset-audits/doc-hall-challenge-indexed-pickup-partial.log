@@ -1,0 +1,60 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+CITY GUILD BLOCKS 64 connected compounds 14 accessible stairs 6
+GOLDEN_ROUTE fitted from (-192.1502, 192.7757, -777.4478) and (-211.0685, 172.0, -904.4068)
+DOC MAIN PASS actual local Stiffles/Larry
+DOC MAIN PASS production dungeon site owner
+DOC MAIN PASS room not eagerly mounted during startup
+DOC MAIN PASS actual authentic Doc
+DOC MAIN PASS reject distant quest acceptance
+DOC MAIN PASS actual controlled hero walks beside Doc
+DOC MAIN PASS native same-floor and LOS Doc reach
+DOC MAIN PASS explicit workshop request accepts quest
+DOC MAIN PASS seat-specific authority
+DOC MAIN PASS repeat acceptance no award
+DOC MAIN PASS no fake delivery
+DOC MAIN PASS acceptance grants no tech or recipe
+DOC MAIN PASS real Game wallet restore preserves quest
+DOC MAIN PASS Hall approved actual native terrain gate and room mounted
+DOC MAIN PASS actual final approach to hidden gateway (full route in separate 37/37 test)
+DOC MAIN PASS native grounded player at true aperture
+DOC MAIN PASS blocked surface return preflight rejects entry
+DOC MAIN PASS mapped B enters real dungeon
+DOC MAIN PASS authentic native interior arrival
+DOC MAIN PASS dark interior isolated camera and actual actor mask
+DOC MAIN PASS other local seat remains outside
+DOC MAIN PASS no dungeon checkpoint
+DOC MAIN PASS first real bridge
+MIRROR NATIVE PRE 0 local (0.0, 0.000916, 9.871582) distance 2.12841796875 floor true LOS true angles [1, 0, 3, 0]
+MIRROR NATIVE POST 0 turn 0 angles [2, 0, 3, 0] lit [false, false]
+MIRROR NATIVE POST 0 turn 1 angles [3, 0, 3, 0] lit [false, false]
+DOC MAIN PASS actual central optic makes both authored turns
+DOC MAIN PASS first optic alone not enough
+DOC MAIN PASS eastern bridge
+MIRROR NATIVE PRE 2 local (5.964844, 0.000916, 11.99878) distance 2.03515648841858 floor true LOS true angles [3, 0, 3, 0]
+MIRROR NATIVE POST 2 turn 0 angles [3, 0, 0, 0] lit [false, false]
+MIRROR NATIVE POST 2 turn 1 angles [3, 0, 1, 0] lit [false, false]
+DOC MAIN PASS actual violet optic makes both authored turns
+DOC MAIN PASS north bridge
+MIRROR NATIVE PRE 3 local (7.999512, 0.000916, 20.8667) distance 2.13330078125 floor true LOS true angles [3, 0, 1, 0]
+MIRROR NATIVE POST 3 turn 0 angles [3, 0, 1, 1] lit [false, true]
+DOC MAIN PASS actual northern violet optic turns
+DOC MAIN PASS one complete circuit does not unlock
+DOC MAIN PASS north gold mirror
+MIRROR NATIVE PRE 1 local (0.046387, 0.000916, 20.88013) distance 2.12038064002991 floor true LOS true angles [3, 0, 1, 1]
+MIRROR NATIVE POST 1 turn 0 angles [3, 1, 1, 1] lit [true, true]
+DOC MAIN PASS actual northern gold optic turns
+DOC MAIN PASS two genuine reflected ray circuits solved
+DOC MAIN PASS actual room-native guards emerged
+LIVE GUARD TRIAL 0 { "visit": "shared:hall_of_mirrors:diyu_hall_lantern_pass_north_ledge:8702006522858:1", "active": true, "started": true, "complete": false, "defeated": 0, "required": 2, "health": { 1: 3 }, "failure": "" } position (0.03418, 0.000916, 20.88037)
+LIVE GUARD TRIAL 120 { "visit": "shared:hall_of_mirrors:diyu_hall_lantern_pass_north_ledge:8702006522858:1", "active": true, "started": true, "complete": false, "defeated": 0, "required": 2, "health": { 1: 2 }, "failure": "" } position (-6.196533, 0.000854, 21.56323)
+LIVE GUARD TRIAL 360 { "visit": "shared:hall_of_mirrors:diyu_hall_lantern_pass_north_ledge:8702006522858:1", "active": true, "started": true, "complete": false, "defeated": 1, "required": 2, "health": { 1: 1 }, "failure": "" } position (5.496338, 0.000916, 21.06152)
+LIVE GUARD TRIAL 480 { "visit": "shared:hall_of_mirrors:diyu_hall_lantern_pass_north_ledge:8702006522858:1", "active": true, "started": true, "complete": false, "defeated": 1, "required": 2, "health": { 1: 1 }, "failure": "" } position (4.492188, 0.000916, 22.71436)
+DOC MAIN PASS real player attack inputs defeat both guardians
+DOC MAIN PASS walk through raised real portcullis
+WALLET AFTER PICKUP { "berries": 0, "parts": {  }, "converted": {  }, "equipped": "", "tools": { "hall_optical_tool": "carried" }, "doc_quest": true }
+DOC MAIN PASS actual original optical technology collected
+DOC MAIN PASS native visible pickup notice names the actual technology
+DOC MAIN PASS other seat no unearned tool
+DOC MAIN PASS repeat pickup no duplicate
+DOC MAIN PASS native complete room return walk

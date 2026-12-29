@@ -20,7 +20,20 @@ const PORTAL_TYPE := "shadow"
 # No actual terrain survey/interior completion or owner-approved recipe
 # exists yet. Only a reviewed, authored site may populate this table.
 # Never accept a site/scene path/slot/part from an arbitrary client.
-const APPROVED_SITES: Dictionary = {}
+const APPROVED_SITES: Dictionary = {
+	"hall_of_mirrors": {
+		"site_id":"diyu_hall_lantern_pass_north_ledge",
+		"interior_scene":"res://dungeons/hall_of_mirrors.tscn",
+		"surface_gate_path":"Threshold",
+		"surface_return_path":"ReturnPad",
+		"interior_entry_path":"EntryMarker",
+		"interior_exit_path":"ExitGate",
+		"surface_world_transform":Transform3D(Basis(Vector3.UP,-2.094395102),Vector3(-61.75,89.28569775,-527.0)),
+		"interior_world_transform":Transform3D(Basis.IDENTITY,Vector3(2500.0,600.0,-2200.0)),
+		"interior_bounds_local":AABB(Vector3(-40.0,-10.0,-15.0),Vector3(80.0,32.0,80.0)),
+		"aperture":Vector2(2.25,2.40),
+	},
+}
 
 static func has_id(id: String) -> bool:
 	return IDS.has(id)

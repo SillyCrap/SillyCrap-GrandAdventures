@@ -1930,7 +1930,7 @@ func _refresh_adventure() -> void:
 		var doc_row:Dictionary=doc_view[0] if JUI_CONVERSION.valid_view(doc_view) else JUI_STATE.empty_row()
 		_quest_cards.doc.panel.visible=doc_row.doc_quest or not doc_row.tools.is_empty()
 		if _quest_cards.doc.panel.visible:
-			var doc_line:=preload("res://scripts/dungeons/doc_quest_journal.gd").summarize(doc_row,guest or (is_instance_valid(main.net) and main.net.mode!=0))
+			var doc_line:=preload("res://scripts/dungeons/doc_quest_journal.gd").summarize(doc_row,guest or (is_instance_valid(main.net) and main.net.mode!=0),bool(main.world_stream_decision.get("stream",false)))
 			ADVENTURE.update(_quest_cards.doc,doc_line.detail,doc_line.status)
 		var marty_rows:Array=JUI_CONVERSION.MARTY_STATE.journal_rows(doc_view[2]) if JUI_CONVERSION.valid_view(doc_view) else []
 		_quest_cards.marty.panel.visible=not marty_rows.is_empty()

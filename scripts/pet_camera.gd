@@ -272,7 +272,7 @@ func _gusts(dt: float) -> void:
 	# range, and release the shorter view well before the tunnel mouth.
 	var feet := target.global_position
 	var hive := feet.y < -42.0 and BeeCavePassage.protects_fall(feet)
-	var enclosed := below or hive or target.bubble_visit != null
+	var enclosed := below or hive or target.bubble_visit != null or target.has_meta("dungeon_visual_lease")
 	if enclosed and _outside_far == 0.0:
 		_outside_far = cam.far
 		cam.far = minf(cam.far,140.0)
@@ -304,6 +304,7 @@ func _gusts(dt: float) -> void:
 	var local_melt := Paths.thermal(target.global_position)
 	_indoors = lerpf(_indoors, 1.0 if wind.indoors(cam.global_position) else 0.0, 1.0 - exp(-dt * 6.0))
 	var air := (1.0 - _indoors) * (0.0 if target.bubble_visit else 1.0 - smoothstep(0.02, 0.64, _cave_blend)) * (1.0 - maxf(_gloom_blend * 0.97, maxf(_bog_blend * 0.94, local_melt * 0.91)))
+	if target.has_meta("dungeon_visual_lease"):air=0.0
 	for particle: CPUParticles3D in [flakes, haze, glints]:
 		var layer_alpha := (weather_glint_color.a if particle == glints else weather_snow_alpha) * air
 		particle.emitting = layer_alpha > 0.025
@@ -325,6 +326,7 @@ func _gusts(dt: float) -> void:
 # Each camera has its own atmosphere; one player can be in the Bog while
 # another is outside or in the cave. No shared sky, weather or light gets mutated.
 func _local_view(blend: float, bog: float, cliff := 0.0, gloomy := 0.0, mine := 0.0) -> void:
+	if is_instance_valid(target) and target.has_meta("dungeon_visual_lease"):return
 	if blend <= 0.001 and bog <= 0.001 and cliff <= 0.001 and gloomy <= 0.001 and mine <= 0.001:
 		cam.environment = null
 		return
@@ -583,7 +585,7 @@ func _can_recenter(dt: float) -> bool:
 
 
 func sync_bee_latis_view() -> void:
-	BEE_VIEW.apply_view(cam,target)
+	if not is_instance_valid(target) or not target.has_meta("dungeon_visual_lease"):BEE_VIEW.apply_view(cam,target)
 
 
 func _process(dt: float) -> void:

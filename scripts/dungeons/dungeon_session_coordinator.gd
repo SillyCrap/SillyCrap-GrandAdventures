@@ -7,6 +7,8 @@ const POLICY:=preload("res://scripts/dungeons/dungeon_entry_policy.gd")
 const CONTROLLER:=preload("res://scripts/dungeons/dungeon_portal_controller.gd")
 const LIGHTING:=preload("res://scripts/dungeons/dungeon_camera_lighting.gd")
 const BREATH:=preload("res://scripts/dungeons/dungeon_world_breath.gd")
+const VIEW_INDEX:=preload("res://scripts/dungeons/dungeon_view_registry.gd")
+var view_index=VIEW_INDEX.new()
 var controller=CONTROLLER.new()
 var lighting=LIGHTING.new()
 var _main:Node
@@ -35,6 +37,7 @@ func configure(main_:Node,game_:Node,transport:Callable,checkpoint_recovery:Call
 	if is_instance_valid(_main) or not is_instance_valid(main_) or not is_instance_valid(game_) or not transport.is_valid() or not checkpoint_recovery.is_valid():return false
 	if main_.get_node_or_null("/root/Game")!=game_:return false
 	if not review_only and not combat_factory.is_valid():return false
+	if not view_index.begin(main_.get_tree()):return false
 	_main=main_;_game=game_;_transport=transport;_native_checkpoint=checkpoint_recovery;_combat_factory=combat_factory;_review=review_only
 	return true
 
@@ -160,9 +163,19 @@ func route_press(actor:CharacterBody3D,inp:Dictionary)->Dictionary:
 	if not is_finite(edge_time):return _consume(actor,inp,result,"Invalid interaction")
 	actor.last_interact_t=edge_time
 	var tx:Dictionary=controller.prepare_remote(_main,_game,target,sender) if sender>0 else controller.prepare_local(_main,_game,target,slot)
+	if tx.is_empty() and not _review and not visit.is_empty() and POLICY.in_front(row.exit,actor,row.opening):
+		# The exact deliberate exit edge was spent checking the physical
+		# pads. Never run an interior puzzle B or strand the visitor.
+		var seen:Dictionary=controller._seen_interaction.get(slot,{})
+		if int(seen.get("actor_id",0))==actor.get_instance_id() and float(seen.get("time",-1.))==edge_time and _game.checkpoint_for(slot).is_equal_approx(visit.surface_checkpoint):
+			_recover(slot,actor);result.transitioned=true
+			return _consume(actor,inp,result,"Return obstructed; recovering at last kettle")
 	if not tx.is_empty():
 		var entering:=str(tx.direction)=="enter"
 		if entering:
+			if not _actual_body_fits(actor,tx.return_pad.floor):
+				controller.visits.cancel_pending(slot,int(tx.token))
+				return _consume(actor,inp,result,"Return landing obstructed")
 			if not _shared(target) and not row.room.begin(slot):
 				controller.visits.cancel_pending(slot,int(tx.token))
 				return _consume(actor,inp,result,"Room currently occupied")
@@ -173,6 +186,9 @@ func route_press(actor:CharacterBody3D,inp:Dictionary)->Dictionary:
 		if not _actual_body_fits(actor,tx.target.floor):
 			controller.visits.cancel_pending(slot,int(tx.token))
 			if entering:_release_visit(target,slot)
+			elif not _review:
+				_recover(slot,actor);result.transitioned=true
+				return _consume(actor,inp,result,"Return obstructed; recovering at last kettle")
 			return _consume(actor,inp,result,"It seems our hero is too large")
 		# Host's real transport receives only prepared immutable ledger row;
 		# it performs residency/collision checks and native actor relocation.
@@ -189,6 +205,8 @@ func route_press(actor:CharacterBody3D,inp:Dictionary)->Dictionary:
 		if actor.global_position.distance_to(from)<.05 and _game.checkpoint_for(slot).is_equal_approx(tx.surface_checkpoint):
 			controller.visits.cancel_pending(slot,int(tx.token))
 			if entering:_release_visit(target,slot)
+			elif not _review:
+				_recover(slot,actor);result.transitioned=true
 		else:
 			# Partial movement/failed confirm must never cancel occupancy
 			# blindly or turn interior coordinates into a saved checkpoint.
@@ -442,6 +460,7 @@ func prepare_actor_handoff(slot:int,old:CharacterBody3D,next:CharacterBody3D)->b
 	var ray:=PhysicsRayQueryParameters3D.create(old.global_position+Vector3.UP*.28,old.global_position-Vector3.UP*.48,POLICY.FLOOR_MASK,[old.get_rid(),next.get_rid()])
 	var hit:=old.get_world_3d().direct_space_state.intersect_ray(ray)
 	if hit.is_empty() or hit.normal.y<POLICY.MIN_NORMAL_Y or not _actual_body_fits(next,hit.position,[old.get_rid()],true):return false
+	if not _review and not _actual_body_fits(next,visit.return_pad.floor,[old.get_rid()],true):return false
 	if grouped:
 		var encounter=_encounters.get(dungeon)
 		if not is_instance_valid(encounter) or encounter.seats.get(slot)!=old or int(encounter.health.get(slot,0))<=0 or encounter.dead_seats.has(slot) or encounter.combat_falling.has(slot) or not _handoff_support(next,hit.position,old):return false
@@ -531,12 +550,13 @@ func unmount_site(dungeon:String)->bool:
 ## effect. LAN guests get this from authenticated host state, not authority.
 func _view_isolation_valid(room:Node3D,camera:Camera3D,mask:int,exterior_lights:Array[DirectionalLight3D])->bool:
 	if not LIGHTING.exterior_isolation_valid(mask,exterior_lights):return false
-	for light in get_tree().root.find_children("*","DirectionalLight3D",true,false):
+	if not view_index.watch_room(room):return false
+	for light in view_index.directionals():
 		if light.get_world_3d()==camera.get_world_3d() and not room.is_ancestor_of(light) and not exterior_lights.has(light):return false
 	if not _review:
-		for mesh in room.find_children("*","GeometryInstance3D",true,false):
+		for mesh in view_index.room_nodes(room,"geometry"):
 			if mesh.layers!=mask:return false
-		for light in room.find_children("*","Light3D",true,false):
+		for light in view_index.room_nodes(room,"lights"):
 			if light.light_cull_mask!=mask:return false
 	return true
 
@@ -589,3 +609,4 @@ func release_view(slot:int)->void:
 func _exit_tree()->void:
 	for slot:int in _views.keys():release_view(slot)
 	lighting.release_all()
+	view_index.stop()

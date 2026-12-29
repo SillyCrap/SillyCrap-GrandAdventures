@@ -237,7 +237,16 @@ func _release_protocol_auth()->void:
 
 # ------------------------------------------------------------------ hosting
 
+## Native room/group loopback proofs do not replicate production guest
+## interior scene, guardian revisions, puzzle or room/view state yet.
+## Keep actual LAN dungeon admission disabled until genuine protocol
+## implementation supplies authenticated readiness.
+func dungeon_room_replication_ready()->bool:return false
+
 func host() -> bool:
+	if main.has_method("dungeon_prepare_network") and not main.dungeon_prepare_network():
+		status="Return from the dungeon before starting LAN."
+		return false
 	if main.has_method("streamed_lan_guest") and main.streamed_lan_guest():return false
 	if main.has_method("requires_lan_reload") and main.requires_lan_reload():
 		status = "This streamed adventure must be saved and reopened for LAN hosting."
@@ -393,6 +402,9 @@ func _clear_remote_input(pl) -> void:
 		pl.pet.forced = _neutral_input()
 
 
+var _dungeon_departures:Dictionary={}
+var _dungeon_stop_pending:=false
+
 func _on_peer_gone(id: int) -> void:
 	_protocol_verified.erase(id)
 	if _pending_stream_guests.has(id):
@@ -403,6 +415,13 @@ func _on_peer_gone(id: int) -> void:
 		var pl = main.player(guests[id].slot)
 		if pl:
 			_clear_remote_input(pl)
+			# Keep original admitted actor/seat until actual native ordinary
+			# kettle recovery clears its dungeon lease. No reconnect handoff.
+			if main.has_method("dungeon_has_visit") and main.dungeon_has_visit(pl.slot):
+				guests[id].blocked=true
+				if not main.dungeon_request_departure(pl.slot):
+					_dungeon_departures[id]=pl.slot
+					return
 			main.leave(pl)
 		guests.erase(id)
 
@@ -445,11 +464,25 @@ func _pick(char_name: String) -> void:
 	var id := multiplayer.get_remote_sender_id()
 	if mode == Mode.HOST and guests.has(id):
 		var pl = main.player(guests[id].slot)
+		if pl and main.has_method("dungeon_has_visit") and main.dungeon_has_visit(pl.slot):
+			# Actual sender requested a roster choice while its menu is
+			# closing; never acknowledge requested name as a completed swap.
+			if _protocol_verified.has(id) and not pl.pet.has_meta("opening_lan_hold"):
+				main.dungeon_queue_remote_pick(pl,char_name,id)
+			return
 		if pl and not pl.pet.has_meta("opening_lan_hold") and not pl.pet.has_meta("mansion_entry_cinematic") and main.play_as(pl, char_name):
 			pl.pet.forced = _neutral_input()
 			_bind_lens_victim(id,pl.pet)
 			rpc_id(id, "_welcome", pl.slot, char_name)
 
+
+## Existing reliable welcome only after the exact trusted native body
+## replacement actually completes, not after accepting a queued menu choice.
+func finish_dungeon_pick(sender:int,pl,ok:bool)->void:
+	if mode!=Mode.HOST or not _protocol_verified.has(sender) or not guests.has(sender) or not multiplayer.get_peers().has(sender) or pl==null or int(guests[sender].slot)!=pl.slot or not quest_remote_owner(pl.slot,pl.pet):return
+	_clear_remote_input(pl)
+	_bind_lens_victim(sender,pl.pet)
+	if ok:rpc_id(sender,"_welcome",pl.slot,pl.pet.char_name)
 
 func _online_party() -> Array:
 	var result := []
@@ -709,6 +742,9 @@ func look() -> void:
 
 
 func join(address: String) -> bool:
+	if main.has_method("dungeon_prepare_network") and not main.dungeon_prepare_network():
+		status="Return from the dungeon before joining LAN."
+		return false
 	if main.has_method("streamed_lan_host") and main.streamed_lan_host():return false
 	if main.has_method("requires_lan_reload") and main.requires_lan_reload():
 		status = "Save and return to Online Co-op on the title screen to join a friend."
@@ -1102,6 +1138,12 @@ func pick(char_name: String) -> void:
 # ------------------------------------------------------------------
 
 func stop() -> void:
+	if mode==Mode.HOST and main.has_method("dungeon_has_visitors") and main.dungeon_has_visitors():
+		_dungeon_stop_pending=true
+		main.dungeon_request_all_returns()
+		return
+	_dungeon_stop_pending=false
+	_dungeon_departures.clear()
 	_stream_prepare_extended=false
 	for id in _pending_stream_guests:main.cancel_stream_remote(id)
 	_pending_stream_guests.clear()
@@ -1177,6 +1219,14 @@ func _sample_edges() -> void:
 func _process(dt: float) -> void:
 	match mode:
 		Mode.HOST:
+			for id in _dungeon_departures.keys():
+				var slot:int=_dungeon_departures[id]
+				if main.dungeon_has_visit(slot):continue
+				var pl=main.player(slot)
+				if pl:main.leave(pl)
+				guests.erase(id);_dungeon_departures.erase(id)
+			if _dungeon_stop_pending and not main.dungeon_has_visitors():
+				stop();return
 			for id in _pending_stream_guests.keys():
 				var row:Dictionary=_pending_stream_guests[id]
 				if row.session!=peer or not multiplayer.get_peers().has(id) or Time.get_ticks_msec()>=row.deadline:
@@ -2126,7 +2176,7 @@ func _jui_inventory_request(serial:int,kind:String,action:String)->void:
 	if game!=null and pl!=null and pl.remote and not pl.leaving and is_instance_valid(pl.pet) and quest_remote_owner(slot,pl.pet):
 		# A remote user may craft/equip while reading their own inventory,
 		# but never activate a charge through an input-blocked modal/cutscene.
-		if action=="use" and bool(entry.get("blocked",true)):result="busy"
+		if action=="use" and (bool(entry.get("blocked",true)) or (is_instance_valid(pl.pet.dungeon_campaign) and pl.pet.dungeon_campaign.consumes_independent_edge(pl.pet))):result="busy"
 		else:result=JUI_CONVERSION.request(main,game,slot,kind,action)
 	entry["jui_result"]=result
 	_sync_jui_inventory(sender)

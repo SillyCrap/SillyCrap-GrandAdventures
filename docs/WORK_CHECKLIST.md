@@ -11,7 +11,7 @@
 
 **Owner direction (Dec 28, 20:29–20:31 CST):** Professor Chan (Doc) wants the cool technology from the five separate dungeon quests; Marty wants to fix the dimensional disturbance and owns the independent dimension-beast quests. Work on these two quest tracks after SillyPad, then the initial Queen Bee cutscene with expressive anime cutouts, dramatic timing and original fun sound effects. Keep actual story, immediate post-fight trigger, and no narrator chatter over dialogue. See [quest ownership and implementation handoff](docs/DOC_MARTY_QUEST_HANDOFF_DEC28.md).
 
-- **DOC-DUNGEONS · In progress (Dot):** authentic Doc acceptance, personal journal/wallet and scoped protocol9 passed; actual room entry/reward/delivery and connected sites remain pending.
+- **DOC-DUNGEONS · In progress (Dot):** Hall of Mirrors resident-local campaign active: actual full challenge50/50, both heroes roundtrip37/37, physical earned tool and Doc handover/save verified. Other 4 sites, streamed/mobile/LAN and unapproved recipes remain gated. [Evidence](DOC_HALL_LIVE_CHALLENGE_DEC28.md).
 - **MARTY-DISTURBANCE · In progress (Dot):** authentic Marty acceptance + first Niuhu residue investigation/report active; actual native Main39/39, personal save/return verified. Capture arena/device, actual remote field and remaining four beasts pending. [Evidence](MARTY_DISTURBANCE_FIELD_QUEST.md).
 - **QUEEN-ANIME-INTRO · Queued (after both):** dramatic anime cutouts and original SFX, preserve existing story/trigger and dialogue timing.
 
