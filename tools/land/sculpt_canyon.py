@@ -122,7 +122,7 @@ def needle(p):
 
 
 def pillar(p):
-    x, y, z = p.T; dx, dz = x - PILLAR[0], z - PILLAR[1]; a = np.arctan2(dz, dx); jag, _ = stone(p, 0.75, 4.0); far = np.hypot(dx - 0.6 * np.sin(y * 0.13) * smooth(7, -4, y), dz - 0.5 * np.cos(y * 0.16) * smooth(7, -4, y)); r = np.interp(y, [-44, -30, -16, -4, 3, 6.6, 8.4], [6.5, 4.4, 2.9, 1.9, 1.65, 2.15, 2.25]) * (1 + 0.08 * np.sin(3 * a + 1.0))
+    x, y, z = p.T; dx, dz = x - PILLAR[0], z - PILLAR[1]; a = np.arctan2(dz, dx); jag, _ = stone(p, 0.75, 4.0); far = np.hypot(dx - 0.6 * np.sin(y * 0.13) * smooth(7, -4, y), dz - 0.5 * np.cos(y * 0.16) * smooth(7, -4, y)); r = np.interp(y, [-44, -30, -16, -4, 3, 6.6, 8.4], [3.6, 3.1, 2.6, 1.9, 1.65, 2.15, 2.25]) * (1 + 0.08 * np.sin(3 * a + 1.0))
     return np.maximum(far - r + 0.62 * jag * (1 - 0.8 * smooth(1.0, 0.3, np.abs(y - 8.4))), y - 8.4 - 0.04 * noise(p, 0.6, 2, 3.0)).astype(np.float32)
 
 

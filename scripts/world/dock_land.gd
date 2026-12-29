@@ -43,7 +43,7 @@ static func order() -> Dictionary:
 		"scatter": {"pine": {"per": 0.020}, "tall pine": {"per": 0.006}, "crag": false, "spire": false, "willow": false, "blossom": false, "bamboo": {"per": 0.010}, "cornice": false},
 		"floors": bare(), "with": flats + [
 			{"add": "lake", "at": POOL, "radius": 2.7, "level": WATER, "deep": 1.2, "ragged": 0.5, "lip": 4.0},
-			{"add": "river", "through": STREAM, "wander": 0.0, "wide": 2.5, "deep": 0.7, "source": 0.8, "frozen": 0.25, "step": 0.5, "levels": [[STREAM[0], WATER - 0.05], [STREAM[1], 35.2], [STREAM[2], 33.4], [STREAM[3], 32.0], [STREAM[4], 30.6], [STREAM[5], -0.6], [STREAM[6], -1.4], [STREAM[7], -2.6], [STREAM[8], -4.2]], "lip": 5.0},
+			{"add": "river", "through": STREAM, "wander": 0.0, "wide": 2.5, "deep": 0.7, "source": 0.8, "frozen": 0.25, "step": 0.5, "levels": [[STREAM[0], WATER - 0.05], [STREAM[1], 35.2], [STREAM[2], 33.4], [STREAM[3], 32.0], [STREAM[4], 30.6], [STREAM[5], -0.6], [STREAM[6], -1.4], [STREAM[7], -2.6], [STREAM[8], -2.75]], "lip": 5.0},
 			{"add": "road", "kind": "track", "through": IN, "find": false, "wide": 3.6, "edge": "", "beside": false, "ends": [32.0, 32.0]},
 			{"add": "road", "kind": "stairs", "through": STEPS, "find": false, "wide": 4.4, "edge": "", "beside": false, "ends": [YARD[2], HALL[2]], "steep": 0.95, "fills": 2.0},
 			{"add": "road", "kind": "track", "through": OVER, "find": false, "wide": 2.6, "edge": "", "beside": false, "bridge": "stone", "steep": 0.4, "fills": 4.0, "ends": [HALL[2], LOOKOUT[2]]},

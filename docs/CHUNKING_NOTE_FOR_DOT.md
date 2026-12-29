@@ -28,7 +28,7 @@ here and under **CHUNKS-01** in the [checklist](WORK_CHECKLIST.md).
 3. **One hash for each cell of the slopes** (they're 24 samples square), not one for the file. Then a change in the canyon costs the canyon's cells and the rest stays chunked.
 4. **Add `pass` and `canyon`.** For the canyon: its ice, falls, needle and pillar are models (`assets/models/ice_canyon/`), each with a `_light` and a `_solid`. The solid one has to be there before anybody can stand on it.
    The bridges, the needle and both banks have to load together.
-5. **Let the canyon's settlement wait** like Cloud Dock does (`DEFERRED_SITES`): a new game starts 270 m away from it.
+5. **Let the canyon's settlement wait** like Cloud Dock does (`DEFERRED_SITES`): a new game starts almost 300 m away from it.
 6. **Split the two big files into one for each cell,** read when somebody comes near. This is the one that ought to help memory on phones.
 7. **Pack the other places' buildings** (point 4 above).
 
@@ -36,6 +36,6 @@ What must stay true: nobody ever stands on ground that isn't there, all five pla
 
 ## What Claude does
 
-- Bakes the lower slopes as seldom as possible and says so on the checklist, so that you pack once for a release and not after every push. **The slopes change again today** (a river through the chasm), so wait for that before you pack.
+- Bakes the lower slopes as seldom as possible and says so on the checklist, so that you pack once for a release and not after every push. The river through the chasm (Dec 29) is in; the next change to them comes with Two Falls Camp.
 - Keeps each view under about 600,000 triangles on a phone. Chunks save loading and memory; they don't make a view that's too full any lighter.
 - Builds every new place as a `LandMaker` land with a `_place.gd` of its own, so each can be a region.

@@ -44,6 +44,7 @@ static func ice() -> ShaderMaterial:
 func build(level: Node, live := true) -> Node3D:
 	name = "IceCanyon"
 	if live: var earth: Node3D = LAND.land().build(); earth.name = "CanyonLand"; add_child(earth)
+	if live: add_child(load("res://scripts/world/chasm_river.gd").new().build())
 	_sculpted(); _bridges()
 	NEEDLE.build(self, live); BANKS.build(self, live); _odds()
 	if live: _game(level)

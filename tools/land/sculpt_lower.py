@@ -36,7 +36,9 @@ WINDBRIDGE = [(147.1, 33.3, -72.1), (181.4, 34.6, -60.6)]                  # and
 # The gorge Cloud Dock hangs over: on from the canyon's chasm (scripts/world/canyon_land.gd), and from under its stream, out east to the sea of clouds. How it runs (x, z), how high
 # its bed is, how wide that is to either side.
 GORGE = [[(44, -119, -36.5, 9), (54, -119, -37.5, 8), (70, -121, -40, 9), (100, -127, -45, 12), (135, -126, -50, 17), (165, -120, -56, 26), (215, -118, -64, 44)], [(45, -94, -5, 3), (49, -99, -19, 4), (55, -107, -30, 6), (62, -116, -36, 7)]]
-STACKS = [(101, -139, 27, 6.0), (128, -113, 15, 4.6), (143, -139, 41, 7.5), (113, -121, -6, 5.0), (162, -103, 9, 5.5)]      # and what the weather left standing in it: x, z, how high, how thick
+# The rivers' own beds in the bottom of them (chasm_river.gd lays the water): [[(x, z, how high), ...], half as wide, how steep its banks are]. The second is Cloud Dock's stream, on its way down to the first over three ledges.
+RUNS = [[[(x, z, y - 1.5) for x, z, y, _ in GORGE[0]], 2.6, 0.55, 0.9], [[(52.0, -96.8, -20.2), (52.6, -100.4, -20.5), (52.8, -101.6, -25.6), (53.4, -105.4, -25.9), (53.8, -106.6, -31.0), (55.0, -110.6, -31.4), (55.4, -111.8, -36.2), (57.5, -118.5, -39.2)], 1.3, 0.8, 1.5]]
+STACKS = [(101, -139, 27, 6.0), (128, -113, 15, 4.6), (143, -139, 41, 7.5), (116, -106, -6, 5.0), (162, -103, 9, 5.5)]      # and what the weather left standing in it: x, z, how high, how thick
 
 
 def lerp(a, b, t): return a + (b - a) * t
@@ -59,15 +61,20 @@ def lie(old, who, join):
 
 def gorge():
     """How high it may be at most, for the gorge's sake; and the pillars in it."""
-    split = ridged(X * 0.92 + Z * 0.39, (Z * 0.92 - X * 0.39) * 0.75, 28, 171, 3); chip = ridged(X, Z, 12, 181, 2); x, z = X + 5 * fbm(X, Z, 30, 501, 2), Z + 5 * fbm(X, Z, 30, 511, 2); top = np.full((D, W), 1e9)
+    river = np.full((D, W), 1e9); foot = river.copy(); split = ridged(X * 0.92 + Z * 0.39, (Z * 0.92 - X * 0.39) * 0.75, 28, 171, 3); chip = ridged(X, Z, 12, 181, 2); x, z = X + 5 * fbm(X, Z, 30, 501, 2), Z + 5 * fbm(X, Z, 30, 511, 2); top = np.full((D, W), 1e9)
     for line in GORGE:
         for (x0, z0, y0, w0), (x1, z1, y1, w1) in zip(line[:-1], line[1:]):
             t = np.clip(((x - x0) * (x1 - x0) + (z - z0) * (z1 - z0)) / ((x1 - x0) ** 2 + (z1 - z0) ** 2), 0, 1); far = np.maximum(np.hypot(x - x0 - t * (x1 - x0), z - z0 - t * (z1 - z0)) - lerp(w0, w1, t), 0)
             rise = (1.5 + 1.7 * split + 0.9 * chip) * (1 + 2.4 * smooth(66, 46, X)); ledge = 13 * smooth(16, 26, far) * smooth(-0.1, 0.35, fbm(X, Z, 40, 521, 2)); top = np.minimum(top, lerp(y0, y1, t) + far * rise + 0.018 * far ** 2 - ledge)
+    wx, wz = X + 2.2 * fbm(X, Z, 26, 503, 2), Z + 2.2 * fbm(X, Z, 26, 513, 2)
+    for line, half, bank, up in RUNS:
+        for (x0, z0, y0), (x1, z1, y1) in zip(line[:-1], line[1:]):
+            t = np.clip(((X - x0) * (x1 - x0) + (Z - z0) * (z1 - z0)) / ((x1 - x0) ** 2 + (z1 - z0) ** 2), 0, 1); run = np.hypot(wx - x0 - t * (x1 - x0), wz - z0 - t * (z1 - z0)) + 2.6 - half
+            foot = np.minimum(foot, run); river = np.minimum(river, lerp(y0, y1, t) + bank * np.maximum(run - 2.6, 0) + up * np.maximum(run - 5.0, 0))      # (nothing stands in it)
     stack = np.full((D, W), -1e9)
     for x0, z0, y, r in STACKS:
         a = np.arctan2(Z - z0, X - x0); far = np.hypot(X - x0, Z - z0) - r * (1 + 0.24 * np.sin(3 * a + x0) + 0.16 * np.sin(5 * a + z0)); stack = np.maximum(stack, y - np.where(far > 0, 1.2 + 4.0 * np.minimum(far, 1.5) + 11 * np.maximum(far - 1.5, 0), -1.4 * np.clip(-far / r, 0, 1)) + 1.5 * chip)
-    return top, stack
+    return np.minimum(top, river), np.where(foot < 9.0, np.minimum(stack, river + 7.0 * np.maximum(foot - 6.0, 0)), stack), foot      # (past the feet of the pillars it's cut a way as well)
 
 
 def shape(at, say=print):
@@ -96,7 +103,7 @@ def shape(at, say=print):
         s = np.s_[max(int((z0 - 3 - Z0) / STEP), 0):int((z1 + 3 - Z0) / STEP) + 2, max(int((x0 - 3 - X0) / STEP), 0):int((x1 + 3 - X0) / STEP) + 2]; sky[s] = np.minimum(sky[s], y0 - 5)
     cap = np.where(sky < 1e8, -sky, -1e9); lean_back = 1.3 + 1.5 * ridged(X * 0.92 + Z * 0.39, (Z * 0.92 - X * 0.39) * 0.75, 28, 171, 3) + 0.9 * ridged(X, Z, 12, 181, 2); gap = out | (mine & (X > 118) & (Z < -34) & (Z > -126)); M.cone(cap, gap & (cap < -1e8), lean_back * np.where(mine, 1.9, 1.0) * STEP, W, D, 8); cap = np.where(gap, -cap, 1e9)
     stays = np.where((who >= 6) & (who <= 7) & (X > 146), base, -1e9); M.cone(stays, out, np.full((D, W), 4.6 * STEP) * (0.75 + 0.5 * ridged(X, Z, 12, 181, 2)), W, D, 3); tight = sky < 1e8; cap = np.where(out & ~tight & (cap < 1e8), np.maximum(cap, stays), cap)      # (no sheer sheet where the old land ends: it comes down as a cliff)
-    cut, stack = gorge(); open_air = (mine | out) & (X > 14); cap = np.where(open_air, np.minimum(cap, np.maximum(cut, np.minimum(stack, sky))), cap); stack = np.where(open_air & (stack > cut - 4), stack, -1e9)
+    cut, stack, by = gorge(); open_air = (mine | out) & (X > 14); cap = np.where(open_air, np.minimum(cap, np.maximum(cut, np.minimum(stack, sky))), cap); stack = np.where(open_air & (stack > cut - 4), stack, -1e9)
     wrote = base.copy(); base = np.minimum(base, cap); target = np.minimum(target, cap); M.stand(boxes, base, W, D, float(X0), float(Z0), STEP, touch, over, under, foot)
     over = np.where(out, np.minimum(over, foot - 4), over); touch &= mine.astype(np.uint8)
     floor = np.zeros((D, W), bool); edge = np.full((D, W), 1e9); level = np.zeros((D, W))
@@ -178,7 +185,7 @@ def shape(at, say=print):
     kept = np.maximum(np.maximum(1 - smooth(1, 6, far), 1 - smooth(3, 8, away)), 1.0 * ndi.binary_dilation((over - h < 9) & free, iterations=1)); d = np.abs(h - base)
     walk = ndi.distance_transform_edt(~((ink > 0.1) | floor | (who >= 2) & (who <= 7))) * STEP
     say('next to what stays, it changes by %.1f m at most' % (d * inside * (far < 3)).max())
-    return dict(h=h, base=np.where(mine & (gap | open_air), wrote, base), held=held, far=far, road=np.where(mine, ink, 0), wet0=np.zeros((D, W)), ash=np.zeros((D, W)), area=area, loose=loose, inside=inside, open=open_, kept=kept, lo=lo, hi=hi, who=who, climb=climb, grain=1 + 1.4 * smooth(8, 30, walk) + 2.0 * smooth(30, 90, walk))
+    return dict(by=by, h=h, base=np.where(mine & (gap | open_air), wrote, base), held=held, far=far, road=np.where(mine, ink, 0), wet0=np.zeros((D, W)), ash=np.zeros((D, W)), area=area, loose=loose, inside=inside, open=open_, kept=kept, lo=lo, hi=hi, who=who, climb=climb, grain=1 + 1.4 * smooth(8, 30, walk) + 2.0 * smooth(30, 90, walk))
 
 
 def told(name):
@@ -204,6 +211,7 @@ def layers(q):
     snow = 1.10 - 0.62 * smooth(0.66, 1.45, rest - 0.12 * bowl) - 0.5 * smooth(1.3, 2.2, rest) + 0.05 * np.clip(bowl, -4, 4) + 0.10 * lee + 0.16 * some; snow = np.clip(snow * line, 0, 1)
     foot = ndi.maximum_filter(np.where(steep > 1.3, 1.0, 0.0), 5); scree = np.clip(smooth(0.6, 3.5, q['loose']) * 0.8 + 0.5 * foot * smooth(1.1, 0.7, steep), 0, 1) * (1 - q['road']); flow = smooth(6.2, 8.4, np.log(np.maximum(q['area'], 1))); wet = np.clip(flow * 0.55, 0, 1) * (1 - 0.6 * line)
     late = smooth(0.38, 1.0, line); green = np.clip((1.10 - 0.98 * late) * smooth(1.25, 0.6, steep) + 0.3 * (1 - 0.8 * line) * smooth(0.0, 0.4, some) * smooth(1.0, 0.5, steep), 0, 1) * (1 - 0.75 * snow)
+    by = q['by']; wet = np.maximum(wet, smooth(4.8, 2.8, by)); scree = np.maximum(scree, 0.85 * smooth(6.4, 3.4, by)); green = green * smooth(3.0, 5.6, by)      # (gravel along the river under Cloud Dock)
     return dict(snow=snow, scree=scree, wet=wet, green=green, hidden=np.clip((hidden - 0.18) * 1.5, 0, 1), steep=steep)
 
 

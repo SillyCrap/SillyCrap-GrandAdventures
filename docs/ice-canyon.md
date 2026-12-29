@@ -28,6 +28,7 @@ a goat's charge for the boulder, a llama's scoot under the log, his glide to the
 - `scripts/world/canyon_place.gd`: puts it together: bridges, pots (with their old save names), the ice, the boulder, the log, the map pieces' places.
 - `canyon_needle.gd`: square, boards round the rock, the chicks' houses, the top. `canyon_banks.gd`: foundry, bell, lift, crane, yurts, lodge, stalls, stage, garden. `canyon_folk.gd`: who's about.
 - New in the kit: `buildings/ledge.gd` (a railed deck of any shape, held up by struts), and for bridges and boardwalks `"low"`, `"back"`, `"heart"` ([buildings/README.md](../scripts/buildings/README.md)).
+- **Where the water goes** (`scripts/world/chasm_river.gd`): the stream and its falls are frozen, but the bottom of the chasm is 40 m further down, below the snow line, like the valleys. There the ice drips off into a tarn beside the needle, and a river runs from there past the pillar and out east under Cloud Dock to the clouds, from pool to pool. Cloud Dock's stream joins it on the way (`SIDE`). Its bed is cut by `RUN` in canyon_land.gd and `GORGE` in `tools/land/sculpt_lower.py`: keep it falling all the way. Before Dec 29 the chasm and the valley were closed pits, 21 m deep.
 - The chasm goes on east into Cloud Dock's gorge and closes in the west (`tools/land/sculpt_lower.py`, `GORGE` and `slot`).
 
 ## Who's about

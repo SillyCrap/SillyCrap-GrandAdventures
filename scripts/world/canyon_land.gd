@@ -56,14 +56,24 @@ static var old: Callable
 const LOWER := preload("res://scripts/world/lower_slopes.gd")
 
 
+## Wet gravel along the bottom of the chasm, where RUN goes: no grass in the water, no pines, but stones along its edge.
+static func _wash(land, _f: Dictionary) -> void:
+	var g = land.g; var farm = _farm(); var wet: PackedFloat32Array = g.layer("wet"); var scree: PackedFloat32Array = g.layer("scree"); var green: PackedFloat32Array = g.layer("green"); var kept: PackedFloat32Array = g.layer("kept")
+	for k in land.within(PackedVector2Array(RUN), 8.0):
+		var p: Vector2 = g.spot(k); if g.h[k] > bed(p.x) + 5.0: continue
+		var off: float = farm._along(RUN, p); wet[k] = maxf(wet[k], 1.0 - smoothstep(2.6, 4.6, off)); scree[k] = maxf(scree[k], 0.85 * (1.0 - smoothstep(3.2, 6.0, off))); green[k] *= smoothstep(3.0, 5.5, off); if off < 2.6: kept[k] = 1.0
+
+
 static func order() -> Dictionary:
+	load("res://scripts/land/land_maker.gd").register("chasm bed", _wash, 21)
 	return {"form": _form, "high": 1.0, "at": BOX.get_center(), "size": BOX.size, "seed": 61, "step": 1.0, "wear": 0.0, "blocky": 0.5, "meets": _meets,
 		"place": {"snow": 0.86, "cold": 0.95, "green": 0.12, "wet": 0.0, "mud": 0.0, "water": 0.0}, "climate": true, "snow_line": 0.0, "mist": 0.0,
 		"scatter": {"pine": {"per": 0.016}, "tall pine": {"per": 0.005}, "crag": false, "spire": false, "willow": false, "blossom": false, "bamboo": false, "fern": false, "reeds": false},
 		"floors": bare(), "with": [
+			{"add": "chasm bed"},
 			{"add": "road", "kind": "stairs", "through": _flat(PATH), "find": false, "wide": 3.2, "edge": "rope", "beside": {"lamps": 7.0, "rail": false, "flags": 0, "shrines": 0, "cairns": 0, "banks": 0}, "ends": [LOW, HIGH], "steep": 0.42, "fills": 4.0},
 			{"add": "road", "kind": "stairs", "through": _flat(PERCH), "find": false, "wide": 2.2, "edge": "rope", "beside": false, "ends": [HIGH, 11.6], "steep": 0.4, "fills": 4.0},
-			{"add": "road", "kind": "track", "through": _flat(YARD), "find": false, "wide": 2.6, "edge": "", "beside": false, "ends": [HIGH, 9.98], "steep": 0.4, "fills": 3.0},
+			{"add": "road", "kind": "track", "through": _flat(YARD), "find": false, "wide": 2.6, "edge": "", "beside": false, "ends": [HIGH, 9.98], "steep": 0.4, "fills": 14.0},
 			{"add": "road", "kind": "stairs", "through": _flat(CLIMB), "find": false, "wide": 4.0, "edge": "", "beside": {"lamps": 8.0, "rail": false, "flags": 1, "shrines": 0, "cairns": 1, "banks": 1}, "ends": [HIGH, CAMP], "steep": 0.42, "fills": 3.0},
 		]}
 
@@ -143,10 +153,11 @@ static func _form(q: Vector2, _half: Vector2, _n) -> float:
 	for m in ROOMS: var far := minf(p.distance_to(m[0]) - m[1], Geometry2D.get_closest_point_to_segment(p, m[0], m[2]).distance_to(p) - 1.9); if far < 6.0: y = minf(y, HIGH + 9.0 * smoothstep(-0.2, 1.4, far) + 3.0 * maxf(far - 1.4, 0.0))
 	var lee: float = farm._along(LEE, p); if lee < 6.0: y = maxf(y, lerpf(23.0, 20.0, smoothstep(-26.0, -40.0, p.x)) + 2.4 * soft - 14.0 * smoothstep(0.9 + 0.3 * soft, 3.2, lee) - 6.0 * maxf(lee - 3.6, 0.0))
 	y = _paths(p, y)
-	# the chasm
+	# the chasm. Where it's narrow, past the needle, its walls go straight down: the water has to get through at the bottom, on its way out east
 	var into: float = farm._in(CHASM, p)
 	if into > -4.0:
 		var down := bed(p.x) + 2.0 * lumps(p * 0.07); var deep := lerpf(7.6, 11.0, smoothstep(-0.3, 0.5, lumps(p * 0.03 + Vector2(17, 3)))); y = minf(y, down + crag(deep - into, p, maxf(y - down, 1.0), deep) + 0.25 * maxf(-into, 0.0)) if into > -1.0 else y
+		var off: float = farm._along(RUN, p) + 0.5 * lumps(p * 0.3); if off < 8.0 and into > 0.0: y = minf(y, bed(p.x) - 0.9 + 0.35 * maxf(off - 1.4, 0.0) + (7.0 + 2.6 * lumps(p * 0.16 + Vector2(5, 9))) * maxf(off - 2.7, 0.0) * smoothstep(-26.0, -14.0, p.x))
 	return y
 
 
@@ -161,8 +172,10 @@ static func _paths(p: Vector2, y: float) -> float:
 	var far := p.distance_to(Vector2(-17.6, -30.4)) - 2.9 - 0.4 * lumps(p * 0.2); return clampf(y, 11.6 - 5.5 * maxf(far, 0.0), 11.6 + 6.5 * maxf(far, 0.0)) if far < 3.0 else y
 
 
-## How deep the chasm is here (tools/land/sculpt_lower.py goes on from this).
-static func bed(x: float) -> float: return farm_of([[-46, -12], [-34, -22], [-20, -35], [0, -40], [22, -39], [44, -36]], x)
+## What the falls and the melting ice run off in: from the hole west of the needle round its foot, past the pillar, and out under Cloud Dock (chasm_river.gd goes on from there).
+const RUN := [Vector2(-24.0, -122.6), Vector2(-16.0, -117.6), Vector2(-8.0, -115.4), Vector2(0.0, -117.4), Vector2(5.4, -119.4), Vector2(9.0, -121.4), Vector2(13.4, -120.2), Vector2(19.0, -119.2), Vector2(26.0, -121.0), Vector2(35.0, -120.6), Vector2(44.0, -119.0), Vector2(49.0, -119.0)]
+## How deep the chasm is here: always lower towards the east, for that's where its water goes (tools/land/sculpt_lower.py goes on from this).
+static func bed(x: float) -> float: return farm_of([[-46, -12], [-34, -22], [-20, -31.5], [0, -33.8], [22, -35.4], [44, -36.8]], x)
 static func farm_of(line: Array, x: float) -> float: return load("res://scripts/world/dock_land.gd")._of(line, x)
 
 
