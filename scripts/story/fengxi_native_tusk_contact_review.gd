@@ -7,6 +7,8 @@ const LIBRARY="res://assets/models/dimension_capture/beasts/tusker_boar_demon_fe
 const MANIFEST="res://assets/models/dimension_capture/beasts/tusker_boar_demon_fengxi/motion_review/fengxi_review_motion_manifest.json"
 const ROOM="res://scripts/story/fengxi_tabletop_mirror_review.gd"
 const READY="Tusker Boar Demon Fengxi — Idle Snort"
+const DEVICE="res://assets/models/dimension_capture/device/equipped/jade_chrono_talisman_equipped.gltf"
+const DEVICE_REACH=2.30
 const HEALTH_SOURCE=&"fengxi_native_tusk_contact_review"
 const SURFACE_BIN=.05
 const SURFACE_RADIUS=.045
@@ -52,9 +54,21 @@ var last_obstruction:Dictionary={}
 var last_support_gap=INF
 var source_audio_events=0
 var _torso:CollisionShape3D
+var remaining_contacts:int=0
+var actual_player_contacts:int=0
+var last_player_epoch:int=-1
+var last_player_kind=""
+var rejected_foreign_rams:int=0
+var yielded=false
+var complete_review=false
+var device_visual:Node3D
+var device_wallet:Node
+var _seal_seen=false
+var _response_markers:Array[String]=[]
 
-func setup_review(owner_scope:Node,site:Node3D,p:Pet,slot:int,token:RefCounted,verify:Callable)->bool:
-	if not OS.is_debug_build() or not is_inside_tree() or not is_instance_valid(owner_scope) or owner_scope.get_script()==null or owner_scope.get_script().resource_path=="res://scripts/main.gd" or not is_instance_valid(site) or site.get_script()==null or site.get_script().resource_path!=ROOM or site.CAMPAIGN_MOUNT_READY or not is_instance_valid(site.native_ground) or not is_instance_valid(p) or slot<1 or slot>5 or not is_instance_valid(token) or not verify.is_valid():return false
+func setup_review(owner_scope:Node,site:Node3D,p:Pet,slot:int,token:RefCounted,verify:Callable,goal:int=2)->bool:
+	if not OS.is_debug_build() or not is_inside_tree() or not is_instance_valid(owner_scope) or owner_scope.get_script()==null or owner_scope.get_script().resource_path=="res://scripts/main.gd" or not is_instance_valid(site) or site.get_script()==null or site.get_script().resource_path!=ROOM or site.CAMPAIGN_MOUNT_READY or not is_instance_valid(site.native_ground) or not is_instance_valid(p) or slot<1 or slot>5 or not is_instance_valid(token) or not verify.is_valid() or goal<1 or goal>10:return false
+	remaining_contacts=goal
 	scope=owner_scope;room=site;ground=site.native_ground;owner_pet=p;owner_slot=slot;lease=token;verify_lease=verify
 	if not _authority(p,token) or get_parent()!=room:return false
 	var pack=load(SOURCE) as PackedScene
@@ -242,7 +256,7 @@ func _native_anatomy_clear(name:String,surface:Vector3,owner_center:Vector3)->bo
 		return false
 	return true
 func begin_review_attack(p:Pet,token:RefCounted)->bool:
-	if not active or motion!="" or not _authority(p,token) or p.menu_input_blocked or not _native_grounded() or p.global_position.distance_to(global_position)>4.:return false
+	if not active or motion!="" or yielded or complete_review or remaining_contacts<=0 or not _authority(p,token) or p.menu_input_blocked or not _native_grounded() or p.global_position.distance_to(global_position)>4.:return false
 	generation+=1;motion="attack";age=0.;marker_cursor=0;used_contact=false;contact_open=false;actual_markers.clear();_previous_surface=native_tusk_surfaces()
 	_pose(roles.attack.clip,0.);return true
 func _sound(name:String,at:Vector3)->void:
@@ -253,6 +267,8 @@ func _sound(name:String,at:Vector3)->void:
 func _physics_process(dt:float)->void:
 	if not active:return
 	if not _authority(owner_pet,lease):abort_review();return
+	if motion in ["recoil","yield","stabilize"]:
+		_tick_response(dt);return
 	if motion!="attack":return
 	age=minf(age+dt,float(roles.attack.duration));_pose(roles.attack.clip,age)
 	var surface=native_tusk_surfaces()
@@ -305,9 +321,98 @@ func _swept_native_contact(now:Dictionary)->void:
 					if remaining<=0:abort_review()
 					return
 func abort_review()->void:
-	active=false;motion="";contact_open=false;used_contact=false;_previous_surface.clear()
+	active=false;motion="";contact_open=false;used_contact=false;_previous_surface.clear();_clear_device()
 	collision_layer=0;collision_mask=0
 	for n in _cue:
 		if is_instance_valid(n):n.visible=false
 func snapshot()->Dictionary:
-	return {"active":active,"motion":motion,"age":age,"generation":generation,"contact_open":contact_open,"player_health":player_health,"actual_strikes":actual_strikes,"actual_native_query_hits":actual_native_query_hits,"actual_los_rejections":actual_los_rejections,"actual_ignored_nonowner_hits":actual_ignored_nonowner_hits,"markers":actual_markers.duplicate(),"last_contact":last_contact,"last_tusk":last_tusk,"last_anatomy":last_anatomy.duplicate(),"last_obstruction":last_obstruction.duplicate(),"support_gap":last_support_gap,"source_audio_events":source_audio_events,"awarded":false}
+	return {"active":active,"motion":motion,"age":age,"generation":generation,"contact_open":contact_open,"player_health":player_health,"actual_strikes":actual_strikes,"actual_native_query_hits":actual_native_query_hits,"actual_los_rejections":actual_los_rejections,"actual_ignored_nonowner_hits":actual_ignored_nonowner_hits,"markers":actual_markers.duplicate(),"last_contact":last_contact,"last_tusk":last_tusk,"last_anatomy":last_anatomy.duplicate(),"last_obstruction":last_obstruction.duplicate(),"support_gap":last_support_gap,"source_audio_events":source_audio_events,"actual_player_contacts":actual_player_contacts,"remaining_contacts":remaining_contacts,"last_player_epoch":last_player_epoch,"last_player_kind":last_player_kind,"rejected_foreign_rams":rejected_foreign_rams,"yielded":yielded,"complete_review":complete_review,"device_visible":is_instance_valid(device_visual),"response_markers":_response_markers.duplicate(),"awarded":false}
+
+## Existing Pet native slide contact dispatch calls get_hit-bearing bodies.
+## This entry point is intentionally harmless; only actual deliberate ram
+## epoch and re-read real body slide can accept a review contact.
+func get_hit(_dir:Vector3,_force:float,_from:Node=null)->void:pass
+func _native_player_slide(p:Pet)->bool:
+	for i in p.get_slide_collision_count():
+		var hit=p.get_slide_collision(i)
+		for k in hit.get_collision_count():
+			if hit.get_collider(k)==self:return true
+	return false
+func accept_player_ram(p:Node,facing:Vector3,force:float,epoch:int)->bool:
+	if not active or not p is Pet or not _authority(p,lease):
+		if active and p is Pet and p!=owner_pet and _native_player_slide(p):rejected_foreign_rams+=1
+		return false
+	if yielded or complete_review or remaining_contacts<=0 or motion not in ["","attack"] or p.menu_input_blocked or epoch<=last_player_epoch or epoch<=0 or epoch!=p.snow_ram_epoch or not is_finite(force) or force<.89 or force>1.41 or not facing.is_finite():return false
+	var deliberate=false
+	# First actual contact review accepts original physical slide-style
+	# starter moves only; other roster native sweep paths remain separate.
+	match p.snow_ram_kind:
+		"charge":deliberate=p.who=="stiffles" and p.charging>0.
+		"butt":deliberate=p.who=="stiffles" and p.butt>0.
+		"scoot":deliberate=p.who=="larry" and p.scooting
+		"glide":deliberate=p.who=="larry" and p.glide>0.
+	if not deliberate or not _native_player_slide(p):return false
+	var delta=(global_position-p.global_position).slide(Vector3.UP)
+	if delta.length()>.2+2.25 or delta.length()<.01 or facing.slide(Vector3.UP).normalized().dot(delta.normalized())<.25:return false
+	if not _line_block(p.col.global_position,_torso.global_position).is_empty():return false
+	last_player_epoch=epoch;last_player_kind=p.snow_ram_kind;actual_player_contacts+=1;remaining_contacts-=1
+	_begin_response("yield" if remaining_contacts==0 else "recoil")
+	return true
+func _begin_response(role:String)->void:
+	generation+=1;motion=role;age=0.;marker_cursor=0;contact_open=false;used_contact=false;_previous_surface.clear();_response_markers.clear()
+	for n in _cue:
+		if is_instance_valid(n):n.visible=false
+	_pose(roles[role].clip,0.)
+func _owned_review_device(wallet:Node)->bool:
+	# Explicit detached actual Game fixture only. Existing accepted device
+	# row is examined, never minted or consumed here. Live autoload and
+	# arbitrary fake object are refused; this review cannot alter a wallet.
+	return is_instance_valid(wallet) and not wallet.is_inside_tree() and wallet!=get_tree().root.get_node_or_null("Game") and wallet.get_script()!=null and wallet.get_script().resource_path=="res://scripts/game.gd" and wallet.marty_disturbance.row(owner_slot).stage>0 and wallet.marty_disturbance.row(owner_slot).has_talisman
+func _native_device_reach(p:Pet,wallet:Node)->bool:
+	if not _authority(p,lease) or p.menu_input_blocked or not _owned_review_device(wallet) or not _native_grounded():return false
+	var head=sk.find_bone("head")
+	if head<0:return false
+	var native_at=sk.to_global(sk.get_bone_global_pose(head).origin)
+	return p.col.global_position.distance_to(native_at)<=DEVICE_REACH and _line_block(p.col.global_position,native_at).is_empty()
+func use_talisman_review(p:Pet,token:RefCounted,wallet:Node)->bool:
+	if not active or not yielded or complete_review or motion!="" or not _authority(p,token) or not _native_device_reach(p,wallet):return false
+	var pack=load(DEVICE) as PackedScene
+	if pack==null:return false
+	device_visual=pack.instantiate() as Node3D
+	if device_visual==null or device_visual.find_children("*","MeshInstance3D",true,false).is_empty():
+		if is_instance_valid(device_visual):device_visual.free()
+		device_visual=null;return false
+	device_visual.name="ActualOriginalFengxiReviewTalisman";room.add_child(device_visual)
+	for body in device_visual.find_children("*","CollisionObject3D",true,false):body.collision_layer=0;body.collision_mask=0
+	device_wallet=wallet;_seal_seen=false;_update_device_visual();_begin_response("stabilize");return true
+func _update_device_visual()->void:
+	if not is_instance_valid(device_visual):return
+	var head=sk.to_global(sk.get_bone_global_pose(sk.find_bone("head")).origin)
+	device_visual.global_position=owner_pet.col.global_position.lerp(head,.45)+Vector3.UP*.22
+	device_visual.rotation.y=age*.8
+func _clear_device()->void:
+	if is_instance_valid(device_visual):device_visual.queue_free()
+	device_visual=null;device_wallet=null;_seal_seen=false
+func _cancel_review_stabilize()->void:
+	generation+=1;motion="";age=0.;marker_cursor=0;_seal_seen=false;_clear_device();_pose(roles.yield.clip,float(roles.yield.duration))
+func _tick_response(dt:float)->void:
+	var role=motion;var row:Dictionary=roles[role]
+	age=minf(age+dt,float(row.duration));_pose(row.clip,age)
+	if role=="stabilize":
+		if not _native_device_reach(owner_pet,device_wallet):_cancel_review_stabilize();return
+		_update_device_visual()
+	while marker_cursor<row.markers.size() and age+.00001>=float(row.markers[marker_cursor][1]):
+		var marker:String=row.markers[marker_cursor][0];marker_cursor+=1;_response_markers.append(marker)
+		match role:
+			"recoil":
+				if marker=="recover":motion="";return
+			"yield":
+				if marker=="yielded":yielded=true;motion="";return
+			"stabilize":
+				if not _native_device_reach(owner_pet,device_wallet):_cancel_review_stabilize();return
+				if marker=="review_seal" and is_instance_valid(device_visual):_seal_seen=true
+				if marker=="review_finish":
+					if not _seal_seen:_cancel_review_stabilize();return
+					# Physical review completion only. No receipt/token,
+					# actual game wallet, reward or persistent capture.
+					complete_review=true;motion="";_clear_device();return
