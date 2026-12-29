@@ -78,6 +78,7 @@ static func bare() -> Array:
 		var far := 6.5 if line == SLOT else 2.6
 		for i in line.size() - 1: for k in 4: out.append([(line[i] as Vector2).lerp(line[i + 1], k / 4.0), far])
 	for q in ROOMS: out.append([q[0], q[1] + 1.6]); out.append([q[2], 2.6])
+	for q in [Vector2(1.4, -109.4), Vector2(4.0, -110.0), Vector2(6.4, -109.4)]: out.append([q, 2.5])      # (where the stream goes over the edge it's solid ice)
 	for q in SITES:
 		var size: Vector2 = q[1]; var small := minf(size.x, size.y); var n := ceili(size.x / small); var m := ceili(size.y / small)
 		for i in n: for j in m: out.append([q[0] + (Vector2((i + 0.5) / n - 0.5, (j + 0.5) / m - 0.5) * size).rotated(deg_to_rad(q[2])), small * 0.62 + q[4]])

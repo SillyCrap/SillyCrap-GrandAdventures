@@ -80,13 +80,24 @@ class Pen:
 		var was := heart; var many := (2 if long > 1.6 else 1) if thrift else 3 if long > 2.0 else 2 if long > 1.0 else 1
 		for q in many:
 			var f := lerpf(0.30, 0.92, (q + r.randf_range(0.15, 0.85)) / many); var i := clampi(int(f * 4.0), 0, 3); var go := (arm[i + 1] - arm[i]).normalized(); var off := r.randf_range(-0.16, 0.16) * long * (1.0 - 0.5 * f); var mid := arm[i].lerp(arm[i + 1], f * 4.0 - i) + side * off - Vector3.UP * absf(off) * 0.12
-			var a := (0.17 + long * 0.095) * r.randf_range(0.75, 1.25); var b := a * r.randf_range(0.55, 0.80); var puff := deep * r.randf_range(0.75, 1.35); var first := v.size(); var hold := Color(clampf(0.03 + 0.34 * mid.y / tall + r.randf_range(-0.05, 0.12), 0.02, 0.42), 1, 1, 1); var n_ := 6; var turn := r.randf() * TAU
-			point(mid + go * a * r.randf_range(-0.15, 0.15), Vector3.UP, hold, Vector2.ZERO, 2.0 + puff)
-			var wob := PackedFloat32Array(); for k in n_: wob.append(r.randf_range(0.72, 1.22))
-			for ring in 2: for k in n_:
-				var ang := turn + TAU * k / n_; var o := go * cos(ang) * a * wob[k] + side * sin(ang) * b * wob[k]; var far := [0.62, 1.0][ring] as float
-				point(mid + o * far - Vector3.UP * ([0.0, 0.05 + b * 0.22][ring] as float), Vector3.UP * ([1.0, 0.25][ring] as float) + o.normalized() * ([0.45, 1.0][ring] as float), hold, Vector2.ZERO, 2.0 + puff * ([0.74, 0.0][ring] as float))
-			for k in n_: var k1 := (k + 1) % n_; var x := first + 1 + k; var y := first + 1 + k1; idx.append_array([first, x, y, x, x + n_, y, y, x + n_, y + n_])
+			var a := (0.17 + long * 0.095) * r.randf_range(0.75, 1.25); mound(mid, go, side, a, a * r.randf_range(0.55, 0.80), deep * r.randf_range(0.75, 1.35))
+		heart = was
+
+	## Snow that lies: [a] long along [go], [b] wide along [side], [puff] deep in the middle when there's plenty. Its rim is ragged (COLOR.g runs out to
+	## nothing there, and the shader tears it), so it's never a lid. [rings]: 3 for one you stand next to.
+	func mound(mid: Vector3, go: Vector3, side: Vector3, a: float, b: float, puff: float, n_ := 6, rings := 2) -> void:
+		if go.cross(side).y > 0.0: side = -side      # (or it's inside out)
+		var was := heart; heart = Vector3.INF; var first := v.size(); var hold := clampf(0.03 + 0.34 * mid.y / tall + r.randf_range(-0.05, 0.12), 0.02, 0.42); var turn := r.randf() * TAU
+		point(mid + go * a * r.randf_range(-0.15, 0.15), Vector3.UP, Color(hold, 1, 1, 1), Vector2.ZERO, 2.0 + puff)
+		var wob := PackedFloat32Array(); for k in n_: wob.append(r.randf_range(0.72, 1.22))
+		for ring in rings:
+			var far: float = ([0.62, 1.0] if rings == 2 else [0.38, 0.72, 1.0])[ring]; var last := ring == rings - 1; var high := 1.0 - far * far * (1.0 if last else 0.82)
+			for k in n_:
+				var ang := turn + TAU * k / n_; var o := go * cos(ang) * a * lerpf(1.0, wob[k], far) + side * sin(ang) * b * lerpf(1.0, wob[k], far)
+				point(mid + o * far - Vector3.UP * ((0.03 + b * 0.10) if last else 0.0), Vector3.UP + o.normalized() * far * clampf(puff / b * 2.2, 0.15, 0.8), Color(hold, 1.0 - far, 1, 1), Vector2.ZERO, 2.0 + puff * high * r.randf_range(0.8, 1.2))
+		for k in n_:
+			var x := first + 1 + k; var y := first + 1 + (k + 1) % n_; idx.append_array([first, x, y])
+			for ring in rings - 1: idx.append_array([x, x + n_, y, y, x + n_, y + n_]); x += n_; y += n_
 		heart = was
 
 	## The end of a log, sawn or snapped.
@@ -224,6 +235,9 @@ static func leaner(seed_: int, plain := false, speck := false) -> ArrayMesh:
 		for c in clouds:
 			var at: Vector3 = c[0]; var size: float = q[2] * c[1] * r.randf_range(0.88, 1.12); p.heart = at - Vector3.UP * 0.7; var many := 3 if plain else 6
 			for z in many: var b := TAU * (z + r.randf() * 0.5) / many; p.spray(PAD, at - Vector3.UP * 0.06, Vector3(cos(b), r.randf_range(0.10, 0.42), sin(b)), Vector3.UP, size * 0.80, size * 0.95, 0.25, 0.2, 1)
+			var spin := r.randf() * TAU; var wide_ := Vector3(cos(spin), 0, sin(spin)); var over := Vector3(-wide_.z, 0, wide_.x)      # (the snow lies over it, thin and torn at the rim, with the needles sticking out through it and all round)
+			p.mound(at + Vector3.UP * (0.10 + size * 0.03), wide_, over, size * 0.62, size * 0.50, 0.05 + size * 0.075, 5 if speck else 7 if plain else 10, 2 if plain else 3)
+			for z in (0 if plain else 2): var b := spin + 1.2 + z * 2.6; p.mound(at + Vector3(cos(b), 0.24, sin(b)) * size * 0.46, over, wide_, size * 0.26, size * 0.20, 0.03 + size * 0.05, 7, 2)
 			p.spray(PAD, at - Vector3.UP * 0.12, Vector3.UP + out * 0.1, Vector3(cos(a), 0, sin(a)), size * 0.36, size * 0.9, 0.0, 0.1, 1); if speck: continue
 			p.spray(PAD, at - Vector3.UP * 0.12, Vector3.UP, Vector3(-sin(a), 0, cos(a)), size * 0.36, size * 0.9, 0.0, 0.1, 1)
 	for z in (1 if plain else 3): var b := round_ + z * 2.1; p.heart = line[11] - Vector3.UP; p.spray(PAD, line[11] - Vector3.UP * 0.1, Vector3(cos(b) * 0.35, 1.0, sin(b) * 0.35), Vector3(-sin(b), 0, cos(b)), 0.62, 0.70, 0.1, 0.15, 1)      # (and its tip)
@@ -336,6 +350,7 @@ static func willow(seed_: int, plain := false) -> ArrayMesh:
 static func log_(seed_: int) -> ArrayMesh:
 	var p := Pen.new(seed_ + 410, 100.0); var r := p.r; var long := r.randf_range(2.4, 4.6); var rad := r.randf_range(0.20, 0.36); var line := _line(Vector3(-long * 0.5, rad * 0.55, 0), Vector3(1, 0, 0), long, 5, r, 0.05); p.wood(line, rad, rad * 0.78, 9); p.cap(line[0], (line[0] - line[1]).normalized(), rad, 9); p.cap(line[-1], (line[-1] - line[-2]).normalized(), rad * 0.78, 9)
 	for k in 3: var i := r.randi_range(1, 4); var a := r.randf_range(0.3, 2.8); var arm := _line(line[i], Vector3(r.randf_range(-0.3, 0.6), sin(a), cos(a)), r.randf_range(0.4, 0.9), 2, r, 0.2); p.wood(arm, 0.07, 0.035, 5); p.cap(arm[-1], (arm[-1] - arm[-2]).normalized(), 0.035, 5)
+	for z in 3: var u := lerpf(0.18, 0.82, (z + r.randf_range(0.2, 0.8)) / 3.0) * 5.0; var k := mini(int(u), 4); var mid: Vector3 = line[k].lerp(line[k + 1], u - k); p.mound(mid + Vector3.UP * rad * 0.80, (line[k + 1] - line[k]).normalized(), Vector3.BACK, long * r.randf_range(0.18, 0.26), rad * 0.72, 0.05 + rad * 0.20, 9)      # (snow, along the top of it)
 	return p.done()
 
 
@@ -355,6 +370,7 @@ static func paint_one(usual := Vector4(0.5, 0.0, 0.0, 1.0)) -> ShaderMaterial: v
 static func stump(seed_: int) -> ArrayMesh:
 	var p := Pen.new(seed_ + 450, 100.0); var r := p.r; var rad := r.randf_range(0.28, 0.46); var high := r.randf_range(0.35, 0.8); p.wood(PackedVector3Array([Vector3(0, -0.3, 0), Vector3(0, 0.06, 0), Vector3(0, high, 0)]), rad * 1.35, rad, 10); p.cap(Vector3(0, high, 0), Vector3(r.randf_range(-0.15, 0.15), 1, 0).normalized(), rad, 10)
 	for k in 5: var a := TAU * (k + r.randf() * 0.6) / 5; var o := Vector3(cos(a), 0, sin(a)); p.wood(PackedVector3Array([o * rad * 0.7 + Vector3.UP * 0.28, o * rad * 1.5 + Vector3.UP * 0.08, o * rad * r.randf_range(2.2, 3.2) - Vector3.UP * 0.12]), 0.13, 0.04, 5)
+	p.mound(Vector3(0, high + 0.015, 0), Vector3.RIGHT, Vector3.BACK, rad * 1.02, rad * 0.98, 0.07 + rad * 0.20, 10, 3)
 	return p.done()
 
 

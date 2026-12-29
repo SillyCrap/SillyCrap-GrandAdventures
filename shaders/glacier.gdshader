@@ -19,10 +19,12 @@ void fragment() {
 	vec3 c = mix(PALE, BLUE, smoothstep(0.05, 0.60, deep)); c = mix(c, OLD, smoothstep(0.55, 1.05, deep + 0.22 * (far.b - 0.5)) * 0.8); c = mix(c, PALE * 1.05, white * 0.42); c = mix(c, FROST * 1.05, smoothstep(0.15, 1.0, bend) * 0.55); c *= mix(1.0, 0.62, smoothstep(-0.1, -0.9, bend));
 	float crack = max(top.r * 0.75 * near, max(mid.r * 0.45, low.r * 0.16 * low.b)), air = max(mid.g * 0.55, top.g * 0.30) * near; c = mix(c, FROST * 1.25, clamp(crack * 0.62 + air * 0.55, 0.0, 0.85));
 	float rime = smoothstep(0.56, 0.9, top.a * 0.6 + 0.5 * top.b) * 0.20 + smoothstep(0.35, 0.95, n.y) * 0.25; c = mix(c, FROST * 1.1, rime * (1.0 - is.a));
-	float snow = smoothstep(0.30, 0.62, is.r + 0.45 * (top.b - 0.5) + 0.20 * (top.a - 0.5)); c = mix(c, BLOWN, snow);
+	vec4 drift = look3(at + vec3(3.0, 0.0, 7.0), w, 0.045), grain = look3(at, w, 0.62); float snow = smoothstep(0.34, 0.56, is.r + 0.42 * (top.b - 0.5) + 0.34 * (grain.b - 0.5) + 0.16 * (top.a - 0.5) - 0.12 * top.r);      // (blown thin in places: the ice shows through it)
+	c = mix(c, BLOWN * mix(vec3(0.76, 0.84, 0.95), vec3(1.04, 1.02, 1.00), clamp(0.15 + 0.8 * drift.b + 0.5 * (grain.b - 0.5) + 0.3 * (top.b - 0.5), 0.0, 1.0)), snow);
 	// the light that comes in at the top wanders about in there: it glows a little of its own, more where it's thin, and less the further down you are
 	vec3 glow = (PALE * (thin * 0.55 + 0.16 * smoothstep(0.1, 1.0, bend)) + BLUE * 0.30 * (0.4 + 0.6 * low.b) * mix(1.0, 0.5, smoothstep(0.0, -0.9, bend))) * (0.25 + 0.75 * sky) * mix(1.0, 0.10, window_dusk) * (1.0 - snow) * (0.55 + 0.45 * face);
 	const vec2 e = vec2(0.02, 0.0); float h0 = top.a + top.r * 0.5; vec3 t1 = normalize(cross(n, vec3(0.13, 1.0, 0.07))), t2 = cross(n, t1); vec4 a = look3(at + t1 * 0.03, w, 0.17), b = look3(at + t2 * 0.03, w, 0.17); vec3 bent = normalize(n - (t1 * (a.a + a.r * 0.5 - h0) + t2 * (b.a + b.r * 0.5 - h0)) * 0.55 * near * (1.0 - snow));
+	if (snow > 0.02) { float d0 = drift.b * 1.6 + grain.b * 0.10; vec4 d1 = look3(at + t1 * 0.35 + vec3(3.0, 0.0, 7.0), w, 0.045), d2 = look3(at + t2 * 0.35 + vec3(3.0, 0.0, 7.0), w, 0.045), g1 = look3(at + t1 * 0.05, w, 0.62), g2 = look3(at + t2 * 0.05, w, 0.62); bent = normalize(bent - (t1 * (d1.b * 1.6 + g1.b * 0.10 - d0) + t2 * (d2.b * 1.6 + g2.b * 0.10 - d0)) * 0.9 * snow); }      // (wind-packed: long low waves, and a rough skin)
 	NORMAL = normalize((VIEW_MATRIX * vec4(bent, 0.0)).xyz); ALBEDO = out_(c); EMISSION = OUTPUT_IS_SRGB ? out_(glow + c * 0.35) - out_(c * 0.35) : glow; ROUGHNESS = mix(mix(0.13, 0.42, clamp(rime * 2.0 + crack * 0.6, 0.0, 1.0)), 0.92, snow); SPECULAR = mix(0.5, 0.2, snow);
 	AO = mix(0.35, 1.0, sky); AO_LIGHT_AFFECT = 0.25; BACKLIGHT = out_(BLUE * 0.6) * (1.0 - snow);
 }

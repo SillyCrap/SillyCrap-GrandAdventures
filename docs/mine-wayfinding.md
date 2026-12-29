@@ -2,7 +2,7 @@
 
 ## In-game route
 
-- From Lantern Town, take the upper mountain climb through Ice Canyon and Summit Camp. Follow the road through Lantern Pass, Wind-Bell / Spires, toward Frostbite.
+- From Lantern Town, take the upper mountain climb through Ice Canyon and Two Falls Camp. Follow the road through Lantern Pass, Wind-Bell / Spires, toward Frostbite.
 - Before reaching Frostbite Monastery, turn onto the signed **Jadeite Mine** branch. The green-tipped wooden guides and worn, packed road run around the southern foot of Frostbite's mountain, then rise over the existing Falls Arcade tunnel and descend to the timber-framed ore-cart entrance.
 - Enter the regular Jadeite Incline and board the mine cart for the Exchange. The three ordinary lines are Line 1 (Honeyvein Lower Works), Line 2 (Cliffworks) and Line 3 (Ash Adit / Mount Gloom). Follow station destination boards for onward transfers.
 - From Mount Gloom, the ordinary mine return is beside the Eye-side green-lit tunnel; its sign names Line 3 / Exchange.

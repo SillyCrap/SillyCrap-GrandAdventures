@@ -68,11 +68,11 @@ def ice(p):
 def falls(p):
     """Over the edge of the chasm: the stream's last word. It lies on the rock, wherever that is, and hangs free of it lower down."""
     x, y, z = p.T; ex, ez = PLAN['stream'][-1]; down = FLOOR - y; u = x - ex; e = 0.5; g = ground(x, z); gx, gz = (ground(x + e, z) - ground(x - e, z)) / (2 * e), (ground(x, z + e) - ground(x, z - e)) / (2 * e); gap = (y - g) / np.sqrt(1 + gx * gx + gz * gz)
-    r = np.random.default_rng(8); thick = np.full(len(x), -9.0)
+    r = np.random.default_rng(8); thick = np.full(len(x), -9.0); starts = smooth(0.5, 2.8, down)      # (it goes over the edge as one smooth sheet; only then does it break up into ribs)
     for k in range(30):
         at = r.normal() * 1.75; long = r.uniform(5.0, 17.0) * np.exp(-(at / 3.4) ** 2); wide = r.uniform(0.28, 0.62); fore = r.uniform(0.35, 1.15) * np.exp(-(at / 3.0) ** 2); t = np.clip(down / long, 0, 1.4); wob = 0.18 * np.sin(down * 0.7 + k * 2.1) + 0.07 * np.sin(down * 2.3 + k)
-        w = wide * np.clip(1.0 - 0.75 * t ** 1.5, 0.02, 1) * (1.0 + 0.12 * np.sin(down * 3.4 + k * 1.7)); q = np.clip(1 - ((u - at - wob) / w) ** 2, 0, 1); strand = np.where((q > 0) & (t < 1), fore * np.sqrt(q) * np.clip(1.15 - t, 0, 1) ** 0.5, -9.0); thick = np.maximum(thick, strand)
-    sheet = (0.34 - 0.75 * np.clip((np.abs(u) - 1.0) / 2.6, 0, 1) - 0.030 * np.maximum(down - 5.0, 0)) + 0.16 * noise(p, 0.8, 2, 3.0); thick = np.maximum(thick, sheet); return np.maximum(gap - thick, FLOOR - 0.10 - down - y + 2 * (y - FLOOR + 0.10)).astype(np.float32)
+        w = wide * np.clip(1.0 - 0.75 * t ** 1.5, 0.02, 1) * (1.0 + 0.12 * np.sin(down * 3.4 + k * 1.7)); q = np.clip(1 - ((u - at - wob) / w) ** 2, 0, 1); strand = np.where((q > 0) & (t < 1), fore * np.sqrt(q) * np.clip(1.15 - t, 0, 1) ** 0.5 * starts, -9.0); thick = np.maximum(thick, strand)
+    sheet = (0.34 - 0.75 * np.clip((np.abs(u) - 1.0) / 2.6, 0, 1) - 0.030 * np.maximum(down - 5.0, 0)) + 0.16 * noise(p, 0.8, 2, 3.0); sheet = sheet + 0.16 * (1 - starts); m = np.clip(0.5 + 0.5 * (thick - sheet) / 0.22, 0, 1); thick = np.where(thick < -5, sheet, sheet + (thick - sheet) * m + 0.22 * m * (1 - m)); return np.maximum(gap - thick, FLOOR - 0.10 - down - y + 2 * (y - FLOOR + 0.10)).astype(np.float32)
 
 
 def jam(p):
@@ -139,6 +139,7 @@ def keep(name, vol, tiers, sink=0.5, frozen=False, reach=(0.4, 0.9, 1.8, 3.4, 6.
             snow = smooth(0.50, 0.80, up + 0.18 * w2) * smooth(-0.45, 0.10, w + 0.3 * w2 + 0.25); s, d, _ = along(p[:, 0], p[:, 2], STREAM); wet = smooth(1.9, 1.2, np.abs(d)) * smooth(FLOOR + 0.35, FLOOR + 0.1, p[:, 1]); snow = snow * (1 - 0.85 * wet)
             deep = np.ones(len(p));
             for t in (0.5, 1.0, 1.8, 3.0): deep = np.minimum(deep, np.where(vol.at(p - n * t) < 0, 1.0, t / 3.0))
+            if name == 'falls': ex = PLAN['stream'][-1][0]; snow = np.maximum(snow, smooth(1.3, 2.7, np.abs(p[:, 0] - ex) + 0.55 * w2) * smooth(0.35, 0.75, up))      # (drifted over at the sides, where it meets the ground)
             col = np.stack([snow, seen, deep, wet], 1)
         else: snow = smooth(0.50, 0.78, up + 0.22 * w2) * smooth(-0.30, 0.25, w + 0.35 * w2 + 0.42) * smooth(0.10, 0.42, seen); col = np.stack([none, none, snow, 0.28 * smooth(0.4, 0.75, up + 0.2 * w2) * smooth(-0.1, 0.3, w2) * (1 - snow)], 1)
         bent = np.clip((vol.at(p + n * 0.36) - 0.30) / 0.22, -1, 1) if frozen else none                                     # (ice: 1 on a sharp edge, -1 at the bottom of a hollow)

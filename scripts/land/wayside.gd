@@ -169,7 +169,8 @@ static func _pieces() -> GDScript: return load("res://scripts/buildings/pieces.g
 
 static func _lamp(s, r, look, p) -> void:
 	var tall: float = r.randf_range(2.5, 2.9); var tilt: float = r.randf_range(-0.05, 0.05)
-	s.box(Vector3(0.62, 0.86, 0.62), Vector3(0, -0.16, 0), "masonry"); s.box(Vector3(0.46, 0.16, 0.46), Vector3(0, 0.33, 0), "trim_stone")
+	s.box(Vector3(0.44, 1.10, 0.44), Vector3(0, -0.32, 0), "rubble"); s.box(Vector3(0.36, 0.12, 0.36), Vector3(0, 0.28, 0), "quoin")
+	for k in 6: var a: float = TAU * (k + r.randf_range(-0.25, 0.25)) / 6.0; _stone(s, r, Vector3(cos(a) * 0.36, r.randf_range(-0.10, 0.02), sin(a) * 0.36), r.randf_range(0.30, 0.44))      # (field stones packed round its foot, so it's at home on a slope as well)
 	var top := Vector3(tilt, tall, 0.0); s.tube(PackedVector3Array([Vector3(0, 0.3, 0), Vector3(tilt * 0.3, tall * 0.5, -0.02), top]), PackedFloat32Array([0.085, 0.075, 0.065]), "wood", 7)
 	var tip := top + Vector3(0, 0.16, 0.82); s.tube(PackedVector3Array([top - Vector3(0, 0.32, 0), top + Vector3(0, -0.02, 0.35), tip - Vector3(0, 0.10, 0)]), 0.045, "wood", 6); s.box(Vector3(0.08, 0.08, 0.2), tip - Vector3(0, 0.08, 0.04), "red_paint")
 	_lamp_roof(s, top)
@@ -225,7 +226,7 @@ static func _cairn(s, r, _look, p) -> void:
 
 
 static func _stone(s, r, at: Vector3, size: float) -> void:
-	s.turned(PackedVector2Array([Vector2(size * 0.42, -0.12), Vector2(size * 0.5, size * 0.18), Vector2(size * 0.34, size * 0.42), Vector2(0, size * 0.48)]), at, "trim_stone" if r.randf() < 0.5 else "stone", 6)
+	s.turned(PackedVector2Array([Vector2(size * 0.42, -0.12), Vector2(size * 0.5, size * 0.18), Vector2(size * 0.34, size * 0.42), Vector2(0, size * 0.48)]), at, "rubble" if r.randf() < 0.6 else "quoin", 7)
 
 
 ## Stone posts with a chain between, red ribbons on it, and the padlocks couples leave.

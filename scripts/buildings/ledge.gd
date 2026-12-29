@@ -8,6 +8,8 @@ extends RefCounted
 ## The corners are the parent's metres (x, z), in turn, with no dents in it (two decks for an L). What an order can say:
 ##   bed     func(x, z) -> how high the ground or the rock is there. Without it, it only has its beams
 ##   heart   the middle of the rock it hangs on: that's where its struts go
+##   rock    the rock itself (a TriangleMesh, where it stands in the world). `bed` only knows how high its top is: where it's undercut, a strut that goes by
+##           that ends in the air. With this every strut goes on till it's in the rock, and where there's none to be had it's left out
 ##   open    edges without a rail: a number (edge 0 goes from corner 0 to corner 1), or [number, from, to] in metres along it
 ##   lamps   a lantern on every so many posts (0 none)      way   which way the planks lie, radians      seed 1      place "marsh" (buildings/places.gd)      age 0..1
 ## You can't walk off it where there's rope; you can jump over it.
@@ -18,9 +20,23 @@ const POST := 2.0                                # from post to post, about
 const REACH := 4.0                               # the longest leg
 
 
+## Where a strut from [from] ends up, a hand's breadth into the [rock]: straight back towards [heart] if it can, or else off to one side; INF if there's nothing to
+## put it against within seven metres or so (a long one's a thick one).
+static func hold(rock: TriangleMesh, from: Vector3, heart: Vector2) -> Vector3:
+	var back := Vector3(heart.x - from.x, 0, heart.y - from.z).normalized(); var best := Vector3.INF; var least := INF
+	for turn: float in [0.0, 0.45, -0.45, 0.9, -0.9]:
+		for down: float in [1.35, 1.0, 1.9, 0.75, 0.55]:
+			var way := (back.rotated(Vector3.UP, turn) + Vector3.DOWN * down).normalized(); var hit := rock.intersect_ray(from, way)
+			if hit.is_empty(): continue
+			var long: float = from.distance_to(hit.position); var cost := long * (1.0 + absf(turn) * 0.7 + absf(down - 1.35) * 0.4)
+			if long > 0.5 and long < 7.2 and cost < least: least = cost; best = hit.position + way * 0.30
+	return best
+
+
 static func put(parent: Node, corners: Array, y: float, o := {}) -> Node3D:
 	var mid := Vector2.ZERO; for c: Vector2 in corners: mid += c / corners.size()
 	var line := PackedVector2Array(); for c: Vector2 in corners: line.append(c - mid)
+	var rock: TriangleMesh = o.get("rock")
 	var posts := []; var bed: Variant = o.get("bed"); var heart: Vector2 = o.get("heart", mid) - mid                # [where, how high the rail is (0 none here), its foot, whether that's a leg]
 	for e in line.size():
 		var a := line[e]; var b := line[(e + 1) % line.size()]; var long := a.distance_to(b); var n := maxi(1, roundi(long / POST))
@@ -29,6 +45,8 @@ static func put(parent: Node, corners: Array, y: float, o := {}) -> Node3D:
 			if bed is Callable:
 				var g: float = bed.call(q.x + mid.x, q.y + mid.y) - y
 				if g > -REACH: foot.y = minf(g - 0.4, -0.35)
+				elif rock:
+					var there := hold(rock, Vector3(q.x + mid.x, y - 0.30, q.y + mid.y), heart + mid); leg = false; foot = there - Vector3(mid.x, y, mid.y) if there != Vector3.INF else there
 				else:
 					leg = false; var way := (heart - q).normalized()
 					for i in 34:
@@ -78,7 +96,7 @@ static func _draw(s, r: RandomNumberGenerator, look: Dictionary, p, line: Packed
 		var q: Array = posts[i]; var at: Vector3 = q[0]; var railed: bool = q[1] > 0.0; var foot: Vector3 = q[2]; var twin := last.distance_to(at) < 0.05; last = at; var out := at.normalized()
 		if not twin:
 			var lit := lamps > 0 and railed and i % lamps == 1; var up := 2.2 if lit else r.randf_range(0.98, 1.16); var thick := r.randf_range(0.075, 0.10)
-			if not q[3]: s.beam(at - Vector3.UP * 0.30, foot, 0.16, 0.16, "bark")
+			if not q[3] and foot != Vector3.INF: var stout := 0.13 + 0.014 * at.distance_to(foot); s.beam(at - Vector3.UP * 0.30, foot, stout, stout, "bark")
 			var low: Vector3 = foot if q[3] else at - Vector3.UP * 0.62
 			if railed or q[3]:
 				var top := at + Vector3.UP * (up if railed else -0.05) + Vector3(r.randf_range(-0.05, 0.05), 0, r.randf_range(-0.05, 0.05)); s.tube(PackedVector3Array([low, low.lerp(top, 0.5) + Vector3(r.randf_range(-0.03, 0.03), 0, r.randf_range(-0.03, 0.03)), top]), PackedFloat32Array([thick * 1.15, thick * 1.05, thick * 0.92]), "bark", 7)

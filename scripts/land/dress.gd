@@ -73,7 +73,7 @@ static func _start() -> void:
 		"old grass": {"make": func(s, l): return P.tuft(s + 21, 10, 3, 0.36, 0.030, Color(0.17, 0.15, 0.10), Color(0.50, 0.45, 0.28)), "plain": func(s, l): return P.tuft(s + 21, 5, 2, 0.36, 0.055, Color(0.17, 0.15, 0.10), Color(0.50, 0.45, 0.28)), "kinds": 1, "near": true, "swap": 15.0, "likes": {"thaw": [0.05, 0.45], "snow": [0.75, 0.35], "road": [0.66, 0.34], "wet": [0.75, 0.45], "steep": [1.3, 0.8], "clump": [0.12, 0.42]}, "per": 5.0, "size": [0.6, 1.4], "far": 44.0, "stiff": 0.0, "dry": 0.45},
 		# small stuff, near by
 		"grass": {"make": func(s, l): return P.tuft(s, 9, 3, 0.42, 0.032, _blade(l, 0), _blade(l, 1)), "plain": func(s, l): return P.tuft(s, 5, 2, 0.42, 0.055, _blade(l, 0), _blade(l, 1)), "kinds": 1, "near": true, "swap": 15.0, "likes": {"green": [0.12, 0.5], "road": [0.42, 0.12], "wet": [0.75, 0.45], "steep": [1.0, 0.6]}, "per": 6.0, "size": [0.6, 1.35], "far": 44.0, "stiff": 0.0},
-		"winter grass": {"make": func(s, l): return P.tuft(s + 9, 7, 3, 0.40, 0.026, Color(0.22, 0.18, 0.12), Color(0.62, 0.53, 0.36)), "plain": func(s, l): return P.tuft(s + 9, 4, 2, 0.40, 0.045, Color(0.22, 0.18, 0.12), Color(0.62, 0.53, 0.36)), "kinds": 1, "near": true, "swap": 15.0, "likes": {"snow": [0.02, 0.18], "road": [0.4, 0.1], "wet": [0.6, 0.3], "steep": [0.9, 0.5], "clump": [0.44, 0.60]}, "per": 1.5, "size": [0.7, 1.5], "far": 40.0, "stiff": 0.1},
+		"winter grass": {"make": func(s, l): return P.tuft(s + 9, 14, 3, 0.44, 0.017, Color(0.24, 0.21, 0.16), Color(0.57, 0.51, 0.39)), "plain": func(s, l): return P.tuft(s + 9, 9, 1, 0.42, 0.030, Color(0.24, 0.21, 0.16), Color(0.55, 0.50, 0.39)), "kinds": 1, "near": true, "swap": 15.0, "likes": {"snow": [0.02, 0.18], "road": [0.4, 0.1], "wet": [0.6, 0.3], "steep": [0.9, 0.5], "clump": [0.44, 0.60]}, "per": 1.5, "size": [0.7, 1.5], "far": 40.0, "stiff": 0.1},
 		"flowers": {"make": func(s, l): return P.stand(s, P.MEADOW, 0.62), "kinds": 3, "near": true, "likes": {"green": [0.4, 0.75], "road": [0.2, 0.0], "steep": [0.7, 0.3], "clump": [0.55, 0.72]}, "per": 0.35, "size": [0.7, 1.2], "far": 34.0, "stiff": 0.0},
 		"plumes": {"make": func(s, l): return P.stand(s, P.PLUMES, 1.15), "kinds": 3, "near": true, "likes": {"green": [0.1, 0.5], "road": [0.15, 0.0], "steep": [0.9, 0.5], "clump": [0.34, 0.24]}, "per": 0.30, "size": [0.7, 1.3], "far": 42.0, "stiff": 0.0},
 		"fern": {"make": func(s, l): return P.fern(s), "kinds": 3, "near": true, "likes": {"green": [0.25, 0.6], "shade": [0.02, 0.3], "road": [0.12, 0.0], "steep": [1.0, 0.6], "wet": [0.8, 0.5]}, "per": 0.22, "size": [0.6, 1.3], "far": 38.0, "stiff": 0.1},
@@ -245,6 +245,7 @@ static func many(mesh: Mesh, buffer: PackedFloat32Array) -> MultiMesh:
 
 
 static func material(land, k: Dictionary) -> Material:
+	if k.get("white", 0.0) > 2.0: return load("res://scripts/land/rocks.gd").white()      # (nothing but snow)
 	return load("res://scripts/land/rocks.gd").paint(land.place, land.order.get("stone", Color.WHITE), land.order.get("climate", false)) if k.get("rock", false) else k.get("material", load("res://scripts/land/plants.gd").paint())
 
 

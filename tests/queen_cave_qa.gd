@@ -71,7 +71,7 @@ func _run() -> void:
 	if part in ["", "rest"]:
 		var specials = load("res://scripts/specials.gd"); put(heroes[0], C + Vector3(-22, 0.6, 5)); put(heroes[1], C + Vector3(-23, 0.6, 2)); await frames(20); var dry := float(specials.effect(heroes[0])[0])
 		put(heroes[0], C + Vector3(-9.0, -0.6, 9.0)); await frames(12); var wet := float(specials.effect(heroes[0])[0]); check(dry > 0.97 and wet < 0.62, "honey slows you, the shore doesn't (%.2f, %.2f)" % [dry, wet])
-		await walk([heroes[0].global_position, C + Vector3(-13, 0, 8), C + Vector3(-18.5, 0.4, 6.5), C + Vector3(-22, 0.5, 5)], "and you can wade out of it")
+		await walk([heroes[0].global_position, C + Vector3(-12.4, 0, 9.5), C + Vector3(-15.5, 0.3, 8.9), C + Vector3(-18.5, 0.4, 7.4), C + Vector3(-22, 0.5, 5)], "and you can wade out of it")
 		var fires: Array = lv.campfires.filter(func(f): return f.get_meta("checkpoint_site", "") == "bee_cave_interior"); check(fires.size() == 1 and fires[0].seat_pads.size() == 5, "a checkpoint on the shore, with room for five")
 		put(heroes[0], C + Vector3(-24, 1, 0)); await frames(110); check(not main.players[0].cam.flakes.emitting, "it doesn't snow in here")
 		check(main.sun.light_cull_mask & (1 << (lv.valley.CAVE_LAYER - 1)) == 0, "and the sun doesn't shine through the rock")

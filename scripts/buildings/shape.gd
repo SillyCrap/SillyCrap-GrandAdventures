@@ -490,6 +490,18 @@ func cushion(size: Vector2, mid: Vector3, deep: float, turn := Basis.IDENTITY) -
 	sheet(rows, "snow", false, lay, ids)
 
 
+## The same on something round: [radius] to its rim, which hangs over it a little here and there.
+func cap(radius: float, mid: Vector3, deep: float) -> void:
+	if deep < 0.02 or (low and radius < 0.4): return
+	var n := 6 if low else 12; var rows := []
+	for ring in 5:
+		var far: float = [1.0, 0.97, 0.82, 0.48, 0.001][ring]; var high: float = [-0.03, 0.42, 0.80, 0.97, 1.0][ring]; var line := PackedVector3Array()
+		for i in n + 1:
+			var a := TAU * (i % n) / n; var wob := 1.0 + 0.09 * sin(a * 3.0 + mid.x * 5.0) + 0.05 * sin(a * 5.0 + mid.z * 7.0); line.append(mid + Vector3(sin(a) * radius * far * wob, deep * high * (0.88 + 0.16 * sin(a * 2.0 + mid.y * 3.0 + mid.x)) if ring < 4 else deep * high, cos(a) * radius * far * wob))
+		rows.append(line)
+	sheet(rows, "snow", true)
+
+
 ## A leaf, seen from both sides: from [foot] to [tip], [wide] across.
 func leaf(foot: Vector3, tip: Vector3, wide: float, finish := "leaf") -> void:
 	another()

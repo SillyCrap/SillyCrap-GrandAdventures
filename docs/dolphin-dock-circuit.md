@@ -22,7 +22,7 @@ landing has its own yaw, and Cloud transfers follow its real vertical motion.
 
 The first discovery of Mount Gloom or its wharf is still required before
 West-to-Gloom boarding, preserving the Jadeite Mine story approach. The
-service can reposition empty when the gate is closed. Summit Camp remains
+service can reposition empty when the gate is closed. Two Falls Camp remains
 walkable, not a false dock; old western Bear berth remains a scenic trestle.
 Map labels and next-dock arrows correspond to the actual ordered service.
 The four-port architecture is intentionally not four copies of a pier.

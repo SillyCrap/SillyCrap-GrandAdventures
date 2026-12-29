@@ -48,8 +48,13 @@ func _build()->void:
  art.flush("GroundedTimberAndUnclaimedLuggage")
  var roof:=Architecture.roof(2.48,1.28,.45,.28,.18,Mats.roof("grey"))
  roof.position.y=2.30;add_child(roof)
- var text:=Label3D.new();text.text="SUMMIT CAMP\nLANTERN PASS  ·  NORTH\nICE CANYON  ·  SOUTH\nNO FERRY AT THIS STOP";text.font_size=32;text.pixel_size=.00315
- text.position=Vector3(0,1.44,-.35);text.modulate=Color("#ffe0a0");text.outline_size=3;text.billboard=BaseMaterial3D.BILLBOARD_DISABLED;add_child(text)
+ var text:=Label3D.new();text.text="TWO FALLS CAMP\nLANTERN PASS  ·  NORTH\nICE CANYON  ·  SOUTH\nNO FERRY AT THIS STOP";text.font_size=32;text.pixel_size=.00315
+ text.position=Vector3(0,1.33,-.35);text.modulate=Color("#ffe0a0");text.outline_size=3;text.billboard=BaseMaterial3D.BILLBOARD_DISABLED;add_child(text)
+ # The board somebody nailed up when they thought this was the top. Somebody else has been here since.
+ var lie:=Node3D.new();lie.position=Vector3(-.34,1.90,-.285);lie.rotation_degrees=Vector3(0,0,-5);add_child(lie)
+ var board:=MeshInstance3D.new();var plank:=BoxMesh.new();plank.size=Vector3(1.02,.24,.05);board.mesh=plank;board.material_override=Mats.wood();lie.add_child(board)
+ var claim:=Label3D.new();claim.text="THE SUMMIT!";claim.font_size=32;claim.pixel_size=.0042;claim.modulate=Color("#ffe0a0");claim.outline_size=3;claim.position=Vector3(0,0,.028);lie.add_child(claim)
+ var struck:=MeshInstance3D.new();var stroke:=BoxMesh.new();stroke.size=Vector3(.96,.034,.012);struck.mesh=stroke;var paint:=StandardMaterial3D.new();paint.albedo_color=Color("#e0301e");paint.roughness=.7;struck.material_override=paint;struck.position=Vector3(0,.005,.034);struck.rotation_degrees.z=4;lie.add_child(struck)
  var tag:=Label3D.new();tag.text="LOST & FOUND\nPENGUINS CLAIMED THE REST";tag.font_size=28;tag.pixel_size=.0019;tag.outline_size=3;tag.position=Vector3(-.55,.33,-.04)
  tag.modulate=Color("#ffdf9a");add_child(tag)
  var lantern:=HangingLantern.new().build(Vector3(.93,2.20,.48),.24,true)

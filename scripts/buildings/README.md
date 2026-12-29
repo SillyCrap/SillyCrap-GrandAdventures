@@ -98,6 +98,8 @@ You never have to change the maker itself.
   ```
   `s` is the drawing kit (`shape.gd`): `box`, `beam`, `post`, `turned`, `tube`, `sheet`, `egg` (any squashed ball), and `solid` for what you bump into. Wrap it in
   `s.loosen("clay")` ... `s.fixed()` and it breaks; `s.hang(top)` ... `s.unhang()` and it swings.
+- **Snow on things.** `s.cushion(size, mid, deep)` for square tops, `s.cap(radius, mid, deep)` for round ones (barrels, stumps, posts).
+- **Struts against rock.** Walks, ledges and balconies take `"rock"`, a `TriangleMesh` of the real rock: each strut then goes to where the rock is, and one that finds none isn't built. A height map won't do, it can't see an overhang.
 - **Soft things.** `s.cushion_of(size, mid, deep, "knit")`, `s.blanket(size, mid, down, "quilt")` for a made bed, `s.dropped(size, mid, on, "wool")` for
   one thrown over something ([on] says how high that is), `s.curtain(wide, tall, top, "cloth")`, which stirs in a draught. Between `s.soft(foot, top)` and
   `s.firm()`, whatever you draw sinks under whoever stands on it and wobbles when they land; `s.springy(size, mid, 0.85, "feather")` throws them

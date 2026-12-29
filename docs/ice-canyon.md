@@ -16,7 +16,7 @@ Concept: `assets/concept_atlas/chasm_settlements.jpg` (a guide, not a plan).
 | Round the needle on boards to the landing and the lookout at the top | landing (-6, -121.5), 15.45; top (-10.1, -125.1), 22.1 |
 | Two narrow bridges higher up: from the foundry's roof to the landing, and from the yurts to a deck halfway | |
 | North bank: tea fire, stage, tea stall, two yurts under a patchwork roof | (0, -140), 8.4; yurts (-20.9, -145.6), 10.2 and (-33.6, -146.2), 12.6 |
-| Up to Summit Camp | (1, -147) to (-0.6, -168), 13 |
+| Up to Two Falls Camp | (1, -147) to (-0.6, -168), 13 |
 
 Nobody has to solve anything alone: shoves break the ice for anybody (a goat's head does it in one), and the bridges are for everybody. The caves and the pillar are extras:
 a goat's charge for the boulder, a llama's scoot under the log, his glide to the pillar with the gold on it (8.8, -118.4).

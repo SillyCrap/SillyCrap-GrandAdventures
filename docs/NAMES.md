@@ -44,7 +44,9 @@
 | Lantern Town | the first town | |
 | Tumbledown Tavern | Casey's, in Lantern Town | |
 | Cloud Dock | where the flying dolphins land | Cloud Docks |
-| Ice Canyon, Chasm Settlements, Summit Camp, Great Bridge | the gorge and what's over it | |
+| Ice Canyon, Chasm Settlements | the gorge and what's over it | |
+| Two Falls Camp | the camp just past the canyon, low on the mountain. The old name made people think it was at the top; the owner, Dec 29, 2026: "You can change the names if needed." A crossed-out board there still says it's the summit, for a joke. Ids and files stay `summit_camp` | Summit Camp |
+| Great Bridge | the big stone bridge with shops, at High Lake | |
 | Three Lantern City | the big one. Not Lantern Town | Three Lanterns City, Three-Lantern City |
 | Monk Forest, Lantern Pass, Wind-Bell Fortress, the Spires, Frostbite | up the mountain | |
 | Mount Gloom | the fire mountain (the owner first called the idea "mount doom") | Mount Doom |

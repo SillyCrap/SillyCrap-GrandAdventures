@@ -886,7 +886,7 @@ static func _yard_barrels(s, _size: Vector3, r, _look) -> void:
 		if not s.low:
 			for y in [0.14, 0.54]:
 				s.turned(PackedVector2Array([Vector2(0.285, 0), Vector2(0.3, 0.05)]), foot + Vector3(0, y, 0), "dark", 12)
-		s.cushion(Vector2(0.44, 0.44), foot + Vector3(0, 0.71, 0), s.snow * 0.2); s.fixed()
+		s.cap(0.235, foot + Vector3(0, 0.70, 0), s.snow * 0.17); s.fixed()
 	s.solid(Vector3(1.9, 0.75, 0.7), Vector3(0, 0.37, 0))
 
 
@@ -924,6 +924,9 @@ static func _yard_firewood(s, _size: Vector3, r, _look) -> void:
 			s.at = was * Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3((x - (6 - y) * 0.5) * 0.19, 0.09 + y * 0.16, 0.35))
 			s.turned(PackedVector2Array([Vector2(0, 0), Vector2(rad, 0), Vector2(rad, 0.7), Vector2(0, 0.7)]), Vector3.ZERO, "wood", 7)
 			s.at = was
+	if s.snow > 0.1:                                                # (on the top row, and what's caught on the steps down either side of it)
+		s.cushion(Vector2(0.80, 0.76), Vector3(0, 0.64, 0), s.snow * 0.24)
+		for q in [-1.0, 1.0]: for y in [2, 1, 0]: s.cushion(Vector2(0.13, r.randf_range(0.42, 0.66)), Vector3(q * (6 - y) * 0.095, 0.145 + y * 0.16, r.randf_range(-0.04, 0.04)), s.snow * 0.07)
 	s.solid(Vector3(1.4, 0.7, 0.75), Vector3(0, 0.35, 0))
 
 

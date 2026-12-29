@@ -43,13 +43,13 @@ flat open world: always climbing, dropping, and crossing.
 
 ## The grand climb (25-30 minutes to the Bear's Peak)
 
-The old summit is now **Summit Camp**, the base camp. The real mountain (scripts/high_mountain.gd) climbs on behind
+The old summit is now **Two Falls Camp** (called Summit Camp until Dec 29, 2026), the base camp. The real mountain (scripts/high_mountain.gd) climbs on behind
 it: about 1.5 km of carved trail in long switchbacks, from 13 m up to 192 m, to the Bear's Peak above the clouds.
 The bear's-head crag stands right behind the peak, visible from town all game.
 
 | Stop | Where | Status |
 |---|---|---|
-| Summit Camp | the old summit | trail out the back is open; camp dressing to do |
+| Two Falls Camp | the old summit | trail out the back is open; camp dressing to do |
 | Lantern Pass | a village on a flat pass (pad) | built: houses (red, green, gold, grey roofs), the Warm Mug Inn, stalls, gates, lanterns strung over the street, ~90 floating sky lanterns, prayer flags, six folk |
 | The Spires | three rock spires, two rope bridges | built: bridges, gorges, a lookout on the middle spire (pavilion, telescope on the Bear's Peak, benches), flags spire to spire |
 | Frostbite Monastery | a cliff monastery in blizzard country | built: gold-roofed hall, pagoda, monks' cells, flagstone yard, the great bell (B rings it), prayer wheels that spin as you pass, incense, spindrift, five monks |

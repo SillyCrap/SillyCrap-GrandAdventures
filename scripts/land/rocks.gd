@@ -7,6 +7,14 @@ const FINE := preload("res://scripts/visual/how_fine.gd")
 static var _paints := {}
 
 
+
+## What heaps of snow are made of: the same as the snow on the ground.
+static var _white: ShaderMaterial
+static func white() -> ShaderMaterial:
+	if _white == null: _white = ShaderMaterial.new(); _white.shader = load("res://shaders/land_snow.gdshader"); _white.set_shader_parameter("ground", load("res://assets/textures/land/ground.webp")); _white.set_shader_parameter("ground_n", load("res://assets/textures/land/ground_n.webp"))
+	return _white
+
+
 static func paint(place: Dictionary, stone := Color.WHITE, weather := false) -> ShaderMaterial:      # (weather: how mossy it is and which stone is up to climate.gd)
 	var key := "%.2f %.2f %.2f %s" % [place.get("snow", 0.0), place.get("green", 0.0), place.get("wet", 0.0), stone.to_html()] if not weather else "weather"
 	if not _paints.has(key):
@@ -203,11 +211,11 @@ static func heap(seed_: int, plain := false) -> ArrayMesh:
 			var v := (j - 1.0) / over * 2.0 - 1.0; var rim := j == 0 or j == over + 2; v = clampf(v, -1.0, 1.0); var z := v * girth + bow; var w := v - lee * (1.0 - v * v); var h: float = high * pow(maxf(1.0 - w * w, 0.0), 1.35) * pow(maxf(1.0 - u * u, 0.0), 0.9) * (1.0 + 0.55 * n.get_noise_2d(x * 1.2, z * 1.6))
 			row.append(Vector3(x, h - 0.05 if not rim else -0.34, z + (0.16 * signf(v) if rim else 0.0)))
 		rows.append(row)
-	return _snow(rows, r.randf())
+	return _snow(rows, r.randf(), true)
 
 
 ## Rows of points as one smooth skin of snow, painted the way mesh() above does.
-static func _snow(rows: Array, dice: float) -> ArrayMesh:
+static func _snow(rows: Array, dice: float, torn := false) -> ArrayMesh:      # (torn: its rim's ragged, where it runs out on the ground: shaders/land_snow.gdshader)
 	var v := PackedVector3Array(); var n := PackedVector3Array(); var c := PackedColorArray(); var uv := PackedVector2Array(); var idx := PackedInt32Array(); var many: int = rows[0].size(); var hi := 0.01
 	for row in rows: for p: Vector3 in row: v.append(p); hi = maxf(hi, p.y)
 	n.resize(v.size())
@@ -216,7 +224,7 @@ static func _snow(rows: Array, dice: float) -> ArrayMesh:
 	var most := 0.0
 	for p in n: most += p.y
 	if most < 0.0: idx.reverse(); for i in n.size(): n[i] = -n[i]
-	for i in v.size(): n[i] = n[i].normalized() if n[i].length_squared() > 1e-12 else Vector3.UP; c.append(Color(dice, clampf(v[i].y / hi, 0.0, 1.0), clampf(n[i].y, 0.0, 1.0))); uv.append(Vector2(0.95, 0.5))
+	for i in v.size(): n[i] = n[i].normalized() if n[i].length_squared() > 1e-12 else Vector3.UP; c.append(Color(dice, clampf(v[i].y / hi, 0.0, 1.0), clampf(n[i].y, 0.0, 1.0))); uv.append(Vector2(0.95, 1.0 if torn else 0.5))
 	var arrays := []; arrays.resize(Mesh.ARRAY_MAX); arrays[Mesh.ARRAY_VERTEX] = v; arrays[Mesh.ARRAY_NORMAL] = n; arrays[Mesh.ARRAY_COLOR] = c; arrays[Mesh.ARRAY_TEX_UV] = uv; arrays[Mesh.ARRAY_INDEX] = idx; var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays); return m
 
 

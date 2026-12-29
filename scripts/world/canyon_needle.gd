@@ -35,6 +35,11 @@ static func bed(x: float, z: float) -> float:
 	var i := roundi((x - _from.x) / GRID); var j := roundi((z - _from.y) / GRID); return _top[j * _w + i] if i >= 0 and i < _w and j >= 0 and j * _w + i < _top.size() else -60.0
 
 
+## The rock itself, for whatever has to be propped against it.
+static func rock() -> TriangleMesh:
+	var it := TriangleMesh.new(); it.create_from_faces(load("res://assets/models/ice_canyon/needle_solid.res").get_faces()); return it
+
+
 static func _raster() -> void:
 	var f: PackedVector3Array = load("res://assets/models/ice_canyon/needle_solid.res").get_faces(); var box := AABB(f[0], Vector3.ZERO)
 	for v in f: box = box.expand(v)
@@ -48,12 +53,12 @@ static func _raster() -> void:
 
 
 static func build(place: Node3D, live: bool) -> void:
-	var o := {"bed": bed, "heart": HIGH, "place": PLACE, "age": 0.6}; var made: Dictionary = place.made
+	var o := {"bed": bed, "heart": HIGH, "place": PLACE, "age": 0.6, "rock": rock()}; var its_rock: TriangleMesh = o.rock; var made: Dictionary = place.made
 	made["Balcony"] = LEDGE.put(place, BALCONY, DECK, o.merged({"heart": LOW, "open": [5, 4], "lamps": 3, "seed": 3, "name": "Balcony"}))
 	made["Landing"] = LEDGE.put(place, LANDING, SHELF, o.merged({"open": [4, 5, [0, 0.0, 2.4], [2, 0.0, 1.9]], "lamps": 0, "seed": 5, "name": "Landing"}))
 	made["Halfway"] = LEDGE.put(place, HALFWAY, CORNER, o.merged({"open": [0, 3], "lamps": 2, "seed": 8, "name": "Halfway"}))
-	made["Round"] = BOARDWALK.lay(place, ROUND, {"bed": bed, "cliff": true, "heart": HIGH, "wide": 2.1, "seed": 6, "wander": 0.06, "lamps": 7.0, "place": PLACE, "age": 0.55, "open": [[0.0, 1.4], [8.4, 12.2, -1], [21.5, 40.0, -1]]})
-	made["OnUp"] = BOARDWALK.lay(place, ON_UP, {"bed": bed, "cliff": true, "heart": HIGH, "wide": 2.2, "seed": 9, "wander": 0.05, "lamps": 7.0, "place": PLACE, "age": 0.6, "open": [[0.0, 1.0], [21.0, 40.0]]})
+	made["Round"] = BOARDWALK.lay(place, ROUND, {"bed": bed, "cliff": true, "heart": HIGH, "rock": its_rock, "wide": 2.1, "seed": 6, "wander": 0.06, "lamps": 7.0, "place": PLACE, "age": 0.55, "open": [[0.0, 1.4], [8.4, 12.2, -1], [21.5, 40.0, -1]]})
+	made["OnUp"] = BOARDWALK.lay(place, ON_UP, {"bed": bed, "cliff": true, "heart": HIGH, "rock": its_rock, "wide": 2.2, "seed": 9, "wander": 0.05, "lamps": 7.0, "place": PLACE, "age": 0.6, "open": [[0.0, 1.0], [21.0, 40.0]]})
 	for set_ in [[NESTS, HIGH], [BELOW, LOW]]:
 		for i in set_[0].size():
 			var n: Array = set_[0][i]; var a := deg_to_rad(n[0]); var way := Vector2(sin(a), cos(a)); var p: Vector2 = set_[1] + way * n[2]; var low: bool = set_[1] == LOW
