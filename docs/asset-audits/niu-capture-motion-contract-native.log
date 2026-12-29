@@ -1,0 +1,17 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+NIU CAPTURE CONTRACT PASS actual authentic Niuhu locomotion source loads
+ACTUAL NIU CLIPS ["Niu Hu — Contact Walk Preview", "Niu Hu — Grounded Ready Transition", "Niu Hu — Idle Breathing", "Niu Hu — Raised Paw Preview"] BONE COUNT 36 AUDIT { "ready": false, "issues": ["Missing explicit authored attack clip", "Missing explicit authored recoil clip", "Missing explicit authored yield clip", "Missing explicit authored stabilize clip"], "roles": { "idle": { "clip": "Niu Hu — Idle Breathing", "seconds": 2.04166674613953, "moving_bones": 7 }, "ready": { "clip": "Niu Hu — Grounded Ready Transition", "seconds": 2.04166674613953, "moving_bones": 20 }, "walk": { "clip": "Niu Hu — Contact Walk Preview", "seconds": 2.04166674613953, "moving_bones": 20 } }, &"available": ["Niu Hu — Contact Walk Preview", "Niu Hu — Grounded Ready Transition", "Niu Hu — Idle Breathing", "Niu Hu — Raised Paw Preview"], &"bone_count": 36 }
+NIU CAPTURE CONTRACT PASS actual source cannot arm a campaign battle
+NIU CAPTURE CONTRACT PASS actual native source 36 controls
+NIU CAPTURE CONTRACT PASS three authentic moving locomotion clips verified
+NIU CAPTURE CONTRACT PASS four genuine gameplay motions are missing
+NIU CAPTURE CONTRACT PASS explicit raised paw preview cannot masquerade as attack
+NIU CAPTURE CONTRACT PASS existing ready role cannot be reused as an attack
+NIU CAPTURE CONTRACT PASS invented clip name cannot arm
+NIU CAPTURE CONTRACT PASS unrelated substitute model refused
+NIU CAPTURE CONTRACT SUMMARY 9/9
+WARNING: 8 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2609)
+ERROR: 2 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)
