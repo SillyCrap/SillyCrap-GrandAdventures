@@ -1,0 +1,18 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+NIU WALK REVIEW PASS real source-derived mirrored Lantern Town fixture
+NIU WALK REVIEW PASS real 36-bone source, measured root stride and conservative native cylinder
+NIU WALK REVIEW PASS actual mirrored native reserve supports source foot and full conservative volume (1800.0, 50.09537, 1800.0)
+SOURCE STRIDE 0.11999999731779 duration 2.04166674613953
+NIU WALK REVIEW PASS all 848 actual source paw contact vertices map to authentic 8-weight skin
+SOURCE REVIEW WALK advanced 246 frames / cycles 2 body delta (0.0, -0.000275, 0.240967)
+NIU WALK REVIEW PASS two real physical/contact-preview cycles
+NATIVE WEIGHTED WORLD CONTACTS 71 worst_slide 0.00378614803776 worst_floor_gap 0.01087188720703 missed_ground 0
+NIU WALK REVIEW PASS actual weighted planted-paw contact samples retain world horizontal pose/native floor (<25mm)
+NIU WALK REVIEW PASS actual native body travel equals 2x source stride
+NIU WALK REVIEW PASS forward travel removed only from animated root, body applies it
+NIU WALK REVIEW PASS real external collider refuses movement, not a fabricated AI flag
+NIU WALK REVIEW PASS blocked native body and source animation phase both hold
+NIU WALK REVIEW PASS genuine native source/contact body resumes after collider removal
+NIU WALK REVIEW PASS no combat, realm campaign, damage or capture activated
+NIU WALK REVIEW SUMMARY 12/12
