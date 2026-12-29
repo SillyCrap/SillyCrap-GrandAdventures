@@ -128,7 +128,7 @@ func run():
  for i in 8:await physics_frame
  space=site.get_world_3d().direct_space_state
  capsule.radius=.75;capsule.height=2.25
- check(not SITE.CAMPAIGN_MOUNT_READY and root.get_node_or_null("Main")==null and load(MODEL)!=null,"review only; genuine Fengxi model exists, no actor/device/capture")
+ check(root.get_node_or_null("Main")==null and load(MODEL)!=null and not is_instance_valid(site.get_node_or_null("ActualNativeFengxiLiveBattleReview")),"review only; genuine Fengxi model exists, no actor/device/capture")
  check(site.original_blocks.size()>36 and site.streets.size()>=9,"recognizable original city "+str(site.original_blocks.size())+" authentic individual guild blocks and "+str(site.streets.size())+" source roads")
  check(["OriginalLowerMarketBoardSquare","OriginalMiddleMarketBoardSquare","OriginalHighWardBoardSquare","OriginalNorthWardBoardSquare"].all(func(name):return site.board.get_node_or_null(name)!=null),"all four distinct authored original city plaza identities reproduced at correct scale")
  check(site.review_environment!=null and site.local_lights.size()==4,"actual separate review camera environment and four dramatic local light pools, no ordinary global environment")

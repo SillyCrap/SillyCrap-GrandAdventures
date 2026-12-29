@@ -64,7 +64,7 @@ func run():
  high.w=int((high.X1-high.X0)/high.STEP)+1;high.d=int((high.Z1-high.Z0)/high.STEP)+1
  high.rock=load(ROCK.FILE);high.rock.ours();high.fine=high.rock.h;high.fine_x=roundi((high.X0-high.rock.from.x)/high.rock.step);high.fine_z=roundi((high.Z0-high.rock.from.y)/high.rock.step)
  site=load("res://scripts/story/fengxi_tabletop_mirror_review.gd").new();scope.add_child(site);scope.level=site
- check(site.build(high) and not site.CAMPAIGN_MOUNT_READY,"actual original copied tabletop native terrain, review only")
+ check(site.build(high) and root.get_node_or_null("Main")==null and not is_instance_valid(scope.get_node_or_null("ActualNativeFengxiLiveBattleReview")),"actual original copied tabletop native terrain, review only")
  if not is_instance_valid(site.native_arena):await finish();return
  await frames(6)
  space=site.get_world_3d().direct_space_state

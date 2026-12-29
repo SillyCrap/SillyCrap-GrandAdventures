@@ -1,6 +1,6 @@
 extends Node
-## Explicit actual resident-local Main battle review. No campaign
-## activation, live stabilization receipt, character unlock or reward.
+## Actual private resident-local encounter and explicit native review.
+## Campaign requires independent exact actor/source/owner lease; no economic reward.
 const ACTOR="res://scripts/story/fengxi_native_tusk_contact_review.gd"
 const VISIT="res://scripts/story/fengxi_mirror_visit_runtime.gd"
 const TEAR=preload("res://scripts/story/marty_disturbance_trace.gd")
@@ -27,7 +27,10 @@ func setup(owner:Node)->Node:
  visit=owner;main=owner.main
  return self
 func authorizes_native_actor(body:Node,p:Node,slot:int,token:RefCounted)->bool:
- if not OS.is_debug_build() or not is_instance_valid(visit) or visit.get_script()==null or visit.get_script().resource_path!=VISIT or visit.battle_runtime!=self or not visit.review or not visit.visit_available() or visit._phase!="" or not visit.owns(p) or not is_instance_valid(actor) or body!=actor or token==null or token!=lease or not is_instance_valid(visit.room) or actor.get_parent()!=visit.room or slot!=int(visit.active.get("slot",0)):return false
+ if not is_instance_valid(visit) or visit.get_script()==null or visit.get_script().resource_path!=VISIT or visit.battle_runtime!=self or not visit.visit_available() or visit._phase!="" or not visit.owns(p) or not is_instance_valid(actor) or body!=actor or token==null or token!=lease or not is_instance_valid(visit.room) or actor.get_parent()!=visit.room or slot!=int(visit.active.get("slot",0)):return false
+ if visit._campaign_visit():
+  if not visit.campaign_available() or not visit.room.CAMPAIGN_MOUNT_READY:return false
+ elif not OS.is_debug_build() or not visit.review:return false
  if not is_instance_valid(main) or main.get_script()==null or main.get_script().resource_path!="res://scripts/main.gd" or get_tree().root.get_node_or_null("Main")!=main or not p.has_meta("fengxi_mirror_review") or p.global_position.distance_to(visit.REVIEW_ORIGIN)>260.:return false
  var pl=main.player(slot)
  return pl!=null and pl.pet==p and not pl.remote and not pl.leaving and Game.wallet_owner(p)==slot and Game.marty_disturbance.row(slot).has_talisman
@@ -40,7 +43,8 @@ func mount(p:Pet)->bool:
  lease=RefCounted.new()
  actor=source.new();actor.name="ActualNativeFengxiLiveBattleReview";visit.room.add_child(actor)
  actor.global_position=visit.room.native_arena.global_position
- if not actor.setup_live_review(self,visit.room,p,int(visit.active.slot),lease):
+ var ok=actor.setup_campaign(self,visit.room,p,int(visit.active.slot),lease) if visit._campaign_visit() else actor.setup_live_review(self,visit.room,p,int(visit.active.slot),lease)
+ if not ok:
   clear();return false
  visit.room.apply_review_layer(actor)
  next_attack=.7;phase_cooldown=.5

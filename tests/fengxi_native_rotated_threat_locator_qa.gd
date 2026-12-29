@@ -13,7 +13,7 @@ func run():
   check(false,"actual original full baked source height array missing");await finish();return
  check(absf(high.land_face_y(128.,-368.)-48.73757)<.02,"exact current real original eastern city floor source height")
  site=load("res://scripts/story/fengxi_tabletop_mirror_review.gd").new();scope.add_child(site)
- check(site.build(high) and not site.CAMPAIGN_MOUNT_READY,"actual original native copied-city source, detached review")
+ check(site.build(high) and root.get_node_or_null("Main")==null and not is_instance_valid(scope.get_node_or_null("ActualNativeFengxiLiveBattleReview")),"actual original native copied-city source, detached review")
  if not is_instance_valid(site.native_arena):await finish();return
  await frames(6);space=site.get_world_3d().direct_space_state
  var center=site.native_arena.global_position

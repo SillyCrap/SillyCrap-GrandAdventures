@@ -2,8 +2,8 @@ extends Node3D
 ## Distinct alternate Three Lantern City board-game world. Authored city
 ## roads, terrain source elevations and real guild-block architecture are
 ## copied at their original relative player scale; giant room surrounds
-## the board. This is a detached visual/native terrain review, not a new
-## normal city, active tear, combat, device grant or checkpoint.
+## the board. Native private counterpart works only with the independent
+## authorized resident-local visit runtime. Never an ordinary city or checkpoint.
 const PLAN=preload("res://scripts/snow_city_plan.gd")
 const CITY=preload("res://scripts/snow_city.gd")
 const BLOCK=preload("res://scripts/snow_city_guild_block.gd")
@@ -20,7 +20,7 @@ const LOCAL_BOUNDS=Rect2(WORLD_BOUNDS.position-Vector2(SOURCE_ORIGIN.x,SOURCE_OR
 const ARENA_SOURCE=Vector2(89.,-330.)
 # Exact five independently native-fitted source-relative entry locations.
 const ENTRY_OFFSETS=[Vector2.ZERO,Vector2(1.,1.5),Vector2(-1.,1.5),Vector2(-1.,-1.5),Vector2(1.,-1.5)]
-const CAMPAIGN_MOUNT_READY=false
+const CAMPAIGN_MOUNT_READY=true
 var source_high:Node
 var terrain:TableTerrain
 var native_ground:StaticBody3D

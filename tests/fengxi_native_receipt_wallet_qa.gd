@@ -11,7 +11,7 @@ func run():
  high.rock=ResourceLoader.load("res://assets/land/high_mountain.res","",ResourceLoader.CACHE_MODE_IGNORE);high.rock.ours();high.fine=high.rock.h;high.fine_x=roundi((high.X0-high.rock.from.x)/high.rock.step);high.fine_z=roundi((high.Z0-high.rock.from.y)/high.rock.step)
  check(high.fine.size()==high.rock.w*high.rock.d and absf(high.land_face_y(128.,-368.)-48.73757)<.02,"exact actual baked city source field and known original shoulder")
  site=load("res://scripts/story/fengxi_tabletop_mirror_review.gd").new();scope.add_child(site)
- check(site.build(high) and not site.CAMPAIGN_MOUNT_READY,"actual original native copied city, public gate remains false")
+ check(site.build(high) and root.get_node_or_null("Main")==null and not is_instance_valid(scope.get_node_or_null("ActualNativeFengxiLiveBattleReview")),"actual original native copied city in explicit detached review, no actual Main")
  if not is_instance_valid(site.native_arena):await finish();return
  await frames(6);space=site.get_world_3d().direct_space_state
  var center=site.native_arena.global_position
@@ -31,7 +31,7 @@ func run():
  check(made and actor.active and actor._native_grounded(),"actual exact weighted source boar, native owner/lease")
  if not made:await finish();return
  check(actor.sealed_fengxi_receipt_for_disposable_fixture(disposable_game)==null,"no sealed receipt before actual physical final marker")
- check(not live.marty_disturbance.record_verified_fengxi(actor,owner,lease,RefCounted.new()),"live Game gate remains closed")
+ check(not live.marty_disturbance.record_verified_fengxi(actor,owner,lease,RefCounted.new()),"detached source actor has no live Game campaign authority")
  check(await real_owner_ram(owner,center+Vector3(2.8,0,.05)),"first actual native Stiffles mapped charge and genuine recoil")
  await wait_response()
  check(await real_owner_ram(owner,center+Vector3(2.8,0,.05)),"second distinct actual native mapped charge")

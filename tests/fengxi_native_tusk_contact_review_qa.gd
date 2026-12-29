@@ -40,7 +40,7 @@ func run():
  high.w=int((high.X1-high.X0)/high.STEP)+1;high.d=int((high.Z1-high.Z0)/high.STEP)+1
  high.rock=load(ROCK.FILE);high.rock.ours();high.fine=high.rock.h;high.fine_x=roundi((high.X0-high.rock.from.x)/high.rock.step);high.fine_z=roundi((high.Z0-high.rock.from.y)/high.rock.step)
  site=load("res://scripts/story/fengxi_tabletop_mirror_review.gd").new();scope.add_child(site)
- check(site.build(high) and not site.CAMPAIGN_MOUNT_READY,"actual exact source-derived native original tabletop scene, no campaign")
+ check(site.build(high) and root.get_node_or_null("Main")==null and not is_instance_valid(scope.get_node_or_null("ActualNativeFengxiLiveBattleReview")),"actual exact source-derived native original tabletop scene, no campaign")
  if not is_instance_valid(site.native_arena):await finish();return
  await frames(6)
  space=site.get_world_3d().direct_space_state
@@ -114,7 +114,7 @@ func run():
   wall.queue_free();await frames(2)
  permitted=false;await frames(2)
  check(not actor.active and not actor.contact_open and actor.collision_layer==0 and not actor.begin_review_attack(owner,lease),"real fixture lease revocation closes contact, releases native body collision and prevents stale attack")
- check(root.get_node("Game").wallet_save()==before_wallet and not actor.snapshot().awarded and not site.CAMPAIGN_MOUNT_READY,"no actual game wallet/receipt/device or campaign grant from independent review")
+ check(root.get_node("Game").wallet_save()==before_wallet and not actor.snapshot().awarded and not actor.campaign_authorized,"no actual game wallet/receipt/device or campaign grant from independent review")
  await finish()
 
 func valid_lease(p:Node,token:RefCounted)->bool:return permitted and p==owner and token==lease

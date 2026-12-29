@@ -109,7 +109,7 @@ func run()->void:
   await physics_frame
  check(beast.complete_review and beast._response_markers==["connection","breath_peak","review_seal","review_finish"] and not beast.snapshot().awarded and g.marty_disturbance.row(1)==marty_baseline,"actual native last stabilization marker, no live receipt or reward")
  check(not g.marty_disturbance.has_stabilized_fengxi(1) and beast.sealed_fengxi_receipt_for_disposable_fixture(g)==null and not beast.is_fengxi_campaign_receipt_authorized(p,live.lease),"actual native Main review final marker cannot issue a live or disposable receipt token")
- check(not g.marty_disturbance.record_verified_fengxi(beast,p,live.lease,RefCounted.new()),"actual live Game rejects fabricated Fengxi token while public source remains closed")
+ check(not g.marty_disturbance.record_verified_fengxi(beast,p,live.lease,RefCounted.new()),"actual live Game rejects fabricated Fengxi token in explicit noncampaign review")
  check(not beast.use_talisman_review(p,live.lease,g,true),"actual completed review refuses duplicate device")
  var graph=arena_graph(p,site,source_center)
  if graph.get_point_count()>2:

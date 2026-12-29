@@ -1,7 +1,7 @@
 extends StaticBody3D
 ## Actual native original Fengxi grounded tusk contact in its detached
 ## authentic tabletop city. Detached scope or explicitly gated actual
-## native Main review only; no persistent capture receipt/reward.
+## native Main review, or verified resident-local personal campaign lease. No character unlock or economic reward.
 const SOURCE="res://assets/models/dimension_capture/beasts/tusker_boar_demon_fengxi/rig/tusker_boar_demon_fengxi_rig.gltf"
 const LIBRARY="res://assets/models/dimension_capture/beasts/tusker_boar_demon_fengxi/motion_review/fengxi_grounded_motion_review.tres"
 const MANIFEST="res://assets/models/dimension_capture/beasts/tusker_boar_demon_fengxi/motion_review/fengxi_review_motion_manifest.json"
@@ -75,14 +75,21 @@ var _seal_seen=false
 var _response_markers:Array[String]=[]
 
 func setup_review(owner_scope:Node,site:Node3D,p:Pet,slot:int,token:RefCounted,verify:Callable,goal:int=2)->bool:
-	if not OS.is_debug_build() or not is_inside_tree() or not is_instance_valid(owner_scope) or owner_scope.get_script()==null or owner_scope.get_script().resource_path=="res://scripts/main.gd" or not is_instance_valid(site) or site.get_script()==null or site.get_script().resource_path!=ROOM or site.CAMPAIGN_MOUNT_READY or not is_instance_valid(site.native_ground) or not is_instance_valid(p) or slot<1 or slot>5 or not is_instance_valid(token) or not verify.is_valid() or goal<1 or goal>10:return false
+	if not OS.is_debug_build() or not is_inside_tree() or not is_instance_valid(owner_scope) or owner_scope.get_script()==null or owner_scope.get_script().resource_path=="res://scripts/main.gd" or not is_instance_valid(site) or site.get_script()==null or site.get_script().resource_path!=ROOM or not is_instance_valid(site.native_ground) or not is_instance_valid(p) or slot<1 or slot>5 or not is_instance_valid(token) or not verify.is_valid() or goal<1 or goal>10:return false
 	return _setup_body(owner_scope,site,p,slot,token,verify,goal)
 
-# Separate exact runtime authorization. Detached setup above still
-# rejects actual Main, and no public Fengxi campaign gate is changed.
+# Separate explicit review authorization. Detached setup above rejects
+# actual Main; a campaign must use the independently authorized setup.
 func setup_live_review(runtime:Node,site:Node3D,p:Pet,slot:int,token:RefCounted)->bool:
-	if not OS.is_debug_build() or not is_inside_tree() or not is_instance_valid(runtime) or runtime.get_script()==null or runtime.get_script().resource_path!=LIVE_REVIEW or not is_instance_valid(runtime.main) or not is_instance_valid(site) or site.get_script()==null or site.get_script().resource_path!=ROOM or site.CAMPAIGN_MOUNT_READY or not is_instance_valid(site.native_ground) or not is_instance_valid(p) or slot<1 or slot>5 or token==null:return false
+	if not OS.is_debug_build() or not is_inside_tree() or not is_instance_valid(runtime) or runtime.get_script()==null or runtime.get_script().resource_path!=LIVE_REVIEW or not is_instance_valid(runtime.main) or not is_instance_valid(site) or site.get_script()==null or site.get_script().resource_path!=ROOM or not is_instance_valid(site.native_ground) or not is_instance_valid(p) or slot<1 or slot>5 or token==null:return false
 	live_runtime=runtime
+	if not runtime.visit.review or runtime.visit._campaign_visit():return false
+	return _setup_body(runtime.main,site,p,slot,token,runtime.verify_native_owner,6)
+
+func setup_campaign(runtime:Node,site:Node3D,p:Pet,slot:int,token:RefCounted)->bool:
+	if not is_inside_tree() or not is_instance_valid(runtime) or runtime.get_script()==null or runtime.get_script().resource_path!=LIVE_REVIEW or not is_instance_valid(runtime.main) or not is_instance_valid(site) or site.get_script()==null or site.get_script().resource_path!=ROOM or not site.CAMPAIGN_MOUNT_READY or not is_instance_valid(site.native_ground) or not is_instance_valid(p) or slot<1 or slot>5 or token==null:return false
+	if not runtime.visit.campaign_available() or not runtime.visit._campaign_visit() or not runtime.authorizes_native_actor(self,p,slot,token):return false
+	campaign_authorized=true;live_runtime=runtime
 	return _setup_body(runtime.main,site,p,slot,token,runtime.verify_native_owner,6)
 
 func _setup_body(owner_scope:Node,site:Node3D,p:Pet,slot:int,token:RefCounted,verify:Callable,goal:int)->bool:
@@ -144,11 +151,14 @@ func _valid_roles(rows:Variant)->bool:
 	return true
 
 func _authority(p:Node,token:RefCounted)->bool:
-	if not OS.is_debug_build() or not is_instance_valid(scope) or not is_instance_valid(room) or room.CAMPAIGN_MOUNT_READY or not is_instance_valid(p) or not p is Pet or p!=owner_pet or token!=lease or not verify_lease.is_valid() or not verify_lease.call(p,token):return false
+	if not is_instance_valid(scope) or not is_instance_valid(room) or not is_instance_valid(p) or not p is Pet or p!=owner_pet or token!=lease or not verify_lease.is_valid() or not verify_lease.call(p,token):return false
+	if campaign_authorized:
+		if not room.CAMPAIGN_MOUNT_READY or not is_instance_valid(live_runtime) or not live_runtime.visit._campaign_visit() or not live_runtime.visit.campaign_available():return false
+	elif not OS.is_debug_build():return false
 	if get_parent()!=room or not scope.has_method("player") or scope.get_script()==null:return false
 	if is_instance_valid(live_runtime):
 		if scope.get_script().resource_path!="res://scripts/main.gd" or get_tree().root.get_node_or_null("Main")!=scope or not live_runtime.authorizes_native_actor(self,p,owner_slot,token):return false
-	elif scope.get_script().resource_path=="res://scripts/main.gd" or get_tree().root.get_node_or_null("FengxiNativeReviewScope")!=scope:return false
+	elif campaign_authorized or scope.get_script().resource_path=="res://scripts/main.gd" or get_tree().root.get_node_or_null("FengxiNativeReviewScope")!=scope:return false
 	var pl=scope.player(owner_slot)
 	return pl!=null and pl.pet==p and not pl.remote and not pl.leaving and p.controlled and not p.puppet and not p.fainted and not p.roster_dormant and not p.death_active and p.can_return_to_checkpoint()
 
@@ -452,8 +462,8 @@ func _begin_response(role:String)->void:
 func _owned_review_device(wallet:Node)->bool:
 	if not is_instance_valid(wallet) or wallet.get_script()==null or wallet.get_script().resource_path!="res://scripts/game.gd":return false
 	if is_instance_valid(live_runtime):
-		# Actual personal entitlement is read only through the exact
-		# current Main review lease; this branch still never writes it.
+		# Personal entitlement belongs only to the exact current Main
+		# encounter lease; review reads it, campaign seals independently.
 		if wallet!=get_tree().root.get_node_or_null("Game") or not _authority(owner_pet,lease):return false
 	elif wallet.is_inside_tree() or wallet==get_tree().root.get_node_or_null("Game"):return false
 	return wallet.marty_disturbance.row(owner_slot).stage>0 and wallet.marty_disturbance.row(owner_slot).has_talisman

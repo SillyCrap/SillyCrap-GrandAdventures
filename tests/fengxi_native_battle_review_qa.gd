@@ -9,7 +9,7 @@ func run():
  high.w=int((high.X1-high.X0)/high.STEP)+1;high.d=int((high.Z1-high.Z0)/high.STEP)+1
  high.rock=load(ROCK.FILE);high.rock.ours();high.fine=high.rock.h;high.fine_x=roundi((high.X0-high.rock.from.x)/high.rock.step);high.fine_z=roundi((high.Z0-high.rock.from.y)/high.rock.step)
  site=load("res://scripts/story/fengxi_tabletop_mirror_review.gd").new();scope.add_child(site)
- check(site.build(high) and not site.CAMPAIGN_MOUNT_READY,"actual genuine separate native tabletop city and public gate closed")
+ check(site.build(high) and root.get_node_or_null("Main")==null and not is_instance_valid(scope.get_node_or_null("ActualNativeFengxiLiveBattleReview")),"actual genuine separate native tabletop city without actual Main campaign actor")
  if not is_instance_valid(site.native_arena):await finish();return
  await frames(6)
  space=site.get_world_3d().direct_space_state
@@ -92,7 +92,7 @@ func run():
   check(scoot.slide and scoot.hit and actor.actual_player_contacts==1 and actor.last_player_kind=="scoot" and actor.motion=="yield","actual unique original Larry scoot physical contact as separate true owner")
   check(await wait_response() and actor.yielded,"actual Larry attack starts native yielded pose")
   check(not actor.use_talisman_review(owner,lease,disposable_game) and not disposable_game.marty_disturbance.row(2).has_talisman,"actual separate P2 owner does not inherit P1's detached device")
- check(live_game.wallet_save()==before_wallet and not actor.snapshot().awarded and not site.CAMPAIGN_MOUNT_READY,"entire live original Game wallet unchanged, all real native device/contact review only")
+ check(live_game.wallet_save()==before_wallet and not actor.snapshot().awarded and not actor.campaign_authorized,"entire live original Game wallet unchanged, all real native device/contact review only")
  await finish()
 
 func actual_ram(p,owner_hit:bool)->Dictionary:

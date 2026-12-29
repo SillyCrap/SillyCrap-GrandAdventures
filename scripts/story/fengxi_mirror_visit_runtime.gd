@@ -1,6 +1,6 @@
 extends Node
-## Gated local Main transition review. No public campaign entry, remote
-## teleport, capture, reward, saved checkpoint mutation or shared lease.
+## Verified local resident campaign or explicit native review. Separate
+## private owner transition; no remote teleport, reward, new checkpoint or shared lease.
 const SITE=preload("res://scripts/story/fengxi_tabletop_mirror_review.gd")
 const STATE=preload("res://scripts/story/marty_disturbance_state.gd")
 const SEATS=preload("res://scripts/quest_carrier_seats.gd")
@@ -44,21 +44,27 @@ func setup(owner:Node,source:Node)->Node:
 
 ## Only the native test calls this, not a command line/user setting.
 func enable_native_review()->bool:
-	if not OS.is_debug_build() or not _local_session() or not active.is_empty():return false
+	if not OS.is_debug_build() or not _local_session() or not active.is_empty() or preparing:return false
+	if not _retire_idle_copy(false):return false
 	review=true;return true
 
 func enable_native_battle_review()->bool:
 	if not review or not visit_available() or not active.is_empty() or is_instance_valid(battle_runtime):return false
+	return _ensure_battle_runtime()
+
+func _ensure_battle_runtime()->bool:
+	if is_instance_valid(battle_runtime):return true
 	var source=load("res://scripts/story/fengxi_native_live_battle_review.gd") as Script
 	if source==null:return false
 	battle_runtime=source.new().setup(self);add_child(battle_runtime)
 	return true
 
-# Native developer review only, no public Fengxi campaign entry.
-func visit_available()->bool:return review and _local_session() and not SITE.CAMPAIGN_MOUNT_READY
+func campaign_available()->bool:return SITE.CAMPAIGN_MOUNT_READY and not review and _local_session()
+func visit_available()->bool:return (review and OS.is_debug_build() and _local_session()) or campaign_available()
+func _campaign_visit()->bool:return bool(active.get("campaign",false))
 
-func _other_realm_active()->bool:
-	return (is_instance_valid(surface.mirror) and not surface.mirror.active.is_empty()) or main.dungeon_has_visitors()
+func _other_capture_active()->bool:return is_instance_valid(surface.mirror) and not surface.mirror.active.is_empty()
+func _other_realm_active()->bool:return _other_capture_active() or main.dungeon_has_visitors()
 
 var trace:Node3D
 var trace_at:=Vector3.INF
@@ -71,8 +77,8 @@ func _ground(h:Dictionary)->bool:
 func _trace_supported()->bool:
 	if not trace_at.is_finite():return false
 	var excluded:Array[RID]=[]
-	for p in main.players:
-		if is_instance_valid(p.pet):excluded.append(p.pet.get_rid())
+	for p in main.all_pets():
+		if is_instance_valid(p) and p is Pet and p.is_inside_tree() and not p.is_queued_for_deletion() and p.get_world_3d()==main.level.get_world_3d():excluded.append(p.get_rid())
 	var hit=main.level.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(trace_at+Vector3.UP*.5,trace_at-Vector3.UP*.55,1,excluded))
 	return _ground(hit) and hit.normal.y>=.81 and absf(hit.position.y-trace_at.y)<.08
 
@@ -82,8 +88,12 @@ func use_near(p:Pet)->bool:
 func use(p:Pet,slot:int)->String:
 	if Game.marty_disturbance.has_stabilized_fengxi(slot):return "locked"
 	if owns(p):return battle_runtime.use(p,slot) if is_instance_valid(battle_runtime) else "talisman_dormant"
-	if not visit_available() or not _reported(slot) or _other_realm_active():return "unavailable"
+	if not visit_available() or not _reported(slot):return "unavailable"
+	if _other_realm_active():return "busy"
 	if not _trace_supported() or not surface._near(p,trace_at,2.6):return "not_near_tear"
+	if campaign_available() and not prepared:
+		if surface.reserve_fengxi_warm_focus(true):warm_if_reported(0.,true)
+		return "talisman_dormant"
 	return "ok" if activate_device(p,slot,trace_at) else "talisman_dormant"
 
 func _local_session()->bool:
@@ -94,54 +104,78 @@ func _reported(slot:int)->bool:
 
 func want_trace(slot:int)->bool:return _reported(slot)
 
-func warm_if_reported(dt:float)->void:
-	if not visit_available() or _other_realm_active():return
+func source_interested()->bool:
+	if not visit_available():return false
+	for pl in main.players:
+		if pl.remote or pl.leaving or not is_instance_valid(pl.pet) or not _reported(pl.slot) or Game.marty_disturbance.has_stabilized_fengxi(pl.slot):continue
+		var p:Vector3=pl.pet.global_position
+		if Vector2(p.x,p.z).distance_to(TRACE)<(42. if is_instance_valid(trace) else 36.):return true
+	return false
+
+func warm_if_reported(dt:float,forced:=false)->void:
+	if not visit_available():return
 	retry=maxf(0.,retry-dt)
 	for pl in main.players:
 		if pl.remote or pl.leaving or not is_instance_valid(pl.pet) or not _reported(pl.slot) or Game.marty_disturbance.has_stabilized_fengxi(pl.slot):continue
 		var p:Vector3=pl.pet.global_position
-		if Vector2(p.x,p.z).distance_to(TRACE)>36.:continue
+		if Vector2(p.x,p.z).distance_to(TRACE)>42.:continue
 		if not is_instance_valid(trace) and retry<=0.:
 			retry=1.
 			survey=SURVEY.inspect_eastern_review(main.level,main.exploration_map)
 			if not survey.get("placement_ready",false) or not survey.get("public_approach",{}).get("approach_ready",false):return
 			trace_at=survey.at
 			trace=TEAR.new().build();trace.name="FengxiReviewEasternTear";main.add_child(trace);trace.global_position=trace_at
-		if is_instance_valid(trace) and not prepared and not preparing and not _prewarm_attempted:
+			retry=0.
+		if is_instance_valid(trace) and not prepared and not preparing and not _prewarm_attempted and not _other_realm_active() and retry<=0.:
+			if campaign_available() and not surface.reserve_fengxi_warm_focus(forced):return
 			preparing=true;_prewarm_attempted=true;_prewarm.call_deferred()
 		return
 
+func _prewarm_failed()->void:
+	prepared=false;preparing=false;_prewarm_attempted=false;retry=3.
+	if not review:surface.release_fengxi_warm_focus()
 func _prewarm()->void:
-	if not visit_available():preparing=false;return
+	if not visit_available():_prewarm_failed();return
 	# Broad physical exclusion only for proposed detached volume, not a
 	# repeated world census. No normal-world source is duplicated wholesale.
 	var space=main.level.get_world_3d().direct_space_state
 	var volume=BoxShape3D.new();volume.size=Vector3(450.,300.,450.)
 	var query=PhysicsShapeQueryParameters3D.new();query.shape=volume;query.collision_mask=1|8;query.transform=Transform3D(Basis.IDENTITY,REVIEW_ORIGIN+Vector3.UP*5.)
-	if not space.intersect_shape(query,1).is_empty():preparing=false;return
+	if not space.intersect_shape(query,1).is_empty():_prewarm_failed();return
 	room=SITE.new();room.position=REVIEW_ORIGIN;room.visible=false;main.add_child(room)
 	if not await room.build_incremental(main.level.high):
-		room.queue_free();room=null;preparing=false;return
+		room.queue_free();room=null;_prewarm_failed();return
 	await get_tree().physics_frame
 	await get_tree().physics_frame
 	prepared=is_instance_valid(room) and visit_available()
 	preparing=false
-	if not prepared and is_instance_valid(room):room.queue_free();room=null
+	if not prepared:
+		if is_instance_valid(room):room.queue_free();room=null
+		_prewarm_failed()
 
 ## Called by existing Main LAN preparation. Never enter unsupported
 ## replication while an actual private owner is visiting or native build
 ## is pending. An idle hidden copy can be disposed safely and rebuilt if
 ## returning to an offline resident local adventure later.
-func prepare_network()->bool:
+func _retire_idle_copy(keep_trace:bool)->bool:
 	if not active.is_empty() or preparing:return false
 	if is_instance_valid(battle_runtime):battle_runtime.clear();battle_runtime.queue_free();battle_runtime=null
 	if is_instance_valid(room):
 		room.get_parent().remove_child(room);room.queue_free()
 	room=null;prepared=false;_prewarm_attempted=false
-	if is_instance_valid(trace):trace.queue_free()
-	trace=null;trace_at=Vector3.INF
-	review=false
-	if is_instance_valid(surface.mirror):surface.mirror.set_physics_process(true)
+	if not keep_trace:
+		if is_instance_valid(trace):trace.queue_free()
+		trace=null;trace_at=Vector3.INF;retry=0.
+	return true
+
+func release_idle_for_niu()->bool:
+	if review or not _retire_idle_copy(true):return false
+	surface.release_fengxi_warm_focus()
+	return true
+
+func prepare_network()->bool:
+	if not _retire_idle_copy(false):return false
+	review=false;surface.release_fengxi_warm_focus()
 	return true
 
 func stop_review()->bool:
@@ -237,8 +271,10 @@ func activate_device(p:Pet,slot:int,trace_at:Vector3)->bool:
 	for passive in main.players:
 		if passive==pl or passive.leaving or passive.remote:continue
 		if not is_instance_valid(passive.cam) or not is_instance_valid(passive.cam.cam) or (passive.cam.cam.cull_mask&mask)!=0:return false
+	var campaign=campaign_available()
+	if campaign and not _ensure_battle_runtime():return false
 	if not room.set_review_render_lease(mask):return false
-	active={"actor":p,"slot":slot,"source":source.at,"mirror_origin":dest.at,"checkpoint":Game.checkpoint_for(slot),"environment":cam.environment,"far":cam.far}
+	active={"actor":p,"slot":slot,"campaign":campaign,"source":source.at,"mirror_origin":dest.at,"checkpoint":Game.checkpoint_for(slot),"environment":cam.environment,"far":cam.far}
 	p.set_meta("fengxi_mirror_review",true)
 	_exit_tear=TEAR.new().build();_exit_tear.name="MirrorReturnTear";_exit_tear.position=room.to_local(dest.at)-Vector3.UP*.065
 	room.add_child(_exit_tear);room.apply_review_layer(_exit_tear)
@@ -317,13 +353,19 @@ func request_departure(p:Pet)->bool:
 
 func _physics_process(dt:float)->void:
 	if active.is_empty():
-		if review and not _local_session() and not preparing:prepare_network()
-		else:warm_if_reported(dt)
+		if not _local_session() and not preparing:prepare_network()
+		elif campaign_available() and not source_interested() and not preparing:
+			if prepared or is_instance_valid(trace) or surface._fengxi_warm_focus:
+				if _retire_idle_copy(false):surface.release_fengxi_warm_focus()
+		else:
+			warm_if_reported(dt)
+			if is_instance_valid(trace):trace.animate(dt)
 		return
+	if is_instance_valid(_exit_tear):_exit_tear.animate(dt)
 	var p=active.get("actor") as Pet
 	if not is_instance_valid(p):_clear();return
 	var pl=main.player(active.slot)
-	if pl==null or pl.pet!=p or pl.leaving or not _local_session() or not _reported(active.slot) or _other_realm_active():
+	if pl==null or pl.pet!=p or pl.leaving or not _local_session() or not _reported(active.slot) or _other_capture_active():
 		# If old actor is still the real occupied seat, safely return it first.
 		if pl!=null and pl.pet==p and not p.death_active:_kettle(p)
 		else:_clear()
