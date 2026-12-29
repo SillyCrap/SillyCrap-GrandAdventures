@@ -2276,7 +2276,7 @@ func get_hit(dir: Vector3, force: float, by: Node3D = null) -> void:
 		if booze and booze.get("trick") == "drink":
 			booze.set("trick", "")                                     # Casey loses his grip on the bottle
 	extra["hit_by"] = by
-	Sfx.play("punch", global_position + Vector3.UP * height * 0.6, -4.0 + force * 4.0, 1.2 - force * 0.3, 0.25 * force)
+	Sfx.play("punch", global_position + Vector3.UP * height * 0.6, -4.0 + force * 4.0, maxf(.30, 1.2 - force * 0.3), 0.25 * force)
 
 
 ## Their own voice, squeezed into a yelp.
@@ -2284,9 +2284,9 @@ func _yelp(force: float) -> void:
 	var v := SPECIES_VOICE.choose(species_bank,"surprise") if not species_bank.is_empty() else Folk.voice(voice_name)
 	if v:
 		if species_bank.is_empty():
-			Sfx.play_stream(v, global_position + Vector3.UP * height, -3.0, voice_pitch * randf_range(1.1, 1.3) - force * 0.1, "Voice")
+			Sfx.play_stream(v, global_position + Vector3.UP * height, -3.0, maxf(.30, voice_pitch * randf_range(1.1, 1.3) - force * 0.1), "Voice")
 		else:
-			Sfx.play_stream(v, global_position + Vector3.UP * height, -6.0, voice_pitch * randf_range(1.1, 1.3) - force * 0.1, "Voice", 22.0, 3.5)
+			Sfx.play_stream(v, global_position + Vector3.UP * height, -6.0, maxf(.30, voice_pitch * randf_range(1.1, 1.3) - force * 0.1), "Voice", 22.0, 3.5)
 
 
 ## Back on their feet: how they take it depends who they are.

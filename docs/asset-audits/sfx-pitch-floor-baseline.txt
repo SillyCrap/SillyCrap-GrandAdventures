@@ -1,0 +1,19 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+CHECK true actual Sfx native pool
+CHECK true ordinary pitch unchanged
+ERROR: Condition "p_pitch_scale <= 0.0" is true.
+   at: set_pitch_scale (scene/audio/audio_stream_player_internal.cpp:304)
+   GDScript backtrace (most recent call first):
+       [0] play_stream (res://scripts/sfx.gd:155)
+       [1] play (res://scripts/sfx.gd:127)
+       [2] run (res://pitch_probe.gd:29)
+CHECK true invalid force 4.0 leaves stale pooled pitch
+ERROR: Condition "p_pitch_scale <= 0.0" is true.
+   at: set_pitch_scale (scene/audio/audio_stream_player_internal.cpp:304)
+   GDScript backtrace (most recent call first):
+       [0] play_stream (res://scripts/sfx.gd:155)
+       [1] play (res://scripts/sfx.gd:127)
+       [2] run (res://pitch_probe.gd:29)
+CHECK true invalid force 5.0 leaves stale pooled pitch
+SFX QA 4/4 candidate=false

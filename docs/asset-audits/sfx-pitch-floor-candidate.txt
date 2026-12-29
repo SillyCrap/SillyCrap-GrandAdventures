@@ -1,0 +1,68 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+CHECK true actual Sfx native pool
+CHECK true ordinary pitch unchanged
+CHECK true finite safe native pitch 0.0
+CHECK true same location & volume
+CHECK true finite safe native pitch -0.4
+CHECK true same location & volume
+CHECK true finite safe native pitch -10.0
+CHECK true same location & volume
+CHECK true finite safe native pitch nan
+CHECK true same location & volume
+CHECK true finite safe native pitch inf
+CHECK true same location & volume
+CHECK true finite safe native pitch -inf
+CHECK true same location & volume
+CHECK true finite safe native pitch 0.02
+CHECK true same location & volume
+CHECK true finite safe native pitch 0.31
+CHECK true same location & volume
+CHECK true finite safe native pitch 1.7
+CHECK true same location & volume
+CHECK true heavy punch floor 0.3
+CHECK true heavy voice floor 0.3
+CHECK true heavy punch floor 1.0
+CHECK true heavy voice floor 1.0
+CHECK true heavy punch floor 3.0
+CHECK true heavy voice floor 3.0
+CHECK true heavy punch floor 4.0
+CHECK true heavy voice floor 4.0
+CHECK true heavy punch floor 5.0
+CHECK true heavy voice floor 5.0
+CHECK true heavy punch floor 10.0
+CHECK true heavy voice floor 10.0
+CHECK true pool wraps twice, no allocation
+CHECK true reused voice resets pitch 22
+CHECK true reused voice resets pitch 23
+CHECK true reused voice resets pitch 24
+CHECK true reused voice resets pitch 25
+CHECK true reused voice resets pitch 26
+CHECK true reused voice resets pitch 27
+CHECK true reused voice resets pitch 28
+CHECK true reused voice resets pitch 29
+CHECK true reused voice resets pitch 30
+CHECK true reused voice resets pitch 31
+CHECK true reused voice resets pitch 0
+CHECK true reused voice resets pitch 1
+CHECK true reused voice resets pitch 2
+CHECK true reused voice resets pitch 3
+CHECK true reused voice resets pitch 4
+CHECK true reused voice resets pitch 5
+CHECK true reused voice resets pitch 6
+CHECK true reused voice resets pitch 7
+CHECK true reused voice resets pitch 8
+CHECK true reused voice resets pitch 9
+CHECK true reused voice resets pitch 10
+CHECK true reused voice resets pitch 11
+CHECK true reused voice resets pitch 12
+CHECK true reused voice resets pitch 13
+CHECK true reused voice resets pitch 14
+CHECK true reused voice resets pitch 15
+CHECK true reused voice resets pitch 16
+CHECK true reused voice resets pitch 17
+CHECK true reused voice resets pitch 18
+CHECK true reused voice resets pitch 19
+CHECK true reused voice resets pitch 20
+CHECK true reused voice resets pitch 21
+SFX QA 65/65 candidate=true

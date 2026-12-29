@@ -152,7 +152,7 @@ func play_stream(s: AudioStream, at: Vector3, db := 0.0, pitch := 1.0, bus := "S
 	p.max_distance = reach
 	p.unit_size = unit
 	p.volume_db = db
-	p.pitch_scale = pitch
+	p.pitch_scale = maxf(.05, pitch) if is_finite(pitch) else 1.0
 	p.global_position = at
 	p.play()
 
