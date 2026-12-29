@@ -1,10 +1,14 @@
-# Xianhe — bridge approach preparation, exact crossing not yet confirmed
+# Xianhe — owner-confirmed High Lake Great Bridge / native approach review
 
 The owner-authored GameSideQuests.xlsx assigns **Xianhe → Bridge**. This is the separate capture roster's authentic **Shadow-Wing Crane Xianhe**, not Tarot #23 (Shadow-Ferry Dolphin), not a normal dolphin or Walter, and not a Chinese Peril. Tarot #17 uses the distinct text “The Lake By The Bridge (Bridge)”, but neither that card nor the adjacent workbook row unlocks or confirms Xianhe's capture encounter.
 
+## Dec 29 owner confirmation
+
+The owner has now explicitly confirmed Xianhe at the **big three-arch High Lake stone bridge with the market shops, waterfall and railway underneath**. This exactly identifies the actual source `HighLakeAdventure/LakeInletBridge` (40 m masonry span, three arches, market and underlying rail), not the old rope crossing, Monk bridge, Spires bridge or a speculative lake. The earlier candidate comparison below is historical. The specific private tear and ordinary safe return still require genuine physical verification; do not obstruct the normal bridge deck, shop/market traffic, waterfalls, rail or public checkpoint. No Tarot identity or encounter, registry return, checkpoint, live reward, public capture activation or platform release follows from site confirmation alone.
+
 ## Compare the actual named crossings
 
-The previously committed [location register](ALTERNATE_DIMENSION_LOCATION_PREPARATION.md) nominates the existing **HighLakeAdventure/LakeInletBridge** as the leading source match, but deliberately leaves the return/checkpoint empty. This review does not change that status.
+The previously committed [location register](ALTERNATE_DIMENSION_LOCATION_PREPARATION.md) nominates the existing **HighLakeAdventure/LakeInletBridge** as the leading source match, but deliberately leaves the return/checkpoint empty. The site is now confirmed as stated above; the empty return/checkpoint and non-active status remain until genuine native integration proof.
 
 | Candidate | Supporting source | Why it is not automatically the owner's intended site |
 |---|---|---|
@@ -14,7 +18,7 @@ The previously committed [location register](ALTERNATE_DIMENSION_LOCATION_PREPAR
 | Spires gorge bridges | `scripts/high_mountain.gd` builds the original rope bridges; `scripts/visual/spires_covered_east_bridge.gd` adds the separately signed East Covered Bridge. | Named crossings on a later route, not the High Lake grand stone span or early chasm; no source ties Xianhe specifically to these. |
 | Monk Forest bridge and Golden Honey Chasm | Monk's concept includes its own quiet arched stream crossing; `scripts/golden_chasm_room.gd` has a separate trestle across the mine drop. | Monk is already the owner's independent Huli Jing site; Golden Honey Chasm is a separate mine route with no Xianhe-specific assignment. |
 
-The owner concept panorama `docs/refs/world_map.jpg` also visibly contains multiple bridges: lake/city, lower valley, rope crossing and dock-side spans. The artwork does not disambiguate a cell stating only "Bridge". The High Lake stone bridge is worth physically preparing first as a candidate, not a canon decision.
+The owner concept panorama `docs/refs/world_map.jpg` also visibly contains multiple bridges: lake/city, lower valley, rope crossing and dock-side spans. The artwork does not disambiguate a cell stating only "Bridge". This historical comparison preceded the owner’s explicit Dec 29 confirmation of the High Lake stone bridge.
 
 ## Scoped native preparation of High Lake public approach
 
@@ -25,7 +29,7 @@ The owner concept panorama `docs/refs/world_map.jpg` also visibly contains multi
 
 ## Authorization and limitations
 
-Keep the owner label exactly **Bridge**; keep registry return and checkpoint references empty for both unreleased Xianhe and separate Tarot #23. No arena coordinate, new spawn, portal, gameplay enrollment or rewards selected. A landing near the bridge must be independently confirmed by the owner, outside the ordinary bridge deck, crowded markets and railway/ferry lanes. Preserve the existing bridge/shore access and its checkpoint. Once that specific site is confirmed, certify actual flight/ground envelope and continuous approach in the fully assembled streamed world, real device visuals and LAN host authority before adding capture behavior. Do not add the next Tarot encounter while the owner's current Moldfang review gate remains.
+Keep the owner label exactly **Bridge**; keep registry return and checkpoint references empty for both unreleased Xianhe and separate Tarot #23. No arena coordinate, new spawn, portal, gameplay enrollment or rewards selected. The exact bridge is owner-confirmed. Select and genuinely verify a concealed native approach/return outside the ordinary bridge deck, crowded markets and railway/ferry lanes. Preserve the existing bridge/shore access and its checkpoint. For the confirmed source site, certify actual flight/ground envelope and continuous approach in the fully assembled streamed world, real device visuals and LAN host authority before adding capture behavior. Do not add the next Tarot encounter while the owner's current Moldfang review gate remains.
 
 Source main base `3fda4a04f7aa964d315611263befc9522bb4981a`. This is read-only test/documentation preparation (no production edits); full live Main, NPC traffic, LAN capture, model attack sweeps and physical hardware performance remain untested. Both native profiles exercise real Pet controller movement and regional runtime collision but not a GPU-rendered capture. 
 
