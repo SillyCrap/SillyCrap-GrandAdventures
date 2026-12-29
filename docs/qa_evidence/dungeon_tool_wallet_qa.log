@@ -1,0 +1,64 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+SCRIPT ERROR: Compile Error: Identifier not found: Sfx
+          at: GDScript::reload (res://scripts/powers.gd:53)
+SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
+          at: GDScript::reload (res://scripts/jui_conversion_runtime.gd:0)
+SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
+          at: GDScript::reload (res://tests/dungeon_tool_wallet_qa.gd:0)
+ERROR: Failed to load script "res://tests/dungeon_tool_wallet_qa.gd" with error "Compilation failed".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:50)
+PASS production mappings intentionally unapproved
+PASS no fake receipt / handover hall_optical_tool
+PASS exact native receipt maps hall_optical_tool
+PASS seat-owned carried hall_optical_tool
+PASS duplicate/direct recipe refused hall_optical_tool
+PASS one delivery hall_optical_tool
+PASS delivered, unapproved recipe stays locked hall_optical_tool
+PASS independent seat can earn same unique hall_optical_tool
+PASS no fake receipt / handover knives_jade_fan
+PASS exact native receipt maps knives_jade_fan
+PASS seat-owned carried knives_jade_fan
+PASS duplicate/direct recipe refused knives_jade_fan
+PASS one delivery knives_jade_fan
+PASS delivered, unapproved recipe stays locked knives_jade_fan
+PASS independent seat can earn same unique knives_jade_fan
+PASS no fake receipt / handover cauldron_trial_bell
+PASS exact native receipt maps cauldron_trial_bell
+PASS seat-owned carried cauldron_trial_bell
+PASS duplicate/direct recipe refused cauldron_trial_bell
+PASS one delivery cauldron_trial_bell
+PASS delivered, unapproved recipe stays locked cauldron_trial_bell
+PASS independent seat can earn same unique cauldron_trial_bell
+PASS no fake receipt / handover dragon_vault_pearl
+PASS exact native receipt maps dragon_vault_pearl
+PASS seat-owned carried dragon_vault_pearl
+PASS duplicate/direct recipe refused dragon_vault_pearl
+PASS one delivery dragon_vault_pearl
+PASS delivered, unapproved recipe stays locked dragon_vault_pearl
+PASS independent seat can earn same unique dragon_vault_pearl
+PASS no fake receipt / handover weaver_jade_shuttle
+PASS exact native receipt maps weaver_jade_shuttle
+PASS seat-owned carried weaver_jade_shuttle
+PASS duplicate/direct recipe refused weaver_jade_shuttle
+PASS one delivery weaver_jade_shuttle
+PASS delivered, unapproved recipe stays locked weaver_jade_shuttle
+PASS independent seat can earn same unique weaver_jade_shuttle
+PASS no conversion until mapping approved
+PASS exact Game wallet JSON preserves both carried/delivered
+PASS canonical five-field private wire validated
+PASS unknown tool wire rejected
+PASS legacy 4-field save loads
+PASS canonical unlock/charge without approved delivered tool never restored
+PASS test recipe still locked while carried honey
+PASS delivered tool unlocks exact ten berry test recipe honey
+PASS one use of test recipe honey
+PASS test recipe still locked while carried gloves
+PASS delivered tool unlocks exact ten berry test recipe gloves
+PASS one use of test recipe gloves
+PASS test recipe still locked while carried giant
+PASS delivered tool unlocks exact ten berry test recipe giant
+PASS one use of test recipe giant
+PASS already-delivered future authorized recipe derives on load
+PASS other tools retained; no extra recipe
+DUNGEON TOOL WALLET QA 53/53

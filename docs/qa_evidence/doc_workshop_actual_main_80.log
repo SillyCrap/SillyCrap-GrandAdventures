@@ -1,0 +1,100 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+CITY GUILD BLOCKS 64 connected compounds 14 accessible stairs 6
+GOLDEN_ROUTE fitted from (-192.1502, 192.7757, -777.4478) and (-211.0685, 172.0, -904.4068)
+DOC MAIN PASS actual local Stiffles/Larry
+DOC MAIN PASS production dungeon site owner
+DOC MAIN PASS room not eagerly mounted during startup
+DOC MAIN PASS actual native cabinet on original Mansion floor; all nine supports, no original architecture collision
+DOC MAIN PASS new actual adventure workshop displays no unearned item
+DOC MAIN PASS actual authentic Doc
+DOC MAIN PASS reject distant quest acceptance
+DOC MAIN PASS actual controlled hero walks beside Doc
+DOC MAIN PASS native same-floor and LOS Doc reach
+DOC MAIN PASS explicit workshop request accepts quest
+DOC MAIN PASS seat-specific authority
+DOC MAIN PASS accepted but not personally completed cannot use Doc machines
+DOC MAIN PASS actual authentic Doc asks why unqualified player thinks machine access allowed
+DOC MAIN PASS repeat acceptance no award
+DOC MAIN PASS no fake delivery
+DOC MAIN PASS acceptance grants no tech or recipe
+DOC MAIN PASS real Game wallet restore preserves quest
+DOC MAIN PASS Hall approved actual native terrain gate and room mounted
+DOC MAIN PASS actual final approach to hidden gateway (full route in separate 37/37 test)
+DOC MAIN PASS native grounded player at true aperture
+DOC MAIN PASS blocked surface return preflight rejects entry
+DOC MAIN PASS mapped B enters real dungeon
+DOC MAIN PASS authentic native interior arrival
+DOC MAIN PASS dark interior isolated camera and actual actor mask
+DOC MAIN PASS other local seat remains outside
+DOC MAIN PASS no dungeon checkpoint
+DOC MAIN PASS actual Larry independently walks original source route
+DOC MAIN PASS actual two seats same genuine room
+DOC MAIN PASS actual Larry physical central mirror approach
+DOC MAIN PASS actual Larry performs real central mirror contribution
+DOC MAIN PASS Larry actual safe entry shoulder
+DOC MAIN PASS Stiffles actual central bridge
+MIRROR NATIVE PRE 0 local (0.000488, 0.000916, 9.871338) distance 2.128662109375 floor true LOS true angles [2, 0, 3, 0]
+MIRROR NATIVE POST 0 turn 0 angles [3, 0, 3, 0] lit [false, false]
+DOC MAIN PASS actual Stiffles finishes central authored optic after Larry contribution
+DOC MAIN PASS first optic alone not enough
+DOC MAIN PASS eastern bridge
+MIRROR NATIVE PRE 2 local (5.964844, 0.000916, 11.99878) distance 2.03515648841858 floor true LOS true angles [3, 0, 3, 0]
+MIRROR NATIVE POST 2 turn 0 angles [3, 0, 0, 0] lit [false, false]
+MIRROR NATIVE POST 2 turn 1 angles [3, 0, 1, 0] lit [false, false]
+DOC MAIN PASS actual violet optic makes both authored turns
+DOC MAIN PASS north bridge
+MIRROR NATIVE PRE 3 local (7.999512, 0.000916, 20.8667) distance 2.13330078125 floor true LOS true angles [3, 0, 1, 0]
+MIRROR NATIVE POST 3 turn 0 angles [3, 0, 1, 1] lit [false, true]
+DOC MAIN PASS actual northern violet optic turns
+DOC MAIN PASS one complete circuit does not unlock
+DOC MAIN PASS north gold mirror
+MIRROR NATIVE PRE 1 local (0.046387, 0.000916, 20.88013) distance 2.12038064002991 floor true LOS true angles [3, 0, 1, 1]
+MIRROR NATIVE POST 1 turn 0 angles [3, 1, 1, 1] lit [true, true]
+DOC MAIN PASS actual northern gold optic turns
+DOC MAIN PASS two genuine reflected ray circuits solved
+DOC MAIN PASS actual room-native guards emerged
+LIVE GUARD TRIAL 0 { "visit": "shared:hall_of_mirrors:diyu_hall_lantern_pass_north_ledge:8693534016783:1", "active": true, "started": true, "complete": false, "defeated": 0, "required": 2, "health": { 1: 3, 2: 3 }, "failure": "" } position (0.03418, 0.000916, 20.88037)
+LIVE GUARD TRIAL 120 { "visit": "shared:hall_of_mirrors:diyu_hall_lantern_pass_north_ledge:8693534016783:1", "active": true, "started": true, "complete": false, "defeated": 0, "required": 2, "health": { 1: 2, 2: 3 }, "failure": "" } position (-6.236328, 0.000916, 21.59473)
+LIVE GUARD TRIAL 360 { "visit": "shared:hall_of_mirrors:diyu_hall_lantern_pass_north_ledge:8693534016783:1", "active": true, "started": true, "complete": false, "defeated": 1, "required": 2, "health": { 1: 2, 2: 3 }, "failure": "" } position (3.811768, 0.000916, 21.6748)
+LIVE GUARD TRIAL 480 { "visit": "shared:hall_of_mirrors:diyu_hall_lantern_pass_north_ledge:8693534016783:1", "active": true, "started": true, "complete": false, "defeated": 1, "required": 2, "health": { 1: 1, 2: 3 }, "failure": "" } position (5.416504, 0.000916, 22.65015)
+DOC MAIN PASS real player attack inputs defeat both guardians
+DOC MAIN PASS walk through raised real portcullis
+WALLET AFTER PICKUP { "berries": 0, "parts": {  }, "converted": {  }, "equipped": "", "tools": { "hall_optical_tool": "carried" }, "doc_quest": true }
+DOC MAIN PASS actual original optical technology collected
+DOC MAIN PASS native visible pickup notice names the actual technology
+DOC MAIN PASS actual first pickup does not award second contributor automatically
+DOC MAIN PASS repeat pickup no duplicate
+DOC MAIN PASS native complete room return walk
+COMPLETED NATIVE EXIT (-0.001953, 0.000916, 1.413574) in_front true actor true encounter { "visit": "shared:hall_of_mirrors:diyu_hall_lantern_pass_north_ledge:8693534016783:1", "active": true, "started": true, "complete": true, "defeated": 2, "required": 2, "health": { 1: 1, 2: 3 }, "failure": "" }
+DOC MAIN PASS actual first owner return leaves second contributor in genuine room
+DOC MAIN PASS no dungeon checkpoint
+DOC MAIN PASS distant delivery cannot grant
+DOC MAIN PASS first owner physically clears source landing
+DOC MAIN PASS Larry genuine physical solved altar approach
+DOC MAIN PASS actual Larry own physical tool pickup after real contribution
+DOC MAIN PASS both actual carried tools not yet world-installed
+DOC MAIN PASS Larry actual native reverse
+DOC MAIN PASS actual second personal source exit
+DOC MAIN PASS actual first owner reaches authentic Doc beside new physical shelf
+DOC MAIN PASS first genuine Give Doc inventory button
+DOC MAIN PASS actual first delivery commits personal and shared ownership
+DOC MAIN PASS authentic actual Doc first-install dialogue
+DOC MAIN PASS exact one original recovered optical tool appears physically in Mansion
+DOC MAIN PASS first delivery confers only first owner's machine permission
+DOC MAIN PASS first owner clears actual Doc approach
+DOC MAIN PASS actual second owner reaches Doc
+DOC MAIN PASS actual second player can ask Doc for machine
+DOC MAIN PASS actual second player sees authentic Doc denial despite already installed world tool
+DOC MAIN PASS second actual carried tool is personally deliverable
+DOC MAIN PASS authentic Doc snarks at actual duplicate tool but grants own access
+DOC MAIN PASS duplicate second delivery preserves exactly same physical Mansion item
+DOC MAIN PASS both actual qualified owner seats now individually permitted
+DOC MAIN PASS no unapproved recipe despite both machine entitlements
+DOC MAIN PASS actual personally qualified second player allowed
+DOC MAIN PASS actual SaveGame writes world installed separate from personal wallets
+DOC MAIN PASS actual serialized one shared install two individual deliveries
+DOC MAIN PASS physical item permanent even while personal wallet rows absent
+DOC MAIN PASS actual native save restores both personal entitlements and shared install
+DOC MAIN PASS native reload preserves one actual Mansion item and both genuine ordinary checkpoints
+DOC WORKSHOP ACTUAL MAIN 80/80

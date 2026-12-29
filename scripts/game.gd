@@ -231,7 +231,7 @@ func wallet_save(credit: Dictionary = {}) -> Dictionary:
 func restore_wallets(data: Variant, legacy_gold: int = 0, legacy_honey: int = 0) -> void:
 	_gold_by_seat.clear()
 	_honey_by_seat.clear()
-	jui_conversions.reset()
+	jui_conversions.reset_personal()
 	marty_disturbance.reset()
 	if data is Dictionary:
 		for slot in range(1,CHECKPOINT_PADS.size()+1):

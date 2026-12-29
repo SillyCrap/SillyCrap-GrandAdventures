@@ -1,0 +1,16 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+DOC WORKSHOP PARSE PASS scripts/jui_conversion_state.gd
+DOC WORKSHOP PARSE PASS scripts/game.gd
+DOC WORKSHOP PARSE PASS scripts/save_game.gd
+DOC WORKSHOP PARSE PASS scripts/jui_conversion_runtime.gd
+DOC WORKSHOP PARSE PASS scripts/rider_waite_guides_actor.gd
+DOC WORKSHOP PARSE PASS scripts/rider_waite_guide_plan.gd
+DOC WORKSHOP PARSE PASS scripts/story/mansion_workbench.gd
+DOC WORKSHOP PARSE PASS scripts/story/doc_workshop_display.gd
+DOC WORKSHOP PARSE PASS scripts/pause_menu.gd
+DOC WORKSHOP PARSE PASS scripts/main.gd
+DOC WORKSHOP PARSE PASS tests/doc_workshop_actual_main_qa.gd
+DOC WORKSHOP PARSE PASS tests/doc_workshop_install_state_qa.gd
+DOC WORKSHOP PARSE PASS tests/doc_workshop_display_scope_qa.gd
+DOC WORKSHOP PARSE SUMMARY 13/13

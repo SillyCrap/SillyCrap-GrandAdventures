@@ -197,6 +197,7 @@ static func save(main, path := "") -> bool:
 		"honey": g.honey + int(honey_state[HONEY_PICKUPS.POUCH_CREDIT]),
 		"gold": g.gold,
 		"wallets": g.wallet_save(honey_state[HONEY_PICKUPS.POUCH_CREDIT_BY_SEAT]),
+		"doc_installed_tools":g.jui_conversions.installed_tools(),
 		"tarot_cards": g.tarot_save(),
 		"cosmetic_wardrobe":g.wardrobe.to_save(),
 		"tarot_progression": g.tarot_progression.save_state(),
@@ -271,6 +272,7 @@ static func load_into(main, path := "") -> bool:
 	g.restore_finite_pot_receipts(data.get("finite_pot_receipts",[]))
 	HONEY_PICKUPS.restore(main,data)
 	g.restore_wallets(data.get("wallets"),int(data.get("gold",0)),int(data.get("honey",0)))
+	g.jui_conversions.restore_installed(data.get("doc_installed_tools"))
 	g.restore_tarot(data.get("tarot_cards"))
 	g.wardrobe.restore(data.get("cosmetic_wardrobe"))
 	g.tarot_progression.restore(data.get("tarot_progression"),g)

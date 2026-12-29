@@ -6,7 +6,7 @@ const TALK_RANGE := 3.5
 const SPECS := [
 	{"id":"professor_chan_temporal_molter","name":"Professor Chan the Temporal Molter","alias":"Doc",
 		"model":"professor_chan_temporal_molter_face_fidget","height":1.65,"local":Vector3(-6.,0.,-8.),
-		"lines":["I'm Professor Chan. Five ancient dungeons hide some absolutely extraordinary technology!","Find those old gateways off the mountain trails. Open Inventory beside me to accept my recovery quest.","Bring the recovered tools to me here. The right components let me convert ten ordinary Jui Jui berries into one stored power."]},
+		"lines":["I'm Professor Chan. Five ancient dungeons hide some absolutely extraordinary technology!","Find those old gateways off the mountain trails. Open Inventory beside me to accept my recovery quest.","Bring the recovered tools here. I install the first of each in my workshop. Every adventurer must recover their own before touching my machines. The right components convert ten ordinary Jui Jui berries into one stored power."]},
 	{"id":"marty_mcfly_temporal_drifter","name":"Marty McFly the Temporal Drifter","alias":"Marty",
 		"model":"marty_mcfly_temporal_drifter_face_fidget","height":1.55,"local":Vector3(6.,0.,-8.),
 		"lines":preload("res://scripts/story/marty_disturbance_state.gd").GUIDE_LINES},

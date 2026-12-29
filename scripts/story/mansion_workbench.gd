@@ -2,8 +2,10 @@ extends Node3D
 ## Physical instruments on the two real guide stations. Reuse the estate's
 ## original timber/cobble materials; custom brass/glass work instruments.
 const GUIDE_PLAN:=preload("res://scripts/rider_waite_guide_plan.gd")
+const DOC_DISPLAY:=preload("res://scripts/story/doc_workshop_display.gd")
 var bench_points:Dictionary={}
 var moving:Array[Node3D]=[]
+var doc_display:Node3D
 var age:=0.
 func build(manor:Node3D)->Node3D:
 	name="DimensionalWorkbenches"
@@ -47,6 +49,7 @@ func build(manor:Node3D)->Node3D:
 			_cylinder(station,.20,.12,Vector3(.90,1.20,0),brass)
 			_cylinder(station,.10,.56,Vector3(.90,1.52,0),violet)
 			_ring(station,.17,.19,Vector3(.90,1.58,0),brass,Vector3(PI*.5,0,0))
+	doc_display=DOC_DISPLAY.new().build(wood,stone,brass,steel);add_child(doc_display)
 	set_process(false)
 	return self
 func _box(parent:Node3D,size:Vector3,at:Vector3,mat:Material)->MeshInstance3D:

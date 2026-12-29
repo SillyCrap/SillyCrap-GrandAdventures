@@ -1,0 +1,22 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+DOC ORIGINAL COLLECTIBLE PASS hall_optical_tool genuine original source identity
+DOC ORIGINAL COLLECTIBLE PASS hall_optical_tool exact source visual-only PackedScene authored
+DOC ORIGINAL COLLECTIBLE PASS hall_optical_tool exact native geometry/material/transform roundtrip, no collision, labels or authority
+DOC ORIGINAL COLLECTIBLE PASS knives_jade_fan genuine original source identity
+DOC ORIGINAL COLLECTIBLE PASS knives_jade_fan exact source visual-only PackedScene authored
+DOC ORIGINAL COLLECTIBLE PASS knives_jade_fan exact native geometry/material/transform roundtrip, no collision, labels or authority
+DOC ORIGINAL COLLECTIBLE PASS cauldron_trial_bell genuine original source identity
+DOC ORIGINAL COLLECTIBLE PASS cauldron_trial_bell exact source visual-only PackedScene authored
+DOC ORIGINAL COLLECTIBLE PASS cauldron_trial_bell exact native geometry/material/transform roundtrip, no collision, labels or authority
+DOC ORIGINAL COLLECTIBLE PASS dragon_vault_pearl genuine original source identity
+DOC ORIGINAL COLLECTIBLE PASS dragon_vault_pearl exact source visual-only PackedScene authored
+DOC ORIGINAL COLLECTIBLE PASS dragon_vault_pearl exact native geometry/material/transform roundtrip, no collision, labels or authority
+DOC ORIGINAL COLLECTIBLE PASS weaver_jade_shuttle genuine original source identity
+DOC ORIGINAL COLLECTIBLE PASS weaver_jade_shuttle exact source visual-only PackedScene authored
+DOC ORIGINAL COLLECTIBLE PASS weaver_jade_shuttle exact native geometry/material/transform roundtrip, no collision, labels or authority
+DOC ORIGINAL COLLECTIBLE SUMMARY 15/15
+WARNING: 8 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2609)
+ERROR: 2 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

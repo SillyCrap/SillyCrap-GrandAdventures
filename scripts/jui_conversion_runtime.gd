@@ -5,12 +5,12 @@ const STATE := preload("res://scripts/jui_conversion_state.gd")
 const PLAN := preload("res://scripts/rider_waite_guide_plan.gd")
 const MARTY_STATE := preload("res://scripts/story/marty_disturbance_state.gd")
 const DOC_ID := "professor_chan_temporal_molter"
-const ACTIONS := ["convert","equip","use","deliver","accept_doc","use_talisman"]
+const ACTIONS := ["convert","equip","use","deliver","accept_doc","use_talisman","inspect_machine"]
 const RESULTS := ["","ok","unavailable","locked","too_far","need_berries","no_charge","busy","no_talisman","not_near_tear","talisman_dormant"]
 
 static func valid_request(kind:String,action:String)->bool:
 	if action not in ACTIONS:return false
-	if action in ["use","accept_doc","use_talisman"]:return kind==""
+	if action in ["use","accept_doc","use_talisman","inspect_machine"]:return kind==""
 	if action=="deliver":return STATE.TOOLS.TOOLS.has(kind)
 	return kind in STATE.KINDS
 
@@ -43,6 +43,24 @@ static func at_doc(main,p)->bool:
 	q.exclude=[p.get_rid(),doc.get_rid()]
 	return world.direct_space_state.intersect_ray(q).is_empty()
 
+const DOC_DENIED:="What makes you think you can use MY machine? Get out there and finish a dungeon yourself!"
+const DOC_ACCESS:="You've brought me genuine dungeon technology. Fine, you may use my machines. Don't break anything!"
+static func delivery_dialogue(tool:String,first:bool)->String:
+	var title:String=STATE.TOOLS.TOOLS.get(tool,{}).get("name","technology")
+	return ("Remarkable! A genuine "+title+"! I'll install this in my workshop. You've earned access.") if first else ("Another "+title+"? I've already got one, you absolute turnip! Still, you finished the dungeon yourself. Fine, you may use my machines.")
+
+# The genuine original Doc is speaking. Preserve per-seat result, and
+# send the same owner's private feedback through existing reliable LAN UI.
+static func doc_feedback(main,slot:int,line:String)->void:
+	if line.is_empty() or not is_instance_valid(main.get("folk")):return
+	var doc=main.folk.by_name.get(PLAN.spec_by_id(DOC_ID).name)
+	if is_instance_valid(doc) and doc.get_meta("stable_character_id","")==DOC_ID:
+		doc.say(line)
+	var pl=main.player(slot)
+	if pl==null:return
+	if pl.remote and is_instance_valid(main.get("net")) and main.net.has_method("side_job_note"):main.net.side_job_note(slot,line)
+	elif main.has_method("_show_local_notice"):main._show_local_notice(pl,line)
+
 static func projection(main,g,slot:int)->Array:
 	return [g.jui_conversions.row(slot),at_doc(main,actor_for(main,g,slot)),g.marty_disturbance.row(slot)]
 
@@ -69,12 +87,21 @@ static func request(main,g,slot:int,kind:String,action:String)->String:
 	if action=="deliver":
 		if not at_doc(main,p):return "too_far"
 		if r.tools.get(kind)!="carried":return "unavailable"
+		var first:bool=not g.jui_conversions.installed(kind)
 		if not g.jui_conversions.deliver_tool(slot,kind):return "unavailable"
 		if g is Node and g.has_signal("wallet_changed"):g.wallet_changed.emit(slot)
+		doc_feedback(main,slot,delivery_dialogue(kind,first))
 		return "ok"
+	if action=="inspect_machine":
+		if not at_doc(main,p):return "too_far"
+		var access:bool=g.jui_conversions.personal_machine_access(slot)
+		doc_feedback(main,slot,DOC_ACCESS if access else DOC_DENIED)
+		return "ok" if access else "locked"
 	if action=="convert":
 		if kind not in STATE.KINDS:return "unavailable"
 		if not at_doc(main,p):return "too_far"
+		if not g.jui_conversions.personal_machine_access(slot):
+			doc_feedback(main,slot,DOC_DENIED);return "locked"
 		if not r.parts.has(kind):return "locked"
 		if r.berries<STATE.COST:return "need_berries"
 		return "ok" if g.jui_conversions.convert(slot,kind) else "unavailable"

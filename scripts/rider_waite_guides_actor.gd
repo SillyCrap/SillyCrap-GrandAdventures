@@ -4,6 +4,7 @@ extends Npc
 const PLAN=preload("res://scripts/rider_waite_guide_plan.gd")
 const MARTY=preload("res://scripts/story/marty_disturbance_state.gd")
 const QUEST_SEATS=preload("res://scripts/quest_carrier_seats.gd")
+const DOC_RUNTIME=preload("res://scripts/jui_conversion_runtime.gd")
 var spec:Dictionary={}
 var line_index:=0
 var last_visitor_id:=0
@@ -76,6 +77,11 @@ func _think(_dt:float)->Vector3:
 			var campaign=get_tree().root.get_node_or_null("Main")
 			var owner:=QUEST_SEATS.owner(campaign,visitor) if is_instance_valid(campaign) and campaign.get("players") is Array else 0
 			if owner>0:text=MARTY.dialogue_for(Game.marty_disturbance.row(owner).stage,line_index,Game.marty_disturbance.row(owner).stabilized_ids)
+		elif spec.id==DOC_RUNTIME.DOC_ID:
+			var campaign=get_tree().root.get_node_or_null("Main")
+			var owner:=QUEST_SEATS.owner(campaign,visitor) if is_instance_valid(campaign) and campaign.get("players") is Array else 0
+			if owner>0 and not Game.jui_conversions.installed_tools().is_empty():
+				text=DOC_RUNTIME.DOC_ACCESS if Game.jui_conversions.personal_machine_access(owner) else DOC_RUNTIME.DOC_DENIED
 		say(text,true)
 		if speech.revision>before:
 			line_index+=1

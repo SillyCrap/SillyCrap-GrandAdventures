@@ -16,9 +16,54 @@ func _init(approved:Dictionary=TOOLS.APPROVED_RECIPES)->void:
 		var kind:Variant=approved.get(tool)
 		if kind is String and kind in KINDS and not kind in _recipes.values():_recipes[tool]=kind
 var _by_seat: Dictionary = {}
+# Actual permanent physical technology installed in THIS adventure, not
+# a seat's entitlement, not a recipe, and never a guest-provided value.
+var _installed:Dictionary={}
 
 func reset() -> void:
 	_by_seat.clear()
+	_installed.clear()
+
+func reset_personal()->void:
+	# Wallet/UI refresh and seat replacement cannot remove physical tools
+	# already installed at the world workshop.
+	_by_seat.clear()
+
+func installed_tools()->Array[String]:
+	var ids:Array[String]=[]
+	for tool:String in TOOLS.TOOLS:
+		if _installed.has(tool):ids.append(tool)
+	return ids
+
+func installed(tool:String)->bool:return TOOLS.TOOLS.has(tool) and _installed.has(tool)
+
+static func valid_installed_wire(value:Variant)->bool:
+	if not value is Array or value.size()>TOOLS.TOOLS.size():return false
+	var canonical:Array[String]=[]
+	for tool:String in TOOLS.TOOLS:
+		if tool in value:canonical.append(tool)
+	return canonical==value
+
+## A new adventure/save load is an exact world-state boundary. Old saves
+## have no shared field: migrate every genuine delivered personal tool.
+## The explicit installed set may also contain a tool whose original
+## credited player is no longer present in this campaign's active roster.
+func restore_installed(data:Variant)->void:
+	_installed.clear()
+	if data is Array:
+		for tool:String in TOOLS.TOOLS:
+			if tool in data:_installed[tool]=true
+	for slot:int in _by_seat:
+		for tool:String in TOOLS.TOOLS:
+			if _by_seat[slot].tools.get(tool)=="delivered":_installed[tool]=true
+
+func personal_machine_access(slot:int,tool:String="")->bool:
+	if not valid_slot(slot):return false
+	var r:=row(slot)
+	if not tool.is_empty():return installed(tool) and r.tools.get(tool)=="delivered"
+	for id:String in TOOLS.TOOLS:
+		if installed(id) and r.tools.get(id)=="delivered":return true
+	return false
 
 static func valid_slot(slot: int) -> bool:
 	return slot >= 1 and slot <= MAX_SEATS
@@ -79,6 +124,7 @@ func deliver_tool(slot:int,tool:String)->bool:
 	var r:=row(slot)
 	if r.tools.get(tool)!="carried":return false
 	r.tools[tool]="delivered"
+	_installed[tool]=true # first is unique, subsequent seats only gain their own entitlement
 	_rebuild_parts(r)
 	_by_seat[slot]=r
 	return true
@@ -146,7 +192,9 @@ func restore_row(slot: int, data: Variant) -> void:
 	if recovered is Dictionary:
 		for tool:String in TOOLS.TOOLS:
 			var status:Variant=recovered.get(tool)
-			if status is String and status in ["carried","delivered"]:r.tools[tool]=status
+			if status is String and status in ["carried","delivered"]:
+				r.tools[tool]=status
+				if status=="delivered":_installed[tool]=true # old wallet migration
 	_rebuild_parts(r)
 	for kind in KINDS:
 		if not parts is Dictionary:break
