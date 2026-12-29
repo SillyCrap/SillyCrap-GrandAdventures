@@ -1,0 +1,26 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+CITY GUILD BLOCKS 64 connected compounds 14 accessible stairs 6
+GOLDEN_ROUTE fitted from (-192.1502, 192.7757, -777.4478) and (-211.0685, 172.0, -904.4068)
+GLOOM AUTHENTIC connector start=(-210.9568, 172.84, -903.2622) intermediate=(-210.7189, 172.53, -900.8238) actual rail dock=(-209.6966, 172.34, -896.4891)
+GLOOM NATIVE connector graph nodes 455/656 actual path count 0 seed (20, 10) dock (26, 44)
+GLOOM NATIVE first blockers { "body contact /root/Main/@Node3D@51862/MountGloom/MountGloomWharf/OreTransferTrestle": 32, "body contact /root/Main/@Node3D@51862/JadeMine/JadeiteExchange/JadeLineCart8/RollingOreWagon": 27, "body contact /root/Main/@Node3D@51862/JadeMine/JadeiteExchange/CalderaSecretRail": 41, "first hit /root/Main/@Node3D@51862/JadeMine/JadeiteExchange/CalderaSecretRail": 12, "floor grade or live lava": 13, "no native floor": 6 }
+GLOOM ACTUAL BODY BLOCKED target=(-209.6966, 172.34, -896.4891) actual=(-210.5071, 172.6781, -900.0205) real native floor=true collision={ "collider": "/root/Main/@Node3D@51862/JadeMine/JadeiteExchange/JadeLineCart8/RollingOreWagon", "normal": "(-0.329601, 0.0, -0.94412)", "position": "(-210.0598, 172.6775, -899.5769)" } metadata=[&"underfoot", &"ice_fell"]
+GLOOM actual original marked public path direct=false actual endpoint=(-210.5071, 172.6781, -900.0205)
+GLOOM ACTUAL authentic board from continuous public approach=true original actual stance=(-210.5071, 172.6781, -900.0205) native support=/root/Main/@Node3D@51862/GoldenHoneyRoute/SecretWharfWalkup
+GLOOM ACTUAL rail moving native tick 0 distance 0.0 speed 0.0 seat (0.099792, 0.680923, 0.030487)
+GLOOM ACTUAL rail moving native tick 30 distance 0.02416666666667 speed 0.48333333333333 seat (0.099854, 0.677795, 0.023056)
+GLOOM ACTUAL rail moving native tick 60 distance 1.015 speed 3.38333333333333 seat (0.099792, 0.658997, -0.021515)
+GLOOM ACTUAL rail moving native tick 90 distance 3.45583333333333 speed 6.28333333333333 seat (0.099792, 0.640198, -0.066055)
+GLOOM ACTUAL rail moving native tick 120 distance 7.34666666666666 speed 9.18333333333332 seat (0.077393, 0.632828, -0.113922)
+GLOOM ACTUAL rail moving native tick 150 distance 12.4046919298056 speed 11.228379968367 seat (0.033997, 0.648438, -0.154053)
+GLOOM ACTUAL rail moving native tick 180 distance 18.6320564038771 speed 13.1509775384197 seat (-0.006714, 0.681122, -0.18927)
+GLOOM ACTUAL rail moving native tick 210 distance 24.5976960968256 speed 11.4557474805306 seat (0.011658, 0.714676, -0.15802)
+GLOOM ACTUAL rail moving native tick 240 distance 30.3721590097231 speed 12.096350689375 seat (0.04248, 0.768494, -0.151855)
+GLOOM ACTUAL rail moving native tick 270 distance 37.1695010210773 speed 14.996350689375 seat (0.043701, 0.790512, -0.194763)
+GLOOM ACTUAL rail moving native tick 300 distance 45.4168430324314 speed 17.896350689375 seat (0.05481, 0.812225, -0.238037)
+GLOOM ACTUAL rail moving native tick 330 distance 55.1141850437856 speed 20.796350689375 seat (0.080811, 0.833939, -0.281311)
+GLOOM ACTUAL rail moving native tick 2100 distance 837.48393978895 speed 27.0 seat (0.238647, 0.847702, -0.388977)
+GLOOM ACTUAL original rail continuous arrival=true dismounted=true maximum step=0.45146590471268
+GLOOM ACTUAL BODY BLOCKED target=(304.8, -194.5, -338.9) actual=(306.7272, -194.4991, -338.2903) real native floor=true collision={ "collider": "/root/Main/@Node3D@51862/GoldenHoneyRoute/@Node3D@46962/@Node3D@46909/UpperGloomApproachGuardSupport", "normal": "(1.0, 0.0, 0.0)", "position": "(306.276, -193.5553, -338.0565)" } metadata=[&"ice_fell"]
+GLOOM ACTUAL connector no checkpoint change true

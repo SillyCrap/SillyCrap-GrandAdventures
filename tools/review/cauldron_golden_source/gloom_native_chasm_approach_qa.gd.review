@@ -1,0 +1,201 @@
+extends SceneTree
+## Independent actual Main, genuine original native arrival platform start
+## for each actual Pet after the full real Gloom rail ride was separately
+## proven. Ordinary mapped jump across existing guard; true Chasm path.
+## No reposition after start, no collision edit, no portal/checkpoint.
+var main
+var space:PhysicsDirectSpaceState3D
+var secret:Node3D
+var chasm:Node3D
+var line:Node3D
+var source:Node3D
+var last_contact:Dictionary={}
+var reports:Array=[]
+var checks:=0
+var failures:=0
+func _initialize()->void:run.call_deferred()
+func check(ok:bool,label:String)->void:
+ checks+=int(ok);failures+=int(not ok);print(("GLOOM CHASM PASS " if ok else "GLOOM CHASM FAIL ")+label)
+func frames(n:int)->void:
+ for i in n:await physics_frame
+func golden_native_checkpoint():
+ for fire in main.level.campfires:
+  if is_instance_valid(fire) and fire.get_meta("checkpoint_site","")=="golden_chasm":return fire
+ return null
+
+func native_golden_checkpoint_bear(p)->bool:
+ var d=main.story.checkpoint_bear
+ if d.site!="golden_chasm" or d.receipts.has("golden_chasm"):return true
+ var b=main.story.bear
+ if not is_instance_valid(b) or p.global_position.distance_to(d.anchor)>24.:return false
+ # Existing authored fight is on the actual native Chasm upper ledge.
+ # Approach/retreat along its real centerline; no collision, contact,
+ # health or damage callbacks are replaced by this test controller.
+ var golden:Node3D=main.level.get_node("GoldenHoneyRoute")
+ var path:PackedVector3Array=golden.cavern.far_strip
+ for f in 1800:
+  await physics_frame
+  if d.receipts.has("golden_chasm"):
+   p.forced={"move":Vector3.ZERO}
+   await frames(120)
+   print("GOLDEN ordinary native checkpoint Bear genuine unique receipt won; original site now=",d.site)
+   return true
+  if p.death_active or p.fainted or d.site!="golden_chasm":break
+  if not d.landed:p.forced={"move":Vector3.ZERO};continue
+  var delta:Vector3=(b.global_position-p.global_position).slide(Vector3.UP)
+  var reach:float=p.global_position.distance_to(b.global_position)
+  var aim:Vector3=delta.normalized()
+  var move:=Vector3.ZERO
+  if reach>3.10:move=aim*.52
+  elif reach<2.88:move=-aim*.78
+  if d.tell>=0. and reach<3.16:move=-aim*.80
+  if move.length()>.05:
+   var pi:=0;var best:=INF
+   for i in path.size():
+    var dd:float=(golden.cavern.to_global(path[i])-p.global_position).slide(Vector3.UP).length_squared()
+    if dd<best:pi=i;best=dd
+   var candidate1:Vector3=(golden.cavern.to_global(path[mini(pi+2,path.size()-1)])-p.global_position).slide(Vector3.UP)
+   var candidate2:Vector3=(golden.cavern.to_global(path[maxi(pi-2,0)])-p.global_position).slide(Vector3.UP)
+   var c1:Vector3=candidate1.normalized();var c2:Vector3=candidate2.normalized()
+   var dir:Vector3=c1 if c1.dot(move)>c2.dot(move) else c2
+   if dir.dot(move)<.15:move=Vector3.ZERO
+   else:move=dir*move.length()
+  # Fresh mapped native action attack. CheckpointBear itself consumes the
+  # actual Pet's physical input stamp, validates reach/LOS/hit cooldown and
+  # records the real unique receipt if the authentic opponent is defeated.
+  var attack:bool=f%45==0 and reach<3.19
+  p.forced={"move":move,"action":attack,"action_held":attack}
+  if f%60==0:print("GOLDEN native checkpoint Bear tick=",f," real hp=",d.hp," owner hp=",p.get_injury_health(&"checkpoint_bear")," actual gap=",reach," tell=",d.tell," pos=",p.global_position)
+ p.forced={"move":Vector3.ZERO}
+ print("GOLDEN native checkpoint Bear failed actual route owner fight site=",d.site," hp=",d.hp," player=",p.global_position)
+ return false
+
+func walk(p,to:Vector3,tol:=.16)->bool:
+ var best:=INF;var stale:=0;last_contact={}
+ for frame in 800:
+  await physics_frame
+  if main.story.checkpoint_bear.site=="golden_chasm" and not main.story.checkpoint_bear.receipts.has("golden_chasm"):
+   if not await native_golden_checkpoint_bear(p):return false
+   best=INF;stale=0
+  var delta:Vector3=(to-p.global_position).slide(Vector3.UP)
+  if delta.length()<tol and p.is_on_floor():
+   p.forced={"move":Vector3.ZERO};return absf(p.global_position.y-to.y)<.70
+  p.forced={"move":delta.normalized()*clampf(delta.length()*.65,.22,.70)}
+  for i in p.get_slide_collision_count():
+   var hit=p.get_slide_collision(i)
+   if absf(hit.get_normal().y)<.70:last_contact={"collider":str(hit.get_collider().get_path()),"normal":str(hit.get_normal()),"position":str(hit.get_position())}
+  if delta.length()<best-.008:best=delta.length();stale=0
+  else:stale+=1
+  if stale>110 or p.death_active:
+   p.forced={"move":Vector3.ZERO};print("GLOOM CHASM ORIGINAL WALK BLOCK ",p.char_name," target ",to," actual ",p.global_position," collision ",last_contact," floor ",p.is_on_floor());return false
+ return false
+func native_ledge_landing(p,target:Vector3,inward:bool=true)->Dictionary:
+ var h:=space.intersect_ray(PhysicsRayQueryParameters3D.create(target+Vector3.UP*1.,target-Vector3.UP*.75,1,[p.get_rid()]))
+ if h.is_empty() or h.normal.y<.81 or absf(h.position.y-target.y)>.50:return {}
+ if inward:
+  if not chasm.is_ancestor_of(h.collider) or h.collider.name!="UpperGloomApproachSolidRamp":return {}
+ else:
+  if h.collider.get_parent()!=secret or not h.collider is StaticBody3D:return {}
+  var deck:=false
+  for col in h.collider.get_children():
+   if col is CollisionShape3D and col.shape is BoxShape3D:deck=true
+  if not deck:return {}
+ var query:=PhysicsShapeQueryParameters3D.new()
+ query.shape=p.col.shape;query.collision_mask=1|8|(1<<22);query.exclude=[p.get_rid()]
+ query.transform=Transform3D(Basis.IDENTITY,h.position+Vector3.UP*(p.col.shape.size.y*.5+.10))
+ if not space.intersect_shape(query,1).is_empty():return {}
+ return h
+func native_guard_jump(p,target:Vector3,inward:bool=true)->Dictionary:
+ var h:=native_ledge_landing(p,target,inward)
+ if h.is_empty() or not p.is_on_floor() or p.death_active:return {"ok":false,"reason":"original ledge or current dock not supported"}
+ var original:Vector3=p.global_position
+ var from_y:float=original.y
+ var peak:=from_y;var max_step:=0.;var prev:=original;var saw_air:=false
+ p.forced={"move":Vector3.ZERO,"jump":true,"hold":true}
+ await physics_frame
+ for i in 165:
+  var delta:Vector3=(target-p.global_position).slide(Vector3.UP)
+  var vel:Vector3=p.velocity.slide(Vector3.UP)
+  p.forced={"move":(delta*.90-vel*.075).limit_length(.84),"hold":i<25}
+  await physics_frame
+  peak=maxf(peak,p.global_position.y);max_step=maxf(max_step,p.global_position.distance_to(prev));prev=p.global_position
+  if not p.is_on_floor() and p.global_position.y>from_y+.15:saw_air=true
+  if i%12==0:print("GLOOM CHASM NATIVE JUMP ",p.char_name," frame ",i," feet ",p.global_position," velocity ",p.velocity," target gap ",delta.length()," grounded ",p.is_on_floor())
+  if p.death_active or p.fainted or p.global_position.y<target.y-1.35:break
+  if saw_air and i>18 and p.is_on_floor():
+   if delta.length()<.38 and absf(p.global_position.y-h.position.y)<.48:
+    p.forced={"move":Vector3.ZERO};await frames(3)
+    var actual:=native_ledge_landing(p,p.global_position,inward)
+    var ok:=not actual.is_empty() and max_step<.75 and peak-from_y>.75
+    return {"ok":ok,"origin":original,"end":p.global_position,"peak":peak-from_y,"max_step":max_step,"floor":str(actual.get("collider"))}
+   break
+ p.forced={"move":Vector3.ZERO}
+ return {"ok":false,"origin":original,"end":p.global_position,"peak":peak-from_y,"max_step":max_step,"air":saw_air}
+func actual_path()->Array:
+ var out:Array=[]
+ for strip in [chasm.far_strip,chasm.bridge_strip,chasm.main_strip]:
+  var rev:PackedVector3Array=strip.duplicate();rev.reverse()
+  for i in range(0,rev.size(),2):out.append(chasm.to_global(rev[i]))
+  out.append(chasm.to_global(rev[-1]))
+ out.append(source.to_global(Vector3(3.8,12.5,-88.55)))
+ return out
+func run()->void:
+ main=load("res://scenes/main.tscn").instantiate()
+ main.force_mobile_budget=true;root.add_child(main);current_scene=main;await process_frame;main.start(true);await frames(25)
+ secret=main.level.get_node("GoldenHoneyRoute");chasm=secret.cavern;source=secret.survey;line=secret.secret_lines[1]
+ space=main.get_world_3d().direct_space_state
+ var game=root.get_node("Game")
+ var cp:Vector3=game.checkpoint_for(1);var cp2:Vector3=game.checkpoint_for(2)
+ var target:=chasm.to_global(Vector3(24,14.2,-57))
+ var arrival:Vector3=line.get_meta("boarding_b")
+ var keeper=chasm.keeper
+ var golden_fire=golden_native_checkpoint()
+ check(is_instance_valid(golden_fire),"authentic existing Golden Chasm ordinary kettle")
+ var receipt_count:int=main.story.checkpoint_bear.receipts.size()
+ for slot in [1,2]:
+  var p=main.player(slot).pet
+  # This explicit fixture start is the authentic, separately proven
+  # physical arrival deck. No portal/cavern relocation occurs afterward.
+  p.revive(arrival+Vector3.UP*.08);p.global_position=arrival+Vector3.UP*.08;p.velocity=Vector3.ZERO;p.forced={"move":Vector3.ZERO}
+  await frames(18)
+  check(p.is_on_floor() and absf(p.global_position.y-arrival.y)<.6,"actual "+p.char_name+" grounded original arrival platform")
+  var direct:bool=await walk(p,target,.22)
+  var jump:Dictionary={}
+  if not direct:
+   check(str(last_contact.get("collider","")).contains("UpperGloomApproachGuardSupport"),"actual original guard blocks direct sideways walk")
+   jump=await native_guard_jump(p,target)
+   print("GLOOM CHASM native genuine mapped jump result ",p.char_name," ",jump)
+   check(bool(jump.get("ok",false)),"actual "+p.char_name+" normal jump lands native original ledge safely")
+  var passed:bool=direct or bool(jump.get("ok",false))
+  if passed:
+   for point_:Vector3 in actual_path():
+    if not await walk(p,point_,.18):
+     passed=false;break
+  check(passed,"actual "+p.char_name+" continuous original Chasm far ledge, bridge, main ledge and Survey Walk seam")
+  check(main.story.checkpoint_bear.receipts.has("golden_chasm"),"actual genuine existing Golden Chasm Bear unique receipt")
+  check(game.checkpoint_for(slot).distance_to(golden_fire.checkpoint_position())<.05,"actual "+p.char_name+" existing ordinary Golden Chasm checkpoint physically established")
+  var reached:Vector3=p.global_position
+  var reverse_ok:=passed
+  var outward:Dictionary={}
+  if passed:
+   var back:=actual_path();back.reverse()
+   for waypoint:Vector3 in back:
+    if not await walk(p,waypoint,.18):reverse_ok=false;break
+   if reverse_ok:
+    outward=await native_guard_jump(p,arrival,false)
+    reverse_ok=bool(outward.get("ok",false))
+    print("GLOOM CHASM original outward native jump ",p.char_name," ",outward)
+  check(reverse_ok,"actual "+p.char_name+" original Chasm return and ordinary native outward jump to arrival platform")
+  reports.append({"hero":p.char_name,"direct":direct,"jump":jump,"path":passed,"survey_seam":reached,"outward_jump":outward,"return":reverse_ok,"final":p.global_position})
+  if slot==1:
+   # End the first independent fixture case, park P1 on his preexisting
+   # ordinary start so P2's separate native case cannot overlap him on the
+   # narrow actual arrival deck. No claim this is a travelled segment.
+   p.revive(cp+Vector3.UP*.1);p.global_position=cp+Vector3.UP*.1;p.velocity=Vector3.ZERO;p.forced={"move":Vector3.ZERO}
+   await frames(12)
+ check(secret.cavern==chasm and chasm.keeper==keeper,"original keeper and Chasm source unchanged")
+ check(main.story.checkpoint_bear.receipts.size()==receipt_count+1,"exact single genuine original Golden Chasm honey receipt, no duplicates")
+ var output:=OS.get_environment("GLOOM_CHASM_OUTPUT")
+ if not output.is_empty():FileAccess.open(output,FileAccess.WRITE).store_string(JSON.stringify(reports))
+ print("GLOOM CHASM SUMMARY ",checks,"/",checks+failures)
+ main.queue_free();await process_frame;quit(0 if failures==0 else 5)

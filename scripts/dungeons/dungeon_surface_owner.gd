@@ -4,14 +4,19 @@ extends Node3D
 const CATALOG:=preload("res://scripts/dungeons/dungeon_catalog.gd")
 const POLICY:=preload("res://scripts/dungeons/dungeon_entry_policy.gd")
 const GATE_PATH:="res://assets/models/dungeons/hidden_paifang/hidden_paifang.gltf"
+const COMPACT_GATE_PATH:="res://assets/models/dungeons/hidden_paifang/compact_paifang.gltf"
+const GOLDEN_POCKET:=Vector3(264.,-216.,-174.)
+const CAULDRON_RETURN:=Vector3(-7.15,7.11219120025635,-50.)
+const CAULDRON_THRESHOLD_Y:=.38250494003295898
 const SMOKE:=preload("res://scripts/dungeons/hidden_gate_smoke_trail.gd")
 # Dedicated chamber masks must not overlap existing world or per-seat
 # lanes. Bee-lantis cliff lighting already owns logical layer 10 (bit9),
 # so Knives uses the previously unassigned visual bit7 instead. No
 # ordinary world's camera or directional light layer is changed here.
-const ROOM_MASKS:={"hall_of_mirrors":1<<8,"mountain_of_knives":1<<7}
+const ROOM_MASKS:={"hall_of_mirrors":1<<8,"mountain_of_knives":1<<7,"cauldron_of_reincarnation":1<<6}
 const HALL:="hall_of_mirrors"
 const KNIVES:="mountain_of_knives"
+const CAULDRON:="cauldron_of_reincarnation"
 var main:Node
 var gates:Dictionary={}
 var prior_sun_masks:Dictionary={}
@@ -74,7 +79,7 @@ func _physics_process(dt:float)->void:
 	_watch=0.
 	# Streamed source review has evidence for Hall only.
 	var eligible:Array[String]=[HALL]
-	if not _streamed(main):eligible.append(KNIVES)
+	if not _streamed(main):eligible.append_array([KNIVES,CAULDRON])
 	for id in eligible:
 		var nearest:=INF
 		var at:Vector3=CATALOG.approved_site(id).surface_world_transform.origin
@@ -92,6 +97,33 @@ func _physics_process(dt:float)->void:
 			_mounting=false
 			return
 
+# The Cauldron lives on the original narrow hidden-route cavern. Do not
+# mount at an arbitrary naked coordinate or a fake remote/streamed floor.
+func _cauldron_source()->Node3D:
+	if not is_instance_valid(main.level):return null
+	var route:=main.level.get_node_or_null("GoldenHoneyRoute") as Node3D
+	if not is_instance_valid(route) or route.get_script()==null or route.get_script().resource_path!="res://scripts/golden_honey_route.gd":return null
+	if not route.global_transform.is_equal_approx(Transform3D(Basis.IDENTITY,GOLDEN_POCKET)):return null
+	var source=route.survey
+	if not is_instance_valid(source) or source.get_parent()!=route or source.get_script()==null or source.get_script().resource_path!="res://scripts/golden_survey_room.gd":return null
+	if not source.global_transform.is_equal_approx(Transform3D(Basis.IDENTITY,GOLDEN_POCKET)) or source.points.size()!=121:return null
+	if route.secret_lines.size()!=2 or not is_instance_valid(route.secret_lines[0]) or route.secret_lines[0].name!="SurveySecretRail" or not route.secret_lines[0].has_meta("boarding_b"):return null
+	return source
+
+func _cauldron_floor_ready(source:Node3D,row:Dictionary)->bool:
+	if source==null:return false
+	# Real source native visible/physics floor alignment independently
+	# surveyed; recheck the original physical support before mounting.
+	var space:=get_world_3d().direct_space_state
+	for at:Vector3 in [row.surface_world_transform.origin+Vector3.UP*.31,GOLDEN_POCKET+CAULDRON_RETURN]:
+		var hit:=space.intersect_ray(PhysicsRayQueryParameters3D.create(at+Vector3.UP*.7,at-Vector3.UP*.65,POLICY.FLOOR_MASK))
+		if hit.is_empty() or hit.normal.y<.81 or absf(hit.position.y-at.y)>.20 or not source.is_ancestor_of(hit.collider):return false
+		var true_floor:=false
+		for col in hit.collider.get_children():
+			if col is CollisionShape3D and col.shape is ConvexPolygonShape3D:true_floor=true
+		if not true_floor:return false
+	return true
+
 func mount_surveys(id:String=HALL)->void:
 	if not POLICY.live_host(main) or not deployment_allowed(main) or not is_instance_valid(main.level):return
 	if is_instance_valid(main.net) and main.net.mode!=0:return
@@ -99,21 +131,37 @@ func mount_surveys(id:String=HALL)->void:
 	var row:=CATALOG.approved_site(id)
 	if row.is_empty() or not _stream_surface_ready(row):
 		_attempted_near.erase(id);return
-	var surface:=Node3D.new();surface.name="HallOfMirrorsHiddenGate" if id==HALL else "MountainOfKnivesHiddenGate"
+	var cauldron_source:Node3D=null
+	if id==CAULDRON:
+		cauldron_source=_cauldron_source()
+		if not _cauldron_floor_ready(cauldron_source,row):
+			_attempted_near.erase(id);return
+	var surface:=Node3D.new()
+	surface.name="HallOfMirrorsHiddenGate" if id==HALL else ("MountainOfKnivesHiddenGate" if id==KNIVES else "CauldronReincarnationHiddenGate")
 	add_child(surface);surface.global_transform=row.surface_world_transform
-	var source:=load(GATE_PATH) as PackedScene
+	var source:=load(COMPACT_GATE_PATH if id==CAULDRON else GATE_PATH) as PackedScene
 	if source==null:surface.queue_free();return
 	var art:=source.instantiate() as Node3D;surface.add_child(art)
+	if id==CAULDRON:art.scale=Vector3.ONE*.75
 	for geo:MeshInstance3D in art.find_children("*","MeshInstance3D",true,false):
 		if geo.mesh!=null:geo.create_trimesh_collision()
-	var gate:=Marker3D.new();gate.name="Threshold";surface.add_child(gate);gate.position=Vector3(0,.51000232,0)
+	var gate:=Marker3D.new();gate.name="Threshold";surface.add_child(gate);gate.position=Vector3(0,CAULDRON_THRESHOLD_Y if id==CAULDRON else .51000232,0)
 	var ret:=Marker3D.new();ret.name="ReturnPad";surface.add_child(ret)
 	var first_height:float=89.48-row.surface_world_transform.origin.y if id==HALL else .20
 	var second_height:float=89.32-row.surface_world_transform.origin.y if id==HALL else .04
-	ret.position=Vector3(0,first_height,2.5)
-	_stone_step(surface,ret.position,Vector3(2.8,.55,1.55))
-	_stone_step(surface,Vector3(0,second_height,3.55),Vector3(2.8,.60,.65))
-	if id==KNIVES:_stone_step(surface,Vector3(0,-.12,4.17),Vector3(2.8,.55,.65))
+	if id==CAULDRON:
+		# Real source planar grade (12.5m/87.9m) passes the generic pad
+		# but the larger actual Larry box clips the uphill corner at the
+		# unchanged .065m transport clearance. A native textured stone
+		# footing supports the true original compact-gate landing flat;
+		# actual Stiffles/Larry source traversal and both body fits proved.
+		ret.global_position=GOLDEN_POCKET+CAULDRON_RETURN+Vector3.UP*.155
+		_stone_step(surface,ret.position,Vector3(1.80,.43,1.60))
+	else:
+		ret.position=Vector3(0,first_height,2.5)
+		_stone_step(surface,ret.position,Vector3(2.8,.55,1.55))
+		_stone_step(surface,Vector3(0,second_height,3.55),Vector3(2.8,.60,.65))
+		if id==KNIVES:_stone_step(surface,Vector3(0,-.12,4.17),Vector3(2.8,.55,.65))
 	gates[id]=surface
 	# World native static terrain and architectural collision are resident.
 	# Wait for actual physics queries before registering any entrance.
@@ -129,9 +177,19 @@ func mount_surveys(id:String=HALL)->void:
 	smoke.global_position=gate.global_position
 	var anchors:=PackedVector3Array([Vector3.ZERO])
 	var trail:Array=[Vector3(-66.5,90.81938,-533),Vector3(-74.5,92.12237,-534.5),Vector3(-80,99.85672,-545),Vector3(-87,101.16890,-552),Vector3(-91.5,98.08168,-556.5)] if id==HALL else [Vector3(-101.5,111.9718,-620.5),Vector3(-98,112.3316,-621),Vector3(-95.5,112.8788,-618.5),Vector3(-95,112.99376373,-617.5),Vector3(-90.5,114.30313568,-607),Vector3(-89.5,109.18313293,-596),Vector3(-89.5,104.10143738,-584),Vector3(-94.5,99.13000183,-572.5),Vector3(-89.5,97.26160889,-565)]
+	if id==CAULDRON:
+		# Native corridor points (not guessed terrain or a shortcut). A
+		# little faint smoke just inside the actual naturally hidden cavern.
+		trail=[GOLDEN_POCKET+CAULDRON_RETURN]
+		for z:float in [-50.,-46.,-42.,-38.,-35.]:
+			var best:=INF;var matched:=Vector3.INF
+			for q:Vector4 in cauldron_source.points:
+				if absf(q.z-z)<best:
+					best=absf(q.z-z);matched=cauldron_source.to_global(Vector3(q.x,q.y,q.z))
+			if matched.is_finite() and matched.distance_to(trail[-1])>=1.:trail.append(matched)
 	for at:Vector3 in trail:
 		anchors.append(smoke.to_local(at))
-	smoke.configure(anchors,3821 if id==HALL else 3822,true)
+	smoke.configure(anchors,3821 if id==HALL else (3822 if id==KNIVES else 3823),true)
 
 # Visible PBR stone steps extend the existing apron down the bank.
 # Same physical box as the mesh: no levitation or invisible assistance.
@@ -160,6 +218,7 @@ func _residency(phase:String,actor:Variant,point:Vector3,id:String)->bool:
 	if phase=="unmount":
 		# Caller proved no pending or active visitor.
 		surface.queue_free();gates.erase(id);return true
+	if id==CAULDRON and _cauldron_source()==null:return false
 	var ret:=surface.get_node_or_null("ReturnPad") as Node3D
 	if ret==null:return false
 	if _streamed(main):

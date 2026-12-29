@@ -1,0 +1,248 @@
+extends SceneTree
+## Actual original native Main Gloom wharf -> existing CalderaSecretRail
+## side boarding dock. Read-only graph followed by genuine controlled Pet
+## movement. No portal, no new checkpoint, no movement/collision changes.
+const GRID:=.20
+const MASK:=1|8|(1<<22)
+var main
+var p
+var secret
+var gloom
+var line
+var start:Vector3
+var dock:Vector3
+var tip:Vector3
+var space:PhysicsDirectSpaceState3D
+var region:Rect2
+var cache:Dictionary={}
+var parent:Dictionary={}
+var offset:Dictionary={}
+var failures:Dictionary={}
+var hero_shape:BoxShape3D
+var excludes:Array[RID]=[]
+var actual_last_block:Dictionary={}
+func _initialize()->void:run.call_deferred()
+func xz(v:Vector3)->Vector2:return Vector2(v.x,v.z)
+func key(v:Vector2)->Vector2i:return Vector2i(((v-region.position)/GRID).round())
+func point(k:Vector2i)->Vector2:return region.position+Vector2(k)*GRID
+func report_failure(k:String)->void:failures[k]=int(failures.get(k,0))+1
+func hazard(at:Vector3)->bool:
+ if at.y>=gloom.c.y+.72:return false
+ for row in gloom.lava_pools:
+  if xz(at).distance_to(xz(row[0]))<float(row[1])+.25:return true
+ return false
+func allowed_support(n:Node)->bool:
+ if not is_instance_valid(n):return false
+ if n.name=="OreTransferTrestle" and gloom.is_ancestor_of(n):return true
+ if n.get_parent()==secret and n is StaticBody3D:
+  # The original source creates repeated SecretRailPlatform names;
+  # the engine may auto-name later direct deck bodies. Require exact
+  # original source parent and native intended structural shape.
+  for col in n.get_children():
+   if col is CollisionShape3D and (col.shape is BoxShape3D or n.name=="SecretWharfWalkup" and col.shape is ConcavePolygonShape3D):return true
+ if n==main.level.high.get_node_or_null("RockAroundMine") or n==main.level.high.get_node_or_null("Land/Ground"):return true
+ return false
+func hit_at(v:Vector2)->Dictionary:
+ if not region.has_point(v):return {}
+ var top:=Vector3(v.x,175.0,v.y);var base:=Vector3(v.x,170.2,v.y)
+ var q:=PhysicsRayQueryParameters3D.create(top,base,1,excludes)
+ var h:=space.intersect_ray(q)
+ if h.is_empty():report_failure("no native floor");return {}
+ if not allowed_support(h.collider):report_failure("first hit "+str(h.collider.get_path()));return {}
+ if h.normal.y<.78 or hazard(h.position):report_failure("floor grade or live lava");return {}
+ return h
+func occupancy(h:Dictionary)->bool:
+ if h.is_empty():return false
+ var q:=PhysicsShapeQueryParameters3D.new()
+ q.shape=hero_shape;q.collision_mask=MASK;q.exclude=excludes
+ q.transform=Transform3D(Basis.IDENTITY,h.position+Vector3.UP*(hero_shape.size.y*.5+.09))
+ # All existing ground, mine rock, wharf guard, connector, cart and rail
+ # bodies stay included. No excluded support collision shortcut.
+ var hits:=space.intersect_shape(q,6)
+ if not hits.is_empty():
+  for v:Dictionary in hits:report_failure("body contact "+str(v.collider.get_path()))
+  return false
+ return true
+func sample(k:Vector2i)->Dictionary:
+ if cache.has(k):return cache[k]
+ var h:=hit_at(point(k))
+ if not occupancy(h):h={}
+ cache[k]=h
+ return h
+func edge(a:Vector2i,b:Vector2i)->bool:
+ var x:=sample(a);var y:=sample(b)
+ if x.is_empty() or y.is_empty():return false
+ var d:float=Vector2(b-a).length()*GRID
+ if absf(x.position.y-y.position.y)>minf(.34,d*.82+.08):return false
+ for t:float in [.33,.66]:
+  var pos:Vector3=x.position.lerp(y.position,t)
+  var h:=hit_at(xz(pos))
+  if h.is_empty() or absf(h.position.y-pos.y)>.16 or not occupancy(h):return false
+ return true
+func nearest(pos:Vector3)->Vector2i:
+ var k:=key(xz(pos));var best:=INF;var out:=Vector2i(100000,100000)
+ for i in range(-4,5):
+  for j in range(-4,5):
+   var n:=k+Vector2i(i,j);var h:=sample(n)
+   if h.is_empty():continue
+   var d:float=pos.distance_to(h.position)
+   if d<best:best=d;out=n
+ return out if best<.9 else Vector2i(100000,100000)
+func route(from:Vector2i,to:Vector2i)->Array:
+ var q:Array[Vector2i]=[from];parent[from]=from;var at:=0
+ while at<q.size():
+  var k:=q[at];at+=1
+  if k==to:break
+  for dir:Vector2i in [Vector2i(0,1),Vector2i(1,0),Vector2i(-1,0),Vector2i(0,-1),Vector2i(1,1),Vector2i(-1,1),Vector2i(1,-1),Vector2i(-1,-1)]:
+   var n:=k+dir
+   if parent.has(n) or not edge(k,n):continue
+   q.append(n);parent[n]=k
+ if not parent.has(to):return []
+ var out:Array=[]
+ var k:=to
+ while true:
+  out.push_front(sample(k).position)
+  if k==parent[k]:break
+  k=parent[k]
+ return out
+func frames(n:int)->void:
+ for i in n:await physics_frame
+func walk(to:Vector3,tol:=.12)->bool:
+ var best:=INF;var stale:=0
+ var last_hit:=Dictionary()
+ for frame in 750:
+  await physics_frame
+  var delta:Vector3=(to-p.global_position).slide(Vector3.UP)
+  if delta.length()<tol and p.is_on_floor():
+   p.forced={"move":Vector3.ZERO};return absf(p.global_position.y-to.y)<.58
+  p.forced={"move":delta.normalized()*clampf(delta.length()*.65,.22,.68)}
+  for i in p.get_slide_collision_count():
+   var c=p.get_slide_collision(i)
+   if absf(c.get_normal().y)<.70:last_hit={"collider":str(c.get_collider().get_path()),"normal":str(c.get_normal()),"position":str(c.get_position())}
+  if delta.length()<best-.008:best=delta.length();stale=0
+  else:stale+=1
+  if stale>110 or p.death_active:
+   actual_last_block=last_hit.duplicate(true)
+   print("GLOOM ACTUAL BODY BLOCKED target=",to," actual=",p.global_position," real native floor=",p.is_on_floor()," collision=",last_hit," metadata=",p.get_meta_list())
+   p.forced={"move":Vector3.ZERO};return false
+ return false
+func quiet_native(n:Node,records:Dictionary)->void:
+ records[n]=[n.is_processing(),n.is_physics_processing()]
+ n.set_process(false);n.set_physics_process(false)
+ for child in n.get_children():quiet_native(child,records)
+func restore_native(records:Dictionary)->void:
+ for n in records:
+  if is_instance_valid(n):
+   n.set_process(records[n][0]);n.set_physics_process(records[n][1])
+func cart_hop(where:Vector3,mounting:bool,cart:AnimatableBody3D)->bool:
+ var surface_y:=where.y
+ if not mounting:
+  var h:=space.intersect_ray(PhysicsRayQueryParameters3D.create(where+Vector3.UP*1.,where-Vector3.UP*.7,1,[p.get_rid(),cart.get_rid()]))
+  if h.is_empty() or not h.collider is StaticBody3D:return false
+  surface_y=h.position.y
+ p.forced={"move":Vector3.ZERO,"jump":true,"hold":false}
+ await physics_frame
+ for tick in 105:
+  var delta:Vector3=(where-p.global_position).slide(Vector3.UP)
+  var vel:Vector3=p.velocity.slide(Vector3.UP)
+  p.forced={"move":(delta*.85-vel*.075).limit_length(.82),"hold":false}
+  if tick>16 and p.is_on_floor() and delta.length()<(.105 if mounting else .43) and (p.global_position.y<where.y+.87 if mounting else absf(p.global_position.y-surface_y)<.42 and p.global_position.distance_to(cart.global_position)>1.72):
+   p.forced={"move":Vector3.ZERO};await frames(2);return true
+  await physics_frame
+ p.forced={"move":Vector3.ZERO};return false
+func actual_ride_from_current()->Dictionary:
+ var wagon=line.get_meta("wagon")
+ if not is_instance_valid(wagon) or wagon.current_stop!=0 or wagon.is_traveling:return {"board":false}
+ var b:Vector3=line.get_meta("boarding_b")
+ var original:Vector3=p.global_position
+ var h:=space.intersect_ray(PhysicsRayQueryParameters3D.create(original+Vector3.UP*.5,original-Vector3.UP*.7,1,[p.get_rid()]))
+ if h.is_empty() or not allowed_support(h.collider) or not p.is_on_floor() or p.death_active or original.distance_to(wagon._cart.global_position)>3.1:
+  print("GLOOM genuine near-cart native boarding stance unavailable at ",original," source ",h.get("collider")," actual cart ",wagon._cart.global_position)
+  return {"board":false}
+ var rec:Dictionary={};quiet_native(main,rec);p.set_physics_process(true);wagon.set_physics_process(true)
+ # No reposition here: native mapped jump begins at the actual original
+ # public body approach that got us to this stationary wagon.
+ var boarded:bool=await cart_hop(wagon._cart.global_position,true,wagon._cart)
+ print("GLOOM ACTUAL authentic board from continuous public approach=",boarded," original actual stance=",original," native support=",h.collider.get_path())
+ var arrived:=false;var dismounted:=false;var max_step:=0.;var loss:Dictionary={}
+ if boarded:
+  var prev:Vector3=p.global_position
+  var start_y:float=prev.y;var first:int=wagon.trips
+  for i in 12500:
+   await physics_frame
+   max_step=maxf(max_step,p.global_position.distance_to(prev));prev=p.global_position
+   if p.global_position.distance_to(wagon._cart.global_position)>2.18 or p.fainted or p.has_meta("passing"):
+    loss={"tick":i,"distance":wagon._distance,"hero":p.global_position,"cart":wagon._cart.global_position,"floor":p.is_on_floor(),"fainted":p.fainted}
+    for j in p.get_slide_collision_count():
+     var c=p.get_slide_collision(j)
+     print("GLOOM ACTUAL rail lost collision ",c.get_collider().get_path()," normal ",c.get_normal()," at ",c.get_position())
+    print("GLOOM ACTUAL rail lost native contact ",loss)
+    break
+   if i<360 and i%30==0 or i%2100==0:print("GLOOM ACTUAL rail moving native tick ",i," distance ",wagon._distance," speed ",wagon._speed," seat ",wagon._cart.to_local(p.global_position))
+   if wagon.trips>first and wagon._locked_at_arrival:
+    arrived=max_step<1.25 and absf(start_y-p.global_position.y)>270.;break
+  if arrived:dismounted=await cart_hop(b,false,wagon._cart)
+ restore_native(rec);await frames(10)
+ print("GLOOM ACTUAL original rail continuous arrival=",arrived," dismounted=",dismounted," maximum step=",max_step)
+ return {"board":boarded,"arrival":arrived,"dismount":dismounted,"original_stance":original,"max_step":max_step,"loss":loss}
+func actual_original_chasm()->bool:
+ var chasm:Node3D=secret.cavern
+ var out:Array=[chasm.to_global(Vector3(24,14.2,-57))]
+ for strip in [chasm.far_strip,chasm.bridge_strip,chasm.main_strip]:
+  var rev:PackedVector3Array=strip.duplicate();rev.reverse()
+  for i in range(0,rev.size(),2):out.append(chasm.to_global(rev[i]))
+  out.append(chasm.to_global(rev[-1]))
+ out.append(secret.survey.to_global(Vector3(3.8,12.5,-88.55)))
+ for pos:Vector3 in out:
+  if not await walk(pos,.18):return false
+  if absf(p.global_position.y-pos.y)>.72:
+   print("GLOOM actual original Chasm wrong route floor ",pos," actual ",p.global_position)
+   return false
+ print("GLOOM actual original Chasm bridge/ledge and Old Survey Walk seam passes ",p.global_position)
+ return true
+func run()->void:
+ main=load("res://scenes/main.tscn").instantiate()
+ main.force_mobile_budget=true;root.add_child(main);current_scene=main;await process_frame;main.start(true);await frames(25)
+ secret=main.level.get_node("GoldenHoneyRoute");gloom=secret.gloom;line=secret.secret_lines[1]
+ p=main.player(1).pet
+ var other=main.player(2).pet
+ var cp:Vector3=root.get_node("Game").checkpoint_for(1)
+ var face:Vector3=gloom.facing;var side:=face.cross(Vector3.UP);var gbase:Vector3=gloom.arrive+face*14.
+ start=gbase+side*1.15+Vector3.UP*.84
+ tip=gbase+side*3.60+Vector3.UP*.53
+ dock=line.get_meta("boarding_a")
+ print("GLOOM AUTHENTIC connector start=",start," intermediate=",tip," actual rail dock=",dock)
+ space=main.get_world_3d().direct_space_state
+ region=Rect2(Vector2(minf(start.x,dock.x)-4.,minf(start.z,dock.z)-2.),Vector2(absf(start.x-dock.x)+8.,absf(start.z-dock.z)+4.))
+ hero_shape=p.col.shape.duplicate() as BoxShape3D
+ hero_shape.size.x+=.08;hero_shape.size.z+=.08
+ excludes=[p.get_rid(),other.get_rid()]
+ var start_k:=nearest(start);var dock_k:=nearest(dock)
+ var path:=route(start_k,dock_k) if start_k.x!=100000 and dock_k.x!=100000 else []
+ print("GLOOM NATIVE connector graph nodes ",parent.size(),"/",cache.size()," actual path count ",path.size()," seed ",start_k," dock ",dock_k)
+ print("GLOOM NATIVE first blockers ",failures)
+ # Separate direct original marked path native Pet test to capture actual
+ # collision cause, even if conservative graph cannot find an alternative.
+ p.revive(start+Vector3.UP*.08);p.global_position=start+Vector3.UP*.08;p.velocity=Vector3.ZERO;p.forced={"move":Vector3.ZERO};await frames(15)
+ var direct:bool=await walk(tip,.26)
+ if direct:direct=await walk(dock,.26)
+ print("GLOOM actual original marked public path direct=",direct," actual endpoint=",p.global_position)
+ var verified:bool=direct
+ # Try natural near-side boarding first. A parked cart's own collision
+ # at the end of the connector is not a reason to invent a new walkway.
+ var transport:Dictionary=await actual_ride_from_current()
+ if not transport.get("board",false) and not direct and not path.is_empty():
+  # Independent source-start reattempt with genuine native graph path only.
+  p.revive(start+Vector3.UP*.08);p.global_position=start+Vector3.UP*.08;p.velocity=Vector3.ZERO;p.forced={"move":Vector3.ZERO};await frames(15)
+  verified=true
+  for i in range(1,path.size()):
+   if not await walk(path[i],.10):verified=false;break
+  if verified:verified=await walk(dock,.18)
+  print("GLOOM actual native detour body route=",verified," end=",p.global_position)
+  if verified:transport=await actual_ride_from_current()
+ var chasm_verified:bool=false
+ if transport.get("dismount",false):chasm_verified=await actual_original_chasm()
+ var out:=OS.get_environment("GLOOM_CONNECTOR_OUTPUT")
+ if not out.is_empty():FileAccess.open(out,FileAccess.WRITE).store_string(JSON.stringify({"native_path":path,"original_start":start,"native_dock":dock,"direct":direct,"body_verified":verified,"connected":parent.size(),"queried":cache.size(),"first_blockers":failures,"actual_last_block":actual_last_block,"transport":transport,"chasm":chasm_verified}))
+ print("GLOOM ACTUAL connector no checkpoint change ",root.get_node("Game").checkpoint_for(1)==cp)
+ main.queue_free();await process_frame;quit(0 if chasm_verified else 5)

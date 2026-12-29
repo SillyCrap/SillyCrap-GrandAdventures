@@ -1,0 +1,79 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+CITY GUILD BLOCKS 64 connected compounds 14 accessible stairs 6
+GOLDEN_ROUTE fitted from (-192.1502, 192.7757, -777.4478) and (-211.0685, 172.0, -904.4068)
+DOC MAIN PASS authentic Doc in resident Main
+DOC MAIN PASS actual native approach to authentic Doc
+DOC MAIN PASS actual personal Doc acceptance
+DOC MAIN PASS Doc acceptance is personal
+DOC MAIN PASS actual existing hidden native rails, original cavern, source floor/wall
+DOC MAIN PASS actual original unrelated Slug island keeper remains present
+BLOCK Stiffles goal (-209.6966, 172.34, -896.4891) actual (-210.5048, 172.6779, -900.0197) floor=true vel=(0.0, 0.0, 0.0). gone=false metadata=[&"underfoot", &"ice_fell"]
+CAULDRON NATIVE PUBLIC ROUTE branch=1 start=(-210.9568, 172.84, -903.2622) tip=(-210.7189, 172.53, -900.8238) dock=(-209.6966, 172.34, -896.4891) real final=(-210.5048, 172.6779, -900.0197) grounded=true pass=false
+CAULDRON genuine original near-side public walk/parked wagon obstruction { "collider": "/root/Main/@Node3D@51867/JadeMine/JadeiteExchange/JadeLineCart8/RollingOreWagon", "normal": "(-0.329601, 0.0, -0.94412)", "at": "(-210.0578, 172.6773, -899.5776)" } native board stance=true actual=(-210.5048, 172.6779, -900.0197)
+DOC MAIN PASS actual original Gloom public wharf walk reaches genuine native boarding stance
+DOC MAIN PASS actual native mapped jump physically boards original secret cart
+CAULDRON authentic hidden cart tick 0 native distance 0.0 speed 0.0 passengers 1 actual hero (-210.4899, 172.6809, -898.5395) seat (0.099792, 0.680923, 0.030609) floor true platform (0.0, 0.0, 0.0)
+CAULDRON authentic hidden cart tick 30 native distance 0.02416666666667 speed 0.48333333333333 passengers 1 actual hero (-210.4759, 172.6872, -898.5444) seat (0.099792, 0.677795, 0.023163) floor true platform (0.336197, 0.151062, -0.11735)
+CAULDRON authentic hidden cart tick 60 native distance 1.015 speed 3.38333333333333 passengers 1 actual hero (-209.6562, 173.0537, -898.8306) seat (0.099792, 0.658997, -0.021393) floor true platform (2.861555, 1.278076, -1.001691)
+CAULDRON authentic hidden cart tick 90 native distance 3.45583333333333 speed 6.28333333333333 passengers 1 actual hero (-207.5752, 173.9842, -899.5573) seat (0.099731, 0.640198, -0.065948) floor true platform (5.381265, 2.406006, -1.878495)
+CAULDRON authentic hidden cart tick 120 native distance 7.34666666666666 speed 9.18333333333332 passengers 1 actual hero (-204.3173, 175.3587, -900.9901) seat (0.077271, 0.632828, -0.113831) floor true platform (7.024609, 2.854614, -3.990676)
+CAULDRON authentic hidden cart tick 150 native distance 12.4046919298056 speed 11.228379968367 passengers 1 actual hero (-200.6211, 176.4899, -904.145) seat (0.033936, 0.648438, -0.153931) floor true platform (7.386687, 1.932678, -7.68574)
+CAULDRON authentic hidden cart tick 180 native distance 18.6320564038771 speed 13.1509775384197 passengers 1 actual hero (-196.8531, 176.9374, -909.015) seat (-0.006775, 0.681122, -0.189209) floor true platform (7.184143, -0.011902, -11.13647)
+CAULDRON authentic hidden cart tick 210 native distance 24.5976960968256 speed 11.4557474805306 passengers 1 actual hero (-193.4784, 176.6026, -913.9411) seat (0.011536, 0.714676, -0.157959) floor true platform (7.114652, -2.025146, -8.920881)
+CAULDRON authentic hidden cart tick 240 native distance 30.3721590097231 speed 12.096350689375 passengers 1 actual hero (-189.7607, 174.8118, -917.9351) seat (0.042358, 0.768494, -0.151794) floor true platform (8.206773, -5.045471, -7.539333)
+CAULDRON authentic hidden cart tick 270 native distance 37.1695010210773 speed 14.996350689375 passengers 1 actual hero (-185.228, 171.8532, -921.9668) seat (0.043579, 0.790512, -0.194672) floor true platform (10.00763, -6.533203, -8.898926)
+CAULDRON authentic hidden cart tick 300 native distance 45.4168430324314 speed 17.896350689375 passengers 1 actual hero (-179.6637, 168.2537, -926.7967) seat (0.054749, 0.812225, -0.237946) floor true platform (12.49808, -7.835083, -10.1486)
+CAULDRON authentic hidden cart tick 330 native distance 55.1141850437856 speed 20.796350689375 passengers 1 actual hero (-172.7098, 163.9978, -931.9628) seat (0.08075, 0.833939, -0.281189) floor true platform (15.52264, -9.138794, -10.4247)
+CAULDRON authentic hidden cart tick 2100 native distance 837.48393978895 speed 27.0 passengers 1 actual hero (337.0103, -130.3002, -594.8886) seat (0.238647, 0.847702, -0.388977) floor true platform (9.398803, -10.03784, 23.23608)
+DOC MAIN PASS actual continuous original hidden cart ride
+DOC MAIN PASS actual mapped native dismount onto authentic hidden source platform
+CAULDRON actual authored arrival deck center Stiffles target=(307.9648, -194.5, -338.4527) actual=(307.9384, -194.4867, -338.4908) floor=true pass=true
+CAULDRON actual source repaired original guarded deck crossing Stiffles grounded=true native final=(303.6005, -194.7231, -336.8022) pass=true
+GOLDEN native checkpoint Bear tick=60 real hp=5 owner hp=3 actual gap=2.93743181228638 tell=-1.0 pos=(298.2906, -196.0137, -328.1309)
+GOLDEN native checkpoint Bear tick=120 real hp=4 owner hp=3 actual gap=6.53688097000122 tell=-1.0 pos=(301.6649, -195.2378, -333.2116)
+GOLDEN native checkpoint Bear tick=180 real hp=4 owner hp=3 actual gap=3.06947469711304 tell=0.4 pos=(300.9184, -195.403, -332.1111)
+GOLDEN native checkpoint Bear tick=240 real hp=3 owner hp=3 actual gap=6.4841513633728 tell=-0.00666666666667 pos=(302.9679, -194.8894, -335.6873)
+GOLDEN native checkpoint Bear tick=300 real hp=3 owner hp=3 actual gap=2.75900864601135 tell=-0.00666666666667 pos=(302.3836, -195.0355, -334.6701)
+GOLDEN native checkpoint Bear tick=360 real hp=2 owner hp=3 actual gap=4.54173994064331 tell=-0.00666666666667 pos=(304.376, -194.5044, -338.5815)
+GOLDEN native checkpoint Bear tick=420 real hp=1 owner hp=3 actual gap=1.54864728450775 tell=0.14333333333333 pos=(303.7003, -194.7204, -336.5921)
+GOLDEN native checkpoint Bear tick=480 real hp=1 owner hp=2 actual gap=2.39710688591003 tell=-0.00666666666667 pos=(304.2326, -194.7119, -337.2643)
+GOLDEN native checkpoint Bear tick=540 real hp=1 owner hp=2 actual gap=2.39895629882812 tell=-0.00666666666667 pos=(304.3063, -194.7059, -337.2794)
+GOLDEN ordinary native checkpoint Bear genuine unique receipt won; original site now=golden_chasm
+DOC MAIN PASS actual continuous original Golden Chasm guard jump/bridge/ledge to Old Survey Walk
+DOC MAIN PASS actual original Golden Chasm ordinary Bear checkpoint genuinely won
+DOC MAIN PASS actual earned pre-dungeon Golden Chasm ordinary kettle
+DOC MAIN PASS actual original ordinary Bear gives exactly one unique honey receipt before dungeon
+DOC MAIN PASS actual owner mounts verified lateral source gate
+DOC MAIN PASS actual portal mount preserves original rail/Chasm/wall/floor/prop source identity
+DOC MAIN PASS actual native controlled full Old Survey Walk route from hidden cart
+DOC MAIN PASS actual physical lateral approach to authentic compact gate
+DOC MAIN PASS actual native aperture before mapped input
+DOC MAIN PASS mapped B enters actual Cauldron source room
+DOC MAIN PASS actual room-specific private camera and actor lease
+DOC MAIN PASS no dungeon checkpoint
+DOC MAIN PASS native dry ring and actual right bell bridge
+CAULDRON GUARD 1 0 { "visit": "shared:cauldron_of_reincarnation:diyu_cauldron_old_survey_walk:9636296128421:1", "active": true, "started": true, "complete": false, "defeated": 0, "required": 2, "health": { 1: 3 }, "failure": "" } pos (9.232178, 0.000916, 12.99902)
+CAULDRON GUARD 1 120 { "visit": "shared:cauldron_of_reincarnation:diyu_cauldron_old_survey_walk:9636296128421:1", "active": true, "started": true, "complete": false, "defeated": 0, "required": 2, "health": { 1: 3 }, "failure": "" } pos (15.94336, -0.374207, 13.17163)
+CAULDRON GUARD 1 240 { "visit": "shared:cauldron_of_reincarnation:diyu_cauldron_old_survey_walk:9636296128421:1", "active": true, "started": true, "complete": false, "defeated": 0, "required": 2, "health": { 1: 3 }, "failure": "" } pos (3.052246, 0.000854, 4.750488)
+CAULDRON GUARD 1 360 { "visit": "shared:cauldron_of_reincarnation:diyu_cauldron_old_survey_walk:9636296128421:1", "active": true, "started": true, "complete": false, "defeated": 0, "required": 2, "health": { 1: 3 }, "failure": "" } pos (1.996094, 0.000854, 3.660156)
+CAULDRON GUARD 1 480 { "visit": "shared:cauldron_of_reincarnation:diyu_cauldron_old_survey_walk:9636296128421:1", "active": true, "started": true, "complete": false, "defeated": 0, "required": 2, "health": { 1: 3 }, "failure": "" } pos (0.939941, 0.000854, 2.569824)
+CAULDRON GUARD 1 600 { "visit": "shared:cauldron_of_reincarnation:diyu_cauldron_old_survey_walk:9636296128421:1", "active": true, "started": true, "complete": false, "defeated": 0, "required": 2, "health": { 1: 3 }, "failure": "" } pos (0.046387, 0.000916, 1.647949)
+CAULDRON GUARD 1 720 { "visit": "shared:cauldron_of_reincarnation:diyu_cauldron_old_survey_walk:9636296128421:1", "active": true, "started": true, "complete": false, "defeated": 0, "required": 2, "health": { 1: 3 }, "failure": "" } pos (3.88208, -0.174194, 5.607178)
+CAULDRON GUARD 1 840 { "visit": "shared:cauldron_of_reincarnation:diyu_cauldron_old_survey_walk:9636296128421:1", "active": true, "started": true, "complete": false, "defeated": 0, "required": 2, "health": { 1: 3 }, "failure": "" } pos (2.825928, 0.000854, 4.516846)
+CAULDRON GUARD 1 960 { "visit": "shared:cauldron_of_reincarnation:diyu_cauldron_old_survey_walk:9636296128421:1", "active": true, "started": true, "complete": false, "defeated": 0, "required": 2, "health": { 1: 3 }, "failure": "" } pos (1.769775, 0.000854, 3.426514)
+CAULDRON GUARD 1 1080 { "visit": "shared:cauldron_of_reincarnation:diyu_cauldron_old_survey_walk:9636296128421:1", "active": true, "started": true, "complete": false, "defeated": 0, "required": 2, "health": { 1: 3 }, "failure": "" } pos (0.713623, 0.000854, 2.336182)
+CAULDRON GUARD 1 1200 { "visit": "shared:cauldron_of_reincarnation:diyu_cauldron_old_survey_walk:9636296128421:1", "active": true, "started": true, "complete": false, "defeated": 0, "required": 2, "health": { 1: 3 }, "failure": "" } pos (0.004639, 0.056641, 1.60498)
+CAULDRON GUARD 1 1320 { "visit": "shared:cauldron_of_reincarnation:diyu_cauldron_old_survey_walk:9636296128421:1", "active": true, "started": true, "complete": false, "defeated": 0, "required": 2, "health": { 1: 3 }, "failure": "" } pos (3.655762, -0.049194, 5.373535)
+CAULDRON GUARD 1 1440 { "visit": "shared:cauldron_of_reincarnation:diyu_cauldron_old_survey_walk:9636296128421:1", "active": true, "started": true, "complete": false, "defeated": 0, "required": 2, "health": { 1: 3 }, "failure": "" } pos (2.599609, 0.000854, 4.283203)
+CAULDRON GUARD 1 1560 { "visit": "shared:cauldron_of_reincarnation:diyu_cauldron_old_survey_walk:9636296128421:1", "active": true, "started": true, "complete": false, "defeated": 0, "required": 2, "health": { 1: 3 }, "failure": "" } pos (1.543457, 0.000854, 3.192871)
+CAULDRON GUARD 1 1680 { "visit": "shared:cauldron_of_reincarnation:diyu_cauldron_old_survey_walk:9636296128421:1", "active": true, "started": true, "complete": false, "defeated": 0, "required": 2, "health": { 1: 3 }, "failure": "" } pos (0.487305, 0.000854, 2.102539)
+DOC MAIN FAIL actual right bell guardian defeated by mapped native attack
+BLOCK Stiffles goal (3010.5, 600.0, -2588.3) actual (3002.301, 600.0009, -2596.185) floor=true vel=(4.685142, 0.0, 4.505491). gone=false metadata=[&"ice_fell", &"power_next", &"dungeon_visual_lease"]
+DOC MAIN FAIL native right bell interaction range
+CAULDRON bell 1 previous 0 actual 0 opened false
+DOC MAIN FAIL actual first right bell rings correct source sequence
+BLOCK Stiffles goal (3009.0, 600.0, -2587.0) actual (3001.509, 600.0009, -2596.491) floor=true vel=(4.027102, 0.0, 5.102201). gone=false metadata=[&"ice_fell", &"power_next", &"dungeon_visual_lease"]
+DOC MAIN FAIL actual return across right bridge and dry front ring
+CAULDRON bell 2 previous 0 actual 0 opened false
+DOC MAIN FAIL actual center bell rings second source sequence

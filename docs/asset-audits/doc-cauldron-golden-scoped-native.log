@@ -1,0 +1,9 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+GOLDEN actual original native source corridor nodes 121 exact compact gate [P: (-2.1075, -0.003141, -0.937794), S: (4.215, 4.023141, 2.392794)] lower plinth 220 original visible mesh records 5
+GOLDEN gate real exact native policy PASS { "center": [-9.5, 6.79909420013428, -50.0], "embed": 0.59285066090524, "return": [-7.15000009536743, 7.11219120025635, -50.0], "yaw": 90.0 } threshold (-9.5, 7.181599, -50.0)
+GOLDEN body Stiffles native physical approach=true B front predicate=true local=(-0.002205, -0.008393, 1.351521)
+GOLDEN body Stiffles native return/central lane=true last=(-2.015492, 5.572897, -38.74263)
+GOLDEN body Larry native physical approach=true B front predicate=true local=(-0.002209, 0.005296, 1.351521)
+GOLDEN body Larry native return/central lane=true last=(-2.015491, 5.586586, -38.74263)
+GOLDEN scoped native compact gate + both body shape traversals PASS { "center": [-9.5, 6.79909420013428, -50.0], "embed": 0.59285066090524, "return": [-7.15000009536743, 7.11219120025635, -50.0], "yaw": 90.0, "threshold": [-9.5, 7.18159914016724, -50.0], "bodies": [{ "hero": "Stiffles", "ok": true, "mapped_test_body": "(0.9, 0.945, 0.9)", "approach_end": [-8.14847850799561, 7.1732063293457, -49.9977951049805], "return_end": [-2.01549196243286, 5.57289695739746, -38.7426300048828], "native_start": [-1.97433543205261, 5.49924087524414, -38.6538619995117] }, { "hero": "Larry", "ok": true, "mapped_test_body": "(1.1, 1.305001, 1.1)", "approach_end": [-8.14847850799561, 7.18689489364624, -49.9977912902832], "return_end": [-2.0154914855957, 5.586585521698, -38.7426300048828], "native_start": [-1.97433543205261, 5.49924087524414, -38.6538619995117] }] }

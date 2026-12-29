@@ -1,0 +1,193 @@
+extends SceneTree
+## Detached exact source Golden Survey Walk lateral-pocket read-only survey.
+## Not Main placement. No terrain, cart, recovery, script reward or portal.
+## Exact visible floor and actual collision floor/walls must agree.
+const GATE:="res://assets/models/dungeons/hidden_paifang/compact_paifang.gltf"
+const SCALE:=.75
+const FLOOR_MASK:=1
+const BODY_MASK:=1|8|(1<<22)
+const HERO_LANE:=1.70
+var stage:Node3D
+var cave:Node3D
+var sp:PhysicsDirectSpaceState3D
+var collision_floor:StaticBody3D
+var visible_floor:StaticBody3D
+var visual_records:Array=[]
+var shape:BoxShape3D
+var exact_points:PackedVector4Array
+var gate_base:Array[Vector3]=[]
+var gate_bounds:AABB
+var gate_scale_bounds:AABB
+var gate_meshes:Array=[]
+var cached:Dictionary={}
+var floor_diagnostics:Dictionary={}
+var failed_footing:Dictionary={}
+func _initialize()->void:run.call_deferred()
+func xz(p:Vector3)->Vector2:return Vector2(p.x,p.z)
+func corridor(at:Vector2)->Dictionary:
+ var best:=INF;var y:=0.;var c:=Vector2.ZERO;var w:=0.
+ for i in range(exact_points.size()-1):
+  var a:Vector4=exact_points[i];var b:Vector4=exact_points[i+1]
+  var va:=Vector2(a.x,a.z);var vb:=Vector2(b.x,b.z)
+  var n:=Geometry2D.get_closest_point_to_segment(at,va,vb)
+  var d:=n.distance_to(at)
+  if d>=best:continue
+  best=d;c=n
+  var t:=clampf(n.distance_to(va)/maxf(.00001,va.distance_to(vb)),0.,1.)
+  y=lerpf(a.y,b.y,t);w=lerpf(a.w,b.w,t)
+ return {"distance":best,"width":w,"y":y,"center":c}
+func counted(table:Dictionary,key:String)->void:table[key]=int(table.get(key,0))+1
+func floor_at(v:Vector2)->Dictionary:
+ if cached.has(v):return cached[v]
+ var row:=corridor(v)
+ if row.distance>row.width-.035:counted(floor_diagnostics,"outside_visible_arch");cached[v]={};return {}
+ var p:=Vector3(v.x,row.y,v.y)
+ var current:=sp.intersect_ray(PhysicsRayQueryParameters3D.create(p+Vector3.UP*1.0,p-Vector3.UP*1.0,FLOOR_MASK,[visible_floor.get_rid()]))
+ var visual:=sp.intersect_ray(PhysicsRayQueryParameters3D.create(p+Vector3.UP*1.0,p-Vector3.UP*1.0,1<<20))
+ if current.is_empty() or visual.is_empty() or current.collider!=collision_floor or visual.collider!=visible_floor:
+  counted(floor_diagnostics,"wrong/native="+str(current.get("collider"))+" visible="+str(visual.get("collider")));cached[v]={};return {}
+ if absf(current.position.y-visual.position.y)>.12 or current.normal.y<.81:
+  counted(floor_diagnostics,"delta_or_normal");cached[v]={};return {}
+ counted(floor_diagnostics,"both")
+ cached[v]=current
+ return current
+func body_clear(v:Vector3)->bool:
+ var q:=PhysicsShapeQueryParameters3D.new()
+ q.shape=shape;q.collision_mask=BODY_MASK
+ q.transform=Transform3D(Basis.IDENTITY,v+Vector3.UP*(shape.size.y*.5+.14))
+ return sp.intersect_shape(q,1).is_empty()
+func model_bounds(node:Node,tf:Transform3D)->void:
+ var here:=tf
+ if node is Node3D:here=tf*node.transform
+ if node is MeshInstance3D and node.mesh!=null:
+  gate_meshes.append([node.mesh,here])
+  var region:AABB=here*node.mesh.get_aabb()
+  gate_bounds=region if gate_meshes.size()==1 else gate_bounds.merge(region)
+ for child in node.get_children():model_bounds(child,here)
+func gather_gate()->bool:
+ var src=load(GATE) as PackedScene
+ if src==null:return false
+ var n=src.instantiate();model_bounds(n,Transform3D.IDENTITY);n.free()
+ if gate_meshes.is_empty():return false
+ gate_scale_bounds=AABB(gate_bounds.position*SCALE,gate_bounds.size*SCALE)
+ var seen:=Dictionary()
+ for pair in gate_meshes:
+  var m:Mesh=pair[0];var tf:Transform3D=pair[1]
+  for i in m.get_surface_count():
+   for vertex:Vector3 in m.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]:
+    var v:Vector3=tf*vertex
+    if v.y>gate_bounds.position.y+.065:continue
+    var key:=Vector2i(roundi(v.x*20.),roundi(v.z*20.))
+    if seen.has(key):continue
+    seen[key]=true;gate_base.append(v*SCALE)
+ return gate_base.size()>100
+func clip_poly(poly:PackedVector3Array,axis:int,plane:float,sign_:float)->PackedVector3Array:
+ var out=PackedVector3Array()
+ if poly.is_empty():return out
+ var prev=poly[-1];var pv:float=(prev[axis]-plane)*sign_
+ for pt in poly:
+  var d:float=(pt[axis]-plane)*sign_
+  if (pv>=0.)!=(d>=0.):out.append(prev.lerp(pt,pv/(pv-d)))
+  if d>=0.:out.append(pt)
+  prev=pt;pv=d
+ return out
+func triangles_hit(m:Mesh,tf:Transform3D,box:AABB)->bool:
+ for surface in m.get_surface_count():
+  var arrays=m.surface_get_arrays(surface);var vs:PackedVector3Array=arrays[Mesh.ARRAY_VERTEX]
+  var index=arrays[Mesh.ARRAY_INDEX];var count=vs.size() if index==null or index.is_empty() else index.size()
+  for k in range(0,count-2,3):
+   var a:Vector3=tf*vs[k if index==null or index.is_empty() else index[k]]
+   var b:Vector3=tf*vs[k+1 if index==null or index.is_empty() else index[k+1]]
+   var c:Vector3=tf*vs[k+2 if index==null or index.is_empty() else index[k+2]]
+   var bounds=AABB(a,Vector3.ZERO).expand(b).expand(c)
+   if not bounds.grow(.0001).intersects(box):continue
+   var poly=PackedVector3Array([a,b,c])
+   for axis in 3:
+    poly=clip_poly(poly,axis,box.position[axis],1.)
+    if poly.is_empty():break
+    poly=clip_poly(poly,axis,box.end[axis],-1.)
+    if poly.is_empty():break
+   if not poly.is_empty():return true
+ return false
+func procedural_visual_overlap(center:Vector3,basis:Basis)->bool:
+ var inv:=Transform3D(basis,center).affine_inverse()
+ var box:=gate_scale_bounds.grow(.04)
+ for row in visual_records:
+  var m:MeshInstance3D=row
+  # Original real prop bound followed by exact authored triangles. Never remove a prop. The actual
+  # original shell is separately tested as physical wall and visible floor.
+  var b:AABB=inv*m.global_transform*m.mesh.get_aabb()
+  if b.intersects(box) and triangles_hit(m.mesh,inv*m.global_transform,box):return true
+ return false
+func run()->void:
+ stage=Node3D.new();root.add_child(stage)
+ cave=load("res://scripts/golden_survey_room.gd").new().build()
+ stage.add_child(cave)
+ exact_points=cave.points
+ if exact_points.size()<60 or not gather_gate():quit(2);return
+ var kit:Node3D=cave.kit
+ var floor_visual=kit.get_node_or_null("ContinuousWalkFloor") as MeshInstance3D
+ if floor_visual==null:quit(3);return
+ for node in kit.get_children():
+  if node is StaticBody3D and node.get_child_count()==1 and node.get_child(0) is CollisionShape3D and node.get_child(0).shape is ConvexPolygonShape3D:
+   collision_floor=node
+ if not is_instance_valid(collision_floor):quit(4);return
+ # Duplicate the exact visible floor triangles onto a query-only layer,
+ # never alter or replace its original production collision support.
+ visible_floor=StaticBody3D.new();visible_floor.collision_layer=1<<20;visible_floor.collision_mask=0
+ stage.add_child(visible_floor)
+ var col:=CollisionShape3D.new();col.shape=floor_visual.mesh.create_trimesh_shape();col.shape.backface_collision=true;visible_floor.add_child(col)
+ visible_floor.global_transform=floor_visual.global_transform
+ for m:MeshInstance3D in cave.find_children("*","MeshInstance3D",true,false):
+  if m.mesh!=null and m!=floor_visual and m.name!="CleavedCavernSides":visual_records.append(m)
+ shape=BoxShape3D.new();shape.size=Vector3(1.32,1.31,1.32)
+ await physics_frame;await physics_frame
+ sp=stage.get_world_3d().direct_space_state
+ print("GOLDEN actual original native source corridor nodes ",exact_points.size()," exact compact gate ",gate_scale_bounds," lower plinth ",gate_base.size()," original visible mesh records ",visual_records.size())
+ var samples:=0;var supports:=0;var lane_clear:=0;var body_clear_count:=0;var visible_clear:=0;var candidates:Array=[]
+ for zi in range(-56*2,-37*2):
+  for xi in range(-13*2,5*2):
+   var v:=Vector2(float(xi)*.5,float(zi)*.5)
+   var row:=corridor(v)
+   if row.width<4.8 or row.distance<2.7:continue
+   var ground:=floor_at(v)
+   if ground.is_empty():continue
+   for yaw in range(0,360,15):
+    var basis:=Basis(Vector3.UP,deg_to_rad(yaw));samples+=1
+    var lo:=INF;var hi:=-INF;var clear:=true
+    for p:Vector3 in gate_base:
+     var local:=basis*p
+     var q:=v+xz(local)
+     if corridor(q).distance<HERO_LANE:counted(failed_footing,"reserved_center_lane");clear=false;break
+     var h:=floor_at(q)
+     if h.is_empty():counted(failed_footing,"visible_and_native_floor_disagree");clear=false;break
+     lo=minf(lo,h.position.y-p.y);hi=maxf(hi,h.position.y-p.y)
+     if hi-lo>.95:counted(failed_footing,"natural_footing_height");clear=false;break
+    if not clear:continue
+    supports+=1
+    # Entire projected gate enclosure and lateral route keep the center
+    # line open, not just its plinth or a gap in the source terrain.
+    for px:float in [gate_scale_bounds.position.x,gate_scale_bounds.end.x]:
+     for pz:float in [gate_scale_bounds.position.z,gate_scale_bounds.end.z]:
+      if corridor(v+xz(basis*Vector3(px,0,pz))).distance<HERO_LANE:clear=false
+    if not clear:continue
+    lane_clear+=1
+    var center:=Vector3(v.x,lo,v.y)
+    var ret:=center+basis*Vector3(0,0,2.35)
+    var ret_h:=floor_at(xz(ret))
+    if ret_h.is_empty() or not body_clear(ret_h.position):continue
+    var clearance:=BoxShape3D.new();clearance.size=gate_scale_bounds.size-Vector3(.05,.30,.05)
+    var q:=PhysicsShapeQueryParameters3D.new();q.shape=clearance;q.collision_mask=BODY_MASK
+    q.exclude=[collision_floor.get_rid()]
+    q.transform=Transform3D(basis,center+basis*gate_scale_bounds.get_center()+Vector3.UP*.15)
+    if not sp.intersect_shape(q,1).is_empty():continue
+    body_clear_count+=1
+    if procedural_visual_overlap(center,basis):continue
+    visible_clear+=1
+    candidates.append({"center":[center.x,center.y,center.z],"yaw":yaw,"return":[ret_h.position.x,ret_h.position.y,ret_h.position.z],"embed":hi-lo})
+ print("GOLDEN detached exact native no-mutation lateral scan attempts=",samples," support=",supports," lane clear=",lane_clear," native body clear=",body_clear_count," original prop bounds clear=",visible_clear)
+ print("GOLDEN floor diagnostics ",floor_diagnostics," footing rejections ",failed_footing)
+ print("GOLDEN candidate ",candidates.slice(0,15))
+ var out:=OS.get_environment("GOLDEN_SURVEY_OUTPUT")
+ if not out.is_empty():FileAccess.open(out,FileAccess.WRITE).store_string(JSON.stringify(candidates))
+ stage.queue_free();await process_frame;quit(0)

@@ -1,0 +1,14 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+CITY GUILD BLOCKS 64 connected compounds 14 accessible stairs 6
+GOLDEN_ROUTE fitted from (-192.1502, 192.7757, -777.4478) and (-211.0685, 172.0, -904.4068)
+GLOOM CHASM PASS actual Stiffles grounded original arrival platform
+GLOOM CHASM ORIGINAL WALK BLOCK Stiffles target (296.3384, -196.6918, -325.5923) actual (296.2655, -196.3201, -326.9572) collision { "collider": "/root/Main/Folk/bear_The Bear", "normal": "(-0.05427, -0.0, -0.998526)", "position": "(296.7468, -195.6933, -326.0165)" } floor true
+GLOOM CHASM FAIL actual Stiffles continuous original Chasm far ledge, bridge, main ledge and Survey Walk seam
+GLOOM CHASM FAIL actual Stiffles original Chasm return and ordinary native outward jump to arrival platform
+GLOOM CHASM PASS actual Larry grounded original arrival platform
+GLOOM CHASM ORIGINAL WALK BLOCK Larry target (297.1077, -196.5652, -326.3615) actual (297.251, -196.1798, -327.6899) collision { "collider": "/root/Main/Folk/bear_The Bear", "normal": "(0.0, 0.0, -1.0)", "position": "(296.9043, -195.6414, -326.3526)" } floor true
+GLOOM CHASM FAIL actual Larry continuous original Chasm far ledge, bridge, main ledge and Survey Walk seam
+GLOOM CHASM FAIL actual Larry original Chasm return and ordinary native outward jump to arrival platform
+GLOOM CHASM PASS original keeper and both original ordinary checkpoints unchanged
+GLOOM CHASM SUMMARY 3/7

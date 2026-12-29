@@ -1,0 +1,32 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+CITY GUILD BLOCKS 64 connected compounds 14 accessible stairs 6
+GOLDEN_ROUTE fitted from (-192.1502, 192.7757, -777.4478) and (-211.0685, 172.0, -904.4068)
+DOC MAIN PASS authentic Doc in resident Main
+DOC MAIN PASS actual native approach to authentic Doc
+DOC MAIN PASS actual personal Doc acceptance
+DOC MAIN PASS Doc acceptance is personal
+DOC MAIN PASS actual existing hidden native rails, original cavern, source floor/wall
+DOC MAIN PASS actual original unrelated Slug island keeper remains present
+BLOCK Stiffles goal (-199.6032, 159.8, -773.3564) actual (-200.0985, 159.598, -772.2157) floor=true vel=(0.0, 0.0, 0.0). gone=true metadata=[&"ice_fell"]
+CAULDRON NATIVE PUBLIC ROUTE branch=0 start=(-193.2156, 192.7757, -777.1741) tip=(-197.9616, 192.7757, -775.9552) dock=(-199.6032, 159.8, -773.3564) real final=(-200.0985, 159.598, -772.2157) grounded=true pass=false
+WEST RAIL DIAGNOSTIC FAIL original current raised public Cliffworks to secret dock approach; do not count dock-only test as legitimate route
+WEST RAIL DIAGNOSTIC PASS actual native mapped jump physically boards original secret cart
+CAULDRON authentic hidden cart tick 0 native distance 0.0 speed 0.0 passengers 1 actual hero (-198.0969, 160.4809, -772.0308) seat (-0.093811, 0.680923, 0.039093) floor true platform (0.0, 0.0, 0.0)
+CAULDRON authentic hidden cart tick 30 native distance 0.0 speed 0.0 passengers 1 actual hero (-198.0969, 160.4809, -772.0308) seat (-0.093811, 0.680923, 0.039093) floor true platform (0.0, 0.0, 0.0)
+CAULDRON authentic hidden cart tick 60 native distance 0.70083333333333 speed 2.80333333333333 passengers 1 actual hero (-198.5194, 160.4809, -771.5314) seat (-0.093872, 0.680923, -0.00766) floor true platform (-1.74904, 0.0, 2.065866)
+CAULDRON authentic hidden cart tick 90 native distance 2.85166666666667 speed 5.70333333333333 passengers 1 actual hero (-199.8775, 160.4809, -769.9264) seat (-0.093872, 0.680923, -0.055908) floor true platform (-3.622211, 0.0, 4.281444)
+CAULDRON authentic hidden cart tick 120 native distance 6.4525 speed 8.60333333333333 passengers 1 actual hero (-202.1722, 160.4809, -767.2145) seat (-0.093872, 0.680923, -0.104279) floor true platform (-5.494611, 0.0, 6.492483)
+CAULDRON authentic hidden cart tick 150 native distance 11.5033333333333 speed 11.5033333333333 passengers 1 actual hero (-205.4024, 160.4698, -763.3945) seat (-0.094116, 0.682938, -0.152588) floor true platform (-7.355416, -0.119934, 8.722688)
+CAULDRON authentic hidden cart tick 180 native distance 18.0041666666666 speed 14.4033333333333 passengers 1 actual hero (-209.542, 160.2583, -758.4489) seat (-0.095398, 0.693542, -0.200439) floor true platform (-9.13622, -0.751648, 10.99175)
+CAULDRON authentic hidden cart tick 210 native distance 25.9549999999999 speed 17.3033333333333 passengers 1 actual hero (-214.5512, 159.633, -752.3686) seat (-0.097107, 0.709198, -0.247314) floor true platform (-10.8435, -1.686401, 13.25317)
+CAULDRON authentic hidden cart tick 240 native distance 35.3417280537087 speed 19.7673284333196 passengers 1 actual hero (-220.4551, 158.6966, -745.1887) seat (-0.088318, 0.720093, -0.286926) floor true platform (-12.72969, -2.264099, 14.79574)
+CAULDRON authentic hidden cart tick 270 native distance 45.0783496978727 speed 19.1833282194549 passengers 1 actual hero (-227.2613, 157.0798, -738.4364) seat (-0.036316, 0.750641, -0.272339) floor true platform (-14.19423, -4.0448, 11.99974)
+CAULDRON AUTHENTIC CART LOST CONTACT tick=285 rail distance=49.9083748901188 speed=19.440128120418 floor=true native platform velocity=(0.0, 0.0, 0.0) cart rider count=0 travel=true hero=(-229.4908, 156.5313, -736.2363) cart=(-231.1801, 155.1664, -735.4009) seat=(0.281128, 1.364929, -1.86351) fainted=false passing=false velocity=(0.0, 0.0, 0.0)
+CAULDRON CART native collision Ground:<StaticBody3D#6193158338801> normal (0.982404, 0.007306, 0.186623) hit (-229.8778, 157.0825, -736.6744)
+WEST RAIL DIAGNOSTIC FAIL actual continuous original hidden cart ride
+WEST RAIL DIAGNOSTIC FAIL actual mapped native dismount onto authentic hidden source platform
+WEST RAIL independent actual dock-only physical transport=false
+BLOCK Stiffles goal (-209.6966, 172.34, -896.4891) actual (-210.5048, 172.6779, -900.0197) floor=true vel=(0.0, 0.0, 0.0). gone=false metadata=[&"ice_fell", &"underfoot"]
+CAULDRON NATIVE PUBLIC ROUTE branch=1 start=(-210.9568, 172.84, -903.2622) tip=(-210.7189, 172.53, -900.8238) dock=(-209.6966, 172.34, -896.4891) real final=(-210.5048, 172.6779, -900.0197) grounded=true pass=false
+DOC MAIN FAIL actual original Gloom public wharf walk reaches real secret rail dock

@@ -45,6 +45,22 @@ const APPROVED_SITES: Dictionary = {
 		"interior_bounds_local":AABB(Vector3(-40.0,-10.0,-15.0),Vector3(80.0,32.0,80.0)),
 		"aperture":Vector2(2.25,2.40),
 	},
+	# Actual original Old Survey Walk widening reached by its existing secret
+	# rail. Native source compact gate/pad + both body-shape approaches
+	# measured in detached source; complete actual Main approval pending
+	# this source candidate's campaign regression.
+	"cauldron_of_reincarnation": {
+		"site_id":"diyu_cauldron_old_survey_walk",
+		"interior_scene":"res://dungeons/cauldron_of_reincarnation.tscn",
+		"surface_gate_path":"Threshold",
+		"surface_return_path":"ReturnPad",
+		"interior_entry_path":"EntryMarker",
+		"interior_exit_path":"ExitGate",
+		"surface_world_transform":Transform3D(Basis(Vector3.UP,PI/2.),Vector3(254.5,-209.20090579986572,-224.0)),
+		"interior_world_transform":Transform3D(Basis.IDENTITY,Vector3(3000.0,600.0,-2600.0)),
+		"interior_bounds_local":AABB(Vector3(-40.0,-10.0,-15.0),Vector3(80.0,32.0,80.0)),
+		"aperture":Vector2(1.50,2.25),
+	},
 }
 
 static func has_id(id: String) -> bool:

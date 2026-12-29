@@ -1,0 +1,37 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+CAULDRON NATIVE SCOPE PASS actual native Stiffles grounded original room entry
+CAULDRON NATIVE SCOPE PASS room shared native owner identity
+CAULDRON NATIVE SCOPE PASS actual existing reviewed native guardian encounter
+CAULDRON NATIVE SCOPE PASS actual bound room encounter guard
+CAULDRON NATIVE SCOPE PASS actual native right island dry ring and bridge
+CAULDRON native island guard 1 tick=55 actual hp=4 stance=(10.16133, 0.0, 14.03413) owner=(9.260613, 0.000927, 12.9997) target=(11.9, 0.0, 14.5) gap=3.03599381446838 attack=false owner hp=3
+CAULDRON native island guard 1 tick=90 actual hp=4 stance=(9.926092, 0.0, 13.9314) owner=(10.22568, 0.000877, 13.47774) target=(11.13786, 0.123481, 15.26892) gap=2.0100724697113 attack=false owner hp=3
+CAULDRON native island guard 1 tick=180 actual hp=4 stance=(11.1111, 0.0, 14.03027) owner=(11.16704, 0.000927, 13.89271) target=(9.552251, 0.0009, 14.93027) gap=1.91939473152161 attack=false owner hp=3
+CAULDRON native island guard 1 tick=231 actual hp=3 stance=(11.18712, 0.0, 14.15526) owner=(11.00705, 0.0009, 14.42334) target=(10.17256, 0.0009, 14.60249) gap=0.85349780321121 attack=false owner hp=3
+CAULDRON native island guard 1 tick=270 actual hp=2 stance=(10.95689, 0.0, 15.00248) owner=(10.75746, 0.000984, 14.7906) target=(9.921793, 0.0009, 14.32471) gap=0.95676213502884 attack=false owner hp=3
+CAULDRON native island guard 1 tick=300 actual hp=1 stance=(10.77834, 0.0, 14.90249) owner=(10.70205, 0.000984, 14.76896) target=(9.869015, 0.0009, 14.37749) gap=0.92043793201447 attack=false owner hp=3
+CAULDRON NATIVE SCOPE PASS actual native right guardian defeated using supported quick-butt timing
+CAULDRON NATIVE SCOPE PASS actual native east physical bell range
+CAULDRON SCOPE actual mapped physical bell 1 result=bell_rung step=1
+CAULDRON NATIVE SCOPE PASS authentic mapped right bell
+CAULDRON NATIVE SCOPE PASS actual native back across original dry bridge
+CAULDRON SCOPE actual mapped physical bell 2 result=bell_rung step=2
+CAULDRON NATIVE SCOPE PASS authentic mapped center bell
+CAULDRON NATIVE SCOPE PASS actual native west island dry path
+CAULDRON native island guard 0 tick=51 actual hp=4 stance=(-10.16133, 0.0, 11.96587) owner=(-9.26062, 0.000927, 12.9997) target=(-11.9, 0.0, 11.5) gap=3.03569293022156 attack=false owner hp=3
+CAULDRON native island guard 0 tick=90 actual hp=4 stance=(-10.28539, 0.0, 12.2352) owner=(-10.07473, 0.000877, 12.97238) target=(-12.08539, 0.0009, 12.2352) gap=2.14154052734375 attack=false owner hp=3
+CAULDRON native island guard 0 tick=180 actual hp=4 stance=(-11.5465, 0.0, 13.7848) owner=(-11.52837, 0.000927, 14.07341) target=(-12.4465, 0.0009, 12.22596) gap=2.06301426887512 attack=false owner hp=3
+CAULDRON native island guard 0 tick=270 actual hp=4 stance=(-11.83264, 0.0, 14.63466) owner=(-11.79729, 0.000877, 15.23197) target=(-11.83264, 0.0009, 12.83466) gap=2.39757657051086 attack=false owner hp=2
+CAULDRON native island guard 0 tick=321 actual hp=3 stance=(-12.70011, 0.0, 13.45926) owner=(-12.17568, 0.000877, 13.41753) target=(-12.16598, 0.000874, 12.59655) gap=0.82103836536407 attack=false owner hp=2
+CAULDRON native island guard 0 tick=349 actual hp=2 stance=(-12.16598, 0.0, 13.64655) owner=(-12.23263, 0.000446, 13.40831) target=(-12.19376, 0.0009, 12.56877) gap=0.84044378995895 attack=false owner hp=2
+CAULDRON native island guard 0 tick=360 actual hp=2 stance=(-12.19376, 0.0, 13.61877) owner=(-12.21277, 0.000927, 13.51083) target=(-12.19376, 0.0009, 12.56877) gap=0.94225525856018 attack=false owner hp=2
+CAULDRON native island guard 0 tick=380 actual hp=1 stance=(-12.19376, 0.0, 13.61877) owner=(-12.21253, 0.000877, 13.33124) target=(-12.27154, 0.0009, 12.49099) gap=0.84231758117676 attack=false owner hp=2
+CAULDRON NATIVE SCOPE PASS actual native left guardian defeated using supported quick-butt timing
+CAULDRON NATIVE SCOPE PASS actual native west physical bell range
+CAULDRON SCOPE actual mapped physical bell 0 result=bell_rung step=3
+CAULDRON NATIVE SCOPE PASS authentic mapped left bell final sequence
+CAULDRON NATIVE SCOPE PASS genuine both native guardian defeats and animated physical gate
+CAULDRON NATIVE SCOPE PASS actual native dry rear-ring to original tool
+CAULDRON NATIVE SCOPE PASS actual native source tool guarded receipt signal only, no campaign inventory
+CAULDRON NATIVE SCOPE SUMMARY 17/17
