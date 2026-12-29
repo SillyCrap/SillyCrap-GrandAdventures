@@ -21,6 +21,12 @@ var device_wallet:Node
 var seal_seen=false
 var device_cancellations=0
 
+const CANONICAL_XIANHE_ID="shadow_wing_crane_xianhe"
+const DETACHED_BRIDGE_ACTOR="res://scripts/story/xianhe_native_bridge_flight_review.gd"
+var _sealed_xianhe_receipt:RefCounted
+var _sealed_xianhe_generation=-1
+var _sealed_xianhe_wallet:Node
+
 func setup_incoming_review(owner_scope:Node,ground:StaticBody3D,p:Pet,slot:int,token:RefCounted,verify:Callable,goal:=2)->bool:
  if goal<2 or goal>6 or not setup_review(owner_scope,ground,p,slot,token,verify):return false
  remaining_contacts=goal
@@ -190,7 +196,38 @@ func _clear_device()->void:
  if is_instance_valid(device_visual):device_visual.queue_free()
  device_visual=null;device_wallet=null;seal_seen=false
 
+## A genuinely completed native source may issue only an exact sealed
+## owner-generation token. Detached bridge source can bind only its own
+## actual disposable Game; explicit live Main review cannot seal live Game.
+func _receipt_scope_allowed(wallet:Node)->bool:
+ return OS.is_debug_build() and get_script()!=null and get_script().resource_path==DETACHED_BRIDGE_ACTOR and get_tree().root.get_node_or_null("Main")==null and is_instance_valid(wallet) and not wallet.is_inside_tree() and wallet!=get_tree().root.get_node_or_null("Game") and _device_owned(wallet)
+
+func _campaign_receipt_enabled()->bool:return false
+func _commit_campaign_receipt()->bool:return false
+
+func _clear_xianhe_receipt()->void:
+ _sealed_xianhe_receipt=null;_sealed_xianhe_generation=-1;_sealed_xianhe_wallet=null
+
+func sealed_xianhe_receipt_for_disposable_fixture(wallet:Node)->RefCounted:
+ return _sealed_xianhe_receipt if OS.is_debug_build() and get_script()!=null and get_script().resource_path==DETACHED_BRIDGE_ACTOR and is_instance_valid(wallet) and not wallet.is_inside_tree() and wallet!=get_tree().root.get_node_or_null("Game") and _receipt_scope_allowed(wallet) and wallet==_sealed_xianhe_wallet else null
+
+func is_xianhe_campaign_receipt_authorized(_p:Node,_token_lease:RefCounted)->bool:return false
+
+func consume_verified_xianhe_receipt(p:Node,token_lease:RefCounted,token:RefCounted,wallet:Node)->String:
+ if not active or not complete_review or not is_instance_valid(token) or token!=_sealed_xianhe_receipt or generation!=_sealed_xianhe_generation or wallet!=_sealed_xianhe_wallet or response_markers!=["connection","breath_peak","review_seal","review_finish"] or not _authority(p,token_lease) or not _device_reach(p,wallet) or not _receipt_scope_allowed(wallet):return ""
+ _clear_xianhe_receipt()
+ return CANONICAL_XIANHE_ID
+
+func _finish_xianhe_native_marker(wallet:Node)->bool:
+ if _campaign_receipt_enabled() and not _receipt_scope_allowed(wallet):return false
+ if _receipt_scope_allowed(wallet):
+  _sealed_xianhe_receipt=RefCounted.new();_sealed_xianhe_generation=generation;_sealed_xianhe_wallet=wallet
+ if _campaign_receipt_enabled() and not _commit_campaign_receipt():
+  _clear_xianhe_receipt();return false
+ return true
+
 func _cancel_device()->void:
+ _clear_xianhe_receipt()
  device_cancellations+=1;generation+=1;motion="";age=0.;marker_cursor=0;_clear_device();_pose(roles.yield.clip,float(roles.yield.duration));_refresh_receivers()
 
 func _physics_process(dt:float)->void:
@@ -222,9 +259,11 @@ func _physics_process(dt:float)->void:
     if marker=="review_seal" and is_instance_valid(device_visual):seal_seen=true
     if marker=="review_finish":
      if not seal_seen:_cancel_device();return
-     # No receipt token exists in this detached review, even at last marker.
-     complete_review=true;motion="";_clear_device();return
+     complete_review=true;motion=""
+     if not _finish_xianhe_native_marker(device_wallet):
+      complete_review=false;_cancel_device();return
+     _clear_device();return
 
 func abort_review()->void:
- _clear_device()
+ _clear_xianhe_receipt();_clear_device()
  super.abort_review()

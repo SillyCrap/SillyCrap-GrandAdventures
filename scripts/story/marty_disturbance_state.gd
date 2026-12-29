@@ -6,6 +6,7 @@ extends RefCounted
 const MARTY_ID := "marty_mcfly_temporal_drifter"
 const TRACE_ID := "niu_hu_crushing_chasm"
 const FENGXI_ID := "tusker_boar_demon_fengxi"
+const XIANHE_ID := "shadow_wing_crane_xianhe"
 const STAGE_UNACCEPTED := 0
 const STAGE_ACCEPTED := 1
 const STAGE_TRACED := 2
@@ -34,12 +35,18 @@ var _rows:Dictionary={}
 var _devices:Dictionary={}
 var _stabilized:Dictionary={}
 var _fengxi_stabilized:Dictionary={}
+var _xianhe_stabilized:Dictionary={}
 const FENGXI_ACTOR_SCRIPT="res://scripts/story/fengxi_native_tusk_contact_review.gd"
 const NIU_ACTOR_SCRIPT="res://scripts/story/niu_native_battle_review.gd"
+const XIANHE_LIVE_ACTOR_SCRIPT="res://scripts/story/xianhe_native_live_flight_actor.gd"
+const XIANHE_DETACHED_ACTOR_SCRIPT="res://scripts/story/xianhe_native_bridge_flight_review.gd"
 
 ## Same authentic guide's rotating spoken lines; selected from its closest
 ## actual visitor's host-authoritative stage, never a network request.
 static func dialogue_for(stage:int,index:int,stabilized:Array=[])->String:
+	if XIANHE_ID in stabilized:
+		var repaired=[stabilized_summary(stabilized),"Keep the Jade Chrono Talisman. We still need to investigate the remaining disturbances."]
+		return String(repaired[posmod(index,repaired.size())])
 	if TRACE_ID in stabilized and FENGXI_ID in stabilized:
 		var repaired_both=["Niuhu and Fengxi’s disturbances are stabilized. Three more disturbances remain.","Keep the Jade Chrono Talisman. We still need to investigate the other three tears."]
 		return String(repaired_both[posmod(index,repaired_both.size())])
@@ -64,13 +71,18 @@ static func valid_slot(slot:int)->bool:
 static func empty_row()->Dictionary:
 	return {"stage":STAGE_UNACCEPTED,"has_talisman":false,"stabilized_ids":[]}
 
-## Protocol12 strict private row: only the two independently bound
-## canonical native receipt IDs, in canonical order and never duplicated.
+## Protocol13 strict private row: exactly the three independently bound
+## canonical native receipt IDs, ordered Niuhu, Fengxi, Xianhe, no repeats.
 static func valid_stabilized_ids(value:Variant)->bool:
-	if not value is Array or value.size()>2:return false
+	if not value is Array or value.size()>3:return false
+	var order=[TRACE_ID,FENGXI_ID,XIANHE_ID]
+	var previous=-1
 	for id in value:
 		if not id is String:return false
-	return value.is_empty() or value==[TRACE_ID] or value==[FENGXI_ID] or value==[TRACE_ID,FENGXI_ID]
+		var index=order.find(id)
+		if index<=previous:return false
+		previous=index
+	return true
 
 static func valid_wire(value:Variant)->bool:
 	return value is Dictionary and value.size()==3 and value.has("stage") and value.stage is int and value.stage>=STAGE_UNACCEPTED and value.stage<=STAGE_REPORTED and value.has("has_talisman") and value.has_talisman is bool and value.has("stabilized_ids") and valid_stabilized_ids(value.stabilized_ids) and (value.stage>STAGE_UNACCEPTED or not value.has_talisman) and (value.stabilized_ids.is_empty() or (value.stage>STAGE_UNACCEPTED and value.has_talisman))
@@ -80,17 +92,19 @@ func row(slot:int)->Dictionary:
 	var ids:Array=[]
 	if _stabilized.get(slot,false):ids.append(TRACE_ID)
 	if _fengxi_stabilized.get(slot,false):ids.append(FENGXI_ID)
+	if _xianhe_stabilized.get(slot,false):ids.append(XIANHE_ID)
 	return {"stage":int(_rows.get(slot,STAGE_UNACCEPTED)),"has_talisman":bool(_devices.get(slot,false)),"stabilized_ids":ids}
 
 func has_stabilized_niu(slot:int)->bool:return valid_slot(slot) and bool(_stabilized.get(slot,false))
 func has_stabilized_fengxi(slot:int)->bool:return valid_slot(slot) and bool(_fengxi_stabilized.get(slot,false))
+func has_stabilized_xianhe(slot:int)->bool:return valid_slot(slot) and bool(_xianhe_stabilized.get(slot,false))
 
 func reset()->void:
-	_rows.clear();_devices.clear();_stabilized.clear();_fengxi_stabilized.clear()
+	_rows.clear();_devices.clear();_stabilized.clear();_fengxi_stabilized.clear();_xianhe_stabilized.clear()
 
 func restore_row(slot:int,value:Variant)->void:
 	if not valid_slot(slot):return
-	_rows.erase(slot);_devices.erase(slot);_stabilized.erase(slot);_fengxi_stabilized.erase(slot)
+	_rows.erase(slot);_devices.erase(slot);_stabilized.erase(slot);_fengxi_stabilized.erase(slot);_xianhe_stabilized.erase(slot)
 	# JSON numbers arrive as floats; retain backward compatible old
 	# one/two key saves. Unknown keys are not authoritative receipts.
 	if not value is Dictionary or value.size() not in [1,2,3] or not value.has("stage"):return
@@ -111,6 +125,7 @@ func restore_row(slot:int,value:Variant)->void:
 			if valid_stabilized_ids(saved_ids):
 				if TRACE_ID in saved_ids:_stabilized[slot]=true
 				if FENGXI_ID in saved_ids:_fengxi_stabilized[slot]=true
+				if XIANHE_ID in saved_ids:_xianhe_stabilized[slot]=true
 
 ## No ID/seat supplied by a caller or client. The exact actual verified
 ## native source actor consumes the single opaque completed-marker token.
@@ -177,7 +192,45 @@ func record_verified_fengxi_disposable_fixture(game:Node,actor:Node,owner:Node,l
 	if not is_instance_valid(actor) or not actor.is_inside_tree() or actor.get_tree().root.get_node_or_null("Game")==game:return false
 	return _record_fengxi_actor_receipt(game,actor,owner,lease,token)
 
+## Separate Xianhe canonical native final-marker receipt. No caller-provided
+## ID or slot. Current actual Main explicit review may never mint live Game.
+func _record_xianhe_actor_receipt(game:Node,actor:Node,owner:Node,lease:RefCounted,token:RefCounted)->bool:
+	if not is_instance_valid(actor) or not actor.is_inside_tree() or actor.get_script()==null or not is_instance_valid(owner) or not is_instance_valid(token) or not is_instance_valid(lease):return false
+	if not is_instance_valid(game) or game.get_script()==null or game.get_script().resource_path!="res://scripts/game.gd" or game.marty_disturbance!=self:return false
+	var actor_path:String=actor.get_script().resource_path
+	var live_game=actor.get_tree().root.get_node_or_null("Game")
+	if game==live_game:
+		var site=load("res://scripts/story/xianhe_bridge_counterpart_review.gd")
+		if actor_path!=XIANHE_LIVE_ACTOR_SCRIPT or site==null or not site.CAMPAIGN_MOUNT_READY or not actor.is_xianhe_campaign_receipt_authorized(owner,lease):return false
+	elif actor_path!=XIANHE_DETACHED_ACTOR_SCRIPT or not OS.is_debug_build() or game.is_inside_tree() or actor.get_tree().root.get_node_or_null("Main")!=null:return false
+	var slot:int=actor.owner_slot
+	if not valid_slot(slot) or has_stabilized_xianhe(slot) or row(slot).stage==STAGE_UNACCEPTED or not row(slot).has_talisman:return false
+	if actor.consume_verified_xianhe_receipt(owner,lease,token,game)!=XIANHE_ID:return false
+	_xianhe_stabilized[slot]=true
+	return true
+
+func record_verified_xianhe(actor:Node,owner:Node,lease:RefCounted,token:RefCounted)->bool:
+	var site=load("res://scripts/story/xianhe_bridge_counterpart_review.gd")
+	if site==null or not site.CAMPAIGN_MOUNT_READY or not is_instance_valid(actor) or not actor.is_inside_tree():return false
+	var game=actor.get_tree().root.get_node_or_null("Game")
+	if not is_instance_valid(game) or game.marty_disturbance!=self:return false
+	return _record_xianhe_actor_receipt(game,actor,owner,lease,token)
+
+func record_verified_xianhe_disposable_fixture(game:Node,actor:Node,owner:Node,lease:RefCounted,token:RefCounted)->bool:
+	if not OS.is_debug_build() or not is_instance_valid(game) or game.is_inside_tree() or game.get_script()==null or game.get_script().resource_path!="res://scripts/game.gd" or game.marty_disturbance!=self:return false
+	if not is_instance_valid(actor) or not actor.is_inside_tree() or actor.get_tree().root.get_node_or_null("Game")==game:return false
+	return _record_xianhe_actor_receipt(game,actor,owner,lease,token)
+
 static func stabilized_summary(ids:Array)->String:
+	if XIANHE_ID in ids:
+		if not valid_stabilized_ids(ids):return "No beast has been stabilized yet."
+		var names:Array[String]=[]
+		if TRACE_ID in ids:names.append("Niuhu")
+		if FENGXI_ID in ids:names.append("Fengxi")
+		names.append("Xianhe")
+		var title=names[0] if names.size()==1 else " and ".join(names) if names.size()==2 else "%s, %s and %s"%[names[0],names[1],names[2]]
+		var remaining=["Zero","One","Two","Three","Four","Five"][5-names.size()]
+		return "%s stabilized. %s disturbances remain."%[title,remaining]
 	if TRACE_ID in ids and FENGXI_ID in ids:return "Niuhu and Fengxi stabilized. Three disturbances remain."
 	if TRACE_ID in ids:return "Niuhu stabilized. Four disturbances remain."
 	if FENGXI_ID in ids:return "Fengxi stabilized. Four disturbances remain."
@@ -220,7 +273,10 @@ static func journal_rows(value:Variant)->Array:
 			detail="Residue reported to Marty. The disturbance is not repaired: creature stabilization remains ahead."
 	if not value.has_talisman:detail="Return to Marty for your Jade Chrono Talisman. "+detail
 	var sites="Huli Jing — Monk; Niuhu — original Lantern Town spawn; Yang Yanguai — Belton's Iron; Fengxi — Three Lantern City; Xianhe — Bridge."
-	if TRACE_ID in value.stabilized_ids and FENGXI_ID in value.stabilized_ids:
+	if XIANHE_ID in value.stabilized_ids:
+		detail=stabilized_summary(value.stabilized_ids)+" Keep the Jade Chrono Talisman."
+		sites+=" "+stabilized_summary(value.stabilized_ids)
+	elif TRACE_ID in value.stabilized_ids and FENGXI_ID in value.stabilized_ids:
 		detail="Niuhu and Fengxi’s disturbances are stabilized. Three disturbances remain; keep the Jade Chrono Talisman."
 		sites+=" Niuhu and Fengxi stabilized. The other three are unresolved."
 	elif TRACE_ID in value.stabilized_ids:

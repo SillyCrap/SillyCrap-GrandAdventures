@@ -4,6 +4,8 @@ extends "res://scripts/story/xianhe_native_bridge_flight_review.gd"
 const RUNTIME="res://scripts/story/xianhe_native_live_battle_review.gd"
 var live:Node
 var last_setup_failure=""
+var campaign_authorized=false
+var awarded=false
 
 func _scope_allowed(owner_scope:Node)->bool:
  return OS.is_debug_build() and is_inside_tree() and is_instance_valid(live) and live.get_script()!=null and live.get_script().resource_path==RUNTIME and live.actor==self and is_instance_valid(owner_scope) and get_parent()==owner_scope and owner_scope==live.visit.room and bridge_scene==owner_scope
@@ -40,6 +42,18 @@ func _allow_initial_inventory_device(p:Pet,wallet:Node)->bool:
  if not _authority(p,lease) or not _device_owned(wallet) or not is_instance_valid(live.main):return false
  var menu=live.main.menu_for(owner_slot)
  return is_instance_valid(menu) and menu.main==live.main and menu.by_slot==owner_slot and menu.page=="inventory" and menu.is_open()
+
+# Explicit live review never seals the actual Game. Campaign authority
+# can only be established by a later real public source gate and actual
+# native owner mount. These checks remain false in current source.
+func _campaign_receipt_enabled()->bool:return campaign_authorized
+func _receipt_scope_allowed(wallet:Node)->bool:
+ return campaign_authorized and is_instance_valid(bridge_scene) and bridge_scene.CAMPAIGN_MOUNT_READY and is_instance_valid(live) and live.visit._campaign_visit() and wallet==get_tree().root.get_node_or_null("Game") and _device_owned(wallet)
+func is_xianhe_campaign_receipt_authorized(p:Node,token_lease:RefCounted)->bool:
+ return campaign_authorized and is_instance_valid(bridge_scene) and bridge_scene.CAMPAIGN_MOUNT_READY and active and not awarded and complete_review and _authority(p,token_lease) and _sealed_xianhe_wallet==get_tree().root.get_node_or_null("Game") and _device_reach(owner_pet,_sealed_xianhe_wallet)
+func _commit_campaign_receipt()->bool:
+ if not is_xianhe_campaign_receipt_authorized(owner_pet,lease) or not Game.marty_disturbance.record_verified_xianhe(self,owner_pet,lease,_sealed_xianhe_receipt):return false
+ awarded=true;Game.wallet_changed.emit(owner_slot);return true
 
 func face_native_attack(p:Pet,role:String)->bool:
  if not _authority(p,lease) or motion!="" or role not in ["beak","wing"]:return false

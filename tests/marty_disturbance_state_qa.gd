@@ -23,7 +23,7 @@ func run()->void:
  check(s.row(3).stage==3 and not s.row(3).has_talisman and STATE.journal_rows(s.row(3))[0].detail.contains("Return to Marty"),"legacy accepted save retains stage, requires actual Marty")
  check(s.give_talisman_at_marty(3) and not s.give_talisman_at_marty(3) and s.row(3).has_talisman and not s.row(2).has_talisman,"legacy authentic issue only once and own seat")
  check(not s.give_talisman_at_marty(2),"unaccepted seat cannot receive legacy issue")
- check(not STATE.valid_wire({"stage":0,"has_talisman":true}) and not STATE.valid_wire({"stage":1}) and not STATE.valid_wire({"stage":1,"has_talisman":1}),"strict protocol12 rejects old rows, unearned and numeric bool")
+ check(not STATE.valid_wire({"stage":0,"has_talisman":true}) and not STATE.valid_wire({"stage":1}) and not STATE.valid_wire({"stage":1,"has_talisman":1}),"strict protocol13 rejects old rows, unearned and numeric bool")
  var saved:Dictionary=JSON.parse_string(JSON.stringify(s.row(1)))
  s.reset();s.restore_row(1,saved)
  check(s.row(1).stage==3 and s.row(1).has_talisman and s.row(2).stage==0,"JSON integral float save restores only owner")
@@ -50,17 +50,37 @@ func run()->void:
  check(s.has_stabilized_niu(2) and not s.has_stabilized_niu(1) and not s.has_stabilized_niu(3),"valid personal saved receipt restores exact owner only")
  check(STATE.journal_rows(s.row(2))[0].detail.contains("Four disturbances remain") and STATE.journal_rows(s.row(2))[0].status=="Active","personal first beast stabilization leaves other four active")
  var both=[STATE.TRACE_ID,STATE.FENGXI_ID]
- check(STATE.valid_wire({"stage":2,"has_talisman":true,"stabilized_ids":both}) and STATE.valid_wire({"stage":1,"has_talisman":true,"stabilized_ids":[STATE.FENGXI_ID]}),"strict protocol12 accepts only canonical ordered both or sole Fengxi receipt")
+ check(STATE.valid_wire({"stage":2,"has_talisman":true,"stabilized_ids":both}) and STATE.valid_wire({"stage":1,"has_talisman":true,"stabilized_ids":[STATE.FENGXI_ID]}),"strict protocol13 preserves canonical earlier ordered both or sole Fengxi receipt")
  for bad_ids in [[STATE.FENGXI_ID,STATE.TRACE_ID],[STATE.FENGXI_ID,STATE.FENGXI_ID],[STATE.TRACE_ID,STATE.FENGXI_ID,"phantom_blizzard_fox"]]:
-  check(not STATE.valid_stabilized_ids(bad_ids),"strict protocol12 rejects order/duplicate/unresolved ID "+str(bad_ids))
+  check(not STATE.valid_stabilized_ids(bad_ids),"strict protocol13 rejects order/duplicate/unresolved ID "+str(bad_ids))
  s.restore_row(3,{"stage":1,"has_talisman":true,"stabilized_ids":[STATE.FENGXI_ID]})
  check(s.has_stabilized_fengxi(3) and not s.has_stabilized_niu(3) and s.has_stabilized_niu(2) and not s.has_stabilized_fengxi(2),"separate saved personal canonical Niuhu versus Fengxi receipt")
  s.restore_row(4,JSON.parse_string(JSON.stringify({"stage":2,"has_talisman":true,"stabilized_ids":both})))
  check(s.row(4).stabilized_ids==both and STATE.journal_rows(s.row(4))[0].detail.contains("Three disturbances remain") and s.row(4).has_talisman,"actual both personal canonical saved IDs and dynamic remaining journal")
+ var all=[STATE.TRACE_ID,STATE.FENGXI_ID,STATE.XIANHE_ID]
+ for ids in [[],[STATE.TRACE_ID],[STATE.FENGXI_ID],[STATE.XIANHE_ID],both,[STATE.TRACE_ID,STATE.XIANHE_ID],[STATE.FENGXI_ID,STATE.XIANHE_ID],all]:
+  check(STATE.valid_wire({"stage":1,"has_talisman":true,"stabilized_ids":ids}),"strict canonical protocol13 subset "+str(ids))
+ for ids in [[STATE.XIANHE_ID,STATE.TRACE_ID],[STATE.XIANHE_ID,STATE.FENGXI_ID],[STATE.TRACE_ID,STATE.XIANHE_ID,STATE.FENGXI_ID],[STATE.XIANHE_ID,STATE.XIANHE_ID],all+[STATE.XIANHE_ID],[STATE.TRACE_ID,STATE.FENGXI_ID,"phantom_blizzard_fox"]]:
+  var forged={"stage":2,"has_talisman":true,"stabilized_ids":ids}
+  check(not STATE.valid_wire(forged),"strict wire refuses out-of-order/duplicate/unresolved Xianhe IDs "+str(ids))
+  s.restore_row(5,forged)
+  check(s.row(5).has_talisman and s.row(5).stage==2 and s.row(5).stabilized_ids.is_empty(),"malformed disk preserves old valid quest/device only")
+ s.restore_row(5,JSON.parse_string(JSON.stringify({"stage":1,"has_talisman":true,"stabilized_ids":[STATE.XIANHE_ID]})))
+ check(s.has_stabilized_xianhe(5) and not s.has_stabilized_niu(5) and not s.has_stabilized_fengxi(5) and not s.has_stabilized_xianhe(2) and s.row(4).stabilized_ids==both,"new sole canonical receipt remains exact personal seat; old both retained")
+ s.restore_row(5,JSON.parse_string(JSON.stringify({"stage":3,"has_talisman":true,"stabilized_ids":all})))
+ check(s.row(5).stabilized_ids==all and s.row(5).has_talisman and STATE.journal_rows(s.row(5))[0].detail.contains("Two disturbances remain") and STATE.dialogue_for(3,0,all).contains("Xianhe"),"all three durable canonical IDs restore, retained device and two other unresolved")
+ check(not STATE.valid_wire({"stage":0,"has_talisman":true,"stabilized_ids":[STATE.XIANHE_ID]}) and not STATE.valid_wire({"stage":1,"has_talisman":false,"stabilized_ids":[STATE.XIANHE_ID]}),"new canonical receipt still requires accepted personal device")
+ check(not s.record_verified_xianhe(null,null,null,null) and not s.record_verified_xianhe_disposable_fixture(null,null,null,null,null),"current gate and nonexistent verified owner/actor/lease cannot mint live or detached receipt")
  var rr=s.row(2);rr.stabilized_ids.clear()
  check(s.has_stabilized_niu(2),"returned stabilized list cannot mutate actual durable row")
  var r:=s.row(1);r.stage=3
  check(s.row(1).stage==0,"returned dictionary not mutable storage")
  check(STATE.dialogue_for(0,0).contains("Five creatures") and STATE.dialogue_for(2,0).contains("Press Interact") and STATE.dialogue_for(3,0).contains("stabilize"),"quest-specific Marty dialogue")
  print("MARTY STATE SUMMARY ",passed,"/",passed+failed)
+ s=null
+ var fx=root.get_node_or_null("Sfx")
+ if is_instance_valid(fx):
+  for child in fx.get_children():
+   if child is AudioStreamPlayer or child is AudioStreamPlayer3D:child.stop();child.stream=null
+ for i in 20:await process_frame
  quit(1 if failed else 0)

@@ -89,6 +89,13 @@ func run()->void:
  check(beast.complete_review and beast.response_markers==["connection","breath_peak","review_seal","review_finish"] and g.marty_disturbance.row(1)==marty_baseline,"actual authored final native device marker, no persistent receipt")
  print("XIANHE LIVE ACTUAL DEVICE RESULT ",beast.motion," markers ",beast.response_markers," complete ",beast.complete_review," cancellations ",beast.device_cancellations," owner menu ",p.menu_input_blocked)
  if not beast.complete_review:await finish_main();return
+ # Actual live Main explicit review may never mint a live or detached
+ # receipt even after every genuine native source final marker.
+ var disposable=load("res://scripts/game.gd").new()
+ disposable.marty_disturbance.restore_row(1,{"stage":1,"has_talisman":true})
+ check(not beast.campaign_authorized and not beast.awarded and beast.sealed_xianhe_receipt_for_disposable_fixture(g)==null and beast.sealed_xianhe_receipt_for_disposable_fixture(disposable)==null and not beast.is_xianhe_campaign_receipt_authorized(p,live.lease),"actual genuine completed live review never produces a live or detached opaque receipt")
+ check(not g.marty_disturbance.record_verified_xianhe(beast,p,live.lease,RefCounted.new()) and not disposable.marty_disturbance.record_verified_xianhe_disposable_fixture(disposable,beast,p,live.lease,RefCounted.new()) and not g.marty_disturbance.has_stabilized_xianhe(1),"actual live and detached wallets refuse fabricated token from genuine completed explicit Main review")
+ disposable.free()
  check(not beast.use_talisman_review(p,live.lease,g),"actual complete review refuses duplicate device")
  var mirror_src:Vector3=site.active.mirror_origin
  check(await actual_native_return(p,site,mirror_src),"actual mapped native owner walks original copied bridge back to tear")
