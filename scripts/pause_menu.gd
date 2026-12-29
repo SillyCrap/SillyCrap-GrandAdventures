@@ -117,6 +117,7 @@ const JUI_CONVERSION := preload("res://scripts/jui_conversion_runtime.gd")
 const JUI_STATE := preload("res://scripts/jui_conversion_state.gd")
 var _jui_buttons:Dictionary={}
 var _jui_tool_buttons:Dictionary={}
+var _doc_quest_button:Button
 var _jui_tools_note:Label
 var _jui_note:Label
 var _jui_local_result:=""
@@ -1455,6 +1456,9 @@ func _inventory_page() -> Control:
 	col.add_child(_jui_note)
 	_jui_tools_note=ADVENTURE.note("No dungeon tools carried.",16,ADVENTURE.DIM)
 	col.add_child(_jui_tools_note)
+	_doc_quest_button=_button("Accept Doc’s dungeon quest",col,_jui_action.bind("","accept_doc"))
+	_doc_quest_button.name="AcceptDocDungeonQuest"
+	ADVENTURE.button_style(_doc_quest_button,ADVENTURE.VIOLET);_doc_quest_button.hide()
 	for tool:String in JUI_STATE.TOOLS.TOOLS:
 		var delivery:=_button("Give Doc • "+JUI_STATE.TOOLS.TOOLS[tool].name,col,_jui_action.bind(tool,"deliver"))
 		delivery.name="Jui_Deliver_"+tool;delivery.add_theme_font_size_override("font_size",18)
@@ -1556,7 +1560,7 @@ func _link_inventory_practice_controls() -> void:
 	if not is_instance_valid(tarot_album) or not is_instance_valid(tarot_album.flip_button):return
 	var controls: Array[Control]=[tarot_album.flip_button]
 	var candidates:Array=[dev_tarot_activate,dev_beast_choice,dev_beast_activate,dev_capture_demo,dev_test_restart,dev_test_return,_fragment_use,_fragment_stop]
-	candidates.append_array(_jui_tool_buttons.values());candidates.append_array(_jui_buttons.values());candidates.append_array(_counter_buttons);candidates.append_array(_wardrobe_buttons.values());candidates.append(_inventory_back)
+	candidates.append(_doc_quest_button);candidates.append_array(_jui_tool_buttons.values());candidates.append_array(_jui_buttons.values());candidates.append_array(_counter_buttons);candidates.append_array(_wardrobe_buttons.values());candidates.append(_inventory_back)
 	for button: Control in candidates:
 		if is_instance_valid(button) and button.visible and (not button is BaseButton or not button.disabled):controls.append(button)
 	for i in controls.size()-1:_link_vertical(controls[i],controls[i+1])
@@ -1581,6 +1585,9 @@ func _jui_refresh()->void:
 	if pending:note+=" Awaiting host…"
 	elif not result.is_empty():note+=" "+{"ok":"Done.","unavailable":"Unavailable.","locked":"Dungeon component required.","too_far":"Move closer to Doc.","need_berries":"Collect ten berries.","no_charge":"No charge available.","busy":"Cannot use right now."}.get(result,"")
 	_jui_note.text=note
+	if is_instance_valid(_doc_quest_button):
+		_doc_quest_button.visible=near and not row.doc_quest
+		_doc_quest_button.disabled=not ready or pending
 	var statuses:Array[String]=[]
 	for tool:String in JUI_STATE.TOOLS.TOOLS:
 		var status:String=row.tools.get(tool,"")
@@ -1600,7 +1607,7 @@ func _jui_refresh()->void:
 		equip.text=("Remove • " if equipped==kind else "Equip • ")+JUI_STATE.LABELS[kind]+" (%d)"%count
 		equip.disabled=not ready or pending or count<=0
 		equip.visible=count>0
-	if remembered_focus in (_jui_buttons.values()+_jui_tool_buttons.values()) and (not remembered_focus.visible or remembered_focus.disabled):
+	if remembered_focus in (_jui_buttons.values()+_jui_tool_buttons.values()+[_doc_quest_button]) and (not remembered_focus.visible or remembered_focus.disabled):
 		remembered_focus=_inventory_back
 		if visible and page=="inventory" and not main.local_split_menu_mode():remembered_focus.grab_focus.call_deferred()
 
@@ -1794,6 +1801,10 @@ func _journal_page() -> Control:
 	_quest_cards.opening=ADVENTURE.card(main_group,"quest","Opening chapter",ADVENTURE.HONEY)
 	_quest_cards.opening.panel.hide()
 	_quest_cards.story=ADVENTURE.card(main_group,"map","The lost honey",ADVENTURE.HONEY,"Find the torn map fragments.","0 / 3")
+	_quest_cards.doc=ADVENTURE.card(main_group,"dungeon","Doc’s lost technology",ADVENTURE.VIOLET)
+	_quest_cards.doc.panel.hide()
+	_quest_cards.marty=ADVENTURE.card(main_group,"quest","Marty’s dimensional disturbance",ADVENTURE.TEAL)
+	_quest_cards.marty.panel.hide()
 	var side_group:=VBoxContainer.new()
 	side_group.add_theme_constant_override("separation",7)
 	col.add_child(side_group);_journal_groups.side=side_group
@@ -1915,6 +1926,20 @@ func _refresh_adventure() -> void:
 		if chosen=="story": objective+=" • Compass active"
 		elif saved=="story": objective+=" • Guide waiting"
 		ADVENTURE.update(_quest_cards.story,objective,status)
+		var doc_view:=_jui_projection()
+		var doc_row:Dictionary=doc_view[0] if JUI_CONVERSION.valid_view(doc_view) else JUI_STATE.empty_row()
+		_quest_cards.doc.panel.visible=doc_row.doc_quest or not doc_row.tools.is_empty()
+		if _quest_cards.doc.panel.visible:
+			var doc_line:=preload("res://scripts/dungeons/doc_quest_journal.gd").summarize(doc_row,guest or (is_instance_valid(main.net) and main.net.mode!=0))
+			ADVENTURE.update(_quest_cards.doc,doc_line.detail,doc_line.status)
+		var marty_rows:Array=JUI_CONVERSION.MARTY_STATE.journal_rows(doc_view[2]) if JUI_CONVERSION.valid_view(doc_view) else []
+		_quest_cards.marty.panel.visible=not marty_rows.is_empty()
+		if _quest_cards.marty.panel.visible:
+			var mr:Dictionary=marty_rows[0]
+			_quest_cards.marty.heading.text=mr.title
+			var details:Array[String]=[]
+			for quest:Dictionary in marty_rows:details.append(quest.detail)
+			ADVENTURE.update(_quest_cards.marty,"\n".join(details),mr.status)
 		for id in ADVENTURE.SIDE_JOB_IDS+["rocco"]: _quest_cards[id].panel.hide()
 		_quest_empty.visible=snap.jobs.is_empty()
 		_quest_empty.text="No accepted side jobs. Talk to villagers as you explore."

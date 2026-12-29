@@ -26,6 +26,7 @@ var rare_gold := preload("res://scripts/rare_gold_state.gd").new()
 var opening_chapter := preload("res://scripts/opening_chapter_state.gd").new()
 var mansion_entry := preload("res://scripts/story/mansion_entry_state.gd").new()
 var jui_conversions := preload("res://scripts/jui_conversion_state.gd").new()
+var marty_disturbance := preload("res://scripts/story/marty_disturbance_state.gd").new()
 var _gold_by_seat: Dictionary = {}
 var _honey_by_seat: Dictionary = {}
 var _finite_pot_receipts: Dictionary = {}
@@ -117,6 +118,7 @@ func reset() -> void:
 	opening_chapter.reset()
 	mansion_entry.reset()
 	jui_conversions.reset()
+	marty_disturbance.reset()
 	checkpoint = CHECKPOINT_DEFAULT
 	_seat_checkpoints.clear()
 	_checkpoint_site_pads.clear()
@@ -221,12 +223,15 @@ func wallet_save(credit: Dictionary = {}) -> Dictionary:
 		result[str(slot)] = {"gold":gold_for(slot),"honey":honey_for(slot)+int(credit.get(slot,0))}
 		var jui_row:Dictionary=jui_conversions.row(slot)
 		if jui_row!=jui_conversions.empty_row():result[str(slot)]["jui"]=jui_row
+		var marty_row:Dictionary=marty_disturbance.row(slot)
+		if marty_row!=marty_disturbance.empty_row():result[str(slot)]["marty_disturbance"]=marty_row
 	return result
 
 func restore_wallets(data: Variant, legacy_gold: int = 0, legacy_honey: int = 0) -> void:
 	_gold_by_seat.clear()
 	_honey_by_seat.clear()
 	jui_conversions.reset()
+	marty_disturbance.reset()
 	if data is Dictionary:
 		for slot in range(1,CHECKPOINT_PADS.size()+1):
 			var row: Variant = data.get(str(slot),{})
@@ -234,6 +239,7 @@ func restore_wallets(data: Variant, legacy_gold: int = 0, legacy_honey: int = 0)
 				_gold_by_seat[slot] = _safe_wallet_count(row.get("gold",0))
 				_honey_by_seat[slot] = _safe_wallet_count(row.get("honey",0))
 				jui_conversions.restore_row(slot,row.get("jui"))
+				marty_disturbance.restore_row(slot,row.get("marty_disturbance"))
 	else:
 		_gold_by_seat[1] = maxi(0,legacy_gold)
 		_honey_by_seat[1] = maxi(0,legacy_honey)

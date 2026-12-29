@@ -37,14 +37,19 @@ func _jui_inventory_request(_serial:int,_kind:String,_action:String)->void:pass
 with tempfile.TemporaryDirectory(prefix="jui-protocol-qa-") as td:
     work=Path(td)/"project"
     shutil.copytree(here/"fixture",work)
-    (work/"scripts/new_net.gd").write_text(generate())
+    new=generate()
+    (work/"scripts/new_net.gd").write_text(new)
+    # Reuse exact unchanged admission/auth methods with previous v8 token.
+    assert "const PROTO := 9" in new
+    (work/"scripts/v8_net.gd").write_text(new.replace("const PROTO := 9","const PROTO := 8"))
     env=os.environ.copy()
     for setting,name in (("XDG_CONFIG_HOME","config"),("XDG_CACHE_HOME","cache"),("XDG_DATA_HOME","data")):
         p=Path(td)/name;p.mkdir();env[setting]=str(p)
     common=[godot,"--headless","--path",str(work),"--script","tests/protocol_qa.gd","--"]
     cases=[("newhost","newguest","accept"),("newhost","oldguest","reject"),
            ("oldhost","newguest","reject"),("newstreamhost","newstreamguest","accept"),
-           ("newstreamhost","oldguest","reject")]
+           ("newstreamhost","oldguest","reject"),
+           ("newhost","v8guest","reject"),("v8host","newguest","reject")]
     for h,g,expected in cases:
         print(f"\nQA {h} / {g}: {expected}",flush=True)
         host=subprocess.Popen(common+[h,expected],env=env)

@@ -28,7 +28,7 @@ func run()->void:
 	var saved=g.wallet_save()
 	g.restore_wallets(JSON.parse_string(JSON.stringify(saved)))
 	check(g.jui_conversions.row(1)==saved["1"].jui and g.jui_conversions.row(2)==saved["2"].jui,"exact Game wallet JSON preserves both carried/delivered")
-	check(STATE.valid_wire(g.jui_conversions.row(1)),"canonical five-field private wire validated")
+	check(STATE.valid_wire(g.jui_conversions.row(1)),"canonical six-field private wire validated")
 	var bad=g.jui_conversions.row(1);bad.tools["arbitrary"]="delivered"
 	check(not STATE.valid_wire(bad),"unknown tool wire rejected")
 	var legacy={"berries":4,"parts":{},"converted":{},"equipped":""}

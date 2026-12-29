@@ -2,8 +2,8 @@
 
 **Owner direction (Dec 28, 20:29–20:31 CST):** Professor Chan (Doc) wants the cool technology from the five separate dungeon quests; Marty wants to fix the dimensional disturbance and owns the independent dimension-beast quests. Work on these two quest tracks after SillyPad, then the initial Queen Bee cutscene with expressive anime cutouts, dramatic timing and original fun sound effects. Keep actual story, immediate post-fight trigger, and no narrator chatter over dialogue. See [quest ownership and implementation handoff](docs/DOC_MARTY_QUEST_HANDOFF_DEC28.md).
 
-- **DOC-DUNGEONS · In progress (Dot):** integrate actual five-room campaign, authentic Doc technology request, physical tool recovery/delivery and per-seat save/LAN.
-- **MARTY-DISTURBANCE · In progress (Dot):** independent authentic Marty request for repairing the dimensional disturbance; real verified beast encounters and progress, no Tarot substitution.
+- **DOC-DUNGEONS · In progress (Dot):** authentic Doc acceptance, personal journal/wallet and scoped protocol9 passed; actual room entry/reward/delivery and connected sites remain pending.
+- **MARTY-DISTURBANCE · In progress (Dot):** authentic Marty acceptance and personal quest ledger integrated; actual field route, capture device and beast stabilization remain gated until proved.
 - **QUEEN-ANIME-INTRO · Queued (after both):** dramatic anime cutouts and original SFX, preserve existing story/trigger and dialogue timing.
 
 This is the shared handoff for humans and coding assistants. It tracks what is open, what has evidence, and what can safely be picked up next. Keep it on `main` so work on separate branches doesn't create separate backlogs. Use the [concept-art scorecard](https://github.com/SillyCrap/SillyCrap-GrandAdventures/blob/dot/post-preview23-fixes/docs/world-area-fidelity.md) for area grades and detailed art notes, not as a second queue.

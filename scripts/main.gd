@@ -604,6 +604,7 @@ func _ready() -> void:
 	MOBILE_STARTUP_GUARD.mark("Creating town residents")
 	folk = Folk.new().setup(self)                                    # everybody else on the mountain
 	add_child(folk)
+	add_child(preload("res://scripts/story/marty_disturbance_runtime.gd").new().setup(self))
 	quests = Quests.new().setup(self)                                # odd jobs for gold (scripts/quests.gd)
 	add_child(quests)
 	story = Story.new().setup(self)                                  # the map, the cave, the bear

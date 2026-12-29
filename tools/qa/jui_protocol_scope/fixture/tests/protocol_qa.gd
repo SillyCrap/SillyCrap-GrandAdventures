@@ -77,7 +77,7 @@ func run()->void:
 	role=args[0];expectation=args[1]
 	root.add_child(main);main.make_seat(1)
 	main.streamed=role=="newstreamhost"
-	var version="new" if role.begins_with("new") else "old"
+	var version="new" if role.begins_with("new") else ("v8" if role.begins_with("v8") else "old")
 	net=load("res://scripts/"+version+"_net.gd").new()
 	net.name="NetCoop";net.main=main;main.add_child(net)
 	if role.ends_with("host"):
@@ -95,11 +95,11 @@ func run()->void:
 	if role.ends_with("host"):
 		if expectation=="accept":
 			check(main.admitted==1 and net.guests.size()==1,"same protocol host admits exactly one real seat")
-			if role.begins_with("new"):check(net._protocol_verified.size()==1,"admission occurs only after exact token")
+			if not role.begins_with("old"):check(net._protocol_verified.size()==1,"admission occurs only after exact token")
 			if main.streamed:check(main.reservations==1 and main.waiting.is_empty(),"stream reservation gate and delayed real admission path")
 			await create_timer(.6).timeout
 		else:
-			if role.begins_with("new"):
+			if not role.begins_with("old"):
 				check(main.admitted==0 and net.guests.is_empty() and main.player(2)==null,"new host never allocates old remote seat")
 				if main.streamed:check(main.reservations==0 and net._pending_stream_guests.is_empty(),"old guest never reserves streamed checkpoint")
 			else:
@@ -108,7 +108,7 @@ func run()->void:
 	else:
 		if expectation=="accept":
 			check(net.is_guest() and main.became_guest==1 and net.my_slot==2,"same protocol received actual welcome")
-			if role.begins_with("new"):check(net._protocol_verified.has(1),"guest verified host token")
+			if not role.begins_with("old"):check(net._protocol_verified.has(1),"guest verified host token")
 			if role=="newstreamguest":check(net._stream_prepare_extended,"actual preparing stream welcome extends verified guest deadline")
 			await create_timer(.8).timeout
 		else:

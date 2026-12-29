@@ -3,13 +3,14 @@ extends RefCounted
 ## authentic mansion actor is the interaction anchor; his visual/AI is untouched.
 const STATE := preload("res://scripts/jui_conversion_state.gd")
 const PLAN := preload("res://scripts/rider_waite_guide_plan.gd")
+const MARTY_STATE := preload("res://scripts/story/marty_disturbance_state.gd")
 const DOC_ID := "professor_chan_temporal_molter"
-const ACTIONS := ["convert","equip","use","deliver"]
+const ACTIONS := ["convert","equip","use","deliver","accept_doc"]
 const RESULTS := ["","ok","unavailable","locked","too_far","need_berries","no_charge","busy"]
 
 static func valid_request(kind:String,action:String)->bool:
 	if action not in ACTIONS:return false
-	if action=="use":return kind==""
+	if action in ["use","accept_doc"]:return kind==""
 	if action=="deliver":return STATE.TOOLS.TOOLS.has(kind)
 	return kind in STATE.KINDS
 
@@ -43,10 +44,10 @@ static func at_doc(main,p)->bool:
 	return world.direct_space_state.intersect_ray(q).is_empty()
 
 static func projection(main,g,slot:int)->Array:
-	return [g.jui_conversions.row(slot),at_doc(main,actor_for(main,g,slot))]
+	return [g.jui_conversions.row(slot),at_doc(main,actor_for(main,g,slot)),g.marty_disturbance.row(slot)]
 
 static func valid_view(view:Variant)->bool:
-	return view is Array and view.size()==2 and view[1] is bool and STATE.valid_wire(view[0])
+	return view is Array and view.size()==3 and view[1] is bool and STATE.valid_wire(view[0]) and MARTY_STATE.valid_wire(view[2])
 
 ## Not an arbitrary power-grant route: kind on activation comes only from
 ## the equipped, already-crafted inventory entry. A live wild power is not
@@ -55,6 +56,12 @@ static func request(main,g,slot:int,kind:String,action:String)->String:
 	var p=actor_for(main,g,slot)
 	if not is_instance_valid(p) or action not in ACTIONS:return "unavailable"
 	var r:Dictionary=g.jui_conversions.row(slot)
+	if action=="accept_doc":
+		if kind!="":return "unavailable"
+		if not at_doc(main,p):return "too_far"
+		if not g.jui_conversions.accept_doc_quest(slot):return "unavailable"
+		if g is Node and g.has_signal("wallet_changed"):g.wallet_changed.emit(slot)
+		return "ok"
 	if action=="deliver":
 		if not at_doc(main,p):return "too_far"
 		if r.tools.get(kind)!="carried":return "unavailable"

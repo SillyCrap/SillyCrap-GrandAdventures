@@ -35,10 +35,20 @@ static func _count(value: Variant) -> int:
 	return int(value)
 
 static func empty_row() -> Dictionary:
-	return {"berries":0,"parts":{},"converted":{},"equipped":"","tools":{}}
+	return {"berries":0,"parts":{},"converted":{},"equipped":"","tools":{},"doc_quest":false}
 
 func row(slot: int) -> Dictionary:
 	return _by_seat.get(slot,empty_row()).duplicate(true)
+
+## Explicit authenticated workshop acceptance, durable and personal. A
+## recovered tool from a pre-quest save remains eligible for delivery.
+func accept_doc_quest(slot:int)->bool:
+	if not valid_slot(slot):return false
+	var r:=row(slot)
+	if r.doc_quest:return false
+	r.doc_quest=true
+	_by_seat[slot]=r
+	return true
 
 func berries(slot: int) -> int:
 	return int(row(slot).berries)
@@ -129,6 +139,7 @@ func restore_row(slot: int, data: Variant) -> void:
 	if not data is Dictionary:return
 	var r := empty_row()
 	r.berries = _count(data.get("berries"))
+	r.doc_quest = data.get("doc_quest") is bool and data.doc_quest
 	var parts: Variant = data.get("parts")
 	var charges: Variant = data.get("converted")
 	var recovered:Variant=data.get("tools")
@@ -159,7 +170,7 @@ func restore_row(slot: int, data: Variant) -> void:
 static func valid_wire(data: Variant) -> bool:
 	# Normalize with exactly the same bounded rules as persistence; require
 	# equality, rather than silently accepting malicious or malformed fields.
-	if not data is Dictionary or data.size()!=5:return false
+	if not data is Dictionary or data.size()!=6 or not data.get("doc_quest") is bool:return false
 	if not data.get("berries") is int:return false
 	if not data.get("parts") is Dictionary or not data.get("converted") is Dictionary or not data.get("equipped") is String or not data.get("tools") is Dictionary:return false
 	for v in data.converted.values():

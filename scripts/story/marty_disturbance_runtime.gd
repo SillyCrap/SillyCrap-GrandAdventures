@@ -1,0 +1,185 @@
+extends Node
+## Physical, host-authoritative Marty quest and first actual residue survey.
+## Existing workbook/capture device are deliberately separate from Tarot.
+const STATE=preload("res://scripts/story/marty_disturbance_state.gd")
+const GUIDE=preload("res://scripts/rider_waite_guide_plan.gd")
+const ACTOR_SCRIPT="res://scripts/rider_waite_guides_actor.gd"
+const SEATS=preload("res://scripts/quest_carrier_seats.gd")
+const SITE=preload("res://scripts/world/niu_hu_site_survey.gd")
+const ART=preload("res://scripts/story/marty_disturbance_trace.gd")
+const APPROACH_DISTANCE:=13.
+const LEAVE_DISTANCE:=19.
+const TRACE_RANGE:=2.6
+const SOLID:=1|8
+var main:Node
+var _seen:Dictionary={}
+var _trace_at:=Vector3.INF
+var _trace:Node3D
+var _site_retry:=0.
+# Only residue, not a model-envelope authorization. Its own measured
+# geometry bounds fit well inside the surveyed original 2 m reserve.
+const TRACE_BOUNDS:=AABB(Vector3(-.45,0.,-.45),Vector3(.90,.90,.90))
+var _prompts:Dictionary={}
+var _trace_survey_result:Dictionary={} # read-only native survey evidence
+
+func setup(owner:Node)->Node:
+	name="MartyDisturbanceRuntime"
+	main=owner
+	return self
+
+func _host_playing()->bool:
+	return is_instance_valid(main) and is_inside_tree() and get_tree().root.get_node_or_null("Main")==main and main.is_playing() and not main.guest and main.get("in_cutscene")!=true
+
+func _guide()->Node3D:
+	if not Game.mansion_entry.intro_seen or not is_instance_valid(main.get("folk")) or not is_instance_valid(main.get("level")):return null
+	var manor=main.level.get_node_or_null("ScaryMansion")
+	if not is_instance_valid(manor):return null
+	var spec:=GUIDE.spec_by_id(STATE.MARTY_ID)
+	if spec.is_empty():return null
+	var guide=main.folk.by_name.get(spec.name)
+	if not is_instance_valid(guide) or not guide.is_inside_tree() or not guide.visible or guide.get_script()==null or guide.get_script().resource_path!=ACTOR_SCRIPT or guide.get_meta("stable_character_id","")!=STATE.MARTY_ID or guide.has_meta("guide_visual_invalid"):return null
+	var anchor:Vector3=manor.to_global(spec.local)
+	var delta:Vector3=guide.global_position-anchor
+	if not delta.is_finite() or delta.slide(Vector3.UP).length()>.75 or absf(delta.y)>1.5:return null
+	return guide
+
+func _clear_ray(p:Pet,at:Vector3,exclude:Array[RID])->bool:
+	if not at.is_finite() or p.get_world_3d()==null:return false
+	var a:=p.global_position+Vector3.UP*.85
+	var b:=at+Vector3.UP*.70
+	if a.distance_squared_to(b)<.005:return true
+	var q:=PhysicsRayQueryParameters3D.create(a,b,SOLID)
+	q.exclude=exclude
+	return p.get_world_3d().direct_space_state.intersect_ray(q).is_empty()
+
+func _near(p:Pet,at:Vector3,r:float,other:Node3D=null)->bool:
+	if not at.is_finite():return false
+	var d:=at-p.global_position
+	if not d.is_finite() or absf(d.y)>1.5 or d.length()>r:return false
+	var exclude:Array[RID]=[p.get_rid()]
+	if other is CollisionObject3D:exclude.append(other.get_rid())
+	return _clear_ray(p,at,exclude)
+
+func _eligible(p:Pet)->bool:
+	if not _host_playing() or not is_instance_valid(p) or not SEATS.eligible(main,p,true):return false
+	var slot:int=SEATS.owner(main,p)
+	return slot>0 and not p.frozen and not p.has_meta("dev_encounter_practice") and p.is_on_floor() and p.can_return_to_checkpoint() and not p.has_meta("opening_lan_hold") and not p.has_meta("two_spoons_custody") and not Pet._on_ride_surface(p) and (not p.rig or not p.rig.ragdolling) and not main.menu_for(slot) and not main.ferry_input_blocked(slot)
+
+func _local_guest_row()->Dictionary:
+	if not is_instance_valid(main.get("net")):return STATE.empty_row()
+	var wire:Variant=main.net.get("guest_jui")
+	if wire is Array and wire.size()>=3 and STATE.valid_wire(wire[2]):return wire[2]
+	return STATE.empty_row()
+
+func _trace_interested()->bool:
+	if not STATE.TRACE_SITE_ACTIVE:return false
+	if not is_instance_valid(main) or not main.is_playing() or main.get("in_cutscene")==true:return false
+	for pl in main.players:
+		if pl.leaving or not is_instance_valid(pl.pet):continue
+		if not main.guest and not SEATS.eligible(main,pl.pet):continue
+		var row:Dictionary=_local_guest_row() if main.guest else Game.marty_disturbance.row(pl.slot)
+		if row.stage!=STATE.STAGE_ACCEPTED:continue
+		var p:Vector3=pl.pet.global_position
+		if Vector2(p.x,p.z).distance_to(SITE.PREPARED_POINT)<(LEAVE_DISTANCE if is_instance_valid(_trace) else APPROACH_DISTANCE):return true
+	return false
+
+func _update_trace(dt:float)->void:
+	# Do not force-load terrain, or survey/instantiate a distant creature.
+	# Only near an accepted quest actor; disappearance on leaving does not
+	# delete a seat's saved evidence.
+	if not _trace_interested():
+		_clear_trace()
+		_site_retry=0.
+		return
+	if is_instance_valid(_trace):
+		# Native terrain can stream out or change. A cold/wrong support cancels.
+		var hit:=SITE.floor_at(main.level,SITE.PREPARED_POINT,_trace_at.y)
+		if not SITE._lower_floor(main.level,hit) or absf(Vector3(hit.position).y-_trace_at.y)>.08:
+			_clear_trace()
+			return
+		_trace.animate(dt)
+		return
+	_site_retry=maxf(0.,_site_retry-dt)
+	if _site_retry>0.:return
+	_site_retry=1.0
+	if not is_instance_valid(main.get("level")) or not is_instance_valid(main.get("exploration_map")):return
+	if not SITE.valid_level(main.level,main.exploration_map):return
+	var row:=SITE.inspect_pocket(main.level,main.exploration_map,SITE.PREPARED_POINT,TRACE_BOUNDS)
+	_trace_survey_result=row.duplicate(true)
+	# The small surveyed shoulder can hold residue only, not a battle.
+	if row.get("placement_ready",false)!=true or not row.get("at") is Vector3:return
+	_trace_at=row.at
+	_trace=ART.new().build()
+	main.level.add_child(_trace)
+	_trace.global_position=_trace_at
+
+func _clear_trace()->void:
+	if is_instance_valid(_trace):_trace.queue_free()
+	_trace=null;_trace_at=Vector3.INF
+
+func _prompt(p:Pet,line:String)->void:
+	var now:=Time.get_ticks_msec()
+	var id:=p.get_instance_id()
+	if int(_prompts.get(id,0))>now:return
+	_prompts[id]=now+4000
+	_note(p,line)
+
+func _note(p:Pet,line:String)->void:
+	var slot:int=SEATS.owner(main,p) if not main.guest else 1
+	if slot<=0:return
+	var pl=main.player(slot)
+	if pl==null:return
+	# Do not leak another local seat's acceptance/progress via a global
+	# banner; use its own view's existing per-seat notice.
+	if pl.remote:
+		if is_instance_valid(main.get("net")) and main.net.has_method("side_job_note"):main.net.side_job_note(slot,line)
+	elif is_instance_valid(pl.map_notice) and not pl.leaving:
+		main._show_local_notice(pl,line)
+
+func _changed(slot:int)->void:
+	Game.wallet_changed.emit(slot)
+
+func _physics_process(dt:float)->void:
+	if not is_instance_valid(main) or not main.is_playing():
+		_clear_trace();_seen.clear();return
+	_update_trace(dt)
+	if main.guest:
+		# Presentation only: guest's accepted stage is host-projected.
+		var pl=main.player(1)
+		if pl!=null and is_instance_valid(pl.pet) and not pl.pet.menu_input_blocked and is_instance_valid(_trace) and _near(pl.pet,_trace_at,TRACE_RANGE):
+			_prompt(pl.pet,"Interact: inspect Niuhu’s residue.")
+		return
+	if not _host_playing():_seen.clear();return
+	var guide:=_guide()
+	var live:Dictionary={}
+	for pl in main.players:
+		if pl.leaving or not is_instance_valid(pl.pet):continue
+		var p:Pet=pl.pet
+		var id:=p.get_instance_id()
+		var stamp:float=p.last_interact_t
+		live[id]=true
+		var previous:float=float(_seen.get(id,stamp))
+		_seen[id]=stamp # consume every edge, including those outside the quest
+		var age:float=p.power_t-stamp
+		var fresh:bool=is_finite(stamp) and stamp>previous and age>=0. and age<.20
+		if not _eligible(p):continue
+		var stage:int=Game.marty_disturbance.row(pl.slot).stage
+		if is_instance_valid(guide) and _near(p,guide.global_position,GUIDE.TALK_RANGE,guide):
+			match stage:
+				STATE.STAGE_UNACCEPTED:
+					if fresh and Game.marty_disturbance.accept(pl.slot):
+						_changed(pl.slot);_note(p,"Marty: Find Niuhu at old Lantern Town." if STATE.TRACE_SITE_ACTIVE else "Marty: Disturbance investigation accepted.")
+					else:_prompt(p,"Interact: take Marty’s disturbance quest.")
+				STATE.STAGE_TRACED:
+					if fresh and Game.marty_disturbance.report_to_marty(pl.slot):
+						_changed(pl.slot);_note(p,"Marty: Residue logged. Stabilization remains.")
+					else:_prompt(p,"Interact: report Niuhu’s residue.")
+				STATE.STAGE_ACCEPTED:
+					if fresh:_note(p,"Marty: Old Lantern Town, west shoulder." if STATE.TRACE_SITE_ACTIVE else "Marty: Reviewing the old Lantern Town approach.")
+			continue
+		if stage==STATE.STAGE_ACCEPTED and is_instance_valid(_trace) and _near(p,_trace_at,TRACE_RANGE):
+			if fresh and Game.marty_disturbance.investigate_niu_trace(pl.slot):
+				_changed(pl.slot);_note(p,"Residue recorded. Report to Marty.")
+			else:_prompt(p,"Interact: inspect Niuhu’s residue.")
+	for id in _seen.keys():
+		if not live.has(id):_seen.erase(id);_prompts.erase(id)
