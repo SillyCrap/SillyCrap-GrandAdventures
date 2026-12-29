@@ -1,0 +1,26 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS original GLTF alone still lacks combat motions
+PASS four separate newly authored native animation resources
+NATIVE NEW SOURCE AUDIT { "ready": true, "issues": [], "roles": { "idle": { "clip": "Niu Hu — Idle Breathing", "seconds": 2.04166674613953, "moving_bones": 7 }, "ready": { "clip": "Niu Hu — Grounded Ready Transition", "seconds": 2.04166674613953, "moving_bones": 20 }, "walk": { "clip": "Niu Hu — Contact Walk Preview", "seconds": 2.04166674613953, "moving_bones": 20 }, "attack": { "clip": "NiuhuReview/Niu Hu — Grounded Paw Stamp Study", "seconds": 1.8, "moving_bones": 23, &"markers": [["telegraph", 0.14], ["commit", 0.78], ["contact_on", 0.94], ["contact_off", 1.1], ["recover", 1.65]] }, "recoil": { "clip": "NiuhuReview/Niu Hu — Recoil Head Check Study", "seconds": 1.05, "moving_bones": 3, &"markers": [["recoil_peak", 0.16], ["settle", 1.02]] }, "yield": { "clip": "NiuhuReview/Niu Hu — Yielding Bow Study", "seconds": 1.55, "moving_bones": 3, &"markers": [["yield_begin", 0.22], ["yield_hold", 1.5]] }, "stabilize": { "clip": "NiuhuReview/Niu Hu — Talisman Stabilization Breath Study", "seconds": 1.24, "moving_bones": 3, &"markers": [["device_contact", 0.3], ["seal_complete", 1.2]] } }, &"available": ["Niu Hu — Contact Walk Preview", "Niu Hu — Grounded Ready Transition", "Niu Hu — Idle Breathing", "Niu Hu — Raised Paw Preview", "NiuhuReview/Niu Hu — Grounded Paw Stamp Study", "NiuhuReview/Niu Hu — Recoil Head Check Study", "NiuhuReview/Niu Hu — Talisman Stabilization Breath Study", "NiuhuReview/Niu Hu — Yielding Bow Study"], &"bone_count": 36 }
+PASS explicit new authored native moving roles and ordered marker coverage (review source only)
+PASS authentic original native rig and all 8 influences/180k triangles
+PASS all original paw contact vertices mapped to weighted native skin
+NATIVE MOTION SEAMS ready 0.00069053395418 yielded 0.0009765625
+PASS grounded ready attack/recoil/yield and yielded stabilization pose endpoints match
+NATIVE ROLE attack max head displacement 0.15122470259666 peak edge 3.0517098481211 severe sampled instances 876
+NATIVE ROLE recoil max head displacement 0.01797239109874 peak edge 3.31648533763669 severe sampled instances 218
+NATIVE ROLE yield max head displacement 0.03232009708881 peak edge 2.61053413905176 severe sampled instances 1308
+NATIVE ROLE stabilize max head displacement 0.03232009708881 peak edge 2.61053413905176 severe sampled instances 2138
+NATIVE NEW WEIGHTED FOOT SUPPORT 1347 max gap 0.01489804983139 max lateral drift 0.00479275593534 attack paw peak 0.1200513958931 commit 0.1200513958931 contact_on 0.00301362276077 contact_off 0.00265742540359
+NATIVE NEW STRAIN full-edge samples 36 worst edge ratio 3.31648533763669 severe 4540
+PASS actual planted paw support retained across all four new 60Hz motions
+PASS new left paw genuinely anticipates airborne rather than an idle alias
+PASS actual stamped paw lands at explicit authored contact-on/off markers
+FAIL new expressive skeleton head motion, not only source paw retiming
+FAIL all tested actual native 180k-triangle source skin full edges below 1.6x
+NIU AUTHORED MOTION QA PASS=9 FAIL=2
+WARNING: 8 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2609)
+ERROR: 2 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

@@ -1,0 +1,25 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS original GLTF alone still lacks combat motions
+PASS four separate newly authored native animation resources
+NATIVE NEW SOURCE AUDIT { "ready": true, "issues": [], "roles": { "idle": { "clip": "Niu Hu — Idle Breathing", "seconds": 2.04166674613953, "moving_bones": 7 }, "ready": { "clip": "Niu Hu — Grounded Ready Transition", "seconds": 2.04166674613953, "moving_bones": 20 }, "walk": { "clip": "Niu Hu — Contact Walk Preview", "seconds": 2.04166674613953, "moving_bones": 20 }, "attack": { "clip": "NiuhuReview/Niu Hu — Grounded Paw Stamp Study", "seconds": 1.8, "moving_bones": 23, &"markers": [["telegraph", 0.14], ["commit", 0.78], ["contact_on", 0.94], ["contact_off", 1.1], ["recover", 1.8]] }, "recoil": { "clip": "NiuhuReview/Niu Hu — Recoil Head Check Study", "seconds": 1.05, "moving_bones": 23, &"markers": [["recoil_peak", 0.16], ["settle", 1.05]] }, "yield": { "clip": "NiuhuReview/Niu Hu — Yielding Bow Study", "seconds": 1.55, "moving_bones": 18, &"markers": [["yield_begin", 0.22], ["yield_hold", 1.55]] }, "stabilize": { "clip": "NiuhuReview/Niu Hu — Talisman Stabilization Breath Study", "seconds": 1.24, "moving_bones": 8, &"markers": [["device_contact", 0.3], ["seal_complete", 1.24]] } }, &"available": ["Niu Hu — Contact Walk Preview", "Niu Hu — Grounded Ready Transition", "Niu Hu — Idle Breathing", "Niu Hu — Raised Paw Preview", "NiuhuReview/Niu Hu — Grounded Paw Stamp Study", "NiuhuReview/Niu Hu — Recoil Head Check Study", "NiuhuReview/Niu Hu — Talisman Stabilization Breath Study", "NiuhuReview/Niu Hu — Yielding Bow Study"], &"bone_count": 36 }
+PASS explicit new authored native moving roles and ordered marker coverage (review source only)
+PASS authentic original native rig and all 8 influences/180k triangles
+PASS all original paw contact vertices mapped to weighted native skin
+NATIVE MOTION SEAMS ready 0.00069053395418 yielded 0.0009765625
+PASS grounded ready attack/recoil/yield and yielded stabilization pose endpoints match
+PASS actual original skin head/horn/jaw/ear visible region has 61,914 weighted vertices
+NATIVE ROLE attack max head pivot displacement 0.13389933109283 max sampled visible face/horn region p95 0.1819803416729 peak edge 1.35329456350796 severe sampled instances 0
+NATIVE ROLE recoil max head pivot displacement 0.0634523332119 max sampled visible face/horn region p95 0.08062343299389 peak edge 1.37249676066035 severe sampled instances 0
+NATIVE ROLE yield max head pivot displacement 0.00516903260723 max sampled visible face/horn region p95 0.03416487574577 peak edge 1.40313200451486 severe sampled instances 0
+NATIVE ROLE stabilize max head pivot displacement 0.00533513585106 max sampled visible face/horn region p95 0.02256031148136 peak edge 1.40312799241965 severe sampled instances 0
+NATIVE NEW WEIGHTED FOOT SUPPORT 1329 max gap 0.01489804983139 max lateral drift 0.00479275593534 attack paw peak 0.1200513958931 commit 0.1200513958931 contact_on 0.00301362276077 contact_off 0.00265742540359
+NATIVE NEW STRAIN full-edge samples 36 worst edge ratio 1.40313200451486 severe 0
+PASS actual planted paw support retained across all four new 60Hz motions
+PASS new left paw genuinely anticipates airborne rather than an idle alias
+PASS actual stamped paw lands at explicit authored contact-on/off markers
+NATIVE RECOIL actual left-paw unloading 0.0578634262085 settled floor gap 0.00265742540359
+PASS actual recoil unloads/returns left paw while remaining three keep contact
+PASS measured visible face/horn skin deformation: attack/recoil/yield/stabilization all have real silhouette motion
+PASS all tested actual native 180k-triangle source skin full edges below 1.6x
+NIU AUTHORED MOTION QA PASS=13 FAIL=0

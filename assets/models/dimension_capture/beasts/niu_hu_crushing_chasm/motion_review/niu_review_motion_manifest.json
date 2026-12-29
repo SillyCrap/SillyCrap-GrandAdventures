@@ -1,0 +1,66 @@
+{
+  "scope": "new native authoring study only; no campaign actor, damage, capture or actual device event",
+  "clips": {
+    "idle": "Niu Hu — Idle Breathing",
+    "ready": "Niu Hu — Grounded Ready Transition",
+    "walk": "Niu Hu — Contact Walk Preview",
+    "attack": "Niu Hu — Grounded Paw Stamp Study",
+    "recoil": "Niu Hu — Recoil Head Check Study",
+    "yield": "Niu Hu — Yielding Bow Study",
+    "stabilize": "Niu Hu — Talisman Stabilization Breath Study"
+  },
+  "markers": {
+    "attack": [
+      [
+        "telegraph",
+        0.14
+      ],
+      [
+        "commit",
+        0.78
+      ],
+      [
+        "contact_on",
+        0.94
+      ],
+      [
+        "contact_off",
+        1.1
+      ],
+      [
+        "recover",
+        1.8
+      ]
+    ],
+    "recoil": [
+      [
+        "recoil_peak",
+        0.16
+      ],
+      [
+        "settle",
+        1.05
+      ]
+    ],
+    "yield": [
+      [
+        "yield_begin",
+        0.22
+      ],
+      [
+        "yield_hold",
+        1.55
+      ]
+    ],
+    "stabilize": [
+      [
+        "device_contact",
+        0.3
+      ],
+      [
+        "seal_complete",
+        1.24
+      ]
+    ]
+  }
+}

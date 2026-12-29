@@ -1,0 +1,37 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+GROUND FOUNDATION 1.0 edge { "peak": 1.33785956232021, "severe": 0, "edges": 516072 }
+GROUND FOUNDATION 0.22 edge { "peak": 1.12292099942985, "severe": 0, "edges": 516072 }
+GROUND FOUNDATION 0.35 edge { "peak": 1.21458937058626, "severe": 0, "edges": 516072 }
+GROUND FOUNDATION 0.5 edge { "peak": 1.32981992791543, "severe": 0, "edges": 516072 }
+AXIS neck local 0 angle 0.025 edge { "peak": 1.3986834698818, "severe": 0, "edges": 516072 }
+AXIS neck local 0 angle 0.05 edge { "peak": 1.524007219069, "severe": 0, "edges": 516072 }
+AXIS neck local 0 angle -0.05 edge { "peak": 1.49640094978111, "severe": 0, "edges": 516072 }
+AXIS neck local 1 angle 0.025 edge { "peak": 1.33785956232021, "severe": 0, "edges": 516072 }
+AXIS neck local 1 angle 0.05 edge { "peak": 1.35965881977394, "severe": 0, "edges": 516072 }
+AXIS neck local 1 angle -0.05 edge { "peak": 1.56987071593524, "severe": 0, "edges": 516072 }
+AXIS neck local 2 angle 0.025 edge { "peak": 1.51742899124964, "severe": 0, "edges": 516072 }
+AXIS neck local 2 angle 0.05 edge { "peak": 1.77244563515285, "severe": 2, "edges": 516072 }
+AXIS neck local 2 angle -0.05 edge { "peak": 1.33785956232021, "severe": 0, "edges": 516072 }
+AXIS head local 0 angle 0.025 edge { "peak": 1.33785956232021, "severe": 0, "edges": 516072 }
+AXIS head local 0 angle 0.05 edge { "peak": 1.33785956232021, "severe": 0, "edges": 516072 }
+AXIS head local 0 angle -0.05 edge { "peak": 1.87445004447189, "severe": 2, "edges": 516072 }
+AXIS head local 1 angle 0.025 edge { "peak": 1.33785956232021, "severe": 0, "edges": 516072 }
+AXIS head local 1 angle 0.05 edge { "peak": 1.33785956232021, "severe": 0, "edges": 516072 }
+AXIS head local 1 angle -0.05 edge { "peak": 1.51750482335496, "severe": 0, "edges": 516072 }
+AXIS head local 2 angle 0.025 edge { "peak": 1.33785956232021, "severe": 0, "edges": 516072 }
+AXIS head local 2 angle 0.05 edge { "peak": 1.33785956232021, "severe": 0, "edges": 516072 }
+AXIS head local 2 angle -0.05 edge { "peak": 1.47223121365553, "severe": 0, "edges": 516072 }
+AXIS jaw local 0 angle 0.025 edge { "peak": 1.33785956232021, "severe": 0, "edges": 516072 }
+AXIS jaw local 0 angle 0.05 edge { "peak": 1.33785956232021, "severe": 0, "edges": 516072 }
+AXIS jaw local 0 angle -0.05 edge { "peak": 1.33785956232021, "severe": 0, "edges": 516072 }
+AXIS jaw local 1 angle 0.025 edge { "peak": 1.33785956232021, "severe": 0, "edges": 516072 }
+AXIS jaw local 1 angle 0.05 edge { "peak": 1.33785956232021, "severe": 0, "edges": 516072 }
+AXIS jaw local 1 angle -0.05 edge { "peak": 1.33785956232021, "severe": 0, "edges": 516072 }
+AXIS jaw local 2 angle 0.025 edge { "peak": 1.33785956232021, "severe": 0, "edges": 516072 }
+AXIS jaw local 2 angle 0.05 edge { "peak": 1.33785956232021, "severe": 0, "edges": 516072 }
+AXIS jaw local 2 angle -0.05 edge { "peak": 1.33785956232021, "severe": 0, "edges": 516072 }
+WARNING: 8 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2609)
+ERROR: 2 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)
