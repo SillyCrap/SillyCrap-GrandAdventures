@@ -7,6 +7,9 @@ const SITE:=Vector3(31.,0.,-1.95)
 const CONTROLS:=["left","right","up","down","jump","action","interact","signature","start","leave","swap","sprint","jui"]
 const PROFILE:=[Vector2(0,-.60),Vector2(0,.62),Vector2(.88,.62),Vector2(1.05,.76),Vector2(1.25,.62),Vector2(1.40,.40),Vector2(2.25,.40),Vector2(2.43,.62),Vector2(2.65,.47),Vector2(2.72,-.56)]
 var main:Node
+var coordinator:Node
+var mode:="pet_world"
+var field_script:Script=FIELD
 var sessions:Dictionary={}
 var _affection:Dictionary={} # runtime-local pet memories, not campaign save data
 var guards:Dictionary={}
@@ -22,12 +25,18 @@ var _teal:StandardMaterial3D
 var _dark:StandardMaterial3D
 var _prompt:Label3D
 
-func build()->StaticBody3D:
- name="SillyPadPetWorldArcade"
- position=SITE
+func build(kind:="pet_world",at:=SITE,router:Node=null)->StaticBody3D:
+ mode=kind;coordinator=router;position=at
+ var marquee_top:="SILLYPAD";var marquee_bottom:="PET WORLD"
+ if mode=="pinball":
+  name="StifflesLarryPinballArcade";field_script=load("res://scripts/arcade/stiffles_pinball_field.gd")
+  marquee_top="STIFFLES & LARRY";marquee_bottom="PINBALL"
+ else:name="SillyPadPetWorldArcade"
+ if is_instance_valid(coordinator):coordinator.register(self)
  _wood=_material(Color("#704b36"),"res://assets/textures/painted/timber.png","res://assets/textures/painted/timber_n.png")
  _gilt=_material(Color("#d1a65d"));_gilt.metallic=.56;_gilt.roughness=.32
- _wine=_material(Color("#713e58"));_teal=_material(Color("#417877"));_dark=_material(Color("#212b2e"))
+ _wine=_material(Color("#713e58") if mode=="pet_world" else Color("#224d74"))
+ _teal=_material(Color("#417877") if mode=="pet_world" else Color("#b27543"));_dark=_material(Color("#212b2e"))
  _shell()
  _box(Vector3(0,.13,.68),Vector3(1.58,.14,.17),_gilt)
  _box(Vector3(0,.87,.65),Vector3(1.35,.50,.06),_wine)
@@ -36,24 +45,35 @@ func build()->StaticBody3D:
  for x in [-.77,.77]:_box(Vector3(x,1.92,.4),Vector3(.075,.85,.10),_gilt)
  _box(Vector3(0,1.87,.395),Vector3(1.41,.92,.12),_dark)
  var quad:=QuadMesh.new();quad.size=Vector2(1.30,.73125)
- _screen=MeshInstance3D.new();_screen.name="ActualPetWorldDisplay";_screen.mesh=quad;_screen.position=Vector3(0.,1.90,.466)
+ _screen=MeshInstance3D.new();_screen.name="ActualArcadeDisplay" if mode!="pet_world" else "ActualPetWorldDisplay";_screen.mesh=quad;_screen.position=Vector3(0.,1.90,.466)
  screen_finish=StandardMaterial3D.new();screen_finish.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
  screen_finish.albedo_color=Color("#263e48");_screen.material_override=screen_finish;_screen.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;add_child(_screen)
  _box(Vector3(0,2.51,.49),Vector3(1.44,.36,.16),_wine)
  _box(Vector3(0,2.70,.44),Vector3(1.59,.065,.21),_gilt)
  _box(Vector3(0,2.32,.47),Vector3(1.52,.045,.16),_gilt)
- _label("SILLYPAD",Vector3(0,2.58,.585),.0035,53,Color("#ffe9ad"))
- _label("PET WORLD",Vector3(0,2.43,.585),.0021,43,Color("#bde7d3"))
+ _label(marquee_top,Vector3(0,2.58,.585),.0022 if mode=="pinball" else .0035,53,Color("#ffe9ad"))
+ _label(marquee_bottom,Vector3(0,2.43,.585),.0021,43,Color("#bde7d3"))
  _label("STIFFLES & LARRY",Vector3(0,.63,.704),.0024,40,Color("#ffe0a5"))
  _label("FREE PLAY",Vector3(0,.35,.704),.0024,35,Color("#cce2db"))
- # Real joystick and three raised brass-edged controls.
- _cylinder(Vector3(-.40,1.25,.61),.12,.045,_gilt)
- _cylinder(Vector3(-.40,1.35,.61),.028,.18,_dark)
- var knob:=SphereMesh.new();knob.radius=.078;knob.height=.156
- var k:=MeshInstance3D.new();k.mesh=knob;k.material_override=_wine;k.position=Vector3(-.40,1.43,.61);add_child(k)
- for row in [[.07,Color("#e5a13c")],[.29,Color("#70b6a6")],[.51,Color("#cf7070")]]:
-  _cylinder(Vector3(row[0],1.25,.65),.084,.045,_gilt)
-  _cylinder(Vector3(row[0],1.277,.65),.067,.037,_material(row[1]))
+ if mode=="pinball":
+  # Dedicated brass-bezel flipper controls and physical launch plunger.
+  # Shape remains the proven arcade hull; no protrusion into walking lanes.
+  for x in [-.53,.53]:
+   _cylinder(Vector3(x,1.25,.62),.135,.055,_gilt)
+   _cylinder(Vector3(x,1.285,.62),.109,.05,_material(Color("#da5147")))
+  _box(Vector3(0.,1.27,.60),Vector3(.20,.035,.23),_dark)
+  _cylinder(Vector3(0.,1.34,.62),.056,.15,_gilt)
+  _cylinder(Vector3(0.,1.435,.62),.093,.06,_dark)
+  _label("L  •  LAUNCH  •  R",Vector3(0.,1.07,.795),.0021,40,Color("#ffe5a0"))
+ else:
+  # Real joystick and three raised brass-edged controls.
+  _cylinder(Vector3(-.40,1.25,.61),.12,.045,_gilt)
+  _cylinder(Vector3(-.40,1.35,.61),.028,.18,_dark)
+  var knob:=SphereMesh.new();knob.radius=.078;knob.height=.156
+  var k:=MeshInstance3D.new();k.mesh=knob;k.material_override=_wine;k.position=Vector3(-.40,1.43,.61);add_child(k)
+  for row in [[.07,Color("#e5a13c")],[.29,Color("#70b6a6")],[.51,Color("#cf7070")]]:
+   _cylinder(Vector3(row[0],1.25,.65),.084,.045,_gilt)
+   _cylinder(Vector3(row[0],1.277,.65),.067,.037,_material(row[1]))
  for x in [-.66,.66]:
   _box(Vector3(x,1.08,.70),Vector3(.08,.15,.024),_dark)
  _prompt=_label("INTERACT  •  PLAY",Vector3(0,2.89,.26),.003,42,Color("#f5e5bd"))
@@ -98,7 +118,7 @@ func _shell()->void:
 func _near(p:Node3D)->bool:
  if not is_instance_valid(p):return false
  var here:=to_local(p.global_position)
- return absf(here.y)<1.25 and absf(here.x)<1.35 and here.z>.67 and here.z<2.9
+ return absf(here.y)<1.25 and absf(here.x)<(1.03 if is_instance_valid(coordinator) else 1.35) and here.z>.67 and here.z<2.9
 func _valid(pl)->bool:
  if pl==null or pl.remote or pl.leaving or not is_instance_valid(pl.pet) or not is_instance_valid(pl.view):return false
  var p:Node=pl.pet
@@ -124,11 +144,13 @@ func open_for(slot:int)->bool:
  if not is_instance_valid(main) or not main.is_playing() or main.get("in_cutscene")==true or blocks(slot):return false
  var pl=main.player(slot)
  if not _valid(pl) or main.menu_for(slot)!=null or main.ferry_input_blocked(slot):return false
- var overlay:=PANEL.new().setup(slot,pl.device)
+ if not is_instance_valid(field_script):return false
+ var overlay:=PANEL.new().setup(slot,pl.device,mode,field_script)
  sessions[slot]={"panel":overlay,"pet":pl.pet}
- main.pet_arcade=self
+ if is_instance_valid(coordinator):coordinator.attach(main)
+ else:main.pet_arcade=self
  pl.view.add_child(overlay)
- if _affection.has(slot):
+ if mode=="pet_world" and _affection.has(slot):
   for i in 2:overlay.field.pets[i].affection=clampf(float(_affection[slot][i]),0.,1.)
  overlay.closed.connect(func():_close(slot))
  main._refresh_menu_pause()
@@ -139,7 +161,7 @@ func _close(slot:int,guard:=true)->void:
  if not sessions.has(slot):return
  var row:Dictionary=sessions[slot];sessions.erase(slot)
  var panel:Control=row.panel
- if is_instance_valid(panel) and is_instance_valid(panel.field):
+ if mode=="pet_world" and is_instance_valid(panel) and is_instance_valid(panel.field):
   _affection[slot]=panel.field.pets.map(func(p):return float(p.affection))
  if is_instance_valid(panel) and not panel._closed:panel.close()
  if guard:
@@ -161,12 +183,13 @@ func _update_display()->void:
  else:
   screen_finish.albedo_texture=null;screen_finish.albedo_color=Color("#263e48")
 func show_attract()->void:
- if is_instance_valid(_attract):return
- _attract=SubViewport.new();_attract.size=Vector2i(FIELD.SIZE)*.5
+ if is_instance_valid(_attract) or not is_instance_valid(field_script):return
+ _attract=SubViewport.new();_attract.size=Vector2i(field_script.SIZE)*.5
  # Render one real still of the same field (no ongoing background loop).
- _attract.size_2d_override=Vector2i(FIELD.SIZE);_attract.size_2d_override_stretch=true
+ _attract.size_2d_override=Vector2i(field_script.SIZE);_attract.size_2d_override_stretch=true
  _attract.disable_3d=true;_attract.render_target_update_mode=SubViewport.UPDATE_ONCE;add_child(_attract)
- var f=FIELD.new();f.active=false;_attract.add_child(f)
+ var f=field_script.new();f.active=false;_attract.add_child(f)
+ f.set_process(false);f.set_physics_process(false)
  _update_display()
 func _ready()->void:set_process(true)
 func _process(dt:float)->void:
@@ -203,6 +226,7 @@ func _exit_tree()->void:
  for row in sessions.values():
   if is_instance_valid(row.panel):row.panel.queue_free()
  sessions.clear();guards.clear()
+ if is_instance_valid(coordinator):coordinator.unregister(self)
  if is_instance_valid(screen_finish):screen_finish.albedo_texture=null
  if is_instance_valid(main) and main.is_inside_tree() and not main.is_queued_for_deletion() and main.pet_arcade==self:
   main.pet_arcade=null
