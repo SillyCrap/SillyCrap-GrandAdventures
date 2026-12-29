@@ -101,7 +101,7 @@ func setup_review(owner_scope:Node,site:Node3D,p:Pet,slot:int,token:RefCounted,v
 		var n=MeshInstance3D.new();n.name="ActualNativeTuskTelegraph%d"%i;n.mesh=sphere
 		var mat=StandardMaterial3D.new();mat.albedo_color=Color("#aa58e6") if i==0 else Color("#77edb3");mat.emission_enabled=true;mat.emission=mat.albedo_color;mat.emission_energy_multiplier=1.2;mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
 		n.material_override=mat;n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;n.visible=false;add_child(n);_cue.append(n)
-	active=true;return true
+	active=true;add_to_group("fengxi_native_battle_body_check");return true
 
 func _valid_roles(rows:Variant)->bool:
 	if not rows is Dictionary or rows.size()!=4:return false
@@ -321,6 +321,7 @@ func _swept_native_contact(now:Dictionary)->void:
 					if remaining<=0:abort_review()
 					return
 func abort_review()->void:
+	if is_in_group("fengxi_native_battle_body_check"):remove_from_group("fengxi_native_battle_body_check")
 	active=false;motion="";contact_open=false;used_contact=false;_previous_surface.clear();_clear_device()
 	collision_layer=0;collision_mask=0
 	for n in _cue:
@@ -338,22 +339,52 @@ func _native_player_slide(p:Pet)->bool:
 		for k in hit.get_collision_count():
 			if hit.get_collider(k)==self:return true
 	return false
+## Only the real currently leased native boar encounter permits existing
+## ungloved Slug's short X body-check. No world NPC, generic hit, or foreign
+## player can acquire that move from this review.
+func can_body_check(p:Pet)->bool:
+	return active and _authority(p,lease) and p.who=="super_slug" and not p.menu_input_blocked and not yielded and not complete_review and remaining_contacts>0 and motion in ["","attack"] and p.global_position.distance_to(global_position)<5. and _line_block(p.global_position+Vector3.UP*.4,global_position+Vector3.UP*.4).is_empty()
+
+# The existing native roster and bottle callbacks carry the actual
+# per-target overlap evidence and source move epoch. Re-read their exact
+# collision sphere in this current world; no invented generic damage.
+func _native_query_hits(q:PhysicsShapeQueryParameters3D)->bool:
+	if q==null or not q.shape is SphereShape3D or not q.transform.origin.is_finite() or q.shape.radius<=0. or q.shape.radius>.48:return false
+	for row:Dictionary in get_world_3d().direct_space_state.intersect_shape(q,32):
+		if row.collider==self:return true
+	return false
+func _actual_native_sweep(p:Pet)->bool:
+	if p.snow_ram_kind=="roster":
+		var mv=p.moves
+		if not mv.sweep_live or mv.evading or mv.clip.is_empty() or not mv.allowed(p) or not mv.contacts.has(get_rid()) or not (mv._query is PhysicsShapeQueryParameters3D):return false
+		return _native_query_hits(mv._query) and _line_block(p.global_position+Vector3.UP*.65,mv._query.transform.origin).is_empty()
+	if p.snow_ram_kind=="bottle" and p.who=="casey" and is_instance_valid(p._casey_bottle) and p._casey_contacts.has(get_instance_id()):
+		var k:float=p._casey_arc/p.CASEY_SWING_TIME
+		if k<.17 or k>.76 or not p._casey_hit_shape is SphereShape3D:return false
+		var at:Vector3=p._casey_bottle.strike_point(k)
+		var q=PhysicsShapeQueryParameters3D.new();q.shape=p._casey_hit_shape;q.transform=Transform3D(Basis.IDENTITY,at);q.exclude=[p.get_rid()]
+		return _native_query_hits(q) and _line_block(p.global_position+Vector3.UP*.65,at).is_empty()
+	return false
+
 func accept_player_ram(p:Node,facing:Vector3,force:float,epoch:int)->bool:
 	if not active or not p is Pet or not _authority(p,lease):
 		if active and p is Pet and p!=owner_pet and _native_player_slide(p):rejected_foreign_rams+=1
 		return false
 	if yielded or complete_review or remaining_contacts<=0 or motion not in ["","attack"] or p.menu_input_blocked or epoch<=last_player_epoch or epoch<=0 or epoch!=p.snow_ram_epoch or not is_finite(force) or force<.89 or force>1.41 or not facing.is_finite():return false
 	var deliberate=false
-	# First actual contact review accepts original physical slide-style
-	# starter moves only; other roster native sweep paths remain separate.
 	match p.snow_ram_kind:
 		"charge":deliberate=p.who=="stiffles" and p.charging>0.
 		"butt":deliberate=p.who=="stiffles" and p.butt>0.
 		"scoot":deliberate=p.who=="larry" and p.scooting
 		"glide":deliberate=p.who=="larry" and p.glide>0.
-	if not deliberate or not _native_player_slide(p):return false
+		"slug_check":deliberate=p.who=="super_slug" and p.power_t<p._snow_slug_ram_until
+	var swept=p.snow_ram_kind in ["roster","bottle"]
+	if swept:
+		if not _actual_native_sweep(p):return false
+	elif not deliberate or not _native_player_slide(p):return false
 	var delta=(global_position-p.global_position).slide(Vector3.UP)
-	if delta.length()>.2+2.25 or delta.length()<.01 or facing.slide(Vector3.UP).normalized().dot(delta.normalized())<.25:return false
+	var limit:float=3.3 if p.snow_ram_kind=="bottle" else 2.65 if swept else 2.45
+	if delta.length()>limit or delta.length()<.01 or facing.slide(Vector3.UP).normalized().dot(delta.normalized())<.25:return false
 	if not _line_block(p.col.global_position,_torso.global_position).is_empty():return false
 	last_player_epoch=epoch;last_player_kind=p.snow_ram_kind;actual_player_contacts+=1;remaining_contacts-=1
 	_begin_response("yield" if remaining_contacts==0 else "recoil")
