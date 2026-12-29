@@ -102,7 +102,7 @@ func _clear_battle()->void:
 	if is_instance_valid(room) and battle_review:room.review_restore_breakaways()
 
 func _local_session()->bool:
-	return is_instance_valid(main) and main.is_inside_tree() and main.is_playing() and not main.guest and not main.in_cutscene and main.players.size()>=2 and not is_instance_valid(main.get("world_stream_host")) and (not is_instance_valid(main.get("net")) or main.net.mode==0)
+	return is_instance_valid(main) and main.is_inside_tree() and main.is_playing() and not main.guest and not main.in_cutscene and main.players.size()>=1 and not is_instance_valid(main.get("world_stream_host")) and (not is_instance_valid(main.get("net")) or main.net.mode==0)
 
 func _reported(slot:int)->bool:
 	return review and _local_session() and STATE.valid_slot(slot) and Game.marty_disturbance.row(slot).stage>STATE.STAGE_UNACCEPTED and Game.marty_disturbance.row(slot).has_talisman

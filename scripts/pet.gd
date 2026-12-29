@@ -808,6 +808,11 @@ func _follow() -> Dictionary:
 	var out := {"move": Vector3.ZERO, "jump": false, "hold": false, "action": false, "action_held": false}
 	if friend == null or frozen or friend.bubble_visit:
 		return out
+	# A private dimension visit is not a followable breadcrumb, nor a
+	# reason to teleport the ordinary solo companion into that realm.
+	if friend.has_meta("niu_mirror_review"):
+		crumbs.clear();stuck_t=0.;_solo_progress_at=Vector3.INF;_solo_far_for=0.
+		return out
 	var solo := _solo_buddy()
 	# A passenger's world position isn't a walkable breadcrumb.
 	if solo and (friend.has_meta("dolphin_ride") or friend.has_meta("passing")):
@@ -950,7 +955,7 @@ func _can_penguin_rescue() -> bool:
 	# existing follow code (including while a host is alone awaiting a guest).
 	if who != "larry" or controlled or puppet or fainted or frozen or death_active or not is_instance_valid(friend):
 		return false
-	if friend.puppet or friend.bubble_visit or friend.frozen or friend.fainted or friend.death_active or not friend.controlled:
+	if friend.puppet or friend.bubble_visit or friend.frozen or friend.fainted or friend.death_active or friend.has_meta("niu_mirror_review") or not friend.controlled:
 		return false
 	var game := get_tree().root.get_node_or_null("Main")
 	if not is_instance_valid(game) or game.guest or game.players.size() != 1:
@@ -1978,7 +1983,8 @@ func _moves(inp: Dictionary, on_floor: bool, dt: float) -> void:
 			# body-check is enabled only inside an active snow encounter.
 			var director := get_tree().get_first_node_in_group("snow_enemy_encounter_director")
 			var gate:=get_tree().get_first_node_in_group("mansion_entry_controller")
-			var deliberate_check:bool=(is_instance_valid(director) and director.can_body_check(self)) or (is_instance_valid(gate) and gate.can_body_check(self))
+			var niu:=get_tree().get_first_node_in_group("niu_native_battle_body_check")
+			var deliberate_check:bool=(is_instance_valid(director) and director.can_body_check(self)) or (is_instance_valid(gate) and gate.can_body_check(self)) or (is_instance_valid(niu) and niu.can_body_check(self))
 			if inp.action and not inp.interact and model.swig <= 0. and power_t >= _slug_ready and deliberate_check:
 				_slug_ready = power_t + .68
 				_snow_ram_begin("slug_check")

@@ -99,7 +99,7 @@ func setup_review(main_:Node,p:Pet,slot:int,lease_:RefCounted,authority:Callable
 	_ring_material=StandardMaterial3D.new();_ring_material.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED;_ring_material.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
 	_ring_material.albedo_color=Color(.27,.95,.58,.45);_ring_material.emission_enabled=true;_ring_material.emission=Color(.25,.9,.58);_ring.material_override=_ring_material
 	add_child(_ring);_ring.visible=false
-	active=true;return true
+	active=true;add_to_group("niu_native_battle_body_check");return true
 
 func _authority(p:Node,token:RefCounted)->bool:
 	if not is_instance_valid(main) or not is_instance_valid(p) or not p is Pet or p!=owner_pet or token!=lease or not verify_lease.is_valid() or not verify_lease.call(p,token):return false
@@ -236,6 +236,33 @@ func _real_slide(p:Pet)->bool:
 		for k:int in h.get_collision_count():
 			if h.get_collider(k)==self:return true
 	return false
+## Only the real active owner in the exact authorized encounter can use
+## Super Slug's existing native X body-check, never any ordinary world NPC.
+func can_body_check(p:Pet)->bool:
+	return active and is_instance_valid(p) and p.who=="super_slug" and _authority(p,lease) and not p.menu_input_blocked and sequence.snapshot().phase in [SEQUENCE.Phase.READY,SEQUENCE.Phase.ATTACK] and p.global_position.distance_to(global_position)<5. and _line_clear(p.global_position+Vector3.UP*.4,global_position+Vector3.UP*.4)
+
+## The existing Pet callbacks emit inside the actual per-move physics
+## query. Independently re-read that exact native overlap/query and its
+## per-target witness. An arbitrary get_hit or a stale animation never
+## grants another damage epoch.
+func _native_query_hits(q:PhysicsShapeQueryParameters3D)->bool:
+	if q==null or not q.shape is SphereShape3D or not q.transform.origin.is_finite() or q.shape.radius<=0. or q.shape.radius>.48:return false
+	for row:Dictionary in get_world_3d().direct_space_state.intersect_shape(q,32):
+		if row.collider==self:return true
+	return false
+func _actual_sweep(p:Pet)->bool:
+	if p.snow_ram_kind=="roster":
+		var mv=p.moves
+		if not mv.sweep_live or mv.evading or mv.clip.is_empty() or not mv.allowed(p) or not mv.contacts.has(get_rid()) or not (mv._query is PhysicsShapeQueryParameters3D):return false
+		if not _native_query_hits(mv._query):return false
+		return _line_clear(p.global_position+Vector3.UP*.65,mv._query.transform.origin)
+	if p.snow_ram_kind=="bottle" and p.who=="casey" and is_instance_valid(p._casey_bottle) and p._casey_contacts.has(get_instance_id()):
+		var k:float=p._casey_arc/p.CASEY_SWING_TIME
+		if k<.17 or k>.76 or not p._casey_hit_shape is SphereShape3D:return false
+		var at:Vector3=p._casey_bottle.strike_point(k)
+		var q=PhysicsShapeQueryParameters3D.new();q.shape=p._casey_hit_shape;q.transform=Transform3D(Basis.IDENTITY,at);q.exclude=[p.get_rid()]
+		return _native_query_hits(q) and _line_clear(p.global_position+Vector3.UP*.65,at)
+	return false
 func accept_player_ram(p:Node,facing:Vector3,force:float,epoch:int)->bool:
 	if not active or not p is Pet or not _authority(p,lease) or p.menu_input_blocked or epoch!=p.snow_ram_epoch or epoch<=0 or not is_finite(force) or force<.89 or force>1.41 or not facing.is_finite():return false
 	var deliberate=false
@@ -245,9 +272,12 @@ func accept_player_ram(p:Node,facing:Vector3,force:float,epoch:int)->bool:
 		"scoot":deliberate=p.scooting
 		"glide":deliberate=p.glide>0.
 		"slug_check":deliberate=p.who=="super_slug" and p.power_t<p._snow_slug_ram_until
-	if not deliberate or not _real_slide(p):return false
+	var swept=p.snow_ram_kind in ["roster","bottle"]
+	if swept:
+		if not _actual_sweep(p):return false
+	elif not deliberate or not _real_slide(p):return false
 	var delta=(global_position-p.global_position).slide(Vector3.UP)
-	if delta.length()>2.65 or delta.length()<.01 or facing.slide(Vector3.UP).normalized().dot(delta.normalized())<.25:return false
+	if delta.length()>(3.3 if p.snow_ram_kind=="bottle" else 2.65) or delta.length()<.01 or facing.slide(Vector3.UP).normalized().dot(delta.normalized())<.25:return false
 	if not _line_clear(p.global_position+Vector3.UP*.65,global_position+Vector3.UP*.65):return false
 	var token:int=sequence.accept_player_contact(p,lease,epoch,true)
 	if token<=0:return false
