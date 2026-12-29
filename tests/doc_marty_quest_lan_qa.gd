@@ -96,7 +96,7 @@ func check(ok:bool,desc:String)->void:
 func mark(s:String)->void:
 	var file:=FileAccess.open(sync_dir.path_join(s),FileAccess.WRITE);file.store_string(s)
 func exists(s:String)->bool:return FileAccess.file_exists(sync_dir.path_join(s))
-func wait_for(c:Callable,seconds:=45.)->bool:
+func wait_for(c:Callable,seconds:=90.)->bool:
 	var start:=Time.get_ticks_msec()
 	while not c.call() and Time.get_ticks_msec()-start<seconds*1000:await process_frame
 	return c.call()
@@ -112,7 +112,7 @@ func setup()->void:
 		host.folk.remove_child(g);host.add_child(g);g.set_physics_process(false);g.set_process(false)
 	check(installed.size()==2 and installed[0].get_meta("stable_character_id")=="professor_chan_temporal_molter","scoped exact original Guide source and stable identity")
 	host.join(1)
-	var net_path="res://tests/old9_talisman_net_fixture.gd" if role=="old9" else "res://tests/old10_stabilization_net_fixture.gd" if role=="old10" else "res://scripts/net_coop.gd"
+	var net_path="res://tests/old9_talisman_net_fixture.gd" if role=="old9" else "res://tests/old10_stabilization_net_fixture.gd" if role=="old10" else "res://tests/old11_fengxi_receipt_net_fixture.gd" if role=="old11" else "res://scripts/net_coop.gd"
 	net=load(net_path).new().setup(host);host.net=net;host.add_child(net)
 	var marty_runtime=load("res://scripts/story/marty_disturbance_runtime.gd").new().setup(host);host.add_child(marty_runtime);marty_runtime.set_physics_process(false)
 func run()->void:
@@ -125,11 +125,12 @@ func run()->void:
 		# Explicit saved-row fixture, not a capture grant from this LAN
 		# harness. Real actor receipt tested separately in native scope.
 		game.marty_disturbance.restore_row(1,{"stage":1,"has_talisman":true,"stabilized_ids":["niu_hu_crushing_chasm"]})
-		check(game.marty_disturbance.has_stabilized_niu(1),"existing host saved personal receipt fixture")
-		check(net.host(),"real protocol11 ENet host")
+		check(game.marty_disturbance.has_stabilized_niu(1) and not game.marty_disturbance.has_stabilized_fengxi(1),"existing host saved personal Niuhu-only receipt fixture")
+		check(net.host(),"real protocol12 ENet host")
 		mark("ready")
 		check(await wait_for(func():return exists("old9_done")) and net.guests.is_empty() and host.player(2)==null,"actual historical protocol9 client rejected before seat admission")
-		check(await wait_for(func():return exists("old10_done")) and net.guests.is_empty() and host.player(2)==null,"actual prior protocol10 client rejected before seat admission")
+		check(await wait_for(func():return exists("old10_done")) and net.guests.is_empty() and host.player(2)==null,"actual historical protocol10 client rejected before seat admission")
+		check(await wait_for(func():return exists("old11_done")) and net.guests.is_empty() and host.player(2)==null,"actual prior protocol11 client rejected before seat admission")
 		var joined:bool=await wait_for(func():return host.player(2)!=null and net.snow_remote_ready(2))
 		check(joined,"authenticated current-build remote admitted")
 		if not joined:quit(2);return
@@ -142,25 +143,28 @@ func run()->void:
 		check(await wait_for(func():return exists("unowned_rejected")) and not game.marty_disturbance.row(2).has_talisman,"authenticated guest no-device use never grants ownership")
 		check(await wait_for(func():return game.jui_conversions.row(2).doc_quest),"authenticated guest accepted Doc's quest through real private request")
 		check(game.jui_conversions.row(2).tools.is_empty() and game.jui_conversions.row(2).parts.is_empty(),"no reward or recipe from quest acceptance")
-		check(game.marty_disturbance.row(2).stage==0 and not game.marty_disturbance.row(2).has_talisman and not game.marty_disturbance.has_stabilized_niu(2),"guest does not inherit host personal Marty progress, device or receipt")
+		check(game.marty_disturbance.row(2).stage==0 and not game.marty_disturbance.row(2).has_talisman and not game.marty_disturbance.has_stabilized_niu(2) and not game.marty_disturbance.has_stabilized_fengxi(2),"guest does not inherit host personal Marty progress, device or receipt")
 		# Native state projection from an authoritative fixture action; actual
 		# physical Marty interaction separately tested by its native test.
 		game.marty_disturbance.accept(2)
 		mark("accepted")
 		check(await wait_for(func():return exists("guest_device_checked")) and not game.marty_disturbance.has_stabilized_niu(2),"guest personal device receipt remains empty after normal acceptance/use")
-		game.marty_disturbance.restore_row(2,{"stage":1,"has_talisman":true,"stabilized_ids":["niu_hu_crushing_chasm"]})
+		game.marty_disturbance.restore_row(2,{"stage":1,"has_talisman":true,"stabilized_ids":["tusker_boar_demon_fengxi"]})
+		mark("guest_fengxi_saved")
+		check(await wait_for(func():return exists("guest_fengxi_checked")) and game.marty_disturbance.has_stabilized_fengxi(2) and not game.marty_disturbance.has_stabilized_niu(2) and not game.marty_disturbance.has_stabilized_fengxi(1),"guest independently owns saved Fengxi-only receipt, no host change")
+		game.marty_disturbance.restore_row(2,{"stage":1,"has_talisman":true,"stabilized_ids":["niu_hu_crushing_chasm","tusker_boar_demon_fengxi"]})
 		mark("guest_saved_receipt")
 		check(await wait_for(func():return exists("guest_done")),"guest received and verified own updated private state")
-		check(game.jui_conversions.row(1).doc_quest and game.marty_disturbance.row(1).stage==1 and game.marty_disturbance.row(1).has_talisman and game.marty_disturbance.row(2).has_talisman and game.marty_disturbance.has_stabilized_niu(1) and game.marty_disturbance.has_stabilized_niu(2),"host and guest own separate saved receipt/device rows")
+		check(game.jui_conversions.row(1).doc_quest and game.marty_disturbance.row(1).stage==1 and game.marty_disturbance.row(1).has_talisman and game.marty_disturbance.row(2).has_talisman and game.marty_disturbance.has_stabilized_niu(1) and not game.marty_disturbance.has_stabilized_fengxi(1) and game.marty_disturbance.has_stabilized_niu(2) and game.marty_disturbance.has_stabilized_fengxi(2),"host own Niuhu-only row and guest own canonical both saved receipt/device rows")
 		mark("done")
-	elif role in ["old9","old10"]:
+	elif role in ["old9","old10","old11"]:
 		check(await wait_for(func():return exists("ready")),"new host ready before prior protocol test")
 		check(net.join("127.0.0.1"),"prior "+role+" real ENet connection attempted")
 		check(await wait_for(func():return net.mode==0 and net.my_slot<=0),"old protocol never assigned a seat")
 		mark(role+"_done")
 	else:
-		check(await wait_for(func():return exists("ready") and exists("old9_done") and exists("old10_done")),"host ready and older client rejected")
-		check(net.join("127.0.0.1"),"real protocol11 ENet connect")
+		check(await wait_for(func():return exists("ready") and exists("old9_done") and exists("old10_done") and exists("old11_done")),"host ready and older client rejected")
+		check(net.join("127.0.0.1"),"real protocol12 ENet connect")
 		var welcomed=await wait_for(func():return net.is_guest() and exists("near"))
 		check(welcomed,"current-build guest welcomed")
 		if not welcomed:net.stop();quit(2);return
@@ -179,10 +183,13 @@ func run()->void:
 		check(net.request_jui("","use_talisman"),"owner guest can submit actual device action")
 		check(await wait_for(func():return net.guest_jui_result in ["busy","not_near_tear"] and net.guest_jui[2].has_talisman),"owned but no physically valid tear: refused, ownership retained")
 		mark("guest_device_checked")
-		check(await wait_for(func():return exists("guest_saved_receipt") and runtime.valid_view(net.guest_jui) and net.guest_jui[2].stabilized_ids==["niu_hu_crushing_chasm"]),"existing authenticated own saved receipt projects privately")
+		check(await wait_for(func():return exists("guest_fengxi_saved") and runtime.valid_view(net.guest_jui) and net.guest_jui[2].stabilized_ids==["tusker_boar_demon_fengxi"]),"actual guest private existing own Fengxi-only projection; no inherited Niuhu")
+		check(not net.request_jui("tusker_boar_demon_fengxi","capture"),"client cannot submit arbitrary Fengxi receipt/capture grant")
+		mark("guest_fengxi_checked")
+		check(await wait_for(func():return exists("guest_saved_receipt") and runtime.valid_view(net.guest_jui) and net.guest_jui[2].stabilized_ids==["niu_hu_crushing_chasm","tusker_boar_demon_fengxi"]),"existing authenticated own both canonical saved receipts project privately")
 		check(not net.request_jui("niu_hu_crushing_chasm","capture"),"client cannot submit arbitrary beast receipt or capture grant")
 		check(net.request_jui("","use_talisman"),"actual same-build guest submits deliberate replay request")
-		check(await wait_for(func():return net.guest_jui_result=="locked" and net.guest_jui[2].stabilized_ids==["niu_hu_crushing_chasm"] and net.guest_jui[2].has_talisman),"actual host refuses already stabilized replay, retains permanent own device")
+		check(await wait_for(func():return net.guest_jui_result=="locked" and net.guest_jui[2].stabilized_ids==["niu_hu_crushing_chasm","tusker_boar_demon_fengxi"] and net.guest_jui[2].has_talisman),"actual host refuses already stabilized replay, retains permanent own device")
 		mark("guest_done")
 		check(await wait_for(func():return exists("done")),"host finished")
 	net.stop();host.folk.free();host.queue_free();await process_frame

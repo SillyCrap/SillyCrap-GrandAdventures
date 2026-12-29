@@ -245,8 +245,9 @@ func _physics_process(dt:float)->void:
 		if not _eligible(p):continue
 		var stage:int=Game.marty_disturbance.row(pl.slot).stage
 		if is_instance_valid(guide) and _near(p,guide.global_position,GUIDE.TALK_RANGE,guide):
-			if Game.marty_disturbance.has_stabilized_niu(pl.slot):
-				if fresh:_note(p,"Marty: Niuhu is stabilized. Four more disturbances remain.")
+			var repaired:Array=Game.marty_disturbance.row(pl.slot).stabilized_ids
+			if not repaired.is_empty():
+				if fresh:_note(p,"Marty: "+STATE.stabilized_summary(repaired))
 				continue
 			if fresh and stage!=STATE.STAGE_UNACCEPTED and Game.marty_disturbance.give_talisman_at_marty(pl.slot):
 				_changed(pl.slot);_note(p,"Marty gave you the Jade Chrono Talisman.");continue

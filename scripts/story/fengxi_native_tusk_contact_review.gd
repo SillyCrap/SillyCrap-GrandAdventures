@@ -16,6 +16,11 @@ const MAX_SWEEP_STEP=.025
 const MAX_HOOF_GAP=.035
 const LIVE_REVIEW="res://scripts/story/fengxi_native_live_battle_review.gd"
 var live_runtime:Node
+var campaign_authorized=false
+var _awarded=false
+var _sealed_receipt:RefCounted
+var _sealed_generation=-1
+var _sealed_wallet:Node
 var source_native_size:Vector3
 var owner_pet:Pet
 var owner_slot:int=0
@@ -369,6 +374,7 @@ func _swept_native_contact(now:Dictionary)->void:
 					if remaining<=0:abort_review()
 					return
 func abort_review()->void:
+	_clear_fengxi_receipt()
 	if is_instance_valid(live_runtime) and is_instance_valid(owner_pet):owner_pet.clear_injury_health(HEALTH_SOURCE)
 	if is_in_group("fengxi_native_battle_body_check"):remove_from_group("fengxi_native_battle_body_check")
 	active=false;motion="";contact_open=false;used_contact=false;_previous_surface.clear();_clear_device()
@@ -376,7 +382,7 @@ func abort_review()->void:
 	for n in _cue:
 		if is_instance_valid(n):n.visible=false
 func snapshot()->Dictionary:
-	return {"active":active,"motion":motion,"age":age,"generation":generation,"contact_open":contact_open,"player_health":player_health,"actual_strikes":actual_strikes,"actual_native_query_hits":actual_native_query_hits,"actual_los_rejections":actual_los_rejections,"actual_ignored_nonowner_hits":actual_ignored_nonowner_hits,"markers":actual_markers.duplicate(),"last_contact":last_contact,"last_tusk":last_tusk,"last_anatomy":last_anatomy.duplicate(),"last_obstruction":last_obstruction.duplicate(),"support_gap":last_support_gap,"source_audio_events":source_audio_events,"actual_player_contacts":actual_player_contacts,"remaining_contacts":remaining_contacts,"last_player_epoch":last_player_epoch,"last_player_kind":last_player_kind,"rejected_foreign_rams":rejected_foreign_rams,"yielded":yielded,"complete_review":complete_review,"device_visible":is_instance_valid(device_visual),"response_markers":_response_markers.duplicate(),"awarded":false}
+	return {"active":active,"motion":motion,"age":age,"generation":generation,"contact_open":contact_open,"player_health":player_health,"actual_strikes":actual_strikes,"actual_native_query_hits":actual_native_query_hits,"actual_los_rejections":actual_los_rejections,"actual_ignored_nonowner_hits":actual_ignored_nonowner_hits,"markers":actual_markers.duplicate(),"last_contact":last_contact,"last_tusk":last_tusk,"last_anatomy":last_anatomy.duplicate(),"last_obstruction":last_obstruction.duplicate(),"support_gap":last_support_gap,"source_audio_events":source_audio_events,"actual_player_contacts":actual_player_contacts,"remaining_contacts":remaining_contacts,"last_player_epoch":last_player_epoch,"last_player_kind":last_player_kind,"rejected_foreign_rams":rejected_foreign_rams,"yielded":yielded,"complete_review":complete_review,"device_visible":is_instance_valid(device_visual),"response_markers":_response_markers.duplicate(),"awarded":_awarded}
 
 ## Existing Pet native slide contact dispatch calls get_hit-bearing bodies.
 ## This entry point is intentionally harmless; only actual deliberate ram
@@ -477,7 +483,19 @@ func _update_device_visual()->void:
 func _clear_device()->void:
 	if is_instance_valid(device_visual):device_visual.queue_free()
 	device_visual=null;device_wallet=null;_seal_seen=false
+func _clear_fengxi_receipt()->void:
+	_sealed_receipt=null;_sealed_generation=-1;_sealed_wallet=null
+func sealed_fengxi_receipt_for_disposable_fixture(wallet:Node)->RefCounted:
+	return _sealed_receipt if OS.is_debug_build() and not campaign_authorized and not is_instance_valid(live_runtime) and wallet==_sealed_wallet and is_instance_valid(wallet) and not wallet.is_inside_tree() else null
+func is_fengxi_campaign_receipt_authorized(p:Node,token_lease:RefCounted)->bool:
+	return campaign_authorized and is_instance_valid(room) and room.CAMPAIGN_MOUNT_READY and active and not _awarded and complete_review and _authority(p,token_lease) and _sealed_wallet==get_tree().root.get_node_or_null("Game") and _native_device_reach(owner_pet,_sealed_wallet)
+func consume_verified_fengxi_receipt(p:Node,token_lease:RefCounted,token:RefCounted,wallet:Node)->String:
+	if not active or not complete_review or not is_instance_valid(token) or token!=_sealed_receipt or generation!=_sealed_generation or wallet!=_sealed_wallet or _response_markers!=["connection","breath_peak","review_seal","review_finish"] or not _authority(p,token_lease) or not _native_device_reach(p,wallet):return ""
+	_clear_fengxi_receipt()
+	return "tusker_boar_demon_fengxi"
+
 func _cancel_review_stabilize()->void:
+	_clear_fengxi_receipt()
 	generation+=1;motion="";age=0.;marker_cursor=0;_seal_seen=false;_clear_device();_pose(roles.yield.clip,float(roles.yield.duration))
 func _tick_response(dt:float)->void:
 	var role=motion;var row:Dictionary=roles[role]
@@ -497,6 +515,16 @@ func _tick_response(dt:float)->void:
 				if marker=="review_seal" and is_instance_valid(device_visual):_seal_seen=true
 				if marker=="review_finish":
 					if not _seal_seen:_cancel_review_stabilize();return
-					# Physical review completion only. No receipt/token,
-					# actual game wallet, reward or persistent capture.
-					complete_review=true;motion="";_clear_device();return
+					# Exact final native marker. Detached fixture can bind an
+					# opaque token to the actual detached wallet used in the
+					# complete physical sequence; native Main REVIEW cannot
+					# mint a token for the live Game. Production remains
+					# closed by its independent actor+public source gates.
+					complete_review=true;motion=""
+					if not is_instance_valid(live_runtime) or campaign_authorized:
+						_sealed_receipt=RefCounted.new();_sealed_generation=generation;_sealed_wallet=device_wallet
+					if campaign_authorized:
+						if not room.CAMPAIGN_MOUNT_READY or not Game.marty_disturbance.record_verified_fengxi(self,owner_pet,lease,_sealed_receipt):
+							complete_review=false;_cancel_review_stabilize();return
+						_awarded=true;Game.wallet_changed.emit(owner_slot)
+					_clear_device();return

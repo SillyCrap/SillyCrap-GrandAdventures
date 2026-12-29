@@ -80,6 +80,7 @@ func use_near(p:Pet)->bool:
 	return owns(p) or (is_instance_valid(trace) and trace_at.is_finite() and p.global_position.distance_to(trace_at)<2.6)
 
 func use(p:Pet,slot:int)->String:
+	if Game.marty_disturbance.has_stabilized_fengxi(slot):return "locked"
 	if owns(p):return battle_runtime.use(p,slot) if is_instance_valid(battle_runtime) else "talisman_dormant"
 	if not visit_available() or not _reported(slot) or _other_realm_active():return "unavailable"
 	if not _trace_supported() or not surface._near(p,trace_at,2.6):return "not_near_tear"
@@ -97,7 +98,7 @@ func warm_if_reported(dt:float)->void:
 	if not visit_available() or _other_realm_active():return
 	retry=maxf(0.,retry-dt)
 	for pl in main.players:
-		if pl.remote or pl.leaving or not is_instance_valid(pl.pet) or not _reported(pl.slot):continue
+		if pl.remote or pl.leaving or not is_instance_valid(pl.pet) or not _reported(pl.slot) or Game.marty_disturbance.has_stabilized_fengxi(pl.slot):continue
 		var p:Vector3=pl.pet.global_position
 		if Vector2(p.x,p.z).distance_to(TRACE)>36.:continue
 		if not is_instance_valid(trace) and retry<=0.:
@@ -199,7 +200,7 @@ func exit_interact(p:Pet,fresh:bool)->void:
 ## Called only from the exact host-owned inventory request in runtime.
 ## No B edge, no fake entitlement and no requirement to report the trace.
 func activate_device(p:Pet,slot:int,trace_at:Vector3)->bool:
-	if not _reported(slot) or _other_realm_active() or not prepared or not active.is_empty() or not is_instance_valid(room) or not SEATS.eligible(main,p) or SEATS.owner(main,p)!=slot or not p.can_return_to_checkpoint() or not p.is_on_floor():return false
+	if not _reported(slot) or Game.marty_disturbance.has_stabilized_fengxi(slot) or _other_realm_active() or not prepared or not active.is_empty() or not is_instance_valid(room) or not SEATS.eligible(main,p) or SEATS.owner(main,p)!=slot or not p.can_return_to_checkpoint() or not p.is_on_floor():return false
 	if not trace_at.is_finite() or p.global_position.distance_to(trace_at)>2.6:return false
 	# Native actual source position and counterpart x/z. Avoid arbitrary
 	# guessed spawn placement; decline if the exact correspondence fails fit.

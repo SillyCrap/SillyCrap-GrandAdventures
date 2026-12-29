@@ -23,7 +23,7 @@ func run()->void:
  check(s.row(3).stage==3 and not s.row(3).has_talisman and STATE.journal_rows(s.row(3))[0].detail.contains("Return to Marty"),"legacy accepted save retains stage, requires actual Marty")
  check(s.give_talisman_at_marty(3) and not s.give_talisman_at_marty(3) and s.row(3).has_talisman and not s.row(2).has_talisman,"legacy authentic issue only once and own seat")
  check(not s.give_talisman_at_marty(2),"unaccepted seat cannot receive legacy issue")
- check(not STATE.valid_wire({"stage":0,"has_talisman":true}) and not STATE.valid_wire({"stage":1}) and not STATE.valid_wire({"stage":1,"has_talisman":1}),"strict protocol11 rejects old rows, unearned and numeric bool")
+ check(not STATE.valid_wire({"stage":0,"has_talisman":true}) and not STATE.valid_wire({"stage":1}) and not STATE.valid_wire({"stage":1,"has_talisman":1}),"strict protocol12 rejects old rows, unearned and numeric bool")
  var saved:Dictionary=JSON.parse_string(JSON.stringify(s.row(1)))
  s.reset();s.restore_row(1,saved)
  check(s.row(1).stage==3 and s.row(1).has_talisman and s.row(2).stage==0,"JSON integral float save restores only owner")
@@ -49,6 +49,14 @@ func run()->void:
  s.restore_row(2,JSON.parse_string(JSON.stringify(saved_receipt)))
  check(s.has_stabilized_niu(2) and not s.has_stabilized_niu(1) and not s.has_stabilized_niu(3),"valid personal saved receipt restores exact owner only")
  check(STATE.journal_rows(s.row(2))[0].detail.contains("Four disturbances remain") and STATE.journal_rows(s.row(2))[0].status=="Active","personal first beast stabilization leaves other four active")
+ var both=[STATE.TRACE_ID,STATE.FENGXI_ID]
+ check(STATE.valid_wire({"stage":2,"has_talisman":true,"stabilized_ids":both}) and STATE.valid_wire({"stage":1,"has_talisman":true,"stabilized_ids":[STATE.FENGXI_ID]}),"strict protocol12 accepts only canonical ordered both or sole Fengxi receipt")
+ for bad_ids in [[STATE.FENGXI_ID,STATE.TRACE_ID],[STATE.FENGXI_ID,STATE.FENGXI_ID],[STATE.TRACE_ID,STATE.FENGXI_ID,"phantom_blizzard_fox"]]:
+  check(not STATE.valid_stabilized_ids(bad_ids),"strict protocol12 rejects order/duplicate/unresolved ID "+str(bad_ids))
+ s.restore_row(3,{"stage":1,"has_talisman":true,"stabilized_ids":[STATE.FENGXI_ID]})
+ check(s.has_stabilized_fengxi(3) and not s.has_stabilized_niu(3) and s.has_stabilized_niu(2) and not s.has_stabilized_fengxi(2),"separate saved personal canonical Niuhu versus Fengxi receipt")
+ s.restore_row(4,JSON.parse_string(JSON.stringify({"stage":2,"has_talisman":true,"stabilized_ids":both})))
+ check(s.row(4).stabilized_ids==both and STATE.journal_rows(s.row(4))[0].detail.contains("Three disturbances remain") and s.row(4).has_talisman,"actual both personal canonical saved IDs and dynamic remaining journal")
  var rr=s.row(2);rr.stabilized_ids.clear()
  check(s.has_stabilized_niu(2),"returned stabilized list cannot mutate actual durable row")
  var r:=s.row(1);r.stage=3

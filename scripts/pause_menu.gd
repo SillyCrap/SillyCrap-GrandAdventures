@@ -1634,17 +1634,27 @@ func _refresh_talisman(view:Array,ready:bool,pending:bool)->void:
 		else:preview.free()
 	var result:String=main.net.guest_jui_result if main.guest and is_instance_valid(main.net) else _jui_local_result
 	var detail="Jade Chrono Talisman • personal, permanent. Use near a discovered dimensional tear."
-	# Actual private gated review can use the already owned device on a
-	# yielded source actor. Existing result strings and LAN codec unchanged.
+	# An active actual source encounter takes precedence over an already
+	# repaired different beast. The permanent device is never consumed.
+	var active_source=false
 	if not main.guest:
 		var runtime=main.get_node_or_null("MartyDisturbanceRuntime")
 		var seat=main.player(by_slot)
-		if is_instance_valid(runtime) and is_instance_valid(runtime.mirror) and seat!=null and runtime.mirror.has_battle_owner(seat.pet):
-			detail="Jade Chrono Talisman • Niuhu must yield. Stand nearby with a clear view to stabilize."
-			if result=="busy":detail+=" Wait for Niuhu to yield."
-			elif result=="too_far":detail+=" Move closer; keep a clear view."
-	if "niu_hu_crushing_chasm" in view[2].stabilized_ids:
-		detail="Jade Chrono Talisman • Niuhu stabilized. Four disturbances remain; keep your personal device."
+		if is_instance_valid(runtime) and seat!=null:
+			if is_instance_valid(runtime.mirror) and runtime.mirror.has_battle_owner(seat.pet):
+				active_source=true
+				detail="Jade Chrono Talisman • Niuhu must yield. Stand nearby with a clear view to stabilize."
+				if result=="busy":detail+=" Wait for Niuhu to yield."
+				elif result=="too_far":detail+=" Move closer; keep a clear view."
+			elif is_instance_valid(runtime.fengxi) and runtime.fengxi.owns(seat.pet) and is_instance_valid(runtime.fengxi.battle_runtime) and is_instance_valid(runtime.fengxi.battle_runtime.actor):
+				var beast=runtime.fengxi.battle_runtime.actor
+				active_source=true
+				detail="Jade Chrono Talisman • Fengxi must yield. Stand nearby with a clear view of its head."
+				if beast.complete_review:detail="Jade Chrono Talisman • Native review completed. Return through the tear."
+				elif result=="busy":detail+=" Wait for Fengxi to yield."
+				elif result=="too_far":detail+=" Move closer; keep a clear view."
+	if not active_source and not view[2].stabilized_ids.is_empty():
+		detail="Jade Chrono Talisman • "+JUI_CONVERSION.MARTY_STATE.stabilized_summary(view[2].stabilized_ids)+" Keep your personal device."
 	if pending:detail+=" Awaiting host…"
 	elif result in ["no_talisman","not_near_tear","talisman_dormant"]:
 		var dormant="The tear is still unstable; the battle is not active."
