@@ -1,0 +1,70 @@
+{
+  "method": "Godot 4.8 GLTFDocument.append_from_file and generate_scene, first native Skeleton3D; world-rest points of imported model before gameplay scaling/turn, AABB of imported meshes, not posed or visual validation",
+  "models": [
+    {
+      "id": "stiffles",
+      "path": "assets/models/stiffles.glb",
+      "git_blob_sha1": "ce32bff125b9b40b0ff8af0571d3b82e11116dea"
+    },
+    {
+      "id": "larry",
+      "path": "assets/models/larry.glb",
+      "git_blob_sha1": "3dbefb8110b444f445e3a84041fe0ce721f129b8"
+    },
+    {
+      "id": "carl",
+      "path": "assets/models/folk/carl.glb",
+      "git_blob_sha1": "a75577d9a8db031bfa129fe7d930a660870872a0"
+    },
+    {
+      "id": "belton",
+      "path": "assets/models/folk/belton.glb",
+      "git_blob_sha1": "e9daf54e9e5c922f4f582191098d6b49952f5322"
+    },
+    {
+      "id": "alf",
+      "path": "assets/models/folk/alf.glb",
+      "git_blob_sha1": "87eba126054ea71b72e7db1a8afdf05fe3278272"
+    },
+    {
+      "id": "casey_overdrive",
+      "path": "assets/models/folk/casey_overdrive.glb",
+      "git_blob_sha1": "dea27a20b89ccf7dd5baca7413422d32b487760a"
+    },
+    {
+      "id": "cheeks_playable_airhorn",
+      "path": "assets/models/folk/cheeks_playable_airhorn.glb",
+      "git_blob_sha1": "8a9abf3309ce7b213fb06ff0e34c22219af263b7"
+    },
+    {
+      "id": "walter_playable",
+      "path": "assets/models/folk/walter_playable.glb",
+      "git_blob_sha1": "d4568de83155203250d6cc730553da597f6c8f9b"
+    },
+    {
+      "id": "ram",
+      "path": "assets/models/folk/ram.glb",
+      "git_blob_sha1": "47159a19650cc963455e954a9df3c7226a11f925"
+    },
+    {
+      "id": "ralph",
+      "path": "assets/models/folk/ralph.glb",
+      "git_blob_sha1": "9a41d55eb76d0580077f69d1ef5d8f096fae80e7"
+    },
+    {
+      "id": "gomez",
+      "path": "assets/models/folk/gomez.glb",
+      "git_blob_sha1": "078df06011b56dbcce0129ce4eaa53e37e9df506"
+    },
+    {
+      "id": "cat_frantic",
+      "path": "assets/models/folk/cat_frantic.glb",
+      "git_blob_sha1": "9bc453625f877f30099ed202eea0196bfa880440"
+    },
+    {
+      "id": "super_slug",
+      "path": "assets/models/folk/super_slug.glb",
+      "git_blob_sha1": "acf0d55cc41ff5442ba1be76128117622c1450db"
+    }
+  ]
+}
