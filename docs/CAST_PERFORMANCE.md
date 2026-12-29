@@ -115,3 +115,25 @@ SNOW_ROSTER_MODEL=cat_frantic godot --headless --fixed-fps 60 -s tests/snow_enem
 ```
 
 Review the inside shoulder, vest and thigh from the side during a sprint and both pounces. Some stretching remains at the inner legs and back. The local contact test uses two actual player rigs and the game's existing Honey Slap. Multiplayer rules, hit timing, inventory and unlocks are unchanged.
+
+## Super Slug
+
+Hold jump to climb. The existing controller supplies the lift. While under power, the airborne Slug looks up on vertical takeoff, leads with his chest when travelling, rolls into turns and brings his boots back under him on release. The moving signature input still dodges in either direction. The stationary signature input lets him drink even in flight. The model eases upright for a sip without changing his trajectory. The upper arm, wrist and hand still use the fitted milk grip. The two glove mounts remain attached to the real hand bones.
+
+The cape, tail, shin and hip meet in a single print. Twisting each side separately pulled the lower folds apart during a dodge. Ground banks now rock over sole and tail landmarks. In the air the pivot moves to the belt. The hem and tail lag through a bounded spring driven by wind, turns and changes in velocity. The body follows the player's actual direction and speed. Only the visual child moves relative to the controller. The original Mountain Snail, both source skins, ring clock, unlock and hit rules stay intact. Ground support uses the rig's local floor and does not probe uneven terrain.
+
+Run in Godot 4.8 from an imported project. The first test uses two real player controllers on a flat floor, including hard landing recovery, and checks the ring actor after unloading and remounting the two forms.
+
+```sh
+godot --headless --fixed-fps 60 -s tests/super_slug_flight_qa.gd
+LIGHT_WORLD=1 godot --headless --fixed-fps 60 -s tests/super_slug_flight_qa.gd
+godot --headless --fixed-fps 60 -s tests/roster_moves_qa.gd -- super_slug alf
+godot --headless --fixed-fps 60 -s tests/original_slug_art_qa.gd
+godot --headless --fixed-fps 60 -s tests/original_slug_gloves_qa.gd
+godot --headless --fixed-fps 60 -s tests/super_slug_wrist_qa.gd
+godot --headless --fixed-fps 60 -s tests/super_slug_waist_qa.gd
+godot --headless --fixed-fps 60 -s tests/super_slug_shoulder_qa.gd
+SNOW_ROSTER_MODEL=super_slug godot --headless --fixed-fps 60 -s tests/snow_enemy_playable_roster_qa.gd
+```
+
+Check the lower folds and the hand-to-bottle seam in a close rear and side view. The original mixed weights at the grip still stretch during the sip. Full island traversal, network presentation and hardware rendering need separate review.

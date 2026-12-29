@@ -2899,12 +2899,6 @@ func _guitar_tick(on_ground: bool, flat_speed: float, dt: float) -> void:
 
 func _animate(dt: float) -> void:
 	# Pure presentation: facing, steering, grounding and movement stay authoritative.
-	if who=="super_slug":
-		var check := clampf((_snow_slug_ram_until-power_t)/.30,0.,1.)
-		model.pose(dt,minf(1.,velocity.length()/5.),sin(PI*check),not is_on_floor())
-		if moves.evading:
-			model.shell_bank(moves.side,moves.phase())
-		if not puppet: cur_anim = moves.clip if moves.evading else ""
 	var hero := who in ["stiffles", "larry"]
 	var llama := who == "larry"
 	var flat_speed := Vector2(velocity.x, velocity.z).length()
@@ -2982,6 +2976,11 @@ func _animate(dt: float) -> void:
 			var age := WALTER_FLAP_TIME-walter_flight
 			tilt_want = -.14+.065*sin(age*TAU*4.0)
 			pitch_response = 13.0
+	if who == "super_slug":
+		# HoneySlug owns the lean around its soles and the airborne bank.
+		# Applying the general stride tilt as well would sink a foot.
+		roll_goal = 0.
+		tilt_want = 0.
 	lean = lerpf(lean, roll_goal, minf(1.0, roll_response*dt))
 	tilt = lerpf(tilt, tilt_want, minf(1.0, pitch_response*dt))
 	if _recovery_shake_left > 0.0 and (not can_return_to_checkpoint() or (rig and rig.ragdolling)):
@@ -3032,6 +3031,13 @@ func _animate(dt: float) -> void:
 		if on_ground and not moves.clip.is_empty():
 			_carl_jump.cancel()
 		_carl_jump.step(dt,on_ground)
+	if who == "super_slug":
+		var check := clampf((_snow_slug_ram_until-power_t)/.30,0.,1.)
+		var bank := moves.side*sin(PI*smoothstep(0.,1.,moves.phase())) if moves.evading else 0.
+		var powered := controlled and held_before and not menu_input_blocked and not frozen and not fainted and not bubble_visit \
+			and not (rig and rig.ragdolling)
+		model.pose(dt,minf(1.,flat_speed/5.),sin(PI*check),not is_on_floor(),bank,powered)
+		if not puppet: cur_anim = moves.clip if moves.evading else ""
 	if anim == null:
 		return
 	var want := "idle"

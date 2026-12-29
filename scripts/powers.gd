@@ -125,8 +125,7 @@ static func _mount_glove_gear(at: Node3D, figure: Node3D, model_key: String) -> 
 	return true
 
 
-## Super Slug is articulated in code rather than skinned. His gloves
-## follow the same elbow joints as the existing hands and gold cuffs.
+## The glove mounts sit on the real hand bones of the transformed Slug.
 static func _mount_slug_gear(at: Node3D, figure: Node3D) -> bool:
 	var elbows: Array = figure.get("elbows")
 	if elbows.size()!=2:
@@ -143,6 +142,7 @@ static func _mount_slug_gear(at: Node3D, figure: Node3D) -> bool:
 		holder.name = "SlugBoxingGear"+str(i)
 		elbows[i].add_child(holder)
 		var glove := pieces[i] as MeshInstance3D
+		glove.owner = null # Detach from the temporary kit before reparenting.
 		glove.get_parent().remove_child(glove)
 		holder.add_child(glove)
 		var aim := Quaternion(GLOVE_FIT.GLOVE_AXIS.normalized(),Vector3.UP)
