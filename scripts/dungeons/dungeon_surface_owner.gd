@@ -5,7 +5,11 @@ const CATALOG:=preload("res://scripts/dungeons/dungeon_catalog.gd")
 const POLICY:=preload("res://scripts/dungeons/dungeon_entry_policy.gd")
 const GATE_PATH:="res://assets/models/dungeons/hidden_paifang/hidden_paifang.gltf"
 const SMOKE:=preload("res://scripts/dungeons/hidden_gate_smoke_trail.gd")
-const ROOM_MASKS:={"hall_of_mirrors":1<<8,"mountain_of_knives":1<<9}
+# Dedicated chamber masks must not overlap existing world or per-seat
+# lanes. Bee-lantis cliff lighting already owns logical layer 10 (bit9),
+# so Knives uses the previously unassigned visual bit7 instead. No
+# ordinary world's camera or directional light layer is changed here.
+const ROOM_MASKS:={"hall_of_mirrors":1<<8,"mountain_of_knives":1<<7}
 const HALL:="hall_of_mirrors"
 const KNIVES:="mountain_of_knives"
 var main:Node

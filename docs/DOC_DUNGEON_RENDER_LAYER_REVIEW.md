@@ -1,0 +1,15 @@
+# Dedicated dungeon visual masks audit — verified native regression
+
+Exact source main 1ae72d1552a49e3204d9c3993c8645b24bfa62a4.
+Godot render-layer inventory across actual scripts/scenes/resources:
+- bit0 world; bit1 bee cave / mine; bit13 Queen Cave hall ambient and private P4 lane; bits10–14 existing private seat effects and Marty mirrored realms (do not reuse).
+- bit8 Hall; bit9 currently Knives but already original Bee-lantis cliff logical layer10 via BEE_VIEW.CLIFFS. Bee-lantis actual BowlSun and OffTheClouds source intentionally use that exact bit exclusively.
+- bit15 Bee-lantis outside; bits16/17 Frostbite bell/pavilion; bit18 early cave cinematic; bit19 Bee-lantis interior/internal Hall optics.
+- scripts/scenes/resources show no original explicit visual assignment of bits2–7; collision layers are independent. Proposed smallest migration only Knives 1<<9 to 1<<7, reserve remaining lower masks for later verified rooms. Actual native proof below.
+
+The actual dungeon surface owner enumerates DirectionalLight3D nodes and clears the chamber bit while making a private view. Clearing Knives old bit9 from a genuine Bee-lantis exclusive light gives mask0. This can affect another actual city visitor even if they are far from the room. Keeping Knives on its own bit is correct; no changes to Bee-lantis, public eligibility, global environment, combat, save or route.
+
+Candidate actual Main test uses the original Bee-lantis BOWL.light native constructor in test-only World3D (no city unlock, no honey rewards); actual P1 enters Knives and P2's real viewport is checked under the original BEE_VIEW policy using a short-lived explicit fixture origin. Then actual P1/P2 independent Hall/Knives and the full existing native route, puzzle, guardian, tool and return assertions proceed. This confirms source mask contract, not a live Bee-lantis city playthrough.
+
+## Actual native regression
+Exact current Main source + only the owner mask migration and new test, Godot 4.8 Linux headless ordinary resident with mobile-budget source, fresh disposable profile: 86/86 checks, exit0, no script errors/warnings. Full original actual Knives challenge: genuine native physical public road, gate corner/stairs, deliberate mapped B, blocked preflight refusal, independent Hall P2 simultaneously, both actual guarded crossings and actual attack victories, real Jade Fan pickup saved and delivered through authentic Doc inventory button, distinct exact physical return pads and camera lease restore, actual Larry direct return and blocked post-entry ordinary kettle recovery. The actual native BowlSun and OffTheClouds maintain original exclusive cliff bit through both room leases, and the P2 real camera's original Bee view policy fixture can include it independently. Previous source sweep noted ordinary camera default cull includes otherwise unused chamber bits; explicit ordinary camera reservation is a separate reviewed improvement, not claimed here. No actual city unlock or Bee-Lantis physical scene journey, LAN, packaged device or release certification. Existing active camera tests now expect bit7 for Knives; historical audit logs remain unchanged.

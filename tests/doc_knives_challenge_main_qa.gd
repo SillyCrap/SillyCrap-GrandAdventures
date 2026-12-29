@@ -170,7 +170,7 @@ func run()->void:
  await tap(2,"interact")
  check(main.dungeon_has_visit(1) and main.dungeon_has_visit(2),"both actual local seats in different native rooms")
  if not main.dungeon_has_visit(1) or not main.dungeon_has_visit(2):quit(12);return
- check(main.player(1).cam.cam.cull_mask==(1<<9) and main.player(2).cam.cam.cull_mask==(1<<8),"distinct private room camera masks")
+ check(main.player(1).cam.cam.cull_mask==(1<<7) and main.player(2).cam.cam.cull_mask==(1<<8),"distinct private room camera masks")
  var room_owner=main.get_node("DungeonSurfaceOwner")
  var kv:Dictionary=room_owner._view_data(1,room,"mountain_of_knives")
  var hv:Dictionary=room_owner._view_data(2,hr,"hall_of_mirrors")
