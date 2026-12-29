@@ -41,9 +41,9 @@ Only 1–3 have exact deployed native Tarot model paths in the actual catalog. E
 
 | Exact workbook name | Exact workbook location | Existing native capture model | Identity status |
 |---|---|---|---|
-| Huli Jing | Monk | Phantom Blizzard Fox | species-based alias match from distinct owner concept/model roster; confirm exact alias before enrollment |
+| Huli Jing | Monk | Phantom Blizzard Fox | owner original named concept explicitly identifies Phantom of the Blizzard; exact source alias confirmed (see [identity evidence](CAPTURE_BEAST_OWNER_IDENTITY.md)); no enrollment |
 | Niuhu | Spawn Location by Latern Town | Niu Hu the Crushing Chasm | direct phonetic source name; old spawn, not new hut |
-| Yang Yanguai | BeltonsIron | Thunderhorn Bellwraith | species-based alias match; confirm exact alias before enrollment |
+| Yang Yanguai | BeltonsIron | Thunderhorn Bellwraith | owner original named concept explicitly identifies Bell-Bound Guardian; exact source alias confirmed (see [identity evidence](CAPTURE_BEAST_OWNER_IDENTITY.md)); no enrollment |
 | Fengxi | LanternCity | Tusker Boar Demon Fengxi | direct name; actual Three Lantern City |
 | Xianhe | Bridge | Shadow-Wing Crane Xianhe | direct name; Bridge location owner-confirmed, specific crossing/landing needs confirmation |
 

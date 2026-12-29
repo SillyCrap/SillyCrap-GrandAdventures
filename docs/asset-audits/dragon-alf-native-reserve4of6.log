@@ -1,0 +1,27 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+ALF actual source original tree/rock bounds 131 physical scatter 19
+ALF retain untouched ordinary snow nestled against bedded root snow bank (152.9455, 115.5676, -612.8192) source top 116.924926757812 gateway ground 116.978340148926
+ALF retain untouched ordinary snow nestled against bedded root snow bank (152.9455, 115.5676, -612.8192) source top 116.924926757812 gateway ground 116.978340148926
+ALF actual source compact base native min/max (116.1955, 116.9583) origin (147.45, 116.9783, -608.35)
+ALF actual measured source pad (1.9, 1.7) span (116.3156, 116.5088) top 116.898340148926 local to jamb -0.46250499821186
+ALF genuine original cave whole reserve { "origin": (147.45, 116.9783, -608.35), "yaw": 4.71238898038469, "pad": (0.0, -0.08, 2.4), "pad_size": (1.9, 1.7), "pad_depth": 0.74270446777344, "base_depth": 0.94286743164063, "step": (0.0, -0.32, 3.58), "step_depth": 0.46524414062501 } original candidate (147.45, 116.3354, -608.35)
+DRAGON ALF PASS actual source compact gate, real dry stone footing and entire physical rock reserve preserve original source trees, road, farm
+ALF genuine actual original rock lower band RearPlateauMassNativeSculpture 444/444 true local triangle bounds [P: (-3.036617, -2.300346, -2.44225), S: (3.783804, 7.250122, 1.842513)] native center cross-ray RearPlateauMassNativeSculpture:<StaticBody3D#399801062109>
+ALF genuine actual original rock lower band NorthWoodStrataNativeSculpture 384/384 true local triangle bounds [P: (-3.900167, -1.999667, -2.093501), S: (1.439634, 6.900202, 3.340948)] native center cross-ray NorthWoodStrataNativeSculpture:<StaticBody3D#400119829223>
+ALF genuine actual original rock lower band SouthStoneButtressNativeSculpture 444/444 true local triangle bounds [P: (2.632693, -1.99926, -1.194041), S: (1.251419, 6.749974, 2.518562)] native center cross-ray SouthStoneButtressNativeSculpture:<StaticBody3D#400438596335>
+ALF genuine actual original rock lower band RearNaturalOverhangNativeSculpture 0/684 true local triangle bounds [P: (-3.692838, 4.350316, -3.788646), S: (7.276631, 2.099489, 4.707846)] native center cross-ray CrownRockSeamNativeSculpture:<StaticBody3D#401076130559>
+ALF genuine actual original rock lower band CrownRockSeamNativeSculpture 0/813 true local triangle bounds [P: (-2.648585, 4.999756, -3.902501), S: (5.115882, 2.100347, 4.153191)] native center cross-ray CrownRockSeamNativeSculpture:<StaticBody3D#401076130559>
+ALF genuine actual original rock lower band FoldedLowerRoofStratumNativeSculpture 0/865 true local triangle bounds [P: (-1.76599, 4.180257, -3.757223), S: (3.7306, 1.699586, 4.824757)] native center cross-ray FoldedLowerRoofStratumNativeSculpture:<StaticBody3D#401344566023>
+DRAGON ALF PASS three genuine native original rock masses actually embedded in existing plateau
+ALF native actual source public eyes 158 visible core 17 roof 31 actual rock occlusion 43
+DRAGON ALF FAIL actual original farm/road eyes core hidden by genuine natural rock recess
+DRAGON ALF PASS actual compact source gate and real native landing face
+ALF actual native return fit Stiffles contacts []
+ALF actual native return fit Larry contacts []
+DRAGON ALF PASS actual both original hero transport body shapes fit
+ALF actual public eyes 118 native route seeds 80
+ALF original native connected graph 4028 / 5228
+ALF actual cave side/front native approach nearest inf selected (inf, inf) path cost inf
+DRAGON ALF FAIL true native connected farm source path around existing ridge and new real cave mouth
+ALF NATIVE RECESS SCOPE SUMMARY 4/6

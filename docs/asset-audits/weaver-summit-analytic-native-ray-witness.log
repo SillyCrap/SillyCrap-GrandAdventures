@@ -1,0 +1,10 @@
+Witness count 12
+Prior snow_crag_b exact bounds [-1.29303341 -2.         -4.57025587] [ 3.62173913  4.8        -0.75955869] hit count 0 [False, False, False, False, False, False, False, False, False, False, False, False]
+Prior snow_crag_a exact bounds [ 2.58002651 -1.8        -3.95001525] [ 4.45603402  4.85       -0.64739769] hit count 0 [False, False, False, False, False, False, False, False, False, False, False, False]
+Prior snow_crag_d exact bounds [ 3.00548443 -1.85       -0.71105011] [4.41334779 4.35       2.22119032] hit count 0 [False, False, False, False, False, False, False, False, False, False, False, False]
+Prior snow_curved_cliff exact bounds [-1.42625464  4.2        -4.76127022] [ 4.14301678  6.3        -0.88679556] hit count 0 [False, False, False, False, False, False, False, False, False, False, False, False]
+Proposed integrated rear snow_crag_a exact bounds [-1.30715403 -1.8        -1.52532283] [ 2.80248399  3.9        -0.28727311] hits 12 [True, True, True, True, True, True, True, True, True, True, True, True]
+Proposed integrated rear snow_crag_b exact bounds [-1.3049415  -1.8        -1.51145457] [ 2.82245945  3.9        -0.27776485] hits 10 [True, True, True, True, True, True, True, True, True, True, False, False]
+Proposed integrated rear snow_crag_c exact bounds [-1.27938278 -1.8        -1.52681627] [ 2.78263841  3.9        -0.27563275] hits 12 [True, True, True, True, True, True, True, True, True, True, True, True]
+Proposed integrated rear snow_crag_d exact bounds [-1.29894903 -1.8        -1.506421  ] [ 2.80783604  3.9        -0.2766548 ] hits 12 [True, True, True, True, True, True, True, True, True, True, True, True]
+Proposed integrated rear snow_curved_cliff exact bounds [-1.15364775 -1.8        -1.53280524] [ 2.67097382  3.9        -0.26016566] hits 12 [True, True, True, True, True, True, True, True, True, True, True, True]

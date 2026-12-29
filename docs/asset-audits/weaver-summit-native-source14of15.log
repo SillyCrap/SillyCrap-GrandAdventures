@@ -1,0 +1,41 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+SUMMIT original exact tread source 321 mesh unchanged true derivative UV/color/index unchanged true
+SUMMIT original exact tread source 325 mesh unchanged true derivative UV/color/index unchanged true
+SUMMIT original exact tread source 431 mesh unchanged true derivative UV/color/index unchanged true
+WEAVER SUMMIT actual original source scatter collision 6
+SUMMIT prior native return (25.0, 21.36497, -254.5) exact expected (25.0, 21.36499, -254.5)
+WEAVER SUMMIT PASS actual source matches prior exact authentic Summit return
+WEAVER SUMMIT PASS exact three ordinary existing snow derivative source records verified and no others changed
+WEAVER SUMMIT PASS all existing meaningful source pines remain unmodified outside each genuine rock footprint
+SUMMIT actual source slab size (1.9, 1.7) height min/max 20.9713516235352/21.7587661743164 top 21.8037661743164 jamb delta 0.59410130941391
+SUMMIT actual source slab size (1.75, 1.6) height min/max 20.9975624084473/21.7325248718262 top 21.7775248718262 jamb delta 0.56786000692368
+SUMMIT actual source slab size (1.65, 1.5) height min/max 21.0197563171387/21.7103118896484 top 21.7553118896484 jamb delta 0.54564702474594
+SUMMIT actual source slab size (1.55, 1.45) height min/max 21.0348663330078/21.6951789855957 top 21.7401789855957 jamb delta 0.53051412069321
+WEAVER SUMMIT PASS visible native original stone pad rests on actual source slope
+SUMMIT actual measured adjacent stone step (-0.787501, 1.063696, 2.024994) true source floor span 21.3024368286133/21.8458557128906 step top 21.8908557128906 pad rise -0.15067672729492
+WEAVER SUMMIT PASS native original east shoulder already supports ordinary descent, no invented step
+SUMMIT AUTHENTIC FOOTING referenced original lower support set 220/220
+Authentic source lowest stone course actual triangles 4901 original material/UV/position streams retained
+WEAVER SUMMIT PASS actual original compact gate with exact 220-referenced authentic lower stone courses, extra .15m course keeps old lowest footprint
+WEAVER SUMMIT genuine rock contact RearSummitMassNativeSculpture native terrain embedded samples 666/1552 bottom band embedded 458/458 exact triangle vertices 45000
+WEAVER SUMMIT genuine rock contact WesternSnowStrataNativeSculpture native terrain embedded samples 689/1600 bottom band embedded 389/389 exact triangle vertices 48000
+WEAVER SUMMIT genuine rock contact WestStoneButtressNativeSculpture native terrain embedded samples 882/1556 bottom band embedded 454/454 exact triangle vertices 42000
+WEAVER SUMMIT genuine rock contact RearRockOverhangNativeSculpture native terrain embedded samples 0/1589 bottom band embedded 0/684 exact triangle vertices 54000
+WEAVER SUMMIT genuine rock contact CrownRockSeamNativeSculpture native terrain embedded samples 0/1556 bottom band embedded 0/782 exact triangle vertices 42000
+WEAVER SUMMIT genuine rock contact WestFoldedRoofStratumNativeSculpture native terrain embedded samples 0/1589 bottom band embedded 0/750 exact triangle vertices 54000
+WEAVER SUMMIT PASS actual original rock rear foundation and rooted western flank
+WEAVER SUMMIT true ordinary road eyes 178 core visible 88 roof visible 91 actual original rock/recess core occlusion 0 actual visible witnesses [{ "eye": (29.47128, 21.99695, -241.1958), "local": (-3.983778, 1.169788, -11.27925), "target": (0.0, 1.65, 0.0), "hit": "empty" }, { "eye": (29.47128, 22.84695, -241.1958), "local": (-3.983778, 2.019787, -11.27925), "target": (0.0, 1.65, 0.0), "hit": "empty" }, { "eye": (30.52788, 22.16657, -241.7618), "local": (-5.040382, 1.339413, -10.71321), "target": (0.0, 1.65, 0.0), "hit": "empty" }, { "eye": (30.52788, 23.01657, -241.7618), "local": (-5.040382, 2.189411, -10.71321), "target": (0.0, 1.65, 0.0), "hit": "empty" }, { "eye": (30.90566, 22.16677, -241.0566), "local": (-5.418159, 1.339615, -11.4184), "target": (0.0, 1.65, 0.0), "hit": "empty" }, { "eye": (30.90566, 23.01677, -241.0566), "local": (-5.418159, 2.189613, -11.4184), "target": (0.0, 1.65, 0.0), "hit": "empty" }, { "eye": (31.58449, 22.33632, -242.3278), "local": (-6.096985, 1.509155, -10.14719), "target": (0.0, 1.65, 0.0), "hit": "empty" }, { "eye": (31.58449, 23.18631, -242.3278), "local": (-6.096985, 2.359154, -10.14719), "target": (0.0, 1.65, 0.0), "hit": "empty" }, { "eye": (31.96226, 22.33652, -241.6226), "local": (-6.474762, 1.509357, -10.85237), "target": (0.0, 1.65, 0.0), "hit": "empty" }, { "eye": (31.96226, 23.18652, -241.6226), "local": (-6.474762, 2.359356, -10.85237), "target": (0.0, 1.65, 0.0), "hit": "empty" }, { "eye": (32.64109, 22.55395, -242.8939), "local": (-7.153591, 1.726791, -9.581146), "target": (0.0, 1.65, 0.0), "hit": "empty" }, { "eye": (32.64109, 23.40395, -242.8939), "local": (-7.153591, 2.57679, -9.581146), "target": (0.0, 1.65, 0.0), "hit": "empty" }]
+WEAVER SUMMIT FAIL actual original public road core hidden by genuine rear-west cliff and sparse roof glimpse
+SUMMIT actual native landing { "floor": (25.0, 21.74018, -254.5), "marker": (25.0, 21.74018, -254.5), "yaw": -3.14159250259399, "support_samples": 9 } expected exact prior cutoff (0.487499, 0.913019, 2.024994)
+WEAVER SUMMIT PASS actual compact gate aperture and physical return native preflight
+SUMMIT actual native return box Stiffles (0.9, 0.945, 0.9) at (25.0, 21.74018, -254.5) contacts []
+SUMMIT actual native return box Larry (1.1, 1.305001, 1.1) at (25.0, 21.74018, -254.5) contacts []
+WEAVER SUMMIT PASS unchanged native actual Stiffles and Larry transport poses fit
+WEAVER SUMMIT exact original source visual triangle route contacts []
+WEAVER SUMMIT PASS original exact visible snow and branch route triangle clearance
+WEAVER SUMMIT PASS actual Stiffles original complete eastern source curve and entrance
+WEAVER SUMMIT PASS actual Stiffles original complete eastern source physical return
+WEAVER SUMMIT PASS actual Larry original complete eastern source curve and entrance
+WEAVER SUMMIT PASS actual Larry original complete eastern source physical return
+WEAVER SUMMIT SCOPE SUMMARY 14/15
