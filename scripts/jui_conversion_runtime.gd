@@ -5,12 +5,12 @@ const STATE := preload("res://scripts/jui_conversion_state.gd")
 const PLAN := preload("res://scripts/rider_waite_guide_plan.gd")
 const MARTY_STATE := preload("res://scripts/story/marty_disturbance_state.gd")
 const DOC_ID := "professor_chan_temporal_molter"
-const ACTIONS := ["convert","equip","use","deliver","accept_doc"]
-const RESULTS := ["","ok","unavailable","locked","too_far","need_berries","no_charge","busy"]
+const ACTIONS := ["convert","equip","use","deliver","accept_doc","use_talisman"]
+const RESULTS := ["","ok","unavailable","locked","too_far","need_berries","no_charge","busy","no_talisman","not_near_tear","talisman_dormant"]
 
 static func valid_request(kind:String,action:String)->bool:
 	if action not in ACTIONS:return false
-	if action in ["use","accept_doc"]:return kind==""
+	if action in ["use","accept_doc","use_talisman"]:return kind==""
 	if action=="deliver":return STATE.TOOLS.TOOLS.has(kind)
 	return kind in STATE.KINDS
 
@@ -55,6 +55,10 @@ static func valid_view(view:Variant)->bool:
 static func request(main,g,slot:int,kind:String,action:String)->String:
 	var p=actor_for(main,g,slot)
 	if not is_instance_valid(p) or action not in ACTIONS:return "unavailable"
+	if action=="use_talisman":
+		if kind!="":return "unavailable"
+		var runtime=main.get_node_or_null("MartyDisturbanceRuntime")
+		return runtime.request_talisman_use(p,slot) if is_instance_valid(runtime) else "unavailable"
 	var r:Dictionary=g.jui_conversions.row(slot)
 	if action=="accept_doc":
 		if kind!="":return "unavailable"

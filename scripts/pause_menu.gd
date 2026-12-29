@@ -118,6 +118,10 @@ const JUI_STATE := preload("res://scripts/jui_conversion_state.gd")
 var _jui_buttons:Dictionary={}
 var _jui_tool_buttons:Dictionary={}
 var _doc_quest_button:Button
+var _talisman_panel:VBoxContainer
+var _talisman_button:Button
+var _talisman_note:Label
+var _talisman_preview:TextureRect
 var _jui_tools_note:Label
 var _jui_note:Label
 var _jui_local_result:=""
@@ -1473,6 +1477,10 @@ func _inventory_page() -> Control:
 			button.hide() # Locked/empty recipes are explained in the note, not extra mobile rows.
 			_jui_buttons[kind+":"+action]=button
 
+	_talisman_panel=VBoxContainer.new();col.add_child(_talisman_panel);_talisman_panel.hide()
+	_talisman_panel.add_child(ADVENTURE.section("MARTY • DIMENSIONAL DEVICE",ADVENTURE.VIOLET))
+	_talisman_note=ADVENTURE.note("Jade Chrono Talisman • personal, permanent. Use near a discovered dimensional tear.",16,ADVENTURE.DIM);_talisman_panel.add_child(_talisman_note)
+	_talisman_button=_button("Use Jade Chrono Talisman",_talisman_panel,_jui_action.bind("","use_talisman"));_talisman_button.name="UseJadeChronoTalisman";ADVENTURE.button_style(_talisman_button,ADVENTURE.VIOLET)
 	_inventory.cargo=ADVENTURE.card(col,"cargo","Quest cargo",ADVENTURE.TEAL,"Nothing carried by this player.")
 	_inventory.nearby_shop=ADVENTURE.card(col,"gold","Nearby vendor",ADVENTURE.HONEY,"Walk to a counter to see its stock.")
 	_counter_buttons.clear()
@@ -1560,7 +1568,7 @@ func _link_inventory_practice_controls() -> void:
 	if not is_instance_valid(tarot_album) or not is_instance_valid(tarot_album.flip_button):return
 	var controls: Array[Control]=[tarot_album.flip_button]
 	var candidates:Array=[dev_tarot_activate,dev_beast_choice,dev_beast_activate,dev_capture_demo,dev_test_restart,dev_test_return,_fragment_use,_fragment_stop]
-	candidates.append(_doc_quest_button);candidates.append_array(_jui_tool_buttons.values());candidates.append_array(_jui_buttons.values());candidates.append_array(_counter_buttons);candidates.append_array(_wardrobe_buttons.values());candidates.append(_inventory_back)
+	candidates.append(_talisman_button);candidates.append(_doc_quest_button);candidates.append_array(_jui_tool_buttons.values());candidates.append_array(_jui_buttons.values());candidates.append_array(_counter_buttons);candidates.append_array(_wardrobe_buttons.values());candidates.append(_inventory_back)
 	for button: Control in candidates:
 		if is_instance_valid(button) and button.visible and (not button is BaseButton or not button.disabled):controls.append(button)
 	for i in controls.size()-1:_link_vertical(controls[i],controls[i+1])
@@ -1577,6 +1585,7 @@ func _jui_refresh()->void:
 	var near:bool=ready and view[1]
 	var equipped:String=row.equipped
 	var pending:bool=main.guest and is_instance_valid(main.net) and main.net._jui_request_serial!=main.net._jui_request_ack
+	_refresh_talisman(view,ready,pending)
 	ADVENTURE.update(_inventory.jui,"Collected from ordinary wild berries; 10 per conversion." if ready else "Waiting for host","%d"%row.berries if ready else "—")
 	var note:="Equipped: %s • LB / H (P1) / KP9 (P2) / Jui touch button."%JUI_STATE.LABELS[equipped] if equipped!="" else "No converted charge equipped."
 	if not near:note+=" Stand by Professor Chan (Doc) inside the mansion to convert."
@@ -1607,9 +1616,28 @@ func _jui_refresh()->void:
 		equip.text=("Remove • " if equipped==kind else "Equip • ")+JUI_STATE.LABELS[kind]+" (%d)"%count
 		equip.disabled=not ready or pending or count<=0
 		equip.visible=count>0
-	if remembered_focus in (_jui_buttons.values()+_jui_tool_buttons.values()+[_doc_quest_button]) and (not remembered_focus.visible or remembered_focus.disabled):
+	if remembered_focus in (_jui_buttons.values()+_jui_tool_buttons.values()+[_doc_quest_button,_talisman_button]) and (not remembered_focus.visible or remembered_focus.disabled):
 		remembered_focus=_inventory_back
 		if visible and page=="inventory" and not main.local_split_menu_mode():remembered_focus.grab_focus.call_deferred()
+
+func _refresh_talisman(view:Array,ready:bool,pending:bool)->void:
+	if not is_instance_valid(_talisman_panel):return
+	var owned:bool=ready and view[2].has_talisman
+	_talisman_panel.visible=owned;_talisman_button.visible=owned;_talisman_button.disabled=not owned or pending
+	if not owned:
+		if is_instance_valid(_talisman_preview):_talisman_preview.queue_free();_talisman_preview=null
+		return
+	if not is_instance_valid(_talisman_preview) and page=="inventory":
+		var preview=load("res://scripts/story/jade_talisman_inventory_preview.gd").new()
+		if preview.build():
+			_talisman_preview=preview;_talisman_panel.add_child(preview);_talisman_panel.move_child(preview,1)
+		else:preview.free()
+	var result:String=main.net.guest_jui_result if main.guest and is_instance_valid(main.net) else _jui_local_result
+	var detail="Jade Chrono Talisman • personal, permanent. Use near a discovered dimensional tear."
+	if pending:detail+=" Awaiting host…"
+	elif result in ["no_talisman","not_near_tear","talisman_dormant"]:
+		detail+=" "+{"no_talisman":"Marty has not given you the device.","not_near_tear":"Find a nearby dimensional tear.","talisman_dormant":"The tear is still unstable; the battle is not active."}[result]
+	_talisman_note.text=detail
 
 func _jui_action(kind:String,action:String)->void:
 	if page!="inventory":return

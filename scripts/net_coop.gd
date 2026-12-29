@@ -18,8 +18,8 @@ const FIND_PORT := 47811            # where hosts answer discovery queries
 const BEACON_PORT := 47812          # passive announcements, independent of host/listener binding
 const MAGIC := "SillyCrapGA"
 # Private Jui inventory now includes dedicated tool states and Doc delivery.
-# Protocol9 adds explicit Doc/Marty private quest state; reject earlier versions at pre-admission.
-const PROTO := 9
+# Protocol10 adds strict private personal talisman entitlement; reject older versions at pre-admission.
+const PROTO := 10
 const PROTOCOL_AUTH_TIMEOUT := 5.0
 var _protocol_verified:Dictionary={}
 const MAX_GUESTS := 4

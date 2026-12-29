@@ -1,0 +1,33 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS all seats start unaccepted
+PASS report/trace unavailable before acceptance
+PASS acceptance once only for registered slot range
+PASS no unaccepted journal or cross-seat progress
+PASS accepted Niuhu disturbance report (field approach gated)
+PASS trace exactly once
+PASS no foreign report
+PASS report once, not capture
+PASS report never marks disturbance falsely repaired
+PASS five distinct owner workbook reports
+PASS new authentic acceptance gives one nonrepeatable owner device
+PASS legacy accepted save retains stage, requires actual Marty
+PASS legacy authentic issue only once and own seat
+PASS unaccepted seat cannot receive legacy issue
+PASS strict protocol10 device wire rejects old rows, unearned and numeric bool
+PASS JSON integral float save restores only owner
+PASS reject invalid old-save record {  }
+PASS reject invalid old-save record { "stage": 4 }
+PASS reject invalid old-save record { "stage": -1 }
+PASS reject invalid old-save record { "stage": 2.2 }
+PASS reject invalid old-save record { "stage": "3" }
+PASS reject invalid old-save record { "stage": true }
+PASS reject invalid old-save record { "stage": 2, "capture": true }
+PASS reject invalid old-save record { "stage": 0, "has_talisman": true }
+PASS reject invalid old-save record { "stage": 2, "has_talisman": 1 }
+PASS reject invalid old-save record { "stage": inf }
+PASS reject invalid old-save record <null>
+PASS strict wire excludes floats/extras
+PASS returned dictionary not mutable storage
+PASS quest-specific Marty dialogue
+MARTY STATE SUMMARY 30/30

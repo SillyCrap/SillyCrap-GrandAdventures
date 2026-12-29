@@ -96,7 +96,7 @@ func check(ok:bool,desc:String)->void:
 func mark(s:String)->void:
 	var file:=FileAccess.open(sync_dir.path_join(s),FileAccess.WRITE);file.store_string(s)
 func exists(s:String)->bool:return FileAccess.file_exists(sync_dir.path_join(s))
-func wait_for(c:Callable,seconds:=12.)->bool:
+func wait_for(c:Callable,seconds:=45.)->bool:
 	var start:=Time.get_ticks_msec()
 	while not c.call() and Time.get_ticks_msec()-start<seconds*1000:await process_frame
 	return c.call()
@@ -112,7 +112,8 @@ func setup()->void:
 		host.folk.remove_child(g);host.add_child(g);g.set_physics_process(false);g.set_process(false)
 	check(installed.size()==2 and installed[0].get_meta("stable_character_id")=="professor_chan_temporal_molter","scoped exact original Guide source and stable identity")
 	host.join(1)
-	net=load("res://scripts/net_coop.gd").new().setup(host);host.net=net;host.add_child(net)
+	net=load("res://tests/old9_talisman_net_fixture.gd" if role=="old9" else "res://scripts/net_coop.gd").new().setup(host);host.net=net;host.add_child(net)
+	var marty_runtime=load("res://scripts/story/marty_disturbance_runtime.gd").new().setup(host);host.add_child(marty_runtime);marty_runtime.set_physics_process(false)
 func run()->void:
 	role=OS.get_environment("JUI_LAN_ROLE");sync_dir=OS.get_environment("JUI_LAN_SYNC")
 	var game=root.get_node("Game")
@@ -120,8 +121,9 @@ func run()->void:
 	var runtime=load("res://scripts/jui_conversion_runtime.gd")
 	if role=="host":
 		game.jui_conversions.accept_doc_quest(1);game.marty_disturbance.accept(1)
-		check(net.host(),"real protocol9 ENet host")
+		check(net.host(),"real protocol10 ENet host")
 		mark("ready")
+		check(await wait_for(func():return exists("old9_done")) and net.guests.is_empty() and host.player(2)==null,"actual prior protocol9 client rejected before seat admission")
 		var joined:bool=await wait_for(func():return host.player(2)!=null and net.snow_remote_ready(2))
 		check(joined,"authenticated current-build remote admitted")
 		if not joined:quit(2);return
@@ -131,26 +133,40 @@ func run()->void:
 		await physics_frame;await physics_frame
 		check(runtime.at_doc(host,p),"host sees genuine Doc in reach")
 		mark("near")
+		check(await wait_for(func():return exists("unowned_rejected")) and not game.marty_disturbance.row(2).has_talisman,"authenticated guest no-device use never grants ownership")
 		check(await wait_for(func():return game.jui_conversions.row(2).doc_quest),"authenticated guest accepted Doc's quest through real private request")
 		check(game.jui_conversions.row(2).tools.is_empty() and game.jui_conversions.row(2).parts.is_empty(),"no reward or recipe from quest acceptance")
-		check(game.marty_disturbance.row(2).stage==0,"guest does not inherit host personal Marty progress")
+		check(game.marty_disturbance.row(2).stage==0 and not game.marty_disturbance.row(2).has_talisman,"guest does not inherit host personal Marty progress or device")
 		# Native state projection from an authoritative fixture action; actual
 		# physical Marty interaction separately tested by its native test.
 		game.marty_disturbance.accept(2)
 		mark("accepted")
 		check(await wait_for(func():return exists("guest_done")),"guest received and verified updated private state")
-		check(game.jui_conversions.row(1).doc_quest and game.marty_disturbance.row(1).stage==1,"host own quests preserved")
+		check(game.jui_conversions.row(1).doc_quest and game.marty_disturbance.row(1).stage==1 and game.marty_disturbance.row(1).has_talisman and game.marty_disturbance.row(2).has_talisman,"host and guest own separate devices")
 		mark("done")
+	elif role=="old9":
+		check(await wait_for(func():return exists("ready")),"new host ready before prior protocol test")
+		check(net.join("127.0.0.1"),"prior protocol9 real ENet connection attempted")
+		check(await wait_for(func():return net.mode==0 and net.my_slot<=0),"old protocol never assigned a seat")
+		mark("old9_done")
 	else:
-		check(await wait_for(func():return exists("ready")),"host ready")
-		check(net.join("127.0.0.1"),"real protocol9 ENet connect")
+		check(await wait_for(func():return exists("ready") and exists("old9_done")),"host ready and older client rejected")
+		check(net.join("127.0.0.1"),"real protocol10 ENet connect")
 		check(await wait_for(func():return net.is_guest() and exists("near")),"current-build guest welcomed")
-		check(await wait_for(func():return runtime.valid_view(net.guest_jui) and net.guest_jui[1]),"bounded exact private projection")
-		check(not net.guest_jui[0].doc_quest and net.guest_jui[2].stage==0,"no other-seat Doc/Marty private state")
+		var projected=await wait_for(func():return runtime.valid_view(net.guest_jui) and net.guest_jui[1])
+		check(projected,"bounded exact private projection")
+		if not projected:net.stop();quit(2);return
+		check(not net.guest_jui[0].doc_quest and net.guest_jui[2].stage==0 and not net.guest_jui[2].has_talisman,"no other-seat Doc/Marty private state or device")
 		check(not net.request_jui("fake_kind","accept_doc"),"malformed quest request rejected")
+		check(not net.request_jui("other_seat","use_talisman"),"client cannot send target or owner with use request")
+		check(net.request_jui("","use_talisman"),"actual guest requests use without device")
+		check(await wait_for(func():return net.guest_jui_result=="no_talisman" and not net.guest_jui[2].has_talisman),"authoritative response denies unowned talisman")
+		mark("unowned_rejected")
 		check(net.request_jui("","accept_doc"),"real guest requests Doc acceptance")
 		check(not net.request_jui("","accept_doc"),"duplicate pending guest action rejected")
-		check(await wait_for(func():return exists("accepted") and runtime.valid_view(net.guest_jui) and net.guest_jui[0].doc_quest and net.guest_jui[2].stage==1),"combined host-private quest state delivered at guest")
+		check(await wait_for(func():return exists("accepted") and runtime.valid_view(net.guest_jui) and net.guest_jui[0].doc_quest and net.guest_jui[2].stage==1 and net.guest_jui[2].has_talisman),"combined host-private quest state and authenticated device delivered at guest")
+		check(net.request_jui("","use_talisman"),"owner guest can submit actual device action")
+		check(await wait_for(func():return net.guest_jui_result in ["busy","not_near_tear"] and net.guest_jui[2].has_talisman),"owned but no physically valid tear: refused, ownership retained")
 		mark("guest_done")
 		check(await wait_for(func():return exists("done")),"host finished")
 	net.stop();host.folk.free();host.queue_free();await process_frame

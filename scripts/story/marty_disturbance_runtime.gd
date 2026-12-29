@@ -79,7 +79,7 @@ func _trace_interested()->bool:
 		if pl.leaving or not is_instance_valid(pl.pet):continue
 		if not main.guest and not SEATS.eligible(main,pl.pet):continue
 		var row:Dictionary=_local_guest_row() if main.guest else Game.marty_disturbance.row(pl.slot)
-		if row.stage!=STATE.STAGE_ACCEPTED:continue
+		if row.stage!=STATE.STAGE_ACCEPTED and not row.get("has_talisman",false):continue
 		var p:Vector3=pl.pet.global_position
 		if Vector2(p.x,p.z).distance_to(TRACE_POINT)<(LEAVE_DISTANCE if is_instance_valid(_trace) else APPROACH_DISTANCE):return true
 	return false
@@ -156,6 +156,19 @@ func _note(p:Pet,line:String)->void:
 func _changed(slot:int)->void:
 	Game.wallet_changed.emit(slot)
 
+## Authenticated personal inventory action. No client-supplied target,
+## owner, stage or reward. The initial small field tear is native survey
+## mounted and nonblocking. Report stage is NOT a prerequisite.
+func request_talisman_use(p:Pet,slot:int)->String:
+	if not _host_playing() or not is_instance_valid(p) or not SEATS.eligible(main,p) or SEATS.owner(main,p)!=slot:return "unavailable"
+	var row=Game.marty_disturbance.row(slot)
+	if row.stage==STATE.STAGE_UNACCEPTED or not row.has_talisman:return "no_talisman"
+	if not p.is_on_floor() or not p.can_return_to_checkpoint() or (p.rig and p.rig.ragdolling):return "busy"
+	if not is_instance_valid(_trace) or not _near(p,_trace_at,TRACE_RANGE) or not SITE._lower_floor(main.level,_native_trace_support()):return "not_near_tear"
+	# Authentic possession and actual local tear have been proven. The
+	# creature battle and realm replication are intentionally not active.
+	return "talisman_dormant"
+
 func _physics_process(dt:float)->void:
 	if not is_instance_valid(main) or not main.is_playing():
 		_clear_trace();_seen.clear();return
@@ -164,7 +177,7 @@ func _physics_process(dt:float)->void:
 		# Presentation only: guest's accepted stage is host-projected.
 		var pl=main.player(1)
 		if pl!=null and is_instance_valid(pl.pet) and not pl.pet.menu_input_blocked and is_instance_valid(_trace) and _near(pl.pet,_trace_at,TRACE_RANGE):
-			_prompt(pl.pet,"Interact: inspect Niuhu’s residue.")
+			_prompt(pl.pet,"Use the Jade Chrono Talisman from Inventory." if _local_guest_row().get("has_talisman",false) else "Interact: inspect Niuhu’s residue.")
 		return
 	if not _host_playing():_seen.clear();return
 	var guide:=_guide()
@@ -182,17 +195,22 @@ func _physics_process(dt:float)->void:
 		if not _eligible(p):continue
 		var stage:int=Game.marty_disturbance.row(pl.slot).stage
 		if is_instance_valid(guide) and _near(p,guide.global_position,GUIDE.TALK_RANGE,guide):
+			if fresh and stage!=STATE.STAGE_UNACCEPTED and Game.marty_disturbance.give_talisman_at_marty(pl.slot):
+				_changed(pl.slot);_note(p,"Marty gave you the Jade Chrono Talisman.");continue
 			match stage:
 				STATE.STAGE_UNACCEPTED:
 					if fresh and Game.marty_disturbance.accept(pl.slot):
-						_changed(pl.slot);_note(p,"Marty: Find Niuhu at old Lantern Town." if STATE.TRACE_SITE_ACTIVE else "Marty: Disturbance investigation accepted.")
+						_changed(pl.slot);_note(p,"Marty gave you the Jade Chrono Talisman. Find a dimensional tear near old Lantern Town.")
 					else:_prompt(p,"Interact: take Marty’s disturbance quest.")
 				STATE.STAGE_TRACED:
 					if fresh and Game.marty_disturbance.report_to_marty(pl.slot):
 						_changed(pl.slot);_note(p,"Marty: Residue logged. Stabilization remains.")
 					else:_prompt(p,"Interact: report Niuhu’s residue.")
 				STATE.STAGE_ACCEPTED:
-					if fresh:_note(p,"Marty: Old Lantern Town, west shoulder." if STATE.TRACE_SITE_ACTIVE else "Marty: Reviewing the old Lantern Town approach.")
+					if fresh:_note(p,"Marty: Look around old Lantern Town for a tear." if STATE.TRACE_SITE_ACTIVE else "Marty: Reviewing the old Lantern Town approach.")
+			continue
+		if stage>=STATE.STAGE_TRACED and Game.marty_disturbance.row(pl.slot).has_talisman and is_instance_valid(_trace) and _near(p,_trace_at,TRACE_RANGE):
+			_prompt(p,"Dimensional tear. Use your Jade Chrono Talisman from Inventory.")
 			continue
 		if stage==STATE.STAGE_ACCEPTED and is_instance_valid(_trace) and _near(p,_trace_at,TRACE_RANGE):
 			if fresh and Game.marty_disturbance.investigate_niu_trace(pl.slot):

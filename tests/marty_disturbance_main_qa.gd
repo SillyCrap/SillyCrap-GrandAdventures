@@ -80,7 +80,7 @@ func run()->void:
  check(await walk_line(p1,[target]),"P1 physically walks actual courtyard to Marty")
  var accept_economy:=economy()
  await tap(p1,1)
- check(g.marty_disturbance.row(1).stage==1 and g.marty_disturbance.row(2).stage==0,"P1 fresh mapped Interact accepts only own quest")
+ check(g.marty_disturbance.row(1).stage==1 and g.marty_disturbance.row(1).has_talisman and g.marty_disturbance.row(2).stage==0 and not g.marty_disturbance.row(2).has_talisman,"P1 fresh mapped Interact accepts own quest and gives actual device only to P1")
  check(LEDGER.journal_rows(g.marty_disturbance.row(1)).size()==2,"accepted quest and five owner-location clues visible")
  check(economy()==accept_economy,"acceptance grants no economy, checkpoint or Tarot state")
  await tap(p1,1)
@@ -140,6 +140,8 @@ func run()->void:
  if not is_instance_valid(runtime._trace):await finish_main();return
  check(runtime._trace.find_children("*","CollisionObject3D",true,false).is_empty(),"residue does not create blocking collision")
  check(g.marty_disturbance.row(1).stage==1,"proximity and current support alone grant no evidence")
+ check(runtime.request_talisman_use(p1,1)=="talisman_dormant","actual device owner at real tear receives dormant message, not yet battle")
+ check(runtime.request_talisman_use(p1,2)=="unavailable","foreign seat denied device use")
  # Separate occupancy fixture after both continuous route proofs. Put the
  # unaccepted teammate where P1 was, without modifying any floor/collision.
  var near_path:=path.slice(maxi(0,path.size()-8),path.size())
@@ -168,7 +170,7 @@ func run()->void:
  await tap(p1,1)
  check(economy()==report_economy,"report grants no economy, checkpoint or Tarot state")
  check(g.marty_disturbance.row(1).stage==3 and g.marty_disturbance.row(2).stage==0,"P1 reports real evidence only; capture/stabilization remains unresolved")
- check(g.wallet_save()["1"].get("marty_disturbance")=={"stage":3},"real game wallet serializes accepted investigation stage")
+ check(g.wallet_save()["1"].get("marty_disturbance")=={"stage":3,"has_talisman":true},"real game wallet serializes accepted investigation stage and personal device")
  var after:Dictionary=g.wallet_save()
  for slot in ["1","2"]:
   check(after[slot].get("jui")==pre_wallet[slot].get("jui"),"P"+slot+" no false dungeon tool or Jui reward")
@@ -184,7 +186,7 @@ func run()->void:
  old_wallet["1"].erase("marty_disturbance")
  g.restore_wallets(old_wallet)
  check(g.marty_disturbance.row(1).stage==0 and g.gold_for(1)==after["1"].gold and g.honey_for(1)==after["1"].honey,"old save wallet missing quest defaults safely")
- check(LEDGER.valid_wire({"stage":3}) and not LEDGER.valid_wire({"stage":3.0}) and not LEDGER.valid_wire({"stage":4}) and not LEDGER.valid_wire({"stage":2,"captured":true}),"strict bounded private wire rejects extra fields/floats/fake capture")
+ check(LEDGER.valid_wire({"stage":3,"has_talisman":true}) and not LEDGER.valid_wire({"stage":3.0,"has_talisman":true}) and not LEDGER.valid_wire({"stage":4}) and not LEDGER.valid_wire({"stage":2,"captured":true}),"strict bounded private wire rejects extra fields/floats/fake capture")
  await finish_main()
 func scan_team_reserve()->void:
  # Current assembled Main geometry, five-seat battle reserve. A geometry
