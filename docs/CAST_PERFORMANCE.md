@@ -137,3 +137,41 @@ SNOW_ROSTER_MODEL=super_slug godot --headless --fixed-fps 60 -s tests/snow_enemy
 ```
 
 Check the lower folds and the hand-to-bottle seam in a close rear and side view. The original mixed weights at the grip still stretch during the sip. Full island traversal, network presentation and hardware rendering need separate review.
+
+## Alf and action effects
+
+Alf's playable, street and farm models use the original 22 controls and painted maps. The loaded body has 7,946 triangles. The separate guitar pose swaps to a 6,854-triangle body, keeping the same skin, headband pose and 585 fleece tufts. Both surfaces now share the same joint weights at the tuft roots. The rebuild closes print defects in the right foreleg and the guitar opening. The source GLB and the original guitar-free resource stay intact.
+
+The ears lead a sleepy double take. The tail and ears lag through turns, the hooves curl during swing, and the jaw responds to the existing voice driver. The hoof sweep has a windup and head snap. Each retreat looks back on its own side. When he rears up with his guitar upside down, the strumming cue drives the nod and the late ear flick. The existing hoof solver keeps the last word on the strings.
+
+- Stand still and press X to play. Moving X still performs Parting Hoof. Each musical cue launches a colored note from the sound hole for the street musician and playable Alf. The first waits for the instrument to come out. Each actor reuses five slots, three on light settings. The notes face each viewport independently. Music, quest counts and calming rules stay unchanged.
+- Hold jump as Super Slug. A short gold trail follows each cape hem for 0.21 seconds under power. Release jump to stop leaving trails. The crawling form has none.
+- Chef Whiskers leaves a 0.12-second honey arc behind the fingertips during the contact portion of Honey Slap. Chef's farm and jar-carry models stay unchanged.
+
+The trails use world positions and taper in three dimensions. Each actor owns its history, and only the unshaded paint is shared. Sample spacing limits work on high refresh displays. The strokes have no hitboxes and do not change combat timing. The isolated snow test now gives Alf a moving attack tap within hoof range and a chance to retreat during a windup. It keeps the same enemies, health, hits and no-respawn requirement.
+
+From an imported checkout, rebuild only Alf with Blender 4.3 and Godot 4.8. Keep the staging folder local.
+
+```sh
+godot --headless -s tools/rig/bake_battle_coats.gd -- --write --stage-alf
+blender --background --factory-startup --python-exit-code 1 --python tools/blender/fit_cast_bodies.py -- fitted_tmp --alf
+godot --headless --editor --import
+godot --headless -s tools/rig/bake_battle_coats.gd -- --write --alf
+```
+
+Run the following from the project root. The standalone snow fixture has no other authored roads, so the unrelated approaches can warn that no safe spawn window exists.
+
+```sh
+for role in alf_motion chef_motion super_slug_flight; do
+    godot --headless --fixed-fps 60 -s tests/${role}_qa.gd
+    LIGHT_WORLD=1 godot --headless --fixed-fps 60 -s tests/${role}_qa.gd
+done
+godot --headless --fixed-fps 60 -s tests/alf_articulation_qa.gd
+godot --headless --fixed-fps 60 -s tests/alf_flank_role_qa.gd
+godot --headless --fixed-fps 60 -s tests/roster_moves_qa.gd -- super_slug alf
+for model in alf cat_frantic super_slug; do
+    SNOW_ROSTER_MODEL=$model godot --headless --fixed-fps 60 -s tests/snow_enemy_playable_roster_qa.gd
+done
+```
+
+Review the instrument draw, color and depth against bright snow with both game renderers. Check distant NPC streaming, close rear camera views and simultaneous seats on hardware. Headless checks cover motion, placement and state changes. They cannot verify final shading or live network presentation.

@@ -27,6 +27,8 @@ func run():
 	p.forced = {"hold":true}
 	await frames(25)
 	check(p.velocity.y > 5. and p.model._flight > .99 and p.model.actual.rotation.x < -.12,"powered vertical launch")
+	check(p.model.wake.size()==2 and p.model.wake[0].visible and p.model.wake[1].visible,"vertical lift trails from both cape hems")
+	check(other.model.wake.is_empty(),"grounded seat allocates no trails")
 	check(p.glide == 0. and p.walter_flight == 0.,"independent of Larry and Walter")
 	p.forced = {"move":Vector3.BACK,"hold":true}
 	await frames(30)
@@ -36,6 +38,8 @@ func run():
 	await frames(6)
 	check(p.model.actual.rotation.z < -.08,"bank into real change of direction")
 	await frames(13)
+	var wake = p.model.wake[0]
+	check(wake.points.size()<=15 and wake.points[-1].x>wake.points[0].x+.38 and wake.stroke.get_surface_count()==1,"bounded curve follows the turn")
 	check(p.velocity.x>4. and p.velocity.y>5.,"pilot has lift and steering")
 	p.forced = {"move":Vector3.FORWARD,"signature":true,"hold":true}
 	await frames(1)
@@ -49,6 +53,7 @@ func run():
 	check(not p.moves.evading and climbed>8. and absf(p.velocity.y-5.1)<.01,"sustained flight beyond a double jump")
 	p.forced = {"move":Vector3.ZERO}
 	await frames(15)
+	check(not wake.visible and wake.points.is_empty(),"release sheds the wake")
 	check(p.velocity.y<0. and p.model._flight<.01 and p.model._air>.99,"release poses for descent")
 	p.forced = {"hold":true}
 	await frames(18)
@@ -91,11 +96,13 @@ func run():
 	check(hero._cloth.length()>.03,"lateral inertia")
 	hero.position += Vector3.LEFT*100.
 	hero.pose(.016,0.)
+	check(not hero.wake[0].visible and hero.wake[0].points.is_empty(),"no streak on teleport")
 	check(hero._bank==0. and hero._flight==0. and hero._motion.is_zero_approx(),"teleport resets pose")
 	hero.unload_visual()
 	await process_frame
 	hero.build(false)
 	hero.pose(.1,.8)
+	check(hero.wake.is_empty(),"cave form inherits no flash")
 	check(hero.rig.get_bone_count()==24 and hero.elbows.is_empty(),"original crawling form remains independent")
 	hero.unload_visual()
 	await process_frame
@@ -110,6 +117,9 @@ func run():
 			var u := float(i)/fps
 			hero.position.x += (5. if u < 1. else -5.)/fps
 			hero.pose(1./fps,1.,0.,u<1.,sin(TAU*u),u<.75)
+			if i==fps/2:
+				var trail = hero.wake[0]
+				check(trail.visible and trail.points.size()<=ceili(trail.life/trail.spacing)+1,"bounded wake at "+str(fps))
 			peak = maxf(peak,maxf(absf(hero._cloth.x),absf(hero._cloth.y)))
 		check(peak<=1. and hero.actual.transform.is_finite() and hero._air==0.,"bounded reversal at "+str(fps))
 	stage.queue_free()

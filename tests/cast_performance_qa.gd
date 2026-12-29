@@ -80,7 +80,7 @@ func check_materials(a, key: String) -> void:
 		var coat: MeshInstance3D = mat.coat
 		check(coat!=null and coat.get_blend_shape_count()==3,key+" has three coat modes")
 		if not coat:return
-		var locks: int = {"bear":530,"pom_eye":590,"general_pom_kai":305}[key]
+		var locks: int = {"alf":585,"bear":530,"pom_eye":590,"general_pom_kai":305}[key]
 		check(coat.mesh.surface_get_array_index_len(0)==9*locks,key+" complete coat")
 		check(coat.skin!=null and coat.get_node(coat.skeleton)==rig(a),key+" shares animated skeleton")
 		for mode in coat.mesh.surface_get_blend_shape_arrays(0):

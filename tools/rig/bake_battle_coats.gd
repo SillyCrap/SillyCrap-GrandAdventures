@@ -3,7 +3,7 @@ extends SceneTree
 ## Rebuild from the native bodies only. Never sample a fitted or dressed instance.
 const OUT := "res://assets/models/folk/coat/"
 const TRAVELLERS := ["gomez","belton"]
-const COUNTS := {"cat_frantic":425,"ram":275,"gomez":385,"belton":235,"bear":530,"pom_eye":590,"general_pom_kai":305}
+const COUNTS := {"alf":585,"cat_frantic":425,"ram":275,"gomez":385,"belton":235,"bear":530,"pom_eye":590,"general_pom_kai":305}
 var rng := RandomNumberGenerator.new()
 
 func _initialize() -> void:
@@ -11,6 +11,13 @@ func _initialize() -> void:
 		quit(2)
 		return
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
+	if "--stage-alf" in OS.get_cmdline_user_args():
+		quit(0 if stage_alf() else 1)
+		return
+	if "--alf" in OS.get_cmdline_user_args():
+		var ok := fitted_body("alf") and fitted_body("alf","alf_playing") and bake("alf")
+		quit(0 if ok else 1)
+		return
 	var chef := "--chef" in OS.get_cmdline_user_args()
 	var granny := "--granny" in OS.get_cmdline_user_args()
 	var new_pair := "--travellers" in OS.get_cmdline_user_args()
@@ -26,11 +33,30 @@ func _initialize() -> void:
 			return
 	quit(0)
 
+# Stage the native guitar-free surface alongside the Blender exports.
+# The ordinary scan supplies the same skin and armature for both.
+func stage_alf() -> bool:
+	var source := "res://animations/alf_noguitar.res"
+	if FileAccess.get_sha256(source)!="4e366052e65c87e7094bcf1882aa658378443afa0bf9efefb706547c3decb837":
+		push_error("Refit the guitar opening before staging a different Alf body")
+		return false
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://fitted_tmp/"))
+	var a: Array = load(source).surface_get_arrays(0)
+	var f := FileAccess.open("res://fitted_tmp/alf_playing.bin",FileAccess.WRITE)
+	if not f: return false
+	f.store_32(a[Mesh.ARRAY_VERTEX].size())
+	f.store_32(a[Mesh.ARRAY_INDEX].size()/3)
+	for field in [Mesh.ARRAY_VERTEX,Mesh.ARRAY_NORMAL,Mesh.ARRAY_TEX_UV,Mesh.ARRAY_BONES,Mesh.ARRAY_WEIGHTS,Mesh.ARRAY_INDEX]:
+		f.store_buffer(a[field].to_byte_array())
+	f.close()
+	return true
+
 # Import the Blender surface against the original skin, in its original bind
 # order. Mesh LOD indices belong to the new topology, never the old sleeve.
-func fitted_body(key: String) -> bool:
+func fitted_body(key: String, variant := "") -> bool:
+	var output := key if variant.is_empty() else variant
 	var original: Node = load("res://assets/models/folk/"+key+".glb").instantiate()
-	var imported: Node = load("res://fitted_tmp/"+key+"_fitted.glb").instantiate()
+	var imported: Node = load("res://fitted_tmp/"+output+"_fitted.glb").instantiate()
 	var body := original.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
 	var fitted := imported.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
 	var out := ArrayMesh.new()
@@ -54,7 +80,7 @@ func fitted_body(key: String) -> bool:
 		var matches := expected.is_equal_approx(exported)
 		var leg := key=="ram" and names[j].get_slice(".",0) in ["thigh","shin","foot","hoof"]
 		var chef_leg := key=="cat_frantic" and names[j].get_slice(".",0) in ["thigh","shin","foot","toe_pad"]
-		if chef_leg or leg or (key=="gomez" and names[j].begins_with("toe_pad.")):
+		if key=="alf" or chef_leg or leg or (key=="gomez" and names[j].begins_with("toe_pad.")):
 			var tolerance := .000027 if chef_leg and names[j].begins_with("toe_pad.") else .00002
 			matches = expected.origin.is_equal_approx(exported.origin)
 			for axis in 3:
@@ -105,7 +131,7 @@ func fitted_body(key: String) -> bool:
 	print(key, " fitted ", out.surface_get_array_index_len(0)/3," body triangles")
 	original.free()
 	imported.free()
-	return ResourceSaver.save(out,OUT+key+"_hide.res",ResourceSaver.FLAG_COMPRESS)==OK
+	return ResourceSaver.save(out,OUT+output+"_hide.res",ResourceSaver.FLAG_COMPRESS)==OK
 
 # Each physical mode is a displacement from the original surface. Share
 # weights across UV seams, pin the robe belt and towel collar, and taper
@@ -118,7 +144,11 @@ func cloth_shapes(key:String, a:Array, pixels:Image, surface:int)->Array:
 	for i in p.size():
 		var v := p[i]
 		var w := 0.
-		if surface==0 and key=="ralph":
+		if key=="alf":
+			# Loose ends of the rainbow headband behind the left lens.
+			w = smoothstep(.037,.081,-v.x)*(1.-smoothstep(.737,.846,v.y))
+			w *= smoothstep(.669,.717,v.y)*(1.-smoothstep(.133,.167,v.z))
+		elif surface==0 and key=="ralph":
 			# The robe flares between the knees and the belt.
 			var edge := Vector2(v.x,v.z+.048).length()
 			w = smoothstep(.14,.18,v.y)*(1.-smoothstep(.188,.368,v.y))*smoothstep(.117,.18,edge)
@@ -173,6 +203,8 @@ func cloth_shapes(key:String, a:Array, pixels:Image, surface:int)->Array:
 				brow *= 1.-smoothstep(.044,.124,edge)
 				brow *= smoothstep(.134,.186,v.z) if dog else smoothstep(.296,.369,v.z)
 				offsets[i] = Vector3(0.,.018 if dog else -.022,.008)*brow
+			elif key=="alf":
+				offsets[i] = w*(Vector3(.014,.006,0.) if mode==0 else Vector3(-.012,.014,-.017))
 			elif key=="gomez":
 				var out := Vector3(v.x,0.,v.z).normalized()
 				offsets[i] = w*(Vector3(.042,.013*signf(v.x),0.) if mode==0 else .045*out+Vector3.UP*.032)
@@ -209,6 +241,17 @@ func strongest(row: PackedFloat32Array) -> int:
 
 func allowed(key:String, p:Vector3, joint:String, color:Color)->bool:
 	var tail := joint.begins_with("tail")
+	if key=="alf":
+		# Cream locks, never on the leather, peace sign, shades or wood.
+		if color.g<.46 or color.g<.76*color.r or color.b<.51*color.r or color.b>color.r: return false
+		if joint=="alf_tail_tuft":return p.z<-.332
+		if joint=="head":
+			if p.y>.88:return p.z>.205 and absf(p.x-.018)<.089
+			return p.y>.685 and p.y<.778 and p.z>.184 and p.z<.285 and absf(p.x-.023)>.06
+		if joint=="neck":return p.y>.514 and p.y<.69 and p.z>.122
+		if joint.begins_with("frontupper"):return p.y>.172 and p.y<.337
+		if joint.begins_with("backupper"):return p.y>.158 and p.z<-.18 and p.y<.49
+		return false
 	if key=="cat_frantic":
 		if tail:return p.x<-.18 and p.z<-.105
 		if joint=="head":
@@ -249,7 +292,7 @@ func allowed(key:String, p:Vector3, joint:String, color:Color)->bool:
 
 func bake(key:String)->bool:
 	rng.seed=17293+int(COUNTS[key])
-	var file := key+".glb" if key in ["bear","ram","cat_frantic"] or key in TRAVELLERS else "snow_enemies/"+key+"/"+key+".gltf"
+	var file := key+".glb" if key in ["bear","ram","cat_frantic","alf"] or key in TRAVELLERS else "snow_enemies/"+key+"/"+key+".gltf"
 	var source = load("res://assets/models/folk/"+file).instantiate()
 	var body := source.find_children("*","MeshInstance3D",true,false)[0] as MeshInstance3D
 	var mesh := body.mesh as ArrayMesh
@@ -257,7 +300,7 @@ func bake(key:String)->bool:
 	for i in body.skin.get_bind_count(): names.append(body.skin.get_bind_name(i))
 	var pixels: Image = mesh.surface_get_material(0).albedo_texture.get_image()
 	if pixels.is_compressed() and pixels.decompress()!=OK: return false
-	if key in ["bear","ram","cat_frantic"] or key in TRAVELLERS: mesh = load(OUT+key+"_hide.res") as ArrayMesh
+	if key in ["bear","ram","cat_frantic","alf"] or key in TRAVELLERS: mesh = load(OUT+key+"_hide.res") as ArrayMesh
 	var a := mesh.surface_get_arrays(0)
 	var p:PackedVector3Array=a[Mesh.ARRAY_VERTEX]
 	var n:PackedVector3Array=a[Mesh.ARRAY_NORMAL]
@@ -276,6 +319,12 @@ func bake(key:String)->bool:
 	var faces:=PackedInt32Array()
 	var used:={}
 	var cell:=.022 if key=="bear" else .037 if key=="pom_eye" else .019
+	var common := {}
+	if key=="alf":
+		cell = .012
+		var other: Array = load(OUT+"alf_playing_hide.res").surface_get_arrays(0)
+		for j in other[Mesh.ARRAY_VERTEX].size():
+			common[other[Mesh.ARRAY_VERTEX][j]]=j
 	if key=="cat_frantic":cell=.014
 	if key=="ram":cell=.009
 	if key in TRAVELLERS:cell=.013 if key=="gomez" else .011
@@ -294,6 +343,7 @@ func bake(key:String)->bool:
 		var row:=weight.slice(i*stride,(i+1)*stride)
 		var joint:=names[bone[i*stride+strongest(row)]]
 		if not allowed(key,p[i],joint,c):continue
+		if key=="alf" and not common.has(p[i]):continue
 		var safe := true
 		for mode in deformations:
 			var offset: Vector3 = mode[Mesh.ARRAY_VERTEX][i]
@@ -311,6 +361,12 @@ func bake(key:String)->bool:
 			length*=.90 if joint.begins_with("tail") else .58
 			if joint=="head":sweep=Vector3(signf(p[i].x-.043),-.42,-.77)
 			if joint in ["upperarm.R","forearm.R"]:sweep=Vector3(.3,-.45,-1.)
+		if key=="alf":
+			length*=.71 if joint=="head" else 1.
+			if joint=="alf_tail_tuft":sweep=Vector3(-.48,.42,-.94)
+			elif joint=="head" and p[i].y>.88:sweep=Vector3(signf(p[i].x-.018)*.6,-.7,.51)
+			elif joint=="head":sweep=Vector3(signf(p[i].x-.023)*.62,-.74,-.68)
+			elif joint=="neck":sweep=Vector3(.12,-1.,.45)
 		if key=="ram":length*=.68
 		if key=="belton" and not joint.begins_with("tail"):length*=.59
 		if key=="gomez" and joint=="head":sweep=Vector3(signf(p[i].x-.076),-.46,-.65)
@@ -360,7 +416,7 @@ func bake(key:String)->bool:
 	var half := PackedInt32Array()
 	for j in range(0,faces.size(),18): half.append_array(faces.slice(j,j+9))
 	var lods := {.012:half}
-	if key in TRAVELLERS or key in ["ram","cat_frantic"]:
+	if key in TRAVELLERS or key in ["ram","cat_frantic","alf"]:
 		# Narrow to a single tapered blade on every other root before
 		# the distance cutoff. Keep the original animated tips.
 		var far := PackedInt32Array()

@@ -4,6 +4,8 @@ extends Node3D
 ## snail foot and arms; the grown form has its own biped limbs and baked milk.
 const SMALL_PATH := "res://assets/models/folk/mountain_snail.glb"
 const SUPER_PATH := "res://assets/models/folk/super_slug.glb"
+const Ribbon := preload("res://scripts/visual/motion_ribbon.gd")
+var wake: Array[Ribbon] = []
 var actual: Node3D
 var rig: Skeleton3D
 var elbows: Array[Node3D] = []
@@ -58,7 +60,24 @@ var _stride := 0.
 var _bank := 0.
 var _step := 0.
 
+func _wake(dt: float, emit: bool) -> void:
+	if emit and wake.is_empty():
+		for i in 2:
+			var streak := Ribbon.new(.21,.023,.26*i)
+			streak.name = "GoldWake"+str(i)
+			add_child(streak)
+			wake.append(streak)
+	for i in wake.size():
+		if emit:
+			var j: int = bone_ids["capeHem.L" if i==0 else "capeHem.R"]
+			var at := rig.get_bone_global_pose(j)*Vector3(-.052 if i==0 else .052,-.047,-.04)
+			wake[i].follow(dt,true,rig.to_global(at))
+		else:
+			wake[i].follow(dt,false)
+
+
 func _clear_motion() -> void:
+	for streak in wake:streak.clear()
 	_anchor = Vector3.INF
 	_motion = Vector3.ZERO
 	_cloth = Vector2.ZERO
@@ -153,6 +172,8 @@ func _support(air: float) -> void:
 ## Ring encounter may drop the visual far away without touching its state.
 ## The playable form keeps its ordinary lifecycle; no rig data is edited.
 func unload_visual()->void:
+	for streak in wake:streak.queue_free()
+	wake.clear()
 	if is_instance_valid(actual):actual.queue_free()
 	actual=null
 	rig=null
@@ -241,6 +262,7 @@ func pose(dt: float,speed: float,flex := 0.,flying := false,bank := 0.,powered :
 		_rotate("tailTip",Vector3.UP,.15*sin(age*3.-1.4)*(.3+stride)+.16*_cloth.x)
 		_rotate("shell",Vector3.RIGHT,.009*sin(age*2.2)+.014*flex)
 		_support(air)
+		_wake(dt,flying and powered and thrust>.2 and dt>0. and is_visible_in_tree())
 	else:
 		actual.rotation.z=.022*sin(age*2.)*(.5+stride)
 		# Grounded crawl: undulate the long ventral foot and move the

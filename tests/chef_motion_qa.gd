@@ -144,6 +144,10 @@ func performance(p) -> void:
 			ctl._process_modification_with_delta(1./60.)
 			contacts = contacts and left.is_equal_approx(bone(p,"toe_pad.L")) and right.is_equal_approx(bone(p,"toe_pad.R"))
 			contacts = contacts and jaw.is_equal_approx(sk.get_bone_pose(sk.find_bone("jaw")))
+			if i==19 and clip=="moves/honey_slap":
+				check(ctl.swipe and ctl.swipe.visible and ctl.swipe.stroke.get_surface_count()==1,"honey arc follows the contact swing")
+				var tip: Vector3 = sk.to_local(ctl.swipe.points[-1])
+				check(tip.distance_to(paw(p))<.1 and ctl.swipe.points.size()<=9,"short stroke on the leading digits")
 			var digit := paw(p)
 			min_paw = min_paw.min(digit)
 			max_paw = max_paw.max(digit)
@@ -157,6 +161,7 @@ func performance(p) -> void:
 				if joint==&"chest":pivot=map*ctl.SHOULDER
 				else:attached = attached and pivot.distance_to(map*ctl.SHOULDER)<.00002
 		print(clip," finger range ",min_paw," ",max_paw," stride ",counter)
+		check(not ctl.swipe or not ctl.swipe.visible,clip+" no lingering slash")
 		check(attached,clip+" locked shoulder socket")
 		check(contacts,clip+" planted toes and lip sync retained")
 		if clip=="idle":check(min_paw.y>.61,"frantic paw returns to temple")

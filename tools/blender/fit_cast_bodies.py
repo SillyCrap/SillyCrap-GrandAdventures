@@ -20,6 +20,7 @@ TRAVELLERS = {
 }
 SOURCES = {
     **TRAVELLERS,
+    'alf': 'e352046c80fc92ea242ff5b68e2399e61bd9f4e0680d72b9f63e5c5ce6ad816e',
     'cat_frantic': '0a2c2d9764aac0a1e9ee5b264cde351364a06800f4ffcd24a94dbd8939ac379e',
     'ram': '174af54a15c26d533a0e313fa215a3cec14f2588eb20fd65ff53bb991216a8ba',
     'bear': 'a850a903d67c10526a8d9daba72a17495822abb7680f8c9ae21cbcd8adb4a227',
@@ -242,7 +243,29 @@ def clean_print(v,n,u,w,f,key):
     # doubled faces. Keeping either side would introduce open edges.
     keep = np.ones(len(f),bool)
     fins = {'gomez':[6347], 'belton':[6299], 'ram':[2950,6104], 'cat_frantic':[5782,5812,11099]}
-    keep[fins[key]] = False
+    if key in ("alf", "alf_playing"):
+        # Nine doubled fins, then three four-way contacts at the inside
+        # of the right front leg. Keep both sides of the UV cuts.
+        playing = key == "alf_playing"
+        assert len(points) == (3327 if playing else 3794)
+        if playing:
+            # The patch where the guitar was removed has a tiny second
+            # loop folded through its center. Give that loop its own cap.
+            loop = ((tri == 1754) | (tri == 1821)).any(1)
+            center = (tri == 1363) & loop[:,None]
+            assert center.sum() == 3
+            tri[center] = len(points)
+            points = np.vstack([points,points[[1803,1754,1821]].mean(0)+[0,.001,0]]).astype(v.dtype)
+        pairs = ([(2067,2085),(2086,2101),(2086,2159)] if playing else
+                 [(2324,2343),(2344,2360),(2344,2424)])
+        for a,b in pairs:
+            points[a] = (points[a]+points[b])*.5
+            tri[tri==b] = a
+        _, inv, counts = np.unique(np.sort(tri,axis=1),axis=0,return_inverse=True,return_counts=True)
+        keep = (counts[inv.ravel()]==1) & (np.diff(np.sort(tri,axis=1),axis=1).min(1)>0)
+        assert (~keep).sum() == 30
+    else:
+        keep[fins[key]] = False
     if key=='cat_frantic':
         # Pinches in the waistcoat, inner left paw and hind legs. The
         # last contraction clears the extra fan left by the previous pass.
@@ -268,7 +291,9 @@ def clean_print(v,n,u,w,f,key):
     tri, f = tri[keep], f[keep]
     # Pinched corners: two closed fans touch at just one vertex. Give
     # each its own center with a sub-millimeter inset into its own fan.
-    for a in {'gomez':[2408,3143],'belton':[3119],'ram':[943,2963],'cat_frantic':[1588,2292,2888,4693,5497,6025]}[key]:
+    for a in {'alf':[1552,2269,2301,2328,2728],
+              'alf_playing':[1393,1569,1658,1703,1803,2014,2045,2071,2432],
+              'gomez':[2408,3143],'belton':[3119],'ram':[943,2963],'cat_frantic':[1588,2292,2888,4693,5497,6025]}[key]:
         rows,cols = np.where(tri==a)
         links = {tri[r,(c+1)%3]:r for r,c in zip(rows,cols)}
         while links:
@@ -288,6 +313,10 @@ def clean_print(v,n,u,w,f,key):
                 points = np.vstack([points,points[a]+unit(away)*.0007])
 
     pinned = np.zeros(len(points),bool)
+    if key in ("alf","alf_playing"):
+        # Protect the hoof pads, paint around the lenses, ear tips, head
+        # scarf, smoke and the whole instrument cut on the saddle.
+        pinned = (points[:,1]<.135) | (points[:,1]>.465)
     if key=='ram':
         # Preserve hooves, grip surfaces, nose bridge and facial detail.
         x,y,z = points.T
@@ -557,6 +586,63 @@ def fit_traveller(key, v, n, u, w, f, names, rig):
     return v,n,u,skin[ids],f
 
 
+def fit_alf(v,n,u,w,f,names,playing,staged):
+    if playing:
+        # Reuse one bind solution wherever the guitar-free skin and
+        # loaded print coincide. Quantized weights on the staged body
+        # and different shoulder adjacency otherwise shift the fleece.
+        loaded,_,_,bind_weights,_ = fit_alf(v.copy(),n.copy(),u.copy(),w.copy(),f.copy(),names,False,staged)
+        shared = {tuple(q):row for q,row in zip(loaded,bind_weights)}
+        # Native ArrayMesh from the game's separate guitar-free skin.
+        # Its winding is clockwise in Godot. Convert back to glTF here.
+        with staged.open('rb') as src:
+            rows,faces = struct.unpack('<II',src.read(8))
+            assert (rows,faces)==(11558,6964)
+            def block(cols,dtype='<f4',count=rows):
+                return np.fromfile(src,dtype,count*cols).reshape(count,cols)
+            v,n,u = block(3),block(3),block(2)
+            bind,values = block(4,'<i4'),block(4)
+            f = block(3,'<i4',faces)[:,[0,2,1]]
+            w = np.zeros((len(v),len(names)))
+            np.add.at(w,(np.arange(len(v))[:,None],bind),values)
+            assert not src.read(1)
+    v,n,u,w,f = clean_print(v,n,u,w,f,'alf_playing' if playing else 'alf')
+    p,ids = np.unique(v,axis=0,return_inverse=True)
+    ids = ids.ravel()
+    skin = np.zeros((len(p),len(names)))
+    np.add.at(skin,ids,w)
+    skin /= skin.sum(1,keepdims=True)
+    x,y,z = p.T
+    # The print pulls the loaded saddlebags and rosette with the front
+    # legs. Seat them on the rib cage, with a soft border at the shoulder.
+    blanket = smooth(.328,.435,y)*(1.-smooth(.494,.579,y))
+    blanket *= smooth(-.256,-.132,z)*(1.-smooth(.035,.119,z))
+    blanket *= smooth(.075,.14,np.abs(x+.018))
+    strap = smooth(.346,.413,y)*(1.-smooth(.425,.495,y))*smooth(.185,.243,z)
+    amount = .74*np.maximum(blanket,strap)
+    skin *= 1.-amount[:,None]
+    skin[:,names.index('chest')] += amount
+    # Reconcile local differences along actual printed edges only.
+    # Keep the fetlocks, jaw, slim tail, carried guitar and ears intact.
+    tri = ids[f]
+    a,b = tri.ravel(),tri[:,[1,2,0]].ravel()
+    weights = 1./np.maximum(.004,np.linalg.norm(p[a]-p[b],axis=1))
+    weights /= np.bincount(a,weights=weights)[a]
+    free = smooth(.133,.231,y)*(1.-smooth(.45,.55,y))
+    free *= 1.-smooth(.02,.4,skin[:,names.index('alf_tail_tuft')])
+    for _ in range(8):
+        avg = np.zeros_like(skin)
+        np.add.at(avg,a,skin[b]*weights[:,None])
+        skin += .47*free[:,None]*(avg-skin)
+    np.put_along_axis(skin,np.argsort(-skin,axis=1,kind='stable')[:,4:],0.,axis=1)
+    skin /= skin.sum(1,keepdims=True)
+    if playing:
+        for i,point in enumerate(p):
+            skin[i] = shared.get(tuple(point),skin[i])
+    assert np.all((skin>.04).sum(0)>0)
+    return v,n,u,skin[ids],f
+
+
 def fit_granny(v,n,u,w,f,names):
     v,n,u,w,f = clean_print(v,n,u,w,f,'ram')
     p,ids = np.unique(v,axis=0,return_inverse=True)
@@ -753,7 +839,7 @@ def fit_chef(v,n,u,w,f,names):
             np.vstack((body[4],paw[4]+len(body[0]))))
 
 
-def export_body(source, dest, key):
+def export_body(source, dest, key, playing=False):
     data = source.read_bytes()
     if source.resolve()==dest.resolve() or hashlib.sha256(data).hexdigest()!=SOURCES[key]:
         raise ValueError('Expected the pinned ordinary model and a new output path')
@@ -784,7 +870,9 @@ def export_body(source, dest, key):
         np.add.at(w,(np.arange(len(p))[:,None],read('JOINTS_'+k)),read('WEIGHTS_'+k))
     v,n,u = p,read('NORMAL'),read('TEXCOORD_0')
     f = read('indices').reshape(-1,3).astype(int)
-    if key == 'cat_frantic':
+    if key == 'alf':
+        v,n,u,w,f = fit_alf(v,n,u,w,f,names,playing,dest.parent/'alf_playing.bin')
+    elif key == 'cat_frantic':
         v,n,u,w,f = fit_chef(v,n,u,w,f,names)
     elif key == 'ram':
         v,n,u,w,f = fit_granny(v,n,u,w,f,names)
@@ -863,5 +951,10 @@ def bear_weights(v,f,w,names):
 if __name__ == '__main__':
     out = Path(sys.argv[sys.argv.index('--')+1])
     out.mkdir(exist_ok=True,parents=True)
+    if '--alf' in sys.argv:
+        source = Path('assets/models/folk/alf.glb')
+        export_body(source,out/'alf_fitted.glb','alf')
+        export_body(source,out/'alf_playing_fitted.glb','alf',playing=True)
+        sys.exit(0)
     for key in (['cat_frantic'] if '--chef' in sys.argv else ['ram'] if '--granny' in sys.argv else TRAVELLERS if '--travellers' in sys.argv else ['ralph','bear']):
         export_body(Path('assets/models/folk')/(key+'.glb'),out/(key+'_fitted.glb'),key)

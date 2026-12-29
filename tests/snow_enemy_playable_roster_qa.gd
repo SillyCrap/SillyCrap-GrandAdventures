@@ -151,15 +151,17 @@ func trial(game,n:int,baked:=false)->void:
 				aim(p,enemy.global_position)
 			elif enemy.windup_until>0.0 and enemy.target==p and distance<1.8 and p.facing.dot(unit)<.35:
 				aim(p,p.global_position+unit.cross(Vector3.UP)*2.0)
-			elif p.who in ["carl","belton","gomez","cat_frantic"] and not p.moves.clip.is_empty():
+			elif p.who in ["carl","belton","gomez","cat_frantic","alf"] and not p.moves.clip.is_empty():
 				aim(p,p.global_position)
-			elif p.who in ["belton","cat_frantic"] and p.is_on_floor() and alive.any(func(a):return a.target==p and a.windup_until>0.0 and a.global_position.distance_to(p.global_position)<2.8):
+			elif p.who in ["belton","cat_frantic","alf"] and p.is_on_floor() and alive.any(func(a):return a.target==p and a.windup_until>0.0 and a.global_position.distance_to(p.global_position)<2.8):
 				var threat:Node3D=alive.filter(func(a):return a.target==p and a.windup_until>0.0 and a.global_position.distance_to(p.global_position)<2.8)[0]
 				var dodge_dir:Vector3=(threat.global_position-p.global_position).slide(Vector3.UP).normalized().cross(Vector3.UP)
 				p.forced={"move":dodge_dir,"signature":p.power_t>=p.moves.next_dodge,"action":false}
-			elif p.who=="cat_frantic" and distance<=1.3 and p.is_on_floor() and p.power_t>=p.moves.next_attack:
+			# Alf needs a moving tap inside hoof range. A stationary tap
+			# plays the guitar and Larry's held scoot input does not apply.
+			elif p.who in ["cat_frantic","alf"] and distance<=1.3 and p.is_on_floor() and p.power_t>=p.moves.next_attack:
 				aim(p,enemy.global_position,true,false)
-			elif p.who=="cat_frantic":
+			elif p.who in ["cat_frantic","alf"]:
 				aim(p,enemy.global_position if distance>1.05 else p.global_position)
 			elif p.who=="carl" and distance<1.40 and p.is_on_floor():
 				# Carl's new kick is specifically a hind-leg strike.

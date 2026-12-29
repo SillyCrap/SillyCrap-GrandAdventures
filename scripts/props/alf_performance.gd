@@ -2,8 +2,10 @@ extends Node
 ## One prop plus one modifier. Body movement and town guitar logic remain in
 ## their current states; this owns only the mounted instrument and hoof pose.
 
+const Notes := preload("res://scripts/visual/alf_notes.gd")
 const Guitar := preload("res://scripts/props/alf_guitar.gd")
 const Tune := preload("res://scripts/props/alf_tune.gd")
+const FITTED_BODY := "res://assets/models/folk/coat/alf_playing_hide.res"
 const BODY := "res://animations/alf_noguitar.res"
 const FRONT_LEFT := Vector3(0.0378, 0.2144, -0.0509)
 const FRONT_RIGHT := Vector3(-0.0077, 0.2080, 0.0092)
@@ -98,13 +100,19 @@ var body: MeshInstance3D
 var original: Mesh
 var repaired: Mesh
 var patched := false
+var notes: Notes
+var pending_note := false
 
 
 static func make_for(actor: Node, actor_model: Node3D) -> Node:
-	if not ResourceLoader.exists(BODY):
+	# Both fitted skins have the same headband shapes and skin bindings.
+	# Keep the original fallback for standalone or undressed models.
+	var driver := actor_model.find_child("CastMaterials",true,false)
+	var path := FITTED_BODY if driver and driver.key=="alf" else BODY
+	if not ResourceLoader.exists(path):
 		return null
 	var performance := (load("res://scripts/props/alf_performance.gd") as Script).new() as Node
-	if not performance.mount(actor_model, load(BODY) as Mesh):
+	if not performance.mount(actor_model, load(path) as Mesh):
 		performance.free()
 		return null
 	actor.add_child(performance)
@@ -117,7 +125,8 @@ func mount(actor_model: Node3D, clean_body: Mesh) -> bool:
 	if clean_body == null or bones.is_empty() or bodies.is_empty():
 		return false
 	var sk := bones[0] as Skeleton3D
-	body = bodies[0] as MeshInstance3D
+	var driver := sk.get_node_or_null("CastMaterials")
+	body = driver.body if driver and driver.key=="alf" else bodies[0] as MeshInstance3D
 	original = body.mesh
 	repaired = clean_body
 	if original == null or repaired.get_surface_count() != original.get_surface_count():
@@ -138,6 +147,8 @@ func mount(actor_model: Node3D, clean_body: Mesh) -> bool:
 	prop = Guitar.new()
 	prop.hide()
 	actor_model.add_child(prop)
+	notes = Notes.new()
+	actor_model.add_child(notes)
 	pose.instrument = prop
 	pose.active = false
 	sk.add_child(pose)
@@ -145,6 +156,7 @@ func mount(actor_model: Node3D, clean_body: Mesh) -> bool:
 
 
 func tap_note() -> void:
+	pending_note = true
 	beat_left = 0.28
 	fret_step = (fret_step + 1) % 5
 
@@ -155,6 +167,8 @@ func tick(playing: bool, dt: float) -> void:
 	play_weight = move_toward(play_weight, 1.0 if playing else 0.0, dt*(1.8 if playing else 2.25))
 	beat_left = maxf(0.0, beat_left - dt)
 	fret_slide = move_toward(fret_slide, float([0.0,.014,.025,.010,-.012][fret_step]),dt*.22)
+	if not playing:
+		pending_note = false
 	if play_weight <= 0.0:
 		if patched:
 			_swap_geometry(false)
@@ -186,6 +200,16 @@ func tick(playing: bool, dt: float) -> void:
 	pose.beat = beat_left / .28
 	pose.fret_slide = fret_slide
 	pose.active = pose.amount > 0.0 or pose.rear > 0.0
+	# Wait for this frame's flip and rear before sampling the strings.
+	# In the opening flourish the first pluck arrives during the draw.
+	if not prop.is_visible_in_tree() or dt>.15:
+		notes.clear()
+		pending_note = false
+		return
+	notes.advance(dt)
+	if pending_note and draw>.33:
+		notes.pluck(prop.transform*Vector3(-.023,0.,.056))
+		pending_note = false
 
 
 func _swap_geometry(on: bool) -> void:
@@ -195,10 +219,16 @@ func _swap_geometry(on: bool) -> void:
 	var materials: Array[Material] = []
 	for i in body.mesh.get_surface_count():
 		materials.append(body.get_active_material(i))
+	var cloth := PackedFloat32Array()
+	for i in body.get_blend_shape_count():
+		cloth.append(body.get_blend_shape_value(i))
 	body.mesh = repaired if on else original
+	for i in mini(cloth.size(),body.get_blend_shape_count()):
+		body.set_blend_shape_value(i,cloth[i])
 	for i in materials.size():
 		body.set_surface_override_material(i, materials[i])
 	patched = on
 	prop.visible = on
 	if not on:
+		notes.clear()
 		pose.active = false

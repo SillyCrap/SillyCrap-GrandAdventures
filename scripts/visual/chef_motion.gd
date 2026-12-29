@@ -6,6 +6,8 @@ const SHOULDER := Vector3(.193,.466,.034)
 const ELBOW := Vector3(.286,.479,.106)
 const WRIST := Vector3(.300,.488,.251)
 const DIGITS := Vector3(.300,.489,.318)
+const Ribbon := preload("res://scripts/visual/motion_ribbon.gd")
+var swipe: Ribbon
 var actor: CharacterBody3D
 var player: AnimationPlayer
 var npc := false
@@ -40,6 +42,7 @@ func _ready() -> void:
 
 
 func _reset() -> void:
+	if swipe:swipe.clear()
 	last_head = Vector3.INF
 	crown = Vector2.ZERO
 	rate = Vector2.ZERO
@@ -119,6 +122,15 @@ func _arm(sk: Skeleton3D, clip: String, t: float, dt: float, first: bool) -> voi
 	var palm := fore*Basis.from_euler(wrist)
 	var knuckle := hand+palm*(DIGITS-WRIST)
 	var fingers := palm*Basis(Vector3.RIGHT,flick)
+	# Only the contact stroke leaves honey in the air. Reuse the arc until
+	# this ordinary kitchen cat unloads, including interrupted attacks.
+	var contact := striking and t>=.17 and t<=.48
+	if contact and not swipe:
+		swipe = Ribbon.new(.12,.036)
+		swipe.name = "HoneyFlick"
+		sk.add_child(swipe)
+	if swipe:
+		swipe.follow(dt,contact,sk.to_global(knuckle+fingers*Vector3(0.,0.,.043)))
 	parent = _segment(sk,&"upperarm.R",parent,Transform3D(arm,shoulder-arm*SHOULDER))
 	parent = _segment(sk,&"forearm.R",parent,Transform3D(fore,elbow-fore*ELBOW))
 	parent = _segment(sk,&"wrist.R",parent,Transform3D(palm,hand-palm*WRIST))

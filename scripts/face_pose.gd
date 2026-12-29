@@ -40,6 +40,8 @@ static func on_model(model: Node3D, offset: float, key := "", actor: Node3D = nu
 	pose.name = "FacePose"
 	pose.head = sk.find_bone("head")
 	pose.jaw = sk.find_bone("jaw")
+	if key == "alf" and sk.has_node("CastMaterials"):
+		pose.jaw = sk.find_bone("alf_jaw")
 	if key == "carl" and sk.find_bone("carl_wing.L") >= 0:
 		# The stems already share his lower jaw. Use the actual rig for
 		# speech instead of rebuilding his body and bouquet as morphs.
@@ -63,6 +65,8 @@ static func on_model(model: Node3D, offset: float, key := "", actor: Node3D = nu
 	pose.owner_actor = actor
 	pose.active = false
 	sk.add_child(pose)
+	if key=="alf" and actor is CharacterBody3D:
+		preload("res://scripts/visual/alf_motion.gd").attach(sk,actor,offset)
 	if key in ["gomez","belton"] and actor is CharacterBody3D:
 		preload("res://scripts/visual/traveller_motion.gd").attach(sk,actor,key)
 	if key=="ram" and actor is CharacterBody3D:
@@ -215,6 +219,11 @@ func _apply_mouth(amount: float, weight: float, side: float) -> void:
 	var sk := get_skeleton()
 	var opening := .009 + amount * .131 if character == "carl" else .028 + amount * .27
 	var target := jaw_rest * Quaternion(Vector3.RIGHT, opening) * Quaternion(Vector3.FORWARD, side)
+	if character == "alf":
+		# Alf's hinge is in the head bind frame. Leave the glasses
+		# where they are and turn just the lower lip away from the roll.
+		var axes := sk.get_bone_global_rest(jaw).basis.orthonormalized().transposed()
+		target = jaw_rest * Quaternion(axes*Vector3.RIGHT,.012+amount*.15) * Quaternion(axes*Vector3.FORWARD,side*.55)
 	sk.set_bone_pose_rotation(jaw, sk.get_bone_pose_rotation(jaw).slerp(target, weight * 0.87).normalized())
 
 
