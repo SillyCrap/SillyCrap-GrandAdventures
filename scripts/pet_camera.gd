@@ -328,6 +328,8 @@ func _gusts(dt: float) -> void:
 func _local_view(blend: float, bog: float, cliff := 0.0, gloomy := 0.0, mine := 0.0) -> void:
 	if is_instance_valid(target) and target.has_meta("dungeon_visual_lease"):return
 	# Review-only mirror owns only this real target camera. Hall lease remains ahead.
+	if target.has_meta("xianhe_mirror_review") and target.has_meta("xianhe_mirror_review_environment"):
+		cam.environment=target.get_meta("xianhe_mirror_review_environment");return
 	if target.has_meta("fengxi_mirror_review") and target.has_meta("fengxi_mirror_review_environment"):
 		cam.environment=target.get_meta("fengxi_mirror_review_environment");return
 	var mirror_env=target.get_meta("niu_mirror_review_environment") if target.has_meta("niu_mirror_review_environment") else null

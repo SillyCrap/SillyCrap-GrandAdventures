@@ -1056,6 +1056,9 @@ func join(slot: int, device := -1) -> Player:
 func leave(pl: Player) -> void:
 	if pl == null or pl.leaving:
 		return
+	if pl.pet.has_meta("xianhe_mirror_review"):
+		var runtime=get_node_or_null("MartyDisturbanceRuntime")
+		if runtime==null or not is_instance_valid(runtime.xianhe) or not runtime.xianhe.request_departure(pl.pet):return
 	if pl.pet.has_meta("fengxi_mirror_review"):
 		var runtime=get_node_or_null("MartyDisturbanceRuntime")
 		if runtime==null or not is_instance_valid(runtime.fengxi) or not runtime.fengxi.request_departure(pl.pet):return
@@ -1231,6 +1234,7 @@ func dungeon_request_all_returns()->void:
 func dungeon_prepare_network()->bool:
 	if is_instance_valid(dungeon_campaign) and dungeon_campaign.has_visitors():return false
 	var marty=get_node_or_null("MartyDisturbanceRuntime")
+	if is_instance_valid(marty) and is_instance_valid(marty.xianhe) and not marty.xianhe.prepare_network():return false
 	if is_instance_valid(marty) and is_instance_valid(marty.fengxi) and not marty.fengxi.prepare_network():return false
 	if is_instance_valid(marty) and is_instance_valid(marty.mirror) and not marty.mirror.prepare_network():return false
 	if not is_instance_valid(dungeon_campaign):return true
@@ -1309,7 +1313,7 @@ func _dungeon_apply_queued_pick(pl:Player,n:String,sender:int)->void:
 
 ## Explicit local picks may match; auto-joins still use distinct defaults.
 func play_as(pl: Player, n: String) -> bool:
-	if pl!=null and is_instance_valid(pl.pet) and (pl.pet.has_meta("niu_mirror_review") or pl.pet.has_meta("fengxi_mirror_review")):return false
+	if pl!=null and is_instance_valid(pl.pet) and (pl.pet.has_meta("niu_mirror_review") or pl.pet.has_meta("fengxi_mirror_review") or pl.pet.has_meta("xianhe_mirror_review")):return false
 	var def := Characters.named(n)
 	if pl == null or def.is_empty() or pl.leaving or ferry_input_blocked(pl.slot) or pl.pet.dozing or pl.pet.bubble_visit or pl.pet.has_meta("jade_incline_ride") or pl.pet.has_meta("mansion_entry_cinematic") or pl.pet.has_meta("mansion_entry_view"):
 		return false
@@ -1376,7 +1380,7 @@ func play_as(pl: Player, n: String) -> bool:
 ## Solo: swap between Stiffles and Larry. (They change places: you stay where you are.)
 func _drive(p: Pet) -> void:
 	var pl: Player = players[0] if not players.is_empty() else null
-	if pl!=null and is_instance_valid(pl.pet) and (pl.pet.has_meta("niu_mirror_review") or pl.pet.has_meta("fengxi_mirror_review")):return
+	if pl!=null and is_instance_valid(pl.pet) and (pl.pet.has_meta("niu_mirror_review") or pl.pet.has_meta("fengxi_mirror_review") or pl.pet.has_meta("xianhe_mirror_review")):return
 	if pl == null or _owned(p) or pl.pet.bubble_visit or pl.pet.has_meta("jade_incline_ride") or p.has_meta("jade_incline_ride"):
 		return
 	play_as(pl, p.char_name)
@@ -1452,7 +1456,7 @@ func _process(dt: float) -> void:
 			_chart_walk(dt)
 			for pl in players:                                    # deep in a tunnel it goes dark (Passage)
 				if pl.dark and pl.pet:
-					var want := 0.0 if pl.pet.has_meta("jade_incline_ride") or pl.pet.has_meta("fengxi_mirror_review") or dungeon_has_visit(pl.slot) else Passage.darkness(pl.pet.global_position)
+					var want := 0.0 if pl.pet.has_meta("jade_incline_ride") or pl.pet.has_meta("fengxi_mirror_review") or pl.pet.has_meta("xianhe_mirror_review") or dungeon_has_visit(pl.slot) else Passage.darkness(pl.pet.global_position)
 					pl.dark.color.a = lerpf(pl.dark.color.a, want, minf(1.0, dt * 10.0))
 			if not guest and players.size() == 1 and not players[0].leaving and not menu_for(players[0].slot) and not ferry_input_blocked(players[0].slot) and Input.is_action_just_pressed("p%d_swap" % players[0].slot) and not (is_instance_valid(dungeon_campaign) and dungeon_campaign.consumes_independent_edge(players[0].pet)) \
 					and players[0].pet.char_name in ["Stiffles","Larry"]:

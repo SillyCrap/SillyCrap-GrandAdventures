@@ -810,7 +810,7 @@ func _follow() -> Dictionary:
 		return out
 	# A private dimension visit is not a followable breadcrumb, nor a
 	# reason to teleport the ordinary solo companion into that realm.
-	if (friend.has_meta("niu_mirror_review") or friend.has_meta("fengxi_mirror_review")):
+	if (friend.has_meta("niu_mirror_review") or friend.has_meta("fengxi_mirror_review") or friend.has_meta("xianhe_mirror_review")):
 		crumbs.clear();stuck_t=0.;_solo_progress_at=Vector3.INF;_solo_far_for=0.
 		return out
 	var solo := _solo_buddy()
@@ -955,7 +955,7 @@ func _can_penguin_rescue() -> bool:
 	# existing follow code (including while a host is alone awaiting a guest).
 	if who != "larry" or controlled or puppet or fainted or frozen or death_active or not is_instance_valid(friend):
 		return false
-	if friend.puppet or friend.bubble_visit or friend.frozen or friend.fainted or friend.death_active or (friend.has_meta("niu_mirror_review") or friend.has_meta("fengxi_mirror_review")) or not friend.controlled:
+	if friend.puppet or friend.bubble_visit or friend.frozen or friend.fainted or friend.death_active or (friend.has_meta("niu_mirror_review") or friend.has_meta("fengxi_mirror_review") or friend.has_meta("xianhe_mirror_review")) or not friend.controlled:
 		return false
 	var game := get_tree().root.get_node_or_null("Main")
 	if not is_instance_valid(game) or game.guest or game.players.size() != 1:

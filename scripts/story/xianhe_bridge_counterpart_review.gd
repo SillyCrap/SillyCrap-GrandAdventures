@@ -35,12 +35,27 @@ var entry_pads:Array[Marker3D]=[]
 var flight_points:Array[Marker3D]=[]
 var _age=0.
 var _built=false
+var _build_success=false
 var render_mask=REVIEW_RENDER
+var review_environment:Environment
+
+func _valid_source(high:Node)->bool:
+ return not _built and OS.is_debug_build() and is_inside_tree() and is_instance_valid(high) and high.get_script()!=null and high.get_script().resource_path=="res://scripts/high_mountain.gd" and is_instance_valid(high.rock) and high.has_method("land_face_y")
 
 func build_review(high:Node)->bool:
- if _built or not OS.is_debug_build() or not is_inside_tree() or get_tree().root.get_node_or_null("Main")!=null or not is_instance_valid(high) or high.get_script()==null or high.get_script().resource_path!="res://scripts/high_mountain.gd" or not is_instance_valid(high.rock) or not high.has_method("land_face_y"):return false
- _built=true;source_high=high;name="ProvisionalXianheHighLakeCounterpartReview"
+ if not _valid_source(high) or get_tree().root.get_node_or_null("Main")!=null:return false
+ _build(high)
+ return _build_success
+
+func build_live_review(high:Node,visit:Node)->bool:
+ var world=get_tree().root.get_node_or_null("Main")
+ if not _valid_source(high) or not is_instance_valid(world) or not is_instance_valid(visit) or visit.get_script()==null or visit.get_script().resource_path!="res://scripts/story/xianhe_mirror_visit_runtime.gd" or visit.main!=world or not visit.review or visit.room!=self or world.level.high!=high:return false
+ return await _build(high,true)
+
+func _build(high:Node,incremental:=false)->bool:
+ _built=true;set_process(false);source_high=high;name="ProvisionalXianheHighLakeCounterpartReview"
  source_world=Node3D.new();source_world.name="OriginalHighLakeSourceRebased";add_child(source_world)
+ if incremental:source_world.position=-SOURCE_ORIGIN
  var land=Node3D.new();land.name="ExactOriginalBakedHighLakeTerrain";source_world.add_child(land)
  ground=StaticBody3D.new();ground.name="OriginalHighLakeNativeGround";ground.collision_layer=1;ground.collision_mask=0;land.add_child(ground)
  var it=high.rock.land()
@@ -48,14 +63,17 @@ func build_review(high:Node)->bool:
   var a:AABB=q[0].get_aabb()
   if not Rect2(a.position.x,a.position.z,a.size.x,a.size.z).intersects(SOURCE_BOUNDS):continue
   SKIN.show(land,ground,q,it.skin(),SKIN.CELL*high.rock.step);source_cell_count+=1
+  if incremental and source_cell_count%3==0:await get_tree().process_frame
  if source_cell_count<10:return false
  var things=DRESS.make_things(it,land)
+ var batches=0
  for k in DRESS.chosen(it):
   if k.get("near",false) or not high.rock.strewn.has(k.name):continue
   var paint=DRESS.material(it,k)
   for q in high.rock.strewn[k.name]:
    if not q[2].any(func(row):return SOURCE_BOUNDS.grow(12.).has_point(Vector2(row[0].origin.x,row[0].origin.z))):continue
-   DRESS.put_batch(it,land,things,k,q,paint)
+   DRESS.put_batch(it,land,things,k,q,paint);batches+=1
+   if incremental and batches%4==0:await get_tree().process_frame
  source_scatter_count=things.list.size()
  # Exact original source receiver and flowing lake builders. Do not
  # instantiate original residents, shops' merchant NPCs, lift, houses,
@@ -66,9 +84,12 @@ func build_review(high:Node)->bool:
  lake._finish.render_priority=-3;lake._finish.set_shader_parameter("upwell",lake.UPWELL)
  lake._lake();lake._receiver();lake._cascade()
  lake.add_child(load("res://scripts/high_lake_grand_falls.gd").new().build(high))
+ if incremental:await get_tree().process_frame
  crossing=load("res://scripts/props/high_lake_stone_crossing.gd").new().build(LAND.BRIDGE_SOUTH,LAND.BRIDGE_NORTH,high)
  source_world.add_child(crossing)
+ if incremental:await get_tree().process_frame
  shops=load("res://scripts/props/high_lake_shops.gd").new().build(high);source_world.add_child(shops)
+ if incremental:await get_tree().process_frame
  source_world.add_child(load("res://scripts/high_lake_descent.gd").new().build(high))
  source_world.add_child(load("res://scripts/high_lake_path_lanterns.gd").new().build(high))
  rail=load("res://scripts/high_lake_rail_crossing.gd").new().build(high)
@@ -76,6 +97,7 @@ func build_review(high:Node)->bool:
  # dispatch state can escape this review.
  if is_instance_valid(rail.shuttle):rail.remove_child(rail.shuttle);rail.shuttle.free();rail.shuttle=null
  source_world.add_child(rail)
+ if incremental:await get_tree().process_frame
  _mark_native(land,false);_mark_native(crossing,true);_mark_native(shops,false);_mark_native(source_world.get_node_or_null("RockyLakeshoreDescent"),false)
  _mark_native(rail,false)
  _distort_original_water(lake)
@@ -92,7 +114,8 @@ func build_review(high:Node)->bool:
   var p=Marker3D.new();p.name="NativeFlightCorridorSample%02d"%flight_points.size();p.position=deck_at(z);add_child(p);flight_points.append(p)
  apply_review_layer(self)
  set_process(true)
- return source_scatter_count>0 and crossing.get_meta("stone_span_m",0.)==40. and crossing.get_meta("open_water_arches",0)==3 and not deck_bodies.is_empty() and water_count>=3 and copied_echo_count>2 and membrane_count>=20
+ _build_success=source_scatter_count>0 and crossing.get_meta("stone_span_m",0.)==40. and crossing.get_meta("open_water_arches",0)==3 and not deck_bodies.is_empty() and water_count>=3 and copied_echo_count>2 and membrane_count>=20
+ return _build_success
 
 func _mark_native(n:Node,deck:bool)->void:
  if not is_instance_valid(n):return
@@ -154,6 +177,8 @@ func _membrane_segment(a:Vector3,b:Vector3,mat:ShaderMaterial,height:float)->voi
  var n=MeshInstance3D.new();n.name="VisibleMatchedMembrane%d"%membrane_count;var quad=QuadMesh.new();quad.size=Vector2(length,height);n.mesh=quad;n.material_override=mat;n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;n.transform=Transform3D(basis,at);arena_boundary.add_child(n);membrane_count+=1
 
 func _make_atmosphere()->void:
+ review_environment=Environment.new();review_environment.background_mode=Environment.BG_COLOR;review_environment.background_color=Color("#192336")
+ review_environment.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR;review_environment.ambient_light_color=Color("#8590b7");review_environment.ambient_light_energy=.40
  # Local renderer layer only. No global WorldEnvironment override.
  for row in [[Vector3(-16.,17.,-2.),Color("#77e5b4"),4.,32.],[Vector3(17.,10.,-7.),Color("#cd67ec"),3.6,35.],[Vector3(0.,7.,7.),Color("#f4b06c"),2.9,23.]]:
   var light=OmniLight3D.new();light.position=row[0];light.light_color=row[1];light.light_energy=row[2];light.omni_range=row[3];light.shadow_enabled=false;add_child(light)
@@ -164,8 +189,14 @@ func apply_review_layer(n:Node)->void:
  if n is Light3D:n.light_cull_mask=render_mask
  for child in n.get_children():apply_review_layer(child)
 
+func set_review_render_lease(mask:int)->bool:
+ if mask not in [1<<10,1<<11,1<<12,1<<13,1<<14]:return false
+ render_mask=mask;apply_review_layer(self);visible=true;return true
+func release_review_render_lease()->void:
+ visible=false;render_mask=0;apply_review_layer(self)
+
 func _process(dt:float)->void:
- if not _built:return
+ if not _build_success or not is_instance_valid(decorative_echo):return
  _age+=dt
  decorative_echo.position.y=22.+sin(_age*.24)*1.8
  decorative_echo.rotation.z=.18+sin(_age*.21)*.06

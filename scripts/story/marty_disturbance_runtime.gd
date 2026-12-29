@@ -17,6 +17,7 @@ const SOLID:=1|8
 var main:Node
 var mirror:Node
 var fengxi:Node
+var xianhe:Node
 var _seen:Dictionary={}
 var _trace_at:=Vector3.INF
 var _trace:Node3D
@@ -42,6 +43,7 @@ func _ready()->void:
 # An actual owner in either remains untouched. Idle copy priority can be
 # transferred by a deliberate owned Inventory request near the other tear.
 func reserve_fengxi_warm_focus(forced:bool)->bool:
+	if is_instance_valid(xianhe) and xianhe.review:return false
 	if _fengxi_warm_focus:return true
 	if not FENGXI_SITE.CAMPAIGN_MOUNT_READY or not is_instance_valid(mirror) or not mirror.active.is_empty() or mirror.preparing:return false
 	if not forced and (Time.get_ticks_msec()<_niu_focus_until or _trace_interested()):return false
@@ -51,6 +53,7 @@ func release_fengxi_warm_focus()->void:
 	_fengxi_warm_focus=false
 	if is_instance_valid(mirror):mirror.set_physics_process(true)
 func _ensure_nearby_fengxi_campaign()->void:
+	if is_instance_valid(xianhe) and xianhe.review:return
 	if not FENGXI_SITE.CAMPAIGN_MOUNT_READY or is_instance_valid(fengxi) or not _host_playing():return
 	if is_instance_valid(main.get("world_stream_host")) or (is_instance_valid(main.get("net")) and main.net.mode!=0):return
 	for pl in main.players:
@@ -62,6 +65,7 @@ func _ensure_nearby_fengxi_campaign()->void:
 				fengxi=load("res://scripts/story/fengxi_mirror_visit_runtime.gd").new().setup(main,self);add_child(fengxi);return
 
 func enable_native_fengxi_review()->bool:
+	if is_instance_valid(xianhe) and xianhe.review:return false
 	if not OS.is_debug_build() or not _host_playing() or not mirror.active.is_empty() or main.dungeon_has_visitors():return false
 	if is_instance_valid(fengxi) and (fengxi.review or not fengxi.active.is_empty() or fengxi.preparing):return false
 	if not mirror.prepare_network():return false
@@ -82,6 +86,27 @@ func enable_native_fengxi_battle_review()->bool:
 func stop_native_fengxi_review()->bool:
 	if not is_instance_valid(fengxi):return true
 	return fengxi.stop_review()
+
+func enable_native_xianhe_review()->bool:
+	if not OS.is_debug_build() or not _host_playing() or not mirror.active.is_empty() or mirror.preparing or main.dungeon_has_visitors():return false
+	if is_instance_valid(xianhe) and xianhe.review:return false
+	if is_instance_valid(fengxi) and (fengxi.review or not fengxi.active.is_empty() or fengxi.preparing):return false
+	if is_instance_valid(fengxi) and not fengxi.prepare_network():return false
+	if not mirror.prepare_network():return false
+	if not is_instance_valid(xianhe):
+		xianhe=load("res://scripts/story/xianhe_mirror_visit_runtime.gd").new().setup(main,self);add_child(xianhe)
+	if not xianhe.enable_native_review():return false
+	mirror.set_physics_process(false)
+	if is_instance_valid(fengxi):fengxi.set_physics_process(false)
+	return true
+
+func stop_native_xianhe_review()->bool:
+	if not is_instance_valid(xianhe):return true
+	return xianhe.stop_review()
+
+func resume_after_native_xianhe_review()->void:
+	if is_instance_valid(mirror):mirror.set_physics_process(true)
+	if is_instance_valid(fengxi):fengxi.set_physics_process(true)
 
 func _host_playing()->bool:
 	return is_instance_valid(main) and is_inside_tree() and get_tree().root.get_node_or_null("Main")==main and main.is_playing() and not main.guest and main.get("in_cutscene")!=true
@@ -220,6 +245,10 @@ func request_talisman_use(p:Pet,slot:int)->String:
 	if not _host_playing() or not is_instance_valid(p) or not SEATS.eligible(main,p) or SEATS.owner(main,p)!=slot:return "unavailable"
 	var row=Game.marty_disturbance.row(slot)
 	if row.stage==STATE.STAGE_UNACCEPTED or not row.has_talisman:return "no_talisman"
+	if is_instance_valid(xianhe) and xianhe.review:
+		if not xianhe.use_near(p):return "not_near_tear"
+		if not p.is_on_floor() or not p.can_return_to_checkpoint() or (p.rig and p.rig.ragdolling):return "busy"
+		return xianhe.use(p,slot)
 	if is_instance_valid(fengxi) and fengxi.use_near(p):
 		if not p.is_on_floor() or not p.can_return_to_checkpoint() or (p.rig and p.rig.ragdolling):return "busy"
 		return fengxi.use(p,slot)
@@ -269,6 +298,8 @@ func _physics_process(dt:float)->void:
 		_seen[id]=stamp # consume every edge, including those outside the quest
 		var age:float=p.power_t-stamp
 		var fresh:bool=is_finite(stamp) and stamp>previous and age>=0. and age<.20
+		if is_instance_valid(xianhe) and xianhe.owns(p):
+			xianhe.exit_interact(p,fresh);continue
 		if is_instance_valid(fengxi) and fengxi.owns(p):
 			if is_instance_valid(fengxi.battle_runtime) and is_instance_valid(fengxi.battle_runtime.actor):
 				var beast=fengxi.battle_runtime.actor
@@ -301,6 +332,8 @@ func _physics_process(dt:float)->void:
 				STATE.STAGE_ACCEPTED:
 					if fresh:_note(p,"Marty: Look around old Lantern Town for a tear." if STATE.TRACE_SITE_ACTIVE else "Marty: Reviewing the old Lantern Town approach.")
 			continue
+		if is_instance_valid(xianhe) and xianhe.review and Game.marty_disturbance.row(pl.slot).has_talisman and is_instance_valid(xianhe.trace) and _near(p,xianhe.trace_at,TRACE_RANGE):
+			_prompt(p,"Dimensional tear. Use your Jade Chrono Talisman from Inventory.");continue
 		if is_instance_valid(fengxi) and not Game.marty_disturbance.has_stabilized_fengxi(pl.slot) and Game.marty_disturbance.row(pl.slot).has_talisman and is_instance_valid(fengxi.trace) and _near(p,fengxi.trace_at,TRACE_RANGE):
 			_prompt(p,"Dimensional tear. Use your Jade Chrono Talisman from Inventory.");continue
 		if Game.marty_disturbance.has_stabilized_niu(pl.slot):continue
