@@ -1,0 +1,18 @@
+{
+  "model_id":"phantom_blizzard_fox",
+  "owner_name":"Huli Jing",
+  "owner_region":"Monk",
+  "source_native":"res://assets/models/dimension_capture/beasts/phantom_blizzard_fox/rig/phantom_blizzard_fox_rig.gltf",
+  "library":"res://assets/models/dimension_capture/beasts/phantom_blizzard_fox/motion_review/huli_jing_phantom_combat_motion_review.tres",
+  "scope":"independent original five visible plume source motion review; no real location, locomotion, native hit, combat, receipt or campaign",
+  "location_selected":false,
+  "grounded_gait":false,
+  "production_combat_ready":false,
+  "roles":{
+    "bite":{"clip":"HuliReview/Huli Jing — Phantom Jaw Lunge Study","duration":1.42,"markers":[["telegraph",0.16],["commit",0.44],["contact_on",0.54],["contact_peak",0.70],["contact_off",0.84],["recover",1.42]]},
+    "sweep":{"clip":"HuliReview/Huli Jing — Right Phantom Plume Sweep Study","duration":1.62,"markers":[["telegraph",0.18],["commit",0.46],["contact_on",0.57],["contact_peak",0.94],["contact_off",1.15],["recover",1.62]]},
+    "recoil":{"clip":"HuliReview/Huli Jing — Phantom Recoil Study","duration":0.96,"markers":[["impact_recoil",0.14],["recover",0.96]]},
+    "yield":{"clip":"HuliReview/Huli Jing — Yielding Fox Bow Study","duration":1.56,"markers":[["bow_begin",0.20],["bow_settled",1.35],["yielded",1.56]]},
+    "stabilize":{"clip":"HuliReview/Huli Jing — Talisman Plume Breath Study","duration":1.45,"markers":[["connection",0.31],["breath_peak",0.68],["review_seal",1.05],["review_finish",1.45]]}
+  }
+}
