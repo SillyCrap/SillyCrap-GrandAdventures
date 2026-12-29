@@ -39,18 +39,22 @@ func run() -> void:
 func walk(who, way: Array, dry := true) -> String:
 	who.global_position = way[0] + Vector3.UP * 0.4; who.velocity = Vector3.ZERO; who.controlled = true
 	for i in 12: await physics_frame
-	var stuck := 0; var best := INF; var k := 1
+	var stuck := 0; var best := INF; var k := 1; var round := 0; var side := 1.0; var tries := 0
 	for i in 60 * 90:
 		if k >= way.size(): who.forced = {"move": Vector3.ZERO}; return ""
 		var to: Vector3 = way[k] - who.global_position; var d := Vector2(to.x, to.z).length()
 		if d < 0.55:
-			k += 1; best = INF; stuck = 0; continue
+			k += 1; best = INF; stuck = 0; tries = 0; continue
 		if d < best - 0.03: best = d; stuck = 0
-		elif range(who.get_slide_collision_count()).any(func(c): return who.get_slide_collision(c).get_collider() is CharacterBody3D): stuck = mini(stuck, 40)      # (somebody's in the way: they'll move on)
-		else: stuck += 1
+		else:
+			stuck += 1
+			for c in who.get_slide_collision_count():                           # (somebody's in the way: round them, on the side they're not on, as a player would)
+				var them = who.get_slide_collision(c).get_collider(); if not them is CharacterBody3D: continue
+				stuck = mini(stuck, 40) if tries < 12 else stuck; if round <= 0: round = 22; tries += 1; side = (-1.0 if to.cross(them.global_position - who.global_position).y > 0.0 else 1.0) * (-1.0 if tries % 4 == 3 else 1.0)
+		if stuck == 100: for c in who.get_slide_collision_count(): var hit = who.get_slide_collision(c); print("    against %s/%s at %s, facing %s" % [hit.get_collider().get_parent().name, hit.get_collider().name, hit.get_position().snappedf(0.01), hit.get_normal().snappedf(0.01)])
 		if stuck > 100: who.forced = {"move": Vector3.ZERO}; return "stuck at %s on the way to %s" % [who.global_position.snappedf(0.1), way[k].snappedf(0.1)]
 		if dry and who.global_position.y < LAND.HONEY - 0.5: return "in the honey at %s" % who.global_position.snappedf(0.1)
-		who.forced = {"move": Vector3(to.x, 0, to.z).normalized() * 0.8}; await physics_frame
+		who.forced = {"move": Vector3(to.x, 0, to.z).normalized().rotated(Vector3.UP, 1.15 * side if round > 0 and d > 1.0 else 0.0) * 0.8}; round -= 1; await physics_frame
 	return "too slow"
 
 func ways() -> void:

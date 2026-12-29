@@ -8,7 +8,7 @@ const CAMP_KEY := "snow_camper_approach"
 # green valley. One Pom-Eye fits without blocking the narrow trail.
 const CAMP_CORRIDOR:=Rect2(-62.,-19.5,15.,17.)
 const CAMP_WINDOWS:=[
-	{"key":"dusty_tent_downhill","bounds":Rect2(-58.31869,-15.66935,8.199122,9.089313),"center":Vector2(-54.21913,-11.12469),"axis":Vector2(-8.,-10.),"jitter":Vector2.ZERO,"surface":"lowland_camper","narrow_stagger":true,"lane_offsets":[-.67,.68],"pack_count":1}
+	{"key":"dusty_tent_downhill","bounds":Rect2(-59.09956,-15.04466,8.199122,9.089313),"center":Vector2(-55.0,-10.5),"axis":Vector2(-8.,-10.),"jitter":Vector2.ZERO,"surface":"lowland_camper","narrow_stagger":true,"lane_offsets":[-.67,.68],"pack_count":1}
 ]
 const FLAG := "--experimental-lowland-snow"
 const ROUTE_A := Vector3(-42.0,-3.5,-7.0) # Valley.TRAIL stores x,z,y
@@ -102,6 +102,8 @@ static func provider(main: Node3D, at: Vector3) -> Node3D:
 			return terrain.get_node_or_null("LowerSlopes")
 		"res://scripts/world/lantern_land.gd":
 			if is_instance_valid(main.level.town):return main.level.town.get_node_or_null("LanternLand")
+		"res://scripts/world/pass_land.gd":
+			if is_instance_valid(main.level.valley):return main.level.valley.get_node_or_null("WestPass/PassLand")
 	return null
 
 

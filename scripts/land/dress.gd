@@ -27,12 +27,13 @@ const FINE := preload("res://scripts/visual/how_fine.gd")
 const SUMMIT_TREADS:=preload("res://scripts/dungeons/weaver_summit_tread_source.gd")
 const HIGHLAKE_TREAD:=preload("res://scripts/dungeons/dragon_highlake_tread_source.gd")
 const CELL := 48.0
+const CLIMATE := preload("res://scripts/land/climate.gd")
 const SPECK := 140.0                       # where a tree turns into its outline
 static var kinds := {}
 
 
 ## The colour of a blade of grass, at its foot and at its tip: dark olive up on the mountain, fresher where it's warm and wet.
-static func _blade(land, tip: int) -> Color: var lush := smoothstep(0.75, 1.1, float(land.place.get("green", 0.0)) + 0.4 * float(land.place.get("wet", 0.0))); return [Color(0.105, 0.125, 0.075).lerp(Color(0.20, 0.27, 0.10), lush), Color(0.36, 0.41, 0.22).lerp(Color(0.50, 0.60, 0.24), lush)][tip]
+static func _blade(land, tip: int) -> Color: var lush := 1.0 if land.order.get("climate", false) else smoothstep(0.75, 1.1, float(land.place.get("green", 0.0)) + 0.4 * float(land.place.get("wet", 0.0))); return [Color(0.105, 0.125, 0.075).lerp(Color(0.20, 0.27, 0.10), lush), Color(0.36, 0.41, 0.22).lerp(Color(0.50, 0.60, 0.24), lush)][tip]
 
 
 static func _start() -> void:
@@ -161,7 +162,7 @@ static func strew(land, k: Dictionary, box: Rect2, where := [], thin := 1.0) -> 
 	if want < 0.02: return out
 	var gone: PackedByteArray = land.get_meta("open") if land.has_meta("open") else PackedByteArray()
 	var floors: Array = land.floors.filter(func(f): return box.grow(f[1]).has_point(f[0]))          # (houses: nothing grows up through the boards)
-	var r := RandomNumberGenerator.new(); r.seed = hash(Vector3i(roundi(box.position.x * 4.0), roundi(box.position.y * 4.0), k.n + land.seed_ * 7)); var side := maxi(1, ceili(sqrt(want))); var gap := box.size / side; var chance := want / (side * side); var w: int = g.w; var step: float = g.step; var from: Vector2 = g.from; var lo: float = k.size[0]; var hi: float = k.size[1]; var small: float = k.get("small", 1.0); var lean: float = k.get("lean", 0.0); var sink: float = k.get("sink", 0.0); var rock: bool = k.get("rock", false); var faces: bool = k.get("out", false); var hang: float = k.get("hang", 0.0); var lies: float = k.get("lies", 0.0); var wide: float = k.get("wide", 0.0); var snows: PackedFloat32Array = g.layer("snow"); var wets: PackedFloat32Array = g.layer("wet"); var greens: PackedFloat32Array = g.layer("green"); var cold: float = land.place.get("snow", 0.0); var room := Rect2(from, Vector2(g.w - 1, g.d - 1) * step).grow(-0.5); var wants: Array = k.wants; var off: float = k.get("off", 0.0); var foot: float = k.get("foot", 0.0); var roads: PackedFloat32Array = g.layer("road"); var aim := maxf(maxf(gap.x, gap.y) * 0.5 - float(k.get("apart", 0.0)) * 0.5, minf(gap.x, gap.y) * 0.22)
+	var r := RandomNumberGenerator.new(); r.seed = hash(Vector3i(roundi(box.position.x * 4.0), roundi(box.position.y * 4.0), k.n + land.seed_ * 7)); var side := maxi(1, ceili(sqrt(want))); var gap := box.size / side; var chance := want / (side * side); var w: int = g.w; var step: float = g.step; var from: Vector2 = g.from; var lo: float = k.size[0]; var hi: float = k.size[1]; var small: float = k.get("small", 1.0); var lean: float = k.get("lean", 0.0); var sink: float = k.get("sink", 0.0); var rock: bool = k.get("rock", false); var faces: bool = k.get("out", false); var hang: float = k.get("hang", 0.0); var lies: float = k.get("lies", 0.0); var wide: float = k.get("wide", 0.0); var snows: PackedFloat32Array = g.layer("snow"); var wets: PackedFloat32Array = g.layer("wet"); var greens: PackedFloat32Array = g.layer("green"); var cold: float = land.place.get("snow", 0.0); var weather: bool = land.order.get("climate", false); var freeze := 0.0; var room := Rect2(from, Vector2(g.w - 1, g.d - 1) * step).grow(-0.5); var wants: Array = k.wants; var off: float = k.get("off", 0.0); var foot: float = k.get("foot", 0.0); var roads: PackedFloat32Array = g.layer("road"); var aim := maxf(maxf(gap.x, gap.y) * 0.5 - float(k.get("apart", 0.0)) * 0.5, minf(gap.x, gap.y) * 0.22)
 	for j in side:
 		for i in side:
 			var luck := r.randf(); var u := r.randf_range(-1.0, 1.0); var v := r.randf_range(-1.0, 1.0); var dice := r.randf(); var turn := r.randf() * TAU; var big := r.randf()
@@ -201,8 +202,9 @@ static func strew(land, k: Dictionary, box: Rect2, where := [], thin := 1.0) -> 
 				var f := foot * s; var air := 0.0
 				for d: Vector2 in [Vector2(f, 0), Vector2(-f, 0), Vector2(0, f), Vector2(0, -f)]: air = minf(air, g.height(x + d.x, z + d.y) - (y - (up.x * d.x + up.z * d.y) / maxf(up.y, 0.2)))
 				y += air * 0.55
+			if weather: freeze = CLIMATE.cold(x, z, y); cold = 0.72 * freeze
 			var b := Basis(Quaternion(Vector3.UP, up)) * Basis(Vector3.UP, turn) if lean > 0.0 else Basis(Vector3.UP, turn); b = b.scaled(Vector3.ONE * s); y -= sink * s; var snow := clampf(maxf(snows[at] * 1.1, cold * 0.55 * smoothstep(0.05, 0.4, snows[at] + cold * 0.35)), 0.0, 1.0) * (1.0 - smoothstep(0.85, 0.97, wets[at]))
-			out.append_array(PackedFloat32Array([b.x.x, b.y.x, b.z.x, x, b.x.y, b.y.y, b.z.y, y, b.x.z, b.y.z, b.z.z, z, 1.0, 1.0, 1.0, 1.0, dice, k.get("white", snow * k.holds * lerpf(0.72, 1.18, dice) if k.has("holds") else snow), clampf(wets[at] * k.get("wet", 0.3), 0.0, 1.0) if rock else k.get("dry", clampf(0.55 - greens[at] * 0.6 + 0.3 * (dice - 0.5), 0.0, 1.0)), clampf(greens[at] * 0.8 + 0.25 * land.place.get("green", 0.0), 0.0, 1.0) * (1.0 - snow) if rock else k.get("stiff", 0.4)]))
+			out.append_array(PackedFloat32Array([b.x.x, b.y.x, b.z.x, x, b.x.y, b.y.y, b.z.y, y, b.x.z, b.y.z, b.z.z, z, 1.0, 1.0, 1.0, 1.0, dice, k.get("white", snow * k.holds * lerpf(0.72, 1.18, dice) if k.has("holds") else snow), clampf(wets[at] * k.get("wet", 0.3), 0.0, 1.0) if rock else k.get("dry", clampf((0.10 + 0.75 * freeze if weather else 0.55 - greens[at] * 0.6) + 0.3 * (dice - 0.5), 0.0, 1.0)), clampf(greens[at] * 0.8 + 0.25 * (1.0 - 0.75 * freeze if weather else float(land.place.get("green", 0.0))), 0.0, 1.0) * (1.0 - snow) if rock else k.get("stiff", 0.4)]))
 			where.append([Transform3D(b, Vector3(x, y, z)), snow])
 	return out
 
@@ -231,7 +233,7 @@ static func many(mesh: Mesh, buffer: PackedFloat32Array) -> MultiMesh:
 
 
 static func material(land, k: Dictionary) -> Material:
-	return load("res://scripts/land/rocks.gd").paint(land.place, land.order.get("stone", Color.WHITE)) if k.get("rock", false) else k.get("material", load("res://scripts/land/plants.gd").paint())
+	return load("res://scripts/land/rocks.gd").paint(land.place, land.order.get("stone", Color.WHITE), land.order.get("climate", false)) if k.get("rock", false) else k.get("material", load("res://scripts/land/plants.gd").paint())
 
 
 ## Where all the big things go: {kind: [[which make of it, buffer, [[Transform3D, snow], ...]], ...]}. It's most of the work.

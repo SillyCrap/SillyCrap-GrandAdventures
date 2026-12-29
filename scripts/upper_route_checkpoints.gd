@@ -85,7 +85,6 @@ const FIVE_FEET := [
 # Tight turns keep the same visible fire and move only an obstructed seat.
 const PAD_NUDGES := {
 	"lantern_pass": {1: Vector2(-0.098991, 0.098999)},
-	"west_pass": {4: Vector2(-0.209579, -0.185673)},
 	"wind_bell": {0: Vector2(-0.099289, -0.261810), 3: Vector2(0.000000, -0.250000), 4: Vector2(-0.559998, 0.969940)},
 	"jade_mine": {1: Vector2(0.098999, 0.098999)},
 	"bear_watch_terrace": {1: Vector2(0.279999, 0.000000), 2: Vector2(0.139999, 0.000000)},
@@ -95,6 +94,7 @@ const PAD_NUDGES := {
 # The signal room is narrow, so its two outer seats use the railed bridge
 # instead of forcing the same five-across pattern onto the door.
 const PAD_LAYOUTS := {
+	"west_pass": [Vector2(1.2, .2), Vector2(-.7, 1.1), Vector2(-.7, 2.4), Vector2(.55, 2.4), Vector2(1.3, 1.4)],
 	"goat_shrine": [Vector2(-.215036,-1.551212),Vector2(1.033404,1.176680),Vector2(2.424629,.539975),Vector2(1.800409,-.823971),Vector2(1.176189,-2.187917)],
 	"west_switchback_dock": [Vector2(1.5,-.6),Vector2(-1.5,-.6),Vector2(-1.5,-2.1),Vector2(0.,-2.1),Vector2(1.5,-2.1)],
 	"cliffworks": [Vector2(.45,-1.5),Vector2(.45,1.5),Vector2(1.98,1.5),Vector2(1.98,0.),Vector2(1.98,-1.5)],

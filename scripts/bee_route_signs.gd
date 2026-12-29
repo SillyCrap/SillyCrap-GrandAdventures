@@ -6,7 +6,7 @@ extends RefCounted
 const SIGNS := [
 	[Vector2(-18.9,-5.15), Vector2(1,0.08), Vector2(-1,-0.08), "JADE VALLEY", "HONEY BOG"],
 	[Vector2(-44.4,-4.5), Vector2(1,0.10), Vector2(-1,-0.30), "JADE VALLEY", "PAST THE CAMP"],
-	[Vector2(-74.5,-40.5), Vector2(0.56,0.83), Vector2(-1,-0.23), "JADE VALLEY", "STAY ON THE LOWER TRAIL"],
+	[Vector2(-72.6,-41.8), Vector2(0.56,0.83), Vector2(-1,-0.23), "JADE VALLEY", "STAY ON THE LOWER TRAIL"],
 	[Vector2(-85.0,-54.2), Vector2(0.1,1), Vector2(-1,-0.2), "JADE VALLEY", "OVER THE BRIDGE"],
 	[Vector2(-136.2,-58.2), Vector2(1,0), Vector2(-1,0), "HONEY BOG", "BEE CAVE"],
 	[Vector2(-150.6,-99.6), Vector2(1,-0.15), Vector2(0,-1), "BEE CAVE", "UP THE DRY BANK"],
@@ -22,21 +22,12 @@ const TURNS := [
 	[Vector2(-173.6,-132.1),Vector2(-0.95,-0.32)],
 ]
 
-static func install(parent: Node3D, terrain: Terrain, descent: Array) -> void:
+static func install(parent: Node3D, terrain: Terrain) -> void:
 	var root := Node3D.new()
 	root.name = "JadeValleyBeeRoute"
 	parent.add_child(root)
 	for row in SIGNS:
 		_sign(root, terrain, row)
-	var loam := []
-	var widths := []
-	for p: Vector3 in descent:
-		var guide_z := p.y
-		if p.x > -20.0:
-			guide_z = -4.15
-		loam.append(Vector3(p.x,p.z,guide_z))
-		widths.append(2.75)
-	WornPath.guide_trail(root, terrain, loam, widths)
 	var slats := StandardMaterial3D.new()
 	slats.albedo_color = Color(0.92,0.65,0.28)
 	slats.emission_enabled = true

@@ -24,7 +24,10 @@ func walk(p:CharacterBody3D,dest:Vector3,index:int)->bool:
    p.forced={"move":Vector3.ZERO};return true
   # Somebody standing in the lane isn't the land's fault: go round them, as a player would.
   for j in p.get_slide_collision_count():
-   if p.get_slide_collision(j).get_collider().is_in_group("folk"):round_them=40
+   var who=p.get_slide_collision(j).get_collider()
+   if who.is_in_group("folk"):
+    if round_them<=0:print("WEST going round ",who.name," ",who.global_position," at ",p.global_position)
+    round_them=40
   round_them-=1
   p.forced={"move":delta.normalized().rotated(Vector3.UP,1.15 if round_them>0 else 0.)}
   await physics_frame
@@ -47,6 +50,7 @@ func run()->void:
  while not game.is_processing() or game.pause==null:await process_frame
  game.start(1,0)
  for i in 35:await physics_frame
+ game.story.checkpoint_bear.receipts["west_pass"]=true   # (his kettle fight is won already: this is about the road, not the Bear)
  var v=game.level.valley;var terrain=game.level.terrain
  pets=[game.player(1).pet,game.player(2).pet]
  space=root.world_3d.direct_space_state

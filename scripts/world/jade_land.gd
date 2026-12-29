@@ -15,6 +15,7 @@ const SPRING := Vector2(-71.5, -141.8)            # the hole in the cliff it all
 const BROW := 6.5                                 # and how high that is
 const RIVER := [Vector2(-67.5, -142.2), Vector2(-72, -141.9), Vector2(-77, -141.4), Vector2(-81.5, -140.8), Vector2(-86.5, -138.5), Vector2(-90, -128), Vector2(-91.4, -112), Vector2(-90.6, -95), Vector2(-91.6, -78), Vector2(-90.8, -58), Vector2(-91.2, -45), Vector2(-96, -35.8), Vector2(-108, -33.2), Vector2(-123, -32.6), Vector2(-135, -33.4), Vector2(-142.5, -34.0)]
 const PAGODA := Vector2(-129.8, -123.6)           # on its own little hill, in the garden behind the hall
+const BROOK := [Vector2(-76.4, -33.0), Vector2(-80.4, -35.0), Vector2(-84.0, -36.6), Vector2(-88.2, -38.4), Vector2(-93.4, -40.2)]      # what comes down beside the road from the pass (pass_land.gd), into the river
 const CORNER := Vector2(-80.0, -51.0)             # east and south of here the old land stays: it's the way down from Lantern Town
 
 static var _land
@@ -23,12 +24,13 @@ static var old: Callable
 
 static func order() -> Dictionary:
 	return {"form": _form, "high": 1.0, "at": BOX.get_center(), "size": BOX.size, "seed": 41, "step": 1.25, "wear": 0.12, "blocky": 0.65, "meets": _meets,
-		"place": {"green": 0.85, "wet": 0.25, "mud": 0.12, "water": 0.4},
+		"place": {"green": 0.85, "wet": 0.25, "mud": 0.12, "water": 0.4}, "climate": true,
 		"scatter": {"pine": {"per": 0.006}, "leaning pine": {"per": 0.04}, "flowers": {"per": 0.35}, "bamboo": {"per": 0.02}, "blossom": {"per": 0.012}, "reeds": {"per": 0.8}, "cobbles": {"per": 0.3}, "fern": {"per": 0.35}},
 		"floors": load("res://scripts/world/jade_town.gd").plots(),
 		"with": load("res://scripts/world/jade_town.gd").yards() + [
 			{"add": "river", "through": RIVER, "wander": 1.0, "wide": 7.4, "deep": 1.15, "source": 0.55, "frozen": 0.0},
-			{"add": "road", "through": [Vector2(-80, -43.4), Vector2(-83.2, -46.0), Vector2(-84.6, -52), Vector2(-84.4, -59), Vector2(-84.0, -67), Vector2(-84.4, -76)], "find": false, "wide": 4.2, "edge": "", "beside": false, "steep": 0.25},
+			{"add": "river", "through": BROOK, "wander": 0.2, "wide": 2.1, "deep": 0.5, "source": 0.9, "frozen": 0.0, "step": 0.4, "levels": [[BROOK[0], -31.98], [BROOK[1], -32.0], [BROOK[2], -32.1], [BROOK[3], -32.6], [Vector2(-91.0, -39.4), -33.05]]},
+			{"add": "road", "through": [Vector2(-79.6, -46.1), Vector2(-81.4, -46.6), Vector2(-83.6, -48.2), Vector2(-84.6, -52), Vector2(-84.4, -59), Vector2(-84.0, -67), Vector2(-84.4, -76)], "find": false, "wide": 4.2, "edge": "", "beside": false, "steep": 0.25, "levels": [[Vector2(-79.6, -46.1), -31.9], [Vector2(-83.6, -48.2), -31.85], [Vector2(-84.6, -54.0), -31.32], [Vector2(-84.4, -59.0), -31.24]]},
 			{"add": "road", "through": [Vector2(-84.0, -57.5), Vector2(-88, -57.5), Vector2(-94, -57.5), Vector2(-99.5, -57.5)], "find": false, "wide": 5.0, "edge": "", "beside": false, "bridge": "stone", "steep": 0.3},
 			{"add": "road", "kind": "track", "through": [Vector2(-84.4, -84.0), Vector2(-91, -84.0), Vector2(-98.0, -84.0)], "find": false, "wide": 3.2, "edge": "", "beside": false, "bridge": "wood", "steep": 0.3},
 			{"add": "road", "kind": "stairs", "through": [Vector2(-84.4, -73), Vector2(-79.6, -75.4), Vector2(-75.2, -78.4), Vector2(-70.2, -80.2), Vector2(-66.0, -79.7), Vector2(-63.0, -79.2)], "find": false, "wide": 2.8, "edge": "", "beside": {"lamps": 10.0, "rail": false, "flags": 1, "shrines": 0, "cairns": 0, "banks": 0}, "ends": [-31.9, -18.65], "steep": 0.62},
@@ -94,4 +96,6 @@ static func _meets(p: Vector2) -> Vector2:
 	if not old.is_valid(): return Vector2.ZERO
 	var far := rim(p); var share := 1.0 - smoothstep(3.1, 6.2, far)
 	if share <= 0.0: return Vector2.ZERO
+	if far < 1.8 and load("res://scripts/world/pass_land.gd").rim(p) > -2.0: return Vector2(-75.0, 1.0) if far < -0.6 else Vector2(INF, lerpf(0.7, -0.04, smoothstep(0.0, 1.8, far)) + maxf(-far, 0.0) * 12.0)      # (the pass comes to meet us: in underneath it at the very edge, and past that right down out of its way)
+	share *= 1.0 - smoothstep(-5.0, -1.5, load("res://scripts/world/pass_land.gd").rim(p))      # (the pass comes to meet us)
 	return Vector2(old.call(p.x, p.y) + lerpf(-0.7, 0.04, smoothstep(0.0, 1.8, far)), share)

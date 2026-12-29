@@ -7,11 +7,13 @@ const FINE := preload("res://scripts/visual/how_fine.gd")
 static var _paints := {}
 
 
-static func paint(place: Dictionary, stone := Color.WHITE) -> ShaderMaterial:
-	var key := "%.2f %.2f %.2f %s" % [place.get("snow", 0.0), place.get("green", 0.0), place.get("wet", 0.0), stone.to_html()]
+static func paint(place: Dictionary, stone := Color.WHITE, weather := false) -> ShaderMaterial:      # (weather: how mossy it is and which stone is up to climate.gd)
+	var key := "%.2f %.2f %.2f %s" % [place.get("snow", 0.0), place.get("green", 0.0), place.get("wet", 0.0), stone.to_html()] if not weather else "weather"
 	if not _paints.has(key):
 		var m := ShaderMaterial.new(); m.shader = load("res://shaders/land_rock.gdshader"); m.set_shader_parameter("ground", load("res://assets/textures/land/ground.webp")); m.set_shader_parameter("ground_n", load("res://assets/textures/land/ground_n.webp")); m.set_shader_parameter("close", load("res://assets/textures/land/close.webp")); m.set_shader_parameter("close_n", load("res://assets/textures/land/close_n.webp"))
-		m.set_shader_parameter("stone", stone); m.set_shader_parameter("lush", clampf(place.get("green", 0.0) + 0.5 * place.get("wet", 0.0), 0.0, 1.0)); _paints[key] = m
+		m.set_shader_parameter("stone", stone); m.set_shader_parameter("lush", clampf(place.get("green", 0.0) + 0.5 * place.get("wet", 0.0), 0.0, 1.0));
+		if weather: load("res://scripts/land/climate.gd").tell(m)
+		_paints[key] = m
 	return _paints[key]
 
 

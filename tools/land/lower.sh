@@ -7,7 +7,7 @@
 set -e -o pipefail
 cd "$(dirname "$0")/../.."
 GODOT=${1:-godot}; WORK=${2:-$(mktemp -d)}; mkdir -p "$WORK"
-echo "1/4 surveying"; OUT=$WORK XDG_DATA_HOME=$WORK/data "$GODOT" --headless --path . --script res://tools/land/survey_lower.gd | grep SURV
+echo "1/4 surveying"; OUT=$WORK XDG_DATA_HOME=$WORK/data "$GODOT" --headless --path . --script res://tools/land/survey_lower.gd -- --full-world-startup-reference | grep SURV
 echo "2/4 sculpting"; python3 tools/land/sculpt_lower.py "$WORK" "$WORK/lower.npz" "$WORK/lower.png"; python3 tools/land/sculpt_far.py "$WORK" "$WORK/far.bin" "$WORK/far.png"
 "$GODOT" --headless --path . --import > "$WORK/import.txt" 2>&1 || true
 echo "3/4 baking"; "$GODOT" --headless --path . --script res://tools/land/bake_lower.gd -- "$WORK/lower.bin" | grep BAKE; "$GODOT" --headless --path . --script res://tools/land/bake_far.gd -- "$WORK/far.bin" | grep BAKE

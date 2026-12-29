@@ -12,20 +12,20 @@ const STUMP_WOOD := preload("res://scripts/world/stump_wood.gd")
 const JADE := preload("res://scripts/world/jade_valley.gd")        # the walled town on the valley's floor
 
 const Y := -32.0                     # well down below the town: you look out over it from the pass
-const TRAIL := [Vector3(-17.0, -5.0, 0.0), Vector3(-30.0, -6.0, -3.0), Vector3(-42.0, -3.5, -7.0), Vector3(-53.0, -8.0, -12.0),
-	Vector3(-61.0, -18.0, -17.6), Vector3(-66.0, -30.0, -23.6), Vector3(-73.0, -40.0, -28.8), Vector3(-86.0, -44.0, -32.0)]
+const TRAIL := [Vector3(-17.0, -5.0, 0.0), Vector3(-30.0, -1.8, -3.0), Vector3(-42.0, -3.5, -7.0), Vector3(-53.0, -8.0, -12.0),
+	Vector3(-61.0, -18.0, -17.6), Vector3(-66.2, -30.4, -23.6), Vector3(-69.2, -37.6, -26.9), Vector3(-74.0, -43.7, -29.2), Vector3(-78.6, -45.8, -30.7), Vector3(-86.0, -49.0, -32.0)]
 # Out of the square by the west gate, on Lantern Town's own road (lantern_land.gd), and round to the hillside.
 const WEST_ENTRY := [Vector3(-9.5,.95,0.), Vector3(-13.,1.1,-.11), Vector3(-17.3,1.5,-.44), Vector3(-21.7,2.0,-.61),
-	Vector3(-24.6,1.3,-1.2), Vector3(-27.,-2.2,-2.5)]
+	Vector3(-25.,.6,-1.3), Vector3(-27.5,-.6,-2.15)]
 static var _public_trail:Array=[]
 static func public_trail()->Array:
 	if _public_trail.is_empty():
 		# down the pass, then over the stone bridge to the East Gate (jade_land.gd's own road from x = -80 on; wide round the bridge's corner post)
-		_public_trail=pass_trail()+[Vector3(-83.2,-46.,-31.9),Vector3(-83.8,-52.,-31.9),Vector3(-83.2,-55.8,-31.4),Vector3(-84.2,-57.4,-31.2),Vector3(-94.,-57.5,-31.4),Vector3(-100.6,-57.5,-31.55)]
+		_public_trail=pass_trail()+[Vector3(-83.6,-48.2,-31.9),Vector3(-83.8,-52.,-31.9),Vector3(-83.2,-55.8,-31.4),Vector3(-84.2,-57.4,-31.2),Vector3(-94.,-57.5,-31.4),Vector3(-100.6,-57.5,-31.55)]
 	return _public_trail
 
 ## The part of it that's on the old land: from the plaza to where Jade Valley's own ground begins.
-static func pass_trail()->Array: return WEST_ENTRY+TRAIL.slice(1,TRAIL.size()-1)+[Vector3(-80.,-43.4,-30.9)]
+static func pass_trail()->Array: return WEST_ENTRY+TRAIL.slice(1,TRAIL.size()-1)+[Vector3(-81.4,-46.6,-31.6)]
 
 ## A narrow, continuous terrace-to-road blend. The plaza slab stays at
 ## y=0, while its hidden underlying terrain meets the curving new route
@@ -61,7 +61,6 @@ const MOUTH := BeeCavePassage.MOUTH        # western headwall, beyond the honey 
 const CAVE := BeeCavePassage.CHAMBER      # physically beneath the same ridge as the entrance
 const CAVE_R := BeeCavePassage.CHAMBER_R
 
-const CONTACT_SNOW := preload("res://scripts/contact_snow.gd")
 
 var turtle: Node3D
 var bog: HoneyBog
@@ -333,14 +332,10 @@ func build(level, cave_artifact: Resource = null, cave_host_verified := false, s
 	return self
 
 
-## Along the trail down: lantern posts at the bends, a few rocks and pines from the kit, a signpost.
+## The pass (world/pass_land.gd is its ground, docs/west-pass.md), and along the way down lantern posts at the bends.
 func _trail_dressing(terrain) -> void:
-	var buildup := CONTACT_SNOW.new().start(terrain)
+	add_child(load("res://scripts/world/pass_place.gd").new().build(null))
 	add_child(load("res://scripts/west_pass_guides.gd").new().build(terrain,pass_trail(),Vector2(CAMP.x,CAMP.z),TRAIL))
-	var seated=load("res://scripts/west_pass_rocks.gd").install(self,terrain,TRAIL,public_trail())
-	for row in seated.get_meta("root_records",[]):
-		buildup.against_rock(row.root,2.2,int(row.root.x))
-	buildup.install(self,"SnowGatheredAtPassBoulders")
 
 
 # ------------------------------------------------------------------ the bee cave

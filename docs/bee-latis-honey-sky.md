@@ -1,4 +1,4 @@
-# Bee-latis: a city-only honey sky and the mountain at its entrance
+# Bee-lantis: a city-only honey sky and the mountain at its entrance
 
 **Dec 23, new sky** (owner: "You can change the cloud atmosphere we had. It wasnt that good. Do what looks best", "We can do fun clouds", "Keep it a
 grand city"). After the concept picture (`assets/concept_atlas/grand_bee_latis.jpg`): teal up high, honey low down, a low sun on the left with long rays,

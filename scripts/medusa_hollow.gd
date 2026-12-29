@@ -7,7 +7,7 @@ class_name MedusaHollow
 
 const CENTER := Vector3(-50.0, -12.0, -33.0)   # the nook's floor (x, height, z)
 const R := 7.0                                 # its flat floor's radius
-const PATH := [Vector3(-61.0, -17.6, -18.0), Vector3(-58.0, -16.2, -21.0), Vector3(-54.0, -14.2, -26.0)]   # off the trail, up
+const PATH := [Vector3(-58.6, -17.5, -18.7), Vector3(-56.6, -16.1, -22.2), Vector3(-54.0, -14.2, -26.0)]   # off the trail, up
 const PATH_W := 1.4
 
 var home := Vector3.ZERO             # where Medusa keeps shop

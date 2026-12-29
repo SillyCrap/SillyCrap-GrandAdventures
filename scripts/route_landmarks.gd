@@ -3,7 +3,7 @@ extends RefCounted
 ## invisible walls, map pins, quest gates, or extra gameplay pickups.
 const ART := preload("res://scripts/dock_harbor_art.gd")
 const CRAFT := preload("res://scripts/route_craft.gd")
-const JADE := Vector2(-26.9,-1.2)
+const JADE := Vector2(-25.74,-3.4)            # (on the verge: the road's 4.8 m wide, scripts/world/pass_land.gd)
 const BOG := Vector2(-154.4,-101.8)
 const MINE := Vector2(-165.15,-806.55)
 

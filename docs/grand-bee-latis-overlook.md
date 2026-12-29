@@ -1,4 +1,4 @@
-# Grand Bee-latis: dormant skyline and threshold study
+# Grand Bee-lantis: dormant skyline and threshold study
 
 **This is history.** The city is live, behind the gate in the Queen's cave, and opens for good once the bear's been fed. How it is now:
 [bee-latis-honey-sky.md](bee-latis-honey-sky.md) and [queen-cave.md](queen-cave.md#the-gate-to-bee-lantis). What's below is about the old study scene only.

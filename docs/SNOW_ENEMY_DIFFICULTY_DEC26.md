@@ -4,7 +4,7 @@
 Ordinary trail encounters vary by route and actual elevation. General Pom-Kai
 patrols should scale from one to three commanders; normal Pom-Eye enemies and
 the existing chance of a peaceful visit remain. The scripted opening is
-separate; towns, Stiffles/Larry's home and Bee-latis remain protected.
+separate; towns, Stiffles/Larry's home and Bee-lantis remain protected.
 Do not mix with Tarot/dimension creatures.
 
 ## Runtime contract

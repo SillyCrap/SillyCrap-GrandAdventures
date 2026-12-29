@@ -43,7 +43,7 @@ func build(level,stream_options:Dictionary={}) -> HoneyBog:
 	cold = preload("res://scripts/world/bog_sneeze.gd").on(self)
 	pads = preload("res://scripts/liquid/lily_pads.gd").new().build({"level": LAND.HONEY, "patches": PADS, "big": BIG_PADS, "free": _room, "seed": 6}); add_child(pads)
 	for s in SOUNDS: _hum(s)
-	preload("res://scripts/bee_route_signs.gd").install(self, level.terrain, Valley.TRAIL.slice(0, Valley.TRAIL.size() - 1) + [Vector3(-79.5, -43.2, -30.8)])
+	preload("res://scripts/bee_route_signs.gd").install(self, level.terrain)
 	return self
 
 

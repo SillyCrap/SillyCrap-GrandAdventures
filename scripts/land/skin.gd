@@ -17,6 +17,7 @@ static func material(place: Dictionary, kind: String, inside: bool, order: Dicti
 	m.set_shader_parameter("ground", load("res://assets/textures/land/ground.webp")); m.set_shader_parameter("ground_n", load("res://assets/textures/land/ground_n.webp")); m.set_shader_parameter("close", load("res://assets/textures/land/close.webp")); m.set_shader_parameter("close_n", load("res://assets/textures/land/close_n.webp"))
 	var tint: Color = {"ice": Color(1.05, 1.30, 1.45), "jade": Color(0.80, 1.18, 0.98), "honey": Color(1.60, 1.05, 0.50), "lava": Color(0.62, 0.52, 0.52)}.get(kind, order.get("stone", Color.WHITE)); m.set_shader_parameter("paved", order.get("paved", 0.0))
 	m.set_shader_parameter("stone", tint); m.set_shader_parameter("snowy", 0.0 if inside else place.get("snow", 0.0)); m.set_shader_parameter("inside", 1.0 if inside else 0.0); m.set_shader_parameter("lush", clampf(place.get("green", 0.0) + 0.5 * place.get("wet", 0.0) - 0.5 * place.get("cold", 0.0), 0.0, 1.0)); if not inside: load("res://scripts/land/tread.gd").tell(m)
+	if not inside and order.get("climate", false): load("res://scripts/land/climate.gd").tell(m)
 	return m
 
 

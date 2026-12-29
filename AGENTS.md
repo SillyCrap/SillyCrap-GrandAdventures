@@ -1,5 +1,7 @@
 # Working on Grand Adventures
 
+**Names (owner, Dec 29): "Different A.I. models keep changing the name."** Use the names in [docs/NAMES.md](docs/NAMES.md) exactly as they're spelled there; that list wins over every other note. Never rename anybody or any place, never pass off a stand-in name as real, and run `python3 tools/check_names.py` before pushing lines or notes.
+
 ## Current quest integration status — Dec 29, 6:45 AM CST
 
 - **Owner handoff, Dec29 05:25 CST:** Astra owns Spicy Jui Jui implementation. Owner design: eat it, watery red eyes, ear steam, short aim window then shoot the fruit seed from mouth at a target (including airborne targets). Add to random wild fruit power-ups too: wild immediately activates and cannot be stored; Doc-converted fruit is stored/equippable as already designed. No conversion-tool mapping assigned yet. Do not duplicate Astra's fruit implementation; Dot continues Doc/Marty quests. Jade Gale concept rejected.

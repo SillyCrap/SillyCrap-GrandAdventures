@@ -12,7 +12,7 @@ for them.
   guild/tea/dry-goods joinery, Lantern Pass and Frostbite closed shelters,
   and the Wind-Bell stock-house template. Narrow stone vents and already
   opaque screens remain separate. Custom destinations still need a window
-  audit, including the tavern, club, Bee-latis,
+  audit, including the tavern, club, Bee-lantis,
   and the Spires interiors. No universal material swap.
 - One opaque shader on the window plane draws a side wall, floor, baked
   backdrop and foreground ledge. The view ray is per camera, so two seats
@@ -93,7 +93,7 @@ or per-window lights. A lit pane alone is not proof the room agrees with the oth
 
 ## Specialty landmarks
 
-Bee-latis pagoda towers retain their wax-and-bronze eaves but no longer use
+Bee-lantis pagoda towers retain their wax-and-bronze eaves but no longer use
 emissive sticks for windows. Each tier has six inset windows into one
 furnished gallery; the skyline uses two batches for all of those rooms.
 The largest woven hives also share one upper shelf alcove between paired openings. Hive entrances and gate collisions are unchanged.
@@ -109,7 +109,7 @@ mesh material using a surveyed depth and outline for each window. Its
 roof, balcony, stone base, texture and collision are retained. Jade’s imported cottage and tall house also keep their roofs, textures and physics, with one actual furnished room per floor. The cargo panes
 look into one timber cargo room from all four sides. The All-Seeing Eye's
 twelve slit windows now look into three shared watch galleries without
-altering the eye or collision. The live Bee-latis arrival explicitly
+altering the eye or collision. The live Bee-lantis arrival explicitly
 installs its gallery meshes, not only the preview scene. Eastern Vale
 skyline houses use tiny, day-responsive shared interior silhouettes in
 their existing scenery batches; they're not separate map destinations.
@@ -137,7 +137,7 @@ single scenery batch per settlement and have real shared room silhouettes
 behind their tiny windows rather than per-window lights.
 
 The assembled mountain regression detected 651 installed window planes
-at startup with two local seats; the live Bee-latis arrival separately
+at startup with two local seats; the live Bee-lantis arrival separately
 checks its 314 windows. The native checks also preserve the Eye and cargo
 colliders, compare imported mesh/texture identity, and traverse the
 existing Ridge workshop approaches. Godot Compatibility is verified;

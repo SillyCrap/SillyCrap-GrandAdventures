@@ -62,7 +62,7 @@ Its doors stay shut until then.
 
 Owner, Dec 22. Both work today, and **both need improving**.
 
-- **Bee-latis** is a secret. Beating the bear finishes the Queen Bee's quest, and that opens the gate at the back of her cave (as it does now;
+- **Bee-lantis** is a secret. Beating the bear finishes the Queen Bee's quest, and that opens the gate at the back of her cave (as it does now;
   keep that rule). **Dec 23:** it's a grand gate now, with its name carved over it (owner: "Make sure the cave has the grand gated entrance to
   bee-lantis"); nothing says how it opens, and nothing's on the map. The seal bursts and the doors slide open. Still to come: the Queen there to show you in.
   The city behind it stays a **grand city** (owner, Dec 23) and gets rebuilt from its concept picture with the finished tools: tiers of honeycomb towers above the clouds, honeyfalls, bridges you can walk.
@@ -104,7 +104,7 @@ One piece at a time, from the bottom up, each playable and on `main` before the 
 4. **Forest and pass**: Monk Forest, Wind-Bell, Lantern Pass, Coliseum (8-9)
 5. **Spires**: penguin town, Alf, mansion, High Lake (10)
 6. **Top**: Frostbite, mine, Gloom, peak (11-14)
-7. **Secrets**: the gate and Bee-latis, Bubble World
+7. **Secrets**: the gate and Bee-lantis, Bubble World
 
 The pieces meet where you can't see far: a gorge, a gate, a pass, a tunnel. So each can be shaped by itself, and later be put away on a phone when
 nobody is near. All land comes from `LandMaker`, buildings from `BuildingMaker`, water and honey from `Liquid`, loose snow from `Snow`.
@@ -116,4 +116,4 @@ come back at, off the narrow part of the road. A place isn't finished until you 
 
 **Owner reaffirmed Dec 23 (06:04 CST):** each town/city should be dedicated to a character or character-led community. Use the known assignments and open questions in [Design Bible](DESIGN_BIBLE.md#owner-direction--character-dedicated-settlements-dec-23-2026-cst) when placing buildings, inhabitants, gags and quests. Do not invent unconfirmed anchors or silently change the route to impose uniformity.
 
-**Concept, Dec 23 06:05 CST:** proposed dedicated anchor for Jade Valley = the future story mayor (not a finalized cast design). Old generic Mayor Ping NPC is not the completed story character. Keep city civic architecture and populated streets compatible without committing unapproved story/dungeon choices.
+**Concept, Dec 23 06:05 CST:** proposed dedicated anchor for Jade Valley = the future story mayor (not a finalized cast design). *Settled since: Mayor Chuanshan ([names](NAMES.md)).* Keep city civic architecture and populated streets compatible without committing unapproved story/dungeon choices.

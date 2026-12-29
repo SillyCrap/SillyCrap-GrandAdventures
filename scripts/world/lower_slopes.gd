@@ -8,7 +8,7 @@ extends RefCounted
 
 const FILE := "res://assets/land/lower_slopes.res"
 const BOX := Rect2(-220, -240, 380.1, 350)          # as much of it as lies in the old land (it goes on outside, to the east and south)
-const ORDER := {"place": {"snow": 0.62, "green": 0.62}, "seed": 47, "stone": Color(0.95, 0.98, 1.03), "scatter": {
+const ORDER := {"climate": true, "place": {"snow": 0.62, "green": 0.62}, "seed": 47, "stone": Color(0.95, 0.98, 1.03), "scatter": {
 	"pine": {"share": 2.1, "also": {"wood": [0.42, 0.56], "clump": [0.20, 0.46]}}, "tall pine": {"per": 0.011, "also": {"wood": [0.54, 0.68]}}, "leaning pine": {"share": 1.3}, "crag": {"share": 0.7}, "boulder": {"share": 0.9}}}
 
 static var old: Callable                            # how high the old land was (world x, z)

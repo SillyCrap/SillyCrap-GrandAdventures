@@ -110,7 +110,7 @@ overlap, both crop edges feather into the same air color, and the fill
 ridge shares the far shell rather than following the camera. A little
 erosion relief and a shallower bank handoff give the middle distance
 more form without adding geometry, textures or image memory. The top
-cloud field, day cycle and Bee-latis sky configuration are unchanged.
+cloud field, day cycle and Bee-lantis sky configuration are unchanged.
 
 The compass test checks the updated feather profile at both arrival and
 raised/offset viewpoints (39 pins × 2 × 144 = 11,232). This measures
@@ -127,7 +127,7 @@ Lantern Town gets open rolling basin shoulders, Glacier Overlook a
 stepped glacial headwall, Mount Gloom a lower warm volcanic shoulder,
 and Bear's Peak paired snow spires. Radial and angular feathers keep
 approaches from snapping. The existing photo settings, playable
-geometry, fog volumes, colliders, and Bee-latis are unchanged. The
+geometry, fog volumes, colliders, and Bee-lantis are unchanged. The
 extra silhouette uses no texture, mesh, camera, or draw call.
 
 Use `tests/regional_mountain_horizon_views.gd` under desktop

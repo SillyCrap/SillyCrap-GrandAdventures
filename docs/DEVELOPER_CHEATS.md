@@ -26,7 +26,7 @@ aren't case-sensitive.
   Character**; no campaign unlock was added or removed. When a story
   unlock is added, pass its availability to the shared `can_select` guard.
 - **BEELANTIS** opens the actual gate mesh and collider in the isolated
-  Grand Bee-latis test overlook. Choose **Visit Test Gate** to take only
+  Grand Bee-lantis test overlook. Choose **Visit Test Gate** to take only
   the seat whose menu is open. Walk through onto the short, railed test
   platform. Choose **Return to Adventure** from the same seat's cheat
   menu to go back. The city skyline is still scenery; the normal

@@ -7,7 +7,7 @@ extends RefCounted
 ##
 ## On a road: {"beside": {"lamps": 26.0, "rail": true, "flags": 2, "shrines": 1, "cairns": 3, "banks": 5}}, or false for a bare road.
 
-const USUAL := {"lamps": 26.0, "rail": true, "flags": 2, "shrines": 1, "cairns": 3, "banks": 5, "kerb": 0.5}      # (kerb: how much of its edge has stones along it)
+const USUAL := {"lamps": 26.0, "rail": true, "flags": 2, "shrines": 1, "cairns": 3, "banks": 5, "kerb": 0.5, "steps": 0.21}      # (kerb: how much of its edge has stones along it; steps: how steep it is, metres up to a metre along, before there are steps in it)
 
 
 static func build(land, root: Node3D) -> void:
@@ -17,8 +17,17 @@ static func build(land, root: Node3D) -> void:
 		_road(land, road, USUAL.merged(want if want is Dictionary else {}, true), root)
 
 
+## How white things are at a spot: the land's own snow, or the weather's (climate.gd) where the land goes by that.
+static func white_at(land, x: float, y: float, z: float) -> float: return 0.72 * load("res://scripts/land/climate.gd").cold(x, z, y) if land.order.get("climate", false) else float(land.place.get("snow", 0.0))
+
+
+static func _place(land, at: Vector3) -> Dictionary:
+	if not land.order.get("climate", false): return land.place
+	var out: Dictionary = land.place.duplicate(); out["snow"] = snappedf(white_at(land, at.x, at.y, at.z), 0.24); return out
+
+
 static func _put(land, root: Node3D, name: String, key: String, draw: Callable, at: Vector3, yaw: float, kinds := 3) -> void:
-	var n: Node3D = load("res://scripts/buildings/building_maker.gd").own("wayside " + key, {"place": land.place, "seed": land.seed_ % 7 + absi(hash(at)) % kinds}, draw, 90.0); n.name = name; n.add_to_group("wayside"); n.set_meta("what", name); n.position = at; n.rotation.y = yaw; root.add_child(n)
+	var n: Node3D = load("res://scripts/buildings/building_maker.gd").own("wayside " + key, {"place": _place(land, at), "seed": land.seed_ % 7 + absi(hash(at)) % kinds}, draw, 90.0); n.name = name; n.add_to_group("wayside"); n.set_meta("what", name); n.position = at; n.rotation.y = yaw; root.add_child(n)
 
 
 static func _road(land, road: Dictionary, want: Dictionary, root: Node3D) -> void:
@@ -82,10 +91,10 @@ static func _road(land, road: Dictionary, want: Dictionary, root: Node3D) -> voi
 				run = []
 	if want.get("kerb", 0.5) > 0.0 and road.kind != "stairs": _kerb(land, root, road, want.kerb)
 	# steps where it's steep
-	var i := 0
+	var i := 0; var smooth: Array = want.get("no_steps", [])
 	while i < n - 1:
 		var j := i
-		while j < n - 1 and how[j] == 0 and absf(line.y[j + 1] - line.y[j]) > 0.21 * (line.run[j + 1] - line.run[j]): j += 1
+		while j < n - 1 and how[j] == 0 and not smooth.any(func(r): return r.has_point(Vector2(line.at[j].x, line.at[j].y))) and absf(line.y[j + 1] - line.y[j]) > want.get("steps", 0.21) * (line.run[j + 1] - line.run[j]): j += 1
 		if j - i >= 3: _steps(land, root, road, i, j)
 		i = maxi(j, i + 1)
 
@@ -107,7 +116,7 @@ static func _rail(land, root: Node3D, run: Array) -> void:
 static func _steps(land, root: Node3D, road: Dictionary, a: int, b: int) -> void:
 	var line = road.line; var due := PackedFloat32Array([0.0])      # (how many steps it takes to get to each point: more to a metre where it's steep, so none's too high to step up)
 	for k in range(a, b): var on: float = line.run[k + 1] - line.run[k]; due.append(due[-1] + maxf(on / 0.66, absf(line.y[k + 1] - line.y[k]) / 0.27))
-	var n := maxi(1, ceili(due[-1])); var i := a; var r := RandomNumberGenerator.new(); r.seed = land.seed_ * 131 + a; var white: float = land.place.get("snow", 0.0)
+	var n := maxi(1, ceili(due[-1])); var i := a; var r := RandomNumberGenerator.new(); r.seed = land.seed_ * 131 + a
 	var body := StaticBody3D.new(); body.name = "Steps"; body.add_to_group("wayside"); body.add_to_group("land"); body.set_meta("what", "Steps"); var from := Vector3(line.at[a].x, line.y[a], line.at[a].y); body.position = from; root.add_child(body); var box := BoxShape3D.new(); var wide: float = road.half * 1.76; box.size = Vector3(wide, 0.5, 0.86); var lots := [PackedFloat32Array(), PackedFloat32Array(), PackedFloat32Array()]; var last := -1
 	for k in n + 1:
 		var s: float = due[-1] * k / n
@@ -115,13 +124,13 @@ static func _steps(land, root: Node3D, road: Dictionary, a: int, b: int) -> void
 		var where: float = i + (s - due[i - a]) / maxf(due[mini(i + 1, b) - a] - due[i - a], 0.001) if i < b else float(b); var p: Vector2 = line.spot(where); var way: Vector2 = line.way(where); var up: float = line.level(minf(where + 0.4, b)) - line.level(maxf(where - 0.4, a))
 		var at := Transform3D(Basis(Vector3.UP, atan2(way.x, way.y) + (PI if up > 0.0 else 0.0)), Vector3(p.x, line.level(where) + minf(absf(up) * 0.6, 0.27) * 0.5 + 0.10, p.y) - from); var hard := CollisionShape3D.new(); hard.shape = box; hard.transform = at * Transform3D(Basis.IDENTITY, Vector3(0, -0.25, 0)); body.add_child(hard)
 		var sort := (last + r.randi_range(1, 2)) % 3; last = sort; if r.randf() < 0.5: at.basis = at.basis * Basis(Vector3.UP, PI)
-		var q := at.basis; lots[sort].append_array(PackedFloat32Array([q.x.x, q.y.x, q.z.x, at.origin.x, q.x.y, q.y.y, q.z.y, at.origin.y, q.x.z, q.y.z, q.z.z, at.origin.z, 1.0, 1.0, 1.0, 1.0, r.randf(), white * r.randf_range(0.22, 0.62), 0.25 * land.place.get("wet", 0.0), 0.5 * land.place.get("green", 0.0)]))
+		var q := at.basis; lots[sort].append_array(PackedFloat32Array([q.x.x, q.y.x, q.z.x, at.origin.x, q.x.y, q.y.y, q.z.y, at.origin.y, q.x.z, q.y.z, q.z.z, at.origin.z, 1.0, 1.0, 1.0, 1.0, r.randf(), white_at(land, p.x, line.level(where), p.y) * r.randf_range(0.22, 0.62), 0.25 * land.place.get("wet", 0.0), 0.5 * land.place.get("green", 0.0)]))
 	for q in 3: _stones(land, body, ["step", wide], lots[q], q, 26.0, 110.0)
 
 
 ## Stones along the edge of a road, in runs, with gaps where they've gone missing.
 static func _kerb(land, root: Node3D, road: Dictionary, much: float) -> void:
-	var line = road.line; var n: int = line.at.size(); var r := RandomNumberGenerator.new(); r.seed = land.seed_ * 77 + n; var lots := {}; var white: float = land.place.get("snow", 0.0)
+	var line = road.line; var n: int = line.at.size(); var r := RandomNumberGenerator.new(); r.seed = land.seed_ * 77 + n; var lots := {}
 	for side in [-1.0, 1.0]:
 		var s := 0.6
 		while s < line.long() - 0.6:
@@ -131,7 +140,7 @@ static func _kerb(land, root: Node3D, road: Dictionary, much: float) -> void:
 			if not land.g.box().grow(-1.0).has_point(p) or absf(y - line.level(where)) > 0.5: continue
 			var big := r.randf_range(0.7, 1.15); var q := Basis(Vector3.UP, atan2(-way.y, way.x) + r.randf_range(-0.25, 0.25)).scaled(Vector3.ONE * big); var key := Vector2i(i / 36, r.randi() % 4)
 			if not lots.has(key): lots[key] = PackedFloat32Array()
-			lots[key].append_array(PackedFloat32Array([q.x.x, q.y.x, q.z.x, p.x, q.x.y, q.y.y, q.z.y, y, q.x.z, q.y.z, q.z.z, p.y, 1.0, 1.0, 1.0, 1.0, r.randf(), white * r.randf_range(0.5, 1.0), 0.2 * land.place.get("wet", 0.0), 0.6 * land.place.get("green", 0.0)]))
+			lots[key].append_array(PackedFloat32Array([q.x.x, q.y.x, q.z.x, p.x, q.x.y, q.y.y, q.z.y, y, q.x.z, q.y.z, q.z.z, p.y, 1.0, 1.0, 1.0, 1.0, r.randf(), white_at(land, p.x, y, p.y) * r.randf_range(0.5, 1.0), 0.2 * land.place.get("wet", 0.0), 0.6 * land.place.get("green", 0.0)]))
 	for key in lots: _stones(land, root, ["kerb"], lots[key], key.y, 16.0, 70.0)
 
 
@@ -143,7 +152,7 @@ static func _stones(land, root: Node3D, what: Array, lot: PackedFloat32Array, so
 	for plain in [false, true]:
 		var key := str(what, sort, plain)
 		if not _made.has(key): _made[key] = R.step(sort, what[1], plain) if what[0] == "step" else R.call(what[0], sort, plain)
-		var m := MultiMeshInstance3D.new(); m.multimesh = D.many(_made[key], lot); m.material_override = R.paint(land.place, land.order.get("stone", Color.WHITE)); m.position = middle; m.name = what[0].capitalize(); m.set_meta(&"kind", m.name); root.add_child(m)
+		var m := MultiMeshInstance3D.new(); m.multimesh = D.many(_made[key], lot); m.material_override = R.paint(land.place, land.order.get("stone", Color.WHITE), land.order.get("climate", false)); m.position = middle; m.name = what[0].capitalize(); m.set_meta(&"kind", m.name); root.add_child(m)
 		if not plain: m.visibility_range_end = swap; near = m; continue
 		m.visibility_range_begin = swap; m.visibility_range_end = far; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; var shade = F.shade(near, m.multimesh)
 		if shade: root.add_child(shade)

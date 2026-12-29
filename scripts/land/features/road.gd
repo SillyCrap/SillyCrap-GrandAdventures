@@ -8,6 +8,7 @@ extends RefCounted
 ##       kind "road" "track" "stairs"   most_cut 8.0   most_fill 5.0 (deeper than that: a tunnel, a bridge)
 ##       walls 1.0 (how steep it's cut into a hillside; 3.0 leaves a crack with sheer sides)
 ##       fills 1.0 (how steep the bank is on the side that drops away; along the top of a cliff 3.0 or so, or it runs out over everything below)
+##       levels [[Vector2, height], ...]: how high it is at each of those points, if you'd rather say than leave it to the ground (scripts/world/pass_land.gd)
 ##       edge "rope" "lanterns" "stones" "" (along the side that drops away)   bridge "stone" "wood" "rope" (or it picks)
 
 const PATH := preload("res://scripts/land/path.gd")
@@ -47,6 +48,15 @@ static func road(land, f: Dictionary) -> void:
 			if f.ends[i] != null: fixed[at_] = f.ends[i]; continue
 			for r in land.roads: var on: Vector3 = r.line.near(line.at[at_]); if on.x < r.half + 1.0: fixed[at_] = r.line.level(on.y)
 	var raw := ground.duplicate()
+	if f.has("levels"):                                                        # (told all the way: straight from each of those to the next)
+		var stops := []
+		for q in f.levels:
+			var i0 := 0
+			for i in n: if line.at[i].distance_squared_to(q[0]) < line.at[i0].distance_squared_to(q[0]): i0 = i
+			stops.append([i0, q[1]])
+		for k in stops.size():
+			fixed[stops[k][0]] = stops[k][1]
+			if k > 0: for i in range(stops[k - 1][0], stops[k][0] + 1): raw[i] = lerpf(stops[k - 1][1], stops[k][1], (line.run[i] - line.run[stops[k - 1][0]]) / maxf(line.run[stops[k][0]] - line.run[stops[k - 1][0]], 0.01))
 	for i in n: if over[i] > -INF: raw[i] = maxf(raw[i], over[i] + 0.2)
 	for k in 5:
 		line.grade(raw, steep, fixed); var fine := true

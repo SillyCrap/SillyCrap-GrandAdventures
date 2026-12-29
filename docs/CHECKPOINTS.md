@@ -72,7 +72,7 @@ mix an action strike and a jump-on landing.
 - The Goat Shrine summit, off the moving lift.
 
 The Bee Cave interior, mine branches, Old Survey Walk, Golden Honey Chasm
-and Brassworks are already covered. The isolated developer Bee-latis
+and Brassworks are already covered. The isolated developer Bee-lantis
 overlook is not part of the campaign checkpoint map.
 The authored list is in `scripts/upper_route_checkpoints.gd`. Scenic and
 unreleased districts are not counted as playable locations.

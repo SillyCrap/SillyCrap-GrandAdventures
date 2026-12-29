@@ -28,7 +28,7 @@ static var old: Callable
 
 static func order() -> Dictionary:
 	return {"form": _form, "high": 1.0, "at": BOX.get_center(), "size": BOX.size, "seed": 57, "step": 1.25, "wear": 0.10, "blocky": 0.6, "meets": _meets,
-		"place": {"snow": 0.72, "cold": 0.6, "green": 0.30, "wet": 0.12, "mud": 0.10, "water": 0.4}, "stone": Color(0.90, 0.97, 1.06), "snow_line": -1.0, "mist": 0.0,
+		"place": {"snow": 0.72, "cold": 0.6, "green": 0.30, "wet": 0.12, "mud": 0.10, "water": 0.4}, "climate": true, "stone": Color(0.90, 0.97, 1.06), "snow_line": -1.0, "mist": 0.0,
 		"scatter": {"pine": {"per": 0.010}, "tall pine": {"per": 0.004}, "leaning pine": {"per": 0.03}, "blossom": {"per": 0.008}, "crag": {"share": 0.5}, "spire": false, "willow": false, "bamboo": {"per": 0.012},
 			"winter grass": {"per": 2.6, "also": {"steep": [1.7, 1.0], "clump": [0.32, 0.54]}}, "dry bush": {"per": 0.045, "also": {"steep": [1.5, 0.9], "clump": [0.34, 0.56]}}, "boulder": {"per": 0.03, "also": {"steep": [1.35, 0.85]}}, "bank stone": {"per": 0.10, "also": {"steep": [1.2, 0.7]}}, "cobbles": {"per": 0.55}, "snow bank": {"also": {"steep": [1.2, 0.7]}}, "grass": {"also": {"green": [0.06, 0.34], "steep": [1.5, 0.9]}}},
 		"floors": load("res://scripts/world/lantern_town.gd").plots() if ResourceLoader.exists("res://scripts/world/lantern_town.gd") else [],
@@ -51,7 +51,7 @@ static func order() -> Dictionary:
 			{"add": "flat", "at": Vector2(-31.4, 58.6), "size": Vector2(9.0, 7.6), "turn": 0.3, "level": 5.55, "trodden": 0.15, "cut": 2.0, "fill": 1.2},
 			{"add": "road", "kind": "track", "through": [Vector2(-26.2, 45.4), Vector2(-29.6, 46.5), Vector2(-33.6, 49.6), Vector2(-33.0, 54.4)], "find": false, "wide": 2.2, "edge": "", "beside": false, "steep": 0.3},
 			# in from the pass, by the West Gate
-			{"add": "road", "through": [Vector2(-24.5, 2.6), Vector2(-21.0, 1.8), Vector2(-16.5, 1.4), Vector2(-11.5, 1.0)], "find": false, "wide": 4.6, "edge": "", "beside": false, "steep": 0.2},
+			{"add": "road", "through": [Vector2(-25.0, 0.6), Vector2(-20.6, 1.8), Vector2(-16.5, 1.4), Vector2(-11.5, 1.0)], "find": false, "wide": 4.6, "edge": "", "beside": false, "steep": 0.2, "ends": [-1.25, null]},
 			# the big steps up to the terrace
 			{"add": "road", "kind": "stairs", "through": [Vector2(0.0, -11.0), Vector2(0.6, -14.5), Vector2(-1.4, -18.6), Vector2(1.2, -22.4), Vector2(0.4, -26.4)], "find": false, "wide": 5.0, "edge": "", "beside": {"lamps": 7.0, "rail": false, "flags": 1, "shrines": 0, "cairns": 1, "banks": 1}, "ends": [0.0, 2.38], "steep": 0.4},
 			# up to the tavern, and from there along the river
@@ -139,9 +139,11 @@ static func _meets(p: Vector2) -> Vector2:
 	if not old.is_valid(): return Vector2.ZERO
 	var far := rim(p); var share := 1.0 - smoothstep(3.1, 6.2, far)
 	if share <= 0.0: return Vector2.ZERO
+	if p.x < -15.0 and far < 1.8 and load("res://scripts/world/pass_land.gd").rim(p) > -2.0: return Vector2(-75.0, 1.0) if far < -0.6 else Vector2(INF, lerpf(0.7, -0.04, smoothstep(0.0, 1.8, far)) + maxf(-far, 0.0) * 12.0)      # (the pass comes to meet us: in underneath it at the very edge, and past that right down out of its way)
 	var next: float = old.call(p.x, p.y)
 	if p.y < -20.0 and absf(p.x) < 15.6: next = lerpf(next, 2.36, smoothstep(15.6, 14.3, absf(p.x)))          # (the terrace's paving, and the farm's: they're laid on top of the old ground)
 	if p.x > 30.0:                                                          # (east it's the farm terraces, and they come to meet us)
 		var level := smoothstep(21.3, 22.4, p.y) * smoothstep(44.4, 43.3, p.y) if p.x > 36.0 else 0.0; next = lerpf(next, 2.96, level)
 		share *= 1.0 - (1.0 - level) * smoothstep(-5.0, -1.5, load("res://scripts/world/farm_land.gd").rim(p))
+	elif p.x < -15.0: share *= 1.0 - smoothstep(-5.0, -1.5, load("res://scripts/world/pass_land.gd").rim(p))      # (and west the pass does)
 	return Vector2(next + lerpf(-0.7, 0.04, smoothstep(0.0, 1.8, far)), share)

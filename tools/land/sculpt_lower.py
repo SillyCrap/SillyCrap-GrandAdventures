@@ -76,7 +76,7 @@ def shape(at, say=print):
     here, old, who, ink = (load(at, n) for n in ('h.bin', 'old.bin', 'who.bin', 'ink.bin')); few = load(at, 'few.bin', 6); tris = np.fromfile(at + '/tris.bin', np.float32).reshape(-1, 3, 3); bores = load(at, 'bores.bin', 3); ways = load(at, 'ways.bin', 4)
     floors = [[float(v) for v in l.split()] for l in open(at + '/floors.txt') if l.strip()]; join = np.fromfile(at + '/join.bin', np.float32)
     mine = who == 1; inside = (who >= 1) & (who <= 7); beside = (who == 8) & (Z > Z0); out = (who == 0) | beside      # (beside: the high mountain's there too, further down: ours comes down to it)
-    base = np.where(inside, old, np.where(who == 9, here, 0)); shaft = (np.abs(X + 31) <= 3.1) & (np.abs(Z + 24) <= 2.1); base = np.where(shaft, np.minimum(base, np.where(Z < -25, 8, 1)), base); base[0] = np.where(join > -900, join, base[0])                          # (shaft: the goat shrine's lift goes up here, so nothing leans into it; the first row is the high mountain's last one)
+    base = np.where(inside, old, np.where(who == 9, here, 0)); base[0] = np.where(join > -900, join, base[0])                          # (the first row is the high mountain's last one)
     saddle = np.interp(Z, [-138, -126, -114, -102, -92], [-99, 50, 44, 52, -99]) + 3 * fbm(X, Z, 14, 47, 2) - 6 * (X > -217); base = np.where(inside & (X <= -215), np.maximum(base, saddle), base)      # (there was a slit here, one step wide, between the crest over the hidden wood and the high mountain)
     # Where the pieces next door end up on top of a cliff they come up to whatever's here (their `old` is this land), so the skyline needn't be
     # as level as it was. Only where they end low, by a path or a river, is the edge fixed. What's further in than anybody asks doesn't count.
@@ -184,15 +184,29 @@ def shape(at, say=print):
     return dict(h=h, base=np.where(mine & (gap | open_air), wrote, base), held=held, far=far, road=np.where(mine, ink, 0), wet0=np.zeros((D, W)), ash=np.zeros((D, W)), area=area, loose=loose, inside=inside, open=open_, kept=kept, lo=lo, hi=hi, who=who, climb=climb, grain=1 + 1.4 * smooth(8, 30, walk) + 2.0 * smooth(30, 90, walk))
 
 
+def told(name):
+    """One of climate.gd's numbers. They're only written down there."""
+    import os, re
+    m = re.search(r'const %s := (.+?)(?:  +#.*)?$' % name, open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../scripts/land/climate.gd')).read(), re.M); return eval(m.group(1), {'__builtins__': {}})
+
+
+PATCHY = told('PATCHY')
+
+
+def climate(x, z, y):
+    """How cold it is there, 0 to 1: scripts/land/climate.gd's cold()."""
+    v, s, u, band = told('VALLEY'), told('SUN'), told('SOUTH'), told('BAND')
+    warm = np.maximum(np.maximum(v[0] * smooth(v[1], v[2], x) * smooth(v[3], v[4], z), s[0] * smooth(s[1], s[2], x) * smooth(s[3], s[4], z)), u[0] * smooth(u[1], u[2], z)); return smooth(band[0], band[1], y - warm)
+
+
 def layers(q):
     """What lies on it. Down here it's only just cold enough: snow high up and on the shady side, green low down, in the west and on the sunny side."""
     h = q['h']; gx, gz = np.gradient(h, STEP, axis=1), np.gradient(h, STEP, axis=0); steep = np.hypot(gx, gz); hidden = M.sky(h, W, D, STEP, 34.0); bowl = ndi.gaussian_filter(h, 4) - h; lee = np.clip((gx * 0.75 + gz * 0.66) / np.sqrt(1 + steep ** 2), -1, 1); some = fbm(X, Z, 34, 211, 4)
-    warm = np.maximum(smooth(-60, -150, X) * smooth(60, -10, h), np.maximum(smooth(80, 150, X), smooth(70, 130, Z)) * 0.8); warm = np.maximum(warm, smooth(-4, -28, h) * 0.9 * smooth(-30, -62, X))
-    line = np.clip(smooth(-18, 34, h + 20 * some) + 0.75 * smooth(-62, -34, X) * smooth(60, 34, X) - 0.75 * warm * smooth(78, 40, h + 16 * some), 0, 1)
+    line = climate(X, Z, h + PATCHY * (3.4 * some + 0.8 * np.clip(bowl, -1, 1) + 0.7 * np.clip(gz, -1, 1)))      # (as in works.gd, settle)
     fl = np.pad(h, 1, mode='edge'); one = [np.abs(h - q_) / STEP for q_ in (fl[1:-1, :-2], fl[1:-1, 2:], fl[:-2, 1:-1], fl[2:, 1:-1])]; flat = np.hypot(np.minimum(one[0], one[1]), np.minimum(one[2], one[3])); rest = np.minimum(steep, 0.35 * steep + 0.65 * flat)
     snow = 1.10 - 0.62 * smooth(0.66, 1.45, rest - 0.12 * bowl) - 0.5 * smooth(1.3, 2.2, rest) + 0.05 * np.clip(bowl, -4, 4) + 0.10 * lee + 0.16 * some; snow = np.clip(snow * line, 0, 1)
     foot = ndi.maximum_filter(np.where(steep > 1.3, 1.0, 0.0), 5); scree = np.clip(smooth(0.6, 3.5, q['loose']) * 0.8 + 0.5 * foot * smooth(1.1, 0.7, steep), 0, 1) * (1 - q['road']); flow = smooth(6.2, 8.4, np.log(np.maximum(q['area'], 1))); wet = np.clip(flow * 0.55, 0, 1) * (1 - 0.6 * line)
-    green = np.clip((0.35 + 0.75 * np.maximum(1 - line, warm)) * smooth(1.25, 0.6, steep) + 0.3 * smooth(0.0, 0.4, some) * smooth(1.0, 0.5, steep), 0, 1) * (1 - 0.75 * snow)
+    green = np.clip((1.10 - 0.98 * line) * smooth(1.25, 0.6, steep) + 0.3 * (1 - 0.8 * line) * smooth(0.0, 0.4, some) * smooth(1.0, 0.5, steep), 0, 1) * (1 - 0.75 * snow)
     return dict(snow=snow, scree=scree, wet=wet, green=green, hidden=np.clip((hidden - 0.18) * 1.5, 0, 1), steep=steep)
 
 

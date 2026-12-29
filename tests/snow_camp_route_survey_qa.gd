@@ -4,16 +4,10 @@ func _initialize():run.call_deferred()
 func run():
 	var host=FIX.MainFixture.new();root.add_child(host)
 	host.exploration_map=load("res://scripts/exploration_map.gd").new()
-	var lower=load("res://scripts/world/lower_slopes.gd")
-	var baked=lower.baked()
-	var land:=Node3D.new();host.add_child(land);land.set_meta("land",lower.land())
-	var ground:=StaticBody3D.new();ground.name="Ground";land.add_child(ground)
-	for q in baked.cells:
-		var a:AABB=q[0].get_aabb()
-		var region:=Rect2(a.position.x,a.position.z,a.size.x,a.size.z)
-		if not region.intersects(Rect2(-82.,-42.,48.,42.)):continue
-		var shape:=CollisionShape3D.new();var solid:=ConcavePolygonShape3D.new()
-		solid.set_faces(q[0].get_faces());shape.shape=solid;ground.add_child(shape)
+	var lower=load("res://scripts/world/pass_land.gd")                        # (the pass has its own ground now)
+	lower.old=load("res://scripts/world/lower_slopes.gd").ground_y
+	var land:Node3D=lower.land().build();land.name="PassLand";host.add_child(land)
+	if not land.has_meta("land"):land.set_meta("land",lower.land())
 	var high=FIX.TerrainSlice.new();high.name="High";host.add_child(high);host.level.high=high
 	var cps=load("res://scripts/upper_route_checkpoints.gd")
 	for row in cps.SITES:

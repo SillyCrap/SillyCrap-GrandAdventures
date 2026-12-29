@@ -52,7 +52,7 @@ Each row has 20 proposed, species-aware entries (use as an art direction slate, 
 | Ralph | Bog Leaf Wrap; Pond Swimmer; Honey Lure Satchel; Tea-Shop Apron; Mud Skipper; Lantern Tourist; Warm Frog Scarf; Jade Fisher; Swamp Music; Toadstool Guide; Wet Weather Hood; Marsh Festival; Honeyworks Brewer; Mire Ranger; Dock Swimmer; Cloud Tourist; Garden Helper; Golden Lily Pad; Frog Formal; Bog Nightlife |
 | Gomez | Wanderer's Scarf; Trail Wolf; Barrel Keeper; Lantern Lumberjack; Snow Hunter; Jade Prospector; Rain Hood; Gorge Guide; Market Porter; Wind-Bell Ranger; Frostbite Visitor; Campfire Cook; Copper Workshop; Dock Worker; Nightwatch; Mountain Ranger; Festival Coat; Cloud Expedition; High Ridge Scout; Golden Wanderer |
 | Chef Whiskers | Bakery Apron; Soup Chef; Flour Hat; Lantern Street Cook; Honey Taster; Bog Tea Brewer; Jade Restaurant; Mountain Picnic; Snow Pastry; Market Fishmonger; Cozy Scarf; Wok Station; Festival Dumplings; Dockside Galley; Frostbite Tea Host; Orchard Jam Maker; Gold Spoon; Evening Service; Diner Master; Royal Chef |
-| Super Slug | Plain Royal Cape; Cave Explorer; Jadeite Cape; Honey Milk Emblem; Soft Cloud Cloak; Tiny Courier Satchel; Lantern Festival; Bog Bubble; Mountain Scout; Waterfall Drop; Mine Foreman; Snowflake Cape; Royal Bee-latis; Golden Honey; Wind-Bell Ripple; Frostbite Pilgrim; Starry Night; Mirror Vault; Summit Halo; Pirate Flag Cape |
+| Super Slug | Plain Royal Cape; Cave Explorer; Jadeite Cape; Honey Milk Emblem; Soft Cloud Cloak; Tiny Courier Satchel; Lantern Festival; Bog Bubble; Mountain Scout; Waterfall Drop; Mine Foreman; Snowflake Cape; Royal Bee-lantis; Golden Honey; Wind-Bell Ripple; Frostbite Pilgrim; Starry Night; Mirror Vault; Summit Halo; Pirate Flag Cape |
 
 ### Production and UI rules
 

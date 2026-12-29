@@ -4,7 +4,7 @@ extends RefCounted
 
 static func build(folk, _place) -> void:
 	_one(folk, "Dockmaster Wu", "ram", 1.1, "ram", 1.0, [
-		[Vector3(50.9, 32.0, -54.9), "work", 9.0, -PI * 0.5], [Vector3(50.9, 32.0, -54.9), "idle", 6.0, -PI * 0.5], [Vector3(54.4, 32.0, -62.4), "idle", 3.5, PI], [Vector3(50.9, 32.0, -54.9), "work", 12.0, -PI * 0.5]],
+		[Vector3(50.9, 32.4, -54.9), "work", 9.0, -PI * 0.5], [Vector3(50.9, 32.4, -54.9), "idle", 6.0, -PI * 0.5], [Vector3(54.4, 32.0, -62.4), "idle", 3.5, PI], [Vector3(50.9, 32.4, -54.9), "work", 12.0, -PI * 0.5]],
 		["I'm at lunch, dear.", "Lunch is from nine till closing.", "Permits? After lunch. Complaints? After that.", "You can't park a goat there.", "The hall? Nobody's in the hall. I'm in the hall. I'm at lunch.", "Is it urgent? Then have some noodles. It'll stop being."])
 	_one(folk, "Porter Pak", "rat", 0.95, "rat", 0.9, [
 		[Vector3(57.4, 32.0, -69.4), "dock_pickup", 1.25, PI], [Vector3(56.4, 32.0, -76.4), "dock_drop", 1.0, PI * 0.5], [Vector3(57.2, 32.0, -71.4), "idle", 1.9, PI]],

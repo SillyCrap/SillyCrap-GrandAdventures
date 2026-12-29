@@ -12,7 +12,7 @@ var brass:Material
 func build(ground,trail:Array,camp:Vector2,original:Array=[])->Node3D:
  name="WestPassGuides";terrain=ground;route=trail;surface=ground.visual_surface_vertices()
  stone=Mats.town_footing();wood=Mats.dark_wood();lacquer=Mats.lacquer();brass=Mats.gold()
- var exclusions:Array=[ [camp,7.], [Vector2(-76.054,-40.066),4.5], [Vector2(-85.5,-36.3),4.5] ]
+ var exclusions:Array=[ [camp,7.], [Vector2(-78.75,-41.4),4.5], [Vector2(-85.5,-36.3),4.5] ]
  # Existing verge boulders use this exact placement; leave their solid
  # footprints alone rather than moving rocks to fit a new guide.
  var rocks:Array=original if not original.is_empty() else route

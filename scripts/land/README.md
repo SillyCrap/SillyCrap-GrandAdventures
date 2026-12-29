@@ -23,6 +23,7 @@ The same order always makes the same land. Another `seed`, another mountain.
 | `wear` `blocky` | how much rain it has had, how much the rock breaks in ledges |
 | `place` | (`snowfield`) what it is like there, as for buildings: `"valley"`, `"snowfield"`, or `["valley", {"snow": 0.4, "mud": 0.7}]` (`scripts/buildings/places.gd`) |
 | `with` | what is done to the ground, in any order (below) |
+| `climate` | true: how much snow, green and mud there is comes from where it is in the world (`climate.gd`, [the weather of the lower world](../../docs/west-pass.md)), not from `place`. For every place south of z -240 |
 | `floors` | `[[Vector2(x, z), radius], ...]`: where houses stand with their floor on the ground. Nothing grows or lies there |
 | `at` | the middle of it, in the world. Everything else in the order is then in the world's own metres |
 | `mend` | `func(p, h) -> h`: a last word on the bare ground, after the rain and before anything's built |
@@ -39,7 +40,7 @@ They know about each other. A river cuts its valley and always runs down. A road
 bridge over water and drops and a tunnel where the hill is in the way, and has snow banks and ruts. It never crosses itself: a stop it can
 only reach by doubling back is left out, and it says so. Beside it (`wayside.gd`) go lantern posts, a chain along the drop with ribbons and
 padlocks, prayer flags, a shrine, piled stones, a broken line of kerb stones (`"kerb": 0.5`, 0 for none), and steps where it is steep:
-`{"beside": {"lamps": 26.0, "shrines": 1}}`, or `false`. The steps are real blocks, climbed one by one (`step_up.gd`), never over 0.34 m.
+`{"beside": {"lamps": 26.0, "shrines": 1}}`, or `false`. The steps are real blocks, climbed one by one (`step_up.gd`), never over 0.34 m. `"no_steps": [Rect2(...)]` keeps a stretch of bare ground (the snow creatures can only come up out of that).
 **Telling a river how high to be.** Left alone it finds its own way down. `"levels": [[Vector2(45, -6), 18.6], [Vector2(44, -5.7), 2.5], [Vector2(31, 1), -0.5]]`
 sets the water's height from each of those points on, until the next: a drop between two of them is a fall, so a pool, a mill race or a canal comes out where
 the town needs it.
@@ -158,6 +159,8 @@ and the grass is thinner; what's there, what's solid and what happens stay the s
     godot --rendering-method gl_compatibility --path . --script res://tools/how_heavy.gd -- file=my_order.gd view=x,+1.6,z,x,+1.6,z what=1 lite=1
 
 A view from the ground should stay under about 600,000 triangles with `lite=1`. `LIGHT_WORLD=1` in the environment runs the game or a test that way on a PC.
+
+**Falls under 8 m** come down in front of the rock (it's cut back sheer behind them) and reach the water below; the sheet only runs in under a bank as far as there's ground over it.
 
 **Tall falls.** A river that goes over anything higher than 8 m gets a proper waterfall by itself (`long_fall.gd`): it leaps clear of the rock, comes apart on the way down, and stands in
 its own mist, with a pool dug under it (`"pool": 1.6`, how much wider than the river). On its own, anywhere: `LongFall.make(lip, y_foot, way, wide)`.

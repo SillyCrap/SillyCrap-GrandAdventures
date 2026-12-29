@@ -7,7 +7,7 @@ The assembled game has **39 destinations and 15 illustrations**. Every discovery
 - The original 23 sites are joined by Granny Ram’s Chime Lane, Gomez’s Warming Stop, the Goat Shrine, Cheeks’s Chick Camp, Boots and Pants Club, Snowy Ridge Outpost, Casey’s Tumbledown Tavern, Chasm Settlements, Cat Burglar Pirate Docks, Carl’s Quiet Terrace, Belton’s Brassworks, Cliffworks, Honeyvein Lower Works, Ash Adit, Old Survey Walk and Golden Honey Chasm.
 - The tavern, crossing, pirate quay, terrace and brassworks use five more of the owner’s offline concept plates. These show the design target. Some details, including the tavern wheel and Carl’s stream, are still in development.
 - Both crossings and both survey houses share one discovery. The prize pillar stays separate. Reaching a mine branch leaves the Exchange marker intact for players still in the hall. The Goat Shrine, hidden walk, honey chasm and pirate docks have no rumor. The pirate spur is on foot only.
-- Only the anonymous sealed district remains on Plans. The isolated Grand Bee-latis study cannot count toward completion or grant its illustration. Integrate the real ending gate and arrival before enabling that discovery.
+- Only the anonymous sealed district remains on Plans. The isolated Grand Bee-lantis study cannot count toward completion or grant its illustration. Integrate the real ending gate and arrival before enabling that discovery.
 
 Main calls `ExplorationMap.register_landmarks` before restoring the saved IDs. It derives arrivals from the installed buildings and route geometry. The 23-site chart still works in isolation. Register only built floors and connect them to existing routes. Keep the original paintings on Drive.
 

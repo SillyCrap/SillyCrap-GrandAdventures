@@ -39,7 +39,7 @@ static func order() -> Dictionary:
 	var flats := []
 	for i in YARDS.size(): var y: Array = YARDS[i]; flats.append({"add": "flat", "at": y[0], "size": y[1], "level": y[2], "trodden": 0.45, "cut": 2.4, "fill": 4.0, "turn_at": 31 + i})
 	return {"form": _form, "high": 1.0, "at": BOX.get_center(), "size": BOX.size, "seed": 97, "step": 1.0, "wear": 0.0, "blocky": 0.5, "meets": _meets,
-		"place": {"snow": 0.52, "cold": 0.6, "green": 0.45, "wet": 0.1, "mud": 0.0, "water": 0.3}, "snow_line": 0.0, "mist": 0.0,
+		"climate": true, "place": {"snow": 0.52, "cold": 0.6, "green": 0.45, "wet": 0.1, "mud": 0.0, "water": 0.3}, "snow_line": 0.0, "mist": 0.0,
 		"scatter": {"pine": {"per": 0.020}, "tall pine": {"per": 0.006}, "crag": false, "spire": false, "willow": false, "blossom": false, "bamboo": {"per": 0.010}, "cornice": false},
 		"floors": bare(), "with": flats + [
 			{"add": "lake", "at": POOL, "radius": 2.7, "level": WATER, "deep": 1.2, "ragged": 0.5, "lip": 4.0},

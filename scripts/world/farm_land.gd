@@ -52,7 +52,7 @@ static func order() -> Dictionary:
 	var flats := []
 	for i in YARDS.size(): var y: Array = YARDS[i]; flats.append({"add": "flat", "at": y[0], "size": y[1], "level": y[2], "trodden": 0.5, "cut": 3.0, "fill": 2.0, "turn_at": 31 + i})
 	return {"form": _form, "high": 1.0, "at": BOX.get_center(), "size": BOX.size, "seed": 71, "step": 1.0, "wear": 0.0, "blocky": 0.5, "meets": _meets,
-		"place": {"snow": 0.09, "cold": 0.35, "green": 0.85, "wet": 0.2, "mud": 0.22, "water": 0.4}, "stone": Color(0.98, 0.98, 0.97), "snow_line": 0.60, "mist": 0.0,
+		"climate": true, "place": {"snow": 0.09, "cold": 0.35, "green": 0.85, "wet": 0.2, "mud": 0.22, "water": 0.4}, "stone": Color(0.98, 0.98, 0.97), "snow_line": 0.60, "mist": 0.0,
 		"scatter": {"pine": {"per": 0.012}, "tall pine": {"per": 0.004}, "blossom": {"per": 0.010}, "crag": false, "spire": false, "willow": false, "bamboo": {"per": 0.01}},
 		"floors": bare(), "with": flats + [
 			{"add": "fields", "hill": hill, "share": field, "box": Rect2(43, 9, 64, 49), "step": STEP},
@@ -181,7 +181,9 @@ static func _meets(p: Vector2) -> Vector2:
 	if far > 6.4: return Vector2.ZERO
 	var town = load("res://scripts/world/lantern_land.gd"); var in_town: float = town.rim(p); var by_town := smoothstep(-6.0, -2.0, in_town); var next := 0.0; var share := 1.0 - smoothstep(lerpf(3.1, 1.9, by_town), lerpf(6.4, 4.2, by_town), far)
 	if load("res://scripts/world/dock_land.gd").rim(p) > -2.0: return Vector2(INF, lerpf(0.7, -0.04, smoothstep(0.0, 1.8, far)) if far > 0.0 else 0.7)                # (Cloud Dock's ground comes to meet this one, crest and all: only one of two neighbours may give way)
-	if in_town > -0.1 and town.BOX.has_point(p): next = town.ground_y(p.x, p.y) - lerpf(-0.7, 0.04, smoothstep(0.0, 1.8, in_town))      # (as high as its edge is meant to be: it goes under a bit there itself)
+	if in_town > -0.1 and town.BOX.has_point(p):                            # (as high as its edge is meant to be: it goes under a bit there itself)
+		var q := Vector2(minf(p.x, 49.2), p.y); next = town.ground_y(q.x, q.y) - lerpf(-0.7, 0.04, smoothstep(0.0, 1.8, town.rim(q))) + 0.4 * smoothstep(48.4, 49.3, p.x)
+		if p.x > 47.0: share = maxf(share, smoothstep(-0.1, 0.8, in_town))      # (its mesh stops short of its box there, so we've to be over it by the time it does)
 	elif old.is_valid(): next = old.call(p.x, p.y)
 	else: return Vector2.ZERO
 	return Vector2(next + lerpf(-0.7, 0.04, smoothstep(0.0, 1.8, far)), share)

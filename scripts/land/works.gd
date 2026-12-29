@@ -3,6 +3,7 @@ extends RefCounted
 
 const PACKAGE_CACHE := preload("res://scripts/land/cache/package_cache.gd")
 const MAKER := "res://scripts/land/land_maker.gd"
+const CLIMATE := preload("res://scripts/land/climate.gd")
 
 var g                                     # the ground (ground.gd)
 var place := {}                           # snow, mud, wet, green, ash... 0..1 (buildings/places.gd)
@@ -59,20 +60,24 @@ func settle() -> void:
 	var w: int = g.w; var d: int = g.d; var h: PackedFloat32Array = g.h; var was := h.duplicate(); var snows: float = place.get("snow", 0.0); var muds: float = place.get("mud", 0.0); var wets: float = place.get("wet", 0.0); var ashes: float = place.get("ash", 0.0); var wind := Vector2(0.8, 0.6); var lo := INF; var hi := -INF
 	for v in h: lo = minf(lo, v); hi = maxf(hi, v)
 	var tall := maxf(hi - lo, 1.0); var line: float = order.get("snow_line", 1.1 - snows * 1.3)      # (as a share of the way up)
+	var weather: bool = order.get("climate", false)      # (the lower world's own: climate.gd says how cold it is at each spot, so it's no different on the other side of a border)
+	if weather: snows = 0.74
 	for j in d:
 		for i in w:
 			var k := j * w + i; var i0 := maxi(i - 1, 0); var i1 := mini(i + 1, w - 1); var j0 := maxi(j - 1, 0); var j1 := mini(j + 1, d - 1); var dx: float = (was[j * w + i1] - was[j * w + i0]) / (g.step * 2.0); var dz: float = (was[j1 * w + i] - was[j0 * w + i]) / (g.step * 2.0); var steep: float = sqrt(dx * dx + dz * dz)
 			var far0 := maxi(i - 3, 0); var far1 := mini(i + 3, w - 1); var farj0 := maxi(j - 3, 0); var farj1 := mini(j + 3, d - 1); var hollow: float = clampf(((was[j * w + far0] + was[j * w + far1] + was[farj0 * w + i] + was[farj1 * w + i]) * 0.25 - was[k]) / (g.step * 1.6), -1.0, 1.0)
 			var x: float = g.from.x + i * g.step; var z: float = g.from.y + j * g.step; var rough := noise.get_noise_2d(x * 1.6, z * 1.6); var lee := clampf((dx * wind.x + dz * wind.y) * -0.6, -0.4, 0.5); var up := (was[k] - lo) / tall
-			var cold := smoothstep(line - 0.18, line + 0.18, up + 0.22 * rough) if snows > 0.02 else 0.0
+			var cold := 0.0; var muddy := muds; var soaked := wets; var grow := grows; var off_road := 0.80
+			if weather: cold = CLIMATE.cold(x, z, was[k] + CLIMATE.PATCHY * (1.7 * rough + 0.8 * hollow + 0.7 * clampf(dz, -1.0, 1.0))); var thaw := 4.0 * cold * (1.0 - cold); muddy = maxf(muds, 0.30 * thaw); soaked = maxf(wets, 0.22 * thaw); grow = lerpf(0.95, 0.11, cold); off_road = lerpf(0.90, 0.50, cold)
+			elif snows > 0.02: cold = smoothstep(line - 0.18, line + 0.18, up + 0.22 * rough)
 			var lies := cold * (1.0 - smoothstep(0.75, 1.25, steep + 0.35 * rough - 0.3 * hollow - 0.25 * lee)) * (1.0 - smoothstep(0.55, 0.95, wet[k]))
-			var deep := lies * (0.35 + 0.65 * snows) * (0.75 + 0.7 * maxf(hollow, -0.6) + 0.5 * lee + 0.4 * rough); var bank: float = banks.get(k, 0.0) * cold; deep = maxf(deep * (1.0 - 0.80 * road[k]), bank * 0.9 * snows); snow[k] = clampf(deep * 1.3, 0.0, 1.0)
+			var deep := lies * (0.35 + 0.65 * snows) * (0.75 + 0.7 * maxf(hollow, -0.6) + 0.5 * lee + 0.4 * rough); var bank: float = banks.get(k, 0.0) * cold; deep = maxf(deep * (1.0 - off_road * road[k]), bank * 0.9 * snows); snow[k] = clampf(deep * 1.3, 0.0, 1.0)
 			h[k] += clampf(deep, 0.0, 1.0) * (0.55 if kept[k] < 0.9 else 0.12) + bank * 0.45 * snows
-			var low := clampf(0.5 * hollow + 0.7 * flow[k] + 0.35 * rough, 0.0, 1.0) * (1.0 - smoothstep(0.25, 0.6, steep)); mud[k] = clampf(maxf(mud[k], low * (muds * 1.4 + wets * 0.35)) * (1.0 - 0.85 * snow[k]), 0.0, 1.0)
-			if kept[k] < 0.5: h[k] -= mud[k] * (0.16 + 0.18 * absf(rough)); wet[k] = maxf(wet[k], mud[k] * 0.55 * (muds + wets) + wets * 0.25)
+			var low := clampf(0.5 * hollow + 0.7 * flow[k] + 0.35 * rough, 0.0, 1.0) * (1.0 - smoothstep(0.25, 0.6, steep)); mud[k] = clampf(maxf(mud[k], low * (muddy * 1.4 + soaked * 0.35)) * (1.0 - 0.85 * snow[k]), 0.0, 1.0)
+			if kept[k] < 0.5: h[k] -= mud[k] * (0.16 + 0.18 * absf(rough)); wet[k] = maxf(wet[k], mud[k] * 0.55 * (muddy + soaked) + soaked * 0.25)
 			ash[k] = maxf(ash[k], ashes * (1.0 - smoothstep(0.8, 1.4, steep)) * (0.7 + 0.5 * rough))
 			var crumbs := smoothstep(0.45, 0.75, steep) * (1.0 - smoothstep(0.95, 1.3, steep)) * clampf(0.35 + hollow + 0.5 * rough, 0.0, 1.0); scree[k] = clampf(maxf(scree[k], crumbs), 0.0, 1.0)
-			var soil := (1.0 - smoothstep(0.55, 0.95, steep + 0.3 * rough)) * (1.0 - road[k]) * (1.0 - minf(snow[k] * 1.6, 1.0)) * (1.0 - scree[k] * 0.8) * (1.0 - 0.75 * mud[k]) * (1.0 - smoothstep(0.7, 1.0, wet[k])) * (1.0 - ash[k]); green[k] = clampf(maxf(green[k], grows * (0.8 + 0.5 * rough)) * soil, 0.0, 1.0)
+			var soil := (1.0 - smoothstep(0.55, 0.95, steep + 0.3 * rough)) * (1.0 - road[k]) * (1.0 - minf(snow[k] * 1.6, 1.0)) * (1.0 - scree[k] * 0.8) * (1.0 - 0.75 * mud[k]) * (1.0 - smoothstep(0.7, 1.0, wet[k])) * (1.0 - ash[k]); green[k] = clampf(maxf(green[k], grow * (0.8 + 0.5 * rough)) * soil, 0.0, 1.0)
 	if order.has("meets"):
 		for k in h.size():
 			var next: Vector2 = order.meets.call(g.spot(k))

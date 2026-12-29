@@ -38,17 +38,17 @@ func ground(from: Vector3, low: float) -> Dictionary:
 
 ## The old ground under it, now and when it was surveyed; and the trails, which stay where they were.
 func written(MINE) -> void:
-	var it = MINE.baked(); var was: PackedFloat32Array = it.notes.written; var road: PackedFloat32Array = it.land().g.layer("road"); var n := 0; var off := []; var moved := []; var SET: Array = load("res://scripts/terrain.gd").SET_IN; var trails := 0; var OWN := [load("res://scripts/world/farm_land.gd"), load("res://scripts/world/dock_land.gd")]
+	var it = MINE.baked(); var was: PackedFloat32Array = it.notes.written; var road: PackedFloat32Array = it.land().g.layer("road"); var n := 0; var off := []; var moved := []; var SET: Array = load("res://scripts/terrain.gd").SET_IN; var trails := 0; var OWN := [load("res://scripts/world/pass_land.gd"), load("res://scripts/world/farm_land.gd"), load("res://scripts/world/dock_land.gd")]
 	for j in it.d:
 		for i in it.w:
 			var x: float = it.from.x + i * it.step; var z: float = it.from.y + j * it.step; var k: int = j * it.w + i
 			if x < -216 or x > 158 or z > 108 or z < -238 or SET.any(func(p): return p != MINE and p.covers(x, z)): continue
-			if OWN.any(func(q): return q.BOX.grow(6.0).has_point(Vector2(x, z)) and q.rim(Vector2(x, z)) > -7.0): continue      # (beside the farm terraces and Cloud Dock it's their ground the slopes come to meet, not the old one)
+			if OWN.any(func(q): return q.BOX.grow(6.0).has_point(Vector2(x, z)) and q.rim(Vector2(x, z)) > -7.0): continue      # (beside the farm terraces, Cloud Dock and the pass it's their ground the slopes come to meet, not the old one)
 			n += 1; var y: float = MINE.old.call(x, z)
 			if absf(was[k] - y) > 0.05: off.append(Vector3(x, y, z).round())
 			if road[k] > 0.5: trails += 1; if absf(it.h[k] - y) > 0.05: moved.append([Vector3(x, y, z).round(), snappedf(it.h[k] - y, 0.01)])
 	say(off.size() <= n / 400, "it's about the ground as it's written: %d of %d spots differ%s" % [off.size(), n, "" if off.is_empty() else " (run tools/land/lower.sh) e.g. %s" % [off.slice(0, 4)]])
-	say(moved.is_empty() and trails > 200, "the trails are where they were: %d of %d moved %s" % [moved.size(), trails, moved.slice(0, 4)])
+	say(moved.is_empty() and trails > 60, "the trails are where they were: %d of %d moved %s" % [moved.size(), trails, moved.slice(0, 4)])
 
 
 ## What the scripts think the ground's height is, and what's there.

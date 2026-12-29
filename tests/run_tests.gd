@@ -1154,7 +1154,7 @@ func test_lookalikes_differ_and_townsfolk_chat() -> void:
 					if wool is Color:
 						outfits[wool] = true
 	check(outfits.size() >= 2, "approved rat-kid wool uses distinct wardrobe swatches (%d colours)" % outfits.size())
-	var a = f.by_name["Mayor Ping"]; var b = f.by_name["Noodle Seller Fu"]
+	var a = f.by_name["Mayor Chuanshan"]; var b = f.by_name["Noodle Seller Fu"]
 	b.global_position = a.global_position + Vector3(1.5, 0, 0)
 	for n in [a, b]:
 		n.state = "idle"; n.extra.erase("talking_to")
@@ -3070,7 +3070,7 @@ func test_down_the_west_pass_to_jade_valley_and_the_bee_cave() -> void:
 	for i in LAND.HILL.size():
 		var tx: float = [-76.0, -66.5, -58.9][i]; var tz: float = [-68.0, -68.0, -79.2][i]
 		check(absf(t.ground_y(tx, tz) - LAND.HILL[i]) < 0.7, "and ledge %d of the hill across the river is level (%.1f)" % [i + 1, t.ground_y(tx, tz)])
-	for n in ["Mayor Ping", "Captain Hu", "Forest Monk Jin"]:
+	for n in ["Mayor Chuanshan", "Captain Hu", "Forest Monk Jin"]:
 		var npc = main.folk.by_name.get(n)
 		check(npc != null and npc.global_position.y < -10.0, "%s lives down in Jade Valley" % n)
 	var qb = main.folk.by_name["Queen Bee"]
