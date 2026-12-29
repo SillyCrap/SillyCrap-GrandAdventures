@@ -1,0 +1,53 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS source-derived mirror builds
+PASS local landmarks preserved in an isolated translated fixture, not an approved campaign transform
+PASS campaign stays gated
+PASS native authored original town landmarks, not generic arena
+PASS five entry pads
+PASS actual mansion membrane shader with native closed collision
+PASS physical entry (-9.0, 0.086333, -4.0)
+PASS physical entry (-9.0, 0.221767, -2.0)
+PASS physical entry (-9.0, 0.184646, 0.0)
+PASS physical entry (-9.0, 0.155273, 2.0)
+PASS physical entry (-9.0, 0.068258, -6.0)
+PASS central reserve body-clear 137/137
+PASS membrane physically contains direction 0
+PASS actual swept hero capsule contained 0
+PASS membrane physically contains direction 1
+PASS actual swept hero capsule contained 1
+PASS membrane physically contains direction 2
+PASS actual swept hero capsule contained 2
+PASS membrane physically contains direction 3
+PASS actual swept hero capsule contained 3
+PASS membrane physically contains direction 4
+PASS actual swept hero capsule contained 4
+PASS membrane physically contains direction 5
+PASS actual swept hero capsule contained 5
+PASS membrane physically contains direction 6
+PASS actual swept hero capsule contained 6
+PASS membrane physically contains direction 7
+PASS actual swept hero capsule contained 7
+PASS return marker remains physically clear
+PASS continuous native body-volume approach and return (-9.0, -4.0)
+PASS continuous native body-volume approach and return (-9.0, -2.0)
+PASS continuous native body-volume approach and return (-9.0, 0.0)
+PASS continuous native body-volume approach and return (-9.0, 2.0)
+PASS continuous native body-volume approach and return (-9.0, -6.0)
+PASS continuous native body-volume exit
+PASS flying actors physically contained by closed dome
+PASS actual mansion rock-kit geometry
+PASS local inside-visible derivative, original mansion shader untouched
+PASS exact source carts in mirrored background
+PASS cart visibly moved
+PASS moving carts are render-only
+PASS central ground, exit and gate cannot be destroyed
+PASS source duplicate has actual collision
+PASS all original textured building triangles split into four animated fragments
+PASS only local duplicate removed; no double destruction
+PASS old native duplicate collider removed with mesh
+PASS actual textured fragment moves
+PASS no invisible dynamic debris collider
+PASS bounded debris self-cleanup
+PASS central gameplay and exit remain clear after local destruction
+MIRROR SITE NATIVE 50/50 ; no campaign teleport or capture was tested
