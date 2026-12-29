@@ -110,6 +110,7 @@ func _build()->void:
 	_dance_border(Vector2(38.,-5.),Vector2(50.,12.),0.)
 	_club_interior_art()
 	_club_emblems()
+	add_child(preload("res://scripts/arcade/pet_world_cabinet.gd").new().build())
 	_flush()
 	var patrons:=preload("res://scripts/visual/boots_pants_patrons.gd").new();patrons.name="DeckReel";add_child(patrons)
 	var music:=preload("res://scripts/boots_pants_music.gd").new();add_child(music)

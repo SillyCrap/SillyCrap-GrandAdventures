@@ -1383,6 +1383,8 @@ func _input(e: InputEvent) -> void:
 	if state == State.TITLE:
 		_title_input(e)
 		return
+	if is_instance_valid(pet_arcade) and pet_arcade.owns_event(e):
+		get_viewport().set_input_as_handled();return
 	if is_instance_valid(_ferry_fare_gate) and _ferry_fare_gate.owns_event(e):
 		get_viewport().set_input_as_handled();return
 	# Player cameras live in separate SubViewports. The root gets the desktop
@@ -2738,6 +2740,7 @@ var menus := {}
 var menu_start_guard := {}
 var _menu_leave_guard := {}
 var _ferry_fare_gate:Node
+var pet_arcade:Node # one local visual arcade manager, no campaign authority
 func _ferry_gate()->Node:
 	if not is_instance_valid(_ferry_fare_gate):
 		_ferry_fare_gate=preload("res://scripts/ferry_fare_gate.gd").new().setup(self)
@@ -2749,7 +2752,8 @@ func ferry_offer(ferry:Node,pet:Pet)->bool:
 func ferry_close_offer(ferry:Node,pet:Pet)->void:
 	if is_instance_valid(_ferry_fare_gate):_ferry_fare_gate.close_offer(ferry,pet)
 func ferry_input_blocked(slot:int)->bool:
-	return is_instance_valid(_ferry_fare_gate) and _ferry_fare_gate.blocks(slot)
+	# Shared existing seat modal guard, also used by menu/camera/swap and LAN input.
+	return (is_instance_valid(_ferry_fare_gate) and _ferry_fare_gate.blocks(slot)) or (is_instance_valid(pet_arcade) and pet_arcade.blocks(slot))
 func ferry_wire_offer(pet:Pet)->Array:
 	return _ferry_fare_gate.wire_offer(pet) if is_instance_valid(_ferry_fare_gate) else []
 func ferry_receive_offer(row:Array)->void:
