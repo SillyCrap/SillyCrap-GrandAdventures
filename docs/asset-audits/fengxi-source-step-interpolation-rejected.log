@@ -1,0 +1,10 @@
+REAL SOURCE FOOT CONTACT PATCH fore_hoof.L weighted cohort 2095 sampled 300 source floor band -0.6570104956626892 center [0.23511134088039398, -0.6346222162246704, 0.40251338481903076]
+REAL SOURCE FOOT CONTACT PATCH fore_hoof.R weighted cohort 724 sampled 300 source floor band -0.6584458351135254 center [-0.24956278502941132, -0.6324411630630493, 0.1860530525445938]
+REAL SOURCE FOOT CONTACT PATCH hind_hoof.L weighted cohort 1375 sampled 300 source floor band -0.6641210317611694 center [0.17569686472415924, -0.6441309452056885, -0.6463028788566589]
+REAL SOURCE FOOT CONTACT PATCH hind_hoof.R weighted cohort 2185 sampled 300 source floor band -0.662980318069458 center [-0.23548121750354767, -0.6401360034942627, -0.42681756615638733]
+AUTHENTIC SOURCE BIND PATCHES {"fore_hoof.L": {"y_band": -0.66567, "relative_lowest": 0.0, "weighted_center": [0.23511, -0.63462, 0.40251]}, "fore_hoof.R": {"y_band": -0.66105, "relative_lowest": 0.00462, "weighted_center": [-0.24956, -0.63244, 0.18605]}, "hind_hoof.L": {"y_band": -0.66527, "relative_lowest": 0.0004, "weighted_center": [0.1757, -0.64413, -0.6463]}, "hind_hoof.R": {"y_band": -0.66415, "relative_lowest": 0.00152, "weighted_center": [-0.23548, -0.64014, -0.42682]}}
+Traceback (most recent call last):
+  File "/workspace/scratch/ca0a4fc0611f/marty-disturbance-stage/fengxi-tabletop-mirror/tools/fengxi_source_contact_probe.py", line 72, in <module>
+    assert sampler.get("interpolation","LINEAR")=="LINEAR"
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError

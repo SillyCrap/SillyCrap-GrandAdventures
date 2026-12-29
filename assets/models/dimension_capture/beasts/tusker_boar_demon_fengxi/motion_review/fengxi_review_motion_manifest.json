@@ -1,0 +1,32 @@
+{
+  "model_id": "tusker_boar_demon_fengxi",
+  "source_native": "res://assets/models/dimension_capture/beasts/tusker_boar_demon_fengxi/rig/tusker_boar_demon_fengxi_rig.gltf",
+  "library": "res://assets/models/dimension_capture/beasts/tusker_boar_demon_fengxi/motion_review/fengxi_grounded_motion_review.tres",
+  "original_joint_count": 39,
+  "status": "detached_original_native_motion_review_only",
+  "production_combat_ready": false,
+  "roles": {
+    "attack": {
+      "clip": "FengxiReview/Fengxi — Grounded Tusk-Sweep Study",
+      "duration": 1.64,
+      "markers": [["telegraph", 0.15], ["commit", 0.72], ["contact_on", 0.88], ["contact_peak", 1.02], ["contact_off", 1.18], ["recover", 1.64]]
+    },
+    "recoil": {
+      "clip": "FengxiReview/Fengxi — Grounded Tusk Recoil Study",
+      "duration": 0.90,
+      "markers": [["impact_recoil", 0.13], ["recover", 0.90]]
+    },
+    "yield": {
+      "clip": "FengxiReview/Fengxi — Yielding Snout Bow Study",
+      "duration": 1.50,
+      "markers": [["bow_begin", 0.22], ["bow_settled", 1.30], ["yielded", 1.50]]
+    },
+    "stabilize": {
+      "clip": "FengxiReview/Fengxi — Talisman Stabilization Breath Study",
+      "duration": 1.28,
+      "markers": [["connection", 0.33], ["breath_peak", 0.66], ["review_seal", 0.91], ["review_finish", 1.28]]
+    }
+  },
+  "contact_design": "Native weighted left/right tusk actual local swept geometry; future real player body and LOS gate, one hit per committed contact epoch. No generic hit radius, no authored marker alone grants damage or stabilization.",
+  "locomotion_ready": false
+}

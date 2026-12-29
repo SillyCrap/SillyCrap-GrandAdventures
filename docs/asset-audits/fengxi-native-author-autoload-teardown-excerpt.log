@@ -1,0 +1,18 @@
+ERROR: 2 resources still in use at exit.
+   at: clear (core/io/resource.cpp:817)
+XR: Clearing primary interface
+XR: Removed interface "Native mobile"
+XR: Removed interface "OpenXR"
+Leaked instance: OggPacketSequence:9223372080274212486 - Reference count: 3
+Leaked instance: OggPacketSequence:9223372082237146776 - Reference count: 3
+Leaked instance: AudioStreamOggVorbis:9223372084015531771 - Reference count: 1
+Leaked instance: AudioStreamPlaybackOggVorbis:9223372084049086204 - Reference count: 1
+Leaked instance: OggPacketSequencePlayback:9223372084065863421 - Reference count: 1
+Leaked instance: AudioStreamOggVorbis:9223372084116195072 - Reference count: 1
+Leaked instance: AudioStreamPlaybackOggVorbis:9223372084149749505 - Reference count: 1
+Leaked instance: OggPacketSequencePlayback:9223372084166526722 - Reference count: 1
+Hint: Leaked instances typically happen when nodes are removed from the scene tree (with `remove_child()`) but not freed (with `free()` or `queue_free()`).
+Resource still in use: res://assets/sfx/storm_loop.ogg::OggPacketSequence_tbyjs (OggPacketSequence)
+Resource still in use: res://assets/sfx/wind_loop.ogg::OggPacketSequence_7irfs (OggPacketSequence)
+Orphan StringName: Ambience (static: 0, total: 4)
+StringName: 1 unclaimed string names at exit.
