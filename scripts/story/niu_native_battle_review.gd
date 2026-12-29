@@ -10,6 +10,7 @@ const MANIFEST=BASE+"motion_review/niu_review_motion_manifest.json"
 const CONTACT=BASE+"locomotion/niu_contact_fixture.json"
 const DEVICE="res://assets/models/dimension_capture/device/equipped/jade_chrono_talisman_equipped.gltf"
 const MIRROR_SITE=preload("res://scripts/story/niu_mirror_lantern_site.gd")
+const PHASE_STEP=preload("res://scripts/story/niu_phase_step.gd")
 const HEALTH_SOURCE=&"niu_native_battle_review"
 var owner_pet:Pet
 var owner_slot:int=0
@@ -51,6 +52,7 @@ var _stamp_checked:bool=false
 var _break_receipts:Dictionary={}
 var _actual_breakaways:int=0
 var private_render_mask:int=0
+var phase_step:RefCounted
 var _sealed_receipt:RefCounted
 var _sealed_generation:int=0
 var _sealed_sequence_generation:int=0
@@ -168,8 +170,15 @@ func _play(role:String,token:int)->void:
 	motion=role;generation=token;cursor=0;age=0.;_pose(role,0.)
 	if role!="attack":_ring.visible=false
 	if role!="stabilize":_clear_device()
+func enable_engaging_review()->bool:
+	if not OS.is_debug_build() or not active or phase_step!=null:return false
+	var step=PHASE_STEP.new()
+	if not step.setup(self):return false
+	phase_step=step;return true
+func begin_phase_step_review()->bool:
+	return phase_step!=null and phase_step.begin()
 func begin_attack_review()->bool:
-	if not active or not _authority(owner_pet,lease):return false
+	if not active or not _authority(owner_pet,lease) or (phase_step!=null and phase_step.busy()):return false
 	var token:int=sequence.begin_attack(owner_pet,lease)
 	if token<=0:return false
 	_stamp_at=Vector3.INF;_stamp_checked=false;_last_paw_gap=INF;_break_receipts.clear();_contact_started=-1.;_contact_finished=-1.
@@ -282,6 +291,7 @@ func accept_player_ram(p:Node,facing:Vector3,force:float,epoch:int)->bool:
 	var token:int=sequence.accept_player_contact(p,lease,epoch,true)
 	if token<=0:return false
 	_actual_pet_contacts+=1
+	if phase_step!=null:phase_step.cancel()
 	_play("yield" if sequence.snapshot().phase==SEQUENCE.Phase.YIELDING else "recoil",token)
 	return true
 
@@ -384,6 +394,7 @@ func _marker(name:String)->void:
 func _physics_process(dt:float)->void:
 	if not active:return
 	if not _authority(owner_pet,lease):abort_review();return
+	if phase_step!=null:phase_step.tick(dt)
 	if motion.is_empty():return
 	var role:String=motion
 	var row:Dictionary=roles[role]
@@ -403,6 +414,7 @@ func _physics_process(dt:float)->void:
 
 func abort_review()->void:
 	if not active:return
+	if phase_step!=null:phase_step.cancel()
 	sequence.abort(owner_pet,lease);active=false;motion="";collision_layer=0;_sealed_receipt=null;_break_receipts.clear();_clear_device()
 	if is_instance_valid(_ring):_ring.visible=false
 	if is_instance_valid(owner_pet):owner_pet.clear_injury_health(HEALTH_SOURCE)

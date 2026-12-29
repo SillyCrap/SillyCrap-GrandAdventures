@@ -29,6 +29,7 @@ var surface:Node
 var room:Node3D
 var review=false
 var battle_review=false
+var engaging_review=false
 var battle_actor:Node3D
 var battle_lease:RefCounted
 var _battle_next=0.
@@ -57,6 +58,10 @@ func enable_native_battle_review()->bool:
 	if not enable_native_review():return false
 	battle_review=true;return true
 
+func enable_engaging_battle_review()->bool:
+	if not enable_native_battle_review():return false
+	engaging_review=true;return true
+
 func _battle_authority(p:Node,token:RefCounted)->bool:
 	if not battle_review or not review or not _local_session() or _phase!="" or not owns(p) or token!=battle_lease or not is_instance_valid(room):return false
 	var pl=main.player(active.slot)
@@ -73,7 +78,10 @@ func _mount_battle(p:Pet)->bool:
 	battle_actor.global_position=room.arena_center.global_position+Vector3.UP*.05
 	# Explicit per-test balance, not a final campaign design. Actor native
 	# true source support and conservative envelope must be clear.
-	if not battle_actor.setup_review(main,p,active.slot,battle_lease,_battle_authority,room.native_ground,2,1.8,2.2) or not battle_actor.set_review_render_mask(room.review_render_mask):
+	var goal:int=6 if engaging_review else 2
+	var radius:float=2.35 if engaging_review else 1.8
+	var push:float=2.5 if engaging_review else 2.2
+	if not battle_actor.setup_review(main,p,active.slot,battle_lease,_battle_authority,room.native_ground,goal,radius,push) or not battle_actor.set_review_render_mask(room.review_render_mask) or (engaging_review and not battle_actor.enable_engaging_review()):
 		battle_actor.queue_free();battle_actor=null;battle_lease=null;return false
 	_battle_next=.55;return true
 
@@ -92,8 +100,15 @@ func _battle_tick(p:Pet,dt:float)->void:
 	# Local review-only automatic attack on actual close, live owner.
 	# No movement/charge/targeting claims: source fast locomotion is a
 	# distinct open gate. Explicit actor-local LOS before starting.
-	if p.global_position.distance_to(battle_actor.global_position)>3.15 or not battle_actor._line_clear(battle_actor.global_position+Vector3.UP*.65,p.global_position+Vector3.UP*.65):return
-	if battle_actor.begin_attack_review():_battle_next=2.65
+	var gap:float=p.global_position.distance_to(battle_actor.global_position)
+	if engaging_review and battle_actor.phase_step!=null:
+		if battle_actor.phase_step.busy():return
+		if gap>3.85:
+			if battle_actor.begin_phase_step_review():_battle_next=.65
+			return
+	if gap>(3.65 if engaging_review else 3.15) or not battle_actor._line_clear(battle_actor.global_position+Vector3.UP*.65,p.global_position+Vector3.UP*.65):return
+	if battle_actor.begin_attack_review():
+		_battle_next=2.25 if engaging_review and battle_actor.snapshot().sequence.remaining_review_contacts<=3 else 2.65
 
 func _clear_battle()->void:
 	if is_instance_valid(battle_actor):
