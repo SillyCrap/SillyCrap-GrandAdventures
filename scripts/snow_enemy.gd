@@ -1449,7 +1449,17 @@ func take_ram(source: Node3D, direction: Vector3, epoch: int) -> bool:
  ram_epochs[id]=epoch
  # A verified real contact can deflect exactly one telegraphed frontal
  # gesture. Consume its epoch as usual; preserve the actual HP/ram ledger.
- if _guard_blocks(source,direction,epoch):
+ return _resolve_contact(source,direction,_guard_blocks(source,direction,epoch))
+
+# No melee epoch: this is called only on a redeemed seed. An already
+# raised guard can deflect a frontal seed, never one from the sides.
+func take_seed(source:Node3D,direction:Vector3)->bool:
+ if network_replica or life<=0 or emerge_left>0. or burrow_left>0.:return false
+ var guarded:=is_guarding() and clock>=guard_started+GUARD_LEAD and is_on_floor() and guard_face.dot(-direction.normalized())>=.67
+ return _resolve_contact(source,direction,guarded)
+
+func _resolve_contact(source:Node3D,direction:Vector3,blocked:bool)->bool:
+ if blocked:
   guard_block_count+=1
   guard_until=clock
   guard_recover_until=clock+GUARD_RECOVER

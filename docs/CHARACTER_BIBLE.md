@@ -4,6 +4,10 @@
 
 **Owner direction / continuity reference, updated Dec 22, 2026 (CST).** Read this before changing dialogue, AI routines, animations, playable moves, roster cards, jobs or home locations. This is a characterization reference, not a list of implemented features or permission to add mechanics. The owner's latest explicit direction takes precedence over old concepts. Verify playable status and actual ability implementation in [characters.gd](../scripts/characters.gd), [roster moves and unlocks](roster-moves-and-unlocks.md), [rig acceptance](roster-rig-acceptance.md) and [WORK_CHECKLIST](WORK_CHECKLIST.md). Don't "normalize" a character into a generic townsperson.
 
+## Spicy Jui Jui · owner direction, Dec 29, 2026
+
+All playable characters take a bite, get watery red eyes and vent steam. While the player aims they patter their feet frantically in place, then spit one seed from the mouth. Keep the ground shuffle out of flight. Use the sides of the head on characters without ears, including Super Slug. The shot can hit enemies above the player. Wild Spicy fruit takes effect on pickup. Doc's recipe still needs an approved dungeon tool.
+
 ## Owner-protected character quirks — Dec 27, 2026 (CST)
 
 **These deliberate oddities are NOT animation, rig, or anatomy bugs.** Jeff explicitly instructed that assistants document quirks because an animation pass almost removed intentional traits as mistakes. Before remeshing, replacing a move, retargeting, "fixing" a strange posture, or cleaning up a prop, compare the actual original model/clip, this section and the dated individual entries. Preserve timing, silhouettes, original unusual actions, secondary motion and humor. Correct real clipping, broken skinning, missing contacts and unintended deformation without normalizing the joke. New corrections should be appended and flagged to all collaborators.

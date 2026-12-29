@@ -337,7 +337,7 @@ func setup(kind, player_prefix: String) -> void:
 		model.scale = Vector3.ONE * float(def.get("height", 1.0))   # the folk are made 1 m tall
 	# Measure the travellers before adding cosmetic geometry. Even a long fur
 	# tuft must not shift the actor origin or change the gameplay collider.
-	var traveller := who in ["gomez","belton","ram","cat_frantic","alf"]
+	var traveller := who in ["stiffles","larry","gomez","belton","ram","cat_frantic","alf"]
 	if traveller:
 		_fit_model()
 	if traveller or who == "ralph":
@@ -643,9 +643,9 @@ func _ready() -> void:
 		speech.voice_beat.connect(face_pose.voice_beat)
 
 
-func chew() -> void:
+func chew(fruit := false) -> void:
 	if face_pose:
-		face_pose.chew()
+		face_pose.chew(fruit)
 
 
 func _find_skeleton(n: Node) -> Skeleton3D:
@@ -1312,6 +1312,8 @@ func _physics_process(dt: float) -> void:
 		if not death_active:_animate(dt)
 		return
 	var inp := _read_input()
+	var spicy := get_node_or_null("SpicyJui")
+	if spicy:inp=spicy.steer(inp)
 	var dungeon_edge:Dictionary={}
 	if is_instance_valid(dungeon_campaign) and controlled:
 		dungeon_edge=dungeon_campaign.route_input(self,inp)
@@ -2948,6 +2950,9 @@ func _animate(dt: float) -> void:
 		and not celebrating and butt <= 0.0 and glide <= 0.0 and squish_t <= 0.0 and not winding \
 		and charging <= 0.0 and not scooting and not (rig and rig.ragdolling)
 	var yaw := atan2(facing.x, facing.z)
+	# A flying pet can point the muzzle across its path without redirecting thrust.
+	if not on_ground and face_pose and face_pose.action=="spicy" and face_pose.heat_clock<face_pose.spit_at+.08:
+		yaw=face_pose.aim_yaw
 	var turn_rate := 12.0
 	if normal_gait:
 		# During a reversal, let the visible chest follow the travel arc until
@@ -3068,7 +3073,9 @@ func _animate(dt: float) -> void:
 	var want := "idle"
 	var spd := 1.0
 	var moving := Vector2(velocity.x, velocity.z).length() > 0.4 or not is_on_floor()
-	if moving or acting or celebrating or butt > 0.0 or glide > 0.0 or squish_t > 0.0 or winding or charging > 0.0 or scooting or (rig and rig.ragdolling):
+	# A random yawn or sit must not steal the jaw or legs mid-bite.
+	var eating:bool=face_pose and face_pose.action in ["chew","spicy"] and face_pose.action_age<face_pose.action_length
+	if eating or moving or acting or celebrating or butt > 0.0 or glide > 0.0 or squish_t > 0.0 or winding or charging > 0.0 or scooting or (rig and rig.ragdolling):
 		idle_t = 0.0; fidget = ""
 	else:
 		idle_t += dt
@@ -3251,7 +3258,7 @@ func _animate(dt: float) -> void:
 func _look() -> void:
 	if rig == null:
 		return
-	if rig.ragdolling or glide > 0.0 or butt > 0.0 or celebrating or not _larry_pose.is_empty():
+	if rig.ragdolling or glide > 0.0 or butt > 0.0 or celebrating or not _larry_pose.is_empty() or (face_pose and face_pose.action=="spicy"):
 		rig.look_at_point(null)
 		return
 	var at = null

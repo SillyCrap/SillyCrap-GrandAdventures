@@ -578,6 +578,9 @@ func _target_for_render() -> Vector3:
 ## Hold the view for a camera-relative strafe/backpedal; genuine world-space
 ## movement and straight forward play retain the existing auto-follow.
 func _can_recenter(dt: float) -> bool:
+	if target.face_pose and target.face_pose.action=="spicy":
+		_steer_hold=STEER_SETTLE
+		return false
 	if not target.controlled or not target.forced.is_empty():
 		_steer_hold = 0.0
 		return true

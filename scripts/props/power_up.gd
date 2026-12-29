@@ -5,6 +5,7 @@ class_name PowerUp
 ## gets its power. Once eaten, a while later another one's shaken off a bush (or blown in from somewhere
 ## up the mountain) and comes tumbling down on the wind.
 
+const SPICY := preload("res://scripts/spicy_jui.gd")
 const RESPAWN := 25.0
 const BAD_CHANCE := 0.3             # how often a jui jui's a bad one
 const FALL := 2.6                   # seconds tumbling down on the wind
@@ -79,15 +80,31 @@ func bad() -> bool:
 
 
 func _pick_kind() -> void:
-	kind = fixed_kind if not fixed_kind.is_empty() else (Powers.KINDS[randi() % Powers.KINDS.size()] if randf() < BAD_CHANCE else "")
+	kind = fixed_kind
+	if kind.is_empty() and randf()<BAD_CHANCE:
+		var choices := Powers.KINDS.size()
+		var roll := randi_range(0,choices if SPICY.offline(main) else choices-1)
+		kind="spicy" if roll==choices else Powers.KINDS[roll]
 	_look()
 
 
-## A bad one's darker, a little purple, and shimmers; a plain one's just a berry.
+func _check_session() -> void:
+	if kind=="spicy" and fixed_kind.is_empty() and not SPICY.offline(main):
+		kind=Powers.KINDS.pick_random()
+		_look()
+
+
+## Refresh both berry and sparks when a previous pickup respawns.
+func _spark_color() -> void:
+	shimmer.mesh.material.albedo_color=Color("ff922f") if kind=="spicy" else Color(.75,.35,1.)
+
+
+## Timed powers shimmer purple. The aimed seed has a warm orange tell.
 func _look() -> void:
 	shimmer.emitting = bad()
 	var tint := Color(0.55, 0.35, 0.75) if bad() else Color(1, 1, 1)
-	_tint(berry, tint)
+	_spark_color()
+	_tint(berry, Color("ff522e") if kind=="spicy" else tint)
 
 
 func _tint(n: Node, c: Color) -> void:
@@ -114,6 +131,7 @@ func _process(dt: float) -> void:
 		if monitoring:set_deferred("monitoring",false)
 		visible=false
 		return
+	_check_session()
 	t += dt
 	if falling >= 0.0:
 		_tumble(dt)
@@ -209,13 +227,14 @@ func confiscate(who: Node3D) -> void:
 	if not grove_id.is_empty() and (not is_instance_valid(main) or main.guest or not main.is_playing()):return
 	if not visible or falling >= 0.0:
 		return
+	if kind=="spicy":return
 	confiscated += 1
 	_record_lan_consume(who,"confiscate")
 	if who is Npc and who.role == "cop":
 		who.confiscated += 1
 		who.play_act()
 		who.say(Folk.pick(Folk.COP_BERRY))
-		who.chew()
+		who.chew(true)
 	visible = false
 	set_deferred("monitoring", false)
 	gone_until = t + RESPAWN
@@ -230,6 +249,7 @@ func take(who: Node3D) -> void:
 		return
 	if not visible or falling >= 0.0:
 		return
+	if bad() and who.has_node("SpicyJui"):return
 	if who is Npc and (who.hidden_for_player or who.power != ""):
 		return
 	if who is Npc and who.role in ["cop", "yak"]:                   # (no powers for the Honey Patrol)
@@ -259,14 +279,17 @@ func take(who: Node3D) -> void:
 		Sfx.play("pop",global_position,0.,.8,.3)
 		Anime.emote(who,"hearts",1.)
 		return
+	# No remaining refusal after the owning view and actor accept the shot.
+	if kind=="spicy" and (not who is Pet or not SPICY.start(who,main)):return
 	taken += 1
-	_record_lan_consume(who,kind if bad() else "plain")
+	if kind!="spicy":_record_lan_consume(who,kind if bad() else "plain")
 	visible = false
 	set_deferred("monitoring", false)
 	gone_until = t + RESPAWN
 	if who is Pet:
 		Sfx.play("pop", global_position, 0.0, 0.8, 0.3)
-		who.chew()
+	if kind=="spicy":return
+	who.chew(true)
 	if bad():
 		if who is Pet and who.speech:
 			who.speech.say(["Ugh. BAD jui jui...", "That tasted... funny.", "Uh oh. Bad one."][randi() % 3])
@@ -287,7 +310,7 @@ static func icon_texture(k: String) -> Texture2D:
 		return _icons[k]
 	var n := 64
 	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
-	var bg: Color = Powers.COLOR[k]
+	var bg: Color = Color("ff5522") if k=="spicy" else Powers.COLOR[k]
 	for y in n:
 		for x in n:
 			var p := Vector2(x - 31.5, y - 31.5)
@@ -300,6 +323,8 @@ static func icon_texture(k: String) -> Texture2D:
 				c = Color(1, 1, 1, 0.95)
 			var ink := false
 			match k:
+				"spicy":
+					ink = Vector2(p.x*.72,p.y).length()<9. or (absf(p.y)<2. and p.x<0. and p.x>-23.)
 				"honey":                                       # a fat drop
 					var q := Vector2(p.x, p.y - 4.0)
 					ink = q.length() < 13.0 or (p.y < -4.0 and absf(p.x) < (p.y + 26.0) * 0.55)
@@ -327,6 +352,8 @@ func lan_key()->String:
 	return "legacy:%d:%d:%d"%[roundi(lan_origin.x*100.),roundi(lan_origin.y*100.),roundi(lan_origin.z*100.)]
 
 func lan_row()->Array:
+	_check_session()
+	if kind=="spicy":return []
 	var recent:=_lan_event>0 and t-_lan_event_at<=1.0
 	if not visible and not recent:return []
 	return ["p",lan_key(),global_position,kind,fixed_kind,icon.visible,orb.rotation,berry.scale,visible,falling>=0.,

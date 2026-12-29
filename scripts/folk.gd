@@ -733,7 +733,7 @@ func sell_as(keeper: Npc, what: String, customer: Node3D, stock_vendor: String =
 	var player = main.player(seat) if is_instance_valid(main) else null
 	var bog_vendor:bool=BOG_RETAIL.authentic_actor(main,keeper,what) and BOG_RETAIL.near(main,customer,keeper.char_name)
 	var eligible:bool = is_instance_valid(customer) and customer is Pet and player != null and not player.leaving and player.pet == customer and customer.controlled and not customer.puppet and not customer.fainted and not customer.roster_dormant and customer.bubble_visit==null and keeper.visible and not keeper.hidden_for_player and (by_name.get(keeper.char_name)==keeper or bog_vendor) and keeper.is_inside_tree() and customer.is_inside_tree() and keeper.global_position.distance_to(customer.global_position)<=4.0 and main.is_playing()
-	if not eligible:return false
+	if not eligible or (item.has("power") and customer.has_node("SpicyJui")):return false
 	# Only the three original character performances are unmetered. All
 	# physical goods require an authentic catalog row, including B.
 	if status.is_empty() and (stock_vendor!="" or {"Alf":"song","Ralph":"insult","Walter":"flying"}.get(keeper.char_name,"")!=what):return false
@@ -905,7 +905,7 @@ func _process(dt: float) -> void:
 	seek_t = 1.0
 	_cop_berries()
 	for pu in get_tree().get_nodes_in_group("powerup"):
-		if not pu.visible or randf() > 0.35:
+		if not pu.visible or pu.kind=="spicy" or randf() > 0.35:
 			continue
 		var best: Npc = null; var bd := 9.0
 		for n in all:
@@ -930,7 +930,7 @@ func _cop_berries() -> void:
 	if cop.clock < float(cop.extra.get("route_next_confiscation", 0.0)):
 		return
 	for pu in get_tree().get_nodes_in_group("powerup"):
-		if not pu.visible or pu.falling >= 0.0 or pu.global_position.distance_to(cop.global_position) >= 6.0:
+		if not pu.visible or pu.kind=="spicy" or pu.falling >= 0.0 or pu.global_position.distance_to(cop.global_position) >= 6.0:
 			continue
 		var a := cop.global_position + Vector3.UP * 0.52
 		var b: Vector3 = pu.global_position + Vector3.UP * 0.33

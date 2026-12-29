@@ -3,7 +3,8 @@ extends SceneTree
 ## Rebuild from the native bodies only. Never sample a fitted or dressed instance.
 const OUT := "res://assets/models/folk/coat/"
 const TRAVELLERS := ["gomez","belton"]
-const COUNTS := {"alf":585,"cat_frantic":425,"ram":275,"gomez":385,"belton":235,"bear":530,"pom_eye":590,"general_pom_kai":305}
+const HEROES := ["stiffles","larry"]
+const COUNTS := {"stiffles":708,"larry":786,"alf":585,"cat_frantic":425,"ram":275,"gomez":385,"belton":235,"bear":530,"pom_eye":590,"general_pom_kai":305}
 var rng := RandomNumberGenerator.new()
 
 func _initialize() -> void:
@@ -11,6 +12,9 @@ func _initialize() -> void:
 		quit(2)
 		return
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
+	if "--heroes" in OS.get_cmdline_user_args():
+		quit(0 if bake("stiffles") and bake("larry") else 1)
+		return
 	if "--stage-alf" in OS.get_cmdline_user_args():
 		quit(0 if stage_alf() else 1)
 		return
@@ -241,6 +245,22 @@ func strongest(row: PackedFloat32Array) -> int:
 
 func allowed(key:String, p:Vector3, joint:String, color:Color)->bool:
 	var tail := joint.begins_with("tail")
+	if key=="stiffles":
+		# Sweep his chest, nape, flanks and tuft. Leave the entire horn,
+		# bell, eye region, lower jaw and hoof cuffs clear.
+		if color.g<.17 or color.b>color.r*1.04 or color.g>color.r*1.08:return false
+		if tail:return p.z<-.766
+		if joint=="neck":return p.y<.23 and p.z<.54
+		if joint in ["hips","chest"]:return p.y>-.38 and p.z>-.72
+		return joint.ends_with("_upper") and p.y>-.535
+	if key=="larry":
+		# White fleece only. Keep the scarf, can, pack, buckles and painted
+		# goggles intact, including the irregular edge of the leather straps.
+		if color.r<.51 or color.g<color.r*.8 or color.b<color.r*.68:return false
+		if tail:return p.z<-.57 and p.y>-.16
+		if joint=="neck":return p.y>.158 and p.y<.495 and p.z<.57
+		if joint in ["hips","chest"]:return p.y<-.21 and p.y>-.445
+		return joint.ends_with("_upper") and p.y>-.616
 	if key=="alf":
 		# Cream locks, never on the leather, peace sign, shades or wood.
 		if color.g<.46 or color.g<.76*color.r or color.b<.51*color.r or color.b>color.r: return false
@@ -290,15 +310,82 @@ func allowed(key:String, p:Vector3, joint:String, color:Color)->bool:
 		return p.y>.29 and not (p.z>.46 and absf(p.x)<.39 and p.y>.55)
 	return joint in ["head","ear.L","ear.R","ear_tip.L","ear_tip.R"] and (absf(p.x)>.19 or p.y<1.17)
 
+
+# Two independent food pockets in each hero's actual muzzle. Use a smooth
+# rest-space field so every duplicate at a UV seam gets the same delta.
+# The inverse transpose and forward derivative transport normals and tangents.
+func hero_cheeks(key: String, body: MeshInstance3D, names: PackedStringArray) -> bool:
+	var source := body.mesh as ArrayMesh
+	if source.get_blend_shape_count()!=0 or names.find("jaw")<0:return false
+	var goat := key=="stiffles"
+	var centers := [Vector3(-.191,.141,.636),Vector3(.139,.14,.61)] if goat else [Vector3(-.226,.432,.604),Vector3(.095,.428,.637)]
+	var radius := Vector3(.111,.121,.149) if goat else Vector3(.111,.085,.117)
+	var out := ArrayMesh.new()
+	out.blend_shape_mode = Mesh.BLEND_SHAPE_MODE_RELATIVE
+	out.add_blend_shape(&"JuiCheekMinusX")
+	out.add_blend_shape(&"JuiCheekPlusX")
+	var count := [0,0]
+	for si in source.get_surface_count():
+		var a := source.surface_get_arrays(si)
+		var v:PackedVector3Array=a[Mesh.ARRAY_VERTEX]
+		var shapes := []
+		for side in 2:
+			var morph := []
+			morph.resize(Mesh.ARRAY_MAX)
+			var offsets := PackedVector3Array()
+			var normals := PackedVector3Array()
+			var tangents := PackedFloat32Array()
+			offsets.resize(v.size())
+			if a[Mesh.ARRAY_NORMAL]!=null:normals.resize(v.size())
+			if a[Mesh.ARRAY_TANGENT]!=null:tangents.resize(v.size()*4)
+			var axis := Vector3(-1. if side==0 else 1.,.08,.19)*(.058 if goat else .046)
+			# Do not touch the eye sockets, mouth lining or Larry's neck insert.
+			if si==0:
+				for j in v.size():
+					var q:Vector3=(v[j]-centers[side])/radius
+					var r := 1.-q.length_squared()
+					if r<=0.:continue
+					count[side]+=1
+					var grad := -4.*r*q/radius
+					offsets[j]=axis*r*r
+					var n:Vector3=a[Mesh.ARRAY_NORMAL][j]
+					normals[j]=(n-grad*(axis.dot(n)/(1.+axis.dot(grad)))).normalized()-n
+					if not tangents.is_empty():
+						var tangents0:PackedFloat32Array=a[Mesh.ARRAY_TANGENT]
+						var t := Vector3(tangents0[4*j],tangents0[4*j+1],tangents0[4*j+2])
+						var delta := (t+axis*grad.dot(t)).normalized()-t
+						for k in 3:tangents[4*j+k]=delta[k]
+			morph[Mesh.ARRAY_VERTEX]=offsets
+			if not normals.is_empty():morph[Mesh.ARRAY_NORMAL]=normals
+			if not tangents.is_empty():morph[Mesh.ARRAY_TANGENT]=tangents
+			shapes.append(morph)
+		var lods := preload("res://scripts/muzzle_shapes.gd")._lods(source.get("_surfaces")[si].get("lods",[]),v.size())
+		var flags := Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS if a[Mesh.ARRAY_BONES].size()==8*v.size() else 0
+		out.add_surface_from_arrays(source.surface_get_primitive_type(si),a,shapes,lods,flags)
+		if out.get_surface_count()!=si+1:return false
+		out.surface_set_name(si,source.surface_get_name(si))
+	if mini(count[0],count[1])<20:return false
+	out.set_meta("bind_names",names)
+	out.set_meta("body_name",str(body.name))
+	out.set_meta("source_indices",source.surface_get_array_index_len(0))
+	print(key," independent cheek vertices ", count)
+	return ResourceSaver.save(out,OUT+key+"_hide.res",ResourceSaver.FLAG_COMPRESS)==OK
+
 func bake(key:String)->bool:
 	rng.seed=17293+int(COUNTS[key])
 	var file := key+".glb" if key in ["bear","ram","cat_frantic","alf"] or key in TRAVELLERS else "snow_enemies/"+key+"/"+key+".gltf"
-	var source = load("res://assets/models/folk/"+file).instantiate()
-	var body := source.find_children("*","MeshInstance3D",true,false)[0] as MeshInstance3D
+	var path := "res://assets/models/"+key+".glb" if key in HEROES else "res://assets/models/folk/"+file
+	var source = load(path).instantiate()
+	var body := source.find_children("Meshy_AI_*" if key in HEROES else "*","MeshInstance3D",true,false)[0] as MeshInstance3D
 	var mesh := body.mesh as ArrayMesh
 	var names := PackedStringArray()
 	for i in body.skin.get_bind_count(): names.append(body.skin.get_bind_name(i))
-	var pixels: Image = mesh.surface_get_material(0).albedo_texture.get_image()
+	if key in HEROES:
+		if not hero_cheeks(key,body,names):
+			source.free()
+			return false
+		mesh = load(OUT+key+"_hide.res") as ArrayMesh
+	var pixels: Image = body.mesh.surface_get_material(0).albedo_texture.get_image()
 	if pixels.is_compressed() and pixels.decompress()!=OK: return false
 	if key in ["bear","ram","cat_frantic","alf"] or key in TRAVELLERS: mesh = load(OUT+key+"_hide.res") as ArrayMesh
 	var a := mesh.surface_get_arrays(0)
@@ -325,6 +412,7 @@ func bake(key:String)->bool:
 		var other: Array = load(OUT+"alf_playing_hide.res").surface_get_arrays(0)
 		for j in other[Mesh.ARRAY_VERTEX].size():
 			common[other[Mesh.ARRAY_VERTEX][j]]=j
+	if key in HEROES:cell=.026 if key=="stiffles" else .024
 	if key=="cat_frantic":cell=.014
 	if key=="ram":cell=.009
 	if key in TRAVELLERS:cell=.013 if key=="gomez" else .011
@@ -357,6 +445,13 @@ func bake(key:String)->bool:
 		var length:=cell*rng.randf_range(1.22,2.24)
 		var sweep:=Vector3(signf(p[i].x)*.38,-1.,-.55)
 		if joint.begins_with("tail"):sweep=Vector3(.16,.75,-.4)
+		if key in HEROES:
+			length*=.85 if key=="larry" else .72
+			if joint=="neck":sweep=Vector3(signf(p[i].x)*.12,-1.,.29)
+			if joint.ends_with("_upper"):sweep=Vector3(.1,-1.,-.22)
+			if joint=="tail":sweep=Vector3(0.,.18,-1.)
+			if joint in ["chest","hips"]:sweep=Vector3(.0,-.61,-.94)
+			if sweep.slide(out).length_squared()<.01:sweep=Vector3.RIGHT
 		if key=="cat_frantic":
 			length*=.90 if joint.begins_with("tail") else .58
 			if joint=="head":sweep=Vector3(signf(p[i].x-.043),-.42,-.77)
@@ -416,7 +511,7 @@ func bake(key:String)->bool:
 	var half := PackedInt32Array()
 	for j in range(0,faces.size(),18): half.append_array(faces.slice(j,j+9))
 	var lods := {.012:half}
-	if key in TRAVELLERS or key in ["ram","cat_frantic","alf"]:
+	if key in HEROES or key in TRAVELLERS or key in ["ram","cat_frantic","alf"]:
 		# Narrow to a single tapered blade on every other root before
 		# the distance cutoff. Keep the original animated tips.
 		var far := PackedInt32Array()

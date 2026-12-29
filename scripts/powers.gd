@@ -29,6 +29,7 @@ const FIGHT_BACK := ["Oh, it's ON!", "You want some?!", "That's it!", "Come here
 
 ## Give [who] (a Pet or an Npc) a power.
 static func grant(who: Node3D, kind: String, main = null) -> void:
+	if who.has_node("SpicyJui") or kind not in KINDS:return
 	end(who)
 	who.power = kind
 	who.power_until = who.power_t + TIME[kind]

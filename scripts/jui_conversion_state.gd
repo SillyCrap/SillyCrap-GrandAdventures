@@ -2,8 +2,8 @@ extends RefCounted
 ## Seat-owned persistent plain berries, dungeon-earned conversion components,
 ## and crafted consumables. Wild power pickups never call the minting methods.
 const COST := 10
-const KINDS := ["honey", "gloves", "giant"]
-const LABELS := {"honey":"Honey Rush","gloves":"Boxing Gloves","giant":"Giant Mode"}
+const KINDS := ["honey", "gloves", "giant", "spicy"]
+const LABELS := {"honey":"Honey Rush","gloves":"Boxing Gloves","giant":"Giant Mode","spicy":"Spicy Jui Jui"}
 const MAX_SEATS := 5
 const MAX_COUNT := 99999
 const TOOLS := preload("res://scripts/dungeons/dungeon_tool_catalog.gd")
@@ -138,7 +138,7 @@ func _rebuild_parts(r:Dictionary)->void:
 ## Legacy compatibility only, no gameplay producer calls this. Never create
 ## a real tool's recipe here; approved recipes are earned via delivery.
 func award_part(slot: int, dungeon_id: String, kind: String) -> bool:
-	if not valid_slot(slot) or not valid_source(dungeon_id) or kind not in KINDS:return false
+	if kind=="spicy" or not valid_slot(slot) or not valid_source(dungeon_id) or kind not in KINDS:return false
 	for tool:String in TOOLS.TOOLS:
 		if TOOLS.dungeon_for(tool)==dungeon_id:return false
 	var r := row(slot)
@@ -205,7 +205,7 @@ func restore_row(slot: int, data: Variant) -> void:
 		var canonical:=false
 		for tool:String in TOOLS.TOOLS:
 			if TOOLS.dungeon_for(tool)==id:canonical=true;break
-		if canonical and r.parts.get(kind)!=id:continue
+		if (canonical or kind=="spicy") and r.parts.get(kind)!=id:continue
 		if not canonical and (r.parts.has(kind) or id in r.parts.values()):continue
 		r.parts[kind]=id
 		if charges is Dictionary:

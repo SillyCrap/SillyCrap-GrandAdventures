@@ -101,7 +101,7 @@ func _actor(main,name_:String):
 func _consume_fx(main,row:Array)->void:
 	var actor=_actor(main,row[11])
 	if not is_instance_valid(actor):return
-	if row[12]!="stored" and actor.has_method("chew"):actor.chew()
+	if row[12]!="stored" and not (row[12]=="plain" and actor is Pet) and actor.has_method("chew"):actor.chew(true)
 	if row[12] in ["plain","stored"]:Anime.emote(actor,"hearts",1.)
 	elif row[12] in ["honey","gloves","giant"]:Anime.emote(actor,"sparkle")
 	if actor is Pet:Sfx.play("pop",row[2],0.,.8,.3)

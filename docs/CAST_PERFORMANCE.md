@@ -175,3 +175,26 @@ done
 ```
 
 Review the instrument draw, color and depth against bright snow with both game renderers. Check distant NPC streaming, close rear camera views and simultaneous seats on hardware. Headless checks cover motion, placement and state changes. They cannot verify final shading or live network presentation.
+
+## Eating and Spicy Jui Jui · Dec 29, 2026
+
+A plain berry goes into the pouch. When a character actually eats, FacePose catches the fruit, chews with alternating cheek movement and swallows. The 13 playable rigs have individual timings and mouth, eye and steam positions in `scripts/visual/jui_acting.gd`. Cheeks uses the existing lower bill blend shape, Walter uses his articulated beak, and Super Slug's tears follow the eye stalks. The fruit prop is collision-free.
+
+Spicy is one of four equally weighted outcomes inside the existing 30% wild power roll in offline play. The orange shimmer marks it. Aim with the usual camera when the ring appears, 0.73 seconds after the bite starts. Press X to spit early or wait 1.70 seconds for the automatic shot. The hips dip and the feet patter in place, with diagonal pairs on four-legged rigs. Jump and flight remain available. The seed travels up to 28 metres from the animated mouth, with a narrow swept sphere and no target selection. A wall, a miss or a raised frontal guard can stop the hit. Only ordinary Pom-Eye and General Pom-Kai actors in their own active road or dungeon encounters accept contacts. Boss and Tarot rules stay separate.
+
+Wild Spicy fruit never adds a charge. The Doc route supports saving and equipping the kind after delivery of an approved tool and conversion of ten ordinary berries. No such tool has been assigned yet. LAN sessions keep the original wild powers until the host has an authenticated camera aim for each guest. A blocked use leaves the pickup or charge intact.
+
+Run `godot --headless --fixed-fps 60 -s tests/spicy_jui_qa.gd` and repeat with `LIGHT_WORLD=1`. The test measures actual ankle or hoof lift in the final skeleton pose, checks two simultaneous local views, and fires at live collision bodies with controlled positions. The elevated target is an ordinary Pom-Eye held above the floor. The recipe mapping exists only inside the test.
+
+Stiffles and Larry now load fitted skin meshes with independent cheek shapes. Their original neutral vertices, UVs, material slots, jaw joints, props, colliders and detail levels are preserved. The new coats have 708 and 786 skinned tufts respectively, with two distance reductions. A spring drives bristling through the heat reaction and releases on cancellation. All 26 eye patches follow the weights of their own curved eye surfaces. The effect fades per actor. Ears, wings, hands, tails or stalks accent the bite and recoil according to the rig.
+
+Run `godot --headless --fixed-fps 60 -s tests/jui_contact_qa.gd` to check the final weighted soles, cheek shapes, coat response and eye binding. The stationary shuffle test uses a flat floor and a fixed view. It covers all 36 feet, including Granny Ram's weighted hooves and the separate surface on Casey's repaired foot. The support limits are 8 mm of vertical error at the sole and 3 mm of horizontal ankle drift. The guard fixture in `tests/cast_performance_qa.gd` now checks a real planted guard after recovery. A surviving hit primes the counter without raising a false block.
+
+To regenerate from the original models in an imported Godot 4.8 project, run both commands in order.
+
+```sh
+godot --headless -s tools/rig/bake_battle_coats.gd -- --write --heroes
+godot --headless -s tools/rig/bake_jui_eyes.gd -- --write
+```
+
+Headless tests cover rig motion and gameplay in isolated scenes. Review the final lighting, fur and eye materials in both game renderers on hardware, including split-screen views.

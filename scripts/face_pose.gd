@@ -1,6 +1,19 @@
 extends SkeletonModifier3D
 ## Additive facial acting; leaves locomotion, collision, and shared clips alone.
 
+const Acting := preload("res://scripts/visual/jui_acting.gd")
+const Bite := preload("res://scripts/visual/jui_bite.gd")
+var snack: Bite
+var materials: SkeletonModifier3D
+var cheeks: MeshInstance3D
+var dancing_feet: Array[Vector3i] = []
+var bill: MeshInstance3D
+var heat_clock := 0.
+var spit_at := INF
+var aim_pitch := 0.
+var aim_yaw := 0.
+var foot_beat := 0.
+
 const MUZZLES = preload("res://scripts/muzzle_shapes.gd")
 var head := -1
 var jaw := -1
@@ -39,7 +52,17 @@ static func on_model(model: Node3D, offset: float, key := "", actor: Node3D = nu
 	var pose := (load("res://scripts/face_pose.gd") as Script).new() as SkeletonModifier3D
 	pose.name = "FacePose"
 	pose.head = sk.find_bone("head")
+	pose.materials = sk.get_node_or_null("CastMaterials")
+	if pose.materials and pose.materials.cheeks:
+		pose.cheeks = pose.materials.body
 	pose.jaw = sk.find_bone("jaw")
+	if key=="cheeks":
+		for part: MeshInstance3D in model.find_children("Meshy_AI_Cheeks*","MeshInstance3D",true,false):
+			if part.find_blend_shape_by_name(&"CheeksShout")>=0:
+				pose.bill=part
+				break
+	if key == "casey" and sk.find_bone("casey_playable_jaw")>=0:
+		pose.jaw=sk.find_bone("casey_playable_jaw")
 	if key == "alf" and sk.has_node("CastMaterials"):
 		pose.jaw = sk.find_bone("alf_jaw")
 	if key == "carl" and sk.find_bone("carl_wing.L") >= 0:
@@ -118,8 +141,96 @@ func voice_beat(duration: float, whole_line: bool) -> void:
 		speech_length = maxf(speech_length, minf(speech_age + voice_length, 2.7))
 
 
-func chew() -> void:
-	_action("chew", 1.38)
+func chew(fruit := false, spicy := false) -> void:
+	if action=="spicy":return
+	_action("spicy" if spicy else "chew",Acting.END)
+	if not fruit or not Acting.PROFILES.has(character):return
+	if snack==null:
+		snack=Bite.new()
+		snack.prepare(get_skeleton(),character,self)
+	if spicy and dancing_feet.is_empty():
+		dancing_feet=Acting.legs_for(get_skeleton())
+	snack.begin(spicy)
+	heat_clock=0.
+	spit_at=INF
+	aim_pitch=0.
+	if spicy:aim_yaw=atan2(owner_actor.facing.x,owner_actor.facing.z)
+
+
+func stop_spicy() -> void:
+	if action!="spicy":return
+	_apply_mouth(0.,0.,0.)
+	_reset_food()
+	action=""
+	action_length=0.
+	foot_beat=0.
+	if snack:snack.finish()
+
+
+# Fast catch, staggered chews with the weight alternating from cheek
+# to cheek, then a gulp. Hold the pit in the cheek throughout aiming.
+func _taste(a: float) -> Vector4:
+	var profile: Array=Acting.PROFILES.get(character,[])
+	var count: int=profile[6] if not profile.is_empty() else 3
+	var cycle := clampf((a-Acting.BITE)/.74,0.,1.)*count
+	var bite := Acting.beat(a,.015,.226,.36)
+	var munch := sin(PI*cycle)
+	var cheek := sin(PI*cycle-.3)*smoothstep(.23,.36,a)*(1.-smoothstep(.96,1.15,a))
+	# Hold the pit through the aim and recoil. An early shot must never
+	# restart the plain chewing loop or trigger a second swallow.
+	var gulp := 0. if action=="spicy" else Acting.beat(a,1.01,Acting.SWALLOW,1.32)
+	if action=="spicy":
+		var close := 1.-smoothstep(.49,Acting.AIM,a)
+		munch*=close
+		cheek*=close
+	var pitch := .117*Acting.beat(a,0.,.12,.25)-.15*bite+.059*munch*munch-.125*gulp
+	var roll := .064*cheek+.044*gulp
+	var amount := .08+.87*bite+.64*munch*munch
+	if action=="spicy":
+		var release := a-spit_at
+		var aim := smoothstep(.49,Acting.AIM,a)*(1.-smoothstep(-.12,0.,release))
+		var heat := Acting.beat(a,.28,.47,.74)
+		var blast := Acting.beat(release,-.055,.038,.18)
+		var kick := Acting.beat(release,0.,.077,.32)
+		var strength := smoothstep(Acting.AIM,Acting.AIM+.1,a)*(1.-smoothstep(-.1,.015,release))
+		foot_beat=0.
+		if strength>0. and owner_actor is CharacterBody3D and owner_actor.is_on_floor():
+			foot_beat=Acting.shuffle(get_skeleton(),dancing_feet,character,a,strength)
+		amount=lerpf(amount,.13+.026*sin(a*22.),aim)+.79*blast+.26*heat
+		var track:=smoothstep(.49,Acting.AIM,a)*(1.-smoothstep(.045,.26,release))
+		pitch=lerpf(pitch,-aim_pitch+.052*absf(foot_beat),track)-.205*heat-.22*kick+.08*blast
+		roll=roll*(1.-aim)+.075*foot_beat+.09*heat
+		cheek=lerpf(cheek,.52,aim)*(1.-smoothstep(-.02,.07,release))
+		if snack:
+			snack.release=release
+			snack.age=a
+	elif snack:
+		snack.age=a
+	var pressure := 0.
+	if action=="spicy":
+		pressure = smoothstep(.42,.66,a)*(1.-smoothstep(-.01,.065,a-spit_at))
+		if materials:
+			materials.heat = maxf(Acting.beat(a,.29,.46,.81),.64*pressure+.15*absf(foot_beat))
+	if cheeks:
+		# These are relative shapes on the original skin. No widening of
+		# horns, glasses, tongue, eyes, or their attachment positions.
+		var load_up := .22*bite+.14*munch*munch
+		cheeks.set_blend_shape_value(0,clampf(load_up+.68*maxf(0.,-cheek)+.77*pressure,0.,1.))
+		cheeks.set_blend_shape_value(1,clampf(load_up+.68*maxf(0.,cheek)+.63*pressure,0.,1.))
+		return Vector4(clampf(amount,0.,1.),pitch,roll,cheek*.067)
+	var puff := .044*absf(cheek)+.025*gulp
+	puff+=.071*pressure
+	var sk := get_skeleton()
+	sk.set_bone_pose_scale(head,sk.get_bone_pose_scale(head)*Vector3(1.+puff,1.-puff*.39,1.+puff*.21))
+	return Vector4(clampf(amount,0.,1.),pitch,roll,cheek*.067)
+
+
+func _reset_food() -> void:
+	if cheeks:
+		cheeks.set_blend_shape_value(0,0.)
+		cheeks.set_blend_shape_value(1,0.)
+	if materials:materials.heat=0.
+	foot_beat=0.
 
 
 func puff() -> void:
@@ -127,6 +238,9 @@ func puff() -> void:
 
 
 func _action(kind: String, duration: float) -> void:
+	if action=="spicy":return
+	if action=="chew":_reset_food()
+	if snack and snack.visible:snack.finish()
 	active = true
 	action = kind
 	action_age = 0.0
@@ -158,7 +272,14 @@ func _process_modification_with_delta(dt: float) -> void:
 	else:
 		speech_age += dt
 		voice_age += dt
-		action_age += dt
+		action_age = heat_clock if action=="spicy" else action_age+dt
+		if action=="spicy":action_length=minf(spit_at,Acting.FIRE)+Acting.RECOVER
+		if action_age>=action_length:
+			if snack and snack.visible:snack.finish()
+			if action=="chew":
+				_reset_food()
+				if bill and not _protected():bill.set_blend_shape_value(0,0.)
+				action=""
 		var t := speech_age
 		var requested := 0.0
 		var weight := 0.0
@@ -166,12 +287,16 @@ func _process_modification_with_delta(dt: float) -> void:
 		if action_age < action_length:
 			var a := action_age
 			weight = smoothstep(0.0, 0.13, a) * (1.0 - smoothstep(action_length - 0.33, action_length, a))
-			if action == "chew":
-				var rhythm := sin(a * TAU * (2.4 if character == "larry" else 2.05))
-				requested = 0.17 + 0.61 * pow(0.5 + 0.5 * rhythm, 1.55)
-				side = rhythm * 0.063
-				pitch = 0.031 * rhythm * weight
-				roll = 0.023 * sin(a * TAU * 1.05) * weight
+			if action=="chew" or action=="spicy":
+				if not _protected():
+					var acting := _taste(a)
+					requested=acting.x
+					pitch=acting.y*weight
+					roll=acting.z*weight
+					side=acting.w
+				else:
+					_reset_food()
+					if snack and snack.visible:snack.finish()
 			else:
 				var draw := smoothstep(0.06, 0.43, a) * (1.0 - smoothstep(0.67, 0.96, a))
 				var exhale := smoothstep(0.64, 0.81, a) * (1.0 - smoothstep(0.99, 1.25, a))
@@ -210,6 +335,8 @@ func _process_modification_with_delta(dt: float) -> void:
 
 func _apply_mouth(amount: float, weight: float, side: float) -> void:
 	mouth_amount = amount * weight
+	if bill and action in ["chew","spicy"] and not _protected():
+		bill.set_blend_shape_value(0,mouth_amount)
 	if muzzle and muzzle.mesh == muzzle_mesh:
 		muzzle.set_blend_shape_value(0, mouth_amount)
 	if carl_bouquet_muzzle and carl_bouquet_muzzle.mesh == carl_bouquet_mesh:
@@ -218,7 +345,16 @@ func _apply_mouth(amount: float, weight: float, side: float) -> void:
 		return
 	var sk := get_skeleton()
 	var opening := .009 + amount * .131 if character == "carl" else .028 + amount * .27
+	# The two heroes and Chef were sculpted mid-grin. Close toward
+	# the upper teeth on contact and let the tongue follow the hinge.
+	if action in ["chew","spicy"]:
+		match character:
+			"stiffles":opening=lerpf(-.46,.19,amount)
+			"larry":opening=lerpf(-.16,.21,amount)
+			"cat_frantic":opening=lerpf(-.15,.33,amount)
 	var target := jaw_rest * Quaternion(Vector3.RIGHT, opening) * Quaternion(Vector3.FORWARD, side)
+	if character=="casey":
+		target = jaw_rest * Quaternion(Vector3.RIGHT,.095*amount)
 	if character == "alf":
 		# Alf's hinge is in the head bind frame. Leave the glasses
 		# where they are and turn just the lower lip away from the roll.
@@ -239,6 +375,8 @@ func _protected() -> bool:
 		var a: AnimationPlayer = owner_actor.get("anim")
 		if a and a.current_animation in ["sleep", "yawn", "eat", "headbutt", "spit", "shout", "sneeze"]:
 			return true
+	if character=="super_slug" and "model" in owner_actor and is_instance_valid(owner_actor.model) and owner_actor.model.get("swig")!=null and owner_actor.model.swig>0.:return true
+	if character=="cheeks" and owner_actor.get("anim") and owner_actor.anim.current_animation in ["moves/wing_clap","act","special","chick_rally"]:return true
 	if character == "alf" and owner_actor.get("guitar_visual") and owner_actor.get("guitar_visual").play_weight > 0.001:
 		return true
 	if character == "casey":

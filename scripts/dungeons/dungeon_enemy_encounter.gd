@@ -386,6 +386,13 @@ func handle_fall(p:Node3D,authored_hazard:bool=false)->bool:
  # combat death pending rather than silently puzzle-teleporting the actor.
  _knockout(p,Vector3.ZERO,false)
  return true
+func accept_player_seed(actor:Node3D,shot:Node)->bool:
+ if not is_instance_valid(shot) or shot.get_script()!=preload("res://scripts/spicy_jui.gd"):return false
+ var source:Node3D=shot.pet
+ if not _belongs(actor) or not _eligible(source) or not _seen(actor,source) or not _point(_arena_for(actor),source.global_position):return false
+ if not shot.claim(actor,self) or not actor.take_seed(source,shot.direction):return false
+ if actor.life<=0:defeated[_index(actor)]=true;revision+=1
+ return true
 func accept_player_ram(actor:Node3D,source:Node3D,direction:Vector3,force:float,epoch:int)->bool:
  if not _belongs(actor) or not _eligible(source) or not _seen(actor,source) or not _point(_arena_for(actor),source.global_position) or actor.emerge_left>0. or actor.burrow_left>0. or force<.9 or epoch<=0:return false
  var d:=actor.global_position-source.global_position

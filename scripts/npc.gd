@@ -525,10 +525,10 @@ func _face_voice(seconds: float, one_line: bool) -> void:
 		pose.voice_beat(seconds, one_line)
 
 
-func chew() -> void:
+func chew(fruit := false) -> void:
 	var pose := _current_face()
 	if pose:
-		pose.chew()
+		pose.chew(fruit)
 
 
 ## Footprints: everyone walking about presses the snow down (and the big ones press harder).
@@ -1584,7 +1584,7 @@ func _berry_games() -> Vector3:
 	if clock > extra.get("run_until", 0.0):                              # the chase is over: whoever has it eats it
 		if extra.has("berry"):
 			say(Folk.pick(["*munch munch*", "Mmm. Worth it.", "*smug chewing*"]))
-			chew()
+			chew(true)
 		_end_berry_games(other)
 		return Vector3.ZERO
 	if extra.has("chase"):                                               # after the one with the berry

@@ -197,7 +197,34 @@ func check_fighter(a, source, large: bool) -> void:
 	check(not a.take_ram(source,Vector3.BACK,1) and hp==a.life+1,label+" one damage per contact")
 	a.clock += .65
 	a._play("idle")
-	check(fx.phase=="guard",label+" braces after hit")
+	# A surviving hit primes a counter. Only a real, planted defensive
+	# action shows the guard, otherwise a player would see a false block.
+	check(fx.phase=="idle" and a._can_answer() and not a.is_guarding(),label+" recovery keeps counter without false guard")
+	a.clock += .50
+	var pad := StaticBody3D.new()
+	var col := CollisionShape3D.new()
+	var tile := BoxShape3D.new()
+	tile.size=Vector3(10.,1.,10.)
+	col.shape=tile
+	pad.add_child(col)
+	pad.position=Vector3(30.,-.5,0.)
+	stage.add_child(pad)
+	a.disable_mode=CollisionObject3D.DISABLE_MODE_KEEP_ACTIVE
+	a.global_position=Vector3(30.,.035,0.)
+	a.mesh_root.rotation.y=0.
+	var old_pos: Vector3=source.global_position
+	source.global_position=a.global_position+Vector3.BACK*1.5
+	await physics_frame
+	await physics_frame
+	a.velocity=Vector3.DOWN*4.
+	a.move_and_slide()
+	a.apply_floor_snap()
+	check(a.is_on_floor() and not a._begin_guard(source,2,Vector3.FORWARD),label+" grounded, no rear guard")
+	check(a._begin_guard(source,2,Vector3.BACK) and fx.phase=="guard" and a.is_guarding(),label+" braces for incoming contact")
+	a.clock+=a.GUARD_LEAD+.01
+	check(a._guard_blocks(source,Vector3.FORWARD,2) and not a._guard_blocks(source,Vector3.RIGHT,2),label+" real guard direction")
+	source.global_position=old_pos
+	pad.queue_free()
 	var joint := "hand.L" if large else "claw.L"
 	sample(a,"idle",.2)
 	var rest := bone(a,joint)
@@ -206,7 +233,7 @@ func check_fighter(a, source, large: bool) -> void:
 	sample(a,"idle",.2,driver,16)
 	check(not rest.is_equal_approx(bone(a,joint)),label+" actual defensive pose")
 	if large:check(staff.is_equal_approx(bone(a,"staff")),"guard preserves staff contact")
-	a.clock += .6
+	a.clock += a.GUARD_HOLD+a.GUARD_RECOVER
 	if large:a._begin_staff_swing(Vector3.BACK)
 	else:a._eye_begin_attack(Vector3.BACK)
 	check(fx.phase=="counter" and not a._can_answer(),label+" counter consumed by real strike")
@@ -257,7 +284,7 @@ func run() -> void:
 	for large in [false,true]:
 		var enemy = fighter(large)
 		check_materials(enemy,"general_pom_kai" if large else "pom_eye")
-		check_fighter(enemy,ralph,large)
+		await check_fighter(enemy,ralph,large)
 	stage.queue_free()
 	await process_frame
 	print("CAST PERFORMANCE QA ",checks-failures,"/",checks)

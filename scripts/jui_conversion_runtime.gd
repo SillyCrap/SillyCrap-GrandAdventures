@@ -1,6 +1,7 @@
 extends RefCounted
 ## Only host-owned live player actors can convert/equip/use. Doc's existing
 ## authentic mansion actor is the interaction anchor; his visual/AI is untouched.
+const SPICY := preload("res://scripts/spicy_jui.gd")
 const STATE := preload("res://scripts/jui_conversion_state.gd")
 const PLAN := preload("res://scripts/rider_waite_guide_plan.gd")
 const MARTY_STATE := preload("res://scripts/story/marty_disturbance_state.gd")
@@ -109,7 +110,15 @@ static func request(main,g,slot:int,kind:String,action:String)->String:
 		if kind not in STATE.KINDS:return "unavailable"
 		return "ok" if g.jui_conversions.equip(slot,kind) else "no_charge"
 	if kind!="" or p.menu_input_blocked or p.power!="" or (main.has_method("ferry_input_blocked") and main.ferry_input_blocked(slot)):return "busy"
+	if p.has_node("SpicyJui"):return "busy"
+	if r.equipped=="spicy":
+		if not r.parts.has("spicy") or r.converted.get("spicy",0)<=0:return "no_charge"
+		if not SPICY.start(p,main):return "busy"
+		if g.jui_conversions.spend_equipped(slot)=="spicy":return "ok"
+		p.get_node("SpicyJui").cancel()
+		return "no_charge"
 	var consumed:String=g.jui_conversions.spend_equipped(slot)
 	if consumed.is_empty():return "no_charge"
+	p.chew(true)
 	Powers.grant(p,consumed,main)
 	return "ok"

@@ -17,6 +17,10 @@ var _cloth_v := Vector2.ZERO
 var _fur := Vector3.ZERO
 var _fur_v := Vector3.ZERO
 var _last_impact := ""
+# Set only by the actor's own face controller. Use a spring target so
+# long aim windows do not inject the same impact every rendered frame.
+var heat := 0.
+var cheeks := false
 
 
 static func _matches(mesh: ArrayMesh, part: MeshInstance3D) -> bool:
@@ -34,7 +38,7 @@ static func _matches(mesh: ArrayMesh, part: MeshInstance3D) -> bool:
 
 
 static func install(model: Node3D, owner_actor: CharacterBody3D, species: String) -> bool:
-	if species not in ["ralph","bear","alf","gomez","belton","ram","cat_frantic","pom_eye","general_pom_kai"]:
+	if species not in ["stiffles","larry","ralph","bear","alf","gomez","belton","ram","cat_frantic","pom_eye","general_pom_kai"]:
 		return false
 	var rigs := model.find_children("*","Skeleton3D",true,false)
 	if rigs.size()!=1: return false
@@ -42,7 +46,7 @@ static func install(model: Node3D, owner_actor: CharacterBody3D, species: String
 	if sk.has_node("CastMaterials"):return true
 	var hide_mesh: ArrayMesh
 	var fur_mesh: ArrayMesh
-	if species in ["ralph","bear","alf","gomez","belton","ram","cat_frantic"]:
+	if species in ["stiffles","larry","ralph","bear","alf","gomez","belton","ram","cat_frantic"]:
 		hide_mesh = load(DIR+species+"_hide.res") as ArrayMesh
 	if species!="ralph":
 		fur_mesh = load(DIR+species+"_coat.res") as ArrayMesh
@@ -54,8 +58,12 @@ static func install(model: Node3D, owner_actor: CharacterBody3D, species: String
 	driver.name = "CastMaterials"
 	driver.actor = owner_actor
 	driver.key = species
+	driver.cheeks = species in ["stiffles","larry"]
 	driver.chest = sk.find_bone("body" if species=="pom_eye" else "chest")
 	if hide_mesh:
+		if hide_mesh.get_surface_count()!=part.mesh.get_surface_count():
+			driver.free()
+			return false
 		# Assign common source materials before wardrobe, seat tint and
 		# emission overrides. No costume is ever copied between instances.
 		for i in hide_mesh.get_surface_count():
@@ -95,6 +103,7 @@ func _reset() -> void:
 	_last_speed = Vector3.ZERO
 	_last_anchor = Vector3.INF
 	_last_impact = ""
+	heat = 0.
 	_write()
 
 
@@ -103,8 +112,9 @@ func _reset() -> void:
 func step(dt: float, flow: Vector3, kick: Vector3, yaw_rate: float, hit: float) -> void:
 	var side := clampf(flow.x*.14 - yaw_rate*.085,-1.,1.)
 	var lift := clampf(maxf(0.,-flow.z)*.10 + absf(flow.y)*.105 + absf(yaw_rate)*.025,0.,.88)
-	var cloth_goal := Vector2(side, lift)
+	var cloth_goal := Vector2(side, maxf(lift,heat*.48))
 	var fur_goal := Vector3(minf(.55,absf(flow.y)*.081),clampf(-flow.z*.16,-.42,1.),side)
+	fur_goal.x = maxf(fur_goal.x,heat)
 	_cloth_v += Vector2(-kick.x*1.26,absf(kick.y)*1.34+absf(kick.z)*.57+hit*6.)
 	_fur_v += Vector3(absf(kick.y)*1.76+hit*14.,kick.z*1.65,-kick.x*1.75)
 	var steps := maxi(1,ceili(dt*120.))
@@ -121,7 +131,7 @@ func step(dt: float, flow: Vector3, kick: Vector3, yaw_rate: float, hit: float) 
 
 
 func _write() -> void:
-	if is_instance_valid(body):
+	if is_instance_valid(body) and not cheeks:
 		body.set_blend_shape_value(0,_cloth.x)
 		body.set_blend_shape_value(1,_cloth.y)
 	if is_instance_valid(coat):

@@ -489,9 +489,9 @@ func _tick_contest(id:String)->void:
 		var slots:Array=group.occupants.keys();slots.sort()
 		for slot in slots:
 			var player:Node3D=group.occupants[slot]
-			if not is_local_player(player) or not _enemy_seen_by_remote(actor,player) or not _physically_present(player,id,true) or player.power==kind or not _berry_contact(player,at):continue
+			if not is_local_player(player) or not _enemy_seen_by_remote(actor,player) or not _physically_present(player,id,true) or player.has_node("SpicyJui") or player.power==kind or not _berry_contact(player,at):continue
 			actor.clear_contest()
-			player.chew()
+			player.chew(true)
 			Powers.grant(player,kind,main)
 			return
 		if actor.emerge_left<=0. and actor.burrow_left<=0. and not actor.is_stomp_stunned() and actor.clock>=actor.contest_interrupted_until and actor.clock>=actor.stagger_until and actor.windup_until<=0. and not actor._roll_live() and not actor._staff_live() and _berry_contact(actor,at):
@@ -626,6 +626,20 @@ func _scale_pack(id: String) -> void:
 	for actor in group.pack:
 		if is_instance_valid(actor) and actor.life > 0:
 			actor.set_roster_size(n)
+
+## Unlike a ram, range and line of fire come from the seed's swept contact.
+func accept_player_seed(actor:Node3D,shot:Node) -> bool:
+	if not is_instance_valid(shot) or shot.get_script()!=preload("res://scripts/spicy_jui.gd"):return false
+	var id:String=actor.zone_id
+	var source:Node3D=shot.pet
+	if shot.main!=main or not _belongs(actor,id) or not is_local_player(source):return false
+	if not _enemy_seen_by_remote(actor,source) or zones[id].occupants.get(_seat(source))!=source:return false
+	if not _physically_present(source,id,true) or not shot.claim(actor,self):return false
+	_scale_pack(id)
+	if not actor.take_seed(source,shot.direction):return false
+	if actor.life<=0:actor_defeated(actor)
+	return true
+
 
 func accept_player_ram(actor: Node3D, source: Node3D, direction: Vector3, force: float, epoch: int) -> bool:
 	var id: String = actor.zone_id
