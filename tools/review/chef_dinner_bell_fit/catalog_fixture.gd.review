@@ -1,0 +1,4 @@
+extends RefCounted
+const DIR="res://assets/models/cosmetics/"
+const CATALOG={"lantern_chef_dinner_bell":{"character":"cat_frantic","slot":"neck","fit":[["chef_lantern_dinner_bell.glb","chest",Vector3(.175,.435,.205)]]},"lantern_pass_chef_spice_rack":{"character":"cat_frantic","slot":"waist","fit":[["chef_lantern_pass_spice_rack.glb","hips",Vector3(.024,.272,.312)]]}}
+static func visual_ids(_a,_b)->Array:return []

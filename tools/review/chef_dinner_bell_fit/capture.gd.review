@@ -1,0 +1,88 @@
+extends Node
+const WEAR=preload("res://scripts/cosmetic_wearable.gd")
+const GAIT=preload("res://scripts/visual/chef_gait.gd")
+const HERO=preload("res://review/hero_adapter.gd")
+const ID="lantern_chef_dinner_bell"
+const FIT=Vector3(.175,.435,.205)
+var fails:=0
+var checks:=0
+func _ready()->void:_run.call_deferred()
+func check(ok:bool,msg:String)->void:
+	checks+=1;fails+=0 if ok else 1;print("PASS " if ok else "FAIL ",msg)
+func _run()->void:
+	var world:=Node3D.new();get_tree().root.add_child(world)
+	var env:=Environment.new();env.background_mode=Environment.BG_COLOR;env.background_color=Color("#26323a");env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR;env.ambient_light_color=Color("#e0d8cf");env.ambient_light_energy=.62
+	var w:=WorldEnvironment.new();w.environment=env;world.add_child(w)
+	var sun:=DirectionalLight3D.new();sun.rotation_degrees=Vector3(-35,-30,0);sun.light_energy=1.35;world.add_child(sun)
+	var key:=OmniLight3D.new();key.position=Vector3(-1.5,1.7,2.2);key.omni_range=7.;key.light_energy=1.8;key.light_color=Color("#ffe4c0");world.add_child(key)
+	var fill:=OmniLight3D.new();fill.position=Vector3(1.5,1.1,1.2);fill.omni_range=5.;fill.light_energy=.9;fill.light_color=Color("#bcd5ef");world.add_child(fill)
+	var camera:=Camera3D.new();world.add_child(camera);camera.make_current();camera.fov=34.
+	var actor=HERO.new();world.add_child(actor)
+	if not actor.load_exact("cat_frantic"):push_error("Exact Chef import failed");get_tree().quit(1);return
+	await get_tree().process_frame
+	var sk:Skeleton3D=actor._find_skeleton(actor.model);sk.reset_bone_poses()
+	check(sk.find_bone("chest")>=0,"exact native Chef chest")
+	var ap:AnimationPlayer=actor.model.find_children("*","AnimationPlayer",true,false)[0]
+	GAIT.apply(ap)
+	var moves=load("res://animations/moves/cat_frantic.res")
+	if moves is AnimationLibrary:ap.add_animation_library("moves",moves)
+	check(ap.has_animation("moves/honey_slap"),"actual native Honey Slap library present")
+	var wear=WEAR.new()
+	check(wear.mount(actor,ID),"actual production wearable mount")
+	if wear._mounts.is_empty():get_tree().quit(1);return
+	check(wear.mount(actor,"lantern_pass_chef_spice_rack"),"separate waist Spice Rack can equip concurrently")
+	check(wear._mounts.size()==2 and wear._mounts[1].bone_idx==sk.find_bone("hips"),"neck and waist each retain separate native mounts")
+	var mount:BoneAttachment3D=wear._mounts[0]
+	var anchor:=mount.get_child(0) as Node3D
+	check(mount.bone_idx==sk.find_bone("chest"),"chest attachment preserves source rig")
+	var geo:=mount.find_children("*","MeshInstance3D",true,false)
+	check(geo.size()==1 and mount.find_children("*","CollisionObject3D",true,false).is_empty(),"one cosmetic mesh, no colliders")
+	var mesh:=geo[0].mesh as Mesh
+	var pbr:=0
+	var triangles:=0
+	for i in mesh.get_surface_count():
+		var m=mesh.surface_get_material(i)
+		if m is StandardMaterial3D and m.albedo_texture and m.normal_enabled and m.normal_texture and m.roughness_texture:pbr+=1
+		var arr=mesh.surface_get_arrays(i)
+		triangles+=int(arr[Mesh.ARRAY_INDEX].size()/3)
+	print("TRIS ",triangles," PBR ",pbr,"/",mesh.get_surface_count()," AABB ",mesh.get_aabb())
+	check(pbr==mesh.get_surface_count() and pbr>=4,"normal, roughness and color maps active on every surface")
+	check(triangles>1000 and triangles<5000,"bounded indexed runtime mesh")
+	await get_tree().process_frame
+	check(anchor.global_position.distance_to(actor.model.to_global(FIT))<.015,"neutral mount matches exact measured anchor")
+	var shots: Array=[
+		["rest_front","",0.,Vector3(.05,.58,1.95),Vector3(0,.49,0)],
+		["rest_three_quarter","",0.,Vector3(.85,.72,1.55),Vector3(0,.49,0)],
+		["bell_close","",0.,Vector3(.40,.49,.83),Vector3(.164,.436,.22)],
+		["bell_lower","",0.,Vector3(.26,.305,.78),Vector3(.164,.425,.22)],
+		["walk","walk",.28,Vector3(-.6,.62,1.65),Vector3(0,.48,0)],
+		["run","run",.14,Vector3(.58,.64,1.5),Vector3(0,.48,0)],
+		["air","air",.20,Vector3(.55,.59,1.7),Vector3(0,.48,0)],
+		["slap_windup","moves/honey_slap",.10,Vector3(.28,.64,1.65),Vector3(0,.48,0)],
+		["slap_contact","moves/honey_slap",.23,Vector3(-.28,.64,1.65),Vector3(0,.48,0)],
+		["slap_recovery","moves/honey_slap",.39,Vector3(.45,.64,1.65),Vector3(0,.48,0)],
+		["special","special",.4,Vector3(.25,.60,1.7),Vector3(0,.48,0)]
+	]
+	var out:=OS.get_cmdline_user_args()[0] if not OS.get_cmdline_user_args().is_empty() else ""
+	for row in shots:
+		ap.stop();sk.reset_bone_poses()
+		if row[1]!="":
+			if not ap.has_animation(row[1]):check(false,"missing clip "+str(row[1]));continue
+			ap.play(row[1]);ap.seek(minf(row[2],ap.get_animation(row[1]).length),true);ap.advance(0.);ap.pause()
+		sk.force_update_all_bone_transforms()
+		camera.look_at_from_position(row[3],row[4])
+		for n in 5:await get_tree().process_frame
+		check(anchor.global_transform.is_finite() and mount.bone_idx==sk.find_bone("chest"),"attached "+str(row[0]))
+		if out!="" and DisplayServer.get_name()!="headless":
+			await RenderingServer.frame_post_draw
+			get_tree().root.get_texture().get_image().save_jpg(out+"/"+row[0]+".jpg",.95)
+			print("NATIVE POSE ",row[0])
+			if row[0]=="bell_close":
+				for i in mesh.get_surface_count():mesh.surface_get_material(i).normal_enabled=false
+				for n in 5:await get_tree().process_frame
+				await RenderingServer.frame_post_draw
+				get_tree().root.get_texture().get_image().save_jpg(out+"/bell_close_normals_off.jpg",.95)
+				for i in mesh.get_surface_count():mesh.surface_get_material(i).normal_enabled=true
+	wear.clear();world.queue_free();await get_tree().process_frame
+	print("CHEF DINNER BELL SUMMARY ",checks-fails,"/",checks)
+	get_tree().quit(1 if fails else 0)

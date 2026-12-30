@@ -1,0 +1,166 @@
+extends SceneTree
+const W:=preload("res://scripts/cosmetic_wardrobe.gd")
+const OLD:=preload("res://scripts/old_cosmetic_wardrobe.gd")
+const S:=preload("res://scripts/shop_stock.gd")
+const R:=preload("res://scripts/shop_site_registry.gd")
+const COPPER_SITE:=Vector3(-38.,79.,-484.2) # exact XZ from Wind-Bell CENTER + seller local stop; fixture Y
+const NOODLES_STALL:=Vector2(10.4,-5.5) # exact Lantern Yard stall
+const NOODLES_SITE:=Vector3(NOODLES_STALL.x-sin(deg_to_rad(306.))*.95,.05,NOODLES_STALL.y-cos(deg_to_rad(306.))*.95) # actual horizontal seller formula, fixture Y
+const FolkAdapter:=preload("res://review/folk_ledger_adapter.gd")
+const SLUG:="wind_bell_slug_try_medal"
+const FLASK:="cloud_dock_slug_emergency_milk_flask"
+const CHEF:="lantern_chef_dinner_bell"
+const RACK:="lantern_pass_chef_spice_rack"
+const CHARM:="bog_jade_honey_charm"
+const CROWN:="bog_royal_moss_crown"
+const SLUG_STOCK:="Copper Nose::"+SLUG
+const CHEF_STOCK:="Noodles::"+CHEF
+class Hero extends Node3D:
+	var who:String
+	var owner_slot:int
+	var controlled:=true
+	var puppet:=false
+	var fainted:=false
+	var roster_dormant:=false
+	var bubble_visit
+	var frozen:=false
+	var death_active:=false
+class Keeper extends Node3D:
+	var hidden_for_player:=false
+class World extends Node3D:
+	var guest:=false
+	var in_cutscene:=false
+	var folk:Node
+	var players:Dictionary={}
+	func player(i:int):return players.get(i)
+	func is_playing():return true
+class Wallet extends RefCounted:
+	var gold:Dictionary={1:10,2:10,3:0,4:10,5:10}
+	func wallet_owner(p):return p.owner_slot
+	func spend_gold(cost:int,slot:int)->bool:
+		if gold[slot]<cost:return false
+		gold[slot]-=cost;return true
+var checks:=0
+var fails:=0
+func check(v:bool,label:String):
+	if v:checks+=1;print("PASS ",label)
+	else:fails+=1;printerr("FAIL ",label)
+func _initialize():run.call_deferred()
+func stock_fixture(rows:Dictionary)->Dictionary:
+	var out:=rows.duplicate(true)
+	# Real ordinary stock keys from authored plan and actual Folk SKU schema.
+	out["Copper Nose::market_bells"]={"shop":"Copper Nose","item":"market_bells","price":2,"capacity":4,"restock":180.,"stealable":true}
+	out["Cloud Cream Mei::milk"]={"shop":"Cloud Cream Mei","item":"milk","price":1,"capacity":6,"restock":180.,"stealable":true}
+	out["Noodles::noodles"]={"shop":"Noodles","item":"noodles","price":3,"capacity":6,"restock":180.,"stealable":false}
+	out["Wrong-Way Ren::market_map"]={"shop":"Wrong-Way Ren","item":"market_map","price":2,"capacity":4,"restock":180.,"stealable":false}
+	return out
+func make_hero(world:World,slot:int,who:String,at:Vector3)->Hero:
+	var h:=Hero.new();h.who=who;h.owner_slot=slot;world.add_child(h);h.position=at;world.players[slot]={"pet":h,"leaving":false};return h
+func add_keeper(world:World,seller:String)->Keeper:
+	var k:=Keeper.new();world.folk.add_child(k);k.position=COPPER_SITE if seller=="Copper Nose" else NOODLES_SITE;world.folk.by_name[seller]=k;return k
+func row_for(rows:Array,id:String)->Array:
+	for row in rows:
+		if row[0]==id:return row
+	return []
+func run():
+	var w:=W.new();w.restore({"1":{"owned":[FLASK],"equipped":{"super_slug":FLASK}},"2":{"owned":[RACK],"equipped":{"cat_frantic":RACK}}});var g:=Wallet.new();var world:=World.new();root.add_child(world)
+	var folk:=FolkAdapter.new();world.add_child(folk);world.folk=folk
+	check(W.IDS.size()==83 and W.CATALOG.size()==83 and W.stock_rows().size()==83,"exact 83 catalogue, stable unique IDs and stock")
+	check(W.IDS.slice(0,81)==OLD.IDS,"all original 81 IDs and ordering")
+	var unchanged:=true
+	for id in OLD.IDS:
+		if W.CATALOG[id]!=OLD.CATALOG[id]:unchanged=false
+	check(unchanged,"all original 81 catalogue rows exactly unchanged")
+	check(W.character_ids("super_slug").size()==5 and W.character_ids("cat_frantic").size()==5,"under-served heroes have 5 cosmetics each")
+	for id in [SLUG,CHEF]:
+		var d:Dictionary=W.CATALOG[id]
+		check(d.slot=="neck" and d.price==3,"distinct SKU proper slot and price "+id)
+		check(W.display_vendor(d.vendor)==d.vendor and d.vendor==("Copper Nose" if id==SLUG else "Noodles") and d.region==("Wind-Bell Fortress" if id==SLUG else "Lantern Town"),"actual active vendor and authored region "+id)
+		check(W.assets_present(id),"imported real staged GLB "+id)
+		var packed:PackedScene=load(W.DIR+d.assets[0])
+		var asset:Node3D=packed.instantiate();root.add_child(asset)
+		var meshes:=asset.find_children("*","MeshInstance3D",true,false)
+		check(not meshes.is_empty(),"real GLB geometry "+id)
+		asset.free()
+	folk.rows=stock_fixture(W.stock_rows())
+	check(folk.shop_stock.configure(folk.rows,7,0),"real stock ledger configuration")
+	var p:=add_keeper(world,"Copper Nose");var a:=add_keeper(world,"Noodles")
+	var h1:=make_hero(world,1,"super_slug",COPPER_SITE+Vector3(0,0,1))
+	var h2:=make_hero(world,2,"cat_frantic",NOODLES_SITE+Vector3(0,0,1))
+	var h3:=make_hero(world,3,"super_slug",COPPER_SITE+Vector3(0,0,1))
+	var h4:=make_hero(world,4,"super_slug",COPPER_SITE+Vector3(0,0,1))
+	var h5:=make_hero(world,5,"cat_frantic",NOODLES_SITE+Vector3(0,0,1))
+	check(w.request(world,g,1,CHEF,"buy")=="unavailable" and g.gold[1]==10,"wrong character denied")
+	check(w.request(world,g,1,SLUG,"toggle")=="unavailable","not-owned free toggle denied")
+	p.hidden_for_player=true;check(w.request(world,g,1,SLUG,"buy")=="too_far","hidden seller denies")
+	p.hidden_for_player=false;world.folk.by_name.erase("Copper Nose")
+	check(w.request(world,g,1,SLUG,"buy")=="too_far","absent seller denies")
+	world.folk.by_name["Copper Nose"]=p
+	h1.owner_slot=4;check(w.request(world,g,1,SLUG,"buy")=="unavailable","wallet owner mismatch denied")
+	h1.owner_slot=1;h1.position+=Vector3(0,0,20)
+	check(w.request(world,g,1,SLUG,"buy")=="too_far","out of counter range denied")
+	h1.position=COPPER_SITE+Vector3(0,0,1)
+	var initial:=w.projection(world,1)
+	check(row_for(initial,SLUG)==[SLUG,false,false,true,3,"",0],"private near stock projection")
+	check(row_for(initial,CHEF).is_empty() and W.validate_view(initial,{}),"no other character rows")
+	check(w.request(world,g,3,SLUG,"buy")=="no_gold" and folk.shop_stock.status(SLUG_STOCK).quantity==3,"failed debit restores real stock")
+	check(w.request(world,g,1,SLUG,"buy")=="ok" and g.gold[1]==7 and w.owns(1,SLUG) and folk.shop_stock.status(SLUG_STOCK).quantity==2,"actual Slug purchase 3g")
+	check(w.request(world,g,2,CHEF,"buy")=="ok" and g.gold[2]==7 and w.owns(2,CHEF),"actual Chef purchase 3g")
+	check(w.equipped_ids(1,"super_slug")==[FLASK,SLUG] and w.equipped_ids(2,"cat_frantic")==[RACK,CHEF],"auto-equipped by owner")
+	check(not w.owns(4,SLUG) and not w.owns(5,CHEF),"other seat ownership denied")
+	check(w.request(world,g,1,SLUG,"buy")=="already_owned" and g.gold[1]==7,"no duplicate purchase/debit")
+	check(w.request(world,g,1,SLUG,"toggle")=="ok" and w.equipped_ids(1,"super_slug")==[FLASK] and g.gold[1]==7,"free removal")
+	h1.position+=Vector3(0,0,20)
+	check(w.request(world,g,1,SLUG,"toggle")=="ok" and w.equipped_ids(1,"super_slug")==[FLASK,SLUG] and g.gold[1]==7,"free re-equip anywhere")
+	h1.position=COPPER_SITE+Vector3(0,0,1)
+	check(w.request(world,g,1,FLASK,"toggle")=="ok" and w.equipped_ids(1,"super_slug")==[SLUG] and g.gold[1]==7,"remove previous flask leaves independent new medal")
+	check(w.request(world,g,1,FLASK,"toggle")=="ok" and w.equipped_ids(1,"super_slug")==[FLASK,SLUG] and g.gold[1]==7,"re-equip previous flask leaves medal")
+	check(w.request(world,g,2,RACK,"toggle")=="ok" and w.equipped_ids(2,"cat_frantic")==[CHEF] and g.gold[2]==7,"remove previous spice rack leaves independent dinner bell")
+	check(w.request(world,g,2,RACK,"toggle")=="ok" and w.equipped_ids(2,"cat_frantic")==[RACK,CHEF] and g.gold[2]==7,"re-equip previous rack leaves dinner bell")
+	var views:=w.worn(world)
+	check(W.validate_view(w.projection(world,1),views) and W.validate_view(w.projection(world,2),views),"exact same-build projection validation")
+	check(not OLD.validate_view(w.projection(world,1),views),"older catalogue rejects new projection (no mixed-build claim)")
+	check(W.visual_ids([SLUG,CHEF,SLUG,FLASK,CHARM],"super_slug")==[SLUG,FLASK],"remote visual filter wrong character duplicate neck/waist")
+	check(W.visual_ids([CHEF,SLUG,CHEF,RACK,"bog_honey_apron"],"cat_frantic")==[CHEF,RACK],"Chef remote visual filter duplicate neck/waist and opposite hero")
+	check(row_for(w.projection(world,1),SLUG)==[SLUG,true,true,false,0,"",0],"owner sold-out stays personal")
+	check(row_for(w.projection(world,4),SLUG)==[SLUG,false,false,true,2,"",0],"other owner sees own stock")
+	var saved:=w.to_save();var restored:=W.new();restored.restore(saved)
+	check(restored.owns(1,SLUG) and restored.owns(2,CHEF) and not restored.owns(2,SLUG),"ownership save roundtrip")
+	check(restored.equipped_ids(1,"super_slug")==[FLASK,SLUG] and restored.equipped_ids(2,"cat_frantic")==[RACK,CHEF],"fit save roundtrip")
+	var legacy:=OLD.new()
+	legacy.restore({"1":{"owned":[FLASK,CROWN],"equipped":{"super_slug":{"waist":FLASK,"head":CROWN}}}})
+	var upgraded:=W.new();upgraded.restore(legacy.to_save())
+	check(upgraded.owns(1,FLASK) and upgraded.owns(1,CROWN) and not upgraded.owns(1,SLUG) and not upgraded.owns(1,CHEF),"old saves preserve original ownership, new items unowned")
+	check(upgraded.equipped_ids(1,"super_slug")==[CROWN,FLASK],"old multi-slot fit preserved")
+	var upgraded_chef:=W.new();upgraded_chef.restore({"2":{"owned":[RACK],"equipped":{"cat_frantic":RACK}}})
+	check(upgraded_chef.request(world,g,2,CHEF,"buy")=="ok" and upgraded_chef.equipped_ids(2,"cat_frantic")==[RACK,CHEF] and upgraded_chef.owns(2,RACK),"Chef legacy single fit co-equips new neck and retains old waist")
+	check(upgraded.request(world,g,1,SLUG,"buy")=="ok" and upgraded.equipped_ids(1,"super_slug")==[CROWN,FLASK,SLUG] and upgraded.owns(1,FLASK),"new neck co-equips old waist and crown, old ownership retained")
+	# Exact old native ledger + one real whole-shop theft, then production migration method.
+	var old_stock:=S.new();check(old_stock.configure(stock_fixture(OLD.stock_rows()),7,0),"old stock ledger configured")
+	check(old_stock.purchase("Copper Nose::market_bells",1,true,true,func(_cost,_seat):return true)=="ok","old ordinary purchase")
+	old_stock._empty("Cloud Cream Mei::milk","thief") # seed real theft outcome through native stock method
+	for i in 35:old_stock.advance(1.,true,true)
+	var before:=old_stock.to_save();folk.restore_shop_stock(before)
+	check(folk.fallback_calls==0 and folk.shop_stock.status("Copper Nose::market_bells").quantity==3,"production old-stock migration preserves quantity")
+	check(folk.shop_stock.status("Cloud Cream Mei::milk").cause=="thief" and R.closed_seconds(folk.shop_stock,"Copper Nose")==145,"migration preserves whole-shop theft deadline and alias")
+	check(folk.shop_stock.status(SLUG_STOCK).quantity==3 and folk.shop_stock.status(CHEF_STOCK).quantity==3,"new SKU initial stock")
+	check(row_for(w.projection(world,4),SLUG)==[SLUG,false,false,true,0,"thief",145],"new SKU respects existing whole-shop closure")
+	check(w.request(world,g,4,SLUG,"buy")=="sold_out" and g.gold[4]==10,"whole-shop theft blocks new item")
+	check(w.request(world,g,5,CHEF,"buy")=="ok" and g.gold[5]==7,"other location remains open")
+	check(R.active_seller("Cloud Cream Mei")=="Copper Nose" and R.active_seller("Copper Nose")=="Copper Nose" and R.active_seller("Honey Fern")=="Noodles","one shop identity alias")
+	for i in 145:folk.shop_stock.advance(1.,true,true)
+	check(R.closed_seconds(folk.shop_stock,"Copper Nose")==0 and w.request(world,g,4,SLUG,"buy")=="ok","real theft deadline reopens new item")
+	# Ordinary maps restock normally and do not permanently own a wardrobe item.
+	for i in 4:check(folk.shop_stock.purchase("Wrong-Way Ren::market_map",1,true,true,func(_cost,_seat):return true)=="ok","ordinary map purchase "+str(i))
+	check(folk.shop_stock.status("Wrong-Way Ren::market_map").cause=="sold_out","ordinary map stock spent")
+	for i in 180:folk.shop_stock.advance(1.,true,true)
+	check(folk.shop_stock.status("Wrong-Way Ren::market_map").quantity==4,"ordinary maps restock")
+	folk.shop_stock._empty(CHEF_STOCK,"thief")
+	check(R.closed_seconds(folk.shop_stock,"Noodles")==180 and R.closed_seconds(folk.shop_stock,"Honey Fern")==180,"new neck stock participates in existing whole Lantern Town alias closure")
+	check(folk.shop_stock.purchase("Noodles::noodles",1,true,true,func(_cost,_seat):return true)=="sold_out","same-counter protected ordinary good blocked during theft")
+	world.in_cutscene=true;check(w.request(world,g,1,SLUG,"toggle")=="unavailable","cutscene mutation blocked")
+	world.in_cutscene=false;h1.puppet=true;check(w.request(world,g,1,SLUG,"toggle")=="unavailable","puppet cannot mutate")
+	h1.puppet=false;world.guest=true;check(w.request(world,g,1,SLUG,"toggle")=="unavailable","guest cannot run local authority")
+	world.guest=false;world.free()
+	print("NATIVE WAVE19 CHECKS ",checks," PASS ",fails," FAIL")
+	quit(1 if fails else 0)
