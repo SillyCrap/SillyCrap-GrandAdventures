@@ -4,6 +4,7 @@ class_name HoneyPot
 ## charge, a punch) or stomp on it (land on it from a jump) and it breaks: clay shards everywhere, a splash
 ## of honey, and a glowing blob of honey that pops out to grab (HoneyDrop).
 
+const MATERIAL_AUDIO := preload("res://scripts/ambient/material_break_audio.gd")
 const MODEL := "res://assets/models/props/honey_jar.glb"
 const HEIGHT := 0.62
 var broken := false
@@ -83,7 +84,7 @@ func smash(_charge := false) -> bool:
 		var tw := c.create_tween(); tw.tween_interval(2.2); tw.tween_callback(c.queue_free)
 	var s = get_node_or_null("/root/Sfx")
 	if s:
-		s.play("ice_shatter", global_position, -2.0, 0.75, 0.25)
+		MATERIAL_AUDIO.play(s,global_position,"clay",-2.0,.75,.25)
 		s.play("squish", global_position, -4.0, 0.9)
 	Liquid.splash(global_position + Vector3.UP * 0.15, 0.75, "honey"); Liquid.puddle(parent, global_position, 0.75, 40.0)      # (and you can stand in it)
 	var drop := HoneyDrop.new().build((parent as Node3D).to_local(global_position + Vector3(0, 0.5, 0)), collectible_id)

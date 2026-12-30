@@ -1,6 +1,7 @@
 extends Node3D
 ## Original Lantern Town kids playing keepie-uppie in the east plaza.
 ## Scenery only: no collision, input capture, checkpoint or quest effects.
+const GATE := preload("res://scripts/story/voice_scene_gate.gd")
 const KID_MODEL := "res://assets/models/folk/ratkid.glb"
 const CENTER := Vector3(-5.4, .05, -3.4)
 const HANDS := [Vector3(-6.8,.82,-4.2), Vector3(-5.9,.80,-1.7), Vector3(-3.9,.82,-2.1), Vector3(-3.8,.81,-5.2)]
@@ -24,6 +25,7 @@ func configure(host: Node3D) -> Node3D:
 
 
 func _process(dt: float) -> void:
+	var awake_before:=is_instance_valid(_balloon)
 	_scan -= dt
 	if _scan <= 0.:
 		_scan = .30
@@ -32,8 +34,32 @@ func _process(dt: float) -> void:
 		elif is_instance_valid(_balloon):
 			_sleep()
 	if not is_instance_valid(_balloon): return
+	var hand:=tap_crossed(_elapsed,dt) if awake_before else -1
 	_elapsed = fposmod(_elapsed+dt,LOOP)
 	_pose()
+	if hand>=0:_tap(hand)
+
+
+## The exact authored hand-to-hand crossing, not a proximity or score.
+## Ignore a stalled/seeked frame and never replay a tap merely on wake.
+static func tap_crossed(before:float,dt:float)->int:
+	if not is_finite(before) or not is_finite(dt) or dt<=0.0 or dt>.5:return -1
+	var a:=floori(before/BEAT)
+	var b:=floori((before+dt)/BEAT)
+	return posmod(b,HANDS.size()) if b>a else -1
+
+
+func _tap(hand:int)->bool:
+	if not is_instance_valid(_balloon) or not is_instance_valid(_main) or hand<0 or hand>=HANDS.size():return false
+	if not _main.is_playing() or GATE.cinematic(_main):return false
+	# Existing visual participant/guest policy is also the audio policy.
+	if not _near(KEEP):return false
+	for seat in _main.players:
+		if not seat.remote and not seat.leaving:
+			if _main.has_method("menu_for") and _main.menu_for(seat.slot)!=null:return false
+			break
+	var sfx:=get_node_or_null("/root/Sfx")
+	return bool(sfx and sfx.has_method("play_contact") and sfx.play_contact("keepy_uppie",HANDS[hand],-16.0,.97+float(hand)*.025))
 
 
 func _near(radius: float) -> bool:

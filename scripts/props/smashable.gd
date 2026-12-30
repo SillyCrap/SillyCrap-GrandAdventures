@@ -5,6 +5,7 @@ class_name Smashable
 ## there's a gold nugget in the bottom. A while later one of the townsfolk wanders over and pulls a new one
 ## out from behind their back (and if nobody's about for ages, it turns up anyway).
 
+const MATERIAL_AUDIO := preload("res://scripts/ambient/material_break_audio.gd")
 const RESPAWN := 180.0                   # (only if nobody's come to replace it by then)
 static var smashed_total := 0        # (tests)
 
@@ -110,7 +111,7 @@ func smash(_charge := false) -> bool:
 		var tw := c.create_tween(); tw.tween_interval(2.5); tw.tween_callback(c.queue_free)
 	var s = get_node_or_null("/root/Sfx")
 	if s:
-		s.play("ice_shatter", global_position, -3.0, 1.25 if kind == "vase" else 0.8, 0.2)
+		MATERIAL_AUDIO.play(s,global_position,"clay",-3.0,1.25 if kind=="vase" else .8,.2)
 	var fx := get_tree().get_first_node_in_group("snowfx")
 	if fx:
 		fx.puff(global_position + Vector3.UP * 0.2, 0.5)

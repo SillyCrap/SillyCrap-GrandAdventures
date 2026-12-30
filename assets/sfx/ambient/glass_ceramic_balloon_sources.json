@@ -1,0 +1,196 @@
+{
+  "license": "Original compiled runtime Foley derivatives from verified CC0 source recordings and original procedural effects; no source recordings shipped. The balloon taps are original generated sound effects, never represented as real field recordings. Freesound balloon taps required account login and were not downloaded.",
+  "sources": {
+    "s0487.wav": {
+      "title": "Bottle clink",
+      "description": "Two glass wine bottles clinking together.",
+      "author": "Joseph SARDIN",
+      "page": "https://bigsoundbank.com/bottle-clink-s0487.html",
+      "download": "https://bigsoundbank.com/UPLOAD/bwf-en/0487.wav",
+      "license": "CC0-1.0",
+      "license_page": "https://bigsoundbank.com/licenses.html",
+      "sha256": "9482ce19c5ba9c264c516c166ec6d5668aec6fc94f23e27307e1fb2a1c355e1d",
+      "source_format": {
+        "codec_name": "pcm_s16le",
+        "sample_rate": "48000",
+        "channels": 1,
+        "bits_per_sample": 16,
+        "duration": "21.661667"
+      }
+    },
+    "s1123.flac": {
+      "title": "Broken christmas ball #3",
+      "description": "A glass Christmas ball that falls to the ground and breaks.",
+      "author": "Joseph SARDIN",
+      "page": "https://bigsoundbank.com/broken-christmas-ball-3-s1123.html",
+      "download": "https://bigsoundbank.com/UPLOAD/flac/1123.flac",
+      "license": "CC0-1.0",
+      "license_page": "https://bigsoundbank.com/licenses.html",
+      "sha256": "76484f5c7dd4f69b1245e36fc0f6ef9dffd88dd1b6fd4262cbb070b3e307032e",
+      "source_format": {
+        "codec_name": "flac",
+        "sample_rate": "48000",
+        "channels": 1,
+        "bits_per_sample": 0,
+        "duration": "1.335438",
+        "bits_per_raw_sample": "16"
+      }
+    },
+    "s1644.flac": {
+      "title": "Broken plate #2",
+      "description": "A plate dropped on a concrete floor, which breaks.",
+      "author": "Joseph SARDIN",
+      "page": "https://bigsoundbank.com/broken-plate-2-s1644.html",
+      "download": "https://bigsoundbank.com/UPLOAD/flac/1644.flac",
+      "license": "CC0-1.0",
+      "license_page": "https://bigsoundbank.com/licenses.html",
+      "sha256": "845e04b3086ff160e10e1e3427475f04972bada980049aa111c0065c87a92989",
+      "source_format": {
+        "codec_name": "flac",
+        "sample_rate": "48000",
+        "channels": 1,
+        "bits_per_sample": 0,
+        "duration": "1.363771",
+        "bits_per_raw_sample": "24"
+      }
+    },
+    "s1645.flac": {
+      "title": "Broken plate #3",
+      "description": "A plate dropped on a concrete floor, which breaks.",
+      "author": "Joseph SARDIN",
+      "page": "https://bigsoundbank.com/broken-plate-3-s1645.html",
+      "download": "https://bigsoundbank.com/UPLOAD/flac/1645.flac",
+      "license": "CC0-1.0",
+      "license_page": "https://bigsoundbank.com/licenses.html",
+      "sha256": "cc0583a468beb93d2bc7725e1c574d241fb0caed10eafbd7555f7866e7d95ed2",
+      "source_format": {
+        "codec_name": "flac",
+        "sample_rate": "48000",
+        "channels": 1,
+        "bits_per_sample": 0,
+        "duration": "1.674813",
+        "bits_per_raw_sample": "24"
+      }
+    },
+    "s1591.flac": {
+      "title": "Broken Glass of Champagne",
+      "description": "Fall of a glass of champagne exploding on a hard floor.",
+      "author": "Joseph SARDIN",
+      "page": "https://bigsoundbank.com/broken-glass-of-champagne-s1591.html",
+      "download": "https://bigsoundbank.com/UPLOAD/flac/1591.flac",
+      "license": "CC0-1.0",
+      "license_page": "https://bigsoundbank.com/licenses.html",
+      "sha256": "7e919f6ec6d62d6e915769a1d000b69a587d2d67fb4c32048aa85769c7218090",
+      "source_format": {
+        "codec_name": "flac",
+        "sample_rate": "48000",
+        "channels": 1,
+        "bits_per_sample": 0,
+        "duration": "1.338646",
+        "bits_per_raw_sample": "24"
+      }
+    }
+  },
+  "outputs": [
+    {
+      "file": "contact_glass_01.ogg",
+      "sha256": "d55a1bf166cea59f2f1c2ad5f6f929a801c7bc22b8d42fb43f88c2921d274725",
+      "duration_sec": 0.6073333333333333,
+      "sample_rate": 48000,
+      "channels": 1,
+      "rms_dbfs": -31.2,
+      "peak_dbfs": -9.22,
+      "sources": [
+        "s0487.wav"
+      ],
+      "processing": "Actual wine-bottle clink; suitable for small glass bottles with emitter distance attenuation. Trim 2.330\u20132.940s; mono, gentle filtering, tapered boundaries and peak cap."
+    },
+    {
+      "file": "contact_glass_02.ogg",
+      "sha256": "8e23cb7a7db7ae03fd2235107b7ed6c4f3dcfc894ea46b57408aef231c45097f",
+      "duration_sec": 0.6573541666666667,
+      "sample_rate": 48000,
+      "channels": 1,
+      "rms_dbfs": -30.33,
+      "peak_dbfs": -8.97,
+      "sources": [
+        "s0487.wav"
+      ],
+      "processing": "Second distinct wine-bottle clink. Trim 4.640\u20135.300s; mono, gentle filtering, tapered boundaries and peak cap."
+    },
+    {
+      "file": "contact_glass_break_01.ogg",
+      "sha256": "5b83bbbfbf8efeca0f956d059c889f7613d517231c9703c08313eab2d09beae1",
+      "duration_sec": 1.155,
+      "sample_rate": 48000,
+      "channels": 1,
+      "rms_dbfs": -37.04,
+      "peak_dbfs": -8.16,
+      "sources": [
+        "s1123.flac"
+      ],
+      "processing": "Actual thin glass ornament breaking; generic glass break Foley, not a glass bottle recording. Trim 0.045\u20131.200s; mono, gentle filtering, tapered boundaries and peak cap."
+    },
+    {
+      "file": "contact_glass_break_02.ogg",
+      "sha256": "68f9aa686cc8be036a4119a2fec49cad089cf94c7c0bacd5e0a757fb26eaef18",
+      "duration_sec": 1.3653333333333333,
+      "sample_rate": 48000,
+      "channels": 1,
+      "rms_dbfs": -34.23,
+      "peak_dbfs": -8.06,
+      "sources": [
+        "s1591.flac"
+      ],
+      "processing": "Second distinct real glass break (champagne glass, not bottle). Trim 0.000\u20131.400s; mono, gentle filtering, tapered boundaries and peak cap."
+    },
+    {
+      "file": "contact_ceramic_break_01.ogg",
+      "sha256": "f6afa072e51983cf1662920a22019c56520a189ea73fcd5538f02ebabd0ddb71",
+      "duration_sec": 1.225,
+      "sample_rate": 48000,
+      "channels": 1,
+      "rms_dbfs": -36.37,
+      "peak_dbfs": -8.09,
+      "sources": [
+        "s1644.flac"
+      ],
+      "processing": "Actual ceramic plate shattering on concrete; used for clay/porcelain vessels as material Foley. Trim 0.025\u20131.250s; mono, gentle filtering, tapered boundaries and peak cap."
+    },
+    {
+      "file": "contact_ceramic_break_02.ogg",
+      "sha256": "52aeb82af72bef492d5b83fe23a9921ec2f73024a50d524cef31ac206420809c",
+      "duration_sec": 1.48,
+      "sample_rate": 48000,
+      "channels": 1,
+      "rms_dbfs": -36.51,
+      "peak_dbfs": -8.09,
+      "sources": [
+        "s1645.flac"
+      ],
+      "processing": "Independent ceramic plate break. Trim 0.070\u20131.550s; mono, gentle filtering, tapered boundaries and peak cap."
+    },
+    {
+      "file": "contact_keepy_uppie_01.ogg",
+      "sha256": "6de30d1553475d51e5fa3b5be71f42b9addf36c7dd9ecc484f4dc095bba9ae95",
+      "duration_sec": 0.2773333333333333,
+      "sample_rate": 48000,
+      "channels": 1,
+      "rms_dbfs": -27.45,
+      "peak_dbfs": -11.13,
+      "sources": [],
+      "processing": "Original procedural nonmusic latex-like hollow air/membrane contact, deterministic seed 11232, damped inharmonic modes; not a recording of a balloon or a soccer ball."
+    },
+    {
+      "file": "contact_keepy_uppie_02.ogg",
+      "sha256": "a5a7474da8e465a48bc29b363be921da3307037f3509c5d5ac9d51cd65a4fb90",
+      "duration_sec": 0.2773333333333333,
+      "sample_rate": 48000,
+      "channels": 1,
+      "rms_dbfs": -27.42,
+      "peak_dbfs": -11.25,
+      "sources": [],
+      "processing": "Original procedural nonmusic latex-like hollow air/membrane contact, deterministic seed 11233, damped inharmonic modes; not a recording of a balloon or a soccer ball."
+    }
+  ]
+}

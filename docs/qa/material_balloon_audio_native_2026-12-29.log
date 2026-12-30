@@ -1,0 +1,25 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS first burst precedes deferred Bits parenting
+PASS real glass chips play one quiet initial clink
+PASS material chip physical location/near gain
+PASS full glass burst uses distinct break, not second clink
+PASS native clay burst uses ceramic fracture
+PASS genuine ice stays original
+PASS other decorative fragments do not acquire fake fracture cue
+PASS exact original material fallback and impact amount
+PASS actual clay pot and porcelain vase fracture
+PASS both real fractures select material sample exactly once
+PASS already broken props cannot replay cues
+PASS only actual authored hand beat crossing
+PASS wrap around scenic loop returns to real hand zero
+PASS stalled frame never catches up taps
+PASS sleeping scene has no cue
+PASS actual animated hand transfer emits one recorded/constructed latex tap
+PASS balloon cue spatially at scripted hand, low gain
+PASS between hand transfers stays silent
+PASS cinematic hand transfer silent
+PASS menu hand transfer silent
+PASS unobserved scenic hand transfer silent
+PASS existing guest scenery policy retained
+MATERIAL_BALLOON_AUDIO_NATIVE 22/22

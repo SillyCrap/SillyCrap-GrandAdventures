@@ -163,7 +163,7 @@ func _hit(q: Dictionary, charged: bool, out: Vector3, here := Vector3.INF) -> bo
 			if state[q.id] < 0.9 and not blows.any(func(z): return int(z.w) == q.id and Vector3(z.x, z.y, z.z).distance_to(at) < 0.3): blows[_next_blow] = Vector4(at.x, at.y, at.z, q.id); _next_blow = (_next_blow + 1) % 12
 			if not charged and state[q.id] < 0.6:
 				state[q.id] = 0.4 if state[q.id] < 0.1 else 0.7; _changed = true; set_process(true); _mends[q.id] = MEND
-				Bits.of(self).burst(to_global(at), "glass", Color("cfe4ee"), 3 if state[q.id] < 0.5 else 6, out, Vector3.ONE * 0.05, 1.6)
+				Bits.of(self).burst(to_global(at), "glass", Color("cfe4ee"), 3 if state[q.id] < 0.5 else 6, out, Vector3.ONE * 0.05, 1.6, true)
 				return true
 		"bars":                                                            # nobody gets at those till the pane's gone
 			if not charged:

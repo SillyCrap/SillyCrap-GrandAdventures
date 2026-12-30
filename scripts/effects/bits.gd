@@ -20,6 +20,7 @@ const STUFF := {
 	"mud": {"bounce": 0.0, "grip": 14.0, "stay": 7.0, "from": Vector3(0.03, 0.025, 0.03), "to": Vector3(0.08, 0.05, 0.08), "spin": 2.0},
 	"snow": {"bounce": 0.0, "grip": 0.7, "stay": 26.0, "from": Vector3(0.10, 0.09, 0.10), "to": Vector3(0.24, 0.20, 0.24), "spin": 3.0},
 }
+const MATERIAL_AUDIO := preload("res://scripts/ambient/material_break_audio.gd")
 const MOST := 240
 const DROP := 14.0                       # (a bit less than the pets fall at: it reads better)
 
@@ -48,13 +49,14 @@ var clods: MultiMesh                     # snow: rounder, and it looks like the 
 var landed_on := {}                      # (who's just had snow on their head)
 var _turn := 0
 var _quiet := 0.0
+var _audio_tree:SceneTree # first material event may precede deferred viewport parenting
 
 
 ## The one for whatever world [near] is in.
 static func of(near: Node3D) -> Bits:
 	var world := near.get_world_3d()
 	if not is_instance_valid(_all.get(world)):
-		var b := Bits.new(); b.name = "Bits"; _all[world] = b
+		var b := Bits.new(); b.name = "Bits"; b._audio_tree=near.get_tree(); _all[world] = b
 		var top: Node = near.get_viewport()
 		top.add_child.call_deferred(b)
 	return _all[world]
@@ -125,20 +127,24 @@ static func _shard() -> ArrayMesh:
 
 
 ## [many] bits of [kind] flying from [at], mostly along [out].
-func burst(at: Vector3, kind: String, tint: Color, many := 10, out := Vector3.UP, spread := Vector3(0.15, 0.15, 0.15), force := 2.6) -> void:
+func burst(at: Vector3, kind: String, tint: Color, many := 10, out := Vector3.UP, spread := Vector3(0.15, 0.15, 0.15), force := 2.6, chip := false) -> void:
 	var like: Dictionary = STUFF.get(kind, STUFF.clay)
 	for i in many:
 		var way := (out + Vector3(randf_range(-0.8, 0.8), randf_range(-0.2, 0.9), randf_range(-0.8, 0.8))).normalized()
 		var size: Vector3 = like.from.lerp(like.to, pow(randf(), 1.6)); size.x *= randf_range(0.8, 1.2)
 		throw(at + Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * spread, way * force * randf_range(0.5, 1.3), size, tint * Color(1, 1, 1) * randf_range(0.78, 1.12), kind)
-	noise(at, kind)
+	noise(at, kind, 0.0, chip)
 
 
-func noise(at: Vector3, kind: String, softer := 0.0) -> void:
+func noise(at: Vector3, kind: String, softer := 0.0, chip := false) -> void:
 	var how: Array = STUFF.get(kind, STUFF.clay).get("sound", [])
-	var sfx = get_tree().root.get_node_or_null("Sfx") if is_inside_tree() else null
+	var tree:=get_tree() if is_inside_tree() else _audio_tree if kind in ["glass","clay"] else null
+	var sfx = tree.root.get_node_or_null("Sfx") if is_instance_valid(tree) else null
 	if sfx and not how.is_empty():
-		sfx.play(how[0], at, how[1] - softer, how[2] * randf_range(0.92, 1.08))
+		var pitch:float=how[2]*randf_range(0.92,1.08)
+		if kind in ["glass","clay"]:
+			MATERIAL_AUDIO.play(sfx,at,kind,how[1]-softer,pitch,0.0,chip,softer)
+		else:sfx.play(how[0],at,how[1]-softer,pitch)
 
 
 func throw(at: Vector3, going: Vector3, size: Vector3, tint: Color, kind: String, stay := -1.0) -> void:
