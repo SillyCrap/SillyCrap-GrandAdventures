@@ -1,0 +1,36 @@
+Baseline: original exact main Pet, 6/12, exit 1
+LARRY FOLLOW PASS actual imported grounded solo pair
+LARRY FOLLOW PASS ordinary walking follows without a rescue
+LARRY FOLLOW FAIL hard-stalled short-gap Larry safely rejoins opposite wall
+LARRY FOLLOW PASS leader stays at original side
+LARRY FOLLOW FAIL no recovery or stale crumbs during dungeon_visual_lease
+LARRY FOLLOW FAIL no recovery or stale crumbs during dev_encounter_practice
+LARRY FOLLOW FAIL no recovery or stale crumbs during jade_incline_ride
+LARRY FOLLOW FAIL no recovery or stale crumbs during jade_cart_ride
+LARRY FOLLOW PASS no recovery or stale crumbs during niu_mirror_review
+LARRY FOLLOW PASS three actual penguins launch with native clearance
+LARRY FOLLOW PASS real rescue in airborne carry
+LARRY FOLLOW FAIL claim never rolls human-controlled body back to old origin
+SOLO LARRY QA 6/12
+
+Final: candidate exact Pet, exit 0
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+LARRY FOLLOW PASS actual imported grounded solo pair
+LARRY FOLLOW PASS ordinary walking follows without a rescue
+LARRY FOLLOW PASS hard-stalled short-gap Larry safely rejoins opposite wall
+LARRY FOLLOW PASS leader stays at original side
+LARRY FOLLOW PASS no recovery or stale crumbs during dungeon_visual_lease
+LARRY FOLLOW PASS no recovery or stale crumbs during dev_encounter_practice
+LARRY FOLLOW PASS no recovery or stale crumbs during jade_incline_ride
+LARRY FOLLOW PASS no recovery or stale crumbs during jade_cart_ride
+LARRY FOLLOW PASS no recovery or stale crumbs during niu_mirror_review
+LARRY FOLLOW PASS three actual penguins launch with native clearance
+LARRY FOLLOW PASS real rescue in airborne carry
+LARRY FOLLOW PASS claim never rolls human-controlled body back to old origin
+LARRY FOLLOW PASS new authentic rescue after prior claim
+LARRY FOLLOW PASS moving leader does not roll back a valid landing
+LARRY FOLLOW PASS unsupported abyss never qualifies as recovery floor
+LARRY FOLLOW PASS second player disables solo-only penguin rescue
+LARRY FOLLOW PASS remote seat cannot authorize solo recovery
+SOLO LARRY QA 17/17

@@ -970,26 +970,21 @@ var _penguin_recovery: RESCUE
 
 func _follow() -> Dictionary:
 	var out := {"move": Vector3.ZERO, "jump": false, "hold": false, "action": false, "action_held": false}
-	if friend == null or frozen or friend.bubble_visit:
-		return out
-	# A private dimension visit is not a followable breadcrumb, nor a
-	# reason to teleport the ordinary solo companion into that realm.
-	if (friend.has_meta("niu_mirror_review") or friend.has_meta("fengxi_mirror_review") or friend.has_meta("xianhe_mirror_review")):
-		crumbs.clear();stuck_t=0.;_solo_progress_at=Vector3.INF;_solo_far_for=0.
+	# A private visit, ride, or disabled actor is not a walkable breadcrumb.
+	# Clear the old trail as well, so it cannot draw the buddy across a
+	# disconnected world or rail after the leader returns.
+	if not _ordinary_follow_actor(self) or not _ordinary_follow_actor(friend):
+		_reset_follow_trail()
 		return out
 	var solo := _solo_buddy()
-	# A passenger's world position isn't a walkable breadcrumb.
-	if solo and (friend.has_meta("dolphin_ride") or friend.has_meta("passing")):
-		_solo_progress_at = Vector3.INF
-		stuck_t = 0.0
-		return out
 	_drop_crumbs()
 	var to_friend := friend.global_position - global_position
 	var flat_friend := Vector2(to_friend.x, to_friend.z).length()
 	var gap_3d := to_friend.length()
 	_solo_far_for = _solo_far_for + get_physics_process_delta_time() if solo and gap_3d > RESCUE_FAR_GAP else 0.0
 	_solo_recovery_in = maxf(0.0, _solo_recovery_in - get_physics_process_delta_time())
-	if flat_friend < (SOLO_REJOIN if solo else 3.2) and absf(to_friend.y) < 1.2:
+	if flat_friend < (SOLO_REJOIN if solo else 3.2) and absf(to_friend.y) < 1.2 \
+			and (not solo or not _solo_wall_between(flat_friend)):
 		crumbs.clear(); stuck_t = 0.0; last_gap = INF
 		_solo_progress_at = Vector3.INF
 		if solo:
@@ -1029,7 +1024,11 @@ func _follow() -> Dictionary:
 			out.jump = false
 			out.hold = false
 			return out
-		if stuck_t > SOLO_STALL * 0.5 and is_on_floor():
+		if stuck_t >= SOLO_STALL and _can_penguin_rescue():
+			# Stop repeatedly leaping into the obstruction; land so the
+			# native rescue clearance can be evaluated.
+			out.jump = false; out.hold = false
+		elif stuck_t > SOLO_STALL * 0.5 and is_on_floor():
 			out.jump = true; out.hold = true
 		return out
 	# Leave the non-solo companion behavior alone.
@@ -1043,8 +1042,35 @@ func _follow() -> Dictionary:
 	return out
 
 
+func _ordinary_follow_actor(p: Pet) -> bool:
+	if not is_instance_valid(p) or not p.can_return_to_checkpoint():
+		return false
+	for key in ["niu_mirror_review","fengxi_mirror_review","xianhe_mirror_review",
+			"dev_encounter_practice","dungeon_visual_lease","mansion_entry_cinematic","mansion_entry_view"]:
+		if p.has_meta(key):return false
+	return not is_instance_valid(p.dungeon_campaign) or not p.dungeon_campaign.has_actor_lease(p)
+
+
+func _reset_follow_trail() -> void:
+	crumbs.clear()
+	stuck_t = 0.0
+	last_gap = INF
+	_solo_progress_at = Vector3.INF
+	_solo_far_for = 0.0
+	_park_goal = Vector3.INF
+	_park_probe_in = 0.0
+
+
+func _solo_wall_between(gap: float) -> bool:
+	if gap < 3.2:return false
+	var q:=PhysicsRayQueryParameters3D.create(global_position+Vector3.UP*.65,
+			friend.global_position+Vector3.UP*.65,collision_mask)
+	q.exclude=[get_rid(),friend.get_rid()]
+	return not get_world_3d().direct_space_state.intersect_ray(q).is_empty()
+
+
 func _solo_buddy() -> bool:
-	if controlled or puppet or not friend.controlled or friend.puppet:
+	if controlled or puppet or not is_instance_valid(friend) or not friend.controlled or friend.puppet:
 		return false
 	var game := get_tree().root.get_node_or_null("Main")
 	return is_instance_valid(game) and "players" in game and game.players.size() == 1
@@ -1064,8 +1090,9 @@ func _check_solo_progress(dir: Vector3, gap: float) -> bool:
 		stuck_t += get_physics_process_delta_time()
 	var use_penguins := _can_penguin_rescue()
 	var stalled := stuck_t >= SOLO_STALL
+	var short_hard_stall := use_penguins and stuck_t >= 8.0 and gap > 3.2 and gap <= RESCUE_STUCK_GAP
 	if use_penguins:
-		if (not (stalled and gap > RESCUE_STUCK_GAP) and _solo_far_for < 5.8) or _penguin_wait > 0.0:
+		if (not short_hard_stall and not (stalled and gap > RESCUE_STUCK_GAP) and _solo_far_for < 5.8) or _penguin_wait > 0.0:
 			return false
 		# A jump is still an ordinary attempt, not proof that the air
 		# route is blocked. Check again as soon as Larry is grounded.
@@ -1090,6 +1117,8 @@ func _check_solo_progress(dir: Vector3, gap: float) -> bool:
 		if not spot.is_finite():
 			continue
 		if use_penguins:
+			# First try the authentic three-bird rescue even for a short
+			# hard stall; keep fog as the last resort if the route is blocked.
 			if not _launch_penguins(spot):
 				if not fog_landing.is_finite():
 					fog_landing = spot
@@ -1100,7 +1129,7 @@ func _check_solo_progress(dir: Vector3, gap: float) -> bool:
 		return true
 	# A roof or a tight crevice can block even the best aerial approach.
 	# Save the old-style poof for a confirmed long stall with a safe landing.
-	if use_penguins and stuck_t >= 8.0 and gap > RESCUE_STUCK_GAP and not is_instance_valid(_penguin_recovery) \
+	if use_penguins and stuck_t >= 8.0 and gap > 3.2 and not is_instance_valid(_penguin_recovery) \
 			and fog_landing.is_finite():
 		RESCUE.mist(get_parent(), global_position)
 		_rejoin_at(fog_landing)
@@ -1117,9 +1146,7 @@ func _check_solo_progress(dir: Vector3, gap: float) -> bool:
 func _can_penguin_rescue() -> bool:
 	# Use the actual local P1 seat, not merely a player count. LAN uses the
 	# existing follow code (including while a host is alone awaiting a guest).
-	if who != "larry" or controlled or puppet or fainted or frozen or death_active or not is_instance_valid(friend):
-		return false
-	if friend.puppet or friend.bubble_visit or friend.frozen or friend.fainted or friend.death_active or (friend.has_meta("niu_mirror_review") or friend.has_meta("fengxi_mirror_review") or friend.has_meta("xianhe_mirror_review")) or not friend.controlled:
+	if who != "larry" or controlled or not _ordinary_follow_actor(self) or not _ordinary_follow_actor(friend) or not friend.controlled:
 		return false
 	var game := get_tree().root.get_node_or_null("Main")
 	if not is_instance_valid(game) or game.guest or game.players.size() != 1:
@@ -1163,16 +1190,25 @@ func _ride_penguins(dt: float) -> bool:
 		# since take-off. An abort leaves no carried/frozen input state.
 		var gap := ride.destination.distance_to(friend.global_position)
 		var spot := _clear_recovery_spot(ride.destination)
-		if gap < 2.75 or gap > 10.5 or not spot.is_finite():
-			global_position = ride.origin
+		if gap < 2.75 or not spot.is_finite():
+			var origin := _clear_recovery_spot(ride.origin)
+			if origin.is_finite():_rejoin_at(origin)
 		else:
+			# A moving leader can be far beyond the destination by now.
+			# Land on verified ground and resume pursuit rather than undo a
+			# whole successful flight back to the old obstacle.
 			_rejoin_at(spot)
 		_solo_far_for = 0.0
 		_penguin_wait = 16.0
 		ride.depart()
 	elif result == RESCUE.Step.ABORTED:
-		if ride.carrying and not has_meta("dolphin_ride") and not has_meta("passing"):
-			global_position = ride.origin
+		# Main may already have claimed and repositioned Larry this frame.
+		# Never let an old rescue lease move a human, puppet or new visit.
+		if ride.carrying and not controlled and _ordinary_follow_actor(self) and is_instance_valid(friend):
+			var origin := _clear_recovery_spot(ride.origin)
+			if origin.is_finite():
+				global_position = origin
+				reset_physics_interpolation()
 			velocity = Vector3.ZERO
 		_solo_far_for = 0.0
 		_penguin_wait = 16.0
@@ -1321,9 +1357,10 @@ func _clear_recovery_spot(at: Vector3) -> Vector3:
 func _rejoin_at(spot: Vector3) -> void:
 	_snow().puff(global_position, 1.2)
 	global_position = spot
+	reset_physics_interpolation()
 	velocity = Vector3.ZERO
 	_snow().puff(spot, 1.2)
-	crumbs.clear(); stuck_t = 0.0; last_gap = INF
+	_reset_follow_trail()
 	catch_ups += 1
 
 
