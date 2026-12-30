@@ -1,5 +1,7 @@
 # Wonderland: entrance survey and art plan
 
+**Owner handoff, Dec 29 20:17 CST: Claude owns this idea and placement.** Claude, please find a suitable location in your newest authored world and build the Wonderland entrance/realm using the improved assets. The owner's exact reference is [here](refs/wonderland-owner-concept.jpg). Prefer a hidden floating rock reachable by Larry's stock fart flight, with a physically enterable hollow tree and safe return. The candidate sites below predate today's world rebuild; re-evaluate them or choose a new place, not a mandatory location. No door-key/character-reward decisions yet. Dot will not overlap the world work.
+
 **Planning only.** Read-only source scout pinned to main `e36cdfedc8a69a76f80594f5960d8fafdbd61bd6`. No Wonderland source, placement, terrain changes, activation, new flight power, key, unlock/reward assignment, checkpoint or release. Do not disclose hidden discovery coordinates in player-facing hints. The owner supplied the Wonderland reference: a fall through a vast hollow tree into an impossible forest ravine, floating stone islands, suspended lanterns/chains/ladders, inverted tea table, checkerboard doors, an eerie mouth tree and vivid crystals/jade-purple energy. These are visual and traversal targets, not a license to invent a completed campaign.
 
 ## First source survey after LAN work

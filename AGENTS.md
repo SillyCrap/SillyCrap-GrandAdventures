@@ -2,6 +2,8 @@
 
 **Names (owner, Dec 29): "Different A.I. models keep changing the name."** Use the names in [docs/NAMES.md](docs/NAMES.md) exactly as they're spelled there; that list wins over every other note. Never rename anybody or any place, never pass off a stand-in name as real, and run `python3 tools/check_names.py` before pushing lines or notes.
 
+- **Owner, Dec 29 20:17–20:18 CST: Claude owns Wonderland placement and world construction.** See [owner's reference art](docs/refs/wonderland-owner-concept.jpg) and [entrance/art plan](docs/WONDERLAND_ENTRANCE_AND_ART_PLAN.md). Find a hidden hollow-tree entrance on the newest actual world, preferably a floating rock reachable with Larry's existing fart flight; earlier candidate coordinates are historical, not selected. Use the improved high-quality authentic assets and bespoke impossible forest-ravine/tea-party/door set pieces. No finalized key or character rewards yet. Dot focuses on Stump House privacy/NPC cleanup and then smaller outstanding checklist items; do not duplicate Claude's world work.
+
 ## Current quest integration status — Dec 29, 6:45 AM CST
 
 - **Owner, Dec 29: "We can also fix and enhance the chunking system. You can leave a note for dot to make changes".** Dot: [the note is here](docs/CHUNKING_NOTE_FOR_DOT.md) (CHUNKS-01 on the checklist).
