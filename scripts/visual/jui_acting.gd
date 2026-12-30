@@ -2,9 +2,14 @@ extends RefCounted
 ## Points in the original skin's rest space. From the front of each mesh:
 ## lip, both eye surfaces, vents, eye radius, bite count, shuffle Hz.
 ## Use the ears where present, the sides of the head on birds and Slug.
+# Original sculpt coordinates are in authoring units. The two lead rigs
+# bake nodes/root_scale into their skeleton, skin and animation at import.
+const GOAT_SCALE := .612211
+const LLAMA_SCALE := .762361
+const IMPORT_SCALE := {"stiffles": GOAT_SCALE, "larry": LLAMA_SCALE}
 const PROFILES := {
-	"stiffles": [Vector3(-.028,.044,.892),Vector3(-.194,.362,.673),Vector3(.058,.372,.759),Vector3(-.285,.42,.36),Vector3(.276,.424,.464),.085,2,4.4],
-	"larry": [Vector3(-.128,.385,.729),Vector3(-.217,.622,.685),Vector3(.058,.628,.72),Vector3(-.228,.794,.464),Vector3(.108,.794,.509),.071,5,6.1],
+	"stiffles": [Vector3(-.028,.044,.892)*GOAT_SCALE,Vector3(-.194,.362,.673)*GOAT_SCALE,Vector3(.058,.372,.759)*GOAT_SCALE,Vector3(-.285,.42,.36)*GOAT_SCALE,Vector3(.276,.424,.464)*GOAT_SCALE,.085*GOAT_SCALE,2,4.4],
+	"larry": [Vector3(-.128,.385,.729)*LLAMA_SCALE,Vector3(-.217,.622,.685)*LLAMA_SCALE,Vector3(.058,.628,.72)*LLAMA_SCALE,Vector3(-.228,.794,.464)*LLAMA_SCALE,Vector3(.108,.794,.509)*LLAMA_SCALE,.071*LLAMA_SCALE,5,6.1],
 	"carl": [Vector3(.042,.601,.609),Vector3(-.047,.77,.514),Vector3(.125,.778,.527),Vector3(-.127,.806,.41),Vector3(.258,.817,.401),.032,3,5.1],
 	"belton": [Vector3(.066,.681,.474),Vector3(-.003,.811,.426),Vector3(.125,.82,.422),Vector3(-.097,.822,.317),Vector3(.194,.834,.292),.034,2,3.9],
 	"alf": [Vector3(.029,.72,.37),Vector3(-.028,.795,.323),Vector3(.094,.795,.317),Vector3(-.078,.911,.185),Vector3(.116,.911,.18),.038,3,4.3],
@@ -23,6 +28,10 @@ const END := 1.42
 const AIM := .73
 const FIRE := 2.43
 const RECOVER := .38
+
+static func acting_height(key: String) -> float:
+	return 1.76*float(IMPORT_SCALE[key]) if IMPORT_SCALE.has(key) else 1.0
+
 
 static func beat(t: float, start: float, peak: float, finish: float) -> float:
 	return smoothstep(start,peak,t)*(1.-smoothstep(peak,finish,t))
@@ -102,21 +111,21 @@ static func legs_for(sk: Skeleton3D) -> Array[Vector3i]:
 
 
 static func shuffle(sk: Skeleton3D, legs: Array[Vector3i], key: String, age: float, strength: float) -> float:
-	var height := 1.76 if key in ["stiffles","larry"] else 1.
+	var height := acting_height(key)
 	var hz: float = PROFILES[key][7]
 	var t := maxf(0.,age-AIM)
 	var pulse := sin(TAU*(hz*t+.29*t*t))
 	# Sink at each impact and pass the weight over the supporting leg.
 	# Compensate that same displacement in the leg solve below.
 	var shift:=Vector3.ZERO
-	var plant:=strength if key in ["ram","casey","alf"] else 0.
+	var plant:=strength if key in ["ram","casey","alf","larry"] else 0.
 	var pelvis:=sk.find_bone("pelvis" if key=="super_slug" else "hips")
 	if pelvis>=0 and legs.size()>=2:
 		var body:=sk.get_bone_global_pose(pelvis)
 		var support:=sk.get_bone_global_pose(legs[1].x).origin-sk.get_bone_global_pose(legs[0].x).origin
 		shift=Vector3(signf(support.x)*.012*pulse,-.015*(1.-absf(pulse)),0.)*height*strength
 		# Keep a little bend in the nearly straight hocks even at full reach.
-		if key=="casey":shift.y-=.011*plant
+		if key in ["casey","larry"]:shift.y-=.011*plant
 		body.origin+=shift
 		sk.set_bone_global_pose(pelvis,body)
 	# The fast downstroke has a short flat contact before the other foot

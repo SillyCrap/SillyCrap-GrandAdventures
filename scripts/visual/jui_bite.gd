@@ -132,7 +132,7 @@ func place() -> void:
 	if not visible:return
 	var lip := _bone_point(head,profile[0])
 	last_lip=rig.to_global(lip)
-	var size := 1.76 if key in ["stiffles","larry"] else 1.
+	var size := Acting.acting_height(key)
 	var frame := (rig.get_bone_global_pose(head).basis*rig.get_bone_global_rest(head).basis.inverse()).orthonormalized()
 	berry.visible=age<.39
 	if berry.visible:
