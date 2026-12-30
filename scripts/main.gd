@@ -864,9 +864,16 @@ func start(extra = 0, device := 0, lobby: Array = []) -> void:
 	if loaded:
 		for pl in players:
 			pl.pet.global_position = Game.checkpoint_spawn_for(pl.slot)
+		# Certified streamed Continue must retain its original authenticated
+		# companion position. Ordinary resident Continue uses the current
+		# surveyed primary pad (including historical moved-fire aliases).
+		var buddy_at: Vector3 = Game.checkpoint + Vector3(-1.5,0.5,1.98) if world_stream_decision.get("stream",false) else preload("res://scripts/world/ordinary_save_companion_arrival.gd").position(Game)
 		for p in all_pets():
 			if not _owned(p) and not p.roster_dormant:
-				p.global_position = Game.checkpoint + Vector3(-1.5,0.5,1.98)
+				p.global_position = buddy_at
+				if not world_stream_decision.get("stream",false):
+					p.velocity = Vector3.ZERO
+					p.reset_physics_interpolation()
 	starting = false
 	far_rest.tick(self,0.0,true)
 	# Mount secluded rooms only in the full resident local campaign. A
