@@ -1,0 +1,26 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS actual original rig imported
+PASS production bounded Sfx pool
+PASS no flex before genuine eight-second idle
+PASS actual authored flex reaches full strength
+PASS exactly one grunt in 22-second idle cycle
+PASS real first take decoded
+PASS quiet local spatial voice parameters
+PASS short non-loop asset
+PASS cue at original actual head not listener
+PASS next idle alternates genuine second take
+PASS walking or blocked pose has no grunt and resets idle
+PASS return to idle must wait full fresh interval
+PASS cinematic cancels idle presentation and voice
+PASS restore mid-flex cannot replay
+PASS invisible pose consumed without delayed voice
+PASS non-game preview cannot cue on later resume
+PASS disabled cue consumes edge; no delayed grunt
+PASS actual cave keeper uses grown original rig
+PASS actual cave patrol flex emits once, not repeatedly
+PASS original ring reveal sting protected from grunt
+PASS unoccupied cave flex is silent
+PASS cave scene cinematic suppressed
+PASS unlock and reveal clock invariant
+NATIVE SLUG IDLE GRUNT CHECKS 23 PASS 0 FAIL

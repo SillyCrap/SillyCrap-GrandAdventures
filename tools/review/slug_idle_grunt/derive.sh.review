@@ -1,0 +1,10 @@
+#!/bin/sh
+set -eu
+# Public CC0 preview, not lossless original. Supply exact pinned source.
+source="$1"; output="$2"
+mkdir -p "$output"
+for i in 1 2; do
+ if [ "$i" = 1 ]; then a=4.34; t=0.56; else a=9.55; t=0.60; fi
+ ffmpeg -hide_banner -loglevel error -y -i "$source" -ss "$a" -t "$t" -ac 1 -ar 48000 -f wav "$output/take_$i.wav"
+ ffmpeg -hide_banner -loglevel error -y -i "$output/take_$i.wav" -af "asetrate=36000,aresample=48000,highpass=f=75,lowpass=f=10000,acompressor=threshold=0.13:ratio=2.0:attack=5:release=90:makeup=1.3,afade=t=in:st=0:d=0.035,afade=t=out:st=0.65:d=0.10" -ac 1 -ar 48000 -c:a libvorbis -q:a 5 "$output/idle_flex_grunt_$i.ogg"
+done

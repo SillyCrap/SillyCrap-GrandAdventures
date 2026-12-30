@@ -1,0 +1,2 @@
+extends Node
+func tell(_owner, _cue, _pet=null): pass

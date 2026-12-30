@@ -194,5 +194,7 @@ func _pose(dt: float) -> void:
 	big.scale=Vector3.ONE*(.67+.33*r+.29*flash)
 	if big.visible:
 		big.pose(dt,1.-flex,flex)
+		# The transformation sting keeps its original timing and mix.
+		big.idle_flex_voice(dt,flex,occupied and clock.unlocked and clock.music_position()<0.0)
 	else:
 		small.pose(dt,.27+run*.66)

@@ -14,6 +14,53 @@ var swig := 0.
 var age := 0.
 var grown := false
 
+# Real idle show-off: use the existing rig's flex strength, never move the body.
+const IDLE_VOICE_GATE := preload("res://scripts/story/voice_scene_gate.gd")
+const GRUNT_PATHS := ["res://assets/sfx/slug/idle_flex_grunt_1.ogg","res://assets/sfx/slug/idle_flex_grunt_2.ogg"]
+var _idle_flex_clock := 0.0
+var _idle_flex_latched := false
+var _idle_grunt_next := 0
+var _idle_grunts: Array[AudioStream] = []
+
+func _idle_scene_ready() -> bool:
+	if not is_inside_tree() or get_tree().paused:return false
+	var main := get_tree().root.get_node_or_null("Main")
+	return is_instance_valid(main) and main.has_method("is_playing") and main.is_playing() \
+		and not IDLE_VOICE_GATE.cinematic(main)
+
+func idle_flex(dt: float, eligible: bool) -> float:
+	if not grown or not eligible or not _idle_scene_ready():
+		_idle_flex_clock = 0.0
+		return 0.0
+	if dt > 0.0 and is_finite(dt):
+		_idle_flex_clock = fposmod(_idle_flex_clock + minf(dt,.15),22.0)
+	return sin(PI * clampf((_idle_flex_clock - 8.0) / 5.0,0.0,1.0))
+
+# One short voice at the rising flex, not on the descending side. The caller
+# opts in only from real game actors (never roster previews or generic poses).
+# Consume silent/cinematic edges too, so a resumed pose cannot replay a grunt.
+func idle_flex_voice(dt: float, strength: float, eligible: bool) -> void:
+	if strength < .08:
+		_idle_flex_latched = false
+	if strength < .35 or _idle_flex_latched:return
+	_idle_flex_latched = true
+	if dt <= 0.0 or not is_finite(dt) or not eligible or not grown or not is_instance_valid(rig) \
+		or not is_visible_in_tree() or not _idle_scene_ready():return
+	var sfx := get_node_or_null("/root/Sfx")
+	if not is_instance_valid(sfx) or not sfx.has_method("play_stream"):return
+	if _idle_grunts.is_empty():
+		for path in GRUNT_PATHS:
+			if ResourceLoader.exists(path):
+				var take := load(path) as AudioStream
+				if take:_idle_grunts.append(take)
+	if _idle_grunts.is_empty():return
+	var at := rig.to_global(rig.get_bone_global_pose(bone_ids["head"]).origin) if bone_ids.has("head") else global_position
+	if not at.is_finite():return
+	var take := _idle_grunts[_idle_grunt_next % _idle_grunts.size()]
+	_idle_grunt_next += 1
+	sfx.play_stream(take,at,-12.0,1.0,"Voice",18.0,2.5)
+
+
 func build(super_form: bool) -> Node3D:
 	if is_instance_valid(actual):return self
 	grown=super_form

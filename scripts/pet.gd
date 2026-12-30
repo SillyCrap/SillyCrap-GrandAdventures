@@ -509,6 +509,9 @@ func set_roster_dormant(dormant: bool) -> void:
 		return
 	roster_dormant = dormant
 	if dormant:
+		if who == "super_slug" and is_instance_valid(model):
+			model.idle_flex(0.0,false)
+			model.idle_flex_voice(0.0,0.0,false)
 		moves.clear(true)
 		_cancel_death()
 		_recovery_shake_left = 0.0
@@ -3070,7 +3073,17 @@ func _animate(dt: float) -> void:
 		var bank := moves.side*sin(PI*smoothstep(0.,1.,moves.phase())) if moves.evading else 0.
 		var powered := controlled and held_before and not menu_input_blocked and not frozen and not fainted and not bubble_visit \
 			and not (rig and rig.ragdolling)
-		model.pose(dt,minf(1.,flat_speed/5.),sin(PI*check),not is_on_floor(),bank,powered)
+		# An idle hero shows off with the same authored flex as the cave keeper.
+		# The flourish never steals an action, sip, flight, menu or recovery pose.
+		var eating_slug: bool = face_pose and face_pose.action in ["chew","spicy"] and face_pose.action_age < face_pose.action_length
+		var idle_slug := controlled and can_return_to_checkpoint() and on_ground and flat_speed < .12 \
+			and puzzle_move_intent.length_squared() < .001 and check <= 0.0 and not acting and not dozing \
+			and not menu_input_blocked and not celebrating and not eating_slug and model.swig <= 0.0 \
+			and butt <= 0.0 and glide <= 0.0 and squish_t <= 0.0 and not winding and charging <= 0.0 \
+			and not scooting and not (rig and rig.ragdolling) and not _on_ride_surface(self)
+		var idle_flex: float = model.idle_flex(dt,idle_slug)
+		model.pose(dt,minf(1.,flat_speed/5.),maxf(sin(PI*check),idle_flex),not is_on_floor(),bank,powered)
+		model.idle_flex_voice(dt,idle_flex,idle_slug)
 		if not puppet: cur_anim = moves.clip if moves.evading else ""
 	if anim == null:
 		return

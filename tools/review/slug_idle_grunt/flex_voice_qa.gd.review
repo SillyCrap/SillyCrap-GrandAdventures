@@ -1,0 +1,133 @@
+extends SceneTree
+
+const SLUG := preload("res://scripts/honey_slug.gd")
+var checks := 0
+var fails := 0
+func check(ok: bool, msg: String) -> void:
+	checks += 1
+	if ok: print("PASS ",msg)
+	else:
+		fails += 1
+		push_error("FAIL "+msg)
+func _initialize() -> void:
+	call_deferred("_run")
+func _run() -> void:
+	var main = preload("res://main_stub.gd").new()
+	main.name="Main"
+	root.add_child(main)
+	var sound=root.get_node("Sfx")
+	var slug=SLUG.new()
+	main.add_child(slug)
+	slug.build(true)
+	check(is_instance_valid(slug.rig) and slug.bone_ids.has("head"),"actual original rig imported")
+	check(sound.pool.size()==32,"production bounded Sfx pool")
+	var before:int=sound.next
+	var max_idle:=0.0
+	var early:=0.0
+	var times:=0
+	for n in range(1,1321):
+		var f:float=slug.idle_flex(1.0/60.0,true)
+		if n<480: early=maxf(early,f)
+		max_idle=maxf(max_idle,f)
+		slug.pose(1.0/60.0,0.,f)
+		var old:int=sound.next
+		slug.idle_flex_voice(1.0/60.0,f,true)
+		if old!=sound.next: times+=1
+	check(early<.0001,"no flex before genuine eight-second idle")
+	check(max_idle>.999,"actual authored flex reaches full strength")
+	check(times==1 and sound.next==(before+1)%32,"exactly one grunt in 22-second idle cycle")
+	var p:AudioStreamPlayer3D=sound.pool[before]
+	check(p.stream!=null and p.stream.resource_path.ends_with("idle_flex_grunt_1.ogg"),"real first take decoded")
+	check(p.bus=="Voice" and p.max_distance==18.0 and p.unit_size==2.5 and p.volume_db==-12.0,"quiet local spatial voice parameters")
+	check(p.stream.get_length()>.5 and p.stream.get_length()<1.0 and not p.stream.loop,"short non-loop asset")
+	check(p.global_position.distance_to(slug.rig.to_global(slug.rig.get_bone_global_pose(slug.bone_ids["head"]).origin))<.25,"cue at original actual head not listener")
+	var last:int=sound.next
+	for n in 1320:
+		var f:float=slug.idle_flex(1.0/60.0,true)
+		slug.pose(1.0/60.0,0.,f)
+		slug.idle_flex_voice(1.0/60.0,f,true)
+	check(sound.next==(last+1)%32 and sound.pool[last].stream.resource_path.ends_with("idle_flex_grunt_2.ogg"),"next idle alternates genuine second take")
+	last=sound.next
+	for n in 1000:
+		var f:float=slug.idle_flex(1.0/60.0,false)
+		slug.pose(1.0/60.0,.7,f)
+		slug.idle_flex_voice(1.0/60.0,f,false)
+	check(sound.next==last and slug._idle_flex_clock==0.0,"walking or blocked pose has no grunt and resets idle")
+	for n in 400:
+		var f:float=slug.idle_flex(1.0/60.0,true)
+		slug.idle_flex_voice(1.0/60.0,f,true)
+	check(sound.next==last,"return to idle must wait full fresh interval")
+	main.in_cutscene=true
+	for n in 700:
+		var f:float=slug.idle_flex(1.0/60.0,true)
+		slug.idle_flex_voice(1.0/60.0,f,true)
+	check(sound.next==last and slug._idle_flex_clock==0.0,"cinematic cancels idle presentation and voice")
+	main.in_cutscene=false
+	slug.idle_flex_voice(.016, .0, true)
+	slug.idle_flex_voice(0., .9, true)
+	slug.idle_flex_voice(.016, .9, true)
+	check(sound.next==last,"restore mid-flex cannot replay")
+	slug.idle_flex_voice(.016,.0,true)
+	slug.visible=false
+	slug.idle_flex_voice(.016,.7,true)
+	slug.visible=true
+	slug.idle_flex_voice(.016,.9,true)
+	check(sound.next==last,"invisible pose consumed without delayed voice")
+	slug.idle_flex_voice(.016,.0,true)
+	main.playing=false
+	slug.idle_flex_voice(.016,.8,true)
+	main.playing=true
+	slug.idle_flex_voice(.016,.9,true)
+	check(sound.next==last,"non-game preview cannot cue on later resume")
+	slug.idle_flex_voice(.016,.0,true)
+	slug.idle_flex_voice(.016,.8,false)
+	slug.idle_flex_voice(.016,.9,true)
+	check(sound.next==last,"disabled cue consumes edge; no delayed grunt")
+	# Actual cave RingKeeper source, clock unlocked via legitimate saved state.
+	var keeper=load("res://scripts/ring_island.gd").new()
+	main.add_child(keeper)
+	var ring=Node3D.new()
+	keeper.add_child(ring)
+	keeper.build(ring)
+	keeper.set_physics_process(false)
+	keeper.restore({"watched_seconds":3600.,"reveal_seconds":3.4,"sting_seconds":3.8})
+	keeper._model_wanted=true
+	keeper.occupied=true
+	keeper._ensure_form()
+	check(is_instance_valid(keeper.big.rig) and keeper.clock.unlocked,"actual cave keeper uses grown original rig")
+	keeper.patrol_time=16.9
+	for n in 325:
+		keeper._pose(1.0/60.0)
+	check(sound.next==(last+1)%32,"actual cave patrol flex emits once, not repeatedly")
+	last=sound.next
+	keeper.patrol_time=16.9
+	# Restore zero flex, then gate the original reveal sting.
+	keeper._pose(0.)
+	keeper.clock.sting_seconds=0.0
+	for n in 325: keeper._pose(1.0/60.0)
+	check(sound.next==last,"original ring reveal sting protected from grunt")
+	keeper.clock.sting_seconds=3.8
+	keeper.patrol_time=16.9
+	keeper._pose(0.)
+	keeper.occupied=false
+	for n in 325: keeper._pose(1.0/60.0)
+	check(sound.next==last,"unoccupied cave flex is silent")
+	keeper.occupied=true
+	keeper.patrol_time=16.9
+	keeper._pose(0.)
+	main.in_cutscene=true
+	for n in 325: keeper._pose(1.0/60.0)
+	check(sound.next==last,"cave scene cinematic suppressed")
+	main.in_cutscene=false
+	check(keeper.clock.watched_seconds==3600. and keeper.clock.sting_seconds==3.8,"unlock and reveal clock invariant")
+	print("NATIVE SLUG IDLE GRUNT CHECKS ",checks-fails," PASS ",fails," FAIL")
+	for voice in sound.pool:
+		voice.stop()
+		voice.stream=null
+	keeper.cue.stop()
+	keeper.cue.stream=null
+	main.queue_free()
+	await process_frame
+	await create_timer(.15).timeout
+	await process_frame
+	quit(fails)

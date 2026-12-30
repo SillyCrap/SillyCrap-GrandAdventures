@@ -1,0 +1,10 @@
+config_version=5
+[application]
+config/name="Super Slug idle flex voice scope"
+[rendering]
+renderer/rendering_method="gl_compatibility"
+[autoload]
+Sfx="*res://scripts/sfx.gd"
+Characters="*res://characters_stub.gd"
+Narrator="*res://narrator_stub.gd"
+SaveGame="*res://save_stub.gd"

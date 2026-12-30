@@ -1,0 +1,2 @@
+extends Node
+func set_slug(_value: bool) -> void: pass

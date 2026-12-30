@@ -1,0 +1,7 @@
+extends Node3D
+var in_cutscene := false
+var playing := true
+var guest := false
+var players: Array = []
+func is_playing() -> bool: return playing
+func _flash(_message): pass
