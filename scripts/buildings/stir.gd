@@ -81,7 +81,8 @@ func _tinkle(dt: float) -> void:
 	var wind = get_tree().root.get_node_or_null("Wind")
 	if could.is_empty() or wind == null:
 		return
-	var b = could.pick_random(); var q: Dictionary = b.bells.pick_random(); var blow: float = wind.at(b.to_global(q.box.get_center())).length()
+	var b = could.pick_random(); var q: Dictionary = b.bells.pick_random(); var here: Vector3 = b.to_global(q.box.get_center())
+	var blow: float = wind.at(here).length() / maxf(wind.exposure(here), 0.1)          # (a chime hangs where there's a draught, and it takes very little: in a sheltered town they go with the lulls and gusts too)
 	_next_ting = clampf(16.0 / pow(maxf(blow, 0.6), 1.45), 0.16, 12.0) * randf_range(0.5, 1.5)
 	if blow > 1.2 and (b.state.is_empty() or b.state[q.id] < 0.9): ring(b, q, clampf(blow / 14.0, 0.08, 0.6))
 

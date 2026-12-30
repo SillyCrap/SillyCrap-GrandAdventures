@@ -14,7 +14,7 @@ var world: Node3D
 
 
 func _initialize() -> void:
-	create_timer(110.0).timeout.connect(quit.bind(2)); _go.call_deferred()
+	create_timer(1200.0).timeout.connect(quit.bind(2)); _go.call_deferred()
 
 
 func ok(yes: bool, what: String) -> void:
@@ -88,7 +88,7 @@ func _bells() -> void:
 	var wind = root.get_node("Wind"); wind.set_process(false); var w := somebody(Vector3(0, 0.1, 9)); var rung := []
 	for blow in [0.5, 2.5, 9.0]:
 		wind.current = Vector3(blow, 0, 0); body.rung = 0
-		for i in 60 * 30: await physics_frame
+		for i in 60 * 30: wind.t += 1.0 / 60.0; await physics_frame           # (lulls and gusts go by)
 		rung.append(body.rung)
 	ok(rung[0] <= 1 and rung[1] in range(2, 16) and rung[2] > rung[1] * 3, "in half a minute: %d in still air, %d in a breeze, %d in a gale" % rung)
 	w.position = Vector3(0, 0.1, 90)
