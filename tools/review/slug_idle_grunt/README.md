@@ -17,3 +17,6 @@ Prepare a scratch project from the exact game checkout's scripts/honey_slug.gd, 
     godot --headless --editor --path . --import
     godot --headless --path . -s flex_voice_qa.gd
 Test actual native HoneySlug original weighted model, Sfx pool, and actual RingKeeper source _pose; 23/23. Check native.log. No full-world Pet physics, live network, actual listening, or physical devices. Pet changes separately verified against exact source; no unrelated source modified.
+
+## Owner rejection — Dec 30 05:23 CST
+The owner rejected the original cough-like takes and subsequent adapted/generated samples. No later sample shipped. The approved voice bank is intentionally empty, preserving the live flex and original reveal sting without playing rejected assets. The earlier audio/provenance and 23/23 QA above document the historical prototype only. Native muted scope 5/5 actual original rig and cave actor: `muted_qa.gd.review` and `muted.log`. Fill the bank only after an actual performed classic-superhero voice is approved.

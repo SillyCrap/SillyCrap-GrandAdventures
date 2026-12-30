@@ -16,7 +16,8 @@ var grown := false
 
 # Real idle show-off: use the existing rig's flex strength, never move the body.
 const IDLE_VOICE_GATE := preload("res://scripts/story/voice_scene_gate.gd")
-const GRUNT_PATHS := ["res://assets/sfx/slug/idle_flex_grunt_1.ogg","res://assets/sfx/slug/idle_flex_grunt_2.ogg"]
+# Owner rejected the first and later audition takes; play no voice until a real approved performance arrives.
+const GRUNT_PATHS: Array[String] = []
 var _idle_flex_clock := 0.0
 var _idle_flex_latched := false
 var _idle_grunt_next := 0

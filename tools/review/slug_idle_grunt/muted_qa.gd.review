@@ -1,0 +1,47 @@
+extends SceneTree
+const SLUG := preload("res://scripts/honey_slug.gd")
+var passed := 0
+var failed := 0
+func check(b:bool,m:String)->void:
+	if b:passed+=1;print("PASS ",m)
+	else:failed+=1;push_error("FAIL "+m)
+func _initialize()->void:call_deferred("_run")
+func _run()->void:
+	var main=preload("res://main_stub.gd").new()
+	main.name="Main"
+	root.add_child(main)
+	var sfx=root.get_node("Sfx")
+	var slug=SLUG.new()
+	main.add_child(slug)
+	slug.build(true)
+	var initial:int=sfx.next
+	var peak:=0.0
+	for n in 1320:
+		var f:float=slug.idle_flex(1.0/60.0,true)
+		peak=maxf(peak,f)
+		slug.pose(1.0/60.0,0.,f)
+		slug.idle_flex_voice(1.0/60.0,f,true)
+	check(peak>.99,"playable original flex retained")
+	check(sfx.next==initial and slug._idle_grunts.is_empty(),"rejected live voice bank not loaded or played")
+	var keeper=load("res://scripts/ring_island.gd").new()
+	main.add_child(keeper)
+	var ring=Node3D.new()
+	keeper.add_child(ring)
+	keeper.build(ring)
+	keeper.set_physics_process(false)
+	keeper.restore({"watched_seconds":3600.,"reveal_seconds":3.4,"sting_seconds":3.8})
+	keeper._model_wanted=true
+	keeper.occupied=true
+	keeper._ensure_form()
+	keeper.patrol_time=16.9
+	for n in 325:keeper._pose(1.0/60.0)
+	check(sfx.next==initial and keeper.big._idle_grunts.is_empty(),"actual cave keeper flex silent")
+	check(keeper.clock.unlocked and keeper.clock.sting_seconds==3.8,"unlock/transform clock unchanged")
+	check(keeper.cue.stream!=null and keeper.cue.stream.resource_path.ends_with("ring_showdown.ogg"),"original reveal cue untouched")
+	for p in sfx.pool:p.stop();p.stream=null
+	keeper.cue.stop();keeper.cue.stream=null
+	main.queue_free()
+	await process_frame
+	await create_timer(.15).timeout
+	print("NATIVE MUTED GRUNT ",passed," PASS ",failed," FAIL")
+	quit(failed)
