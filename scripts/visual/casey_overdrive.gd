@@ -7,6 +7,7 @@ const CATCH_START := .86
 const CATCH_SPACING := .085
 const STEP_TIME := .155
 var supported := false
+var footing := preload("res://scripts/visual/casey_footing.gd").new()
 var catch_age := -1.0
 var _lead := 0
 var _depth := 1.0
@@ -67,6 +68,7 @@ var _rear_mesh_toes: Array[Vector3] = []
 
 func _ready() -> void:
 	var sk := get_skeleton()
+	footing.bind(sk)
 	_hat = sk.find_bone("casey_hat")
 	_native_bottle = sk.find_bone("casey_saddle_bottle")
 	_ears = Vector2i(sk.find_bone("casey_ear.L"),sk.find_bone("casey_ear.R"))
@@ -173,6 +175,7 @@ func _process_modification_with_delta(delta: float) -> void:
 	if blend<=0.0:
 		phase = 0.0
 		stumble_phase = 0.0
+		footing.pose(sk)
 		_update_secondary(sk)
 		_update_groom(sk,delta)
 		_update_casey_jaw(sk,delta)
@@ -256,6 +259,8 @@ func _process_modification_with_delta(delta: float) -> void:
 		else:
 			_pose(sk,chain.z,.51*sin(t))
 			_pose(sk,chain.w,-.63*maxf(0.0,sin(t-.70)))
+	# The brace can begin while the skid is still releasing.
+	footing.pose(sk,blend)
 	# Apply once across the rig, not a second time for the other hind leg.
 	_update_secondary(sk)
 	_update_groom(sk,delta)

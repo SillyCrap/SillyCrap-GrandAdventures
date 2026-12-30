@@ -218,3 +218,13 @@ godot --headless --fixed-fps 60 -s tests/casey_square_walk_bends_qa.gd
 The first four passed 52/52, 417/417, 56/56 and 54/54 in both default and `LIGHT_WORLD=1` headless runs. The first suite also passed at 30 and 120 fixed FPS. At 60 FPS the weighted front soles landed 83 ms apart for both a held sprint and a release. In the release sample the lowest forehoof vertex reached 5.3 mm below the test plane at most. The separate 96-pose walk bend check passed.
 
 Check slopes and stairs, feather visibility over snow, camera angles and simultaneous players in the full game on physical devices. These tests cover local animation and input on a level floor. They do not establish rendering speed, network behavior or device acceptance.
+
+## Casey · Dec 30, 2026
+
+Casey leads a reversal with his neck and keeps stepping as speed crosses zero. The visible turn is limited to 12 radians per second. Facing, acceleration and collisions still come from Pet. Near a solid wall the forward probe starts the existing catch early and Casey turns his muzzle aside. The chin skid still needs broad, nearly level support.
+
+On a walk, each hoof uses its own sample of the ground, the current clip phase and points on the weighted sole. A low horizontal probe locates the front of a step between rendered poses. The pelvis yields on the downhill side. The leg solve keeps link lengths and the original ankle orientation. A jump, cast, dodge or lost support releases the targets.
+
+Run `godot --headless --fixed-fps 60 -s tests/casey_footing_qa.gd` in the imported project. The 29 checks also passed at 30 and 120 fixed FPS, and at 60 with `LIGHT_WORLD=1`. The 180° reversal used zero idle ticks. On the 6.3° ramp and 105 mm step, settled sole error stayed under 11 mm. No sampled moving sole crossed either test surface. The lip marker stayed over 93 mm from the wall. A second local Casey kept an independent pose.
+
+These are isolated Godot 4.8 tests. Moving platforms opt out. Steeper or diagonal stairs, oblique wall approaches, the full campaign, split-screen rendering, LAN and physical devices still need review.

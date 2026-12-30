@@ -605,6 +605,7 @@ func _ready() -> void:
 		if who=="casey" and sk.find_bone("casey_tail_tip")>=0:
 			_casey_overdrive = CASEY_OVERDRIVE.new()
 			_casey_overdrive.name = "CaseyOverdrive"
+			_casey_overdrive.footing.animator = anim
 			sk.add_child(_casey_overdrive)
 		preload("res://scripts/basic_motion.gd").apply(anim,sk,who,"playable")
 		if who == "ralph":
@@ -1252,6 +1253,7 @@ func _physics_process(dt: float) -> void:
 		# Only a fresh support check may keep the hoof solve active this tick.
 		_casey_overdrive.drive = 0.0
 		_casey_overdrive.supported = false
+		_casey_overdrive.footing.active = false
 		if is_instance_valid(_casey_bottle):
 			_casey_bottle.overdrive = _casey_overdrive.bottle_trail
 	if is_instance_valid(_casey_dust) and (not can_return_to_checkpoint() or (rig and rig.ragdolling)):
@@ -1853,19 +1855,27 @@ var _casey_contacts := {}
 var _casey_hit_shape: SphereShape3D
 
 
-func _casey_sprint_visual(sprint: bool, intent: Vector3, _dt: float) -> void:
-	# This does not change velocity, controller input, collision or damage.
-	# Until uneven contacts get a separate pose, bail out on steps or steep ground.
-	var running := sprint and intent.length_squared()>=.70 and Vector2(velocity.x,velocity.z).length_squared()>=speed*speed*.72
-	if not running and _casey_overdrive.blend<=0.0:
-		return
-	if not controlled or not moves.clip.is_empty() or menu_input_blocked or celebrating or _step_rise>0.0 \
-			or not can_return_to_checkpoint() or not is_on_floor() or get_floor_normal().y<.985 \
-			or squish_t>0.0 or (rig and rig.ragdolling) or _on_ride_surface(self) \
+func _casey_sprint_visual(sprint: bool, intent: Vector3, dt: float) -> void:
+	# Sample only after collision and step-up. Specials own the whole pose.
+	if not controlled or not moves.clip.is_empty() or menu_input_blocked or celebrating or dozing \
+			or not can_return_to_checkpoint() or not is_on_floor() or get_floor_normal().y<.87 \
+			or squish_t>0.0 or (rig and rig.ragdolling) or _on_ride_surface(self) or _recovery_shake_left>0.0 \
+			or winding or scooting or butt>0.0 or glide>0.0 or charging>0.0 or sliding>0.0 \
 			or _casey_arc>=0.0 or not is_instance_valid(_casey_bottle) or not _casey_bottle.trick.is_empty() \
 			or (face_pose and face_pose.action=="spicy"):
 		return
 	var sk := _casey_overdrive.get_skeleton()
+	var footing := _casey_overdrive.footing
+	var running := sprint and intent.length_squared()>=.70 and velocity.dot(intent)>0.0 and Vector2(velocity.x,velocity.z).length_squared()>=speed*speed*.72
+	if fidget.is_empty() and land_t<=0.0 and not (face_pose and face_pose.action=="chew"):
+		footing.sample(self,sk,intent,dt,running and _casey_overdrive.blend>.8)
+		# A wall starts the existing catch before the collider stops him.
+		if footing.brace>.08:
+			running = false
+	# Only the deep chin skid needs a broad, level patch. Ordinary hoof
+	# contacts can still run on steps and slopes.
+	if (not running and _casey_overdrive.blend<=0.0) or _step_rise>0.0 or get_floor_normal().y<.985:
+		return
 	var foot_span := .35*model.global_basis.z.length()
 	var heights: Array[float] = []
 	for mark in [-.40,.15,.54]:
@@ -2987,7 +2997,10 @@ func _animate(dt: float) -> void:
 		yaw += lead*arc*(0.42 if llama else 0.64)
 		turn_rate = lerpf(15.5 if llama else 11.5, 12.5 if llama else 9.0, arc)
 	var turn_weight := 1.0-exp(-turn_rate*dt) if normal_gait or casey_gait else minf(1.0, turn_rate*dt)
-	model_root.rotation.y = lerp_angle(model_root.rotation.y, yaw, turn_weight)
+	if casey_gait and _casey_overdrive.footing.active:
+		model_root.rotation.y = _casey_overdrive.footing.turn(model_root.rotation.y,yaw,turn_weight,dt)
+	else:
+		model_root.rotation.y = lerp_angle(model_root.rotation.y, yaw, turn_weight)
 	var yaw_rate := wrapf(model_root.rotation.y - prev_yaw, -PI, PI) / maxf(dt, 0.001)
 	prev_yaw = model_root.rotation.y
 	var accel := (flat_speed - prev_speed) / maxf(dt, 0.001)
@@ -3184,7 +3197,7 @@ func _animate(dt: float) -> void:
 		want = "run"; spd = clampf(Vector2(velocity.x, velocity.z).length() / (speed * 0.55), 0.8, 2.2)
 	elif Vector2(velocity.x, velocity.z).length() > 0.4:
 		want = "walk"; spd = clampf(Vector2(velocity.x, velocity.z).length() / 1.6, 0.8, 2.5)
-	elif normal_gait and cur_anim in ["walk", "run"] and absf(wrapf(yaw-model_root.rotation.y,-PI,PI)) > 0.38:
+	elif (normal_gait or (casey_gait and _casey_overdrive.footing.pivoting())) and cur_anim in ["walk", "run"] and absf(wrapf(yaw-model_root.rotation.y,-PI,PI)) > 0.38:
 		# One planted recovery step through the very slow part of a pivot
 		# rather than snapping through a flash of idle between two gaits.
 		want = "walk"; spd = 0.75
