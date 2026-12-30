@@ -6,6 +6,9 @@ var beat: Beat = Beat.REST
 var age := 0.0
 var legs: Array[Vector3i] = []
 var wings: Array[Vector2i] = []
+var toes: Array[int] = []
+var _pitch_offset := 0.0
+var _running_land := -1.0
 var torso := -1
 var tail := -1
 
@@ -17,14 +20,21 @@ func _ready() -> void:
 	for side: String in ["L", "R"]:
 		legs.append(Vector3i(sk.find_bone("thigh." + side), sk.find_bone("shin." + side), sk.find_bone("foot." + side)))
 		wings.append(Vector2i(sk.find_bone("upperarm." + side), sk.find_bone("forearm." + side)))
+		toes.append(sk.find_bone("toe_fan." + side))
 
 
 func enter(next: Beat) -> void:
+	# The player can call Baby at any point in the first hop. Carry the
+	# current angle into the catch even if the hop was cut short.
+	_pitch_offset = pitch()-body_pitch(next,0.0) if next in [Beat.GATHER,Beat.REBOUND,Beat.LAND] else 0.0
+	_running_land = -1.0
 	beat = next
 	age = 0.0
 
 
 func sample(next: Beat, at: float) -> void:
+	_pitch_offset = 0.0
+	_running_land = -1.0
 	beat = next
 	age = maxf(0.0, at)
 
@@ -34,10 +44,16 @@ func step(dt: float, grounded: bool, moving: bool, allowed: bool) -> void:
 		enter(Beat.REST)
 		return
 	age += dt
+	if _running_land>=0.0:
+		_running_land += dt
+		if not grounded or _running_land>.21:
+			_running_land = -1.0
 	match beat:
 		Beat.HOP, Beat.REBOUND:
 			if grounded and age > .10:
 				enter(Beat.LAND if not moving else Beat.REST)
+				if moving:
+					_running_land = 0.0
 			elif age > 1.6:
 				enter(Beat.REST)
 		Beat.LAND:
@@ -61,11 +77,20 @@ static func body_pitch(phase: Beat, t: float) -> float:
 
 
 func pitch() -> float:
-	return body_pitch(beat, age)
+	return body_pitch(beat, age)+_pitch_offset*(1.0-smoothstep(.0,.085,age))
 
 
 func _process_modification_with_delta(_delta: float) -> void:
 	if beat == Beat.REST:
+		if _running_land>=0.0:
+			# Leave the planted run cycle in charge of the legs. Absorb
+			# the landing in the breast, then let the two horns dip in turn.
+			var sk := get_skeleton()
+			var load := _pulse(_running_land,.0,.054,.19)
+			_rotate(sk,torso,Vector3.RIGHT,.16*load)
+			_raise(sk,torso,-.018*load)
+			for i in wings.size():
+				_rotate(sk,wings[i].y,Vector3.RIGHT,-.28*_pulse(_running_land-i*.024,.0,.071,.185))
 		return
 	var sk := get_skeleton()
 	var t := age
@@ -112,6 +137,10 @@ func _process_modification_with_delta(_delta: float) -> void:
 		_rotate(sk, chain.y, Vector3.RIGHT, -tuck * 1.01 + kick * .19 - paddle * .47 * sin(a + .32))
 		_rotate(sk, chain.z, Vector3.RIGHT, tuck * .25 - kick * .48 - paddle * .77 * lag)
 		_rotate(sk, chain.z, Vector3.UP, handed * (.14 * tuck + .15 * paddle * lag))
+		# The toes trail each kick and fan apart when Baby springs up.
+		var fan := _pulse(t,.025,.105,.31) if beat==Beat.REBOUND else 0.0
+		_rotate(sk,toes[i],Vector3.RIGHT,.30*tuck-.24*kick+.18*paddle*lag)
+		_rotate(sk,toes[i],Vector3.UP,handed*.21*fan)
 		var arm := wings[i]
 		_rotate(sk, arm.x, Vector3.FORWARD, handed * (wing + .12 * paddle * sin(a - .25)))
 		# One horn leads, the other catches up. Fold the actual elbows in

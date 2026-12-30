@@ -613,6 +613,10 @@ func _ready() -> void:
 		var detached_scarf := (model.find_child("LarryDetachedScarf",true,false) as MeshInstance3D) if who == "larry" else null
 		rig = PetRig.new().setup(self, sk, who, detached_scarf != null)
 		add_child(rig)
+		if _casey_overdrive and rig.look:
+			# The head must finish aiming before the chin and loose hat
+			# can be placed. Leave springs and ragdoll after the brace.
+			sk.move_child(_casey_overdrive,rig.look.get_index())
 		rig.got_up.connect(_shake_after_get_up)
 		if detached_scarf != null:
 			preload("res://scripts/props/larry_scarf_cloth.gd").attach(detached_scarf,self,sk)
@@ -1244,6 +1248,12 @@ func dungeon_transport_to(at:Vector3)->bool:
 
 func _physics_process(dt: float) -> void:
 	cosmetic_wearable.auto_update(self,dt)
+	if is_instance_valid(_casey_overdrive):
+		# Only a fresh support check may keep the hoof solve active this tick.
+		_casey_overdrive.drive = 0.0
+		_casey_overdrive.supported = false
+		if is_instance_valid(_casey_bottle):
+			_casey_bottle.overdrive = _casey_overdrive.bottle_trail
 	if is_instance_valid(_casey_dust) and (not can_return_to_checkpoint() or (rig and rig.ragdolling)):
 		_stop_casey_dust()
 	if not moves.clip.is_empty() and (not can_return_to_checkpoint() or (rig and rig.ragdolling)):
@@ -1272,12 +1282,9 @@ func _physics_process(dt: float) -> void:
 	if _carl_jump and (not _allow_carl_jump() or is_instance_valid(_penguin_recovery)):
 		_carl_jump.cancel()
 	if is_instance_valid(_casey_overdrive):
-		_casey_overdrive.drive = 0.0  # all early exits release the visual, too
 		if is_instance_valid(_casey_dust) and (_casey_overdrive.face_plant < .70 or not moves.clip.is_empty() \
 				or not controlled or menu_input_blocked or not can_return_to_checkpoint() or not is_on_floor()):
 			_stop_casey_dust()
-		if is_instance_valid(_casey_bottle):
-			_casey_bottle.overdrive = _casey_overdrive.bottle_trail
 	if bubble_visit and not puppet:
 		Powers.tick(self,dt)
 		bubble_visit.fly(self,_read_input(),dt)
@@ -1566,6 +1573,10 @@ func _physics_process(dt: float) -> void:
 		squash = .24
 		land_t = .18
 		if not landed_in_water:
+			var down := preload("res://scripts/visual/feather_burst.gd").new()
+			down.name = "WalterFlopFeathers"
+			add_child(down)
+			down.burst(global_position+Vector3.UP*.24,velocity,global_position.y,true)
 			_snow().puff(global_position,.48)
 			_fx("snow_step",-7.0,.86)
 
@@ -1845,12 +1856,14 @@ var _casey_hit_shape: SphereShape3D
 func _casey_sprint_visual(sprint: bool, intent: Vector3, _dt: float) -> void:
 	# This does not change velocity, controller input, collision or damage.
 	# Until uneven contacts get a separate pose, bail out on steps or steep ground.
-	if not controlled or not sprint or intent.length_squared()<.70 or not moves.clip.is_empty() or menu_input_blocked \
+	var running := sprint and intent.length_squared()>=.70 and Vector2(velocity.x,velocity.z).length_squared()>=speed*speed*.72
+	if not running and _casey_overdrive.blend<=0.0:
+		return
+	if not controlled or not moves.clip.is_empty() or menu_input_blocked or celebrating or _step_rise>0.0 \
 			or not can_return_to_checkpoint() or not is_on_floor() or get_floor_normal().y<.985 \
 			or squish_t>0.0 or (rig and rig.ragdolling) or _on_ride_surface(self) \
-			or _casey_arc>=0.0 or not is_instance_valid(_casey_bottle) or not _casey_bottle.trick.is_empty():
-		return
-	if Vector2(velocity.x,velocity.z).length_squared()<speed*speed*.72:
+			or _casey_arc>=0.0 or not is_instance_valid(_casey_bottle) or not _casey_bottle.trick.is_empty() \
+			or (face_pose and face_pose.action=="spicy"):
 		return
 	var sk := _casey_overdrive.get_skeleton()
 	var foot_span := .35*model.global_basis.z.length()
@@ -1869,6 +1882,9 @@ func _casey_sprint_visual(sprint: bool, intent: Vector3, _dt: float) -> void:
 	if absf(surface_local.y)>.12:
 		return
 	_casey_overdrive.surface_y = surface_local.y
+	_casey_overdrive.supported = true
+	if not running:
+		return
 	_casey_overdrive.drive = 1.0
 	if _casey_overdrive.face_plant>.88:
 		var point := sk.global_transform * Vector3(0,surface_local.y+.04,.43)
@@ -2486,7 +2502,7 @@ func _can_cheeks_assist() -> bool:
 
 
 func _begin_cheeks_assist() -> void:
-	_cancel_cheeks_assist()
+	_cancel_cheeks_assist(true)
 	_cheeks_assist_age = 0.0
 	if _cheeks_air:
 		_cheeks_air.enter(CHEEKS_AIR.Beat.GATHER)
@@ -2502,10 +2518,10 @@ func _begin_cheeks_assist() -> void:
 	velocity.y = clampf(velocity.y, -0.90, 1.15)
 
 
-func _cancel_cheeks_assist() -> void:
+func _cancel_cheeks_assist(keep_hop := false) -> void:
 	_cheeks_assist_age = -1.0
 	_cheeks_boost_air = false
-	if _cheeks_air:
+	if _cheeks_air and not keep_hop:
 		_cheeks_air.enter(CHEEKS_AIR.Beat.REST)
 	if is_instance_valid(_baby_cheeks):
 		_baby_cheeks.hide()
@@ -2938,7 +2954,8 @@ func _animate(dt: float) -> void:
 	var flat_speed := Vector2(velocity.x, velocity.z).length()
 	var on_ground := not bubble_visit and is_on_floor()
 	if _cheeks_air:
-		_cheeks_air.step(dt, on_ground and velocity.y < 0.8, flat_speed > 2.4, _can_cheeks_assist())
+		var free_pose: bool = _can_cheeks_assist() and moves.clip.is_empty() and squish_t<=0.0 and not (face_pose and face_pose.action=="spicy")
+		_cheeks_air.step(dt, on_ground and velocity.y < 0.8, flat_speed > 2.4, free_pose)
 	_guitar_tick(on_ground,flat_speed,dt)
 	var acting := (llama and on_ground and not _larry_pose.is_empty() and power_t < _larry_until) or not moves.clip.is_empty()
 	var normal_gait := hero and not acting and on_ground and not frozen and not fainted and not celebrating \
@@ -3013,6 +3030,13 @@ func _animate(dt: float) -> void:
 			var age := WALTER_FLAP_TIME-walter_flight
 			tilt_want = -.14+.065*sin(age*TAU*4.0)
 			pitch_response = 13.0
+			# Lean into turns only during powered flight. Taper before
+			# touchdown so the feet can return to the normal waddle.
+			roll_goal = clampf(-yaw_rate*.068,-.44,.44)*smoothstep(1.0,5.0,flat_speed)*smoothstep(.0,.22,walter_flight)
+			roll_response = 12.0
+	if _cheeks_air and _cheeks_air.beat==CHEEKS_AIR.Beat.REBOUND and not on_ground:
+		roll_goal = clampf(-yaw_rate*.044,-.26,.26)*smoothstep(.6,3.8,flat_speed)*(1.0-smoothstep(.32,.58,_cheeks_air.age))
+		roll_response = 11.0
 	if who == "super_slug":
 		# HoneySlug owns the lean around its soles and the airborne bank.
 		# Applying the general stride tilt as well would sink a foot.
@@ -3076,7 +3100,7 @@ func _animate(dt: float) -> void:
 		# An idle hero shows off with the same authored flex as the cave keeper.
 		# The flourish never steals an action, sip, flight, menu or recovery pose.
 		var eating_slug: bool = face_pose and face_pose.action in ["chew","spicy"] and face_pose.action_age < face_pose.action_length
-		var idle_slug := controlled and can_return_to_checkpoint() and on_ground and flat_speed < .12 \
+		var idle_slug: bool = controlled and can_return_to_checkpoint() and on_ground and flat_speed < .12 \
 			and puzzle_move_intent.length_squared() < .001 and check <= 0.0 and not acting and not dozing \
 			and not menu_input_blocked and not celebrating and not eating_slug and model.swig <= 0.0 \
 			and butt <= 0.0 and glide <= 0.0 and squish_t <= 0.0 and not winding and charging <= 0.0 \

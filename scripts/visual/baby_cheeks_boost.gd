@@ -1,8 +1,7 @@
-extends Node3D
+extends "res://scripts/visual/feather_burst.gd"
 ## Visual only: no collider, squad membership, save entry, or extra jump.
 const RUN_TIME := 0.15
 const CONTACT_TIME := 0.23
-const FEATHER_TIME := 0.43
 const MOTION := preload("res://scripts/visual/cheeks_air_motion.gd")
 const CHICK := "res://assets/models/folk/chick.glb"
 var owner_pet: Node3D
@@ -11,9 +10,6 @@ var model: Node3D
 var anim: AnimationPlayer
 var motion: MOTION
 var marks: Array[MeshInstance3D] = []
-var feathers: Array[MeshInstance3D] = []
-var feather_velocity: Array[Vector3] = []
-var elapsed := 0.0
 var popped := false
 var ground_y := -INF
 var contact_at := Vector3.ZERO
@@ -122,34 +118,8 @@ func pop() -> void:
 	if popped:
 		return
 	popped = true
-	elapsed = 0.0
-	# The helper's cap is the contact cue. Burst stays behind as the parent rises.
 	contact_at = global_position + Vector3.UP * .57
-	set_as_top_level(true)
-	global_position = contact_at
 	model.hide()
 	for mark in marks:
 		mark.hide()
-	var leaf := _leaf(Vector2(.29, .095))
-	for i in 10:
-		var a := float(i) * TAU / 10.0
-		var piece := _piece(self, leaf, Color("#fff5d7") if i % 3 == 0 else Color("#ffd369"), Vector3.ZERO, true)
-		piece.rotation = Vector3(a*.7, a, a*.8)
-		feathers.append(piece)
-		feather_velocity.append(Vector3(cos(a) * (1.5 + i % 3 * .59), 1.23 + (i % 4) * .34, sin(a) * (1.64 + i % 2 * .64)))
-	set_process(true)
-
-
-func _process(dt: float) -> void:
-	if not popped:
-		return
-	elapsed += dt
-	var shrink := 1.0 - smoothstep(.20, FEATHER_TIME, elapsed)
-	for i in feathers.size():
-		var piece := feathers[i]
-		piece.position = feather_velocity[i] * elapsed + Vector3.DOWN * 4.6 * elapsed * elapsed
-		piece.rotation.y += dt * (5 + i % 3)
-		piece.rotation.z += dt * (8 - i % 4)
-		piece.scale = Vector3.ONE * maxf(.01, shrink)
-	if elapsed >= FEATHER_TIME:
-		queue_free()
+	burst(contact_at,owner_pet.velocity,ground_y,false)

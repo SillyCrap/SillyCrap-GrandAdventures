@@ -29,6 +29,7 @@ static func apply(player: AnimationPlayer, model_key: String, upgraded: Skeleton
 		var walk := CLIPS[model_key] as Animation
 		if model_key=="casey" and upgraded!=null and upgraded.find_bone("foreelbow.L")>=0:
 			walk = _rebase_casey_walk(walk,upgraded)
+			_complete_casey_tracks(replacement,walk,upgraded)
 			if replacement.has_animation(&"run"):
 				# The old generic run snaps to a different set of roots. Bake
 				# the faster gait on Casey's own hoof phases and body rig.
@@ -41,6 +42,31 @@ static func apply(player: AnimationPlayer, model_key: String, upgraded: Skeleton
 		_libraries[lib] = replacement
 	player.remove_animation_library(&"")
 	player.add_animation_library(&"", _libraries[lib])
+
+
+## The embedded clips predate the added joints. Without destination keys
+## an elbow or fetlock holds its last walk sample indefinitely after stopping.
+## Fill only missing gait tracks, once in the playable library, never on NPCs.
+static func _complete_casey_tracks(lib: AnimationLibrary, walk: Animation, sk: Skeleton3D) -> void:
+	for label in lib.get_animation_list():
+		if label==&"run": continue
+		var clip := lib.get_animation(label).duplicate() as Animation
+		for i in walk.get_track_count():
+			var path := walk.track_get_path(i)
+			var type := walk.track_get_type(i)
+			if type!=Animation.TYPE_ROTATION_3D and type!=Animation.TYPE_POSITION_3D: continue
+			if path.get_subname_count()!=1 or clip.find_track(path,type)>=0: continue
+			var joint := sk.find_bone(path.get_subname(0))
+			if joint<0: continue
+			var rest := sk.get_bone_rest(joint)
+			var t := clip.add_track(type)
+			clip.track_set_path(t,path)
+			if type==Animation.TYPE_ROTATION_3D:
+				clip.rotation_track_insert_key(t,0.0,rest.basis.get_rotation_quaternion())
+			else:
+				clip.position_track_insert_key(t,0.0,rest.origin)
+		lib.remove_animation(label)
+		lib.add_animation(label,clip)
 
 
 ## Casey's old baked walk has absolute local translations on the original

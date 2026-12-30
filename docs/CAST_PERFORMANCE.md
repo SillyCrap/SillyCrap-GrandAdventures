@@ -198,3 +198,23 @@ godot --headless -s tools/rig/bake_jui_eyes.gd -- --write
 ```
 
 Headless tests cover rig motion and gameplay in isolated scenes. Review the final lighting, fur and eye materials in both game renderers on hardware, including split-screen views.
+
+## Casey, Walter and Cheeks · Dec 29, 2026
+
+- **Casey** catches his chin skid with one front hoof and then the other. The leading hoof alternates. Releasing sprint on level ground carries the catch through to idle while the bottle reels in and the hat floats back down. A jump, a cast or lost footing releases the leg pose. The playable animation library supplies missing rest keys for the rebuilt gait joints so a last running sample cannot leave a hoof twisted at idle. The original town model keeps its own clips.
+- **Walter** leans into powered turns. The scarf trails the turn and the flipper tips flex with the stroke while the feet keep kicking independently. A dry belly flop scatters blue and white feathers at the landing point.
+- **Cheeks** carries his hop angle into the catch, fans his toes and banks after the rebound. Baby Cheeks leaves a gold and cream feather spray at the cap. When Cheeks lands at speed, the chest and air horns absorb the impact while his feet keep running. A stationary landing still crouches.
+
+The tests use actual playable rigs in an isolated Godot 4.8 scene. Run the following in an imported project.
+
+```sh
+godot --headless --fixed-fps 60 -s tests/roster_follow_through_qa.gd
+godot --headless --fixed-fps 60 -s tests/roster_moves_qa.gd -- casey walter cheeks
+godot --headless --fixed-fps 60 -s tests/jui_contact_qa.gd -- casey walter cheeks
+godot --headless --fixed-fps 60 -s tests/spicy_jui_qa.gd -- casey walter cheeks
+godot --headless --fixed-fps 60 -s tests/casey_square_walk_bends_qa.gd
+```
+
+The first four passed 52/52, 417/417, 56/56 and 54/54 in both default and `LIGHT_WORLD=1` headless runs. The first suite also passed at 30 and 120 fixed FPS. At 60 FPS the weighted front soles landed 83 ms apart for both a held sprint and a release. In the release sample the lowest forehoof vertex reached 5.3 mm below the test plane at most. The separate 96-pose walk bend check passed.
+
+Check slopes and stairs, feather visibility over snow, camera angles and simultaneous players in the full game on physical devices. These tests cover local animation and input on a level floor. They do not establish rendering speed, network behavior or device acceptance.
