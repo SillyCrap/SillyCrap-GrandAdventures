@@ -21,7 +21,7 @@ var kind := ""
 var profile: Dictionary = {}
 var pieces: Array[RigidBody3D] = []
 var _visual: Node3D
-var _collision: CollisionShape3D
+var _collisions: Array[CollisionShape3D] = []
 var _target: WeakRef
 var _fragment_specs: Array = []
 var _incoming := 0.0
@@ -35,9 +35,21 @@ var _impact_at := Vector3.ZERO
 ## that break. The framework never substitutes cubes for missing runtime art.
 ## Specs are {"mesh":Mesh,"shape":Shape3D,"pose":Transform3D,"fraction":float}
 ## using actual source piece geometry/materials and a normalized mass budget.
-func configure(kind_: String, art: Node3D, shape: Shape3D, target: Node3D, fragments: Array = []) -> bool:
+func configure(kind_: String, art: Node3D, shape, target: Node3D, fragments: Array = []) -> bool:
  if not kind.is_empty() or not PROFILES.has(kind_) or not is_instance_valid(art) or art.get_parent()!=null or shape==null:
   return false
+ var shapes: Array = []
+ if shape is Shape3D:
+  shapes.append({"shape":shape,"pose":Transform3D.IDENTITY})
+ elif shape is Array and not shape.is_empty() and shape.size()<=MAX_PIECES:
+  shapes=shape
+ else:
+  return false
+ # A forged anchor can provide fitted individual convex solids, keeping
+ # the stock/fluke gaps open rather than filling them with one giant hull.
+ for item in shapes:
+  if not item is Dictionary or not (item.get("shape") is Shape3D) or not (item.get("pose") is Transform3D):return false
+  if item.shape is ConcavePolygonShape3D or not (item.pose as Transform3D).is_finite():return false
  var data: Dictionary = PROFILES[kind_]
  if is_finite(float(data.break_energy)):
   if fragments.size()<2 or fragments.size()>MAX_PIECES:return false
@@ -65,9 +77,12 @@ func configure(kind_: String, art: Node3D, shape: Shape3D, target: Node3D, fragm
  collision_mask=WORLD_MASK
  _visual=art
  add_child(_visual)
- _collision=CollisionShape3D.new()
- _collision.shape=shape
- add_child(_collision)
+ for item in shapes:
+  var col:=CollisionShape3D.new()
+  col.shape=item.shape
+  col.transform=item.pose
+  add_child(col)
+  _collisions.append(col)
  if is_instance_valid(target):_target=weakref(target)
  _fragment_specs=fragments.duplicate(true)
  return true
@@ -111,7 +126,8 @@ func _fracture() -> void:
  var carry:=linear_velocity*.20
  _visual.hide()
  freeze=true
- _collision.set_deferred("disabled",true)
+ for col in _collisions:
+  col.set_deferred("disabled",true)
  collision_mask=0
  for item in _fragment_specs:
   var part:=RigidBody3D.new()

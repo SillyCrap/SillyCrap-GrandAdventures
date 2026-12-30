@@ -1,0 +1,18 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS production provider build() returned art, 21 shapes, zero fragments
+PASS provider authentic ring_local
+PASS ray through tow eye bore remains open
+PASS metal at measured tow attachment
+PASS ray through arm opening remains open
+PASS real shank collision
+PASS real curved arm collision
+PASS transverse stock collision
+PASS actual root compound source accepts production build
+PASS physics retains 160 kg and 21 collisions
+SOURCE IMPACT ["anchor", 9.03703498840332, 160.0, 6533.44011053006, (0.0, -0.0013, 0.0), false]
+PASS actual source impact records real speed, energy and mass
+PASS anchor remains intact, no fragments
+PASS actual source cleanup-ready contains original intact body
+PASS source accepts exact original body for eventual worker tow
+RESULT 14/14 errors=0

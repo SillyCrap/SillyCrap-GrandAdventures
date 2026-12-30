@@ -1,0 +1,11 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+JINX PLAN PASS actual target exclusion and supported sky column
+JINX PLAN PASS exact frozen drop recheck preserves captured target
+JINX PLAN PASS actual overhead roof blocks drop
+JINX PLAN PASS unsupported footprint at cliff refused
+JINX PLAN PASS player too high above support refused
+JINX PLAN PASS bounded predictive lead, not permanent tracking
+JINX PLAN PASS new obstruction cancels captured drop without retarget
+JINX PLAN PASS invalid object and drop sizes refused
+JINX PLAN QA 8/8

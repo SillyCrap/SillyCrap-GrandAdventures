@@ -1,0 +1,49 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:372)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+PASS GLB imports as PackedScene
+PASS all 12 original editable visual pieces imported
+PASS Tapered shank genuine embedded albedo/normal/roughness/metal
+PASS Continuous curved crown and arms genuine embedded albedo/normal/roughness/metal
+PASS Port broad fluke genuine embedded albedo/normal/roughness/metal
+PASS Port fluke ridge genuine embedded albedo/normal/roughness/metal
+PASS Starboard broad fluke genuine embedded albedo/normal/roughness/metal
+PASS Starboard fluke ridge genuine embedded albedo/normal/roughness/metal
+PASS Tapered transverse stock genuine embedded albedo/normal/roughness/metal
+PASS Stock sleeve genuine embedded albedo/normal/roughness/metal
+PASS Stock end peened cap genuine embedded albedo/normal/roughness/metal
+PASS Stock end peened cap_001 genuine embedded albedo/normal/roughness/metal
+PASS Eye lug genuine embedded albedo/normal/roughness/metal
+PASS Forged tow ring — open bore genuine embedded albedo/normal/roughness/metal
+PASS 3,252 runtime triangles
+AABB [P: (-0.513095, -0.429, -0.42965), S: (1.026189, 1.07315, 0.8593)]
+PASS bounds meters and local origin
+PASS exact current source configure accepts art/shape/no fragments
+PASS source physics mass 160 kg intact metal profile
+PASS Shank native convex populated
+PASS Cast crown 0 native convex populated
+PASS Cast crown 1 native convex populated
+PASS Cast crown 2 native convex populated
+PASS Cast crown 3 native convex populated
+PASS Cast crown 4 native convex populated
+PASS Port fluke native convex populated
+PASS Port ridge native convex populated
+PASS Starboard fluke native convex populated
+PASS Starboard ridge native convex populated
+PASS Transverse stock 0 native convex populated
+PASS Transverse stock 1 native convex populated
+PASS Transverse stock 2 native convex populated
+PASS Stock sleeve native convex populated
+PASS Eye lug native convex populated
+PASS Open ring sector 0 native convex populated
+PASS Open ring sector 1 native convex populated
+PASS Open ring sector 2 native convex populated
+PASS Open ring sector 3 native convex populated
+PASS Open ring sector 4 native convex populated
+PASS Open ring sector 5 native convex populated
+PASS Godot native rendered camera 0
+PASS Godot native rendered camera 1
+PASS Godot native rendered camera 2
+RESULT 42/42 errors=0

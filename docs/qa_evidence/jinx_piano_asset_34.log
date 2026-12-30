@@ -1,0 +1,40 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS provider returns authentic assembly
+BOX (1.552, 1.392, 0.804) bound [P: (-0.776, -0.696, -0.402), S: (1.552, 1.383, 0.7705)]
+PASS 22 authored fragments
+PASS exact mesh identity and transform reassemble intact art
+PASS embedded base+rough+normal PBR surfaces imported
+PASS native fragment fitted convex
+PASS native fragment fitted convex
+PASS native fragment fitted convex
+PASS native fragment fitted convex
+PASS native fragment fitted convex
+PASS native fragment fitted convex
+PASS native fragment fitted convex
+PASS native fragment fitted convex
+PASS native fragment fitted convex
+PASS native fragment fitted convex
+PASS native fragment fitted convex
+PASS native fragment fitted convex
+PASS native fragment fitted convex
+PASS native fragment fitted convex
+PASS native fragment fitted convex
+PASS native fragment fitted convex
+PASS native fragment fitted convex
+PASS native fragment fitted convex
+PASS native fragment fitted convex
+PASS native fragment fitted convex
+PASS native fragment fitted convex
+PASS native fragment fitted convex
+PASS 120kg total
+PASS production physics configure
+REAL IMPACT piano speed 9.18530654907227 mass 120.0 energy 5062.19138402579 fracture true
+PASS real solver ground impact above break threshold
+PASS 22 actual physical debris bodies
+PASS physics fragments conserve 120kg
+PASS native cleanup signal
+PASS second untouched piano configured
+GENTLE IMPACT 2.42162203788757 351.855197662966 false
+PASS low-energy native impact preserves intact piano
+TOTAL 34/34
