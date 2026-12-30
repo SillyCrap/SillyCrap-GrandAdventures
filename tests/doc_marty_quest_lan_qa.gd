@@ -112,7 +112,7 @@ func setup()->void:
 		host.folk.remove_child(g);host.add_child(g);g.set_physics_process(false);g.set_process(false)
 	check(installed.size()==2 and installed[0].get_meta("stable_character_id")=="professor_chan_temporal_molter","scoped exact original Guide source and stable identity")
 	host.join(1)
-	var net_path="res://tests/old9_talisman_net_fixture.gd" if role=="old9" else "res://tests/old10_stabilization_net_fixture.gd" if role=="old10" else "res://tests/old11_fengxi_receipt_net_fixture.gd" if role=="old11" else "res://tests/old12_xianhe_receipt_net_fixture.gd" if role=="old12" else "res://scripts/net_coop.gd"
+	var net_path="res://tests/old9_talisman_net_fixture.gd" if role=="old9" else "res://tests/old10_stabilization_net_fixture.gd" if role=="old10" else "res://tests/old11_fengxi_receipt_net_fixture.gd" if role=="old11" else "res://tests/old12_xianhe_receipt_net_fixture.gd" if role=="old12" else "res://tests/old13_xianhe_receipt_net_fixture.gd" if role=="old13" else "res://scripts/net_coop.gd"
 	net=load(net_path).new().setup(host);host.net=net;host.add_child(net)
 	var marty_runtime=load("res://scripts/story/marty_disturbance_runtime.gd").new().setup(host);host.add_child(marty_runtime);marty_runtime.set_physics_process(false)
 func run()->void:
@@ -126,12 +126,13 @@ func run()->void:
 		# harness. Real actor receipt tested separately in native scope.
 		game.marty_disturbance.restore_row(1,{"stage":1,"has_talisman":true,"stabilized_ids":["niu_hu_crushing_chasm"]})
 		check(game.marty_disturbance.has_stabilized_niu(1) and not game.marty_disturbance.has_stabilized_fengxi(1),"existing host saved personal Niu Hu-only receipt fixture")
-		check(net.host(),"real protocol13 ENet host")
+		check(net.host(),"real protocol14 ENet host")
 		mark("ready")
 		check(await wait_for(func():return exists("old9_done")) and net.guests.is_empty() and host.player(2)==null,"actual historical protocol9 client rejected before seat admission")
 		check(await wait_for(func():return exists("old10_done")) and net.guests.is_empty() and host.player(2)==null,"actual historical protocol10 client rejected before seat admission")
 		check(await wait_for(func():return exists("old11_done")) and net.guests.is_empty() and host.player(2)==null,"actual historical protocol11 client rejected before seat admission")
 		check(await wait_for(func():return exists("old12_done")) and net.guests.is_empty() and host.player(2)==null,"actual prior protocol12 client rejected before seat admission")
+		check(await wait_for(func():return exists("old13_done")) and net.guests.is_empty() and host.player(2)==null,"actual prior protocol13 client rejected before seat admission")
 		var joined:bool=await wait_for(func():return host.player(2)!=null and net.snow_remote_ready(2))
 		check(joined,"authenticated current-build remote admitted")
 		if not joined:quit(2);return
@@ -164,14 +165,14 @@ func run()->void:
 		check(await wait_for(func():return exists("guest_done")),"guest received and verified own updated private state")
 		check(game.jui_conversions.row(1).doc_quest and game.marty_disturbance.row(1).stage==1 and game.marty_disturbance.row(1).has_talisman and game.marty_disturbance.row(2).has_talisman and game.marty_disturbance.has_stabilized_niu(1) and not game.marty_disturbance.has_stabilized_fengxi(1) and game.marty_disturbance.has_stabilized_niu(2) and game.marty_disturbance.has_stabilized_fengxi(2) and game.marty_disturbance.has_stabilized_xianhe(2) and not game.marty_disturbance.has_stabilized_xianhe(1),"host own Niu Hu-only row and guest own canonical all three saved personal receipts")
 		mark("done")
-	elif role in ["old9","old10","old11","old12"]:
+	elif role in ["old9","old10","old11","old12","old13"]:
 		check(await wait_for(func():return exists("ready")),"new host ready before prior protocol test")
 		check(net.join("127.0.0.1"),"prior "+role+" real ENet connection attempted")
 		check(await wait_for(func():return net.mode==0 and net.my_slot<=0),"old protocol never assigned a seat")
 		mark(role+"_done")
 	else:
-		check(await wait_for(func():return exists("ready") and exists("old9_done") and exists("old10_done") and exists("old11_done") and exists("old12_done")),"host ready and older client rejected")
-		check(net.join("127.0.0.1"),"real protocol13 ENet connect")
+		check(await wait_for(func():return exists("ready") and exists("old9_done") and exists("old10_done") and exists("old11_done") and exists("old12_done") and exists("old13_done")),"host ready and older client rejected")
+		check(net.join("127.0.0.1"),"real protocol14 ENet connect")
 		var welcomed=await wait_for(func():return net.is_guest() and exists("near"))
 		check(welcomed,"current-build guest welcomed")
 		if not welcomed:net.stop();quit(2);return
