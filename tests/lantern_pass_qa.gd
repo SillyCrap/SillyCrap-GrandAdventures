@@ -114,7 +114,7 @@ func folk() -> void:
 
 
 func rest() -> void:
-	var fires := {"LanternPassFire": TOWN.FIRE, "WindBellFortressFire": FORT.FIRE, "CarlsQuietTerraceFire": Vector3(-101.6, 107.2, -497.0), "GomezWarmingStopFire": Vector3(-69.9, 100.06, -568.1), "MonkForestFire": Vector3(-80, 69, -411.9)}
+	var fires := {"LanternPassFire": TOWN.FIRE, "WindBellFortressFire": FORT.FIRE, "CarlsQuietTerraceFire": Vector3(-101.6, 107.2, -497.0), "GomezWarmingStopFire": Vector3(-69.9, 100.06, -568.1), "MonkForestFire": Vector3(-78.4, 70.27, -429.2)}
 	for n in fires: var f = lv.get_node_or_null(n); check(f != null and f.global_position.distance_to(fires[n]) < 0.6 and f.seat_pads.size() == 5, "%s, with room for five" % n)
 	check(load("res://scripts/trail_markets.gd").PASS.distance_to(TOWN.GOMEZ) < 0.1, "Gomez has his roof where his yard is")
 	for p in lv.find_children("*", "HoneyPot", true, false): if LAND.covers(p.global_position.x, p.global_position.z): var g := floor_at(p.global_position, 0.4, 1.5); check(absf(g - p.global_position.y) < 0.4, "a pot on its feet at %s (%.2f)" % [p.global_position.snappedf(0.1), p.global_position.y - g])

@@ -1,10 +1,10 @@
 extends SceneTree
-const PLAN=preload("res://scripts/snow_city_plan.gd")
 const ROCK=preload("res://scripts/world/mountain_rock.gd")
 const SKIN=preload("res://scripts/land/skin.gd")
 const DRESS=preload("res://scripts/land/dress.gd")
 const REG=preload("res://scripts/world/alternate_dimension_location_registry.gd")
 const BOUNDS=Rect2(-120,-510,145,120)
+const FOREST=preload("res://scripts/world/monk_land.gd")
 var level
 var city
 var high
@@ -42,8 +42,9 @@ func run():
    DRESS.put_batch(it,land,things,k,q,paint)
  print("MOUNT ",count," cells ",things.list.size()," scatter")
  city=load("res://scripts/world/city_place.gd").new().prepare(high,{});high.add_child(city)
+ var forest:Node3D=load("res://scripts/world/monk_place.gd").new();high.add_child(forest);forest.build(null,true,high)      # (the monks' ground, halls and trees, as they are now)
  grove=REG.resolve_owner(level,"monk_forest")
- print("GROVE ",grove, " roots=",grove.get_meta("pine_root_records",[]).size())
+ print("GROVE ",grove," made=",grove.made.size())
  var saddle:Node3D=load("res://scripts/world/saddle_place.gd").new();high.add_child(saddle);saddle.build(null,true,high)      # (Lantern Pass and Wind-Bell, as they are now)
  chart=load("res://scripts/exploration_map.gd").new();chart.register_landmarks(level)
  for node in level.find_children("*","Node",true,false):
@@ -65,24 +66,25 @@ func run():
  check(ret.approach_ready and not ret.return_ready and not ret.portal_ready,"five exact registered original MonkForestFire pads, approach only")
  if not ret.approach_ready:finish();return
  var vis:Dictionary=survey.visual_sources(level)
- check(vis.ok and vis.pine_count>1000 and vis.rest_counts.bamboo>100 and vis.baked_count>1000,"native tree/prop inventory + exact source replay count agreement: "+str([vis.get("pine_count"),vis.get("rest_counts"),vis.get("baked_count")]))
+ check(vis.ok and vis.pine_count>60 and vis.rest_counts.get("bamboo",0)>40 and vis.built_count>60 and vis.baked_count>100,"native tree/prop inventory: "+str([vis.get("pine_count"),vis.get("rest_counts"),vis.get("built_count"),vis.get("baked_count")]))
  if not vis.ok:finish();return
  var nominate:Dictionary=survey.inspect_prepared(level,chart)
  print("MONK SITE NOMINATED ",nominate)
  check(nominate.placement_ready and not nominate.capture_ready and not nominate.portal_ready and not nominate.alias_confirmed and nominate.public_approach.approach_ready,"exact nominated source clearance approach only")
  check(not nominate.get("in_authored_grove",true),"fringe outside intact planted grove (not an in-grove clearing)")
- check(not survey.inspect_pocket(level,chart,Vector2(-23,-423),model,vis).placement_ready,"actual shrine protected")
- check(not survey.inspect_pocket(level,chart,Vector2(-54,-453),model,vis).placement_ready,"actual Cedar Rest protected")
+ check(not survey.inspect_pocket(level,chart,Vector2(-23,-423),model,vis).placement_ready,"the clearing protected")
+ check(not survey.inspect_pocket(level,chart,Vector2(-54,-453),model,vis).placement_ready,"the hall's court protected")
  check(not survey.inspect_pocket(level,chart,Vector2(-40,-459),model,vis).placement_ready,"authored monk loop protected")
- check(not survey.inspect_pocket(level,chart,Vector2(-72,-486),model,vis).placement_ready,"fortress approach protected")
- check(not survey.inspect_pocket(level,chart,Vector2(-80,-411.9),model,vis).placement_ready,"existing public approach not a placement")
+ check(not survey.inspect_pocket(level,chart,Vector2(-72,-486),model,vis).placement_ready,"the monks' cells protected")
+ check(not survey.inspect_pocket(level,chart,Vector2(-78.4,-429.2),model,vis).placement_ready,"existing public approach not a placement")
  check(not survey.inspect_pocket(level,chart,Vector2(6,-485),AABB(),vis).placement_ready,"missing source model fails closed")
  check(not survey.inspect_pocket(level,chart,Vector2(6,-485),model,{}).placement_ready,"missing visual clearance fails closed")
  check(not survey.inspect_pocket(level,chart,Vector2(6,-485),model,{"ok":true}).placement_ready,"fake empty visual rows fail closed")
- check(not survey.inspect_pocket(level,chart,Vector2(-100,-454),model,vis).placement_ready,"near cold Carl terrace checkpoint excluded")
- var occupied:Dictionary=survey.inspect_pocket(level,chart,Vector2(-35,-440),model,vis)
- print("MONK SITE OCCUPIED ",occupied)
- check(not occupied.placement_ready and occupied.reason=="native_tree_or_prop_visual_envelope_occupied","real in-grove candidate excluded by source triangle clearance")
+ check(not survey.inspect_pocket(level,chart,Vector2(-100,-454),model,vis).placement_ready,"the bath path excluded")
+ check(not survey.inspect_pocket(level,chart,Vector2(-35,-440),model,vis).placement_ready,"nowhere on the monks' own ground")
+ # And a tree's a tree: the same box, stood on one.
+ var pine=vis.rows.filter(func(row):return row[0].size.y>4.).front();var spot:=AABB(nominate.at+Vector3(-1.,.3,-1.),Vector3(2.,2.5,2.));var box:=AABB(pine[1].origin+Vector3(-1.,.3,-1.),spot.size)
+ check(survey.visually_blocked(vis.rows,box) and not survey.visually_blocked(vis.rows,spot),"a spot with a tree on it is excluded by source triangle clearance")
  check(game.wallet_save()==wallet and game.tarot_save()==cards,"survey grants no wallet/Tarot progress")
  var after=[]
  for slot in range(1,6):after.append(game.checkpoint_for(slot))
@@ -95,7 +97,7 @@ func run():
   for x in range(-92,-2):
    for z in range(-488,-402):
     var q:=Vector2(x,z)
-    if PLAN.nearest(q).x<8.+survey.radius_for(model):continue
+    if monk_way(q)<8.+survey.radius_for(model):continue
     var row:Dictionary=survey.inspect_geometry(level,chart,q,model)
     if not row.get("geometry_ready",false):continue
     tested+=1
@@ -112,7 +114,7 @@ func run():
  check(highway_path.size()>2 and highway_path[0].distance_to(from)<1.1 and highway_path[-1].distance_to(Vector3(-55.,67.,-405.))<1.1,"native route from original public approach onto old highway")
  # The two routes use real authored existing surfaces. The complete link
  # from the public highway to the forest has NOT been certified.
- var trail:Vector3=PLAN.FOREST_ROUTE[14] # (-9,79,-481), exact loop control point
+ var trail:Vector3=FOREST.THROUGH_BAMBOO[3] # where the bamboo path is nearest to it
  var loop_start:=graph.get_closest_point(trail)
  var goal:=graph.get_closest_point(nominate.at)
  var path:=graph.get_point_path(loop_start,goal)
@@ -145,11 +147,21 @@ func run():
  check(get_nodes_in_group("dimension_capture").is_empty() and level.find_children("DevCaptureBeast_*","Node",true,false).is_empty(),"no capture or portal instantiated")
  finish()
 
+## How far the nearest of the monks' ways is.
+func monk_way(p:Vector2)->float:
+ var out:=INF
+ for line in [FOREST.ROAD,FOREST.ROAD_ON,FOREST.STAIRS,FOREST.STAIRS_2,FOREST.UP_EAST,FOREST.GALLERY,FOREST.THROUGH_BAMBOO,FOREST.TO_YARD,FOREST.FROM_CITY,FOREST.FROM_PARK,FOREST.HALL_WAY,FOREST.UPPER_WAY,FOREST.BELL_WAY,FOREST.QUIET_WAY]:out=minf(out,FOREST.beside(line,p).x)
+ return out
+
 func build_graph(vis:Dictionary)->AStar3D:
  var graph:=AStar3D.new();var points={}
  var step:=.75
  var capsule:=CapsuleShape3D.new();capsule.radius=.48;capsule.height=1.78
  var probe:=PhysicsShapeQueryParameters3D.new();probe.shape=capsule;probe.collision_mask=1|8|(1<<22)
+ # As wide as a hero is, square to the world as they are, and clear of what
+ # they step over. Where that touches something you'd rather not go.
+ var body:=BoxShape3D.new();body.size=Vector3(1.15,1.55,1.15)
+ var tight:=PhysicsShapeQueryParameters3D.new();tight.shape=body;tight.collision_mask=1|8
  # Native route search also avoids vegetation triangles at low player
  # height. Use spatial buckets so these development-only checks don't
  # scan the whole grove per graph vertex.
@@ -166,7 +178,7 @@ func build_graph(vis:Dictionary)->AStar3D:
  for ix in range(-127,15):
   for iz in range(-662,-528):
    var uv:=Vector2(ix*step,iz*step)
-   var h:Dictionary=survey.floor_at(level,uv)
+   var h:Dictionary=survey.floor_at(level,uv,high.land_face_y(uv.x,uv.y)-1.9)      # (the road goes under the monks' gate)
    if h.is_empty() or h.normal.y<.70 or absf(h.position.y-high.land_face_y(uv.x,uv.y))>.7:continue
    probe.transform=Transform3D(Basis.IDENTITY,h.position+Vector3.UP*1.03)
    if not space.intersect_shape(probe,1).is_empty():continue
@@ -178,7 +190,9 @@ func build_graph(vis:Dictionary)->AStar3D:
    if survey.visually_blocked(rows,box,cache):continue
    var id:=graph.get_available_point_id();graph.add_point(id,h.position);points[Vector2i(ix,iz)]=id
    # Favor existing public paths and forest trails rather than shortcuts.
-   if PLAN.nearest(uv).x>2.0 and survey.highway_distance(high,uv)>2.:graph.set_point_weight_scale(id,1.6)
+   if monk_way(uv)>2.0 and survey.highway_distance(high,uv)>2.:graph.set_point_weight_scale(id,1.6)
+   tight.transform=Transform3D(Basis.IDENTITY,h.position+Vector3.UP*1.08)
+   if not space.intersect_shape(tight,1).is_empty():graph.set_point_weight_scale(id,6.)
  for key:Vector2i in points:
   var a:int=points[key]
   for off:Vector2i in [Vector2i(1,0),Vector2i(0,1)]:

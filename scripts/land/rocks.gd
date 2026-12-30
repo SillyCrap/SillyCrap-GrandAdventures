@@ -224,7 +224,7 @@ static func _snow(rows: Array, dice: float, torn := false) -> ArrayMesh:      # 
 	var most := 0.0
 	for p in n: most += p.y
 	if most < 0.0: idx.reverse(); for i in n.size(): n[i] = -n[i]
-	for i in v.size(): n[i] = n[i].normalized() if n[i].length_squared() > 1e-12 else Vector3.UP; c.append(Color(dice, clampf(v[i].y / hi, 0.0, 1.0), clampf(n[i].y, 0.0, 1.0))); uv.append(Vector2(0.95, 1.0 if torn else 0.5))
+	for i in v.size(): n[i] = n[i].normalized() if n[i].length_squared() > 1e-12 else Vector3.UP; c.append(Color(1.0 if torn else dice, clampf(v[i].y / hi, 0.0, 1.0), 1.0 if torn else clampf(n[i].y, 0.0, 1.0))); uv.append(Vector2(0.95, 1.0 if torn else 0.5))
 	var arrays := []; arrays.resize(Mesh.ARRAY_MAX); arrays[Mesh.ARRAY_VERTEX] = v; arrays[Mesh.ARRAY_NORMAL] = n; arrays[Mesh.ARRAY_COLOR] = c; arrays[Mesh.ARRAY_TEX_UV] = uv; arrays[Mesh.ARRAY_INDEX] = idx; var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays); return m
 
 

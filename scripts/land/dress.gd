@@ -329,6 +329,20 @@ static func make_lawn(land,root:Node3D,all:Array,stream:Node3D=null)->Node3D:
 # Exact ordinary scatter publication body, shared by full and candidate
 # builds. q = [original variant index, exact 20-float buffer, original transforms/snow].
 # Never call sow here or change the per-instance index within its batch.
+## Heaps of snow, told how the ground goes under them (in the middle, and out to both ends and both sides, in their own measure), so the shader can lay
+## them down on it: land_snow.gdshader. In a batch's numbers that goes where the colour and the last two of the others are.
+static func settled(g, some: PackedFloat32Array) -> PackedFloat32Array:
+	var out := some.duplicate()
+	for o in range(0, out.size(), 20):
+		var x := out[o + 3]; var y := out[o + 7]; var z := out[o + 11]; var ux := out[o + 1]; var uy := out[o + 5]; var uz := out[o + 9]; var k := uy / maxf(ux * ux + uy * uy + uz * uz, 0.0001)
+		out[o + 12] = 10.0 + clampf((g.height(x, z) - y) * k, -3.0, 3.0)
+		out[o + 14] = clampf((g.height(x + out[o] * 1.4, z + out[o + 8] * 1.4) - y - out[o + 4] * 1.4) * k, -3.0, 3.0)
+		out[o + 15] = clampf((g.height(x - out[o] * 1.4, z - out[o + 8] * 1.4) - y + out[o + 4] * 1.4) * k, -3.0, 3.0)
+		out[o + 18] = clampf((g.height(x + out[o + 2] * 0.9, z + out[o + 10] * 0.9) - y - out[o + 6] * 0.9) * k, -3.0, 3.0)
+		out[o + 19] = clampf((g.height(x - out[o + 2] * 0.9, z - out[o + 10] * 0.9) - y + out[o + 6] * 0.9) * k, -3.0, 3.0)
+	return out
+
+
 static func put_batch(land,root:Node3D,things:Node3D,k:Dictionary,q:Array,paint:Material,shared_bounds:=AABB(),summit_treads:Dictionary={})->void:
 	var heap: bool = FINE.lite and k.has("white") and k.has("plain")
 	var far: float = k.get("far",120.0)*(0.65 if heap else 1.0);var swap:float=FINE.swap(k.get("swap",0.0)) if k.has("plain") and not heap else 0.0
@@ -337,6 +351,7 @@ static func put_batch(land,root:Node3D,things:Node3D,k:Dictionary,q:Array,paint:
 	if k.get("loose",false) and not summit_treads.is_empty():
 		var split:=SUMMIT_TREADS.batch(k.name,some,where,summit_treads)
 		if not split.is_empty():some=split.buffer;edits=split.edits
+	if k.has("lies"): some = settled(land.g, some)
 	var mm := many(meshes(land,k,heap)[kind],some);var a:=_show(mm,paint,root,k.name)
 	a.visibility_range_end=swap+CELL*.7 if swap>0.0 else far+CELL*.7
 	if heap:a.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -376,15 +391,29 @@ static func put_batch(land,root:Node3D,things:Node3D,k:Dictionary,q:Array,paint:
 static func _feet(land,root:Node3D,k:Dictionary,where:Array)->void:
 	var some:=[PackedFloat32Array(),PackedFloat32Array()];var weather:bool=land.order.get("climate",false);var g=land.g
 	for q in where:
-		var p:Vector3=q[0].origin;var n:Vector3=g.normal(p.x,p.z)
+		var p:Vector3=q[0].origin;var lies:=_lies(g,p,q[0].basis.x.length()*clampf(float(k.solid)/0.34,0.75,1.5));var n:=Vector3(lies.x,lies.y,lies.z);var s:=lies.w
 		if n.y<0.70:continue
-		var s:float=q[0].basis.x.length()*clampf(float(k.solid)/0.34,0.75,1.5);var dice:=fposmod(p.x*3.17+p.z*5.31,1.0);var white:float=g.read(g.layer("snow"),p.x,p.z)
+		var dice:=fposmod(p.x*3.17+p.z*5.31,1.0);var white:float=g.read(g.layer("snow"),p.x,p.z)
 		var freeze:float=CLIMATE.cold(p.x,p.z,p.y) if weather else clampf(white*1.3,0.0,1.0);var b:=(Basis(Quaternion(Vector3.UP,n))*Basis(Vector3.UP,dice*TAU)).scaled(Vector3.ONE*s);var y:float=g.height(p.x,p.z)
 		some[0 if dice<0.5 else 1].append_array(PackedFloat32Array([b.x.x,b.y.x,b.z.x,p.x,b.x.y,b.y.y,b.z.y,y,b.x.z,b.y.z,b.z.z,p.z,1.0,1.0,1.0,1.0,dice,clampf(white*1.15,0.0,1.0),clampf(0.15+0.75*freeze,0.0,1.0),0.9]))
 	for i in 2:
 		if some[i].is_empty():continue
 		var a:=_show(many(meshes(land,{"name":"tree foot","kinds":2,"make":func(s,_l):return load("res://scripts/land/plants.gd").foot(s)},false)[i],some[i]),load("res://scripts/land/plants.gd").paint(),root,"Tree feet")
 		a.visibility_range_end=FINE.swap(46.0,12.0)+CELL*.7;a.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## How the ground lies round [p] (its normal), and how wide that ring may be there ([s], or less) to lie flat on it all round and off the road.
+static func _lies(g,p:Vector3,s:float)->Vector4:
+	var road:PackedFloat32Array=g.layer("road");var out:=Vector4(0,1,0,s)
+	for less in [1.0,0.74,0.54,0.38]:
+		var r:float=1.35*s*less;var all:PackedFloat32Array=[];var worst:=0.0;var mid:float=g.height(p.x,p.z);var trodden:=0.0
+		for i in 8:var o:=Vector2.from_angle(TAU*i/8.0)*r;all.append(g.height(p.x+o.x,p.z+o.y)-mid);trodden=maxf(trodden,g.read(road,p.x+o.x,p.z+o.y))
+		var lean:=Vector2.ZERO
+		for i in 8:lean+=Vector2.from_angle(TAU*i/8.0)*all[i]/(4.0*r)
+		for i in 8:worst=maxf(worst,absf(all[i]-lean.dot(Vector2.from_angle(TAU*i/8.0))*r))
+		var n:=Vector3(-lean.x,1.0,-lean.y).normalized();out=Vector4(n.x,n.y,n.z,s*less)
+		if worst<0.05+0.07*s*less and trodden<0.35:break
+	return out
 
 
 # Visual-only original distant LOD for a genuinely uninstantiated batch.

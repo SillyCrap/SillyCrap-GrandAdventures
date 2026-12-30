@@ -10,7 +10,7 @@ extends SceneTree
 ## Afterwards run tools/land/lower.sh, which starts on this one's edge.
 
 const FILE := "res://assets/land/high_mountain.res"
-const PIECES := ["res://scripts/world/falls_land.gd", "res://scripts/world/city_land.gd", "res://scripts/world/saddle_land.gd"]
+const PIECES := ["res://scripts/world/falls_land.gd", "res://scripts/world/city_land.gd", "res://scripts/world/saddle_land.gd", "res://scripts/world/monk_land.gd"]
 const FOUR := [Vector2i(0, 0), Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1)]
 const SEAM := -240.0                       # where the lower slopes begin
 const TUCK := 1.7                          # how far in its own edge the piece is on top,

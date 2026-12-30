@@ -29,13 +29,11 @@ func run()->void:
 	var exact_gurus:Array=[]
 	for n:Node3D in lv.find_children("*","Node3D",true,false):
 		if n.scene_file_path=="res://assets/models/props/stiffles_guru.glb":exact_gurus.append(n)
-	# Monk Forest is a streamed part of Three Lantern City. A remote spawn
-	# must not instantiate the sole sculpture before actual city residency.
-	var city=lv.high.get_node_or_null("Three Lantern City")
-	var keeper=city.meditation_guru if is_instance_valid(city) else null
-	var resident:bool=is_instance_valid(city) and city.is_resident()
-	check(is_instance_valid(city) and ((resident and is_instance_valid(keeper) and keeper.is_inside_tree() and keeper.get_parent()==city.get_node_or_null("StifflesMonkForest")) or (not resident and not is_instance_valid(keeper))),"Monk Forest sole keeper honors actual city residency")
-	check((resident and exact_gurus.size()==1 and is_instance_valid(keeper) and keeper.is_ancestor_of(exact_gurus[0])) or (not resident and exact_gurus.is_empty()),"authentic guru only in resident Monk Forest, never duplicate")
+	# The Monk Forest stands on its own ground since Dec 30, and it's always there.
+	var forest=lv.high.get_node_or_null("MonkForest")
+	var keeper=forest.meditation_guru if is_instance_valid(forest) else null
+	check(is_instance_valid(keeper) and keeper.is_inside_tree() and forest.is_ancestor_of(keeper),"the sole keeper sits in the Monk Forest")
+	check(exact_gurus.size()==1 and is_instance_valid(keeper) and keeper.is_ancestor_of(exact_gurus[0]),"authentic guru only in the Monk Forest, never duplicate")
 	check(lv.goat_shrine.statue.get_node_or_null("OfferingAltarTray")!=null and lv.goat_shrine.statue.get_node_or_null("OfferingAltarCollision")!=null,"original shrine anchor now visible low altar, not statue volume")
 	check(lv.goat_shrine.offerings.size()==3 and is_instance_valid(lv.goat_shrine.crossing) and is_instance_valid(lv.goat_shrine.temple),"three original honey offers now at real old temple and crossing")
 	check(is_instance_valid(lv.hollow) and lv.hollow.statues.size()>=3,"Medusa petrified story victims untouched")
@@ -63,7 +61,7 @@ func run()->void:
 	var required:Array=game.finite_pot_ids()
 	var kettles:Array=main.story.checkpoint_bear.required_ids()
 	var actual_kettles:Array=lv.campfires.map(func(f):return str(f.get_meta("checkpoint_site","")))
-	check(sites.size()==29 and required.size()==29 and required.all(func(id):return sites.has(id)) and kettles.size()==56 and kettles.all(func(id):return actual_kettles.has(id)),"all exact 29 original pot IDs and 56 ordinary kettle IDs: 85 unchanged")
+	check(sites.size()==29 and required.size()==29 and required.all(func(id):return sites.has(id)) and kettles.size()==58 and kettles.all(func(id):return actual_kettles.has(id)),"all exact 29 original pot IDs and 58 ordinary kettle IDs (56, and two more since the pass moved up to its saddle)")
 	var congr:Array=main.folk.all.filter(func(n):return n.role=="goat" and n.extra.has("faces"))
 	check(congr.size()==6 and congr.all(func(n):return n.global_position.distance_to(lv.goat_shrine.statue.global_position)<7. and n.extra.faces.distance_to(lv.goat_shrine.statue.global_position)<.02),"all six original altar worshippers at new shrine only")
 	check(actual_kettles.count("goat_shrine")==1,"no duplicate checkpoint or old pillar kettle")

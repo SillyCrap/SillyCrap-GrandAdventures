@@ -24,7 +24,6 @@ var land: Node3D
 var made := {}                                 # what's been built, by name
 var vendor_spots := []                         # [[whose, where they stand, which way they look (degrees)], ...]
 var meditation_spots: Array[Vector3] = []      # in the park, by the spring
-var meditation_guru: Node3D
 var _resident := false
 var _building := false
 var _proxy: Node3D
@@ -116,22 +115,8 @@ func _steps() -> Array:
 	var out := []; var spots := {}
 	for h in TOWN.HOUSES + TOWN.BIG + TOWN.HUNG: spots[h[0]] = h[1]
 	for q in TOWN.steps(self, LAND.ground_y, made): out.append([q[0], q[1], spots.get(q[0])])
-	out.append(["Forest", _forest, Vector2(-45.0, -440.0)])
 	for path in DRESSING: for q in load(path).steps(self, LAND.ground_y, made): out.append([q[0], q[1], Vector2(1.0e5, 1.0e5)])      # (last, and in this order)
 	return out
-
-
-## The old forest, with its shrine and its keeper, just as it was. Its script plants the whole of it from one throw of the dice, and Huli Jing's quest counts the trees
-## (monk_capture_site_survey.gd), so it isn't touched: it's asked for the forest only, and what it makes is taken over.
-func _forest() -> void:
-	var old = load("res://scripts/snow_city.gd").new(); old.terrain = terrain; old.body = StaticBody3D.new(); old.body.name = "CitySolidFoundations"; old.add_child(old.body)
-	old._monk_grove(); old._install_monk_guru(); meditation_guru = old.meditation_guru; var grove: Node3D = old.get_node("StifflesMonkForest")
-	old.batch.install(grove, "ForestTimberStoneAndLanterns")
-	for c in old.get_children():
-		old.remove_child(c)
-		if c == grove or c == old.body: add_child(c)
-		else: grove.add_child(c)
-	old.free()
 
 
 static func on(p: Vector2, up := 0.02) -> Vector3: return Vector3(p.x, LAND.ground_y(p.x, p.y) + up, p.y)

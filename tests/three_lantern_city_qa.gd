@@ -30,7 +30,7 @@ func run() -> void:
 	if part in ["ways", "more", "doors"]:
 		for n in main.folk.all: n.set_played(true)
 	if main.get("larry"): main.larry.global_position = Vector3(1, 1, 5)
-	check(city.is_resident() and city.get_node_or_null("StifflesMonkForest") != null, "it's all there, the monks' forest too")
+	check(city.is_resident() and lv.high.get_node_or_null("MonkForest") != null, "it's all there, and the monks' forest behind it")
 	if part in ["all", "ways"]: await ways()
 	if part in ["all", "more"]: await more()
 	if part in ["all", "doors"]: await doors()
@@ -58,7 +58,7 @@ func spring() -> Array: return LAND.SPRING.slice(0, 5) + TOWN.SPRING_BRIDGE + LA
 
 func ways() -> void:
 	var s = main.stiffles
-	await both(s, "in by the East Gate, over the bridge, up the hill and out to the pass", on(through() + [Vector3(-60.0, 67.2, -405.4), Vector3(-66.0, 67.6, -406.4)]))
+	await both(s, "in by the East Gate, over the bridge, up the hill and out to the pass", on(through() + [Vector3(-61.0, 67.8, -406.6), Vector3(-67.0, 68.6, -410.6)]))
 	await both(s, "Paper Street", on(LAND.PAPER)); await both(s, "round by the spring", on(spring()))
 	if only.is_empty(): check(main.exploration_map.to_save().has("three_lantern_city"), "who's walked through has it on their map")
 	s.global_position = on([LAND.MAIN[3] + Vector3(0, 0, 6)])[0] + Vector3.UP * 0.4

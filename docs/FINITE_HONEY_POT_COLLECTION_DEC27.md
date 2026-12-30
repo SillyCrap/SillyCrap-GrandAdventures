@@ -3,7 +3,7 @@ Owner requires all ordinary fixed authored breakable pots plus new checkpoint Be
 
 | Fixed new ID | Authored world position (metres, +.04 native surface clearance) |
 |---|---|
-| pot:trail:west_bend | (-130.61,74.95753,-440.78) |
+| pot:trail:west_bend | (-130.8,74.96,-442.4) |
 | pot:trail:spires_ridge | (-96.99,96.94461,-562.05) |
 | pot:trail:upper_east | (134.91,109.4563,-625.87) |
 | pot:trail:high_ridge | (112.82,128.9725,-709.84) |

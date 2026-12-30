@@ -14,7 +14,7 @@ saddle at 92 m, goes through one gate, along one street and out by the other. Th
 The wind comes over the saddle from the west and has taken the rock away on that side, all but one piece that wouldn't go. That's the crag. The cows got there first, or the wind got tired.
 
 An ice stream comes off the pool behind the inn (108 m), under three small bridges and down through the town in two frozen steps, and goes into the rock in the hollow at the crag's foot. It comes out again
-lower down, in the monks' forest, warm. Nobody up here believes that.
+lower down, in [the monks' forest](monk-forest.md), warm. Nobody up here believes that.
 
 ## The way through
 
@@ -74,6 +74,5 @@ The test says so if you forgot: `tests/lantern_pass_qa.gd -- part=ways|more|door
 
 ## Open
 
-- The Monk Forest and its hot spring, on the shelves the town left ([route](WORLD_ROUTE.md), build step 4): next.
 - Names for the new residents, if the owner wants them named.
 - A look on a real phone.

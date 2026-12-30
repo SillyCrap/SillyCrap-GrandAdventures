@@ -8,29 +8,39 @@ const TARGETS:Dictionary={
  325:"[X: (0.131191, -0.047671, 0.674028), Y: (-0.099519, 0.677763, 0.067305), Z: (-0.668343, -0.110279, 0.122285), O: (28.20936, 20.85222, -249.9997)]",
  431:"[X: (1.656934, -0.268532, -0.666873), Y: (0.465801, 1.677195, 0.481983), Z: (0.547593, -0.614141, 1.607866), O: (22.30307, 21.71086, -254.3897)]",
 }
-## (The UV isn't compared: it only tells land_snow.gdshader how to draw the snow, and that may change. drawn_like() hands the current one on.)
+## (The UV and most of the colour aren't compared: they only tell land_snow.gdshader how to draw the snow, and that may change. drawn_like() hands the current ones on.)
 static func same_original(mesh:Mesh,old:Mesh)->bool:
  if mesh==null or old==null or mesh.get_surface_count()!=old.get_surface_count():return false
  for i in mesh.get_surface_count():
   var a:=mesh.surface_get_arrays(i);var b:=old.surface_get_arrays(i)
-  for field:int in [Mesh.ARRAY_VERTEX,Mesh.ARRAY_INDEX,Mesh.ARRAY_COLOR]:
+  for field:int in [Mesh.ARRAY_VERTEX,Mesh.ARRAY_INDEX]:
    if a[field]!=b[field]:return false
+  if not same_height(a[Mesh.ARRAY_COLOR],b[Mesh.ARRAY_COLOR]):return false
+ return true
+## Of its colour only the green is the snow's shape (how high up); the rest is free for dress.gd to say how the ground lies under it.
+static func same_height(a:PackedColorArray,b:PackedColorArray)->bool:
+ if a.size()!=b.size():return false
+ for i in a.size():
+  if a[i].g8!=b[i].g8:return false
  return true
 static func valid_derived(old:Mesh,mesh:Mesh)->bool:
  if old==null or mesh==null or old.get_surface_count()!=mesh.get_surface_count():return false
  for i in old.get_surface_count():
   var a:=old.surface_get_arrays(i);var b:=mesh.surface_get_arrays(i)
   if a[Mesh.ARRAY_VERTEX].size()!=b[Mesh.ARRAY_VERTEX].size():return false
-  for field:int in [Mesh.ARRAY_INDEX,Mesh.ARRAY_COLOR]:
-   if a[field]!=b[field]:return false
+  if a[Mesh.ARRAY_INDEX]!=b[Mesh.ARRAY_INDEX] or not same_height(a[Mesh.ARRAY_COLOR],b[Mesh.ARRAY_COLOR]):return false
  return true
 static func drawn_like(mesh:Mesh,derived:Mesh)->Mesh:
+ const HOW:Array[int]=[Mesh.ARRAY_TEX_UV,Mesh.ARRAY_COLOR]
  var same:=true
- for i in mesh.get_surface_count():same=same and mesh.surface_get_arrays(i)[Mesh.ARRAY_TEX_UV]==derived.surface_get_arrays(i)[Mesh.ARRAY_TEX_UV]
+ for i in mesh.get_surface_count():
+  for field:int in HOW:same=same and mesh.surface_get_arrays(i)[field]==derived.surface_get_arrays(i)[field]
  if same:return derived
  var out:=ArrayMesh.new()
  for i in derived.get_surface_count():
-  var a:=derived.surface_get_arrays(i);a[Mesh.ARRAY_TEX_UV]=mesh.surface_get_arrays(i)[Mesh.ARRAY_TEX_UV];out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a);out.surface_set_material(i,derived.surface_get_material(i))
+  var a:=derived.surface_get_arrays(i)
+  for field:int in HOW:a[field]=mesh.surface_get_arrays(i)[field]
+  out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a);out.surface_set_material(i,derived.surface_get_material(i))
  return out
 static func authored(id:int,profile:String,mesh:Mesh)->Mesh:
  var old:=load(ROOT+"summit_tread_%s_original_%d.res"%[profile,id]) as Mesh

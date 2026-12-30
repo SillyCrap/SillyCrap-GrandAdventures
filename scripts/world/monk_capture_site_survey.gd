@@ -11,11 +11,11 @@ const BODY_CLEARANCE_MASK:=1|8|(1<<22)
 const HEADROOM:=.55
 const FLOOR_NORMAL:=.81
 const FRINGE:=10.
-# Actual source replay is needed only for the non-pine source MultiMesh
-# transforms: headless Godot's dummy renderer returns zero transforms.
-# Fail closed if the author subsequently edits the grove planting code.
-const GROVE_SHA:="d4605982ea8393cce723df4b3b6a938e9e1ba0bdb6db9ba60a4dbf8b172621da"
-const PINE_SHA:="290ced30ec9233f0f5f559c24b79f1e72dab3649788ac85ff60f755aec15ae48"
+# The monks' forest as it is since Dec 30 (scripts/world/monk_place.gd): its
+# own ground, its planting, the old trees and the houses. Nothing's replayed
+# from the old random planting any more, so nothing has to match a digest.
+const MONK:=preload("res://scripts/world/monk_land.gd")
+const CITY_NODE:="Three Lantern City"
 const RETURN_SITE:="monk_forest"
 const RETURN_NAME:="MonkForestFire"
 # PREPARED_POINT is a nominated review approach X/Z, never a live spawn.
@@ -47,9 +47,9 @@ static func valid_level(level,chart)->bool:
  if not is_instance_valid(level) or not level.is_inside_tree() or level.get_script()==null or level.get_script().resource_path!="res://scripts/level.gd":return false
  if not is_instance_valid(chart) or chart.get_script()==null or chart.get_script().resource_path!="res://scripts/exploration_map.gd" or not chart._built.has("three_lantern_city"):return false
  var grove=grove_for(level)
- if not is_instance_valid(grove) or not grove.global_transform.is_equal_approx(Transform3D.IDENTITY) or not grove.get_parent().is_resident():return false
+ if not is_instance_valid(grove) or not grove.global_transform.is_equal_approx(Transform3D.IDENTITY) or not grove.is_resident():return false
  if not is_instance_valid(level.high) or level.high.get_script()==null or level.high.get_script().resource_path!="res://scripts/high_mountain.gd" or not is_instance_valid(level.high.rock) or not level.high.global_transform.is_equal_approx(Transform3D.IDENTITY):return false
- var arrival=grove.get_parent().get_node_or_null("Arrival")
+ var arrival=level.high.get_node_or_null(CITY_NODE+"/Arrival")
  if not is_instance_valid(arrival) or chart._built.three_lantern_city.at.distance_to(arrival.global_position)>.02:return false
  return is_instance_valid(level.high.get_node_or_null("Land/Ground")) and is_instance_valid(level.high.get_node_or_null("Land/Things")) and source_contract()
 
@@ -77,6 +77,8 @@ static func highway_distance(high,p:Vector2)->float:
 static func protects_authored_sites(level,chart,at:Vector3,radius:float)->bool:
  var p:=Vector2(at.x,at.z)
  if not PLAN.FOREST_BOUNDS.grow(FRINGE-radius).has_point(p):return false
+ # Everything on the monks' own ground is somebody's: halls, paths, trees.
+ if MONK.rim(p)>-radius:return false
  # Preserve the original forest trail/side paths, shrine, Cedar Rest,
  # quiet street, northern market, fortress/approach and old public road.
  if PLAN.nearest(p).x<8.+radius or highway_distance(level.high,p)<level.high.TRAIL_W+radius:return false
@@ -99,57 +101,33 @@ static func protects_authored_sites(level,chart,at:Vector3,radius:float)->bool:
 static func _visual_add(out:Array,tf:Transform3D,mesh:Mesh)->void:
  if is_instance_valid(mesh):out.append([tf*mesh.get_aabb(),tf,mesh])
 
-## Explicit read-only inventory of actual native tree root placement plus
-## exact deterministic nonpine replay (counts checked against native scene
-## owners). Never call every frame. No new transform, node, asset or prop.
+## Explicit read-only inventory of what really stands there: what's planted on
+## the monks' ground, the old trees, halls and stones, and what's planted on
+## the mountain round it. Never call every frame. No new node, asset or prop.
+## "forest_count": how many of the first rows are the monks' own planting.
 static func visual_sources(level)->Dictionary:
- if FileAccess.get_sha256("res://scripts/snow_city.gd")!=GROVE_SHA or FileAccess.get_sha256("res://scripts/monk_pine_components.gd")!=PINE_SHA:return {"ok":false}
  var grove=grove_for(level)
- if not is_instance_valid(grove):return {"ok":false}
- var roots:Array=grove.get_meta("pine_root_records",[])
- if roots.is_empty():return {"ok":false}
- var out=[]
- var parts=load("res://scripts/monk_pine_components.gd")
- for row in roots:
-  var mesh:Mesh=parts.detailed(row.source,row.part) if row.detail else parts.parts(row.source)[row.part].mesh
-  _visual_add(out,grove.global_transform*Transform3D(row.basis.scaled(Vector3.ONE*float(row.scale)),row.root),mesh)
- var rng:=RandomNumberGenerator.new();rng.seed=716
- var counts:Dictionary={"bamboo":0,"bush_snow":0,"rocks_b":0}
- var shrine:=Vector2(PLAN.FOREST_SHRINE.x,PLAN.FOREST_SHRINE.z)
- var kits={}
- for kind in counts:
-  kits[kind]=load("res://scripts/terrain.gd").kit_mesh(kind)
-  if kits[kind].is_empty():return {"ok":false}
- for index in 2250:
-  var p:=Vector2(rng.randf_range(-92.,-3.),rng.randf_range(-488.,-403.))
-  if p.y>-435. and p.x<-53.:continue
-  if p.y>-414. and p.x>-37.:continue
-  if PLAN.forest_reserved(p) or p.distance_to(Vector2(-54.,-453.))<4.5:continue
-  if PLAN.nearest(p).x<3.1 or p.distance_to(shrine)<5.:continue
-  var q:=Vector3(p.x,level.high.land_face_y(p.x,p.y),p.y)
-  var slope:=Vector2(level.high.land_face_y(p.x+.7,p.y)-level.high.land_face_y(p.x-.7,p.y),level.high.land_face_y(p.x,p.y+.7)-level.high.land_face_y(p.x,p.y-.7)).length()
-  if slope>1.45:continue
-  var fraction:=rng.randf()
-  var kind:="pines" if fraction<.31 else "pine_clump" if fraction<.53 else "bamboo" if fraction<.73 else "bush_snow" if fraction<.90 else "rocks_b"
-  var h:=rng.randf_range(4.1,7.8) if kind in ["pines","pine_clump"] else rng.randf_range(2.2,4.4) if kind=="bamboo" else rng.randf_range(.55,1.5)
-  var angle:=rng.randf()*TAU
-  if not counts.has(kind):continue
-  var mesh:Mesh=kits[kind][0];var s:float=kits[kind][1]*h
-  q.y-=mesh.get_aabb().position.y*s+.05
-  var tf:=Transform3D(Basis(Vector3.UP,angle).scaled(Vector3.ONE*s),q)
-  if not parts.highway_clear(PLAN,mesh,tf):continue
-  _visual_add(out,grove.global_transform*tf,mesh)
-  counts[kind]+=1
- for kind in counts:
-  var node=grove.get_node_or_null("Grove_"+kind)
-  if not is_instance_valid(node) or node.multimesh.instance_count!=counts[kind]:return {"ok":false}
+ if not is_instance_valid(grove) or not is_instance_valid(grove.land):return {"ok":false}
+ var planted=grove.land.get_node_or_null("Things")
+ if not is_instance_valid(planted) or planted.list.is_empty():return {"ok":false}
+ var out=[];var pines:=0;var rest:={}
+ for row in planted.list:
+  _visual_add(out,planted.global_transform*row[4],row[1].mesh)
+  var kind:=String(row[0].name)
+  if "pine" in kind:pines+=1
+  else:rest[kind]=int(rest.get(kind,0))+1
+ var forest:=out.size();var built:=0
+ for m:MeshInstance3D in grove.find_children("*","MeshInstance3D",true,false):
+  # Not the ground itself, nor what's only shown from far away.
+  if grove.land.is_ancestor_of(m) or m.mesh==null or m.visibility_range_begin>0.:continue
+  _visual_add(out,m.global_transform,m.mesh);built+=1
  # Actual baked-land source transforms retained by native Things, not
  # dummy renderer transform getters. Grass/lawn and moving wind not tested.
  var things=level.high.get_node_or_null("Land/Things")
  if not is_instance_valid(things) or things.list.is_empty():return {"ok":false}
  for row in things.list:
   _visual_add(out,things.global_transform*row[4],row[1].mesh)
- return {"ok":true,"rows":out,"pine_count":roots.size(),"rest_counts":counts,"baked_count":things.list.size()}
+ return {"ok":true,"rows":out,"forest_count":forest,"pine_count":pines,"rest_counts":rest,"built_count":built,"baked_count":things.list.size()}
 
 ## Broad transformed AABB filter, then actual triangle clipping to the
 ## candidate's vertical slab/projected cylinder. No blanket canopy AABB
@@ -224,7 +202,7 @@ static func inspect_geometry(level,chart,p:Vector2,box:AABB)->Dictionary:
  r.geometry_ready=true;r.at=foot;r.radius=radius;r.floor_relief=hi-lo;r.samples=samples.size()
  r.visual_box=AABB(Vector3(foot.x-radius,lo+.09,foot.z-radius),Vector3(radius*2.,hi-lo+box.size.y+HEADROOM,radius*2.))
  r.trail_distance=PLAN.nearest(p).x
- r.in_authored_grove=PLAN.FOREST_BOUNDS.has_point(p)
+ r.in_authored_grove=MONK.covers(p.x,p.y)
  return r
 
 static func inspect_pocket(level,chart,p:Vector2,box:AABB,visual:Dictionary)->Dictionary:

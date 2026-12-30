@@ -530,6 +530,7 @@ func _ready() -> void:
 	if val and is_instance_valid(val.bog): preload("res://scripts/world/frogs.gd").on(self, val.bog)      # (the rest of the Ralphs: only for show, so they aren't in [all])
 	_high_lake_sellers()
 	if main.level.high and main.level.high.has_node("Saddle"): install_saddle_folk(main.level.high.get_node("Saddle"))
+	if main.level.high and main.level.high.has_node("MonkForest"): install_monk_folk(main.level.high.get_node("MonkForest"))
 	if main.level.high and main.level.high.has_node("Three Lantern City"):
 		install_snow_city_locals(main.level.high.get_node("Three Lantern City"))
 	var freight=main.level.find_child("MountGloomWharf",true,false)
@@ -595,6 +596,13 @@ func install_saddle_folk(saddle:Node)->void:
 	if not is_instance_valid(saddle) or by_name.has("The Wish Clerk"):return
 	var start:=all.size()
 	load("res://scripts/world/saddle_folk.gd").build(self,saddle)
+	_guest_new_roster(start)
+
+## The monks' forest: the five who've always walked it, and whoever else has sat down there since.
+func install_monk_folk(forest:Node)->void:
+	if not is_instance_valid(forest) or by_name.has("The Statue Champion"):return
+	var start:=all.size()
+	load("res://scripts/world/monk_folk.gd").build(self,forest)
 	_guest_new_roster(start)
 
 func install_snow_city_locals(city:Node)->void:

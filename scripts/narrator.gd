@@ -17,7 +17,7 @@ const AGAIN := {"hint_puzzle_size": 75.0, "blob1": 120.0, "blob2": 120.0, "blob3
 	"hint_map0": 1.0, "hint_map1": 1.0, "hint_map2": 1.0, "hint_summit": 1.0, "hint_far": 1.0,     # (the guide
 	"hint_nudge": 1.0, "hint_sigh": 1.0, "hint_sulk": 1.0}                                          # paces these)
 const AREAS := ["terrace", "cliff", "ice", "chasm", "summit_way", "farm", "terraces_top", "shrine", "cloud_dock", "sky_harbour", "jade_valley",
-	"bee_cave", "patch", "honey_bog", "lantern_pass", "monastery", "goat_shrine", "rockfall", "mine", "gloom"]
+	"bee_cave", "patch", "honey_bog", "lantern_pass", "monk_forest", "monastery", "goat_shrine", "rockfall", "mine", "gloom"]
 # Story/honey exposition and objective cues must wait until the Queen
 # introduction has actually finished. Incidental non-story gags, power
 # pickup feedback, and size-sensitive puzzle hints are not plot spoilers.
@@ -40,6 +40,7 @@ const PLACE_BEATS := {"lantern_town": "town_first", "jade_valley": "jade_valley"
 	"monastery": "monastery", "goat_shrine": "goat_shrine", "jade_mine": "", "mount_gloom": "gloom"}
 const HIGH_LAKE := Vector3(16.0, 169.0, -812.0)
 const FARM := preload("res://scripts/world/farm_land.gd")
+const MONKS := preload("res://scripts/world/monk_land.gd")
 
 var main: Node
 static var here: Narrator
@@ -524,6 +525,7 @@ func _watch(dt: float) -> void:
 		if at.y < Valley.Y + 6.0 and at.y > Valley.Y - 30.0 and at.x < -60.0 and at.x > -147.0: _scenery("jade_valley", p)      # (further west is the bog, and a place he won't mention)
 		if at.y < Valley.Y + 2.0 and at.y > Valley.Y - 3.0 and preload("res://scripts/world/bog_land.gd").covers(at.x, at.z) and at.x > -201.0: _scenery("honey_bog", p)
 		if at.y > 93.0 and at.y < 114.0 and Vector2(at.x + 101.0, at.z + 572.0).length() < 28.0: _scenery("lantern_pass", p)
+		if at.y > 66.0 and at.y < 95.0 and at.x < -62.0 and MONKS.covers(at.x, at.z): _scenery("monk_forest", p)              # (inside their gate)
 		for pk in [["monastery", "monastery"], ["gloom", "gloom"]]:
 			var pd: Array = HighMountain.PADS[pk[0]]
 			if absf(at.y - pd[2]) < 6.0 and Vector2(at.x - pd[0], at.z - pd[1]).length() < pd[3] * 0.8: _scenery(pk[1], p)

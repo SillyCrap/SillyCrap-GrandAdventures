@@ -10,7 +10,6 @@ const TOWN := preload("res://scripts/world/city_town.gd")
 const YARD := preload("res://scripts/world/city_yard.gd")
 const OLD := preload("res://scripts/snow_city_locals.gd")
 const RETAIL := preload("res://scripts/shop_site_registry.gd")
-const FOREST := preload("res://scripts/snow_city_plan.gd")
 const HUB := Vector2(45.0, -355.0)
 
 ## [house, whose shop, who, how tall, voice, pitch, what they say]
@@ -89,16 +88,10 @@ func build(folk: Node, city: Node, terrain: Node) -> Node:
 			var says := []; var bag: Array = WORDS[street]
 			for k in 3: says.append(bag[(j * 2 + k) % bag.size()])
 			var n = _add(folk, null, "Lantern %s Walker %02d" % [street, j + 1], m[0], m[1], stops[0][0], m[2], 0.9 + float((i * 3) % 5) * 0.07, 0.0, says); n.routine = stops; i += 1
-	# the monks: out to the forest, round it, and home again
-	for j in 5:
-		var stops := []; var way: Array = FOREST.FOREST_ROUTE
-		for k in way.size(): var q: Vector3 = way[(k + j) % way.size()]; stops.append([Vector3(q.x, terrain.land_face_y(q.x, q.z), q.z), "view" if k % 3 == 0 else "walk", 3.6 if k % 3 == 0 else 0.3])
-		var n = _add(folk, null, ["Brother Jun", "Brother Pine", "Sister Mei", "Brother Moss", "Novice Cloud"][j], "goat" if j % 2 == 0 else "ram", 1.04 + float(j % 3) * 0.06, stops[0][0], "ram", 0.92 + j * 0.05, 0.0,
-			[["We walk the forest once a day. The forest has never walked us."], ["Breathe in the pine. Breathe out the... that wasn't pine."], ["Peace, friends. And mind the root."], ["I took a vow of silence. I'm not very good at it."], ["Are we there? ...I know. There is no there. But are we?"]][j]); n.routine = stops
-	# and round the spring
+	# the quiet ones, round the spring
 	for j in city.meditation_spots.size():
 		var at: Vector3 = city.meditation_spots[j]; var away := atan2(61.0 - at.x, -408.0 - at.z)
-		var n = _add(folk, Sitter.new(), ["Brother Cedar", "Brother Frost", "Sister Willow", "Novice Plum"][j], "goat" if j % 2 == 0 else "llama", 1.06 if j % 2 == 0 else 1.38, at, "ram", 0.86 + j * 0.08, away, []); n.extra["quiet_meditation"] = true; meditators.append(n)
+		var n = _add(folk, Sitter.new(), ["Brother Cedar", "Brother Frost", "Sister Willow", "Novice Plum"][j], "goat" if j % 2 == 0 else "llama", 1.06 if j % 2 == 0 else 1.38, at, "ram", 0.86 + j * 0.08, away, []); n.extra["quiet_meditation"] = true; load("res://scripts/visual/monk_wear.gd").dress(n, {"order": "novice" if j == 3 else "brother", "coat": j}); meditators.append(n)
 	load("res://scripts/world/city_life.gd").build(folk, city, _add)
 	_set_awake(false); return self
 

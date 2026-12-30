@@ -1,10 +1,10 @@
 extends SceneTree
-const PLAN=preload("res://scripts/snow_city_plan.gd")
 const ROCK=preload("res://scripts/world/mountain_rock.gd")
 const SKIN=preload("res://scripts/land/skin.gd")
 const DRESS=preload("res://scripts/land/dress.gd")
 const REG=preload("res://scripts/world/alternate_dimension_location_registry.gd")
 const BOUNDS=Rect2(-125,-525,285,230)
+const FOREST=preload("res://scripts/world/monk_land.gd")
 var level
 var city
 var high
@@ -42,8 +42,9 @@ func run():
    DRESS.put_batch(it,land,things,k,q,paint)
  print("MOUNT ",count," cells ",things.list.size()," scatter")
  city=load("res://scripts/world/city_place.gd").new().prepare(high,{});high.add_child(city)
+ var forest:Node3D=load("res://scripts/world/monk_place.gd").new();high.add_child(forest);forest.build(null,true,high)      # (the monks' ground, halls and trees, as they are now)
  grove=REG.resolve_owner(level,"monk_forest")
- print("GROVE ",grove, " roots=",grove.get_meta("pine_root_records",[]).size())
+ print("GROVE ",grove," made=",grove.made.size())
  var saddle:Node3D=load("res://scripts/world/saddle_place.gd").new();high.add_child(saddle);saddle.build(null,true,high)      # (Lantern Pass and Wind-Bell, as they are now)
  high._cairns()
  load("res://scripts/visual/strata.gd").mountain(high)
@@ -68,32 +69,16 @@ func run():
  if not ret.approach_ready:finish();return
  var vis:Dictionary=survey.visual_sources(level)
  check(vis.ok,"actual source vegetation records")
- var roots:Array=grove.get_meta("pine_root_records")
- var all=[]
- for row in roots:
-  var key=str([row.root,row.basis,row.scale,row.source,row.part,row.detail])
-  all.append({"key":key,"kind":"pine","road":PLAN._road_distance(Vector2(row.root.x,row.root.z))})
- var total_nonpine:int=vis.rest_counts.bamboo+vis.rest_counts.bush_snow+vis.rest_counts.rocks_b
- for i in range(roots.size(),roots.size()+total_nonpine):
-  var row:Array=vis.rows[i]
-  all.append({"key":str([row[1],row[2].resource_path,row[2].get_aabb()]),"kind":"other","road":PLAN._road_distance(Vector2(row[1].origin.x,row[1].origin.z))})
- var parts:=load("res://scripts/monk_pine_components.gd")
- var clipped:=0
- for i in range(roots.size()+total_nonpine):
-  var row:Array=vis.rows[i]
-  if not parts.highway_clear(PLAN,row[2],row[1]):clipped+=1
- print("CONNECTOR FOREST ",roots.size()," native roots, ",vis.rest_counts," props; ",clipped," highway envelope overlaps; stats ",grove.get_meta("pine_root_stats"))
- check(clipped==0 and roots.size()>1300 and total_nonpine>300,"actual forest source envelopes clear old highway, dense forest retained")
- # Baseline exact digest from untouched main's native 1,746 actual
- # forest rows, excluding exactly the 31 that overlap the new clearance.
- # The retained source transforms, component and detail assignments must
- # match its native sorted serialized records bit-for-bit.
- var keys:=PackedStringArray()
- for r in all:keys.append(r.key)
- keys.sort()
- var digest:="\n".join(keys).sha256_text()
- print("CONNECTOR PARITY retained=",keys.size()," SHA256=",digest)
- check(keys.size()==1735 and digest=="f080c070eb5ff998bcc0d7bde6f76885e942b940b64ead11495b96febc121087","all 1,735 source transforms/detail exact (planted afresh round the rebuilt city, Dec 30)")
+ # Nothing that grows stands in anybody's way: every way of the monks', a
+ # hero and a half wide.
+ var clipped:=0;var cache:={}
+ for line in [FOREST.ROAD,FOREST.ROAD_ON,FOREST.FROM_CITY,FOREST.FROM_PARK,FOREST.THROUGH_BAMBOO,FOREST.TO_YARD,FOREST.GALLERY]:
+  for i in line.size()-1:
+   for k in 4:
+    var q:Vector3=line[i].lerp(line[i+1],k/4.);var f:Dictionary=survey.floor_at(level,Vector2(q.x,q.z),q.y-1.9)
+    if not f.is_empty() and survey.visually_blocked(vis.rows.slice(0,vis.forest_count),AABB(f.position+Vector3(-.55,.3,-.55),Vector3(1.1,1.7,1.1)),cache):clipped+=1;print("CONNECTOR in the way at ",q)
+ cache.clear()
+ check(clipped==0 and vis.pine_count>60 and vis.forest_count>400,"the monks' own planting keeps off their ways (%d planted, %d pines)"%[vis.forest_count,vis.pine_count])
  var nominate:Dictionary=survey.inspect_prepared(level,chart)
  check(nominate.placement_ready and not nominate.capture_ready and not nominate.portal_ready and not nominate.alias_confirmed,"unchanged exact nominated fringe and alias held")
  if not nominate.placement_ready:finish();return
@@ -101,9 +86,19 @@ func run():
  var from:Vector3=ret.pads[0]-Vector3.UP
  var start:=graph.get_closest_point(from)
  var goal:=graph.get_closest_point(nominate.at)
+ # A twig in between two spots that are clear themselves: round it, then.
+ var twigs:={}
+ for again in 12:
+  var ids:=graph.get_id_path(start,goal);var shut:=0
+  for i in ids.size()-1:
+   var mid:Vector3=graph.get_point_position(ids[i]).lerp(graph.get_point_position(ids[i+1]),.5)
+   var floor:Dictionary=survey.floor_at(level,Vector2(mid.x,mid.z),mid.y-1.9)
+   if floor.is_empty() or survey.visually_blocked(vis.rows,AABB(floor.position+Vector3(-.55,.12,-.55),Vector3(1.1,1.85,1.1)),twigs):graph.disconnect_points(ids[i],ids[i+1]);shut+=1
+  if shut==0:break
+ twigs.clear()
  var path:=graph.get_point_path(start,goal)
  print("CONNECTOR FULL ",path.size()," start=",graph.get_point_position(start)," end=",graph.get_point_position(goal))
- for probe in [Vector3(-55,67,-405),Vector3(-44,67,-405),Vector3(-40,69,-400),Vector3(-13,65.6,-398),Vector3(20,60,-392),Vector3(24,61.2,-400),Vector3(95,52,-372),Vector3(72,54.45,-378.13),Vector3(-9,79,-481)]:
+ for probe in [Vector3(-55,67,-405),Vector3(-44,67,-405),Vector3(-40,69,-400),Vector3(-13,65.6,-398),Vector3(20,60,-392),Vector3(24,61.2,-400),Vector3(95,52,-372),Vector3(72,54.45,-378.13),FOREST.THROUGH_BAMBOO[3]]:
   var id:=graph.get_closest_point(probe)
   print("CONNECTOR DEST ",probe," closest ",graph.get_point_position(id)," from fire ",graph.get_point_path(start,id).size()," from goal ",graph.get_point_path(goal,id).size())
  check(path.size()>2 and path[-1].distance_to(nominate.at)<1.1 and path[0].distance_to(from)<1.1,"connected full native graph from actual existing fire to nominated fringe")
@@ -116,7 +111,7 @@ func run():
   for i in path.size()-1:
    var mid:Vector3=path[i].lerp(path[i+1],.5)
    var floor:Dictionary=survey.floor_at(level,Vector2(mid.x,mid.z),mid.y-1.9)
-   if floor.is_empty() or survey.visually_blocked(vis.rows,AABB(floor.position+Vector3(-.55,.12,-.55),Vector3(1.1,1.85,1.1)),edge_cache):edge_bad+=1
+   if floor.is_empty() or survey.visually_blocked(vis.rows,AABB(floor.position+Vector3(-.55,.12,-.55),Vector3(1.1,1.85,1.1)),edge_cache):edge_bad+=1;print("CONNECTOR midpoint blocked ",mid)
   edge_cache.clear()
   print("CONNECTOR MIDPOINTS ",path.size()-1," blocked ",edge_bad)
   check(edge_bad==0,"native vegetation triangle clearance between graph samples")
@@ -138,14 +133,24 @@ func run():
  check(get_nodes_in_group("dimension_capture").is_empty() and level.find_children("DevCaptureBeast_*","Node",true,false).is_empty(),"no capture or portal instantiated")
  finish()
 
+## How far the nearest of the monks' ways is.
+func monk_way(p:Vector2)->float:
+ var out:=INF
+ for line in [FOREST.ROAD,FOREST.ROAD_ON,FOREST.STAIRS,FOREST.STAIRS_2,FOREST.UP_EAST,FOREST.GALLERY,FOREST.THROUGH_BAMBOO,FOREST.TO_YARD,FOREST.FROM_CITY,FOREST.FROM_PARK,FOREST.HALL_WAY,FOREST.UPPER_WAY,FOREST.BELL_WAY,FOREST.QUIET_WAY]:out=minf(out,FOREST.beside(line,p).x)
+ return out
+
 ## How far the nearest street or forest trail is.
-func street(p:Vector2)->float:return minf(PLAN.nearest(p).x,load("res://scripts/world/lanterncity_capture_site_survey.gd").street_distance(p))
+func street(p:Vector2)->float:return minf(monk_way(p),load("res://scripts/world/lanterncity_capture_site_survey.gd").street_distance(p))
 
 func build_graph(vis:Dictionary)->AStar3D:
  var graph:=AStar3D.new();var points={}
  var step:=.75
  var capsule:=CapsuleShape3D.new();capsule.radius=.52;capsule.height=1.65
  var probe:=PhysicsShapeQueryParameters3D.new();probe.shape=capsule;probe.collision_mask=1|8|(1<<22)
+ # As wide as a hero is, square to the world as they are, and clear of what
+ # they step over. Where that touches something you'd rather not go.
+ var body:=BoxShape3D.new();body.size=Vector3(1.15,1.55,1.15)
+ var tight:=PhysicsShapeQueryParameters3D.new();tight.shape=body;tight.collision_mask=1|8
  # Native route search also avoids vegetation triangles at low player
  # height. Use spatial buckets so these development-only checks don't
  # scan the whole grove per graph vertex.
@@ -162,7 +167,7 @@ func build_graph(vis:Dictionary)->AStar3D:
  for ix in range(-140,201):
   for iz in range(-670,-403):
    var uv:=Vector2(ix*step,iz*step)
-   if street(uv)>7.0 and survey.highway_distance(high,uv)>7.0 and uv.distance_to(Vector2(6,-485))>22.:continue
+   if street(uv)>7.0 and survey.highway_distance(high,uv)>7.0 and uv.distance_to(Vector2(6,-485))>42.:continue
    # (from 2.1 m above the ground: the road goes through the West Gate, under its roof)
    var h:Dictionary=survey.floor_at(level,uv,high.land_face_y(uv.x,uv.y)-1.9)
    if h.is_empty() or h.normal.y<.70 or absf(h.position.y-high.land_face_y(uv.x,uv.y))>1.1:continue
@@ -177,6 +182,8 @@ func build_graph(vis:Dictionary)->AStar3D:
    var id:=graph.get_available_point_id();graph.add_point(id,h.position);points[Vector2i(ix,iz)]=id
    # Favor existing public paths and forest trails rather than shortcuts.
    if street(uv)>2.0 and survey.highway_distance(high,uv)>2.:graph.set_point_weight_scale(id,1.6)
+   tight.transform=Transform3D(Basis.IDENTITY,h.position+Vector3.UP*1.08)
+   if not space.intersect_shape(tight,1).is_empty():graph.set_point_weight_scale(id,6.)
  for key:Vector2i in points:
   var a:int=points[key]
   for off:Vector2i in [Vector2i(1,0),Vector2i(0,1)]:

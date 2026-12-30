@@ -30,7 +30,7 @@ fun at each stop. `x, z, height` are targets, to be moved if the ground says so.
 | 5 | **Ice Canyon** | 0, -130, 9 | The only gap in the cliffs | The first puzzles, and the [Chasm Settlements](ice-canyon.md) on a rock needle between two bridges |
 | 6 | **[Two Falls Camp](two-falls-camp.md)** | 0, -180, 13 to 109, -280, 32 | The river's cut the mountain in two here, all but one rock; one fall runs, the other froze | Cross in three goes: a trestle, round the rock on its ledge, a covered bridge. (The big stone market bridge is at High Lake and stays there: [review](XIANHE_BRIDGE_LOCATION_REVIEW.md)) |
 | 7 | **[Three Lantern City](three-lantern-city.md)** | 105, -400, 52 | The brewers' city, up the mountain in terraces. The Honey Brew quarter is its night market | Roofs, rope bridges, bar fights, Boots and Pants |
-| 8 | **Monk Forest** | -85, -470, 76 | Quiet, above the noise: old trees, stone Buddhas, stairs, an arched bridge | The calm before the climb; Stiffles' shrine |
+| 8 | [**Monk Forest**](monk-forest.md) | -85, -470, 76 | Quiet, above the noise: old trees, stone goats, stairs, an arched bridge, a hot spring | The calm before the climb; Stiffles' shrine |
 | 9 | **[Lantern Pass](lantern-pass.md)** | -132, -538, 92 to -60, -567, 101 | The saddle between the two mountains; the last inn before the cold | Floating lanterns, the West Switchback dolphin |
 | 10 | **The Spires** | 70, -680, 108 | Penguin town on both walls of the gorges | Fly the gap or take the ropes |
 | 11 | **Frostbite Monastery** | -60, -905, 182 | The highest place anybody lives, in the blizzard | The bell. The road on to the peak lies under an avalanche, so the monks point you to the mine |

@@ -65,6 +65,7 @@ const LINES := {
 	"honey_bog": ["The honey bog. Warm, golden, sticky, and absolutely full of frogs. Nobody knew why. The frogs weren't telling.", "Larry", "My hooves are stuck. Again."],
 	"cave_sneeze": ["The cave has a cold. It has had it for four hundred years. So far, nobody has been brave enough to hold the tissue.", "Larry", "It's in my hair. It's in my HAIR."],
 	"lantern_pass": ["Lantern Pass, where every lantern is a wish. And every wish, it turned out, was for more lanterns.", "Stiffles", "Can I make a wish?"],
+	"monk_forest": ["The Monk Forest. A place of silence, reflection, and one very large sign about it.", "Larry", "Is it me, or do they all look like us?"],
 	"monastery": ["Frostbite Monastery. The monks had taken a vow of silence. The bell, unfortunately, had not.", "Larry", "Don't ring it. Don't you dare."],
 	"goat_shrine": ["Beyond the old bridge, the goats had made a shrine among the ruins. To Stiffles. Nobody, least of all Stiffles, could explain why.", "Stiffles", "Finally. Recognition."],
 	"rockfall": ["A rockfall. The path was gone. But beside it, an old mine. Dark. Deep. And smelling faintly of something nobody wanted to name.", "Larry", "Oh no. Oh no no no."],

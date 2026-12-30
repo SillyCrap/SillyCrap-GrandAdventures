@@ -36,6 +36,11 @@ class Pen:
 			for k in sides + 1: var a := TAU * k / sides; var o := side * cos(a) + up * sin(a); point(line[i] + o * rad, o, col, Vector2(float(k) / sides * maxf(1.0, roundf(thick * 5.0)), run * 0.45))
 		for i in line.size() - 1: for k in sides: var a := first + i * (sides + 1) + k; var b := a + sides + 1; idx.append_array([a, a + 1, b, a + 1, b + 1, b])
 
+	## A cane of bamboo along [line]: smooth and green, with joints (the shader puts the rings on it: UV.y counts them).
+	func cane(line: PackedVector3Array, thick: float, thin: float, sides := 6, col := Color(0.36, 0.47, 0.17)) -> void:
+		var first := v.size(); wood(line, thick, thin, sides); col.a = 0.34; var from := r.randf()
+		for i in range(first, v.size()): c[i] = col; uv[i] = Vector2(uv[i].x, from + uv[i].y * 5.6)
+
 	## A trunk that stands in the ground: like wood, but it swells into roots at the foot (they run out into the ground), and it's never quite round.
 	func bole(line: PackedVector3Array, thick: float, thin: float, sides := 12, roots := 5) -> void:
 		var pts := PackedVector3Array(); var ts := PackedFloat32Array(); var foot: float = line[0].y; var high: float = line[-1].y - foot; var turn := r.randf() * TAU; var col := Color(1, 1, 1, 0); var grow := PackedFloat32Array()
@@ -261,7 +266,7 @@ static func bamboo(seed_: int, plain := false) -> ArrayMesh:
 	for k in (5 if plain else 11):
 		var a := r.randf() * TAU; var q := sqrt(r.randf()) * 0.95; var tall := r.randf_range(3.6, 6.8); var out := Vector3(cos(a), 0, sin(a)); var line := PackedVector3Array(); var lean := r.randf_range(0.06, 0.32)
 		for i in 8: var t := i / 7.0; line.append(out * q + Vector3.UP * (tall * t - 0.3) + out * lean * tall * t * t * t)
-		p.wood(line, 0.055, 0.018, 4 if plain else 6, Color(1.35, 1.75, 0.80).lerp(Color(2.0, 1.85, 1.0), r.randf()))
+		p.cane(line, 0.052, 0.012, 5 if plain else 7, Color(0.29, 0.37, 0.16).lerp(Color(0.54, 0.49, 0.23), pow(r.randf(), 1.6)))
 		for i in range(3, 8): for z in (1 if plain else 2): var b := r.randf() * TAU; p.spray(BAMBOO, line[i], Vector3(cos(b), r.randf_range(0.0, 0.7), sin(b)), Vector3.UP, r.randf_range(0.9, 1.5), 1.25, 0.9, 0.25, 1 if plain else 2)
 	return p.done()
 
@@ -300,7 +305,7 @@ static func foot(seed_: int) -> ArrayMesh:
 	var first := p.v.size(); var wob := PackedFloat32Array(); for k in N: wob.append(r.randf_range(0.78, 1.22))
 	for i in RINGS.size(): for k in N:
 		var ang := TAU * k / N; var far: float = RINGS[i][0] * lerpf(1.0, wob[k], minf(i * 0.4, 1.0)); var o := Vector3(cos(ang), 0, sin(ang)); var tip: float = [0.6, 0.35, -0.05, -0.35, -0.3][i]
-		p.point(o * far - Vector3.UP * (0.0 if i < 4 else 0.10), Vector3.UP - o * tip * -1.0, Color(0.16, 1, 1, 1), Vector2.ZERO, 2.0 + maxf(RINGS[i][1], 0.0) * lerpf(0.75, 1.3, fposmod(wob[k] * 7.0, 1.0)))
+		p.point(o * far - Vector3.UP * (0.0 if i < 4 else 0.10), Vector3.UP - o * tip * -1.0, Color(0.16, [1.0, 1.0, 0.85, 0.42, 0.0][i], 1, 1), Vector2.ZERO, 2.0 + maxf(RINGS[i][1], 0.0) * lerpf(0.75, 1.3, fposmod(wob[k] * 7.0, 1.0)))
 	for i in RINGS.size() - 1: for k in N: var k1 := (k + 1) % N; var x := first + i * N + k; var y := first + i * N + k1; p.idx.append_array([x, x + N, y, y, x + N, y + N])
 	return p.done()
 

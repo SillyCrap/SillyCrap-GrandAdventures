@@ -1,7 +1,8 @@
 extends RefCounted
 ## Build a broken ledge along a local strike. The lowest ring is buried
 ## in the bed. The offset face and narrower crown make a fractured lip.
-const CITY := preload("res://scripts/snow_city_plan.gd")        # (the monks' walk)
+const CITY := preload("res://scripts/snow_city_plan.gd")        # (how far the city and the monks' forest reach)
+const MONKS := preload("res://scripts/world/monk_land.gd")
 const CITY_LAND := preload("res://scripts/world/city_land.gd")
 const CITY_TOWN := preload("res://scripts/world/city_town.gd")
 const LAKE := preload("res://scripts/high_lake_landform.gd")
@@ -211,7 +212,7 @@ static func _city_open(land,p:Vector3)->bool:
 	var at:=Vector2(p.x,p.z)
 	if not CITY.BOUNDS.has_point(at):return false
 	var near:=INF
-	for way in [CITY.FOREST_ROUTE,CITY_LAND.MAIN,CITY_LAND.ROAD,CITY_LAND.PIRATES,CITY_LAND.CHEEKS]+CITY_LAND.FOREST:near=minf(near,CITY_TOWN.on_the_way(way,p).x)
+	for way in [MONKS.ROAD,MONKS.ROAD_ON,CITY_LAND.MAIN,CITY_LAND.ROAD,CITY_LAND.PIRATES,CITY_LAND.CHEEKS]+CITY_LAND.FOREST:near=minf(near,CITY_TOWN.on_the_way(way,p).x)
 	if near>4.55:return false
 	var y:float=land.land_face_y(p.x,p.z)
 	# Do not remove edge guards if the shoulder is still a steep cliff.

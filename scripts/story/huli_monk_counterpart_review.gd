@@ -1,13 +1,13 @@
 extends Node3D
 ## Original owner-mapped Monk Forest fringe alternate counterpart. The
-## real source forest, shrine and terrain are independently copied; no
+## real source forest, halls and terrain are independently copied; no
 ## ordinary grove removal, world mutation, NPC, gate, capture or checkpoint.
+## (Since Dec 30 that's the forest of scripts/world/monk_place.gd, put up a
+## second time the way it is, without the monks.)
 const ROCK=preload("res://scripts/world/mountain_rock.gd")
 const SKIN=preload("res://scripts/land/skin.gd")
 const DRESS=preload("res://scripts/land/dress.gd")
-const CITY=preload("res://scripts/snow_city.gd")
-const PLAN=preload("res://scripts/snow_city_plan.gd")
-const PINES=preload("res://scripts/monk_pine_components.gd")
+const FOREST="res://scripts/world/monk_place.gd"
 const SURVEY=preload("res://scripts/world/monk_capture_site_survey.gd")
 const BUBBLE=preload("res://shaders/niu_mirror_boundary.gdshader")
 const MEMBRANE=preload("res://shaders/xianhe_bridge_membrane_review.gdshader")
@@ -26,8 +26,8 @@ const ENTRY_OFFSETS=[Vector2(-1.8,2.8),Vector2(-3.5,2.8),Vector2(-.1,2.8),Vector
 var source_high:Node
 var source_world:Node3D
 var ground:StaticBody3D
-var original_forest:Node3D
 var grove:Node3D
+var planted:Node3D
 var things:Node3D
 var boundary:StaticBody3D
 var bowl:MeshInstance3D
@@ -41,7 +41,6 @@ var pine_count=0
 var original_nonpine_count=0
 var source_visuals:Array=[]
 var source_visual_labels:Array[String]=[]
-var original_forest_digest=""
 var echo_bases:Array[Transform3D]=[]
 var membrane_count=0
 var _built=false
@@ -49,7 +48,6 @@ var _age=0.
 
 func build_review(high:Node)->bool:
  if _built or not OS.is_debug_build() or not is_inside_tree() or get_tree().root.get_node_or_null("Main")!=null or not is_instance_valid(high) or high.get_script()==null or high.get_script().resource_path!="res://scripts/high_mountain.gd" or not is_instance_valid(high.rock):return false
- if FileAccess.get_sha256("res://scripts/snow_city.gd")!=SURVEY.GROVE_SHA or FileAccess.get_sha256("res://scripts/monk_pine_components.gd")!=SURVEY.PINE_SHA:return false
  _built=true;source_high=high;name="HuliOriginalMonkForestCounterpartReview"
  source_world=Node3D.new();source_world.name="CopiedOriginalMonkForestSourceRebased";add_child(source_world)
  var land=Node3D.new();land.name="ExactOriginalBakedMonkTerrain";source_world.add_child(land)
@@ -68,17 +66,11 @@ func build_review(high:Node)->bool:
    if not q[2].any(func(row):return SOURCE_BOUNDS.grow(12.).has_point(Vector2(row[0].origin.x,row[0].origin.z))):continue
    DRESS.put_batch(it,land,things,k,q,paint)
  source_scatter_count=things.list.size()
- # The exact original forest builder, not a generic forest or invented
- # temple. The ordinary city's NPC keeper, houses, stores and lifts are
- # not installed here. Preserve every authentic source planted root.
- original_forest=CITY.new();original_forest.name="IndependentOriginalSnowCityMonkGrove";source_world.add_child(original_forest)
- original_forest.terrain=high
- original_forest.body=StaticBody3D.new();original_forest.body.name="CopiedOriginalMonkShrineSolids";original_forest.body.collision_layer=1;original_forest.body.collision_mask=0;original_forest.add_child(original_forest.body)
- original_forest._monk_grove()
- original_forest.batch.install(original_forest,"OriginalMonkShrineLanternsPrayerBanners")
- grove=original_forest.get_node_or_null("StifflesMonkForest")
- if not is_instance_valid(grove):return false
- pine_count=grove.get_meta("pine_root_records",[]).size()
+ # The forest's own builder, not a generic forest or invented temple. The
+ # residents are not installed here.
+ grove=load(FOREST).new();source_world.add_child(grove);grove.build(null,true,high)
+ planted=grove.land.get_node_or_null("Things") if is_instance_valid(grove.land) else null
+ if not is_instance_valid(planted):return false
  source_world.position=-SOURCE_ORIGIN
  if not _collect_original_visuals():return false
  _disable_ordinary(source_world)
@@ -91,7 +83,7 @@ func build_review(high:Node)->bool:
  for i in ENTRY_OFFSETS.size():
   var m=Marker3D.new();m.name="OriginalMonkCounterpartFutureSeatPad%d"%(i+1);m.position=source_at(ARENA_SOURCE+ENTRY_OFFSETS[i]);add_child(m);entry_pads.append(m)
  _layer(self);set_process(true)
- return source_cells>0 and pine_count>1000 and source_scatter_count>0 and original_nonpine_count>250 and echo_bases.size()>=6 and membrane_count==28
+ return source_cells>0 and pine_count>60 and source_scatter_count>0 and original_nonpine_count>250 and echo_bases.size()>=6 and membrane_count==28
 
 func source_at(p:Vector2)->Vector3:
  return Vector3(p.x,source_high.land_face_y(p.x,p.y),p.y)-SOURCE_ORIGIN
@@ -113,46 +105,14 @@ func visual_blockers(at:Vector3,radius:float,height:float,maximum:=12,cache:Dict
   if result.size()>=maximum:break
  return result
 func _collect_original_visuals()->bool:
- var keys=PackedStringArray()
- for row in grove.get_meta("pine_root_records",[]):
-  var mesh:Mesh=PINES.detailed(row.source,row.part) if row.detail else PINES.parts(row.source)[row.part].mesh
-  keys.append(str([row.root,row.basis,row.scale,row.source,row.part,row.detail]))
-  _add_visual("authentic rooted grove pine "+str(row.source)+" part "+str(row.part),grove.global_transform*Transform3D(row.basis.scaled(Vector3.ONE*float(row.scale)),row.root),mesh)
- # Exact original seeded deterministic non-pine placement replay because
- # the headless renderer cannot read MultiMesh instance transforms.
- var rng=RandomNumberGenerator.new();rng.seed=716
- var counts={"bamboo":0,"bush_snow":0,"rocks_b":0};var kits={}
- var shrine=Vector2(PLAN.FOREST_SHRINE.x,PLAN.FOREST_SHRINE.z)
- for kind in counts:
-  kits[kind]=Terrain.kit_mesh(kind)
-  if kits[kind].is_empty():return false
- for index in 2250:
-  var p=Vector2(rng.randf_range(-92.,-3.),rng.randf_range(-488.,-403.))
-  if p.y>-435. and p.x<-53.:continue
-  if p.y>-414. and p.x>-37.:continue
-  if PLAN.forest_reserved(p) or p.distance_to(Vector2(-54.,-453.))<4.5:continue
-  if PLAN.nearest(p).x<3.1 or p.distance_to(shrine)<5.:continue
-  var q=Vector3(p.x,source_high.land_face_y(p.x,p.y),p.y)
-  var slope=Vector2(source_high.land_face_y(p.x+.7,p.y)-source_high.land_face_y(p.x-.7,p.y),source_high.land_face_y(p.x,p.y+.7)-source_high.land_face_y(p.x,p.y-.7)).length()
-  if slope>1.45:continue
-  var fraction=rng.randf();var kind="pines" if fraction<.31 else "pine_clump" if fraction<.53 else "bamboo" if fraction<.73 else "bush_snow" if fraction<.90 else "rocks_b"
-  var h=rng.randf_range(4.1,7.8) if kind in ["pines","pine_clump"] else rng.randf_range(2.2,4.4) if kind=="bamboo" else rng.randf_range(.55,1.5)
-  var angle=rng.randf()*TAU
-  if not counts.has(kind):continue
-  var mesh:Mesh=kits[kind][0];var size:float=kits[kind][1]*h
-  q.y-=mesh.get_aabb().position.y*size+.05
-  var tf=Transform3D(Basis(Vector3.UP,angle).scaled(Vector3.ONE*size),q)
-  if not PINES.highway_clear(PLAN,mesh,tf):continue
-  keys.append(str([tf,mesh.resource_path,mesh.get_aabb()]))
-  _add_visual("authentic rooted grove "+kind,grove.global_transform*tf,mesh);counts[kind]+=1
- for kind in counts:
-  var native=grove.get_node_or_null("Grove_"+kind)
-  if not is_instance_valid(native) or native.multimesh.instance_count!=counts[kind]:return false
-  original_nonpine_count+=int(counts[kind])
- keys.sort();original_forest_digest="\n".join(keys).sha256_text()
+ for row in planted.list:
+  var kind=String(row[0].name)
+  if "pine" in kind:pine_count+=1
+  else:original_nonpine_count+=1
+  _add_visual("authentic rooted grove "+kind,planted.global_transform*row[4],row[1].mesh)
  for row in things.list:_add_visual("original baked landscape scatter",things.global_transform*row[4],row[1].mesh)
- for mesh in original_forest.find_children("*","MeshInstance3D",true,false):
-  if mesh.mesh!=null:_add_visual("original Monk shrine/lantern",mesh.global_transform,mesh.mesh)
+ for m:MeshInstance3D in grove.find_children("*","MeshInstance3D",true,false):
+  if m.mesh!=null and not grove.land.is_ancestor_of(m) and m.visibility_range_begin<=0.:_add_visual("original Monk hall/old tree/lantern",m.global_transform,m.mesh)
  return source_visuals.size()>=pine_count+original_nonpine_count+source_scatter_count
 func _disable_ordinary(n:Node)->void:
  n.set_process(false);n.set_physics_process(false);n.set_process_input(false);n.set_process_unhandled_input(false)
@@ -161,15 +121,16 @@ func _disable_ordinary(n:Node)->void:
 func _build_private_echoes()->void:
  echoes=Node3D.new();echoes.name="InvertedLevitationOfOriginalMonkPineCopies";add_child(echoes)
  var selected:Array[Vector3]=[]
- for row in grove.get_meta("pine_root_records",[]):
+ for row in planted.list:
   if selected.size()>=12:break
-  var at:Vector3=row.root-SOURCE_ORIGIN
+  if not "pine" in String(row[0].name):continue
+  var at:Vector3=row[4].origin-SOURCE_ORIGIN
   if at.x>-19. or at.z>65. or selected.any(func(p):return p.distance_to(at)<8.):continue
-  var mesh:Mesh=PINES.parts(row.source)[row.part].mesh
+  var mesh:Mesh=row[1].mesh
   if mesh==null:continue
   selected.append(at)
   var echo=MeshInstance3D.new();echo.name="AuthenticFloatingRootEcho%d"%selected.size();echo.mesh=mesh;echo.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;echoes.add_child(echo)
-  var basis=Basis(Vector3.RIGHT,PI)*row.basis.scaled(Vector3.ONE*float(row.scale))
+  var basis=Basis(Vector3.RIGHT,PI)*row[4].basis
   echo.transform=Transform3D(basis,at+Vector3.UP*(18.+float(selected.size()%3)*1.7));echo_bases.append(echo.transform)
 func _build_boundary()->void:
  boundary=StaticBody3D.new();boundary.name="RealMatchedMonkFringePrivateMembrane";boundary.collision_layer=1;boundary.collision_mask=0;add_child(boundary)

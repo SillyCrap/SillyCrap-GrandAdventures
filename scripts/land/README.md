@@ -140,7 +140,9 @@ lichen) and `paint_plants.py` (leaves, bark). Free to use: it is all painted by 
 - **Mud** takes deep prints with a rim, squelches and spatters, holds on to your feet (`underfoot`), and closes up again.
 - **Grass and plants** lean with the wind, part round you and lie down where you have been, then get up. Bushes and boughs drop their snow.
 - **Snow that lies about** (drifts, banks, cornices: anything with `"white"` over 2) is made of `rocks.gd white()`, `shaders/land_snow.gdshader`: the ground's own snow, with a torn rim. On boughs and logs it's `Pen.mound()` in
-  `plants.gd`. On steep rock it stays on ledges and in cracks (`land.gdshader`). Look at it close up **and** from 80 m in both renderers: from far off a little white in every needle turns to beige.
+  `plants.gd`. On steep rock it stays on ledges and in cracks (`land.gdshader`). Look at it close up **and** from 80 m in both renderers: from far off a little white in every needle turns to beige. A kind with `"lies"` is told, when it's put up, how the ground goes under every single heap (`dress.gd settled()`), and its shader bends it to that, so it lies over a hump or down a bank instead of being cut off by it.
+- **What gathers at a tree's foot** (`dress.gd _feet()`) measures the ground eight ways round first: on a bank, a hollow's edge or beside a path it's made smaller till it lies flat, and it never lies on the path.
+- **Bamboo** is drawn as cane (`plants.gd`, `Pen.cane()`): green to straw, a dark line at every joint and the bloom under it.
 - **Trees** swing when they are hit and lose their snow; it comes back. So do bushes, though they aren't solid: whatever swings at something calls
   `Life.swipe(tree, where, which way)` (gloves, head-butts and Casey's bottle do). Over grass or open snow it flattens the one and throws up the other.
 

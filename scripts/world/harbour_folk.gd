@@ -81,7 +81,9 @@ class Hand extends LOCAL.Resident:
 
 	func _next() -> void:
 		var was: String = now()[0]; step = (step + 1) % day.size(); t = 0.0; began = position; var s := now()
-		if s[0] == "work": play_act(); if not cheer.is_empty(): say(cheer[0].pick_random())
+		if s[0] == "work":
+			play_act()
+			if not cheer.is_empty(): say(cheer[0].pick_random())
 		elif s[0] == "fly": jumps += 1; Sfx.play_near("whoosh", global_position, 30.0, -8.0, 1.4)
 		elif was == "fly": all.puff(global_position)
 		elif s[0] == "blown": position = Vector3(GUST.x, LAND_AT.y - 13.0, GUST.z); began = position; reset_physics_interpolation()

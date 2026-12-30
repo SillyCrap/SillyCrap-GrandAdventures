@@ -397,14 +397,14 @@
       "notes": "existing entrance/camp yards; not training lanes"
     },
     "monk_forest": {
-      "owner_node": "Three Lantern City",
-      "owner_script": "res://scripts/world/city_place.gd",
-      "owner_name_source": "res://scripts/world/city_place.gd",
-      "subowner_node": "StifflesMonkForest",
-      "subowner_name_source": "res://scripts/snow_city.gd",
+      "owner_node": "MonkForest",
+      "owner_script": "res://scripts/world/monk_place.gd",
+      "owner_name_source": "res://scripts/world/monk_place.gd",
+      "subowner_node": "",
+      "subowner_name_source": "",
       "return_fire": "",
       "checkpoint_site": "",
-      "notes": "existing forest loop and Cedar Rest; nearby MonkForestFire/ThreeLanternCityFire are approach only; no local return certified for portal"
+      "notes": "the monks' forest as a whole, on its own ground; nearby MonkForestFire/ThreeLanternCityFire are approach only; no local return certified for portal"
     },
     "wind_bell_mill": {
       "owner_node": "WindBellFortress",

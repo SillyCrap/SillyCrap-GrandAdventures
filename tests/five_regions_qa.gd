@@ -3,7 +3,7 @@ extends SceneTree
 ## With a display, append -- /absolute/path.png to save the five-player layout.
 const FEET := [
 	Vector3(-3.3,.15,4.1), Vector3(-40,-204.85,-116),
-	Vector3(-181,-58.32,-192.5), Vector3(-83,69.15,-417.5),
+	Vector3(-181,-58.32,-192.5), Vector3(-83,70.45,-417.5),
 	Vector3(-161.5,-31.12,-53.4)
 ]
 const BEARINGS := [

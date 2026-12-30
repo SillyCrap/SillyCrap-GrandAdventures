@@ -3,7 +3,7 @@ extends SceneTree
 ##   godot --headless --fixed-fps 60 --path . --script res://tests/mountain_rock_qa.gd
 ## Is the bake still about the ground that's written down? Is what you see what you stand on, are the roads as they were, is there no
 ## hole in it, no ridge in a dolphin's way, and does it cost no more than it should?
-var FALLS; var CITY                       # (loaded in run(): they want the game's classes)
+var FALLS; var CITY; var MONKS            # (loaded in run(): they want the game's classes)
 var bad := 0
 var main
 
@@ -20,7 +20,7 @@ func run() -> void:
 	main = load("res://scenes/main.tscn").instantiate(); root.add_child(main); current_scene = main
 	while main.get("pause") == null or not main.is_processing(): await process_frame
 	main.start(0)
-	FALLS = load("res://scripts/world/falls_land.gd"); CITY = load("res://scripts/world/city_land.gd")
+	FALLS = load("res://scripts/world/falls_land.gd"); CITY = load("res://scripts/world/city_land.gd"); MONKS = load("res://scripts/world/monk_land.gd")
 	for i in 20: await physics_frame
 	var high = main.level.high; var ROCK = load("res://scripts/world/mountain_rock.gd"); say(high.rock != null, "there's a baked mountain (assets/land/high_mountain.res)")
 	if high.rock == null: quit(1); return
@@ -39,6 +39,7 @@ func feet(high) -> void:
 		var x := dice.randf_range(-255, 255); var z := dice.randf_range(-995, -244); var i := roundi((x - land.g.from.x) / 2.0); var j := roundi((z - land.g.from.y) / 2.0); var c: int = j * high.rock.w + i; var y: float = high.land_face_y(x, z)
 		if z > -310.0 and FALLS.rim(Vector2(x, z)) > -5.0: continue                # (where Two Falls Camp comes up out of it)
 		if CITY.BOX.grow(6.0).has_point(Vector2(x, z)) and CITY.rim(Vector2(x, z)) > -5.0: continue      # (and Three Lantern City)
+		if MONKS.BOX.grow(6.0).has_point(Vector2(x, z)) and MONKS.rim(Vector2(x, z)) > -5.0: continue      # (and the Monk Forest)
 		if open[c] or open[c - 1] or open[c - high.rock.w] or open[c + 1] or open[c + high.rock.w]: continue
 		var hit := {}; var q := PhysicsRayQueryParameters3D.create(Vector3(x, y + 9, z), Vector3(x, y - 9, z), 1); var out: Array[RID] = []
 		for go in 12:

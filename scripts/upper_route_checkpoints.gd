@@ -4,7 +4,7 @@ extends RefCounted
 const SITES := [
 	["SummitCampFire", Vector3(2.28, 13, -181.5), 3.3, "summit_camp"],
 	["LanternPassFire", preload("res://scripts/world/lantern_pass.gd").FIRE, 4.7, "lantern_pass"],                                  # (on the square, where they let the wishes go; as wide as that, so going by in the street lights it)
-	["MonkForestFire", Vector3(-80, 69, -411.9), 3.6, "monk_forest", Vector3(-80.325, 69, -411.3371)],                              # (where Lantern Pass used to be: whoever saved there wakes up where they were)
+	["MonkForestFire", Vector3(-78.4, 70.27, -429.2), 3.6, "monk_forest"],                              # (in the monks' yard)
 	["FrostbiteTrailFire", Vector3(-76.5, 146.9387, -741.), 3.9, "monastery", Vector3(-76.5, 146.7725, -738.)],
 	["FrostbiteCourtFire",Vector3(-80.,185.,-759.),3.6,"monastery_court",Vector3(-84.,185.,-759.)],
 	["GreatWallLakeshoreFire", Vector3(-22.56635, 154.0449, -861.0826), 4.05, "great_wall_lakeshore", Vector3(-25.56635, 153.9711, -862.0826)],
@@ -69,7 +69,7 @@ const LEGACY := [
 	["chasm_exit", Vector3(-6, 8.4, -140), Vector3(-6, 8.4, -140)],
 ]
 # Save files identify checkpoints by where they stood. These have moved since (some of them twice): [every place they've stood before]
-const MOVED := {"ThreeLanternCityFire": Vector3(87, 49, -339), "WindBellFortressFire": Vector3(-72, 79, -486), "CarlsQuietTerraceFire": Vector3(-104, 71.8, -456), "GomezWarmingStopFire": Vector3(-85.64, 69.0, -408.26), "BootsAndPantsHallFire": Vector3(103.65, 54.65, -382), "BeeCaveDryFloorFire": Vector3(-181.352, -58.485, -197.51), "SouthBankSurveyFire": [Vector3(-6.676, 8.415, -110.849), Vector3(1.2, 8.415, -109.9)], "NorthBankSurveyFire": [Vector3(-6.6, 8.415, -128.35), Vector3(1.0, 8.415, -130.5)], "ChasmBellTowerFire": Vector3(-2.40, 12.615, -117.31), "IceCanyonApproachFire": Vector3(2.08, 8.415, -83.95), "HoneyBogDryJunctionFire": Vector3(-171, -30.535, -108),
+const MOVED := {"MonkForestFire": Vector3(-80, 69, -411.9), "ThreeLanternCityFire": Vector3(87, 49, -339), "WindBellFortressFire": Vector3(-72, 79, -486), "CarlsQuietTerraceFire": Vector3(-104, 71.8, -456), "GomezWarmingStopFire": Vector3(-85.64, 69.0, -408.26), "BootsAndPantsHallFire": Vector3(103.65, 54.65, -382), "BeeCaveDryFloorFire": Vector3(-181.352, -58.485, -197.51), "SouthBankSurveyFire": [Vector3(-6.676, 8.415, -110.849), Vector3(1.2, 8.415, -109.9)], "NorthBankSurveyFire": [Vector3(-6.6, 8.415, -128.35), Vector3(1.0, 8.415, -130.5)], "ChasmBellTowerFire": Vector3(-2.40, 12.615, -117.31), "IceCanyonApproachFire": Vector3(2.08, 8.415, -83.95), "HoneyBogDryJunctionFire": Vector3(-171, -30.535, -108),
 	"BeeCaveMouthFire": Vector3(-180.35, -29.997, -134.8), "WestPassTurnoutFire": [Vector3(-76.054, -29.491, -40.066), Vector3(-50, -12, -33)]}      # (the second: Medusa's, while she lived up there)
 const FIRST_ICE_CANYON_CENTER := Vector3(.325, 8.915, -86.437)        # (and that one was saved by the middle of its seats)
 const SOLID := 1
@@ -79,7 +79,6 @@ const FIVE_FEET := [
 ]
 # Tight turns keep the same visible fire and move only an obstructed seat.
 const PAD_NUDGES := {
-	"monk_forest": {1: Vector2(-0.098991, 0.098999)},
 	"jade_mine": {1: Vector2(0.098999, 0.098999)},
 	"bear_watch_terrace": {1: Vector2(0.279999, 0.000000), 2: Vector2(0.139999, 0.000000)},
 	"old_survey_walk": {4: Vector2(-0.140015, 0.000000)},
