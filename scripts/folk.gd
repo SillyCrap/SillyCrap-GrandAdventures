@@ -415,6 +415,7 @@ func _ready() -> void:
 	# Cloud Dock, up the ridge: the dockmaster, her porters, and the rats under the boardwalk
 	if main and main.level and main.level.get("ridge"): install_dock_folk(main.level.ridge)
 	if main and main.level and main.level.get("canyon"): install_canyon_folk(main.level.canyon)
+	if main and main.level and main.level.get("falls"): install_falls_folk(main.level.falls)
 	# goats: the faithful, kneeling round Stiffles' secret shrine; and mountain goats out all over the climb
 	var gs = main.level.get("goat_shrine") if main and main.level else null
 	var tints := [0.85, 1.0, 1.15, 0.9, 1.1, 0.95]
@@ -580,6 +581,12 @@ func install_canyon_folk(canyon:Node)->void:
 	if not is_instance_valid(canyon) or by_name.has("Head Judge"):return
 	var start:=all.size()
 	load("res://scripts/world/canyon_folk.gd").build(self,canyon)
+	_guest_new_roster(start)
+
+func install_falls_folk(falls:Node)->void:
+	if not is_instance_valid(falls) or by_name.has("First Fall Watcher"):return
+	var start:=all.size()
+	load("res://scripts/world/falls_folk.gd").build(self,falls)
 	_guest_new_roster(start)
 
 func install_snow_city_locals(city:Node)->void:

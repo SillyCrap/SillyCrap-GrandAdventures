@@ -60,7 +60,7 @@ static func mountain(land) -> void:
 		for k in range(0, int(length) - 4, 9):
 			var seed_ := 53*i + k
 			var center := Vector3(a.x,0,a.y) + dir*(k+4.0)
-			if center.z > -247.0 or _protected(land,center):
+			if center.z > -247.0 or land.FALLS.covers(center.x,center.z) or _protected(land,center):
 				continue
 			center.y = land.land_face_y(center.x,center.z)
 			var sign_ := 1.0 if sin(seed_*3.12) > 0.0 else -1.0

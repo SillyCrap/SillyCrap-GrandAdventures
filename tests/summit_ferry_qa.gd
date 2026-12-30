@@ -2,7 +2,7 @@ extends SceneTree
 ## Cloud Dock to West Switchback ferry and Summit Camp pedestrian regression, using the real ferry and both pets.
 ## Use a disposable XDG_DATA_HOME. Run: godot --headless --fixed-fps 60 --script tests/summit_ferry_qa.gd
 var game:Node
-const CAMP := [Vector2(1,-184),Vector2(.14,-190.4),Vector2(1.7,-196)]
+const CAMP := [Vector2(7.6,-181.4),Vector2(9.2,-190.6),Vector2(12.6,-199.6)]      # along Two Falls Camp's own road (scripts/world/falls_land.gd MAIN)
 func _initialize()->void:
 	call_deferred("run")
 func walk(p:CharacterBody3D,dest:Vector2,label_:String)->bool:
@@ -42,6 +42,7 @@ func run()->void:
 	current_scene=game
 	while game.pause==null or not game.is_processing():await process_frame
 	game.call("start",1,0)
+	for id in game.story.checkpoint_bear.required_ids(): game.story.checkpoint_bear.receipts[id] = true      # (or the Bear drops in at the camp's fire, and stands in the way)
 	for slot in [1,2]:root.get_node("Game").add_gold(12,slot)
 	for i in 8:await physics_frame
 	var goat:CharacterBody3D=game.get("stiffles")
@@ -72,7 +73,7 @@ func run()->void:
 	for k in 2:
 		var rider:CharacterBody3D=lanes[k]
 		var parked:CharacterBody3D=lanes[1-k]
-		place(parked,Vector3(7.5,13.16,-174.5))
+		place(parked,Vector3(-3,13.3,-178))      # (well off the road: whoever's left standing breathes on whoever comes by)
 		place(rider,starts[k])
 		for run in [false,true]:
 			var arr:=CAMP.duplicate()

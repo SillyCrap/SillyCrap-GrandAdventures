@@ -25,6 +25,7 @@ The same order always makes the same land. Another `seed`, another mountain.
 | `with` | what is done to the ground, in any order (below) |
 | `climate` | true: how much snow, green and mud there is comes from where it is in the world (`climate.gd`, [the weather of the lower world](../../docs/west-pass.md)), not from `place`. For every place south of z -240. It brings a layer of its own, `thaw`: strongest halfway between white and green, nothing at either end. The kinds that like it are `thaw pine`, `late leaf`, `thaw bush`, `last snow` and `old grass` |
 | `floors` | `[[Vector2(x, z), radius], ...]`: where houses stand with their floor on the ground. Nothing grows or lies there |
+| `clear` | the same list, for what stands along the roads: no lamp, cairn or shrine there (where you turn off, or have to see past) |
 | `at` | the middle of it, in the world. Everything else in the order is then in the world's own metres |
 | `mend` | `func(p, h) -> h`: a last word on the bare ground, after the rain and before anything's built |
 | `meets` | `func(p) -> Vector2(how high next door's land is there, how much of that to use)`: joins two pieces of land. See `scripts/world/stump_wood.gd`. `Vector2(INF, m)` leaves the ground as it is, only `m` metres lower: for the side that doesn't give way, so its edge goes in under the other's. **Only one of two neighbours may come to meet the other** (Cloud Dock comes to meet the farm: `dock_land.gd`, `_edge`), and their edges have to overlap by about 3.5 m. `tests/land_joins_qa.gd` says if it worked |
@@ -33,9 +34,11 @@ The same order always makes the same land. Another `seed`, another mountain.
 | `mist` `frozen` | how far up the sea of cloud comes (a share of the height; 0 for none), how frozen the water is; it works both out for itself |
 | `dress` | `false` for bare ground |
 
+A cliff people walk right up to is better sculpted than pulled up out of the grid (`tools/land/sculpt_two_falls.py`, `pillar`): leave the land its flat tops, with the snow, the prints and the paths, let it drop off steeply, and put the sculpted rock round it, standing out a hand past the edge.
+
 **What can be done to it** (`features/`, each explained at the top of its file): `river lake road gorge flat hill terraces fields cave`.
 `fields` steps a hillside for farming and puts a dry-stone wall along every step: `{"add": "fields", "hill": func(p) -> height, "share": func(p) -> 0..1, "box": Rect2(...), "step": 1.5}` (`field_walls.gd`; see `scripts/world/farm_land.gd`).
-A road along the top of a cliff wants `"fills": 3.0`: its bank then goes down steeply and not out over everything below. A river or a pool up there wants `"lip": 4.0` for the same reason (how fast the ground may fall away outside its banks; it's about 0.5 by itself).
+A road along the top of a cliff wants `"fills": 3.0`: its bank then goes down steeply and not out over everything below. A river or a pool up there wants `"lip": 4.0` for the same reason (how fast the ground may fall away outside its banks; it's about 0.5 by itself). Between sheer rock walls give a river `"walls": 11.0`: that's how steeply they stand over it (2.6 by itself, which opens a valley).
 They know about each other. A river cuts its valley and always runs down. A road finds its own way at a slope you can walk, takes a
 bridge over water and drops and a tunnel where the hill is in the way, and has snow banks and ruts. It never crosses itself: a stop it can
 only reach by doubling back is left out, and it says so. Beside it (`wayside.gd`) go lantern posts, a chain along the drop with ribbons and
@@ -67,7 +70,7 @@ box out of the old terrain (`Terrain.SET_IN`), and check there's no step or gap 
 
 ## The high mountain
 
-Everything north of z -240 (Great Bridge to Bear's Peak) is sculpted ahead of time and kept in `assets/land/high_mountain.res`. What's *written* in
+Everything north of z -240 (Two Falls Camp to Bear's Peak) is sculpted ahead of time and kept in `assets/land/high_mountain.res`. What's *written* in
 `scripts/high_mountain.gd` (the trail, yards, lakes, tunnels, `height_at()`) still says where people walk, and the sculpting never moves that ground, nor
 anything that stands on it. It shapes all the rock in between: ridges, horns, gullies, ledges with snow on them, and enough mountain over every tunnel.
 

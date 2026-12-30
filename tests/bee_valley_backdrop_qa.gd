@@ -26,7 +26,7 @@ func run() -> void:
 		quit(2)
 		return
 	var edge_faces := backdrop.mesh.get_faces()
-	for from: Vector3 in [Vector3(-240.,-33.,-152.),Vector3(-120.,-33.,-152.),Vector3(-180.,-33.,-295.),Vector3(-180.,-33.,-142.)]:
+	for from: Vector3 in [Vector3(-240.,-33.,-152.),Vector3(-330.,-33.,-60.),Vector3(-430.,-33.,200.)]:      # (only out west: everywhere else there's ground)
 		var retained := false
 		var start: Vector3 = backdrop.to_local(from)
 		var end: Vector3 = backdrop.to_local(from + Vector3.DOWN*9.)

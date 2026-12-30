@@ -18,7 +18,7 @@ func run():
 	var high=SurveyTerrain.new();high.name="High";host.add_child(high);high.build();host.level.high=high
 	var checkpoints=load("res://scripts/upper_route_checkpoints.gd")
 	for row in checkpoints.SITES:
-		var at:Vector3=checkpoints.MOVED.get(row[0],row[1])
+		var at:Vector3=row[1]
 		var fire:=Node3D.new();host.add_child(fire);fire.position=at;host.level.campfires.append(fire)
 	var director=load("res://scripts/snow_enemy_encounters.gd").new().setup(host,123);host.add_child(director);director.set_physics_process(false)
 	for i in 4:await physics_frame

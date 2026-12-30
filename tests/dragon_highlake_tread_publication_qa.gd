@@ -14,7 +14,7 @@ func profile(lite:bool)->void:
  var fine=load("res://scripts/visual/how_fine.gd");fine.lite=lite;var dress=load("res://scripts/land/dress.gd");var model=source.land();var all:Array=dress.chosen(model);var land:=Node3D.new();root.add_child(land);var things=dress.make_things(model,land)
  var plan:=PUB.plan(all,source.strewn,func(k:Dictionary,variant:int,plain:bool):return dress.meshes(model,k,plain)[variant]);var msg:="lite" if lite else "standard"
  var dragon:=DRAGON.plan(all,source.strewn,func(k:Dictionary,variant:int,plain:bool):return dress.meshes(model,k,plain)[variant])
- check(plan.size()==3 and dragon.size()==4,msg+" independent Weaver3 and Dragon4 exact original high/plain source mesh sets validated atomically")
+ check(plan.is_empty() and dragon.size()==4,msg+" Dragon4 exact original high/plain source mesh set validated atomically; the Weaver's three went when Two Falls Camp got ground of its own")
  for key in dragon:plan[key]=dragon[key]
  check(DRAGON.plan(all,source.strewn,func(_k:Dictionary,_variant:int,_plain:bool):return null).is_empty(),msg+" Dragon changed or absent original source mesh independently rejects before any publication")
  check(PUB.plan(all,source.strewn,func(_k:Dictionary,_variant:int,_plain:bool):return null).is_empty(),msg+" changed or absent original source mesh fails closed before any publication")
@@ -56,7 +56,7 @@ func profile(lite:bool)->void:
      source_bounds=source_bounds and found
     var old_index:int=start_index+i;things._size(row,.55);things._white(row,.20)
     native_snow=native_snow and is_equal_approx(things.list[old_index][7],.55) and is_equal_approx(things.list[old_index][8],.20) and things.list[old_index][3]==0 and things.list[old_index][4]==orig[0]
- check(targets==7,msg+" exact seven original source buffers split; no changes to prior Weaver source mesh rows")
+ check(targets==4,msg+" exact four original source buffers split")
  check(immutable,msg+" immutable complete original bytes, untouched every non-target 20-float row, exact replacement original bytes")
  check(things.list.size()==before_size and other_rows and original_other_done,msg+" original native Things record ordering, indices and neighbor mesh references unchanged")
  check(target_rows,msg+" exact per-target native derived mesh references, high/plain variant and same original source transform/snow")

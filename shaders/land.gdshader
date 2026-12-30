@@ -97,7 +97,7 @@ void fragment() {
 
 	up = mix(mix(broad, 0.5, 0.35), up, max(cover, 0.25));      // (not every chip of the rock under it)
 	// Snow, last: it lies thick with a clean edge, and stops short where something sticks out of it.
-	float shelf = snowy_ * smoothstep(0.30, 0.62, n.y + 0.55 * (up - 0.5) + 0.3 * (small - 0.5) + 0.2 * (some - 0.5)) * smoothstep(0.15, 0.40, steep) * (1.0 - cover); float grip = max(snow * 1.25 - 0.55 * smoothstep(0.35, 0.62, steep), shelf * 0.95) + 0.26 * (some - 0.5) + 0.20 * (small - 0.5) - 0.50 * (up - 0.45) - print * mix(0.62, 0.10, smoothstep(0.35, 0.8, snow)) + rim * 0.3; float wall = smoothstep(0.26, 0.52, max(steep, 1.0 - face.y));
+	float shelf = snowy_ * smoothstep(0.30, 0.62, n.y + 0.55 * (up - 0.5) + 0.3 * (small - 0.5) + 0.2 * (some - 0.5)) * smoothstep(0.15, 0.40, steep) * (1.0 - cover); float grip = max(snow * 1.25 - 0.55 * smoothstep(0.35, 0.62, steep), shelf * 0.95) + 0.26 * (some - 0.5) + 0.20 * (small - 0.5) - 0.50 * (up - 0.45) - print * mix(0.62, 0.10, smoothstep(0.35, 0.8, snow)) + rim * 0.3; float wall = smoothstep(0.26, 0.52, max(steep, mix(steep, 1.0 - face.y, 0.35)));
 	if (wall > 0.01) { float sits = normalize(n * 1.6 + lean).y; float shelves = sits + 0.30 * (some - 0.5) + 0.34 * (crumb - 0.5) + 0.16 * (small - 0.5); grip -= wall * (0.62 - 1.05 * smoothstep(0.42, 0.80, shelves)); }      // (on a rock face it only lies where the rock sticks out enough to hold it: along the ledges and in the cracks, not in patches pasted on)
 	float white = smoothstep(0.34, 0.40 + far * 0.3 + wall * 0.10, grip), deep = smoothstep(0.34, 0.66, grip);
 	// Round its edge it's half gone: soaked dark ground, with the last thin crust of it caught in the low bits and between the blades.

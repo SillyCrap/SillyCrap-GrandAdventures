@@ -11,7 +11,7 @@ func run():
 	var high=FIX.TerrainSlice.new();high.name="High";host.add_child(high);host.level.high=high
 	var cps=load("res://scripts/upper_route_checkpoints.gd")
 	for row in cps.SITES:
-		var fire:=Node3D.new();host.add_child(fire);fire.position=cps.MOVED.get(row[0],row[1]);host.level.campfires.append(fire)
+		var fire:=Node3D.new();host.add_child(fire);fire.position=row[1];host.level.campfires.append(fire)
 	var d=load("res://tests/snow_camp_baked_director.gd").new().setup(host,1);host.add_child(d);d.set_physics_process(false);d.fixture_land=land;d.source=lower
 	for i in 4:await physics_frame
 	var route:Array=load("res://scripts/valley.gd").pass_trail()

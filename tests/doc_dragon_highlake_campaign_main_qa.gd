@@ -95,7 +95,7 @@ func run()->void:
  check(await walk(p1,[manor.to_global(Vector3(-4,0,-8))]),"actual native entry to authentic Doc courtyard")
  check(jui.request(main,game,1,"","accept_doc")=="ok" and game.jui_conversions.row(1).doc_quest and not game.jui_conversions.row(2).doc_quest,"personal Doc quest accepted only P1")
  var route:=native_points();var high:Node3D=main.level.high;var source:Node3D=high.get_node("HighLakeAdventure");var original_land:Node3D=high.get_node("Land/Ground");var land:Node3D=high.get_node("Land");var source_things=land.get_node("Things");var source_count:int=source_things.list.size();var source_children:=source.get_child_count()
- if not check(land.get_meta("dragon_highlake_tread_exact",false) and land.get_meta("weaver_summit_treads_exact",false),"actual full native original source independent Dragon4 and Weaver3 exact render row publication"):await finish(2);return
+ if not check(land.get_meta("dragon_highlake_tread_exact",false),"actual full native original source Dragon4 exact render row publication"):await finish(2);return
  # QA only initial placement on actual original secluded HighLake public trail proven
  # by prior native both-body scope; never move the actor during traversal.
  p1.global_position=route[0]+Vector3.UP*.10;p1.velocity=Vector3.ZERO;p1.forced={"move":Vector3.ZERO};await frames(24)

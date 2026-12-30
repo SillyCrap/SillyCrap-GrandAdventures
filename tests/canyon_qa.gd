@@ -43,7 +43,7 @@ func ways() -> void:
 	var over := [v(-4.4, 8.4, -104.0)]
 	for deck in place_.over: over.append_array(Array(deck))
 	await both(s, "over both bridges, by way of the needle", over + [v(0.0, 8.4, -140.0)])
-	var up := line([Vector2(0.0, -140.0), Vector2(1.0, -147.0)] + LAND.CLIMB.slice(1).map(func(p): return Vector2(p.x, p.z)) + [Vector2(0.0, -176.0), Vector2(0.0, -190.0)])
+	var up := line([Vector2(0.0, -140.0), Vector2(1.0, -147.0)] + LAND.CLIMB.slice(1).map(func(p): return Vector2(p.x, p.z)) + [Vector2(3.8, -174.4), Vector2(8.2, -181.4), Vector2(9.4, -190.0)])
 	await both(s, "on up to the camp, and out at the top", up)
 	if main.get("larry"):
 		main.larry.controlled = true; main.larry.forced = {"move": Vector3.ZERO}; for i in 12: await physics_frame

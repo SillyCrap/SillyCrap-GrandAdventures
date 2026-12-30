@@ -11,9 +11,9 @@ const STREAM_SEATS:=preload("res://scripts/world/lan_stream_seats.gd")
 # mansion and lake climbs out of this list.
 const STRETCHES := {
 	"snow_east_approach": [
-		{"key":"summit_south_slope","bounds":Rect2(50.,-262.6071,18.,13.),"center":Vector2(59.,-256.1071),"axis":Vector2(56.,-30.),"jitter":Vector2(0.,4.)},
-		{"key":"summit_upper_turn","bounds":Rect2(60.,-270.,23.,17.),"center":Vector2(72.,-263.),"axis":Vector2(60.,-28.),"jitter":Vector2(-2.,3.)},
-		{"key":"city_north_approach","bounds":Rect2(83.,-286.,35.,23.),"center":Vector2(100.,-276.),"axis":Vector2(60.,-28.),"jitter":Vector2(-4.,4.)}
+		{"key":"summit_south_slope","bounds":Rect2(8.8,-212.7,15.,15.),"center":Vector2(16.3,-205.2),"axis":Vector2(28.,-48.),"jitter":Vector2(-1.,1.)},
+		{"key":"summit_upper_turn","bounds":Rect2(83.,-275.,16.,16.),"center":Vector2(90.,-267.),"axis":Vector2(56.,-70.),"jitter":Vector2(1.,-1.5)},
+		{"key":"city_north_approach","bounds":Rect2(97.,-286.,15.,15.),"center":Vector2(104.5,-278.3),"axis":Vector2(60.,-28.),"jitter":Vector2(-2.,2.)}
 	],
 	"snow_upper_east_approach": [
 		{"key":"upper_east_footpath","bounds":Rect2(136.1091,-678.,16.,20.),"center":Vector2(144.1091,-668.),"axis":Vector2(-18.,-55.),"jitter":Vector2(-2.,2.)},
@@ -819,10 +819,15 @@ func _ground(at: Vector3, max_rise := 2.0, walkable := true) -> Dictionary:
 		var owner := _lowland_owner(at)
 		if not is_instance_valid(owner) or hit.collider!=owner:
 			if not _streamed_floor(LOWLAND.provider(main,at),hit):return {}
-	elif hit.collider != high.get_node_or_null("Ground") and hit.collider != high.get_node_or_null("Land/Ground"):
+	elif hit.collider != high.get_node_or_null("Ground") and hit.collider != high.get_node_or_null("Land/Ground") and hit.collider != _falls_floor():
 		if not _streamed_floor(high.get_node_or_null("Land"),hit):return {}
 	if walkable and hit.normal.y < 0.84: return {}
 	return hit
+
+# Two Falls Camp stands in the high mountain on ground of its own.
+func _falls_floor() -> Node:
+	var falls = main.level.get("falls") if is_instance_valid(main) and is_instance_valid(main.get("level")) else null
+	return falls.get_node_or_null("FallsLand/Ground") if is_instance_valid(falls) else null
 
 # Exact current original source cell owner; never accepts a generic land
 # group or arbitrary overlapping layer as the snow road's physical floor.

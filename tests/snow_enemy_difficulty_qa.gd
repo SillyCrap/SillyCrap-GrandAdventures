@@ -4,7 +4,7 @@ extends SceneTree
 var EAST:="snow_east_approach"
 var tier:=1
 var height:=0.0
-var origin:=Vector2(59.,-256.1071)
+var origin:=Vector2(16.3,-205.2)
 var PET:Script
 var DIRECTOR:Script
 var failures:=0
@@ -219,7 +219,7 @@ func run()->void:
 	# contact surfaces around three real authored route IDs. This is not a
 	# guarantee that every narrow world shoulder fits the highest pack.
 	character=defs[0]
-	for row in [[1,0.,"snow_east_approach",Vector2(59.,-256.1071)],[2,90.,"snow_west_approach",Vector2(-129.5,-444.9)],[3,150.,"snow_upper_east_approach",Vector2(144.1,-668.)]]:
+	for row in [[1,0.,"snow_east_approach",Vector2(16.3,-205.2)],[2,90.,"snow_west_approach",Vector2(-129.5,-444.9)],[3,150.,"snow_upper_east_approach",Vector2(144.1,-668.)]]:
 		tier=row[0];height=row[1];EAST=row[2];origin=row[3]
 		print("DIFFICULTY_BEGIN ",tier)
 		await trial(game,1,false)

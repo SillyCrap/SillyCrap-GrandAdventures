@@ -41,6 +41,7 @@ func run()->void:
  root.add_child(game);current_scene=game
  while game.pause==null or not game.is_processing():await process_frame
  game.start(1,0)
+ for id in game.story.checkpoint_bear.required_ids():game.story.checkpoint_bear.receipts[id]=true      # (or the Bear drops in at her fire, and stands in the way)
  for i in 38:await physics_frame
  var hollow=game.level.hollow
  var terrain=game.level.terrain

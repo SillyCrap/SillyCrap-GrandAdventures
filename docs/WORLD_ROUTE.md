@@ -7,7 +7,7 @@ The pictures say what a place looks like; this says where it is and why it is th
 
 ## What holds it together
 
-- **One river.** It starts at High Lake, drops through the Spires' gorges, goes over the falls at the Great Bridge, past Lantern Town, round
+- **One river.** It starts at High Lake, drops through the Spires' gorges, goes over the two falls above Two Falls Camp, past Lantern Town, round
   the walled valley and ends in the bog. Lost? Follow the water down, or walk against it to climb.
 - **One trade: honey.** It sits inside the jadeite, so the bees mine it. It goes from the mine by rail and dolphin to the city that brews it, and
   from there to everybody. The bear took it all, so everyone you meet is short of honey, and he sits at the top of the line.
@@ -28,7 +28,7 @@ fun at each stop. `x, z, height` are targets, to be moved if the ground says so.
 | 3 | **Jade Valley** | -105, -60, -32 | The big walled city on the only flat ground, with the river round it | First town: folk, shops, first odd jobs |
 | 4 | **Lantern Town** | 20, -10, 0 | Where the valley road meets the mountain and the snow starts | Casey's tavern, the thief cats, east to the terraces and Cloud Dock |
 | 5 | **Ice Canyon** | 0, -130, 9 | The only gap in the cliffs | The first puzzles, and the [Chasm Settlements](ice-canyon.md) on a rock needle between two bridges |
-| 6 | **Great Bridge** | 40, -265, 24 | The gorge cuts the mountain in two: stone arches, a gate tower and a little town at each end, the falls behind, the ore railway slung underneath | Cross it; market on the bridge. Two Falls Camp becomes its south end |
+| 6 | **[Two Falls Camp](two-falls-camp.md)** | 0, -180, 13 to 109, -280, 32 | The river's cut the mountain in two here, all but one rock; one fall runs, the other froze | Cross in three goes: a trestle, round the rock on its ledge, a covered bridge. (The big stone market bridge is at High Lake and stays there: [review](XIANHE_BRIDGE_LOCATION_REVIEW.md)) |
 | 7 | **Three Lantern City** | 105, -400, 52 | The brewers' city, up the mountain in terraces. The Honey Brew quarter is its night market | Roofs, rope bridges, bar fights, Boots and Pants |
 | 8 | **Monk Forest** | -85, -470, 76 | Quiet, above the noise: old trees, stone Buddhas, stairs, an arched bridge | The calm before the climb; Stiffles' shrine |
 | 9 | **Lantern Pass** | -130, -590, 92 | The saddle between the two mountains; the last inn before the cold | Floating lanterns, the West Switchback dolphin |
@@ -44,7 +44,7 @@ fun at each stop. `x, z, height` are targets, to be moved if the ground says so.
 |---|---|---|
 | Farm terraces, Carl's and the Glacier Overlook | Lantern Town, east | The sunny side, with water to spare |
 | Cloud Dock | above the terraces | The first dolphin stop |
-| Medusa's Hollow | a ledge behind the falls, past the Great Bridge | You only find it by being nosy. She sends you to the mansion, wakes the first tarot card, then names a town to try it in |
+| Medusa's Hollow | a ledge behind the running fall at Two Falls Camp | You only find it by being nosy. She sends you to the mansion, wakes the first tarot card, then names a town to try it in |
 | Pirate Cat Docks | under the city's back wall | Smugglers want a city and a cliff |
 | Cheeks's camp | above the city | Nobody else would put up with the noise |
 | Wind-Bell Fortress | a crag of its own over the Monk Forest | It guards the pass, so it should look down on it. Today it stands in the monks' garden |
@@ -76,7 +76,7 @@ You really ride both: you sit in the cart or on the dolphin and see it all go by
 
 | | Stops, in order | What it's like |
 |---|---|---|
-| **Ore railway** (R) | Jade Valley goods yard - under the Great Bridge - Three Lantern City's brewery - Honey Coliseum - Jadeite Mine (the main station) - Mount Gloom | Fast and dark: jade, bees, honey falls, daylight at the bridge and the arena. Today's mine lines 1, 2 and 3 become its upper end; the lower half is new |
+| **Ore railway** (R) | Jade Valley goods yard - across the gorge under Two Falls Camp - Three Lantern City's brewery - Honey Coliseum - Jadeite Mine (the main station) - Mount Gloom | Fast and dark: jade, bees, honey falls, daylight at the bridge and the arena. Today's mine lines 1, 2 and 3 become its upper end; the lower half is new |
 | **Dolphins** (D) | Cloud Dock - Alf's farm - Bear's Peak - Mount Gloom - Lantern Pass - and round again | Slow and grand: the views. Today's four docks, plus Alf's farm (not the Stump House: a dock would give it away) |
 
 - **You change at Mount Gloom**, where the two meet. Everywhere else is a short walk from one or the other.
@@ -90,7 +90,7 @@ You really ride both: you sit in the cart or on the dolphin and see it all go by
 ## What moves, compared with today
 
 - The start has moved from Lantern Town's square to the Stump House (done, Dec 23).
-- From the Great Bridge on, everything is spread about a third wider. Today every place above Two Falls Camp shares 1.4 km of road, and some stand in each other's gardens.
+- From Two Falls Camp on, everything is spread about a third wider. Today every place above Two Falls Camp shares 1.4 km of road, and some stand in each other's gardens.
 - High Lake goes east, Wind-Bell gets its own crag, Medusa goes behind the falls, the Coliseum's back door opens into the mine.
 - The straight road from Frostbite to the peak is shut until the bear is beaten; it's then the quick way back.
 
@@ -99,7 +99,7 @@ You really ride both: you sit in the cart or on the dolphin and see it all go by
 One piece at a time, from the bottom up, each playable and on `main` before the next is started:
 
 1. **Foot**: Stump House, bog, cave mouth, valley, Lantern Town (1-4, terraces, Cloud Dock)
-2. **Gorge**: Ice Canyon, Great Bridge, falls, Medusa (5-6)
+2. **Gorge**: Ice Canyon, Two Falls Camp, Medusa behind the falls (5-6)
 3. **City**: Three Lantern City, pirates, Cheeks (7)
 4. **Forest and pass**: Monk Forest, Wind-Bell, Lantern Pass, Coliseum (8-9)
 5. **Spires**: penguin town, Alf, mansion, High Lake (10)

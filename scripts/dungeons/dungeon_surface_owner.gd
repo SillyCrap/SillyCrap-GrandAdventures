@@ -136,6 +136,10 @@ func _weaver_source()->Node3D:
 	if not is_instance_valid(main.level) or _streamed(main):return null
 	var high=main.level.high
 	if not is_instance_valid(high) or high.get_script()==null or high.get_script().resource_path!="res://scripts/high_mountain.gd" or not is_instance_valid(high.rock) or high.rock.resource_path!="res://assets/land/high_mountain.res":return null
+	# Two Falls Camp took over the ground round this gate (falls_land.gd, DOOR):
+	# the same heights as the mountain had there, kept clear, on its own piece.
+	var falls=main.level.get("falls")
+	if is_instance_valid(falls):return falls.get_node_or_null("FallsLand/Ground") as Node3D
 	var land:=high.get_node_or_null("Land") as Node3D
 	if land==null or not land.get_meta("weaver_summit_treads_exact",false):return null
 	return land.get_node_or_null("Ground") as Node3D

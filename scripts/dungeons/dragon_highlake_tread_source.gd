@@ -27,5 +27,5 @@ static func plan(all:Array,sown:Dictionary,get_mesh:Callable)->Dictionary:
     var high_edit:=load(ROOT+prefix+"high_edited.res") as Mesh;var plain_edit:=load(ROOT+prefix+"plain_edited.res") as Mesh
     if not ORIGINAL.same_original(high,high_original) or not ORIGINAL.same_original(plain,plain_original):return {}
     if not ORIGINAL.valid_derived(high,high_edit) or not ORIGINAL.valid_derived(plain,plain_edit):return {}
-    out[TARGETS[id]]={"id":id,"kind":k.name,"high":high_edit,"plain":plain_edit};matched[id]=true
+    out[TARGETS[id]]={"id":id,"kind":k.name,"high":ORIGINAL.drawn_like(high,high_edit),"plain":ORIGINAL.drawn_like(plain,plain_edit)};matched[id]=true
  return out if matched.size()==TARGETS.size() else {}

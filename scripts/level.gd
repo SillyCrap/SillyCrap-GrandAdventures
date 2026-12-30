@@ -26,6 +26,7 @@ var boulder: Boulder
 var houses: Array[Node3D] = []
 var snow_ground: SnowGround
 var town: Node3D                     # Lantern Town (scripts/world/lantern_place.gd)
+var falls: Node3D                    # Two Falls Camp (scripts/world/falls_place.gd)
 var canyon: Node3D                   # the Ice Canyon and the Chasm Settlements (scripts/world/canyon_place.gd)
 var sky: SkyLanterns
 var flock: Flock
@@ -96,6 +97,7 @@ func _construction_steps(streamed:Dictionary) -> Array:
 		["terrain heightfield and render cells", _build_terrain.bind(streamed)],
 		["Lantern Town", _build_lantern.bind(streamed)],
 		["Ice Canyon and Chasm Settlements", _build_canyon],
+		["Two Falls Camp", _build_falls],
 		["river and grove", _build_river],
 		["farm terraces", _build_farm.bind(streamed.get("spawn_interest",{}))],
 		["shrine and ridge", _build_lower_approaches.bind(streamed.get("spawn_interest",{}))],
@@ -168,8 +170,11 @@ func _build_canyon() -> void:
 	canyon = preload("res://scripts/world/canyon_place.gd").new().build(self); add_child(canyon)
 
 
+func _build_falls() -> void:
+	falls = preload("res://scripts/world/falls_place.gd").new().build(self); add_child(falls)
+
+
 func _build_river() -> void:
-	preload("res://scripts/summit_shoulder_powder.gd").install(self,terrain)
 	jui = JuiGrove.new().build(terrain)                                 # the jui jui bushes, round town
 	add_child(jui)
 	river = River.new().build(terrain)                                  # the glacier river, down past the town
@@ -252,13 +257,12 @@ func _build_home() -> void:
 	# A narrow, buried crossing for the enclosed Old Hive stair.
 	wall(Vector3(-235, -60, -250), Vector3(-205, 300, -235))
 	wall(Vector3(-205, -39, -250), Vector3(-190, 300, -235))
-	wall(Vector3(-190, -60, -250), Vector3(10, 300, -235))
-	wall(Vector3(57, -60, -250), Vector3(170, 300, -235))
+	wall(Vector3(-190, -60, -250), Vector3(-20, 300, -235))        # (between them: Two Falls Camp, with rock all round it)
+	wall(Vector3(106, -60, -250), Vector3(170, 300, -235))
 
 
 func _build_details() -> void:
 	_details()
-	load("res://scripts/summit_waystation.gd").attach(self,snow_ground)
 	load("res://scripts/finite_honey_sites.gd").install(self)
 	preload("res://scripts/trail_markets.gd").install(self)
 	_far_mountains()
@@ -443,7 +447,6 @@ func _details() -> void:
 	# prayer flags: over the plaza and at the top
 	Decor.flags(self, Vector3(-13, 6.5, 0), Vector3(13, 6.5, 0))
 	Decor.flags(self, Vector3(-13, 6.5, -8), Vector3(13, 6.5, 4))
-	Decor.flags(self, Vector3(-10, SUMMIT.y + 5, -182), Vector3(10, SUMMIT.y + 5, -186))
 
 
 ## The old rockfall remains a landmark beside the mine spur, not a blocker on the new lake crossing.
@@ -483,38 +486,24 @@ func _far_mountains() -> void:
 
 
 func _add_valley_backdrop() -> void:
-	# This 900m scenery plane has no physics. The Queen's cave and the royal
-	# road behind it cross its height, deep in the mountain: leave all of that
-	# open instead of drawing a snow sheet through it.
-	const HALF := 450.0
-	const CENTER := Vector3(0., -36.5, -100.)
-	const CAVE_CUT := Rect2(-236.0, -290.0, 108.0, 145.0)
-	var gap := CAVE_CUT
-	gap.position -= Vector2(CENTER.x, CENTER.z)
-	var panels: Array[Rect2] = [
-		Rect2(-HALF, -HALF, gap.position.x + HALF, HALF * 2.0),
-		Rect2(gap.end.x, -HALF, HALF - gap.end.x, HALF * 2.0),
-		Rect2(gap.position.x, -HALF, gap.size.x, gap.position.y + HALF),
-		Rect2(gap.position.x, gap.end.y, gap.size.x, HALF - gap.end.y),
-	]
+	# A flat sheet of snow under what's out to the west of the bee cave, where the land we have stops (you only see it from high up).
+	# It used to be 900 m across, from before there was any ground down there. Since the lower slopes, everything east of here has
+	# a valley floor of its own, and a sheet through it only buried that: the river, the woods and the rocks under Cloud Dock.
+	const WEST := Rect2(-450.0, -550.0, 214.0, 900.0); const Y := -36.5
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	surface.set_material(snow_mat)
-	for panel in panels:
-		var a := panel.position
-		var b := Vector2(panel.end.x, panel.position.y)
-		var c := panel.end
-		var d := Vector2(panel.position.x, panel.end.y)
-		# Keep the original upward winding, flat normal and continuous UVs.
-		for point: Vector2 in [a,b,c,a,c,d]:
-			surface.set_normal(Vector3.UP)
-			surface.set_tangent(Plane(1.,0.,0.,1.))
-			surface.set_uv((point+Vector2(HALF,HALF))/(HALF*2.0))
-			surface.add_vertex(Vector3(point.x,0.,point.y))
+	var a := WEST.position
+	var c := WEST.end
+	for point: Vector2 in [a, Vector2(c.x, a.y), c, a, c, Vector2(a.x, c.y)]:
+		surface.set_normal(Vector3.UP)
+		surface.set_tangent(Plane(1., 0., 0., 1.))
+		surface.set_uv((point - a) / 900.0)
+		surface.add_vertex(Vector3(point.x, 0.0, point.y))
 	var valley := MeshInstance3D.new()
 	valley.name = "ValleyBackdropFloor"
 	valley.mesh = surface.commit()
-	valley.position = CENTER
+	valley.position.y = Y
 	add_child(valley)
 
 

@@ -10,7 +10,7 @@ import numpy as np
 from scipy.ndimage import map_coordinates
 from scipy.spatial import cKDTree
 sys.path.insert(0, __file__.rsplit('/', 1)[0])
-from sculpt_hive import noise, blocks, smooth, put, tidy, lone
+from sculpt_hive import noise, blocks, stone, smooth, put, tidy, lone
 from sculpt_bowl import volume, fewer, Vol
 from sculpt_sky_harbour import bend
 
@@ -30,12 +30,6 @@ def along(x, z, line):
         e = b - a; t = np.clip(((x - a[0]) * e[0] + (z - a[1]) * e[1]) / (e @ e), 0 if k else -9, 1 if k < len(line) - 2 else 9); dx, dz = x - a[0] - e[0] * t, z - a[1] - e[1] * t; d = np.hypot(dx, dz); near = d < best
         best = np.where(near, d, best); how = np.where(near, start[k] + long[k] * t, how); side = np.where(near, np.where(e[0] * dz - e[1] * dx >= 0, d, -d), side)
     return how, side, start[-1]
-
-
-def stone(p, big=1.0, seed=0.0):
-    """Granite, broken in upright blocks: how far each sticks out, with the cracks between them."""
-    q = p + seed * 13.0; shake = 0.6 * big * np.stack([noise(q, 0.13, 2, 3.0), 0.5 * noise(q, 0.13, 2, 23.0), noise(q, 0.13, 2, 43.0)], 1); a, c, own = blocks(q + shake, (2.9 * big, 6.0 * big, 2.9 * big), 5); b, d, _ = blocks(q + 50, (1.25 * big, 2.3 * big, 1.25 * big), 6)
-    return 0.62 * big * a + 0.26 * big * b + 0.06 * noise(q, 1.6, 2, 40.0) + 0.40 * big * np.exp(-(c / 0.05) ** 2) + 0.14 * big * np.exp(-(d / 0.07) ** 2), own
 
 
 def bowls(u, v, size, seed):

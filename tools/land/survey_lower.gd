@@ -20,7 +20,8 @@ func run():
 	var farm = load("res://scripts/world/farm_land.gd"); farm._land = null; farm.old = Callable()        # (the farm's hill was made without the old one under it: here it's this land that comes to meet that)
 	var dock = load("res://scripts/world/dock_land.gd"); dock._land = null; dock.old = Callable()          # (and so was Cloud Dock's shelf)
 	var west = load("res://scripts/world/pass_land.gd"); west._land = null; west.old = Callable()          # (and the pass)
-	var ice = load("res://scripts/world/canyon_land.gd"); ice._land = null; ice.old = Callable(); var own := [farm, dock, west, ice]          # (and the canyon)
+	var ice = load("res://scripts/world/canyon_land.gd"); ice._land = null; ice.old = Callable()          # (and the canyon)
+	var falls = load("res://scripts/world/falls_land.gd"); falls._land = null; falls.old = Callable(); var own := [farm, dock, west, ice, falls]          # (and Two Falls Camp)
 	for z in range(Z0, Z1 + 1, 2): for x in range(X0, X1 + 1, 2):       # whose: 0 nobody's, 1 the old land's and so ours now, 2.. the pieces' (5 the farm, 6 Cloud Dock, the pass and any after it), 7 still the old land's, 8 the high mountain's, 9 the hidden wood's
 		var y := -999.0; var w := 0.0; var o := -999.0
 		if x >= -220 and x <= 160 and z <= 110:

@@ -13,7 +13,7 @@ extends RefCounted
 
 const PATH := preload("res://scripts/land/path.gd")
 const LONG := preload("res://scripts/land/long_fall.gd")
-const CANYON := 2.6                       # how steep rock stands above a river
+const CANYON := 2.6                       # how steep rock stands above a river ("walls": 9.0 leaves a gorge as sheer as it is)
 
 
 static func river(land, f: Dictionary) -> void:
@@ -43,7 +43,7 @@ static func river(land, f: Dictionary) -> void:
 		if drop > LONG.TALL: for k in range(i + 1, n): half[k] = maxf(half[k], wide * 0.5 * f.get("pool", 1.6) * smoothstep(9.0, 3.0, absf(line.run[k] - line.run[i] - LONG.leap(drop))))
 	var tall := 0.0
 	for i in n: var p: Vector2 = line.at[i]; for q in [6.0, 14.0]: for s in [-1.0, 1.0]: var o: Vector2 = p + line.way(i).orthogonal() * s * q; tall = maxf(tall, g.height(o.x, o.y) - line.y[i])
-	var reach := wide * 0.6 + 7.0 + clampf(tall / CANYON, 0.0, 34.0); line.ready(reach); var wet: PackedFloat32Array = g.layer("wet"); var scree: PackedFloat32Array = g.layer("scree"); var green: PackedFloat32Array = g.layer("green"); var kept: PackedFloat32Array = g.layer("kept"); var mud: PackedFloat32Array = g.layer("mud"); var muddy: float = land.place.get("mud", 0.0)
+	var walls: float = f.get("walls", CANYON); var reach := wide * 0.6 + 7.0 + clampf(tall / walls, 0.0, 34.0); line.ready(reach); var wet: PackedFloat32Array = g.layer("wet"); var scree: PackedFloat32Array = g.layer("scree"); var green: PackedFloat32Array = g.layer("green"); var kept: PackedFloat32Array = g.layer("kept"); var mud: PackedFloat32Array = g.layer("mud"); var muddy: float = land.place.get("mud", 0.0)
 	var steep: float = f.get("lip", 0.55)                                       # (how fast the ground may fall away beside it: on the edge of a cliff, a lot)
 	for k in land.within(line.at, reach):
 		var p: Vector2 = g.spot(k); var q: Vector3 = line.near(p)
@@ -53,7 +53,7 @@ static func river(land, f: Dictionary) -> void:
 		if t < 0.0:
 			var share := clampf(-t / w, 0.0, 1.0); g.h[k] = y - deep * (0.25 + 0.75 * pow(share, 0.7)) * (1.0 - 0.35 * bend) + rough * 0.25; wet[k] = 1.0; scree[k] = maxf(scree[k], 0.55 + 0.4 * rough); kept[k] = 1.0; green[k] = 0.0; continue
 		var beach := clampf(0.55 + 0.6 * bend, 0.12, 1.0) * (1.0 + 0.5 * rough); var rise := lerpf(1.5, 0.14, beach); var strip := 1.5 + 5.0 * beach
-		var bank: float = y + 0.12 + rise * minf(t, strip) + CANYON * (0.75 + 0.6 * rough) * maxf(t - strip, 0.0)      # nothing stands higher than this
+		var bank: float = y + 0.12 + rise * minf(t, strip) + walls * (0.75 + 0.6 * rough) * maxf(t - strip, 0.0)      # nothing stands higher than this
 		var lip: float = y + 0.28 - maxf(t - (2.0 if steep < 1.0 else 0.6), 0.0) * steep; g.h[k] = clampf(g.h[k], lip, maxf(bank, lip))              # and nothing lower
 		var damp := 1.0 - smoothstep(0.0, 2.6, t); wet[k] = maxf(wet[k], damp * 0.8); kept[k] = maxf(kept[k], 1.0 - smoothstep(0.8, 2.0, t))
 		scree[k] = maxf(scree[k], smoothstep(0.35, 0.8, beach) * (1.0 - smoothstep(strip * 0.6, strip * 1.2, t)) * 0.9); mud[k] = maxf(mud[k], muddy * (1.0 - smoothstep(1.0, 6.0, t))); green[k] = maxf(green[k], (1.0 - smoothstep(3.0, 13.0, t)) * smoothstep(0.6, 2.2, t) * 0.55 * land.grows)

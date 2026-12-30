@@ -40,7 +40,7 @@ static func _sheet(high: float, way: Vector2, wide: float, out: float, k: int) -
 		for i in across + 1:
 			var e := 2.0 * i / across - 1.0; var bow := (1.0 - e * e) * 0.16 * wide * sqrt(u); var off := e * half + sin(e * 3.0 + u * 5.0 + wob) * 0.25 * u; var p := way * (gone + bow) + side * off
 			var n := Vector3(way.x * -steep.y, steep.x, way.y * -steep.y) + Vector3(side.x, 0, side.y) * e * 0.55 * smoothstep(0.0, 0.2, u)
-			st.set_color(Color(float(k), 0, 0)); st.set_uv(Vector2(e * wide * 0.5, t)); st.set_uv2(Vector2(u, e)); st.set_normal(n.normalized()); st.add_vertex(Vector3(p.x, -fell, p.y))
+			st.set_color(Color(float(k), clampf((high - 16.0) / 20.0, 0.0, 1.0), 0)); st.set_uv(Vector2(e * wide * 0.5, t)); st.set_uv2(Vector2(u, e)); st.set_normal(n.normalized()); st.add_vertex(Vector3(p.x, -fell, p.y))
 	for j in rows: for i in across: var a := j * (across + 1) + i; var b := a + across + 1; for q in [a, a + 1, b, a + 1, b + 1, b]: st.add_index(q)
 	return st.commit()
 

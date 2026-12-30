@@ -57,7 +57,7 @@ func run() -> void:
 	if not ledge:
 		return
 	ledge.queue_free()
-	for i in 130:
+	for i in 400:      # (a hard landing takes its time over being flat)
 		await physics_frame
 		if observed[0]:
 			break

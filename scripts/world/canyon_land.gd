@@ -1,5 +1,5 @@
 extends RefCounted
-## The Ice Canyon's ground, from the terrace over Lantern Town to Summit Camp (docs/ice-canyon.md; assets/concept_atlas/chasm_settlements.jpg). The terrace lies under
+## The Ice Canyon's ground, from the terrace over Lantern Town to Two Falls Camp's front door (docs/ice-canyon.md; assets/concept_atlas/chasm_settlements.jpg). The terrace lies under
 ## a cliff, with a path up it for everybody; on top there's a hollow full of snow, with two little caves in its sides. From there a crooked slot goes through the
 ## mountain (its walls of ice are models: tools/land/sculpt_canyon.py), out onto a ledge over the chasm. The needle that stands in the chasm is a model too. Beyond
 ## it are the yurts' terraces, and the way winds on up to Summit Camp. Set into the old land like the towns (terrain.gd, SET_IN); the lower slopes come to meet it.
@@ -7,7 +7,7 @@ extends RefCounted
 const BOX := Rect2(-47, -198, 95, 178)
 ## The outline. It goes in under the town's edge in the south and Cloud Dock's in the east.
 const EDGE := [Vector2(-18.0, -21.0), Vector2(-11.0, -21.2), Vector2(-10.2, -24.2), Vector2(15.8, -24.2), Vector2(16.0, -31.2), Vector2(23.4, -31.2), Vector2(24.4, -40.0), Vector2(26.6, -51.0), Vector2(23.9, -58.4), Vector2(23.1, -74.0), Vector2(25.2, -87.6), Vector2(35.0, -91.5), Vector2(46.0, -92.4), Vector2(46.0, -146.0),
-	Vector2(36.0, -152.0), Vector2(27.0, -160.0), Vector2(25.0, -178.0), Vector2(23.0, -196.0), Vector2(-22.0, -196.0), Vector2(-25.0, -176.0), Vector2(-27.0, -160.0), Vector2(-44.6, -156.0), Vector2(-45.0, -104.0), Vector2(-30.0, -98.0), Vector2(-27.0, -76.0), Vector2(-27.6, -50.0), Vector2(-24.0, -44.0), Vector2(-24.0, -34.0)]
+	Vector2(36.0, -152.0), Vector2(27.6, -160.0), Vector2(27.0, -173.0), Vector2(-29.0, -173.0), Vector2(-29.0, -160.0), Vector2(-44.6, -156.0), Vector2(-45.0, -104.0), Vector2(-30.0, -98.0), Vector2(-27.0, -76.0), Vector2(-27.6, -50.0), Vector2(-24.0, -44.0), Vector2(-24.0, -34.0)]
 const LOW := 2.4                      # the terrace,
 const HIGH := 8.4                     # the hollow, the canyon and both sides of the chasm,
 const CAMP := 13.0                    # and Summit Camp
@@ -182,13 +182,16 @@ static func farm_of(line: Array, x: float) -> float: return load("res://scripts/
 ## Level with the town in the south and Cloud Dock in the east, and with the slopes everywhere else (they were made to come to us: tools/land/survey_lower.gd).
 ## In underneath all of them at the very edge.
 static func _meets(p: Vector2) -> Vector2:
-	var far := rim(p); var sink := lerpf(-0.7, 0.04, smoothstep(0.0, 1.8, far)) if old.is_valid() else 0.0; var next := 0.0; var share := 0.0      # (without the slopes round it it isn't tucked in under anything: that's how they're told how high it is)
+	var far := rim(p)
+	var camp: float = load("res://scripts/world/falls_land.gd").rim(p) if p.y < -160.0 else -INF      # (Two Falls Camp comes up to us, not the other way round: it's level with its own fire)
+	if camp > -5.0 and far < 0.0: return Vector2(INF, 0.7 + 60.0 * smoothstep(-0.1, -1.6, far))      # (and once it's under theirs, or beside them, right down out of the way)
+	var sink := lerpf(-0.7, 0.04, smoothstep(0.0, 1.8, far)) if old.is_valid() else 0.0; var next := 0.0; var share := 0.0      # (without the slopes round it it isn't tucked in under anything: that's how they're told how high it is)
 	for path in ["res://scripts/world/lantern_land.gd", "res://scripts/world/dock_land.gd"]:
 		var them = load(path); if not them.BOX.has_point(p): continue
 		var in_: float = them.rim(p); if in_ <= -0.9: continue
 		var much := smoothstep(-0.9, 1.2, in_); next += much * (them.ground_y(p.x, p.y) - lerpf(-0.7, 0.04, smoothstep(0.0, 1.8, in_)) + sink - 0.05 * smoothstep(1.3, 1.9, in_) - 0.8 * smoothstep(2.4, 3.4, in_)); share += much      # (and in underneath them again where both of us would be seen)
 	if old.is_valid() and far < 6.4 and share < 0.999:
-		var ours := (1.0 - smoothstep(3.1, 6.4, far)) * (1.0 - share); next += (LOWER.beside(p.x, p.y, covers) + sink) * ours; share += ours
+		var ours := (1.0 - smoothstep(3.1, 6.4, far)) * (1.0 - share) * smoothstep(0.2, -2.8, camp); next += (LOWER.beside(p.x, p.y, covers) + sink) * ours; share += ours
 	if share > 0.001: return Vector2(next / share, minf(share, 1.0))
 	# what has to be exact, snow or no snow: the bed of the stream, for what's in it is ice, and that's a model; and the floors of the caves
 	if p.y < -72.0 and p.y > LIP + 1.0: var off: float = _farm()._along(STREAM, p); if off < 3.6: return Vector2(HIGH + 0.05 - 0.42 * smoothstep(2.2, 1.4, off), smoothstep(3.6, 2.2, off))
@@ -199,5 +202,5 @@ static func _meets(p: Vector2) -> Vector2:
 		if round_: off = p.distance_to(q[0]) - size.x * 0.5
 		else: var by := (p - q[0] as Vector2).rotated(-deg_to_rad(q[2])).abs() - size * 0.5; off = maxf(by.x, by.y)
 		if off < 1.5 and smoothstep(1.5, 0.35, off) > level.y: level = Vector2(q[3], smoothstep(1.5, 0.35, off)); break
-	if level.y > 0.0: return level
+	if level.y > 0.0: return Vector2(level.x + (sink if camp > 0.0 else 0.0), level.y)
 	return Vector2(INF, lerpf(0.7, -0.04, smoothstep(0.0, 1.8, far))) if far < 1.8 and old.is_valid() else Vector2.ZERO

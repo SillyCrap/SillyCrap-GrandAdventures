@@ -114,7 +114,7 @@ You never have to change the maker itself.
   versions, things to bump into and sharing, for anything you like. The docks are made with it.
 
 **Made with it already, to copy or to use again:** a house with a loft, fire and beds (`scripts/world/stump_house.gd`); mud huts shaped like frogs, with a lounge and a tea
-stall (`frog_hut.gd`, or just `"style": "frog"`); walks on posts that bend, dip and have rope rails (`Boardwalk.lay(parent, points, {"bed": ground, "wide": 2.3})`, `boardwalk.gd`; along a cliff add `"cliff": true`: struts back into the rock, and a rail only where you could fall; `"open": [[6.4, 8.8]]` leaves a gap in it; round a pillar of rock add `"heart": Vector2(x, z)`, its middle, and all the struts go that way); railed decks of any shape hung on a rock face (`Ledge.put(parent, [corners in turn], height, {"bed": ground, "heart": Vector2(x, z), "open": [0, [2, 1.0, 2.6]]})`, `ledge.gd`: `open` names the edges without a rail, or a piece of one);
+stall (`frog_hut.gd`, or just `"style": "frog"`); walks on posts that bend, dip and have rope rails (`Boardwalk.lay(parent, points, {"bed": ground, "wide": 2.3})`, `boardwalk.gd`; along a cliff add `"cliff": true`: struts back into the rock, and a rail only where you could fall; `"open": [[6.4, 8.8]]` leaves a gap in it; round a pillar of rock add `"heart": Vector2(x, z)`, its middle, and all the struts go that way); railed decks of any shape hung on a rock face (`Ledge.put(parent, [corners in turn], height, {"bed": ground, "heart": Vector2(x, z), "open": [0, [2, 1.0, 2.6]]})`, `ledge.gd`: `open` names the edges without a rail, or a piece of one); a bridge on braced timber legs, each as long as it has to be, for roads and railways (`Trestle.put(parent, a, b, {"bed": ground, "wide": 3.4})`, `trestle.gd`), and a roofed one on stacked logs with benches and a little tower (`Covered.put(parent, a, b, {"names": ["TO THE FALLS", "TO THE CITY"]})`, `covered_bridge.gd`);
 docks you can swim up onto (`swim_dock.gd`); stone lanterns (`piece("street", "stone_lantern")`, three sorts, by seed), stepping stones, roots and flags (`scripts/world/bog_banks.gd`); a rope bridge between two gates (`scripts/world/wind_bridge.gd`); a crane with a wheel to run in and a lift (`scripts/world/tread_crane.gd`); a rocking chair (`scripts/props/rocking_chair.gd`).
 
 The slots: `base steps post door window wall rail bracket ridge_end finial hanging sign awning chimney yard plant vine charm sill
@@ -150,6 +150,7 @@ godot --headless --path . --fixed-fps 60 --script res://tests/stump_house_qa.gd 
 | `rock.gd` | stone huts, cliff fronts, tunnel houses, jadeite |
 | `harbour.gd`, `downdraft.gd`, `berth_signal.gd` | sky docks; the wind off a dolphin's wings; red and green smoke |
 | `boardwalk.gd`, `ledge.gd`, `swim_dock.gd`, `frog_hut.gd` | walks on posts, decks on a rock face, docks to climb out of the honey on, the frogs' own houses |
+| `trestle.gd`, `covered_bridge.gd` | a bridge on legs, a bridge under a roof (the rope one is `scripts/props/rope_bridge.gd`) |
 | `rampart.gd`, `paving.gd` | town walls, gates, corner towers; streets and squares of real slabs |
 | `stall.gd` | market stalls: `STALL.put(parent, place, {"trade": "greens", "seed": 2, "name": "STICKY FINGERS"})`; sockets `seller` and `buyer` |
 | `joins.gd` | bridges and strings of lanterns between buildings |

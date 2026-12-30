@@ -79,14 +79,17 @@ func run()->void:
  p1.global_position=manor.to_global(Vector3(0,0,-6))+Vector3.UP*.12;p1.velocity=Vector3.ZERO;p1.forced={"move":Vector3.ZERO};await frames(20)
  check(await walk(p1,[manor.to_global(Vector3(-4,0,-8))]),"actual native entry to authentic Doc courtyard")
  check(jui.request(main,game,1,"","accept_doc")=="ok" and game.jui_conversions.row(1).doc_quest and not game.jui_conversions.row(2).doc_quest,"personal Doc quest accepted only P1")
- var route:=native_points();var high:Node3D=main.level.high;var original_land:Node3D=high.get_node("Land/Ground");var source_land:Node3D=high.get_node("Land");var source_things=source_land.get_node("Things");var original_rock=high.rock;var old_record_count:int=source_things.list.size()
+ var route:=native_points();var high:Node3D=main.level.high;var source_land:Node3D=main.level.falls.get_node("FallsLand");var original_land:Node3D=source_land.get_node("Ground");var source_things=source_land.get_node("Things");var original_rock=high.rock;var old_record_count:int=source_things.list.size()
  # QA only initial placement on actual public farm source road proven
  # by prior native both-body scope; never move the actor during traversal.
  p1.global_position=route[0]+Vector3.UP*.10;p1.velocity=Vector3.ZERO;p1.forced={"move":Vector3.ZERO};await frames(24)
  var cp1:Vector3=game.checkpoint_for(1);var cp2:Vector3=game.checkpoint_for(2)
  var owner=main.get_node_or_null("DungeonSurfaceOwner")
- print("WEAVER LIVE SOURCE actor ",p1.global_position," floor ",p1.is_on_floor()," source path ",original_rock.resource_path," exact authored source treads ",source_land.get_meta("weaver_summit_treads_exact",false)," actual owner ",owner)
- if not check(source_land.get_meta("weaver_summit_treads_exact",false),"actual source native all-three exact original tread publication loaded"):await finish(2);return
+ print("WEAVER LIVE SOURCE actor ",p1.global_position," floor ",p1.is_on_floor()," source path ",original_rock.resource_path," actual owner ",owner)
+ # Two Falls Camp has its own ground round this gate since Dec 30 (falls_land.gd, DOOR): the mountain's old heights, bare of drifts.
+ var kept:=true
+ for at:Vector3 in route.slice(0,30):kept=kept and absf(high.land_face_y(at.x,at.z)-at.y)<.06
+ if not check(kept,"Two Falls Camp kept the approach's ground exactly as high as it was"):await finish(2);return
  if is_instance_valid(owner):
   var row=load("res://scripts/dungeons/dungeon_catalog.gd").approved_site(ID);var pose:Transform3D=row.surface_world_transform
   print("WEAVER LIVE SOURCE actual terrain identity ",owner._weaver_source()," diagnostic RAW floor guard after any already-mounted native shell ",owner._weaver_floor_ready(owner._weaver_source(),row))
@@ -95,7 +98,7 @@ func run()->void:
    var at:=pose*local;var y:float=high.land_face_y(at.x,at.z);var hit:=root.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(at.x,y+2.,at.z),Vector3(at.x,y-1.2,at.z),POLICY.FLOOR_MASK));print("WEAVER LIVE SOURCE actual point ",at," original expected ",y," native hit ",hit," actual collider path ",hit.collider.get_path() if not hit.is_empty() else "none")
  var cam1:int=main.player(1).cam.cam.cull_mask;var cam2:int=main.player(2).cam.cam.cull_mask
  if not check(await wait_for(func():return is_instance_valid(main.dungeon_campaign) and main.dungeon_campaign.sites.has(ID),1200),"actual real source owner mounts native Weaver recess"):await finish(2);return
- check(high.rock==original_rock and high.get_node("Land/Ground")==original_land and source_land.get_node("Things")==source_things and source_things.list.size()==old_record_count,"real original Summit native Ground/Things and source scatter roster unchanged")
+ check(high.rock==original_rock and main.level.falls.get_node("FallsLand/Ground")==original_land and source_land.get_node("Things")==source_things and source_things.list.size()==old_record_count,"real original Summit native Ground/Things and source scatter roster unchanged")
  var site:Dictionary=main.dungeon_campaign.sites[ID];var room:Node3D=site.room;var gate:Node3D=site.surface.get_node("Threshold");var pad:Node3D=site.surface.get_node("ReturnPad")
  var foot:=exact_native_gate_foot(p1,route,gate,pad)
  if not check(not foot.is_empty(),"actual gate final waypoint resolves true native stone foot support, not sill height"):await finish(3);return

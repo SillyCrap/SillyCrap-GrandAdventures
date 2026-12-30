@@ -35,9 +35,9 @@ MOORED = [(206, 34.6, -99.4), (297, 37.3, -108.4)]                         # whe
 WINDBRIDGE = [(147.1, 33.3, -72.1), (181.4, 34.6, -60.6)]                  # and the rope bridge to it from the shore (ASHORE): the crest has a gap for it
 # The gorge Cloud Dock hangs over: on from the canyon's chasm (scripts/world/canyon_land.gd), and from under its stream, out east to the sea of clouds. How it runs (x, z), how high
 # its bed is, how wide that is to either side.
-GORGE = [[(44, -119, -36.5, 9), (54, -119, -37.5, 8), (70, -121, -40, 9), (100, -127, -45, 12), (135, -126, -50, 17), (165, -120, -56, 26), (215, -118, -64, 44)], [(45, -94, -5, 3), (49, -99, -19, 4), (55, -107, -30, 6), (62, -116, -36, 7)]]
-# The rivers' own beds in the bottom of them (chasm_river.gd lays the water): [[(x, z, how high), ...], half as wide, how steep its banks are]. The second is Cloud Dock's stream, on its way down to the first over three ledges.
-RUNS = [[[(x, z, y - 1.5) for x, z, y, _ in GORGE[0]], 2.6, 0.55, 0.9], [[(52.0, -96.8, -20.2), (52.6, -100.4, -20.5), (52.8, -101.6, -25.6), (53.4, -105.4, -25.9), (53.8, -106.6, -31.0), (55.0, -110.6, -31.4), (55.4, -111.8, -36.2), (57.5, -118.5, -39.2)], 1.3, 0.8, 1.5]]
+GORGE = [[(44, -119, -36.5, 9), (54, -119, -37.5, 8), (70, -121, -40, 9), (100, -127, -45, 12), (135, -126, -50, 17), (165, -120, -56, 26), (215, -118, -64, 44)], [(45, -94, -5, 3), (49, -99, -19, 4), (55, -107, -30, 6), (62, -116, -36, 7)], [(52, -162, -17.4, 5), (52, -150, -22.4, 5), (53.5, -138, -28.4, 6), (56.5, -127, -35, 7), (58, -120, -38.5, 8)]]
+# The rivers' own beds in the bottom of them (chasm_river.gd lays the water): [[(x, z, how high), ...], half as wide, how steep its banks are]. The second is Cloud Dock's stream, on its way down to the first over three ledges; the third's the river itself, on its way from Two Falls Camp (falls_land.gd, RUN).
+RUNS = [[[(x, z, y - 1.5) for x, z, y, _ in GORGE[0]], 2.6, 0.55, 0.9], [[(52.0, -96.8, -20.2), (52.6, -100.4, -20.5), (52.8, -101.6, -25.6), (53.4, -105.4, -25.9), (53.8, -106.6, -31.0), (55.0, -110.6, -31.4), (55.4, -111.8, -36.2), (57.5, -118.5, -39.2)], 1.3, 0.8, 1.5], [[(52.0, -158.0, -19.6), (52.0, -150.0, -23.4), (53.5, -138.0, -29.4), (56.5, -127.0, -36.0), (58.0, -120.5, -39.4)], 2.2, 0.55, 0.9]]
 STACKS = [(101, -139, 27, 6.0), (128, -113, 15, 4.6), (143, -139, 41, 7.5), (116, -106, -6, 5.0), (162, -103, 9, 5.5)]      # and what the weather left standing in it: x, z, how high, how thick
 
 

@@ -13,13 +13,14 @@ class WholeRouteTerrain extends FIX.TerrainSlice:
 			var shape:=CollisionShape3D.new()
 			var solid:=ConcavePolygonShape3D.new()
 			solid.set_faces(q[0].get_faces());shape.shape=solid;ground.add_child(shape)
+		camp(ground)
 func _initialize():run.call_deferred()
 func run():
 	var host=FIX.MainFixture.new();root.add_child(host)
 	var high=WholeRouteTerrain.new();host.add_child(high);high.build();host.level.high=high
 	var checkpoints=load("res://scripts/upper_route_checkpoints.gd")
 	for row in checkpoints.SITES:
-		var at:Vector3=checkpoints.MOVED.get(row[0],row[1])
+		var at:Vector3=row[1]
 		var fire:=Node3D.new();host.add_child(fire);fire.position=at;host.level.campfires.append(fire)
 	var director=load("res://scripts/snow_enemy_encounters.gd").new().setup(host,123);host.add_child(director);director.set_physics_process(false)
 	for i in 4:await physics_frame

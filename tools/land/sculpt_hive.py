@@ -57,6 +57,12 @@ def blocks(p, size, seed):
     k = i[:, 0]; return (own[k, 0] + ((q - seeds[k]) * tilt[k]).sum(1)).astype(np.float32), (d[:, 1] - d[:, 0]).astype(np.float32), own[k].astype(np.float32)
 
 
+def stone(p, big=1.0, seed=0.0):
+    """Granite, broken in upright blocks: how far each sticks out, with the cracks between them."""
+    q = p + seed * 13.0; shake = 0.6 * big * np.stack([noise(q, 0.13, 2, 3.0), 0.5 * noise(q, 0.13, 2, 23.0), noise(q, 0.13, 2, 43.0)], 1); a, c, own = blocks(q + shake, (2.9 * big, 6.0 * big, 2.9 * big), 5); b, d, _ = blocks(q + 50, (1.25 * big, 2.3 * big, 1.25 * big), 6)
+    return 0.62 * big * a + 0.26 * big * b + 0.06 * noise(q, 1.6, 2, 40.0) + 0.40 * big * np.exp(-(c / 0.05) ** 2) + 0.14 * big * np.exp(-(d / 0.07) ** 2), own
+
+
 def smooth(a, b, x):
     t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
 

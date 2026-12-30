@@ -38,6 +38,7 @@ static func _road(land, road: Dictionary, want: Dictionary, root: Node3D) -> voi
 	var beside := func(i: int, side: float, off: float) -> Vector3: var p: Vector2 = line.at[i] + line.way(i).orthogonal() * side * (half + off); return Vector3(p.x, land.height(p.x, p.y), p.y)
 	var free := func(p: Vector3, gap: float) -> bool:
 		if not land.g.box().grow(-1.5).has_point(Vector2(p.x, p.z)): return false
+		for q in land.order.get("clear", []): if q[0].distance_to(Vector2(p.x, p.z)) < q[1]: return false      # (somewhere you turn off, say)
 		for q in used: if q.distance_to(p) < gap: return false
 		for q in land.flats: if q.at.distance_to(Vector2(p.x, p.z)) < q.reach: return false
 		for other in land.roads: if other != road and _on(other, p): return false      # (not in the middle of somebody else's road)

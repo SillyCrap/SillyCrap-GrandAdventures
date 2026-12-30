@@ -13,7 +13,7 @@ static func install(mine: Node3D, high: HighMountain) -> void:
 	var turn := Vector2(spur[1].x,spur[1].y)-fork
 	# Reminders at major, already public landmarks; arrows follow the trail
 	# here, not a straight line toward the mine through the mountainside.
-	_road(guides,high,Vector2(85,-269),Vector2(-1,.45),Vector2(1,-.45),"JADEITE MINE","HIGH TRAIL • VIA FROSTBITE")
+	_road(guides,high,Vector2(95.6,-272.4),Vector2(-.73,.69),Vector2(.73,-.69),"JADEITE MINE","HIGH TRAIL • VIA FROSTBITE")
 	_road(guides,high,Vector2(-114,-434),Vector2(.82,.56),Vector2(-.82,-.56),"JADEITE MINE","VIA THE SPIRES & FROSTBITE")
 	_road(guides,high,Vector2(47,-738.75),Vector2(1,.165),Vector2(-1,-.165),"JADEITE MINE","FORK BEFORE FROSTBITE")
 	_road(guides,high,fork,Vector2(1,.1),turn,"JADEITE MINE","CARTS TO THE EXCHANGE",true)

@@ -25,7 +25,7 @@ const STUMP_WOOD := preload("res://scripts/world/stump_wood.gd")
 const LOWER := preload("res://scripts/world/lower_slopes.gd")
 ## New pieces of land, set into this one: where covers(x, z) says so theirs is the ground (ground_y(x, z)), and this one has a hole.
 ## Each has a BOX (all of it lies inside) and an `old` it's told how high this land was, to meet it at the edge.
-const SET_IN := [preload("res://scripts/world/bog_land.gd"), preload("res://scripts/world/jade_land.gd"), preload("res://scripts/world/lantern_land.gd"), preload("res://scripts/world/farm_land.gd"), preload("res://scripts/world/dock_land.gd"), preload("res://scripts/world/pass_land.gd"), preload("res://scripts/world/canyon_land.gd"), LOWER]
+const SET_IN := [preload("res://scripts/world/bog_land.gd"), preload("res://scripts/world/jade_land.gd"), preload("res://scripts/world/lantern_land.gd"), preload("res://scripts/world/farm_land.gd"), preload("res://scripts/world/dock_land.gd"), preload("res://scripts/world/pass_land.gd"), preload("res://scripts/world/canyon_land.gd"), preload("res://scripts/world/falls_land.gd"), LOWER]
 
 const RENDER_CELL := 60.0
 const START_CACHE := preload("res://scripts/terrain_startup_cache.gd")

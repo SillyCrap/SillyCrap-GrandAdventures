@@ -17,6 +17,7 @@ func run() -> void:
 	while game.pause == null or not game.is_processing():
 		await process_frame
 	game.start(1,0)
+	for id in game.story.checkpoint_bear.required_ids(): game.story.checkpoint_bear.receipts[id] = true      # (or the Bear drops in at a new fire, and it's lit once he's had his match)
 	await frames(24)
 	var fire = game.level.get_node_or_null("SummitCampFire")
 	var stage = fire.get_node_or_null("SummitFlipperWarmers") if fire else null

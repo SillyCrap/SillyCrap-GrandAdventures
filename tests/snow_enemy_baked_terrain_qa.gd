@@ -41,6 +41,7 @@ class Traveller:
 	func respawn():position=Vector3(0,0,0);respawned.emit()
 class TerrainSlice:
 	extends Node3D
+	var FALLS:GDScript=load("res://scripts/world/falls_land.gd")
 	var baked
 	func build()->void:
 		baked=load("res://assets/land/high_mountain.res")
@@ -58,8 +59,16 @@ class TerrainSlice:
 			shape.shape=solid;ground.add_child(shape)
 			var mi:=MeshInstance3D.new();mi.mesh=q[0];mi.material_override=mat;land.add_child(mi)
 			count+=1
+		camp(ground)
 		print("BAKED_TERRAIN ",baked.w,"x",baked.d," cells ",count)
+	## Two Falls Camp stands in this mountain on ground of its own: its floor goes in with the rest.
+	func camp(ground:StaticBody3D)->void:
+		FALLS.old=load("res://scripts/world/lower_slopes.gd").ground_y
+		var its:Node3D=FALLS.land().build();add_child(its)
+		for shape in its.get_node("Ground").get_children():
+			if shape is CollisionShape3D:shape.reparent(ground)
 	func land_face_y(x:float,z:float)->float:
+		if z>-306.0 and FALLS.covers(x,z):return FALLS.ground_y(x,z)
 		var gx:=clampf((x-baked.from.x)/baked.step,0.,baked.w-1.001)
 		var gz:=clampf((z-baked.from.y)/baked.step,0.,baked.d-1.001)
 		var i:=int(gx);var j:=int(gz);var u:=gx-i;var v:=gz-j
@@ -102,7 +111,7 @@ func checkpoints(main)->void:
 		var n:=Node3D.new();main.add_child(n);n.position=at;main.level.campfires.append(n)
 
 func outside_all(d,p)->void:
-	await frame(d,p,Vector3(0.,50.,-220.))
+	await frame(d,p,Vector3(-60.,50.,-300.))
 
 func enter_stretch(d,p,id:String,data:Dictionary,direction:int)->bool:
 	var axis:Vector2=data.axis.normalized()*float(direction)
@@ -144,7 +153,7 @@ func run()->void:
 	main.exploration_map.register_atlas_site("three_lantern_city",Vector3(85,49,-335))
 	checkpoints(main)
 	var p:=Traveller.new();var c:=CollisionShape3D.new();var shape:=CapsuleShape3D.new();shape.radius=.25;shape.height=1.0;c.shape=shape;c.position.y=.5;p.add_child(c);main.add_child(p)
-	p.position=Vector3(0.,50.,-220.)
+	p.position=Vector3(-60.,50.,-300.)
 	var seat:=Seat.new();seat.pet=p;main.players.append(seat)
 	if rendering:
 		var env:=WorldEnvironment.new();env.environment=Environment.new()
@@ -164,7 +173,7 @@ func run()->void:
 	var last_d:Node3D
 	for seed in range(1,17):
 		game.reset()
-		p.position=Vector3(0.,50.,-220.)
+		p.position=Vector3(-60.,50.,-300.)
 		var d:Node3D=DIRECTOR.new().setup(main,seed,true);main.add_child(d);d.set_physics_process(false)
 		await physics_frame
 		var start:=Time.get_ticks_usec()
@@ -296,7 +305,7 @@ func run()->void:
 	# Source-authored sanctuary centers + entrances remain permanently
 	# excluded even if a future road band is added around them.
 	for uv:Vector2 in [Vector2(-285.,-16.),Vector2(-203.,-36.1),Vector2(-275.5,-11.5),Vector2(-194.94,-236.68),Vector2(-250.4291,-370.6425),Vector2(-272.6,-424.2),Vector2(-177.,-870.)]:
-		var protected={"bounds":Rect2(uv-Vector2(4,4),Vector2(8,8)),"center":uv,"axis":Vector2.RIGHT,"jitter":Vector2.ZERO}
+		var protected={"key":"a_sanctuary","bounds":Rect2(uv-Vector2(4,4),Vector2(8,8)),"center":uv,"axis":Vector2.RIGHT,"jitter":Vector2.ZERO}
 		check(DIRECTOR.SAFE_EXCLUSIONS.any(func(area):return area.has_point(uv)) and not last_d._stretch_supported(protected),"permanent sanctuary exclusion prevents home/Bee-latis or hidden lake grounds from becoming an encounter")
 	var saved:Dictionary=game.snow_encounters.save_state()
 	last_d.queue_free();await physics_frame

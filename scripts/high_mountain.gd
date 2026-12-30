@@ -27,7 +27,7 @@ const Z1 := -240.0                   # (where the town's terrain ends: the seam)
 const STEP := 4.0
 const TRAIL_W := 3.4                 # half the trail's width
 ## the trail: (x, z, height) - from the camp's north edge up to the peak
-const TRAIL := [Vector3(0, -191, 13), Vector3(14, -232, 18), Vector3(70, -262, 27), Vector3(130, -290, 35),
+const TRAIL := [Vector3(0, -191, 13), Vector3(33, -242, 21.3), Vector3(86.4, -262, 27.6), Vector3(130, -290, 35),
 	Vector3(150, -335, 43), Vector3(95, -372, 52), Vector3(20, -392, 60), Vector3(-55, -405, 67),
 	Vector3(-90, -418, 69), Vector3(-140, -452, 76), Vector3(-158, -508, 86), Vector3(-120, -552, 95),
 	Vector3(-50, -570, 102), Vector3(-8, -576, 104),
@@ -67,6 +67,7 @@ const PEAK := Vector3(0.0, 192.0, -925.0)   # the Bear's Peak: the top of everyt
 static var bare := false              # true: the ground just as height_at() has it, without the baked rock (tools/land/survey_mountain.gd)
 var heights := PackedFloat32Array()
 const ROCK := preload("res://scripts/world/mountain_rock.gd")
+const FALLS := preload("res://scripts/world/falls_land.gd")
 var rock: Resource                  # the sculpted mountain (land/baked_land.gd), or nothing: the ground as it's written
 var fine := PackedFloat32Array()    # its ground, every 2 m, wider than this land by fine_x and fine_z squares
 var fine_x := 0
@@ -182,6 +183,7 @@ func _cairns() -> void:
 			out = Vector2(-d0.y, d0.x)
 		out = out.normalized() * (TRAIL_W + 1.3)
 		var at := Vector3(p.x + out.x, 0, p.y + out.y)
+		if FALLS.covers(at.x, at.z): continue                               # (Two Falls Camp marks its own way)
 		at.y = land_face_y(at.x, at.z) - 0.075
 		cairns.append(Paths.cairn(self, at, i))
 
@@ -368,6 +370,7 @@ static func clear(x: float, z: float) -> bool:
 
 func ground_y(x: float, z: float) -> float:
 	if rock:
+		if z > -306.0 and FALLS.covers(x, z): return FALLS.ground_y(x, z)      # (Two Falls Camp has its own ground there)
 		var gx := clampf((x - X0) * 0.5, 0.0, 259.999) + fine_x; var gz := clampf((z - Z0) * 0.5, 0.0, 379.999) + fine_z; var a: int = int(gz) * rock.w + int(gx); var s := gx - int(gx); var t := gz - int(gz)
 		return lerpf(lerpf(fine[a], fine[a + 1], s), lerpf(fine[a + rock.w], fine[a + rock.w + 1], s), t)
 	var fx := clampf((x - X0) / STEP, 0.0, w - 1.001); var fz := clampf((z - Z0) / STEP, 0.0, d - 1.001)
@@ -379,6 +382,7 @@ func ground_y(x: float, z: float) -> float:
 ## and materials laid a few centimeters above the real ground.
 func land_face_y(x:float,z:float)->float:
 	if rock:
+		if z > -306.0 and FALLS.covers(x, z): return FALLS.ground_y(x, z)
 		var gx := clampf((x - X0) * 0.5, 0.0, 259.999) + fine_x; var gz := clampf((z - Z0) * 0.5, 0.0, 379.999) + fine_z; var o: int = int(gz) * rock.w + int(gx); var s := gx - int(gx); var t := gz - int(gz); var n: int = rock.w
 		return fine[o] + (fine[o + 1] - fine[o]) * s + (fine[o + n] - fine[o]) * t if s + t <= 1.0 else fine[o + n + 1] + (fine[o + n] - fine[o + n + 1]) * (1.0 - s) + (fine[o + 1] - fine[o + n + 1]) * (1.0 - t)
 	var fx:=clampf((x-X0)/STEP,0.0,w-1.001)

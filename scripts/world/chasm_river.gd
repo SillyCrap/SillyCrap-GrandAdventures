@@ -6,11 +6,13 @@ extends Node3D
 
 const CANYON := preload("res://scripts/world/canyon_land.gd")
 const LOWER := preload("res://scripts/world/lower_slopes.gd")
+const FALLS := preload("res://scripts/world/falls_land.gd")
 const PATH := preload("res://scripts/land/path.gd")
 const WATER := preload("res://scripts/land/features/water.gd")
 const ROCKS := preload("res://scripts/land/rocks.gd")
 const ON := [Vector2(54.0, -119.0), Vector2(70.0, -121.0), Vector2(100.0, -127.0), Vector2(135.0, -126.0), Vector2(165.0, -120.0), Vector2(215.0, -118.0)]      # (the same as GORGE)
 const SIDE := [Vector2(52.4, -98.0), Vector2(52.6, -100.4), Vector2(53.4, -105.4), Vector2(55.0, -110.6), Vector2(57.5, -118.5), Vector2(58.0, -119.6)]      # (Cloud Dock's stream, after its last fall, down into this one)
+const DOWN := [Vector2(52.0, -163.6), Vector2(52.0, -157.0), Vector2(52.0, -150.0), Vector2(53.5, -138.0), Vector2(56.5, -127.0), Vector2(58.0, -120.5)]      # (and the river from under Two Falls Camp, falls_land.gd: that's the big one)
 const LIP := Vector3(51.8, -2.75, -96.1)    # where Cloud Dock's stream comes over its edge
 const TIP := Vector3(2.2, -7.0, -112.5)   # where the melt comes out of the end of the ice
 
@@ -22,7 +24,7 @@ class Lie extends RefCounted:
 	func height(x: float, z: float) -> float: return load("res://scripts/world/chasm_river.gd").ground(x, z)
 
 
-static func ground(x: float, z: float) -> float: return CANYON.ground_y(x, z) if CANYON.covers(x, z) else LOWER.ground_y(x, z)
+static func ground(x: float, z: float) -> float: return CANYON.ground_y(x, z) if CANYON.covers(x, z) else FALLS.ground_y(x, z) if z < -160.0 and FALLS.covers(x, z) else LOWER.ground_y(x, z)
 
 
 ## The line it takes and how high it is all along that. It looks for the lowest ground to either side by itself, for a bed that's been sculpted
@@ -70,6 +72,7 @@ static func _bank(p: Vector2, side: Vector2, y: float) -> float:
 func build() -> Node3D:
 	name = "ChasmRiver"; var line = _run(course(), "River"); var falls = load("res://scripts/land/long_fall.gd")
 	if LOWER.there():
+		_run(course(DOWN, Vector2(1.5, 3.0), 3), "GorgeRiver", 5.0, 0.30)
 		var side = _run(course(SIDE, Vector2(1.6, 2.2), 2), "DockStream", 2.3, 0.15)
 		var over: Node3D = falls.make(LIP, side.y[1], Vector2(0.35, -0.94), 2.2, 1.8); over.name = "DockFall"; add_child(over)
 	var n: int = line.at.size(); var foot := 0; var under := Vector2(TIP.x, TIP.z - 3.6)

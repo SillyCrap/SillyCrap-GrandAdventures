@@ -8,11 +8,12 @@ const TARGETS:Dictionary={
  325:"[X: (0.131191, -0.047671, 0.674028), Y: (-0.099519, 0.677763, 0.067305), Z: (-0.668343, -0.110279, 0.122285), O: (28.20936, 20.85222, -249.9997)]",
  431:"[X: (1.656934, -0.268532, -0.666873), Y: (0.465801, 1.677195, 0.481983), Z: (0.547593, -0.614141, 1.607866), O: (22.30307, 21.71086, -254.3897)]",
 }
+## (The UV isn't compared: it only tells land_snow.gdshader how to draw the snow, and that may change. drawn_like() hands the current one on.)
 static func same_original(mesh:Mesh,old:Mesh)->bool:
  if mesh==null or old==null or mesh.get_surface_count()!=old.get_surface_count():return false
  for i in mesh.get_surface_count():
   var a:=mesh.surface_get_arrays(i);var b:=old.surface_get_arrays(i)
-  for field:int in [Mesh.ARRAY_VERTEX,Mesh.ARRAY_INDEX,Mesh.ARRAY_TEX_UV,Mesh.ARRAY_COLOR]:
+  for field:int in [Mesh.ARRAY_VERTEX,Mesh.ARRAY_INDEX,Mesh.ARRAY_COLOR]:
    if a[field]!=b[field]:return false
  return true
 static func valid_derived(old:Mesh,mesh:Mesh)->bool:
@@ -20,14 +21,22 @@ static func valid_derived(old:Mesh,mesh:Mesh)->bool:
  for i in old.get_surface_count():
   var a:=old.surface_get_arrays(i);var b:=mesh.surface_get_arrays(i)
   if a[Mesh.ARRAY_VERTEX].size()!=b[Mesh.ARRAY_VERTEX].size():return false
-  for field:int in [Mesh.ARRAY_INDEX,Mesh.ARRAY_TEX_UV,Mesh.ARRAY_COLOR]:
+  for field:int in [Mesh.ARRAY_INDEX,Mesh.ARRAY_COLOR]:
    if a[field]!=b[field]:return false
  return true
+static func drawn_like(mesh:Mesh,derived:Mesh)->Mesh:
+ var same:=true
+ for i in mesh.get_surface_count():same=same and mesh.surface_get_arrays(i)[Mesh.ARRAY_TEX_UV]==derived.surface_get_arrays(i)[Mesh.ARRAY_TEX_UV]
+ if same:return derived
+ var out:=ArrayMesh.new()
+ for i in derived.get_surface_count():
+  var a:=derived.surface_get_arrays(i);a[Mesh.ARRAY_TEX_UV]=mesh.surface_get_arrays(i)[Mesh.ARRAY_TEX_UV];out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a);out.surface_set_material(i,derived.surface_get_material(i))
+ return out
 static func authored(id:int,profile:String,mesh:Mesh)->Mesh:
  var old:=load(ROOT+"summit_tread_%s_original_%d.res"%[profile,id]) as Mesh
  if not same_original(mesh,old):return null
  var derived:=load(ROOT+"summit_tread_%s_edited_%d.res"%[profile,id]) as Mesh
- return derived if valid_derived(old,derived) else null
+ return drawn_like(mesh,derived) if valid_derived(old,derived) else null
 ## Validate all three original exact source pose + original high/plain
 ## mesh bytes and original publication rows before altering any batch.
 ## get_mesh(kind, variant, plain) returns the actual existing source mesh.

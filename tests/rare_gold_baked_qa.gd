@@ -4,7 +4,7 @@ func run():
  var high=WholeRouteTerrain.new();host.add_child(high);high.build();host.level.high=high
  var checkpoints=load("res://scripts/upper_route_checkpoints.gd")
  for row in checkpoints.SITES:
-  var at:Vector3=checkpoints.MOVED.get(row[0],row[1])
+  var at:Vector3=row[1]
   var fire:=Node3D.new();host.add_child(fire);fire.position=at;host.level.campfires.append(fire)
  var snow=load("res://scripts/snow_enemy_encounters.gd").new().setup(host,123,true);host.add_child(snow);snow.set_physics_process(false)
  var gold=load("res://scripts/rare_gold_director.gd").new().setup(host,true);host.add_child(gold);gold.set_physics_process(false)
