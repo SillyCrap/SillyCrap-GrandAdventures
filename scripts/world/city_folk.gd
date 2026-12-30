@@ -15,7 +15,7 @@ const HUB := Vector2(45.0, -355.0)
 
 ## [house, whose shop, who, how tall, voice, pitch, what they say]
 const KEEPERS := [
-	["PaperInk", "Mountain Paper & Ink", "ratkid", 0.72, "rat", 1.14, ["Maps! Slightly folded. Fairly accurate. No refunds if you fall off the edge of one.", "North's at the top. It's always at the top. I don't know who decided that.", "You're standing on the bit I drew this morning."]],
+	["PaperInk", "Mountain Paper & Ink", "rat", 0.96, "rat", 1.06, ["Maps! Slightly folded. Fairly accurate. No refunds if you fall off the edge of one.", "North's at the top. It's always at the top. I don't know who decided that.", "You're standing on the bit I drew this morning."]],
 	["HoneyBuns", "Golden Honey Buns", "cat_honey", 0.88, "rat", 0.92, ["Buns! Honey in them, honey on them, honey under them. Mind your sleeve.", "The secret's honey. That's the whole secret.", "You two look like you've been licking the counter. ...Have you?"]],
 	["Snowdrop", "Snowdrop Noodles", "ram", 1.12, "ram", 0.96, ["Long noodles for a long life. Short noodles are half price. Draw your own conclusions.", "Slurp louder. The cook's insecure.", "The soup's been going since my grandmother. She's in the kitchen. She's fine. She's also been going since then."]],
 	["WarmWool", "Warm Wool & Boots", "yak", 1.62, "ram", 0.62, ["All my own wool. Every scarf. I'm bald under this.", "Boots come in fours here. You want two? Then two of you share.", "That's Uncle, that jumper. He sheds beautifully."]],
@@ -36,7 +36,7 @@ const ALLEY := [
 	["Cedar", "Red Cedar Gifts", "ram", 1.12, "ram", 1.02, ["Souvenirs. That one says THREE LANTERN CITY. That one says THREE LANTERN CITTY. That one's cheaper.", "Buy your friend something. He's looking at it. He's licking it. He's bought it."]],
 	["Mugs", "Mountain Mugs", "gomez", 1.22, "gomez", 0.94, ["Mugs. They're for the fountain. One mug, one cup. Bigger mug, bigger cup. You follow.", "The handle's on the left. If you're left-handed, turn round."]],
 	["Wraps", "Tea & Trail Wraps", "rat", 0.94, "rat", 1.02, ["It's a wrap. It's what's left, in what's left. Lovely.", "Take one up the mountain. Take one down the mountain. Nobody's ever taken one along the mountain."]],
-	["Nuts", "Heavenly Candied Nuts", "ratkid", 0.70, "rat", 1.22, ["Nuts! Candied! Don't bite, SUCK. My uncle bit.", "Go on, ask me what sort of nuts. Everybody does. They all think they're the first."]],
+	["Nuts", "Heavenly Candied Nuts", "rat", 0.94, "rat", 1.12, ["Nuts! Candied! Don't bite, SUCK. My uncle bit.", "Go on, ask me what sort of nuts. Everybody does. They all think they're the first."]],
 	["Warming", "Lucky Warming House", "yak", 1.60, "ram", 0.70, ["It's a house. It's just got no walls. Or roof. It's a warm idea.", "Come in and get warm. You're in. That's it. That's the service."]],
 ]
 ## What you hear in the streets: [who's about there, their beat, what they say]
@@ -81,7 +81,7 @@ func build(folk: Node, city: Node, terrain: Node) -> Node:
 		var way: Array = beats[street]; var round_ := way.duplicate()
 		for k in range(way.size() - 2, 0, -1): round_.append(way[k])
 		for j in {"Market": 7, "Artisan": 5, "Temple": 5, "Heights": 3, "Bridge": 5}[street]:
-			var m: Array = MODELS[(i * 7 + 3) % MODELS.size()]; var stops := []; var side := (float((i * 5) % 7) / 6.0 - 0.5) * (1.9 if street != "Bridge" else 1.4); var from: int = (j * 3) % round_.size()
+			var m: Array = ["rat", 0.90 + 0.02 * (i % 5), "rat"] if i % 5 in [1, 3] else MODELS[(i * 7 + 3) % MODELS.size()]; var stops := []; var side := (float((i * 5) % 7) / 6.0 - 0.5) * (1.9 if street != "Bridge" else 1.4); var from: int = (j * 3) % round_.size()
 			for k in round_.size():
 				var a: Vector3 = round_[(from + k) % round_.size()]; var b: Vector3 = round_[(from + k + 1) % round_.size()]; var out := Vector3(b.z - a.z, 0, a.x - b.x).normalized() * side; var p := a + out
 				if absf(a.y - LAND.ground_y(a.x, a.z)) < 0.4: p.y = LAND.ground_y(p.x, p.z) + 0.02

@@ -15,16 +15,16 @@ const KERB := 0.15                                 # how high a sidewalk is
 ## name, where the middle is, which way it faces (degrees: 0 looks south, 90 east, 180 north), what it is
 const HOUSES := [
 	# Main Street
-	["FirstRound", Vector2(115.66, -328.16), 191.7, {"style": "teahouse", "honey_eaves": 0.45, "seed": 12, "trade": "booze", "bays": 4, "deep": 2, "bay": 2.4, "storeys": 3, "tiles": "grey", "name": "THE FIRST ROUND", "shape": "plain", "garden": 0.0}],
-	["HoneyBuns", Vector2(102.52, -326.67), 179.9, {"style": "shop", "honey_eaves": 0.9, "seed": 4, "trade": "honey", "bays": 3, "deep": 2, "bay": 2.4, "storeys": 2, "name": "GOLDEN HONEY BUNS", "shape": "plain", "garden": 0.0}],
-	["Snowdrop", Vector2(89.28, -328.98), 159.3, {"style": "teahouse", "seed": 21, "trade": "noodles", "bays": 3, "deep": 2, "bay": 2.5, "storeys": 3, "tiles": "green", "name": "SNOWDROP NOODLES", "shape": "plain", "garden": 0.0}],
-	["WarmWool", Vector2(79.04, -333.61), 154.8, {"style": "shop", "seed": 23, "trade": "boots", "bays": 3, "deep": 2, "bay": 2.4, "storeys": 2, "name": "WARM WOOL & BOOTS", "shape": "plain", "garden": 0.0}],
+	["FirstRound", Vector2(115.66, -328.16), 191.7, {"balcony_wide": 2.0, "style": "teahouse", "honey_eaves": 0.45, "seed": 12, "trade": "booze", "bays": 4, "deep": 2, "bay": 2.4, "storeys": 3, "tiles": "grey", "name": "THE FIRST ROUND", "shape": "plain", "garden": 0.0}],
+	["HoneyBuns", Vector2(102.52, -326.67), 179.9, {"balcony_wide": 1.8, "style": "shop", "honey_eaves": 0.9, "seed": 4, "trade": "honey", "bays": 3, "deep": 2, "bay": 2.4, "storeys": 2, "name": "GOLDEN HONEY BUNS", "shape": "plain", "garden": 0.0}],
+	["Snowdrop", Vector2(89.28, -328.98), 159.3, {"balcony_wide": 2.0, "style": "teahouse", "seed": 21, "trade": "noodles", "bays": 3, "deep": 2, "bay": 2.5, "storeys": 3, "tiles": "green", "name": "SNOWDROP NOODLES", "shape": "plain", "garden": 0.0}],
+	["WarmWool", Vector2(79.04, -333.61), 154.8, {"balcony_wide": 2.05, "style": "shop", "seed": 23, "trade": "boots", "bays": 3, "deep": 2, "bay": 2.4, "storeys": 2, "name": "WARM WOOL & BOOTS", "shape": "plain", "garden": 0.0}],
 	["Grunt", Vector2(71.69, -336.64), 159.7, {"style": "shop", "seed": 9, "trade": "magazines", "bays": 2, "deep": 2, "bay": 2.5, "storeys": 3, "tiles": "red", "name": "THE DAILY GRUNT", "shape": "plain", "garden": 0.0}],
 	["Clover", Vector2(66.51, -337.79), 176.3, {"hand": 1, "style": "shop", "seed": 7, "trade": "general", "bays": 2, "deep": 2, "bay": 2.5, "storeys": 2, "name": "CLOVER DUMPLINGS", "shape": "plain", "garden": 0.0}],
-	["GateHats", Vector2(113.84, -344.23), 11.4, {"style": "shop", "seed": 14, "trade": "hats", "bays": 3, "deep": 2, "bay": 2.4, "storeys": 2, "tiles": "red", "name": "HATS FOR ANY HEAD", "shape": "plain", "garden": 0.0}],
+	["GateHats", Vector2(116.60, -344.76), 11.4, {"balcony_wide": 1.95, "style": "shop", "seed": 14, "trade": "hats", "bays": 3, "deep": 2, "bay": 2.4, "storeys": 2, "tiles": "red", "name": "HATS FOR ANY HEAD", "shape": "plain", "garden": 0.0}],
 	["WeedShop", Vector2(104.25, -342.81), 2.7, {"style": "shop", "seed": 17, "trade": "weed", "bays": 4, "deep": 2, "bay": 2.4, "storeys": 3, "tiles": "green", "name": "HIGH STREET", "shape": "plain", "garden": 0.0}],
 	# the market square
-	["TipsyGoat", Vector2(87.23, -355.93), 2.5, {"style": "teahouse", "honey_eaves": 0.6, "seed": 5, "trade": "booze", "bays": 4, "deep": 2, "bay": 2.4, "storeys": 3, "tiles": "red", "name": "THE TIPSY GOAT", "shape": "plain", "garden": 0.0}],
+	["TipsyGoat", Vector2(87.23, -355.93), 2.5, {"balcony_wide": 1.8, "style": "teahouse", "honey_eaves": 0.6, "seed": 5, "trade": "booze", "bays": 4, "deep": 2, "bay": 2.4, "storeys": 3, "tiles": "red", "name": "THE TIPSY GOAT", "shape": "plain", "garden": 0.0}],
 	["BellShop", Vector2(76.08, -355.45), 2.5, {"style": "shop", "seed": 26, "trade": "general", "bays": 3, "deep": 2, "bay": 2.4, "storeys": 2, "name": "BELL CHIME TRADERS", "shape": "plain", "garden": 0.0}],
 	# Paper Street
 	["BootsPants", Vector2(110.95, -376.47), 304.8, {"style": "teahouse", "seed": 37, "trade": "", "bays": 4, "deep": 2, "bay": 2.5, "storeys": 2, "tiles": "red", "name": "BOOTS & PANTS", "shape": "plain", "garden": 0.0}],
@@ -63,6 +63,16 @@ const HOUSES := [
 	["DrySpring", Vector2(43.86, -405.46), 3.9, {"style": "teahouse", "seed": 94, "trade": "tea", "bays": 3, "deep": 2, "bay": 2.4, "storeys": 2, "tiles": "green", "name": "THE DRY SPRING", "shape": "plain", "garden": 0.0}],
 	["SpringHouse5", Vector2(32.79, -390.29), 195.0, {"style": "house", "seed": 95, "bays": 3, "deep": 2, "bay": 2.3, "storeys": 1, "shape": "plain", "garden": 0.0}],
 ]
+## Upstairs, from balcony to balcony (city_over.gd): [name, house, floor, which side of it (0 front 1 right 2 back 3 left), how far along, the other house, floor, side, how far along, kind, how much it sags or which one]
+const OVER := [
+	["DancingBridge", "TipsyGoat", 2, 0, 2.4, "Snowdrop", 2, 0, 0.2, "rope", 1.45],
+	["GateBridge", "FirstRound", 1, 0, 0.0, "GateHats", 1, 0, 0.0, "covered", 4],
+	["AlleyBridge", "FirstRound", 1, 1, 0.0, "HoneyBuns", 1, 3, 0.0, "arched", 7],
+	["BunBridge", "HoneyBuns", 1, 1, 0.0, "Snowdrop", 1, 3, 0.0, "arched", 8],
+	["WoolBridge", "Snowdrop", 1, 1, 0.0, "WarmWool", 1, 3, 0.0, "boards", 9],
+]
+const BACK_DOOR := 4.0      # out the back of THE TIPSY GOAT, one floor up: how far along
+const BACK_WAY := [Vector3(83.0, 53.34, -363.9), Vector3(82.7, 53.55, -368.0), Vector3(82.5, 53.6, -372.0), Vector3(82.7, 53.65, -375.0)]      # and from there to Paper Street
 ## What isn't on a street: the same, and how high its ground floor is.
 const BIG := [
 	["TempleHall", Vector2(-38.4, -340.4), 90.0, {"style": "temple", "shape": "plain", "seed": 7, "bays": 7, "deep": 3, "bay": 2.5, "high": 3.7, "storeys": 2, "roof": "hip_gable", "tiles": "gold", "base": 1.3, "rich": 1.0, "lit": 0.9, "garden": 0.0, "name": "HALL OF THE FIRST SIP"}, LAND.TEMPLE],
@@ -122,9 +132,18 @@ static func plots() -> Array:
 	return out
 
 
+## Where a house leaves its rails open, for what goes over from there.
+static func gaps(house_: String) -> Dictionary:
+	var out := {}
+	for q in OVER + [["", "TipsyGoat", 1, 2, BACK_DOOR, "", 0, 0, 0.0, "", 0]]:
+		for e in [[q[1], q[2], q[3], q[4]], [q[5], q[6], q[7], q[8]]]: if e[0] == house_: out.get_or_add("0:%d" % e[1], []).append([e[2], e[3] - 1.0, e[3] + 1.0])
+	return out
+
+
 static func house(h: Array, ground: Callable) -> Node3D:
 	var o: Dictionary = h[3].duplicate(true); o["place"] = PLACE; o["pieces"] = {"path": "none"}.merged(o.get("pieces", {}), true); var at: Vector2 = h[1]; var turn := deg_to_rad(h[2]); var p := MAKER.roll(o); var span: Vector2 = load("res://scripts/world/jade_town.gd")._span(MAKER.plot(p), at, turn, ground)
 	var y: float = h[4] + 0.04 if h.size() > 4 else level(h) + 0.06
+	var open := gaps(h[0]); if not open.is_empty(): o["gaps"] = open
 	if y - span.x > 0.1: o["legs"] = maxf(p.get("legs", 0.0), p.base + y - span.x + 0.4)
 	var b: Node3D = MAKER.make(o); b.name = h[0]; b.position = Vector3(at.x, y, at.y); b.rotation.y = turn; return b
 
@@ -180,7 +199,7 @@ static func steps(parent: Node3D, ground: Callable, made: Dictionary) -> Array:
 	out.append(["Square", func(): PAVING.square(streets, PackedVector2Array(SQUARE), ground, {"name": "MarketSquare", "seed": 4, "stones": "comb", "size": 1.0, "rings": [3.3, 6.0], "ring": FOUNTAIN, "place": SWEPT, "missing": 0.01})])
 	out.append(["TempleCourt", func(): PAVING.square(streets, PackedVector2Array([Vector2(-31.4, -349.6), Vector2(-24.4, -349.6), Vector2(-24.4, -331.6), Vector2(-31.4, -331.6)]), ground, {"name": "TempleCourt", "seed": 6, "stones": "slabs", "size": 0.9, "amber": 0.08, "place": SWEPT})])
 	out.append(["Wall", func(): made["Wall"] = RAMPART.put(parent, WALL, {"high": 6.2, "wide": 3.2, "closed": false, "seed": 6, "bed": ground, "towers": [0, 1, 5], "gates": [{"at": EAST_GATE, "wide": 5.0, "rise": 1.4, "name": "THREE LANTERN CITY", "hall": {"style": "teahouse", "seed": 3, "bays": 5, "deep": 2, "storeys": 2, "tiles": "red", "rich": 0.8, "lit": 1.0}}], "stairs": [{"at": Vector2(100.0, -312.8), "way": 1}], "place": PLACE, "flags": 9.0})])
-	out.append(["PaperWall", func(): made["PaperWall"] = RETAIN.put(parent, PAPER_WALL, ground, {"name": "PaperWall", "seed": 2, "lamps": 7.0, "place": PLACE})])
+	out.append(["PaperWall", func(): made["PaperWall"] = RETAIN.put(parent, PAPER_WALL, ground, {"name": "PaperWall", "seed": 2, "lamps": 7.0, "place": PLACE, "gaps": [[8.4, 22.2]]})])                       # (the inn's balcony hangs over it there, with a rail of its own)
 	# the stairs up to the park go between two walls of the same make
 	out.append(["StairWalls", func():
 		var both := Node3D.new(); both.name = "StairWalls"; parent.add_child(both); made["StairWalls"] = both; var up := beside(LAND.STEPS, 2.55); var down := beside(LAND.STEPS, -2.55); down.reverse()

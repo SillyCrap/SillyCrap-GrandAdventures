@@ -58,8 +58,8 @@ func _building(n: Node3D, name: String, floors := 0) -> void:
 		if out == "" and up > 0 and p.balcony:                       # from where the stairs came out
 			var there := "balcony_%d" % up; var inside := "landing_%d" % up
 			if spots.has(there) and spots.has(inside) and up == p.storeys - 1:
-				var here := who.position; var first := Vector3(here.x, here.y, 0) if p.sides == 0 else here * Vector3(0.45, 1, 0.45); var via := Vector3(0, here.y, 0)
-				if p.sides == 0: via = Vector3(spots[inside].x if absf(spots[inside].z) > absf(spots[inside].x) * 0.8 else 0.0, here.y, 0)
+				var here := who.position; var past := -signf(here.z) * 0.35; var first := Vector3(here.x, here.y, past) if p.sides == 0 else here * Vector3(0.45, 1, 0.45); var via := Vector3(0, here.y, 0)
+				if p.sides == 0: via = Vector3(spots[inside].x if absf(spots[inside].z) > absf(spots[inside].x) * 0.8 else 0.0, here.y, past)          # (round the rail they came up behind)
 				_note(name + ": out on to the balcony", await _walk(PackedVector3Array([here, first, via, spots[inside], spots[there]])))
 	if spots.has("stairs") and spots.has("stairs_top"):
 		var top: Vector3 = spots.stairs_top

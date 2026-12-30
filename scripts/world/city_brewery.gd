@@ -14,6 +14,9 @@ const SWEPT := {"snow": 0.12}
 ## The flume's floor, from the vat down to over the fountain: off the edge of the cliff, over the river north of the stone bridge, over the foot of Paper Street, past the bell shop.
 const RUN := [Vector3(31.4, 62.92, -364.0), Vector3(31.8, 61.95, -359.8), Vector3(35.0, 60.7, -355.2), Vector3(41.4, 59.3, -352.2), Vector3(50.0, 57.7, -350.8), Vector3(59.0, 55.9, -350.0), Vector3(66.0, 54.3, -349.6), Vector3(72.4, 52.8, -348.5), Vector3(76.3, 51.75, -346.7)]
 const DECK := Vector3(31.4, 62.84, -365.9)        # the middle of what you get in from
+const CHAIN := Vector3(27.9, 55.95, -356.6)       # the barrel chain: how the barrels get up the cliff to the vat, and so do you; who stays in goes over the top and into the flume
+const CHAIN_INTO := Vector3(33.45, 61.55, -357.45)
+const TREAD := Vector3(23.4, 57.15, -357.75)      # the wheel the rat runs in
 const POOL := 2.5                                 # the fountain: its corners, inside
 
 
@@ -31,12 +34,23 @@ static func steps(parent: Node3D, ground: Callable, made: Dictionary) -> Array:
 	return [
 		["HoneyFlume", func(): made["HoneyFlume"] = FLUME.put(parent, RUN, ground, {"name": "HoneyFlume", "seed": 3, "last": 2.6, "pool": ground.call(TOWN.FOUNTAIN.x, TOWN.FOUNTAIN.y) + 0.41, "place": PLACE, "keep": _clear})],
 		["HeadWorks", func(): made["HeadWorks"] = _head(parent, ground)],
+		["BarrelChain", func(): var it: Node3D = load("res://scripts/props/barrel_chain.gd").new(); parent.add_child(it); it.build(CHAIN, 62.0 - CHAIN.y, CHAIN_INTO, {"tread": TREAD - CHAIN, "ground": ground, "place": PLACE}); _splash_board(parent); made["BarrelChain"] = it],
 		["BrewFountain", func(): made["BrewFountain"] = _fountain(parent, ground)],
 	]
 
 
 static func _own(parent: Node3D, key: String, draw: Callable, at: Vector3, turn: float, called: String, place, far := 90.0) -> Node3D:
 	var n := MAKER.own(key, {"style": "dock", "place": place, "seed": 7}, draw, far); n.name = called; n.position = at; n.rotation.y = turn; parent.add_child(n); return n
+
+
+## Beside the flume, on the far side from the chain: a board for whoever's thrown a bit too well.
+static func _splash_board(parent: Node3D) -> void:
+	var n := _own(parent, "flume splash board", func(s, _r, _look, _p):
+		s.floor_y = -60.0; s.storey = 100.0
+		for k in 5: s.another(); s.beam(Vector3(0.10 + k * 0.05, 0.62 + k * 0.27, -1.25), Vector3(0.10 + k * 0.05, 0.62 + k * 0.27, 1.25), 0.06, 0.25, ["wood", "floor", "bark"][k % 3])
+		for z: float in [-1.0, 0.0, 1.0]: s.beam(Vector3(0.10, 0.10, z), Vector3(0.42, 1.92, z), 0.10, 0.11, "bark")
+		s.solid(Vector3(0.14, 1.5, 2.5), Vector3(0.26, 1.2, 0)), Vector3(34.02, 61.30, -357.74), 0.61, "SplashBoard", PLACE)
+	_says(n, "GOOD THROW", Vector3(0.02, 1.32, 0), -PI * 0.5, 0.0040)
 
 
 ## The top end: a deck on the edge of the upper town, three steps up, with the vat on it. There's always honey running out of the vat, so there's always honey in the flume.

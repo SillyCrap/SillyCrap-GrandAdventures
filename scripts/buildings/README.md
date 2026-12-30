@@ -43,7 +43,7 @@ Everything an order can say is listed at the top of `building_maker.gd`.
 A brewery, or a honey shop that's done well: `"honey_eaves": 0.8` (0 to 1): honey over the edges of its roofs, in strings, with no snow where it comes down. The lowest ones drip on the street.
 
 A balcony somebody should be able to walk on to from outside: `"gaps": {"0:3": [[2, -1.1, 1.1], 1]}`, by part and floor (`"0:3"`: the only part, three floors up). Each is a side of the house (0 front, 1 its +x,
-2 back, 3 its -x) for a gap in the middle of the rail, or `[side, from, to]` in metres along it. `"balcony_wide": 1.7` makes room to walk past the posts. Stairs up the back come down on the side `"hand"` says (1 its +x, -1 its -x): on a slope take the higher one, and `"stair_foot": -0.5` lets them go on down to ground that's lower than the house. `"bare_decks": [3]` leaves the little roof under that balcony off, when there's a hillside or another house right behind it
+2 back, 3 its -x) for a gap in the middle of the rail, or `[side, from, to]` in metres along it. `"balcony_wide": 1.7` makes room to walk past the posts (Larry's box doesn't turn with him: 1.7 will do for a house that's square to the map, one that stands at 20 degrees or more needs 2.0). Stairs up the back come down on the side `"hand"` says (1 its +x, -1 its -x): on a slope take the higher one, and `"stair_foot": -0.5` lets them go on down to ground that's lower than the house. `"bare_decks": [3]` leaves the little roof under that balcony off, when there's a hillside or another house right behind it
 (the houses on the cliff in `scripts/world/city_town.gd`, `HUNG`).
 
 `plot(plan)` says how much ground one needs, and `bore(plan)` what has to be dug out of the hill for a cliff house.

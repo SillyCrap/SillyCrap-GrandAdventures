@@ -2,7 +2,7 @@ extends "res://tests/farm_terraces_qa.gd"
 ## Three Lantern City in the whole game (docs/three-lantern-city.md): in by the East Gate and out by the west one, every street and stair there and back, over both bridges; out to the pirates, to
 ## Cheeks's camp and to the monks; in at the doors of what's open; everybody who lives there on their feet; the two tea fires; Fengxi's corner under the wall; and no hole or step round the edge.
 ## Whether what's baked is what's written is looked at first: if it isn't, run what it says.
-## -- part=ways|more|doors|edge|rest|fun|life|high|pool|lift     and with ways or doors: only=spring,Pies walks only what's called that
+## -- part=ways|more|doors|edge|rest|fun|life|high|pool|lift|over|chain     and with ways or doors: only=spring,Pies walks only what's called that
 var city; var TOWN; var only := PackedStringArray()
 
 ## (it's all walked, unless somebody's asked for a few)
@@ -41,6 +41,8 @@ func run() -> void:
 	if part in ["all", "high"]: await high_up()
 	if part in ["all", "pool"]: await pool()
 	if part in ["all", "lift"]: await lift()
+	if part in ["all", "over"]: await over()
+	if part in ["all", "chain"]: await chain()
 	print("THREE LANTERN CITY %s: %d looked at, %d bad" % ["PASS" if bad == 0 else "FAIL", done, bad]); quit(1 if bad else 0)
 
 ## Along a street, on whatever's underfoot there: paving, a bridge, a step.
@@ -246,3 +248,47 @@ func rest() -> void:
 		var p: Vector3 = n.global_position; if not LAND.covers(p.x, p.z): continue
 		odd.append("%s %s (%.1f over the ground)" % [lv.get_path_to(n), p.snappedf(0.1), p.y - LAND.ground_y(p.x, p.z)])
 	for o in odd: print("     also here: ", o)
+
+## Upstairs: from the street into THE TIPSY GOAT, up to the top, over the square, down through SNOWDROP NOODLES and along the balconies to the gate. (And the back way out, onto Paper Street.)
+func over() -> void:
+	for q in TOWN.OVER: check(city.made.has(q[0]), "a bridge: %s" % q[0])
+	check(city.made.has("BackDoor") and city.made.has("Dancers"), "the back door and the dancers"); if not city.made.has("DancingBridge"): return
+	var over_ := func(n: String, back := false) -> Array: var e: PackedVector3Array = city.made[n].get_meta("ends"); return [0.9, 0.5, 0.1].map(func(u): return e[0].lerp(e[1], u)) if back else [0.1, 0.5, 0.9].map(func(u): return e[0].lerp(e[1], u))
+	# round the balconies, down the middle of them: x and z are -1 to 1, or how many metres along if there's a second number
+	var deck := func(n: String, floor_: int, stops: Array) -> Array:
+		var b: Node3D = city.made[n]; var l: Dictionary = b.get_meta("levels").filter(func(q): return q.floor == floor_ and q.part == 0)[0]; var wide: float = b.get_meta("order").balcony_wide; var room := Vector2(l.half.x, l.half.y) - Vector2.ONE * (wide * 0.5 + 0.02)
+		return stops.map(func(q): return b.global_transform * (l.at * Vector3(room.x * q[0] if absf(q[0]) == 1.0 else q[0], 0.0, room.y * q[1] if absf(q[1]) == 1.0 else q[1])))
+	var inside := func(n: String, points: Array) -> Array: return points.map(func(v): return city.made[n].global_transform * v)
+	if city.made.get("Brawler"): city.made.Brawler._t = INF                     # (nobody comes flying out of that door for now, and no boots from over it)
+	if city.made.get("BalconyBand"): city.made.BalconyBand._left = 1 << 30
+	var apart := func(who) -> void: var them = main.larry if who == main.stiffles else main.stiffles; them.global_position = Vector3(97.0, floor_at(Vector3(97.0, 49.2, -342.0), 2.0, 3.0) + 0.1, -342.0)      # (or one starts where the other one's standing)
+	var goat: Node3D = city.made.TipsyGoat; var rope = city.made.DancingBridge; var up: Array = Array(goat.get_meta("route")); var ropes := []; for i in 9: ropes.append(rope.point((i + 0.5) / 9.0))
+	up[0].y = goat.to_local(Vector3(0, floor_at(goat.global_transform * up[0], 1.8, 3.0), 0)).y; up.insert(6, Vector3(3.80, up[5].y, -0.6)); up.insert(7, Vector3(3.70, up[5].y, 0.35))                 # (right to the top of the stairs before he turns)
+	var down: Array = Array(city.made.Snowdrop.get_meta("route")).slice(5); down.reverse()
+	var way: Array = inside.call("TipsyGoat", up) + deck.call("TipsyGoat", 2, [[-1.0, 0.98], [-1.0, 1.0], [2.4, 1.0]]) + ropes + deck.call("Snowdrop", 2, [[0.2, 1.0], [-1.0, 1.0], [-1.0, 1.08]]) + inside.call("Snowdrop", down.slice(0, 3))
+	var dancers: Array = city.made.Dancers; var times := func() -> int: return dancers.map(func(d): return d.led_times).reduce(func(x, y): return x + y)
+	for who in [main.stiffles, main.larry] if only.is_empty() or "square" in only else []:
+		var was: int = times.call(); apart.call(who); await both(who, "%s up through the inn, over the square and down through the noodles" % who.char_name, way); var many: int = times.call() - was; check(many >= 3, "and three dancers fall in behind (%d)" % many)
+	if only.is_empty() or "square" in only: for i in 60 * 14: await physics_frame
+	for d in dancers: check(absf(d.at - d.place) < 0.3 and d.led == null, "%s is back where they were" % d.char_name)
+	var east: Array = deck.call("Snowdrop", 1, [[1.0, -1.16], [1.0, 1.0], [-1.0, 1.0], [-1.0, 0.0]]) + over_.call("BunBridge", true) + deck.call("HoneyBuns", 1, [[1.0, 0.0], [1.0, 1.0], [-1.0, 1.0], [-1.0, 0.0]]) + over_.call("AlleyBridge", true) + deck.call("FirstRound", 1, [[1.0, 0.0], [1.0, 1.0], [0.0, 1.0]]) + over_.call("GateBridge") + deck.call("GateHats", 1, [[0.0, 1.0], [1.0, 1.0], [1.0, -1.0], [0.0, -1.0]])
+	for who in [main.stiffles, main.larry] if only.is_empty() or "gate" in only else []: apart.call(who); await both(who, "%s along the balconies to the gate" % who.char_name, east)
+	for who in [main.stiffles, main.larry] if only.is_empty() or "wool" in only else []: apart.call(who); await both(who, "%s from the noodles to the wool" % who.char_name, deck.call("Snowdrop", 1, [[1.0, -1.16], [1.0, 0.0]]) + over_.call("WoolBridge") + deck.call("WarmWool", 1, [[-1.0, 0.0], [-1.0, -1.0], [0.0, -1.0]]))
+	for who in [main.stiffles, main.larry] if only.is_empty() or "back" in only else []: apart.call(who); await both(who, "%s out the back of the inn, onto Paper Street" % who.char_name, deck.call("TipsyGoat", 1, [[1.0, -0.6], [1.0, -1.0], [-TOWN.BACK_DOOR, -1.0]]) + over_.call("BackDoor") + on(TOWN.BACK_WAY))
+
+## The barrel chain: get in at the bottom, get out at the top. Or don't.
+func chain() -> void:
+	var it = city.made.get("BarrelChain"); check(it != null and city.made.get("Treader") != null, "the barrel chain, and somebody to turn it"); if it == null: return
+	var flume = city.made.HoneyFlume; var near := on([it.global_position + Vector3(0, 0, 6.0)]); var pool: Vector2 = TOWN.FOUNTAIN
+	for who in [main.stiffles, main.larry]:
+		for stay in [false, true]:
+			who.controlled = true; who.forced = {"move": Vector3.ZERO}; who.velocity = Vector3.ZERO; who.global_position = near[0] + Vector3.UP * 0.4; for i in 30: await physics_frame
+			for i in 60 * 30: await physics_frame; if not it.going and it._t > 3.9: break
+			var in_: String = await walk(who, near + [it.to_global(Vector3(0, 0, 3.2)), it.to_global(Vector3(0, 0, 1.6)), it.to_global(Vector3.ZERO)]); check(in_ == "", "%s gets into a barrel %s" % [who.char_name, in_]); who.forced = {"move": Vector3.ZERO}
+			var was: int = flume.slid; var flung: int = it.flung; var top := false; var high := -INF
+			for i in 60 * 40:
+				await physics_frame; var q: Vector3 = it.to_local(who.global_position); high = maxf(high, q.y); if not stay and not it.going and q.y > it.rise - 0.2: top = true; break
+				if stay and flume.slid > was: break
+			if not stay: check(top, "and is up on the cliff (%.1f m)" % high); var out: String = await walk(who, [it.to_global(Vector3(-1.5, it.rise, 0)), it.to_global(Vector3(-3.7, it.rise, 0)), it.to_global(Vector3(-3.7, it.rise, -3.0))] + on([Vector3(24.2, 62.0, -364.2)])); check(out == "", "and gets out %s" % out); continue
+			check(it.flung == flung + 1, "stays in, and goes over the top (%.1f m)" % high); check(flume.slid == was + 1, "into the honey, and all the way down"); for i in 90: await physics_frame
+			var p: Vector3 = who.global_position; check(Vector2(p.x, p.z).distance_to(pool) < 4.5, "to the fountain (%s)" % p.snappedf(0.1))

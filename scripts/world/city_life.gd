@@ -16,7 +16,7 @@ const PLACE := TOWN.PLACE
 
 
 static func build(folk, city: Node3D, add: Callable) -> void:
-	_regulars(folk, city, add); _band(folk, city, add); _cats(folk, city, add); _barrel(folk, city, add); _washers(folk, city, add); _brawl(folk, city, add)
+	_regulars(folk, city, add); _band(folk, city, add); _cats(folk, city, add); _barrel(folk, city, add); _washers(folk, city, add); _brawl(folk, city, add); _dancers(folk, city, add); _treader(folk, city, add)
 
 
 ## Something they own, that isn't a house.
@@ -380,3 +380,95 @@ class BarrelHill extends Node3D:
 		if phase == 0 and v > 0.0: _said = 0
 		var way := (at(d + 0.4) - at(d - 0.4)).normalized() if not man.puppet else Vector3(sin(man.facing), 0, cos(man.facing)); _turn += speed / R * dt; var across := Vector3.UP.cross(way).normalized()
 		barrel.global_transform = Transform3D(Basis(across, way.cross(across).normalized(), way) * Basis(Vector3.RIGHT, _turn), p + Vector3.UP * (R + 0.03))
+
+
+# ------------------------------------------------------------------------------------------- no dancing on the bridge
+
+## Three of them on the rope bridge over the square, to whatever the balcony band's playing. They press themselves to the ropes to let you by. And whoever they've let by is leading.
+static func _dancers(folk, city: Node3D, add: Callable) -> void:
+	var bridge = city.made.get("DancingBridge"); if bridge == null: return
+	var mates := []; var long: float = Vector2(bridge.b.x - bridge.a.x, bridge.b.z - bridge.a.z).length(); city.made["Dancers"] = mates
+	for q in [["The First Dancer", "ram", 1.08, "ram", 0.90, ["It says NO dancing. Singular. We're doing three.", "It's a perfectly safe bridge. It's the dancing that isn't safe.", "Left, right, left, hop. If you can't hop, fall. It's the same step."]],
+			["The Second Dancer", "goat", 1.02, "ram", 1.20, ["I don't know the dance. I don't know these two either.", "Don't look down. ...I looked down. Why did I say it.", "We've been on our way home since Tuesday."]],
+			["The Third Dancer", "badger", 1.00, "gomez", 0.94, ["I only came up to tell them to stop.", "You've got four legs! You'd be GOOD at this!", "If the band stops, we have to talk to each other. Pray for the band."]]]:
+		var d := Dancer.new(); d.bridge = bridge; d.long = long; d.place = long * (0.34 + 0.16 * mates.size()); d.at = d.place; d.mates = mates; d.beat = mates.size() * 0.7; d.band = city.made.get("BalconyBand")
+		add.call(folk, d, q[0], q[1], q[2], d.spot(), q[3], q[4], 0.0, q[5]); mates.append(d)
+		var mug := _own(d.model_root, "one cup", _cup, 30.0); mug.position = Vector3(0.16, d.height * 0.60, 0.30)
+
+
+class Dancer extends Fixed:
+	const LEAD := ["New leader! Follow the behind!", "They're leading! Where are we going? Don't care!", "Hold on to the one in front! No, not THERE.", "This is a conga now. You did this."]
+	const DONE := ["...That's as far as it goes. It's a bridge.", "Best one yet. Same again?", "They always leave at the good part."]
+	const HUSH := ["Who stopped? Who STOPPED?", "Is that it? Was that the end? You can never tell.", "Now I can hear my knees."]
+	const SQUEEZE := ["Mind the edge. It's mostly edge.", "Breathe in!", "Room for one more! There isn't, but come on!"]
+	var bridge; var band; var mates := []; var long := 20.0; var place := 10.0; var at := 10.0; var side := 0.0; var beat := 0.0; var led: Node3D = null; var led_times := 0
+	var _way := 1.0; var _gap := {}; var _quiet := false; var _on := []; var _scan := 0.0; var _hop := 0.0; var _told := {}
+
+	func spot() -> Vector3:
+		var way := Vector3(bridge.b.x - bridge.a.x, 0, bridge.b.z - bridge.a.z) / long; var p: Vector3 = bridge.to_global(bridge.point(clampf(at / long, 0.0, 1.0))); return p + Vector3(way.z, 0, -way.x) * side + Vector3.UP * (_hop - 0.05)
+
+	## Where on it somebody is: how far along, and how far off the middle. (INF, 0) if they aren't.
+	func _where_on(p: Node3D) -> Vector2:
+		var q: Vector3 = bridge.to_local(p.global_position) - bridge.a; var way := Vector2(bridge.b.x - bridge.a.x, bridge.b.z - bridge.a.z) / long; var s := Vector2(q.x, q.z).dot(way); var x := Vector2(q.x, q.z).dot(Vector2(way.y, -way.x))
+		if s < 0.2 or s > long - 0.2 or absf(x) > 1.2 or absf(p.global_position.y - bridge.to_global(bridge.point(s / long)).y) > 1.8: return Vector2(INF, 0.0)
+		return Vector2(s, x)
+
+	func _tell(some: Array, wait := 9.0) -> void:
+		if clock < _told.get(some[0], 0.0) or speech.speaking(): return
+		_told[some[0]] = clock + wait; say(some.pick_random())
+
+	func _where(dt: float) -> Vector3:
+		_scan -= dt; if _scan <= 0.0: _scan = 0.1; _on = get_tree().get_nodes_in_group("pet").filter(func(p): return _where_on(p).x != INF)
+		var hush: bool = band != null and is_instance_valid(band) and band._hush > 0.0; if hush != _quiet: _quiet = hush; if hush and self == mates[0]: _tell(HUSH, 30.0); load(ANIME).emote(self, "sweat", 1.4)
+		var near := INF; var by := 0.0; var gone := led != null and not _on.has(led)
+		for p in _on:
+			if not is_instance_valid(p): continue
+			var q := _where_on(p); if q.x == INF: continue
+			var gap := q.x - at; if absf(gap) < absf(near): near = gap; by = q.y
+			if _gap.has(p) and led == null and signf(gap) != signf(_gap[p]) and absf(gap) < 1.6: led = p; _way = signf(gap); led_times += 1; if self == mates[0] or mates.all(func(m): return m == self or m.led == null): _tell(LEAD)
+			_gap[p] = gap
+			if led == p and gap * _way < 0.45: led = null
+		if gone or led != null and not is_instance_valid(led): led = null; _gap.clear(); if self == mates[1]: _tell(DONE, 14.0)
+		var to := place; var fast := 1.7
+		if led != null:
+			var s := _where_on(led).x; var ahead := 0; for m in mates: if m != self and m.led == led and absf(s - m.at) < absf(s - at): ahead += 1
+			to = clampf(s - _way * (1.25 + 1.1 * ahead), 0.9, long - 0.9); fast = 7.0
+		var was := at; at = move_toward(at, to, fast * dt); var going := absf(at - was) / maxf(dt, 0.0001)
+		beat += dt * (3.7 if not _quiet else 0.0); var swing := sin(beat * PI * 0.5) * 0.26
+		if absf(near) < 2.4 and led == null: swing = (-signf(by) if absf(by) > 0.12 else (1.0 if side >= 0.0 else -1.0)) * 0.70; _tell(SQUEEZE)
+		side = move_toward(side, swing, dt * (3.4 if absf(swing) > 0.5 else 1.4)); _hop = absf(sin(beat * PI)) * 0.15 if not _quiet else 0.0; pace = maxf(going, 0.9 if not _quiet else 0.0)
+		if not _quiet and led == null and fmod(beat, 8.0) < dt * 3.7: squash = 0.24; if clock > act_until: play_act()
+		return spot()
+
+	func _look() -> float:
+		var along: float = atan2(bridge.b.x - bridge.a.x, bridge.b.z - bridge.a.z)
+		if led != null: return along if _way > 0.0 else along + PI
+		return along + PI * 0.5 + sin(beat * PI * 0.25) * 1.3 + (PI if mates.find(self) % 2 else 0.0)
+
+
+# ------------------------------------------------------------------------------------------- what makes the barrels go round
+
+static func _treader(folk, city: Node3D, add: Callable) -> void:
+	var chain = city.made.get("BarrelChain"); if chain == null: return
+	var t := Treader.new(); t.chain = chain; city.made["Treader"] = t
+	add.call(folk, t, "The Other Half of the Machine", "rat", 0.94, chain.wheel_floor(), "rat", 1.02, PI * 0.5, ["I've walked to the coast and back in this. That's what they tell me.", "Barrels don't thank you. Barrels don't talk either. I like barrels.", "They said there'd be cheese. There's a PICTURE of cheese.", "I could stop whenever I like. I stop every seven metres. Doctor's orders."])
+
+
+class Treader extends Fixed:
+	const RIDERS := ["That's no barrel! ...That's no barrel, is it?", "Oh good. A heavy one.", "GET OUT AT THE TOP! Nobody gets out at the top.", "I felt that. What do you EAT?"]
+	const TIPPED := ["There they go.", "And that's why there's a sign.", "I heard a splat. Was there a splat?"]
+	const STUCK := ["Get out from under there! That's a MACHINE!", "I'm not lifting it while you're standing in it. Again."]
+	var chain; var _was_going := false; var _flung := 0; var _told := 0.0; var _held := false
+
+	func _tell(some: Array, wait := 8.0) -> void: if clock >= _told and not speech.speaking(): _told = clock + wait; say(some.pick_random())
+
+	func _where(_dt: float) -> Vector3:
+		if chain.going != _was_going:
+			_was_going = chain.going; if not chain.going: load(ANIME).emote(self, "sweat", 1.6); squash = -0.14
+			elif chain._near.any(func(p): return is_instance_valid(p) and chain.tubs.any(func(t): return chain._aboard(t[0], p))): _tell(RIDERS)
+		if chain.flung != _flung: _flung = chain.flung; _tell(TIPPED, 4.0)
+		if chain.held != _held: _held = chain.held; if _held: _tell(STUCK); load(ANIME).emote(self, "anger", 1.2)
+		pace = chain.fast * 2.6 if chain.going and not chain.held else 0.0; pose = "idle" if pace > 0.1 else "crouch"
+		return chain.wheel_floor() + Vector3.UP * 0.02
+
+	func _look() -> float: return PI * 0.5 + chain.global_rotation.y

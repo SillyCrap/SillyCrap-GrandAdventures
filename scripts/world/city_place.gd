@@ -10,7 +10,7 @@ extends Node3D
 
 const LAND := preload("res://scripts/world/city_land.gd")
 const TOWN := preload("res://scripts/world/city_town.gd")
-const DRESSING := ["res://scripts/world/city_yard.gd", "res://scripts/world/city_brewery.gd", "res://scripts/world/city_sights.gd"]      # what goes on, over and between the houses, once they stand
+const DRESSING := ["res://scripts/world/city_over.gd", "res://scripts/world/city_yard.gd", "res://scripts/world/city_brewery.gd", "res://scripts/world/city_sights.gd"]      # what goes on, over and between the houses, once they stand
 const SITE := "three_lantern_city"
 const HERE := Rect2(-92, -492, 252, 182)       # the town and the forest over it
 const ARRIVAL := Vector2(121.0, -337.2)        # just inside the East Gate

@@ -105,7 +105,7 @@ static func bare() -> Array:
 		for i in q[0].size() - 1:
 			for k in 4: out.append([Vector2(q[0][i].x, q[0][i].z).lerp(Vector2(q[0][i + 1].x, q[0][i + 1].z), k / 4.0), q[1]])
 	for way in small_ways(): for q: Vector3 in way[0]: out.append([Vector2(q.x, q.z), way[1] * 3.4])
-	out.append([Vector2(62.0, -415.6), 5.0]); out.append([Vector2(78.0, -389.6), 6.5])
+	out.append([Vector2(62.0, -415.6), 5.0]); out.append([Vector2(78.0, -389.6), 6.5]); for q in [[Vector2(27.9, -356.6), 5.4], [Vector2(28.0, -351.8), 3.2], [Vector2(23.4, -357.8), 3.4], [Vector2(24.0, -361.6), 3.4]]: out.append(q)      # (and the barrel chain)
 	return out + load("res://scripts/world/city_town.gd").plots()
 
 
@@ -176,7 +176,7 @@ static func _streets(land_, _f: Dictionary) -> void:
 ## [[line, half as wide], ...]
 static func small_ways() -> Array:
 	var high: Array = load("res://scripts/world/city_sights.gd").TO_HIGH; var lift_: Array = load("res://scripts/world/city_sights.gd").TO_LIFT
-	return [[load("res://scripts/world/city_yard.gd").ALLEY, 1.6], [lift_[0], 1.0], [lift_[1], 1.2], [high[0], 1.2], [high[1] + [Vector3(42.0, 61.9, -378.0), Vector3(45.6, 61.9, -377.0)], 1.8]]
+	return [[load("res://scripts/world/city_yard.gd").ALLEY, 1.6], [lift_[0], 1.0], [lift_[1], 1.2], [high[0], 1.2], [high[1] + [Vector3(42.0, 61.9, -378.0), Vector3(45.6, 61.9, -377.0)], 1.8], [load("res://scripts/world/city_town.gd").BACK_WAY, 1.0]]
 
 
 

@@ -14,6 +14,7 @@ class_name BuildingMaker
 ##   metas          "size" (Vector3), "order" (every choice made: change one and make() it again), "sockets" (named spots)
 
 const SHAPE := preload("res://scripts/buildings/shape.gd")
+const HEAD := 1.95      # what everybody can walk under
 const BAKE := preload("res://scripts/buildings/assembly_bake.gd")
 const PIECES := preload("res://scripts/buildings/pieces.gd")
 const GOODS := preload("res://scripts/buildings/goods.gd")
@@ -394,7 +395,7 @@ static func _claim(s, p: Dictionary, got: Dictionary) -> void:
 		var z0: float = front - 0.45 - p.porch; var z1: float = front + run + 0.7
 		s.take(AABB(Vector3(mid - wide * 0.5, 0, minf(z0 * face, z1 * face)), Vector3(wide, 2.1, z1 - z0)), "way")
 	if p.sides == 0 and _ways(p, 1).has(2) and p.balcony:                     # the stairs up the back
-		var up: float = p.base + p.high + 0.6; var z: float = -(D * 0.5 + p.eaves + 0.5 + 0.95 + 0.25); s.take(AABB(Vector3(minf(-1.0 * p.hand, p.hand * (1.0 + up / 0.72)), 0, z - 1.0), Vector3(2.0 + up / 0.72, up, 2.0)), "way")
+		var up: float = p.base + p.high + 0.6; var z: float = -(D * 0.5 + p.eaves + _deck(p) - DECK + 0.5 + 0.95 + 0.25); s.take(AABB(Vector3(minf(-1.0 * p.hand, p.hand * (1.0 + up / 0.72)), 0, z - 1.0), Vector3(2.0 + up / 0.72, up, 2.0)), "way")
 	if p.garden > 0.0 and not p.through:
 		var bx := _back_door(p); s.take(AABB(Vector3(bx - 0.9, 0, -front - p.garden - 1.0), Vector3(1.8, 2.0, p.garden + 1.4)), "way")
 
@@ -475,6 +476,7 @@ static func _spots(xs: Array, zs: Array, y := 0.0, turn := 0.0) -> Array:
 
 const DECK := 1.2                         # how far a balcony stands out: wide enough for Casey
 const FLIGHT := 1.55                      # and the stairs
+const SPARE := 0.20                       # and the hole they come up through is so much wider than they are (Larry's box doesn't turn with him, and a house may stand at any angle)
 
 ## Every floor of a part: its size, where it is, and the stairs up from it (none, if there's nowhere to put them).
 static func _floors(p: Dictionary, got: Dictionary) -> Array:
@@ -494,7 +496,7 @@ static func _floors(p: Dictionary, got: Dictionary) -> Array:
 					var z: float = side * (nd * 0.5 - 0.12 - wide * 0.5); var far_: float = side * (nd * 0.5 + 0.6)
 					var x0: float = dir * (top - run) + dir * 0.5; var x1: float = dir * top
 					f.stairs = {"path": PackedVector3Array([Vector3(dir * (top - run), y, z), Vector3(dir * top, f.next, z)]), "wide": wide, "dir": dir, "side": side,
-						"hole": PackedVector2Array([Vector2(x0, far_), Vector2(x1, far_), Vector2(x1, z - side * wide * 0.5), Vector2(x0, z - side * wide * 0.5)])}
+						"hole": PackedVector2Array([Vector2(x0, far_), Vector2(x1, far_), Vector2(x1, z - side * (wide * 0.5 + SPARE)), Vector2(x0, z - side * (wide * 0.5 + SPARE))])}
 			else:                                                        # round and round, for a tower
 				var wide := minf(FLIGHT - 0.2, nd * 0.5 * 0.52); var mid: float = nd * 0.5 - 0.16 - wide * 0.5; var turn: float = rise / 0.76 / mid
 				if wide > 1.1 and turn < 4.6:
@@ -564,6 +566,7 @@ static func _flight(s, p, got, r, look, f: Dictionary, k: int) -> void:
 			var q := a.lerp(b, (j + 0.55) / n); s.box(Vector3(flat.length() / n + 0.06 + (0.14 if path.size() > 2 else 0.0), 0.06, wide), q - Vector3(0, 0.05, 0), "floor", turn)
 		for e in [-1.0, 1.0]:
 			var out: Vector3 = turn.z * e * (wide * 0.5 - 0.04); s.beam(a + out - Vector3(0, 0.14, 0), b + out - Vector3(0, 0.14, 0), 0.07, 0.24, "wood")
+	if path.size() == 2: _cupboard(s, p, st, k); _keep_to(s, f)
 	if s.low: return
 	if path.size() == 2:                                                     # a rail on the open side, from where your head's level with it
 		var in_ := Vector3(0, 0, -st.side * (wide * 0.5 + 0.02)); var a := path[0].lerp(path[1], 0.12); var b := path[1]
@@ -585,6 +588,43 @@ static func _flight(s, p, got, r, look, f: Dictionary, k: int) -> void:
 			s.box(Vector3(a.distance_to(b) + 0.04, 0.07, 0.07), Vector3(0, 0.8, 0), "wood"); s.stand(Vector3(0.05, 0.8, 0.05), Vector3.ZERO, "wood")
 		s.solid(Vector3(a.distance_to(b), 0.8, 0.08), Vector3(0, 0.4, 0))
 	s.at = Transform3D.IDENTITY; s.open = true
+
+
+## Downstairs: the middle of what's left between the stairs and the front of the house.
+static func _lane(p: Dictionary, f: Dictionary) -> float: return (f.stairs.path[0].z - f.stairs.side * f.stairs.wide * 0.5 + f.d * 0.5 - p.porch - 0.12) * 0.5
+
+
+## Boarded in under the stairs, as far along as there's no room for a llama's head: otherwise that's where it gets stuck.
+static func _cupboard(s, p, st: Dictionary, k: int) -> void:
+	var a: Vector3 = st.path[0]; var b: Vector3 = st.path[1]; var rise := b.y - a.y; var run := b.x - a.x; var till := minf((HEAD + 0.26) / rise, 0.86); var in_: float = -st.side * (st.wide * 0.5 - 0.06)
+	if k == 0 and p.garden > 0.0 and p.sides == 0 and st.side < 0.0:                    # (not across the way out at the back)
+		var bx := (_back_door(p) - signf(run) * 0.95 - a.x) / run; if bx > 0.0: till = minf(till, bx)
+	var from := 0.32 / rise; if till < from + 0.1: return
+	var many := maxi(2, roundi(absf(run) * (till - from) / (0.46 if s.low else 0.23))); var wide := absf(run) * (till - from) / many
+	for i in many:
+		var u := from + (till - from) * (i + 0.5) / many; var high := rise * (u - (till - from) * 0.5 / many) - 0.18
+		if high > 0.06: s.stand(Vector3(wide - (0.0 if s.low else 0.012), high, 0.05), Vector3(a.x + run * u, a.y, a.z + in_ - signf(in_) * (0.0 if i % 2 else 0.008)), "wood")
+	var x := a.x + run * till; var top := rise * till - 0.18; s.stand(Vector3(0.05, top, st.wide - 0.1), Vector3(x, a.y, a.z), "wood")
+	if not s.low: s.stand(Vector3(0.09, top, 0.09), Vector3(x, a.y, a.z + in_), "wood"); s.egg(Vector3(x - run * 0.05, a.y + 0.92, a.z + in_ - signf(st.side) * 0.05), Vector3(0.035, 0.035, 0.035), "gold")
+	var ring := PackedVector3Array()
+	for z in [a.z - st.wide * 0.5, a.z + st.wide * 0.5]: ring.append_array([Vector3(a.x + run * from, a.y, z), Vector3(x, a.y, z), Vector3(x, a.y + top + 0.1, z)])
+	s.hull(ring)
+
+
+## What keeps you on the stairs, so you don't come up with your head under the edge of the hole: the rail, that you can lean on (and jump over), and on the other side the bit between the stairs and the wall, where
+## the wall upstairs stands further in than the one down here.
+static func _keep_to(s, f: Dictionary) -> void:
+	var st: Dictionary = f.stairs; var a: Vector3 = st.path[0]; var b: Vector3 = st.path[1]; var out: float = st.side; var half: float = st.wide * 0.5; var ring := PackedVector3Array()
+	var from := minf((HEAD + 0.05) / (b.y - a.y), 0.7)                      # (from where whoever's down there can walk under it, and it starts a bit wide, or it'd stop them instead)
+	for part in [[from, SPARE + 0.30, from + 0.16, SPARE], [from + 0.16, SPARE, 1.0, SPARE]]:
+		ring = PackedVector3Array()
+		for e in 2: for z: float in [-0.04, 0.02]: for y: float in [-0.05, 0.85]: ring.append(a.lerp(b, part[e * 2]) + Vector3(0, y, -out * (half + part[e * 2 + 1] + z)))
+		s.hull(ring)
+	var wall: float = f.d * 0.5 - 0.12; var edge: float = absf(a.z) + half
+	if wall - edge < 0.04: return
+	ring = PackedVector3Array()
+	for y: float in [a.y, b.y - 0.12]: ring.append_array([Vector3(a.x, y, out * (wall + 0.05)), Vector3(lerpf(a.x, b.x, 0.28), y, out * edge), Vector3(b.x, y, out * edge), Vector3(b.x, y, out * (wall + 0.05))])
+	s.hull(ring)
 
 
 ## What's in a room: goods on the wall, something to sit round or sleep in, a rug, a lamp. Kept clear of the stairs, the ways through and each other.
@@ -730,10 +770,10 @@ static func _one(s, p: Dictionary, got: Dictionary, r: RandomNumberGenerator) ->
 		if f.open:
 			_room(s, p, got, r, look, f, k, floors[k - 1].stairs if k > 0 else {})
 			if k == 0:
-				var mid := _door_at(p); s.go(Vector3(mid, y, d * 0.5 - p.porch + 0.9)); s.go(Vector3(mid, y, d * 0.5 - p.porch - 1.1))
+				var mid := _door_at(p); s.go(Vector3(mid, y, d * 0.5 - p.porch + 0.9)); s.go(Vector3(mid, y, _lane(p, f) if not f.stairs.is_empty() else d * 0.5 - p.porch - 1.1))
 			if not f.stairs.is_empty():
 				var st: Dictionary = f.stairs; var a: Vector3 = st.path[0]; var b: Vector3 = st.path[1]
-				s.go(Vector3(a.x - st.dir * 0.7, y, 0)); s.go(a - Vector3(st.dir * 0.7, 0, 0)); s.go(b + Vector3(st.dir * 0.7, 0, 0))
+				s.go(Vector3(a.x - st.dir * 0.7, y, _lane(p, f) if k == 0 else 0.0)); s.go(a - Vector3(st.dir * 0.7, 0, 0)); s.go(b + Vector3(st.dir * 0.7, 0, 0))
 		y += h
 		s.floor_y = y - 50.0; s.storey = 100.0
 		hole = f.stairs.get("hole", none)
@@ -753,7 +793,9 @@ static func _one(s, p: Dictionary, got: Dictionary, r: RandomNumberGenerator) ->
 				for face in 4:
 					var n: int = p.bays + 1 if face % 2 == 0 else p.deep + 1; var long: float = w if face % 2 == 0 else d; var half: float = (d if face % 2 == 0 else w) * 0.5; var far: float = out_.y if face % 2 == 0 else out_.x; s.at = Transform3D(Basis(Vector3.UP, PI * 0.5 * face), Vector3.ZERO)
 					for i in n: var x: float = (float(i) / (n - 1) - 0.5) * (long - 0.3); s.beam(Vector3(x, f.next - 1.25, half + 0.12), Vector3(x, f.next - 0.20, far), 0.12, 0.14, "bark"); s.beam(Vector3(x, f.next - 0.20, half), Vector3(x, f.next - 0.20, far), 0.12, 0.13, "bark")
-			else: _skirt(s, p, got, w, d, nw, nd, y, f.up, p.eaves + (_deck(p) - 0.7 if deck else 0.0))
+			else:                                                        # (under a balcony it ends a hand lower, or its ribs come up through the floor)
+				_skirt(s, p, got, w, d, nw, nd, y, f.up - (0.26 if deck else 0.0), p.eaves + (_deck(p) - 0.7 if deck else 0.0))
+				if deck: s.ring(_outline(nw + 0.16, nd + 0.16), _outline(nw - 0.1, nd - 0.1), f.next - 0.42, f.next - 0.13, "bark")
 			y = f.next
 			s.at = Transform3D.IDENTITY
 			s.slab(_outline(nw + 0.3, nd + 0.3), y - 0.16, y, "wood", hole, true)
@@ -1028,9 +1070,9 @@ static func _ways(p: Dictionary, k: int) -> Array:
 ## Up the back, to the first balcony.
 static func _stairs(s, p, d: float, nd: float, y: float) -> void:
 	var wide := 1.9; var half := wide * 0.5
-	var k: float = p.hand; var z: float = -(d * 0.5 + p.eaves + 0.5 + half + 0.25); var edge := -(nd * 0.5 + _deck(p) - 0.1); var low: float = p.stair_foot; var run := (y - low) / 0.72; var foot := Vector3(k * (half + run), low, z); var head := Vector3(k * half, y - 0.02, z)
+	var k: float = p.hand; var z: float = -(d * 0.5 + p.eaves + _deck(p) - DECK + 0.5 + half + 0.25); var edge := -(nd * 0.5 + _deck(p) - 0.1); var low: float = p.stair_foot; var run := (y - low) / 0.72; var foot := Vector3(k * (half + run), low, z); var head := Vector3(k * half, y - 0.02, z)
 	var deep: float = edge - z + half + 0.05; var mid := Vector3(0, y - 0.08, z - half + deep * 0.5)
-	s.box(Vector3(wide + 0.3, 0.12, deep), mid, "floor"); s.solid(Vector3(wide + 0.3, 0.12, deep), mid)
+	s.box(Vector3(wide + 0.3, 0.12, deep), mid, "floor"); s.solid(Vector3(wide + 0.15, 0.12, deep), mid - Vector3(k * 0.075, 0, 0))      # (not out over the top step, or there'd be a lip)
 	s.ramp(foot, head, wide)
 	for x in [-half, half]:
 		s.stand(Vector3(0.15, y - 0.1, 0.15), Vector3(x, 0, z - half + 0.08), "post"); s.beam(Vector3(x, y - 1.0, z - half + 0.08), Vector3(x, y - 0.2, z + half), 0.1, 0.1, "wood")

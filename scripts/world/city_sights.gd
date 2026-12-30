@@ -23,7 +23,7 @@ static func steps(parent: Node3D, ground: Callable, made: Dictionary) -> Array:
 	return [
 		["HighBridge", func():
 			for i in 2: PAVING.street(parent, LAND._flat(TO_HIGH[i]), 1.9, ground, {"name": "ToHighBridge%d" % i, "seed": 60 + i, "size": 0.7, "place": TOWN.SWEPT, "missing": 0.12, "kerb": false})
-			var b = load("res://scripts/props/rope_bridge.gd").new().build(HIGH[0], HIGH[1], 1.5, true); b.name = "HighBridge"; parent.add_child(b); made["HighBridge"] = b
+			var b = load("res://scripts/props/rope_bridge.gd").new().build(HIGH[0], HIGH[1], 1.5, true); b.name = "HighBridge"; parent.add_child(b); made["HighBridge"] = b; load("res://scripts/world/city_over.gd").one(b)
 			made["HighStage"] = _own(parent, "high bridge stage", _stage, Vector3(STAGE[0].x, 61.96, STAGE[0].y), 0.0, "HighStage")
 			var mat := _own(parent, "high bridge doormat", func(s, _r, _look, _p): s.floor_y = -60.0; s.storey = 100.0; s.box(Vector3(1.25, 0.03, 1.7), Vector3(0, 0.015, 0), "straw"); for e: float in [-1.0, 1.0]: s.box(Vector3(1.29, 0.034, 0.10), Vector3(0, 0.016, e * 0.78), "red_paint"), Vector3(39.25, 61.925, -378.68), PI * 1.5 - 0.245, "Doormat", 40.0, PLACE.merged({"snow": 0.0}, true))
 			var words := Node3D.new(); mat.add_child(words); words.rotation.x = -PI * 0.5; words.position.y = 0.036; _says(words, "WIPE\nALL FOUR", Vector3.ZERO, 0.0036, Color("4a2f1e"))

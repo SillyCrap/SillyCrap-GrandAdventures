@@ -1,5 +1,5 @@
 extends RefCounted
-## What stands about and hangs about in Three Lantern City (docs/three-lantern-city.md): lanterns, flags and washing over the streets, two bridges from house to house, Barrel Alley behind
+## What stands about and hangs about in Three Lantern City (docs/three-lantern-city.md): lanterns, flags and washing over the streets, Barrel Alley behind
 ## the shops, and a notice on a door. It goes up after the houses, because most of it's tied to them.
 
 const LAND := preload("res://scripts/world/city_land.gd")
@@ -8,6 +8,7 @@ const MAKER := preload("res://scripts/buildings/building_maker.gd")
 const STALL := preload("res://scripts/buildings/stall.gd")
 const JOINS := preload("res://scripts/buildings/joins.gd")
 const PAVING := preload("res://scripts/buildings/paving.gd")
+const OVER := preload("res://scripts/world/city_over.gd")
 const PLACE := TOWN.PLACE
 
 ## Which houses have things strung between them, and what: [name, houses, how far apart at most, how many of the pairs, what]
@@ -22,15 +23,13 @@ const STRUNG := [
 	["Upper", ["Opera", "UpperHouse"], 12.0, 1.0, ["flags"]],
 	["Spring", ["Guild", "SpringHouse2", "SpringHouse3", "SpringHouse4"], 9.0, 0.8, ["prayer_flags", "lanterns"]],
 ]
-## Upstairs, across the street: [house, house]
-const ACROSS := [["WeedShop", "HoneyBuns"], ["PaperInk", "PaperHouse"]]
 ## Behind the south row, along the inside of the wall: barrels, washing, and the shops that lost their houses when the city moved. [what they sell, where, which way they face, name]
 const STALLS := {
 	"Mooncake": ["honey", Vector2(99.0, -315.9), 180.0, "MOONCAKE BAKERY"], "Finch": ["weed", Vector2(93.4, -315.6), 180.0, "SNOW FINCH APOTHECARY"], "Rice": ["noodles", Vector2(84.0, -315.4), 180.0, "HONEY RICE KITCHEN"],
 	"Cedar": ["general", Vector2(72.6, -315.4), 180.0, "RED CEDAR GIFTS"], "Mugs": ["booze", Vector2(101.0, -321.3), 0.0, "MOUNTAIN MUGS"], "Wraps": ["tea", Vector2(88.0, -321.9), 0.0, "TEA & TRAIL WRAPS"], "Nuts": ["honey", Vector2(78.4, -325.4), 24.0, "HEAVENLY CANDIED NUTS"],
 	"Warming": ["hats", Vector2(64.4, -329.0), 6.0, "LUCKY WARMING HOUSE"]}
 ## The way through it: in between HONEY BUNS and THE FIRST ROUND, out again at the quay.
-const ALLEY := [Vector3(108.1, 48.66, -334.2), Vector3(108.5, 48.55, -328.0), Vector3(107.8, 48.42, -322.6), Vector3(103.2, 48.5, -318.9), Vector3(93.0, 48.68, -318.7), Vector3(84.0, 48.67, -319.0), Vector3(76.0, 48.78, -320.8), Vector3(69.4, 49.08, -324.4), Vector3(62.6, 49.85, -326.2), Vector3(60.2, 50.08, -331.6), Vector3(60.0, 50.04, -339.0), Vector3(61.4, 50.2, -343.0)]
+const ALLEY := [Vector3(108.1, 48.66, -334.2), Vector3(108.5, 48.55, -328.0), Vector3(107.8, 48.42, -322.6), Vector3(103.2, 48.5, -318.9), Vector3(93.0, 48.68, -318.7), Vector3(84.0, 48.67, -319.0), Vector3(76.0, 48.78, -320.8), Vector3(69.4, 49.08, -324.4), Vector3(62.6, 49.85, -326.2), Vector3(59.3, 50.08, -329.4), Vector3(57.9, 50.1, -333.2), Vector3(58.2, 50.1, -337.2), Vector3(59.6, 50.1, -340.4), Vector3(61.4, 50.2, -343.0)]
 ## Over it, from hooks in the town wall to the backs of the houses: [how far along the wall (x), house, what]
 const HOOKS := [[110.4, "FirstRound", "washing"], [105.0, "HoneyBuns", "lanterns"], [98.4, "HoneyBuns", "lanterns"], [92.0, "Snowdrop", "lanterns"], [85.6, "Snowdrop", "washing"], [80.0, "WarmWool", "lanterns"], [71.4, "Grunt", "lanterns"]]
 ## [kind, what, where, how it's turned, how big]
@@ -44,8 +43,7 @@ const THINGS := [
 static func steps(parent: Node3D, ground: Callable, made: Dictionary) -> Array:
 	var on := func(p: Vector2, up := 0.0) -> Vector3: return Vector3(p.x, ground.call(p.x, p.y) + up, p.y)
 	var all := Node3D.new(); all.name = "Yards"; parent.add_child(all); made["Yards"] = all; var out := []; var i := 0
-	for q in ACROSS: i += 1; out.append(["Across%d" % i, _across.bind(all, made, q, i)])                          # (before the strings: it builds the two houses again, with a door upstairs)
-	for q in STRUNG: i += 1; out.append(["Strings" + str(q[0]), func(): JOINS.join(all, q[1].filter(func(k): return made.has(k)).map(func(k): return made[k]), {"seed": hash(q[0]) % 97, "bridges": 0.0, "strings": q[3], "reach": q[2], "what": q[4], "order": {"place": PLACE}.merged({"colours": {"red_lantern": PURPLE}} if q[0] in ["Lane", "Spring", "Paper"] else {})})])
+	for q in STRUNG: i += 1; out.append(["Strings" + str(q[0]), func(): var hung: Array = JOINS.join(all, q[1].filter(func(k): return made.has(k)).map(func(k): return made[k]), {"seed": hash(q[0]) % 97, "bridges": 0.0, "strings": q[3], "reach": q[2], "what": q[4], "order": {"place": PLACE}.merged({"colours": {"red_lantern": PURPLE}} if q[0] in ["Lane", "Spring", "Paper"] else {})}); for n: Node3D in hung: if OVER.in_the_way(n, made): n.queue_free()])
 	out.append(["BarrelAlley", func(): made["BarrelAlley"] = PAVING.street(all, LAND._flat(ALLEY), 2.5, ground, {"name": "BarrelAlley", "seed": 41, "size": 0.62, "place": TOWN.SWEPT, "missing": 0.1, "kerb": false}); _lid(all, on.call(Vector2(106.9, -333.7))); _lid(all, on.call(Vector2(62.9, -342.0)), -70.0)])
 	out.append(["AlleyStrings", func(): for h in HOOKS.size(): _hook(all, made, HOOKS[h], h, ground)])
 	for k in STALLS: i += 1; out.append(["Stall_" + k, _stall.bind(all, made, k, i, on)])
@@ -77,13 +75,6 @@ static func _hook(all: Node3D, made: Dictionary, q: Array, seed_: int, ground: C
 
 ## Where whoever keeps that stall stands, and which way they look.
 static func seller(which: String) -> Array: var t: Array = STALLS[which]; var turn := deg_to_rad(t[2]); var p: Vector2 = t[1] - Vector2(sin(turn), cos(turn)) * 0.95; return [Vector3(p.x, LAND.ground_y(p.x, p.y) + 0.05, p.y), turn]
-
-
-static func _across(all: Node3D, made: Dictionary, q: Array, seed_: int) -> void:
-	if not (made.has(q[0]) and made.has(q[1])): return
-	var two := [made[q[0]], made[q[1]]]; var got: Array = JOINS.join(all, two, {"seed": seed_, "bridges": 1.0, "strings": 0.0, "reach": 14.0, "bridge": ["covered", "arched"][seed_ % 2], "order": {"place": PLACE}})
-	for i in 2: if two[i] != made[q[i]]: two[i].name = made[q[i]].name; made[q[i]] = two[i]
-	if not got.is_empty(): made["Across%d" % seed_] = got[0]
 
 
 ## Which way in: the lid of a barrel, on a post.

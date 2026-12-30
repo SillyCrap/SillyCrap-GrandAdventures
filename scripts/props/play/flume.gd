@@ -89,7 +89,7 @@ func _physics_process(dt: float) -> void:
 		if not is_instance_valid(p) or not "velocity" in p: continue
 		var q: Vector3 = back * p.global_position; var i := 0; var best := INF; var from: int = maxi(_going[p][1] - 4, 0) if _going.has(p) else 0; var to: int = mini(_going[p][1] + 8, n) if _going.has(p) else n
 		for k in range(from, to + 1): var d := Vector2(line[k].x - q.x, line[k].z - q.z).length_squared(); if d < best: best = d; i = k
-		var side := _side(line, i); var off := side.dot(q - line[i]); var up := q.y - line[i].y; var on: bool = absf(off) < TOP and up > -0.4 and up < 0.5 and i > 1 and (i < n or (line[n] - line[n - 1]).normalized().dot(q - line[n]) < 0.55) and best < 1.4 and p.get("frozen") != true and p.get("fainted") != true
+		var side := _side(line, i); var off := side.dot(q - line[i]); var up := q.y - line[i].y; var on: bool = absf(off) < TOP and up > -0.4 and up < 0.8 and i > 1 and (i < n or (line[n] - line[n - 1]).normalized().dot(q - line[n]) < 0.55) and best < 1.4 and p.get("frozen") != true and p.get("fainted") != true
 		if not on:
 			if _going.has(p):
 				var fast: float = _going[p][0]; var far: int = _going[p][1]; _going.erase(p)

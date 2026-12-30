@@ -1,10 +1,12 @@
 extends Node3D
 ## One leaf of a door on its hinges. Walk into it and it gives; charge it and it flies open, bangs off its stop and comes
 ## back, and if it catches somebody at a decent speed on the way they know about it. Left alone it swings to by itself.
+## Lean on it when it's as far as it goes, and it folds back on the wall to let you by (on a balcony there's no other way past).
 ## Local +x runs from the hinge to the handle; angle 0 is shut. (scripts/buildings/pieces.gd hangs them: see _leaves.)
 ## For a door of your own: DOOR.hang(parent, mesh, where the hinge is, size) and that's all.
 
 const STOP := 1.62                       # as far as it goes either way: square to the wall
+const FOLDS := 2.70                      # but lean on it, and it goes this far
 const BACK := 0.62                       # how much of its speed it keeps, banging off that
 const QUICK := 15.0                      # radians a second: it won't go faster than this
 const SHOVES := 2.6                      # caught by it this fast, metres a second, and you're shoved
@@ -22,6 +24,7 @@ var _by := {}                            # who's close enough to touch it -> wha
 var _pushed: Node3D                      # who set it going (they get the blame, or the credit)
 var _open := 0.0                         # and which way
 var _since := 99.0
+var _lean := 0.0                         # somebody's leaning on it: for so long yet it may go further than its stop
 var _touch_audio_wait := 0.0
 
 
@@ -41,7 +44,7 @@ func _ready() -> void:
 
 func _came(who: Node3D) -> void:
 	if who is CharacterBody3D:
-		_by[who] = {"round": 0.45, "tall": 1.0, "again": 0.0, "side": 0.0, "touch_sound": false}
+		_by[who] = {"round": 0.45, "tall": 1.0, "again": 0.0, "side": 0.0, "touch_sound": false, "lean": 0.0}
 		for c in who.get_children():
 			if c is CollisionShape3D and c.shape and not c.disabled:
 				if c.shape is BoxShape3D: _by[who].round = c.shape.size.x * 0.5; _by[who].tall = c.shape.size.y
@@ -70,8 +73,11 @@ func _physics_process(dt: float) -> void:
 	# a weak spring: open while anybody's in the doorway, to when they've gone
 	var want := signf(_open) * 1.35 if here and _open != 0.0 else rest
 	speed += ((want - angle) * (1.6 if here else 3.4) - speed * (0.55 if absf(speed) > 2.0 else 1.5)) * dt
-	angle += speed * dt
-	if absf(angle) > STOP:                                                  # bang
+	var folded := absf(angle) > STOP + 0.001; angle += speed * dt
+	_lean = maxf(0.0, _lean - dt)
+	if absf(angle) > STOP and (_lean > 0.0 or folded):     # (folded back: it comes to again when they're past)
+		angle = clampf(angle, -FOLDS, FOLDS)
+	elif absf(angle) > STOP:                                                # bang
 		angle = clampf(angle, -STOP, STOP)
 		if absf(speed) > 1.2:
 			var loud := clampf((absf(speed) - 1.2) / 9.0, 0.0, 1.0); bangs += 1
@@ -125,7 +131,9 @@ func _meet(who: CharacterBody3D, about: Dictionary, dt: float) -> bool:
 				if "butt" in who and who.butt > 0.0:                      # a head-butt stops there. (The door doesn't, and it'll be back.)
 					who.butt = 0.0; who.velocity = Vector3(out.x * 3.0, who.velocity.y, out.z * 3.0)
 	# and out of the way: the leaf first, and whoever it is if it can't
-	var turn := side * deep / arm; var to := clampf(angle + turn, -STOP, STOP); var left := (angle + turn - to) * side * arm; angle = to
+	var turn := side * deep / arm; var into := theirs * side < -0.4 * maxf(0.8, Vector2(v3.x, v3.z).length()); about.lean = about.lean + dt if into and absf(angle + turn) > STOP else maxf(0.0, about.lean - dt); var most := FOLDS if about.lean > 0.12 else maxf(STOP, absf(angle))
+	if most > STOP: _lean = 0.2
+	var to := clampf(angle + turn, -most, most); var left := (angle + turn - to) * side * arm; angle = to
 	if left > 0.01: who.move_and_collide(basis_ * Vector3(n.x, 0, n.y) * side * minf(left, 0.12))
 	return true
 

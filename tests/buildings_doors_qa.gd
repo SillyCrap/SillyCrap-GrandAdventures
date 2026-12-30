@@ -69,6 +69,15 @@ func _doors() -> void:
 		ok((w.swats.size() > 0) == q[1], "hit it at %.1f m/s and stand there: %s (banged %d times); they end up at z %.2f" % [q[0], "it gets them, at %.1f m/s" % w.swats[0] if w.swats else "nothing", d.bangs, w.position.z])
 		d.free(); w.free()
 
+	# out on to a balcony, and along it: the leaf stands square across it, and has to give
+	for fast in [3.0, 6.0]:
+		var d = DOOR.hang(world, BoxMesh.new(), Transform3D(Basis.IDENTITY, Vector3(-0.45, 0, 0)), Vector2(0.9, 2.1)); var rail := StaticBody3D.new(); var c := CollisionShape3D.new(); var b := BoxShape3D.new(); b.size = Vector3(12, 1.0, 0.1); c.shape = b; rail.add_child(c); world.add_child(rail); rail.position = Vector3(0, 0.5, 1.75); await physics_frame; await physics_frame
+		var w := somebody(Vector3(0.05, 0.02, -1.6)); await physics_frame
+		while w.position.z < 1.05: await go(w, Vector3(0, 0, fast), 0.017)
+		await go(w, Vector3(-fast, 0, 0), 5.0 / fast)
+		ok(w.position.x < -2.0 and w.swats.is_empty(), "out of a door and past the leaf at %.1f m/s: x %.2f, angle %.2f, swats %s" % [fast, w.position.x, d.angle, w.swats])
+		w.position = Vector3(0, 0.02, -30); for i in 900: await physics_frame; if not d.is_physics_processing(): break
+		ok(absf(d.angle) < 0.02, "and it comes to again"); d.free(); w.free(); rail.free()
 
 ## They ring by themselves, more in a wind, only if there's somebody to hear; and when they're bumped.
 func _bells() -> void:

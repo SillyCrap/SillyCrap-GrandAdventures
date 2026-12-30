@@ -42,7 +42,8 @@ Everybody can walk all of it, and into nearly every house.
 - `scripts/world/city_town.gd`: the houses, streets, walls and bridges. `HOUSES`, `BIG`, `HUNG`: name, where, which way, and an order for the building maker.
 - `scripts/world/city_place.gd`: puts it into the game. The ground's always there. The houses go up one a frame when somebody comes within 95 metres; until then the whole town is one light thing,
   `assets/land/three_lantern_city_far.res` (`tools/land/bake_city_far.gd`, drawn by `scripts/buildings/far_town.gd`).
-- `scripts/world/city_folk.gd`: who lives there.
+- `scripts/world/city_over.gd`: the bridges from house to house. Which ones: `OVER` in `city_town.gd` (the houses leave their rails open for them). The ends are cut to fit (`span`): the houses stand at all angles, and a square bridge puts a corner, with a rail on it, in somebody's balcony.
+- `scripts/world/city_folk.gd`: who lives there. `city_life.gd`: who's up to something.
 - `tools/land/sculpt_city_fall.py` and `.gd`: the rock the river comes down over and the ice beside it, `assets/models/city_fall/*.res`. How to run them is at the top of both. Do it again if the ground there changes.
 - New in the kit ([README](../scripts/buildings/README.md)): `PAVING.walk` (sidewalks), `terrace_wall.gd` (walls that hold a terrace up), `far_town.gd`.
 
@@ -81,6 +82,12 @@ The old club's empty lookout deck on Paper Street went (`boots_pants_old_turnout
   you walk straight out on to their fourth floor, and round it, from one house to the next.
 - **The honey flume**: from the brewers' vat on the cliff (31, -366) over the river and the roofs into **the fountain** in the square, nearly nine metres a second. You can slide down it. Two regulars at the
   fountain mark every arrival out of ten. FREE HONEY BREW, ONE CUP EACH (WE HAVE LOST COUNT).
+- **The rope bridge over the square**, from the top of THE TIPSY GOAT to the top of SNOWDROP NOODLES (the owner's concept picture of the night market has one). NO DANCING on the bridge, or near it. Three of them are
+  dancing on it, to whatever the balcony band's playing; when a boot shuts the band up, they stand there and can hear their knees. They press themselves to the ropes to let you by, and whoever they've let by is leading: it's a conga now.
+- **Upstairs, without touching the street**: in at THE TIPSY GOAT, up two flights, over the square, down one, and from balcony to balcony all along the south side: wool, noodles, honey buns, THE FIRST ROUND, and over Main Street on the
+  covered bridge to the hat shop by the gate. The back balcony of THE TIPSY GOAT goes straight out on to Paper Street: that's how steep it is here.
+- **The barrel chain** (28, -357), from the brewers' yard up to the vat: three tubs on two ropes, one goes up as one comes down, and stops for a breath at the top. Get out there. Stay in, and you go over the top like any other barrel, past
+  a bell, into the honey flume and down into the fountain. A rat in a treadwheel does the work, and has things to say about what you weigh.
 - **Barrel Alley**, along the inside of the town wall: eight stalls that lost their houses when the city moved, washing, lanterns. Mind your head and everybody else's.
 - **The balcony band** over the square knows one song. The light sleeper across the street has work in the morning and throws boots. The band keeps them.
 - **The angler** on the honey bun shop's roof, with a honeycomb on a line, and three cats.
