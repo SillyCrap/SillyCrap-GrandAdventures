@@ -398,6 +398,11 @@ func _ready() -> void:
 		_android_interrupted_stage=MOBILE_STARTUP_GUARD.previous_stage()
 
 	var packaged:=STREAM_PACKAGE.requested() and OS.has_feature("template") and not "--no-thread" in OS.get_cmdline_user_args()
+	# Source/editor launches are intentionally not required to have a pack.
+	# The exceptional native refusal already logs its own reason before
+	# reloading the scene; do not emit a second startup fallback on reload.
+	if OS.has_feature("template") and not packaged and not WORLD_STREAM_HOST.package_suppressed_for_session:
+		STREAM_PACKAGE.report_startup_fallback("--no-thread disables packaged streaming" if "--no-thread" in OS.get_cmdline_user_args() else STREAM_PACKAGE.request_absence_reason())
 	var spawn_local:=SPAWN_REGION_INTEREST.production_enabled(OS.get_cmdline_user_args(),OS.has_feature("template"),DisplayServer.get_name()!="headless")
 	var staged := ("--staged-title-startup" in OS.get_cmdline_user_args() or packaged or spawn_local) and "--no-thread" not in OS.get_cmdline_user_args()
 	if staged:
@@ -454,6 +459,8 @@ func _ready() -> void:
 					_world_stream_package=candidate
 			_building_apart=false
 			get_tree().auto_accept_quit=true
+			if not is_instance_valid(_world_stream_package):
+				STREAM_PACKAGE.report_startup_fallback(candidate.error if not candidate.error.is_empty() else "package verification worker could not start")
 			if _windows_preview_distribution and WINDOWS_PREVIEW.requested():
 				_windows_preview_notice="Windows streaming hardware test • validating native startup" if is_instance_valid(_world_stream_package) and _world_stream_package.windows_preview_active() else "Windows hardware preview refused • ordinary world fallback"
 				_update_startup_status()

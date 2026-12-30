@@ -207,8 +207,16 @@ func open(lite:bool,plain:bool,handheld:int)->bool:
 		if not lite or not plain or handheld!=1:return _reject("not exact Android lite/plain preview quality")
 	elif not OS.get_name() in ["Linux","Windows"] or lite or plain:return _reject("not supported compiled desktop quality")
 	_gate=PACKAGE.shared(lite,plain,handheld)
-	if _gate==null and handheld in [-1,0]:_gate=PACKAGE.shared(lite,plain,-1 if handheld==0 else 0)
-	if _gate==null or not _gate.ready():return _reject("immutable package gate rejected")
+	var gate_error:=""
+	if _gate==null:
+		gate_error=PACKAGE.shared_rejection_reason(lite,plain,handheld)
+		if handheld in [-1,0]:
+			var alternate:=-1 if handheld==0 else 0
+			_gate=PACKAGE.shared(lite,plain,alternate)
+			if _gate==null:
+				var alternate_error:=PACKAGE.shared_rejection_reason(lite,plain,alternate)
+				if alternate_error!=gate_error:gate_error+="; alternate quality: "+alternate_error
+	if _gate==null or not _gate.ready():return _reject("immutable package gate rejected: "+gate_error)
 	var m:Dictionary=_gate._manifest
 	_profile=m.profile.duplicate(true)
 	if not profile_compatible(lite,plain,handheld):return _reject("not exact package profile")

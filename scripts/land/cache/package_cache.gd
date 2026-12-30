@@ -21,6 +21,20 @@ static var _shared_key:Array=[]
 static var _shared_lock:=Mutex.new()
 static var _auto_checked:=false
 static var _auto_requested:=false
+static var _startup_fallback_reported:=false
+# Describes why automatic admission was not requested; does not request or
+# open a package and never reads outside the compiled resource tree.
+static func request_absence_reason()->String:
+	if not OS.has_feature("template"):return "source runtime does not require a packaged cache"
+	if not FileAccess.file_exists("res://project.binary"):return "packed project missing"
+	if not FileAccess.file_exists(MANIFEST):return "embedded manifest missing"
+	if not ResourceLoader.exists(SIGNATURE):return "compiled signature missing"
+	return "embedded package not requested"
+# Main calls once on its ordinary-startup path, never for every cell/read.
+static func report_startup_fallback(reason:String)->void:
+	if _startup_fallback_reported:return
+	_startup_fallback_reported=true
+	print("WORLD STREAM STARTUP OFF: ",reason,"; ordinary startup path")
 static func requested()->bool:
 	if "--packaged-cache-proof" in OS.get_cmdline_user_args():return true
 	# Normal exported release tries only an embedded candidate. No source
@@ -42,6 +56,17 @@ static func shared(lite:bool,plain:bool,handheld:int):
 	var chosen=_shared_gate if _shared_gate.ready() else null
 	_shared_lock.unlock()
 	return chosen
+# A diagnostic-only snapshot of the exact shared open that just failed.
+# Another profile may have replaced the gate; do not attribute its failure
+# to this caller. No verification or cache selection is retriggered.
+static func shared_rejection_reason(lite:bool,plain:bool,handheld:int)->String:
+	var probe=OS.is_debug_build() and "--packaged-cache-editor-qa" in OS.get_cmdline_user_args()
+	var reason:="immutable package gate rejected"
+	_shared_lock.lock()
+	if _shared_gate!=null and _shared_key==[lite,plain,handheld,probe] and not _shared_gate.ready() and not _shared_gate.error.is_empty():
+		reason=_shared_gate.error
+	_shared_lock.unlock()
+	return reason
 func _reject(reason:String)->bool:
 	_manifest.clear();_validated.clear();_smoke_building_reads.clear();error=reason
 	return false

@@ -1,0 +1,41 @@
+SOURCE 8/8 startup-only wiring; existing selected/native refusal logs retained
+MODE ordinary development source EXIT 0
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS fixture is source, not shipping executable
+PASS source absence is intentional
+PASS existing explicit request gate unchanged
+PASS cache rejected/absent, no ordinary promotion
+PASS source default emits no startup fallback
+CHUNK_STARTUP_DIAGNOSTICS 5/5
+MODE unpacked explicit proof EXIT 0
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS fixture is source, not shipping executable
+PASS source absence is intentional
+PASS existing explicit request gate unchanged
+PASS cache rejected/absent, no ordinary promotion
+PASS exact immutable gate rejection
+PASS other profile not misattributed
+PASS equivalent profile retry stays refused
+PASS alternate profile rejection retained
+PASS old profile no longer attributed
+WORLD STREAM STARTUP OFF: not an actual packed runtime; ordinary startup path
+PASS single process startup report state
+CHUNK_STARTUP_DIAGNOSTICS 10/10
+MODE explicit editor-probe bad digest EXIT 0
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS fixture is source, not shipping executable
+PASS source absence is intentional
+PASS existing explicit request gate unchanged
+PASS cache rejected/absent, no ordinary promotion
+PASS exact immutable gate rejection
+PASS other profile not misattributed
+PASS equivalent profile retry stays refused
+PASS alternate profile rejection retained
+PASS old profile no longer attributed
+WORLD STREAM STARTUP OFF: manifest digest mismatch; ordinary startup path
+PASS single process startup report state
+CHUNK_STARTUP_DIAGNOSTICS 10/10
+NATIVE 25/25; log cardinality 3/3
