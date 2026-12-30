@@ -125,7 +125,10 @@ static func _back(all: Node3D, made: Dictionary, ground: Callable) -> void:
 ## Is a string from house to house in the way of whoever walks over one of the bridges?
 static func in_the_way(string: Node3D, made: Dictionary) -> bool:
 	var box := AABB(); var got := false
-	for m in string.find_children("*", "MeshInstance3D", true, false): var one_: AABB = string.global_transform.affine_inverse() * m.global_transform * m.get_aabb(); box = one_ if not got else box.merge(one_); got = true
+	for m: MeshInstance3D in string.find_children("*", "MeshInstance3D", true, false):
+		var at := m.transform; var up: Node = m.get_parent()                       # (the town's put together before it's in the world: no global_transform yet)
+		while up != string: at = (up as Node3D).transform * at; up = up.get_parent()
+		var one_: AABB = at * m.get_aabb(); box = one_ if not got else box.merge(one_); got = true
 	if not got: return false
 	var t := string.transform; var u := t * Vector3(box.position.x, 0, 0); var v := t * Vector3(box.end.x, 0, 0); var low := t.origin.y + box.position.y; var high := t.origin.y + box.end.y
 	for q in TOWN.OVER:
