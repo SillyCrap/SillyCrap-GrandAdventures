@@ -5,6 +5,10 @@ const ACTING := preload("res://scripts/visual/jui_acting.gd")
 const SUPPORT := preload("res://scripts/visual/motion_contact_lease.gd")
 const TURN_RATE := 12.0
 const REACH := .115
+# Contact IK may flex the effective two-link chain, but never force an
+# extra physiological fold past these conservative Casey-only limits.
+const FRONT_FLEX_LIMIT := deg_to_rad(98.0)
+const HIND_FLEX_LIMIT := deg_to_rad(105.0)
 # Match the offsets baked by character_walk for FL, FR, HR, HL.
 const CONTACT := Vector4(.25,.75,.5,0.0)
 # Bottom and rim vertices of the four actual hooves in bind millimetres,
@@ -277,9 +281,28 @@ func _place(sk: Skeleton3D, leg: Vector3i, offset: Vector3) -> void:
 	if span.length_squared()<.0001 or minf(a.length(),b.length())<.01: return
 	var axis := span.normalized()
 	var pole := a.slide((a+b).normalized()).slide(axis)
-	if pole.length_squared()<.00001:
-		pole = Vector3.BACK.slide(axis)
-	var d := clampf(span.length(),absf(a.length()-b.length())+.001,a.length()+b.length()-.0001)
+	# The real clips deliberately change the fore-knee's bend direction
+	# during the swing. Follow that authored plane, not a global +Z rule.
+	# At a nearly straight singularity, recover that particular limb's
+	# mirrored anatomical pole in hip-local bind space.
+	if pole.length_squared()<.00000001:
+		var rest_hip := sk.get_bone_global_rest(leg.x)
+		var rest_knee := sk.get_bone_global_rest(leg.y)
+		var rest_ankle := sk.get_bone_global_rest(leg.z)
+		var rest_span := rest_ankle.origin-rest_hip.origin
+		if rest_span.length_squared()<.0001: return
+		var rest_pole := (rest_knee.origin-rest_hip.origin).slide(rest_span.normalized())
+		var local_pole := rest_hip.basis.inverse()*rest_pole
+		pole = (hip.basis*local_pole).slide(axis)
+		if pole.length_squared()<.00000001: return
+	var a_len := a.length()
+	var b_len := b.length()
+	var limit := FRONT_FLEX_LIMIT if sk.get_bone_name(leg.x).begins_with("frontupper") else HIND_FLEX_LIMIT
+	# A deliberate authored fold outside the limit remains legal; the
+	# corrective solver simply cannot push it farther into flexion.
+	limit = maxf(limit,a.angle_to(b))
+	var min_span := sqrt(maxf(0.0,a_len*a_len+b_len*b_len+2.0*a_len*b_len*cos(limit)))
+	var d := clampf(span.length(),maxf(absf(a_len-b_len)+.001,min_span),a_len+b_len-.0001)
 	var along := (d*d+a.length_squared()-b.length_squared())/(2.*d)
 	var first := axis*along+pole.normalized()*sqrt(maxf(0.,a.length_squared()-along*along))
 	hip.basis = Basis(Quaternion(a.normalized(),first.normalized()))*hip.basis
