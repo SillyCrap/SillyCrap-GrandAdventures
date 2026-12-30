@@ -2,6 +2,7 @@ extends Node3D
 ## Compact, unnamed high-ridge Honey Patrol crew; not a new station. The real
 ## snow yard now has a supported cart circuit and milk stop on a separate
 ## court connected to Crooked Main Street. The named hub patrol is unchanged.
+const WAGON_WHEELS := preload("res://scripts/visual/honey_wagon_wheels.gd")
 const ART := preload("res://scripts/dock_harbor_art.gd")
 const CX := -150.5
 const CZ := -525.0
@@ -24,6 +25,7 @@ var _art := ART.new()
 var _deck: StaticBody3D
 var _guards: StaticBody3D
 var wagon_root: Node3D
+var _wheel_motion: Node3D
 var draft: Node3D
 var driver: Node3D
 var _yak_anim: AnimationPlayer
@@ -223,12 +225,13 @@ func _animation(actor:Node3D)->AnimationPlayer:
 func _wake() -> void:
 	if is_instance_valid(wagon_root):return
 	wagon_root=Node3D.new();wagon_root.name="RidgePatrolWagon";add_child(wagon_root)
-	Kit.place(wagon_root,"honey_wagon",Vector3.ZERO,0.,LENGTH)
+	var kit := Kit.place(wagon_root,"honey_wagon",Vector3.ZERO,0.,LENGTH)
+	_wheel_motion = WAGON_WHEELS.configure(kit)
 	draft=_actor("yak",.86);driver=_actor("badger",.72)
 	if draft:draft.name="RidgePatrolMule";_yak_anim=_animation(draft)
 	if driver:
 		driver.name="RidgePatrolConstable";driver.reparent(wagon_root,false)
-		driver.position=Vector3(-.83,.58,0);driver.rotation.y=-PI*.5
+		driver.position=Vector3(-LENGTH*.18 if is_instance_valid(_wheel_motion) else -.83,LENGTH*.24,0);driver.rotation.y=-PI*.5
 		_driver_anim=_animation(driver)
 		if _driver_anim:
 			var pose:=&"sit" if _driver_anim.has_animation(&"sit") else &"crouch"
@@ -258,7 +261,7 @@ func _sleep() -> void:
 	active=false;running=false
 	for actor in [wagon_root,draft,milk]+_rope:
 		if is_instance_valid(actor):remove_child(actor);actor.queue_free()
-	wagon_root=null;draft=null;driver=null;cone=null;milk=null;_rope.clear();_yak_anim=null;_driver_anim=null
+	wagon_root=null;_wheel_motion=null;draft=null;driver=null;cone=null;milk=null;_rope.clear();_yak_anim=null;_driver_anim=null
 	yard.cart_active=false
 
 func _physics_process(dt:float)->void:
@@ -314,6 +317,7 @@ func _place()->void:
 	var up:=Vector3(GRADE,1,0).normalized()
 	var across:=(-forward).cross(up).normalized()
 	wagon_root.global_transform=Transform3D(Basis(-forward,up,across),p)
+	if is_instance_valid(_wheel_motion):_wheel_motion.update_roll()
 	if is_instance_valid(draft):
 		var t:=s+LEAD;var pos:=at(t);var d:Vector3=(at(t+.10)-at(t-.10)).normalized()
 		var side:=up.cross(d).normalized()
@@ -356,7 +360,9 @@ func apply_police_network_state(row:Array)->void:
 	if not active:_wake()
 	if not active:return
 	var target:=fposmod(float(row[1]),total())
-	if not _net_valid or not row[2] or absf(wrapf(target-s,-total()*.5,total()*.5))>4.:s=target
+	if not _net_valid or not row[2] or absf(wrapf(target-s,-total()*.5,total()*.5))>4.:
+		s=target
+		if is_instance_valid(_wheel_motion):_wheel_motion.reset_motion()
 	_net_s=target;running=row[2];wait=clampf(float(row[3]),0.,DWELL);_net_valid=true
 	yard.cart_active=running
 	_place()

@@ -11,6 +11,7 @@ class_name HoneyPatrol
 ## street gate's too narrow). blocked() checks the whole loop is wagon-wide; a test holds it to that.
 const LOOP := [Vector3(-1.5, 0, 25.6), Vector3(-1.2, 0, 41), Vector3(-1.4, 0, 51), Vector3(-0.4, 0, 54), Vector3(2.0, 0, 54),
 	Vector3(3.0, 0, 51), Vector3(3.2, 0, 41), Vector3(2.6, 0, 25.6), Vector3(1.6, 0, 24.2), Vector3(-0.5, 0, 24.2)]
+const WAGON_WHEELS := preload("res://scripts/visual/honey_wagon_wheels.gd")
 const LENGTH := 4.0                  # the wagon, nose to tail
 const SHAFT := 3.7                   # the yak walks this far ahead of the wagon's middle
 const PACE := 1.5                    # m/s on patrol
@@ -23,6 +24,7 @@ const RADIO_THEME := "res://assets/music/two_friends_one_bad_idea.ogg"
 
 var main
 var wagon: Node3D
+var _wheel_motion: Node3D
 var seat: Node3D
 var cop: Npc
 var yak: Npc
@@ -51,8 +53,9 @@ func build(main_, cop_: Npc, yak_: Npc) -> HoneyPatrol:
 	if wagon == null:
 		wagon = Node3D.new(); add_child(wagon)
 	wagon.name = "HoneyWagon"
+	_wheel_motion = WAGON_WHEELS.configure(wagon)
 	seat = Node3D.new(); seat.name = "Seat"
-	seat.position = Vector3(-LENGTH * 0.36, LENGTH * 0.26, 0.0)          # up front, on the driver's bench
+	seat.position = Vector3(-LENGTH * (0.18 if is_instance_valid(_wheel_motion) else 0.36), LENGTH * 0.24, 0.0)          # up front, on the driver's bench
 	wagon.add_child(seat)
 	_add_patrol_radio()
 	_place()
@@ -117,10 +120,33 @@ func _ground(p: Vector3) -> float:
 func _place() -> void:
 	var a := at(s - LENGTH * 0.4); var b := at(s + LENGTH * 0.4)
 	var d := b - a; d.y = 0
-	wagon.position = (a + b) * 0.5
-	if d.length() > 0.01:
+	var p := (a + b) * .5
+	if d.length() > .01:
 		d = d.normalized()
-		wagon.rotation.y = atan2(d.z, -d.x)
+		if is_instance_valid(_wheel_motion):
+			# Fit the road plane at the original unequal front/rear axle
+			# locations, retaining the existing centerline / turning envelope.
+			var side := (-d).cross(Vector3.UP).normalized()
+			var fore := LENGTH*.258/1.6683856
+			var aft := LENGTH*.365/1.6683856
+			var track := LENGTH*.238/1.6683856
+			var f0 := _ground(p + d*fore - side*track)
+			var f1 := _ground(p + d*fore + side*track)
+			var r0 := _ground(p - d*aft - side*track)
+			var r1 := _ground(p - d*aft + side*track)
+			var grade := ((f0+f1)-(r0+r1))*.5/(fore+aft)
+			var camber := ((f1+r1)-(f0+r0))*.25/track
+			p.y = lerpf((r0+r1)*.5,(f0+f1)*.5,aft/(fore+aft))
+			var forward := (d+Vector3.UP*grade).normalized()
+			var lateral := (side+Vector3.UP*camber).normalized()
+			var up := lateral.cross(-forward).normalized()
+			lateral = (-forward).cross(up).normalized()
+			wagon.basis = Basis(-forward,up,lateral)
+		else:
+			wagon.rotation.y = atan2(d.z,-d.x)
+	wagon.position = p
+	if is_instance_valid(_wheel_motion):
+		_wheel_motion.update_roll()
 
 
 func _physics_process(dt: float) -> void:
@@ -229,6 +255,8 @@ func apply_police_network_state(row:Array) -> void:
 	var target:=fposmod(float(row[0]),total())
 	if not _net_valid or absf(wrapf(target-s,-total()*.5,total()*.5))>5. or row[1]!="patrol":
 		s=target
+		if is_instance_valid(_wheel_motion):
+			_wheel_motion.reset_motion()
 	_net_s=target
 	phase=row[1];_net_valid=true
 	wagon.show();_place()

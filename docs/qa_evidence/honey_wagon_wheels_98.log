@@ -1,0 +1,103 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS original Kit.place entry point
+SOURCE arrays 26793 / 48000 AABB [P: (-0.834193, 0.0, -0.379445), S: (1.668386, 1.0, 0.75889)] basis [X: (2.397527, 0.0, 0.0), Y: (0.0, 2.397527, 0.0), Z: (0.0, 0.0, 2.397527)]
+PASS four native separated wheel pivots configured
+PASS configure idempotent
+PASS 4 independent original wheels
+PASS wheel 0 material identical
+PASS wheel 0 UV preserved
+PASS wheel 1 material identical
+PASS wheel 1 UV preserved
+PASS wheel 2 material identical
+PASS wheel 2 UV preserved
+PASS wheel 3 material identical
+PASS wheel 3 UV preserved
+PASS all original triangles retained exactly
+PASS actual source tow shaft faces wrapper forward
+PASS wheel 0 rolls signed travel / radius
+PASS wheel 1 rolls signed travel / radius
+PASS wheel 2 rolls signed travel / radius
+PASS wheel 3 rolls signed travel / radius
+PASS wheel 0 parked no spin
+PASS wheel 1 parked no spin
+PASS wheel 2 parked no spin
+PASS wheel 3 parked no spin
+PASS wheel 0 warp no spin
+PASS wheel 1 warp no spin
+PASS wheel 2 warp no spin
+PASS wheel 3 warp no spin
+PASS wheel 0 slope travel rolls
+PASS wheel 1 slope travel rolls
+PASS wheel 2 slope travel rolls
+PASS wheel 3 slope travel rolls
+PASS wheel 0 angle 0 genuine rim tangent
+PASS wheel 0 bounded axle suspension
+PASS wheel 0 angle 45 genuine rim tangent
+PASS wheel 0 bounded axle suspension
+PASS wheel 0 angle 90 genuine rim tangent
+PASS wheel 0 bounded axle suspension
+PASS wheel 0 angle 135 genuine rim tangent
+PASS wheel 0 bounded axle suspension
+PASS wheel 0 angle 180 genuine rim tangent
+PASS wheel 0 bounded axle suspension
+PASS wheel 0 angle 225 genuine rim tangent
+PASS wheel 0 bounded axle suspension
+PASS wheel 0 angle 270 genuine rim tangent
+PASS wheel 0 bounded axle suspension
+PASS wheel 0 angle 315 genuine rim tangent
+PASS wheel 0 bounded axle suspension
+PASS wheel 1 angle 0 genuine rim tangent
+PASS wheel 1 bounded axle suspension
+PASS wheel 1 angle 45 genuine rim tangent
+PASS wheel 1 bounded axle suspension
+PASS wheel 1 angle 90 genuine rim tangent
+PASS wheel 1 bounded axle suspension
+PASS wheel 1 angle 135 genuine rim tangent
+PASS wheel 1 bounded axle suspension
+PASS wheel 1 angle 180 genuine rim tangent
+PASS wheel 1 bounded axle suspension
+PASS wheel 1 angle 225 genuine rim tangent
+PASS wheel 1 bounded axle suspension
+PASS wheel 1 angle 270 genuine rim tangent
+PASS wheel 1 bounded axle suspension
+PASS wheel 1 angle 315 genuine rim tangent
+PASS wheel 1 bounded axle suspension
+PASS wheel 2 angle 0 genuine rim tangent
+PASS wheel 2 bounded axle suspension
+PASS wheel 2 angle 45 genuine rim tangent
+PASS wheel 2 bounded axle suspension
+PASS wheel 2 angle 90 genuine rim tangent
+PASS wheel 2 bounded axle suspension
+PASS wheel 2 angle 135 genuine rim tangent
+PASS wheel 2 bounded axle suspension
+PASS wheel 2 angle 180 genuine rim tangent
+PASS wheel 2 bounded axle suspension
+PASS wheel 2 angle 225 genuine rim tangent
+PASS wheel 2 bounded axle suspension
+PASS wheel 2 angle 270 genuine rim tangent
+PASS wheel 2 bounded axle suspension
+PASS wheel 2 angle 315 genuine rim tangent
+PASS wheel 2 bounded axle suspension
+PASS wheel 3 angle 0 genuine rim tangent
+PASS wheel 3 bounded axle suspension
+PASS wheel 3 angle 45 genuine rim tangent
+PASS wheel 3 bounded axle suspension
+PASS wheel 3 angle 90 genuine rim tangent
+PASS wheel 3 bounded axle suspension
+PASS wheel 3 angle 135 genuine rim tangent
+PASS wheel 3 bounded axle suspension
+PASS wheel 3 angle 180 genuine rim tangent
+PASS wheel 3 bounded axle suspension
+PASS wheel 3 angle 225 genuine rim tangent
+PASS wheel 3 bounded axle suspension
+PASS wheel 3 angle 270 genuine rim tangent
+PASS wheel 3 bounded axle suspension
+PASS wheel 3 angle 315 genuine rim tangent
+PASS wheel 3 bounded axle suspension
+PASS actual HoneyPatrol build attaches
+PASS actual HoneyPatrol _place rolls
+PASS actual ridge patrol _wake attaches
+PASS actual ridge patrol _place rolls
+WARNING: 1 ObjectDB instance was leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2609)
