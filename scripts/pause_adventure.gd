@@ -144,7 +144,7 @@ static func snapshot(main, slot: int) -> Dictionary:
 ## No map discovery, opening-story inspection or world asset creation here.
 # One ordinary job catalog order for the live projection and menu card/guide
 # creation. Rocco's special nonrepeatable job is separate below.
-const SIDE_JOB_IDS := ["delivery","hat","cheeks_drill","tiny_snowman","carl_milk_run","kids_hide_seek","bean_tag_challenge","gomez_barrel","granny_chimes","alf_band_practice","alf_honey_weed","purrcy_berry_errand","purrcy_gold_trick","walter_ground_school","casey_spare_jug","ralph_missing_creel","belton_footwork","moo_shu_patrol","pip_rope_practice","rusty_loading","wu_lunch_cover","tenzo_stillness"]
+const SIDE_JOB_IDS := ["delivery","hat","cheeks_drill","tiny_snowman","carl_milk_run","kids_hide_seek","bean_tag_challenge","gomez_barrel","granny_chimes","alf_band_practice","alf_honey_weed","purrcy_berry_errand","purrcy_gold_trick","walter_ground_school","casey_spare_jug","ralph_missing_creel","belton_footwork","moo_shu_patrol","pip_rope_practice","rusty_loading","wu_lunch_cover","tenzo_stillness","croaker_laughing_fit"]
 
 static func ordinary_jobs_projection(main,slot:int)->Dictionary:
 	var jobs:Array=[]

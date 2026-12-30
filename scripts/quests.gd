@@ -37,6 +37,10 @@ const SNOWMAN_PATS := [Vector2(.75,-1.70),Vector2(1.85,0),Vector2(.75,1.70)]
 const SNOWMAN_PAT_REACH := .65
 const TERRACE_JOBS:=preload("res://scripts/terrace_jobs.gd")
 const JOBS := {
+	"croaker_laughing_fit":{"giver":"Old Croaker","to":"Old Croaker","pay":1,"chance":75,"terrace":true,
+		"ask":"*ribbit, snicker* This honey haze gives me the giggles. Watch my two hops, then show me two of your own on the dry walk. One gold!",
+		"done":"*croaks, tries not to laugh* Not bad. No honey up your nose, either. One gold!",
+		"wait":"Watch my laughing hops, then make two clean hops on the dry walk."},
 	"tenzo_stillness":{"giver":"Brother Tenzo","to":"Brother Tenzo","pay":2,"chance":75,"terrace":true,
 		"ask":"*low calm bleat* Stillness. STILLNESS. Join both of my meditation sits, press Interact to begin each, no moving, jumping, smacking or farting. Two gold if you manage it.",
 		"done":"*contented snort* Two moments of peace. A miracle. Two gold.",
@@ -421,7 +425,7 @@ func restore(value) -> void:
 				var record:Dictionary=schedule.accepted(k)
 				var allowed_phases:Array=[0,1]
 				if k==TERRACE_JOBS.RUSTY.ID:allowed_phases=[0,1,2,3,4]
-				elif k in ["belton_footwork",TERRACE_JOBS.ROPE.ID,TERRACE_JOBS.DOCK.ID]:allowed_phases=[0,1,2,3]
+				elif k in ["belton_footwork",TERRACE_JOBS.ROPE.ID,TERRACE_JOBS.DOCK.ID,TERRACE_JOBS.CROAKER.ID]:allowed_phases=[0,1,2,3]
 				elif k in [TERRACE_JOBS.WALTER,TERRACE_JOBS.PATROL.ID,TERRACE_JOBS.STILLNESS.ID]:allowed_phases=[0,1,2]
 				if record.is_empty() or record.get("seat",0)!=carrier_seat[k] or int(record.get("phase",-1)) not in allowed_phases:
 					state[k]="";carrier_seat.erase(k)
@@ -1167,7 +1171,7 @@ func _local_press(p:Pet)->void:
 func _process(dt: float) -> void:
 	if main == null or main.folk == null or not main.is_playing() or main.guest or main.get("in_cutscene")==true:
 		bean_tag.reset()
-		if is_instance_valid(terrace_jobs):terrace_jobs.market.suspend();terrace_jobs.patrol_job.suspend();terrace_jobs.rope_job.suspend();terrace_jobs.rusty_job.suspend();terrace_jobs.stillness.suspend()
+		if is_instance_valid(terrace_jobs):terrace_jobs.market.suspend();terrace_jobs.patrol_job.suspend();terrace_jobs.rope_job.suspend();terrace_jobs.rusty_job.suspend();terrace_jobs.stillness.suspend();terrace_jobs.croaker.suspend()
 		if is_instance_valid(offer_art) and not (is_instance_valid(main) and main.guest):offer_art.clear()
 		_offer_refresh_left=0.
 		return

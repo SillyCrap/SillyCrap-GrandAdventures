@@ -18,7 +18,7 @@ const FIND_PORT := 47811            # where hosts answer discovery queries
 const BEACON_PORT := 47812          # passive announcements, independent of host/listener binding
 const MAGIC := "SillyCrapGA"
 # Private Jui inventory now includes dedicated tool states and Doc delivery.
-# Protocol14: new ordinary quest ID in private accepted-job and compass allowlists.
+# Protocol14: new ordinary quest IDs in private accepted-job and compass allowlists.
 # Retains protocol13 canonical Niu Hu/Fengxi/Xianhe receipts; reject older versions before seat admission.
 const PROTO := 14
 const PROTOCOL_AUTH_TIMEOUT := 5.0
@@ -126,7 +126,7 @@ var _side_note_revision:=-1
 var _side_stamp:=0
 var _side_event_stamp:=0
 var _side_visual:Node3D
-const SIDE_IDS:=["delivery","hat","cheeks_drill","tiny_snowman","carl_milk_run","kids_hide_seek","bean_tag_challenge","gomez_barrel","granny_chimes","alf_band_practice","rocco","alf_honey_weed","purrcy_berry_errand","purrcy_gold_trick","walter_ground_school","casey_spare_jug","ralph_missing_creel","belton_footwork","moo_shu_patrol","pip_rope_practice","rusty_loading","wu_lunch_cover","tenzo_stillness"]
+const SIDE_IDS:=["delivery","hat","cheeks_drill","tiny_snowman","carl_milk_run","kids_hide_seek","bean_tag_challenge","gomez_barrel","granny_chimes","alf_band_practice","rocco","alf_honey_weed","purrcy_berry_errand","purrcy_gold_trick","walter_ground_school","casey_spare_jug","ralph_missing_creel","belton_footwork","moo_shu_patrol","pip_rope_practice","rusty_loading","wu_lunch_cover","tenzo_stillness","croaker_laughing_fit"]
 const TAROT_INTEREST:=54.
 const TAROT_RELEASE:=70.
 # Optional per-victim cosmetic event on the existing authenticated snapshot.
