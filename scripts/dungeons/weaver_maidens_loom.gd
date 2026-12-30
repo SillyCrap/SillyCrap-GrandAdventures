@@ -722,6 +722,12 @@ func _island(i:int)->void:
    c.rotation.y=.012*sin(x+z*3)
  for corner:Vector2 in [Vector2(-1,-1),Vector2(-1,1),Vector2(1,1),Vector2(1,-1)]:
   var a:=Vector3(corner.x*(size.x*.5-.55),.0,corner.y*(size.y*.5-.55))
+  # The lantern's solid pedestal must not pinch the adjacent diagonal
+  # hinge landing. Move only these three visible rim fixtures with their
+  # intact collision; width, rails, island floor and fall hazards stay authored.
+  if i==1 and corner==Vector2(1,1):a.x-=1.60
+  if i==3 and corner==Vector2(-1,-1):a.x+=1.55
+  if i==4 and corner==Vector2(1,1):a.x-=1.60
   _box(n,a+Vector3(0,.15,0),Vector3(.75,.3,.75),_mat.jade_dark,true)
   _box(n,a+Vector3(0,.38,0),Vector3(.42,.55,.42),_mat.stone)
   _box(n,a+Vector3(0,.69,0),Vector3(.51,.13,.51),_mat.gold)

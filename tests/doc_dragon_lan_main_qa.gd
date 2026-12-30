@@ -45,7 +45,7 @@ func host()->void:
  if not check(await wait_for(func():return main.player(2)!=null and net.dungeon_wire.peers.size()==1,180.),"real authenticated remote seat"):await end(2);return
  var p2=main.player(2).pet;var cp2:Vector3=game.checkpoint_for(2)
  for id:String in ["hall_of_mirrors","mountain_of_knives",CAULDRON_ID,DRAGON_ID]:check(net.dungeon_lan_room_enabled(id),"candidate resident room scope "+id)
- check(not net.dungeon_lan_room_enabled("weaver_maidens_loom"),"unverified Weaver still gated")
+ check(net.dungeon_lan_room_enabled("weaver_maidens_loom"),"all five candidate room scopes now valid")
  var data:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://tests/doc-dragon-highlake-native-route.json"));var route:Array=[]
  for v:Variant in data.route:route.append(vec(str(v)))
  p2.global_position=route[0]+Vector3.UP*.1;p2.velocity=Vector3.ZERO

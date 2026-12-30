@@ -32,7 +32,7 @@ func host()->void:
  var p2=main.player(2).pet;var cp2:Vector3=game.checkpoint_for(2)
  for id:String in ["hall_of_mirrors","mountain_of_knives",CAULDRON_ID]:check(net.dungeon_lan_room_enabled(id),"verified candidate resident scope "+id)
  check(net.dungeon_lan_room_enabled("dragon_kings_vault"),"Dragon candidate keeps previous native room valid")
- for id:String in ["weaver_maidens_loom"]:check(not net.dungeon_lan_room_enabled(id),"other room remains gated "+id)
+ check(net.dungeon_lan_room_enabled("weaver_maidens_loom"),"all five candidate room scopes now valid")
  var secret:Node3D=main.level.get_node("GoldenHoneyRoute");var source:Node3D=secret.survey
  var middle:=Vector3.ZERO;var near:=INF
  for q:Vector4 in source.points:

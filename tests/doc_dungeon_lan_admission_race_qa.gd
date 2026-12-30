@@ -22,6 +22,7 @@ var host:Host
 var runtime:Node
 var net:Node
 var switch_during_mount:=false
+var stream_during_mount:=false
 var mount_count:=0
 var release_count:=0
 var pass_count:=0
@@ -42,6 +43,7 @@ func floor_fixture(id:String)->Node3D:
 	return s
 func frame(room:Node3D)->bool:
 	if switch_during_mount:net.mode=1
+	if stream_during_mount:host.world_stream_decision.stream=true
 	return is_instance_valid(room) and room.scene_file_path!=""
 
 func resident(phase:String,_actor:Variant,_at:Vector3)->bool:
@@ -60,21 +62,28 @@ func run()->void:
 	runtime.set_physics_process(false)
 	for id:String in CATALOG.IDS:check(runtime.network_ready(id),"ordinary local existing room remains supported: "+id)
 	net.mode=1
-	for id:String in CATALOG.IDS:check(runtime.network_ready(id)==(id in ["hall_of_mirrors","mountain_of_knives","cauldron_of_reincarnation","dragon_kings_vault"]),"resident host admits only proven Hall, Knives, Cauldron and Dragon: "+id)
+	for id:String in CATALOG.IDS:check(runtime.network_ready(id),"resident host admits all five native authored rooms: "+id)
+	check(not runtime.network_ready("unknown_room"),"unapproved arbitrary room still fails closed")
 	host.world_stream_decision.stream=true
-	check(not runtime.network_ready("hall_of_mirrors"),"streamed host fails closed")
+	for id:String in CATALOG.IDS:check(not runtime.network_ready(id),"streamed host remains fail closed: "+id)
 	host.world_stream_decision.stream=false
 	host.guest=true;check(not runtime.network_ready("hall_of_mirrors"),"guest cannot register host room");host.guest=false
 	var s:=floor_fixture("weaver_maidens_loom")
 	await physics_frame;await physics_frame
-	check(not await runtime.register_site("weaver_maidens_loom",s,host,frame,resident,view,false) and mount_count==0,"already-hosting unsupported mount never starts")
+	host.world_stream_decision.stream=true
+	check(not await runtime.register_site("weaver_maidens_loom",s,host,frame,resident,view,false) and mount_count==0,"already-streaming unsupported mount never starts")
+	host.world_stream_decision.stream=false
 	net.mode=0
-	switch_during_mount=true
-	check(not await runtime.register_site("weaver_maidens_loom",s,host,frame,resident,view,false),"real local-to-network mode flip during asynchronous native room creation rejects unsupported Weaver")
-	check(net.mode==1 and mount_count==1 and release_count==1 and runtime.sites.is_empty() and not is_instance_valid(runtime.session.room_for("weaver_maidens_loom")),"post-await actual native session unmounted and residency released, no unsupported room retained")
-	switch_during_mount=false;net.mode=0
+	switch_during_mount=true;stream_during_mount=true
+	check(not await runtime.register_site("weaver_maidens_loom",s,host,frame,resident,view,false),"real local-to-streamed-network mode flip during asynchronous native room creation remains unsupported")
+	check(net.mode==1 and mount_count==1 and release_count==1 and runtime.sites.is_empty() and not is_instance_valid(runtime.session.room_for("weaver_maidens_loom")),"post-await real native session released, no unsupported streamed room retained")
+	switch_during_mount=false;stream_during_mount=false;host.world_stream_decision.stream=false;net.mode=0
 	check(await runtime.register_site("weaver_maidens_loom",s,host,frame,resident,view,false),"same exact native Weaver fixture still mounts offline")
 	check(runtime.unmount("weaver_maidens_loom"),"local Weaver unmount preserves existing path")
+	switch_during_mount=true
+	check(await runtime.register_site("weaver_maidens_loom",s,host,frame,resident,view,false),"ordinary resident local-to-network asynchronous native Weaver now remains admitted")
+	check(runtime.unmount("weaver_maidens_loom"),"actual enabled Weaver unmount")
+	switch_during_mount=false
 	var hall:=floor_fixture("hall_of_mirrors")
 	await physics_frame;await physics_frame;net.mode=1
 	check(await runtime.register_site("hall_of_mirrors",hall,host,frame,resident,view,false),"enabled Hall still registers under resident host policy")
@@ -91,9 +100,11 @@ func run()->void:
 	await physics_frame;await physics_frame
 	check(await runtime.register_site("dragon_kings_vault",dragon,host,frame,resident,view,false),"new enabled Dragon registers under resident host policy")
 	check(runtime.unmount("dragon_kings_vault"),"new enabled Dragon actual native unmount")
+	check(await runtime.register_site("weaver_maidens_loom",s,host,frame,resident,view,false),"new enabled Weaver registers under resident host policy")
+	check(runtime.unmount("weaver_maidens_loom"),"new enabled Weaver actual native unmount")
 	var owner=load("res://scripts/dungeons/dungeon_surface_owner.gd").new()
 	owner.main=host;host.add_child(owner);owner.set_physics_process(false)
 	owner.gates["weaver_maidens_loom"]=s;owner._attempted_near["weaver_maidens_loom"]=true
-	check(owner._residency("unmount",null,s.global_position,"weaver_maidens_loom") and not owner.gates.has("weaver_maidens_loom") and not owner._attempted_near.has("weaver_maidens_loom"),"native owner releasing unsupported mounted gate permits ordinary local re-discovery")
+	check(owner._residency("unmount",null,s.global_position,"weaver_maidens_loom") and not owner.gates.has("weaver_maidens_loom") and not owner._attempted_near.has("weaver_maidens_loom"),"native owner released mounted gate permits ordinary re-discovery")
 	print("DUNGEON LAN RACE RESULT ",pass_count,"/",pass_count+fail_count)
 	net.free();host.queue_free();await process_frame;quit(int(fail_count>0))

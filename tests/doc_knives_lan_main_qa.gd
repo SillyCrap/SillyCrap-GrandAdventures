@@ -146,7 +146,7 @@ func host()->void:
 	check(net.dungeon_lan_room_enabled("hall_of_mirrors") and net.dungeon_lan_room_enabled(ID),"Hall stays enabled alongside candidate Knives")
 	check(net.dungeon_lan_room_enabled("cauldron_of_reincarnation"),"Cauldron candidate keeps prior rooms valid")
 	check(net.dungeon_lan_room_enabled("dragon_kings_vault"),"Dragon candidate keeps previous native room valid")
-	check(not net.dungeon_lan_room_enabled("weaver_maidens_loom"),"unverified Weaver remains LAN-gated")
+	check(net.dungeon_lan_room_enabled("weaver_maidens_loom"),"all five candidate room scopes now valid")
 	var data:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://docs/asset-audits/knives-site-hollow-route.json"))
 	var route:Array=[]
 	for strp:String in data.route:route.append(vec(strp))
