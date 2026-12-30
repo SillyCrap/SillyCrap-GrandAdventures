@@ -108,8 +108,7 @@ func _construction_steps(streamed:Dictionary) -> Array:
 		["gloom and honey route", _build_gloom],
 		["harbor and ferries" if streamed.get("spawn_interest",{}).is_empty() else "local passenger route shell", _build_ferries.bind(streamed.get("spawn_interest",{}))],
 		["stump home and boundary", _build_home],
-		["final details and paths", _build_details],
-	]
+	] + _final_detail_steps()
 
 func build(streamed:Dictionary={}) -> MountainLevel:
 	var profile=preload("res://scripts/startup_profile.gd").begin("mountain")
@@ -261,14 +260,41 @@ func _build_home() -> void:
 	wall(Vector3(106, -60, -250), Vector3(170, 300, -235))
 
 
+# These were one late stage, "final details and paths". Keep precisely
+# the same order on both desktop and Android, but give the latter's
+# build_on_main loop a visible frame and crash breadcrumb between each
+# original constructor. No scenery or collision is skipped or downgraded.
+func _final_detail_steps() -> Array:
+	return [
+		["plaza details and paths", _details],
+		["authored honey pots", _build_final_honey],
+		["trail markets", _build_trail_markets],
+		["distant mountain ranges", _build_far_ranges],
+		["eastern valley scenery", _build_eastern_vista],
+		["eastern outlook cards and range detail", _build_vista_cards],
+		["distant volcano", _build_far_volcano],
+		["Bear Peak backdrop", _build_far_bear],
+		["valley backdrop floor", _add_valley_backdrop],
+		["water contact setup", _build_water_contact],
+		["camera collision walls", _build_camera_walls],
+	]
+
 func _build_details() -> void:
-	_details()
+	for phase in _final_detail_steps():
+		phase[1].call()
+
+func _build_final_honey() -> void:
 	load("res://scripts/finite_honey_sites.gd").install(self)
+
+func _build_trail_markets() -> void:
 	preload("res://scripts/trail_markets.gd").install(self)
-	_far_mountains()
+
+func _build_water_contact() -> void:
 	var open_water: Node3D=load("res://scripts/world_water_contact.gd").new()
 	add_child(open_water)
 	preload("res://scripts/after_build.gd").do(open_water.install.bind(self))
+
+func _build_camera_walls() -> void:
 	preload("res://scripts/camera_walls.gd").install(self)
 
 
@@ -470,18 +496,35 @@ func _rockfall() -> void:
 	add_child(sign)
 
 
-func _far_mountains() -> void:
+func _build_far_ranges() -> void:
 	var rings := Mountains.new().build(Vector3(0,0,-90.0),-36.0)
 	add_child(rings)
+
+func _build_eastern_vista() -> void:
 	var eastern := preload("res://scripts/eastern_vale_vista.gd").new().build()
 	add_child(eastern)
+
+func _build_vista_cards() -> void:
+	var eastern = get_node("EasternValeVista")
+	var rings = get_node("Mountains")
 	eastern.add_fold_cards(self)
 	preload("res://scripts/alf_east_parallax.gd").install(self,true,[],true)
 	eastern.dress_neighbor_ranges(rings)
+
+func _build_far_volcano() -> void:
 	add_child(Volcano.new().build())                                  # and the volcano, smoking away out west
+
+func _build_far_bear() -> void:
 	# The bear: a great dark crag with two round ears, rising right behind the Bear's Peak: you can see where
 	# you're headed from all the way down in town.
 	add_child(BearCrag.new().build(Vector3(0.0, 60.0, -1010.0)))         # (scripts/bear_crag.gd)
+
+func _far_mountains() -> void:
+	_build_far_ranges()
+	_build_eastern_vista()
+	_build_vista_cards()
+	_build_far_volcano()
+	_build_far_bear()
 	_add_valley_backdrop()
 
 
