@@ -1,6 +1,7 @@
 extends Control
 ## Modal name entry and explicit save selection. Selecting a file never
 ## writes it; creation reserves a new profile. Deletion has its own confirmation.
+const UI_FEEDBACK:=preload("res://scripts/ui_feedback.gd")
 const MASCOT := preload("res://scripts/title_menu_mascot.gd")
 
 signal dismissed
@@ -73,6 +74,7 @@ func _trail_save_theme() -> Theme:
 
 
 func open_new() -> void:
+	var entering:=not visible
 	_reset("NAME YOUR ADVENTURE")
 	var names := SaveGame.list_slots()
 	var label := Label.new()
@@ -88,10 +90,12 @@ func open_new() -> void:
 	_button("Begin Adventure", _stack, _create)
 	_button("Cancel", _stack, dismiss)
 	show()
+	if entering:UI_FEEDBACK.play(self,"click")
 	_focus_if_current.call_deferred(weakref(_name_box))
 
 
 func open_load() -> void:
+	var entering:=not visible
 	_reset("LOAD GAME")
 	var rows := SaveGame.list_slots()
 	if rows.is_empty():
@@ -131,6 +135,7 @@ func open_load() -> void:
 	_focus_rows.append([back,null,null])
 	_link_focus_rows()
 	show()
+	if entering:UI_FEEDBACK.play(self,"click")
 	_focus_if_current.call_deferred(weakref(_choices[0]))
 
 
@@ -263,6 +268,7 @@ func _create() -> void:
 
 func _choose(id: String, fresh: bool) -> void:
 	if visible:
+		UI_FEEDBACK.play(self,"click")
 		hide()
 		chosen.emit(id,fresh)
 
@@ -272,6 +278,7 @@ func dismiss() -> void:
 		open_load() # B / Escape backs out of the confirmation, not the whole picker.
 		return
 	if visible:
+		UI_FEEDBACK.play(self,"click")
 		hide()
 		dismissed.emit()
 

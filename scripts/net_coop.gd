@@ -17,6 +17,7 @@ const PORT := 47810
 const FIND_PORT := 47811            # where hosts answer discovery queries
 const BEACON_PORT := 47812          # passive announcements, independent of host/listener binding
 const MAGIC := "SillyCrapGA"
+const UI_FEEDBACK := preload("res://scripts/ui_feedback.gd")
 # Private Jui inventory now includes dedicated tool states and Doc delivery.
 # Protocol14: new ordinary quest IDs in private accepted-job and compass allowlists.
 # Retains protocol13 canonical Niu Hu/Fengxi/Xianhe receipts; reject older versions before seat admission.
@@ -824,10 +825,12 @@ func _welcome(slot: int, char_name: String) -> void:
 		var pl = main.player(1)
 		var p = main.puppet_pet(char_name)
 		if p and pl.pet != p:
+			var previous_name:String=pl.pet.char_name
 			pl.pet.controlled = false
 			pl.pet = p
 			pl.cam.follow(p)
 			pl.tag.text = "P%d  %s" % [slot,char_name]
+			UI_FEEDBACK.character_changed(self,previous_name,p.char_name,main.get("in_cutscene")!=true)
 	if is_instance_valid(_guest_stream_presenter):_guest_stream_presenter.welcome(self,prior_id,prior_at)
 
 

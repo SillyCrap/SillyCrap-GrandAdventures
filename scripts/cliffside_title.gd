@@ -1,6 +1,7 @@
 extends Control
 ## Isolated title theater: these decorative actors never enter the live game.
 ## The host owns save policy, game starts, settings, and controller assignments.
+const UI_FEEDBACK:=preload("res://scripts/ui_feedback.gd")
 const LAND := preload("res://scripts/land/land_maker.gd")
 const GROUND := preload("res://scripts/land/ground.gd")
 const TREAD := preload("res://scripts/land/tread.gd")
@@ -257,7 +258,9 @@ func navigate(step: int) -> void:
 	for i in _focus_order.size():
 		pos = posmod(pos + step, _focus_order.size())
 		if not _focus_order[pos].disabled and _focus_order[pos].is_visible_in_tree():
-			_focus_order[pos].grab_focus()
+			if _focus_order[pos]!=focused:
+				_focus_order[pos].grab_focus()
+				UI_FEEDBACK.play(self,"click")
 			return
 
 ## True only for the single input which completes an in-progress intro.

@@ -904,6 +904,7 @@ func _update_wallet_labels() -> void:
 
 var guest := false                  # this game's showing someone else's world (joined over the network)
 const HONEY_SWAP := preload("res://scripts/props/honey_swap.gd")
+const UI_FEEDBACK := preload("res://scripts/ui_feedback.gd")
 var extra_pets: Array = []          # (guest) pets for the host's other players
 
 ## We've joined a game on another device: from now on this world is a puppet show of theirs, and we're
@@ -1268,6 +1269,7 @@ func _dungeon_pick_allowed(pl:Player,n:String)->bool:
 func _dungeon_apply_queued_pick(pl:Player,n:String,sender:int)->void:
 	if not dungeon_has_visit(pl.slot) or not _dungeon_pick_allowed(pl,n) or pl.pet.char_name==n:return
 	var old:Pet=pl.pet
+	var previous_name:String=old.char_name
 	var def:=Characters.named(n)
 	var canonical:Pet=stiffles if n=="Stiffles" else (larry if n=="Larry" else null)
 	var busy:bool=canonical!=null and players.any(func(other):return other!=pl and other.pet==canonical)
@@ -1315,7 +1317,9 @@ func _dungeon_apply_queued_pick(pl:Player,n:String,sender:int)->void:
 	if ok or not dungeon_has_visit(pl.slot):dungeon_campaign.finish_retired(pl.slot)
 	_sidekicks();_refresh_menu_pause()
 	if sender>1 and net:net.finish_dungeon_pick(sender,pl,ok)
-	if ok:_show_local_notice(pl,"P%d is now %s!"%[pl.slot,next.char_name])
+	if ok:
+		UI_FEEDBACK.character_changed(self,previous_name,next.char_name,not pl.remote and not guest and not in_cutscene)
+		_show_local_notice(pl,"P%d is now %s!"%[pl.slot,next.char_name])
 	else:_show_local_notice(pl,"Returning to your last kettle.")
 
 ## Explicit local picks may match; auto-joins still use distinct defaults.
@@ -1332,6 +1336,7 @@ func play_as(pl: Player, n: String) -> bool:
 	if dungeon_has_visit(pl.slot):
 		return not pl.remote and _dungeon_pick_allowed(pl,n) and dungeon_campaign.queue_pick(pl.slot,n)
 	var old: Pet = pl.pet
+	var previous_name:String=old.char_name
 	var at := old.global_position
 	var last: Node3D = HONEY_SWAP.stand_in(old)                    # (what the old one looks like, to pop out)
 	var spare := at + Vector3(1.2, 0.3, 0.8)                       # where they stand if they're staying on as company
@@ -1377,7 +1382,10 @@ func play_as(pl: Player, n: String) -> bool:
 		old.reset_physics_interpolation()
 	_sidekicks()
 	_refresh_menu_pause()
-	HONEY_SWAP.swap(last, p)                                       # plop, up hops a drop of honey, and out they pop (they say hello then)
+	# Actual local ownership was committed above. The immediate private
+	# plop replaces only this opening world plop, not the later reveal.
+	var felt_swap:=UI_FEEDBACK.character_changed(self,previous_name,p.char_name,not pl.remote and not guest and not in_cutscene)
+	HONEY_SWAP.swap(last,p,0.,felt_swap)                           # actual visual swap, including later honey pop/hello
 	if (old == stiffles or old == larry) and not old.roster_dormant and old.visible and not old.fainted:
 		HONEY_SWAP.swap(null, old, 0.22)
 	_flash("P%d is now %s!" % [pl.slot, p.char_name])

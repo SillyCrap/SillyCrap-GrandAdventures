@@ -41,6 +41,7 @@ var fieldbook_resources: GridContainer
 const DEV_CHEATS := preload("res://scripts/dev_cheats.gd")
 const TAROT_ALBUM := preload("res://scripts/tarot_inventory.gd")
 const WARDROBE:=preload("res://scripts/cosmetic_wardrobe.gd")
+const UI_FEEDBACK:=preload("res://scripts/ui_feedback.gd")
 var _wardrobe_buttons:Dictionary={}
 var _wardrobe_note:Label
 var _wardrobe_result:=""
@@ -282,12 +283,12 @@ func open(slot := 1, from_title := false, device := -1, from_title_page := "sett
 	if slot != 5 and five and main.players.size() > 1 and main.narrator:      # (player 5's bubble sits in the middle: covered)
 		main.narrator.beat("blob%d" % clampi(slot, 1, 4), five.pet)
 	toast.text = ""
-	_show(title_root_page if title_settings else "main")
+	_show(title_root_page if title_settings else "main","",false)
 	main._refresh_menu_pause()
-	_ui_sound("pop", -8.0, 0.8)
+	if main.get("in_cutscene")!=true:UI_FEEDBACK.play(self,"click")
 
 
-func close() -> void:
+func close(audible:=true) -> void:
 	if not visible:
 		return
 	_cancel_page_flip()
@@ -297,6 +298,7 @@ func close() -> void:
 	title_settings = false
 	title_device = -1
 	main._refresh_menu_pause()
+	if audible and main.get("in_cutscene")!=true:UI_FEEDBACK.play(self,"click")
 	closed.emit()
 
 
@@ -333,6 +335,7 @@ func _back() -> void:
 			return # A deliberate Back before edge-on keeps the original card.
 	if page == "map" and _plate_open:
 		_close_plate()
+		UI_FEEDBACK.play(self,"page")
 		return
 	if page == "main" or (title_settings and page == title_root_page):
 		close()
@@ -340,7 +343,7 @@ func _back() -> void:
 		_navigate_page(PAGE_PARENT.get(page, "main"), page)
 
 
-func _show(which: String, from := "") -> void:
+func _show(which: String, from := "", audible:=true) -> void:
 	if page_flipping and not _flip_swapping:
 		_cancel_page_flip()
 	if which=="track_quest" and (_compass()==null or _compass().available_fragments(by_slot)<1): return
@@ -354,6 +357,7 @@ func _show(which: String, from := "") -> void:
 			pages.dev_cheats=panel
 			root_box.add_child(panel)
 			_track_focus(panel)
+	var before:=page
 	if page != which:
 		_leave_page()
 	page = which
@@ -453,6 +457,9 @@ func _show(which: String, from := "") -> void:
 		remembered_focus = focus
 		if not main.local_split_menu_mode():
 			_grab_focus_on_page.call_deferred(weakref(focus),which)
+	# _show commits a page at the real flip midpoint (or a direct successful
+	# navigation). Canceled flips and denied/same-page requests stay silent.
+	if visible and main.get("in_cutscene")!=true:UI_FEEDBACK.page_changed(self,before,page,audible)
 
 
 func _grab_focus_on_page(target_ref: WeakRef, expected_page: String) -> void:
@@ -711,21 +718,6 @@ func _first_focus(n: Node) -> Control:
 
 
 ## A menu sound (not in the 3D world: the world's paused).
-var ui_audio: AudioStreamPlayer
-func _ui_sound(name_: String, db := -10.0, pitch := 1.0) -> void:
-	var s = get_node_or_null("/root/Sfx")
-	if s == null:
-		return
-	if ui_audio == null:
-		ui_audio = AudioStreamPlayer.new()
-		ui_audio.bus = "SFX"
-		add_child(ui_audio)
-	ui_audio.stream = s._pick(name_)
-	ui_audio.volume_db = db
-	ui_audio.pitch_scale = pitch
-	ui_audio.play()
-
-
 # The root viewport has one native focus owner. Split-screen selection is
 # logical and local to this menu; never forward another seat's pad press/release.
 var split_stick := Vector2i.ZERO
@@ -877,7 +869,7 @@ func _split_move(control: Control, dir: Vector2i) -> void:
 				next = item
 	if _split_focus_valid(next, pane):
 		remembered_focus = next
-		_ui_sound("pop", -18.0, 1.6)
+		if control!=next:UI_FEEDBACK.play(self,"click")
 		var scroll := pages[page] as ScrollContainer
 		if scroll:
 			scroll.ensure_control_visible(next)
@@ -1091,10 +1083,7 @@ func _button(text: String, into: Control, f: Callable) -> Button:
 	b.add_theme_font_size_override("font_size", 26)
 	b.custom_minimum_size = Vector2(420, 48)
 	b.pressed.connect(f)
-	b.focus_entered.connect(func():
-		remembered_focus = b
-		if visible and not title_settings:
-			_ui_sound("pop", -18.0, 1.6))
+	b.focus_entered.connect(func(): remembered_focus = b)
 	into.add_child(b)
 	return b
 
@@ -1355,6 +1344,7 @@ func _cycle_plate(step:int) -> void:
 func _show_illustration(id:String, fresh:bool) -> void:
 	if not _plate_entries.has(id):
 		return
+	var previous: String=_plate_ids[_plate_index] if _plate_open and _plate_index>=0 and _plate_index<_plate_ids.size() else ""
 	_plate_index=_plate_ids.find(id)
 	_plate_open=true
 	_world_open=false
@@ -1374,6 +1364,7 @@ func _show_illustration(id:String, fresh:bool) -> void:
 	map_next.visible=_plate_ids.size()>1
 	map_count.hide()
 	_focus_map_back()
+	if visible and not fresh and previous!=id:UI_FEEDBACK.play(self,"page")
 
 
 func _close_plate() -> void:
@@ -2390,7 +2381,9 @@ func _settings_toggle(key: String, title: String, col: Control) -> CheckButton:
 		c.disabled = true
 		c.focus_mode = Control.FOCUS_NONE
 	c.toggled.connect(func(on):
+		var previous_value:bool=bool(SaveGame.get_setting(key))
 		SaveGame.set_setting(key, on)
+		if visible and previous_value!=bool(SaveGame.get_setting(key)):UI_FEEDBACK.play(self,"click")
 		if key == "narrator" and main.narrator:
 			main.narrator.speak = on
 		if key == "child_voice_conversation":
@@ -2895,7 +2888,10 @@ func _cycle_graphic(key: String, direction: int) -> void:
 	if values.size() < 2:
 		return
 	var current := maxi(0, values.find(int(SaveGame.get_setting(key))))
-	SaveGame.set_setting(key, values[posmod(current + direction, values.size())])
+	var next_value:int=values[posmod(current + direction, values.size())]
+	var previous_value:int=int(SaveGame.get_setting(key))
+	SaveGame.set_setting(key,next_value)
+	if visible and previous_value!=int(SaveGame.get_setting(key)):UI_FEEDBACK.play(self,"click")
 	_refresh_graphics()
 	# Render options are device-wide. Other open split menus update
 	# immediately without stealing their controller's logical selection.
@@ -2973,7 +2969,7 @@ func _net_page() -> Control:
 	col.add_child(_net_rule)
 	var hb := _button("Host a game on this network", col, func():
 		if main.net and main.request_network_host(by_slot):
-			_ui_sound("select", -8.0, 1.1)
+			UI_FEEDBACK.play(self,"click")
 		_net_refresh())
 	hb.name = "HostButton"
 	_net_host_fresh = _button("Host New Game", col, func(): main._host_title_adventure(true))
@@ -3051,7 +3047,7 @@ func _join_network_address(address: String) -> void:
 		main.net.status = "Enter the host’s IP address first."
 	else:
 		var accepted: bool = main.request_title_network_join(clean) if title_settings and main.has_method("request_title_network_join") else main.net.join(clean)
-		if accepted: _ui_sound("select", -8.0, 1.1)
+		if accepted: UI_FEEDBACK.play(self,"click")
 	_net_refresh()
 
 
@@ -3324,6 +3320,7 @@ func _chars_page() -> Control:
 
 ## Show character [i] in the preview (from [dir]: -1 left, 1 right, 0 none).
 func _char(i: int, dir: int) -> void:
+	var previous:=char_i
 	char_i = posmod(i, Characters.ALL.size())
 	var d: Dictionary = Characters.ALL[char_i]
 	char_name_label.text = d.name
@@ -3357,8 +3354,7 @@ func _char(i: int, dir: int) -> void:
 	cam.position = Vector3(0, 0.95, 2.60)
 	cam.look_at(Vector3(0, 0.48, 0))
 	turntable.rotation.y = -dir * 0.9
-	if dir != 0:
-		_ui_sound("whoosh", -12.0, 1.5)
+	if visible:UI_FEEDBACK.preview_changed(self,previous,char_i,dir!=0)
 
 
 func _refresh_roster_status() -> void:
@@ -3424,14 +3420,10 @@ func _pick() -> void:
 		return
 	if main.guest and main.net:                                         # (over the network: the host decides)
 		main.net.pick(d.name)
-		_ui_sound("select", -8.0, 1.1)
-		close()
+		close(false) # success sound only when the reliable host welcome changes our body
 		return
 	if pl and main.play_as(pl, d.name):
-		_ui_sound("select", -8.0, 1.1)
-		close()
-	else:
-		_ui_sound("pop", -8.0, 0.6)
+		close(false) # Main owns actual committed swap feedback, including queued dungeon changes
 
 
 ## At the top of the menu: a little live model of the character this player's playing, bobbing and swaying.
@@ -3557,7 +3549,7 @@ func _apply_location_finish(next: int) -> void:
 
 
 func _process(dt: float) -> void:
-	if visible and page=="dev_cheats" and not DEV_CHEATS.available(main,by_slot):_show("extras")
+	if visible and page=="dev_cheats" and not DEV_CHEATS.available(main,by_slot):_show("extras","",false)
 	if visible and page_flipping:
 		_advance_page_flip(dt)
 	if visible:
@@ -3629,6 +3621,7 @@ func _clear_posters() -> void:
 
 ## Show poster [i], letting the pinned paper peel and settle.
 func _poster(i: int, dir: int) -> void:
+	var previous:=poster_i
 	poster_i = posmod(i, WantedPoster.CAST.size())
 	_remove_outgoing()
 	if is_instance_valid(poster):
@@ -3641,8 +3634,7 @@ func _poster(i: int, dir: int) -> void:
 	poster = WantedPoster.new().build(poster_i)
 	poster_holder.add_child(poster)
 	poster.animate_in(dir, Vector2(-220, -320))
-	if dir != 0:
-		_ui_sound("whoosh", -10.0, 1.4)
+	if visible and dir!=0 and previous!=poster_i:UI_FEEDBACK.play(self,"page")
 
 
 

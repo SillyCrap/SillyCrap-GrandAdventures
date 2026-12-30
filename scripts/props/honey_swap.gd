@@ -18,6 +18,7 @@ var _t := 0.0
 var _did := 0
 var _tall := 1.0
 var _at := Vector3.ZERO
+var _ui_plop_played:=false
 var _one := false                                 # there's somebody to come
 
 
@@ -30,9 +31,9 @@ static func stand_in(p: Pet) -> Node3D:
 	holder.add_child(look); look.transform = Transform3D(p.global_basis, Vector3.ZERO) * p.model_root.transform; return holder
 
 
-static func swap(old_: Node3D, new_: Pet, after := 0.0) -> Node3D:
+static func swap(old_: Node3D, new_: Pet, after := 0.0, ui_plop_played := false) -> Node3D:
 	if old_ == null and new_ == null: return null
-	var me = new(); me.name = "HoneySwap"; me.old = old_; me.who = new_; me._t = -after
+	var me = new(); me.name = "HoneySwap"; me.old = old_; me.who = new_; me._t = -after; me._ui_plop_played = ui_plop_played
 	if new_: new_.model_root.visible = false
 	(new_ if new_ else old_).get_parent().add_child(me); return me
 
@@ -46,7 +47,9 @@ func _process(dt: float) -> void:
 	_t += dt
 	if _t < 0.0: return
 	var here := _one and is_instance_valid(who)
-	if _did == 0: _did = 1; _sound("honey_ploop", 1.5, -6.0)
+	if _did == 0:
+		_did = 1
+		if not _ui_plop_played:_sound("honey_ploop", 1.5, -6.0)
 	if is_instance_valid(old):                                          # a breath in, and gone: down into a plop of honey
 		var k := clampf(_t / OUT, 0.0, 1.0); var thin := (1.0 + 0.7 * k) * (1.0 - k * k); old.scale = Vector3(thin * (1.0 + 0.3 * k), maxf(thin * (1.0 - 0.35 * k), 0.01), thin * (1.0 + 0.3 * k)).maxf(0.01)
 		if k >= 1.0: LIQUID.splash(old.global_position + Vector3.UP * 0.15, 0.35, "honey", true); old.queue_free(); old = null
