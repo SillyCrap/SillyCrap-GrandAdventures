@@ -120,6 +120,13 @@ func hero():
 	verify(body.skin==coat.skin and body.get_blend_shape_count()==2 and coat.get_blend_shape_count()==3,"shared bind and separate controls")
 	var raw=load("res://assets/models/"+p.who+".glb").instantiate()
 	var original: Mesh=raw.find_child(body.name,true,false).mesh
+	# A fresh import with the project .import sidecars must match the
+	# resource bake. A fixture missing both scales can pass a relative test.
+	var expected := 1.05 if p.who=="stiffles" else 1.45
+	verify(absf(p.body_h-expected)<.001,"shipped actor height")
+	var bounds := original.get_aabb().grow(.06)
+	verify(bounds.encloses(coat.mesh.get_aabb()),"guard hairs fitted at import scale")
+	verify(bounds.has_point(Acting.PROFILES[p.who][0]),"bite stays on the scaled muzzle")
 	verify(body.mesh.get_surface_count()==original.get_surface_count(),"all material slots")
 	for i in original.get_surface_count():
 		var a := original.surface_get_arrays(i)

@@ -3,6 +3,7 @@ extends SceneTree
 ## Rebuild from the native bodies only. Never sample a fitted or dressed instance.
 const OUT := "res://assets/models/folk/coat/"
 const TRAVELLERS := ["gomez","belton"]
+const ACTING := preload("res://scripts/visual/jui_acting.gd")
 const HEROES := ["stiffles","larry"]
 const COUNTS := {"stiffles":708,"larry":786,"alf":585,"cat_frantic":425,"ram":275,"gomez":385,"belton":235,"bear":530,"pom_eye":590,"general_pom_kai":305}
 var rng := RandomNumberGenerator.new()
@@ -318,8 +319,12 @@ func hero_cheeks(key: String, body: MeshInstance3D, names: PackedStringArray) ->
 	var source := body.mesh as ArrayMesh
 	if source.get_blend_shape_count()!=0 or names.find("jaw")<0:return false
 	var goat := key=="stiffles"
+	var units: float = ACTING.IMPORT_SCALE[key]
 	var centers := [Vector3(-.191,.141,.636),Vector3(.139,.14,.61)] if goat else [Vector3(-.226,.432,.604),Vector3(.095,.428,.637)]
 	var radius := Vector3(.111,.121,.149) if goat else Vector3(.111,.085,.117)
+	radius *= units
+	for side in 2:
+		centers[side] *= units
 	var out := ArrayMesh.new()
 	out.blend_shape_mode = Mesh.BLEND_SHAPE_MODE_RELATIVE
 	out.add_blend_shape(&"JuiCheekMinusX")
@@ -338,7 +343,7 @@ func hero_cheeks(key: String, body: MeshInstance3D, names: PackedStringArray) ->
 			offsets.resize(v.size())
 			if a[Mesh.ARRAY_NORMAL]!=null:normals.resize(v.size())
 			if a[Mesh.ARRAY_TANGENT]!=null:tangents.resize(v.size()*4)
-			var axis := Vector3(-1. if side==0 else 1.,.08,.19)*(.058 if goat else .046)
+			var axis := Vector3(-1. if side==0 else 1.,.08,.19)*(.058 if goat else .046)*units
 			# Do not touch the eye sockets, mouth lining or Larry's neck insert.
 			if si==0:
 				for j in v.size():
@@ -412,7 +417,10 @@ func bake(key:String)->bool:
 		var other: Array = load(OUT+"alf_playing_hide.res").surface_get_arrays(0)
 		for j in other[Mesh.ARRAY_VERTEX].size():
 			common[other[Mesh.ARRAY_VERTEX][j]]=j
-	if key in HEROES:cell=.026 if key=="stiffles" else .024
+	# Keep density and placement in the sculpt's space, then emit every
+	# root, tip and blend delta in the units of the imported skeleton.
+	var units: float = ACTING.IMPORT_SCALE.get(key,1.0)
+	if key in HEROES:cell=(.026 if key=="stiffles" else .024)*units
 	if key=="cat_frantic":cell=.014
 	if key=="ram":cell=.009
 	if key in TRAVELLERS:cell=.013 if key=="gomez" else .011
@@ -430,7 +438,7 @@ func bake(key:String)->bool:
 		var c:=pixels.get_pixel(int(fposmod(uv[i].x,1.)*pixels.get_width()),int(fposmod(uv[i].y,1.)*pixels.get_height()))
 		var row:=weight.slice(i*stride,(i+1)*stride)
 		var joint:=names[bone[i*stride+strongest(row)]]
-		if not allowed(key,p[i],joint,c):continue
+		if not allowed(key,p[i]/units,joint,c):continue
 		if key=="alf" and not common.has(p[i]):continue
 		var safe := true
 		for mode in deformations:
