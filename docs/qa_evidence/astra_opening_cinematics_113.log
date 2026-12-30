@@ -1,0 +1,118 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS test doubles and missing authentic Mayor cannot enroll a fresh story
+PASS missing authentic daughter never claims or freezes
+PASS unstaged cast never claims
+PASS scene claims and freezes only after scheduled cast readiness
+PASS only P1 camera made current
+PASS P2 untouched
+PASS seat-local subtitle
+PASS slow live camera movement within shot
+PASS actual moving actor silhouette near lens triggers safe reframe
+PASS dynamic camera does not hide or freeze independent player
+PASS real recorded father line extends opener without clipping
+PASS genuine Queen plea comes before conversation
+PASS missing pot traces safe visual-only
+PASS Queen plays native buzz with no spoken human words
+PASS opening plea has a validated close portrait
+PASS actual native Queen jaw moves within restrained envelope
+PASS jaw follows actual Queen recording length
+PASS recorded father introduces Daughter
+PASS daughter greets father in her own medium shot
+PASS real separate female greeting stream selected
+PASS single salute with continuous framing into the introduction
+PASS daughter asks conversationally about missing Pots before father montage
+PASS silent Queen listens to the daughter
+PASS camera pushes in on the listener during the question
+PASS authentic Bear, ring and belt resources available
+PASS father teases Bear story
+PASS daughter answers Dad directly
+PASS authentic private archive phase champion
+PASS normal Bear, private montage world
+PASS exact recorded father cue champion
+PASS P1 ownership and P2 independence through archive
+PASS authentic private archive phase boxing
+PASS normal Bear, private montage world
+PASS exact recorded father cue boxing
+PASS P1 ownership and P2 independence through archive
+PASS authentic private archive phase change
+PASS normal Bear, private montage world
+PASS exact recorded father cue change
+PASS P1 ownership and P2 independence through archive
+PASS reaction cut returns to actual conversation/world render
+PASS distinct post-archive pose and lower lens
+PASS daughter requests actual help after archive
+PASS native Stiffles yawn reaction plays
+PASS actual model head anchors resolved
+PASS daughter introduction, request and natural hero reaction called once each
+PASS local pause cancels without progression
+PASS camera and body restored and daughter released
+PASS cancelled scene retries
+PASS external cutscene interrupts without advancing
+PASS external camera owner preserved
+PASS explicit original camera reactivation cancels instead of seizing it back
+PASS explicit completion advances exactly once
+PASS completion restores playable camera and body
+PASS no hero teleportation
+PASS no retained temporary camera
+PASS fully blocked camera fails closed and restores
+PASS held entry interact does not skip
+PASS release arms skip latch
+PASS actual archive active before P1 skip
+PASS real action skip advances once after release
+PASS skip frees the actual recorded voice lane
+PASS skip frees archive and restores original seat render target
+PASS cave group shot waits for same exclusive claim
+PASS actual cave reveal original drip only, narration silent
+PASS actual cave coordinate reveal aims at source hall
+PASS cave closure starts genuine departure API
+PASS departure stays on screen until controller confirms
+PASS departure confirmation permits empty spot hold
+PASS new recorded closing narration follows actual daughter departure
+PASS real closing title follows the narrator's final line
+PASS cave completes only after final reveal and departure
+PASS cave returns to same place and playable camera
+PASS all blocked source court lenses refuse before freeze and do not grant completion
+PASS blocked cave gives one transient seat-local movement cue
+PASS unchanged blocked point does not auto-reclaim and refreeze
+PASS opening move cue clears when actual local menu opens
+Blocked retry serial 9 -> 10 token 10 camera true
+PASS physical move out of blocked point permits a new legitimate claim
+PASS retry still restores P1 safely on normal menu abort
+PASS guest seeks without restarting pose 1
+PASS guest skips expired jaw or listens 1
+PASS guest seeks without restarting pose 5
+PASS guest skips expired jaw or listens 5
+PASS guest seeks without restarting pose 11
+PASS guest skips expired jaw or listens 11
+PASS guest releases camera and pose without progression
+PASS guest archive imports retired
+PASS plea 30 Hz jaw stops with the call
+PASS plea 30 Hz authored blink, grips, wing and cape
+PASS plea 30 Hz distinct restrained head motion
+PASS concern 30 Hz jaw stops with the call
+PASS concern 30 Hz authored blink, grips, wing and cape
+PASS concern 30 Hz distinct restrained head motion
+PASS resolve 30 Hz jaw stops with the call
+PASS resolve 30 Hz authored blink, grips, wing and cape
+PASS resolve 30 Hz distinct restrained head motion
+PASS plea 60 Hz jaw stops with the call
+PASS plea 60 Hz authored blink, grips, wing and cape
+PASS plea 60 Hz distinct restrained head motion
+PASS concern 60 Hz jaw stops with the call
+PASS concern 60 Hz authored blink, grips, wing and cape
+PASS concern 60 Hz distinct restrained head motion
+PASS resolve 60 Hz jaw stops with the call
+PASS resolve 60 Hz authored blink, grips, wing and cape
+PASS resolve 60 Hz distinct restrained head motion
+PASS plea 120 Hz jaw stops with the call
+PASS plea 120 Hz authored blink, grips, wing and cape
+PASS plea 120 Hz distinct restrained head motion
+PASS concern 120 Hz jaw stops with the call
+PASS concern 120 Hz authored blink, grips, wing and cape
+PASS concern 120 Hz distinct restrained head motion
+PASS resolve 120 Hz jaw stops with the call
+PASS resolve 120 Hz authored blink, grips, wing and cape
+PASS resolve 120 Hz distinct restrained head motion
+Queen native jaw angular delta: 0.05777 rad, 62 frames
+OPENING CINEMATICS SCOPE: 113/113

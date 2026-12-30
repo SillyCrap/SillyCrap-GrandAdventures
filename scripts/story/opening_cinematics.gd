@@ -26,13 +26,13 @@ const BEATS := {
 		["daughter", 2.7, "Narrator", VOICE_LINES["father_daughter"][1], ""],
 		["greeting", 1.75, "Narrator's daughter", VOICE_LINES["daughter_hi_dad"][1], "dad_wave"],
 		["greeting", 4.3, "Narrator's daughter", VOICE_LINES["daughter_intro_conversation"][1], "intro"],
-		["greeting", 4.5, "Narrator's daughter", VOICE_LINES["daughter_queen_pots"][1], "question"],
+		["presenter", 4.5, "Narrator's daughter", VOICE_LINES["daughter_queen_pots"][1], "concern"],
 		["daughter", 2.9, "Narrator", VOICE_LINES["father_bear_story"][1], "story_light"],
 		["greeting", 2.2, "Narrator's daughter", VOICE_LINES["daughter_short_version"][1], "dad_deadpan"],
 		["bear_montage", 4.0, "Narrator", VOICE_LINES["father_bear_champion"][1], "champion"],
 		["bear_montage", 4.7, "Narrator", VOICE_LINES["father_bear_ring"][1], "boxing"],
 		["bear_montage", 5.3, "Narrator", VOICE_LINES["father_bear_change"][1], "change"],
-		["presenter", 2.1, "Queen Bee", "[soft, worried buzz]", "plea"],
+		["presenter", 2.1, "Queen Bee", "[soft, worried buzz]", "resolve"],
 		["greeting", 3.6, "Narrator's daughter", VOICE_LINES["daughter_help_queen"][1], "question"],
 		["hero", 2.4, "", "", "reaction"],
 		["hero", 4.5, "Narrator", VOICE_LINES["father_hero_volunteer"][1], "hero_aside"],
@@ -147,6 +147,7 @@ var presenter_head: Skeleton3D
 var hero_head_index := -1
 var presenter_head_index := -1
 var queen_expression: SkeletonModifier3D
+var queen_portrait_fallback := false
 var mayor_gesture:SkeletonModifier3D
 var daughter_look: SkeletonModifier3D
 var daughter_gesture: SkeletonModifier3D
@@ -782,17 +783,21 @@ func _make_pot_traces()->void:
 		if points.size()>=2:break
 
 func _next_shot() -> void:
-	companion_shot_mode=-1
 	companion_reaction_pending=false
 	shot += 1
 	shot_time = 0.0
 	camera_retry_frames = 0
-	chosen_yaw = 0.0
-	chosen_scale = 1.0
+	queen_portrait_fallback = false
 	if shot >= BEATS[beat].size():
 		_end(true)
 		return
 	var row: Array = BEATS[beat][shot]
+	# These two dialogue handoffs stay in the same composition. Preserve
+	# the validated angle and the two-hero framing across the line break.
+	if beat != "meet_queen" or row[4] not in ["intro", "hero_aside"]:
+		chosen_yaw = 0.0
+		chosen_scale = 1.0
+		companion_shot_mode = -1
 	if beat=="meet_queen" and row[4]=="plea":_make_pot_traces()
 	var speaker: String = row[2]
 	var line: String = row[3]
@@ -805,8 +810,9 @@ func _next_shot() -> void:
 	# Actual clip length determines minimum readable shot duration.
 	# Missing/muted recordings still preserve subtitles and authored pacing.
 	shot_duration = float(row[1])
+	var voice_seconds := 0.0
 	if is_instance_valid(scene_voice):
-		var voice_seconds: float = scene_voice.cue_nonverbal(presenter.voice,1.0) if speaker=="Queen Bee" and is_instance_valid(presenter) and "voice" in presenter else scene_voice.cue(speaker, line)
+		voice_seconds = scene_voice.cue_nonverbal(presenter.voice,1.0) if speaker=="Queen Bee" and is_instance_valid(presenter) and "voice" in presenter else scene_voice.cue(speaker, line)
 		if voice_seconds > 0.0:
 			shot_duration = maxf(shot_duration, voice_seconds + 0.25)
 		elif not scene_voice.last_key.is_empty():
@@ -827,16 +833,21 @@ func _next_shot() -> void:
 	caption_line = line
 	_layout()
 	if speaker == "Narrator's daughter":
-		if is_instance_valid(queen_expression):queen_expression.cue("",shot_duration,"listen")
+		if is_instance_valid(queen_expression):
+			queen_expression.cue("", shot_duration, "concern" if row[4] == "concern" else "listen")
+			if row[4] == "concern":
+				queen_expression.listener_target = daughter.body
 		if daughter.has_method("story_expression"):
 			var expression := "smile" if row[4] == "intro" or beat == "cave_reveal" else "quip"
 			daughter.story_expression(lease, expression, 0.75, minf(2.4, float(row[1])))
 		# Give her a distinct greeting, then keep the later translation
 		# reaction separate rather than saluting on every daughter line.
-		if row[4] in ["intro","dad_wave"]:
+		if row[4] == "dad_wave":
 			daughter.story_play(lease, "salute")
-		elif is_instance_valid(daughter_gesture) and row[4]!="dad_deadpan":
-			daughter_gesture.cue("translate" if beat=="meet_queen" else ("encourage" if beat=="meet_mayor" else "cave"),shot_duration)
+		elif is_instance_valid(daughter_gesture) and row[4] not in ["dad_deadpan","concern"]:
+			var gesture := "cave" if beat == "cave_reveal" else "encourage"
+			if beat == "meet_queen" and row[4] == "intro":gesture = "translate"
+			daughter_gesture.cue(gesture,shot_duration)
 		daughter.story_say(line, false)
 	elif speaker == "Narrator":
 		# Recorded father aside; do not move the Queen's mouth on his line.
@@ -847,7 +858,7 @@ func _next_shot() -> void:
 		# Normal Mayor has no verified armadillo call yet: subtitles only,
 		# never substitute a ram/human voice.
 		if is_instance_valid(queen_expression):
-			queen_expression.cue(line, shot_duration, String(row[4]))
+			queen_expression.cue(line, shot_duration, String(row[4]), voice_seconds)
 		elif is_instance_valid(mayor_gesture):
 			mayor_gesture.cue(String(row[4]),shot_duration)
 		elif speaker=="Queen Bee" and presenter.has_method("_face_speaking"):
@@ -865,6 +876,10 @@ func _next_shot() -> void:
 			choices = ["yawn", "sniff"] if beat == "meet_queen" or row[4]=="ending_slump" else ["shake", "sniff"] if beat == "meet_mayor" else ["sniff", "startled"]
 		elif hero.who == "larry":
 			choices = ["startled", "sniff", "shake"] if beat == "meet_queen" else ["startled", "shake"] if beat == "meet_mayor" else ["yawn", "sniff"]
+		if beat == "meet_queen" and row[4] == "hero_aside":
+			# Give the volunteer a beat to take it in, without replaying
+			# the same yawn or startle on the first word of narration.
+			choices = []
 		for clip in choices:
 			if hero.anim.has_animation(clip):
 				hero.fidget = clip
@@ -876,7 +891,7 @@ func _next_shot() -> void:
 		# Give the spoken/nonverbal reaction its own beat: Larry answers
 		# the goat rather than competing with him in the same audio frame.
 		companion_reaction_pending=not companion_leases.is_empty() and row[4]=="reaction"
-		if row[4] in ["hero_aside","ending_slump"]:
+		if row[4] == "ending_slump":
 			for p in companion_leases:
 				if p.who=="stiffles" and is_instance_valid(p.anim) and p.anim.has_animation("yawn"):
 					p.fidget="yawn";p.fidget_t=minf(2.,p.anim.get_animation("yawn").length);companion_leases[p].fidget="yawn"
@@ -952,6 +967,12 @@ func _draw_camera(probe_kind: String = "") -> bool:
 	axis = axis.normalized() if axis.length() > 0.1 else Vector3.FORWARD
 	var side := Vector3(-axis.z, 0, axis.x)*view_side_sign
 	var phase := 0.0 if probing else smoothstep(0.0, shot_duration, shot_time)
+	if not probing and beat == "meet_queen":
+		match BEATS[beat][shot][4]:
+			"dad_wave": phase *= .30
+			"intro": phase = .30 + .70 * phase
+			"reaction": phase *= .65
+			"hero_aside": phase = .65 + .35 * phase
 	var focus := (h+a)*0.5
 	var pivot := focus
 	var aspect := float(seat.vp.size.x) / maxf(1.0, float(seat.vp.size.y))
@@ -1086,6 +1107,31 @@ func _draw_camera(probe_kind: String = "") -> bool:
 	# are physically near. Neither a player nor the camera is moved to
 	# fake their presence; preserve the original safe shot as fallback.
 	var eye:=Vector3.INF
+	if kind == "presenter" and beat == "meet_queen" and presenter.height < .7 and not queen_portrait_fallback:
+		# Hold the lens on the hover line while her head acts independently.
+		# Preserve space above the crown and below the eyes for the captions.
+		var cue: String = "" if probing else BEATS[beat][shot][4]
+		var centre := a + (axis * .13 - Vector3.UP * .086) * float(presenter.height)
+		var dolly := axis * 1.12 + side * (.96 - .12 * phase) + Vector3.UP * .09
+		var portrait_fov := 29.0
+		if cue == "concern":
+			# Push in on her answer, leaving looking room towards the daughter.
+			centre -= side * float(presenter.height) * .15
+			dolly = axis * (1.40 - .10 * phase) + side * .44 + Vector3.UP * .13
+			portrait_fov = 20.5
+		elif cue == "resolve":
+			dolly = axis * 1.22 + side * (.77 + .14 * phase) - Vector3.UP * .02
+			portrait_fov = 25.0
+		if original.keep_aspect == Camera3D.KEEP_WIDTH and aspect > 1.0:
+			portrait_fov = rad_to_deg(2.0 * atan(tan(deg_to_rad(portrait_fov * .5)) * aspect))
+		var extent: Array[Vector3] = [a_face, presenter.global_position + Vector3.UP * presenter.height, a - Vector3.UP * .13]
+		eye = _safe_eye(centre, dolly, centre, portrait_fov, target_checks, extent, front)
+		if eye.is_finite():
+			focus = centre
+			fov = portrait_fov
+		elif not probing:
+			# Keep the original safe portrait for the remainder of the shot.
+			queen_portrait_fallback = true
 	var companions:=_companion_points() if kind in ["pair","group","hero"] else []
 	if not companions.is_empty() and (probing or companion_shot_mode!=0):
 		var party_checks:=target_checks.duplicate()
