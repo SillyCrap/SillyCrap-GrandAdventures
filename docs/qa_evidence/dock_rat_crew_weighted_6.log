@@ -1,0 +1,10 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS real adult rat and original rope mesh load
+PASS real adult rat signaler loads
+WEIGHTED hand closest worst (0.003107, 0.005385) count (6160, 11515) feet deepest -0.0000000568838 rope strain 1.39736218979053 events 0 wave strain 1.44727449423656 events 0
+PASS both hand roles present in actual weighted source
+PASS rope is within its radius of actual weighted hand sample
+PASS true weighted foot/toe floor preserved within 18mm
+PASS no sampled minor edge grows >1.8x with >18mm actual deformation
+DOCK CREW WEIGHTED SUMMARY 6/6

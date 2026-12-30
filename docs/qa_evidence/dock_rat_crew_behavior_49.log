@@ -1,0 +1,53 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS all four crews remain absent out of local reach
+PASS site 0 supports two dock-side workers
+PASS site 0 original adult rig and off-gangway stance
+PASS site 0 no new passenger collision or boarding authority
+PASS site 0 two unobtrusive distinct work positions
+PASS site 0 real coil, normal-mapped physical lead
+PASS site 0 tube passes through both sampled palm points
+PASS site 0 hand contact above floor
+PASS site 0 actual articulated rope gathering changes palm
+PASS site 0 source lower stance held
+PASS site 1 supports two dock-side workers
+PASS site 1 original adult rig and off-gangway stance
+PASS site 1 no new passenger collision or boarding authority
+PASS site 1 two unobtrusive distinct work positions
+PASS site 1 real coil, normal-mapped physical lead
+PASS site 1 tube passes through both sampled palm points
+PASS site 1 hand contact above floor
+PASS site 1 actual articulated rope gathering changes palm
+PASS site 1 source lower stance held
+PASS site 2 supports two dock-side workers
+PASS site 2 original adult rig and off-gangway stance
+PASS site 2 no new passenger collision or boarding authority
+PASS site 2 two unobtrusive distinct work positions
+PASS site 2 real coil, normal-mapped physical lead
+PASS site 2 tube passes through both sampled palm points
+PASS site 2 hand contact above floor
+PASS site 2 actual articulated rope gathering changes palm
+PASS site 2 source lower stance held
+PASS site 3 supports two dock-side workers
+PASS site 3 original adult rig and off-gangway stance
+PASS site 3 no new passenger collision or boarding authority
+PASS site 3 two unobtrusive distinct work positions
+PASS site 3 real coil, normal-mapped physical lead
+PASS site 3 tube passes through both sampled palm points
+PASS site 3 hand contact above floor
+PASS site 3 actual articulated rope gathering changes palm
+PASS site 3 source lower stance held
+PASS Cloud crew follows moving deck offset exactly
+PASS only genuine nearby incoming timetable raises signal
+WAVE POSE wrist rest (0.22017, 0.485489, 0.129481) raised (0.248784, 0.587139, 0.10318) tip (0.258426, 0.715443, 0.101337) shoulder (0.149044, 0.599984, -0.001835)
+PASS actual fitted right palm raised into shoulder-height signal
+PASS actual arm articulates between signal frames
+PASS arrival drops the waving signal
+PASS departing boat not mistaken for incoming
+PASS close wrong-destination dolphin is not signaled
+PASS remote-only seats release the real models
+PASS unconstructed port cannot mount a crew
+PASS off-edge sample fails closed
+PASS existing obstruction fails stand admission
+PASS title/non-playing releases all scenic crews
+DOCK RAT CREW SUMMARY 49/49

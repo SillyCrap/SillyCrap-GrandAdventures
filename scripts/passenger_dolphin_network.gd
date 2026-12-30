@@ -119,6 +119,7 @@ func _build_boats(level:Node,cloud_old:DolphinFerry,gloom_old:DolphinFerry)->voi
   level.gloom.ferry=ferries[1]
 
 func _add_berth_fx(i:int)->void:
+ add_child(preload("res://scripts/world/dock_rat_crew.gd").new().setup(self,i))
  var berth:=Transform3D(Basis(Vector3.UP,yaws[i]),saddles[i])*Transform3D(Basis.IDENTITY,Vector3(0,0,-19.0))
  preload("res://scripts/buildings/downdraft.gd").on(self,berth,Vector2(11.0,16.4),0.8,i==2)
  if i!=0:
