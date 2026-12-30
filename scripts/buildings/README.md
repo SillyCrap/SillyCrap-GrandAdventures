@@ -43,7 +43,7 @@ Everything an order can say is listed at the top of `building_maker.gd`.
 A brewery, or a honey shop that's done well: `"honey_eaves": 0.8` (0 to 1): honey over the edges of its roofs, in strings, with no snow where it comes down. The lowest ones drip on the street.
 
 A balcony somebody should be able to walk on to from outside: `"gaps": {"0:3": [[2, -1.1, 1.1], 1]}`, by part and floor (`"0:3"`: the only part, three floors up). Each is a side of the house (0 front, 1 its +x,
-2 back, 3 its -x) for a gap in the middle of the rail, or `[side, from, to]` in metres along it. `"balcony_wide": 1.7` makes room to walk past the posts. `"bare_decks": [3]` leaves the little roof under that balcony off, when there's a hillside or another house right behind it
+2 back, 3 its -x) for a gap in the middle of the rail, or `[side, from, to]` in metres along it. `"balcony_wide": 1.7` makes room to walk past the posts. Stairs up the back come down on the side `"hand"` says (1 its +x, -1 its -x): on a slope take the higher one, and `"stair_foot": -0.5` lets them go on down to ground that's lower than the house. `"bare_decks": [3]` leaves the little roof under that balcony off, when there's a hillside or another house right behind it
 (the houses on the cliff in `scripts/world/city_town.gd`, `HUNG`).
 
 `plot(plan)` says how much ground one needs, and `bore(plan)` what has to be dug out of the hill for a cliff house.
@@ -127,6 +127,14 @@ You never have to change the maker itself.
 - **Glassware and kitchen things.** `goods.gd` has jars, bottles, crocks, mugs and shelves to put them on (`Callable(GOODS, "_honey_jar").call(s, at, r)`).
 - **A place.** `PLACES.register("orchard", {"green": 1.0, "wet": 0.2})`. `PLACES.regions["my_site"] = "orchard"` ties it to a site on the game's chart.
 - **A rule.** What a place does to a building: `PLACES.rule("wind", func(plan, k, r): plan.eaves -= 0.2 * k)`.
+- **On a phone** (`LIGHT_WORLD=1`, `FINE.lite`) a house is drawn with about 40% fewer triangles, and it has to come out **exactly the same house**: the same dice, the same things to break, the same
+  places for everything, or host and guest don't agree on what's been smashed. So never leave out a `loosen()` or a dice throw there, only corners and sides nobody sees. The kit helps: `box`, `stand` and `beam` take
+  `hidden`, the faces that are against something (FRONT 1, BACK 2, RIGHT 4, LEFT 8, TOP 16, BOTTOM 32); `leaf(..., drawn)` with false only takes up room; round things and sheets get plainer by themselves. Whatever
+  isn't drawn is still measured (`full`), so everything fits where it fits on a PC.
+- **Its shadow on a phone** is thrown by a few plain slabs (`casts`): whatever you say is `solid`, and the slopes of the roof. If something ought to throw a shadow and isn't solid, add it to `s.casts`.
+- **What it hides.** The renderer doesn't draw what's behind a house (PC and phone). It goes by `blocks`: walls with their windows shut, floors, roofs, the foundation. A wall of your own can say
+  `s.block(size, mid)`, but only if it's solid right to its edges, never a door or anything with a gap in it. It goes when a window's broken. `tests/buildings_qa.gd` looks at every house from all round for holes.
+  The ground does the same for a land without caves: `load("res://scripts/land_cover.gd").beneath(land)`.
 - **Something else altogether.** `BuildingMaker.own(key, order, func(s, r, look, plan): ...)` gives you the same drawing kit, near and far
   versions, things to bump into and sharing, for anything you like. The docks are made with it.
 

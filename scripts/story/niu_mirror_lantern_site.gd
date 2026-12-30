@@ -315,6 +315,7 @@ func set_review_render_lease(mask:int)->bool:
 
 func _apply_review_layer(node:Node)->void:
 	if node is VisualInstance3D:node.layers=review_render_mask
+	if node is OccluderInstance3D:node.visible=false # (these copies are only there for one player: nobody else's view may be hidden by them)
 	if node is Light3D:node.light_cull_mask=review_render_mask|1
 	for child in node.get_children():_apply_review_layer(child)
 

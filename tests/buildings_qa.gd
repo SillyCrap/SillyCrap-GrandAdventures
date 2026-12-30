@@ -31,6 +31,7 @@ func _go() -> void:
 		for s in range(int(ab[0]), int(ab[-1]) + 1):
 			var n: Node3D = MAKER.make({"style": style, "seed": s}); world.add_child(n)
 			await _building(n, "%s %d" % [style, s])
+			_hiding(n, "%s %d" % [style, s])
 			n.free()
 	for tall in (opt.tall.split(",", false) as Array).map(func(q): return int(q)):
 		for style in ["shop", "teahouse", "pagoda", "roundhouse", "house"]:
@@ -63,6 +64,29 @@ func _building(n: Node3D, name: String, floors := 0) -> void:
 	if spots.has("stairs") and spots.has("stairs_top"):
 		var top: Vector3 = spots.stairs_top
 		_note(name + ": up the outside stairs", await _walk(PackedVector3Array([spots.stairs, top, Vector3(top.x, top.y, lerpf(top.z, 0.0, 0.42))])))
+
+
+## What tells the renderer not to draw what's behind a house (building_maker.gd, _hides) mustn't be anywhere you can see through: a hundred and fifty looks at it from all round,
+## and wherever that's in the way, the house has to be, near and far. And with a window out it mustn't be there at all.
+func _hiding(n: Node3D, name: String) -> void:
+	var near: MeshInstance3D = n.get_node_or_null("Near"); var it: OccluderInstance3D = near.get_node_or_null("Hides") if near else null
+	if it == null: return
+	var those := TriangleMesh.new(); those.create_from_faces(it.occluder.get_vertices()); var shown := []
+	for m in [near.mesh, n.get_node("Far").mesh]: var t := TriangleMesh.new(); t.create_from_faces(m.get_faces()); shown.append(t)
+	var dice := RandomNumberGenerator.new(); dice.seed = hash(name); var box: AABB = near.mesh.get_aabb(); var mid := box.get_center(); var big := box.size.length(); var wrong := ""; var slivers := 0
+	for k in 150:
+		var turn := dice.randf() * TAU; var eye := Vector3(mid.x + cos(turn) * big, box.position.y + dice.randf_range(1.0, box.size.y * 1.3), mid.z + sin(turn) * big)
+		var way := (box.position + Vector3(dice.randf(), dice.randf(), dice.randf()) * box.size - eye).normalized()
+		if those.intersect_ray(eye, way).is_empty(): continue
+		if shown[0].intersect_ray(eye, way).is_empty(): wrong = "nothing's there, looking from %s along %s" % [eye, way]
+		if shown[1].intersect_ray(eye, way).is_empty(): slivers += 1
+	if slivers > 2: wrong = "from far off nothing's there, %d looks out of 150" % slivers       # (the plain one's eaves are straight: a hand's breadth under them is nothing, from there)
+	_note(name + ": hides only what it's in front of", wrong)
+	for body in n.find_children("*", "StaticBody3D", true, false):
+		if body.get("panes") == null or body.panes.is_empty(): continue
+		for q in body.loose:
+			if body.panes.has(q.id): body.shatter(q); break
+		body._process(0.05); _note(name + ": with a window out it hides nothing", "" if not it.visible else "it still does"); break
 
 
 func _note(what: String, wrong: String) -> void:

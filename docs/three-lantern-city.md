@@ -94,6 +94,12 @@ The old club's empty lookout deck on Paper Street went (`boots_pants_old_turnout
 Files: `city_sights.gd` (the spring, the high bridge, the laundry steps, the smoke), `city_brewery.gd` (vat, flume, fountain), `city_yard.gd` (Barrel Alley, the strings of lanterns; purple ones only from Paper
 Street up), `city_life.gd` (who does what), `scripts/props/play/flume.gd` (any slide), `scripts/props/water_lift.gd` (that lift, for anywhere with water at the top), `scripts/world/pack_dolphin.gd` (for any town), `scripts/world/old_stone.gd` (any model as an old stone statue).
 
+## What it costs a phone
+
+In the phone renderer, on a PC, with the mountain round it (Dec 30; nobody has tried it on a real phone yet): the market street 722,000 triangles, the square 682,000, over the stone bridge 680,000, Paper Street 555,000. It
+was 1,000,000 to 1,180,000 before the houses got lighter on phones and before what's behind them stopped being drawn (`scripts/buildings/README.md`, "What it hides"). The aim is 600,000. What's left is mostly
+the four or five houses you're standing between.
+
 ## Not built yet
 
 A barrel lift up from the brewers' yard, rails along the cliffs. See [the checklist](WORK_CHECKLIST.md).

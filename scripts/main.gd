@@ -1699,6 +1699,7 @@ func _make_view(pl: Player, def: Dictionary) -> void:
 	pl.view = PLAYER_VIEW_PANEL.new()
 	pl.vp = SubViewport.new()                                       # the same world, their own camera
 	pl.vp.use_occlusion_culling = true
+	pl.vp.add_child(preload("res://scripts/visual/hides_what_you_see.gd").new())
 	pl.vp.audio_listener_enable_3d = false                          # (see _listen: one view hears the world)
 	pl.view.setup(pl.vp, not _mobile_mode())
 	GameGraphics.viewport_settings(pl.vp, SaveGame.get_setting("render_scale"),

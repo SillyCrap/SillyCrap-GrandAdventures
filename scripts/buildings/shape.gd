@@ -30,6 +30,7 @@ var route := PackedVector3Array()    # the way in and up through every floor, a 
 var sockets := {}                    # named spots, for whoever placed the building: "door", "counter", "chimney"...
 
 var loose: Array = []                # what can come off: {id, kind, at, size, finish...} (building_body.gd does the breaking)
+const FINE := preload("res://scripts/visual/how_fine.gd")
 const MOST := 510                    # (as many as the shader keeps track of)
 var _id := 0                         # the loose thing being drawn, 0 if it's part of the building
 var _was := {}
@@ -58,12 +59,28 @@ func _to(finish: String) -> void:
 		_more[finish] = PackedVector2Array(); _dice[finish] = PackedFloat32Array()
 
 
+## On a phone round things get fewer sides, and soft ones fewer folds. What fits where is still worked out from the whole shape, point for point ([full], reach()): with any other
+## measure a pot that just fitted on a PC wouldn't here, and everything after it would come out differently, on two machines in the same game.
+var full := PackedVector3Array()
+var told := false                    # (what's being drawn has been measured already)
+var fine := false                    # this has to be drawn as it is (roofs: tiles, snow and eaves have to meet)
+func _measured() -> bool: return FINE.lite and not low
+func _lighter() -> bool: return _measured() and not fine
+
+## Every other one of [from], and always the last.
+static func _half(from) -> Array:
+	var got := []; var n: int = (from.size() - 1) / 2
+	for i in n + 1: got.append(from[roundi(float(i) / n * (from.size() - 1))])
+	return got
+
+
 ## The next piece gets its own dice, so no two boards or slabs are quite the same shade.
 func another() -> void:
 	_d = fposmod(_d * 1.6180339 + 0.2718, 1.0)
 
 
 func _rest(finish: String, points: PackedVector3Array) -> void:
+	if _measured() and not told: full.append_array(points)
 	var m: PackedVector2Array = _more[finish]; var d: PackedFloat32Array = _dice[finish]
 	var o := (0.5 if open else 0.0) + 32.0 * _id
 	if _gives != Vector2.ZERO:
@@ -111,28 +128,35 @@ func facets(points: PackedVector3Array, normals: PackedVector3Array, uvs: Packed
 	_v[finish].append_array(placed); _n[finish].append_array(turned_ * normals); _uv[finish].append_array(uvs); _rest(finish, placed)
 
 
-func box(size: Vector3, mid: Vector3, finish: String, turn := Basis.IDENTITY) -> void:
+## [hidden]: the faces nobody gets to see, up against something or on top of it; a phone doesn't draw those (FRONT + BACK and so on).
+const FRONT := 1; const BACK := 2; const RIGHT := 4; const LEFT := 8; const TOP := 16; const BOTTOM := 32
+func box(size: Vector3, mid: Vector3, finish: String, turn := Basis.IDENTITY, hidden := 0) -> void:
 	another()
-	var x := turn.x * size.x * 0.5; var y := turn.y * size.y * 0.5; var z := turn.z * size.z * 0.5
-	quad(mid - x - y + z, mid + x - y + z, mid + x + y + z, mid - x + y + z, finish)
-	quad(mid + x - y - z, mid - x - y - z, mid - x + y - z, mid + x + y - z, finish)
-	quad(mid + x - y + z, mid + x - y - z, mid + x + y - z, mid + x + y + z, finish)
-	quad(mid - x - y - z, mid - x - y + z, mid - x + y + z, mid - x + y - z, finish)
-	quad(mid - x + y + z, mid + x + y + z, mid + x + y - z, mid - x + y - z, finish)
-	quad(mid - x - y - z, mid + x - y - z, mid + x - y + z, mid - x - y + z, finish)
+	var x := turn.x * size.x * 0.5; var y := turn.y * size.y * 0.5; var z := turn.z * size.z * 0.5; var had := told
+	if hidden > 0 and _measured():
+		if not told: full.append_array(_now * PackedVector3Array([mid - x - y - z, mid + x - y - z, mid - x + y - z, mid + x + y - z, mid - x - y + z, mid + x - y + z, mid - x + y + z, mid + x + y + z]))
+		told = true
+	else: hidden = 0
+	if not hidden & FRONT: quad(mid - x - y + z, mid + x - y + z, mid + x + y + z, mid - x + y + z, finish)
+	if not hidden & BACK: quad(mid + x - y - z, mid - x - y - z, mid - x + y - z, mid + x + y - z, finish)
+	if not hidden & RIGHT: quad(mid + x - y + z, mid + x - y - z, mid + x + y - z, mid + x + y + z, finish)
+	if not hidden & LEFT: quad(mid - x - y - z, mid - x - y + z, mid - x + y + z, mid - x + y - z, finish)
+	if not hidden & TOP: quad(mid - x + y + z, mid + x + y + z, mid + x + y - z, mid - x + y - z, finish)
+	if not hidden & BOTTOM: quad(mid - x - y - z, mid + x - y - z, mid + x - y + z, mid - x - y + z, finish)
+	told = had
 
 
 ## The same, standing on [foot].
-func stand(size: Vector3, foot: Vector3, finish: String) -> void:
-	box(size, foot + Vector3(0, size.y * 0.5, 0), finish)
+func stand(size: Vector3, foot: Vector3, finish: String, hidden := 0) -> void:
+	box(size, foot + Vector3(0, size.y * 0.5, 0), finish, Basis.IDENTITY, hidden)
 
 
 ## A straight timber from [a] to [b], [wide] across and [deep] the other way.
-func beam(a: Vector3, b: Vector3, wide: float, deep: float, finish: String) -> void:
+func beam(a: Vector3, b: Vector3, wide: float, deep: float, finish: String, hidden := 0) -> void:
 	var along := (b - a).normalized()
 	var side := along.cross(Vector3.UP)
 	side = Vector3.RIGHT if side.length() < 0.01 else side.normalized()
-	box(Vector3(wide, deep, a.distance_to(b)), (a + b) * 0.5, finish, Basis(side, side.cross(along).normalized(), -along).orthonormalized())
+	box(Vector3(wide, deep, a.distance_to(b)), (a + b) * 0.5, finish, Basis(side, side.cross(along).normalized(), -along).orthonormalized(), hidden)
 
 
 ## A flat-sided drum: [n] sides, [radius] to its corners, from [y0] to [y1]. One side faces +Z.
@@ -149,7 +173,11 @@ func prism(n: int, radius: float, y0: float, y1: float, finish: String, top_radi
 func slab(outline: PackedVector2Array, y0: float, y1: float, finish: String, hole := PackedVector2Array(), hard := false) -> void:
 	another()
 	for part: PackedVector2Array in ([outline] if hole.is_empty() else Geometry2D.clip_polygons(outline, hole)):
-		var tris := Geometry2D.triangulate_polygon(part)
+		var tris := Geometry2D.triangulate_polygon(part); var mid := (y0 + y1) * 0.5
+		if not low and finish in ["under", "floor", "wood", "post"] and part.size() > 3 and absf(part[0].distance_squared_to(part[2])) > 16.0:
+			for i in tris: blocks.append(_now * Vector3(part[i].x, mid, part[i].y))
+			for i in (part.size() if y1 - y0 > 0.2 else 0):
+				var a := part[i] * 0.995; var b := part[(i + 1) % part.size()] * 0.995; blocks.append_array(_now * PackedVector3Array([Vector3(a.x, y0, a.y), Vector3(b.x, y0, b.y), Vector3(b.x, y1, b.y), Vector3(a.x, y0, a.y), Vector3(b.x, y1, b.y), Vector3(a.x, y1, a.y)]))
 		for i in range(0, tris.size(), 3):
 			var a := part[tris[i]]; var b := part[tris[i + 1]]; var c := part[tris[i + 2]]
 			if (b - a).cross(c - a) > 0.0:
@@ -226,8 +254,12 @@ func _outside(q: Vector3, rooms: Array[AABB]) -> Vector3:
 
 ## Something round, turned on a lathe: [outline] is (radius, height) going up. Smooth-sided.
 func turned(outline: PackedVector2Array, foot: Vector3, finish: String, sides := 12) -> void:
+	var had := told
 	if low:
 		sides = mini(sides, 6)
+	elif sides > 9 and _lighter():
+		for q in outline: for k in sides: full.append(_now * (foot + Vector3(sin(TAU * k / sides) * q.x, q.y, cos(TAU * k / sides) * q.x)))
+		sides = maxi(roundi(sides * 0.62), 7); had = told; told = true
 	_to(finish); another()
 	var v: PackedVector3Array = _v[finish]; var n: PackedVector3Array = _n[finish]; var uv: PackedVector2Array = _uv[finish]
 	var first := v.size(); var around := 0.0
@@ -250,7 +282,7 @@ func turned(outline: PackedVector2Array, foot: Vector3, finish: String, sides :=
 			var u0 := around * k / sides; var u1 := around * (k + 1) / sides
 			uv.append_array(PackedVector2Array([Vector2(g0, u0), Vector2(g1, u1), Vector2(g0, u1), Vector2(g0, u0), Vector2(g1, u0), Vector2(g1, u1)]))
 	_v[finish] = v; _n[finish] = n; _uv[finish] = uv
-	_rest(finish, v.slice(first))
+	_rest(finish, v.slice(first)); told = had
 
 
 ## An egg, or any squashed ball: [radii] along its own x, y and z, [turn]ed. For anything carved or fat.
@@ -272,7 +304,13 @@ func post(foot: Vector3, high: float, radius: float, finish: String, sides := 12
 ## [lay]: the same shape as [rows], where each point is on the finish (metres; tiles want columns across). Else measured.
 ## [ids]: which loose patch each point belongs to, if any (patch()).
 func sheet(rows: Array, finish: String, flip := false, lay := [], ids := []) -> void:
-	_to(finish); another()
+	_to(finish); another(); var had := told
+	if (rows[0].size() > 8 or rows.size() > 8) and _lighter():
+		told = true
+		for line: PackedVector3Array in rows: full.append_array(_now * line)
+		if rows[0].size() > 8:
+			rows = rows.map(func(line): return PackedVector3Array(_half(line))); lay = lay.map(func(line): return PackedVector2Array(_half(line))); ids = ids.map(func(line): return PackedInt32Array(_half(line)))
+		if rows.size() > 8: rows = _half(rows); lay = _half(lay) if not lay.is_empty() else []; ids = _half(ids) if not ids.is_empty() else []
 	var h := rows.size(); var w: int = rows[0].size()
 	var normals := []
 	for j in h:
@@ -308,7 +346,7 @@ func sheet(rows: Array, finish: String, flip := false, lay := [], ids := []) -> 
 				v.append_array(PackedVector3Array([a, c, b, a, d, c])); nn.append_array(PackedVector3Array([na, nc, nb, na, nd, nc]))
 				uv.append_array(PackedVector2Array([lay[j][i], lay[j + 1][i + 1], lay[j][i + 1], lay[j][i], lay[j + 1][i], lay[j + 1][i + 1]]))
 	_v[finish] = v; _n[finish] = nn; _uv[finish] = uv
-	_rest(finish, v.slice(first))
+	_rest(finish, v.slice(first)); told = had
 	if not ids.is_empty():
 		var m: PackedVector2Array = _more[finish]; var k := first
 		for j in h - 1:
@@ -439,7 +477,7 @@ func dropped(size: Vector2, mid: Vector3, on: Callable, finish: String, turn := 
 
 ## A curtain [wide] across and [tall], gathered on a rail along x at [top], its middle there. It stirs in a draught.
 func curtain(wide: float, tall: float, top: Vector3, finish: String) -> void:
-	var nx := 4 if low else 20; var rows := []; var lay := []; var was := _hangs
+	var nx := 4 if low else 20; var rows := []; var lay := []; var was := _hangs; var whole := fine; fine = true
 	hang(top.y, 0.0, 0.42)
 	for side in ([1.0] if low else [1.0, -1.0]):
 		rows = []; lay = []
@@ -449,7 +487,7 @@ func curtain(wide: float, tall: float, top: Vector3, finish: String) -> void:
 				var u := float(i) / nx - 0.5; line.append(top + Vector3(u * wide * (0.86 + 0.14 * t + 0.10 * sin(t * PI)), -tall * t + 0.012 * sin(u * 9.0) * t, sin(u * TAU * 3.5 + t * 0.7) * lerpf(0.018, 0.040, t))); uv.append(Vector2(u * wide * 1.7, t * tall))
 			rows.append(line); lay.append(uv)
 		sheet(rows, finish, side < 0.0, lay)
-	_hangs = was
+	_hangs = was; fine = whole
 
 
 ## The soft dark under something standing on a floor (its size, x and z; it fades out a bit beyond).
@@ -504,8 +542,9 @@ func cap(radius: float, mid: Vector3, deep: float) -> void:
 
 
 ## A leaf, seen from both sides: from [foot] to [tip], [wide] across.
-func leaf(foot: Vector3, tip: Vector3, wide: float, finish := "leaf") -> void:
+func leaf(foot: Vector3, tip: Vector3, wide: float, finish := "leaf", drawn := true) -> void:
 	another()
+	if not drawn: var a := tip - foot; var e := a.cross(Vector3(0.3, 1.0, 0.2)).normalized() * wide * 0.5; var m := foot + a * 0.45 + Vector3(0, wide * 0.12, 0); full.append_array(_now * PackedVector3Array([foot, tip, m - e, m + e])); return      # (only measured)
 	var still := alive and not _hangs
 	if still: _hangs = true; _hung = Vector3(root, 0.10, -0.42)
 	var along := tip - foot; var side := along.cross(Vector3(0.3, 1.0, 0.2)).normalized() * wide * 0.5; var mid := foot + along * 0.45 + Vector3(0, wide * 0.12, 0)
@@ -521,19 +560,57 @@ func grow(more := 0.42) -> void:
 ## Whatever's been drawn since [was] and would go through a post goes round it.
 func wrap(was: Dictionary) -> void:
 	var posts := taken.filter(func(t): return t[1] == "post")
-	for f in _v:
-		var v: PackedVector3Array = _v[f]; var changed := false
-		for i in range(was.f.get(f, 0), v.size()):
+	for f in _v.keys() + [""]:                                             # ("": what's only been measured)
+		var v: PackedVector3Array = _v[f] if f != "" else full; var changed := false
+		for i in range(was.f.get(f, 0) if f != "" else was.full, v.size()):
 			for t in posts:
 				var b: AABB = t[0]
 				if not b.has_point(v[i]): continue
 				var mid := b.get_center(); var out := Vector2(v[i].x - mid.x, v[i].z - mid.z); var r := b.size.x * 0.5
 				if out.length() < r: out = (out.normalized() if out.length() > 0.001 else Vector2(0, 1)) * (r + 0.01); v[i] = Vector3(mid.x + out.x, v[i].y, mid.z + out.y); changed = true
-		if changed: _v[f] = v
+		if changed and f == "": full = v
+		elif changed: _v[f] = v
+
+
+## What throws its shadow on a phone: whatever's solid, and the roofs. Walls and slabs do; nobody can tell from the shadow, and it's a tenth of the work. (casts_ gives it back as triangles.)
+var casts := []; var casting := true
+func casts_() -> PackedVector3Array:
+	var out := PackedVector3Array(); var put := func(a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void: out.append_array(PackedVector3Array([a, c, b, a, d, c]))
+	for q in casts:
+		var z: Vector3 = q[1] * 0.5; var m := Vector3.ZERO
+		if minf(z.x, z.z) < 0.065 and z.y < 0.6: m.y = z.y - 0.05; z.y = 0.05                                             # (a railing: just what your hand's on)
+		var at: Transform3D = q[0]; var c := []; for k in 8: c.append(at * (m + Vector3(z.x if k & 1 else -z.x, z.y if k & 2 else -z.y, z.z if k & 4 else -z.z)))
+		put.call(c[4], c[5], c[7], c[6]); put.call(c[1], c[0], c[2], c[3]); put.call(c[5], c[1], c[3], c[7]); put.call(c[0], c[4], c[6], c[2]); put.call(c[6], c[7], c[3], c[2])
+	for q in slopes:
+		var on: Callable = q[4]; var us := [0.0, 0.16, 0.5, 0.84, 1.0]
+		for j in 2: for i in 4: put.call(on.call(us[i], j * 0.5), on.call(us[i + 1], j * 0.5), on.call(us[i + 1], (j + 1) * 0.5), on.call(us[i], (j + 1) * 0.5))
+	return out
+
+
+## What nobody can see through, as triangles: walls with their windows shut, floors, roofs. Whatever's behind it needn't be drawn (building_maker.gd, _hides). So only what's solid right
+## to its edges, and never a door: a thing that ought to be seen and isn't is far worse than one that's drawn for nothing.
+## No cracks: one you could look through between two panels and it all counts for nothing. [past] is how far a panel goes on into the posts beside it and the beam over it.
+var blocks := PackedVector3Array(); var past := Vector2(-0.02, -0.02)
+func block(size: Vector3, mid: Vector3) -> void:                              # a panel standing across z
+	if low: return
+	var x := Vector3(size.x * 0.5 + past.x, 0, 0); var y := Vector3(0, size.y * 0.5 + past.y, 0); blocks.append_array(_now * PackedVector3Array([mid - x - y, mid + x - y, mid + x + y, mid - x - y, mid + x + y, mid - x + y]))
+func block_foot(size: Vector3, foot: Vector3) -> void:                        # the four sides of what a house stands on
+	if low: return
+	for k in 4:
+		var turn := Basis(Vector3.UP, PI * 0.5 * k); var wide := size.x if k % 2 == 0 else size.z; var out := size.z if k % 2 == 0 else size.x; var c := foot + turn * Vector3(0, 0, out * 0.5); var x := turn * Vector3(wide * 0.5, 0, 0); var y := Vector3(0, size.y, 0)
+		blocks.append_array(_now * PackedVector3Array([c - x, c + x, c + x + y, c - x, c + x + y, c - x + y]))
+func block_roofs() -> void:
+	for q in slopes:
+		var on: Callable = q[4]; var us := [0.0, 0.5, 1.0]; var ts := [0.12, 0.55, 0.97]
+		for i in 2:
+			for j in 2:
+				var c := []; for e in [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]]: c.append((on.call(us[e[0]], ts[e[1]]) as Vector3) - Vector3(0, 0.24, 0))      # (it hangs: straight from here to there runs a little over it)
+				blocks.append_array(PackedVector3Array([c[0], c[1], c[2], c[0], c[2], c[3]]))
 
 
 ## You can't walk through here. [until]: the loose thing that has to be gone before you can.
 func solid(size: Vector3, mid: Vector3, until := 0) -> void:
+	if casting: casts.append([_now * Transform3D(Basis.IDENTITY, mid), size])
 	solids.append([_now * Transform3D(Basis.IDENTITY, mid), size] if until == 0 else [_now * Transform3D(Basis.IDENTITY, mid), size, until])
 
 
@@ -673,17 +750,18 @@ func door(was: Dictionary, wide: float, high: float, rest: float) -> void:
 ## Trying things for size. begin() before drawing something; reach(that) is the box it really fills (in the building's own
 ## space, whatever drew it); undo(that) takes it all back.
 func begin() -> Dictionary:
-	var was := {"solids": solids.size(), "ramps": ramps.size(), "hulls": hulls.size(), "lamps": lamps.size(), "loose": loose.size(), "sockets": sockets.duplicate(), "f": {}, "d": _d}
+	var was := {"solids": solids.size(), "ramps": ramps.size(), "hulls": hulls.size(), "lamps": lamps.size(), "loose": loose.size(), "sockets": sockets.duplicate(), "f": {}, "d": _d, "full": full.size(), "casts": casts.size(), "blocks": blocks.size()}
 	for f in _v: was.f[f] = _v[f].size()
 	return was
 
 
 func reach(was: Dictionary, seen_from := Transform3D.IDENTITY) -> AABB:
-	var by := seen_from.affine_inverse()
-	var box := AABB(); var first := true
-	for f in _v:
-		var v: PackedVector3Array = _v[f]
-		for i in range(was.f.get(f, 0), v.size()):
+	var by := seen_from.affine_inverse(); var box := AABB(); var first := true; var all := []
+	if _measured(): all.append([full, was.full])
+	else: for f in _v: all.append([_v[f], was.f.get(f, 0)])
+	for part in all:
+		var v: PackedVector3Array = part[0]
+		for i in range(part[1], v.size()):
 			var q := by * v[i]
 			if first: box = AABB(q, Vector3.ZERO); first = false
 			else: box = box.expand(q)
@@ -696,7 +774,7 @@ func undo(was: Dictionary) -> void:
 		if _v[f].size() == n: continue
 		for all in [_v, _n, _uv, _more, _dice]:
 			var a = all[f]; a.resize(n); all[f] = a
-	solids.resize(was.solids); ramps.resize(was.ramps); hulls.resize(was.hulls); lamps.resize(was.lamps); loose.resize(was.loose); sockets = was.sockets; _d = was.d
+	full.resize(was.full); casts.resize(was.casts); blocks.resize(was.blocks); solids.resize(was.solids); ramps.resize(was.ramps); hulls.resize(was.hulls); lamps.resize(was.lamps); loose.resize(was.loose); sockets = was.sockets; _d = was.d
 
 
 ## Space that's spoken for: [box, what for]. ("post", "way" to walk through, "wall", or whatever stands there.)
@@ -748,8 +826,9 @@ func lean(way: Vector2, from: float, sag: float, half: float, eaves: float) -> v
 	var move := func(t: Transform3D, upright: bool) -> Transform3D:
 		if t.origin.y <= from: return t
 		return Transform3D((tilt * t.basis) if upright else t.basis, to.call(t.origin))
-	for all in [solids, ramps]:
-		for q in all: q[0] = move.call(q[0], q[1].y > 1.0 and all == solids)
+	for all in [solids, ramps, casts]:
+		for q in all: q[0] = move.call(q[0], q[1].y > 1.0 and all != ramps)
+	for i in blocks.size(): blocks[i] = to.call(blocks[i])
 	for q in springs: q[0] = move.call(q[0], false)
 	for q in hulls:
 		var back: Transform3D = q[0].affine_inverse(); var c: PackedVector3Array = q[1]; for i in c.size(): c[i] = back * (to.call(q[0] * c[i]) as Vector3)

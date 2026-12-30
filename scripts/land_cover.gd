@@ -6,6 +6,19 @@ static func install(parent: Node3D, field: PackedFloat32Array, w: int, d: int,
 		origin: Vector2, step: float, span: int, margin: float, hole: Rect2) -> void:
 	if DisplayServer.get_name() == "headless":
 		return
+	var cover := OccluderInstance3D.new()
+	cover.name = "BuriedLand"
+	cover.occluder = hull(field, w, d, origin, step, span, margin, hole)
+	parent.add_child(cover)
+
+## The same for a land made with the land tools (scripts/land): `root` is what its build() gave you.
+## Not for one with caves in it: from inside, this might be in front of their ceilings.
+static func beneath(root: Node3D, span := 3, margin := 0.8) -> void:
+	var g = root.get_meta("land").g
+	install(root, g.h, g.w, g.d, g.from, g.step, span, margin, Rect2())
+
+static func hull(field: PackedFloat32Array, w: int, d: int, origin: Vector2, step: float,
+		span: int, margin: float, hole: Rect2) -> ArrayOccluder3D:
 	var cols := (w - 1) / span + 1
 	var rows := (d - 1) / span + 1
 	var points := PackedVector3Array()
@@ -29,7 +42,4 @@ static func install(parent: Node3D, field: PackedFloat32Array, w: int, d: int,
 			indices.append_array(PackedInt32Array([a,a+1,a+cols,a+1,a+cols+1,a+cols]))
 	var surface := ArrayOccluder3D.new()
 	surface.set_arrays(points, indices)
-	var cover := OccluderInstance3D.new()
-	cover.name = "BuriedLand"
-	cover.occluder = surface
-	parent.add_child(cover)
+	return surface

@@ -16,6 +16,7 @@ const DEEPEST := -0.3                     # and it'll go on piling up, to this m
 const FAR_ENOUGH := 24.0                  # (nobody nearer than this when things mend)
 
 var near: MeshInstance3D
+var hides: OccluderInstance3D                # what tells the renderer not to draw what's behind the house: not while there's a window out
 var loose: Array = []                     # see shape.gd
 var state := PackedFloat32Array()         # each one's: 0 whole .. 1 gone
 var dents: Array[Vector4] = []
@@ -370,6 +371,7 @@ func _process(dt: float) -> void:
 	_since += dt
 	if _since > 0.2:
 		_settle(_since); _since = 0.0
+	if _changed and hides: hides.visible = not panes.keys().any(func(id): return state[id] > 0.0)
 	if _changed and _mat:
 		_changed = false
 		var four := PackedVector4Array(); four.resize(128)

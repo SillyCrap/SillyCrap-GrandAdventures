@@ -1,5 +1,10 @@
 # Conservative building-level occlusion / HLOD investigation
 
+> **Dec 30:** houses from the building maker do hide what's behind them now, on PC and phone (`scripts/buildings/building_maker.gd`, `_hides`; the ground of Three Lantern City with `land_cover.gd`, `beneath`).
+> The gates below are kept to: only solid panels, floors, roofs and foundations, never a box round the house; checked against the near and the far mesh from all round (`tests/buildings_qa.gd`); gone while a
+> window's broken; gone with the house when it's put away; and off in the view of anybody who can't see the world's layer (`scripts/visual/hides_what_you_see.gd`, `tests/hides_what_you_see_qa.gd`). Ordinary
+> `Architecture.house` buildings aren't changed: what's below is still about those. Measured in the phone renderer, market square: 976,000 → 718,000 triangles. Not measured on a real phone.
+
 **35/35 native geometry and camera-gate checks. QA-only; no runtime occluder enabled, no game rendering changes, no GPU/FPS or full world claim.**
 
 ## Actual existing optimization inventory

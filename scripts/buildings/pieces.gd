@@ -9,6 +9,7 @@ extends RefCounted
 ## one bay wide, one storey high and about 0.2 deep). [r] is the building's own dice: use it for anything random, and the
 ## same seed always gives the same building. [look] is the building's plan so far (style, storey, snow...).
 
+const FINE := preload("res://scripts/visual/how_fine.gd")
 const GOODS := preload("res://scripts/buildings/goods.gd")
 const FOLDER := "res://assets/building_parts/"
 const SLOTS := ["base", "steps", "post", "door", "window", "wall", "rail", "bracket", "ridge_end", "finial", "hanging", "sign", "awning", "chimney", "yard", "plant", "vine", "charm", "sill", "shingle", "street", "guard", "fence", "gate", "crop", "backyard", "bridge", "strung", "drape", "room"]
@@ -487,18 +488,19 @@ static func sills(s) -> void:
 ## The wall round a window you can't walk through, and the window, which you can jump through once it's out ([bars]: what
 ## has to go first). Not if there's no room behind it.
 static func _window_solid(s, size: Vector3, look: Dictionary, hole: Rect2, bars: int) -> void:
+	s.block(size, Vector3(0, size.y * 0.5, 0))                                # (the panes are paper: till one's broken you can't see through)
 	if bars == 0 or not look.get("walk_in", false):
 		s.solid(size, Vector3(0, size.y * 0.5, 0))
 		return
-	var side := (size.x - hole.size.x) * 0.5
+	var side := (size.x - hole.size.x) * 0.5; s.casts.append([s._now * Transform3D(Basis.IDENTITY, Vector3(0, size.y * 0.5, 0)), size]); s.casting = false
 	s.solid(Vector3(size.x, hole.position.y, size.z), Vector3(0, hole.position.y * 0.5, 0)); s.solid(Vector3(size.x, size.y - hole.end.y, size.z), Vector3(0, (size.y + hole.end.y) * 0.5, 0))
 	for k in [-1.0, 1.0]: s.solid(Vector3(side, hole.size.y, size.z), Vector3(k * (size.x - side) * 0.5, hole.get_center().y, 0))
-	s.solid(Vector3(hole.size.x, hole.size.y, size.z), Vector3(0, hole.get_center().y, 0), bars)
+	s.solid(Vector3(hole.size.x, hole.size.y, size.z), Vector3(0, hole.get_center().y, 0), bars); s.casting = true
 
 
 static func _bar(s, a: Vector2, b: Vector2, thick := 0.035) -> void:
 	var d := b - a
-	s.box(Vector3(d.length() + thick, thick, 0.05), Vector3((a.x + b.x) * 0.5, (a.y + b.y) * 0.5, 0), "wood", Basis(Vector3.BACK, d.angle()))
+	s.box(Vector3(d.length() + thick, thick, 0.05), Vector3((a.x + b.x) * 0.5, (a.y + b.y) * 0.5, 0), "wood", Basis(Vector3.BACK, d.angle()), 14)      # (its ends are in the frame, its back's on the paper)
 
 
 static func _window_grid(s, size: Vector3, r, look) -> void:
@@ -628,7 +630,7 @@ static func _ring(s, mid: Vector3, rad: float, deep: float, finish: String) -> v
 
 static func _wall_plaster(s, size: Vector3, _r, _look) -> void:
 	s.stand(size, Vector3.ZERO, "wall")
-	s.solid(size, Vector3(0, size.y * 0.5, 0))
+	s.solid(size, Vector3(0, size.y * 0.5, 0)); s.block(size, Vector3(0, size.y * 0.5, 0))
 
 
 static func _wall_half_timber(s, size: Vector3, r, look) -> void:
@@ -644,11 +646,11 @@ static func _wall_brick_foot(s, size: Vector3, _r, _look) -> void:
 	s.stand(size, Vector3.ZERO, "wall")
 	s.stand(Vector3(size.x, size.y * 0.33, size.z + 0.1), Vector3.ZERO, "brick")
 	s.box(Vector3(size.x, 0.08, size.z + 0.16), Vector3(0, size.y * 0.33, 0), "trim_stone")
-	s.solid(size, Vector3(0, size.y * 0.5, 0))
+	s.solid(size, Vector3(0, size.y * 0.5, 0)); s.block(size, Vector3(0, size.y * 0.5, 0))
 
 
 static func _wall_boards(s, size: Vector3, r, _look) -> void:
-	s.solid(size, Vector3(0, size.y * 0.5, 0))
+	s.solid(size, Vector3(0, size.y * 0.5, 0)); s.block(size, Vector3(0, size.y * 0.5, 0))
 	if s.low:
 		s.stand(size, Vector3.ZERO, "door")
 		return
@@ -673,8 +675,8 @@ static func _rail_cross(s, size: Vector3, _r, _look) -> void:
 	var n := maxi(1, int(round(size.x / 1.1))); var w := size.x / n
 	for k in n:
 		var x := (k + 0.5) * w - size.x * 0.5
-		s.beam(Vector3(x - w * 0.5, 0.14, 0), Vector3(x + w * 0.5, size.y, 0), 0.045, 0.05, "wood")
-		s.beam(Vector3(x + w * 0.5, 0.14, 0), Vector3(x - w * 0.5, size.y, 0), 0.045, 0.05, "wood")
+		s.beam(Vector3(x - w * 0.5, 0.14, 0), Vector3(x + w * 0.5, size.y, 0), 0.045, 0.05, "wood", 3)
+		s.beam(Vector3(x + w * 0.5, 0.14, 0), Vector3(x - w * 0.5, size.y, 0), 0.045, 0.05, "wood", 3)
 		s.stand(Vector3(0.09, size.y + 0.12, 0.09), Vector3(x - w * 0.5, 0, 0), "post")
 	s.stand(Vector3(0.09, size.y + 0.12, 0.09), Vector3(size.x * 0.5, 0, 0), "post")
 
@@ -685,7 +687,7 @@ static func _rail_bars(s, size: Vector3, _r, _look) -> void:
 		return
 	var n := maxi(2, int(size.x / 0.24))
 	for k in n:
-		s.stand(Vector3(0.05, size.y, 0.05), Vector3((k + 0.5) * size.x / n - size.x * 0.5, 0, 0), "wood")
+		s.stand(Vector3(0.05, size.y, 0.05), Vector3((k + 0.5) * size.x / n - size.x * 0.5, 0, 0), "wood", 48)
 
 
 static func _rail_fretwork(s, size: Vector3, _r, _look) -> void:
@@ -716,14 +718,14 @@ static func _bracket_stacked(s, size: Vector3, _r, look) -> void:
 	if s.low:
 		return
 	var rows := 3; var h := size.y / rows
-	s.box(Vector3(0.24, h * 0.5, 0.24), Vector3(0, h * 0.25, 0), "gold" if look.get("rich", false) else "trim")
+	s.box(Vector3(0.24, h * 0.5, 0.24), Vector3(0, h * 0.25, 0), "gold" if look.get("rich", false) else "trim", Basis.IDENTITY, 18)
 	for k in rows:
 		var y := h * (k + 0.62); var out := size.z * (k + 1) / rows
-		s.box(Vector3(0.11, h * 0.42, out + 0.16), Vector3(0, y, out * 0.5 - 0.04), "trim2" if k % 2 else "trim")
+		s.box(Vector3(0.11, h * 0.42, out + 0.16), Vector3(0, y, out * 0.5 - 0.04), "trim2" if k % 2 else "trim", Basis.IDENTITY, 18)
 		var arm := 0.34 + 0.2 * k
-		s.box(Vector3(arm, h * 0.38, 0.11), Vector3(0, y, out * 0.86), "trim" if k % 2 else "trim2")
+		s.box(Vector3(arm, h * 0.38, 0.11), Vector3(0, y, out * 0.86), "trim" if k % 2 else "trim2", Basis.IDENTITY, 16)
 		for e in [-1.0, 1.0]:
-			s.box(Vector3(0.12, h * 0.32, 0.15), Vector3(e * arm * 0.44, y + h * 0.36, out * 0.86), "trim2")
+			s.box(Vector3(0.12, h * 0.32, 0.15), Vector3(e * arm * 0.44, y + h * 0.36, out * 0.86), "trim2", Basis.IDENTITY, 48 if k < rows - 1 else 32)
 
 
 ## At each end of the ridge, facing out along +X.
@@ -987,6 +989,7 @@ static func _plant_shrub(s, size: Vector3, r, _look) -> void:
 
 # leaves all over an egg-shaped clump: dark in the middle, a spray of two or three at the end of every twig
 static func _foliage(s, mid: Vector3, size: Vector3, many: int, long: float, r, flowers := 0.0) -> void:
+	var few: bool = FINE.lite and not s.low                                # (on a phone every other twig, and bigger leaves; the rest are only measured: shape.gd, full)
 	if s.low:
 		long *= 2.6
 	else:
@@ -996,7 +999,9 @@ static func _foliage(s, mid: Vector3, size: Vector3, many: int, long: float, r, 
 		var out := Vector3(cos(a) * ring, h, sin(a) * ring); var deep: float = r.randf_range(0.70, 0.98); var from := mid + out * size * deep; var c: String = "flower" if r.randf() < flowers else "leaf2" if r.randf() < 0.22 else "leaf"
 		var tip := (out + Vector3(r.randf_range(-0.5, 0.5), 0.30, r.randf_range(-0.5, 0.5))).normalized(); var across := tip.cross(Vector3.UP).normalized() * 0.62
 		for e in ([0.0] if s.low else [-1.0, 0.0, 1.0]):
-			var way: Vector3 = tip + across * e - Vector3(0, 0.16 * absf(e), 0); s.leaf(from, from + way * long * (1.0 if e == 0.0 else 0.78), long * 0.46, c)
+			var way: Vector3 = tip + across * e - Vector3(0, 0.16 * absf(e), 0); var end: Vector3 = from + way * long * (1.0 if e == 0.0 else 0.78)
+			s.leaf(from, end, long * 0.46, c, not few)
+			if few and k % 2 == 0: s.told = true; s.leaf(from, from.lerp(end, 1.28), long * 0.62, c); s.told = false
 
 
 ## Round and round a post, from the ground up: the box is the post's.
@@ -1026,7 +1031,9 @@ static func _vine_climber(s, size: Vector3, r, look) -> void:
 			for k in (3 if s.low else 13):
 				var from: Vector3 = pts[j - 1].lerp(pts[j], r.randf()) + Vector3(r.randfn(0.0, 0.13), r.randfn(0.0, 0.11), 0.02)
 				var big: float = 0.10 * (2.6 if s.low else 1.0) * r.randf_range(0.7, 1.3)
-				s.leaf(from, from + Vector3(r.randf_range(-0.6, 0.6) * big, -big, big * r.randf_range(0.25, 0.7)), big * 0.85, "leaf" if r.randf() < 0.7 else ("leaf2" if look.get("snow", 0.0) < 0.05 else "chilli"))
+				var way := Vector3(r.randf_range(-0.6, 0.6) * big, -big, big * r.randf_range(0.25, 0.7)); var of: String = "leaf" if r.randf() < 0.7 else ("leaf2" if look.get("snow", 0.0) < 0.05 else "chilli")
+				var few: bool = FINE.lite and not s.low; s.leaf(from, from + way, big * 0.85, of, not few)
+				if few and k % 2 == 0: s.told = true; s.leaf(from, from + way * 1.35, big * 1.15, of); s.told = false
 
 
 ## Red paper down both sides of the door and over the top, brushed in gold. The box is the door's bay.

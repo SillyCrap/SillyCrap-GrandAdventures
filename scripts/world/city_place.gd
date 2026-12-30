@@ -40,7 +40,7 @@ func cold_checkpoint_sites() -> Array: return [] if _resident else [SITE]
 ## Ready for the game: all of it at once if anybody's going to wake up near it (or nobody knows where they will), else the ground and the view.
 func prepare(ground: Node, interest: Dictionary) -> Node3D:
 	name = "Three Lantern City"; terrain = ground
-	land = LAND.put_up(); add_child(land); meditation_spots.assign(SITTERS.map(func(p): return on(p)))
+	_ground(); meditation_spots.assign(SITTERS.map(func(p): return on(p)))
 	var arrival := Node3D.new(); arrival.name = "Arrival"; arrival.position = on(ARRIVAL, 0.0); add_child(arrival)
 	if interest.is_empty() or Array(interest.get("points", [])).any(func(at): return point_near(at)):
 		for q in _steps(): q[1].call()
@@ -50,10 +50,14 @@ func prepare(ground: Node, interest: Dictionary) -> Node3D:
 	return self
 
 
+## (What's behind the rock of the terraces isn't drawn.)
+func _ground() -> void: land = LAND.put_up(); add_child(land); load("res://scripts/land_cover.gd").beneath(land)
+
+
 ## Only the town, for looking at (tools/look_at.gd and the like).
 func build(_level, whole := true) -> Node3D:
 	name = "ThreeLanternCity"
-	if whole: land = LAND.put_up(); add_child(land)
+	if whole: _ground()
 	for q in TOWN.steps(self, LAND.ground_y, made): q[1].call()
 	for path in DRESSING: for q in load(path).steps(self, LAND.ground_y, made): q[1].call()
 	return self

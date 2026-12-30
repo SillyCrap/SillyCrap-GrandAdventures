@@ -2,12 +2,18 @@ extends "res://tests/farm_terraces_qa.gd"
 ## Three Lantern City in the whole game (docs/three-lantern-city.md): in by the East Gate and out by the west one, every street and stair there and back, over both bridges; out to the pirates, to
 ## Cheeks's camp and to the monks; in at the doors of what's open; everybody who lives there on their feet; the two tea fires; Fengxi's corner under the wall; and no hole or step round the edge.
 ## Whether what's baked is what's written is looked at first: if it isn't, run what it says.
-## -- part=ways|more|doors|edge|rest
-var city; var TOWN
+## -- part=ways|more|doors|edge|rest|fun|life|high|lift     and with ways or doors: only=spring,Pies walks only what's called that
+var city; var TOWN; var only := PackedStringArray()
+
+## (it's all walked, unless somebody's asked for a few)
+func both(who, what: String, way: Array) -> void:
+	if only.is_empty() or Array(only).any(func(w): return w in what): await super(who, what, way)
 
 func run() -> void:
 	var part := "all"
-	for a in OS.get_cmdline_user_args(): if a.begins_with("part="): part = a.trim_prefix("part=")
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("part="): part = a.trim_prefix("part=")
+		if a.begins_with("only="): only = a.trim_prefix("only=").split(",")
 	LAND = load("res://scripts/world/city_land.gd"); TOWN = load("res://scripts/world/city_town.gd"); PLACE = load("res://scripts/world/city_place.gd"); high = 90.0; low = 20.0
 	check(load(LAND.FILE).notes.get("made of", "") == LAND.made_of(), "the ground is what's written (tools/land/bake_big_city.gd, then tools/land/open_mountain.gd)")
 	check(load(TOWN.FAR).from == TOWN.made_of(), "and so is what you see of it from far off (tools/land/bake_city_far.gd)")
@@ -51,7 +57,7 @@ func ways() -> void:
 	var s = main.stiffles
 	await both(s, "in by the East Gate, over the bridge, up the hill and out to the pass", on(through() + [Vector3(-60.0, 67.2, -405.4), Vector3(-66.0, 67.6, -406.4)]))
 	await both(s, "Paper Street", on(LAND.PAPER)); await both(s, "round by the spring", on(spring()))
-	check(main.exploration_map.to_save().has("three_lantern_city"), "who's walked through has it on their map")
+	if only.is_empty(): check(main.exploration_map.to_save().has("three_lantern_city"), "who's walked through has it on their map")
 	s.global_position = on([LAND.MAIN[3] + Vector3(0, 0, 6)])[0] + Vector3.UP * 0.4
 	if main.get("larry"): main.larry.controlled = true; await both(main.larry, "Larry, gate to gate", on(through())); await both(main.larry, "Larry, round by the spring", on(spring()))
 
@@ -102,6 +108,11 @@ func doors() -> void:
 		var so: Dictionary = house.get_meta("sockets"); var out: Vector3 = house.global_transform * (so.steps + Vector3(0, 0, 1.6)); var at: Vector3 = house.global_transform * so.door; var in_: Vector3 = at - house.global_basis.z * 1.3
 		out.y = floor_at(out, 1.8, 3.0); at.y = floor_at(at + house.global_basis.z * 0.3, 1.2, 1.6); in_.y = floor_at(in_, 1.0, 1.4)
 		await both(main.stiffles, "in at %s" % n, [out, at + house.global_basis.z * 0.3, in_])
+	for n in city.made:                                                       # and the stairs outside: from the ground, up to the back door
+		var house = city.made[n]; if not house is Node3D or not house.has_meta("sockets") or not house.get_meta("sockets").has("stairs"): continue
+		var so: Dictionary = house.get_meta("sockets"); var way := []
+		for q: Vector3 in [so.stairs, (so.stairs as Vector3).lerp(so.stairs_top, 0.5), so.stairs_top]: var g: Vector3 = house.global_transform * q; g.y = floor_at(g, 2.6, 2.6); way.append(g)
+		await both(main.stiffles, "up the back of %s" % n, way)
 
 func edge() -> void:
 	var holes := 0; var steps := 0; var seams := 0; var worst := 0.0; var where := Vector3.ZERO; var line_: Array = LAND.EDGE; var middle: Vector2 = LAND.BOX.get_center()

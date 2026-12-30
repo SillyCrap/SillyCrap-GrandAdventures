@@ -117,7 +117,7 @@ static func make(order := {}) -> Node3D:
 		var fin := finishes(plan)
 		var built := {"near": near.mesh(fin, kinds(plan), surface(plan)), "far": far.mesh(fin, kinds(plan), surface(plan)), "solids": near.solids, "springs": near.springs, "ramps": near.ramps, "lamps": near.lamps, "hulls": near.hulls, "levels": near.levels, "ties": near.ties, "route": near.route, "loose": _tinted(near.loose, fin),
 			"doors": near.doors.map(func(d): return {"mesh": d.leaf.mesh(fin, kinds(plan), surface(plan)), "at": d.at, "size": d.size, "rest": d.rest}),
-			"sockets": near.sockets, "triangles": near.triangles(), "far_triangles": far.triangles()}
+			"sockets": near.sockets, "triangles": near.triangles(), "far_triangles": far.triangles(), "casts": near.casts_() if FINE.lite else PackedVector3Array(), "blocks": near.blocks}
 		if key == "":
 			return _node(plan, built)
 		_kept[key] = built
@@ -156,7 +156,7 @@ static func roll(order := {}) -> Dictionary:
 		"balcony": maybe.call("balcony"), "porch_rail": st.get("porch_rail", false), "age": snappedf(r.randf_range(0.1, 0.6), 0.1),
 		"has": {"hanging": maybe.call("hang"), "sign": maybe.call("sign"), "awning": maybe.call("awning"), "chimney": maybe.call("chimney"), "yard": maybe.call("yard"),
 			"plant": r.randf() < 0.75, "vine": r.randf() < 0.4, "street": r.randf() < 0.8, "guard": r.randf() < (0.95 if style in ["temple", "gatehouse"] else 0.35), "charm": r.randf() < 0.7, "bank": true},
-		"colours": {}, "finishes": {}, "pieces": {}, "crops": [], "gaps": {}, "stairs": r.randf() < 0.6,
+		"colours": {}, "finishes": {}, "pieces": {}, "crops": [], "gaps": {}, "stair_foot": 0.0, "stairs": r.randf() < 0.6,
 		"place": {}, "sky": 1.0, "eaves": 0.95, "cover": "snow", "mud": 0.0, "moss": 0.0, "rocks": "", "tipsy": 0.0, "dressed": false, "stone": hash("stone %d" % seed_) % 100 < 100.0 * st.get("stone", 0.0), "cliff": st.get("cliff", [0.0])[hash("cliff %d" % seed_) % st.get("cliff", [0.0]).size()],
 	}
 	p["shape"] = one.call("shapes", ["plain"]); p["sides"] = one.call("sides", [0]); p["garden"] = one.call("garden", [0.0]); p["hand"] = [-1, 1][r.randi() % 2]
@@ -370,6 +370,7 @@ static func _put_together(p: Dictionary, far: bool, watch = null, chosen := []):
 	s.home = Transform3D.IDENTITY; s.lumps.offset = Vector3.ZERO
 	if way_in != null: s.sockets.door = way_in                         # (and not a wing's)
 	elif p.through: s.sockets.erase("door")
+	if not far: s.block_roofs()
 	_grounds(s, p, got, r)
 	s.at = Transform3D.IDENTITY
 	if p.tipsy > 0.0 and p.sides == 0 and p.shape == "plain" and p.cliff <= 0.0:                    # it's had a few too
@@ -693,6 +694,7 @@ static func _one(s, p: Dictionary, got: Dictionary, r: RandomNumberGenerator) ->
 		if under > 0.01 and not got.base.name in ["timber_deck", "staddles"]:
 			s.stand(Vector3(foot.x - 0.06, under, foot.z - 0.06), Vector3(0, -under, 0), "stone")
 		PIECES.draw(got.base, s, foot, r, look)
+		if not got.base.name in ["timber_deck", "staddles"]: s.block_foot(Vector3(foot.x - 0.36, foot.y + maxf(under, 0.0), foot.z - 0.36), Vector3(0, -maxf(under, 0.0), 0))
 		s.solid(Vector3(foot.x, p.base + under, foot.z), Vector3(0, (p.base - under) * 0.5, 0))
 	if p.base > 0.12 and not (p.pieces.get("steps", "") is String and p.pieces.get("steps", "") == "none"):      # (none: a walk comes right up to it)
 		var run: float = maxf(0.5, p.base * 1.55); var off := _door_at(p); var wide: float = minf(p.bay * (1.25 if off == 0.0 else 0.96), foot.x * 0.8)
@@ -905,7 +907,7 @@ static func _storey(s, p, got, r, look, f: Dictionary, k: int, hole: PackedVecto
 			PIECES.draw(got.post, s, Vector3(stout * 2.0, h, stout * 2.0), r, look)
 			if porch > 0.0 or p.open or p.through:
 				s.solid(Vector3(stout * 1.8, h, stout * 1.8), Vector3(0, h * 0.5, 0))
-	s.at = Transform3D.IDENTITY
+	s.at = Transform3D.IDENTITY; s.past = Vector2(stout * 0.64, 0.04)
 	if p.open and k == 0:                                            # a pavilion: posts, a rail round it, and the view
 		if got.rail:
 			_railing(s, got, r, look, w, d, y, 0.55, w / maxi(1, bays) * 0.9, p.get("ways", [0]))
@@ -951,7 +953,7 @@ static func _storey(s, p, got, r, look, f: Dictionary, k: int, hole: PackedVecto
 			else:
 				PIECES.draw(got.wall, s, size, r, look)
 			if door and not s.low: s.taken.append([s.reach(was), "door"])
-	s.at = Transform3D.IDENTITY
+	s.at = Transform3D.IDENTITY; s.past = Vector2(-0.02, -0.02)
 	s.open = false
 	s.slab(_outline(w - 0.1, d - 0.1), y, y + 0.05, "floor", hole)
 	s.open = true
@@ -1026,7 +1028,7 @@ static func _ways(p: Dictionary, k: int) -> Array:
 ## Up the back, to the first balcony.
 static func _stairs(s, p, d: float, nd: float, y: float) -> void:
 	var wide := 1.9; var half := wide * 0.5
-	var k: float = p.hand; var z: float = -(d * 0.5 + p.eaves + 0.5 + half + 0.25); var edge := -(nd * 0.5 + _deck(p) - 0.1); var run := y / 0.72; var foot := Vector3(k * (half + run), 0, z); var head := Vector3(k * half, y - 0.02, z)
+	var k: float = p.hand; var z: float = -(d * 0.5 + p.eaves + 0.5 + half + 0.25); var edge := -(nd * 0.5 + _deck(p) - 0.1); var low: float = p.stair_foot; var run := (y - low) / 0.72; var foot := Vector3(k * (half + run), low, z); var head := Vector3(k * half, y - 0.02, z)
 	var deep: float = edge - z + half + 0.05; var mid := Vector3(0, y - 0.08, z - half + deep * 0.5)
 	s.box(Vector3(wide + 0.3, 0.12, deep), mid, "floor"); s.solid(Vector3(wide + 0.3, 0.12, deep), mid)
 	s.ramp(foot, head, wide)
@@ -1034,7 +1036,7 @@ static func _stairs(s, p, d: float, nd: float, y: float) -> void:
 		s.stand(Vector3(0.15, y - 0.1, 0.15), Vector3(x, 0, z - half + 0.08), "post"); s.beam(Vector3(x, y - 1.0, z - half + 0.08), Vector3(x, y - 0.2, z + half), 0.1, 0.1, "wood")
 	for side in [-half + 0.05, half - 0.05]:
 		s.beam(foot + Vector3(0, 0.0, side), head + Vector3(0, -0.12, side), 0.09, 0.28, "wood")
-	var n := 7 if s.low else int(y / 0.18)
+	var n := 7 if s.low else int((y - low) / 0.18)
 	for i in n:
 		s.box(Vector3(run / n + 0.05, 0.06, wide - 0.1), foot.lerp(head, (i + 0.6) / n) - Vector3(0, 0.03, 0), "floor")
 	var out := Vector3(0, 0, -half); var up := Vector3(0, 0.9, 0); var end := Vector3(-k * half, y - 0.02, z) + out; var top := head + out
@@ -1061,6 +1063,7 @@ static func _under_eaves(s, p, got, r, look, w: float, d: float, y: float, rim: 
 		s.box(Vector3(w + 0.3, 0.3, 0.24), Vector3(0, y - 0.1, face * d * 0.5), "trim" if not s.low else "post")
 		s.box(Vector3(0.24, 0.3, d + 0.3), Vector3(face * w * 0.5, y - 0.1, 0), "trim" if not s.low else "post")
 	s.slab(_outline(w - 0.1, d - 0.1), y - 0.05, y + rim + 0.05, "under", hole)
+	s.casts.append([s._now * Transform3D(Basis.IDENTITY, Vector3(0, y + rim * 0.5, 0)), Vector3(w - 0.1, rim + 0.3, d - 0.1) * (Vector3(0.86, 1, 0.86) if p.sides > 0 else Vector3.ONE)])      # (or the sun shines right through between the walls and the next floor)
 	if p.walk_in and not s.low and hole.is_empty():                  # beams across the ceiling
 		for i in int(w / 1.3): s.box(Vector3(0.14, 0.16, d - 0.2), Vector3((i + 0.5 - int(w / 1.3) * 0.5) * 1.3, y - 0.1, 0), "wood")
 	if s.low or got.bracket.is_empty():
@@ -1086,13 +1089,14 @@ static func _curve(t: float) -> float:
 ## One slope of a roof: from its eave ([a] to [b], left to right as you look at it) up to [c]-[d] ([d] over [a]). The
 ## corners named in [curl] (left, right) sweep up and out.
 static func _slope(s, a: Vector3, b: Vector3, c: Vector3, d: Vector3, lift: float, curl := Vector2.ONE, rows := 7) -> void:
-	var across := 4 if s.low else 14; var up := 2 if s.low else rows
+	var few: bool = FINE.lite and not s.low; var across := 4 if s.low else 8 if few else 14; var up := 2 if s.low else 4 if few else rows; var whole: bool = s.fine; s.fine = true
+	var cuts := []; for i in across + 1: cuts.append([0.0, 0.06, 0.14, 0.24, 0.5, 0.76, 0.86, 0.94, 1.0][i] if few else float(i) / across)      # (a phone: close together where it turns up at the corners, and up it where the rows of tiles have theirs)
 	var wide := (b - a).length(); var ribs := maxi(1, int(wide / 0.36)); var long := ((c + d) * 0.5).distance_to((a + b) * 0.5) * 1.06
 	var grid := []; var lay := []
 	for j in up + 1:
 		var t := float(j) / up; var line := PackedVector3Array(); var on := PackedVector2Array()
 		for i in across + 1:
-			line.append(_on_slope(a, b, c, d, lift, curl, float(i) / across, t)); on.append(Vector2(float(i) / across * ribs, t * long))
+			line.append(_on_slope(a, b, c, d, lift, curl, cuts[i], t)); on.append(Vector2(cuts[i] * ribs, t * long))
 		grid.append(line); lay.append(on)
 	s.sheet(grid, "roof", false, lay)
 	var here: Transform3D = s._now; s.slopes.append([here * a, here * b, here * c, here * d, func(u: float, t: float) -> Vector3: return here * _on_slope(a, b, c, d, lift, curl, u, t)])
@@ -1111,7 +1115,7 @@ static func _slope(s, a: Vector3, b: Vector3, c: Vector3, d: Vector3, lift: floa
 	if s.snow > 0.05:
 		_blanket(s, a, b, c, d, lift, curl, wide, long)
 	if s.low:
-		return
+		s.fine = whole; return
 	for i in (ribs if s.tiled() else 0):                                     # rows of round tiles, ending in little discs
 		var u := (i + 0.5) / ribs
 		var pts := PackedVector3Array()
@@ -1120,14 +1124,14 @@ static func _slope(s, a: Vector3, b: Vector3, c: Vector3, d: Vector3, lift: floa
 		if pts[0].distance_to(pts[4]) < 0.4:
 			continue
 		_rib(s, pts, (b - a).normalized(), 0.055, i + 0.5, long)
-		s.box(Vector3(0.13, 0.13, 0.04), pts[0] + out * 0.02 - Vector3(0, 0.02, 0), "cap", Basis((b - a).normalized(), Vector3.UP, out) * Basis(Vector3.BACK, PI * 0.25))
+		s.box(Vector3(0.13, 0.13, 0.04), pts[0] + out * 0.02 - Vector3(0, 0.02, 0), "cap", Basis((b - a).normalized(), Vector3.UP, out) * Basis(Vector3.BACK, PI * 0.25), 62)
 	s.open = false
-	var n := int(wide / 0.42)
+	var n := int(wide / (0.55 if few else 0.42))
 	for i in n:                                                              # rafters under them
 		var u := (i + 0.5) / n
 		var e := _on_slope(a, b, c, d, lift, curl, u, 0.02) - Vector3(0, s.thick() + 0.04, 0); var f := _on_slope(a, b, c, d, lift, curl, u, 0.34) - Vector3(0, s.thick() + 0.04, 0)
-		s.beam(f, e, 0.075, 0.09, "wood")
-	s.open = true
+		s.beam(f, e, 0.075, 0.09, "wood", 17)                               # (you don't see its top, nor the end in the wall)
+	s.open = true; s.fine = whole
 
 
 ## What you stand on up there: slabs that follow the curve, and lift at the corners with it.
@@ -1179,6 +1183,10 @@ static func _blanket(s, a: Vector3, b: Vector3, c: Vector3, d: Vector3, lift: fl
 	grid.push_front(lip)
 	for q in patches.values(): q.at /= q.n; q.deep /= q.n
 	if not s.low: under.push_front(tuck); ids.push_front(ids[0].duplicate())
+	if FINE.lite and not s.low:                                            # (a phone: every other column; and every other row, but for the two that make the lip)
+		var keep := [0, 1]; for j in range(2, grid.size() - 1, 2): keep.append(j)
+		keep.append(grid.size() - 1); var thin := func(all: Array) -> Array: return keep.map(func(j): return all[j])
+		grid = thin.call(grid).map(func(line): return PackedVector3Array(s._half(line))); under = thin.call(under).map(func(line): return PackedVector2Array(s._half(line))); ids = thin.call(ids).map(func(line): return PackedInt32Array(s._half(line)))
 	s.sheet(grid, "snow", false, under, ids)
 	if s.low or s.snow < 0.3 or s.cover != "snow":
 		return
@@ -1225,6 +1233,7 @@ static func _rib(s, pts: PackedVector3Array, side: Vector3, r: float, column: fl
 	var rows := []; var lay := []
 	for j in pts.size():
 		var q := pts[j]; var on := Vector2(column, long * j / (pts.size() - 1.0) + 0.11)
+		if FINE.lite: rows.append(PackedVector3Array([q - side * r, q + Vector3(0, r * 1.35, 0), q + side * r])); lay.append(PackedVector2Array([on - Vector2(0.2, 0), on, on + Vector2(0.2, 0)])); continue
 		rows.append(PackedVector3Array([q - side * r, q + Vector3(0, r * 1.25, 0) - side * r * 0.55, q + Vector3(0, r * 1.25, 0) + side * r * 0.55, q + side * r]))
 		lay.append(PackedVector2Array([on - Vector2(0.2, 0), on, on, on + Vector2(0.2, 0)]))
 	s.sheet(rows, "roof", false, lay)
@@ -1704,11 +1713,11 @@ static func _tinted(loose: Array, fin: Dictionary) -> Array:
 	return loose
 
 
-static func _body(root: Node3D, built: Dictionary, near: MeshInstance3D = null) -> void:
+static func _body(root: Node3D, built: Dictionary, near: MeshInstance3D = null, hides: OccluderInstance3D = null) -> void:
 	if built.solids.is_empty() and built.ramps.is_empty() and built.hulls.is_empty():
 		return
 	var body: StaticBody3D = BODY.new(); body.name = "Body"
-	body.near = near; body.loose = built.get("loose", []); body.springs = built.get("springs", [])
+	body.near = near; body.hides = hides; body.loose = built.get("loose", []); body.springs = built.get("springs", [])
 	for q in built.solids + built.ramps:
 		var c := CollisionShape3D.new(); var b := BoxShape3D.new(); b.size = q[1]; c.shape = b; c.transform = q[0]
 		body.add_child(c)
@@ -1817,6 +1826,29 @@ static func fence(parent: Node3D, path: PackedVector3Array, name := "bamboo", ga
 			var g := piece("gate", gate, Vector3(way, high, 0.3), order); g.transform = Transform3D(Basis(dir, Vector3.UP, dir.cross(Vector3.UP)), (a + b) * 0.5); parent.add_child(g)
 
 
+## The renderer leaves out whatever a house stands in front of (every player's view has occlusion culling on: main.gd). It goes when a window does (building_body.gd). It hangs on
+## the near mesh, so that whoever puts a house away puts this away with it.
+static func _hides(built: Dictionary, near: Node3D) -> OccluderInstance3D:
+	var those: PackedVector3Array = built.get("blocks", PackedVector3Array())
+	if those.is_empty(): return null
+	if not built.has("hides"):
+		var o := ArrayOccluder3D.new(); var k := PackedInt32Array(); k.resize(those.size()); for i in k.size(): k[i] = i
+		o.set_arrays(those, k); built["hides"] = o
+	var it := OccluderInstance3D.new(); it.name = "Hides"; it.occluder = built.hides; near.add_child(it); return it
+
+
+## What throws a house's shadow on a phone: its walls and roofs as plain slabs (shape.gd, casts_()). The far-off version if there's something about it those don't tell.
+static var _cast_of: StandardMaterial3D
+static func _cast(built: Dictionary) -> ArrayMesh:
+	var those: PackedVector3Array = built.get("casts", PackedVector3Array())
+	if not FINE.lite or those.is_empty(): return built.far
+	if not built.has("cast"):
+		var arrays := []; arrays.resize(Mesh.ARRAY_MAX); arrays[Mesh.ARRAY_VERTEX] = those; var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		var a := m.get_aabb().size; var b: Vector3 = built.far.get_aabb().size; built["cast"] = m if minf(a.x / b.x, minf(a.y / b.y, a.z / b.z)) > 0.62 else built.far
+		if _cast_of == null: _cast_of = StandardMaterial3D.new(); _cast_of.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; _cast_of.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return built.cast
+
+
 static func _node(p: Dictionary, built: Dictionary) -> Node3D:
 	var root := Node3D.new(); root.name = "Building_%s_%d" % [p.style, p.seed]
 	if p.name != "" and built.sockets.has("sign"):
@@ -1838,10 +1870,13 @@ static func _node(p: Dictionary, built: Dictionary) -> Node3D:
 	far.visibility_range_end = maxf(420.0, size.length() * 60.0)
 	root.add_child(far)
 	FINE.align_lod_bounds([near, far])
-	var shade := FINE.shade(near, built.far)
-	if shade: root.add_child(shade); FINE.align_lod_bounds([shade],near.custom_aabb)
-	_body(root, built, near)
-	for d in built.doors: DOOR.hang(root, d.mesh, d.at, d.size, d.rest, swap)
+	var cast := _cast(built); var shade := FINE.shade(near, cast)
+	if shade:
+		root.add_child(shade); FINE.align_lod_bounds([shade],near.custom_aabb)
+		if cast != built.far: shade.material_override = _cast_of; far.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; shade.visibility_range_end = size.length() + 48.0      # (as far as a phone's shadows go: near or far, it's the same one)
+	_body(root, built, near, _hides(built, near))
+	var middle: Vector3 = built.near.get_aabb().get_center()
+	for d in built.doors: DOOR.hang(root, d.mesh, d.at, d.size, d.rest, swap + (d.at.origin as Vector3).distance_to(middle))      # (it measures from itself: without that the ones at the back were gone before the house was)
 	_lights(root, built.lamps)
 	root.set_meta("size", size); root.set_meta("order", p); root.set_meta("sockets", built.sockets); root.set_meta("levels", built.levels); root.set_meta("bore", bore(p)); root.set_meta("ties", built.ties); root.set_meta("route", built.route)
 	root.set_meta("triangles", Vector2i(built.triangles, built.far_triangles))

@@ -20,7 +20,7 @@ const HOUSES := [
 	["Snowdrop", Vector2(89.28, -328.98), 159.3, {"style": "teahouse", "seed": 21, "trade": "noodles", "bays": 3, "deep": 2, "bay": 2.5, "storeys": 3, "tiles": "green", "name": "SNOWDROP NOODLES", "shape": "plain", "garden": 0.0}],
 	["WarmWool", Vector2(79.04, -333.61), 154.8, {"style": "shop", "seed": 23, "trade": "boots", "bays": 3, "deep": 2, "bay": 2.4, "storeys": 2, "name": "WARM WOOL & BOOTS", "shape": "plain", "garden": 0.0}],
 	["Grunt", Vector2(71.69, -336.64), 159.7, {"style": "shop", "seed": 9, "trade": "magazines", "bays": 2, "deep": 2, "bay": 2.5, "storeys": 3, "tiles": "red", "name": "THE DAILY GRUNT", "shape": "plain", "garden": 0.0}],
-	["Clover", Vector2(66.51, -337.79), 176.3, {"style": "shop", "seed": 7, "trade": "general", "bays": 2, "deep": 2, "bay": 2.5, "storeys": 2, "name": "CLOVER DUMPLINGS", "shape": "plain", "garden": 0.0}],
+	["Clover", Vector2(66.51, -337.79), 176.3, {"hand": 1, "style": "shop", "seed": 7, "trade": "general", "bays": 2, "deep": 2, "bay": 2.5, "storeys": 2, "name": "CLOVER DUMPLINGS", "shape": "plain", "garden": 0.0}],
 	["GateHats", Vector2(113.84, -344.23), 11.4, {"style": "shop", "seed": 14, "trade": "hats", "bays": 3, "deep": 2, "bay": 2.4, "storeys": 2, "tiles": "red", "name": "HATS FOR ANY HEAD", "shape": "plain", "garden": 0.0}],
 	["WeedShop", Vector2(104.25, -342.81), 2.7, {"style": "shop", "seed": 17, "trade": "weed", "bays": 4, "deep": 2, "bay": 2.4, "storeys": 3, "tiles": "green", "name": "HIGH STREET", "shape": "plain", "garden": 0.0}],
 	# the market square
@@ -30,7 +30,7 @@ const HOUSES := [
 	["BootsPants", Vector2(110.95, -376.47), 304.8, {"style": "teahouse", "seed": 37, "trade": "", "bays": 4, "deep": 2, "bay": 2.5, "storeys": 2, "tiles": "red", "name": "BOOTS & PANTS", "shape": "plain", "garden": 0.0}],
 	["PaperInk", Vector2(90.30, -383.33), 4.8, {"style": "shop", "seed": 31, "trade": "magazines", "bays": 3, "deep": 2, "bay": 2.5, "storeys": 2, "tiles": "green", "name": "MOUNTAIN PAPER & INK", "shape": "plain", "garden": 0.0}],
 	["Pottery", Vector2(79.93, -381.57), 14.4, {"style": "workshop", "seed": 33, "bays": 3, "deep": 2, "bay": 2.4, "storeys": 1, "name": "LITTLE PAW POTTERY", "shape": "plain", "garden": 0.0}],
-	["Lanterns", Vector2(68.44, -376.04), 39.6, {"style": "shop", "seed": 36, "trade": "general", "bays": 3, "deep": 2, "bay": 2.4, "storeys": 3, "name": "LANTERN MAKER", "shape": "plain", "garden": 0.0}],
+	["Lanterns", Vector2(68.44, -376.04), 39.6, {"hand": 1, "style": "shop", "seed": 36, "trade": "general", "bays": 3, "deep": 2, "bay": 2.4, "storeys": 3, "name": "LANTERN MAKER", "shape": "plain", "garden": 0.0}],
 	["Silk", Vector2(95.91, -370.59), 168.4, {"style": "shop", "seed": 41, "trade": "general", "bays": 3, "deep": 2, "bay": 2.3, "storeys": 1, "name": "JADE THREAD & SILK", "shape": "plain", "garden": 0.0}],
 	["PaperHouse", Vector2(89.00, -370.42), 187.4, {"style": "house", "seed": 42, "bays": 3, "deep": 2, "bay": 2.3, "storeys": 1, "shape": "plain", "garden": 0.0}],
 	# the brewers' yard
@@ -38,13 +38,13 @@ const HOUSES := [
 	["Quality", Vector2(34.82, -337.18), 258.7, {"style": "teahouse", "seed": 51, "trade": "booze", "bays": 3, "deep": 2, "bay": 2.4, "storeys": 2, "tiles": "red", "name": "QUALITY CONTROL", "shape": "plain", "garden": 0.0}],
 	["Cooper", Vector2(33.84, -329.39), 275.7, {"style": "workshop", "seed": 52, "bays": 3, "deep": 2, "bay": 2.4, "storeys": 1, "name": "ROUND THINGS, WOOD", "shape": "plain", "garden": 0.0}],
 	# the lane along the cliff
-	["Pies", Vector2(12.96, -384.61), 343.8, {"style": "shop", "seed": 60, "trade": "noodles", "bays": 3, "deep": 2, "bay": 2.4, "storeys": 2, "name": "LUCKY PIE CART (NO CART)", "shape": "plain", "garden": 0.0}],
-	["Cocoa", Vector2(22.73, -382.10), 344.6, {"style": "teahouse", "seed": 61, "trade": "tea", "bays": 3, "deep": 2, "bay": 2.4, "storeys": 2, "tiles": "green", "name": "AMBER HOT CHOCOLATE", "shape": "plain", "garden": 0.0}],
+	["Pies", Vector2(12.96, -384.61), 343.8, {"style": "shop", "seed": 60, "trade": "noodles", "bays": 3, "deep": 2, "bay": 2.4, "storeys": 2, "name": "LUCKY PIE CART (NO CART)", "hand": 1, "shape": "plain", "garden": 0.0}],
+	["Cocoa", Vector2(22.73, -382.10), 344.6, {"style": "teahouse", "seed": 61, "trade": "tea", "bays": 3, "deep": 2, "bay": 2.4, "storeys": 2, "tiles": "green", "name": "AMBER HOT CHOCOLATE", "hand": 1, "stair_foot": -0.3, "shape": "plain", "garden": 0.0}],
 	["CliffHouse", Vector2(12.36, -373.20), 166.0, {"style": "house", "seed": 62, "bays": 3, "deep": 2, "bay": 2.3, "storeys": 2, "shape": "plain", "garden": 0.0}],
 	["CliffHouse2", Vector2(19.95, -371.04), 164.6, {"style": "house", "seed": 63, "bays": 2, "deep": 2, "bay": 2.5, "storeys": 3, "tiles": "red", "shape": "plain", "garden": 0.0}],
 	# the lane to the lookout
 	["LaneHouse", Vector2(0.28, -360.85), 264.2, {"style": "house", "seed": 70, "bays": 3, "deep": 2, "bay": 2.3, "storeys": 2, "shape": "plain", "garden": 0.0}],
-	["Inn", Vector2(0.03, -350.69), 271.9, {"style": "teahouse", "seed": 71, "trade": "tea", "bays": 4, "deep": 2, "bay": 2.4, "storeys": 3, "tiles": "grey", "name": "THE SOUND SLEEPER", "shape": "plain", "garden": 0.0}],
+	["Inn", Vector2(0.03, -350.69), 271.9, {"stair_foot": -0.5, "style": "teahouse", "seed": 71, "trade": "tea", "bays": 4, "deep": 2, "bay": 2.4, "storeys": 3, "tiles": "grey", "name": "THE SOUND SLEEPER", "shape": "plain", "garden": 0.0}],
 	["KiteMaker", Vector2(1.34, -341.39), 286.5, {"style": "workshop", "seed": 72, "bays": 3, "deep": 2, "bay": 2.3, "storeys": 1, "name": "KITES, MOSTLY RETURNED", "shape": "plain", "garden": 0.0}],
 	["Ginger", Vector2(-12.0, -361.20), 85.0, {"style": "teahouse", "seed": 74, "trade": "tea", "bays": 3, "deep": 2, "bay": 2.4, "storeys": 2, "tiles": "red", "name": "GINGER STEAM TEA", "shape": "plain", "garden": 0.0}],
 	["LaneHouse3", Vector2(-11.11, -352.31), 90.5, {"style": "house", "seed": 75, "bays": 2, "deep": 1, "bay": 2.4, "storeys": 2, "shape": "plain", "garden": 0.0}],
@@ -75,9 +75,9 @@ const BIG := [
 ## The houses hung on the cliff over the river, one on top of the other: from the lane along the top you walk straight
 ## out on to their fourth floor, all the way round and from one to the next (that's what the gaps in the rails are for). How far their legs go down is up to the river.
 const HUNG := [
-	["Hung1", Vector2(43.4, -382.6), 72.0, {"style": "teahouse", "shape": "plain", "seed": 44, "trade": "", "bays": 3, "deep": 2, "bay": 2.4, "high": 2.8, "storeys": 5, "shrink": 0.0, "roof": "hip_gable", "tiles": "red", "lit": 1.0, "balcony": 1.0, "walk_in": false, "garden": 0.0, "base": 0.4, "balcony_wide": 1.7, "bare_decks": [3], "gaps": {"0:3": [[3, -9.0, 9.0], [0, -9.0, -2.2], [2, 2.6, 9.0], [2, -1.1, 1.1]]}}, 51.16],
+	["Hung1", Vector2(43.4, -382.6), 72.0, {"style": "teahouse", "shape": "plain", "seed": 44, "trade": "", "bays": 3, "deep": 2, "bay": 2.4, "high": 2.8, "storeys": 5, "stairs": false, "shrink": 0.0, "roof": "hip_gable", "tiles": "red", "lit": 1.0, "balcony": 1.0, "walk_in": false, "garden": 0.0, "base": 0.4, "balcony_wide": 1.7, "bare_decks": [3], "gaps": {"0:3": [[3, -9.0, 9.0], [0, -9.0, -2.2], [2, 2.6, 9.0], [2, -1.1, 1.1]]}}, 51.16],
 	["Hung2", Vector2(41.4, -372.8), 80.0, {"style": "teahouse", "shape": "plain", "seed": 45, "trade": "", "bays": 3, "deep": 2, "bay": 2.6, "high": 2.8, "storeys": 6, "shrink": 0.0, "roof": "hip_gable", "tiles": "grey", "lit": 1.0, "balcony": 1.0, "walk_in": false, "garden": 0.0, "base": 0.4, "balcony_wide": 1.7, "bare_decks": [3], "gaps": {"0:3": [[1, -9.0, 9.0], [0, 3.4, 9.0], [2, -9.0, -3.2], [2, -1.1, 1.1], [3, -9.0, 9.0]]}}, 51.18],
-	["Hung3", Vector2(40.0, -363.0), 84.0, {"style": "teahouse", "shape": "plain", "seed": 47, "trade": "", "bays": 3, "deep": 2, "bay": 2.3, "high": 2.52, "storeys": 5, "shrink": 0.0, "roof": "hip_gable", "tiles": "green", "lit": 1.0, "balcony": 1.0, "walk_in": false, "garden": 0.0, "base": 0.4, "balcony_wide": 1.7, "bare_decks": [3], "gaps": {"0:3": [[1, -9.0, 9.0], [2, -1.1, 1.1]]}}, 50.97],
+	["Hung3", Vector2(40.0, -363.0), 84.0, {"style": "teahouse", "shape": "plain", "seed": 47, "trade": "", "bays": 3, "deep": 2, "bay": 2.3, "high": 2.52, "storeys": 5, "stairs": false, "shrink": 0.0, "roof": "hip_gable", "tiles": "green", "lit": 1.0, "balcony": 1.0, "walk_in": false, "garden": 0.0, "base": 0.4, "balcony_wide": 1.7, "bare_decks": [3], "gaps": {"0:3": [[1, -9.0, 9.0], [2, -1.1, 1.1]]}}, 50.97],
 ]
 ## The wall: from the rocks under Paper Street round by the East Gate and along the south side to the river. (Its middle, and how high the ground is inside it.)
 const WALL := [Vector3(127.4, 46.7, -354.4), Vector3(127.4, 46.7, -322.0), Vector3(112.0, 48.4, -314.4), Vector3(90.0, 49.0, -311.6), Vector3(70.0, 49.8, -311.4), Vector3(59.6, 50.0, -311.6)]
