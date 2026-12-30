@@ -90,6 +90,7 @@ static func start(p,world) -> bool:
 	shot.sight.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	shot.sight.hide()
 	p.face_pose.chew(true,true)
+	preload("res://scripts/jui_foley.gd").eating(p,p.face_pose,true)
 	return true
 
 
@@ -181,7 +182,8 @@ func _launch(origin:Vector3,ray:Vector3,mouth:Vector3) -> void:
 		part.scale=Vector3(.11,.078,.163) if i==0 else Vector3(.053,.044,.34)
 		part.position.z=0. if i==0 else .20
 		art.add_child(part)
-	Sfx.play("whoosh",mouth,-4.,1.65)
+	if not preload("res://scripts/jui_foley.gd").seed_spit(mouth):
+		Sfx.play("whoosh",mouth,-4.,1.65)
 
 
 func _fly(dt:float) -> void:

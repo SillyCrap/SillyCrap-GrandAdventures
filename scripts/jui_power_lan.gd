@@ -67,7 +67,8 @@ func apply(main,all:Array)->void:
 			var actor=_actor(main,r[2])
 			if is_instance_valid(actor):
 				Anime.emote(actor,"anger")
-				Sfx.play("punch",r[3]+Vector3.UP,-2.,.8,.2)
+				if not preload("res://scripts/jui_foley.gd").stick_impact(r[3]+Vector3.UP):
+					Sfx.play("punch",r[3]+Vector3.UP,-2.,.8,.2)
 				if main.has_method("react"):main.react(actor,"OUCH!!",Color(.9,.3,.2))
 	if is_instance_valid(grove):grove.apply_lan_layout(layouts)
 	# The disconnected local adventure owns these original areas. On a

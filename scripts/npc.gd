@@ -531,6 +531,7 @@ func chew(fruit := false) -> void:
 	var pose := _current_face()
 	if pose:
 		pose.chew(fruit)
+		if fruit:preload("res://scripts/jui_foley.gd").eating(self,pose)
 
 
 ## Footprints: everyone walking about presses the snow down (and the big ones press harder).
@@ -1482,6 +1483,7 @@ func _herder() -> Vector3:
 			if clock>extra.get("next_whack",0.0):
 				extra["next_whack"]=clock+1.6
 				play_act();whacks+=1
+				preload("res://scripts/jui_foley.gd").stick_swing(self)
 				var dir:=to.normalized()
 				get_tree().create_timer(.42,false).timeout.connect(func():_whack(foe,dir))
 			state="idle";return Vector3.ZERO
@@ -1537,7 +1539,8 @@ func _whack(foe, dir: Vector3) -> void:
 	if not is_instance_valid(foe) or foe.global_position.distance_to(global_position) > 2.3:return
 	var grove=extra.get("grove")
 	if is_instance_valid(grove) and not grove.local_chase(self,foe,grove.guard_region(self),true):return
-	Sfx.play("punch", foe.global_position + Vector3.UP, -2.0, 0.8, 0.2)
+	if not preload("res://scripts/jui_foley.gd").stick_impact(foe.global_position+Vector3.UP):
+		Sfx.play("punch", foe.global_position + Vector3.UP, -2.0, 0.8, 0.2)
 	if foe is Pet:
 		if is_instance_valid(grove) and grove.has_method("record_lan_whack"):grove.record_lan_whack(foe)
 		if not townfolk_damage(foe,dir,1.1,"herder"):

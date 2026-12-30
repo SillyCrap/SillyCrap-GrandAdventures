@@ -646,6 +646,7 @@ func _ready() -> void:
 func chew(fruit := false) -> void:
 	if face_pose:
 		face_pose.chew(fruit)
+		if fruit:preload("res://scripts/jui_foley.gd").eating(self,face_pose)
 
 
 func _find_skeleton(n: Node) -> Skeleton3D:

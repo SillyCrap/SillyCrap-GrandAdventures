@@ -68,6 +68,9 @@ var guest_jui_result:=""
 var _jui_private_revision:=-1
 var _jui_request_serial:=0
 var _jui_request_ack:=0
+# Presentation only: the exact local body and request awaiting a real use ACK.
+var _jui_use_serial:=0
+var _jui_use_body:=0
 var _last_pressed := {}
 var _folk_revisions := {}
 var _folk_key_index:Dictionary={}
@@ -2154,14 +2157,25 @@ func _jui_inventory_state(slot:int,revision:int,view:Array,ack:int,result:String
 	if not is_guest() or slot!=my_slot or revision<=_jui_private_revision or ack<0 or ack>_jui_request_serial:return
 	if not JUI_CONVERSION.valid_view(view) or result not in JUI_CONVERSION.RESULTS:return
 	_jui_private_revision=revision
+	var fresh_use:=ack>_jui_request_ack and ack==_jui_use_serial
 	_jui_request_ack=ack
 	guest_jui=view.duplicate(true)
 	guest_jui_result=result
+	if fresh_use:
+		var pl=main.player(1) if is_instance_valid(main) else null
+		if result=="ok" and is_instance_valid(pl) and is_instance_valid(pl.pet) and pl.pet.get_instance_id()==_jui_use_body and main.get("in_cutscene")!=true:
+			pl.pet.chew(true)
+		_jui_use_serial=0;_jui_use_body=0
 
 func request_jui(kind:String,action:String)->bool:
 	if not is_guest() or _jui_private_revision<0 or _jui_request_serial!=_jui_request_ack:return false
 	if not JUI_CONVERSION.valid_request(kind,action):return false
 	_jui_request_serial+=1
+	_jui_use_serial=0;_jui_use_body=0
+	if action=="use":
+		var pl=main.player(1) if is_instance_valid(main) else null
+		if is_instance_valid(pl) and is_instance_valid(pl.pet):
+			_jui_use_serial=_jui_request_serial;_jui_use_body=pl.pet.get_instance_id()
 	rpc_id(1,"_jui_inventory_request",_jui_request_serial,kind,action)
 	return true
 
@@ -2191,3 +2205,4 @@ func _clear_jui_inventory()->void:
 	_jui_private_revision=-1
 	_jui_request_serial=0
 	_jui_request_ack=0
+	_jui_use_serial=0;_jui_use_body=0

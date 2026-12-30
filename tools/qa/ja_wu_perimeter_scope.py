@@ -294,6 +294,9 @@ def main():
         (p/"pet.gd").write_text(PET.replace("\tINPUT_HOOK",hook))
         (p/"receipt_fixture.gd").write_text("extends Node\n"+method(power,"_mark_perimeter_pickup")+"\n")
         (p/"herder.gd").write_text(ACTOR+"\n"+method(n,"_herder")+"\n"+method(n,"_herder_foe")+"\n")
+        # The production routine now calls its local sound observer; its real
+        # imported OGG and commitment timing are covered by jui_foley_scope.py.
+        (sc/"jui_foley.gd").write_text('extends Node\nstatic func stick_swing(_actor):return false\n')
         (p/"grove_fixture.gd").write_text(GROVE+"\n"+"\n".join(method(g,x) for x in ["_floor","_clear_at","_route_clear","nearest","guarded","guard_region","guard_ready","guard_station","guard_points","local_chase","safe_step"])+"\n")
         (p/"folk.gd").write_text('extends Node\nclass_name Folk\nvar by_name={}\nvar players=[]\nvar all=[]\nfunc pets():return players.duplicate()\nstatic func pick(a):return a[0]\n')
         (p/"anime.gd").write_text('extends Node\nfunc emote(_p,_kind,_t=1.):pass\n')
