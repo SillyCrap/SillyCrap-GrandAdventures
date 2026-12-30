@@ -1,0 +1,17 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS unaccepted Rocco hidden
+PASS owner sees actual accepted objective
+PASS accepted quest hidden from unrelated seats
+PASS FIND stage has no clapper cargo
+PASS owner gets return objective and its cargo
+PASS unrelated seats have no return journal or cargo
+PASS only actual paid owner sees completion with no cargo
+PASS completion does not leak to other seats
+PASS absent local owner preserves actual fallback carrier
+PASS reserved local owner keeps row but not fallback cargo
+PASS unrelated local seat not actual fallback gets no quest
+PASS completed row does not fall back to another local seat
+PASS absent authenticated remote owner cannot leak to local fallback
+PASS authenticated remote projection remains owner-only
+ROCCO JOURNAL SUMMARY 14/14

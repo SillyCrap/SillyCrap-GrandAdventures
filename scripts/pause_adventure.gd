@@ -200,6 +200,10 @@ static func ordinary_jobs_projection(main,slot:int)->Dictionary:
 		var objective: String="Find the red-ribbon bell clapper." if bell.stage==1 else "Return the clapper to Ringside Rocco."
 		var assigned: int=bell.carrier_seat
 		var carrier := _carrier_slot(main,assigned,"rocco")
+		# The bell job is personal too. While active, preserve the real local
+		# fallback carrier; once paid, show it only to the recorded owner.
+		if slot!=assigned and (bell.stage==3 or slot!=carrier):
+			return {"jobs":jobs,"cargo":cargo}
 		var carrying := "Player %d (covering Player %d)"%[carrier,assigned] if carrier!=assigned else "Player %d"%carrier
 		jobs.append({"id":"rocco","title":"Rocco's missing bell clapper","detail":"Reward collected." if bell.stage==3 else "%s • Next: %s"%[carrying,objective],"status":"Completed" if bell.stage==3 else "Active"})
 		if bell.stage==2 and carrier==slot: cargo.append("Rocco's bell clapper")
