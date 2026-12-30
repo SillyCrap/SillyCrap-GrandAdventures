@@ -1590,8 +1590,12 @@ func _herder_foe(grove,region:String) -> Node3D:
 
 
 func _whack(foe, dir: Vector3) -> void:
+	# A committed stick swing may miss a Pet if the target sidesteps, is
+	# replaced, or steps behind cover. Do not turn rejected health
+	# contact into a fallback knockdown, impact sound or LAN whack.
 	if puppet:return
 	if not is_instance_valid(foe) or foe.global_position.distance_to(global_position) > 2.3:return
+	if foe is Pet and (role!="herder" or extra.get("foe")!=foe or not townfolk_contact(foe,dir,2.3)):return
 	var grove=extra.get("grove")
 	if is_instance_valid(grove) and not grove.local_chase(self,foe,grove.guard_region(self),true):return
 	if not preload("res://scripts/jui_foley.gd").stick_impact(foe.global_position+Vector3.UP):
@@ -2473,15 +2477,19 @@ func _powered(dt: float) -> Vector3:
 				extra["zig_dir"] = Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)).normalized()
 				if randf() < 0.25:
 					say(Powers._pick(Powers.HONEY_LINES))
+			var rush := Vector3(velocity.x,0.,velocity.z)
 			for o in Powers._everyone(self):
 				var d: Vector3 = o.global_position - global_position; d.y = 0
 				if d.length() < 1.0 and clock > extra.get("bump", 0.0):
+					# Preserve the NPC's comedic power-up behaviour, but a
+					# Pet must meet the same moving/aim/LOS rule as its
+					# native health contact before fallback physical effects.
+					if o is Pet and (rush.length()<=1.2 or not townfolk_contact(o,rush.normalized(),1.0)):continue
 					extra["bump"] = clock + 0.8
 					if o is Npc:
 						o.fling(d.normalized() * 4.0 + Vector3.UP * 3.0, Powers._pick(Powers.FLUNG_LINES))
 						o.hold_grudge(self)
 					elif "velocity" in o:
-						var rush := Vector3(velocity.x,0.,velocity.z)
 						if not (o is Pet and townfolk_damage(o,rush.normalized(),.7,"honey")):
 							o.velocity += d.normalized() * 4.0 + Vector3.UP * 2.0
 							o.squash = 0.2

@@ -1,0 +1,27 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS: both seats start at full health
+PASS: peaceful idle contact never injures
+PASS: solid intervening wall blocks committed punch
+PASS: dodged out of committed aim cone
+PASS: other floor does not take contact
+PASS: protected story role cannot debit health
+PASS: cutscene blocks health debit
+PASS: authored route combat owns injury while active
+PASS: authoritative active checkpoint Bear owns local combat
+PASS: live mansion Tarot owner excluded from town injury
+PASS: AI wind-up does not hurt at scheduling time
+PASS: real delayed retaliation debits only the struck seat
+PASS: rapid repeated swing does not double debit
+PASS: unready remote seat is not injured
+PASS: authenticated ready remote seat has independent cooldown
+PASS: committed gloved punch takes second HP
+PASS: third accepted giant stomp causes native lethal ragdoll
+PASS: other seat remains alive at its own injury count
+PASS: idle honey contact cannot debit health
+PASS: actual moving honey rush debits health
+PASS: 20 seconds of active recovery restores town injury
+PASS: actual last-checkpoint shelter excludes injury
+PASS: same contact away from shelter causes injury
+PASS: checkpoint change clears stale injury
+TOWNFOLK RESULT 24/24

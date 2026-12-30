@@ -1,0 +1,13 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS: Ja-Wu committed swing misses sidestepped target: no HP, fallback ragdoll or reaction
+PASS: old Ja-Wu target receipt expired: no fallback hit
+PASS: native intervening wall blocks every Ja-Wu contact effect
+PASS: authentic valid Ja-Wu staff contact still debits one HP and ragdolls
+PASS: other seat untouched
+PASS: idle honey proximity cannot launch a Pet or consume moving contact cooldown
+PASS: honey rush away from target cannot launch behind or consume contact
+PASS: native intervening wall prevents honey fallback launch and cooldown
+PASS: real moving clear honey rush still inflicts one HP and native response
+PASS: valid honey rush affects exact struck seat only
+TOWNFOLK CONTACT RESULT 10/10
