@@ -1,4 +1,5 @@
 extends Node3D
+const MECHANISM_AUDIO=preload("res://scripts/dungeons/dungeon_mechanism_audio.gd")
 ## Independent interior with authored optics and host-owned visit state.
 ## No campaign recipe or unlock is granted; receipt is for controller review.
 signal dungeon_finished(seat:int, receipt:String)
@@ -249,6 +250,7 @@ func interact(seat:int,actor:Node3D)->String:
 		_angles[i]=(_angles[i]+1)%4
 		_mirrors[i].rotation.y=float(_angles[i])*PI/4.0
 		_trace_dirty=3
+		play_mirror_audio(i)
 		return "mirror_turned"
 	if _open and Vector2(here.x,here.z-31.1).length()<1.85 and is_instance_valid(_tool) and _clear_actor_to(actor,_tool.global_position):
 		if grouped and not bool(_group_members[seat].get("reward_eligible",false)):return ""
@@ -1199,6 +1201,7 @@ func end(seat:int)->bool:
 	return true
 
 func _reset_room()->void:
+	MECHANISM_AUDIO.stop(self)
 	_owner=0;_finished=false;_open=false;_last_actor_id=0;_last_interact_t=-INF
 	_angles=[1,0,3,0];_lit=[false,false]
 	for i:int in range(_mirrors.size()):_mirrors[i].rotation.y=float(_angles[i])*PI/4.0
@@ -1269,3 +1272,8 @@ func _batch_static_visuals()->void:
 			var arrays:=node.mesh.surface_get_arrays(surf)
 			triangles_after+=int((arrays[Mesh.ARRAY_INDEX].size() if arrays[Mesh.ARRAY_INDEX]!=null and arrays[Mesh.ARRAY_INDEX].size()>0 else arrays[Mesh.ARRAY_VERTEX].size())/3.0)
 	visual_batch_stats={"instances_before":count_before,"instances_after":count_after,"triangles_before":triangles_before,"triangles_after":triangles_after}
+
+## Presentation only: same bronze pivot cue in native and guest rooms.
+func play_mirror_audio(index:int)->void:
+	if index<0 or index>=MIRROR_POS.size():return
+	MECHANISM_AUDIO.play(self,"mirror",index,MIRROR_POS[index]-Vector3.UP*.45,1.0)

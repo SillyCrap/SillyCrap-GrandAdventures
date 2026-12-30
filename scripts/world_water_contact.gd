@@ -5,10 +5,13 @@ const GROUP := "world_water_contact"
 const DEBRIS := "open_water_debris"
 const CELL := 3.0
 const POOL_LIMIT := 8
+const AUDIO_CELLS := 24
+const AUDIO_COOLDOWN_MS := 180
 var _grid: Dictionary = {}
 var _surfaces: Dictionary = {}
 var _jets: Array[Dictionary] = []
 var _debris: Dictionary = {}
+var _audio_recent:Dictionary={}
 var _last_ring: Shader
 var _visuals := true
 var contact_count := 0
@@ -170,8 +173,13 @@ func _emit(wet: Dictionary, face: Vector3, energy: float, impact: bool) -> void:
 	if impact: impact_count+=1
 	else: step_count+=1
 	last_surface=wet.mesh.name
+	var painted:=_paint(wet.mesh)
+	# This contact is already physically validated by step()/crossing().
+	# Liquid owns the painted water path (including its original impact
+	# plop); only unpainted surface jets need the missing close water cue.
+	if painted==null:_contact_audio(wet.point,energy,impact)
 	if not _visuals: return
-	if _paint(wet.mesh):
+	if painted:
 		# Water that can ring by itself, and throw its own drops up.
 		if impact: Liquid.splash(wet.point,energy,"water")
 		else: Liquid.ring(wet.point,.05); Liquid.one()._burst(wet.point,.16,"water")
@@ -211,6 +219,27 @@ func _emit(wet: Dictionary, face: Vector3, energy: float, impact: bool) -> void:
 	jet.spray.initial_velocity_max=1.08+energy*1.64
 	jet.spray.restart()
 	jet.spray.emitting=true
+
+## Small spatial cues share Sfx's existing bounded voice pool. A dense
+## burst of real debris through the same wet patch is one audible splash,
+## rather than a mixer spike; separate genuine foot contacts stay distinct.
+func _contact_audio(at:Vector3,energy:float,impact:bool)->void:
+	if not at.is_finite():return
+	var sfx:=get_node_or_null("/root/Sfx")
+	if not is_instance_valid(sfx):return
+	var now:=Time.get_ticks_msec()
+	for cell in _audio_recent.keys():
+		if now-int(_audio_recent[cell])>=AUDIO_COOLDOWN_MS:_audio_recent.erase(cell)
+	var key:=Vector3i(floori(at.x/1.2),floori(at.y/1.2),floori(at.z/1.2))
+	if _audio_recent.has(key) or _audio_recent.size()>=AUDIO_CELLS:return
+	var db:=lerpf(-13.0,-8.0,clampf(energy,0.0,1.0)) if impact else -14.0
+	var pitch:=lerpf(1.10,.92,clampf(energy,0.0,1.0)) if impact else 1.05
+	var material:="water_splash" if impact else "water_step"
+	if not sfx.has_method("play_contact") or not sfx.play_contact(material,at,db,pitch):
+		if not sfx.has_method("play_near"):return
+		sfx.play_near("plop" if impact else "drip",at,16.0,db,pitch)
+	_audio_recent[key]=now
+
 
 func _make_jet() -> Dictionary:
 	var spray := WaterFx.hoof_spray()

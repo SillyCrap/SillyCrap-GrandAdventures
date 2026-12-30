@@ -1,0 +1,18 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS dry location cannot emit a water cue
+PASS real native unpainted shallow foot contact succeeds
+PASS quiet exact wet footstep old drip fallback
+PASS rapid same-cell physical step coalesces, not fake gameplay rejection
+PASS distinct physical wet foot contact audible
+PASS actual downward wet boundary crossing
+PASS recorded splash or original plop exactly at wet impact
+PASS upward non-impact does not play splash
+PASS same-cell debris/impact burst coalesces
+PASS real solid cover rejects hidden water underneath
+PASS existing painted native water path still succeeds
+PASS painted Liquid owns original splash; no duplicate recorded path
+PASS later separate cadence rearms local wet cell
+PASS global limit bounds many simultaneous wet cells and existing pool reuse
+PASS audio adds no new physical contact or gameplay event
+SHALLOW_WATER_AUDIO_NATIVE 15/15

@@ -1,4 +1,5 @@
 extends Node3D
+const MECHANISM_AUDIO=preload("res://scripts/dungeons/dungeon_mechanism_audio.gd")
 ## Weaver Maiden's Loom: independent native challenge. Four strand selectors
 ## operate real counterweighted pivot bridges. No campaign rewards are written.
 signal dungeon_finished(seat:int, receipt:String)
@@ -320,6 +321,7 @@ func interact(seat:int,actor:Node3D)->String:
   if _deployed[i] and i<3 and _deployed[i+1]:return "strand_tension_locked"
   if not grouped:_bound_actor_id=actor.get_instance_id()
   _record_safe(seat,i);_deployed[i]=not _deployed[i]
+  play_strand_audio(i,_deployed[i])
   return "strand_redirected_"+str(i+1) if _deployed[i] else "strand_released_"+str(i+1)
  if Vector2(p.x,p.z+17.1).length()<1.8 and absf(p.y-3.)<.7 and _amount[3]>.99 and _clear_actor_to(actor,_shuttle.global_position):
   if grouped and (not _all_strands_ready() or not bool(_group_members[seat].get("reward_eligible",false))):return ""
@@ -347,6 +349,7 @@ func update_safe_position(seat:int,actor:CharacterBody3D)->void:
   if absf(d.x)<SIZE[i].x*.5-.4 and absf(d.z)<SIZE[i].y*.5-.4 and absf(d.y)<.5:_record_safe(seat,i)
 
 func _reset()->void:
+ MECHANISM_AUDIO.stop(self)
  _finished=false;_last_actor_id=0;_bound_actor_id=0;_last_interact_t=-INF;_last_safe=0
  for i in range(4):
   _deployed[i]=false;_amount[i]=0.;_bridges[i].rotation.x=-PI*.48
@@ -1212,3 +1215,8 @@ func _batch_visuals()->void:
    var arrays:=node.mesh.surface_get_arrays(surf)
    triangles_after+=int((arrays[Mesh.ARRAY_INDEX].size() if arrays[Mesh.ARRAY_INDEX]!=null and arrays[Mesh.ARRAY_INDEX].size()>0 else arrays[Mesh.ARRAY_VERTEX].size())/3.0)
  visual_batch_stats={"instances_before":count_before,"instances_after":count_after,"triangles_before":triangles_before,"triangles_after":triangles_after}
+
+## Presentation only: wood lever and small metal detent at the actual hub.
+func play_strand_audio(index:int,deployed:bool)->void:
+ if index<0 or index>=LEVER_POS.size():return
+ MECHANISM_AUDIO.play(self,"loom",index,LEVER_POS[index]+Vector3.UP*.85,1.0 if deployed else .88)

@@ -1,4 +1,5 @@
 extends RefCounted
+const MECHANISM_AUDIO=preload("res://scripts/dungeons/dungeon_mechanism_audio.gd")
 ## Detached typed Dragon host-to-guest presentation snapshot. No RPC or
 ## world, checkpoint, wallet, receipt, puzzle or damage authority.
 const ROOM := "dragon_kings_vault"
@@ -52,6 +53,7 @@ func bind_guest(room:Node3D,encounter:Node3D,key:String,seat:int,token:int)->boo
 func clear_guest()->void:
  if not _visual:return
  if is_instance_valid(_encounter):_encounter.end_visit()
+ if is_instance_valid(_room):MECHANISM_AUDIO.stop(_room)
  _visual=false;_room=null;_encounter=null;_key="";_seat=0;_token=0;_received=-1
  private_receipt=false;private_eligible=false;private_health=3
 
@@ -59,7 +61,11 @@ func receive_host(packet:Dictionary,sender:int)->bool:
  if sender!=1 or not _visual or not is_instance_valid(_room) or not is_instance_valid(_encounter) or _encounter.authority:return false
  if not _valid(packet,_room,_encounter) or packet.group!=_key or packet.seat!=_seat or packet.token!=_token or packet.rev<=_received:return false
  if not _encounter.apply_host_snapshot({"visit":_key,"revision":packet.rev,"rows":packet.guardians,"complete":packet.complete}):return false
+ var live:=MECHANISM_AUDIO.live_delta(_received,packet.rev)
  _received=packet.rev
+ if live:
+  if packet.spillway and not _room.spillway:_room.play_valve_audio(1)
+  elif packet.intake and not _room.intake:_room.play_valve_audio(0)
  _room.intake=packet.intake;_room.spillway=packet.spillway
  _room.water_height=packet.water;_room.float_height=packet.raft;_room.bridge_height=packet.bridge
  # Native source visual routine sets moving meshes and original waterfall,

@@ -1,4 +1,5 @@
 extends RefCounted
+const MECHANISM_AUDIO=preload("res://scripts/dungeons/dungeon_mechanism_audio.gd")
 ## Detached, host->guest Weaver snapshot seam. No RPC, wallet, checkpoints,
 ## room admission, or damage authority. The transport must bind the sender
 ## and the already-authenticated recipient visit on its reliable lifecycle.
@@ -53,6 +54,7 @@ func bind_guest(room:Node3D,encounter:Node3D,key:String,seat:int,token:int)->boo
 func clear_guest()->void:
  if not _visual:return
  if is_instance_valid(_encounter):_encounter.end_visit()
+ if is_instance_valid(_room):MECHANISM_AUDIO.stop(_room)
  _visual=false;_room=null;_encounter=null;_key="";_seat=0;_token=0;_received=-1
  private_receipt=false;private_eligible=false;private_health=3;private_safe_island=0
 
@@ -62,8 +64,10 @@ func receive_host(packet:Dictionary,sender:int)->bool:
  if sender!=1 or not _visual or not is_instance_valid(_room) or not is_instance_valid(_encounter) or _encounter.authority:return false
  if not _valid(packet,_room,_encounter) or packet.group!=_key or packet.seat!=_seat or packet.token!=_token or packet.rev<=_received:return false
  if not _encounter.apply_host_snapshot({"visit":_key,"revision":packet.rev,"rows":packet.guardians,"complete":packet.complete}):return false
+ var live:=MECHANISM_AUDIO.live_delta(_received,packet.rev)
  _received=packet.rev
  for i in 4:
+  if live and packet.deployed[i] and not _room._deployed[i]:_room.play_strand_audio(i,true)
   # No room admission, interact(), receipt signal or gameplay mutator.
   # These arrays are presentation inputs only on the unowned replica.
   _room._deployed[i]=packet.deployed[i]

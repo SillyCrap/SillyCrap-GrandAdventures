@@ -1,4 +1,5 @@
 extends Node3D
+const MECHANISM_AUDIO=preload("res://scripts/dungeons/dungeon_mechanism_audio.gd")
 ## Original Dragon King's Vault. Host dispatcher verifies the seat before invoking this contract.
 ## Standalone receipt only; no recipe, save, inventory or campaign mutation.
 signal dungeon_finished(seat:int, receipt:String)
@@ -258,6 +259,7 @@ func fall_recovery_position(seat:int=0,actor:Node3D=null)->Variant:
  if _reward_guard.combat_fall(self,"dragon_kings_vault",seat,actor):return null
  return entry_position()
 func _reset()->void:
+ MECHANISM_AUDIO.stop(self)
  intake=false;spillway=false;complete=false;water_height=-2.75;float_height=-2.75;bridge_height=4.3
  _actor_id=0;_last_time=-INF
  breath_clock=0.;_apply_dimension_breath(0.)
@@ -288,10 +290,12 @@ func interact(seat:int,actor:Node3D)->String:
  if p.distance_to(A)<1.85 and _sight(actor,A) and not intake:
   intake=true
   notices[0].text="RIVER OPEN • WAIT FOR RAFT"
+  play_valve_audio(0)
   return "vault_intake_open"
  if p.distance_to(B)<1.85 and _sight(actor,B) and intake and float_height>=-.07 and not spillway:
   spillway=true
   notices[1].text="BRIDGE LOWERING"
+  play_valve_audio(1)
   return "vault_spillway_released"
  if p.distance_to(PEARL)<1.65 and intake and spillway and bridge_height<.08 and _sight(actor,PEARL):
   if grouped and not bool(_group_members[seat].get("reward_eligible",false)):return ""
@@ -1006,3 +1010,10 @@ func _altar(at:Vector3)->void:
  pearl_light=_light(self,at+Vector3.UP*1.42,Color("#ffe8aa"),2.8,5.6)
  _source_halo(pearl,Vector3.ZERO,Color("#ffe8aa"),2.6,.24)
  var l:=Label3D.new();l.text="DRAGON PEARL";l.font_size=45;l.pixel_size=.006;l.outline_size=8;l.billboard=BaseMaterial3D.BILLBOARD_ENABLED;pearl.add_child(l);l.position.y=1.03
+
+## Presentation only: restrained brass detent and local water release.
+func play_valve_audio(index:int)->void:
+ if index<0 or index>1:return
+ var at:=A if index==0 else B
+ MECHANISM_AUDIO.play(self,"valve",index,at+Vector3.UP*.9,1.0 if index==0 else .89)
+ MECHANISM_AUDIO.play(self,"sluice",index,at+Vector3.UP*.25,1.0 if index==0 else .87)
