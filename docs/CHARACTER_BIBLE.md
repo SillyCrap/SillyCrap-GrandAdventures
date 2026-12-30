@@ -4,6 +4,10 @@
 
 **Owner direction / continuity reference, updated Dec 22, 2026 (CST).** Read this before changing dialogue, AI routines, animations, playable moves, roster cards, jobs or home locations. This is a characterization reference, not a list of implemented features or permission to add mechanics. The owner's latest explicit direction takes precedence over old concepts. Verify playable status and actual ability implementation in [characters.gd](../scripts/characters.gd), [roster moves and unlocks](roster-moves-and-unlocks.md), [rig acceptance](roster-rig-acceptance.md) and [WORK_CHECKLIST](WORK_CHECKLIST.md). Don't "normalize" a character into a generic townsperson.
 
+## Adult rats — everyday working population
+
+**Owner, Dec 30 05:50 CST:** “adult rats are the every day character doing every day jobs.” Adult rats are the default ordinary working townsfolk across the world: visible freight, rope handling, farming, maintenance, shops and other day-to-day jobs suited to each location. Keep existing canonical named characters and other species' intentional roles; do not turn the separate child rat model into a generic adult worker or substitute a corrupted/Tarot variant. Reuse the authentic adult rat model and its current animation/rig work. For docks, show adult rat workers preparing/coiling docking ropes and waving in approaching dolphins; use genuine approach/departure timing and protected supported side positions, not a generic looping wave in the passenger gangway. This is a characterization and environment direction, not a new character unlock or confirmed gameplay implementation.
+
 ## Spicy Jui Jui · owner direction, Dec 29, 2026
 
 All playable characters take a bite, get watery red eyes and vent steam. While the player aims they patter their feet frantically in place, then spit one seed from the mouth. Keep the ground shuffle out of flight. Use the sides of the head on characters without ears, including Super Slug. The shot can hit enemies above the player. Wild Spicy fruit takes effect on pickup. Doc's recipe still needs an approved dungeon tool.
