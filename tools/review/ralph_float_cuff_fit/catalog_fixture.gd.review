@@ -1,0 +1,4 @@
+extends RefCounted
+const DIR="res://assets/models/cosmetics/"
+const CATALOG={"cloud_dock_ralph_fishing_float_cuff":{"character":"ralph","slot":"hands","fit":[["ralph_cloud_dock_fishing_float_cuff.glb","wrist.L",Vector3(-.300,.645,.110)]]},"bog_pond_watch":{"character":"ralph","slot":"neck","fit":[["ralph_bog_pond_watch.glb","chest",Vector3(.093,.552,.172)]]},"cloud_dock_ralph_donut_float_belt":{"character":"ralph","slot":"waist","fit":[["ralph_cloud_dock_donut_float_belt.glb","hips",Vector3(.025,.235,-.040)]]}}
+static func visual_ids(_a,_b)->Array:return []

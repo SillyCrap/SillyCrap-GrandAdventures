@@ -1,0 +1,4 @@
+extends RefCounted
+const DIR:="res://assets/models/cosmetics/"
+const CATALOG:={"jade_belton_corner_towel":{"character":"belton","fit":[["belton_jade_corner_towel.glb","chest",Vector3(-.080,.64,.285)]]},"bog_mud_mitts":{"character":"belton","fit":[["belton_bog_mud_mitt_left.glb","front_hoof.L",Vector3(.016,.438,.448)],["belton_bog_mud_mitt_right.glb","front_hoof.R",Vector3(.281,.443,.365)]]}}
+static func visual_ids(_id,_who):return []

@@ -1,0 +1,38 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:372)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+AABB [P: (-0.321952, 0.0, -0.527137), S: (0.643904, 1.0, 1.054275)] fit (0.0, 0.0, 0.0)
+PASS exact current cast hide/coat installer
+PASS existing weighted skeleton and real secondary drivers
+PASS exact authored fighting and fidget clips
+PASS actual native towel mount
+PASS actual native chest
+PASS exact chest rest fit
+PASS one optimized mesh
+PASS four authored materials
+PASS active normal map 0
+PASS nonflat normal map 0
+PASS active normal map 1
+PASS nonflat normal map 1
+PASS active normal map 2
+PASS nonflat normal map 2
+PASS active normal map 3
+PASS nonflat normal map 3
+PASS attached actual idle
+PASS attached actual walk
+PASS attached actual run
+PASS attached actual guard
+PASS attached actual jump
+PASS attached actual fidget
+PASS attached actual box-windup
+PASS attached actual box-contact
+PASS attached actual box-recovery
+PASS attached actual special
+PASS actual authored clip moved chest attachment
+PASS existing actual two cosmetic gloves independently fit
+PASS towel and both mitts coexist
+PASS actual boxing action retains three mounts
+PASS clean wardrobe removal
+NATIVE CHECKS 31

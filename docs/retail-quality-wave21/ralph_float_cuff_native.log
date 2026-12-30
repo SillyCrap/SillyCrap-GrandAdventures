@@ -1,0 +1,36 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:372)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+ANIMS ["act", "air", "crouch", "idle", "laugh", "run", "special", "walk"]
+PASS original independent wrist and gesture joints
+PASS native production wearable mount
+PASS gesture wrist only, no collider
+PASS all four active native PBR map sets
+PASS bounded indexed triangles 4848
+PASS actual existing neck watch and waist float concurrently
+PASS independent wrist, chest, hips
+GAP rest_cuff tip 0.1673429608345 finger 0.12299871444702 pocket 0.52666258811951
+PASS cuff clear of gesture finger/tip and opposite wrist joints rest_cuff
+GAP arm_cuff tip 0.1673429608345 finger 0.12299871444702 pocket 0.52666258811951
+PASS cuff clear of gesture finger/tip and opposite wrist joints arm_cuff
+GAP opposing tip 0.1673429608345 finger 0.12299871444702 pocket 0.52666258811951
+PASS cuff clear of gesture finger/tip and opposite wrist joints opposing
+GAP act tip 0.16734291613102 finger 0.12299872934818 pocket 0.44107705354691
+PASS cuff clear of gesture finger/tip and opposite wrist joints act
+GAP special tip 0.16658954322338 finger 0.12299875169992 pocket 0.38557553291321
+PASS cuff clear of gesture finger/tip and opposite wrist joints special
+GAP walk tip 0.1673429608345 finger 0.1229987218976 pocket 0.18053533136845
+PASS cuff clear of gesture finger/tip and opposite wrist joints walk
+GAP run tip 0.16734299063683 finger 0.12299877405167 pocket 0.18053534626961
+PASS cuff clear of gesture finger/tip and opposite wrist joints run
+GAP crouch tip 0.1673429608345 finger 0.12299872934818 pocket 0.52619779109955
+PASS cuff clear of gesture finger/tip and opposite wrist joints crouch
+GAP air tip 0.1673429608345 finger 0.12299874424934 pocket 0.56784605979919
+PASS cuff clear of gesture finger/tip and opposite wrist joints air
+GAP laugh tip 0.16734299063683 finger 0.12299876660109 pocket 0.52191108465195
+PASS cuff clear of gesture finger/tip and opposite wrist joints laugh
+GAP idle tip 0.1673429608345 finger 0.12299873679876 pocket 0.18053531646729
+PASS cuff clear of gesture finger/tip and opposite wrist joints idle
+RALPH CUFF SUMMARY 18/18
