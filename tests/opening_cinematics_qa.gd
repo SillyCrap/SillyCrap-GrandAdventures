@@ -29,6 +29,7 @@ class FakePet extends CharacterBody3D:
 				fidget = ""
 				anim.play("idle",0.1)
 class FakeActor extends CharacterBody3D:
+	var role := "queenbee"
 	var height := 0.38
 	var facing := 0.0
 	var listening_to: Node3D
@@ -54,6 +55,7 @@ class FakeSeat extends RefCounted:
 	var remote := false
 	var leaving := false
 class FakeDaughter extends Node:
+	var salutes := 0
 	var available := true
 	var body: CharacterBody3D
 	var holder := ""
@@ -72,6 +74,7 @@ class FakeDaughter extends Node:
 	func story_focal_point() -> Vector3:
 		return body.global_position+Vector3.UP*1.6
 	func story_play(_id: String, _clip: String) -> bool:
+		if _clip == "salute":salutes += 1
 		return true
 	func story_say(_line: String, _show_world_bubble := true) -> bool:
 		lines += 1
@@ -259,6 +262,8 @@ func _run() -> void:
 	_check(director.shot == 1 and director.caption_speaker=="Queen Bee" and director.scene_voice.last_key=="queen_native_buzz","genuine Queen plea comes before conversation")
 	_check(is_instance_valid(director.pot_traces) and director.pot_traces.get_child_count()<=2 and director.pot_traces.find_children("*","PhysicsBody3D",true,false).is_empty(),"missing pot traces safe visual-only")
 	_check(director.caption_line=="[worried buzzing]" and director.scene_voice.player.stream!=null,"Queen plays native buzz with no spoken human words")
+	_check(director.camera.fov < 37.0 and not director.queen_portrait_fallback, "opening plea has a validated close portrait")
+	var first_portrait: Vector3 = director.camera.global_position
 	if is_instance_valid(director.queen_expression):
 		var sk: Skeleton3D = director.presenter_head
 		var jaw := sk.find_bone("QueenJaw")
@@ -268,6 +273,7 @@ func _run() -> void:
 			native_jaw_max = maxf(native_jaw_max,neutral.angle_to(sk.get_bone_pose_rotation(jaw))))
 		await _ticks(26)
 		_check(native_jaw_frames > 5 and native_jaw_max > 0.010 and native_jaw_max < 0.18, "actual native Queen jaw moves within restrained envelope")
+		_check(is_equal_approx(director.queen_expression.call_length,actor.voice.get_length()), "jaw follows actual Queen recording length")
 	else:
 		_check(false, "authentic Queen acting rig available")
 	director.shot_time=director.shot_duration+.05
@@ -276,12 +282,18 @@ func _run() -> void:
 	director.shot_time=director.shot_duration+.05
 	await _ticks(2)
 	_check(director.shot==3 and d.lines==1 and director.caption.text.contains("Hi, Dad!"),"daughter greets father in her own medium shot")
+	director.shot_time = director.shot_duration - .1
+	await _ticks(2)
+	var greeting_lens: Vector3 = director.camera.global_position
 	director.shot_time=director.shot_duration+.05
 	await _ticks(2)
 	_check(director.scene_voice.last_key=="daughter_intro_conversation" and director.scene_voice.player.stream.get_length()>3.0,"real separate female greeting stream selected")
+	_check(d.salutes == 1 and greeting_lens.distance_to(director.camera.global_position) < .01, "single salute with continuous framing into the introduction")
 	director.shot_time=director.shot_duration+.05
 	await _ticks(2)
 	_check(director.shot==5 and director.caption_speaker=="Narrator's daughter" and director.scene_voice.last_key=="daughter_queen_pots" and director.scene_voice.player.stream!=null and d.lines==3,"daughter asks conversationally about missing Pots before father montage")
+	_check(director.queen_expression.acting_style == "concern" and director.queen_expression.listener_target == d.body and director.queen_expression.call_length == 0.0, "silent Queen listens to the daughter")
+	_check(director.camera.global_position.distance_to(actor.global_position) < 2.0 and director.camera.fov < 23.0, "camera pushes in on the listener during the question")
 	# Actual source archive assets warm in the lead-in. This fixture
 	# fast-forwards the dialogue, so let background imports finish first.
 	var montage_script=load("res://scripts/story/opening_bear_montage.gd")
@@ -309,6 +321,7 @@ func _run() -> void:
 	director.shot_time = director.shot_duration + .05
 	await _ticks(2)
 	_check(director.shot == 11 and director.montage_phase()=="" and director.bear_montage==null and p1.vp.render_target_update_mode==previous_mode, "reaction cut returns to actual conversation/world render")
+	_check(director.queen_expression.acting_style == "resolve" and first_portrait.distance_to(director.camera.global_position) > .12, "distinct post-archive pose and lower lens")
 	director.shot_time=director.shot_duration+.05
 	await _ticks(2)
 	_check(director.scene_voice.last_key=="daughter_help_queen","daughter requests actual help after archive")
@@ -479,6 +492,80 @@ func _run() -> void:
 	main.menu = true
 	await _ticks(20)
 	_check(director.token == 0 and p1.vp.get_camera_3d() == p1.cam.cam and not p1.pet.frozen,"retry still restores P1 safely on normal menu abort")
+	main.menu = false
+	main.guest = true
+	var guest := preload("res://scripts/story/opening_lan_view.gd").new()
+	guest.setup(main)
+	main.add_child(guest)
+	# Replay real projection rows locally, including late entry. No live transport.
+	for index in [1,5,11]:
+		var row: Array = DIRECTOR.BEATS["meet_queen"][index]
+		var calls := [] if index == 5 else [["Queen Bee", "insect"]]
+		var packet := [901,"meet_queen",index,p1.cam.cam.global_transform,29.0,row[2],row[3],.91,row[1],"",calls]
+		guest.apply(packet)
+		var previous = guest.acting
+		guest.apply(packet)
+		_check(is_instance_valid(previous) and guest.acting == previous and previous.acting_style == row[4] and previous.elapsed >= .90, "guest seeks without restarting pose %d" % index)
+		_check(guest.acting.call_length < guest.acting.elapsed and (index != 5 or guest.acting.listener_target == d.body), "guest skips expired jaw or listens %d" % index)
+		await _ticks(2)
+	guest.clear()
+	_check(guest.acting == null and p1.vp.get_camera_3d() == p1.cam.cam and game.opening_chapter.complete == 3, "guest releases camera and pose without progression")
+	# Threaded asset loads use wall time, even when --fixed-fps runs
+	# hundreds of scene frames in a fraction of a second.
+	var deadline := Time.get_ticks_msec() + 8000
+	while guest.montage_warming and Time.get_ticks_msec() < deadline:
+		OS.delay_msec(4)
+		await process_frame
+	_check(not guest.montage_warming, "guest archive imports retired")
+	guest.queue_free()
+	await _ticks(3)
+	_test_performance(actor, d.body)
+	main.queue_free()
+	await _ticks(4)
 	print("Queen native jaw angular delta: %.5f rad, %d frames" % [native_jaw_max,native_jaw_frames])
 	print("OPENING CINEMATICS SCOPE: %d/%d" % [n-fails,n])
 	quit(0 if fails == 0 else 1)
+
+func _test_performance(actor: Node3D, target: Node3D) -> void:
+	var sk: Skeleton3D = actor.find_children("*", "Skeleton3D", true, false)[0]
+	var body = preload("res://scripts/queen_body_motion.gd").new().setup(sk)
+	var pose := preload("res://scripts/story/opening_queen_expression.gd").new()
+	pose.name = "OpeningQueenSilentExpression"
+	sk.add_child(pose)
+	var jaw := sk.find_bone("QueenJaw")
+	var head := sk.find_bone("QueenHead")
+	var guarded := {}
+	for bone in ["QueenGrip.L","QueenGrip.R","QueenStaff","QueenSpoon","CapeCloth.4","WingOuter.L"]:
+		var id := sk.find_bone(bone)
+		guarded[id] = sk.get_bone_global_pose(id)
+	for hz: int in [30,60,120]:
+		for index in [1,5,11]:
+			var row: Array = DIRECTOR.BEATS.meet_queen[index]
+			var seconds := 0.0 if index == 5 else float(actor.voice.get_length())
+			pose.cue("" if index == 5 else row[3],row[1],row[4],seconds)
+			pose.listener_target = target
+			var dt := 1.0 / hz
+			var peak := 0.0
+			var closed := true
+			var protected := true
+			var blink := 0.0
+			var bow := 0.0
+			var lift := 0.0
+			for i in ceili(pose.length * hz):
+				body.tick(dt,false)
+				var base := sk.get_bone_pose_rotation(head)
+				pose._process_modification_with_delta(dt)
+				var delta := (base.inverse() * sk.get_bone_pose_rotation(head)).get_euler().x
+				bow = maxf(bow, delta)
+				lift = maxf(lift, -delta)
+				var opening := sk.get_bone_pose_rotation(jaw).angle_to(Quaternion.IDENTITY)
+				peak = maxf(peak, opening)
+				if pose.elapsed >= seconds and opening > .001:closed = false
+				if body.blink_mesh:blink = maxf(blink, body.blink_mesh.get_blend_shape_value(body.blink_index))
+				for id in guarded:
+					if not sk.get_bone_global_pose(id).is_equal_approx(guarded[id]):protected = false
+			var label := "%s %d Hz " % [row[4],hz]
+			_check(closed and (peak < .001 if index == 5 else peak > .022 and peak < .061), label + "jaw stops with the call")
+			_check(blink > .80 and protected, label + "authored blink, grips, wing and cape")
+			_check((lift > bow if index == 11 else bow > lift) and bow < .09 and lift < .08, label + "distinct restrained head motion")
+	pose.free()

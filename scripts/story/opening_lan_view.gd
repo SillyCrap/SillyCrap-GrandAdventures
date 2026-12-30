@@ -198,14 +198,21 @@ func _sync_acting()->void:
 			acting.actor_model=daughter.model;acting.target=camera.global_position;acting.look_enabled=true
 			node.add_child(acting);return
 		return
-	if acting_speaker not in ["Queen Bee","Mayor Chuanshan"] or main.folk==null:return
-	var actor=main.folk.by_name.get(acting_speaker)
+	var listening := scene_stage == "meet_queen" and acting_style == "concern"
+	if (not listening and acting_speaker not in ["Queen Bee","Mayor Chuanshan"]) or main.folk==null:return
+	var actor=main.folk.by_name.get("Queen Bee" if listening else acting_speaker)
 	if not is_instance_valid(actor):return
 	for child in actor.find_children("*","Skeleton3D",true,false):
 		var sk:Skeleton3D=child
-		if acting_speaker=="Queen Bee" and sk.find_bone("QueenJaw")>=0 and acting_style in ["plea","exasperated","reveal"]:
+		if (listening or acting_speaker=="Queen Bee") and sk.find_bone("QueenJaw")>=0 and acting_style in ["plea","resolve","concern","exasperated","reveal"]:
 			acting=load("res://scripts/story/opening_queen_expression.gd").new()
-			sk.add_child(acting);acting.cue(line,acting_duration,acting_style)
+			acting.name = "OpeningQueenSilentExpression"
+			sk.add_child(acting)
+			var sound: AudioStream = actor.get("voice")
+			acting.cue("" if listening else line, acting_duration, acting_style, sound.get_length() if sound else 0.0)
+			if listening:
+				var listener = main.get_node_or_null("NarratorDaughter")
+				if is_instance_valid(listener):acting.listener_target = listener.body
 		elif acting_speaker=="Mayor Chuanshan" and sk.find_bone("head")>=0 and acting_style in ["mayor_nod","mayor_direction"]:
 			acting=load("res://scripts/story/opening_mayor_gesture.gd").new()
 			sk.add_child(acting);acting.cue(acting_style,acting_duration)
@@ -223,7 +230,7 @@ func _layout()->void:
 
 func _sync_queen_illustration()->void:
 	if not is_instance_valid(queen_illustration):return
-	var valid:=is_instance_valid(seat) and is_instance_valid(camera) and is_instance_valid(overlay) and overlay.visible and seat.vp.get_camera_3d()==camera and not is_instance_valid(montage)
+	var valid: bool = is_instance_valid(seat) and is_instance_valid(camera) and is_instance_valid(overlay) and overlay.visible and seat.vp.get_camera_3d()==camera and not is_instance_valid(montage)
 	queen_illustration.present(scene_stage,scene_rows,shot,acting_time,acting_duration,valid,true)
 
 func _process(dt:float)->void:

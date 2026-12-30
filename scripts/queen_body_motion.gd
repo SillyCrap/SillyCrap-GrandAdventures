@@ -28,13 +28,18 @@ func tick(dt:float, resting:bool)->void:
 	phase+=dt
 	var sip:=pow(maxf(0.,sin(phase*.67-.9)),8.)
 	var blink:=1.-smoothstep(.009,.065,absf(fposmod(phase,3.76)-.09))
+	var expression := rig.get_node_or_null("OpeningQueenSilentExpression") as SkeletonModifier3D
+	if expression and expression.active and expression.elapsed < expression.length and expression.acting_style in ["plea","concern","resolve"]:
+		# Keep the ambient sip and periodic blink out of timed close-ups.
+		sip = 0.0
+		blink = expression.blink_weight()
 	var has_blink:=is_instance_valid(blink_mesh) and blink_index>=0
 	if has_blink:blink_mesh.set_blend_shape_value(blink_index,blink)
 	# The existing SoftSag/SeatedSpread shape and puddle use body-local
 	# anchor coordinates: keep the abdomen/torso rest transforms in live play.
 	_pose("QueenNeck",Vector3.RIGHT,-.018*sip)
 	_pose("QueenHead",Vector3.UP,.029*sin(phase*.81))
-	_pose("QueenJaw",Vector3.RIGHT,.055*sip+.013*sin(phase*2.2))
+	_pose("QueenJaw",Vector3.RIGHT,0.0 if expression and expression.active else .055*sip+.013*sin(phase*2.2))
 	# Real dark antennae articulate without rotating the decorative crown.
 	for j in 2:
 		var side: String=[".L",".R"][j]

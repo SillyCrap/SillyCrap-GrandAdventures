@@ -149,6 +149,11 @@ class Critic extends "res://scripts/mountain_locals.gd".Resident:
 
 ## Down the brook on whatever they sit on, and back up it on foot. It never gets old.
 class Sledger extends "res://scripts/world/city_life.gd".Fixed:
+	func mount_visual(bundle: PackedScene) -> void:
+		super(bundle)
+		if is_instance_valid(anim) and _visual_def.get("model") == "chick":
+			preload("res://scripts/visual/chick_slide.gd").install(anim, _find_skeleton(model))
+
 	const DOWN := [Vector2(-112.7, -586.4), Vector2(-112.8, -581.4), Vector2(-113.3, -576.9)]; const LONG := 9.6; const FAST := 4.6; const SLOW := 1.35
 	var after := 0.0; var _t := -1.0; var down := true
 	func _spot(d: float) -> Vector3: var u := clampf(d / LONG, 0.0, 1.0); var p: Vector2 = DOWN[0].lerp(DOWN[1], u * 2.0) if u < 0.5 else DOWN[1].lerp(DOWN[2], u * 2.0 - 1.0); var side := (0.55 if down else -0.55) * sin(PI * u) + (after - 0.2) * 0.8; return Vector3(p.x + side, load("res://scripts/world/saddle_land.gd").ground_y(p.x + side, p.y) + 0.03, p.y)

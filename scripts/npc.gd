@@ -10,6 +10,7 @@ class_name Npc
 
 const FARM_CAPER := preload("res://scripts/farm_cat_caper.gd")
 const TOWN_WALK := preload("res://scripts/town_walk_style.gd")
+const TOWN_REACTION := preload("res://scripts/visual/town_reaction.gd")
 const ALF_GUITAR := preload("res://scripts/props/alf_performance.gd")
 const TOWN_COMBAT := preload("res://scripts/townfolk_combat.gd")
 const HOME_PRIVACY := preload("res://scripts/world/stump_privacy.gd")
@@ -39,6 +40,7 @@ var _queen_body_motion = null
 var queen_honey_fx: Node3D
 var _queen_rest_y := INF
 var face_pose: SkeletonModifier3D
+var _town_reaction: TOWN_REACTION
 var alt_face_pose: SkeletonModifier3D
 var speech: Speech
 var voice: AudioStream
@@ -272,6 +274,8 @@ func mount_visual(bundle: PackedScene) -> void:
 		_queen_body_motion = preload("res://scripts/queen_body_motion.gd").new().setup(_find_skeleton(model))
 	var model_key := path.get_file().get_basename()
 	face_pose = preload("res://scripts/face_pose.gd").on_model(model, float(String(char_name).hash() % 157) * 0.04, model_key, self)
+	if anim and face_pose:
+		_town_reaction = TOWN_REACTION.attach(face_pose.get_parent(), model_key, role)
 	if model_key == "jui_herder":
 		preload("res://scripts/visual/jawu_pipe_contact.gd").attach(model, anim)
 		if role=="herder":_stick() # same stick on the real guest replica, no new hermit
@@ -350,6 +354,7 @@ func release_visual() -> void:
 		guitar_visual.free()
 		guitar_visual=null
 	face_pose=null;alt_face_pose=null
+	_town_reaction = null
 	anim=null;main_anim=null;alt_anim=null
 	queen_wing_lines=null;queen_honey_fx=null;_queen_wing_clock=null;_queen_body_motion=null
 	if is_instance_valid(alt):alt.free()
@@ -2098,6 +2103,9 @@ func _serve(what: String, reach := 3.4) -> void:
 		var d:float=pet.global_position.distance_to(global_position)
 		if d<distance:buyer=pet;distance=d
 	if customer:
+		# A purchase takes precedence over a closer bystander in split screen.
+		if _town_reaction and (buyer or not extra.get("greeted", false)):
+			_town_reaction.greet(buyer if buyer else customer)
 		if not extra.get("greeted",false):
 			extra["greeted"]=true
 			say(folk.shop_pitch(self,what))
@@ -2988,6 +2996,8 @@ func _animate(dt: float) -> void:
 		model_root.rotation.x += sin(clock * 2.1) * 0.08                # (wobbling a bit, as you would)
 	var s := 1.0 + squash
 	model_root.scale = Vector3(1.0 / sqrt(maxf(s, 0.4)), s, 1.0 / sqrt(maxf(s, 0.4)))
+	if _town_reaction:
+		_town_reaction.tick(self, flat, dt)
 
 
 func _queen_wing_state(resting: bool, dt: float) -> void:
