@@ -4,6 +4,7 @@ extends Node
 const CAPTIONS=preload("res://scripts/story/opening_caption_layout.gd")
 const EARLY_CAVE=preload("res://scripts/story/early_cave_theft.gd")
 const VOICE=preload("res://scripts/story/opening_scene_voice.gd")
+const QUEEN_ILLUSTRATION=preload("res://scripts/story/opening_queen_anime.gd")
 var main
 var seat
 var held_pet:Node
@@ -15,6 +16,9 @@ var caption:Label
 var hint:Label
 var voice:Node
 var montage:Control
+var queen_illustration
+var scene_stage:=""
+var scene_rows:Array=[]
 var token:=0
 var early_cave:Node3D
 var early_time:=0.
@@ -72,6 +76,11 @@ func apply(row:Array)->void:
 		pl.vp.add_child(camera);camera.global_transform=row[3];camera.fov=float(row[4]);camera.make_current()
 		overlay=Control.new();overlay.name="OpeningGuestSubtitles";overlay.mouse_filter=Control.MOUSE_FILTER_IGNORE
 		pl.view.add_child(overlay);overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		if str(row[1])=="meet_queen":
+			var illustration=QUEEN_ILLUSTRATION.new();illustration.name="QueenGuestIllustratedBeat"
+			overlay.add_child(illustration);illustration.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			if illustration.setup(pl.vp):queen_illustration=illustration
+			else:illustration.queue_free()
 		for n in ["Top","Bottom"]:
 			var bar:=ColorRect.new();bar.name=n;bar.color=Color(.015,.012,.01,.94);bar.mouse_filter=Control.MOUSE_FILTER_IGNORE;overlay.add_child(bar)
 		caption=Label.new();caption.mouse_filter=Control.MOUSE_FILTER_IGNORE;caption.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;caption.vertical_alignment=VERTICAL_ALIGNMENT_CENTER;caption.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;caption.add_theme_color_override("font_color",Color(1,.94,.82));overlay.add_child(caption)
@@ -85,6 +94,7 @@ func apply(row:Array)->void:
 		shot=int(row[2]);animal_seen.clear();speaker=str(row[5]).left(100);line=str(row[6]).left(500)
 		_clear_acting()
 		var rows:Array=load("res://scripts/story/opening_cinematics.gd").BEATS.get(str(row[1]),[])
+		scene_stage=str(row[1]);scene_rows=rows
 		if shot>=0 and shot<rows.size():
 			acting_style=str(rows[shot][4]);acting_speaker=speaker
 			if str(row[1])=="cave_reveal" and rows[shot][0]=="cave" and speaker=="" and line=="" and float(row[7])<.5:
@@ -109,6 +119,7 @@ func apply(row:Array)->void:
 	_sync_acting()
 	_sync_montage()
 	_layout()
+	_sync_queen_illustration()
 
 ## Repeat-safe native species-bank calls. Never speak translated text.
 func _animal_cues(cues:Array,age:float)->void:
@@ -208,6 +219,12 @@ func _layout()->void:
 	if state==key:return
 	key=state
 	CAPTIONS.apply(overlay,caption,hint,speaker,line,[])
+	hint.text="Host leads this scene" if overlay.size.x>=420. else "Host scene"
+
+func _sync_queen_illustration()->void:
+	if not is_instance_valid(queen_illustration):return
+	var valid:=is_instance_valid(seat) and is_instance_valid(camera) and is_instance_valid(overlay) and overlay.visible and seat.vp.get_camera_3d()==camera and not is_instance_valid(montage)
+	queen_illustration.present(scene_stage,scene_rows,shot,acting_time,acting_duration,valid,true)
 
 func _process(dt:float)->void:
 	if token==0:_retire_montage();return
@@ -220,6 +237,7 @@ func _process(dt:float)->void:
 	_sync_acting()
 	_sync_montage()
 	_layout()
+	_sync_queen_illustration()
 
 func clear()->void:
 	if is_instance_valid(early_cave):early_cave.hide();early_cave.queue_free()
@@ -235,6 +253,8 @@ func clear()->void:
 		if is_instance_valid(held_cam) and held_cam.get_meta("opening_lan_view",0)==token:
 			held_cam.remove_meta("opening_lan_view");held_cam.menu_input_blocked=old_cam_block or main.menu_for(1)!=null;held_cam.pending_drag=Vector2.ZERO
 	if is_instance_valid(camera):camera.queue_free()
+	if is_instance_valid(queen_illustration):queen_illustration.clear()
+	queen_illustration=null;scene_stage="";scene_rows=[]
 	if is_instance_valid(overlay):overlay.queue_free()
 	camera=null;overlay=null;caption=null;hint=null;montage=null;seat=null;held_pet=null;held_cam=null;original=null;token=0;shot=-1;key.clear();montage_phase="";animal_seen.clear()
 

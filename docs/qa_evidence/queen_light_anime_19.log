@@ -1,0 +1,22 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS exact two semantic accents
+PASS other scenes stay plain
+PASS repeated Queen plea remains unstyled
+PASS unhurried fade in
+PASS two short accents do not change shot time
+PASS fail closed invalid or too short
+PASS real seat viewport texture attached
+PASS no extra world or camera render
+PASS does not intercept controls
+PASS first illustrated plea quiet
+PASS PiP overlap leaves actual unmodified shot
+PASS bad lens leaves actual unmodified shot
+PASS small split frame remains original
+PASS one actual source whoosh on silent hero reaction
+PASS no repeated effect, low actual gain
+PASS next dialogue shot removes illustration and sound
+PASS late/repeated projected packet never replays cue
+PASS skip/abort stops cue and view
+PASS seat overlay teardown releases illustration
+QUEEN LIGHT ANIME SUMMARY 19/19

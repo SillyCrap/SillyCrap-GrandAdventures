@@ -10,6 +10,7 @@ const MAYOR_GESTURE := preload("res://scripts/story/opening_mayor_gesture.gd")
 const CAPTION_LAYOUT := preload("res://scripts/story/opening_caption_layout.gd")
 const VOICE_LINES := preload("res://scripts/story/opening_voice_lines.gd").LINES
 const SCENE_VOICE := preload("res://scripts/story/opening_scene_voice.gd")
+const QUEEN_ILLUSTRATION := preload("res://scripts/story/opening_queen_anime.gd")
 const EARLY_CAVE := preload("res://scripts/story/early_cave_theft.gd")
 const BEAR_MONTAGE := preload("res://scripts/story/opening_bear_montage.gd")
 const BEATS := {
@@ -83,6 +84,8 @@ var companion_shot_mode := -1
 var party_framed_beats := {}
 var party_shot_count := 0
 var bear_montage:Control
+var queen_illustration
+var queen_illustration_unobscured:=true
 var montage_cut_count:=0
 var _montage_viewport_mode:=-1
 var _montage_warming:=false
@@ -252,13 +255,16 @@ func _physics_process(dt: float) -> void:
 		_next_shot()
 		if camera == null or pending:
 			return
+	var valid_lens:=false
 	if is_instance_valid(bear_montage):
 		bear_montage.present(montage_phase(),shot_time,shot_duration)
 		if _montage_viewport_mode>=0:seat.vp.render_target_update_mode=_montage_viewport_mode if bear_montage.needs_world() else SubViewport.UPDATE_DISABLED
 	else:
-		_draw_camera()
+		valid_lens=_draw_camera()
 	if is_instance_valid(overlay):
 		_layout()
+		if is_instance_valid(queen_illustration):
+			queen_illustration.present(beat,BEATS[beat],shot,shot_time,shot_duration,valid_lens and camera_committed and overlay.visible,queen_illustration_unobscured)
 
 func _queen_skip_requested(pressed:bool,dt:float)->bool:
 	if not pressed or not neutral_skip or time<=.9:
@@ -1527,6 +1533,15 @@ func _build_overlay() -> void:
 	overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	seat.view.add_child(overlay)
 	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	# A live illustrated cutaway sits below all captions/skip controls.
+	queen_illustration_unobscured=true
+	if beat=="meet_queen":
+		var illustration=QUEEN_ILLUSTRATION.new()
+		illustration.name="QueenIllustratedBeat"
+		overlay.add_child(illustration)
+		illustration.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		if illustration.setup(seat.vp):queen_illustration=illustration
+		else:illustration.queue_free()
 	for edge in [0, 1]:
 		var bar := ColorRect.new()
 		bar.name = "Top" if edge == 0 else "Bottom"
@@ -1567,11 +1582,18 @@ func _layout() -> void:
 				continue
 			var r := other.get_global_rect()
 			blockers.append(Rect2((r.position-area.position)*local_scale,r.size*local_scale))
+	queen_illustration_unobscured=true
+	for blocker in blockers:
+		if Rect2(Vector2.ZERO,overlay.size).intersects(blocker):
+			queen_illustration_unobscured=false
+			break
 	var key: Array = [overlay.size,caption_speaker,caption_line,blockers]
 	if key == caption_layout_key:
 		return
 	caption_layout_key = key
 	CAPTION_LAYOUT.apply(overlay,caption,hint,caption_speaker,caption_line,blockers)
+	# CAPTION_LAYOUT also serves the other (tap-skip) scenes.
+	if beat=="meet_queen":hint.text="P1: Hold B / G to skip" if overlay.size.x>=480. else "Hold B / G"
 
 ## A P1 skip advances exactly this cinematic token, not physical travel
 ## or combat. If skipping the cave farewell, start its genuine shadow
@@ -1649,6 +1671,9 @@ func _restore() -> void:
 		camera.queue_free()
 		camera = null
 		camera_committed = false
+	if is_instance_valid(queen_illustration):
+		queen_illustration.clear()
+	queen_illustration=null # overlay owns and destroys the cue and material
 	if is_instance_valid(overlay):
 		overlay.queue_free()
 		overlay = null
