@@ -1,6 +1,6 @@
 # Jinx physical mishaps and cleanup
 
-Original solid-body piano and cast-iron anchor are prepared; authentic Jinx creature model is still awaited from the owner. No Main activation, live encounter or release.
+Original solid-body piano and cast-iron anchor are prepared; authentic Jinx creature model is still awaited from the owner. The Main asset gate remains closed without the real model and verified manifest: no live encounter or release.
 
 - [Piano master and evidence](JINX_PIANO_ASSET.md): original walnut PBR, 88 keys, 22 matched breakaway pieces, 120 kg. Genuine solver impacts conserve fragment mass; a hard hit breaks wood and a gentle landing leaves it intact.
 - [Anchor source](../tools/art/jinx_anchor/README.md): original forged iron PBR, open towing ring, 160 kg supported by volumetric measurement, 21 convex collision hulls preserving gaps and the open ring. Hard landings keep metal intact. Editable Blender masters retained.
@@ -17,3 +17,6 @@ Godot 4.8, isolated test scenes, not whole-world or hardware playtest:
 - Actual anchor native tow 6/6 (~3.34 m hauled before cleanup).
 - Director 9/9, both actual original props with local target fixture, frozen warning, actual contact, authentic cleanup and teardown. No simulated test target admitted as a live Jinx.
 Logs in docs/qa_evidence and anchor source folder.
+
+
+Follow-up: [gated route and actual collision/ownership](JINX_ENCOUNTER_ROUTE.md). **Owner Dec 30 07:54–07:55 CST:** a Jinx curses whichever actual player hits it (seats 1–5, never implicitly P1), or the powered townsperson that actually collides with it while honey-high/giant. Curse belongs to that individual, persists after the power-up ends, and cannot transfer to a spectator, other seat or replacement occupant. Use native hit and synchronous powered collision receipts; do not make townsfolk target Jinx as an enemy. A gloved NPC's ordinary approach is not a punch; add only if a real committed hit is subsequently verified. NPC mishaps use ordinary hit reactions and the same weighted physical drops/rat cleanup.

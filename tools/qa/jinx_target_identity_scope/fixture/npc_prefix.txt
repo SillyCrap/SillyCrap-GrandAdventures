@@ -1,0 +1,16 @@
+extends CharacterBody3D
+var role="rat"
+var power="honey"
+var power_t=0.
+var _jinx_motion_receipt:Dictionary={}
+var power_until=5.
+var puppet=false
+var hidden_for_player=false
+var stream_visual=false
+var state="walk"
+var riding:Node3D
+var listening_to:Node3D
+var extra={}
+var folk:Node
+const TOWN_COMBAT=preload("res://town.gd")
+func has_visual()->bool:return true

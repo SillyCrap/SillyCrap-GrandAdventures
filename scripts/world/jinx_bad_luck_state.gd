@@ -46,22 +46,39 @@ static func schedule(duration: float, seed_: int) -> PackedFloat32Array:
 ## contact frame, or another seat touching the same spent encounter cannot
 ## mint a second timer. The same seat cannot stack or refresh ongoing bad luck.
 func begin(slot: int, incident: int, seed_: int, duration := PLAYTEST_SECONDS) -> bool:
- if slot < 1 or slot > MAX_SEATS or incident <= 0 or active.has(slot) or _claimed.has(incident):
-  return false
- if not is_finite(duration):
-  return false
- var secs := clampf(duration, 45.0, 120.0)
+ if slot < 1 or slot > MAX_SEATS:return false
+ return _begin_target(slot,incident,seed_,duration)
+
+## NPC targets are a separate identity namespace, never a player slot, even
+## if an ObjectID numerically matches a seat. Actor admission is director-owned.
+static func npc_key(object_id:int)->String:
+ return "npc:%d"%object_id if object_id>0 else ""
+
+func begin_npc(object_id:int,incident:int,seed_:int,duration:=PLAYTEST_SECONDS)->bool:
+ var key:=npc_key(object_id)
+ if key.is_empty():return false
+ var count:=0
+ for k in active:
+  if k is String:count+=1
+ if count>=3:return false # bounded ambient chaos, independent of five player seats
+ return _begin_target(key,incident,seed_,duration)
+
+func _begin_target(key:Variant,incident:int,seed_:int,duration:float)->bool:
+ if incident<=0 or active.has(key) or _claimed.has(incident) or not is_finite(duration):return false
+ var secs := clampf(duration,45.0,120.0)
  _claimed[incident] = true
  _claimed_order.append(incident)
  if _claimed_order.size() > SEEN_LIMIT:
   _claimed.erase(_claimed_order.pop_front())
- active[slot] = {"incident":incident, "elapsed":0.0, "duration":secs, "times":schedule(secs,seed_), "next":0}
+ active[key] = {"incident":incident, "elapsed":0.0, "duration":secs, "times":schedule(secs,seed_), "next":0}
  return true
 
-func seconds_left(slot: int) -> float:
- if not active.has(slot):
-  return 0.0
- var c: Dictionary = active[slot]
+func seconds_left(slot:int)->float:
+ return target_seconds_left(slot)
+
+func target_seconds_left(key:Variant)->float:
+ if not active.has(key):return 0.0
+ var c:Dictionary=active[key]
  return maxf(0.0, float(c.duration) - float(c.elapsed))
 
 ## Active ordinary gameplay seconds only. Menus/cinematics, private rooms
@@ -83,14 +100,17 @@ func advance(delta: float, eligible: Array) -> Array[Dictionary]:
   var index: int = c.next
   var times: PackedFloat32Array = c.times
   if index < times.size() and c.elapsed >= times[index]:
-   due.append({"slot":slot, "incident":c.incident, "ordinal":index, "at_time":times[index]})
+   due.append({"target":slot,"slot":slot if slot is int else 0, "incident":c.incident, "ordinal":index, "at_time":times[index]})
    c.next = index + 1
   if c.elapsed >= c.duration:
    active.erase(slot)
  return due
 
-func cancel(slot: int) -> void:
- active.erase(slot)
+func cancel(slot:int)->void:
+ cancel_target(slot)
+
+func cancel_target(key:Variant)->void:
+ active.erase(key)
 
 func clear() -> void:
  active.clear()

@@ -1,0 +1,34 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS real native collision honey
+PASS admission honey
+PASS receipt expired honey
+PASS real native collision giant
+PASS admission giant
+PASS receipt expired giant
+PASS real native collision idle
+PASS admission idle
+PASS receipt expired idle
+PASS real native collision gloves
+PASS admission gloves
+PASS receipt expired gloves
+PASS real native collision expired
+PASS admission expired
+PASS receipt expired expired
+PASS real native collision protected
+PASS admission protected
+PASS receipt expired protected
+PASS real native collision puppet
+PASS admission puppet
+PASS receipt expired puppet
+PASS real native collision hidden
+PASS admission hidden
+PASS receipt expired hidden
+PASS real native collision cutscene
+PASS admission cutscene
+PASS receipt expired cutscene
+PASS real native collision nonfolk
+PASS admission nonfolk
+PASS receipt expired nonfolk
+PASS tampered approach rejected
+native scoped methods checks: 31 passed 0 failed

@@ -1,0 +1,12 @@
+config_version=5
+[application]
+config/name="Jinx target identity native scope"
+[rendering]
+renderer/rendering_method="gl_compatibility"
+[autoload]
+Mats="*res://fixture/mats.gd"
+Architecture="*res://fixture/architecture.gd"
+Wind="*res://fixture/wind.gd"
+[physics]
+3d/default_gravity=30.0
+common/physics_ticks_per_second=60

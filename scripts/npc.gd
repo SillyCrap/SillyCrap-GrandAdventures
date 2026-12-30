@@ -80,6 +80,8 @@ var flinch := 0.0                   # a quick jerk back when hit
 var power := ""
 var power_until := 0.0
 var power_t := 0.0
+# A Jinx contact receipt exists only during the native move's synchronous callback.
+var _jinx_motion_receipt: Dictionary = {}
 var col: CollisionShape3D
 const STEP_UP := preload("res://scripts/step_up.gd")
 var _step_rise := 0.0
@@ -633,6 +635,7 @@ func _physics_process(dt: float) -> void:
 			return
 		riding = null
 	var want := Vector3.ZERO
+	var jinx_powered_move := false
 	if role=="ratkid" and extra.has("hide_seek_mode"):
 		want = _hide_seek_want()
 	elif role in ["queenbee","mayor_chuanshan"] and extra.has("opening_story_target"):
@@ -663,6 +666,7 @@ func _physics_process(dt: float) -> void:
 		pass                                                           # lying there seeing stars
 	elif power != "" or extra.has("grudge"):
 		want = _powered(dt)
+		jinx_powered_move = power in ["honey","giant"]
 	else:
 		if state == "listen":
 			state = "idle"
@@ -692,7 +696,10 @@ func _physics_process(dt: float) -> void:
 		velocity.x = 0.
 		velocity.z = 0.
 	if is_instance_valid(STREAM_HOST.active) and not STREAM_HOST.motion(self,velocity*dt,maxf(.46,height*.35),height):return
+	var powered_approach := Vector3(velocity.x, 0.0, velocity.z) if jinx_powered_move else Vector3.ZERO
 	move_and_slide()
+	if jinx_powered_move:
+		_jinx_powered_collision(powered_approach)
 	if not was_air and state != "flung" and gait != "hover" and is_on_wall():            # (as fast as they mean to go: stopped dead against a step, they'd never be quick enough to be let up it)
 		_step_rise += STEP_UP.over(self, Vector2(want.x, want.z), clampf(height * 0.28, 0.12, 1.0), dt)
 	_step_rise = maxf(0.0, _step_rise - dt * 1.8)
@@ -705,6 +712,44 @@ func _physics_process(dt: float) -> void:
 	if global_position.y < home.y - 25.0:                         # fell off the world: back home
 		global_position = home + Vector3(0, 0.5, 0); velocity = Vector3.ZERO
 	_animate(dt)
+
+
+## Only the actual moving, actively powered townsperson can claim this collision.
+## Jinx never enters the ordinary combat target pool.
+func _jinx_powered_collision(approach:Vector3)->void:
+	_jinx_motion_receipt.clear()
+	if not approach.is_finite() or not _jinx_town_contact_allowed(approach):return
+	for i in get_slide_collision_count():
+		var hit:=get_slide_collision(i)
+		var mark=hit.get_collider()
+		if not is_instance_valid(mark) or not mark is CharacterBody3D:continue
+		if mark.get_script()==null or mark.get_script().resource_path!="res://scripts/world/jinx_encounter.gd":continue
+		if not mark.has_method("accept_powered_town_contact"):continue
+		# Ignore floor/vertical brushing; the townsperson must be moving into Jinx.
+		if absf(hit.get_normal().y)>.65 or approach.normalized().dot(hit.get_normal())>=-.4:continue
+		_jinx_motion_receipt={"mark":mark,"index":i,"motion":approach,"frame":Engine.get_physics_frames()}
+		var accepted:bool=mark.accept_powered_town_contact(self,i,approach)
+		_jinx_motion_receipt.clear()
+		if accepted:return
+
+func _jinx_town_contact_allowed(approach:Vector3)->bool:
+	if power not in ["honey","giant"] or power_t>power_until:return false
+	if approach.length()<= (1.2 if power=="honey" else .5):return false
+	if puppet or hidden_for_player or not visible or (stream_visual and not has_visual()):return false
+	if state in ["flung","down","listen"] or is_instance_valid(riding) or is_instance_valid(listening_to):return false
+	if role in TOWN_COMBAT.PROTECTED or role.is_empty() or extra.has("checkpoint_bear_controller") or extra.has("opening_story_target") or is_in_group("pit_sparrer"):return false
+	if not is_inside_tree() or not is_in_group("folk") or not is_instance_valid(folk):return false
+	var main=get_tree().root.get_node_or_null("Main")
+	return is_instance_valid(main) and main.get("folk")==folk and self in folk.all and main.get("in_cutscene")!=true
+
+## Revalidate the exact synchronous native receipt, not an arbitrary source claim.
+func jinx_has_motion_receipt(mark:CharacterBody3D,slide_index:int,approach:Vector3)->bool:
+	if not approach.is_finite() or not _jinx_town_contact_allowed(approach):return false
+	if _jinx_motion_receipt.is_empty() or int(_jinx_motion_receipt.get("frame",-1))!=Engine.get_physics_frames():return false
+	if _jinx_motion_receipt.get("mark")!=mark or int(_jinx_motion_receipt.get("index",-1))!=slide_index or _jinx_motion_receipt.get("motion")!=approach:return false
+	if slide_index<0 or slide_index>=get_slide_collision_count():return false
+	var hit:=get_slide_collision(slide_index)
+	return hit.get_collider()==mark and absf(hit.get_normal().y)<=.65 and approach.normalized().dot(hit.get_normal())<-.4
 
 
 ## Short natural rests on level ground. Never descend through an edge or

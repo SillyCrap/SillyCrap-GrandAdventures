@@ -1,0 +1,17 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+JINX PATH PASS supported snow-road fixture gives real lateral crossing
+JINX PATH PASS fixed route crosses future path, never spawns on player
+JINX PATH PASS actual path intersects warning corridor
+JINX PATH PASS stationary character never gets route
+JINX PATH PASS thin obstacle blocks all crossing candidates
+JINX PATH PASS narrow protected window refuses crossing
+JINX PATH PASS protected exclusion across path refuses crossing
+JINX PATH PASS unsupported cliff half refuses route
+JINX PATH PASS five seats do not multiply rare travel clock
+JINX PATH PASS successful path gets long cooldown, no overlapping actor
+JINX PATH PASS live actor never creates second offer
+JINX PATH PASS teleports never accrue rare chance
+JINX PATH PASS eligible powered NPC identity can sponsor a rare crossing, not P1
+JINX PATH PASS unsafe geometry cools down failed offers
+JINX PATH QA 14/14

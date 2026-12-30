@@ -1,0 +1,26 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+JINX STATE PASS 128 seeds at 90s produce four/five events within minimum spacing and quiet tail
+JINX STATE PASS genuinely varied inter-drop intervals per seed, not fixed cadence
+JINX STATE PASS private seeded schedule reproducible for authority/review
+JINX STATE PASS original 60-second baseline remains tunable
+JINX STATE PASS invalid seat and encounter inputs rejected
+JINX STATE PASS one warning per actually crossed path and seat
+JINX STATE PASS hit activates personal 90 gameplay second timer
+JINX STATE PASS stale warning and duplicate encounter cannot mint a second curse
+JINX STATE PASS repeat hit cannot stack or refresh already cursed seat
+JINX STATE PASS independent second seat
+JINX STATE PASS eligible seat counts active time; other seat paused without backlog
+JINX STATE PASS timers expire independently
+JINX STATE PASS each ordinal emits once; both seats receive only their own events
+JINX STATE PASS no drops after expiration
+JINX STATE PASS new rare encounter works after previous curse
+JINX STATE PASS large hitch capped, avoids a queued drop barrage
+JINX STATE PASS leave tears down timer and old hit cannot replay
+JINX STATE PASS new world resets ephemeral encounter identity
+JINX STATE PASS real swept path crossing, even if both endpoints outside lane
+JINX STATE PASS actual snow-emergence vertical sweep in the path
+JINX STATE PASS behind and wrong-altitude encounters do not panic narrator
+JINX STATE PASS stationary player or nonmoving actor is not a crossing
+JINX STATE PASS distant parallel and too-far crossing do not warn
+JINX STATE QA 23/23

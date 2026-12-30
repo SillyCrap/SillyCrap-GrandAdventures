@@ -18,6 +18,8 @@ var state=STATE.new()
 var pending:Dictionary={}
 var live:Array=[]
 var _last_kind:Dictionary={}
+var _seat_leases:Dictionary={}
+var _npc_targets:Dictionary={}
 var _rng:=RandomNumberGenerator.new()
 var _drops_started:=0
 var _cleanup_workers:=0
@@ -38,15 +40,69 @@ func _ordinary_world()->bool:
  if main.has_method("streamed_lan_guest") and main.streamed_lan_guest():return false
  return true
 
-func _player(slot:int):
+func _seat(slot:int):
+ if not is_instance_valid(main):return null
  for pl in main.players:
-  if pl.slot==slot and not pl.remote and not pl.leaving:return pl.pet
+  if pl.slot==slot and not pl.remote and not pl.leaving:return pl
  return null
+
+func _player(slot:int):
+ var pl=_seat(slot)
+ return pl.pet if pl!=null else null
+
+func slot_for(source:Node3D)->int:
+ if not is_instance_valid(source) or not is_instance_valid(main):return 0
+ for pl in main.players:
+  if not pl.remote and not pl.leaving and pl.pet==source:return int(pl.slot)
+ return 0
+
+func _seat_id(slot:int)->int:
+ var pl=_seat(slot)
+ if pl is Object:return pl.get_instance_id()
+ var p=_player(slot)
+ return p.get_instance_id() if is_instance_valid(p) else 0
+
+func _player_lease_ok(slot:int)->bool:
+ return not _seat_leases.has(slot) or _seat_leases[slot]==_seat_id(slot)
+
+func _npc_identity(n)->bool:
+ if not is_instance_valid(main) or not is_instance_valid(n) or not n is CharacterBody3D:return false
+ if n.get_script()==null or n.get_script().resource_path!="res://scripts/npc.gd" or not n.is_in_group("folk"):return false
+ if not "folk" in main or not is_instance_valid(main.folk) or n.folk!=main.folk or not n in main.folk.all:return false
+ if n.role in ["bear","queenbee","ram","ratkid","chick","camp_chick","dimension_guide","mayor_chuanshan","medusa","keeper","gomez","farm_cat"]:return false
+ if n.extra.has("checkpoint_bear_controller") or n.extra.has("opening_story_target") or n.extra.has("hide_seek_mode") or n.is_in_group("pit_sparrer"):return false
+ return not n.puppet
+
+func _npc_eligible(n,require_power:=false)->bool:
+ if not _ordinary_world() or GATE.cinematic(main) or not _npc_identity(n) or n.hidden_for_player or not n.is_visible_in_tree() or is_instance_valid(n.riding):return false
+ if n.has_method("has_visual") and not n.has_visual():return false
+ if require_power and (n.power not in ["honey","giant"] or n.power_t>n.power_until or n.state in ["flung","down","listen"] or is_instance_valid(n.listening_to)):return false
+ # Do not spend native physics or create unseen mishaps beyond players.
+ for pl in main.players:
+  if not pl.remote and not pl.leaving and _eligible(pl.slot,pl.pet) and pl.pet.global_position.distance_to(n.global_position)<40.:return true
+ return false
+
+func _target(key:Variant):
+ if key is int:
+  return _player(key) if _player_lease_ok(key) else null
+ var ref=_npc_targets.get(key)
+ return ref.get_ref() if ref is WeakRef else null
+
+func _target_eligible(key:Variant,p)->bool:
+ return _eligible(key,p) if key is int else _npc_eligible(p)
+
+func _face(p)->Vector3:
+ if p.facing is Vector3:return p.facing
+ return Vector3(sin(float(p.facing)),0.,cos(float(p.facing)))
 
 func _eligible(slot:int,p)->bool:
  if not _ordinary_world() or GATE.cinematic(main) or not is_instance_valid(p) or not p.is_visible_in_tree() or main.menu_for(slot)!=null:return false
  for flag in ["fainted","roster_dormant","bubble_visit","frozen","puppet","death_active"]:
   if flag in p and p.get(flag)==true:return false
+ if not _player_lease_ok(slot):return false
+ if "controlled" in p and not p.controlled:return false
+ if "menu_input_blocked" in p and p.menu_input_blocked:return false
+ if p.has_method("can_return_to_checkpoint") and not p.can_return_to_checkpoint():return false
  if main.has_method("dungeon_has_visit") and main.dungeon_has_visit(slot):return false
  for key in ["niu_mirror_review","fengxi_mirror_review","xianhe_mirror_review","dev_encounter_practice"]:
   if p.has_meta(key):return false
@@ -58,9 +114,27 @@ func _eligible(slot:int,p)->bool:
 func claim_actual_hit(actor:Node3D,slot:int,incident:int)->bool:
  if not _ordinary_world() or not is_instance_valid(actor) or actor.get_script()==null or actor.get_script().resource_path!=SOURCE_ACTOR:return false
  var p=_player(slot)
- if not _eligible(slot,p) or not actor.has_method("consume_jinx_hit"):return false
+ if not _eligible(slot,p) or state.active.has(slot) or not actor.has_method("consume_jinx_hit"):return false
  if not actor.consume_jinx_hit(p,incident):return false
- return state.begin(slot,incident,_rng.randi())
+ if not state.begin(slot,incident,_rng.randi()):return false
+ _seat_leases[slot]=_seat_id(slot)
+ return true
+
+## An ambient powered aggressor claims its own ObjectID, never P1 or the
+## nearest observer. The NPC need not still have power when the mishaps land.
+func claim_actual_npc_hit(actor:Node3D,source:CharacterBody3D,incident:int)->bool:
+ if not _ordinary_world() or not is_instance_valid(actor) or actor.get_script()==null or actor.get_script().resource_path!=SOURCE_ACTOR:return false
+ if not _npc_eligible(source,true) or not actor.has_method("consume_jinx_hit"):return false
+ var key:=STATE.npc_key(source.get_instance_id())
+ if state.active.has(key):return false
+ var n:=0
+ for k in state.active:
+  if k is String:n+=1
+ if n>=3:return false
+ if not actor.consume_jinx_hit(source,incident):return false
+ if not state.begin_npc(source.get_instance_id(),incident,_rng.randi()):return false
+ _npc_targets[key]=weakref(source)
+ return true
 
 func warn_actual_crossing(actor:Node3D,slot:int,incident:int,before:Vector3,after:Vector3)->bool:
  if not _ordinary_world() or not is_instance_valid(actor) or actor.get_script()==null or actor.get_script().resource_path!=SOURCE_ACTOR:return false
@@ -83,14 +157,14 @@ func _shadow(at:Vector3,size:Vector2)->MeshInstance3D:
  add_child(n);n.global_position=at+Vector3.UP*.035;n.scale=Vector3(size.x*.3,1.,size.y*.3)
  return n
 
-func _dispose_pending(slot:int)->void:
+func _dispose_pending(slot:Variant)->void:
  if not pending.has(slot):return
  var r:Dictionary=pending[slot]
  if is_instance_valid(r.shadow):r.shadow.queue_free()
  if is_instance_valid(r.data.art) and r.data.art.get_parent()==null:r.data.art.free()
  pending.erase(slot)
 
-func _prepare(slot:int,p)->void:
+func _prepare(slot:Variant,p)->void:
  if pending.has(slot) or live.size()>=MAX_WORLD_DROPS:return
  for row in live:
   var d=row.drop.get_ref()
@@ -111,11 +185,11 @@ func _prepare(slot:int,p)->void:
   var plan:=PLAN.choose(get_world_3d().direct_space_state,p.global_position,p.velocity,size,_exclude(p),7.0)
   if plan.is_empty():
    data.art.free();continue
-  pending[slot]={"data":data,"kind":kind,"plan":plan,"size":size,"left":WARNING_TIME,"target":weakref(p),"facing":p.facing,"shadow":_shadow(plan.ground,plan.footprint)}
+  pending[slot]={"data":data,"kind":kind,"plan":plan,"size":size,"left":WARNING_TIME,"target":weakref(p),"facing":_face(p),"shadow":_shadow(plan.ground,plan.footprint)}
   _last_kind[slot]=kind
   return
 
-func _drop_now(slot:int,r:Dictionary,p)->void:
+func _drop_now(slot:Variant,r:Dictionary,p)->void:
  if not PLAN.still_clear(get_world_3d().direct_space_state,r.plan,r.size,_exclude(p)):
   _dispose_pending(slot);return
  var drop:=DROP.new()
@@ -142,12 +216,17 @@ func _drop_now(slot:int,r:Dictionary,p)->void:
  var s=get_node_or_null("/root/Sfx")
  if is_instance_valid(s):s.play("whoosh",drop.global_position,-12.0,.85,.1)
 
-func _hit(slot:int,target:Node3D,drop:Node3D,speed:float,mass:float)->void:
- if target!=_player(slot) or not _eligible(slot,target):return
- if not target.has_method("knocked"):return
+func _hit(slot:Variant,target:Node3D,drop:Node3D,speed:float,mass:float)->void:
+ if target!=_target(slot) or not _target_eligible(slot,target):return
  var d:Vector3=(target.global_position-drop.global_position).slide(Vector3.UP)
- if d.length_squared()<.001:d=target.facing
- target.knocked(d.normalized()*clampf(speed*.18,1.3,2.5))
+ if d.length_squared()<.001:d=_face(target)
+ if slot is int:
+  if not target.has_method("knocked"):return
+  target.knocked(d.normalized()*clampf(speed*.18,1.3,2.5))
+ else:
+  if not target.has_method("get_hit") or target.state=="down":return
+  # Native townfolk impact response, wild heavy object, no player grudge.
+  target.get_hit(d.normalized(),clampf(.5+mass/160.+speed*.035,.9,1.5),null)
  _actual_hits+=1
  if main.has_method("feel"):main.feel(target.global_position,clampf(mass/160.,.25,1.),6.0)
 
@@ -185,6 +264,8 @@ func _clear()->void:
   if is_instance_valid(child) and not child.is_queued_for_deletion():child.queue_free()
  state.clear()
  _last_kind.clear()
+ _seat_leases.clear()
+ _npc_targets.clear()
 
 func _physics_process(delta:float)->void:
  if not _ordinary_world():
@@ -192,21 +273,26 @@ func _physics_process(delta:float)->void:
   return
  var eligible:Array=[]
  for slot in state.active.keys():
-  var p=_player(slot)
-  if not is_instance_valid(p):state.cancel(slot)
-  elif _eligible(slot,p):eligible.append(slot)
+  var p=_target(slot)
+  if not is_instance_valid(p) or (slot is String and not _npc_identity(p)):
+   state.cancel_target(slot)
+  elif slot is String:
+   # NPC clocks finish in ordinary world time even when nobody is nearby;
+   # skip their unsafe/offscreen drop rather than build a backlog.
+   if not GATE.cinematic(main):eligible.append(slot)
+  elif _target_eligible(slot,p):eligible.append(slot)
  for slot in pending.keys():
   var r:Dictionary=pending[slot]
-  var p=_player(slot)
-  if not _eligible(slot,p) or p!=r.target.get_ref():
+  var p=_target(slot)
+  if not _target_eligible(slot,p) or p!=r.target.get_ref():
    _dispose_pending(slot);continue
   r.left-=delta
   var k:=clampf(1.0-r.left/WARNING_TIME,0.0,1.0)
   r.shadow.scale=Vector3(r.plan.footprint.x*lerpf(.3,1.,k),1.,r.plan.footprint.y*lerpf(.3,1.,k))
   if r.left<=0.:_drop_now(slot,r,p)
  for event in state.advance(delta,eligible):
-  var p=_player(event.slot)
-  if _eligible(event.slot,p):_prepare(event.slot,p)
+  var p=_target(event.target)
+  if _target_eligible(event.target,p):_prepare(event.target,p)
  var remaining:Array=[]
  for row in live:
   var d=row.drop.get_ref()
@@ -220,6 +306,11 @@ func _physics_process(delta:float)->void:
    if not near:d.queue_free();continue
   remaining.append(row)
  live=remaining
+ # Preserve the target lease for the final in-flight prop, and then release.
+ for key in _seat_leases.keys():
+  if not state.active.has(key) and not pending.has(key) and not live.any(func(row):return row.slot==key):_seat_leases.erase(key)
+ for key in _npc_targets.keys():
+  if not state.active.has(key) and not pending.has(key) and not live.any(func(row):return row.slot==key):_npc_targets.erase(key)
 
 func _exit_tree()->void:
  for r in pending.values():

@@ -1,0 +1,11 @@
+var facing:=0.0
+var knocked_count:=0
+var moving:=false
+func _physics_process(_dt:float)->void:
+	if not moving:return
+	var approach:=Vector3(0,0,5.0)
+	velocity=approach;move_and_slide()
+	_jinx_powered_collision(approach)
+func get_hit(_d:Vector3,_force:float,_by:Node3D=null)->void:
+	knocked_count+=1
+
