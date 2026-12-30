@@ -40,7 +40,7 @@ func cold_checkpoint_sites() -> Array: return [] if _resident else [SITE]
 ## Ready for the game: all of it at once if anybody's going to wake up near it (or nobody knows where they will), else the ground and the view.
 func prepare(ground: Node, interest: Dictionary) -> Node3D:
 	name = "Three Lantern City"; terrain = ground
-	_ground(); meditation_spots.assign(SITTERS.map(func(p): return on(p)))
+	_ground(); _fall_rock(); meditation_spots.assign(SITTERS.map(func(p): return on(p)))
 	var arrival := Node3D.new(); arrival.name = "Arrival"; arrival.position = on(ARRIVAL, 0.0); add_child(arrival)
 	if interest.is_empty() or Array(interest.get("points", [])).any(func(at): return point_near(at)):
 		for q in _steps(): q[1].call()
@@ -54,10 +54,25 @@ func prepare(ground: Node, interest: Dictionary) -> Node3D:
 func _ground() -> void: land = LAND.put_up(); add_child(land); load("res://scripts/land_cover.gd").beneath(land)
 
 
+## What the river comes down over, and the ice its spray has put on it (tools/land/sculpt_city_fall.py): part of the ground, so it's there from far off too.
+func _fall_rock() -> void:
+	var fine = load("res://scripts/visual/how_fine.gd"); var stone: ShaderMaterial = load("res://scripts/land/skin.gd").material(LAND.HOW, "", false, {"climate": true}); load("res://scripts/land/tread.gd").tell(stone)
+	for name_ in ["rock", "ice"]:
+		var body := StaticBody3D.new(); body.name = "Ground_fall_" + name_; body.add_to_group("land"); add_child(body); made["Fall_" + name_] = body
+		var c := CollisionShape3D.new(); c.shape = load("res://assets/models/city_fall/%s_solid.res" % name_); body.add_child(c)
+		for light: bool in ([true] if fine.lite else [false, true]):
+			for q in load("res://assets/models/city_fall/%s%s.res" % [name_, "_light" if light else ""]).get_meta("blocks"):
+				var m := MeshInstance3D.new(); m.mesh = q[0]; m.material_override = stone if name_ == "rock" else load("res://scripts/world/falls_place.gd").ice(); body.add_child(m)
+				if fine.lite: continue
+				if light: m.visibility_range_begin = 60.0
+				else: m.visibility_range_end = 60.0
+
+
 ## Only the town, for looking at (tools/look_at.gd and the like).
 func build(_level, whole := true) -> Node3D:
 	name = "ThreeLanternCity"
 	if whole: _ground()
+	_fall_rock()
 	for q in TOWN.steps(self, LAND.ground_y, made): q[1].call()
 	for path in DRESSING: for q in load(path).steps(self, LAND.ground_y, made): q[1].call()
 	return self

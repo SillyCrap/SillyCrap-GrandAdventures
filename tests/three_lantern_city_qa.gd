@@ -2,7 +2,7 @@ extends "res://tests/farm_terraces_qa.gd"
 ## Three Lantern City in the whole game (docs/three-lantern-city.md): in by the East Gate and out by the west one, every street and stair there and back, over both bridges; out to the pirates, to
 ## Cheeks's camp and to the monks; in at the doors of what's open; everybody who lives there on their feet; the two tea fires; Fengxi's corner under the wall; and no hole or step round the edge.
 ## Whether what's baked is what's written is looked at first: if it isn't, run what it says.
-## -- part=ways|more|doors|edge|rest|fun|life|high|lift     and with ways or doors: only=spring,Pies walks only what's called that
+## -- part=ways|more|doors|edge|rest|fun|life|high|pool|lift     and with ways or doors: only=spring,Pies walks only what's called that
 var city; var TOWN; var only := PackedStringArray()
 
 ## (it's all walked, unless somebody's asked for a few)
@@ -39,6 +39,7 @@ func run() -> void:
 	if part in ["all", "fun"]: await fun()
 	if part in ["all", "life"]: await life()
 	if part in ["all", "high"]: await high_up()
+	if part in ["all", "pool"]: await pool()
 	if part in ["all", "lift"]: await lift()
 	print("THREE LANTERN CITY %s: %d looked at, %d bad" % ["PASS" if bad == 0 else "FAIL", done, bad]); quit(1 if bad else 0)
 
@@ -81,6 +82,15 @@ func high_up() -> void:
 		await both(main.stiffles, "round the balconies of %s" % q[0], on(round_))
 	var down := []; for p in [Vector3(0.3, 0, -1.6), Vector3(0, 0, -0.2), Vector3(0, -1.33, 2.0), Vector3(0, -2.6, 4.2), Vector3(0, -2.6, 5.0)]: down.append(wash.global_transform * p)
 	for who in [main.stiffles, main.larry]: await both(who, "%s down the laundry steps" % who.char_name, on(down))
+
+## Whoever goes over the fall, or off the bridge, comes down among the rocks at the foot of it, and has to get out again: down the river to the laundry steps.
+func pool() -> void:
+	var wash: Node3D = city.made.get("WashSteps"); var home := [Vector3(56.2, 0, -384.0), Vector3(53.6, 0, -375.0), Vector3(52.4, 0, -366.0)].map(func(p): return Vector3(p.x, LAND.ground_y(p.x, p.z) + 0.1, p.z))
+	var gap := [Vector2(58.8, -390.6), Vector2(58.8, -387.0)].map(func(p): return Vector3(p.x, LAND.ground_y(p.x, p.y) + 0.1, p.y))      # (between the boulders)
+	home[-1].z = -364.6; var up: float = (wash.global_transform * Vector3(0, -2.6, 5.0)).y - home[-1].y; check(up < 1.2, "and it's no more than a hop up onto the steps (%.2f)" % up)
+	for spot: Vector2 in [Vector2(58.4, -391.3), Vector2(61.0, -390.4), Vector2(55.0, -391.6), Vector2(54.4, -387.8), Vector2(60.9, -387.0)]:
+		for who in [main.stiffles, main.larry]:
+			var out: String = await walk(who, [Vector3(spot.x, LAND.ground_y(spot.x, spot.y) + 1.2, spot.y)] + (gap if spot.y < -389.0 else []) + home); check(out == "", "%s out of the pool from %s %s" % [who.char_name, spot, out])
 
 ## The water lift: walk in, stand in the middle, and it takes you up; and down again; and comes when it's called.
 func lift() -> void:

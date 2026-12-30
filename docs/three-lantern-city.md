@@ -9,7 +9,7 @@ Stop 7 of the [world route](WORLD_ROUTE.md): the big one, up the mountain in ter
 The river goes into the rock up in the Spires, and this is where it comes out again: a spring as cold in summer as in winter, which is to say it never freezes. It steams.
 Whoever found it first had honey with them. They're still brewing.
 
-From the pool in the park it goes over the lip, twelve metres down into a basin, through the town between a quay and a rock face, under the stone bridge, under the town wall, and on down to
+From the pool in the park it goes over the lip, twelve metres down over old ledges into a basin (fall in and you get out by the laundry steps), through the town between a quay and a rock face, under the stone bridge, under the town wall, and on down to
 [Two Falls Camp](two-falls-camp.md), where it's the running fall.
 
 The town took the ground it could get: the market on the flat by the river, Paper Street on a shelf over it with a wall of its own, the park and the north ward round the spring,
@@ -43,6 +43,7 @@ Everybody can walk all of it, and into nearly every house.
 - `scripts/world/city_place.gd`: puts it into the game. The ground's always there. The houses go up one a frame when somebody comes within 95 metres; until then the whole town is one light thing,
   `assets/land/three_lantern_city_far.res` (`tools/land/bake_city_far.gd`, drawn by `scripts/buildings/far_town.gd`).
 - `scripts/world/city_folk.gd`: who lives there.
+- `tools/land/sculpt_city_fall.py` and `.gd`: the rock the river comes down over and the ice beside it, `assets/models/city_fall/*.res`. How to run them is at the top of both. Do it again if the ground there changes.
 - New in the kit ([README](../scripts/buildings/README.md)): `PAVING.walk` (sidewalks), `terrace_wall.gd` (walls that hold a terrace up), `far_town.gd`.
 
 Changed the ground or the houses? In this order, a minute all told:
