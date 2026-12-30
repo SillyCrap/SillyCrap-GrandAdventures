@@ -1,0 +1,99 @@
+SOURCE 16/16 actual actor, native guard, protocol14 vocabulary, private routes, bounded telemetry
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+[   0% ] [90m[1mfirst_scan_filesystem[22m | Started Project initialization (5 steps)[39m[0m
+[   0% ] [90m[1mfirst_scan_filesystem[22m | Scanning file structure...[39m[0m
+[  16% ] [90m[1mfirst_scan_filesystem[22m | Loading global class names...[39m[0m
+[  33% ] [90m[1mfirst_scan_filesystem[22m | Verifying GDExtensions...[39m[0m
+[  50% ] [90m[1mfirst_scan_filesystem[22m | Creating autoload scripts...[39m[0m
+[  66% ] [90m[1mfirst_scan_filesystem[22m | Initializing plugins...[39m[0m
+[  83% ] [90m[1mfirst_scan_filesystem[22m | Starting file scan...[39m[0m
+[92m[ DONE ][39m [1mfirst_scan_filesystem[22m
+[0m
+[   0% ] [90m[1mupdate_scripts_classes[22m | Started Registering global classes... (12 steps)[39m[0m
+[   0% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[   7% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  15% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  23% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  30% ] [90m[1mupdate_scripts_classes[22m | Folk[39m[0m
+[  38% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  46% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  53% ] [90m[1mupdate_scripts_classes[22m | HerderFixture[39m[0m
+[  61% ] [90m[1mupdate_scripts_classes[22m | Pet[39m[0m
+[  69% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  76% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  84% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[92m[ DONE ][39m [1mupdate_scripts_classes[22m
+[0m
+[   0% ] [90m[1mloading_editor_layout[22m | Started Loading editor (5 steps)[39m[0m
+[   0% ] [90m[1mloading_editor_layout[22m | Loading editor layout...[39m[0m
+[  16% ] [90m[1mloading_editor_layout[22m | Loading docks...[39m[0m
+[92m[ DONE ][39m [1mloading_editor_layout[22m
+[0m
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS native physical floor bodies
+PASS native actual guard radius, support and LOS
+PASS surveyed actual escape lane, no unaccepted compass
+NOTE Ja-Wu’s perimeter test: Walk outside the guarded bushes to begin. No jumping, attacking or berry picking during the test.
+PASS fresh owner accepts from actual safe arm length
+PASS spectator cannot claim
+NOTE Walk back inside Ja-Wu’s bush perimeter. No jumping, attacking or berry picking.
+PASS actual grounded outside arms owner
+PASS actual native nearest target spectator gives no credit
+NOTE Walk back inside Ja-Wu’s bush perimeter. No jumping, attacking or berry picking.
+NOTE Try the perimeter again: step outside first, then run on foot without being hit.
+PASS exact successful pickup telemetry abort cleans both flags
+NOTE Walk back inside Ja-Wu’s bush perimeter. No jumping, attacking or berry picking.
+NOTE Try the perimeter again: step outside first, then run on foot without being hit.
+PASS exact native input telemetry abort cleans both flags
+NOTE Walk back inside Ja-Wu’s bush perimeter. No jumping, attacking or berry picking.
+PASS nonparticipating same-scene receipt cannot touch owner attempt
+NOTE Try the perimeter again: step outside first, then run on foot without being hit.
+PASS native hit signal abort cleans attempt
+NOTE Walk back inside Ja-Wu’s bush perimeter. No jumping, attacking or berry picking.
+NOTE Try the perimeter again: step outside first, then run on foot without being hit.
+PASS native respawn abort
+NOTE Walk back inside Ja-Wu’s bush perimeter. No jumping, attacking or berry picking.
+NOTE Try the perimeter again: step outside first, then run on foot without being hit.
+PASS discontinuous movement cannot enter or escape
+NOTE Walk back inside Ja-Wu’s bush perimeter. No jumping, attacking or berry picking.
+NOTE Try the perimeter again: step outside first, then run on foot without being hit.
+PASS owner menu abort does not retain challenge flag
+NOTE Walk back inside Ja-Wu’s bush perimeter. No jumping, attacking or berry picking.
+NOTE Keep moving on foot while Ja-Wu actually chases you. Then run outside the perimeter.
+NOTE Try the perimeter again: step outside first, then run on foot without being hit.
+PASS crossing boundary without sustained real pursuit gives no credit
+NOTE Walk back inside Ja-Wu’s bush perimeter. No jumping, attacking or berry picking.
+PASS guest proxy cannot progress
+PASS unfinished phase remains personal, transient attempt not serialized
+NOTE Walk back inside Ja-Wu’s bush perimeter. No jumping, attacking or berry picking.
+NOTE Keep moving on foot while Ja-Wu actually chases you. Then run outside the perimeter.
+NOTE Stay on foot and escape until Ja-Wu stops pursuing you.
+NOTE Return to Ja-Wu at arm’s length for two gold.
+CHASE_FINAL 0 phase 1 time 0.0 metres 0.0 at (32.52999, 0.00094, 41.96) foe <null>
+PASS real genuine chase, active owner running and escape
+PASS completed objective persists personal return phase
+PASS other seat cannot collect
+NOTE Ja-Wu’s perimeter test complete: +2 gold.
+PASS fresh actual owner reports at safe arm length, two gold
+PASS same completed job cannot double pay
+PASS no flag after completion
+PASS unverified remote rejected
+NOTE Ja-Wu’s perimeter test: Walk outside the guarded bushes to begin. No jumping, attacking or berry picking during the test.
+PASS authenticated remote owner accepts
+NOTE Walk back inside Ja-Wu’s bush perimeter. No jumping, attacking or berry picking.
+PASS only genuine remote body arms and sees compass
+PASS lost remote authority clears drill
+NOTE Walk back inside Ja-Wu’s bush perimeter. No jumping, attacking or berry picking.
+NOTE Keep moving on foot while Ja-Wu actually chases you. Then run outside the perimeter.
+NOTE Stay on foot and escape until Ja-Wu stops pursuing you.
+NOTE Return to Ja-Wu at arm’s length for two gold.
+PASS authenticated remote owner completes actual chase and escape
+NOTE Ja-Wu’s perimeter test complete: +2 gold.
+PASS remote fresh owner receives personal two gold only
+NOTE Ja-Wu’s perimeter test: Walk outside the guarded bushes to begin. No jumping, attacking or berry picking during the test.
+PASS fresh independent remote expiry fixture acceptance
+NOTE Walk back inside Ja-Wu’s bush perimeter. No jumping, attacking or berry picking.
+PASS 600 active seconds expiry clears attempt without reward
+JA_WU_PERIMETER 31/31

@@ -9,12 +9,14 @@ const ROPE:=preload("res://scripts/pip_rope_side_job.gd")
 const RUSTY:=preload("res://scripts/rusty_loading_side_job.gd")
 const DOCK:=preload("res://scripts/dock_tally_side_job.gd")
 const STILLNESS:=preload("res://scripts/tenzo_stillness_job.gd")
+const PERIMETER:=preload("res://scripts/ja_wu_perimeter_job.gd")
 const CROAKER:=preload("res://scripts/croaker_laugh_job.gd")
-const IDS:=[WALTER,CASEY,MARKET.RALPH,MARKET.BELTON,PATROL.ID,ROPE.ID,RUSTY.ID,DOCK.ID,STILLNESS.ID,CROAKER.ID]
+const IDS:=[WALTER,CASEY,MARKET.RALPH,MARKET.BELTON,PATROL.ID,ROPE.ID,RUSTY.ID,DOCK.ID,STILLNESS.ID,CROAKER.ID,PERIMETER.ID]
 var rusty_job
 var dock_job
 var stillness
 var croaker
+var perimeter
 var rope_job
 var patrol_job
 var market
@@ -32,7 +34,7 @@ var _survey_deck:Node3D
 var _survey_results:Dictionary={}
 var _pickup_retry:=0.
 func setup(owner)->Node:
-	q=owner;main=q.main;market=MARKET.new().setup(owner);patrol_job=PATROL.new().setup(owner);rope_job=ROPE.new().setup(owner);rusty_job=RUSTY.new().setup(owner);dock_job=DOCK.new().setup(owner);stillness=STILLNESS.new().setup(owner);croaker=CROAKER.new().setup(owner);name="TerraceSideJobs";return self
+	q=owner;main=q.main;market=MARKET.new().setup(owner);patrol_job=PATROL.new().setup(owner);rope_job=ROPE.new().setup(owner);rusty_job=RUSTY.new().setup(owner);dock_job=DOCK.new().setup(owner);stillness=STILLNESS.new().setup(owner);croaker=CROAKER.new().setup(owner);perimeter=PERIMETER.new().setup(owner);name="TerraceSideJobs";return self
 func _actor(id:String):
 	var a=main.folk.by_name.get(q.JOBS[id].giver)
 	var role:="walter" if id==WALTER else "casey"
@@ -70,6 +72,7 @@ func _survey(p:Pet=null,giver:Node3D=null)->int:
 		if _survey_results[i]:_surveyed=i;break
 	return _surveyed
 func offer_ready(id:String,p:Pet,giver)->bool:
+	if id==PERIMETER.ID:return perimeter.offer_ready(p,giver)
 	if id==CROAKER.ID:return croaker.offer_ready(p,giver)
 	if id==STILLNESS.ID:return stillness.offer_ready(p,giver)
 	if id==DOCK.ID:return dock_job.offer_ready(p,giver)
@@ -82,6 +85,7 @@ func offer_ready(id:String,p:Pet,giver)->bool:
 	return ResourceLoader.exists(JUG) and _survey(p,giver)>=0
 func phase(id:String)->int:return int(q.schedule.accepted(id).get("phase",-1))
 func title(id:String)->String:
+	if id==PERIMETER.ID:return perimeter.title()
 	if id==CROAKER.ID:return croaker.title()
 	if id==STILLNESS.ID:return stillness.title()
 	if id==DOCK.ID:return dock_job.title()
@@ -91,6 +95,7 @@ func title(id:String)->String:
 	if id in MARKET.IDS:return market.title(id)
 	return "Walter’s ground school" if id==WALTER else "Casey’s spare jug"
 func objective(id:String)->String:
+	if id==PERIMETER.ID:return perimeter.objective()
 	if id==CROAKER.ID:return croaker.objective()
 	if id==STILLNESS.ID:return stillness.objective()
 	if id==DOCK.ID:return dock_job.objective()
@@ -114,7 +119,7 @@ func to_save()->Dictionary:return {"jug_spot":jug_spot,"market":market.to_save()
 func restore(value)->void:
 	market.restore(value.get("market",{}) if value is Dictionary else {})
 	rusty_job.restore(value.get("rusty",{}) if value is Dictionary else {})
-	patrol_job.suspend();rope_job.suspend();stillness.suspend();croaker.suspend()
+	patrol_job.suspend();rope_job.suspend();stillness.suspend();croaker.suspend();perimeter.suspend()
 	_clear_jug()
 	jug_spot=-1
 	if value is Dictionary:
@@ -144,6 +149,7 @@ func _clear_jug()->void:
 	CARRIER.free_prop(jug);jug=null
 	CARRIER.free_prop(q.props.get(CASEY));q.props.erase(CASEY)
 func reset_job(id:String)->void:
+	if id==PERIMETER.ID:perimeter.suspend();return
 	if id==CROAKER.ID:croaker.suspend();return
 	if id==STILLNESS.ID:stillness.suspend();return
 	if id==DOCK.ID:return # only the ordinary durable phase/claim; no owned prop
@@ -156,7 +162,7 @@ static func jug_art()->Node3D:
 	var scene:=load(JUG) as PackedScene
 	return scene.instantiate() as Node3D if scene!=null else null
 func step(dt:float)->void:
-	market.step(dt);patrol_job.step(dt);rope_job.step(dt);rusty_job.step(dt);dock_job.step(dt);stillness.step(dt);croaker.step(dt)
+	market.step(dt);patrol_job.step(dt);rope_job.step(dt);rusty_job.step(dt);dock_job.step(dt);stillness.step(dt);croaker.step(dt);perimeter.step(dt)
 	_pickup_retry=maxf(0.,_pickup_retry-dt)
 	_survey_left=maxf(0.,_survey_left-dt)
 	# Native actor already animates flap, hop, flop and brush. Nothing
@@ -199,6 +205,7 @@ func step(dt:float)->void:
 	if is_instance_valid(art):
 		p.model_root.add_child(art);art.position=Vector3(.28,p.body_h*.75,-.15);q.props[CASEY]=art
 func press(id:String,p:Pet)->bool:
+	if id==PERIMETER.ID:return perimeter.press(p)
 	if id==CROAKER.ID:return croaker.press(p)
 	if id==STILLNESS.ID:return stillness.press(p)
 	if id==DOCK.ID:return dock_job.press(p)
@@ -246,6 +253,7 @@ func press(id:String,p:Pet)->bool:
 	Sfx.play("bell",p.global_position,-4.0,1.6,0.0)
 	return true
 func target(id:String,slot:int):
+	if id==PERIMETER.ID:return perimeter.target(slot)
 	if id==CROAKER.ID:return croaker.target(slot)
 	if id==STILLNESS.ID:return stillness.target(slot)
 	if id==DOCK.ID:return dock_job.target(slot)

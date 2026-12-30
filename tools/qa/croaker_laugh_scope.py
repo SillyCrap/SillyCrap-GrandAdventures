@@ -249,14 +249,14 @@ def main():
     assert re.search(r'\["Old Croaker",\s*1\.05,\s*0\.8,\s*"EastWalk"\]',folk)
     catalog=jobs.split("const JOBS := {",1)[1].split("# The Queen",1)[0]
     ordinary=re.findall(r'^\s*"([^"]+)"\s*:\s*\{\s*"giver"',catalog,re.M)
-    assert len(ordinary)==23 and len(set(ordinary))==23
+    assert len(ordinary)==24 and len(set(ordinary))==24
     def ids(file,name):
         text=(cand/file).read_text()
         return set(re.findall(r'"([^"]+)"',re.search(r"const "+name+r"\s*:?=\s*\[([^\]]+)\]",text).group(1)))
     assert ids("pause_adventure.gd","SIDE_JOB_IDS")==set(ordinary)
     assert ids("quest_compass.gd","IDS")==set(ordinary)|{"rocco","opening","story","tarot_medusa"}
     assert ids("net_coop.gd","SIDE_IDS")==set(ordinary)|{"rocco"}
-    print("SOURCE 22/22 existing EastWalk and authentic Folk registration, exact 23-job catalogs, lifecycle hooks, current protocol14 and Tenzo preserved")
+    print("SOURCE 22/22 existing EastWalk and authentic Folk registration, exact 24-job catalogs, lifecycle hooks, current protocol14 and Tenzo preserved")
     with tempfile.TemporaryDirectory(prefix="croaker-scope-") as d:
         p=Path(d);s=p/"scripts";s.mkdir()
         for name in ("side_job_schedule.gd","quest_carrier_seats.gd"):shutil.copy2(src/name,s/name)

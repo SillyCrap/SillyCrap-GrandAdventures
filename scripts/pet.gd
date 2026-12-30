@@ -1312,6 +1312,9 @@ func _physics_process(dt: float) -> void:
 		if not death_active:_animate(dt)
 		return
 	var inp := _read_input()
+	# Active personal footwork drill observes real host input; never consumes it.
+	if has_meta("perimeter_drill_token") and (inp.get("action",false) or inp.get("action_held",false) or inp.get("signature",false) or inp.get("jump",false)):
+		set_meta("perimeter_drill_violation",true)
 	var spicy := get_node_or_null("SpicyJui")
 	if spicy:inp=spicy.steer(inp)
 	var dungeon_edge:Dictionary={}

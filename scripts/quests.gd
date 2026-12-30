@@ -37,6 +37,10 @@ const SNOWMAN_PATS := [Vector2(.75,-1.70),Vector2(1.85,0),Vector2(.75,1.70)]
 const SNOWMAN_PAT_REACH := .65
 const TERRACE_JOBS:=preload("res://scripts/terrace_jobs.gd")
 const JOBS := {
+	"ja_wu_perimeter_test":{"giver":"Ja-Wu","to":"Ja-Wu","pay":2,"chance":75,"terrace":true,
+		"ask":"*grumpy bleat, shakes stick* Test my berry patrol! Walk out past the bushes, then come back in. Run from my stick and clear the boundary. No stealing, no smacking! Two gold if you make it.",
+		"done":"*impressed snort* Hmph. Fast little legs! Berries still here. Two gold.",
+		"wait":"Go out, come back in, and escape my actual chase without berry picking or fighting."},
 	"croaker_laughing_fit":{"giver":"Old Croaker","to":"Old Croaker","pay":1,"chance":75,"terrace":true,
 		"ask":"*ribbit, snicker* This honey haze gives me the giggles. Watch my two hops, then show me two of your own on the dry walk. One gold!",
 		"done":"*croaks, tries not to laugh* Not bad. No honey up your nose, either. One gold!",
@@ -1171,7 +1175,7 @@ func _local_press(p:Pet)->void:
 func _process(dt: float) -> void:
 	if main == null or main.folk == null or not main.is_playing() or main.guest or main.get("in_cutscene")==true:
 		bean_tag.reset()
-		if is_instance_valid(terrace_jobs):terrace_jobs.market.suspend();terrace_jobs.patrol_job.suspend();terrace_jobs.rope_job.suspend();terrace_jobs.rusty_job.suspend();terrace_jobs.stillness.suspend();terrace_jobs.croaker.suspend()
+		if is_instance_valid(terrace_jobs):terrace_jobs.market.suspend();terrace_jobs.patrol_job.suspend();terrace_jobs.rope_job.suspend();terrace_jobs.rusty_job.suspend();terrace_jobs.stillness.suspend();terrace_jobs.croaker.suspend();terrace_jobs.perimeter.suspend()
 		if is_instance_valid(offer_art) and not (is_instance_valid(main) and main.guest):offer_art.clear()
 		_offer_refresh_left=0.
 		return

@@ -263,6 +263,7 @@ func take(who: Node3D) -> void:
 	# cargo instead of eating it. The ordinary native pickup remains the
 	# only path and no extra berry/power is minted.
 	if who is Pet and not bad() and not grove_id.is_empty() and is_instance_valid(main) and is_instance_valid(main.get("quests")) and main.quests.anti.collect_berry(who,self):
+		_mark_perimeter_pickup(who)
 		taken+=1
 		_record_lan_consume(who,"plain")
 		visible=false;set_deferred("monitoring",false);gone_until=t+RESPAWN
@@ -272,6 +273,7 @@ func take(who: Node3D) -> void:
 	if who is Pet and not bad():
 		var slot:=Game.wallet_owner(who)
 		if not Game.jui_conversions.store_berry(slot):return
+		_mark_perimeter_pickup(who)
 		taken+=1
 		eaten_plain+=1 # historical native pickup counter retained for QA
 		_record_lan_consume(who,"stored")
@@ -281,6 +283,7 @@ func take(who: Node3D) -> void:
 		return
 	# No remaining refusal after the owning view and actor accept the shot.
 	if kind=="spicy" and (not who is Pet or not SPICY.start(who,main)):return
+	_mark_perimeter_pickup(who)
 	taken += 1
 	if kind!="spicy":_record_lan_consume(who,kind if bad() else "plain")
 	visible = false
@@ -302,6 +305,10 @@ func take(who: Node3D) -> void:
 		Anime.emote(who, "hearts", 1.0)
 		if who is Pet and who.speech and randf() < 0.5:
 			who.speech.say(["Mmm, jui jui!", "*munch* Just a berry.", "Juicy."][randi() % 3])
+
+
+func _mark_perimeter_pickup(who:Node3D)->void:
+	if who is Pet and who.has_meta("perimeter_drill_token"):who.set_meta("perimeter_drill_violation",true)
 
 
 ## The picture on the bauble: a honey drop, a boxing glove, or a big up-arrow, on a coloured disc.
