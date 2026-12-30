@@ -4,6 +4,8 @@ class_name Boulder
 
 signal smashed
 
+const RUBBLE_AUDIO := preload("res://scripts/ambient/rubble_contact_audio.gd")
+
 var size := 2.6
 var charge_only := true
 
@@ -50,6 +52,9 @@ func smash(charge := false) -> bool:
 		r.collision_layer = 0; r.collision_mask = 1
 		r.add_to_group("open_water_debris")
 		parent.add_child(r)
+		# Only three of the sixteen temporary fragments report a single
+		# physical impact. Keep the old fracture boom and all motion intact.
+		if k%6==0: RUBBLE_AUDIO.watch(r)
 		r.global_position = global_position + Vector3(randf_range(-0.8, 0.8), size * randf_range(0.2, 0.8), randf_range(-0.8, 0.8))
 		r.linear_velocity = Vector3(randf_range(-6, 6), randf_range(3, 9), randf_range(-6, 6))
 		r.angular_velocity = Vector3(randf(), randf(), randf()) * 10.0

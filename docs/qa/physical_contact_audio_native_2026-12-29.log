@@ -1,0 +1,21 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS door proximity but no physical leaf contact
+PASS near door stays silent
+PASS genuine door body/leaf closing contact
+PASS quiet real wood/metal cue played exactly once
+PASS cue placed on physical leaf contact
+PASS continuous press cannot retrigger even after cooldown
+PASS real separation rearms gentle contact
+PASS new contact produces a second quiet cue
+PASS hard shove retains original punch only
+PASS ordinary hit still does not shatter charge-only rock
+PASS no rubble cue before fracture or actual contact
+PASS native charged fracture succeeds
+PASS original sixteen physical fragments, only three one-shot monitors
+PASS existing boulder fracture boom retained
+PASS fracture itself does not fake a landing
+PASS real rigid rubble landed: one recorded rock cue each, strict cap
+PASS played fragment monitors retired after actual contact
+PASS original short rubble cleanup and no late repeated cue
+PHYSICAL_CONTACT_AUDIO_NATIVE 18/18

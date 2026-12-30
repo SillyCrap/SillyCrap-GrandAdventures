@@ -22,6 +22,7 @@ var _by := {}                            # who's close enough to touch it -> wha
 var _pushed: Node3D                      # who set it going (they get the blame, or the credit)
 var _open := 0.0                         # and which way
 var _since := 99.0
+var _touch_audio_wait := 0.0
 
 
 static func hang(parent: Node3D, mesh: Mesh, hinge: Transform3D, size_: Vector2, rest_ := 0.0, seen_to := 60.0) -> Node3D:
@@ -40,7 +41,7 @@ func _ready() -> void:
 
 func _came(who: Node3D) -> void:
 	if who is CharacterBody3D:
-		_by[who] = {"round": 0.45, "tall": 1.0, "again": 0.0, "side": 0.0}
+		_by[who] = {"round": 0.45, "tall": 1.0, "again": 0.0, "side": 0.0, "touch_sound": false}
 		for c in who.get_children():
 			if c is CollisionShape3D and c.shape and not c.disabled:
 				if c.shape is BoxShape3D: _by[who].round = c.shape.size.x * 0.5; _by[who].tall = c.shape.size.y
@@ -60,11 +61,12 @@ func hit(where: Vector3, dir: Vector3, fast: float, by: Node3D = null) -> void:
 
 
 func _physics_process(dt: float) -> void:
-	_since += dt; var here := false; var touched := false
+	_since += dt; _touch_audio_wait=maxf(0.0,_touch_audio_wait-dt); var here := false; var touched := false
 	for who in _by.keys():
 		if not is_instance_valid(who) or not who.is_inside_tree(): _by.erase(who); continue
 		here = true
 		if _meet(who, _by[who], dt): touched = true
+		else: _by[who].touch_sound=false
 	# a weak spring: open while anybody's in the doorway, to when they've gone
 	var want := signf(_open) * 1.35 if here and _open != 0.0 else rest
 	speed += ((want - angle) * (1.6 if here else 3.4) - speed * (0.55 if absf(speed) > 2.0 else 1.5)) * dt
@@ -104,7 +106,19 @@ func _meet(who: CharacterBody3D, about: Dictionary, dt: float) -> bool:
 			about.again = 0.9; smacks += 1; _smack(who, out, closing)
 			speed *= -0.30
 		else:
-			if theirs * side < -0.4: _pushed = who; _since = 0.0 if absf(theirs) > 5.0 else _since; _open = side
+			if theirs * side < -0.4:
+				_pushed = who; _since = 0.0 if absf(theirs) > 5.0 else _since; _open = side
+				# A genuine gentle body/leaf push, not Area3D proximity. One
+				# hinge cue per continuous contact; the old charge hit remains.
+				if not about.get("touch_sound",false) and absf(theirs)<6.0 and _touch_audio_wait<=0.0:
+					var edge:=clampf(along,0.0,size.x)
+					var height:=clampf(q.y+float(about.tall)*.5,.08,size.y-.08)
+					var where:=to_global(Vector3(d.x*edge,height,d.y*edge))
+					var sfx:=get_node_or_null("/root/Sfx")
+					if sfx and sfx.has_method("play_contact"):
+						sfx.play_contact("wood_metal",where,-12.0,randf_range(.92,1.07))
+					_touch_audio_wait=.55
+				about.touch_sound=true
 			speed = clampf(-(theirs * (1.22 if absf(theirs) > 6.0 else 1.02)) / arm, -QUICK, QUICK)
 			if absf(theirs) > 6.0 and about.again <= 0.0:
 				about.again = 0.12; _say("punch", -5.0, 0.72)
