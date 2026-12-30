@@ -1021,6 +1021,8 @@ func join(slot: int, device := -1) -> Player:
 		def = Characters.next_free(def.name, reserved)
 	pl.def = def
 	var near: Vector3 = bubble_world.mountain_position(players[0].pet) if not players.is_empty() else stiffles.global_position
+	var private_near:bool=not players.is_empty() and dungeon_has_visit(players[0].slot)
+	if private_near:near=Game.checkpoint_spawn_for(slot)
 	if not players.is_empty() and players[0].pet.has_meta("jade_incline_ride"):
 		# A newly joined player starts at the station, not in the buried incline.
 		var incline = players[0].pet.get_meta("jade_incline_ride")
@@ -1033,7 +1035,7 @@ func join(slot: int, device := -1) -> Player:
 		_wake_hero(pl.pet, near + Vector3(1.5, 0.5, 1.5))
 	if pl.pet.fainted:
 		pl.pet.revive(near + Vector3(1.5, 1.0, 1.5))
-	if resumes_seat or remote_admitted:
+	if resumes_seat or remote_admitted or private_near:
 		pl.pet.global_position = _stream_remote_admission.at if remote_admitted else Game.checkpoint_spawn_for(slot)
 		pl.pet.velocity = Vector3.ZERO
 	pl.pet.prefix = "p%d_" % slot
@@ -1242,16 +1244,20 @@ func dungeon_request_departure(slot:int,local_leave:bool=false)->bool:
 	return not is_instance_valid(dungeon_campaign) or dungeon_campaign.request_departure(slot,local_leave)
 func dungeon_request_all_returns()->void:
 	if is_instance_valid(dungeon_campaign):dungeon_campaign.request_all_returns()
-func dungeon_prepare_network()->bool:
+func dungeon_prepare_network(for_host:bool=false)->bool:
 	if is_instance_valid(dungeon_campaign) and dungeon_campaign.has_visitors():return false
 	var marty=get_node_or_null("MartyDisturbanceRuntime")
 	if is_instance_valid(marty) and is_instance_valid(marty.xianhe) and not marty.xianhe.prepare_network():return false
 	if is_instance_valid(marty) and is_instance_valid(marty.fengxi) and not marty.fengxi.prepare_network():return false
 	if is_instance_valid(marty) and is_instance_valid(marty.mirror) and not marty.mirror.prepare_network():return false
 	if not is_instance_valid(dungeon_campaign):return true
-	# No guest room-state replication yet. No live framed room remains
-	# mounted across switching into LAN. Verified surface scene stays put.
+	# Resident host retains approved surfaces/rooms. A joining client
+	# discards its former autonomous chambers and receives visual replicas.
+	var resident_host:bool=for_host and not world_stream_decision.get("stream",false) and not is_instance_valid(world_stream_host)
+	# Experimental streamed sessions stay fail-closed. Only proven resident
+	# LAN rooms remain mounted/visible when switching to network mode.
 	for id:String in dungeon_campaign.sites.keys():
+		if resident_host and net.dungeon_lan_room_enabled(id):continue
 		if not dungeon_campaign.unmount(id):return false
 	return true
 
@@ -1421,7 +1427,7 @@ func _chart_walk(dt: float) -> void:
 		if pl.leaving or not is_instance_valid(pl.pet):
 			continue
 		var pet: Pet = pl.pet
-		if pet.bubble_visit or pet.has_meta("dev_encounter_practice") or dungeon_has_visit(pl.slot):
+		if pet.bubble_visit or pet.has_meta("dev_encounter_practice") or pet.has_meta("dungeon_visual_lease") or dungeon_has_visit(pl.slot):
 			pl.route_hint.hide()
 			continue
 		var tip := preload("res://scripts/jade_route.gd").hint(pet,level.mine.line_hub)
@@ -1474,7 +1480,7 @@ func _process(dt: float) -> void:
 			_chart_walk(dt)
 			for pl in players:                                    # deep in a tunnel it goes dark (Passage)
 				if pl.dark and pl.pet:
-					var want := 0.0 if pl.pet.has_meta("jade_incline_ride") or pl.pet.has_meta("fengxi_mirror_review") or pl.pet.has_meta("xianhe_mirror_review") or dungeon_has_visit(pl.slot) else Passage.darkness(pl.pet.global_position)
+					var want := 0.0 if pl.pet.has_meta("jade_incline_ride") or pl.pet.has_meta("fengxi_mirror_review") or pl.pet.has_meta("xianhe_mirror_review") or pl.pet.has_meta("dungeon_visual_lease") or dungeon_has_visit(pl.slot) else Passage.darkness(pl.pet.global_position)
 					pl.dark.color.a = lerpf(pl.dark.color.a, want, minf(1.0, dt * 10.0))
 			if not guest and players.size() == 1 and not players[0].leaving and not menu_for(players[0].slot) and not ferry_input_blocked(players[0].slot) and Input.is_action_just_pressed("p%d_swap" % players[0].slot) and not (is_instance_valid(dungeon_campaign) and dungeon_campaign.consumes_independent_edge(players[0].pet)) \
 					and players[0].pet.char_name in ["Stiffles","Larry"]:

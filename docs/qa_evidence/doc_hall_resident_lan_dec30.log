@@ -1,0 +1,307 @@
+Hall of Mirrors resident LAN native evidence — Dec 30 2026 CST
+Baseline full authoritative source ZIP 180fafb2f7b1274837200169f6983b321f948eab
+Production baseline long proof: standard resident actual two Main/Pet worlds. No clean exit (host kernel exit137; guest halted after host death). Assertions before interruption, no synthetic award/damage.
+Long test source Git blob fc89366f86e64aef1931728f476abc9884c13a2b
+
+STANDARD HOST
+DUNGEON LAN host PASS actual full resident Main/Pet startup
+DUNGEON LAN host PASS real authenticated protocol15 resident host
+DUNGEON LAN host PASS actual remote player and resident dungeon capability
+DUNGEON LAN host PASS real source Hall mounts while hosting LAN
+DUNGEON LAN host PASS genuine remote source room+gate preflight ACK
+DUNGEON LAN host PASS remote ordinary mapped stick moves actual host Pet into native aperture
+DUNGEON LAN host PASS remote mapped B commits actual host visit and visual bind ACK
+DUNGEON LAN host PASS native Hall arrival, real authenticated remote body
+DUNGEON LAN host PASS ordinary outside host view stays separate
+DUNGEON LAN host PASS native outside-recipient actor wire strips private position, visibility and scope
+DUNGEON LAN host PASS both ordinary saved checkpoints unchanged
+DUNGEON LAN host PASS actual ENet movement traverses native bridge to first optic
+DUNGEON LAN host PASS actual mapped remote B turns native mirror and guest sees the host angle
+DUNGEON LAN host PASS one puzzle interaction grants neither wallet a tool
+DUNGEON LAN host PASS guest contributes then takes native western branch
+DUNGEON LAN host PASS host local real approach to same hidden gate
+DUNGEON LAN host PASS host joins original visitor group
+DUNGEON LAN host PASS host and guest belong to identical real campaign group
+DUNGEON LAN host PASS host completes shared central optic after remote turn
+DUNGEON LAN host PASS native east bridge and second optic by host
+DUNGEON LAN host PASS native northern violet optic by host
+DUNGEON LAN host PASS native shared optical puzzle complete
+DUNGEON LAN host PASS actual native guardian emergence
+LAN ACTUAL GUARD 0 { "visit": "shared:hall_of_mirrors:diyu_hall_lantern_pass_north_ledge:18246833161718:1", "active": true, "started": true, "complete": false, "defeated": 0, "required": 2, "health": { 2: 3, 1: 3 }, "failure": "" } at (0.070557, 0.000916, 20.86426)
+LAN ACTUAL GUARD 120 { "visit": "shared:hall_of_mirrors:diyu_hall_lantern_pass_north_ledge:18246833161718:1", "active": true, "started": true, "complete": false, "defeated": 0, "required": 2, "health": { 2: 3, 1: 2 }, "failure": "" } at (5.811279, 0.000916, 22.42139)
+LAN ACTUAL GUARD 480 { "visit": "shared:hall_of_mirrors:diyu_hall_lantern_pass_north_ledge:18246833161718:1", "active": true, "started": true, "complete": false, "defeated": 1, "required": 2, "health": { 2: 3, 1: 1 }, "failure": "" } at (-2.914062, 0.000427, 21.21533)
+DUNGEON LAN host PASS actual native host attack and footwork defeat guardians while guest remains admitted
+DUNGEON LAN host PASS host makes safe clearance for guest
+DUNGEON LAN host PASS remote player physically crosses open native portcullis to real tool
+DUNGEON LAN host PASS remote mapped B earns authentic tool and reliable private receipt
+DUNGEON LAN host PASS participating host has no phantom tool or automatic machine access
+DUNGEON LAN host PASS remote repeat pickup cannot mint
+DUNGEON LAN host PASS host moves clear of exit route
+DUNGEON LAN host PASS remote mapped input physically returns to exit
+DUNGEON LAN host PASS mapped remote exit confirms actual return then client camera release
+DUNGEON LAN host PASS ordinary exact native return pad and remote actor layer restored
+DUNGEON LAN host PASS no new checkpoint; carried tool persists on real return
+DUNGEON LAN host PASS remote real player walks beside authentic Doc
+DUNGEON LAN host PASS authenticated guest delivery via existing reliable personal inventory RPC
+DUNGEON LAN host PASS only delivering remote seat gains Doc machine access
+DUNGEON LAN host PASS remote can prepare Hall again after leaving
+DUNGEON LAN host PASS real guest reapproaches original aperture
+DUNGEON LAN host PASS guest rejoins retained native group
+DUNGEON LAN host PASS real missing guest room ACK pauses native combat/input readiness
+DUNGEON LAN host PASS mapped movement while guest room state is stale remains blocked
+DUNGEON LAN host PASS real 10-second ACK timeout invokes existing native ordinary kettle recovery
+DUNGEON LAN host PASS stale recovery affects only remote seat and writes no new ordinary checkpoint
+
+STANDARD GUEST
+DUNGEON LAN guest PASS actual full resident Main/Pet startup
+DUNGEON LAN guest PASS resident host available
+DUNGEON LAN guest PASS actual ENet guest connect
+DUNGEON LAN guest PASS same-build welcome assigned actual guest Pet
+DUNGEON LAN guest PASS host prepared source gate
+DUNGEON LAN guest PASS actual preflight scene resource, not placeholder
+DUNGEON LAN guest PASS authentic guest native gate render replica
+DUNGEON LAN guest PASS actual mapped guest stick enters rendered gate aperture
+DUNGEON LAN guest PASS actual reliable private native room lifecycle
+DUNGEON LAN guest PASS guest encounter presentation-only actual scene
+DUNGEON LAN guest PASS actual guest camera and body isolated in Hall
+DUNGEON LAN guest PASS all guest room native collision objects presentation-only
+DUNGEON LAN guest PASS real guest stick traverses bridge
+DUNGEON LAN guest PASS guest sees native host mirror angle change
+DUNGEON LAN guest PASS guest parks on native western branch
+DUNGEON LAN guest PASS same-room host body receives admitted guest rendering layer
+DUNGEON LAN guest PASS guest displays native shared puzzle and guardians
+DUNGEON LAN guest PASS guest sees host-earned combat completion and own eligibility
+DUNGEON LAN guest PASS guest sticks traverse actual raised portcullis to tool
+DUNGEON LAN guest PASS guest sees own authentic private receipt and carried inventory
+DUNGEON LAN guest PASS repeat pickup does not mint
+DUNGEON LAN guest PASS real guest stick returns along native bridge route to exit
+DUNGEON LAN guest PASS reliable host return clears active room
+DUNGEON LAN guest PASS exact guest camera and visual-body layer restoration
+DUNGEON LAN guest PASS guest moves on actual native mansion courtyard
+DUNGEON LAN guest PASS guest private projection confirms actual Doc range
+DUNGEON LAN guest PASS guest requests actual owned tool delivery
+DUNGEON LAN guest PASS guest personal inventory receives delivered result
+DUNGEON LAN guest PASS actual guest reapproaches rendered aperture
+DUNGEON LAN guest PASS actual second reliable room bind
+DUNGEON LAN guest PASS actual host timeout releases reliable guest room presentation
+DUNGEON LAN guest PASS stale-state recovery restores exact guest camera and body layer
+
+STANDARD HOST STATUS 137
+VM RAM 9.7GiB, swap0; prior two separate host exits137; vmstat oom_kill 2 before and after later fresh test.
+
+FINAL NARROW ALLOWLIST RACE (actual native room/physics fixture, current guarded blobs)
+DUNGEON LAN RACE PASS actual production runtime and native session constructed
+DUNGEON LAN RACE PASS ordinary local existing room remains supported: hall_of_mirrors
+DUNGEON LAN RACE PASS ordinary local existing room remains supported: mountain_of_knives
+DUNGEON LAN RACE PASS ordinary local existing room remains supported: cauldron_of_reincarnation
+DUNGEON LAN RACE PASS ordinary local existing room remains supported: dragon_kings_vault
+DUNGEON LAN RACE PASS ordinary local existing room remains supported: weaver_maidens_loom
+DUNGEON LAN RACE PASS resident host admits only proven Hall: hall_of_mirrors
+DUNGEON LAN RACE PASS resident host admits only proven Hall: mountain_of_knives
+DUNGEON LAN RACE PASS resident host admits only proven Hall: cauldron_of_reincarnation
+DUNGEON LAN RACE PASS resident host admits only proven Hall: dragon_kings_vault
+DUNGEON LAN RACE PASS resident host admits only proven Hall: weaver_maidens_loom
+DUNGEON LAN RACE PASS streamed host fails closed
+DUNGEON LAN RACE PASS guest cannot register host room
+DUNGEON LAN RACE PASS already-hosting unsupported mount never starts
+DUNGEON LAN RACE PASS real local-to-network mode flip during asynchronous native room creation rejects unsupported Knives
+DUNGEON LAN RACE PASS post-await actual native session unmounted and residency released, no unsupported room retained
+DUNGEON LAN RACE PASS same exact native Knives fixture still mounts offline
+DUNGEON LAN RACE PASS local Knives unmount preserves existing path
+DUNGEON LAN RACE PASS enabled Hall still registers under resident host policy
+DUNGEON LAN RACE PASS enabled Hall actual native unmount
+DUNGEON LAN RACE PASS native owner releasing unsupported mounted gate permits ordinary local re-discovery
+DUNGEON LAN RACE RESULT 21/21
+
+FINAL OLD TOKEN PROTOCOL (actual production NetCoop, separate small peers; both exit0)
+LAN OLD TOKEN HOST PASS old14 never authenticated or assigned a seat: true
+LAN OLD TOKEN CLIENT PASS exact old14 native ENet sent/rejected/no seat: true/true/true newer host challenge seen=false status=The host disconnected before welcome. Make sure both devices use the same build.
+
+UNCHANGED WORKSHOP STATE
+DOC WORKSHOP STATE PASS new adventure no installed item or entitlement
+DOC WORKSHOP STATE PASS actual authored receipt fixture carried not world-installed hall_optical_tool
+DOC WORKSHOP STATE PASS first delivery installs exact world tool and personal entitlement hall_optical_tool
+DOC WORKSHOP STATE PASS other seat no machine permission or fake receipt hall_optical_tool
+DOC WORKSHOP STATE PASS other genuine receipt gives personal permission, no duplicate world tool hall_optical_tool
+DOC WORKSHOP STATE PASS repeat same seat cannot reinstall hall_optical_tool
+DOC WORKSHOP STATE PASS actual authored receipt fixture carried not world-installed knives_jade_fan
+DOC WORKSHOP STATE PASS first delivery installs exact world tool and personal entitlement knives_jade_fan
+DOC WORKSHOP STATE PASS other seat no machine permission or fake receipt knives_jade_fan
+DOC WORKSHOP STATE PASS other genuine receipt gives personal permission, no duplicate world tool knives_jade_fan
+DOC WORKSHOP STATE PASS repeat same seat cannot reinstall knives_jade_fan
+DOC WORKSHOP STATE PASS actual authored receipt fixture carried not world-installed cauldron_trial_bell
+DOC WORKSHOP STATE PASS first delivery installs exact world tool and personal entitlement cauldron_trial_bell
+DOC WORKSHOP STATE PASS other seat no machine permission or fake receipt cauldron_trial_bell
+DOC WORKSHOP STATE PASS other genuine receipt gives personal permission, no duplicate world tool cauldron_trial_bell
+DOC WORKSHOP STATE PASS repeat same seat cannot reinstall cauldron_trial_bell
+DOC WORKSHOP STATE PASS actual authored receipt fixture carried not world-installed dragon_vault_pearl
+DOC WORKSHOP STATE PASS first delivery installs exact world tool and personal entitlement dragon_vault_pearl
+DOC WORKSHOP STATE PASS other seat no machine permission or fake receipt dragon_vault_pearl
+DOC WORKSHOP STATE PASS other genuine receipt gives personal permission, no duplicate world tool dragon_vault_pearl
+DOC WORKSHOP STATE PASS repeat same seat cannot reinstall dragon_vault_pearl
+DOC WORKSHOP STATE PASS actual authored receipt fixture carried not world-installed weaver_jade_shuttle
+DOC WORKSHOP STATE PASS first delivery installs exact world tool and personal entitlement weaver_jade_shuttle
+DOC WORKSHOP STATE PASS other seat no machine permission or fake receipt weaver_jade_shuttle
+DOC WORKSHOP STATE PASS other genuine receipt gives personal permission, no duplicate world tool weaver_jade_shuttle
+DOC WORKSHOP STATE PASS repeat same seat cannot reinstall weaver_jade_shuttle
+DOC WORKSHOP STATE PASS all five unique canonical public installed IDs
+DOC WORKSHOP STATE PASS malformed/noncanonical public installed wire rejected
+DOC WORKSHOP STATE PASS world install is independent of personal wallet refresh
+DOC WORKSHOP STATE PASS only restored personal receipt grants permission
+DOC WORKSHOP STATE PASS legacy save migrates genuine delivered canonical rows
+DOC WORKSHOP STATE PASS explicit saved world tools survive absent original earning seat
+DOC WORKSHOP STATE PASS no unapproved recipe from installed global tool
+DOC WORKSHOP STATE PASS new adventure clears actual shared installs
+DOC WORKSHOP STATE SUMMARY 34/34
+
+FRESH FINAL GUARDED SOURCE: documented LIGHT_WORLD=1, actual full resident Main/Pet host and guest, occupied-room connection loss. Both exit0, no script errors or failed assertions; renderer dummy teardown warnings remain.
+
+LITE HOST
+DUNGEON LAN host PASS actual full resident Main/Pet startup
+DUNGEON LAN MEM host resident_start rss_kib=2818232 hwm_kib=2818232 nodes=78576 objects=148245 resources=3118 host_sites=0 visits=0 authored_room_roots=0 replica_gates=0 guest_actor_leases=0
+DUNGEON LAN host PASS real authenticated protocol15 resident host
+DUNGEON LAN host PASS actual remote player and resident dungeon capability
+DUNGEON LAN host PASS real source Hall mounts while hosting LAN
+DUNGEON LAN host PASS genuine remote source room+gate preflight ACK
+DUNGEON LAN MEM host first_preflight rss_kib=3431636 hwm_kib=3431636 nodes=80309 objects=151815 resources=3475 host_sites=1 visits=0 authored_room_roots=1 replica_gates=0 guest_actor_leases=0
+DUNGEON LAN host PASS remote ordinary mapped stick moves actual host Pet into native aperture
+DUNGEON LAN host PASS remote mapped B commits actual host visit and visual bind ACK
+DUNGEON LAN MEM host first_native_entry rss_kib=3345080 hwm_kib=3431076 nodes=80154 objects=151571 resources=3464 host_sites=1 visits=1 authored_room_roots=1 replica_gates=0 guest_actor_leases=0
+DUNGEON LAN host PASS native Hall arrival, real authenticated remote body
+DUNGEON LAN host PASS ordinary outside host view stays separate
+DUNGEON LAN host PASS native outside-recipient actor wire strips private position, visibility and scope
+DUNGEON LAN host PASS both ordinary saved checkpoints unchanged
+DUNGEON LAN host PASS actual ENet movement traverses native bridge to first optic
+DUNGEON LAN host PASS actual mapped remote B turns native mirror and guest sees the host angle
+DUNGEON LAN host PASS one puzzle interaction grants neither wallet a tool
+DUNGEON LAN host PASS guest contributes then takes native western branch
+DUNGEON LAN host PASS host local real approach to same hidden gate
+DUNGEON LAN host PASS host joins original visitor group
+DUNGEON LAN host PASS host and guest belong to identical real campaign group
+DUNGEON LAN MEM host shared_native_entry rss_kib=3424032 hwm_kib=3510132 nodes=79528 objects=150671 resources=3391 host_sites=1 visits=2 authored_room_roots=1 replica_gates=0 guest_actor_leases=0
+DUNGEON LAN host PASS guest confirms same-room remote body visibility before disconnect
+DUNGEON LAN host PASS actual remote connection loss releases just its room visitor
+DUNGEON LAN MEM host remote_disconnect_cleanup rss_kib=3424048 hwm_kib=3510132 nodes=79442 objects=150511 resources=3375 host_sites=1 visits=1 authored_room_roots=1 replica_gates=0 guest_actor_leases=0
+DUNGEON LAN host PASS host keeps its room and ordinary checkpoint after in-room guest disconnect
+DUNGEON LAN host RESULT 21/21
+
+LITE GUEST
+DUNGEON LAN guest PASS actual full resident Main/Pet startup
+DUNGEON LAN MEM guest resident_start rss_kib=2799980 hwm_kib=2799980 nodes=78570 objects=148251 resources=3116 host_sites=0 visits=0 authored_room_roots=0 replica_gates=0 guest_actor_leases=0
+DUNGEON LAN guest PASS resident host available
+DUNGEON LAN guest PASS actual ENet guest connect
+DUNGEON LAN guest PASS same-build welcome assigned actual guest Pet
+DUNGEON LAN guest PASS host prepared source gate
+DUNGEON LAN guest PASS actual preflight scene resource, not placeholder
+DUNGEON LAN guest PASS authentic guest native gate render replica
+DUNGEON LAN MEM guest first_preflight rss_kib=3239068 hwm_kib=3239068 nodes=79878 objects=150958 resources=3368 host_sites=0 visits=0 authored_room_roots=1 replica_gates=1 guest_actor_leases=0
+DUNGEON LAN guest PASS actual mapped guest stick enters rendered gate aperture
+DUNGEON LAN guest PASS actual reliable private native room lifecycle
+DUNGEON LAN MEM guest first_native_entry rss_kib=3239112 hwm_kib=3239112 nodes=79542 objects=150423 resources=3350 host_sites=0 visits=0 authored_room_roots=1 replica_gates=1 guest_actor_leases=1
+DUNGEON LAN guest PASS guest encounter presentation-only actual scene
+DUNGEON LAN guest PASS actual guest camera and body isolated in Hall
+DUNGEON LAN guest PASS all guest room native collision objects presentation-only
+DUNGEON LAN guest PASS real guest stick traverses bridge
+DUNGEON LAN guest PASS guest sees native host mirror angle change
+DUNGEON LAN guest PASS guest parks on native western branch
+DUNGEON LAN guest PASS same-room host body receives admitted guest rendering layer
+DUNGEON LAN MEM guest shared_native_entry rss_kib=3239140 hwm_kib=3239140 nodes=79052 objects=149591 resources=3287 host_sites=0 visits=0 authored_room_roots=1 replica_gates=1 guest_actor_leases=2
+DUNGEON LAN guest PASS disconnect clears guest native room and visual lease
+DUNGEON LAN MEM guest immediate_disconnect_reset rss_kib=3239156 hwm_kib=3239156 nodes=49 objects=149582 resources=3287 host_sites=0 visits=0 authored_room_roots=1 replica_gates=0 guest_actor_leases=0
+DUNGEON LAN guest RESULT 17/17
+
+FRESH STATUS 0 0
+OOM before oom_kill 2
+OOM after oom_kill 2
+
+INITIAL SCOPED ACTUAL NATIVE PREPARE/CLEAR REPEATS (fixture preload/teardown diagnostics, RSS unavailable; stable object counts; corrected RSS fixture separate)
+DUNGEON PREFLIGHT PASS real small ENet peers
+DUNGEON PREFLIGHT PASS actual ENet connection for lifecycle ACKs
+DUNGEON PREFLIGHT PASS valid Hall offer cycle 1
+DUNGEON PREFLIGHT PASS single real hidden room and source gate cycle 1
+DUNGEON PREFLIGHT PASS single actual native preparation ACK cycle 1
+DUNGEON PREFLIGHT MEM prepared_1 { "rss": 0, "hwm": 0, "nodes": 839, "objects": 3400, "resources": 269, "rooms": 1, "gates": 1 }
+DUNGEON PREFLIGHT PASS reliable cancellation model cycle 1
+DUNGEON PREFLIGHT PASS native room and gate cleared without duplicate cycle 1
+DUNGEON PREFLIGHT MEM cleared_1 { "rss": 0, "hwm": 0, "nodes": 47, "objects": 2044, "resources": 263, "rooms": 0, "gates": 0 }
+DUNGEON PREFLIGHT PASS valid Hall offer cycle 2
+DUNGEON PREFLIGHT PASS single real hidden room and source gate cycle 2
+DUNGEON PREFLIGHT PASS single actual native preparation ACK cycle 2
+DUNGEON PREFLIGHT MEM prepared_2 { "rss": 0, "hwm": 0, "nodes": 839, "objects": 3400, "resources": 269, "rooms": 1, "gates": 1 }
+DUNGEON PREFLIGHT PASS reliable cancellation model cycle 2
+DUNGEON PREFLIGHT PASS native room and gate cleared without duplicate cycle 2
+DUNGEON PREFLIGHT MEM cleared_2 { "rss": 0, "hwm": 0, "nodes": 47, "objects": 2044, "resources": 263, "rooms": 0, "gates": 0 }
+DUNGEON PREFLIGHT PASS valid Hall offer cycle 3
+DUNGEON PREFLIGHT PASS single real hidden room and source gate cycle 3
+DUNGEON PREFLIGHT PASS single actual native preparation ACK cycle 3
+DUNGEON PREFLIGHT MEM prepared_3 { "rss": 0, "hwm": 0, "nodes": 839, "objects": 3400, "resources": 269, "rooms": 1, "gates": 1 }
+DUNGEON PREFLIGHT PASS reliable cancellation model cycle 3
+DUNGEON PREFLIGHT PASS native room and gate cleared without duplicate cycle 3
+DUNGEON PREFLIGHT MEM cleared_3 { "rss": 0, "hwm": 0, "nodes": 47, "objects": 2044, "resources": 263, "rooms": 0, "gates": 0 }
+DUNGEON PREFLIGHT PASS valid Hall offer cycle 4
+DUNGEON PREFLIGHT PASS single real hidden room and source gate cycle 4
+DUNGEON PREFLIGHT PASS single actual native preparation ACK cycle 4
+DUNGEON PREFLIGHT MEM prepared_4 { "rss": 0, "hwm": 0, "nodes": 839, "objects": 3400, "resources": 269, "rooms": 1, "gates": 1 }
+DUNGEON PREFLIGHT PASS reliable cancellation model cycle 4
+DUNGEON PREFLIGHT PASS native room and gate cleared without duplicate cycle 4
+DUNGEON PREFLIGHT MEM cleared_4 { "rss": 0, "hwm": 0, "nodes": 47, "objects": 2044, "resources": 263, "rooms": 0, "gates": 0 }
+DUNGEON PREFLIGHT PASS valid Hall offer cycle 5
+DUNGEON PREFLIGHT PASS single real hidden room and source gate cycle 5
+DUNGEON PREFLIGHT PASS single actual native preparation ACK cycle 5
+DUNGEON PREFLIGHT MEM prepared_5 { "rss": 0, "hwm": 0, "nodes": 839, "objects": 3400, "resources": 269, "rooms": 1, "gates": 1 }
+DUNGEON PREFLIGHT PASS reliable cancellation model cycle 5
+DUNGEON PREFLIGHT PASS native room and gate cleared without duplicate cycle 5
+DUNGEON PREFLIGHT MEM cleared_5 { "rss": 0, "hwm": 0, "nodes": 47, "objects": 2044, "resources": 263, "rooms": 0, "gates": 0 }
+DUNGEON PREFLIGHT PASS valid Hall offer cycle 6
+DUNGEON PREFLIGHT PASS single real hidden room and source gate cycle 6
+DUNGEON PREFLIGHT PASS single actual native preparation ACK cycle 6
+DUNGEON PREFLIGHT MEM prepared_6 { "rss": 0, "hwm": 0, "nodes": 839, "objects": 3400, "resources": 269, "rooms": 1, "gates": 1 }
+DUNGEON PREFLIGHT PASS reliable cancellation model cycle 6
+DUNGEON PREFLIGHT PASS native room and gate cleared without duplicate cycle 6
+DUNGEON PREFLIGHT MEM cleared_6 { "rss": 0, "hwm": 0, "nodes": 47, "objects": 2044, "resources": 263, "rooms": 0, "gates": 0 }
+DUNGEON PREFLIGHT PASS valid Hall offer cycle 7
+DUNGEON PREFLIGHT PASS single real hidden room and source gate cycle 7
+DUNGEON PREFLIGHT PASS single actual native preparation ACK cycle 7
+DUNGEON PREFLIGHT MEM prepared_7 { "rss": 0, "hwm": 0, "nodes": 839, "objects": 3400, "resources": 269, "rooms": 1, "gates": 1 }
+DUNGEON PREFLIGHT PASS reliable cancellation model cycle 7
+DUNGEON PREFLIGHT PASS native room and gate cleared without duplicate cycle 7
+DUNGEON PREFLIGHT MEM cleared_7 { "rss": 0, "hwm": 0, "nodes": 47, "objects": 2044, "resources": 263, "rooms": 0, "gates": 0 }
+DUNGEON PREFLIGHT PASS valid Hall offer cycle 8
+DUNGEON PREFLIGHT PASS single real hidden room and source gate cycle 8
+DUNGEON PREFLIGHT PASS single actual native preparation ACK cycle 8
+DUNGEON PREFLIGHT MEM prepared_8 { "rss": 0, "hwm": 0, "nodes": 839, "objects": 3400, "resources": 269, "rooms": 1, "gates": 1 }
+DUNGEON PREFLIGHT PASS reliable cancellation model cycle 8
+DUNGEON PREFLIGHT PASS native room and gate cleared without duplicate cycle 8
+DUNGEON PREFLIGHT MEM cleared_8 { "rss": 0, "hwm": 0, "nodes": 47, "objects": 2044, "resources": 263, "rooms": 0, "gates": 0 }
+DUNGEON PREFLIGHT PASS valid Hall offer cycle 9
+DUNGEON PREFLIGHT PASS single real hidden room and source gate cycle 9
+DUNGEON PREFLIGHT PASS single actual native preparation ACK cycle 9
+DUNGEON PREFLIGHT MEM prepared_9 { "rss": 0, "hwm": 0, "nodes": 839, "objects": 3400, "resources": 269, "rooms": 1, "gates": 1 }
+DUNGEON PREFLIGHT PASS reliable cancellation model cycle 9
+DUNGEON PREFLIGHT PASS native room and gate cleared without duplicate cycle 9
+DUNGEON PREFLIGHT MEM cleared_9 { "rss": 0, "hwm": 0, "nodes": 47, "objects": 2044, "resources": 263, "rooms": 0, "gates": 0 }
+DUNGEON PREFLIGHT PASS valid Hall offer cycle 10
+DUNGEON PREFLIGHT PASS single real hidden room and source gate cycle 10
+DUNGEON PREFLIGHT PASS single actual native preparation ACK cycle 10
+DUNGEON PREFLIGHT MEM prepared_10 { "rss": 0, "hwm": 0, "nodes": 839, "objects": 3400, "resources": 269, "rooms": 1, "gates": 1 }
+DUNGEON PREFLIGHT PASS reliable cancellation model cycle 10
+DUNGEON PREFLIGHT PASS native room and gate cleared without duplicate cycle 10
+DUNGEON PREFLIGHT MEM cleared_10 { "rss": 0, "hwm": 0, "nodes": 47, "objects": 2044, "resources": 263, "rooms": 0, "gates": 0 }
+DUNGEON PREFLIGHT PASS valid Hall offer cycle 11
+DUNGEON PREFLIGHT PASS single real hidden room and source gate cycle 11
+DUNGEON PREFLIGHT PASS single actual native preparation ACK cycle 11
+DUNGEON PREFLIGHT MEM prepared_11 { "rss": 0, "hwm": 0, "nodes": 839, "objects": 3400, "resources": 269, "rooms": 1, "gates": 1 }
+DUNGEON PREFLIGHT PASS reliable cancellation model cycle 11
+DUNGEON PREFLIGHT PASS native room and gate cleared without duplicate cycle 11
+DUNGEON PREFLIGHT MEM cleared_11 { "rss": 0, "hwm": 0, "nodes": 47, "objects": 2044, "resources": 263, "rooms": 0, "gates": 0 }
+DUNGEON PREFLIGHT PASS valid Hall offer cycle 12
+DUNGEON PREFLIGHT PASS single real hidden room and source gate cycle 12
+DUNGEON PREFLIGHT PASS single actual native preparation ACK cycle 12
+DUNGEON PREFLIGHT MEM prepared_12 { "rss": 0, "hwm": 0, "nodes": 839, "objects": 3400, "resources": 269, "rooms": 1, "gates": 1 }
+DUNGEON PREFLIGHT PASS reliable cancellation model cycle 12
+DUNGEON PREFLIGHT PASS native room and gate cleared without duplicate cycle 12
+DUNGEON PREFLIGHT MEM cleared_12 { "rss": 0, "hwm": 0, "nodes": 47, "objects": 2044, "resources": 263, "rooms": 0, "gates": 0 }
+DUNGEON PREFLIGHT PASS repeat native preflight object/resource counts remain bounded after warmup
+DUNGEON PREFLIGHT PASS full native wire reset leaves zero ambient source/room roots
+DUNGEON PREFLIGHT MEM reset { "rss": 0, "hwm": 0, "nodes": 46, "objects": 2043, "resources": 263, "rooms": 0, "gates": 0 }
+DUNGEON PREFLIGHT RESULT 64/64

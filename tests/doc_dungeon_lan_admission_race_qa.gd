@@ -1,0 +1,87 @@
+extends SceneTree
+## Scoped real native catalog rooms and physical landing fixtures. The
+## actual production Runtime/Session/Controller await a real physics pair.
+## Only the mode flips during frame creation; no receipt or visitor is faked.
+## Full real ENet Main/Pet Hall travel lives in the companion world proof.
+const CATALOG:=preload("res://scripts/dungeons/dungeon_catalog.gd")
+class Host extends Node3D:
+	var guest:=false
+	var in_cutscene:=false
+	var level:Node3D
+	var players:Array=[]
+	var stiffles
+	var larry
+	var net
+	var world_stream_decision:Dictionary={"stream":false}
+	var world_stream_host:Node
+	func is_playing()->bool:return true
+	func all_pets()->Array:return []
+	func player(_slot:int):return null
+	func menu_for(_slot:int):return null
+var host:Host
+var runtime:Node
+var net:Node
+var switch_during_mount:=false
+var mount_count:=0
+var release_count:=0
+var pass_count:=0
+var fail_count:=0
+func _initialize()->void:run.call_deferred()
+func check(ok:bool,label:String)->bool:
+	pass_count+=int(ok);fail_count+=int(not ok)
+	print("DUNGEON LAN RACE ","PASS " if ok else "FAIL ",label)
+	return ok
+func floor_fixture(id:String)->Node3D:
+	var data:=CATALOG.approved_site(id)
+	var s:=Node3D.new();host.add_child(s);s.global_transform=data.surface_world_transform
+	var gate:=Marker3D.new();gate.name="Threshold";s.add_child(gate);gate.position=Vector3(0,.51000232,0)
+	var marker:=Marker3D.new();marker.name="ReturnPad";s.add_child(marker);marker.position=Vector3(0,.20,2.5)
+	var body:=StaticBody3D.new();body.collision_layer=1;body.collision_mask=0;s.add_child(body);body.position=marker.position-Vector3.UP*.25
+	var shape:=BoxShape3D.new();shape.size=Vector3(3.2,.5,2.0)
+	var col:=CollisionShape3D.new();col.shape=shape;body.add_child(col)
+	return s
+func frame(room:Node3D)->bool:
+	if switch_during_mount:net.mode=1
+	return is_instance_valid(room) and room.scene_file_path!=""
+
+func resident(phase:String,_actor:Variant,_at:Vector3)->bool:
+	if phase=="mount":mount_count+=1
+	elif phase=="unmount":release_count+=1
+	return true
+
+func view(_slot:int,_room:Node3D)->Dictionary:return {}
+
+func run()->void:
+	host=Host.new();host.name="Main";root.add_child(host)
+	host.level=Node3D.new();host.add_child(host.level)
+	net=load("res://scripts/net_coop.gd").new().setup(host);host.net=net
+	runtime=load("res://scripts/dungeons/dungeon_campaign_runtime.gd").install(host)
+	if not check(is_instance_valid(runtime),"actual production runtime and native session constructed"):quit(2);return
+	runtime.set_physics_process(false)
+	for id:String in CATALOG.IDS:check(runtime.network_ready(id),"ordinary local existing room remains supported: "+id)
+	net.mode=1
+	for id:String in CATALOG.IDS:check(runtime.network_ready(id)==(id=="hall_of_mirrors"),"resident host admits only proven Hall: "+id)
+	host.world_stream_decision.stream=true
+	check(not runtime.network_ready("hall_of_mirrors"),"streamed host fails closed")
+	host.world_stream_decision.stream=false
+	host.guest=true;check(not runtime.network_ready("hall_of_mirrors"),"guest cannot register host room");host.guest=false
+	var s:=floor_fixture("mountain_of_knives")
+	await physics_frame;await physics_frame
+	check(not await runtime.register_site("mountain_of_knives",s,host,frame,resident,view,false) and mount_count==0,"already-hosting unsupported mount never starts")
+	net.mode=0
+	switch_during_mount=true
+	check(not await runtime.register_site("mountain_of_knives",s,host,frame,resident,view,false),"real local-to-network mode flip during asynchronous native room creation rejects unsupported Knives")
+	check(net.mode==1 and mount_count==1 and release_count==1 and runtime.sites.is_empty() and not is_instance_valid(runtime.session.room_for("mountain_of_knives")),"post-await actual native session unmounted and residency released, no unsupported room retained")
+	switch_during_mount=false;net.mode=0
+	check(await runtime.register_site("mountain_of_knives",s,host,frame,resident,view,false),"same exact native Knives fixture still mounts offline")
+	check(runtime.unmount("mountain_of_knives"),"local Knives unmount preserves existing path")
+	var hall:=floor_fixture("hall_of_mirrors")
+	await physics_frame;await physics_frame;net.mode=1
+	check(await runtime.register_site("hall_of_mirrors",hall,host,frame,resident,view,false),"enabled Hall still registers under resident host policy")
+	check(runtime.unmount("hall_of_mirrors"),"enabled Hall actual native unmount")
+	var owner=load("res://scripts/dungeons/dungeon_surface_owner.gd").new()
+	owner.main=host;host.add_child(owner);owner.set_physics_process(false)
+	owner.gates["mountain_of_knives"]=s;owner._attempted_near["mountain_of_knives"]=true
+	check(owner._residency("unmount",null,s.global_position,"mountain_of_knives") and not owner.gates.has("mountain_of_knives") and not owner._attempted_near.has("mountain_of_knives"),"native owner releasing unsupported mounted gate permits ordinary local re-discovery")
+	print("DUNGEON LAN RACE RESULT ",pass_count,"/",pass_count+fail_count)
+	net.free();host.queue_free();await process_frame;quit(int(fail_count>0))

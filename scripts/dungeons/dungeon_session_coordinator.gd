@@ -172,6 +172,8 @@ func route_press(actor:CharacterBody3D,inp:Dictionary)->Dictionary:
 	if not _shared(target) and _owners.has(target) and int(_owners[target])!=slot:
 		return _consume(actor,inp,result,"Chamber occupied; wait for the other adventurer")
 	var row:Dictionary=_mounted[target]
+	if visit.is_empty() and sender>0 and _main.net.has_method("dungeon_entry_peer_ready") and not _main.net.dungeon_entry_peer_ready(slot,target):
+		return _consume(actor,inp,result,"Dungeon preparing; try the portal again")
 	if visit.is_empty() and _shared(target) and not controller.shared_admission_allowed(target,slot,actor):
 		return _consume(actor,inp,result,"That seat belonged to a different adventurer in this room")
 	if _seen_actor.get(slot,0)!=actor.get_instance_id():
@@ -313,6 +315,7 @@ func _combat_seat_ready(slot:int,actor:CharacterBody3D)->bool:
 	var visit:Dictionary=controller.visits.active_visit(slot)
 	var prep:Dictionary=_pending_handoff.get(slot,{})
 	if bool(prep.get("grouped",false)) and Engine.get_physics_frames()-int(prep.frame)<=3:return false
+	if seat!=null and seat.remote and is_instance_valid(_main.net) and _main.net.has_method("dungeon_combat_peer_ready") and not _main.net.dungeon_combat_peer_ready(slot,actor):return false
 	return seat!=null and seat.pet==actor and not seat.leaving and not visit.is_empty() and _actors.get(slot,0)==actor.get_instance_id() and _game.wallet_owner(actor)==slot
 
 ## Conservative default visibility: host admitted actor in active native

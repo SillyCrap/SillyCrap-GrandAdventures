@@ -11,6 +11,7 @@ const CAULDRON_THRESHOLD_Y:=.38250494003295898
 const DRAGON_SHELL:=preload("res://scripts/dungeons/dragon_highlake_recess.gd")
 const WEAVER_SHELL:=preload("res://scripts/dungeons/weaver_summit_recess.gd")
 const SMOKE:=preload("res://scripts/dungeons/hidden_gate_smoke_trail.gd")
+const PORTAL:=preload("res://scripts/dungeons/shadow_portal.gd")
 # Dedicated chamber masks must not overlap existing world or per-seat
 # lanes. Bee-lantis cliff lighting already owns logical layer 10 (bit9),
 # so Knives uses the previously unassigned visual bit7 instead. No
@@ -77,7 +78,7 @@ static func install(host:Node)->Node:
 
 func _physics_process(dt:float)->void:
 	if not POLICY.live_host(main) or _mounting or not deployment_allowed(main):return
-	if is_instance_valid(main.net) and main.net.mode!=0:return
+	if is_instance_valid(main.net) and main.net.mode!=0 and not main.net.dungeon_room_replication_ready():return
 	_watch+=dt
 	if _watch<.5:return
 	_watch=0.
@@ -85,6 +86,8 @@ func _physics_process(dt:float)->void:
 	var eligible:Array[String]=[HALL]
 	if not _streamed(main):eligible.append_array([KNIVES,CAULDRON,WEAVER,DRAGON])
 	for id in eligible:
+		if is_instance_valid(main.net) and main.net.mode!=0 and not main.net.dungeon_lan_room_enabled(id):
+			_attempted_near.erase(id);continue
 		var nearest:=INF
 		var at:Vector3=CATALOG.approved_site(id).surface_world_transform.origin
 		for actor in main.all_pets():
@@ -158,18 +161,27 @@ func _weaver_floor_ready(ground:Node3D,row:Dictionary)->bool:
 		if local!=Vector3.ZERO and (hit.position.y<20.95 or hit.position.y>21.71):return false
 	return true
 
-func _mount_weaver(row:Dictionary)->void:
-	if not _weaver_floor_ready(_weaver_source(),row):
+func _mount_weaver(row:Dictionary,replica:bool=false)->void:
+	# The host already proved the true physical floor; the same resident
+	# authored source identity is required here, but a guest's visual puppet
+	# may overlap its pad and cannot veto the host's native collision result.
+	var original:=_weaver_source()
+	if original==null or (not replica and not _weaver_floor_ready(original,row)):
 		_attempted_near.erase(WEAVER);return
 	var surface=WEAVER_SHELL.new();add_child(surface)
 	# Exact final native original source geometry, visible stone support,
 	# actual compact gate + source lower courses, no invented step.
 	if not surface.build(row.surface_world_transform.origin,Vector3(.487499,.913019,2.024994),PI,Vector2(1.55,1.45),.865312652587892,Vector3.ZERO,0.):surface.queue_free();return
 	surface.name="WeaverSummitHiddenGate";gates[WEAVER]=surface
-	await get_tree().physics_frame;await get_tree().physics_frame
-	var gate:Marker3D=surface.threshold;var ret:Marker3D=surface.return_pad;var landing:=POLICY.inspect_landing(ret)
-	if not POLICY.face_clear(gate,landing,row.aperture):_fail(WEAVER,"native source return or face blocked");return
-	if not await main.register_campaign_dungeon(WEAVER,surface,self,_prepare_room.bind(WEAVER),_residency.bind(WEAVER),_view_data.bind(WEAVER),true):_fail(WEAVER,"native chamber registration denied");return
+	if replica:surface.hide()
+	var gate:Marker3D=surface.threshold;var ret:Marker3D=surface.return_pad
+	if not replica:
+		await get_tree().physics_frame;await get_tree().physics_frame
+	var landing:=POLICY.inspect_landing(ret) if not replica else {}
+	if not replica and not POLICY.face_clear(gate,landing,row.aperture):_fail(WEAVER,"native source return or face blocked");return
+	if replica:
+		if not _finish_replica_surface(surface,gate,WEAVER,row.aperture):_fail(WEAVER,"guest surface visual invalid");return
+	elif not await main.register_campaign_dungeon(WEAVER,surface,self,_prepare_room.bind(WEAVER),_residency.bind(WEAVER),_view_data.bind(WEAVER),true):_fail(WEAVER,"native chamber registration denied");return
 	var smoke:=SMOKE.new();surface.add_child(smoke);smoke.global_position=gate.global_position;var anchors:=PackedVector3Array([Vector3.ZERO])
 	# Exact native original route, not a made-up route/map marker.
 	for at:Vector3 in [Vector3(25.,21.74018,-254.5),Vector3(28.,21.65323,-254.),Vector3(28.5,21.25162,-252.5),Vector3(28.,20.71912,-249.),Vector3(29.5,20.80745,-245.5),Vector3(32.5,21.01616,-242.)]:anchors.append(smoke.to_local(at))
@@ -209,36 +221,72 @@ func _dragon_floor_ready(ground:Node3D,row:Dictionary)->bool:
 		elif hit.position.y<168.05 or hit.position.y>168.66:return false
 	return initial_max-initial_min<1.2
 
-func _mount_dragon(row:Dictionary)->void:
-	if not _dragon_floor_ready(_dragon_source(),row):
+func _mount_dragon(row:Dictionary,replica:bool=false)->void:
+	var original:=_dragon_source()
+	if original==null or (not replica and not _dragon_floor_ready(original,row)):
 		_attempted_near.erase(DRAGON);return
 	var surface=DRAGON_SHELL.new();add_child(surface)
 	if not surface.build(row.surface_world_transform.origin,Vector3(0.,.4913,2.4),PI,Vector2(1.60,1.45),.95057,Vector3.ZERO,0.):surface.queue_free();return
 	surface.name="DragonHighLakeHiddenGate";gates[DRAGON]=surface
-	await get_tree().physics_frame;await get_tree().physics_frame
-	var gate:Marker3D=surface.threshold;var ret:Marker3D=surface.return_pad;var landing:=POLICY.inspect_landing(ret)
-	if not POLICY.face_clear(gate,landing,row.aperture):_fail(DRAGON,"native source return or face blocked");return
-	if not await main.register_campaign_dungeon(DRAGON,surface,self,_prepare_room.bind(DRAGON),_residency.bind(DRAGON),_view_data.bind(DRAGON),true):_fail(DRAGON,"native chamber registration denied");return
+	if replica:surface.hide()
+	var gate:Marker3D=surface.threshold;var ret:Marker3D=surface.return_pad
+	if not replica:
+		await get_tree().physics_frame;await get_tree().physics_frame
+	var landing:=POLICY.inspect_landing(ret) if not replica else {}
+	if not replica and not POLICY.face_clear(gate,landing,row.aperture):_fail(DRAGON,"native source return or face blocked");return
+	if replica:
+		if not _finish_replica_surface(surface,gate,DRAGON,row.aperture):_fail(DRAGON,"guest surface visual invalid");return
+	elif not await main.register_campaign_dungeon(DRAGON,surface,self,_prepare_room.bind(DRAGON),_residency.bind(DRAGON),_view_data.bind(DRAGON),true):_fail(DRAGON,"native chamber registration denied");return
 	var smoke:=SMOKE.new();surface.add_child(smoke);smoke.global_position=gate.global_position;var anchors:=PackedVector3Array([Vector3.ZERO])
 	# Genuine native source curve, subtle discovery trail, no map marker.
 	for at:Vector3 in [Vector3(110.25,168.4254,-860.9),Vector3(110.9,168.4949,-862.2),Vector3(112.2,168.9915,-863.175),Vector3(113.5,169.4763,-863.5),Vector3(115.125,169.6081,-862.525),Vector3(116.425,170.2938,-863.825),Vector3(117.725,170.5311,-865.125)]:anchors.append(smoke.to_local(at))
 	smoke.configure(anchors,3824,true)
 
-func mount_surveys(id:String=HALL)->void:
-	if not POLICY.live_host(main) or not deployment_allowed(main) or not is_instance_valid(main.level):return
-	if is_instance_valid(main.net) and main.net.mode!=0:return
+## A trusted host packet may request the same authentic gate scenery on a
+## resident guest. The replica never registers a campaign site nor owns
+## a physical transit; its colliders are disabled before publication.
+func mount_replica(id:String)->bool:
+	if not main.guest or _streamed(main) or not ROOM_MASKS.has(id):return false
+	if is_instance_valid(gates.get(id)):return true
+	await mount_surveys(id,true)
+	return is_instance_valid(gates.get(id)) and gates[id].has_meta("dungeon_lan_surface_replica")
+
+func remove_replica(id:String)->void:
+	var surface:Node3D=gates.get(id)
+	if is_instance_valid(surface) and surface.has_meta("dungeon_lan_surface_replica"):
+		gates.erase(id);surface.queue_free()
+
+func _finish_replica_surface(surface:Node3D,gate:Node3D,id:String,opening:Vector2)->bool:
+	if not main.guest or not is_instance_valid(surface) or not is_instance_valid(gate):return false
+	var field:=PORTAL.new()
+	if not field.configure(id,opening):field.free();return false
+	gate.add_child(field)
+	for collider:CollisionObject3D in surface.find_children("*","CollisionObject3D",true,false):
+		collider.collision_layer=0;collider.collision_mask=0
+	surface.set_meta("dungeon_lan_surface_replica",true)
+	surface.show()
+	return true
+
+func mount_surveys(id:String=HALL,replica:bool=false)->void:
+	if not is_instance_valid(main.level):return
+	if replica:
+		if not main.guest or not main.is_playing() or _streamed(main):return
+	else:
+		if not POLICY.live_host(main) or not deployment_allowed(main):return
+		if is_instance_valid(main.net) and main.net.mode!=0 and not main.net.dungeon_room_replication_ready():return
+	if is_instance_valid(main.net) and main.net.mode!=0 and not main.net.dungeon_lan_room_enabled(id):return
 	if not ROOM_MASKS.has(id) or (_streamed(main) and id!=HALL):return
 	var row:=CATALOG.approved_site(id)
 	if row.is_empty() or not _stream_surface_ready(row):
 		_attempted_near.erase(id);return
 	if id==WEAVER:
-		await _mount_weaver(row);return
+		await _mount_weaver(row,replica);return
 	if id==DRAGON:
-		await _mount_dragon(row);return
+		await _mount_dragon(row,replica);return
 	var cauldron_source:Node3D=null
 	if id==CAULDRON:
 		cauldron_source=_cauldron_source()
-		if not _cauldron_floor_ready(cauldron_source,row):
+		if cauldron_source==null or (not replica and not _cauldron_floor_ready(cauldron_source,row)):
 			_attempted_near.erase(id);return
 	var surface:=Node3D.new()
 	surface.name="HallOfMirrorsHiddenGate" if id==HALL else ("MountainOfKnivesHiddenGate" if id==KNIVES else "CauldronReincarnationHiddenGate")
@@ -267,16 +315,21 @@ func mount_surveys(id:String=HALL)->void:
 		_stone_step(surface,Vector3(0,second_height,3.55),Vector3(2.8,.60,.65))
 		if id==KNIVES:_stone_step(surface,Vector3(0,-.12,4.17),Vector3(2.8,.55,.65))
 	gates[id]=surface
+	if replica:surface.hide()
 	# World native static terrain and architectural collision are resident.
 	# Wait for actual physics queries before registering any entrance.
-	await get_tree().physics_frame
-	await get_tree().physics_frame
-	var landing:=POLICY.inspect_landing(ret)
-	if not POLICY.face_clear(gate,landing,row.aperture):
+	if not replica:
+		await get_tree().physics_frame
+		await get_tree().physics_frame
+	var landing:=POLICY.inspect_landing(ret) if not replica else {}
+	if not replica and not POLICY.face_clear(gate,landing,row.aperture):
 		_fail(id,"native surface return or face blocked");return
-	var approved:bool=await main.register_campaign_dungeon(id,surface,self,_prepare_room.bind(id),_residency.bind(id),_view_data.bind(id),true)
-	if not approved:
-		_fail(id,"native chamber registration denied");return
+	if replica:
+		if not _finish_replica_surface(surface,gate,id,row.aperture):_fail(id,"guest surface visual invalid");return
+	else:
+		var approved:bool=await main.register_campaign_dungeon(id,surface,self,_prepare_room.bind(id),_residency.bind(id),_view_data.bind(id),true)
+		if not approved:
+			_fail(id,"native chamber registration denied");return
 	var smoke:=SMOKE.new();surface.add_child(smoke)
 	smoke.global_position=gate.global_position
 	var anchors:=PackedVector3Array([Vector3.ZERO])
@@ -321,7 +374,7 @@ func _residency(phase:String,actor:Variant,point:Vector3,id:String)->bool:
 	if not is_instance_valid(surface) or not surface.is_inside_tree():return false
 	if phase=="unmount":
 		# Caller proved no pending or active visitor.
-		surface.queue_free();gates.erase(id);return true
+		surface.queue_free();gates.erase(id);_attempted_near.erase(id);return true
 	if id==CAULDRON and _cauldron_source()==null:return false
 	if id==WEAVER and _weaver_source()==null:return false
 	if id==DRAGON and _dragon_source()==null:return false

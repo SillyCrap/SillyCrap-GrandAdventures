@@ -44,12 +44,14 @@ func _setup(host:Node)->bool:
 
 func _make_encounter()->Node:return load("res://scripts/dungeons/dungeon_enemy_encounter.gd").new()
 
-func network_ready()->bool:
+func network_ready(id:String="")->bool:
 	if main.guest:return false
 	if not is_instance_valid(main.net) or main.net.mode==0:return true
-	# Current NetCoop has no production room state/guardian/guest scene
-	# replication. Loopback native review input proof is not that.
-	return main.net.has_method("dungeon_room_replication_ready") and main.net.dungeon_room_replication_ready()
+	# Resident LAN uses the authenticated production room bridge.
+	# A native mount can be awaiting physics while network mode changes:
+	# every specific campaign registration/entry must recheck its ID.
+	if not main.net.has_method("dungeon_room_replication_ready") or not main.net.dungeon_room_replication_ready():return false
+	return id.is_empty() or (main.net.has_method("dungeon_lan_room_enabled") and main.net.dungeon_lan_room_enabled(id))
 
 func attach_pet(pet:Node)->void:
 	if not is_instance_valid(pet):return
@@ -64,7 +66,7 @@ func attach_pet(pet:Node)->void:
 ## Residency callback takes (phase:String, actor or null, point:Vector3).
 ## Phases mount, enter, hold, exit, unmount. Returning false fails closed.
 func register_site(id:String,surface:Node3D,interior_parent:Node3D,frame_builder:Callable,residency:Callable,view_provider:Callable,shared:bool=false)->bool:
-	if not POLICY.live_host(main) or not network_ready() or sites.has(id) or not CATALOG.scene_ready(id) or not residency.is_valid() or not view_provider.is_valid():return false
+	if not POLICY.live_host(main) or not network_ready(id) or sites.has(id) or not CATALOG.scene_ready(id) or not residency.is_valid() or not view_provider.is_valid():return false
 	var row:=CATALOG.approved_site(id)
 	if not row.get("interior_bounds_local") is AABB:return false
 	var bounds:AABB=row.interior_bounds_local
@@ -72,7 +74,7 @@ func register_site(id:String,surface:Node3D,interior_parent:Node3D,frame_builder
 	if not is_instance_valid(surface) or not surface.is_inside_tree() or not bool(residency.call("mount",null,surface.global_position)):return false
 	if not await session.mount_from_catalog(id,surface,interior_parent,frame_builder):
 		residency.call("unmount",null,surface.global_position);return false
-	if not network_ready():
+	if not network_ready(id):
 		session.unmount_site(id);residency.call("unmount",null,surface.global_position);return false
 	var room:Node3D=session.room_for(id)
 	var entry:=room.get_node_or_null(NodePath(str(row.interior_entry_path))) as Node3D
@@ -161,7 +163,10 @@ func route_input(actor:CharacterBody3D,inp:Dictionary)->Dictionary:
 			text_="Recovered "+str(TOOLS.TOOLS[tool].name)+" • Return to Doc"
 		elif text_=="tool_already_acquired":text_="Technology already recovered"
 		# No character names or permanent handholding.
-		if not main.player(slot).remote and not text_.ends_with("_preview") and text_!="mirror_turned" and text_!="bell_rung":main._show_local_notice(main.player(slot),text_)
+		if not text_.ends_with("_preview") and text_!="mirror_turned" and text_!="bell_rung":
+			if main.player(slot).remote:
+				if is_instance_valid(main.net) and main.net.has_method("dungeon_notice"):main.net.dungeon_notice(slot,text_)
+			else:main._show_local_notice(main.player(slot),text_)
 	return result
 
 ## Needed by independent Game LB/H Jui action to avoid simultaneous B use.
@@ -220,7 +225,10 @@ func _transport(actor:CharacterBody3D,tx:Dictionary)->bool:
 	if row.is_empty() or row.site!=tx.site or row.dungeon!=tx.dungeon or not game.checkpoint_for(slot).is_equal_approx(tx.surface_checkpoint):return false
 	if direction!="hazard_recover" and (int(row.token)!=int(tx.token) or direction!=str(row.direction) or not row.target.floor.is_equal_approx(tx.target.floor)):return false
 	if direction not in ["enter","exit","hazard_recover"] or not tx.target.floor.is_finite():return false
-	if direction=="enter" and (not network_ready() or not _keep_surface(site,actor,"enter") or not _view_contract(slot,site)):return false
+	if direction=="enter":
+		if not network_ready(str(tx.dungeon)) or not _keep_surface(site,actor,"enter") or not _view_contract(slot,site):return false
+		var pl=main.player(slot)
+		if pl.remote and (not is_instance_valid(main.net) or not main.net.dungeon_entry_peer_ready(slot,str(tx.dungeon))):return false
 	if direction=="exit" and not _keep_surface(site,actor,"exit"):return false
 	if direction!="exit" and not site.bounds.has_point(site.room.to_local(tx.target.floor)):return false
 	# AFTER actual controller/policy native body fit / marker checks.
@@ -283,12 +291,13 @@ func _release_visual_layers(slot:int)->void:
 		var geo=instance_from_id(id)
 		if is_instance_valid(geo) and geo is GeometryInstance3D and geo.layers!=int(record[id]):geo.layers=int(record[id])
 
-func _apply_visual_layers(slot:int,pl,mask:int)->void:
+func _apply_visual_layers(slot:int,pl,mask:int,actor_only:bool=false)->void:
 	var camera:Camera3D=pl.cam.cam
 	var existing:Dictionary=_actor_masks.get(slot,{})
 	if not existing.is_empty() and existing.actor!=pl.pet:_release_visual_layers(slot)
-	if not _camera_masks.has(slot):_camera_masks[slot]={"cam":camera,"mask":camera.cull_mask}
-	if camera.cull_mask!=mask:camera.cull_mask=mask
+	if not actor_only:
+		if not _camera_masks.has(slot):_camera_masks[slot]={"cam":camera,"mask":camera.cull_mask}
+		if camera.cull_mask!=mask:camera.cull_mask=mask
 	if not _actor_masks.has(slot):_actor_masks[slot]={"actor":pl.pet,"geometry":{}}
 	if not pl.pet.has_meta("dungeon_visual_lease"):pl.pet.set_meta("dungeon_visual_lease",true)
 	var record:Dictionary=_actor_masks[slot].geometry
@@ -307,9 +316,16 @@ func _refresh_view(slot:int)->void:
 	var visit:Dictionary=session.controller.visits.active_visit(slot)
 	if pl==null or visit.is_empty() or not sites.has(str(visit.dungeon)):
 		session.release_view(slot);_release_visual_layers(slot);return
-	if pl.remote or session._needs_recovery.has(slot):
+	if session._needs_recovery.has(slot):
 		session.release_view(slot);_release_visual_layers(slot);return
 	var site:Dictionary=sites[str(visit.dungeon)]
+	if pl.remote:
+		# A host player's own camera must see actual LAN companions in the
+		# same private room, even though the remote seat has no local viewport.
+		session.release_view(slot)
+		var mask:int=int(preload("res://scripts/dungeons/dungeon_surface_owner.gd").ROOM_MASKS.get(str(visit.dungeon),0))
+		if mask>0:_apply_visual_layers(slot,pl,mask,true)
+		return
 	if not _view_contract(slot,site):
 		session.release_view(slot);_release_visual_layers(slot);session._recover(slot,pl.pet);return
 	var row:=_view_data(slot,site)
@@ -378,7 +394,7 @@ func _physics_process(_dt:float)->void:
 		departures.erase(slot)
 		if local and main.player(slot)!=null:main.leave(main.player(slot))
 	for slot in range(1,6):
-		if has_visit(slot) or session._views.has(slot):_refresh_view(slot)
+		if has_visit(slot) or session._views.has(slot) or _actor_masks.has(slot):_refresh_view(slot)
 
 func _exit_tree()->void:
 	for slot:int in _actor_masks.keys():_release_visual_layers(slot)

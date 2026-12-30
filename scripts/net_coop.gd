@@ -21,7 +21,7 @@ const UI_FEEDBACK := preload("res://scripts/ui_feedback.gd")
 # Private Jui inventory now includes dedicated tool states and Doc delivery.
 # Protocol14: new ordinary quest IDs in private accepted-job and compass allowlists.
 # Retains protocol13 canonical Niu Hu/Fengxi/Xianhe receipts; reject older versions before seat admission.
-const PROTO := 14
+const PROTO := 15 # authenticated resident dungeon lifecycle and actor-scope rows
 const PROTOCOL_AUTH_TIMEOUT := 5.0
 var _protocol_verified:Dictionary={}
 const MAX_GUESTS := 4
@@ -242,14 +242,71 @@ func _release_protocol_auth()->void:
 
 # ------------------------------------------------------------------ hosting
 
-## Native room/group loopback proofs do not replicate production guest
-## interior scene, guardian revisions, puzzle or room/view state yet.
-## Keep actual LAN dungeon admission disabled until genuine protocol
-## implementation supplies authenticated readiness.
-func dungeon_room_replication_ready()->bool:return false
+## Full resident host/guest only. This version has the actual fixed native
+## room codecs and reliable offer/visit lifecycle. The individual remote
+## seat must acknowledge the exact native room before its physical entry.
+const DUNGEON_WIRE:=preload("res://scripts/dungeons/dungeon_lan_replication.gd")
+var dungeon_wire=DUNGEON_WIRE.new()
+
+func dungeon_room_replication_ready()->bool:
+	return mode==Mode.HOST and DUNGEON_WIRE.resident(main)
+
+func dungeon_lan_room_enabled(id:String)->bool:
+	return DUNGEON_WIRE.enabled(id)
+
+func dungeon_entry_peer_ready(slot:int,id:String)->bool:
+	return dungeon_room_replication_ready() and dungeon_wire.entry_ready(self,slot,id)
+
+func dungeon_combat_peer_ready(slot:int,actor:Node)->bool:
+	return dungeon_room_replication_ready() and dungeon_wire.active_ready(self,slot,actor)
+
+@rpc("any_peer","reliable")
+func _dungeon_hello()->void:
+	dungeon_wire.host_hello(self,multiplayer.get_remote_sender_id())
+
+@rpc("any_peer","reliable")
+func _dungeon_ack(id:String,serial:int,token:int,revision:int)->void:
+	dungeon_wire.host_ack(self,multiplayer.get_remote_sender_id(),id,serial,token,revision)
+
+func _dungeon_authority()->bool:
+	return is_guest() and multiplayer.get_remote_sender_id()==1 and _protocol_verified.has(1)
+
+@rpc("authority","reliable")
+func _dungeon_surfaces(serial:int,ids:Array)->void:
+	if _dungeon_authority():dungeon_wire.receive_surfaces(self,serial,ids)
+
+@rpc("authority","reliable")
+func _dungeon_offer(id:String,serial:int)->void:
+	if _dungeon_authority():dungeon_wire.receive_offer(self,id,serial)
+
+@rpc("authority","reliable")
+func _dungeon_begin(id:String,serial:int,key:String,token:int,at:Vector3,packet:Dictionary)->void:
+	if _dungeon_authority():dungeon_wire.receive_begin(self,id,serial,key,token,at,packet)
+
+# Bounded native codec payload (max 8 KiB) uses reliable ENet fragmentation;
+# no oversized unreliable pose datagram, nor guest->host puzzle state.
+@rpc("authority","reliable")
+func _dungeon_state(serial:int,packet:Dictionary)->void:
+	if _dungeon_authority():dungeon_wire.receive_state(self,serial,packet)
+
+@rpc("authority","reliable")
+func _dungeon_end(serial:int,token:int,at:Vector3)->void:
+	if _dungeon_authority():dungeon_wire.receive_end(self,serial,token,at)
+
+func dungeon_notice(slot:int,line:String)->void:
+	if mode!=Mode.HOST or line.is_empty():return
+	for id:int in guests:
+		if int(guests[id].slot)==slot and _protocol_verified.has(id):
+			rpc_id(id,"_dungeon_note",line.left(160));return
+
+@rpc("authority","reliable")
+func _dungeon_note(line:String)->void:
+	if not _dungeon_authority() or line.is_empty() or line.length()>160:return
+	var pl=main.player(1)
+	if pl!=null:main._show_local_notice(pl,line)
 
 func host() -> bool:
-	if main.has_method("dungeon_prepare_network") and not main.dungeon_prepare_network():
+	if main.has_method("dungeon_prepare_network") and not main.dungeon_prepare_network(true):
 		status="Wait for preparation, or leave the dungeon or dimensional realm before starting LAN."
 		return false
 	if main.has_method("streamed_lan_guest") and main.streamed_lan_guest():return false
@@ -411,6 +468,7 @@ var _dungeon_departures:Dictionary={}
 var _dungeon_stop_pending:=false
 
 func _on_peer_gone(id: int) -> void:
+	dungeon_wire.host_drop(id)
 	_protocol_verified.erase(id)
 	if _pending_stream_guests.has(id):
 		main.cancel_stream_remote(id);_pending_stream_guests.erase(id)
@@ -453,7 +511,7 @@ func _input_from(mx: float, mz: float, hold: bool, held: bool, n_jumps: int, n_a
 	g.actions = maxi(n_actions, g.actions)
 	g.interactions = maxi(n_interactions, g.interactions)
 	g.signatures = maxi(n_signatures, g.signatures)
-	if blocked or pl.pet.has_meta("opening_lan_hold") or pl.pet.has_meta("mansion_entry_cinematic") or pl.pet.has_meta(&"two_spoons_custody") or (main.has_method("ferry_input_blocked") and main.ferry_input_blocked(g.slot)):
+	if blocked or (main.has_method("dungeon_has_visit") and main.dungeon_has_visit(g.slot) and not dungeon_combat_peer_ready(g.slot,pl.pet)) or pl.pet.has_meta("opening_lan_hold") or pl.pet.has_meta("mansion_entry_cinematic") or pl.pet.has_meta(&"two_spoons_custody") or (main.has_method("ferry_input_blocked") and main.ferry_input_blocked(g.slot)):
 		_clear_remote_input(pl)
 		return
 	var f := {"move": Vector3(mx, 0, mz).limit_length(1.0), "hold": hold, "action_held": held, "sprint": sprint}
@@ -551,6 +609,7 @@ func _lens_snapshot(id:int,pet:Pet)->Array:
 	return [event.id,event.push,event.origin,event.fatal,event.serial,age]
 
 func _send_snapshot() -> void:
+	dungeon_wire.host_sync(self)
 	var party := _online_party()
 	if _presence:
 		_presence.update_party(party,1)
@@ -560,10 +619,12 @@ func _send_snapshot() -> void:
 	var death_states:Dictionary={}
 	var powers:Dictionary={}
 	var injury_events:Dictionary={}
+	var actual_pets:Dictionary={}
 	for p in main.all_pets():
 		if not is_instance_valid(p):
 			continue
 		pets.append([p.char_name, p.global_position, p.model_root.rotation.y, p.cur_anim, p.visible, ""])
+		actual_pets[p.char_name]=p
 		powers[p.char_name]=p.power
 		injury_events[p.char_name]=p.network_injury_event() if p.has_method("network_injury_event") else [0,0,0.0]
 		if p.has_method("death_pose_packet"):
@@ -625,14 +686,16 @@ func _send_snapshot() -> void:
 		if not rows.is_empty():
 			rows[0].append(gold_director.network_rows_for(victim) if is_instance_valid(gold_director) else [])
 			rows[0].append(main.ferry_wire_offer(victim) if is_instance_valid(victim) and main.has_method("ferry_wire_offer") else [])
+		var hidden_private:Dictionary={}
 		for row in rows:
 			row.resize(15)
 			row[14]=injury_events.get(row[0],[0,0,0.0])
+			if dungeon_wire.wire_actor(self,slot,actual_pets.get(row[0]),row):hidden_private[row[0]]=true
 		rpc_id(id,"_snapshot", rows, [], main.weather.kind if main.weather else "snow", g.gold_for(slot) if g else 0, carts)
 		# Each short corpse packet stands alone; no oversized combined
 		# multi-seat player snapshot. Guest visual only, no RigidBody3D.
 		for death in deaths:
-			rpc_id(id,"_death_pose",death[0],death[1],snapshots,death[2])
+			if not hidden_private.has(death[0]):rpc_id(id,"_death_pose",death[0],death[1],snapshots,death[2])
 	# Ordinary snow fights share host authority; send their own small visual rows.
 	_sync_snow_enemies()
 	_sync_tarot_mansion()
@@ -650,7 +713,7 @@ func _send_snapshot() -> void:
 	# Queue every guest's essential state before lower-priority NPC packets.
 	for id in guests:
 		for say in speech:
-			rpc_id(id,"_pet_speech",snapshots,say[0],say[1])
+			if not dungeon_wire.private_to_other(self,int(guests[id].slot),actual_pets.get(say[0])):rpc_id(id,"_pet_speech",snapshots,say[0],say[1])
 		for batch in batches:
 			rpc_id(id,"_folk_snapshot",snapshots,batch[0],batch[1])
 	snapshots += 1
@@ -883,6 +946,8 @@ func _snapshot(pets: Array, _folk_unused: Array, weather: String, gold: int, car
 		main.ferry_receive_offer(pets[0][13])
 	var gone := _gone_pets(pets.map(func(e): return e[0]))
 	for e in pets:
+		var scope:Variant=e[15] if e.size()>15 else []
+		if e[0]==my_pet_name and not dungeon_wire.own_row_allowed(scope):continue
 		var p: Pet = by_name.get(e[0])
 		var spawned:=p==null
 		if spawned:
@@ -923,6 +988,7 @@ func _snapshot(pets: Array, _folk_unused: Array, weather: String, gold: int, car
 				if not p.death_active:p.model_root.scale=Vector3.ONE*p.power_scale
 				if not kind.is_empty() and p.char_name==my_pet_name and main.has_method("powered_up"):main.powered_up(p,kind)
 		p.visible = e[4]
+		dungeon_wire.actor_scope(p,scope)
 		p.set_meta(&"cosmetic_remote_id",guest_worn.get(p.who,""))
 		if e.size()>10 and e[10] is Array:
 			_receive_lens_event(p,e[10])
@@ -1150,6 +1216,7 @@ func stop() -> void:
 		main.dungeon_request_all_returns()
 		return
 	_dungeon_stop_pending=false
+	dungeon_wire.reset()
 	_dungeon_departures.clear()
 	_stream_prepare_extended=false
 	for id in _pending_stream_guests:main.cancel_stream_remote(id)
@@ -1260,6 +1327,8 @@ func _process(dt: float) -> void:
 			elif guests.is_empty() and _presence and _presence.visible:
 				_presence.update_party([],1)
 		Mode.CLIENT:
+			dungeon_wire.guest_tick(self)
+			dungeon_wire.guest_visual_tick(dt)
 			_sample_edges()
 			_try_tarot_reward()
 			_try_bubble_entry()
