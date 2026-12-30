@@ -29,7 +29,8 @@ func run() -> void:
 			if off > worst: worst = off; where = p
 		check(worst < 0.16, "%s has their feet on the ground (%.2f off at %s)" % [n.char_name, worst, where.snappedf(0.1)])
 	# the queue goes round
-	var one = folk.hands.filter(func(n): return n.ring == 0)[0]; var from: Vector3 = one.position; for i in 360: await physics_frame
+	var one = folk.hands.filter(func(n): return n.ring == 0)[0]; place(pet, one.position + Vector3(-9.0, 0.6, 0.0)); for i in 120: await physics_frame      # (nobody moves up while there's nobody near enough to see them)
+	var from: Vector3 = one.position; for i in 360: await physics_frame
 	check(from.distance_to(one.position) > 0.8, "the queue moves up (%.1f m)" % from.distance_to(one.position))
 	# prints, going up
 	var before := 0; var on := 0

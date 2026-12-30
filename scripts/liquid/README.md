@@ -7,6 +7,7 @@ add_child(Liquid.pool({"kind": "honey", "radius": 2.4, "at": Vector3(3, 0, 1)}))
 add_child(Liquid.pool({"kind": "water", "outline": points, "at": top}))            # filling a hollow you've made: "at" is the top of it
 add_child(Liquid.drips([Vector3(0, 3, 0)], 0.0, "honey"))                          # from each point down to that height
 add_child(Liquid.ooze(a, b, 1.2, Vector3.BACK, 0.0))                               # over the edge from a to b, in tongues up to 1.2 m, facing BACK, dripping to 0.0
+add_child(Liquid.eaves([a, b, c, d, e], street_y, 4))                             # over the edge of a roof from a to b, and down the tiles from e by d and c; a house does this itself: "honey_eaves" (buildings/README.md)
 add_child(Liquid.pour(Vector3(0, 3, 0), 0.4))                                      # a rope of honey, and the coils it lands in
 add_child(Liquid.blob(0.2))                                                        # a wobbling lump
 add_child(Liquid.spill([[Vector3(0, 0, 0), 0.4], [Vector3(1, 0, 0.3), 0.2]]))         # left lying on a floor: [where, how far across]. Only to look at, all in one draw

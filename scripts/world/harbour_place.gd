@@ -179,9 +179,7 @@ func _turtle() -> void:
 	var box := AABB(); var first := true
 	for m: MeshInstance3D in t.find_children("*", "MeshInstance3D", true, false): var b: AABB = m.transform * m.get_aabb(); box = b if first else box.merge(b); first = false
 	var s := 3.3 / maxf(box.size.x, box.size.z); t.scale = Vector3.ONE * s; t.position = Vector3(box.get_center().x * s, 0.56 + box.end.y * s, -box.get_center().z * s)
-	var stone := StandardMaterial3D.new(); stone.roughness = 0.95; stone.uv1_triplanar = true; stone.uv1_scale = Vector3.ONE * 0.8; stone.albedo_color = Color(0.66, 0.70, 0.70); var grain := load("res://scripts/mats.gd").painted("rock") as Texture2D; if grain: stone.albedo_texture = grain
-	for m: MeshInstance3D in t.find_children("*", "MeshInstance3D", true, false): m.material_override = stone; m.visibility_range_end = 160.0
-	for ap in t.find_children("*", "AnimationPlayer", true, false): ap.stop()
+	load("res://scripts/world/old_stone.gd").carve(t, 0.45, 0.4, 160.0)
 
 
 static func _plinth(s, r: RandomNumberGenerator, _look, p) -> void:

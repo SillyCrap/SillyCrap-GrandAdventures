@@ -363,6 +363,26 @@ static func hang(at: Vector3, long: float, fat: float, seed_ := 1) -> MeshInstan
 	st.generate_normals(); var m := MeshInstance3D.new(); m.name = "HoneyIcicle"; m.mesh = st.commit(); m.material_override = running(); m.position = at; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.visibility_range_end = 70.0; one(); return m
 
 
+## Honey coming off a roof: over the edge from way[0] to way[1], down the slope from way[4] by way[3] and way[2] (the middle of it). A thick lip, strings hanging off that, and the longest ones drip, down to [ground].
+static func eaves(way: Array, ground := INF, seed_ := 1) -> Node3D:
+	var r := RandomNumberGenerator.new(); r.seed = seed_; var a: Vector3 = way[0]; var b: Vector3 = way[1]; var long := a.distance_to(b); var along := (b - a) / maxf(long, 0.01); var out := along.cross(Vector3.UP).normalized(); var mid := (a + b) * 0.5
+	var node := ooze(a, b, 0.17, out, INF, seed_, 0.075); node.name = "HoneyEaves"; var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var ends := []; var x := r.randf_range(0.10, 0.22)
+	while x < long - 0.08:                                                          # the strings
+		var tall := 0.14 + 0.95 * pow(r.randf(), 2.0); var at := a + along * x + out * 0.045 + Vector3.DOWN * 0.03; st.append_from(hang(at, tall, r.randf_range(0.055, 0.10) * (0.8 + 0.4 * tall), seed_ + int(x * 90.0)).mesh, 0, Transform3D(Basis.IDENTITY, at))
+		if tall > 0.42: ends.append(at + Vector3.DOWN * (tall - 0.03))
+		x += r.randf_range(0.13, 0.42)
+	var m := MeshInstance3D.new(); m.name = "Strings"; m.mesh = st.commit(); m.material_override = running(); m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.visibility_range_end = 60.0; node.add_child(m)
+	var lite: bool = load("res://scripts/visual/how_fine.gd").lite
+	for q in node.get_children(): if lite and q is GeometryInstance3D: q.visibility_range_end = 36.0
+	for i in 0 if lite else maxi(1, roundi(long / 0.62)):                           # and what's on its way down the tiles
+		var off := along * ((i + r.randf_range(0.25, 0.75)) / maxi(1, roundi(long / 0.62)) - 0.5) * long * 0.92; var sway := along * r.randf_range(-0.10, 0.10); var top := r.randf_range(0.35, 1.0); var line := PackedVector3Array(); var outs := PackedVector3Array()
+		var pts := [mid.lerp(way[3], 0.0) + Vector3.UP * 0.03, way[2], way[3], way[4]]; var up: Vector3 = (pts[3] - pts[0]).cross(along).normalized(); if up.y < 0.0: up = -up
+		for k in 7: var u := (1.0 - k / 6.0) * top * 2.999; var n := int(u); line.append((pts[n] as Vector3).lerp(pts[n + 1], u - n) + off + sway * sin(k * 1.3) + up * 0.015); outs.append(up)
+		node.add_child(dribble(line, outs, r.randf_range(0.20, 0.42), seed_ + i))
+	if ground != INF and not ends.is_empty(): node.add_child(drips(ends, ground, "honey", seed_))
+	return node
+
+
 ## A lump of it: it wobbles and sags. [size] is its radius.
 static func blob(size: float) -> MeshInstance3D:
 	var m := MeshInstance3D.new(); var ball := SphereMesh.new(); ball.radius = size; ball.height = size * 2.0; ball.radial_segments = 20; ball.rings = 12; m.mesh = ball

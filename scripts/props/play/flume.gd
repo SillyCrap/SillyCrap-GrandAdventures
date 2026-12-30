@@ -89,11 +89,11 @@ func _physics_process(dt: float) -> void:
 		if not is_instance_valid(p) or not "velocity" in p: continue
 		var q: Vector3 = back * p.global_position; var i := 0; var best := INF; var from: int = maxi(_going[p][1] - 4, 0) if _going.has(p) else 0; var to: int = mini(_going[p][1] + 8, n) if _going.has(p) else n
 		for k in range(from, to + 1): var d := Vector2(line[k].x - q.x, line[k].z - q.z).length_squared(); if d < best: best = d; i = k
-		var side := _side(line, i); var off := side.dot(q - line[i]); var up := q.y - line[i].y; var on: bool = absf(off) < TOP and up > -0.4 and up < 0.5 and i > 1 and i < n and best < 1.4 and p.get("frozen") != true and p.get("fainted") != true
+		var side := _side(line, i); var off := side.dot(q - line[i]); var up := q.y - line[i].y; var on: bool = absf(off) < TOP and up > -0.4 and up < 0.5 and i > 1 and (i < n or (line[n] - line[n - 1]).normalized().dot(q - line[n]) < 0.55) and best < 1.4 and p.get("frozen") != true and p.get("fainted") != true
 		if not on:
 			if _going.has(p):
 				var fast: float = _going[p][0]; var far: int = _going[p][1]; _going.erase(p)
-				if far >= n - 3 and i >= n - 1: p.velocity = (line[n] - line[n - 1]).slide(Vector3.UP).normalized() * minf(fast, last) + Vector3.UP * 2.2; slid += 1; _noise(p, SYNTH.marimba(SYNTH.note(392.0, 5), 0.5), -8.0)
+				if far >= n - 3 and i >= n - 1: p.velocity = (line[n] - line[n - 1]).slide(Vector3.UP).normalized() * minf(fast, last) + Vector3.UP * 1.4; slid += 1; _noise(p, SYNTH.marimba(SYNTH.note(392.0, 5), 0.5), -8.0)
 			continue
 		var way := (line[mini(i + 1, n)] - line[maxi(i - 1, 0)]).normalized(); var v: float = _going[p][0] if _going.has(p) else maxf(1.2, way.dot(p.velocity))
 		if not _going.has(p): _noise(p, SYNTH.whistle(1100.0, 0.9), -13.0)

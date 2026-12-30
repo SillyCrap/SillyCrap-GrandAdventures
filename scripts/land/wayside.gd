@@ -118,7 +118,7 @@ static func _steps(land, root: Node3D, road: Dictionary, a: int, b: int) -> void
 	var line = road.line; var due := PackedFloat32Array([0.0])      # (how many steps it takes to get to each point: more to a metre where it's steep, so none's too high to step up)
 	for k in range(a, b): var on: float = line.run[k + 1] - line.run[k]; due.append(due[-1] + maxf(on / 0.66, absf(line.y[k + 1] - line.y[k]) / 0.27))
 	var n := maxi(1, ceili(due[-1])); var i := a; var r := RandomNumberGenerator.new(); r.seed = land.seed_ * 131 + a
-	var body := StaticBody3D.new(); body.name = "Steps"; body.add_to_group("wayside"); body.add_to_group("land"); body.set_meta("what", "Steps"); var from := Vector3(line.at[a].x, line.y[a], line.at[a].y); body.position = from; root.add_child(body); var box := BoxShape3D.new(); var wide: float = road.half * 1.76; box.size = Vector3(wide, 0.5, 0.86); var lots := [PackedFloat32Array(), PackedFloat32Array(), PackedFloat32Array()]; var last := -1
+	var body := StaticBody3D.new(); body.name = "Steps"; body.add_to_group("wayside"); body.add_to_group("land"); body.set_meta("what", "Steps"); var from := Vector3(line.at[a].x, line.y[a], line.at[a].y); body.position = from; root.add_child(body); var box := BoxShape3D.new(); var wide: float = float(road.order.beside.get("step", road.half * 1.76)) if road.order.get("beside") is Dictionary else road.half * 1.76; box.size = Vector3(wide, 0.5, 0.86); var lots := [PackedFloat32Array(), PackedFloat32Array(), PackedFloat32Array()]; var last := -1
 	for k in n + 1:
 		var s: float = due[-1] * k / n
 		while i < b and due[i + 1 - a] < s: i += 1

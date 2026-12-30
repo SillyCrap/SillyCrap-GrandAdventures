@@ -17,7 +17,7 @@ const SNOW := 0.36                    # (as deep as it lies on the level: works.
 ## The road up from Two Falls Camp, and the main street from gate to gate; the other streets; and how high each of them is.
 const ROAD := [Vector3(109.0, 32.3, -280.4), Vector3(119.0, 33.7, -284.4), Vector3(130.0, 35.4, -290.6), Vector3(140.0, 37.6, -299.0), Vector3(147.4, 40.0, -310.4), Vector3(150.4, 42.2, -322.0), Vector3(149.0, 43.7, -332.6), Vector3(141.6, 45.0, -338.2), Vector3(134.0, 46.0, -338.6), Vector3(128.0, 46.6, -338.0)]
 const PIRATES := [Vector3(149.0, 43.7, -332.6), Vector3(152.0, 45.5, -336.9), Vector3(156.0, 47.1, -337.0), Vector3(160.6, 47.1, -334.4)]      # (from there on it's planks: pirate_cat_docks.gd, SWITCHBACK)
-const MAIN := [Vector3(128.0, 46.6, -338.0), Vector3(118.0, 47.7, -336.8), Vector3(108.0, 48.6, -335.0), Vector3(98.0, 49.0, -335.0), Vector3(89.6, 49.0, -337.6), Vector3(80.0, 49.2, -342.0), Vector3(71.0, 49.7, -345.4), Vector3(63.0, 50.2, -346.0), Vector3(58.4, 50.4, -345.6), Vector3(41.6, 52.8, -344.4), Vector3(35.0, 53.6, -345.6),
+const MAIN := [Vector3(128.0, 46.6, -338.0), Vector3(118.0, 47.7, -336.8), Vector3(108.0, 48.6, -335.0), Vector3(98.0, 49.0, -335.0), Vector3(89.6, 49.0, -337.6), Vector3(80.0, 49.2, -340.9), Vector3(71.0, 49.7, -344.4), Vector3(63.0, 50.2, -346.0), Vector3(58.4, 50.4, -345.6), Vector3(41.6, 52.8, -344.4), Vector3(35.0, 53.6, -345.6),
 	Vector3(28.0, 54.4, -349.0), Vector3(21.0, 55.7, -354.4), Vector3(14.0, 57.4, -360.0), Vector3(8.0, 59.3, -364.6), Vector3(3.0, 61.0, -370.4), Vector3(0.6, 62.0, -377.0), Vector3(1.2, 62.5, -384.6), Vector3(-3.0, 63.2, -391.6), Vector3(-10.0, 64.4, -396.6), Vector3(-20.0, 66.0, -399.8), Vector3(-31.0, 67.2, -401.6), Vector3(-42.0, 67.6, -402.4), Vector3(-55.0, 67.2, -404.4)]
 const PAPER := [Vector3(94.0, 49.1, -351.0), Vector3(98.4, 50.0, -357.0), Vector3(103.4, 51.5, -362.0), Vector3(106.4, 53.0, -368.0), Vector3(103.4, 53.6, -374.0), Vector3(96.0, 53.6, -376.8), Vector3(86.0, 53.6, -376.2), Vector3(77.0, 53.5, -373.8), Vector3(70.4, 53.2, -369.0), Vector3(67.0, 52.2, -362.0), Vector3(66.0, 51.0, -354.6), Vector3(66.0, 50.1, -347.0)]
 const STEPS := [Vector3(98.6, 53.6, -378.0), Vector3(99.8, 54.6, -382.0), Vector3(97.8, 57.6, -387.4), Vector3(94.4, 60.7, -392.2), Vector3(92.2, 61.7, -396.6), Vector3(91.8, 61.8, -400.4)]
@@ -84,7 +84,7 @@ static func order() -> Dictionary:
 			{"add": "lake", "shore": POOL, "level": POOL_Y, "deep": 1.9, "ragged": 0.5, "shelf": 2.4, "lip": 4.0},
 			{"add": "river", "through": _flat(RIVER), "levels": RIVER.map(func(q): return [Vector2(q.x, q.z), q.y]), "wander": 0.0, "wide": 6.6, "deep": 1.0, "source": 0.8, "frozen": 0.12, "sheets": 0, "step": 0.5, "lip": 4.0, "walls": 11.0, "pool": 2.0},
 			_road(ROAD, 4.4, {"lamps": 10.0, "rail": false, "flags": 1, "shrines": 1, "cairns": 1, "banks": 1}), _road(PIRATES, 3.0, false),
-			_road(STEPS, 3.6, CUT.merged({"rail": false}, true), "stairs", 40.0), _road(BACK_STAIRS, 2.6, CUT, "stairs"), _road(TEMPLE_STAIRS, 5.0, CUT, "stairs"),
+			_road(STEPS, 2.4, CUT.merged({"rail": false, "step": 3.2}, true), "stairs", 40.0), _road(BACK_STAIRS, 2.6, CUT, "stairs"), _road(TEMPLE_STAIRS, 5.0, CUT, "stairs"),
 			_road(CHEEKS, 3.8, {"lamps": 9.0, "rail": false, "flags": 0, "shrines": 0, "cairns": 1, "banks": 1}),
 			{"add": "city streets"},
 		] + load("res://scripts/world/city_town.gd").yards()}
@@ -104,6 +104,8 @@ static func bare() -> Array:
 	for q in [[ROAD, 3.4], [MAIN, 5.4], [PAPER, 4.0], [SPRING, 3.6], [CLIFF, 3.0], [LANE, 3.6], [UPPER, 3.4], [BREW, 3.6], [STEPS, 2.4], [BACK_STAIRS, 2.4], [TEMPLE_STAIRS, 3.6], [CHEEKS, 2.6], [FOREST[0], 2.4], [FOREST[1], 2.4], [PIRATES, 2.4]]:
 		for i in q[0].size() - 1:
 			for k in 4: out.append([Vector2(q[0][i].x, q[0][i].z).lerp(Vector2(q[0][i + 1].x, q[0][i + 1].z), k / 4.0), q[1]])
+	for way in small_ways(): for q: Vector3 in way[0]: out.append([Vector2(q.x, q.z), way[1] * 3.4])
+	out.append([Vector2(62.0, -415.6), 5.0]); out.append([Vector2(78.0, -389.6), 6.5])
 	return out + load("res://scripts/world/city_town.gd").plots()
 
 
@@ -123,7 +125,7 @@ static func put_up() -> Node3D:
 
 
 ## What the file was made from: if this has changed since, it's out of date.
-static func made_of() -> String: return (FileAccess.get_file_as_string("res://scripts/world/city_land.gd") + str(bare()) + str(load("res://scripts/world/city_town.gd").yards())).md5_text()
+static func made_of() -> String: return (FileAccess.get_file_as_string("res://scripts/world/city_land.gd") + str(bare()) + str(small_ways()) + str(load("res://scripts/world/city_sights.gd").HIGH) + str(load("res://scripts/world/city_sights.gd").LIFT) + str(load("res://scripts/world/city_town.gd").yards())).md5_text()
 
 
 ## The streets, all in one go: level across, a little higher in the middle, and what's beside them is dug or filled to suit.
@@ -138,6 +140,44 @@ static func _streets(land_, _f: Dictionary) -> void:
 		if sum <= 0.0 or wet[k] > 0.9: continue
 		y /= sum; var t := maxf(near - 0.3, 0.0); road[k] = maxf(road[k], smoothstep(0.5, -0.5, near)); kept[k] = maxf(kept[k], smoothstep(1.4, 0.5, near)); if near < 0.0: green[k] = 0.0
 		g.h[k] = y + 0.06 * maxf(1.0 - on / half, 0.0) if t <= 0.0 else lerpf(clampf(g.h[k], y - 4.0 * t, y + 4.0 * t), g.h[k], smoothstep(0.8, 1.5, near))
+	# Barrel Alley, and the ways to the high bridge: narrow, swept, and level across
+	for way in small_ways():
+		var line: Array = way[0]; var half: float = way[1]; var about := _box(_flat(line)).grow(half + 2.5)
+		for k in g.h.size():
+			var p: Vector2 = g.spot(k); if not about.has_point(p): continue
+			var by := beside(line, p); var off: float = by.x - half; if off < 0.6: g.h[k] = lerpf(by.y, g.h[k], smoothstep(-0.1, 0.6, off))
+			kept[k] = maxf(kept[k], smoothstep(1.0, 0.0, off)); road[k] = maxf(road[k], smoothstep(0.4, -0.4, off))
+	# in front of the houses on the cliff there's no cliff, or nobody would see out; and nothing comes up through their fourth floor
+	for h in load("res://scripts/world/city_town.gd").HUNG:
+		var turn := deg_to_rad(h[2]); var side := Vector2(cos(turn), -sin(turn)); var out := Vector2(sin(turn), cos(turn))
+		for k in g.h.size():
+			var d: Vector2 = g.spot(k) - h[1]; if d.length_squared() > 200.0: continue
+			var x := absf(d.dot(side)); var z := d.dot(out)
+			if z > -0.9 and z < 9.0: g.h[k] = minf(g.h[k], 50.9 + maxf(x - 6.7, 0.0) * 4.0)
+			elif z > -3.9 and x < 5.5: g.h[k] = minf(g.h[k], 61.5)
+	# and under the high bridge there's air from the first plank on
+	var high: Array = load("res://scripts/world/city_sights.gd").HIGH; var from := Vector2(high[0].x, high[0].z); var over := (Vector2(high[1].x, high[1].z) - from).normalized()
+	for k in g.h.size():
+		var d: Vector2 = g.spot(k) - from; var along := d.dot(over); if along > 0.9 and along < 9.0 and absf(d.cross(over)) < 2.2: g.h[k] = minf(g.h[k], 61.0 - minf(along, 4.0) * 0.45)
+	# the water lift stands in a slot in the hill: level at the bottom, level at the top, and a wall between
+	var sights = load("res://scripts/world/city_sights.gd"); var lift: Vector3 = sights.LIFT; var upper: float = lift.y + sights.LIFT_UP
+	for k in g.h.size():
+		var d: Vector2 = g.spot(k) - Vector2(lift.x, lift.z); if d.x < -9.0 or d.x > 11.0 or d.y < -11.0 or d.y > 7.0: continue
+		var side := maxf(-3.7 - d.x, d.x - 5.0)
+		if d.y > -2.5: g.h[k] = lerpf(minf(g.h[k], lift.y - 0.28 + maxf(side, 0.0) * 5.0), g.h[k], smoothstep(3.6, 6.6, d.y)); kept[k] = maxf(kept[k], smoothstep(1.0, 0.0, side) * smoothstep(5.0, 3.0, d.y))
+		else: g.h[k] = lerpf(upper - 0.02, g.h[k], maxf(smoothstep(0.6, 4.0, side), smoothstep(-6.0, -10.0, d.y)))
+	# where the river comes out: deep between the bars, and the hill comes down over it as far as the arch
+	for k in g.h.size():
+		var p: Vector2 = g.spot(k); var x := absf(p.x - 62.0); if x > 9.0 or p.y > -410.0 or p.y < -424.0: continue
+		if x < 2.1 and p.y > -414.0: g.h[k] = minf(g.h[k], 59.5)
+		else: g.h[k] = lerpf(g.h[k], maxf(g.h[k], 64.9 - maxf(x - 3.0, 0.0) * 1.1), smoothstep(-413.5, -414.5, p.y) if x < 3.4 else smoothstep(-413.0, -416.5, p.y))
+
+
+## [[line, half as wide], ...]
+static func small_ways() -> Array:
+	var high: Array = load("res://scripts/world/city_sights.gd").TO_HIGH; var lift_: Array = load("res://scripts/world/city_sights.gd").TO_LIFT
+	return [[load("res://scripts/world/city_yard.gd").ALLEY, 1.6], [lift_[0], 1.0], [lift_[1], 1.2], [high[0], 1.2], [high[1] + [Vector3(42.0, 61.9, -378.0), Vector3(45.6, 61.9, -377.0)], 1.8]]
+
 
 
 static func ground_y(x: float, z: float) -> float: return land().height(x, z)

@@ -44,7 +44,7 @@ They know about each other. A river cuts its valley and always runs down. A road
 bridge over water and drops and a tunnel where the hill is in the way, and has snow banks and ruts. It never crosses itself: a stop it can
 only reach by doubling back is left out, and it says so. Beside it (`wayside.gd`) go lantern posts, a chain along the drop with ribbons and
 padlocks, prayer flags, a shrine, piled stones, a broken line of kerb stones (`"kerb": 0.5`, 0 for none), and steps where it is steep:
-`{"beside": {"lamps": 26.0, "shrines": 1}}`, or `false`. The steps are real blocks, climbed one by one (`step_up.gd`), never over 0.34 m. `"no_steps": [Rect2(...)]` keeps a stretch of bare ground (the snow creatures can only come up out of that).
+`{"beside": {"lamps": 26.0, "shrines": 1}}`, or `false`. The steps are real blocks, climbed one by one (`step_up.gd`), never over 0.34 m; `"step": 3.2` makes them that wide, whatever the road is under them. `"no_steps": [Rect2(...)]` keeps a stretch of bare ground (the snow creatures can only come up out of that).
 **Water has to get out.** Every hollow is either a lake that runs over somewhere, or it has a way down to the next river and in the end to the clouds. Ice above the snow line, running water below it.
 
 **Telling a river how high to be.** Left alone it finds its own way down. `"levels": [[Vector2(45, -6), 18.6], [Vector2(44, -5.7), 2.5], [Vector2(31, 1), -0.5]]`

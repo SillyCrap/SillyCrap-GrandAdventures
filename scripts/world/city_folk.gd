@@ -3,10 +3,11 @@ extends Node
 ## they do (docs/NAMES.md). The shops' names, and what's sold where, are still snow_city_locals.gd's: saved games go by them.
 ##
 ## Keepers behind their counters; people up and down the streets, in the way; the doorman of a club that's moved away; the lantern counter, who never gets to the end;
-## five monks on their way to the forest and back, and four sitting by the spring. When nobody's near they all sleep (_set_awake).
+## five monks on their way to the forest and back, and four sitting by the spring. The ones who are up to something are in city_life.gd. When nobody's near they all sleep (_set_awake).
 
 const LAND := preload("res://scripts/world/city_land.gd")
 const TOWN := preload("res://scripts/world/city_town.gd")
+const YARD := preload("res://scripts/world/city_yard.gd")
 const OLD := preload("res://scripts/snow_city_locals.gd")
 const RETAIL := preload("res://scripts/shop_site_registry.gd")
 const FOREST := preload("res://scripts/snow_city_plan.gd")
@@ -26,6 +27,17 @@ const KEEPERS := [
 	["Ginger", "Ginger Steam Tea", "ram", 1.10, "ram", 1.10, ["Ginger tea. It clears the nose, the head and the room.", "One cup and you'll see colours. Two and they'll see you.", "Honey's in the pot. Tea's in there somewhere too."]],
 	["Cocoa", "Amber Hot Chocolate", "ralph", 0.90, "ralph", 1.0, ["Hot chocolate. Drink it or wear it. I've no opinion.", "What are YOU looking at. ...Oh. A customer. What are you looking at, SIR.", "It's amber because of the honey. It's lumpy because of me."]],
 	["Pies", "Lucky Pie Cart", "rat", 0.96, "rat", 0.90, ["Lucky pies! One in twelve's got a coin in it. One in twelve's got the coin I lost.", "There was a cart. It went down the hill. It was a very lucky cart. For the hill.", "Bite down slowly. Trust me."]],
+]
+## The shops that lost their houses when the city moved, in Barrel Alley: [stall (city_yard.gd), whose, who, how tall, voice, pitch, what they say]
+const ALLEY := [
+	["Mooncake", "Mooncake Bakery", "chick", 0.58, "chick", 1.06, ["We had a shop. It had a door. I miss the door.", "Mooncakes! Round as the moon, heavy as the moon. Lift with your knees."]],
+	["Finch", "Snow Finch Apothecary", "ralph", 0.92, "ralph", 0.94, ["Something for the nerves? Something for the opposite of nerves?", "It's medicinal. Everything's medicinal if you frown while you do it."]],
+	["Rice", "Honey Rice Kitchen", "badger", 1.06, "gomez", 1.08, ["Rice in honey. Honey in rice. I've written a book about it. It's short.", "Sit down. ...There's nowhere to sit. Stand down."]],
+	["Cedar", "Red Cedar Gifts", "ram", 1.12, "ram", 1.02, ["Souvenirs. That one says THREE LANTERN CITY. That one says THREE LANTERN CITTY. That one's cheaper.", "Buy your friend something. He's looking at it. He's licking it. He's bought it."]],
+	["Mugs", "Mountain Mugs", "gomez", 1.22, "gomez", 0.94, ["Mugs. They're for the fountain. One mug, one cup. Bigger mug, bigger cup. You follow.", "The handle's on the left. If you're left-handed, turn round."]],
+	["Wraps", "Tea & Trail Wraps", "rat", 0.94, "rat", 1.02, ["It's a wrap. It's what's left, in what's left. Lovely.", "Take one up the mountain. Take one down the mountain. Nobody's ever taken one along the mountain."]],
+	["Nuts", "Heavenly Candied Nuts", "ratkid", 0.70, "rat", 1.22, ["Nuts! Candied! Don't bite, SUCK. My uncle bit.", "Go on, ask me what sort of nuts. Everybody does. They all think they're the first."]],
+	["Warming", "Lucky Warming House", "yak", 1.60, "ram", 0.70, ["It's a house. It's just got no walls. Or roof. It's a warm idea.", "Come in and get warm. You're in. That's it. That's the service."]],
 ]
 ## What you hear in the streets: [who's about there, their beat, what they say]
 const WORDS := {
@@ -54,12 +66,15 @@ func build(folk: Node, city: Node, terrain: Node) -> Node:
 		if sells: n.routine = [[at, "sell", 25.0, face, "market_map"]]
 		else: n.set_meta("retail_scenic", true)
 		vendors.append(n); city.vendor_spots.append([k[1], at, rad_to_deg(face)])
+	for k in ALLEY:
+		if not city.made.has("Stall_" + k[0]): continue
+		var where: Array = YARD.seller(k[0]); var n = _add(folk, null, k[1] + " Keeper", k[2], k[3], where[0], k[4], k[5], where[1], k[6]); n.set_meta("retail_scenic", true); vendors.append(n); city.vendor_spots.append([k[1], where[0], rad_to_deg(where[1])])
 	var door: Node3D = city.made.get("BootsPants")
 	if door != null: _add(folk, Doorman.new(), "The Doorman", "yak", 1.72, door.global_transform * (door.get_meta("sockets").door + Vector3(0.0, 0.02, 0.62)), "ram", 0.56, door.rotation.y, Doorman.SAYS)
 	var guild: Node3D = city.made.get("Guild")
 	if guild != null: _add(folk, Counter.new(), "The Lantern Counter", "walter", 0.82, _on(107.4, -409.0), "walter", 0.94, 2.5, [])
 	# up and down the streets
-	var beats := {"Market": _way(LAND.MAIN.slice(1, 7)) + [_on(76.4, -349.2), _on(83.0, -350.6), _on(93.4, -349.4), _on(94.6, -342.0)], "Artisan": _way(LAND.PAPER.slice(1, 9)), "Temple": _way(LAND.LANE) + _way(LAND.UPPER.slice(1)), "Heights": _way(LAND.SPRING.slice(1, 5)),
+	var beats := {"Market": _way(LAND.MAIN.slice(1, 7)) + [_on(74.0, -350.6), _on(83.4, -350.8), _on(93.4, -349.4), _on(94.6, -342.0)], "Artisan": _way(LAND.PAPER.slice(1, 9)), "Temple": _way(LAND.LANE) + _way(LAND.UPPER.slice(1)), "Heights": _way(LAND.SPRING.slice(1, 5)),
 		"Bridge": _way(LAND.MAIN.slice(5, 8)) + _over() + _way(LAND.MAIN.slice(10, 15))}
 	var i := 0
 	for street: String in beats:
@@ -84,6 +99,7 @@ func build(folk: Node, city: Node, terrain: Node) -> Node:
 	for j in city.meditation_spots.size():
 		var at: Vector3 = city.meditation_spots[j]; var away := atan2(61.0 - at.x, -408.0 - at.z)
 		var n = _add(folk, Sitter.new(), ["Brother Cedar", "Brother Frost", "Sister Willow", "Novice Plum"][j], "goat" if j % 2 == 0 else "llama", 1.06 if j % 2 == 0 else 1.38, at, "ram", 0.86 + j * 0.08, away, []); n.extra["quiet_meditation"] = true; meditators.append(n)
+	load("res://scripts/world/city_life.gd").build(folk, city, _add)
 	_set_awake(false); return self
 
 

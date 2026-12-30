@@ -18,6 +18,7 @@ var open := true                     # out in the weather: snow lies on it, moss
 var floor_y := 0.0                   # the storey being built: its floor, and how tall (dirt gathers at the foot of a wall,
 var storey := 3.0                    # and the eaves shade the top of it)
 var cover := "snow"                 # what lies about here: "snow", or "ash"
+var honeyed := 0.0                   # how much honey comes over the eaves (0..1)
 var roofing := "grey"                # what's on the roof (building_maker.gd, tiles)
 var lamps := []       # where a light belongs
 var solids: Array = []               # what you bump into: [Transform3D, size]

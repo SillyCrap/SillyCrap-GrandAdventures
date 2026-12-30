@@ -8,11 +8,11 @@ const LAND := preload("res://scripts/world/city_land.gd")
 const TOWN := preload("res://scripts/world/city_town.gd")
 const MAKER := preload("res://scripts/buildings/building_maker.gd")
 const FLUME := preload("res://scripts/props/play/flume.gd")
-const PLACE := "ridge"
+const PLACE := TOWN.PLACE
 const SWEPT := {"snow": 0.12}
 
 ## The flume's floor, from the vat down to over the fountain: off the edge of the cliff, over the river north of the stone bridge, over the foot of Paper Street, past the bell shop.
-const RUN := [Vector3(31.4, 62.92, -364.0), Vector3(31.8, 61.95, -359.8), Vector3(35.0, 60.7, -355.2), Vector3(41.4, 59.3, -352.2), Vector3(50.0, 57.7, -350.8), Vector3(59.0, 55.9, -350.0), Vector3(66.0, 54.3, -349.6), Vector3(71.8, 52.9, -348.9), Vector3(75.4, 51.75, -348.1)]
+const RUN := [Vector3(31.4, 62.92, -364.0), Vector3(31.8, 61.95, -359.8), Vector3(35.0, 60.7, -355.2), Vector3(41.4, 59.3, -352.2), Vector3(50.0, 57.7, -350.8), Vector3(59.0, 55.9, -350.0), Vector3(66.0, 54.3, -349.6), Vector3(72.4, 52.8, -348.5), Vector3(76.3, 51.75, -346.7)]
 const DECK := Vector3(31.4, 62.84, -365.9)        # the middle of what you get in from
 const POOL := 2.5                                 # the fountain: its corners, inside
 
@@ -103,13 +103,11 @@ static func _fountain(parent: Node3D, ground: Callable) -> Node3D:
 	var foot := _own(n, "brew fountain's turtle's foot", _plinth, behind * 3.66, atan2(-behind.x, -behind.z), "OldTurtle", SWEPT); var t := (load("res://assets/models/props/turtle.glb") as PackedScene).instantiate() as Node3D; foot.add_child(t); t.rotation = Vector3(0, 0, PI)
 	var box := AABB(); var first := true; for m: MeshInstance3D in t.find_children("*", "MeshInstance3D", true, false): var b: AABB = m.transform * m.get_aabb(); box = b if first else box.merge(b); first = false
 	var k := 2.2 / maxf(box.size.x, box.size.z); t.scale = Vector3.ONE * k; t.position = Vector3(box.get_center().x * k, 0.72 + box.end.y * k, -box.get_center().z * k)
-	var stone := StandardMaterial3D.new(); stone.roughness = 0.95; stone.uv1_triplanar = true; stone.uv1_scale = Vector3.ONE * 0.8; stone.albedo_color = Color(0.98, 1.04, 1.02); var grain := load("res://scripts/mats.gd").painted("rock") as Texture2D; if grain: stone.albedo_texture = grain
-	for m: MeshInstance3D in t.find_children("*", "MeshInstance3D", true, false): m.material_override = stone; m.visibility_range_end = 120.0
-	for ap in t.find_children("*", "AnimationPlayer", true, false): ap.stop()
+	load("res://scripts/world/old_stone.gd").carve(t, 0.18)
 	n.add_child(L.pour(behind * 2.30 + Vector3.UP * 1.02, 0.41, 0.05))
 	var taps := []; for i in 6: if i != 2: var a := TAU * i / 6.0; taps.append(Vector3(sin(a), 0, cos(a)) * 2.83 + Vector3.UP * 0.36)
 	n.add_child(L.drips(taps, 0.24, "honey")); n.add_child(L.spill([[Vector3(-2.2, 0.03, 2.6), 0.42], [Vector3(-1.5, 0.03, 3.2), 0.22], [Vector3(-2.9, 0.03, 2.0), 0.18], [Vector3(1.1, 0.03, 3.3), 0.26]], 4))
-	_says(n, "FREE HONEY BREW\nONE CUP EACH\n(WE ARE COUNTING)\n(WE HAVE LOST COUNT)", Vector3(-3.35, 1.36, 2.30), -0.9, 0.00176); return n
+	_says(n, "FREE HONEY BREW\nONE CUP EACH\n(WE ARE COUNTING)\n(WE HAVE LOST COUNT)", Vector3(4.3, 1.36, -2.6), 1.2, 0.00158); return n
 
 
 ## Six corners, one of them to the north: [r] metres out.
@@ -120,7 +118,7 @@ static func _six(r: float) -> PackedVector2Array:
 
 static func _basin(s, r: RandomNumberGenerator, _look, _p) -> void:
 	s.ring(_six(3.62), _six(2.95), -0.45, 0.20, "quoin", true); s.ring(_six(3.70), _six(3.50), -0.45, 0.10, "stone")
-	s.ring(_six(3.02), _six(2.62), 0.0, 0.40, "stone", true); s.ring(_six(3.10), _six(POOL), 0.40, 0.52, "quoin", true); s.slab(_six(2.7), -0.3, 0.17, "stone", PackedVector2Array(), true)
+	s.ring(_six(3.02), _six(2.62), 0.0, 0.40, "stone", true); s.ring(_six(3.10), _six(POOL), 0.40, 0.52, "quoin", true); s.slab(_six(2.7), -0.3, 0.21, "stone", PackedVector2Array(), true)
 	for i in 6:
 		var a := TAU * i / 6.0; var out := Vector3(sin(a), 0, cos(a)); var side := Vector3(cos(a), 0, -sin(a)); var c := TAU * (i + 0.5) / 6.0; var corner := Vector3(sin(c), 0, cos(c))
 		s.another(); s.stand(Vector3(0.46, 0.74, 0.46), corner * 2.92 - Vector3.UP * 0.05, "quoin"); s.solid(Vector3(0.46, 0.74, 0.46), corner * 2.92 + Vector3.UP * 0.32); s.turned(PackedVector2Array([Vector2(0.16, 0.0), Vector2(0.20, 0.10), Vector2(0.15, 0.24), Vector2(0.05, 0.32), Vector2(0.0, 0.33)]), corner * 2.92 + Vector3.UP * 0.69, "stone", 12)
@@ -131,7 +129,7 @@ static func _basin(s, r: RandomNumberGenerator, _look, _p) -> void:
 		s.tube(PackedVector3Array([Vector3(0.09, 0.42, 0.03), Vector3(0.15, 0.30, 0.05), cup + Vector3(-0.06, 0.08, 0)]), 0.010, "dark", 5)
 		s.at = Transform3D.IDENTITY
 	# the notice
-	var at := Transform3D(Basis(Vector3.UP, -0.9), Vector3(-3.35, 0.0, 2.30)); s.at = at; s.another()
+	var at := Transform3D(Basis(Vector3.UP, 1.2), Vector3(4.3, 0.0, -2.6)); s.at = at; s.another()
 	for x: float in [-0.62, 0.62]: s.post(Vector3(x, -0.3, -0.06), 2.12, 0.05, "wood", 8); s.solid(Vector3(0.14, 1.8, 0.14), Vector3(x, 0.9, -0.06))
 	s.box(Vector3(1.42, 0.86, 0.05), Vector3(0, 1.36, -0.05), "sign"); for e: float in [-1.0, 1.0]: s.box(Vector3(1.52, 0.055, 0.08), Vector3(0, 1.36 + e * 0.45, -0.05), "gold")
 	s.at = Transform3D.IDENTITY

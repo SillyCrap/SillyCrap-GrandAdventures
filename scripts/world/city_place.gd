@@ -1,6 +1,7 @@
 extends Node3D
 ## Three Lantern City (docs/WORLD_ROUTE.md, stop 7; docs/three-lantern-city.md): puts it all into the game, and answers for it.
-## What's where: city_land.gd (the ground and the river), city_town.gd (the houses, the streets, the walls and the bridges), city_folk.gd (who lives there).
+## What's where: city_land.gd (the ground and the river), city_town.gd (the houses, the streets, the walls and the bridges), city_yard.gd (Barrel Alley, and what hangs over the streets),
+## city_brewery.gd (the flume and the fountain), city_sights.gd (the spring with its three lanterns, the high bridge), city_folk.gd (who lives there), city_life.gd (what they get up to).
 ##
 ## The ground's always there. The houses go up when somebody comes near (LEAD), one a frame, the ones that hold you up (streets, bridges, walls) first and then the nearest;
 ## until then you see them all from far off as one light thing (city_town.gd, FAR). high_mountain.gd puts this up; the land's set into it: tools/land/open_mountain.gd.
@@ -9,6 +10,7 @@ extends Node3D
 
 const LAND := preload("res://scripts/world/city_land.gd")
 const TOWN := preload("res://scripts/world/city_town.gd")
+const DRESSING := ["res://scripts/world/city_yard.gd", "res://scripts/world/city_brewery.gd", "res://scripts/world/city_sights.gd"]      # what goes on, over and between the houses, once they stand
 const SITE := "three_lantern_city"
 const HERE := Rect2(-92, -492, 252, 182)       # the town and the forest over it
 const ARRIVAL := Vector2(121.0, -337.2)        # just inside the East Gate
@@ -53,6 +55,7 @@ func build(_level, whole := true) -> Node3D:
 	name = "ThreeLanternCity"
 	if whole: land = LAND.put_up(); add_child(land)
 	for q in TOWN.steps(self, LAND.ground_y, made): q[1].call()
+	for path in DRESSING: for q in load(path).steps(self, LAND.ground_y, made): q[1].call()
 	return self
 
 
@@ -95,6 +98,7 @@ func _steps() -> Array:
 	for h in TOWN.HOUSES + TOWN.BIG + TOWN.HUNG: spots[h[0]] = h[1]
 	for q in TOWN.steps(self, LAND.ground_y, made): out.append([q[0], q[1], spots.get(q[0])])
 	out.append(["Forest", _forest, Vector2(-45.0, -440.0)])
+	for path in DRESSING: for q in load(path).steps(self, LAND.ground_y, made): out.append([q[0], q[1], Vector2(1.0e5, 1.0e5)])      # (last, and in this order)
 	return out
 
 

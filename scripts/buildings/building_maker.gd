@@ -43,6 +43,7 @@ const PLACES := preload("res://scripts/buildings/places.gd")          # (what th
 ##   sky: how much daylight gets to it, 0..1 (1; a house in a cave wants about 0.1, or it looks as if it stood outside)
 ##   snow: 0..1      age: 0 new .. 1 falling to bits (dirt, cracks, chipped paint)      lit: how many windows are lit, 0..1      rich: gilding       walk_in: rooms inside, with stairs between the floors
 ##   fits: how tall somebody you want to be able to get about in it, metres (2.25 does everyone who goes indoors, up to Casey in a hat; 2.6 for the yak)
+##   honey_eaves: 0..1, how much honey comes over the edges of the roof (a brewery; a honey shop that's done well)
 ##   trade: "honey" "booze" "magazines" "tea" "noodles" "hats" "boots" "hay" "weed" "general" (what a shop sells: goods.gd)      name: over the door
 ##   green: how many windows have something growing on the ledge, 0..1
 ##   colours: {"wall": Color, "post": Color, "trim": Color, "trim2": Color, "door": Color, "cloth": Color}
@@ -301,7 +302,7 @@ static func _wings(p: Dictionary) -> Array:
 static func plot(p: Dictionary) -> Rect2:
 	var m := _spans(p); var out := Rect2(-m.w * 0.5 - 0.45, -m.d * 0.5 - 0.45, m.w + 0.9, m.d + 0.9)
 	if p.balcony and p.storeys > 1:                                     # (room for the balconies to clear next door's)
-		out = out.grow_individual(maxf(0.0, DECK - m.w * p.shrink * 0.5 - 0.3), 0, maxf(0.0, DECK - m.w * p.shrink * 0.5 - 0.3), 0)
+		out = out.grow_individual(maxf(0.0, _deck(p) - m.w * p.shrink * 0.5 - 0.3), 0, maxf(0.0, _deck(p) - m.w * p.shrink * 0.5 - 0.3), 0)
 	for q in _wings(p):
 		var n := _spans(q[1]); var turned: bool = absf(q[0].basis.x.x) < 0.5
 		var size := Vector2(n.d if turned else n.w, n.w if turned else n.d) + Vector2(0.9, 0.9)
@@ -337,7 +338,7 @@ static func _lines(total: float, n: int, wide_middle: bool) -> PackedFloat32Arra
 static func _put_together(p: Dictionary, far: bool, watch = null, chosen := []):
 	var s = SHAPE.new()
 	s.low = far; s.watch = watch; s.chosen = chosen
-	s.snow = p.snow; s.cover = p.cover; s.roofing = p.tiles; s.lumps.seed = p.seed * 7 + 3; s.lumps.frequency = 0.42; s.lumps.fractal_octaves = 2
+	s.snow = p.snow; s.honeyed = p.get("honey_eaves", 0.0); s.cover = p.cover; s.roofing = p.tiles; s.lumps.seed = p.seed * 7 + 3; s.lumps.frequency = 0.42; s.lumps.fractal_octaves = 2
 	s.spare.seed = hash("trimmings %d" % p.seed)
 	var r := RandomNumberGenerator.new(); r.seed = hash("pieces %d %s" % [p.seed, p.style])
 	var got := {}                                                  # one choice for the whole building, where it should match
@@ -412,7 +413,7 @@ static func _claim(s, p: Dictionary, got: Dictionary) -> void:
 			if k == 0 and p.porch > 0.0: spots.append(Vector2(xs[0], f.d * 0.5 - p.porch)); spots.append(Vector2(xs[-1], f.d * 0.5 - p.porch))
 		for q in spots: s.take(AABB(Vector3(q.x - stout, f.y, q.y - stout), tall), "post")
 		if k + 1 < floors.size() and p.balcony and got.rail and f.nw > 2.5:
-			var hw: float = f.nw * 0.5 + DECK - 0.1; var hd: float = f.nd * 0.5 + DECK - 0.1; var y: float = f.next
+			var hw: float = f.nw * 0.5 + _deck(p) - 0.1; var hd: float = f.nd * 0.5 + _deck(p) - 0.1; var y: float = f.next
 			for e in [-1.0, 1.0]:
 				s.take(AABB(Vector3(-hw, y, e * hd - 0.06), Vector3(hw * 2.0, 0.9, 0.12)), "rail"); s.take(AABB(Vector3(e * hw - 0.06, y, -hd), Vector3(0.12, 0.9, hd * 2.0)), "rail")
 
@@ -745,7 +746,12 @@ static func _one(s, p: Dictionary, got: Dictionary, r: RandomNumberGenerator) ->
 				if p.cliff > 0.0:
 					if p.porch > 0.0: s.box(Vector3(w, f.up + f.rim + 0.1, p.porch + 0.1), Vector3(0, y + (f.up - f.rim) * 0.5, d * 0.5 - p.porch * 0.5), "masonry")
 					if not p.through: ROCK.gallery(s, got.rail, w - 0.1, d * 0.5 + 0.08, f.next, r, look)
-			else: _skirt(s, p, got, w, d, nw, nd, y, f.up, p.eaves + (0.5 if deck else 0.0))
+			elif deck and p.get("bare_decks", []).has(k + 1):           # no roof under this balcony (somebody walks on to it from the hill behind): a band of wood, and struts
+				s.ring(_outline(w + 0.24, d + 0.24), _outline(w - 0.3, d - 0.3), y, f.next - 0.14, "bark"); var out_ := Vector2(nw * 0.5 + _deck(p) - 0.2, nd * 0.5 + _deck(p) - 0.2)
+				for face in 4:
+					var n: int = p.bays + 1 if face % 2 == 0 else p.deep + 1; var long: float = w if face % 2 == 0 else d; var half: float = (d if face % 2 == 0 else w) * 0.5; var far: float = out_.y if face % 2 == 0 else out_.x; s.at = Transform3D(Basis(Vector3.UP, PI * 0.5 * face), Vector3.ZERO)
+					for i in n: var x: float = (float(i) / (n - 1) - 0.5) * (long - 0.3); s.beam(Vector3(x, f.next - 1.25, half + 0.12), Vector3(x, f.next - 0.20, far), 0.12, 0.14, "bark"); s.beam(Vector3(x, f.next - 0.20, half), Vector3(x, f.next - 0.20, far), 0.12, 0.13, "bark")
+			else: _skirt(s, p, got, w, d, nw, nd, y, f.up, p.eaves + (_deck(p) - 0.7 if deck else 0.0))
 			y = f.next
 			s.at = Transform3D.IDENTITY
 			s.slab(_outline(nw + 0.3, nd + 0.3), y - 0.16, y, "wood", hole, true)
@@ -755,21 +761,21 @@ static func _one(s, p: Dictionary, got: Dictionary, r: RandomNumberGenerator) ->
 					var q0 := hole[i]; var q1 := hole[(i + 1) % hole.size()]; var a := Vector3(q0.x, y - f.up - f.rim, q0.y); var b := Vector3(q1.x, y - f.up - f.rim, q1.y); var up_ := Vector3(0, f.up + f.rim - 0.1, 0)
 					s.quad(b, a, a + up_, b + up_, "door"); s.quad(a, b, b + up_, a + up_, "door")
 			if deck:
-				_railing(s, got, r, look, nw + DECK * 2.0 - 0.2, nd + DECK * 2.0 - 0.2, y - 0.02, 0.85, 2.2, ways)
-				s.ring(_outline(nw + DECK * 2.0, nd + DECK * 2.0), _outline(nw - 0.1, nd - 0.1), y - 0.14, y - 0.02, "floor", true)
+				_railing(s, got, r, look, nw + _deck(p) * 2.0 - 0.2, nd + _deck(p) * 2.0 - 0.2, y - 0.02, 0.85, 2.2, ways)
+				s.ring(_outline(nw + _deck(p) * 2.0, nd + _deck(p) * 2.0), _outline(nw - 0.1, nd - 0.1), y - 0.14, y - 0.02, "floor", true)
 				for e in ([] if s.low else [-1.0, 1.0]):                      # brackets under it
 					for i in p.bays + 1:
-						var x: float = (float(i) / p.bays - 0.5) * nw; s.beam(Vector3(x, y - 0.55, e * nd * 0.5), Vector3(x, y - 0.18, e * (nd * 0.5 + DECK - 0.15)), 0.09, 0.12, "wood")
+						var x: float = (float(i) / p.bays - 0.5) * nw; s.beam(Vector3(x, y - 0.55, e * nd * 0.5), Vector3(x, y - 0.18, e * (nd * 0.5 + _deck(p) - 0.15)), 0.09, 0.12, "wood")
 				if k == 0 and ways.has(2) and _ways(p.merged({"gaps": {}}, true), 1).has(2):
 					_stairs(s, p, d, nd, y)
 			if nw > 2.2 and not p.through and p.cliff <= 0.0:
-				s.levels.append({"floor": k + 1, "part": p.get("index", 0), "at": s.home * Transform3D(Basis.IDENTITY, Vector3(0, y, 0)), "half": Vector2(nw, nd) * 0.5 + Vector2.ONE * (DECK if deck else 0.14), "sides": 0, "deck": deck, "inside": floors[k + 1].open})
+				s.levels.append({"floor": k + 1, "part": p.get("index", 0), "at": s.home * Transform3D(Basis.IDENTITY, Vector3(0, y, 0)), "half": Vector2(nw, nd) * 0.5 + Vector2.ONE * (_deck(p) if deck else 0.14), "sides": 0, "deck": deck, "inside": floors[k + 1].open})
 				if floors[k + 1].open and deck:
 					var face := _way_out(p, floors, k + 1); var turn := Basis(Vector3.UP, PI * 0.5 * face)
 					if face >= 0:                                          # just inside the door, and outside it
 						var mid := _middle(p, floors[k + 1], k + 1, face); var half: float = (nd if face % 2 == 0 else nw) * 0.5
 						s.sockets["landing_%d" % (k + 1)] = s.home * (turn * Vector3(mid, 0, half - 0.8) + Vector3(0, y, 0))
-						s.sockets["balcony_%d" % (k + 1)] = s.home * (turn * Vector3(mid, 0, half + DECK * 0.5) + Vector3(0, y, 0))
+						s.sockets["balcony_%d" % (k + 1)] = s.home * (turn * Vector3(mid, 0, half + _deck(p) * 0.5) + Vector3(0, y, 0))
 	_extras(s, p, got, r, look, W, D)
 	s.at = Transform3D.IDENTITY
 
@@ -858,13 +864,13 @@ static func _round(s, p, got, r, look, _across: float) -> void:
 				var q0 := hole[i]; var q1 := hole[(i + 1) % hole.size()]; var a := Vector3(q0.x, y - f.up - rim, q0.y); var b := Vector3(q1.x, y - f.up - rim, q1.y); var up_ := Vector3(0, f.up + rim - 0.1, 0)
 				s.quad(b, a, a + up_, b + up_, "door"); s.quad(a, b, b + up_, a + up_, "door")
 		if next > 1.1:
-			s.levels.append({"floor": k + 1, "part": 0, "at": Transform3D(Basis.IDENTITY, Vector3(0, y, 0)), "half": Vector2.ONE * (next + (DECK if deck else 0.12)), "sides": n, "deck": deck, "inside": floors[k + 1].open})
+			s.levels.append({"floor": k + 1, "part": 0, "at": Transform3D(Basis.IDENTITY, Vector3(0, y, 0)), "half": Vector2.ONE * (next + (_deck(p) if deck else 0.12)), "sides": n, "deck": deck, "inside": floors[k + 1].open})
 		if deck:
-			var gone := _ways(p, k + 1); var wide: float = (next + DECK - 0.1) * 2.0 * tan(PI / n)
-			s.ring(_outline(0, f.nd + DECK * 2.0, n), _outline(0, f.nd - 0.1, n), y - 0.14, y - 0.02, "floor", true)
+			var gone := _ways(p, k + 1); var wide: float = (next + _deck(p) - 0.1) * 2.0 * tan(PI / n)
+			s.ring(_outline(0, f.nd + _deck(p) * 2.0, n), _outline(0, f.nd - 0.1, n), y - 0.14, y - 0.02, "floor", true)
 			for i in n:
 				var turn := Basis(Vector3.UP, TAU * i / n)
-				s.at = Transform3D(turn, turn * Vector3(0, 0, next + DECK - 0.1) + Vector3(0, y - 0.02, 0))
+				s.at = Transform3D(turn, turn * Vector3(0, 0, next + _deck(p) - 0.1) + Vector3(0, y - 0.02, 0))
 				if not gone.has(i):
 					PIECES.draw(got.rail, s, Vector3(wide, 0.85, 0.1), r, look)
 			s.at = Transform3D.IDENTITY
@@ -979,11 +985,27 @@ static func _back_door(p: Dictionary) -> float:
 	return p.hand * absf(xs[0] + xs[1]) * 0.5
 
 
+## How far out this one's balconies go: "balcony_wide" in the order, if somebody ought to be able to walk round them past the posts (1.7).
+static func _deck(p: Dictionary) -> float: return p.get("balcony_wide", DECK)
+
+
+## The stretches [[from, to], ...] without what's between [a] and [b].
+static func _less(parts: Array, a: float, b: float) -> Array:
+	var out := []
+	for q in parts:
+		if b <= q[0] or a >= q[1]: out.append(q); continue
+		if a > q[0]: out.append([q[0], a])
+		if b < q[1]: out.append([b, q[1]])
+	return out
+
+
 static func _railing(s, got, r, look, w: float, d: float, y: float, h: float, gap := 0.0, gaps: Array = [0]) -> void:
 	for face in 4:
 		var long := w if face % 2 == 0 else d; var out := (d if face % 2 == 0 else w) * 0.5
 		var turn := Basis(Vector3.UP, PI * 0.5 * face)
 		var parts := [[-long * 0.5, long * 0.5]] if not gaps.has(face) or gap <= 0.0 else [[-long * 0.5, -gap * 0.5], [gap * 0.5, long * 0.5]]
+		for g in gaps:
+			if g is Array and g[0] == face: parts = _less(parts, g[1], g[2])
 		for q in parts:
 			if q[1] - q[0] > 0.35:
 				s.at = Transform3D(turn, turn * Vector3((q[0] + q[1]) * 0.5, 0, out) + Vector3(0, y, 0))
@@ -1004,7 +1026,7 @@ static func _ways(p: Dictionary, k: int) -> Array:
 ## Up the back, to the first balcony.
 static func _stairs(s, p, d: float, nd: float, y: float) -> void:
 	var wide := 1.9; var half := wide * 0.5
-	var k: float = p.hand; var z: float = -(d * 0.5 + p.eaves + 0.5 + half + 0.25); var edge := -(nd * 0.5 + DECK - 0.1); var run := y / 0.72; var foot := Vector3(k * (half + run), 0, z); var head := Vector3(k * half, y - 0.02, z)
+	var k: float = p.hand; var z: float = -(d * 0.5 + p.eaves + 0.5 + half + 0.25); var edge := -(nd * 0.5 + _deck(p) - 0.1); var run := y / 0.72; var foot := Vector3(k * (half + run), 0, z); var head := Vector3(k * half, y - 0.02, z)
 	var deep: float = edge - z + half + 0.05; var mid := Vector3(0, y - 0.08, z - half + deep * 0.5)
 	s.box(Vector3(wide + 0.3, 0.12, deep), mid, "floor"); s.solid(Vector3(wide + 0.3, 0.12, deep), mid)
 	s.ramp(foot, head, wide)
@@ -1126,6 +1148,7 @@ static func _blanket(s, a: Vector3, b: Vector3, c: Vector3, d: Vector3, lift: fl
 	if s.low:
 		nu = 5; nv = 3
 	var out := (b - a).cross(Vector3.UP).normalized(); var face := (out * 0.45 + Vector3.UP).normalized()
+	var warm := [] if s.honeyed <= 0.0 or s.low else _honeyed(s, a, b, c, d, lift, curl, wide)
 	var grid := []; var lip := PackedVector3Array(); var deep_at := PackedFloat32Array(); var under := []; var ids := []; var patches := {}; var tuck := PackedVector2Array()
 	var each := maxi(1, roundi(nu / maxf(1.0, wide / 1.5))); var down := (((a + b) - (c + d)) * 0.5).normalized()
 	for j in nv + 1:
@@ -1135,6 +1158,7 @@ static func _blanket(s, a: Vector3, b: Vector3, c: Vector3, d: Vector3, lift: fl
 			var k: float = s.lumps.get_noise_3dv(q) * 0.5 + 0.5; var small: float = s.lumps.get_noise_3dv(q * 4.0 + Vector3(31, 7, 5))
 			var deep: float = s.snow * (0.02 + 0.46 * smoothstep(0.28, 0.78, k) + 0.07 * small + 0.16 * pow(1.0 - t, 3.0)) - 0.035
 			deep = lerpf(-0.05, deep, 1.0 if s.joined else clampf(minf(u, 1.0 - u) * wide / 0.3, 0.0, 1.0))
+			for w in warm: deep = lerpf(deep, -0.10, smoothstep(-0.22, 0.05, minf(u - w[0], w[1] - u) * wide) * smoothstep(0.50, 0.30, t + 0.16 * small))      # (it's warm: no snow above it)
 			if deep < 0.0:
 				deep = -0.10
 			if s.joined: out = Vector3(q.x, 0, q.z).normalized(); face = (out * 0.45 + Vector3.UP).normalized()
@@ -1166,10 +1190,24 @@ static func _blanket(s, a: Vector3, b: Vector3, c: Vector3, d: Vector3, lift: fl
 			over = col; s.loosen("ice"); var its: Dictionary = patches[Vector2i(col, 0)]
 			if s._id > 0: its["ice"] = s._id
 		var u: float = clampf((i + s.spare.randf()) / int(wide / 0.34), 0.03, 0.97); var k := deep_at[int(u * nu)]
-		if k > 0.09 and s.spare.randf() < 0.55:
+		if k > 0.09 and s.spare.randf() < 0.55 and not warm.any(func(w): return u > w[0] - 0.02 and u < w[1] + 0.02):
 			var tall: float = s.spare.randf_range(0.10, 0.42) * (0.6 + k * 2.0); var q := _on_slope(a, b, c, d, lift, curl, u, 0.0)
 			s.turned(PackedVector2Array([Vector2(0.002, 0), Vector2(0.012, tall * 0.5), Vector2(0.03, tall)]), q + out * 0.01 - Vector3(0, 0.10 + tall, 0), "ice", 4)
 	if over >= 0: s.fixed()
+
+
+## Where honey comes over these eaves ("honey_eaves" in the order): [[from, to], ...] as shares of its length, on the straight of it, and a pair of sockets for each: _node() pours it.
+static func _honeyed(s, a: Vector3, b: Vector3, c: Vector3, d: Vector3, lift: float, curl: Vector2, wide: float) -> Array:
+	var dice := RandomNumberGenerator.new(); dice.seed = hash([s.lumps.seed, a.snappedf(0.1), b.snappedf(0.1)]); var out := (b - a).cross(Vector3.UP).normalized(); var got := []
+	var at: float = wide * (0.32 if curl.x > 0.0 else 0.05) + dice.randf() * 0.9; var end: float = wide * (0.68 if curl.y > 0.0 else 0.95)
+	while at < end - 0.7:
+		var long := minf(dice.randf_range(0.9, 2.3), end - at)
+		if dice.randf() < s.honeyed:
+			var n := 0; while s.sockets.has("honey_%d_a" % n): n += 1
+			got.append([at / wide, (at + long) / wide]); for e in 2: s.socket("honey_%d_%s" % [n, "ab"[e]], _on_slope(a, b, c, d, lift, curl, got[-1][e], 0.0) + out * 0.03 + Vector3.UP * 0.02)
+			for e in 3: s.socket("honey_%d_%s" % [n, "cde"[e]], _on_slope(a, b, c, d, lift, curl, (got[-1][0] + got[-1][1]) * 0.5, [0.13, 0.26, 0.40][e]) + Vector3.UP * 0.05)      # (and where it's come from, up the tiles)
+		at += long + dice.randf_range(0.7, 2.2)
+	return got
 
 
 static func _on_slope(a: Vector3, b: Vector3, c: Vector3, d: Vector3, lift: float, curl: Vector2, u: float, t: float) -> Vector3:
@@ -1787,6 +1825,10 @@ static func _node(p: Dictionary, built: Dictionary) -> Node3D:
 		l.visibility_range_end = 45.0; l.visibility_range_end_margin = 4.0; l.shaded = true; l.double_sided = false
 		root.add_child(l)
 	if p.trade == "honey" and built.sockets.has("drip_from"): root.add_child(Liquid.ooze(built.sockets.drip_from, built.sockets.drip_to, 0.42, Vector3.BACK, p.base, p.seed + 1, 0.045))
+	var pours := 0
+	while built.sockets.has("honey_%d_a" % pours):                                 # what comes over the eaves; down to the street from the lowest ones
+		var way := []; for e in 5: way.append(built.sockets["honey_%d_%s" % [pours, "abcde"[e]]])
+		pours += 1; root.add_child(Liquid.eaves(way, 0.05 if way[0].y < p.base + p.high * 1.5 else INF, p.seed * 31 + pours))
 	var size := footprint(p); var swap := FINE.swap(clampf(size.length() * 3.4, 38.0, 90.0), size.length() * 0.7 + 14.0)
 	var near := MeshInstance3D.new(); near.name = "Near"; near.mesh = built.near
 	near.visibility_range_end = swap            # (no margins: with one, a thing first seen from just that far off isn't drawn at all)

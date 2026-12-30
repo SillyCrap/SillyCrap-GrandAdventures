@@ -8,9 +8,10 @@ const MAKER := preload("res://scripts/buildings/building_maker.gd")
 const STALL := preload("res://scripts/buildings/stall.gd")
 const JOINS := preload("res://scripts/buildings/joins.gd")
 const PAVING := preload("res://scripts/buildings/paving.gd")
-const PLACE := "ridge"
+const PLACE := TOWN.PLACE
 
 ## Which houses have things strung between them, and what: [name, houses, how far apart at most, how many of the pairs, what]
+const PURPLE := Color("8d5cf6")                   # (up the hill they hang purple ones in between: somebody's cousin dyes the paper)
 const STRUNG := [
 	["Market", ["HoneyBuns", "WeedShop", "GateHats", "FirstRound"], 13.0, 1.0, ["lanterns", "flags", "lanterns"]],
 	["Square", ["Snowdrop", "WarmWool", "Grunt", "TipsyGoat", "BellShop"], 21.0, 0.75, ["lanterns", "lanterns", "flags"]],
@@ -29,7 +30,7 @@ const STALLS := {
 	"Cedar": ["general", Vector2(72.6, -315.4), 180.0, "RED CEDAR GIFTS"], "Mugs": ["booze", Vector2(101.0, -321.3), 0.0, "MOUNTAIN MUGS"], "Wraps": ["tea", Vector2(88.0, -321.9), 0.0, "TEA & TRAIL WRAPS"], "Nuts": ["honey", Vector2(78.4, -325.4), 24.0, "HEAVENLY CANDIED NUTS"],
 	"Warming": ["hats", Vector2(64.4, -329.0), 6.0, "LUCKY WARMING HOUSE"]}
 ## The way through it: in between HONEY BUNS and THE FIRST ROUND, out again at the quay.
-const ALLEY := [Vector3(108.1, 0, -334.2), Vector3(108.5, 0, -328.0), Vector3(107.8, 0, -322.6), Vector3(103.2, 0, -318.9), Vector3(93.0, 0, -318.7), Vector3(84.0, 0, -319.0), Vector3(76.0, 0, -320.8), Vector3(69.4, 0, -324.4), Vector3(62.6, 0, -326.2), Vector3(60.2, 0, -331.6), Vector3(60.0, 0, -339.0), Vector3(61.4, 0, -343.0)]
+const ALLEY := [Vector3(108.1, 48.66, -334.2), Vector3(108.5, 48.55, -328.0), Vector3(107.8, 48.42, -322.6), Vector3(103.2, 48.5, -318.9), Vector3(93.0, 48.68, -318.7), Vector3(84.0, 48.67, -319.0), Vector3(76.0, 48.78, -320.8), Vector3(69.4, 49.08, -324.4), Vector3(62.6, 49.85, -326.2), Vector3(60.2, 50.08, -331.6), Vector3(60.0, 50.04, -339.0), Vector3(61.4, 50.2, -343.0)]
 ## Over it, from hooks in the town wall to the backs of the houses: [how far along the wall (x), house, what]
 const HOOKS := [[110.4, "FirstRound", "washing"], [105.0, "HoneyBuns", "lanterns"], [98.4, "HoneyBuns", "lanterns"], [92.0, "Snowdrop", "lanterns"], [85.6, "Snowdrop", "washing"], [80.0, "WarmWool", "lanterns"], [71.4, "Grunt", "lanterns"]]
 ## [kind, what, where, how it's turned, how big]
@@ -37,15 +38,15 @@ const THINGS := [
 	["yard", "barrels", Vector2(105.6, -315.6), 180.0], ["yard", "barrels", Vector2(88.8, -314.6), 175.0], ["yard", "barrels", Vector2(79.0, -314.7), 186.0], ["yard", "crates", Vector2(95.8, -322.6), 0.0], ["yard", "bottle_crates", Vector2(105.0, -322.2), 8.0],
 	["yard", "firewood", Vector2(83.4, -324.0), 20.0], ["yard", "barrels", Vector2(71.4, -328.6), 24.0], ["yard", "jars", Vector2(67.4, -331.4), 20.0], ["yard", "wash_tub", Vector2(74.4, -324.0), 40.0], ["street", "pull_cart", Vector2(67.6, -318.0), 72.0],
 	["street", "mahjong", Vector2(70.0, -322.4), 30.0], ["street", "vending", Vector2(96.0, -331.6), 90.0], ["street", "bun_steamer", Vector2(112.6, -322.6), 0.0],
-	["yard", "barrels", Vector2(31.2, -322.2), 90.0], ["yard", "barrels", Vector2(38.4, -321.4), 200.0], ["yard", "barrels", Vector2(22.2, -350.6), 12.0], ["yard", "crates", Vector2(24.6, -326.0), 60.0], ["yard", "bottle_crates", Vector2(30.2, -344.4), 260.0]]
+	["yard", "barrels", Vector2(31.2, -322.2), 90.0], ["yard", "barrels", Vector2(38.4, -321.4), 200.0], ["yard", "barrels", Vector2(22.2, -350.6), 12.0], ["yard", "crates", Vector2(24.6, -326.0), 60.0], ["yard", "bottle_crates", Vector2(36.3, -343.5), 200.0]]
 
 
 static func steps(parent: Node3D, ground: Callable, made: Dictionary) -> Array:
 	var on := func(p: Vector2, up := 0.0) -> Vector3: return Vector3(p.x, ground.call(p.x, p.y) + up, p.y)
 	var all := Node3D.new(); all.name = "Yards"; parent.add_child(all); made["Yards"] = all; var out := []; var i := 0
 	for q in ACROSS: i += 1; out.append(["Across%d" % i, _across.bind(all, made, q, i)])                          # (before the strings: it builds the two houses again, with a door upstairs)
-	for q in STRUNG: i += 1; out.append(["Strings" + str(q[0]), func(): JOINS.join(all, q[1].filter(func(k): return made.has(k)).map(func(k): return made[k]), {"seed": hash(q[0]) % 97, "bridges": 0.0, "strings": q[3], "reach": q[2], "what": q[4]})])
-	out.append(["BarrelAlley", func(): made["BarrelAlley"] = PAVING.street(all, ALLEY.map(func(q): return Vector3(q.x, ground.call(q.x, q.z), q.z)), 2.5, ground, {"name": "BarrelAlley", "seed": 41, "size": 0.62, "place": PLACE, "missing": 0.1, "kerb": false})])
+	for q in STRUNG: i += 1; out.append(["Strings" + str(q[0]), func(): JOINS.join(all, q[1].filter(func(k): return made.has(k)).map(func(k): return made[k]), {"seed": hash(q[0]) % 97, "bridges": 0.0, "strings": q[3], "reach": q[2], "what": q[4], "order": {"place": PLACE}.merged({"colours": {"red_lantern": PURPLE}} if q[0] in ["Lane", "Spring", "Paper"] else {})})])
+	out.append(["BarrelAlley", func(): made["BarrelAlley"] = PAVING.street(all, LAND._flat(ALLEY), 2.5, ground, {"name": "BarrelAlley", "seed": 41, "size": 0.62, "place": TOWN.SWEPT, "missing": 0.1, "kerb": false}); _lid(all, on.call(Vector2(106.9, -333.7))); _lid(all, on.call(Vector2(62.9, -342.0)), -70.0)])
 	out.append(["AlleyStrings", func(): for h in HOOKS.size(): _hook(all, made, HOOKS[h], h, ground)])
 	for k in STALLS: i += 1; out.append(["Stall_" + k, _stall.bind(all, made, k, i, on)])
 	out.append(["YardThings", func():
@@ -83,6 +84,19 @@ static func _across(all: Node3D, made: Dictionary, q: Array, seed_: int) -> void
 	var two := [made[q[0]], made[q[1]]]; var got: Array = JOINS.join(all, two, {"seed": seed_, "bridges": 1.0, "strings": 0.0, "reach": 14.0, "bridge": ["covered", "arched"][seed_ % 2], "order": {"place": PLACE}})
 	for i in 2: if two[i] != made[q[i]]: two[i].name = made[q[i]].name; made[q[i]] = two[i]
 	if not got.is_empty(): made["Across%d" % seed_] = got[0]
+
+
+## Which way in: the lid of a barrel, on a post.
+static func _lid(all: Node3D, at: Vector3, turn := 180.0) -> void:
+	var n := MAKER.own("barrel lid sign", {"style": "dock", "place": PLACE, "seed": 4}, _sign, 45.0); n.name = "AlleySign"; n.position = at; n.rotation.y = deg_to_rad(turn); all.add_child(n)
+	for q in [["BARREL\nALLEY", 1.98, 0.0021, 0.075], ["mind your head\nand everybody else's", 1.33, 0.00105, 0.052]]:
+		var l := Label3D.new(); l.text = q[0]; l.font_size = 64; l.pixel_size = q[2]; l.outline_size = 0; l.modulate = Color("f6e3b4"); l.position = Vector3(0, q[1], q[3]); l.visibility_range_end = 26.0; l.double_sided = false; n.add_child(l)
+
+
+static func _sign(s, _r, _look, _p) -> void:
+	s.floor_y = -60.0; s.storey = 100.0; s.post(Vector3(0, -0.5, -0.02), 2.7, 0.055, "bark", 10); s.box(Vector3(0.82, 0.26, 0.03), Vector3(0, 1.33, 0.035), "wood", Basis(Vector3.BACK, -0.05)); var was: Transform3D = s.at; s.at = was * Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0, 1.98, 0.035))
+	s.turned(PackedVector2Array([Vector2(0, -0.03), Vector2(0.45, -0.03), Vector2(0.46, 0.0), Vector2(0.45, 0.03), Vector2(0, 0.03)]), Vector3.ZERO, "wood", 24); s.turned(PackedVector2Array([Vector2(0.44, -0.045), Vector2(0.475, -0.045), Vector2(0.475, 0.045), Vector2(0.44, 0.045)]), Vector3.ZERO, "bronze", 24); s.at = was
+	s.solid(Vector3(0.16, 2.4, 0.16), Vector3(0, 1.2, 0)); s.egg(Vector3(0, 2.46, 0.02), Vector3(0.24, 0.07, 0.08), "snow", Basis(), 12, 6)
 
 
 ## The Boots and Pants club moved up the mountain. Nobody's told the queue.

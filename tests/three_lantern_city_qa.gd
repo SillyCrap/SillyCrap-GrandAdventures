@@ -30,7 +30,10 @@ func run() -> void:
 	if part in ["all", "doors"]: await doors()
 	if part in ["all", "edge"]: edge()
 	if part in ["all", "rest"]: await rest()
-	if part == "fun": await fun()                                       # (joins "all" once the brewery and Barrel Alley are in the city: scripts/world/city_place.gd)
+	if part in ["all", "fun"]: await fun()
+	if part in ["all", "life"]: await life()
+	if part in ["all", "high"]: await high_up()
+	if part in ["all", "lift"]: await lift()
 	print("THREE LANTERN CITY %s: %d looked at, %d bad" % ["PASS" if bad == 0 else "FAIL", done, bad]); quit(1 if bad else 0)
 
 ## Along a street, on whatever's underfoot there: paving, a bridge, a step.
@@ -58,6 +61,39 @@ func more() -> void:
 			["out to the cat docks", LAND.PIRATES.slice(0, 3) + load("res://scripts/pirate_cat_docks.gd").SWITCHBACK.slice(3)], ["out to Cheeks's camp", LAND.CHEEKS + load("res://scripts/chick_camp_landform.gd").ROUTE.slice(4)],
 			["to the monks", LAND.FOREST[0] + [Vector3(-48.0, 67.7, -411.0)]], ["to the monks from the other side", LAND.FOREST[1] + [Vector3(-7.0, 70.8, -418.0)]]]:
 		await both(s, q[0], on(q[1]))
+
+## Over the high bridge, round the balconies it lands on, and down to the river to do the washing (scripts/world/city_sights.gd).
+func high_up() -> void:
+	var SIGHTS = load("res://scripts/world/city_sights.gd"); var b = city.made.get("HighBridge"); var wash = city.made.get("WashSteps"); check(b != null and wash != null and city.made.get("SpringHead") != null, "the high bridge, the spring and the laundry steps are there")
+	if b == null or wash == null: return
+	var over := []; for i in 9: over.append(b.point((i + 0.5) / 9.0))
+	var way: Array = on(SIGHTS.TO_HIGH[0]) + over + on([Vector3(47.2, 62.0, -377.6), Vector3(45.2, 61.9, -377.1), Vector3(42.2, 61.9, -377.9)]) + on(SIGHTS.TO_HIGH[1])
+	for who in [main.stiffles, main.larry]: await both(who, "%s over the high bridge" % who.char_name, way)
+	for q in [["Hung1", [Vector2(0, -5.4), Vector2(0, -3.35), Vector2(4.5, -3.35), Vector2(4.5, 3.35), Vector2(-4.2, 3.35), Vector2(-4.7, 0.0), Vector2(-4.7, -5.4)]], ["Hung2", [Vector2(4.9, -5.4), Vector2(4.9, 0.0), Vector2(4.8, 3.5), Vector2(0, 3.5), Vector2(-4.0, 3.5), Vector2(-4.9, 2.0), Vector2(-4.9, 0.0), Vector2(-4.8, -3.5), Vector2(0, -3.5), Vector2(0, -5.4)]],
+			["Hung3", [Vector2(0, -5.4), Vector2(0, -3.3), Vector2(4.4, -3.3), Vector2(4.4, 3.3), Vector2(-4.4, 3.3), Vector2(-4.4, -3.3), Vector2(-1.0, -3.3)]]]:
+		var h: Node3D = city.made[q[0]]; var round_ := []; for p: Vector2 in q[1]: round_.append(h.global_transform * Vector3(p.x, 10.72, p.y))
+		await both(main.stiffles, "round the balconies of %s" % q[0], on(round_))
+	var down := []; for p in [Vector3(0.3, 0, -1.6), Vector3(0, 0, -0.2), Vector3(0, -1.33, 2.0), Vector3(0, -2.6, 4.2), Vector3(0, -2.6, 5.0)]: down.append(wash.global_transform * p)
+	for who in [main.stiffles, main.larry]: await both(who, "%s down the laundry steps" % who.char_name, on(down))
+
+## The water lift: walk in, stand in the middle, and it takes you up; and down again; and comes when it's called.
+func lift() -> void:
+	var SIGHTS = load("res://scripts/world/city_sights.gd"); var it = city.made.get("WaterLift"); check(it != null, "there's a lift that runs on water"); if it == null: return
+	var down_: Array = SIGHTS.TO_LIFT[0].duplicate(); down_.reverse(); var L: Vector3 = SIGHTS.LIFT; var up: Vector3 = Vector3.UP * SIGHTS.LIFT_UP
+	for who in [main.stiffles, main.larry]:
+		var other = main.larry if who == main.stiffles else main.stiffles; other.global_position = on([LAND.MAIN[2]])[0] + Vector3.UP * 0.3; other.forced = {"move": Vector3.ZERO}
+		for way in 2:
+			var here: Vector3 = L + (up if way == 1 else Vector3.ZERO); var there: Vector3 = L + (up if way == 0 else Vector3.ZERO); var z := -1.0 if way == 1 else 1.0
+			var in_ := on([SIGHTS.TO_LIFT[way][0] if way == 0 else SIGHTS.TO_LIFT[1][2]] + (SIGHTS.TO_LIFT[0].slice(1) if way == 0 else [SIGHTS.TO_LIFT[1][1], SIGHTS.TO_LIFT[1][0]])) + [here + Vector3(0, 0, 2.6 * z), here + Vector3(0, 0, 0.1 * z)]
+			if it.at_top != (way == 1): for i in 60 * 25: await physics_frame; if i == 0: who.controlled = true; who.forced = {"move": Vector3.ZERO}; who.global_position = here + Vector3(0, 0.2, 2.75 * z)
+			check(it.at_top == (way == 1), "it's %s when somebody wants it there" % ["down", "up"][way])
+			var got: String = await walk(who, in_); check(got == "", "%s gets in, %s %s" % [who.char_name, ["at the bottom", "at the top"][way], got])
+			who.forced = {"move": Vector3.ZERO}; var low := INF
+			for i in 60 * 18: await physics_frame; low = minf(low, who.global_position.y - it.deck.global_position.y); if it.at_top == (way == 0): break
+			for i in 20: await physics_frame
+			check(absf(who.global_position.y - there.y) < 0.25 and low > -0.15, "and it takes %s %s (%.2f)" % [who.char_name, ["up", "down"][way], who.global_position.y - there.y])
+			var out := [who.global_position, there + Vector3(0, 0, -2.7 * z)] + on(SIGHTS.TO_LIFT[1] if way == 0 else down_)
+			got = await walk(who, out); check(got == "", "and %s walks off %s" % [who.char_name, got])
 
 func doors() -> void:
 	for n in city.made:
@@ -114,10 +150,49 @@ func fun() -> void:
 		var p: Vector3 = who.global_position; check(Vector2(p.x, p.z).distance_to(pool) < 4.5, "and lands in the fountain (%s)" % p.snappedf(0.1))
 		var stuck: String = await walk(who, [p] + on([Vector3(83.6, TOWN.FIRE.y, -344.6)])); check(stuck == "", "and climbs out again by itself %s" % stuck)
 	var deck: Vector3 = load("res://scripts/world/city_brewery.gd").DECK
-	await both(s, "up to the vat", [Vector3(33.0, LAND.ground_y(33.0, -372.0), -372.0), Vector3(31.4, LAND.ground_y(31.4, -370.0), -370.0), deck + Vector3(-1.3, 0.05, 1.4)])
+	await both(s, "up to the vat", [Vector3(33.0, LAND.ground_y(33.0, -372.0), -372.0), Vector3(32.15, LAND.ground_y(32.15, -369.6), -369.6), deck + Vector3(0.75, 0.05, -1.3), deck + Vector3(0.6, 0.05, 1.3)])
 	await both(s, "Barrel Alley, from the street to the quay", on(load("res://scripts/world/city_yard.gd").ALLEY.map(func(q): return Vector3(q.x, LAND.ground_y(q.x, q.z), q.z))))
 	for k in load("res://scripts/world/city_yard.gd").STALLS: check(city.made.has("Stall_" + k), "a stall that says %s" % k)
 	check(city.made.has("MovedUp"), "a note on the door of BOOTS & PANTS")
+
+## What goes on there by itself (scripts/world/city_life.gd).
+func life() -> void:
+	var s = main.stiffles; var band = city.made.get("BalconyBand"); var angler = city.made.get("Angler"); var hill = city.made.get("BarrelHill"); check(band != null and angler != null and hill != null, "a band, an angler and a barrel")
+	if band == null or angler == null or hill == null: return
+	s.controlled = true; s.forced = {"move": Vector3.ZERO}; s.global_position = on([Vector3(66.0, 50.0, -340.0)])[0] + Vector3.UP * 0.4; if main.larry: main.larry.global_position = s.global_position + Vector3(0, 0, 6); main.larry.forced = {"move": Vector3.ZERO}
+	angler.cats[0]._slip = 3.0; band._left = 24; var low := INF; var high := -INF; var top := -INF
+	for i in 60 * 40:
+		await physics_frame; var x: float = angler.bait(); low = minf(low, x); high = maxf(high, x)
+	check(band.played > 60 and band.boots >= 1 and band._kept.size() >= 1, "the band plays (%d) till somebody throws a boot (%d), and keeps it" % [band.played, band.boots])
+	check(low < -1.2 and high > 1.2 and angler.swings > 5, "a honeycomb goes to and fro over a roof (%.1f to %.1f)" % [low, high]); check(angler.cats[0].slips > 0, "and a cat slips off after it (%d)" % angler.cats[0].slips)
+	for c in angler.cats: var p: Vector3 = c.global_position; check(angler.roof.to_local(p).y > 6.0, "still on the roof: %s" % c.char_name)
+	s.global_position = on([LAND.CLIFF[1]])[0] + Vector3.UP * 0.4; hill.d = hill.long - 6.0; hill.man.global_position = hill.at(hill.d - 1.0) + Vector3.UP * 0.1
+	for i in 60 * 30: await physics_frame; top = maxf(top, hill.v)
+	check(hill.rounds > 0 and top > 3.0, "a barrel goes up the hill, and down it by itself (%.1f m/s)" % top); check((hill.man.global_position - hill.at(hill.d)).length() < 30.0, "and somebody runs after it")
+	# hold it, right at the top
+	hill.phase = 1; hill._t = 0.8; hill.d = hill.long - 0.6; hill.v = 0.0; hill._said = 0; hill.man.global_position = hill.at(hill.d - 1.0) + Vector3.UP * 0.1; s.global_position = hill.at(hill.d - 2.3) + Vector3.UP * 0.4; s.velocity = Vector3.ZERO; var was: int = hill.saved
+	for i in 60 * 6: await physics_frame
+	check(hill.saved == was + 1, "unless you stand in its way")
+	s.global_position = on([LAND.CLIFF[1]])[0] + Vector3.UP * 0.4
+	for i in 60 * 16: await physics_frame
+	check(hill.phase != 4, "and then he lets go of it himself")
+	# somebody's thrown out of THE TIPSY GOAT
+	var out = city.made.get("Brawler"); check(out != null, "there's a fight on in there"); if out == null: return
+	s.global_position = out.inn.global_transform * (out.down + Vector3(4.0, 0.4, 1.0)); s.velocity = Vector3.ZERO; for i in 60: await physics_frame
+	out.part = 0; out._t = 0.4; out._at = out._spot(); var many: int = out.thrown; for i in 60 * 3: await physics_frame
+	var lies: Vector3 = out.inn.global_transform * out.down; check(out.thrown == many + 1 and out.global_position.distance_to(lies) < 0.5, "out through the door, over the steps, into the snow (%.1f m off)" % out.global_position.distance_to(lies))
+	check(absf(floor_at(lies, 1.0, 1.0) - lies.y) < 0.2, "and it's snow he lies in"); for i in 60 * 16: await physics_frame
+	check(out.part == 0 and out.global_position.distance_to(out.inn.global_transform * out._spot()) < 0.5, "and back in he goes")
+	s.global_position = lies + Vector3.UP * 0.3 - out.inn.global_basis.z * 0.5; out._t = 0.4; var was_: int = out.bowled; for i in 60 * 3: await physics_frame
+	check(out.bowled == was_ + 1, "whoever's standing there goes over with him")
+	# the one with the barrels, up there
+	var d = city.made.get("PackDolphin"); check(d != null and d.visible, "a dolphin carries barrels over the town"); if d == null: return
+	var least := INF; for i in 48:
+		var q: Vector3 = d.where(TAU * i / 48.0); var hit: Dictionary = s.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(q + Vector3.DOWN * 6.0, q + Vector3.DOWN * 160.0, 1)); if not hit.is_empty(): least = minf(least, q.y - hit.position.y)
+	check(least > 26.0 and least < 1000.0, "well over everybody's roof (%.0f m at the least, net and all)" % least)
+	var p0: Vector3 = d.beast.global_position; for i in 60: await physics_frame
+	check(p0.distance_to(d.beast.global_position) > 3.0, "and it gets somewhere"); d.a = 0.9; d._t = 0.0; var had: int = d.lands; for i in 60 * 14: await physics_frame
+	check(d.lands > had, "and something in that net leaks")
 
 func rest() -> void:
 	for q in [["ThreeLanternCityFire", TOWN.FIRE], ["BootsAndPantsHallFire", Vector3(106.0, 53.75, -383.4)]]:
@@ -126,7 +201,7 @@ func rest() -> void:
 	for old: Vector3 in [Vector3(87, 49, -339), Vector3(103.65, 54.65, -382)]:
 		var pads := 0; for key in game._checkpoint_site_pads: if Vector3(key).distance_to(old * 10.0) < 25.0: pads += 1
 		check(pads > 0, "whoever saved at the old fire (%s) comes back to the new one" % old)
-	var locals = main.folk.get_node_or_null("ThreeLanternCityLocals"); check(locals != null and locals.residents.size() > 45, "people live here (%d)" % (locals.residents.size() if locals else 0))
+	var locals = main.folk.get_node_or_null("ThreeLanternCityLocals"); check(locals != null and locals.residents.size() > 62, "people live here (%d)" % (locals.residents.size() if locals else 0))
 	if locals:
 		check(locals.vendors.size() >= 11 and main.folk.by_name.has("Mountain Paper & Ink Keeper") and locals.meditators.size() == 4, "keepers in their shops, the map shop's too, and four by the spring")
 		main.stiffles.global_position = on([LAND.MAIN[5]])[0] + Vector3.UP * 0.4; main.stiffles.forced = {"move": Vector3.ZERO}; main.stiffles.controlled = true
@@ -134,7 +209,7 @@ func rest() -> void:
 		check(locals.awake, "awake when somebody comes")
 		for n in locals.residents:
 			for stop in n.routine:
-				var at: Vector3 = stop[0]; var g := floor_at(at, 0.7, 1.6); if absf(g - at.y) > 0.45: check(false, "%s has a floor at %s (%.2f)" % [n.char_name, at.snappedf(0.1), at.y - g])
+				var at: Vector3 = stop[0]; var g := floor_at(at, 0.7, 1.6); if absf(g - at.y) > (0.8 if n.extra.has("perch") else 0.45): check(false, "%s has a floor at %s (%.2f)" % [n.char_name, at.snappedf(0.1), at.y - g])
 		var counter = main.folk.by_name.get("The Lantern Counter"); check(counter != null and counter.count > 3000, "somebody's counting the lanterns (%d)" % (counter.count if counter else 0))
 		if counter:
 			main.stiffles.global_position = counter.global_position + Vector3(1.6, 0.4, 0.6)

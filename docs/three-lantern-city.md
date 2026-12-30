@@ -62,6 +62,7 @@ None of them has a name of their own yet, so they go by what they do. (The five 
 - **Twelve keepers**, one to a shop. There's one shop per place ([GLOBAL_ONE_SHOP.md](GLOBAL_ONE_SHOP.md)), and here it's Mountain Paper & Ink, on Paper Street: it sells everybody else's things too, and the map. The others just talk.
 - **The doorman** of BOOTS & PANTS. The club moved up to the Spires. Nobody told him to stop, so he hasn't. You're not on the list.
 - **The lantern counter**, up by the guild. He's at 3,987. Come near and he's lost count.
+- **Eight stall keepers** in Barrel Alley, **two** at the laundry steps, **two** in THE TIPSY GOAT, and everybody under [what there is to laugh at](#what-there-is-to-do-and-to-laugh-at).
 - **Twenty-five others**, with somewhere to be.
 
 They sleep when there's nobody within 150 metres.
@@ -72,10 +73,29 @@ The first Three Lantern City (`scripts/snow_city*.gd`). Its scripts are still th
 `snow_city_locals.gd` has the stock of the shops, and Fengxi's board game still has the old town on it (`story/fengxi_tabletop_mirror_review.gd`, on the ground as it was: `high_mountain.gd`, `former_y`).
 The old club's empty lookout deck on Paper Street went (`boots_pants_old_turnout.gd`); its tea fire stands in the yard next door. Whoever saved at either of the old fires comes back at the new one.
 
+## What there is to do and to laugh at
+
+- **The spring** (62, -413): an arch as old as the city, with bars in it, two of them bent, from the inside. Over it hang the three lanterns the place is named after. The third one's out. They know.
+- **The high bridge** (68, -393) to (48, -378), right in front of the fall, fourteen metres up. It holds two goats, or one yak. It lands on the balconies of the houses on the cliff: from the cliff lane
+  you walk straight out on to their fourth floor, and round it, from one house to the next.
+- **The honey flume**: from the brewers' vat on the cliff (31, -366) over the river and the roofs into **the fountain** in the square, nearly nine metres a second. You can slide down it. Two regulars at the
+  fountain mark every arrival out of ten. FREE HONEY BREW, ONE CUP EACH (WE HAVE LOST COUNT).
+- **Barrel Alley**, along the inside of the town wall: eight stalls that lost their houses when the city moved, washing, lanterns. Mind your head and everybody else's.
+- **The balcony band** over the square knows one song. The light sleeper across the street has work in the morning and throws boots. The band keeps them.
+- **The angler** on the honey bun shop's roof, with a honeycomb on a line, and three cats.
+- **The barrel hill**, up from the bridge: somebody rolls a barrel up. At the top it gets away. Stand in its way there and it's worth three gold, once a day.
+- **The water lift** (77, -390), in a slot in the hill between Paper Street and the spring street, eight metres up. No engine: a barrel fills from the spring, under the street, and it's heavier than you, so up you go.
+  At the top it's let out and you're the heavy one. Stand in the middle of the floor and it goes; stand on the pad with the paw on it and it comes. Everybody who's on it goes along. Every sixth time it stops half way and thinks about it.
+- **The brawl in THE TIPSY GOAT**: you hear it before you see it. Then somebody comes out through the door, over the steps and face down into the snow, gets up, has a word to say about it, and goes back in. Don't stand there. The landlord doesn't allow fighting; that's why he does it himself.
+- **The pack dolphin**, round and round over the roofs with a net of barrels under it. One of them leaks. Look up now and then.
+- **Honey off the eaves** of the brewhouse, the honey bun shop and the two inns: it's warm, so there's no snow where it comes down.
+- **The laundry steps** down from the quay (57, -360): also the way out of the river, if you've fallen in.
+
+Files: `city_sights.gd` (the spring, the high bridge, the laundry steps, the smoke), `city_brewery.gd` (vat, flume, fountain), `city_yard.gd` (Barrel Alley, the strings of lanterns; purple ones only from Paper
+Street up), `city_life.gd` (who does what), `scripts/props/play/flume.gd` (any slide), `scripts/props/water_lift.gd` (that lift, for anywhere with water at the top), `scripts/world/pack_dolphin.gd` (for any town), `scripts/world/old_stone.gd` (any model as an old stone statue).
+
 ## Not built yet
 
-Written and looked at on their own, going in next: the honey flume from the brewery to the fountain in the square, that you can slide down, and the fountain (`scripts/world/city_brewery.gd`); the stalls in
-Barrel Alley and the strings of lanterns over the streets (`scripts/world/city_yard.gd`). `part=fun` of the test is theirs. After that: the two lifts, the rope bridge over the basin, musicians on balconies,
-cats on the roofs. See [the checklist](WORK_CHECKLIST.md).
+A barrel lift up from the brewers' yard, rails along the cliffs. See [the checklist](WORK_CHECKLIST.md).
 
-Tests: `tests/three_lantern_city_qa.gd` (`-- part=ways|more|doors|edge|rest`).
+Tests: `tests/three_lantern_city_qa.gd` (`-- part=ways|more|high|lift|doors|edge|rest|fun|life`).
