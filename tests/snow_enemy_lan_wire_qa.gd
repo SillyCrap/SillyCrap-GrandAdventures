@@ -16,6 +16,9 @@ class Level:
 	var high:Node3D
 	var campfires:Array=[]
 	var mine
+	# This isolated board has no Mansion controller; production NetCoop
+	# legitimately looks it up on the level during every snapshot.
+	func get_node_or_null(_path:NodePath):return null
 class Seat:
 	var slot:int
 	var pet:Node3D

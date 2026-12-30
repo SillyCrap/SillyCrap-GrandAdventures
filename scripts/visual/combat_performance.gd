@@ -106,9 +106,15 @@ func _process_modification_with_delta(dt: float) -> void:
 		guard = 0.
 		slip = 0.
 		return
-	guard = move_toward(guard, float(cue in ["guard","slip"]), dt*8.)
-	slip = move_toward(slip, float(cue=="slip"), dt*10.)
 	var t: float = fx.phase_time
+	# Only a real accepted block triggers recoil, never an unchallenged guard.
+	# Keep the existing .52s punishable window; only additive rotations change.
+	var recoil := _beat(t,0.,.075,.32) if cue=="guard_recoil" else 0.
+	var unwind := _beat(t,.075,.21,.48) if cue=="guard_recoil" else 0.
+	var target_guard := float(cue in ["guard","slip"])
+	if cue=="guard_recoil":target_guard=.88*(1.-smoothstep(.09,.48,t))
+	guard = move_toward(guard,target_guard,dt*8.)
+	slip = move_toward(slip, float(cue=="slip"), dt*10.)
 	var large := species=="general_pom_kai"
 	var hit := _beat(t,0.,.078,.32) if cue=="impact" else 0.
 	var answering := cue=="counter"
@@ -123,22 +129,23 @@ func _process_modification_with_delta(dt: float) -> void:
 		# Present the open gauntlet, draw it back, snap the fingers closed.
 		# The staff is carried by the opposite arm. Keep its entire chain intact.
 		var brace := guard+.58*windup-.46*blow
-		_turn(sk,&"upper_arm.L",Vector3(-.24*brace,-.29*brace,.15*guard))
-		_turn(sk,&"forearm.L",Vector3(-.36*brace,-.22*brace,-.06*blow))
-		_turn(sk,&"hand.L",Vector3(.19*brace,.15*slip,.13*blow))
+		_turn(sk,&"upper_arm.L",Vector3(-.24*brace+.12*recoil-.06*unwind,-.29*brace,.15*guard))
+		_turn(sk,&"forearm.L",Vector3(-.36*brace-.14*recoil+.075*unwind,-.22*brace,-.06*blow))
+		_turn(sk,&"hand.L",Vector3(.19*brace-.17*recoil+.09*unwind,.15*slip,.13*blow))
 		for finger in [&"finger_point.L",&"finger_middle.L",&"finger_outer.L"]:
-			_turn(sk,finger,Vector3(.24*blow-.09*guard,0.,0.))
-		_turn(sk,&"head",Vector3(.108*guard-.097*hit,-.124*slip,.12*hit))
-		_turn(sk,&"jaw_lower",Vector3(.135*blow+.063*hit,0.,0.))
+			_turn(sk,finger,Vector3(.24*blow-.09*guard+.12*recoil,0.,0.))
+		_turn(sk,&"head",Vector3(.108*guard-.097*hit-.12*recoil+.045*unwind,-.124*slip,.12*hit))
+		_turn(sk,&"jaw_lower",Vector3(.135*blow+.063*hit+.095*recoil,0.,0.))
 		_turn(sk,&"brow.L",Vector3(0.,0.,.105*brace))
 		_turn(sk,&"brow.R",Vector3(0.,0.,-.105*brace))
 	else:
 		# Draw both claws over the eye, ears back, then fling paws outward.
 		var tuck := guard+.52*windup-.41*blow
-		_turn(sk,&"head",Vector3(.114*guard-.086*hit,.061*slip,.084*hit))
+		_turn(sk,&"head",Vector3(.114*guard-.086*hit-.15*recoil+.06*unwind,.061*slip,.084*hit))
 		for side in [1.,-1.]:
 			var suffix := ".L" if side>0 else ".R"
-			_turn(sk,"upper_paw"+suffix,Vector3(-.49*tuck,-.23*side*tuck,.08*slip))
-			_turn(sk,"claw"+suffix,Vector3(-.21*tuck,.11*side*blow,.15*side*guard))
-			_turn(sk,"ear"+suffix,Vector3(.19*guard-.14*blow,0.,-.12*side*slip))
-			_turn(sk,"whisker"+suffix,Vector3(.108*hit,0.,side*(.113*blow-.18*guard)))
+			_turn(sk,"upper_paw"+suffix,Vector3(-.49*tuck+.16*recoil-.075*unwind,-.23*side*tuck,.08*slip+.06*side*recoil))
+			_turn(sk,"claw"+suffix,Vector3(-.21*tuck-.17*recoil+.08*unwind,.11*side*blow,.15*side*guard))
+			_turn(sk,"ear"+suffix,Vector3(.19*guard-.14*blow+.13*recoil-.06*unwind,0.,-.12*side*slip))
+			_turn(sk,"whisker"+suffix,Vector3(.108*hit+.08*recoil,0.,side*(.113*blow-.18*guard+.09*unwind)))
+

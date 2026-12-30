@@ -1,0 +1,95 @@
+ERROR: Failed to open 'user://logs/godot2026-12-30T15.35.39.log'.
+   at: copy (core/io/dir_access.cpp:426)
+ERROR: Failed to open log file for writing: user://logs/godot.log
+   at: rotate_file (core/io/logger.cpp:164)
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS pom_eye @30 real source joint hierarchy bound
+PASS pom_eye @30 visible raised guard
+PASS pom_eye @30 confirmed block enters one new pulse phase
+PASS pom_eye @30 contact recoil differs from expired guard
+PASS pom_eye @30 block has a short actual ink pulse
+PASS pom_eye @30 actual shoulder/paw recoil and head reaction
+PASS pom_eye @30 feet, root and staff chain unchanged; bounded rotation
+PASS pom_eye @30 settles inside original recovery window
+PASS pom_eye @30 no body or velocity writes
+PASS pom_eye @30 duplicate phase does not restart pulse
+PASS pom_eye @30 block ink fades before recovery ends
+PASS pom_eye @30 idle returns to exact source rest
+PASS pom_eye @30 unanswered guard does not emit block pulse
+PASS pom_eye @30 defeat cancels additive guard
+PASS general_pom_kai @30 real source joint hierarchy bound
+PASS general_pom_kai @30 visible raised guard
+PASS general_pom_kai @30 confirmed block enters one new pulse phase
+PASS general_pom_kai @30 contact recoil differs from expired guard
+PASS general_pom_kai @30 block has a short actual ink pulse
+PASS general_pom_kai @30 actual shoulder/paw recoil and head reaction
+PASS general_pom_kai @30 feet, root and staff chain unchanged; bounded rotation
+PASS general_pom_kai @30 settles inside original recovery window
+PASS general_pom_kai @30 no body or velocity writes
+PASS general_pom_kai @30 duplicate phase does not restart pulse
+PASS general_pom_kai @30 block ink fades before recovery ends
+PASS general_pom_kai @30 idle returns to exact source rest
+PASS general_pom_kai @30 unanswered guard does not emit block pulse
+PASS general_pom_kai @30 defeat cancels additive guard
+PASS pom_eye @60 real source joint hierarchy bound
+PASS pom_eye @60 visible raised guard
+PASS pom_eye @60 confirmed block enters one new pulse phase
+PASS pom_eye @60 contact recoil differs from expired guard
+PASS pom_eye @60 block has a short actual ink pulse
+PASS pom_eye @60 actual shoulder/paw recoil and head reaction
+PASS pom_eye @60 feet, root and staff chain unchanged; bounded rotation
+PASS pom_eye @60 settles inside original recovery window
+PASS pom_eye @60 no body or velocity writes
+PASS pom_eye @60 duplicate phase does not restart pulse
+PASS pom_eye @60 block ink fades before recovery ends
+PASS pom_eye @60 idle returns to exact source rest
+PASS pom_eye @60 unanswered guard does not emit block pulse
+PASS pom_eye @60 defeat cancels additive guard
+PASS general_pom_kai @60 real source joint hierarchy bound
+PASS general_pom_kai @60 visible raised guard
+PASS general_pom_kai @60 confirmed block enters one new pulse phase
+PASS general_pom_kai @60 contact recoil differs from expired guard
+PASS general_pom_kai @60 block has a short actual ink pulse
+PASS general_pom_kai @60 actual shoulder/paw recoil and head reaction
+PASS general_pom_kai @60 feet, root and staff chain unchanged; bounded rotation
+PASS general_pom_kai @60 settles inside original recovery window
+PASS general_pom_kai @60 no body or velocity writes
+PASS general_pom_kai @60 duplicate phase does not restart pulse
+PASS general_pom_kai @60 block ink fades before recovery ends
+PASS general_pom_kai @60 idle returns to exact source rest
+PASS general_pom_kai @60 unanswered guard does not emit block pulse
+PASS general_pom_kai @60 defeat cancels additive guard
+PASS pom_eye @120 real source joint hierarchy bound
+PASS pom_eye @120 visible raised guard
+PASS pom_eye @120 confirmed block enters one new pulse phase
+PASS pom_eye @120 contact recoil differs from expired guard
+PASS pom_eye @120 block has a short actual ink pulse
+PASS pom_eye @120 actual shoulder/paw recoil and head reaction
+PASS pom_eye @120 feet, root and staff chain unchanged; bounded rotation
+PASS pom_eye @120 settles inside original recovery window
+PASS pom_eye @120 no body or velocity writes
+PASS pom_eye @120 duplicate phase does not restart pulse
+PASS pom_eye @120 block ink fades before recovery ends
+PASS pom_eye @120 idle returns to exact source rest
+PASS pom_eye @120 unanswered guard does not emit block pulse
+PASS pom_eye @120 defeat cancels additive guard
+PASS general_pom_kai @120 real source joint hierarchy bound
+PASS general_pom_kai @120 visible raised guard
+PASS general_pom_kai @120 confirmed block enters one new pulse phase
+PASS general_pom_kai @120 contact recoil differs from expired guard
+PASS general_pom_kai @120 block has a short actual ink pulse
+PASS general_pom_kai @120 actual shoulder/paw recoil and head reaction
+PASS general_pom_kai @120 feet, root and staff chain unchanged; bounded rotation
+PASS general_pom_kai @120 settles inside original recovery window
+PASS general_pom_kai @120 no body or velocity writes
+PASS general_pom_kai @120 duplicate phase does not restart pulse
+PASS general_pom_kai @120 block ink fades before recovery ends
+PASS general_pom_kai @120 idle returns to exact source rest
+PASS general_pom_kai @120 unanswered guard does not emit block pulse
+PASS general_pom_kai @120 defeat cancels additive guard
+ENEMY GUARD RECOIL: 84/84
+WARNING: 8 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2609)
+ERROR: 2 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)
