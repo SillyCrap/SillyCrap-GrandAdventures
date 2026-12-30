@@ -276,6 +276,8 @@ const RALPH_GROUND_CONTACT := preload("res://scripts/visual/ralph_ground_contact
 var _ralph_ground_contact: RALPH_GROUND_CONTACT
 const BELTON_GROUND_CONTACT := preload("res://scripts/visual/belton_ground_contact.gd")
 var _belton_ground_contact: BELTON_GROUND_CONTACT
+const RAM_GROUND_CONTACT := preload("res://scripts/visual/ram_ground_contact.gd")
+var _ram_ground_contact: RAM_GROUND_CONTACT
 var _casey_dust: SmokePlume
 
 var _carl_jump: SkeletonModifier3D
@@ -645,6 +647,13 @@ func _ready() -> void:
 				boxing_contact.name="BeltonGroundContact"
 				sk.add_child(boxing_contact)
 			else:boxing_contact.free()
+		if who=="ram":
+			var hoof_contact:=RAM_GROUND_CONTACT.new()
+			if hoof_contact.setup(sk,anim):
+				_ram_ground_contact=hoof_contact
+				hoof_contact.name="GrannyGroundContact"
+				sk.add_child(hoof_contact)
+			else:hoof_contact.free()
 		rig.got_up.connect(_shake_after_get_up)
 		if detached_scarf != null:
 			preload("res://scripts/props/larry_scarf_cloth.gd").attach(detached_scarf,self,sk)
@@ -1278,6 +1287,7 @@ func _physics_process(dt: float) -> void:
 	if is_instance_valid(_gomez_wall_contact):_gomez_wall_contact.begin_tick()
 	if is_instance_valid(_ralph_ground_contact):_ralph_ground_contact.begin_tick()
 	if is_instance_valid(_belton_ground_contact):_belton_ground_contact.begin_tick()
+	if is_instance_valid(_ram_ground_contact):_ram_ground_contact.begin_tick()
 	cosmetic_wearable.auto_update(self,dt)
 	if is_instance_valid(_casey_overdrive):
 		# Only a fresh support check may keep the hoof solve active this tick.
@@ -1722,6 +1732,7 @@ func _physics_process(dt: float) -> void:
 		if is_instance_valid(_gomez_wall_contact):_gomez_contact_step(inp,mv,dt)
 		if is_instance_valid(_ralph_ground_contact):_ralph_contact_step(inp,dt)
 		if is_instance_valid(_belton_ground_contact):_belton_contact_step(inp,dt)
+		if is_instance_valid(_ram_ground_contact):_ram_contact_step(inp,dt)
 
 
 ## Only Gomez's verified free-paw ordinary locomotion is enrolled.
@@ -1774,6 +1785,22 @@ func _belton_contact_step(inp:Dictionary,dt:float)->void:
 	for id in cosmetic_wearable._requested:
 		if preload("res://scripts/cosmetic_wardrobe.gd").CATALOG.get(id,{}).get("slot","")=="feet":ordinary=false;break
 	_belton_ground_contact.physics_sample(self,dt,ordinary)
+
+
+## Granny keeps her original cane/chime, attack, hood and clogs.
+func _ram_contact_step(inp:Dictionary,dt:float)->void:
+	var eating:bool=face_pose and face_pose.action in ["chew","spicy"] and face_pose.action_age<face_pose.action_length
+	var ordinary:bool=controlled and not menu_input_blocked and can_return_to_checkpoint() and is_on_floor() \
+		and power.is_empty() and moves.clip.is_empty() and cur_anim in ["idle","walk","run"] \
+		and not celebrating and not dozing and not eating and not pancake and fidget.is_empty() \
+		and not winding and charging<=0.0 and butt<=0.0 and glide<=0.0 and not scooting \
+		and squish_t<=0.0 and sliding<=0.0 and shoved_t<=0.0 and land_t<=0.0 \
+		and not (rig and rig.ragdolling) and not _on_ride_surface(self) \
+		and not inp.get("jump",false) and not inp.get("action",false) and not inp.get("action_held",false) \
+		and not inp.get("signature",false) and not inp.get("interact",false)
+	for id in cosmetic_wearable._requested:
+		if preload("res://scripts/cosmetic_wardrobe.gd").CATALOG.get(id,{}).get("slot","")=="feet":ordinary=false;break
+	_ram_ground_contact.physics_sample(self,dt,ordinary)
 
 
 func _cancel_walter_flight() -> void:
