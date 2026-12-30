@@ -22,6 +22,7 @@
 | Granny Ram | the old ram of the lanterns and charms | |
 | Chef Whiskers | the frantic chef | Chef Purry |
 | Carl, Casey, Alf, Walter, Belton, Cheeks, Gomez, Medusa | as in the character bible | |
+| Jinx | rare red panda snow-path hazard; hitting Jinx causes 60 seconds of bad luck (owner, Dec 30) | |
 | Ralph | the frogs of the bog. There are many Ralphs | |
 | Punk Bear | the bear at the top | |
 | Super Slug | in the ring cavern | |
