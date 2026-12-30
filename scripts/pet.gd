@@ -64,6 +64,8 @@ var puppet := false
 var net_pos := Vector3.INF
 var net_yaw := 0.0
 var net_anim := ""
+const LAN_LOOP_MOTION := preload("res://scripts/visual/lan_loop_motion.gd")
+var _lan_loop_motion := LAN_LOOP_MOTION.new()
 signal camera_rebase
 signal hard_screen_impact(push: Vector3)
 const DEATH_RAGDOLL := preload("res://scripts/death_ragdoll.gd")
@@ -829,14 +831,65 @@ func _puppet_step(dt: float) -> void:
 		_puppet_step_ordinary(dt)
 	cosmetic_wearable.grounded_step(self,old_feet,dt,true)
 
+## Host ordinary loop evidence. No new action, contact, or gameplay state.
+## A run-looking charge or special idle pose is not an ordinary gait.
+func network_loop_motion_row() -> Array:
+	if not is_instance_valid(anim) or not is_visible_in_tree() or not can_return_to_checkpoint() or not is_on_floor() \
+			or menu_input_blocked or not power.is_empty() or not moves.clip.is_empty() or not fidget.is_empty() \
+			or celebrating or dozing or pancake or winding or charging > 0.0 or butt > 0.0 or glide > 0.0 or scooting \
+			or squish_t > 0.0 or sliding > 0.0 or shoved_t > 0.0 or land_t > 0.0 or _recovery_shake_left > 0.0 \
+			or (rig and rig.ragdolling) or _on_ride_surface(self) or is_instance_valid(_penguin_recovery) \
+			or walter_flight > 0.0 or _walter_from_jump or not _larry_pose.is_empty() or _casey_arc >= 0.0:
+		return []
+	if face_pose and face_pose.action in ["chew","spicy"] and face_pose.action_age < face_pose.action_length:
+		return []
+	if is_instance_valid(_casey_overdrive) and (_casey_overdrive.drive > 0.0 or _casey_overdrive.blend > .01):
+		return []
+	if is_instance_valid(_carl_jump) and _carl_jump.phase != 0:
+		return []
+	if _cheeks_air and (_cheeks_air.beat != CHEEKS_AIR.Beat.REST or _cheeks_air._running_land >= 0.0 or _cheeks_assist_age >= 0.0 or _cheeks_boost_air or is_finite(_cheeks_honk_fire) or power_t < float(get_meta(&"cheeks_honk_pose_until",-1.0))):
+		return []
+	if power_t < _chef_slap_until or guitar_time > 0.0 or (is_instance_valid(guitar_visual) and (guitar_visual.play_weight > .0001 or guitar_visual.patched)):
+		return []
+	# Grown Super Slug owns his procedural pose independently of this AP.
+	if who == "super_slug":
+		return []
+	return _lan_loop_motion.sample(anim, cur_anim, get_instance_id())
+
+
+## Called only from the authenticated ordinary resident snapshot path.
+func apply_network_loop_motion(row: Variant, scope: Variant, rebase: bool) -> bool:
+	if not puppet or not visible or death_active or bubble_visit or not power.is_empty() or has_meta(GUEST_PRESENTER_META) or (rig and rig.ragdolling):
+		clear_network_loop_motion()
+		return false
+	return _lan_loop_motion.receive(anim, net_anim, row, net_pos, scope, rebase)
+
+
+func clear_network_loop_motion() -> void:
+	_lan_loop_motion.reset()
+
+
 func _puppet_step_ordinary(dt: float) -> void:
 	if net_pos == Vector3.INF:
+		clear_network_loop_motion()
+		clear_network_water_visual()
 		return
 	var before := global_position
 	global_position = global_position.lerp(net_pos, minf(1.0, dt * 14.0)) if global_position.distance_to(net_pos) < 6.0 else net_pos
 	model_root.rotation.y = lerp_angle(model_root.rotation.y, net_yaw, minf(1.0, dt * 14.0))
-	if death_active:return
-	if anim and net_anim != "" and net_anim != cur_anim and anim.has_animation(net_anim):
+	if death_active:
+		clear_network_loop_motion()
+		clear_network_water_visual()
+		return
+	var presented := false
+	if visible and not bubble_visit and power.is_empty() and not (rig and rig.ragdolling):
+		presented = _lan_loop_motion.present(anim, cur_anim, net_anim, net_pos, dt)
+	else:
+		clear_network_loop_motion()
+		clear_network_water_visual()
+	if presented:
+		cur_anim = net_anim
+	elif anim and net_anim != "" and net_anim != cur_anim and anim.has_animation(net_anim):
 		cur_anim = net_anim
 		anim.play(net_anim, 0.15)
 	var moved := Vector2(global_position.x - before.x, global_position.z - before.z).length()
@@ -2825,6 +2878,19 @@ func _follow_ragdoll() -> void:
 func water_shake_visual_row()->Array:
 	return _water_shake_motion.visual_row() if is_instance_valid(_water_shake_motion) and not puppet else [0,0,0.0]
 
+func network_water_visual_row()->Array:
+	if puppet or not visible or not can_return_to_checkpoint() or not power.is_empty() or bubble_visit or not is_instance_valid(_water_shake_motion) or (rig and rig.ragdolling):return []
+	return [get_instance_id()]+water_shake_visual_row()
+
+func clear_network_water_visual()->void:
+	if is_instance_valid(_water_shake_motion):_water_shake_motion.clear_network_visual()
+
+func apply_network_water_visual(row:Variant,scope:Variant,rebase:bool)->bool:
+	if not puppet or not visible or death_active or bubble_visit or not power.is_empty() or has_meta(GUEST_PRESENTER_META) or (rig and rig.ragdolling) or not is_instance_valid(_water_shake_motion) or not scope is Array or not scope.is_empty():
+		clear_network_water_visual()
+		return false
+	return _water_shake_motion.apply_network_visual(row,rebase)
+
 func apply_water_shake_visual_row(row:Array)->bool:
 	if not puppet or has_meta(GUEST_PRESENTER_META) or not is_instance_valid(_water_shake_motion):return false
 	return _water_shake_motion.apply_visual_row(row)
@@ -3186,6 +3252,8 @@ func apply_network_death_pose(serial:int,stamp:int,data:PackedByteArray)->bool:
 	return true
 
 func reset_network_death()->void:
+	clear_network_loop_motion()
+	if is_instance_valid(_water_shake_motion):_water_shake_motion.reset_network_visual_session()
 	if puppet:_cancel_death()
 	_net_death_serial=0
 	_net_death_stamp=-1
@@ -3643,9 +3711,12 @@ func _animate(dt: float) -> void:
 			blend = .045
 		elif cur_anim.begins_with("moves/"):
 			blend = .085
+		# Record the exact already-selected visual transition for resident LAN.
+		var carry_stride := (normal_gait or casey_gait or walter_gait or frog_gait or chick_gait or bovine_gait or belton_gait) and stride and (was_stride or recover_stride)
+		_lan_loop_motion.note_transition(want, blend, carry_stride)
 		cur_anim = want
 		anim.play(want, blend)
-		if (normal_gait or casey_gait or walter_gait or frog_gait or chick_gait or bovine_gait or belton_gait) and stride and (was_stride or recover_stride):
+		if carry_stride:
 			# Continue roughly where the hoof cycle left off rather than
 			# restarting every threshold crossing. Blend keeps the pose continuous.
 			anim.seek(gait_phase * anim.get_animation(want).length, false)

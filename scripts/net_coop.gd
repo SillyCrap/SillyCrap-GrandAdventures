@@ -629,11 +629,20 @@ func _send_snapshot() -> void:
 	var powers:Dictionary={}
 	var injury_events:Dictionary={}
 	var actual_pets:Dictionary={}
+	var motion_rows: Dictionary = {}
+	var water_rows: Dictionary = {}
+	# Preserve the streamed presenter's exact row layout and cutscene owner.
+	var resident_motion: bool = DUNGEON_WIRE.resident(main) and main.get("in_cutscene") != true
 	for p in main.all_pets():
 		if not is_instance_valid(p):
 			continue
 		pets.append([p.char_name, p.global_position, p.model_root.rotation.y, p.cur_anim, p.visible, ""])
 		actual_pets[p.char_name]=p
+		if resident_motion and p.visible:
+			var motion: Array = p.network_loop_motion_row()
+			if not motion.is_empty():motion_rows[p.char_name] = motion
+			var water: Array = p.network_water_visual_row()
+			if not water.is_empty():water_rows[p.char_name] = water
 		powers[p.char_name]=p.power
 		injury_events[p.char_name]=p.network_injury_event() if p.has_method("network_injury_event") else [0,0,0.0]
 		if p.has_method("death_pose_packet"):
@@ -675,6 +684,9 @@ func _send_snapshot() -> void:
 	var cold = get_tree().get_first_node_in_group(&"cave_cold")
 	for id in guests:
 		var slot := int(guests[id].slot)
+		# Resident peers announce themselves through the existing authenticated
+		# resident-only room hello. Streamed peers do not receive row 16.
+		var peer_motion: bool = resident_motion and dungeon_wire.peers.has(id) and _protocol_verified.has(id)
 		var victim_seat=main.player(slot)
 		var victim:Pet=victim_seat.pet if is_instance_valid(victim_seat) and victim_seat.remote and not victim_seat.leaving else null
 		_bind_lens_victim(id,victim)
@@ -699,7 +711,15 @@ func _send_snapshot() -> void:
 		for row in rows:
 			row.resize(15)
 			row[14]=injury_events.get(row[0],[0,0,0.0])
-			if dungeon_wire.wire_actor(self,slot,actual_pets.get(row[0]),row):hidden_private[row[0]]=true
+			if dungeon_wire.wire_actor(self,slot,actual_pets.get(row[0]),row):
+				hidden_private[row[0]]=true
+			elif peer_motion and row[4] and motion_rows.has(row[0]):
+				# Index 16 is optional ordinary animation metadata; never attach
+				# it to a hidden/private actor or a streamed snapshot.
+				row.append(motion_rows[row[0]])
+			if not hidden_private.has(row[0]) and peer_motion and row[4] and row[15] is Array and row[15].is_empty() and water_rows.has(row[0]):
+				row.resize(17)
+				row.append(water_rows[row[0]])
 		rpc_id(id,"_snapshot", rows, [], main.weather.kind if main.weather else "snow", g.gold_for(slot) if g else 0, carts)
 		# Each short corpse packet stands alone; no oversized combined
 		# multi-seat player snapshot. Guest visual only, no RigidBody3D.
@@ -954,10 +974,22 @@ func _snapshot(pets: Array, _folk_unused: Array, weather: String, gold: int, car
 		gold_director.apply_remote(pets[0][12])
 	if main.has_method("ferry_receive_offer") and not pets.is_empty() and pets[0].size()>13 and pets[0][13] is Array:
 		main.ferry_receive_offer(pets[0][13])
-	var gone := _gone_pets(pets.map(func(e): return e[0]))
+	var sent_names := pets.map(func(e): return e[0])
+	if not is_instance_valid(guest_gate):
+		for actor: Pet in by_name.values():
+			if not sent_names.has(actor.char_name):
+				actor.clear_network_loop_motion()
+				actor.clear_network_water_visual()
+	var gone := _gone_pets(sent_names)
 	for e in pets:
 		var scope:Variant=e[15] if e.size()>15 else []
-		if e[0]==my_pet_name and not dungeon_wire.own_row_allowed(scope):continue
+		if e[0]==my_pet_name and not dungeon_wire.own_row_allowed(scope):
+			if not is_instance_valid(guest_gate):
+				var blocked: Pet = by_name.get(e[0])
+				if is_instance_valid(blocked):
+					blocked.clear_network_loop_motion()
+					blocked.clear_network_water_visual()
+			continue
 		var p: Pet = by_name.get(e[0])
 		var spawned:=p==null
 		if spawned:
@@ -973,6 +1005,11 @@ func _snapshot(pets: Array, _folk_unused: Array, weather: String, gold: int, car
 					main.HONEY_SWAP.swap(null if before.is_empty() else before[0], p)
 				if not before.is_empty():
 					gone.erase(before[0])
+		# Match the ordinary puppet's snap threshold; a new or hidden actor
+		# must never inherit a prior loop phase sample.
+		var motion_rebase := false
+		if not is_instance_valid(guest_gate):
+			motion_rebase = spawned or not p.visible or not p.net_pos.is_finite() or p.net_pos.distance_to(e[1]) >= 6.0 or p.global_position.distance_to(e[1]) >= 6.0
 		p.puppet = true
 		p.net_pos = e[1]; p.net_yaw = e[2]; p.net_anim = e[3]
 		if is_instance_valid(guest_gate) and not guest_gate.accept_row(self,p,e,snapshots,spawned):continue
@@ -999,6 +1036,11 @@ func _snapshot(pets: Array, _folk_unused: Array, weather: String, gold: int, car
 				if not kind.is_empty() and p.char_name==my_pet_name and main.has_method("powered_up"):main.powered_up(p,kind)
 		p.visible = e[4]
 		dungeon_wire.actor_scope(p,scope)
+		if not is_instance_valid(guest_gate):
+			var motion: Variant = e[16] if DUNGEON_WIRE.resident(main) and main.get("in_cutscene") != true and e.size()>16 else []
+			p.apply_network_loop_motion(motion, scope, motion_rebase)
+			var water: Variant = e[17] if DUNGEON_WIRE.resident(main) and main.get("in_cutscene") != true and e.size()>17 else []
+			p.apply_network_water_visual(water,scope,motion_rebase)
 		p.set_meta(&"cosmetic_remote_id",guest_worn.get(p.who,""))
 		if e.size()>10 and e[10] is Array:
 			_receive_lens_event(p,e[10])

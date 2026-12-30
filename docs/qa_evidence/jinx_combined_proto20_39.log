@@ -1,0 +1,82 @@
+Combined protocol20 runtime; host exit0; guest exit0; no SCRIPT ERROR
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS real ENet host
+PASS delayed visual ACK never admits remote
+PASS actual unadmitted capsule exclusion both directions
+PASS actual remote collision admission
+PASS far interest reliably revokes actual visual and readiness
+PASS out-of-interest actor collision excluded
+PASS guest sent old generation ACK deliberately
+PASS authenticated but stale generation cannot re-admit
+PASS new visual generation admitted after honest new ACK
+PASS new visual lease differs
+PASS real physical Pet contact receipt curses exact P2 only
+PASS actual native 90s randomized schedule
+PASS guest genuine reliable hit poof
+PASS spent sprite removed remotely
+WARNING: 'res://assets/models/props/jinx_anchor.glb': In external resource #0, invalid UID: 'uid://busa0ebq76ksw' - using text path instead: 'res://assets/models/props/jinx_anchor_anchor_forged_iron_base.png'.
+     at: open (core/io/resource_format_binary.cpp:1014)
+     GDScript backtrace (most recent call first):
+         [0] _prepare (res://scripts/world/jinx_bad_luck_director.gd:193)
+         [1] host_case (res://tests/jinx_lan_wire_native_qa.gd:116)
+         [2] wait_for (res://tests/snow_enemy_lan_wire_qa.gd:108)
+WARNING: 'res://assets/models/props/jinx_anchor.glb': In external resource #1, invalid UID: 'uid://bu1ap3247wuig' - using text path instead: 'res://assets/models/props/jinx_anchor_anchor_forged_iron_orm.png'.
+     at: open (core/io/resource_format_binary.cpp:1014)
+     GDScript backtrace (most recent call first):
+         [0] _prepare (res://scripts/world/jinx_bad_luck_director.gd:193)
+         [1] host_case (res://tests/jinx_lan_wire_native_qa.gd:116)
+         [2] wait_for (res://tests/snow_enemy_lan_wire_qa.gd:108)
+WARNING: 'res://assets/models/props/jinx_anchor.glb': In external resource #2, invalid UID: 'uid://64j8mecrfjjm' - using text path instead: 'res://assets/models/props/jinx_anchor_anchor_forged_iron_normal.png'.
+     at: open (core/io/resource_format_binary.cpp:1014)
+     GDScript backtrace (most recent call first):
+         [0] _prepare (res://scripts/world/jinx_bad_luck_director.gd:193)
+         [1] host_case (res://tests/jinx_lan_wire_native_qa.gd:116)
+         [2] wait_for (res://tests/snow_enemy_lan_wire_qa.gd:108)
+PASS separate drop ACK required; full warning not consumed
+PASS native certified prop admission and shadow
+PASS genuine 160kg anchor physical mass
+PASS native actual solver impact
+PASS guest authentic prop and material impact
+PASS host native adult rat with guest replica
+PASS departure cancels curse of exact prior Pet
+PASS replacement seat has no earlier curse
+PASS fresh peer gets actual fresh visual admission
+JINX REAL ENET SCOPE host 23/23
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS real loopback join
+PASS guest director never runs authority
+PASS real sprite no gameplay body
+PASS explicit remote visual revoke
+PASS real fresh visual instance/new lease
+PASS real guest poof and one-shot sound
+PASS spent replica retired
+WARNING: 'res://assets/models/props/jinx_anchor.glb': In external resource #0, invalid UID: 'uid://busa0ebq76ksw' - using text path instead: 'res://assets/models/props/jinx_anchor_anchor_forged_iron_base.png'.
+     at: open (core/io/resource_format_binary.cpp:1014)
+     GDScript backtrace (most recent call first):
+         [0] configure (res://scripts/world/jinx_lan_replica.gd:58)
+         [1] guest_offer (res://scripts/world/jinx_lan_wire.gd:213)
+         [2] _jinx_offer (res://scripts/net_coop.gd:1603)
+WARNING: 'res://assets/models/props/jinx_anchor.glb': In external resource #1, invalid UID: 'uid://bu1ap3247wuig' - using text path instead: 'res://assets/models/props/jinx_anchor_anchor_forged_iron_orm.png'.
+     at: open (core/io/resource_format_binary.cpp:1014)
+     GDScript backtrace (most recent call first):
+         [0] configure (res://scripts/world/jinx_lan_replica.gd:58)
+         [1] guest_offer (res://scripts/world/jinx_lan_wire.gd:213)
+         [2] _jinx_offer (res://scripts/net_coop.gd:1603)
+WARNING: 'res://assets/models/props/jinx_anchor.glb': In external resource #2, invalid UID: 'uid://64j8mecrfjjm' - using text path instead: 'res://assets/models/props/jinx_anchor_anchor_forged_iron_normal.png'.
+     at: open (core/io/resource_format_binary.cpp:1014)
+     GDScript backtrace (most recent call first):
+         [0] configure (res://scripts/world/jinx_lan_replica.gd:58)
+         [1] guest_offer (res://scripts/world/jinx_lan_wire.gd:213)
+         [2] _jinx_offer (res://scripts/net_coop.gd:1603)
+PASS guest actual prop no native physics
+PASS intact metal or indexed real fracture visual
+PASS adult original rat native tow animation and three ropes
+PASS full independent visual hazard lifecycle
+PASS host requested disconnect
+PASS stop clears all hazard replicas
+PASS actual rejoin
+PASS fresh reconnection actual new sprite
+PASS host finished
+JINX REAL ENET SCOPE guest 16/16

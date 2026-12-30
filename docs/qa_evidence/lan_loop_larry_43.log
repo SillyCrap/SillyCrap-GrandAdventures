@@ -1,0 +1,46 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+LAN LOOP PET PASS two independent actual native animation players
+LAN LOOP PET PASS independent imported actor skeletons
+LAN LOOP PET PASS actual authored linear gait loops
+LAN LOOP PET PASS grounded authoritative host and actual puppet idle
+LAN LOOP PET PASS real mapped walk produces admitted source phase/rate
+LAN LOOP PET PASS ordinary walk guest phase remains near host
+LAN LOOP PET PASS actual walk-to-run emits exact carried phase decision
+LAN LOOP PET PASS ordinary sprint guest phase remains near host
+LAN LOOP PET PASS guest follows actual sprint rate, not fixed one
+LAN LOOP PET PASS actual reversal preserves host-directed yaw and gait
+LAN LOOP PET PASS short dropped snapshot gap preserves native rate lease
+LAN LOOP PET PASS long gap expires correction without replay
+LAN LOOP PET PASS fresh normal sample resumes without repeated seek
+LAN LOOP PET PASS ordinary dynamic stop blends to actual idle
+LAN LOOP PET PASS real chew clears ordinary visual timing owner
+LAN LOOP PET PASS real charge or scoot retains original nonloop/special owner
+LAN LOOP PET PASS real walk sample accepted for first actor phase
+LAN LOOP PET PASS same actor actual stride-transition sample accepted
+LAN LOOP PET PASS walk-to-run actually carries the guest cycle through one native seek
+LAN LOOP PET PASS presentation leaves velocity and collision mask unchanged
+LAN LOOP PET PASS same ordered host clip sample accepted
+LAN LOOP PET PASS ordinary repeat snapshot adjusts speed without hard seeking
+LAN LOOP PET PASS stale same-source transition serial cannot overwrite
+LAN LOOP PET PASS nonfinite phase fails closed and restores old rate
+LAN LOOP PET PASS unbounded host rate refused
+LAN LOOP PET PASS invalid source identity refused
+LAN LOOP PET PASS valid actor phase reacquired
+LAN LOOP PET PASS same-name replacement identity invalidates old timing
+LAN LOOP PET PASS replacement seeks exactly once to fresh host phase
+LAN LOOP PET PASS private visual room lease rebase invalidates prior phase
+LAN LOOP PET PASS out-of-band actual position snap cannot reuse old authority sample
+LAN LOOP PET PASS hidden actor does not admit ordinary phase
+LAN LOOP PET PASS death presentation rejects ordinary phase
+LAN LOOP PET PASS unknown or nonordinary clip cannot gain rate ownership
+LAN LOOP PET PASS water visual baseline consumes old serial
+LAN LOOP PET PASS ordinary water event accepted once
+LAN LOOP PET PASS same water event does not replay
+LAN LOOP PET PASS closed serial cannot resurrect
+LAN LOOP PET PASS fresh water event admitted
+LAN LOOP PET PASS new source suppresses old active baseline
+LAN LOOP PET PASS private room excludes water visual
+LAN LOOP PET PASS retired source cannot replay old water visual
+LAN LOOP PET PASS new authenticated host session may reset water identity
+LAN LOOP PET Larry 43/43

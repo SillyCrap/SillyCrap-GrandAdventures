@@ -38,6 +38,8 @@ var _wet:=false
 var _mist:=false
 var _last_frame:=-1
 var _last_at:=Vector3.ZERO
+var _remote_source: int = 0
+var _remote_retired: Array[int] = []
 var _remote_serial:=-1
 var _remote_mode:=STATE.NONE
 var _remote_age:=0.0
@@ -128,6 +130,41 @@ func tick(dt:float,permit:bool,idle_ok:bool,mist_ok:bool)->void:
 ## LAN snapshot caller. A late/duplicate event cannot burst a second time.
 func visual_row()->Array:
 	return [state.serial,state.mode,state.age] if _fresh() else [state.serial,STATE.NONE,0.0]
+
+func clear_network_visual()->void:
+	_remote_mode=STATE.NONE
+	_remote_closed=true
+	if is_instance_valid(_shed):_shed.emitting=false
+
+func reset_network_visual_session()->void:
+	clear_network_visual()
+	_remote_source=0
+	_remote_serial=-1
+	_remote_retired.clear()
+
+func apply_network_visual(row:Variant,rebase:bool)->bool:
+	if not row is Array or row.size()!=4 or not row[0] is int or row[0]<=0 or not row[1] is int or not row[2] is int or (not row[3] is int and not row[3] is float):
+		clear_network_visual()
+		return false
+	var source:int=row[0]
+	var serial:int=row[1]
+	var mode:int=row[2]
+	var age:float=float(row[3])
+	if serial<0 or serial>2147483647 or mode not in [STATE.NONE,STATE.FULL,STATE.MIST] or not is_finite(age) or age<0.0 or (mode==STATE.NONE and age!=0.0) or (mode!=STATE.NONE and (serial==0 or age>=state.duration(mode))):
+		clear_network_visual()
+		return false
+	var changed:bool=source!=_remote_source
+	if changed:
+		if source in _remote_retired:return false
+		if _remote_source>0:
+			_remote_retired.append(_remote_source)
+			if _remote_retired.size()>8:_remote_retired.pop_front()
+		_remote_source=source
+		_remote_serial=-1
+	if rebase or changed:
+		clear_network_visual()
+		return apply_visual_row([serial,STATE.NONE,0.0])
+	return apply_visual_row([serial,mode,age])
 
 func apply_visual_row(row:Array)->bool:
 	if not is_instance_valid(owner_actor) or not owner_actor.get("puppet") or row.size()!=3:return false
