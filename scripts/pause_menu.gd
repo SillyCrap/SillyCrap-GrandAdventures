@@ -729,6 +729,9 @@ func _split_input(e: InputEvent) -> void:
 		return
 	var owner := _split_event_owner(e)
 	if owner != by_slot:
+		if owner == 0 and main.has_method("recover_paused_pad") and main.recover_paused_pad(e):
+			get_viewport().set_input_as_handled()
+			return
 		if owner == 0 and e is InputEventJoypadButton and e.pressed 				and e.button_index in [JOY_BUTTON_A, JOY_BUTTON_START] and main.free_slot() > 0:
 			return # the main game handles joining a controller that has no seat
 		if owner > 0 and main.menu_for(owner):
@@ -936,6 +939,9 @@ func _input(e: InputEvent) -> void:
 			owner_slot = pl.slot
 			break
 	if owner_slot != by_slot:
+		if owner_slot == 0 and not title_settings and main.has_method("recover_paused_pad") and main.recover_paused_pad(e):
+			get_viewport().set_input_as_handled()
+			return
 		var other = main.pause if main.pause.is_open() and main.pause.by_slot == owner_slot else main.menus.get(owner_slot)
 		if is_instance_valid(other) and other.is_open():
 			return

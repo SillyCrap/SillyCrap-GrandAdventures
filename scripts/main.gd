@@ -2156,6 +2156,12 @@ func _title_device_changed(device: int, connected: bool) -> void:
 				Game.bind_pad(pl.slot,-1,true)
 				pl.device=-1
 				pl.pad_disconnected=true
+				# A synthetic release from unplugging is not a Back tap
+				# or a request to leave. The replacement pad starts neutral.
+				pl.hold=0.0
+				if is_instance_valid(pl.note):pl.note.text=""
+				var own_menu:=menu_for(pl.slot)
+				if own_menu:own_menu.split_stick=Vector2i.ZERO
 		return
 	# Already-assigned device notification: refresh its original mapping.
 	for pl in players:
@@ -2177,12 +2183,42 @@ func _disconnected_local_seats() -> Array[Player]:
 	return seats
 
 
+## An ALWAYS-processing PauseMenu has first refusal on pad input. A
+## disconnected controller still owns its reserved seat, even when all
+## five slots are occupied and the globally paused Main cannot get _input.
+## Only route explicit recovery attempts; ordinary menu accepts retain
+## their existing owner and nobody is implicitly joined or replaced.
+func recover_paused_pad(e: InputEvent) -> bool:
+	if state!=State.PLAYING or not (e is InputEventJoypadButton or e is InputEventJoypadMotion):return false
+	if e.device<0 or e.device>=100 or players.any(func(pl):return pl.device==e.device):return false
+	var waiting:=_disconnected_local_seats()
+	if waiting.is_empty():return false
+	var deliberate:bool=(e is InputEventJoypadButton and e.pressed) or (e is InputEventJoypadMotion and absf(e.axis_value)>.56)
+	if not deliberate:return false
+	var rejoin:bool=e is InputEventJoypadButton and e.button_index in [JOY_BUTTON_A,JOY_BUTTON_START]
+	var known:=_bridge_slot(e.device)
+	if known<0:return true # a dummy bridge must never acquire a seat
+	if known>0 and not guest:
+		var target:=player(known)
+		if target in waiting:_reclaim_local_pad(target,e.device)
+		elif target==null and rejoin and free_slot()>0:return false # existing Main join route
+		return true # never guess a different seat for a known identity
+	if waiting.size()==1:
+		if rejoin or waiting[0].slot==1:_reclaim_local_pad(waiting[0],e.device)
+		return true
+	if rejoin:
+		_flash("Several controllers are disconnected. Use their known SillyPad seats, or save and return to the title to assign them.")
+	return true
+
+
 func _reclaim_local_pad(target:Player,device:int)->bool:
 	if device<0 or device>=100 or target==null or not target in _disconnected_local_seats():return false
 	if players.any(func(pl):return pl.device==device):return false
 	target.device=device
 	target.pad_disconnected=false
 	Game.bind_pad(target.slot,device,true)
+	var own_menu:=menu_for(target.slot)
+	if own_menu:own_menu.split_stick=Vector2i.ZERO
 	return true
 
 

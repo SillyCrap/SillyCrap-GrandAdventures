@@ -1,0 +1,36 @@
+Original exact source: exit 1
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PAUSED HOTPLUG PASS unplug releases only P3 joy mapping
+PAUSED HOTPLUG FAIL unplug clears incomplete leave gesture
+PAUSED HOTPLUG FAIL full five-seat roster reclaims P3 through another open menu
+PAUSED HOTPLUG PASS all other controllers remain independent
+PAUSED HOTPLUG FAIL ambiguous unknown pad refused with guidance even at capacity
+PAUSED HOTPLUG FAIL known bridge identity recovers exact waiting seat during menu
+PAUSED HOTPLUG FAIL unique remaining seat reclaims via Start without opening another player's menu
+PAUSED HOTPLUG FAIL disconnected menu stick latch cleared
+PAUSED HOTPLUG FAIL primary controller can reclaim with deliberate input
+PAUSED HOTPLUG FAIL solo paused Main recovers controller without closing the menu
+PAUSED CONTROLLER RECOVERY 2/10
+WARNING: 2 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2609)
+
+Final scoped source: exit 0
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PAUSED HOTPLUG PASS unplug releases only P3 joy mapping
+PAUSED HOTPLUG PASS unplug clears incomplete leave gesture
+PAUSED HOTPLUG PASS arbitrary action cannot claim disconnected secondary from menu
+PAUSED HOTPLUG PASS full five-seat roster reclaims P3 through another open menu
+PAUSED HOTPLUG PASS all other controllers remain independent
+PAUSED HOTPLUG PASS ambiguous unknown pad refused with guidance even at capacity
+PAUSED HOTPLUG PASS known bridge identity recovers exact waiting seat during menu
+PAUSED HOTPLUG PASS unique remaining seat reclaims via Start without opening another player's menu
+PAUSED HOTPLUG PASS unknown pad never steals connected seat at capacity
+PAUSED HOTPLUG PASS connected menu owner still accepts exactly once
+PAUSED HOTPLUG PASS disconnected menu stick latch cleared
+PAUSED HOTPLUG PASS primary controller can reclaim with deliberate input
+PAUSED HOTPLUG PASS solo paused Main recovers controller without closing the menu
+PAUSED CONTROLLER RECOVERY 13/13
+WARNING: 2 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2609)
