@@ -88,6 +88,7 @@ var col: CollisionShape3D
 const STEP_UP := preload("res://scripts/step_up.gd")
 var _step_rise := 0.0
 var anim: AnimationPlayer           # the rig's cycles: idle, walk, run, act
+var _water_shake_motion: SkeletonModifier3D
 var cur_anim := ""
 var act_until := 0.0                     # role odds and ends
 var guitar_visual: ALF_GUITAR
@@ -291,6 +292,7 @@ func mount_visual(bundle: PackedScene) -> void:
 		preload("res://scripts/visual/combat_performance.gd").attach(model,self,anim,model_key)
 	if model_key == "ralph" and role in ["ralph", "frog"]:
 		_ralph_hop = preload("res://scripts/visual/frog_dog_gait.gd").ground_ralph(anim, _find_skeleton(model), true)
+	_water_shake_motion=preload("res://scripts/visual/water_shake_motion.gd").attach(_find_skeleton(model),self,model_key,anim)
 	if anim:
 		for a in ["idle", "walk", "run", "sit"]:
 			if anim.has_animation(a):
@@ -355,6 +357,7 @@ func release_visual() -> void:
 		guitar_visual=null
 	face_pose=null;alt_face_pose=null
 	_town_reaction = null
+	_water_shake_motion=null
 	anim=null;main_anim=null;alt_anim=null
 	queen_wing_lines=null;queen_honey_fx=null;_queen_wing_clock=null;_queen_body_motion=null
 	if is_instance_valid(alt):alt.free()
@@ -453,7 +456,9 @@ func _drive_anim(flat: float, dt: float) -> void:
 		want = "walk" if want == "run" and anim.has_animation("walk") else "idle"
 		if not anim.has_animation(want):
 			return
-	if want == "idle" and state == "idle" and anim.has_animation("fidget") and clock > next_fidget:   # their own little thing
+	var wet_idle:bool=is_instance_valid(_water_shake_motion) and _water_shake_motion.is_full()
+	if want=="idle" and wet_idle and _water_shake_motion.wants_authored():want="shake"
+	if want == "idle" and state == "idle" and anim.has_animation("fidget") and clock > next_fidget and not wet_idle:   # their own little thing
 		next_fidget = clock + randf_range(9.0, 20.0)
 		if next_fidget > 0.0 and clock > 3.0:
 			anim.play("fidget", 0.25)
@@ -2896,6 +2901,13 @@ func _animate(dt: float) -> void:
 	if moving and height >= 1.3 and gait != "hover" and floori(before / PI) != floori(phase / PI) and folk:
 		folk.footstep(self)                                          # a big animal's foot coming down
 	squash = lerpf(squash, 0.0, minf(1.0, dt * 8.0))
+	if is_instance_valid(_water_shake_motion):
+		var accept:=not puppet and not hidden_for_player and not _use_alt and power.is_empty() and riding==null \
+			and state in ["idle","walk"] and clock>=act_until and flinch<=0.0 and fall<=0.0 \
+			and not (speech and speech.speaking()) and not extra.has("opening_story_target") and not extra.has("grudge")
+		var main:=get_tree().root.get_node_or_null("Main")
+		if is_instance_valid(main) and preload("res://scripts/story/voice_scene_gate.gd").cinematic(main):accept=false
+		_water_shake_motion.tick(dt,accept,is_on_floor() and flat<.15,is_on_floor() and flat>2.2)
 	_drive_anim(flat, dt)
 	var queen_resting := is_finite(_queen_rest_y) and absf(global_position.y-_queen_rest_y-.009)<.031 and absf(velocity.y)<.14
 	if _queen_wing_clock != null:

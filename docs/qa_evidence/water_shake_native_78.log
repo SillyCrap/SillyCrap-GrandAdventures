@@ -1,0 +1,81 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS Stiffles actual Pet attaches exact water motion
+PASS Stiffles actual named imported joints fit
+PASS Stiffles original native clip ownership
+PASS Stiffles actual additive head mist response
+PASS Stiffles no root, support, joint length or velocity edits
+PASS Larry actual Pet attaches exact water motion
+PASS Larry actual named imported joints fit
+PASS Larry original native clip ownership
+PASS Larry actual additive head mist response
+PASS Larry no root, support, joint length or velocity edits
+PASS Carl actual Pet attaches exact water motion
+PASS Carl actual named imported joints fit
+PASS Carl original native clip ownership
+PASS Carl actual additive head mist response
+PASS Carl no root, support, joint length or velocity edits
+PASS Belton actual Pet attaches exact water motion
+PASS Belton actual named imported joints fit
+PASS Belton original native clip ownership
+PASS Belton actual additive head mist response
+PASS Belton no root, support, joint length or velocity edits
+PASS Alf actual Pet attaches exact water motion
+PASS Alf actual named imported joints fit
+PASS Alf original native clip ownership
+PASS Alf actual additive head mist response
+PASS Alf no root, support, joint length or velocity edits
+PASS Casey actual Pet attaches exact water motion
+PASS Casey actual named imported joints fit
+PASS Casey original native clip ownership
+PASS Casey actual additive head mist response
+PASS Casey no root, support, joint length or velocity edits
+PASS Cheeks actual Pet attaches exact water motion
+PASS Cheeks actual named imported joints fit
+PASS Cheeks original native clip ownership
+PASS Cheeks actual additive head mist response
+PASS Cheeks no root, support, joint length or velocity edits
+PASS Walter actual Pet attaches exact water motion
+PASS Walter actual named imported joints fit
+PASS Walter original native clip ownership
+PASS Walter actual additive head mist response
+PASS Walter no root, support, joint length or velocity edits
+PASS Granny Ram actual Pet attaches exact water motion
+PASS Granny Ram actual named imported joints fit
+PASS Granny Ram original native clip ownership
+PASS Granny Ram actual additive head mist response
+PASS Granny Ram no root, support, joint length or velocity edits
+PASS Ralph actual Pet attaches exact water motion
+PASS Ralph actual named imported joints fit
+PASS Ralph original native clip ownership
+PASS Ralph actual additive head mist response
+PASS Ralph no root, support, joint length or velocity edits
+PASS Gomez actual Pet attaches exact water motion
+PASS Gomez actual named imported joints fit
+PASS Gomez original native clip ownership
+PASS Gomez actual additive head mist response
+PASS Gomez no root, support, joint length or velocity edits
+PASS Chef Whiskers actual Pet attaches exact water motion
+PASS Chef Whiskers actual named imported joints fit
+PASS Chef Whiskers original native clip ownership
+PASS Chef Whiskers actual additive head mist response
+PASS Chef Whiskers no root, support, joint length or velocity edits
+PASS Super Slug actual Pet attaches exact water motion
+PASS Super Slug actual named imported joints fit
+PASS Super Slug original native clip ownership
+PASS Super Slug actual additive head mist response
+PASS Super Slug no root, support, joint length or velocity edits
+PASS actual Stiffles and Larry on native support
+PASS actual mapped actors crossed water and honey
+PASS real exiting water triggers one native authored idle shake
+PASS honey doesn't start water shake or affect other seat
+PASS actual running through tagged mist preserves moving gait, one event
+PASS same input/physics unaltered, dry matched actor does not shake
+PASS genuine source plume contains probe
+PASS actual native wall blocks visual mist contact
+PASS hidden emitter cannot wet probe
+PASS ordinary puppet accepts bounded current visual row
+PASS duplicate row cannot replay droplet burst
+PASS closed serial not resurrected
+PASS invalid phase/mode fails closed
+WATER SHAKE NATIVE QA 78/78

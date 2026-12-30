@@ -203,6 +203,7 @@ var _spire_wind_speed := 0.0
 var glide_used := false
 const RECOVERY_SHAKE_TIME := .49
 var _recovery_shake_left := 0.0
+var _water_shake_motion: SkeletonModifier3D
 var walter_flight := 0.0
 var _walter_from_jump := false
 var butt := 0.0
@@ -728,6 +729,7 @@ func _ready() -> void:
 			preload("res://scripts/visual/stiffles_expression.gd").attach(sk, self)
 		elif who == "larry":
 			preload("res://scripts/visual/larry_expression.gd").attach(sk, self)
+		_water_shake_motion=preload("res://scripts/visual/water_shake_motion.gd").attach(sk,self,who,anim)
 	var voice_path := "res://assets/sounds/%s_tap.wav" % who
 	var tap: AudioStream = SPECIES_VOICE.choose(species_bank,"talk",true) if not species_bank.is_empty() else (load(voice_path) if ResourceLoader.exists(voice_path) else _folk_take())
 	speech = Speech.new().setup(body_h, tap, voice_pitch)
@@ -2818,6 +2820,34 @@ func _follow_ragdoll() -> void:
 
 
 ## This event comes after the ragdoll stand-up blend, never on an ordinary landing.
+## Environmental visual-only state; the ordinary LAN snapshot caller may
+## carry this bounded row, but a guest never detects its own wet contact.
+func water_shake_visual_row()->Array:
+	return _water_shake_motion.visual_row() if is_instance_valid(_water_shake_motion) and not puppet else [0,0,0.0]
+
+func apply_water_shake_visual_row(row:Array)->bool:
+	if not puppet or has_meta(GUEST_PRESENTER_META) or not is_instance_valid(_water_shake_motion):return false
+	return _water_shake_motion.apply_visual_row(row)
+
+func _tick_water_shake(dt:float,flat:float,grounded:bool,acting:bool)->void:
+	if not is_instance_valid(_water_shake_motion) or puppet:return
+	var eating:bool=face_pose and face_pose.action in ["chew","spicy"] and face_pose.action_age<face_pose.action_length
+	var accept:=controlled and not menu_input_blocked and can_return_to_checkpoint() and not celebrating and not dozing \
+		and not acting and not eating and power.is_empty() and not pancake and not winding \
+		and charging<=0.0 and butt<=0.0 and glide<=0.0 and walter_flight<=0.0 and not scooting \
+		and squish_t<=0.0 and sliding<=0.0 and shoved_t<=0.0 and _recovery_shake_left<=0.0 \
+		and not (rig and (rig.ragdolling or rig.recovering)) and not _on_ride_surface(self) \
+		and _casey_arc<0.0 and _cheeks_assist_age<0.0 and guitar_time<=0.0 and power_t>=_chef_slap_until
+	if is_instance_valid(_casey_overdrive) and _casey_overdrive.face_plant>.05:accept=false
+	if is_instance_valid(_carl_jump) and _carl_jump.phase!=0:accept=false
+	if is_instance_valid(_cheeks_air) and _cheeks_air.beat!=CHEEKS_AIR.Beat.REST:accept=false
+	if who=="cheeks" and power_t<maxf(float(get_meta("drill_pose_until",-1.0)),float(get_meta("cheeks_honk_pose_until",-1.0))):accept=false
+	if who=="super_slug" and model.swig>0.0:accept=false
+	var main:=get_tree().root.get_node_or_null("Main")
+	if is_instance_valid(main) and preload("res://scripts/story/voice_scene_gate.gd").cinematic(main):accept=false
+	var steady:=grounded and land_t<=0.0 and fidget.is_empty()
+	_water_shake_motion.tick(dt,accept,steady and flat<.20 and puzzle_move_intent.length_squared()<.01,steady and flat>2.2)
+
 func _shake_after_get_up() -> void:
 	_recovery_shake_left = RECOVERY_SHAKE_TIME if can_return_to_checkpoint() else 0.0
 	event.emit("got_up")
@@ -3285,6 +3315,7 @@ func _animate(dt: float) -> void:
 		_cheeks_air.step(dt, on_ground and velocity.y < 0.8, flat_speed > 2.4, free_pose)
 	_guitar_tick(on_ground,flat_speed,dt)
 	var acting := (llama and on_ground and not _larry_pose.is_empty() and power_t < _larry_until) or not moves.clip.is_empty()
+	_tick_water_shake(dt,flat_speed,on_ground,acting)
 	var normal_gait := hero and not acting and on_ground and not frozen and not fainted and not celebrating \
 		and butt <= 0.0 and glide <= 0.0 and squish_t <= 0.0 and not winding and charging <= 0.0 \
 		and not scooting and not (rig and rig.ragdolling)
@@ -3434,7 +3465,8 @@ func _animate(dt: float) -> void:
 			and puzzle_move_intent.length_squared() < .001 and check <= 0.0 and not acting and not dozing \
 			and not menu_input_blocked and not celebrating and not eating_slug and model.swig <= 0.0 \
 			and butt <= 0.0 and glide <= 0.0 and squish_t <= 0.0 and not winding and charging <= 0.0 \
-			and not scooting and not (rig and rig.ragdolling) and not _on_ride_surface(self)
+			and not scooting and not (rig and rig.ragdolling) and not _on_ride_surface(self) \
+			and not (is_instance_valid(_water_shake_motion) and _water_shake_motion.is_full())
 		var idle_flex: float = model.idle_flex(dt,idle_slug)
 		model.pose(dt,minf(1.,flat_speed/5.),maxf(sin(PI*check),idle_flex),not is_on_floor(),bank,powered)
 		model.idle_flex_voice(dt,idle_flex,idle_slug)
@@ -3453,7 +3485,7 @@ func _animate(dt: float) -> void:
 	still_t = 0.0 if moving or celebrating or charging > 0.0 or scooting else still_t + dt
 	if still_t > next_idle_fart and controlled and not fainted:     # stood about far too long: parp
 		_idle_fart()
-	if fidget == "" and idle_t > next_fidget:                    # standing about: a sniff, a scratch, a yawn...
+	if fidget == "" and idle_t > next_fidget and not (is_instance_valid(_water_shake_motion) and _water_shake_motion.is_full()):                    # standing about: a sniff, a scratch, a yawn...
 		var picks := ["sniff", "scratch", "shake", "yawn", "groom", "laugh"] if who == "stiffles" else ["sniff", "shake", "yawn", "groom", "sit", "laugh"]
 		fidget = picks[randi() % picks.size()]
 		fidget_t = clampf(anim.get_animation(fidget).length if anim.has_animation(fidget) else 1.5, 1.0, 3.5)
@@ -3508,6 +3540,8 @@ func _animate(dt: float) -> void:
 		want = "shake"
 	elif land_t > 0.0:
 		want = "crouch"
+	elif is_instance_valid(_water_shake_motion) and _water_shake_motion.wants_authored():
+		want = "shake"
 	elif bovine_gait and flat_speed > (1.98 if cur_anim == "run" else 2.42):
 		want = "run"
 	elif Vector2(velocity.x, velocity.z).length() > speed * (0.55 if cur_anim == "run" else 0.72):   # (no flicker at the edge)

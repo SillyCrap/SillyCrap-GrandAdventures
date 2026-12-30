@@ -220,6 +220,7 @@ func _mist() -> void:
 	mist.mesh = q
 	mist.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mist.position.y = 0.3
+	mist.add_to_group(&"waterfall_wet_mist") # live authored plume, no collider/property changes
 	add_child(mist)
 
 

@@ -110,11 +110,11 @@ func _physics_process(dt: float) -> void:
 			var at: Vector3 = pool.to_local(p.global_position)
 			if absf(at.y) > 2.5 or at.length() > pool.get_meta("reach") + 0.5: continue
 			var into: float = pool.get_meta("level") - at.y
-			if into > -0.12 and Geometry2D.is_point_in_polygon(Vector2(at.x, at.z), pool.get_meta("outline")): here = true; wade(p, maxf(into, 0.06), pool.get_meta("kind"), pool.to_global(Vector3(at.x, pool.get_meta("level"), at.z)).y, dt); break
+			if into > -0.12 and Geometry2D.is_point_in_polygon(Vector2(at.x, at.z), pool.get_meta("outline")): here = true; wade(p, maxf(into, 0.06), pool.get_meta("kind"), pool.to_global(Vector3(at.x, pool.get_meta("level"), at.z)).y, dt,true,pool.is_visible_in_tree()); break
 		if not here:
 			for s in seas:
 				var q: Array = s[1].call(p.global_position)
-				if not q.is_empty() and q[1] - p.global_position.y > -0.12: here = true; wade(p, maxf(q[1] - p.global_position.y, 0.06), q[0], q[1], dt, false); break
+				if not q.is_empty() and q[1] - p.global_position.y > -0.12: here = true; wade(p, maxf(q[1] - p.global_position.y, 0.06), q[0], q[1], dt, false, s[0] is Node3D and s[0].is_visible_in_tree()); break
 		if not here and steps.has(p) and now - steps[p][4] > 0.1: _out(p)
 
 
@@ -123,7 +123,15 @@ func _physics_process(dt: float) -> void:
 static func _tall(p: Node) -> float: return p.body_h if "body_h" in p else p.height if "height" in p else 1.2
 
 
-static func wade(p: CharacterBody3D, deep: float, kind: String, level: float, dt: float, drags := true) -> void:
+static func wade(p: CharacterBody3D, deep: float, kind: String, level: float, dt: float, drags := true, wet_visual := true) -> void:
+	# The wade solver clamps shallow contact for friction; keep the true
+	# world-space depth as a visual-only receipt from the actual liquid.
+	# It expires by physics frame after a real exit, even when a pool unloads.
+	var actual_depth:=level-p.global_position.y
+	var frame:=Engine.get_physics_frames()
+	var previous:Variant=p.get_meta(&"water_shake_liquid_touch",[])
+	if not (previous is Array and previous.size()==4 and previous[0]==frame and previous[1]!="water" and float(previous[2])>0.0):
+		p.set_meta(&"water_shake_liquid_touch",[frame,kind,actual_depth,wet_visual])
 	var me = one(); var tall := _tall(p)
 	if not me.steps.has(p): me.steps[p] = [9.0, false, true, minf(p.velocity.y, 0.0), me.now]; p.tree_exited.connect(func(): me.steps.erase(p), CONNECT_ONE_SHOT)
 	var s: Array = me.steps[p]; var v := p.velocity; var flat := Vector2(v.x, v.z); var at := Vector3(p.global_position.x, level, p.global_position.z); var sticky := kind == "honey"; s[4] = me.now; p.set_meta(&"wading", 1.0 - (0.62 if sticky else 0.42) * smoothstep(0.0, tall * 0.45, deep + (0.10 if sticky else 0.0)) if drags else 1.0)

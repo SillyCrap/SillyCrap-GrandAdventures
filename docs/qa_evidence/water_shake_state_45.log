@@ -1,0 +1,48 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS brief wet touch not an exit @30
+PASS real confirmed wet contact, no shake while wading @30
+PASS dry exit waits until ordinary idle @30
+PASS one full reaction on later idle @30
+PASS movement cancels without restart @30
+PASS shore jitter preserves one wet episode @30
+PASS authored action interrupts and clears pending @30
+PASS standing in mist does not trigger run reaction @30
+PASS run in actual mist yields one micro reaction @30
+PASS continuous plume never loops @30
+PASS interruption still requires real exit to rearm @30
+PASS new plume contact rearms after real exit @30
+PASS wading never combines with mist shake @30
+PASS each actor owns independent serial/state @30
+PASS brief wet touch not an exit @60
+PASS real confirmed wet contact, no shake while wading @60
+PASS dry exit waits until ordinary idle @60
+PASS one full reaction on later idle @60
+PASS movement cancels without restart @60
+PASS shore jitter preserves one wet episode @60
+PASS authored action interrupts and clears pending @60
+PASS standing in mist does not trigger run reaction @60
+PASS run in actual mist yields one micro reaction @60
+PASS continuous plume never loops @60
+PASS interruption still requires real exit to rearm @60
+PASS new plume contact rearms after real exit @60
+PASS wading never combines with mist shake @60
+PASS each actor owns independent serial/state @60
+PASS brief wet touch not an exit @120
+PASS real confirmed wet contact, no shake while wading @120
+PASS dry exit waits until ordinary idle @120
+PASS one full reaction on later idle @120
+PASS movement cancels without restart @120
+PASS shore jitter preserves one wet episode @120
+PASS authored action interrupts and clears pending @120
+PASS standing in mist does not trigger run reaction @120
+PASS run in actual mist yields one micro reaction @120
+PASS continuous plume never loops @120
+PASS interruption still requires real exit to rearm @120
+PASS new plume contact rearms after real exit @120
+PASS wading never combines with mist shake @120
+PASS each actor owns independent serial/state @120
+PASS directional real plume admits travelled particle core
+PASS same distance upstream is not mist
+PASS sideways outsider is not mist
+WATER SHAKE STATE QA 45/45

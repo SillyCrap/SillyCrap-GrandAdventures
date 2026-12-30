@@ -124,6 +124,22 @@ func _blocked(wet: Dictionary, roof_y: float, rid: RID) -> bool:
 	var hit := get_world_3d().direct_space_state.intersect_ray(ray)
 	return not hit.is_empty() and (hit.position as Vector3).y>p.y-.014
 
+## Real submerged foot probe for environmental presentation, using the
+## same authored mesh/shore mask and native roof/terrain checks as step().
+## Does not emit, increment counters, or apply any physical effect.
+func wet_depth_for(body:CharacterBody3D)->float:
+	if not is_instance_valid(body) or not body.is_inside_tree() or not body.is_visible_in_tree():return 0.0
+	var at:=body.global_position
+	# Preserve the same shallow/native support window as real step().
+	var wet:=_water(at,at.y-.045,at.y+.57)
+	if wet.is_empty() or _blocked(wet,at.y+.13,body.get_rid()):return 0.0
+	var depth:=maxf(0.0,float(wet.point.y)-at.y)
+	if depth>.05:
+		# The visual water may project over a different lower passage.
+		var ray:=PhysicsRayQueryParameters3D.create(wet.point+Vector3.UP*.02,at+Vector3.UP*.025,1,[body.get_rid()])
+		if not get_world_3d().direct_space_state.intersect_ray(ray).is_empty():return 0.0
+	return depth
+
 func step(at: Vector3, face: Vector3, rid: RID) -> bool:
 	var wet := _water(at,at.y-.045,at.y+.57)
 	if wet.is_empty() or _blocked(wet,at.y+.13,rid): return false
