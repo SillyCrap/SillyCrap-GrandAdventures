@@ -32,6 +32,10 @@ func bind(sk:Skeleton3D,chain:Vector3i,pad_in_wrist:Vector3,flex_limit:float)->b
 	_limit=clampf(flex_limit,.35,2.6)
 	return true
 
+## A rig adapter may update the wrist-local marker from measured weighted skin.
+func set_pad(pad:Vector3)->void:
+	if pad.is_finite():_pad=pad
+
 func clear()->void:
 	_lease.clear()
 	_has_live_target=false
@@ -51,7 +55,7 @@ func _release(dt:float)->bool:
 ## must hit a visible, vertical static obstacle, never another actor, a
 ## passing dynamic prop, floor or ceiling. Caller supplies explicit
 ## eligibility and direction, body motion remains untouched.
-func sample(body:CharacterBody3D,sk:Skeleton3D,direction:Vector3,dt:float,permit:bool)->bool:
+func sample(body:CharacterBody3D,sk:Skeleton3D,direction:Vector3,dt:float,permit:bool,required_collider:int=0)->bool:
 	if not permit or _chain.x<0 or not body.is_on_floor():
 		clear();return false
 	if direction.length_squared()<.01:return _release(dt)
@@ -67,6 +71,7 @@ func sample(body:CharacterBody3D,sk:Skeleton3D,direction:Vector3,dt:float,permit
 	_query.to=world_pad+fwd*.14*scale
 	var hit:=body.get_world_3d().direct_space_state.intersect_ray(_query)
 	if hit.is_empty() or not hit.collider is StaticBody3D or hit.collider is AnimatableBody3D:return _release(dt)
+	if required_collider!=0 and hit.collider.get_instance_id()!=required_collider:return _release(dt)
 	var normal:Vector3=hit.normal
 	if absf(normal.dot(body.up_direction))>.35 or normal.dot(-fwd)<.6:return _release(dt)
 	# A probe starts slightly behind the animated paw. It must not admit

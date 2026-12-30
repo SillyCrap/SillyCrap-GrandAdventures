@@ -270,6 +270,8 @@ var last_interact_t := -10.0    # (in power_t time) when interact (talk / buy / 
 
 const CASEY_OVERDRIVE := preload("res://scripts/visual/casey_overdrive.gd")
 var _casey_overdrive: CASEY_OVERDRIVE
+const GOMEZ_WALL_CONTACT := preload("res://scripts/visual/gomez_wall_contact.gd")
+var _gomez_wall_contact: GOMEZ_WALL_CONTACT
 var _casey_dust: SmokePlume
 
 var _carl_jump: SkeletonModifier3D
@@ -618,6 +620,13 @@ func _ready() -> void:
 			# The head must finish aiming before the chin and loose hat
 			# can be placed. Leave springs and ragdoll after the brace.
 			sk.move_child(_casey_overdrive,rig.look.get_index())
+		if who=="gomez":
+			var contact:=GOMEZ_WALL_CONTACT.new()
+			if contact.setup(sk):
+				_gomez_wall_contact=contact
+				contact.name="GomezWallContact"
+				sk.add_child(contact)
+			else:contact.free()
 		rig.got_up.connect(_shake_after_get_up)
 		if detached_scarf != null:
 			preload("res://scripts/props/larry_scarf_cloth.gd").attach(detached_scarf,self,sk)
@@ -1248,6 +1257,7 @@ func dungeon_transport_to(at:Vector3)->bool:
 	return global_position.is_equal_approx(at)
 
 func _physics_process(dt: float) -> void:
+	if is_instance_valid(_gomez_wall_contact):_gomez_wall_contact.begin_tick()
 	cosmetic_wearable.auto_update(self,dt)
 	if is_instance_valid(_casey_overdrive):
 		# Only a fresh support check may keep the hoof solve active this tick.
@@ -1687,7 +1697,27 @@ func _physics_process(dt: float) -> void:
 		_pit_recovery.reset()
 	elif _pit_recovery.step(self, dt):
 		die()
-	if not death_active:_animate(dt)
+	if not death_active:
+		_animate(dt)
+		if is_instance_valid(_gomez_wall_contact):_gomez_contact_step(inp,mv,dt)
+
+
+## Only Gomez's verified free-paw ordinary locomotion is enrolled.
+## Never alter the attack, jump, prop, checkpoint or network authority.
+func _gomez_contact_step(inp:Dictionary,intent:Vector3,dt:float)->void:
+	var eating:bool=face_pose and face_pose.action in ["chew","spicy"] and face_pose.action_age<face_pose.action_length
+	var ordinary:bool = controlled and not menu_input_blocked and can_return_to_checkpoint() and is_on_floor() \
+		and power.is_empty() and moves.clip.is_empty() and cur_anim in ["idle","walk","run"] \
+		and not celebrating and not dozing and not eating and not pancake and fidget.is_empty() \
+		and not winding and charging<=0.0 and butt<=0.0 and glide<=0.0 and not scooting \
+		and squish_t<=0.0 and sliding<=0.0 and shoved_t<=0.0 and land_t<=0.0 \
+		and not (rig and rig.ragdolling) and not _on_ride_surface(self) \
+		and not inp.get("jump",false) and not inp.get("action",false) and not inp.get("action_held",false) \
+		and not inp.get("signature",false) and not inp.get("interact",false)
+	# The visible notebook is strapped to the right arm. Protect it and
+	# its authored grip; the other hand can still respond when reachable.
+	var free_right:=not "spires_gomez_evidence_notebook" in cosmetic_wearable._requested
+	_gomez_wall_contact.physics_sample(self,intent,dt,ordinary,free_right)
 
 
 func _cancel_walter_flight() -> void:
