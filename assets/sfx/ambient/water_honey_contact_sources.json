@@ -1,0 +1,444 @@
+{
+  "license": "All source pages explicitly identify CC0. Source recordings are not redistributed here; derived clips are mono to support engine 3D panning. No music/speech intentionally added. Native source fidelity is stated per recording; 44.1k sources resampled for uniform runtime format.",
+  "sources": {
+    "mountain.flac": {
+      "title": "Mountain stream #2",
+      "description": "Stream flowing down a wooded mountainside, far from any busy road; no birds in the area. Hautes Pyr\u00e9n\u00e9es, near the old spa resort of PAUZE, located not far from Cauterets (65110). Altitude of the sound recording: 1053 m. Date: 05-07-2022, afternoon. Weather: overcast, foggy, stormy, no wind.",
+      "author": "Pierre SIBANARCO",
+      "page": "https://bigsoundbank.com/mountain-stream-2-s2755.html",
+      "download": "https://bigsoundbank.com/UPLOAD/flac/2755.flac",
+      "license": "CC0-1.0",
+      "license_page": "https://bigsoundbank.com/licenses.html",
+      "sha256": "fc420e27c48c3b6ab747d8fd7d08709c84c020f96322158736dac5a82d3f6360",
+      "metadata": {
+        "codec_name": "flac",
+        "sample_rate": "48000",
+        "channels": 2,
+        "bits_per_sample": 0,
+        "duration": "289.101333",
+        "bits_per_raw_sample": "24"
+      }
+    },
+    "small.flac": {
+      "title": "Small Stream #4",
+      "description": "A small mountain stream.",
+      "author": "Joseph SARDIN",
+      "page": "https://bigsoundbank.com/small-stream-4-s1354.html",
+      "download": "https://bigsoundbank.com/UPLOAD/flac/1354.flac",
+      "license": "CC0-1.0",
+      "license_page": "https://bigsoundbank.com/licenses.html",
+      "sha256": "5e544e51be39f4ce79b8f6e9d43ae3244e4bae588d16dc980826530b3a6cca9d",
+      "metadata": {
+        "codec_name": "flac",
+        "sample_rate": "48000",
+        "channels": 2,
+        "bits_per_sample": 0,
+        "duration": "104.871521",
+        "bits_per_raw_sample": "24"
+      }
+    },
+    "simmer.wav": {
+      "title": "Small Broth in a Pot",
+      "description": "A pot simmering gently.",
+      "author": "Joseph SARDIN",
+      "page": "https://bigsoundbank.com/small-broth-in-a-pot-s0492.html",
+      "download": "https://bigsoundbank.com/UPLOAD/bwf-en/0492.wav",
+      "license": "CC0-1.0",
+      "license_page": "https://bigsoundbank.com/licenses.html",
+      "sha256": "0b99b692741ace853e5fb20304d1b4928d024bf9cfb6edf1139e6d72731ed680",
+      "metadata": {
+        "codec_name": "pcm_s16le",
+        "sample_rate": "48000",
+        "channels": 1,
+        "bits_per_sample": 16,
+        "duration": "13.766292"
+      }
+    },
+    "swirl.wav": {
+      "title": "Water: swirls and flow",
+      "description": "Swirls and flow of water. Few drops.",
+      "author": "DenisChardonnet",
+      "page": "https://bigsoundbank.com/water-swirls-and-flow-s0245.html",
+      "download": "https://bigsoundbank.com/UPLOAD/bwf-en/0245.wav",
+      "license": "CC0-1.0",
+      "license_page": "https://bigsoundbank.com/licenses.html",
+      "sha256": "5e4eee1aa2f10e53a84e70808be18eb02ea2fa07f62d87b49a15c59183c92cac",
+      "metadata": {
+        "codec_name": "pcm_s16le",
+        "sample_rate": "44100",
+        "channels": 2,
+        "bits_per_sample": 16,
+        "duration": "4.388571"
+      }
+    },
+    "mud.wav": {
+      "title": "Steps in the Mud",
+      "description": "The sound of human footsteps in the very liquid mud.",
+      "author": "Joseph SARDIN",
+      "page": "https://bigsoundbank.com/steps-in-the-mud-s0495.html",
+      "download": "https://bigsoundbank.com/UPLOAD/bwf-en/0495.wav",
+      "license": "CC0-1.0",
+      "license_page": "https://bigsoundbank.com/licenses.html",
+      "sha256": "1fc9a1686e1441cb17c317943208aba4fa2e084f6281b9759d2da64e6fe6de25",
+      "metadata": {
+        "codec_name": "pcm_s16le",
+        "sample_rate": "48000",
+        "channels": 1,
+        "bits_per_sample": 16,
+        "duration": "9.559583"
+      }
+    },
+    "snow.flac": {
+      "title": "Steps in the snow #3",
+      "description": "Several quick steps in the snow. Learn how to make the sound of footsteps in the snow: https://lasonotheque.org/dossiers/techniques-bruitage-f112.html#2",
+      "author": "Joseph SARDIN",
+      "page": "https://bigsoundbank.com/steps-in-the-snow-3-s3363.html",
+      "download": "https://bigsoundbank.com/UPLOAD/flac/3363.flac",
+      "license": "CC0-1.0",
+      "license_page": "https://bigsoundbank.com/licenses.html",
+      "sha256": "9eabe6f438bbcc9d1ec52f521ed32c80979788f5f6d31b0626d3e382750d1c14",
+      "metadata": {
+        "codec_name": "flac",
+        "sample_rate": "48000",
+        "channels": 1,
+        "bits_per_sample": 0,
+        "duration": "30.409375",
+        "bits_per_raw_sample": "24"
+      }
+    },
+    "gravel.flac": {
+      "title": "Footsteps on Gravels #4",
+      "description": "A large number of steps on a mountain path. Recorded in first person.",
+      "author": "Joseph SARDIN &amp; Axeline T.",
+      "page": "https://bigsoundbank.com/footsteps-on-gravels-4-s3216.html",
+      "download": "https://bigsoundbank.com/UPLOAD/flac/3216.flac",
+      "license": "CC0-1.0",
+      "license_page": "https://bigsoundbank.com/licenses.html",
+      "sha256": "82f6506cedc376629514999899aca0bf08a7c3d613372a99b30e8d99b8033ac2",
+      "metadata": {
+        "codec_name": "flac",
+        "sample_rate": "48000",
+        "channels": 2,
+        "bits_per_sample": 0,
+        "duration": "23.615500",
+        "bits_per_raw_sample": "24"
+      }
+    },
+    "rocks.flac": {
+      "title": "Fall of Stone",
+      "description": "Many noises of pebbles falling. They are between 1 and 3 kg each and fall about 50 cm on a pile of stone.",
+      "author": "Joseph SARDIN",
+      "page": "https://bigsoundbank.com/fall-of-stone-s1022.html",
+      "download": "https://bigsoundbank.com/UPLOAD/flac/1022.flac",
+      "license": "CC0-1.0",
+      "license_page": "https://bigsoundbank.com/licenses.html",
+      "sha256": "75c928ec65061439df4fdd5e44b3040a3950f42fb464d816b3168f03378be3c7",
+      "metadata": {
+        "codec_name": "flac",
+        "sample_rate": "48000",
+        "channels": 1,
+        "bits_per_sample": 0,
+        "duration": "29.300979",
+        "bits_per_raw_sample": "16"
+      }
+    },
+    "metal.wav": {
+      "title": "Tin can #2",
+      "description": "Noise of a tin which would drop to the ground.",
+      "author": "DenisChardonnet",
+      "page": "https://bigsoundbank.com/tin-can-2-s0247.html",
+      "download": "https://bigsoundbank.com/UPLOAD/bwf-en/0247.wav",
+      "license": "CC0-1.0",
+      "license_page": "https://bigsoundbank.com/licenses.html",
+      "sha256": "b27d11dcf0c3c46e3bc81bb21028aa2c27a33f58781dce893086e2d91f8369a7",
+      "metadata": {
+        "codec_name": "pcm_s16le",
+        "sample_rate": "44100",
+        "channels": 2,
+        "bits_per_sample": 16,
+        "duration": "2.109252"
+      }
+    },
+    "wood_metal.wav": {
+      "title": "Wooden stick on bars",
+      "description": "A stick of wood slipped on metal bars.",
+      "author": "Joseph SARDIN",
+      "page": "https://bigsoundbank.com/wooden-stick-on-bars-s0995.html",
+      "download": "https://bigsoundbank.com/UPLOAD/bwf-en/0995.wav",
+      "license": "CC0-1.0",
+      "license_page": "https://bigsoundbank.com/licenses.html",
+      "sha256": "5f23c3ff7215f42e705d1982a6d393ff59e25366e1a7bfbd344927a43c344561",
+      "metadata": {
+        "codec_name": "pcm_s16le",
+        "sample_rate": "48000",
+        "channels": 1,
+        "bits_per_sample": 16,
+        "duration": "10.206667"
+      }
+    },
+    "s0362.wav": {
+      "title": "Great Page that Turns #1",
+      "description": "Page of a book (grimoire or journal) that is turned slowly. Great page.",
+      "author": "DenisChardonnet",
+      "page": "https://bigsoundbank.com/great-page-that-turns-1-s0362.html",
+      "download": "https://bigsoundbank.com/UPLOAD/bwf-en/0362.wav",
+      "license": "CC0-1.0",
+      "license_page": "https://bigsoundbank.com/licenses.html",
+      "sha256": "d214149f0098fa52f7b92ea9e578a030692fe9e932747152d7e7a81cde750113",
+      "metadata": {
+        "codec_name": "pcm_s16le",
+        "sample_rate": "44100",
+        "channels": 2,
+        "bits_per_sample": 16,
+        "duration": "1.745510"
+      }
+    },
+    "s2192.flac": {
+      "title": "Thermostat #2",
+      "description": "Small mechanical 'click' of a thermostat.",
+      "author": "Joseph SARDIN",
+      "page": "https://bigsoundbank.com/thermostat-2-s2192.html",
+      "download": "https://bigsoundbank.com/UPLOAD/flac/2192.flac",
+      "license": "CC0-1.0",
+      "license_page": "https://bigsoundbank.com/licenses.html",
+      "sha256": "426804328384f881b7e43e3c2b039af44d7af9151c40a99b49949fc716b71812",
+      "metadata": {
+        "codec_name": "flac",
+        "sample_rate": "48000",
+        "channels": 1,
+        "bits_per_sample": 0,
+        "duration": "0.100708",
+        "bits_per_raw_sample": "24"
+      }
+    },
+    "s3428.flac": {
+      "title": "Water Blop #2",
+      "description": "Sound of water when I immerse a hydrophone in water.",
+      "author": "Joseph SARDIN &amp; Axeline T.",
+      "page": "https://bigsoundbank.com/water-blop-2-s3428.html",
+      "download": "https://bigsoundbank.com/UPLOAD/flac/3428.flac",
+      "license": "CC0-1.0",
+      "license_page": "https://bigsoundbank.com/licenses.html",
+      "sha256": "24fd819af3bd266b0812bb9c45482e72d511324bbba215725a21b1316d05bb3e",
+      "metadata": {
+        "codec_name": "flac",
+        "sample_rate": "48000",
+        "channels": 1,
+        "bits_per_sample": 0,
+        "duration": "1.574437",
+        "bits_per_raw_sample": "24"
+      }
+    }
+  },
+  "outputs": [
+    {
+      "file": "water_mountain_stream.ogg",
+      "seconds": 64.0,
+      "sample_rate_hz": 48000,
+      "channels": 1,
+      "rms_dbfs": -24.31,
+      "peak_dbfs": -7.22,
+      "sha256": "7fd7faffddc6788c0d158e742a362b0997168788bac76e68ff9448250b90a038",
+      "sources": [
+        "mountain.flac"
+      ],
+      "processing": "Continuous 64-second real mountain brook; mono fold, gentle rumble/high-end filter, three-second overlap crossfade; loop enabled by runtime."
+    },
+    {
+      "file": "water_soft_stream.ogg",
+      "seconds": 64.0,
+      "sample_rate_hz": 48000,
+      "channels": 1,
+      "rms_dbfs": -29.31,
+      "peak_dbfs": -5.24,
+      "sha256": "7ea3796e6f30237e1144e39db41eb7f185dc33a6ba1d4634f5a1d32a15c4337f",
+      "sources": [
+        "small.flac"
+      ],
+      "processing": "Continuous 64-second small mountain stream; mono fold, gentle filters, three-second overlap; near/soft freshwater. No duplicated layers."
+    },
+    {
+      "file": "honey_pond_bed.ogg",
+      "seconds": 40.0,
+      "sample_rate_hz": 48000,
+      "channels": 1,
+      "rms_dbfs": -27.93,
+      "peak_dbfs": -5.01,
+      "sha256": "1851a0f073ef832ffebcca7333f5e96c0b4104e994ff879124c5897414021533",
+      "sources": [
+        "simmer.wav",
+        "small.flac"
+      ],
+      "processing": "Constructed viscous fantasy-honey ASMR bed, not literal honey: slowed simmer at 2 ratios, dark filtered actual small-stream undercurrent, periodic slow modulation; 40s crossfaded loop, with separate wet pops."
+    },
+    {
+      "file": "honey_pond_pop_01.ogg",
+      "seconds": 0.537,
+      "sample_rate_hz": 48000,
+      "channels": 1,
+      "rms_dbfs": -31.03,
+      "peak_dbfs": -8.26,
+      "sha256": "5c4f576a678e8493c064e09b14dff704b663ca777b3e84d1da248351f03cecd1",
+      "sources": [
+        "mud.wav"
+      ],
+      "processing": "Processed wet-liquid Foley (not real honey), stretch 3/2, 11.720s extraction, rounded low-pass and fades; one-shot."
+    },
+    {
+      "file": "honey_pond_pop_02.ogg",
+      "seconds": 0.577,
+      "sample_rate_hz": 48000,
+      "channels": 1,
+      "rms_dbfs": -29.76,
+      "peak_dbfs": -7.99,
+      "sha256": "ffefa0851b6d1f7b65fbaf9f137e5e5ddc8b0a4bbee92caba0c0146f7421cc78",
+      "sources": [
+        "swirl.wav"
+      ],
+      "processing": "Processed wet-liquid Foley (not real honey), stretch 4/3, 1.460s extraction, rounded low-pass and fades; one-shot."
+    },
+    {
+      "file": "ui_character_plop.ogg",
+      "seconds": 0.5,
+      "sample_rate_hz": 48000,
+      "channels": 1,
+      "rms_dbfs": -25.83,
+      "peak_dbfs": -7.82,
+      "sha256": "eb3b475095e753ea8bcb2667655aaf0ff2be459dc48d99f81b7971251f4525c7",
+      "sources": [
+        "s3428.flac"
+      ],
+      "processing": "Water blop trim 0.260s; mono; gentle fades; one-shot."
+    },
+    {
+      "file": "ui_page_turn.ogg",
+      "seconds": 0.947,
+      "sample_rate_hz": 48000,
+      "channels": 1,
+      "rms_dbfs": -30.7,
+      "peak_dbfs": -9.13,
+      "sha256": "731a94d89d777cba80de54884231d3dca2899c2a96f52008131931129f2db772",
+      "sources": [
+        "s0362.wav"
+      ],
+      "processing": "Tactile source trim 0.120s; mono; short edge fades, one-shot."
+    },
+    {
+      "file": "ui_menu_click.ogg",
+      "seconds": 0.159,
+      "sample_rate_hz": 48000,
+      "channels": 1,
+      "rms_dbfs": -29.61,
+      "peak_dbfs": -9.5,
+      "sha256": "9bca0feaa06ef4cc51d058974ffe94ffa995fe81758898a2b55b0756768fda61",
+      "sources": [
+        "s2192.flac"
+      ],
+      "processing": "Tactile source trim 0.000s; mono; short edge fades, one-shot."
+    },
+    {
+      "file": "contact_snow_01.ogg",
+      "seconds": 0.517,
+      "sample_rate_hz": 48000,
+      "channels": 1,
+      "rms_dbfs": -33.41,
+      "peak_dbfs": -8.0,
+      "sha256": "526e725915ac106644632031d226696e20a2a16e3a7f5fac496a141f6dc90ba2",
+      "sources": [
+        "snow.flac"
+      ],
+      "processing": "Independent contact crunch/shuffle trim 17.540s; mono and tapers; one-shot. Snow original is snow footstep, not literal hand scoop."
+    },
+    {
+      "file": "contact_snow_02.ogg",
+      "seconds": 0.517,
+      "sample_rate_hz": 48000,
+      "channels": 1,
+      "rms_dbfs": -30.93,
+      "peak_dbfs": -7.9,
+      "sha256": "e87ce1de173ff0cfce875c24e0124f28c775c13aa59c888447da25bb78dd56a2",
+      "sources": [
+        "snow.flac"
+      ],
+      "processing": "Independent contact crunch/shuffle trim 14.920s; mono and tapers; one-shot. Snow original is snow footstep, not literal hand scoop."
+    },
+    {
+      "file": "contact_gravel_01.ogg",
+      "seconds": 0.477,
+      "sample_rate_hz": 48000,
+      "channels": 1,
+      "rms_dbfs": -33.15,
+      "peak_dbfs": -8.52,
+      "sha256": "f89ac7c2faa6d63707f63ed9c5e5f94e14c0c4843be7b3099956dd1efb1fe685",
+      "sources": [
+        "gravel.flac"
+      ],
+      "processing": "Independent contact crunch/shuffle trim 4.340s; mono and tapers; one-shot. Snow original is snow footstep, not literal hand scoop."
+    },
+    {
+      "file": "contact_gravel_02.ogg",
+      "seconds": 0.477,
+      "sample_rate_hz": 48000,
+      "channels": 1,
+      "rms_dbfs": -37.24,
+      "peak_dbfs": -8.07,
+      "sha256": "c6cc535726b7841b745ebd1b7b9be1a288522cbefb1505ad29f9a23f3272665e",
+      "sources": [
+        "gravel.flac"
+      ],
+      "processing": "Independent contact crunch/shuffle trim 14.060s; mono and tapers; one-shot. Snow original is snow footstep, not literal hand scoop."
+    },
+    {
+      "file": "contact_rocks_01.ogg",
+      "seconds": 0.477,
+      "sample_rate_hz": 48000,
+      "channels": 1,
+      "rms_dbfs": -31.16,
+      "peak_dbfs": -7.92,
+      "sha256": "56e3098b872dac0c284055f69233eb49e6afde4a0892b34754399c1bab1a6cbc",
+      "sources": [
+        "rocks.flac"
+      ],
+      "processing": "Independent contact crunch/shuffle trim 16.540s; mono and tapers; one-shot. Snow original is snow footstep, not literal hand scoop."
+    },
+    {
+      "file": "contact_rocks_02.ogg",
+      "seconds": 0.477,
+      "sample_rate_hz": 48000,
+      "channels": 1,
+      "rms_dbfs": -32.15,
+      "peak_dbfs": -7.87,
+      "sha256": "bd223d36606ee9aaf1d6ccf3b4308acd629190c8fe98882562abde805a193cbb",
+      "sources": [
+        "rocks.flac"
+      ],
+      "processing": "Independent contact crunch/shuffle trim 14.940s; mono and tapers; one-shot. Snow original is snow footstep, not literal hand scoop."
+    },
+    {
+      "file": "contact_metal_01.ogg",
+      "seconds": 0.477,
+      "sample_rate_hz": 48000,
+      "channels": 1,
+      "rms_dbfs": -31.91,
+      "peak_dbfs": -9.56,
+      "sha256": "b0a028d2f65dea2ddaa1bc4949d37ced3875b7a25f7a60268c61124aabe86520",
+      "sources": [
+        "metal.wav"
+      ],
+      "processing": "Tactile contact trim 0.000s; mono and taper, one-shot; original recording of metal tin or wood striking metal."
+    },
+    {
+      "file": "contact_wood_metal_01.ogg",
+      "seconds": 0.377,
+      "sample_rate_hz": 48000,
+      "channels": 1,
+      "rms_dbfs": -36.91,
+      "peak_dbfs": -9.02,
+      "sha256": "7318efa69901f89e5d822ac71cefa02eb19a9d1696e831df3e5a4c1f13109f17",
+      "sources": [
+        "wood_metal.wav"
+      ],
+      "processing": "Tactile contact trim 3.460s; mono and taper, one-shot; original recording of metal tin or wood striking metal."
+    }
+  ]
+}
