@@ -11,6 +11,7 @@ class_name Narrator
 ## Somewhere new is never skipped; a quip about a fall or a bonk is, if he's busy (it'd be stale by the time he got to it).
 
 const VOICE_SCENE_GATE := preload("res://scripts/story/voice_scene_gate.gd")
+const JINX_WARNING := preload("res://scripts/story/jinx_warning_lane.gd")
 const LINES := preload("res://scripts/narrator_lines.gd").LINES
 const AGAIN := {"hint_puzzle_size": 75.0, "blob1": 120.0, "blob2": 120.0, "blob3": 120.0, "blob4": 120.0, "fall": 45.0, "bonk": 40.0, "idle": 90.0, "knocked": 50.0, "doored": 70.0, "dived": 90.0,
 	"hint_map0": 1.0, "hint_map1": 1.0, "hint_map2": 1.0, "hint_summit": 1.0, "hint_far": 1.0,     # (the guide
@@ -204,6 +205,14 @@ func _discard_blocked_story()->void:
 		if is_instance_valid(player):player.stop();player.stream=null
 		if is_instance_valid(bar):bar.hide()
 	progress()
+
+## Real Jinx encounter director must verify the urgent lane before moving an actor across an active player path.
+func can_warn_jinx()->bool:
+	return JINX_WARNING.available(self)
+
+## Called only after the encounter state admitted an actual path crossing.
+func warn_jinx(pet:Node3D)->bool:
+	return JINX_WARNING.present(self,pet)
 
 func beat(beat_: String, about = null, fill := "", from: Node = null) -> bool:
 	if not _story_allowed(beat_):return false

@@ -9,6 +9,7 @@ extends RefCounted
 ## "%s" in a line is a character's name: it's recorded once for each of NAMES.
 
 const LINES := {
+	"jinx_warning": ["Oh no! A Jinx! Don't hit it!", "", ""],
 	"hint_puzzle_size": ["It seems our hero is a little too large.", "", ""],
 	"start": ["High in the frozen mountains, two heroes set out to save the honey. Well. One hero. And Larry.", "Larry", "I can HEAR you."],
 	"terrace": ["The path climbed. So, reluctantly, did the llama.", "Larry", "I climb with dignity."],
