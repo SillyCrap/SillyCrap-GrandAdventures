@@ -43,6 +43,9 @@ var sprite_stamp_count:=0
 var sprite_audio=SPRITE_AUDIO.new()
 var sprite_fx:Node3D
 var hit_poof_count:=0
+var _lan_paw_contacts:Array=[]
+var _lan_paw_front:=false
+var _lan_emerge_wait:=0.
 
 static func verified_asset()->Dictionary:
  if FileAccess.file_exists(SPRITE_MANIFEST):
@@ -170,6 +173,8 @@ func _sprite_snow_step(front:bool,center_hit:Dictionary)->void:
  var forward:=global_basis.z.normalized()
  var total:=Vector3.ZERO
  var accepted:=0
+ _lan_paw_contacts.clear()
+ _lan_paw_front=front
  for side:float in [-.09,.09]:
   var at:=global_position+global_basis.x.normalized()*side+forward*(.17 if front else -.16)
   var hit:Dictionary=ground.call(at)
@@ -178,6 +183,7 @@ func _sprite_snow_step(front:bool,center_hit:Dictionary)->void:
   snow.stamp(hit.position,.075,.38,.16)
   fx.puff(hit.position,.28,-forward)
   sprite_stamp_count+=1;total+=hit.position;accepted+=1
+  _lan_paw_contacts.append([hit.position,hit.normal])
  if accepted>0:
   var point:=total/float(accepted)
   sprite_visual.register_contact(point,front)
@@ -254,12 +260,18 @@ func _physics_process(dt:float)->void:
  if not is_instance_valid(driver) or not is_instance_valid(curse) or not curse._ordinary_world():
   queue_free();return
  if not driver.actor_allowed(self):_burrow()
+ driver.refresh_lan_actor_collision(self)
  _phase_age+=dt
  if phase=="emerge":
   _sample_pose(dt,false)
   art.position.y=visual_base-body_height*(1.-smoothstep(0.,1.,_phase_age/_emerge_seconds))
   if _phase_age>=_emerge_seconds:
+   if not driver.lan_actor_start_allowed(self):
+    _lan_emerge_wait+=dt
+    if _lan_emerge_wait>2.0:_burrow()
+    return
    phase="run";_phase_age=0.;art.position.y=visual_base
+   driver.refresh_lan_collisions()
    set_deferred("collision_layer",1);_shape.set_deferred("disabled",false);_select_pose(run_clip)
    if is_instance_valid(sprite_visual):sprite_audio.emerge(self)
   return
@@ -287,5 +299,17 @@ func _physics_process(dt:float)->void:
  _last_at=global_position
  if _stuck>.32:_burrow();return
  for pl in curse.main.players:
-  if pl.remote or pl.leaving or not is_instance_valid(pl.pet) or not _line_clear(pl.pet):continue
+  if pl.leaving or not is_instance_valid(pl.pet) or not _line_clear(pl.pet):continue
   curse.warn_actual_crossing(self,pl.slot,incident,before,global_position)
+
+func network_key()->String:
+ return "actor:%d"%incident
+
+## Only actual stamped snowy paw contacts leave the host; the guest does
+## not infer contact or claim a hit from visual animation.
+func network_row()->Array:
+ if not is_instance_valid(sprite_visual) or phase not in ["emerge","run","burrow"]:return []
+ var contacts:Array=[]
+ for row in _lan_paw_contacts:
+  if row[0].distance_to(global_position)<=2.:contacts.append(row)
+ return ["actor",global_position,sprite_stamp_count+100*int(_spent),phase,[rotation.y,_pose_index,_step_age,art.position.y,sprite_stamp_count,contacts,_lan_paw_front,_spent]]

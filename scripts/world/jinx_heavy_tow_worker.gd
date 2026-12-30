@@ -160,3 +160,10 @@ func _physics_process(dt:float)->void:
   if body.collect(body):
    hauling_finished.emit(_max_travel)
    queue_free()
+
+func network_row()->Array:
+ if not is_instance_valid(_hand):return []
+ var ropes:Array=[]
+ for n in [_rope,_rope_l,_rope_r]:
+  if is_instance_valid(n):ropes.append([n.visible,n.global_transform])
+ return ["rat",global_position,0,"tow",[rotation.y,"walk",_phase,_towing,ropes]]

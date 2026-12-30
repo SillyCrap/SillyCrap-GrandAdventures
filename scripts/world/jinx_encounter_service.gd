@@ -21,6 +21,8 @@ var _was_playing:=false
 var _exclusions:Array=[]
 var _lake_exclusion:=Rect2()
 var _lake_keys:Array=[]
+var _sponsor:WeakRef
+var _sponsor_slot:=0
 
 static func install(host:Node3D)->Node3D:
  if not is_instance_valid(host) or host.get_script()==null or host.get_script().resource_path!="res://scripts/main.gd":return null
@@ -42,7 +44,7 @@ func _bind(host:Node3D)->bool:
  _lake_keys=constants.get("LAKE_PUBLIC_KEYS",[])
  if _exclusions.is_empty():return false
  name="JinxEncounterService"
- curse=CURSE.new().setup(main);add_child(curse)
+ curse=CURSE.new().setup(main);curse.lan_directional=_asset.get("visual","")=="directional_sprite";add_child(curse)
  cadence.reset()
  return true
 
@@ -86,7 +88,7 @@ func _collect()->Array:
  var out:Array=[]
  for pl in main.players:
   var p=pl.pet
-  if not pl.remote and not pl.leaving and curse._eligible(pl.slot,p):_sample(p,out)
+  if not pl.leaving and curse._eligible(pl.slot,p):_sample(p,out)
  # Powered townfolk may sponsor the same rare opportunity within view, never
  # a separate roll for every resident; no changes to ordinary target lists.
  for n in get_tree().get_nodes_in_group("folk"):
@@ -114,14 +116,16 @@ func _offer(candidates:Array)->bool:
   var start_at:Vector3=plan.points[0]
   var safe:=true
   for pl in main.players:
-   if is_instance_valid(pl.pet) and not pl.remote and not pl.leaving and pl.pet.global_position.distance_to(start_at)<2.:safe=false;break
+   if is_instance_valid(pl.pet) and not pl.leaving and pl.pet.global_position.distance_to(start_at)<2.:safe=false;break
   if not safe:continue
   _incident+=1
   var n:=ACTOR.new()
   if not n.configure(self,curse,plan,_incident,floor_query,allow):
    n.free();return false
   _route=sample.zone
+  _sponsor=weakref(p);_sponsor_slot=target_slot
   actor=n;add_child(n)
+  refresh_lan_actor_collision(n)
   return true
  return false
 
@@ -130,13 +134,13 @@ func actor_allowed(n:Node3D)->bool:
  if snow.zones.get(_route.id,{}).get("active",false):return false
  if not _allowed(_route.window,n.global_position):return false
  for pl in main.players:
-  if not pl.remote and not pl.leaving and is_instance_valid(pl.pet) and curse._eligible(pl.slot,pl.pet) and pl.pet.global_position.distance_to(n.global_position)<42.:return true
+  if not pl.leaving and is_instance_valid(pl.pet) and curse._eligible(pl.slot,pl.pet) and pl.pet.global_position.distance_to(n.global_position)<42.:return true
  return false
 
 func _physics_process(dt:float)->void:
  if not _playing():
   if is_instance_valid(actor):actor.queue_free()
-  actor=null;_route.clear();poll=0.
+  actor=null;_route.clear();poll=0.;_sponsor=null;_sponsor_slot=0
   if _was_playing:cadence.reset()
   _was_playing=false
   return
@@ -145,6 +149,36 @@ func _physics_process(dt:float)->void:
  if poll<POLL:return
  var elapsed:=minf(poll,.5);poll=0.
  var live:=is_instance_valid(actor) and not actor.is_queued_for_deletion()
- if not live:actor=null;_route.clear()
+ if not live:actor=null;_route.clear();_sponsor=null;_sponsor_slot=0
  var candidates:Array=cadence.observe(elapsed,_collect(),live)
  if not candidates.is_empty():cadence.resolve(_offer(candidates))
+
+func refresh_lan_actor_collision(n:CharacterBody3D)->void:
+ if not is_instance_valid(n) or n!=actor or not is_instance_valid(main.net):return
+ if main.net.get("jinx_wire")!=null:main.net.jinx_wire.protect_body(main.net,n,n.network_key())
+
+func refresh_lan_collisions()->void:
+ if is_instance_valid(actor):refresh_lan_actor_collision(actor)
+ if is_instance_valid(curse):curse.refresh_lan_collisions()
+
+func lan_actor_start_allowed(n:Node3D)->bool:
+ if not is_instance_valid(main.net) or int(main.net.mode)==0:return true
+ if n!=actor or not _playing() or n.sprite_visual==null:return false
+ var p=_sponsor.get_ref() if _sponsor!=null else null
+ if not is_instance_valid(p):return false
+ if _sponsor_slot>0:
+  if not curse._eligible(_sponsor_slot,p):return false
+  var pl=curse._seat(_sponsor_slot)
+  if pl!=null and pl.remote and not main.net.jinx_wire.ready_for(main.net,_sponsor_slot,p,n.network_key()):return false
+ return main.net.jinx_wire.clear_for_nearby(main.net,n.global_position,n.network_key(),30.)
+
+func network_entities()->Dictionary:
+ if not _playing():return {}
+ var rows:Dictionary={}
+ if is_instance_valid(actor) and not actor.is_queued_for_deletion():
+  var row:Array=actor.network_row()
+  if not row.is_empty():rows[actor.network_key()]=row
+ # Prioritize the live crossing and incoming warnings over settled scenic
+ # cleanup if several bounded curses happen at once.
+ rows.merge(curse.network_entities())
+ return rows

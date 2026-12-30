@@ -24,7 +24,7 @@ const UI_FEEDBACK := preload("res://scripts/ui_feedback.gd")
 # Protocol 15 introduced resident dungeon scope rows. A Hall-only peer
 # would reject a newly advertised Knives surface/offer despite the same
 # codec schema, so do not silently admit mixed allowlist builds.
-const PROTO := 19 # All five verified native resident LAN dungeon admission
+const PROTO := 20 # Resident Jinx visual admission protocol after all five native dungeons
 const PROTOCOL_AUTH_TIMEOUT := 5.0
 var _protocol_verified:Dictionary={}
 const MAX_GUESTS := 4
@@ -84,6 +84,8 @@ var _speech_revisions := {}
 var _snow_replicas := {}
 var _snow_revisions := {}
 var _snow_stamp := 0
+const JINX_WIRE:=preload("res://scripts/world/jinx_lan_wire.gd")
+var jinx_wire=JINX_WIRE.new()
 var guest_opening:Dictionary={}
 var _mansion_entry_stamp:=0
 var _mansion_entry_revision:=-1
@@ -443,6 +445,7 @@ func _finish_peer_admission(id:int,slot:int,pl)->void:
 	pl.pet.forced = _neutral_input()
 	guests[id] = {"slot": slot, "jumps": 0, "actions": 0, "interactions": 0, "signatures": 0, "last": Time.get_ticks_msec(), "blocked":true, "snow_known":{}}
 	_bind_lens_victim(id,pl.pet)
+	_jinx_refresh_collision_exceptions()
 	rpc_id(id, "_welcome", slot, pl.pet.char_name)
 	main._flash("P%d joined over the network!" % slot)
 
@@ -471,6 +474,7 @@ var _dungeon_departures:Dictionary={}
 var _dungeon_stop_pending:=false
 
 func _on_peer_gone(id: int) -> void:
+	jinx_wire.host_drop(id)
 	dungeon_wire.host_drop(id)
 	_protocol_verified.erase(id)
 	if _pending_stream_guests.has(id):
@@ -539,6 +543,7 @@ func _pick(char_name: String) -> void:
 		if pl and not pl.pet.has_meta("opening_lan_hold") and not pl.pet.has_meta("mansion_entry_cinematic") and main.play_as(pl, char_name):
 			pl.pet.forced = _neutral_input()
 			_bind_lens_victim(id,pl.pet)
+			_jinx_refresh_collision_exceptions()
 			rpc_id(id, "_welcome", pl.slot, char_name)
 
 
@@ -548,6 +553,7 @@ func finish_dungeon_pick(sender:int,pl,ok:bool)->void:
 	if mode!=Mode.HOST or not _protocol_verified.has(sender) or not guests.has(sender) or not multiplayer.get_peers().has(sender) or pl==null or int(guests[sender].slot)!=pl.slot or not quest_remote_owner(pl.slot,pl.pet):return
 	_clear_remote_input(pl)
 	_bind_lens_victim(sender,pl.pet)
+	_jinx_refresh_collision_exceptions()
 	if ok:rpc_id(sender,"_welcome",pl.slot,pl.pet.char_name)
 
 func _online_party() -> Array:
@@ -701,6 +707,7 @@ func _send_snapshot() -> void:
 			if not hidden_private.has(death[0]):rpc_id(id,"_death_pose",death[0],death[1],snapshots,death[2])
 	# Ordinary snow fights share host authority; send their own small visual rows.
 	_sync_snow_enemies()
+	jinx_wire.host_sync(self)
 	_sync_tarot_mansion()
 	_sync_mansion_entry()
 	_sync_side_jobs()
@@ -1229,6 +1236,7 @@ func stop() -> void:
 	for id in _lens_hooks.keys(): _unbind_lens_victim(id)
 	_lens_last_seen=0
 	_clear_snow_replicas()
+	jinx_wire.reset()
 	_clear_tarot_guest()
 	_clear_side_guest()
 	_clear_lan_shop_map()
@@ -1539,6 +1547,38 @@ func _clear_snow_replicas() -> void:
 	_snow_replicas.clear()
 	_snow_revisions.clear()
 
+
+# ------------------------------------------------------------------ resident Jinx visual admission
+func _jinx_refresh_collision_exceptions()->void:
+	var service=main.get_node_or_null("JinxEncounterService")
+	if is_instance_valid(service) and service.has_method("refresh_lan_collisions"):service.refresh_lan_collisions()
+
+func _jinx_authority()->bool:
+	return is_guest() and multiplayer.get_remote_sender_id()==1 and _protocol_verified.has(1)
+
+@rpc("authority","reliable")
+func _jinx_offer(key:String,generation:int,serial:int,row:Array)->void:
+	if _jinx_authority():jinx_wire.guest_offer(self,key,generation,serial,row)
+
+@rpc("any_peer","reliable")
+func _jinx_ack(key:String,generation:int)->void:
+	if mode==Mode.HOST:jinx_wire.host_ack(self,multiplayer.get_remote_sender_id(),key,generation)
+
+@rpc("authority","unreliable")
+func _jinx_pose(key:String,generation:int,serial:int,row:Array)->void:
+	if _jinx_authority():jinx_wire.guest_pose(self,key,generation,serial,row,false)
+
+@rpc("authority","reliable")
+func _jinx_event(key:String,generation:int,serial:int,row:Array)->void:
+	if _jinx_authority():jinx_wire.guest_pose(self,key,generation,serial,row,true)
+
+@rpc("authority","reliable")
+func _jinx_revoke(key:String,generation:int,serial:int)->void:
+	if _jinx_authority():jinx_wire.guest_revoke(self,key,generation,serial)
+
+@rpc("authority","reliable")
+func _jinx_warning(key:String,generation:int,incident:int)->void:
+	if _jinx_authority():jinx_wire.guest_warning(self,key,generation,incident)
 
 # ------------------------------------------------------------------ first Tarot mansion LAN authority
 ## Shared authority for all ordinary job/mapped remote seats.

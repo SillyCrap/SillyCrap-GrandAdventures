@@ -30,6 +30,8 @@ var _impact := false
 var _cleanup_announced := false
 var _since := 0.0
 var _impact_at := Vector3.ZERO
+var lan_key:=""
+var lan_guard:Callable
 
 ## Pre-fractured branded/approved material assets are mandatory for kinds
 ## that break. The framework never substitutes cubes for missing runtime art.
@@ -129,8 +131,10 @@ func _fracture() -> void:
  for col in _collisions:
   col.set_deferred("disabled",true)
  collision_mask=0
- for item in _fragment_specs:
+ for index in _fragment_specs.size():
+  var item:Dictionary=_fragment_specs[index]
   var part:=RigidBody3D.new()
+  part.set_meta("jinx_fragment_index",index)
   part.name="JinxDebris"
   part.mass=mass*float(item.fraction)
   part.collision_layer=0
@@ -145,6 +149,7 @@ func _fracture() -> void:
   part.add_child(cs)
   parent.add_child(part)
   part.global_transform=origin*item.pose
+  if lan_guard.is_valid():lan_guard.call(part)
   var outward:Vector3=(part.global_position-global_position).slide(Vector3.UP)
   if outward.length_squared()<.001:outward=Vector3.RIGHT
   # Bounded energy transfer, not an unrelated blast. The source physical
@@ -187,3 +192,19 @@ func _exit_tree() -> void:
  for p in pieces:
   if is_instance_valid(p) and not p.is_queued_for_deletion():p.queue_free()
  pieces.clear()
+
+## Bounded host-only visual pose. Fracture indices reference the original
+## certified asset's piece order, never a guest-selected mesh/physics body.
+func network_row(plan:Dictionary)->Array:
+ if kind not in ["piano","anchor"] or not is_instance_valid(_visual):return []
+ var packed:=PackedFloat32Array()
+ for piece in pieces:
+  if not is_instance_valid(piece) or piece.is_queued_for_deletion():continue
+  var index:int=piece.get_meta("jinx_fragment_index",-1)
+  if index<0 or index>=MAX_PIECES:continue
+  var at:Vector3=piece.global_position
+  var q:=piece.global_basis.orthonormalized().get_rotation_quaternion().normalized()
+  packed.append_array(PackedFloat32Array([index,at.x,at.y,at.z,q.x,q.y,q.z,q.w]))
+ var broke:bool=_impact and not _visual.visible
+ var phase:="fracture" if broke else "land" if _impact else "fall"
+ return ["drop",global_position,2 if _impact else 1,phase,[kind,global_transform,plan.ground,plan.footprint,1.,packed,_impact_at if _impact else plan.ground,broke]]

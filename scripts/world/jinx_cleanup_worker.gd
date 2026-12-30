@@ -188,3 +188,9 @@ func _physics_process(dt:float) -> void:
   _pieces.erase(piece)
  _working=0.0
  _select_next()
+
+func network_row()->Array:
+ if not is_instance_valid(_anim):return []
+ var clip:String=_anim.current_animation
+ if clip.is_empty():clip="walk"
+ return ["rat",global_position,0,"light",[rotation.y,clip,_anim.current_animation_position,false,[]]]

@@ -1,0 +1,26 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS real ENet host
+PASS delayed visual ACK never admits remote
+PASS actual unadmitted capsule exclusion both directions
+PASS actual remote collision admission
+PASS far interest reliably revokes actual visual and readiness
+PASS out-of-interest actor collision excluded
+PASS guest sent old generation ACK deliberately
+PASS authenticated but stale generation cannot re-admit
+PASS new visual generation admitted after honest new ACK
+PASS new visual lease differs
+PASS real physical Pet contact receipt curses exact P2 only
+PASS actual native 90s randomized schedule
+PASS guest genuine reliable hit poof
+PASS spent sprite removed remotely
+PASS separate drop ACK required; full warning not consumed
+PASS native certified prop admission and shadow
+PASS genuine 160kg anchor physical mass
+PASS native actual solver impact
+PASS guest authentic prop and material impact
+PASS host native adult rat with guest replica
+PASS departure cancels curse of exact prior Pet
+PASS replacement seat has no earlier curse
+PASS fresh peer gets actual fresh visual admission
+JINX REAL ENET SCOPE host 23/23

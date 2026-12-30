@@ -9,6 +9,7 @@ const DROP=preload("res://scripts/world/jinx_weighted_drop.gd")
 const RAT=preload("res://scripts/world/jinx_cleanup_worker.gd")
 const TOW=preload("res://scripts/world/jinx_heavy_tow_worker.gd")
 const GATE=preload("res://scripts/story/voice_scene_gate.gd")
+const LAN=preload("res://scripts/world/jinx_lan_wire.gd")
 const SOURCE_ACTOR="res://scripts/world/jinx_encounter.gd" # future genuine owner model
 const PROPS={"piano":"res://scripts/world/jinx_piano_asset.gd","anchor":"res://scripts/world/jinx_anchor_asset.gd"}
 const WARNING_TIME:=.75
@@ -24,6 +25,8 @@ var _rng:=RandomNumberGenerator.new()
 var _drops_started:=0
 var _cleanup_workers:=0
 var _actual_hits:=0
+var lan_directional:=false
+var _wire_serial:=0
 
 func setup(host:Node)->Node3D:
  main=host
@@ -34,16 +37,19 @@ func setup(host:Node)->Node3D:
 func _ordinary_world()->bool:
  if not is_instance_valid(main) or not main.is_playing():return false
  if "guest" in main and main.guest:return false
- # Until actual replicated encounters/physics/receipts are tested, only
- # resident-local gameplay. Do not spawn unseen host-only debris for guests.
- if "net" in main and is_instance_valid(main.net) and int(main.net.mode)!=0:return false
+ # Guest simulations remain inert. Resident host only, exact directional
+ # sprite presentation, with per-entity admission; streamed transport stays off.
+ if "net" in main and is_instance_valid(main.net) and int(main.net.mode)!=0:
+  if int(main.net.mode)!=1 or not lan_directional or not LAN.resident(main.net) or main.net.get("jinx_wire")==null:return false
  if main.has_method("streamed_lan_guest") and main.streamed_lan_guest():return false
  return true
 
 func _seat(slot:int):
  if not is_instance_valid(main):return null
  for pl in main.players:
-  if pl.slot==slot and not pl.remote and not pl.leaving:return pl
+  if pl.slot==slot and not pl.leaving:
+   if pl.remote and (not is_instance_valid(main.net) or LAN.remote_peer(main.net,slot,pl.pet,false)<=0):return null
+   return pl
  return null
 
 func _player(slot:int):
@@ -53,14 +59,15 @@ func _player(slot:int):
 func slot_for(source:Node3D)->int:
  if not is_instance_valid(source) or not is_instance_valid(main):return 0
  for pl in main.players:
-  if not pl.remote and not pl.leaving and pl.pet==source:return int(pl.slot)
+  if not pl.leaving and pl.pet==source and _seat(pl.slot)==pl:return int(pl.slot)
  return 0
 
-func _seat_id(slot:int)->int:
+func _seat_id(slot:int)->Array:
  var pl=_seat(slot)
- if pl is Object:return pl.get_instance_id()
  var p=_player(slot)
- return p.get_instance_id() if is_instance_valid(p) else 0
+ if not is_instance_valid(pl) or not is_instance_valid(p):return []
+ var peer:int=LAN.remote_peer(main.net,slot,p,false) if pl.remote else 0
+ return [pl.get_instance_id(),p.get_instance_id(),peer]
 
 func _player_lease_ok(slot:int)->bool:
  return not _seat_leases.has(slot) or _seat_leases[slot]==_seat_id(slot)
@@ -79,7 +86,7 @@ func _npc_eligible(n,require_power:=false)->bool:
  if require_power and (n.power not in ["honey","giant"] or n.power_t>n.power_until or n.state in ["flung","down","listen"] or is_instance_valid(n.listening_to)):return false
  # Do not spend native physics or create unseen mishaps beyond players.
  for pl in main.players:
-  if not pl.remote and not pl.leaving and _eligible(pl.slot,pl.pet) and pl.pet.global_position.distance_to(n.global_position)<40.:return true
+  if not pl.leaving and _eligible(pl.slot,pl.pet) and pl.pet.global_position.distance_to(n.global_position)<40.:return true
  return false
 
 func _target(key:Variant):
@@ -99,6 +106,9 @@ func _eligible(slot:int,p)->bool:
  if not _ordinary_world() or GATE.cinematic(main) or not is_instance_valid(p) or not p.is_visible_in_tree() or main.menu_for(slot)!=null:return false
  for flag in ["fainted","roster_dormant","bubble_visit","frozen","puppet","death_active"]:
   if flag in p and p.get(flag)==true:return false
+ var pl=_seat(slot)
+ if pl==null or pl.pet!=p:return false
+ if pl.remote and LAN.remote_peer(main.net,slot,p,true)<=0:return false
  if not _player_lease_ok(slot):return false
  if "controlled" in p and not p.controlled:return false
  if "menu_input_blocked" in p and p.menu_input_blocked:return false
@@ -114,7 +124,7 @@ func _eligible(slot:int,p)->bool:
 func claim_actual_hit(actor:Node3D,slot:int,incident:int)->bool:
  if not _ordinary_world() or not is_instance_valid(actor) or actor.get_script()==null or actor.get_script().resource_path!=SOURCE_ACTOR:return false
  var p=_player(slot)
- if not _eligible(slot,p) or state.active.has(slot) or not actor.has_method("consume_jinx_hit"):return false
+ if not _eligible(slot,p) or state.active.has(slot) or not actor.has_method("consume_jinx_hit") or not _remote_visual_ready(slot,p,"actor:%d"%incident):return false
  if not actor.consume_jinx_hit(p,incident):return false
  if not state.begin(slot,incident,_rng.randi()):return false
  _seat_leases[slot]=_seat_id(slot)
@@ -139,8 +149,12 @@ func claim_actual_npc_hit(actor:Node3D,source:CharacterBody3D,incident:int)->boo
 func warn_actual_crossing(actor:Node3D,slot:int,incident:int,before:Vector3,after:Vector3)->bool:
  if not _ordinary_world() or not is_instance_valid(actor) or actor.get_script()==null or actor.get_script().resource_path!=SOURCE_ACTOR:return false
  var p=_player(slot)
- if not _eligible(slot,p) or not "narrator" in main or not is_instance_valid(main.narrator) or not main.narrator.can_warn_jinx():return false
- if not state.crosses_path(p.global_position,p.velocity,before,after):return false
+ if not _eligible(slot,p) or not state.crosses_path(p.global_position,p.velocity,before,after):return false
+ var pl=_seat(slot)
+ if pl.remote:
+  if not _remote_visual_ready(slot,p,"actor:%d"%incident):return false
+  return state.warning_once(slot,incident,true) and main.net.jinx_wire.host_warn(main.net,slot,p,"actor:%d"%incident,incident)
+ if not "narrator" in main or not is_instance_valid(main.narrator) or not main.narrator.can_warn_jinx():return false
  return state.warning_once(slot,incident,true) and main.narrator.warn_jinx(p)
 
 func _exclude(p)->Array[RID]:
@@ -185,12 +199,13 @@ func _prepare(slot:Variant,p)->void:
   var plan:=PLAN.choose(get_world_3d().direct_space_state,p.global_position,p.velocity,size,_exclude(p),7.0)
   if plan.is_empty():
    data.art.free();continue
-  pending[slot]={"data":data,"kind":kind,"plan":plan,"size":size,"left":WARNING_TIME,"target":weakref(p),"facing":_face(p),"shadow":_shadow(plan.ground,plan.footprint)}
+  _wire_serial+=1
+  pending[slot]={"data":data,"kind":kind,"plan":plan,"size":size,"left":WARNING_TIME,"target":weakref(p),"facing":_face(p),"shadow":_shadow(plan.ground,plan.footprint),"wire_key":"drop:%d"%_wire_serial,"admitted":false,"wait":2.0}
   _last_kind[slot]=kind
   return
 
 func _drop_now(slot:Variant,r:Dictionary,p)->void:
- if not PLAN.still_clear(get_world_3d().direct_space_state,r.plan,r.size,_exclude(p)):
+ if live.size()>=MAX_WORLD_DROPS or not _hazard_ready(slot,p,r) or not PLAN.still_clear(get_world_3d().direct_space_state,r.plan,r.size,_exclude(p)):
   _dispose_pending(slot);return
  var drop:=DROP.new()
  var data:Dictionary=r.data
@@ -199,12 +214,15 @@ func _drop_now(slot:Variant,r:Dictionary,p)->void:
  if data.has("center_of_mass") and data.center_of_mass is Vector3:
   drop.center_of_mass_mode=RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
   drop.center_of_mass=data.center_of_mass
+ drop.lan_key=r.wire_key
+ drop.lan_guard=func(body:PhysicsBody3D):_protect_body(body,r.wire_key)
  add_child(drop)
  drop.global_position=r.plan.spawn
+ _protect_body(drop,r.wire_key)
  drop.rotation.y=_rng.randf_range(-PI,PI)
  drop.angular_velocity=Vector3(0.0,_rng.randf_range(-.55,.55),0.0)
  var ref:WeakRef=weakref(drop)
- live.append({"drop":ref,"slot":slot,"kind":r.kind,"facing":r.facing,"ring":data.get("ring_local",Vector3.ZERO),"age":0.0})
+ live.append({"drop":ref,"slot":slot,"kind":r.kind,"facing":r.facing,"ring":data.get("ring_local",Vector3.ZERO),"age":0.0,"wire_key":r.wire_key,"plan":r.plan})
  _drops_started+=1
  var facing:Vector3=r.facing
  var ring:Vector3=data.get("ring_local",Vector3.ZERO)
@@ -218,6 +236,7 @@ func _drop_now(slot:Variant,r:Dictionary,p)->void:
 
 func _hit(slot:Variant,target:Node3D,drop:Node3D,speed:float,mass:float)->void:
  if target!=_target(slot) or not _target_eligible(slot,target):return
+ if slot is int and not _remote_visual_ready(slot,target,drop.lan_key):return
  var d:Vector3=(target.global_position-drop.global_position).slide(Vector3.UP)
  if d.length_squared()<.001:d=_face(target)
  if slot is int:
@@ -253,6 +272,8 @@ func _cleanup(drop:RigidBody3D,at:Vector3,facing:Vector3,ring:Vector3,parts:Arra
   add_child(worker)
   if not worker.begin(drop,at,facing,parts):worker.queue_free();return
  _cleanup_workers+=1
+ _wire_serial+=1
+ worker.set_meta("jinx_wire_key","rat:%d"%_wire_serial)
 
 func _clear()->void:
  for slot in pending.keys():_dispose_pending(slot)
@@ -271,6 +292,7 @@ func _physics_process(delta:float)->void:
  if not _ordinary_world():
   if not pending.is_empty() or not live.is_empty() or not state.active.is_empty() or get_child_count()>0:_clear()
   return
+ refresh_lan_collisions()
  var eligible:Array=[]
  for slot in state.active.keys():
   var p=_target(slot)
@@ -286,6 +308,12 @@ func _physics_process(delta:float)->void:
   var p=_target(slot)
   if not _target_eligible(slot,p) or p!=r.target.get_ref():
    _dispose_pending(slot);continue
+  if not _hazard_ready(slot,p,r):
+   if r.admitted:_dispose_pending(slot);continue
+   r.wait-=delta
+   if r.wait<=0.:_dispose_pending(slot)
+   continue
+  r.admitted=true
   r.left-=delta
   var k:=clampf(1.0-r.left/WARNING_TIME,0.0,1.0)
   r.shadow.scale=Vector3(r.plan.footprint.x*lerpf(.3,1.,k),1.,r.plan.footprint.y*lerpf(.3,1.,k))
@@ -301,7 +329,7 @@ func _physics_process(delta:float)->void:
   if row.age>35.0:
    var near:=false
    for pl in main.players:
-    if not pl.remote and not pl.leaving and is_instance_valid(pl.pet) and pl.pet.global_position.distance_to(d.global_position)<40.0:
+    if not pl.leaving and is_instance_valid(pl.pet) and pl.pet.global_position.distance_to(d.global_position)<40.0:
      near=true;break
    if not near:d.queue_free();continue
   remaining.append(row)
@@ -316,3 +344,42 @@ func _exit_tree()->void:
  for r in pending.values():
   if is_instance_valid(r.data.art) and r.data.art.get_parent()==null:r.data.art.free()
  pending.clear()
+
+func _remote_visual_ready(slot:int,p:Node,key:String)->bool:
+ var pl=_seat(slot)
+ if pl==null or pl.pet!=p:return false
+ if not pl.remote:return true
+ return is_instance_valid(main.net) and main.net.jinx_wire.ready_for(main.net,slot,p,key)
+
+func _hazard_ready(slot:Variant,p:Node,r:Dictionary)->bool:
+ if not "net" in main or not is_instance_valid(main.net) or int(main.net.mode)==0:return true
+ if not _ordinary_world():return false
+ if slot is int and not _remote_visual_ready(slot,p,r.wire_key):return false
+ return main.net.jinx_wire.clear_for_nearby(main.net,r.plan.ground,r.wire_key,40.)
+
+func _protect_body(body:PhysicsBody3D,key:String)->void:
+ if not is_instance_valid(main) or not "net" in main or not is_instance_valid(main.net) or main.net.get("jinx_wire")==null:return
+ main.net.jinx_wire.protect_body(main.net,body,key)
+
+func refresh_lan_collisions()->void:
+ for row in live:
+  var d=row.drop.get_ref()
+  if not is_instance_valid(d):continue
+  _protect_body(d,row.wire_key)
+  for piece in d.pieces:
+   if is_instance_valid(piece):_protect_body(piece,row.wire_key)
+
+func network_entities()->Dictionary:
+ var out:Dictionary={}
+ for r in pending.values():
+  out[r.wire_key]=["drop",r.plan.ground,0,"warn",[r.kind,Transform3D(Basis.IDENTITY,r.plan.spawn),r.plan.ground,r.plan.footprint,lerpf(.3,1.,clampf(1.-r.left/WARNING_TIME,0.,1.)),PackedFloat32Array(),r.plan.ground,false]]
+ for row in live:
+  var d=row.drop.get_ref()
+  if not is_instance_valid(d) or d.is_queued_for_deletion():continue
+  var packet:Array=d.network_row(row.plan)
+  if not packet.is_empty():out[row.wire_key]=packet
+ for child in get_children():
+  if not child.has_meta("jinx_wire_key") or child.is_queued_for_deletion() or not child.has_method("network_row"):continue
+  var packet:Array=child.network_row()
+  if not packet.is_empty():out[str(child.get_meta("jinx_wire_key"))]=packet
+ return out
