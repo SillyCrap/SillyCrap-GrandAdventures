@@ -305,3 +305,97 @@ DUNGEON PREFLIGHT PASS repeat native preflight object/resource counts remain bou
 DUNGEON PREFLIGHT PASS full native wire reset leaves zero ambient source/room roots
 DUNGEON PREFLIGHT MEM reset { "rss": 0, "hwm": 0, "nodes": 46, "objects": 2043, "resources": 263, "rooms": 0, "gates": 0 }
 DUNGEON PREFLIGHT RESULT 64/64
+
+FINAL CORRECTED REPEATED NATIVE PREPARE/CLEAR + ACTUAL PROCESS RSS (12 cycles, clean exit)
+DUNGEON PREFLIGHT PASS real small ENet peers
+DUNGEON PREFLIGHT PASS actual ENet connection for lifecycle ACKs
+DUNGEON PREFLIGHT PASS valid Hall offer cycle 1
+DUNGEON PREFLIGHT PASS single real hidden room and source gate cycle 1
+DUNGEON PREFLIGHT PASS single actual native preparation ACK cycle 1
+DUNGEON PREFLIGHT MEM prepared_1 { "rss": 828360, "hwm": 862236, "nodes": 839, "objects": 4060, "resources": 889, "rooms": 1, "gates": 1 }
+DUNGEON PREFLIGHT PASS reliable cancellation model cycle 1
+DUNGEON PREFLIGHT PASS native room and gate cleared without duplicate cycle 1
+DUNGEON PREFLIGHT MEM cleared_1 { "rss": 664024, "hwm": 862236, "nodes": 47, "objects": 2704, "resources": 883, "rooms": 0, "gates": 0 }
+DUNGEON PREFLIGHT PASS valid Hall offer cycle 2
+DUNGEON PREFLIGHT PASS single real hidden room and source gate cycle 2
+DUNGEON PREFLIGHT PASS single actual native preparation ACK cycle 2
+DUNGEON PREFLIGHT MEM prepared_2 { "rss": 831028, "hwm": 876836, "nodes": 839, "objects": 4060, "resources": 889, "rooms": 1, "gates": 1 }
+DUNGEON PREFLIGHT PASS reliable cancellation model cycle 2
+DUNGEON PREFLIGHT PASS native room and gate cleared without duplicate cycle 2
+DUNGEON PREFLIGHT MEM cleared_2 { "rss": 644380, "hwm": 876836, "nodes": 47, "objects": 2704, "resources": 883, "rooms": 0, "gates": 0 }
+DUNGEON PREFLIGHT PASS valid Hall offer cycle 3
+DUNGEON PREFLIGHT PASS single real hidden room and source gate cycle 3
+DUNGEON PREFLIGHT PASS single actual native preparation ACK cycle 3
+DUNGEON PREFLIGHT MEM prepared_3 { "rss": 831028, "hwm": 876836, "nodes": 839, "objects": 4060, "resources": 889, "rooms": 1, "gates": 1 }
+DUNGEON PREFLIGHT PASS reliable cancellation model cycle 3
+DUNGEON PREFLIGHT PASS native room and gate cleared without duplicate cycle 3
+DUNGEON PREFLIGHT MEM cleared_3 { "rss": 644380, "hwm": 876836, "nodes": 47, "objects": 2704, "resources": 883, "rooms": 0, "gates": 0 }
+DUNGEON PREFLIGHT PASS valid Hall offer cycle 4
+DUNGEON PREFLIGHT PASS single real hidden room and source gate cycle 4
+DUNGEON PREFLIGHT PASS single actual native preparation ACK cycle 4
+DUNGEON PREFLIGHT MEM prepared_4 { "rss": 831028, "hwm": 876836, "nodes": 839, "objects": 4060, "resources": 889, "rooms": 1, "gates": 1 }
+DUNGEON PREFLIGHT PASS reliable cancellation model cycle 4
+DUNGEON PREFLIGHT PASS native room and gate cleared without duplicate cycle 4
+DUNGEON PREFLIGHT MEM cleared_4 { "rss": 644380, "hwm": 876836, "nodes": 47, "objects": 2704, "resources": 883, "rooms": 0, "gates": 0 }
+DUNGEON PREFLIGHT PASS valid Hall offer cycle 5
+DUNGEON PREFLIGHT PASS single real hidden room and source gate cycle 5
+DUNGEON PREFLIGHT PASS single actual native preparation ACK cycle 5
+DUNGEON PREFLIGHT MEM prepared_5 { "rss": 831032, "hwm": 876836, "nodes": 839, "objects": 4060, "resources": 889, "rooms": 1, "gates": 1 }
+DUNGEON PREFLIGHT PASS reliable cancellation model cycle 5
+DUNGEON PREFLIGHT PASS native room and gate cleared without duplicate cycle 5
+DUNGEON PREFLIGHT MEM cleared_5 { "rss": 644384, "hwm": 876836, "nodes": 47, "objects": 2704, "resources": 883, "rooms": 0, "gates": 0 }
+DUNGEON PREFLIGHT PASS valid Hall offer cycle 6
+DUNGEON PREFLIGHT PASS single real hidden room and source gate cycle 6
+DUNGEON PREFLIGHT PASS single actual native preparation ACK cycle 6
+DUNGEON PREFLIGHT MEM prepared_6 { "rss": 831032, "hwm": 876836, "nodes": 839, "objects": 4060, "resources": 889, "rooms": 1, "gates": 1 }
+DUNGEON PREFLIGHT PASS reliable cancellation model cycle 6
+DUNGEON PREFLIGHT PASS native room and gate cleared without duplicate cycle 6
+DUNGEON PREFLIGHT MEM cleared_6 { "rss": 644384, "hwm": 876836, "nodes": 47, "objects": 2704, "resources": 883, "rooms": 0, "gates": 0 }
+DUNGEON PREFLIGHT PASS valid Hall offer cycle 7
+DUNGEON PREFLIGHT PASS single real hidden room and source gate cycle 7
+DUNGEON PREFLIGHT PASS single actual native preparation ACK cycle 7
+DUNGEON PREFLIGHT MEM prepared_7 { "rss": 831032, "hwm": 876836, "nodes": 839, "objects": 4060, "resources": 889, "rooms": 1, "gates": 1 }
+DUNGEON PREFLIGHT PASS reliable cancellation model cycle 7
+DUNGEON PREFLIGHT PASS native room and gate cleared without duplicate cycle 7
+DUNGEON PREFLIGHT MEM cleared_7 { "rss": 644384, "hwm": 876836, "nodes": 47, "objects": 2704, "resources": 883, "rooms": 0, "gates": 0 }
+DUNGEON PREFLIGHT PASS valid Hall offer cycle 8
+DUNGEON PREFLIGHT PASS single real hidden room and source gate cycle 8
+DUNGEON PREFLIGHT PASS single actual native preparation ACK cycle 8
+DUNGEON PREFLIGHT MEM prepared_8 { "rss": 831032, "hwm": 876836, "nodes": 839, "objects": 4060, "resources": 889, "rooms": 1, "gates": 1 }
+DUNGEON PREFLIGHT PASS reliable cancellation model cycle 8
+DUNGEON PREFLIGHT PASS native room and gate cleared without duplicate cycle 8
+DUNGEON PREFLIGHT MEM cleared_8 { "rss": 644384, "hwm": 876836, "nodes": 47, "objects": 2704, "resources": 883, "rooms": 0, "gates": 0 }
+DUNGEON PREFLIGHT PASS valid Hall offer cycle 9
+DUNGEON PREFLIGHT PASS single real hidden room and source gate cycle 9
+DUNGEON PREFLIGHT PASS single actual native preparation ACK cycle 9
+DUNGEON PREFLIGHT MEM prepared_9 { "rss": 831032, "hwm": 876836, "nodes": 839, "objects": 4060, "resources": 889, "rooms": 1, "gates": 1 }
+DUNGEON PREFLIGHT PASS reliable cancellation model cycle 9
+DUNGEON PREFLIGHT PASS native room and gate cleared without duplicate cycle 9
+DUNGEON PREFLIGHT MEM cleared_9 { "rss": 644384, "hwm": 876836, "nodes": 47, "objects": 2704, "resources": 883, "rooms": 0, "gates": 0 }
+DUNGEON PREFLIGHT PASS valid Hall offer cycle 10
+DUNGEON PREFLIGHT PASS single real hidden room and source gate cycle 10
+DUNGEON PREFLIGHT PASS single actual native preparation ACK cycle 10
+DUNGEON PREFLIGHT MEM prepared_10 { "rss": 831032, "hwm": 876836, "nodes": 839, "objects": 4060, "resources": 889, "rooms": 1, "gates": 1 }
+DUNGEON PREFLIGHT PASS reliable cancellation model cycle 10
+DUNGEON PREFLIGHT PASS native room and gate cleared without duplicate cycle 10
+DUNGEON PREFLIGHT MEM cleared_10 { "rss": 644384, "hwm": 876836, "nodes": 47, "objects": 2704, "resources": 883, "rooms": 0, "gates": 0 }
+DUNGEON PREFLIGHT PASS valid Hall offer cycle 11
+DUNGEON PREFLIGHT PASS single real hidden room and source gate cycle 11
+DUNGEON PREFLIGHT PASS single actual native preparation ACK cycle 11
+DUNGEON PREFLIGHT MEM prepared_11 { "rss": 831032, "hwm": 876836, "nodes": 839, "objects": 4060, "resources": 889, "rooms": 1, "gates": 1 }
+DUNGEON PREFLIGHT PASS reliable cancellation model cycle 11
+DUNGEON PREFLIGHT PASS native room and gate cleared without duplicate cycle 11
+DUNGEON PREFLIGHT MEM cleared_11 { "rss": 644384, "hwm": 876836, "nodes": 47, "objects": 2704, "resources": 883, "rooms": 0, "gates": 0 }
+DUNGEON PREFLIGHT PASS valid Hall offer cycle 12
+DUNGEON PREFLIGHT PASS single real hidden room and source gate cycle 12
+DUNGEON PREFLIGHT PASS single actual native preparation ACK cycle 12
+DUNGEON PREFLIGHT MEM prepared_12 { "rss": 831032, "hwm": 876836, "nodes": 839, "objects": 4060, "resources": 889, "rooms": 1, "gates": 1 }
+DUNGEON PREFLIGHT PASS reliable cancellation model cycle 12
+DUNGEON PREFLIGHT PASS native room and gate cleared without duplicate cycle 12
+DUNGEON PREFLIGHT MEM cleared_12 { "rss": 644384, "hwm": 876836, "nodes": 47, "objects": 2704, "resources": 883, "rooms": 0, "gates": 0 }
+DUNGEON PREFLIGHT PASS repeat native preflight object/resource counts remain bounded after warmup
+DUNGEON PREFLIGHT PASS repeat native preflight resident memory remains bounded within 128MiB after warmup
+DUNGEON PREFLIGHT PASS full native wire reset leaves zero ambient source/room roots
+DUNGEON PREFLIGHT MEM reset { "rss": 644384, "hwm": 876836, "nodes": 46, "objects": 2703, "resources": 883, "rooms": 0, "gates": 0 }
+DUNGEON PREFLIGHT RESULT 65/65
+FINAL PREFLIGHT STATUS 0
