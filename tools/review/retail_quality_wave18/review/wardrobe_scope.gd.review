@@ -1,0 +1,155 @@
+extends SceneTree
+const W:=preload("res://scripts/cosmetic_wardrobe.gd")
+const OLD:=preload("res://scripts/old_cosmetic_wardrobe.gd")
+const S:=preload("res://scripts/shop_stock.gd")
+const R:=preload("res://scripts/shop_site_registry.gd")
+const PLAN:=preload("res://scripts/high_lake_market_plan.gd")
+const FolkAdapter:=preload("res://review/folk_ledger_adapter.gd")
+const SLUG:="cloud_dock_slug_emergency_milk_flask"
+const CHEF:="lantern_pass_chef_spice_rack"
+const CHARM:="bog_jade_honey_charm"
+const CROWN:="bog_royal_moss_crown"
+const SLUG_STOCK:="Pipkin::"+SLUG
+const CHEF_STOCK:="Auntie Ginger::"+CHEF
+class Hero extends Node3D:
+	var who:String
+	var owner_slot:int
+	var controlled:=true
+	var puppet:=false
+	var fainted:=false
+	var roster_dormant:=false
+	var bubble_visit
+	var frozen:=false
+	var death_active:=false
+class Keeper extends Node3D:
+	var hidden_for_player:=false
+class World extends Node3D:
+	var guest:=false
+	var in_cutscene:=false
+	var folk:Node
+	var players:Dictionary={}
+	func player(i:int):return players.get(i)
+	func is_playing():return true
+class Wallet extends RefCounted:
+	var gold:Dictionary={1:10,2:10,3:0,4:10,5:10}
+	func wallet_owner(p):return p.owner_slot
+	func spend_gold(cost:int,slot:int)->bool:
+		if gold[slot]<cost:return false
+		gold[slot]-=cost;return true
+var checks:=0
+var fails:=0
+func check(v:bool,label:String):
+	if v:checks+=1;print("PASS ",label)
+	else:fails+=1;printerr("FAIL ",label)
+func _initialize():run.call_deferred()
+func stock_fixture(rows:Dictionary)->Dictionary:
+	var out:=rows.duplicate(true)
+	# Real ordinary stock keys from authored plan and actual Folk SKU schema.
+	out["Pipkin::market_pickle"]={"shop":"Pipkin","item":"market_pickle","price":2,"capacity":4,"restock":180.,"stealable":true}
+	out["Mugsy::market_tea"]={"shop":"Mugsy","item":"market_tea","price":1,"capacity":6,"restock":180.,"stealable":true}
+	out["Auntie Ginger::market_cider"]={"shop":"Auntie Ginger","item":"market_cider","price":1,"capacity":6,"restock":180.,"stealable":true}
+	out["Wrong-Way Ren::market_map"]={"shop":"Wrong-Way Ren","item":"market_map","price":2,"capacity":4,"restock":180.,"stealable":false}
+	return out
+func make_hero(world:World,slot:int,who:String,at:Vector3)->Hero:
+	var h:=Hero.new();h.who=who;h.owner_slot=slot;world.add_child(h);h.position=at;world.players[slot]={"pet":h,"leaving":false};return h
+func add_keeper(world:World,seller:String)->Keeper:
+	var k:=Keeper.new();world.folk.add_child(k);k.position=PLAN.RELOCATED[seller].seller;world.folk.by_name[seller]=k;return k
+func row_for(rows:Array,id:String)->Array:
+	for row in rows:
+		if row[0]==id:return row
+	return []
+func run():
+	var w:=W.new();var g:=Wallet.new();var world:=World.new();root.add_child(world)
+	var folk:=FolkAdapter.new();world.add_child(folk);world.folk=folk
+	check(W.IDS.size()==81 and W.CATALOG.size()==81 and W.stock_rows().size()==81,"exact 81 catalogue, stable unique IDs and stock")
+	check(W.IDS.slice(0,79)==OLD.IDS,"all original 79 IDs and ordering")
+	var unchanged:=true
+	for id in OLD.IDS:
+		if W.CATALOG[id]!=OLD.CATALOG[id]:unchanged=false
+	check(unchanged,"all original 79 catalogue rows exactly unchanged")
+	check(W.character_ids("super_slug").size()==4 and W.character_ids("cat_frantic").size()==4,"under-served heroes have 4 cosmetics each")
+	for id in [SLUG,CHEF]:
+		var d:Dictionary=W.CATALOG[id]
+		check(d.slot=="waist" and d.price==(4 if id==SLUG else 3),"distinct SKU proper slot and price "+id)
+		check(W.display_vendor(d.vendor)==d.vendor and PLAN.RELOCATED[d.vendor].region==d.region,"actual active vendor and authored region "+id)
+		check(W.assets_present(id),"imported real staged GLB "+id)
+		var packed:PackedScene=load(W.DIR+d.assets[0])
+		var asset:Node3D=packed.instantiate();root.add_child(asset)
+		var meshes:=asset.find_children("*","MeshInstance3D",true,false)
+		check(not meshes.is_empty(),"real GLB geometry "+id)
+		asset.free()
+	folk.rows=stock_fixture(W.stock_rows())
+	check(folk.shop_stock.configure(folk.rows,7,0),"real stock ledger configuration")
+	var p:=add_keeper(world,"Pipkin");var a:=add_keeper(world,"Auntie Ginger")
+	var h1:=make_hero(world,1,"super_slug",PLAN.RELOCATED.Pipkin.customer)
+	var h2:=make_hero(world,2,"cat_frantic",PLAN.RELOCATED["Auntie Ginger"].customer)
+	var h3:=make_hero(world,3,"super_slug",PLAN.RELOCATED.Pipkin.customer)
+	var h4:=make_hero(world,4,"super_slug",PLAN.RELOCATED.Pipkin.customer)
+	var h5:=make_hero(world,5,"cat_frantic",PLAN.RELOCATED["Auntie Ginger"].customer)
+	check(w.request(world,g,1,CHEF,"buy")=="unavailable" and g.gold[1]==10,"wrong character denied")
+	check(w.request(world,g,1,SLUG,"toggle")=="unavailable","not-owned free toggle denied")
+	p.hidden_for_player=true;check(w.request(world,g,1,SLUG,"buy")=="too_far","hidden seller denies")
+	p.hidden_for_player=false;world.folk.by_name.erase("Pipkin")
+	check(w.request(world,g,1,SLUG,"buy")=="too_far","absent seller denies")
+	world.folk.by_name["Pipkin"]=p
+	h1.owner_slot=4;check(w.request(world,g,1,SLUG,"buy")=="unavailable","wallet owner mismatch denied")
+	h1.owner_slot=1;h1.position+=Vector3(0,0,20)
+	check(w.request(world,g,1,SLUG,"buy")=="too_far","out of counter range denied")
+	h1.position=PLAN.RELOCATED.Pipkin.customer
+	var initial:=w.projection(world,1)
+	check(row_for(initial,SLUG)==[SLUG,false,false,true,3,"",0],"private near stock projection")
+	check(row_for(initial,CHEF).is_empty() and W.validate_view(initial,{}),"no other character rows")
+	check(w.request(world,g,3,SLUG,"buy")=="no_gold" and folk.shop_stock.status(SLUG_STOCK).quantity==3,"failed debit restores real stock")
+	check(w.request(world,g,1,SLUG,"buy")=="ok" and g.gold[1]==6 and w.owns(1,SLUG) and folk.shop_stock.status(SLUG_STOCK).quantity==2,"actual Slug purchase 4g")
+	check(w.request(world,g,2,CHEF,"buy")=="ok" and g.gold[2]==7 and w.owns(2,CHEF),"actual Chef purchase 3g")
+	check(w.equipped_ids(1,"super_slug")==[SLUG] and w.equipped_ids(2,"cat_frantic")==[CHEF],"auto-equipped by owner")
+	check(not w.owns(4,SLUG) and not w.owns(5,CHEF),"other seat ownership denied")
+	check(w.request(world,g,1,SLUG,"buy")=="already_owned" and g.gold[1]==6,"no duplicate purchase/debit")
+	check(w.request(world,g,1,SLUG,"toggle")=="ok" and w.equipped_ids(1,"super_slug").is_empty() and g.gold[1]==6,"free removal")
+	h1.position+=Vector3(0,0,20)
+	check(w.request(world,g,1,SLUG,"toggle")=="ok" and w.equipped_ids(1,"super_slug")==[SLUG] and g.gold[1]==6,"free re-equip anywhere")
+	h1.position=PLAN.RELOCATED.Pipkin.customer
+	var views:=w.worn(world)
+	check(W.validate_view(w.projection(world,1),views) and W.validate_view(w.projection(world,2),views),"exact same-build projection validation")
+	check(not OLD.validate_view(w.projection(world,1),views),"older catalogue rejects new projection (no mixed-build claim)")
+	check(W.visual_ids([SLUG,CHEF,SLUG,CHARM],"super_slug")==[SLUG],"remote visual filter wrong character duplicate waist")
+	check(W.visual_ids([CHEF,SLUG,CHEF,"bog_honey_apron"],"cat_frantic")==[CHEF],"Chef remote visual filter duplicates and opposite hero")
+	check(row_for(w.projection(world,1),SLUG)==[SLUG,true,true,false,0,"",0],"owner sold-out stays personal")
+	check(row_for(w.projection(world,4),SLUG)==[SLUG,false,false,true,2,"",0],"other owner sees own stock")
+	var saved:=w.to_save();var restored:=W.new();restored.restore(saved)
+	check(restored.owns(1,SLUG) and restored.owns(2,CHEF) and not restored.owns(2,SLUG),"ownership save roundtrip")
+	check(restored.equipped_ids(1,"super_slug")==[SLUG] and restored.equipped_ids(2,"cat_frantic")==[CHEF],"fit save roundtrip")
+	var legacy:=OLD.new()
+	legacy.restore({"1":{"owned":[CHARM,CROWN],"equipped":{"super_slug":{"waist":CHARM,"head":CROWN}}}})
+	var upgraded:=W.new();upgraded.restore(legacy.to_save())
+	check(upgraded.owns(1,CHARM) and upgraded.owns(1,CROWN) and not upgraded.owns(1,SLUG) and not upgraded.owns(1,CHEF),"old saves preserve original ownership, new items unowned")
+	check(upgraded.equipped_ids(1,"super_slug")==[CROWN,CHARM],"old multi-slot fit preserved")
+	var upgraded_chef:=W.new();upgraded_chef.restore({"2":{"owned":["bog_honey_apron"],"equipped":{"cat_frantic":"bog_honey_apron"}}})
+	check(upgraded_chef.request(world,g,2,CHEF,"buy")=="ok" and upgraded_chef.equipped_ids(2,"cat_frantic")==[CHEF] and upgraded_chef.owns(2,"bog_honey_apron"),"Chef legacy single fit replaces waist and retains ownership")
+	check(upgraded.request(world,g,1,SLUG,"buy")=="ok" and upgraded.equipped_ids(1,"super_slug")==[CROWN,SLUG] and upgraded.owns(1,CHARM),"new waist replaces only same slot, old ownership retained")
+	# Exact old native ledger + one real whole-shop theft, then production migration method.
+	var old_stock:=S.new();check(old_stock.configure(stock_fixture(OLD.stock_rows()),7,0),"old stock ledger configured")
+	check(old_stock.purchase("Pipkin::market_pickle",1,true,true,func(_cost,_seat):return true)=="ok","old ordinary purchase")
+	old_stock._empty("Mugsy::market_tea","thief") # seed real theft outcome through native stock method
+	for i in 35:old_stock.advance(1.,true,true)
+	var before:=old_stock.to_save();folk.restore_shop_stock(before)
+	check(folk.fallback_calls==0 and folk.shop_stock.status("Pipkin::market_pickle").quantity==3,"production old-stock migration preserves quantity")
+	check(folk.shop_stock.status("Mugsy::market_tea").cause=="thief" and R.closed_seconds(folk.shop_stock,"Pipkin")==145,"migration preserves whole-shop theft deadline and alias")
+	check(folk.shop_stock.status(SLUG_STOCK).quantity==3 and folk.shop_stock.status(CHEF_STOCK).quantity==3,"new SKU initial stock")
+	check(row_for(w.projection(world,4),SLUG)==[SLUG,false,false,true,0,"thief",145],"new SKU respects existing whole-shop closure")
+	check(w.request(world,g,4,SLUG,"buy")=="sold_out" and g.gold[4]==10,"whole-shop theft blocks new item")
+	check(w.request(world,g,5,CHEF,"buy")=="ok" and g.gold[5]==7,"other location remains open")
+	check(R.active_seller("Mugsy")=="Pipkin" and R.active_seller("Pipkin")=="Pipkin","one shop identity alias")
+	for i in 145:folk.shop_stock.advance(1.,true,true)
+	check(R.closed_seconds(folk.shop_stock,"Pipkin")==0 and w.request(world,g,4,SLUG,"buy")=="ok","real theft deadline reopens new item")
+	# Ordinary maps restock normally and do not permanently own a wardrobe item.
+	for i in 4:check(folk.shop_stock.purchase("Wrong-Way Ren::market_map",1,true,true,func(_cost,_seat):return true)=="ok","ordinary map purchase "+str(i))
+	check(folk.shop_stock.status("Wrong-Way Ren::market_map").cause=="sold_out","ordinary map stock spent")
+	for i in 180:folk.shop_stock.advance(1.,true,true)
+	check(folk.shop_stock.status("Wrong-Way Ren::market_map").quantity==4,"ordinary maps restock")
+	world.in_cutscene=true;check(w.request(world,g,1,SLUG,"toggle")=="unavailable","cutscene mutation blocked")
+	world.in_cutscene=false;h1.puppet=true;check(w.request(world,g,1,SLUG,"toggle")=="unavailable","puppet cannot mutate")
+	h1.puppet=false;world.guest=true;check(w.request(world,g,1,SLUG,"toggle")=="unavailable","guest cannot run local authority")
+	world.guest=false;world.free()
+	print("NATIVE WAVE18 CHECKS ",checks," PASS ",fails," FAIL")
+	quit(1 if fails else 0)

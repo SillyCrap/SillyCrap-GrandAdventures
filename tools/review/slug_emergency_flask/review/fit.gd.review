@@ -1,0 +1,81 @@
+extends Node
+const Slug:=preload("res://scripts/honey_slug.gd")
+const Wearable:=preload("res://scripts/cosmetic_wearable.gd")
+class Actor extends Node3D:
+	var model:Node3D
+	var see_through:=0.
+	func _find_skeleton(root:Node)->Skeleton3D:
+		if root is Skeleton3D:return root
+		for c in root.get_children():
+			var sk:=_find_skeleton(c)
+			if sk:return sk
+		return null
+var checks:=0
+func verify(condition:bool,label:String):
+	if not condition:push_error("FAIL "+label);get_tree().quit(1);return
+	checks+=1;print("PASS ",label)
+func _ready():run.call_deferred()
+func snap(camera:Camera3D, pos:Vector3, target:Vector3, name_:String):
+	camera.look_at_from_position(pos,target)
+	for n in 5:await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	get_tree().root.get_texture().get_image().save_png(OS.get_cmdline_user_args()[0]+"/"+name_+".png")
+func run():
+	var world:=Node3D.new();get_tree().root.add_child(world)
+	var env:=Environment.new();env.background_mode=Environment.BG_COLOR;env.background_color=Color("#27323e");env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR;env.ambient_light_color=Color("#b8cae1");env.ambient_light_energy=.55
+	var w:=WorldEnvironment.new();w.environment=env;world.add_child(w)
+	var sun:=DirectionalLight3D.new();sun.rotation_degrees=Vector3(-39,-25,0);sun.light_energy=1.4;world.add_child(sun)
+	var key:=OmniLight3D.new();key.position=Vector3(-2,2,3);key.omni_range=8;key.light_energy=1.8;key.light_color=Color("#ffdbae");world.add_child(key)
+	var fill:=OmniLight3D.new();fill.position=Vector3(2,1,-2);fill.omni_range=6;fill.light_energy=1.;world.add_child(fill)
+	var camera:=Camera3D.new();world.add_child(camera);camera.make_current();camera.fov=32.
+	var actor:=Actor.new();world.add_child(actor)
+	var model:=Slug.new().build(true);actor.model=model;actor.add_child(model)
+	await get_tree().process_frame
+	var wear:=Wearable.new()
+	verify(wear.mount(actor,"cloud_dock_slug_emergency_milk_flask"),"actual native cosmetic mount")
+	var rig:Skeleton3D=model.rig
+	var mount_node:BoneAttachment3D=wear._mounts[0]
+	verify(mount_node.bone_idx==rig.find_bone("pelvis"),"native pelvis bone")
+	var anchor:Node3D=mount_node.get_child(0)
+	await get_tree().process_frame
+	verify(anchor.global_position.distance_to(actor.model.to_global(Vector3(-.19,.36,.295)))<.005,"authored rest transform")
+	var geometries:=mount_node.find_children("*","MeshInstance3D",true,false)
+	verify(geometries.size()==1,"one optimized mesh")
+	var mats:Array[StandardMaterial3D]=[]
+	for g in geometries:
+		var mesh:Mesh=g.mesh
+		verify(mesh.get_surface_count()==4,"four authored materials")
+		for i in mesh.get_surface_count():
+			var m:StandardMaterial3D=mesh.surface_get_material(i)
+			verify(m.normal_enabled and m.normal_texture!=null and m.normal_scale>0.,"active normal map "+str(i))
+			var im:=m.normal_texture.get_image()
+			var low:=1.;var high:=0.
+			for y in range(0,im.get_height(),8):
+				for x in range(0,im.get_width(),8):
+					var c:=im.get_pixel(x,y);low=minf(low,c.r);high=maxf(high,c.r)
+			verify(high-low>.003,"nonflat tangent normal "+str(i))
+			mats.append(m)
+	await snap(camera,Vector3(0,.58,2.05),Vector3(0,.52,0),"rest-front")
+	await snap(camera,Vector3(-1.7,.7,1.4),Vector3(0,.52,0),"rest-left")
+	await snap(camera,Vector3(-.64,.48,.98),Vector3(-.17,.32,.25),"rest-detail-normal")
+	for m in mats:m.normal_enabled=false
+	await snap(camera,Vector3(-.64,.48,.98),Vector3(-.17,.32,.25),"rest-detail-flat")
+	for m in mats:m.normal_enabled=true
+	var initial:=anchor.global_transform
+	for i in 40:model.pose(.016,2.3,0.,false,0.,true)
+	await snap(camera,Vector3(-1.4,.66,1.7),Vector3(0,.52,0),"walk")
+	verify(not anchor.global_transform.is_equal_approx(initial),"poses move true pelvis attachment")
+	for i in 40:model.pose(.016,0.,1.,false,0.,true)
+	await snap(camera,Vector3(0,.58,2.05),Vector3(0,.52,0),"flex")
+	for i in 40:model.pose(.016,5.3,0.,true,.9,true)
+	await snap(camera,Vector3(-1.4,.7,1.6),Vector3(0,.52,0),"flight-left")
+	for i in 40:model.pose(.016,5.3,0.,true,-.9,true)
+	await snap(camera,Vector3(1.4,.7,1.6),Vector3(0,.52,0),"flight-right")
+	model.swig=1.7
+	for i in 15:model.pose(.016,0.,0.,false,0.,true)
+	await snap(camera,Vector3(-1.4,.66,1.7),Vector3(0,.52,0),"swig")
+	verify(mount_node.get_parent()==rig and is_instance_valid(anchor),"attachment survives native actions")
+	wear.clear();await get_tree().process_frame
+	verify(not is_instance_valid(mount_node),"clean wearable removal")
+	print("NATIVE CHECKS ",checks)
+	get_tree().quit()

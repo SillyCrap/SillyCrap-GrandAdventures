@@ -1,0 +1,35 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:372)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+PASS exact native Chef hips
+PASS actual native Honey Slap library present
+PASS actual production wearable mount
+PASS hips attachment preserves source rig
+PASS one cosmetic mesh, no colliders
+TRIS 7604 PBR 8/8 AABB [P: (-0.15093, -0.0635, -0.175571), S: (0.289856, 0.114911, 0.277571)]
+PASS normal, roughness and color maps active on every surface
+PASS bounded indexed runtime mesh
+PASS neutral mount matches exact measured anchor
+PASS attached rest_front
+NATIVE POSE rest_front
+PASS attached rest_three_quarter
+NATIVE POSE rest_three_quarter
+PASS attached rack_close
+NATIVE POSE rack_close
+PASS attached walk
+NATIVE POSE walk
+PASS attached run
+NATIVE POSE run
+PASS attached air
+NATIVE POSE air
+PASS attached slap_windup
+NATIVE POSE slap_windup
+PASS attached slap_contact
+NATIVE POSE slap_contact
+PASS attached slap_recovery
+NATIVE POSE slap_recovery
+PASS attached special
+NATIVE POSE special
+CHEF SPICE RACK SUMMARY 18/18

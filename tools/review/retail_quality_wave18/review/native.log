@@ -1,0 +1,63 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS exact 81 catalogue, stable unique IDs and stock
+PASS all original 79 IDs and ordering
+PASS all original 79 catalogue rows exactly unchanged
+PASS under-served heroes have 4 cosmetics each
+PASS distinct SKU proper slot and price cloud_dock_slug_emergency_milk_flask
+PASS actual active vendor and authored region cloud_dock_slug_emergency_milk_flask
+PASS imported real staged GLB cloud_dock_slug_emergency_milk_flask
+PASS real GLB geometry cloud_dock_slug_emergency_milk_flask
+PASS distinct SKU proper slot and price lantern_pass_chef_spice_rack
+PASS actual active vendor and authored region lantern_pass_chef_spice_rack
+PASS imported real staged GLB lantern_pass_chef_spice_rack
+PASS real GLB geometry lantern_pass_chef_spice_rack
+PASS real stock ledger configuration
+PASS wrong character denied
+PASS not-owned free toggle denied
+PASS hidden seller denies
+PASS absent seller denies
+PASS wallet owner mismatch denied
+PASS out of counter range denied
+PASS private near stock projection
+PASS no other character rows
+PASS failed debit restores real stock
+PASS actual Slug purchase 4g
+PASS actual Chef purchase 3g
+PASS auto-equipped by owner
+PASS other seat ownership denied
+PASS no duplicate purchase/debit
+PASS free removal
+PASS free re-equip anywhere
+PASS exact same-build projection validation
+PASS older catalogue rejects new projection (no mixed-build claim)
+PASS remote visual filter wrong character duplicate waist
+PASS Chef remote visual filter duplicates and opposite hero
+PASS owner sold-out stays personal
+PASS other owner sees own stock
+PASS ownership save roundtrip
+PASS fit save roundtrip
+PASS old saves preserve original ownership, new items unowned
+PASS old multi-slot fit preserved
+PASS Chef legacy single fit replaces waist and retains ownership
+PASS new waist replaces only same slot, old ownership retained
+PASS old stock ledger configured
+PASS old ordinary purchase
+PASS production old-stock migration preserves quantity
+PASS migration preserves whole-shop theft deadline and alias
+PASS new SKU initial stock
+PASS new SKU respects existing whole-shop closure
+PASS whole-shop theft blocks new item
+PASS other location remains open
+PASS one shop identity alias
+PASS real theft deadline reopens new item
+PASS ordinary map purchase 0
+PASS ordinary map purchase 1
+PASS ordinary map purchase 2
+PASS ordinary map purchase 3
+PASS ordinary map stock spent
+PASS ordinary maps restock
+PASS cutscene mutation blocked
+PASS puppet cannot mutate
+PASS guest cannot run local authority
+NATIVE WAVE18 CHECKS 60 PASS 0 FAIL
