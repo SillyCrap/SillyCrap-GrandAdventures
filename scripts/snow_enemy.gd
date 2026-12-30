@@ -216,6 +216,7 @@ const GUARD_COOLDOWN:=4.8
 var guard_started:=-10.
 var guard_until:=-10.
 var guard_recover_until:=-10.
+var guard_recoil_until:=-10. # Presentation only: confirmed block, not a missed guard.
 var guard_next:=0.
 var guard_attacker:=0
 var guard_epoch:=0
@@ -384,6 +385,7 @@ func defense_recovering()->bool:
 func _cancel_guard()->void:
  guard_until=-10.
  guard_recover_until=-10.
+ guard_recoil_until=-10.
  guard_attacker=0
  guard_epoch=0
  guard_face=Vector3.ZERO
@@ -401,6 +403,7 @@ func _begin_guard(player:Node3D,epoch:int,toward:Vector3)->bool:
  guard_started=clock
  guard_until=clock+GUARD_HOLD
  guard_recover_until=guard_until+GUARD_RECOVER
+ guard_recoil_until=-10.
  guard_next=clock+GUARD_COOLDOWN
  evade_next=clock+EVADE_COOLDOWN
  guard_count+=1
@@ -1327,7 +1330,7 @@ func _physics_process(dt: float) -> void:
   _guard_step(dt)
  elif clock<guard_recover_until or clock<evade_recover_until:
   velocity.x=0.;velocity.z=0.
-  _play("idle","idle") # planted, counterattackable pause; no defensive chain
+  _play("idle","guard_recoil" if clock<guard_recoil_until else "idle") # planted, counterattackable pause; no defensive chain
  elif punch_live():
   _punch_step(dt)
   if clock-punch_started>=PUNCH_WINDUP+PUNCH_OUT+PUNCH_RECOVER-dt:
@@ -1463,8 +1466,9 @@ func _resolve_contact(source:Node3D,direction:Vector3,blocked:bool)->bool:
   guard_block_count+=1
   guard_until=clock
   guard_recover_until=clock+GUARD_RECOVER
+  guard_recoil_until=guard_recover_until
   _remember_attacker(source)
-  if is_instance_valid(dimensional_fx):dimensional_fx.pulse(.72)
+  _play("idle","guard_recoil") # Use the existing replicated presentation phase.
   # The existing actual Pet contact path already plays the impact audio.
   # Do not double it or add an unrelated power-contest sound.
   return true
@@ -1616,3 +1620,4 @@ func apply_network_row(row:Array, revision:int) -> bool:
   puff.emitting=true
  _apply_splat_wire(row[13])
  return true
+

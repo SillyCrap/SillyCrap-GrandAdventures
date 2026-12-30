@@ -239,7 +239,7 @@ func _attach(sk: Skeleton3D, bone: String, pos: Vector3, kind: String, scale_: f
 	strokes.append({"ink":line,"mat":mat,"frames":frames,"kind":kind,"frame":0})
 
 func set_phase(value: String) -> void:
-	if value == phase or value not in ["buried","emerge","idle","attack","impact","defeat","slip","guard","counter"]:
+	if value == phase or value not in ["buried","emerge","idle","attack","impact","defeat","slip","guard","guard_recoil","counter"]:
 		return
 	phase = value
 	phase_time = 0.
@@ -251,6 +251,7 @@ func set_phase(value: String) -> void:
 	if shift_active and value not in ["idle","attack"]: _clear_dark_shift()
 	if value == "emerge": pulse(.48)
 	elif value == "impact": pulse(.68)
+	elif value == "guard_recoil": pulse(.72)
 	elif not active:
 		pulse_age = 1.
 		pulse_strength = 0.
@@ -297,6 +298,8 @@ func _power(kind: String, slot: int) -> float:
 			return maxf(.36*_beat(u,.31),hit*.55)
 		"guard","slip":
 			return (.63 if main else .24)*_beat(t,.34)
+		"guard_recoil":
+			return hit*(.80 if main else .38)
 		"counter","attack":
 			var contact := .68 if _commander else .48
 			var charge := _beat(t,.34)
@@ -371,3 +374,4 @@ static func _mesh_frames(kind: String) -> Array:
 		out.append(arc.finish())
 	_mesh_cache[kind] = out
 	return out
+
