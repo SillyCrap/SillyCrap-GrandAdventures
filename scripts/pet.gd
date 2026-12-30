@@ -278,6 +278,8 @@ const BELTON_GROUND_CONTACT := preload("res://scripts/visual/belton_ground_conta
 var _belton_ground_contact: BELTON_GROUND_CONTACT
 const RAM_GROUND_CONTACT := preload("res://scripts/visual/ram_ground_contact.gd")
 var _ram_ground_contact: RAM_GROUND_CONTACT
+const CHEEKS_GROUND_CONTACT := preload("res://scripts/visual/cheeks_ground_contact.gd")
+var _cheeks_ground_contact: CHEEKS_GROUND_CONTACT
 var _casey_dust: SmokePlume
 
 var _carl_jump: SkeletonModifier3D
@@ -654,6 +656,13 @@ func _ready() -> void:
 				hoof_contact.name="GrannyGroundContact"
 				sk.add_child(hoof_contact)
 			else:hoof_contact.free()
+		if who=="cheeks":
+			var toe_contact:=CHEEKS_GROUND_CONTACT.new()
+			if toe_contact.setup(sk,anim):
+				_cheeks_ground_contact=toe_contact
+				toe_contact.name="CheeksGroundContact"
+				sk.add_child(toe_contact)
+			else:toe_contact.free()
 		rig.got_up.connect(_shake_after_get_up)
 		if detached_scarf != null:
 			preload("res://scripts/props/larry_scarf_cloth.gd").attach(detached_scarf,self,sk)
@@ -1288,6 +1297,7 @@ func _physics_process(dt: float) -> void:
 	if is_instance_valid(_ralph_ground_contact):_ralph_ground_contact.begin_tick()
 	if is_instance_valid(_belton_ground_contact):_belton_ground_contact.begin_tick()
 	if is_instance_valid(_ram_ground_contact):_ram_ground_contact.begin_tick()
+	if is_instance_valid(_cheeks_ground_contact):_cheeks_ground_contact.begin_tick()
 	cosmetic_wearable.auto_update(self,dt)
 	if is_instance_valid(_casey_overdrive):
 		# Only a fresh support check may keep the hoof solve active this tick.
@@ -1733,6 +1743,7 @@ func _physics_process(dt: float) -> void:
 		if is_instance_valid(_ralph_ground_contact):_ralph_contact_step(inp,dt)
 		if is_instance_valid(_belton_ground_contact):_belton_contact_step(inp,dt)
 		if is_instance_valid(_ram_ground_contact):_ram_contact_step(inp,dt)
+		if is_instance_valid(_cheeks_ground_contact):_cheeks_contact_step(inp,dt)
 
 
 ## Only Gomez's verified free-paw ordinary locomotion is enrolled.
@@ -1801,6 +1812,27 @@ func _ram_contact_step(inp:Dictionary,dt:float)->void:
 	for id in cosmetic_wearable._requested:
 		if preload("res://scripts/cosmetic_wardrobe.gd").CATALOG.get(id,{}).get("slot","")=="feet":ordinary=false;break
 	_ram_ground_contact.physics_sample(self,dt,ordinary)
+
+
+## Cheeks uses the real toe fan fit only during ordinary grounded movement.
+func _cheeks_contact_step(inp:Dictionary,dt:float)->void:
+	var eating:bool=face_pose and face_pose.action in ["chew","spicy"] and face_pose.action_age<face_pose.action_length
+	var ordinary:bool=controlled and not menu_input_blocked and can_return_to_checkpoint() and is_on_floor() \
+		and power.is_empty() and moves.clip.is_empty() and cur_anim in ["idle","walk","run"] \
+		and not celebrating and not dozing and not eating and not pancake and fidget.is_empty() \
+		and not winding and charging<=0.0 and butt<=0.0 and glide<=0.0 and not scooting \
+		and squish_t<=0.0 and sliding<=0.0 and shoved_t<=0.0 and land_t<=0.0 \
+		and not (rig and rig.ragdolling) and not _on_ride_surface(self) \
+		and not inp.get("jump",false) and not inp.get("action",false) and not inp.get("action_held",false) \
+		and not inp.get("signature",false) and not inp.get("interact",false)
+	# Never override the actual jump, baby assist, rebound or running
+	# landing transition. The horn signature also owns its native pose.
+	ordinary=ordinary and is_instance_valid(_cheeks_air) and _cheeks_air.beat==CHEEKS_AIR.Beat.REST \
+		and _cheeks_air._running_land<0.0 and _cheeks_assist_age<0.0 and not _cheeks_boost_air \
+		and not is_finite(_cheeks_honk_fire) and power_t>=float(get_meta(&"cheeks_honk_pose_until",-1.0))
+	for id in cosmetic_wearable._requested:
+		if preload("res://scripts/cosmetic_wardrobe.gd").CATALOG.get(id,{}).get("slot","")=="feet":ordinary=false;break
+	_cheeks_ground_contact.physics_sample(self,dt,ordinary)
 
 
 func _cancel_walter_flight() -> void:
