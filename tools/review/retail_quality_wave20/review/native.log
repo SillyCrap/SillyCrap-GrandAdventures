@@ -1,0 +1,77 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS exact 85 catalogue, stable unique IDs and stock
+PASS all original 83 IDs and ordering
+PASS all original 83 catalogue rows exactly unchanged
+PASS under-served heroes have 6 cosmetics each
+PASS distinct SKU proper slot and price cloud_dock_slug_backup_flight_anklets
+PASS actual active vendor and authored region cloud_dock_slug_backup_flight_anklets
+PASS imported real staged GLB cloud_dock_slug_backup_flight_anklets
+PASS independent paired foot assets cloud_dock_slug_backup_flight_anklets
+PASS real GLB geometry slug_cloud_dock_flight_anklet_left.glb
+PASS real GLB geometry slug_cloud_dock_flight_anklet_right.glb
+PASS distinct SKU proper slot and price jade_chef_kitchen_crash_clogs
+PASS actual active vendor and authored region jade_chef_kitchen_crash_clogs
+PASS imported real staged GLB jade_chef_kitchen_crash_clogs
+PASS independent paired foot assets jade_chef_kitchen_crash_clogs
+PASS real GLB geometry chef_jade_kitchen_clog_left.glb
+PASS real GLB geometry chef_jade_kitchen_clog_right.glb
+PASS real stock ledger configuration
+PASS wrong character denied
+PASS not-owned free toggle denied
+PASS hidden seller denies
+PASS absent seller denies
+PASS wallet owner mismatch denied
+PASS out of counter range denied
+PASS private near stock projection
+PASS no other character rows
+PASS failed debit restores real stock
+PASS actual Slug purchase 3g
+PASS actual Chef purchase 3g
+PASS auto-equipped by owner
+PASS other seat ownership denied
+PASS no duplicate purchase/debit
+PASS free removal
+PASS free re-equip anywhere
+PASS remove previous flask leaves medal and anklets
+PASS re-equip previous flask leaves medal and anklets
+PASS remove previous spice rack leaves bell and clogs
+PASS re-equip previous rack leaves bell and clogs
+PASS remove previous medal leaves waist and feet
+PASS re-equip medal independent
+PASS remove previous bell leaves waist and feet
+PASS re-equip bell independent
+PASS exact same-build projection validation
+PASS older catalogue rejects new projection (no mixed-build claim)
+PASS remote visual filter wrong character duplicate feet/waist
+PASS Chef remote visual filter duplicate feet/waist and opposite hero
+PASS owner sold-out stays personal
+PASS other owner sees own stock
+PASS ownership save roundtrip
+PASS fit save roundtrip
+PASS old saves preserve original ownership, new items unowned
+PASS old multi-slot fit preserved
+PASS Chef legacy fit co-equips new feet and retains old neck/waist
+PASS new feet co-equips old waist, neck and crown, old ownership retained
+PASS old stock ledger configured
+PASS old ordinary purchase
+PASS production old-stock migration preserves quantity
+PASS migration preserves whole-shop theft deadline and alias
+PASS new SKU initial stock
+PASS new SKU respects existing whole-shop closure
+PASS whole-shop theft blocks new item
+PASS other location remains open
+PASS one shop identity alias
+PASS real theft deadline reopens new item
+PASS ordinary map purchase 0
+PASS ordinary map purchase 1
+PASS ordinary map purchase 2
+PASS ordinary map purchase 3
+PASS ordinary map stock spent
+PASS ordinary maps restock
+PASS new feet stock participates in existing whole Jade Valley closure
+PASS same-counter ordinary good blocked during theft
+PASS cutscene mutation blocked
+PASS puppet cannot mutate
+PASS guest cannot run local authority
+NATIVE WAVE20 CHECKS 74 PASS 0 FAIL

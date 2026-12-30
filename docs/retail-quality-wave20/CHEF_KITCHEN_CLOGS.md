@@ -1,0 +1,14 @@
+# Chef Whiskers — Kitchen Crash Clogs
+
+Proposed permanent character-specific cosmetic: `jade_chef_kitchen_crash_clogs`, cat_frantic, feet; Mittens McSpool (Jade Valley), 3 gold. Sauce red and sage mismatched kitchen clogs with charcoal tread-like grip ridges, pale piping, and two riveted strap bars. Open toe and no added under-paw sole preserve the original planted paws. Different left/right profiles fit the authentic asymmetrical paws; they are not recolored copies. Pure cosmetic, no attack, physics, sound, statistics, rig or original-character alteration.
+
+- `chef_jade_kitchen_clog_left.glb` bound foot.L at Vector3(-.106, .040, .042), 2,376 indexed triangles, 327,044 bytes, Git blob 184167c8951a51e57534fce85eed37ac76ff0b6d.
+- `chef_jade_kitchen_clog_right.glb` bound foot.R at Vector3(.165, .040, -.025), 2,416 indexed triangles, 327,328 bytes, Git blob 99f0a98d05be24e73dfa2ab3a5392a240e690893.
+- Four active PBR materials on each asset, original generated packed 128px base-color/roughness/normal maps. Actual native same-view normal-enabled/off captures differed in 843 pixels by greater than 5 intensity units.
+- Paired unsimplified editable Blender master uses separate named collections and materials. It does not embed the actual hero. Source author script included. Master excluded from Godot import by .gdignore.
+
+## Exact measured sources and native fitting
+
+Original current source Hero GLB `cat_frantic.glb`: 6,188,992 bytes, Git blob 9bc453625f877f30099ed202eea0196bfa880440, SHA256 0a2c2d9764aac0a1e9ee5b264cde351364a06800f4ffcd24a94dbd8939ac379e. Production wearable script 1475fd06b496f3a63362e6ec4c17bed16be26bf6; rebased walk 664b287beaf8b1f5b78f20b08100cdcedafd5376; run ed8dd12233da386154bed7338ea8b1bb6550ddf2; Honey Slap move library 04b538860049c4d26bc38a75beb2234e6dfec061; elbow rebase fe96312582313a0082596c6a03bac2e5ba9730b4.
+
+Native Godot 4.8 fixture: 30/30 checks, both headless and rendered mode. Thirteen sampled poses include rest, front/opposing close-up, walk/run contact and stride, airborne, Honey Slap windup/contact/recovery and special stance. Prior spice rack (hips) and dinner bell (chest) were concurrently mounted from their actual assets. For each posed foot, source skinned sole bounds used original foot/toe-pad weighted vertices, skin inverse-bind matrices and current bones; cosmetic minima used actual transformed gear vertices. All sampled left clogs are at least 30.7 mm and right clogs 30.1 mm above corresponding original weighted paw contacts. Toe fur remains exposed, and the new visual silhouette does not add collision or replace original contact. All captures were rendered from the actual current model/rig using production wearable fitting and existing original animations. Native capture log and reproducible fixture included; no full world, real-device or LAN claim.

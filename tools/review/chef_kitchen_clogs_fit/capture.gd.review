@@ -1,0 +1,147 @@
+extends Node
+const WEAR=preload("res://scripts/cosmetic_wearable.gd")
+const GAIT=preload("res://scripts/visual/chef_gait.gd")
+const HERO=preload("res://review/hero_adapter.gd")
+const ID="jade_chef_kitchen_crash_clogs"
+const FIT=[Vector3(-.106,.040,.042),Vector3(.165,.040,-.025)]
+const BONES=["foot.L","foot.R"]
+var fails:=0
+var checks:=0
+var clearance:Array[float]=[INF,INF]
+func _ready()->void:_run.call_deferred()
+func check(ok:bool,msg:String)->void:
+	checks+=1;fails+=0 if ok else 1;print("PASS " if ok else "FAIL ",msg)
+func foot_bottom(body:MeshInstance3D,sk:Skeleton3D,side:int)->float:
+	# Evaluate this exact imported skin's weighted source vertices through
+	# Godot's current bone pose and authored inverse bind, even headless.
+	var min_y:=INF
+	var names:Array[String]=[BONES[side],"toe_pad.L" if side==0 else "toe_pad.R"]
+	var transforms:Array[Transform3D]=[]
+	var named:Array[bool]=[]
+	for bind in body.skin.get_bind_count():
+		var bn:StringName=body.skin.get_bind_name(bind)
+		var bone:=sk.find_bone(bn) if bn!=&"" else body.skin.get_bind_bone(bind)
+		if bone>=0 and bone<sk.get_bone_count():
+			transforms.append(sk.global_transform*sk.get_bone_global_pose(bone)*body.skin.get_bind_pose(bind))
+			named.append(String(sk.get_bone_name(bone)) in names)
+		else:
+			transforms.append(Transform3D.IDENTITY);named.append(false)
+	for surface in body.mesh.get_surface_count():
+		var source=body.mesh.surface_get_arrays(surface)
+		var verts:PackedVector3Array=source[Mesh.ARRAY_VERTEX]
+		var bones=source[Mesh.ARRAY_BONES];var weights=source[Mesh.ARRAY_WEIGHTS]
+		if verts.is_empty() or bones==null or weights==null or bones.is_empty():continue
+		var stride:=int(bones.size()/verts.size())
+		for i in verts.size():
+			var relevant:=0.
+			for k in stride:
+				var bind:=int(bones[i*stride+k])
+				if bind>=0 and bind<named.size() and named[bind]:relevant+=weights[i*stride+k]
+			if relevant<=.4:continue
+			var p:=Vector3.ZERO;var total:=0.
+			for k in stride:
+				var bind:=int(bones[i*stride+k]);var w:float=weights[i*stride+k]
+				if w>0. and bind>=0 and bind<transforms.size():p+=(transforms[bind]*verts[i])*w;total+=w
+			if total>.001:min_y=minf(min_y,(p/total).y)
+	return min_y
+func gear_bottom(geo:MeshInstance3D)->float:
+	var low:=INF
+	for surf in geo.mesh.get_surface_count():
+		var verts:PackedVector3Array=geo.mesh.surface_get_arrays(surf)[Mesh.ARRAY_VERTEX]
+		for v in verts:low=minf(low,(geo.global_transform*v).y)
+	return low
+func _run()->void:
+	var world:=Node3D.new();get_tree().root.add_child(world)
+	var env:=Environment.new();env.background_mode=Environment.BG_COLOR;env.background_color=Color("#26323a");env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR;env.ambient_light_color=Color("#e0d8cf");env.ambient_light_energy=.62
+	var w:=WorldEnvironment.new();w.environment=env;world.add_child(w)
+	var sun:=DirectionalLight3D.new();sun.rotation_degrees=Vector3(-35,-30,0);sun.light_energy=1.35;world.add_child(sun)
+	var key:=OmniLight3D.new();key.position=Vector3(-1.5,1.7,2.2);key.omni_range=7.;key.light_energy=1.8;key.light_color=Color("#ffe4c0");world.add_child(key)
+	var fill:=OmniLight3D.new();fill.position=Vector3(1.5,1.1,1.2);fill.omni_range=5.;fill.light_energy=.9;fill.light_color=Color("#bcd5ef");world.add_child(fill)
+	var camera:=Camera3D.new();world.add_child(camera);camera.make_current();camera.fov=34.
+	var actor=HERO.new();world.add_child(actor)
+	if not actor.load_exact("cat_frantic"):push_error("Exact Chef import failed");get_tree().quit(1);return
+	await get_tree().process_frame
+	var sk:Skeleton3D=actor._find_skeleton(actor.model);sk.reset_bone_poses()
+	check(sk.find_bone("foot.L")>=0 and sk.find_bone("foot.R")>=0 and sk.find_bone("toe_pad.L")>=0 and sk.find_bone("toe_pad.R")>=0,"native distinct feet and toe-pad bones")
+	var body:MeshInstance3D
+	for g in actor.model.find_children("*","MeshInstance3D",true,false):
+		if "Meshy" in String(g.name):body=g;break
+	check(is_instance_valid(body) and is_instance_valid(body.skin),"native exact weighted body available for contact check")
+	if not is_instance_valid(body):get_tree().quit(1);return
+	var ap:AnimationPlayer=actor.model.find_children("*","AnimationPlayer",true,false)[0]
+	GAIT.apply(ap);var moves=load("res://animations/moves/cat_frantic.res")
+	if moves is AnimationLibrary:ap.add_animation_library("moves",moves)
+	check(ap.has_animation("moves/honey_slap"),"actual native Honey Slap library")
+	var wear=WEAR.new()
+	check(wear.mount(actor,ID),"both clogs mount through original production wardrobe code")
+	if wear._mounts.size()!=2:get_tree().quit(1);return
+	var gears:Array[MeshInstance3D]=[]
+	var anchors:Array[Node3D]=[]
+	for i in 2:
+		var m:BoneAttachment3D=wear._mounts[i];anchors.append(m.get_child(0))
+		check(m.bone_idx==sk.find_bone(BONES[i]),"separate exact foot bone "+BONES[i])
+		var gg=m.find_children("*","MeshInstance3D",true,false)
+		check(gg.size()==1 and m.find_children("*","CollisionObject3D",true,false).is_empty(),"one mesh, no collider "+BONES[i])
+		if gg.is_empty():get_tree().quit(1);return
+		gears.append(gg[0])
+		var mesh:=gears[i].mesh
+		var pbr:=0;var tri:=0
+		for j in mesh.get_surface_count():
+			var mat=mesh.surface_get_material(j)
+			if mat is StandardMaterial3D and mat.albedo_texture and mat.normal_enabled and mat.normal_texture and mat.roughness_texture:pbr+=1
+			tri+=int(mesh.surface_get_arrays(j)[Mesh.ARRAY_INDEX].size()/3)
+		print("CLOG ",i," TRI ",tri," PBR ",pbr,"/",mesh.get_surface_count()," AABB ",mesh.get_aabb())
+		check(pbr==mesh.get_surface_count() and pbr>=4,"all active PBR maps "+BONES[i])
+		check(tri>1500 and tri<4000,"bounded indexed mesh "+BONES[i])
+	check(wear.mount(actor,"lantern_pass_chef_spice_rack"),"concurrent existing waist Spice Rack")
+	check(wear.mount(actor,"lantern_chef_dinner_bell"),"concurrent existing neck Dinner Bell")
+	check(wear._mounts.size()==4 and wear._mounts[2].bone_idx==sk.find_bone("hips") and wear._mounts[3].bone_idx==sk.find_bone("chest"),"feet, waist and neck independent")
+	await get_tree().process_frame
+	for i in 2:check(anchors[i].global_position.distance_to(actor.model.to_global(FIT[i]))<.015,"neutral original measured anchor "+BONES[i])
+	var shots:Array=[
+		["rest_front","",0.,Vector3(.05,.58,1.95),Vector3(0,.49,0)],
+		["rest_three_quarter","",0.,Vector3(.85,.72,1.55),Vector3(0,.49,0)],
+		["feet_close","",0.,Vector3(.40,.26,.72),Vector3(.02,.085,.035)],
+		["feet_opposing","",0.,Vector3(-.42,.22,.64),Vector3(.02,.075,.025)],
+		["walk_plant","walk",.10,Vector3(-.48,.57,1.65),Vector3(0,.48,0)],
+		["walk_stride","walk",.28,Vector3(.42,.25,.78),Vector3(.02,.085,.025)],
+		["run_plant","run",.08,Vector3(.58,.64,1.5),Vector3(0,.48,0)],
+		["run_toe","run",.18,Vector3(-.44,.25,.7),Vector3(.01,.085,.025)],
+		["air","air",.20,Vector3(.55,.59,1.7),Vector3(0,.48,0)],
+		["slap_windup","moves/honey_slap",.10,Vector3(.28,.64,1.65),Vector3(0,.48,0)],
+		["slap_contact","moves/honey_slap",.23,Vector3(-.28,.64,1.65),Vector3(0,.48,0)],
+		["slap_recovery","moves/honey_slap",.39,Vector3(.45,.64,1.65),Vector3(0,.48,0)],
+		["special","special",.4,Vector3(.25,.60,1.7),Vector3(0,.48,0)]
+	]
+	var out:=OS.get_cmdline_user_args()[0] if not OS.get_cmdline_user_args().is_empty() else ""
+	for row in shots:
+		ap.stop();sk.reset_bone_poses()
+		if row[1]!="":
+			if not ap.has_animation(row[1]):check(false,"missing clip "+str(row[1]));continue
+			ap.play(row[1]);ap.seek(minf(row[2],ap.get_animation(row[1]).length),true);ap.advance(0.);ap.pause()
+		sk.force_update_all_bone_transforms()
+		camera.look_at_from_position(row[3],row[4])
+		for n in 5:await get_tree().process_frame
+		var ok:=true
+		for i in 2:
+			var sole_y:=foot_bottom(body,sk,i);var gear_y:=gear_bottom(gears[i])
+			var gap:=gear_y-sole_y
+			clearance[i]=minf(clearance[i],gap)
+			print("CLEARANCE ",row[0]," ",BONES[i]," sole=",sole_y," gear=",gear_y," gap=",gap)
+			ok=ok and is_finite(gap) and gap>=-.005 and anchors[i].global_transform.is_finite()
+		check(ok,"both clogs above source support within 5mm: "+str(row[0]))
+		if out!="" and DisplayServer.get_name()!="headless":
+			await RenderingServer.frame_post_draw
+			get_tree().root.get_texture().get_image().save_jpg(out+"/"+row[0]+".jpg",.95)
+			print("NATIVE POSE ",row[0])
+			if row[0]=="feet_close":
+				for g in gears:
+					for j in g.mesh.get_surface_count():g.mesh.surface_get_material(j).normal_enabled=false
+				for n in 5:await get_tree().process_frame
+				await RenderingServer.frame_post_draw
+				get_tree().root.get_texture().get_image().save_jpg(out+"/feet_close_normals_off.jpg",.95)
+				for g in gears:
+					for j in g.mesh.get_surface_count():g.mesh.surface_get_material(j).normal_enabled=true
+	print("SOLES MIN CLEARANCE ",clearance)
+	wear.clear();world.queue_free();await get_tree().process_frame
+	print("CHEF KITCHEN CLOGS SUMMARY ",checks-fails,"/",checks);get_tree().quit(1 if fails else 0)

@@ -1,0 +1,54 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:372)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+PASS concurrent released flask
+PASS concurrent released medal
+PASS actual native dual anklet mount
+PASS four attachments for three independent wardrobe slots
+PASS true foot.L bone
+PASS exact rest fit foot.L
+PASS one optimized mesh foot.L
+PASS five authored materials foot.L
+PASS rest bounds remain above sole foot.L
+PASS active normal map foot.L0
+PASS nonflat tangent normal foot.L0
+PASS active normal map foot.L1
+PASS nonflat tangent normal foot.L1
+PASS active normal map foot.L2
+PASS nonflat tangent normal foot.L2
+PASS active normal map foot.L3
+PASS nonflat tangent normal foot.L3
+PASS active normal map foot.L4
+PASS nonflat tangent normal foot.L4
+PASS true foot.R bone
+PASS exact rest fit foot.R
+PASS one optimized mesh foot.R
+PASS five authored materials foot.R
+PASS rest bounds remain above sole foot.R
+PASS active normal map foot.R0
+PASS nonflat tangent normal foot.R0
+PASS active normal map foot.R1
+PASS nonflat tangent normal foot.R1
+PASS active normal map foot.R2
+PASS nonflat tangent normal foot.R2
+PASS active normal map foot.R3
+PASS nonflat tangent normal foot.R3
+PASS active normal map foot.R4
+PASS nonflat tangent normal foot.R4
+SOLE_CLEARANCE rest 0.07299999892712
+PASS conservative world bounds above floor rest
+SOLE_CLEARANCE walk 0.07273697853088
+PASS conservative world bounds above floor walk
+PASS poses move true foot attachment
+SOLE_CLEARANCE flex 0.07557559013367
+PASS conservative world bounds above floor flex
+SOLE_CLEARANCE milk swig 0.07509258389473
+PASS conservative world bounds above floor milk swig
+PASS attachment survives native actions
+PASS concurrent original flask retains pelvis mount
+PASS concurrent original medal retains chest mount
+PASS right anklet remains mounted after actions
+PASS clean wearable removal
+NATIVE CHECKS 44
