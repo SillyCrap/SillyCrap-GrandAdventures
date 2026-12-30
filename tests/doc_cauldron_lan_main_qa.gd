@@ -26,12 +26,13 @@ func gate_walk(gate:Node3D,goal:Vector3)->bool:
 func host()->void:
  var game=root.get_node("Game")
  var p1=main.player(1).pet;var cp1:Vector3=game.checkpoint_for(1)
- if not check(net.host(),"Cauldron actual resident protocol17 ENet host"):await end(2);return
+ if not check(net.host(),"Cauldron actual resident current-build ENet host"):await end(2);return
  mark("host_ready")
  if not check(await wait_for(func():return main.player(2)!=null and net.dungeon_wire.peers.size()==1,180.),"real authenticated remote seat"):await end(2);return
  var p2=main.player(2).pet;var cp2:Vector3=game.checkpoint_for(2)
  for id:String in ["hall_of_mirrors","mountain_of_knives",CAULDRON_ID]:check(net.dungeon_lan_room_enabled(id),"verified candidate resident scope "+id)
- for id:String in ["dragon_kings_vault","weaver_maidens_loom"]:check(not net.dungeon_lan_room_enabled(id),"other room remains gated "+id)
+ check(net.dungeon_lan_room_enabled("dragon_kings_vault"),"Dragon candidate keeps previous native room valid")
+ for id:String in ["weaver_maidens_loom"]:check(not net.dungeon_lan_room_enabled(id),"other room remains gated "+id)
  var secret:Node3D=main.level.get_node("GoldenHoneyRoute");var source:Node3D=secret.survey
  var middle:=Vector3.ZERO;var near:=INF
  for q:Vector4 in source.points:
@@ -50,7 +51,7 @@ func host()->void:
  mark("guest_park",room.to_global(Vector3(0,0,5.9)))
  if not check(await wait_for(func():return exists("guest_parked") and bell_reachable(room,p2,Vector3(0,1,7),2.15),75.),"actual guest mapped controls at source center bell"):await end(6);return
  if disconnect_only:
-  var d:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://docs/asset-audits/hall-site-native-candidate.json"))
+  var d:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://docs/asset-audits/hall-site-lantern-pass-route.json"))
   p1.global_position=vec(d.route[-5])+Vector3.UP*.12;p1.velocity=Vector3.ZERO
   if not check(await wait_for(func():return is_instance_valid(main.dungeon_campaign) and main.dungeon_campaign.sites.has("hall_of_mirrors"),100.),"actual independent Hall mounts"):await end(7);return
   var hall:Dictionary=main.dungeon_campaign.sites.hall_of_mirrors;var hg:Node3D=hall.surface.get_node("Threshold")
@@ -116,7 +117,7 @@ func host()->void:
  check(main.dungeon_has_visit(1) and game.checkpoint_for(1)==cp1,"host own native visit/checkpoint retained")
  main.dungeon_request_all_returns();await wait_for(func():return not main.dungeon_has_visitors(),30.);net.stop();await frames(5);await end(0)
 func guest()->void:
- if not check(await wait_for(func():return exists("host_ready"),180.) and net.join("127.0.0.1"),"native protocol17 guest join"):await end(2);return
+ if not check(await wait_for(func():return exists("host_ready"),180.) and net.join("127.0.0.1"),"native current-build guest join"):await end(2);return
  if not check(await wait_for(func():return net.is_guest() and main.guest,120.),"real guest Pet authenticated"):await end(3);return
  var cam:Camera3D=main.player(1).cam.cam;var original_mask:=cam.cull_mask;var wire=net.dungeon_wire
  if not await wait_for(func():return exists("gate_goal"),180.):await end(4);return

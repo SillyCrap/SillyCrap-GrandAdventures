@@ -18,7 +18,7 @@ const CODECS:Dictionary={
 }
 # Incremental production activation. All codecs remain implemented, but a
 # room is advertised/admitted only after its full native LAN proof.
-const ENABLED_ROOMS:Array[String]=["hall_of_mirrors","mountain_of_knives","cauldron_of_reincarnation"]
+const ENABLED_ROOMS:Array[String]=["hall_of_mirrors","mountain_of_knives","cauldron_of_reincarnation","dragon_kings_vault"]
 static func enabled(id:String)->bool:return id in ENABLED_ROOMS
 
 const SURFACE_RADIUS:=120.
