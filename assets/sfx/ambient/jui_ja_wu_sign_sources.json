@@ -1,0 +1,177 @@
+{
+  "origin": "Real CC0 lossless apple, stick, gavel, and oak recordings plus specifically labeled original procedural abstract cues. No music or speech intentionally included. No source masters shipped.",
+  "sources": {
+    "s3083.flac": {
+      "title": "Apple crunched #5",
+      "description": "I eat an apple in front of my microphones.",
+      "author": "Joseph SARDIN",
+      "page": "https://bigsoundbank.com/apple-crunched-5-s3083.html",
+      "download": "https://bigsoundbank.com/UPLOAD/flac/3083.flac",
+      "license": "CC0-1.0",
+      "license_page": "https://bigsoundbank.com/licenses.html",
+      "sha256": "7c5538ef71ba6e21f26a887976d35f7b677585e509cefaebabbd5fe726af3b2a",
+      "source_format": {
+        "codec_name": "flac",
+        "sample_rate": "48000",
+        "channels": 2,
+        "bits_per_sample": 0,
+        "duration": "16.986979",
+        "bits_per_raw_sample": "24"
+      }
+    },
+    "s1797.flac": {
+      "title": "Whoosh #5",
+      "description": "Whoosh made with a long wooden stick.",
+      "author": "Joseph SARDIN",
+      "page": "https://bigsoundbank.com/whoosh-5-s1797.html",
+      "download": "https://bigsoundbank.com/UPLOAD/flac/1797.flac",
+      "license": "CC0-1.0",
+      "license_page": "https://bigsoundbank.com/licenses.html",
+      "sha256": "c7eec6353b7a50c41c4ca664ed07140a84d4aea4ad02eb92930946443e612d87",
+      "source_format": {
+        "codec_name": "flac",
+        "sample_rate": "48000",
+        "channels": 2,
+        "bits_per_sample": 0,
+        "duration": "0.536229",
+        "bits_per_raw_sample": "24"
+      }
+    },
+    "s1589.flac": {
+      "title": "Gavel, 2 blows",
+      "description": "Two wooden hammer blows and his pile. The judges use it.",
+      "author": "Joseph SARDIN",
+      "page": "https://bigsoundbank.com/gavel-2-blows-s1589.html",
+      "download": "https://bigsoundbank.com/UPLOAD/flac/1589.flac",
+      "license": "CC0-1.0",
+      "license_page": "https://bigsoundbank.com/licenses.html",
+      "sha256": "9bdc67b89ce6524ea13076a7cf787c63c99118e4e9c63b5c4054a6dbbca65f16",
+      "source_format": {
+        "codec_name": "flac",
+        "sample_rate": "48000",
+        "channels": 1,
+        "bits_per_sample": 0,
+        "duration": "0.690792",
+        "bits_per_raw_sample": "24"
+      }
+    },
+    "s3055.flac": {
+      "title": "Squeaking parquet #5",
+      "description": "A creaking of an oak floor.",
+      "author": "Joseph SARDIN",
+      "page": "https://bigsoundbank.com/squeaking-parquet-5-s3055.html",
+      "download": "https://bigsoundbank.com/UPLOAD/flac/3055.flac",
+      "license": "CC0-1.0",
+      "license_page": "https://bigsoundbank.com/licenses.html",
+      "sha256": "9fc293d0161f9b9a6f26031b0837e8ee6438164da3c65d674f9d847efdcf87bb",
+      "source_format": {
+        "codec_name": "flac",
+        "sample_rate": "48000",
+        "channels": 1,
+        "bits_per_sample": 0,
+        "duration": "0.961625",
+        "bits_per_raw_sample": "24"
+      }
+    }
+  },
+  "outputs": [
+    {
+      "file": "jui_bite.ogg",
+      "sha256": "25da079f65d2085747fc4cf5d1f8ec37a612f2990f1962a68e029a6364b11193",
+      "duration_sec": 0.2013,
+      "sample_rate": 48000,
+      "channels": 1,
+      "rms_dbfs": -29.27,
+      "peak_dbfs": -9.7,
+      "sources": [
+        "s3083.flac"
+      ],
+      "processing": "Real apple bite/crunch used as crisp berry proxy; not a real Jui Jui fruit recording. Gentle transient compression keeps the crunch audible. Trim 0.602\u20130.792s; mono, softened bandpass, tapered ends, volume capped."
+    },
+    {
+      "file": "jui_munch.ogg",
+      "sha256": "4d39c98665a0091ba2c7fc10f1b28f2c4aff39f549b527db07f8e16cbe71b6e6",
+      "duration_sec": 0.1673,
+      "sample_rate": 48000,
+      "channels": 1,
+      "rms_dbfs": -26.51,
+      "peak_dbfs": -12.48,
+      "sources": [
+        "s3083.flac"
+      ],
+      "processing": "Independent softer real apple eating crunch, distinct from bite; no exaggerated mouth effect; gentle transient compression. Trim 0.840\u20131.010s; mono, softened bandpass, tapered ends, volume capped."
+    },
+    {
+      "file": "ja_wu_stick_swing.ogg",
+      "sha256": "8b0224c74289cdfcdee49bd13c386dd4455fda33c347921e881c4a554b7afbf0",
+      "duration_sec": 0.2773,
+      "sample_rate": 48000,
+      "channels": 1,
+      "rms_dbfs": -26.73,
+      "peak_dbfs": -9.86,
+      "sources": [
+        "s1797.flac"
+      ],
+      "processing": "Real whoosh made with a long wooden stick, timing designed for animated swing. Trim 0.113\u20130.393s; mono, softened bandpass, tapered ends, volume capped."
+    },
+    {
+      "file": "ja_wu_stick_impact.ogg",
+      "sha256": "fc7359987077e3a2d3a345b31c2cf8ae45a2d21ee3ce7e481fca6d41ddc31afa",
+      "duration_sec": 0.2173,
+      "sample_rate": 48000,
+      "channels": 1,
+      "rms_dbfs": -30.72,
+      "peak_dbfs": -7.95,
+      "sources": [
+        "s1589.flac"
+      ],
+      "processing": "Real wooden gavel on wooden block, dry little thwack for stick or sign. Trim 0.005\u20130.225s; mono, softened bandpass, tapered ends, volume capped."
+    },
+    {
+      "file": "contact_sign_wood_creak.ogg",
+      "sha256": "cbf3632303bb0f4c22de26d45ed017cffb4eea953f639cccbb1c395788eba49d",
+      "duration_sec": 0.6173,
+      "sample_rate": 48000,
+      "channels": 1,
+      "rms_dbfs": -32.45,
+      "peak_dbfs": -10.01,
+      "sources": [
+        "s3055.flac"
+      ],
+      "processing": "Actual oak floorboard creak, a natural strained wood proxy for swinging sign. Trim 0.335\u20130.955s; mono, softened bandpass, tapered ends, volume capped."
+    },
+    {
+      "file": "jui_swallow.ogg",
+      "sha256": "2a9072334b59b937946f74ac1aa039314b59dd7807431ba47ca504327682c969",
+      "duration_sec": 0.1773,
+      "sample_rate": 48000,
+      "channels": 1,
+      "rms_dbfs": -28.8,
+      "peak_dbfs": -12.11,
+      "sources": [],
+      "processing": "Original nonmusic rounded abstract swallow cue, gentle and speech-free, not a field recording."
+    },
+    {
+      "file": "jui_spicy_hiss.ogg",
+      "sha256": "306b796b875dd999e304f263b4ac718493739a2d1495d799cc85a8ab2c2d98a2",
+      "duration_sec": 0.2873,
+      "sample_rate": 48000,
+      "channels": 1,
+      "rms_dbfs": -28.1,
+      "peak_dbfs": -11.41,
+      "sources": [],
+      "processing": "Original nonmusic short soft steam/hot-fruit hiss; not a vocal or recording."
+    },
+    {
+      "file": "jui_seed_spit.ogg",
+      "sha256": "3dab9506acb5727e4aa611c08028523062a1db28db9969cac182a576757463ec",
+      "duration_sec": 0.1853,
+      "sample_rate": 48000,
+      "channels": 1,
+      "rms_dbfs": -31.26,
+      "peak_dbfs": -11.65,
+      "sources": [],
+      "processing": "Original nonmusic short dry air puff/seed discharge cue, no actual mouth-spit recording."
+    }
+  ]
+}

@@ -8,6 +8,9 @@ signal smacked(who: Array)
 const PATIENCE := 3                       # hits
 const FORGETS := 14.0                     # seconds
 const LONG := 3.0                         # foot to top
+const SIGN_CREAK := "res://assets/sfx/ambient/contact_sign_wood_creak.ogg"
+const WOOD_CREAK := ["res://assets/sfx/mansion_door_creak_1.ogg", "res://assets/sfx/mansion_door_creak_2.ogg"]
+const WOOD_IMPACT := "res://assets/sfx/ambient/ja_wu_stick_impact.ogg"
 var stem := Node3D.new()                  # turns round the post, and tips from the foot
 var board := Node3D.new()                 # rattles on its two nails
 var snow: Node3D
@@ -87,14 +90,14 @@ func _physics_process(dt: float) -> void:
 		"looks":                                                             # back it goes, slowly, and round to face them
 			if is_instance_valid(_who) and _t < 0.5: var d := to_local(_who.global_position); _to = atan2(d.x, d.z)
 			var k := smoothstep(0.0, 0.42, _t); _lean = Vector3(lerpf(_lean.x, -0.46 - 0.02 * sin(_t * 70.0), k), lerp_angle(_lean.y, _to, k), lerpf(_lean.z, 0.0, k)); _speed = Vector3.ZERO
-			if _t - dt <= 0.05 and _t > 0.05: _play(Synth.creak(), 2.0, 0.6)
+			if _t - dt <= 0.05 and _t > 0.05: _wood_strain(false)
 			if _t > 0.72: state = "falls"; _t = 0.0; _board_shape.set_deferred("disabled", true); _flat = _lying(); _say("whoosh", -2.0, 1.1)
 		"falls":
 			_lean.x = lerpf(-0.46, _flat, pow(minf(_t / 0.13, 1.0), 1.6))
 			if _t >= 0.13: state = "lies"; _t = 0.0; _smack()
 		"lies":
 			_lean.x = _flat - 0.10 * absf(sin(_t * 22.0)) * exp(-_t * 9.0)
-			if _t > 0.75: state = "rises"; _t = 0.0; _speed = Vector3.ZERO; _play(Synth.creak(), -2.0, 0.9)
+			if _t > 0.75: state = "rises"; _t = 0.0; _speed = Vector3.ZERO; _wood_strain(true)
 		"rises":                                                             # up, slowly and then all at once
 			var k := pow(minf(_t / 0.55, 1.0), 2.2); _lean.x = lerpf(_flat, 0.0, k)
 			if _t >= 0.55: state = "stands"; hits = 0; _since = 0.0; _lean = Vector3(0.0, wrapf(_lean.y, -PI, PI), 0.0); _speed = Vector3(-3.4, 0.0, 0.8); _rattling = Vector2(4.0, -5.0); _board_shape.set_deferred("disabled", false); _play(Synth.twang(96.0), -6.0, 1.0)
@@ -135,8 +138,10 @@ func _smack() -> void:
 	var mid := global_position + out * 1.9; var fx := get_tree().get_first_node_in_group("snowfx"); var bits = load("res://scripts/effects/bits.gd").of(self)
 	for k in 9: var a := TAU * k / 9.0; if fx: fx.puff(mid + Vector3(cos(a), 0.05, sin(a)) * 1.3, 0.9, Vector3(cos(a), 0.2, sin(a)))
 	for k in 26: var a := randf() * TAU; var o := Vector3(cos(a), 0, sin(a)); bits.throw(mid + o * randf_range(0.8, 1.4) + Vector3.UP * 0.1, o * randf_range(1.0, 3.2) + Vector3.UP * randf_range(1.2, 3.6), Vector3.ONE * randf_range(0.08, 0.2), Color(0.93, 0.955, 0.99), "snow")
-	_white = 0.0; _show_snow(); _say("thud", 3.0, 0.9); _say("punch", 0.0, 0.75)
-	if not got.is_empty(): _say("squish", 3.0, 0.8)
+	_white = 0.0; _show_snow()
+	# This is the landed board, not the upright sign or a global UI sound.
+	var landed := to_global(Basis(Vector3.UP, _to) * Basis(Vector3.RIGHT, _flat) * _middle)
+	_wood_land(landed, not got.is_empty())
 	var main := get_tree().root.get_node_or_null("Main"); if main and "players" in main: for pl in main.players: if pl.cam and pl.pet in got: pl.cam.shake(0.3)
 	var sfx := get_tree().root.get_node_or_null("Sfx"); if sfx: sfx.rumble_at(mid, 0.8, 5.0)
 	smacked.emit(got)
@@ -144,3 +149,26 @@ func _smack() -> void:
 
 func _say(what: String, db: float, pitch: float) -> void: var sfx := get_tree().root.get_node_or_null("Sfx"); if sfx: sfx.play(what, to_global(_middle), db, pitch * randf_range(0.95, 1.05))
 func _play(stream: AudioStream, db: float, pitch: float) -> void: var sfx := get_tree().root.get_node_or_null("Sfx"); if sfx: sfx.play_stream(stream, to_global(_middle), db, pitch)
+
+
+## The post strains on the existing look/rise transitions, never per frame.
+func _wood_strain(rising: bool) -> void:
+	var sfx := get_tree().root.get_node_or_null("Sfx")
+	if not sfx: return
+	var path: String = SIGN_CREAK if ResourceLoader.exists(SIGN_CREAK) else WOOD_CREAK[1 if rising else 0]
+	var clip: AudioStream = load(path) if ResourceLoader.exists(path) else Synth.creak()
+	if clip: sfx.play_stream(clip, to_global(Vector3(0, .65, 0)), -14.0 if rising else -9.0, .91 if rising else .79, "SFX", 13.0, 2.5)
+
+## One wooden impact for the whole fall (a shorter/softer board-snow thump on a miss).
+## Use the same real dry wooden impact as Ja-Wu when present; the original
+## native board-slap/twang gives a safe fallback in an older asset pack.
+func _wood_land(at: Vector3, hit: bool) -> void:
+	var sfx := get_tree().root.get_node_or_null("Sfx")
+	if not sfx: return
+	if hit:
+		var clip: AudioStream = load(WOOD_IMPACT) if ResourceLoader.exists(WOOD_IMPACT) else Synth.twang(168.0, .23)
+		if clip: sfx.play_stream(clip, at, -6.0, .91, "SFX", 15.0, 3.0)
+		# Preserve the pancake joke, but let the wood establish the contact.
+		sfx.play_near("squish", at, 12.0, -12.0, .80)
+	else:
+		sfx.play_near("thud", at, 11.0, -13.0, .9)
