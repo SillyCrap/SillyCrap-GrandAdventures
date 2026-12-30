@@ -1,6 +1,7 @@
 extends Node3D
 ## Actual route-relative stone-seated lanterns at the original winding
 ## West Pass. Keep the existing terrain, town, camp and Medusa approach.
+const OLD_HOLLOW:=preload("res://scripts/world/old_hollow.gd")
 var markers:Array[Node3D]=[]
 var route:Array=[]
 var terrain
@@ -47,7 +48,7 @@ func _find_site(center:Vector2,along:Vector2,normal:Vector2,preferred:float,excl
     if p.x>-19.7:continue # no extra solid posts inside the market alley
     var distance:=distance_to_route(p)
     if distance<3.85 or distance>6.0:continue
-    if MedusaHollow.clear(p.x,p.y):continue
+    if OLD_HOLLOW.clear(p.x,p.y):continue
     var blocked:=false
     for avoid in exclusions:
      if p.distance_to(avoid[0])<avoid[1]:blocked=true;break

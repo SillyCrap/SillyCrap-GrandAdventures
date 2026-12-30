@@ -2308,33 +2308,22 @@ func test_the_paths_are_worn_into_the_land() -> void:
 	check(P.weight(tp.x, tp.y) > 0.9, "the pass down to Jade Valley is a worn path")
 	var hp: Vector3 = lv.high.TRAIL[5]
 	check(P.weight(hp.x, hp.y) > 0.9, "so is the trail up the mountain")
-	var mp: Vector3 = lv.hollow.PATH[1]
-	check(P.weight(mp.x, mp.z) > 0.2 and P.weight(mp.x, mp.z) < 0.6, "Medusa's is only faintly trodden")
+	var mp: Vector3 = load("res://scripts/world/old_hollow.gd").PATH[1]
+	check(P.weight(mp.x, mp.z) > 0.2 and P.weight(mp.x, mp.z) < 0.6, "the one to Medusa's old place is only faintly trodden")
 	check(P.weight(0.0, 40.0) == 0.0, "and open ground isn't")
 	check(lv.high.cairns.size() >= 10, "cairns mark the bends of the long climb (%d)" % lv.high.cairns.size())
 
 
 func test_medusa_lives_in_her_own_hidden_hollow() -> void:
 	var h = lv.hollow
-	var t = lv.terrain
 	var m = main.folk.by_name["Medusa"]
 	check(h != null and m.home.distance_to(h.home) < 0.5, "Medusa lives in her own hollow")
-	var c: Vector3 = h.CENTER
-	check(absf(t.ground_y(c.x, c.z) - c.y) < 0.6, "a flat nook in the mountainside (%.1f)" % t.ground_y(c.x, c.z))
+	var FALLS = load("res://scripts/world/falls_land.gd"); var c: Vector3 = h.CENTER
+	check(absf(FALLS.floor_y(Vector2(c.x, c.z)) - c.y) < 0.6, "a flat floor in the rock (%.1f)" % FALLS.floor_y(Vector2(c.x, c.z)))
 	var off := INF
-	for p in lv.valley.TRAIL:
-		off = minf(off, Vector2(p.x, p.y).distance_to(Vector2(c.x, c.z)))
-	check(off > 14.0, "off the trail: you'd only find it wandering (%.1f m)" % off)
+	for p in FALLS.ONWARD: off = minf(off, Vector2(p.x, p.z if p is Vector3 else p.y).distance_to(Vector2(c.x, c.z)))
+	check(off > 40.0, "well off the road: you'd only find it wandering (%.1f m)" % off)
 	check(h.statues.size() >= 3, "folk who looked her in the eye")
-	var worst := 0.0                                                      # a walkable path up to it
-	var pts: Array = h.PATH + [Vector3(c.x, c.y, c.z + h.R * 0.6)]
-	for i in 40:
-		var k := i / 39.0
-		var seg := mini(int(k * (pts.size() - 1)), pts.size() - 2)
-		var f: float = k * (pts.size() - 1) - seg
-		var p := Vector2(pts[seg].x, pts[seg].z).lerp(Vector2(pts[seg + 1].x, pts[seg + 1].z), f)
-		worst = maxf(worst, absf(t.ground_y(p.x, p.y + 0.5) - t.ground_y(p.x, p.y - 0.5)) + absf(t.ground_y(p.x + 0.5, p.y) - t.ground_y(p.x - 0.5, p.y)))
-	check(worst < 1.2, "the path up is a slope, not a climb (worst %.2f per metre)" % worst)
 
 
 func test_gold_nuggets_and_medusa_sells_the_weather() -> void:

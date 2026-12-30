@@ -11,6 +11,7 @@
 //   24ths, + 2 + how far that way. See away() in shape.gd)
 uniform sampler2D weather : filter_linear_mipmap_anisotropic, repeat_enable;   // clouds, grit, cracks, grain
 uniform float snow : hint_range(0.0, 1.0) = 0.6;
+uniform float daylight = 1.0;                                                          // how much of the sky there is over it: 0 deep in a cave
 uniform float age : hint_range(0.0, 1.0) = 0.6;             // how knocked about it is
 uniform float mud : hint_range(0.0, 1.0) = 0.0;              // splashed up the walls
 uniform float mossy : hint_range(0.0, 1.0) = 0.0;             // how damp it is
@@ -113,7 +114,7 @@ void vertex() {
 	else if (high > 5.0 && harm < 0.9) {                                                // it hangs: the wind has it, and so does anybody going by
 		float give = high - 10.0; high = 0.5;
 		mat3 turn = transpose(mat3(MODEL_MATRIX)); vec3 there = (MODEL_MATRIX * vec4(own, 1.0)).xyz;
-		vec3 air = wind * mix(0.30, 1.0, open);                                    // (indoors it's only a draught)
+		vec3 air = wind * mix(0.30, 1.0, open) * mix(0.25, 1.0, daylight);                                    // (indoors it's only a draught)
 		float blow = length(air); float when = there.x * 0.37 + there.z * 0.53;
 		vec3 off = air * 0.022 * (0.55 + 0.45 * sin(TIME * 0.31 + when)) + normalize(air + vec3(0.001)) * sin(TIME * (1.0 + 0.06 * blow) + when + there.y * 0.4) * (0.035 + 0.016 * blow);
 		if (kind == 12.0) { off += vec3(0.35, 0.0, 0.94) * sin(TIME * (3.2 + 0.25 * blow) + own.x * 2.3 + own.z * 2.3 + own.y * 3.0 + when) * (0.018 + 0.008 * blow); }
@@ -505,7 +506,7 @@ void fragment() {
 #ifdef GLASS
 	ALPHA = see;
 #else
-	AO = mix(0.40, 1.0, open);                                                     // (not much of the sky gets in here: what's indoors is lit by its lamps and its windows)
+	AO = mix(0.40, 1.0, open) * mix(0.22, 1.0, daylight);                                                      // (not much of the sky gets in here: what's indoors is lit by its lamps and its windows)
 #endif
 	if (!plain && relief != 0.0) {                                                 // raise it: from the heights alone, nothing baked
 		vec3 dx = dFdx(VERTEX); vec3 dy = dFdy(VERTEX);

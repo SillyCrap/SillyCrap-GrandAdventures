@@ -17,6 +17,8 @@ class_name LandMaker extends RefCounted
 ##   with    what's done to it, in any order (see register, and the top of each file in features/)
 ##   at      Vector2.ZERO: the middle of it. Give it where it is in the world, and everything in the order is in the world's metres too.
 ##   mend    func(p: Vector2, h: float) -> float: a last word on how high the bare land is, after the rain and before anything's built
+##   roof    func(p: Vector2) -> float: how far in under rock it is there (0 open sky .. 1 inside): no snow, no frost, less light
+##   gloom   how dark a player's own view gets in there, under a roof or in a cave (1: as dark as the mine, and what you get if you don't say; less if daylight comes in)
 ##   meets   func(p: Vector2) -> Vector2: how high the land next door is there, and how much of that to use (0 none .. 1 just that).
 ##           Round the edges, so two pieces of land join up. It has the last word of all
 ##   dress   true (rocks, trees, grass, what stands beside the roads)      mist 0.0 .. 1.0 (how far up the sea of cloud comes)      frozen 0.0 .. 1.0

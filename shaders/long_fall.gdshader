@@ -5,6 +5,7 @@ shader_type spatial;
 render_mode blend_mix, depth_draw_never, cull_disabled, diffuse_burley, specular_schlick_ggx, shadows_disabled;
 uniform sampler2D foam_tex : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float thick = 1.0;
+uniform float daylight = 1.0;                              // (less in a cave: scripts/medusa_hollow.gd)
 varying float lump;
 vec2 clumps(highp vec2 p, float sheet) {      // big ones, and what's in them
 	highp float now = mod(TIME, 100.0); highp float q = p.y - now;
@@ -18,8 +19,8 @@ void fragment() {
 	float need = 0.06 + 0.24 * smoothstep(0.05, 0.9, down) + 0.62 * smoothstep(0.50 + 0.25 * b, 1.0, side) - 0.17 * sheet;
 	float there = smoothstep(need - 0.10, need + 0.22, body + 0.12 + 0.34 * COLOR.g * (1.0 - 0.8 * smoothstep(0.55, 1.0, side)));
 	float white = smoothstep(0.10, 0.50, UV.y + 0.25 * (body - 0.5));      // (a metre and a bit, however high it is)
-	vec3 glassy = vec3(0.25, 0.46, 0.48), froth = mix(vec3(0.50, 0.62, 0.68), vec3(0.97, 0.985, 1.0), smoothstep(0.22, 0.72, body + 0.18 * (c - 0.5))); vec3 tint = mix(glassy, froth, white) * (1.0 - 0.12 * sheet);
-	ALBEDO = OUTPUT_IS_SRGB ? tint : pow(tint, vec3(2.2)); BACKLIGHT = vec3(0.35, 0.40, 0.42) * white;
+	vec3 glassy = vec3(0.25, 0.46, 0.48), froth = mix(vec3(0.50, 0.62, 0.68), vec3(0.97, 0.985, 1.0), smoothstep(0.22, 0.72, body + 0.18 * (c - 0.5))); vec3 tint = mix(glassy, froth, white) * (1.0 - 0.12 * sheet) * mix(0.42, 1.0, daylight);
+	ALBEDO = OUTPUT_IS_SRGB ? tint : pow(tint, vec3(2.2)); BACKLIGHT = vec3(0.35, 0.40, 0.42) * white * daylight;
 	ALPHA = clamp(there * mix(0.80, 0.96, white) * thick * smoothstep(1.0, 0.86, down + 0.10 * b), 0.0, 1.0); ROUGHNESS = mix(0.12, 0.85, white); SPECULAR = mix(0.4, 0.12, white);
-	NORMAL = normalize(NORMAL + (body - 0.5) * 0.5 * vec3(dFdx(body), dFdy(body), 0.0) * 8.0);
+	AO = daylight; AO_LIGHT_AFFECT = 0.0; NORMAL = normalize(NORMAL + (body - 0.5) * 0.5 * vec3(dFdx(body), dFdy(body), 0.0) * 8.0);
 }

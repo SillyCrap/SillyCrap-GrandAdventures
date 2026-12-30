@@ -8,7 +8,7 @@ const PLATES := {
 	"honey_bog": ["THE AMBER LOWLAND", "Boardwalks and lanterns pick their way through the pools below the hive."],
 	"bee_cave": ["THE QUEEN’S DOMAIN", "Past the honey-lit stone is a court built around an unexpectedly patient turtle."],
 	"cloud_dock": ["THE EASTERN RIDGE", "The cliffside cranes belong to a harbor that trades with the sky."],
-	"medusa_hollow": ["THE WEST PASS", "A quiet, tucked-away house marks Medusa’s retreat away from the main road."],
+	"medusa_hollow": ["BEHIND THE WATER", "Where the old river used to go through the rock, a quiet house keeps its lanterns lit and its visitors standing."],
 	"medusa_shrine": ["THE HIDDEN SHRINE", "Beyond the docks, the trail gives way to a stone stair and a shrine carved into the cliff."],
 	"wind_bell": ["THE WINDWARD RIDGE", "The cow-folk’s homes spill down the hillside beneath a bell that carries across the valley."],
 	"jade_mine": ["THE JADEITE WORKS", "Ore carts and timber platforms disappear into seams of green stone."],
@@ -22,7 +22,7 @@ const PLATES := {
 }
 const RUMOR_FROM := {
 	"bee_cave": "honey_bog",
-	"medusa_hollow": "west_pass",
+	"medusa_hollow": "summit_camp",
 	"medusa_shrine": "cloud_dock",
 	"wind_bell": "summit_camp",
 	"alfs_plateau": "frost_spires",

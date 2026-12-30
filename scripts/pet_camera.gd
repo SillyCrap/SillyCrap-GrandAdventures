@@ -155,6 +155,7 @@ var _outside_far := 0.0
 const SUBTERRANEAN_LIGHT := preload("res://scripts/subterranean_lighting.gd")
 var _cave_blend := 0.0
 var _mine_light_blend := 0.0
+var _gloom_there := 1.0      # how dark that cave is: 1 is the mine (Weather.gloom)
 var _cave_environment: Environment
 var _cave_source: Environment
 var _bog_blend := 0.0
@@ -282,6 +283,8 @@ func _gusts(dt: float) -> void:
 	var feet_cover: float = 1.0 if below else wind.shelter_at(target.global_position)
 	var eye_below := Weather.underground(cam.global_position)
 	var eye_cover: float = 1.0 if eye_below else wind.shelter_at(cam.global_position)
+	if below: _gloom_there = lerpf(_gloom_there, Weather.gloom(target.global_position), 1.0 if _cave_blend < 0.05 else 1.0 - exp(-dt * 5.0))
+	elif _cave_blend < 0.05: _gloom_there = 1.0
 	var mine_target := (0.0 if not below else 0.76) + (0.24 if eye_below else 0.0)
 	_mine_light_blend = lerpf(_mine_light_blend, mine_target, 1.0 - exp(-dt * 5.0))
 	_cave_blend = lerpf(_cave_blend, feet_cover * 0.72 + eye_cover * 0.28, 1.0 - exp(-dt * 5.0))
@@ -300,7 +303,7 @@ func _gusts(dt: float) -> void:
 	if canopy != null and cover < 0.45:
 		ash_cover=canopy.cover_at(target.global_position)*0.76+canopy.cover_at(cam.global_position)*0.24
 	_gloom_blend=lerpf(_gloom_blend,ash_cover,1.0-exp(-dt*2.75))
-	_local_view(cover, _bog_blend, _cliff_blend, _gloom_blend, _mine_light_blend)
+	_local_view(cover * _gloom_there, _bog_blend, _cliff_blend, _gloom_blend, _mine_light_blend * _gloom_there)
 	var local_melt := Paths.thermal(target.global_position)
 	_indoors = lerpf(_indoors, 1.0 if wind.indoors(cam.global_position) else 0.0, 1.0 - exp(-dt * 6.0))
 	var air := (1.0 - _indoors) * (0.0 if target.bubble_visit else 1.0 - smoothstep(0.02, 0.64, _cave_blend)) * (1.0 - maxf(_gloom_blend * 0.97, maxf(_bog_blend * 0.94, local_melt * 0.91)))

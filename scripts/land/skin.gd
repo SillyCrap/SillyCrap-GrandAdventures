@@ -40,11 +40,11 @@ static func show(root: Node3D, body: StaticBody3D, made: Array, skin: Material, 
 static func points(land) -> Dictionary:
 	_dice(land.seed_); var g = land.g; var n: int = g.w * g.d
 	var at := PackedVector3Array(); at.resize(n); var nor := PackedVector3Array(); nor.resize(n); var a := PackedColorArray(); a.resize(n); var b := PackedVector2Array(); b.resize(n); var c := PackedVector2Array(); c.resize(n)
-	var road: PackedFloat32Array = g.layer("road"); var wet: PackedFloat32Array = g.layer("wet"); var snow: PackedFloat32Array = g.layer("snow"); var green: PackedFloat32Array = g.layer("green"); var mud: PackedFloat32Array = g.layer("mud"); var scree: PackedFloat32Array = g.layer("scree"); var ash: PackedFloat32Array = g.layer("ash"); var field: PackedFloat32Array = g.layer("field"); var kept: PackedFloat32Array = g.layer("kept"); var h: PackedFloat32Array = g.h; var w: int = g.w; var d: int = g.d; var step: float = g.step
+	var road: PackedFloat32Array = g.layer("road"); var wet: PackedFloat32Array = g.layer("wet"); var snow: PackedFloat32Array = g.layer("snow"); var green: PackedFloat32Array = g.layer("green"); var mud: PackedFloat32Array = g.layer("mud"); var scree: PackedFloat32Array = g.layer("scree"); var ash: PackedFloat32Array = g.layer("ash"); var field: PackedFloat32Array = g.layer("field"); var kept: PackedFloat32Array = g.layer("kept"); var roof: PackedFloat32Array = g.layer("roof"); var h: PackedFloat32Array = g.h; var w: int = g.w; var d: int = g.d; var step: float = g.step
 	for j in d:
 		for i in w:
 			var k := j * w + i; var nn := Vector3(h[j * w + maxi(i - 1, 0)] - h[j * w + mini(i + 1, w - 1)], step * 2.0, h[maxi(j - 1, 0) * w + i] - h[mini(j + 1, d - 1) * w + i]).normalized(); var p := Vector3(g.from.x + i * step, h[k], g.from.y + j * step)
-			at[k] = p + push(p, nn, step) * (1.0 - kept[k]) if i > 0 and j > 0 and i < w - 1 and j < d - 1 else p; nor[k] = nn; a[k] = Color(road[k], wet[k], snow[k], green[k]); b[k] = Vector2(mud[k], scree[k]); c[k] = Vector2(ash[k], field[k])
+			at[k] = p + push(p, nn, step) * (1.0 - kept[k]) if i > 0 and j > 0 and i < w - 1 and j < d - 1 else p; nor[k] = nn; a[k] = Color(road[k], wet[k], snow[k], green[k]); b[k] = Vector2(mud[k], scree[k] if roof[k] < 0.02 else -0.85 * roof[k]); c[k] = Vector2(ash[k], field[k])
 	return {"at": at, "nor": nor, "a": a, "b": b, "c": c, "kept": kept, "w": w, "d": d}
 
 

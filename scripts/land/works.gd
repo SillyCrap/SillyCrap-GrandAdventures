@@ -62,6 +62,7 @@ func settle() -> void:
 	var tall := maxf(hi - lo, 1.0); var line: float = order.get("snow_line", 1.1 - snows * 1.3)      # (as a share of the way up)
 	var weather: bool = order.get("climate", false)      # (the lower world's own: climate.gd says how cold it is at each spot, so it's no different on the other side of a border)
 	if weather: snows = 0.74
+	var roof: Callable = order.get("roof", Callable()); var over: PackedFloat32Array = g.layer("roof")      # (what's under the rock: no snow gets in, and no frost)
 	for j in d:
 		for i in w:
 			var k := j * w + i; var i0 := maxi(i - 1, 0); var i1 := mini(i + 1, w - 1); var j0 := maxi(j - 1, 0); var j1 := mini(j + 1, d - 1); var dx: float = (was[j * w + i1] - was[j * w + i0]) / (g.step * 2.0); var dz: float = (was[j1 * w + i] - was[j0 * w + i]) / (g.step * 2.0); var steep: float = sqrt(dx * dx + dz * dz)
@@ -70,6 +71,7 @@ func settle() -> void:
 			var cold := 0.0; var muddy := muds; var soaked := wets; var grow := grows; var off_road := 0.80
 			if weather: cold = CLIMATE.cold(x, z, was[k] + CLIMATE.PATCHY * (1.7 * rough + 0.8 * hollow + 0.7 * clampf(dz, -1.0, 1.0))); var thaw := 4.0 * cold * (1.0 - cold); muddy = maxf(muds, 0.20 * thaw); soaked = maxf(wets, 0.22 * thaw); grow = lerpf(0.95, 0.11, smoothstep(0.38, 1.0, cold)); off_road = lerpf(0.90, 0.50, cold)
 			elif snows > 0.02: cold = smoothstep(line - 0.18, line + 0.18, up + 0.22 * rough)
+			if roof.is_valid(): over[k] = roof.call(Vector2(x, z)); cold *= 1.0 - over[k]; if over[k] > 0.0: grow = lerpf(grow, 0.5 + 0.5 * rough, over[k])
 			var lies := cold * (1.0 - smoothstep(0.75, 1.25, steep + 0.35 * rough - 0.3 * hollow - 0.25 * lee)) * (1.0 - smoothstep(0.55, 0.95, wet[k]))
 			var deep := lies * (0.35 + 0.65 * snows) * (0.75 + 0.7 * maxf(hollow, -0.6) + 0.5 * lee + 0.4 * rough); var bank: float = banks.get(k, 0.0) * cold; deep = maxf(deep * (1.0 - off_road * road[k]), bank * 0.9 * snows); snow[k] = clampf(deep * 1.3, 0.0, 1.0)
 			h[k] += clampf(deep, 0.0, 1.0) * (0.55 if kept[k] < 0.9 else 0.12) + bank * 0.45 * snows
@@ -84,7 +86,7 @@ func settle() -> void:
 			if next.x == INF: h[k] -= next.y                                 # (as it is, only so much lower)
 			elif next.y > 0.0: h[k] = lerpf(h[k], next.x, next.y); kept[k] = maxf(kept[k], smoothstep(0.35, 0.8, next.y))
 		g.lies["kept"] = kept
-	g.h = h; g.lies.merge({"snow": snow, "mud": mud, "green": green, "scree": scree, "wet": wet, "ash": ash}, true)
+	g.h = h; g.lies.merge({"snow": snow, "mud": mud, "green": green, "scree": scree, "wet": wet, "ash": ash, "roof": over}, true)
 
 
 ## What it's covered with. [inside]: for the walls of a cave.
@@ -113,11 +115,12 @@ func build() -> Node3D:
 		load("res://scripts/land/mist.gd").build(self, root, order.get("mist", {"pillars": 0.24, "peaks": 0.20, "range": 0.20}.get(order.get("form", ""), 0.0) if order.get("form", "") is String else 0.0))
 	for how in _after: how.call(root)
 	root.set_meta("land", self)
-	if not caves.is_empty(): var weather = load("res://scripts/weather.gd"); root.tree_entered.connect(func(): weather.caves.append(root)); root.tree_exiting.connect(func(): weather.caves.erase(root))      # (it doesn't snow in there)
+	if not caves.is_empty() or order.has("roof"): var weather = load("res://scripts/weather.gd"); root.tree_entered.connect(func(): weather.caves.append(root)); root.tree_exiting.connect(func(): weather.caves.erase(root))      # (it doesn't snow in there)
 	return root
 
 
 ## Is that (in the land's own metres) in one of its caves?
 func under(at: Vector3) -> bool:
 	for c in caves: if load("res://scripts/land/features/cave.gd").inside(c, at): return true
-	return false
+	var roof: Callable = order.get("roof", Callable()); if not roof.is_valid() or not g.box().has_point(Vector2(at.x, at.z)): return false
+	var up: float = at.y - g.height(at.x, at.z); return up > -2.0 and up < 9.0 and roof.call(Vector2(at.x, at.z)) > 0.5      # (or under a roof that isn't its own: falls_land.gd)

@@ -25,6 +25,7 @@ The same order always makes the same land. Another `seed`, another mountain.
 | `with` | what is done to the ground, in any order (below) |
 | `climate` | true: how much snow, green and mud there is comes from where it is in the world (`climate.gd`, [the weather of the lower world](../../docs/west-pass.md)), not from `place`. For every place south of z -240. It brings a layer of its own, `thaw`: strongest halfway between white and green, nothing at either end. The kinds that like it are `thaw pine`, `late leaf`, `thaw bush`, `last snow` and `old grass` |
 | `floors` | `[[Vector2(x, z), radius], ...]`: where houses stand with their floor on the ground. Nothing grows or lies there |
+| `roof` | `func(p) -> 0..1`: how far in under the rock it is (0 open sky, 1 inside). No snow or frost there, less light, and the weather stays out. The rock over it is yours to put up (`falls_land.gd`, `roofed`). For a cave you can go into, `scripts/world/behind_rock.gd` stops the mountain over it being drawn while everybody's inside (`medusa_hollow.gd` has it) |
 | `clear` | the same list, for what stands along the roads: no lamp, cairn or shrine there (where you turn off, or have to see past) |
 | `at` | the middle of it, in the world. Everything else in the order is then in the world's own metres |
 | `mend` | `func(p, h) -> h`: a last word on the bare ground, after the rain and before anything's built |

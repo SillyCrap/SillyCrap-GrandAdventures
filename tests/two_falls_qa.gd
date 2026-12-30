@@ -1,7 +1,7 @@
 extends "res://tests/farm_terraces_qa.gd"
 ## Two Falls Camp in the whole game (docs/two-falls-camp.md): from the canyon's back door over both bridges to the trail up to Three Lantern City, there and back, by each of them; up the stairs to
 ## the top of the pillar; what goes over the edge comes back at the fire and gets counted; the watchers, the expedition, the forts and the icicles; the checkpoint; and no hole or step where the land's set in.
-## -- part=ways|more|gags|edge|rest
+## -- part=ways|more|gags|medusa|edge|rest
 var CAMP; var place_: Node3D
 
 func run() -> void:
@@ -23,6 +23,7 @@ func run() -> void:
 	if part in ["all", "ways"]: await ways()
 	if part in ["all", "more"]: await more()
 	if part in ["all", "gags"]: await gags()
+	if part in ["all", "medusa"]: await medusa()
 	if part in ["all", "edge"]: edge()
 	if part in ["all", "rest"]: await rest()
 	print("TWO FALLS %s: %d looked at, %d bad" % ["PASS" if bad == 0 else "FAIL", done, bad]); quit(1 if bad else 0)
@@ -61,6 +62,54 @@ func more() -> void:
 		check(back, "fallen into the gorge at %s, and back on their feet at %s" % [at.snappedf(0.1), s.global_position.snappedf(0.1)])
 		for i in 90: await physics_frame
 	check(place_.made.FallCount.others == were + 2 and place_.made.Count2.text == str(were + 2), "and it's on the board: %s" % place_.made.Count2.text)
+
+## Behind the water: her counter, whoever's waiting at it, and what's in the jars.
+func medusa() -> void:
+	var s = main.stiffles; var h = lv.hollow; var folk = main.folk.by_name; var game = root.get_node("Game"); var med = folk["Medusa"]; var third = folk["The Third in Line"]; s.controlled = true; s.forced = {"move": Vector3.ZERO}
+	check(med.home.distance_to(h.home) < 0.06 and LAND.HOLLOW.size() > 3 and h.statues.size() == 3, "she's at home, and so are they"); check(not lv.hollow.find_child("MedusaHut", true, false) == null and lv.find_child("OldHut", true, false) != null, "a house here, and the old one's boarded up")
+	for n in 3: check(h.QUEUE[n].distance_to(h.home) > 1.5 and absf(LAND.floor_y(Vector2(h.QUEUE[n].x, h.QUEUE[n].z)) - h.QUEUE[n].y) < 0.12, "number %d in the queue has a floor to stand on" % (n + 1))
+	var sky = load("res://scripts/weather.gd"); check(sky.underground(h.FIRE + Vector3.UP) and sky.underground(h.home) and not sky.underground(Vector3(84.0, 28.0, -258.0)) and not sky.underground(Vector3(52.0, 48.0, -295.0)), "it doesn't snow in there, only outside and on top")
+	check(sky.gloom(h.home) < 0.6 and sky.gloom(Vector3(0, -170, 0)) == 1.0, "and it isn't as dark as the mine")
+	# what the rock hides isn't drawn while you're in there, and it's all back when you're out
+	var rock = h.made.Rock; s.global_position = h.FIRE + Vector3(-1.5, 0.3, -1.6)
+	for i in 60 * 12: await process_frame; if rock._in and rock._todo.is_empty(): break
+	check(rock._in and rock.away.size() > 2000, "in the cave %d things behind the rock aren't drawn" % rock.away.size())
+	check(rock.away.all(func(m): return not is_instance_valid(m) or not (main.stiffles.is_ancestor_of(m) or main.larry.is_ancestor_of(m) or main.folk.all.any(func(n): return is_instance_valid(n) and n.is_ancestor_of(m)))), "but anybody who could walk in after you still is"); s.global_position = Vector3(84.0, 27.4, -258.0)
+	for i in 120: await process_frame
+	check(not rock._in and rock.away.is_empty() and rock.flat.is_empty(), "and out on the road they're all there again")
+	# paying her
+	s.global_position = Vector3(47.2, 23.9, -296.2); var was: String = main.weather.kind; game.add_gold(6, 1); var had: int = game.gold_for(1)
+	for i in 90: await physics_frame
+	check(s.global_position.distance_to(med.global_position) < 3.4, "you can get to the counter (%.2f m)" % s.global_position.distance_to(med.global_position)); s.forced = {"move": Vector3.ZERO, "interact": true}
+	for i in 20: await physics_frame
+	s.forced = {"move": Vector3.ZERO}; check(med.extra.get("casts", 0) == 1 and game.gold_for(1) == had - 3, "three gold, and the sky turns (%d cast, %d gold, was %s)" % [med.extra.get("casts", 0), game.gold_for(1), was])
+	for i in 60 * 14: await physics_frame; if third.grumbles + third.pushed >= 2: break
+	check(third.pushed > 0 and third.grumbles > 0, "and the one behind has something to say about it (%d, %d)" % [third.pushed, third.grumbles])
+	# what's in the jars
+	var OWN = load("res://scripts/props/own_weather.gd")
+	for i in 5:
+		var jar = h.made["Jar%d" % i]; s.global_position = jar.global_position + Vector3(0, 0.3, -1.5); s.velocity = Vector3.ZERO
+		for k in 20: await physics_frame
+		s.forced = {"move": Vector3(0, 0, 1), "action": true, "action_held": true}
+		for k in 32: await physics_frame
+		s.forced = {"move": Vector3(0, 0, 1)}
+		for k in 50: await physics_frame; if jar.gone > 0.0: break
+		s.forced = {"move": Vector3.ZERO}; var mine := get_nodes_in_group("own_weather").filter(func(o): return o.who == s and o.kind == jar.kind)
+		check(jar.gone > 0.0 and mine.size() == (0 if jar.kind == "WIND" else 1), "%s: broken, and %s" % [jar.kind, "it wasn't empty" if jar.kind == "WIND" else "it's following him"])
+		for k in 150: await physics_frame
+		if not mine.is_empty() and is_instance_valid(mine[0]): var d: Vector3 = mine[0].global_position - s.global_position; check(Vector2(d.x, d.z).length() < 0.8 and d.y > 1.0 and d.y < 3.0, "%s, right over his head (%.1f m up)" % [jar.kind, d.y])
+	s.global_position = h.FIRE + Vector3(-1.5, 0.3, -1.6); var jar0 = h.made.Jar0; jar0.gone = 0.2
+	for i in 60: await physics_frame
+	check(jar0.gone <= 0.0 and jar0._jar.visible and not jar0._shape.disabled, "there's always another jar")
+	for i in 60 * 16: await physics_frame; if get_nodes_in_group("own_weather").is_empty(): break
+	check(get_nodes_in_group("own_weather").is_empty(), "and it does stop, in the end")
+	# do not knock
+	var cat = h.made.Cat; s.global_position = cat.global_position + Vector3(0, 0.3, 0) + cat.global_basis.z * 1.7; var before: int = s.whiffs
+	for i in 30: await physics_frame
+	for k in 3: cat.get_hit(Vector3.FORWARD, 1.0, s); for i in 30: await physics_frame
+	for i in 150: await physics_frame
+	check(s.whiffs == before + 1, "do not knock three times (%d)" % s.whiffs)
+
 
 func gags() -> void:
 	var s = main.stiffles; var folk = main.folk.by_name; s.controlled = true; s.forced = {"move": Vector3.ZERO}; s.global_position = Vector3(35.2, 16.0, -204.6); var water: int = place_.made.FallCount.water; var said := {}

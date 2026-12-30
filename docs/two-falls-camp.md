@@ -23,6 +23,8 @@ The gorge is the river's own work, and so is the rock in the middle of it: that'
 | **The covered bridge**, roofed because of the spray, to the far bank | (70.8, -250.1) to (82.3, -256.4), 27 |
 | On up to the city | (109, -280), 32.4 |
 
+Something else goes off that road, and nobody's put up a sign: [Medusa's Hollow](medusa-hollow-art.md), behind the running fall.
+
 Everybody can walk all of it. Fall in and you're back at your last fire, and on the scoreboard.
 The three-arch market bridge is at High Lake and stays there ([review](XIANHE_BRIDGE_LOCATION_REVIEW.md)): this crossing's a small one, in three goes, each different.
 Behind the meadow, by the brink, the ground's exactly as it was: the weaver's door stands on it (`NOOK`, `DOOR`). It belongs to this piece now, not to the mountain: `dungeon_surface_owner.gd` looks for the floor here, and `doc_weaver_summit_campaign_main_qa` walks both heroes to the door and back. The three re-made snowdrifts on the way (`weaver_summit_tread_source.gd`) went with the mountain's own snow; the way's bare, so nothing needs stepping over. The studies that were fitted to the mountain's skin there (`weaver_summit_recess_native_scope`, `_plain_scope`, `weaver_summit_tread_publication_qa`) are retired.
@@ -31,7 +33,7 @@ Behind the meadow, by the brink, the ground's exactly as it was: the weaver's do
 
 - `scripts/world/falls_land.gd`: the ground, half on the lower slopes, half cut out of the high mountain. `SITES` keeps the ground level under what's built. `lost()` and `fall_limit()`: from where on somebody's falling (valley.gd asks).
 - `tools/land/open_mountain.gd`: makes room for it in the baked high mountain (`tools/land/mountain.sh` runs it at the end).
-- `tools/land/sculpt_two_falls.py` and `.gd`: the still fall, the ice on either side of the running one, and the rock in the middle (`assets/models/two_falls/`). The rock's tops are the land's own, with the snow, the prints and the path; its sides are sculpted and stand a hand out past them. Moved the ground round there? Do them again (first with `ground`).
+- `tools/land/sculpt_two_falls.py` and `.gd`: the still fall, the ice on either side of the running one, the rock in the middle, and the cave behind the water with its ledge (`assets/models/two_falls/`). The rock's tops are the land's own, with the snow, the prints and the path; its sides are sculpted and stand a hand out past them. Moved the ground round there? Do them again (first with `ground`).
 - `scripts/world/falls_place.gd`: puts it together. `falls_camp.gd`: shelter, tents, forts, lookout, belvedere. `falls_folk.gd`: who's about. `scripts/props/icicle_chimes.gd`: the icicles.
 - New in the kit: `buildings/trestle.gd` (a bridge on legs that find their own ground) and `buildings/covered_bridge.gd` ([buildings/README.md](../scripts/buildings/README.md)).
 - `scripts/world/chasm_river.gd`, `DOWN`: the river on from here into the chasm.
@@ -53,4 +55,4 @@ The jui jui bushes and Ja-Wu moved to a level clearing on the east side of the m
 
 The Dragon's entrance at High Lake checks the shape of four snow banks before it takes them over. It no longer compares their UV, which only says how the snow is drawn.
 
-Tests: `tests/two_falls_qa.gd` (`-- part=ways|more|gags|edge|rest`), and `tests/land_joins_qa.gd` for its borders.
+Tests: `tests/two_falls_qa.gd` (`-- part=ways|more|gags|medusa|edge|rest`), and `tests/land_joins_qa.gd` for its borders.

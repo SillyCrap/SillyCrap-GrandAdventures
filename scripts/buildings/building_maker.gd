@@ -40,6 +40,7 @@ const PLACES := preload("res://scripts/buildings/places.gd")          # (what th
 ##   stone: true, and it's rock from the ground to the eaves      rocks: what sort: "granite" "basalt" "sandstone" "jade" (jadeite in every wall)
 ##   cliff: metres of mountain round it: only its front shows, set in a rock face. {"style": "cliff"}, or any style: {"style": "temple", "cliff": 3}.
 ##          A gatehouse with a cliff is the mouth of a tunnel. What has to be dug out of the hill behind it: bore().
+##   sky: how much daylight gets to it, 0..1 (1; a house in a cave wants about 0.1, or it looks as if it stood outside)
 ##   snow: 0..1      age: 0 new .. 1 falling to bits (dirt, cracks, chipped paint)      lit: how many windows are lit, 0..1      rich: gilding       walk_in: rooms inside, with stairs between the floors
 ##   fits: how tall somebody you want to be able to get about in it, metres (2.25 does everyone who goes indoors, up to Casey in a hat; 2.6 for the yak)
 ##   trade: "honey" "booze" "magazines" "tea" "noodles" "hats" "boots" "hay" "weed" "general" (what a shop sells: goods.gd)      name: over the door
@@ -155,7 +156,7 @@ static func roll(order := {}) -> Dictionary:
 		"has": {"hanging": maybe.call("hang"), "sign": maybe.call("sign"), "awning": maybe.call("awning"), "chimney": maybe.call("chimney"), "yard": maybe.call("yard"),
 			"plant": r.randf() < 0.75, "vine": r.randf() < 0.4, "street": r.randf() < 0.8, "guard": r.randf() < (0.95 if style in ["temple", "gatehouse"] else 0.35), "charm": r.randf() < 0.7, "bank": true},
 		"colours": {}, "finishes": {}, "pieces": {}, "crops": [], "gaps": {}, "stairs": r.randf() < 0.6,
-		"place": {}, "eaves": 0.95, "cover": "snow", "mud": 0.0, "moss": 0.0, "rocks": "", "tipsy": 0.0, "dressed": false, "stone": hash("stone %d" % seed_) % 100 < 100.0 * st.get("stone", 0.0), "cliff": st.get("cliff", [0.0])[hash("cliff %d" % seed_) % st.get("cliff", [0.0]).size()],
+		"place": {}, "sky": 1.0, "eaves": 0.95, "cover": "snow", "mud": 0.0, "moss": 0.0, "rocks": "", "tipsy": 0.0, "dressed": false, "stone": hash("stone %d" % seed_) % 100 < 100.0 * st.get("stone", 0.0), "cliff": st.get("cliff", [0.0])[hash("cliff %d" % seed_) % st.get("cliff", [0.0]).size()],
 	}
 	p["shape"] = one.call("shapes", ["plain"]); p["sides"] = one.call("sides", [0]); p["garden"] = one.call("garden", [0.0]); p["hand"] = [-1, 1][r.randi() % 2]
 	p["wing_bays"] = 2 + r.randi() % 2; p["wing_low"] = r.randf() < 0.7
@@ -1640,13 +1641,13 @@ static func shade() -> ShaderMaterial:
 
 
 static func surface(p: Dictionary) -> Material:
-	var key := "%.1f %.1f %.1f %.1f %s %s" % [p.snow, p.age, p.mud, p.moss, p.cover, p.rocks == "jade"]
+	var key := "%.1f %.1f %.1f %.1f %s %s %.1f" % [p.snow, p.age, p.mud, p.moss, p.cover, p.rocks == "jade", p.sky]
 	if not _finish.has(key):
 		var m := ShaderMaterial.new(); m.shader = load("res://shaders/building.gdshader")
 		m.set_shader_parameter("weather", load("res://assets/textures/weather/weather.png"))
 		m.set_shader_parameter("snow", snappedf(p.snow, 0.1)); m.set_shader_parameter("age", snappedf(p.age, 0.1))
 		m.set_shader_parameter("mud", p.mud); m.set_shader_parameter("mossy", p.moss); m.set_shader_parameter("jade", 1.0 if p.rocks == "jade" else 0.0); m.set_shader_parameter("ash", 1.0 if p.cover == "ash" else 0.0)
-		m.set_shader_parameter("plain", FINE.plain_materials())
+		m.set_shader_parameter("plain", FINE.plain_materials()); m.set_shader_parameter("daylight", snappedf(p.sky, 0.1))
 		_finish[key] = m; STIR.materials.append(m)
 	return _finish[key]
 

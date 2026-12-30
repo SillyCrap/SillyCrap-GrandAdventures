@@ -44,7 +44,7 @@ fun at each stop. `x, z, height` are targets, to be moved if the ground says so.
 |---|---|---|
 | Farm terraces, Carl's and the Glacier Overlook | Lantern Town, east | The sunny side, with water to spare |
 | Cloud Dock | above the terraces | The first dolphin stop |
-| Medusa's Hollow | a ledge behind the running fall at Two Falls Camp | You only find it by being nosy. She sends you to the mansion, wakes the first tarot card, then names a town to try it in |
+| [Medusa's Hollow](medusa-hollow-art.md) | a ledge behind the running fall at Two Falls Camp | You only find it by being nosy. She sends you to the mansion, wakes the first tarot card, then names a town to try it in |
 | Pirate Cat Docks | under the city's back wall | Smugglers want a city and a cliff |
 | Cheeks's camp | above the city | Nobody else would put up with the noise |
 | Wind-Bell Fortress | a crag of its own over the Monk Forest | It guards the pass, so it should look down on it. Today it stands in the monks' garden |

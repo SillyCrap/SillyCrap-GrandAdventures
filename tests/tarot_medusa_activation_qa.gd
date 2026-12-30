@@ -64,7 +64,7 @@ func run():
 		check(chain.activate(slot,1,"rider_waite",game) and chain.start_encounter(slot,1,"rider_waite",game) and chain.encounter_defeated(slot,1) and chain.seal(slot,1,game),"Test fixture establishes sealed first encounter for seat %d"%slot)
 	check(activation.pending_card(main,med,p1)==2 and activation.pending_card(main,med,p2)==2,"Real Medusa recognizes second card handoff")
 	var compass=load("res://scripts/quest_compass.gd").new().setup(main);compass.process_mode=Node.PROCESS_MODE_DISABLED;main.add_child(compass)
-	compass.credit_story(0,p1);compass.credit_story(1,p2)
+	compass.credit_purchase(1);compass.credit_purchase(2)      # (maps are only ever bought, since Dec 27)
 	check(compass.can_track(1,"tarot_medusa") and compass.can_track(2,"tarot_medusa"),"Medusa remains physical next objective")
 	check(compass.select_quest(1,"tarot_medusa") and compass.available_fragments(1)==0 and compass.available_fragments(2)==1,"Guide spends selected seat fragment only")
 	check(compass.target_position(1,"tarot_medusa")==med.global_position,"Physical guide aims at canonical Medusa")

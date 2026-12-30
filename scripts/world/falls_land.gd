@@ -5,6 +5,10 @@ extends RefCounted
 ## bottom. A pillar's left standing in the middle. The way goes from the camp (CAMP) up the meadow (MAIN) to the brink, over to the pillar, half round it
 ## (LEDGE) and over to the far bank (BANK). Behind the meadow lies a nook, NOOK: there the ground's just as it always was, for somebody's door stands on it.
 ##
+## Behind the running fall there's a cave: the river came out of there before it found the shelf. A ledge goes to it along the wall of the gorge (HUSH), round the corner
+## of the far bank, where nobody's put up a sign. The floor in there (HOLLOW) is ordinary ground, twenty metres under the shelf; what's over it, shelf and all, is sculpted
+## (tools/land/sculpt_two_falls.py, hollow). Who lives in it: medusa_hollow.gd.
+##
 ## Half of it lies on the high mountain's side of z -240: tools/land/open_mountain.gd leaves that open for us. Set into the rest like the towns (terrain.gd, SET_IN).
 
 const BOX := Rect2(-28, -306, 138, 142)
@@ -43,6 +47,13 @@ const COURSE := [[Vector2(49.6, -302.0), 43.5], [Vector2(50.4, -294.0), 43.1], [
 const PILLAR := Vector2(60.0, -250.0)
 const CROWN := 4.9
 const LEDGE := 10.4
+## The way round behind the fall, off the corner of the far bank; and the cave: its floor, how high that is, the pond in it and where the pond runs out.
+const HUSH := [Vector3(82.8, 27.0, -259.0), Vector3(79.6, 27.0, -263.0), Vector3(76.8, 27.0, -267.6), Vector3(73.4, 26.7, -272.0), Vector3(69.2, 26.1, -276.4), Vector3(65.0, 25.4, -280.2), Vector3(61.2, 24.7, -283.6), Vector3(57.4, 24.1, -285.3), Vector3(53.0, 23.75, -285.7), Vector3(48.6, 23.65, -285.7), Vector3(45.8, 23.6, -285.2)]
+const HOLLOW := [Vector2(49.0, -286.0), Vector2(55.2, -286.0), Vector2(55.6, -288.8), Vector2(60.0, -288.6), Vector2(64.4, -289.8), Vector2(67.0, -293.6), Vector2(65.8, -297.6), Vector2(61.6, -300.0), Vector2(55.0, -301.0), Vector2(48.0, -301.6), Vector2(41.0, -301.8), Vector2(37.2, -300.0), Vector2(36.0, -295.4), Vector2(37.2, -290.4), Vector2(41.0, -289.2), Vector2(48.8, -289.0)]
+const DEEP_IN := 23.6
+const POND := Vector3(53.8, 2.5, -297.8)               # (x, how far round, z)
+const RILL := [Vector2(52.9, -295.6), Vector2(51.6, -292.8), Vector2(51.2, -289.8), Vector2(50.4, -286.6), Vector2(50.1, -283.8)]
+const SPRING := Vector3(54.0, 29.3, -300.1)            # (what's left of the river in there: it comes out of the back wall, and falls into the pond)
 ## Rock that sticks out of the meadow, so there's something to go round and not everything's in sight at once: [where, how far round, how high]
 const KNOLLS := [[Vector2(33.6, -220.0), 4.2, 6.4], [Vector2(9.6, -207.6), 2.6, 3.0], [Vector2(15.4, -229.4), 3.2, 4.2], [Vector2(31.6, -190.4), 2.2, 2.4], [Vector2(-13.6, -193.4), 1.8, 2.2], [Vector2(91.0, -276.4), 2.0, 2.4]]
 ## The mountain it's all cut out of, every 8 m from (-30, -308): as it was, with the old trench filled in and the block in the east brought down in steps towards the gorge.
@@ -66,6 +77,7 @@ const SITES := [
 static var _land
 static var _boxes := []
 static var old: Callable
+static var whole := false                       # (true: as it'd be without the cave. For whoever sculpts what's over it.)
 static var _peak := PackedFloat32Array()
 const LOWER := preload("res://scripts/world/lower_slopes.gd")
 const HIGH := "res://assets/land/high_mountain.res"
@@ -76,13 +88,14 @@ static func order() -> Dictionary:
 	return {"form": _form, "high": 1.0, "at": BOX.get_center(), "size": BOX.size, "seed": 83, "step": 1.0, "wear": 0.0, "blocky": 0.5, "meets": _meets,
 		"place": HOW, "climate": true, "snow_line": 0.0, "mist": 0.0,
 		"scatter": {"pine": {"per": 0.016}, "tall pine": {"per": 0.006}, "crag": false, "spire": false, "willow": false, "blossom": false, "bamboo": false, "fern": false, "reeds": false},
-		"floors": bare(), "clear": [[Vector2(31.0, -244.0), 3.0], [Vector2(29.0, -247.0), 3.0], [Vector2(-0.4, -173.6), 3.0]],      # (the way to the door, and to see the signpost as you come in)
+		"floors": bare(), "roof": roofed, "gloom": 0.45, "clear": [[Vector2(31.0, -244.0), 3.0], [Vector2(29.0, -247.0), 3.0], [Vector2(-0.4, -173.6), 3.0]],      # (the way to the door, and to see the signpost as you come in)
 		"with": [
 			{"add": "river", "through": COURSE.map(func(q): return q[0]), "levels": COURSE, "wander": 0.0, "wide": 6.0, "deep": 0.9, "source": 0.95, "frozen": 0.30, "sheets": 0, "step": 0.5, "lip": 4.0, "walls": 11.0, "pool": 2.1},
 			{"add": "road", "kind": "track", "through": _flat(MAIN), "find": false, "wide": 3.6, "edge": "", "beside": {"lamps": 9.0, "rail": false, "flags": 1, "shrines": 0, "cairns": 2, "banks": 1}, "ends": [CAMP, DOORSTEP], "steep": 0.30, "fills": 3.0},
 			{"add": "road", "kind": "track", "through": LOOK, "find": false, "wide": 2.2, "edge": "", "beside": false, "ends": [15.05, 15.7], "steep": 0.2, "fills": 2.0},
 			{"add": "road", "kind": "track", "through": round_line(), "find": false, "most_fill": 40.0, "wide": 3.2, "edge": "", "beside": false, "levels": round_line().map(func(q): return [q, round_y(_angle(q))]), "steep": 0.34, "fills": 14.0, "walls": 9.0},
 			{"add": "road", "kind": "track", "through": _flat(ONWARD), "find": false, "wide": 3.6, "edge": "", "beside": {"lamps": 9.0, "rail": false, "flags": 1, "shrines": 0, "cairns": 0, "banks": 1}, "ends": [BANK, 32.4], "steep": 0.24, "fills": 2.0},
+			{"add": "falls hollow"},
 		]}
 
 
@@ -96,6 +109,8 @@ static func bare() -> Array:
 	for q in [[Vector2(0, -178), 9.0], [Vector2(6, -190), 8.0], [Vector2(-5, -186), 7.0], [Vector2(33, -197), 9.5], [Vector2(22, -202), 6.0], [Vector2(38, -210), 4.0], [Vector2(33, -240), 7.0], [Vector2(38, -231), 3.0], [Vector2(80, -260), 7.0], [Vector2(90, -268), 6.0], [Vector2(98.8, -269.0), 3.2], [Vector2(50.4, -294), 8.0]]: out.append(q)      # (the camp, and wherever you'd stand to look at the falls)
 	for i in 4: for j in 4: out.append([DOOR.position + DOOR.size * Vector2(i + 0.5, j + 0.5) * 0.25, 3.0])
 	for q in SITES: if q[4] > 0.0: out.append([q[0], q[4]])
+	for q in [[Vector2(40, -295.4), 6.6], [Vector2(46.4, -295.2), 6.8], [Vector2(53.6, -295.0), 6.6], [Vector2(60, -294.4), 6.4], [Vector2(64.6, -294.4), 4.4], [Vector2(52, -288), 3.6]]: out.append(q)      # (in the cave: medusa_hollow.gd puts there what grows without sun)
+	for i in HUSH.size() - 1: for k in 3: var q: Vector3 = (HUSH[i] as Vector3).lerp(HUSH[i + 1], k / 3.0); out.append([Vector2(q.x, q.z), 2.4])
 	for i in 8: out.append([PILLAR + Vector2.from_angle(i * TAU / 8.0) * 6.6, 3.4])
 	out.append([PILLAR, 5.0])
 	for i in RUN.size() - 1: for k in 4: var q: Vector3 = (RUN[i] as Vector3).lerp(RUN[i + 1], k / 4.0); out.append([Vector2(q.x, q.z), 4.4])
@@ -103,8 +118,37 @@ static func bare() -> Array:
 
 
 static func land():
-	if _land == null: _land = load("res://scripts/land/land_maker.gd").plan(order())
+	if _land == null: var maker = load("res://scripts/land/land_maker.gd"); maker.register("falls hollow", _hollow, 55); _land = maker.plan(order())
 	return _land
+## The same land without the cave: how high the shelf is over it.
+static func shelf_land():
+	var had = _land; _land = null; whole = true; var it = land(); whole = false; _land = had; return it
+
+
+## How far in under the rock it is: 0 in the open, 1 inside.
+static func roofed(p: Vector2) -> float: return 0.0 if whole or p.y > -285.0 or p.y < -303.0 or p.x < 34.0 or p.x > 69.0 else smoothstep(-0.5, 0.6, _farm()._in(HOLLOW, p)) * smoothstep(-285.4, -288.0, p.y)
+
+
+## The ledge and the floor of the cave, cut into the wall of the gorge once the river's got its bed.
+static func _hollow(land_, _f: Dictionary) -> void:
+	if whole: return
+	var g = land_.g; var farm = _farm(); var kept: PackedFloat32Array = g.layer("kept"); var road: PackedFloat32Array = g.layer("road"); var wet: PackedFloat32Array = g.layer("wet"); var green: PackedFloat32Array = g.layer("green"); var mud: PackedFloat32Array = g.layer("mud")
+	for k in g.h.size():
+		var p: Vector2 = g.spot(k); if p.x < 34.0 or p.x > 88.0 or p.y > -256.0 or p.y < -303.0: continue
+		var into: float = farm._in(HOLLOW, p)
+		if into > 0.0: g.h[k] = floor_y(p); kept[k] = 1.0; road[k] = 0.62 * smoothstep(3.2, 1.2, _trodden(p)); wet[k] = maxf(0.30 * smoothstep(-296.0, -287.0, p.y), smoothstep(1.9, 0.0, minf(p.distance_to(Vector2(POND.x, POND.z)) - POND.y, farm._along(RILL, p) + 0.3)) * 0.8); green[k] = 0.0; mud[k] = 0.0; continue
+		var by := beside(HUSH, p); var off := maxf(by.x - (1.35 if by.z < 0.0 else 2.9), 0.0); if by.x > 6.4: continue      # (on the wall's side it goes on in under the wall)
+		var was: float = g.h[k]; var sheer := smoothstep(-270.0, -276.0, p.y); g.h[k] = clampf(was, by.y - 9.0 * off, by.y + lerpf(3.5, 12.0, sheer) * maxf(by.x - lerpf(1.35, 3.3, sheer), 0.0));      # (the wall beside it's sculpted, and stands in front of this)
+		if by.z > 0.0 and by.x < 4.6 and sheer > 0.0: kept[k] = maxf(kept[k], sheer)
+		if by.x < 2.0: kept[k] = 1.0; road[k] = maxf(road[k], 0.5 * smoothstep(1.7, 0.6, by.x)); green[k] = 0.0; wet[k] = maxf(wet[k], 0.42 * smoothstep(-276.0, -285.0, p.y))
+
+
+## The floor in there: it goes up a little towards the walls, and down for the pond and what runs out of it.
+static func floor_y(p: Vector2) -> float:
+	var farm = _farm(); var y := DEEP_IN + 0.10 * lumps(p * 0.5) * smoothstep(1.0, 3.0, _trodden(p)); var pond := p.distance_to(Vector2(POND.x, POND.z)) - POND.y; y -= 0.55 * smoothstep(0.35, -0.9, pond); var rill: float = farm._along(RILL, p); return y - 0.20 * smoothstep(0.85, 0.25, rill)
+## How far it is to where everybody walks in there: in at the mouth, to the fire and to her door.
+static func _trodden(p: Vector2) -> float:      # (in at the mouth and on to the fire; over the little bridge to the yard, up her steps and to her counter)
+	var farm = _farm(); return minf(minf(farm._along([Vector2(53.4, -286.0), Vector2(53.6, -290.4), Vector2(57.0, -292.6), Vector2(60.4, -293.6)], p), farm._along([Vector2(53.6, -290.4), Vector2(49.4, -291.5), Vector2(47.4, -293.2), Vector2(46.2, -295.3)], p)), farm._along([Vector2(47.4, -293.2), Vector2(47.0, -296.4)], p))
 
 
 static func ground_y(x: float, z: float) -> float: return land().height(x, z)
@@ -177,6 +221,7 @@ static func pillar(p: Vector2, down: float) -> float:
 ## Level with the canyon's back door in the south, the high mountain in the north and the slopes everywhere else (they were made to come to us: tools/land/survey_lower.gd).
 ## In underneath all of them at the very edge.
 static func _meets(p: Vector2) -> Vector2:
+	if not whole and p.y < -285.5 and p.y > -302.6 and p.x > 35.0 and p.x < 68.0 and _farm()._in(HOLLOW, p) > 0.0: return Vector2(floor_y(p), 1.0)
 	var far := rim(p); var tucked := lerpf(-0.7, 0.04, smoothstep(0.0, 1.8, far)); var sink := tucked if old.is_valid() else 0.0; var next := 0.0; var share := 0.0
 	var them = _canyon(); var in_: float = them.rim(p)
 	if in_ > -0.9: var much := smoothstep(-0.9, 1.2, in_); next += much * (them.ground_y(p.x, p.y) - lerpf(-0.7, 0.04, smoothstep(0.0, 1.8, in_)) + sink - 0.05 * smoothstep(1.3, 1.9, in_) - 0.8 * smoothstep(2.4, 3.4, in_)); share += much

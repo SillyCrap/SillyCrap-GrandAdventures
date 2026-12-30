@@ -70,7 +70,7 @@ const LINES := {
 	"penguin": ["*waddle waddle*", "Are we there yet, Walter?", "Follow the leader!", "My feet are cold."],
 	"keeper": ["Step right up!", "Best prices on the mountain!", "No cats! NO CATS."],
 	"local": ["Long way down, isn't it?", "The stairs keep you young, they say.", "Water's coming down fast today.",
-		"Medusa? Somewhere off the Jade Valley path. Bring gold.", "You're not from round here.", "Mind the icicles, dear."],
+		"Medusa? She's moved. Somewhere damp, somewhere loud. Bring gold.", "You're not from round here.", "Mind the icicles, dear."],
 	"frog": ["Rrrribbit.", "Honey's warm today. Get in.", "Don't mind the sticky. You get used to it.", "*slurps a fly out of the honey*",
 		"Ralph? Never heard of him. ...He owes me money.", "The Queen's just up the cliff. Bring her something nice.", "Croak."],
 	"pass": ["Lanterns! Get your lanterns!", "Long way up still. Have a bun first.", "The monks? Up past the blizzard. Bring a scarf.",
@@ -510,7 +510,7 @@ func _ready() -> void:
 	add_child(booze)
 	# Medusa's weather shrine on the terrace (she stays indoors)
 	var med: Npc = by_name["Medusa"]
-	if main and main.level and main.level.get("hollow"):                # she lives in her own hidden nook now
+	if main and main.level and main.level.get("hollow"):                # she lives behind the running fall now
 		med.home = main.level.hollow.home
 		med.target = med.home
 		med.position = med.home
@@ -520,7 +520,6 @@ func _ready() -> void:
 		med.position = med.home + Vector3(0, 0.3, 0)
 	else:
 		_shrine(med.home)
-	_weather_sign(med.home)
 	# Gomez's barrel fire
 	_barrel_fire(by_name["Gomez"].home + Vector3(0.9, 0, 0.5))
 	# the bear's cave mouth (closed until the map is found) and the bee queen's hive
@@ -1235,7 +1234,6 @@ func _barrel_fire(at: Vector3) -> void:
 	Sfx.loop_at("fire_loop", b, -14.0)
 
 
-## Medusa's place: an open-fronted shrine facing the path, purple lamplight, a crystal ball, a sign.
 ## A training post for Belton: a padded log on a stake.
 func _post(at: Vector3) -> void:
 	var b := StaticBody3D.new(); b.position = at
@@ -1247,23 +1245,6 @@ func _post(at: Vector3) -> void:
 	var cs := CollisionShape3D.new(); var sh := CylinderShape3D.new(); sh.radius = 0.24; sh.height = 1.7; cs.shape = sh; cs.position.y = 0.85
 	b.add_child(cs)
 	add_child(b)
-
-
-## A glowing purple WEATHER sign over Medusa's shrine, so people can find her.
-func _weather_sign(at: Vector3) -> void:
-	var l := Label3D.new()
-	l.text = "~ WEATHER ~\nMedusa"
-	l.font_size = 96
-	l.pixel_size = 0.008
-	l.modulate = Color(0.85, 0.6, 1.0)
-	l.outline_modulate = Color(0.2, 0.05, 0.3)
-	l.outline_size = 18
-	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	l.position = at + Vector3(0.4, 4.4, 0)
-	add_child(l)
-	var glow := OmniLight3D.new(); glow.light_color = Color(0.7, 0.4, 1.0); glow.light_energy = 2.0; glow.omni_range = 7.0
-	glow.position = at + Vector3(0.4, 3.0, 0)
-	add_child(glow)
 
 
 func _shrine(at: Vector3) -> void:

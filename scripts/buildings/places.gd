@@ -57,7 +57,7 @@ static func styles(place: Variant) -> Array:
 ## Which place each part of the game's own mountain is (the ids are the chart's: exploration_map.gd). Add yours here, or
 ## PLACES.regions["my_new_site"] = "mire".
 static var regions := {
-	"lantern_town": "town", "west_pass": "mountainside", "medusa_hollow": "mire", "jade_valley": "valley", "honey_bog": "marsh", "bee_cave": "cave",
+	"lantern_town": "town", "west_pass": "mountainside", "medusa_hollow": {"dark": 1.0, "wet": 0.6, "green": 0.8}, "jade_valley": "valley", "honey_bog": "marsh", "bee_cave": "cave",
 	"east_terraces": {"rock": 0.5, "slope": 0.4, "snow": 0.2, "green": 0.4}, "glacier_overlook": {"snow": 0.5, "cold": 0.8, "rock": 0.5}, "cloud_dock": {"rock": 0.7, "wind": 0.8, "snow": 0.4, "cold": 0.4}, "medusa_shrine": {"rock": 0.6, "green": 0.5},
 	"ice_canyon": {"snow": 0.9, "cold": 1.0, "rock": 0.6}, "summit_camp": "snowfield", "lantern_pass": {"snow": 0.8, "cold": 0.7, "wind": 0.5, "rock": 0.4}, "west_switchback_dock": {"rock": 0.7, "wind": 0.8, "snow": 0.6, "cold": 0.6}, "wind_bell": {"wind": 1.0, "rock": 0.7, "snow": 0.6, "cold": 0.7},
 	"frost_spires": "peak", "alfs_plateau": {"green": 0.8, "snow": 0.2, "wind": 0.3}, "monastery": {"snow": 0.9, "cold": 0.9, "rock": 0.5}, "jade_mine": "jade_mine", "mount_gloom": "ashland", "gloom_wharf": "ashland", "bear_wharf": "peak", "bear_watch_terrace": "peak", "bears_peak": "peak",

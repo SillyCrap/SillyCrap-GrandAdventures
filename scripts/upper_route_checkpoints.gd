@@ -9,7 +9,7 @@ const SITES := [
 	["GreatWallLakeshoreFire", Vector3(-22.56635, 154.0449, -861.0826), 4.05, "great_wall_lakeshore", Vector3(-25.56635, 153.9711, -862.0826)],
 	["GreatWallPlayShoreFire", Vector3(95.01982, 153.728, -789.738), 3.85, "great_wall_play_shore", Vector3(92.01982, 154.0574, -791.738)],
 	["WestPassTurnoutFire", Vector3(-78.754, -30.21, -41.666), 3.0, "west_pass"],
-	["MedusaHollowFire", Vector3(-50, -12, -33), 2.4, "medusa_hollow"],
+	["MedusaHollowFire", preload("res://scripts/medusa_hollow.gd").FIRE, 2.4, "medusa_hollow"],                         # (behind the running fall)
 	["JadeValleyMarketFire", preload("res://scripts/world/jade_yard.gd").FIRE_AT, 3.4, "jade_valley"],              # (the middle of the honeycomb square)
 	["HoneyBogDryJunctionFire", preload("res://scripts/world/bog_land.gd").FIRE, 4.7, "honey_bog"],                  # (by the dry way, where the boardwalk leaves it)
 	["StumpHomeFire", preload("res://scripts/world/stump_home.gd").FIRE, 2.4, "stump_home"],                          # (home: it isn't on any map)
@@ -69,7 +69,7 @@ const LEGACY := [
 ]
 # Save files identify checkpoints by where they stood. These have moved since (some of them twice): [every place they've stood before]
 const MOVED := {"BeeCaveDryFloorFire": Vector3(-181.352, -58.485, -197.51), "SouthBankSurveyFire": [Vector3(-6.676, 8.415, -110.849), Vector3(1.2, 8.415, -109.9)], "NorthBankSurveyFire": [Vector3(-6.6, 8.415, -128.35), Vector3(1.0, 8.415, -130.5)], "ChasmBellTowerFire": Vector3(-2.40, 12.615, -117.31), "IceCanyonApproachFire": Vector3(2.08, 8.415, -83.95), "HoneyBogDryJunctionFire": Vector3(-171, -30.535, -108),
-	"BeeCaveMouthFire": Vector3(-180.35, -29.997, -134.8), "WestPassTurnoutFire": Vector3(-76.054, -29.491, -40.066)}
+	"BeeCaveMouthFire": Vector3(-180.35, -29.997, -134.8), "WestPassTurnoutFire": [Vector3(-76.054, -29.491, -40.066), Vector3(-50, -12, -33)]}      # (the second: Medusa's, while she lived up there)
 const FIRST_ICE_CANYON_CENTER := Vector3(.325, 8.915, -86.437)        # (and that one was saved by the middle of its seats)
 const SOLID := 1
 const FIVE_FEET := [

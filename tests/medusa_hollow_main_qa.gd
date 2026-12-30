@@ -1,6 +1,6 @@
 extends SceneTree
-## Actual Main with two real controllable local heroes. Start on the existing
-## Jade pass and walk into the hidden retreat and back without jumping.
+## Actual Main with two real controllable local heroes. Start on the road
+## up to the city and walk along the ledge, behind the fall, over the little bridge and up to her counter, and back without jumping.
 var game
 var space:PhysicsDirectSpaceState3D
 var pets:Array=[]
@@ -44,16 +44,8 @@ func run()->void:
  for id in game.story.checkpoint_bear.required_ids():game.story.checkpoint_bear.receipts[id]=true      # (or the Bear drops in at her fire, and stands in the way)
  for i in 38:await physics_frame
  var hollow=game.level.hollow
- var terrain=game.level.terrain
  space=game.level.get_world_3d().direct_space_state
  pets=[game.player(1).pet,game.player(2).pet]
- if "--sample" in OS.get_cmdline_user_args():
-  var file:=FileAccess.open("/tmp/medusa-hollow-native-terrain.bin",FileAccess.WRITE)
-  file.store_var({"heights":terrain.heights,"w":terrain.w,"d":terrain.d,"floors":terrain.floors,"vertices":terrain.visual_surface_vertices()})
-  file.close()
-  print("HOLLOW actual terrain exported for cropped render")
- if "--sample-only" in OS.get_cmdline_user_args():
-  game.queue_free();await process_frame;quit(0);return
  var med=game.folk.by_name.get("Medusa")
  var fire=game.level.get_node_or_null("MedusaHollowFire")
  if not is_instance_valid(med) or med.home.distance_to(hollow.home)>.03 or fire==null or fire.seat_pads.size()!=5:
@@ -73,13 +65,12 @@ func run()->void:
      if item.mesh.surface_get_arrays(surface)[Mesh.ARRAY_BONES]!=null or item.material_override==null:
       printerr("HOLLOW figure still skinned or untextured");quit(5);return
    var figure_foot:float=statue.position.y-float(statue.get_meta("support_depth",0.))
-   var hull:MeshInstance3D=statue.get_child(0)
-   var radius:float=hull.mesh.bottom_radius
-   var verts:PackedVector3Array=terrain.visual_surface_vertices()
+   if statue.get_node_or_null("Foot")==null:printerr("HOLLOW no pedestal ",statue.name);quit(5);return
+   var radius:=.5;var falls=load("res://scripts/world/falls_land.gd")
    var worst:=0.
    for i in 12:
     var u:=Vector2.from_angle(float(i)*TAU/12.)*radius
-    var floor_at:float=terrain.visual_surface_y(statue.position.x+u.x,statue.position.z+u.y,verts)
+    var floor_at:float=falls.floor_y(Vector2(statue.position.x+u.x,statue.position.z+u.y))
     worst=maxf(worst,figure_foot-floor_at)
    if worst>.002:printerr("HOLLOW floating pedestal ",statue.name," ",worst);quit(5);return
    print("HOLLOW ROOT ",statue.name," depth ",statue.get_meta("support_depth")," max gap ",worst)
@@ -88,9 +79,9 @@ func run()->void:
   if kinds.size()!=3 or not kinds.has("rat") or not kinds.has("ram") or not kinds.has("cat_frantic") or hollow.get_node_or_null("DivinerOfferingBench")==null:
    printerr("HOLLOW missing authored animals or offering bench");quit(5);return
   var brew:MeshInstance3D=hollow.get_node("FittedCauldronBrew")
-  var pot:Node3D=hollow.get_node("Kit_cook_pot")
+  var pot:Node3D=hollow.get_node("Cauldron")
   var local:Vector3=pot.transform.affine_inverse()*brew.position
-  if local.y+brew.mesh.height*.5>=.525 or brew.mesh.top_radius>.24 or absf(local.x-.04)>.005:
+  if local.y+brew.mesh.height*.5>=brew.get_meta("rim_height") or brew.mesh.top_radius>.49 or Vector2(local.x,local.z).length()>.005:
    printerr("HOLLOW brew above rim or oversized ",local," ",brew.mesh.top_radius);quit(5);return
   print("HOLLOW fitted brew ",local," radius ",brew.mesh.top_radius," surface top ",local.y+brew.mesh.height*.5)
 
@@ -104,7 +95,10 @@ func run()->void:
     printerr("HOLLOW Tarot scenario could not set up genuine earned key");quit(6);return
    state.add_gold(6,slot)
  var other_pets:Array=pets.duplicate()
- var route:Array[Vector3]=[Vector3(-61,-17.6,-18),Vector3(-58,-16.2,-21),Vector3(-54,-14.2,-26),Vector3(-50,-12,-28.8),Vector3(-48.7,-12,-30.8),Vector3(-48.0,-12,-32.1)]
+ var falls_land=load("res://scripts/world/falls_land.gd")
+ var route:Array[Vector3]=[Vector3(83.6,27.2,-257.6)]
+ for q:Vector3 in falls_land.HUSH.slice(0,-2):route.append(q)      # (the last two are the far corner, past the way in)
+ route.append_array([Vector3(53.4,23.7,-288.0),Vector3(53.7,23.7,-290.0),Vector3(51.3,24.2,-291.05),Vector3(49.0,23.7,-292.0),Vector3(47.3,23.6,-293.6),Vector3(47.2,23.6,-295.9)])
  for n in pets.size():
   var p:CharacterBody3D=pets[n];var other:CharacterBody3D=other_pets[1-n]
   other.frozen=true;other.global_position=Vector3(0,3,0)
@@ -140,6 +134,6 @@ func run()->void:
     if state.tarot_progression.state(slot).phase!="found" or state.gold_for(slot)!=before_gold or state.tarot_progression.state(2 if slot==1 else 1)!=before_other:
      printerr("HOLLOW physical held Tarot handoff failed ",p.char_name," distance=",p.global_position.distance_to(med.global_position)," state=",state.tarot_progression.state(slot));quit(6);return
     print("HOLLOW PASS real held Tarot handoff via Pet input ",p.char_name," at ",p.global_position)
-  print("HOLLOW PASS ",p.char_name," walked Jade pass to Medusa and back")
+  print("HOLLOW PASS ",p.char_name," walked from the road to Medusa and back")
   p.forced={"move":Vector3.ZERO}
  game.queue_free();await process_frame;quit(0)

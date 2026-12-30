@@ -11,6 +11,7 @@ class_name Valley
 const STUMP_WOOD := preload("res://scripts/world/stump_wood.gd")
 const CANYON := preload("res://scripts/world/canyon_land.gd")
 const FALLS := preload("res://scripts/world/falls_land.gd")
+const OLD_HOLLOW := preload("res://scripts/world/old_hollow.gd")
 const JADE := preload("res://scripts/world/jade_valley.gd")        # the walled town on the valley's floor
 
 const Y := -32.0                     # well down below the town: you look out over it from the pass
@@ -103,7 +104,7 @@ static func shape(x: float, z: float, h: float) -> float:
 		h = lerpf(h, CAMP.y, 1.0 - smoothstep(CAMP_R, CAMP_R * 1.8, cd))
 	h = _sculpt_bog_east(x, z, _sculpt_bog_rim(x, z, h))
 	h = _sculpt_bog_wings(x, z, h)
-	h = HoneyBog.shape(x, z, GoatShrine.shape(x, z, MedusaHollow.shape(x, z, _sculpt_jade_headwall(x, z, h))))
+	h = HoneyBog.shape(x, z, GoatShrine.shape(x, z, OLD_HOLLOW.shape(x, z, _sculpt_jade_headwall(x, z, h))))
 	# Keep the portal bore dry and below its own floor. Rock wraps the north face,
 	# but the game still uses the same cave interior and the same dark passage.
 	var across := absf(x - MOUTH.x)
@@ -288,7 +289,7 @@ static func _sculpt_bog_wings(x: float, z: float, h: float) -> float:
 
 ## Inside the trail or the valley (no trees in the way).
 static func clear(x: float, z: float) -> bool:
-	if MedusaHollow.clear(x, z) or GoatShrine.clear(x, z) or JADE.LAND.covers(x, z):
+	if OLD_HOLLOW.clear(x, z) or GoatShrine.clear(x, z) or JADE.LAND.covers(x, z):
 		return true
 	if x > FLOOR[0] - 2.0 and x < FLOOR[2] + 2.0 and z > FLOOR[1] - 2.0 and z < FLOOR[3] + 2.0:
 		return true

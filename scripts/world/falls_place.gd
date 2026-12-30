@@ -56,13 +56,13 @@ static func ice() -> ShaderMaterial:
 
 ## The fall that froze, and the ice the running one's spray has put on the rock beside it.
 func _sculpted() -> void:
-	for name_ in ["still", "spray", "pillar"]:
+	for name_ in ["still", "spray", "pillar", "hollow"]:
 		var body := StaticBody3D.new(); body.name = "Ground_" + name_; body.add_to_group("land"); add_child(body); made[name_] = body
 		var c := CollisionShape3D.new(); c.shape = load(AT + name_ + "_solid.res"); body.add_child(c)
 		for light in [false, true]:
 			if FINE.lite and not light: continue
 			for q in load(AT + name_ + ("_light" if light else "") + ".res").get_meta("blocks"):
-				var m := MeshInstance3D.new(); m.mesh = q[0]; m.material_override = rock() if name_ == "pillar" else ice(); body.add_child(m)
+				var m := MeshInstance3D.new(); m.mesh = q[0]; m.material_override = rock() if name_ in ["pillar", "hollow"] else ice(); body.add_child(m)
 				if FINE.lite: continue
 				if light: m.visibility_range_begin = 75.0
 				else: m.visibility_range_end = 75.0

@@ -6,8 +6,8 @@ class_name ExplorationMap
 
 const SITES := [
 	{"id": "lantern_town", "title": "Lantern Town", "kind": "town", "at": Vector3(0, 0, 3), "r": 19.0, "h": 6.0, "uv": Vector2(0.520, 0.798), "links": ["west_pass", "ice_canyon", "east_terraces"]},
-	{"id": "west_pass", "title": "West Pass", "kind": "trail", "at": Vector3(-69, -25, -31), "r": 17.5, "h": 7.0, "uv": Vector2(0.348, 0.708), "links": ["jade_valley", "medusa_hollow"]},
-	{"id": "medusa_hollow", "title": "Medusa’s Hollow", "kind": "shrine", "at": Vector3(-50, -12, -33), "r": 7.2, "h": 4.5, "uv": Vector2(0.355, 0.826), "links": []},
+	{"id": "west_pass", "title": "West Pass", "kind": "trail", "at": Vector3(-69, -25, -31), "r": 17.5, "h": 7.0, "uv": Vector2(0.348, 0.708), "links": ["jade_valley"]},
+	{"id": "medusa_hollow", "title": "Medusa’s Hollow", "kind": "shrine", "at": Vector3(52, 23.6, -294), "r": 14.0, "h": 5.0, "uv": Vector2(0.628, 0.560), "links": []},
 	{"id": "jade_valley", "title": "Jade Valley", "kind": "town", "at": Vector3(-120, -31.5, -82), "r": 30.0, "h": 8.0, "uv": Vector2(0.647, 0.545), "links": ["honey_bog"]},
 	{"id": "honey_bog", "title": "Honey Bog", "kind": "bog", "at": Vector3(-177, -32, -90), "r": 33.0, "h": 8.0, "uv": Vector2(0.221, 0.838), "links": ["bee_cave"]},
 	{"id": "bee_cave", "title": "Bee Cave", "kind": "cave", "at": Vector3(-181, -30.02, -134.8), "r": 5.2, "h": 5.3, "uv": Vector2(0.078, 0.736), "links": []},
@@ -16,7 +16,7 @@ const SITES := [
 	{"id": "cloud_dock", "title": "Cloud Dock", "kind": "dock", "at": Vector3(55, 32, -58), "r": 19.0, "h": 8.0, "uv": Vector2(0.900, 0.609), "links": ["medusa_shrine"], "ferry_links": ["west_switchback_dock"]},
 	{"id": "medusa_shrine", "title": "Hidden Shrine", "kind": "shrine", "at": Vector3(100.9, 36.2, -54), "r": 5.3, "h": 3.8, "uv": Vector2(0.936, 0.547), "links": []},
 	{"id": "ice_canyon", "title": "Ice Canyon", "kind": "ice", "at": Vector3(0.6, 8.4, -84), "r": 19.0, "h": 5.0, "uv": Vector2(0.560, 0.463), "links": ["summit_camp"]},
-	{"id": "summit_camp", "title": "Two Falls Camp", "kind": "camp", "at": Vector3(0, 13, -182), "r": 29.0, "h": 8.0, "uv": Vector2(0.579, 0.608), "links": ["lantern_pass", "wind_bell"]},
+	{"id": "summit_camp", "title": "Two Falls Camp", "kind": "camp", "at": Vector3(0, 13, -182), "r": 29.0, "h": 8.0, "uv": Vector2(0.579, 0.608), "links": ["lantern_pass", "wind_bell", "medusa_hollow"]},
 	{"id": "lantern_pass", "title": "Lantern Pass", "kind": "town", "at": Vector3(-82, 69, -418), "r": 30.0, "h": 12.0, "uv": Vector2(0.435, 0.449), "links": ["frost_spires","west_switchback_dock"]},
 	{"id": "west_switchback_dock", "title": "West Switchback Harbor", "kind": "dock", "at": Vector3(-198,84,-500), "r": 15.0, "h": 5.0, "uv": Vector2(0.280,0.421), "links": ["lantern_pass"], "ferry_links": ["gloom_wharf"]},
 	{"id": "wind_bell", "title": "Wind-Bell Fortress", "kind": "town", "at": Vector3(-72, 79, -486), "r": 13.0, "h": 5.5, "uv": Vector2(0.719, 0.309), "links": []},

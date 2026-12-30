@@ -4,6 +4,7 @@ extends RefCounted
 ## The fall watchers: two of them on a bench over the gorge, who've been waiting eleven years for the frozen fall to do something. Anything else that goes over the edge gets counted.
 ## The expedition: about to leave for the summit. Every so often it does. It gets six metres.
 ## The two forts: at war, and glad of anything that walks in between.
+## The third in line: behind the running fall, at Medusa's, waiting behind two who aren't going to move.
 
 const LAND := preload("res://scripts/world/falls_land.gd")
 const CAMP := preload("res://scripts/world/falls_camp.gd")
@@ -33,6 +34,8 @@ static func build(folk, place: Node3D) -> Array:
 		var f: Array = CAMP.FORTS[i]; var at: Vector3 = f[0] + Basis(Vector3.UP, deg_to_rad(f[1])) * Vector3(0.1, 0.02, 0.35)
 		var k = _add(folk, Gunner.new(), ["Left Fort", "Right Fort"][i], ["ratkid", "chick"][i], [0.66, 0.60][i], at, ["rat", "chick"][i], [1.32, 1.18][i], D.call(f[1]), [["Password! ...It's 'password'. Don't tell the other fort.", "This is OUR hill! It's flat, but it's ours!", "We've been winning since breakfast."], ["Name, rank and favourite pudding!", "You can't stand there, that's Nobody's Land. Nobody gets cross.", "I left Cheeks's camp for this. The hours are better."]][i])
 		k.other = CAMP.FORTS[1 - i][0]; all.append(k)
+	# and at Medusa's, behind the water
+	var HOL = load("res://scripts/medusa_hollow.gd"); var q3 = _add(folk, Queuer.new(), "The Third in Line", "badger", 1.02, HOL.QUEUE[2], "gomez", 0.98, PI, ["There's a queue, you know. You're looking at it.", "Slow today, isn't it.", "I said good morning to him. Not a word. Manners.", "Lovely quiet queue, this. Nobody pushes.", "I've only come for a bit of drizzle.", "He's been next since Tuesday. I don't like to say anything."]); all.append(q3)
 	if place.made.has("Chimes"): place.made.Chimes.tune.connect(func(who: Node3D) -> void: if who: count.pay(who, 2, "tune"); load(ANIME).emote(who, "sparkle", 1.4))
 	return all
 
@@ -109,6 +112,24 @@ class Count extends Node3D:
 		var game := get_node_or_null("/root/Game"); var slot: int = game.wallet_owner(p) if game else 0; var day := int(Time.get_ticks_msec() / 420000); var key := "%s %d" % [what, slot]
 		if slot < 1 or paid.get(key, -1) == day: return
 		paid[key] = day; game.add_gold(much, slot)
+
+
+## Third, behind two who aren't going anywhere. Hasn't noticed. Has noticed you, though.
+class Queuer extends "res://scripts/mountain_locals.gd".Resident:
+	const PUSHED := ["There is a QUEUE!", "Excuse me. EXCUSE me. We're all waiting.", "Oh, just walk up, why don't you.", "He's before you. And he's before you. And I'M before you."]
+	const SERVED := ["...He only got here!", "That's my drizzle! That was going to be my drizzle!", "Unbelievable. Is nobody else going to say anything?", "I shall be writing a letter."]
+	var casts := -1; var pushed := 0; var grumbles := 0; var _quiet := 0.0
+
+	func _think(dt: float) -> Vector3:
+		_quiet = maxf(_quiet - dt, 0.0); var med = folk.by_name.get("Medusa") if folk else null
+		if is_instance_valid(med):
+			var n: int = med.extra.get("casts", 0)
+			if casts < 0: casts = n
+			if n > casts and not speech.speaking(): casts = n; grumbles += 1; _quiet = 9.0; say(SERVED[grumbles % SERVED.size()]); load(ANIME).emote(self, "anger", 1.6)      # (if he's in the middle of something, he'll finish that first)
+			if _quiet <= 0.0 and not speech.speaking():
+				for p in folk.pets():
+					if p.global_position.distance_to(med.global_position) < 3.5: _quiet = 24.0; say(PUSHED[pushed % PUSHED.size()]); pushed += 1; load(ANIME).emote(self, "sweat", 1.2); break
+		return super(dt)
 
 
 # ------------------------------------------------------------------------------------------- the expedition

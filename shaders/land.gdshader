@@ -52,7 +52,7 @@ void fragment() {
 	vec3 n = normalize(lay); vec3 face = normalize(cross(py, px)); face *= sign(dot(face, n)); float steep = 1.0 - n.y;
 	float big = vn(at.xz * 0.035 + at.y * 0.02), some = vn(at.xz * 0.21 + 3.7), small = vn(at.xz * 1.15 - 8.1), tear = vn(at.xz * 0.33 + 11.3) * 0.7 + small * 0.3, crumb = far < 0.05 ? vn(at.xz * 6.3 + at.y * 3.1) * 0.6 + vn(at.zx * 15.0 - at.y * 7.0) * 0.4 : 0.5;      // (crumb: for ragged edges, close to)
 	float lush_ = lush, snowy_ = snowy; vec3 stone_ = stone.rgb;
-	if (climate > 0.5) { float c = chill(at + vec3(0.0, (some - 0.5) * 5.0, 0.0)); lush_ = mix(0.92, 0.24, c); snowy_ = mix(0.0, 0.72, smoothstep(0.25, 0.95, c)); stone_ = mix(vec3(0.99, 1.00, 0.97), vec3(0.92, 0.97, 1.05), c); }
+	if (climate > 0.5) { float c = chill(at + vec3(0.0, (some - 0.5) * 5.0, 0.0)) * (1.0 - smoothstep(0.45, 0.80, -more.y)); lush_ = mix(0.92, 0.24, c); snowy_ = mix(0.0, 0.72, smoothstep(0.25, 0.95, c)); stone_ = mix(vec3(0.99, 1.00, 0.97), vec3(0.92, 0.97, 1.05), c); }
 	float road = COLOR.r, wet = COLOR.g, snow = COLOR.b, green = COLOR.a, mud = more.x, scree = max(more.y, 0.0), ash = UV.x, field = UV.y; vec4 t; vec4 way; vec3 tilt = vec3(0.0);
 
 	// Footprints.

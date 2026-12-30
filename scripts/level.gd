@@ -202,7 +202,7 @@ func _build_valley(streamed:Dictionary) -> void:
 
 func _build_hollow() -> void:
 	preload("res://scripts/after_build.gd").do(preload("res://scripts/two_spoons_station.gd").install.bind(self,terrain))
-	hollow = MedusaHollow.new().build(terrain)                          # Medusa's own nook, off the pass
+	hollow = MedusaHollow.new().build(terrain)                          # Medusa's, behind the running fall
 	add_child(hollow)
 
 

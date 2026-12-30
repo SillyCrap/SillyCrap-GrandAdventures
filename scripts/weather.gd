@@ -78,6 +78,12 @@ static func underground(at: Vector3) -> bool:
 	return false
 
 
+## How dark it is down there: 1 in the mine, less in a cave that has daylight coming in from somewhere (the land says so: "gloom").
+static func gloom(at: Vector3) -> float:
+	for n in caves: if n.get_meta("land").under(n.to_local(at)): return n.get_meta("land").order.get("gloom", 1.0)
+	return 1.0
+
+
 func cover_at(at: Vector3) -> float:
 	if underground(at):
 		return 1.0

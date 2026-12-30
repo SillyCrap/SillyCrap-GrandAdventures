@@ -8,6 +8,7 @@ class_name Paths
 ## blend into the high slopes, so grading, planting and path paint can share it.
 ## Preserve segment order at bends where two projections are equally close.
 const CELL := 24.0
+const OLD_HOLLOW := preload("res://scripts/world/old_hollow.gd")
 const EMPTY: Array = []
 static var _upper := {}
 static var _valley := {}
@@ -48,7 +49,7 @@ static func weight(x: float, z: float) -> float:
 	var key := _cell(p)
 	if _valley.is_empty():
 		_valley = _index(Valley.public_trail(), Valley.TRAIL_W * 0.7 + 2.0, true)
-		_hollow = _index(MedusaHollow.PATH, MedusaHollow.PATH_W * 0.7 + 2.0, false)
+		_hollow = _index(OLD_HOLLOW.PATH, OLD_HOLLOW.PATH_W * 0.7 + 2.0, false)
 	var w := 0.0
 	var near := upper_segments(p)
 	if not near.is_empty():
@@ -56,7 +57,7 @@ static func weight(x: float, z: float) -> float:
 	if _valley.has(key):
 		w = maxf(w, _along(p, Valley.public_trail(), _valley[key], Valley.TRAIL_W * 0.7, 1.0, true))
 	if _hollow.has(key):
-		w = maxf(w, _along(p, MedusaHollow.PATH, _hollow[key], MedusaHollow.PATH_W * 0.7, 0.45, false))
+		w = maxf(w, _along(p, OLD_HOLLOW.PATH, _hollow[key], OLD_HOLLOW.PATH_W * 0.7, 0.45, false))
 	var hidden := MedusaShrine.trail_at(p).x
 	return maxf(w, 0.47 * (1.0 - smoothstep(0.62, 2.0, hidden)))
 

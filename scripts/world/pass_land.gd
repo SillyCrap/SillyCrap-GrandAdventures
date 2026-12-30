@@ -1,7 +1,7 @@
 extends RefCounted
 ## The pass between Lantern Town and Jade Valley: where the snow stops (docs/west-pass.md). The road leaves the West Gate over open snow, goes by Dusty's camp,
 ## and from there it's down a ravine with a brook beside it: packed snow at the top, thaw and mud halfway, grass and ferns at the bottom, and Jade Valley's towers
-## straight ahead all the way. A little path slips off it through the rock to the hollow with the old hut (medusa_hollow.gd). How much of what lies where isn't
+## straight ahead all the way. A little path slips off it through the rock to the hollow with the old hut (old_hollow.gd). How much of what lies where isn't
 ## said here: that's the weather's (scripts/land/climate.gd). Set into the old land like the towns (terrain.gd, SET_IN); it comes to meet both its neighbours.
 
 const BOX := Rect2(-84, -55, 68, 71)
@@ -14,7 +14,7 @@ const ROAD := [Vector3(-20.6, -0.52, 1.8), Vector3(-25.0, -1.3, 0.6), Vector3(-3
 ## The brook: out of the snow opposite the camp, down the left of the road and away into Jade Valley's river (jade_land.gd, BROOK).
 const BROOK := [Vector2(-46.6, 3.4), Vector2(-50.4, 0.4), Vector2(-56.0, -2.2), Vector2(-61.4, -7.6), Vector2(-66.4, -14.6), Vector2(-69.4, -21.8), Vector2(-72.4, -28.0), Vector2(-76.2, -32.8), Vector2(-80.4, -35.0), Vector2(-84.0, -36.6)]
 const CAMP := Vector3(-44.0, -7.6, -13.5)            # Dusty the Wanderer's (valley.gd, CAMP)
-const HOLLOW := Vector3(-50.0, -12.0, -33.0)         # and the old hut's (medusa_hollow.gd, CENTER, PATH)
+const HOLLOW := Vector3(-50.0, -12.0, -33.0)         # and the old hut's (old_hollow.gd, CENTER, PATH)
 const HOLLOW_PATH := [Vector3(-58.6, -17.5, -18.7), Vector3(-56.6, -16.1, -22.2), Vector3(-54.0, -14.2, -26.0), Vector3(-50.6, -12.0, -29.4)]           # (it begins at the edge of the road, not in it)
 const CREATURES := [Rect2(-59.4, -15.2, 18.6, 13.4)]                # no steps on the road here: the snow creatures come up out of the ground (lowland_snow_road.gd)
 const TURNOUT := Vector3(-78.75, -30.22, -41.4)       # the tea fire beside the road at the bottom (upper_route_checkpoints.gd)

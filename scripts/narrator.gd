@@ -508,7 +508,7 @@ func _watch(dt: float) -> void:
 		if FARM.BOX.has_point(Vector2(at.x, at.z)) and at.x > 48.0 and at.z > -4.0:
 			if at.y > 19.0: _scenery("terraces_top", p)
 			elif at.y > 4.5: _scenery("farm", p)
-		if Vector2(at.x - MedusaHollow.CENTER.x, at.z - MedusaHollow.CENTER.z).length() < 9.0 and absf(at.y - MedusaHollow.CENTER.y) < 4.0: _scenery("shrine", p)
+		if Vector2(at.x - MedusaHollow.CENTER.x, at.z - MedusaHollow.CENTER.z).length() < 14.0 and absf(at.y - MedusaHollow.CENTER.y) < 4.0: _scenery("shrine", p)
 		if at.y > Ridge.PEAK[4] - 1.0 and at.x > Ridge.PEAK[0] and at.x < Ridge.PEAK[2] and at.z > Ridge.PEAK[1] \
 				and at.z < Ridge.PEAK[3]: _scenery("cloud_dock", p)
 		if at.x > 184.0 and at.x < 340.0 and at.z > -100.0 and at.z < -20.0 and at.y > 30.0 and at.y < 60.0: _scenery("sky_harbour", p)

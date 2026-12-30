@@ -22,11 +22,11 @@ A new place in the lower world: `"climate": true`, and leave `snow` and `green` 
 ## The pass
 
 - `scripts/world/pass_land.gd`: the ground, set into the world like the towns (terrain.gd, SET_IN), planned in about three seconds. It comes to meet Lantern Town and Jade Valley; the lower slopes come to meet it.
-- `scripts/world/pass_place.gd`: what stands on it. The lantern posts are `west_pass_guides.gd`'s, the camp `dressing.gd`'s, the hut in the hollow `medusa_hollow.gd`'s, the snow creatures `lowland_snow_road.gd`'s.
+- `scripts/world/pass_place.gd`: what stands on it. The lantern posts are `west_pass_guides.gd`'s, the camp `dressing.gd`'s, the boarded-up hut in the hollow `old_hollow.gd`'s, the snow creatures `lowland_snow_road.gd`'s.
 - The road is a real one now, worn into the ground, with old stone steps where it's steep. (Before, a strip of gravel was laid over the snow: `worn_path.gd`, taken out with its test.)
   `valley.gd` has the same line for whoever asks where it goes (`WEST_ENTRY`, `TRAIL`, `public_trail()`): change both together. Two stretches have to stay where they are, for the snow creatures: (-42, -3.5) to (-53, -8) to (-61, -18).
 - A brook starts in the snow opposite the camp, runs down the left of the road and into Jade Valley's river (`jade_land.gd`, BROOK).
-- The camp has rock behind it. The way to the old hut goes off through a gap in the rock, and you don't see the hut from the road.
+- The camp has rock behind it. The way to the old hut goes off through a gap in the rock, and you don't see the hut from the road. It was Medusa's; she's moved ([where](medusa-hollow-art.md)) and left a note.
 - The goat shrine's old rock pillar north of the camp is gone (the shrine is up on the high mountain now).
 - No region cache for it yet (`scripts/land/cache/`): it's planned as the game starts, like any land without one.
 
