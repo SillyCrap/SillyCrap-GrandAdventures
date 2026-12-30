@@ -29,11 +29,13 @@ func run() -> void:
 			print("Seller count ",who," ",actors)
 			quit(2)
 			return
+	for id in g.story.checkpoint_bear.required_ids(): g.story.checkpoint_bear.receipts[id] = true      # (the Bear'd drop in at Gomez's fire)
 	var lanes := [
 		[Vector2(-1,-27.4),Vector2(-4.24,-30.6),Vector2(-4.24,-34.4),
-			Vector2(-4.24,-37.9),Vector2(-2,-39),Vector2(2.6,-40.2)],
-		[Vector2(-80,-403.35),Vector2(-86.2,-403.1),Vector2(-86.2,-405.2),
-			Vector2(-86.2,-407.93),Vector2(-85.2,-407.93),Vector2(-85.2,-404.55)]
+			Vector2(-4.24,-37.6)],                                                   # (further on it's the Ice Canyon's wall now)
+		# (outside Lantern Pass's East Gate now: from the road, into the porch and along it)
+		[Vector2(-66,-566.25),Vector2(-68,-566.4),Vector2(-72.2,-567),
+			Vector2(-72.2,-568.1),Vector2(-72.2,-570.8),Vector2(-72.2,-567)]
 	]
 	for id in [1,2]:
 		var pet: CharacterBody3D = g.player(id).pet
@@ -42,8 +44,7 @@ func run() -> void:
 		other.frozen = true
 		for k in 2:
 			var route: Array = lanes[k].duplicate()
-			var base := 2.4 if k == 0 else 69.
-			var spawn := Vector3(route[0].x,base+.09,route[0].y)
+			var spawn := Vector3(route[0].x,g.level.drawn_ground_y(route[0].x,route[0].y)+.12,route[0].y)
 			pet.frozen = false
 			pet.forced = {"move":Vector3.ZERO}
 			pet.revive(spawn)
@@ -51,12 +52,13 @@ func run() -> void:
 			pet.velocity = Vector3.ZERO
 			for j in 8:
 				await physics_frame
+			if k == 0: print("walking")
 			var before = granny.swing
 			var back := route.duplicate()
 			back.reverse()
 			for target: Vector2 in route+back:
-				if not await walk(pet,target,base):
-					print("Failed ",pet.char_name," at ",pet.global_position," toward ",target)
+				if not await walk(pet,target):
+					print("Failed ",pet.char_name," at ",pet.global_position," toward ",target," ",pet.anim if "anim" in pet else ""," ",range(pet.get_slide_collision_count()).map(func(i): return pet.get_slide_collision(i).get_collider().get_path()), " dozing ",pet.dozing," pancake ",pet.pancake)
 					quit(3)
 					return
 			if k == 0 and granny.swing == before:
@@ -69,10 +71,11 @@ func run() -> void:
 	quit()
 
 
-func walk(pet: CharacterBody3D, target: Vector2, base: float) -> bool:
+func walk(pet: CharacterBody3D, target: Vector2) -> bool:
 	for frame in 260:
 		await physics_frame
-		if absf(pet.global_position.y-base) > .38:
+		var at := pet.global_position                         # (on the ground that's there, or on the porch's boards: not up on anything, not under it)
+		if absf(at.y-current_scene.level.drawn_ground_y(at.x,at.z)) > .7:
 			return false
 		var delta := Vector3(target.x-pet.global_position.x,0,target.y-pet.global_position.z)
 		if delta.length() < .27:

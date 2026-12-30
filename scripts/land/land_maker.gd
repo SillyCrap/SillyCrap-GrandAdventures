@@ -49,8 +49,9 @@ static func scattered() -> Array: return load("res://scripts/land/dress.gd").nam
 
 static func _start() -> void:
 	if not _features.is_empty(): return
-	var water = load("res://scripts/land/features/water.gd"); var road = load("res://scripts/land/features/road.gd"); var cave = load("res://scripts/land/features/cave.gd"); var work = load("res://scripts/land/features/ground_work.gd")
+	var water = load("res://scripts/land/features/water.gd"); var road = load("res://scripts/land/features/road.gd"); var cave = load("res://scripts/land/features/cave.gd"); var work = load("res://scripts/land/features/ground_work.gd"); var streets = load("res://scripts/land/features/streets.gd")
 	_features = {"hill": [work.hill, 0], "terraces": [work.terraces, 5], "fields": [work.fields, 6], "gorge": [work.gorge, 10], "lake": [water.lake, 12], "river": [water.river, 20], "flat": [work.flat, 30], "road": [road.road, 40], "cave": [cave.cave, 50]}
+	_features.merge(streets.features())
 
 
 static func make(order := {}) -> Node3D:

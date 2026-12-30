@@ -45,6 +45,7 @@ const TRAIL_BENDS := {
 	"ice_canyon|lantern_town": [Vector2(.512,.706), Vector2(.522,.566), Vector2(.536,.501)],
 	"east_terraces|lantern_town": [Vector2(.704,.72), Vector2(.604,.725), Vector2(.560,.767)],
 	"ice_canyon|summit_camp": [Vector2(.572,.501), Vector2(.606,.553), Vector2(.597,.582)],
+	"lantern_pass|wind_bell": [Vector2(.520,.405), Vector2(.600,.335), Vector2(.672,.300)],
 	"lantern_pass|summit_camp": [Vector2(.457,.492), Vector2(.489,.548), Vector2(.539,.578)],
 	"east_terraces|glacier_overlook": [Vector2(.777,.575), Vector2(.828,.556), Vector2(.876,.505)],
 	"cloud_dock|east_terraces": [Vector2(.857,.661), Vector2(.801,.683)],

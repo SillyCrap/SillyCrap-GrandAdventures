@@ -1,5 +1,7 @@
 # Mountain of Knives — second scoped native candidate
 
+> **History (December 30):** the owner wants the gates spread out across the world, so this one stands in the hollow behind Frostbite now: gate origin (-106, 165.80, -922), facing west. See [hidden-gates.md](hidden-gates.md). What follows is about its first place.
+
 **No campaign registry, world placement, vegetation changes or activation.** This is a distinct later-route, dramatically elevated side ledge on the narrow western rock corridor between the Pit Coliseum and Mansion's existing secondary approach, not either named destination. It is ~97m from the first Hall of Mirrors candidate, on the opposite (southward) side of the regular road; the first Hall route heads northeast. This is source-native terrain/shape evidence, not assembled Main gameplay/visual proof.
 
 | Datum | Measured result |

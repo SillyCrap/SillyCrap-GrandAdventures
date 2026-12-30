@@ -36,6 +36,7 @@ static func exposure(at: Vector3) -> float:
 		open = maxf(open, _dock_exposure(at,Vector3(311,41,-45),20.0,52.0))
 	elif at.z > -710.0:
 		open = maxf(open, _dock_exposure(at,Vector3(-204,84,-500),16.0,46.0))
+		open = maxf(open, _dock_exposure(at,Vector3(-100,116,-522),14.0,30.0))      # Wind-Bell Fortress, on its crag
 	else:
 		open = maxf(open, _dock_exposure(at,Vector3(-217,172.43,-882),19.0,47.0))
 		open = maxf(open, _dock_exposure(at,Vector3(-203,225,-861.75),20.0,50.0))
@@ -82,7 +83,13 @@ func _step(dt: float) -> void:
 
 ## The wind at a place (a little stronger and weaker from place to place).
 func at(pos: Vector3) -> Vector3:
-	return current * local_exposure(pos,t) * (1.0 + 0.35 * noise.get_noise_3d(pos.x, pos.z, t * 3.0)) * lerpf(1.0, 0.035, 1.0 if indoors(pos) else shelter_at(pos))
+	var w := current * local_exposure(pos,t) * (1.0 + 0.35 * noise.get_noise_3d(pos.x, pos.z, t * 3.0)) * lerpf(1.0, 0.035, 1.0 if indoors(pos) else shelter_at(pos))
+	for d in draughts: if is_instance_valid(d): w += d.draught(pos)
+	return w
+
+
+## What sucks or blows by itself: whatever's in here has draught(pos) -> Vector3 (a hidden gate: scripts/dungeons/portal_pull.gd).
+var draughts: Array = []
 
 
 ## Houses you can walk into: whatever's in here has indoors(pos) -> bool. No wind or snow in there. (Not the same as shelter_at(), which is

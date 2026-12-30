@@ -215,7 +215,7 @@ const PIECES := {
 		"incense": [4.0, "temple", "pagoda"], "drum": [2.0, "temple", "gatehouse"], "seaweed_rack": [4.0, "dock", "stilt"]},
 	"guard": {"lions": [1.5, "temple", "gatehouse", "pagoda"], "goats": [3.0, "temple", "gatehouse", "pagoda"], "drum_stones": [1.0, "house", "teahouse"]},
 	"bridge": {"covered": [2.0], "arched": [2.0], "rope": [1.0], "plank": [0.0]},
-	"strung": {"lanterns": [4.0], "flags": [2.0], "prayer_flags": [2.0, "temple", "house", "teahouse", "stilt"], "cloths": [1.0, "workshop", "house", "shop"], "ropes": [2.0], "washing": [0.6, "house"]},
+	"strung": {"lanterns": [4.0], "flags": [2.0], "prayer_flags": [2.0, "temple", "house", "teahouse", "stilt"], "cloths": [1.0, "workshop", "house", "shop"], "ropes": [2.0], "washing": [0.6, "house"], "bells": [0.0]},
 	"room": {"low_table": [3.0], "nest": [2.0, "house", "stilt", "roundhouse", "pagoda"], "stove": [2.0], "casks": [1.5], "trunks": [1.5], "scroll": [0.0]},
 	"drape": {"blanket": [2.0], "banner": [2.0], "rope_coil": [1.0]},
 	"fence": {"bamboo": [3.0, "house", "teahouse", "shop"], "woven": [2.0, "house", "roundhouse", "workshop", "stilt"], "rails": [2.0, "workshop", "house", "roundhouse", "stilt"], "drystone": [2.0, "house", "roundhouse", "workshop"],
@@ -1914,6 +1914,18 @@ static func _strung_lanterns(s, size: Vector3, r, look) -> void:
 		var u := (i + 0.5) / n; var p: Vector3 = at.call(u); _give(s, p, u, 0.4); var b: float = r.randf_range(0.5, 0.72) if i % 3 else r.randf_range(0.75, 0.95)
 		s.at = was * Transform3D(Basis.from_scale(Vector3.ONE * b), p)
 		s.loosen("lantern"); _hanging_round_lantern(s, Vector3.ONE, r, look.merged({"lantern": "red_lantern" if (i + r.randi() % 2) % 3 else "lantern"}, true)); s.fixed()
+	s.at = was
+
+
+## Bells, big and small, and now and then a cow's. (Only where somebody asks for them: wind_bell.gd.)
+static func _strung_bells(s, size: Vector3, r, look) -> void:
+	var at := _line(s, size, 0.013); var n := maxi(2, int(size.x / (1.5 if s.low else 0.72))); var was: Transform3D = s.at
+	for i in n:
+		var u := (i + 0.5) / n; var p: Vector3 = at.call(u); _give(s, p, u, 0.5); var b: float = r.randf_range(0.85, 1.25) if i % 4 else r.randf_range(1.6, 2.0); s.at = was * Transform3D(Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3.ONE * b), p); s.loosen("wood", {"rings": "bell"})
+		if i % 5 == 2:                                        # (somebody's grandmother's)
+			s.box(Vector3(0.02, 0.10, 0.02), Vector3(0, -0.05, 0), "rope"); s.turned(PackedVector2Array([Vector2(0.095, 0.0), Vector2(0.104, 0.012), Vector2(0.066, 0.17), Vector2(0.045, 0.20), Vector2(0, 0.205)]), Vector3(0, -0.30, 0), "bronze", 5 if s.low else 8); s.box(Vector3(0.014, 0.10, 0.014), Vector3(0, -0.32, 0), "dark")
+		else: _hanging_bell(s, Vector3.ONE, r, look)
+		s.fixed()
 	s.at = was
 
 

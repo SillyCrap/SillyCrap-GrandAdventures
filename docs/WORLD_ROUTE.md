@@ -31,7 +31,7 @@ fun at each stop. `x, z, height` are targets, to be moved if the ground says so.
 | 6 | **[Two Falls Camp](two-falls-camp.md)** | 0, -180, 13 to 109, -280, 32 | The river's cut the mountain in two here, all but one rock; one fall runs, the other froze | Cross in three goes: a trestle, round the rock on its ledge, a covered bridge. (The big stone market bridge is at High Lake and stays there: [review](XIANHE_BRIDGE_LOCATION_REVIEW.md)) |
 | 7 | **[Three Lantern City](three-lantern-city.md)** | 105, -400, 52 | The brewers' city, up the mountain in terraces. The Honey Brew quarter is its night market | Roofs, rope bridges, bar fights, Boots and Pants |
 | 8 | **Monk Forest** | -85, -470, 76 | Quiet, above the noise: old trees, stone Buddhas, stairs, an arched bridge | The calm before the climb; Stiffles' shrine |
-| 9 | **Lantern Pass** | -130, -590, 92 | The saddle between the two mountains; the last inn before the cold | Floating lanterns, the West Switchback dolphin |
+| 9 | **[Lantern Pass](lantern-pass.md)** | -132, -538, 92 to -60, -567, 101 | The saddle between the two mountains; the last inn before the cold | Floating lanterns, the West Switchback dolphin |
 | 10 | **The Spires** | 70, -680, 108 | Penguin town on both walls of the gorges | Fly the gap or take the ropes |
 | 11 | **Frostbite Monastery** | -60, -905, 182 | The highest place anybody lives, in the blizzard | The bell. The road on to the peak lies under an avalanche, so the monks point you to the mine |
 | 12 | **Jadeite Mine** | -190, -955, 160 | Straight through the mountain | Walk in, no loading screen: stinky bees, carts, the Golden Honey Chasm. The railway's main station |
@@ -47,7 +47,7 @@ fun at each stop. `x, z, height` are targets, to be moved if the ground says so.
 | [Medusa's Hollow](medusa-hollow-art.md) | a ledge behind the running fall at Two Falls Camp | You only find it by being nosy. She sends you to the mansion, wakes the first tarot card, then names a town to try it in |
 | Pirate Cat Docks | under the city's back wall | Smugglers want a city and a cliff |
 | Cheeks's camp | above the city | Nobody else would put up with the noise |
-| Wind-Bell Fortress | a crag of its own over the Monk Forest | It guards the pass, so it should look down on it. Today it stands in the monks' garden |
+| [Wind-Bell Fortress](lantern-pass.md) | inside Lantern Pass's West Gate, up round a crag of its own over the Monk Forest | It guards the pass, so it looks down on it |
 | Honey Coliseum | from Lantern Pass, and by a tunnel from the mine | A worked-out jadeite pit: hence the green crystals and the honey running in |
 | Alf's farm | past the Spires | A sunny shelf |
 | Rider-Waite mansion | the bare shoulder before Frostbite | It fell out of another dimension: broken ground, jade in the cracks, the bubble over it. Nothing grows near |

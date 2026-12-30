@@ -1,5 +1,8 @@
 # Wind-Bell cow-folk and hoofway
 
+> **Moved, Dec 30.** The ten of them, with their names, jobs, looks and what they say, live in the new fort on its own crag now: `scripts/world/saddle_folk.gd` (`COWS`), [Lantern Pass and Wind-Bell](lantern-pass.md), checked by
+> `tests/lantern_pass_qa.gd -- part=folk`. Below: how they were made, and the old fort's hoofway.
+
 Wind-Bell Fortress is a cow-folk settlement. Its four original local names and
 dialogue are retained, with six additional villagers (millers, dairy/feed
 farmers, a terrace gardener, traders and a porter). They use Carl's actual
@@ -30,7 +33,7 @@ actual eight raised shelf footings, actual fortress collision and the original s
 lane/shoulder probes found no foundation or headroom obstructions (including
 two parallel walking lanes around the courtyard brazier), with
 minimum floor normal Y of 0.843. The production Main QA
-(`tests/windbell_cow_folk_qa.gd`) checks species rig, unique names and finishes,
+(on the new crag it's `tests/lantern_pass_qa.gd -- part=folk` and `part=more`) checks species rig, unique names and finishes,
 grounded NPC rounds, independent two-player movement to the mill courtyard and
 back, and the original windmill and bell sensor.
 

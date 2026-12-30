@@ -10,6 +10,8 @@ const CAULDRON_RETURN:=Vector3(-7.15,7.11219120025635,-50.)
 const CAULDRON_THRESHOLD_Y:=.38250494003295898
 const DRAGON_SHELL:=preload("res://scripts/dungeons/dragon_highlake_recess.gd")
 const WEAVER_SHELL:=preload("res://scripts/dungeons/weaver_summit_recess.gd")
+const KNIVES_TRAIL:=[Vector3(-111.4,165.5,-920.5),Vector3(-112.0,165.6,-917.5),Vector3(-108.5,166.1,-914.5),Vector3(-102,167.6,-911.5),Vector3(-96,169.9,-910),Vector3(-88,172.9,-910),Vector3(-80,175.6,-910),Vector3(-72,179.2,-912)]      # (out of the hollow, up towards the saddle)
+const GATE_STONE:=preload("res://scripts/dungeons/gate_stone.gd")
 const SMOKE:=preload("res://scripts/dungeons/hidden_gate_smoke_trail.gd")
 const PORTAL:=preload("res://scripts/dungeons/shadow_portal.gd")
 # Dedicated chamber masks must not overlap existing world or per-seat
@@ -172,7 +174,7 @@ func _mount_weaver(row:Dictionary,replica:bool=false)->void:
 	# Exact final native original source geometry, visible stone support,
 	# actual compact gate + source lower courses, no invented step.
 	if not surface.build(row.surface_world_transform.origin,Vector3(.487499,.913019,2.024994),PI,Vector2(1.55,1.45),.865312652587892,Vector3.ZERO,0.):surface.queue_free();return
-	surface.name="WeaverSummitHiddenGate";gates[WEAVER]=surface
+	surface.name="WeaverSummitHiddenGate";gates[WEAVER]=surface;GATE_STONE.dress(surface)
 	if replica:surface.hide()
 	var gate:Marker3D=surface.threshold;var ret:Marker3D=surface.return_pad
 	if not replica:
@@ -227,7 +229,7 @@ func _mount_dragon(row:Dictionary,replica:bool=false)->void:
 		_attempted_near.erase(DRAGON);return
 	var surface=DRAGON_SHELL.new();add_child(surface)
 	if not surface.build(row.surface_world_transform.origin,Vector3(0.,.4913,2.4),PI,Vector2(1.60,1.45),.95057,Vector3.ZERO,0.):surface.queue_free();return
-	surface.name="DragonHighLakeHiddenGate";gates[DRAGON]=surface
+	surface.name="DragonHighLakeHiddenGate";gates[DRAGON]=surface;GATE_STONE.dress(surface)
 	if replica:surface.hide()
 	var gate:Marker3D=surface.threshold;var ret:Marker3D=surface.return_pad
 	if not replica:
@@ -297,6 +299,7 @@ func mount_surveys(id:String=HALL,replica:bool=false)->void:
 	if id==CAULDRON:art.scale=Vector3.ONE*.75
 	for geo:MeshInstance3D in art.find_children("*","MeshInstance3D",true,false):
 		if geo.mesh!=null:geo.create_trimesh_collision()
+	GATE_STONE.dress(art)
 	var gate:=Marker3D.new();gate.name="Threshold";surface.add_child(gate);gate.position=Vector3(0,CAULDRON_THRESHOLD_Y if id==CAULDRON else .51000232,0)
 	var ret:=Marker3D.new();ret.name="ReturnPad";surface.add_child(ret)
 	var first_height:float=89.48-row.surface_world_transform.origin.y if id==HALL else .20
@@ -333,7 +336,7 @@ func mount_surveys(id:String=HALL,replica:bool=false)->void:
 	var smoke:=SMOKE.new();surface.add_child(smoke)
 	smoke.global_position=gate.global_position
 	var anchors:=PackedVector3Array([Vector3.ZERO])
-	var trail:Array=[Vector3(-66.5,90.81938,-533),Vector3(-74.5,92.12237,-534.5),Vector3(-80,99.85672,-545),Vector3(-87,101.16890,-552),Vector3(-91.5,98.08168,-556.5)] if id==HALL else [Vector3(-101.5,111.9718,-620.5),Vector3(-98,112.3316,-621),Vector3(-95.5,112.8788,-618.5),Vector3(-95,112.99376373,-617.5),Vector3(-90.5,114.30313568,-607),Vector3(-89.5,109.18313293,-596),Vector3(-89.5,104.10143738,-584),Vector3(-94.5,99.13000183,-572.5),Vector3(-89.5,97.26160889,-565)]
+	var trail:Array=[Vector3(-66.5,90.81938,-533),Vector3(-74.5,92.168,-534.5),Vector3(-76.4,94.211,-537.4),Vector3(-78.6,97.911,-543),Vector3(-80.2,99.908,-547.6),Vector3(-82.4,99.043,-552.8)] if id==HALL else KNIVES_TRAIL
 	if id==CAULDRON:
 		# Native corridor points (not guessed terrain or a shortcut). A
 		# little faint smoke just inside the actual naturally hidden cavern.
@@ -353,13 +356,8 @@ func mount_surveys(id:String=HALL,replica:bool=false)->void:
 func _stone_step(surface:Node3D,top:Vector3,size:Vector3)->void:
 	var body:=StaticBody3D.new();body.collision_layer=1;surface.add_child(body)
 	body.position=top-Vector3.UP*size.y*.5
-	var mesh:=BoxMesh.new();mesh.size=size
-	var material:=StandardMaterial3D.new()
-	material.albedo_texture=load("res://assets/textures/cloud_dock_stone/footing_albedo.webp")
-	material.normal_enabled=true;material.normal_texture=load("res://assets/textures/cloud_dock_stone/footing_normal.webp")
-	material.roughness=.93;material.uv1_triplanar=true;material.uv1_scale=Vector3.ONE
-	mesh.material=material
-	var geo:=MeshInstance3D.new();geo.mesh=mesh;body.add_child(geo)
+	# What's seen is rough hewn blocks with worn tops; what's stood on is the plain box, exactly as it was.
+	GATE_STONE.steps(body,size)
 	var shape:=BoxShape3D.new();shape.size=size
 	var collider:=CollisionShape3D.new();collider.shape=shape;body.add_child(collider)
 

@@ -62,6 +62,9 @@ mix an action strike and a jump-on landing.
 
 ### Current map coverage
 
+**Since the world's rebuild (Dec 2026)** fires move with their towns; old saves find them again through `MOVED` in `scripts/upper_route_checkpoints.gd`. Lantern Pass, Wind-Bell Fortress and Carl's Quiet Terrace went up to the saddle with theirs.
+Gomez, outside the East Gate now, has a fire of his own again instead of sharing the town's. And where Lantern Pass used to be, its old fire burns on as the monks' (`MonkForestFire`): whoever saved there wakes up where they were. What follows is the older count.
+
 55 physical fires cover all 44 live atlas pins, the old low-route fires, and additional walkable stops. The December 22 density pass removed three clustered duplicate braziers: Casey’s tavern shares Lantern Town, Granny Ram shares the upper plaza, and Gomez shares Lantern Pass. Old serialized center keys still resolve to the retained five slots. The distant West Switchback Harbor gains one off-lane checkpoint (nearest earlier fire was 65.5 m away). Net count 57 → 55. The earlier map pass added:
 - Pirate Docks' upper freight quay (not the unused departure platform).
 - Granny Ram's Charm Lane and Gomez's warming porch (now shared as described above).

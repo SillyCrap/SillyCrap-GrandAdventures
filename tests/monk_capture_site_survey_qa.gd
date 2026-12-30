@@ -44,14 +44,13 @@ func run():
  city=load("res://scripts/world/city_place.gd").new().prepare(high,{});high.add_child(city)
  grove=REG.resolve_owner(level,"monk_forest")
  print("GROVE ",grove, " roots=",grove.get_meta("pine_root_records",[]).size())
- var towns=load("res://scripts/climb_towns.gd").new();towns.name="ClimbTowns";high.add_child(towns);towns._lantern_pass(towns._pad("lantern_pass"),high)
- high.add_child(load("res://scripts/wind_bell_fortress.gd").new().build(high))
+ var saddle:Node3D=load("res://scripts/world/saddle_place.gd").new();high.add_child(saddle);saddle.build(null,true,high)      # (Lantern Pass and Wind-Bell, as they are now)
  chart=load("res://scripts/exploration_map.gd").new();chart.register_landmarks(level)
  for node in level.find_children("*","Node",true,false):
   node.set_process(false);node.set_physics_process(false)
  for i in 8:await physics_frame
  space=level.get_world_3d().direct_space_state
- await load("res://scripts/upper_route_checkpoints.gd").install(level,["lantern_pass"])
+ await load("res://scripts/upper_route_checkpoints.gd").install(level,["monk_forest"])
  for f in level.campfires:print("FIRE ",f.name," ",f.seat_pads)
 
  var model:AABB=survey.measure_model()
@@ -63,7 +62,7 @@ func run():
  var wallet=game.wallet_save();var cards=game.tarot_save();var before=[]
  for slot in range(1,6):before.append(game.checkpoint_for(slot))
  var ret:Dictionary=survey.inspect_public_approach(level,chart)
- check(ret.approach_ready and not ret.return_ready and not ret.portal_ready,"five exact registered original LanternPassFire pads, approach only")
+ check(ret.approach_ready and not ret.return_ready and not ret.portal_ready,"five exact registered original MonkForestFire pads, approach only")
  if not ret.approach_ready:finish();return
  var vis:Dictionary=survey.visual_sources(level)
  check(vis.ok and vis.pine_count>1000 and vis.rest_counts.bamboo>100 and vis.baked_count>1000,"native tree/prop inventory + exact source replay count agreement: "+str([vis.get("pine_count"),vis.get("rest_counts"),vis.get("baked_count")]))

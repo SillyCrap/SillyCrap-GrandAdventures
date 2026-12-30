@@ -78,7 +78,7 @@ func run()->void:
  var state=JSON.parse_string(JSON.stringify(game.wallet_save()))
  game.restore_wallets(state)
  check(game.jui_conversions.row(1).doc_quest and not game.jui_conversions.row(2).doc_quest,"real Game wallet restore preserves quest")
- var data:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://docs/asset-audits/hall-site-native-candidate.json"))
+ var data:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://docs/asset-audits/hall-site-lantern-pass-route.json"))
  var route:Array=[]
  for strp:String in data.route:
   var tmp:=strp.trim_prefix("(").trim_suffix(")").split(",")

@@ -167,7 +167,7 @@ static func nearest(p:Vector2,old_only:=false)->Vector2:
  return best
 static func grade(x:float,z:float,bed:float)->float:
  var p:=Vector2(x,z)
- if not BOUNDS.has_point(p) or forest_reserved(p):return bed
+ if not BOUNDS.has_point(p) or written_reserved(p):return bed
  var h:=bed
  var shrine_distance:=p.distance_to(Vector2(FOREST_SHRINE.x,FOREST_SHRINE.z))
  h=lerpf(h,FOREST_SHRINE.y,1.-smoothstep(3.8,7.2,shrine_distance))
@@ -270,14 +270,19 @@ static func sidewalk_scale(p:Vector2,row:int)->float:
 ## Original Wind-Bell gate, fortress perimeter, lower/east hamlet and
 ## approach are independent destinations. Don't reshape or clear their land.
 static func forest_reserved(p:Vector2)->bool:
- var q:=p-Vector2(-72.,-486.)
- if q.length()<21. or (q.x>9. and q.x<44. and absf(q.y)<19.):return true
+ if written_reserved(p):return true
  # Three Lantern City, rebuilt: its last two houses, its West Gate and the street out
  # to it. And the stone Stiffles who sits in the forest (monk_forest_guru.gd).
  for own:Vector3 in [Vector3(-16.8,-407.3,8.),Vector3(-26.6,-409.1,7.5),Vector3(-48.4,-403.4,7.5),Vector3(-19.5,-425.,4.2)]:
   if p.distance_to(Vector2(own.x,own.y))<own.z:return true
  for line in [[Vector2(-31.,-401.6),Vector2(-42.,-402.4)],[Vector2(-42.,-402.4),Vector2(-55.,-404.4)]]:
   if p.distance_to(Geometry2D.get_closest_point_to_segment(p,line[0],line[1]))<4.8:return true
+ return false
+
+## (the ground as it's written, and baked: only the fortress's part of that)
+static func written_reserved(p:Vector2)->bool:
+ var q:=p-Vector2(-72.,-486.)
+ if q.length()<21. or (q.x>9. and q.x<44. and absf(q.y)<19.):return true
  var approach:=[Vector2(-108.,-447.),Vector2(-93.,-449.),Vector2(-85.,-461.),Vector2(-76.,-470.),Vector2(-72.,-476.)]
  for i in approach.size()-1:
   if p.distance_to(Geometry2D.get_closest_point_to_segment(p,approach[i],approach[i+1]))<5.2:return true

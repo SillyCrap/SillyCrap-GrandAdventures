@@ -138,8 +138,7 @@ func build_high():
 			if not q[2].any(func(row):return areas.any(func(r):return r.grow(12).has_point(Vector2(row[0].origin.x,row[0].origin.z)))):continue
 			DRESS.put_batch(it,land,things,k,q,paint)
 	print("MOUNT ",count," native terrain cells ",things.list.size()," scatter")
-	var towns=load("res://scripts/climb_towns.gd").new();towns.name="ClimbTowns";high.add_child(towns);towns._lantern_pass(towns._pad("lantern_pass"),high)
-	var fortress=load("res://scripts/wind_bell_fortress.gd").new().build(high);high.add_child(fortress)
+	var saddle:Node3D=load("res://scripts/world/saddle_place.gd").new();high.add_child(saddle);saddle.build(null,true,high)      # (Lantern Pass and Wind-Bell, as they are now)
 	var spires=load("res://scripts/penguin_town_first_pass.gd").new().build(high);high.add_child(spires)
 	# Existing unrelocated High Lake market remains real geography.
 	var adventure:=Node3D.new();adventure.name="HighLakeAdventure";high.add_child(adventure)
@@ -149,7 +148,7 @@ func build_high():
 
 func build_lower():
 	var lv=load("res://scripts/level.gd").new();lv.name="ActualLowerRegion";board.add_child(lv)
-	lv._build_base_paths();lv._build_terrain({});lv._build_lantern({});lv._build_river()
+	lv._build_base_paths();lv._build_terrain({});lv._build_lantern({});lv._build_canyon();lv._build_river()
 	lv._build_farm({});lv._build_lower_approaches({});lv._build_valley({})
 	for node in lv.find_children("*","Node",true,false):
 		node.set_process(false);node.set_physics_process(false)
@@ -187,7 +186,9 @@ func buy(g,p,logical:String,product:String,physical:String)->void:
 	at_actor(p,n)
 	var key:String=logical+"::"+product;var ledger=board.folk.shop_stock
 	var before:int=g.gold_for(1);var qty:int=ledger.status(key).quantity;var price:int=board.folk.SHOP[product].price
-	check(board.folk.buy_counter_item(1,logical,product) and g.gold_for(1)==before-price and ledger.status(key).quantity==qty-1,logical+" SKU buys only at "+physical+" and charges exact existing stock/price")
+	var sold:bool=board.folk.buy_counter_item(1,logical,product);var back:int=g.gold_for(1)-(before-price)
+	# (a lucky charm may turn out lucky there and then: folk.gd's "lucky" gives 2 to 4 back)
+	check(sold and (back==0 or product=="charms" and back>=2 and back<=4) and ledger.status(key).quantity==qty-1,logical+" SKU buys only at "+physical+" and charges exact existing stock/price")
 
 func reject_old(g,p,logical:String,product:String)->void:
 	var n=board.folk.by_name[logical];at_actor(p,n)
@@ -234,14 +235,14 @@ func _add(def:Dictionary)->Npc:
 			var camp=load("res://scripts/chick_camp_landform.gd");var cheeks=board.folk._add({"name":"Cheeks","role":"cheeks","model":"cheeks","height":.8,"at":camp.SELL,"voice":"chick","roam":0.})
 			board.level.high.add_child(load("res://scripts/chick_camp.gd").new().build(board.level.high,cheeks))
 		if role=="lower":
-			var granny=board.folk._add({"name":"Granny Ram","role":"ram","model":"ram","height":1.15,"at":Vector3(4,2.4,-41),"voice":"ram","roam":0.})
+			var granny=board.folk._add({"name":"Granny Ram","role":"ram","model":"ram","height":1.15,"at":Vector3(-.6,2.46,-36.4),"voice":"ram","roam":0.})
 			granny.extra["sells"]="charms"
 			add_lantern_merchant("Honey Fern","honey","honey")
 			add_lantern_merchant("Noodles","noodles","noodles")
 	for n in board.folk.all:n.set_physics_process(false)
 	for i in 8:await physics_frame
 	if role=="high":
-		board.level.high.get_node("WindBellFortress")._populate(board)
+		board.folk.install_saddle_folk(board.level.high.get_node("Saddle"))
 		for i in 3:await physics_frame
 	var g=root.get_node("Game");g.reset();g.add_gold(90,1)
 	var p=board.player(1).pet

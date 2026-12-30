@@ -100,7 +100,7 @@ func run()->void:
  printerr("COMBINED initial actual shop owners cold ",cold,"/21; cave ",cave.state," hall loads ",cave._near_loads," original cave fire ",initial_cave_fire)
  if cold==0 or cave.state!=cave.State.COLD or cave._near_loads!=0 or initial_cave_fire==0 or original_cave_fire.seat_pads.size()!=5:
   printerr("COMBINED not true cold owners");await finish(2);return
- if game.level.campfires.size()!=56:printerr("WORLD HOST checkpoint count changed ",game.level.campfires.size());await finish(2);return
+ if game.level.campfires.size()!=load("res://scripts/checkpoint_bear.gd").required_ids().size():printerr("WORLD HOST checkpoint count changed ",game.level.campfires.size());await finish(2);return
  for fire in game.level.campfires:
   if fire.seat_pads.size()!=5:printerr("WORLD HOST checkpoint pad missing ",fire.name);await finish(2);return
  printerr("WORLD HOST 56 original resident checkpoint groups with genuine cave deep hall cold, actual initial lower ",streamed.initial_keys().size(),"/129 high ",highrt.initial_keys().size(),"/343")

@@ -61,7 +61,7 @@ func check(ok:bool,label:String):
 func spin(n:int):
  for i in n:await physics_frame
 func checkpoints(main)->void:
- for at in [Vector3(2.28,13,-181.5),Vector3(-80,69,-411.9),Vector3(-85.64,69,-408.26),Vector3(-104,71.8,-456),Vector3(-72,79,-486),Vector3(-188,84,-502.5),Vector3(-142.236,90.91792,-533.694),Vector3(-158,125.8,-601.5),Vector3(-8,104,-577.2),Vector3(54.675,105,-594.563),Vector3(118,106,-613.2),Vector3(197,115.45,-633.5),Vector3(157.4,131.5,-566.8),Vector3(87.,49.,-339.),Vector3(-76.5,146.9387,-741.),Vector3(-20.5,159.,-690.)]:
+ for at in [Vector3(2.28,13,-181.5),Vector3(-80,69,-411.9),Vector3(-97,96.9,-551.2),Vector3(-69.9,100.06,-568.1),Vector3(-101.6,107.2,-497),Vector3(-98.6,112,-525.2),Vector3(-188,84,-502.5),Vector3(-142.236,90.91792,-533.694),Vector3(-158,125.8,-601.5),Vector3(-8,104,-577.2),Vector3(54.675,105,-594.563),Vector3(118,106,-613.2),Vector3(197,115.45,-633.5),Vector3(157.4,131.5,-566.8),Vector3(87.,49.,-339.),Vector3(-76.5,146.9387,-741.),Vector3(-20.5,159.,-690.)]:
   var n:=Node3D.new();main.add_child(n);n.position=at;main.level.campfires.append(n)
 func build(streamed:bool)->Dictionary:
  var main:=MainFixture.new();root.add_child(main)

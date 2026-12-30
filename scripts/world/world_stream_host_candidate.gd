@@ -418,7 +418,7 @@ func selected_dispatch_ready()->bool:
     var key:Vector3i=sites[site]
     if original.has(key) or key in omitted:return false
     omitted.append(key)
-  if main.level.campfires.size()!=56-omitted.size() or original.size()!=int(sealed.get("original_registered_groups",-1))-omitted.size():return false
+  if main.level.campfires.size()!=load("res://scripts/checkpoint_bear.gd").required_ids().size()-omitted.size() or original.size()!=int(sealed.get("original_registered_groups",-1))-omitted.size():return false
   for key in sealed.pads:
    if key in omitted:continue
    if not original.has(key) or original[key].size()!=sealed.pads[key].size():return false

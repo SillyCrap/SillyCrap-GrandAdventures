@@ -31,7 +31,7 @@ static func _native_draft(path:String,source:String,cells:int,cut:bool)->Diction
 static func write_draft(main:Node3D,source_commit:String,profile:Dictionary,observed_routes:Array)->Dictionary:
  if OS.has_feature("template") or not _hex(source_commit,40) or not is_instance_valid(main) or main.get_script()==null or main.get_script().resource_path!="res://scripts/main.gd":return fail("not exact native source Main")
  var h=main.get("world_stream_host")
- if not is_instance_valid(h) or not h.admitted or h.runtimes.size()!=2 or h.building_owners.size()!=21 or h.cave_owners.size()!=1 or main.level.campfires.size()!=56:return fail("not actual all-owner admitted Main")
+ if not is_instance_valid(h) or not h.admitted or h.runtimes.size()!=2 or h.building_owners.size()!=21 or h.cave_owners.size()!=1 or main.level.campfires.size()!=load("res://scripts/checkpoint_bear.gd").required_ids().size():return fail("not actual all-owner admitted Main")
  if not main.world_stream_decision.get("stream",false) or main.players.is_empty() or h.lower_seen<=0 or h.high_seen<=0:return fail("no actual selected world route evidence")
  if profile.get("engine_hash")!=Engine.get_version_info().hash or profile.get("os")!=OS.get_name() or profile.get("lite")!=h.build_profile.lite or profile.get("plain")!=h.build_profile.plain or profile.get("handheld")!=h.build_profile.handheld:return fail("build source profile mismatch")
  for fire in main.level.campfires:

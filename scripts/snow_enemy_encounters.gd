@@ -25,7 +25,7 @@ const STRETCHES := {
 		{"key":"west_ridge_approach","bounds":Rect2(-152.9286,-480.5,13.,17.),"center":Vector2(-146.4286,-472.),"axis":Vector2(-18.,-56.),"jitter":Vector2(-2.,1.)}
 	],
 	"snow_spires_approach": [
-		{"key":"spires_lower_ridge","bounds":Rect2(-108.,-566.,25.,15.),"center":Vector2(-96.,-558.2),"axis":Vector2(70.,-18.),"jitter":Vector2(-1.5,1.5)}
+		{"key":"spires_lower_ridge","bounds":Rect2(-57.,-575.5,21.,11.5),"center":Vector2(-46.,-570.6),"axis":Vector2(42.,-6.),"jitter":Vector2(-1.5,1.5)}
 	],
 	# Verified on the actual baked route floor. The explicit keys alone
 	# may cross the coarse lake-wide development boundary, never other
@@ -55,7 +55,7 @@ const SAFE_EXCLUSIONS := [
 	Rect2(-96.,-492.,249.,199.), # Snow City / monk forest
 	Rect2(-193.,-519.,49.,36.), # mid harbor
 	Rect2(-208.,-691.,98.,163.), # pit coliseum
-	Rect2(-80.,-670.,67.,107.), # mansion approach
+	Rect2(-80.,-670.,44.,94.), Rect2(-36.,-670.,23.,107.), # mansion approach (its foot, by the road, is at x -31)
 	Rect2(-60.,-749.,104.,96.), # mansion grounds
 	Rect2(118.,-640.,94.,86.), # Boots & Pants
 	Rect2(173.,-662.,57.,57.), # Alf farm proper
@@ -64,7 +64,8 @@ const SAFE_EXCLUSIONS := [
 	Rect2(-26.,-951.,52.,52.), # Bear Peak ring, summit pad and town
 	Rect2(-100.,-783.,36.,30.), # Frostbite campus
 	Rect2(-68.,-886.,29.,22.), # covered market passage
-	Rect2(-109.,-445.,52.,54.), # Lantern Pass pad
+	Rect2(-109.,-445.,52.,54.), # where Lantern Pass used to be: the way into the monks' forest
+	Rect2(-138.,-610.,78.,130.), # Lantern Pass and Wind-Bell Fortress (world/saddle_land.gd)
 ]
 const LAKE_WIDE_EXCLUSION:=Rect2(-177.,-937.,366.,222.)
 const LAKE_PUBLIC_KEYS:=["ridge_south_east","ridge_south_turn","ridge_manor_public_bend","mine_public_lower","mine_public_middle","mine_public_upper","mine_public_turn"]

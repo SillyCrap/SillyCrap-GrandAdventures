@@ -404,14 +404,14 @@
       "subowner_name_source": "res://scripts/snow_city.gd",
       "return_fire": "",
       "checkpoint_site": "",
-      "notes": "existing forest loop and Cedar Rest; nearby LanternPassFire/ThreeLanternCityFire are approach only; no local return certified for portal"
+      "notes": "existing forest loop and Cedar Rest; nearby MonkForestFire/ThreeLanternCityFire are approach only; no local return certified for portal"
     },
     "wind_bell_mill": {
       "owner_node": "WindBellFortress",
-      "owner_script": "res://scripts/wind_bell_fortress.gd",
-      "owner_name_source": "res://scripts/wind_bell_fortress.gd",
+      "owner_script": "res://scripts/world/wind_bell.gd",
+      "owner_name_source": "res://scripts/world/wind_bell.gd",
       "subowner_node": "WindWheel",
-      "subowner_name_source": "res://scripts/wind_bell_fortress.gd",
+      "subowner_name_source": "res://scripts/world/wind_bell.gd",
       "return_fire": "WindBellFortressFire",
       "checkpoint_site": "wind_bell",
       "notes": "existing animated windmill and native fortress route; verify owner picture match"

@@ -1,5 +1,7 @@
 # Doc's second hidden dungeon — Mountain of Knives
 
+> **December 30:** the gate has moved to the hollow behind Frostbite and the tests walk [a new route](asset-audits/knives-site-hollow-route.json); see [hidden-gates.md](hidden-gates.md). The dungeon itself is as described here.
+
 Scope: actual ordinary **resident-local** Grand Adventures game Main. Source base 5277d2ce06e2a1779428a0d056393173509b9c46 plus the staged changes; exact b12 Hall source-stream and later Marty camera/Inventory source preserved. No LAN admission, no streamed Knives authorization, no Android/desktop packaged profile or release, no map/compass pin and no invented conversion recipe.
 
 ## Hidden site and art

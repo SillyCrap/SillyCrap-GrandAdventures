@@ -198,7 +198,7 @@ func host()->void:
 	if not check(await wait_for(func():return main.player(2)!=null and net.dungeon_wire.peers.size()==1,180.),"actual remote player and resident dungeon capability"):await end(2);return
 	var p2=main.player(2).pet;var cp2:Vector3=game.checkpoint_for(2)
 	# Native original known exterior gate approach. No direct room entry.
-	var route:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://docs/asset-audits/hall-site-native-candidate.json"))
+	var route:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://docs/asset-audits/hall-site-lantern-pass-route.json"))
 	p2.global_position=vec(route.route[-5])+Vector3.UP*.12;p2.velocity=Vector3.ZERO
 	if not check(await wait_for(func():return is_instance_valid(main.dungeon_campaign) and main.dungeon_campaign.sites.has("hall_of_mirrors"),100.),"real source Hall mounts while hosting LAN"):await end(3);return
 	var site:Dictionary=main.dungeon_campaign.sites.hall_of_mirrors

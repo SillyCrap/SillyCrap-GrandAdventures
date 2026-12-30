@@ -2258,15 +2258,10 @@ func test_odd_jobs_for_gold() -> void:
 
 func test_lantern_pass_and_the_monastery() -> void:
 	var tw = lv.high.towns
-	check(tw != null and tw.houses.size() >= 10, "towns up the climb (%d buildings)" % (tw.houses.size() if tw else 0))
-	check(tw.sky.lanterns.size() >= 60 and tw.rising.lanterns.size() >= 20, "Lantern Pass: lanterns floating everywhere")
-	for rig in [tw.sky,tw.rising]:
-		var copies := 0
-		var batches := rig.find_children("*","MultiMeshInstance3D",true,false) as Array
-		for batch in batches:
-			copies += batch.multimesh.instance_count
-		check(copies == rig.lanterns.size()*2 and batches.size() <= 5,"a paper shell and wick per lantern in at most five batches")
-	check(tw.stalls.size() >= 2, "market stalls on its street (%d)" % tw.stalls.size())
+	var saddle = lv.high.get_node_or_null("Saddle")                          # (Lantern Pass itself: tests/lantern_pass_qa.gd)
+	check(tw != null and tw.houses.size() >= 1, "a monastery up the climb (%d buildings)" % (tw.houses.size() if tw else 0))
+	check(saddle != null and saddle.made.Sky.many >= 200, "Lantern Pass: lanterns floating everywhere")
+	check(saddle != null and saddle.made.has("SmokeStall") and saddle.made.has("BellStall"), "a stall on its street, and one up at the fort")
 	for h in tw.houses:
 		var p: Vector3 = h.global_position
 		var ground: float = lv.high.land_face_y(p.x,p.z)

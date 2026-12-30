@@ -40,7 +40,7 @@ const CAST := [
 	{"name": "Cheeks", "role": "cheeks", "model": "cheeks", "height": 0.8, "at": CHICK_CAMP_PLAN.START, "voice": "chick", "pitch": 0.62, "gait": "waddle", "roam": 3.5, "speed": 1.3},
 	{"name": "Gomez", "role": "gomez", "model": "gomez", "height": 1.25, "at": Vector3(9.6, 0.1, 1.4), "voice": "gomez", "pitch": 1.0},
 	{"name": "Walter", "role": "walter", "model": "walter", "height": 0.85, "at": Vector3(-6.0, 2.4, -29.0), "voice": "walter", "pitch": 1.0, "gait": "waddle", "roam": 4.0, "speed": 0.9},
-	{"name": "Granny Ram", "role": "ram", "model": "ram", "height": 1.15, "at": Vector3(4.0, 2.4, -41.0), "voice": "ram", "pitch": 0.85, "roam": 4.0, "speed": 0.7},
+	{"name": "Granny Ram", "role": "ram", "model": "ram", "height": 1.15, "at": Vector3(-0.6, 2.46, -36.4), "voice": "ram", "pitch": 0.85, "roam": 4.0, "speed": 0.7},
 	{"name": "Rusty", "role": "rat", "model": "rat", "height": 0.95, "at": Vector3(10.4, 0.1, 5.0), "voice": "rat", "pitch": 0.95, "speed": 1.3},
 	{"name": "Pip", "role": "ratkid", "model": "ratkid", "height": 0.55, "at": Vector3(4.0, 0.1, 7.4), "voice": "rat", "pitch": 1.4, "gait": "hop"},
 	{"name": "Squeak", "role": "ratkid", "model": "ratkid", "height": 0.52, "at": Vector3(2.4, 0.1, 7.4), "voice": "rat", "pitch": 1.5},
@@ -454,6 +454,7 @@ func _ready() -> void:
 			if e[1]=="monk":
 				var q:Vector2=preload("res://scripts/frostbite_monastery_plan.gd").RESIDENTS[i]
 				at=Vector3(q.x,main.level.high.land_face_y(q.x,q.y)+.15,q.y)
+			else: at=load("res://scripts/world/saddle_folk.gd").home(d[0])      # (Lantern Pass is up on the saddle: where each of them starts the day)
 			var resident:=_add({"name": d[0], "role": e[1], "model": d[1], "height": d[2], "at": at, "voice": d[3], "pitch": d[4],
 				"roam": 5.0 if e[1] == "pass" else 1.15, "speed": 0.9 if e[1] == "pass" else 0.95})
 			if e[1]=="monk":
@@ -528,6 +529,7 @@ func _ready() -> void:
 	MountainLocals.build(self)
 	if val and is_instance_valid(val.bog): preload("res://scripts/world/frogs.gd").on(self, val.bog)      # (the rest of the Ralphs: only for show, so they aren't in [all])
 	_high_lake_sellers()
+	if main.level.high and main.level.high.has_node("Saddle"): install_saddle_folk(main.level.high.get_node("Saddle"))
 	if main.level.high and main.level.high.has_node("Three Lantern City"):
 		install_snow_city_locals(main.level.high.get_node("Three Lantern City"))
 	var freight=main.level.find_child("MountGloomWharf",true,false)
@@ -586,6 +588,13 @@ func install_falls_folk(falls:Node)->void:
 	if not is_instance_valid(falls) or by_name.has("First Fall Watcher"):return
 	var start:=all.size()
 	load("res://scripts/world/falls_folk.gd").build(self,falls)
+	_guest_new_roster(start)
+
+## Lantern Pass and Wind-Bell Fortress: what the six of the Pass do all day, the ten of the fort, and whoever's new.
+func install_saddle_folk(saddle:Node)->void:
+	if not is_instance_valid(saddle) or by_name.has("The Wish Clerk"):return
+	var start:=all.size()
+	load("res://scripts/world/saddle_folk.gd").build(self,saddle)
 	_guest_new_roster(start)
 
 func install_snow_city_locals(city:Node)->void:

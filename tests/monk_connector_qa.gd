@@ -44,8 +44,7 @@ func run():
  city=load("res://scripts/world/city_place.gd").new().prepare(high,{});high.add_child(city)
  grove=REG.resolve_owner(level,"monk_forest")
  print("GROVE ",grove, " roots=",grove.get_meta("pine_root_records",[]).size())
- var towns=load("res://scripts/climb_towns.gd").new();towns.name="ClimbTowns";high.add_child(towns);towns._lantern_pass(towns._pad("lantern_pass"),high)
- high.add_child(load("res://scripts/wind_bell_fortress.gd").new().build(high))
+ var saddle:Node3D=load("res://scripts/world/saddle_place.gd").new();high.add_child(saddle);saddle.build(null,true,high)      # (Lantern Pass and Wind-Bell, as they are now)
  high._cairns()
  load("res://scripts/visual/strata.gd").mountain(high)
  var stop=load("res://scripts/trail_markets.gd").new();level.add_child(stop)
@@ -58,7 +57,7 @@ func run():
   node.set_process(false);node.set_physics_process(false)
  for i in 8:await physics_frame
  space=level.get_world_3d().direct_space_state
- await load("res://scripts/upper_route_checkpoints.gd").install(level,["lantern_pass","three_lantern_city","gomez_stop","wind_bell","chick_camp","carl_terrace"])
+ await load("res://scripts/upper_route_checkpoints.gd").install(level,["monk_forest","lantern_pass","three_lantern_city","gomez_stop","wind_bell","chick_camp","carl_terrace"])
  for f in level.campfires:print("FIRE ",f.name," ",f.seat_pads)
 
  var model:AABB=survey.measure_model()

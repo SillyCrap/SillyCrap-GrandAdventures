@@ -72,6 +72,8 @@ own spot. Other lamps on docks aren't red, so that red always means wait.
 ```gdscript
 const RAMPART := preload("res://scripts/buildings/rampart.gd")             # a wall you can walk along: battlements, corner towers, gates with a hall on top, stairs
 RAMPART.put(parent, [Vector3(...), ...], {"high": 5.4, "bed": ground, "gates": [{"at": Vector2(20, 0), "name": "East Gate"}], "stairs": [{"at": Vector2(8, 0), "way": 1}]})
+# "openings": [Vector2(4, 0)]   a gap in the low wall inside, for a ramp or a bridge of your own        "landings": [Vector2(12, 0)]   a gap in the battlements, where something comes alongside
+# "cliff": true                 it stands on the edge of a rock, so there's wall all the way down        "tops": [{"at": Vector2(20, 0), "turn": 20.0, "over": 0.7, "order": {...}}]   what stands on the tower near there
 
 const PAVING := preload("res://scripts/buildings/paving.gd")               # every slab a stone of its own
 PAVING.street(parent, [Vector2(0, 0), Vector2(20, 3)], 6.0, ground)        # along a line, with a kerb
@@ -179,6 +181,6 @@ godot --headless --path . --fixed-fps 60 --script res://tests/stump_house_qa.gd 
 | `rampart.gd`, `paving.gd`, `terrace_wall.gd` | town walls, gates, corner towers; streets, sidewalks and squares of real slabs; walls that hold a terrace up |
 | `far_town.gd` | a town as you see it from far off, in one piece |
 | `stall.gd` | market stalls: `STALL.put(parent, place, {"trade": "greens", "seed": 2, "name": "STICKY FINGERS"})`; sockets `seller` and `buyer` |
-| `joins.gd` | bridges and strings of lanterns between buildings |
+| `joins.gd` | bridges between buildings, and strings of lanterns, flags, prayer flags, cloths, ropes, washing or bells (`string(MAKER, a, b, "bells", seed, order)`) |
 | `building_body.gd`, `stir.gd`, `swing_door.gd` | breaking, sliding snow, swinging, doors |
 | `shape.gd` | the drawing kit |

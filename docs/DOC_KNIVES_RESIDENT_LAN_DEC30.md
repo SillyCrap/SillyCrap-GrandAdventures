@@ -1,5 +1,7 @@
 # Mountain of Knives — second resident LAN room, Dec 30 2026 CST
 
+> **Note, December 30 (later):** the Mountain of Knives' gate has moved to the snow hollow behind Frostbite since this was run (docs/hidden-gates.md). The tests below walk the new way in, `docs/asset-audits/knives-site-hollow-route.json`; the 136 waypoints mentioned here led to the old ledge.
+
 The owner requested LAN dungeon activation alongside animation work. The Hall proof is retained; this second room adds only Mountain of Knives. Existing local campaigns remain unchanged. Cauldron of Reincarnation, Dragon King's Vault and Weaver Maiden's Loom remain LAN-gated, and streamed-world hosting stays fail-closed. This is source enablement for the verified resident path, not a release or physical-device claim.
 
 ## Exact production changes

@@ -16,8 +16,8 @@ const FRINGE:=10.
 # Fail closed if the author subsequently edits the grove planting code.
 const GROVE_SHA:="d4605982ea8393cce723df4b3b6a938e9e1ba0bdb6db9ba60a4dbf8b172621da"
 const PINE_SHA:="290ced30ec9233f0f5f559c24b79f1e72dab3649788ac85ff60f755aec15ae48"
-const RETURN_SITE:="lantern_pass"
-const RETURN_NAME:="LanternPassFire"
+const RETURN_SITE:="monk_forest"
+const RETURN_NAME:="MonkForestFire"
 # PREPARED_POINT is a nominated review approach X/Z, never a live spawn.
 # If the native footing or visual clearance changes, re-survey.
 const PREPARED_POINT:=Vector2(6,-485)

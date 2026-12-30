@@ -34,13 +34,13 @@ const APPROVED_SITES: Dictionary = {
 		"aperture":Vector2(2.25,2.40),
 	},
 	"mountain_of_knives": {
-		"site_id":"diyu_knives_western_ledge",
+		"site_id":"diyu_knives_frostbite_hollow",
 		"interior_scene":"res://dungeons/mountain_of_knives.tscn",
 		"surface_gate_path":"Threshold",
 		"surface_return_path":"ReturnPad",
 		"interior_entry_path":"EntryMarker",
 		"interior_exit_path":"ExitGate",
-		"surface_world_transform":Transform3D(Basis(Vector3.UP,-2.879793267),Vector3(-100.25,111.791816521436,-616.5)),
+		"surface_world_transform":Transform3D(Basis(Vector3.UP,-PI/2.),Vector3(-106.0,165.80,-922.0)),      # (owner, Dec 30: "spread out across the world"; it stood 95 m from the Hall's)
 		"interior_world_transform":Transform3D(Basis.IDENTITY,Vector3(2750.0,600.0,-2400.0)),
 		"interior_bounds_local":AABB(Vector3(-40.0,-10.0,-15.0),Vector3(80.0,32.0,80.0)),
 		"aperture":Vector2(2.25,2.40),

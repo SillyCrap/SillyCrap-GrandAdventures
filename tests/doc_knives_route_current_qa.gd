@@ -10,7 +10,7 @@ func run()->void:
 	main.start(true);await frames(25);net=main.net
 	var p1=main.player(1).pet;var p2=main.player(2).pet
 	check(main.is_playing() and not main.world_stream_decision.get("stream",false),"actual resident native Main/Stiffles/Larry")
-	var data:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://docs/asset-audits/knives-site-native-mounted-route.json"))
+	var data:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://docs/asset-audits/knives-site-hollow-route.json"))
 	var route:Array=[]
 	for strp:String in data.route:route.append(vec(strp))
 	var cut:int=route.size()-data.corner.size()-5

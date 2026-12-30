@@ -66,7 +66,7 @@ func _physical(main:Node,package:RefCounted):
 		for i in a.size():same=same and a[i].is_equal_approx(b[i])
 		exact=exact and same;matched+=int(same)
 	evidence.record("SHIPPED_PHYSICAL_CHECKPOINTS actual_fires="+str(level.campfires.size())+" live_groups="+str(live.size())+" signed_stable_groups="+str(registry.get("pads",{}).size())+" matched="+str(matched))
-	physical_check(exact and matched>0 and matched==registry.pads.size() and level.campfires.size()==56,"all original fires and exact signed stable checkpoint pads registered while cave cold")
+	physical_check(exact and matched>0 and matched==registry.pads.size() and level.campfires.size()==load("res://scripts/checkpoint_bear.gd").required_ids().size(),"all original fires and exact signed stable checkpoint pads registered while cave cold")
 	for fire in level.campfires:
 		physical_check(fire.seat_pads.size()==5,"actual five seat pads at "+String(fire.name))
 	physical_check(is_instance_valid(level.find_child("BeeCaveDryFloorFire",true,false)),"actual original cave fire remains resident without deep hall")

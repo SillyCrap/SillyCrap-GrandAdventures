@@ -16,10 +16,10 @@ const SITES := [
 	{"id": "cloud_dock", "title": "Cloud Dock", "kind": "dock", "at": Vector3(55, 32, -58), "r": 19.0, "h": 8.0, "uv": Vector2(0.900, 0.609), "links": ["medusa_shrine"], "ferry_links": ["west_switchback_dock"]},
 	{"id": "medusa_shrine", "title": "Hidden Shrine", "kind": "shrine", "at": Vector3(100.9, 36.2, -54), "r": 5.3, "h": 3.8, "uv": Vector2(0.936, 0.547), "links": []},
 	{"id": "ice_canyon", "title": "Ice Canyon", "kind": "ice", "at": Vector3(0.6, 8.4, -84), "r": 19.0, "h": 5.0, "uv": Vector2(0.560, 0.463), "links": ["summit_camp"]},
-	{"id": "summit_camp", "title": "Two Falls Camp", "kind": "camp", "at": Vector3(0, 13, -182), "r": 29.0, "h": 8.0, "uv": Vector2(0.579, 0.608), "links": ["lantern_pass", "wind_bell", "medusa_hollow"]},
-	{"id": "lantern_pass", "title": "Lantern Pass", "kind": "town", "at": Vector3(-82, 69, -418), "r": 30.0, "h": 12.0, "uv": Vector2(0.435, 0.449), "links": ["frost_spires","west_switchback_dock"]},
+	{"id": "summit_camp", "title": "Two Falls Camp", "kind": "camp", "at": Vector3(0, 13, -182), "r": 29.0, "h": 8.0, "uv": Vector2(0.579, 0.608), "links": ["lantern_pass", "medusa_hollow"]},
+	{"id": "lantern_pass", "title": "Lantern Pass", "kind": "town", "at": Vector3(-101, 101, -572), "r": 35.0, "h": 10.0, "uv": Vector2(0.435, 0.449), "links": ["frost_spires","west_switchback_dock","wind_bell"]},
 	{"id": "west_switchback_dock", "title": "West Switchback Harbor", "kind": "dock", "at": Vector3(-198,84,-500), "r": 15.0, "h": 5.0, "uv": Vector2(0.280,0.421), "links": ["lantern_pass"], "ferry_links": ["gloom_wharf"]},
-	{"id": "wind_bell", "title": "Wind-Bell Fortress", "kind": "town", "at": Vector3(-72, 79, -486), "r": 13.0, "h": 5.5, "uv": Vector2(0.719, 0.309), "links": []},
+	{"id": "wind_bell", "title": "Wind-Bell Fortress", "kind": "town", "at": Vector3(-99, 112, -522), "r": 20.0, "h": 6.0, "uv": Vector2(0.719, 0.309), "links": []},
 	{"id": "frost_spires", "title": "The Spires", "kind": "peak", "at": Vector3(55, 105, -594), "r": 69.0, "h": 16.0, "uv": Vector2(0.416, 0.306), "links": ["monastery", "alfs_plateau"]},
 	{"id": "alfs_plateau", "title": "Alf’s Plateau Farm", "kind": "trail", "at": Vector3(197, 115.53, -633.5), "r": 13.0, "h": 6.0, "uv": Vector2(0.837, 0.833), "links": []},
 	{"id": "monastery", "title": "Frostbite Monastery", "kind": "town", "at": Vector3(-75, 185, -762), "r": 34.0, "h": 15.0, "uv": Vector2(0.654, 0.371), "links": ["jade_mine", "bears_peak"]},
@@ -87,7 +87,7 @@ func register_landmarks(level: Node3D) -> void:
 		["boots_club","BootsAndPantsClub", Vector3(5.0,0,17.0)],
 		["snowy_ridge_outpost","HighMountain/SnowyRidgeOutpost", Vector3(0,0,1.35)],
 		["pit_coliseum","HighMountain/PitColiseum/Arrival",Vector3.ZERO],
-		["carl_terrace","HighMountain/WindBellFortress/CarlQuietTerrace", Vector3(-104,71.8,-456)],
+		["carl_terrace","HighMountain/Saddle/WindBellFortress/CarlQuietTerrace", Vector3(-101.6,107.2,-496.4)],
 		["brassworks","MountGloom/MountGloomWharf/OreTransferTrestle/BeltonsBrassworks", Vector3(-17.62,.84,36.34)],
 	]:
 		var place := level.get_node_or_null(row[1]) as Node3D

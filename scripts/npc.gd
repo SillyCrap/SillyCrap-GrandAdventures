@@ -836,7 +836,7 @@ func _think(dt: float) -> Vector3:
 				facing = atan2(to_altar.x,to_altar.z)
 				return _sit_by("Shrine")
 			return _wander(0.4)
-		"pass": return _wander(0.45)
+		"pass": return _routine(0.6) if not routine.is_empty() else _wander(0.45)
 		"monk": return _routine(0.65) if not routine.is_empty() else _wander(0.25)
 		"cop": return _cop()
 		"camper", "referee": return _wander(0.4)

@@ -94,7 +94,7 @@ func run()->void:
  if not is_instance_valid(host):finish();return
  check(main.world_stream_decision.get("stream",false) and main.world_stream_decision.seats==[1,2] and host.selected_dispatch_ready(),"exact selected two-seat native source authority")
  check(OWNER.deployment_allowed(main) and not is_instance_valid(host.verified_package),"source opt-in Hall only, no signed profile invented")
- check(main._startup_gate.worker_count==1 and main.level.campfires.size()==56,"one world and original ordinary checkpoint count")
+ check(main._startup_gate.worker_count==1 and main.level.campfires.size()==load("res://scripts/checkpoint_bear.gd").required_ids().size(),"one world and original ordinary checkpoint count")
  p1=main.player(1).pet;p2=main.player(2).pet
  check(main.level.home.indoors(p1.global_position) and main.level.home.indoors(p2.global_position),"actual original StumpHome bunks")
  if not await wait_for(func():return not p1.dozing and not p2.dozing and not main.in_cutscene and not main.has_node("StumpMorning"),120.):
@@ -108,7 +108,7 @@ func run()->void:
  p1.respawn();p2.respawn()
  var cp:Vector3=game.checkpoint_for(1);var cp2:Vector3=game.checkpoint_for(2)
  check(await wait_for(func():return p1.is_on_floor() and p2.is_on_floor() and p1.global_position.distance_to(cp)<18. and p2.global_position.distance_to(cp2)<18.,90.),"real ordinary checkpoint native recovery via selected host")
- var data:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://docs/asset-audits/hall-site-native-candidate.json"))
+ var data:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://docs/asset-audits/hall-site-lantern-pass-route.json"))
  var route:Array=[]
  for strp:String in data.route:
   var tmp:=strp.trim_prefix("(").trim_suffix(")").split(",")

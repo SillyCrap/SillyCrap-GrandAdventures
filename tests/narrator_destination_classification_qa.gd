@@ -15,7 +15,7 @@ func run():
 		["jade_mine",Vector3(-40,-205,-116)],
 		["original_lookout",Vector3(0,0,54)],
 		["lantern_town",Vector3(0,0,3)],
-		["wind_bell",Vector3(-72,79,-486)]
+		["wind_bell",Vector3(-98.6,112,-525.2)]
 	]:
 		assert(towns.town_at(map,row[1])==row[0])
 		count+=1

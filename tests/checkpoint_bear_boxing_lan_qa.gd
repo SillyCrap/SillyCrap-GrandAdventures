@@ -273,7 +273,7 @@ func run():
 		check(await wait_for(func():return b.net_pos.distance_to(Vector3(60.,0.,0.))<1.0 and b.visible),"guest sees same actual actor after hidden return")
 		mark("escapeseen")
 		check(await wait_for(func():return exists("all") and board.story.honey_gate_unlocked()),"host all-pot gate opens guest projection")
-		check(d.receipts.size()==56 and g.finite_pot_receipts_to_save().size()==29,"guest has exactly 85 projected unique receipts")
+		check(d.receipts.size()==d.required_ids().size() and g.finite_pot_receipts_to_save().size()==29,"guest has every kettle's and every pot's receipt, once")
 		mark("allseen")
 		check(await wait_for(func():return exists("done")),"both finish")
 	print("CHECKPOINT BEAR LAN ",role," checks=",checks," failures=",failed)

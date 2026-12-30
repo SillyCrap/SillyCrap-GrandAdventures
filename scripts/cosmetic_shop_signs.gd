@@ -56,24 +56,23 @@ static func site_vendor(id:String)->String:
 static func location(id:String,vendor=null)->Transform3D:
  if REGION_VENDORS.has(id):
   match id:
-   "lantern_pass_shop":return Transform3D(Basis(Vector3.UP,PI),Vector3(-75.4,69.,-402.3))
    "high_lake_shop":
     var site:=PLAN.vendor_site(10);var basis:=Basis(Vector3.UP,float(site.face))
     return Transform3D(basis,Vector3(site.seller)+basis*Vector3(1.40,0.,1.60))
-   "spires_shop":
-    var site:Dictionary=PLAN.RELOCATED["Juniper"];var basis:=Basis(Vector3.UP,float(site.face))
+   "spires_shop","lantern_pass_shop":
+    var site:Dictionary=PLAN.RELOCATED["Juniper" if id=="spires_shop" else "Auntie Ginger"];var basis:=Basis(Vector3.UP,float(site.face))
     return Transform3D(basis,Vector3(site.seller)+basis*Vector3(1.25,0.,1.25))
    "boot_camp_shop":
     var basis:=Basis(Vector3.UP,-PI*.5)
     var seller:Vector3=load("res://scripts/chick_camp_landform.gd").SELL
     return Transform3D(basis,seller+basis*Vector3(1.25,0.,1.4))
    "terrace_shop":
-    return Transform3D(Basis.IDENTITY,Vector3(5.3,2.4,-39.8))
+    return Transform3D(Basis.IDENTITY,Vector3(1.1,2.44,-36.7))      # (beside her, at the end of her own lane: past that it goes up into the canyon)
    "three_lantern_city_shop","wind_bell_shop":
     if not is_instance_valid(vendor):return Transform3D.IDENTITY
     var yaw:float=vendor.routine[0][3] if not vendor.routine.is_empty() else 0.
     var basis:=Basis(Vector3.UP,yaw)
-    return Transform3D(basis,vendor.home+basis*Vector3(1.30,0.,1.25))
+    return Transform3D(basis,vendor.home+basis*(Vector3(-2.5,0.,1.4) if id=="wind_bell_shop" else Vector3(1.30,0.,1.25)))      # (Copper Nose's stall has the gatehouse on its other side)
  if BOG.SIGN_IDS.has(id):
   var row:Dictionary=BOG.SITES[BOG.SIGN_IDS[id]]
   return Transform3D(Basis(Vector3.UP,float(row.yaw)),row.sign)

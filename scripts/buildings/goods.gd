@@ -17,6 +17,8 @@ const TRADES := {
 	"greens": {"names": ["Turnip For What", "Root Causes", "Lettuce In", "Leek Expected"], "sells": ["turnips", "turnips", "cabbage", "leeks", "gourd", "apples"], "sign": "hoof"},
 	"cloth": {"names": ["Material Goats", "Sew What", "Loose Threads", "Bolt From The Blue"], "sells": ["cloth_bolt", "cloth_bolt", "cloth_bolt", "scarf", "horn_cosies"], "sign": "hoof"},
 }
+## What only one stall in the world sells: not for any shop that picks its own trade.
+const RARE := {"bells": {"names": ["Ring Any?"], "sells": ["bell", "bell", "cow_bell", "bell", "cow_bell"], "sign": "hoof"}}
 const COVERS := ["red_paint", "blue_paint", "pink_paint", "gold", "green_glass", "cream"]
 
 
@@ -27,7 +29,7 @@ static func pick_name(trade: String, r: RandomNumberGenerator) -> String:
 
 ## Something this trade sells, standing at [at]. About 0.25 m of shelf each.
 static func put(s, trade: String, at: Vector3, r) -> void:
-	var sells: Array = TRADES.get(trade, TRADES.general).sells + (["lucky_cat"] if r.randf() < 0.25 else [])
+	var sells: Array = TRADES.get(trade, RARE.get(trade, TRADES.general)).sells + (["lucky_cat"] if r.randf() < 0.25 else [])
 	var here = load("res://scripts/buildings/goods.gd")
 	s.loosen("clay"); Callable(here, "_" + sells[r.randi() % sells.size()]).call(s, at, r); s.fixed()
 
@@ -228,6 +230,12 @@ static func _horn_cosies(s, at: Vector3, r) -> void:
 		for j in 6: var t := j / 5.0; pts.append(at + Vector3(k * (0.05 + 0.055 * sin(t * 2.6)), 0.02 + t * 0.19, -0.03 * t)); w.append(lerpf(0.034, 0.014, t))
 		s.tube(pts, w, c, 7); s.turned(PackedVector2Array([Vector2(0, -0.022), Vector2(0.022, 0), Vector2(0, 0.022)]), pts[5], "cream", 6)
 		s.tube(PackedVector3Array([pts[1], pts[2]]), PackedFloat32Array([0.034, 0.031]), "cream", 7)
+
+
+## For somebody larger.
+static func _cow_bell(s, at: Vector3, r) -> void:
+	var b: float = r.randf_range(0.8, 1.15); var was: Transform3D = s.at; s.at = was * Transform3D(Basis(Vector3.UP, r.randf_range(-0.6, 0.6)).scaled(Vector3(1.0, 1.0, 0.68) * b), at); s.turned(PackedVector2Array([Vector2(0.098, 0.0), Vector2(0.106, 0.012), Vector2(0.068, 0.165), Vector2(0.046, 0.195), Vector2(0.0, 0.20)]), Vector3.ZERO, "bronze", 7 if s.low else 12)
+	s.tube(PackedVector3Array([Vector3(-0.035, 0.19, 0), Vector3(-0.03, 0.235, 0), Vector3(0.03, 0.235, 0), Vector3(0.035, 0.19, 0)]), 0.009, "dark", 5); s.box(Vector3(0.15, 0.022, 0.15), Vector3(0, 0.06, 0), "red_paint" if r.randf() < 0.5 else "gold"); s.at = was
 
 
 static func _bell(s, at: Vector3, r) -> void:

@@ -122,7 +122,7 @@ func run()->void:
  var state=JSON.parse_string(JSON.stringify(game.wallet_save()))
  game.restore_wallets(state)
  check(game.jui_conversions.row(1).doc_quest and not game.jui_conversions.row(2).doc_quest,"real Game wallet restore preserves quest")
- var data:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://docs/asset-audits/knives-site-native-mounted-route.json"))
+ var data:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://docs/asset-audits/knives-site-hollow-route.json"))
  var route:Array=[]
  for strp:String in data.route:
   var tmp:=strp.trim_prefix("(").trim_suffix(")").split(",")
@@ -177,7 +177,7 @@ func run()->void:
  check(game.checkpoint_for(1)==cp and game.checkpoint_for(2)==cp2,"no dungeon checkpoint")
  # Independent local camera/room leases: P1 remains actual Knives entrant,
  # P2 starts at original Hall surveyed public road and physically walks in.
- var hall_data:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://docs/asset-audits/hall-site-native-candidate.json"))
+ var hall_data:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://docs/asset-audits/hall-site-lantern-pass-route.json"))
  var hall_route:Array=[]
  for strp:String in hall_data.route:
   var xyz:=strp.trim_prefix("(").trim_suffix(")").split(",")

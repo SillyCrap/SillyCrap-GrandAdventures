@@ -331,7 +331,6 @@ func register_restored_checkpoint_alias(site: String, verified_center: Vector3) 
 const SHARED_CHECKPOINT_CENTERS := {
 	"casey_tavern": [Vector3(-7.332,.515,7.967), "lantern_town", 14.0],
 	"granny_ram": [Vector3(-3.46,2.915,-34.64), "plaza_steps", 11.0],
-	"gomez_stop": [Vector3(-85.64,69.51509,-408.26), "lantern_pass", 8.0],
 }
 
 func register_shared_checkpoint_alias(retired: String, retained: String, verified_center: Vector3) -> bool:

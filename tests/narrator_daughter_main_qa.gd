@@ -10,8 +10,8 @@ func wait_for(done:Callable,limit:=720)->bool:
 		await physics_frame
 	return false
 func floor_point(game,at:Vector3)->Vector3:
-	var space:=game.level.get_world_3d().direct_space_state
-	var hit:=space.intersect_ray(PhysicsRayQueryParameters3D.create(at+Vector3.UP*2.,at-Vector3.UP*2.,1))
+	var space:PhysicsDirectSpaceState3D=game.level.get_world_3d().direct_space_state
+	var hit:Dictionary=space.intersect_ray(PhysicsRayQueryParameters3D.create(at+Vector3.UP*2.,at-Vector3.UP*2.,1))
 	return Vector3.INF if hit.is_empty() else hit.position+Vector3.UP*.08
 func run()->void:
 	var game=load("res://scenes/main.tscn").instantiate()
@@ -32,7 +32,7 @@ func run()->void:
 	var id:int=daughter.body.get_instance_id()
 	if daughter.body.collision_layer!=0 or daughter.body.global_position.distance_to(p1.global_position)<3.2:
 		printerr("DAUGHTER MAIN unsafe arrival");quit(6);return
-	var point2:=floor_point(game,Vector3(-72.,79.,-486.))
+	var point2:=floor_point(game,Vector3(-97.,112.,-521.))
 	if not point2.is_finite():printerr("No actual Wind-Bell floor");quit(7);return
 	p1.global_position=point2;p1.velocity=Vector3.ZERO
 	if not await wait_for(func():return daughter.travel.town=="wind_bell" and daughter.travel.phase==TRAVEL.Phase.PRESENT,960):

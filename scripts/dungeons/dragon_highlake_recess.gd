@@ -2,48 +2,18 @@ extends Node3D
 ## Remote HighLake east rock recess using original packed stone sculptures
 ## with matching actual native physical triangles. No checkpoint, quest
 ## state or surface gate authority in the authored geometry.
-const ROCK_ROOT:="res://assets/models/dungeons/original_rock_packs/"
 const FACES:=preload("res://scripts/land/collision_faces.gd")
+const GATE_STONE:=preload("res://scripts/dungeons/gate_stone.gd")
 const GATE_MODEL:="res://assets/models/dungeons/hidden_paifang/compact_paifang.gltf"
-const STONE_DIFF:=preload("res://assets/textures/cloud_dock_stone/footing_albedo.webp")
-const STONE_NORMAL:=preload("res://assets/textures/cloud_dock_stone/footing_normal.webp")
 var threshold:Marker3D
 var return_pad:Marker3D
 var shell:Array[Node3D]=[]
 var gate_art:Node3D
 var earth_contact:Array[Vector3]=[]
 var blocks:Array[StaticBody3D]=[]
-func _meshes(node:Node3D)->Array[MeshInstance3D]:
- var out:Array[MeshInstance3D]=[]
- if node is MeshInstance3D:out.append(node)
- for mesh:MeshInstance3D in node.find_children("*","MeshInstance3D",true,false):out.append(mesh)
- return out
-func _rock(id:String,label:String,box:AABB,yaw:float)->Node3D:
- var packed:=load(ROCK_ROOT+id+"_runtime.gltf") as PackedScene
- var part:=packed.instantiate() as Node3D;part.name=label;add_child(part)
- var bounds:=AABB();var first:=true
- for geo:MeshInstance3D in _meshes(part):
-  var local:=part.global_transform.affine_inverse()*geo.global_transform
-  var b:=local*geo.mesh.get_aabb();bounds=b if first else bounds.merge(b);first=false
- if first:part.free();return null
- var rot:=Basis(Vector3.UP,yaw);var rotated:=Transform3D(rot,Vector3.ZERO)*bounds
- var fitted:=rot.scaled(box.size/rotated.size)
- part.transform=Transform3D(fitted,box.get_center()-fitted*bounds.get_center())
- for geo:MeshInstance3D in _meshes(part):
-  # Exact rendered triangle coordinates baked into an unscaled collision
-  # body local to this static recess. Do not rely on non-uniform inherited
-  # PhysicsServer shape scaling.
-  var local_pose:=global_transform.affine_inverse()*geo.global_transform
-  var faces:PackedVector3Array=FACES.extract(geo.mesh)
-  for i in faces.size():faces[i]=local_pose*faces[i]
-  var body:=StaticBody3D.new();body.name=label+"NativeSculpture";body.collision_layer=1;body.set_meta("dragon_highlake_rock_shell",true);add_child(body)
-  var solid:=ConcavePolygonShape3D.new();solid.set_faces(faces);solid.backface_collision=true
-  var col:=CollisionShape3D.new();col.shape=solid;body.add_child(col)
- shell.append(part);return part
 func stone(top:Vector3,size_:Vector3,label:String,yaw:=0.)->void:
  var body:=StaticBody3D.new();body.name=label;body.collision_layer=1;add_child(body);body.position=top-Vector3.UP*size_.y*.5;body.rotation.y=yaw;blocks.append(body)
- var mesh:=BoxMesh.new();mesh.size=size_;var m:=StandardMaterial3D.new();m.albedo_texture=STONE_DIFF;m.normal_enabled=true;m.normal_texture=STONE_NORMAL;m.roughness=.93;m.uv1_triplanar=true;m.uv1_scale=Vector3.ONE;mesh.material=m
- var geo:=MeshInstance3D.new();geo.mesh=mesh;body.add_child(geo)
+ GATE_STONE.steps(body,size_)
  var sh:=BoxShape3D.new();sh.size=size_;var col:=CollisionShape3D.new();col.shape=sh;body.add_child(col)
 static func strata()->Array:
  # Local -X is the real eastern ordinary HighLake route (yaw PI).
@@ -92,7 +62,8 @@ func add_genuine_footing(model:Node3D,mi:MeshInstance3D,mt:Transform3D,faces:Pac
  return faces
 func build(origin:Vector3,pad:Vector3,yaw:float,pad_size:Vector2,pad_depth:float,step:Vector3,step_depth:float)->bool:
  name="DragonHighLakeRockRecessReview";position=origin;rotation.y=yaw
- for spec:Array in strata():_rock(spec[0],spec[1],spec[2],spec[3])
+ # One sculpted outcrop as big as strata() says it has to be (tools/land/sculpt_gate_rock.py).
+ var outcrop:=GATE_STONE.outcrop(self,"dragon",load("res://scripts/world/mountain_rock.gd").ORDER.place);outcrop.set_meta("dragon_highlake_rock_shell",true);shell.append(outcrop)
  var doc:=GLTFDocument.new();var state:=GLTFState.new()
  if doc.append_from_file(GATE_MODEL,state)!=OK:return false
  gate_art=doc.generate_scene(state) as Node3D;add_child(gate_art)

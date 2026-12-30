@@ -37,7 +37,8 @@ The same order always makes the same land. Another `seed`, another mountain.
 
 A cliff people walk right up to is better sculpted than pulled up out of the grid (`tools/land/sculpt_two_falls.py`, `pillar`): leave the land its flat tops, with the snow, the prints and the paths, let it drop off steeply, and put the sculpted rock round it, standing out a hand past the edge.
 
-**What can be done to it** (`features/`, each explained at the top of its file): `river lake road gorge flat hill terraces fields cave`.
+**What can be done to it** (`features/`, each explained at the top of its file): `river lake road streets gorge flat hill terraces fields cave`.
+`streets` is for towns: `{"add": "streets", "ways": [[line, half as wide], ...], "lanes": [...]}` goes exactly where it's told, level across, and where two of them meet they agree on a height (a `road` finds its own way, and has things standing beside it).
 `fields` steps a hillside for farming and puts a dry-stone wall along every step: `{"add": "fields", "hill": func(p) -> height, "share": func(p) -> 0..1, "box": Rect2(...), "step": 1.5}` (`field_walls.gd`; see `scripts/world/farm_land.gd`).
 A road along the top of a cliff wants `"fills": 3.0`: its bank then goes down steeply and not out over everything below. A river or a pool up there wants `"lip": 4.0` for the same reason (how fast the ground may fall away outside its banks; it's about 0.5 by itself). Between sheer rock walls give a river `"walls": 11.0`: that's how steeply they stand over it (2.6 by itself, which opens a valley).
 They know about each other. A river cuts its valley and always runs down. A road finds its own way at a slope you can walk, takes a

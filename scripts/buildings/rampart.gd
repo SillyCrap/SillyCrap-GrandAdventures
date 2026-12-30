@@ -12,6 +12,9 @@ extends RefCounted
 ##   tops  [{"at": Vector2 (near which corner), "turn": 0.0, "over": 0.7 (metres towards the outside corner, to leave a way past), "order": {...}}]: something else on that one, a lookout say
 ##   gates [{"at": Vector2, "wide": 4.6, "rise": 1.3 (how much higher than the walk), "hall": an order, "name": "", "doors": true}]
 ##   stairs [{"at": Vector2 (where you come out on the walk), "way": 1 or -1 (which way along the wall they go down)}]
+##   openings [Vector2, ...]: a gap in the low wall inside, for something else that comes up to the walk there (a ramp, a bridge)
+##   landings [Vector2, ...]: a gap in the battlements, 2.4 m wide, where something comes alongside (pass_lights.gd's ferry)
+##   cliff true: it stands on one, so what's below the ground inside is still wall, not a drift with a wall in it
 ##   place "valley" (places.gd)      flags: metres from one to the next, 9.0 (0 none)      colours {}
 ## Meta "gates" on what comes back: [{"at": Vector3, "out": Vector3, "name"}], "towers": [Vector3], "stairs": [{"foot", "head"}], "walk": a line you can walk, all the way along the top.
 
@@ -48,14 +51,17 @@ static func put(parent: Node, corners: Array, o := {}) -> Node3D:
 		for t in o.get("stairs", []):
 			var x := (Vector2(t.at) - Vector2(a.x, a.z)).dot(way); var off := absf((Vector2(t.at) - Vector2(a.x, a.z)).dot(way.orthogonal()))
 			if x > from and x < to and off < 4.0: steps.append([x, int(t.get("way", 1))])
+		var let_in := steps.duplicate(); for t: Vector2 in o.get("openings", []): var x := (t - Vector2(a.x, a.z)).dot(way); if x > from and x < to and absf((t - Vector2(a.x, a.z)).dot(way.orthogonal())) < 4.0: let_in.append([x, 0]); let_in.sort_custom(func(p, q): return p[0] < q[0])
+		var docks := []; for t: Vector2 in o.get("landings", []): var x := (t - Vector2(a.x, a.z)).dot(way); if x > from and x < to and absf((t - Vector2(a.x, a.z)).dot(way.orthogonal())) < 4.0: docks.append(x)
 		for k in cuts.size() + 1:
 			var last := k == cuts.size(); var half: float = 0.0 if last else _gate_wide(cuts[k][1]) * 0.5; var x1: float = to if last else cuts[k][0] - half
 			if x1 - x0 > 0.3:
 				var bits := maxi(1, roundi((x1 - x0) / 24.0))
 				for j in bits:
 					var p := lerpf(x0, x1, float(j) / bits); var q := lerpf(x0, x1, float(j + 1) / bits); var drop := (b.y - a.y) / long
-					var gaps := steps.filter(func(s): return s[0] > p - 1.5 and s[0] < q + 1.5).map(func(s): return [s[0] - 1.05 - p, s[0] + 1.05 - p]); var open := [k > 0 and j == 0, not last and j == bits - 1]
-					var wall := _own("wall", o, _wall.bind(q - p, [ends[0] if j == 0 and k == 0 else 0.0, ends[1] if j == bits - 1 and last else 0.0], gaps, drop, _down(o, frame, p, q), high, o.get("wide", 3.2), o.get("flags", 9.0)), [snappedf(q - p, 0.01), ends, gaps, drop, i, j, k, open], i * 40 + j * 7 + k)
+					var gaps := let_in.filter(func(s): return s[0] > p - 1.5 and s[0] < q + 1.5).map(func(s): return [s[0] - 1.05 - p, s[0] + 1.05 - p]); var open := [k > 0 and j == 0, not last and j == bits - 1]
+					var by := docks.filter(func(x): return x > p and x < q).map(func(x): return x - p); var draw := _wall if by.is_empty() else _wall_with.bind(by)      # (a wall nothing comes alongside is known by what it always was)
+					var wall := _own("wall", o, draw.bind(q - p, [ends[0] if j == 0 and k == 0 else 0.0, ends[1] if j == bits - 1 and last else 0.0], gaps, drop, _down(o, frame, p, q), high, o.get("wide", 3.2), o.get("flags", 9.0)), [snappedf(q - p, 0.01), ends, gaps, drop, i, j, k, open], i * 40 + j * 7 + k)
 					wall.transform = frame * Transform3D(Basis.IDENTITY, Vector3(p, p * drop, 0)); root.add_child(wall)
 			if not last:
 				var g: Dictionary = cuts[k][1]; var spot := frame * Transform3D(Basis.IDENTITY, Vector3(cuts[k][0], cuts[k][0] * (b.y - a.y) / long, 0)); _gate(root, spot, g, o, high, i)
@@ -95,14 +101,16 @@ static func _down(o: Dictionary, frame: Transform3D, a: float, b: float) -> floa
 static func _own(what: String, o: Dictionary, draw: Callable, more: Array, seed_: int) -> Node3D:
 	var order := {"style": "gatehouse", "place": o.get("place", "valley"), "seed": int(o.get("seed", 1)) * 100 + seed_, "storeys": 1, "snow": o.get("snow", null), "age": o.get("age", 0.45), "colours": {"brick": Color("7f858c"), "stone": Color("8d918e"), "trim_stone": Color("a9a89e"), "flag": Color("9a9c9a")}}
 	if order.snow == null: order.erase("snow")
-	order.colours = order.colours.merged(o.get("colours", {}), true); var node := MAKER.own("rampart %s %d" % [what, hash([more, draw.get_bound_arguments()])], order, draw, 130.0); node.name = what.capitalize(); return node
+	if o.get("cliff", false): order["look"] = {"cliff": true}; what += " on a cliff"
+	order.colours = order.colours.merged(o.get("colours", {}), true); var node := MAKER.own("rampart %s %d" % [what, hash([more, draw.get_bound_arguments()])], order, draw, 130.0); node.name = what.trim_suffix(" on a cliff").capitalize(); return node
 
 
 ## A stretch of it: along x from 0 to [long], out is +z. [ends]: how much further each end goes for every metre out, so the next one joins on.
-static func _wall(s, r: RandomNumberGenerator, look: Dictionary, p, long: float, ends: Array, gaps: Array, drop: float, down: float, high: float, wide: float, flags: float) -> void:
+static func _wall_with(s, r: RandomNumberGenerator, look: Dictionary, p, long: float, ends: Array, gaps: Array, drop: float, down: float, high: float, wide: float, flags: float, docks: Array) -> void: _wall(s, r, look, p, long, ends, gaps, drop, down, high, wide, flags, docks)
+static func _wall(s, r: RandomNumberGenerator, look: Dictionary, p, long: float, ends: Array, gaps: Array, drop: float, down: float, high: float, wide: float, flags: float, docks := []) -> void:
 	var half := wide * 0.5
 	var x_at := func(u: float, d: float) -> float: return lerpf(d * ends[0], long + d * ends[1], u)
-	var n := maxi(1, roundi(long / 3.0)); s.floor_y = 0.0; s.storey = high + 1.5
+	var n := maxi(1, roundi(long / 3.0)); s.floor_y = down - 4.0 if look.get("cliff", false) else 0.0; s.storey = high + 1.5
 	var face := func(finish: String, d0: float, y0: float, d1: float, y1: float, flip: bool, wave := 0.0) -> void:      # a skin between two lines along it
 		var rows := []; for q in [[d0, y0], [(d0 + d1) * 0.5, (y0 + y1) * 0.5], [d1, y1]]: rows.append(range(n + 1).map(func(i): var x: float = x_at.call(float(i) / n, q[0]); return Vector3(x, q[1] + x * drop + (r.randf_range(-wave, wave) if i > 0 and i < n else 0.0), q[0])))
 		s.sheet(rows, finish, flip)
@@ -115,13 +123,19 @@ static func _wall(s, r: RandomNumberGenerator, look: Dictionary, p, long: float,
 	face.call("flag", half - 0.3, high, -half - 0.04, high, false, 0.0)
 	# what stops you falling off: battlements outside, a low wall inside
 	var x := 0.0; var a0: float = x_at.call(0.0, half); var a1: float = x_at.call(1.0, half); var teeth := maxi(1, roundi((a1 - a0) / TEETH)); var each := (a1 - a0) / teeth
-	line.call("brick", half - 0.08, high + 0.36, 0.46, 0.72)
+	var stretch := []; var u0 := a0      # the battlements, less the gaps in them
+	for d: float in docks: stretch.append([u0, d - 1.2]); u0 = d + 1.2
+	stretch.append([u0, a1])
+	for q in stretch: s.beam(Vector3(q[0], high + 0.36 + q[0] * drop, half - 0.08), Vector3(q[1], high + 0.36 + q[1] * drop, half - 0.08), 0.46, 0.72, "brick")
 	for i in teeth:
-		x = a0 + (i + 0.5) * each; var y := high + 0.72 + x * drop; var w := each - 0.52; var h: float = 0.82 + r.randf_range(-0.02, 0.02); s.box(Vector3(w, h, 0.46), Vector3(x, y + h * 0.5, half - 0.08), "brick")
-		if s.low: continue
+		x = a0 + (i + 0.5) * each; var y := high + 0.72 + x * drop; var w := each - 0.52; var h: float = 0.82 + r.randf_range(-0.02, 0.02); var gone := docks.any(func(d): return absf(d - x) < 1.2 + w * 0.4)
+		if not gone: s.box(Vector3(w, h, 0.46), Vector3(x, y + h * 0.5, half - 0.08), "brick")
+		if s.low or gone: continue
 		s.box(Vector3(w + 0.10, 0.09, 0.58), Vector3(x, y + h + 0.04, half - 0.08), "trim_stone", Basis(Vector3.FORWARD, r.randf_range(-0.015, 0.015))); s.box(Vector3(w * 0.8, 0.10, 0.30), Vector3(x, y + h + 0.13, half - 0.08), "trim_stone")
 		s.box(Vector3(0.13, 0.36, 0.48), Vector3(x, y + 0.40, half - 0.08), "dark"); s.box(Vector3(0.52, 0.05, 0.54), Vector3(x + each * 0.5, y + 0.02, half - 0.08), "trim_stone")
-	s.solid(Vector3(long + absf(half * (ends[0] - ends[1])) + 0.1, 1.6, 0.5), Vector3((a0 + a1) * 0.5, high + 0.8 + long * 0.5 * drop, half - 0.08))
+	for d: float in docks: s.box(Vector3(2.44, 0.16, 0.62), Vector3(d, high - 0.06 + d * drop, half - 0.12), "trim_stone"); s.solid(Vector3(2.44, 0.3, 0.8), Vector3(d, high - 0.13 + d * drop, half - 0.20))
+	if docks.is_empty(): s.solid(Vector3(long + absf(half * (ends[0] - ends[1])) + 0.1, 1.6, 0.5), Vector3((a0 + a1) * 0.5, high + 0.8 + long * 0.5 * drop, half - 0.08))
+	else: for q in stretch: s.solid(Vector3(q[1] - q[0], 1.6, 0.5), Vector3((q[0] + q[1]) * 0.5, high + 0.8 + (q[0] + q[1]) * 0.5 * drop, half - 0.08))
 	var from := x_at.call(0.0, -half) as float; var stops := gaps.duplicate(); stops.append([x_at.call(1.0, -half), 0.0])
 	for g in stops:
 		var to: float = g[0]
@@ -187,7 +201,7 @@ static func _stair(s, r, _look, _p, high: float, wide: float, way := 1.0) -> voi
 
 ## The blocks at the corners: as high as the walk, with room to go round. [sides]: where a wall comes in, -x, -z, +z, +x.
 static func _tower(s, r, look, p, high: float, wide: float, sides: Array, down: float) -> void:
-	_block(s, r, TOWER, TOWER, high, down, 0.0); var B := TOWER - 0.23; var half := wide * 0.5
+	s.set_meta("cliff", look.get("cliff", false)); _block(s, r, TOWER, TOWER, high, down, 0.0); var B := TOWER - 0.23; var half := wide * 0.5
 	s.solid(Vector3(TOWER * 2.0 + 0.3, high - down, TOWER * 2.0 + 0.3), Vector3(0, (high + down) * 0.5, 0)); s.box(Vector3(TOWER * 2.0 - 0.1, 0.10, TOWER * 2.0 - 0.1), Vector3(0, high - 0.045, 0), "flag")
 	var was: Transform3D = s.at
 	for k in 4:                                                                  # +z, +x, -z, -x in turn
@@ -199,7 +213,7 @@ static func _tower(s, r, look, p, high: float, wide: float, sides: Array, down: 
 
 ## A leaning block of masonry and brick, [x] by [z] (half as wide as it is) at the top.
 static func _block(s, _r, x: float, z: float, high: float, down: float, hole: float) -> void:
-	s.floor_y = 0.0; s.storey = high + 1.5
+	s.floor_y = down - 4.0 if s.get_meta("cliff", false) else 0.0; s.storey = high + 1.5
 	for k in 4:
 		var turn := Basis(Vector3.UP, k * PI * 0.5); var a := x if k % 2 == 0 else z; var b := z if k % 2 == 0 else x
 		if hole > 0.0 and k % 2 == 0: continue                                    # (the face with the arch in it's drawn by whoever's got one)
@@ -233,7 +247,7 @@ static func _gate(root: Node3D, spot: Transform3D, g: Dictionary, o: Dictionary,
 
 ## The gate itself: a block with a vaulted way through, two studded doors standing open, and steps up to it from the walk on either side.
 static func _gate_block(s, r, look, p, high: float, top: float, wide: float, way: float, down: float, doors: bool) -> void:
-	var half := way * 0.5; var W := half + 4.8; var spring := top * 0.375; var crown := minf(spring + half * 0.96, top - 1.85); s.floor_y = 0.0; s.storey = top; _block(s, r, W, DEEP, top, down, half); var n := 6 if s.low else 14
+	var half := way * 0.5; var W := half + 4.8; var spring := top * 0.375; var crown := minf(spring + half * 0.96, top - 1.85); s.set_meta("cliff", look.get("cliff", false)); _block(s, r, W, DEEP, top, down, half); var n := 6 if s.low else 14
 	var arch := func(u: float) -> Vector2: var a := PI * (1.0 - u); return Vector2(cos(a) * half, spring + sin(a) * (crown - spring))
 	var was: Transform3D = s.at
 	for k in 2:

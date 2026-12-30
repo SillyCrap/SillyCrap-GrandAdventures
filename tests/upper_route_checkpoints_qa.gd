@@ -2,8 +2,8 @@ extends "res://tests/summit_ferry_qa.gd"
 ## test with a disposable XDG_DATA_HOME. Uses the actual Cloud Dock ferry.
 const SITES := [
 	["SummitCampFire",Vector2(1,-175.5),Vector2(1,-180.6)],
-	["LanternPassFire",Vector2(-73,-411.68),Vector2(-86,-416.51)],
-	["FrostbiteTrailFire",Vector2(-68,-759.5),Vector2(-82,-763.0)],
+	["LanternPassFire",Vector2(-104.6,-554.4),Vector2(-88.6,-558.8)],
+	["FrostbiteTrailFire",Vector2(-66,-738.0),Vector2(-75,-738.4)],      # (the court up the hill has a fire of its own: frostbite_reopened_main_qa)
 ]
 
 func require(ok: bool, message: String) -> bool:
@@ -71,10 +71,7 @@ func run() -> void:
 			var mid: Vector2 = row[1].lerp(row[2],.5)
 			var finish: Vector2 = row[2]
 			var waypoints := [mid,finish]
-			if n == 1:
-				# Walk round the standing innkeeper as one would in play, still
-				# through the same normal covered market approach.
-				waypoints.insert(0,Vector2(-76.55,-410.55))
+			if n == 1: waypoints = [Vector2(-101,-554.8),Vector2(-94.5,-556.7),finish]      # (along the street, past the square)
 			for q: Vector2 in waypoints:
 				if not await walk(pet, q+Vector2(.33 if k==1 else -.33,0),row[0]+" P"+str(k+1)):
 					quit(2)
@@ -83,7 +80,9 @@ func run() -> void:
 				return
 			pet.respawn()
 			await spin(6)
-			if not require(pet.global_position.distance_to(fire.checkpoint_position()) < 2.1,"Return did not land on the verified shoulder: %.2f m off, at %s"%[pet.global_position.distance_to(fire.checkpoint_position()),pet.global_position]):
+			var back: Vector3 = fire.checkpoint_position()
+			for site: Array in load("res://scripts/upper_route_checkpoints.gd").SITES: if site[0] == row[0] and site.size() > 4: back = site[4]      # (Frostbite's sends you back a little way down from it)
+			if not require(pet.global_position.distance_to(back) < 2.1,"Return did not land on the verified shoulder: %.2f m off, at %s"%[pet.global_position.distance_to(back),pet.global_position]):
 				return
 		print("UPPER FIRE PASS for both normal walking lines and respawn: ",fire.name)
 	print("UPPER ROUTE CHECKPOINTS PASS")

@@ -4,7 +4,9 @@ const JADE=preload("res://scripts/world/jade_land.gd")
 const LANTERN=preload("res://scripts/world/lantern_land.gd")
 const BOG=preload("res://scripts/world/bog_land.gd")
 const CITY=preload("res://scripts/world/city_town.gd")
-const FORT=preload("res://scripts/wind_bell_fortress.gd")
+const FORT=preload("res://scripts/world/wind_bell.gd")
+const SADDLE=preload("res://scripts/world/saddle_land.gd")
+const PASS_TOWN:=[Vector2(-127.,-552.),Vector2(-120.,-543.),Vector2(-104.,-544.),Vector2(-88.,-543.),Vector2(-78.,-556.),Vector2(-74.,-566.),Vector2(-78.,-590.),Vector2(-87.,-605.),Vector2(-126.,-605.),Vector2(-129.,-572.)]
 const MONASTERY=preload("res://scripts/frostbite_monastery_plan.gd")
 const CAMP=preload("res://scripts/chick_camp_landform.gd")
 # These destinations are narrator-only: they do not grant safety from enemy encounters,
@@ -48,9 +50,8 @@ static func town_at(map,at:Vector3,only:="",
 	if (only.is_empty() or only=="lantern_town") and at.y>-3.-margin and at.y<14.+margin and _polygon(p,LANTERN.EDGE,margin):return "lantern_town"
 	if (only.is_empty() or only=="honey_bog") and absf(at.y-BOG.FLOOR)<6.+margin and BOG.BOX.grow(margin).has_point(p):return "honey_bog"
 	if (only.is_empty() or only=="three_lantern_city") and map._built.has("three_lantern_city") and CITY.in_town(at,margin):return "three_lantern_city"
-	if (only.is_empty() or only=="wind_bell") and absf(at.y-FORT.CENTER.y)<=11.+margin:
-		var local:=p-Vector2(FORT.CENTER.x,FORT.CENTER.z)
-		if Rect2(-10.,-18.,52.,37.).grow(margin).has_point(local):return "wind_bell"
+	if (only.is_empty() or only=="wind_bell") and absf(at.y-FORT.G)<=9.+margin and _polygon(p,SADDLE.CROWN,margin):return "wind_bell"
+	if (only.is_empty() or only=="lantern_pass") and at.y>93.-margin and at.y<114.+margin and _polygon(p,PASS_TOWN,margin):return "lantern_pass"
 	if (only.is_empty() or only=="monastery") and absf(at.y-MONASTERY.Y)<=6.+margin and MONASTERY.CAMPUS.grow(margin).has_point(p):return "monastery"
 	if (only.is_empty() or only=="chick_camp") and map._built.has("chick_camp") and absf(at.y-CAMP.ORIGIN.y)<=7.+margin and CAMP.PAD.grow(margin).has_point(p):return "chick_camp"
 	# The crossing has a real lower floor distinct from its bell tower map pin.

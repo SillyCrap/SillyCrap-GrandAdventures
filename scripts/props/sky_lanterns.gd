@@ -54,6 +54,12 @@ var hover := false                  # hover: they hang over the place bobbing an
 
 ## [count] lanterns from [at]; [hover_]: they float low over the place instead of flying off.
 ## Optional lane offsets and spaced hovering are used only at Lantern Pass.
+## [homes]: where each of them hovers, from [at], for whoever knows what's in the way (pass_lights.gd).
+func build_at(at: Vector3, homes: PackedVector3Array) -> SkyLanterns:
+	build(at, homes.size(), 10.0, true, PackedVector3Array(), true); _hover_homes = homes.duplicate(); for i in homes.size(): _launch(i); _sync_mesh(i, lanterns[i][0])
+	return self
+
+
 func build(at: Vector3, count := COUNT, spread_ := 10.0, hover_ := false, launch_lanes := PackedVector3Array(), spaced_hover := false) -> SkyLanterns:
 	origin = at
 	spread = spread_; hover = hover_

@@ -2,6 +2,7 @@ extends Node
 ## Host-only coordinator for approved DungeonCatalog entries.
 ## Empty canonical catalog stays inert. No public RPC, arbitrary client pose,
 ## direct award, saved checkpoint write, or speculative scene placement.
+const PULL:=preload("res://scripts/dungeons/portal_pull.gd")
 const PORTAL_AUDIO:=preload("res://scripts/ambient/portal_soundscape.gd")
 const CATALOG:=preload("res://scripts/dungeons/dungeon_catalog.gd")
 const POLICY:=preload("res://scripts/dungeons/dungeon_entry_policy.gd")
@@ -221,7 +222,9 @@ func route_press(actor:CharacterBody3D,inp:Dictionary)->Dictionary:
 					result.transitioned=true
 					return _consume(actor,inp,result,"Dungeon encounter unavailable")
 			else:_release_visit(target,slot)
-			if not _review:PORTAL_AUDIO.crossing(_main,actor)
+			if not _review:
+				PORTAL_AUDIO.crossing(_main,actor)
+				for place:Vector3 in [from,actor.global_position]:PULL.surge_at(_main.get_tree(),place)
 			result.transitioned=true
 			return _consume(actor,inp,result,"Entered "+CATALOG.display_name_for(target) if entering else "Returned to the exact surface pad")
 		if actor.global_position.distance_to(from)<.05 and _game.checkpoint_for(slot).is_equal_approx(tx.surface_checkpoint):

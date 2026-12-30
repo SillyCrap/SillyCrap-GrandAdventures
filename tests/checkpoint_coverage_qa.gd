@@ -10,7 +10,7 @@ const NEWLY_SURVEYED := {
 	"west_switchback_dock": Vector3(-188.0,84.0,-502.5),
 	"pirate_docks": Vector3(180.0,43.7,-336.0),
 	"granny_ram": Vector3(-4.85,2.4,-34.4),
-	"gomez_stop": Vector3(-85.4,69.0,-408.5),
+	"gomez_stop": Vector3(-70.6,99.95,-567.4),
 	"chasm_bell_tower": Vector3(0.2,8.45,-122.3),
 	"spires_west": Vector3(-8.0,104.0,-576.0),
 	"spires_east": Vector3(118.0,106.0,-612.0),

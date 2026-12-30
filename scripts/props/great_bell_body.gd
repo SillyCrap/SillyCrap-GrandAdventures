@@ -16,6 +16,6 @@ func bounced(_where: Vector3, fast: float, heavy := 1.0) -> float: of.tug(Vector
 
 func _now() -> float: return Time.get_ticks_msec() / 1000.0
 func _close() -> Node3D:
-	var best: Node3D = null; var far := 3.0
-	for p in get_tree().get_nodes_in_group("pet"): var d: float = (p.global_position + Vector3.UP).distance_to(to_global(Vector3(0, -1.3, 0))); if d < far: far = d; best = p
+	var best: Node3D = null; var far: float = 1.8 + 1.2 * of.big
+	for p in get_tree().get_nodes_in_group("pet"): var d: float = (p.global_position + Vector3.UP).distance_to(to_global(Vector3(0, -1.3 * of.big, 0))); if d < far: far = d; best = p
 	return best

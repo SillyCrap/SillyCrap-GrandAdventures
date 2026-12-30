@@ -146,7 +146,7 @@ func host()->void:
 	check(net.dungeon_lan_room_enabled("hall_of_mirrors") and net.dungeon_lan_room_enabled(ID),"Hall stays enabled alongside candidate Knives")
 	check(net.dungeon_lan_room_enabled("cauldron_of_reincarnation"),"Cauldron candidate keeps prior rooms valid")
 	for id:String in ["dragon_kings_vault","weaver_maidens_loom"]:check(not net.dungeon_lan_room_enabled(id),"unverified room remains LAN-gated: "+id)
-	var data:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://docs/asset-audits/knives-site-native-mounted-route.json"))
+	var data:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://docs/asset-audits/knives-site-hollow-route.json"))
 	var route:Array=[]
 	for strp:String in data.route:route.append(vec(strp))
 	# Start at existing real public road point; every following stance uses
@@ -182,7 +182,7 @@ func host()->void:
 	if disconnect_only:
 		# Strong independent-region parity: guest occupies Knives while
 		# host physically enters original Hall, not the guest's group.
-		var hall_data:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://docs/asset-audits/hall-site-native-candidate.json"))
+		var hall_data:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://docs/asset-audits/hall-site-lantern-pass-route.json"))
 		p1.global_position=vec(hall_data.route[-5])+Vector3.UP*.12;p1.velocity=Vector3.ZERO
 		if not check(await wait_for(func():return main.dungeon_campaign.sites.has("hall_of_mirrors"),100.),"same protocol16 resident host mounts native Hall alongside occupied Knives"):await end(31);return
 		var hall:Dictionary=main.dungeon_campaign.sites.hall_of_mirrors

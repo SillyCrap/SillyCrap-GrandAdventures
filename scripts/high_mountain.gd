@@ -69,6 +69,7 @@ var heights := PackedFloat32Array()
 const ROCK := preload("res://scripts/world/mountain_rock.gd")
 const FALLS := preload("res://scripts/world/falls_land.gd")
 const CITY := preload("res://scripts/world/city_land.gd")
+const SADDLE := preload("res://scripts/world/saddle_land.gd")
 var rock: Resource                  # the sculpted mountain (land/baked_land.gd), or nothing: the ground as it's written
 var fine := PackedFloat32Array()    # its ground, every 2 m, wider than this land by fine_x and fine_z squares
 var fine_x := 0
@@ -103,9 +104,9 @@ func build(level,streamed:Dictionary={},spawn_interest:Dictionary={}) -> HighMou
 		bridges.append(rb)
 	_cairns()
 	preload("res://scripts/visual/strata.gd").mountain(self)
-	towns = ClimbTowns.new().build(level,self)                                      # Lantern Pass, the monastery
+	towns = ClimbTowns.new().build(level,self)                                      # the monastery, the Spires
 	add_child(towns)
-	add_child(FORTRESS.new().build(self))
+	add_child(load("res://scripts/world/saddle_place.gd").new().build(level, true, self))          # Lantern Pass and Wind-Bell Fortress, up on the saddle
 	add_child(load("res://scripts/world/city_place.gd").new().prepare(self, spawn_interest))
 	add_child(preload("res://scripts/snowy_ridge_outpost.gd").new().build(self))
 	alf_farm = AlfFarm.new().build(self)
@@ -371,7 +372,8 @@ static func clear(x: float, z: float) -> bool:
 func ground_y(x: float, z: float) -> float:
 	if rock:
 		if z > -306.0 and FALLS.covers(x, z): return FALLS.ground_y(x, z)      # (Two Falls Camp has its own ground there,
-		if z > -432.0 and z < -254.0 and CITY.covers(x, z): return CITY.ground_y(x, z)      # and Three Lantern City)
+		if z > -432.0 and z < -254.0 and CITY.covers(x, z): return CITY.ground_y(x, z)      # and Three Lantern City,
+		if z > -614.0 and z < -480.0 and SADDLE.covers(x, z): return SADDLE.ground_y(x, z)      # and the saddle, with Lantern Pass on it)
 		var gx := clampf((x - X0) * 0.5, 0.0, 259.999) + fine_x; var gz := clampf((z - Z0) * 0.5, 0.0, 379.999) + fine_z; var a: int = int(gz) * rock.w + int(gx); var s := gx - int(gx); var t := gz - int(gz)
 		return lerpf(lerpf(fine[a], fine[a + 1], s), lerpf(fine[a + rock.w], fine[a + rock.w + 1], s), t)
 	var fx := clampf((x - X0) / STEP, 0.0, w - 1.001); var fz := clampf((z - Z0) / STEP, 0.0, d - 1.001)
@@ -385,6 +387,7 @@ func land_face_y(x:float,z:float)->float:
 	if rock:
 		if z > -306.0 and FALLS.covers(x, z): return FALLS.ground_y(x, z)
 		if z > -432.0 and z < -254.0 and CITY.covers(x, z): return CITY.ground_y(x, z)
+		if z > -614.0 and z < -480.0 and SADDLE.covers(x, z): return SADDLE.ground_y(x, z)
 		var gx := clampf((x - X0) * 0.5, 0.0, 259.999) + fine_x; var gz := clampf((z - Z0) * 0.5, 0.0, 379.999) + fine_z; var o: int = int(gz) * rock.w + int(gx); var s := gx - int(gx); var t := gz - int(gz); var n: int = rock.w
 		return fine[o] + (fine[o + 1] - fine[o]) * s + (fine[o + n] - fine[o]) * t if s + t <= 1.0 else fine[o + n + 1] + (fine[o + n] - fine[o + n + 1]) * (1.0 - s) + (fine[o + 1] - fine[o + n + 1]) * (1.0 - t)
 	var fx:=clampf((x-X0)/STEP,0.0,w-1.001)
@@ -397,7 +400,7 @@ func land_face_y(x:float,z:float)->float:
 
 
 ## Is this one of the places that have ground of their own, set into the mountain?
-static func rebuilt(x: float, z: float) -> bool: return z > -306.0 and FALLS.covers(x, z) or z > -432.0 and z < -254.0 and CITY.covers(x, z)
+static func rebuilt(x: float, z: float) -> bool: return z > -306.0 and FALLS.covers(x, z) or z > -432.0 and z < -254.0 and CITY.covers(x, z) or z > -614.0 and z < -480.0 and SADDLE.covers(x, z)
 
 
 ## How high the mountain was there before anything was set into it. (Fengxi's board game still has the old city on it: story/fengxi_tabletop_mirror_review.gd.)
@@ -406,6 +409,7 @@ func former_y(x: float, z: float) -> float: return CITY.mountain(x, z) if rock e
 
 ## Where a pad is (on its ground).
 static func pad(key: String) -> Vector3:
+	if key == "lantern_pass": return Vector3(-99.0, 96.6, -553.4)                       # (up on the saddle: PADS has the shelf it stood on, which is still there)
 	var pd: Array = PADS[key]
 	return Vector3(pd[0], pd[2], pd[1])
 
@@ -569,8 +573,8 @@ func _plant() -> void:
 			continue
 		if HIGH_LAKE.clear_plants(Vector2(x,z)) or CIRCUIT_DOCKS.clear_plants(Vector2(x,z)) or CHICK_CAMP.clear_plants(Vector2(x,z)) or BOOTS_CLUB.clear(Vector2(x,z)) or SNOW_CITY.clear(Vector2(x,z)) or MANSION.clear(Vector2(x,z)) or PIT_COLISEUM.clear(Vector2(x,z)) or FROSTBITE.clear(Vector2(x,z)):
 			continue
-		if not ClimbTowns.market_clear(x, z) and not ClimbTowns.shelves_clear(x,z) and not FORTRESS.clear(x,z):
-			kinds[kind].append([orientation, hgt, Vector3(x, y - hgt * 0.04, z)])
+		if SADDLE.BOX.has_point(Vector2(x,z)) and SADDLE.covers(x,z): continue         # (the saddle has trees of its own)
+		kinds[kind].append([orientation, hgt, Vector3(x, y - hgt * 0.04, z)])
 	for kind in kinds:
 		var km := Terrain.kit_mesh(kind)
 		if km.is_empty() or kinds[kind].is_empty():

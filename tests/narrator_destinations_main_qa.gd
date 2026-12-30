@@ -30,7 +30,7 @@ func run():
 		["original_lookout",Vector3(0,0,54)],
 		["cloud_dock",Vector3(55,32,-58)],
 		["jade_mine",Vector3(-40,-205,-116)],
-		["wind_bell",Vector3(-72,79,-486)],
+		["wind_bell",Vector3(-97,112,-521)],
 		["haunted_mansion",Vector3(-24,159,-688)],
 	]
 	for row in rows:

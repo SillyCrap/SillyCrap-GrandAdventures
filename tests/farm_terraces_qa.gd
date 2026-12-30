@@ -54,6 +54,7 @@ func walk(who, way: Array, near := 0.55) -> String:
 				var them = who.get_slide_collision(c).get_collider(); if not them is CharacterBody3D: continue
 				stuck = mini(stuck, 40) if tries < 12 else stuck; if round <= 0: round = 45; tries += 1; side = (-1.0 if to.cross(them.global_position - who.global_position).y > 0.0 else 1.0) * (-1.0 if tries % 4 == 3 else 1.0)
 		if stuck == 100: for c in who.get_slide_collision_count(): var hit = who.get_slide_collision(c); print("    against %s/%s at %s, facing %s" % [hit.get_collider().get_parent().name, hit.get_collider().name, hit.get_position().snappedf(0.01), hit.get_normal().snappedf(0.01)])
+		if stuck == 100: print("    he's %s, at %.2f m/s, flat %s, dozing %s, at a menu %s, frozen %s, fainted %s, limp %s, shoved %.1f, sliding %.1f, playing %s, asked for %s" % [who.cur_anim, who.velocity.length(), who.pancake, who.dozing, who.menu_input_blocked, who.frozen, who.fainted, who.rig != null and who.rig.ragdolling, who.shoved_t, who.sliding, who.act_until if who.get("act_until") != null else "-", who.forced])
 		if stuck > 100: who.forced = {"move": Vector3.ZERO}; return "stuck at %s on the way to %s" % [who.global_position.snappedf(0.1), way[k].snappedf(0.1)]
 		who.forced = {"move": Vector3(to.x, 0, to.z).normalized().rotated(Vector3.UP, 1.15 * side if round > 0 and d > 1.0 else 0.0) * 0.8}; round -= 1; await physics_frame
 	return "too slow"

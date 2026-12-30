@@ -76,6 +76,31 @@ func hero(parent:Node3D,at:Vector3)->Hero:
 func seat(board:Board,slot:int,at:Vector3,remote:=false)->Seat:
 	var p:=hero(board,at);var s:=Seat.new();s.pet=p;s.remote=remote;board.seats[slot]=s;return s
 
+# What it does to the place it's in (scripts/dungeons/portal_pull.gd): smoke, lightning, stones; and nothing at all to anybody standing there.
+func _the_pull(board:Node3D)->void:
+	var place:=Node3D.new();board.add_child(place);place.position=Vector3(400.,0.,0.)
+	floor_box(place,Vector3(0.,-.5,0.),Vector3(40.,1.,40.));floor_box(place,Vector3(-2.1,2.,0.),Vector3(1.,4.,1.));floor_box(place,Vector3(2.1,2.,0.),Vector3(1.,4.,1.));floor_box(place,Vector3(0.,3.6,0.),Vector3(5.,.8,1.))
+	var visual:=PORTAL.new();place.add_child(visual);visual.configure("hall_of_mirrors",Vector2(2.25,2.40))
+	await ticks(30)
+	check(not visual.pull.looked,"nobody near: it hasn't even looked round")
+	var one:=hero(place,Vector3(0.,.1,5.));one.add_to_group("pet");await ticks(30);var was:=one.global_position
+	var pull:Node3D=visual.pull;var smoke:MultiMesh=pull._smoke.multimesh;var arcs:MultiMesh=pull._arcs.multimesh;var first:Array=[]
+	check(pull.looked and smoke.visible_instance_count>=smoke.instance_count*.8 and pull._grit.multimesh.visible_instance_count>=pull._grit.multimesh.instance_count*.7,"smoke comes off what's round it (%d of %d)"%[smoke.visible_instance_count,smoke.instance_count])
+	check(arcs.visible_instance_count>=arcs.instance_count*.7 and pull.hits.size()>6,"lightning finds the posts (%d) and the ground (%d)"%[arcs.visible_instance_count,pull.hits.size()])
+	check(pull.stones.size()>=8,"stones lie about (%d)"%pull.stones.size())
+	check(visual.surface.mesh.size.x>visual.aperture.x/.69-.01 and pull._half.x<1.6 and visual.aperture==Vector2(2.25,2.40),"it's drawn as big as its doorway (%.2f), and what counts as going through hasn't changed"%pull._half.x)
+	for i in pull.stones.size():first.append(pull.stones[i].here)
+	await ticks(480);var moved:=0;var under:=0
+	for i in pull.stones.size():
+		var now:Vector3=pull.stones[i].here;if now.distance_to(first[i])>.3:moved+=1
+		if now.y<-.6 or not now.is_finite():under+=1
+	check(moved>=pull.stones.size()/2 and under==0,"in eight seconds %d of %d have gone somewhere else, none through the ground"%[moved,pull.stones.size()])
+	check(pull.strikes>=1,"and it's struck %d times"%pull.strikes)
+	check(Vector2(one.global_position.x-was.x,one.global_position.z-was.z).length()<.02,"it doesn't move who's standing there")
+	var way:Vector3=pull.draught(place.to_global(Vector3(0.,1.,4.)));check(way.z<-.5 and pull.draught(place.to_global(Vector3(0.,1.,14.)))==Vector3.ZERO,"a scarf is pulled towards it, near by")
+	PORTAL.PULL.surge_at(self,place.global_position);check(pull._surge>.9,"somebody goes through: it all comes back out for a moment")
+	place.queue_free();await ticks(2)
+
 func run()->void:
 	var ids:=["hall_of_mirrors","mountain_of_knives","cauldron_of_reincarnation","dragon_kings_vault","weaver_maidens_loom"]
 	check(CATALOG.IDS==ids and CATALOG.NAMES.size()==5,"exactly the five confirmed separate IDs")
@@ -102,20 +127,22 @@ func run()->void:
 		var approved:=CATALOG.approved_site(id)
 		if id=="hall_of_mirrors":
 			check(CATALOG.scene_ready(id) and approved.get("site_id")=="diyu_hall_lantern_pass_north_ledge" and approved.get("interior_scene")=="res://dungeons/hall_of_mirrors.tscn","authored Hall identity approved; exact physical mount still required")
-		elif id=="mountain_of_knives":check(CATALOG.scene_ready(id) and approved.get("site_id")=="diyu_knives_western_ledge" and approved.get("interior_scene")=="res://dungeons/mountain_of_knives.tscn","authored Knives identity approved; exact physical mount still required")
-		else:check(CATALOG.approved_site(id).is_empty() and not CATALOG.scene_ready(id),"no authored ready dungeon: "+id)
+		elif id=="mountain_of_knives":check(CATALOG.scene_ready(id) and approved.get("site_id")=="diyu_knives_frostbite_hollow" and approved.get("interior_scene")=="res://dungeons/mountain_of_knives.tscn","authored Knives identity approved; exact physical mount still required")
+		else:check(CATALOG.scene_ready(id) and approved.get("interior_scene")=="res://dungeons/"+id+".tscn","authored identity approved; exact physical mount still required: "+id)
 		check(not controller.mount_approved(board,id,surface_root,interior_root),"no actual activation by isolated mount: "+id)
 		var visual:=PORTAL.new()
 		check(visual.configure(id) and visual.dungeon_id==id,"actual render-only portal can be authored separately: "+id)
 		var mat:=visual.surface.material_override as ShaderMaterial
 		var seed:float=mat.get_shader_parameter("pattern_seed")
 		seeds[seed]=true
-		check(visual.get_child_count()==1 and visual.surface.mesh is QuadMesh and visual.surface.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_OFF and visual.surface.visibility_range_end==20. and not visual.is_processing() and not visual.is_physics_processing(),"one local quad, no lights/labels/collision/process: "+id)
+		check(visual.get_child_count()==2 and visual.surface.mesh is QuadMesh and visual.surface.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_OFF and visual.surface.visibility_range_end==PORTAL.DRAW_DISTANCE and not visual.is_processing() and not visual.is_physics_processing(),"one local quad and what it drags in, no process of its own: "+id)
+		check(visual.find_children("*","CollisionObject3D",true,false).is_empty() and visual.find_children("*","Label3D",true,false).is_empty(),"nothing solid, nothing written on it: "+id)
 		check(mat.shader.resource_path=="res://shaders/dungeons/shadow_portal.gdshader" and mat.shader.code.contains("OUTPUT_IS_SRGB"),"real authored shader with renderer transfer: "+id)
 		check(not visual.configure(id),"existing visual can't be silently replaced")
 		visual.free()
 	check(seeds.size()==5,"five stable distinct spark seeds")
 	check(surface_root.get_child_count()+interior_root.get_child_count()==before,"failed mount leaves existing world untouched")
+	await _the_pull(board)
 	var invalid:=PORTAL.new()
 	check(not invalid.configure("diyu") and not invalid.configure(ids[0],Vector2(0.3,1.)) and invalid.get_child_count()==0,"unknown/unsafe aperture rejected without mesh")
 	invalid.free()

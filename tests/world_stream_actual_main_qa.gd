@@ -78,7 +78,7 @@ func run()->void:
  route_gate=game.world_stream_host
  if not is_instance_valid(route_gate) or not route_gate.initial_ready():printerr("WORLD HOST not actual two providers");await finish(2);return
  streamed=route_gate.runtimes[0];var highrt=route_gate.runtimes[1]
- if game.level.campfires.size()!=56:printerr("WORLD HOST checkpoint count changed ",game.level.campfires.size());await finish(2);return
+ if game.level.campfires.size()!=load("res://scripts/checkpoint_bear.gd").required_ids().size():printerr("WORLD HOST checkpoint count changed ",game.level.campfires.size());await finish(2);return
  for fire in game.level.campfires:
   if fire.seat_pads.size()!=5:printerr("WORLD HOST checkpoint pad missing ",fire.name);await finish(2);return
  printerr("WORLD HOST original 56 checkpoints/280 seat pads intact, actual initial lower ",streamed.initial_keys().size(),"/129 high ",highrt.initial_keys().size(),"/343")

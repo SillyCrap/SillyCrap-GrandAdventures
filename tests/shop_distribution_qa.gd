@@ -137,7 +137,7 @@ func build_high():
 			if not q[2].any(func(row):return areas.any(func(r):return r.grow(12).has_point(Vector2(row[0].origin.x,row[0].origin.z)))):continue
 			DRESS.put_batch(it,land,things,k,q,paint)
 	print("MOUNT ",count," native terrain cells ",things.list.size()," scatter")
-	var towns=load("res://scripts/climb_towns.gd").new();towns.name="ClimbTowns";high.add_child(towns);towns._lantern_pass(towns._pad("lantern_pass"),high)
+	var saddle:Node3D=load("res://scripts/world/saddle_place.gd").new();high.add_child(saddle);saddle.build(null,true,high)      # (Lantern Pass and Wind-Bell, as they are now)
 	var spires=load("res://scripts/penguin_town_first_pass.gd").new().build(high);high.add_child(spires)
 	# Existing unrelocated High Lake market remains real geography.
 	var adventure:=Node3D.new();adventure.name="HighLakeAdventure";high.add_child(adventure)

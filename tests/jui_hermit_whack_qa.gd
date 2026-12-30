@@ -17,8 +17,9 @@ func run():
 	var g=load("res://scripts/props/jui_jui.gd").new();host.add_child(g);g.main=host
 	var row:Array=preload("res://scripts/world/jui_regions.gd").SITES[2]
 	var at:Vector3=row[1]
-	var floor_=StaticBody3D.new();var cs=CollisionShape3D.new();var box=BoxShape3D.new();box.size=Vector3(12,1,12)
-	cs.shape=box;floor_.add_child(cs);floor_.position=at+Vector3(-2,-.535,-2);host.add_child(floor_)
+	var floor_=StaticBody3D.new();var cs=CollisionShape3D.new();var box=BoxShape3D.new();box.size=Vector3(18,1,18)
+	cs.shape=box;floor_.add_child(cs);floor_.position=at+Vector3(2.4,0,-2)      # (the station itself lies on a slope of 0.24 m: this shelf is level, in the middle of it)
+	floor_.position.y=at.y+.09-.535;host.add_child(floor_)
 	g.regions[row[0]]={"legacy":false,"center":row[1],"approach":row[1],"spec":row[2],"berry_at":row[3],"guard":row[4],"points":[],"bodies":[],"landed":false,"visual":false,"retry":0.0,"wind":Vector3.ZERO,"berry":null,"berry_state":{}}
 	await physics_frame;await physics_frame
 	g._mount(row[0]);await physics_frame

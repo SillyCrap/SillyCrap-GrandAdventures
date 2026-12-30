@@ -3,7 +3,7 @@ extends StaticBody3D
 ## existing walkable surface, with the open sides facing the pedestrian routes.
 const Fittings := preload("res://scripts/dock_harbor_art.gd")
 const LANE := Vector3(-4.85,2.4,-34.4)
-const PASS := Vector3(-85.4,69.,-408.5)
+const PASS := Vector3(-71.4,99.93,-571.4)      # outside Lantern Pass's East Gate (scripts/world/lantern_pass.gd GOMEZ)
 
 var art := Fittings.new()
 var indigo := Fittings._finish(Color("514779"),.94)

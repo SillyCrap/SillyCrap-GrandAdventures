@@ -3,6 +3,7 @@ extends Node3D
 ## the other, as loud as they hit. Nothing plays it: run into it, butt it, charge it (that's a very sore head), jump at it; the wind moves it too, and somebody can give it a push (tug()).
 ##   add_child(load("res://scripts/props/great_bell.gd").new().build(where, {"note": 1.0, "turn": 0.0, "order": {...}}))
 ## "frame" and "bronze" ([a name, a drawing function] each) give it another stand or another bell: farm_place.gd hangs a cowbell on a post.
+## "big" makes it that much bigger, and slower and lower with it (wind_bell.gd's is 1.8).
 ## rung(hard) says when it has, and [by] is who set it off (null: the wind, or a bee).
 signal rung(hard: float, by: Node)
 const MAKER := preload("res://scripts/buildings/building_maker.gd")
@@ -11,7 +12,7 @@ const LONG := 1.72                 # from the beam to the rim
 const BALL := 1.42                 # and to the middle of the clapper's ball
 const ROOM := 0.255                # how far the clapper goes either way before it meets the bronze (radians)
 
-var tone := 1.0; var by: Node
+var tone := 1.0; var big := 1.0; var by: Node
 var bell: AnimatableBody3D; var tongue: Node3D
 var lean := Vector2.ZERO; var fast := Vector2.ZERO        # the bell: over towards +x and +z, radians
 var swing := Vector2.ZERO; var quick := Vector2.ZERO      # the clapper
@@ -19,13 +20,13 @@ var last := 0.0; var _wait := 0.0; var _wind := Vector3.ZERO; var _wave: MeshIns
 
 
 func build(at: Vector3, o := {}) -> Node3D:
-	name = o.get("name", "GreatBell"); position = at; rotation.y = o.get("turn", 0.0); tone = o.get("note", 1.0); var order: Dictionary = o.get("order", {"style": "temple", "seed": 3, "snow": 0.0})
+	name = o.get("name", "GreatBell"); position = at; rotation.y = o.get("turn", 0.0); tone = o.get("note", 1.0); big = o.get("big", 1.0); var order: Dictionary = o.get("order", {"style": "temple", "seed": 3, "snow": 0.0})
 	var frame := MAKER.own(o.get("frame", ["great bell's house"])[0], order, o.get("frame", ["", _house])[1], 90.0); frame.name = "House"; add_child(frame)
-	bell = AnimatableBody3D.new(); bell.name = "Bell"; bell.set_script(load("res://scripts/props/great_bell_body.gd")); bell.set("of", self); bell.sync_to_physics = false; bell.position = Vector3(0, HANGS, 0); add_child(bell)
-	var it := MAKER.own(o.get("bronze", ["great bell"])[0], order, o.get("bronze", ["", _bronze])[1], 90.0); it.name = "Bronze"; bell.add_child(it)
-	var hull := ConvexPolygonShape3D.new(); var pts := PackedVector3Array(); for q in [[0.16, 0.34], [0.40, 0.52], [0.50, 1.10], [0.60, LONG]]: for k in 12: pts.append(Vector3(sin(TAU * k / 12.0) * q[0], -q[1], cos(TAU * k / 12.0) * q[0]))
+	bell = AnimatableBody3D.new(); bell.name = "Bell"; bell.set_script(load("res://scripts/props/great_bell_body.gd")); bell.set("of", self); bell.sync_to_physics = false; bell.position = Vector3(0, HANGS * big, 0); add_child(bell)
+	var it := MAKER.own(o.get("bronze", ["great bell"])[0], order, o.get("bronze", ["", _bronze])[1], 90.0); it.name = "Bronze"; it.scale = Vector3.ONE * big; bell.add_child(it)
+	var hull := ConvexPolygonShape3D.new(); var pts := PackedVector3Array(); for q in [[0.16, 0.34], [0.40, 0.52], [0.50, 1.10], [0.60, LONG]]: for k in 12: pts.append(Vector3(sin(TAU * k / 12.0) * q[0], -q[1], cos(TAU * k / 12.0) * q[0]) * big)
 	hull.points = pts; var shape := CollisionShape3D.new(); shape.shape = hull; bell.add_child(shape)
-	tongue = MAKER.own("great bell's clapper", order, _clapper, 60.0); tongue.name = "Clapper"; tongue.position = Vector3(0, HANGS - 0.36, 0); add_child(tongue)
+	tongue = MAKER.own("great bell's clapper", order, _clapper, 60.0); tongue.name = "Clapper"; tongue.scale = Vector3.ONE * big; tongue.position = Vector3(0, (HANGS - 0.36) * big, 0); add_child(tongue)
 	_wave = MeshInstance3D.new(); _wave.name = "Ring"; var ring := TorusMesh.new(); ring.inner_radius = 0.93; ring.outer_radius = 1.0; ring.rings = 48; ring.ring_segments = 6; _wave.mesh = ring; var gold := StandardMaterial3D.new(); gold.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; gold.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; gold.blend_mode = BaseMaterial3D.BLEND_MODE_ADD; gold.albedo_color = Color(1.0, 0.72, 0.28, 0.0); _wave.material_override = gold; _wave.position.y = HANGS - 1.2; _wave.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _wave.visible = false; add_child(_wave)
 	return self
 
@@ -43,21 +44,21 @@ func _physics_process(dt: float) -> void:
 	if _wait > 0.0 and fast.length() < 0.01 and quick.length() < 0.01: return                              # (hanging still, and the wind isn't asked every tick)
 	if _wait <= 0.0:
 		_wait = 0.2; var wind := get_node_or_null("/root/Wind"); _wind = global_basis.inverse() * (wind.at(global_position) if wind else Vector3.ZERO)
-	var blown := Vector2(_wind.x, _wind.z) * 0.010
+	var blown := Vector2(_wind.x, _wind.z) * 0.010 / big
 	for k in 2:                                                                                       # two pendulums, the one hung in the other
-		var h := dt * 0.5; fast += (-6.9 * Vector2(sin(lean.x), sin(lean.y)) - 0.32 * fast + blown) * h; lean += fast * h
+		var h := dt * 0.5; fast += (-6.9 / big * Vector2(sin(lean.x), sin(lean.y)) - 0.32 * fast + blown) * h; lean += fast * h
 		if lean.length() > 0.85: lean = lean.normalized() * 0.85; fast = fast.bounce(lean.normalized()) * 0.4
-		quick += (-9.2 * Vector2(sin(swing.x), sin(swing.y)) - 0.16 * quick) * h; swing += quick * h
+		quick += (-9.2 / big * Vector2(sin(swing.x), sin(swing.y)) - 0.16 * quick) * h; swing += quick * h
 		var off := swing - lean; var out := off.length()
 		if out > ROOM:
 			var way := off / out; swing = lean + way * ROOM; var hit := (quick - fast).dot(way)
 			if hit > 0.0: quick -= way * hit * 1.42; fast += way * hit * 0.10; if hit > 0.32: _strike(hit)
-	bell.rotation = Vector3(lean.y, 0, -lean.x); tongue.position = bell.position + bell.basis * Vector3(0, -0.36, 0); tongue.rotation = Vector3(swing.y, 0, -swing.x)
+	bell.rotation = Vector3(lean.y, 0, -lean.x); tongue.position = bell.position + bell.basis * Vector3(0, -0.36 * big, 0); tongue.rotation = Vector3(swing.y, 0, -swing.x); tongue.scale = Vector3.ONE * big
 
 
 func _strike(hit: float) -> void:
-	var hard := clampf(hit / 4.2, 0.0, 1.0); last = hard; var sfx := get_node_or_null("/root/Sfx"); var at := bell.to_global(Vector3(0, -1.3, 0))
-	if sfx: sfx.play_stream(load("res://assets/audio/bees/great_bell.ogg"), at, lerpf(-20.0, 0.0, sqrt(hard)), tone * (1.0 + 0.006 * hard), "SFX", 80.0, 9.0)
+	var hard := clampf(hit / 4.2, 0.0, 1.0); last = hard; var sfx := get_node_or_null("/root/Sfx"); var at := bell.to_global(Vector3(0, -1.3 * big, 0))
+	if sfx: sfx.play_stream(load("res://assets/audio/bees/great_bell.ogg"), at, lerpf(-20.0, 0.0, sqrt(hard)), tone * (1.0 + 0.006 * hard), "SFX", 80.0 * big, 9.0 * big)
 	if hard > 0.25:
 		_wave_t = 0.0; if sfx: sfx.rumble_at(at, 0.25 + 0.35 * hard, 9.0)
 		for flock in get_tree().get_nodes_in_group("bee_folk"): flock.startled(at, hard)
@@ -68,7 +69,7 @@ func _process(dt: float) -> void:
 	if _wave_t > 1.6:
 		if _wave.visible: _wave.visible = false
 		return
-	_wave_t += dt; var t := _wave_t / 1.6; _wave.visible = true; _wave.scale = Vector3(1, 0.4, 1) * lerpf(0.7, 7.5, 1.0 - pow(1.0 - t, 2.0)); (_wave.material_override as StandardMaterial3D).albedo_color.a = 0.5 * last * pow(1.0 - t, 2.0)
+	_wave_t += dt; var t := _wave_t / 1.6; _wave.visible = true; _wave.scale = Vector3(1, 0.4, 1) * big * lerpf(0.7, 7.5, 1.0 - pow(1.0 - t, 2.0)); (_wave.material_override as StandardMaterial3D).albedo_color.a = 0.5 * last * pow(1.0 - t, 2.0)
 
 
 # ------------------------------------------------------------------ what it's made of

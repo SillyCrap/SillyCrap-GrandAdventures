@@ -523,7 +523,8 @@ func _watch(dt: float) -> void:
 		if at.x > 184.0 and at.x < 340.0 and at.z > -100.0 and at.z < -20.0 and at.y > 30.0 and at.y < 60.0: _scenery("sky_harbour", p)
 		if at.y < Valley.Y + 6.0 and at.y > Valley.Y - 30.0 and at.x < -60.0 and at.x > -147.0: _scenery("jade_valley", p)      # (further west is the bog, and a place he won't mention)
 		if at.y < Valley.Y + 2.0 and at.y > Valley.Y - 3.0 and preload("res://scripts/world/bog_land.gd").covers(at.x, at.z) and at.x > -201.0: _scenery("honey_bog", p)
-		for pk in [["lantern_pass", "lantern_pass"], ["monastery", "monastery"], ["gloom", "gloom"]]:
+		if at.y > 93.0 and at.y < 114.0 and Vector2(at.x + 101.0, at.z + 572.0).length() < 28.0: _scenery("lantern_pass", p)
+		for pk in [["monastery", "monastery"], ["gloom", "gloom"]]:
 			var pd: Array = HighMountain.PADS[pk[0]]
 			if absf(at.y - pd[2]) < 6.0 and Vector2(at.x - pd[0], at.z - pd[1]).length() < pd[3] * 0.8: _scenery(pk[1], p)
 		if absf(at.y - GoatShrine.TOP.y) < 3.0 and Vector2(at.x - GoatShrine.TOP.x, at.z - GoatShrine.TOP.z).length() < GoatShrine.R: _scenery("goat_shrine", p)

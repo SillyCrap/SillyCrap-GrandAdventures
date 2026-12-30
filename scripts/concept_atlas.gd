@@ -24,7 +24,7 @@ const RUMOR_FROM := {
 	"bee_cave": "honey_bog",
 	"medusa_hollow": "summit_camp",
 	"medusa_shrine": "cloud_dock",
-	"wind_bell": "summit_camp",
+	"wind_bell": "lantern_pass",
 	"alfs_plateau": "frost_spires",
 }
 # Chart-space reserves only. No world position, save state, pin, rumor or route

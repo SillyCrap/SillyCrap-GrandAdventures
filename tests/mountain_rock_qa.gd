@@ -63,6 +63,7 @@ func road(high) -> void:
 				var p: Vector2 = from + way * s * 2.0 + way.orthogonal() * side
 				if p.y > -262.0 or FALLS.covers(p.x, p.y): continue                   # (Two Falls Camp's own ground: two_falls_qa)
 				if CITY.covers(p.x, p.y): continue                                    # (Three Lantern City's: three_lantern_city_qa)
+				if high.rebuilt(p.x, p.y): continue                                   # (and Lantern Pass's: lantern_pass_qa)
 				var y: float = high.land_face_y(p.x, p.y); var was: float = _written(high, p.x, p.y)
 				if absf(y - was) > worst: worst = absf(y - was); at = Vector3(p.x, y, p.y)
 				var hit := ray(Vector3(p.x, y + 1.7, p.y), Vector3(p.x, y + 0.35, p.y))

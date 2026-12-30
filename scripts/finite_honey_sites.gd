@@ -29,7 +29,7 @@ const ORIGINAL_IDS: Array[String] = [
 ]
 const ADDED_SITES := {
 	"pot:trail:west_bend":Vector3(-130.61,74.95753,-440.78),
-	"pot:trail:spires_ridge":Vector3(-96.99,96.94461,-562.05),
+	"pot:trail:spires_ridge":Vector3(-125.6,108.97,-594.6),
 	"pot:trail:upper_east":Vector3(134.91,109.4563,-625.87),
 	"pot:trail:high_ridge":Vector3(112.82,128.9725,-709.84),
 	"pot:trail:mine_approach":Vector3(-119.84,152.707,-750.75),

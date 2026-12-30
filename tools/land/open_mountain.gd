@@ -10,7 +10,7 @@ extends SceneTree
 ## Afterwards run tools/land/lower.sh, which starts on this one's edge.
 
 const FILE := "res://assets/land/high_mountain.res"
-const PIECES := ["res://scripts/world/falls_land.gd", "res://scripts/world/city_land.gd"]
+const PIECES := ["res://scripts/world/falls_land.gd", "res://scripts/world/city_land.gd", "res://scripts/world/saddle_land.gd"]
 const FOUR := [Vector2i(0, 0), Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1)]
 const SEAM := -240.0                       # where the lower slopes begin
 const TUCK := 1.7                          # how far in its own edge the piece is on top,
@@ -56,6 +56,26 @@ func _initialize() -> void:
 				elif not spots.is_empty(): some.append([q[0], row, spots])
 			left[n] = some
 		it.strewn = left; print("OPEN ", gone, " things on it taken away")
+	# and nothing of what was strewn on the mountain stands in a hidden gate or on its steps
+	var fitted: Array = load("res://scripts/dungeons/dragon_highlake_tread_source.gd").TARGETS.values()      # (four drifts at the Dragon's gate were cut to fit by hand: they stay)
+	var swept := 0; var bare: Array = it.order.get("floors", []).duplicate()
+	for row: Dictionary in load("res://scripts/dungeons/dungeon_catalog.gd").APPROVED_SITES.values():
+		var home: Transform3D = row.surface_world_transform.affine_inverse()
+		for q: Vector3 in [Vector3(-2.9, 0, 0.3), Vector3(0, 0, 0.3), Vector3(2.9, 0, 0.3), Vector3(0, 0, 3.4)]: var p: Vector3 = row.surface_world_transform * q; bare.append([Vector2(p.x, p.z), 2.2])      # (nor does any grass grow there later on)
+		for n in it.strewn:
+			var some := []
+			for q in it.strewn[n]:
+				var where: Array = q[2]; if where.is_empty(): some.append(q); continue
+				var each: int = q[1].size() / where.size(); var kept := PackedFloat32Array(); var spots := []
+				for i in where.size():
+					var p: Vector3 = home * Vector3(q[1][i * each + 3], q[1][i * each + 7], q[1][i * each + 11])
+					if absf(p.x) < 4.9 and p.z > -1.9 and p.z < 5.4 and absf(p.y) < 6.0 and not str(where[i][0]) in fitted: continue
+					kept.append_array(q[1].slice(i * each, (i + 1) * each)); spots.append(where[i])
+				swept += where.size() - spots.size()
+				if spots.size() == where.size(): some.append(q)
+				elif not spots.is_empty(): some.append([q[0], kept, spots])
+			it.strewn[n] = some
+	it.order["floors"] = bare; print("OPEN ", swept, " things swept off the hidden gates' steps")
 	it.h = h; it.notes.open = open; it.notes["before"] = before
 	var error := ResourceSaver.save(it, out, ResourceSaver.FLAG_COMPRESS); print("OPEN ", shut, " squares; saved ", error, ", ", FileAccess.get_file_as_bytes(out).size() / 1024, " kB, ", Time.get_ticks_msec() - t0, " ms"); quit(0 if error == OK else 1)
 

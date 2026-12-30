@@ -17,7 +17,7 @@ The review pocket we verified is the **immediate northeastern forest fringe, X/Z
 
 ## Existing public approach is NOT a new local portal return
 
-Original **LanternPassFire** (not a new checkpoint) has five native registered pads:
+Original **LanternPassFire** (since Dec 30 it's called **MonkForestFire**: Lantern Pass has moved up, the fire has stayed) has five native registered pads:
 - (-78.825,69.99969,-410.8871)
 - (-81.92399,69.99969,-410.7881)
 - (-81.825,69.99969,-409.3571)

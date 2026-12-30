@@ -131,7 +131,7 @@ func check_daughter_arrival(game)->bool:
 	if not lantern:print("daughter no actual Lantern arrival");return false
 	var id:int=daughter.body.get_instance_id()
 	if daughter.body.collision_layer!=0 or daughter.body.global_position.distance_to(p1.global_position)<3.2:print("daughter unsafe Lantern arrival");return false
-	var point2:=floor_point(game,Vector3(-72.,79.,-486.))
+	var point2:=floor_point(game,Vector3(-97.,112.,-521.))
 	if not point2.is_finite():print("daughter no actual Wind-Bell floor");return false
 	p1.global_position=point2;p1.velocity=Vector3.ZERO
 	var wind_bell:=false

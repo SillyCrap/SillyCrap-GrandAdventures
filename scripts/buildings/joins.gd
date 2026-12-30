@@ -106,7 +106,7 @@ static func _strings(maker, parent: Node3D, a: Node3D, b: Node3D, r: RandomNumbe
 	return out
 
 
-## One of them, from [a] to [b], swaying: "lanterns", "flags", "prayer_flags", "cloths", "ropes" or "washing".
+## One of them, from [a] to [b], swaying: "lanterns", "flags", "prayer_flags", "cloths", "ropes", "washing" or "bells".
 static func string(maker, a: Vector3, b: Vector3, what: String, seed_ := 0, order := {}) -> Node3D:
 	var flat := Vector3(b.x - a.x, 0, b.z - a.z); var long := maxf(flat.length(), 0.1); var x := flat / long
 	var n: Node3D = maker.piece("strung", what, Vector3(snappedf(long, 0.1), snappedf(0.25 + long * 0.075, 0.05), snappedf(b.y - a.y, 0.1)), order.merged({"seed": seed_, "style": "house"}), 80.0)

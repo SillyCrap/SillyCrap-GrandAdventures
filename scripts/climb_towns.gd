@@ -1,8 +1,8 @@
 extends Node3D
 class_name ClimbTowns
 ## The towns up the grand climb, each its own look:
-##  - Lantern Pass: a market village on a high pass, strung with red lanterns over the street: houses with
-##    red, green and gold roofs, an inn, stalls, gates at either end. Warm, busy, smoky.
+##  - (Lantern Pass used to be here as well. It's up on the saddle now, with a better view: world/lantern_pass.gd. The shelves it stood on, below, are still in
+##    the shape of the mountain.)
 ##  - Frostbite Monastery: a cliff monastery in blizzard country: a gold-roofed hall and a pagoda round a
 ##    stone courtyard, a row of prayer wheels that spin as you pass, and the great bell (B rings it: BONG).
 ## Buildings keep clear of the trail (it's the street).
@@ -11,8 +11,6 @@ var houses: Array = []                  # (tests)
 var stalls: Array = []
 var wheels: Array = []
 var bell: Node3D
-var sky: SkyLanterns
-var rising: SkyLanterns
 var bell_rings := 0
 
 const FROST_PLAN := preload("res://scripts/frostbite_monastery_plan.gd")
@@ -23,12 +21,6 @@ const MARKET_ROUTE := [
 	Vector2(-69.0, -410.2), Vector2(-72.6, -405.2), Vector2(-78.5, -403.5),
 	Vector2(-86.2, -403.1), Vector2(-94.0, -407.2), Vector2(-98.9, -414.1),
 	Vector2(-94.6, -421.13),
-]
-# Launch from the edges of the pass, not one spot over the uphill gate.
-# X/Z offsets from the pass floor; y gets adjusted to the local terrain.
-const PASS_RELEASE_TERRACES := [
-	Vector2(-24.0, -8.5), Vector2(-17.0, 13.0), Vector2(-6.5, 23.5),
-	Vector2(10.0, 13.0), Vector2(21.0, -3.5),
 ]
 const MARKET_INN := Vector2(-84.1, -397.8)
 const MARKET_STALLS := [Vector2(-76.2, -400.3), Vector2(-92.9, -402.7), Vector2(-91.0, -412.1)]
@@ -60,7 +52,6 @@ const STREET := 1.2                     # extra clear room either side of the tr
 
 func build(level, mountain: HighMountain = null) -> ClimbTowns:
 	name = "ClimbTowns"
-	_lantern_pass(_pad("lantern_pass"), mountain)
 	_monastery(_pad("monastery"), mountain)
 	_spires()
 	add_child(preload("res://scripts/penguin_town_first_pass.gd").new().build(mountain))
@@ -168,101 +159,6 @@ static func shelves_clear(x:float,z:float)->bool:
 	return false
 
 
-## The new lane begins and ends on the old climb, so the market never blocks it.
-## Its whole length sits on the same leveled, collidable town shelf.
-func _market_lane(y:float,mountain:HighMountain=null)->void:
-	var st:=SurfaceTool.new();st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var route:Array[Vector2]=[]
-	route.assign(MARKET_ROUTE)
-	_paving_strip(st,route,2.03,y,mountain,0.63)
-	_paving_mesh(st,"LanternMarketFlagstones")
-	# The packed center stays clear; only windblown edges by occupied
-	# frontage hold tracks. Both deposits are part of the existing paving.
-	add_child(preload("res://scripts/frostbite_packed_edges.gd").new().build(self,
-		"LanternMarketFlagstones",Rect2(-101.0,-422.0,24.0,21.0),
-		[Vector4(-82.44,-405.05,3.00,.72),Vector4(-95.24,-416.72,2.35,.73)],
-		[-.052,-1.02],y,"LanternMarketPackedEdges"))
-
-	var inn := Architecture.house(7.0, 4.2, 2, "gold")
-	inn.name = "WarmMugInn"
-	inn.position = Vector3(MARKET_INN.x, y, MARKET_INN.y)
-	inn.rotation.y = PI
-	add_child(inn)
-	houses.append(inn)
-	# Existing market-pack props, tucked into the inn's leeward corner.
-	Kit.place(self,"firewood",Vector3(MARKET_INN.x-3.3,y,MARKET_INN.y+0.4),-0.24,1.15)
-	Kit.place(self,"cook_pot",Vector3(MARKET_INN.x+3.65,y,MARKET_INN.y+0.45),0.16,0.72)
-	_caravan_veranda(inn)
-	for i in MARKET_STALLS.size():
-		var at: Vector2 = MARKET_STALLS[i]
-		var angle: float = [PI, -2.54, 0.68][i]
-		var stall := Kit.place(self, ["stall_red", "stall_veg", "market_goods"][i],
-			Vector3(at.x, y, at.y), angle, 2.6, "box")
-		if stall:
-			stalls.append(stall)
-	for i in [1, 5]:
-		var p: Vector2 = MARKET_ROUTE[i]
-		var target: Vector2 = MARKET_ROUTE[3]
-		var along := (target-p).normalized()
-		var offset := Vector2(-along.y, along.x) * 2.20
-		var yaw := atan2(-along.x, -along.y)
-		_market_sign(Vector3(p.x + offset.x, y, p.y + offset.y), "MARKET LANE", yaw, true)
-	for at in [Vector3(-74.8, y, -403.6), Vector3(-79.2, y, -406.0),
-			Vector3(-89.0, y, -406.7), Vector3(-96.7, y, -407.4)]:
-		_stone_lantern(at)
-
-
-## Shaxi-inspired market frontage: a caravan inn should have somewhere
-## to wait or set down a load. The roof and benches hug the inn's facade,
-## leaving the paired public routes and their building footprints intact.
-func _caravan_veranda(inn:Node3D)->void:
-	var groups:Dictionary={}
-	var timber:=Mats.dark_wood()
-	var lower:=Mats.wood()
-	var red:=Mats.lacquer()
-	var stone:=Mats.stone()
-	for x in [-3.18,3.18]:
-		_reg_box(groups,stone,Vector3(.38,.26,.41),Vector3(x,.13,3.20))
-		_reg_box(groups,red,Vector3(.22,2.64,.22),Vector3(x,1.54,3.20))
-		for k in 3:
-			_reg_box(groups,timber,Vector3(.25+.18*k,.10,.32+.10*k),Vector3(x,2.47+.09*k,3.20))
-	_reg_box(groups,timber,Vector3(6.75,.24,.31),Vector3(0,2.72,3.17))
-	_reg_box(groups,lower,Vector3(6.6,.12,.27),Vector3(0,2.50,3.17))
-	var roof:=SurfaceTool.new();roof.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for k in 6:
-		for i in 12:
-			var f0:=float(k)/6.0;var f1:=float(k+1)/6.0
-			var u0:=float(i)/12.0;var u1:=float(i+1)/12.0
-			var a:=_caravan_eave(u0,f0); var b:=_caravan_eave(u1,f0)
-			var c:=_caravan_eave(u0,f1); var d:=_caravan_eave(u1,f1)
-			for v:Vector3 in [a,b,c,b,d,c]:
-				roof.set_uv(Vector2(v.x*.79,v.z*.64))
-				roof.add_vertex(v)
-	roof.generate_normals()
-	var tile:=Mats.painted("tiles")
-	var clay:=Mats.snowy(tile,0.77,0.43,Color("#6d766c"),false,0.88,0.52) if tile else Mats.roof("green")
-	_reg_batch(groups,clay,roof.commit(),Transform3D.IDENTITY)
-	for side in [-1.0,1.0]:
-		var center:float=side*2.09
-		_reg_box(groups,lower,Vector3(1.88,.15,.37),Vector3(center,.48,2.43))
-		for leg in [-.67,.67]:
-			_reg_box(groups,timber,Vector3(.13,.41,.26),Vector3(center+leg,.22,2.42))
-		inn.add_child(HangingLantern.new().build(Vector3(side*2.54,2.37,3.14),.32,false))
-	# Mount the plate to the veranda beam instead of letting a title
-	# float above the door. Keep the old in-world destination name.
-	_reg_box(groups,red,Vector3(2.1,.43,.18),Vector3(0,2.57,3.34))
-	_reg_box(groups,timber,Vector3(1.96,.32,.07),Vector3(0,2.57,3.45))
-	_install_regions(inn,groups,"CaravanVeranda")
-	var text:=Label3D.new();text.text="THE WARM MUG";text.font_size=48;text.pixel_size=.0036
-	text.modulate=Color("#eccea0");text.outline_size=5;text.outline_modulate=Color("#392214")
-	text.position=Vector3(0,2.57,3.495)
-	inn.add_child(text)
-
-
-static func _caravan_eave(u:float,v:float)->Vector3:
-	return Vector3((u-.5)*7.12,2.77+.60*pow(1.0-v,1.62)+v*v*.24*pow(absf(2.0*u-1.0),4.0),1.92+v*1.58)
-
-
 func _install_regions(node:Node3D,groups:Dictionary,prefix:String)->void:
 	var i:=0
 	for key in groups:
@@ -273,96 +169,9 @@ func _install_regions(node:Node3D,groups:Dictionary,prefix:String)->void:
 		i+=1
 
 
-func _market_sign(at: Vector3, wording: String, yaw: float, posted: bool) -> void:
-	var frame := Node3D.new()
-	frame.name = "CedarMarketPlacard"
-	frame.position = at
-	frame.rotation.y = yaw
-	add_child(frame)
-	var y := 1.34 if posted else 0.0
-	var panel := MeshInstance3D.new()
-	var slab := BoxMesh.new()
-	slab.size = Vector3(2.05, 0.43, 0.12)
-	slab.material = Mats.dark_wood()
-	panel.mesh = slab
-	panel.position.y = y
-	frame.add_child(panel)
-	if posted:
-		var post := MeshInstance3D.new()
-		var stake := BoxMesh.new()
-		stake.size = Vector3(0.16, 1.59, 0.16)
-		stake.material = Mats.wood()
-		post.mesh = stake
-		post.position = Vector3(0, 0.795, -0.12)
-		frame.add_child(post)
-	var lettering := Label3D.new()
-	lettering.text = wording
-	lettering.font_size = 46
-	lettering.pixel_size = 0.0039
-	lettering.outline_size = 4
-	lettering.outline_modulate = Color("#43291c")
-	lettering.modulate = Color("#f2ce8c")
-	lettering.position = Vector3(0, y, 0.064)
-	frame.add_child(lettering)
-
-
-static func pass_release_lanes(center: Vector3, mountain: HighMountain) -> PackedVector3Array:
-	var lanes := PackedVector3Array()
-	for p: Vector2 in PASS_RELEASE_TERRACES:
-		var base_y := center.y
-		if is_instance_valid(mountain):
-			base_y = maxf(base_y - 3.0, mountain.ground_y(center.x + p.x, center.z + p.y))
-		lanes.append(Vector3(p.x, base_y - center.y, p.y))
-	return lanes
-
-
-func _lantern_pass(pad: Array, mountain: HighMountain = null) -> void:
-	var c: Vector3 = pad[0]; var r: float = pad[1]
-	_market_lane(c.y,mountain)
-	for row in PASS_SHELVES:
-		_shelf_house(row,c.y,mountain,false)
-	_town_toe_drifts(mountain,c.y,false)
-	var st := street(c, r - 2.0, 6.0)
-	for j in st.size():                                                  # lanterns strung across the street
-		var p: Vector3 = st[j][0]; var dir: Vector3 = st[j][1]
-		var side := Vector3(-dir.z, 0, dir.x) * (HighMountain.TRAIL_W + 0.8)
-		_post(p + side, 3.6); _post(p - side, 3.6)
-		_wire(p + side + Vector3(0, 3.5, 0), p - side + Vector3(0, 3.5, 0))
-		for f in [0.3, 0.7]:
-			var anchor := (p+side).lerp(p-side,f) + Vector3.UP*3.5
-			add_child(HangingLantern.new().build(anchor, .60, j % 3 == 0 and f < .5))
-	sky = SkyLanterns.new().build(c+Vector3(-8.0,0.0,1.6), 60, r * 0.95, true, PackedVector3Array(), true) # spaced over the pass, not a pile in one gust
-	add_child(sky)
-	rising = SkyLanterns.new().build(c, 20, r * 0.42, false, pass_release_lanes(c, mountain)).with_near_spill()
-	add_child(rising)
-	for j in range(0, st.size() - 1, 2):                                 # prayer flags zigzag over the street
-		var p0: Vector3 = st[j][0]; var p1: Vector3 = st[j + 1][0]
-		var sd := Vector3(-st[j][1].z, 0, st[j][1].x) * (HighMountain.TRAIL_W + 0.8)
-		Decor.flags(self, p0 + sd + Vector3(0, 5.2, 0), p1 - sd + Vector3(0, 5.2, 0))
-	if st.size() >= 2:                                                   # a gate at each end
-		for e in [st[0], st[-1]]:
-			var g := Architecture.paifang(12.0, 5.5)
-			g.position = e[0]
-			g.rotation.y = atan2(e[1].x, e[1].z)
-			add_child(g)
-		_sign(st[0][0] + Vector3(0, 6.6, 0), "LANTERN PASS", Color(1.0, 0.7, 0.4), atan2(st[0][1].x, st[0][1].z) + PI)
-
-
 func _post(at: Vector3, h: float) -> void:
 	var m := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(0.16, h, 0.16); bm.material = Mats.dark_wood()
 	m.mesh = bm; m.position = at + Vector3(0, h * 0.5, 0)
-	add_child(m)
-
-
-func _wire(a: Vector3, b: Vector3) -> void:
-	var m := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = 0.015; cm.bottom_radius = 0.015
-	cm.height = a.distance_to(b); cm.radial_segments = 5; cm.rings = 0; m.mesh = cm
-	var mat := StandardMaterial3D.new(); mat.albedo_color = Color(0.2, 0.15, 0.12); cm.material = mat
-	m.position = (a + b) * 0.5
-	var d := (b - a).normalized()
-	var axis := Vector3.UP.cross(d)
-	if axis.length() > 0.001:
-		m.basis = Basis(axis.normalized(), Vector3.UP.angle_to(d))
 	add_child(m)
 
 
@@ -1095,36 +904,6 @@ func _paint_vertex(st:SurfaceTool,q:Vector2,y:float,mountain:HighMountain,keep:f
 	st.set_color(Color(keep,stone,0.0,1.0))
 	st.set_uv(q*.54)
 	st.add_vertex(_path_point(q,y,mountain,bias))
-
-
-func _paving_strip(st:SurfaceTool,path:Array[Vector2],half:float,y:float,mountain:HighMountain,stone:float,bias:=0.067,base:=0)->int:
-	var axis:=PackedVector2Array()
-	var normals:=PackedVector2Array()
-	for p in path.size()-1:
-		var a:=path[p];var b:=path[p+1]
-		var n:=ceili(a.distance_to(b)/0.92)
-		var ab:=(b-a).normalized()
-		for k in n:
-			var v:=float(k)/n
-			var tangent:Vector2=ab
-			if p>0 and k==0: tangent=(ab+(a-path[p-1]).normalized()).normalized()
-			axis.append(a.lerp(b,v))
-			normals.append(Vector2(-tangent.y,tangent.x))
-	var last:Vector2=(path[-1]-path[-2]).normalized()
-	axis.append(path[-1]);normals.append(Vector2(-last.y,last.x))
-	for j in axis.size():
-		var q:=axis[j]; var n:=normals[j]
-		var goal:=minf(1.0,minf(float(j),float(axis.size()-1-j))/2.0)
-		for k in 7:
-			var t:float=[-1.30,-1.05,-0.74,0.0,0.74,1.05,1.30][k]
-			var cov:float=[0.0,0.36,0.94,1.0,0.94,0.36,0.0][k]
-			var wiggle:=sin(q.x*2.05+q.y*1.74)*0.095+0.084*sin(q.x*4.22-q.y*0.73)
-			_paint_vertex(st,q+n*(half*t + wiggle*absf(t)),y,mountain,cov*goal,stone,bias)
-	for j in axis.size()-1:
-		for k in 6:
-			var a:=base+j*7+k;var b:=a+7
-			for vi in [a,b,a+1,a+1,b,b+1]: st.add_index(vi)
-	return base+axis.size()*7
 
 
 func _court_paving(y:float,mountain:HighMountain)->void:

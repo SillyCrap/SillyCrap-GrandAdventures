@@ -245,7 +245,7 @@ func run():
 		check(d.receipts.size()==1 and not board.story.honey_gate_unlocked(),"no duplicate and partial gate closed")
 		mark("wonseen")
 		check(await wait_for(func():return exists("all") and board.story.honey_gate_unlocked()),"host all-pot gate opens guest projection")
-		check(d.receipts.size()==56 and g.finite_pot_receipts_to_save().size()==29,"guest has exactly 85 projected unique receipts")
+		check(d.receipts.size()==d.required_ids().size() and g.finite_pot_receipts_to_save().size()==29,"guest has every kettle's and every pot's receipt, once")
 		mark("allseen")
 		check(await wait_for(func():return exists("done")),"both finish")
 	print("CHECKPOINT BEAR LAN ",role," checks=",checks," failures=",failed)
