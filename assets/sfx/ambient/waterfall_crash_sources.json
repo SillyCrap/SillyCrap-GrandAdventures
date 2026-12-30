@@ -1,0 +1,59 @@
+{
+  "origin": "Authentic public-domain falling-water source recordings from BigSoundBank. Dominant small river mill dam above-water recording plus quieter real waterfall hydrophone recording in the low band. Constructed ambience for the larger fantasy waterfall; not presented as an original giant cliff-waterfall recording. No third-party music, preview audio, or generic stream source.",
+  "sources": {
+    "s0871.wav": {
+      "title": "Small dam",
+      "description": "Small mill dam on a river.",
+      "author": "Joseph SARDIN",
+      "page": "https://bigsoundbank.com/small-dam-s0871.html",
+      "download": "https://bigsoundbank.com/UPLOAD/bwf-en/0871.wav",
+      "license": "CC0-1.0",
+      "license_page": "https://bigsoundbank.com/licenses.html",
+      "sha256": "9ede48c4477f7540317f3576ec6b380eeeb1ca44cae664c4179d00522a877e3c",
+      "source_format": {
+        "codec_name": "pcm_s16le",
+        "sample_rate": "48000",
+        "channels": 2,
+        "bits_per_sample": 16,
+        "duration": "69.739208"
+      }
+    },
+    "s3430.flac": {
+      "title": "Underwater",
+      "description": "Underwater recording of a waterfall, with a hydrophone.",
+      "author": "Joseph SARDIN &amp; Axeline T.",
+      "page": "https://bigsoundbank.com/underwater-s3430.html",
+      "download": "https://bigsoundbank.com/UPLOAD/flac/3430.flac",
+      "license": "CC0-1.0",
+      "license_page": "https://bigsoundbank.com/licenses.html",
+      "sha256": "ba426a2b0381eda06a37a2d97cdde5b1f2fb02a0ff8ee6ddaf953a807252da3e",
+      "source_format": {
+        "codec_name": "flac",
+        "sample_rate": "48000",
+        "channels": 1,
+        "bits_per_sample": 0,
+        "duration": "60.535375",
+        "bits_per_raw_sample": "24"
+      }
+    }
+  },
+  "output": {
+    "file": "waterfall_crash_loop.ogg",
+    "sha256": "e16ee271a62ed584420afe692b3dd12704d7fd1523e20004d3dbae7bb8efe421",
+    "duration_sec": 32.0,
+    "sample_rate": 48000,
+    "channels": 1,
+    "rms_dbfs": -19.68,
+    "peak_dbfs": -9.55,
+    "seam_jump_relative_rms_db": -21.5,
+    "seam_delta_percentile": 31.41,
+    "spectrum_band_energy_db_relative_total": {
+      "30-120Hz": -13.68,
+      "120-300Hz": -8.73,
+      "300-1000Hz": -3.24,
+      "1000-3000Hz": -5.33,
+      "3000-10000Hz": -12.64
+    },
+    "processing": "32s excerpts with 3s equal-power end-to-head overlap. Mild outdoor low rumble and upper hiss filtering; surface source 100% RMS, hydrophone added at 29% RMS. Transparent smooth wrap-aware transient reduction and capped gain. Godot runtime loop enabled."
+  }
+}
