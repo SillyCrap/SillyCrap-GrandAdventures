@@ -1,0 +1,142 @@
+{
+  "origin": "All source audio verified CC0 original lossless downloads. Real shallow wet steps, real object pond splashes, real water swirling used as the sluice-release Foley. No music or speech.",
+  "sources": {
+    "s0690.wav": {
+      "title": "Shoes in the Water",
+      "description": "Walking shoes in the water. After the storm.",
+      "author": "Joseph SARDIN",
+      "page": "https://bigsoundbank.com/shoes-in-the-water-s0690.html",
+      "download": "https://bigsoundbank.com/UPLOAD/bwf-en/0690.wav",
+      "license": "CC0-1.0",
+      "license_page": "https://bigsoundbank.com/licenses.html",
+      "sha256": "69b9672d3d4a62d930c404383c41112310be461b4ec0ee58fc1550a79ac2239b",
+      "source_format": {
+        "codec_name": "pcm_s16le",
+        "sample_rate": "48000",
+        "channels": 1,
+        "bits_per_sample": 16,
+        "duration": "52.453625"
+      }
+    },
+    "s1529.flac": {
+      "title": "Splash, Small #1",
+      "description": "Small 'splash' of a small stone thrown into a pond.",
+      "author": "Joseph SARDIN",
+      "page": "https://bigsoundbank.com/splash-small-1-s1529.html",
+      "download": "https://bigsoundbank.com/UPLOAD/flac/1529.flac",
+      "license": "CC0-1.0",
+      "license_page": "https://bigsoundbank.com/licenses.html",
+      "sha256": "4a2958fc2d03cd13fa15062dda333bd89d12c26c52c29181692a0623ee350c8b",
+      "source_format": {
+        "codec_name": "flac",
+        "sample_rate": "48000",
+        "channels": 1,
+        "bits_per_sample": 0,
+        "duration": "2.621458",
+        "bits_per_raw_sample": "24"
+      }
+    },
+    "s1530.flac": {
+      "title": "Splash, small #2",
+      "description": "Small 'splash' of a small stone thrown into a pond.",
+      "author": "Joseph SARDIN",
+      "page": "https://bigsoundbank.com/splash-small-2-s1530.html",
+      "download": "https://bigsoundbank.com/UPLOAD/flac/1530.flac",
+      "license": "CC0-1.0",
+      "license_page": "https://bigsoundbank.com/licenses.html",
+      "sha256": "47c34979b4d886901195563239c84449854a2342f9c0c51649166abd0b21ff7b",
+      "source_format": {
+        "codec_name": "flac",
+        "sample_rate": "48000",
+        "channels": 1,
+        "bits_per_sample": 0,
+        "duration": "2.366958",
+        "bits_per_raw_sample": "24"
+      }
+    },
+    "swirl.wav": {
+      "title": "Water: swirls and flow",
+      "description": "Swirls and flow of water. Few drops.",
+      "author": "DenisChardonnet",
+      "page": "https://bigsoundbank.com/water-swirls-and-flow-s0245.html",
+      "download": "https://bigsoundbank.com/UPLOAD/bwf-en/0245.wav",
+      "license": "CC0-1.0",
+      "license_page": "https://bigsoundbank.com/licenses.html",
+      "sha256": "5e4eee1aa2f10e53a84e70808be18eb02ea2fa07f62d87b49a15c59183c92cac",
+      "source_format": {
+        "codec_name": "pcm_s16le",
+        "sample_rate": "44100",
+        "channels": 2,
+        "bits_per_sample": 16,
+        "duration": "4.388571"
+      }
+    }
+  },
+  "outputs": [
+    {
+      "file": "contact_water_step_01.ogg",
+      "sha256": "d21a5a54d0c7c9bbc606b59e307c7ec5180f6d888c38ac50622f0fa49b2c2ebc",
+      "duration_sec": 0.4173,
+      "sample_rate": 48000,
+      "channels": 1,
+      "rms_dbfs": -28.3,
+      "peak_dbfs": -10.83,
+      "sources": [
+        "s0690.wav"
+      ],
+      "processing": "Independent actual shoes walking in rainwater (after storm), trimmed 7.11\u20137.53s. Mono, soft edges and controlled transient; one-shot shallow water step."
+    },
+    {
+      "file": "contact_water_step_02.ogg",
+      "sha256": "cd82d268decb51122a0296c139e82b15a0300b3ac6d81f49c05a334a91428d35",
+      "duration_sec": 0.4273,
+      "sample_rate": 48000,
+      "channels": 1,
+      "rms_dbfs": -30.6,
+      "peak_dbfs": -10.05,
+      "sources": [
+        "s0690.wav"
+      ],
+      "processing": "Independent actual shoes walking in rainwater (after storm), trimmed 9.87\u201310.3s. Mono, soft edges and controlled transient; one-shot shallow water step."
+    },
+    {
+      "file": "contact_water_splash_01.ogg",
+      "sha256": "daf5c4108dc0e3db91d7089de0fb8a9ab28d504bedbc197d5abb76a8386c9f2d",
+      "duration_sec": 0.8123,
+      "sample_rate": 48000,
+      "channels": 1,
+      "rms_dbfs": -25.17,
+      "peak_dbfs": -8.1,
+      "sources": [
+        "s1529.flac"
+      ],
+      "processing": "Actual small stone falling into pond, source 0.025\u20130.84s; small-water landing splash proxy. No giant water plunge. Mono, tapered tail and peak cap."
+    },
+    {
+      "file": "contact_water_splash_02.ogg",
+      "sha256": "3e19a3a0b25f2fb40f7557b08d6b8efb041a9df2f71886b3c8f5790006bc30a9",
+      "duration_sec": 0.8023,
+      "sample_rate": 48000,
+      "channels": 1,
+      "rms_dbfs": -25.25,
+      "peak_dbfs": -9.45,
+      "sources": [
+        "s1530.flac"
+      ],
+      "processing": "Actual small stone falling into pond, source 0.145\u20130.95s; small-water landing splash proxy. No giant water plunge. Mono, tapered tail and peak cap."
+    },
+    {
+      "file": "dungeon_sluice_release.ogg",
+      "sha256": "fbb1e9898100d302b7132fb252086179869ba6a68c18840d8d15cf698d8e16f1",
+      "duration_sec": 0.7673,
+      "sample_rate": 48000,
+      "channels": 1,
+      "rms_dbfs": -28.86,
+      "peak_dbfs": -11.2,
+      "sources": [
+        "swirl.wav"
+      ],
+      "processing": "Actual water swirls and flow, trim 1.02\u20131.79s; near release gush with a tapered end for a sluice mechanism. Not an actual large sluice recording."
+    }
+  ]
+}
